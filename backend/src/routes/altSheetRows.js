@@ -9,6 +9,7 @@ router.get("/my", isLoggedIn, altSheetRows.findMy);
 router.get("/submission-status", isLoggedIn, altSheetRows.findSubmissionStatus);
 router.get("/count", isLoggedIn, altSheetRows.findCount);
 router.get("/available-combinations", isLoggedIn, altSheetRows.findAvailableCombinations);
+router.get("/available-options", isLoggedIn, altSheetRows.findAvailableOptions);
 router.get("/pending-approvals", isLoggedIn, altSheetRows.findPendingApprovals);
 router.get("/school-todos", isLoggedIn, altSheetRows.findSchoolTodos);
 router.post("/draft", isLoggedIn, altSheetRows.saveDraft);

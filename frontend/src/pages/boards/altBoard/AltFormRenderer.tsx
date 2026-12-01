@@ -101,6 +101,15 @@ import {
 } from "./formResponseLocalDraft";
 import { useFormResponseDraft } from "./useFormResponseDraft";
 import MultiSelectField from "./MultiSelectField";
+import {
+  dupValueFilled,
+  freeDupChoiceHint,
+  freeDupShownOptions,
+  isFreeDupChoiceField,
+  shouldClearFreeDupValue,
+  siblingDupFields,
+  TFreeDupListState,
+} from "./freeDupOptions";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 
 type Props = {
@@ -371,6 +380,9 @@ const AltFormRenderer = ({
   const [availableCombinations, setAvailableCombinations] = useState<
     { values: Record<string, any>; availableCount: number }[]
   >([]);
+  const [freeDupLists, setFreeDupLists] = useState<
+    Record<string, TFreeDupListState>
+  >({});
   /** 재사용·수정 등 내부 전환 직후, URL initialViewMode가 따라올 때까지 덮어쓰지 않음 */
   const skipNextExternalViewMode = useRef(false);
 
@@ -835,6 +847,178 @@ const AltFormRenderer = ({
     submittedRows.length > 0 &&
     !!form?.settings.allowResubmit &&
     !reviewApprovalLocked;
+
+  const dupFields = useMemo(
+    () => form?.fields.filter((field) => field.duplicateCheck?.enabled) ?? [],
+    [form]
+  );
+  const freeDupEditable = form
+    ? isComposeMode
+      ? canSubmit
+      : isReviewMode
+        ? editingSubmitted
+        : isSubmitted
+          ? canResubmit
+          : canSubmit
+    : false;
+  const freeDupQueryKey = useMemo(() => {
+    return dupFields
+      .filter((field) => isFreeDupChoiceField(field, dupFields))
+      .map((field) => {
+        const values: Record<string, unknown> = {};
+        for (const sibling of siblingDupFields(field, dupFields)) {
+          values[sibling._id] = data[sibling._id];
+        }
+        return `${field._id}:${JSON.stringify(values)}`;
+      })
+      .join("|");
+  }, [dupFields, data]);
+  const freeDupExcludeRowId =
+    freeDupEditable && activeRow && !isDraftSheetRow(activeRow)
+      ? String(activeRow._id)
+      : "";
+  const formDataRef = useRef(data);
+  formDataRef.current = data;
+
+  useEffect(() => {
+    if (!form || !freeDupEditable) return;
+    const choiceFields = dupFields.filter((field) =>
+      isFreeDupChoiceField(field, dupFields)
+    );
+    if (choiceFields.length === 0) return;
+
+    let cancelled = false;
+    const currentData = formDataRef.current;
+    const nextLists: Record<string, TFreeDupListState> = {};
+    const requests: {
+      field: TAltFormField;
+      values: Record<string, unknown>;
+    }[] = [];
+
+    for (const field of choiceFields) {
+      const siblings = siblingDupFields(field, dupFields);
+      const missing = siblings.some(
+        (sibling) => !dupValueFilled(currentData[sibling._id])
+      );
+      if (missing) {
+        nextLists[field._id] = {
+          ready: false,
+          options: [],
+          failed: false,
+          settled: true,
+        };
+        continue;
+      }
+      const values: Record<string, unknown> = {};
+      for (const sibling of siblings) {
+        values[sibling._id] = currentData[sibling._id];
+      }
+      requests.push({ field, values });
+      nextLists[field._id] = {
+        ready: false,
+        options: [],
+        failed: false,
+        settled: false,
+      };
+    }
+    setFreeDupLists((prev) => ({ ...prev, ...nextLists }));
+
+    const timer = window.setTimeout(() => {
+      if (cancelled || requests.length === 0) return;
+      Promise.all(
+        requests.map(async ({ field, values }) => {
+          try {
+            const result = await AltSheetRowAPI.RAltSheetRowAvailableOptions({
+              query: {
+                form: form._id,
+                field: field._id,
+                values: JSON.stringify(values),
+                ...(freeDupExcludeRowId
+                  ? { excludeRow: freeDupExcludeRowId }
+                  : {}),
+              },
+            });
+            return {
+              fieldId: field._id,
+              ready: result.ready,
+              options: result.options,
+              failed: false,
+              settled: true,
+            };
+          } catch {
+            return {
+              fieldId: field._id,
+              ready: false,
+              options: [] as string[],
+              failed: true,
+              settled: true,
+            };
+          }
+        })
+      ).then((results) => {
+        if (cancelled) return;
+        setFreeDupLists((prev) => {
+          const next = { ...prev };
+          for (const result of results) {
+            next[result.fieldId] = {
+              ready: result.ready,
+              options: result.options,
+              failed: result.failed,
+              settled: true,
+            };
+          }
+          return next;
+        });
+      });
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+    // formDataRef로 최신 응답값을 읽고, 중복 검사 값이 바뀔 때만 다시 조회한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form?._id, freeDupEditable, freeDupQueryKey, freeDupExcludeRowId, dupFields]);
+
+  useEffect(() => {
+    if (!freeDupEditable) return;
+    const choiceFields = dupFields.filter((field) =>
+      isFreeDupChoiceField(field, dupFields)
+    );
+    const idsToClear = choiceFields
+      .filter((field) =>
+        shouldClearFreeDupValue(
+          field,
+          dupFields,
+          formDataRef.current,
+          freeDupLists[field._id]
+        )
+      )
+      .map((field) => field._id);
+    if (idsToClear.length === 0) return;
+    setData((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const id of idsToClear) {
+        if (next[id] != null && next[id] !== "") {
+          next[id] = "";
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+    setErrors((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const id of idsToClear) {
+        if (next[id]) {
+          delete next[id];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [freeDupEditable, freeDupLists, dupFields]);
 
   const reuseCurrentResponse = () => {
     if (!form || !isReviewMode || !canComposeMultiple) return;
@@ -1364,6 +1548,70 @@ const AltFormRenderer = ({
     return Array.from(available);
   };
 
+  const renderFreeDupChoice = (
+    field: TAltFormField,
+    value: unknown,
+    kind: "select" | "radio",
+    disabled: boolean
+  ) => {
+    const state = freeDupLists[field._id];
+    const values = data as Record<string, unknown>;
+    const hint = freeDupChoiceHint(field, dupFields, values, state);
+    const options = freeDupShownOptions(field, dupFields, values, state);
+    const hintId = hint ? `dup-hint-${field._id}` : undefined;
+    const selected =
+      typeof value === "string" && options.includes(value) ? value : "";
+
+    if (kind === "select") {
+      return (
+        <div>
+          <select
+            className={style.selectInput}
+            value={selected}
+            aria-describedby={hintId}
+            onChange={(e) => setValue(field._id, e.target.value)}
+            disabled={disabled}
+          >
+            <option value="">선택하세요</option>
+            {options.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+          {hint ? (
+            <div id={hintId} className={style.fieldHint}>
+              {hint}
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+
+    return (
+      <div role="group" aria-describedby={hintId}>
+        {options.map((opt) => (
+          <label key={opt} className={style.choiceOption}>
+            <input
+              type="radio"
+              name={`field-${field._id}`}
+              value={opt}
+              checked={selected === opt}
+              onChange={() => setValue(field._id, opt)}
+              disabled={disabled}
+            />
+            {opt}
+          </label>
+        ))}
+        {hint ? (
+          <div id={hintId} className={style.fieldHint}>
+            {hint}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
   /* ── 필드 렌더 ── */
   const renderField = (field: TAltFormField, disabled: boolean) => {
     const value = data[field._id] ?? "";
@@ -1805,6 +2053,13 @@ const AltFormRenderer = ({
         const isPreReg =
           field.duplicateCheck?.enabled &&
           field.duplicateCheck.mode === "preRegistration";
+        if (
+          !isPreReg &&
+          !disabled &&
+          isFreeDupChoiceField(field, dupFields)
+        ) {
+          return renderFreeDupChoice(field, value, "select", disabled);
+        }
         const options = isPreReg
           ? getPreRegOptions(field)
           : field.options || [];
@@ -1843,6 +2098,13 @@ const AltFormRenderer = ({
         const isPreReg =
           field.duplicateCheck?.enabled &&
           field.duplicateCheck.mode === "preRegistration";
+        if (
+          !isPreReg &&
+          !disabled &&
+          isFreeDupChoiceField(field, dupFields)
+        ) {
+          return renderFreeDupChoice(field, value, "radio", disabled);
+        }
         const options = isPreReg
           ? getPreRegOptions(field)
           : field.options || [];
