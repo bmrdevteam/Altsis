@@ -1147,3 +1147,158 @@ export const buildDupCounterKeys = (dupFields, getDupValue, multiDateDupField) =
   // 4. multiDate 없으면 base 조합만
   return baseVariants.map((base) => JSON.stringify(base));
 };
+
+/**
+ * Mongoose 서브문서의 type 그림자를 피하고 필드 타입 문자열을 읽는다.
+ * @param {Object} field
+ * @returns {string}
+ */
+export const dupFieldType = (field) => {
+  if (field && typeof field.toObject === "function") {
+    const plain = field.toObject();
+    if (plain && typeof plain.type === "string") return plain.type;
+  }
+  return typeof field?.type === "string" ? field.type : "";
+};
+
+/**
+ * 중복 검사 필드 중 multiDate 필드
+ * @param {Array} dupFields
+ * @returns {Object|null}
+ */
+export const multiDateDupField = (dupFields) =>
+  (dupFields || []).find((field) => dupFieldType(field) === "multiDate") ||
+  null;
+
+/**
+ * 중복 검사 값이 비어 있는지. 빈 배열·빈 문자열은 아직 고르지 않은 상태다.
+ * @param {*} value
+ * @returns {boolean}
+ */
+export const isEmptyDupValue = (value) => {
+  if (value == null || value === "") return true;
+  if (Array.isArray(value)) {
+    return !value.some((item) => item != null && item !== "");
+  }
+  return false;
+};
+
+/**
+ * 재제출 때 카운터에서 놓을 키와 새로 잡을 키.
+ * 같은 조합은 다시 잡지 않는다.
+ * @param {string[]} oldKeys
+ * @param {string[]} newKeys
+ * @returns {{ claim: string[], release: string[] }}
+ */
+export const planDupCounterMove = (oldKeys, newKeys) => {
+  const countKeys = (keys) => {
+    const counts = new Map();
+    for (const key of keys || []) {
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return counts;
+  };
+  const oldCounts = countKeys(oldKeys);
+  const newCounts = countKeys(newKeys);
+  const claim = [];
+  const release = [];
+  const seen = new Set([...oldCounts.keys(), ...newCounts.keys()]);
+  for (const key of seen) {
+    const delta = (newCounts.get(key) || 0) - (oldCounts.get(key) || 0);
+    if (delta > 0) {
+      for (let i = 0; i < delta; i += 1) claim.push(key);
+    } else if (delta < 0) {
+      for (let i = 0; i < -delta; i += 1) release.push(key);
+    }
+  }
+  return { claim, release };
+};
+
+/**
+ * 자유 모드 중복 검사 선택 필드의 아직 비어 있는 옵션.
+ * 다른 중복 검사 값이 비어 있으면 목록을 비운다.
+ * 시간표처럼 배열인 값은 고른 요소가 모두 비어 있을 때만 남긴다.
+ *
+ * @param {Object} params
+ * @param {Array} params.dupFields
+ * @param {Object} params.targetField
+ * @param {Object} [params.values] 다른 필드의 현재 값. 대상 필드 값은 무시한다.
+ * @param {Array} [params.rows] 제출본 `{ _id, data }`
+ * @param {number} params.allowedCount
+ * @param {string} [params.excludeRowId] 수정 중인 자신의 응답
+ * @returns {{ ready: boolean, options: string[] }}
+ */
+export const listFreeDupOptions = ({
+  dupFields,
+  targetField,
+  values,
+  rows,
+  allowedCount,
+  excludeRowId,
+}) => {
+  const fields = dupFields || [];
+  const targetId = targetField?._id != null ? String(targetField._id) : "";
+  if (
+    !targetId ||
+    !fields.some((field) => String(field._id) === targetId)
+  ) {
+    return { ready: false, options: [] };
+  }
+
+  const siblings = fields.filter((field) => String(field._id) !== targetId);
+  const currentValues = values && typeof values === "object" ? values : {};
+  for (const sibling of siblings) {
+    const siblingId = String(sibling._id);
+    if (isEmptyDupValue(currentValues[siblingId])) {
+      return { ready: false, options: [] };
+    }
+  }
+
+  const limit = Number(allowedCount);
+  const cap = Number.isFinite(limit) && limit > 0 ? limit : 1;
+  const dateField = multiDateDupField(fields);
+  const counts = new Map();
+  const excluded =
+    excludeRowId != null && excludeRowId !== ""
+      ? String(excludeRowId)
+      : "";
+
+  for (const row of rows || []) {
+    if (excluded && String(row?._id) === excluded) continue;
+    const data =
+      row?.data instanceof Map
+        ? Object.fromEntries(row.data)
+        : row?.data || {};
+    const keys = buildDupCounterKeys(
+      fields,
+      (fieldId) => data[fieldId],
+      dateField
+    );
+    for (const key of keys) {
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+  }
+
+  const source = Array.isArray(targetField.options)
+    ? targetField.options
+    : [];
+  const options = [];
+  const seen = new Set();
+  for (const option of source) {
+    if (typeof option !== "string" || option === "" || seen.has(option)) {
+      continue;
+    }
+    seen.add(option);
+    const keys = buildDupCounterKeys(
+      fields,
+      (fieldId) =>
+        String(fieldId) === targetId ? option : currentValues[String(fieldId)],
+      dateField
+    );
+    if (keys.length === 0) continue;
+    const free = keys.every((key) => (counts.get(key) || 0) < cap);
+    if (free) options.push(option);
+  }
+
+  return { ready: true, options };
+};

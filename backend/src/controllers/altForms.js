@@ -6,6 +6,8 @@
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, Board, CalendarEvent } from "../models/index.js";
+import { AltApp } from "../models/AltApp.js";
+import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
 import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
@@ -187,6 +189,30 @@ const enrichFormsWithListMeta = async (
     myRowsByForm.get(fid).push(row);
   }
 
+  const appFormIds = forms
+    .filter((form) => form.kind === "app")
+    .map((form) => form._id);
+  const appStatusByForm = new Map();
+  const publicFormIds = new Set();
+  if (appFormIds.length) {
+    const [apps, links] = await Promise.all([
+      AltApp(academyId)
+        .find({ form: { $in: appFormIds }, isActive: true })
+        .select("form status")
+        .lean(),
+      AltAppPublicLink(academyId)
+        .find({
+          form: { $in: appFormIds },
+          revokedAt: null,
+          $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+        })
+        .select("form")
+        .lean(),
+    ]);
+    for (const app of apps) appStatusByForm.set(String(app.form), app.status);
+    for (const link of links) publicFormIds.add(String(link.form));
+  }
+
   return forms.map((form) => {
     const plain = typeof form.toObject === "function" ? form.toObject() : form;
     const id = plain._id.toString();
@@ -211,6 +237,12 @@ const enrichFormsWithListMeta = async (
           ? effectiveClose.toISOString()
           : new Date(effectiveClose).toISOString()
         : null,
+      ...(plain.kind === "app"
+        ? {
+            appStatus: appStatusByForm.get(id) || "open",
+            appPublic: publicFormIds.has(id),
+          }
+        : {}),
     };
     if (includeResponseCount && (!attachCountsIf || attachCountsIf(plain))) {
       meta.responseCount = countByForm.get(id) || 0;
@@ -702,6 +734,11 @@ export const remove = async (req, res) => {
 
     form.isActive = false;
     await form.save();
+
+    if (form.kind === "app") {
+      const { purgeAppByForm } = await import("../services/altApps.js");
+      await purgeAppByForm(req.user.academyId, form._id);
+    }
 
     // Sheet도 비활성화
     await AltSheet(req.user.academyId).updateOne(

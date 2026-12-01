@@ -263,6 +263,12 @@ export type TAltForm = {
   creatorName: string;
   title: string;
   description: string;
+  /** 없으면 기존 양식. app이면 HTML 웹앱 활동 */
+  kind?: "form" | "app";
+  /** 목록 API 메타: 웹앱 상태 */
+  appStatus?: "draft" | "open" | "closed";
+  /** 목록 API 메타: 꺼지지 않은 외부 링크가 있는지 */
+  appPublic?: boolean;
   fields: TAltFormField[];
   /** 양식 스코프 루브릭 (평가 모드) */
   rubrics?: TFormRubric[];

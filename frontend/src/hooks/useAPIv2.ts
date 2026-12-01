@@ -5679,6 +5679,24 @@ export default function useAPIv2() {
     return { combinations };
   }
 
+  async function RAltSheetRowAvailableOptions(props: {
+    query: {
+      form: string;
+      field: string;
+      values?: string;
+      excludeRow?: string;
+    };
+  }) {
+    const { ready, options } = await database.R({
+      location:
+        "alt-sheet-rows/available-options" + QUERY_BUILDER(props.query),
+    });
+    return {
+      ready: !!ready,
+      options: (Array.isArray(options) ? options : []) as string[],
+    };
+  }
+
   async function CAltSheetRowImportCsv(props: {
     data: { form: string; rows: Record<string, any>[] };
   }) {
@@ -6219,6 +6237,7 @@ export default function useAPIv2() {
       CAltSheetRowSendReminder,
       RAltSheetRowCount,
       RAltSheetRowAvailableCombinations,
+      RAltSheetRowAvailableOptions,
       CAltSheetRowImportCsv,
       RAltSheetRowPendingApprovals,
       RAltSheetRowSchoolTodos,

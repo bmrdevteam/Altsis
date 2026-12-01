@@ -27,6 +27,10 @@ import {
   recomputeAssessmentTotals,
   getDuplicateCheckFields,
   buildDupCounterKeys,
+  dupFieldType,
+  multiDateDupField,
+  listFreeDupOptions,
+  planDupCounterMove,
 } from "../services/altForms.js";
 import {
   checkDraftSaveLimit,
@@ -175,6 +179,53 @@ async function rollbackDupCounters(academyId, formId, keys) {
       { $inc: { count: -1 } }
     );
   }
+}
+
+const readSheetData = (data) =>
+  data instanceof Map ? Object.fromEntries(data) : { ...(data || {}) };
+
+/**
+ * 자유 모드 재제출: 이전 조합은 놓고 새 조합만 잡는다.
+ * 새 조합을 잡지 못하면 저장하지 않는다.
+ * @returns {Promise<{ ok: boolean, claimed: string[], release: string[] }>}
+ */
+async function claimMovedDupCounters(academyId, form, previousData, nextData) {
+  const dupFields = getDuplicateCheckFields(form);
+  if (dupFields.length === 0) {
+    return { ok: true, claimed: [], release: [] };
+  }
+  const dupMode = dupFields[0]?.duplicateCheck?.mode || "free";
+  if (dupMode !== "free") {
+    return { ok: true, claimed: [], release: [] };
+  }
+  const allowedCount = dupFields[0]?.duplicateCheck?.allowedCount || 1;
+  const dateField = multiDateDupField(dupFields);
+  const oldKeys = buildDupCounterKeys(
+    dupFields,
+    (fieldId) => previousData?.[fieldId],
+    dateField
+  );
+  const newKeys = buildDupCounterKeys(
+    dupFields,
+    (fieldId) => nextData?.[fieldId],
+    dateField
+  );
+  const { claim, release } = planDupCounterMove(oldKeys, newKeys);
+  const claimed = [];
+  for (const key of claim) {
+    const ok = await claimDupCounter(
+      academyId,
+      form._id,
+      key,
+      allowedCount
+    );
+    if (!ok) {
+      await rollbackDupCounters(academyId, form._id, claimed);
+      return { ok: false, claimed: [], release: [] };
+    }
+    claimed.push(key);
+  }
+  return { ok: true, claimed, release };
 }
 
 /**
@@ -484,6 +535,7 @@ export const create = async (req, res) => {
         });
       }
       // 재제출: 기존 행 업데이트
+      const previousData = readSheetData(existing.data);
       const respondentFields = form.fields.filter(
         (f) => f.permission === "respondent" && f.type !== "content"
       );
@@ -566,9 +618,43 @@ export const create = async (req, res) => {
           existing.data.set("_assessment", assessment);
         }
 
+        const moved = await claimMovedDupCounters(
+          req.user.academyId,
+          form,
+          previousData,
+          readSheetData(existing.data)
+        );
+        if (!moved.ok) {
+          return res
+            .status(409)
+            .send({ message: "이미 선택된 조합입니다." });
+        }
+
         existing._updatedAt = new Date();
         existing.markModified("data");
-        await existing.save();
+        try {
+          await existing.save();
+        } catch (saveErr) {
+          if (moved.claimed.length > 0) {
+            await rollbackDupCounters(
+              req.user.academyId,
+              form._id,
+              moved.claimed
+            );
+          }
+          throw saveErr;
+        }
+        if (moved.release.length > 0) {
+          try {
+            await rollbackDupCounters(
+              req.user.academyId,
+              form._id,
+              moved.release
+            );
+          } catch (releaseErr) {
+            logger.error(releaseErr.message);
+          }
+        }
 
         return res.status(200).send({ row: existing });
     }
@@ -1879,6 +1965,127 @@ export const findCount = async (req, res) => {
     });
 
     return res.status(200).send({ count });
+  } catch (err) {
+    logger.error(err.message);
+    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  }
+};
+
+const isHexObjectId = (value) =>
+  typeof value === "string" && /^[a-f0-9]{24}$/i.test(value);
+
+/**
+ * @memberof APIs.AltSheetRowAPI
+ * @function RAltSheetRowAvailableOptions API
+ * @description 자유 모드 중복 검사 선택 필드의 남은 옵션
+ */
+export const findAvailableOptions = async (req, res) => {
+  try {
+    if (!("form" in req.query)) {
+      return res.status(400).send({ message: FIELD_REQUIRED("form") });
+    }
+    if (!("field" in req.query)) {
+      return res.status(400).send({ message: FIELD_REQUIRED("field") });
+    }
+
+    const form = await AltForm(req.user.academyId).findById(req.query.form);
+    if (!form || !form.isActive) {
+      return res.status(404).send({ message: __NOT_FOUND("form") });
+    }
+
+    const board = await Board(req.user.academyId).findById(form.board);
+    if (!board) {
+      return res.status(404).send({ message: __NOT_FOUND("board") });
+    }
+
+    const schoolRole = await schoolRoleOf(
+      req.user.academyId,
+      board,
+      req.user
+    );
+    if (!isFormMember(form, board, req.user, schoolRole)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const dupFields = getDuplicateCheckFields(form);
+    const mode = dupFields[0]?.duplicateCheck?.mode || "free";
+    if (dupFields.length === 0 || mode !== "free") {
+      return res.status(400).send({
+        message: "자유 모드 중복 검사에서만 사용할 수 있습니다.",
+      });
+    }
+
+    const targetField = form.fields.find(
+      (field) => String(field._id) === String(req.query.field)
+    );
+    const targetType = dupFieldType(targetField);
+    if (
+      !targetField ||
+      !targetField.duplicateCheck?.enabled ||
+      (targetType !== "select" && targetType !== "radio")
+    ) {
+      return res.status(400).send({ message: FIELD_REQUIRED("field") });
+    }
+
+    let values = {};
+    if (req.query.values != null && req.query.values !== "") {
+      try {
+        const parsed = JSON.parse(req.query.values);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return res
+            .status(400)
+            .send({ message: "values 형식이 올바르지 않습니다." });
+        }
+        values = parsed;
+      } catch {
+        return res
+          .status(400)
+          .send({ message: "values 형식이 올바르지 않습니다." });
+      }
+    }
+
+    let excludeRowId = "";
+    if (req.query.excludeRow && isHexObjectId(String(req.query.excludeRow))) {
+      const excluded = await AltSheetRow(req.user.academyId)
+        .findById(req.query.excludeRow)
+        .select("_id form _respondent isActive")
+        .lean();
+      const sameForm =
+        excluded &&
+        excluded.isActive !== false &&
+        String(excluded.form) === String(form._id);
+      const respondentId = excluded?._respondent?._id || excluded?._respondent;
+      if (
+        sameForm &&
+        respondentId &&
+        String(respondentId) === String(req.user._id)
+      ) {
+        excludeRowId = String(excluded._id);
+      }
+    }
+
+    const rows = await AltSheetRow(req.user.academyId)
+      .find({
+        form: form._id,
+        ...submittedSheetRowFilter(),
+      })
+      .select("_id data")
+      .lean();
+
+    const allowedCount = dupFields[0]?.duplicateCheck?.allowedCount || 1;
+    const result = listFreeDupOptions({
+      dupFields,
+      targetField,
+      values,
+      rows,
+      allowedCount,
+      excludeRowId,
+    });
+
+    return res.status(200).send({
+      ready: result.ready,
+      options: result.options,
+    });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
