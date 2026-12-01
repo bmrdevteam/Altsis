@@ -1,4 +1,4 @@
-import { app, ready } from "./app.js";
+import { app, ready, sessionMiddleware } from "./app.js";
 import { initializeWebSocket } from "./utils/webSocket.js";
 import { initializeScheduler } from "./services/scheduler.js";
 import { migrateExistingPostsToPublic } from "./migrations/postVisibilityPublic.js";
@@ -12,7 +12,7 @@ const startServer = async () => {
   server = app.listen(app.get("port"), function () {
     logger.info(`Express server listening on port ${server.address().port}`);
   });
-  initializeWebSocket(server);
+  initializeWebSocket(server, sessionMiddleware);
   await initializeScheduler();
   // 기존 문서 공개 상태 복구 (1회)
   migrateExistingPostsToPublic().catch((err) =>

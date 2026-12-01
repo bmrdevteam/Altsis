@@ -328,6 +328,15 @@ const altFormSchema = mongoose.Schema(
 
     title: { type: String, required: true },
     description: { type: String, default: "" },
+    /**
+     * form: 기존 활동 양식. app: HTML 웹앱 활동.
+     * 없는 기존 문서는 form으로 본다.
+     */
+    kind: {
+      type: String,
+      enum: ["form", "app"],
+      default: "form",
+    },
 
     fields: { type: [altFormFieldSchema], default: [] },
 

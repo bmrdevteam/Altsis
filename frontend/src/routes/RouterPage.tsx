@@ -82,6 +82,7 @@ import ArchiveViwerField from "pages/archiveViewer/Pid";
 import Docs from "pages/docs/Index";
 import AlterLibrary from "pages/alterLibrary/Index";
 import Guide from "pages/guide/Index";
+import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
 import ChooseAcademy from "pages/login/ChooseAcademy";
 import Dev from "pages/dev/Index";
 import Classrooms from "pages/dev/Classrooms";
@@ -173,6 +174,12 @@ const AdminFallback = () => {
   return <Outlet />;
 };
 
+function HideOnPublicApp({ children }: { children: JSX.Element }) {
+  const { pathname } = useLocation();
+  if (pathname.startsWith("/apps/p/") || pathname.includes("/apps/p/")) return null;
+  return children;
+}
+
 function RouterPage() {
   const { currentUser, currentSchool } = useAuth();
 
@@ -228,13 +235,21 @@ function RouterPage() {
   return (
     <div className="main" id="main">
       <BrowserRouter>
-        {currentUser && <Sidebar />}
+        {currentUser && (
+          <HideOnPublicApp>
+            <Sidebar />
+          </HideOnPublicApp>
+        )}
         <div
           className="content"
           id="content"
         >
           <AlterProvider>
-          {currentUser && <Navbar />}
+          {currentUser && (
+            <HideOnPublicApp>
+              <Navbar />
+            </HideOnPublicApp>
+          )}
           <Routes>
             {/* ----------------------------------------------------- */}
 
@@ -260,6 +275,7 @@ function RouterPage() {
               }
             ></Route>
             <Route path="register" element={<Register />}></Route>
+            <Route path="apps/p/:token" element={<PublicAltApp />} />
             <Route path="guide" element={<Guide />} />
             <Route path="guide/*" element={<Guide />} />
 

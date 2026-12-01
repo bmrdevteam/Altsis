@@ -1,5 +1,7 @@
 import crypto from "crypto";
 import { AltForm, AltSheet } from "../models/index.js";
+import { AltApp } from "../models/AltApp.js";
+import { AltAppCollection } from "../models/AltAppCollection.js";
 import { sanitizeApprovalGroups } from "../utils/approvalLine.js";
 
 /**
@@ -85,6 +87,7 @@ export const cloneAltFormToBoard = async (
     creatorName: user.userName,
     title: keepTitle ? original.title : `${original.title} (복사)`,
     description: original.description,
+    kind: original.kind === "app" ? "app" : "form",
     fields: clonedFields,
     rubrics: clonedRubrics,
     approvalGroups: clonedApprovalGroups,
@@ -117,6 +120,33 @@ export const cloneAltFormToBoard = async (
 
   form.sheet = sheet._id;
   await form.save();
+
+  if (original.kind === "app") {
+    const source = await AltApp(academyId).findOne({ form: original._id, isActive: true }).lean();
+    if (source) {
+      const app = await AltApp(academyId).create({
+        form: form._id,
+        board: targetBoard._id,
+        school: targetBoard.school,
+        html: source.html || "",
+        policyTemplate: source.policyTemplate || "submission",
+        sdkVersion: source.sdkVersion || "1",
+        status: "draft",
+      });
+      const collections = await AltAppCollection(academyId)
+        .find({ app: source._id, isActive: true })
+        .lean();
+      for (const collection of collections) {
+        await AltAppCollection(academyId).create({
+          app: app._id,
+          form: form._id,
+          name: collection.name,
+          label: collection.label,
+          fields: collection.fields || [],
+        });
+      }
+    }
+  }
 
   return { form, sheet };
 };
