@@ -104,7 +104,7 @@ import MultiSelectField from "./MultiSelectField";
 import {
   dupValueFilled,
   freeDupChoiceHint,
-  freeDupShownOptions,
+  freeDupChoiceItems,
   isFreeDupChoiceField,
   shouldClearFreeDupValue,
   siblingDupFields,
@@ -1557,10 +1557,13 @@ const AltFormRenderer = ({
     const state = freeDupLists[field._id];
     const values = data as Record<string, unknown>;
     const hint = freeDupChoiceHint(field, dupFields, values, state);
-    const options = freeDupShownOptions(field, dupFields, values, state);
+    const items = freeDupChoiceItems(field, dupFields, values, state);
     const hintId = hint ? `dup-hint-${field._id}` : undefined;
     const selected =
-      typeof value === "string" && options.includes(value) ? value : "";
+      typeof value === "string" &&
+      items.some((item) => item.value === value && !item.disabled)
+        ? value
+        : "";
 
     if (kind === "select") {
       return (
@@ -1573,9 +1576,9 @@ const AltFormRenderer = ({
             disabled={disabled}
           >
             <option value="">선택하세요</option>
-            {options.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
+            {items.map((item) => (
+              <option key={item.value} value={item.value} disabled={item.disabled}>
+                {item.label}
               </option>
             ))}
           </select>
@@ -1590,17 +1593,22 @@ const AltFormRenderer = ({
 
     return (
       <div role="group" aria-describedby={hintId}>
-        {options.map((opt) => (
-          <label key={opt} className={style.choiceOption}>
+        {items.map((item) => (
+          <label
+            key={item.value}
+            className={`${style.choiceOption} ${
+              item.disabled ? style.choiceOptionDisabled : ""
+            }`}
+          >
             <input
               type="radio"
               name={`field-${field._id}`}
-              value={opt}
-              checked={selected === opt}
-              onChange={() => setValue(field._id, opt)}
-              disabled={disabled}
+              value={item.value}
+              checked={selected === item.value}
+              onChange={() => setValue(field._id, item.value)}
+              disabled={disabled || item.disabled}
             />
-            {opt}
+            {item.label}
           </label>
         ))}
         {hint ? (

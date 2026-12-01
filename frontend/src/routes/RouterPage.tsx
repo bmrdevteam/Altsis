@@ -82,6 +82,7 @@ import ArchiveViwerField from "pages/archiveViewer/Pid";
 import Docs from "pages/docs/Index";
 import AlterLibrary from "pages/alterLibrary/Index";
 import Guide from "pages/guide/Index";
+import StylePreview from "pages/stylePreview/StylePreview";
 import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
 import ChooseAcademy from "pages/login/ChooseAcademy";
 import Dev from "pages/dev/Index";
@@ -177,6 +178,7 @@ const AdminFallback = () => {
 function HideOnPublicApp({ children }: { children: JSX.Element }) {
   const { pathname } = useLocation();
   if (pathname.startsWith("/apps/p/") || pathname.includes("/apps/p/")) return null;
+  if (pathname === "/style" || pathname.startsWith("/style/")) return null;
   return children;
 }
 
@@ -278,6 +280,7 @@ function RouterPage() {
             <Route path="apps/p/:token" element={<PublicAltApp />} />
             <Route path="guide" element={<Guide />} />
             <Route path="guide/*" element={<Guide />} />
+            <Route path="style" element={<StylePreview />} />
 
             {/* ----------------------------------------------------- */}
 

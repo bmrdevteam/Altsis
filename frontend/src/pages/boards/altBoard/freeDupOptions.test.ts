@@ -1,7 +1,7 @@
 import { TAltFormField } from "types/altForm";
 import {
   freeDupChoiceHint,
-  freeDupShownOptions,
+  freeDupChoiceItems,
   shouldClearFreeDupValue,
   TFreeDupListState,
 } from "./freeDupOptions";
@@ -44,35 +44,37 @@ const ready: TFreeDupListState = {
   settled: true,
 };
 
-describe("freeDupShownOptions", () => {
-  test("날짜나 교시가 비어 있으면 강의실 목록이 비어 있다", () => {
+describe("freeDupChoiceItems", () => {
+  test("날짜나 교시가 비어 있어도 강의실은 보이지만 고를 수 없다", () => {
+    const locked = [
+      { value: "101", disabled: true, label: "101" },
+      { value: "201-1", disabled: true, label: "201-1" },
+    ];
     expect(
-      freeDupShownOptions(
+      freeDupChoiceItems(
         room,
         dupFields,
         { date: "2026-11-18", period: [] },
         ready
       )
-    ).toEqual([]);
+    ).toEqual(locked);
     expect(
-      freeDupShownOptions(
-        room,
-        dupFields,
-        { date: "", period: ["11교시"] },
-        ready
-      )
-    ).toEqual([]);
+      freeDupChoiceItems(room, dupFields, { date: "", period: ["11교시"] }, ready)
+    ).toEqual(locked);
   });
 
-  test("날짜와 교시가 있으면 서버가 돌려준 강의실만 보여 준다", () => {
+  test("찬 강의실은 그 자리에 사용 중으로 남고 빈 강의실만 고를 수 있다", () => {
     expect(
-      freeDupShownOptions(
+      freeDupChoiceItems(
         room,
         dupFields,
         { date: "2026-11-18", period: ["11교시"] },
         ready
       )
-    ).toEqual(["201-1"]);
+    ).toEqual([
+      { value: "101", disabled: true, label: "101 (사용 중)" },
+      { value: "201-1", disabled: false, label: "201-1" },
+    ]);
   });
 });
 
@@ -120,7 +122,7 @@ describe("freeDupChoiceHint", () => {
         { date: "", period: [] },
         undefined
       )
-    ).toBe("날짜, 시간표 항목을 먼저 선택하면 가능한 항목만 표시됩니다.");
+    ).toBe("날짜, 시간표 항목을 먼저 선택하면 비어 있는 항목을 고를 수 있습니다.");
   });
 
   test("남은 강의실이 없으면 그 시간에는 없다고 안내한다", () => {
