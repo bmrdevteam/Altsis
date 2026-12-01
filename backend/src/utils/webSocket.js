@@ -1,4 +1,5 @@
 import { Server } from "socket.io";
+import passport from "passport";
 import { client } from "../_database/redis/index.js";
 import {
   getTaskCompleted,
@@ -9,8 +10,21 @@ import { logger } from "../log/logger.js";
 let ioNotification = undefined;
 let ioEnrollment = undefined;
 let ioChat = undefined;
+let ioAltApp = undefined;
 
-const initializeWebSocket = (_server) => {
+const wrapSocketMiddleware = (middleware) => (socket, next) => {
+  const response = {
+    getHeader() {
+      return undefined;
+    },
+    setHeader() {},
+    writeHead() {},
+    end() {},
+  };
+  middleware(socket.request, response, next);
+};
+
+const initializeWebSocket = (_server, sessionMiddleware) => {
   /* initialize notification io */
   ioNotification = new Server(_server, {
     path: "/io/notification",
@@ -111,10 +125,52 @@ const initializeWebSocket = (_server) => {
       }
     });
   });
+
+  /* 웹앱 실시간. 세션으로 사용자를 확인하고 서버가 room을 정한다. */
+  ioAltApp = new Server(_server, {
+    path: "/io/alt-app",
+    cors: {
+      origin: process.env["URL"].trim(),
+      credentials: true,
+    },
+  });
+
+  if (sessionMiddleware) {
+    ioAltApp.use(wrapSocketMiddleware(sessionMiddleware));
+    ioAltApp.use(wrapSocketMiddleware(passport.initialize()));
+    ioAltApp.use(wrapSocketMiddleware(passport.session()));
+  }
+
+  ioAltApp.on("connect", (socket) => {
+    socket.on("subscribe", async (payload, ack) => {
+      try {
+        const { subscribeMember } = await import("../services/altAppRealtime.js");
+        const result = await subscribeMember(socket, payload?.formId);
+        if (typeof ack === "function") ack(result);
+      } catch (error) {
+        if (typeof ack === "function") {
+          ack({ ok: false, message: error.message || "구독할 수 없습니다." });
+        }
+      }
+    });
+
+    socket.on("subscribePublic", async (payload, ack) => {
+      try {
+        const { subscribePublic } = await import("../services/altAppRealtime.js");
+        const result = await subscribePublic(socket, payload?.token);
+        if (typeof ack === "function") ack(result);
+      } catch (error) {
+        if (typeof ack === "function") {
+          ack({ ok: false, message: error.message || "구독할 수 없습니다." });
+        }
+      }
+    });
+  });
 };
 
 const getIoNotification = () => ioNotification;
 const getIoEnrollment = () => ioEnrollment;
 const getIoChat = () => ioChat;
+const getIoAltApp = () => ioAltApp;
 
-export { initializeWebSocket, getIoNotification, getIoEnrollment, getIoChat };
+export { initializeWebSocket, getIoNotification, getIoEnrollment, getIoChat, getIoAltApp };

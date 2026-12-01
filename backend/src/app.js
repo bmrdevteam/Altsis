@@ -47,24 +47,24 @@ if (isProduction) {
 const SESSION_TTL_SEC = 24 * 60 * 60; // 24 hours
 const SESSION_MAX_AGE_MS = SESSION_TTL_SEC * 1000;
 
-app.use(
-  session({
-    resave: false,
-    saveUninitialized: false,
-    secret: process.env["session_key"].trim(),
-    cookie: {
-      httpOnly: true,
-      secure: false,
-      sameSite: "strict",
-      maxAge: SESSION_MAX_AGE_MS,
-    },
-    rolling: true,
-    store: new RedisStore({
-      client: redisClient,
-      ttl: SESSION_TTL_SEC,
-    }),
-  })
-);
+const sessionMiddleware = session({
+  resave: false,
+  saveUninitialized: false,
+  secret: process.env["session_key"].trim(),
+  cookie: {
+    httpOnly: true,
+    secure: false,
+    sameSite: "strict",
+    maxAge: SESSION_MAX_AGE_MS,
+  },
+  rolling: true,
+  store: new RedisStore({
+    client: redisClient,
+    ttl: SESSION_TTL_SEC,
+  }),
+});
+
+app.use(sessionMiddleware);
 app.use(passport.initialize());
 app.use(passport.session());
 
@@ -123,4 +123,4 @@ app.use("/sites/:academyId", (req, res, next) => {
 
 app.set("port", process.env["SERVER_PORT"].trim() || 3000);
 
-export { app, ready };
+export { app, ready, sessionMiddleware };

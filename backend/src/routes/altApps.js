@@ -1,0 +1,44 @@
+import express from "express";
+import rateLimit from "express-rate-limit";
+import { isLoggedIn } from "../middleware/auth.js";
+import * as altApps from "../controllers/altApps.js";
+
+const router = express.Router();
+
+const publicLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: { message: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+router.get("/rules", isLoggedIn, altApps.rules);
+router.get("/public/:token", publicLimiter, altApps.publicDetail);
+router.get("/public/:token/records", publicLimiter, altApps.publicRecords);
+router.post("/public/:token/records", publicLimiter, altApps.publicCreateRow);
+router.post("/public/:token/assets", publicLimiter, ...altApps.publicUpload);
+router.get("/public/:token/assets/:assetId/url", publicLimiter, altApps.publicAssetUrl);
+
+router.post("/", isLoggedIn, altApps.create);
+router.get("/:formId", isLoggedIn, altApps.detail);
+router.put("/:formId", isLoggedIn, altApps.update);
+router.post("/:formId/template", isLoggedIn, altApps.applyTemplate);
+router.delete("/:formId", isLoggedIn, altApps.remove);
+router.post("/:formId/collections", isLoggedIn, altApps.upsertCollection);
+router.delete("/:formId/collections/:name", isLoggedIn, altApps.deleteCollection);
+router.get("/:formId/records", isLoggedIn, altApps.records);
+router.post("/:formId/records", isLoggedIn, altApps.createRow);
+router.patch("/:formId/records/:recordId", isLoggedIn, altApps.updateRow);
+router.delete("/:formId/records/:recordId", isLoggedIn, altApps.deleteRow);
+router.get("/:formId/assets", isLoggedIn, altApps.assets);
+router.post("/:formId/assets", isLoggedIn, ...altApps.upload);
+router.get("/:formId/assets/:assetId/url", isLoggedIn, altApps.assetUrl);
+router.delete("/:formId/assets/:assetId", isLoggedIn, altApps.deleteAsset);
+router.post("/:formId/public-links", isLoggedIn, altApps.createPublicLink);
+router.delete("/:formId/public-links/:linkId", isLoggedIn, altApps.deletePublicLink);
+router.get("/:formId/export", isLoggedIn, altApps.exportApp);
+router.post("/:formId/import", isLoggedIn, altApps.importJson);
+router.post("/:formId/import-zip", isLoggedIn, altApps.importZipBody);
+
+export { router };
