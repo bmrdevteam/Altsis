@@ -46,22 +46,54 @@ const blockedByOpenValue = (
   dupFields: TAltFormField[]
 ) => missing.some((sibling) => !isFreeDupChoiceField(sibling, dupFields));
 
+export type TFreeDupChoiceItem = {
+  value: string;
+  disabled: boolean;
+  label: string;
+};
+
+const choiceItems = (
+  options: string[] | undefined,
+  disabled: boolean,
+  available?: Set<string>
+): TFreeDupChoiceItem[] => {
+  const items: TFreeDupChoiceItem[] = [];
+  const seen = new Set<string>();
+  for (const option of options || []) {
+    if (typeof option !== "string" || option === "" || seen.has(option)) {
+      continue;
+    }
+    seen.add(option);
+    const busy = available ? !available.has(option) : false;
+    items.push({
+      value: option,
+      disabled: disabled || busy,
+      label: busy ? `${option} (사용 중)` : option,
+    });
+  }
+  return items;
+};
+
 /**
- * 화면에 보여줄 옵션.
- * 날짜나 교시가 비어 있으면 빈 목록이다.
- * 다른 선택 필드만 비어 있으면 양식 옵션을 그대로 두어 서로 막지 않는다.
+ * 강의실 이름은 항상 양식 순서 그대로 보여 준다.
+ * 날짜·교시가 비었거나 이미 찬 값은 선택할 수 없다.
+ * 다른 선택 필드만 비어 있으면 서로 막을 수 있게 그대로 고를 수 있다.
  */
-export const freeDupShownOptions = (
+export const freeDupChoiceItems = (
   field: TAltFormField,
   dupFields: TAltFormField[],
   data: Record<string, unknown>,
   state: TFreeDupListState | undefined
-) => {
+): TFreeDupChoiceItem[] => {
   const missing = missingDupSiblings(field, dupFields, data);
-  if (blockedByOpenValue(missing, dupFields)) return [];
-  if (missing.length > 0) return field.options || [];
-  if (!state?.settled || state.failed || !state.ready) return [];
-  return state.options;
+  if (blockedByOpenValue(missing, dupFields)) {
+    return choiceItems(field.options, true);
+  }
+  if (missing.length > 0) return choiceItems(field.options, false);
+  if (!state?.settled || state.failed || !state.ready) {
+    return choiceItems(field.options, true);
+  }
+  return choiceItems(field.options, false, new Set(state.options));
 };
 
 /** 고른 값이 더 이상 목록에 없거나, 날짜·교시가 비면 지운다. */
@@ -87,13 +119,13 @@ export const freeDupChoiceHint = (
   state: TFreeDupListState | undefined
 ) => {
   const missing = missingDupSiblings(field, dupFields, data);
-  const shown = freeDupShownOptions(field, dupFields, data, state);
+  const shown = freeDupChoiceItems(field, dupFields, data, state);
   if (blockedByOpenValue(missing, dupFields)) {
     const names = missing
       .filter((sibling) => !isFreeDupChoiceField(sibling, dupFields))
       .map((sibling) => sibling.label || "항목")
       .join(", ");
-    return `${names} 항목을 먼저 선택하면 가능한 항목만 표시됩니다.`;
+    return `${names} 항목을 먼저 선택하면 비어 있는 항목을 고를 수 있습니다.`;
   }
   if (missing.length > 0) return "";
   if (!state || !state.settled) return "가능한 항목을 확인하는 중...";
@@ -101,7 +133,7 @@ export const freeDupChoiceHint = (
   if (!state.ready) {
     return "다른 항목을 먼저 선택하면 가능한 항목만 표시됩니다.";
   }
-  if (shown.length === 0) {
+  if (!shown.some((item) => !item.disabled)) {
     return siblingDupFields(field, dupFields).length > 0
       ? "이 시간에는 선택할 수 있는 항목이 없습니다."
       : "선택할 수 있는 항목이 없습니다.";
