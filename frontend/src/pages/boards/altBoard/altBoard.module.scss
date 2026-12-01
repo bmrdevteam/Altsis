@@ -3016,6 +3016,16 @@
     border-color: rgba(var(--accent-1-rgb, 55, 53, 47), 0.3);
   }
 
+  &.choiceOptionDisabled {
+    color: var(--text-color-2);
+    cursor: default;
+
+    &:hover {
+      background: transparent;
+      border-color: var(--border-color);
+    }
+  }
+
   input[type="radio"],
   input[type="checkbox"] {
     accent-color: var(--accent-1);
