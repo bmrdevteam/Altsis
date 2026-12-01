@@ -127,20 +127,20 @@
 
 .tableWrap {
   overflow-x: auto;
-}
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
 
-th,
-td {
-  text-align: left;
-  padding: 8px;
-  border-bottom: 1px solid var(--border-color, #e4e7eb);
-  vertical-align: top;
+  th,
+  td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid var(--border-color, #e4e7eb);
+    vertical-align: top;
+  }
 }
 
 .templateGrid {
