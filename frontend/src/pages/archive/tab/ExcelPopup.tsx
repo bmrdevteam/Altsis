@@ -11,6 +11,7 @@ import * as xlsx from "xlsx";
 const ExcelPopup = (props: {
   type: "array" | "object";
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
+  onApply?: (rows: any[]) => void;
   fields: any[];
   pid: string;
   archiveList: any[];
@@ -194,6 +195,10 @@ const ExcelPopup = (props: {
           <li>수정 사항은 세 번째 행부터 적용됩니다.</li>
           <li>행을 삭제하여 기록을 삭제할 수 있습니다.</li>
           <li>
+            이 창을 연 채로 파일을 수정해야 다른 사람의 저장이 잠깁니다. 창을
+            닫으면 잠금이 풀립니다.
+          </li>
+          <li>
             행을 추가하여 기록을 추가할 수 있습니다.
             <ul>
               <li>
@@ -219,6 +224,10 @@ const ExcelPopup = (props: {
         <li>수정 사항은 세 번째 행부터 적용됩니다.</li>
         <li>학생 식별키(#_id, #학년, #이름, #ID)는 수정할 수 없습니다.</li>
         <li>파일 또는 사진 필드는 엑셀 파일로 수정할 수 없습니다.</li>
+        <li>
+          이 창을 연 채로 파일을 수정해야 다른 사람의 저장이 잠깁니다. 창을
+          닫으면 잠금이 풀립니다.
+        </li>
       </ol>
     );
   };
@@ -236,6 +245,8 @@ const ExcelPopup = (props: {
             onClick={() => {
               if (!selectedFile) {
                 alert("파일을 선택해주세요.");
+              } else if (props.onApply) {
+                props.onApply(data);
               } else {
                 props.archiveListRef.current = data;
                 props.setPopupActive(false);

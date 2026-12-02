@@ -366,3 +366,23 @@ export const AI_MODEL_NOT_FOUND = "AI_MODEL_NOT_FOUND";
 export const AI_INVALID_API_KEY = "AI_INVALID_API_KEY";
 export const AI_GENERATION_FAILED = "AI_GENERATION_FAILED";
 export const AI_CONTENT_BLOCKED = "AI_CONTENT_BLOCKED";
+
+/**
+ * @tag 409 Conflict
+ *
+ * @alias ARCHIVE_BULK_LOCK_HELD
+ * @description 다른 사용자가 기록 양식을 일괄 등록 중임
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const ARCHIVE_BULK_LOCK_HELD = "ARCHIVE_BULK_LOCK_HELD";
+
+/**
+ * @tag 503 Service Unavailable
+ *
+ * @alias ARCHIVE_BULK_LOCK_UNAVAILABLE
+ * @description 기록 일괄 등록 잠금을 확인하지 못함
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const ARCHIVE_BULK_LOCK_UNAVAILABLE = "ARCHIVE_BULK_LOCK_UNAVAILABLE";
