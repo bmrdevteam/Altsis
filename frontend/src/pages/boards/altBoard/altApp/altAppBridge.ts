@@ -1,3 +1,5 @@
+import { BMR_UI_CSS } from "./bmrUi";
+
 /** 웹앱 iframe과 부모 창 사이의 요청 형식. 문서용 html-app에는 주입하지 않는다. */
 
 export const ALT_APP_REQUEST = "altsis-app-request";
@@ -171,15 +173,17 @@ export const ALT_APP_CSP_META =
 export const ALT_APP_HIGHLIGHT_STYLE =
   `<style>@keyframes altsis-pulse{0%{outline-color:#f59e0b}70%{outline-color:#f59e0b}100%{outline-color:transparent}}[data-altsis-changed]{outline:3px solid #f59e0b;outline-offset:4px;border-radius:8px;box-shadow:0 0 0 4px rgba(245,158,11,.35)}</style>`;
 
+export const ALT_APP_BMR_STYLE = `<style id="bmr-ui">${BMR_UI_CSS}</style>`;
+
 export function injectAltAppBridge(html: string, token: string): string {
   const script = buildAltAppGuestScript(token);
   let next = html || "";
   if (/<head[^>]*>/i.test(next)) {
-    next = next.replace(/<head[^>]*>/i, (open) => `${open}${ALT_APP_CSP_META}${ALT_APP_HIGHLIGHT_STYLE}`);
+    next = next.replace(/<head[^>]*>/i, (open) => `${open}${ALT_APP_CSP_META}${ALT_APP_BMR_STYLE}${ALT_APP_HIGHLIGHT_STYLE}`);
   } else if (/<html[^>]*>/i.test(next)) {
-    next = next.replace(/<html[^>]*>/i, (open) => `${open}<head>${ALT_APP_CSP_META}${ALT_APP_HIGHLIGHT_STYLE}</head>`);
+    next = next.replace(/<html[^>]*>/i, (open) => `${open}<head>${ALT_APP_CSP_META}${ALT_APP_BMR_STYLE}${ALT_APP_HIGHLIGHT_STYLE}</head>`);
   } else {
-    next = `<head>${ALT_APP_CSP_META}${ALT_APP_HIGHLIGHT_STYLE}</head>${next}`;
+    next = `<head>${ALT_APP_CSP_META}${ALT_APP_BMR_STYLE}${ALT_APP_HIGHLIGHT_STYLE}</head>${next}`;
   }
   if (/<body[^>]*>/i.test(next)) {
     return next.replace(/<body[^>]*>/i, (open) => `${open}${script}`);

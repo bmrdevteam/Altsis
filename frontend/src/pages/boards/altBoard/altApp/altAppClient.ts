@@ -29,6 +29,7 @@ async function request(config: {
   params?: unknown;
   headers?: Record<string, string>;
   withCredentials?: boolean;
+  signal?: AbortSignal;
 }) {
   const response = await axios({
     ...config,
@@ -79,8 +80,10 @@ export const altAppClient = {
     request({ method: "post", url: `${root()}/${formId}/import`, data }),
   importZip: (formId: string, zipBase64: string) =>
     request({ method: "post", url: `${root()}/${formId}/import-zip`, data: { zipBase64 } }),
-  studio: (formId: string, data: { message: string; mode: "draft" | "edit"; model?: string }) =>
-    request({ method: "post", url: `${root()}/${formId}/studio`, data }),
+  studio: (formId: string, data: { message: string; mode: "draft" | "edit"; model?: string }, signal?: AbortSignal) =>
+    request({ method: "post", url: `${root()}/${formId}/studio`, data, signal }),
+  restoreDraft: (formId: string, revision: number) =>
+    request({ method: "post", url: `${root()}/${formId}/draft-revisions/${revision}/restore` }),
   publish: (formId: string) =>
     request({ method: "post", url: `${root()}/${formId}/publish` }),
   versions: (formId: string) =>

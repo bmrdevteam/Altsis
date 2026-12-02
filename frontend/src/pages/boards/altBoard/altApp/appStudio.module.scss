@@ -111,6 +111,150 @@
   cursor: pointer;
 }
 
+.segment {
+  display: inline-flex;
+  border: 1px solid var(--border-color, #d9e2ec);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.segment button {
+  border: 0;
+  background: transparent;
+  width: 32px;
+  height: 28px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.segment button.on {
+  background: #1f2933;
+}
+
+.deviceIcon {
+  display: block;
+  border: 1.5px solid #52606d;
+  border-radius: 2px;
+}
+
+.segment button.on .deviceIcon {
+  border-color: #fff;
+}
+
+.phone { width: 8px; height: 12px; }
+.tablet { width: 12px; height: 10px; }
+.desktop { width: 16px; height: 10px; }
+
+.iconBtn {
+  width: 32px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, #d9e2ec);
+  background: #fff;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.moreWrap { position: relative; }
+
+.moreMenu {
+  position: absolute;
+  right: 0;
+  top: 34px;
+  z-index: 5;
+  display: grid;
+  min-width: 120px;
+  background: #fff;
+  border: 1px solid var(--border-color, #d9e2ec);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.moreMenu button {
+  border: 0;
+  background: #fff;
+  text-align: left;
+  padding: 10px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--border-color, #e4e7eb);
+  font-size: 13px;
+}
+
+.progressOn { font-weight: 800; }
+
+.progress button {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: #9b1c1c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.revert {
+  display: block;
+  margin-top: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.stylePicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.stylePicker button {
+  border: 1px solid var(--border-color, #d9e2ec);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.stylePicker button.on {
+  background: #1f2933;
+  color: #fff;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.previewTools .note button {
+  margin-left: 8px;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
 .devices button.on,
 .tabs button.on,
 .choice.on {

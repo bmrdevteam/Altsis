@@ -4,6 +4,7 @@ import { useAuth } from "contexts/authContext";
 import { altAppClient } from "./altAppClient";
 import AltAppFrame from "./AltAppFrame";
 import AppShare from "./AppShare";
+import { applyAppChrome, readAppChrome, TBmrAccent, TBmrTheme } from "./bmrUi";
 import { diffHtmlSelectors } from "./previewDiff";
 import style from "./appStudio.module.scss";
 
@@ -17,7 +18,7 @@ type Submission = {
   data: Record<string, unknown>;
 };
 type Version = { revision: number; summary?: string; publishedAt?: string };
-type ChatLine = { role: "user" | "assistant"; text: string };
+type ChatLine = { role: "user" | "assistant"; text: string; revision?: number };
 
 type Props = {
   formId: string;
@@ -36,6 +37,20 @@ const FALLBACK_SUGGESTIONS = [
 
 const studioJobs = new Map<string, Promise<any>>();
 const NO_HIGHLIGHT: string[] = [];
+const PREVIEW_NOTE_KEY = "altsis-app-preview-notice";
+const PROGRESS = ["요청 확인", "화면 작성", "미리보기 반영"];
+const THEME_CHOICES: { id: TBmrTheme; label: string }[] = [
+  { id: "bmr", label: "기본" },
+  { id: "soft", label: "부드럽게" },
+  { id: "calm", label: "차분하게" },
+];
+const ACCENT_CHOICES: { id: TBmrAccent; label: string; color: string }[] = [
+  { id: "yellow", label: "노랑", color: "#ffdc1a" },
+  { id: "cyan", label: "하늘", color: "#0abbee" },
+  { id: "coral", label: "산호", color: "#ff614a" },
+  { id: "green", label: "초록", color: "#02c245" },
+  { id: "purple", label: "보라", color: "#7e65c1" },
+];
 
 const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const navigate = useNavigate();
@@ -64,6 +79,12 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const [compare, setCompare] = useState(false);
   const [highlightSelectors, setHighlightSelectors] = useState<string[]>([]);
   const [highlightKey, setHighlightKey] = useState(0);
+  const [step, setStep] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [showPreviewNote, setShowPreviewNote] = useState(
+    () => window.localStorage.getItem(PREVIEW_NOTE_KEY) !== "1"
+  );
+  const abortRef = useRef<AbortController | null>(null);
 
   const markChange = (before: string, after: string) => {
     if (!before || !after || before === after || before.includes("앱을 만들고 있어요")) return;
@@ -104,16 +125,21 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const send = async (text: string, mode: "draft" | "edit") => {
     const message = text.trim();
     if (!message || busy) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLines((prev) => [...prev, { role: "user", text: message }]);
     setDraft("");
     setBusy(true);
+    setStep(0);
     setNotice("");
+    const timers = [window.setTimeout(() => setStep(1), 350), window.setTimeout(() => setStep(2), 800)];
     try {
       const result = await altAppClient.studio(formId, {
         message,
         mode,
         ...(model.trim() ? { model: model.trim() } : {}),
-      });
+      }, controller.signal);
       const chat = Array.isArray(result.app?.chat) ? result.app.chat : null;
       if (chat && chat.length) setLines(chat);
       else setLines((prev) => [...prev, { role: "assistant", text: result.reply || "화면을 만들었습니다." }]);
@@ -133,8 +159,13 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
       setBundle((prev: any) => ({ ...(prev || {}), ...result }));
       setTab("preview");
     } catch (error) {
-      setLines((prev) => [...prev, { role: "assistant", text: messageOf(error, "만들지 못했습니다. 다시 말해 주세요.") }]);
+      const aborted = controller.signal.aborted || (error as { code?: string })?.code === "ERR_CANCELED";
+      setLines((prev) => [...prev, {
+        role: "assistant",
+        text: aborted ? "만들기를 멈췄습니다." : messageOf(error, "만들지 못했습니다. 다시 말해 주세요."),
+      }]);
     } finally {
+      timers.forEach((timer) => window.clearTimeout(timer));
       setBusy(false);
     }
   };
@@ -289,10 +320,33 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
           )}
           {lines.map((line, index) => (
             <div key={index} className={`${style.bubble} ${line.role === "user" ? style.user : style.assistant}`}>
-              {line.text}
+              <div>{line.text}</div>
+              {line.role === "assistant" && line.revision && (bundle?.app?.savedRevisions || []).includes(line.revision) && (
+                <button
+                  type="button"
+                  className={style.revert}
+                  onClick={() => {
+                    altAppClient.restoreDraft(formId, line.revision as number)
+                      .then((result) => {
+                        applyBundle(result);
+                        setNotice("그 화면으로 되돌렸습니다. 학생에게 보이게 하려면 다시 게시하세요.");
+                      })
+                      .catch((error) => setNotice(messageOf(error, "되돌리지 못했습니다.")));
+                  }}
+                >
+                  이 버전으로 되돌리기
+                </button>
+              )}
             </div>
           ))}
-          {busy && <div className={style.bubble + " " + style.assistant}>만들고 있어요…</div>}
+          {busy && (
+            <div className={style.progress} role="status">
+              {PROGRESS.map((label, index) => (
+                <span key={label} className={index === step ? style.progressOn : ""}>{label}</span>
+              ))}
+              <button type="button" onClick={() => abortRef.current?.abort()}>취소</button>
+            </div>
+          )}
         </div>
         <div className={style.chips}>
           {suggestions.map((example) => (
@@ -325,24 +379,40 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
           </div>
           <div className={style.actions}>
             {tab === "preview" && (
-              <div className={style.devices}>
-                <button type="button" className={device === "phone" ? style.on : ""} onClick={() => setDevice("phone")}>휴대폰</button>
-                <button type="button" className={device === "tablet" ? style.on : ""} onClick={() => setDevice("tablet")}>태블릿</button>
-                <button type="button" className={device === "desktop" ? style.on : ""} onClick={() => setDevice("desktop")}>컴퓨터</button>
+              <div className={style.segment} role="group" aria-label="화면 크기">
+                {(["phone", "tablet", "desktop"] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    className={device === kind ? style.on : ""}
+                    aria-label={kind === "phone" ? "휴대폰" : kind === "tablet" ? "태블릿" : "컴퓨터"}
+                    title={kind === "phone" ? "휴대폰" : kind === "tablet" ? "태블릿" : "컴퓨터"}
+                    onClick={() => setDevice(kind)}
+                  >
+                    <span className={`${style.deviceIcon} ${style[kind]}`} />
+                  </button>
+                ))}
               </div>
             )}
-            {bundle?.app?.runnerToken && (
-              <button type="button" className={style.choice} onClick={() => setShareOpen(true)}>나누기</button>
-            )}
-            {bundle?.app?.runnerToken && currentUser?.academyId && (
-              <button
-                type="button"
-                className={style.choice}
-                onClick={() => navigate(`/${currentUser.academyId}/apps/${bundle.app.runnerToken}`)}
-              >
-                앱 열기
-              </button>
-            )}
+            <div className={style.moreWrap}>
+              <button type="button" className={style.iconBtn} aria-label="더보기" onClick={() => setMoreOpen((value) => !value)}>⋯</button>
+              {moreOpen && (
+                <div className={style.moreMenu}>
+                  <button type="button" onClick={() => { setShareOpen(true); setMoreOpen(false); }}>나누기</button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      if (bundle?.app?.runnerToken && currentUser?.academyId) {
+                        navigate(`/${currentUser.academyId}/apps/${bundle.app.runnerToken}`);
+                      }
+                    }}
+                  >
+                    앱 열기
+                  </button>
+                </div>
+              )}
+            </div>
             {published && dirty && (
               <span className={style.draftBadge}>
                 게시되지 않은 수정 {Math.max(1, Number(bundle?.app?.unpublishedEdits || 1))}개
@@ -357,7 +427,53 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         {tab === "preview" && (
           <div className={style.canvas}>
             <div className={style.previewTools}>
-              <p className={style.note}>오른쪽은 저장되지 않는 예시입니다. 학생에게 보이는 화면은 게시하기를 누른 뒤 앱 열기에서 확인하세요.</p>
+              {showPreviewNote && (
+                <p className={style.note}>
+                  오른쪽은 저장되지 않는 예시입니다. 학생에게 보이는 화면은 게시한 뒤 앱 열기에서 확인하세요.
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.localStorage.setItem(PREVIEW_NOTE_KEY, "1");
+                      setShowPreviewNote(false);
+                    }}
+                  >
+                    닫기
+                  </button>
+                </p>
+              )}
+              <div className={style.stylePicker}>
+                {THEME_CHOICES.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={readAppChrome(html).theme === item.id ? style.on : ""}
+                    onClick={() => {
+                      const next = applyAppChrome(html, { theme: item.id });
+                      setCode(next);
+                      setBundle((prev: any) => ({ ...(prev || {}), app: { ...(prev?.app || {}), html: next } }));
+                      altAppClient.update(formId, { html: next }).catch((error) => setNotice(messageOf(error, "모습을 저장하지 못했습니다.")));
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+                {ACCENT_CHOICES.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`${style.swatch} ${readAppChrome(html).accent === item.id ? style.on : ""}`}
+                    style={{ background: item.color }}
+                    aria-label={item.label}
+                    title={item.label}
+                    onClick={() => {
+                      const next = applyAppChrome(html, { accent: item.id });
+                      setCode(next);
+                      setBundle((prev: any) => ({ ...(prev || {}), app: { ...(prev?.app || {}), html: next } }));
+                      altAppClient.update(formId, { html: next }).catch((error) => setNotice(messageOf(error, "색을 저장하지 못했습니다.")));
+                    }}
+                  />
+                ))}
+              </div>
               {previousHtml && (
                 <button type="button" className={`${style.choice} ${compare ? style.on : ""}`} onClick={() => setCompare((value) => !value)}>
                   {compare ? "지금 화면" : "이전과 비교"}

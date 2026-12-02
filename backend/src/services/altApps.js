@@ -751,7 +751,10 @@ export function presentApp(app, form, isStaff) {
     role: line.role,
     text: line.text,
     at: line.at,
+    revision: line.revision || undefined,
   }));
+  plain.savedRevisions = (plain.revisions || []).map((item) => item.revision).filter(Boolean);
+  delete plain.revisions;
   if (!isStaff) {
     plain.html = published;
     plain.publishedHtml = published;
@@ -812,11 +815,23 @@ export async function applyStudioDraft(academyId, formId, user, draft) {
     at: line.at,
   })) : [];
   if (draft.message) {
-    chat.push({ role: "user", text: String(draft.message).slice(0, 2000), at: new Date() });
-    chat.push({ role: "assistant", text: String(draft.reply || "화면을 만들었습니다.").slice(0, 2000), at: new Date() });
+    const at = new Date();
+    chat.push({ role: "user", text: String(draft.message).slice(0, 2000), at });
+    chat.push({
+      role: "assistant",
+      text: String(draft.reply || "화면을 만들었습니다.").slice(0, 2000),
+      at,
+      revision: context.app.htmlRevision,
+    });
   }
   context.app.chat = chat.slice(-40);
   context.app.markModified("chat");
+  const snaps = Array.isArray(context.app.revisions)
+    ? context.app.revisions.map((item) => ({ revision: item.revision, html: item.html }))
+    : [];
+  snaps.push({ revision: context.app.htmlRevision, html: context.app.html });
+  context.app.revisions = snaps.slice(-8);
+  context.app.markModified("revisions");
   if (context.app.publishedHtml && String(context.app.html || "") !== String(context.app.publishedHtml || "")) {
     context.app.unpublishedEdits = Number(context.app.unpublishedEdits || 0) + 1;
   }
@@ -824,6 +839,23 @@ export async function applyStudioDraft(academyId, formId, user, draft) {
     context.app.suggestions = draft.suggestions.slice(0, 3).map((item) => String(item).slice(0, 80));
   }
   await ensureRunnerIdentity(academyId, context.app);
+  await context.app.save();
+  return getAppBundle(academyId, formId, user);
+}
+
+export async function restoreDraftRevision(academyId, formId, user, revision) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const snap = (context.app.revisions || []).find((item) => Number(item.revision) === Number(revision));
+  if (!snap?.html) throw fail(404, "그 화면을 찾을 수 없습니다.", "NOT_FOUND");
+  context.app.html = validateHtml(snap.html);
+  context.app.htmlRevision += 1;
+  const flags = capabilitiesFromHtml(context.app.html);
+  context.app.needsMembers = flags.needsMembers;
+  context.app.needsAi = flags.needsAi;
+  if (context.app.publishedHtml && String(context.app.html) !== String(context.app.publishedHtml)) {
+    context.app.unpublishedEdits = Number(context.app.unpublishedEdits || 0) + 1;
+  }
   await context.app.save();
   return getAppBundle(academyId, formId, user);
 }

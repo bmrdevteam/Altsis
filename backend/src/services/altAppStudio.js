@@ -11,6 +11,7 @@ import { logAIUsage } from "./aiUsage.js";
 import { maskSensitiveObject } from "./aiSafety.js";
 import {
   applyMockEdit,
+  applyAppChrome,
   cannedDraft,
   ensureFullHeight,
   isPlaceholderHtml,
@@ -167,8 +168,11 @@ The page uses window.altsis only:
 No external script src, no network URLs inside script tags, no secrets.
 Collection names are lowercase snake. Field types are string, number, boolean, date.
 Write the page in Korean for students.
-The page must fill the screen: html and body use min-height 100dvh, main uses width 100% with no small fixed max-width.
-It must stay usable from a phone width to a large monitor. Stack sections on narrow screens and place them side by side on wide screens.
+The platform injects stylesheet id bmr-ui. Do not write a new design system and do not use ad-hoc colors.
+Set <html lang="ko" data-theme="bmr" data-accent="yellow|cyan|coral|green|purple">. If the teacher did not name a theme, use bmr and pick the accent that fits the app.
+Use these classes: page, stack, card, lead, muted, btn btn-primary, btn btn-secondary, btn btn-danger, badge, empty, toast, skeleton, tabs, row.
+Include an empty state, a loading line (skeleton), and show errors in #status.toast.
+Mobile first. From 860px, .stack may be two columns. Fill the screen with min-height 100dvh. No fixed small max-width.
 Also return suggestions: three short Korean edit requests that fit THIS app.
 On an edit, return changes: one or two short Korean sentences saying what changed and where on the screen.`;
 
@@ -226,6 +230,16 @@ export async function generateAppDraft({ message, currentHtml = "", mode = "draf
     draft.html = check.html;
   }
   draft.html = ensureFullHeight(draft.html);
+  if (!/data-theme=/.test(draft.html)) {
+    const accent = /퀴즈|문제/.test(message)
+      ? "cyan"
+      : /투표/.test(message)
+        ? "coral"
+        : /실험/.test(message)
+          ? "green"
+          : "yellow";
+    draft.html = applyAppChrome(draft.html, { theme: "bmr", accent });
+  }
   draft.changes = normalizeChanges(draft.changes);
   if (draft.changes.length) {
     draft.reply = replyFromChanges(draft.changes, draft.reply).slice(0, 500);

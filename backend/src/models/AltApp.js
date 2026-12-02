@@ -23,12 +23,22 @@ const altAppSchema = mongoose.Schema(
     runnerToken: { type: String },
     shortCode: { type: String },
     suggestions: { type: [String], default: [] },
+    revisions: {
+      type: [
+        {
+          revision: { type: Number },
+          html: { type: String, default: "" },
+        },
+      ],
+      default: [],
+    },
     chat: {
       type: [
         {
           role: { type: String, enum: ["user", "assistant"] },
           text: { type: String, default: "" },
           at: { type: Date, default: Date.now },
+          revision: { type: Number },
         },
       ],
       default: [],

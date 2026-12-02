@@ -37,6 +37,7 @@ router.post("/:formId/studio", isLoggedIn, altApps.studio);
 router.post("/:formId/publish", isLoggedIn, altApps.publish);
 router.get("/:formId/versions", isLoggedIn, altApps.versions);
 router.post("/:formId/versions/:revision/restore", isLoggedIn, altApps.restoreVersion);
+router.post("/:formId/draft-revisions/:revision/restore", isLoggedIn, altApps.restoreDraft);
 router.get("/:formId/submissions", isLoggedIn, altApps.submissions);
 router.get("/:formId/members", isLoggedIn, altApps.members);
 router.post("/:formId/ask", isLoggedIn, altApps.ask);

@@ -36,8 +36,8 @@ describe("앱 스튜디오", () => {
 
   test("고치기 예시는 색과 제목을 바꾼다", () => {
     const next = applyMockEdit(CANNED_APPS.reading.html, "버튼을 초록색으로 바꿔 줘");
-    expect(next.html).toContain("#15803d");
-    expect(next.html).not.toContain("#1f6feb");
+    expect(next.html).toContain('data-accent="green"');
+    expect(next.html).toContain('data-theme="bmr"');
     const titled = applyMockEdit(next.html, "제목을 「우리 반 독서록」으로 바꿔 줘");
     expect(titled.html).toContain("우리 반 독서록");
     expect(() => validateHtml(titled.html)).not.toThrow();
@@ -79,7 +79,9 @@ ${CANNED_APPS.reading.html}
   });
 
   test("화면은 세로를 채우고, 제안이 없으면 앱에 맞는 기본 문장을 쓴다", () => {
-    expect(CANNED_APPS.quiz.html).toContain("100dvh");
+    expect(CANNED_APPS.quiz.html).toContain('data-theme="bmr"');
+    expect(CANNED_APPS.quiz.html).toContain("btn");
+    expect(CANNED_APPS.reading.html).toContain("btn-primary");
     expect(CANNED_APPS.quiz.html).not.toContain("max-width: 720px");
     const filled = ensureFullHeight("<html><head></head><body><p>앱</p></body></html>");
     expect(filled).toContain("100dvh");

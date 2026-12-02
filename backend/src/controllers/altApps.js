@@ -38,6 +38,7 @@ import {
   presentApp,
   publishApp,
   restoreAppVersion,
+  restoreDraftRevision,
   studentVisibleHtml,
   listMyApps,
   loadRunnerByShort,
@@ -256,6 +257,20 @@ export const runIcon = async (req, res) => {
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "private, max-age=86400");
     return res.status(200).send(png);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const restoreDraft = async (req, res) => {
+  try {
+    const bundle = await restoreDraftRevision(
+      req.user.academyId,
+      req.params.formId,
+      req.user,
+      req.params.revision
+    );
+    return sendBundle(res, bundle);
   } catch (error) {
     return sendError(res, error);
   }
