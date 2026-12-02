@@ -4,10 +4,27 @@
  */
 import httpMocks from "node-mocks-http";
 import * as archives from "@controllers/archives";
+import {
+  acquireArchiveBulkLock,
+  ArchiveBulkLockError,
+  readArchiveBulkLock,
+} from "../../src/services/archiveBulkLock.js";
 
 jest.mock("@models/Archive");
 jest.mock("@models/School");
 jest.mock("@models/Registration");
+jest.mock("../../src/services/archiveBulkLock.js", () => ({
+  readArchiveBulkLock: jest.fn(),
+  acquireArchiveBulkLock: jest.fn(),
+  renewArchiveBulkLock: jest.fn(),
+  releaseArchiveBulkLock: jest.fn(),
+  ArchiveBulkLockError: class ArchiveBulkLockError extends Error {
+    constructor() {
+      super("ARCHIVE_BULK_LOCK_UNAVAILABLE");
+      this.name = "ArchiveBulkLockError";
+    }
+  },
+}));
 
 import { Archive } from "@models/Archive.js";
 import { School } from "@models/School.js";
@@ -286,5 +303,155 @@ describe("formArchiveItem.authTeacher is invalid", () => {
 
     await archives.updateByRegistration(req, res);
     expect(res._getStatusCode()).toBe(400);
+  });
+});
+
+describe("일괄 등록 잠금", () => {
+  const schoolId = "646cd5e33080ffb2799c2bcc";
+
+  const editableArchive = () => {
+    Archive.mockImplementation(() => {
+      return {
+        findById: jest.fn().mockResolvedValueOnce({
+          _id: "646cd1c6077562593e9fdbbf",
+          user: "646d61f66b31dd8e289659d6",
+          school: schoolId,
+          data: { "인적 사항": { 이름: "이이이" } },
+          save: jest.fn().mockResolvedValue(true),
+        }),
+      };
+    });
+    School.mockImplementation(() => {
+      return {
+        findById: jest.fn().mockResolvedValueOnce({
+          _id: schoolId,
+          formArchive: [
+            { label: "인적 사항", authTeacher: "viewAndEditStudents" },
+          ],
+        }),
+      };
+    });
+    Registration.mockImplementation(() => {
+      return {
+        findById: jest.fn().mockResolvedValueOnce({}),
+        findOne: jest.fn().mockResolvedValueOnce({}),
+      };
+    });
+  };
+
+  const managerSchool = () => {
+    School.mockImplementation(() => {
+      return {
+        findById: jest.fn().mockResolvedValue({
+          _id: schoolId,
+          formArchive: [{ label: "인적 사항", authManager: "viewAndEdit" }],
+        }),
+      };
+    });
+  };
+
+  it("다른 사람이 잠그면 409를 반환한다", async () => {
+    editableArchive();
+    readArchiveBulkLock.mockResolvedValue({
+      userId: "someone-else",
+      userName: "김선생",
+      lockId: "lock-1",
+    });
+    const response = httpMocks.createResponse();
+    await archives.updateByRegistration(req, response);
+    expect(response._getStatusCode()).toBe(409);
+    expect(response._getData().message).toBe("ARCHIVE_BULK_LOCK_HELD");
+    expect(response._getData().holderName).toBe("김선생");
+  });
+
+  it("잠근 본인이면 저장한다", async () => {
+    editableArchive();
+    readArchiveBulkLock.mockResolvedValue({
+      userId: req.user._id,
+      userName: "관리자",
+      lockId: "lock-1",
+    });
+    const response = httpMocks.createResponse();
+    await archives.updateByRegistration(req, response);
+    expect(response._getStatusCode()).toBe(200);
+  });
+
+  it("잠금이 없으면 저장한다", async () => {
+    editableArchive();
+    readArchiveBulkLock.mockResolvedValue(null);
+    const response = httpMocks.createResponse();
+    await archives.updateByRegistration(req, response);
+    expect(response._getStatusCode()).toBe(200);
+  });
+
+  it("잠금 조회가 실패하면 503을 반환한다", async () => {
+    editableArchive();
+    readArchiveBulkLock.mockRejectedValue(new ArchiveBulkLockError());
+    const response = httpMocks.createResponse();
+    await archives.updateByRegistration(req, response);
+    expect(response._getStatusCode()).toBe(503);
+    expect(response._getData().message).toBe("ARCHIVE_BULK_LOCK_UNAVAILABLE");
+  });
+
+  it("학교 관리자가 아니면 잠금을 시작하지 못한다", async () => {
+    managerSchool();
+    const response = httpMocks.createResponse();
+    const request = httpMocks.createRequest({
+      user: {
+        _id: "646cd300db64e85e165a26ee",
+        academyId: "garisan",
+        auth: "member",
+        schools: [],
+      },
+      body: { school: schoolId, label: "인적 사항" },
+    });
+    await archives.acquireBulkLock(request, response);
+    expect(response._getStatusCode()).toBe(403);
+    expect(acquireArchiveBulkLock).not.toHaveBeenCalled();
+  });
+
+  it("학교 관리자는 잠금을 시작한다", async () => {
+    managerSchool();
+    acquireArchiveBulkLock.mockResolvedValue({
+      acquired: true,
+      lockId: "new-lock",
+      userId: "admin-id",
+      userName: "관리자",
+    });
+    const response = httpMocks.createResponse();
+    const request = httpMocks.createRequest({
+      user: {
+        _id: "admin-id",
+        academyId: "garisan",
+        auth: "admin",
+        userName: "관리자",
+      },
+      body: { school: schoolId, label: "인적 사항" },
+    });
+    await archives.acquireBulkLock(request, response);
+    expect(response._getStatusCode()).toBe(200);
+    expect(response._getData().lockId).toBe("new-lock");
+  });
+
+  it("이미 잠긴 양식은 409를 반환한다", async () => {
+    managerSchool();
+    acquireArchiveBulkLock.mockResolvedValue({
+      acquired: false,
+      holderId: "other",
+      holderName: "김선생",
+    });
+    const response = httpMocks.createResponse();
+    const request = httpMocks.createRequest({
+      user: {
+        _id: "admin-id",
+        academyId: "garisan",
+        auth: "admin",
+        userName: "관리자",
+      },
+      body: { school: schoolId, label: "인적 사항" },
+    });
+    await archives.acquireBulkLock(request, response);
+    expect(response._getStatusCode()).toBe(409);
+    expect(response._getData().holderName).toBe("김선생");
   });
 });

@@ -8,7 +8,7 @@
 
 import useDatabase from "hooks/useDatabase";
 
-import { MESSAGE } from "./_message";
+import { archiveBulkLockHeldMessage, MESSAGE } from "./_message";
 import { TAcademy, TAcademyPlans, TAcademyPlanPrice, TAcademyPlanUsage, TAcademyEmailSmtp, TEmailNotifyTypes } from "types/academies";
 import { TUser } from "types/users";
 import _ from "lodash";
@@ -66,6 +66,10 @@ function QUERY_BUILDER(params?: object) {
 }
 
 export const ALERT_ERROR = (err: any) => {
+  if (err?.response?.data?.message === "ARCHIVE_BULK_LOCK_HELD") {
+    alert(archiveBulkLockHeldMessage(err.response.data.holderName));
+    return;
+  }
   let message = "";
   if (err.response?.data?.message) {
     message += MESSAGE.get(err.response.data.message) ?? "";
@@ -2996,6 +3000,49 @@ export default function useAPIv2() {
         data: any;
       },
     };
+  }
+
+  async function RArchiveBulkLock(props: {
+    query: { school: string; label: string };
+  }) {
+    return (await database.R({
+      location: "archives/bulk-lock" + QUERY_BUILDER(props.query),
+    })) as {
+      locked: boolean;
+      holderName: string;
+      holderId: string;
+      isMine: boolean;
+    };
+  }
+
+  async function CArchiveBulkLock(props: {
+    data: { school: string; label: string };
+  }) {
+    return (await database.C({
+      location: "archives/bulk-lock",
+      data: props.data,
+    })) as {
+      lockId: string;
+      holderName: string;
+      holderId: string;
+    };
+  }
+
+  async function UArchiveBulkLock(props: {
+    data: { school: string; label: string; lockId: string };
+  }) {
+    return (await database.U({
+      location: "archives/bulk-lock",
+      data: props.data,
+    })) as { lockId: string };
+  }
+
+  async function DArchiveBulkLock(props: {
+    query: { school: string; label: string; lockId: string };
+  }) {
+    return database.D({
+      location: "archives/bulk-lock" + QUERY_BUILDER(props.query),
+    });
   }
 
   /**
@@ -6044,6 +6091,10 @@ export default function useAPIv2() {
     ArchiveAPI: {
       RArchiveByRegistration,
       UArchiveByRegistration,
+      RArchiveBulkLock,
+      CArchiveBulkLock,
+      UArchiveBulkLock,
+      DArchiveBulkLock,
     },
     FormAPI: {
       CForm,

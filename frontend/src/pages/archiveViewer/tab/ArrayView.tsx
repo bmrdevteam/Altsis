@@ -10,6 +10,10 @@ import Popup from "components/popup/Popup";
 import Progress from "components/progress/Progress";
 import Callout from "components/callout/Callout";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import {
+  ArchiveBulkLockBanner,
+  useArchiveBulkLockStatus,
+} from "pages/archive/useArchiveBulkLock";
 
 type Props = {
   editable?: boolean;
@@ -20,6 +24,7 @@ const One = (props: Props) => {
   const { pid } = useParams(); // archive label ex) 인적 사항
 
   const { currentSchool, currentRegistration } = useAuth();
+  const bulkStatus = useArchiveBulkLockStatus(currentSchool?._id, pid);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [archiveId, setArchiveId] = useState<string>("");
@@ -232,6 +237,10 @@ const One = (props: Props) => {
 
   return !isLoading ? (
     <>
+      <ArchiveBulkLockBanner
+        blocked={bulkStatus.blocked}
+        holderName={bulkStatus.holderName}
+      />
       {props.editable && hasChanges && (
         <Button
           type="solid"
