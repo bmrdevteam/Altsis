@@ -171,6 +171,8 @@ export const SKILL_IDS = {
   DOCUMENT_REVIEW: "document-review",
   FORM_RESPONSE_DRAFT: "form-response-draft",
   ACTIVITY_DRAFT: "activity-draft",
+  APP_DRAFT: "app-draft",
+  APP_EDIT: "app-edit",
   FORM_DRAFT: "form-draft",
   ASSESSMENT_GRADE: "assessment-grade",
   SEARCH: "search",
@@ -226,6 +228,18 @@ export const SKILL_CATALOG = {
     name: "활동",
     description: "보드 활동(양식) 구조·안내 초안을 작성·다듬습니다",
     profile: "activityDraft",
+  },
+  [SKILL_IDS.APP_DRAFT]: {
+    id: SKILL_IDS.APP_DRAFT,
+    name: "앱",
+    description: "말로 설명한 앱의 화면과 기록 칸을 만듭니다",
+    profile: "appDraft",
+  },
+  [SKILL_IDS.APP_EDIT]: {
+    id: SKILL_IDS.APP_EDIT,
+    name: "앱 수정",
+    description: "이미 만든 앱 화면을 요청에 맞게 고칩니다",
+    profile: "appEdit",
   },
   [SKILL_IDS.FORM_DRAFT]: {
     id: SKILL_IDS.FORM_DRAFT,
@@ -312,6 +326,9 @@ const defaultSkillGuide = (skill) => {
   }
   if (skill === SKILL_IDS.ACTIVITY_DRAFT) {
     return "활동 목적에 맞는 양식 구조를 만드세요. 제출·채점이 필요한 답은 text/textarea/radio/select 등 일반 필드로 만드세요. html-app은 제출이 필요 없는 데모·게임·시각 안내일 때만 쓰고, 퀴즈와 평가 모드는 동시에 켜지 마세요. 복수 응답과 응답 수정(allowResubmit)은 함께 켤 수 있습니다. 참고 자료는 content/docResponse의 links(http/https)로 넣고, 양식 멤버·작성 권한은 access에 역할 그룹만 지정하세요.";
+  }
+  if (skill === SKILL_IDS.APP_DRAFT || skill === SKILL_IDS.APP_EDIT) {
+    return "학생이 바로 쓸 수 있는 한 장짜리 화면을 한국어로 만드세요. window.altsis만 쓰고, 외부 스크립트와 비밀 값은 넣지 마세요.";
   }
   if (skill === SKILL_IDS.FORM_DRAFT) {
     return "관리자 양식 에디터에서 바로 검토할 문서를 만드세요. 빈 뼈대가 아니라 실제 작성 분량(문장·표 칸)을 채우세요. 헤더·라벨 칸은 배경색·굵기로 구분하고, 유형(시간표·강의계획서·출력) 규칙과 카탈로그 location만 지키세요. 수정 요청은 해당 블록·셀만 바꾸고 나머지 id·레이아웃·요청하지 않은 스타일은 유지하세요. 이미지 블록은 만들지 마세요.";
@@ -5741,6 +5758,25 @@ ${outputFormat}`;
 /**
  * Alter 한 턴 실행 (Skill 라우팅)
  */
+const runAppSkill = async ({ academyId, user, academy, message, context, mode }) => {
+  const { executeAppStudioSkill } = await import("./altAppStudio.js");
+  const result = await executeAppStudioSkill({
+    academyId,
+    user,
+    academy,
+    message,
+    context,
+    mode,
+  });
+  return {
+    skill: result.skill,
+    text: result.text,
+    review: null,
+    draft: result.draft,
+    tokenUsage: result.tokenUsage,
+  };
+};
+
 export const runAlterSkill = async ({
   academyId,
   user,
@@ -5753,6 +5789,25 @@ export const runAlterSkill = async ({
   onEvent,
 }) => {
   const skill = resolveSkillId(rawSkill);
+  if (skill === SKILL_IDS.APP_DRAFT || skill === SKILL_IDS.APP_EDIT) {
+    const { isAppStudioMock } = await import("./altAppStudio.js");
+    if (isAppStudioMock()) {
+      const academy = await Academy.findOne({ academyId }, "+aiApiKey");
+      if (!academy) {
+        const err = new Error(__NOT_FOUND("academy"));
+        err.status = 404;
+        throw err;
+      }
+      return runAppSkill({
+        academyId,
+        user,
+        academy,
+        message,
+        context,
+        mode: skill === SKILL_IDS.APP_EDIT ? "edit" : "draft",
+      });
+    }
+  }
   const { academy, season, school, registration } = await assertSeasonAiAccess(
     academyId,
     user,
@@ -5879,6 +5934,17 @@ export const runAlterSkill = async ({
       draft: result.draft,
       tokenUsage: result.tokenUsage,
     };
+  }
+
+  if (skill === SKILL_IDS.APP_DRAFT || skill === SKILL_IDS.APP_EDIT) {
+    return runAppSkill({
+      academyId,
+      user,
+      academy,
+      message,
+      context,
+      mode: skill === SKILL_IDS.APP_EDIT ? "edit" : "draft",
+    });
   }
 
   if (skill === SKILL_IDS.ACTIVITY_DRAFT) {

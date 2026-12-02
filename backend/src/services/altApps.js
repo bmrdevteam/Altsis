@@ -10,8 +10,11 @@ import { AltAppRecord } from "../models/AltAppRecord.js";
 import { AltAppAsset } from "../models/AltAppAsset.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
 import { AltAppAudit } from "../models/AltAppAudit.js";
+import { AltAppVersion } from "../models/AltAppVersion.js";
 import { Board } from "../models/Board.js";
+import { Academy } from "../models/index.js";
 import { resolveAltBoardRole } from "./boards.js";
+import { canManageForm } from "./altForms.js";
 import { fileS3, fileBucket, signUrlForView } from "../_s3/fileBucket.js";
 import {
   LIMITS,
@@ -19,11 +22,15 @@ import {
   isStaffRole,
   isWriteOpen,
   mongoCompare,
+  policyFromShare,
   sanitizeCollectionName,
   sanitizeFields,
   sanitizeFilters,
   sanitizeRecordData,
+  shareFromPolicy,
 } from "./altAppPolicy.js";
+import { capabilitiesFromHtml } from "./altAppCanned.js";
+import { answerAppQuestion, buildAskContext } from "./altAppStudio.js";
 import { validateHtml, validateManifest } from "./altAppPackage.js";
 import {
   parseVisitorKey,
@@ -38,14 +45,14 @@ const STARTER_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>웹앱</title>
+<title>새 앱</title>
 <style>
   body { font-family: sans-serif; margin: 24px; color: #1f2933; }
-  button { padding: 8px 12px; }
 </style>
 </head>
 <body>
-  <p>이 화면에 웹앱을 만들 수 있습니다.</p>
+  <h1>앱을 만들고 있어요</h1>
+  <p>왼쪽에서 어떤 앱인지 말해 주세요.</p>
 </body>
 </html>`;
 
@@ -68,6 +75,7 @@ export function presentRecord(record) {
     collection: record.collectionName,
     owner: record.owner ? String(record.owner) : null,
     ownerKey: record.ownerKey || "",
+    createdByName: record.createdByName || "",
     data: mapData(record.data),
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
@@ -114,9 +122,10 @@ export async function loadAppContext(academyId, formId, user) {
 export async function createAppActivity(academyId, user, input) {
   const board = await Board(academyId).findById(input.board);
   if (!board || board.isActive === false) throw fail(404, "보드를 찾을 수 없습니다.", "NOT_FOUND");
-  const role = await loadBoardRole(academyId, board, user);
   const manager = isSchoolManager(user, board.school || board.schoolId);
-  if (!isStaffRole(role) && !manager) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  if (!canManageForm(board, user) && !manager) {
+    throw fail(403, "앱을 만들 권한이 없습니다.", "FORBIDDEN");
+  }
   const template = input.template ? getAppTemplate(input.template) : null;
   if (input.template && !template) throw fail(400, "예제를 찾을 수 없습니다.", "VALIDATION");
   const policyTemplate = template?.policyTemplate || input.policyTemplate || "submission";
@@ -154,7 +163,7 @@ export async function createAppActivity(academyId, user, input) {
     school: board.school,
     html: input.html ? validateHtml(input.html) : template?.html || STARTER_HTML,
     policyTemplate,
-    status: "open",
+    status: input.html || template ? "open" : "draft",
   });
   if (template) {
     for (const collection of template.collections) {
@@ -218,6 +227,19 @@ export async function updateAppDefinition(academyId, formId, user, input) {
   if (input.html != null) {
     context.app.html = validateHtml(input.html);
     context.app.htmlRevision += 1;
+    const flags = capabilitiesFromHtml(context.app.html);
+    context.app.needsMembers = flags.needsMembers;
+    context.app.needsAi = flags.needsAi;
+  }
+  if (input.whoCanSubmit || input.whoCanSee) {
+    const current = shareFromPolicy(context.app.policyTemplate);
+    context.app.policyTemplate = policyFromShare({
+      whoCanSubmit: input.whoCanSubmit || current.whoCanSubmit,
+      whoCanSee: input.whoCanSee || current.whoCanSee,
+    });
+  }
+  if (input.receiving === "paused" || input.receiving === "open") {
+    context.app.status = input.receiving === "paused" ? "closed" : "open";
   }
   if (input.policyTemplate) {
     if (!["submission", "shared", "dashboard"].includes(input.policyTemplate)) {
@@ -247,7 +269,7 @@ export async function saveCollection(academyId, formId, user, input) {
     isActive: true,
     name: { $ne: name },
   });
-  if (count >= LIMITS.collections) throw fail(400, "컬렉션이 너무 많습니다.", "VALIDATION");
+  if (count >= LIMITS.collections) throw fail(400, "기록 종류가 너무 많습니다.", "VALIDATION");
   const collection = await AltAppCollection(academyId).findOneAndUpdate(
     { app: context.app._id, name },
     {
@@ -272,7 +294,7 @@ export async function removeCollection(academyId, formId, user, name) {
     name: sanitizeCollectionName(name),
     isActive: true,
   });
-  if (!collection) throw fail(404, "컬렉션을 찾을 수 없습니다.", "NOT_FOUND");
+  if (!collection) throw fail(404, "기록 칸을 찾을 수 없습니다.", "NOT_FOUND");
   collection.isActive = false;
   await collection.save();
   await AltAppRecord(academyId).updateMany(
@@ -288,7 +310,7 @@ async function collectionOrThrow(academyId, appId, name) {
     name: sanitizeCollectionName(name),
     isActive: true,
   });
-  if (!collection) throw fail(404, "컬렉션을 찾을 수 없습니다.", "NOT_FOUND");
+  if (!collection) throw fail(404, "기록 칸을 찾을 수 없습니다.", "NOT_FOUND");
   return collection;
 }
 
@@ -358,6 +380,7 @@ export async function createRecord(academyId, formId, principal, input) {
     collectionName: collection.name,
     owner: principal.user?._id || null,
     ownerKey: principal.user ? String(principal.user._id) : principal.publicSubject || "",
+    createdByName: principal.user?.userName || (principal.publicSubject ? "손님" : ""),
     data,
   });
   return presentRecord(record);
@@ -676,6 +699,205 @@ export async function purgeAppByForm(academyId, formId) {
   }
   const { dropAppSubscribers } = await import("./altAppRealtime.js");
   await dropAppSubscribers(academyId, String(app._id));
+}
+
+export function studentVisibleHtml(app, form) {
+  if (app?.publishedHtml) return app.publishedHtml;
+  if (form && form.isDraft === false && app?.status === "open" && app?.html) return app.html;
+  return "";
+}
+
+export function presentApp(app, form, isStaff) {
+  const plain = typeof app?.toObject === "function" ? app.toObject() : { ...(app || {}) };
+  const published = studentVisibleHtml(plain, form);
+  plain.share = shareFromPolicy(plain.policyTemplate);
+  plain.hasPublished = !!published;
+  plain.hasUnpublishedChanges = !!isStaff && String(plain.html || "") !== String(published || "");
+  if (!isStaff) {
+    plain.html = published;
+    plain.publishedHtml = published;
+  }
+  return plain;
+}
+
+async function syncDataNeeds(academyId, context, dataNeeds, user) {
+  const names = new Set();
+  for (const need of dataNeeds || []) {
+    if (!need?.name) continue;
+    names.add(need.name);
+    await saveCollection(academyId, context.form._id, user, {
+      name: need.name,
+      label: need.label,
+      fields: need.fields,
+    });
+  }
+  if (!names.size) return;
+  const existing = await AltAppCollection(academyId).find({ app: context.app._id, isActive: true });
+  for (const collection of existing) {
+    if (names.has(collection.name)) continue;
+    const used = await AltAppRecord(academyId).countDocuments({
+      collectionId: collection._id,
+      isActive: true,
+    });
+    if (used > 0) continue;
+    collection.isActive = false;
+    await collection.save();
+  }
+}
+
+export async function applyStudioDraft(academyId, formId, user, draft) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const html = validateHtml(draft.html);
+  context.app.html = html;
+  context.app.htmlRevision += 1;
+  const flags = capabilitiesFromHtml(html);
+  const caps = Array.isArray(draft.capabilities) ? draft.capabilities : [];
+  context.app.needsMembers = flags.needsMembers || caps.includes("members");
+  context.app.needsAi = flags.needsAi || caps.includes("ai");
+  if (!draft.keepMeta) {
+    if (draft.title) context.form.title = String(draft.title).slice(0, 120);
+    if (draft.description != null) context.form.description = String(draft.description).slice(0, 2000);
+    if (draft.share) context.app.policyTemplate = policyFromShare(draft.share);
+  }
+  context.form.markModified("settings");
+  await context.form.save();
+  await context.app.save();
+  if (!draft.keepMeta && Array.isArray(draft.dataNeeds) && draft.dataNeeds.length) {
+    await syncDataNeeds(academyId, context, draft.dataNeeds, user);
+  }
+  return getAppBundle(academyId, formId, user);
+}
+
+export async function publishApp(academyId, formId, user) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const html = validateHtml(context.app.html);
+  context.app.publishedHtml = html;
+  context.app.publishedRevision = context.app.htmlRevision || 1;
+  context.app.publishedAt = new Date();
+  if (context.app.status === "draft") context.app.status = "open";
+  context.form.isDraft = false;
+  await context.form.save();
+  await context.app.save();
+  await AltAppVersion(academyId).create({
+    app: context.app._id,
+    form: context.form._id,
+    revision: context.app.publishedRevision,
+    html,
+    summary: "게시",
+    publishedAt: context.app.publishedAt,
+  });
+  const stale = await AltAppVersion(academyId)
+    .find({ app: context.app._id })
+    .sort({ publishedAt: -1 })
+    .skip(8)
+    .select("_id");
+  if (stale.length) {
+    await AltAppVersion(academyId).deleteMany({ _id: { $in: stale.map((item) => item._id) } });
+  }
+  return getAppBundle(academyId, formId, user);
+}
+
+export async function listAppVersions(academyId, formId, user) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const versions = await AltAppVersion(academyId)
+    .find({ app: context.app._id })
+    .sort({ publishedAt: -1 })
+    .select("revision summary publishedAt")
+    .lean();
+  return versions;
+}
+
+export async function restoreAppVersion(academyId, formId, user, revision) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const version = await AltAppVersion(academyId).findOne({
+    app: context.app._id,
+    revision: Number(revision),
+  });
+  if (!version) throw fail(404, "이전 게시 내용을 찾을 수 없습니다.", "NOT_FOUND");
+  context.app.html = validateHtml(version.html);
+  context.app.htmlRevision += 1;
+  const flags = capabilitiesFromHtml(context.app.html);
+  context.app.needsMembers = flags.needsMembers;
+  context.app.needsAi = flags.needsAi;
+  await context.app.save();
+  return getAppBundle(academyId, formId, user);
+}
+
+export async function listSubmissions(academyId, formId, user) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const collections = await AltAppCollection(academyId)
+    .find({ app: context.app._id, isActive: true })
+    .sort({ createdAt: 1 })
+    .lean();
+  const records = await AltAppRecord(academyId)
+    .find({ app: context.app._id, isActive: true })
+    .sort({ createdAt: -1 })
+    .limit(500);
+  return {
+    collections: collections.map((collection) => ({
+      name: collection.name,
+      label: collection.label || collection.name,
+      fields: collection.fields || [],
+    })),
+    records: records.map(presentRecord),
+  };
+}
+
+function memberRoleLabel(board, userId) {
+  const role = resolveAltBoardRole(board, { _id: userId, auth: "member" });
+  if (role === "admin" || role === "writer") return "선생님";
+  return "학생";
+}
+
+export async function listAppMembers(academyId, formId, user) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.app.needsMembers) {
+    throw fail(403, "이 앱은 구성원 정보를 쓰지 않습니다.", "FORBIDDEN");
+  }
+  const seen = new Set();
+  const members = [];
+  const push = (id, name) => {
+    const key = String(id || name || "");
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    members.push({
+      name: String(name || "이름 없음").slice(0, 40),
+      role: id ? memberRoleLabel(context.board, id) : "선생님",
+    });
+  };
+  if (context.board.creator) push(context.board.creator, context.board.creatorName);
+  for (const member of context.board.members?.users || []) {
+    push(member.user, member.userName);
+  }
+  return { members };
+}
+
+export async function askApp(academyId, formId, user, prompt) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!user?._id) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  if (!context.app.needsAi) throw fail(403, "이 앱은 질문 기능을 쓰지 않습니다.", "FORBIDDEN");
+  const records = await AltAppRecord(academyId)
+    .find({ app: context.app._id, owner: user._id, isActive: true })
+    .sort({ createdAt: -1 })
+    .limit(40);
+  const packed = buildAskContext(records.map((record) => ({
+    createdAt: record.createdAt,
+    data: mapData(record.data),
+  })));
+  const academy = await Academy.findOne({ academyId }, "+aiApiKey");
+  const answer = await answerAppQuestion({
+    academyId,
+    user,
+    academy,
+    prompt,
+    packed,
+  });
+  return answer;
 }
 
 export { audit, STARTER_HTML };

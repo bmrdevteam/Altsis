@@ -1,0 +1,106 @@
+import { validateHtml } from "../../src/services/altAppPackage.js";
+import { LIMITS, policyFromShare, shareFromPolicy } from "../../src/services/altAppPolicy.js";
+import { CANNED_APPS, applyMockEdit, pickCannedKind } from "../../src/services/altAppCanned.js";
+import {
+  buildAskContext,
+  generateAppDraft,
+  mockAskAnswer,
+  parseAppStudioResponse,
+} from "../../src/services/altAppStudio.js";
+
+describe("앱 스튜디오", () => {
+  const previous = process.env.ALT_APP_STUDIO_MOCK;
+
+  afterEach(() => {
+    process.env.ALT_APP_STUDIO_MOCK = previous;
+  });
+
+  test("화면 용량 한도는 2MB다", () => {
+    expect(LIMITS.htmlBytes).toBe(2 * 1024 * 1024);
+  });
+
+  test("예시 앱은 말의 종류를 고르고 화면 검사를 통과한다", () => {
+    expect(pickCannedKind("독서 토론 투표를 만들어 줘")).toBe("vote");
+    expect(pickCannedKind("실험 관찰 기록")).toBe("experiment");
+    expect(pickCannedKind("객관식 퀴즈")).toBe("quiz");
+    expect(pickCannedKind("독서 기록장")).toBe("reading");
+    for (const app of Object.values(CANNED_APPS)) {
+      expect(() => validateHtml(app.html)).not.toThrow();
+      expect(app.html).not.toMatch(/<script[^>]+src\s*=/i);
+    }
+  });
+
+  test("고치기 예시는 색과 제목을 바꾼다", () => {
+    const next = applyMockEdit(CANNED_APPS.reading.html, "버튼을 초록색으로 바꿔 줘");
+    expect(next.html).toContain("#15803d");
+    expect(next.html).not.toContain("#1f6feb");
+    const titled = applyMockEdit(next.html, "제목을 「우리 반 독서록」으로 바꿔 줘");
+    expect(titled.html).toContain("우리 반 독서록");
+    expect(() => validateHtml(titled.html)).not.toThrow();
+  });
+
+  test("화면 검사가 실패하면 한 번만 다시 만든다", async () => {
+    const calls = [];
+    const draft = await generateAppDraft({
+      message: "독서 기록장",
+      mode: "draft",
+      generate: async (repairError) => {
+        calls.push(repairError);
+        if (!repairError) return "<<<HTML>>>\n<script src=\"evil.js\"></script>\n<<<END>>>";
+        return `<<<HTML>>>\n${CANNED_APPS.reading.html}\n<<<END>>>`;
+      },
+    });
+    expect(calls).toEqual([null, expect.stringContaining("외부 스크립트")]);
+    expect(draft.html).toContain("독서 기록장");
+  });
+
+  test("두 번째도 실패하면 사용자 문구로 멈춘다", async () => {
+    await expect(generateAppDraft({
+      message: "퀴즈",
+      mode: "draft",
+      generate: async () => "<<<HTML>>>\n<script src=\"evil.js\"></script>\n<<<END>>>",
+    })).rejects.toThrow("화면을 만들지 못했습니다");
+  });
+
+  test("메타와 화면을 함께 읽는다", () => {
+    const parsed = parseAppStudioResponse(`<<<META>>>
+{"title":"독서","description":"설명","reply":"만들었어요","dataNeeds":[{"name":"entries","label":"기록","fields":[{"key":"title","label":"제목","type":"string","required":true}]}],"capabilities":["ai"],"share":{"whoCanSubmit":"members","whoCanSee":"all"}}
+<<<HTML>>>
+${CANNED_APPS.reading.html}
+<<<END>>>`);
+    expect(parsed.title).toBe("독서");
+    expect(parsed.dataNeeds[0].name).toBe("entries");
+    expect(parsed.capabilities).toContain("ai");
+    expect(parsed.share.whoCanSee).toBe("all");
+  });
+
+  test("질문에는 내 기록만, 개인정보는 가린 채로 넣는다", () => {
+    const packed = buildAskContext([
+      {
+        createdAt: "2026-12-02T00:00:00.000Z",
+        data: { title: "실험", note: "010-1234-5678", email: "student@school.kr" },
+      },
+    ]);
+    expect(packed).toHaveLength(1);
+    expect(packed[0].fields.note).toBe("[연락처]");
+    expect(packed[0].fields.email).toBe("[이메일]");
+    expect(JSON.stringify(packed)).not.toContain("owner");
+    const answer = mockAskAnswer("중요한 점을 알려 줘", packed);
+    expect(answer).toContain("1건");
+    expect(answer).not.toContain("010-1234-5678");
+  });
+
+  test("남기기와 보기는 저장용 값으로 바뀐다", () => {
+    expect(policyFromShare({ whoCanSubmit: "members", whoCanSee: "own" })).toBe("submission");
+    expect(policyFromShare({ whoCanSubmit: "members", whoCanSee: "all" })).toBe("shared");
+    expect(policyFromShare({ whoCanSubmit: "staff", whoCanSee: "own" })).toBe("dashboard");
+    expect(shareFromPolicy("shared")).toEqual({ whoCanSubmit: "members", whoCanSee: "all" });
+  });
+
+  test("모의 모드는 키 없이 독서 기록장을 돌려준다", async () => {
+    process.env.ALT_APP_STUDIO_MOCK = "1";
+    const draft = await generateAppDraft({ message: "독서 기록장 만들어 줘", mode: "draft" });
+    expect(draft.title).toBe("독서 기록장");
+    expect(() => validateHtml(draft.html)).not.toThrow();
+  });
+});

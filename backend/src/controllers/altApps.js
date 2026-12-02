@@ -30,9 +30,20 @@ import {
   saveAsset,
   saveCollection,
   signedAssetUrl,
+  applyStudioDraft,
+  askApp,
+  listAppMembers,
+  listAppVersions,
+  listSubmissions,
+  presentApp,
+  publishApp,
+  restoreAppVersion,
+  studentVisibleHtml,
   updateAppDefinition,
   updateRecord,
 } from "../services/altApps.js";
+import { Academy } from "../models/index.js";
+import { runAppStudioTurn } from "../services/altAppStudio.js";
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
 
 async function deleteUploadedObject(req) {
@@ -99,7 +110,8 @@ export const detail = async (req, res) => {
     const bundle = await getAppBundle(req.user.academyId, req.params.formId, req.user);
     return res.status(200).send({
       form: bundle.form,
-      app: bundle.app,
+      app: presentApp(bundle.app, bundle.form, bundle.isStaff),
+      boardName: bundle.board?.name || "",
       collections: bundle.collections,
       links: bundle.links.map((link) => ({
         _id: link._id,
@@ -111,10 +123,116 @@ export const detail = async (req, res) => {
       access: {
         isStaff: bundle.isStaff,
         role: bundle.role,
-        writeOpen: bundle.app.status !== "closed",
+        writeOpen: bundle.app.status === "open",
+        boardName: bundle.board?.name || "",
       },
       assetCount: bundle.assetCount || 0,
     });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+function sendBundle(res, bundle) {
+  return res.status(200).send({
+    form: bundle.form,
+    app: presentApp(bundle.app, bundle.form, bundle.isStaff),
+    boardName: bundle.board?.name || "",
+    collections: bundle.collections,
+    reply: bundle.reply || "",
+  });
+}
+
+export const studio = async (req, res) => {
+  try {
+    const academy = await Academy.findOne({ academyId: req.user.academyId }, "+aiApiKey");
+    const current = await getAppBundle(req.user.academyId, req.params.formId, req.user);
+    if (!current.isStaff) {
+      return res.status(403).send({ message: "권한이 없습니다." });
+    }
+    const mode = req.body?.mode === "edit" ? "edit" : "draft";
+    const draft = await runAppStudioTurn({
+      academyId: req.user.academyId,
+      user: req.user,
+      academy,
+      message: req.body?.message || "",
+      currentHtml: current.app.html || "",
+      mode,
+      model: req.body?.model || "",
+    });
+    const bundle = await applyStudioDraft(req.user.academyId, req.params.formId, req.user, draft);
+    bundle.reply = draft.reply;
+    return sendBundle(res, bundle);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const publish = async (req, res) => {
+  try {
+    const bundle = await publishApp(req.user.academyId, req.params.formId, req.user);
+    return sendBundle(res, bundle);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const versions = async (req, res) => {
+  try {
+    const items = await listAppVersions(req.user.academyId, req.params.formId, req.user);
+    return res.status(200).send({
+      versions: items.map((item) => ({
+        revision: item.revision,
+        summary: item.summary,
+        publishedAt: item.publishedAt,
+      })),
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const restoreVersion = async (req, res) => {
+  try {
+    const bundle = await restoreAppVersion(
+      req.user.academyId,
+      req.params.formId,
+      req.user,
+      req.params.revision
+    );
+    return sendBundle(res, bundle);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const submissions = async (req, res) => {
+  try {
+    const result = await listSubmissions(req.user.academyId, req.params.formId, req.user);
+    return res.status(200).send(result);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const members = async (req, res) => {
+  try {
+    const result = await listAppMembers(req.user.academyId, req.params.formId, req.user);
+    return res.status(200).send(result);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const ask = async (req, res) => {
+  try {
+    const result = await askApp(
+      req.user.academyId,
+      req.params.formId,
+      req.user,
+      req.body?.prompt || req.body?.message || ""
+    );
+    return res.status(200).send(result);
   } catch (error) {
     return sendError(res, error);
   }
@@ -457,7 +575,7 @@ export const publicDetail = async (req, res) => {
     return res.status(200).send({
       title: resolved.form.title,
       description: resolved.form.description,
-      html: resolved.app.html,
+      html: studentVisibleHtml(resolved.app, resolved.form),
       htmlRevision: resolved.app.htmlRevision,
       policyTemplate: resolved.app.policyTemplate,
       mode: resolved.linkMode,

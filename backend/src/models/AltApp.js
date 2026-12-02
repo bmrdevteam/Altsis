@@ -11,6 +11,12 @@ const altAppSchema = mongoose.Schema(
     school: { type: mongoose.Types.ObjectId, required: true },
     html: { type: String, default: "" },
     htmlRevision: { type: Number, default: 1 },
+    /** 학생에게 보이는 게시본. 이후 수정은 html 초안에만 쌓인다. */
+    publishedHtml: { type: String, default: "" },
+    publishedRevision: { type: Number, default: 0 },
+    publishedAt: { type: Date, default: null },
+    needsMembers: { type: Boolean, default: false },
+    needsAi: { type: Boolean, default: false },
     policyTemplate: {
       type: String,
       enum: ["submission", "shared", "dashboard"],

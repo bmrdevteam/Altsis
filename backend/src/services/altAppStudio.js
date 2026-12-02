@@ -1,0 +1,362 @@
+/**
+ * 앱 스튜디오 Alter 스킬.
+ * 학교 기본 모델을 쓰고, 요청에 모델이 있으면 그 값을 그대로 연다.
+ * ALT_APP_STUDIO_MOCK=1 이면 키 없이 예시 앱을 돌려준다.
+ */
+import { validateHtml } from "./altAppPackage.js";
+import { sanitizeCollectionName, sanitizeFields } from "./altAppPolicy.js";
+import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
+import { assertAiUserQuota } from "./aiUsageQuota.js";
+import { logAIUsage } from "./aiUsage.js";
+import { maskSensitiveObject } from "./aiSafety.js";
+import {
+  applyMockEdit,
+  cannedDraft,
+  isPlaceholderHtml,
+  pickCannedKind,
+} from "./altAppCanned.js";
+
+export const APP_DRAFT_SKILL = "app-draft";
+export const APP_EDIT_SKILL = "app-edit";
+
+export function isAppStudioMock() {
+  return String(process.env.ALT_APP_STUDIO_MOCK || "") === "1";
+}
+
+function fail(status, message, code) {
+  const error = new Error(message);
+  error.status = status;
+  error.code = code || "VALIDATION";
+  return error;
+}
+
+function safeJson(text) {
+  try {
+    return JSON.parse(String(text || "").trim());
+  } catch {
+    return null;
+  }
+}
+
+function normalizeNeeds(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const item of raw.slice(0, 5)) {
+    try {
+      const name = sanitizeCollectionName(item?.name);
+      out.push({
+        name,
+        label: String(item?.label || name).slice(0, 80),
+        fields: sanitizeFields(item?.fields),
+      });
+    } catch {
+      // 깨진 기록 칸은 버리고 화면은 살린다.
+    }
+  }
+  return out;
+}
+
+function normalizeShare(raw) {
+  const whoCanSubmit = raw?.whoCanSubmit === "staff" ? "staff" : "members";
+  const whoCanSee = raw?.whoCanSee === "all" ? "all" : "own";
+  return { whoCanSubmit, whoCanSee };
+}
+
+function normalizeCapabilities(raw) {
+  const list = Array.isArray(raw) ? raw.map((item) => String(item)) : [];
+  return list.filter((item) => item === "members" || item === "ai" || item === "context");
+}
+
+export function parseAppStudioResponse(text) {
+  const raw = String(text || "");
+  const htmlBlock = raw.match(/<<<HTML>>>([\s\S]*?)<<<END>>>/i);
+  const metaBlock = raw.match(/<<<META>>>([\s\S]*?)<<<HTML>>>/i);
+  let source = null;
+  if (htmlBlock) {
+    source = { ...(safeJson(metaBlock?.[1]) || {}), html: htmlBlock[1].trim() };
+  } else {
+    const jsonBlock = raw.match(/<<<JSON>>>([\s\S]*?)<<<END>>>/i);
+    source = jsonBlock ? safeJson(jsonBlock[1]) : null;
+    if (!source) {
+      const start = raw.search(/<!doctype html|<html/i);
+      if (start >= 0) source = { html: raw.slice(start).trim() };
+    }
+  }
+  if (!source || typeof source !== "object") return null;
+  const html = String(source.html || "").trim();
+  if (!html) return null;
+  return {
+    title: String(source.title || "").slice(0, 120),
+    description: String(source.description || "").slice(0, 2000),
+    reply: String(source.reply || "화면을 만들었습니다. 오른쪽에서 확인해 주세요.").slice(0, 500),
+    html,
+    dataNeeds: normalizeNeeds(source.dataNeeds),
+    capabilities: normalizeCapabilities(source.capabilities),
+    share: normalizeShare(source.share),
+  };
+}
+
+function inspectHtml(html) {
+  try {
+    return { ok: true, html: validateHtml(html) };
+  } catch (error) {
+    return { ok: false, error: error.message || "화면을 확인하지 못했습니다." };
+  }
+}
+
+function mockDraft(message, currentHtml, mode) {
+  if (mode === "edit" && currentHtml && !isPlaceholderHtml(currentHtml)) {
+    const edited = applyMockEdit(currentHtml, message);
+    return {
+      title: "",
+      description: "",
+      reply: edited.reply,
+      html: edited.html,
+      dataNeeds: [],
+      capabilities: [],
+      share: null,
+      keepMeta: true,
+    };
+  }
+  return cannedDraft(pickCannedKind(message));
+}
+
+const SYSTEM = `You are Alter, a school app builder. Output one single-file HTML app and nothing else the teacher must edit by hand.
+The page uses window.altsis only:
+- altsis.auth.getUser()
+- altsis.context() -> { user: { name, role }, app: { title }, board: { name } }
+- altsis.members() -> { members: [{ name, role }] } only if capabilities includes "members"
+- altsis.ai.ask(prompt) -> { text } only if capabilities includes "ai"
+- altsis.from(name).select() -> { records: [{ _id, data, createdByName, createdAt }] }
+- altsis.from(name).insert(data) -> { record }
+No external script src, no network URLs inside script tags, no secrets.
+Collection names are lowercase snake. Field types are string, number, boolean, date.
+Write the page in Korean for students.`;
+
+function buildPrompt({ message, currentHtml, mode, repairError }) {
+  const task = mode === "edit"
+    ? "기존 화면을 요청대로만 고친 완성본을 다시 출력하세요. 요청하지 않은 문구는 유지하세요."
+    : "요청에 맞는 새 앱 한 개를 만드세요.";
+  return `${task}
+${repairError ? `이전 출력이 거절되었습니다. 이유: ${repairError}. 같은 형식으로 한 번만 다시 출력하세요.` : ""}
+
+요청:
+${String(message || "").slice(0, 4000)}
+
+현재 화면:
+${String(currentHtml || "").slice(0, 120000) || "(없음)"}
+
+출력 형식:
+<<<META>>>
+{"title":"","description":"","reply":"선생님에게 보여줄 한두 문장","dataNeeds":[{"name":"entries","label":"기록","fields":[{"key":"title","label":"제목","type":"string","required":true}]}],"capabilities":[],"share":{"whoCanSubmit":"members","whoCanSee":"own"}}
+<<<HTML>>>
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"></head><body></body></html>
+<<<END>>>`;
+}
+
+/**
+ * 모델 호출은 최대 두 번이다. 형식이나 화면 검사가 실패하면 한 번만 고친다.
+ */
+export async function generateAppDraft({ message, currentHtml = "", mode = "draft", generate } = {}) {
+  const useModel = typeof generate === "function";
+  const produce = async (repairError) => {
+    if (!useModel) return mockDraft(message, currentHtml, mode);
+    const text = await generate(repairError);
+    const parsed = parseAppStudioResponse(text);
+    if (!parsed) throw fail(502, "화면 형식을 읽지 못했습니다.");
+    return parsed;
+  };
+
+  let draft = null;
+  let repairReason = "";
+  try {
+    draft = await produce(null);
+    const check = inspectHtml(draft.html);
+    if (!check.ok) repairReason = check.error;
+    else draft.html = check.html;
+  } catch (error) {
+    repairReason = error.message || "화면 형식을 읽지 못했습니다.";
+  }
+
+  if (repairReason) {
+    if (!useModel) throw fail(400, "화면을 만들지 못했습니다. 다시 요청해 주세요.");
+    draft = await produce(repairReason);
+    const check = inspectHtml(draft.html);
+    if (!check.ok) throw fail(400, "화면을 만들지 못했습니다. 다시 요청해 주세요.");
+    draft.html = check.html;
+  }
+  return draft;
+}
+
+export function buildAskContext(records) {
+  return (records || []).map((record) => ({
+    createdAt: record.createdAt || null,
+    fields: maskSensitiveObject(record.data || {}),
+  }));
+}
+
+export function mockAskAnswer(prompt, packed) {
+  const count = packed?.length || 0;
+  const bits = [];
+  for (const row of packed || []) {
+    const values = Object.values(row.fields || {}).filter((value) => typeof value === "string" && value.trim());
+    if (values[0]) bits.push(values[0]);
+  }
+  const sample = bits.slice(0, 3).join(", ");
+  return `내가 남긴 내용 ${count}건만 보고 답합니다.${sample ? ` ${sample}.` : ""} ${String(prompt || "").slice(0, 80)}`;
+}
+
+export async function runAppStudioTurn({
+  academyId,
+  user,
+  academy,
+  message,
+  currentHtml = "",
+  mode = "draft",
+  model = "",
+}) {
+  const text = String(message || "").trim();
+  if (!text) throw fail(400, "어떤 앱인지 적어 주세요.");
+  const mocked = isAppStudioMock() || !academy?.aiApiKey;
+  if (!isAppStudioMock() && !academy?.aiApiKey) {
+    throw fail(400, "AI 연결이 없습니다. 데모를 보려면 서버에 ALT_APP_STUDIO_MOCK=1 을 설정해 주세요.");
+  }
+
+  if (mocked && isAppStudioMock()) {
+    const draft = await generateAppDraft({ message: text, currentHtml, mode });
+    return { ...draft, mocked: true, modelName: "mock", tokenUsage: null };
+  }
+
+  await assertAiUserQuota(academyId, user, academy);
+  const provider = resolveProvider(academy.aiProvider);
+  const modelName = resolveModel(provider, String(model || "").trim() || academy.aiModel);
+  let tokenUsage = null;
+  const feature = mode === "edit" ? "app_edit" : "app_draft";
+  try {
+    const draft = await generateAppDraft({
+      message: text,
+      currentHtml,
+      mode,
+      generate: async (repairError) => {
+        const generated = await generateText({
+          provider,
+          apiKey: academy.aiApiKey,
+          model: modelName,
+          systemInstruction: SYSTEM,
+          messages: [{ role: "user", content: buildPrompt({ message: text, currentHtml, mode, repairError }) }],
+          temperature: 0.4,
+          maxTokens: 16384,
+        });
+        tokenUsage = generated.tokenUsage || tokenUsage;
+        return generated.text || "";
+      },
+    });
+    await logAIUsage(academyId, {
+      user,
+      provider,
+      model: modelName,
+      feature,
+      success: true,
+      tokenUsage,
+    });
+    return { ...draft, mocked: false, modelName, tokenUsage };
+  } catch (error) {
+    await logAIUsage(academyId, {
+      user,
+      provider,
+      model: modelName,
+      feature,
+      success: false,
+      errorCode: error.code || "GENERATION_FAILED",
+      tokenUsage,
+    });
+    throw error;
+  }
+}
+
+export async function answerAppQuestion({ academyId, user, academy, prompt, packed, model = "" }) {
+  const question = String(prompt || "").trim().slice(0, 2000);
+  if (!question) throw fail(400, "물어볼 내용을 적어 주세요.");
+  if (isAppStudioMock() || !academy?.aiApiKey) {
+    if (!isAppStudioMock()) {
+      throw fail(400, "AI 연결이 없습니다.");
+    }
+    return { text: mockAskAnswer(question, packed), mocked: true };
+  }
+  await assertAiUserQuota(academyId, user, academy);
+  const provider = resolveProvider(academy.aiProvider);
+  const modelName = resolveModel(provider, String(model || "").trim() || academy.aiModel);
+  try {
+    const generated = await generateText({
+      provider,
+      apiKey: academy.aiApiKey,
+      model: modelName,
+      systemInstruction: "학교 앱 도우미입니다. 제공된 본인 기록만 근거로 짧게 한국어로 답하세요. 다른 사람 정보와 민감정보는 쓰지 마세요.",
+      messages: [{
+        role: "user",
+        content: `질문: ${question}\n\n내 기록:\n${JSON.stringify(packed).slice(0, 20000)}`,
+      }],
+      temperature: 0.3,
+      maxTokens: 1024,
+    });
+    await logAIUsage(academyId, {
+      user,
+      provider,
+      model: modelName,
+      feature: "app_ask",
+      success: true,
+      tokenUsage: generated.tokenUsage,
+    });
+    return { text: String(generated.text || "").trim() || "답변을 만들지 못했습니다.", mocked: false };
+  } catch (error) {
+    await logAIUsage(academyId, {
+      user,
+      provider,
+      model: modelName,
+      feature: "app_ask",
+      success: false,
+      errorCode: error.code || "GENERATION_FAILED",
+    });
+    throw error;
+  }
+}
+
+export async function executeAppStudioSkill({
+  academyId,
+  user,
+  academy,
+  message,
+  context = {},
+  mode,
+}) {
+  const resolvedMode = mode || (context.currentHtml && !isPlaceholderHtml(context.currentHtml) ? "edit" : "draft");
+  const result = await runAppStudioTurn({
+    academyId,
+    user,
+    academy,
+    message,
+    currentHtml: context.currentHtml || "",
+    mode: resolvedMode,
+    model: context.model || "",
+  });
+  return {
+    skill: resolvedMode === "edit" ? APP_EDIT_SKILL : APP_DRAFT_SKILL,
+    provider: result.mocked ? "mock" : resolveProvider(academy?.aiProvider),
+    modelName: result.modelName,
+    tokenUsage: result.tokenUsage,
+    text: result.reply,
+    draft: {
+      kind: "app",
+      mode: resolvedMode,
+      title: result.title,
+      description: result.description,
+      html: result.html,
+      dataNeeds: result.dataNeeds,
+      capabilities: result.capabilities,
+      share: result.share,
+      keepMeta: !!result.keepMeta,
+      mocked: !!result.mocked,
+    },
+  };
+}
