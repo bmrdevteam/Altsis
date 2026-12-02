@@ -560,15 +560,19 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     navigate(`/boards/${board._id}?app=${formId}#활동`);
   };
 
-  const handleCreateApp = (input: { title: string; policyTemplate: string; template?: string }) => {
+  const handleCreateApp = (input: { prompt: string }) => {
+    const prompt = input.prompt.trim();
+    const title = prompt.replace(/\s+/g, " ").slice(0, 24) || "새 앱";
     altAppClient
       .create({
         board: board._id,
-        title: input.title,
-        policyTemplate: input.policyTemplate,
-        ...(input.template ? { template: input.template } : {}),
+        title,
+        description: "",
       })
-      .then(({ form }) => handleOpenApp(form._id))
+      .then(({ form }) => {
+        sessionStorage.setItem(`altsis-app-prompt:${form._id}`, prompt);
+        handleOpenApp(form._id);
+      })
       .catch((error) => ALERT_ERROR(error));
   };
 

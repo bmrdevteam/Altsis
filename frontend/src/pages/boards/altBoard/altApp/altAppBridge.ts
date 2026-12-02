@@ -9,6 +9,9 @@ export const ALT_APP_IFRAME_SANDBOX = "allow-scripts allow-forms allow-modals";
 
 export const ALT_APP_METHODS = [
   "auth.getUser",
+  "context",
+  "members",
+  "ai.ask",
   "data.select",
   "data.insert",
   "data.update",
@@ -108,6 +111,9 @@ export function buildAltAppGuestScript(token: string): string {
   }
   window.altsis = {
     auth: { getUser: function () { return call("auth.getUser", {}); } },
+    context: function () { return call("context", {}); },
+    members: function () { return call("members", {}); },
+    ai: { ask: function (prompt) { return call("ai.ask", { prompt: String(prompt || "") }); } },
     data: {
       select: function (collection, query) { return from(collection).select(query); },
       insert: function (collection, data) { return from(collection).insert(data); },

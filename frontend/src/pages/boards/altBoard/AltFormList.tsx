@@ -41,17 +41,11 @@ import {
 import { isFormRespondent } from "./formAccess";
 import { hasLocalComposeDraft } from "./formResponseLocalDraft";
 
-const APP_POLICIES = [
-  { id: "submission", label: "제출함" },
-  { id: "shared", label: "공유 목록" },
-  { id: "dashboard", label: "현황판" },
-];
-
-const APP_STARTS = [
-  { id: "request", title: "현장학습 신청", policyTemplate: "submission", text: "이 앱의 requests 기록에 이름을 남깁니다." },
-  { id: "booking", title: "자리 예약", policyTemplate: "shared", text: "이 앱의 bookings 기록으로 자리를 막습니다." },
-  { id: "chat", title: "보드 채팅", policyTemplate: "shared", text: "이 앱의 messages 기록으로 글을 주고받습니다." },
-  { id: "", title: "빈 화면", policyTemplate: "submission", text: "화면과 기록 묶음을 직접 만듭니다." },
+const APP_EXAMPLES = [
+  { label: "독서 기록장", prompt: "학생들이 읽은 책 제목, 쓴 사람, 느낀 점을 남기는 독서 기록장" },
+  { label: "퀴즈", prompt: "수업 내용을 확인하는 객관식 퀴즈. 맞으면 점수를 보여 주세요" },
+  { label: "투표", prompt: "현장학습, 영화 감상, 독서 토론 중에서 고르는 투표" },
+  { label: "실험 기록", prompt: "실험 이름, 관찰, 결과를 남기는 실험 기록" },
 ];
 
 const formMatchesKeyword = (form: TAltForm, keyword: string) => {
@@ -79,7 +73,7 @@ type Props = {
   onViewMyResponses?: (formId: string) => void;
   onOpenSheet?: (formId: string) => void;
   onCreateForm: () => void;
-  onCreateApp?: (input: { title: string; policyTemplate: string; template?: string }) => void;
+  onCreateApp?: (input: { prompt: string }) => void;
   onRefresh: () => void;
   onCopyFormLink?: (formId: string) => void;
   /** 알림 딥링크: 승인 대기 행 자동 열기 */
@@ -185,7 +179,7 @@ const AltFormList = ({
     useAuth();
 
   const [comboForm, setComboForm] = useState<TAltForm | null>(null);
-  const [appDraft, setAppDraft] = useState<{ title: string; policyTemplate: string; template: string } | null>(null);
+  const [appDraft, setAppDraft] = useState<{ prompt: string } | null>(null);
   const [deleteForm, setDeleteForm] = useState<TAltForm | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMenu, setActionMenu] = useState<string | null>(null);
@@ -595,6 +589,8 @@ const AltFormList = ({
         className={`${style.formCard} ${
           actionMenu === form._id ? style.formCardMenuOpen : ""
         } ${pinned ? bStyle.boardFormCardPinned : ""}`}
+        onClick={isApp ? () => onFormClick(form) : undefined}
+        style={isApp ? { cursor: "pointer" } : undefined}
       >
         <div className={style.formCardMain}>
           <div
@@ -711,6 +707,17 @@ const AltFormList = ({
               onClick={() => onViewMyResponses?.(form._id)}
             >
               <Svg type="menuBook" width="20px" height="20px" />
+            </button>
+          )}
+          {isApp && (
+            <button
+              type="button"
+              className={style.formCardIconBtn}
+              title="앱 열기"
+              style={{ padding: "6px 10px", fontWeight: 700 }}
+              onClick={() => onFormClick(form)}
+            >
+              열기
             </button>
           )}
           {canEditForm && (
@@ -986,10 +993,11 @@ const AltFormList = ({
                 <button
                   type="button"
                   className={style.formCardIconBtn}
-                  title="새 앱 만들기"
-                  onClick={() => setAppDraft({ title: "현장학습 신청", policyTemplate: "submission", template: "request" })}
+                  title="앱 만들기"
+                  onClick={() => setAppDraft({ prompt: "" })}
+                  style={{ padding: "6px 10px", fontWeight: 700 }}
                 >
-                  앱
+                  앱 만들기
                 </button>
                 <button
                   type="button"
@@ -1143,17 +1151,18 @@ const AltFormList = ({
       )}
       {appDraft && (
         <Popup
-          title="새 앱"
+          title="앱 만들기"
           setState={(open: boolean) => {
             if (!open) setAppDraft(null);
           }}
           closeBtn
-          style={{ maxWidth: "640px", width: "100%" }}
+          style={{ maxWidth: "720px", width: "100%" }}
           footer={
             <Button
               type="solid"
+              disabled={!appDraft.prompt.trim()}
               onClick={() => {
-                onCreateApp?.(appDraft);
+                onCreateApp?.({ prompt: appDraft.prompt.trim() });
                 setAppDraft(null);
               }}
             >
@@ -1161,58 +1170,45 @@ const AltFormList = ({
             </Button>
           }
         >
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
-            {APP_STARTS.map((item) => (
-              <button
-                key={item.title}
-                type="button"
-                onClick={() => setAppDraft({
-                  title: item.title,
-                  policyTemplate: item.policyTemplate,
-                  template: item.id,
-                })}
-                style={{
-                  textAlign: "left",
-                  padding: 12,
-                  borderRadius: 12,
-                  cursor: "pointer",
-                  background: "var(--background-color-1)",
-                  color: "var(--text-color-1)",
-                  border: appDraft.template === item.id
-                    ? "2px solid var(--accent-1)"
-                    : "1px solid var(--border-color)",
-                }}
-              >
-                <strong style={{ display: "block" }}>{item.title}</strong>
-                <span style={{ display: "block", marginTop: 4, color: "var(--text-color-2)", fontSize: 13 }}>{item.text}</span>
-              </button>
-            ))}
-          </div>
-          <label style={{ display: "block", marginBottom: 8 }}>
-            이름
-            <input
-              aria-label="앱 이름"
-              value={appDraft.title}
-              onChange={(event) => setAppDraft({ ...appDraft, title: event.target.value })}
-              style={{ display: "block", width: "100%", marginTop: 4 }}
+          <div style={{ display: "grid", gap: 12 }}>
+            <strong style={{ fontSize: 18 }}>어떤 앱을 만들고 싶나요?</strong>
+            <textarea
+              aria-label="어떤 앱을 만들고 싶나요?"
+              value={appDraft.prompt}
+              placeholder="예: 읽은 책과 느낀 점을 남기는 독서 기록장"
+              onChange={(event) => setAppDraft({ prompt: event.target.value })}
+              style={{
+                width: "100%",
+                minHeight: 140,
+                borderRadius: 16,
+                padding: 14,
+                font: "inherit",
+                fontSize: 16,
+                resize: "vertical",
+              }}
             />
-          </label>
-          <label style={{ display: "block" }}>
-            권한
-            <select
-              aria-label="권한 템플릿"
-              value={appDraft.policyTemplate}
-              disabled={!!appDraft.template}
-              onChange={(event) => setAppDraft({ ...appDraft, policyTemplate: event.target.value })}
-            >
-              {APP_POLICIES.map((policy) => (
-                <option key={policy.id} value={policy.id}>{policy.label}</option>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {APP_EXAMPLES.map((example) => (
+                <button
+                  key={example.label}
+                  type="button"
+                  onClick={() => setAppDraft({ prompt: example.prompt })}
+                  style={{
+                    borderRadius: 999,
+                    padding: "8px 12px",
+                    cursor: "pointer",
+                    background: "var(--background-color-1)",
+                    color: "var(--text-color-1)",
+                    border: appDraft.prompt === example.prompt
+                      ? "2px solid var(--accent-1)"
+                      : "1px solid var(--border-color)",
+                  }}
+                >
+                  {example.label}
+                </button>
               ))}
-            </select>
-          </label>
-          <p style={{ margin: "8px 0 0", color: "var(--text-color-2)", fontSize: 13 }}>
-            예제는 새 데이터베이스를 연결하지 않습니다. 이 앱 안에 화면과 기록 묶음만 만들고, 파일도 이 앱의 저장소에 남습니다. 보드 멤버에게 보이려면 앱 안에서 공개를 누르세요.
-          </p>
+            </div>
+          </div>
         </Popup>
       )}
     </div>

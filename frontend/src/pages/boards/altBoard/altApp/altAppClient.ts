@@ -79,6 +79,20 @@ export const altAppClient = {
     request({ method: "post", url: `${root()}/${formId}/import`, data }),
   importZip: (formId: string, zipBase64: string) =>
     request({ method: "post", url: `${root()}/${formId}/import-zip`, data: { zipBase64 } }),
+  studio: (formId: string, data: { message: string; mode: "draft" | "edit"; model?: string }) =>
+    request({ method: "post", url: `${root()}/${formId}/studio`, data }),
+  publish: (formId: string) =>
+    request({ method: "post", url: `${root()}/${formId}/publish` }),
+  versions: (formId: string) =>
+    request({ method: "get", url: `${root()}/${formId}/versions` }),
+  restoreVersion: (formId: string, revision: number) =>
+    request({ method: "post", url: `${root()}/${formId}/versions/${revision}/restore` }),
+  submissions: (formId: string) =>
+    request({ method: "get", url: `${root()}/${formId}/submissions` }),
+  members: (formId: string) =>
+    request({ method: "get", url: `${root()}/${formId}/members` }),
+  ask: (formId: string, prompt: string) =>
+    request({ method: "post", url: `${root()}/${formId}/ask`, data: { prompt } }),
   publicDetail: (token: string) =>
     request({
       method: "get",

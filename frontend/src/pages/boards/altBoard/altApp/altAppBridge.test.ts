@@ -29,6 +29,15 @@ describe("alt app bridge", () => {
   test("앱 화면에만 SDK를 넣고 부모와 origin을 공유하지 않는다", () => {
     const html = injectAltAppBridge("<html><body><p>앱</p><script>boot()</script></body></html>", token);
     expect(html.indexOf("window.altsis")).toBeGreaterThan(-1);
+    expect(html).toContain("context");
+    expect(html).toContain("ai.ask");
+    expect(readAltAppRequest({
+      type: "altsis-app-request",
+      token,
+      requestId: "2",
+      method: "ai.ask",
+      payload: { prompt: "요약해 줘" },
+    }, token)?.method).toBe("ai.ask");
     expect(html.indexOf("window.altsis")).toBeLessThan(html.indexOf("<p>앱</p>"));
     expect(html).toContain(token);
     expect(html).toContain("응답이 없습니다");
