@@ -14,9 +14,14 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
-function layout({ title, lead, main, script, accent = "yellow" }) {
+function layout({ title, lead, main, script, accent = "yellow", libs = "", permissions = "", providers = "" }) {
+  const extra = [
+    libs ? ` data-libs="${libs}"` : "",
+    permissions ? ` data-permissions="${permissions}"` : "",
+    providers ? ` data-providers="${providers}"` : "",
+  ].join("");
   return `<!DOCTYPE html>
-<html lang="ko" data-theme="bmr" data-accent="${accent}">
+<html lang="ko" data-theme="bmr" data-accent="${accent}"${extra}>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -56,15 +61,32 @@ boot(async function () {
   } catch (error) {}
   var list = document.getElementById("list");
   var seen = {};
+  var rows = [];
+  function drawChart() {
+    var canvas = document.getElementById("chart");
+    if (!canvas || !window.Chart) return;
+    var labels = rows.map(function (row) { return (row.data && row.data.title) || "책"; });
+    var counts = rows.map(function () { return 1; });
+    if (window.__readingChart) window.__readingChart.destroy();
+    window.__readingChart = new Chart(canvas, {
+      type: "bar",
+      data: { labels: labels, datasets: [{ label: "권수", data: counts }] },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
   function add(row) {
     if (!row || !row.data || !row._id || seen[row._id]) return;
     seen[row._id] = true;
+    rows.push(row);
     var item = document.createElement("li");
     var who = row.createdByName ? " · " + row.createdByName : "";
     item.innerHTML = "<strong></strong><div class='muted'></div>";
     item.querySelector("strong").textContent = (row.data.title || "제목 없음") + (row.data.author ? " · " + row.data.author : "");
     item.querySelector("div").textContent = (row.data.note || "") + who;
     list.prepend(item);
+    var empty = document.getElementById("empty");
+    if (empty) empty.hidden = true;
+    drawChart();
   }
   document.getElementById("form").onsubmit = async function (event) {
     event.preventDefault();
@@ -78,6 +100,7 @@ boot(async function () {
   };
   var result = await altsis.from("entries").select();
   (result.records || []).forEach(add);
+  if (window.lucide) window.lucide.createIcons();
 });
 `;
 
@@ -188,14 +211,40 @@ boot(async function () {
     item.querySelector(".muted").textContent = (row.data.result || "") + (row.createdByName ? " · " + row.createdByName : "");
     list.prepend(item);
   }
+  var photoId = "";
+  var placeText = "";
+  document.getElementById("photo").onclick = async function () {
+    var shot = await altsis.camera.capture();
+    photoId = shot && shot.fileId ? shot.fileId : "";
+    document.getElementById("extra").textContent = photoId ? "사진을 붙였습니다." : "";
+  };
+  document.getElementById("place").onclick = async function () {
+    var spot = await altsis.geo.current();
+    placeText = spot && spot.latitude != null ? (spot.latitude + ", " + spot.longitude) : "";
+    document.getElementById("extra").textContent = placeText ? ("위치 " + placeText) : "";
+  };
+  document.getElementById("ping").onclick = async function () {
+    await altsis.notify("me", "실험 기록을 확인해 주세요.");
+    document.getElementById("status").textContent = "알림을 보냈어요.";
+  };
+  document.getElementById("later").onclick = async function () {
+    var at = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    await altsis.remind({ title: "실험 기록을 다시 보세요", at: at, repeat: "once" });
+    document.getElementById("status").textContent = "내일 알림을 예약했어요.";
+  };
   document.getElementById("form").onsubmit = async function (event) {
     event.preventDefault();
     var created = await altsis.from("logs").insert({
       title: document.getElementById("title").value,
       observation: document.getElementById("observation").value,
-      result: document.getElementById("result").value
+      result: document.getElementById("result").value,
+      photo: photoId,
+      place: placeText
     });
     add(created && created.record);
+    photoId = "";
+    placeText = "";
+    document.getElementById("extra").textContent = "";
     event.target.reset();
   };
   document.getElementById("ask").onclick = async function () {
@@ -230,8 +279,13 @@ export const CANNED_APPS = {
       title: "독서 기록장",
       lead: "읽은 책을 적고, 어떤 점이 남았는지 한 줄로 남겨 보세요.",
       accent: "yellow",
+      libs: "icons chart",
       main: `
         <p class="hello" id="hello">오늘의 독서 기록</p>
+        <section class="card">
+          <h2><i data-lucide="bar-chart-3"></i> 기록 요약</h2>
+          <canvas id="chart" height="160"></canvas>
+        </section>
         <form id="form" class="card">
           <label>책 제목<input id="title" required /></label>
           <label>쓴 사람<input id="author" /></label>
@@ -319,6 +373,8 @@ export const CANNED_APPS = {
           { key: "title", label: "실험 이름", type: "string", required: true },
           { key: "observation", label: "관찰", type: "string", required: false },
           { key: "result", label: "결과", type: "string", required: false },
+          { key: "photo", label: "사진", type: "string", required: false },
+          { key: "place", label: "위치", type: "string", required: false },
         ],
       },
     ],
@@ -326,18 +382,29 @@ export const CANNED_APPS = {
       title: "실험 기록",
       lead: "무엇을 봤는지, 어떻게 끝났는지 남겨 보세요.",
       accent: "green",
+      libs: "icons",
+      permissions: "camera geolocation",
       main: `
         <form id="form" class="card">
           <label>실험 이름<input id="title" required /></label>
           <label>관찰<textarea id="observation" rows="3"></textarea></label>
           <label>결과<input id="result" /></label>
+          <div class="row">
+            <button type="button" id="photo" class="btn btn-secondary"><i data-lucide="camera"></i> 사진 남기기</button>
+            <button type="button" id="place" class="btn btn-secondary"><i data-lucide="map-pin"></i> 위치 남기기</button>
+          </div>
+          <p class="muted" id="extra"></p>
           <button class="btn btn-primary" type="submit">기록하기</button>
         </form>
         <section class="card">
           <h2>남긴 실험</h2>
           <p class="empty">아직 남긴 실험이 없습니다.</p>
           <ul id="list"></ul>
-          <p><button type="button" id="ask" class="btn btn-secondary">내가 남긴 기록에 대해 물어보기</button></p>
+          <p class="row">
+            <button type="button" id="ask" class="btn btn-secondary">내가 남긴 기록에 대해 물어보기</button>
+            <button type="button" id="ping" class="btn btn-secondary"><i data-lucide="bell"></i> 알림 보내기</button>
+            <button type="button" id="later" class="btn btn-secondary">내일 다시 알려 줘</button>
+          </p>
           <p id="answer"></p>
         </section>`,
       script: experimentScript,

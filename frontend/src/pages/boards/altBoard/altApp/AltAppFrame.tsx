@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import {
   ALT_APP_EVENT,
@@ -11,6 +11,8 @@ import {
   readAltAppRequest,
 } from "./altAppBridge";
 import { altAppClient } from "./altAppClient";
+import { parseAppPolicy } from "./appPolicy";
+import style from "./appStudio.module.scss";
 
 type AppMeta = {
   title?: string;
@@ -22,6 +24,7 @@ type Props = {
   html: string;
   formId?: string;
   publicToken?: string;
+  runnerToken?: string;
   user?: { _id?: string; userId?: string; userName?: string } | null;
   /** 저장하지 않는 예시 데이터로만 미리본다. */
   preview?: boolean;
@@ -58,13 +61,96 @@ const sampleFields = (collection: string): Record<string, unknown>[] => {
   return [{ title: "예시" }];
 };
 
-const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, fill, appMeta, highlightSelectors }: Props) => {
+type ConsentKind = "camera" | "geolocation";
+
+function urlBase64ToUint8Array(value: string) {
+  const padded = `${value}${"=".repeat((4 - (value.length % 4)) % 4)}`.replace(/-/g, "+").replace(/_/g, "/");
+  const raw = window.atob(padded);
+  return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+}
+
+async function capturePhoto(formId: string) {
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  try {
+    const video = document.createElement("video");
+    video.srcObject = stream;
+    video.muted = true;
+    await video.play();
+    await new Promise((resolve) => window.setTimeout(resolve, 350));
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    canvas.getContext("2d")?.drawImage(video, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob) throw new Error("사진을 만들지 못했습니다.");
+    const file = new File([blob], "photo.jpg", { type: "image/jpeg" });
+    const saved = await altAppClient.upload(formId, file, "photo");
+    const fileId = saved?.assetId || saved?._id;
+    if (!fileId) throw new Error("사진을 저장하지 못했습니다.");
+    return { fileId: String(fileId) };
+  } finally {
+    stream.getTracks().forEach((track) => track.stop());
+  }
+}
+
+async function readLocation() {
+  if (!navigator.geolocation) throw new Error("이 브라우저에서는 위치를 쓸 수 없어요.");
+  const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error("위치를 가져오지 못했습니다.")), {
+      enableHighAccuracy: false,
+      timeout: 8000,
+      maximumAge: 60000,
+    });
+  });
+  return {
+    latitude: Math.round(position.coords.latitude * 10000) / 10000,
+    longitude: Math.round(position.coords.longitude * 10000) / 10000,
+  };
+}
+
+const AltAppFrame = ({ html, formId, publicToken, runnerToken, user, preview, bare, fill, appMeta, highlightSelectors }: Props) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const samples = useRef<Record<string, SampleRecord[]>>({});
   const highlightRef = useRef<string[]>(highlightSelectors || []);
   highlightRef.current = highlightSelectors || [];
+  const [ask, setAsk] = useState<null | { kind: ConsentKind; done: (ok: boolean) => void }>(null);
+  const consentWait = useRef<(kind: ConsentKind) => Promise<boolean>>(async () => false);
+  consentWait.current = (kind) => new Promise((resolve) => {
+    const storageKey = `altsis-app-consent:${formId || publicToken || "preview"}:${kind}`;
+    try {
+      if (window.localStorage.getItem(storageKey) === "yes") {
+        resolve(true);
+        return;
+      }
+    } catch {
+      /* 저장소를 못 열면 매번 묻는다. */
+    }
+    setAsk({
+      kind,
+      done: (ok) => {
+        if (ok) {
+          try { window.localStorage.setItem(storageKey, "yes"); } catch { /* ignore */ }
+        }
+        setAsk(null);
+        resolve(ok);
+      },
+    });
+  });
   const token = useMemo(() => createAltAppToken(), [html, formId, publicToken, preview]);
-  const srcDoc = useMemo(() => injectAltAppBridge(html || "", token), [html, token]);
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const srcDoc = useMemo(
+    () => injectAltAppBridge(html || "", token, { origin }),
+    [html, origin, token]
+  );
+  const policy = useMemo(() => parseAppPolicy(html || ""), [html]);
+  const allow = [
+    policy.permissions.includes("camera") ? "camera" : "",
+    policy.permissions.includes("geolocation") ? "geolocation" : "",
+  ].filter(Boolean).join("; ");
+  const notices = [
+    policy.permissions.includes("geolocation") ? "이 앱은 위치를 사용해요" : "",
+    policy.permissions.includes("camera") ? "이 앱은 카메라를 사용해요" : "",
+  ].filter(Boolean);
 
   useEffect(() => {
     samples.current = {};
@@ -153,6 +239,43 @@ const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, fill, app
           return { text: "미리보기에서는 예시만 답합니다. 게시하면 내가 남긴 내용만 보고 답해요." };
         }
         return altAppClient.ask(formId, String(payload.prompt || ""));
+      }
+      if (method === "camera.capture") {
+        const ok = await consentWait.current("camera");
+        if (!ok) throw new Error("허용하지 않으면 사진을 남길 수 없어요.");
+        if (preview || !formId) return { fileId: "preview", preview: true };
+        return capturePhoto(formId);
+      }
+      if (method === "geo.current") {
+        const ok = await consentWait.current("geolocation");
+        if (!ok) throw new Error("허용하지 않으면 위치를 쓸 수 없어요.");
+        if (preview) return { latitude: 37.5665, longitude: 126.978, preview: true };
+        return readLocation();
+      }
+      if (method === "api.fetch") {
+        if (preview || !runnerToken) {
+          return { preview: true, provider: payload.provider, data: { note: "미리보기에서는 외부 자료를 가져오지 않아요." } };
+        }
+        return altAppClient.proxy(runnerToken, String(payload.provider || ""), (payload.params || {}) as Record<string, unknown>);
+      }
+      if (method === "notify") {
+        if (preview || !runnerToken) return { sent: 1, preview: true };
+        return altAppClient.notify(runnerToken, payload.target, String(payload.message || ""));
+      }
+      if (method === "remind") {
+        if (preview || !runnerToken) return { ok: true, preview: true };
+        return altAppClient.remind(runnerToken, payload);
+      }
+      if (method === "push.subscribe") {
+        if (preview || !runnerToken) return { ok: false, preview: true };
+        const key = await altAppClient.pushKey(runnerToken);
+        if (!key?.enabled || !key.publicKey) throw new Error(key?.message || "이 서버는 아직 푸시 알림을 보내지 않아요.");
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(key.publicKey),
+        });
+        return altAppClient.pushSubscribe(runnerToken, subscription.toJSON());
       }
       if (preview) return previewData(method, payload);
       if (!formId && !publicToken) throw new Error("앱이 없습니다.");
@@ -273,22 +396,37 @@ const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, fill, app
       socket?.disconnect();
       frame.srcdoc = "about:blank";
     };
-  }, [appMeta?.boardName, appMeta?.roleLabel, appMeta?.title, formId, preview, publicToken, srcDoc, token, user?._id, user?.userId, user?.userName]);
+  }, [appMeta?.boardName, appMeta?.roleLabel, appMeta?.title, formId, preview, publicToken, runnerToken, srcDoc, token, user?._id, user?.userId, user?.userName]);
 
   return (
+    <div className={fill ? style.frameFill : undefined}>
+      {notices.length > 0 && <p className={style.permissionNote}>{notices.join(" · ")}</p>}
+      {ask && (
+        <div className={style.consent}>
+          <p>{ask.kind === "geolocation" ? "이 앱은 위치를 사용해요." : "이 앱은 카메라를 사용해요."}</p>
+          <p>처음 한 번만 물어봅니다.</p>
+          <div className={style.actions}>
+            <button type="button" className={style.publish} onClick={() => ask.done(true)}>허용</button>
+            <button type="button" className={style.choice} onClick={() => ask.done(false)}>거절</button>
+          </div>
+        </div>
+      )}
     <iframe
       ref={frameRef}
       title={appMeta?.title || "앱"}
       sandbox={ALT_APP_IFRAME_SANDBOX}
+      allow={allow || undefined}
       style={{
         width: "100%",
-        height: fill ? "100%" : bare ? "calc(100vh - 168px)" : preview ? "100%" : undefined,
+        height: fill ? undefined : bare ? "calc(100vh - 168px)" : preview ? "100%" : undefined,
         minHeight: fill ? 0 : bare ? "calc(100vh - 168px)" : 640,
         border: bare || preview ? 0 : "1px solid var(--border-color)",
         borderRadius: bare || preview ? 0 : 8,
         background: "#fff",
+        flex: fill ? 1 : undefined,
       }}
     />
+    </div>
   );
 };
 

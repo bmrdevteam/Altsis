@@ -30,6 +30,7 @@ import {
   shareFromPolicy,
 } from "./altAppPolicy.js";
 import { capabilitiesFromHtml } from "./altAppCanned.js";
+import { assertAppDeclared } from "./altAppCapabilities.js";
 import { answerAppQuestion, buildAskContext } from "./altAppStudio.js";
 import { validateHtml, validateManifest } from "./altAppPackage.js";
 import {
@@ -864,6 +865,7 @@ export async function publishApp(academyId, formId, user) {
   const context = await loadAppContext(academyId, formId, user);
   if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
   const html = validateHtml(context.app.html);
+  assertAppDeclared(html);
   context.app.publishedHtml = html;
   context.app.publishedRevision = context.app.htmlRevision || 1;
   context.app.publishedAt = new Date();

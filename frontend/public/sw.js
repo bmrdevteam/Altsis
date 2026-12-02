@@ -55,6 +55,38 @@ self.addEventListener("push", (event) => {
   );
 });
 
+const APP_SHELL = "altsis-app-shell-v1";
+
+function isAppNavigation(url, request) {
+  return request.mode === "navigate" && /^\/[^/]+\/apps\/[^/]+\/?$/.test(url.pathname);
+}
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  const appNav = isAppNavigation(url, event.request);
+  const lib = url.pathname.indexOf("/altsis-libs/") === 0;
+  if (!appNav && !lib) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(APP_SHELL);
+    try {
+      const fresh = await fetch(event.request);
+      if (fresh && fresh.ok) cache.put(event.request, fresh.clone());
+      return fresh;
+    } catch (error) {
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+      if (appNav) {
+        return new Response(
+          "<!doctype html><meta charset=\"utf-8\"><title>오프라인</title><p>연결되면 앱을 다시 열 수 있어요.</p>",
+          { headers: { "Content-Type": "text/html; charset=utf-8" } }
+        );
+      }
+      throw error;
+    }
+  })());
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const rawUrl = event.notification.data?.url || "/";

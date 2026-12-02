@@ -43,6 +43,15 @@ describe("alt app bridge", () => {
     expect(html).toContain("응답이 없습니다");
     expect(html).toContain("Content-Security-Policy");
     expect(html).toContain("connect-src 'none'");
+    expect(html).not.toContain("/altsis-libs/chart.min.js");
+    const withChart = injectAltAppBridge(
+      '<html data-libs="chart"><body><p>앱</p></body></html>',
+      token,
+      { origin: "http://localhost:3030" }
+    );
+    expect(withChart).toContain("http://localhost:3030/altsis-libs/chart.min.js");
+    expect(withChart).toContain("script-src 'unsafe-inline' http://localhost:3030");
+    expect(withChart).not.toContain("cdn");
     expect(CANVAS_IFRAME_SANDBOX).not.toContain("allow-same-origin");
     expect(CANVAS_IFRAME_SANDBOX).toContain("allow-scripts");
     expect(ALT_APP_IFRAME_SANDBOX).not.toContain("allow-same-origin");

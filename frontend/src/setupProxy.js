@@ -35,6 +35,10 @@ function proxyAppFile(req, res) {
 }
 
 module.exports = function setupProxy(app) {
+  app.use("/altsis-libs", (req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    next();
+  });
   app.get(/^\/[^/]+\/apps\/[^/]+\/manifest\.webmanifest$/, proxyAppFile);
   app.get(/^\/[^/]+\/apps\/[^/]+\/icon\.png$/, proxyAppFile);
   app.get(/^\/[^/]+\/apps\/[^/]+\/icon-512\.png$/, proxyAppFile);

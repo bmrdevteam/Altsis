@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { altAppClient } from "./altAppClient";
 import AltAppFrame from "./AltAppFrame";
+import AppInstall from "./AppInstall";
 import AppShare from "./AppShare";
 import style from "./appStudio.module.scss";
 
@@ -35,14 +36,38 @@ const AltAppRunner = () => {
   useEffect(() => {
     let alive = true;
     altAppClient.run(appToken).then((data) => {
-      if (alive) setApp(data);
-    }).catch((error) => {
+      if (!alive) return;
+      setApp(data);
+      if (data?.html && "caches" in window) {
+        caches.open("altsis-app-html-v1").then((cache) => {
+          cache.put(
+            `/${academyId}/apps/${appToken}/published.html`,
+            new Response(data.html, { headers: { "Content-Type": "text/html; charset=utf-8" } })
+          );
+        }).catch(() => undefined);
+      }
+    }).catch(async (error) => {
+      if ("caches" in window) {
+        try {
+          const cache = await caches.open("altsis-app-html-v1");
+          const hit = await cache.match(`/${academyId}/apps/${appToken}/published.html`);
+          if (hit && alive) {
+            const html = await hit.text();
+            setApp({ title: "앱", html, published: true });
+            setNotice("연결 없이 저장해 둔 화면입니다.");
+            return;
+          }
+        } catch {
+          /* 저장된 화면이 없으면 아래 안내를 보여 준다. */
+        }
+      }
       if (alive) setNotice(messageOf(error, "앱을 열 수 없습니다."));
     });
     return () => { alive = false; };
-  }, [appToken]);
+  }, [academyId, appToken]);
 
   useEffect(() => {
+    document.querySelectorAll('link[rel="manifest"]').forEach((node) => node.remove());
     const link = document.createElement("link");
     link.rel = "manifest";
     link.href = `/${academyId}/apps/${appToken}/manifest.webmanifest`;
@@ -56,6 +81,12 @@ const AltAppRunner = () => {
       link.remove();
       theme.remove();
       document.title = previous;
+      if (!document.querySelector('link[rel="manifest"]')) {
+        const siteManifest = document.createElement("link");
+        siteManifest.rel = "manifest";
+        siteManifest.href = "/manifest.json";
+        document.head.appendChild(siteManifest);
+      }
     };
   }, [academyId, appToken]);
 
@@ -80,6 +111,7 @@ const AltAppRunner = () => {
       <header className={style.runnerBar}>
         <button type="button" className={style.back} onClick={back}>보드</button>
         <h1>{app?.title || "앱"}</h1>
+        <AppInstall />
         {app?.isStaff && (
           <div className={style.actions}>
             <button type="button" className={style.choice} onClick={() => setShare(true)}>나누기</button>
@@ -108,6 +140,7 @@ const AltAppRunner = () => {
           <AltAppFrame
             html={app.html}
             formId={app.formId}
+            runnerToken={app.runnerToken || appToken}
             user={currentUser}
             fill
             appMeta={{ title: app.title, boardName: app.boardName, roleLabel }}

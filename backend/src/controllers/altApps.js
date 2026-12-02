@@ -50,6 +50,13 @@ import {
 import { Academy } from "../models/index.js";
 import { runAppStudioTurn } from "../services/altAppStudio.js";
 import { appIconPng } from "../services/altAppIcon.js";
+import {
+  appPushStatus,
+  notifyFromApp,
+  proxyAppProvider,
+  remindFromApp,
+  saveAppPush,
+} from "../services/altAppPlatform.js";
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
 
 async function deleteUploadedObject(req) {
@@ -231,6 +238,7 @@ export const runManifest = async (req, res) => {
     const name = meta.form.title || "앱";
     res.setHeader("Content-Type", "application/manifest+json");
     return res.status(200).send({
+      id: `/${academyId}/apps/${token}`,
       name,
       short_name: name.slice(0, 12),
       start_url: `/${academyId}/apps/${token}`,
@@ -792,6 +800,53 @@ export const publicAssetUrl = async (req, res) => {
       req.params.assetId
     );
     return res.status(200).send({ url: signed.preSignedUrl, expiresAt: signed.expiryDate });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const proxy = async (req, res) => {
+  try {
+    const params = req.method === "GET" ? req.query : (req.body || {});
+    const result = await proxyAppProvider(
+      req.user.academyId,
+      req.params.token,
+      req.user,
+      req.params.provider,
+      params
+    );
+    return res.status(200).send(result);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const notify = async (req, res) => {
+  try {
+    const result = await notifyFromApp(req.user.academyId, req.params.token, req.user, req.body || {});
+    return res.status(200).send(result);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const remind = async (req, res) => {
+  try {
+    const result = await remindFromApp(req.user.academyId, req.params.token, req.user, req.body || {});
+    return res.status(200).send(result);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const pushKey = async (req, res) => {
+  return res.status(200).send(appPushStatus());
+};
+
+export const pushSubscribe = async (req, res) => {
+  try {
+    const result = await saveAppPush(req.user.academyId, req.params.token, req.user, req.body || {});
+    return res.status(200).send(result);
   } catch (error) {
     return sendError(res, error);
   }

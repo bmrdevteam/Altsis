@@ -17,12 +17,24 @@ import {
   isPlaceholderHtml,
   pickCannedKind,
 } from "./altAppCanned.js";
+import { stampPolicyAttributes } from "./altAppCapabilities.js";
 
 export const GENERIC_APP_SUGGESTIONS = [
   "글자를 더 크게 해 줘",
   "버튼을 더 잘 보이게 해 줘",
   "휴대폰에서도 한 화면에 들어오게 해 줘",
 ];
+
+function normalizeIdList(raw) {
+  if (!Array.isArray(raw)) return [];
+  const items = [];
+  for (const item of raw) {
+    const id = String(item || "").trim().toLowerCase();
+    if (!/^[a-z0-9-]{2,32}$/.test(id) || items.includes(id)) continue;
+    items.push(id);
+  }
+  return items.slice(0, 12);
+}
 
 export function normalizeChanges(raw) {
   if (!Array.isArray(raw)) return [];
@@ -124,6 +136,9 @@ export function parseAppStudioResponse(text) {
     html,
     dataNeeds: normalizeNeeds(source.dataNeeds),
     capabilities: normalizeCapabilities(source.capabilities),
+    libs: normalizeIdList(source.libs),
+    permissions: normalizeIdList(source.permissions),
+    providers: normalizeIdList(source.providers),
     share: normalizeShare(source.share),
     suggestions: normalizeSuggestions(source.suggestions),
     changes: normalizeChanges(source.changes),
@@ -165,7 +180,17 @@ The page uses window.altsis only:
 - altsis.ai.ask(prompt) -> { text } only if capabilities includes "ai"
 - altsis.from(name).select() -> { records: [{ _id, data, createdByName, createdAt }] }
 - altsis.from(name).insert(data) -> { record }
+- altsis.camera.capture() -> { fileId } only with data-permissions="camera"
+- altsis.geo.current() -> { latitude, longitude } only with data-permissions="geolocation". One reading, not a watch.
+- altsis.api.fetch("weather"|"air"|"holidays", params) only with data-providers. Never call fetch() yourself.
+- altsis.notify(userIds or "me" or "board-members", message). board-members is teacher-only.
+- altsis.remind({ title, at, repeat: "once"|"daily" })
 No external script src, no network URLs inside script tags, no secrets.
+The platform injects self-hosted libraries from data-libs. Ready: icons, chart, three. Only when needed: confetti, katex, highlight, leaflet.
+Use <i data-lucide="book-open"></i> for icons. Do not use emoji.
+If the app summarizes records, draw new Chart on a canvas and include chart in data-libs.
+If the teacher asks for 3D, use THREE and include three in data-libs.
+Put the same lists on the html tag: data-libs, data-permissions, data-providers. Also return them in META as libs, permissions, providers.
 Collection names are lowercase snake. Field types are string, number, boolean, date.
 Write the page in Korean for students.
 The platform injects stylesheet id bmr-ui. Do not write a new design system and do not use ad-hoc colors.
@@ -191,7 +216,7 @@ ${String(currentHtml || "").slice(0, 120000) || "(없음)"}
 
 출력 형식:
 <<<META>>>
-{"title":"","description":"","reply":"바뀐 내용을 1-2문장으로","changes":["화면 맨 아래에 확인 칸을 넣었습니다."],"suggestions":["글자를 더 크게 해 줘","버튼을 더 잘 보이게 해 줘","여백을 줄여 줘"],"dataNeeds":[{"name":"entries","label":"기록","fields":[{"key":"title","label":"제목","type":"string","required":true}]}],"capabilities":[],"share":{"whoCanSubmit":"members","whoCanSee":"own"}}
+{"title":"","description":"","reply":"바뀐 내용을 1-2문장으로","changes":["화면 맨 아래에 확인 칸을 넣었습니다."],"suggestions":["글자를 더 크게 해 줘","버튼을 더 잘 보이게 해 줘","여백을 줄여 줘"],"dataNeeds":[{"name":"entries","label":"기록","fields":[{"key":"title","label":"제목","type":"string","required":true}]}],"capabilities":[],"libs":["icons","chart"],"permissions":[],"providers":[],"share":{"whoCanSubmit":"members","whoCanSee":"own"}}
 <<<HTML>>>
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"></head><body></body></html>
@@ -230,6 +255,7 @@ export async function generateAppDraft({ message, currentHtml = "", mode = "draf
     draft.html = check.html;
   }
   draft.html = ensureFullHeight(draft.html);
+  draft.html = stampPolicyAttributes(draft.html, draft);
   if (!/data-theme=/.test(draft.html)) {
     const accent = /퀴즈|문제/.test(message)
       ? "cyan"

@@ -98,6 +98,16 @@ export const altAppClient = {
     request({ method: "post", url: `${root()}/${formId}/ask`, data: { prompt } }),
   mine: () => request({ method: "get", url: `${root()}/mine` }),
   run: (token: string) => request({ method: "get", url: `${root()}/run/${encodeURIComponent(token)}` }),
+  proxy: (token: string, provider: string, params: Record<string, unknown>) =>
+    request({ method: "post", url: `${root()}/run/${encodeURIComponent(token)}/proxy/${encodeURIComponent(provider)}`, data: params }),
+  notify: (token: string, target: unknown, message: string) =>
+    request({ method: "post", url: `${root()}/run/${encodeURIComponent(token)}/notify`, data: { target, message } }),
+  remind: (token: string, data: Record<string, unknown>) =>
+    request({ method: "post", url: `${root()}/run/${encodeURIComponent(token)}/remind`, data }),
+  pushKey: (token: string) =>
+    request({ method: "get", url: `${root()}/run/${encodeURIComponent(token)}/push-key` }),
+  pushSubscribe: (token: string, subscription: PushSubscriptionJSON) =>
+    request({ method: "post", url: `${root()}/run/${encodeURIComponent(token)}/push`, data: subscription }),
   short: (code: string) => request({ method: "get", url: `${root()}/short/${encodeURIComponent(code)}` }),
   publicDetail: (token: string) =>
     request({

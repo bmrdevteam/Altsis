@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { altAppClient } from "./altAppClient";
+import AppInstall from "./AppInstall";
 import style from "./appStudio.module.scss";
 
 type AppRow = {
@@ -30,6 +31,7 @@ const MyApps = () => {
     <div className={style.myApps}>
       <h1>내 앱</h1>
       <p className={style.note}>내가 들어간 보드의 앱입니다. 누르면 앱만 열립니다.</p>
+      <AppInstall />
       {notice && <p>{notice}</p>}
       {!notice && apps.length === 0 && <p className={style.note}>아직 열린 앱이 없습니다.</p>}
       <ul>

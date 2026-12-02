@@ -29,6 +29,12 @@ router.get("/run/:token/icon-512.png", (req, res, next) => {
   return altApps.runIcon(req, res, next);
 });
 router.get("/run/:token", isLoggedIn, altApps.runDetail);
+router.get("/run/:token/proxy/:provider", isLoggedIn, altApps.proxy);
+router.post("/run/:token/proxy/:provider", isLoggedIn, altApps.proxy);
+router.post("/run/:token/notify", isLoggedIn, altApps.notify);
+router.post("/run/:token/remind", isLoggedIn, altApps.remind);
+router.get("/run/:token/push-key", isLoggedIn, altApps.pushKey);
+router.post("/run/:token/push", isLoggedIn, altApps.pushSubscribe);
 router.get("/short/:code", isLoggedIn, altApps.shortDetail);
 router.get("/:formId", isLoggedIn, altApps.detail);
 router.put("/:formId", isLoggedIn, altApps.update);

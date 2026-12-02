@@ -6,6 +6,7 @@ import AltAppFrame from "./AltAppFrame";
 import AppShare from "./AppShare";
 import { applyAppChrome, readAppChrome, TBmrAccent, TBmrTheme } from "./bmrUi";
 import { diffHtmlSelectors } from "./previewDiff";
+import { APP_LIB_LABELS, APP_PERMISSION_LABELS, APP_PROVIDER_LABELS, parseAppPolicy, policyLabels } from "./appPolicy";
 import style from "./appStudio.module.scss";
 
 type Field = { key: string; label?: string; type?: string };
@@ -486,6 +487,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                 highlightSelectors={compare ? NO_HIGHLIGHT : highlightSelectors}
                 highlightKey={highlightKey}
                 formId={formId}
+                runnerToken={bundle?.app?.runnerToken}
                 user={user}
                 preview
                 appMeta={{ title, boardName: bundle?.boardName || bundle?.access?.boardName || "", roleLabel: "선생님" }}
@@ -552,6 +554,25 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                   </div>
                 </div>
               )}
+              <div className={style.capabilityBox}>
+                <strong>이 앱이 쓰는 기능</strong>
+                {(() => {
+                  const policy = parseAppPolicy(html);
+                  const libs = policyLabels(policy.libs, APP_LIB_LABELS);
+                  const permissions = policyLabels(policy.permissions, APP_PERMISSION_LABELS);
+                  const providers = policyLabels(policy.providers, APP_PROVIDER_LABELS);
+                  if (!libs.length && !permissions.length && !providers.length) {
+                    return <p className={style.note}>추가 기능이 없습니다.</p>;
+                  }
+                  return (
+                    <>
+                      <p>화면: {libs.length ? libs.join(", ") : "없음"}</p>
+                      <p>권한: {permissions.length ? permissions.join(", ") : "없음"}</p>
+                      <p>외부 자료: {providers.length ? providers.join(", ") : "없음"}</p>
+                    </>
+                  );
+                })()}
+              </div>
               <button type="button" className={style.publish} disabled={busy} onClick={saveSettings}>설정 저장</button>
               <div className={style.advanced}>
                 <button type="button" className={style.choice} onClick={() => setAdvanced((value) => !value)}>

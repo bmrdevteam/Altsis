@@ -1,4 +1,5 @@
 import { BMR_UI_CSS } from "./bmrUi";
+import { parseAppPolicy } from "./appPolicy";
 
 /** 웹앱 iframe과 부모 창 사이의 요청 형식. 문서용 html-app에는 주입하지 않는다. */
 
@@ -23,6 +24,12 @@ export const ALT_APP_METHODS = [
   "storage.upload",
   "storage.getUrl",
   "storage.delete",
+  "camera.capture",
+  "geo.current",
+  "api.fetch",
+  "notify",
+  "remind",
+  "push.subscribe",
 ] as const;
 
 export type TAltAppMethod = (typeof ALT_APP_METHODS)[number];
@@ -160,30 +167,77 @@ export function buildAltAppGuestScript(token: string): string {
       getUrl: function (fileId) { return call("storage.getUrl", { fileId: fileId }); },
       delete: function (fileId) { return call("storage.delete", { fileId: fileId }); }
     },
+    camera: { capture: function () { return call("camera.capture", {}); } },
+    geo: { current: function () { return call("geo.current", {}); } },
+    api: { fetch: function (provider, params) { return call("api.fetch", { provider: provider, params: params || {} }); } },
+    notify: function (target, message) { return call("notify", { target: target, message: String(message || "") }); },
+    remind: function (input) { return call("remind", input || {}); },
+    push: { subscribe: function () { return call("push.subscribe", {}); } },
     from: from
   };
 })();
 </script>`;
 }
 
-/** iframe srcdoc용 CSP. 외부 네트워크·폼 제출을 막아 데이터 유출을 막는다. */
-export const ALT_APP_CSP_META =
-  `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https:; media-src data: blob: https:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">`;
+const LIB_ASSETS: Record<string, { scripts: string[]; styles: string[] }> = {
+  icons: { scripts: ["/altsis-libs/icons.js"], styles: [] },
+  chart: { scripts: ["/altsis-libs/chart.min.js"], styles: [] },
+  three: { scripts: ["/altsis-libs/three.min.js"], styles: [] },
+  confetti: { scripts: ["/altsis-libs/confetti.min.js"], styles: [] },
+  katex: { scripts: ["/altsis-libs/katex.min.js"], styles: ["/altsis-libs/katex.min.css"] },
+  highlight: { scripts: ["/altsis-libs/highlight.min.js"], styles: [] },
+  leaflet: { scripts: ["/altsis-libs/leaflet.js"], styles: ["/altsis-libs/leaflet.css"] },
+};
+
+function safeOrigin(origin?: string) {
+  const text = String(origin || "").replace(/\/$/, "");
+  if (!/^https?:\/\/[a-z0-9.:-]+$/i.test(text)) return "";
+  return text;
+}
+
+/** iframe srcdoc용 CSP. 스크립트와 글꼴은 우리 주소만 허용한다. */
+export function buildAltAppCsp(origin: string, leaflet: boolean) {
+  const scriptSrc = ["'unsafe-inline'", origin].filter(Boolean).join(" ");
+  const styleSrc = ["'unsafe-inline'", origin].filter(Boolean).join(" ");
+  const fontSrc = ["data:", origin].filter(Boolean).join(" ");
+  const images = ["data:", "blob:", "https:"];
+  if (leaflet) images.push("https://tile.openstreetmap.org");
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${scriptSrc}; style-src ${styleSrc}; img-src ${images.join(" ")}; media-src data: blob:; font-src ${fontSrc}; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">`;
+}
+
+function fontStyle(origin: string) {
+  if (!origin) return "";
+  return `<style id="altsis-fonts">@font-face{font-family:Pretendard;src:url("${origin}/altsis-libs/fonts/pretendard-regular.woff2") format("woff2");font-weight:100 900;font-display:swap;}@font-face{font-family:Figtree;src:url("${origin}/altsis-libs/fonts/figtree-latin.woff2") format("woff2");font-weight:100 900;font-display:swap;}</style>`;
+}
 
 export const ALT_APP_HIGHLIGHT_STYLE =
   `<style>@keyframes altsis-pulse{0%{outline-color:#f59e0b}70%{outline-color:#f59e0b}100%{outline-color:transparent}}[data-altsis-changed]{outline:3px solid #f59e0b;outline-offset:4px;border-radius:8px;box-shadow:0 0 0 4px rgba(245,158,11,.35)}</style>`;
 
 export const ALT_APP_BMR_STYLE = `<style id="bmr-ui">${BMR_UI_CSS}</style>`;
 
-export function injectAltAppBridge(html: string, token: string): string {
-  const script = buildAltAppGuestScript(token);
+export function injectAltAppBridge(html: string, token: string, options?: { origin?: string }): string {
+  const origin = safeOrigin(options?.origin);
+  const policy = parseAppPolicy(html || "");
+  const headBits = [
+    buildAltAppCsp(origin, policy.libs.includes("leaflet")),
+    fontStyle(origin),
+    ALT_APP_BMR_STYLE,
+    ALT_APP_HIGHLIGHT_STYLE,
+    ...policy.libs.flatMap((id) => (LIB_ASSETS[id]?.styles || []).map((file) => (
+      origin ? `<link rel="stylesheet" href="${origin}${file}">` : ""
+    ))),
+  ].join("");
+  const libScripts = origin
+    ? policy.libs.flatMap((id) => LIB_ASSETS[id]?.scripts || []).map((file) => `<script src="${origin}${file}"></script>`).join("")
+    : "";
+  const script = `${libScripts}${buildAltAppGuestScript(token)}`;
   let next = html || "";
   if (/<head[^>]*>/i.test(next)) {
-    next = next.replace(/<head[^>]*>/i, (open) => `${open}${ALT_APP_CSP_META}${ALT_APP_BMR_STYLE}${ALT_APP_HIGHLIGHT_STYLE}`);
+    next = next.replace(/<head[^>]*>/i, (open) => `${open}${headBits}`);
   } else if (/<html[^>]*>/i.test(next)) {
-    next = next.replace(/<html[^>]*>/i, (open) => `${open}<head>${ALT_APP_CSP_META}${ALT_APP_BMR_STYLE}${ALT_APP_HIGHLIGHT_STYLE}</head>`);
+    next = next.replace(/<html[^>]*>/i, (open) => `${open}<head>${headBits}</head>`);
   } else {
-    next = `<head>${ALT_APP_CSP_META}${ALT_APP_BMR_STYLE}${ALT_APP_HIGHLIGHT_STYLE}</head>${next}`;
+    next = `<head>${headBits}</head>${next}`;
   }
   if (/<body[^>]*>/i.test(next)) {
     return next.replace(/<body[^>]*>/i, (open) => `${open}${script}`);
