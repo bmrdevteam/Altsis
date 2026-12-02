@@ -9,6 +9,7 @@ import {
   mockAskAnswer,
   normalizeSuggestions,
   parseAppStudioResponse,
+  replyFromChanges,
 } from "../../src/services/altAppStudio.js";
 
 describe("앱 스튜디오", () => {
@@ -85,6 +86,20 @@ ${CANNED_APPS.reading.html}
     expect(ensureFullHeight(filled)).toBe(filled);
     expect(normalizeSuggestions(["  글자를 키워 줘  ", "", 1])).toEqual(["글자를 키워 줘", "1"]);
     expect(GENERIC_APP_SUGGESTIONS[0]).toContain("글자");
+  });
+
+  test("고친 내용은 1-2줄로 말하고, 체크박스는 맨 아래에 넣는다", () => {
+    const edited = applyMockEdit(CANNED_APPS.reading.html, "맨 아래에 확인 체크박스를 넣어 줘");
+    expect(edited.html).toContain("type=\"checkbox\"");
+    expect(edited.changes[0]).toContain("맨 아래");
+    expect(replyFromChanges(edited.changes, "기본")).toBe(edited.changes.slice(0, 2).join(" "));
+    expect(replyFromChanges([], "기본 안내")).toBe("기본 안내");
+    const parsed = parseAppStudioResponse(`<<<META>>>
+{"changes":["글자를 키웠습니다. 제목입니다.","버튼을 키웠습니다."]}
+<<<HTML>>>
+${CANNED_APPS.quiz.html}
+<<<END>>>`);
+    expect(parsed.changes).toHaveLength(2);
   });
 
   test("홈 화면 아이콘은 PNG다", () => {

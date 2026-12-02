@@ -15,6 +15,8 @@ const altAppSchema = mongoose.Schema(
     publishedHtml: { type: String, default: "" },
     publishedRevision: { type: Number, default: 0 },
     publishedAt: { type: Date, default: null },
+    /** 마지막 게시 이후 스튜디오에서 고친 횟수 */
+    unpublishedEdits: { type: Number, default: 0 },
     needsMembers: { type: Boolean, default: false },
     needsAi: { type: Boolean, default: false },
     /** 전체 화면 주소. 한 번 정하면 바꾸지 않는다. */

@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import {
   ALT_APP_EVENT,
+  ALT_APP_HIGHLIGHT,
   ALT_APP_IFRAME_SANDBOX,
+  ALT_APP_READY,
   ALT_APP_RESPONSE,
   createAltAppToken,
   injectAltAppBridge,
@@ -26,6 +28,8 @@ type Props = {
   bare?: boolean;
   /** 부모 높이를 꽉 채운다. 전체 화면 실행기에서 쓴다. */
   fill?: boolean;
+  highlightSelectors?: string[];
+  highlightKey?: number;
   appMeta?: AppMeta;
 };
 
@@ -54,9 +58,11 @@ const sampleFields = (collection: string): Record<string, unknown>[] => {
   return [{ title: "예시" }];
 };
 
-const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, fill, appMeta }: Props) => {
+const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, fill, appMeta, highlightSelectors }: Props) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const samples = useRef<Record<string, SampleRecord[]>>({});
+  const highlightRef = useRef<string[]>(highlightSelectors || []);
+  highlightRef.current = highlightSelectors || [];
   const token = useMemo(() => createAltAppToken(), [html, formId, publicToken, preview]);
   const srcDoc = useMemo(() => injectAltAppBridge(html || "", token), [html, token]);
 
@@ -228,6 +234,22 @@ const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, fill, app
     };
 
     window.addEventListener("message", onMessage);
+    const showHighlight = () => {
+      const selectors = highlightRef.current;
+      if (!selectors.length) return;
+      frame.contentWindow?.postMessage({
+        type: ALT_APP_HIGHLIGHT,
+        token,
+        selectors,
+      }, "*");
+    };
+    const onReady = (event: MessageEvent) => {
+      if (event.source !== frame.contentWindow) return;
+      const data = event.data as { type?: string; token?: string } | null;
+      if (!data || data.type !== ALT_APP_READY || data.token !== token) return;
+      showHighlight();
+    };
+    window.addEventListener("message", onReady);
     frame.srcdoc = srcDoc;
     if (!preview && (formId || publicToken)) {
       socket = io(`${process.env.REACT_APP_SERVER_URL}`, {
@@ -246,6 +268,7 @@ const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, fill, app
     }
 
     return () => {
+      window.removeEventListener("message", onReady);
       window.removeEventListener("message", onMessage);
       socket?.disconnect();
       frame.srcdoc = "about:blank";

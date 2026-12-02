@@ -3,6 +3,8 @@
 export const ALT_APP_REQUEST = "altsis-app-request";
 export const ALT_APP_RESPONSE = "altsis-app-response";
 export const ALT_APP_EVENT = "altsis-app-event";
+export const ALT_APP_HIGHLIGHT = "altsis-app-highlight";
+export const ALT_APP_READY = "altsis-app-ready";
 
 /** 앱 iframe만 폼 제출을 허용한다. 부모 origin과 세션 쿠키는 공유하지 않는다. */
 export const ALT_APP_IFRAME_SANDBOX = "allow-scripts allow-forms allow-modals";
@@ -76,8 +78,26 @@ export function buildAltAppGuestScript(token: string): string {
       var key = (data.record && data.record.collection) + ":" + data.event;
       (listeners[key] || []).forEach(function (handler) { handler(data.record); });
     }
+    if (data.type === "${ALT_APP_HIGHLIGHT}") {
+      var nodes = [];
+      (data.selectors || []).forEach(function (selector) {
+        try {
+          document.querySelectorAll(selector).forEach(function (node) { nodes.push(node); });
+        } catch (error) {}
+      });
+      if (!nodes.length) {
+        var fallback = document.querySelector("main") || document.body;
+        if (fallback) nodes.push(fallback);
+      }
+      nodes.forEach(function (node) { node.setAttribute("data-altsis-changed", "1"); });
+      if (nodes[0] && nodes[0].scrollIntoView) nodes[0].scrollIntoView({ block: "center", behavior: "smooth" });
+      setTimeout(function () {
+        nodes.forEach(function (node) { node.removeAttribute("data-altsis-changed"); });
+      }, 1500);
+    }
   }
   window.addEventListener("message", reply);
+  parent.postMessage({ type: "${ALT_APP_READY}", token: TOKEN }, "*");
   function call(method, payload) {
     var requestId = String(++seq);
     return new Promise(function (resolve, reject) {
@@ -148,15 +168,18 @@ export function buildAltAppGuestScript(token: string): string {
 export const ALT_APP_CSP_META =
   `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https:; media-src data: blob: https:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">`;
 
+export const ALT_APP_HIGHLIGHT_STYLE =
+  `<style>@keyframes altsis-pulse{0%{outline-color:#f59e0b}70%{outline-color:#f59e0b}100%{outline-color:transparent}}[data-altsis-changed]{outline:3px solid #f59e0b;outline-offset:4px;border-radius:8px;box-shadow:0 0 0 4px rgba(245,158,11,.35)}</style>`;
+
 export function injectAltAppBridge(html: string, token: string): string {
   const script = buildAltAppGuestScript(token);
   let next = html || "";
   if (/<head[^>]*>/i.test(next)) {
-    next = next.replace(/<head[^>]*>/i, (open) => `${open}${ALT_APP_CSP_META}`);
+    next = next.replace(/<head[^>]*>/i, (open) => `${open}${ALT_APP_CSP_META}${ALT_APP_HIGHLIGHT_STYLE}`);
   } else if (/<html[^>]*>/i.test(next)) {
-    next = next.replace(/<html[^>]*>/i, (open) => `${open}<head>${ALT_APP_CSP_META}</head>`);
+    next = next.replace(/<html[^>]*>/i, (open) => `${open}<head>${ALT_APP_CSP_META}${ALT_APP_HIGHLIGHT_STYLE}</head>`);
   } else {
-    next = `<head>${ALT_APP_CSP_META}</head>${next}`;
+    next = `<head>${ALT_APP_CSP_META}${ALT_APP_HIGHLIGHT_STYLE}</head>${next}`;
   }
   if (/<body[^>]*>/i.test(next)) {
     return next.replace(/<body[^>]*>/i, (open) => `${open}${script}`);

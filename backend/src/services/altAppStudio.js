@@ -23,6 +23,21 @@ export const GENERIC_APP_SUGGESTIONS = [
   "휴대폰에서도 한 화면에 들어오게 해 줘",
 ];
 
+export function normalizeChanges(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => String(item || "").trim())
+    .filter(Boolean)
+    .slice(0, 4)
+    .map((item) => item.slice(0, 160));
+}
+
+export function replyFromChanges(changes, fallback = "") {
+  const lines = normalizeChanges(changes);
+  if (!lines.length) return String(fallback || "").trim();
+  return lines.slice(0, 2).join(" ");
+}
+
 export function normalizeSuggestions(raw) {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -110,6 +125,7 @@ export function parseAppStudioResponse(text) {
     capabilities: normalizeCapabilities(source.capabilities),
     share: normalizeShare(source.share),
     suggestions: normalizeSuggestions(source.suggestions),
+    changes: normalizeChanges(source.changes),
   };
 }
 
@@ -133,6 +149,7 @@ function mockDraft(message, currentHtml, mode) {
       capabilities: [],
       share: null,
       suggestions: GENERIC_APP_SUGGESTIONS,
+      changes: edited.changes || [],
       keepMeta: true,
     };
   }
@@ -152,7 +169,8 @@ Collection names are lowercase snake. Field types are string, number, boolean, d
 Write the page in Korean for students.
 The page must fill the screen: html and body use min-height 100dvh, main uses width 100% with no small fixed max-width.
 It must stay usable from a phone width to a large monitor. Stack sections on narrow screens and place them side by side on wide screens.
-Also return suggestions: three short Korean edit requests that fit THIS app.`;
+Also return suggestions: three short Korean edit requests that fit THIS app.
+On an edit, return changes: one or two short Korean sentences saying what changed and where on the screen.`;
 
 function buildPrompt({ message, currentHtml, mode, repairError }) {
   const task = mode === "edit"
@@ -169,7 +187,7 @@ ${String(currentHtml || "").slice(0, 120000) || "(없음)"}
 
 출력 형식:
 <<<META>>>
-{"title":"","description":"","reply":"선생님에게 보여줄 한두 문장","suggestions":["글자를 더 크게 해 줘","버튼을 더 잘 보이게 해 줘","여백을 줄여 줘"],"dataNeeds":[{"name":"entries","label":"기록","fields":[{"key":"title","label":"제목","type":"string","required":true}]}],"capabilities":[],"share":{"whoCanSubmit":"members","whoCanSee":"own"}}
+{"title":"","description":"","reply":"바뀐 내용을 1-2문장으로","changes":["화면 맨 아래에 확인 칸을 넣었습니다."],"suggestions":["글자를 더 크게 해 줘","버튼을 더 잘 보이게 해 줘","여백을 줄여 줘"],"dataNeeds":[{"name":"entries","label":"기록","fields":[{"key":"title","label":"제목","type":"string","required":true}]}],"capabilities":[],"share":{"whoCanSubmit":"members","whoCanSee":"own"}}
 <<<HTML>>>
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"></head><body></body></html>
@@ -208,6 +226,10 @@ export async function generateAppDraft({ message, currentHtml = "", mode = "draf
     draft.html = check.html;
   }
   draft.html = ensureFullHeight(draft.html);
+  draft.changes = normalizeChanges(draft.changes);
+  if (draft.changes.length) {
+    draft.reply = replyFromChanges(draft.changes, draft.reply).slice(0, 500);
+  }
   if (!normalizeSuggestions(draft.suggestions).length) {
     draft.suggestions = GENERIC_APP_SUGGESTIONS;
   }

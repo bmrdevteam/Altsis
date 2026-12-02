@@ -743,6 +743,7 @@ export function presentApp(app, form, isStaff) {
   plain.share = shareFromPolicy(plain.policyTemplate);
   plain.hasPublished = !!published;
   plain.hasUnpublishedChanges = !!isStaff && String(plain.html || "") !== String(published || "");
+  plain.unpublishedEdits = isStaff ? Number(plain.unpublishedEdits || 0) : 0;
   plain.runnerToken = plain.runnerToken || "";
   plain.shortCode = plain.shortCode || "";
   plain.suggestions = Array.isArray(plain.suggestions) ? plain.suggestions : [];
@@ -816,6 +817,9 @@ export async function applyStudioDraft(academyId, formId, user, draft) {
   }
   context.app.chat = chat.slice(-40);
   context.app.markModified("chat");
+  if (context.app.publishedHtml && String(context.app.html || "") !== String(context.app.publishedHtml || "")) {
+    context.app.unpublishedEdits = Number(context.app.unpublishedEdits || 0) + 1;
+  }
   if (Array.isArray(draft.suggestions) && draft.suggestions.length) {
     context.app.suggestions = draft.suggestions.slice(0, 3).map((item) => String(item).slice(0, 80));
   }
@@ -831,6 +835,7 @@ export async function publishApp(academyId, formId, user) {
   context.app.publishedHtml = html;
   context.app.publishedRevision = context.app.htmlRevision || 1;
   context.app.publishedAt = new Date();
+  context.app.unpublishedEdits = 0;
   if (context.app.status === "draft") context.app.status = "open";
   context.form.isDraft = false;
   await context.form.save();

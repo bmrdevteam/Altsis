@@ -17,6 +17,8 @@ type Runner = {
   runnerToken?: string;
   shortCode?: string;
   formId?: string;
+  hasDraft?: boolean;
+  unpublishedEdits?: number;
 };
 
 const messageOf = (error: unknown, fallback: string) =>
@@ -91,6 +93,12 @@ const AltAppRunner = () => {
           </div>
         )}
       </header>
+      {app?.isStaff && app.hasDraft && (
+        <p className={style.draftNotice}>
+          아직 게시되지 않은 수정 {Math.max(1, Number(app.unpublishedEdits || 1))}개가 있습니다.
+          <button type="button" onClick={() => navigate(`/${academyId}/apps/${appToken}/edit`)}>편집</button>
+        </p>
+      )}
       {notice && <p className={style.empty}>{notice}</p>}
       {!notice && app && !app.html && (
         <p className={style.empty}>아직 게시되지 않은 앱입니다.{app.isStaff ? " 편집에서 게시한 뒤 다시 여세요." : ""}</p>

@@ -413,7 +413,6 @@ export function capabilitiesFromHtml(html) {
 export function applyMockEdit(html, message) {
   let next = String(html || "");
   const text = String(message || "");
-  let changed = false;
   const color = /초록|녹색/.test(text)
     ? "#15803d"
     : /빨강|빨간/.test(text)
@@ -423,22 +422,27 @@ export function applyMockEdit(html, message) {
         : "";
   if (color) {
     next = next.replace(/--accent:\s*#[0-9a-fA-F]{3,8}/, `--accent: ${color}`);
-    changed = true;
   }
   const titled = text.match(/제목(?:을|를)?\s*[「『"']([^」』"']{1,40})[」』"']/);
   if (titled) {
     const safe = escapeHtml(titled[1]);
     next = next.replace(/<h1>[^<]*<\/h1>/, `<h1>${safe}</h1>`);
     next = next.replace(/<title>[^<]*<\/title>/, `<title>${safe}</title>`);
-    changed = true;
   }
-  if (!changed) {
+  const changes = [];
+  if (color) changes.push("강조색을 바꿨습니다. 버튼과 제목 색이 함께 바뀝니다.");
+  if (titled) changes.push(`제목을 「${titled[1]}」으로 바꿨습니다. 화면 맨 위 제목입니다.`);
+  if (/체크|확인칸/.test(text)) {
+    next = next.replace("</main>", "<label class=\"check\"><input type=\"checkbox\" /> 확인했습니다</label></main>");
+    changes.push("화면 맨 아래에 확인 체크박스를 넣었습니다.");
+  }
+  if (!changes.length) {
     next = next.replace("</h1>", "</h1><p class=\"note\">방금 요청을 반영했습니다.</p>");
+    changes.push("제목 바로 아래에 안내 한 줄을 더했습니다.");
   }
   return {
     html: next,
-    reply: changed
-      ? "요청을 반영했습니다. 오른쪽 미리보기에서 확인해 주세요."
-      : "화면을 조금 다듬었습니다. 오른쪽 미리보기에서 확인해 주세요.",
+    changes,
+    reply: changes.slice(0, 2).join(" "),
   };
 }

@@ -4,6 +4,7 @@ import { useAuth } from "contexts/authContext";
 import { altAppClient } from "./altAppClient";
 import AltAppFrame from "./AltAppFrame";
 import AppShare from "./AppShare";
+import { diffHtmlSelectors } from "./previewDiff";
 import style from "./appStudio.module.scss";
 
 type Field = { key: string; label?: string; type?: string };
@@ -34,6 +35,7 @@ const FALLBACK_SUGGESTIONS = [
 ];
 
 const studioJobs = new Map<string, Promise<any>>();
+const NO_HIGHLIGHT: string[] = [];
 
 const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const navigate = useNavigate();
@@ -58,6 +60,19 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const [versions, setVersions] = useState<Version[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>(FALLBACK_SUGGESTIONS);
   const [shareOpen, setShareOpen] = useState(false);
+  const [previousHtml, setPreviousHtml] = useState("");
+  const [compare, setCompare] = useState(false);
+  const [highlightSelectors, setHighlightSelectors] = useState<string[]>([]);
+  const [highlightKey, setHighlightKey] = useState(0);
+
+  const markChange = (before: string, after: string) => {
+    if (!before || !after || before === after || before.includes("앱을 만들고 있어요")) return;
+    setPreviousHtml(before);
+    setCompare(false);
+    const selectors = diffHtmlSelectors(before, after);
+    setHighlightSelectors(selectors.length ? selectors : ["main"]);
+    setHighlightKey((value) => value + 1);
+  };
   const scroller = useRef<HTMLDivElement>(null);
 
   const applyBundle = (data: any) => {
@@ -105,7 +120,10 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
       if (Array.isArray(result.app?.suggestions) && result.app.suggestions.length) {
         setSuggestions(result.app.suggestions);
       }
-      if (result.app?.html) setCode(result.app.html);
+      if (result.app?.html) {
+        markChange(html, result.app.html);
+        setCode(result.app.html);
+      }
       if (result.form?.title) setTitle(result.form.title);
       if (result.form?.description != null) setDescription(result.form.description);
       if (result.app?.share) {
@@ -153,6 +171,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         const result = await job;
         if (!alive) return;
         sessionStorage.removeItem(key);
+        markChange(data?.app?.html || "", result.app?.html || "");
         applyBundle(result);
         setLines(Array.isArray(result.app?.chat) && result.app.chat.length
           ? result.app.chat
@@ -324,6 +343,11 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                 앱 열기
               </button>
             )}
+            {published && dirty && (
+              <span className={style.draftBadge}>
+                게시되지 않은 수정 {Math.max(1, Number(bundle?.app?.unpublishedEdits || 1))}개
+              </span>
+            )}
             <button className={style.publish} type="button" disabled={busy || (!dirty && published)} onClick={publish}>
               {publishLabel}
             </button>
@@ -332,10 +356,19 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         {notice && <p className={style.note} style={{ padding: "8px 16px 0" }}>{notice}</p>}
         {tab === "preview" && (
           <div className={style.canvas}>
-            <p className={style.note}>오른쪽은 저장되지 않는 예시입니다. 학생에게 보이는 화면은 게시하기를 누른 뒤 앱 열기에서 확인하세요.</p>
+            <div className={style.previewTools}>
+              <p className={style.note}>오른쪽은 저장되지 않는 예시입니다. 학생에게 보이는 화면은 게시하기를 누른 뒤 앱 열기에서 확인하세요.</p>
+              {previousHtml && (
+                <button type="button" className={`${style.choice} ${compare ? style.on : ""}`} onClick={() => setCompare((value) => !value)}>
+                  {compare ? "지금 화면" : "이전과 비교"}
+                </button>
+              )}
+            </div>
             <div className={style.device} style={{ width }}>
               <AltAppFrame
-                html={html}
+                html={compare && previousHtml ? previousHtml : html}
+                highlightSelectors={compare ? NO_HIGHLIGHT : highlightSelectors}
+                highlightKey={highlightKey}
                 formId={formId}
                 user={user}
                 preview

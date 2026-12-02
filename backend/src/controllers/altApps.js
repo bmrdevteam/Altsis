@@ -190,6 +190,8 @@ function runnerPayload(bundle) {
     schoolId: bundle.board.schoolId || "",
     runnerToken: bundle.app.runnerToken,
     shortCode: bundle.app.shortCode,
+    hasDraft: !!bundle.isStaff && String(bundle.app.html || "") !== String(html || ""),
+    unpublishedEdits: bundle.isStaff ? Number(bundle.app.unpublishedEdits || 0) : 0,
   };
 }
 
