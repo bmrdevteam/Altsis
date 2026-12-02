@@ -18,6 +18,11 @@ import {
   ARCHIVE_NAME_COLUMN_KEY,
   matchesArchiveKeyword,
 } from "../useArchiveListFilter";
+import {
+  ArchiveBulkLockBanner,
+  useArchiveBulkLockStatus,
+  useArchiveExcelBulkLock,
+} from "../useArchiveBulkLock";
 
 type Props = {
   pid: string;
@@ -43,7 +48,16 @@ const ObjectView = (props: Props) => {
   const [updatingLogs, setUpdatingLogs] = useState<string[]>([]);
 
   const [isExcelPopupActive, setIsExcelPopupActive] = useState<boolean>(false);
+  const [excelOpening, setExcelOpening] = useState(false);
   const [hasChanges, setHasChanges] = useState<boolean>(false);
+  const bulkStatus = useArchiveBulkLockStatus(currentSchool?._id, props.pid);
+  const excelLock = useArchiveExcelBulkLock(
+    currentSchool?._id,
+    props.pid,
+    () => {
+      setIsExcelPopupActive(false);
+    }
+  );
   const [changedCount, setChangedCount] = useState<number>(0);
   const initialArchiveListRef = useRef<any[]>([]);
 
@@ -133,6 +147,9 @@ const ObjectView = (props: Props) => {
         })
         .then(() => {
           setIsUpdating(false);
+        })
+        .finally(() => {
+          void excelLock.finishSave();
         });
     }
   }, [isUpdating]);
@@ -168,7 +185,7 @@ const ObjectView = (props: Props) => {
   }, [archiveList, props.keyword, fieldLabels]);
 
   useRegisterAlterArchive({
-    enabled: canEditArchive,
+    enabled: canEditArchive && !bulkStatus.blocked,
     archiveLabel: props.pid || "",
     formArchiveFields: formArchiveItem.fields || [],
     getArchiveList: () => archiveListRef.current || [],
@@ -217,9 +234,15 @@ const ObjectView = (props: Props) => {
           },
         });
       } catch (err) {
+        const code = (err as { response?: { data?: { message?: string } } })
+          ?.response?.data?.message;
         updatingLogs.push(
           `${archiveListRef.current[i].userName} (${archiveListRef.current[i].grade}/${archiveListRef.current[i].userId})`
         );
+        if (code === "ARCHIVE_BULK_LOCK_HELD") {
+          ALERT_ERROR(err);
+          break;
+        }
       } finally {
         processed++;
         setUpdatingRatio(changedIndices.length > 0 ? processed / changedIndices.length : 1);
@@ -677,8 +700,54 @@ const ObjectView = (props: Props) => {
     );
   };
 
+  const canExcelBulk =
+    archiveList.length !== 0 &&
+    isSchoolManager(currentUser, currentSchool?._id) &&
+    formArchive().authManager === "viewAndEdit";
+
+  const openExcelBulk = async () => {
+    if (excelOpening || isExcelPopupActive || !currentSchool?._id || !props.pid) {
+      return;
+    }
+    setExcelOpening(true);
+    try {
+      await excelLock.acquire();
+      const list = await findArchiveList();
+      if (!list || list.length === 0) {
+        await excelLock.onPopupClosed();
+        return;
+      }
+      setArchiveList(list);
+      archiveListRef.current = list;
+      initialArchiveListRef.current = JSON.parse(JSON.stringify(list));
+      setHasChanges(false);
+      setIsExcelPopupActive(true);
+    } catch (err) {
+      ALERT_ERROR(err);
+      await excelLock.onPopupClosed();
+    } finally {
+      setExcelOpening(false);
+    }
+  };
+
   return !isLoading && !refresh ? (
     <>
+      <ArchiveBulkLockBanner
+        blocked={bulkStatus.blocked}
+        holderName={bulkStatus.holderName}
+      />
+      {canExcelBulk && (
+        <Button
+          type="ghost"
+          style={{ marginTop: "24px", borderColor: "gray" }}
+          disabled={excelOpening}
+          onClick={() => {
+            void openExcelBulk();
+          }}
+        >
+          엑셀 파일로 수정
+        </Button>
+      )}
       {archiveList.length !== 0 && hasChanges && (
         <div>
           <Button
@@ -697,22 +766,6 @@ const ObjectView = (props: Props) => {
           >
             {`변경 사항 저장 (${changedCount}명)`}
           </Button>
-          {/* 관리자 권한이 있고 교사/학생에게 수정 권한이 없을 때만 엑셀 파일로 수정 기능 사용 */}
-          {isSchoolManager(currentUser, currentSchool?._id) &&
-            formArchive().authManager === "viewAndEdit" &&
-            formArchive().authStudent !== "viewAndEdit" &&
-            formArchive().authTeacher !== "viewAndEditStudents" &&
-            formArchive().authTeacher !== "viewAndEditMyStudents" && (
-              <Button
-                type="ghost"
-                style={{ marginTop: "24px", borderColor: "red" }}
-                onClick={() => {
-                  setIsExcelPopupActive(true);
-                }}
-              >
-                엑셀 파일로 수정
-              </Button>
-            )}
         </div>
       )}
       <div className={style.content} style={{ paddingBottom: "24px" }}>
@@ -781,7 +834,18 @@ const ObjectView = (props: Props) => {
       {isExcelPopupActive && (
         <ExcelPopup
           type="object"
-          setPopupActive={setIsExcelPopupActive}
+          setPopupActive={(value) => {
+            const next =
+              typeof value === "function" ? value(isExcelPopupActive) : value;
+            setIsExcelPopupActive(next);
+            if (!next) void excelLock.onPopupClosed();
+          }}
+          onApply={(rows) => {
+            excelLock.holdForSave();
+            archiveListRef.current = rows;
+            setIsExcelPopupActive(false);
+            setIsUpdating(true);
+          }}
           fields={formArchive().fields}
           pid={props.pid ?? "data"}
           archiveListRef={archiveListRef}

@@ -14,6 +14,10 @@
 |--------|------|------|------|
 | `GET` | `/api/archives` | 학생 기록 조회 | `isLoggedIn` |
 | `PUT` | `/api/archives/:_id` | 학생 기록 수정 | `isLoggedIn` |
+| `GET` | `/api/archives/bulk-lock` | 양식 일괄 등록 잠금 조회 | `isLoggedIn` |
+| `POST` | `/api/archives/bulk-lock` | 양식 일괄 등록 잠금 시작 | 학교 관리자 + `authManager=viewAndEdit` |
+| `PUT` | `/api/archives/bulk-lock` | 양식 일괄 등록 잠금 연장 | 학교 관리자 + `authManager=viewAndEdit` |
+| `DELETE` | `/api/archives/bulk-lock` | 양식 일괄 등록 잠금 해제 | 학교 관리자 + `authManager=viewAndEdit` |
 
 ---
 
@@ -212,9 +216,51 @@ PUT /api/archives/:_id
 | `400` | `FIELD_REQUIRED(registration)` | `registration` 필드 누락 |
 | `400` | (빈 응답) | 권한 조건에 해당하지 않는 경우 |
 | `403` | `PERMISSION_DENIED` | 해당 양식 섹션에 대한 수정 권한 없음 |
+| `409` | `ARCHIVE_BULK_LOCK_HELD` | 다른 사용자가 이 양식을 일괄 등록 중. `holderName`에 잠근 사람 이름 |
+| `503` | `ARCHIVE_BULK_LOCK_UNAVAILABLE` | 잠금 저장소를 확인하지 못함 |
 | `404` | `__NOT_FOUND(archive)` | 기록을 찾을 수 없음 |
 | `404` | `__NOT_FOUND(school)` | 학교를 찾을 수 없음 |
 | `404` | `__NOT_FOUND(formArchive_Item)` | 해당 라벨의 양식 항목을 찾을 수 없음 |
+
+---
+
+## 일괄 등록 잠금
+
+학교 관리자가 엑셀로 한 양식을 일괄 수정하는 동안, 그 학교의 그 양식 라벨만 잠급니다. 잠근 사람만 `PUT /api/archives/:_id`로 해당 라벨을 저장할 수 있습니다. 다른 양식은 그대로 저장됩니다.
+
+잠금은 Redis 키 `archive-bulk:{academyId}:{schoolId}:{label}`에 `{ userId, userName, lockId }`로 저장되고 TTL은 10분입니다. 팝업이 열려 있는 동안 `PUT /api/archives/bulk-lock`으로 같은 `lockId`의 TTL을 연장합니다. 해제 요청은 `lockId`가 현재 값과 같을 때만 키를 지웁니다. 같은 사용자가 다시 잠그면 새 `lockId`로 이어받고, 이전 팝업의 연장은 `409`가 됩니다.
+
+### 조회
+
+```
+GET /api/archives/bulk-lock?school={schoolObjectId}&label={양식 라벨}
+```
+
+응답: `{ locked, holderName, holderId, isMine }`
+
+### 시작
+
+```
+POST /api/archives/bulk-lock
+{ "school": "{schoolObjectId}", "label": "인적 사항" }
+```
+
+성공 시 `{ lockId, holderName, holderId }`. 다른 사람이 잠갔으면 `409 ARCHIVE_BULK_LOCK_HELD`와 `holderName`.
+
+### 연장
+
+```
+PUT /api/archives/bulk-lock
+{ "school": "{schoolObjectId}", "label": "인적 사항", "lockId": "..." }
+```
+
+### 해제
+
+```
+DELETE /api/archives/bulk-lock?school={schoolObjectId}&label={양식 라벨}&lockId=...
+```
+
+`lockId`가 다르면 키를 지우지 않고 `{ released: false }`를 반환합니다.
 
 ---
 

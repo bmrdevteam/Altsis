@@ -101,7 +101,28 @@ export const MESSAGE = new Map<string, string>([
     "AI_USAGE_LIMIT_EXCEEDED",
     "오늘 AI 사용량(Alt) 한도를 초과했습니다. 관리자에게 문의해 주세요.",
   ],
+  [
+    "ARCHIVE_BULK_LOCK_HELD",
+    "다른 사용자가 이 양식을 일괄 등록 중입니다. 끝난 뒤에 저장할 수 있습니다.",
+  ],
+  [
+    "ARCHIVE_BULK_LOCK_UNAVAILABLE",
+    "일괄 등록 잠금을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  ],
 ]);
+
+/** 일괄 등록 잠금 안내. holderName이 있으면 그 이름을 넣는다. */
+export function archiveBulkLockHeldMessage(holderName?: string) {
+  const name = holderName?.trim() || "다른 사용자";
+  return `${name}님이 이 양식을 일괄 등록 중입니다. 끝난 뒤에 저장할 수 있습니다.`;
+}
+
+function holderNameFrom(err: unknown): string | undefined {
+  if (!err || typeof err !== "object") return undefined;
+  const name = (err as { response?: { data?: { holderName?: unknown } } })
+    .response?.data?.holderName;
+  return typeof name === "string" ? name : undefined;
+}
 
 const UNKNOWN_MESSAGE = MESSAGE.get("UNKNOWN") ?? "알 수 없는 에러가 발생했습니다.";
 
@@ -117,6 +138,9 @@ function errorCodeFrom(err: unknown): string | undefined {
 /** API 에러 코드(또는 axios 응답)를 사용자용 한글로 바꾼다. */
 export function messageFromError(err: unknown): string {
   const code = errorCodeFrom(err);
+  if (code === "ARCHIVE_BULK_LOCK_HELD") {
+    return archiveBulkLockHeldMessage(holderNameFrom(err));
+  }
   if (!code) return UNKNOWN_MESSAGE;
   return MESSAGE.get(code) ?? UNKNOWN_MESSAGE;
 }
