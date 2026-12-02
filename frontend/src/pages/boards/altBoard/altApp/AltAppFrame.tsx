@@ -24,6 +24,8 @@ type Props = {
   /** 저장하지 않는 예시 데이터로만 미리본다. */
   preview?: boolean;
   bare?: boolean;
+  /** 부모 높이를 꽉 채운다. 전체 화면 실행기에서 쓴다. */
+  fill?: boolean;
   appMeta?: AppMeta;
 };
 
@@ -52,7 +54,7 @@ const sampleFields = (collection: string): Record<string, unknown>[] => {
   return [{ title: "예시" }];
 };
 
-const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, appMeta }: Props) => {
+const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, fill, appMeta }: Props) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const samples = useRef<Record<string, SampleRecord[]>>({});
   const token = useMemo(() => createAltAppToken(), [html, formId, publicToken, preview]);
@@ -257,8 +259,8 @@ const AltAppFrame = ({ html, formId, publicToken, user, preview, bare, appMeta }
       sandbox={ALT_APP_IFRAME_SANDBOX}
       style={{
         width: "100%",
-        height: bare ? "calc(100vh - 168px)" : preview ? "100%" : undefined,
-        minHeight: bare ? "calc(100vh - 168px)" : 640,
+        height: fill ? "100%" : bare ? "calc(100vh - 168px)" : preview ? "100%" : undefined,
+        minHeight: fill ? 0 : bare ? "calc(100vh - 168px)" : 640,
         border: bare || preview ? 0 : "1px solid var(--border-color)",
         borderRadius: bare || preview ? 0 : 8,
         background: "#fff",

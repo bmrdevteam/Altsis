@@ -23,8 +23,13 @@ function layout({ title, lead, main, script }) {
 <style>
   :root { --accent: ${ACCENT}; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif; color: #1f2933; background: #f4f7fb; }
-  main { max-width: 720px; margin: 0 auto; padding: 28px 18px 56px; }
+  html, body { height: 100%; min-height: 100dvh; }
+  body { margin: 0; font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif; color: #1f2933; background: #f4f7fb; display: flex; flex-direction: column; }
+  main { flex: 1; width: 100%; max-width: none; margin: 0; padding: clamp(16px, 3vw, 40px); display: flex; flex-direction: column; gap: 16px; }
+  .stack { display: grid; gap: 16px; align-content: start; }
+  @media (min-width: 860px) {
+    .stack { grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.1fr); }
+  }
   h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.03em; }
   .lead { margin: 0 0 18px; color: #52606d; line-height: 1.5; }
   .hello { margin: 0 0 14px; font-weight: 700; }
@@ -49,7 +54,9 @@ function layout({ title, lead, main, script }) {
 <main>
   <h1>${escapeHtml(title)}</h1>
   <p class="lead">${escapeHtml(lead)}</p>
+  <div class="stack">
   ${main}
+  </div>
   <p class="status" id="status" role="status"></p>
 </main>
 <script>
@@ -235,6 +242,7 @@ export const CANNED_APPS = {
     reply: "독서 기록장을 만들었습니다. 책 제목, 쓴 사람, 느낀 점을 남길 수 있어요. 오른쪽은 저장되지 않는 예시입니다. 괜찮으면 게시하기를 눌러 주세요.",
     share: { whoCanSubmit: "members", whoCanSee: "own" },
     capabilities: ["context"],
+    suggestions: ["표지를 더 크게 보여 줘", "느낀 점 칸을 넓혀 줘", "방금 읽은 책을 위에 보여 줘"],
     dataNeeds: [
       {
         name: "entries",
@@ -270,6 +278,7 @@ export const CANNED_APPS = {
     reply: "퀴즈를 만들었습니다. 보기를 누르면 점수가 바뀌고, 고른 답이 남습니다. 예시를 확인한 뒤 게시하기를 눌러 주세요.",
     share: { whoCanSubmit: "members", whoCanSee: "own" },
     capabilities: [],
+    suggestions: ["문제를 하나 더 넣어 줘", "맞히면 초록으로 표시해 줘", "글자를 더 크게 해 줘"],
     dataNeeds: [
       {
         name: "answers",
@@ -294,6 +303,7 @@ export const CANNED_APPS = {
     reply: "투표를 만들었습니다. 고른 내용은 서로 볼 수 있어요. 예시를 확인한 뒤 게시하기를 눌러 주세요.",
     share: { whoCanSubmit: "members", whoCanSee: "all" },
     capabilities: ["members"],
+    suggestions: ["선택지를 하나 더 넣어 줘", "결과를 더 크게 보여 줘", "한 번만 고를 수 있게 해 줘"],
     dataNeeds: [
       {
         name: "votes",
@@ -324,6 +334,7 @@ export const CANNED_APPS = {
     reply: "실험 기록을 만들었습니다. 관찰과 결과를 남기고, 내가 남긴 내용에 대해 짧게 물어볼 수 있어요.",
     share: { whoCanSubmit: "members", whoCanSee: "own" },
     capabilities: ["ai"],
+    suggestions: ["관찰 칸을 넓혀 줘", "결과를 더 잘 보이게 해 줘", "오늘 날짜를 함께 보여 줘"],
     dataNeeds: [
       {
         name: "logs",
@@ -375,7 +386,16 @@ export function cannedDraft(kind) {
     dataNeeds: app.dataNeeds,
     capabilities: app.capabilities,
     share: app.share,
+    suggestions: app.suggestions || [],
   };
+}
+
+export function ensureFullHeight(html) {
+  const text = String(html || "");
+  if (/100dvh/.test(text)) return text;
+  const patch = "<style>html,body{min-height:100dvh;height:100%;margin:0;}body{display:flex;flex-direction:column;}main{flex:1;width:100%;max-width:none;}</style>";
+  if (/<head[^>]*>/i.test(text)) return text.replace(/<head[^>]*>/i, (open) => `${open}${patch}`);
+  return `<head>${patch}</head>${text}`;
 }
 
 export function isPlaceholderHtml(html) {

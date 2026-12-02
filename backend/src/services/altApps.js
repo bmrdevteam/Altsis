@@ -176,6 +176,7 @@ export async function createAppActivity(academyId, user, input) {
       });
     }
   }
+  await ensureRunnerIdentity(academyId, app);
   return { form, app };
 }
 
@@ -195,8 +196,37 @@ export async function applyAppTemplate(academyId, formId, user, templateId) {
   return getAppBundle(academyId, formId, user);
 }
 
+const RUNNER_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function randomRunnerCode(length) {
+  const bytes = crypto.randomBytes(length);
+  let out = "";
+  for (let index = 0; index < length; index += 1) {
+    out += RUNNER_ALPHABET[bytes[index] % RUNNER_ALPHABET.length];
+  }
+  return out;
+}
+
+export async function ensureRunnerIdentity(academyId, app) {
+  if (app.runnerToken && app.shortCode) return app;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (!app.runnerToken) app.runnerToken = randomRunnerCode(12);
+    if (!app.shortCode) app.shortCode = randomRunnerCode(6);
+    try {
+      await app.save();
+      return app;
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
+      app.runnerToken = "";
+      app.shortCode = "";
+    }
+  }
+  throw fail(500, "앱 주소를 만들지 못했습니다.", "ERROR");
+}
+
 export async function getAppBundle(academyId, formId, user) {
   const context = await loadAppContext(academyId, formId, user);
+  await ensureRunnerIdentity(academyId, context.app);
   const collections = await AltAppCollection(academyId)
     .find({ app: context.app._id, isActive: true })
     .sort({ createdAt: 1 })
@@ -713,9 +743,18 @@ export function presentApp(app, form, isStaff) {
   plain.share = shareFromPolicy(plain.policyTemplate);
   plain.hasPublished = !!published;
   plain.hasUnpublishedChanges = !!isStaff && String(plain.html || "") !== String(published || "");
+  plain.runnerToken = plain.runnerToken || "";
+  plain.shortCode = plain.shortCode || "";
+  plain.suggestions = Array.isArray(plain.suggestions) ? plain.suggestions : [];
+  plain.chat = (plain.chat || []).map((line) => ({
+    role: line.role,
+    text: line.text,
+    at: line.at,
+  }));
   if (!isStaff) {
     plain.html = published;
     plain.publishedHtml = published;
+    plain.chat = [];
   }
   return plain;
 }
@@ -766,6 +805,22 @@ export async function applyStudioDraft(academyId, formId, user, draft) {
   if (!draft.keepMeta && Array.isArray(draft.dataNeeds) && draft.dataNeeds.length) {
     await syncDataNeeds(academyId, context, draft.dataNeeds, user);
   }
+  const chat = Array.isArray(context.app.chat) ? context.app.chat.map((line) => ({
+    role: line.role,
+    text: line.text,
+    at: line.at,
+  })) : [];
+  if (draft.message) {
+    chat.push({ role: "user", text: String(draft.message).slice(0, 2000), at: new Date() });
+    chat.push({ role: "assistant", text: String(draft.reply || "화면을 만들었습니다.").slice(0, 2000), at: new Date() });
+  }
+  context.app.chat = chat.slice(-40);
+  context.app.markModified("chat");
+  if (Array.isArray(draft.suggestions) && draft.suggestions.length) {
+    context.app.suggestions = draft.suggestions.slice(0, 3).map((item) => String(item).slice(0, 80));
+  }
+  await ensureRunnerIdentity(academyId, context.app);
+  await context.app.save();
   return getAppBundle(academyId, formId, user);
 }
 
@@ -898,6 +953,66 @@ export async function askApp(academyId, formId, user, prompt) {
     packed,
   });
   return answer;
+}
+
+export async function loadRunnerMeta(academyId, token) {
+  if (!academyId) throw fail(404, "앱을 찾을 수 없습니다.", "NOT_FOUND");
+  const app = await AltApp(academyId).findOne({
+    runnerToken: String(token || "").trim(),
+    isActive: true,
+  });
+  if (!app) throw fail(404, "앱을 찾을 수 없습니다.", "NOT_FOUND");
+  const form = await AltForm(academyId).findById(app.form);
+  if (!form || form.isActive === false) throw fail(404, "앱을 찾을 수 없습니다.", "NOT_FOUND");
+  return { app, form };
+}
+
+export async function loadRunnerByToken(academyId, token, user) {
+  const app = await AltApp(academyId).findOne({
+    runnerToken: String(token || "").trim(),
+    isActive: true,
+  });
+  if (!app) throw fail(404, "앱을 찾을 수 없습니다.", "NOT_FOUND");
+  return getAppBundle(academyId, app.form, user);
+}
+
+export async function loadRunnerByShort(academyId, code, user) {
+  const app = await AltApp(academyId).findOne({
+    shortCode: String(code || "").trim().toUpperCase(),
+    isActive: true,
+  });
+  if (!app) throw fail(404, "앱을 찾을 수 없습니다.", "NOT_FOUND");
+  return getAppBundle(academyId, app.form, user);
+}
+
+export async function listMyApps(academyId, user) {
+  const forms = await AltForm(academyId)
+    .find({ kind: "app", isActive: true })
+    .sort({ updatedAt: -1 })
+    .limit(100);
+  const apps = [];
+  for (const form of forms) {
+    try {
+      const bundle = await getAppBundle(academyId, form._id, user);
+      const published = !!studentVisibleHtml(bundle.app, bundle.form);
+      if (!bundle.isStaff && !published) continue;
+      apps.push({
+        formId: String(form._id),
+        title: form.title,
+        description: form.description || "",
+        boardId: String(bundle.board._id),
+        boardName: bundle.board.name || "",
+        schoolId: bundle.board.schoolId || "",
+        runnerToken: bundle.app.runnerToken,
+        shortCode: bundle.app.shortCode,
+        canEdit: !!bundle.isStaff,
+        published,
+      });
+    } catch (error) {
+      if (error?.status !== 403 && error?.status !== 404) throw error;
+    }
+  }
+  return apps;
 }
 
 export { audit, STARTER_HTML };

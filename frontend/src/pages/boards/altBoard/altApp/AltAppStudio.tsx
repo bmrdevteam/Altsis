@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "contexts/authContext";
 import { altAppClient } from "./altAppClient";
 import AltAppFrame from "./AltAppFrame";
+import AppShare from "./AppShare";
 import style from "./appStudio.module.scss";
 
-type Share = { whoCanSubmit?: string; whoCanSee?: string };
 type Field = { key: string; label?: string; type?: string };
 type Collection = { name: string; label?: string; fields?: Field[] };
 type Submission = {
@@ -25,12 +27,17 @@ type Props = {
 const messageOf = (error: unknown, fallback: string) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
 
-const EXAMPLES = [
-  "버튼을 초록색으로 바꿔 줘",
-  "제목을 「우리 반 독서록」으로 바꿔 줘",
+const FALLBACK_SUGGESTIONS = [
+  "글자를 더 크게 해 줘",
+  "버튼을 더 잘 보이게 해 줘",
+  "휴대폰에서도 한 화면에 들어오게 해 줘",
 ];
 
+const studioJobs = new Map<string, Promise<any>>();
+
 const AltAppStudio = ({ formId, user, onBack }: Props) => {
+  const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const [bundle, setBundle] = useState<any>(null);
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [draft, setDraft] = useState("");
@@ -49,25 +56,31 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [versions, setVersions] = useState<Version[]>([]);
-  const started = useRef(false);
+  const [suggestions, setSuggestions] = useState<string[]>(FALLBACK_SUGGESTIONS);
+  const [shareOpen, setShareOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
-  const load = () =>
-    altAppClient.detail(formId).then((data) => {
-      setBundle(data);
-      setTitle(data.form?.title || "");
-      setDescription(data.form?.description || "");
-      const share: Share = data.app?.share || {};
-      setWhoCanSubmit(share.whoCanSubmit || "members");
-      setWhoCanSee(share.whoCanSee || "own");
-      setReceiving(data.app?.status === "closed" ? "paused" : "open");
-      setCode(data.app?.html || "");
-      return data;
-    });
+  const applyBundle = (data: any) => {
+    setBundle(data);
+    setTitle(data.form?.title || "");
+    setDescription(data.form?.description || "");
+    const share = data.app?.share || {};
+    setWhoCanSubmit(share.whoCanSubmit || "members");
+    setWhoCanSee(share.whoCanSee || "own");
+    setReceiving(data.app?.status === "closed" ? "paused" : "open");
+    setCode(data.app?.html || "");
+    const chat = Array.isArray(data.app?.chat) ? data.app.chat : [];
+    if (chat.length) setLines(chat);
+    const nextSuggestions = Array.isArray(data.app?.suggestions) && data.app.suggestions.length
+      ? data.app.suggestions
+      : FALLBACK_SUGGESTIONS;
+    setSuggestions(nextSuggestions);
+  };
 
-  useEffect(() => {
-    load().catch((error) => setNotice(messageOf(error, "앱을 불러오지 못했습니다.")));
-  }, [formId]);
+  const load = () => altAppClient.detail(formId).then((data) => {
+    applyBundle(data);
+    return data;
+  });
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
@@ -86,7 +99,12 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         mode,
         ...(model.trim() ? { model: model.trim() } : {}),
       });
-      setLines((prev) => [...prev, { role: "assistant", text: result.reply || "화면을 만들었습니다." }]);
+      const chat = Array.isArray(result.app?.chat) ? result.app.chat : null;
+      if (chat && chat.length) setLines(chat);
+      else setLines((prev) => [...prev, { role: "assistant", text: result.reply || "화면을 만들었습니다." }]);
+      if (Array.isArray(result.app?.suggestions) && result.app.suggestions.length) {
+        setSuggestions(result.app.suggestions);
+      }
       if (result.app?.html) setCode(result.app.html);
       if (result.form?.title) setTitle(result.form.title);
       if (result.form?.description != null) setDescription(result.form.description);
@@ -104,13 +122,49 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   };
 
   useEffect(() => {
-    if (started.current) return;
-    const key = `altsis-app-prompt:${formId}`;
-    const prompt = sessionStorage.getItem(key);
-    if (!prompt) return;
-    started.current = true;
-    sessionStorage.removeItem(key);
-    send(prompt, "draft");
+    let alive = true;
+    (async () => {
+      let data: any = null;
+      try {
+        data = await altAppClient.detail(formId);
+      } catch (error) {
+        if (alive) setNotice(messageOf(error, "앱을 불러오지 못했습니다."));
+        return;
+      }
+      if (!alive) return;
+      applyBundle(data);
+      const key = `altsis-app-prompt:${formId}`;
+      const prompt = sessionStorage.getItem(key);
+      const chat = Array.isArray(data.app?.chat) ? data.app.chat : [];
+      if (!prompt) return;
+      if (chat.some((line: ChatLine) => line.role === "user" && line.text === prompt)) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+      let job = studioJobs.get(formId);
+      if (!job) {
+        job = altAppClient.studio(formId, { message: prompt, mode: "draft" }).finally(() => {
+          studioJobs.delete(formId);
+        });
+        studioJobs.set(formId, job);
+      }
+      setBusy(true);
+      try {
+        const result = await job;
+        if (!alive) return;
+        sessionStorage.removeItem(key);
+        applyBundle(result);
+        setLines(Array.isArray(result.app?.chat) && result.app.chat.length
+          ? result.app.chat
+          : [{ role: "user", text: prompt }, { role: "assistant", text: result.reply || "화면을 만들었습니다." }]);
+      } catch (error) {
+        if (!alive) return;
+        setLines((prev) => [...prev, { role: "user", text: prompt }, { role: "assistant", text: messageOf(error, "만들지 못했습니다. 다시 말해 주세요.") }]);
+      } finally {
+        if (alive) setBusy(false);
+      }
+    })();
+    return () => { alive = false; };
   }, [formId]);
 
   const html = bundle?.app?.html || "";
@@ -222,8 +276,8 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
           {busy && <div className={style.bubble + " " + style.assistant}>만들고 있어요…</div>}
         </div>
         <div className={style.chips}>
-          {EXAMPLES.map((example) => (
-            <button key={example} type="button" onClick={() => send(example, html ? "edit" : "draft")}>{example}</button>
+          {suggestions.map((example) => (
+            <button key={example} type="button" onClick={() => send(example, html && !html.includes("앱을 만들고 있어요") ? "edit" : "draft")}>{example}</button>
           ))}
         </div>
         <form
@@ -258,6 +312,18 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                 <button type="button" className={device === "desktop" ? style.on : ""} onClick={() => setDevice("desktop")}>컴퓨터</button>
               </div>
             )}
+            {bundle?.app?.runnerToken && (
+              <button type="button" className={style.choice} onClick={() => setShareOpen(true)}>나누기</button>
+            )}
+            {bundle?.app?.runnerToken && currentUser?.academyId && (
+              <button
+                type="button"
+                className={style.choice}
+                onClick={() => navigate(`/${currentUser.academyId}/apps/${bundle.app.runnerToken}`)}
+              >
+                앱 열기
+              </button>
+            )}
             <button className={style.publish} type="button" disabled={busy || (!dirty && published)} onClick={publish}>
               {publishLabel}
             </button>
@@ -266,7 +332,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         {notice && <p className={style.note} style={{ padding: "8px 16px 0" }}>{notice}</p>}
         {tab === "preview" && (
           <div className={style.canvas}>
-            <p className={style.note}>미리보기는 저장되지 않는 예시입니다. 학생 기록은 바뀌지 않아요.</p>
+            <p className={style.note}>오른쪽은 저장되지 않는 예시입니다. 학생에게 보이는 화면은 게시하기를 누른 뒤 앱 열기에서 확인하세요.</p>
             <div className={style.device} style={{ width }}>
               <AltAppFrame
                 html={html}
@@ -380,6 +446,14 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
           </div>
         )}
       </section>
+      {shareOpen && bundle?.app?.runnerToken && currentUser?.academyId && (
+        <AppShare
+          academyId={currentUser.academyId}
+          token={bundle.app.runnerToken}
+          shortCode={bundle.app.shortCode || ""}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
     </div>
   );
 };

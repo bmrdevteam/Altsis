@@ -17,6 +17,20 @@ const altAppSchema = mongoose.Schema(
     publishedAt: { type: Date, default: null },
     needsMembers: { type: Boolean, default: false },
     needsAi: { type: Boolean, default: false },
+    /** 전체 화면 주소. 한 번 정하면 바꾸지 않는다. */
+    runnerToken: { type: String },
+    shortCode: { type: String },
+    suggestions: { type: [String], default: [] },
+    chat: {
+      type: [
+        {
+          role: { type: String, enum: ["user", "assistant"] },
+          text: { type: String, default: "" },
+          at: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
     policyTemplate: {
       type: String,
       enum: ["submission", "shared", "dashboard"],
@@ -35,5 +49,7 @@ const altAppSchema = mongoose.Schema(
 );
 
 altAppSchema.index({ board: 1, isActive: 1 });
+altAppSchema.index({ runnerToken: 1 }, { unique: true, sparse: true });
+altAppSchema.index({ shortCode: 1 }, { unique: true, sparse: true });
 
 export const AltApp = (dbName) => conn[dbName].model("AltApp", altAppSchema);

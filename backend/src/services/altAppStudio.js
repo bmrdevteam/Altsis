@@ -12,9 +12,25 @@ import { maskSensitiveObject } from "./aiSafety.js";
 import {
   applyMockEdit,
   cannedDraft,
+  ensureFullHeight,
   isPlaceholderHtml,
   pickCannedKind,
 } from "./altAppCanned.js";
+
+export const GENERIC_APP_SUGGESTIONS = [
+  "글자를 더 크게 해 줘",
+  "버튼을 더 잘 보이게 해 줘",
+  "휴대폰에서도 한 화면에 들어오게 해 줘",
+];
+
+export function normalizeSuggestions(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => String(item || "").trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((item) => item.slice(0, 80));
+}
 
 export const APP_DRAFT_SKILL = "app-draft";
 export const APP_EDIT_SKILL = "app-edit";
@@ -93,6 +109,7 @@ export function parseAppStudioResponse(text) {
     dataNeeds: normalizeNeeds(source.dataNeeds),
     capabilities: normalizeCapabilities(source.capabilities),
     share: normalizeShare(source.share),
+    suggestions: normalizeSuggestions(source.suggestions),
   };
 }
 
@@ -115,6 +132,7 @@ function mockDraft(message, currentHtml, mode) {
       dataNeeds: [],
       capabilities: [],
       share: null,
+      suggestions: GENERIC_APP_SUGGESTIONS,
       keepMeta: true,
     };
   }
@@ -131,7 +149,10 @@ The page uses window.altsis only:
 - altsis.from(name).insert(data) -> { record }
 No external script src, no network URLs inside script tags, no secrets.
 Collection names are lowercase snake. Field types are string, number, boolean, date.
-Write the page in Korean for students.`;
+Write the page in Korean for students.
+The page must fill the screen: html and body use min-height 100dvh, main uses width 100% with no small fixed max-width.
+It must stay usable from a phone width to a large monitor. Stack sections on narrow screens and place them side by side on wide screens.
+Also return suggestions: three short Korean edit requests that fit THIS app.`;
 
 function buildPrompt({ message, currentHtml, mode, repairError }) {
   const task = mode === "edit"
@@ -148,7 +169,7 @@ ${String(currentHtml || "").slice(0, 120000) || "(없음)"}
 
 출력 형식:
 <<<META>>>
-{"title":"","description":"","reply":"선생님에게 보여줄 한두 문장","dataNeeds":[{"name":"entries","label":"기록","fields":[{"key":"title","label":"제목","type":"string","required":true}]}],"capabilities":[],"share":{"whoCanSubmit":"members","whoCanSee":"own"}}
+{"title":"","description":"","reply":"선생님에게 보여줄 한두 문장","suggestions":["글자를 더 크게 해 줘","버튼을 더 잘 보이게 해 줘","여백을 줄여 줘"],"dataNeeds":[{"name":"entries","label":"기록","fields":[{"key":"title","label":"제목","type":"string","required":true}]}],"capabilities":[],"share":{"whoCanSubmit":"members","whoCanSee":"own"}}
 <<<HTML>>>
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"></head><body></body></html>
@@ -185,6 +206,10 @@ export async function generateAppDraft({ message, currentHtml = "", mode = "draf
     const check = inspectHtml(draft.html);
     if (!check.ok) throw fail(400, "화면을 만들지 못했습니다. 다시 요청해 주세요.");
     draft.html = check.html;
+  }
+  draft.html = ensureFullHeight(draft.html);
+  if (!normalizeSuggestions(draft.suggestions).length) {
+    draft.suggestions = GENERIC_APP_SUGGESTIONS;
   }
   return draft;
 }

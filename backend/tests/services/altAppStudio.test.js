@@ -1,10 +1,13 @@
 import { validateHtml } from "../../src/services/altAppPackage.js";
 import { LIMITS, policyFromShare, shareFromPolicy } from "../../src/services/altAppPolicy.js";
-import { CANNED_APPS, applyMockEdit, pickCannedKind } from "../../src/services/altAppCanned.js";
+import { CANNED_APPS, applyMockEdit, ensureFullHeight, pickCannedKind } from "../../src/services/altAppCanned.js";
+import { appIconPng } from "../../src/services/altAppIcon.js";
 import {
+  GENERIC_APP_SUGGESTIONS,
   buildAskContext,
   generateAppDraft,
   mockAskAnswer,
+  normalizeSuggestions,
   parseAppStudioResponse,
 } from "../../src/services/altAppStudio.js";
 
@@ -72,6 +75,22 @@ ${CANNED_APPS.reading.html}
     expect(parsed.dataNeeds[0].name).toBe("entries");
     expect(parsed.capabilities).toContain("ai");
     expect(parsed.share.whoCanSee).toBe("all");
+  });
+
+  test("화면은 세로를 채우고, 제안이 없으면 앱에 맞는 기본 문장을 쓴다", () => {
+    expect(CANNED_APPS.quiz.html).toContain("100dvh");
+    expect(CANNED_APPS.quiz.html).not.toContain("max-width: 720px");
+    const filled = ensureFullHeight("<html><head></head><body><p>앱</p></body></html>");
+    expect(filled).toContain("100dvh");
+    expect(ensureFullHeight(filled)).toBe(filled);
+    expect(normalizeSuggestions(["  글자를 키워 줘  ", "", 1])).toEqual(["글자를 키워 줘", "1"]);
+    expect(GENERIC_APP_SUGGESTIONS[0]).toContain("글자");
+  });
+
+  test("홈 화면 아이콘은 PNG다", () => {
+    const png = appIconPng("퀴즈", 32);
+    expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(png.length).toBeGreaterThan(40);
   });
 
   test("질문에는 내 기록만, 개인정보는 가린 채로 넣는다", () => {

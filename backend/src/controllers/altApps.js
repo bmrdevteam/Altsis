@@ -39,11 +39,16 @@ import {
   publishApp,
   restoreAppVersion,
   studentVisibleHtml,
+  listMyApps,
+  loadRunnerByShort,
+  loadRunnerByToken,
+  loadRunnerMeta,
   updateAppDefinition,
   updateRecord,
 } from "../services/altApps.js";
 import { Academy } from "../models/index.js";
 import { runAppStudioTurn } from "../services/altAppStudio.js";
+import { appIconPng } from "../services/altAppIcon.js";
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
 
 async function deleteUploadedObject(req) {
@@ -160,9 +165,95 @@ export const studio = async (req, res) => {
       mode,
       model: req.body?.model || "",
     });
-    const bundle = await applyStudioDraft(req.user.academyId, req.params.formId, req.user, draft);
+    const bundle = await applyStudioDraft(req.user.academyId, req.params.formId, req.user, {
+      ...draft,
+      message: req.body?.message || "",
+    });
     bundle.reply = draft.reply;
     return sendBundle(res, bundle);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+function runnerPayload(bundle) {
+  const html = studentVisibleHtml(bundle.app, bundle.form);
+  return {
+    title: bundle.form.title,
+    description: bundle.form.description || "",
+    html,
+    published: !!html,
+    isStaff: !!bundle.isStaff,
+    formId: String(bundle.form._id),
+    boardId: String(bundle.board._id),
+    boardName: bundle.board.name || "",
+    schoolId: bundle.board.schoolId || "",
+    runnerToken: bundle.app.runnerToken,
+    shortCode: bundle.app.shortCode,
+  };
+}
+
+export const mine = async (req, res) => {
+  try {
+    const apps = await listMyApps(req.user.academyId, req.user);
+    return res.status(200).send({ apps });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const runDetail = async (req, res) => {
+  try {
+    const bundle = await loadRunnerByToken(req.user.academyId, req.params.token, req.user);
+    return res.status(200).send(runnerPayload(bundle));
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const shortDetail = async (req, res) => {
+  try {
+    const bundle = await loadRunnerByShort(req.user.academyId, req.params.code, req.user);
+    return res.status(200).send(runnerPayload(bundle));
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const runManifest = async (req, res) => {
+  try {
+    const academyId = String(req.query.academyId || req.user?.academyId || "");
+    const meta = await loadRunnerMeta(academyId, req.params.token);
+    const token = meta.app.runnerToken;
+    const name = meta.form.title || "앱";
+    res.setHeader("Content-Type", "application/manifest+json");
+    return res.status(200).send({
+      name,
+      short_name: name.slice(0, 12),
+      start_url: `/${academyId}/apps/${token}`,
+      scope: `/${academyId}/apps/`,
+      display: "standalone",
+      background_color: "#f4f7fb",
+      theme_color: "#1f6feb",
+      icons: [
+        { src: `/${academyId}/apps/${token}/icon.png`, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: `/${academyId}/apps/${token}/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "any" },
+      ],
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const runIcon = async (req, res) => {
+  try {
+    const academyId = String(req.query.academyId || req.user?.academyId || "");
+    const meta = await loadRunnerMeta(academyId, req.params.token);
+    const size = req.params.size === "512" ? 512 : 192;
+    const png = appIconPng(meta.form.title, size);
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Cache-Control", "private, max-age=86400");
+    return res.status(200).send(png);
   } catch (error) {
     return sendError(res, error);
   }

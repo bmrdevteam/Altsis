@@ -552,12 +552,22 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   }, [embedded, setSearchParams]);
 
   // Form 클릭 핸들러
+  const openRunner = (formId: string, edit = false) => {
+    altAppClient.detail(formId).then(({ app }) => {
+      if (app?.runnerToken && currentUser?.academyId) {
+        navigate(`/${currentUser.academyId}/apps/${app.runnerToken}${edit ? "/edit" : ""}`);
+        return;
+      }
+      navigate(`/boards/${board._id}?app=${formId}${edit ? "&studio=1" : ""}#활동`);
+    }).catch((error) => ALERT_ERROR(error));
+  };
+
   const handleOpenApp = (formId: string) => {
     if (embedded) {
       setEmbeddedAppId(formId);
       return;
     }
-    navigate(`/boards/${board._id}?app=${formId}#활동`);
+    openRunner(formId, false);
   };
 
   const handleCreateApp = (input: { prompt: string }) => {
@@ -569,12 +579,26 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         title,
         description: "",
       })
-      .then(({ form }) => {
+      .then(({ form, app }) => {
         sessionStorage.setItem(`altsis-app-prompt:${form._id}`, prompt);
-        handleOpenApp(form._id);
+        if (app?.runnerToken && currentUser?.academyId) {
+          navigate(`/${currentUser.academyId}/apps/${app.runnerToken}/edit`);
+          return;
+        }
+        openRunner(form._id, true);
       })
       .catch((error) => ALERT_ERROR(error));
   };
+
+  useEffect(() => {
+    if (embedded || !urlAppId || searchParams.get("studio") === "1") return;
+    let cancelled = false;
+    altAppClient.detail(urlAppId).then(({ app }) => {
+      if (cancelled || !app?.runnerToken || !currentUser?.academyId) return;
+      navigate(`/${currentUser.academyId}/apps/${app.runnerToken}`, { replace: true });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [embedded, urlAppId, currentUser?.academyId, navigate, searchParams]);
 
   const handleFormClick = (form: TAltForm) => {
     if (form.kind === "app") {

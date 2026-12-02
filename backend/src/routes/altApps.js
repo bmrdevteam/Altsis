@@ -21,6 +21,15 @@ router.post("/public/:token/assets", publicLimiter, ...altApps.publicUpload);
 router.get("/public/:token/assets/:assetId/url", publicLimiter, altApps.publicAssetUrl);
 
 router.post("/", isLoggedIn, altApps.create);
+router.get("/mine", isLoggedIn, altApps.mine);
+router.get("/run/:token/manifest.webmanifest", altApps.runManifest);
+router.get("/run/:token/icon.png", altApps.runIcon);
+router.get("/run/:token/icon-512.png", (req, res, next) => {
+  req.params.size = "512";
+  return altApps.runIcon(req, res, next);
+});
+router.get("/run/:token", isLoggedIn, altApps.runDetail);
+router.get("/short/:code", isLoggedIn, altApps.shortDetail);
 router.get("/:formId", isLoggedIn, altApps.detail);
 router.put("/:formId", isLoggedIn, altApps.update);
 router.post("/:formId/template", isLoggedIn, altApps.applyTemplate);

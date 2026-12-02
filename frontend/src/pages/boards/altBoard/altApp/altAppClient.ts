@@ -93,6 +93,9 @@ export const altAppClient = {
     request({ method: "get", url: `${root()}/${formId}/members` }),
   ask: (formId: string, prompt: string) =>
     request({ method: "post", url: `${root()}/${formId}/ask`, data: { prompt } }),
+  mine: () => request({ method: "get", url: `${root()}/mine` }),
+  run: (token: string) => request({ method: "get", url: `${root()}/run/${encodeURIComponent(token)}` }),
+  short: (code: string) => request({ method: "get", url: `${root()}/short/${encodeURIComponent(code)}` }),
   publicDetail: (token: string) =>
     request({
       method: "get",
