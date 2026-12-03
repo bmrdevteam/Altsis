@@ -21,7 +21,7 @@ import bStyle from "./boards.module.scss";
 
 import Svg from "assets/svg/Svg";
 
-import { TBoard, TMemberUser } from "types/board";
+import { TBoard } from "types/board";
 import { isSchoolManager } from "utils/schoolManager";
 import { resolveBoardCoverColor } from "utils/boardCoverColor";
 import { getBoardCourseSurfacePath } from "utils/boardCoursePath";
@@ -59,7 +59,6 @@ const BoardPid = () => {
   const [showMemberListPopup, setShowMemberListPopup] = useState(false);
   const [showDuplicateFlow, setShowDuplicateFlow] = useState(false);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
-  const [memberUsers, setMemberUsers] = useState<TMemberUser[]>([]);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
 
   const isManager = isSchoolManager(
@@ -158,16 +157,6 @@ const BoardPid = () => {
   };
 
   useEffect(() => {
-    if (!board?._id) return;
-    BoardAPI.RBoardMemberList({
-      params: { _id: board._id },
-      query: { season: currentRegistration?.season },
-    })
-      .then(({ users }) => setMemberUsers(users || []))
-      .catch(() => setMemberUsers([]));
-  }, [board?._id, currentRegistration?.season]);
-
-  useEffect(() => {
     if (!headerMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       if (
@@ -177,17 +166,8 @@ const BoardPid = () => {
         setHeaderMenuOpen(false);
       }
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setHeaderMenuOpen(false);
-      headerMenuRef.current?.querySelector("button")?.focus();
-    };
     document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
+    return () => document.removeEventListener("mousedown", onPointerDown);
   }, [headerMenuOpen]);
 
   const shouldStayOnBoard =
@@ -221,32 +201,34 @@ const BoardPid = () => {
         <div className={bStyle.detailHeader}>
           <div className={bStyle.detailHeaderLeft}>
             <button
-              className={`${bStyle.iconBtn} ${bStyle.boardBack}`}
+              className={bStyle.iconBtn}
               onClick={() => navigate("/boards")}
               title="보드 목록"
             >
-              <Svg type="chevronLeft" width="16px" height="16px" />
+              <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
-            <div
-              className={bStyle.boardInitial}
-              style={{
-                backgroundColor: resolveBoardCoverColor(
-                  board.coverColor,
-                  board._id || board.name
-                ),
-              }}
-              aria-hidden
-            >
-              {(board.name || "보").trim().charAt(0)}
-            </div>
             <div className={bStyle.detailTitleWrap}>
-              <div className={bStyle.boardTitleRow}>
-                <h1 className={bStyle.boardTitle}>{board.name}</h1>
-                {(board.seasonYear || board.seasonTerm) && (
-                  <span className={bStyle.boardSeason}>
-                    {[board.seasonYear, board.seasonTerm].filter(Boolean).join(" ")}
-                  </span>
-                )}
+              <div
+                className={style.title}
+                style={{
+                  margin: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                <div
+                  className={bStyle.boardColorDot}
+                  style={{
+                    backgroundColor: resolveBoardCoverColor(
+                      board.coverColor,
+                      board._id || board.name
+                    ),
+                    width: "12px",
+                    height: "12px",
+                  }}
+                />
+                {board.name}
               </div>
               {board.description && (
                 <p className={bStyle.detailDescription}>
@@ -265,64 +247,6 @@ const BoardPid = () => {
           </div>
 
           <div className={bStyle.detailHeaderRight}>
-            {(() => {
-              const users = memberUsers.length ? memberUsers : board.members?.users || [];
-              const students = users.filter((user) => user.role === "student");
-              const teachers = users.filter((user) => user.role === "teacher");
-              const shown = (students.length ? students : users).slice(0, 5);
-              const labeled = students.length + teachers.length;
-              const countLabel =
-                users.length && labeled === users.length
-                  ? `학생 ${students.length}명 · 선생님 ${teachers.length}명`
-                  : users.length
-                    ? `멤버 ${users.length}명`
-                    : "";
-              return (
-                <>
-                  {shown.length > 0 && (
-                    <div className={bStyle.boardAvatars} aria-hidden>
-                      {shown.map((user, index) => (
-                        <span
-                          key={user.user || user.userId || index}
-                          className={bStyle.boardAvatar}
-                        >
-                          {(user.userName || "?").trim().charAt(0)}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {countLabel && (
-                    <span className={bStyle.boardMemberCount}>{countLabel}</span>
-                  )}
-                </>
-              );
-            })()}
-            <button
-              type="button"
-              className={bStyle.boardGhost}
-              onClick={() =>
-                canManageBoard(board)
-                  ? setShowManagePopup(true)
-                  : setShowMemberListPopup(true)
-              }
-            >
-              {canManageBoard(board) ? "초대" : "멤버"}
-            </button>
-            {board.chatEnabled !== false && (
-              <button
-                type="button"
-                className={bStyle.boardGhost}
-                onClick={() =>
-                  navigate({
-                    pathname: location.pathname,
-                    search: location.search,
-                    hash: "채팅",
-                  })
-                }
-              >
-                채팅
-              </button>
-            )}
             <div className={bStyle.headerMenu} ref={headerMenuRef}>
               <button
                 type="button"

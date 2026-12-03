@@ -1,12 +1,6 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
+import bStyle from "../boards.module.scss";
 import { TAltForm } from "types/altForm";
 import { TAltBoardRole, TBoard } from "types/board";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -14,19 +8,29 @@ import { useAuth } from "contexts/authContext";
 import { objectDownloadAsJson } from "functions/functions";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
+import Svg from "assets/svg/Svg";
 import CombinationGenerator from "./CombinationGenerator";
 import PendingApprovalsPanel from "./PendingApprovalsPanel";
-import NowCard from "./NowCard";
-import {
+import { FilterCollapseToggle } from "../CollapsibleFilterBar";
+import { FILTER_BAR_OPEN_KEYS, useFilterBarOpen } from "../filterBarOpen";
+import ActivityListFilterBar, {
   TActivityListSort,
   TActivityViewCounts,
   TActivityViewFilter,
 } from "./ActivityListFilterBar";
 import { sortFormsForList } from "./activityListSort";
 import {
+  getActivityBadgeLabel,
   getActivityPeriodKind,
+  getActivityStatusVisual,
   getRequiredResponseCount,
+  TActivityBadgeKind,
+  TActivityLeadTone,
 } from "./activityStatusVisual";
+import {
+  getDeadlineRemainingLabel,
+  isDeadlineUrgent,
+} from "./activityDeadline";
 import { shouldShowUnsubmittedTodoForm, getEffectiveTodoCloseAtLocal } from "./weekdaySchedule";
 import {
   getSchoolTodosCached,
@@ -36,21 +40,19 @@ import {
 } from "../schoolTodosCache";
 import { isFormRespondent } from "./formAccess";
 import { hasLocalComposeDraft } from "./formResponseLocalDraft";
-import {
-  activityFace,
-  activityStatusFace,
-  deadlineChip,
-  formatActivityWhen,
-  formatUpdatedDay,
-  submissionProgress,
-} from "./activityFace";
-import { ActivityGlyph } from "./activityGlyph";
 
-const chipToneClass = {
-  hot: style.badgeUrgent,
-  mid: style.badgeSoon,
-  cool: "",
-};
+const APP_POLICIES = [
+  { id: "submission", label: "제출함" },
+  { id: "shared", label: "공유 목록" },
+  { id: "dashboard", label: "현황판" },
+];
+
+const APP_STARTS = [
+  { id: "request", title: "현장학습 신청", policyTemplate: "submission", text: "이 앱의 requests 기록에 이름을 남깁니다." },
+  { id: "booking", title: "자리 예약", policyTemplate: "shared", text: "이 앱의 bookings 기록으로 자리를 막습니다." },
+  { id: "chat", title: "보드 채팅", policyTemplate: "shared", text: "이 앱의 messages 기록으로 글을 주고받습니다." },
+  { id: "", title: "빈 화면", policyTemplate: "submission", text: "화면과 기록 묶음을 직접 만듭니다." },
+];
 
 const formMatchesKeyword = (form: TAltForm, keyword: string) => {
   const kw = keyword.trim().toLowerCase();
@@ -77,9 +79,7 @@ type Props = {
   onViewMyResponses?: (formId: string) => void;
   onOpenSheet?: (formId: string) => void;
   onCreateForm: () => void;
-  onCreateApp?: (input: { prompt: string }) => void;
-  /** 앱 편집(스튜디오). 없으면 onFormClick */
-  onEditApp?: (form: TAltForm, panel?: "settings") => void;
+  onCreateApp?: (input: { title: string; policyTemplate: string; template?: string }) => void;
   onRefresh: () => void;
   onCopyFormLink?: (formId: string) => void;
   /** 알림 딥링크: 승인 대기 행 자동 열기 */
@@ -109,6 +109,15 @@ const formMatchesStatus = (
   return true;
 };
 
+const formatDateTime = (dateStr: string) =>
+  new Date(dateStr).toLocaleString("ko-KR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 const ACTIVITY_LIST_SORT_KEY = "activityListSort";
 const VALID_ACTIVITY_LIST_SORTS: TActivityListSort[] = [
   "default",
@@ -130,6 +139,26 @@ const readStoredActivityListSort = (): TActivityListSort => {
   }
 };
 
+const LEAD_TONE_CLASS: Record<TActivityLeadTone, string> = {
+  draft: style.formCardLeadIconDraft,
+  pending: style.formCardLeadIconPending,
+  submitted: style.formCardLeadIconSubmitted,
+  closed: style.formCardLeadIconClosed,
+  scheduled: style.formCardLeadIconScheduled,
+  info: style.formCardLeadIconInfo,
+  warning: style.formCardLeadIconWarning,
+};
+
+const BADGE_KIND_CLASS: Record<TActivityBadgeKind, string> = {
+  draft: style.badgeDraft,
+  direct: style.badgeDirect,
+  closed: style.badgeClosed,
+  scheduled: style.badgeScheduled,
+  submitted: style.badgeSubmitted,
+  pending: style.badgePending,
+  optional: style.badgeOptional,
+};
+
 const AltFormList = ({
   board,
   forms,
@@ -145,7 +174,6 @@ const AltFormList = ({
   onOpenSheet,
   onCreateForm,
   onCreateApp,
-  onEditApp,
   onRefresh,
   onCopyFormLink,
   openApprovalRowId,
@@ -157,28 +185,15 @@ const AltFormList = ({
     useAuth();
 
   const [comboForm, setComboForm] = useState<TAltForm | null>(null);
+  const [appDraft, setAppDraft] = useState<{ title: string; policyTemplate: string; template: string } | null>(null);
   const [deleteForm, setDeleteForm] = useState<TAltForm | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMenu, setActionMenu] = useState<string | null>(null);
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(
-    null
-  );
   const [approvalsSettled, setApprovalsSettled] = useState(false);
-  const [cardView, setCardView] = useState(true);
-  const [phone, setPhone] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(max-width: 767px)").matches
-      : false
-  );
-  const [typeFilter, setTypeFilter] = useState<
-    "" | "app" | "quiz" | "assessment" | "form"
-  >("");
-  const [menuMore, setMenuMore] = useState(false);
-  const [createMenu, setCreateMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const actionMenuRef = useRef<HTMLDivElement | null>(null);
-  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [activityKeyword, setActivityKeyword] = useState("");
+  const { open: filterBarOpen, onToggle: toggleFilterBar } = useFilterBarOpen(
+    FILTER_BAR_OPEN_KEYS.activity
+  );
   const [viewFilter, setViewFilter] = useState<TActivityViewFilter>("");
   const [activityListSort, setActivityListSort] = useState<TActivityListSort>(
     readStoredActivityListSort
@@ -200,77 +215,6 @@ const AltFormList = ({
     setApprovalsSettled(false);
     setPinOverrides({});
   }, [board._id]);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    const onChange = () => setPhone(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  const closeMenus = () => {
-    setActionMenu(null);
-    setMenuMore(false);
-    setCreateMenu(false);
-    setMenuPos(null);
-  };
-
-  useEffect(() => {
-    if (!actionMenu && !createMenu) return;
-    const onPointer = (event: MouseEvent) => {
-      if (
-        menuRef.current &&
-        !menuRef.current.contains(event.target as Node)
-      ) {
-        closeMenus();
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      const trigger = actionMenu ? menuTriggerRef.current : null;
-      closeMenus();
-      trigger?.focus();
-    };
-    const onScroll = (event: Event) => {
-      if (actionMenuRef.current?.contains(event.target as Node)) return;
-      if (actionMenu) closeMenus();
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", closeMenus);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", closeMenus);
-    };
-  }, [actionMenu, createMenu]);
-
-  // 메뉴 실제 크기를 재서 버튼 바로 아래(공간이 없으면 위)에 붙인다.
-  useLayoutEffect(() => {
-    const el = actionMenuRef.current;
-    const trigger = menuTriggerRef.current;
-    if (!actionMenu || !el || !trigger) return;
-    const rect = trigger.getBoundingClientRect();
-    const edge = 8;
-    const gap = 4;
-    const width = el.offsetWidth;
-    const height = el.offsetHeight;
-    const left = Math.max(
-      edge,
-      Math.min(rect.right - width, window.innerWidth - width - edge)
-    );
-    const below = rect.bottom + gap;
-    const top =
-      below + height <= window.innerHeight - edge
-        ? below
-        : Math.max(edge, rect.top - gap - height);
-    setMenuPos((prev) =>
-      prev && prev.top === top && prev.left === left ? prev : { top, left }
-    );
-  }, [actionMenu, menuMore]);
 
   // 채점 대기(학교 할 일과 동일 소스) — 이 보드분만 표시
   useEffect(() => {
@@ -392,32 +336,13 @@ const AltFormList = ({
     return keywordGradeTodos;
   }, [showTodos, keywordGradeTodos]);
 
-  const progressDenom = useMemo(() => {
-    const users = board.members?.users || [];
-    const students = users.filter((user) => user.role === "student");
-    if (students.length > 0) return students.length;
-    if (users.length > 0) return users.length;
-    return null;
-  }, [board.members]);
-
-  const matchesType = (form: TAltForm) => {
-    if (!typeFilter) return true;
-    if (typeFilter === "app") return form.kind === "app";
-    if (typeFilter === "quiz") return !!form.settings.quizMode;
-    if (typeFilter === "assessment") return !!form.settings.assessmentMode;
-    return (
-      form.kind !== "app" &&
-      !form.settings.quizMode &&
-      !form.settings.assessmentMode
-    );
-  };
-
   const filteredActivityForms = useMemo(() => {
     if (!showActivity) return [];
-    const typed = keywordActivityForms.filter(matchesType);
-    if (!viewFilter) return typed;
-    return typed.filter((f) => formMatchesStatus(f, viewFilter));
-  }, [showActivity, viewFilter, keywordActivityForms, typeFilter]);
+    if (!viewFilter) return keywordActivityForms;
+    return keywordActivityForms.filter((f) =>
+      formMatchesStatus(f, viewFilter)
+    );
+  }, [showActivity, viewFilter, keywordActivityForms]);
 
   const pinnedIds = useMemo(() => {
     const ids = new Set<string>();
@@ -476,15 +401,7 @@ const AltFormList = ({
       draft: 0,
       direct: 0,
     };
-    const typed = keywordActivityForms.filter(matchesType);
-    const unsubmitted = keywordTodoUnsubmitted.filter(matchesType);
-    counts.todo = typeFilter
-      ? unsubmitted.length
-      : approvalTodoCounts.approve +
-        approvalTodoCounts.outgoing +
-        keywordGradeTodos.length +
-        unsubmitted.length;
-    for (const f of typed) {
+    for (const f of keywordActivityForms) {
       for (const key of statusKeys) {
         if (formMatchesStatus(f, key)) counts[key] += 1;
       }
@@ -493,12 +410,16 @@ const AltFormList = ({
   }, [
     approvalTodoCounts,
     keywordGradeTodos.length,
-    keywordTodoUnsubmitted,
+    keywordTodoUnsubmitted.length,
     keywordActivityForms,
-    typeFilter,
   ]);
 
   const hasActivityFilters = !!activityKeyword.trim() || !!viewFilter;
+
+  const clearActivityFilters = () => {
+    setActivityKeyword("");
+    setViewFilter("");
+  };
 
   const submitStats = useMemo(() => {
     let done = 0;
@@ -635,43 +556,20 @@ const AltFormList = ({
         f.duplicateCheck.mode === "preRegistration"
     ).length >= 1;
 
-  const layout: "phone" | "card" | "list" = phone
-    ? "phone"
-    : cardView
-      ? "card"
-      : "list";
-
-  const renderProgress = (form: TAltForm) => {
-    const bar = submissionProgress(form.responseCount, progressDenom);
-    if (!bar) return null;
+  const renderSubmitBadge = (form: TAltForm) => {
+    const label = getActivityBadgeLabel(form);
+    if (!label) return null;
+    const { badgeKind } = getActivityStatusVisual(form);
     return (
-      <div className={style.actProg}>
-        <div className={style.actBar} aria-hidden>
-          <i style={{ width: `${Math.round(bar.ratio * 100)}%` }} />
-        </div>
-        <span>
-          제출 <b>{bar.count}</b>
-          {bar.denom ? `/${bar.denom}` : ""}
-        </span>
-      </div>
+      <span className={`${style.formCardBadge} ${BADGE_KIND_CLASS[badgeKind]}`}>
+        {label}
+      </span>
     );
-  };
-
-  const openActionMenu = (formId: string, trigger: HTMLButtonElement) => {
-    setMenuMore(false);
-    setCreateMenu(false);
-    if (actionMenu === formId) {
-      closeMenus();
-      return;
-    }
-    menuTriggerRef.current = trigger;
-    setMenuPos(null);
-    setActionMenu(formId);
   };
 
   const renderActivityCard = (form: TAltForm) => {
     const effectiveCloseAt = getEffectiveTodoCloseAtLocal(form);
-    const chip = deadlineChip(effectiveCloseAt);
+    const deadlineLabel = getDeadlineRemainingLabel(effectiveCloseAt);
     const period = getActivityPeriodKind(form);
     const isDirect = !!form.settings.directInputMode;
     const canEditForm = canModifyForm(form);
@@ -687,616 +585,290 @@ const AltFormList = ({
       !isApp && !isDirect && hasSubmitted && !!onViewMyResponses;
     const showSheet = !isApp && !!onOpenSheet;
     const showManageMenu = canManage;
-    const face = activityFace(form);
-    const status = activityStatusFace(form);
+
+    const statusVisual = getActivityStatusVisual(form);
     const pinned = pinnedIds.has(form._id);
-    const when =
-      formatActivityWhen(form) || formatUpdatedDay(form.updatedAt) || "마감 없음";
-    const isDraftLike = !!form.isDraft || form.appStatus === "draft";
 
-    const openEdit = () => {
-      if (isApp) (onEditApp || onFormClick)(form);
-      else onFormClick(form);
-    };
-    const openView = () => {
-      if (isApp) onFormClick(form);
-      else if (showSheet) onOpenSheet!(form._id);
-      else if (showRespond) onRespondForm(form._id);
-      else if (canEditForm) openEdit();
-    };
-    const primaryLabel = showSheet
-      ? layout === "list"
-        ? "결과 보기"
-        : (form.responseCount ?? 0) > 0
-          ? `응답 보기 ${form.responseCount}`
-          : "응답 보기"
-      : isApp
-        ? isDraftLike
-          ? "편집"
-          : "열기"
-        : showRespond
-          ? "응답하기"
-          : canEditForm
-            ? "편집"
-            : "";
-    const runPrimary = () => {
-      if (showSheet) onOpenSheet!(form._id);
-      else if (isApp && isDraftLike && canEditForm) openEdit();
-      else if (isApp) onFormClick(form);
-      else if (showRespond) onRespondForm(form._id);
-      else if (canEditForm) openEdit();
-    };
-
-    const menuOpen = actionMenu === form._id;
-    const menu = menuOpen && (
+    return (
       <div
-        ref={actionMenuRef}
-        className={style.actMenu}
-        role="menu"
-        style={{
-          top: menuPos?.top ?? 0,
-          left: menuPos?.left ?? 0,
-          visibility: menuPos ? "visible" : "hidden",
-        }}
-        onClick={(e) => e.stopPropagation()}
+        key={form._id}
+        className={`${style.formCard} ${
+          actionMenu === form._id ? style.formCardMenuOpen : ""
+        } ${pinned ? bStyle.boardFormCardPinned : ""}`}
       >
-        <button
-          type="button"
-          role="menuitem"
-          title="나에게만 적용돼요. 다른 사람에게는 바뀌지 않아요."
-          onClick={() => {
-            handleTogglePin(form);
-            closeMenus();
-          }}
-        >
-          <ActivityGlyph name="pin" />
-          {pinned ? "내 고정 해제" : "내 목록에 고정"}
-        </button>
-        {canEditForm && (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              openEdit();
-              closeMenus();
-            }}
+        <div className={style.formCardMain}>
+          <div
+            className={`${style.formCardLeadIcon} ${
+              LEAD_TONE_CLASS[statusVisual.leadTone]
+            }`}
+            aria-hidden
           >
-            <ActivityGlyph name="edit" />
-            편집
-          </button>
-        )}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            openView();
-            closeMenus();
-          }}
-        >
-          <ActivityGlyph name="eye" />
-          보기
-        </button>
-        {canEditForm && (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              if (isApp) (onEditApp || onFormClick)(form, "settings");
-              else onFormClick(form);
-              closeMenus();
-            }}
-          >
-            <ActivityGlyph name="settings" />
-            설정
-          </button>
-        )}
-        <hr />
-        {!menuMore ? (
-          <button
-            type="button"
-            role="menuitem"
-            aria-expanded={false}
-            onClick={() => setMenuMore(true)}
-          >
-            <ActivityGlyph name="more" />
-            더보기
-          </button>
-        ) : (
-          <>
-            {showRespond && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onRespondForm(form._id);
-                  closeMenus();
-                }}
-              >
-                <ActivityGlyph name="edit" />
-                응답 작성
-              </button>
-            )}
-            {showMyResponses && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onViewMyResponses?.(form._id);
-                  closeMenus();
-                }}
-              >
-                <ActivityGlyph name="eye" />
-                내 응답 보기
-              </button>
-            )}
-            {showSheet && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onOpenSheet!(form._id);
-                  closeMenus();
-                }}
-              >
-                <ActivityGlyph name="list" />
-                기록 보기
-              </button>
-            )}
-            {showManageMenu && onCopyFormLink && form.kind !== "app" && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onCopyFormLink(form._id);
-                  closeMenus();
-                }}
-              >
-                <ActivityGlyph name="link" />
-                링크 복사
-              </button>
-            )}
-            {showManageMenu && form.kind !== "app" && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => handleExport(form._id)}
-              >
-                <ActivityGlyph name="upload" />
-                다운로드
-              </button>
-            )}
-            {showManageMenu && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => handleDuplicate(form._id)}
-              >
-                <ActivityGlyph name="copy" />
-                복제
-              </button>
-            )}
-            {showManageMenu && hasPreRegFields(form) && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setComboForm(form);
-                  closeMenus();
-                }}
-              >
-                <ActivityGlyph name="spark" />
-                조합 생성
-              </button>
-            )}
-            {showManageMenu &&
-              (form.isDraft ? (
-                <>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={async () => {
-                      closeMenus();
-                      try {
-                        await AltFormAPI.UAltForm({
-                          params: { _id: form._id },
-                          data: { isDraft: false },
-                        });
-                        onRefresh();
-                      } catch (err) {
-                        ALERT_ERROR(err);
-                      }
-                    }}
-                  >
-                    <ActivityGlyph name="eye" />
-                    공개
-                  </button>
-                  <hr />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={style.actMenuDanger}
-                    onClick={() => {
-                      setDeleteForm(form);
-                      closeMenus();
-                    }}
-                  >
-                    <ActivityGlyph name="trash" />
-                    삭제
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={async () => {
-                    closeMenus();
-                    try {
-                      await AltFormAPI.UAltForm({
-                        params: { _id: form._id },
-                        data: { isDraft: true },
-                      });
-                      onRefresh();
-                    } catch (err) {
-                      ALERT_ERROR(err);
-                    }
-                  }}
-                >
-                  <ActivityGlyph name="eye" />
-                  비공개로
-                </button>
-              ))}
-          </>
-        )}
-      </div>
-    );
-
-    const moreBtn = (
-      <div
-        className={style.menuWrap}
-        ref={menuOpen ? menuRef : undefined}
-      >
-        <button
-          type="button"
-          className={style.moreBtn}
-          title="더보기"
-          aria-label="더보기"
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          onClick={(e) => {
-            e.stopPropagation();
-            openActionMenu(form._id, e.currentTarget);
-          }}
-        >
-          <ActivityGlyph name="more" size={18} />
-        </button>
-        {menu}
-      </div>
-    );
-
-    const badges = (
-      <>
-        <span className={style.badge}>{face.tag}</span>
-        <span className={style.status} data-status={status.kind}>
-          {status.label}
-        </span>
-        {chip && (
-          <span
-            className={`${style.badge} ${chipToneClass[chip.tone]}`}
-          >
-            {chip.text}
-          </span>
-        )}
-      </>
-    );
-
-    const metaBits: ReactNode[] = [<span key="when">{when}</span>];
-    if (hasDrafts && period === "open" && !isDirect) {
-      metaBits.push(
-        onViewDrafts ? (
-          <button
-            key="draft"
-            type="button"
-            className={style.metaLink}
-            onClick={(e) => {
-              e.stopPropagation();
-              onViewDrafts(form._id);
-            }}
-          >
-            작성 중
-          </button>
-        ) : (
-          <span key="draft">작성 중</span>
-        )
-      );
-    }
-    if (form.mySubmitted && period === "open" && !isDirect) {
-      metaBits.push(<span key="mine">제출함</span>);
-    }
-    if (
-      form.mySubmitted &&
-      form.settings.allowMultipleResponses &&
-      getRequiredResponseCount(form) == null &&
-      period === "open" &&
-      !isDirect
-    ) {
-      metaBits.push(<span key="more">추가 제출 가능</span>);
-    }
-    if (isApp && form.appStatus === "open") {
-      metaBits.push(<span key="live">실시간</span>);
-    }
-    if (isDraftLike && (form.responseCount ?? 0) === 0) {
-      metaBits.push(<span key="hidden">학생에게 안 보여요</span>);
-    }
-    if (isApp && form.appPublic) {
-      metaBits.push(<span key="pub">외부 공개</span>);
-    }
-
-    const pinIcon = pinned && (
-      <span className={style.pinMark} title="내 목록에 고정됨">
-        <ActivityGlyph name="pin" size={14} />
-      </span>
-    );
-
-    const primaryButton = primaryLabel && (
-      <Button
-        type="ghost"
-        className={style.ghostBtn}
-        onClick={(e: { stopPropagation: () => void }) => {
-          e.stopPropagation();
-          runPrimary();
-        }}
-      >
-        {primaryLabel}
-      </Button>
-    );
-
-    if (layout === "card") {
-      return (
-        <div
-          key={form._id}
-          className={style.actCard}
-          data-hue={face.icon}
-          onClick={runPrimary}
-          role="button"
-          tabIndex={0}
-          aria-label={`${form.title} ${primaryLabel}`.trim()}
-          onKeyDown={(e) => {
-            if (e.target !== e.currentTarget) return;
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              runPrimary();
-            }
-          }}
-        >
-          <div className={style.actCardTop}>
-            <span className={style.actTile}>
-              <ActivityGlyph name={face.icon} size={18} />
-            </span>
-            {moreBtn}
+            <Svg type={statusVisual.icon} width="20px" height="20px" />
           </div>
-          <div className={style.actLineTitle}>
-            <b className={style.actCardTitle}>{form.title}</b>
-            {pinIcon}
-          </div>
-          <div className={style.actMeta}>{metaBits}</div>
-          <div className={style.actBadges}>{badges}</div>
-          <div className={style.actCardFoot}>{renderProgress(form)}</div>
-        </div>
-      );
-    }
-
-    if (layout === "list") {
-      return (
-        <div key={form._id} className={style.actLine} data-hue={face.icon}>
-          <span className={style.actTile}>
-            <ActivityGlyph name={face.icon} size={18} />
-          </span>
-          <div className={style.actLineMain}>
-            <div className={style.actLineTitle}>
-              <b>{form.title}</b>
-              <span className={style.badge}>{face.tag}</span>
-              {chip && (
+          <div className={style.formCardLeft}>
+            <div className={style.formCardTitle}>
+              {form.title}
+              {form.kind === "app" && (
+                <span className={style.formCardBadge}>앱</span>
+              )}
+              {form.kind === "app" && form.appStatus === "open" && (
+                <span className={style.formCardBadge}>실시간</span>
+              )}
+              {form.kind === "app" && form.appStatus === "closed" && (
+                <span className={style.formCardBadge}>마감</span>
+              )}
+              {form.kind === "app" && form.appPublic && (
+                <span className={style.formCardBadge}>외부 공개</span>
+              )}
+            </div>
+            <div className={style.formCardMeta}>
+              {form.settings.quizMode && (
                 <span
-                  className={`${style.badge} ${chipToneClass[chip.tone]}`}
+                  className={`${style.formCardBadge} ${style.formCardTypeQuiz}`}
                 >
-                  {chip.text}
+                  퀴즈
                 </span>
               )}
-              {pinIcon}
+              {form.settings.assessmentMode && (
+                <span
+                  className={`${style.formCardBadge} ${style.formCardTypeAssessment}`}
+                >
+                  평가
+                </span>
+              )}
+              {renderSubmitBadge(form)}
+              {hasDrafts && period === "open" && !isDirect && (
+                onViewDrafts ? (
+                  <button
+                    type="button"
+                    className={`${style.formCardHint} ${style.formCardHintBtn}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewDrafts(form._id);
+                    }}
+                  >
+                    작성 중
+                  </button>
+                ) : (
+                  <span className={style.formCardHint}>작성 중</span>
+                )
+              )}
+              {form.settings.openAt && period === "scheduled" && (
+                <span>시작: {formatDateTime(form.settings.openAt)}</span>
+              )}
+              {deadlineLabel && (
+                <span
+                  className={
+                    isDeadlineUrgent(effectiveCloseAt)
+                      ? style.deadlineUrgent
+                      : undefined
+                  }
+                >
+                  {deadlineLabel}
+                </span>
+              )}
+              {form.mySubmitted &&
+                form.settings.allowMultipleResponses &&
+                getRequiredResponseCount(form) == null &&
+                period === "open" &&
+                !isDirect && (
+                  <span className={style.formCardHint}>추가 제출 가능</span>
+                )}
             </div>
-            <div className={style.actMeta}>{metaBits}</div>
-          </div>
-          <div>
-            <span className={style.status} data-status={status.kind}>
-          {status.label}
-        </span>
-          </div>
-          <div>{renderProgress(form)}</div>
-          <div className={style.actLineActs}>
-            {primaryButton}
-            {moreBtn}
           </div>
         </div>
-      );
-    }
-
-    const progress = renderProgress(form);
-    return (
-      <div key={form._id} className={style.actRow} data-hue={face.icon}>
-        <div className={style.actRowTop}>
-          <span className={style.actTile}>
-            <ActivityGlyph name={face.icon} size={18} />
-          </span>
-          <div className={style.actRowMain}>
-            <div className={style.actTitle}>
-              <b>{form.title}</b>
-              {pinIcon}
+        <div className={style.formCardRight} style={{ position: "relative" }}>
+          <button
+            type="button"
+            className={`${style.formCardIconBtn} ${
+              pinned ? bStyle.pinIconActive : ""
+            }`}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleTogglePin(form);
+            }}
+            title={pinned ? "고정 해제" : "상단에 고정"}
+            aria-label={pinned ? "고정 해제" : "상단에 고정"}
+            aria-pressed={pinned}
+          >
+            <Svg type="pin" width="16px" height="16px" />
+          </button>
+          {showRespond && (
+            <button
+              type="button"
+              className={style.formCardIconBtn}
+              title="응답 작성"
+              onClick={() => onRespondForm(form._id)}
+            >
+              <Svg type="write" width="20px" height="20px" />
+            </button>
+          )}
+          {showMyResponses && (
+            <button
+              type="button"
+              className={style.formCardIconBtn}
+              title="내 응답 보기"
+              onClick={() => onViewMyResponses?.(form._id)}
+            >
+              <Svg type="menuBook" width="20px" height="20px" />
+            </button>
+          )}
+          {canEditForm && (
+            <button
+              type="button"
+              className={style.formCardIconBtn}
+              title={isApp ? "앱 열기" : "양식 수정"}
+              onClick={() => onFormClick(form)}
+            >
+              <Svg type="settings" width="20px" height="20px" />
+            </button>
+          )}
+          {showSheet && (
+            <button
+              type="button"
+              className={style.formCardIconBtn}
+              title="기록 보기"
+              aria-label={
+                (form.unreadResponseCount ?? 0) > 0
+                  ? `기록 보기, 미확인 응답 ${form.unreadResponseCount}건`
+                  : "기록 보기"
+              }
+              onClick={() => onOpenSheet!(form._id)}
+            >
+              <Svg type="table" width="20px" height="20px" />
+              {canManage && (form.unreadResponseCount ?? 0) > 0 && (
+                <span className={style.formCardIconUnreadBadge}>
+                  {(form.unreadResponseCount ?? 0) > 99
+                    ? "99+"
+                    : form.unreadResponseCount}
+                </span>
+              )}
+            </button>
+          )}
+          {showManageMenu && (
+            <div style={{ position: "relative" }}>
+              <button
+                type="button"
+                className={style.formCardIconBtn}
+                title="더보기"
+                onClick={() => {
+                  setActionMenu(actionMenu === form._id ? null : form._id);
+                }}
+              >
+                <Svg type="verticalDots" width="20px" height="20px" />
+              </button>
+              {actionMenu === form._id && (
+                <div className={style.formActionMenu}>
+                  {onCopyFormLink && form.kind !== "app" && (
+                    <div
+                      className={style.formActionItem}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onCopyFormLink(form._id);
+                        setActionMenu(null);
+                      }}
+                    >
+                      <Svg type="link" width="16px" height="16px" />
+                      링크 복사
+                    </div>
+                  )}
+                  {form.kind !== "app" && (
+                  <div
+                    className={style.formActionItem}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleExport(form._id);
+                    }}
+                  >
+                    <Svg type="download" width="16px" height="16px" />
+                    다운로드
+                  </div>
+                  )}
+                  <div
+                    className={style.formActionItem}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDuplicate(form._id);
+                    }}
+                  >
+                    <Svg type="copy" width="16px" height="16px" />
+                    복제
+                  </div>
+                  {hasPreRegFields(form) && (
+                    <div
+                      className={style.formActionItem}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setComboForm(form);
+                        setActionMenu(null);
+                      }}
+                    >
+                      <Svg type="grid" width="16px" height="16px" />
+                      조합 생성
+                    </div>
+                  )}
+                  {form.isDraft ? (
+                    <>
+                      <div
+                        className={style.formActionItem}
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          setActionMenu(null);
+                          try {
+                            await AltFormAPI.UAltForm({
+                              params: { _id: form._id },
+                              data: { isDraft: false },
+                            });
+                            onRefresh();
+                          } catch (err) {
+                            ALERT_ERROR(err);
+                          }
+                        }}
+                      >
+                        <Svg type="unarchive" width="16px" height="16px" />
+                        공개
+                      </div>
+                      <div
+                        className={`${style.formActionItem} ${style.formActionItemDanger}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteForm(form);
+                          setActionMenu(null);
+                        }}
+                      >
+                        <Svg type="trash" width="16px" height="16px" />
+                        삭제
+                      </div>
+                    </>
+                  ) : (
+                    <div
+                      className={style.formActionItem}
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        setActionMenu(null);
+                        try {
+                          await AltFormAPI.UAltForm({
+                            params: { _id: form._id },
+                            data: { isDraft: true },
+                          });
+                          onRefresh();
+                        } catch (err) {
+                          ALERT_ERROR(err);
+                        }
+                      }}
+                    >
+                      <Svg type="archive" width="16px" height="16px" />
+                      비공개로
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-            <div className={style.actBadges}>{badges}</div>
-            <div className={style.actMeta}>{metaBits}</div>
-          </div>
-        </div>
-        <div className={style.actFoot}>
-          {progress || <span className={style.actSpacer} />}
-          {primaryButton}
-          {moreBtn}
+          )}
         </div>
       </div>
     );
   };
-
-  const chipLabel = (value: string) => {
-    if (value === "open") return "진행 중";
-    if (value === "draft") return "초안";
-    if (value === "submitted") return "제출완료";
-    if (value === "todo") return "할 일";
-    if (value === "closed") return "마감";
-    if (value === "scheduled") return "예정";
-    if (value === "direct") return "직접입력";
-    return value;
-  };
-
-  const allCount = listedForms.filter((form) => {
-    if (!matchesType(form)) return false;
-    return formMatchesKeyword(form, activityKeyword);
-  }).length;
-
-  const chips = (
-    <div className={style.actChips} role="group" aria-label="활동 보기">
-      <button
-        type="button"
-        className={style.actChip}
-        aria-pressed={!viewFilter}
-        onClick={() => setViewFilter("")}
-      >
-        전체 <i>{allCount}</i>
-      </button>
-      {(
-        [
-          "todo",
-          "open",
-          "submitted",
-          "closed",
-          "scheduled",
-          "draft",
-          "direct",
-        ] as const
-      ).map((value) => {
-        const count = viewCounts[value] || 0;
-        if (count <= 0) return null;
-        return (
-          <button
-            key={value}
-            type="button"
-            className={style.actChip}
-            aria-pressed={viewFilter === value}
-            onClick={() => setViewFilter(value)}
-          >
-            {chipLabel(value)} <i>{count}</i>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const searchField = (
-    <label className={style.actSearch}>
-      <ActivityGlyph name="search" size={16} />
-      <input
-        type="search"
-        placeholder="활동 검색 (제목, 설명)"
-        aria-label="활동 검색"
-        value={activityKeyword}
-        onChange={(e) => setActivityKeyword(e.target.value)}
-      />
-    </label>
-  );
-
-  const typeOptions = (
-    <>
-      <option value="">전체</option>
-      <option value="app">앱</option>
-      <option value="quiz">퀴즈</option>
-      <option value="assessment">평가</option>
-      <option value="form">양식</option>
-    </>
-  );
-
-  const sortField = (
-    <label className={style.actSelect}>
-      <select
-        aria-label="활동 정렬"
-        value={activityListSort}
-        onChange={(e) =>
-          handleActivityListSortChange(e.target.value as TActivityListSort)
-        }
-      >
-        <option value="default">기본 정렬</option>
-        <option value="title">이름순</option>
-        <option value="updatedAt">최근 수정순</option>
-        <option value="createdAt">생성일순</option>
-        <option value="closeAt">마감 임박순</option>
-        <option value="openAt">시작일순</option>
-      </select>
-      <ActivityGlyph name="chevron" size={14} />
-    </label>
-  );
-
-  const createButton = canManage && (
-    <div className={style.menuWrap} ref={createMenu ? menuRef : undefined}>
-      <Button
-        className={style.primaryBtn}
-        ariaLabel="만들기"
-        onClick={() => {
-          setActionMenu(null);
-          setCreateMenu((open) => !open);
-        }}
-      >
-        <>
-          <ActivityGlyph name="plus" size={16} />
-          만들기
-          <ActivityGlyph name="chevron" size={14} />
-        </>
-      </Button>
-      {createMenu && (
-        <div className={style.createMenu} role="menu">
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setCreateMenu(false);
-              onCreateApp?.({ prompt: "" });
-            }}
-          >
-            <ActivityGlyph name="spark" />
-            앱 만들기
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setCreateMenu(false);
-              onCreateForm();
-            }}
-          >
-            <ActivityGlyph name="plus" />
-            양식 만들기
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setCreateMenu(false);
-              importRef.current?.click();
-            }}
-          >
-            <ActivityGlyph name="upload" />
-            가져오기
-          </button>
-        </div>
-      )}
-    </div>
-  );
 
   return (
     <div className={style.formList}>
@@ -1315,43 +887,48 @@ const AltFormList = ({
             item.pendingCount ??
             (item.progress ? Number(item.progress) : 0);
           return (
-            <NowCard
+            <div
               key={`grade_${item.formId}`}
-              icon="edit"
-              kicker={`채점 대기${pending > 0 ? ` ${pending}건` : ""}`}
-              title={item.formTitle}
-              doc="채점이 필요한 제출이 있어요"
-              actionLabel="채점하기"
-              cardTitle="채점하기"
-              onOpen={() => onOpenSheet?.(item.formId)}
-            />
+              className={`${style.formCard} ${style.formCardInteractive}`}
+              title="채점하기"
+              onClick={() => onOpenSheet?.(item.formId)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpenSheet?.(item.formId);
+                }
+              }}
+            >
+              <div className={style.formCardMain}>
+                <div
+                  className={`${style.formCardLeadIcon} ${style.formCardLeadIconWarning}`}
+                  aria-hidden
+                >
+                  <Svg type="edit" width="20px" height="20px" />
+                </div>
+                <div className={style.formCardLeft}>
+                  <div className={style.formCardTitle}>{item.formTitle}</div>
+                  <div className={style.formCardMeta}>
+                    <span
+                      className={`${style.formCardBadge} ${style.formCardTypeAssessment}`}
+                    >
+                      평가
+                    </span>
+                    <span
+                      className={`${style.formCardBadge} ${style.badgePending}`}
+                    >
+                      채점 대기{pending > 0 ? ` ${pending}건` : ""}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           );
         })}
         unsubmittedCount={filteredTodoUnsubmitted.length}
-        unsubmittedCards={filteredTodoUnsubmitted.map((form) => {
-          const chip = deadlineChip(getEffectiveTodoCloseAtLocal(form));
-          const open = () =>
-            form.kind === "app" ? onFormClick(form) : onRespondForm(form._id);
-          return (
-            <NowCard
-              key={`todo_${form._id}`}
-              icon={activityFace(form).icon}
-              kicker={
-                chip?.text === "오늘"
-                  ? "오늘 마감"
-                  : chip
-                    ? `${chip.text} 마감`
-                    : "제출 필요"
-              }
-              urgency={chip && chip.tone !== "cool" ? chip.tone : undefined}
-              title={form.title}
-              doc="아직 내지 않았어요"
-              meta={formatActivityWhen(form)}
-              actionLabel={form.kind === "app" ? "열기" : "응답하기"}
-              onOpen={open}
-            />
-          );
-        })}
+        unsubmittedCards={filteredTodoUnsubmitted.map(renderActivityCard)}
         onOpenHandled={() => {
           // URL에서 approval 파라미터만 제거 (탭·해시 유지)
           if (typeof window === "undefined") return;
@@ -1368,133 +945,135 @@ const AltFormList = ({
       {!approvalsSettled ? (
         <div className={style.emptyState}>불러오는 중...</div>
       ) : showActivity ? (
-        <section className={style.actSection} aria-label="활동">
-          {phone ? (
-            <>
-              <div className={style.actHead}>
-                <div className={style.actHeadText}>
-                  <h2>
-                    활동
-                    <span className={style.cnt}>
-                      {filteredActivityForms.length}
-                    </span>
-                  </h2>
-                  <span className={style.actStats}>
-                    제출완료 <b>{submitStats.done}</b>
-                    {manageStats && (
-                      <>
-                        {" · "}총 응답 <b>{manageStats.responseSum}</b>
-                      </>
-                    )}
-                  </span>
-                </div>
-                {createButton}
-              </div>
-              <div className={style.actTool}>
-                {searchField}
-                <label
-                  className={`${style.actSelect} ${style.actSelectIcon} ${
-                    typeFilter ? style.actSelectOn : ""
-                  }`}
-                  title="유형"
+      <section className={style.formSectionPanel}>
+        <div className={style.formSectionHeaderStatic}>
+          <div className={style.formSectionHeaderMain}>
+            <h3 className={style.formSectionTitle}>활동</h3>
+            <span className={style.formSectionCount}>
+              {filteredActivityForms.length}
+            </span>
+          </div>
+          <div className={style.formSectionStats}>
+            <span>
+              제출완료 <strong>{submitStats.done}</strong>
+            </span>
+            {submitStats.scheduled > 0 && (
+              <span>
+                예정 <strong>{submitStats.scheduled}</strong>
+              </span>
+            )}
+            {canManage && submitStats.closed > 0 && (
+              <span>
+                마감 <strong>{submitStats.closed}</strong>
+              </span>
+            )}
+            {manageStats && (
+              <span>
+                총 응답 <strong>{manageStats.responseSum}</strong>
+              </span>
+            )}
+          </div>
+          <div className={style.formListToolbar}>
+            <FilterCollapseToggle
+              open={filterBarOpen}
+              onToggle={toggleFilterBar}
+              className={style.formCardIconBtn}
+              activeClassName={style.formCardIconBtnActive}
+              iconSize="20px"
+            />
+            {canManage && (
+              <>
+                <button
+                  type="button"
+                  className={style.formCardIconBtn}
+                  title="새 앱 만들기"
+                  onClick={() => setAppDraft({ title: "현장학습 신청", policyTemplate: "submission", template: "request" })}
                 >
-                  <ActivityGlyph name="filter" size={18} />
-                  <select
-                    aria-label="활동 유형"
-                    value={typeFilter}
-                    onChange={(e) =>
-                      setTypeFilter(e.target.value as typeof typeFilter)
-                    }
-                  >
-                    {typeOptions}
-                  </select>
-                </label>
-                {sortField}
-              </div>
-              {chips}
-            </>
-          ) : (
-            <div className={style.actTool}>
-              {searchField}
-              {chips}
-              <div className={style.actToolTail}>
-                <label
-                  className={`${style.actSelect} ${
-                    typeFilter ? style.actSelectOn : ""
-                  }`}
+                  앱
+                </button>
+                <button
+                  type="button"
+                  className={style.formCardIconBtn}
+                  title="새 양식 만들기"
+                  onClick={onCreateForm}
                 >
-                  <select
-                    aria-label="활동 유형"
-                    value={typeFilter}
-                    onChange={(e) =>
-                      setTypeFilter(e.target.value as typeof typeFilter)
-                    }
-                  >
-                    <option value="">유형 전체</option>
-                    <option value="app">앱</option>
-                    <option value="quiz">퀴즈</option>
-                    <option value="assessment">평가</option>
-                    <option value="form">양식</option>
-                  </select>
-                  <ActivityGlyph name="chevron" size={14} />
-                </label>
-                {sortField}
-                <div className={style.actSeg} role="group" aria-label="보기">
-                  <button
-                    type="button"
-                    aria-pressed={!cardView}
-                    onClick={() => setCardView(false)}
-                  >
-                    <ActivityGlyph name="list" size={16} /> 목록
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={cardView}
-                    onClick={() => setCardView(true)}
-                  >
-                    <ActivityGlyph name="grid" size={16} /> 카드
-                  </button>
-                </div>
-                {createButton}
-              </div>
-            </div>
-          )}
-          <input
-            ref={importRef}
-            type="file"
-            accept=".json"
-            style={{ display: "none" }}
-            onChange={handleImport}
+                  <Svg type="plus" width="20px" height="20px" />
+                </button>
+                <button
+                  type="button"
+                  className={style.formCardIconBtn}
+                  title="JSON 가져오기"
+                  onClick={() => importRef.current?.click()}
+                >
+                  <Svg type="upload" width="20px" height="20px" />
+                </button>
+                <input
+                  ref={importRef}
+                  type="file"
+                  accept=".json"
+                  style={{ display: "none" }}
+                  onChange={handleImport}
+                />
+              </>
+            )}
+          </div>
+        </div>
+        <div className={style.formSectionBody}>
+          <ActivityListFilterBar
+            keyword={activityKeyword}
+            onKeywordChange={setActivityKeyword}
+            sortBy={activityListSort}
+            onSortByChange={handleActivityListSortChange}
+            viewFilter={viewFilter}
+            onViewFilterChange={setViewFilter}
+            counts={viewCounts}
+            onClear={clearActivityFilters}
+            open={filterBarOpen}
           />
           {filteredActivityForms.length === 0 ? (
-            <div className={style.actEmpty}>
-              {hasActivityFilters || typeFilter
+            <div className={style.emptyState}>
+              {hasActivityFilters
                 ? "조건에 맞는 활동이 없습니다."
                 : "활동이 없습니다."}
             </div>
-          ) : layout === "card" ? (
-            <div className={style.actGrid}>
-              {sortedActivityForms.map(renderActivityCard)}
-            </div>
-          ) : layout === "list" ? (
-            <div className={style.actLines}>
-              {sortedActivityForms.map(renderActivityCard)}
-            </div>
           ) : (
-            <div className={style.actList}>
+            <div className={style.formCardList}>
               {pinnedActivityForms.length > 0 && (
-                <>
-                  <div className={style.pinLab}>
-                    <ActivityGlyph name="pin" size={14} />
+                <div className={bStyle.boardListSection}>
+                  <div
+                    className={bStyle.boardListSectionHeader}
+                    role="heading"
+                    aria-level={4}
+                  >
+                    <span
+                      className={bStyle.boardListSectionHeaderPin}
+                      aria-hidden
+                    >
+                      <Svg type="pin" width="12px" height="12px" />
+                    </span>
                     고정 · {pinnedActivityForms.length}
                   </div>
                   {pinnedActivityForms.map(renderActivityCard)}
-                </>
+                </div>
               )}
-              {unpinnedActivityForms.map(renderActivityCard)}
+              {unpinnedActivityForms.length > 0 && (
+                <div className={bStyle.boardListSection}>
+                  {pinnedActivityForms.length > 0 && (
+                    <div
+                      className={bStyle.boardListSectionHeader}
+                      role="heading"
+                      aria-level={4}
+                    >
+                      전체 · {unpinnedActivityForms.length}
+                    </div>
+                  )}
+                  {unpinnedActivityForms.map(renderActivityCard)}
+                </div>
+              )}
             </div>
           )}
-        </section>
+        </div>
+      </section>
       ) : null}
 
       {comboForm && (
@@ -1523,7 +1102,6 @@ const AltFormList = ({
             >
               <Button
                 type="ghost"
-                className={style.ghostBtn}
                 onClick={() => setDeleteForm(null)}
                 disabled={isDeleting}
               >
@@ -1531,7 +1109,6 @@ const AltFormList = ({
               </Button>
               <Button
                 type="ghost"
-                className={style.ghostBtn}
                 onClick={handleDeleteConfirm}
                 disabled={isDeleting}
                 style={{ color: "var(--status-error)" }}
@@ -1557,11 +1134,85 @@ const AltFormList = ({
             </div>
             <strong>{deleteForm.title}</strong> 양식을 정말 삭제하시겠습니까?
             <br />
-            <span className={style.deleteNote}>
+            <span style={{ color: "var(--text-color-2)", fontSize: 13 }}>
               연결된 응답·기록 데이터도 함께 삭제됩니다. 이 작업은 되돌릴 수
               없습니다.
             </span>
           </div>
+        </Popup>
+      )}
+      {appDraft && (
+        <Popup
+          title="새 앱"
+          setState={(open: boolean) => {
+            if (!open) setAppDraft(null);
+          }}
+          closeBtn
+          style={{ maxWidth: "640px", width: "100%" }}
+          footer={
+            <Button
+              type="solid"
+              onClick={() => {
+                onCreateApp?.(appDraft);
+                setAppDraft(null);
+              }}
+            >
+              만들기
+            </Button>
+          }
+        >
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
+            {APP_STARTS.map((item) => (
+              <button
+                key={item.title}
+                type="button"
+                onClick={() => setAppDraft({
+                  title: item.title,
+                  policyTemplate: item.policyTemplate,
+                  template: item.id,
+                })}
+                style={{
+                  textAlign: "left",
+                  padding: 12,
+                  borderRadius: 12,
+                  cursor: "pointer",
+                  background: "var(--background-color-1)",
+                  color: "var(--text-color-1)",
+                  border: appDraft.template === item.id
+                    ? "2px solid var(--accent-1)"
+                    : "1px solid var(--border-color)",
+                }}
+              >
+                <strong style={{ display: "block" }}>{item.title}</strong>
+                <span style={{ display: "block", marginTop: 4, color: "var(--text-color-2)", fontSize: 13 }}>{item.text}</span>
+              </button>
+            ))}
+          </div>
+          <label style={{ display: "block", marginBottom: 8 }}>
+            이름
+            <input
+              aria-label="앱 이름"
+              value={appDraft.title}
+              onChange={(event) => setAppDraft({ ...appDraft, title: event.target.value })}
+              style={{ display: "block", width: "100%", marginTop: 4 }}
+            />
+          </label>
+          <label style={{ display: "block" }}>
+            권한
+            <select
+              aria-label="권한 템플릿"
+              value={appDraft.policyTemplate}
+              disabled={!!appDraft.template}
+              onChange={(event) => setAppDraft({ ...appDraft, policyTemplate: event.target.value })}
+            >
+              {APP_POLICIES.map((policy) => (
+                <option key={policy.id} value={policy.id}>{policy.label}</option>
+              ))}
+            </select>
+          </label>
+          <p style={{ margin: "8px 0 0", color: "var(--text-color-2)", fontSize: 13 }}>
+            예제는 새 데이터베이스를 연결하지 않습니다. 이 앱 안에 화면과 기록 묶음만 만들고, 파일도 이 앱의 저장소에 남습니다. 보드 멤버에게 보이려면 앱 안에서 공개를 누르세요.
+          </p>
         </Popup>
       )}
     </div>
