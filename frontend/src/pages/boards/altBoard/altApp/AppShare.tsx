@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import Button from "components/button/Button";
+import Popup from "components/popup/Popup";
 import style from "./appStudio.module.scss";
 
 type Props = {
@@ -30,20 +32,27 @@ const AppShare = ({ academyId, token, shortCode, onClose }: Props) => {
   };
 
   return (
-    <div className={style.shareBackdrop} onClick={onClose}>
-      <div className={style.shareCard} onClick={(event) => event.stopPropagation()} role="dialog" aria-label="앱 나누기">
-        <h2>앱 주소</h2>
-        <p>이 주소로 들어가면 앱만 보입니다. 보드 멤버만 열 수 있어요.</p>
-        {qr && <img src={qr} alt="앱 주소 QR" width={220} height={220} />}
-        <code>{url}</code>
-        <div className={style.actions}>
-          <button type="button" className={style.publish} onClick={() => copy(url, "주소")}>주소 복사</button>
-          <button type="button" className={style.choice} onClick={() => copy(shortUrl, "짧은 주소")}>짧은 주소 복사</button>
-          <button type="button" className={style.choice} onClick={onClose}>닫기</button>
+    <Popup
+      title="앱 주소"
+      setState={(open: boolean) => {
+        if (!open) onClose();
+      }}
+      closeBtn
+      style={{ maxWidth: "420px", width: "100%" }}
+      footer={
+        <div className={style.shareFoot}>
+          <Button type="ghost" className={style.ghostBtn} onClick={() => copy(shortUrl, "짧은 주소")}>짧은 주소 복사</Button>
+          <Button type="solid" className={style.primaryBtn} onClick={() => copy(url, "주소")}>주소 복사</Button>
         </div>
-        <p className={style.note}>{copied ? `${copied}를 복사했습니다.` : shortUrl}</p>
+      }
+    >
+      <div className={style.share}>
+        <p className={style.note}>이 주소로 들어가면 앱만 보입니다. 보드 멤버만 열 수 있어요.</p>
+        {qr ? <img src={qr} alt="앱 주소 QR" width={200} height={200} /> : <></>}
+        <code>{url}</code>
+        <p className={style.note} role="status">{copied ? `${copied}를 복사했습니다.` : shortUrl}</p>
       </div>
-    </div>
+    </Popup>
   );
 };
 

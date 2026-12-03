@@ -61,6 +61,74 @@ $radius-card: 8px;
   }
 }
 
+// Altsis Button과 같은 모양의 네이티브 버튼 (메뉴 열기처럼 aria가 필요한 곳)
+@mixin solid-button {
+  @include reset-button;
+  @include focus-ring;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: $control;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: $radius;
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  @include phone {
+    height: $touch;
+    padding: 0 16px;
+  }
+}
+
+@mixin ghost-button {
+  @include solid-button;
+  border: var(--border-default);
+  background: var(--background-color);
+  color: var(--accent-1);
+
+  &:hover:not(:disabled) {
+    background: var(--background-hover-color);
+  }
+
+  &[aria-expanded="true"] {
+    background: var(--background-hover-color);
+  }
+}
+
+@mixin text-button {
+  @include reset-button;
+  @include focus-ring;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: $radius;
+  color: var(--accent-3);
+  font-size: 13px;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+
+  @include phone {
+    height: $touch;
+  }
+}
+
 @mixin icon-button {
   @include reset-button;
   @include focus-ring;

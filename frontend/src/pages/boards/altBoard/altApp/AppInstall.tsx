@@ -34,7 +34,7 @@ const AppInstall = () => {
 
   return (
     <div className={style.install}>
-      <Button type="ghost" onClick={install}>앱 설치</Button>
+      <Button type="ghost" className={style.ghostBtn} onClick={install}>앱 설치</Button>
       {guide && <p className={style.installGuide}>{guide}</p>}
     </div>
   );

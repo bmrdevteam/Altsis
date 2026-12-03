@@ -11,6 +11,9 @@ import AppShare from "./AppShare";
 import { applyAppChrome, readAppChrome, TBmrAccent, TBmrTheme } from "./bmrUi";
 import { diffHtmlSelectors } from "./previewDiff";
 import { parseAppPolicy } from "./appPolicy";
+import { formatDotDate } from "../activityFace";
+import { ActivityGlyph } from "../activityGlyph";
+import { useDismiss } from "./useDismiss";
 import style from "./appStudio.module.scss";
 
 type Field = { key: string; label?: string; type?: string };
@@ -100,6 +103,10 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
     () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
   );
   const abortRef = useRef<AbortController | null>(null);
+  const historyRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useDismiss(historyOpen, historyRef, () => setHistoryOpen(false));
+  useDismiss(moreOpen, moreRef, () => setMoreOpen(false));
 
   const markChange = (before: string, after: string) => {
     if (!before || !after || before === after || before.includes("앱을 만들고 있어요")) return;
@@ -386,38 +393,63 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
     ? (hasBuiltApp || published ? EDIT_GREETING : CREATE_GREETING)
     : "";
 
+  const sendMode = hasBuiltApp ? "edit" : "draft";
+  const publishSolid = !published || dirty;
+  const publishButton = (label: string) => (
+    <Button
+      type={publishSolid ? "solid" : "ghost"}
+      className={publishSolid ? style.primaryBtn : style.ghostBtn}
+      disabled={busy || (!dirty && published)}
+      onClick={publish}
+    >
+      {label}
+    </Button>
+  );
+  const tabs: { id: "preview" | "submissions" | "settings"; label: string; short: string }[] = [
+    { id: "preview", label: "미리보기", short: "미리보기" },
+    { id: "submissions", label: "제출된 내용", short: "제출" },
+    { id: "settings", label: "설정", short: "설정" },
+  ];
+
   return (
     <div className={style.studio}>
       <header className={style.top}>
         <div className={style.topLeft}>
           <button type="button" className={`${style.iconBtn} ${style.backBtn}`} aria-label="뒤로" onClick={onBack}>
-            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+            <ActivityGlyph name="back" size={18} />
           </button>
           {iconSrc ? <img className={style.appIcon} src={iconSrc} alt="" /> : <span className={style.appIcon} />}
           <div className={style.ident}>
-            <div className={style.crumb}>{boardName} <span>›</span> 활동</div>
+            <div className={style.crumb}>{boardName} › 활동</div>
             <div className={style.identRow}>
               <b>{title || "새 앱"}</b>
-              <span className={published ? style.badgeLive : style.badgeDraft}>{published ? "게시됨" : "초안"}</span>
-              <span className={style.ver}>v{revision}</span>
+              <span className={style.badge}>{published ? "게시됨" : "초안"}</span>
+              <span className={`${style.ver} ${style.desktopOnly}`}>v{revision}</span>
             </div>
           </div>
         </div>
-        <div className={`${style.seg} ${style.desktopTabs}`} role="tablist">
-          <button type="button" className={tab === "preview" ? style.on : ""} onClick={() => setTab("preview")}>미리보기</button>
-          <button type="button" className={tab === "submissions" ? style.on : ""} onClick={() => setTab("submissions")}>
-            제출된 내용 {rows.length > 0 && <i>{rows.length}</i>}
-          </button>
-          <button type="button" className={tab === "settings" ? style.on : ""} onClick={() => setTab("settings")}>설정</button>
+        <div className={`${style.seg} ${style.desktopOnly}`} role="tablist" aria-label="스튜디오 화면">
+          {tabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              onClick={() => setTab(item.id)}
+            >
+              {item.label}
+              {item.id === "submissions" && rows.length > 0 && <i>{rows.length}</i>}
+            </button>
+          ))}
         </div>
-        <div className={`${style.topRight} ${style.desktopTools}`}>
+        <div className={`${style.topRight} ${style.desktopOnly}`}>
           {tab === "preview" && (
             <div className={style.seg} role="group" aria-label="화면 크기">
               {(["phone", "tablet", "desktop"] as const).map((kind) => (
                 <button
                   key={kind}
                   type="button"
-                  className={device === kind ? style.on : ""}
+                  aria-pressed={device === kind}
                   aria-label={kind === "phone" ? "휴대폰" : kind === "tablet" ? "태블릿" : "컴퓨터"}
                   onClick={() => setDevice(kind)}
                 >
@@ -426,16 +458,27 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
               ))}
             </div>
           )}
-          <span className={style.vsep} />
-          <div className={style.moreWrap}>
-            <button type="button" className={style.ghost} onClick={() => setHistoryOpen((value) => !value)}>기록</button>
+          <div className={style.menuWrap} ref={historyRef}>
+            <button
+              type="button"
+              className={style.ghost}
+              aria-haspopup="menu"
+              aria-expanded={historyOpen}
+              onClick={() => {
+                setMoreOpen(false);
+                setHistoryOpen((value) => !value);
+              }}
+            >
+              기록
+            </button>
             {historyOpen && (
-              <div className={style.moreMenu}>
-                {versions.length === 0 && <p className={style.note}>아직 게시한 적이 없습니다.</p>}
+              <div className={style.menu} role="menu">
+                {versions.length === 0 && <p className={style.menuNote}>아직 게시한 적이 없습니다.</p>}
                 {versions.map((version) => (
                   <button
                     key={version.revision}
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       setHistoryOpen(false);
                       altAppClient.restoreVersion(formId, version.revision)
@@ -445,47 +488,81 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                     }}
                   >
                     v{version.revision}
+                    {version.publishedAt && <span className={style.ver}>{formatDotDate(version.publishedAt, true)}</span>}
                   </button>
                 ))}
               </div>
             )}
           </div>
-          <div className={style.moreWrap}>
-            <button type="button" className={style.iconBtn} aria-label="더보기" onClick={() => setMoreOpen((value) => !value)}>⋯</button>
+          <div className={style.menuWrap} ref={moreRef}>
+            <button
+              type="button"
+              className={style.iconBtn}
+              aria-label="더보기"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => {
+                setHistoryOpen(false);
+                setMoreOpen((value) => !value);
+              }}
+            >
+              <ActivityGlyph name="more" size={18} />
+            </button>
             {moreOpen && (
-              <div className={style.moreMenu}>
-                <button type="button" onClick={() => { setShareOpen(true); setMoreOpen(false); }}>나누기</button>
-                <button type="button" onClick={() => { setMoreOpen(false); openRunner(); }}>앱 열기</button>
+              <div className={style.menu} role="menu">
+                <button type="button" role="menuitem" onClick={() => { setShareOpen(true); setMoreOpen(false); }}>
+                  <ActivityGlyph name="link" />
+                  나누기
+                </button>
+                <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); openRunner(); }}>
+                  <ActivityGlyph name="eye" />
+                  앱 열기
+                </button>
               </div>
             )}
           </div>
-          <Button type="solid" disabled={busy || (!dirty && published)} onClick={publish}>{publishLabel}</Button>
+          {publishButton(publishLabel)}
         </div>
-        <div className={style.phoneBar}>
-          <div className={style.seg} role="tablist" aria-label="휴대폰 화면">
-            <button type="button" className={phonePane === "chat" ? style.on : ""} onClick={() => setPhonePane("chat")}>대화</button>
-            <button type="button" className={phonePane === "stage" && tab === "preview" ? style.on : ""} onClick={() => { setPhonePane("stage"); setTab("preview"); }}>미리보기</button>
-            <button type="button" className={phonePane === "stage" && tab === "submissions" ? style.on : ""} onClick={() => { setPhonePane("stage"); setTab("submissions"); }}>
-              제출 {rows.length > 0 && <i>{rows.length}</i>}
+        <div className={style.phoneOnly}>{publishButton(published && !dirty ? "게시됨" : "게시")}</div>
+        <div className={`${style.seg} ${style.phoneTabs} ${style.phoneOnly}`} role="tablist" aria-label="휴대폰 화면">
+          <button type="button" role="tab" aria-selected={phonePane === "chat"} onClick={() => setPhonePane("chat")}>대화</button>
+          {tabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={phonePane === "stage" && tab === item.id}
+              onClick={() => { setPhonePane("stage"); setTab(item.id); }}
+            >
+              {item.short}
+              {item.id === "submissions" && rows.length > 0 && <i>&nbsp;{rows.length}</i>}
             </button>
-            <button type="button" className={phonePane === "stage" && tab === "settings" ? style.on : ""} onClick={() => { setPhonePane("stage"); setTab("settings"); }}>설정</button>
-          </div>
-          <Button type="solid" disabled={busy || (!dirty && published)} onClick={publish}>{published && !dirty ? "게시됨" : "게시"}</Button>
+          ))}
         </div>
       </header>
       <div className={`${style.main} ${phoneStudio && phonePane === "chat" ? style.chatPane : style.stagePane}`}>
-        <section className={style.chat}>
+        <section className={style.chat} aria-label="Alter와 대화">
           <div className={style.chatHd}>
             <div className={style.chatBrand}>
-              <span className={style.ava} />
+              <span className={style.ava}><ActivityGlyph name="spark" size={14} /></span>
               <b>Alter</b>
               <span>앱 만들기 도우미</span>
             </div>
-            <button type="button" className={style.iconBtn} aria-label="새 대화" onClick={() => { setLines([]); setDraft(""); }}>+</button>
+            <button type="button" className={style.iconBtn} aria-label="새 대화" title="새 대화" onClick={() => { setLines([]); setDraft(""); }}>
+              <ActivityGlyph name="plus" size={18} />
+            </button>
           </div>
           <div className={style.chatList} ref={scroller}>
             <div className={style.day}>오늘</div>
-            {greeting && <p className={style.aiText}>{greeting}</p>}
+            {greeting && (
+              <div className={style.msgAi}>
+                <span className={style.ava}><ActivityGlyph name="spark" size={14} /></span>
+                <div>
+                  <div className={style.aiName}>Alter</div>
+                  <p className={style.aiText}>{greeting}</p>
+                </div>
+              </div>
+            )}
             {lines.map((line, index) => {
               if (line.role === "user") {
                 return <div key={index} className={style.msgUser}>{line.text}</div>;
@@ -496,7 +573,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                 : [];
               return (
                 <div key={index} className={style.msgAi}>
-                  <span className={style.ava} />
+                  <span className={style.ava}><ActivityGlyph name="spark" size={14} /></span>
                   <div>
                     <div className={style.aiName}>Alter {clock(line.at) && <small>{clock(line.at)}</small>}</div>
                     <div className={style.aiText}>{line.text}</div>
@@ -518,20 +595,26 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                 </div>
               );
             })}
-            {busy && <p className={style.note}>{PROGRESS[step]}… <button type="button" onClick={() => abortRef.current?.abort()}>취소</button></p>}
-            {notice && <p className={style.note}>{notice}</p>}
+            {busy && (
+              <div className={style.busy} role="status">
+                <span className={style.busyBar} aria-hidden><i /></span>
+                {PROGRESS[step]}…
+                <button type="button" onClick={() => abortRef.current?.abort()}>취소</button>
+              </div>
+            )}
+            {notice && <p className={style.notice} role="status">{notice}</p>}
           </div>
           <div className={style.chatFoot}>
             <div className={style.chips}>
               {suggestions.map((example) => (
-                <button key={example} type="button" onClick={() => send(example, html && !html.includes("앱을 만들고 있어요") ? "edit" : "draft")}>{example}</button>
+                <button key={example} type="button" onClick={() => send(example, sendMode)}>{example}</button>
               ))}
             </div>
             <form
               className={style.composer}
               onSubmit={(event) => {
                 event.preventDefault();
-                send(draft, html && !html.includes("앱을 만들고 있어요") ? "edit" : "draft");
+                send(draft, sendMode);
               }}
             >
               <textarea
@@ -542,44 +625,51 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
-                    send(draft, html && !html.includes("앱을 만들고 있어요") ? "edit" : "draft");
+                    send(draft, sendMode);
                   }
                 }}
               />
               <div className={style.composerBar}>
-                <span />
-                <div className={style.composerSend}>
-                  <span>Enter로 보내기</span>
-                  <Button type={draft.trim() ? "solid" : "ghost"} disabled={busy || !draft.trim()} onClick={() => send(draft, html && !html.includes("앱을 만들고 있어요") ? "edit" : "draft")}>보내기</Button>
-                </div>
+                <span>Enter로 보내기</span>
+                <Button
+                  type={draft.trim() ? "solid" : "ghost"}
+                  className={draft.trim() ? style.primaryBtn : style.ghostBtn}
+                  disabled={busy || !draft.trim()}
+                  onClick={() => send(draft, sendMode)}
+                >
+                  보내기
+                </Button>
               </div>
             </form>
           </div>
         </section>
         {tab === "preview" && (
-          <section className={style.preview}>
+          <section className={style.preview} aria-label="미리보기">
             <div className={style.pvBar}>
-              <span>미리보기 · 저장되지 않는 예시 데이터</span>
+              <span className={style.pvNote}>
+                <span>미리보기{showPreviewNote ? " · 저장되지 않는 예시 데이터" : ""}</span>
+                {showPreviewNote && (
+                  <button
+                    type="button"
+                    aria-label="안내 닫기"
+                    title="안내 닫기"
+                    onClick={() => {
+                      window.localStorage.setItem(PREVIEW_NOTE_KEY, "1");
+                      setShowPreviewNote(false);
+                    }}
+                  >
+                    <ActivityGlyph name="close" size={14} />
+                  </button>
+                )}
+              </span>
               <span className={style.pvActions}>
                 <button type="button" onClick={() => setPreviewKey((value) => value + 1)}>처음부터</button>
                 <button type="button" onClick={openRunner}>크게 보기</button>
                 {previousHtml && (
-                  <button type="button" onClick={() => setCompare((value) => !value)}>{compare ? "지금 화면" : "이전과 비교"}</button>
+                  <button type="button" aria-pressed={compare} onClick={() => setCompare((value) => !value)}>{compare ? "지금 화면" : "이전과 비교"}</button>
                 )}
               </span>
             </div>
-            {showPreviewNote && (
-              <button
-                type="button"
-                className={style.dismiss}
-                onClick={() => {
-                  window.localStorage.setItem(PREVIEW_NOTE_KEY, "1");
-                  setShowPreviewNote(false);
-                }}
-              >
-                안내 닫기
-              </button>
-            )}
             <div className={style.pvWrap}>
               <div className={style.frame} style={{ width }}>
                 <div className={style.chrome}>
@@ -602,11 +692,12 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
           </section>
         )}
         {tab === "submissions" && (
-          <section className={style.sheet}>
+          <section className={style.sheet} aria-label="제출된 내용">
             <div className={style.sheetBar}>
-              <Button type="ghost" onClick={downloadCsv}>표로 내려받기</Button>
+              <span>제출된 내용 <b>{rows.length}</b></span>
+              <Button type="ghost" className={style.ghostBtn} onClick={downloadCsv}>표로 내려받기</Button>
             </div>
-            {rows.length === 0 ? <p className={style.note}>아직 제출된 내용이 없습니다.</p> : (
+            {rows.length === 0 ? <p className={style.empty}>아직 제출된 내용이 없습니다.</p> : (
               <div className={style.tableWrap}>
                 <table>
                   <thead>
@@ -620,7 +711,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                     {rows.map((row) => (
                       <tr key={row._id}>
                         <td>{row.createdByName || "이름 없음"}</td>
-                        <td>{row.createdAt ? new Date(row.createdAt).toLocaleString("ko-KR") : ""}</td>
+                        <td>{formatDotDate(row.createdAt, true)}</td>
                         {fields.map((field) => <td key={field.key}>{String(row.data?.[field.key] ?? "")}</td>)}
                       </tr>
                     ))}
@@ -631,8 +722,8 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
           </section>
         )}
         {tab === "settings" && (
-          <section className={style.settings}>
-            <nav className={style.sNav}>
+          <section className={style.settings} aria-label="설정">
+            <nav className={style.sNav} aria-label="설정 항목">
               {[
                 ["info", "기본 정보"],
                 ["look", "모습"],
@@ -640,76 +731,119 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                 ["caps", "쓰는 기능"],
                 ["advanced", "고급"],
               ].map(([id, label]) => (
-                <button key={id} type="button" className={settingsSection === id ? style.on : ""} onClick={() => { setSettingsSection(id); document.getElementById(`set-${id}`)?.scrollIntoView({ block: "start" }); }}>{label}</button>
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={settingsSection === id}
+                  onClick={() => {
+                    setSettingsSection(id);
+                    document.getElementById(`set-${id}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+                  }}
+                >
+                  {label}
+                </button>
               ))}
             </nav>
             <div className={style.cards}>
               <article className={style.card} id="set-info">
-                  <h3>기본 정보</h3>
-                  <p>보드에서 학생들에게 보이는 이름과 설명이에요.</p>
-                  <div className={style.nameRow}>
-                    {iconSrc ? <img className={style.appIcon} src={iconSrc} alt="" /> : <span className={style.appIcon} />}
-                    <Input label="이름" appearence="flat" value={title} onChange={(event: { target: { value: string } }) => setTitle(event.target.value)} />
+                <div className={style.cardHead}>
+                  <div>
+                    <h3>기본 정보</h3>
+                    <p>보드에서 학생들에게 보이는 이름과 설명이에요.</p>
                   </div>
-                  <div className={areaStyle.textarea_container}>
-                    <label className={areaStyle.label}>설명</label>
-                    <textarea className={areaStyle.textarea} value={description} onChange={(event) => setDescription(event.target.value)} />
+                </div>
+                <div className={style.nameRow}>
+                  {iconSrc ? <img className={style.appIcon} src={iconSrc} alt="" /> : <span className={style.appIcon} />}
+                  <div className={style.field}>
+                    <Input label="이름" value={title} onChange={(event: { target: { value: string } }) => setTitle(event.target.value)} />
                   </div>
-                </article>
-                <article className={style.card} id="set-look">
-                  <div className={style.cardHead}>
-                    <div>
-                      <h3>모습</h3>
-                      <p>바꿔도 Alter를 다시 부르지 않아요. 바로 미리보기에 반영돼요.</p>
-                    </div>
-                    <div className={style.swatches}>
-                      {ACCENT_CHOICES.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={chrome.accent === item.id ? style.swatchOn : style.swatch}
-                          style={{ background: item.color }}
-                          aria-label={item.label}
-                          onClick={() => saveChrome({ accent: item.id })}
-                        />
-                      ))}
-                    </div>
+                </div>
+                <div className={`${areaStyle.textarea_container} ${style.field}`}>
+                  <label className={areaStyle.label} htmlFor="app-description">설명</label>
+                  <textarea id="app-description" className={areaStyle.textarea} value={description} onChange={(event) => setDescription(event.target.value)} />
+                </div>
+              </article>
+              <article className={style.card} id="set-look">
+                <div className={style.cardHead}>
+                  <div>
+                    <h3>모습</h3>
+                    <p>바꿔도 Alter를 다시 부르지 않아요. 바로 미리보기에 반영돼요.</p>
                   </div>
-                  <div className={style.themes}>
-                    {THEME_CHOICES.map((item) => (
-                      <button key={item.id} type="button" className={chrome.theme === item.id ? style.themeOn : style.theme} onClick={() => saveChrome({ theme: item.id })}>
-                        <span className={item.id === "bmr" ? style.thumbHard : item.id === "soft" ? style.thumbSoft : style.thumbCalm}>Aa</span>
-                        {item.id === "bmr" ? "기본 · 또렷하게" : item.label}
+                  <div className={style.swatches} role="group" aria-label="강조 색">
+                    {ACCENT_CHOICES.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={chrome.accent === item.id}
+                        style={{ background: item.color }}
+                        aria-label={item.label}
+                        title={item.label}
+                        onClick={() => saveChrome({ accent: item.id })}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <div className={style.themes} role="group" aria-label="앱 모습">
+                  {THEME_CHOICES.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`${style.option} ${style.themeOption}`}
+                      aria-pressed={chrome.theme === item.id}
+                      onClick={() => saveChrome({ theme: item.id })}
+                    >
+                      <span className={item.id === "bmr" ? style.thumbHard : item.id === "soft" ? style.thumbSoft : style.thumbCalm}>Aa</span>
+                      <b>{item.id === "bmr" ? "기본 · 또렷하게" : item.label}</b>
+                    </button>
+                  ))}
+                </div>
+              </article>
+              <article className={style.card} id="set-who">
+                <h3>누가 쓰나요</h3>
+                <div className={style.optionGroup} role="radiogroup" aria-label="기록을 남기는 사람">
+                  {[
+                    ["members", "참여하는 사람 모두", "보드 학생이 각자 기록을 남겨요"],
+                    ["staff", "선생님만", "선생님만 남기고 학생은 봐요"],
+                  ].map(([id, label, hint]) => (
+                    <button key={id} type="button" role="radio" aria-checked={whoCanSubmit === id} className={style.option} onClick={() => setWhoCanSubmit(id)}>
+                      <span className={style.radio} />
+                      <span><b>{label}</b><span>{hint}</span></span>
+                    </button>
+                  ))}
+                </div>
+                <div className={style.optionGroup} role="radiogroup" aria-label="기록을 보는 범위">
+                  {[
+                    ["own", "내 기록만 보기", "학생은 자기 기록만 봐요"],
+                    ["all", "서로 보기", "다른 친구 기록도 볼 수 있어요"],
+                  ].map(([id, label, hint]) => (
+                    <button key={id} type="button" role="radio" aria-checked={whoCanSee === id} className={style.option} onClick={() => setWhoCanSee(id)}>
+                      <span className={style.radio} />
+                      <span><b>{label}</b><span>{hint}</span></span>
+                    </button>
+                  ))}
+                </div>
+                {published && (
+                  <div className={style.optionGroup} role="radiogroup" aria-label="받기">
+                    {[
+                      ["open", "받는 중", "지금 내용을 받아요"],
+                      ["paused", "잠시 멈춤", "새 내용을 받지 않아요"],
+                    ].map(([id, label, hint]) => (
+                      <button key={id} type="button" role="radio" aria-checked={receiving === id} className={style.option} onClick={() => setReceiving(id)}>
+                        <span className={style.radio} />
+                        <span><b>{label}</b><span>{hint}</span></span>
                       </button>
                     ))}
                   </div>
-                </article>
-                <article className={style.card} id="set-who">
-                  <h3>누가 쓰나요</h3>
-                  <div className={style.opts}>
-                    <button type="button" className={whoCanSubmit === "members" ? style.optOn : style.opt} onClick={() => setWhoCanSubmit("members")}>
-                      <b>참여하는 사람 모두</b><span>보드 학생이 각자 기록을 남겨요</span>
-                    </button>
-                    <button type="button" className={whoCanSubmit === "staff" ? style.optOn : style.opt} onClick={() => setWhoCanSubmit("staff")}>
-                      <b>선생님만</b><span>선생님만 남기고 학생은 봐요</span>
-                    </button>
-                    <button type="button" className={whoCanSee === "own" ? style.optOn : style.opt} onClick={() => setWhoCanSee("own")}>
-                      <b>내 기록만 보기</b><span>학생은 자기 기록만 봐요</span>
-                    </button>
-                    <button type="button" className={whoCanSee === "all" ? style.optOn : style.opt} onClick={() => setWhoCanSee("all")}>
-                      <b>서로 보기</b><span>다른 친구 기록도 볼 수 있어요</span>
-                    </button>
+                )}
+              </article>
+              <article className={style.card} id="set-caps">
+                <div className={style.cardHead}>
+                  <div>
+                    <h3>쓰는 기능</h3>
+                    <p>앱이 쓰는 기능이에요. 켠 것만 학생 기기에서 물어봐요.</p>
                   </div>
-                  {published && (
-                    <div className={style.opts}>
-                      <button type="button" className={receiving === "open" ? style.optOn : style.opt} onClick={() => setReceiving("open")}><b>받는 중</b><span>지금 내용을 받아요</span></button>
-                      <button type="button" className={receiving === "paused" ? style.optOn : style.opt} onClick={() => setReceiving("paused")}><b>잠시 멈춤</b><span>새 내용을 받지 않아요</span></button>
-                    </div>
-                  )}
-                </article>
-                <article className={style.card} id="set-caps">
-                  <h3>쓰는 기능</h3>
-                  <p>앱이 쓰는 기능이에요. 켠 것만 학생 기기에서 물어봐요.</p>
+                </div>
+                <div>
                   <div className={style.cap}>
                     <div><b>카메라</b><span>사진을 찍어 남겨요</span></div>
                     <ToggleSwitch checked={policy.permissions.includes("camera")} onChange={(on) => setPermission("camera", on)} />
@@ -718,23 +852,26 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                     <div><b>위치</b><span>이 앱은 위치를 사용해요</span></div>
                     <ToggleSwitch checked={policy.permissions.includes("geolocation")} onChange={(on) => setPermission("geolocation", on)} />
                   </div>
-                </article>
-                <article className={style.card} id="set-advanced">
-                  <button type="button" className={style.advancedBtn} onClick={() => setAdvanced((value) => !value)}>
-                    고급 <span>{advanced ? "접기" : "펼치기"}</span>
-                  </button>
-                  {advanced && (
-                    <>
-                      <Input label="AI 이름" appearence="flat" value={model} placeholder="비우면 학교 기본값을 씁니다" onChange={(event: { target: { value: string } }) => setModel(event.target.value)} />
-                      <div className={areaStyle.textarea_container}>
-                        <label className={areaStyle.label}>화면 원본</label>
-                        <textarea className={areaStyle.textarea} value={code} rows={8} onChange={(event) => setCode(event.target.value)} />
-                      </div>
-                    </>
-                  )}
-                </article>
+                </div>
+              </article>
+              <article className={style.card} id="set-advanced">
+                <button type="button" className={style.advancedBtn} aria-expanded={advanced} onClick={() => setAdvanced((value) => !value)}>
+                  고급 <span>{advanced ? "접기" : "펼치기"}</span>
+                </button>
+                {advanced && (
+                  <>
+                    <div className={style.field}>
+                      <Input label="AI 이름" value={model} placeholder="비우면 학교 기본값을 씁니다" onChange={(event: { target: { value: string } }) => setModel(event.target.value)} />
+                    </div>
+                    <div className={`${areaStyle.textarea_container} ${style.field}`}>
+                      <label className={areaStyle.label} htmlFor="app-code">화면 원본</label>
+                      <textarea id="app-code" className={areaStyle.textarea} value={code} rows={8} onChange={(event) => setCode(event.target.value)} />
+                    </div>
+                  </>
+                )}
+              </article>
               <div className={style.saveRow}>
-                <Button type="solid" disabled={busy} onClick={saveSettings}>설정 저장</Button>
+                <Button type="solid" className={style.primaryBtn} disabled={busy} onClick={saveSettings}>설정 저장</Button>
               </div>
             </div>
           </section>

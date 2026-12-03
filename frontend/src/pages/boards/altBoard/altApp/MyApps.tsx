@@ -4,6 +4,8 @@ import { useAuth } from "contexts/authContext";
 import Button from "components/button/Button";
 import { altAppClient } from "./altAppClient";
 import AppInstall from "./AppInstall";
+import pageStyle from "style/pages/enrollment.module.scss";
+import { formatDotDate } from "../activityFace";
 import style from "./appStudio.module.scss";
 
 type AppRow = {
@@ -14,13 +16,6 @@ type AppRow = {
   published?: boolean;
   canEdit?: boolean;
   updatedAt?: string;
-};
-
-const when = (value?: string) => {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("ko-KR");
 };
 
 const MyApps = () => {
@@ -39,7 +34,7 @@ const MyApps = () => {
   const open = (token: string) => navigate(`/${academyId}/apps/${token}`);
 
   return (
-    <div className={style.myApps}>
+    <div className={pageStyle.section}>
       <div className={style.myAppsHead}>
         <div>
           <h1>내 앱</h1>
@@ -47,28 +42,34 @@ const MyApps = () => {
         </div>
         <AppInstall />
       </div>
-      {notice && <p>{notice}</p>}
-      {!notice && apps.length === 0 && <p className={style.note}>아직 열린 앱이 없습니다.</p>}
-      <ul>
-        {apps.map((app) => (
-          <li key={app.runnerToken} className={style.appCard}>
-            <button type="button" className={style.appMain} onClick={() => open(app.runnerToken)}>
-              <img src={`/${academyId}/apps/${app.runnerToken}/icon.png`} alt="" />
-              <span>
-                <strong>{app.title}</strong>
-                <em>{app.boardName}</em>
-              </span>
-            </button>
-            <span className={app.published ? style.badgeOn : style.badge}>{app.published ? "게시됨" : "초안"}</span>
-            <time>{when(app.updatedAt)}</time>
-            <div className={style.appActions}>
-              <Button type="ghost" onClick={() => open(app.runnerToken)}>열기</Button>
-              {app.canEdit && (
-                <Button type="solid" onClick={() => navigate(`/${academyId}/apps/${app.runnerToken}/edit`)}>편집</Button>
-              )}
-            </div>
-          </li>
-        ))}
+      {notice && <p className={style.empty}>{notice}</p>}
+      {!notice && apps.length === 0 && <p className={style.empty}>아직 열린 앱이 없습니다.</p>}
+      <ul className={style.appList}>
+        {apps.map((app) => {
+          const day = formatDotDate(app.updatedAt);
+          return (
+            <li key={app.runnerToken} className={style.appCard}>
+              <button type="button" className={style.appMain} onClick={() => open(app.runnerToken)}>
+                <img src={`/${academyId}/apps/${app.runnerToken}/icon.png`} alt="" />
+                <span>
+                  <strong>{app.title}</strong>
+                  <em>
+                    {app.boardName}
+                    {day && <span className={style.appMeta}> · {day}</span>}
+                  </em>
+                </span>
+              </button>
+              <span><span className={style.badge}>{app.published ? "게시됨" : "초안"}</span></span>
+              <time dateTime={app.updatedAt}>{day}</time>
+              <div className={style.appActions}>
+                <Button type="ghost" className={style.ghostBtn} onClick={() => open(app.runnerToken)}>열기</Button>
+                {app.canEdit && (
+                  <Button type="ghost" className={style.ghostBtn} onClick={() => navigate(`/${academyId}/apps/${app.runnerToken}/edit`)}>편집</Button>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

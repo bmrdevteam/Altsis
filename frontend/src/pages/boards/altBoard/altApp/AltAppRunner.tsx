@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import Button from "components/button/Button";
@@ -8,6 +8,8 @@ import { parseAppPolicy } from "./appPolicy";
 import AltAppFrame from "./AltAppFrame";
 import AppInstall from "./AppInstall";
 import AppShare from "./AppShare";
+import { ActivityGlyph } from "../activityGlyph";
+import { useDismiss } from "./useDismiss";
 import style from "./appStudio.module.scss";
 
 type Runner = {
@@ -35,6 +37,9 @@ const AltAppRunner = () => {
   const [app, setApp] = useState<Runner | null>(null);
   const [notice, setNotice] = useState("");
   const [share, setShare] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useDismiss(menuOpen, menuRef, () => setMenuOpen(false));
 
   useEffect(() => {
     let alive = true;
@@ -117,21 +122,35 @@ const AltAppRunner = () => {
   return (
     <div className={style.runner}>
       <header className={style.runnerBar}>
-        <button type="button" className={style.back} onClick={back}>보드</button>
+        <button type="button" className={style.back} onClick={back}>
+          <ActivityGlyph name="back" size={16} />
+          보드
+        </button>
         <img className={style.runnerIcon} src={`/${academyId}/apps/${appToken}/icon.png`} alt="" />
         <h1>{app?.title || "앱"}</h1>
         <div className={style.runnerActions}>
-          <details className={style.runnerMore}>
-            <summary aria-label="앱 메뉴">⋯</summary>
-            <div>
-              <p>기기에 설치하면 수업 활동과 따로 열립니다.</p>
-              <AppInstall />
-            </div>
-          </details>
+          <div className={style.menuWrap} ref={menuRef}>
+            <button
+              type="button"
+              className={style.iconBtn}
+              aria-label="앱 메뉴"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <ActivityGlyph name="more" size={18} />
+            </button>
+            {menuOpen && (
+              <div className={style.runnerMenu}>
+                <p>기기에 설치하면 수업 활동과 따로 열립니다.</p>
+                <AppInstall />
+              </div>
+            )}
+          </div>
           {app?.isStaff && (
             <>
-              <Button type="ghost" onClick={() => setShare(true)}>나누기</Button>
-              <Button type="solid" onClick={() => navigate(`/${academyId}/apps/${appToken}/edit`)}>편집</Button>
+              <Button type="ghost" className={style.ghostBtn} onClick={() => setShare(true)}>나누기</Button>
+              <Button type="solid" className={style.primaryBtn} onClick={() => navigate(`/${academyId}/apps/${appToken}/edit`)}>편집</Button>
             </>
           )}
         </div>
@@ -144,7 +163,7 @@ const AltAppRunner = () => {
       {app?.isStaff && app.hasDraft && (
         <p className={style.draftNotice}>
           아직 게시되지 않은 수정 {Math.max(1, Number(app.unpublishedEdits || 1))}개가 있습니다.
-          <button type="button" onClick={() => navigate(`/${academyId}/apps/${appToken}/edit`)}>편집</button>
+          <button type="button" className={style.textBtn} onClick={() => navigate(`/${academyId}/apps/${appToken}/edit`)}>편집</button>
         </p>
       )}
       {notice && <p className={style.empty}>{notice}</p>}

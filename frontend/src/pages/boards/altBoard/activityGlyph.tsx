@@ -20,7 +20,9 @@ export type MenuIcon =
   | "check"
   | "copy"
   | "trash"
-  | "link";
+  | "link"
+  | "close"
+  | "back";
 
 export const ActivityGlyph = ({ name, size = 16 }: Props) => {
   const common = {
@@ -207,6 +209,18 @@ export const ActivityGlyph = ({ name, size = 16 }: Props) => {
         <svg {...common}>
           <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
           <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+        </svg>
+      );
+    case "close":
+      return (
+        <svg {...common}>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      );
+    case "back":
+      return (
+        <svg {...common}>
+          <path d="M15 18l-6-6 6-6" />
         </svg>
       );
     default:
