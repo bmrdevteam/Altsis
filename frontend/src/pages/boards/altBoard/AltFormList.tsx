@@ -184,6 +184,7 @@ const AltFormList = ({
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMenu, setActionMenu] = useState<string | null>(null);
   const [approvalsSettled, setApprovalsSettled] = useState(false);
+  const [cardView, setCardView] = useState(true);
   const [activityKeyword, setActivityKeyword] = useState("");
   const { open: filterBarOpen, onToggle: toggleFilterBar } = useFilterBarOpen(
     FILTER_BAR_OPEN_KEYS.activity
@@ -673,99 +674,58 @@ const AltFormList = ({
             </div>
           </div>
         </div>
-        <div className={style.formCardRight} style={{ position: "relative" }}>
-          <button
-            type="button"
-            className={`${style.formCardIconBtn} ${
-              pinned ? bStyle.pinIconActive : ""
-            }`}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleTogglePin(form);
-            }}
-            title={pinned ? "고정 해제" : "상단에 고정"}
-            aria-label={pinned ? "고정 해제" : "상단에 고정"}
-            aria-pressed={pinned}
-          >
-            <Svg type="pin" width="16px" height="16px" />
-          </button>
-          {showRespond && (
+          {(form.responseCount ?? 0) > 0 && (
+            <div className={style.formProgress}>
+              <span>제출 {form.responseCount}</span>
+              <i><b /></i>
+            </div>
+          )}
+        <div className={style.formCardRight}>
+          {showSheet ? (
+            <button type="button" className={style.formCardPrimary} onClick={(e) => { e.stopPropagation(); onOpenSheet!(form._id); }}>
+              응답 보기 {form.responseCount ?? 0}
+            </button>
+          ) : isApp ? (
+            <button type="button" className={style.formCardPrimary} onClick={(e) => { e.stopPropagation(); onFormClick(form); }}>열기</button>
+          ) : showRespond ? (
+            <button type="button" className={style.formCardPrimary} onClick={(e) => { e.stopPropagation(); onRespondForm(form._id); }}>응답하기</button>
+          ) : null}
+          <div style={{ position: "relative" }}>
             <button
               type="button"
-              className={style.formCardIconBtn}
-              title="응답 작성"
-              onClick={() => onRespondForm(form._id)}
+              className={style.formCardMore}
+              title="더보기"
+              aria-label="더보기"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActionMenu(actionMenu === form._id ? null : form._id);
+              }}
             >
-              <Svg type="write" width="20px" height="20px" />
+              ⋯
             </button>
-          )}
-          {showMyResponses && (
-            <button
-              type="button"
-              className={style.formCardIconBtn}
-              title="내 응답 보기"
-              onClick={() => onViewMyResponses?.(form._id)}
-            >
-              <Svg type="menuBook" width="20px" height="20px" />
-            </button>
-          )}
-          {isApp && (
-            <button
-              type="button"
-              className={style.formCardIconBtn}
-              title="앱 열기"
-              style={{ padding: "6px 10px", fontWeight: 700 }}
-              onClick={() => onFormClick(form)}
-            >
-              열기
-            </button>
-          )}
-          {canEditForm && (
-            <button
-              type="button"
-              className={style.formCardIconBtn}
-              title={isApp ? "앱 열기" : "양식 수정"}
-              onClick={() => onFormClick(form)}
-            >
-              <Svg type="settings" width="20px" height="20px" />
-            </button>
-          )}
-          {showSheet && (
-            <button
-              type="button"
-              className={style.formCardIconBtn}
-              title="기록 보기"
-              aria-label={
-                (form.unreadResponseCount ?? 0) > 0
-                  ? `기록 보기, 미확인 응답 ${form.unreadResponseCount}건`
-                  : "기록 보기"
-              }
-              onClick={() => onOpenSheet!(form._id)}
-            >
-              <Svg type="table" width="20px" height="20px" />
-              {canManage && (form.unreadResponseCount ?? 0) > 0 && (
-                <span className={style.formCardIconUnreadBadge}>
-                  {(form.unreadResponseCount ?? 0) > 99
-                    ? "99+"
-                    : form.unreadResponseCount}
-                </span>
-              )}
-            </button>
-          )}
-          {showManageMenu && (
-            <div style={{ position: "relative" }}>
-              <button
-                type="button"
-                className={style.formCardIconBtn}
-                title="더보기"
-                onClick={() => {
-                  setActionMenu(actionMenu === form._id ? null : form._id);
-                }}
-              >
-                <Svg type="verticalDots" width="20px" height="20px" />
-              </button>
-              {actionMenu === form._id && (
-                <div className={style.formActionMenu}>
+            {actionMenu === form._id && (
+              <div className={style.formActionMenu}>
+                <div className={style.formActionItem} onClick={(e) => { e.stopPropagation(); handleTogglePin(form); setActionMenu(null); }}>
+                  {pinned ? "고정 해제" : "고정"}
+                </div>
+                {canEditForm && (
+                  <div className={style.formActionItem} onClick={(e) => { e.stopPropagation(); onFormClick(form); setActionMenu(null); }}>
+                    {isApp ? "편집" : "양식 수정"}
+                  </div>
+                )}
+                {showRespond && (
+                  <div className={style.formActionItem} onClick={(e) => { e.stopPropagation(); onRespondForm(form._id); setActionMenu(null); }}>응답 작성</div>
+                )}
+                {showMyResponses && (
+                  <div className={style.formActionItem} onClick={(e) => { e.stopPropagation(); onViewMyResponses?.(form._id); setActionMenu(null); }}>내 응답 보기</div>
+                )}
+                {showSheet && (
+                  <div className={style.formActionItem} onClick={(e) => { e.stopPropagation(); onOpenSheet!(form._id); setActionMenu(null); }}>기록 보기</div>
+                )}
+                {isApp && (
+                  <div className={style.formActionItem} onClick={(e) => { e.stopPropagation(); onFormClick(form); setActionMenu(null); }}>보기</div>
+                )}
+                {showManageMenu && (<>
                   {onCopyFormLink && form.kind !== "app" && (
                     <div
                       className={style.formActionItem}
@@ -868,10 +828,10 @@ const AltFormList = ({
                       비공개로
                     </div>
                   )}
+                  </>)}
                 </div>
               )}
             </div>
-          )}
         </div>
       </div>
     );
@@ -931,6 +891,7 @@ const AltFormList = ({
                   </div>
                 </div>
               </div>
+              <button type="button" className={style.formCardPrimary} onClick={(e) => { e.stopPropagation(); onOpenSheet?.(item.formId); }}>채점하기</button>
             </div>
           );
         })}
@@ -981,6 +942,10 @@ const AltFormList = ({
             )}
           </div>
           <div className={style.formListToolbar}>
+            <div className={style.viewToggle} role="group" aria-label="보기">
+              <button type="button" className={!cardView ? style.on : ""} onClick={() => setCardView(false)}>목록</button>
+              <button type="button" className={cardView ? style.on : ""} onClick={() => setCardView(true)}>카드</button>
+            </div>
             <FilterCollapseToggle
               open={filterBarOpen}
               onToggle={toggleFilterBar}
@@ -1045,7 +1010,7 @@ const AltFormList = ({
                 : "활동이 없습니다."}
             </div>
           ) : (
-            <div className={style.formCardList}>
+            <div className={`${style.formCardList} ${cardView ? style.cardGrid : ""}`}>
               {pinnedActivityForms.length > 0 && (
                 <div className={bStyle.boardListSection}>
                   <div

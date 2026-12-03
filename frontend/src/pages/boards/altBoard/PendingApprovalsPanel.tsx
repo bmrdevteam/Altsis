@@ -453,7 +453,7 @@ const PendingApprovalsPanel = ({
         <section className={style.formSectionPanel} style={{ marginBottom: 16 }}>
           <div className={style.formSectionHeaderStatic}>
             <div className={style.formSectionHeaderMain}>
-              <h3 className={style.formSectionTitle}>할 일</h3>
+              <h3 className={style.formSectionTitle}>지금 해야 할 것</h3>
               <span className={style.formSectionCount}>{todoCount}</span>
             </div>
           </div>
@@ -509,6 +509,7 @@ const PendingApprovalsPanel = ({
                         )}
                       </div>
                     </div>
+                    <button type="button" className={style.formCardPrimary} onClick={(e) => { e.stopPropagation(); openItem(item, "approve"); }}>결재하기</button>
                   </div>
                 </div>
               ))}
@@ -584,6 +585,7 @@ const PendingApprovalsPanel = ({
                       </div>
                     </div>
                   </div>
+                  <button type="button" className={style.formCardPrimary} onClick={(e) => { e.stopPropagation(); openItem(item, "outgoing"); }}>확인하기</button>
                   </div>
                 );
               })}
