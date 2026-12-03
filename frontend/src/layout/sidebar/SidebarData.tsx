@@ -179,13 +179,6 @@ export const SidebarData = (auth: string, role?: string): any => {
       icon: <Svg type="dashboard" />,
       matchPaths: ["boards"],
     });
-    data.push({
-      title: "my-apps",
-      name: "내 앱",
-      path: "/my-apps",
-      icon: <Svg type="menuBook" />,
-      matchPaths: ["my-apps"],
-    });
   }
 
   if (schoolMgr && auth !== "admin") {
