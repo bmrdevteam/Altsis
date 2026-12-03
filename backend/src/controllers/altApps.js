@@ -50,6 +50,7 @@ import {
   recordPlanTurn,
   confirmAppPlan,
   deriveAppPlan,
+  savePlanUnderstanding,
 } from "../services/altApps.js";
 import { Academy } from "../models/index.js";
 import { runAppStudioTurn } from "../services/altAppStudio.js";
@@ -179,12 +180,14 @@ export const planTurn = async (req, res) => {
     const academy = await Academy.findOne({ academyId: req.user.academyId }, "+aiApiKey");
     const current = await getAppBundle(req.user.academyId, req.params.formId, req.user);
     if (!current.isStaff) return res.status(403).send({ message: "권한이 없습니다." });
+    const stored = current.app?.plan?.understanding || null;
     const result = await runPlanTurn({
       academyId: req.user.academyId,
       user: req.user,
       academy,
       message: req.body?.message || "",
-      history: current.app?.chat || [],
+      understanding: req.body?.understanding || stored,
+      askedCount: current.app?.plan?.askedCount || 0,
       model: req.body?.model || "",
     });
     const bundle = await recordPlanTurn(req.user.academyId, req.params.formId, req.user, {
@@ -192,9 +195,15 @@ export const planTurn = async (req, res) => {
       result,
     });
     return res.status(200).send({
-      reply: result.reply,
-      questions: result.questions || [],
-      proposals: result.proposals || [],
+      reply: result.message || result.reply || "",
+      message: result.message || result.reply || "",
+      question: result.question || null,
+      options: result.options || [],
+      multi: !!result.multi,
+      understanding: result.understanding || null,
+      readyToBuild: !!result.readyToBuild,
+      proposal: result.proposal || null,
+      proposals: result.proposal ? [result.proposal] : [],
       form: bundle.form,
       app: presentApp(bundle.app, bundle.form, true),
       boardName: bundle.board?.name || "",
@@ -229,6 +238,24 @@ export const confirmPlan = async (req, res) => {
       });
     }
     return sendBundle(res, outcome.bundle);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const saveUnderstanding = async (req, res) => {
+  try {
+    const bundle = await savePlanUnderstanding(
+      req.user.academyId,
+      req.params.formId,
+      req.user,
+      req.body?.understanding
+    );
+    return res.status(200).send({
+      understanding: bundle.app?.plan?.understanding || null,
+      form: bundle.form,
+      app: presentApp(bundle.app, bundle.form, true),
+    });
   } catch (error) {
     return sendError(res, error);
   }

@@ -1034,10 +1034,9 @@
 
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
   padding: 4px 0;
-  scrollbar-width: none;
 
   &::-webkit-scrollbar {
     display: none;
@@ -1045,6 +1044,10 @@
 
   button {
     @include ui.chip;
+  }
+
+  button.choiceOn {
+    border-color: var(--primary-color);
   }
 }
 

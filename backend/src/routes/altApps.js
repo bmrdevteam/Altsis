@@ -42,6 +42,7 @@ router.put("/:formId", isLoggedIn, altApps.update);
 router.post("/:formId/template", isLoggedIn, altApps.applyTemplate);
 router.post("/:formId/plan/confirm", isLoggedIn, altApps.confirmPlan);
 router.post("/:formId/plan/derive", isLoggedIn, altApps.derivePlan);
+router.post("/:formId/plan/understanding", isLoggedIn, altApps.saveUnderstanding);
 router.post("/:formId/plan", isLoggedIn, altApps.planTurn);
 router.post("/:formId/studio", isLoggedIn, altApps.studio);
 router.post("/:formId/publish", isLoggedIn, altApps.publish);

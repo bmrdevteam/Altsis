@@ -5,12 +5,15 @@ import { checkAppHtml } from "../../src/services/altAppCheck.js";
 import { generateAppDraft } from "../../src/services/altAppStudio.js";
 import {
   PLAN_MAX_TOKENS,
+  PLAN_QUESTION_CAP,
   beginStudioTurn,
   buildPlanRequest,
   confirmPlanState,
   derivePlanFromApp,
+  emptyUnderstanding,
   mockPlanTurn,
-  proposalsForMessage,
+  normalizeInterviewTurn,
+  planFromUnderstanding,
   renderPlanSpec,
   runPlanTurn,
 } from "../../src/services/altAppPlan.js";
@@ -18,49 +21,128 @@ import {
 const backendRoot = path.resolve(__dirname, "../..");
 const SECRET = "sk-plan-should-not-print";
 
-describe("앱 계획", () => {
-  test("모호하면 짧게 묻고, 구체적이면 2~3개 안을 낸다", () => {
-    const asked = mockPlanTurn({ message: "앱", history: [] });
-    expect(asked.proposals).toEqual([]);
-    expect(asked.questions.length).toBeGreaterThan(0);
-    expect(asked.questions.length).toBeLessThanOrEqual(2);
-    expect(asked.reply).not.toMatch(/<html/i);
+describe("앱 계획 인터뷰", () => {
+  test("답에 따라 다음 질문 하나가 달라진다", () => {
+    const reading = mockPlanTurn({ message: "학생 독서 기록", understanding: emptyUnderstanding(), askedCount: 0 });
+    const quiz = mockPlanTurn({ message: "퀴즈", understanding: emptyUnderstanding(), askedCount: 0 });
+    expect(reading.readyToBuild).toBe(false);
+    expect(reading.question).toMatch(/무엇/);
+    expect(reading.question).not.toMatch(/누가 주로/);
+    expect(reading.options).toEqual(expect.arrayContaining(["제목", "느낀 점"]));
+    expect(reading.multi).toBe(true);
+    expect(reading.understanding.audience).toBe("학생");
+    expect((reading.message.match(/\?/g) || []).length).toBe(1);
 
-    const proposed = mockPlanTurn({
-      message: "학생 독서 기록장",
-      history: [{ role: "assistant", text: asked.reply }],
+    expect(quiz.question).toMatch(/누가 주로/);
+    expect(quiz.options).toEqual(["학생", "선생님", "학생과 선생님"]);
+    expect(quiz.question).not.toBe(reading.question);
+
+    const records = mockPlanTurn({
+      message: "제목, 느낀 점",
+      understanding: reading.understanding,
+      askedCount: reading.askedCount,
     });
-    expect(proposed.proposals.length).toBeGreaterThanOrEqual(2);
-    expect(proposed.proposals.length).toBeLessThanOrEqual(3);
-    expect(proposed.proposals[0].collections[0].name).toBe("entries");
-    expect(proposed.proposals[0].collections[0].fields.map((field) => field.key)).toEqual(
-      CANNED_APPS.reading.dataNeeds[0].fields.map((field) => field.key)
-    );
+    expect(records.question).toMatch(/누가 보/);
+    expect(records.understanding.records).toMatch(/제목/);
+    expect(records.understanding.records).toMatch(/느낀 점/);
+    expect(records.question).not.toBe(reading.question);
+
+    const format = mockPlanTurn({
+      message: "학생",
+      understanding: quiz.understanding,
+      askedCount: quiz.askedCount,
+    });
+    expect(format.question).toMatch(/형태/);
+    expect(format.options).toEqual(expect.arrayContaining(["객관식", "단답"]));
+    expect(format.understanding.audience).toBe("학생");
   });
 
-  test("계획 요청은 짧고 HTML을 넣지 않는다", async () => {
+  test("선택지 개수가 벗어나거나 HTML이면 거절하고, 만들 준비는 확인 둘이다", () => {
+    expect(normalizeInterviewTurn({
+      message: "누가 쓰나요?",
+      question: "누가 쓰나요?",
+      options: ["학생"],
+      understanding: {},
+      readyToBuild: false,
+    })).toBeNull();
+    expect(normalizeInterviewTurn({
+      message: "고르세요",
+      question: "고르세요",
+      options: ["1", "2", "3", "4", "5", "6"],
+      understanding: {},
+      readyToBuild: false,
+    })).toBeNull();
+    expect(normalizeInterviewTurn({
+      message: "<html>화면</html>",
+      question: "무엇인가요?",
+      understanding: {},
+      readyToBuild: false,
+    })).toBeNull();
+    const ok = normalizeInterviewTurn({
+      message: "학생과 선생님 중 누구인가요?",
+      question: "누가 주로 쓰나요?",
+      options: ["학생", "선생님", "학생과 선생님"],
+      multi: false,
+      understanding: { purpose: "수업 내용을 문제로 확인합니다." },
+      readyToBuild: false,
+    });
+    expect(ok.options).toHaveLength(3);
+    expect(ok.question).toBe("누가 주로 쓰나요?");
+    expect(ok.readyToBuild).toBe(false);
+
+    const early = mockPlanTurn({
+      message: "이제 만들어",
+      understanding: { purpose: "읽은 책을 남깁니다.", audience: "학생", focus: "records" },
+      askedCount: 1,
+    });
+    expect(early.readyToBuild).toBe(true);
+    expect(early.options).toEqual(["이대로 만들기", "더 이야기하기"]);
+    expect(early.proposal.collections[0].name).toBe("entries");
+    expect(early.proposal.collections[0].fields.map((field) => field.key)).toEqual(
+      CANNED_APPS.reading.dataNeeds[0].fields.map((field) => field.key)
+    );
+
+    const capped = mockPlanTurn({
+      message: "그냥 이어서",
+      understanding: { purpose: "기록을 남깁니다.", focus: "" },
+      askedCount: PLAN_QUESTION_CAP,
+    });
+    expect(capped.readyToBuild).toBe(true);
+    expect(capped.understanding.audience).toBe("학생");
+    expect(capped.understanding.screens).toBe("한 화면");
+  });
+
+  test("계획 요청은 이해만 넣고 HTML과 비밀 값을 넣지 않는다", async () => {
     const request = buildPlanRequest({
-      message: "독서 기록장",
-      history: [{ role: "user", text: "<html><script>var api_key = '" + SECRET + "'</script></html>" }],
+      message: "<html>" + SECRET + "</html>",
+      understanding: { purpose: "독서", audience: SECRET },
+      askedCount: 2,
     });
     expect(request.maxTokens).toBe(PLAN_MAX_TOKENS);
     expect(request.maxTokens).toBeLessThanOrEqual(800);
     expect(request.system).toMatch(/do not write html/i);
+    expect(request.system).toMatch(/exactly one short question/i);
+    expect(request.prompt).toContain("독서");
+    expect(request.prompt).toContain("Questions already asked: 2");
     expect(request.prompt).not.toMatch(/<!DOCTYPE|<html/i);
     expect(request.prompt).not.toContain(SECRET);
+    expect(request.prompt).not.toMatch(/Conversation so far/);
 
     const previous = process.env.ALT_APP_STUDIO_MOCK;
     process.env.ALT_APP_STUDIO_MOCK = "1";
     try {
       const result = await runPlanTurn({
-        message: "학생 독서 기록장",
-        history: [],
+        message: "퀴즈",
+        understanding: emptyUnderstanding(),
+        askedCount: 0,
         academy: { aiApiKey: SECRET },
       });
       expect(result.mocked).toBe(true);
       expect(result.tokenUsage).toBeNull();
-      expect(result.proposals.length).toBeGreaterThanOrEqual(2);
       expect(result.html).toBeUndefined();
+      expect(result.readyToBuild).toBe(false);
+      expect(result.options.length).toBeGreaterThanOrEqual(2);
+      expect(result.options.length).toBeLessThanOrEqual(5);
       expect(JSON.stringify(result)).not.toContain(SECRET);
     } finally {
       if (previous == null) delete process.env.ALT_APP_STUDIO_MOCK;
@@ -69,6 +151,13 @@ describe("앱 계획", () => {
   });
 
   test("계획이 확정되기 전에는 화면 생성을 시작하지 않는다", () => {
+    const confirmed = planFromUnderstanding({
+      purpose: "읽은 책을 남깁니다.",
+      audience: "학생",
+      records: "제목, 느낀 점",
+      permissions: "자기만",
+      screens: "한 화면",
+    });
     expect(() => beginStudioTurn({
       mode: "draft",
       html: "<h1>앱을 만들고 있어요</h1>",
@@ -79,7 +168,7 @@ describe("앱 계획", () => {
     const structural = beginStudioTurn({
       mode: "edit",
       html: "<html><body><main>기록</main></body></html>",
-      plan: { status: "confirmed", confirmed: proposalsForMessage("독서")[0] },
+      plan: { status: "confirmed", confirmed },
       message: "기록 칸에 메모 필드를 추가해 줘",
     });
     expect(structural.needsPlanConfirm).toBe(true);
@@ -88,7 +177,7 @@ describe("앱 계획", () => {
     const visual = beginStudioTurn({
       mode: "edit",
       html: "<html><body><main>기록</main></body></html>",
-      plan: { status: "confirmed", confirmed: proposalsForMessage("독서")[0] },
+      plan: { status: "confirmed", confirmed },
       message: "글자를 더 크게 해 줘",
     });
     expect(visual.needsPlanConfirm).toBe(false);
@@ -103,7 +192,13 @@ describe("앱 계획", () => {
   });
 
   test("확정한 계획의 기록 칸으로 만들고 버전을 남긴다", async () => {
-    const plan = proposalsForMessage("독서 기록장")[0];
+    const plan = planFromUnderstanding({
+      purpose: "읽은 책을 남깁니다.",
+      audience: "학생",
+      records: "제목, 느낀 점",
+      permissions: "자기만",
+      screens: "한 화면",
+    });
     const saved = confirmPlanState({ revision: 1, versions: [] }, plan);
     expect(saved.status).toBe("confirmed");
     expect(saved.revision).toBe(2);
@@ -143,17 +238,20 @@ describe("앱 계획", () => {
     const controller = fs.readFileSync(path.join(backendRoot, "src/controllers/altApps.js"), "utf8");
     expect(routes).toContain('router.post("/:formId/plan", isLoggedIn, altApps.planTurn)');
     expect(routes).toContain('router.post("/:formId/plan/confirm", isLoggedIn, altApps.confirmPlan)');
-    expect(routes).toContain('router.post("/:formId/plan/derive", isLoggedIn, altApps.derivePlan)');
+    expect(routes).toContain('router.post("/:formId/plan/understanding", isLoggedIn, altApps.saveUnderstanding)');
     const confirmAt = routes.indexOf('router.post("/:formId/plan/confirm"');
+    const noteAt = routes.indexOf('router.post("/:formId/plan/understanding"');
     const planAt = routes.indexOf('router.post("/:formId/plan", isLoggedIn, altApps.planTurn)');
     expect(confirmAt).toBeGreaterThan(-1);
-    expect(confirmAt).toBeLessThan(planAt);
+    expect(noteAt).toBeGreaterThan(confirmAt);
+    expect(noteAt).toBeLessThan(planAt);
     const studio = controller.slice(controller.indexOf("export const studio"));
     const guardAt = studio.indexOf("beginStudioTurn");
     const generateAt = studio.indexOf("runAppStudioTurn");
     expect(guardAt).toBeGreaterThan(-1);
     expect(guardAt).toBeLessThan(generateAt);
     expect(controller).toContain("runPlanTurn");
+    expect(controller).toContain("readyToBuild");
     expect(controller).toContain("confirmAppPlan");
   });
 });

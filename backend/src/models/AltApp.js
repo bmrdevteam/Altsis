@@ -64,6 +64,9 @@ const altAppSchema = mongoose.Schema(
         }],
         default: [],
       },
+      understanding: { type: mongoose.Schema.Types.Mixed, default: null },
+      askedCount: { type: Number, default: 0 },
+      interview: { type: mongoose.Schema.Types.Mixed, default: null },
     },
     revisions: {
       type: [

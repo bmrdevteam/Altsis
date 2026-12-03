@@ -35,6 +35,7 @@ import { assertAppHtml, toStoredCheck } from "./altAppCheck.js";
 import {
   confirmPlanState,
   derivePlanFromApp,
+  normalizeUnderstanding,
   presentPlan,
   renderPlanSpec,
 } from "./altAppPlan.js";
@@ -848,30 +849,71 @@ function appendChat(app, userText, assistantText, revision) {
 }
 
 function writePlan(app, plan) {
+  const current = app.plan || {};
   app.plan = {
     status: plan.status || "none",
     revision: Number(plan.revision || 0),
     confirmed: plan.confirmed || null,
     proposals: Array.isArray(plan.proposals) ? plan.proposals : [],
     versions: Array.isArray(plan.versions) ? plan.versions : [],
+    understanding: plan.understanding !== undefined ? plan.understanding : (current.understanding || null),
+    askedCount: plan.askedCount != null ? plan.askedCount : Number(current.askedCount || 0),
+    interview: plan.interview !== undefined ? plan.interview : (current.interview || null),
   };
   app.markModified("plan");
+}
+
+function interviewFromResult(result) {
+  if (!result) return undefined;
+  if (result.interview) return result.interview;
+  if (!result.message && !result.question && !result.readyToBuild) return undefined;
+  return {
+    message: result.message || result.reply || "",
+    question: result.question || null,
+    options: Array.isArray(result.options) ? result.options : [],
+    multi: !!result.multi,
+    readyToBuild: !!result.readyToBuild,
+  };
 }
 
 export async function recordPlanTurn(academyId, formId, user, { message, result }) {
   const context = await loadAppContext(academyId, formId, user);
   if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
   const current = context.app.plan || {};
+  const proposal = result?.proposal;
+  const proposals = proposal ? [proposal] : (result?.proposals || []);
   writePlan(context.app, {
     status: current.status === "confirmed"
       ? "confirmed"
-      : (result?.proposals?.length ? "proposed" : "planning"),
+      : (proposals.length ? "proposed" : "planning"),
     revision: current.revision || 0,
     confirmed: current.confirmed || null,
-    proposals: result?.proposals || [],
+    proposals,
     versions: current.versions || [],
+    understanding: result?.understanding !== undefined ? result.understanding : current.understanding,
+    askedCount: result?.askedCount != null ? result.askedCount : current.askedCount,
+    interview: interviewFromResult(result),
   });
-  appendChat(context.app, message, result?.reply || "");
+  const opener = !message || message === "시작";
+  appendChat(context.app, opener ? "" : message, result?.message || result?.reply || "");
+  await context.app.save();
+  return getAppBundle(academyId, formId, user);
+}
+
+export async function savePlanUnderstanding(academyId, formId, user, raw) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const current = context.app.plan || {};
+  writePlan(context.app, {
+    status: current.status === "confirmed" ? "confirmed" : "planning",
+    revision: current.revision || 0,
+    confirmed: current.confirmed || null,
+    proposals: current.proposals || [],
+    versions: current.versions || [],
+    understanding: normalizeUnderstanding(raw),
+    askedCount: current.askedCount || 0,
+    interview: current.interview || null,
+  });
   await context.app.save();
   return getAppBundle(academyId, formId, user);
 }
@@ -905,13 +947,13 @@ export async function confirmAppPlan(academyId, formId, user, rawPlan, { rebuild
   if (draft.keptPrevious) {
     const retry = { ...next, proposals: [next.confirmed] };
     writePlan(context.app, retry);
-    appendChat(context.app, placeholder ? "이 계획으로 만들기" : "이 계획으로 고치기", draft.reply);
+    appendChat(context.app, placeholder ? "이대로 만들기" : "이 계획으로 고치기", draft.reply);
     await context.app.save();
     return { keptPrevious: true, draft, plan: presentPlan(retry) };
   }
   const bundle = await applyStudioDraft(academyId, formId, user, {
     ...draft,
-    message: rebuild ? "이 계획으로 고치기" : "이 계획으로 만들기",
+    message: rebuild ? "이 계획으로 고치기" : "이대로 만들기",
   });
   bundle.reply = draft.reply;
   return { bundle, generated: true, draft };
