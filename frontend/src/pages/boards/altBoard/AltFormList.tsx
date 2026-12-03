@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import style from "./altBoard.module.scss";
 import { TAltForm } from "types/altForm";
 import { TAltBoardRole, TBoard } from "types/board";
@@ -9,6 +16,7 @@ import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import CombinationGenerator from "./CombinationGenerator";
 import PendingApprovalsPanel from "./PendingApprovalsPanel";
+import NowCard from "./NowCard";
 import {
   TActivityListSort,
   TActivityViewCounts,
@@ -154,7 +162,9 @@ const AltFormList = ({
   const [deleteForm, setDeleteForm] = useState<TAltForm | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMenu, setActionMenu] = useState<string | null>(null);
-  const [menuAnchor, setMenuAnchor] = useState<{ top: number; left: number } | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(
+    null
+  );
   const [approvalsSettled, setApprovalsSettled] = useState(false);
   const [cardView, setCardView] = useState(true);
   const [phone, setPhone] = useState(() =>
@@ -168,8 +178,9 @@ const AltFormList = ({
   const [menuMore, setMenuMore] = useState(false);
   const [createMenu, setCreateMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [activityKeyword, setActivityKeyword] = useState("");
-  const [typeMenu, setTypeMenu] = useState(false);
   const [viewFilter, setViewFilter] = useState<TActivityViewFilter>("");
   const [activityListSort, setActivityListSort] = useState<TActivityListSort>(
     readStoredActivityListSort
@@ -199,6 +210,13 @@ const AltFormList = ({
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
+  const closeMenus = () => {
+    setActionMenu(null);
+    setMenuMore(false);
+    setCreateMenu(false);
+    setMenuPos(null);
+  };
+
   useEffect(() => {
     if (!actionMenu && !createMenu) return;
     const onPointer = (event: MouseEvent) => {
@@ -206,14 +224,55 @@ const AltFormList = ({
         menuRef.current &&
         !menuRef.current.contains(event.target as Node)
       ) {
-        setActionMenu(null);
-        setMenuMore(false);
-        setCreateMenu(false);
+        closeMenus();
       }
     };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      const trigger = actionMenu ? menuTriggerRef.current : null;
+      closeMenus();
+      trigger?.focus();
+    };
+    const onScroll = (event: Event) => {
+      if (actionMenuRef.current?.contains(event.target as Node)) return;
+      if (actionMenu) closeMenus();
+    };
     document.addEventListener("mousedown", onPointer);
-    return () => document.removeEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", closeMenus);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", closeMenus);
+    };
   }, [actionMenu, createMenu]);
+
+  // 메뉴 실제 크기를 재서 버튼 바로 아래(공간이 없으면 위)에 붙인다.
+  useLayoutEffect(() => {
+    const el = actionMenuRef.current;
+    const trigger = menuTriggerRef.current;
+    if (!actionMenu || !el || !trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const edge = 8;
+    const gap = 4;
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    const left = Math.max(
+      edge,
+      Math.min(rect.right - width, window.innerWidth - width - edge)
+    );
+    const below = rect.bottom + gap;
+    const top =
+      below + height <= window.innerHeight - edge
+        ? below
+        : Math.max(edge, rect.top - gap - height);
+    setMenuPos((prev) =>
+      prev && prev.top === top && prev.left === left ? prev : { top, left }
+    );
+  }, [actionMenu, menuMore]);
 
   // 채점 대기(학교 할 일과 동일 소스) — 이 보드분만 표시
   useEffect(() => {
@@ -584,60 +643,32 @@ const AltFormList = ({
       ? "card"
       : "list";
 
-  const renderProgress = (form: TAltForm, where: "phone" | "card" | "list") => {
+  const renderProgress = (form: TAltForm) => {
     const bar = submissionProgress(form.responseCount, progressDenom);
     if (!bar) return null;
-    const width = `${Math.round(bar.ratio * 100)}%`;
-    const track = (
-      <div className={style.actBar} aria-hidden>
-        <i style={{ width, background: bar.color }} />
-      </div>
-    );
-    if (where === "phone") {
-      return (
-        <div className={style.actPg}>
-          <div className={style.actNum}>
-            <span>제출</span>
-            {bar.count}
-          </div>
-          {track}
-        </div>
-      );
-    }
-    if (where === "list") {
-      return (
-        <div className={style.actLineProg}>
-          {track}
-          <span>
-            {bar.denom ? (
-              <>
-                <b>{bar.count}</b>/{bar.denom} 제출
-              </>
-            ) : (
-              <>
-                제출 <b>{bar.count}</b>
-              </>
-            )}
-          </span>
-        </div>
-      );
-    }
     return (
-      <div className={style.actPg}>
-        {track}
+      <div className={style.actProg}>
+        <div className={style.actBar} aria-hidden>
+          <i style={{ width: `${Math.round(bar.ratio * 100)}%` }} />
+        </div>
         <span>
-          {bar.denom ? (
-            <>
-              <b>{bar.count}</b>/{bar.denom}
-            </>
-          ) : (
-            <>
-              제출 <b>{bar.count}</b>
-            </>
-          )}
+          제출 <b>{bar.count}</b>
+          {bar.denom ? `/${bar.denom}` : ""}
         </span>
       </div>
     );
+  };
+
+  const openActionMenu = (formId: string, trigger: HTMLButtonElement) => {
+    setMenuMore(false);
+    setCreateMenu(false);
+    if (actionMenu === formId) {
+      closeMenus();
+      return;
+    }
+    menuTriggerRef.current = trigger;
+    setMenuPos(null);
+    setActionMenu(formId);
   };
 
   const renderActivityCard = (form: TAltForm) => {
@@ -661,7 +692,9 @@ const AltFormList = ({
     const face = activityFace(form);
     const status = activityStatusFace(form);
     const pinned = pinnedIds.has(form._id);
-    const when = formatActivityWhen(form);
+    const when =
+      formatActivityWhen(form) || formatUpdatedDay(form.updatedAt) || "마감 없음";
+    const isDraftLike = !!form.isDraft || form.appStatus === "draft";
 
     const openEdit = () => {
       if (isApp) (onEditApp || onFormClick)(form);
@@ -680,7 +713,7 @@ const AltFormList = ({
           ? `응답 보기 ${form.responseCount}`
           : "응답 보기"
       : isApp
-        ? form.isDraft || form.appStatus === "draft"
+        ? isDraftLike
           ? "편집"
           : "열기"
         : showRespond
@@ -690,50 +723,32 @@ const AltFormList = ({
             : "";
     const runPrimary = () => {
       if (showSheet) onOpenSheet!(form._id);
-      else if (isApp && (form.isDraft || form.appStatus === "draft") && canEditForm)
-        openEdit();
+      else if (isApp && isDraftLike && canEditForm) openEdit();
       else if (isApp) onFormClick(form);
       else if (showRespond) onRespondForm(form._id);
       else if (canEditForm) openEdit();
     };
-    const primarySolid =
-      layout === "phone" &&
-      (primaryLabel.startsWith("응답 보기") || primaryLabel === "응답하기") &&
-      period === "open" &&
-      !form.mySubmitted;
 
-    const statusClass =
-      status.kind === "draft"
-        ? style.stDraft
-        : status.kind === "end"
-          ? style.stEnd
-          : status.kind === "soon"
-            ? style.stSoon
-            : style.stLive;
-
-    const tile = (
+    const menuOpen = actionMenu === form._id;
+    const menu = menuOpen && (
       <div
-        className={`${style.actTile} ${isApp ? style.actTileApp : ""}`}
-        style={{ background: face.tileBg, color: face.tileColor }}
-      >
-        <ActivityGlyph name={face.icon} size={18} />
-      </div>
-    );
-
-    const menu = actionMenu === form._id && (
-      <div
+        ref={actionMenuRef}
         className={style.actMenu}
         role="menu"
-        style={menuAnchor ? { position: "fixed", top: menuAnchor.top, left: menuAnchor.left, right: "auto", bottom: "auto" } : undefined}
+        style={{
+          top: menuPos?.top ?? 0,
+          left: menuPos?.left ?? 0,
+          visibility: menuPos ? "visible" : "hidden",
+        }}
+        onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
-          className={pinned ? style.actMenuDanger : undefined}
+          role="menuitem"
           title="나에게만 적용돼요. 다른 사람에게는 바뀌지 않아요."
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={() => {
             handleTogglePin(form);
-            setActionMenu(null);
+            closeMenus();
           }}
         >
           <ActivityGlyph name="pin" />
@@ -742,10 +757,10 @@ const AltFormList = ({
         {canEditForm && (
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
+            role="menuitem"
+            onClick={() => {
               openEdit();
-              setActionMenu(null);
+              closeMenus();
             }}
           >
             <ActivityGlyph name="edit" />
@@ -754,10 +769,10 @@ const AltFormList = ({
         )}
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
+          role="menuitem"
+          onClick={() => {
             openView();
-            setActionMenu(null);
+            closeMenus();
           }}
         >
           <ActivityGlyph name="eye" />
@@ -766,11 +781,11 @@ const AltFormList = ({
         {canEditForm && (
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
+            role="menuitem"
+            onClick={() => {
               if (isApp) (onEditApp || onFormClick)(form, "settings");
               else onFormClick(form);
-              setActionMenu(null);
+              closeMenus();
             }}
           >
             <ActivityGlyph name="settings" />
@@ -781,10 +796,9 @@ const AltFormList = ({
         {!menuMore ? (
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setMenuMore(true);
-            }}
+            role="menuitem"
+            aria-expanded={false}
+            onClick={() => setMenuMore(true)}
           >
             <ActivityGlyph name="more" />
             더보기
@@ -794,46 +808,49 @@ const AltFormList = ({
             {showRespond && (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
+                role="menuitem"
+                onClick={() => {
                   onRespondForm(form._id);
-                  setActionMenu(null);
+                  closeMenus();
                 }}
               >
+                <ActivityGlyph name="edit" />
                 응답 작성
               </button>
             )}
             {showMyResponses && (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
+                role="menuitem"
+                onClick={() => {
                   onViewMyResponses?.(form._id);
-                  setActionMenu(null);
+                  closeMenus();
                 }}
               >
+                <ActivityGlyph name="eye" />
                 내 응답 보기
               </button>
             )}
             {showSheet && (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
+                role="menuitem"
+                onClick={() => {
                   onOpenSheet!(form._id);
-                  setActionMenu(null);
+                  closeMenus();
                 }}
               >
+                <ActivityGlyph name="list" />
                 기록 보기
               </button>
             )}
             {showManageMenu && onCopyFormLink && form.kind !== "app" && (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
+                role="menuitem"
+                onClick={() => {
                   onCopyFormLink(form._id);
-                  setActionMenu(null);
+                  closeMenus();
                 }}
               >
                 <ActivityGlyph name="link" />
@@ -843,21 +860,18 @@ const AltFormList = ({
             {showManageMenu && form.kind !== "app" && (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleExport(form._id);
-                }}
+                role="menuitem"
+                onClick={() => handleExport(form._id)}
               >
+                <ActivityGlyph name="upload" />
                 다운로드
               </button>
             )}
             {showManageMenu && (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDuplicate(form._id);
-                }}
+                role="menuitem"
+                onClick={() => handleDuplicate(form._id)}
               >
                 <ActivityGlyph name="copy" />
                 복제
@@ -866,12 +880,13 @@ const AltFormList = ({
             {showManageMenu && hasPreRegFields(form) && (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
+                role="menuitem"
+                onClick={() => {
                   setComboForm(form);
-                  setActionMenu(null);
+                  closeMenus();
                 }}
               >
+                <ActivityGlyph name="spark" />
                 조합 생성
               </button>
             )}
@@ -880,9 +895,9 @@ const AltFormList = ({
                 <>
                   <button
                     type="button"
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      setActionMenu(null);
+                    role="menuitem"
+                    onClick={async () => {
+                      closeMenus();
                       try {
                         await AltFormAPI.UAltForm({
                           params: { _id: form._id },
@@ -894,15 +909,17 @@ const AltFormList = ({
                       }
                     }}
                   >
+                    <ActivityGlyph name="eye" />
                     공개
                   </button>
+                  <hr />
                   <button
                     type="button"
+                    role="menuitem"
                     className={style.actMenuDanger}
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={() => {
                       setDeleteForm(form);
-                      setActionMenu(null);
+                      closeMenus();
                     }}
                   >
                     <ActivityGlyph name="trash" />
@@ -912,9 +929,9 @@ const AltFormList = ({
               ) : (
                 <button
                   type="button"
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    setActionMenu(null);
+                  role="menuitem"
+                  onClick={async () => {
+                    closeMenus();
                     try {
                       await AltFormAPI.UAltForm({
                         params: { _id: form._id },
@@ -926,6 +943,7 @@ const AltFormList = ({
                     }
                   }}
                 >
+                  <ActivityGlyph name="eye" />
                   비공개로
                 </button>
               ))}
@@ -937,56 +955,50 @@ const AltFormList = ({
     const moreBtn = (
       <div
         className={style.menuWrap}
-        ref={actionMenu === form._id ? menuRef : undefined}
+        ref={menuOpen ? menuRef : undefined}
       >
         <button
           type="button"
-          className={layout === "card" ? style.moreBtn : style.moreBtn}
+          className={style.moreBtn}
           title="더보기"
           aria-label="더보기"
-          aria-expanded={actionMenu === form._id}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
           onClick={(e) => {
             e.stopPropagation();
-            setMenuMore(false);
-            setCreateMenu(false);
-            if (actionMenu === form._id) {
-              setActionMenu(null);
-              setMenuAnchor(null);
-              return;
-            }
-            const rect = e.currentTarget.getBoundingClientRect();
-            const menuWidth = 200;
-            const menuHeight = 260;
-            const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
-            const below = rect.bottom + 6;
-            const top = below + menuHeight > window.innerHeight - 8
-              ? Math.max(8, rect.top - menuHeight - 6)
-              : below;
-            setMenuAnchor({ top, left });
-            setActionMenu(form._id);
+            openActionMenu(form._id, e.currentTarget);
           }}
         >
-          <ActivityGlyph name="more" />
+          <ActivityGlyph name="more" size={18} />
         </button>
         {menu}
       </div>
     );
 
-    const metaBits: ReactNode[] = [];
-    if (layout !== "card") {
-      metaBits.push(
-        <span key="st" className={`${style.st} ${statusClass}`}>
-          {status.label}
-        </span>
-      );
-    }
+    const badges = (
+      <>
+        <span className={style.badge}>{face.tag}</span>
+        <span className={style.badge}>{status.label}</span>
+        {chip && (
+          <span
+            className={`${style.badge} ${
+              chip.tone === "cool" ? "" : style.badgeUrgent
+            }`}
+          >
+            {chip.text}
+          </span>
+        )}
+      </>
+    );
+
+    const metaBits: ReactNode[] = [<span key="when">{when}</span>];
     if (hasDrafts && period === "open" && !isDirect) {
       metaBits.push(
         onViewDrafts ? (
           <button
             key="draft"
             type="button"
-            className={style.formCardHintBtn}
+            className={style.metaLink}
             onClick={(e) => {
               e.stopPropagation();
               onViewDrafts(form._id);
@@ -1014,12 +1026,31 @@ const AltFormList = ({
     if (isApp && form.appStatus === "open") {
       metaBits.push(<span key="live">실시간</span>);
     }
-    if ((form.isDraft || form.appStatus === "draft") && (form.responseCount ?? 0) === 0) {
+    if (isDraftLike && (form.responseCount ?? 0) === 0) {
       metaBits.push(<span key="hidden">학생에게 안 보여요</span>);
     }
     if (isApp && form.appPublic) {
       metaBits.push(<span key="pub">외부 공개</span>);
     }
+
+    const pinIcon = pinned && (
+      <span className={style.pinMark} title="내 목록에 고정됨">
+        <ActivityGlyph name="pin" size={14} />
+      </span>
+    );
+
+    const primaryButton = primaryLabel && (
+      <Button
+        type="ghost"
+        className={style.ghostBtn}
+        onClick={(e: { stopPropagation: () => void }) => {
+          e.stopPropagation();
+          runPrimary();
+        }}
+      >
+        {primaryLabel}
+      </Button>
+    );
 
     if (layout === "card") {
       return (
@@ -1029,68 +1060,28 @@ const AltFormList = ({
           onClick={runPrimary}
           role="button"
           tabIndex={0}
+          aria-label={`${form.title} ${primaryLabel}`.trim()}
           onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return;
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               runPrimary();
             }
           }}
         >
-          <div
-            className={style.actCover}
-            style={{
-              background: face.cover,
-              borderBottom: face.saturated ? undefined : "1px solid #f0f0f0",
-            }}
-          >
-            <div
-              className={style.actCoverBig}
-              style={{
-                background: face.saturated ? "rgba(255,255,255,.9)" : face.tileBg,
-                color: face.saturated ? "#000" : face.tileColor,
-                boxShadow: face.saturated
-                  ? "0 2px 6px rgba(0,0,0,.08)"
-                  : "none",
-              }}
-            >
-              <ActivityGlyph name={face.icon} size={24} />
-            </div>
-            {isApp ? (
-              <span className={style.actCoverTag}>앱</span>
-            ) : (
-              <span className={style.actCoverKind}>{face.tag}</span>
-            )}
+          <div className={style.actCardTop}>
+            <span className={style.actTile}>
+              <ActivityGlyph name={face.icon} size={18} />
+            </span>
+            {moreBtn}
           </div>
-          <div className={style.actCardBody}>
-            <b>{form.title}</b>
-            <div className={style.actCardMeta}>
-              {when || formatUpdatedDay(form.updatedAt) || "마감 없음"}
-              {isApp && form.appStatus === "open" && <span>실시간</span>}
-              {(form.isDraft || form.appStatus === "draft") && (form.responseCount ?? 0) === 0 && (
-                <span>학생에게 안 보여요</span>
-              )}
-              {chip && (
-                <span
-                  className={`${style.dday} ${
-                    chip.tone === "hot"
-                      ? style.ddayHot
-                      : chip.tone === "mid"
-                        ? style.ddayMid
-                        : style.ddayCool
-                  }`}
-                >
-                  {chip.text}
-                </span>
-              )}
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <span className={`${style.st} ${statusClass}`}>{status.label}</span>
-            </div>
-            <div className={style.actCardFoot}>
-              <div>{renderProgress(form, "card")}</div>
-              {moreBtn}
-            </div>
+          <div className={style.actLineTitle}>
+            <b className={style.actCardTitle}>{form.title}</b>
+            {pinIcon}
           </div>
+          <div className={style.actMeta}>{metaBits}</div>
+          <div className={style.actBadges}>{badges}</div>
+          <div className={style.actCardFoot}>{renderProgress(form)}</div>
         </div>
       );
     }
@@ -1098,101 +1089,64 @@ const AltFormList = ({
     if (layout === "list") {
       return (
         <div key={form._id} className={style.actLine}>
-          {tile}
+          <span className={style.actTile}>
+            <ActivityGlyph name={face.icon} size={18} />
+          </span>
           <div className={style.actLineMain}>
-            <b>
-              {form.title}{" "}
-              {isApp ? (
-                <span className={style.appTag}>앱</span>
-              ) : (
-                <span className={style.kindTag}>{face.tag}</span>
-              )}
-              {pinned && (
-                <span className={style.pinMark} style={{ marginLeft: 6 }}>
-                  <ActivityGlyph name="pin" size={10} />
-                </span>
-              )}
-            </b>
-            <div className={style.actLineMeta}>
-              {when || formatUpdatedDay(form.updatedAt) || "마감 없음"}
-              {isApp && form.appStatus === "open" && <span>실시간</span>}
+            <div className={style.actLineTitle}>
+              <b>{form.title}</b>
+              <span className={style.badge}>{face.tag}</span>
               {chip && (
                 <span
-                  className={`${style.dday} ${
-                    chip.tone === "hot"
-                      ? style.ddayHot
-                      : chip.tone === "mid"
-                        ? style.ddayMid
-                        : style.ddayCool
+                  className={`${style.badge} ${
+                    chip.tone === "cool" ? "" : style.badgeUrgent
                   }`}
                 >
                   {chip.text}
                 </span>
               )}
+              {pinIcon}
             </div>
+            <div className={style.actMeta}>{metaBits}</div>
           </div>
-          <div className={style.actLineStatus}>
-            <span className={`${style.st} ${statusClass}`}>{status.label}</span>
+          <div>
+            <span className={style.badge}>{status.label}</span>
           </div>
-          {renderProgress(form, "list")}
+          <div>{renderProgress(form)}</div>
           <div className={style.actLineActs}>
-            {primaryLabel && (
-              <button
-                type="button"
-                className={style.ghostBtn}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  runPrimary();
-                }}
-              >
-                {primaryLabel}
-              </button>
-            )}
+            {primaryButton}
             {moreBtn}
           </div>
         </div>
       );
     }
 
+    const progress = renderProgress(form);
     return (
       <div key={form._id} className={style.actRow}>
         <div className={style.actRowTop}>
-          {tile}
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <span className={style.actTile}>
+            <ActivityGlyph name={face.icon} size={18} />
+          </span>
+          <div className={style.actRowMain}>
             <div className={style.actTitle}>
-              {form.title}
-              {isApp && <span className={style.appTag}>앱</span>}
-              {pinned && (
-                <span className={style.pinMark}>
-                  <ActivityGlyph name="pin" size={10} />
-                  고정
-                </span>
-              )}
+              <b>{form.title}</b>
+              {pinIcon}
             </div>
-            <div className={style.actSub}>{metaBits}</div>
+            <div className={style.actBadges}>{badges}</div>
+            <div className={style.actMeta}>{metaBits}</div>
           </div>
         </div>
         <div className={style.actFoot}>
-          {renderProgress(form, "phone")}
-          {primaryLabel && (
-            <button
-              type="button"
-              className={primarySolid ? style.priBtn : style.ghostBtn}
-              onClick={(e) => {
-                e.stopPropagation();
-                runPrimary();
-              }}
-            >
-              {primaryLabel}
-            </button>
-          )}
+          {progress || <span className={style.actSpacer} />}
+          {primaryButton}
           {moreBtn}
         </div>
       </div>
     );
   };
 
-  const chipLabel = (value: string, compact: boolean) => {
+  const chipLabel = (value: string) => {
     if (value === "open") return "진행 중";
     if (value === "draft") return "초안";
     if (value === "submitted") return "제출완료";
@@ -1208,54 +1162,142 @@ const AltFormList = ({
     return formMatchesKeyword(form, activityKeyword);
   }).length;
 
-  const renderChips = (compact: boolean) => {
-    const order = compact
-      ? (["todo", "open", "submitted", "closed", "scheduled", "draft", "direct"] as const)
-      : (["open", "draft", "closed", "submitted", "scheduled", "todo", "direct"] as const);
-    return (
-      <div
-        className={`${style.actChips} ${compact ? style.phoneOnly : ""}`}
-        role="radiogroup"
-        aria-label="활동 보기"
+  const chips = (
+    <div className={style.actChips} role="group" aria-label="활동 보기">
+      <button
+        type="button"
+        className={style.actChip}
+        aria-pressed={!viewFilter}
+        onClick={() => setViewFilter("")}
       >
-        <button
-          type="button"
-          className={`${style.actChip} ${!viewFilter ? style.actChipOn : ""}`}
-          aria-pressed={!viewFilter}
-          onClick={() => setViewFilter("")}
-        >
-          전체{!compact && <i>{allCount}</i>}
-        </button>
-        {order.map((value) => {
-          const count = viewCounts[value] || 0;
-          if (count <= 0) return null;
-          const active = viewFilter === value;
-          const tone =
-            compact && !active
-              ? value === "todo"
-                ? style.actChipTodo
-                : value === "open"
-                  ? style.actChipLive
-                  : value === "submitted"
-                    ? style.actChipDone
-                    : ""
-              : "";
-          return (
-            <button
-              key={value}
-              type="button"
-              className={`${style.actChip} ${tone} ${active ? style.actChipOn : ""}`}
-              aria-pressed={active}
-              onClick={() => setViewFilter(value)}
-            >
-              {chipLabel(value, compact)}
-              {compact ? ` ${count}` : <i>{count}</i>}
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
+        전체 <i>{allCount}</i>
+      </button>
+      {(
+        [
+          "todo",
+          "open",
+          "submitted",
+          "closed",
+          "scheduled",
+          "draft",
+          "direct",
+        ] as const
+      ).map((value) => {
+        const count = viewCounts[value] || 0;
+        if (count <= 0) return null;
+        return (
+          <button
+            key={value}
+            type="button"
+            className={style.actChip}
+            aria-pressed={viewFilter === value}
+            onClick={() => setViewFilter(value)}
+          >
+            {chipLabel(value)} <i>{count}</i>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const searchField = (
+    <label className={style.actSearch}>
+      <ActivityGlyph name="search" size={16} />
+      <input
+        type="search"
+        placeholder="활동 검색 (제목, 설명)"
+        aria-label="활동 검색"
+        value={activityKeyword}
+        onChange={(e) => setActivityKeyword(e.target.value)}
+      />
+    </label>
+  );
+
+  const typeOptions = (
+    <>
+      <option value="">전체</option>
+      <option value="app">앱</option>
+      <option value="quiz">퀴즈</option>
+      <option value="assessment">평가</option>
+      <option value="form">양식</option>
+    </>
+  );
+
+  const sortField = (
+    <label className={style.actSelect}>
+      <select
+        aria-label="활동 정렬"
+        value={activityListSort}
+        onChange={(e) =>
+          handleActivityListSortChange(e.target.value as TActivityListSort)
+        }
+      >
+        <option value="default">기본 정렬</option>
+        <option value="title">이름순</option>
+        <option value="updatedAt">최근 수정순</option>
+        <option value="createdAt">생성일순</option>
+        <option value="closeAt">마감 임박순</option>
+        <option value="openAt">시작일순</option>
+      </select>
+      <ActivityGlyph name="chevron" size={14} />
+    </label>
+  );
+
+  const createButton = canManage && (
+    <div className={style.menuWrap} ref={createMenu ? menuRef : undefined}>
+      <Button
+        className={style.primaryBtn}
+        ariaLabel="만들기"
+        onClick={() => {
+          setActionMenu(null);
+          setCreateMenu((open) => !open);
+        }}
+      >
+        <>
+          <ActivityGlyph name="plus" size={16} />
+          만들기
+          <ActivityGlyph name="chevron" size={14} />
+        </>
+      </Button>
+      {createMenu && (
+        <div className={style.createMenu} role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setCreateMenu(false);
+              setAppDraft({ prompt: "" });
+            }}
+          >
+            <ActivityGlyph name="spark" />
+            앱 만들기
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setCreateMenu(false);
+              onCreateForm();
+            }}
+          >
+            <ActivityGlyph name="plus" />
+            양식 만들기
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setCreateMenu(false);
+              importRef.current?.click();
+            }}
+          >
+            <ActivityGlyph name="upload" />
+            가져오기
+          </button>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className={style.formList}>
@@ -1274,95 +1316,41 @@ const AltFormList = ({
             item.pendingCount ??
             (item.progress ? Number(item.progress) : 0);
           return (
-            <div
+            <NowCard
               key={`grade_${item.formId}`}
-              className={style.nowCard}
-              title="채점하기"
-              onClick={() => onOpenSheet?.(item.formId)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onOpenSheet?.(item.formId);
-                }
-              }}
-            >
-              <div
-                className={style.nowTile}
-                style={{ background: "#d488061a", color: "#d48806" }}
-              >
-                <ActivityGlyph name="edit" size={18} />
-              </div>
-              <div className={style.nowBody}>
-                <div className={style.nowKicker} style={{ color: "#d48806" }}>
-                  채점 대기{pending > 0 ? ` ${pending}건` : ""}
-                </div>
-                <b className={style.nowTitle}>{item.formTitle}</b>
-                <div className={style.nowDoc}>채점이 필요한 제출이 있어요</div>
-                <div className={style.nowFoot}>
-                  <span />
-                  <button
-                    type="button"
-                    className={style.ghostBtn}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenSheet?.(item.formId);
-                    }}
-                  >
-                    채점하기
-                  </button>
-                </div>
-              </div>
-            </div>
+              icon="edit"
+              kicker={`채점 대기${pending > 0 ? ` ${pending}건` : ""}`}
+              title={item.formTitle}
+              doc="채점이 필요한 제출이 있어요"
+              actionLabel="채점하기"
+              cardTitle="채점하기"
+              onOpen={() => onOpenSheet?.(item.formId)}
+            />
           );
         })}
         unsubmittedCount={filteredTodoUnsubmitted.length}
         unsubmittedCards={filteredTodoUnsubmitted.map((form) => {
           const chip = deadlineChip(getEffectiveTodoCloseAtLocal(form));
-          const hot = chip?.tone === "hot";
-          const color = hot ? "#cf1322" : "#d48806";
           const open = () =>
             form.kind === "app" ? onFormClick(form) : onRespondForm(form._id);
           return (
-            <div
+            <NowCard
               key={`todo_${form._id}`}
-              className={style.nowCard}
-              onClick={open}
-              role="button"
-              tabIndex={0}
-            >
-              <div
-                className={style.nowTile}
-                style={{ background: `${color}1a`, color }}
-              >
-                <ActivityGlyph name="quiz" size={18} />
-              </div>
-              <div className={style.nowBody}>
-                <div className={style.nowKicker} style={{ color }}>
-                  {chip?.text === "오늘"
-                    ? "오늘 마감"
-                    : chip
-                      ? `${chip.text} 마감`
-                      : "제출 필요"}
-                </div>
-                <b className={style.nowTitle}>{form.title}</b>
-                <div className={style.nowDoc}>아직 내지 않았어요</div>
-                <div className={style.nowFoot}>
-                  <span />
-                  <button
-                    type="button"
-                    className={hot ? style.priBtn : style.ghostBtn}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      open();
-                    }}
-                  >
-                    {form.kind === "app" ? "열기" : "응답하기"}
-                  </button>
-                </div>
-              </div>
-            </div>
+              icon={activityFace(form).icon}
+              kicker={
+                chip?.text === "오늘"
+                  ? "오늘 마감"
+                  : chip
+                    ? `${chip.text} 마감`
+                    : "제출 필요"
+              }
+              urgent={!!chip && chip.tone !== "cool"}
+              title={form.title}
+              doc="아직 내지 않았어요"
+              meta={formatActivityWhen(form)}
+              actionLabel={form.kind === "app" ? "열기" : "응답하기"}
+              onOpen={open}
+            />
           );
         })}
         onOpenHandled={() => {
@@ -1381,279 +1369,133 @@ const AltFormList = ({
       {!approvalsSettled ? (
         <div className={style.emptyState}>불러오는 중...</div>
       ) : showActivity ? (
-      <section className={style.actSection}>
-        <div className={`${style.actHead} ${style.phoneOnly}`}>
-          <h2>
-            활동 <span className={style.cnt}>{filteredActivityForms.length}</span>
-          </h2>
-          <span className={style.actStat}>
-            제출완료 <b>{submitStats.done}</b>
-          </span>
-          {manageStats && (
-            <span className={style.actStat}>
-              총 응답 <b>{manageStats.responseSum}</b>
-            </span>
-          )}
-          <div className={style.actTools}>
-            <button
-              type="button"
-              className={style.actIconBtn}
-              title="유형"
-              aria-pressed={typeMenu}
-              onClick={() => setTypeMenu((open) => !open)}
-            >
-              <ActivityGlyph name="filter" />
-            </button>
-            {canManage && (
-              <>
-                <button
-                  type="button"
-                  className={style.actAppBtn}
-                  aria-label="앱 만들기"
-                  onClick={() => setAppDraft({ prompt: "" })}
+        <section className={style.actSection} aria-label="활동">
+          {phone ? (
+            <>
+              <div className={style.actHead}>
+                <div className={style.actHeadText}>
+                  <h2>
+                    활동
+                    <span className={style.cnt}>
+                      {filteredActivityForms.length}
+                    </span>
+                  </h2>
+                  <span className={style.actStats}>
+                    제출완료 <b>{submitStats.done}</b>
+                    {manageStats && (
+                      <>
+                        {" · "}총 응답 <b>{manageStats.responseSum}</b>
+                      </>
+                    )}
+                  </span>
+                </div>
+                {createButton}
+              </div>
+              <div className={style.actTool}>
+                {searchField}
+                <label
+                  className={`${style.actSelect} ${style.actSelectIcon} ${
+                    typeFilter ? style.actSelectOn : ""
+                  }`}
+                  title="유형"
                 >
-                  <ActivityGlyph name="spark" size={13} />
-                  앱 만들기
-                </button>
-                <button
-                  type="button"
-                  className={style.actIconBtn}
-                  title="양식 만들기"
-                  aria-label="양식 만들기"
-                  onClick={onCreateForm}
+                  <ActivityGlyph name="filter" size={18} />
+                  <select
+                    aria-label="활동 유형"
+                    value={typeFilter}
+                    onChange={(e) =>
+                      setTypeFilter(e.target.value as typeof typeFilter)
+                    }
+                  >
+                    {typeOptions}
+                  </select>
+                </label>
+                {sortField}
+              </div>
+              {chips}
+            </>
+          ) : (
+            <div className={style.actTool}>
+              {searchField}
+              {chips}
+              <div className={style.actToolTail}>
+                <label
+                  className={`${style.actSelect} ${
+                    typeFilter ? style.actSelectOn : ""
+                  }`}
                 >
-                  <ActivityGlyph name="plus" />
-                </button>
-                <button
-                  type="button"
-                  className={style.actIconBtn}
-                  title="JSON 가져오기"
-                  onClick={() => importRef.current?.click()}
-                >
-                  <ActivityGlyph name="upload" />
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-        <div className={`${style.actSearchRow} ${style.phoneOnly}`}>
-          <label className={style.actSearch}>
-            <ActivityGlyph name="search" size={15} />
-            <input
-              type="search"
-              placeholder="활동 검색 (제목, 설명)"
-              value={activityKeyword}
-              onChange={(e) => setActivityKeyword(e.target.value)}
-            />
-          </label>
-          <label className={style.actSelect}>
-            <em>정렬</em>
-            <select
-              aria-label="활동 정렬"
-              value={activityListSort}
-              onChange={(e) =>
-                handleActivityListSortChange(e.target.value as TActivityListSort)
-              }
-            >
-              <option value="default">기본 정렬</option>
-              <option value="title">이름순</option>
-              <option value="updatedAt">최근 수정순</option>
-              <option value="createdAt">생성일순</option>
-              <option value="closeAt">마감 임박순</option>
-              <option value="openAt">시작일순</option>
-            </select>
-            <ActivityGlyph name="chevron" size={14} />
-          </label>
-        </div>
-        {renderChips(true)}
-        {typeMenu && phone && (
-          <div className={style.actMenu} style={{ position: "relative", width: 160, margin: "0 0 8px auto" }}>
-            {(
-              [
-                ["", "전체"],
-                ["app", "앱"],
-                ["quiz", "퀴즈"],
-                ["assessment", "평가"],
-                ["form", "양식"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value || "all"}
-                type="button"
-                onClick={() => {
-                  setTypeFilter(value);
-                  setTypeMenu(false);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className={`${style.actTool} ${style.desktopOnly}`}>
-          <label className={style.actSearch}>
-            <ActivityGlyph name="search" size={15} />
-            <input
-              type="search"
-              placeholder="활동 검색 (제목, 설명)"
-              value={activityKeyword}
-              onChange={(e) => setActivityKeyword(e.target.value)}
-            />
-          </label>
-          {renderChips(false)}
-          <div className={style.actToolTail}>
-            <label className={style.actGhost}>
-              <ActivityGlyph name="filter" size={15} />
-              유형:{" "}
-              <select
-                aria-label="활동 유형"
-                value={typeFilter}
-                onChange={(e) =>
-                  setTypeFilter(e.target.value as typeof typeFilter)
-                }
-              >
-                <option value="">전체</option>
-                <option value="app">앱</option>
-                <option value="quiz">퀴즈</option>
-                <option value="assessment">평가</option>
-                <option value="form">양식</option>
-              </select>
-              <ActivityGlyph name="chevron" size={13} />
-            </label>
-            <label className={style.actGhost}>
-              <ActivityGlyph name="sort" size={15} />
-              <select
-                aria-label="활동 정렬"
-                value={activityListSort}
-                onChange={(e) =>
-                  handleActivityListSortChange(
-                    e.target.value as TActivityListSort
-                  )
-                }
-              >
-                <option value="default">기본 정렬</option>
-                <option value="title">이름순</option>
-                <option value="updatedAt">최근 수정순</option>
-                <option value="createdAt">생성일순</option>
-                <option value="closeAt">마감 임박순</option>
-                <option value="openAt">시작일순</option>
-              </select>
-            </label>
-            <div className={style.actSeg} role="group" aria-label="보기">
-              <button
-                type="button"
-                className={!cardView ? style.on : ""}
-                onClick={() => setCardView(false)}
-              >
-                <ActivityGlyph name="list" size={15} /> 목록
-              </button>
-              <button
-                type="button"
-                className={cardView ? style.on : ""}
-                onClick={() => setCardView(true)}
-              >
-                <ActivityGlyph name="grid" size={15} /> 카드
-              </button>
+                  <select
+                    aria-label="활동 유형"
+                    value={typeFilter}
+                    onChange={(e) =>
+                      setTypeFilter(e.target.value as typeof typeFilter)
+                    }
+                  >
+                    <option value="">유형 전체</option>
+                    <option value="app">앱</option>
+                    <option value="quiz">퀴즈</option>
+                    <option value="assessment">평가</option>
+                    <option value="form">양식</option>
+                  </select>
+                  <ActivityGlyph name="chevron" size={14} />
+                </label>
+                {sortField}
+                <div className={style.actSeg} role="group" aria-label="보기">
+                  <button
+                    type="button"
+                    aria-pressed={!cardView}
+                    onClick={() => setCardView(false)}
+                  >
+                    <ActivityGlyph name="list" size={16} /> 목록
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={cardView}
+                    onClick={() => setCardView(true)}
+                  >
+                    <ActivityGlyph name="grid" size={16} /> 카드
+                  </button>
+                </div>
+                {createButton}
+              </div>
             </div>
-            {canManage && (
-              <>
-                <div className={style.actSplit} ref={createMenu ? menuRef : undefined}>
-                  <button
-                    type="button"
-                    className={style.actCreate}
-                    onClick={() => {
-                      setActionMenu(null);
-                      setCreateMenu((open) => !open);
-                    }}
-                  >
-                    <ActivityGlyph name="plus" size={15} /> 만들기
-                  </button>
-                  <button
-                    type="button"
-                    className={style.actCaret}
-                    aria-label="만들기 더보기"
-                    onClick={() => {
-                      setActionMenu(null);
-                      setCreateMenu((v) => !v);
-                    }}
-                  >
-                    <ActivityGlyph name="chevron" size={14} />
-                  </button>
-                  {createMenu && (
-                    <div className={style.actMenu} style={{ top: "calc(100% + 6px)", bottom: "auto" }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCreateMenu(false);
-                          setAppDraft({ prompt: "" });
-                        }}
-                      >
-                        <ActivityGlyph name="spark" />
-                        앱 만들기
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCreateMenu(false);
-                          onCreateForm();
-                        }}
-                      >
-                        <ActivityGlyph name="plus" />
-                        양식 만들기
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCreateMenu(false);
-                          importRef.current?.click();
-                        }}
-                      >
-                        <ActivityGlyph name="upload" />
-                        가져오기
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-        <input
-          ref={importRef}
-          type="file"
-          accept=".json"
-          style={{ display: "none" }}
-          onChange={handleImport}
-        />
-        {filteredActivityForms.length === 0 ? (
-          <div className={style.emptyState}>
-            {hasActivityFilters || typeFilter
-              ? "조건에 맞는 활동이 없습니다."
-              : "활동이 없습니다."}
-          </div>
-        ) : layout === "card" ? (
-          <div className={style.actGrid}>
-            {sortedActivityForms.map(renderActivityCard)}
-          </div>
-        ) : layout === "list" ? (
-          <div className={style.actLines}>
-            {sortedActivityForms.map(renderActivityCard)}
-          </div>
-        ) : (
-          <div className={style.actList}>
-            {pinnedActivityForms.length > 0 && (
-              <>
-                <div className={style.pinLab}>
-                  <ActivityGlyph name="pin" size={14} />
-                  고정 · {pinnedActivityForms.length}
-                </div>
-                {pinnedActivityForms.map(renderActivityCard)}
-              </>
-            )}
-            {unpinnedActivityForms.map(renderActivityCard)}
-          </div>
-        )}
-      </section>
+          )}
+          <input
+            ref={importRef}
+            type="file"
+            accept=".json"
+            style={{ display: "none" }}
+            onChange={handleImport}
+          />
+          {filteredActivityForms.length === 0 ? (
+            <div className={style.actEmpty}>
+              {hasActivityFilters || typeFilter
+                ? "조건에 맞는 활동이 없습니다."
+                : "활동이 없습니다."}
+            </div>
+          ) : layout === "card" ? (
+            <div className={style.actGrid}>
+              {sortedActivityForms.map(renderActivityCard)}
+            </div>
+          ) : layout === "list" ? (
+            <div className={style.actLines}>
+              {sortedActivityForms.map(renderActivityCard)}
+            </div>
+          ) : (
+            <div className={style.actList}>
+              {pinnedActivityForms.length > 0 && (
+                <>
+                  <div className={style.pinLab}>
+                    <ActivityGlyph name="pin" size={14} />
+                    고정 · {pinnedActivityForms.length}
+                  </div>
+                  {pinnedActivityForms.map(renderActivityCard)}
+                </>
+              )}
+              {unpinnedActivityForms.map(renderActivityCard)}
+            </div>
+          )}
+        </section>
       ) : null}
 
       {comboForm && (
@@ -1682,6 +1524,7 @@ const AltFormList = ({
             >
               <Button
                 type="ghost"
+                className={style.ghostBtn}
                 onClick={() => setDeleteForm(null)}
                 disabled={isDeleting}
               >
@@ -1689,6 +1532,7 @@ const AltFormList = ({
               </Button>
               <Button
                 type="ghost"
+                className={style.ghostBtn}
                 onClick={handleDeleteConfirm}
                 disabled={isDeleting}
                 style={{ color: "var(--status-error)" }}
@@ -1714,7 +1558,7 @@ const AltFormList = ({
             </div>
             <strong>{deleteForm.title}</strong> 양식을 정말 삭제하시겠습니까?
             <br />
-            <span style={{ color: "var(--text-color-2)", fontSize: 13 }}>
+            <span className={style.deleteNote}>
               연결된 응답·기록 데이터도 함께 삭제됩니다. 이 작업은 되돌릴 수
               없습니다.
             </span>
@@ -1728,10 +1572,11 @@ const AltFormList = ({
             if (!open) setAppDraft(null);
           }}
           closeBtn
-          style={{ maxWidth: "720px", width: "100%" }}
+          style={{ maxWidth: "640px", width: "100%" }}
           footer={
             <Button
               type="solid"
+              className={style.primaryBtn}
               disabled={!appDraft.prompt.trim()}
               onClick={() => {
                 onCreateApp?.({ prompt: appDraft.prompt.trim() });
@@ -1742,39 +1587,23 @@ const AltFormList = ({
             </Button>
           }
         >
-          <div style={{ display: "grid", gap: 12 }}>
-            <strong style={{ fontSize: 18 }}>어떤 앱을 만들고 싶나요?</strong>
+          <div className={style.appPrompt}>
+            <p className={style.appPromptTitle}>어떤 앱을 만들고 싶나요?</p>
             <textarea
+              className={style.appPromptInput}
               aria-label="어떤 앱을 만들고 싶나요?"
               value={appDraft.prompt}
               placeholder="예: 읽은 책과 느낀 점을 남기는 독서 기록장"
               onChange={(event) => setAppDraft({ prompt: event.target.value })}
-              style={{
-                width: "100%",
-                minHeight: 140,
-                borderRadius: 16,
-                padding: 14,
-                font: "inherit",
-                fontSize: 16,
-                resize: "vertical",
-              }}
             />
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <div className={style.actChips}>
               {APP_EXAMPLES.map((example) => (
                 <button
                   key={example.label}
                   type="button"
+                  className={style.actChip}
+                  aria-pressed={appDraft.prompt === example.prompt}
                   onClick={() => setAppDraft({ prompt: example.prompt })}
-                  style={{
-                    borderRadius: 999,
-                    padding: "8px 12px",
-                    cursor: "pointer",
-                    background: "var(--background-color-1)",
-                    color: "var(--text-color-1)",
-                    border: appDraft.prompt === example.prompt
-                      ? "2px solid var(--accent-1)"
-                      : "1px solid var(--border-color)",
-                  }}
                 >
                   {example.label}
                 </button>

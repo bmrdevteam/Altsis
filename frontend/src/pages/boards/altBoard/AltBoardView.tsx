@@ -771,7 +771,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       );
     }
 
-    return <div style={{ paddingTop: 4 }}>{content}</div>;
+    // 문서 탭과 동일한 상단 여백
+    return <div style={{ paddingTop: 20 }}>{content}</div>;
   };
 
   const tabItems: Record<string, React.ReactNode> = {
@@ -833,17 +834,9 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       <Tab
         items={tabItems}
         align="flex-start"
-        variant="board"
         dontUsePaths={embedded}
         defaultTab="활동"
         badges={tabBadges}
-        counts={{
-          활동: forms.length,
-          ...(docsUnreadCount > 0 ? { 문서: docsUnreadCount } : {}),
-          ...(isChatEnabled && chatUnreadCount > 0
-            ? { 채팅: chatUnreadCount }
-            : {}),
-        }}
         onTabChange={handleTabChange}
       />
       {linkCopiedPopup}

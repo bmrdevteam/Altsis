@@ -261,7 +261,6 @@ const BoardPid = () => {
               const students = users.filter((user) => user.role === "student");
               const teachers = users.filter((user) => user.role === "teacher");
               const shown = (students.length ? students : users).slice(0, 5);
-              const colors = ["#ffdc1a", "#0abbee", "#ff614a", "#02c245", "#7e65c1"];
               const labeled = students.length + teachers.length;
               const countLabel =
                 users.length && labeled === users.length
@@ -277,10 +276,6 @@ const BoardPid = () => {
                         <span
                           key={user.user || user.userId || index}
                           className={bStyle.boardAvatar}
-                          style={{
-                            background: colors[index % colors.length],
-                            color: colors[index % colors.length] === "#ffdc1a" || colors[index % colors.length] === "#02c245" ? "#000" : "#fff",
-                          }}
                         >
                           {(user.userName || "?").trim().charAt(0)}
                         </span>

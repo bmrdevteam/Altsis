@@ -32,6 +32,8 @@ export const ActivityGlyph = ({ name, size = 16 }: Props) => {
     strokeWidth: 1.8,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
+    // global.scss의 `svg { fill }` 규칙이 fill 속성을 덮어쓴다.
+    style: { fill: "none", flexShrink: 0 },
     "aria-hidden": true,
   };
   switch (name) {

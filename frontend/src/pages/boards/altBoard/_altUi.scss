@@ -1,0 +1,328 @@
+// 활동 탭·앱 스튜디오가 함께 쓰는 Altsis 화면 규칙.
+// 색은 style/variables.scss 토큰만 쓴다 (라이트·고대비 테마 모두 맞도록).
+
+$phone: 767px;
+$control: 36px;
+$touch: 44px;
+$radius: 4px;
+$radius-card: 8px;
+
+@mixin phone {
+  @media (max-width: $phone) {
+    @content;
+  }
+}
+
+@mixin desktop {
+  @media (min-width: $phone + 1) {
+    @content;
+  }
+}
+
+@mixin hairline($side: null) {
+  @if $side {
+    border-#{$side}: 1px solid var(--border-default-color);
+  } @else {
+    border: 1px solid var(--border-default-color);
+  }
+}
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+@mixin reset-button {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+// Altsis Button(ghost)을 한 줄 높이에 맞춘다.
+@mixin button-size {
+  &[role="button"] {
+    height: $control;
+    gap: 6px;
+    white-space: nowrap;
+    font-weight: 500;
+    flex-shrink: 0;
+    box-sizing: border-box;
+
+    @include phone {
+      height: $touch;
+      padding: 0 16px;
+    }
+  }
+}
+
+@mixin icon-button {
+  @include reset-button;
+  @include focus-ring;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: $control;
+  height: $control;
+  border-radius: $radius;
+  color: var(--accent-3);
+
+  &:hover {
+    background: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+
+  &[aria-expanded="true"],
+  &[aria-pressed="true"] {
+    background: var(--primary-background-color);
+    color: var(--primary-text-color);
+  }
+
+  @include phone {
+    width: $touch;
+    height: $touch;
+  }
+}
+
+@mixin field {
+  box-sizing: border-box;
+  height: $control;
+  border: 1px solid var(--border-default-color);
+  border-radius: $radius;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+
+  &:focus-within,
+  &:focus {
+    outline: none;
+    border-color: var(--primary-color);
+  }
+
+  @include phone {
+    height: $touch;
+  }
+}
+
+// 배지는 한 가지 모양만 쓴다. 급한 마감만 강조한다.
+@mixin badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: $radius;
+  background: var(--component-color);
+  color: var(--accent-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@mixin badge-urgent {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+}
+
+@mixin chip {
+  @include reset-button;
+  @include focus-ring;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 999px;
+  background: var(--background-color);
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+
+  i {
+    font-style: normal;
+    color: var(--accent-4);
+  }
+
+  &[aria-pressed="true"],
+  &[aria-checked="true"] {
+    border-color: transparent;
+    background: var(--primary-background-color);
+    color: var(--primary-text-color);
+    font-weight: 600;
+
+    i {
+      color: inherit;
+    }
+  }
+
+  // 눈에 보이는 높이는 그대로 두고 터치 영역만 44px로 넓힌다.
+  @include phone {
+    height: 36px;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -4px 0;
+    }
+  }
+}
+
+@mixin segmented {
+  display: inline-flex;
+  flex-shrink: 0;
+  height: $control;
+  padding: 2px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-default-color);
+  border-radius: $radius;
+  background: var(--background-color);
+
+  > button {
+    @include reset-button;
+    @include focus-ring;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 30px;
+    padding: 0 10px;
+    border-radius: 2px;
+    color: var(--accent-3);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--accent-1);
+    }
+
+    &[aria-pressed="true"],
+    &[aria-selected="true"] {
+      background: var(--primary-background-color);
+      color: var(--primary-text-color);
+      font-weight: 600;
+    }
+  }
+}
+
+@mixin menu {
+  z-index: 1000;
+  min-width: 184px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 4px;
+  border: var(--border-default);
+  border-radius: $radius-card;
+  background: var(--background-color);
+  box-shadow: var(--component-box-shadow);
+
+  > button,
+  > a {
+    @include reset-button;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border-radius: $radius;
+    color: var(--accent-1);
+    font-size: 14px;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+
+    svg {
+      color: var(--accent-3);
+    }
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      background: var(--background-hover-color);
+    }
+
+    &[aria-checked="true"] {
+      color: var(--primary-text-color);
+      font-weight: 600;
+    }
+
+    @include phone {
+      min-height: $touch;
+    }
+  }
+
+  > hr {
+    height: 1px;
+    margin: 4px 0;
+    border: 0;
+    background: var(--border-default-color);
+  }
+}
+
+@mixin menu-danger {
+  color: var(--status-error);
+
+  svg {
+    color: currentColor;
+  }
+}
+
+@mixin progress-track {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--progress-track);
+  overflow: hidden;
+
+  > i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    background: var(--primary-color);
+  }
+}
+
+@mixin icon-tile($size: 40px) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: $size;
+  height: $size;
+  box-sizing: border-box;
+  border-radius: $radius-card;
+  background: var(--component-color);
+  color: var(--accent-2);
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@mixin clamp($lines) {
+  display: -webkit-box;
+  -webkit-line-clamp: $lines;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
