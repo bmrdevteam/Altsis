@@ -1,5 +1,8 @@
 // 활동 탭·앱 스튜디오가 함께 쓰는 Altsis 화면 규칙.
-// 색은 style/variables.scss 토큰만 쓴다 (라이트·고대비 테마 모두 맞도록).
+// 화면 색은 style/variables.scss 토큰을 쓴다. 예외는 아래 활동 유형·상태 팔레트뿐이다.
+@use "sass:color";
+@use "sass:list";
+@use "sass:map";
 
 $phone: 767px;
 $control: 36px;
@@ -195,9 +198,122 @@ $radius-card: 8px;
   white-space: nowrap;
 }
 
+// 활동 유형 색: (바탕, 커버, 아이콘·막대). activityFace의 icon 값으로 고르므로
+// 같은 유형은 카드·목록·휴대폰·지금 해야 할 것에서 모두 같은 색이다.
+// prettier-ignore
+$hues: (
+  check: (#e6edf7, #c8d6ea, #3b5b8c),
+  quiz: (#ede8f5, #d8cdea, #5f4b8b),
+  doc: (#e2f0ee, #c2dfda, #2f6e66),
+  megaphone: (#f6e7e4, #ecccc6, #9a4d42),
+  book: (#f5eedc, #e8d8b0, #85642a),
+  flask: (#e7efe2, #cddfc3, #4c6b3c),
+  calendar: (#e1eff5, #c3dde9, #2f7390),
+  app: (#f2e6ee, #e3cbda, #7e4a6a),
+);
+
+// 상태(live·draft·end·soon)와 마감 임박(hot: 오늘, mid: D-1·D-2) 글자색
+$tones: (
+  live: #2e7d4f,
+  draft: #a86b00,
+  end: #b83a32,
+  soon: #6b7280,
+  hot: #b83a32,
+  mid: #b85a1a,
+);
+
+$dark-surface: rgb(20, 20, 20);
+
+@function dark-text($c) {
+  @return color.mix($c, #fff, 45%);
+}
+
+// 다크 테마에서는 옅은 바탕 대신 진한 색을 어둡게 섞어 쓴다.
+@mixin dark {
+  :global(:root[data-theme="dark"]) & {
+    @content;
+  }
+}
+
+// [data-hue]가 붙은 요소에 --hue-tint/band/deep 를 정한다.
+@mixin hue-vars {
+  @each $name, $c in $hues {
+    &[data-hue="#{$name}"] {
+      --hue-tint: #{list.nth($c, 1)};
+      --hue-band: #{list.nth($c, 2)};
+      --hue-deep: #{list.nth($c, 3)};
+
+      @include dark {
+        --hue-tint: #{color.mix(list.nth($c, 3), $dark-surface, 30%)};
+        --hue-band: #{color.mix(list.nth($c, 3), $dark-surface, 50%)};
+        --hue-deep: #{dark-text(list.nth($c, 2))};
+      }
+    }
+  }
+}
+
+@mixin hue-tile {
+  background: var(--hue-tint, var(--component-color));
+  color: var(--hue-deep, var(--accent-2));
+}
+
+@mixin tone-badge($tone) {
+  $c: map.get($tones, $tone);
+  background: color.mix($c, #fff, 11%);
+  color: $c;
+
+  @include dark {
+    background: color.mix($c, $dark-surface, 28%);
+    color: dark-text($c);
+  }
+}
+
 @mixin badge-urgent {
-  background: var(--status-error-bg);
-  color: var(--status-error);
+  @include tone-badge(hot);
+}
+
+@mixin badge-soon {
+  @include tone-badge(mid);
+}
+
+// 상태는 배지 대신 점과 글자로 보여 준다.
+@mixin status-text {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  height: 20px;
+  color: var(--accent-3);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  @each $kind in (live, draft, end, soon) {
+    &[data-status="#{$kind}"] {
+      color: map.get($tones, $kind);
+
+      @include dark {
+        color: dark-text(map.get($tones, $kind));
+      }
+    }
+  }
+}
+
+@mixin tone-text($tone) {
+  color: map.get($tones, $tone);
+
+  @include dark {
+    color: dark-text(map.get($tones, $tone));
+  }
 }
 
 @mixin chip {

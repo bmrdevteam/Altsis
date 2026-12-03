@@ -53,6 +53,12 @@ const APP_EXAMPLES = [
   { label: "실험 기록", prompt: "실험 이름, 관찰, 결과를 남기는 실험 기록" },
 ];
 
+const chipToneClass = {
+  hot: style.badgeUrgent,
+  mid: style.badgeSoon,
+  cool: "",
+};
+
 const formMatchesKeyword = (form: TAltForm, keyword: string) => {
   const kw = keyword.trim().toLowerCase();
   if (!kw) return true;
@@ -978,12 +984,12 @@ const AltFormList = ({
     const badges = (
       <>
         <span className={style.badge}>{face.tag}</span>
-        <span className={style.badge}>{status.label}</span>
+        <span className={style.status} data-status={status.kind}>
+          {status.label}
+        </span>
         {chip && (
           <span
-            className={`${style.badge} ${
-              chip.tone === "cool" ? "" : style.badgeUrgent
-            }`}
+            className={`${style.badge} ${chipToneClass[chip.tone]}`}
           >
             {chip.text}
           </span>
@@ -1057,6 +1063,7 @@ const AltFormList = ({
         <div
           key={form._id}
           className={style.actCard}
+          data-hue={face.icon}
           onClick={runPrimary}
           role="button"
           tabIndex={0}
@@ -1088,7 +1095,7 @@ const AltFormList = ({
 
     if (layout === "list") {
       return (
-        <div key={form._id} className={style.actLine}>
+        <div key={form._id} className={style.actLine} data-hue={face.icon}>
           <span className={style.actTile}>
             <ActivityGlyph name={face.icon} size={18} />
           </span>
@@ -1098,9 +1105,7 @@ const AltFormList = ({
               <span className={style.badge}>{face.tag}</span>
               {chip && (
                 <span
-                  className={`${style.badge} ${
-                    chip.tone === "cool" ? "" : style.badgeUrgent
-                  }`}
+                  className={`${style.badge} ${chipToneClass[chip.tone]}`}
                 >
                   {chip.text}
                 </span>
@@ -1110,7 +1115,9 @@ const AltFormList = ({
             <div className={style.actMeta}>{metaBits}</div>
           </div>
           <div>
-            <span className={style.badge}>{status.label}</span>
+            <span className={style.status} data-status={status.kind}>
+          {status.label}
+        </span>
           </div>
           <div>{renderProgress(form)}</div>
           <div className={style.actLineActs}>
@@ -1123,7 +1130,7 @@ const AltFormList = ({
 
     const progress = renderProgress(form);
     return (
-      <div key={form._id} className={style.actRow}>
+      <div key={form._id} className={style.actRow} data-hue={face.icon}>
         <div className={style.actRowTop}>
           <span className={style.actTile}>
             <ActivityGlyph name={face.icon} size={18} />
@@ -1344,7 +1351,7 @@ const AltFormList = ({
                     ? `${chip.text} 마감`
                     : "제출 필요"
               }
-              urgent={!!chip && chip.tone !== "cool"}
+              urgency={chip && chip.tone !== "cool" ? chip.tone : undefined}
               title={form.title}
               doc="아직 내지 않았어요"
               meta={formatActivityWhen(form)}

@@ -205,6 +205,14 @@
   @include ui.badge-urgent;
 }
 
+.badgeSoon {
+  @include ui.badge-soon;
+}
+
+.status {
+  @include ui.status-text;
+}
+
 .primaryBtn,
 .ghostBtn {
   @include ui.button-size;
@@ -302,6 +310,8 @@
 
 .nowTile {
   @include ui.icon-tile(36px);
+  @include ui.hue-vars;
+  @include ui.hue-tile;
 }
 
 .nowBody {
@@ -319,7 +329,11 @@
 }
 
 .nowKickerUrgent {
-  color: var(--status-error);
+  @include ui.tone-text(hot);
+}
+
+.nowKickerSoon {
+  @include ui.tone-text(mid);
 }
 
 .nowTitle {
@@ -536,8 +550,22 @@
   text-align: center;
 }
 
+// 목록·휴대폰 행: 왼쪽 유형 색 테두리와 커버 색 타일
+@mixin hue-edge {
+  @include ui.hue-vars;
+
+  &[data-hue] {
+    box-shadow: inset 4px 0 0 var(--hue-deep);
+  }
+
+  .actTile {
+    background: var(--hue-band, var(--component-color));
+  }
+}
+
 .actTile {
   @include ui.icon-tile(36px);
+  @include ui.hue-tile;
 }
 
 .actProg {
@@ -559,6 +587,10 @@
   @include ui.progress-track;
   flex: 1;
   min-width: 48px;
+
+  > i {
+    background: var(--hue-deep, var(--primary-color));
+  }
 }
 
 .pinMark {
@@ -587,20 +619,35 @@
   border-radius: ui.$radius-card;
   background: var(--background-color);
   cursor: pointer;
+  overflow: hidden;
+  @include ui.hue-vars;
 
   &:hover {
     box-shadow: var(--component-box-shadow);
   }
 }
 
+/* 유형 색 커버 띠 */
 .actCardTop {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 4px;
+  min-height: 72px;
+  box-sizing: border-box;
+  margin: -16px -16px 4px;
+  padding: 12px 12px 12px 16px;
+  background: var(--hue-band, var(--component-color));
+
+  .actTile {
+    background: rgba(255, 255, 255, 0.72);
+
+    @include ui.dark {
+      background: rgba(0, 0, 0, 0.32);
+    }
+  }
 
   .moreBtn {
-    margin: -4px -8px 0 0;
+    color: var(--hue-deep, var(--accent-2));
   }
 }
 
@@ -654,7 +701,9 @@
 
 .actLine {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 72px minmax(120px, 200px) auto;
+  grid-template-columns:
+    36px minmax(0, 1fr) 72px minmax(120px, 200px)
+    minmax(136px, auto);
   align-items: center;
   gap: 16px;
   min-height: 64px;
@@ -663,6 +712,7 @@
   border: var(--border-default);
   border-radius: ui.$radius-card;
   background: var(--background-color);
+  @include hue-edge;
 }
 
 .actLineMain {
@@ -718,6 +768,7 @@
   border: var(--border-default);
   border-radius: ui.$radius-card;
   background: var(--background-color);
+  @include hue-edge;
 }
 
 .actRowTop {

@@ -7,7 +7,8 @@ import { FaceIcon } from "./activityFace";
 type Props = {
   icon: FaceIcon | MenuIcon;
   kicker: string;
-  urgent?: boolean;
+  /** hot: 오늘 마감, mid: D-1·D-2 */
+  urgency?: "hot" | "mid";
   title: ReactNode;
   doc?: ReactNode;
   badges?: string[];
@@ -17,11 +18,16 @@ type Props = {
   onOpen: () => void;
 };
 
+const kickerToneClass = {
+  hot: style.nowKickerUrgent,
+  mid: style.nowKickerSoon,
+};
+
 /** 지금 해야 할 것 카드. 결재·승인 확인·채점·미제출이 같은 모양을 쓴다. */
 const NowCard = ({
   icon,
   kicker,
-  urgent,
+  urgency,
   title,
   doc,
   badges = [],
@@ -44,12 +50,14 @@ const NowCard = ({
       }
     }}
   >
-    <span className={style.nowTile}>
+    <span className={style.nowTile} data-hue={icon}>
       <ActivityGlyph name={icon} size={18} />
     </span>
     <div className={style.nowBody}>
       <div
-        className={`${style.nowKicker} ${urgent ? style.nowKickerUrgent : ""}`}
+        className={`${style.nowKicker} ${
+          urgency ? kickerToneClass[urgency] : ""
+        }`}
       >
         {kicker}
       </div>
