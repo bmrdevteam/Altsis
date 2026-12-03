@@ -87,6 +87,11 @@ function writePolicy(html, policy) {
   return `<html lang="ko"${bits.join("")}>${html}</html>`;
 }
 
+/** 화면이 실제로 쓴 기능을 태그에 적는다. META를 기다리지 않는다. */
+export function stampFromUsage(html) {
+  return stampPolicyAttributes(html, usedCapabilities(html));
+}
+
 /** 모델이 META에 적은 기능을 화면 태그에 합친다. 모르는 이름은 버린다. */
 export function stampPolicyAttributes(html, extra = {}) {
   const current = parseAppPolicy(html);

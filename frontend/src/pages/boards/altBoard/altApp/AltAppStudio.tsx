@@ -176,6 +176,13 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         mode,
         ...(model.trim() ? { model: model.trim() } : {}),
       }, controller.signal);
+      if (result.keptPrevious) {
+        setLines((prev) => [...prev, {
+          role: "assistant",
+          text: result.reply || "이 요청은 규칙에 맞지 않아 이전 화면을 유지했습니다.",
+        }]);
+        return;
+      }
       const chat = Array.isArray(result.app?.chat) ? result.app.chat : null;
       if (chat && chat.length) setLines(chat);
       else setLines((prev) => [...prev, { role: "assistant", text: result.reply || "화면을 만들었습니다." }]);
@@ -240,6 +247,13 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         const result = await job;
         if (!alive) return;
         sessionStorage.removeItem(key);
+        if (result.keptPrevious) {
+          setLines([{ role: "user", text: prompt }, {
+            role: "assistant",
+            text: result.reply || "이 요청은 규칙에 맞지 않아 이전 화면을 유지했습니다.",
+          }]);
+          return;
+        }
         markChange(data?.app?.html || "", result.app?.html || "");
         applyBundle(result);
         setLines(Array.isArray(result.app?.chat) && result.app.chat.length

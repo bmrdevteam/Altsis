@@ -3,11 +3,11 @@ import { logger } from "../log/logger.js";
 import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
 import { appMulter } from "../_s3/appMulter.js";
 import {
-  ALT_APP_AGENT_RULES,
   safeZipPath,
   validateHtml,
   validateManifest,
 } from "../services/altAppPackage.js";
+import { buildRulesPayload } from "../services/altAppRules.js";
 import { LIMITS } from "../services/altAppPolicy.js";
 import {
   applyAppTemplate,
@@ -74,9 +74,11 @@ function visitorFromRequest(req) {
 }
 
 function sendError(res, error) {
-  const status = error.status || (error.code === "VALIDATION" ? 400 : 500);
+  const status = error.status || (error.code === "VALIDATION" || error.code === "APP_CHECK" ? 400 : 500);
   if (status >= 500) logger.error(error.message);
-  return res.status(status).send({ message: error.message || "서버 오류가 발생했습니다.", code: error.code });
+  const body = { message: error.message || "서버 오류가 발생했습니다.", code: error.code };
+  if (error.check) body.check = error.check;
+  return res.status(status).send(body);
 }
 
 function principalFromUser(user, context) {
@@ -103,7 +105,7 @@ const uploadSingle = (req, res, next) => {
 };
 
 export const rules = (req, res) => {
-  res.status(200).send({ sdkVersion: "1", rules: ALT_APP_AGENT_RULES });
+  res.status(200).send(buildRulesPayload());
 };
 
 export const create = async (req, res) => {
@@ -173,6 +175,17 @@ export const studio = async (req, res) => {
       mode,
       model: req.body?.model || "",
     });
+    if (draft.keptPrevious) {
+      return res.status(200).send({
+        keptPrevious: true,
+        reply: draft.reply,
+        check: draft.check,
+        form: current.form,
+        app: presentApp(current.app, current.form, true),
+        boardName: current.board?.name || "",
+        collections: current.collections,
+      });
+    }
     const bundle = await applyStudioDraft(req.user.academyId, req.params.formId, req.user, {
       ...draft,
       message: req.body?.message || "",

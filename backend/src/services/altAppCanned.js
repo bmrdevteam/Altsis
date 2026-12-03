@@ -457,11 +457,17 @@ export function isPlaceholderHtml(html) {
   return !String(html || "").trim() || String(html).includes("앱을 만들고 있어요");
 }
 
+function withoutComments(html) {
+  return String(html || "")
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/\/\/[^\n]*/g, " ");
+}
+
 export function capabilitiesFromHtml(html) {
-  const text = String(html || "");
+  const text = withoutComments(html);
   return {
-    needsMembers: /altsis\s*\.\s*members\s*\(/.test(text),
-    needsAi: /altsis\s*\.\s*ai\s*\.\s*ask\s*\(/.test(text),
+    needsMembers: /altsis\s*\.\s*members\s*\(|altsis\s*\[\s*["']members["']\s*\]/.test(text),
+    needsAi: /altsis\s*\.\s*ai\s*\.\s*ask\s*\(|altsis\s*\[\s*["']ai["']\s*\]/.test(text),
   };
 }
 

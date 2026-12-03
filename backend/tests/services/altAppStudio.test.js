@@ -51,19 +51,24 @@ describe("앱 스튜디오", () => {
       generate: async (repairError) => {
         calls.push(repairError);
         if (!repairError) return "<<<HTML>>>\n<script src=\"evil.js\"></script>\n<<<END>>>";
-        return `<<<HTML>>>\n${CANNED_APPS.reading.html}\n<<<END>>>`;
+        return `<<<META>>>{"dataNeeds":${JSON.stringify(CANNED_APPS.reading.dataNeeds)}}\n<<<HTML>>>\n${CANNED_APPS.reading.html}\n<<<END>>>`;
       },
     });
-    expect(calls).toEqual([null, expect.stringContaining("외부 스크립트")]);
+    expect(calls[0]).toBeNull();
+    expect(calls[1]).toContain("[ext-resource]");
     expect(draft.html).toContain("독서 기록장");
   });
 
-  test("두 번째도 실패하면 사용자 문구로 멈춘다", async () => {
-    await expect(generateAppDraft({
+  test("두 번째도 실패하면 이전 화면과 이유를 돌려준다", async () => {
+    const kept = await generateAppDraft({
       message: "퀴즈",
+      currentHtml: "<html><body><p>이전</p></body></html>",
       mode: "draft",
       generate: async () => "<<<HTML>>>\n<script src=\"evil.js\"></script>\n<<<END>>>",
-    })).rejects.toThrow("화면을 만들지 못했습니다");
+    });
+    expect(kept.keptPrevious).toBe(true);
+    expect(kept.html).toContain("이전");
+    expect(kept.reply).toContain("[ext-resource]");
   });
 
   test("메타와 화면을 함께 읽는다", () => {

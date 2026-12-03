@@ -3,7 +3,6 @@
  * 학교 기본 모델을 쓰고, 요청에 모델이 있으면 그 값을 그대로 연다.
  * ALT_APP_STUDIO_MOCK=1 이면 키 없이 예시 앱을 돌려준다.
  */
-import { validateHtml } from "./altAppPackage.js";
 import { sanitizeCollectionName, sanitizeFields } from "./altAppPolicy.js";
 import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
 import { assertAiUserQuota } from "./aiUsageQuota.js";
@@ -18,6 +17,13 @@ import {
   pickCannedKind,
 } from "./altAppCanned.js";
 import { stampPolicyAttributes } from "./altAppCapabilities.js";
+import {
+  checkAppHtml,
+  renderRepairHint,
+  renderTeacherReply,
+  toStoredCheck,
+} from "./altAppCheck.js";
+import { buildAlterSystem, EDIT_INPUT_MAX_CHARS, RULES_VERSION } from "./altAppRules.js";
 
 export const GENERIC_APP_SUGGESTIONS = [
   "글자를 더 크게 해 줘",
@@ -116,6 +122,7 @@ export function parseAppStudioResponse(text) {
   const htmlBlock = raw.match(/<<<HTML>>>([\s\S]*?)<<<END>>>/i);
   const metaBlock = raw.match(/<<<META>>>([\s\S]*?)<<<HTML>>>/i);
   let source = null;
+  let fellBack = false;
   if (htmlBlock) {
     source = { ...(safeJson(metaBlock?.[1]) || {}), html: htmlBlock[1].trim() };
   } else {
@@ -123,12 +130,16 @@ export function parseAppStudioResponse(text) {
     source = jsonBlock ? safeJson(jsonBlock[1]) : null;
     if (!source) {
       const start = raw.search(/<!doctype html|<html/i);
-      if (start >= 0) source = { html: raw.slice(start).trim() };
+      if (start >= 0) {
+        source = { html: raw.slice(start).trim() };
+        fellBack = true;
+      }
     }
   }
   if (!source || typeof source !== "object") return null;
   const html = String(source.html || "").trim();
   if (!html) return null;
+  const truncated = fellBack || !/<<<END>>>/i.test(raw) || !/<\/html>/i.test(html);
   return {
     title: String(source.title || "").slice(0, 120),
     description: String(source.description || "").slice(0, 2000),
@@ -142,15 +153,97 @@ export function parseAppStudioResponse(text) {
     share: normalizeShare(source.share),
     suggestions: normalizeSuggestions(source.suggestions),
     changes: normalizeChanges(source.changes),
+    truncated,
   };
 }
 
-function inspectHtml(html) {
-  try {
-    return { ok: true, html: validateHtml(html) };
-  } catch (error) {
-    return { ok: false, error: error.message || "화면을 확인하지 못했습니다." };
+function emptyDraft(html, extra = {}) {
+  return {
+    title: "",
+    description: "",
+    reply: "",
+    html: String(html || ""),
+    dataNeeds: [],
+    capabilities: [],
+    libs: [],
+    permissions: [],
+    providers: [],
+    share: null,
+    suggestions: [],
+    changes: [],
+    keepMeta: true,
+    ...extra,
+  };
+}
+
+function formatFailure(error) {
+  return [{
+    rule: "html-incomplete",
+    line: 0,
+    message: "화면 형식을 읽지 못했습니다. META, HTML, 끝 표시를 모두 갖춘 문서여야 합니다.",
+    fix: "같은 형식으로 끝까지 다시 출력하세요.",
+    messageEn: error?.message || "The output was not a complete META/HTML/END document.",
+    fixEn: "Output <<<META>>>, <<<HTML>>>, and <<<END>>>, and end the HTML with </html>.",
+    blocking: true,
+  }];
+}
+
+function withCapabilities(draft, reviewed) {
+  const caps = new Set(Array.isArray(draft.capabilities) ? draft.capabilities : []);
+  if (reviewed?.needsMembers) caps.add("members");
+  if (reviewed?.needsAi) caps.add("ai");
+  return [...caps];
+}
+
+function reviewDraft(draft, message) {
+  let html = String(draft?.html || "");
+  const checked = checkAppHtml(html, {
+    collections: draft?.keepMeta ? null : (draft?.dataNeeds || []),
+    truncated: !!draft?.truncated,
+  });
+  html = checked.html;
+  html = ensureFullHeight(html);
+  html = stampPolicyAttributes(html, draft || {});
+  if (!/data-theme=/.test(html)) {
+    const accent = /퀴즈|문제/.test(message)
+      ? "cyan"
+      : /투표/.test(message)
+        ? "coral"
+        : /실험/.test(message)
+          ? "green"
+          : "yellow";
+    html = applyAppChrome(html, { theme: "bmr", accent });
   }
+  return { ...checked, html };
+}
+
+function finishDraft(draft, reviewed) {
+  const next = {
+    ...draft,
+    html: reviewed.html,
+    capabilities: withCapabilities(draft, reviewed),
+    check: toStoredCheck(reviewed),
+    rejected: false,
+    keptPrevious: false,
+  };
+  next.changes = normalizeChanges(next.changes);
+  if (next.changes.length) {
+    next.reply = replyFromChanges(next.changes, next.reply).slice(0, 500);
+  }
+  if (!normalizeSuggestions(next.suggestions).length) {
+    next.suggestions = GENERIC_APP_SUGGESTIONS;
+  }
+  return next;
+}
+
+function rejectDraft(previousHtml, errors) {
+  const list = errors?.length ? errors : formatFailure();
+  return emptyDraft(previousHtml, {
+    rejected: true,
+    keptPrevious: true,
+    reply: renderTeacherReply(list).slice(0, 2000),
+    check: toStoredCheck({ errors: list, warnings: [], rulesVersion: RULES_VERSION }),
+  });
 }
 
 function mockDraft(message, currentHtml, mode) {
@@ -172,49 +265,18 @@ function mockDraft(message, currentHtml, mode) {
   return cannedDraft(pickCannedKind(message));
 }
 
-const SYSTEM = `You are Alter, a school app builder. Output one single-file HTML app and nothing else the teacher must edit by hand.
-The page uses window.altsis only:
-- altsis.auth.getUser()
-- altsis.context() -> { user: { name, role }, app: { title }, board: { name } }
-- altsis.members() -> { members: [{ name, role }] } only if capabilities includes "members"
-- altsis.ai.ask(prompt) -> { text } only if capabilities includes "ai"
-- altsis.from(name).select() -> { records: [{ _id, data, createdByName, createdAt }] }
-- altsis.from(name).insert(data) -> { record }
-- altsis.camera.capture() -> { fileId } only with data-permissions="camera"
-- altsis.geo.current() -> { latitude, longitude } only with data-permissions="geolocation". One reading, not a watch.
-- altsis.api.fetch("weather"|"air"|"holidays", params) only with data-providers. Never call fetch() yourself.
-- altsis.notify(userIds or "me" or "board-members", message). board-members is teacher-only.
-- altsis.remind({ title, at, repeat: "once"|"daily" })
-No external script src, no network URLs inside script tags, no secrets.
-The platform injects self-hosted libraries from data-libs. Ready: icons, chart, three. Only when needed: confetti, katex, highlight, leaflet.
-Use <i data-lucide="book-open"></i> for icons. Do not use emoji.
-If the app summarizes records, draw new Chart on a canvas and include chart in data-libs.
-If the teacher asks for 3D, use THREE and include three in data-libs.
-Put the same lists on the html tag: data-libs, data-permissions, data-providers. Also return them in META as libs, permissions, providers.
-Collection names are lowercase snake. Field types are string, number, boolean, date.
-Write the page in Korean for students.
-Show every date as YYYY.MM.DD in a text field with that placeholder. Do not use input type=date.
-If a chart has no records, show the empty class text 아직 기록이 없어요 and do not draw an empty chart.
-The platform injects stylesheet id bmr-ui. Do not write a new design system and do not use ad-hoc colors.
-Set <html lang="ko" data-theme="bmr" data-accent="yellow|cyan|coral|green|purple">. If the teacher did not name a theme, use bmr and pick the accent that fits the app.
-Use these classes: page, stack, card, lead, muted, btn btn-primary, btn btn-secondary, btn btn-danger, badge, empty, toast, skeleton, tabs, row.
-Include an empty state, a loading line (skeleton), and show errors in #status.toast.
-Mobile first. From 860px, .stack may be two columns. Fill the screen with min-height 100dvh. No fixed small max-width.
-Also return suggestions: three short Korean edit requests that fit THIS app.
-On an edit, return changes: one or two short Korean sentences saying what changed and where on the screen.`;
-
 function buildPrompt({ message, currentHtml, mode, repairError }) {
   const task = mode === "edit"
     ? "기존 화면을 요청대로만 고친 완성본을 다시 출력하세요. 요청하지 않은 문구는 유지하세요."
     : "요청에 맞는 새 앱 한 개를 만드세요.";
   return `${task}
-${repairError ? `이전 출력이 거절되었습니다. 이유: ${repairError}. 같은 형식으로 한 번만 다시 출력하세요.` : ""}
+${repairError ? `이전 출력이 거절되었습니다. 이유:\n${repairError}\n같은 형식으로 한 번만 다시 출력하세요.` : ""}
 
 요청:
 ${String(message || "").slice(0, 4000)}
 
 현재 화면:
-${String(currentHtml || "").slice(0, 120000) || "(없음)"}
+${String(currentHtml || "").slice(0, EDIT_INPUT_MAX_CHARS) || "(없음)"}
 
 출력 형식:
 <<<META>>>
@@ -226,9 +288,22 @@ ${String(currentHtml || "").slice(0, 120000) || "(없음)"}
 }
 
 /**
- * 모델 호출은 최대 두 번이다. 형식이나 화면 검사가 실패하면 한 번만 고친다.
+ * 모델 호출은 최대 두 번이다. 자동으로 고칠 수 있는 선언은 호출 전에 고친다.
+ * 그래도 차단 규칙이 남으면 힌트를 넣어 한 번만 다시 만든다.
+ * 두 번째도 실패하면 실패한 화면은 버리고 이전 화면과 이유를 돌려준다.
  */
 export async function generateAppDraft({ message, currentHtml = "", mode = "draft", generate } = {}) {
+  if (String(currentHtml || "").length > EDIT_INPUT_MAX_CHARS) {
+    return rejectDraft(currentHtml, [{
+      rule: "size-soft",
+      line: 0,
+      message: "화면이 너무 커서 잘라 고치면 깨집니다. 화면을 나누거나 줄인 뒤 다시 요청해 주세요.",
+      fix: "화면을 나눈 뒤 다시 요청해 주세요.",
+      messageEn: "The current page is too long to edit without cutting it.",
+      fixEn: "Split or shorten the page, then ask again.",
+      blocking: true,
+    }]);
+  }
   const useModel = typeof generate === "function";
   const produce = async (repairError) => {
     if (!useModel) return mockDraft(message, currentHtml, mode);
@@ -237,45 +312,30 @@ export async function generateAppDraft({ message, currentHtml = "", mode = "draf
     if (!parsed) throw fail(502, "화면 형식을 읽지 못했습니다.");
     return parsed;
   };
+  const attempt = async (repairError) => {
+    const draft = await produce(repairError);
+    return { draft, reviewed: reviewDraft(draft, message) };
+  };
 
-  let draft = null;
-  let repairReason = "";
+  let first = null;
+  let firstErrors = null;
   try {
-    draft = await produce(null);
-    const check = inspectHtml(draft.html);
-    if (!check.ok) repairReason = check.error;
-    else draft.html = check.html;
+    first = await attempt(null);
+    if (first.reviewed.errors.length) firstErrors = first.reviewed.errors;
   } catch (error) {
-    repairReason = error.message || "화면 형식을 읽지 못했습니다.";
+    firstErrors = formatFailure(error);
   }
+  if (!firstErrors) return finishDraft(first.draft, first.reviewed);
+  if (!useModel) return rejectDraft(currentHtml, firstErrors);
 
-  if (repairReason) {
-    if (!useModel) throw fail(400, "화면을 만들지 못했습니다. 다시 요청해 주세요.");
-    draft = await produce(repairReason);
-    const check = inspectHtml(draft.html);
-    if (!check.ok) throw fail(400, "화면을 만들지 못했습니다. 다시 요청해 주세요.");
-    draft.html = check.html;
+  let second = null;
+  try {
+    second = await attempt(renderRepairHint(firstErrors));
+  } catch (error) {
+    return rejectDraft(currentHtml, formatFailure(error));
   }
-  draft.html = ensureFullHeight(draft.html);
-  draft.html = stampPolicyAttributes(draft.html, draft);
-  if (!/data-theme=/.test(draft.html)) {
-    const accent = /퀴즈|문제/.test(message)
-      ? "cyan"
-      : /투표/.test(message)
-        ? "coral"
-        : /실험/.test(message)
-          ? "green"
-          : "yellow";
-    draft.html = applyAppChrome(draft.html, { theme: "bmr", accent });
-  }
-  draft.changes = normalizeChanges(draft.changes);
-  if (draft.changes.length) {
-    draft.reply = replyFromChanges(draft.changes, draft.reply).slice(0, 500);
-  }
-  if (!normalizeSuggestions(draft.suggestions).length) {
-    draft.suggestions = GENERIC_APP_SUGGESTIONS;
-  }
-  return draft;
+  if (second.reviewed.errors.length) return rejectDraft(currentHtml, second.reviewed.errors);
+  return finishDraft(second.draft, second.reviewed);
 }
 
 export function buildAskContext(records) {
@@ -332,7 +392,7 @@ export async function runAppStudioTurn({
           provider,
           apiKey: academy.aiApiKey,
           model: modelName,
-          systemInstruction: SYSTEM,
+          systemInstruction: buildAlterSystem(text),
           messages: [{ role: "user", content: buildPrompt({ message: text, currentHtml, mode, repairError }) }],
           temperature: 0.4,
           maxTokens: 16384,
@@ -341,6 +401,18 @@ export async function runAppStudioTurn({
         return generated.text || "";
       },
     });
+    if (draft.keptPrevious) {
+      await logAIUsage(academyId, {
+        user,
+        provider,
+        model: modelName,
+        feature,
+        success: false,
+        errorCode: "APP_CHECK",
+        tokenUsage,
+      });
+      return { ...draft, mocked: false, modelName, tokenUsage };
+    }
     await logAIUsage(academyId, {
       user,
       provider,
@@ -446,6 +518,9 @@ export async function executeAppStudioSkill({
       share: result.share,
       keepMeta: !!result.keepMeta,
       mocked: !!result.mocked,
+      check: result.check || null,
+      rejected: !!result.rejected,
+      keptPrevious: !!result.keptPrevious,
     },
   };
 }

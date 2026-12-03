@@ -19,6 +19,19 @@ const altAppSchema = mongoose.Schema(
     unpublishedEdits: { type: Number, default: 0 },
     needsMembers: { type: Boolean, default: false },
     needsAi: { type: Boolean, default: false },
+    /** 마지막 검사. 게시 때는 저장된 값을 믿지 않고 다시 계산한다. */
+    check: {
+      at: { type: Date, default: null },
+      rulesVersion: { type: String, default: "" },
+      errors: {
+        type: [{ rule: { type: String }, line: { type: Number }, message: { type: String } }],
+        default: [],
+      },
+      warnings: {
+        type: [{ rule: { type: String }, line: { type: Number }, message: { type: String } }],
+        default: [],
+      },
+    },
     /** 전체 화면 주소. 한 번 정하면 바꾸지 않는다. */
     runnerToken: { type: String },
     shortCode: { type: String },

@@ -9,6 +9,7 @@
     "prod": "cross-env NODE_ENV=production node src/index.js",
     "local": "cross-env NODE_ENV=local nodemon src/index.js --ignore **/tests/*",
     "sync-guide-docs": "node scripts/syncGuideDocs.js",
+    "build-alt-app-docs": "node scripts/buildAltAppDocs.js",
     "pretest": "node scripts/syncGuideDocs.js",
     "test": "jest -c ./jest.config.json --detectOpenHandles --forceExit",
     "jsdoc": "jsdoc -c jsdoc.config.json"

@@ -31,6 +31,7 @@ import {
 } from "./altAppPolicy.js";
 import { capabilitiesFromHtml } from "./altAppCanned.js";
 import { assertAppDeclared } from "./altAppCapabilities.js";
+import { assertAppHtml, toStoredCheck } from "./altAppCheck.js";
 import { answerAppQuestion, buildAskContext } from "./altAppStudio.js";
 import { validateHtml, validateManifest } from "./altAppPackage.js";
 import {
@@ -62,6 +63,21 @@ function fail(status, message, code) {
   error.status = status;
   error.code = code || "ERROR";
   return error;
+}
+
+async function activeCollections(academyId, appId) {
+  return AltAppCollection(academyId)
+    .find({ app: appId, isActive: true })
+    .select("name label fields")
+    .lean();
+}
+
+function storeReview(app, reviewed) {
+  app.html = reviewed.html;
+  app.needsMembers = !!reviewed.needsMembers;
+  app.needsAi = !!reviewed.needsAi;
+  app.check = toStoredCheck(reviewed);
+  app.markModified("check");
 }
 
 export function mapData(value) {
@@ -133,6 +149,16 @@ export async function createAppActivity(academyId, user, input) {
   if (!["submission", "shared", "dashboard"].includes(policyTemplate)) {
     throw fail(400, "정책 템플릿이 올바르지 않습니다.", "VALIDATION");
   }
+  const rawHtml = input.html || template?.html || "";
+  let html = rawHtml || STARTER_HTML;
+  let initialReview = null;
+  if (rawHtml) {
+    initialReview = assertAppHtml(rawHtml, {
+      collections: template?.collections || [],
+      action: "저장",
+    });
+    html = initialReview.html;
+  }
   const form = await AltForm(academyId).create({
     kind: "app",
     board: board._id,
@@ -162,7 +188,10 @@ export async function createAppActivity(academyId, user, input) {
     form: form._id,
     board: board._id,
     school: board.school,
-    html: input.html ? validateHtml(input.html) : template?.html || STARTER_HTML,
+    html,
+    check: initialReview ? toStoredCheck(initialReview) : undefined,
+    needsMembers: !!initialReview?.needsMembers,
+    needsAi: !!initialReview?.needsAi,
     policyTemplate,
     status: input.html || template ? "open" : "draft",
   });
@@ -190,7 +219,7 @@ export async function applyAppTemplate(academyId, formId, user, templateId) {
     policyTemplate: template.policyTemplate,
     html: template.html,
     status: "open",
-  });
+  }, { collections: template.collections });
   for (const collection of template.collections) {
     await saveCollection(academyId, formId, user, collection);
   }
@@ -245,7 +274,7 @@ export async function getAppBundle(academyId, formId, user) {
   return { ...context, collections, links, assetCount };
 }
 
-export async function updateAppDefinition(academyId, formId, user, input) {
+export async function updateAppDefinition(academyId, formId, user, input, options = {}) {
   const context = await loadAppContext(academyId, formId, user);
   if (!context.isStaff && String(context.form.creator) !== String(user._id)) {
     throw fail(403, "권한이 없습니다.", "FORBIDDEN");
@@ -256,11 +285,10 @@ export async function updateAppDefinition(academyId, formId, user, input) {
   if (input.closeAt !== undefined) context.form.settings.closeAt = input.closeAt || undefined;
   if (input.memberVisible != null) context.form.isDraft = !input.memberVisible;
   if (input.html != null) {
-    context.app.html = validateHtml(input.html);
+    const collections = options.collections || await activeCollections(academyId, context.app._id);
+    const reviewed = assertAppHtml(input.html, { collections, action: "저장" });
+    storeReview(context.app, reviewed);
     context.app.htmlRevision += 1;
-    const flags = capabilitiesFromHtml(context.app.html);
-    context.app.needsMembers = flags.needsMembers;
-    context.app.needsAi = flags.needsAi;
   }
   if (input.whoCanSubmit || input.whoCanSee) {
     const current = shareFromPolicy(context.app.policyTemplate);
@@ -681,7 +709,7 @@ export async function applyPackage(academyId, formId, user, manifest, html) {
     description: manifest.description,
     policyTemplate: manifest.policyTemplate,
     html,
-  });
+  }, { collections: manifest.collections || [] });
   for (const collection of manifest.collections) {
     await saveCollection(academyId, formId, user, collection);
   }
@@ -760,6 +788,7 @@ export function presentApp(app, form, isStaff) {
     plain.html = published;
     plain.publishedHtml = published;
     plain.chat = [];
+    delete plain.check;
   }
   return plain;
 }
@@ -792,13 +821,16 @@ async function syncDataNeeds(academyId, context, dataNeeds, user) {
 export async function applyStudioDraft(academyId, formId, user, draft) {
   const context = await loadAppContext(academyId, formId, user);
   if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  const html = validateHtml(draft.html);
-  context.app.html = html;
+  const existing = await activeCollections(academyId, context.app._id);
+  const schema = draft.keepMeta
+    ? existing
+    : (Array.isArray(draft.dataNeeds) && draft.dataNeeds.length ? draft.dataNeeds : existing);
+  const reviewed = assertAppHtml(draft.html, { collections: schema, action: "저장" });
+  storeReview(context.app, reviewed);
   context.app.htmlRevision += 1;
-  const flags = capabilitiesFromHtml(html);
   const caps = Array.isArray(draft.capabilities) ? draft.capabilities : [];
-  context.app.needsMembers = flags.needsMembers || caps.includes("members");
-  context.app.needsAi = flags.needsAi || caps.includes("ai");
+  context.app.needsMembers = reviewed.needsMembers || caps.includes("members");
+  context.app.needsAi = reviewed.needsAi || caps.includes("ai");
   if (!draft.keepMeta) {
     if (draft.title) context.form.title = String(draft.title).slice(0, 120);
     if (draft.description != null) context.form.description = String(draft.description).slice(0, 2000);
@@ -864,8 +896,11 @@ export async function restoreDraftRevision(academyId, formId, user, revision) {
 export async function publishApp(academyId, formId, user) {
   const context = await loadAppContext(academyId, formId, user);
   if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  const html = validateHtml(context.app.html);
+  const collections = await activeCollections(academyId, context.app._id);
+  const reviewed = assertAppHtml(context.app.html, { collections, action: "게시" });
+  const html = reviewed.html;
   assertAppDeclared(html);
+  storeReview(context.app, reviewed);
   context.app.publishedHtml = html;
   context.app.publishedRevision = context.app.htmlRevision || 1;
   context.app.publishedAt = new Date();
