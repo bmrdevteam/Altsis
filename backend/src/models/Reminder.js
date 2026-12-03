@@ -37,6 +37,8 @@ const reminderSchema = mongoose.Schema(
     reminderTime: { type: Date, required: true },
     completed: { type: Boolean, default: false },
     notified: { type: Boolean, default: false },
+    repeat: { type: String, enum: ["once", "daily"], default: "once" },
+    altAppForm: { type: mongoose.Types.ObjectId },
   },
   { timestamps: true }
 );

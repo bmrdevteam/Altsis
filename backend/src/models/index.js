@@ -11,6 +11,7 @@ import { AiLibraryChunk } from "../models/AiLibraryChunk.js";
 import { AiLibraryItem } from "../models/AiLibraryItem.js";
 import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterMessage } from "../models/AlterMessage.js";
+import { AltAppPushSub } from "../models/AltAppPushSub.js";
 import { AltForm } from "../models/AltForm.js";
 import { AltFormDupCounter } from "../models/AltFormDupCounter.js";
 import { AltFormFavorite } from "../models/AltFormFavorite.js";
@@ -53,6 +54,7 @@ export {
   AiLibraryItem,
   AlterConversation,
   AlterMessage,
+  AltAppPushSub,
   AltForm,
   AltFormDupCounter,
   AltFormFavorite,

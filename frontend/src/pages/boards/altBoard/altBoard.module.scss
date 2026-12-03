@@ -1,3 +1,5 @@
+@use "altUi" as ui;
+
 /* ═══════════════════════════════════════════
    Alt Board — Form / Sheet / Docs views
    ═══════════════════════════════════════════ */
@@ -174,6 +176,697 @@
   gap: 8px;
   padding-top: 12px;
 }
+
+/* ─── 활동 탭 (지금 해야 할 것 · 활동 목록) ─── */
+
+.desktopOnly {
+  @include ui.phone {
+    display: none !important;
+  }
+}
+
+.phoneOnly {
+  @include ui.desktop {
+    display: none !important;
+  }
+}
+
+.cnt {
+  margin-left: 6px;
+  color: var(--accent-4);
+  font-weight: 500;
+}
+
+.badge {
+  @include ui.badge;
+}
+
+.badgeUrgent {
+  @include ui.badge-urgent;
+}
+
+.badgeSoon {
+  @include ui.badge-soon;
+}
+
+.status {
+  @include ui.status-text;
+}
+
+.primaryBtn,
+.ghostBtn {
+  @include ui.button-size;
+}
+
+.ghostBtn[role="button"] {
+  background: var(--background-color);
+}
+
+.moreBtn {
+  @include ui.icon-button;
+}
+
+.menuWrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.actMenu {
+  @include ui.menu;
+  position: fixed;
+}
+
+.createMenu {
+  @include ui.menu;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+}
+
+.actMenuDanger {
+  @include ui.menu-danger;
+}
+
+.metaLink {
+  @include ui.reset-button;
+  color: var(--primary-text-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 지금 해야 할 것 */
+
+.nowSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nowHead {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--accent-1);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nowEmpty {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: ui.$radius-card;
+  background: var(--component-color);
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.nowGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+
+  @include ui.phone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.nowCard {
+  @include ui.focus-ring;
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: var(--border-default);
+  border-radius: ui.$radius-card;
+  background: var(--background-color);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+}
+
+.nowTile {
+  @include ui.icon-tile(36px);
+  @include ui.hue-vars;
+  @include ui.hue-tile;
+}
+
+.nowBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nowKicker {
+  color: var(--accent-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nowKickerUrgent {
+  @include ui.tone-text(hot);
+}
+
+.nowKickerSoon {
+  @include ui.tone-text(mid);
+}
+
+.nowTitle {
+  @include ui.ellipsis;
+  color: var(--accent-1);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nowDoc {
+  @include ui.ellipsis;
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.nowBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.nowFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.nowMeta {
+  @include ui.ellipsis;
+  min-width: 0;
+  color: var(--accent-4);
+  font-size: 12px;
+}
+
+/* 활동 목록 */
+
+.actSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.actHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    color: var(--accent-1);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.actHeadText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.actStats {
+  @include ui.ellipsis;
+  color: var(--accent-3);
+  font-size: 12px;
+
+  b {
+    color: var(--accent-1);
+    font-weight: 600;
+  }
+}
+
+.actTool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  @include ui.phone {
+    flex-wrap: nowrap;
+  }
+}
+
+.actToolTail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.actSearch {
+  @include ui.field;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  padding: 0 12px;
+  color: var(--accent-4);
+  cursor: text;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--accent-1);
+    font: inherit;
+    font-size: 14px;
+
+    &::placeholder {
+      color: var(--placeholder-color);
+    }
+  }
+
+  @include ui.phone {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+.actSelect {
+  @include ui.field;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--accent-3);
+
+  select {
+    appearance: none;
+    height: 100%;
+    padding: 0 32px 0 12px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--accent-1);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  > svg {
+    position: absolute;
+    right: 10px;
+    pointer-events: none;
+  }
+}
+
+.actSelectIcon {
+  justify-content: center;
+  width: ui.$control;
+
+  select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    opacity: 0;
+  }
+
+  > svg {
+    position: static;
+  }
+
+  @include ui.phone {
+    width: ui.$touch;
+  }
+}
+
+.actSelectOn {
+  border-color: transparent;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+}
+
+.actChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.actChip {
+  @include ui.chip;
+}
+
+.actSeg {
+  @include ui.segmented;
+}
+
+.actEmpty {
+  padding: 48px 16px;
+  border: 1px dashed var(--border-default-color);
+  border-radius: ui.$radius-card;
+  color: var(--accent-3);
+  font-size: 14px;
+  text-align: center;
+}
+
+// 목록·휴대폰 행: 왼쪽 유형 색 테두리와 커버 색 타일
+@mixin hue-edge {
+  @include ui.hue-vars;
+
+  &[data-hue] {
+    box-shadow: inset 4px 0 0 var(--hue-deep);
+  }
+
+  .actTile {
+    background: var(--hue-band, var(--component-color));
+  }
+}
+
+.actTile {
+  @include ui.icon-tile(36px);
+  @include ui.hue-tile;
+}
+
+.actProg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--accent-3);
+  font-size: 12px;
+  white-space: nowrap;
+
+  b {
+    color: var(--accent-1);
+    font-weight: 600;
+  }
+}
+
+.actBar {
+  @include ui.progress-track;
+  flex: 1;
+  min-width: 48px;
+
+  > i {
+    background: var(--hue-deep, var(--primary-color));
+  }
+}
+
+.pinMark {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--accent-3);
+}
+
+/* 카드 보기 */
+
+.actGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.actCard {
+  @include ui.focus-ring;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 16px;
+  border: var(--border-default);
+  border-radius: ui.$radius-card;
+  background: var(--background-color);
+  cursor: pointer;
+  overflow: hidden;
+  @include ui.hue-vars;
+
+  &:hover {
+    box-shadow: var(--component-box-shadow);
+  }
+}
+
+/* 유형 색 커버 띠 */
+.actCardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 72px;
+  box-sizing: border-box;
+  margin: -16px -16px 4px;
+  padding: 12px 12px 12px 16px;
+  background: var(--hue-band, var(--component-color));
+
+  .actTile {
+    background: rgba(255, 255, 255, 0.72);
+
+    @include ui.dark {
+      background: rgba(0, 0, 0, 0.32);
+    }
+  }
+
+  .moreBtn {
+    color: var(--hue-deep, var(--accent-2));
+  }
+}
+
+.actCardTitle {
+  @include ui.clamp(2);
+  color: var(--accent-1);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.actMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+  min-width: 0;
+  color: var(--accent-3);
+  font-size: 13px;
+
+  > * + *::before {
+    content: "·";
+    margin: 0 6px;
+    color: var(--accent-4);
+    text-decoration: none;
+    display: inline-block;
+  }
+}
+
+.actBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.actCardFoot {
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 8px;
+  min-height: 20px;
+}
+
+/* 목록 보기 */
+
+.actLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.actLine {
+  display: grid;
+  grid-template-columns:
+    36px minmax(0, 1fr) 72px minmax(120px, 200px)
+    minmax(136px, auto);
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border: var(--border-default);
+  border-radius: ui.$radius-card;
+  background: var(--background-color);
+  @include hue-edge;
+}
+
+.actLineMain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.actLineTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  b {
+    @include ui.ellipsis;
+    color: var(--accent-1);
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+.actLineActs {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* 휴대폰 */
+
+.actList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pinLab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.actRow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: var(--border-default);
+  border-radius: ui.$radius-card;
+  background: var(--background-color);
+  @include hue-edge;
+}
+
+.actRowTop {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.actRowMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.actTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  b {
+    @include ui.ellipsis;
+    color: var(--accent-1);
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+.actFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > .actProg {
+    flex: 1;
+  }
+
+  > .actSpacer {
+    flex: 1;
+  }
+}
+
+.actSpacer {
+  flex: 1;
+}
+
+/* 앱 만들기 */
+
+.appPrompt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.appPromptTitle {
+  margin: 0;
+  color: var(--accent-1);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.appPromptInput {
+  width: 100%;
+  min-height: 140px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: ui.$radius;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  resize: vertical;
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary-color);
+  }
+
+  &::placeholder {
+    color: var(--placeholder-color);
+  }
+}
+
+.deleteNote {
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+@include ui.phone {
+  .actLine {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+  }
+}
+
 
 .formCard {
   position: relative;

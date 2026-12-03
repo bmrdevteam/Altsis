@@ -26,6 +26,7 @@ import {
 import {
   registerEventNotification,
   registerEventReminder,
+  registerStandaloneReminder,
   syncAllToRedis,
 } from "./schedulerQueue.js";
 
@@ -331,6 +332,27 @@ async function processStandaloneReminder(academyId, reminderId, memberStr) {
     logger.info(
       `Standalone reminder sent: ${reminder.title} (${reminderId}) in ${academyId}`
     );
+    if (reminder.repeat === "daily") {
+      try {
+        const nextTime = new Date(reminder.reminderTime);
+        if (!Number.isNaN(nextTime.getTime())) {
+          nextTime.setUTCDate(nextTime.getUTCDate() + 1);
+          const next = await Reminder(academyId).create({
+            user: reminder.user,
+            userId: reminder.userId,
+            userName: reminder.userName,
+            title: reminder.title,
+            memo: reminder.memo || "",
+            reminderTime: nextTime,
+            repeat: "daily",
+            altAppForm: reminder.altAppForm,
+          });
+          await registerStandaloneReminder(academyId, next);
+        }
+      } catch (repeatErr) {
+        logger.error(`daily reminder reschedule failed ${reminderId}: ${repeatErr.message}`);
+      }
+    }
   } catch (err) {
     logger.error(
       `Standalone reminder notify failed ${reminderId}: ${err.message}`

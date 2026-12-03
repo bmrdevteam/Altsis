@@ -211,6 +211,16 @@ export const FEATURE_PROFILES = {
     temperature: 0.4,
     maxTokens: 8192,
   },
+  appDraft: {
+    feature: "app_draft",
+    temperature: 0.4,
+    maxTokens: 16384,
+  },
+  appEdit: {
+    feature: "app_edit",
+    temperature: 0.4,
+    maxTokens: 16384,
+  },
   formDraft: {
     feature: "form_draft",
     temperature: 0.35,

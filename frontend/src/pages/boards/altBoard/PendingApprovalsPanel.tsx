@@ -5,7 +5,8 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
-import Svg from "assets/svg/Svg";
+import NowCard from "./NowCard";
+import { formatDotDate } from "./activityFace";
 import { MarkdownViewer, MarkdownWysiwygView } from "components/markdown";
 import { isCurrentApprover, normalizeApprovalValue } from "utils/approvalLine";
 import { TApprovalLine } from "types/altForm";
@@ -328,7 +329,7 @@ const PendingApprovalsPanel = ({
     visibleOutgoing.length +
     gradeCount +
     unsubmittedCount;
-  const showTodoSection = todoCount > 0;
+  const showTodoSection = true;
   const isReadonly = activeKind === "outgoing";
 
   const visibleFields = (active?.fields || []).filter(
@@ -450,147 +451,81 @@ const PendingApprovalsPanel = ({
   return (
     <>
       {showTodoSection && (
-        <section className={style.formSectionPanel} style={{ marginBottom: 16 }}>
-          <div className={style.formSectionHeaderStatic}>
-            <div className={style.formSectionHeaderMain}>
-              <h3 className={style.formSectionTitle}>할 일</h3>
-              <span className={style.formSectionCount}>{todoCount}</span>
-            </div>
-          </div>
-          <div className={style.formSectionBody}>
-            <div className={style.formCardList}>
-              {visibleItems.map((item) => (
-                <div
-                  key={`approve_${item.rowId}_${item.fieldId}`}
-                  className={style.formCard}
-                  title="결재 검토하기"
-                  onClick={() => openItem(item, "approve")}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      openItem(item, "approve");
-                    }
-                  }}
-                >
-                  <div className={style.formCardMain}>
-                    <div
-                      className={`${style.formCardLeadIcon} ${style.formCardLeadIconWarning}`}
-                      aria-hidden
-                    >
-                      <Svg type="list_check" width="20px" height="20px" />
-                    </div>
-                    <div className={style.formCardLeft}>
-                      <div className={style.formCardTitle}>
-                        {pendingItemCardTitle(item)}
-                      </div>
-                      <div className={style.formCardMeta}>
-                        <span
-                          className={`${style.formCardBadge} ${style.badgeApproval}`}
-                        >
-                          {item.stepLabel || item.fieldLabel}
-                        </span>
-                        {item.respondentName && (
-                          <span>
-                            {item.respondentName}
-                            {item.respondentId ? `(${item.respondentId})` : ""}
-                          </span>
-                        )}
-                        {item.submittedAt && (
-                          <span>
-                            {new Date(item.submittedAt).toLocaleString("ko-KR", {
-                              month: "2-digit",
-                              day: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
+        <section className={style.nowSection} aria-label="지금 해야 할 것">
+          <h2 className={style.nowHead}>
+            지금 해야 할 것
+            <span className={style.cnt}>{todoCount}</span>
+          </h2>
+          {todoCount === 0 ? (
+            <p className={style.nowEmpty}>지금은 할 일이 없어요.</p>
+          ) : (
+            <div className={style.nowGrid}>
+              {visibleItems.map((item) => {
+                const who = [
+                  item.respondentName,
+                  item.respondentId ? `(${item.respondentId})` : "",
+                ]
+                  .filter(Boolean)
+                  .join("");
+                const when = formatDotDate(item.submittedAt, true);
+                const step = item.stepLabel || item.fieldLabel;
+                return (
+                  <NowCard
+                    key={`approve_${item.rowId}_${item.fieldId}`}
+                    icon="check"
+                    kicker="결재 대기"
+                    title={item.formTitle}
+                    doc={pendingItemCardTitle(item)}
+                    badges={step ? [step] : []}
+                    meta={[who, when].filter(Boolean).join(" · ")}
+                    actionLabel="결재하기"
+                    cardTitle="결재 검토하기"
+                    onOpen={() => openItem(item, "approve")}
+                  />
+                );
+              })}
               {visibleOutgoing.map((item) => {
                 const stepNum =
                   typeof item.currentStep === "number"
                     ? item.currentStep + 1
                     : null;
                 const total = item.totalSteps || 0;
+                const who = [
+                  item.currentApproverName,
+                  item.currentApproverId ? `(${item.currentApproverId})` : "",
+                ]
+                  .filter(Boolean)
+                  .join("");
+                const when = formatDotDate(item.submittedAt, true);
                 return (
-                  <div
+                  <NowCard
                     key={`outgoing_${item.rowId}_${item.fieldId}`}
-                    className={style.formCard}
-                    title="승인 진행 확인"
-                    onClick={() => openItem(item, "outgoing")}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        openItem(item, "outgoing");
-                      }
-                    }}
-                  >
-                  <div className={style.formCardMain}>
-                    <div
-                      className={`${style.formCardLeadIcon} ${style.formCardLeadIconInfo}`}
-                      aria-hidden
-                    >
-                      <Svg type="list_check" width="20px" height="20px" />
-                    </div>
-                    <div className={style.formCardLeft}>
-                      <div className={style.formCardTitle}>
-                        {pendingItemCardTitle(item)}
-                      </div>
-                      <div className={style.formCardMeta}>
-                        <span
-                          className={`${style.formCardBadge} ${style.badgeOptional}`}
-                        >
-                          승인 진행
-                          {stepNum != null && total > 0
-                            ? ` ${stepNum}/${total}`
-                            : ""}
-                        </span>
-                        {item.stepLabel && (
-                          <span
-                            className={`${style.formCardBadge} ${style.badgeApproval}`}
-                          >
-                            {item.stepLabel} 대기
-                          </span>
-                        )}
-                        {item.currentApproverName && (
-                          <span>
-                            {item.currentApproverName}
-                            {item.currentApproverId
-                              ? `(${item.currentApproverId})`
-                              : ""}
-                          </span>
-                        )}
-                        {item.submittedAt && (
-                          <span>
-                            {new Date(item.submittedAt).toLocaleString(
-                              "ko-KR",
-                              {
-                                month: "2-digit",
-                                day: "2-digit",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              }
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  </div>
+                    icon="check"
+                    kicker="승인 확인"
+                    title={pendingItemCardTitle(item)}
+                    doc={
+                      item.stepLabel
+                        ? `${item.stepLabel} 대기`
+                        : "진행 상황을 확인해 주세요"
+                    }
+                    badges={[
+                      `승인 진행${
+                        stepNum != null && total > 0
+                          ? ` ${stepNum}/${total}`
+                          : ""
+                      }`,
+                    ]}
+                    meta={[who, when].filter(Boolean).join(" · ")}
+                    actionLabel="확인하기"
+                    cardTitle="승인 진행 확인"
+                    onOpen={() => openItem(item, "outgoing")}
+                  />
                 );
               })}
               {gradeCards}
               {unsubmittedCards}
             </div>
-          </div>
+          )}
         </section>
       )}
 
