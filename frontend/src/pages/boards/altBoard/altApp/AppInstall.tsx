@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Button from "components/button/Button";
 import style from "./appStudio.module.scss";
 
 type BeforeInstallPrompt = Event & {
@@ -33,7 +34,7 @@ const AppInstall = () => {
 
   return (
     <div className={style.install}>
-      <button type="button" className={style.choice} onClick={install}>앱 설치</button>
+      <Button type="ghost" onClick={install}>앱 설치</Button>
       {guide && <p className={style.installGuide}>{guide}</p>}
     </div>
   );

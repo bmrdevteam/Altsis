@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
+import Button from "components/button/Button";
 import { altAppClient } from "./altAppClient";
 import AppInstall from "./AppInstall";
 import style from "./appStudio.module.scss";
@@ -61,9 +62,9 @@ const MyApps = () => {
             <span className={app.published ? style.badgeOn : style.badge}>{app.published ? "게시됨" : "초안"}</span>
             <time>{when(app.updatedAt)}</time>
             <div className={style.appActions}>
-              <button type="button" className={style.choice} onClick={() => open(app.runnerToken)}>열기</button>
+              <Button type="ghost" onClick={() => open(app.runnerToken)}>열기</Button>
               {app.canEdit && (
-                <button type="button" className={style.publish} onClick={() => navigate(`/${academyId}/apps/${app.runnerToken}/edit`)}>편집</button>
+                <Button type="solid" onClick={() => navigate(`/${academyId}/apps/${app.runnerToken}/edit`)}>편집</Button>
               )}
             </div>
           </li>

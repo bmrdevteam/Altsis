@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
+import Button from "components/button/Button";
+import Callout from "components/callout/Callout";
 import { altAppClient } from "./altAppClient";
 import { parseAppPolicy } from "./appPolicy";
 import AltAppFrame from "./AltAppFrame";
@@ -122,19 +124,17 @@ const AltAppRunner = () => {
           <AppInstall />
           {app?.isStaff && (
             <>
-              <button type="button" className={style.choice} onClick={() => setShare(true)}>나누기</button>
-              <button
-                type="button"
-                className={style.publish}
-                onClick={() => navigate(`/${academyId}/apps/${appToken}/edit`)}
-              >
-                편집
-              </button>
+              <Button type="ghost" onClick={() => setShare(true)}>나누기</Button>
+              <Button type="solid" onClick={() => navigate(`/${academyId}/apps/${appToken}/edit`)}>편집</Button>
             </>
           )}
         </div>
       </header>
-      {permit.length > 0 && <p className={style.runnerPermit}>{permit.join(" ")}</p>}
+      {permit.length > 0 && (
+        <div className={style.runnerPermit}>
+          <Callout type="info" showIcon title={permit.join(" ")} />
+        </div>
+      )}
       {app?.isStaff && app.hasDraft && (
         <p className={style.draftNotice}>
           아직 게시되지 않은 수정 {Math.max(1, Number(app.unpublishedEdits || 1))}개가 있습니다.

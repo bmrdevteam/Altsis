@@ -126,16 +126,17 @@
 
 .user {
   align-self: flex-end;
-  background: var(--primary-color);
-  color: #fff;
-  border-radius: 8px 8px 2px 8px;
+  background: var(--chat-own-bg, #e8f5e9);
+  color: var(--accent-1);
+  border-radius: 8px;
 }
 
 .assistant {
   align-self: flex-start;
-  background: #fff;
-  border: var(--border-default);
-  border-radius: 8px 8px 8px 2px;
+  background: var(--background-secondary, #f1f3f4);
+  color: var(--accent-1);
+  border: none;
+  border-radius: 8px;
 }
 
 .composer {
@@ -215,17 +216,17 @@
 }
 
 .segment button.on {
-  background: var(--primary-color);
+  background: var(--component-color);
 }
 
 .deviceIcon {
   display: block;
-  border: 1.5px solid #52606d;
+  border: 1.5px solid var(--accent-4);
   border-radius: 2px;
 }
 
 .segment button.on .deviceIcon {
-  border-color: #fff;
+  border-color: var(--accent-1);
 }
 
 .phone { width: 8px; height: 12px; }
@@ -348,15 +349,16 @@
 }
 
 .tabs button.on {
-  color: var(--primary-color);
-  border-bottom-color: var(--primary-color);
+  color: var(--primary-text-color);
+  border-bottom-color: var(--primary-text-color);
   font-weight: 700;
 }
 
-.choice.on {
-  background: var(--primary-background-color);
-  color: var(--primary-text-color);
-  border-color: var(--primary-color);
+.choice.on,
+.selected {
+  background: var(--primary-background-color) !important;
+  color: var(--primary-text-color) !important;
+  border-color: transparent !important;
 }
 
 .stageHead {
@@ -371,38 +373,8 @@
   gap: 6px;
 }
 
-.publish,
-.send,
-.sendOn {
-  border: 0;
-  border-radius: 4px;
-  height: 32px;
-  padding: 0 14px;
-  background: var(--accent-5, #ccc);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: default;
-}
-
-.publish,
-.sendOn {
-  background: var(--primary-color);
-  cursor: pointer;
-}
-
-.publish:disabled,
-.send:disabled,
-.sendOn:disabled {
-  background: var(--accent-5, #ccc);
-  color: #fff;
-  cursor: default;
-}
-
-.send,
-.sendOn {
-  height: 44px;
-  min-width: 72px;
+.composer {
+  align-items: flex-end;
 }
 
 .canvas {
@@ -412,7 +384,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: var(--component-color, #f5f5f5);
+  background: var(--background-color, #fff);
   padding: 16px;
 }
 
@@ -438,7 +410,7 @@
   min-height: 0;
   overflow: auto;
   padding: 20px 24px 32px;
-  background: var(--component-color, #f5f5f5);
+  background: var(--background-color, #fff);
 }
 
 .tableWrap {
@@ -470,10 +442,10 @@
 .group {
   display: grid;
   gap: 14px;
-  padding: 18px 20px;
-  background: #fff;
-  border: var(--border-default);
-  border-radius: 8px;
+  padding: 20px;
+  background: var(--component-color);
+  border: none;
+  border-radius: 12px;
 }
 
 .group h3 {
@@ -617,11 +589,7 @@
 
 .runnerPermit {
   margin: 0;
-  padding: 10px 16px;
-  background: var(--primary-background-color);
-  color: var(--primary-text-color);
-  font-size: 14px;
-  font-weight: 600;
+  padding: 8px 16px 0;
 }
 
 .draftBadge {
@@ -798,9 +766,10 @@
   align-items: center;
   gap: 16px;
   padding: 12px 14px;
-  background: #fff;
+  background: var(--background-color);
   border: var(--border-default);
   border-radius: 8px;
+  box-shadow: none;
 }
 
 .appMain {
@@ -816,7 +785,8 @@
   cursor: pointer;
 }
 
-.appMain img {
+.appMain img,
+.runnerIcon {
   width: 40px;
   height: 40px;
   border-radius: 8px;
