@@ -169,6 +169,13 @@ export const deadlineChip = (
   return { text: `D-${days}`, tone: "cool" };
 };
 
+export const formatUpdatedDay = (iso?: string): string => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `수정 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+};
+
 export const formatActivityWhen = (form: TAltForm): string => {
   const raw =
     form.settings?.closeAt ||

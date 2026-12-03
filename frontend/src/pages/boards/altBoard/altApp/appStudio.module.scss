@@ -59,9 +59,12 @@
 .badgeOn {
   display: inline-flex;
   align-items: center;
+  width: max-content;
+  max-width: 100%;
+  justify-self: start;
   height: 22px;
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: 40px;
   font-size: 12px;
   font-weight: 600;
 }
@@ -821,6 +824,44 @@
   gap: 8px;
 }
 
+.runnerMore {
+  position: relative;
+}
+
+.runnerMore summary {
+  width: 44px;
+  height: 44px;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #fff;
+}
+
+.runnerMore summary::-webkit-details-marker { display: none; }
+
+.runnerMore > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 220px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #e6e6e6;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  z-index: 5;
+}
+
+.runnerMore p {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: #666;
+}
+
 .play {
   min-height: calc(100vh - 72px);
   display: flex;
@@ -904,6 +945,8 @@
   justify-content: center;
   cursor: pointer;
 }
+.backBtn { flex: none; }
+.phoneBar { display: none; }
 .iconBtn svg, .chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .appIcon { width: 32px; height: 32px; border-radius: 8px; background: #ffdc1a; object-fit: cover; border: 1px solid rgba(0,0,0,.08); }
 .crumb { font-size: 13px; color: #666; display: flex; gap: 4px; }
@@ -995,7 +1038,7 @@
 .chatFoot { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
 .chips { display: flex; gap: 6px; overflow: auto; }
 .chips button {
-  height: 30px;
+  height: 44px;
   padding: 0 12px;
   border-radius: 40px;
   border: 1px solid #e6e6e6;
@@ -1016,6 +1059,7 @@
   outline: none;
 }
 .composerSend { margin-left: auto; gap: 10px; color: #999; font-size: 12px; }
+.composerSend button { min-height: 44px; min-width: 64px; }
 .preview, .sheet, .settings { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .preview { background: #f5f5f5; background-image: radial-gradient(#dcdcdc 1px, transparent 1px); background-size: 18px 18px; }
 .pvActions button, .dismiss { border: 0; background: transparent; color: #666; font: inherit; font-size: 12.5px; cursor: pointer; }
@@ -1076,6 +1120,40 @@
 .advancedBtn span { font-weight: 500; color: #666; }
 .sheet { background: #f5f5f5; padding: 20px; overflow: auto; }
 .sheetBar { margin-bottom: 12px; }
+@media (max-width: 767px) {
+  .top {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 10px 10px;
+    white-space: normal;
+  }
+  .desktopTabs,
+  .desktopTools { display: none; }
+  .phoneBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .phoneBar .seg { flex: 1; min-width: 0; overflow: auto; }
+  .phoneBar .seg button { padding: 0 8px; height: 36px; }
+  .backBtn { width: 44px; height: 44px; }
+  .main { flex-direction: column; }
+  .chat { width: 100%; border-right: 0; min-height: 0; flex: 1; }
+  .chatPane .preview,
+  .chatPane .sheet,
+  .chatPane .settings { display: none; }
+  .stagePane .chat { display: none; }
+  .pvWrap { padding: 8px; }
+  .frame { width: 100% !important; }
+  .settings { flex-direction: column; padding: 12px; gap: 12px; }
+  .sNav { width: 100%; flex-direction: row; overflow: auto; }
+  .ident b { font-size: 16px; }
+}
+
 .deviceIcon { display: block; border: 1.5px solid #999; border-radius: 2px; }
 .phone { width: 8px; height: 12px; }
 .tablet { width: 12px; height: 10px; }

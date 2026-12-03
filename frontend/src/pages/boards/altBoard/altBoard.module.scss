@@ -255,6 +255,16 @@
   margin-bottom: 8px;
 }
 
+.nowEmpty {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px dashed #e6e6e6;
+  border-radius: 12px;
+  color: #666;
+  font-size: 13px;
+  background: #fafafa;
+}
+
 .nowHead {
   display: flex;
   align-items: center;
@@ -436,17 +446,17 @@
 }
 
 .actAppBtn {
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 6px;
-  background: #000;
-  color: #fff;
-  border: 0;
-  font-size: 12.5px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #fff;
+  color: #000;
+  border: 1px solid #e6e6e6;
+  font-size: 13px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   cursor: pointer;
 }
 
@@ -458,7 +468,7 @@
 
 .actSearch {
   flex: 1;
-  height: 36px;
+  height: 44px;
   border: 1px solid #e6e6e6;
   border-radius: 8px;
   display: flex;
@@ -474,6 +484,7 @@
     outline: none;
     flex: 1;
     min-width: 0;
+    height: 36px;
     font: inherit;
     font-size: 13px;
     color: #000;
@@ -522,7 +533,7 @@
 }
 
 .actChip {
-  height: 28px;
+  height: 36px;
   padding: 0 10px;
   border-radius: 40px;
   border: 1px solid #e6e6e6;
@@ -783,8 +794,8 @@
 }
 
 .moreBtn {
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border-radius: 6px;
   border: 1px solid #e6e6e6;
   display: inline-flex;
@@ -1260,6 +1271,18 @@
   .hintMuted {
     font-size: 12.5px;
     color: #666;
+  }
+}
+
+@media (max-width: 767px) {
+  .actIconBtn,
+  .moreBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .actChip {
+    height: 44px;
   }
 }
 

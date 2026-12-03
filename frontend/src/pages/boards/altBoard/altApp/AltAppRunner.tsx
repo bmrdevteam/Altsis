@@ -121,7 +121,13 @@ const AltAppRunner = () => {
         <img className={style.runnerIcon} src={`/${academyId}/apps/${appToken}/icon.png`} alt="" />
         <h1>{app?.title || "앱"}</h1>
         <div className={style.runnerActions}>
-          <AppInstall />
+          <details className={style.runnerMore}>
+            <summary aria-label="앱 메뉴">⋯</summary>
+            <div>
+              <p>기기에 설치하면 수업 활동과 따로 열립니다.</p>
+              <AppInstall />
+            </div>
+          </details>
           {app?.isStaff && (
             <>
               <Button type="ghost" onClick={() => setShare(true)}>나누기</Button>

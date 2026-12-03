@@ -341,7 +341,7 @@ const PendingApprovalsPanel = ({
     visibleOutgoing.length +
     gradeCount +
     unsubmittedCount;
-  const showTodoSection = todoCount > 0;
+  const showTodoSection = true;
   const isReadonly = activeKind === "outgoing";
 
   const visibleFields = (active?.fields || []).filter(
@@ -469,6 +469,9 @@ const PendingApprovalsPanel = ({
             지금 해야 할 것
             <span className={style.cnt}>{todoCount}</span>
           </div>
+          {todoCount === 0 ? (
+            <p className={style.nowEmpty}>지금은 할 일이 없어요.</p>
+          ) : (
           <div className={style.nowGrid}>
             {visibleItems.map((item) => {
               const who = [
@@ -608,6 +611,7 @@ const PendingApprovalsPanel = ({
             {gradeCards}
             {unsubmittedCards}
           </div>
+          )}
         </section>
       )}
 

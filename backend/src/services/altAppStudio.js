@@ -193,6 +193,8 @@ If the teacher asks for 3D, use THREE and include three in data-libs.
 Put the same lists on the html tag: data-libs, data-permissions, data-providers. Also return them in META as libs, permissions, providers.
 Collection names are lowercase snake. Field types are string, number, boolean, date.
 Write the page in Korean for students.
+Show every date as YYYY.MM.DD in a text field with that placeholder. Do not use input type=date.
+If a chart has no records, show the empty class text 아직 기록이 없어요 and do not draw an empty chart.
 The platform injects stylesheet id bmr-ui. Do not write a new design system and do not use ad-hoc colors.
 Set <html lang="ko" data-theme="bmr" data-accent="yellow|cyan|coral|green|purple">. If the teacher did not name a theme, use bmr and pick the accent that fits the app.
 Use these classes: page, stack, card, lead, muted, btn btn-primary, btn btn-secondary, btn btn-danger, badge, empty, toast, skeleton, tabs, row.

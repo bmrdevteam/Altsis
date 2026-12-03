@@ -64,6 +64,15 @@ boot(async function () {
   var rows = [];
   function drawChart() {
     var canvas = document.getElementById("chart");
+    var note = document.getElementById("chartEmpty");
+    if (!rows.length) {
+      if (window.__readingChart) { window.__readingChart.destroy(); window.__readingChart = null; }
+      if (canvas) canvas.hidden = true;
+      if (note) note.hidden = false;
+      return;
+    }
+    if (canvas) canvas.hidden = false;
+    if (note) note.hidden = true;
     if (!canvas || !window.Chart) return;
     var labels = rows.map(function (row) { return (row.data && row.data.title) || "책"; });
     var counts = rows.map(function () { return 1; });
@@ -284,7 +293,8 @@ export const CANNED_APPS = {
         <p class="hello" id="hello">오늘의 독서 기록</p>
         <section class="card">
           <h2><i data-lucide="bar-chart-3"></i> 기록 요약</h2>
-          <canvas id="chart" height="160"></canvas>
+          <p class="empty" id="chartEmpty">아직 기록이 없어요</p>
+          <canvas id="chart" height="160" hidden></canvas>
         </section>
         <form id="form" class="card">
           <label>책 제목<input id="title" required /></label>

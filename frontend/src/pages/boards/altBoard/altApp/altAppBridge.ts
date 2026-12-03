@@ -175,6 +175,39 @@ export function buildAltAppGuestScript(token: string): string {
     push: { subscribe: function () { return call("push.subscribe", {}); } },
     from: from
   };
+  function showKoDate(input) {
+    if (!input || input.dataset.koDate) return;
+    input.dataset.koDate = "1";
+    var text = document.createElement("input");
+    text.type = "text";
+    text.inputMode = "numeric";
+    text.placeholder = "YYYY.MM.DD";
+    text.className = input.className;
+    text.required = input.required;
+    text.setAttribute("aria-label", input.getAttribute("aria-label") || input.name || "날짜");
+    var toKo = function (iso) {
+      var parts = String(iso || "").split("-");
+      return parts.length === 3 && parts[0] ? parts[0] + "." + parts[1] + "." + parts[2] : "";
+    };
+    var toIso = function (value) {
+      var match = /^(\\d{4})\\.(\\d{2})\\.(\\d{2})$/.exec(String(value || "").trim());
+      return match ? match[1] + "-" + match[2] + "-" + match[3] : "";
+    };
+    text.value = toKo(input.value);
+    input.type = "hidden";
+    input.after(text);
+    text.addEventListener("change", function () {
+      input.value = toIso(text.value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+  function watchDates() {
+    document.querySelectorAll("input[type=date]").forEach(showKoDate);
+  }
+  if (document.documentElement) document.documentElement.lang = "ko";
+  watchDates();
+  new MutationObserver(watchDates).observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>`;
 }

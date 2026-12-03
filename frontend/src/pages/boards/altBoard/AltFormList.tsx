@@ -33,6 +33,7 @@ import {
   activityStatusFace,
   deadlineChip,
   formatActivityWhen,
+  formatUpdatedDay,
   submissionProgress,
 } from "./activityFace";
 import { ActivityGlyph } from "./activityGlyph";
@@ -71,7 +72,7 @@ type Props = {
   onCreateForm: () => void;
   onCreateApp?: (input: { prompt: string }) => void;
   /** 앱 편집(스튜디오). 없으면 onFormClick */
-  onEditApp?: (form: TAltForm) => void;
+  onEditApp?: (form: TAltForm, panel?: "settings") => void;
   onRefresh: () => void;
   onCopyFormLink?: (formId: string) => void;
   /** 알림 딥링크: 승인 대기 행 자동 열기 */
@@ -153,6 +154,7 @@ const AltFormList = ({
   const [deleteForm, setDeleteForm] = useState<TAltForm | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMenu, setActionMenu] = useState<string | null>(null);
+  const [menuAnchor, setMenuAnchor] = useState<{ top: number; left: number } | null>(null);
   const [approvalsSettled, setApprovalsSettled] = useState(false);
   const [cardView, setCardView] = useState(true);
   const [phone, setPhone] = useState(() =>
@@ -417,7 +419,15 @@ const AltFormList = ({
       draft: 0,
       direct: 0,
     };
-    for (const f of keywordActivityForms) {
+    const typed = keywordActivityForms.filter(matchesType);
+    const unsubmitted = keywordTodoUnsubmitted.filter(matchesType);
+    counts.todo = typeFilter
+      ? unsubmitted.length
+      : approvalTodoCounts.approve +
+        approvalTodoCounts.outgoing +
+        keywordGradeTodos.length +
+        unsubmitted.length;
+    for (const f of typed) {
       for (const key of statusKeys) {
         if (formMatchesStatus(f, key)) counts[key] += 1;
       }
@@ -426,8 +436,9 @@ const AltFormList = ({
   }, [
     approvalTodoCounts,
     keywordGradeTodos.length,
-    keywordTodoUnsubmitted.length,
+    keywordTodoUnsubmitted,
     keywordActivityForms,
+    typeFilter,
   ]);
 
   const hasActivityFilters = !!activityKeyword.trim() || !!viewFilter;
@@ -575,12 +586,7 @@ const AltFormList = ({
 
   const renderProgress = (form: TAltForm, where: "phone" | "card" | "list") => {
     const bar = submissionProgress(form.responseCount, progressDenom);
-    if (!bar) {
-      if (form.isDraft || form.appStatus === "draft") {
-        return <span className={style.hintMuted}>학생에게 안 보여요</span>;
-      }
-      return null;
-    }
+    if (!bar) return null;
     const width = `${Math.round(bar.ratio * 100)}%`;
     const track = (
       <div className={style.actBar} aria-hidden>
@@ -715,10 +721,15 @@ const AltFormList = ({
     );
 
     const menu = actionMenu === form._id && (
-      <div className={style.actMenu} role="menu">
+      <div
+        className={style.actMenu}
+        role="menu"
+        style={menuAnchor ? { position: "fixed", top: menuAnchor.top, left: menuAnchor.left, right: "auto", bottom: "auto" } : undefined}
+      >
         <button
           type="button"
           className={pinned ? style.actMenuDanger : undefined}
+          title="나에게만 적용돼요. 다른 사람에게는 바뀌지 않아요."
           onClick={(e) => {
             e.stopPropagation();
             handleTogglePin(form);
@@ -726,7 +737,7 @@ const AltFormList = ({
           }}
         >
           <ActivityGlyph name="pin" />
-          {pinned ? "고정 해제" : "고정"}
+          {pinned ? "내 고정 해제" : "내 목록에 고정"}
         </button>
         {canEditForm && (
           <button
@@ -757,7 +768,8 @@ const AltFormList = ({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              openEdit();
+              if (isApp) (onEditApp || onFormClick)(form, "settings");
+              else onFormClick(form);
               setActionMenu(null);
             }}
           >
@@ -937,7 +949,21 @@ const AltFormList = ({
             e.stopPropagation();
             setMenuMore(false);
             setCreateMenu(false);
-            setActionMenu(actionMenu === form._id ? null : form._id);
+            if (actionMenu === form._id) {
+              setActionMenu(null);
+              setMenuAnchor(null);
+              return;
+            }
+            const rect = e.currentTarget.getBoundingClientRect();
+            const menuWidth = 200;
+            const menuHeight = 260;
+            const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+            const below = rect.bottom + 6;
+            const top = below + menuHeight > window.innerHeight - 8
+              ? Math.max(8, rect.top - menuHeight - 6)
+              : below;
+            setMenuAnchor({ top, left });
+            setActionMenu(form._id);
           }}
         >
           <ActivityGlyph name="more" />
@@ -988,6 +1014,9 @@ const AltFormList = ({
     if (isApp && form.appStatus === "open") {
       metaBits.push(<span key="live">실시간</span>);
     }
+    if ((form.isDraft || form.appStatus === "draft") && (form.responseCount ?? 0) === 0) {
+      metaBits.push(<span key="hidden">학생에게 안 보여요</span>);
+    }
     if (isApp && form.appPublic) {
       metaBits.push(<span key="pub">외부 공개</span>);
     }
@@ -1035,7 +1064,11 @@ const AltFormList = ({
           <div className={style.actCardBody}>
             <b>{form.title}</b>
             <div className={style.actCardMeta}>
-              {when || "마감 없음"}
+              {when || formatUpdatedDay(form.updatedAt) || "마감 없음"}
+              {isApp && form.appStatus === "open" && <span>실시간</span>}
+              {(form.isDraft || form.appStatus === "draft") && (form.responseCount ?? 0) === 0 && (
+                <span>학생에게 안 보여요</span>
+              )}
               {chip && (
                 <span
                   className={`${style.dday} ${
@@ -1081,7 +1114,8 @@ const AltFormList = ({
               )}
             </b>
             <div className={style.actLineMeta}>
-              {when}
+              {when || formatUpdatedDay(form.updatedAt) || "마감 없음"}
+              {isApp && form.appStatus === "open" && <span>실시간</span>}
               {chip && (
                 <span
                   className={`${style.dday} ${
@@ -1159,7 +1193,7 @@ const AltFormList = ({
   };
 
   const chipLabel = (value: string, compact: boolean) => {
-    if (value === "open") return compact ? "진행중" : "진행 중";
+    if (value === "open") return "진행 중";
     if (value === "draft") return "초안";
     if (value === "submitted") return "제출완료";
     if (value === "todo") return "할 일";
@@ -1375,14 +1409,17 @@ const AltFormList = ({
                 <button
                   type="button"
                   className={style.actAppBtn}
+                  aria-label="앱 만들기"
                   onClick={() => setAppDraft({ prompt: "" })}
                 >
-                  <ActivityGlyph name="spark" size={13} />앱
+                  <ActivityGlyph name="spark" size={13} />
+                  앱 만들기
                 </button>
                 <button
                   type="button"
                   className={style.actIconBtn}
-                  title="새 양식 만들기"
+                  title="양식 만들기"
+                  aria-label="양식 만들기"
                   onClick={onCreateForm}
                 >
                   <ActivityGlyph name="plus" />
@@ -1404,7 +1441,7 @@ const AltFormList = ({
             <ActivityGlyph name="search" size={15} />
             <input
               type="search"
-              placeholder="키워드 검색 (제목, 설명)"
+              placeholder="활동 검색 (제목, 설명)"
               value={activityKeyword}
               onChange={(e) => setActivityKeyword(e.target.value)}
             />
@@ -1520,15 +1557,15 @@ const AltFormList = ({
             </div>
             {canManage && (
               <>
-                <button
-                  type="button"
-                  className={style.actGhost}
-                  onClick={() => setAppDraft({ prompt: "" })}
-                >
-                  <ActivityGlyph name="spark" size={15} /> 앱 만들기
-                </button>
                 <div className={style.actSplit} ref={createMenu ? menuRef : undefined}>
-                  <button type="button" className={style.actCreate} onClick={onCreateForm}>
+                  <button
+                    type="button"
+                    className={style.actCreate}
+                    onClick={() => {
+                      setActionMenu(null);
+                      setCreateMenu((open) => !open);
+                    }}
+                  >
                     <ActivityGlyph name="plus" size={15} /> 만들기
                   </button>
                   <button
@@ -1544,6 +1581,26 @@ const AltFormList = ({
                   </button>
                   {createMenu && (
                     <div className={style.actMenu} style={{ top: "calc(100% + 6px)", bottom: "auto" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCreateMenu(false);
+                          setAppDraft({ prompt: "" });
+                        }}
+                      >
+                        <ActivityGlyph name="spark" />
+                        앱 만들기
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCreateMenu(false);
+                          onCreateForm();
+                        }}
+                      >
+                        <ActivityGlyph name="plus" />
+                        양식 만들기
+                      </button>
                       <button
                         type="button"
                         onClick={() => {

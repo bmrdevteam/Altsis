@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
@@ -39,6 +39,8 @@ const FALLBACK_SUGGESTIONS = [
   "버튼을 더 잘 보이게 해 줘",
   "휴대폰에서도 한 화면에 들어오게 해 줘",
 ];
+const CREATE_GREETING = "어떤 앱을 만들고 싶나요? 아래 예시를 누르거나 편하게 적어 주세요.";
+const EDIT_GREETING = "이 앱을 어떻게 고칠까요? 아래 예시를 누르거나 고치고 싶은 점을 적어 주세요.";
 
 const studioJobs = new Map<string, Promise<any>>();
 const NO_HIGHLIGHT: string[] = [];
@@ -92,6 +94,11 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const [previewKey, setPreviewKey] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState("info");
+  const [searchParams] = useSearchParams();
+  const [phonePane, setPhonePane] = useState<"chat" | "stage">("chat");
+  const [phoneStudio, setPhoneStudio] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
+  );
   const abortRef = useRef<AbortController | null>(null);
 
   const markChange = (before: string, after: string) => {
@@ -130,6 +137,20 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [lines, busy]);
 
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const apply = () => setPhoneStudio(media.matches);
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    if (searchParams.get("panel") === "settings") {
+      setTab("settings");
+      setPhonePane("stage");
+    }
+  }, [formId, searchParams]);
+
   const send = async (text: string, mode: "draft" | "edit") => {
     const message = text.trim();
     if (!message || busy) return;
@@ -166,6 +187,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
       }
       setBundle((prev: any) => ({ ...(prev || {}), ...result }));
       setTab("preview");
+      setPhonePane("stage");
     } catch (error) {
       const aborted = controller.signal.aborted || (error as { code?: string })?.code === "ERR_CANCELED";
       setLines((prev) => [...prev, {
@@ -359,11 +381,16 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
       .catch((error) => setNotice(messageOf(error, "되돌리지 못했습니다.")));
   };
 
+  const hasBuiltApp = Boolean(html) && !html.includes("앱을 만들고 있어요");
+  const greeting = lines.length === 0
+    ? (hasBuiltApp || published ? EDIT_GREETING : CREATE_GREETING)
+    : "";
+
   return (
     <div className={style.studio}>
       <header className={style.top}>
         <div className={style.topLeft}>
-          <button type="button" className={style.iconBtn} aria-label="뒤로" onClick={onBack}>
+          <button type="button" className={`${style.iconBtn} ${style.backBtn}`} aria-label="뒤로" onClick={onBack}>
             <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
           {iconSrc ? <img className={style.appIcon} src={iconSrc} alt="" /> : <span className={style.appIcon} />}
@@ -376,14 +403,14 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
             </div>
           </div>
         </div>
-        <div className={style.seg} role="tablist">
+        <div className={`${style.seg} ${style.desktopTabs}`} role="tablist">
           <button type="button" className={tab === "preview" ? style.on : ""} onClick={() => setTab("preview")}>미리보기</button>
           <button type="button" className={tab === "submissions" ? style.on : ""} onClick={() => setTab("submissions")}>
             제출된 내용 {rows.length > 0 && <i>{rows.length}</i>}
           </button>
           <button type="button" className={tab === "settings" ? style.on : ""} onClick={() => setTab("settings")}>설정</button>
         </div>
-        <div className={style.topRight}>
+        <div className={`${style.topRight} ${style.desktopTools}`}>
           {tab === "preview" && (
             <div className={style.seg} role="group" aria-label="화면 크기">
               {(["phone", "tablet", "desktop"] as const).map((kind) => (
@@ -434,8 +461,19 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
           </div>
           <Button type="solid" disabled={busy || (!dirty && published)} onClick={publish}>{publishLabel}</Button>
         </div>
+        <div className={style.phoneBar}>
+          <div className={style.seg} role="tablist" aria-label="휴대폰 화면">
+            <button type="button" className={phonePane === "chat" ? style.on : ""} onClick={() => setPhonePane("chat")}>대화</button>
+            <button type="button" className={phonePane === "stage" && tab === "preview" ? style.on : ""} onClick={() => { setPhonePane("stage"); setTab("preview"); }}>미리보기</button>
+            <button type="button" className={phonePane === "stage" && tab === "submissions" ? style.on : ""} onClick={() => { setPhonePane("stage"); setTab("submissions"); }}>
+              제출 {rows.length > 0 && <i>{rows.length}</i>}
+            </button>
+            <button type="button" className={phonePane === "stage" && tab === "settings" ? style.on : ""} onClick={() => { setPhonePane("stage"); setTab("settings"); }}>설정</button>
+          </div>
+          <Button type="solid" disabled={busy || (!dirty && published)} onClick={publish}>{published && !dirty ? "게시됨" : "게시"}</Button>
+        </div>
       </header>
-      <div className={style.main}>
+      <div className={`${style.main} ${phoneStudio && phonePane === "chat" ? style.chatPane : style.stagePane}`}>
         <section className={style.chat}>
           <div className={style.chatHd}>
             <div className={style.chatBrand}>
@@ -447,7 +485,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
           </div>
           <div className={style.chatList} ref={scroller}>
             <div className={style.day}>오늘</div>
-            {lines.length === 0 && <p className={style.aiText}>어떤 앱을 만들고 싶나요? 아래 예시를 누르거나 편하게 적어 주세요.</p>}
+            {greeting && <p className={style.aiText}>{greeting}</p>}
             {lines.map((line, index) => {
               if (line.role === "user") {
                 return <div key={index} className={style.msgUser}>{line.text}</div>;

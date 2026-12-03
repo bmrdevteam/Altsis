@@ -552,13 +552,15 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   }, [embedded, setSearchParams]);
 
   // Form 클릭 핸들러
-  const openRunner = (formId: string, edit = false) => {
+  const openRunner = (formId: string, edit = false, panel?: "settings") => {
+    const editQuery = edit ? `/edit${panel === "settings" ? "?panel=settings" : ""}` : "";
     altAppClient.detail(formId).then(({ app }) => {
       if (app?.runnerToken && currentUser?.academyId) {
-        navigate(`/${currentUser.academyId}/apps/${app.runnerToken}${edit ? "/edit" : ""}`);
+        navigate(`/${currentUser.academyId}/apps/${app.runnerToken}${editQuery}`);
         return;
       }
-      navigate(`/boards/${board._id}?app=${formId}${edit ? "&studio=1" : ""}#활동`);
+      const studio = edit ? `&studio=1${panel === "settings" ? "&panel=settings" : ""}` : "";
+      navigate(`/boards/${board._id}?app=${formId}${studio}#활동`);
     }).catch((error) => ALERT_ERROR(error));
   };
 
@@ -756,7 +758,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
           onOpenSheet={handleOpenSheet}
           onCreateForm={() => handleOpenBuilder()}
           onCreateApp={handleCreateApp}
-          onEditApp={(form) => openRunner(form._id, true)}
+          onEditApp={(form, panel) => openRunner(form._id, true, panel)}
           onRefresh={() => {
             loadForms();
             loadPendingApprovals();

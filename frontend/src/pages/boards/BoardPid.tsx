@@ -21,7 +21,7 @@ import bStyle from "./boards.module.scss";
 
 import Svg from "assets/svg/Svg";
 
-import { TBoard } from "types/board";
+import { TBoard, TMemberUser } from "types/board";
 import { isSchoolManager } from "utils/schoolManager";
 import { resolveBoardCoverColor } from "utils/boardCoverColor";
 import { getBoardCourseSurfacePath } from "utils/boardCoursePath";
@@ -59,6 +59,7 @@ const BoardPid = () => {
   const [showMemberListPopup, setShowMemberListPopup] = useState(false);
   const [showDuplicateFlow, setShowDuplicateFlow] = useState(false);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const [memberUsers, setMemberUsers] = useState<TMemberUser[]>([]);
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
 
   const isManager = isSchoolManager(
@@ -157,6 +158,16 @@ const BoardPid = () => {
   };
 
   useEffect(() => {
+    if (!board?._id) return;
+    BoardAPI.RBoardMemberList({
+      params: { _id: board._id },
+      query: { season: currentRegistration?.season },
+    })
+      .then(({ users }) => setMemberUsers(users || []))
+      .catch(() => setMemberUsers([]));
+  }, [board?._id, currentRegistration?.season]);
+
+  useEffect(() => {
     if (!headerMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       if (
@@ -246,13 +257,14 @@ const BoardPid = () => {
 
           <div className={bStyle.detailHeaderRight}>
             {(() => {
-              const users = board.members?.users || [];
+              const users = memberUsers.length ? memberUsers : board.members?.users || [];
               const students = users.filter((user) => user.role === "student");
               const teachers = users.filter((user) => user.role === "teacher");
               const shown = (students.length ? students : users).slice(0, 5);
               const colors = ["#ffdc1a", "#0abbee", "#ff614a", "#02c245", "#7e65c1"];
+              const labeled = students.length + teachers.length;
               const countLabel =
-                students.length || teachers.length
+                users.length && labeled === users.length
                   ? `학생 ${students.length}명 · 선생님 ${teachers.length}명`
                   : users.length
                     ? `멤버 ${users.length}명`
@@ -290,7 +302,7 @@ const BoardPid = () => {
                   : setShowMemberListPopup(true)
               }
             >
-              초대
+              {canManageBoard(board) ? "초대" : "멤버"}
             </button>
             {board.chatEnabled !== false && (
               <button
