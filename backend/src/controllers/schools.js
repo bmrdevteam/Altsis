@@ -74,8 +74,6 @@ const VALID_SKILL_IDS = [
   "document-review",
   "form-response-draft",
   "activity-draft",
-  "app-draft",
-  "app-edit",
   "form-draft",
   "assessment-grade",
   "search",

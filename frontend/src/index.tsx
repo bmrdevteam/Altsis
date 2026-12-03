@@ -26,14 +26,6 @@ root.render(
   // </React.StrictMode>
 );
 
-const appRunner = /^\/[^/]+\/(?:apps|a)\/[^/]+/;
-if (!appRunner.test(window.location.pathname) && !document.querySelector('link[rel="manifest"]')) {
-  const siteManifest = document.createElement("link");
-  siteManifest.rel = "manifest";
-  siteManifest.href = "/manifest.json";
-  document.head.appendChild(siteManifest);
-}
-
 // Web Push용 Service Worker (구독은 설정에서 옵트인)
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

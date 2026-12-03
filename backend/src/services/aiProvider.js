@@ -237,19 +237,11 @@ const OPENAI_REASONING_PROBE_FLOOR = 256;
  * @param {string} [model]
  * @returns {boolean}
  */
-/**
- * GPT-5 이상과 o 계열은 추론 모델로 보고 max_completion_tokens를 쓴다.
- * gpt-4 / chatgpt-* 는 기존 max_tokens를 유지한다.
- * @param {string} [model]
- * @returns {boolean}
- */
-export const isReasoningModel = (model) => {
+export const openaiUsesCompletionTokens = (model) => {
   const id = String(model || "");
   if (/^gpt-4/i.test(id) || /^chatgpt/i.test(id)) return false;
-  return /^(gpt-[5-9]|gpt-\d{2,}|o[1-9])/i.test(id);
+  return /^(gpt-5|o[1-9])/i.test(id);
 };
-
-export const openaiUsesCompletionTokens = (model) => isReasoningModel(model);
 
 /**
  * 추론 토큰이 답변 예산을 잠식하지 않도록 하한을 둔다.

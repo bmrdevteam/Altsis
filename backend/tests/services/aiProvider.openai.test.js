@@ -12,8 +12,6 @@ describe("openai GPT-5 / o-series Chat Completions params", () => {
     ["gpt-5", true],
     ["gpt-5-mini", true],
     ["gpt-5.4-nano", true],
-    ["gpt-6-luna", true],
-    ["gpt-6", true],
     ["o3-mini", true],
     ["o4-mini", true],
     ["gpt-4o-mini", false],
@@ -43,18 +41,6 @@ describe("openai GPT-5 / o-series Chat Completions params", () => {
     expect(body.max_completion_tokens).toBeUndefined();
     expect(body.temperature).toBe(0.7);
     expect(body.reasoning_effort).toBeUndefined();
-  });
-
-  test("gpt-6-luna uses max_completion_tokens", () => {
-    const body = openaiBuildBody({
-      model: "gpt-6-luna",
-      messages: [{ role: "user", content: "안녕" }],
-      temperature: 0.4,
-      maxTokens: 2048,
-    });
-    expect(body.max_completion_tokens).toBeGreaterThanOrEqual(4096);
-    expect(body.max_tokens).toBeUndefined();
-    expect(body.temperature).toBeUndefined();
   });
 
   test("gpt-5.6-luna uses max_completion_tokens and omits temperature", () => {
