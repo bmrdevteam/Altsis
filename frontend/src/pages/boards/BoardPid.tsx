@@ -201,34 +201,32 @@ const BoardPid = () => {
         <div className={bStyle.detailHeader}>
           <div className={bStyle.detailHeaderLeft}>
             <button
-              className={bStyle.iconBtn}
+              className={`${bStyle.iconBtn} ${bStyle.boardBack}`}
               onClick={() => navigate("/boards")}
               title="보드 목록"
             >
-              <Svg type="chevronLeft" width="20px" height="20px" />
+              <Svg type="chevronLeft" width="16px" height="16px" />
             </button>
+            <div
+              className={bStyle.boardInitial}
+              style={{
+                backgroundColor: resolveBoardCoverColor(
+                  board.coverColor,
+                  board._id || board.name
+                ),
+              }}
+              aria-hidden
+            >
+              {(board.name || "보").trim().charAt(0)}
+            </div>
             <div className={bStyle.detailTitleWrap}>
-              <div
-                className={style.title}
-                style={{
-                  margin: 0,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                }}
-              >
-                <div
-                  className={bStyle.boardColorDot}
-                  style={{
-                    backgroundColor: resolveBoardCoverColor(
-                      board.coverColor,
-                      board._id || board.name
-                    ),
-                    width: "12px",
-                    height: "12px",
-                  }}
-                />
-                {board.name}
+              <div className={bStyle.boardTitleRow}>
+                <h1 className={bStyle.boardTitle}>{board.name}</h1>
+                {(board.seasonYear || board.seasonTerm) && (
+                  <span className={bStyle.boardSeason}>
+                    {[board.seasonYear, board.seasonTerm].filter(Boolean).join(" ")}
+                  </span>
+                )}
               </div>
               {board.description && (
                 <p className={bStyle.detailDescription}>
@@ -247,6 +245,68 @@ const BoardPid = () => {
           </div>
 
           <div className={bStyle.detailHeaderRight}>
+            {(() => {
+              const users = board.members?.users || [];
+              const students = users.filter((user) => user.role === "student");
+              const teachers = users.filter((user) => user.role === "teacher");
+              const shown = (students.length ? students : users).slice(0, 5);
+              const colors = ["#ffdc1a", "#0abbee", "#ff614a", "#02c245", "#7e65c1"];
+              const countLabel =
+                students.length || teachers.length
+                  ? `학생 ${students.length}명 · 선생님 ${teachers.length}명`
+                  : users.length
+                    ? `멤버 ${users.length}명`
+                    : "";
+              return (
+                <>
+                  {shown.length > 0 && (
+                    <div className={bStyle.boardAvatars} aria-hidden>
+                      {shown.map((user, index) => (
+                        <span
+                          key={user.user || user.userId || index}
+                          className={bStyle.boardAvatar}
+                          style={{
+                            background: colors[index % colors.length],
+                            color: colors[index % colors.length] === "#ffdc1a" || colors[index % colors.length] === "#02c245" ? "#000" : "#fff",
+                          }}
+                        >
+                          {(user.userName || "?").trim().charAt(0)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {countLabel && (
+                    <span className={bStyle.boardMemberCount}>{countLabel}</span>
+                  )}
+                </>
+              );
+            })()}
+            <button
+              type="button"
+              className={bStyle.boardGhost}
+              onClick={() =>
+                canManageBoard(board)
+                  ? setShowManagePopup(true)
+                  : setShowMemberListPopup(true)
+              }
+            >
+              초대
+            </button>
+            {board.chatEnabled !== false && (
+              <button
+                type="button"
+                className={bStyle.boardGhost}
+                onClick={() =>
+                  navigate({
+                    pathname: location.pathname,
+                    search: location.search,
+                    hash: "채팅",
+                  })
+                }
+              >
+                채팅
+              </button>
+            )}
             <div className={bStyle.headerMenu} ref={headerMenuRef}>
               <button
                 type="button"

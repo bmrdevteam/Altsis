@@ -74,6 +74,10 @@ const Tab = (props: {
   dontUsePaths?: boolean;
   defaultTab?: string;
   badges?: Record<string, number>;
+  /** 데스크톱 탭 옆 회색 개수. 보드 화면용 */
+  counts?: Record<string, number>;
+  /** board: 활동 탭을 목업 B의 밑줄/알약으로 */
+  variant?: "board";
   onTabChange?: (tabKey: string) => void;
   /** 탭 헤더 왼쪽에 붙는 콘텐츠 (예: 프로필) */
   headerStart?: ReactNode;
@@ -152,7 +156,7 @@ const Tab = (props: {
       <div
         className={`${style.tab_menu_container} ${
           hasHeaderStart ? style.tab_menu_container_with_start : ""
-        }`}
+        } ${props.variant === "board" ? style.boardTabs : ""}`}
       >
         {hasHeaderStart && (
           <div className={style.tab_header_start}>{props.headerStart}</div>
@@ -190,6 +194,9 @@ const Tab = (props: {
                   }}
                 >
                   {value}
+                  {props.counts?.[value] != null && props.counts[value] > 0 && (
+                    <span className={style.tab_count}>{props.counts[value]}</span>
+                  )}
                   {props.badges?.[value] != null && props.badges[value] > 0 && (
                     <span className={style.tab_badge}>
                       {props.badges[value] > 99 ? "99+" : props.badges[value]}

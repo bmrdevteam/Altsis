@@ -101,6 +101,19 @@
 
     }
 
+    .tab_count {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        background: #e1e1e1;
+        color: #333;
+        border-radius: 10px;
+        padding: 0 6px;
+        line-height: 16px;
+    }
+
     .tab_badge {
         display: inline-flex;
         align-items: center;
@@ -120,4 +133,81 @@
         box-sizing: border-box;
     }
 
+}
+
+.boardTabs {
+    border-bottom: 1px solid #e6e6e6;
+
+    .tab_menu {
+        justify-content: flex-start;
+        padding: 0 4px;
+    }
+
+    .tab_menu_item {
+        height: 40px;
+        font-weight: 500;
+        color: #666;
+        border-radius: 0;
+    }
+
+    .tab_menu_item.active {
+        color: #000;
+        font-weight: 700;
+    }
+}
+
+@media (max-width: 767px) {
+    .boardTabs {
+        border-bottom: 0;
+        display: flex;
+        justify-content: center;
+
+        .tab_menu {
+            width: auto;
+            justify-content: center !important;
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 3px;
+            gap: 2px;
+            margin: 0 auto 10px;
+        }
+
+        .tab_menu_item {
+            height: 32px;
+            padding: 0 16px;
+            border-radius: 8px;
+            font-size: 13.5px;
+        }
+
+        .tab_menu_item.active {
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+        }
+
+        .tab_menu_item.active::after {
+            display: none;
+        }
+
+        .tab_count {
+            display: none;
+        }
+
+        .tab_badge {
+            min-width: 16px;
+            height: 16px;
+            margin-left: 5px;
+            padding: 0 5px;
+            border-radius: 8px;
+            background: #ff4d4f;
+            color: #fff;
+            border: 0;
+            font-size: 10px;
+        }
+    }
+}
+
+@media (min-width: 768px) {
+    .boardTabs .tab_badge {
+        display: none;
+    }
 }
