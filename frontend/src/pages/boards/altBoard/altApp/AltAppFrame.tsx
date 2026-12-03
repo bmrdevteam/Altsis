@@ -6,10 +6,19 @@ import {
   ALT_APP_IFRAME_SANDBOX,
   ALT_APP_READY,
   ALT_APP_RESPONSE,
+  bridgeErrorParts,
   createAltAppToken,
   injectAltAppBridge,
   readAltAppRequest,
 } from "./altAppBridge";
+import {
+  droppedFieldIssue,
+  findPreviewCollection,
+  missingCollectionIssue,
+  previewRecordData,
+  PreviewCollection,
+  PreviewIssue,
+} from "./previewRecords";
 import { altAppClient } from "./altAppClient";
 import { parseAppPolicy } from "./appPolicy";
 import style from "./appStudio.module.scss";
@@ -34,6 +43,8 @@ type Props = {
   highlightSelectors?: string[];
   highlightKey?: number;
   appMeta?: AppMeta;
+  /** 미리보기에서 서버와 같은 기록 칸으로 검사한다. */
+  collections?: PreviewCollection[];
 };
 
 type SampleRecord = {
@@ -108,9 +119,12 @@ async function readLocation() {
   };
 }
 
-const AltAppFrame = ({ html, formId, publicToken, runnerToken, user, preview, bare, fill, appMeta, highlightSelectors }: Props) => {
+const AltAppFrame = ({ html, formId, publicToken, runnerToken, user, preview, bare, fill, appMeta, highlightSelectors, collections }: Props) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const samples = useRef<Record<string, SampleRecord[]>>({});
+  const collectionsRef = useRef<PreviewCollection[]>(collections || []);
+  collectionsRef.current = collections || [];
+  const [previewNotes, setPreviewNotes] = useState<PreviewIssue[]>([]);
   const highlightRef = useRef<string[]>(highlightSelectors || []);
   highlightRef.current = highlightSelectors || [];
   const [ask, setAsk] = useState<null | { kind: ConsentKind; done: (ok: boolean) => void }>(null);
@@ -165,9 +179,26 @@ const AltAppFrame = ({ html, formId, publicToken, runnerToken, user, preview, ba
       frame.contentWindow?.postMessage(data, "*");
     };
 
+    const notePreview = (issue: PreviewIssue | null) => {
+      if (!issue) return;
+      setPreviewNotes((prev) => {
+        const next = [...prev.filter((item) => item.message !== issue.message), issue];
+        return next.slice(-4);
+      });
+    };
+
     const ensureSamples = (collection: string) => {
       if (!samples.current[collection]) {
-        samples.current[collection] = sampleFields(collection).map((data, index) => ({
+        const schema = findPreviewCollection(collectionsRef.current, collection);
+        const rows = sampleFields(collection).map((data) => {
+          if (!schema) return data;
+          try {
+            return previewRecordData(schema.fields, data, true).data;
+          } catch {
+            return {};
+          }
+        });
+        samples.current[collection] = rows.map((data, index) => ({
           _id: `sample-${collection}-${index + 1}`,
           collection,
           data,
@@ -192,14 +223,15 @@ const AltAppFrame = ({ html, formId, publicToken, runnerToken, user, preview, ba
           result,
         });
       } catch (error) {
-        const responseMessage = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
-        const message = responseMessage || (error instanceof Error ? error.message : "요청이 거절되었습니다.");
+        const parts = bridgeErrorParts(error);
+        if (preview) notePreview({ level: "error", code: parts.code === "NOT_FOUND" ? "NOT_FOUND" : "VALIDATION", message: parts.message });
         postToApp({
           type: ALT_APP_RESPONSE,
           token,
           requestId: request.requestId,
           ok: false,
-          message,
+          message: parts.message,
+          code: parts.code,
         });
       }
     };
@@ -334,26 +366,47 @@ const AltAppFrame = ({ html, formId, publicToken, runnerToken, user, preview, ba
       throw new Error("지원하지 않는 요청입니다.");
     };
 
+    const requireCollection = (name: string) => {
+      const schema = findPreviewCollection(collectionsRef.current, name);
+      if (!schema) throw Object.assign(new Error(missingCollectionIssue(name).message), { code: "NOT_FOUND" });
+      return schema;
+    };
+
     const previewData = async (method: string, payload: Record<string, unknown>) => {
-      const collection = String(payload.collection || "entries");
+      const collection = String(payload.collection || "");
+      if (!collection) throw Object.assign(new Error("기록 칸이 없습니다."), { code: "VALIDATION" });
+      const schema = requireCollection(collection);
       if (method === "data.select") {
         return { records: ensureSamples(collection) };
       }
-      if (method === "data.insert") {
-        const record: SampleRecord = {
-          _id: `sample-${Date.now()}`,
-          collection,
-          data: (payload.data && typeof payload.data === "object" ? payload.data : {}) as Record<string, unknown>,
-          createdAt: new Date().toISOString(),
-          createdByName: "미리보기",
-        };
-        ensureSamples(collection).unshift(record);
+      if (method === "data.insert" || method === "data.update") {
+        const written = previewRecordData(schema.fields, payload.data, method === "data.update");
+        notePreview(droppedFieldIssue(written.dropped));
+        if (method === "data.insert") {
+          const record: SampleRecord = {
+            _id: `sample-${Date.now()}`,
+            collection,
+            data: written.data,
+            createdAt: new Date().toISOString(),
+            createdByName: "미리보기",
+          };
+          ensureSamples(collection).unshift(record);
+          return { record };
+        }
+        const records = ensureSamples(collection);
+        const record = records.find((item) => item._id === String(payload.id || ""));
+        if (!record) throw Object.assign(new Error("기록을 찾을 수 없습니다."), { code: "NOT_FOUND" });
+        record.data = { ...record.data, ...written.data };
         return { record };
       }
-      if (method === "data.update" || method === "data.delete") {
-        return { ok: true };
+      if (method === "data.delete") {
+        const records = ensureSamples(collection);
+        const record = records.find((item) => item._id === String(payload.id || ""));
+        if (!record) throw Object.assign(new Error("기록을 찾을 수 없습니다."), { code: "NOT_FOUND" });
+        samples.current[collection] = records.filter((item) => item._id !== record._id);
+        return { record };
       }
-      throw new Error("미리보기에서는 파일을 올리지 않습니다.");
+      throw Object.assign(new Error("미리보기에서는 파일을 올리지 않습니다."), { code: "VALIDATION" });
     };
 
     window.addEventListener("message", onMessage);
@@ -401,6 +454,13 @@ const AltAppFrame = ({ html, formId, publicToken, runnerToken, user, preview, ba
   return (
     <div className={fill || preview ? style.frameFill : undefined}>
       {notices.length > 0 && !preview && !fill && <p className={style.permissionNote}>{notices.join(" · ")}</p>}
+      {preview && previewNotes.length > 0 && (
+        <div className={style.previewNotes} role="status">
+          {previewNotes.map((item) => (
+            <p key={item.message} className={item.level === "warning" ? style.previewWarn : style.previewError}>{item.message}</p>
+          ))}
+        </div>
+      )}
       {ask && (
         <div className={style.consent}>
           <p>{ask.kind === "geolocation" ? "이 앱은 위치를 사용해요." : "이 앱은 카메라를 사용해요."}</p>

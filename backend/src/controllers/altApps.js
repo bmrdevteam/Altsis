@@ -7,6 +7,7 @@ import {
   validateHtml,
   validateManifest,
 } from "../services/altAppPackage.js";
+import { checkPostedHtml } from "../services/altAppCheck.js";
 import { buildRulesPayload } from "../services/altAppRules.js";
 import { LIMITS } from "../services/altAppPolicy.js";
 import {
@@ -106,6 +107,17 @@ const uploadSingle = (req, res, next) => {
 
 export const rules = (req, res) => {
   res.status(200).send(buildRulesPayload());
+};
+
+/** 화면을 저장하지 않고 검사 결과만 돌려준다. */
+export const checkHtml = (req, res) => {
+  try {
+    const html = typeof req.body?.html === "string" ? req.body.html : "";
+    const collections = Array.isArray(req.body?.collections) ? req.body.collections : null;
+    return res.status(200).send(checkPostedHtml(html, collections));
+  } catch (error) {
+    return sendError(res, error);
+  }
 };
 
 export const create = async (req, res) => {

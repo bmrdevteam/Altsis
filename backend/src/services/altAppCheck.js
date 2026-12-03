@@ -548,7 +548,35 @@ function slim(item) {
     rule: item.rule,
     line: item.line || 0,
     message: String(item.message || "").slice(0, 300),
+    fix: String(item.fix || "").slice(0, 300),
   };
+}
+
+/** 저장하지 않는 검사 응답. HTML과 비밀 값은 돌려주지 않는다. */
+export function presentCheck(reviewed) {
+  return {
+    rulesVersion: reviewed?.rulesVersion || RULES_VERSION,
+    errors: (reviewed?.errors || []).map(slim),
+    warnings: (reviewed?.warnings || []).map(slim),
+    stats: reviewed?.stats || { bytes: 0, scripts: 0 },
+  };
+}
+
+export function checkPostedHtml(html, collections) {
+  const text = typeof html === "string" ? html : "";
+  const bytes = Buffer.byteLength(text);
+  if (bytes > LIMITS.htmlBytes) {
+    return presentCheck({
+      rulesVersion: RULES_VERSION,
+      errors: [makeFinding(text, "size-hard", 0)],
+      warnings: [],
+      stats: { bytes, scripts: 0 },
+    });
+  }
+  return presentCheck(checkAppHtml(text, {
+    collections: Array.isArray(collections) ? collections : null,
+    autofix: false,
+  }));
 }
 
 export function toStoredCheck(reviewed) {

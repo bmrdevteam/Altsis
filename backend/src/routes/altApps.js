@@ -14,6 +14,7 @@ const publicLimiter = rateLimit({
 });
 
 router.get("/rules", isLoggedIn, altApps.rules);
+router.post("/check", isLoggedIn, altApps.checkHtml);
 router.get("/public/:token", publicLimiter, altApps.publicDetail);
 router.get("/public/:token/records", publicLimiter, altApps.publicRecords);
 router.post("/public/:token/records", publicLimiter, altApps.publicCreateRow);

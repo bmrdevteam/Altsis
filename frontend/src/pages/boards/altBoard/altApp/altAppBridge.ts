@@ -65,6 +65,29 @@ export function readAltAppRequest(
   return { requestId: message.requestId, method: message.method as TAltAppMethod, payload };
 }
 
+const BRIDGE_CODES = new Set(["FORBIDDEN", "NOT_FOUND", "VALIDATION", "QUOTA", "TIMEOUT", "ERROR"]);
+const QUOTA_CODES = new Set(["QUOTA", "AI_USAGE_LIMIT_EXCEEDED", "ACADEMY_TOKEN_LIMIT"]);
+
+/** 앱이 거절 이유를 문자열 말고 코드로 나누게 한다. */
+export function bridgeErrorParts(error: unknown): { message: string; code: string } {
+  const err = error as {
+    message?: string;
+    code?: string;
+    status?: number;
+    response?: { status?: number; data?: { message?: string; code?: string } };
+  };
+  const message = err?.response?.data?.message || err?.message || "요청이 거절되었습니다.";
+  const raw = String(err?.response?.data?.code || err?.code || "");
+  if (QUOTA_CODES.has(raw)) return { message, code: "QUOTA" };
+  if (BRIDGE_CODES.has(raw)) return { message, code: raw };
+  const status = err?.response?.status || err?.status;
+  if (status === 403) return { message, code: "FORBIDDEN" };
+  if (status === 404) return { message, code: "NOT_FOUND" };
+  if (status === 400 || status === 413) return { message, code: "VALIDATION" };
+  if (status === 429) return { message, code: "QUOTA" };
+  return { message, code: "ERROR" };
+}
+
 export function buildAltAppGuestScript(token: string): string {
   const safeToken = token.replace(/[^a-f0-9]/gi, "");
   return `<script>
@@ -81,7 +104,11 @@ export function buildAltAppGuestScript(token: string): string {
       if (!item) return;
       delete pending[data.requestId];
       if (data.ok) item.resolve(data.result);
-      else item.reject(new Error(data.message || "요청이 거절되었습니다."));
+      else {
+        var error = new Error(data.message || "요청이 거절되었습니다.");
+        error.code = data.code || "ERROR";
+        item.reject(error);
+      }
     }
     if (data.type === "${ALT_APP_EVENT}") {
       var key = (data.record && data.record.collection) + ":" + data.event;
@@ -113,7 +140,9 @@ export function buildAltAppGuestScript(token: string): string {
       var timer = setTimeout(function () {
         if (!pending[requestId]) return;
         delete pending[requestId];
-        reject(new Error("응답이 없습니다. 다시 시도해 주세요."));
+        var error = new Error("응답이 없습니다. 다시 시도해 주세요.");
+        error.code = "TIMEOUT";
+        reject(error);
       }, 15000);
       pending[requestId] = {
         resolve: function (value) { clearTimeout(timer); resolve(value); },

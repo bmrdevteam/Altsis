@@ -1,5 +1,5 @@
 import { CANVAS_IFRAME_SANDBOX } from "components/markdown/canvas/canvasModel";
-import { ALT_APP_IFRAME_SANDBOX, injectAltAppBridge, readAltAppRequest } from "./altAppBridge";
+import { ALT_APP_IFRAME_SANDBOX, bridgeErrorParts, injectAltAppBridge, readAltAppRequest } from "./altAppBridge";
 
 describe("alt app bridge", () => {
   const token = "ab".repeat(16);
@@ -41,6 +41,8 @@ describe("alt app bridge", () => {
     expect(html.indexOf("window.altsis")).toBeLessThan(html.indexOf("<p>앱</p>"));
     expect(html).toContain(token);
     expect(html).toContain("응답이 없습니다");
+    expect(html).toContain('error.code = data.code || "ERROR"');
+    expect(html).toContain('error.code = "TIMEOUT"');
     expect(html).toContain("Content-Security-Policy");
     expect(html).toContain("connect-src 'none'");
     expect(html).not.toContain("/altsis-libs/chart.min.js");
@@ -57,5 +59,18 @@ describe("alt app bridge", () => {
     expect(ALT_APP_IFRAME_SANDBOX).not.toContain("allow-same-origin");
     expect(ALT_APP_IFRAME_SANDBOX).toContain("allow-scripts");
     expect(ALT_APP_IFRAME_SANDBOX).toContain("allow-forms");
+  });
+
+  test("거절 이유에 앱이 나눌 수 있는 코드를 붙인다", () => {
+    expect(bridgeErrorParts({ response: { status: 403, data: { message: "권한이 없습니다.", code: "FORBIDDEN" } } })).toEqual({
+      message: "권한이 없습니다.",
+      code: "FORBIDDEN",
+    });
+    expect(bridgeErrorParts({ response: { status: 404, data: { message: "기록 칸을 찾을 수 없습니다." } } }).code).toBe("NOT_FOUND");
+    expect(bridgeErrorParts({ code: "VALIDATION", message: "값이 필요합니다." }).code).toBe("VALIDATION");
+    expect(bridgeErrorParts({ code: "AI_USAGE_LIMIT_EXCEEDED", message: "한도를 넘었습니다.", status: 403 }).code).toBe("QUOTA");
+    expect(bridgeErrorParts({ response: { status: 429, data: { message: "잠시 후" } } }).code).toBe("QUOTA");
+    expect(bridgeErrorParts({ code: "TIMEOUT", message: "응답이 없습니다." }).code).toBe("TIMEOUT");
+    expect(bridgeErrorParts(new Error("알 수 없음")).code).toBe("ERROR");
   });
 });

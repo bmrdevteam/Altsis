@@ -40,6 +40,11 @@ async function request(config: {
 
 export const altAppClient = {
   rules: () => request({ method: "get", url: `${root()}/rules` }),
+  check: (
+    html: string,
+    collections?: { name: string; fields?: { key: string; type?: string; required?: boolean }[] }[],
+    signal?: AbortSignal
+  ) => request({ method: "post", url: `${root()}/check`, data: { html, collections }, signal }),
   create: (data: Record<string, unknown>) =>
     request({ method: "post", url: root(), data }),
   detail: (formId: string) => request({ method: "get", url: `${root()}/${formId}` }),

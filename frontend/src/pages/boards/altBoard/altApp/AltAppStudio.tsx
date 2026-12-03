@@ -27,6 +27,28 @@ type Submission = {
 };
 type Version = { revision: number; summary?: string; publishedAt?: string };
 type ChatLine = { role: "user" | "assistant"; text: string; revision?: number; at?: string };
+type Finding = { rule: string; line: number; message: string; fix: string };
+type CheckView = { errors: Finding[]; warnings: Finding[] };
+
+const emptyCheck = (): CheckView => ({ errors: [], warnings: [] });
+
+function asFindings(list: unknown): Finding[] {
+  if (!Array.isArray(list)) return [];
+  return list.map((item) => {
+    const row = item as { rule?: unknown; line?: unknown; message?: unknown; fix?: unknown };
+    return {
+      rule: String(row?.rule || ""),
+      line: Number(row?.line) || 0,
+      message: String(row?.message || ""),
+      fix: String(row?.fix || ""),
+    };
+  }).filter((item) => item.rule && item.message);
+}
+
+function asCheck(source: unknown): CheckView {
+  const check = source as { errors?: unknown; warnings?: unknown } | null;
+  return { errors: asFindings(check?.errors), warnings: asFindings(check?.warnings) };
+}
 
 type Props = {
   formId: string;
@@ -97,6 +119,10 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const [previewKey, setPreviewKey] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState("info");
+  const [pageCheck, setPageCheck] = useState<CheckView>(emptyCheck);
+  const [editorCheck, setEditorCheck] = useState<CheckView | null>(null);
+  const [rejectedCheck, setRejectedCheck] = useState<CheckView | null>(null);
+  const codeRef = useRef<HTMLTextAreaElement>(null);
   const [searchParams] = useSearchParams();
   const [phonePane, setPhonePane] = useState<"chat" | "stage">("chat");
   const [phoneStudio, setPhoneStudio] = useState(
@@ -127,6 +153,9 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
     setWhoCanSee(share.whoCanSee || "own");
     setReceiving(data.app?.status === "closed" ? "paused" : "open");
     setCode(data.app?.html || "");
+    setCollections(Array.isArray(data.collections) ? data.collections : []);
+    setPageCheck(asCheck(data.app?.check));
+    setRejectedCheck(null);
     const chat = Array.isArray(data.app?.chat) ? data.app.chat : [];
     if (chat.length) setLines(chat);
     const nextSuggestions = Array.isArray(data.app?.suggestions) && data.app.suggestions.length
@@ -142,7 +171,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [lines, busy]);
+  }, [lines, busy, rejectedCheck]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
@@ -177,12 +206,16 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         ...(model.trim() ? { model: model.trim() } : {}),
       }, controller.signal);
       if (result.keptPrevious) {
+        setRejectedCheck(asCheck(result.check));
         setLines((prev) => [...prev, {
           role: "assistant",
           text: result.reply || "이 요청은 규칙에 맞지 않아 이전 화면을 유지했습니다.",
         }]);
         return;
       }
+      setRejectedCheck(null);
+      if (Array.isArray(result.collections)) setCollections(result.collections);
+      setPageCheck(asCheck(result.app?.check));
       const chat = Array.isArray(result.app?.chat) ? result.app.chat : null;
       if (chat && chat.length) setLines(chat);
       else setLines((prev) => [...prev, { role: "assistant", text: result.reply || "화면을 만들었습니다." }]);
@@ -248,12 +281,14 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         if (!alive) return;
         sessionStorage.removeItem(key);
         if (result.keptPrevious) {
+          setRejectedCheck(asCheck(result.check));
           setLines([{ role: "user", text: prompt }, {
             role: "assistant",
             text: result.reply || "이 요청은 규칙에 맞지 않아 이전 화면을 유지했습니다.",
           }]);
           return;
         }
+        setRejectedCheck(null);
         markChange(data?.app?.html || "", result.app?.html || "");
         applyBundle(result);
         setLines(Array.isArray(result.app?.chat) && result.app.chat.length
@@ -270,6 +305,45 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   }, [formId]);
 
   const html = bundle?.app?.html || "";
+
+  useEffect(() => {
+    if (!html.trim() || html.includes("앱을 만들고 있어요")) {
+      setPageCheck(emptyCheck());
+      return undefined;
+    }
+    const control = new AbortController();
+    const timer = window.setTimeout(() => {
+      altAppClient.check(html, collections, control.signal)
+        .then((result) => {
+          if (!control.signal.aborted) setPageCheck(asCheck(result));
+        })
+        .catch(() => undefined);
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+      control.abort();
+    };
+  }, [html, collections]);
+
+  useEffect(() => {
+    if (!advanced || code === html) {
+      setEditorCheck(null);
+      return undefined;
+    }
+    const control = new AbortController();
+    const timer = window.setTimeout(() => {
+      altAppClient.check(code, collections, control.signal)
+        .then((result) => {
+          if (!control.signal.aborted) setEditorCheck(asCheck(result));
+        })
+        .catch(() => undefined);
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+      control.abort();
+    };
+  }, [advanced, code, html, collections]);
+
   const published = !!bundle?.app?.hasPublished;
   const dirty = !!bundle?.app?.hasUnpublishedChanges;
   const publishLabel = !published ? "게시하기" : dirty ? "다시 게시하기" : "게시됨";
@@ -409,15 +483,84 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
 
   const sendMode = hasBuiltApp ? "edit" : "draft";
   const publishSolid = !published || dirty;
+  const publishBlocked = pageCheck.errors.length > 0;
+  const publishReason = publishBlocked
+    ? `게시할 수 없습니다. ${pageCheck.errors.slice(0, 3).map((item) => `[${item.rule}] ${item.message}`).join(" ")}`
+    : "";
+  const shownCheck = editorCheck || pageCheck;
+  const openFinding = (item: Finding, source: string) => {
+    setTab("settings");
+    setPhonePane("stage");
+    setSettingsSection("advanced");
+    setAdvanced(true);
+    window.setTimeout(() => {
+      const area = codeRef.current;
+      document.getElementById("set-advanced")?.scrollIntoView({ block: "start" });
+      if (!area) return;
+      area.focus();
+      if (area.value !== source || item.line < 1) return;
+      const rows = source.split("\n");
+      const index = Math.min(Math.max(rows.length - 1, 0), item.line - 1);
+      let start = 0;
+      for (let i = 0; i < index; i += 1) start += rows[i].length + 1;
+      area.setSelectionRange(start, start + (rows[index]?.length || 0));
+      area.scrollTop = Math.max(0, index * 20 - 40);
+    }, 80);
+  };
+  const findingList = (title: string, items: Finding[], source: string, tone: "error" | "warn") => (
+    items.length ? (
+      <div>
+        <p className={style.checkLabel}>{title}</p>
+        <ul className={style.checkList}>
+          {items.map((item, index) => (
+            <li key={`${item.rule}-${item.line}-${index}`}>
+              <button type="button" className={style.checkItem} onClick={() => openFinding(item, source)}>
+                <span className={`${style.checkTag} ${tone === "error" ? style.checkError : style.checkWarn}`}>{tone === "error" ? "막힘" : "경고"}</span>
+                <code>{item.rule}{item.line > 0 ? ` · ${item.line}번째 줄` : ""}</code>
+                <b>{item.message}</b>
+                {item.fix ? <small>{item.fix}</small> : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : null
+  );
+  const checkCard = (place: "chat" | "stage") => {
+    const rejected = rejectedCheck && (rejectedCheck.errors.length > 0 || rejectedCheck.warnings.length > 0);
+    const live = shownCheck.errors.length > 0 || shownCheck.warnings.length > 0;
+    if (!rejected && !live) return null;
+    const source = editorCheck ? code : html;
+    return (
+      <section className={`${style.checkCard} ${place === "stage" ? style.stageCheck : ""}`} aria-label="점검">
+        <div className={style.checkHd}>
+          <b>점검</b>
+          <span>{shownCheck.errors.length ? "게시하려면 막히는 문제를 고치세요" : rejected ? "이전 화면은 그대로입니다" : "경고만 있고 게시는 할 수 있어요"}</span>
+        </div>
+        {rejected && (
+          <>
+            <p className={style.checkLead}>이번 요청은 저장하지 않았습니다. 이전 화면을 유지합니다.</p>
+            {findingList("이번 요청에서 막힌 문제", rejectedCheck.errors, "", "error")}
+            {findingList("이번 요청의 경고", rejectedCheck.warnings, "", "warn")}
+          </>
+        )}
+        {findingList("막히는 문제", shownCheck.errors, source, "error")}
+        {findingList("경고", shownCheck.warnings, source, "warn")}
+      </section>
+    );
+  };
   const publishButton = (label: string) => (
-    <Button
-      type={publishSolid ? "solid" : "ghost"}
-      className={publishSolid ? style.primaryBtn : style.ghostBtn}
-      disabled={busy || (!dirty && published)}
-      onClick={publish}
-    >
-      {label}
-    </Button>
+    <span className={style.publishWrap} title={publishReason || undefined}>
+      <Button
+        type={publishSolid ? "solid" : "ghost"}
+        className={publishSolid ? style.primaryBtn : style.ghostBtn}
+        disabled={busy || publishBlocked || (!dirty && published)}
+        style={publishReason ? { pointerEvents: "none" } : undefined}
+        onClick={publish}
+      >
+        {label}
+      </Button>
+    </span>
   );
   const tabs: { id: "preview" | "submissions" | "settings"; label: string; short: string }[] = [
     { id: "preview", label: "미리보기", short: "미리보기" },
@@ -617,6 +760,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
               </div>
             )}
             {notice && <p className={style.notice} role="status">{notice}</p>}
+            {checkCard("chat")}
           </div>
           <div className={style.chatFoot}>
             <div className={style.chips}>
@@ -684,6 +828,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                 )}
               </span>
             </div>
+            {checkCard("stage")}
             <div className={style.pvWrap}>
               <div className={style.frame} style={{ width }}>
                 <div className={style.chrome}>
@@ -699,6 +844,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                   runnerToken={token}
                   user={user}
                   preview
+                  collections={collections}
                   appMeta={{ title, boardName, roleLabel: "선생님" }}
                 />
               </div>
@@ -759,6 +905,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
               ))}
             </nav>
             <div className={style.cards}>
+              {checkCard("stage")}
               <article className={style.card} id="set-info">
                 <div className={style.cardHead}>
                   <div>
@@ -879,7 +1026,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                     </div>
                     <div className={`${areaStyle.textarea_container} ${style.field}`}>
                       <label className={areaStyle.label} htmlFor="app-code">화면 원본</label>
-                      <textarea id="app-code" className={areaStyle.textarea} value={code} rows={8} onChange={(event) => setCode(event.target.value)} />
+                      <textarea id="app-code" ref={codeRef} className={areaStyle.textarea} value={code} rows={8} onChange={(event) => setCode(event.target.value)} />
                     </div>
                   </>
                 )}

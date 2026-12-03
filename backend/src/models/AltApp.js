@@ -24,11 +24,21 @@ const altAppSchema = mongoose.Schema(
       at: { type: Date, default: null },
       rulesVersion: { type: String, default: "" },
       errors: {
-        type: [{ rule: { type: String }, line: { type: Number }, message: { type: String } }],
+        type: [{
+          rule: { type: String },
+          line: { type: Number },
+          message: { type: String },
+          fix: { type: String },
+        }],
         default: [],
       },
       warnings: {
-        type: [{ rule: { type: String }, line: { type: Number }, message: { type: String } }],
+        type: [{
+          rule: { type: String },
+          line: { type: Number },
+          message: { type: String },
+          fix: { type: String },
+        }],
         default: [],
       },
     },

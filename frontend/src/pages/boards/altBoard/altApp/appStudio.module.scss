@@ -800,6 +800,146 @@
   line-height: 1.5;
 }
 
+.checkCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: var(--border-default);
+  border-radius: ui.$radius-card;
+  background: var(--background-color);
+}
+
+.checkHd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+
+  b {
+    font-size: 14px;
+  }
+
+  span {
+    color: var(--accent-3);
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: right;
+  }
+}
+
+.checkLead,
+.checkLabel {
+  margin: 0;
+  color: var(--accent-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.checkLabel {
+  margin-bottom: 4px;
+  color: var(--accent-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.checkItem {
+  @include ui.reset-button;
+  @include ui.focus-ring;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px;
+  border-radius: ui.$radius;
+  background: var(--component-color);
+  text-align: left;
+
+  code {
+    color: var(--accent-3);
+    font-size: 12px;
+  }
+
+  b {
+    color: var(--accent-1);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  small {
+    color: var(--accent-3);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+}
+
+.checkTag {
+  padding: 1px 6px;
+  border-radius: ui.$radius;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.checkError {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+}
+
+.checkWarn {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.stageCheck {
+  @include ui.desktop {
+    display: none;
+  }
+}
+
+.publishWrap {
+  display: inline-flex;
+}
+
+.previewNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px 0;
+}
+
+.previewWarn,
+.previewError {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: ui.$radius;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.previewWarn {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.previewError {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+}
+
 .chatFoot {
   display: flex;
   flex-direction: column;
