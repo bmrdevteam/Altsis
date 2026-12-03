@@ -29,10 +29,16 @@ import {
   sanitizeRecordData,
   shareFromPolicy,
 } from "./altAppPolicy.js";
-import { capabilitiesFromHtml } from "./altAppCanned.js";
+import { capabilitiesFromHtml, isPlaceholderHtml } from "./altAppCanned.js";
 import { assertAppDeclared } from "./altAppCapabilities.js";
 import { assertAppHtml, toStoredCheck } from "./altAppCheck.js";
-import { answerAppQuestion, buildAskContext } from "./altAppStudio.js";
+import {
+  confirmPlanState,
+  derivePlanFromApp,
+  presentPlan,
+  renderPlanSpec,
+} from "./altAppPlan.js";
+import { answerAppQuestion, buildAskContext, runAppStudioTurn } from "./altAppStudio.js";
 import { validateHtml, validateManifest } from "./altAppPackage.js";
 import {
   parseVisitorKey,
@@ -776,6 +782,7 @@ export function presentApp(app, form, isStaff) {
   plain.runnerToken = plain.runnerToken || "";
   plain.shortCode = plain.shortCode || "";
   plain.suggestions = Array.isArray(plain.suggestions) ? plain.suggestions : [];
+  plain.plan = presentPlan(plain.plan);
   plain.chat = (plain.chat || []).map((line) => ({
     role: line.role,
     text: line.text,
@@ -789,6 +796,7 @@ export function presentApp(app, form, isStaff) {
     plain.publishedHtml = published;
     plain.chat = [];
     delete plain.check;
+    delete plain.plan;
   }
   return plain;
 }
@@ -816,6 +824,127 @@ async function syncDataNeeds(academyId, context, dataNeeds, user) {
     collection.isActive = false;
     await collection.save();
   }
+}
+
+function appendChat(app, userText, assistantText, revision) {
+  const chat = Array.isArray(app.chat) ? app.chat.map((line) => ({
+    role: line.role,
+    text: line.text,
+    at: line.at,
+    revision: line.revision,
+  })) : [];
+  const at = new Date();
+  if (userText) chat.push({ role: "user", text: String(userText).slice(0, 2000), at });
+  if (assistantText) {
+    chat.push({
+      role: "assistant",
+      text: String(assistantText).slice(0, 2000),
+      at,
+      ...(revision ? { revision } : {}),
+    });
+  }
+  app.chat = chat.slice(-40);
+  app.markModified("chat");
+}
+
+function writePlan(app, plan) {
+  app.plan = {
+    status: plan.status || "none",
+    revision: Number(plan.revision || 0),
+    confirmed: plan.confirmed || null,
+    proposals: Array.isArray(plan.proposals) ? plan.proposals : [],
+    versions: Array.isArray(plan.versions) ? plan.versions : [],
+  };
+  app.markModified("plan");
+}
+
+export async function recordPlanTurn(academyId, formId, user, { message, result }) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const current = context.app.plan || {};
+  writePlan(context.app, {
+    status: current.status === "confirmed"
+      ? "confirmed"
+      : (result?.proposals?.length ? "proposed" : "planning"),
+    revision: current.revision || 0,
+    confirmed: current.confirmed || null,
+    proposals: result?.proposals || [],
+    versions: current.versions || [],
+  });
+  appendChat(context.app, message, result?.reply || "");
+  await context.app.save();
+  return getAppBundle(academyId, formId, user);
+}
+
+export async function confirmAppPlan(academyId, formId, user, rawPlan, { rebuild = false, academy, model = "" } = {}) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const next = confirmPlanState(context.app.plan, rawPlan);
+  writePlan(context.app, next);
+  await context.app.save();
+  const placeholder = isPlaceholderHtml(context.app.html);
+  if (!placeholder && !rebuild) {
+    appendChat(context.app, "이 계획 저장", "계획을 저장했습니다. 화면은 그대로입니다.");
+    await context.app.save();
+    const bundle = await getAppBundle(academyId, formId, user);
+    bundle.reply = "계획을 저장했습니다. 화면은 그대로입니다.";
+    return { bundle, generated: false };
+  }
+  const spec = renderPlanSpec(next.confirmed);
+  const draft = await runAppStudioTurn({
+    academyId,
+    user,
+    academy,
+    message: spec,
+    currentHtml: context.app.html || "",
+    mode: placeholder ? "draft" : "edit",
+    model,
+    collections: next.confirmed.collections,
+    plan: next.confirmed,
+  });
+  if (draft.keptPrevious) {
+    const retry = { ...next, proposals: [next.confirmed] };
+    writePlan(context.app, retry);
+    appendChat(context.app, placeholder ? "이 계획으로 만들기" : "이 계획으로 고치기", draft.reply);
+    await context.app.save();
+    return { keptPrevious: true, draft, plan: presentPlan(retry) };
+  }
+  const bundle = await applyStudioDraft(academyId, formId, user, {
+    ...draft,
+    message: rebuild ? "이 계획으로 고치기" : "이 계획으로 만들기",
+  });
+  bundle.reply = draft.reply;
+  return { bundle, generated: true, draft };
+}
+
+export async function deriveAppPlan(academyId, formId, user) {
+  const context = await loadAppContext(academyId, formId, user);
+  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const collections = await activeCollections(academyId, context.app._id);
+  const result = derivePlanFromApp({
+    title: context.form.title,
+    description: context.form.description,
+    collections,
+    capabilities: [
+      context.app.needsMembers ? "members" : "",
+      context.app.needsAi ? "ai" : "",
+    ].filter(Boolean),
+    policyTemplate: context.app.policyTemplate,
+  });
+  const current = context.app.plan || {};
+  writePlan(context.app, {
+    status: current.status === "confirmed" ? "confirmed" : "proposed",
+    revision: current.revision || 0,
+    confirmed: current.confirmed || null,
+    proposals: result.proposals,
+    versions: current.versions || [],
+  });
+  appendChat(context.app, "", result.reply);
+  await context.app.save();
+  const bundle = await getAppBundle(academyId, formId, user);
+  bundle.reply = result.reply;
+  bundle.proposals = result.proposals;
+  return bundle;
 }
 
 export async function applyStudioDraft(academyId, formId, user, draft) {
@@ -870,6 +999,10 @@ export async function applyStudioDraft(academyId, formId, user, draft) {
   }
   if (Array.isArray(draft.suggestions) && draft.suggestions.length) {
     context.app.suggestions = draft.suggestions.slice(0, 3).map((item) => String(item).slice(0, 80));
+  }
+  if (context.app.plan && Array.isArray(context.app.plan.proposals) && context.app.plan.proposals.length) {
+    context.app.plan.proposals = [];
+    context.app.markModified("plan");
   }
   await ensureRunnerIdentity(academyId, context.app);
   await context.app.save();

@@ -87,6 +87,12 @@ export const altAppClient = {
     request({ method: "post", url: `${root()}/${formId}/import-zip`, data: { zipBase64 } }),
   studio: (formId: string, data: { message: string; mode: "draft" | "edit"; model?: string }, signal?: AbortSignal) =>
     request({ method: "post", url: `${root()}/${formId}/studio`, data, signal }),
+  plan: (formId: string, data: { message: string; model?: string }, signal?: AbortSignal) =>
+    request({ method: "post", url: `${root()}/${formId}/plan`, data, signal }),
+  confirmPlan: (formId: string, data: { plan: unknown; rebuild?: boolean; model?: string }, signal?: AbortSignal) =>
+    request({ method: "post", url: `${root()}/${formId}/plan/confirm`, data, signal }),
+  derivePlan: (formId: string, signal?: AbortSignal) =>
+    request({ method: "post", url: `${root()}/${formId}/plan/derive`, signal }),
   restoreDraft: (formId: string, revision: number) =>
     request({ method: "post", url: `${root()}/${formId}/draft-revisions/${revision}/restore` }),
   publish: (formId: string) =>

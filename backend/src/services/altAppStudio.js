@@ -24,6 +24,7 @@ import {
   toStoredCheck,
 } from "./altAppCheck.js";
 import { buildAlterSystem, EDIT_INPUT_MAX_CHARS, RULES_VERSION } from "./altAppRules.js";
+import { renderPlanSpec } from "./altAppPlan.js";
 
 export const GENERIC_APP_SUGGESTIONS = [
   "글자를 더 크게 해 줘",
@@ -265,12 +266,14 @@ function mockDraft(message, currentHtml, mode) {
   return cannedDraft(pickCannedKind(message));
 }
 
-function buildPrompt({ message, currentHtml, mode, repairError }) {
+function buildPrompt({ message, currentHtml, mode, repairError, planText }) {
   const task = mode === "edit"
     ? "기존 화면을 요청대로만 고친 완성본을 다시 출력하세요. 요청하지 않은 문구는 유지하세요."
     : "요청에 맞는 새 앱 한 개를 만드세요.";
+  const plan = String(planText || "").trim();
   return `${task}
 ${repairError ? `이전 출력이 거절되었습니다. 이유:\n${repairError}\n같은 형식으로 한 번만 다시 출력하세요.` : ""}
+${plan ? `\nConfirmed plan. Use these collection and field names exactly:\n${plan.slice(0, 4000)}\n` : ""}
 
 요청:
 ${String(message || "").slice(0, 4000)}
@@ -292,7 +295,8 @@ ${String(currentHtml || "").slice(0, EDIT_INPUT_MAX_CHARS) || "(없음)"}
  * 그래도 차단 규칙이 남으면 힌트를 넣어 한 번만 다시 만든다.
  * 두 번째도 실패하면 실패한 화면은 버리고 이전 화면과 이유를 돌려준다.
  */
-export async function generateAppDraft({ message, currentHtml = "", mode = "draft", generate } = {}) {
+export async function generateAppDraft({ message, currentHtml = "", mode = "draft", generate, collections } = {}) {
+  const locked = normalizeNeeds(collections);
   if (String(currentHtml || "").length > EDIT_INPUT_MAX_CHARS) {
     return rejectDraft(currentHtml, [{
       rule: "size-soft",
@@ -314,6 +318,10 @@ export async function generateAppDraft({ message, currentHtml = "", mode = "draf
   };
   const attempt = async (repairError) => {
     const draft = await produce(repairError);
+    if (locked.length) {
+      draft.dataNeeds = locked;
+      draft.keepMeta = false;
+    }
     return { draft, reviewed: reviewDraft(draft, message) };
   };
 
@@ -364,7 +372,10 @@ export async function runAppStudioTurn({
   currentHtml = "",
   mode = "draft",
   model = "",
+  collections,
+  plan,
 }) {
+  const planText = plan ? renderPlanSpec(plan) : "";
   const text = String(message || "").trim();
   if (!text) throw fail(400, "어떤 앱인지 적어 주세요.");
   const mocked = isAppStudioMock() || !academy?.aiApiKey;
@@ -373,7 +384,7 @@ export async function runAppStudioTurn({
   }
 
   if (mocked && isAppStudioMock()) {
-    const draft = await generateAppDraft({ message: text, currentHtml, mode });
+    const draft = await generateAppDraft({ message: text, currentHtml, mode, collections, plan });
     return { ...draft, mocked: true, modelName: "mock", tokenUsage: null };
   }
 
@@ -387,13 +398,14 @@ export async function runAppStudioTurn({
       message: text,
       currentHtml,
       mode,
+      collections,
       generate: async (repairError) => {
         const generated = await generateText({
           provider,
           apiKey: academy.aiApiKey,
           model: modelName,
           systemInstruction: buildAlterSystem(text),
-          messages: [{ role: "user", content: buildPrompt({ message: text, currentHtml, mode, repairError }) }],
+          messages: [{ role: "user", content: buildPrompt({ message: text, currentHtml, mode, repairError, planText }) }],
           temperature: 0.4,
           maxTokens: 16384,
         });

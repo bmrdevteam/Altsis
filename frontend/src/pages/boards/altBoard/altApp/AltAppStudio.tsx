@@ -29,6 +29,19 @@ type Version = { revision: number; summary?: string; publishedAt?: string };
 type ChatLine = { role: "user" | "assistant"; text: string; revision?: number; at?: string };
 type Finding = { rule: string; line: number; message: string; fix: string };
 type CheckView = { errors: Finding[]; warnings: Finding[] };
+type PlanField = { key: string; label?: string; type?: string; required?: boolean };
+type PlanCollection = { name: string; label?: string; fields?: PlanField[] };
+type AppPlan = {
+  id: string;
+  title: string;
+  purpose: string;
+  audience: string;
+  screens: { name: string; summary: string }[];
+  collections: PlanCollection[];
+  capabilities: string[];
+  policyTemplate: string;
+  interactions: string[];
+};
 
 const emptyCheck = (): CheckView => ({ errors: [], warnings: [] });
 
@@ -64,7 +77,13 @@ const FALLBACK_SUGGESTIONS = [
   "버튼을 더 잘 보이게 해 줘",
   "휴대폰에서도 한 화면에 들어오게 해 줘",
 ];
-const CREATE_GREETING = "어떤 앱을 만들고 싶나요? 아래 예시를 누르거나 편하게 적어 주세요.";
+const CREATE_GREETING = "어떤 앱을 만들고 싶으세요?";
+const PLAN_EXAMPLES = [
+  { label: "독서 기록장", prompt: "학생들이 읽은 책 제목, 쓴 사람, 느낀 점을 남기는 독서 기록장" },
+  { label: "퀴즈", prompt: "수업 내용을 확인하는 객관식 퀴즈. 맞으면 점수를 보여 주세요" },
+  { label: "투표", prompt: "현장학습, 영화 감상, 독서 토론 중에서 고르는 투표" },
+  { label: "실험 기록", prompt: "실험 이름, 관찰, 결과를 남기는 실험 기록" },
+];
 const EDIT_GREETING = "이 앱을 어떻게 고칠까요? 아래 예시를 누르거나 고치고 싶은 점을 적어 주세요.";
 
 const studioJobs = new Map<string, Promise<any>>();
@@ -91,7 +110,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"preview" | "submissions" | "settings">("preview");
+  const [tab, setTab] = useState<"preview" | "submissions" | "settings" | "plan">("preview");
   const [device, setDevice] = useState<"phone" | "tablet" | "desktop">("desktop");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -120,6 +139,11 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState("info");
   const [pageCheck, setPageCheck] = useState<CheckView>(emptyCheck);
+  const [proposals, setProposals] = useState<AppPlan[]>([]);
+  const [confirmedPlan, setConfirmedPlan] = useState<AppPlan | null>(null);
+  const [planRevision, setPlanRevision] = useState(0);
+  const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [planIntent, setPlanIntent] = useState<"create" | "update">("create");
   const [editorCheck, setEditorCheck] = useState<CheckView | null>(null);
   const [rejectedCheck, setRejectedCheck] = useState<CheckView | null>(null);
   const codeRef = useRef<HTMLTextAreaElement>(null);
@@ -156,6 +180,15 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
     setCollections(Array.isArray(data.collections) ? data.collections : []);
     setPageCheck(asCheck(data.app?.check));
     setRejectedCheck(null);
+    const plan = data.app?.plan;
+    const nextConfirmed = plan?.confirmed?.title ? plan.confirmed as AppPlan : null;
+    const nextProposals = Array.isArray(plan?.proposals) ? plan.proposals as AppPlan[] : [];
+    setConfirmedPlan(nextConfirmed);
+    setProposals(nextProposals);
+    setPlanRevision(Number(plan?.revision) || 0);
+    setSelectedPlanId((current) => (
+      nextProposals.some((item) => item.id === current) ? current : (nextProposals[0]?.id || "")
+    ));
     const chat = Array.isArray(data.app?.chat) ? data.app.chat : [];
     if (chat.length) setLines(chat);
     const nextSuggestions = Array.isArray(data.app?.suggestions) && data.app.suggestions.length
@@ -171,7 +204,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [lines, busy, rejectedCheck]);
+  }, [lines, busy, rejectedCheck, proposals]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
@@ -198,13 +231,43 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
     setBusy(true);
     setStep(0);
     setNotice("");
+    const builtNow = Boolean(html) && !html.includes("앱을 만들고 있어요");
     const timers = [window.setTimeout(() => setStep(1), 350), window.setTimeout(() => setStep(2), 800)];
     try {
+      if (!builtNow) {
+        const result = await altAppClient.plan(formId, {
+          message,
+          ...(model.trim() ? { model: model.trim() } : {}),
+        }, controller.signal);
+        setPlanIntent("create");
+        const next = Array.isArray(result.proposals) ? result.proposals as AppPlan[] : [];
+        setProposals(next);
+        setSelectedPlanId(next[0]?.id || "");
+        if (result.app?.plan?.confirmed?.title) setConfirmedPlan(result.app.plan.confirmed);
+        setLines((prev) => [...prev, {
+          role: "assistant",
+          text: result.reply || "누구를 위한 앱인지 조금 더 알려 주세요.",
+        }]);
+        return;
+      }
       const result = await altAppClient.studio(formId, {
         message,
         mode,
         ...(model.trim() ? { model: model.trim() } : {}),
       }, controller.signal);
+      if (result.needsPlanConfirm) {
+        setPlanIntent("update");
+        const next = Array.isArray(result.proposals) ? result.proposals as AppPlan[] : [];
+        setProposals(next);
+        setSelectedPlanId(next[0]?.id || "");
+        setLines((prev) => [...prev, {
+          role: "assistant",
+          text: result.reply || "화면이나 기록 칸이 바뀝니다. 고친 계획을 확인한 뒤에 반영합니다.",
+        }]);
+        setTab("plan");
+        setPhonePane("chat");
+        return;
+      }
       if (result.keptPrevious) {
         setRejectedCheck(asCheck(result.check));
         setLines((prev) => [...prev, {
@@ -214,6 +277,8 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         return;
       }
       setRejectedCheck(null);
+      setProposals([]);
+      setPlanIntent("create");
       if (Array.isArray(result.collections)) setCollections(result.collections);
       setPageCheck(asCheck(result.app?.check));
       const chat = Array.isArray(result.app?.chat) ? result.app.chat : null;
@@ -270,7 +335,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
       }
       let job = studioJobs.get(formId);
       if (!job) {
-        job = altAppClient.studio(formId, { message: prompt, mode: "draft" }).finally(() => {
+        job = altAppClient.plan(formId, { message: prompt }).finally(() => {
           studioJobs.delete(formId);
         });
         studioJobs.set(formId, job);
@@ -280,20 +345,14 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         const result = await job;
         if (!alive) return;
         sessionStorage.removeItem(key);
-        if (result.keptPrevious) {
-          setRejectedCheck(asCheck(result.check));
-          setLines([{ role: "user", text: prompt }, {
-            role: "assistant",
-            text: result.reply || "이 요청은 규칙에 맞지 않아 이전 화면을 유지했습니다.",
-          }]);
-          return;
-        }
-        setRejectedCheck(null);
-        markChange(data?.app?.html || "", result.app?.html || "");
+        const next = Array.isArray(result.proposals) ? result.proposals as AppPlan[] : [];
+        setPlanIntent("create");
+        setProposals(next);
+        setSelectedPlanId(next[0]?.id || "");
         applyBundle(result);
         setLines(Array.isArray(result.app?.chat) && result.app.chat.length
           ? result.app.chat
-          : [{ role: "user", text: prompt }, { role: "assistant", text: result.reply || "화면을 만들었습니다." }]);
+          : [{ role: "user", text: prompt }, { role: "assistant", text: result.reply || "누구를 위한 앱인지 조금 더 알려 주세요." }]);
       } catch (error) {
         if (!alive) return;
         setLines((prev) => [...prev, { role: "user", text: prompt }, { role: "assistant", text: messageOf(error, "만들지 못했습니다. 다시 말해 주세요.") }]);
@@ -488,6 +547,107 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
     ? `게시할 수 없습니다. ${pageCheck.errors.slice(0, 3).map((item) => `[${item.rule}] ${item.message}`).join(" ")}`
     : "";
   const shownCheck = editorCheck || pageCheck;
+  const selectedPlan = proposals.find((item) => item.id === selectedPlanId) || null;
+  const patchPlan = (patch: Partial<AppPlan>) => {
+    if (!selectedPlan) return;
+    setProposals((prev) => prev.map((item) => (item.id === selectedPlan.id ? { ...item, ...patch } : item)));
+  };
+  const confirmSelected = async () => {
+    if (!selectedPlan || busy) return;
+    setBusy(true);
+    setNotice("");
+    const rebuild = hasBuiltApp && planIntent === "update";
+    try {
+      const result = await altAppClient.confirmPlan(formId, {
+        plan: selectedPlan,
+        rebuild,
+        ...(model.trim() ? { model: model.trim() } : {}),
+      });
+      if (result.keptPrevious) {
+        if (result.app) applyBundle(result);
+        setRejectedCheck(asCheck(result.check));
+        if (!result.app?.chat?.length) {
+          setLines((prev) => [...prev, {
+            role: "assistant",
+            text: result.reply || "이 계획대로는 화면을 저장하지 못했습니다. 이전 화면을 유지합니다.",
+          }]);
+        }
+        return;
+      }
+      setRejectedCheck(null);
+      setPlanIntent("create");
+      applyBundle(result);
+      if (result.app?.html && !String(result.app.html).includes("앱을 만들고 있어요")) {
+        markChange(html, result.app.html);
+        setTab("preview");
+        setPhonePane("stage");
+      }
+      if (!result.app?.chat?.length) {
+        setLines((prev) => [...prev, {
+          role: "assistant",
+          text: result.reply || (rebuild ? "계획대로 고쳤습니다." : hasBuiltApp ? "계획을 저장했습니다." : "계획대로 화면을 만들었습니다."),
+        }]);
+      }
+    } catch (error) {
+      setNotice(messageOf(error, "계획을 확정하지 못했습니다."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const deriveCurrentPlan = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await altAppClient.derivePlan(formId);
+      const next = Array.isArray(result.proposals) ? result.proposals as AppPlan[] : [];
+      setPlanIntent("create");
+      setProposals(next);
+      setSelectedPlanId(next[0]?.id || "");
+      if (result.app) applyBundle(result);
+      if (!result.app?.chat?.length) {
+        setLines((prev) => [...prev, { role: "assistant", text: result.reply || "지금 앱에서 계획을 읽어 왔습니다." }]);
+      }
+      setTab("plan");
+    } catch (error) {
+      setNotice(messageOf(error, "계획을 만들지 못했습니다."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const confirmLabel = !hasBuiltApp ? "이 계획으로 만들기" : planIntent === "update" ? "이 계획으로 고치기" : "이 계획 저장";
+  const planCards = (plans: AppPlan[]) => (
+    <div className={style.planList}>
+      {plans.map((plan) => {
+        const on = plan.id === selectedPlan?.id;
+        return (
+          <div key={plan.id} className={`${style.planCard} ${on ? style.planOn : ""}`}>
+            <button type="button" className={style.planPick} aria-pressed={on} onClick={() => setSelectedPlanId(plan.id)}>
+              <b>{plan.title}</b>
+              <span>{plan.audience} · {plan.purpose}</span>
+            </button>
+            {on && (
+              <div className={style.planBody}>
+                <label>이름<input value={plan.title} onChange={(event) => patchPlan({ title: event.target.value })} /></label>
+                <label>누구를 위한 앱<input value={plan.audience} onChange={(event) => patchPlan({ audience: event.target.value })} /></label>
+                <label>목적<textarea value={plan.purpose} onChange={(event) => patchPlan({ purpose: event.target.value })} /></label>
+                <p>화면</p>
+                <ul>{plan.screens.map((screen) => <li key={screen.name}>{screen.name} · {screen.summary}</li>)}</ul>
+                <p>기록</p>
+                <ul>
+                  {plan.collections.map((collection) => (
+                    <li key={collection.name}>{collection.label || collection.name}: {(collection.fields || []).map((field) => field.key).join(", ")}</li>
+                  ))}
+                </ul>
+                <p>기능 {plan.capabilities.length ? plan.capabilities.join(", ") : "기본"} · {plan.policyTemplate === "shared" ? "함께 보기" : plan.policyTemplate === "dashboard" ? "대시보드" : "자기 기록"}</p>
+                <label>주요 동작<textarea value={plan.interactions.join("\n")} onChange={(event) => patchPlan({ interactions: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean) })} /></label>
+                <Button type="solid" className={style.primaryBtn} disabled={busy} onClick={confirmSelected}>{confirmLabel}</Button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
   const openFinding = (item: Finding, source: string) => {
     setTab("settings");
     setPhonePane("stage");
@@ -562,8 +722,9 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
       </Button>
     </span>
   );
-  const tabs: { id: "preview" | "submissions" | "settings"; label: string; short: string }[] = [
+  const tabs: { id: "preview" | "submissions" | "settings" | "plan"; label: string; short: string }[] = [
     { id: "preview", label: "미리보기", short: "미리보기" },
+    { id: "plan", label: "계획", short: "계획" },
     { id: "submissions", label: "제출된 내용", short: "제출" },
     { id: "settings", label: "설정", short: "설정" },
   ];
@@ -755,18 +916,23 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
             {busy && (
               <div className={style.busy} role="status">
                 <span className={style.busyBar} aria-hidden><i /></span>
-                {PROGRESS[step]}…
+                {(hasBuiltApp ? PROGRESS : ["요청 확인", "계획 정리", "안을 만드는 중"])[step]}…
                 <button type="button" onClick={() => abortRef.current?.abort()}>취소</button>
               </div>
             )}
             {notice && <p className={style.notice} role="status">{notice}</p>}
+            {proposals.length > 0 && planCards(proposals)}
             {checkCard("chat")}
           </div>
           <div className={style.chatFoot}>
             <div className={style.chips}>
-              {suggestions.map((example) => (
-                <button key={example} type="button" onClick={() => send(example, sendMode)}>{example}</button>
-              ))}
+              {(hasBuiltApp ? suggestions : proposals.length ? [] : PLAN_EXAMPLES).map((example) => {
+                const label = typeof example === "string" ? example : example.label;
+                const prompt = typeof example === "string" ? example : example.prompt;
+                return (
+                  <button key={label} type="button" onClick={() => send(prompt, sendMode)}>{label}</button>
+                );
+              })}
             </div>
             <form
               className={style.composer}
@@ -778,7 +944,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
               <textarea
                 aria-label="앱에게 할 말"
                 value={draft}
-                placeholder="고치고 싶은 점을 말해 주세요"
+                placeholder={hasBuiltApp ? "고치고 싶은 점을 말해 주세요" : "만들고 싶은 앱을 적어 주세요"}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
@@ -879,6 +1045,32 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                 </table>
               </div>
             )}
+          </section>
+        )}
+        {tab === "plan" && (
+          <section className={style.sheet} aria-label="계획">
+            <div className={style.sheetBar}>
+              <span>계획 {planRevision > 0 ? <b>v{planRevision}</b> : null}</span>
+              {hasBuiltApp && (
+                <Button type="ghost" className={style.ghostBtn} disabled={busy} onClick={deriveCurrentPlan}>계획 만들기</Button>
+              )}
+            </div>
+            {confirmedPlan && (
+              <article className={style.planCard}>
+                <b>{confirmedPlan.title}</b>
+                <span>{confirmedPlan.audience} · {confirmedPlan.purpose}</span>
+                <ul>
+                  {confirmedPlan.screens.map((screen) => <li key={screen.name}>{screen.name} · {screen.summary}</li>)}
+                  {confirmedPlan.collections.map((collection) => (
+                    <li key={collection.name}>{collection.label || collection.name}: {(collection.fields || []).map((field) => field.key).join(", ")}</li>
+                  ))}
+                </ul>
+              </article>
+            )}
+            {!confirmedPlan && proposals.length === 0 && (
+              <p className={style.empty}>{hasBuiltApp ? "아직 계획이 없습니다. 지금 화면에서 읽어 올 수 있어요." : "대화로 앱을 정하면 여기에 안이 나타납니다."}</p>
+            )}
+            {proposals.length > 0 && planCards(proposals)}
           </section>
         )}
         {tab === "settings" && (

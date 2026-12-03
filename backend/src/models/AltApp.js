@@ -46,6 +46,25 @@ const altAppSchema = mongoose.Schema(
     runnerToken: { type: String },
     shortCode: { type: String },
     suggestions: { type: [String], default: [] },
+    /** 화면을 만들기 전에 확정한 계획. 버전은 확인될 때마다 쌓인다. */
+    plan: {
+      status: {
+        type: String,
+        enum: ["none", "planning", "proposed", "confirmed"],
+        default: "none",
+      },
+      revision: { type: Number, default: 0 },
+      confirmed: { type: mongoose.Schema.Types.Mixed, default: null },
+      proposals: { type: [mongoose.Schema.Types.Mixed], default: [] },
+      versions: {
+        type: [{
+          revision: { type: Number },
+          at: { type: Date },
+          plan: { type: mongoose.Schema.Types.Mixed },
+        }],
+        default: [],
+      },
+    },
     revisions: {
       type: [
         {

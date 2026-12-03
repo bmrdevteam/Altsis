@@ -46,13 +46,6 @@ import {
 } from "./activityFace";
 import { ActivityGlyph } from "./activityGlyph";
 
-const APP_EXAMPLES = [
-  { label: "독서 기록장", prompt: "학생들이 읽은 책 제목, 쓴 사람, 느낀 점을 남기는 독서 기록장" },
-  { label: "퀴즈", prompt: "수업 내용을 확인하는 객관식 퀴즈. 맞으면 점수를 보여 주세요" },
-  { label: "투표", prompt: "현장학습, 영화 감상, 독서 토론 중에서 고르는 투표" },
-  { label: "실험 기록", prompt: "실험 이름, 관찰, 결과를 남기는 실험 기록" },
-];
-
 const chipToneClass = {
   hot: style.badgeUrgent,
   mid: style.badgeSoon,
@@ -164,7 +157,6 @@ const AltFormList = ({
     useAuth();
 
   const [comboForm, setComboForm] = useState<TAltForm | null>(null);
-  const [appDraft, setAppDraft] = useState<{ prompt: string } | null>(null);
   const [deleteForm, setDeleteForm] = useState<TAltForm | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMenu, setActionMenu] = useState<string | null>(null);
@@ -1273,7 +1265,7 @@ const AltFormList = ({
             role="menuitem"
             onClick={() => {
               setCreateMenu(false);
-              setAppDraft({ prompt: "" });
+              onCreateApp?.({ prompt: "" });
             }}
           >
             <ActivityGlyph name="spark" />
@@ -1569,53 +1561,6 @@ const AltFormList = ({
               연결된 응답·기록 데이터도 함께 삭제됩니다. 이 작업은 되돌릴 수
               없습니다.
             </span>
-          </div>
-        </Popup>
-      )}
-      {appDraft && (
-        <Popup
-          title="앱 만들기"
-          setState={(open: boolean) => {
-            if (!open) setAppDraft(null);
-          }}
-          closeBtn
-          style={{ maxWidth: "640px", width: "100%" }}
-          footer={
-            <Button
-              type="solid"
-              className={style.primaryBtn}
-              disabled={!appDraft.prompt.trim()}
-              onClick={() => {
-                onCreateApp?.({ prompt: appDraft.prompt.trim() });
-                setAppDraft(null);
-              }}
-            >
-              만들기
-            </Button>
-          }
-        >
-          <div className={style.appPrompt}>
-            <p className={style.appPromptTitle}>어떤 앱을 만들고 싶나요?</p>
-            <textarea
-              className={style.appPromptInput}
-              aria-label="어떤 앱을 만들고 싶나요?"
-              value={appDraft.prompt}
-              placeholder="예: 읽은 책과 느낀 점을 남기는 독서 기록장"
-              onChange={(event) => setAppDraft({ prompt: event.target.value })}
-            />
-            <div className={style.actChips}>
-              {APP_EXAMPLES.map((example) => (
-                <button
-                  key={example.label}
-                  type="button"
-                  className={style.actChip}
-                  aria-pressed={appDraft.prompt === example.prompt}
-                  onClick={() => setAppDraft({ prompt: example.prompt })}
-                >
-                  {example.label}
-                </button>
-              ))}
-            </div>
           </div>
         </Popup>
       )}

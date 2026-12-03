@@ -582,7 +582,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         description: "",
       })
       .then(({ form, app }) => {
-        sessionStorage.setItem(`altsis-app-prompt:${form._id}`, prompt);
+        if (prompt) sessionStorage.setItem(`altsis-app-prompt:${form._id}`, prompt);
         if (app?.runnerToken && currentUser?.academyId) {
           navigate(`/${currentUser.academyId}/apps/${app.runnerToken}/edit`);
           return;

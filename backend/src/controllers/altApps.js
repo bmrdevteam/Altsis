@@ -47,9 +47,13 @@ import {
   loadRunnerMeta,
   updateAppDefinition,
   updateRecord,
+  recordPlanTurn,
+  confirmAppPlan,
+  deriveAppPlan,
 } from "../services/altApps.js";
 import { Academy } from "../models/index.js";
 import { runAppStudioTurn } from "../services/altAppStudio.js";
+import { beginStudioTurn, renderPlanSpec, runPlanTurn } from "../services/altAppPlan.js";
 import { appIconPng } from "../services/altAppIcon.js";
 import {
   appPushStatus,
@@ -170,6 +174,82 @@ function sendBundle(res, bundle) {
   });
 }
 
+export const planTurn = async (req, res) => {
+  try {
+    const academy = await Academy.findOne({ academyId: req.user.academyId }, "+aiApiKey");
+    const current = await getAppBundle(req.user.academyId, req.params.formId, req.user);
+    if (!current.isStaff) return res.status(403).send({ message: "권한이 없습니다." });
+    const result = await runPlanTurn({
+      academyId: req.user.academyId,
+      user: req.user,
+      academy,
+      message: req.body?.message || "",
+      history: current.app?.chat || [],
+      model: req.body?.model || "",
+    });
+    const bundle = await recordPlanTurn(req.user.academyId, req.params.formId, req.user, {
+      message: req.body?.message || "",
+      result,
+    });
+    return res.status(200).send({
+      reply: result.reply,
+      questions: result.questions || [],
+      proposals: result.proposals || [],
+      form: bundle.form,
+      app: presentApp(bundle.app, bundle.form, true),
+      boardName: bundle.board?.name || "",
+      collections: bundle.collections,
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const confirmPlan = async (req, res) => {
+  try {
+    const academy = await Academy.findOne({ academyId: req.user.academyId }, "+aiApiKey");
+    const outcome = await confirmAppPlan(
+      req.user.academyId,
+      req.params.formId,
+      req.user,
+      req.body?.plan,
+      { rebuild: !!req.body?.rebuild, academy, model: req.body?.model || "" }
+    );
+    if (outcome.keptPrevious) {
+      const current = await getAppBundle(req.user.academyId, req.params.formId, req.user);
+      return res.status(200).send({
+        keptPrevious: true,
+        reply: outcome.draft?.reply || "",
+        check: outcome.draft?.check,
+        proposals: [],
+        form: current.form,
+        app: presentApp(current.app, current.form, true),
+        boardName: current.board?.name || "",
+        collections: current.collections,
+      });
+    }
+    return sendBundle(res, outcome.bundle);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
+export const derivePlan = async (req, res) => {
+  try {
+    const bundle = await deriveAppPlan(req.user.academyId, req.params.formId, req.user);
+    return res.status(200).send({
+      reply: bundle.reply || "",
+      proposals: bundle.proposals || bundle.app?.plan?.proposals || [],
+      form: bundle.form,
+      app: presentApp(bundle.app, bundle.form, true),
+      boardName: bundle.board?.name || "",
+      collections: bundle.collections,
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
 export const studio = async (req, res) => {
   try {
     const academy = await Academy.findOne({ academyId: req.user.academyId }, "+aiApiKey");
@@ -178,6 +258,28 @@ export const studio = async (req, res) => {
       return res.status(403).send({ message: "권한이 없습니다." });
     }
     const mode = req.body?.mode === "edit" ? "edit" : "draft";
+    const decision = beginStudioTurn({
+      mode,
+      html: current.app.html || "",
+      plan: current.app.plan,
+      message: req.body?.message || "",
+    });
+    if (decision.needsPlanConfirm) {
+      const bundle = await recordPlanTurn(req.user.academyId, req.params.formId, req.user, {
+        message: req.body?.message || "",
+        result: decision,
+      });
+      return res.status(200).send({
+        needsPlanConfirm: true,
+        reply: decision.reply,
+        proposals: decision.proposals,
+        form: bundle.form,
+        app: presentApp(bundle.app, bundle.form, true),
+        boardName: bundle.board?.name || "",
+        collections: bundle.collections,
+      });
+    }
+    const confirmed = current.app.plan?.status === "confirmed" ? current.app.plan.confirmed : null;
     const draft = await runAppStudioTurn({
       academyId: req.user.academyId,
       user: req.user,
@@ -186,6 +288,8 @@ export const studio = async (req, res) => {
       currentHtml: current.app.html || "",
       mode,
       model: req.body?.model || "",
+      plan: confirmed,
+      planText: confirmed ? renderPlanSpec(confirmed) : "",
     });
     if (draft.keptPrevious) {
       return res.status(200).send({
