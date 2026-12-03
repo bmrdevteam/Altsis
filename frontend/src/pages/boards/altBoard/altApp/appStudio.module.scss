@@ -1,11 +1,10 @@
 .studio {
   display: grid;
-  grid-template-columns: minmax(280px, 380px) 1fr;
+  grid-template-columns: minmax(300px, 400px) 1fr;
   min-height: 100dvh;
   height: 100dvh;
-  background: var(--background-color-1, #fff);
-  border: 1px solid var(--border-color, #e4e7eb);
-  border-radius: 16px;
+  background: var(--background-color, #fff);
+  color: var(--accent-2, #333);
   overflow: hidden;
 }
 
@@ -17,8 +16,8 @@
 }
 
 .chat {
-  border-right: 1px solid var(--border-color, #e4e7eb);
-  background: #f8fafc;
+  border-right: var(--border-default);
+  background: #fff;
 }
 
 .chatHead,
@@ -27,14 +26,58 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border-color, #e4e7eb);
+  min-height: 56px;
+  padding: 10px 16px;
+  border-bottom: var(--border-default);
+  background: #fff;
+}
+
+.chatTitle {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
 }
 
 .chatHead h2,
 .stageHead h2 {
   margin: 0;
   font-size: 16px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chatMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge,
+.badgeOn {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge {
+  background: var(--component-color, #f5f5f5);
+  color: var(--accent-3, #666);
+}
+
+.badgeOn {
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+}
+
+.version {
+  font-size: 12px;
+  color: var(--accent-3, #666);
 }
 
 .back {
@@ -62,16 +105,37 @@
   white-space: pre-wrap;
 }
 
+.intro {
+  display: grid;
+  gap: 6px;
+  padding: 8px 4px 12px;
+}
+
+.intro p {
+  margin: 0;
+}
+
+.intro p:first-child {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.intro p:last-child {
+  color: var(--accent-3, #666);
+}
+
 .user {
   align-self: flex-end;
-  background: #1f6feb;
+  background: var(--primary-color);
   color: #fff;
+  border-radius: 8px 8px 2px 8px;
 }
 
 .assistant {
   align-self: flex-start;
   background: #fff;
-  border: 1px solid var(--border-color, #e4e7eb);
+  border: var(--border-default);
+  border-radius: 8px 8px 8px 2px;
 }
 
 .composer {
@@ -84,10 +148,10 @@
 
 .composer textarea {
   flex: 1;
-  min-height: 64px;
+  min-height: 44px;
   resize: vertical;
-  border: 1px solid var(--border-color, #cbd2d9);
-  border-radius: 12px;
+  border: var(--border-default);
+  border-radius: 4px;
   padding: 10px;
   font: inherit;
 }
@@ -95,26 +159,47 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 16px 8px;
+  gap: 8px;
+  padding-top: 8px;
 }
 
 .chips button,
-.devices button,
-.tabs button,
 .choice {
-  border: 1px solid var(--border-color, #d9e2ec);
+  border: var(--border-default);
   background: #fff;
-  border-radius: 999px;
-  padding: 6px 10px;
+  border-radius: 4px;
+  height: 32px;
+  padding: 0 12px;
   font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.chips button {
+  color: var(--primary-text-color);
+}
+
+.chips button:hover,
+.choice:hover {
+  background: var(--component-color, #f5f5f5);
+}
+
+.tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  border-radius: 0;
+  height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--accent-3, #666);
   cursor: pointer;
 }
 
 .segment {
   display: inline-flex;
-  border: 1px solid var(--border-color, #d9e2ec);
-  border-radius: 999px;
+  border: var(--border-default);
+  border-radius: 4px;
   overflow: hidden;
   background: #fff;
 }
@@ -130,7 +215,7 @@
 }
 
 .segment button.on {
-  background: #1f2933;
+  background: var(--primary-color);
 }
 
 .deviceIcon {
@@ -149,9 +234,9 @@
 
 .iconBtn {
   width: 32px;
-  height: 28px;
-  border-radius: 999px;
-  border: 1px solid var(--border-color, #d9e2ec);
+  height: 32px;
+  border-radius: 4px;
+  border: var(--border-default);
   background: #fff;
   cursor: pointer;
   font-size: 18px;
@@ -243,7 +328,14 @@
   width: 22px;
   height: 22px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: 4px;
+  border: var(--border-default);
+  cursor: pointer;
+}
+
+.swatch.on {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .previewTools .note button {
@@ -255,12 +347,16 @@
   font: inherit;
 }
 
-.devices button.on,
-.tabs button.on,
+.tabs button.on {
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
+  font-weight: 700;
+}
+
 .choice.on {
-  background: #1f2933;
-  color: #fff;
-  border-color: #1f2933;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  border-color: var(--primary-color);
 }
 
 .stageHead {
@@ -275,36 +371,58 @@
   gap: 6px;
 }
 
-.publish {
+.publish,
+.send,
+.sendOn {
   border: 0;
-  border-radius: 999px;
-  padding: 8px 14px;
-  background: #1f6feb;
+  border-radius: 4px;
+  height: 32px;
+  padding: 0 14px;
+  background: var(--accent-5, #ccc);
   color: #fff;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
+  cursor: default;
+}
+
+.publish,
+.sendOn {
+  background: var(--primary-color);
   cursor: pointer;
 }
 
-.publish:disabled {
-  opacity: 0.55;
+.publish:disabled,
+.send:disabled,
+.sendOn:disabled {
+  background: var(--accent-5, #ccc);
+  color: #fff;
   cursor: default;
+}
+
+.send,
+.sendOn {
+  height: 44px;
+  min-width: 72px;
 }
 
 .canvas {
   flex: 1;
-  min-height: 520px;
-  overflow: auto;
-  background: #eef2f6;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--component-color, #f5f5f5);
   padding: 16px;
 }
 
 .device {
-  height: min(760px, calc(100vh - 220px));
+  flex: 1;
+  min-height: 0;
   margin: 0 auto;
   background: #fff;
-  border-radius: 24px;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+  border: var(--border-default);
+  border-radius: 8px;
   overflow: hidden;
   transition: width 0.2s ease;
 }
@@ -316,7 +434,11 @@
 }
 
 .panel {
-  padding: 8px 4px 24px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px 32px;
+  background: var(--component-color, #f5f5f5);
 }
 
 .tableWrap {
@@ -339,10 +461,89 @@
   vertical-align: top;
 }
 
+.settingsPage {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+
+.group {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  background: #fff;
+  border: var(--border-default);
+  border-radius: 8px;
+}
+
+.group h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.group label,
+.settings label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.fieldLabel {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.swatches {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.featureList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.featureList div {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 12px;
+}
+
+.featureList dt {
+  color: var(--accent-3, #666);
+}
+
+.featureList dd {
+  margin: 0;
+}
+
+.settingsActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.advancedToggle {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.advancedToggle span {
+  font-weight: 500;
+  color: var(--primary-text-color);
+}
+
 .settings {
   display: grid;
   gap: 12px;
-  max-width: 640px;
 }
 
 .settings label {
@@ -353,12 +554,14 @@
 
 .settings input,
 .settings textarea,
-.settings select {
+.settings select,
+.group input,
+.group textarea {
   font: inherit;
   font-weight: 400;
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border-color, #cbd2d9);
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: var(--border-default);
 }
 
 .choices {
@@ -392,10 +595,33 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border-color, #e4e7eb);
+  min-height: 64px;
+  padding: 8px 16px;
+  border-bottom: var(--border-default);
   background: #fff;
+}
+
+.runnerIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.runnerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.runnerPermit {
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .draftBadge {
@@ -443,7 +669,8 @@
 .runnerBar h1 {
   flex: 1;
   margin: 0;
-  font-size: 16px;
+  font-size: 20px;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -542,11 +769,19 @@
 
 .myApps {
   padding: 24px;
-  max-width: 760px;
+  max-width: 960px;
+}
+
+.myAppsHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .myApps h1 {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
+  font-size: 22px;
 }
 
 .myApps ul {
@@ -557,22 +792,62 @@
   gap: 10px;
 }
 
-.myApps li button {
-  width: 100%;
-  text-align: left;
-  border: 1px solid var(--border-color, #e4e7eb);
-  background: #fff;
-  border-radius: 14px;
-  padding: 14px 16px;
+.appCard {
   display: grid;
-  gap: 4px;
-  cursor: pointer;
-  font: inherit;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  background: #fff;
+  border: var(--border-default);
+  border-radius: 8px;
 }
 
-.myApps li span {
-  color: var(--text-color-2, #52606d);
+.appMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.appMain img {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.appMain span {
+  display: grid;
+  min-width: 0;
+}
+
+.appMain strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appMain em {
+  color: var(--accent-3, #666);
+  font-style: normal;
   font-size: 13px;
+}
+
+.appCard time {
+  color: var(--accent-3, #666);
+  font-size: 13px;
+}
+
+.appActions {
+  display: flex;
+  gap: 8px;
 }
 
 .play {
@@ -617,6 +892,10 @@
 }
 
 @media (max-width: 900px) {
+  .appCard {
+    grid-template-columns: 1fr;
+  }
+
   .studio {
     grid-template-columns: 1fr;
   }

@@ -222,6 +222,14 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
   const published = !!bundle?.app?.hasPublished;
   const dirty = !!bundle?.app?.hasUnpublishedChanges;
   const publishLabel = !published ? "게시하기" : dirty ? "다시 게시하기" : "게시됨";
+  const revision = bundle?.app?.htmlRevision || 1;
+  const chrome = readAppChrome(html);
+  const saveChrome = (patch: { theme?: TBmrTheme; accent?: TBmrAccent }) => {
+    const next = applyAppChrome(html, patch);
+    setCode(next);
+    setBundle((prev: any) => ({ ...(prev || {}), app: { ...(prev?.app || {}), html: next } }));
+    altAppClient.update(formId, { html: next }).catch((error) => setNotice(messageOf(error, "모습을 저장하지 못했습니다.")));
+  };
 
   const publish = async () => {
     setBusy(true);
@@ -311,12 +319,19 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
       <section className={style.chat}>
         <div className={style.chatHead}>
           <button type="button" className={style.back} onClick={onBack}>목록</button>
-          <h2>Alter</h2>
+          <div className={style.chatTitle}>
+            <h2>{title || "새 앱"}</h2>
+            <div className={style.chatMeta}>
+              <span className={published ? style.badgeOn : style.badge}>{published ? "게시됨" : "초안"}</span>
+              <span className={style.version}>v{revision}</span>
+            </div>
+          </div>
         </div>
         <div className={style.messages} ref={scroller}>
           {lines.length === 0 && (
-            <div className={style.bubble + " " + style.assistant}>
-              어떤 앱을 만들고 싶나요? 만든 뒤에는 고치고 싶은 점을 이어서 말해 주세요.
+            <div className={style.intro}>
+              <p>어떤 앱을 만들고 싶나요?</p>
+              <p>아래 예시를 누르거나, 만들고 싶은 모습을 편하게 적어 주세요.</p>
             </div>
           )}
           {lines.map((line, index) => (
@@ -348,11 +363,11 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
               <button type="button" onClick={() => abortRef.current?.abort()}>취소</button>
             </div>
           )}
-        </div>
-        <div className={style.chips}>
-          {suggestions.map((example) => (
-            <button key={example} type="button" onClick={() => send(example, html && !html.includes("앱을 만들고 있어요") ? "edit" : "draft")}>{example}</button>
-          ))}
+          <div className={style.chips}>
+            {suggestions.map((example) => (
+              <button key={example} type="button" onClick={() => send(example, html && !html.includes("앱을 만들고 있어요") ? "edit" : "draft")}>{example}</button>
+            ))}
+          </div>
         </div>
         <form
           className={style.composer}
@@ -367,7 +382,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
             placeholder="고치고 싶은 점을 말해 주세요"
             onChange={(event) => setDraft(event.target.value)}
           />
-          <button className={style.publish} type="submit" disabled={busy || !draft.trim()}>보내기</button>
+          <button className={draft.trim() ? style.sendOn : style.send} type="submit" disabled={busy || !draft.trim()}>보내기</button>
         </form>
       </section>
       <section className={style.stage}>
@@ -427,60 +442,29 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
         {notice && <p className={style.note} style={{ padding: "8px 16px 0" }}>{notice}</p>}
         {tab === "preview" && (
           <div className={style.canvas}>
-            <div className={style.previewTools}>
-              {showPreviewNote && (
-                <p className={style.note}>
-                  오른쪽은 저장되지 않는 예시입니다. 학생에게 보이는 화면은 게시한 뒤 앱 열기에서 확인하세요.
-                  <button
-                    type="button"
-                    onClick={() => {
-                      window.localStorage.setItem(PREVIEW_NOTE_KEY, "1");
-                      setShowPreviewNote(false);
-                    }}
-                  >
-                    닫기
+            {(showPreviewNote || previousHtml) && (
+              <div className={style.previewTools}>
+                {showPreviewNote && (
+                  <p className={style.note}>
+                    이 화면의 예시는 저장되지 않습니다. 학생에게 보이는 모습은 게시한 뒤 앱 열기에서 확인하세요.
+                    <button
+                      type="button"
+                      onClick={() => {
+                        window.localStorage.setItem(PREVIEW_NOTE_KEY, "1");
+                        setShowPreviewNote(false);
+                      }}
+                    >
+                      닫기
+                    </button>
+                  </p>
+                )}
+                {previousHtml && (
+                  <button type="button" className={`${style.choice} ${compare ? style.on : ""}`} onClick={() => setCompare((value) => !value)}>
+                    {compare ? "지금 화면" : "이전과 비교"}
                   </button>
-                </p>
-              )}
-              <div className={style.stylePicker}>
-                {THEME_CHOICES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={readAppChrome(html).theme === item.id ? style.on : ""}
-                    onClick={() => {
-                      const next = applyAppChrome(html, { theme: item.id });
-                      setCode(next);
-                      setBundle((prev: any) => ({ ...(prev || {}), app: { ...(prev?.app || {}), html: next } }));
-                      altAppClient.update(formId, { html: next }).catch((error) => setNotice(messageOf(error, "모습을 저장하지 못했습니다.")));
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-                {ACCENT_CHOICES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`${style.swatch} ${readAppChrome(html).accent === item.id ? style.on : ""}`}
-                    style={{ background: item.color }}
-                    aria-label={item.label}
-                    title={item.label}
-                    onClick={() => {
-                      const next = applyAppChrome(html, { accent: item.id });
-                      setCode(next);
-                      setBundle((prev: any) => ({ ...(prev || {}), app: { ...(prev?.app || {}), html: next } }));
-                      altAppClient.update(formId, { html: next }).catch((error) => setNotice(messageOf(error, "색을 저장하지 못했습니다.")));
-                    }}
-                  />
-                ))}
+                )}
               </div>
-              {previousHtml && (
-                <button type="button" className={`${style.choice} ${compare ? style.on : ""}`} onClick={() => setCompare((value) => !value)}>
-                  {compare ? "지금 화면" : "이전과 비교"}
-                </button>
-              )}
-            </div>
+            )}
             <div className={style.device} style={{ width }}>
               <AltAppFrame
                 html={compare && previousHtml ? previousHtml : html}
@@ -527,35 +511,62 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
           </div>
         )}
         {tab === "settings" && (
-          <div className={style.panel} style={{ padding: 16 }}>
-            <div className={style.settings}>
-              <label>이름<input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-              <label>설명<textarea value={description} onChange={(event) => setDescription(event.target.value)} /></label>
-              <div>
-                <div>누가 내용을 남길 수 있나요?</div>
-                <div className={style.choices}>
-                  <button type="button" className={`${style.choice} ${whoCanSubmit === "members" ? style.on : ""}`} onClick={() => setWhoCanSubmit("members")}>참여하는 사람</button>
-                  <button type="button" className={`${style.choice} ${whoCanSubmit === "staff" ? style.on : ""}`} onClick={() => setWhoCanSubmit("staff")}>선생님만</button>
-                </div>
-              </div>
-              <div>
-                <div>다른 사람의 내용을 볼 수 있나요?</div>
-                <div className={style.choices}>
-                  <button type="button" className={`${style.choice} ${whoCanSee === "own" ? style.on : ""}`} onClick={() => setWhoCanSee("own")}>내 것만</button>
-                  <button type="button" className={`${style.choice} ${whoCanSee === "all" ? style.on : ""}`} onClick={() => setWhoCanSee("all")}>모두</button>
-                </div>
-              </div>
-              {published && (
+          <div className={style.panel}>
+            <div className={style.settingsPage}>
+              <section className={style.group}>
+                <h3>기본 정보</h3>
+                <label>이름<input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+                <label>설명<textarea value={description} onChange={(event) => setDescription(event.target.value)} /></label>
                 <div>
-                  <div>지금 내용을 받을까요?</div>
+                  <div className={style.fieldLabel}>모습</div>
                   <div className={style.choices}>
-                    <button type="button" className={`${style.choice} ${receiving === "open" ? style.on : ""}`} onClick={() => setReceiving("open")}>받는 중</button>
-                    <button type="button" className={`${style.choice} ${receiving === "paused" ? style.on : ""}`} onClick={() => setReceiving("paused")}>잠시 멈춤</button>
+                    {THEME_CHOICES.map((item) => (
+                      <button key={item.id} type="button" className={`${style.choice} ${chrome.theme === item.id ? style.on : ""}`} onClick={() => saveChrome({ theme: item.id })}>{item.label}</button>
+                    ))}
+                  </div>
+                  <div className={style.swatches}>
+                    {ACCENT_CHOICES.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`${style.swatch} ${chrome.accent === item.id ? style.on : ""}`}
+                        style={{ background: item.color }}
+                        aria-label={item.label}
+                        title={item.label}
+                        onClick={() => saveChrome({ accent: item.id })}
+                      />
+                    ))}
                   </div>
                 </div>
-              )}
-              <div className={style.capabilityBox}>
-                <strong>이 앱이 쓰는 기능</strong>
+              </section>
+              <section className={style.group}>
+                <h3>누가 쓰나요</h3>
+                <div>
+                  <div className={style.fieldLabel}>누가 내용을 남길 수 있나요?</div>
+                  <div className={style.choices}>
+                    <button type="button" className={`${style.choice} ${whoCanSubmit === "members" ? style.on : ""}`} onClick={() => setWhoCanSubmit("members")}>참여하는 사람</button>
+                    <button type="button" className={`${style.choice} ${whoCanSubmit === "staff" ? style.on : ""}`} onClick={() => setWhoCanSubmit("staff")}>선생님만</button>
+                  </div>
+                </div>
+                <div>
+                  <div className={style.fieldLabel}>다른 사람의 내용을 볼 수 있나요?</div>
+                  <div className={style.choices}>
+                    <button type="button" className={`${style.choice} ${whoCanSee === "own" ? style.on : ""}`} onClick={() => setWhoCanSee("own")}>내 것만</button>
+                    <button type="button" className={`${style.choice} ${whoCanSee === "all" ? style.on : ""}`} onClick={() => setWhoCanSee("all")}>모두</button>
+                  </div>
+                </div>
+                {published && (
+                  <div>
+                    <div className={style.fieldLabel}>지금 내용을 받을까요?</div>
+                    <div className={style.choices}>
+                      <button type="button" className={`${style.choice} ${receiving === "open" ? style.on : ""}`} onClick={() => setReceiving("open")}>받는 중</button>
+                      <button type="button" className={`${style.choice} ${receiving === "paused" ? style.on : ""}`} onClick={() => setReceiving("paused")}>잠시 멈춤</button>
+                    </div>
+                  </div>
+                )}
+              </section>
+              <section className={style.group}>
+                <h3>쓰는 기능</h3>
                 {(() => {
                   const policy = parseAppPolicy(html);
                   const libs = policyLabels(policy.libs, APP_LIB_LABELS);
@@ -565,21 +576,24 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                     return <p className={style.note}>추가 기능이 없습니다.</p>;
                   }
                   return (
-                    <>
-                      <p>화면: {libs.length ? libs.join(", ") : "없음"}</p>
-                      <p>권한: {permissions.length ? permissions.join(", ") : "없음"}</p>
-                      <p>외부 자료: {providers.length ? providers.join(", ") : "없음"}</p>
-                    </>
+                    <dl className={style.featureList}>
+                      <div><dt>화면</dt><dd>{libs.length ? libs.join(", ") : "없음"}</dd></div>
+                      <div><dt>권한</dt><dd>{permissions.length ? permissions.join(", ") : "없음"}</dd></div>
+                      <div><dt>외부 자료</dt><dd>{providers.length ? providers.join(", ") : "없음"}</dd></div>
+                    </dl>
                   );
                 })()}
+              </section>
+              <div className={style.settingsActions}>
+                <button type="button" className={style.publish} disabled={busy} onClick={saveSettings}>설정 저장</button>
               </div>
-              <button type="button" className={style.publish} disabled={busy} onClick={saveSettings}>설정 저장</button>
-              <div className={style.advanced}>
-                <button type="button" className={style.choice} onClick={() => setAdvanced((value) => !value)}>
-                  {advanced ? "고급 설정 숨기기" : "고급 설정"}
+              <section className={style.group}>
+                <button type="button" className={style.advancedToggle} onClick={() => setAdvanced((value) => !value)}>
+                  고급
+                  <span>{advanced ? "접기" : "펼치기"}</span>
                 </button>
                 {advanced && (
-                  <div className={style.settings} style={{ marginTop: 12 }}>
+                  <div className={style.settings}>
                     <label>
                       AI 이름
                       <input value={model} placeholder="비우면 학교 기본값을 씁니다" onChange={(event) => setModel(event.target.value)} />
@@ -611,7 +625,7 @@ const AltAppStudio = ({ formId, user, onBack }: Props) => {
                     </div>
                   </div>
                 )}
-              </div>
+              </section>
             </div>
           </div>
         )}

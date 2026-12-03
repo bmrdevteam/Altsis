@@ -1046,6 +1046,7 @@ export async function listMyApps(academyId, user) {
         shortCode: bundle.app.shortCode,
         canEdit: !!bundle.isStaff,
         published,
+        updatedAt: form.updatedAt,
       });
     } catch (error) {
       if (error?.status !== 403 && error?.status !== 404) throw error;

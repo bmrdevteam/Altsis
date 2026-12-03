@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { altAppClient } from "./altAppClient";
+import { parseAppPolicy } from "./appPolicy";
 import AltAppFrame from "./AltAppFrame";
 import AppInstall from "./AppInstall";
 import AppShare from "./AppShare";
@@ -74,7 +75,7 @@ const AltAppRunner = () => {
     document.head.appendChild(link);
     const theme = document.createElement("meta");
     theme.name = "theme-color";
-    theme.content = "#1f6feb";
+    theme.content = "#313773";
     document.head.appendChild(theme);
     const previous = document.title;
     return () => {
@@ -105,26 +106,35 @@ const AltAppRunner = () => {
   };
 
   const roleLabel = app?.isStaff ? "선생님" : "학생";
+  const permissions = parseAppPolicy(app?.html || "").permissions;
+  const permit = [
+    permissions.includes("geolocation") ? "이 앱은 위치를 사용해요." : "",
+    permissions.includes("camera") ? "이 앱은 카메라를 사용해요." : "",
+  ].filter(Boolean);
 
   return (
     <div className={style.runner}>
       <header className={style.runnerBar}>
         <button type="button" className={style.back} onClick={back}>보드</button>
+        <img className={style.runnerIcon} src={`/${academyId}/apps/${appToken}/icon.png`} alt="" />
         <h1>{app?.title || "앱"}</h1>
-        <AppInstall />
-        {app?.isStaff && (
-          <div className={style.actions}>
-            <button type="button" className={style.choice} onClick={() => setShare(true)}>나누기</button>
-            <button
-              type="button"
-              className={style.publish}
-              onClick={() => navigate(`/${academyId}/apps/${appToken}/edit`)}
-            >
-              편집
-            </button>
-          </div>
-        )}
+        <div className={style.runnerActions}>
+          <AppInstall />
+          {app?.isStaff && (
+            <>
+              <button type="button" className={style.choice} onClick={() => setShare(true)}>나누기</button>
+              <button
+                type="button"
+                className={style.publish}
+                onClick={() => navigate(`/${academyId}/apps/${appToken}/edit`)}
+              >
+                편집
+              </button>
+            </>
+          )}
+        </div>
       </header>
+      {permit.length > 0 && <p className={style.runnerPermit}>{permit.join(" ")}</p>}
       {app?.isStaff && app.hasDraft && (
         <p className={style.draftNotice}>
           아직 게시되지 않은 수정 {Math.max(1, Number(app.unpublishedEdits || 1))}개가 있습니다.

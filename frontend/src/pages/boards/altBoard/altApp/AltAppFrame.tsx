@@ -399,8 +399,8 @@ const AltAppFrame = ({ html, formId, publicToken, runnerToken, user, preview, ba
   }, [appMeta?.boardName, appMeta?.roleLabel, appMeta?.title, formId, preview, publicToken, runnerToken, srcDoc, token, user?._id, user?.userId, user?.userName]);
 
   return (
-    <div className={fill ? style.frameFill : undefined}>
-      {notices.length > 0 && <p className={style.permissionNote}>{notices.join(" · ")}</p>}
+    <div className={fill || preview ? style.frameFill : undefined}>
+      {notices.length > 0 && !preview && !fill && <p className={style.permissionNote}>{notices.join(" · ")}</p>}
       {ask && (
         <div className={style.consent}>
           <p>{ask.kind === "geolocation" ? "이 앱은 위치를 사용해요." : "이 앱은 카메라를 사용해요."}</p>
@@ -418,12 +418,12 @@ const AltAppFrame = ({ html, formId, publicToken, runnerToken, user, preview, ba
       allow={allow || undefined}
       style={{
         width: "100%",
-        height: fill ? undefined : bare ? "calc(100vh - 168px)" : preview ? "100%" : undefined,
-        minHeight: fill ? 0 : bare ? "calc(100vh - 168px)" : 640,
+        height: fill || preview ? "100%" : bare ? "calc(100vh - 168px)" : undefined,
+        minHeight: fill || preview ? 0 : bare ? "calc(100vh - 168px)" : 480,
+        flex: fill || preview ? 1 : undefined,
         border: bare || preview ? 0 : "1px solid var(--border-color)",
         borderRadius: bare || preview ? 0 : 8,
         background: "#fff",
-        flex: fill ? 1 : undefined,
       }}
     />
     </div>
