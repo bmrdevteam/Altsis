@@ -84,6 +84,10 @@ import AlterLibrary from "pages/alterLibrary/Index";
 import Guide from "pages/guide/Index";
 import StylePreview from "pages/stylePreview/StylePreview";
 import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
+import AltAppRunner from "pages/boards/altBoard/altApp/AltAppRunner";
+import AltAppStudioPage from "pages/boards/altBoard/altApp/AltAppStudioPage";
+import AltAppShortLink from "pages/boards/altBoard/altApp/AltAppShortLink";
+import MyApps from "pages/boards/altBoard/altApp/MyApps";
 import ChooseAcademy from "pages/login/ChooseAcademy";
 import Dev from "pages/dev/Index";
 import Classrooms from "pages/dev/Classrooms";
@@ -178,6 +182,8 @@ const AdminFallback = () => {
 function HideOnPublicApp({ children }: { children: JSX.Element }) {
   const { pathname } = useLocation();
   if (pathname.startsWith("/apps/p/") || pathname.includes("/apps/p/")) return null;
+  if (/^\/[^/]+\/apps\/[^/]+/.test(pathname)) return null;
+  if (/^\/[^/]+\/a\/[^/]+/.test(pathname)) return null;
   if (pathname === "/style" || pathname.startsWith("/style/")) return null;
   return children;
 }
@@ -278,6 +284,9 @@ function RouterPage() {
             ></Route>
             <Route path="register" element={<Register />}></Route>
             <Route path="apps/p/:token" element={<PublicAltApp />} />
+            <Route path=":academyId/apps/:appToken/edit" element={<RequireAuth><AltAppStudioPage /></RequireAuth>} />
+            <Route path=":academyId/apps/:appToken" element={<RequireAuth><AltAppRunner /></RequireAuth>} />
+            <Route path=":academyId/a/:shortCode" element={<RequireAuth><AltAppShortLink /></RequireAuth>} />
             <Route path="guide" element={<Guide />} />
             <Route path="guide/*" element={<Guide />} />
             <Route path="style" element={<StylePreview />} />
@@ -682,6 +691,14 @@ function RouterPage() {
               ></Route>
 
               {/* boards routes */}
+              <Route
+                path="my-apps"
+                element={
+                  <RequireAuth>
+                    <MyApps />
+                  </RequireAuth>
+                }
+              ></Route>
               <Route path="boards">
                 <Route
                   path=""

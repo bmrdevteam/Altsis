@@ -8,14 +8,9 @@ import {
   sanitizeCollectionName,
   sanitizeFields,
 } from "./altAppPolicy.js";
+import { ALT_APP_AGENT_RULES } from "./altAppRules.js";
 
-export const ALT_APP_AGENT_RULES = `ALTSIS 웹앱은 altsis-app.json과 index.html로 구성합니다.
-화면은 하나의 HTML 문서이고 window.altsis SDK만 사용합니다.
-데이터베이스 접속 정보, 비밀 값, 외부 스크립트 주소는 넣지 않습니다.
-이미지는 저장소 파일 id로 출력합니다.
-기록 묶음 이름은 소문자로 시작하고, 필드는 string, number, boolean, date, file, relation 중 하나입니다.
-정책은 submission, shared, dashboard 중 하나입니다.
-실시간 변경은 altsis.from(name).on(event, handler)로 받습니다.`;
+export { ALT_APP_AGENT_RULES };
 
 const SECRET_KEY_RE = /secret|password|apiKey|connectionString|mongodb/i;
 
@@ -102,20 +97,6 @@ export function validateHtml(html) {
     const error = new Error("HTML이 너무 큽니다.");
     error.code = "VALIDATION";
     throw error;
-  }
-  if (/<script[^>]+src\s*=/i.test(text)) {
-    const error = new Error("외부 스크립트는 사용할 수 없습니다.");
-    error.code = "VALIDATION";
-    throw error;
-  }
-  // 모든 script 본문에서 외부 URL 흔적을 본다. 최종 차단은 iframe CSP다.
-  const scripts = text.match(/<script\b[\s\S]*?<\/script>/gi) || [];
-  for (const block of scripts) {
-    if (/https?:\/\//i.test(block) || /['"`]\s*\/\/[a-z0-9.-]+/i.test(block)) {
-      const error = new Error("외부 스크립트는 사용할 수 없습니다.");
-      error.code = "VALIDATION";
-      throw error;
-    }
   }
   return text;
 }

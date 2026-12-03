@@ -1,0 +1,20 @@
+{
+  "sdkVersion": "1",
+  "title": "메모",
+  "description": "짧은 메모를 남기는 예제입니다.",
+  "policyTemplate": "submission",
+  "collections": [
+    {
+      "name": "notes",
+      "label": "메모",
+      "fields": [
+        {
+          "key": "note",
+          "label": "메모",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

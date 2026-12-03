@@ -8,7 +8,8 @@ export type TNotificationType =
   | "reminder"
   | "boardInvitation"
   | "altFormApprovalRequest"
-  | "altFormApprovalResult";
+  | "altFormApprovalResult"
+  | "altApp";
 
 export type TRelatedEntity = {
   type:

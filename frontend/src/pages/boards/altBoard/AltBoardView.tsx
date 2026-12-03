@@ -552,25 +552,55 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   }, [embedded, setSearchParams]);
 
   // Form 클릭 핸들러
+  const openRunner = (formId: string, edit = false, panel?: "settings") => {
+    const editQuery = edit ? `/edit${panel === "settings" ? "?panel=settings" : ""}` : "";
+    altAppClient.detail(formId).then(({ app }) => {
+      if (app?.runnerToken && currentUser?.academyId) {
+        navigate(`/${currentUser.academyId}/apps/${app.runnerToken}${editQuery}`);
+        return;
+      }
+      const studio = edit ? `&studio=1${panel === "settings" ? "&panel=settings" : ""}` : "";
+      navigate(`/boards/${board._id}?app=${formId}${studio}#활동`);
+    }).catch((error) => ALERT_ERROR(error));
+  };
+
   const handleOpenApp = (formId: string) => {
     if (embedded) {
       setEmbeddedAppId(formId);
       return;
     }
-    navigate(`/boards/${board._id}?app=${formId}#활동`);
+    openRunner(formId, false);
   };
 
-  const handleCreateApp = (input: { title: string; policyTemplate: string; template?: string }) => {
+  const handleCreateApp = (input: { prompt: string }) => {
+    const prompt = input.prompt.trim();
+    const title = prompt.replace(/\s+/g, " ").slice(0, 24) || "새 앱";
     altAppClient
       .create({
         board: board._id,
-        title: input.title,
-        policyTemplate: input.policyTemplate,
-        ...(input.template ? { template: input.template } : {}),
+        title,
+        description: "",
       })
-      .then(({ form }) => handleOpenApp(form._id))
+      .then(({ form, app }) => {
+        if (prompt) sessionStorage.setItem(`altsis-app-prompt:${form._id}`, prompt);
+        if (app?.runnerToken && currentUser?.academyId) {
+          navigate(`/${currentUser.academyId}/apps/${app.runnerToken}/edit`);
+          return;
+        }
+        openRunner(form._id, true);
+      })
       .catch((error) => ALERT_ERROR(error));
   };
+
+  useEffect(() => {
+    if (embedded || !urlAppId || searchParams.get("studio") === "1") return;
+    let cancelled = false;
+    altAppClient.detail(urlAppId).then(({ app }) => {
+      if (cancelled || !app?.runnerToken || !currentUser?.academyId) return;
+      navigate(`/${currentUser.academyId}/apps/${app.runnerToken}`, { replace: true });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [embedded, urlAppId, currentUser?.academyId, navigate, searchParams]);
 
   const handleFormClick = (form: TAltForm) => {
     if (form.kind === "app") {
@@ -728,6 +758,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
           onOpenSheet={handleOpenSheet}
           onCreateForm={() => handleOpenBuilder()}
           onCreateApp={handleCreateApp}
+          onEditApp={(form, panel) => openRunner(form._id, true, panel)}
           onRefresh={() => {
             loadForms();
             loadPendingApprovals();
@@ -802,7 +833,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     <>
       <Tab
         items={tabItems}
-        align="center"
+        align="flex-start"
         dontUsePaths={embedded}
         defaultTab="활동"
         badges={tabBadges}

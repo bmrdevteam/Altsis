@@ -27,7 +27,7 @@
  *
  */
 
-import { CSSProperties, ReactNode } from "react";
+import { CSSProperties, ReactNode, useEffect, useRef } from "react";
 import Svg from "../../assets/svg/Svg";
 import style from "./popup.module.scss";
 
@@ -78,6 +78,34 @@ type Props = {
   }
  */
 const Popup = (props: Props) => {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        props.setState(false);
+        return;
+      }
+      if (event.key !== "Tab" || !boxRef.current) return;
+      const nodes = boxRef.current.querySelectorAll<HTMLElement>(
+        "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
+      );
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    boxRef.current?.querySelector<HTMLElement>("button, input, textarea, select")?.focus();
+    return () => document.removeEventListener("keydown", onKey);
+    // 마운트 때 한 번만 포커스를 옮긴다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /**
    * return the component
    */
@@ -97,7 +125,7 @@ const Popup = (props: Props) => {
         zIndex: 2024,
       }}
     >
-      <div className={style.popup_container} style={props.style}>
+      <div className={style.popup_container} style={props.style} ref={boxRef} role="dialog" aria-modal="true">
         <div className={style.popup}>
           <div className={style.title}>{props.title}</div>
           {props.closeBtn && (

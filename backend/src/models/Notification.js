@@ -127,6 +127,7 @@ const notificationSchema = mongoose.Schema(
         "boardInvitation",
         "altFormApprovalRequest",
         "altFormApprovalResult",
+        "altApp",
       ],
       default: "direct",
     },

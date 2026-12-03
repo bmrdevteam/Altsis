@@ -29,6 +29,7 @@ async function request(config: {
   params?: unknown;
   headers?: Record<string, string>;
   withCredentials?: boolean;
+  signal?: AbortSignal;
 }) {
   const response = await axios({
     ...config,
@@ -39,6 +40,11 @@ async function request(config: {
 
 export const altAppClient = {
   rules: () => request({ method: "get", url: `${root()}/rules` }),
+  check: (
+    html: string,
+    collections?: { name: string; fields?: { key: string; type?: string; required?: boolean }[] }[],
+    signal?: AbortSignal
+  ) => request({ method: "post", url: `${root()}/check`, data: { html, collections }, signal }),
   create: (data: Record<string, unknown>) =>
     request({ method: "post", url: root(), data }),
   detail: (formId: string) => request({ method: "get", url: `${root()}/${formId}` }),
@@ -79,6 +85,43 @@ export const altAppClient = {
     request({ method: "post", url: `${root()}/${formId}/import`, data }),
   importZip: (formId: string, zipBase64: string) =>
     request({ method: "post", url: `${root()}/${formId}/import-zip`, data: { zipBase64 } }),
+  studio: (formId: string, data: { message: string; mode: "draft" | "edit"; model?: string }, signal?: AbortSignal) =>
+    request({ method: "post", url: `${root()}/${formId}/studio`, data, signal }),
+  plan: (formId: string, data: { message: string; model?: string; understanding?: unknown }, signal?: AbortSignal) =>
+    request({ method: "post", url: `${root()}/${formId}/plan`, data, signal }),
+  saveUnderstanding: (formId: string, data: { understanding: unknown }) =>
+    request({ method: "post", url: `${root()}/${formId}/plan/understanding`, data }),
+  confirmPlan: (formId: string, data: { plan: unknown; rebuild?: boolean; model?: string }, signal?: AbortSignal) =>
+    request({ method: "post", url: `${root()}/${formId}/plan/confirm`, data, signal }),
+  derivePlan: (formId: string, signal?: AbortSignal) =>
+    request({ method: "post", url: `${root()}/${formId}/plan/derive`, signal }),
+  restoreDraft: (formId: string, revision: number) =>
+    request({ method: "post", url: `${root()}/${formId}/draft-revisions/${revision}/restore` }),
+  publish: (formId: string) =>
+    request({ method: "post", url: `${root()}/${formId}/publish` }),
+  versions: (formId: string) =>
+    request({ method: "get", url: `${root()}/${formId}/versions` }),
+  restoreVersion: (formId: string, revision: number) =>
+    request({ method: "post", url: `${root()}/${formId}/versions/${revision}/restore` }),
+  submissions: (formId: string) =>
+    request({ method: "get", url: `${root()}/${formId}/submissions` }),
+  members: (formId: string) =>
+    request({ method: "get", url: `${root()}/${formId}/members` }),
+  ask: (formId: string, prompt: string) =>
+    request({ method: "post", url: `${root()}/${formId}/ask`, data: { prompt } }),
+  mine: () => request({ method: "get", url: `${root()}/mine` }),
+  run: (token: string) => request({ method: "get", url: `${root()}/run/${encodeURIComponent(token)}` }),
+  proxy: (token: string, provider: string, params: Record<string, unknown>) =>
+    request({ method: "post", url: `${root()}/run/${encodeURIComponent(token)}/proxy/${encodeURIComponent(provider)}`, data: params }),
+  notify: (token: string, target: unknown, message: string) =>
+    request({ method: "post", url: `${root()}/run/${encodeURIComponent(token)}/notify`, data: { target, message } }),
+  remind: (token: string, data: Record<string, unknown>) =>
+    request({ method: "post", url: `${root()}/run/${encodeURIComponent(token)}/remind`, data }),
+  pushKey: (token: string) =>
+    request({ method: "get", url: `${root()}/run/${encodeURIComponent(token)}/push-key` }),
+  pushSubscribe: (token: string, subscription: PushSubscriptionJSON) =>
+    request({ method: "post", url: `${root()}/run/${encodeURIComponent(token)}/push`, data: subscription }),
+  short: (code: string) => request({ method: "get", url: `${root()}/short/${encodeURIComponent(code)}` }),
   publicDetail: (token: string) =>
     request({
       method: "get",

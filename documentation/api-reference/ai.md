@@ -103,6 +103,8 @@ GET /api/ai/skills
 | `document-review` | 문서 점검 | SSE |
 | `form-response-draft` | 응답 | SSE |
 | `activity-draft` | 활동 | SSE |
+| `app-draft` | 앱 만들기 | SSE |
+| `app-edit` | 앱 고치기 | SSE |
 | `form-draft` | 양식 | SSE |
 | `assessment-grade` | 채점 | SSE |
 | `search` | 검색 | JSON |

@@ -9,7 +9,7 @@ export const COLLECTION_NAME_RE = /^[a-z][a-z0-9_]{0,40}$/;
 export const FIELD_KEY_RE = /^[a-zA-Z][a-zA-Z0-9_]{0,40}$/;
 
 export const LIMITS = {
-  htmlBytes: 500 * 1024,
+  htmlBytes: 2 * 1024 * 1024,
   collections: 5,
   fields: 30,
   recordBytes: 32 * 1024,
@@ -90,7 +90,7 @@ export function decideAction({ template, role, linkMode, action, writeOpen, isSt
 }
 
 export function isWriteOpen(form, app, now = Date.now()) {
-  if (!app || app.status === "closed" || app.isActive === false) return false;
+  if (!app || app.status === "closed" || app.status === "draft" || app.isActive === false) return false;
   if (form?.isActive === false) return false;
   const openAt = form?.settings?.openAt ? new Date(form.settings.openAt).getTime() : null;
   const closeAt = form?.settings?.closeAt ? new Date(form.settings.closeAt).getTime() : null;
@@ -108,10 +108,26 @@ export function canReadAsset({ purpose, publicSubject, asset, isStaff, selectSco
   return false;
 }
 
+/**
+ * 화면 설정(누가 남기고, 누구 내용을 보는지)을 저장용 템플릿으로 바꿉니다.
+ * staff 는 학생 쓰기를 닫고, members+all 은 서로의 내용을 엽니다.
+ */
+export function policyFromShare({ whoCanSubmit, whoCanSee } = {}) {
+  if (whoCanSubmit === "staff") return "dashboard";
+  if (whoCanSee === "all") return "shared";
+  return "submission";
+}
+
+export function shareFromPolicy(template) {
+  if (template === "shared") return { whoCanSubmit: "members", whoCanSee: "all" };
+  if (template === "dashboard") return { whoCanSubmit: "staff", whoCanSee: "all" };
+  return { whoCanSubmit: "members", whoCanSee: "own" };
+}
+
 export function sanitizeCollectionName(name) {
   const value = String(name || "").trim();
   if (!COLLECTION_NAME_RE.test(value)) {
-    const error = new Error("컬렉션 이름이 올바르지 않습니다.");
+    const error = new Error("기록 이름이 올바르지 않습니다.");
     error.code = "VALIDATION";
     throw error;
   }

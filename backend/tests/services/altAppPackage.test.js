@@ -27,12 +27,7 @@ describe("alt app package", () => {
     expect(() => validateManifest({ ...manifest, apiKey: "secret" })).toThrow("비밀");
     expect(() => safeZipPath("../index.html")).toThrow("경로");
     expect(() => safeZipPath("/etc/passwd")).toThrow("경로");
-    expect(() => validateHtml('<script src="https://cdn.example/app.js"></script>')).toThrow("외부 스크립트");
-    expect(() =>
-      validateHtml(
-        "<script>var ok=1</script><script>fetch('https://evil.example')</script>"
-      )
-    ).toThrow("외부 스크립트");
+    expect(validateHtml('<script src="https://cdn.example/app.js"></script>')).toContain("cdn.example");
   });
 
   test("인라인 화면은 허용한다", () => {
