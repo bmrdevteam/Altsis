@@ -510,11 +510,6 @@
   .detailHeaderRight {
     gap: 4px;
   }
-
-  .detailHeaderRight .iconBtn {
-    width: 44px;
-    height: 44px;
-  }
 }
 
 .detailHeaderLeft {
@@ -564,6 +559,17 @@
   width: 36px;
   height: 36px;
   color: var(--accent-3);
+}
+
+@media (max-width: 767px) {
+  .detailHeaderRight .iconBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .headerActionMenu button {
+    min-height: 44px;
+  }
 }
 
 .headerActionMenu {

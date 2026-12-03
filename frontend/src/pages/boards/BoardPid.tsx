@@ -177,8 +177,17 @@ const BoardPid = () => {
         setHeaderMenuOpen(false);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setHeaderMenuOpen(false);
+      headerMenuRef.current?.querySelector("button")?.focus();
+    };
     document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [headerMenuOpen]);
 
   const shouldStayOnBoard =
