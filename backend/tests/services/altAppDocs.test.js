@@ -3,6 +3,12 @@ import path from "path";
 import { bridgeMethods, BRIDGE_METHODS, SDK_CALLS } from "../../src/services/altAppSdkSpec.js";
 import { buildAlterSystem, buildRulesPayload, renderAgentsMd, RULES_VERSION } from "../../src/services/altAppRules.js";
 import { renderAltsisDts } from "../../src/services/altAppSdkSpec.js";
+import {
+  STARTER_HTML,
+  renderStarterReadme,
+  starterManifestText,
+  starterMockSource,
+} from "../../src/services/altAppStarter.js";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 
@@ -19,6 +25,19 @@ describe("앱 규칙 문서 동기화", () => {
     expect(types).toBe(renderAltsisDts());
     expect(agents).toContain("직접 고치지 마세요");
     expect(agents).toContain(RULES_VERSION);
+
+    const starter = path.join(repoRoot, "docs/alt-app/starter");
+    expect(fs.readFileSync(path.join(starter, "AGENTS.md"), "utf8")).toBe(renderAgentsMd());
+    expect(fs.readFileSync(path.join(starter, "sdk.d.ts"), "utf8")).toBe(renderAltsisDts());
+    expect(fs.readFileSync(path.join(starter, "index.html"), "utf8")).toBe(STARTER_HTML);
+    expect(fs.readFileSync(path.join(starter, "altsis-app.json"), "utf8")).toBe(starterManifestText());
+    expect(fs.readFileSync(path.join(starter, "README.md"), "utf8")).toBe(renderStarterReadme());
+    const frontendMock = fs.readFileSync(
+      path.join(repoRoot, "frontend/src/pages/boards/altBoard/altApp/mockAltsis.ts"),
+      "utf8"
+    );
+    expect(fs.readFileSync(path.join(starter, "mockAltsis.ts"), "utf8")).toBe(starterMockSource(frontendMock));
+    expect(fs.readFileSync(path.join(starter, "README.md"), "utf8")).toContain("altsis-app-check.mjs");
   });
 
   test("브리지 메서드와 목 표면이 명세와 같다", () => {
