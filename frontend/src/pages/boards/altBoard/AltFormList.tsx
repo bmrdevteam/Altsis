@@ -40,19 +40,7 @@ import {
 } from "../schoolTodosCache";
 import { isFormRespondent } from "./formAccess";
 import { hasLocalComposeDraft } from "./formResponseLocalDraft";
-
-const APP_POLICIES = [
-  { id: "submission", label: "제출함" },
-  { id: "shared", label: "공유 목록" },
-  { id: "dashboard", label: "현황판" },
-];
-
-const APP_STARTS = [
-  { id: "request", title: "현장학습 신청", policyTemplate: "submission", text: "이 앱의 requests 기록에 이름을 남깁니다." },
-  { id: "booking", title: "자리 예약", policyTemplate: "shared", text: "이 앱의 bookings 기록으로 자리를 막습니다." },
-  { id: "chat", title: "보드 채팅", policyTemplate: "shared", text: "이 앱의 messages 기록으로 글을 주고받습니다." },
-  { id: "", title: "빈 화면", policyTemplate: "submission", text: "화면과 기록 묶음을 직접 만듭니다." },
-];
+import { withoutBoardAppActivities } from "./boardAppVisibility";
 
 const formMatchesKeyword = (form: TAltForm, keyword: string) => {
   const kw = keyword.trim().toLowerCase();
@@ -79,7 +67,6 @@ type Props = {
   onViewMyResponses?: (formId: string) => void;
   onOpenSheet?: (formId: string) => void;
   onCreateForm: () => void;
-  onCreateApp?: (input: { title: string; policyTemplate: string; template?: string }) => void;
   onRefresh: () => void;
   onCopyFormLink?: (formId: string) => void;
   /** 알림 딥링크: 승인 대기 행 자동 열기 */
@@ -173,7 +160,6 @@ const AltFormList = ({
   onViewMyResponses,
   onOpenSheet,
   onCreateForm,
-  onCreateApp,
   onRefresh,
   onCopyFormLink,
   openApprovalRowId,
@@ -185,7 +171,6 @@ const AltFormList = ({
     useAuth();
 
   const [comboForm, setComboForm] = useState<TAltForm | null>(null);
-  const [appDraft, setAppDraft] = useState<{ title: string; policyTemplate: string; template: string } | null>(null);
   const [deleteForm, setDeleteForm] = useState<TAltForm | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMenu, setActionMenu] = useState<string | null>(null);
@@ -259,7 +244,7 @@ const AltFormList = ({
 
   const listedForms = useMemo(
     () =>
-      forms.map((f) => ({
+      withoutBoardAppActivities(forms).map((f) => ({
         ...f,
         myRespondent: isFormRespondent(
           f,
@@ -446,14 +431,14 @@ const AltFormList = ({
   const manageStats = useMemo(() => {
     if (!canManage) return null;
     let responseSum = 0;
-    for (const f of forms) {
+    for (const f of listedForms) {
       responseSum += f.responseCount ?? 0;
     }
     return {
-      total: forms.length,
+      total: listedForms.length,
       responseSum,
     };
-  }, [canManage, forms]);
+  }, [canManage, listedForms]);
 
   if (isLoading) return null;
 
@@ -573,17 +558,16 @@ const AltFormList = ({
     const period = getActivityPeriodKind(form);
     const isDirect = !!form.settings.directInputMode;
     const canEditForm = canModifyForm(form);
-    const isApp = form.kind === "app";
     const showRespond =
-      !isApp && !form.isDraft && !isDirect && form.myRespondent !== false;
+      !form.isDraft && !isDirect && form.myRespondent !== false;
     const hasDrafts =
       (form.myDraftCount ?? 0) > 0 ||
       !!(currentUser?._id && hasLocalComposeDraft(currentUser._id, form._id));
     const hasSubmitted =
       !!form.mySubmitted && form.settings.showOwnResponse !== false;
     const showMyResponses =
-      !isApp && !isDirect && hasSubmitted && !!onViewMyResponses;
-    const showSheet = !isApp && !!onOpenSheet;
+      !isDirect && hasSubmitted && !!onViewMyResponses;
+    const showSheet = !!onOpenSheet;
     const showManageMenu = canManage;
 
     const statusVisual = getActivityStatusVisual(form);
@@ -606,21 +590,7 @@ const AltFormList = ({
             <Svg type={statusVisual.icon} width="20px" height="20px" />
           </div>
           <div className={style.formCardLeft}>
-            <div className={style.formCardTitle}>
-              {form.title}
-              {form.kind === "app" && (
-                <span className={style.formCardBadge}>앱</span>
-              )}
-              {form.kind === "app" && form.appStatus === "open" && (
-                <span className={style.formCardBadge}>실시간</span>
-              )}
-              {form.kind === "app" && form.appStatus === "closed" && (
-                <span className={style.formCardBadge}>마감</span>
-              )}
-              {form.kind === "app" && form.appPublic && (
-                <span className={style.formCardBadge}>외부 공개</span>
-              )}
-            </div>
+            <div className={style.formCardTitle}>{form.title}</div>
             <div className={style.formCardMeta}>
               {form.settings.quizMode && (
                 <span
@@ -717,7 +687,7 @@ const AltFormList = ({
             <button
               type="button"
               className={style.formCardIconBtn}
-              title={isApp ? "앱 열기" : "양식 수정"}
+              title="양식 수정"
               onClick={() => onFormClick(form)}
             >
               <Svg type="settings" width="20px" height="20px" />
@@ -759,7 +729,7 @@ const AltFormList = ({
               </button>
               {actionMenu === form._id && (
                 <div className={style.formActionMenu}>
-                  {onCopyFormLink && form.kind !== "app" && (
+                  {onCopyFormLink && (
                     <div
                       className={style.formActionItem}
                       onClick={(e) => {
@@ -772,7 +742,6 @@ const AltFormList = ({
                       링크 복사
                     </div>
                   )}
-                  {form.kind !== "app" && (
                   <div
                     className={style.formActionItem}
                     onClick={(e) => {
@@ -783,7 +752,6 @@ const AltFormList = ({
                     <Svg type="download" width="16px" height="16px" />
                     다운로드
                   </div>
-                  )}
                   <div
                     className={style.formActionItem}
                     onClick={(e) => {
@@ -986,14 +954,6 @@ const AltFormList = ({
                 <button
                   type="button"
                   className={style.formCardIconBtn}
-                  title="새 앱 만들기"
-                  onClick={() => setAppDraft({ title: "현장학습 신청", policyTemplate: "submission", template: "request" })}
-                >
-                  앱
-                </button>
-                <button
-                  type="button"
-                  className={style.formCardIconBtn}
                   title="새 양식 만들기"
                   onClick={onCreateForm}
                 >
@@ -1139,80 +1099,6 @@ const AltFormList = ({
               없습니다.
             </span>
           </div>
-        </Popup>
-      )}
-      {appDraft && (
-        <Popup
-          title="새 앱"
-          setState={(open: boolean) => {
-            if (!open) setAppDraft(null);
-          }}
-          closeBtn
-          style={{ maxWidth: "640px", width: "100%" }}
-          footer={
-            <Button
-              type="solid"
-              onClick={() => {
-                onCreateApp?.(appDraft);
-                setAppDraft(null);
-              }}
-            >
-              만들기
-            </Button>
-          }
-        >
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8, marginBottom: 12 }}>
-            {APP_STARTS.map((item) => (
-              <button
-                key={item.title}
-                type="button"
-                onClick={() => setAppDraft({
-                  title: item.title,
-                  policyTemplate: item.policyTemplate,
-                  template: item.id,
-                })}
-                style={{
-                  textAlign: "left",
-                  padding: 12,
-                  borderRadius: 12,
-                  cursor: "pointer",
-                  background: "var(--background-color-1)",
-                  color: "var(--text-color-1)",
-                  border: appDraft.template === item.id
-                    ? "2px solid var(--accent-1)"
-                    : "1px solid var(--border-color)",
-                }}
-              >
-                <strong style={{ display: "block" }}>{item.title}</strong>
-                <span style={{ display: "block", marginTop: 4, color: "var(--text-color-2)", fontSize: 13 }}>{item.text}</span>
-              </button>
-            ))}
-          </div>
-          <label style={{ display: "block", marginBottom: 8 }}>
-            이름
-            <input
-              aria-label="앱 이름"
-              value={appDraft.title}
-              onChange={(event) => setAppDraft({ ...appDraft, title: event.target.value })}
-              style={{ display: "block", width: "100%", marginTop: 4 }}
-            />
-          </label>
-          <label style={{ display: "block" }}>
-            권한
-            <select
-              aria-label="권한 템플릿"
-              value={appDraft.policyTemplate}
-              disabled={!!appDraft.template}
-              onChange={(event) => setAppDraft({ ...appDraft, policyTemplate: event.target.value })}
-            >
-              {APP_POLICIES.map((policy) => (
-                <option key={policy.id} value={policy.id}>{policy.label}</option>
-              ))}
-            </select>
-          </label>
-          <p style={{ margin: "8px 0 0", color: "var(--text-color-2)", fontSize: 13 }}>
-            예제는 새 데이터베이스를 연결하지 않습니다. 이 앱 안에 화면과 기록 묶음만 만들고, 파일도 이 앱의 저장소에 남습니다. 보드 멤버에게 보이려면 앱 안에서 공개를 누르세요.
-          </p>
         </Popup>
       )}
     </div>
