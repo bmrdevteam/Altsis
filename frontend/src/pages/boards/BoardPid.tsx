@@ -10,7 +10,7 @@
  * -------------------------------------------------------
  */
 
-import { useEffect, useRef, useState } from "react";
+import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
@@ -195,10 +195,19 @@ const BoardPid = () => {
   // 수업으로 보내는 동안 보드 UI 플래시 방지
   if (isLoading || !board || courseRedirectPath) return null;
 
+  const boardColor = resolveBoardCoverColor(
+    board.coverColor,
+    board._id || board.name
+  );
+
   return (
     <>
       <div className={`${style.section} ${bStyle.page}`}>
-        <div className={bStyle.detailHeader}>
+        <div
+          className={bStyle.detailHeader}
+          // 새 디자인 스타일: 머리 띠를 보드 색으로 칠할 때 씀
+          style={{ "--board-color": boardColor } as CSSProperties}
+        >
           <div className={bStyle.detailHeaderLeft}>
             <button
               className={bStyle.iconBtn}
@@ -220,10 +229,7 @@ const BoardPid = () => {
                 <div
                   className={bStyle.boardColorDot}
                   style={{
-                    backgroundColor: resolveBoardCoverColor(
-                      board.coverColor,
-                      board._id || board.name
-                    ),
+                    backgroundColor: boardColor,
                     width: "12px",
                     height: "12px",
                   }}

@@ -696,7 +696,12 @@
     padding: 20px 22px;
     margin-bottom: 16px;
     border-radius: 16px;
-    background: var(--hero-bg);
+    /* 보드 목록 카드처럼 보드 색 그라데이션(흰 글씨가 읽히도록 조금 어둡게) */
+    background: linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--board-color, var(--hero-bg)) 88%, #000),
+      color-mix(in srgb, var(--board-color, var(--hero-bg)) 50%, #000)
+    );
     color: var(--hero-text);
   }
 
@@ -717,8 +722,9 @@
     color: var(--hero-text);
   }
 
+  /* 띠가 이미 보드 색이라 색 점은 뺀다 */
   .detailHeader .boardColorDot {
-    box-shadow: 0 0 0 3px var(--hero-cell);
+    display: none;
   }
 
   .detailHeader .iconBtn {
