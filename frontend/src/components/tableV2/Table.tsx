@@ -971,8 +971,9 @@ const Table = (props: Props) => {
                         }}
                       >
                         <span
+                          className={style.cell_pill}
                           style={{
-                            color: "blue",
+                            ...cellInkStyle("blue"),
                             border: "1px solid",
                             borderRadius: "4px",
                             padding: "4px",
@@ -1362,8 +1363,9 @@ const Table = (props: Props) => {
                             }}
                           >
                             <span
+                              className={style.cell_pill}
                               style={{
-                                color: "red",
+                                ...cellInkStyle("red"),
                                 border: "1px solid",
                                 borderRadius: "4px",
                                 padding: "4px",

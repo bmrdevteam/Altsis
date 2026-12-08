@@ -437,3 +437,45 @@
 :global(:root[data-theme="dark"]) .cell_pill {
   color: color-mix(in srgb, var(--cell-ink, currentColor) 55%, #ffffff) !important;
 }
+
+/* 새 디자인 스타일(베타): 표 안에서 바로 고치는 칸
+ * 칸 배경을 표와 같게 두고, 글자 수(bytes)는 고치는 칸에서만 보인다. */
+:global(:root[data-style="modern"]) .table .item.input {
+  position: relative;
+  background: transparent;
+
+  &:hover {
+    background: var(--row-hover-bg);
+  }
+
+  textarea,
+  input,
+  select {
+    background: transparent;
+    color: var(--accent-1);
+    border-radius: var(--radius-sm);
+  }
+
+  textarea:focus,
+  input:focus,
+  select:focus {
+    outline: 2px solid color-mix(in srgb, var(--primary-color) 45%, transparent);
+    outline-offset: -4px;
+  }
+
+  /* 칸 높이를 바꾸지 않게 오른쪽 아래에 띄운다 */
+  .byte_calc {
+    position: absolute;
+    right: 8px;
+    bottom: 2px;
+    font-size: 11px;
+    font-weight: 500;
+    text-align: right;
+    color: var(--accent-4);
+    visibility: hidden;
+  }
+
+  &:focus-within .byte_calc {
+    visibility: visible;
+  }
+}
