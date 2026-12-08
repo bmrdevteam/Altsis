@@ -5,6 +5,8 @@
 
 import { AlterError, toPublicAlterError } from "../core/errors.js";
 import { resolveAlterContext } from "../policy/access.js";
+import { actorFromAlterCtx, evaluateSkillAccess, flagsFromAcademy } from "../policy/skillGate.js";
+import { logger } from "../../log/logger.js";
 import { actorIdOf, issueCard, noteDispatch } from "../skills/confirmationStore.js";
 
 const writeTools = new Map();
@@ -59,6 +61,14 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   if (!parsed.success) {
     return { summary: firstIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
   }
+  // 화면은 한 답에 카드 하나만 보여 준다. 두 번째 카드를 만들면 첫 카드는 누를 수 없게 된다.
+  if (ctx?.writeTurn?.issued) {
+    return {
+      summary: "확인 카드는 한 번에 하나만 만듭니다. 먼저 만든 카드를 처리한 뒤 나머지를 다시 요청해 달라고 안내하세요.",
+      error: "ONE_CARD_PER_TURN",
+      readOnly: true,
+    };
+  }
   const plan = await tool.propose(ctx, parsed.data);
   if (plan?.error) {
     return { summary: plan.summary || "요청을 처리할 수 없습니다.", error: plan.error, readOnly: true };
@@ -70,6 +80,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     summary: plan.summary,
     input: parsed.data,
   });
+  if (ctx?.writeTurn) ctx.writeTurn.issued = true;
   return {
     summary: `${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.`,
     confirmation,
@@ -90,11 +101,26 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
     });
   } catch (err) {
     const status = Number(err?.status) || 500;
-    return {
-      ok: false,
-      code: status === 404 ? "NOT_FOUND" : "FORBIDDEN",
-      message: toPublicAlterError(err).message,
-    };
+    const code = status === 404 ? "NOT_FOUND" : status === 403 ? "FORBIDDEN" : "INVALID";
+    return { ok: false, code, message: toPublicAlterError(err).message };
+  }
+  // 목록을 만들 때와 같은 역할·플래그 판정을 실행 직전에 다시 본다.
+  const gate = evaluateSkillAccess({
+    actor: actorFromAlterCtx({
+      user,
+      registration: access?.registration,
+      isSchoolManager: access?.role === "manager",
+    }),
+    flags: flagsFromAcademy(access?.academy),
+    chip: null,
+    capability: tool.meta,
+    phase: "execute",
+  });
+  if (gate.decision === "deny") {
+    return { ok: false, code: "FORBIDDEN", message: gate.userMessage || "권한이 없습니다." };
+  }
+  if (!access?.school?._id) {
+    return { ok: false, code: "NOT_FOUND", message: "학교를 찾을 수 없어 저장하지 못했습니다." };
   }
   const parsed = tool.input.safeParse(record.payload?.input || {});
   if (!parsed.success) {
@@ -105,13 +131,14 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
     user,
     seasonId,
     school: access?.school || null,
-    schoolId: access?.school?._id ? String(access.school._id) : record.schoolId || "",
+    schoolId: String(access.school._id),
     mode: "chat",
   };
   try {
     const done = await tool.commit(ctx, parsed.data);
     return { ok: true, text: done?.summary || "저장했습니다." };
   } catch (err) {
+    if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
       ok: false,
       code: "INVALID",
@@ -122,7 +149,7 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
 
 /**
  * dispatch가 카드를 쓴 것으로 바꾼 뒤 부른다. 취소면 저장하지 않는다.
- * deps.commit은 테스트가 접근 확인을 바꿔 끼울 때만 쓴다.
+ * 접근 확인은 테스트에서 writeDeps.current로 바꿔 끼울 수 있다.
  */
 export const redeemWrite = async ({ academyId, actorId, user, record, action }, deps = {}) => {
   const audit = (decision, reasonCode) =>
@@ -143,7 +170,8 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
   }
   const done = await commitWrite({ academyId, user, record }, writeDeps.current || deps);
   await audit(done.ok ? "execute" : "deny", done.ok ? "ALLOW" : done.code || "FAILED");
-  if (!done.ok) return done;
+  // 카드는 이미 썼다. 화면 기록도 쓴 카드로 바꾸도록 알린다.
+  if (!done.ok) return { ...done, spent: true };
   return { ok: true, text: done.text || "", skillId: record.skillId, applied: true };
 };
 

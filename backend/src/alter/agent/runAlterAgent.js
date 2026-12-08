@@ -134,7 +134,7 @@ export const runAlterAgent = async ({
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
-    serverCtx: { ...ctx, mode: resolvedMode, skillGate },
+    serverCtx: { ...ctx, mode: resolvedMode, skillGate, writeTurn: { issued: false } },
     userMessage: input.message,
     history: input.history || [],
     guidelines: input.guidelines || "",

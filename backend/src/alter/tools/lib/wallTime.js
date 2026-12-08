@@ -42,3 +42,14 @@ export const seoulLabel = (value) =>
     minute: "2-digit",
     hour12: false,
   }).format(value);
+
+/**
+ * 카드에 저장될 메모를 전부 보여 준다. 보이지 않는 내용이 저장되지 않게 한다.
+ * 카드 요약은 300자에서 잘리므로 메모 길이를 그 안에 들어가게 묶는다(제목 100자 + 날짜 문구).
+ */
+export const MEMO_MAX = 120;
+
+export const memoNote = (memo) => {
+  const text = String(memo || "").trim();
+  return text ? ` 메모: ${text}` : "";
+};

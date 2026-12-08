@@ -7,7 +7,7 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { createPersonalCalendarEvent } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
-import { allDayDate, DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
+import { allDayDate, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
 
 const input = z
   .object({
@@ -15,7 +15,7 @@ const input = z
     date: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다."),
     startTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
     endTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
-    memo: z.string().max(500, "메모는 500자까지입니다.").optional(),
+    memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
   })
   .strict();
 
@@ -68,7 +68,7 @@ const createCalendarEvent = defineTool({
   async propose(_ctx, data) {
     const next = plan(data);
     if (next.error) return next;
-    return { summary: `개인 일정 「${next.title}」 (${next.label})을 추가합니다.` };
+    return { summary: `개인 일정 「${next.title}」 (${next.label})을 추가합니다.${memoNote(data.memo)}` };
   },
   async commit(ctx, data) {
     const next = plan(data);

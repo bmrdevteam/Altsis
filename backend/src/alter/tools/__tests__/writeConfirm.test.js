@@ -66,7 +66,12 @@ describe("제안 → 확인 → 실행", () => {
     expect(out.confirmation.stage).toBe("before_execute");
     expect(out.summary).toContain("아직 저장하지 않았습니다");
 
-    writeDeps.current = { resolveAccess: async () => ({ school: { _id: "school-1" } }) };
+    writeDeps.current = { resolveAccess: async () => ({
+      school: { _id: "school-1" },
+      registration: { role: "teacher" },
+      role: "teacher",
+      academy: {},
+    }) };
 
     const args = { academyId: "acad", actorId: "teacher-1", user, confirmationId: out.confirmation.id };
     const first = await redeemDispatch({ ...args, action: "proceed" });
@@ -119,12 +124,34 @@ describe("제안 → 확인 → 실행", () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  it("확인 시점의 역할 판정으로 학생이 되었으면 저장하지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_role" });
+    const denied = await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_role", payload: { input: { title: "a" } } } },
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "student" } }) }
+    );
+    expect(denied).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("한 턴에 두 번째 카드는 만들지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    const tool = defineTool({ ...writeSpec(commit), name: "test_write_turn" });
+    const turn = { ...ctx, writeTurn: { issued: false } };
+    const first = await tool.handler(turn, { title: "a" });
+    const second = await tool.handler(turn, { title: "b" });
+    expect(first.confirmation).toBeTruthy();
+    expect(second.confirmation).toBeUndefined();
+    expect(second.error).toBe("ONE_CARD_PER_TURN");
+  });
+
   it("카드에 담긴 입력도 실행 직전에 다시 검증한다", async () => {
     const commit = jest.fn(async () => ({ summary: "x" }));
     defineTool({ ...writeSpec(commit), name: "test_write_reparse" });
     const bad = await commitWrite(
       { academyId: "acad", user, record: { skillId: "test_write_reparse", payload: { input: { title: "" } } } },
-      { resolveAccess: async () => ({}) }
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) }
     );
     expect(bad).toMatchObject({ ok: false, code: "INVALID" });
     expect(commit).not.toHaveBeenCalled();
@@ -154,6 +181,23 @@ describe("개인 일정·리마인더 입력", () => {
     expect(out.confirmation).toBeTruthy();
     expect(out.summary).toContain("학부모 상담");
     expect(out.summary).toContain("15:00");
+  });
+
+  it("저장될 메모는 카드에 전부 보이고, 너무 긴 메모는 받지 않는다", async () => {
+    const shown = await getTool("create_reminder").handler(ctx, {
+      title: "출석",
+      date: "2099-01-05",
+      time: "08:00",
+      memo: "3반 먼저",
+    });
+    expect(shown.confirmation.summary).toContain("메모: 3반 먼저");
+    const long = await getTool("create_reminder").handler(ctx, {
+      title: "출석",
+      date: "2099-01-05",
+      time: "08:00",
+      memo: "가".repeat(121),
+    });
+    expect(long.confirmation).toBeUndefined();
   });
 
   it("끝이 시작보다 이르거나 지난 시각 리마인더는 카드를 만들지 않는다", async () => {

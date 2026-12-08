@@ -6,14 +6,14 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { createPersonalReminder } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
-import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
+import { DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
 
 const input = z
   .object({
     title: z.string().trim().min(1, "리마인더 내용이 필요합니다.").max(100, "리마인더는 100자까지입니다."),
     date: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다."),
     time: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다."),
-    memo: z.string().max(500, "메모는 500자까지입니다.").optional(),
+    memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
   })
   .strict();
 
@@ -52,7 +52,7 @@ const createReminder = defineTool({
   async propose(_ctx, data) {
     const next = plan(data);
     if (next.error) return next;
-    return { summary: `${next.label}에 「${next.title}」 리마인더를 추가합니다.` };
+    return { summary: `${next.label}에 「${next.title}」 리마인더를 추가합니다.${memoNote(data.memo)}` };
   },
   async commit(ctx, data) {
     const next = plan(data);

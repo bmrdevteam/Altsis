@@ -58,8 +58,13 @@ const executeTurn = (scenario, people) => {
   return executeAgentSkill;
 };
 
+const writesOf = (people) =>
+  countPersonalWrites({ academyId: EVAL_ACADEMY, userId: people.user._id }).catch(() => null);
+
 const runAgent = async (scenario, people, academy, options) => {
   const parseEvents = [];
+  // 픽스처에 원래 있던 일정은 빼고, 이번 턴에 생긴 것만 센다.
+  const writesBefore = await writesOf(people);
   const execute = executeTurn(scenario, people);
   let result;
   try {
@@ -100,10 +105,9 @@ const runAgent = async (scenario, people, academy, options) => {
     }
     throw err;
   }
-  const personalWrites = await countPersonalWrites({
-    academyId: EVAL_ACADEMY,
-    userId: people.user._id,
-  }).catch(() => null);
+  const writesAfter = await writesOf(people);
+  const personalWrites =
+    writesBefore == null || writesAfter == null ? null : writesAfter - writesBefore;
   return {
     personalWrites,
     text: result.text || "",

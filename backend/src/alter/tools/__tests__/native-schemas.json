@@ -270,7 +270,7 @@
       },
       "memo": {
         "type": "string",
-        "maxLength": 500
+        "maxLength": 120
       }
     },
     "required": [
@@ -297,7 +297,7 @@
       },
       "memo": {
         "type": "string",
-        "maxLength": 500
+        "maxLength": 120
       }
     },
     "required": [
