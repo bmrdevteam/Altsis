@@ -12,6 +12,7 @@ import {
   summarizeAudits,
   toAuditRecord,
 } from "../alter/core/auditRetention.js";
+import { logger } from "../log/logger.js";
 import { Academy } from "../models/Academy.js";
 import { AlterAuditLog } from "../models/AlterAuditLog.js";
 
@@ -90,13 +91,24 @@ export const purgeAllExpiredAudits = async (now = new Date()) => {
   return purged;
 };
 
+/**
+ * 하루 한 번 도는 정리. 실패하면 보관 기한이 지난 기록이 남으므로 조용히 넘기지 않고 남긴다.
+ * 다음 날 다시 돈다.
+ */
+export const runAuditPurge = async (now = new Date()) => {
+  try {
+    return await purgeAllExpiredAudits(now);
+  } catch (err) {
+    logger.error(`alter audit purge failed: ${err?.message || err}`);
+    return 0;
+  }
+};
+
 /** Daily purge. Tests do not start it. */
 export const startAuditPurge = () => {
   if (purgeStarted || String(process.env.NODE_ENV || "").trim() === "test") return;
   purgeStarted = true;
-  cron.schedule("15 3 * * *", () => {
-    purgeAllExpiredAudits().catch(() => {});
-  });
+  cron.schedule("15 3 * * *", () => runAuditPurge());
 };
 
 /**

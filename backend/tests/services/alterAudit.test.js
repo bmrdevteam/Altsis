@@ -1,8 +1,10 @@
 import { auditIsExpired } from "../../src/alter/core/auditRetention.js";
+import { logger } from "../../src/log/logger.js";
 import {
   purgeAllExpiredAudits,
   recordAlterAudit,
   resetAuditStore,
+  runAuditPurge,
   setAuditStore,
   viewAlterAudits,
 } from "../../src/services/alterAudit.js";
@@ -133,5 +135,21 @@ describe("alter audit view", () => {
       viewAlterAudits({ user: { _id: "teacher-1", auth: "member" }, academyId: "academy-a" })
     ).rejects.toMatchObject({ status: 403 });
     expect(store.rows.filter((row) => row.decision === "view")).toHaveLength(0);
+  });
+
+  test("a failed daily purge is reported and does not throw", async () => {
+    const error = jest.spyOn(logger, "error").mockImplementation(() => {});
+    try {
+      setAuditStore({
+        ...store,
+        async academyIds() {
+          throw new Error("db down");
+        },
+      });
+      await expect(runAuditPurge()).resolves.toBe(0);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("db down"));
+    } finally {
+      error.mockRestore();
+    }
   });
 });
