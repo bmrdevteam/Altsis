@@ -50,6 +50,7 @@ import {
   unflattenObject,
 } from "functions/functions";
 
+import { useTheme } from "contexts/themeContext";
 import { useAuth } from "contexts/authContext";
 import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import Svg from "assets/svg/Svg";
@@ -59,6 +60,12 @@ import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import FormPermissionPopup from "./FormPermissionPopup";
 
 type Props = {};
+
+const FORM_TYPE_CHIPS = [
+  { type: "timetable", label: "시간표" },
+  { type: "syllabus", label: "강의계획서" },
+  { type: "print", label: "출력" },
+];
 
 /**
  * admin form page
@@ -72,6 +79,7 @@ const Forms = (props: Props) => {
   const search = useSearch(formList);
   const { FormAPI } = useAPIv2();
   const { currentUser } = useAuth();
+  const isModernStyle = useTheme().designStyle === "modern";
   const canManageForm = hasAnySchoolManagerRole(currentUser);
   const hashLabel = decodeURI(location.hash).replace("#", "");
   const listFormType =
@@ -415,7 +423,8 @@ const Forms = (props: Props) => {
           {/* map from the back end */}
           {type !== "archived" && (
             <div
-              className={style.item}
+              className={`${style.item} ${style.addItem}`}
+              title="새 양식"
               onClick={() => {
                 setAddFormPopupActive(true);
                 setInputFormTitle("");
@@ -458,18 +467,44 @@ const Forms = (props: Props) => {
   return (
     <>
       <div className={style.section}>
-        <div style={{ display: "flex", gap: "24px" }}>
-          <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>양식</div>
-            <div className={style.description}>
-              {currentUser !== undefined ? (
-                `${currentUser.academyName} / ${currentUser.academyId}`
-              ) : (
-                <Skeleton height="22px" width="20%" />
-              )}
+        {isModernStyle ? (
+          <div className={style.hero}>
+            <div className={style.heroEyebrow}>
+              {currentUser
+                ? `${currentUser.academyName} / ${currentUser.academyId}`
+                : "양식 관리"}
+            </div>
+            <div className={style.heroTitle}>양식</div>
+            <div className={style.heroMeta}>
+              {FORM_TYPE_CHIPS.map(({ type, label }) => (
+                <span key={type} className={style.heroChip}>
+                  {label}{" "}
+                  {
+                    formList.filter(
+                      (f: any) => !f.archived && f.type === type
+                    ).length
+                  }
+                </span>
+              ))}
+              <span className={style.heroChip}>
+                보관됨 {formList.filter((f: any) => f.archived).length}
+              </span>
             </div>
           </div>
-        </div>
+        ) : (
+          <div style={{ display: "flex", gap: "24px" }}>
+            <div style={{ flex: "1 1 0" }}>
+              <div className={style.title}>양식</div>
+              <div className={style.description}>
+                {currentUser !== undefined ? (
+                  `${currentUser.academyName} / ${currentUser.academyId}`
+                ) : (
+                  <Skeleton height="22px" width="20%" />
+                )}
+              </div>
+            </div>
+          </div>
+        )}
         {/* 에디터 상단바 - 검색 및 뷰 컨트롤 */}
         <div
           className={style.search}
@@ -492,6 +527,7 @@ const Forms = (props: Props) => {
           <div className={style.btns}>
             <div
               className={`${style.btn} ${view === "grid" && style.active}`}
+              title="격자로 보기"
               onClick={() => {
                 setView("grid");
               }}
@@ -500,6 +536,7 @@ const Forms = (props: Props) => {
             </div>
             <div
               className={`${style.btn} ${view === "list" && style.active}`}
+              title="목록으로 보기"
               onClick={() => {
                 setView("list");
               }}
@@ -508,6 +545,7 @@ const Forms = (props: Props) => {
             </div>
             <div
               className={style.btn}
+              title="JSON 파일로 양식 올리기"
               onClick={(e: any) => {
                 handleProfileUploadButtonClick(e);
               }}
@@ -516,6 +554,7 @@ const Forms = (props: Props) => {
             </div>
             <div
               className={style.btn}
+              title="새 양식"
               onClick={() => {
                 setAddFormPopupActive(true);
                 setInputFormTitle("");
