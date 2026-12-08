@@ -210,3 +210,81 @@
     }
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 리마인더 ───
+ * 목록을 한 장의 카드로 묶고, 남은 시간은 칩으로 보여 준다. */
+:global(:root[data-style="modern"]) {
+  .header {
+    .title {
+      font-weight: 800;
+    }
+
+    .addBtn {
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--btn-color-1);
+      color: var(--btn-text-color-1);
+      font-weight: 600;
+
+      &:hover {
+        background: var(--btn-color-1);
+        opacity: 0.9;
+      }
+    }
+  }
+
+  .form {
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .list {
+    overflow: hidden;
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+
+    .item {
+      align-items: center;
+      padding: 14px 18px;
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      &:hover {
+        background: var(--row-hover-bg);
+      }
+
+      .itemContent .itemTitle {
+        font-weight: 600;
+      }
+
+      .itemContent .itemTime {
+        display: inline-block;
+        margin-top: 8px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--primary-color) 10%, var(--card-bg));
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--primary-color);
+      }
+
+      .itemActions .actionBtn {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+
+        &:hover {
+          background: var(--row-hover-bg);
+        }
+
+        /* 완료(체크)는 초록으로 */
+        &:first-child:hover svg {
+          fill: var(--status-success);
+        }
+      }
+    }
+  }
+}

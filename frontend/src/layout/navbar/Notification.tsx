@@ -7,6 +7,7 @@ import _ from "lodash";
 
 // hooks
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 
 // components
 import Svg from "assets/svg/Svg";
@@ -74,6 +75,7 @@ function formatEventTime(date: Date | string): string {
 
 const Notification = () => {
   const { currentUser } = useAuth();
+  const isModernStyle = useTheme().designStyle === "modern";
   const { NotificationAPI, ReminderAPI, PostAPI, EnrollmentAPI, AltSheetRowAPI } =
     useAPIv2();
 
@@ -511,7 +513,11 @@ const Notification = () => {
             <div className={style.itemHeader}>
               <div className={style.description}>
                 {notification.category && (
-                  <span className={style.type}>[{notification.category}]</span>
+                  <span className={style.type}>
+                    {isModernStyle
+                      ? notification.category
+                      : `[${notification.category}]`}
+                  </span>
                 )}
                 {notification.title}
                 {notification.description && (
