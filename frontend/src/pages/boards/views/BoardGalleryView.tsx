@@ -5,6 +5,13 @@ import { resolveBoardCoverColor } from "utils/boardCoverColor";
 import { getBoardScopeLabel } from "utils/boardLabels";
 import style from "./boardGalleryView.module.scss";
 
+/** 표지 사진이 없을 때 표지에 크게 쓰는 두 글자(앞의 연도·학년도는 건너뜀) */
+const coverInitial = (name: string) =>
+  name
+    .replace(/^\d{4}(학년도)?\s*/, "")
+    .trim()
+    .slice(0, 2);
+
 type Props = {
   boards: TBoard[];
   selectedBoard: TBoard | null;
@@ -59,7 +66,13 @@ const BoardGalleryView = ({
               : undefined,
             backgroundColor: !board.coverImage ? boardColor : undefined,
           }}
-        />
+        >
+          {!board.coverImage && (
+            <span className={style.cardInitial} aria-hidden>
+              {coverInitial(board.name)}
+            </span>
+          )}
+        </div>
 
         <div className={style.cardBody}>
           <button
@@ -77,8 +90,10 @@ const BoardGalleryView = ({
           </button>
 
           <div className={style.cardName}>
-            {board.isDefault && "📢 "}
-            {board.name}
+            <span className={style.cardTitle}>
+              {board.isDefault && "📢 "}
+              {board.name}
+            </span>
             {todoCount > 0 && (
               <span
                 className={style.todoBadge}
@@ -116,21 +131,15 @@ const BoardGalleryView = ({
             </div>
             {manageable && (onDuplicate || onManage) && (
               <div
-                style={{ display: "flex", gap: 4 }}
+                className={style.cardActions}
                 onClick={(e) => e.stopPropagation()}
               >
                 {onDuplicate && (
                   <button
                     type="button"
                     title="보드 복제"
+                    className={style.iconBtn}
                     onClick={() => onDuplicate(board)}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      padding: 4,
-                      color: "var(--text-color-2)",
-                    }}
                   >
                     <Svg type="copy" width="16px" height="16px" />
                   </button>
@@ -139,14 +148,8 @@ const BoardGalleryView = ({
                   <button
                     type="button"
                     title="보드 관리"
+                    className={style.iconBtn}
                     onClick={() => onManage(board)}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      padding: 4,
-                      color: "var(--text-color-2)",
-                    }}
                   >
                     <Svg type="settings" width="16px" height="16px" />
                   </button>
