@@ -1,0 +1,68 @@
+name: pr-checks
+
+# 사람 리뷰 없이 AI로 개발하므로, PR마다 테스트·경계 검사·시나리오 평가·타입 검사를 자동으로 돌린다.
+# 배포 워크플로와 달리 비밀값을 쓰지 않는다.
+on:
+  pull_request:
+    branches: [dev, main, "399-feature-altsis-next-project-update-to-v20"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      NODE_ENV: test
+      DB_URL: mongodb://127.0.0.1:27017
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # lockfile은 Yarn classic(v1) 형식이다. Dockerfile과 같이 packageManager 필드를 빼고 설치한다.
+      - name: Install
+        run: |
+          node -e "const p=require('./package.json'); delete p.packageManager; require('fs').writeFileSync('./package.json', JSON.stringify(p, null, 2))"
+          yarn install --frozen-lockfile --non-interactive
+      - name: Test (경계 검사 포함)
+        run: npm test
+      - name: Alter 시나리오 평가
+        run: npm run eval:scripted
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: yarn install --frozen-lockfile --non-interactive
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Test
+        run: CI=true yarn test --watchAll=false
