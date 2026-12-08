@@ -3011,7 +3011,24 @@ const AltFormBuilder = ({
   // 새 디자인: 왼쪽 목차 — 누르면 그 항목·설정 칸으로 이동
   const renderOutline = () => (
     <nav className={style.builderOutline} aria-label="양식 목차">
-      <div className={style.builderOutlineHeading}>양식 · {fields.length}</div>
+      {/* 제목을 누르면 양식·설정 화면 맨 위로 — 질문이 없어도 돌아갈 수 있게 */}
+      <button
+        type="button"
+        className={`${style.builderOutlineHeading} ${
+          style.builderOutlineHeadingBtn
+        } ${builderTab === "form" ? style.builderOutlineHeadingActive : ""}`}
+        aria-pressed={builderTab === "form"}
+        onClick={() => {
+          setBuilderTab("form");
+          setOutlineTarget(null);
+          builderBodyRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        }}
+      >
+        양식 · {fields.length}
+      </button>
       {fields.map((field, index) => (
         <button
           type="button"
@@ -3039,11 +3056,25 @@ const AltFormBuilder = ({
           </span>
         </button>
       ))}
-      <div
-        className={`${style.builderOutlineHeading} ${style.builderOutlineDivider}`}
+      <button
+        type="button"
+        className={`${style.builderOutlineHeading} ${
+          style.builderOutlineHeadingBtn
+        } ${style.builderOutlineDivider} ${
+          builderTab === "settings" ? style.builderOutlineHeadingActive : ""
+        }`}
+        aria-pressed={builderTab === "settings"}
+        onClick={() => {
+          setBuilderTab("settings");
+          setOutlineTarget(null);
+          builderBodyRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        }}
       >
         설정
-      </div>
+      </button>
       {SETTINGS_SECTIONS.map((name) => (
         <button
           type="button"

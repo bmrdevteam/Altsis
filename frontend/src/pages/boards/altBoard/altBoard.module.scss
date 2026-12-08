@@ -7413,10 +7413,34 @@ tbody tr:hover .actionCell {
     color: var(--text-color-2);
   }
 
+  .builderOutlineHeadingBtn {
+    width: 100%;
+    border: none;
+    border-radius: 9px;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--row-hover-bg);
+      color: var(--text-color-1);
+    }
+  }
+
+  .builderOutlineHeadingActive,
+  .builderOutlineHeadingActive:hover {
+    color: var(--field-accent);
+  }
+
   .builderOutlineDivider {
     margin-top: 8px;
     padding-top: 12px;
     border-top: var(--border-default);
+  }
+
+  .builderOutlineHeadingBtn.builderOutlineDivider {
+    border-radius: 0 0 9px 9px;
   }
 
   .builderOutlineItem {
