@@ -202,12 +202,12 @@ const BoardPid = () => {
 
   return (
     <>
-      <div className={`${style.section} ${bStyle.page}`}>
-        <div
-          className={bStyle.detailHeader}
-          // 새 디자인 스타일: 머리 띠를 보드 색으로 칠할 때 씀
-          style={{ "--board-color": boardColor } as CSSProperties}
-        >
+      <div
+        className={`${style.section} ${bStyle.page}`}
+        // 새 디자인 스타일: 머리 띠·활동 편집 강조를 보드 색으로 칠할 때 씀
+        style={{ "--board-color": boardColor } as CSSProperties}
+      >
+        <div className={bStyle.detailHeader}>
           <div className={bStyle.detailHeaderLeft}>
             <button
               className={bStyle.iconBtn}

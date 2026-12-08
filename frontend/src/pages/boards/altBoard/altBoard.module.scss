@@ -7366,3 +7366,240 @@ tbody tr:hover .actionCell {
     color: var(--accent-3);
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 활동 편집 — 왼쪽 목차 + 흰 카드 ───
+ * 머리 줄을 없애고 뒤로·상태·작업 단추를 제목 카드 안에 둔다.
+ * 왼쪽 목차(항목·설정 칸)가 양식/설정 탭을 대신한다. 좁은 화면은 탭으로 돌아간다. */
+:global(:root[data-style="modern"]) {
+  .builderBody {
+    --field-accent: var(--board-color, var(--primary-color));
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 20px;
+    align-items: start;
+    max-width: 1140px;
+    padding-top: 4px;
+
+    > :not(.builderOutline) {
+      grid-column: 2;
+    }
+  }
+
+  .builderTabBar {
+    display: none;
+  }
+
+  .builderOutline {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 10px;
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .builderOutlineHeading {
+    padding: 4px 8px 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-color-2);
+  }
+
+  .builderOutlineDivider {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: var(--border-default);
+  }
+
+  .builderOutlineItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: none;
+    border-radius: 9px;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-color-1);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--row-hover-bg);
+    }
+  }
+
+  .builderOutlineItemActive,
+  .builderOutlineItemActive:hover {
+    background: color-mix(in srgb, var(--field-accent) 10%, var(--card-bg));
+    color: var(--field-accent);
+  }
+
+  .builderOutlineLabel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .builderOutlineRequired {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--status-error);
+  }
+
+  .builderOutlineType {
+    flex-shrink: 0;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-color-2);
+  }
+
+  .fieldNumber {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--field-accent) 12%, var(--card-bg));
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--field-accent);
+  }
+
+  /* 제목 카드: 뒤로 | 상태·제목·설명 | 작업 단추 */
+  .titleCard {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 20px 18px 22px;
+    background: var(--card-bg);
+  }
+
+  .titleCard .titleCardBody {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .titleCard .titleCardEyebrow {
+    display: flex;
+  }
+
+  .titleCardActions {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  /* 저장·공개·삭제는 글자 있는 단추로 */
+  .titleCardActions .builderTextAction {
+    gap: 6px;
+    height: 34px;
+    margin-left: 4px;
+    padding: 0 12px;
+    border: var(--border-default);
+    border-radius: 10px;
+    background: var(--card-bg);
+  }
+
+  /* 흰 카드 */
+  .gfCard,
+  .fieldCardGf,
+  .settingsSection,
+  .fieldAddToolbar {
+    background: var(--card-bg);
+  }
+
+  .fieldCardGf {
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+  }
+
+  /* 고른 항목: 보드 색 왼쪽 줄과 옅은 테두리 빛 */
+  .fieldCardActive,
+  .fieldCardGf:focus-within {
+    border-color: color-mix(in srgb, var(--field-accent) 55%, var(--card-bg));
+    box-shadow:
+      inset 4px 0 0 var(--field-accent),
+      0 0 0 3px color-mix(in srgb, var(--field-accent) 12%, transparent);
+  }
+
+  .fieldCardInactive:hover {
+    border-color: color-mix(in srgb, var(--field-accent) 40%, var(--card-bg));
+  }
+
+  .gfLabelInput {
+    padding: 10px 2px;
+    border-bottom: 2px solid
+      color-mix(in srgb, var(--field-accent) 45%, var(--card-bg));
+    border-radius: 0;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 700;
+
+    &:focus {
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--field-accent);
+    }
+  }
+
+  /* 설정 묶음: 회색 머리 칸 대신 굵은 제목 */
+  .settingsSection {
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    scroll-margin-top: 16px;
+  }
+
+  .settingsSectionTitle {
+    padding: 16px 16px 6px;
+    border-bottom: none;
+    border-radius: 0;
+    background: none;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-color-1);
+  }
+
+  @media (max-width: 900px) {
+    .builderBody {
+      display: block;
+    }
+
+    .builderOutline {
+      display: none;
+    }
+
+    .builderTabBar {
+      display: flex;
+    }
+
+    /* 작업 단추는 제목 아래 줄로 */
+    .titleCard {
+      flex-wrap: wrap;
+    }
+
+    .titleCardActions {
+      flex-basis: 100%;
+    }
+  }
+}

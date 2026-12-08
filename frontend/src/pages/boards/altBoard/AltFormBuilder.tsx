@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type CSSProperties,
   type DragEvent,
 } from "react";
 import style from "./altBoard.module.scss";
@@ -26,6 +27,7 @@ import { FIELD_TYPE_LABELS, nextFieldLabel } from "./formFieldLabel";
 import { applyOptionEnter, applyOptionPaste } from "./optionListEdit";
 import { canAuthorFormAiChat } from "./formAiPermission";
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import { sanitizeHttpUrl } from "./formDocLink";
 import {
   emptyFormAccess,
@@ -118,6 +120,28 @@ type Props = {
 };
 
 /** 접힌 항목 목록용 Material 아이콘 (유형별 구분) */
+/** 새 디자인 목차의 설정 칸 (설정 탭의 section 순서와 같음) */
+const SETTINGS_SECTIONS = [
+  "기간",
+  "제출·응답",
+  "채점·평가",
+  "결재·회람",
+  "멤버 · 작성 권한",
+  "운영",
+  "공개·열람",
+] as const;
+
+/** 접힌 카드·목차에 쓰는 항목 이름 (비어 있으면 유형별 기본 이름) */
+const fieldDisplayLabel = (field: TAltFormField) =>
+  field.label ||
+  (field.type === "content"
+    ? "(안내 문서)"
+    : field.type === "docResponse"
+      ? "(응답 문서)"
+      : field.type === "aiChat"
+        ? "(AI 챗봇)"
+        : "(이름 없음)");
+
 const FIELD_TYPE_ICONS: Record<TAltFormFieldType, string> = {
   text: "short_text",
   textarea: "notes",
@@ -377,6 +401,12 @@ const AltFormBuilder = ({
   const [expandedField, setExpandedField] = useState<string | null>(null);
   const [builderTab, setBuilderTab] = useState<"form" | "settings">("form");
   const builderBodyRef = useRef<HTMLDivElement>(null);
+  const isModernStyle = useTheme().designStyle === "modern";
+  /** 새 디자인 목차에서 고른 곳 — 탭이 바뀌어 그려진 뒤 그리로 스크롤 */
+  const [outlineTarget, setOutlineTarget] = useState<{
+    kind: "field" | "settings";
+    key: string;
+  } | null>(null);
   /** 필드 추가/복제 후 새 카드로 스크롤 */
   const shouldScrollToActiveRef = useRef(false);
   /** Enter·붙여넣기 후 옵션 입력칸 포커스 */
@@ -1001,6 +1031,23 @@ const AltFormBuilder = ({
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [showRubricTemplates]);
+
+  // 목차에서 고른 항목·설정 칸으로 스크롤
+  useEffect(() => {
+    if (!outlineTarget) return;
+    const { kind, key } = outlineTarget;
+    const timer = window.setTimeout(() => {
+      const selector =
+        kind === "field"
+          ? `[data-field-id="${CSS.escape(key)}"]`
+          : `[data-settings-section="${CSS.escape(key)}"]`;
+      document.querySelector(selector)?.scrollIntoView({
+        behavior: "smooth",
+        block: kind === "field" ? "center" : "start",
+      });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [outlineTarget]);
 
   // 필드 추가·복제 후 새 카드가 보이도록 스크롤 + 라벨 입력 포커스
   useEffect(() => {
@@ -2866,113 +2913,197 @@ const AltFormBuilder = ({
 
   // ─── Main render ───
 
+  // 저장·공개 등 작업 단추 (기본: 머리 줄, 새 디자인: 제목 카드 안)
+  const headerActions = (
+    <>
+      {currentFormId && !isDraft && onCopyFormLink && (
+        <button
+          type="button"
+          className={style.formCardIconBtn}
+          title="링크 복사"
+          onClick={() => onCopyFormLink(currentFormId)}
+        >
+          <Svg type="link" width="20px" height="20px" />
+        </button>
+      )}
+      {currentFormId && onRespondForm && !isDraft && (
+        <button
+          type="button"
+          className={style.formCardIconBtn}
+          title="응답하기"
+          onClick={() => onRespondForm(currentFormId)}
+        >
+          <Svg type="edit" width="20px" height="20px" />
+        </button>
+      )}
+      {currentFormId && !isDraft && (
+        <button
+          type="button"
+          className={style.formCardIconBtn}
+          title="제출현황"
+          onClick={() => setShowTracker(true)}
+        >
+          <Svg type="list_check" width="20px" height="20px" />
+        </button>
+      )}
+      <button
+        type="button"
+        className={`${style.formCardIconBtn} ${style.builderTextAction} ${
+          isDirty ? style.formCardIconBtnDirty : ""
+        }`}
+        title={isSaving ? "저장 중..." : "저장"}
+        onClick={() => handleSave("keep")}
+        disabled={isSaving || isDeleting || (!isDirty && !!currentFormId)}
+      >
+        <Svg type="save" width="20px" height="20px" />
+        <span className={style.builderActionLabel}>저장</span>
+      </button>
+      {isDraft ? (
+        <button
+          type="button"
+          className={`${style.formCardIconBtn} ${style.builderTextAction}`}
+          title={isSaving ? "공개 중..." : "공개"}
+          onClick={() => handleSave("public")}
+          disabled={isSaving || isDeleting || !title.trim()}
+          style={{ color: "var(--status-success)" }}
+        >
+          <Svg type="unarchive" width="20px" height="20px" />
+          <span className={style.builderActionLabel}>공개</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={`${style.formCardIconBtn} ${style.builderTextAction}`}
+          title={isSaving ? "비공개 전환 중..." : "비공개"}
+          onClick={() => handleSave("private")}
+          disabled={isSaving || isDeleting || !title.trim()}
+        >
+          <Svg type="archive" width="20px" height="20px" />
+          <span className={style.builderActionLabel}>비공개</span>
+        </button>
+      )}
+      {currentFormId && isDraft && (
+        <button
+          type="button"
+          className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.formCardIconBtnDanger}`}
+          title="삭제"
+          onClick={requestDelete}
+          disabled={isSaving || isDeleting}
+        >
+          <Svg type="trash" width="20px" height="20px" />
+          <span className={style.builderActionLabel}>삭제</span>
+        </button>
+      )}
+    </>
+  );
+
+  const renderStatusBadge = (extraStyle?: CSSProperties) => (
+    <span
+      className={`${style.formCardBadge} ${
+        isDraft ? style.badgePending : style.badgeOpen
+      }`}
+      style={extraStyle}
+    >
+      {isDraft ? "비공개" : "공개"}
+    </span>
+  );
+
+  // 새 디자인: 왼쪽 목차 — 누르면 그 항목·설정 칸으로 이동
+  const renderOutline = () => (
+    <nav className={style.builderOutline} aria-label="양식 목차">
+      <div className={style.builderOutlineHeading}>양식 · {fields.length}</div>
+      {fields.map((field, index) => (
+        <button
+          type="button"
+          key={field._id}
+          className={`${style.builderOutlineItem} ${
+            builderTab === "form" && activeFieldId === field._id
+              ? style.builderOutlineItemActive
+              : ""
+          }`}
+          onClick={() => {
+            setBuilderTab("form");
+            setActiveFieldId(field._id);
+            setOutlineTarget({ kind: "field", key: field._id });
+          }}
+        >
+          <span className={style.fieldNumber}>{index + 1}</span>
+          <span className={style.builderOutlineLabel}>
+            {fieldDisplayLabel(field)}
+          </span>
+          {field.required && (
+            <span className={style.builderOutlineRequired} title="필수" />
+          )}
+          <span className={style.builderOutlineType}>
+            {FIELD_TYPE_LABELS[field.type]}
+          </span>
+        </button>
+      ))}
+      <div
+        className={`${style.builderOutlineHeading} ${style.builderOutlineDivider}`}
+      >
+        설정
+      </div>
+      {SETTINGS_SECTIONS.map((name) => (
+        <button
+          type="button"
+          key={name}
+          className={`${style.builderOutlineItem} ${
+            builderTab === "settings" &&
+            outlineTarget?.kind === "settings" &&
+            outlineTarget.key === name
+              ? style.builderOutlineItemActive
+              : ""
+          }`}
+          onClick={() => {
+            setBuilderTab("settings");
+            setOutlineTarget({ kind: "settings", key: name });
+          }}
+        >
+          <span className={style.builderOutlineLabel}>{name}</span>
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
     <div className={style.builderContainer}>
-      {/* Header */}
-      <div className={style.builderHeader}>
-        <div className={style.builderHeaderLeft}>
-          <button className={style.backBtn} onClick={onBack}>
-            <Svg type="chevronLeft" width="20px" height="20px" />
-          </button>
-          <span className={style.rendererHeaderTitle}>
-            {title.trim() || "제목 없는 양식"}
-          </span>
-          <span
-            className={`${style.formCardBadge} ${
-              isDraft ? style.badgePending : style.badgeOpen
-            }`}
-            style={{ marginLeft: 8 }}
-          >
-            {isDraft ? "비공개" : "공개"}
-          </span>
+      {/* Header — 새 디자인은 제목 카드 안으로 옮김 */}
+      {!isModernStyle && (
+        <div className={style.builderHeader}>
+          <div className={style.builderHeaderLeft}>
+            <button className={style.backBtn} onClick={onBack}>
+              <Svg type="chevronLeft" width="20px" height="20px" />
+            </button>
+            <span className={style.rendererHeaderTitle}>
+              {title.trim() || "제목 없는 양식"}
+            </span>
+            {renderStatusBadge({ marginLeft: 8 })}
+          </div>
+          <div className={style.builderHeaderActions}>{headerActions}</div>
         </div>
-        <div className={style.builderHeaderActions}>
-          {currentFormId && !isDraft && onCopyFormLink && (
-            <button
-              type="button"
-              className={style.formCardIconBtn}
-              title="링크 복사"
-              onClick={() => onCopyFormLink(currentFormId)}
-            >
-              <Svg type="link" width="20px" height="20px" />
-            </button>
-          )}
-          {currentFormId && onRespondForm && !isDraft && (
-            <button
-              type="button"
-              className={style.formCardIconBtn}
-              title="응답하기"
-              onClick={() => onRespondForm(currentFormId)}
-            >
-              <Svg type="edit" width="20px" height="20px" />
-            </button>
-          )}
-          {currentFormId && !isDraft && (
-            <button
-              type="button"
-              className={style.formCardIconBtn}
-              title="제출현황"
-              onClick={() => setShowTracker(true)}
-            >
-              <Svg type="list_check" width="20px" height="20px" />
-            </button>
-          )}
-          <button
-            type="button"
-            className={`${style.formCardIconBtn} ${style.builderTextAction} ${
-              isDirty ? style.formCardIconBtnDirty : ""
-            }`}
-            title={isSaving ? "저장 중..." : "저장"}
-            onClick={() => handleSave("keep")}
-            disabled={isSaving || isDeleting || (!isDirty && !!currentFormId)}
-          >
-            <Svg type="save" width="20px" height="20px" />
-            <span className={style.builderActionLabel}>저장</span>
-          </button>
-          {isDraft ? (
-            <button
-              type="button"
-              className={`${style.formCardIconBtn} ${style.builderTextAction}`}
-              title={isSaving ? "공개 중..." : "공개"}
-              onClick={() => handleSave("public")}
-              disabled={isSaving || isDeleting || !title.trim()}
-              style={{ color: "var(--status-success)" }}
-            >
-              <Svg type="unarchive" width="20px" height="20px" />
-              <span className={style.builderActionLabel}>공개</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={`${style.formCardIconBtn} ${style.builderTextAction}`}
-              title={isSaving ? "비공개 전환 중..." : "비공개"}
-              onClick={() => handleSave("private")}
-              disabled={isSaving || isDeleting || !title.trim()}
-            >
-              <Svg type="archive" width="20px" height="20px" />
-              <span className={style.builderActionLabel}>비공개</span>
-            </button>
-          )}
-          {currentFormId && isDraft && (
-            <button
-              type="button"
-              className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.formCardIconBtnDanger}`}
-              title="삭제"
-              onClick={requestDelete}
-              disabled={isSaving || isDeleting}
-            >
-              <Svg type="trash" width="20px" height="20px" />
-              <span className={style.builderActionLabel}>삭제</span>
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
       <div className={style.builderBody} ref={builderBodyRef}>
-        {/* Title Card */}
+        {isModernStyle && renderOutline()}
+
+        {/* Title Card — 새 디자인: 뒤로·상태·작업 단추를 카드 안에 */}
         <div className={`${style.gfCard} ${style.titleCard}`}>
+          {isModernStyle && (
+            <button
+              type="button"
+              className={`${style.backBtn} ${style.rendererCardBack}`}
+              onClick={onBack}
+              title="활동 목록으로"
+              aria-label="활동 목록으로"
+            >
+              <Svg type="chevronLeft" width="18px" height="18px" />
+            </button>
+          )}
           <div className={style.titleCardBody}>
-            <span className={style.titleCardEyebrow}>양식 정보</span>
+            <span className={style.titleCardEyebrow}>
+              {isModernStyle ? renderStatusBadge() : "양식 정보"}
+            </span>
             <input
               className={style.gfTitleInput}
               placeholder="양식 제목"
@@ -2988,6 +3119,9 @@ const AltFormBuilder = ({
               aria-label="양식 설명"
             />
           </div>
+          {isModernStyle && (
+            <div className={style.titleCardActions}>{headerActions}</div>
+          )}
         </div>
 
         {/* 양식 / 설정 탭 — 보드 Tab과 동일한 밑줄형 */}
@@ -3015,7 +3149,10 @@ const AltFormBuilder = ({
         {builderTab === "settings" && (
           <div className={style.settingsCard}>
             <div className={style.settingsSections}>
-              <section className={style.settingsSection}>
+              <section
+                className={style.settingsSection}
+                data-settings-section="기간"
+              >
                 <h4 className={style.settingsSectionTitle}>기간</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsDateGrid}>
@@ -3222,7 +3359,10 @@ const AltFormBuilder = ({
                 </div>
               </section>
 
-              <section className={style.settingsSection}>
+              <section
+                className={style.settingsSection}
+                data-settings-section="제출·응답"
+              >
                 <h4 className={style.settingsSectionTitle}>제출·응답</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsItemRow}>
@@ -3353,7 +3493,10 @@ const AltFormBuilder = ({
                 </div>
               </section>
 
-              <section className={style.settingsSection}>
+              <section
+                className={style.settingsSection}
+                data-settings-section="채점·평가"
+              >
                 <h4 className={style.settingsSectionTitle}>채점·평가</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsItemRow}>
@@ -3963,7 +4106,10 @@ const AltFormBuilder = ({
                 </div>
               </section>
 
-              <section className={style.settingsSection}>
+              <section
+                className={style.settingsSection}
+                data-settings-section="결재·회람"
+              >
                 <h4 className={style.settingsSectionTitle}>
                   결재·회람
                   <SettingsHint text="제출자가 그룹을 불러오면 결재선이 그 단계 이름·사람으로 바뀝니다. 승인 칸에는 작성자·관리자만 들어갑니다. 회람 그룹은 단계 없이 사람만 둡니다." />
@@ -3981,7 +4127,10 @@ const AltFormBuilder = ({
                 </div>
               </section>
 
-              <section className={style.settingsSection}>
+              <section
+                className={style.settingsSection}
+                data-settings-section="멤버 · 작성 권한"
+              >
                 <h4 className={style.settingsSectionTitle}>
                   멤버 · 작성 권한
                   <SettingsHint text="지정하지 않으면 보드와 같습니다. 멤버는 제출·할 일, 작성 권한은 기록 전체입니다. 빌더 수정은 양식 작성자·보드 관리자만 가능합니다." />
@@ -4096,7 +4245,10 @@ const AltFormBuilder = ({
                 </div>
               </section>
 
-              <section className={style.settingsSection}>
+              <section
+                className={style.settingsSection}
+                data-settings-section="운영"
+              >
                 <h4 className={style.settingsSectionTitle}>운영</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsItemRow}>
@@ -4121,7 +4273,10 @@ const AltFormBuilder = ({
                 </div>
               </section>
 
-              <section className={style.settingsSection}>
+              <section
+                className={style.settingsSection}
+                data-settings-section="공개·열람"
+              >
                 <h4 className={style.settingsSectionTitle}>공개·열람</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsItemRow}>
@@ -4222,24 +4377,23 @@ const AltFormBuilder = ({
                             >
                               <MI icon="drag_indicator" size={18} />
                             </span>
-                            <span
-                              className={style.fieldCollapsedIcon}
-                              aria-hidden
-                            >
-                              <MI
-                                icon={FIELD_TYPE_ICONS[field.type]}
-                                size={18}
-                              />
-                            </span>
+                            {isModernStyle ? (
+                              <span className={style.fieldNumber}>
+                                {index + 1}
+                              </span>
+                            ) : (
+                              <span
+                                className={style.fieldCollapsedIcon}
+                                aria-hidden
+                              >
+                                <MI
+                                  icon={FIELD_TYPE_ICONS[field.type]}
+                                  size={18}
+                                />
+                              </span>
+                            )}
                             <span className={style.fieldCollapsedLabel}>
-                              {field.label ||
-                                (field.type === "content"
-                                  ? "(안내 문서)"
-                                  : field.type === "docResponse"
-                                    ? "(응답 문서)"
-                                    : field.type === "aiChat"
-                                      ? "(AI 챗봇)"
-                                      : "(이름 없음)")}
+                              {fieldDisplayLabel(field)}
                               {field.required && (
                                 <span className={style.requiredMark}> *</span>
                               )}
