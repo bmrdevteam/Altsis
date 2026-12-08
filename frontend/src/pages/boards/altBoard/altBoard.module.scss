@@ -7308,26 +7308,9 @@ tbody tr:hover .actionCell {
 }
 
 /* ─── 새 디자인 스타일(베타): 활동 작성·응답 보기 ───
- * 본문 옆에 따로 떠 있던 작업 막대(제출·임시 저장·삭제)를 없애고,
- * 안내 띠 안 오른쪽 버튼을 쓴다. 띠는 본문을 가리지 않게 제자리에 둔다.
- * 제목·질문 카드(문서 편집기 포함)는 카드 색(밝은 테마에서 흰색)으로 둔다. */
+ * 안내 띠와 제목·질문 카드(문서 편집기 포함)는 카드 색(밝은 테마에서 흰색)으로 둔다.
+ * 제출·임시 저장 같은 작업은 기본 스타일처럼 본문 오른쪽 작업 막대에 둔다. */
 :global(:root[data-style="modern"]) {
-  @media (min-width: 901px) {
-    .rendererStack {
-      grid-template-columns: minmax(0, 880px);
-      max-width: calc(880px + 32px);
-    }
-
-    .formActionRail {
-      display: none;
-    }
-
-    .rendererStack .hideWhenRail,
-    .rendererWithRail .hideWhenRail {
-      display: flex;
-    }
-  }
-
   .readonlyBanner {
     padding: 12px 14px 12px 18px;
     border: var(--border-default);
@@ -7337,7 +7320,8 @@ tbody tr:hover .actionCell {
   }
 
   .rendererHeader,
-  .questionItem {
+  .questionItem,
+  .formActionRail {
     background: var(--card-bg);
   }
 }
