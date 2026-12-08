@@ -23,6 +23,7 @@ import EventFormPopup, {
 import useRegisterAlterCalendar from "hooks/useRegisterAlterCalendar";
 import { useTheme } from "contexts/themeContext";
 import AgendaPanel from "./view/AgendaPanel/Index";
+import useUnreadNotificationCount from "hooks/useUnreadNotificationCount";
 import { Agenda, buildAgenda } from "./calendarAgenda";
 
 type Props = {
@@ -245,12 +246,29 @@ const saveCalendarSettings = (settings: {
   );
 };
 
+/** 오른쪽 패널을 숨겼는지 (브라우저에 기억) */
+const AGENDA_HIDDEN_KEY = "altsis.schedulePanelHidden";
+
 const Calender = (props: Props) => {
   const { currentRegistration, currentSchool, currentUser, currentSeason } = useAuth();
   const { CalendarEventAPI, CalendarSettingAPI } = useAPIv2();
   const isModernStyle = useTheme().designStyle === "modern";
   // 새 디자인: 내 일정 화면에만 오른쪽 "오늘·다가오는 일정" 패널
   const showAgenda = isModernStyle && !props.readOnly && !props.userId;
+  const [isAgendaHidden, setIsAgendaHidden] = useState(
+    () => window.localStorage.getItem(AGENDA_HIDDEN_KEY) === "1"
+  );
+  const agendaVisible = showAgenda && !isAgendaHidden;
+  // 패널을 숨기면 여는 단추에 안 읽은 알림 수를 단다
+  const hiddenUnreadCount = useUnreadNotificationCount(
+    showAgenda && isAgendaHidden
+  );
+  const toggleAgenda = () => {
+    setIsAgendaHidden((hidden) => {
+      window.localStorage.setItem(AGENDA_HIDDEN_KEY, hidden ? "0" : "1");
+      return !hidden;
+    });
+  };
   const [agenda, setAgenda] = useState<Agenda>();
   const [hasSynced, setHasSynced] = useState(false);
 
@@ -792,7 +810,7 @@ const Calender = (props: Props) => {
   // The panel always looks at today and the next two weeks, whatever date
   // the grid shows; it refreshes whenever the grid is rebuilt.
   useEffect(() => {
-    if (!showAgenda) return;
+    if (!agendaVisible) return;
     let cancelled = false;
     const from = new Date();
     from.setHours(0, 0, 0, 0);
@@ -814,7 +832,7 @@ const Calender = (props: Props) => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showAgenda, calendar, currentSchool?._id]);
+  }, [agendaVisible, calendar, currentSchool?._id]);
 
   /** Show the week / month / day that contains `date`. */
   const goToDate = (date: Date) => {
@@ -840,7 +858,7 @@ const Calender = (props: Props) => {
 
   return (
     <>
-      <div className={showAgenda ? style.agendaLayout : undefined}>
+      <div className={agendaVisible ? style.agendaLayout : undefined}>
         <div
           className={style.calender_container}
           style={{ maxWidth: mode === "month" ? "100%" : "100%" }}
@@ -930,6 +948,30 @@ const Calender = (props: Props) => {
                 >
                   <Svg type="gear" width="20px" height="20px" />
                 </div>
+                {showAgenda && (
+                  <button
+                    type="button"
+                    className={`${style.svgBtn} ${style.agendaToggle}`}
+                    onClick={toggleAgenda}
+                    aria-pressed={!isAgendaHidden}
+                    title={
+                      isAgendaHidden
+                        ? "오른쪽 패널 열기 (오늘·알림·리마인더)"
+                        : "오른쪽 패널 닫기"
+                    }
+                  >
+                    <Svg type="splitView" width="20px" height="20px" />
+                    <span>패널</span>
+                    {isAgendaHidden && hiddenUnreadCount > 0 && (
+                      <span
+                        className={style.agendaToggleBadge}
+                        aria-label={`안 읽은 알림 ${hiddenUnreadCount}개`}
+                      >
+                        {hiddenUnreadCount > 99 ? "99+" : hiddenUnreadCount}
+                      </span>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
             <div className={style.viewer_container}>
@@ -952,7 +994,7 @@ const Calender = (props: Props) => {
             </div>
           </div>
         </div>
-        {showAgenda && agenda && (
+        {agendaVisible && agenda && (
           <AgendaPanel agenda={agenda} onSelectDate={goToDate} />
         )}
       </div>

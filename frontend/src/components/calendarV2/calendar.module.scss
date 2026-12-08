@@ -243,3 +243,50 @@
     }
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 오른쪽 패널 열고 닫기 ───
+ * 패널을 숨기면 달력이 꽉 차고, 단추에 안 읽은 알림 수를 단다.
+ * 패널이 원래 안 보이는 좁은 화면에서는 단추도 숨긴다. */
+:global(:root[data-style="modern"]) {
+  .calender_container .calender .top .controls {
+    .agendaToggle {
+      position: relative;
+      gap: 4px;
+      padding: 0 8px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: none;
+      font-family: inherit;
+
+      &:hover {
+        background: var(--background-hover-color);
+      }
+
+      &[aria-pressed="true"] {
+        background: var(--background-hover-color);
+      }
+
+      @media (max-width: 1200px) {
+        display: none;
+      }
+    }
+
+    .agendaToggle .agendaToggleBadge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--status-error);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+    }
+  }
+}
