@@ -265,3 +265,139 @@
     font-size: 16px;
   }
 }
+
+/* 새 디자인 스타일(베타) */
+:global(:root[data-style="modern"]) {
+  .hero {
+    margin-bottom: 24px;
+    padding: 22px 24px;
+    border-radius: 16px;
+    background: var(--hero-bg);
+    color: var(--hero-text);
+  }
+
+  .heroEyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--hero-subtext);
+  }
+
+  .heroTitle {
+    margin: 4px 0 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--hero-text);
+  }
+
+  .heroDescription {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--hero-subtext);
+  }
+
+  .heroMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .heroChip {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--hero-cell);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--hero-text);
+  }
+
+  .heroChipWarning {
+    background: var(--status-error-bg);
+    color: var(--status-error);
+  }
+
+  .sectionCard {
+    margin-bottom: 16px;
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .sectionTitleBtn {
+    padding: 16px 18px 6px;
+    border-bottom: none;
+    background: transparent;
+
+    &:hover {
+      background: transparent;
+
+      .sectionTitleText {
+        color: var(--primary-color);
+      }
+
+      .sectionLinkHint {
+        background: var(--primary-color);
+        color: var(--btn-text-color-1, #fff);
+      }
+    }
+  }
+
+  .sectionTitleText {
+    transition: color 0.15s ease;
+  }
+
+  .sectionLinkHint {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--component-color);
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .itemGrid {
+    padding: 10px 16px 18px;
+  }
+
+  .itemCard {
+    border-radius: 12px;
+    border-color: transparent;
+    background: var(--component-color);
+
+    &:hover {
+      border-color: var(--border-default-color);
+      box-shadow: none;
+    }
+  }
+
+  .itemCardSelected {
+    border-color: color-mix(in srgb, var(--primary-color) 45%, transparent);
+    background: color-mix(in srgb, var(--primary-color) 7%, var(--card-bg));
+
+    &:hover {
+      border-color: var(--primary-color);
+    }
+  }
+
+  .itemCheck {
+    border-radius: 999px;
+  }
+
+  .itemCardWarning {
+    border-color: var(--status-error-border);
+    background: var(--status-error-bg);
+  }
+
+  .itemValue {
+    font-size: 20px;
+  }
+
+  .itemValueRatio {
+    font-size: 18px;
+  }
+
+  .barTrack {
+    height: 6px;
+  }
+}
