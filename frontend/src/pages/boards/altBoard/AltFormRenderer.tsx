@@ -3117,7 +3117,7 @@ const AltFormRenderer = ({
       })
     : null;
 
-  // 필수 제출 횟수 뱃지 (기본: 머리 줄, 새 디자인: 제목 카드 안 '활동' 옆)
+  // 필수 제출 횟수 뱃지 (기본: 머리 줄, 새 디자인: 제목 카드 안 제목 위)
   const requiredBadge =
     requiredTarget != null ? (
       <span
@@ -3166,9 +3166,8 @@ const AltFormRenderer = ({
           </button>
         )}
         <div className={style.rendererHeaderBody}>
-          {isModernStyle && (
+          {isModernStyle && requiredBadge && (
             <div className={`${style.rendererEyebrow} ${style.noPrint}`}>
-              활동
               {requiredBadge}
             </div>
           )}
