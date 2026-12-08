@@ -117,6 +117,8 @@ export const runAlterAgent = async ({
         forceFinal: turn.forceFinal,
         pageNote: turn.pageNote,
         guidelines: turn.guidelines,
+        memory: turn.memory,
+        disabledHints: turn.disabledHints,
         temperature: provider.temperature,
         maxTokens: limits.maxTokens ?? provider.maxTokens,
         scriptedPlan: provider.scriptedPlan,
@@ -138,7 +140,14 @@ export const runAlterAgent = async ({
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
-    serverCtx: { ...ctx, mode: resolvedMode, skillGate, writeTurn: { issued: false } },
+    serverCtx: {
+      ...ctx,
+      mode: resolvedMode,
+      skillGate,
+      writeTurn: { issued: false },
+      // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
+      userMessage: String(input.message || ""),
+    },
     userMessage: input.message,
     history: input.history || [],
     guidelines: input.guidelines || "",

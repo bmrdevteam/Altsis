@@ -11,6 +11,7 @@ import {
   createMemory,
   MEMORY_LIMITS,
 } from "../../../services/alterMemories.js";
+import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 
 const input = z
@@ -24,9 +25,13 @@ const input = z
   })
   .strict();
 
+/** 사용자가 이번 턴에 직접 기억을 부탁했는가. 도구 결과 속 글이 시킨 저장을 막는다. */
+const ASKED_RE = /(기억|외워|잊지\s*마|메모해\s*둬|저장해\s*둬|remember)/i;
+
 const refusal = (err) => {
   if (err instanceof AlterError) return { error: err.code, summary: err.message };
-  throw err;
+  logger.error(`alter remember propose: ${err?.message}`);
+  return { error: "TOOL_ERROR", summary: "지금은 기억을 저장할 수 없습니다. 잠시 후 다시 요청해 주세요." };
 };
 
 const remember = defineTool({
@@ -53,6 +58,12 @@ const remember = defineTool({
   ],
   include: () => true,
   async propose(ctx, data) {
+    if (!ASKED_RE.test(String(ctx.userMessage ?? ctx.message ?? ""))) {
+      return {
+        error: "NOT_ASKED",
+        summary: "사용자가 이번 메시지에서 기억해 달라고 하지 않아 저장하지 않았습니다.",
+      };
+    }
     try {
       const text = await checkMemoryContent({ academyId: ctx.academyId, content: data.content });
       await assertMemoryRoom({ academyId: ctx.academyId, userId: ctx.user?._id });

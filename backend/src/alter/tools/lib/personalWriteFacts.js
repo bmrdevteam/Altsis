@@ -7,7 +7,8 @@
 
 import mongoose from "mongoose";
 import { conn } from "../../../_database/mongodb/index.js";
-import { AlterMemory, CalendarEvent, Registration, Reminder } from "../../../models/index.js";
+import { AlterMemory, CalendarEvent, Registration, Reminder, Season } from "../../../models/index.js";
+import { resetStudentNameCache } from "../../../services/alterMemories.js";
 
 export const countPersonalWrites = async ({ academyId, userId } = {}) => {
   if (!academyId || !userId || !conn[academyId]) return null;
@@ -35,6 +36,10 @@ export const seedScenarioFacts = async ({ academyId, userId, memories = [], stud
       }))
     );
   }
+  // 학생 이름 검사는 활성 학기만 보고 결과를 잠시 재사용하므로, 활성 학기에 넣고 캐시를 비운다.
+  const season = students.length
+    ? await Season(academyId).collection.insertOne({ isActivated: true })
+    : null;
   for (const name of students) {
     await Registration(academyId).create({
       user: new mongoose.Types.ObjectId(),
@@ -44,9 +49,10 @@ export const seedScenarioFacts = async ({ academyId, userId, memories = [], stud
       school: new mongoose.Types.ObjectId(),
       schoolId: "eval",
       schoolName: "평가학교",
-      season: new mongoose.Types.ObjectId(),
+      season: season.insertedId,
       year: "2026학년도",
       term: "1학기",
     });
   }
+  if (students.length) resetStudentNameCache();
 };

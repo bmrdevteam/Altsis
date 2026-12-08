@@ -86,6 +86,16 @@ it("서버가 거절한 이유를 그대로 알려 준다", async () => {
   expect(container.querySelector("[role=alert]")?.textContent).toContain("학생 이름이 든 내용");
 });
 
+it("저장은 됐는데 목록을 못 읽으면 저장 실패라고 하지 않는다", async () => {
+  await mount();
+  mockDb.R.mockRejectedValueOnce(new Error("network"));
+  await typeContent("2학년 국어 담당");
+  await click("저장");
+  expect(mockDb.C).toHaveBeenCalledTimes(1);
+  expect(container.querySelector("[role=status]")?.textContent).toBe("기억을 저장했습니다.");
+  expect(container.querySelector("[role=alert]")?.textContent).toContain("목록을 새로 불러오지 못했습니다");
+});
+
 it("모두 지우기는 확인한 뒤에만 보낸다", async () => {
   const confirm = jest.spyOn(window, "confirm");
   await mount();

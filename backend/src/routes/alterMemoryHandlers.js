@@ -5,6 +5,7 @@
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { logger } from "../log/logger.js";
 import {
+  assertMemoryAuthor,
   createMemory,
   deleteAllMemories,
   deleteMemory,
@@ -34,6 +35,7 @@ export const list = async (req, res) => {
 /** @route POST /ai/alter/memories  body: { content, kind }. 학교는 요청 값으로 받지 않는다. */
 export const create = async (req, res) => {
   try {
+    await assertMemoryAuthor({ academyId: req.user.academyId, user: req.user });
     const memory = await createMemory({
       academyId: req.user.academyId,
       user: req.user,
@@ -50,6 +52,7 @@ export const create = async (req, res) => {
 /** @route PUT /ai/alter/memories/:id  body: { content, kind } */
 export const update = async (req, res) => {
   try {
+    await assertMemoryAuthor({ academyId: req.user.academyId, user: req.user });
     const memory = await updateMemory({
       ...owner(req),
       id: req.params.id,

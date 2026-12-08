@@ -62,16 +62,23 @@ const MemorySettings = () => {
     setKind("context");
   };
 
+  // 저장은 됐는데 목록을 다시 못 읽은 경우를 저장 실패로 보이지 않게 나눈다(다시 눌러 중복 저장되는 것을 막는다).
   const run = async (action: () => Promise<unknown>, done: string, fallback: string) => {
     setBusy(true);
     setError("");
     setNotice("");
     try {
       await action();
-      await load();
-      setNotice(done);
     } catch (err) {
       setError(errorMessage(err, fallback));
+      setBusy(false);
+      return;
+    }
+    setNotice(done);
+    try {
+      await load();
+    } catch {
+      setError("목록을 새로 불러오지 못했습니다. 화면을 새로 고쳐 주세요.");
     } finally {
       setBusy(false);
     }
@@ -97,7 +104,10 @@ const MemorySettings = () => {
   const remove = (row: AlterMemory) => {
     if (!window.confirm("이 기억을 지울까요?")) return;
     void run(
-      () => database.D({ location: `ai/alter/memories/${row._id}` }),
+      async () => {
+        await database.D({ location: `ai/alter/memories/${row._id}` });
+        if (editing === row._id) reset();
+      },
       "기억을 지웠습니다.",
       "지우지 못했습니다."
     );
@@ -164,6 +174,7 @@ const MemorySettings = () => {
         <label className={style.routine_label}>
           내용
           <textarea
+            aria-describedby="memory-count"
             value={content}
             maxLength={MAX_CONTENT}
             onChange={(e) => setContent(e.target.value)}
@@ -171,8 +182,8 @@ const MemorySettings = () => {
             rows={3}
           />
         </label>
-        <p className={style.routine_help}>
-          {content.trim().length}/{MAX_CONTENT}자 · {rows.length}/{limit}개
+        <p id="memory-count" className={style.routine_help}>
+          {content.length}/{MAX_CONTENT}자 · {rows.length}/{limit}개
         </p>
         <div className={style.routine_actions}>
           <button
@@ -199,10 +210,20 @@ const MemorySettings = () => {
               {memoryKindLabel(row.kind)} · {memorySourceLabel(row.source)}
             </p>
             <div className={style.routine_actions}>
-              <button type="button" onClick={() => startEdit(row)} disabled={busy}>
+              <button
+                type="button"
+                onClick={() => startEdit(row)}
+                disabled={busy}
+                aria-label={`고치기: ${row.content}`}
+              >
                 고치기
               </button>
-              <button type="button" onClick={() => remove(row)} disabled={busy}>
+              <button
+                type="button"
+                onClick={() => remove(row)}
+                disabled={busy}
+                aria-label={`지우기: ${row.content}`}
+              >
                 지우기
               </button>
             </div>
