@@ -10,7 +10,7 @@ import { io, Socket } from "socket.io-client";
 import { TBoard } from "types/board";
 import { TAltForm } from "types/altForm";
 import { useAuth } from "contexts/authContext";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import useAPIv2 from "hooks/useAPIv2";
 import { isSchoolManager } from "utils/schoolManager";
 import { useAppPrefix } from "hooks/useAppPrefix";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -23,9 +23,11 @@ import AltFormBuilder from "./AltFormBuilder";
 import AltFormRenderer from "./AltFormRenderer";
 import AltSheetView from "./AltSheetView";
 import AltDocsView from "./AltDocsView";
-import AltAppView from "./altApp/AltAppView";
-import { altAppClient } from "./altApp/altAppClient";
 import BoardChatContainer from "./BoardChatContainer";
+import {
+  isBoardAppActivity,
+  withoutBoardAppActivities,
+} from "./boardAppVisibility";
 import style from "./altBoard.module.scss";
 import { markAllBoardChatRoomsRead } from "utils/markAllBoardChatRoomsRead";
 import {
@@ -130,9 +132,6 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
 
   // URL search params (only used in standalone mode)
   const urlFormId = embedded ? null : searchParams.get("form");
-  const urlAppId = embedded ? null : searchParams.get("app");
-  const [embeddedAppId, setEmbeddedAppId] = useState<string | null>(null);
-  const activeAppId = embedded ? embeddedAppId : urlAppId;
   const urlSheetId = embedded ? null : searchParams.get("sheet");
   const urlMode = embedded ? null : searchParams.get("mode");
   const urlApprovalRowId = embedded ? null : searchParams.get("approval");
@@ -143,9 +142,34 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const loadForms = () => {
     setIsLoading(true);
     AltFormAPI.RAltForms({ query: { board: board._id } })
-      .then(({ forms }) => {
-        setForms(forms);
+      .then(({ forms: loaded }) => {
+        const hiddenIds = new Set(
+          loaded.filter(isBoardAppActivity).map((form) => form._id)
+        );
+        setForms(withoutBoardAppActivities(loaded));
         setIsLoading(false);
+        if (embedded || hiddenIds.size === 0) return;
+        setSearchParams(
+          (prev) => {
+            const formId = prev.get("form");
+            const sheetId = prev.get("sheet");
+            const hidesForm = !!formId && hiddenIds.has(formId);
+            const hidesSheet = !!sheetId && hiddenIds.has(sheetId);
+            if (!hidesForm && !hidesSheet) return prev;
+            if (hidesForm) {
+              prev.delete("form");
+              prev.delete("mode");
+              prev.delete("row");
+            }
+            if (hidesSheet) {
+              prev.delete("sheet");
+              prev.delete("row");
+              prev.delete("edit");
+            }
+            return prev;
+          },
+          { replace: true }
+        );
       })
       .catch(() => {
         setForms([]);
@@ -290,6 +314,19 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     }
   }, [board._id, loadDocsUnread, loadPendingApprovals]);
 
+  // 예전 앱 주소(?app=)는 활동 목록으로 되돌린다. 기록은 지우지 않는다.
+  useEffect(() => {
+    if (embedded || !searchParams.has("app")) return;
+    setSearchParams(
+      (prev) => {
+        if (!prev.has("app")) return prev;
+        prev.delete("app");
+        return prev;
+      },
+      { replace: true }
+    );
+  }, [embedded, searchParams, setSearchParams]);
+
   // URL → State 동기화: ?form=<id>&mode=<respond|drafts|responses|edit> 처리
   useEffect(() => {
     if (isLoading || !urlFormId) return;
@@ -301,18 +338,6 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     }
 
     const targetForm = forms.find((f) => f._id === urlFormId);
-    if (targetForm?.kind === "app") {
-      setSearchParams(
-        (prev) => {
-          prev.delete("form");
-          prev.delete("mode");
-          prev.set("app", urlFormId);
-          return prev;
-        },
-        { replace: true }
-      );
-      return;
-    }
     if (targetForm) {
       if (
         urlMode === "respond" ||
@@ -551,32 +576,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     );
   }, [embedded, setSearchParams]);
 
-  // Form 클릭 핸들러
-  const handleOpenApp = (formId: string) => {
-    if (embedded) {
-      setEmbeddedAppId(formId);
-      return;
-    }
-    navigate(`/boards/${board._id}?app=${formId}#활동`);
-  };
-
-  const handleCreateApp = (input: { title: string; policyTemplate: string; template?: string }) => {
-    altAppClient
-      .create({
-        board: board._id,
-        title: input.title,
-        policyTemplate: input.policyTemplate,
-        ...(input.template ? { template: input.template } : {}),
-      })
-      .then(({ form }) => handleOpenApp(form._id))
-      .catch((error) => ALERT_ERROR(error));
-  };
-
   const handleFormClick = (form: TAltForm) => {
-    if (form.kind === "app") {
-      handleOpenApp(form._id);
-      return;
-    }
     if (canModifyForm(form)) {
       handleOpenBuilder(form._id);
     } else {
@@ -634,22 +634,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const renderActivityPanel = () => {
     let content: ReactNode;
 
-    if (activeAppId) {
-      content = (
-        <AltAppView
-          formId={activeAppId}
-          canManage={canManage}
-          user={currentUser}
-          onBack={() => {
-            if (embedded) {
-              setEmbeddedAppId(null);
-              return;
-            }
-            navigate(`/boards/${board._id}#활동`);
-          }}
-        />
-      );
-    } else if (builderFormId) {
+    if (builderFormId) {
       content = (
         <AltFormBuilder
           board={board}
@@ -727,7 +712,6 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
           onViewMyResponses={handleOpenMyResponses}
           onOpenSheet={handleOpenSheet}
           onCreateForm={() => handleOpenBuilder()}
-          onCreateApp={handleCreateApp}
           onRefresh={() => {
             loadForms();
             loadPendingApprovals();
