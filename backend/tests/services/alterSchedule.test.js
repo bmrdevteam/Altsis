@@ -355,6 +355,25 @@ describe("alter schedule runner", () => {
     });
     expect(ran).toEqual(["demo:s1"]);
   });
+
+  test("due processor stamps each claim with the time of that claim", async () => {
+    const claimedAt = [];
+    let remaining = 2;
+    await processDueAlterSchedules({
+      academies: [{ academyId: "demo" }],
+      claim: async (_academyId, now) => {
+        if (remaining === 0) return null;
+        remaining -= 1;
+        claimedAt.push(now.getTime());
+        return { _id: `s${remaining}`, nextRunAt: new Date(), claimToken: "t" };
+      },
+      runSlot: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      },
+    });
+    expect(claimedAt).toHaveLength(2);
+    expect(claimedAt[1] - claimedAt[0]).toBeGreaterThanOrEqual(20);
+  });
 });
 
 describe("alter schedule permissions and confirm", () => {

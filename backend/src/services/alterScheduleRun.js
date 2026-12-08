@@ -171,12 +171,16 @@ export const runClaimedSlot = async ({
 };
 
 export const processDueAlterSchedules = async (deps = {}) => {
-  const now = deps.now || new Date();
   const academies = deps.academies || [];
   const claim = deps.claim;
   const runSlot = deps.runSlot;
   const releaseMongo = deps.releaseMongo;
   if (!claim || !runSlot) throw new Error("schedule tick deps are required");
+
+  // 앞선 실행이 모델 응답을 기다리는 동안 시간이 흐른다. 묶음을 시작한 시각으로 잡으면
+  // 뒤쪽 예약의 점유 기한이 그만큼 줄어, 실행 중에 다른 서버가 같은 예약을 다시 잡을 수 있다.
+  // 그래서 잡을 때마다 그때의 시각을 쓴다. deps.now 는 테스트에서만 고정한다.
+  const claimTime = () => deps.now || new Date();
 
   for (const academy of academies) {
     const academyId = academy.academyId || academy;
@@ -184,7 +188,7 @@ export const processDueAlterSchedules = async (deps = {}) => {
     for (let n = 0; n < 20; n += 1) {
       let doc = null;
       try {
-        doc = await claim(academyId, now);
+        doc = await claim(academyId, claimTime());
         if (!doc) break;
         await runSlot({
           academyId,

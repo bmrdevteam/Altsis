@@ -28,12 +28,22 @@ import {
   registerEventReminder,
   syncAllToRedis,
 } from "./schedulerQueue.js";
+import { createNonOverlappingRunner } from "./nonOverlapping.js";
+
 let runAlterScheduleTick = () => Promise.resolve();
 
 /** index.js registers the due-schedule pass so this file does not import it. */
 export const setAlterScheduleTick = (fn) => {
   runAlterScheduleTick = typeof fn === "function" ? fn : () => Promise.resolve();
 };
+
+// Alter 예약 실행은 모델 응답을 기다린다. 알림·리마인더 틱과 함께 기다리면
+// 그동안 다음 틱이 건너뛰어져 알림이 밀리므로 따로 돌린다.
+// 앞선 실행이 남아 있으면 이번 분은 건너뛰고, 기한이 된 예약은 다음 분에 다시 잡힌다.
+const kickAlterScheduleTick = createNonOverlappingRunner(
+  () => runAlterScheduleTick(),
+  (err) => logger.error(`processDueAlterSchedules failed: ${err.message}`)
+);
 
 const NOTIFICATIONS_KEY = "scheduler:notifications";
 const REMINDERS_KEY = "scheduler:reminders";
@@ -452,19 +462,14 @@ export const initializeScheduler = async () => {
 
   // 매분 실행: Redis Sorted Set에서 도래한 항목만 처리
   cron.schedule("* * * * *", async () => {
+    kickAlterScheduleTick();
     if (schedulerTickRunning) {
       logger.warn("Scheduler tick skipped: previous tick still running");
       return;
     }
     schedulerTickRunning = true;
     try {
-      await Promise.all([
-        processNotifications(),
-        processReminders(),
-        Promise.resolve(runAlterScheduleTick()).catch((err) => {
-          logger.error(`processDueAlterSchedules failed: ${err.message}`);
-        }),
-      ]);
+      await Promise.all([processNotifications(), processReminders()]);
     } finally {
       schedulerTickRunning = false;
     }
