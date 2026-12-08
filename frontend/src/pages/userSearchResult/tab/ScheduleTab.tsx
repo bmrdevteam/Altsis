@@ -10,7 +10,7 @@ const ScheduleTab = (props: Props) => {
     ? `${props.user.userName} · 일정`
     : "조회 대상 일정";
   return (
-    <div style={{ backgroundColor: "white" }}>
+    <div style={{ backgroundColor: "var(--background-color)" }}>
       <Calendar
         key={props.user._id}
         userId={props.user._id}

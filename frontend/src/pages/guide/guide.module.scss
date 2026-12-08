@@ -150,3 +150,35 @@
     border-bottom: var(--border-default);
   }
 }
+
+/* 새 디자인 스타일(베타): 목차를 설정 화면 왼쪽 메뉴와 맞춘다 */
+:global(:root[data-style="modern"]) {
+  .toc {
+    background-color: var(--background-color);
+  }
+
+  .toc_home,
+  .toc_section_btn,
+  .toc_item {
+    border-radius: 10px;
+
+    &:hover {
+      background-color: var(--row-hover-bg, var(--component-hover-color));
+    }
+  }
+
+  .toc_home_active,
+  .toc_active,
+  .toc_active:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--primary-color) 10%,
+      var(--background-color)
+    );
+    color: var(--primary-color);
+  }
+
+  .body {
+    padding: 28px 40px 56px;
+  }
+}
