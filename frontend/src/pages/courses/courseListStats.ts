@@ -47,16 +47,3 @@ export const buildCourseListStats = (
     daysToSeasonEnd,
   };
 };
-
-/** First subject (교과) of a course, used for the subject chips. */
-export const courseMainSubject = (course: any): string =>
-  (Array.isArray(course?.subject) && course.subject[0]) || "기타";
-
-export const countBySubject = (courses: any[]) => {
-  const counts = new Map<string, number>();
-  (Array.isArray(courses) ? courses : []).forEach((course) => {
-    const key = courseMainSubject(course);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  });
-  return Array.from(counts, ([subject, count]) => ({ subject, count }));
-};

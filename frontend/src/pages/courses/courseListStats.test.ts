@@ -1,8 +1,4 @@
-import {
-  buildCourseListStats,
-  countBySubject,
-  isCourseFull,
-} from "./courseListStats";
+import { buildCourseListStats, isCourseFull } from "./courseListStats";
 
 const courses = [
   {
@@ -45,16 +41,5 @@ describe("buildCourseListStats", () => {
 
   it("treats no limit as never full", () => {
     expect(isCourseFull({ count: 3, limit: 0 })).toBe(false);
-  });
-});
-
-describe("countBySubject", () => {
-  it("groups by the first subject", () => {
-    expect(countBySubject(courses)).toEqual([
-      { subject: "과학", count: 1 },
-      { subject: "예술", count: 1 },
-      { subject: "국어", count: 1 },
-      { subject: "기타", count: 1 },
-    ]);
   });
 });
