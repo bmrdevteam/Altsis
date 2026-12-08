@@ -292,6 +292,9 @@ const isFieldAnswered = (field: TAltFormField, value: any): boolean => {
   }
 };
 
+/** 목차의 내 응답 묶음에 처음 보여 줄 제출본 수 */
+const OUTLINE_SUBMITTED_LIMIT = 3;
+
 const formatMonthDay = (raw?: string) =>
   raw
     ? new Date(raw).toLocaleDateString("ko-KR", {
@@ -384,6 +387,7 @@ const AltFormRenderer = ({
   const [data, setData] = useState<Record<string, any>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
+  const [showAllSubmitted, setShowAllSubmitted] = useState(false);
   const [reuseDroppedNotice, setReuseDroppedNotice] = useState<string | null>(
     null
   );
@@ -3194,10 +3198,11 @@ const AltFormRenderer = ({
     active: boolean;
     onClick: () => void;
   };
-  const outlineResponses: TOutlineResponse[] = [];
+  const outlineSubmitted: TOutlineResponse[] = [];
+  const outlineWriting: TOutlineResponse[] = [];
   if (canShowSubmitted) {
     submittedRows.forEach((row, i) => {
-      outlineResponses.push({
+      outlineSubmitted.push({
         key: `submitted-${row._id ?? i}`,
         label: `${formatMonthDay(row._submittedAt)} 제출`,
         tag: "제출",
@@ -3209,7 +3214,7 @@ const AltFormRenderer = ({
   }
   inProgressItems.forEach((item, i) => {
     const active = isComposeMode && reviewIndex === i;
-    outlineResponses.push({
+    outlineWriting.push({
       key: item.kind === "local" ? "local" : `draft-${item.row._id ?? i}`,
       label:
         item.kind === "local"
@@ -3221,6 +3226,44 @@ const AltFormRenderer = ({
       onClick: () => openWriteSlot(i),
     });
   });
+
+  // 제출본이 많으면 최근 몇 개만 보이고 나머지는 더 보기로 (지금 보는 것은 늘 보임)
+  const visibleSubmitted = showAllSubmitted
+    ? outlineSubmitted
+    : outlineSubmitted.filter(
+        (item, i) => i < OUTLINE_SUBMITTED_LIMIT || item.active
+      );
+  const hiddenSubmittedCount =
+    outlineSubmitted.length - visibleSubmitted.length;
+  const canCollapseSubmitted =
+    showAllSubmitted && outlineSubmitted.length > OUTLINE_SUBMITTED_LIMIT;
+
+  const renderResponseItem = (item: TOutlineResponse) => (
+    <button
+      key={item.key}
+      type="button"
+      className={`${style.builderOutlineItem} ${
+        item.active ? style.builderOutlineItemActive : ""
+      }`}
+      aria-current={item.active ? "true" : undefined}
+      onClick={item.onClick}
+    >
+      <span className={style.builderOutlineLabel}>{item.label}</span>
+      {item.tag && (
+        <span
+          className={`${style.outlineTag} ${
+            item.tagKind === "done"
+              ? style.outlineTagDone
+              : item.tagKind === "writing"
+                ? style.outlineTagWriting
+                : ""
+          }`}
+        >
+          {item.tag}
+        </span>
+      )}
+    </button>
+  );
 
   const goQuestion = (fieldId: string) => {
     setActiveQuestionId(fieldId);
@@ -3234,35 +3277,22 @@ const AltFormRenderer = ({
       className={`${style.rendererOutline} ${style.noPrint}`}
       aria-label="응답 목차"
     >
-      {outlineResponses.length > 1 && (
+      {outlineSubmitted.length + outlineWriting.length > 1 && (
         <div className={style.rendererOutlineGroup}>
           <div className={style.builderOutlineHeading}>내 응답</div>
-          {outlineResponses.map((item) => (
+          {visibleSubmitted.map(renderResponseItem)}
+          {(hiddenSubmittedCount > 0 || canCollapseSubmitted) && (
             <button
-              key={item.key}
               type="button"
-              className={`${style.builderOutlineItem} ${
-                item.active ? style.builderOutlineItemActive : ""
-              }`}
-              aria-current={item.active ? "true" : undefined}
-              onClick={item.onClick}
+              className={style.outlineMoreBtn}
+              onClick={() => setShowAllSubmitted((v) => !v)}
             >
-              <span className={style.builderOutlineLabel}>{item.label}</span>
-              {item.tag && (
-                <span
-                  className={`${style.outlineTag} ${
-                    item.tagKind === "done"
-                      ? style.outlineTagDone
-                      : item.tagKind === "writing"
-                        ? style.outlineTagWriting
-                        : ""
-                  }`}
-                >
-                  {item.tag}
-                </span>
-              )}
+              {hiddenSubmittedCount > 0
+                ? `제출본 ${hiddenSubmittedCount}개 더 보기`
+                : "접기"}
             </button>
-          ))}
+          )}
+          {outlineWriting.map(renderResponseItem)}
         </div>
       )}
       {questionFields.length > 0 && (

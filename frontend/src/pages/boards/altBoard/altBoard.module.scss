@@ -7653,6 +7653,25 @@ tbody tr:hover .actionCell {
     display: none;
   }
 
+  .outlineMoreBtn {
+    align-self: flex-start;
+    margin: 0 0 2px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-color-2);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--row-hover-bg);
+      color: var(--text-color-1);
+    }
+  }
+
   .outlineTag {
     flex-shrink: 0;
     padding: 1px 7px;
