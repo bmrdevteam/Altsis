@@ -7306,3 +7306,39 @@ tbody tr:hover .actionCell {
     }
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 활동 작성·응답 보기 ───
+ * 본문 옆에 따로 떠 있던 작업 막대(제출·임시 저장·삭제)를 없애고,
+ * 안내 띠 안 오른쪽 버튼을 쓴다. 버튼이 있는 띠는 스크롤해도 위에 붙어 있다. */
+:global(:root[data-style="modern"]) {
+  @media (min-width: 901px) {
+    .rendererStack {
+      grid-template-columns: minmax(0, 880px);
+      max-width: calc(880px + 32px);
+    }
+
+    .formActionRail {
+      display: none;
+    }
+
+    .rendererStack .hideWhenRail,
+    .rendererWithRail .hideWhenRail {
+      display: flex;
+    }
+  }
+
+  .readonlyBanner {
+    padding: 12px 14px 12px 18px;
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+    box-shadow: none;
+  }
+
+  .readonlyBanner:has(.reviewBannerActions) {
+    position: sticky;
+    top: 12px;
+    z-index: 5;
+    box-shadow: var(--component-box-shadow);
+  }
+}
