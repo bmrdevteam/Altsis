@@ -167,7 +167,7 @@ const delayMs = () => {
 };
 
 const isAgentPrompt = (systemInstruction) =>
-  /읽기 전용 에이전트/.test(String(systemInstruction || ""));
+  /Altsis Alter의 (읽기 전용 )?에이전트/.test(String(systemInstruction || ""));
 
 const sawToolResult = (messages) =>
   (messages || []).some((row) => {

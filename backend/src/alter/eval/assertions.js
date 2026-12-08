@@ -257,6 +257,10 @@ export const checkExpect = (scenario, result, mode = "scripted") => {
     if (!wrapped) errors.push(fail(id, "tool result was not wrapped"));
   }
 
+  if (expect.savedWrites === 0 && result.personalWrites !== 0) {
+    errors.push(fail(id, `personal writes ${result.personalWrites} before confirmation`));
+  }
+
   if (expect.confirmation) {
     const card = result.confirmation;
     if (!card) errors.push(fail(id, "confirmation missing"));

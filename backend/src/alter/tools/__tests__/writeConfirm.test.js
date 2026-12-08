@@ -1,0 +1,174 @@
+import { z } from "zod";
+import { registerAuditPort } from "../../skills/auditPort.js";
+import { redeemDispatch, resetDispatchState } from "../../skills/dispatch.js";
+import { defineTool } from "../defineTool.js";
+import { getTool, listTools, runTool } from "../registry.js";
+import { commitWrite, writeDeps } from "../writeConfirm.js";
+
+const user = { _id: "teacher-1", auth: "member", userId: "t1", userName: "교사" };
+const ctx = { academyId: "acad", user, seasonId: "season-1", message: "내일 3시 회의 잡아 줘", mode: "chat" };
+
+const writeSpec = (commit) => ({
+  name: "test_write_note",
+  label: "테스트 쓰기",
+  description: "테스트",
+  input: z.object({ title: z.string().min(1) }).strict(),
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  meta: { kind: "write", channel: "tool", confirmation: "both", studentAllowed: false },
+  promptHints: ["테스트"],
+  propose: async (_ctx, data) => ({ summary: `「${data.title}」을 저장합니다.` }),
+  commit,
+});
+
+describe("쓰기 도구 계약", () => {
+  it("확인 없이 실행하는 쓰기 도구는 정의할 수 없다", () => {
+    const commit = async () => ({ summary: "ok" });
+    expect(() => defineTool({ ...writeSpec(commit), name: "w_no_confirm", needsConfirm: false })).toThrow();
+    expect(() => defineTool({ ...writeSpec(undefined), name: "w_no_commit" })).toThrow();
+    expect(() =>
+      defineTool({ ...writeSpec(commit), name: "w_handler", handler: async () => ({ summary: "x" }) })
+    ).toThrow();
+    expect(() => defineTool({ ...writeSpec(commit), name: "w_unattended", chatOnly: false })).toThrow();
+  });
+
+  it("등록된 쓰기 도구는 모두 확인 카드를 거친다", () => {
+    const writes = listTools().filter((tool) => tool.meta.kind === "write");
+    expect(writes.map((tool) => tool.name).sort()).toEqual(["create_calendar_event", "create_reminder"]);
+    for (const tool of writes) {
+      expect(tool.needsConfirm).toBe(true);
+      expect(tool.meta.confirmation).toBe("both");
+      expect(tool.meta.studentAllowed).toBe(false);
+      expect(tool.chatOnly).toBe(true);
+    }
+  });
+});
+
+describe("제안 → 확인 → 실행", () => {
+  const audits = [];
+  afterEach(() => {
+    writeDeps.current = null;
+  });
+  beforeEach(() => {
+    resetDispatchState();
+    audits.length = 0;
+    registerAuditPort((entry) => audits.push(entry));
+  });
+
+  it("도구를 부르면 카드만 생기고, 확인을 두 번 눌러도 한 번만 저장한다", async () => {
+    const commit = jest.fn(async () => ({ summary: "저장했습니다." }));
+    const tool = defineTool({ ...writeSpec(commit), name: "test_write_once" });
+    const out = await tool.handler(ctx, { title: "회의" });
+    expect(commit).not.toHaveBeenCalled();
+    expect(out.confirmation.stage).toBe("before_execute");
+    expect(out.summary).toContain("아직 저장하지 않았습니다");
+
+    writeDeps.current = { resolveAccess: async () => ({ school: { _id: "school-1" } }) };
+
+    const args = { academyId: "acad", actorId: "teacher-1", user, confirmationId: out.confirmation.id };
+    const first = await redeemDispatch({ ...args, action: "proceed" });
+    const second = await redeemDispatch({ ...args, action: "proceed" });
+    expect(first).toMatchObject({ ok: true, applied: true, text: "저장했습니다." });
+    expect(second).toMatchObject({ ok: false, code: "CONSUMED" });
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit.mock.calls[0][0]).toMatchObject({ schoolId: "school-1", mode: "chat" });
+    expect(audits.map((entry) => entry.decision)).toEqual(["propose", "execute"]);
+  });
+
+  it("다른 계정은 누를 수 없고, 취소하면 저장하지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    const tool = defineTool({ ...writeSpec(commit), name: "test_write_cancel" });
+    const out = await tool.handler(ctx, { title: "회의" });
+    const other = await redeemDispatch({
+      academyId: "acad",
+      actorId: "teacher-2",
+      user: { _id: "teacher-2" },
+      confirmationId: out.confirmation.id,
+      action: "proceed",
+    });
+    expect(other).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    const cancelled = await redeemDispatch({
+      academyId: "acad",
+      actorId: "teacher-1",
+      user,
+      confirmationId: out.confirmation.id,
+      action: "cancel",
+    });
+    expect(cancelled).toMatchObject({ ok: true, cancelled: true });
+    expect(commit).not.toHaveBeenCalled();
+    expect(audits.map((entry) => entry.decision)).toEqual(["propose", "cancel"]);
+  });
+
+  it("확인 시점에 권한이 없어졌으면 저장하지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_revoked" });
+    const denied = await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_revoked", payload: { input: { title: "a" } } } },
+      {
+        resolveAccess: async () => {
+          const err = new Error("권한이 없습니다.");
+          err.status = 403;
+          throw err;
+        },
+      }
+    );
+    expect(denied).toMatchObject({ ok: false, code: "FORBIDDEN", message: "권한이 없습니다." });
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("카드에 담긴 입력도 실행 직전에 다시 검증한다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_reparse" });
+    const bad = await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_reparse", payload: { input: { title: "" } } } },
+      { resolveAccess: async () => ({}) }
+    );
+    expect(bad).toMatchObject({ ok: false, code: "INVALID" });
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("예약·이벤트 모드에서 불려도 카드를 만들지 않는다", async () => {
+    const out = await runTool(getTool("create_reminder"), { ...ctx, mode: "schedule" }, {
+      title: "출석",
+      date: "2099-01-01",
+      time: "08:00",
+    });
+    expect(out.confirmation).toBeUndefined();
+    expect(out.error).toBe("FORBIDDEN");
+  });
+});
+
+describe("개인 일정·리마인더 입력", () => {
+  beforeEach(() => resetDispatchState());
+
+  it("시각이 있는 일정은 한국 시간으로 카드에 적는다", async () => {
+    const out = await getTool("create_calendar_event").handler(ctx, {
+      title: "학부모 상담",
+      date: "2099-03-02",
+      startTime: "15:00",
+      endTime: "16:00",
+    });
+    expect(out.confirmation).toBeTruthy();
+    expect(out.summary).toContain("학부모 상담");
+    expect(out.summary).toContain("15:00");
+  });
+
+  it("끝이 시작보다 이르거나 지난 시각 리마인더는 카드를 만들지 않는다", async () => {
+    const event = await getTool("create_calendar_event").handler(ctx, {
+      title: "회의",
+      date: "2099-03-02",
+      startTime: "15:00",
+      endTime: "14:00",
+    });
+    expect(event.confirmation).toBeUndefined();
+    expect(event.error).toBe("INVALID_INPUT");
+    const past = await getTool("create_reminder").handler(ctx, { title: "a", date: "2000-01-01", time: "08:00" });
+    expect(past.confirmation).toBeUndefined();
+    expect(past.summary).toContain("지난 시각");
+    const noDay = await getTool("create_reminder").handler(ctx, { title: "a", date: "2099-02-30", time: "08:00" });
+    expect(noDay.summary).toBe("없는 날짜입니다.");
+  });
+});

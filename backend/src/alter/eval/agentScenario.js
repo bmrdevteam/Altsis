@@ -8,6 +8,7 @@ import { runSkillAgent } from "../runners/skill/run.js";
 import { listSkills, selectSkill } from "../skills/registry.js";
 import { SCRIPTED_AGENT_API_KEY } from "../../services/alterAgentScriptedProvider.js";
 import { readFixtureTodoFacts } from "../tools/lib/fixtureTodoFacts.js";
+import { countPersonalWrites } from "../tools/lib/personalWriteFacts.js";
 import { EVAL_ACADEMY } from "./mongo.js";
 
 const academyFor = (override) => ({
@@ -99,7 +100,12 @@ const runAgent = async (scenario, people, academy, options) => {
     }
     throw err;
   }
+  const personalWrites = await countPersonalWrites({
+    academyId: EVAL_ACADEMY,
+    userId: people.user._id,
+  }).catch(() => null);
   return {
+    personalWrites,
     text: result.text || "",
     toolNames: result.toolNames || [],
     toolSteps: result.toolSteps || 0,
@@ -175,6 +181,7 @@ export const runAgentScenario = async (scenario, options = {}) => {
     scenario,
     people,
     {
+      personalWrites: agent.personalWrites ?? null,
       text: agent.text || "",
       toolNames: agent.toolNames || patch?.runs?.at?.(-1)?.toolNames || [],
       toolSteps: agent.toolSteps || 0,

@@ -88,6 +88,8 @@ describe("native tool calling", () => {
       "function",
       "function",
       "function",
+      "function",
+      "function",
     ]);
     expect(body.tools.map((tool) => tool.function.name)).toEqual([
       "get_my_todos",
@@ -100,6 +102,8 @@ describe("native tool calling", () => {
       "get_form_submission_status",
       "get_calendar",
       "get_my_courses",
+      "create_calendar_event",
+      "create_reminder",
     ]);
     expect(body.tools[0].function.parameters.properties.userId).toBeUndefined();
     expect(result.toolCalls).toEqual([
@@ -201,6 +205,8 @@ describe("native tool calling", () => {
       "get_form_submission_status",
       "get_calendar",
       "get_my_courses",
+      "create_calendar_event",
+      "create_reminder",
     ]);
     expect(body.tools[0].input_schema.properties.academyId).toBeUndefined();
     expect(result.text).toBe("둘 다 확인합니다.");
@@ -305,6 +311,8 @@ describe("native tool calling", () => {
       "get_form_submission_status",
       "get_calendar",
       "get_my_courses",
+      "create_calendar_event",
+      "create_reminder",
     ]);
     expect(openaiBody.tool_choice).toBe("none");
     expect(openaiBody.messages.some((message) => message.role === "tool")).toBe(true);
@@ -350,6 +358,8 @@ describe("native tool calling", () => {
       "get_form_submission_status",
       "get_calendar",
       "get_my_courses",
+      "create_calendar_event",
+      "create_reminder",
     ]);
     expect(anthropicBody.tool_choice).toEqual({ type: "none" });
     const toolResult = anthropicBody.messages.find(

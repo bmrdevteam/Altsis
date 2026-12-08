@@ -17,6 +17,7 @@ import {
   registerStandaloneReminder,
   removeStandaloneReminder,
 } from "../services/schedulerQueue.js";
+import { createPersonalReminder } from "../services/personalPlannerWrites.js";
 
 /**
  * 반복 일정의 인스턴스 생성 (24시간 이내)
@@ -147,21 +148,13 @@ export const create = async (req, res) => {
       }
     }
 
-    const reminderTime = new Date(req.body.reminderTime);
-
-    const reminder = await Reminder(req.user.academyId).create({
-      user: req.user._id,
-      userId: req.user.userId,
-      userName: req.user.userName,
+    const reminder = await createPersonalReminder({
+      academyId: req.user.academyId,
+      user: req.user,
       title: req.body.title,
       memo: req.body.memo || "",
-      reminderTime,
+      reminderTime: new Date(req.body.reminderTime),
     });
-
-    // 등록 시점에는 알림을 보내지 않음. 스케줄러가 리마인더 시각에 1회만 발송.
-    registerStandaloneReminder(req.user.academyId, reminder).catch((err) =>
-      logger.error(`Failed to register standalone reminder: ${err.message}`)
-    );
 
     return res.status(200).send({ reminder });
   } catch (err) {

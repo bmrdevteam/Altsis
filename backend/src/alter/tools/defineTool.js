@@ -5,6 +5,7 @@
 
 import { expandActorRoles, resolveSkillMeta } from "../core/skillMeta.js";
 import { fenceArguments, jsonSchemaFromZod } from "./schema.js";
+import { proposeWrite, registerWriteTool } from "./writeConfirm.js";
 
 const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
 
@@ -20,8 +21,14 @@ const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   promptHints: string[],
  *   disabledHint?: string | ((deps: object) => string),
  *   include?: (deps: object) => boolean,
- *   handler: (ctx: object, input: object) => Promise<object>,
+ *   handler?: (ctx: object, input: object) => Promise<object>,
+ *   needsConfirm?: boolean,
+ *   propose?: (ctx: object, input: object) => Promise<{ summary: string, error?: string }>,
+ *   commit?: (ctx: object, input: object) => Promise<{ summary: string }>,
  * }} spec
+ *
+ * 저장하는 도구(meta.kind "write")는 handler를 직접 두지 않는다. propose는 카드 문구만 만들고,
+ * commit은 사용자가 확인 카드를 누른 뒤에만 불린다.
  */
 export const defineTool = (spec) => {
   if (!NAME_RE.test(String(spec?.name || ""))) {
@@ -62,7 +69,21 @@ export const defineTool = (spec) => {
     requiredRoles: extra.requiredRoles || expandActorRoles(roles),
     studentAllowed: extra.studentAllowed ?? roles.includes("student"),
   });
-  return {
+  const writes = meta.kind === "write";
+  if (writes) {
+    if (spec.needsConfirm !== true || typeof spec.commit !== "function" || typeof spec.propose !== "function") {
+      throw new Error(`${spec.name} 쓰기 도구는 needsConfirm, propose, commit 이 있어야 합니다.`);
+    }
+    if (spec.handler) {
+      throw new Error(`${spec.name} 쓰기 도구는 handler 를 직접 두지 않습니다.`);
+    }
+    if (readOnly || effect !== "write" || spec.chatOnly !== true) {
+      throw new Error(`${spec.name} 쓰기 도구는 readOnly false, effect write, chatOnly 여야 합니다.`);
+    }
+  } else if (typeof spec.handler !== "function") {
+    throw new Error(`${spec.name} 에 handler 가 없습니다.`);
+  }
+  const tool = {
     name: spec.name,
     label: spec.label || "",
     description: String(spec.description || ""),
@@ -76,8 +97,13 @@ export const defineTool = (spec) => {
     promptHints,
     disabledHint: spec.disabledHint,
     include: typeof spec.include === "function" ? spec.include : () => true,
-    handler: spec.handler,
+    needsConfirm: writes,
+    propose: writes ? spec.propose : undefined,
+    commit: writes ? spec.commit : undefined,
+    handler: writes ? (ctx, input) => proposeWrite(tool, ctx, input) : spec.handler,
     parameters,
     arguments: fenceArguments(parameters),
   };
+  if (writes) registerWriteTool(tool);
+  return tool;
 };
