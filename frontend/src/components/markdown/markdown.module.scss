@@ -2756,3 +2756,11 @@
   color: var(--accent-3);
   flex-shrink: 0;
 }
+
+/* 새 디자인 스타일(베타): 편집기 본문은 카드 색(밝은 테마에서 흰색)으로 둔다.
+ * 따뜻한 테마처럼 페이지 바탕이 미색인 테마에서도 문서 종이가 희게 보이게,
+ * 편집기와 읽기 전용 보기(팝업 등) 안에서만 바탕색 변수를 카드 색으로 바꾼다. */
+:global(:root[data-style="modern"]) .editor,
+:global(:root[data-style="modern"]) .tiptapReadonly {
+  --background-color: var(--card-bg);
+}

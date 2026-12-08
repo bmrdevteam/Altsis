@@ -744,9 +744,10 @@
   }
 }
 
-/* ─── 새 디자인 스타일(베타): 검색·칩·정렬을 한 줄로 ─── */
+/* ─── 새 디자인 스타일(베타): 검색·칩·정렬을 한 줄로 ───
+ * 검색 줄 구조가 다른 필터(활동 기록의 응답 보기)는 stacked로 빼서 위아래로 둔다. */
 :global(:root[data-style="modern"]) {
-  .activityFilterBlock {
+  .activityFilterBlock:not(.activityFilterBlockStacked) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
