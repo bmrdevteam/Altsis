@@ -472,7 +472,12 @@ function WeeklyView(props: Props) {
                   ) ?? [];
 
               return (
-                <div key={`allday-${idx}`} className={style.dayEventsColumn}>
+                <div
+                  key={`allday-${idx}`}
+                  className={`${style.dayEventsColumn} ${
+                    dateText === todayString ? style.todayAllday : ""
+                  }`}
+                >
                   {allDaySpans.maxLanes > 0 && (
                     <div
                       style={{
