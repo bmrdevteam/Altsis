@@ -298,7 +298,8 @@ const rememberOpenAINoneEffort = (model) => {
 export const openaiUsesCompletionTokens = (model) => {
   const id = String(model || "");
   if (/^gpt-4/i.test(id) || /^chatgpt/i.test(id)) return false;
-  return /^(gpt-5|o[1-9])/i.test(id);
+  // gpt-6 이후도 추론 모델이다. 빠뜨리면 max_tokens·temperature로 보내 400을 두 번 겪는다.
+  return /^(gpt-[5-9]|o[1-9])/i.test(id);
 };
 
 /**
@@ -535,15 +536,19 @@ const openaiPostCompletions = async (apiKey, body, timeoutMs) => {
     return response;
   };
 
-  try {
-    return await send(body);
-  } catch (err) {
-    const retried = openaiBodyForUnsupportedParams(body, err);
-    if (!retried) throw err;
-    if (retried.reasoning_effort === "none" && body.reasoning_effort !== "none") {
-      rememberOpenAINoneEffort(body.model);
+  // 400 안내에 맞춰 본문을 고쳐 두 번까지 다시 보낸다(예: low → none → 필드 없음).
+  let current = body;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await send(current);
+    } catch (err) {
+      const retried = attempt < 2 ? openaiBodyForUnsupportedParams(current, err) : null;
+      if (!retried) throw err;
+      if (retried.reasoning_effort === "none" && current.reasoning_effort !== "none") {
+        rememberOpenAINoneEffort(body.model);
+      }
+      current = retried;
     }
-    return send(retried);
   }
 };
 

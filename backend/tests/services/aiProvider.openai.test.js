@@ -217,6 +217,49 @@ describe("openai GPT-5 / o-series Chat Completions params", () => {
     ).toBeNull();
   });
 
+  test("gpt-6 models get the reasoning body and reach a tool answer after the none-effort 400", async () => {
+    expect(openaiUsesCompletionTokens("gpt-6-luna")).toBe(true);
+    const realFetch = global.fetch;
+    const bodies = [];
+    global.fetch = jest.fn(async (_url, options) => {
+      const body = JSON.parse(options.body);
+      bodies.push(body);
+      if (body.reasoning_effort !== "none") {
+        return jsonResponse(
+          {
+            error: {
+              message:
+                "Function tools with reasoning_effort are not supported for gpt-6-luna in /v1/chat/completions. To use function tools, use /v1/responses or set reasoning_effort to 'none'.",
+            },
+          },
+          400
+        );
+      }
+      return jsonResponse({
+        choices: [{ message: { role: "assistant", content: "ok" } }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      });
+    });
+    try {
+      const out = await generateText({
+        provider: "openai",
+        apiKey: "sk-test",
+        model: "gpt-6-luna",
+        messages: [{ role: "user", content: "오늘 조퇴 기안" }],
+        temperature: 0.2,
+        maxTokens: 512,
+        tools: [SAMPLE_TOOL],
+      });
+      expect(out.text).toBe("ok");
+      expect(bodies[0].max_tokens).toBeUndefined();
+      expect(bodies[0].temperature).toBeUndefined();
+      expect(bodies.at(-1).reasoning_effort).toBe("none");
+    } finally {
+      global.fetch = realFetch;
+      resetOpenAINoneReasoningEffortCache();
+    }
+  });
+
   test("caches a model after the none-effort 400 so the next tool call does not retry", async () => {
     const realFetch = global.fetch;
     const bodies = [];
