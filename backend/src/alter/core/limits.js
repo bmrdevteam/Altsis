@@ -32,6 +32,10 @@ export const WEB_SEARCH_DAILY_LIMIT = 20;
 /** One search should finish well under this. Empty incomplete calls must not pass. */
 export const WEB_SEARCH_TOKEN_BUDGET = 15000;
 export const WEB_SEARCH_MAX_OUTPUT = 4096;
+// 바깥 호출에는 끝을 둔다. 정해 두지 않으면 응답이 멎을 때 실행이 몇 분씩 붙잡히고,
+// 예약 실행은 그사이 점유 기한을 넘길 수 있다.
+export const WEB_SEARCH_TIMEOUT_MS = 60_000;
+export const IMAGE_TIMEOUT_MS = 120_000;
 export const IMAGE_DAILY_LIMIT = 10;
 export const IMAGE_PROMPT_MAX = 500;
 export const IMAGE_BYTES_MAX = 4 * 1024 * 1024;

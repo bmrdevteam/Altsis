@@ -4,8 +4,8 @@
  * header and are not copied into errors or logs.
  */
 
-import { IMAGE_BYTES_MAX, IMAGE_SIZE } from "../core/limits.js";
-import { isScriptedDemoKey } from "./scripted.js";
+import { IMAGE_BYTES_MAX, IMAGE_SIZE, IMAGE_TIMEOUT_MS } from "../core/limits.js";
+import { isScriptedDemoKey, scriptedStandInAllowed } from "./scripted.js";
 import { normalizeUsage } from "./usage.js";
 
 export const SCRIPTED_IMAGE_URL = "https://example.com/generated/chart.png";
@@ -52,6 +52,7 @@ const postJson = async (fetchImpl, url, { headers, body }) => {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
   });
   const text = await response.text();
   let json = null;
@@ -149,9 +150,10 @@ export const runProviderImage = async ({
   fetchImpl = fetch,
 } = {}) => {
   const caption = clip(alt || prompt, 80) || SCRIPTED_IMAGE_ALT;
-  if (isScriptedDemoKey(apiKey) || provider === "scripted" || !apiKey) {
+  if (scriptedStandInAllowed({ apiKey, provider })) {
     return scriptedImage(caption);
   }
+  if (!apiKey || isScriptedDemoKey(apiKey)) return failed();
   const generate = GENERATORS[String(provider || "").trim()];
   if (!generate) return failed("UNSUPPORTED");
   try {

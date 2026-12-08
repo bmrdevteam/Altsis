@@ -28,6 +28,31 @@ describe("provider image generation", () => {
     expect(result.usage.totalTokens).toBe(20);
   });
 
+  test("production never answers with the scripted stand-in", async () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      for (const apiKey of ["scripted-local-dev", "", undefined]) {
+        let called = false;
+        const result = await runProviderImage({
+          provider: "openai",
+          apiKey,
+          prompt: "막대 차트",
+          fetchImpl: async () => {
+            called = true;
+            return jsonResponse({});
+          },
+        });
+        expect(called).toBe(false);
+        expect(result.ok).toBe(false);
+        expect(result.scripted).toBeUndefined();
+        expect(result.url).toBeUndefined();
+      }
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+  });
+
   test("openai stores bytes, gemini reads inline data, and anthropic is unsupported", async () => {
     const seen = [];
     const fetchImpl = async (url, init) => {
@@ -153,6 +178,24 @@ describe("provider image generation", () => {
       expect(packed).not.toContain("010-1234-5678");
       expect(packed).not.toContain("upstream");
       expect(packed).not.toContain("no access");
+    }
+  });
+
+  test("every provider request carries a time limit and a timeout ends as a failure", async () => {
+    for (const provider of ["openai", "gemini"]) {
+      let signal;
+      const result = await runProviderImage({
+        provider,
+        apiKey: "sk-test-secret-value",
+        prompt: "막대 차트",
+        fetchImpl: async (_url, init) => {
+          signal = init.signal;
+          throw new DOMException("The operation timed out.", "TimeoutError");
+        },
+      });
+      expect(signal).toBeInstanceOf(AbortSignal);
+      expect(result.ok).toBe(false);
+      expect(result.error).toBe("PROVIDER_ERROR");
     }
   });
 

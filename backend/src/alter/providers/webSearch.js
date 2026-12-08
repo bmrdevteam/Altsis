@@ -7,6 +7,7 @@
 import {
   MAX_WEB_RESULTS,
   WEB_SEARCH_MAX_OUTPUT,
+  WEB_SEARCH_TIMEOUT_MS,
   WEB_SEARCH_TOKEN_BUDGET,
   WEB_SNIPPET_MAX,
   WEB_TITLE_MAX,
@@ -19,7 +20,7 @@ import {
   providerSearchStatus,
 } from "./webCitations.js";
 import { logger } from "../../log/logger.js";
-import { isScriptedDemoKey } from "./scripted.js";
+import { isScriptedDemoKey, scriptedStandInAllowed } from "./scripted.js";
 import { normalizeUsage } from "./usage.js";
 
 const SCRIPT_HIT = {
@@ -203,6 +204,7 @@ const postJson = async (fetchImpl, url, { headers, body }) => {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(WEB_SEARCH_TIMEOUT_MS),
   });
   const text = await response.text();
   let json = null;
@@ -344,9 +346,10 @@ export const runProviderWebSearch = async ({
   fetchImpl = fetch,
 } = {}) => {
   const cap = Math.max(1, Math.min(MAX_WEB_RESULTS, Number(limit) || MAX_WEB_RESULTS));
-  if (isScriptedDemoKey(apiKey) || provider === "scripted" || !apiKey) {
+  if (scriptedStandInAllowed({ apiKey, provider })) {
     return scriptedWebSearch({ limit: cap });
   }
+  if (!apiKey || isScriptedDemoKey(apiKey)) return failed();
   const search = SEARCHERS[String(provider || "").trim()];
   if (!search) return failed();
   try {

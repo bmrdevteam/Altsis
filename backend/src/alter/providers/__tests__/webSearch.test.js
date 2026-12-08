@@ -29,6 +29,48 @@ describe("provider web search", () => {
     expect(result.usage.totalTokens).toBe(20);
   });
 
+  test("production never answers with the scripted stand-in", async () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      for (const apiKey of ["scripted-local-dev", "", undefined]) {
+        let called = false;
+        const result = await runProviderWebSearch({
+          provider: "openai",
+          apiKey,
+          query: "오늘 날씨",
+          fetchImpl: async () => {
+            called = true;
+            return jsonResponse({});
+          },
+        });
+        expect(called).toBe(false);
+        expect(result.ok).toBe(false);
+        expect(result.scripted).toBeUndefined();
+        expect(result.results).toEqual([]);
+      }
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+  });
+
+  test("every provider request carries a time limit and a timeout ends as a failure", async () => {
+    for (const provider of ["openai", "anthropic", "gemini"]) {
+      let signal;
+      const result = await runProviderWebSearch({
+        provider,
+        apiKey: "sk-test-secret-value",
+        query: "오늘 날씨",
+        fetchImpl: async (_url, init) => {
+          signal = init.signal;
+          throw new DOMException("The operation timed out.", "TimeoutError");
+        },
+      });
+      expect(signal).toBeInstanceOf(AbortSignal);
+      expect(result).toEqual({ ok: false, error: "PROVIDER_ERROR", results: [] });
+    }
+  });
+
   test("openai, anthropic, and gemini hits stay titles and https urls", async () => {
     const key = "sk-test-secret-value";
     const cases = [

@@ -53,6 +53,14 @@ export const isAlterAgentScriptedEnabled = (apiKey) => {
 };
 
 /**
+ * Whether web search and image generation may answer with the scripted
+ * stand-in. Never in production: a missing or demo key there is a failure,
+ * not a made-up result.
+ */
+export const scriptedStandInAllowed = ({ apiKey, provider } = {}) =>
+  !isProduction() && (provider === "scripted" || isScriptedDemoKey(apiKey) || !apiKey);
+
+/**
  * Dummy key, but not the agent script. Production rejects it as an invalid
  * key. Anywhere else, return a notice and do not call a provider.
  * @param {string} [apiKey]
