@@ -2,6 +2,7 @@ import { readFileSync, rmSync } from "fs";
 import mongoose from "mongoose";
 import { evalExitCode, parseEvalArgs } from "../../src/alter/eval/args.js";
 import { checkExpect, fabricatedCourseNames, textMatches } from "../../src/alter/eval/assertions.js";
+import { loadScenarios } from "../../src/alter/eval/loadScenarios.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 import { redactSecrets } from "../../src/alter/eval/redact.js";
 import { previewAnswer, runEval } from "../../src/alter/eval/run.js";
@@ -23,13 +24,15 @@ const stubAcademy = {
 
 describe("alter eval harness", () => {
   test("scripted golden scenarios pass", async () => {
+    const scenarioCount = loadScenarios().length;
     const report = await runEval({ mode: "scripted", writeReport: false });
+    expect(scenarioCount).toBeGreaterThan(0);
     expect(report.failures).toEqual([]);
-    expect(report.passed).toBe(36);
+    expect(report.passed).toBe(scenarioCount);
     expect(report.failed).toBe(0);
     expect(report.skipped).toBe(0);
-    expect(report.ran).toBe(36);
-    expect(report.total).toBe(36);
+    expect(report.ran).toBe(scenarioCount);
+    expect(report.total).toBe(scenarioCount);
     expect(report.tokens).toEqual(
       report.scenarios.reduce(
         (sum, row) => ({
