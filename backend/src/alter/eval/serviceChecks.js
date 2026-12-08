@@ -33,7 +33,7 @@ const depsFor = (role) => {
     deps: {
       findSeason: async () => ({ _id: seasonId, school: schoolId }),
       findRegistration: async () => ({ role }),
-      findAcademy: async () => ({ aiEnabled: true, alterEventTriggersEnabled: true }),
+      findAcademy: async () => ({ alterSchedulesEnabled: true, aiEnabled: true, alterEventTriggersEnabled: true }),
       model: scheduleModelFor(EVAL_ACADEMY),
     },
   };
@@ -265,7 +265,7 @@ const flagOff = async () => {
       title: "제출",
     },
     {
-      findAcademy: async () => ({ alterEventTriggersEnabled: false }),
+      findAcademy: async () => ({ alterSchedulesEnabled: true, alterEventTriggersEnabled: false }),
       findRoutines: async () => {
         listed = true;
         return [];
@@ -274,7 +274,7 @@ const flagOff = async () => {
   );
   const user = person("teacher-flag");
   const { seasonId, deps } = depsFor("teacher");
-  deps.findAcademy = async () => ({ aiEnabled: true, alterEventTriggersEnabled: false });
+  deps.findAcademy = async () => ({ alterSchedulesEnabled: true, aiEnabled: true, alterEventTriggersEnabled: false });
   const created = await caught(() =>
     createScheduleForUser(
       EVAL_ACADEMY,

@@ -29,7 +29,7 @@ import {
 const teacherDeps = {
   findSeason: async () => ({ _id: "season1", school: "school1" }),
   findRegistration: async () => ({ role: "teacher" }),
-  findAcademy: async () => ({ aiEnabled: true, alterEventTriggersEnabled: true }),
+  findAcademy: async () => ({ alterSchedulesEnabled: true, aiEnabled: true, alterEventTriggersEnabled: true }),
 };
 
 const weeklyFields = () =>

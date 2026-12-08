@@ -60,7 +60,7 @@ export const assertScheduleOwnership = (user, doc) => {
 
 const loadAcademy = async (academyId, deps, fields) => {
   if (deps.findAcademy) return deps.findAcademy(academyId);
-  const select = fields || "aiEnabled alterEventTriggersEnabled";
+  const select = fields || "aiEnabled alterSchedulesEnabled alterEventTriggersEnabled";
   return Academy.findOne({ academyId }).select(select).lean();
 };
 
@@ -71,6 +71,19 @@ export const assertEventTriggersEnabled = async (academyId, deps = {}) => {
       "EVENT_TRIGGERS_DISABLED",
       403,
       "이벤트 예약은 아카데미 설정에서 켜야 합니다."
+    );
+  }
+  return academy;
+};
+
+/** 예약 실행(시간·이벤트)은 학원별 스위치가 켜져 있어야 한다. 기본은 꺼짐. */
+export const assertSchedulesEnabled = async (academyId, deps = {}) => {
+  const academy = await loadAcademy(academyId, deps, "alterSchedulesEnabled aiEnabled");
+  if (academy?.alterSchedulesEnabled !== true) {
+    throw new AlterError(
+      "SCHEDULES_DISABLED",
+      403,
+      "예약 실행은 아카데미 설정에서 켜야 합니다."
     );
   }
   return academy;
@@ -213,6 +226,9 @@ const resolveScheduleContext = async (academyId, user, seasonId, options) => {
     }
   }
   if (options.owned) assertScheduleOwnership(user, options.owned);
+  if (options.requireSchedules) {
+    await assertSchedulesEnabled(academyId, deps);
+  }
   if (options.requireEventTriggers) {
     await assertEventTriggersEnabled(academyId, deps);
   }
@@ -293,7 +309,7 @@ export const loadAcademyProviderSettings = async (academyId) => {
  * @param {string} academyId
  * @param {object} user
  * @param {string} [seasonId]
- * @param {{ runner?: "chat"|"agent"|"schedule"|"event", deps?: object, loaded?: object, requireRole?: boolean, requireAi?: boolean, requireEventTriggers?: boolean, owned?: object, dm?: { types?: string[], dmOptIn?: boolean }, skipQuota?: boolean }} [options]
+ * @param {{ runner?: "chat"|"agent"|"schedule"|"event", deps?: object, loaded?: object, requireRole?: boolean, requireAi?: boolean, requireSchedules?: boolean, requireEventTriggers?: boolean, owned?: object, dm?: { types?: string[], dmOptIn?: boolean }, skipQuota?: boolean }} [options]
  */
 export const resolveAlterContext = async (academyId, user, seasonId, options = {}) => {
   const runner = options.runner || "chat";

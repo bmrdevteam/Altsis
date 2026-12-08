@@ -225,6 +225,29 @@ const AISettings = (props: Props) => {
     }
   };
 
+  const onClickToggleSchedules = async () => {
+    const next = props.academyData.alterSchedulesEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "예약 실행을 켜시겠습니까? 선생님이 만든 예약이 정해진 때에 학원 AI 키로 실행됩니다."
+          : "예약 실행을 끄시겠습니까? 이미 만든 예약은 실행되지 않고 건너뜁니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterSchedulesEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
   const onClickToggleEventTriggers = async () => {
     const next = props.academyData.alterEventTriggersEnabled !== true;
     if (
@@ -515,6 +538,33 @@ const AISettings = (props: Props) => {
               {props.academyData.aiEnabled ? "AI 비활성화" : "AI 활성화"}
             </Button>
           )}
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>예약 실행</div>
+            <p className={style.sectionDesc}>
+              선생님이 만든 Alter 예약을 정해진 때와 이벤트에 맞춰 실행합니다.
+              이벤트 예약은 이 설정과 아래 설정이 모두 켜져야 합니다. 기본은
+              꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterSchedulesEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterSchedulesEnabled ? "예약 실행 켜짐" : "예약 실행 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleSchedules}
+          >
+            {props.academyData.alterSchedulesEnabled ? "예약 실행 끄기" : "예약 실행 켜기"}
+          </Button>
         </div>
 
         <div className={`${style.card} ${style.statusRow}`}>

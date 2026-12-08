@@ -48,6 +48,7 @@ export type TAcademyFeatures = {
   aiEnabled: boolean;
   sitePublishEnabled?: boolean;
   emailNotifyEnabled?: boolean;
+  alterSchedulesEnabled?: boolean;
   alterEventTriggersEnabled?: boolean;
 };
 

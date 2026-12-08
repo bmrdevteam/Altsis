@@ -182,8 +182,10 @@ export const enqueueAlterEvent = async (academyId, evt, deps = {}) => {
   if (eventIsBlocked(evt)) return { queued: 0, reason: "blocked" };
   const academy = deps.findAcademy
     ? await deps.findAcademy(academyId)
-    : await Academy.findOne({ academyId }).select("alterEventTriggersEnabled").lean();
-  if (!academy?.alterEventTriggersEnabled) return { queued: 0, reason: "disabled" };
+    : await Academy.findOne({ academyId }).select("alterSchedulesEnabled alterEventTriggersEnabled").lean();
+  if (academy?.alterSchedulesEnabled !== true || !academy?.alterEventTriggersEnabled) {
+    return { queued: 0, reason: "disabled" };
+  }
   const routines = deps.findRoutines
     ? await deps.findRoutines(evt)
     : await AlterSchedule(academyId)

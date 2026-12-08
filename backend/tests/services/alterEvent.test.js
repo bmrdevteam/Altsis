@@ -30,7 +30,7 @@ import {
 const teacherDeps = {
   findSeason: async () => ({ _id: "season1", school: "school1" }),
   findRegistration: async () => ({ role: "teacher" }),
-  findAcademy: async () => ({ aiEnabled: true, alterEventTriggersEnabled: true }),
+  findAcademy: async () => ({ alterSchedulesEnabled: true, aiEnabled: true, alterEventTriggersEnabled: true }),
 };
 
 const user = { _id: "teacher-object", userId: "teacher1" };
@@ -243,7 +243,7 @@ describe("alter event queue guards", () => {
   test("academy flag, in-run, and blocked entities do not queue", async () => {
     const apply = jest.fn();
     const off = await enqueueAlterEvent("demo", evt, {
-      findAcademy: async () => ({ alterEventTriggersEnabled: false }),
+      findAcademy: async () => ({ alterSchedulesEnabled: true, alterEventTriggersEnabled: false }),
       findRoutines: async () => {
         throw new Error("should not list");
       },
@@ -253,7 +253,7 @@ describe("alter event queue guards", () => {
 
     const during = await runWithAlterFlag(() =>
       enqueueAlterEvent("demo", evt, {
-        findAcademy: async () => ({ alterEventTriggersEnabled: true }),
+        findAcademy: async () => ({ alterSchedulesEnabled: true, alterEventTriggersEnabled: true }),
         apply,
       })
     );
@@ -262,13 +262,13 @@ describe("alter event queue guards", () => {
     const blocked = await enqueueAlterEvent(
       "demo",
       { ...evt, entityType: "alterConversation" },
-      { apply, findAcademy: async () => ({ alterEventTriggersEnabled: true }) }
+      { apply, findAcademy: async () => ({ alterSchedulesEnabled: true, alterEventTriggersEnabled: true }) }
     );
     expect(blocked.reason).toBe("blocked");
     const notify = await enqueueAlterEvent(
       "demo",
       { ...evt, type: "alterTrigger" },
-      { apply, findAcademy: async () => ({ alterEventTriggersEnabled: true }) }
+      { apply, findAcademy: async () => ({ alterSchedulesEnabled: true, alterEventTriggersEnabled: true }) }
     );
     expect(notify.reason).toBe("blocked");
     expect(apply).not.toHaveBeenCalled();
@@ -278,7 +278,7 @@ describe("alter event queue guards", () => {
     const applied = [];
     const result = await enqueueAlterEvent("demo", evt, {
       now: new Date("2026-10-06T03:00:00.000Z"),
-      findAcademy: async () => ({ alterEventTriggersEnabled: true }),
+      findAcademy: async () => ({ alterSchedulesEnabled: true, alterEventTriggersEnabled: true }),
       findRoutines: async () => [
         routine({ _id: "mine", user: "student-1" }),
         routine({ _id: "other", user: "owner-2" }),
@@ -355,7 +355,7 @@ describe("alter event limits and proposals", () => {
     await expect(
       createScheduleForUser("demo", user, eventBody(), "settings", {
         ...teacherDeps,
-        findAcademy: async () => ({ alterEventTriggersEnabled: false }),
+        findAcademy: async () => ({ alterSchedulesEnabled: true, alterEventTriggersEnabled: false }),
         model: {
           create: async () => {
             created = true;

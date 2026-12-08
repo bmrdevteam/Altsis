@@ -30,6 +30,7 @@ const skipError = (err) => {
     "SEASON_NOT_FOUND",
     "ACADEMY_NOT_FOUND",
     "AI_API_KEY_NOT_SET",
+    "SCHEDULES_DISABLED",
   ]);
   return err?.skip === true || skipCodes.has(code);
 };

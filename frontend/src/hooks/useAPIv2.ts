@@ -585,6 +585,7 @@ export default function useAPIv2() {
     };
     data: {
       aiEnabled?: boolean;
+      alterSchedulesEnabled?: boolean;
       alterEventTriggersEnabled?: boolean;
       webSearchEnabled?: boolean;
       imageGenEnabled?: boolean;

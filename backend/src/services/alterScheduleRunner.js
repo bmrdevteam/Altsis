@@ -53,6 +53,12 @@ export const loadScheduleRunContext = async (academyId, doc) => {
     const access = await resolveAlterContext(academyId, user, String(doc.season), {
       runner: "agent",
     });
+    // 학원 스위치를 끄면 이미 만든 예약도 모델을 부르지 않고 건너뛴다.
+    if (access.academy?.alterSchedulesEnabled !== true) {
+      const off = new Error("예약 실행이 꺼져 있어 건너뛰었습니다.");
+      off.code = "SCHEDULES_DISABLED";
+      throw off;
+    }
     const triggerEvents =
       doc.trigger === "event" ? await loadVisibleTriggerEvents(academyId, doc) : undefined;
     return { ...access, user, triggerEvents };
