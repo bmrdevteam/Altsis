@@ -6,6 +6,14 @@ import {
   getTaskRequested,
 } from "../controllers/enrollments.js";
 import { logger } from "../log/logger.js";
+import { ChatRoom } from "../models/index.js";
+import {
+  canJoinChatRoom,
+  chatUserRoom,
+  notificationRoom,
+  requireSocketUser,
+  typingPayload,
+} from "./socketAuth.js";
 
 let ioNotification = undefined;
 let ioEnrollment = undefined;
@@ -24,6 +32,18 @@ const wrapSocketMiddleware = (middleware) => (socket, next) => {
   middleware(socket.request, response, next);
 };
 
+const findChatRoom = (academyId, roomId) =>
+  ChatRoom(academyId).findById(roomId).select("participants isActive").lean();
+
+/** 세션으로 사용자를 확인한다. 로그인하지 않은 연결은 거절한다. */
+const useSessionUser = (io, sessionMiddleware) => {
+  if (!sessionMiddleware) return;
+  io.use(wrapSocketMiddleware(sessionMiddleware));
+  io.use(wrapSocketMiddleware(passport.initialize()));
+  io.use(wrapSocketMiddleware(passport.session()));
+  io.use(requireSocketUser);
+};
+
 const initializeWebSocket = (_server, sessionMiddleware) => {
   /* initialize notification io */
   ioNotification = new Server(_server, {
@@ -34,11 +54,14 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
     },
   });
 
+  useSessionUser(ioNotification, sessionMiddleware);
+
   ioNotification.on("connect", (socket) => {
     logger.info(`[WS:Notification] client connected: ${socket.id}`);
 
-    socket.on("listening", (data) => {
-      const room = `${data.academyId}/${data.userId}`;
+    // 보낸 academyId, userId는 쓰지 않는다. 세션의 사용자 방에만 들어간다.
+    socket.on("listening", () => {
+      const room = notificationRoom(socket.request.user);
       socket.join(room);
       logger.info(`[WS:Notification] socket ${socket.id} joined room: ${room}`);
     });
@@ -82,10 +105,13 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
     },
   });
 
+  useSessionUser(ioChat, sessionMiddleware);
+
   ioChat.on("connect", (socket) => {
-    socket.on("join", async (data) => {
-      // data: { academyId, userId }
-      const userRoom = `chat:${data.academyId}:${data.userId}`;
+    const sessionUser = socket.request.user;
+    // 보낸 academyId, userId는 쓰지 않는다. 세션의 사용자 방에만 들어간다.
+    socket.on("join", async () => {
+      const userRoom = chatUserRoom(sessionUser);
       socket.join(userRoom);
 
       // Store user mapping in Redis
@@ -96,9 +122,14 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
       }
     });
 
-    socket.on("join_room", (data) => {
-      // data: { roomId }
-      socket.join(`room:${data.roomId}`);
+    socket.on("join_room", async (data) => {
+      try {
+        if (await canJoinChatRoom(sessionUser, data?.roomId, findChatRoom)) {
+          socket.join(`room:${data.roomId}`);
+        }
+      } catch (err) {
+        logger.error(`[WS:Chat] join_room check failed: ${err.message}`);
+      }
     });
 
     socket.on("leave_room", (data) => {
@@ -107,8 +138,9 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
     });
 
     socket.on("typing", (data) => {
-      // data: { roomId, userId, userName, isTyping }
-      socket.to(`room:${data.roomId}`).emit("user_typing", data);
+      // 참여한 방에만 보낸다. 보낸 사람은 세션 값이다.
+      if (!data?.roomId || !socket.rooms.has(`room:${data.roomId}`)) return;
+      socket.to(`room:${data.roomId}`).emit("user_typing", typingPayload(sessionUser, data));
     });
 
     socket.on("disconnect", async () => {
@@ -135,6 +167,7 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
     },
   });
 
+  // 공개 구독(subscribePublic)이 있어 로그인 없는 연결도 받는다.
   if (sessionMiddleware) {
     ioAltApp.use(wrapSocketMiddleware(sessionMiddleware));
     ioAltApp.use(wrapSocketMiddleware(passport.initialize()));
