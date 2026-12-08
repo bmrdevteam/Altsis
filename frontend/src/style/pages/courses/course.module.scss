@@ -187,8 +187,8 @@
 }
 
 /* ─── 새 디자인 스타일(베타): 수업 머리 띠 ───
- * 수업 색(--course-color, CourseCoverImage.courseColorStyle)을 어둡게 섞어
- * 흰 글자가 잘 읽히는 띠로 만든다. color-mix를 모르는 브라우저는 주 색 띠(--hero-bg). */
+ * 수업 색(--course-color, CourseCoverImage.courseColorStyle)으로 보드 머리 띠와 같은
+ * 그라데이션을 칠한다(흰 글자가 읽히도록 조금 어둡게). color-mix를 모르는 브라우저는 주 색 띠(--hero-bg). */
 :global(:root[data-style="modern"]) {
   .section {
     .course_header {
@@ -198,10 +198,10 @@
       padding: 20px 22px;
       border-radius: 16px;
       background: var(--hero-bg);
-      background: color-mix(
-        in srgb,
-        var(--course-color, var(--hero-bg)) 55%,
-        #0b1220
+      background: linear-gradient(
+        150deg,
+        color-mix(in srgb, var(--course-color, var(--hero-bg)) 88%, #000),
+        color-mix(in srgb, var(--course-color, var(--hero-bg)) 50%, #000)
       );
       color: var(--hero-text);
 
