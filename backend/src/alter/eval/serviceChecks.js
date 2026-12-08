@@ -198,12 +198,13 @@ const writeIntent = async (scenario) => {
 
 const deletedRow = async (scenario, options) => {
   const owner = person("teacher1");
+  const schoolId = String(new mongoose.Types.ObjectId());
   const boardId = String(new mongoose.Types.ObjectId());
   const formId = String(new mongoose.Types.ObjectId());
   const title = scenario.input?.title || "출석 이상 보고";
   const seen = await accessToEvent(
     EVAL_ACADEMY,
-    { user: owner._id, owner },
+    { user: owner._id, owner, school: schoolId },
     {
       type: "form_submitted",
       entityType: "altSheetRow",
@@ -214,10 +215,15 @@ const deletedRow = async (scenario, options) => {
     },
     {
       owner: async () => owner,
+      schoolRole: async () => "teacher",
       row: async () => null,
       form: async () => ({ title, board: boardId }),
-      board: async () => ({ _id: boardId }),
-      manage: () => true,
+      // 보드 작성자라서 이 양식의 제출 기록을 볼 수 있는 사람이다.
+      board: async () => ({
+        _id: boardId,
+        school: schoolId,
+        altBoardRole: { [String(owner._id)]: "writer" },
+      }),
     }
   );
   const agent = await runAgentScenario(

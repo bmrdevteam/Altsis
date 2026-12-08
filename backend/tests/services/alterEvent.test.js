@@ -630,14 +630,22 @@ describe("alter event runs", () => {
 
 describe("alter event access", () => {
   const owner = { _id: "owner-1", userId: "teacher1" };
-  const board = { _id: "board-1" };
+  // 보드에서 맡은 역할만 정한다. 볼 수 있는지는 화면이 쓰는 실제 규칙이 판정한다.
+  const boardWith = (boardRole, extra = {}) => ({
+    _id: "board-1",
+    school: "school-1",
+    schoolId: "school1",
+    members: { groups: {}, users: [] },
+    ...(boardRole ? { altBoardRole: { "owner-1": boardRole } } : {}),
+    ...extra,
+  });
+  const schoolRoutine = (extra = {}) => routine({ owner, school: "school-1", ...extra });
   const readersFor = (extra) => ({
     owner: async () => owner,
-    role: () => extra.member !== false,
-    manage: () => extra.manager === true,
+    schoolRole: async () => extra.schoolRole || "teacher",
     row: async () => extra.row,
     form: async () => extra.form,
-    board: async () => board,
+    board: async () => extra.board || boardWith(extra.boardRole),
     calendar: async () => extra.calendar,
     message: async () => extra.message,
     room: async () => extra.room,
@@ -653,10 +661,10 @@ describe("alter event access", () => {
     };
     const draft = await accessToEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       submitted,
       readersFor({
-        manager: true,
+        boardRole: "writer",
         row: { isDraft: true, data: { note: "비밀" } },
         form: { title: "출석", board: "board-1" },
       })
@@ -665,10 +673,10 @@ describe("alter event access", () => {
 
     const stranger = await accessToEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       submitted,
       readersFor({
-        manager: false,
+        boardRole: "respondent",
         row: { isDraft: false, data: { note: "비밀 본문" } },
         form: { title: "출석", board: "board-1" },
       })
@@ -677,10 +685,10 @@ describe("alter event access", () => {
 
     const visible = await accessToEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       submitted,
       readersFor({
-        manager: true,
+        boardRole: "writer",
         row: { isDraft: false, data: { note: `비밀 ${"가".repeat(400)}` } },
         form: { title: "출석", board: "board-1" },
       })
@@ -690,10 +698,10 @@ describe("alter event access", () => {
 
     const approval = await accessToEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       { type: "approval_requested", title: "결재 제목", boardId: "board-1", entityId: "row-1" },
       readersFor({
-        member: true,
+        boardRole: "respondent",
         row: { data: { note: "제출 본문" } },
         form: { title: "양식" },
       })
@@ -703,15 +711,15 @@ describe("alter event access", () => {
 
     const outsider = await accessToEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       { type: "form_posted", entityId: "form-1", boardId: "board-1" },
-      readersFor({ member: false, form: { title: "공개 양식", isDraft: false } })
+      readersFor({ form: { title: "공개 양식", isDraft: false } })
     );
     expect(outsider).toBeNull();
 
     const personal = await canQueueEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       { type: "calendar_created", calendarScope: "personal", entityId: "cal-1" },
       readersFor({ calendar: { title: "개인", scope: "personal" } })
     );
@@ -719,13 +727,15 @@ describe("alter event access", () => {
 
     const school = await accessToEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       { type: "calendar_created", calendarScope: "school", entityId: "cal-2" },
-      readersFor({ calendar: { title: "개학", description: "설명", scope: "school" } })
+      readersFor({
+        calendar: { title: "개학", description: "설명", scope: "school", school: "school-1" },
+      })
     );
     expect(school.excerpt).toContain("개학");
 
-    const dm = routine({ owner, event: { dmOptIn: false } });
+    const dm = schoolRoutine({ event: { dmOptIn: false } });
     expect(
       await accessToEvent(
         "demo",
@@ -740,7 +750,7 @@ describe("alter event access", () => {
 
     const group = await accessToEvent(
       "demo",
-      routine({ owner, event: { dmOptIn: true } }),
+      schoolRoutine({ event: { dmOptIn: true } }),
       { type: "dm_received", entityId: "msg-1" },
       readersFor({
         message: { content: "그룹 본문", room: "room-1" },
@@ -751,7 +761,7 @@ describe("alter event access", () => {
 
     const direct = await accessToEvent(
       "demo",
-      routine({ owner, event: { dmOptIn: true } }),
+      schoolRoutine({ event: { dmOptIn: true } }),
       { type: "dm_received", entityId: "msg-1", title: "1:1 메시지" },
       readersFor({
         message: { content: "안녕하세요", room: "room-1" },
@@ -762,10 +772,10 @@ describe("alter event access", () => {
 
     const deletedRow = await accessToEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       { ...submitted, title: "출석 점검" },
       readersFor({
-        manager: true,
+        boardRole: "writer",
         row: null,
         form: { title: "출석", board: "board-1" },
       })
@@ -774,19 +784,168 @@ describe("alter event access", () => {
 
     const deletedForm = await accessToEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       { type: "form_posted", entityId: "form-1", formId: "form-1", boardId: "board-1", title: "공개 양식" },
-      readersFor({ member: true, form: null })
+      readersFor({ boardRole: "respondent", form: null })
     );
     expect(deletedForm).toEqual({ excerpt: "공개 양식", unavailable: true });
 
     const goneCalendar = await accessToEvent(
       "demo",
-      routine({ owner }),
+      schoolRoutine(),
       { type: "calendar_created", calendarScope: "school", entityId: "cal-9", title: "개학식" },
       readersFor({ calendar: null })
     );
     expect(goneCalendar).toEqual({ excerpt: "개학식", unavailable: true });
+  });
+
+  const submittedEvent = {
+    type: "form_submitted",
+    entityId: "row-1",
+    formId: "form-1",
+    boardId: "board-1",
+    title: "생활 · 상담 기록 · 제출",
+  };
+  const submittedRow = { isDraft: false, data: { note: "상담 내용" } };
+  const onlyFor = (...userIds) => ({
+    groups: {},
+    users: userIds.map((userId) => ({ user: userId })),
+  });
+
+  test("a form's own reader list decides who gets submission bodies", async () => {
+    const restricted = { title: "상담 기록", board: "board-1", writers: onlyFor("counselor-1") };
+    const boardWriter = await accessToEvent(
+      "demo",
+      schoolRoutine(),
+      submittedEvent,
+      readersFor({ boardRole: "writer", row: submittedRow, form: restricted })
+    );
+    expect(boardWriter).toBeNull();
+
+    const listed = await accessToEvent(
+      "demo",
+      schoolRoutine(),
+      submittedEvent,
+      readersFor({
+        boardRole: "respondent",
+        row: submittedRow,
+        form: { ...restricted, writers: onlyFor("owner-1") },
+      })
+    );
+    expect(listed).toEqual({ excerpt: "상담 내용" });
+
+    const teachersRead = { title: "상담 기록", board: "board-1", writers: { groups: { teacher: true } } };
+    const teacher = await accessToEvent(
+      "demo",
+      schoolRoutine(),
+      submittedEvent,
+      readersFor({ boardRole: "respondent", row: submittedRow, form: teachersRead })
+    );
+    expect(teacher).toEqual({ excerpt: "상담 내용" });
+
+    const noSeasonRole = await accessToEvent("demo", schoolRoutine(), submittedEvent, {
+      ...readersFor({ boardRole: "respondent", row: submittedRow, form: teachersRead }),
+      schoolRole: async () => null,
+    });
+    expect(noSeasonRole).toBeNull();
+  });
+
+  test("a posted form reaches only people who see it in the list", async () => {
+    const posted = { type: "form_posted", entityId: "form-1", formId: "form-1", boardId: "board-1" };
+    const teacherBoard = boardWith(null, { members: { groups: { teacher: true }, users: [] } });
+    const open = { title: "가정통신문", board: "board-1", isDraft: false };
+
+    const viaGroup = await accessToEvent(
+      "demo",
+      schoolRoutine(),
+      posted,
+      readersFor({ board: teacherBoard, form: open })
+    );
+    expect(viaGroup).toEqual({ excerpt: "가정통신문" });
+
+    const limited = await accessToEvent(
+      "demo",
+      schoolRoutine(),
+      posted,
+      readersFor({ board: teacherBoard, form: { ...open, members: onlyFor("student-1") } })
+    );
+    expect(limited).toBeNull();
+
+    const madePrivate = await accessToEvent(
+      "demo",
+      schoolRoutine(),
+      posted,
+      readersFor({ board: teacherBoard, form: { ...open, isDraft: true } })
+    );
+    expect(madePrivate).toBeNull();
+  });
+
+  test("boards and school calendars of another school stay out", async () => {
+    const elsewhere = boardWith("admin", { school: "school-2" });
+    const submitted = await accessToEvent(
+      "demo",
+      schoolRoutine(),
+      submittedEvent,
+      readersFor({
+        board: elsewhere,
+        row: submittedRow,
+        form: { title: "상담 기록", board: "board-1" },
+      })
+    );
+    expect(submitted).toBeNull();
+
+    const calendar = { type: "calendar_created", calendarScope: "school", entityId: "cal-1" };
+    const otherSchool = await accessToEvent(
+      "demo",
+      schoolRoutine(),
+      calendar,
+      readersFor({ calendar: { title: "개교기념일", scope: "school", school: "school-2" } })
+    );
+    expect(otherSchool).toBeNull();
+
+    const unbound = await accessToEvent(
+      "demo",
+      routine({ owner }),
+      calendar,
+      readersFor({ calendar: { title: "개교기념일", scope: "school", school: "school-1" } })
+    );
+    expect(unbound).toBeNull();
+  });
+
+  test("removed rows keep the title only and deleted messages are dropped", async () => {
+    const removedRow = await accessToEvent(
+      "demo",
+      schoolRoutine(),
+      submittedEvent,
+      readersFor({
+        boardRole: "writer",
+        row: { ...submittedRow, isActive: false },
+        form: { title: "상담 기록", board: "board-1", isDraft: true, isActive: false },
+      })
+    );
+    expect(removedRow).toEqual({ excerpt: "생활 · 상담 기록 · 제출", unavailable: true });
+
+    const dmRoutine = schoolRoutine({ event: { dmOptIn: true } });
+    const dm = { type: "dm_received", entityId: "msg-1" };
+    const room = { type: "direct", participants: [{ user: "owner-1" }, { user: "student-1" }] };
+    const deletedMessage = await accessToEvent(
+      "demo",
+      dmRoutine,
+      dm,
+      readersFor({ message: { content: "잘못 보낸 말", room: "room-1", isDeleted: true }, room })
+    );
+    expect(deletedMessage).toBeNull();
+
+    const closedRoom = await accessToEvent(
+      "demo",
+      dmRoutine,
+      dm,
+      readersFor({
+        message: { content: "안녕하세요", room: "room-1" },
+        room: { ...room, isActive: false },
+      })
+    );
+    expect(closedRoom).toBeNull();
   });
 
   test("filter keeps only events the owner can still see", async () => {
