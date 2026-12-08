@@ -1,6 +1,7 @@
 import express from "express";
 const router = express.Router();
 import { isLoggedIn, isOwAdmin, isAdManager } from "../middleware/auth.js";
+import { requireAcademyAlter } from "../middleware/alter.js";
 import { requireSeasonSchoolManagerFromBody } from "../middleware/schoolManagerAuth.js";
 import * as ai from "../controllers/ai.js";
 import * as aiLibrary from "../controllers/aiLibrary.js";
@@ -11,6 +12,16 @@ import * as alterSchedule from "./alterScheduleHandlers.js";
 //=================================
 //             AI / Alter
 //=================================
+
+// 키 확인과 모델 목록은 AI를 켜기 전에 소유자가 쓰므로 게이트보다 앞에 둔다.
+// Test API key (owner only)
+router.post("/test", isOwAdmin, ai.testApiKey);
+
+// List available models (owner | admin)
+router.post("/models", isOwAdmin, ai.listModels);
+
+// 아래 경로는 아카데미 Alter(AI + CTRL)가 꺼져 있으면 403이다.
+router.use(isLoggedIn, requireAcademyAlter);
 
 // Current user daily AI Alt usage
 router.get("/usage/me", isLoggedIn, ai.getMyAiUsage);
@@ -86,10 +97,5 @@ router.post(
   ai.generateGuidelinesTemplate
 );
 
-// Test API key (owner only)
-router.post("/test", isOwAdmin, ai.testApiKey);
-
-// List available models (owner | admin)
-router.post("/models", isOwAdmin, ai.listModels);
 
 export { router };

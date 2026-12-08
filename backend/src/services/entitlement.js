@@ -324,6 +324,14 @@ export function assertCtrlEnabled(academy) {
   }
 }
 
+/**
+ * 아카데미 Alter(CTRL) 사용 여부. 소유자 플랜의 CTRL과 AI 토글이 둘 다 켜져 있어야 한다.
+ */
+export function isAcademyAlterEnabled(academy) {
+  if (!academy?.aiEnabled) return false;
+  return !!normalizePlans(academy).ctrl.enabled;
+}
+
 export function assertCtrlTokens(academy, { addTokens = 0 } = {}) {
   const plans = normalizePlans(academy);
   if (!plans.ctrl.enabled) {
