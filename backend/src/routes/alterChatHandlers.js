@@ -6,7 +6,6 @@ import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { redeemDispatch } from "../alter/skills/dispatch.js";
 import { viewAlterAudits } from "../services/alterAudit.js";
-import { tryCommitUpload } from "../services/academyStorage.js";
 import {
   SKILL_IDS,
   assertSeasonAiAccess,
@@ -25,9 +24,7 @@ import {
   setActiveAlterConversation as setActiveAlterConversationSvc,
   syncAlterConfirmationMessage,
 } from "../services/alterConversations.js";
-import { alterMulter } from "../_s3/alterMulter.js";
-import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
-import { processAlterUpload } from "../services/alterAttachments.js";
+import { receiveAlterAttachment } from "../services/alterAttachmentUpload.js";
 import { buildSearchScopeOptions } from "../services/alterSearchCatalog.js";
 
 const sendAlterError = (res, err) => {
@@ -50,54 +47,7 @@ export const uploadAlterAttachment = async (req, res) => {
     }
 
     await assertSeasonAiAccess(req.user.academyId, req.user, seasonId);
-
-    alterMulter(seasonId).single("file")(req, res, async (err) => {
-      try {
-        if (err) {
-          if (err.code === "LIMIT_FILE_SIZE") {
-            return res.status(400).send({
-              code: "LIMIT_REACHED",
-              message: "파일 크기는 10MB를 초과할 수 없습니다.",
-            });
-          }
-          if (err.code === "INVALID_FILE_TYPE") {
-            return res.status(400).send({
-              code: "INVALID_INPUT",
-              message:
-                "지원하지 않는 파일입니다. txt/md/csv/pdf/docx/png/jpg/webp만 첨부할 수 있습니다.",
-            });
-          }
-          return sendAlterError(res, err);
-        }
-
-        if (!req.file || !req.tmp?.key) {
-          return res.status(400).send({ code: "INVALID_INPUT", message: "파일이 필요합니다." });
-        }
-
-        if (!(await tryCommitUpload(res, req.user.academyId, req.file))) {
-          return;
-        }
-
-        const s3Object = await fileS3
-          .getObject({ Bucket: fileBucket, Key: req.tmp.key })
-          .promise();
-        const buffer = Buffer.isBuffer(s3Object.Body)
-          ? s3Object.Body
-          : Buffer.from(s3Object.Body);
-
-        const attachment = await processAlterUpload({
-          buffer,
-          mimeType: req.file.mimetype,
-          originalName: req.file.originalname,
-          fileKey: req.tmp.key,
-          fileSize: req.file.size,
-        });
-
-        return res.status(200).send({ attachment });
-      } catch (innerErr) {
-        return sendAlterError(res, innerErr);
-      }
-    });
+    receiveAlterAttachment(req, res, seasonId);
   } catch (err) {
     return sendAlterError(res, err);
   }

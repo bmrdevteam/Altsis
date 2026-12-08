@@ -8,7 +8,11 @@
 export {
   attachmentsToSourceText,
   buildMultimodalUserContent,
+  loadAlterImageParts,
+  processAlterUpload,
 } from "./alterAttachments.js";
+
+export { receiveAlterAttachment } from "./alterAttachmentUpload.js";
 
 export {
   ALTER_HOWTO_EXAMPLE_PROMPTS,
