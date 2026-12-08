@@ -5,13 +5,17 @@
 
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
+import { isFilingRequest } from "../../skills/intent.js";
 import { defineTool } from "../defineTool.js";
+
+export const FILING_GUIDE =
+  "새 양식을 만들지 않았습니다. 신청서나 기안은 학교에 이미 있는 양식에 내용을 써서 냅니다. 해당 양식(예: 조퇴신청서)을 열면 그 화면에서 응답 초안을 써 드릴 수 있습니다. 새 양식을 만들려면 \"양식을 새로 만들어 줘\"라고 말씀해 주세요.";
 
 const useSkill = defineTool({
   name: "use_skill",
   label: "스킬 호출",
   description:
-    "양식 초안처럼 결과를 만드는 스킬을 호출합니다. 읽기 조회는 각 읽기 도구를 쓰세요. 확인 없이 저장하지 않습니다.",
+    "양식 초안처럼 결과를 만드는 스킬을 호출합니다. 읽기 조회는 각 읽기 도구를 쓰세요. 확인 없이 저장하지 않습니다. 조퇴 기안, 신청서 작성처럼 이미 있는 양식에 내용을 써서 내는 요청에는 form-draft를 부르지 말고, 그 양식을 보드에서 열면 응답 초안을 쓸 수 있다고 안내하세요.",
   input: z
     .object({
       skillId: z.string(),
@@ -38,6 +42,13 @@ const useSkill = defineTool({
   async handler(ctx, input) {
     if (!ctx?.skillGate) {
       return { summary: "이 대화에서는 스킬을 호출할 수 없습니다.", readOnly: true };
+    }
+    // 모델이 신청서·기안 작성 요청을 새 양식 설계로 잘못 고르는 일을 막는다.
+    if (input.skillId === "form-draft" && isFilingRequest(ctx.message || input.request)) {
+      return {
+        summary: FILING_GUIDE,
+        readOnly: true,
+      };
     }
     const result = await dispatchTurn({
       skillId: input.skillId,

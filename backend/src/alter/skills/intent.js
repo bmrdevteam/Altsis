@@ -23,6 +23,13 @@ const draftIntent = (text) => {
   return null;
 };
 
+/** "조퇴 기안 써 줘"처럼 이미 있는 양식에 낼 글을 쓰는 요청이다. 새 양식을 만들라는 말은 아니다. */
+export const isFilingRequest = (message) => {
+  const text = String(message || "");
+  if (/(양식|서식)\s*(을|를)?\s*(새로\s*)?(만들|설계|디자인)/.test(text)) return false;
+  return /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서)/.test(text) && /(작성|써|쓰|올려|제출)/.test(text);
+};
+
 export const matchDispatchIntent = (message) => {
   const text = String(message || "").trim();
   if (!text) return null;

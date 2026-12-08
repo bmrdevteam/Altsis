@@ -64,7 +64,7 @@ export const DISPATCH_SKILLS = [
   draft({
     id: "form-response-draft",
     title: "응답",
-    description: "양식 응답 초안",
+    description: "이미 있는 양식(신청서·기안 등)에 낼 응답 초안. 그 양식 화면에서만 쓸 수 있음",
     screens: ["form-response"],
   }),
   draft({
@@ -76,7 +76,8 @@ export const DISPATCH_SKILLS = [
   draft({
     id: "form-draft",
     title: "양식",
-    description: "양식 문서 초안",
+    // 모델이 use_skill에서 고르는 기준이다. "조퇴 기안 써 줘"를 새 양식 설계로 오해하지 않게 한다.
+    description: "새 양식(서식 틀) 설계 초안. 신청서·기안·결재 문서를 써서 내는 요청에는 쓰지 않음",
     requiredRoles: FORM_ROLES,
     screens: ["form-editor"],
   }),
