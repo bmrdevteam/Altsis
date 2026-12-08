@@ -339,8 +339,9 @@ const matchesBoardMembership = (
   if (role === "teacher" && members.groups?.teacher) return true;
   if (role === "student" && members.groups?.student) return true;
 
-  // 규칙 A: 시즌 role 없이도 학교 소속이면 학교 보드 접근
-  if (grantsSchoolAffiliationAccess(board, user, members.groups)) return true;
+  // 규칙 A: 시즌 role이 없을 때만, 학교 소속이면 학교 보드 접근.
+  // role을 아는 사용자는 위의 역할별 그룹 설정만 따른다. 교사 그룹만 켠 보드가 학생에게 열리지 않게 한다.
+  if (!role && grantsSchoolAffiliationAccess(board, user, members.groups)) return true;
 
   return false;
 };
