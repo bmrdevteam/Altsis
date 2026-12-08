@@ -352,3 +352,129 @@
     text-align: center;
   }
 }
+
+// --- 새 디자인 스타일(베타) ---
+:global(:root[data-style="modern"]) {
+  .settings_sidebar {
+    background-color: var(--background-color);
+  }
+
+  .sidebar_item {
+    border-radius: 10px;
+
+    &:hover {
+      background-color: var(--row-hover-bg, var(--component-hover-color));
+    }
+  }
+
+  .sidebar_item_active,
+  .sidebar_item_active:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--primary-color) 10%,
+      var(--background-color)
+    );
+    color: var(--primary-color);
+  }
+
+  .settings_content {
+    padding: 28px 36px;
+  }
+
+  .settings_container .container_title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .settings_container .container_subtitle {
+    margin: 20px 0 8px 4px;
+    font-size: 12.5px;
+    color: var(--accent-3);
+  }
+
+  // 프로필: 색 머리 띠
+  .profile_card {
+    padding: 22px 24px;
+    border-radius: 16px;
+    background: var(--hero-bg);
+  }
+
+  .profile_boxed {
+    width: 96px;
+    max-width: 96px;
+    height: 96px;
+    max-height: 96px;
+    box-shadow: 0 0 0 3px var(--hero-cell);
+  }
+
+  .profile_name {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--hero-text);
+  }
+
+  .profile_id {
+    color: var(--hero-subtext);
+  }
+
+  .profile_role {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--hero-cell);
+    font-weight: 600;
+    color: var(--hero-text);
+  }
+
+  // 설정 항목: 묶음마다 카드 한 장
+  .group,
+  .settings_container > .setting_item {
+    padding: 2px 18px;
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  // 묶음 없이 혼자 놓인 항목(보안·학교·소셜 로그인)은 카드 안쪽 여백을 직접 준다.
+  .settings_container > .setting_item {
+    padding: 14px 18px;
+    margin: 10px 0;
+  }
+
+  .setting_item {
+    margin: 14px 0;
+    align-items: center;
+
+    .info {
+      .label {
+        font-size: 14px;
+        color: var(--accent-1);
+        margin-bottom: 3px;
+      }
+
+      .description {
+        font-weight: 500;
+        color: var(--accent-3);
+        margin-bottom: 0;
+      }
+    }
+
+    .controls {
+      align-items: center;
+    }
+  }
+
+  .setting_item_card {
+    padding: 14px 18px;
+    margin: 10px 0;
+  }
+
+  .test_push_button {
+    border: none;
+    border-radius: 999px;
+    padding: 7px 14px;
+    background: var(--btn-color-1);
+    color: var(--btn-text-color-1);
+    font-weight: 600;
+  }
+}
