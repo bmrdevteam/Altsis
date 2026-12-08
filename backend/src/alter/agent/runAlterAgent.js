@@ -9,6 +9,7 @@ import { addUsage } from "../core/usage.js";
 import { allowListedTool, guardToolExecute } from "../policy/skillGate.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
+import { loadMemoryNote } from "../tools/lib/memoryNote.js";
 import { llm } from "../../services/alterLlm.js";
 import {
   MAX_AGENT_TOOL_STEPS,
@@ -131,6 +132,9 @@ export const runAlterAgent = async ({
     }
   };
 
+  // 본인 기억. 호출자가 넘기면 그 값을 쓰고(평가·테스트), 아니면 로그인 사용자의 기억을 읽는다.
+  const memory =
+    typeof input.memory === "string" ? input.memory : await loadMemoryNote(ctx);
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
@@ -139,6 +143,7 @@ export const runAlterAgent = async ({
     history: input.history || [],
     guidelines: input.guidelines || "",
     pageNote: input.pageNote || "",
+    memory,
     generate,
     onEvent,
     maxToolSteps: limits.maxToolSteps ?? MAX_AGENT_TOOL_STEPS,
@@ -165,5 +170,6 @@ export const runAlterAgent = async ({
     tokenUsage: reportedUsage,
     usage: reportedUsage,
     trace: result.trace || [],
+    memoryNote: memory,
   };
 };

@@ -5,6 +5,7 @@ import { requireAcademyAlter } from "../middleware/alter.js";
 import { requireSeasonSchoolManagerFromBody } from "../middleware/schoolManagerAuth.js";
 import * as ai from "../controllers/ai.js";
 import * as aiLibrary from "../controllers/aiLibrary.js";
+import * as alterMemory from "./alterMemoryHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
 import * as alterTurn from "./alterTurnHandler.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
@@ -83,6 +84,12 @@ router.post("/alter/schedules/:id/run", isLoggedIn, alterSchedule.runNow);
 
 // Alter unified turn (skill router)
 router.post("/alter/confirmations/:id", isLoggedIn, alterChat.postAlterConfirmation);
+// Alter 기억: 본인 것만
+router.get("/alter/memories", isLoggedIn, alterMemory.list);
+router.post("/alter/memories", isLoggedIn, alterMemory.create);
+router.put("/alter/memories/:id", isLoggedIn, alterMemory.update);
+router.delete("/alter/memories/:id", isLoggedIn, alterMemory.remove);
+router.delete("/alter/memories", isLoggedIn, alterMemory.removeAll);
 router.get("/alter/audits", isLoggedIn, alterChat.getAlterAudits);
 router.post("/alter", isLoggedIn, alterTurn.runAlter);
 

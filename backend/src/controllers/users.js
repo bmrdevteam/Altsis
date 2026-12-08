@@ -10,7 +10,7 @@
 import { logger } from "../log/logger.js";
 import passport from "passport";
 import _ from "lodash";
-import { User, Registration, School } from "../models/index.js";
+import { AlterMemory, User, Registration, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
 import {
   CONNECTED_ALREADY,
@@ -1054,6 +1054,8 @@ export const remove = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("user") });
     }
     await user.remove();
+    // Alter 기억은 본인만 쓰는 개인 데이터라 계정과 함께 지운다.
+    await AlterMemory(req.user.academyId).deleteMany({ user: user._id });
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);

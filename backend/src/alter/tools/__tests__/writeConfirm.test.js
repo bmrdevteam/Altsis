@@ -37,7 +37,7 @@ describe("쓰기 도구 계약", () => {
 
   it("등록된 쓰기 도구는 모두 확인 카드를 거친다", () => {
     const writes = listTools().filter((tool) => tool.meta.kind === "write");
-    expect(writes.map((tool) => tool.name).sort()).toEqual(["create_calendar_event", "create_reminder"]);
+    expect(writes.map((tool) => tool.name).sort()).toEqual(["create_calendar_event", "create_reminder", "remember"]);
     for (const tool of writes) {
       expect(tool.needsConfirm).toBe(true);
       expect(tool.meta.confirmation).toBe("both");

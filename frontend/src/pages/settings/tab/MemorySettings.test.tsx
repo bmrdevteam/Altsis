@@ -1,0 +1,99 @@
+import { act } from "react";
+import { createRoot, Root } from "react-dom/client";
+import MemorySettings from "./MemorySettings";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const mockDb = { R: jest.fn(), C: jest.fn(), U: jest.fn(), D: jest.fn() };
+
+jest.mock("hooks/useDatabase", () => () => mockDb);
+jest.mock("contexts/authContext", () => ({
+  useAuth: () => ({ currentRegistration: { role: "teacher" } }),
+}));
+
+let root: Root;
+let container: HTMLDivElement;
+
+const flush = async () => {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+};
+
+const mount = async () => {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(<MemorySettings />);
+  });
+  await flush();
+};
+
+const button = (name: string) =>
+  Array.from(container.querySelectorAll("button")).find((el) => el.textContent === name)!;
+
+const typeContent = async (value: string) => {
+  const area = container.querySelector("textarea")!;
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+  await act(async () => {
+    setter.call(area, value);
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+
+const click = async (name: string) => {
+  await act(async () => {
+    button(name).click();
+  });
+  await flush();
+};
+
+beforeEach(() => {
+  mockDb.R.mockResolvedValue({
+    memories: [{ _id: "m1", kind: "preference", content: "답은 표로", source: "confirmed" }],
+    limits: { perUser: 50 },
+  });
+  mockDb.C.mockResolvedValue({});
+  mockDb.D.mockResolvedValue({});
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+it("저장된 기억을 보여 주고, 새 기억은 내용과 종류만 보낸다", async () => {
+  await mount();
+  expect(container.textContent).toContain("답은 표로");
+  expect(container.textContent).toContain("선호 · 대화에서 확인해 저장");
+  await typeContent("2학년 국어 담당");
+  await click("저장");
+  expect(mockDb.C).toHaveBeenCalledWith({
+    location: "ai/alter/memories",
+    data: { content: "2학년 국어 담당", kind: "context" },
+  });
+});
+
+it("서버가 거절한 이유를 그대로 알려 준다", async () => {
+  mockDb.C.mockRejectedValue({
+    response: { data: { message: "학생 이름이 든 내용은 기억으로 저장하지 않습니다." } },
+  });
+  await mount();
+  await typeContent("학생 메모");
+  await click("저장");
+  expect(container.querySelector("[role=alert]")?.textContent).toContain("학생 이름이 든 내용");
+});
+
+it("모두 지우기는 확인한 뒤에만 보낸다", async () => {
+  const confirm = jest.spyOn(window, "confirm");
+  await mount();
+  confirm.mockReturnValueOnce(false);
+  await click("모두 지우기");
+  expect(mockDb.D).not.toHaveBeenCalled();
+  confirm.mockReturnValueOnce(true);
+  await click("모두 지우기");
+  expect(mockDb.D).toHaveBeenCalledWith({ location: "ai/alter/memories" });
+  confirm.mockRestore();
+});

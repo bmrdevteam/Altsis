@@ -51,6 +51,7 @@ describe("alter tool contract", () => {
       "generate_image",
       "create_calendar_event",
       "create_reminder",
+      "remember",
     ]);
     for (const tool of tools) {
       expect(tool.name).toMatch(/^[a-z][a-z0-9_]{0,63}$/);

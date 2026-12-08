@@ -4,6 +4,7 @@ export const SETTINGS_TABS = [
   "security",
   "notification",
   "routine",
+  "memory",
   "school",
   "theme",
   "app",
