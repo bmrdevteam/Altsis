@@ -1,7 +1,13 @@
 import { issueConfirmation, redeemConfirmation } from "../../core/confirmation.js";
 import { planDispatch } from "../../policy/dispatchPlan.js";
 import { actorFromAlterCtx } from "../../policy/skillGate.js";
-import { dispatchTurn, redeemDispatch, resetDispatchState, registerDispatchExecutor } from "../dispatch.js";
+import {
+  dispatchTurn,
+  redeemDispatch,
+  registerConfirmationPort,
+  registerDispatchExecutor,
+  resetDispatchState,
+} from "../dispatch.js";
 import { registerAuditPort } from "../auditPort.js";
 import { dispatchSkillForMessage, matchDispatchIntent } from "../intent.js";
 
@@ -113,6 +119,61 @@ describe("dispatch confirmation", () => {
       action: "apply",
     });
     expect(appliedAgain.code).toBe("CONSUMED");
+  });
+
+  test("two proceeds that arrive together run the executor once", async () => {
+    let ran = 0;
+    registerDispatchExecutor("form-draft", async () => {
+      ran += 1;
+      return { text: "시간표 초안입니다.", draft: { kind: "form", title: "시간표" } };
+    });
+    const proposed = await dispatchTurn({
+      skillId: "form-draft",
+      request: "시간표 양식을 만들어줘",
+      skillGate: { actor: admin, flags: {}, chip: null },
+      ctx: { user: { _id: "admin-1", auth: "admin" }, academyId: "eval" },
+    });
+    const proceed = () =>
+      redeemDispatch({
+        academyId: "eval",
+        actorId: "admin-1",
+        user: { _id: "admin-1", auth: "admin" },
+        confirmationId: proposed.confirmation.id,
+        action: "proceed",
+      });
+    const results = await Promise.all([proceed(), proceed()]);
+    expect(ran).toBe(1);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.find((result) => !result.ok).code).toBe("CONSUMED");
+  });
+
+  test("a store that refuses the spend stops the run", async () => {
+    let ran = 0;
+    registerDispatchExecutor("form-draft", async () => {
+      ran += 1;
+      return { text: "시간표 초안입니다.", draft: { kind: "form", title: "시간표" } };
+    });
+    const rows = new Map();
+    registerConfirmationPort({
+      save: async (_academyId, record) => rows.set(record.id, record),
+      get: async (_academyId, id) => rows.get(id) || null,
+      spend: async () => false,
+    });
+    const proposed = await dispatchTurn({
+      skillId: "form-draft",
+      request: "시간표 양식을 만들어줘",
+      skillGate: { actor: admin, flags: {}, chip: null },
+      ctx: { user: { _id: "admin-1", auth: "admin" }, academyId: "eval" },
+    });
+    const result = await redeemDispatch({
+      academyId: "eval",
+      actorId: "admin-1",
+      user: { _id: "admin-1", auth: "admin" },
+      confirmationId: proposed.confirmation.id,
+      action: "proceed",
+    });
+    expect(result).toMatchObject({ ok: false, code: "CONSUMED" });
+    expect(ran).toBe(0);
   });
 
   test("a chosen form chip previews without a proposal", async () => {

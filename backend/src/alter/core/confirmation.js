@@ -44,6 +44,13 @@ export const issueConfirmation = ({
   };
 };
 
+/** 이미 쓴 카드에 돌려주는 답. 저장소가 겹친 요청을 걸러 냈을 때도 같은 답을 쓴다. */
+export const spentConfirmation = () => ({
+  ok: false,
+  code: "CONSUMED",
+  message: "이미 사용한 확인입니다. 다시 요청해 주세요.",
+});
+
 /**
  * @param {object|null} record
  * @param {{ actorId?: string, action?: string, now?: number }} input
@@ -54,7 +61,7 @@ export const redeemConfirmation = (record, { actorId = "", action = "", now = Da
     return { ok: false, code: "FORBIDDEN", message: "이 확인은 다른 계정의 것입니다." };
   }
   if (record.consumed || record.status === "consumed" || record.status === "cancelled") {
-    return { ok: false, code: "CONSUMED", message: "이미 사용한 확인입니다. 다시 요청해 주세요." };
+    return spentConfirmation();
   }
   const expires = new Date(record.expiresAt).getTime();
   if (!expires || expires <= now) {

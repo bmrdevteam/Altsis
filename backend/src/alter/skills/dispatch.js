@@ -3,7 +3,12 @@
  * from the HTTP boot path so this file does not import domain services.
  */
 
-import { issueConfirmation, publicConfirmation, redeemConfirmation } from "../core/confirmation.js";
+import {
+  issueConfirmation,
+  publicConfirmation,
+  redeemConfirmation,
+  spentConfirmation,
+} from "../core/confirmation.js";
 import { planDispatch } from "../policy/dispatchPlan.js";
 import { recordSkillAudit, resetAuditPort } from "./auditPort.js";
 import { getCapability } from "./catalog.js";
@@ -38,6 +43,24 @@ const saveRecord = async (academyId, record) => {
 const loadRecord = async (academyId, id) => {
   if (port) return port.get(academyId, id);
   return memory.get(memoryKey(academyId, id)) || null;
+};
+
+/**
+ * 카드를 쓴 것으로 바꾼다. 아직 쓰이지 않은 카드일 때만 바뀌고, 바꾼 요청만 true 를 받는다.
+ * 읽은 뒤 저장하기까지 사이에 같은 카드로 다른 요청이 들어와도 실행은 한 번이다.
+ * spend 가 없는 저장소는 예전처럼 덮어쓴다.
+ */
+const spendRecord = async (academyId, next) => {
+  if (port) {
+    if (typeof port.spend === "function") return port.spend(academyId, next);
+    await port.save(academyId, next);
+    return true;
+  }
+  const key = memoryKey(academyId, next.id);
+  const current = memory.get(key);
+  if (!current || current.consumed) return false;
+  memory.set(key, next);
+  return true;
 };
 
 const actorIdOf = (ctx) => String(ctx?.user?._id || ctx?.user?.id || "");
@@ -217,7 +240,7 @@ export const redeemDispatch = async ({
   const record = await loadRecord(academyId, confirmationId);
   const redeemed = redeemConfirmation(record, { actorId, action });
   if (!redeemed.ok) return redeemed;
-  await saveRecord(academyId, redeemed.next);
+  if (!(await spendRecord(academyId, redeemed.next))) return spentConfirmation();
   if (action === "cancel" || action === "apply") {
     await noteDispatch({
       academyId,

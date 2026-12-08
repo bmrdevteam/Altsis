@@ -52,4 +52,19 @@ export const confirmationMongoPort = {
     const doc = await AlterConfirmation(academyId).findOne({ confirmationId: id }).lean();
     return toRecord(doc);
   },
+  /**
+   * 아직 쓰이지 않은 카드만 쓴 것으로 바꾼다. 바꿨으면 true.
+   * 조건과 바꾸기가 한 번의 갱신이라, 겹쳐 들어온 요청 가운데 하나만 통과한다.
+   */
+  async spend(academyId, record) {
+    const result = await AlterConfirmation(academyId).updateOne(
+      {
+        confirmationId: record.id,
+        consumed: { $ne: true },
+        status: { $nin: ["consumed", "cancelled"] },
+      },
+      { $set: { consumed: true, status: record.status } }
+    );
+    return result.modifiedCount === 1;
+  },
 };
