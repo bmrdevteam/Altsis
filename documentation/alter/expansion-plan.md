@@ -6,6 +6,26 @@
 - 점검 대상: 외부에서 받은 「ALTSIS AI Agent 플랫폼」 계획(아래 "받은 계획"). `dev` 브랜치를 분석해 `services/ai/` 트리, 컬렉션 8개, `/api/ai/agent*` API, `pages/ai/*` 화면, 12주 일정을 제안한다.
 - 설계 기준: 미병합 스택 안의 `documentation/alter/architecture.md`(승인됨, D1–D15 채택). 이 문서는 그 설계를 바꾸지 않고, 그 위에 무엇을 얹을지만 정한다.
 
+## 진행 상황 (2026-12-08)
+
+0단계의 통합 브랜치를 만들어 `399`로 PR을 열었다. 2장과 7장은 그 전에 확인한 내용이라 그대로 두고, 달라진 것만 여기에 적는다.
+
+| 항목 | 상태 |
+|---|---|
+| 0-1 ~ 0-6 | 끝냄. 스택(#419~#444)과 곁가지(#445, #446)를 `399` 위에 합쳤고, 충돌 4개 파일과 실패하던 테스트 2건을 정리했다 |
+| 0-7 보안 검토 | 표에 적은 파일을 포함해 접근 판정, 무인 실행, 외부 호출, 화면 표시를 직접 읽었다. 찾은 결함은 같은 PR에서 고치고 테스트를 붙였다. 사람 리뷰는 아직 없다 |
+| 0-8 실제 모델 확인 | 절반. 로컬에서 스크립트 응답으로 브라우저와 API를 확인했다(교사 대화, 예약 저장·실행, 이벤트 예약, 학생 거절). 실제 모델 키로 돌리는 `eval:real`은 하지 않았다 |
+| 0-9, 0-10, 0-11 | 남음 |
+
+PR을 준비하며 고친 것: 예약 실행이 알림·리마인더 틱을 붙잡던 문제, 여러 서버에서 같은 예약을 다시 잡을 수 있던 점유 시각, 이벤트 구독자 오류가 양식·채팅·일정 요청으로 번지던 문제, 운영에서 가짜 검색·이미지 결과가 나올 수 있던 경로, 이벤트 예약의 열람 판정(양식별 범위, 다른 학교, 지운 항목), 확인 카드가 겹친 요청에 두 번 쓰이던 문제, 검색·이미지 호출의 시간 제한, 감사 기록 정리 실패가 묻히던 문제, 데모 시드가 로컬이 아닌 DB를 지울 수 있던 문제.
+
+알고도 남긴 것:
+
+- 예약 제안 카드는 대화에 저장되지 않아 새로고침하면 사라진다. 다시 요청하면 된다. `architecture.md`의 계획대로 확인 카드 흐름으로 옮길 때 함께 고친다.
+- 예약 목록 응답에 내부 필드(`proposalKey`, `claimToken`, `pending`)가 본인에게 그대로 나간다.
+- 웹 검색어가 서버 로그에 남는다. 감사 기록과 달리 보관 기한이 없다.
+- 개발자용 `getting-started/local-dev.md`가 앱 안 안내 묶음에 함께 들어간다.
+
 ---
 
 ## 1. 결론
@@ -153,7 +173,7 @@
 
 | # | 작업 | 내용 |
 |---|---|---|
-| 0-1 | 통합 브랜치 | `399`에서 브랜치를 만들고 #444 끝을 병합한다 |
+| 0-1 | 통합 브랜치 | `399`에서 브랜치를 만들고 #444 끝을 병합한다. 아래 0-1 ~ 0-6은 끝냈다(위 「진행 상황」) |
 | 0-2 | 충돌 해결 | `backend/jest.config.json`: testMatch 두 줄 모두 유지. `backend/src/index.js`: `initializeWebSocket(server, sessionMiddleware)`를 유지하고 `setAlterScheduleTick(...)`을 추가. `backend/src/controllers/ai.js`: 스택 쪽을 채택(핸들러가 `routes/alterChatHandlers.js`로 옮겨졌다). `backend/src/data/guideDocs.generated.js`: `node scripts/syncGuideDocs.js`로 다시 생성 |
 | 0-3 | 업로드 구현 하나로 | 옮겨진 `uploadAlterAttachment`가 `399`의 `receiveAlterAttachment`를 부르게 한다. 지금은 같은 업로드 코드가 두 벌이 된다 |
 | 0-4 | 경계 위반 2건 | `services/formAiChat.js`, `controllers/formAiChat.js`의 첨부 import를 `services/aiAlterPublic.js` 경유로 바꾼다. `loadAlterImageParts`, `processAlterUpload`, `receiveAlterAttachment` 재수출을 추가한다 |
