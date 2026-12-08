@@ -3,7 +3,7 @@
  * @page 수업 목록 페이지 (전체 목록)
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 
@@ -16,6 +16,13 @@ import EnrollFilterBar from "./EnrollFilterBar";
 import { useCourseListFilter } from "./useCourseListFilter";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterCourseList from "hooks/useRegisterAlterCourseList";
+import { useTheme } from "contexts/themeContext";
+import { CourseStatCards, CourseSubjectChips } from "./CourseListModern";
+import {
+  buildCourseListStats,
+  countBySubject,
+  courseMainSubject,
+} from "./courseListStats";
 
 type Props = {};
 
@@ -27,6 +34,9 @@ const Courses = (props: Props) => {
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [courseList, setCourseList] = useState<any[]>([]);
+  const isModernStyle = useTheme().designStyle === "modern";
+  // 새 디자인: 교과 칩으로 거르기 (기본 스타일에서는 쓰지 않음)
+  const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
 
   const subjectLabels = currentSeason?.subjects?.label ?? [];
   const {
@@ -70,7 +80,20 @@ const Courses = (props: Props) => {
     }
   }, [isLoading]);
 
-  const displayedCourseList = filterCourses(courseList);
+  const keywordFiltered = filterCourses(courseList);
+  const displayedCourseList =
+    isModernStyle && subjectFilter
+      ? keywordFiltered.filter(
+          (course: any) => courseMainSubject(course) === subjectFilter,
+        )
+      : keywordFiltered;
+
+  const seasonEnd = currentSeason?.period?.end;
+  const stats = useMemo(
+    () => buildCourseListStats(courseList, seasonEnd),
+    [courseList, seasonEnd],
+  );
+  const subjectCounts = useMemo(() => countBySubject(courseList), [courseList]);
 
   const seasonLabel =
     currentRegistration?.year && currentRegistration?.term
@@ -90,16 +113,21 @@ const Courses = (props: Props) => {
         <div className={style.title}>전체 목록</div>
         {!isLoading ? (
           <>
-            <EnrollFilterBar
-              keyword={keyword}
-              columns={columnOptions}
-              visibleKeys={effectiveVisibleColumns}
-              onToggleColumn={handleColumnToggle}
-              onShowAll={handleShowAll}
-              onReset={handleFilterReset}
-              totalCount={courseList.length}
-              ariaLabel="전체 목록 보기 설정"
-            />
+            {isModernStyle && (
+              <CourseStatCards stats={stats} seasonEnd={seasonEnd} />
+            )}
+            {!isModernStyle && (
+              <EnrollFilterBar
+                keyword={keyword}
+                columns={columnOptions}
+                visibleKeys={effectiveVisibleColumns}
+                onToggleColumn={handleColumnToggle}
+                onShowAll={handleShowAll}
+                onReset={handleFilterReset}
+                totalCount={courseList.length}
+                ariaLabel="전체 목록 보기 설정"
+              />
+            )}
             <CourseTable
               defaultPageBy={50}
               data={displayedCourseList}
@@ -107,6 +135,20 @@ const Courses = (props: Props) => {
               onSearchChange={setKeyword}
               visibleKeys={effectiveVisibleColumns}
               subjectLabels={subjectLabels}
+              controlExtra={
+                isModernStyle ? (
+                  <CourseSubjectChips
+                    total={courseList.length}
+                    subjects={subjectCounts}
+                    selectedSubject={subjectFilter}
+                    onSelectSubject={setSubjectFilter}
+                    columns={columnOptions}
+                    visibleKeys={effectiveVisibleColumns}
+                    onToggleColumn={handleColumnToggle}
+                    onShowAllColumns={handleShowAll}
+                  />
+                ) : undefined
+              }
               preHeaderList={[
                 {
                   text: "No",

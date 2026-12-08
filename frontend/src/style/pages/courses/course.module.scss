@@ -185,3 +185,83 @@
   gap: 12px;
   min-width: 0;
 }
+
+/* ─── 새 디자인 스타일(베타): 수업 머리 띠 ───
+ * 수업 색(--course-color, CourseCoverImage.courseColorStyle)을 어둡게 섞어
+ * 흰 글자가 잘 읽히는 띠로 만든다. color-mix를 모르는 브라우저는 주 색 띠(--hero-bg). */
+:global(:root[data-style="modern"]) {
+  .section {
+    .course_header {
+      grid-template-columns: 76px minmax(0, 1fr);
+      align-items: center;
+      gap: 18px;
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: var(--hero-bg);
+      background: color-mix(
+        in srgb,
+        var(--course-color, var(--hero-bg)) 55%,
+        #0b1220
+      );
+      color: var(--hero-text);
+
+      @media (max-width: 768px) {
+        grid-template-columns: 56px minmax(0, 1fr);
+        gap: 12px;
+        padding: 16px;
+      }
+    }
+
+    /* 띠가 머리와 탭을 나누므로 아래 구분선은 감춘다 */
+    .course_header + * {
+      display: none;
+    }
+
+    .course_header_info .title {
+      margin-bottom: 4px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--hero-text);
+
+      @media (max-width: 768px) {
+        font-size: 19px;
+      }
+    }
+
+    .meta_section {
+      margin-top: 6px;
+      margin-bottom: 0;
+    }
+
+    /* 수정·삭제(Button)와 아이콘 버튼: 띠 위의 반투명 흰 칸 */
+    .course_header .no_print > div {
+      border: none;
+      background: var(--hero-cell);
+      color: var(--hero-text);
+      box-shadow: none !important;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.22);
+      }
+    }
+
+    .course_header .no_print > .print_btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: none;
+      border-radius: 10px;
+      background: var(--hero-cell);
+      color: var(--hero-text);
+
+      svg {
+        fill: var(--hero-text);
+      }
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.22);
+      }
+    }
+  }
+}

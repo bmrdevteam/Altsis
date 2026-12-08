@@ -8,7 +8,7 @@
  * -------------------------------------------------------
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { CSSProperties, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
@@ -392,12 +392,18 @@ const Boards = () => {
 
   const renderBoardListCard = (board: TBoard, pinned: boolean) => {
     const todoCount = todoCountByBoard[board._id] || 0;
+    const boardColor = resolveBoardCoverColor(
+      board.coverColor,
+      board._id || board.name
+    );
     return (
       <div
         key={board._id}
         className={`${aStyle.formCard} ${bStyle.boardFormCard} ${
           pinned ? bStyle.boardFormCardPinned : ""
         }`}
+        // 새 디자인 스타일: 카드 뱃지를 보드 색으로 칠할 때 씀
+        style={{ "--board-color": boardColor } as CSSProperties}
         onClick={() => handleBoardClick(board)}
         role="button"
         tabIndex={0}
@@ -411,12 +417,7 @@ const Boards = () => {
         <div className={bStyle.boardFormCardMain}>
           <div
             className={bStyle.boardItemColorBar}
-            style={{
-              backgroundColor: resolveBoardCoverColor(
-                board.coverColor,
-                board._id || board.name
-              ),
-            }}
+            style={{ backgroundColor: boardColor }}
           />
           <div className={aStyle.formCardLeft}>
             <div
@@ -437,20 +438,20 @@ const Boards = () => {
             <div className={aStyle.formCardMeta}>
               {(board.syllabus || board.syllabusMeta) && (
                 <span
-                  className={`${aStyle.formCardBadge} ${aStyle.badgePending}`}
+                  className={`${aStyle.formCardBadge} ${aStyle.badgePending} ${bStyle.boardCardBadge}`}
                   title="수업 연결 보드"
                 >
                   수업
                 </span>
               )}
               <span
-                className={`${aStyle.formCardBadge} ${aStyle.badgeOptional}`}
+                className={`${aStyle.formCardBadge} ${aStyle.badgeOptional} ${bStyle.boardCardBadge}`}
               >
                 {getBoardScopeLabel(board)}
               </span>
               {board.boardType === "user" && (
                 <span
-                  className={`${aStyle.formCardBadge} ${aStyle.badgeOptional}`}
+                  className={`${aStyle.formCardBadge} ${aStyle.badgeOptional} ${bStyle.boardCardBadge}`}
                 >
                   사용자
                 </span>

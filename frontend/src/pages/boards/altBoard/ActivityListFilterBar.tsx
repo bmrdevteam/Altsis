@@ -154,7 +154,7 @@ const ActivityListFilterBar = ({
               type="button"
               className={`${bStyle.filterChip} ${CHIP_TONE_CLASS[chip.tone]} ${
                 active ? bStyle.filterChipActive : ""
-              }`}
+              } ${value === "todo" ? bStyle.filterChipTodo : ""}`}
               aria-pressed={active}
               onClick={() => onViewFilterChange(value)}
             >

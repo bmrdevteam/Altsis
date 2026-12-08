@@ -356,3 +356,84 @@
     box-shadow: inset 0 -2px 0 0 var(--accent-1);
   }
 }
+
+/* 표 안의 버튼·상태 표시 (기본 스타일에서는 인라인 스타일 그대로) */
+.cell_pill {
+  display: inline-block;
+}
+
+/* ─── 새 디자인 스타일(베타): 둥근 카드 표, 옅은 머리 줄, 알약 모양 상태 ─── */
+:global(:root[data-style="modern"]) {
+  .table_container {
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .table {
+    border: none;
+
+    .header {
+      border: none;
+      background: var(--card-bg);
+
+      .control .search_wrap,
+      .control .search {
+        border-radius: var(--radius-md);
+        background: var(--background-color);
+      }
+
+      .control .search {
+        padding: 6px 10px;
+      }
+
+      .control .pager .number,
+      .control .pager .page_by {
+        background: transparent;
+        color: var(--accent-1);
+      }
+
+      .item_container {
+        height: 40px;
+        background: var(--table-header-bg);
+        color: var(--accent-3);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .item_container:not(:last-child):after {
+        display: none;
+      }
+    }
+
+    tbody {
+      .item {
+        border-top: none;
+      }
+
+      tr:last-child .item {
+        border-bottom: none;
+      }
+
+      .item:hover {
+        background-color: var(--row-hover-bg);
+      }
+    }
+  }
+
+  /* 인라인 스타일을 덮어써야 해서 !important */
+  .cell_pill {
+    border-radius: 999px !important;
+    padding: 3px 10px !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    border-color: color-mix(in srgb, currentColor 30%, transparent) !important;
+    white-space: nowrap;
+  }
+}
+
+/* 어두운 테마: 화면마다 정해 둔 진한 글씨색(빨강·파랑·보라 등)을 밝게 섞어 읽히게 */
+:global(:root[data-theme="dark"]) .cell_pill {
+  color: color-mix(in srgb, var(--cell-ink, currentColor) 55%, #ffffff) !important;
+}

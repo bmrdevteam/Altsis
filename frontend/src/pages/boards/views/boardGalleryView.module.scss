@@ -136,8 +136,12 @@
   font-weight: 600;
   color: var(--text-color-1);
   display: flex;
+  /* 줄바꿈이 없으면 긴 이름이 뱃지에 밀려 한 글자 폭까지 눌린다 */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   padding-right: 28px;
   line-height: 1.35;
 }
@@ -210,4 +214,12 @@
   padding: 40px 16px;
   color: var(--text-color-2);
   font-size: 13px;
+}
+
+/* ─── 새 디자인 스타일(베타): 뱃지를 카드 위 색(보드 색)과 맞춘다 ─── */
+:global(:root[data-style="modern"]) {
+  .card .badge {
+    background: color-mix(in srgb, var(--board-color) 14%, transparent);
+    color: color-mix(in srgb, var(--board-color) 65%, var(--accent-1));
+  }
 }

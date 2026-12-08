@@ -104,6 +104,10 @@
     // --- Placeholder text ---
     --placeholder-color: rgb(171, 171, 171);
 
+    // --- Corner radius (shared by buttons, inputs, selects, tables, popups) ---
+    --radius-sm: 4px;
+    --radius-md: 8px;
+
     body,
     p,
     span,
@@ -431,4 +435,142 @@
     --overlay-bg: rgba(50, 35, 20, 0.3);
     --event-default-bg: rgb(220, 208, 180);
     --placeholder-color: rgb(160, 140, 110);
+}
+
+// =============================================
+// WARM NAVY THEME (beta) — design direction B
+// Warm off-white surfaces, hairline borders, navy accent, rounder corners.
+// =============================================
+:root[data-theme="warm"] {
+
+    --primary-color: #2e3480;
+    --primary-text-color: #2e3480;
+    --primary-background-color: #eceefb;
+
+    --background-color: #faf9f6;
+    --background-hover-color: #f2f0ea;
+
+    --canvas-color: #ffffff;
+    --theme-card-bg: #ffffff;
+    --component-color: #f2f0ea;
+    --component-hover-color: #e8e4db;
+    --component-box-shadow: rgba(40, 32, 20, 0.08) 0px 6px 20px;
+
+    --accent-1: #1d1b18;
+    --accent-2: #3a362f;
+    --accent-3: #6a645a;
+    --accent-4: #9a9488;
+    --accent-5: #d6d1c6;
+    --accent-6: #ffffff;
+
+    --alert-c1: #c2410c;
+
+    --color-r1: #b42318;
+    --color-r2: #c2410c;
+    --color-r3: #dc6a3c;
+    --color-r4: #eda383;
+    --color-r5: #f6c9b4;
+    --color-r6: #fdeee4;
+
+    --color-g1: #1f6b3f;
+    --color-g2: #2f7d4f;
+    --color-g3: #4f9a6c;
+    --color-g4: #8cc2a0;
+    --color-g5: #c3e1cd;
+    --color-g6: #e5f2ea;
+
+    --color-b1: #2e3480;
+    --color-b2: #3f469a;
+    --color-b3: #5f66b8;
+    --color-b4: #959bd6;
+    --color-b5: #c7cbf3;
+    --color-b6: #eceefb;
+
+    --border-default: 1px solid #e7e3da;
+    --border-default-color: #e7e3da;
+
+    --btn-color-1: #2e3480;
+    --btn-text-color-1: #ffffff;
+
+    // --- Semantic status colors (warm) ---
+    --status-success: #2f7d4f;
+    --status-success-bg: #e5f2ea;
+    --status-success-border: #b9dcc6;
+
+    --status-info: #2e3480;
+    --status-info-bg: #eceefb;
+    --status-info-border: #c7cbf3;
+
+    --status-warning: #b45309;
+    --status-warning-bg: #fdf3e1;
+    --status-warning-border: #f3d29b;
+
+    --status-error: #c2410c;
+    --status-error-bg: #fdeee4;
+    --status-error-border: #f6c4a8;
+
+    // --- UI element colors (warm) ---
+    --highlight-color: #2e3480;
+    --highlight-text: #ffffff;
+    --current-time-color: #c2410c;
+    --current-time-hover: rgba(46, 52, 128, 0.05);
+    --checkbox-checked: #2e3480;
+    --schedule-indicator: #2e3480;
+    --scrollbar-thumb: #cfc9bd;
+    --toggle-inactive: #d6d1c6;
+    --calendar-control-color: #2e3480;
+
+    // --- Chat colors (warm) ---
+    --chat-own-bg: #e5f2ea;
+    --chat-active-bg: #eceefb;
+    --chat-send-color: #2e3480;
+
+    --progress-default: #2e3480;
+    --progress-track: #ece9e1;
+
+    --overlay-bg: rgba(29, 27, 24, 0.35);
+    --event-default-bg: #eceefb;
+    --placeholder-color: #9a9488;
+
+    // Hero band colors for the modern style (see [data-style="modern"] below)
+    --theme-hero-bg: #2e3480;
+    --theme-hero-subtext: #c7cbf3;
+}
+
+
+// =============================================
+// MODERN STYLE (beta) — design direction B, shape only
+// Independent of the color theme: set by data-style on :root
+// (themeContext). Works with every color theme; colors come from it.
+// =============================================
+:root[data-style="modern"] {
+    --radius-sm: 10px;
+    --radius-md: 10px;
+
+    // Tokens the board screens use that the color themes don't define.
+    --text-color-1: var(--accent-1);
+    --text-color-2: var(--accent-3);
+    --border-color: var(--border-default-color);
+    --background-color-2: var(--background-hover-color);
+
+    // Hero band (board / course header). A theme may set --theme-hero-*;
+    // otherwise the band is the theme's primary color darkened so white
+    // text stays readable on light primaries (e.g. the dark theme).
+    --hero-bg: var(
+        --theme-hero-bg,
+        color-mix(in srgb, var(--primary-color) 60%, #0b1220)
+    );
+    --hero-text: #ffffff;
+    --hero-subtext: var(
+        --theme-hero-subtext,
+        color-mix(in srgb, #ffffff 78%, var(--primary-color))
+    );
+    --hero-cell: rgba(255, 255, 255, 0.12);
+
+    // Card surface for tables and panels. A theme may set --theme-card-bg
+    // to lift cards off its page color (warm: white on paper).
+    --card-bg: var(--theme-card-bg, var(--background-color));
+    --card-radius: 12px;
+    --table-header-bg: color-mix(in srgb, var(--primary-color) 4%, var(--card-bg));
+    --row-hover-bg: color-mix(in srgb, var(--primary-color) 5%, var(--card-bg));
 }

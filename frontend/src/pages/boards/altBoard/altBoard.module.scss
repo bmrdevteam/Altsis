@@ -59,6 +59,11 @@
   margin-left: auto;
 }
 
+/* Elements shown only in the modern style (beta); hidden elsewhere */
+.modernOnly {
+  display: none;
+}
+
 .formSectionPanel {
   background: var(--background-color);
   border: 1px solid var(--border-color);
@@ -7097,5 +7102,207 @@ tbody tr:hover .actionCell {
   .aiChatExpandRoot,
   .aiChatExpandBtn {
     display: none !important;
+  }
+}
+
+/* ─── Modern style (beta): activity tab ─── */
+:global(:root[data-style="modern"]) {
+  .modernOnly {
+    display: inline;
+  }
+
+  .formSectionPanel {
+    border: none;
+    background: transparent;
+  }
+
+  .formSectionHeaderStatic {
+    padding: 4px 0 14px;
+    gap: 14px 16px;
+  }
+
+  .formSectionTitle {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  /* Summary numbers become tiles: big number on top, label underneath */
+  .formSectionStats {
+    flex-basis: 100%;
+    order: 3;
+    gap: 10px;
+
+    > span {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 2px;
+      min-width: 132px;
+      padding: 12px 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--canvas-color);
+      font-size: 12px;
+      color: var(--text-color-2);
+    }
+
+    strong {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--text-color-1);
+    }
+  }
+
+  .formSectionStatUrgent strong {
+    color: var(--status-error);
+  }
+
+  /* 구분선과 검색칸 사이를 띄운다 (검색칸이 선에 붙지 않게) */
+  .formSectionBody {
+    padding: 14px 0 0;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .formCardList {
+    gap: 10px;
+  }
+
+  .formCard {
+    padding: 14px 14px 14px 16px;
+    background: var(--canvas-color);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(40, 32, 20, 0.06);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover {
+      border-color: var(--primary-color);
+      box-shadow: var(--component-box-shadow);
+    }
+
+    &:hover::before {
+      background: transparent;
+    }
+  }
+
+  .formCardLeadIcon {
+    width: 46px;
+    height: 46px;
+    margin-right: 14px;
+    border-radius: 12px;
+  }
+
+  .formCardTitle {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .formCardMeta {
+    font-size: 13px;
+  }
+
+  .formCardBadge {
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .deadlineUrgent {
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--status-error-bg);
+    color: var(--status-error);
+    font-weight: 700;
+  }
+
+  .formCardResponseCount strong {
+    color: var(--text-color-1);
+    font-weight: 700;
+  }
+
+  /* Labeled primary button for creating an activity */
+  .formCreateBtn {
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: var(--primary-color);
+    color: var(--btn-text-color-1);
+    font-size: 14px;
+    font-weight: 700;
+
+    svg {
+      fill: var(--btn-text-color-1);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--color-b2);
+      color: var(--btn-text-color-1);
+    }
+  }
+
+  /* Card action icons stay quiet until the card is hovered or focused */
+  @media (hover: hover) {
+    .formCard .formCardRight > .formCardIconBtn {
+      opacity: 0.45;
+      transition: opacity 0.15s ease;
+    }
+
+    .formCard:hover .formCardRight > .formCardIconBtn,
+    .formCard:focus-within .formCardRight > .formCardIconBtn,
+    .formCardMenuOpen .formCardRight > .formCardIconBtn {
+      opacity: 1;
+    }
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 넓은 화면에서 할 일을 오른쪽 칸으로 ─── */
+:global(:root[data-style="modern"]) {
+  @media (min-width: 1280px) {
+    .formList:has(> .todoPanel) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      align-items: start;
+      gap: 20px;
+
+      > * {
+        grid-column: 1;
+      }
+
+      > .todoPanel {
+        grid-column: 2;
+        grid-row: 1 / span 4;
+        position: sticky;
+        top: 0;
+        margin-bottom: 0 !important;
+      }
+    }
+
+    /* 좁은 칸: 카드 아이콘 줄은 제목 아래로 내린다 */
+    .todoPanel .formCard {
+      flex-wrap: wrap;
+      row-gap: 6px;
+    }
+
+    .todoPanel .formCardMain {
+      flex: 1 1 100%;
+    }
+
+    .todoPanel .formCardRight {
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .todoPanel .formCardLeadIcon {
+      width: 36px;
+      height: 36px;
+    }
+
+    .todoPanel .formCardTitle {
+      font-size: 14px;
+    }
   }
 }

@@ -50,6 +50,7 @@ import SchoolFeatureToggle from "./tab/FeatureSettings";
 import SchoolAISettings from "./tab/AISettings/Index";
 
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { TSchool } from "types/schools";
 import Loading from "components/loading/Loading";
@@ -94,6 +95,8 @@ const School = (props: Props) => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [schoolData, setSchoolData] = useState<TSchool>();
   const [seasonList, setSeasonList] = useState<TSeason[]>([]);
+  const isModernStyle = useTheme().designStyle === "modern";
+  const activeSeason = seasonList.find((season) => season.isActivated);
   const [isSchool, setIsSchool] = useState<boolean>(true);
 
   useEffect(() => {
@@ -131,13 +134,29 @@ const School = (props: Props) => {
   return !isLoading ? (
     <>
       <div className={style.section}>
-        <div className={style.title}>
-          {schoolData !== undefined ? (
-            `${schoolData.schoolName} (${schoolData.schoolId})`
-          ) : (
-            <Skeleton height="22px" width="20%" />
-          )}
-        </div>
+        {isModernStyle && schoolData ? (
+          <div className={style.hero}>
+            <div className={style.heroEyebrow}>학교 관리</div>
+            <div className={style.heroTitle}>{schoolData.schoolName}</div>
+            <div className={style.heroMeta}>
+              <span className={style.heroChip}>ID {schoolData.schoolId}</span>
+              <span className={style.heroChip}>학기 {seasonList.length}개</span>
+              {activeSeason && (
+                <span className={style.heroChip}>
+                  활성 학기 {activeSeason.year} {activeSeason.term}
+                </span>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className={style.title}>
+            {schoolData !== undefined ? (
+              `${schoolData.schoolName} (${schoolData.schoolId})`
+            ) : (
+              <Skeleton height="22px" width="20%" />
+            )}
+          </div>
+        )}
         {schoolData && (
           <Tab
             items={

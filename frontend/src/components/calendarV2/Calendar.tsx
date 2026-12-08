@@ -21,6 +21,9 @@ import EventFormPopup, {
   EventFormData,
 } from "./view/EventFormPopup/Index";
 import useRegisterAlterCalendar from "hooks/useRegisterAlterCalendar";
+import { useTheme } from "contexts/themeContext";
+import AgendaPanel from "./view/AgendaPanel/Index";
+import { Agenda, buildAgenda } from "./calendarAgenda";
 
 type Props = {
   userId?: string;
@@ -30,6 +33,12 @@ type Props = {
 };
 
 type Mode = "day" | "week" | "month";
+
+const MODE_OPTIONS: { text: string; value: Mode }[] = [
+  { text: "일", value: "day" },
+  { text: "주", value: "week" },
+  { text: "월", value: "month" },
+];
 
 const VISIBILITY_KEY = "calendarVisibility";
 
@@ -239,6 +248,10 @@ const saveCalendarSettings = (settings: {
 const Calender = (props: Props) => {
   const { currentRegistration, currentSchool, currentUser, currentSeason } = useAuth();
   const { CalendarEventAPI, CalendarSettingAPI } = useAPIv2();
+  const isModernStyle = useTheme().designStyle === "modern";
+  // 새 디자인: 내 일정 화면에만 오른쪽 "오늘·다가오는 일정" 패널
+  const showAgenda = isModernStyle && !props.readOnly && !props.userId;
+  const [agenda, setAgenda] = useState<Agenda>();
   const [hasSynced, setHasSynced] = useState(false);
 
   const [mode, setMode] = useState<Mode>("week");
@@ -776,107 +789,172 @@ const Calender = (props: Props) => {
     return () => {};
   }, [mode]);
 
+  // The panel always looks at today and the next two weeks, whatever date
+  // the grid shows; it refreshes whenever the grid is rebuilt.
+  useEffect(() => {
+    if (!showAgenda) return;
+    let cancelled = false;
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    const to = new Date(from.getTime() + 15 * 24 * 60 * 60 * 1000);
+    CalendarEventAPI.RCalendarEvents({
+      query: {
+        startDate: from.toISOString(),
+        endDate: to.toISOString(),
+        ...(currentSchool ? { school: currentSchool._id } : {}),
+      },
+    })
+      .then(({ calendarEvents }) => {
+        if (!cancelled) {
+          setAgenda(buildAgenda(filterEventsByVisibility(calendarEvents)));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAgenda, calendar, currentSchool?._id]);
+
+  /** Show the week / month / day that contains `date`. */
+  const goToDate = (date: Date) => {
+    const target = new DateItem({ date });
+    let _date = target;
+    if (mode === "week") {
+      _date = target.getDateItemBefore(target.getDay());
+    } else if (mode === "month") {
+      _date = new DateItem({
+        fields: { yyyy: target.yyyy, mm: target.mm, dd: 1 },
+      });
+    }
+    updateCalendar(_date, mode).then(() => {
+      setIsMounted(false);
+      setTimeout(() => {
+        setIsMounted(true);
+        setDateItem(_date);
+      }, 50);
+    });
+  };
+
   const headerLabels = getHeaderLabels(dateItem, mode, currentRegistration, currentSeason);
 
   return (
     <>
-      <div
-        className={style.calender_container}
-        style={{ maxWidth: mode === "month" ? "100%" : "100%" }}
-      >
-        <div className={style.calender}>
-          <div className={style.top}>
-            <div className={style.header}>
-              <div className={style.title}>{headerLabels.title}</div>
-              {headerLabels.subTitle && (
-                <div className={style.subTitle}>{headerLabels.subTitle}</div>
-              )}
-            </div>
-            <div className={style.controls}>
-              {!props.readOnly && (
+      <div className={showAgenda ? style.agendaLayout : undefined}>
+        <div
+          className={style.calender_container}
+          style={{ maxWidth: mode === "month" ? "100%" : "100%" }}
+        >
+          <div className={style.calender}>
+            <div className={style.top}>
+              <div className={style.header}>
+                <div className={style.title}>{headerLabels.title}</div>
+                {headerLabels.subTitle && (
+                  <div className={style.subTitle}>{headerLabels.subTitle}</div>
+                )}
+              </div>
+              <div className={style.controls}>
+                {!props.readOnly && (
+                  <div
+                    className={`${style.svgBtn} ${style.addBtn}`}
+                    onClick={() => {
+                      setEventFormMode("create");
+                      setEditingEventId(undefined);
+                      setEventFormDefaults(undefined);
+                      setIsEventFormPopupActive(true);
+                    }}
+                    title="일정추가"
+                  >
+                    <Svg type="plus" width="20px" height="20px" />
+                    <span className={style.modernOnly}>일정 추가</span>
+                  </div>
+                )}
+                <div className={style.btn}>
+                  <div
+                    className={style.subBtn}
+                    onClick={() => onClickNavHandler({ cmd: "left", mode })}
+                  >
+                    <Svg type={"chevronLeft"} />
+                  </div>
+
+                  <div
+                    className={style.subBtn}
+                    onClick={() => onClickNavHandler({ cmd: "center", mode })}
+                  >
+                    오늘
+                  </div>
+
+                  <div
+                    className={style.subBtn}
+                    onClick={() => onClickNavHandler({ cmd: "right", mode })}
+                  >
+                    <Svg type={"chevronRight"} />
+                  </div>
+                </div>
+                {isModernStyle ? (
+                  <div className={style.segmented} role="group" aria-label="보기">
+                    {MODE_OPTIONS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className={mode === option.value ? style.active : ""}
+                        aria-pressed={mode === option.value}
+                        onClick={() => setMode(option.value)}
+                      >
+                        {option.text}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={style.selector}>
+                    <Select
+                      options={MODE_OPTIONS}
+                      onChange={(val: Mode) => {
+                        setMode(val);
+                      }}
+                      defaultSelectedValue={mode}
+                    />
+                  </div>
+                )}
                 <div
                   className={style.svgBtn}
                   onClick={() => {
-                    setEventFormMode("create");
-                    setEditingEventId(undefined);
-                    setEventFormDefaults(undefined);
-                    setIsEventFormPopupActive(true);
+                    updateCalendar(dateItem, mode, true);
                   }}
-                  title="일정추가"
                 >
-                  <Svg type="plus" width="20px" height="20px" />
+                  <Svg type="refresh" width="20px" height="20px" />
                 </div>
-              )}
-              <div className={style.btn}>
                 <div
-                  className={style.subBtn}
-                  onClick={() => onClickNavHandler({ cmd: "left", mode })}
+                  className={style.svgBtn}
+                  onClick={() => setIsSettingPopupActive(true)}
                 >
-                  <Svg type={"chevronLeft"} />
+                  <Svg type="gear" width="20px" height="20px" />
                 </div>
-
-                <div
-                  className={style.subBtn}
-                  onClick={() => onClickNavHandler({ cmd: "center", mode })}
-                >
-                  오늘
-                </div>
-
-                <div
-                  className={style.subBtn}
-                  onClick={() => onClickNavHandler({ cmd: "right", mode })}
-                >
-                  <Svg type={"chevronRight"} />
-                </div>
-              </div>
-              <div className={style.selector}>
-                <Select
-                  options={[
-                    { text: "일", value: "day" },
-                    { text: "주", value: "week" },
-                    { text: "월", value: "month" },
-                  ]}
-                  onChange={(val: Mode) => {
-                    setMode(val);
-                  }}
-                  defaultSelectedValue={mode}
-                />
-              </div>
-              <div
-                className={style.svgBtn}
-                onClick={() => {
-                  updateCalendar(dateItem, mode, true);
-                }}
-              >
-                <Svg type="refresh" width="20px" height="20px" />
-              </div>
-              <div
-                className={style.svgBtn}
-                onClick={() => setIsSettingPopupActive(true)}
-              >
-                <Svg type="gear" width="20px" height="20px" />
               </div>
             </div>
-          </div>
-          <div className={style.viewer_container}>
-            {!isLoading && calendar ? (
-              <Viewer
-                mode={mode}
-                calendar={calendar!}
-                dateItem={dateItem}
-                isMounted={isMounted}
-                setEvent={setEvent}
-                setIsEventPopupActive={setIsEventPopupActive}
-                onClickCreate={props.readOnly ? undefined : handleClickCreate}
-                customCategoryColors={calendarSettings.categoryColors}
-                referenceTime={calendarSettings.referenceTime}
-                visibleDays={calendarSettings.visibleDays}
-              />
-            ) : (
-              <Loading height={"calc(100vh - 200px)"} />
-            )}
+            <div className={style.viewer_container}>
+              {!isLoading && calendar ? (
+                <Viewer
+                  mode={mode}
+                  calendar={calendar!}
+                  dateItem={dateItem}
+                  isMounted={isMounted}
+                  setEvent={setEvent}
+                  setIsEventPopupActive={setIsEventPopupActive}
+                  onClickCreate={props.readOnly ? undefined : handleClickCreate}
+                  customCategoryColors={calendarSettings.categoryColors}
+                  referenceTime={calendarSettings.referenceTime}
+                  visibleDays={calendarSettings.visibleDays}
+                />
+              ) : (
+                <Loading height={"calc(100vh - 200px)"} />
+              )}
+            </div>
           </div>
         </div>
+        {showAgenda && agenda && (
+          <AgendaPanel agenda={agenda} onSelectDate={goToDate} />
+        )}
       </div>
       {isEventPopupActive && event && (
         <EventPopup

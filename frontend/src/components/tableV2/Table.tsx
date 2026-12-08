@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import style from "./table.module.scss";
+import { cellInkStyle } from "./cellInk";
 import _, { add, isArray, isBoolean, isNumber } from "lodash";
 import Svg from "assets/svg/Svg";
 import {
@@ -120,6 +121,8 @@ type Props = {
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
+  /** Extra controls (chips, buttons) shown after the search box */
+  controlExtra?: React.ReactNode;
   defaultPageBy?: 0 | 10 | 50 | 100 | 200;
   onChange?: (value: any[]) => void;
   menus?: { onClick: () => void; label: string }[];
@@ -474,6 +477,7 @@ const Table = (props: Props) => {
                         }}
                       />
                     ) : null}
+                    {props.controlExtra}
                     <div className={style.pager}>
                       <span
                         className={style.arrow}
@@ -809,8 +813,9 @@ const Table = (props: Props) => {
                         key={index}
                       >
                         <span
+                          className={style.cell_pill}
                           style={{
-                            color: val.btnStyle?.color,
+                            ...cellInkStyle(val.btnStyle?.color),
                             background: val.btnStyle?.background,
                             border: val.btnStyle?.border ? "1px solid" : "",
                             borderRadius: val.btnStyle?.round ? "4px" : "",
@@ -1126,8 +1131,9 @@ const Table = (props: Props) => {
                             }}
                           >
                             <span
+                              className={style.cell_pill}
                               style={{
-                                color: val.btnStyle?.color,
+                                ...cellInkStyle(val.btnStyle?.color),
                                 background: val.btnStyle?.background,
                                 border: val.btnStyle?.border ? "1px solid" : "",
                                 borderRadius: val.btnStyle?.round ? "4px" : "",
@@ -1149,8 +1155,9 @@ const Table = (props: Props) => {
                               val.key !== undefined &&
                               (val.status[`${row[val.key]}`] ? (
                                 <span
+                                  className={style.cell_pill}
                                   style={{
-                                    color: val.status[`${row[val.key]}`].color,
+                                    ...cellInkStyle(val.status[`${row[val.key]}`].color),
                                     border: "1px solid",
                                     padding: "4px",
                                     fontSize: val.fontSize,

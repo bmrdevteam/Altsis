@@ -292,3 +292,32 @@
     opacity: 0;
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 오늘 칸을 옅게 칠한다 ─── */
+:global(:root[data-style="modern"]) {
+  .viewer {
+    .header {
+      background-color: var(--card-bg);
+
+      .days .day.todayHeader,
+      .days .day.todayHeader .dayName {
+        background-color: var(--row-hover-bg);
+        color: var(--primary-text-color);
+      }
+
+      .days .day {
+        padding: 8px 0;
+
+        .dayDate {
+          font-size: 16px;
+          width: 32px;
+          height: 32px;
+        }
+      }
+    }
+
+    .column.todayColumn {
+      background-color: color-mix(in srgb, var(--primary-color) 3%, transparent);
+    }
+  }
+}

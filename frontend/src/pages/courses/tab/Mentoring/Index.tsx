@@ -65,7 +65,9 @@ import BoardDuplicateFlow from "pages/boards/popup/BoardDuplicateFlow";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import Progress from "components/progress/Progress";
 import CourseMetaInfo, { ConfirmedStatus } from "pages/courses/view/CourseMetaInfo";
-import CourseCoverImage from "pages/courses/view/CourseCoverImage";
+import CourseCoverImage, {
+  courseColorStyle,
+} from "pages/courses/view/CourseCoverImage";
 import { TFormEvaluation } from "types/seasons";
 import { buildEvaluationCsv } from "utils/evaluationCsv";
 import useRegisterAlterEvaluation from "hooks/useRegisterAlterEvaluation";
@@ -685,7 +687,10 @@ const CoursePid = (props: Props) => {
         {!isLoadingSyllabus && syllabusMatchesPid ? (
           <div className={"syllabus-enrollments-wrapper"}>
             <div className={"syllabus"}>
-              <div className={style.course_header}>
+              <div
+                className={style.course_header}
+                style={courseColorStyle(syllabus.coverColor, syllabus._id)}
+              >
                 <CourseCoverImage
                   coverImage={syllabus.coverImage}
                   coverColor={syllabus.coverColor}

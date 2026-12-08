@@ -1,3 +1,4 @@
+import { CSSProperties } from "react";
 import Svg from "assets/svg/Svg";
 import { TBoard } from "types/board";
 import { resolveBoardCoverColor } from "utils/boardCoverColor";
@@ -36,6 +37,10 @@ const BoardGalleryView = ({
     const todoCount = todoCountByBoard?.[board._id] || 0;
     const manageable = canManageBoard?.(board);
     const pinned = !!board.isFavorited;
+    const boardColor = resolveBoardCoverColor(
+      board.coverColor,
+      board._id || board.name
+    );
     return (
       <div
         key={board._id}
@@ -43,6 +48,8 @@ const BoardGalleryView = ({
           selectedBoard?._id === board._id ? style.selected : ""
         }`}
         onClick={() => onSelect(board)}
+        // 새 디자인 스타일: 뱃지를 보드 색으로 칠할 때 씀
+        style={{ "--board-color": boardColor } as CSSProperties}
       >
         <div
           className={style.cardCover}
@@ -50,12 +57,7 @@ const BoardGalleryView = ({
             backgroundImage: board.coverImage
               ? `url(${board.coverImage})`
               : undefined,
-            backgroundColor: !board.coverImage
-              ? resolveBoardCoverColor(
-                  board.coverColor,
-                  board._id || board.name
-                )
-              : undefined,
+            backgroundColor: !board.coverImage ? boardColor : undefined,
           }}
         />
 

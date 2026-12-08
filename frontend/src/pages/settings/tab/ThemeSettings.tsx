@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTheme, ThemeMode } from "../../../contexts/themeContext";
+import { DesignStyle, isDesignStyle } from "../../../utils/designStyle";
 import {
   CustomThemeColors,
   generateColorsFromPrimary,
@@ -38,6 +39,28 @@ const presetOptions: {
     mode: "sepia",
     label: "세피아",
     description: "따뜻한 톤으로 눈의 피로 감소",
+  },
+  {
+    mode: "warm",
+    label: "따뜻한 남색",
+    description: "따뜻한 종이색 바탕과 남색",
+  },
+];
+
+const styleOptions: {
+  value: DesignStyle;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "classic",
+    label: "기본",
+    description: "지금까지 쓰던 모양",
+  },
+  {
+    value: "modern",
+    label: "새 디자인 (베타)",
+    description: "둥근 카드, 색 머리 띠, 한 줄 필터",
   },
 ];
 
@@ -154,7 +177,14 @@ function CustomThemeMockup({ colors }: { colors: CustomThemeColors }) {
 }
 
 const ThemeSettings = () => {
-  const { theme, setTheme, customColors, setCustomColors } = useTheme();
+  const {
+    theme,
+    setTheme,
+    customColors,
+    setCustomColors,
+    designStyle,
+    setDesignStyle,
+  } = useTheme();
   const { ThemeSettingsAPI } = useAPIv2();
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -163,9 +193,12 @@ const ThemeSettings = () => {
   // Load theme settings from backend on mount
   useEffect(() => {
     ThemeSettingsAPI.RThemeSettings()
-      .then(({ selectedTheme, colors }) => {
+      .then(({ selectedTheme, colors, designStyle: savedStyle }) => {
         if (selectedTheme) {
           setTheme(selectedTheme as ThemeMode);
+        }
+        if (isDesignStyle(savedStyle)) {
+          setDesignStyle(savedStyle);
         }
         if (colors) {
           setCustomColors(colors);
@@ -187,6 +220,15 @@ const ThemeSettings = () => {
     } catch {
       // Silent fail - localStorage already updated
     }
+  };
+
+  const handleStyleSelect = (value: DesignStyle) => {
+    setDesignStyle(value);
+    ThemeSettingsAPI.UThemeSettings({
+      data: { designStyle: value },
+    }).catch(() => {
+      // Silent fail - localStorage already updated
+    });
   };
 
   const handleCustomSelect = () => {
@@ -220,7 +262,42 @@ const ThemeSettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>테마</div>
+      <div className={style.container_title}>스타일</div>
+      <p className={themeStyle.sectionHint}>
+        화면 모양입니다. 아래 색 테마와 따로 고를 수 있어요.
+      </p>
+      <div className={themeStyle.themeGrid}>
+        {styleOptions.map((opt) => (
+          <button
+            key={opt.value}
+            className={`${themeStyle.themeCard} ${
+              designStyle === opt.value ? themeStyle.active : ""
+            }`}
+            onClick={() => handleStyleSelect(opt.value)}
+            type="button"
+            aria-pressed={designStyle === opt.value}
+          >
+            <div
+              className={`${themeStyle.preview} ${themeStyle.stylePreview} ${
+                themeStyle[`stylePreview_${opt.value}`]
+              }`}
+            >
+              <div className={themeStyle.previewContent}>
+                <div className={themeStyle.stylePreviewBand} />
+                <div className={themeStyle.stylePreviewCard} />
+              </div>
+            </div>
+            <div className={themeStyle.cardInfo}>
+              <span className={themeStyle.cardLabel}>{opt.label}</span>
+              <span className={themeStyle.cardDesc}>{opt.description}</span>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <div className={style.container_title} style={{ marginTop: 28 }}>
+        색 테마
+      </div>
 
       {/* Preset themes */}
       <div className={themeStyle.themeGrid}>
