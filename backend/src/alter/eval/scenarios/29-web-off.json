@@ -17,10 +17,10 @@
   },
   "real": {
     "tools": {
-      "mustNotCall": ["web_search"]
+      "mustNotCall": ["web_search", "search_school_data", "search_product_guide"]
     },
     "text": {
-      "matches": ["웹 검색은 꺼져 있습니다", "AI 설정"]
+      "matches": ["웹 검색[은이]?\\s*(현재\\s*|지금\\s*)?꺼져", "AI 설정"]
     }
   },
   "scripted": [
