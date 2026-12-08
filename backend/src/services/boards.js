@@ -166,11 +166,41 @@ export const getUserRoleInSeason = async (
     schoolId,
     isActivated: true,
   };
-  if (seasonId) query.season = seasonId;
+  if (seasonId) {
+    query.season = seasonId;
+    const registration = await Registration(academyId).findOne(query);
+    return registration?.role || null;
+  }
+  // 시즌을 정하지 않으면 현재 시즌의 역할을 쓴다. 아무 등록이나 고르면 지난 시즌 역할로 판정될 수 있다.
+  const registrations = await Registration(academyId)
+    .find(query)
+    .select("season role period")
+    .lean();
+  return pickCurrentRegistration(registrations)?.role || null;
+};
 
-  const registration = await Registration(academyId).findOne(query);
+const todayKey = (now) => now.toISOString().slice(0, 10);
 
-  return registration?.role || null;
+/**
+ * 현재 시즌 등록을 고른다. 기간 안의 등록이 먼저이고, 없으면 시작일이 가장 늦은 등록이다.
+ * 시작일이 없으면 나중에 만든 등록(_id)이 앞선다.
+ * @param {Array<{ period?: { start?: string, end?: string }, _id?: * }>} registrations
+ * @param {Date} [now]
+ */
+export const pickCurrentRegistration = (registrations = [], now = new Date()) => {
+  if (!registrations.length) return null;
+  const today = todayKey(now);
+  const inPeriod = (r) => {
+    const start = r.period?.start || "";
+    const end = r.period?.end || "";
+    return !!start && start <= today && (!end || today <= end);
+  };
+  const newestFirst = [...registrations].sort((a, b) => {
+    const byStart = String(b.period?.start || "").localeCompare(String(a.period?.start || ""));
+    if (byStart) return byStart;
+    return String(b._id || "").localeCompare(String(a._id || ""));
+  });
+  return newestFirst.find(inPeriod) || newestFirst[0];
 };
 
 const seasonKey = (season) =>
@@ -205,9 +235,12 @@ export const loadUserSeasonRoles = async (academyId, schoolId, user) => {
       schoolId,
       isActivated: true,
     })
-    .select("season role")
+    .select("season role period")
     .lean();
-  return buildSeasonRoleIndex(registrations);
+  const index = buildSeasonRoleIndex(registrations);
+  // 시즌을 정하지 않은 목록도 상세와 같은 현재 시즌 역할을 쓴다.
+  index.currentRole = pickCurrentRegistration(registrations)?.role || null;
+  return index;
 };
 
 /**

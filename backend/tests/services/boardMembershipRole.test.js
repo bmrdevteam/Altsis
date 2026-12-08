@@ -35,3 +35,24 @@ describe("school board membership by season role", () => {
     expect(isBoardMemberAsUser(teachersOnly, outsider, null)).toBe(false);
   });
 });
+
+describe("current season registration", () => {
+  let pickCurrentRegistration;
+  beforeAll(async () => {
+    ({ pickCurrentRegistration } = await import("../../src/services/boards.js"));
+  });
+  const now = new Date("2026-12-08T09:00:00Z");
+  const last = { _id: "b", role: "student", period: { start: "2025-03-01", end: "2026-02-28" } };
+  const current = { _id: "a", role: "teacher", period: { start: "2026-03-01", end: "2027-02-28" } };
+
+  test("the registration whose season covers today wins over an older one", () => {
+    expect(pickCurrentRegistration([last, current], now).role).toBe("teacher");
+    expect(pickCurrentRegistration([current, last], now).role).toBe("teacher");
+  });
+
+  test("without a season covering today the latest season is used", () => {
+    const later = new Date("2028-01-01T00:00:00Z");
+    expect(pickCurrentRegistration([last, current], later).role).toBe("teacher");
+    expect(pickCurrentRegistration([], now)).toBeNull();
+  });
+});
