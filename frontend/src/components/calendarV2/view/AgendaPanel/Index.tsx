@@ -4,6 +4,8 @@ import {
   todayLabel,
   weekdayLabel,
 } from "../../calendarAgenda";
+import AgendaNotifications from "./AgendaNotifications";
+import AgendaReminders from "./AgendaReminders";
 import style from "./style.module.scss";
 
 type Props = {
@@ -11,10 +13,14 @@ type Props = {
   onSelectDate?: (date: Date) => void;
 };
 
-/** Side panel of the schedule page in the new design style. */
+/** Side panel of the schedule page in the new design style:
+ * today, unread notifications, reminders, then upcoming events. */
 const AgendaPanel = ({ agenda, onSelectDate }: Props) => {
   return (
-    <aside className={style.panel} aria-label="오늘과 다가오는 일정">
+    <aside
+      className={style.panel}
+      aria-label="오늘, 알림, 리마인더와 다가오는 일정"
+    >
       <section className={style.today}>
         <div className={style.todayDate}>오늘 · {todayLabel()}</div>
         <div className={style.todayCount}>
@@ -24,6 +30,9 @@ const AgendaPanel = ({ agenda, onSelectDate }: Props) => {
           이번 주 남은 일정 {agenda.remainingThisWeek}개
         </div>
       </section>
+
+      <AgendaNotifications />
+      <AgendaReminders onSelectDate={onSelectDate} />
 
       <section className={style.card}>
         <h2 className={style.cardTitle}>다가오는 일정</h2>

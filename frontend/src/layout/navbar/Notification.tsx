@@ -17,67 +17,29 @@ import { TNotificationReceived } from "types/notification";
 import { TUpcomingReminder, TReminder, TEventReminder } from "types/reminder";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { updateNotificationAppBadge } from "utils/appBadge";
-import { altSheetRowNotificationPath } from "./altSheetRowNotificationPath";
+import useNotificationNavigation, {
+  isNavigableNotification,
+} from "hooks/useNotificationNavigation";
+import {
+  formatEventTime,
+  formatNotificationTime,
+  formatTimeUntil,
+} from "utils/notificationFormat";
+import {
+  emitNotificationsChanged,
+  emitRemindersChanged,
+  onNotificationsChanged,
+  onRemindersChanged,
+} from "utils/notificationEvents";
 
-function formatNotificationTime(date: Date | string): string {
-  const now = new Date();
-  const d = new Date(date);
-  const diffMs = now.getTime() - d.getTime();
-  const diffMin = Math.floor(diffMs / 60000);
-  const diffHour = Math.floor(diffMs / 3600000);
-  const diffDay = Math.floor(diffMs / 86400000);
-
-  if (diffMin < 1) return "방금";
-  if (diffMin < 60) return `${diffMin}분 전`;
-  if (diffHour < 24) return `${diffHour}시간 전`;
-  if (diffDay < 7) return `${diffDay}일 전`;
-
-  const month = d.getMonth() + 1;
-  const day = d.getDate();
-  return `${month}/${day}`;
-}
-
-function formatTimeUntil(date: Date | string): string {
-  const now = new Date();
-  const d = new Date(date);
-  const diffMs = d.getTime() - now.getTime();
-
-  if (diffMs <= 0) return "지금";
-
-  const diffMin = Math.floor(diffMs / 60000);
-  const diffHour = Math.floor(diffMs / 3600000);
-
-  if (diffMin < 1) return "1분 이내";
-  if (diffMin < 60) return `${diffMin}분 후`;
-  if (diffHour < 24) {
-    const remainMin = diffMin % 60;
-    if (remainMin === 0) return `${diffHour}시간 후`;
-    return `${diffHour}시간 ${remainMin}분 후`;
-  }
-
-  const month = d.getMonth() + 1;
-  const day = d.getDate();
-  const hour = d.getHours();
-  const minute = String(d.getMinutes()).padStart(2, "0");
-  const ampm = hour < 12 ? "오전" : "오후";
-  const h12 = hour % 12 || 12;
-  return `${month}/${day} ${ampm} ${h12}:${minute}`;
-}
-
-function formatEventTime(date: Date | string): string {
-  const d = new Date(date);
-  const hour = d.getHours();
-  const minute = String(d.getMinutes()).padStart(2, "0");
-  const ampm = hour < 12 ? "오전" : "오후";
-  const h12 = hour % 12 || 12;
-  return `${ampm} ${h12}:${minute}`;
-}
+/** 알림·리마인더가 바뀐 것을 일정 패널과 주고받을 때 쓰는 이름 */
+const EVENT_SOURCE = "navbar";
 
 const Notification = () => {
   const { currentUser } = useAuth();
   const isModernStyle = useTheme().designStyle === "modern";
-  const { NotificationAPI, ReminderAPI, PostAPI, EnrollmentAPI, AltSheetRowAPI } =
-    useAPIv2();
+  const { NotificationAPI, ReminderAPI } = useAPIv2();
+  const navigateFromNotification = useNotificationNavigation();
 
   const navigate = useAppNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -198,6 +160,8 @@ const Notification = () => {
       // 재연결 시 누락된 알림 갱신
       updateNotificationsRef.current();
       loadRemindersRef.current();
+      emitNotificationsChanged(EVENT_SOURCE);
+      emitRemindersChanged(EVENT_SOURCE);
     });
 
     newSocket.on("connect_error", (err) => {
@@ -220,12 +184,28 @@ const Notification = () => {
         });
       }
       loadRemindersRef.current();
+      emitNotificationsChanged(EVENT_SOURCE);
+      emitRemindersChanged(EVENT_SOURCE);
     });
 
     return () => {
       newSocket.close();
     };
   }, [currentUser?.academyId, currentUser?.userId]);
+
+  // 일정 패널에서 읽음·완료·추가하면 여기도 다시 불러온다
+  useEffect(() => {
+    const offNotifications = onNotificationsChanged(EVENT_SOURCE, () =>
+      updateNotificationsRef.current()
+    );
+    const offReminders = onRemindersChanged(EVENT_SOURCE, () =>
+      loadRemindersRef.current()
+    );
+    return () => {
+      offNotifications();
+      offReminders();
+    };
+  }, []);
 
   useEffect(() => {
     document.addEventListener("mousedown", handleMousedown);
@@ -245,23 +225,6 @@ const Notification = () => {
     }
   }, [notificationContentActive, activeTab]);
 
-  const isNavigableNotification = (
-    notification: TNotificationReceived
-  ): boolean => {
-    if (!notification.relatedEntity) return false;
-    const navigableTypes = [
-      "post",
-      "enrollment",
-      "syllabus",
-      "calendarEvent",
-      "reminder",
-      "altSheetRow",
-      "board",
-      "altForm",
-    ];
-    return navigableTypes.includes(notification.relatedEntity.type);
-  };
-
   const markNotificationChecked = async (notificationId: string) => {
     try {
       await NotificationAPI.UCheckNotification({
@@ -272,68 +235,9 @@ const Notification = () => {
         updateNotificationAppBadge(next.length);
         return next;
       });
+      emitNotificationsChanged(EVENT_SOURCE);
     } catch (err) {
       ALERT_ERROR(err);
-    }
-  };
-
-  const navigateFromNotification = async (
-    notification: TNotificationReceived
-  ) => {
-    if (notification.relatedEntity?.type === "post") {
-      try {
-        const { post } = await PostAPI.RPost({
-          params: { _id: notification.relatedEntity.id },
-        });
-        navigate(`/boards/${post.board}/post/${post._id}`);
-      } catch {
-        navigate("/boards");
-      }
-    } else if (notification.relatedEntity?.type === "enrollment") {
-      try {
-        const { enrollment } = await EnrollmentAPI.REnrollment({
-          params: { _id: notification.relatedEntity.id },
-        });
-        navigate(`/courses/enrolled/${enrollment.syllabus}`);
-      } catch {
-        navigate("/courses");
-      }
-    } else if (notification.relatedEntity?.type === "syllabus") {
-      if (notification.notificationType === "classCancellation") {
-        navigate("/courses");
-      } else if (
-        notification.notificationType === "classApproval" ||
-        notification.notificationType === "classApprovalCancel"
-      ) {
-        navigate(`/courses/created/${notification.relatedEntity.id}`);
-      } else {
-        navigate(`/courses/${notification.relatedEntity.id}`);
-      }
-    } else if (
-      notification.relatedEntity?.type === "calendarEvent" ||
-      notification.relatedEntity?.type === "reminder"
-    ) {
-      navigate("/");
-    } else if (notification.relatedEntity?.type === "board") {
-      navigate(`/boards/${notification.relatedEntity.id}`);
-    } else if (notification.relatedEntity?.type === "altForm") {
-      navigate("/boards");
-    } else if (notification.relatedEntity?.type === "altSheetRow") {
-      try {
-        const { boardId, formId, row } = await AltSheetRowAPI.RAltSheetRow({
-          params: { _id: notification.relatedEntity.id },
-        });
-        const rowId = row?._id || notification.relatedEntity.id;
-        navigate(
-          altSheetRowNotificationPath({
-            boardId: String(boardId),
-            formId,
-            rowId: String(rowId),
-          })
-        );
-      } catch {
-        navigate("/boards");
-      }
     }
   };
 
@@ -425,6 +329,7 @@ const Notification = () => {
         updateNotificationAppBadge(next.length);
         return next;
       });
+      emitNotificationsChanged(EVENT_SOURCE);
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -442,6 +347,7 @@ const Notification = () => {
           (r) => !(r.type === "standalone" && (r.data as TReminder)._id === reminderId)
         )
       );
+      emitRemindersChanged(EVENT_SOURCE);
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -459,6 +365,7 @@ const Notification = () => {
           (r) => !(r.type === "standalone" && (r.data as TReminder)._id === reminderId)
         )
       );
+      emitRemindersChanged(EVENT_SOURCE);
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -491,6 +398,7 @@ const Notification = () => {
       setIsReminderFormOpen(false);
       // 리마인더 목록 갱신
       loadReminders();
+      emitRemindersChanged(EVENT_SOURCE);
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -766,6 +674,7 @@ const Notification = () => {
                         await NotificationAPI.UBulkCheckNotifications();
                         setNotifications([]);
                         updateNotificationAppBadge(0);
+                        emitNotificationsChanged(EVENT_SOURCE);
                       } catch (err) {
                         ALERT_ERROR(err);
                       }
