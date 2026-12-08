@@ -5,6 +5,7 @@
  */
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
+import { ALTER_MESSAGE_LINK_KINDS } from "./alterMessageLinks.js";
 
 const tokenUsageSchema = mongoose.Schema(
   {
@@ -29,9 +30,9 @@ const alterAttachmentSchema = mongoose.Schema(
   { _id: false }
 );
 
-const alterGuideLinkSchema = mongoose.Schema(
+export const alterGuideLinkSchema = mongoose.Schema(
   {
-    kind: { type: String, enum: ["page", "guide"] },
+    kind: { type: String, enum: ALTER_MESSAGE_LINK_KINDS },
     title: { type: String, default: "" },
     path: { type: String, default: "" },
   },
@@ -52,6 +53,8 @@ const alterMessageSchema = mongoose.Schema(
     attachments: { type: [alterAttachmentSchema], default: [] },
     review: { type: mongoose.Schema.Types.Mixed, default: null },
     draft: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** 제안·반영 확인 카드. 요청 본문은 서버 확인 기록에만 둔다. */
+    confirmation: { type: mongoose.Schema.Types.Mixed, default: null },
     /** 제품 안내 답 아래 화면/가이드 바로가기 */
     links: { type: [alterGuideLinkSchema], default: [] },
     tokenUsage: tokenUsageSchema,

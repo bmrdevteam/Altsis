@@ -48,6 +48,7 @@ export type TAcademyFeatures = {
   aiEnabled: boolean;
   sitePublishEnabled?: boolean;
   emailNotifyEnabled?: boolean;
+  alterEventTriggersEnabled?: boolean;
 };
 
 export type TAlterSkillId =
@@ -61,7 +62,8 @@ export type TAlterSkillId =
   | "activity-draft"
   | "form-draft"
   | "assessment-grade"
-  | "search";
+  | "search"
+  | "agent";
 
 export type TAiLibraryKind = "instruction" | "learning";
 

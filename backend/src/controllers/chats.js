@@ -6,6 +6,7 @@
  */
 
 import { logger } from "../log/logger.js";
+import { emitDomainEvent } from "../events/domainEvents.js";
 import {
   ChatRoom,
   ChatMessage,
@@ -866,6 +867,20 @@ export const sendMessage = async (req, res) => {
     }
 
     const message = await ChatMessage(req.user.academyId).create(messageData);
+
+    if (room.type === "direct") {
+      emitDomainEvent("dm_received", {
+        academyId: req.user.academyId,
+        entityType: "chatMessage",
+        entityId: String(message._id),
+        actorUserId: String(req.user._id),
+        senderUserId: String(req.user._id),
+        title: "1:1 메시지",
+        recipientUserIds: room.participants
+          .filter((person) => String(person.user) !== String(req.user._id))
+          .map((person) => String(person.user)),
+      });
+    }
 
     // Update ChatFile with message reference if it's a file/image message
     if (attachment?.key) {

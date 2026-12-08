@@ -584,7 +584,10 @@ export default function useAPIv2() {
       academyId: string;
     };
     data: {
-      aiEnabled: boolean;
+      aiEnabled?: boolean;
+      alterEventTriggersEnabled?: boolean;
+      webSearchEnabled?: boolean;
+      imageGenEnabled?: boolean;
     };
   }) {
     const { academy } = await database.U({

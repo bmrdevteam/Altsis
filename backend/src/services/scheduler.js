@@ -28,6 +28,12 @@ import {
   registerEventReminder,
   syncAllToRedis,
 } from "./schedulerQueue.js";
+let runAlterScheduleTick = () => Promise.resolve();
+
+/** index.js registers the due-schedule pass so this file does not import it. */
+export const setAlterScheduleTick = (fn) => {
+  runAlterScheduleTick = typeof fn === "function" ? fn : () => Promise.resolve();
+};
 
 const NOTIFICATIONS_KEY = "scheduler:notifications";
 const REMINDERS_KEY = "scheduler:reminders";
@@ -452,13 +458,19 @@ export const initializeScheduler = async () => {
     }
     schedulerTickRunning = true;
     try {
-      await Promise.all([processNotifications(), processReminders()]);
+      await Promise.all([
+        processNotifications(),
+        processReminders(),
+        Promise.resolve(runAlterScheduleTick()).catch((err) => {
+          logger.error(`processDueAlterSchedules failed: ${err.message}`);
+        }),
+      ]);
     } finally {
       schedulerTickRunning = false;
     }
   });
 
   logger.info(
-    "Scheduler initialized (Redis sorted set mode) - notifications and reminders enabled"
+    "Scheduler initialized (Redis sorted set mode) - notifications, reminders, and alter schedules enabled"
   );
 };

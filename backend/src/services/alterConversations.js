@@ -285,6 +285,48 @@ export const getOwnedConversation = async ({
   return doc;
 };
 
+const clearActiveConversations = async (academyId, userId, schoolId) => {
+  const query = { user: userId, active: true };
+  if (schoolId) query.school = schoolId;
+  await AlterConversation(academyId).updateMany(query, { $set: { active: false } });
+};
+
+export const getActiveAlterConversation = async ({ academyId, userId, schoolId }) => {
+  if (!schoolId) return null;
+  return AlterConversation(academyId)
+    .findOne({
+      user: userId,
+      school: schoolId,
+      active: true,
+      isDeleted: false,
+    })
+    .lean();
+};
+
+export const setActiveAlterConversation = async ({
+  academyId,
+  userId,
+  schoolId,
+  conversationId,
+}) => {
+  if (!conversationId) {
+    await clearActiveConversations(academyId, userId, schoolId);
+    return { conversation: null };
+  }
+  const doc = await getOwnedConversation({ academyId, userId, conversationId });
+  if (schoolId && doc.school && String(doc.school) !== String(schoolId)) {
+    const err = new Error(__NOT_FOUND("conversation"));
+    err.status = 404;
+    err.code = __NOT_FOUND("conversation");
+    throw err;
+  }
+  await clearActiveConversations(academyId, userId, doc.school || schoolId);
+  doc.active = true;
+  doc.lastOpenedAt = new Date();
+  await doc.save();
+  return { conversation: doc.toObject() };
+};
+
 export const listAlterMessages = async ({
   academyId,
   userId,
@@ -456,8 +498,10 @@ export const appendAlterTurn = async ({
   tokenUsage,
   review,
   draft,
+  confirmation,
   links,
   attachments,
+  assistantAttachments,
   markWorking = false,
 }) => {
   const season = await resolveSeasonSchool(academyId, seasonId);
@@ -521,7 +565,9 @@ export const appendAlterTurn = async ({
       skill,
       review: review || null,
       draft: draft || null,
+      confirmation: confirmation || null,
       links: normalizeAlterGuideLinks(links),
+      attachments: normalizeStoredAttachments(assistantAttachments),
       tokenUsage: tokenUsage || undefined,
     });
     created.push(aiDoc.toObject());
@@ -558,6 +604,17 @@ export const appendAlterTurn = async ({
     conversation.title = titleFromMessage(userMessage);
   }
   if (syllabusId != null) conversation.syllabusId = String(syllabusId || "");
+  await AlterConversation(academyId).updateMany(
+    {
+      user: userId,
+      school: schoolId,
+      active: true,
+      _id: { $ne: conversation._id },
+    },
+    { $set: { active: false } }
+  );
+  conversation.active = true;
+  conversation.lastOpenedAt = new Date();
   await conversation.save();
 
   return {
@@ -567,4 +624,53 @@ export const appendAlterTurn = async ({
     },
     messages: created,
   };
+};
+
+/**
+ * Write a confirmation outcome back onto the assistant message that holds the card.
+ * Cancelled and consumed cards stay that way after a refresh.
+ */
+export const syncAlterConfirmationMessage = async ({
+  academyId,
+  userId,
+  confirmationId,
+  status,
+  content,
+  draft,
+  confirmation,
+  attachments,
+}) => {
+  if (!confirmationId) return null;
+  const Message = AlterMessage(academyId);
+  const msg = await Message.findOne({
+    role: "assistant",
+    isDeleted: false,
+    "confirmation.id": String(confirmationId),
+  });
+  if (!msg) return null;
+  await getOwnedConversation({
+    academyId,
+    userId,
+    conversationId: msg.conversation,
+  });
+  if (content != null) msg.content = String(content);
+  if (draft !== undefined) {
+    msg.draft = draft;
+    if (typeof msg.markModified === "function") msg.markModified("draft");
+  }
+  if (confirmation !== undefined) {
+    msg.confirmation = confirmation;
+  } else if (status && msg.confirmation) {
+    const current =
+      typeof msg.confirmation.toObject === "function"
+        ? msg.confirmation.toObject()
+        : { ...msg.confirmation };
+    msg.confirmation = { ...current, status };
+  }
+  if (typeof msg.markModified === "function") msg.markModified("confirmation");
+  if (attachments) {
+    msg.attachments = normalizeStoredAttachments(attachments);
+  }
+  await msg.save();
+  return typeof msg.toObject === "function" ? msg.toObject() : msg;
 };

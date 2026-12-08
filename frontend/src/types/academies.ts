@@ -57,6 +57,9 @@ export type TAcademy = {
   chatEnabled?: boolean;
   boardEnabled?: boolean;
   aiEnabled?: boolean;
+  alterEventTriggersEnabled?: boolean;
+  webSearchEnabled?: boolean;
+  imageGenEnabled?: boolean;
   sitePublishEnabled?: boolean;
   sitePublished?: boolean;
   emailNotifyEnabled?: boolean;

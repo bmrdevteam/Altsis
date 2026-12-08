@@ -179,6 +179,75 @@ const AISettings = (props: Props) => {
   const providerMismatch =
     hasApiKey && savedProvider !== null && savedProvider !== aiProvider;
 
+  const onClickToggleWebSearch = async () => {
+    const next = props.academyData.webSearchEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "웹 검색을 켜시겠습니까? 선생님의 공개 질문이 설정된 AI 제공자의 웹 검색으로 나갑니다. 학생 연락처는 빼지만, 기본은 꺼져 있습니다."
+          : "웹 검색을 끄시겠습니까? 도구 목록에서 바로 빠집니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { webSearchEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleImageGen = async () => {
+    const next = props.academyData.imageGenEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "이미지 생성을 켜시겠습니까? 채팅에서만 그림을 만들고, 예약과 이벤트에서는 만들지 않습니다. 실존하는 학생이나 사람은 거절합니다. 기본은 꺼져 있습니다."
+          : "이미지 생성을 끄시겠습니까? 도구 목록에서 바로 빠집니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { imageGenEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleEventTriggers = async () => {
+    const next = props.academyData.alterEventTriggersEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "이벤트 예약을 켜시겠습니까? 1:1 메시지 내용은 예약마다 동의해야 AI에 전달됩니다."
+          : "이벤트 예약을 끄시겠습니까? 이미 만든 예약은 더 이상 새 이벤트를 받지 않습니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterEventTriggersEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
   const onClickToggleAiHandler = async () => {
     const action = props.academyData.aiEnabled ? "비활성화" : "활성화";
     if (!window.confirm(`정말 AI 기능을 ${action}하시겠습니까?`)) return;
@@ -446,6 +515,95 @@ const AISettings = (props: Props) => {
               {props.academyData.aiEnabled ? "AI 비활성화" : "AI 활성화"}
             </Button>
           )}
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>이벤트 예약</div>
+            <p className={style.sectionDesc}>
+              제출, 게시, 결재 요청, 학교 일정, 1:1 메시지를 모아 Alter를
+              실행합니다. 기본은 꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterEventTriggersEnabled
+                    ? style.badgeOn
+                    : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterEventTriggersEnabled
+                  ? "이벤트 예약 켜짐"
+                  : "이벤트 예약 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleEventTriggers}
+          >
+            {props.academyData.alterEventTriggersEnabled
+              ? "이벤트 예약 끄기"
+              : "이벤트 예약 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>웹 검색</div>
+            <p className={style.sectionDesc}>
+              공개 웹 검색 도구입니다. 기본은 꺼져 있고, 켜야 채팅·예약·이벤트가
+              외부 검색을 호출합니다. 하루 사용자당 20회입니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.webSearchEnabled
+                    ? style.badgeOn
+                    : style.badgeOff
+                }`}
+              >
+                {props.academyData.webSearchEnabled ? "웹 검색 켜짐" : "웹 검색 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleWebSearch}
+          >
+            {props.academyData.webSearchEnabled ? "웹 검색 끄기" : "웹 검색 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>이미지 생성</div>
+            <p className={style.sectionDesc}>
+              채팅에서만 그림 한 장을 만듭니다. 기본은 꺼져 있고, 예약·이벤트에서는
+              만들지 않습니다. 하루 사용자당 10회, 한 장은 1024 크기까지입니다.
+              실존하는 학생이나 사람은 거절합니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.imageGenEnabled
+                    ? style.badgeOn
+                    : style.badgeOff
+                }`}
+              >
+                {props.academyData.imageGenEnabled ? "이미지 생성 켜짐" : "이미지 생성 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleImageGen}
+          >
+            {props.academyData.imageGenEnabled ? "이미지 생성 끄기" : "이미지 생성 켜기"}
+          </Button>
         </div>
       </section>
 
