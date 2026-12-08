@@ -259,6 +259,47 @@ const isFieldVisible = (
   return dc.conditions.every((c) => evaluateCondition(c, data));
 };
 
+/** 목차에 ✓를 붙일 만큼 답했는지. 제출 검사(validate)의 필수 조건과 같은 기준. */
+const isFieldAnswered = (field: TAltFormField, value: any): boolean => {
+  switch (field.type) {
+    case "docResponse": {
+      const template = (field.content ?? "").trim();
+      const answer = String(value ?? field.content ?? "").trim();
+      return !!answer && (!template || answer !== template);
+    }
+    case "aiChat":
+      return isAiChatRequiredMet(value);
+    case "approval":
+      return !getRequiredApprovalError(field, value);
+    case "circulation":
+      if (getCirculationConfig(field).mode === "fixed") return true;
+      return (
+        Array.isArray(value) &&
+        value.some((u: { userId?: string }) => u?.userId)
+      );
+    case "file":
+      return (
+        Array.isArray(value) &&
+        value.some((item) => isFileAnswerFile(item) || isFileAnswerLink(item))
+      );
+    case "link":
+      return !!value?.url?.trim();
+    case "userSelect":
+      return !!value?.userId;
+    default:
+      if (Array.isArray(value)) return value.length > 0;
+      return value !== undefined && value !== null && value !== "";
+  }
+};
+
+const formatMonthDay = (raw?: string) =>
+  raw
+    ? new Date(raw).toLocaleDateString("ko-KR", {
+        month: "long",
+        day: "numeric",
+      })
+    : "";
+
 /** 새/빈 응답의 docResponse 템플릿과 지정 기본 인원만 채운다 (기존 값은 유지). */
 const pickCandidateIdsFromForm = (
   form: TAltForm | null | undefined,
@@ -342,6 +383,7 @@ const AltFormRenderer = ({
   const [composeDirty, setComposeDirty] = useState(false);
   const [data, setData] = useState<Record<string, any>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const [reuseDroppedNotice, setReuseDroppedNotice] = useState<string | null>(
     null
   );
@@ -3134,6 +3176,166 @@ const AltFormRenderer = ({
       </span>
     ) : null;
 
+  // 새 디자인: 왼쪽 목차 — 내 응답(제출본·작성 중) + 질문 목록과 필수 진행
+  const questionFields = respondentFields.filter((f) => f.type !== "content");
+  const questionNumbers = new Map(
+    questionFields.map((f, i) => [f._id, i + 1] as const)
+  );
+  const requiredQuestions = questionFields.filter((f) => f.required);
+  const requiredAnswered = requiredQuestions.filter((f) =>
+    isFieldAnswered(f, data[f._id])
+  ).length;
+
+  type TOutlineResponse = {
+    key: string;
+    label: string;
+    tag?: string;
+    tagKind?: "done" | "writing" | "draft";
+    active: boolean;
+    onClick: () => void;
+  };
+  const outlineResponses: TOutlineResponse[] = [];
+  if (canShowSubmitted) {
+    submittedRows.forEach((row, i) => {
+      outlineResponses.push({
+        key: `submitted-${row._id ?? i}`,
+        label: `${formatMonthDay(row._submittedAt)} 제출`,
+        tag: "제출",
+        tagKind: "done",
+        active: isReviewMode && reviewIndex === i,
+        onClick: () => openReview(i),
+      });
+    });
+  }
+  inProgressItems.forEach((item, i) => {
+    const active = isComposeMode && reviewIndex === i;
+    outlineResponses.push({
+      key: item.kind === "local" ? "local" : `draft-${item.row._id ?? i}`,
+      label:
+        item.kind === "local"
+          ? "새 응답"
+          : `${formatMonthDay(item.row._updatedAt)} 임시 저장`,
+      tag: active ? "작성 중" : item.kind === "row" ? "임시 저장" : undefined,
+      tagKind: active ? "writing" : "draft",
+      active,
+      onClick: () => openWriteSlot(i),
+    });
+  });
+
+  const goQuestion = (fieldId: string) => {
+    setActiveQuestionId(fieldId);
+    document
+      .querySelector(`[data-question-id="${fieldId}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const renderOutline = () => (
+    <nav
+      className={`${style.rendererOutline} ${style.noPrint}`}
+      aria-label="응답 목차"
+    >
+      {outlineResponses.length > 1 && (
+        <div className={style.rendererOutlineGroup}>
+          <div className={style.builderOutlineHeading}>내 응답</div>
+          {outlineResponses.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`${style.builderOutlineItem} ${
+                item.active ? style.builderOutlineItemActive : ""
+              }`}
+              aria-current={item.active ? "true" : undefined}
+              onClick={item.onClick}
+            >
+              <span className={style.builderOutlineLabel}>{item.label}</span>
+              {item.tag && (
+                <span
+                  className={`${style.outlineTag} ${
+                    item.tagKind === "done"
+                      ? style.outlineTagDone
+                      : item.tagKind === "writing"
+                        ? style.outlineTagWriting
+                        : ""
+                  }`}
+                >
+                  {item.tag}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      {questionFields.length > 0 && (
+        <>
+          <div className={style.builderOutlineHeading}>
+            질문 · {questionFields.length}
+          </div>
+          {requiredQuestions.length > 0 && (
+            <div className={style.outlineProgress}>
+              <div className={style.outlineProgressText}>
+                <span>
+                  필수{" "}
+                  <strong>
+                    {requiredAnswered} / {requiredQuestions.length}
+                  </strong>{" "}
+                  답함
+                </span>
+                <span>
+                  {Math.round(
+                    (requiredAnswered / requiredQuestions.length) * 100
+                  )}
+                  %
+                </span>
+              </div>
+              <div className={style.outlineProgressTrack}>
+                <div
+                  className={style.outlineProgressFill}
+                  style={{
+                    width: `${
+                      (requiredAnswered / requiredQuestions.length) * 100
+                    }%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+          {questionFields.map((field) => {
+            const answered = isFieldAnswered(field, data[field._id]);
+            const active = activeQuestionId === field._id;
+            return (
+              <button
+                key={field._id}
+                type="button"
+                className={`${style.builderOutlineItem} ${
+                  active ? style.builderOutlineItemActive : ""
+                }`}
+                onClick={() => goQuestion(field._id)}
+              >
+                <span className={style.fieldNumber}>
+                  {questionNumbers.get(field._id)}
+                </span>
+                <span className={style.builderOutlineLabel}>
+                  {field.label?.trim() || "제목 없는 질문"}
+                </span>
+                {field.required && (
+                  <span className={style.builderOutlineRequired} title="필수" />
+                )}
+                <span
+                  className={`${style.outlineCheck} ${
+                    answered ? style.outlineCheckDone : ""
+                  }`}
+                  title={answered ? "답함" : "아직 답하지 않음"}
+                >
+                  {answered && "✓"}
+                </span>
+              </button>
+            );
+          })}
+        </>
+      )}
+    </nav>
+  );
+
   return (
     <div className={style.rendererContainer}>
       {/* 헤더: 보드 페이지 왼쪽 기준에 맞춤 (중앙 컬럼 밖).
@@ -3151,6 +3353,7 @@ const AltFormRenderer = ({
       )}
 
       <div className={style.rendererStack}>
+      {isModernStyle && renderOutline()}
       <div className={style.rendererLead}>
       {/* 양식 제목·설명 */}
       <div className={style.rendererHeader}>
@@ -3588,9 +3791,18 @@ const AltFormRenderer = ({
               : {};
 
           return (
-            <div key={field._id} className={style.questionWithAssessment}>
+            <div
+              key={field._id}
+              className={style.questionWithAssessment}
+              data-question-id={field._id}
+              onFocusCapture={() => setActiveQuestionId(field._id)}
+            >
               <div
                 className={`${style.questionItem} ${
+                  activeQuestionId === field._id
+                    ? style.questionItemActive
+                    : ""
+                } ${
                   quizMark === true
                     ? style.questionCorrect
                     : quizMark === false
@@ -3599,6 +3811,11 @@ const AltFormRenderer = ({
                 }`}
               >
                 <div className={style.questionLabel}>
+                  {isModernStyle && (
+                    <span className={style.fieldNumber}>
+                      {questionNumbers.get(field._id)}
+                    </span>
+                  )}
                   <span className={style.questionLabelText}>{field.label}</span>
                   {field.required && (
                     <span className={style.requiredMark}>*</span>

@@ -7603,3 +7603,159 @@ tbody tr:hover .actionCell {
     }
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 활동 작성 — 왼쪽 목차(내 응답 + 질문) ───
+ * 편집 화면 목차와 같은 모양. 질문을 누르면 그 카드로 옮기고, 지금 보는 질문은 보드 색 줄로.
+ * 목차의 내 응답 묶음이 위쪽 넘김 막대(저장된 문서 n/N)를 대신한다. 좁은 화면은 예전대로. */
+:global(:root[data-style="modern"]) {
+  .rendererStack {
+    --field-accent: var(--board-color, var(--primary-color));
+    grid-template-columns: 240px minmax(0, 880px) max-content;
+    max-width: calc(240px + 880px + 120px + 24px);
+  }
+
+  .rendererLead,
+  .rendererStack .rendererBody {
+    grid-column: 2;
+  }
+
+  .formActionRail {
+    grid-column: 3;
+  }
+
+  .rendererOutline {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 10px;
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .rendererOutlineGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: var(--border-default);
+  }
+
+  .reviewNav {
+    display: none;
+  }
+
+  .outlineTag {
+    flex-shrink: 0;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: var(--row-hover-bg);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-color-2);
+  }
+
+  .outlineTagDone {
+    background: var(--status-success-bg);
+    color: var(--status-success);
+  }
+
+  .outlineTagWriting {
+    background: color-mix(in srgb, var(--field-accent) 14%, var(--card-bg));
+    color: var(--field-accent);
+  }
+
+  .outlineProgress {
+    padding: 0 8px 8px;
+  }
+
+  .outlineProgressText {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--text-color-2);
+
+    strong {
+      color: var(--text-color-1);
+    }
+  }
+
+  .outlineProgressTrack {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--row-hover-bg);
+  }
+
+  .outlineProgressFill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--field-accent);
+    transition: width 0.2s ease;
+  }
+
+  .outlineCheck {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 1.5px dashed var(--border-color);
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .outlineCheckDone {
+    border: none;
+    background: var(--status-success-bg);
+    color: var(--status-success);
+  }
+
+  /* 질문 카드: 번호와 지금 보는 질문 */
+  .questionWithAssessment {
+    scroll-margin-top: 16px;
+  }
+
+  .questionLabel:has(> .fieldNumber) {
+    align-items: center;
+  }
+
+  .questionLabel .fieldNumber {
+    margin-right: 6px;
+  }
+
+  .questionItemActive {
+    border-color: color-mix(in srgb, var(--field-accent) 55%, var(--card-bg));
+    box-shadow:
+      inset 4px 0 0 var(--field-accent),
+      0 0 0 3px color-mix(in srgb, var(--field-accent) 12%, transparent);
+  }
+
+  @media (max-width: 1100px) {
+    .rendererStack {
+      grid-template-columns: 200px minmax(0, 1fr) max-content;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .rendererOutline {
+      display: none;
+    }
+
+    .reviewNav {
+      display: flex;
+    }
+  }
+}
