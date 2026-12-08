@@ -15,6 +15,30 @@ await import("../src/env.js");
 if (!process.env.DB_URL) {
   process.env.DB_URL = "mongodb://127.0.0.1:27017";
 }
+
+// This script drops the `demo` academy database and recreates it with
+// published passwords. backend/.env may point at a shared or production
+// cluster, so it only runs against a database on this machine.
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const mongoHosts = (url) => {
+  const match = /^mongodb:\/\/(?:[^@/]*@)?([^/?]+)/i.exec(String(url || "").trim());
+  if (!match) return [];
+  return match[1].split(",").map((entry) => entry.replace(/:\d+$/, "").toLowerCase());
+};
+const seedHosts = mongoHosts(process.env.DB_URL);
+const localOnly = seedHosts.length > 0 && seedHosts.every((host) => LOCAL_HOSTS.has(host));
+if (process.env.NODE_ENV.trim() === "production") {
+  console.error("seedLocalAgentDemo: refusing to run with NODE_ENV=production.");
+  process.exit(1);
+}
+if (!localOnly && process.env.ALTER_DEMO_SEED_ALLOW_REMOTE !== "1") {
+  console.error(
+    "seedLocalAgentDemo: DB_URL is not a local MongoDB. This script deletes the `demo` academy database.\n" +
+      "Point DB_URL at 127.0.0.1, or set ALTER_DEMO_SEED_ALLOW_REMOTE=1 if this database is yours to wipe."
+  );
+  process.exit(1);
+}
+
 if (!process.env.saltRounds) process.env.saltRounds = "10";
 if (!process.env.ENCKEY_A) {
   process.env.ENCKEY_A = "RN03obPgAsUqaeCuz2dkpF37smKvADf/MWhyDhELhtQ=";
@@ -34,6 +58,7 @@ const { Season } = await import("../src/models/Season.js");
 const { Registration } = await import("../src/models/Registration.js");
 const { Board } = await import("../src/models/Board.js");
 const { AltForm } = await import("../src/models/AltForm.js");
+const { AltSheet } = await import("../src/models/AltSheet.js");
 const { Syllabus } = await import("../src/models/Syllabus.js");
 
 const ACADEMY_ID = "demo";
@@ -197,7 +222,7 @@ const board = await Board(ACADEMY_ID).create({
   },
 });
 
-await AltForm(ACADEMY_ID).create({
+const form = await AltForm(ACADEMY_ID).create({
   board: board._id,
   school: school._id,
   creator: teacher._id,
@@ -222,6 +247,16 @@ await AltForm(ACADEMY_ID).create({
     directInputMode: false,
   },
 });
+
+// 화면에서 양식을 만들 때처럼 시트를 붙인다. 시트가 없으면 제출이 저장되지 않는다.
+const sheet = await AltSheet(ACADEMY_ID).create({
+  form: form._id,
+  board: board._id,
+  school: school._id,
+  name: form.title,
+});
+form.sheet = sheet._id;
+await form.save();
 
 await Syllabus(ACADEMY_ID).create({
   season: season._id,

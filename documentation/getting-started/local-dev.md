@@ -78,6 +78,8 @@ node scripts/seedLocalAgentDemo.js
 NODE_ENV=development node src/index.js
 ```
 
+The seed deletes the `demo` academy database and recreates it, so it stops unless `DB_URL` is a MongoDB on this machine (`127.0.0.1` or `localhost`) and `NODE_ENV` is not `production`. For a disposable database on another host, set `ALTER_DEMO_SEED_ALLOW_REMOTE=1`.
+
 Seed prints `seasonId` plus:
 
 | | userId | password |
