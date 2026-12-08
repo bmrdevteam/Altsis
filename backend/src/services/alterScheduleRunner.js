@@ -174,7 +174,8 @@ export const processDueAlterSchedules = (deps = {}) => {
       }));
   const academiesPromise = deps.academies
     ? Promise.resolve(deps.academies)
-    : Academy.find({ isActivated: true }).select("academyId").lean();
+    : // 예약 실행을 끈 학원은 잡지도 않는다. 잡고 건너뛰면 한 번 예약이 지나간 것으로 처리돼 꺼진다.
+      Academy.find({ isActivated: true, alterSchedulesEnabled: true }).select("academyId").lean();
   return academiesPromise.then((academies) =>
     runDue({
       ...deps,

@@ -69,7 +69,7 @@ describe("academy schedule switch", () => {
     expect(apply).not.toHaveBeenCalled();
   });
 
-  test("an existing schedule is skipped without calling the model once the switch is off", async () => {
+  test("a run whose context load reports the switch off ends as skipped without calling the model", async () => {
     const executeAgent = jest.fn();
     const save = jest.fn();
     const disabled = Object.assign(new Error("예약 실행이 꺼져 있어 건너뛰었습니다."), {

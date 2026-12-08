@@ -108,6 +108,8 @@ const RoutineSettings = () => {
   const [senderQuery, setSenderQuery] = useState("");
   const [senderHits, setSenderHits] = useState<{ _id: string; userName?: string; userId?: string }[]>([]);
   const eventsOn = currentSchool?.academyFeatures?.alterEventTriggersEnabled === true;
+  // 학원에서 예약 실행을 켜야 만들고 실행할 수 있다. 목록 보기와 삭제는 된다.
+  const schedulesOn = currentSchool?.academyFeatures?.alterSchedulesEnabled === true;
 
   const load = async () => {
     if (!seasonId) return;
@@ -396,6 +398,11 @@ const RoutineSettings = () => {
             <option value="event">이벤트</option>
           </select>
         </label>
+        {!schedulesOn ? (
+          <p className={style.routine_help} role="status">
+            예약 실행이 꺼져 있습니다. 학원 소유자가 아카데미 AI 설정에서 켜면 만들고 실행할 수 있습니다.
+          </p>
+        ) : null}
         {form.trigger === "event" && !eventsOn ? (
           <p className={style.routine_help}>
             이벤트 예약은 아카데미 관리자가 설정에서 켜야 저장됩니다.
@@ -603,7 +610,7 @@ const RoutineSettings = () => {
         </>
         ) : null}
         <div className={style.routine_actions}>
-          <button type="button" onClick={() => void save()} disabled={busy || (rows.length >= 5 && !editing)}>
+          <button type="button" onClick={() => void save()} disabled={busy || !schedulesOn || (rows.length >= 5 && !editing)}>
             저장
           </button>
           {editing ? (
@@ -649,7 +656,7 @@ const RoutineSettings = () => {
               {row.enabled ? "끄기" : "켜기"}
             </button>
             {canManage ? (
-              <button type="button" onClick={() => void runNow(row)} disabled={busy}>
+              <button type="button" onClick={() => void runNow(row)} disabled={busy || !schedulesOn}>
                 지금 실행
               </button>
             ) : null}

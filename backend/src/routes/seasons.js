@@ -2,6 +2,7 @@ import express from "express";
 const router = express.Router();
 import * as seasons from "../controllers/seasons.js";
 import { isAdManager, isLoggedIn } from "../middleware/auth.js";
+import { requireAcademyAlter } from "../middleware/alter.js";
 import {
   requireSchoolManagerBodySchool,
   requireSeasonSchoolManager,
@@ -88,24 +89,28 @@ router.put(
   "/:_id/ai",
   isAdManager,
   requireSeasonSchoolManager,
+  requireAcademyAlter,
   seasons.updateAiSettings
 );
 router.post(
   "/:_id/ai/reference/upload",
   isAdManager,
   requireSeasonSchoolManager,
+  requireAcademyAlter,
   seasons.uploadAiReference
 );
 router.get(
   "/:_id/ai/reference/:index/download",
   isAdManager,
   requireSeasonSchoolManager,
+  requireAcademyAlter,
   seasons.downloadAiReference
 );
 router.delete(
   "/:_id/ai/reference/:index",
   isAdManager,
   requireSeasonSchoolManager,
+  requireAcademyAlter,
   seasons.deleteAiReference
 );
 
