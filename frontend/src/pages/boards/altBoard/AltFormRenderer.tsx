@@ -13,6 +13,7 @@ import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import {
@@ -316,6 +317,7 @@ const AltFormRenderer = ({
   const { AltFormAPI, AltSheetRowAPI, ChatAPI, FileAPI, PostAPI } = useAPIv2();
   const { currentSchool, currentRegistration, currentUser, currentSeason } =
     useAuth();
+  const isModernStyle = useTheme().designStyle === "modern";
 
   const handleEditorImageUpload = async (
     file: File
@@ -3115,39 +3117,61 @@ const AltFormRenderer = ({
       })
     : null;
 
+  // 필수 제출 횟수 뱃지 (기본: 머리 줄, 새 디자인: 제목 카드 안 '활동' 옆)
+  const requiredBadge =
+    requiredTarget != null ? (
+      <span
+        className={`${style.formCardBadge} ${
+          multipleQuotaReached ? style.badgeSubmitted : style.badgePending
+        }`}
+        title={
+          multipleQuotaReached
+            ? "목표 제출 횟수를 모두 채웠습니다."
+            : `필수 제출 ${Math.min(submittedRows.length, requiredTarget)}/${requiredTarget}`
+        }
+      >
+        {Math.min(submittedRows.length, requiredTarget)}/{requiredTarget}
+      </span>
+    ) : null;
+
   return (
     <div className={style.rendererContainer}>
-      {/* 헤더: 보드 페이지 왼쪽 기준에 맞춤 (중앙 컬럼 밖) */}
-      <div className={style.builderHeader}>
-        <div className={style.builderHeaderLeft}>
-          <button className={style.backBtn} onClick={onBack}>
-            <Svg type="chevronLeft" width="20px" height="20px" />
-          </button>
-          <span className={style.rendererHeaderTitle}>{form.title}</span>
-          {requiredTarget != null && (
-            <span
-              className={`${style.formCardBadge} ${
-                multipleQuotaReached
-                  ? style.badgeSubmitted
-                  : style.badgePending
-              }`}
-              title={
-                multipleQuotaReached
-                  ? "목표 제출 횟수를 모두 채웠습니다."
-                  : `필수 제출 ${Math.min(submittedRows.length, requiredTarget)}/${requiredTarget}`
-              }
-            >
-              {Math.min(submittedRows.length, requiredTarget)}/{requiredTarget}
-            </span>
-          )}
+      {/* 헤더: 보드 페이지 왼쪽 기준에 맞춤 (중앙 컬럼 밖).
+          새 디자인에서는 따로 두지 않고 뒤로 단추를 제목 카드 안에 둔다. */}
+      {!isModernStyle && (
+        <div className={style.builderHeader}>
+          <div className={style.builderHeaderLeft}>
+            <button className={style.backBtn} onClick={onBack}>
+              <Svg type="chevronLeft" width="20px" height="20px" />
+            </button>
+            <span className={style.rendererHeaderTitle}>{form.title}</span>
+            {requiredBadge}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className={style.rendererStack}>
       <div className={style.rendererLead}>
       {/* 양식 제목·설명 */}
       <div className={style.rendererHeader}>
+        {isModernStyle && (
+          <button
+            type="button"
+            className={`${style.backBtn} ${style.rendererCardBack} ${style.noPrint}`}
+            onClick={onBack}
+            title="활동 목록으로"
+            aria-label="활동 목록으로"
+          >
+            <Svg type="chevronLeft" width="20px" height="20px" />
+          </button>
+        )}
         <div className={style.rendererHeaderBody}>
+          {isModernStyle && (
+            <div className={`${style.rendererEyebrow} ${style.noPrint}`}>
+              활동
+              {requiredBadge}
+            </div>
+          )}
           <h2 className={style.rendererTitle}>{form.title}</h2>
           {form.description?.trim() &&
             form.description.trim() !== form.title?.trim() && (

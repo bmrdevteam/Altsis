@@ -28,6 +28,7 @@ import {
   isBoardAppActivity,
   withoutBoardAppActivities,
 } from "./boardAppVisibility";
+import { useTheme } from "contexts/themeContext";
 import style from "./altBoard.module.scss";
 import { markAllBoardChatRoomsRead } from "utils/markAllBoardChatRoomsRead";
 import {
@@ -53,6 +54,7 @@ type Props = {
 
 const AltBoardView = ({ board, embedded, surface }: Props) => {
   const { currentUser, currentSchool, currentRegistration } = useAuth();
+  const isModernStyle = useTheme().designStyle === "modern";
   const { AltFormAPI, BoardChatAPI, PostAPI, AltSheetRowAPI } = useAPIv2();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
@@ -786,7 +788,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     <>
       <Tab
         items={tabItems}
-        align="center"
+        // 새 디자인: 머리 띠 왼쪽 선에 맞춘다 (Tab 기본값)
+        align={isModernStyle ? undefined : "center"}
         dontUsePaths={embedded}
         defaultTab="활동"
         badges={tabBadges}

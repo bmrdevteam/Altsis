@@ -7325,3 +7325,44 @@ tbody tr:hover .actionCell {
     background: var(--card-bg);
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 제목 카드 안에 뒤로 단추와 '활동' 표시 ───
+ * 따로 있던 제목 줄(뒤로 + 양식 제목)을 없애 같은 제목이 두 번 나오지 않게 한다. */
+:global(:root[data-style="modern"]) {
+  .rendererHeader {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 22px 20px;
+  }
+
+  .rendererHeader .rendererHeaderBody {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .rendererCardBack {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    margin-top: 2px;
+    border: var(--border-default);
+    border-radius: 10px;
+    background: var(--card-bg);
+
+    &:hover {
+      background: var(--row-hover-bg);
+    }
+  }
+
+  .rendererEyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: -2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-3);
+  }
+}
