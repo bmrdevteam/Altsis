@@ -14,7 +14,9 @@ const depsFor = (mode, ctx = {}) => {
   if (mode === "event") return { includeScheduleTool: false, includeTriggerTool: true };
   if (mode === "schedule") return { includeScheduleTool: false, includeTriggerTool: false };
   return {
-    includeScheduleTool: ctx.allowScheduleTool !== false,
+    includeScheduleTool:
+      ctx.allowScheduleTool !== false &&
+      (!ctx.academy || ctx.academy.alterSchedulesEnabled === true),
     includeTriggerTool: Array.isArray(ctx.triggerEvents),
   };
 };

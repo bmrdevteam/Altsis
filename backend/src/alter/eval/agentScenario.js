@@ -17,6 +17,8 @@ const academyFor = (override) => ({
   aiEnabled: true,
   webSearchEnabled: override?.webSearchEnabled === true,
   imageGenEnabled: override?.imageGenEnabled === true,
+  // 예약 제안 시나리오가 있어 평가에서는 기본으로 켠다. 끈 경우는 단위 테스트가 본다.
+  alterSchedulesEnabled: override?.alterSchedulesEnabled !== false,
 });
 
 const cast = (scenario) => {

@@ -20,6 +20,9 @@ const UNATTENDED = new Set(["schedule", "event"]);
 
 const isWriteTool = (tool) => tool?.readOnly === false || tool?.effect === "write";
 
+/** academy를 싣지 않은 호출(테스트 등)은 예전처럼 둔다. */
+const schedulesOn = (ctx) => !ctx.academy || ctx.academy.alterSchedulesEnabled === true;
+
 const depsForMode = (mode, ctx = {}) => {
   const webSearchEnabled = ctx.academy?.webSearchEnabled === true;
   const imageFlag = ctx.academy?.imageGenEnabled === true;
@@ -32,7 +35,8 @@ const depsForMode = (mode, ctx = {}) => {
     return { includeScheduleTool: false, includeTriggerTool: false, ...shared };
   }
   return {
-    includeScheduleTool: ctx.allowScheduleTool !== false,
+    // 학원에서 예약 실행을 꺼 두면 저장할 수 없으므로 제안 도구도 내놓지 않는다.
+    includeScheduleTool: ctx.allowScheduleTool !== false && schedulesOn(ctx),
     includeTriggerTool: Array.isArray(ctx.triggerEvents),
     ...shared,
   };

@@ -102,3 +102,29 @@ describe("academy schedule switch", () => {
     expect(academy.aiEnabled).toBe(true);
   });
 });
+
+describe("schedule proposal tool follows the academy switch", () => {
+  const toolsSeen = async (academy) => {
+    const { runAlterAgent } = await import("../../src/alter/agent/runAlterAgent.js");
+    let names = [];
+    await runAlterAgent({
+      ctx: { academy, user: { _id: "u1" }, registration: { role: "teacher" } },
+      input: { message: "할 일 알려 줘" },
+      mode: "chat",
+      provider: {
+        generate: async (turn) => {
+          names = (turn.tools || []).map((tool) => tool.name || tool.function?.name);
+          return { text: "확인했습니다.", toolCalls: [] };
+        },
+      },
+    });
+    return names;
+  };
+
+  test("Alter does not offer to make a schedule while the switch is off", async () => {
+    expect(await toolsSeen({ aiEnabled: true })).not.toContain("manage_schedule");
+    expect(await toolsSeen({ aiEnabled: true, alterSchedulesEnabled: true })).toContain(
+      "manage_schedule"
+    );
+  });
+});
