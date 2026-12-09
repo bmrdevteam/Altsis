@@ -10,6 +10,7 @@ import Popup from "components/popup/Popup";
 import Progress from "components/progress/Progress";
 import Callout from "components/callout/Callout";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { useTheme } from "contexts/themeContext";
 import {
   ArchiveBulkLockBanner,
   useArchiveBulkLockStatus,
@@ -22,6 +23,7 @@ type Props = {
 const One = (props: Props) => {
   const { ArchiveAPI } = useAPIv2();
   const { pid } = useParams(); // archive label ex) 인적 사항
+  const isModernStyle = useTheme().designStyle === "modern";
 
   const { currentSchool, currentRegistration } = useAuth();
   const bulkStatus = useArchiveBulkLockStatus(currentSchool?._id, pid);
@@ -235,6 +237,14 @@ const One = (props: Props) => {
     }
   }, [isUpdating]);
 
+  function archiveTitle() {
+    try {
+      return decodeURIComponent(pid ?? "");
+    } catch {
+      return pid ?? "";
+    }
+  }
+
   return !isLoading ? (
     <>
       <ArchiveBulkLockBanner
@@ -266,6 +276,17 @@ const One = (props: Props) => {
           type="object-array"
           data={archiveData ?? []}
           header={archiveHeader()}
+          searchIcon={isModernStyle}
+          emptyState={
+            isModernStyle
+              ? {
+                  title: "아직 기록이 없어요",
+                  description: `‘${archiveTitle()}’에 남겨진 내용이 생기면 여기에서 볼 수 있어요.`,
+                  noResultTitle: (keyword) =>
+                    `‘${keyword}’에 맞는 기록이 없어요`,
+                }
+              : undefined
+          }
           {...(props.editable
             ? {
                 onChange: (value: any[]) => {
