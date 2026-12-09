@@ -12,6 +12,14 @@ import { isSchoolManager } from "../../utils/schoolManager.js";
 import { FIELD_REQUIRED, __NOT_FOUND } from "../../messages/index.js";
 import { AlterError } from "../core/errors.js";
 
+/** 학기 id는 문자열이나 ObjectId만 받는다. 객체·배열 같은 다른 모양은 조회에 넣지 않는다. */
+export const normalizeSeasonId = (seasonId) => {
+  if (seasonId == null || seasonId === "") return seasonId;
+  if (typeof seasonId === "string") return seasonId;
+  if (typeof seasonId === "object" && seasonId?._bsontype === "ObjectId") return seasonId;
+  throw new AlterError("INVALID_INPUT", 400, "학기 값이 올바르지 않습니다.");
+};
+
 const hasSchoolSkillConfig = (school) =>
   !!(
     school?.aiConfig?.skills &&
@@ -311,7 +319,8 @@ export const loadAcademyProviderSettings = async (academyId) => {
  * @param {string} [seasonId]
  * @param {{ runner?: "chat"|"agent"|"schedule"|"event", deps?: object, loaded?: object, requireRole?: boolean, requireAi?: boolean, requireSchedules?: boolean, requireEventTriggers?: boolean, owned?: object, dm?: { types?: string[], dmOptIn?: boolean }, skipQuota?: boolean }} [options]
  */
-export const resolveAlterContext = async (academyId, user, seasonId, options = {}) => {
+export const resolveAlterContext = async (academyId, user, rawSeasonId, options = {}) => {
+  const seasonId = normalizeSeasonId(rawSeasonId);
   const runner = options.runner || "chat";
   if (runner === "event" && options.loaded) {
     return resolveLoadedEventContext(user, seasonId, options);
@@ -329,7 +338,13 @@ export const resolveAlterContext = async (academyId, user, seasonId, options = {
  * Admin guidelines template. Same gates as the previous controller block.
  * Returns an error object so the controller can respond before the fallback catch.
  */
-export const loadGuidelinesTemplateContext = async (academyId, user, seasonId) => {
+export const loadGuidelinesTemplateContext = async (academyId, user, rawSeasonId) => {
+  let seasonId;
+  try {
+    seasonId = normalizeSeasonId(rawSeasonId);
+  } catch (err) {
+    return { error: { status: 400, message: err.message } };
+  }
   if (!seasonId) {
     return { error: { status: 400, message: FIELD_REQUIRED("season") } };
   }
