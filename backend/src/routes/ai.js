@@ -6,6 +6,7 @@ import { requireSeasonSchoolManagerFromBody } from "../middleware/schoolManagerA
 import * as ai from "../controllers/ai.js";
 import * as aiLibrary from "../controllers/aiLibrary.js";
 import * as alterMemory from "./alterMemoryHandlers.js";
+import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
 import * as alterTurn from "./alterTurnHandler.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
@@ -90,6 +91,12 @@ router.post("/alter/memories", isLoggedIn, alterMemory.create);
 router.put("/alter/memories/:id", isLoggedIn, alterMemory.update);
 router.delete("/alter/memories/:id", isLoggedIn, alterMemory.remove);
 router.delete("/alter/memories", isLoggedIn, alterMemory.removeAll);
+// 사용자 정의 Alter 스킬: 학기로 학교를 정한다
+router.get("/alter/skills", isLoggedIn, alterCustomSkill.list);
+router.post("/alter/skills", isLoggedIn, alterCustomSkill.create);
+router.put("/alter/skills/:id", isLoggedIn, alterCustomSkill.update);
+router.delete("/alter/skills/:id", isLoggedIn, alterCustomSkill.remove);
+router.post("/alter/skills/:id/promote", isLoggedIn, alterCustomSkill.promote);
 router.get("/alter/audits", isLoggedIn, alterChat.getAlterAudits);
 router.post("/alter", isLoggedIn, alterTurn.runAlter);
 

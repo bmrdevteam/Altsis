@@ -10,7 +10,7 @@
 import { logger } from "../log/logger.js";
 import passport from "passport";
 import _ from "lodash";
-import { AlterMemory, User, Registration, School } from "../models/index.js";
+import { AlterCustomSkill, AlterMemory, User, Registration, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
 import {
   CONNECTED_ALREADY,
@@ -1055,6 +1055,8 @@ export const remove = async (req, res) => {
     }
     // Alter 기억은 본인만 쓰는 개인 데이터라 계정과 함께 지운다. 실패하면 계정도 남겨 다시 시도할 수 있게 한다.
     await AlterMemory(req.user.academyId).deleteMany({ user: user._id });
+    // 개인 스킬도 본인만 쓰므로 함께 지운다. 공유·학교 스킬은 다른 교사가 쓰므로 남긴다.
+    await AlterCustomSkill(req.user.academyId).deleteMany({ owner: user._id, visibility: "personal" });
     await user.remove();
     return res.status(200).send({});
   } catch (err) {
