@@ -9,7 +9,7 @@ import {
   findEditablePersonalEvent,
 } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
-import { eventLabel, isRecurring } from "../lib/personalEventPlan.js";
+import { CHANGED_SINCE_CARD, eventLabel, eventPin, isRecurring } from "../lib/personalEventPlan.js";
 import { EVENT_ID_RE, NOT_EDITABLE } from "./updateMyCalendarEvent.tool.js";
 
 const input = z.object({ id: z.string().regex(EVENT_ID_RE, "일정 id가 올바르지 않습니다.") }).strict();
@@ -40,9 +40,13 @@ export default defineTool({
   async propose(ctx, data) {
     const event = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
     if (!event) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
-    return { summary: `개인 일정 ${target(event)}을 지웁니다.` };
+    return { summary: `개인 일정 ${target(event)}을 지웁니다.`, pin: eventPin(event) };
   },
-  async commit(ctx, data) {
+  async commit(ctx, data, { pin } = {}) {
+    if (pin) {
+      const current = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
+      if (current && pin !== eventPin(current)) throw new AlterError("INVALID_INPUT", 409, CHANGED_SINCE_CARD);
+    }
     const removed = await deletePersonalCalendarEvent({ academyId: ctx.academyId, user: ctx.user, eventId: data.id });
     if (!removed) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 지울 수 없는 일정입니다.");
     return { summary: `개인 일정 ${target(removed)}을 지웠습니다.` };

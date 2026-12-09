@@ -155,5 +155,58 @@ describe("쓰기 도구의 실제 저장", () => {
       expect(result.events[0].synced).toBeUndefined();
       expect(result.events[1].synced).toBe(true);
     });
+
+    it("여러 날·자정을 넘는 일정은 제목만 바꿔도 길이를 지키고, 카드에 끝 날짜를 적는다", async () => {
+      const multi = await make({
+        title: "수련회",
+        start: new Date("2099-07-10T00:00:00Z"),
+        end: new Date("2099-07-12T03:00:00Z"),
+      });
+      const id = String(multi._id);
+      const card = await getTool("update_my_calendar_event").propose(ctx, { id, title: "1학년 수련회" });
+      expect(card.summary).toContain("7월 12일");
+      await getTool("update_my_calendar_event").commit(ctx, { id, title: "1학년 수련회" });
+      const saved = await CalendarEvent(EVAL_ACADEMY).findById(id).lean();
+      expect(saved.end.toISOString()).toBe("2099-07-12T03:00:00.000Z");
+
+      const night = await make({
+        title: "야간 관측",
+        start: new Date("2099-07-20T13:00:00Z"),
+        end: new Date("2099-07-20T17:00:00Z"),
+      });
+      const done = await getTool("update_my_calendar_event").commit(ctx, { id: String(night._id), date: "2099-07-21" });
+      expect(done.summary).toContain("바꿨습니다");
+      const moved = await CalendarEvent(EVAL_ACADEMY).findById(night._id).lean();
+      expect(moved.start.toISOString()).toBe("2099-07-21T13:00:00.000Z");
+      expect(moved.end.toISOString()).toBe("2099-07-21T17:00:00.000Z");
+    });
+
+    it("카드를 만든 뒤 일정이 바뀌면 카드와 다른 값을 저장하지 않는다", async () => {
+      const event = await make({ title: "바뀔 상담" });
+      const id = String(event._id);
+      const card = await getTool("update_my_calendar_event").propose(ctx, { id, startTime: "15:00" });
+      expect(card.pin).toBeTruthy();
+      await CalendarEvent(EVAL_ACADEMY).updateOne({ _id: id }, { end: new Date("2099-04-01T09:00:00Z") });
+      await expect(
+        getTool("update_my_calendar_event").commit(ctx, { id, startTime: "15:00" }, { pin: card.pin })
+      ).rejects.toThrow("카드를 만든 뒤 일정이 바뀌었습니다");
+      const del = await getTool("delete_my_calendar_event").propose(ctx, { id });
+      await CalendarEvent(EVAL_ACADEMY).updateOne({ _id: id }, { title: "또 바뀜" });
+      await expect(getTool("delete_my_calendar_event").commit(ctx, { id }, { pin: del.pin })).rejects.toThrow(
+        "카드를 만든 뒤"
+      );
+      expect(await CalendarEvent(EVAL_ACADEMY).countDocuments({ _id: id })).toBe(1);
+    });
+
+    it("get_my_calendar는 날짜만 받으면 한국 시간 하루 전체를 보고 한국 시간으로 돌려준다", async () => {
+      await make({ title: "오전 회의", start: new Date("2099-08-03T01:00:00Z"), end: new Date("2099-08-03T02:00:00Z") });
+      const result = await getTool("get_my_calendar").handler(
+        { ...ctx, registration: { role: "teacher" }, school: { _id: schoolId } },
+        { start: "2099-08-03", end: "2099-08-03" }
+      );
+      const row = result.events.find((item) => item.title === "오전 회의");
+      expect(row.start).toBe("2099-08-03 10:00");
+      expect(row.end).toBe("2099-08-03 11:00");
+    });
   });
 });

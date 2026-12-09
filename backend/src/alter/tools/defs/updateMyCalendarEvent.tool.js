@@ -10,7 +10,7 @@ import {
   updatePersonalCalendarEvent,
 } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
-import { planEventUpdate } from "../lib/personalEventPlan.js";
+import { CHANGED_SINCE_CARD, eventPin, planEventUpdate } from "../lib/personalEventPlan.js";
 import { DATE_RE, MEMO_MAX, memoNote, TIME_RE } from "../lib/wallTime.js";
 
 export const EVENT_ID_RE = /^[a-f0-9]{24}$/;
@@ -61,11 +61,12 @@ export default defineTool({
     if (!event) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
     const next = planEventUpdate(event, data);
     if (next.error) return next;
-    return { summary: describe(event, next, data) };
+    return { summary: describe(event, next, data), pin: eventPin(event) };
   },
-  async commit(ctx, data) {
+  async commit(ctx, data, { pin } = {}) {
     const event = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
     if (!event) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 고칠 수 없는 일정입니다.");
+    if (pin && pin !== eventPin(event)) throw new AlterError("INVALID_INPUT", 409, CHANGED_SINCE_CARD);
     const next = planEventUpdate(event, data);
     if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
     const saved = await updatePersonalCalendarEvent({

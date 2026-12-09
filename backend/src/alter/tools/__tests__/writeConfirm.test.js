@@ -164,6 +164,16 @@ describe("제안 → 확인 → 실행", () => {
     expect(commit).toHaveBeenCalledTimes(1);
   });
 
+  it("카드를 만들 때 남긴 상태(pin)를 실행할 때 도구에 넘긴다", async () => {
+    const commit = jest.fn(async () => ({ summary: "저장" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_pin" });
+    await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_pin", payload: { input: { title: "a" }, pin: "p1" } } },
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) }
+    );
+    expect(commit).toHaveBeenCalledWith(expect.any(Object), { title: "a" }, { pin: "p1" });
+  });
+
   it("카드에 담긴 입력도 실행 직전에 다시 검증한다", async () => {
     const commit = jest.fn(async () => ({ summary: "x" }));
     defineTool({ ...writeSpec(commit), name: "test_write_reparse" });
