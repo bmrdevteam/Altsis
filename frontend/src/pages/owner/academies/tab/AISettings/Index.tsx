@@ -271,6 +271,29 @@ const AISettings = (props: Props) => {
     }
   };
 
+  const onClickToggleMcp = async () => {
+    const next = props.academyData.alterMcpEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "외부 AI 연결(MCP)을 켜시겠습니까? 교사가 만든 개인 접근 토큰으로 외부 AI 앱이 그 교사의 할 일·일정·수업·결재 대기·학점 규정을 읽을 수 있습니다. 학생 기록과 평가는 내보내지 않습니다."
+          : "외부 AI 연결(MCP)을 끄시겠습니까? 이미 만든 토큰으로도 더 이상 조회할 수 없습니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterMcpEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
   const onClickToggleAiHandler = async () => {
     const action = props.academyData.aiEnabled ? "비활성화" : "활성화";
     if (!window.confirm(`정말 AI 기능을 ${action}하시겠습니까?`)) return;
@@ -596,6 +619,34 @@ const AISettings = (props: Props) => {
             {props.academyData.alterEventTriggersEnabled
               ? "이벤트 예약 끄기"
               : "이벤트 예약 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>외부 AI 연결 (MCP)</div>
+            <p className={style.sectionDesc}>
+              교사가 설정에서 만든 개인 접근 토큰으로 외부 AI 앱이 그 교사의 할 일,
+              학교 일정, 내 수업, 결재 대기, 학점 규정, 제품 안내를 읽습니다. 저장은
+              하지 않고 학생 기록·평가·명단은 내보내지 않습니다. 기본은 꺼져
+              있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterMcpEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterMcpEnabled ? "외부 AI 연결 켜짐" : "외부 AI 연결 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleMcp}
+          >
+            {props.academyData.alterMcpEnabled ? "외부 AI 연결 끄기" : "외부 AI 연결 켜기"}
           </Button>
         </div>
 
