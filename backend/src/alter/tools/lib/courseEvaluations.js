@@ -87,6 +87,29 @@ const readRows = async ({ academyId, syllabusId, limit }) => {
   };
 };
 
+/**
+ * 양식이 없을 때 기준 항목: 교사의 이번 학기 수업(목록과 같은 순서·상한)에서 쓰인 항목 전체.
+ * 한 수업만 보면 그 수업에서 아무도 채우지 않은 항목이 빠져, 목록에서는 비었다던 항목이 상세에서는 안 보인다.
+ */
+const usedLabels = async ({ academyId, schoolId, seasonId, userId }) => {
+  const courses = await Syllabus(academyId)
+    .find({ season: seasonId, school: schoolId, "teachers._id": userId })
+    .select("_id")
+    .sort({ classTitle: 1, _id: 1 })
+    .limit(COURSE_LIMIT)
+    .lean();
+  if (!courses.length) return [];
+  const docs = await Enrollment(academyId)
+    .find({ syllabus: { $in: courses.map((row) => row._id) } })
+    .select(ENROLLMENT_FIELDS)
+    .limit(COURSE_SCAN * 2);
+  const keys = new Set();
+  for (const doc of docs) {
+    if (doc.evaluation && typeof doc.evaluation === "object") Object.keys(doc.evaluation).forEach((key) => keys.add(key));
+  }
+  return [...keys];
+};
+
 const sameTitle = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
 
 /**
@@ -130,8 +153,10 @@ export const loadCourseEvaluations = async ({
     })
   );
 
-  const allLabels =
-    labels || [...new Set(loaded.flatMap((item) => item.rows.flatMap((row) => Object.keys(row.evaluation))))];
+  const seen = [...new Set(loaded.flatMap((item) => item.rows.flatMap((row) => Object.keys(row.evaluation))))];
+  const fallback =
+    !labels && kept.length === 1 ? await usedLabels({ academyId, schoolId, seasonId, userId }) : [];
+  const allLabels = labels || [...new Set([...seen, ...fallback])];
   const shownLabels = allLabels.slice(0, ITEM_LIMIT);
   const moreItems = allLabels.length - shownLabels.length;
 
@@ -163,7 +188,7 @@ export const loadCourseEvaluations = async ({
   }
 
   const { rows, enrolled } = loaded[0];
-  // 양식이 없으면 이 수업에서 쓰인 항목 전체를 기준으로 본다. 학생 자신의 키만 보면 빈 평가가 빈 항목 0개가 된다.
+  // 양식이 없으면 교사 수업들에서 쓰인 항목 전체를 기준으로 본다. 학생 자신의 키만 보면 빈 평가가 빈 항목 0개가 된다.
   const labelsFor = () => labels || allLabels;
   const wanted = (studentQuery ? rows.filter((row) => String(row.name || "").includes(studentQuery)) : rows)
     .map((row) => {
