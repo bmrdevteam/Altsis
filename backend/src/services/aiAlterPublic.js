@@ -10,6 +10,7 @@ export {
   buildMultimodalUserContent,
   loadAlterImageParts,
   processAlterUpload,
+  scopeAlterAttachments,
 } from "./alterAttachments.js";
 
 export { receiveAlterAttachment } from "./alterAttachmentUpload.js";

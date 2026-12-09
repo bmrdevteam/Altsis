@@ -69,6 +69,7 @@ import {
 import {
   attachmentsToSourceText,
   buildMultimodalUserContent,
+  scopeAlterAttachments,
   ALTER_HOWTO_EXAMPLE_PROMPTS,
   buildAlterChatSystemPrompt,
   detectAlterHowtoIntent,
@@ -5711,6 +5712,9 @@ export const runAlterSkill = async ({
   customSkillId,
 }) => {
   const skill = resolveSkillId(rawSkill);
+  if (Array.isArray(context?.attachments)) {
+    context = { ...context, attachments: scopeAlterAttachments(context.attachments, academyId) };
+  }
   const { academy, season, school, registration } = await assertSeasonAiAccess(
     academyId,
     user,

@@ -127,6 +127,36 @@ describe("academy schedule switch", () => {
     ).rejects.toMatchObject({ code: "AI_NOT_ENABLED", skip: true });
   });
 
+  test("an event routine is skipped once event triggers are off, even with queued events", async () => {
+    const doc = { user: "u1", season: "season1", trigger: "event" };
+    const loadEvents = jest.fn(async () => [{ type: "dm_received" }]);
+    const deps = (academy) => ({
+      findUser: async () => ({ _id: "u1" }),
+      resolveAccess: async () => ({ academy, season: { _id: "season1" } }),
+      loadEvents,
+    });
+    const eventsOff = { aiEnabled: true, alterSchedulesEnabled: true, alterEventTriggersEnabled: false };
+    await expect(loadScheduleRunContext("demo", doc, deps(eventsOff))).rejects.toMatchObject({
+      code: "EVENT_TRIGGERS_DISABLED",
+      skip: true,
+    });
+    expect(loadEvents).not.toHaveBeenCalled();
+    // 시간 예약은 이벤트 스위치와 상관없이 돈다.
+    const ctx = await loadScheduleRunContext("demo", { ...doc, trigger: "time" }, deps(eventsOff));
+    expect(ctx.triggerEvents).toBeUndefined();
+  });
+
+  test("run now on an event routine is refused once event triggers are off", async () => {
+    const eventsOff = { aiEnabled: true, alterSchedulesEnabled: true, alterEventTriggersEnabled: false };
+    const deps = {
+      ...depsWith(eventsOff),
+      model: { findOne: async () => ({ _id: "507f1f77bcf86cd799439012", trigger: "event" }) },
+    };
+    await expect(
+      beginManualRun("demo", user, "507f1f77bcf86cd799439012", "season1", deps)
+    ).rejects.toMatchObject({ code: "EVENT_TRIGGERS_DISABLED", status: 403 });
+  });
+
   test("only the owner can turn scheduled runs on", () => {
     const academy = { aiEnabled: true };
     expect(applyAcademyAiFlags(academy, { alterSchedulesEnabled: true }).status).toBe(403);

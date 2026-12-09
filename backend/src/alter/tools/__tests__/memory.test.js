@@ -158,6 +158,12 @@ describe("프롬프트에 넣는 기억", () => {
     await AlterMemory(academyId).create({ user: me._id, content: "지난 것", expiresAt: new Date("2000-01-01") });
     expect(await loadMemoryNote({ academyId, user: me })).toBe("");
   });
+
+  it("지난 기억은 목록과 개수에도 넣지 않는다", async () => {
+    const someone = person("최교사");
+    await AlterMemory(academyId).create({ user: someone._id, content: "지난 것", expiresAt: new Date("2000-01-01") });
+    expect(await listMemories({ academyId, userId: someone._id })).toEqual([]);
+  });
 });
 
 describe("remember 도구", () => {

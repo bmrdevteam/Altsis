@@ -8,7 +8,8 @@ import { AlterError, toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { resolveTurnSkill } from "./alterTurnSkill.js";
-import { SKILL_IDS, runAlterSkill } from "../services/aiSkills.js";
+import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill } from "../services/aiSkills.js";
+import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import {
   appendAlterTurn,
   setAlterConversationStatus,
@@ -87,6 +88,10 @@ export const runAlter = async (req, res) => {
 
     if (wantsSse) sendEvent("step", { message: "설정 확인 중..." });
 
+    // 쓸 수 없는 사용자의 메시지는 대화로 남기지 않는다. 실행 단계에서도 다시 확인한다.
+    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId);
+    const storedAttachments = scopeAlterAttachments(context.attachments, req.user.academyId);
+
     if (persist !== false) {
       try {
         const started = await appendAlterTurn({
@@ -100,7 +105,7 @@ export const runAlter = async (req, res) => {
           pageType: context.pageType,
           contextLabel: context.classTitle || context.label,
           syllabusId: context.syllabusId,
-          attachments: context.attachments,
+          attachments: storedAttachments,
           markWorking: true,
         });
         conversationId = String(started.conversation._id);
@@ -185,9 +190,7 @@ export const runAlter = async (req, res) => {
           pageType: context.pageType,
           contextLabel: context.classTitle || context.label,
           syllabusId: context.syllabusId,
-          attachments: req._alterUserMessageSaved
-            ? undefined
-            : context.attachments,
+          attachments: req._alterUserMessageSaved ? undefined : storedAttachments,
           tokenUsage: result.tokenUsage,
           review: result.review || null,
           draft: result.draft || null,

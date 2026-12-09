@@ -65,6 +65,8 @@ describe("dispatch confirmation", () => {
     expect(result.draft).toBeNull();
     expect(result.confirmation.stage).toBe("propose");
     expect(result.text).toContain("진행할까요?");
+    // 확인을 누르면 실행할 요청문을 카드에서 볼 수 있다.
+    expect(result.text).toContain("실행할 요청: 「시간표 양식을 만들어줘」");
     expect(seen.map((entry) => entry.decision)).toEqual(["propose"]);
     expect(seen[0].skillId).toBe("form-draft");
     expect(seen[0].prompt).toBeUndefined();

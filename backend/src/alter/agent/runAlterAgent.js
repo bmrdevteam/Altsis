@@ -33,10 +33,16 @@ const isWriteTool = (tool) => tool?.readOnly === false || tool?.effect === "writ
 const schedulesOn = (ctx) => !ctx.academy || ctx.academy.alterSchedulesEnabled === true;
 
 const depsForMode = (mode, ctx = {}) => {
-  const webSearchEnabled = ctx.academy?.webSearchEnabled === true;
+  // 이벤트 예약은 다른 사람이 보낸 글(메시지·제출)을 읽으므로, 그 글이 검색어로 밖에 나가지 않게 웹 검색을 주지 않는다.
+  const webSearchEnabled = mode !== "event" && ctx.academy?.webSearchEnabled === true;
   const imageFlag = ctx.academy?.imageGenEnabled === true;
   const imageGenEnabled = mode === "chat" && imageFlag;
-  const shared = { webSearchEnabled, imageGenEnabled, imageGenRequested: imageFlag };
+  const shared = {
+    webSearchEnabled,
+    webSearchRequested: ctx.academy?.webSearchEnabled === true,
+    imageGenEnabled,
+    imageGenRequested: imageFlag,
+  };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };
   }

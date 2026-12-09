@@ -23,10 +23,19 @@ const depsFor = (mode, ctx = {}) => {
   };
 };
 
+/**
+ * 스킬 권한에 쓰는 역할. 채팅 입구(chatRole)와 같이 학교 관리자와 소유자는 교사로 본다.
+ */
+export const skillRoleOf = (ctx = {}) => {
+  const registrationRole = String(ctx.registration?.role || "");
+  if (ctx.isSchoolManager === true || ctx.user?.auth === "owner") return "teacher";
+  return registrationRole;
+};
+
 /** Shared by the live chat runner and the skill runner. */
 export const prepareGatedTurn = (args = {}) => {
   const prepared = prepareAlterAgentCall(args);
-  const role = String(prepared.ctx.registration?.role || "");
+  const role = skillRoleOf(prepared.ctx);
   // 사용자 정의 스킬은 러너가 미리 읽어 넘긴다. 채팅에서만 쓴다.
   if (args.customSkill && prepared.mode && prepared.mode !== "chat") {
     throw new AlterError("FORBIDDEN", 403, "사용자 정의 스킬은 대화에서만 쓸 수 있습니다.");
