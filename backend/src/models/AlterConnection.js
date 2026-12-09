@@ -14,15 +14,17 @@ const alterConnectionSchema = mongoose.Schema(
     provider: { type: String, enum: ["google_calendar"], required: true },
     /** pending: 동의 화면으로 보냄, active: 연결됨. */
     status: { type: String, enum: ["pending", "active"], default: "pending" },
-    /** 연결한 구글 계정 주소(화면 표시용). */
+    /** 연결한 구글 계정 주소(화면 표시용)와 계정 id(id_token sub). */
     accountEmail: { type: String, default: "" },
+    googleSub: { type: String, default: "" },
     scopes: { type: [String], default: [] },
     /** 감싼 값(enc:v1:...). 응답에 넣지 않는다. */
     refreshToken: { type: String, default: "", select: false },
     accessToken: { type: String, default: "", select: false },
     accessTokenExpiresAt: { type: Date, default: null },
-    /** sha256(state) hex. 콜백에서 한 번 쓰고 지운다. */
-    stateHash: { type: String, default: "", select: false },
+    /** sha256(state)와 sha256(시작한 브라우저 쿠키 값) hex. 콜백에서 한 번 쓰고 지운다. */
+    stateHash: { type: String, select: false },
+    browserHash: { type: String, select: false },
     stateExpiresAt: { type: Date, default: null },
     connectedAt: { type: Date, default: null },
     lastUsedAt: { type: Date, default: null },

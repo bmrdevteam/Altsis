@@ -16,13 +16,14 @@ import { isSealed } from "../../../utils/secretBox.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { projectGoogleEvent, planGoogleEvent } from "../lib/googleEvents.js";
 import { getTool } from "../registry.js";
+import { googleCallback, startGoogle } from "../../../routes/alterConnectionHandlers.js";
 
 const config = { clientId: "cid", clientSecret: "csecret", redirectUri: "https://example.test/cb" };
 const on = { config, findAcademy: async () => ({ alterGoogleCalendarEnabled: true }) };
 const off = { config, findAcademy: async () => ({ alterGoogleCalendarEnabled: false }) };
 
-const idToken = (email) =>
-  `x.${Buffer.from(JSON.stringify({ email })).toString("base64url")}.y`;
+const idToken = (email, sub = "sub-teacher") =>
+  `x.${Buffer.from(JSON.stringify({ email, sub })).toString("base64url")}.y`;
 
 /** 부른 순서대로 돌려줄 응답과, 받은 요청 기록. */
 const fakeFetch = (replies) => {
@@ -44,7 +45,7 @@ let savedKey;
 const stateOf = (url) => new URL(url).searchParams.get("state");
 
 const connect = async (target, extra = {}) => {
-  const { url } = await startGoogleCalendarConnect({ academyId: EVAL_ACADEMY, user: target }, on);
+  const { url, browserNonce } = await startGoogleCalendarConnect({ academyId: EVAL_ACADEMY, user: target }, on);
   const fetch = fakeFetch([
     {
       status: 200,
@@ -58,8 +59,8 @@ const connect = async (target, extra = {}) => {
       },
     },
   ]);
-  const out = await finishGoogleCalendarConnect({ state: stateOf(url), code: "code-1" }, { ...on, fetch });
-  return { url, out, fetch };
+  const out = await finishGoogleCalendarConnect({ state: stateOf(url), code: "code-1", browserNonce }, { ...on, fetch });
+  return { url, browserNonce, out, fetch };
 };
 
 beforeAll(async () => {
@@ -108,7 +109,7 @@ describe("구글 캘린더 연결", () => {
   });
 
   it("콜백은 토큰을 암호화해 저장하고 state를 다시 쓰지 못하게 한다", async () => {
-    const { url, out, fetch } = await connect(user);
+    const { url, browserNonce, out, fetch } = await connect(user);
     expect(out).toEqual({ ok: true });
     expect(fetch.calls[0].url).toBe("https://oauth2.googleapis.com/token");
     expect(String(fetch.calls[0].init.body)).toContain("grant_type=authorization_code");
@@ -121,7 +122,10 @@ describe("구글 캘린더 연결", () => {
     expect(isSealed(doc.refreshToken)).toBe(true);
     expect(isSealed(doc.accessToken)).toBe(true);
     expect(doc.refreshToken).not.toContain("ref-1");
-    const again = await finishGoogleCalendarConnect({ state: stateOf(url), code: "code-2" }, { ...on, fetch: fakeFetch([]) });
+    const again = await finishGoogleCalendarConnect(
+      { state: stateOf(url), code: "code-2", browserNonce },
+      { ...on, fetch: fakeFetch([]) }
+    );
     expect(again).toEqual({ ok: false, reason: "state" });
     const status = await getGoogleCalendarStatus({ academyId: EVAL_ACADEMY, user }, on);
     expect(status).toMatchObject({ enabled: true, connected: true, accountEmail: "teacher@example.test" });
@@ -134,24 +138,64 @@ describe("구글 캘린더 연결", () => {
       reason: "state",
     });
     expect(await finishGoogleCalendarConnect({ state: "nope", code: "c" }, on)).toEqual({ ok: false, reason: "state" });
-    const { url } = await startGoogleCalendarConnect({ academyId: EVAL_ACADEMY, user }, on);
+    const { url, browserNonce } = await startGoogleCalendarConnect({ academyId: EVAL_ACADEMY, user }, on);
     const late = await finishGoogleCalendarConnect(
-      { state: stateOf(url), code: "c", now: new Date(Date.now() + 11 * 60 * 1000) },
+      { state: stateOf(url), code: "c", browserNonce, now: new Date(Date.now() + 11 * 60 * 1000) },
       { ...on, fetch: fakeFetch([]) }
     );
     expect(late).toEqual({ ok: false, reason: "state" });
-    const { out } = await connect(user, { scope: "openid email" });
+    const { out, fetch } = await connect(user, { scope: "openid email" });
     expect(out).toEqual({ ok: false, reason: "scope" });
+    // 쓰지 않을 토큰은 바로 거둔다.
+    expect(fetch.calls[1].url).toBe("https://oauth2.googleapis.com/revoke");
     const doc = await AlterConnection(EVAL_ACADEMY).findOne({ user: user._id }).lean();
     expect(doc.status).toBe("pending");
   });
 
-  it("사용자가 동의를 거절하면 토큰을 받지 않는다", async () => {
+  it("연결을 시작한 브라우저가 아니면(동의 주소를 남에게 보낸 경우) 코드를 바꾸지 않고 state도 버린다", async () => {
     const { url } = await startGoogleCalendarConnect({ academyId: EVAL_ACADEMY, user }, on);
     const fetch = fakeFetch([]);
-    const out = await finishGoogleCalendarConnect({ state: stateOf(url), error: "access_denied" }, { ...on, fetch });
+    const out = await finishGoogleCalendarConnect(
+      { state: stateOf(url), code: "victim-code", browserNonce: "b".repeat(64) },
+      { ...on, fetch }
+    );
+    expect(out).toEqual({ ok: false, reason: "browser" });
+    const none = await finishGoogleCalendarConnect({ state: stateOf(url), code: "victim-code" }, { ...on, fetch });
+    expect(none).toEqual({ ok: false, reason: "state" });
+    expect(fetch.calls).toHaveLength(0);
+  });
+
+  it("사용자가 동의를 거절하면 토큰을 받지 않는다", async () => {
+    const { url, browserNonce } = await startGoogleCalendarConnect({ academyId: EVAL_ACADEMY, user }, on);
+    const fetch = fakeFetch([]);
+    const out = await finishGoogleCalendarConnect(
+      { state: stateOf(url), error: "access_denied", browserNonce },
+      { ...on, fetch }
+    );
     expect(out).toEqual({ ok: false, reason: "denied" });
     expect(fetch.calls).toHaveLength(0);
+  });
+
+  it("다시 연결할 때 refresh token이 없으면 같은 계정일 때만 예전 것을 쓰고, 다른 계정으로 바꾸면 예전 토큰을 거둔다", async () => {
+    await connect(user);
+    const same = await connect(user, { refresh_token: undefined, access_token: "acc-same" });
+    expect(same.out).toEqual({ ok: true });
+    const other = await connect(user, {
+      refresh_token: undefined,
+      access_token: "acc-other",
+      id_token: idToken("other@example.test", "sub-other"),
+    });
+    expect(other.out).toEqual({ ok: false, reason: "exchange" });
+    expect(other.fetch.calls[1].url).toBe("https://oauth2.googleapis.com/revoke");
+    const swapped = await connect(user, {
+      refresh_token: "ref-other",
+      id_token: idToken("other@example.test", "sub-other"),
+    });
+    expect(swapped.out).toEqual({ ok: true });
+    expect(swapped.fetch.calls[1].url).toBe("https://oauth2.googleapis.com/revoke");
+    expect(String(swapped.fetch.calls[1].init.body)).toContain("token=ref-1");
+    const doc = await AlterConnection(EVAL_ACADEMY).findOne({ user: user._id }).lean();
+    expect(doc).toMatchObject({ accountEmail: "other@example.test", googleSub: "sub-other" });
   });
 
   it("만료된 access token은 refresh token으로 새로 받아 부르고, 다른 사람의 연결은 쓰지 않는다", async () => {
@@ -270,16 +314,28 @@ describe("구글 캘린더 도구", () => {
     const data = { title: "학부모 상담", date: "2026-12-10", startTime: "16:00", location: "상담실", memo: "자료 준비" };
     const card = await tool.propose({ academyId: EVAL_ACADEMY, user }, data);
     expect(card.error).toBeUndefined();
-    expect(card.summary).toContain("구글 캘린더에 「학부모 상담」");
+    expect(card.summary).toContain("구글 캘린더(teacher@example.test)에 「학부모 상담」");
+    expect(card.pin).toBe("sub-teacher");
     expect(card.summary).toContain("장소: 상담실");
     expect(card.summary).toContain("메모: 자료 준비");
     const inserted = [];
     const done = await tool.commit(
       { academyId: EVAL_ACADEMY, user, insertGoogleEvent: async (args) => inserted.push(args) },
-      data
+      data,
+      { pin: card.pin }
     );
     expect(done.summary).toContain("추가했습니다");
     expect(inserted[0].event).toMatchObject({ summary: "학부모 상담", location: "상담실", description: "자료 준비" });
+    expect(inserted[0].expectedSub).toBe("sub-teacher");
+  });
+
+  it("카드를 만든 뒤 다른 구글 계정으로 다시 연결했으면 넣지 않는다", async () => {
+    await connect(user, { id_token: idToken("other@example.test", "sub-other") });
+    const fetch = fakeFetch([]);
+    await expect(
+      insertGoogleCalendarEvent({ academyId: EVAL_ACADEMY, user, event: {}, expectedSub: "sub-teacher" }, { ...on, fetch })
+    ).rejects.toMatchObject({ code: "GOOGLE_ACCOUNT_CHANGED" });
+    expect(fetch.calls).toHaveLength(0);
   });
 
   it("읽기 도구는 취소된 일정을 빼고, 구글 오류는 안내 문구로 돌려준다", async () => {
@@ -310,5 +366,34 @@ describe("구글 캘린더 도구", () => {
     expect(notConnected.summary).toContain("연결되어 있지 않습니다");
     const tooLong = await tool.handler(teacherCtx, { start: "2026-01-01", end: "2026-06-01" });
     expect(tooLong.error).toContain("62일");
+  });
+});
+
+describe("구글 캘린더 연결 HTTP", () => {
+  const fakeRes = () => {
+    const res = { cookies: [], cleared: [], headers: {} };
+    res.set = (k, v) => ((res.headers[k] = v), res);
+    res.cookie = (name, value, opts) => (res.cookies.push({ name, value, opts }), res);
+    res.clearCookie = (name, opts) => (res.cleared.push({ name, opts }), res);
+    res.redirect = (status, url) => ((res.redirected = { status, url }), res);
+    res.status = (code) => ((res.code = code), res);
+    res.send = (body) => ((res.body = body), res);
+    return res;
+  };
+
+  it("콜백은 쿠키를 지우고, 맞지 않는 요청은 설정 화면으로 이유만 들고 돌려보낸다", async () => {
+    const res = fakeRes();
+    await googleCallback({ query: { state: "nope", code: "c" }, cookies: { alter_gcal: "x" } }, res);
+    expect(res.cleared[0]).toEqual({ name: "alter_gcal", opts: { path: "/api/ai/alter/connections/google/callback" } });
+    expect(res.redirected.status).toBe(302);
+    expect(res.redirected.url).toMatch(/\/settings\?tab=connections&google=state$/);
+    expect(res.redirected.url).not.toContain("code=");
+  });
+
+  it("시작에 실패하면 쿠키를 두지 않는다", async () => {
+    const res = fakeRes();
+    await startGoogle({ user: { ...user, academyId: "zzNoAcademy" } }, res);
+    expect(res.code).toBeGreaterThanOrEqual(400);
+    expect(res.cookies).toHaveLength(0);
   });
 });

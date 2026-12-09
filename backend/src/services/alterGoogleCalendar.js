@@ -81,16 +81,6 @@ const postForm = async (deps, url, body) => {
   return { ok: res.ok, status: res.status, data };
 };
 
-/** id_token의 email. 토큰 엔드포인트에서 TLS로 직접 받은 값이라 서명은 다시 보지 않는다(표시용). */
-const emailFromIdToken = (idToken) => {
-  try {
-    const payload = JSON.parse(Buffer.from(String(idToken).split(".")[1], "base64url").toString("utf8"));
-    return typeof payload.email === "string" ? payload.email.slice(0, 200) : "";
-  } catch {
-    return "";
-  }
-};
-
 const publicView = (doc) =>
   doc && doc.status === "active"
     ? {
@@ -112,16 +102,28 @@ export const getGoogleCalendarStatus = async ({ academyId, user }, deps = {}) =>
   return { enabled, configured: deps.configured ?? configured, ...publicView(doc) };
 };
 
-/** 연결 시작: 동의 화면 주소. */
+/** 브라우저 쿠키 이름. 콜백 경로에만 실린다(sameSite lax라 구글에서 돌아오는 이동에 실린다). */
+export const GOOGLE_BROWSER_COOKIE = "alter_gcal";
+
+/**
+ * 연결 시작: 동의 화면 주소와, 이 브라우저에 둘 일회용 값.
+ * 콜백은 state와 이 값이 함께 맞아야 받는다. 다른 사람에게 동의 주소를 보내 그 사람의 구글 계정을
+ * 내 연결에 붙이는 일을 막는다.
+ */
 export const startGoogleCalendarConnect = async ({ academyId, user, now = new Date() }, deps = {}) => {
   await assertEnabled(academyId, deps);
   const config = requireConfig(deps);
   const secret = crypto.randomBytes(32).toString("hex");
   const state = `${academyId}.${secret}`;
+  const browserNonce = crypto.randomBytes(32).toString("hex");
   await AlterConnection(academyId).updateOne(
     { user: user._id, provider: GOOGLE_CALENDAR_PROVIDER },
     {
-      $set: { stateHash: hash(state), stateExpiresAt: new Date(now.getTime() + STATE_TTL_MS) },
+      $set: {
+        stateHash: hash(state),
+        browserHash: hash(browserNonce),
+        stateExpiresAt: new Date(now.getTime() + STATE_TTL_MS),
+      },
       $setOnInsert: { status: "pending" },
     },
     { upsert: true }
@@ -137,14 +139,37 @@ export const startGoogleCalendarConnect = async ({ academyId, user, now = new Da
     include_granted_scopes: "true",
     state,
   });
-  return { url: `${AUTH_URL}?${params.toString()}` };
+  return {
+    url: `${AUTH_URL}?${params.toString()}`,
+    browserNonce,
+    cookieMaxAgeMs: STATE_TTL_MS,
+    secureCookie: config.redirectUri.startsWith("https://"),
+  };
+};
+
+const revoke = (deps, token) => (token ? postForm(deps, REVOKE_URL, { token }).catch(() => null) : null);
+
+/** id_token의 sub와 email. 토큰 엔드포인트에서 TLS로 직접 받은 값이라 서명은 다시 보지 않는다. */
+const identityFromIdToken = (idToken) => {
+  try {
+    const payload = JSON.parse(Buffer.from(String(idToken).split(".")[1], "base64url").toString("utf8"));
+    return {
+      sub: typeof payload.sub === "string" ? payload.sub.slice(0, 100) : "",
+      email: typeof payload.email === "string" ? payload.email.slice(0, 200) : "",
+    };
+  } catch {
+    return { sub: "", email: "" };
+  }
 };
 
 /**
- * 구글이 돌려보낸 요청. 로그인 세션 없이 state로만 사람을 찾는다.
+ * 구글이 돌려보낸 요청. 로그인 세션이 실리지 않으므로 state와 시작한 브라우저의 쿠키 값으로 사람을 찾는다.
  * @returns {Promise<{ ok: boolean, reason?: string }>}
  */
-export const finishGoogleCalendarConnect = async ({ state, code, error, now = new Date() }, deps = {}) => {
+export const finishGoogleCalendarConnect = async (
+  { state, code, error, browserNonce, now = new Date() },
+  deps = {}
+) => {
   const text = String(state || "");
   const dot = text.indexOf(".");
   const academyId = dot > 0 ? text.slice(0, dot) : "";
@@ -152,12 +177,19 @@ export const finishGoogleCalendarConnect = async ({ state, code, error, now = ne
     return { ok: false, reason: "state" };
   }
   // state는 성공·실패와 상관없이 여기서 한 번 쓰고 지운다.
-  const pending = await AlterConnection(academyId).findOneAndUpdate(
-    { stateHash: hash(text), stateExpiresAt: { $gt: now } },
-    { $set: { stateHash: "", stateExpiresAt: null } },
-    { new: false }
-  );
+  const pending = await AlterConnection(academyId)
+    .findOneAndUpdate(
+      { stateHash: hash(text), stateExpiresAt: { $gt: now } },
+      { $unset: { stateHash: 1, browserHash: 1 }, $set: { stateExpiresAt: null } },
+      { new: false }
+    )
+    .select("+browserHash +refreshToken");
   if (!pending) return { ok: false, reason: "state" };
+  // 연결을 시작한 브라우저가 아니면(동의 주소를 남에게 보낸 경우) 받지 않는다. 코드는 바꾸지 않는다.
+  const nonce = String(browserNonce || "");
+  if (!STATE_SECRET_RE.test(nonce) || !pending.browserHash || hash(nonce) !== pending.browserHash) {
+    return { ok: false, reason: "browser" };
+  }
   if (error || !code) return { ok: false, reason: "denied" };
   if (!(await loadAcademyFlag(academyId, deps))) return { ok: false, reason: "disabled" };
   const config = requireConfig(deps);
@@ -171,20 +203,34 @@ export const finishGoogleCalendarConnect = async ({ state, code, error, now = ne
   const tokens = exchanged.data || {};
   const granted = String(tokens.scope || "").split(/\s+/).filter(Boolean);
   if (!exchanged.ok || !tokens.access_token) return { ok: false, reason: "exchange" };
-  if (!granted.includes("https://www.googleapis.com/auth/calendar.events")) return { ok: false, reason: "scope" };
-  const previous = await AlterConnection(academyId)
-    .findById(pending._id)
-    .select("+refreshToken")
-    .lean();
-  // 구글은 이미 동의한 계정에 refresh token을 다시 주지 않을 수 있다. 그때는 예전 것을 둔다.
-  const refreshToken = tokens.refresh_token ? sealSecret(tokens.refresh_token) : previous?.refreshToken || "";
-  if (!refreshToken) return { ok: false, reason: "exchange" };
+  if (!granted.includes("https://www.googleapis.com/auth/calendar.events")) {
+    // 받은 토큰은 쓰지 않으므로 바로 거둔다.
+    await revoke(deps, tokens.refresh_token || tokens.access_token);
+    return { ok: false, reason: "scope" };
+  }
+  const identity = identityFromIdToken(tokens.id_token);
+  const sameAccount = Boolean(identity.sub) && identity.sub === pending.googleSub;
+  let refreshToken = "";
+  if (tokens.refresh_token) {
+    refreshToken = sealSecret(tokens.refresh_token);
+    // 예전 연결의 토큰은 더 쓰지 않으므로 거둔다(같은 계정이면 구글이 이미 새 것으로 바꿨다).
+    const old = openSecret(pending.refreshToken || "");
+    if (old && old !== tokens.refresh_token && !sameAccount) await revoke(deps, old);
+  } else if (sameAccount) {
+    // 구글은 이미 동의한 같은 계정에 refresh token을 다시 주지 않을 수 있다. 그때만 예전 것을 둔다.
+    refreshToken = pending.refreshToken || "";
+  }
+  if (!refreshToken) {
+    await revoke(deps, tokens.access_token);
+    return { ok: false, reason: "exchange" };
+  }
   await AlterConnection(academyId).updateOne(
     { _id: pending._id },
     {
       $set: {
         status: "active",
-        accountEmail: emailFromIdToken(tokens.id_token),
+        googleSub: identity.sub,
+        accountEmail: identity.email,
         scopes: granted,
         refreshToken,
         accessToken: sealSecret(tokens.access_token),
@@ -216,13 +262,17 @@ const notConnected = () =>
   fail("GOOGLE_NOT_CONNECTED", 409, "구글 캘린더가 연결되어 있지 않습니다. 설정의 「외부 연결」에서 연결할 수 있습니다.");
 
 /** 쓸 수 있는 access token. 만료됐으면 refresh token으로 새로 받는다. */
-const accessTokenFor = async ({ academyId, user, now = new Date() }, deps) => {
+const accessTokenFor = async ({ academyId, user, expectedSub, now = new Date() }, deps) => {
   await assertEnabled(academyId, deps);
   const doc = await AlterConnection(academyId)
     .findOne({ user: user._id, provider: GOOGLE_CALENDAR_PROVIDER, status: "active" })
     .select("+refreshToken +accessToken")
     .lean();
   if (!doc) throw notConnected();
+  // 카드를 만든 뒤 다른 구글 계정으로 다시 연결했으면 넣지 않는다.
+  if (expectedSub !== undefined && String(doc.googleSub || "") !== String(expectedSub)) {
+    throw fail("GOOGLE_ACCOUNT_CHANGED", 409, "확인 카드를 만든 뒤 구글 계정 연결이 바뀌어 넣지 않았습니다. 다시 요청해 주세요.");
+  }
   const current = openSecret(doc.accessToken || "");
   if (current && doc.accessTokenExpiresAt && new Date(doc.accessTokenExpiresAt).getTime() - REFRESH_SKEW_MS > now.getTime()) {
     return { token: current, id: doc._id };
@@ -293,8 +343,8 @@ export const listGoogleCalendarEvents = async ({ academyId, user, timeMin, timeM
 };
 
 /** 기본 캘린더에 일정 하나를 넣는다. 확인 카드를 누른 뒤에만 부른다. */
-export const insertGoogleCalendarEvent = async ({ academyId, user, event, now = new Date() }, deps = {}) => {
-  const { token, id } = await accessTokenFor({ academyId, user, now }, deps);
+export const insertGoogleCalendarEvent = async ({ academyId, user, event, expectedSub, now = new Date() }, deps = {}) => {
+  const { token, id } = await accessTokenFor({ academyId, user, expectedSub, now }, deps);
   const data = await callCalendar(
     deps,
     EVENTS_URL,
@@ -305,11 +355,11 @@ export const insertGoogleCalendarEvent = async ({ academyId, user, event, now = 
   return { id: String(data.id || ""), htmlLink: String(data.htmlLink || "") };
 };
 
-/** 연결되어 있는가(확인 카드를 만들기 전에 본다). */
-export const isGoogleCalendarConnected = async ({ academyId, user }) => {
+/** 지금 연결된 계정(확인 카드에 적고, 누를 때 같은 계정인지 본다). 없으면 null. */
+export const activeGoogleAccount = async ({ academyId, user }) => {
   const doc = await AlterConnection(academyId)
     .findOne({ user: user._id, provider: GOOGLE_CALENDAR_PROVIDER, status: "active" })
-    .select("_id")
+    .select("accountEmail googleSub")
     .lean();
-  return Boolean(doc);
+  return doc ? { accountEmail: doc.accountEmail || "", googleSub: doc.googleSub || "" } : null;
 };

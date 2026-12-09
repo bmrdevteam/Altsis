@@ -7,7 +7,7 @@
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { CARD_SUMMARY_LIMIT } from "../../core/confirmation.js";
-import { insertGoogleCalendarEvent, isGoogleCalendarConnected } from "../../../services/alterGoogleCalendar.js";
+import { activeGoogleAccount, insertGoogleCalendarEvent } from "../../../services/alterGoogleCalendar.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { planGoogleEvent } from "../lib/googleEvents.js";
@@ -26,9 +26,10 @@ const input = z
   })
   .strict();
 
-const cardSummary = (data, label) => {
+const cardSummary = (data, label, accountEmail) => {
   const place = data.location ? ` 장소: ${data.location}` : "";
-  return `구글 캘린더에 「${data.title}」 (${label}) 일정을 추가합니다.${place}${memoNote(data.memo)}`;
+  const account = accountEmail ? `(${accountEmail})` : "";
+  return `구글 캘린더${account}에 「${data.title}」 (${label}) 일정을 추가합니다.${place}${memoNote(data.memo)}`;
 };
 
 const createGoogleCalendarEvent = defineTool({
@@ -57,20 +58,20 @@ const createGoogleCalendarEvent = defineTool({
   async propose(ctx, data) {
     const next = planGoogleEvent(data);
     if (next.error) return next;
-    if (!(await isGoogleCalendarConnected({ academyId: ctx.academyId, user: ctx.user }))) {
-      return { error: "NOT_CONNECTED", summary: NOT_CONNECTED };
-    }
-    const summary = cardSummary(data, next.label);
+    const account = await activeGoogleAccount({ academyId: ctx.academyId, user: ctx.user });
+    if (!account) return { error: "NOT_CONNECTED", summary: NOT_CONNECTED };
+    const summary = cardSummary(data, next.label, account.accountEmail);
     if (summary.length > CARD_SUMMARY_LIMIT) {
       return { error: "INVALID_INPUT", summary: "내용이 길어 확인 카드에 다 보이지 않습니다. 메모를 줄여 주세요." };
     }
-    return { summary };
+    // 카드에 적은 계정에만 넣는다(그사이 다른 계정으로 다시 연결했으면 넣지 않는다).
+    return { summary, pin: account.googleSub };
   },
-  async commit(ctx, data) {
+  async commit(ctx, data, { pin } = {}) {
     const next = planGoogleEvent(data);
     if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
     const insert = ctx.insertGoogleEvent || insertGoogleCalendarEvent;
-    await insert({ academyId: ctx.academyId, user: ctx.user, event: next.body });
+    await insert({ academyId: ctx.academyId, user: ctx.user, event: next.body, expectedSub: String(pin ?? "") });
     return { summary: `구글 캘린더에 「${data.title}」 (${next.label}) 일정을 추가했습니다.` };
   },
 });

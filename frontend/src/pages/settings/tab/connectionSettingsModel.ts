@@ -21,6 +21,11 @@ export function googleReturnMessage(
         kind: "error",
         text: "연결 요청이 만료되었거나 이미 쓰였습니다. 다시 연결해 주세요.",
       };
+    case "browser":
+      return {
+        kind: "error",
+        text: "연결을 시작한 브라우저에서 돌아오지 않아 연결하지 않았습니다. 이 브라우저에서 다시 연결해 주세요.",
+      };
     case "disabled":
       return { kind: "error", text: "이 학원은 구글 캘린더 연결이 꺼져 있습니다." };
     default:
