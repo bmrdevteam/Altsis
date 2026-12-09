@@ -182,7 +182,9 @@ describe("skill gate", () => {
   });
 
   test("1:1 messages need the academy switch, even for the owner, and never open to students", () => {
-    const dm = resolveSkillMeta(createAgentTools({}).find((tool) => tool.name === "send_direct_message").meta);
+    const dm = resolveSkillMeta(createAgentTools({ alterDmEnabled: true }).find((tool) => tool.name === "send_direct_message").meta);
+    // 꺼진 학원의 도구 목록에는 아예 없다.
+    expect(createAgentTools({}).some((tool) => tool.name === "send_direct_message")).toBe(false);
     const owner = actorFromAlterCtx({ user: { auth: "owner" }, registration: { role: "teacher" } });
     const teacher = actorFromAlterCtx({ user: { auth: "member" }, registration: { role: "teacher" } });
     const student = actorFromAlterCtx({ user: { auth: "member" }, registration: { role: "student" } });
