@@ -5,6 +5,7 @@ import { runAlterAgent } from "../../agent/runAlterAgent.js";
 import { runChatAgent } from "../../runners/chat/run.js";
 import {
   actorFromAlterCtx,
+  buildSkillGate,
   evaluateSkillAccess,
 } from "../skillGate.js";
 
@@ -178,6 +179,41 @@ describe("skill gate", () => {
     });
     expect(ran).toBe(false);
     expect(result.toolNames).not.toContain("web_search");
+  });
+
+  describe("past season", () => {
+    test("a closed season keeps reads and drops every write tool and adds the guideline", async () => {
+      const gate = buildSkillGate({ ...teacherCtx, season: { _id: "old", isActivated: false } });
+      expect(gate.flags.seasonActive).toBe(false);
+      const write = resolveSkillMeta(createAgentTools({}).find((tool) => tool.name === "create_calendar_event").meta);
+      const read = resolveSkillMeta(createAgentTools({}).find((tool) => tool.name === "get_my_calendar").meta);
+      const denied = evaluateSkillAccess({ actor: gate.actor, flags: gate.flags, capability: write });
+      expect(denied).toMatchObject({ decision: "deny", reasonCode: "SEASON_READ_ONLY" });
+      expect(evaluateSkillAccess({ actor: gate.actor, flags: gate.flags, capability: read }).decision).toBe("allow");
+      // 학기 정보가 없거나 열린 학기면 막지 않는다.
+      expect(buildSkillGate(teacherCtx).flags.seasonActive).toBe(true);
+
+      let names = [];
+      let system = "";
+      await runAlterAgent({
+        ctx: { ...teacherCtx, season: { _id: "old", isActivated: false } },
+        input: { message: "내일 회의 일정 넣어 줘", memory: "" },
+        mode: "chat",
+        skillGate: gate,
+        provider: {
+          async generate({ tools, systemInstruction }) {
+            names = (tools || []).map((tool) => tool.name);
+            system = systemInstruction || "";
+            return { text: "알겠습니다.", toolCalls: [], usage: usage(1) };
+          },
+        },
+      });
+      expect(names).toContain("get_my_calendar");
+      for (const name of ["create_calendar_event", "create_reminder", "remember", "update_my_calendar_event", "delete_my_calendar_event"]) {
+        expect(names).not.toContain(name);
+      }
+      expect(system).toContain("활성화되지 않은 학기");
+    });
   });
 
   describe("student mode", () => {

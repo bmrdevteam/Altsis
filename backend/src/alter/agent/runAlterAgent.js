@@ -62,6 +62,10 @@ const depsForMode = (mode, ctx = {}) => {
 export const STUDENT_GUIDELINE =
   "학생 계정과 대화합니다. 본인 개인 일정·리마인더와 Altsis 사용법만 도울 수 있습니다. 다른 학생·선생님의 정보, 성적·평가·기록은 볼 수 없다고 말하세요. 과제나 평가의 답을 대신 써 주지 말고, 스스로 할 수 있게 방법을 안내하세요.";
 
+/** 활성화되지 않은 학기 대화에만 붙는 안내. 쓰기 도구는 게이트가 이미 뺐다. */
+export const PAST_SEASON_GUIDELINE =
+  "지금 고른 학기는 활성화되지 않은 학기(지난 학기나 아직 열지 않은 학기)라 조회만 할 수 있습니다. 일정·리마인더·기억 저장을 부탁받으면 활성화된 학기를 고른 뒤 다시 요청하라고 안내하세요.";
+
 /**
  * @param {object} params
  * @param {object} params.ctx
@@ -171,9 +175,13 @@ export const runAlterAgent = async ({
     },
     userMessage: input.message,
     history: input.history || [],
-    guidelines: skillGate?.actor?.student
-      ? [STUDENT_GUIDELINE, input.guidelines || ""].filter(Boolean).join("\n")
-      : input.guidelines || "",
+    guidelines: [
+      skillGate?.actor?.student ? STUDENT_GUIDELINE : "",
+      skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
+      input.guidelines || "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
     pageNote: input.pageNote || "",
     memory,
     procedure: input.procedure || "",

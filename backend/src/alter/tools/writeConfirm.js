@@ -5,7 +5,7 @@
 
 import { AlterError, toPublicAlterError } from "../core/errors.js";
 import { resolveAlterContext } from "../policy/access.js";
-import { actorFromAlterCtx, evaluateSkillAccess, flagsFromAcademy } from "../policy/skillGate.js";
+import { actorFromAlterCtx, evaluateSkillAccess, flagsForTurn } from "../policy/skillGate.js";
 import { logger } from "../../log/logger.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
 import { actorIdOf, issueCard, noteDispatch } from "../skills/confirmationStore.js";
@@ -122,7 +122,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
       registration: access?.registration,
       isSchoolManager: isSchoolManager(user, access?.school?._id),
     }),
-    flags: flagsFromAcademy(access?.academy),
+    // 카드를 만든 뒤 학기가 닫혔어도 여기서 막힌다.
+    flags: flagsForTurn(access?.academy, access?.season),
     chip: null,
     capability: tool.meta,
     phase: "execute",
