@@ -146,6 +146,18 @@ describe("제안 → 확인 → 실행", () => {
     expect(second.error).toBe("ONE_CARD_PER_TURN");
   });
 
+  it("교사 등록이 없는 학교 관리자도 자기 카드를 저장할 수 있다", async () => {
+    const commit = jest.fn(async () => ({ summary: "저장" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_manager" });
+    const manager = { ...user, schools: [{ school: "s", schoolAuth: "manager" }] };
+    const out = await commitWrite(
+      { academyId: "acad", user: manager, record: { skillId: "test_write_manager", payload: { input: { title: "회의" } } } },
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "staff" }, role: "teacher" }) }
+    );
+    expect(out).toMatchObject({ ok: true });
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
   it("카드에 담긴 입력도 실행 직전에 다시 검증한다", async () => {
     const commit = jest.fn(async () => ({ summary: "x" }));
     defineTool({ ...writeSpec(commit), name: "test_write_reparse" });

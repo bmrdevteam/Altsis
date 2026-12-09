@@ -6,6 +6,7 @@
 import mongoose from "mongoose";
 import { AlterSchedule } from "../models/index.js";
 import {
+  assertEventTriggersEnabled,
   assertSchedulesEnabled,
   isScheduleTeacher,
   resolveAlterContext,
@@ -386,6 +387,7 @@ export const beginManualRun = async (academyId, user, id, seasonId, deps = {}) =
   await assertScheduleTeacher(academyId, user, seasonId, deps);
   await assertSchedulesEnabled(academyId, deps);
   const doc = await findOwnedSchedule(academyId, user, id, deps.model);
+  if (doc.trigger === "event") await assertEventTriggersEnabled(academyId, deps);
   const now = new Date();
   const token = claimToken(now);
   const previous = await AlterSchedule(academyId).findOneAndUpdate(

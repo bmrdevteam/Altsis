@@ -97,6 +97,19 @@ export const processAlterUpload = async ({
   };
 };
 
+/**
+ * 브라우저가 보낸 첨부에서 이 학원의 Alter 첨부 경로가 아닌 이미지를 뺀다.
+ * 모든 학원이 같은 버킷을 쓰므로, 경로를 확인하지 않으면 다른 학원 파일을 모델에 넘길 수 있다.
+ */
+export const scopeAlterAttachments = (attachments, academyId) => {
+  const prefix = `${academyId}/alter/`;
+  return (Array.isArray(attachments) ? attachments : []).filter((a) => {
+    if (a?.kind !== "image") return true;
+    const key = String(a?.key || "");
+    return Boolean(academyId) && key.startsWith(prefix) && !key.includes("..");
+  });
+};
+
 /** S3에서 Alter 이미지 첨부를 읽어 base64 parts용으로 변환 */
 export const loadAlterImageParts = async (attachments = []) => {
   const { fileBucket, fileS3 } = await import("../_s3/fileBucket.js");

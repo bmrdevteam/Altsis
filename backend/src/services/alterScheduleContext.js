@@ -27,6 +27,12 @@ export const loadScheduleRunContext = async (academyId, doc, deps = {}) => {
       off.code = "SCHEDULES_DISABLED";
       throw off;
     }
+    // 이벤트 예약 스위치를 끄면 이미 쌓인 이벤트도 읽지 않는다.
+    if (doc.trigger === "event" && access.academy?.alterEventTriggersEnabled !== true) {
+      const off = new Error("이벤트 예약이 꺼져 있어 건너뛰었습니다.");
+      off.code = "EVENT_TRIGGERS_DISABLED";
+      throw off;
+    }
     const triggerEvents =
       doc.trigger === "event" ? await loadEvents(academyId, doc) : undefined;
     return { ...access, user, triggerEvents };

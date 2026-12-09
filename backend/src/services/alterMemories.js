@@ -108,13 +108,16 @@ const validId = (id) => {
   return id;
 };
 
+// 보존 기한이 지난 기억은 TTL 인덱스가 곧 지운다. 그 사이에도 목록·개수에 넣지 않는다.
+const liveOf = (userId) => ({ user: userId, expiresAt: { $gt: new Date() } });
+
 export const listMemories = async ({ academyId, userId }) => {
-  const docs = await AlterMemory(academyId).find({ user: userId }).sort({ createdAt: -1 }).lean();
+  const docs = await AlterMemory(academyId).find(liveOf(userId)).sort({ createdAt: -1 }).lean();
   return docs.map(project);
 };
 
 export const countMemories = ({ academyId, userId }) =>
-  AlterMemory(academyId).countDocuments({ user: userId });
+  AlterMemory(academyId).countDocuments(liveOf(userId));
 
 /** 한도에 걸리면 저장 전에 알린다. 확인 카드를 만들기 전에도 쓴다. */
 export const assertMemoryRoom = async ({ academyId, userId }) => {
