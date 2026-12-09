@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
-import useDatabase from "hooks/useDatabase";
+import useAPIv2 from "hooks/useAPIv2";
 import {
   AlterMemory,
   memoryKindLabel,
@@ -21,7 +21,7 @@ const MAX_CONTENT = 500;
 
 const MemorySettings = () => {
   const { currentRegistration } = useAuth();
-  const database = useDatabase();
+  const { AlterMemoryAPI } = useAPIv2();
   const [rows, setRows] = useState<AlterMemory[]>([]);
   const [limit, setLimit] = useState(50);
   const [content, setContent] = useState("");
@@ -33,15 +33,14 @@ const MemorySettings = () => {
   const isStudent = currentRegistration?.role === "student";
 
   const load = async () => {
-    const data = await database.R({ location: "ai/alter/memories" });
+    const data = await AlterMemoryAPI.RAlterMemories();
     setRows(data.memories || []);
     if (data.limits?.perUser) setLimit(data.limits.perUser);
   };
 
   useEffect(() => {
     let cancelled = false;
-    database
-      .R({ location: "ai/alter/memories" })
+    AlterMemoryAPI.RAlterMemories()
       .then((data) => {
         if (cancelled) return;
         setRows(data.memories || []);
@@ -88,12 +87,9 @@ const MemorySettings = () => {
     run(
       async () => {
         if (editing) {
-          await database.U({ location: `ai/alter/memories/${editing}`, data: { content, kind } });
+          await AlterMemoryAPI.UAlterMemory({ params: { id: editing }, data: { content, kind } });
         } else {
-          await database.C({
-            location: "ai/alter/memories",
-            data: { content, kind },
-          });
+          await AlterMemoryAPI.CAlterMemory({ data: { content, kind } });
         }
         reset();
       },
@@ -105,7 +101,7 @@ const MemorySettings = () => {
     if (!window.confirm("이 기억을 지울까요?")) return;
     void run(
       async () => {
-        await database.D({ location: `ai/alter/memories/${row._id}` });
+        await AlterMemoryAPI.DAlterMemory({ params: { id: row._id } });
         if (editing === row._id) reset();
       },
       "기억을 지웠습니다.",
@@ -117,7 +113,7 @@ const MemorySettings = () => {
     if (!window.confirm("기억을 모두 지울까요? 되돌릴 수 없습니다.")) return;
     void run(
       async () => {
-        await database.D({ location: "ai/alter/memories" });
+        await AlterMemoryAPI.DAlterMemories();
         reset();
       },
       "기억을 모두 지웠습니다.",

@@ -1,14 +1,8 @@
-export type MemoryKind = "preference" | "context";
+import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
 
-export type AlterMemory = {
-  _id: string;
-  kind: MemoryKind;
-  content: string;
-  source: "user" | "confirmed";
-  createdAt?: string;
-  updatedAt?: string;
-  expiresAt?: string;
-};
+export type MemoryKind = TAlterMemoryKind;
+
+export type AlterMemory = TAlterMemory;
 
 export const memoryKindLabel = (kind: string) => (kind === "preference" ? "선호" : "맥락");
 
