@@ -121,7 +121,8 @@ export default defineTool({
     if (!query) {
       return stopped("검색어가 없습니다. 공개된 질문만 검색할 수 있습니다.", "INVALID_INPUT");
     }
-    logger.info(`alter web_search audit ${query}`);
+    // 검색어는 보관 기한이 있는 감사 기록(auditQuery)에만 남기고, 서버 로그에는 길이만 적는다.
+    logger.info(`alter web_search audit (${query.length}자)`);
     if (ctx.academyId && ctx.user?._id) {
       try {
         const used =
