@@ -513,19 +513,20 @@ export const CANVAS_ERROR_MESSAGE = "altsis-canvas-error";
  */
 export const CANVAS_MAX_REPORTS = 500;
 
-const CANVAS_ERROR_REPORTER = `<script>(function(){var n=0,M=${CANVAS_MAX_REPORTS};var P=function(d){n++;if(n>M+1)return;if(n===M+1)d={kind:"console",level:"warn",message:"출력이 너무 많아 이후는 표시하지 않습니다."};d.type="${CANVAS_ERROR_MESSAGE}";try{parent.postMessage(d,"*")}catch(_){}};var f=function(v){if(typeof v==="string")return v;if(v instanceof Error)return v.name+": "+v.message;if(typeof v==="function")return "ƒ "+(v.name||"(익명)")+"()";if(typeof v==="undefined")return "undefined";try{var j=JSON.stringify(v);if(j!==undefined)return j}catch(_){}return String(v)};["log","info","warn","error","debug"].forEach(function(l){var o=console[l];console[l]=function(){var a=[];for(var i=0;i<arguments.length;i++)a.push(f(arguments[i]));P({kind:"console",level:l,message:a.join(" ")});if(o)return o.apply(console,arguments)}});window.addEventListener("error",function(e){P({kind:"error",level:"error",message:String(e.message||"스크립트 오류"),line:e.lineno||0})});window.addEventListener("unhandledrejection",function(e){var r=e.reason;P({kind:"error",level:"error",message:"처리되지 않은 Promise 오류: "+(r&&r.message?r.message:f(r))})});var S=function(d){d.type="${CANVAS_ERROR_MESSAGE}";try{parent.postMessage(d,"*")}catch(_){}};var q=0,W=function(){S({kind:"scroll",x:window.scrollX,y:window.scrollY})};window.addEventListener("scroll",function(){if(q)return;q=1;setTimeout(function(){q=0;W()},80)});window.addEventListener("pagehide",W);window.addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.type!=="${CANVAS_ERROR_MESSAGE}"||d.kind!=="restore")return;var x=Number(d.x)||0,y=Number(d.y)||0;window.scrollTo(x,y);setTimeout(function(){window.scrollTo(x,y)},60)});window.addEventListener("load",function(){S({kind:"ready"})})})();</script>`;
+const CANVAS_ERROR_REPORTER = `<script>(function(){var n=0,M=${CANVAS_MAX_REPORTS};var P=function(d){n++;if(n>M+1)return;if(n===M+1)d={kind:"console",level:"warn",message:"출력이 너무 많아 이후는 표시하지 않습니다."};d.type="${CANVAS_ERROR_MESSAGE}";try{parent.postMessage(d,"*")}catch(_){}};var f=function(v){if(typeof v==="string")return v;if(v instanceof Error)return v.name+": "+v.message;if(typeof v==="function")return "ƒ "+(v.name||"(익명)")+"()";if(typeof v==="undefined")return "undefined";try{var j=JSON.stringify(v);if(j!==undefined)return j}catch(_){}return String(v)};["log","info","warn","error","debug"].forEach(function(l){var o=console[l];console[l]=function(){var a=[];for(var i=0;i<arguments.length;i++)a.push(f(arguments[i]));P({kind:"console",level:l,message:a.join(" ")});if(o)return o.apply(console,arguments)}});window.addEventListener("error",function(e){P({kind:"error",level:"error",message:String(e.message||"스크립트 오류"),line:e.lineno||0})});window.addEventListener("unhandledrejection",function(e){var r=e.reason;P({kind:"error",level:"error",message:"처리되지 않은 Promise 오류: "+(r&&r.message?r.message:f(r))})});(function(){var seen={},L={script:"스크립트",link:"스타일·글꼴",css:"CSS 리소스",img:"이미지",image:"이미지",video:"동영상",audio:"오디오",iframe:"iframe",other:"기타"};var N=function(how,u){var a;try{a=new URL(String(u),document.baseURI)}catch(_){return}if(!/^(https?|wss?):$/.test(a.protocol))return;var k=how+" "+a.href;if(seen[k])return;seen[k]=1;P({kind:"network",level:"network",message:how+" "+a.href})};if(window.fetch){var of=window.fetch;window.fetch=function(i,o){try{N("fetch "+String((o&&o.method)||(i&&i.method)||"GET").toUpperCase(),i&&i.url?i.url:i)}catch(_){}return of.apply(this,arguments)}}if(window.XMLHttpRequest){var xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){try{N("XHR "+String(m).toUpperCase(),u)}catch(_){}return xo.apply(this,arguments)}}var wrap=function(name,label){var C=window[name];if(!C)return;var X=function(u,p){try{N(label,u)}catch(_){}return arguments.length>1?new C(u,p):new C(u)};X.prototype=C.prototype;for(var key in C)try{X[key]=C[key]}catch(_){}["CONNECTING","OPEN","CLOSING","CLOSED"].forEach(function(c){if(c in C)X[c]=C[c]});window[name]=X};wrap("WebSocket","WebSocket");wrap("EventSource","EventSource");if(navigator.sendBeacon){var sb=navigator.sendBeacon.bind(navigator);navigator.sendBeacon=function(u,d){try{N("sendBeacon",u)}catch(_){}return sb(u,d)}}try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){var t=e.initiatorType;if(t==="fetch"||t==="xmlhttprequest"||t==="beacon")return;N(L[t]||t,e.name)})}).observe({type:"resource",buffered:true})}catch(_){}})();var S=function(d){d.type="${CANVAS_ERROR_MESSAGE}";try{parent.postMessage(d,"*")}catch(_){}};var q=0,W=function(){S({kind:"scroll",x:window.scrollX,y:window.scrollY})};window.addEventListener("scroll",function(){if(q)return;q=1;setTimeout(function(){q=0;W()},80)});window.addEventListener("pagehide",W);window.addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.type!=="${CANVAS_ERROR_MESSAGE}"||d.kind!=="restore")return;var x=Number(d.x)||0,y=Number(d.y)||0;window.scrollTo(x,y);setTimeout(function(){window.scrollTo(x,y)},60)});window.addEventListener("load",function(){S({kind:"ready"})})})();</script>`;
 
-export type CanvasReportLevel = "log" | "info" | "warn" | "error" | "debug";
+/** network: 캔버스가 바깥 주소로 보낸 요청·불러온 파일(막지 않고 알리기만 한다) */
+export type CanvasReportLevel = "log" | "info" | "warn" | "error" | "debug" | "network";
 
 export interface CanvasReport {
-  /** error: 잡히지 않은 오류(오류 줄에도 표시), console: console.* 출력 */
+  /** error: 잡히지 않은 오류(오류 줄에도 표시), console: console.* 출력·외부 통신 알림 */
   kind: "error" | "console";
   level: CanvasReportLevel;
   /** 줄 번호가 있으면 붙인 표시용 문구 */
   text: string;
 }
 
-const REPORT_LEVELS: CanvasReportLevel[] = ["log", "info", "warn", "error", "debug"];
+const REPORT_LEVELS: CanvasReportLevel[] = ["log", "info", "warn", "error", "debug", "network"];
 const MAX_REPORT_TEXT = 2000;
 
 export type CanvasFrameSignal =
@@ -560,7 +561,7 @@ export function parseCanvasReport(data: unknown): CanvasReport | null {
   if (d.type !== CANVAS_ERROR_MESSAGE) return null;
   // 스크롤·준비 신호는 출력이 아니다
   if (["scroll", "ready", "restore", "size"].includes(String(d.kind))) return null;
-  const kind = d.kind === "console" ? "console" : "error";
+  const kind = d.kind === "console" || d.kind === "network" ? "console" : "error";
   const level = REPORT_LEVELS.includes(d.level as CanvasReportLevel)
     ? (d.level as CanvasReportLevel)
     : "error";

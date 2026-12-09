@@ -2589,6 +2589,11 @@
       color: var(--accent-3);
     }
 
+    &.is-network {
+      color: var(--status-info);
+      background: var(--status-info-bg);
+    }
+
     &.is-warn {
       color: var(--status-warning);
       background: var(--status-warning-bg);

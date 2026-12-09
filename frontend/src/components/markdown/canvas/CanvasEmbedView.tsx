@@ -63,6 +63,7 @@ const LEVEL_LABEL: Record<CanvasReportLevel, string> = {
   warn: "경고",
   error: "오류",
   debug: "디버그",
+  network: "통신",
 };
 const KEY_STEP = 20;
 const KEY_STEP_LARGE = 100;
@@ -664,7 +665,7 @@ const CanvasEmbedView = ({
           <div className="embed-console">
             <div className="embed-console-head">
               <span className="embed-console-title">콘솔</span>
-              <span className="embed-console-hint">console.log 출력과 오류 · 다시 실행하면 비워집니다</span>
+              <span className="embed-console-hint">console.log 출력·오류·외부 통신 · 다시 실행하면 비워집니다</span>
               <button
                 type="button"
                 className="embed-console-btn"

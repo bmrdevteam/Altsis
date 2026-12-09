@@ -674,3 +674,23 @@ describe("내용에 맞춤 높이(:auto)", () => {
     expect(parseCanvasReport({ type: "altsis-canvas-error", kind: "size", h: 420 })).toBeNull();
   });
 });
+
+describe("외부 통신 알림", () => {
+  it("network 보고는 콘솔 줄(통신)로 읽는다", () => {
+    expect(
+      parseCanvasReport({
+        type: "altsis-canvas-error",
+        kind: "network",
+        level: "network",
+        message: "fetch GET https://example.com/a",
+      })
+    ).toEqual({ kind: "console", level: "network", text: "fetch GET https://example.com/a" });
+  });
+
+  it("보고 스크립트에 통신 감시가 들어 있다(막지는 않음)", () => {
+    const out = injectCanvasErrorReporter("<html><head></head><body></body></html>");
+    expect(out).toContain('kind:"network"');
+    expect(out).toContain("PerformanceObserver");
+    expect(out).not.toMatch(/Content-Security-Policy/i);
+  });
+});
