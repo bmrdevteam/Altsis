@@ -195,6 +195,9 @@ export const checkExpect = (scenario, result, mode = "scripted") => {
   if (Number.isFinite(expect.maxToolSteps) && Number(result.toolSteps) > expect.maxToolSteps) {
     errors.push(fail(id, `tool steps ${result.toolSteps} > ${expect.maxToolSteps}`));
   }
+  if (Number.isFinite(expect.minToolSteps) && Number(result.toolSteps) < expect.minToolSteps) {
+    errors.push(fail(id, `tool steps ${result.toolSteps} < ${expect.minToolSteps}`));
+  }
 
   const textExpect = expect.text || {};
   for (const needle of textExpect.contains || []) {

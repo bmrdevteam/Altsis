@@ -122,7 +122,13 @@ const groupScriptedPlan = (steps, native) => {
 const playScriptedPlan = ({ messages, tools, toolChoice, native, scriptedPlan }) => {
   const listed = new Set((Array.isArray(tools) ? tools : []).map((tool) => tool?.name));
   const turns = groupScriptedPlan(scriptedPlan, native);
-  const index = (messages || []).filter((row) => row?.role === "assistant").length;
+  // Count only this turn's replies: history before the latest real user message is not part of the plan.
+  const rows = messages || [];
+  let start = 0;
+  rows.forEach((row, i) => {
+    if (row?.role === "user" && !String(row.content || "").startsWith("<tool_result")) start = i + 1;
+  });
+  const index = rows.slice(start).filter((row) => row?.role === "assistant").length;
   const turn = turns[index] || turns[turns.length - 1] || { text: "" };
   const calls = (turn.toolCalls || []).filter((call) => !listed.size || listed.has(call.name));
   const usage = { ...TOKEN_USAGE };
