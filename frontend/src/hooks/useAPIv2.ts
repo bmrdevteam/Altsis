@@ -15,6 +15,7 @@ import {
   TAlterCustomSkillInput,
   TAlterCustomSkillVisibility,
 } from "types/alterSkills";
+import { TAlterAccessToken } from "types/alterAccessTokens";
 import { TUser } from "types/users";
 import _ from "lodash";
 import { TCurrentUser } from "types/auth";
@@ -594,6 +595,7 @@ export default function useAPIv2() {
       alterEventTriggersEnabled?: boolean;
       webSearchEnabled?: boolean;
       imageGenEnabled?: boolean;
+      alterMcpEnabled?: boolean;
     };
   }) {
     const { academy } = await database.U({
@@ -5295,6 +5297,27 @@ export default function useAPIv2() {
     return { skill: skill as TAlterCustomSkill };
   }
 
+  /** 외부 AI 연결(MCP)용 개인 접근 토큰 */
+  async function RAlterAccessTokens() {
+    const data = await database.R({ location: "ai/alter/access-tokens" });
+    return data as {
+      tokens: TAlterAccessToken[];
+      mcpEnabled: boolean;
+      limits: { perUser: number; name: number; days: number };
+      tools: { name: string; label: string }[];
+    };
+  }
+
+  async function CAlterAccessToken(props: { data: { season: string; name: string } }) {
+    const { token, item } = await database.C({ location: "ai/alter/access-tokens", data: props.data });
+    return { token: token as string, item: item as TAlterAccessToken };
+  }
+
+  async function DAlterAccessToken(props: { params: { id: string } }) {
+    const { item } = await database.D({ location: `ai/alter/access-tokens/${props.params.id}` });
+    return { item: item as TAlterAccessToken };
+  }
+
   async function CAiLibraryUpload(props: {
     query: { school: string; season?: string };
     data: FormData;
@@ -6318,6 +6341,11 @@ export default function useAPIv2() {
       UAlterSkill,
       DAlterSkill,
       CAlterSkillPromote,
+    },
+    AlterAccessTokenAPI: {
+      RAlterAccessTokens,
+      CAlterAccessToken,
+      DAlterAccessToken,
     },
 
     AltFormAPI: {

@@ -127,7 +127,10 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
     throw new AlterError("AI_NOT_ENABLED", 403, "AI 기능이 활성화되지 않았습니다.");
   }
   assertCtrlEnabled(academy);
-  if (!academy.aiApiKey) {
+  if (deps.requireMcp && (academy.alterMcpEnabled !== true || academy.isActivated === false)) {
+    throw new AlterError("AI_NOT_ENABLED", 403, "이 학원은 외부 AI 연결(MCP)을 켜지 않았습니다.");
+  }
+  if (!deps.skipApiKey && !academy.aiApiKey) {
     throw new AlterError("AI_API_KEY_NOT_SET", 400, "AI API 키가 설정되지 않았습니다.");
   }
 
@@ -335,6 +338,23 @@ export const resolveAlterContext = async (academyId, user, rawSeasonId, options 
 };
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+
+/**
+ * 외부 AI 클라이언트(MCP)와 개인 접근 토큰 관리. 채팅과 같은 학기·학교·역할·권한 검사를 하고,
+ * 학원 MCP 스위치를 더 본다. 모델을 부르지 않으므로 AI 키와 할당량은 보지 않는다.
+ */
+export const resolveMcpAccess = async (academyId, user, rawSeasonId, deps = {}) => {
+  const seasonId = normalizeSeasonId(rawSeasonId);
+  if (!seasonId || !OBJECT_ID_RE.test(String(seasonId))) {
+    throw new AlterError("INVALID_INPUT", 400, "학기 값이 올바르지 않습니다.");
+  }
+  return resolveChatContext(academyId, user, seasonId, {
+    ...deps,
+    requireMcp: true,
+    skipApiKey: true,
+    skipQuota: true,
+  });
+};
 
 /**
  * 사용자 정의 스킬 관리 권한. 학교는 학기로 정한다.

@@ -1,0 +1,130 @@
+/**
+ * POST /api/ai/mcp — 외부 AI 클라이언트(MCP Streamable HTTP, JSON 응답만).
+ *
+ * 인증은 개인 접근 토큰(Authorization: Bearer)만. 세션 쿠키는 보지 않는다(교차 사이트 요청 방지).
+ * 요청마다 토큰 주인에게 채팅과 같은 학기·학교·역할 검사와 학원 MCP 스위치를 다시 본다.
+ * 브라우저에서 온 요청(Origin 머리글)은 Altsis 화면 주소일 때만 받는다.
+ */
+import { logger } from "../log/logger.js";
+import { toPublicAlterError } from "../alter/core/errors.js";
+import { handleMcpMessage } from "../alter/mcp/server.js";
+import { isSchoolManager } from "../utils/schoolManager.js";
+import { resolveMcpAccess } from "../alter/policy/access.js";
+import { authenticateAccessToken } from "../services/alterAccessTokens.js";
+import { recordAlterAudit } from "../services/alterAudit.js";
+
+const WINDOW_MS = 60 * 1000;
+export const MCP_REQUESTS_PER_MINUTE = 60;
+/** 인증 전, 접속 주소마다 1분에 받는 요청 수(여러 사람이 한 주소를 쓸 수 있어 넉넉히). */
+export const MCP_IP_REQUESTS_PER_MINUTE = 300;
+const hits = new Map();
+
+/** 키마다 1분에 limit번(기본: 토큰마다 60번). 프로세스 메모리라 여러 서버면 서버마다 센다. */
+export const takeMcpSlot = (key, now = Date.now(), limit = MCP_REQUESTS_PER_MINUTE) => {
+  const row = hits.get(key);
+  if (!row || now - row.start >= WINDOW_MS) {
+    hits.set(key, { start: now, count: 1 });
+    if (hits.size > 5000) {
+      for (const [k, v] of hits) if (now - v.start >= WINDOW_MS) hits.delete(k);
+    }
+    return true;
+  }
+  row.count += 1;
+  return row.count <= limit;
+};
+export const resetMcpSlots = () => hits.clear();
+
+const bearer = (req) => {
+  const header = String(req.headers?.authorization || "");
+  return header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+};
+
+const originAllowed = (req) => {
+  const origin = req.headers?.origin;
+  if (!origin) return true;
+  const allowed = String(process.env.URL || "").trim().replace(/\/$/, "");
+  return Boolean(allowed) && origin === allowed;
+};
+
+const tooMany = (res, id) =>
+  res.status(429).set("Retry-After", "60").send({
+    jsonrpc: "2.0",
+    id,
+    error: { code: -32002, message: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." },
+  });
+
+/** 접근 거절·한도는 그 HTTP 상태로, 내부 오류는 500, 나머지는 200 본문의 JSON-RPC 오류로. */
+const httpStatusFor = (status) => {
+  if ([401, 403, 429].includes(status)) return status;
+  return status >= 500 ? 500 : 200;
+};
+
+const unauthorized = (res) =>
+  res
+    .status(401)
+    .set("WWW-Authenticate", 'Bearer realm="altsis-mcp"')
+    .send({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "토큰이 없거나 만료되었습니다." } });
+
+export const createMcpHandler = (deps = {}) => {
+  const authenticate = deps.authenticate || authenticateAccessToken;
+  const resolveAccess = deps.resolveAccess || resolveMcpAccess;
+  const audit = deps.audit || recordAlterAudit;
+  return async (req, res) => {
+    if (!originAllowed(req)) return res.status(403).send({ message: "허용되지 않은 출처입니다." });
+    const message = req.body;
+    try {
+      if (!takeMcpSlot(`ip:${req.ip || ""}`, Date.now(), MCP_IP_REQUESTS_PER_MINUTE)) {
+        return tooMany(res, message?.id ?? null);
+      }
+      const auth = await authenticate(bearer(req));
+      if (!auth) return unauthorized(res);
+      if (!takeMcpSlot(`token:${auth.tokenId}`)) return tooMany(res, message?.id ?? null);
+      const access = await resolveAccess(auth.academyId, auth.user, auth.seasonId);
+      const loadContext = async () => {
+        // AI 키는 도구 맥락에 넣지 않는다.
+        const academy = typeof access.academy?.toObject === "function" ? access.academy.toObject() : { ...access.academy };
+        delete academy.aiApiKey;
+        return {
+          academyId: auth.academyId,
+          user: auth.user,
+          academy,
+          school: access.school,
+          season: access.season,
+          seasonId: String(access.season?._id || auth.seasonId),
+          registration: access.registration,
+          isSchoolManager: isSchoolManager(auth.user, access.school?._id),
+          message: "",
+          screen: {},
+          pageContext: {},
+        };
+      };
+      const reply = await handleMcpMessage(message, { loadContext });
+      // 알림(id 없음)으로 온 호출은 실행하지 않으므로 감사에도 남기지 않는다.
+      if (reply && message?.method === "tools/call") {
+        await audit({
+          academyId: auth.academyId,
+          userId: String(auth.user._id),
+          role: String(auth.user.auth || ""),
+          skillId: `mcp:${String(message?.params?.name || "").slice(0, 60)}`,
+          kind: "read",
+          decision: reply?.error || reply?.result?.isError ? "deny" : "execute",
+          reasonCode: "MCP",
+        }).catch((err) => logger.warn(`mcp audit: ${err?.message || err}`));
+      }
+      if (!reply) return res.status(202).end();
+      return res.status(200).json(reply);
+    } catch (err) {
+      const pub = toPublicAlterError(err);
+      if (pub.status >= 500) logger.error(`mcp: ${err?.message || err}`);
+      return res.status(httpStatusFor(pub.status)).json({
+        jsonrpc: "2.0",
+        id: message?.id ?? null,
+        error: { code: pub.status === 403 ? -32003 : -32000, message: pub.message },
+      });
+    }
+  };
+};
+
+export const runMcp = createMcpHandler();
+
+export const mcpMethodNotAllowed = (req, res) => res.status(405).set("Allow", "POST").end();

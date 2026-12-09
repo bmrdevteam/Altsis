@@ -50,6 +50,7 @@ export type TAcademyFeatures = {
   emailNotifyEnabled?: boolean;
   alterSchedulesEnabled?: boolean;
   alterEventTriggersEnabled?: boolean;
+  alterMcpEnabled?: boolean;
 };
 
 export type TAlterSkillId =
