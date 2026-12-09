@@ -704,7 +704,7 @@ describe("course todo eval labels", () => {
     // 스키마를 4133으로 올렸다. 쓰기 도구를 빼면 2247, 3210이다.
     // 2단계 remember 도구가 2803, 4453으로 올렸다.
     // 3단계 get_my_students가 2911, 4884로, get_course_evaluations가 3046, 5295로,
-    // get_student_records가 3164, 5791로 올렸다.
+    // get_student_records가 3195, 5791로 올렸다.
     // Keep a little room so a large accidental addition still fails.
     expect(native.length).toBeLessThan(3250);
     expect(schema.length).toBeLessThan(5900);
