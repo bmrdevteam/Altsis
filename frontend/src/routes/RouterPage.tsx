@@ -74,7 +74,6 @@ import RedirectToAppSettings from "../pages/app/RedirectToSettings";
 import GoalsDashboard from "pages/goals/Index";
 import Forms from "../pages/admin/forms/Index";
 import Form from "../pages/admin/forms/Pid";
-import Myaccount from "pages/myaccount/Index";
 import Archive from "pages/archive/Index";
 import ArchiveField from "pages/archive/Pid";
 import ArchiveViewer from "pages/archiveViewer/Index";
@@ -768,14 +767,11 @@ function RouterPage() {
               {/* ----------------------------------------------------- */}
 
               {/* school routes */}
+              {/* 나의 정보는 설정 › 사용자 정보로 합침 */}
               <Route
                 path="myaccount"
-                element={
-                  <RequireAuth>
-                    <Myaccount />
-                  </RequireAuth>
-                }
-              ></Route>
+                element={<Navigate to="../settings" replace />}
+              />
 
               {/* ----------------------------------------------------- */}
 

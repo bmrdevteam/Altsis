@@ -478,3 +478,93 @@
     font-weight: 600;
   }
 }
+
+// 사용자 정보 › 이번 학기 담당 수업
+.my_courses {
+  margin-top: 28px;
+}
+
+.my_courses_head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.my_courses_title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.my_courses_count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--component-hover-color);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-3);
+}
+
+.my_courses_list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--border-default, 1px solid var(--border-color));
+  border-radius: var(--card-radius, 12px);
+  background: var(--card-bg, var(--background-color));
+  overflow: hidden;
+
+  li + li {
+    border-top: var(--border-default, 1px solid var(--border-color));
+  }
+}
+
+.my_courses_item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 16px;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--row-hover-bg, var(--component-hover-color));
+  }
+}
+
+.my_courses_subject {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+.my_courses_name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.my_courses_meta {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: var(--accent-3);
+}
+
+.my_courses_go {
+  flex-shrink: 0;
+  color: var(--accent-3);
+}
