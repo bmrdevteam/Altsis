@@ -130,7 +130,7 @@ describe("제안 → 확인 → 실행", () => {
       }
     );
     expect(denied).toMatchObject({ ok: false, code: "FORBIDDEN" });
-    expect(denied.message).toContain("지난 학기");
+    expect(denied.message).toContain("활성화되지 않은 학기");
     expect(commit).not.toHaveBeenCalled();
   });
 
