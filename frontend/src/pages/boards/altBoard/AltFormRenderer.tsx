@@ -14,6 +14,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
+import useScrollSpy from "hooks/useScrollSpy";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import {
@@ -617,6 +618,18 @@ const AltFormRenderer = ({
       ) || [],
     [form, data]
   );
+
+  // 새 디자인 목차: 스크롤에 맞춰 지금 보이는 질문을 강조
+  const questionIds = useMemo(
+    () =>
+      respondentFields.filter((f) => f.type !== "content").map((f) => f._id),
+    [respondentFields]
+  );
+  const [spyQuestionId, spyToQuestion] = useScrollSpy({
+    ids: questionIds,
+    attr: "data-question-id",
+    enabled: isModernStyle,
+  });
 
   const visibleOwnerFields = useMemo(
     () =>
@@ -3267,6 +3280,7 @@ const AltFormRenderer = ({
 
   const goQuestion = (fieldId: string) => {
     setActiveQuestionId(fieldId);
+    spyToQuestion(fieldId);
     document
       .querySelector(`[data-question-id="${fieldId}"]`)
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -3331,7 +3345,7 @@ const AltFormRenderer = ({
           )}
           {questionFields.map((field) => {
             const answered = isFieldAnswered(field, data[field._id]);
-            const active = activeQuestionId === field._id;
+            const active = spyQuestionId === field._id;
             return (
               <button
                 key={field._id}

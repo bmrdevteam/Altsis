@@ -28,6 +28,7 @@ import { applyOptionEnter, applyOptionPaste } from "./optionListEdit";
 import { canAuthorFormAiChat } from "./formAiPermission";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
+import useScrollSpy from "hooks/useScrollSpy";
 import { sanitizeHttpUrl } from "./formDocLink";
 import {
   emptyFormAccess,
@@ -407,6 +408,19 @@ const AltFormBuilder = ({
     kind: "field" | "settings";
     key: string;
   } | null>(null);
+  /** 새 디자인 목차: 스크롤에 맞춰 지금 보이는 항목·설정 칸을 강조 */
+  const outlineSpyIds = useMemo(
+    () =>
+      builderTab === "form"
+        ? fields.map((f) => f._id)
+        : [...SETTINGS_SECTIONS],
+    [builderTab, fields]
+  );
+  const [outlineSpyId, spyOutlineTo] = useScrollSpy({
+    ids: outlineSpyIds,
+    attr: builderTab === "form" ? "data-field-id" : "data-settings-section",
+    enabled: isModernStyle,
+  });
   /** 필드 추가/복제 후 새 카드로 스크롤 */
   const shouldScrollToActiveRef = useRef(false);
   /** Enter·붙여넣기 후 옵션 입력칸 포커스 */
@@ -3034,7 +3048,7 @@ const AltFormBuilder = ({
           type="button"
           key={field._id}
           className={`${style.builderOutlineItem} ${
-            builderTab === "form" && activeFieldId === field._id
+            builderTab === "form" && outlineSpyId === field._id
               ? style.builderOutlineItemActive
               : ""
           }`}
@@ -3042,6 +3056,7 @@ const AltFormBuilder = ({
             setBuilderTab("form");
             setActiveFieldId(field._id);
             setOutlineTarget({ kind: "field", key: field._id });
+            spyOutlineTo(field._id);
           }}
         >
           <span className={style.fieldNumber}>{index + 1}</span>
@@ -3080,15 +3095,14 @@ const AltFormBuilder = ({
           type="button"
           key={name}
           className={`${style.builderOutlineItem} ${
-            builderTab === "settings" &&
-            outlineTarget?.kind === "settings" &&
-            outlineTarget.key === name
+            builderTab === "settings" && outlineSpyId === name
               ? style.builderOutlineItemActive
               : ""
           }`}
           onClick={() => {
             setBuilderTab("settings");
             setOutlineTarget({ kind: "settings", key: name });
+            spyOutlineTo(name);
           }}
         >
           <span className={style.builderOutlineLabel}>{name}</span>
