@@ -48,6 +48,31 @@ export function getActivityOpenNav(
   };
 }
 
+/**
+ * 활동에 보이지 않는 양식(앱)을 가리키는 form·sheet 파라미터를 지운다.
+ * 바꾼 것이 있으면 true. 바꿀 것이 없을 때 주소를 건드리지 않게 하려는 용도.
+ */
+export function removeHiddenActivityParams(
+  params: URLSearchParams,
+  hiddenIds: ReadonlySet<string>
+): boolean {
+  const formId = params.get("form");
+  const sheetId = params.get("sheet");
+  const hidesForm = !!formId && hiddenIds.has(formId);
+  const hidesSheet = !!sheetId && hiddenIds.has(sheetId);
+  if (hidesForm) {
+    params.delete("form");
+    params.delete("mode");
+    params.delete("row");
+  }
+  if (hidesSheet) {
+    params.delete("sheet");
+    params.delete("row");
+    params.delete("edit");
+  }
+  return hidesForm || hidesSheet;
+}
+
 /** 상세 화면에서 목록으로 돌아갈 때: 기록을 되돌릴지("pop"), 바꿔 끼울지("replace") */
 export function getActivityBackNav(currentState: unknown): "pop" | "replace" {
   return cameFromActivityList(currentState) ? "pop" : "replace";
