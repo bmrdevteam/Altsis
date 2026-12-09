@@ -7,7 +7,20 @@ import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useDatabase from "hooks/useDatabase";
 import useAPIv2 from "hooks/useAPIv2";
-import { TAlterSchedule, TAlterScheduleInput, TAlterScheduleSpec } from "types/alterSchedules";
+import {
+  TAlterSchedule,
+  TAlterScheduleInput,
+  TAlterScheduleLimits,
+  TAlterScheduleSpec,
+} from "types/alterSchedules";
+
+/** 서버가 상한을 보내지 않던 예전 응답용 기본값 */
+const DEFAULT_LIMITS: TAlterScheduleLimits = {
+  perUser: 10,
+  eventRoutines: 5,
+  routineRunsPerDay: 12,
+  userEventRunsPerDay: 24,
+};
 import {
   alterScheduleStatusLabel,
   describeAlterRoutine,
@@ -62,6 +75,7 @@ const RoutineSettings = () => {
   const seasonId = currentSeason?._id || "";
   const isStudent = currentRegistration?.role === "student";
   const [rows, setRows] = useState<Routine[]>([]);
+  const [limits, setLimits] = useState<TAlterScheduleLimits>(DEFAULT_LIMITS);
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -79,6 +93,7 @@ const RoutineSettings = () => {
     if (!seasonId) return;
     const data = await AlterScheduleAPI.RAlterSchedules({ query: { season: seasonId } });
     setRows(data.schedules || []);
+    if (data.limits) setLimits(data.limits);
   };
 
   useEffect(() => {
@@ -86,7 +101,9 @@ const RoutineSettings = () => {
     let cancelled = false;
     AlterScheduleAPI.RAlterSchedules({ query: { season: seasonId } })
       .then((data) => {
-        if (!cancelled) setRows(data.schedules || []);
+        if (cancelled) return;
+        setRows(data.schedules || []);
+        if (data.limits) setLimits(data.limits);
       })
       .catch((err) => {
         if (!cancelled) setError(errorMessage(err, "예약을 불러오지 못했습니다."));
@@ -289,9 +306,11 @@ const RoutineSettings = () => {
       <div className={style.container_title}>예약 실행</div>
       {canManage ? (
         <p className={style.routine_help}>
-          정한 시각이나 이벤트에 Alter가 선생님 계정으로 할 일과 안내만 조회합니다.
-          계정당 5개까지이고 그중 이벤트 예약은 3개까지입니다. 반복은 최소
-          1시간이고, 이벤트 예약은 루틴당 하루 6회, 계정당 하루 12회까지입니다.
+          정한 시각이나 이벤트에 Alter가 선생님 계정으로 읽기만 합니다. 시각 예약은 내 학생 명단·평가·기록도
+          읽을 수 있고, 다른 사람이 보낸 글을 읽는 이벤트 예약은 할 일과 안내만 읽습니다. 결과는 나에게만
+          알립니다. 계정당 {limits.perUser}개까지이고 그중 이벤트 예약은 {limits.eventRoutines}개까지입니다.
+          반복은 최소 1시간이고, 이벤트 예약은 루틴당 하루 {limits.routineRunsPerDay}회, 계정당 하루{" "}
+          {limits.userEventRunsPerDay}회까지입니다.
           실행에 쓴 토큰은 오늘 사용량에 포함됩니다.
         </p>
       ) : rows.length > 0 ? (
@@ -557,7 +576,7 @@ const RoutineSettings = () => {
         </>
         ) : null}
         <div className={style.routine_actions}>
-          <button type="button" onClick={() => void save()} disabled={busy || !schedulesOn || (rows.length >= 5 && !editing)}>
+          <button type="button" onClick={() => void save()} disabled={busy || !schedulesOn || (rows.length >= limits.perUser && !editing)}>
             저장
           </button>
           {editing ? (

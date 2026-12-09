@@ -1,12 +1,12 @@
 /**
  * 열람 권한이 있는 학생 기록. 범위와 항목은 lib/studentRecords.js가 정한다.
- * 학생 한 명의 기록이 나가므로 사람이 보는 채팅에서만 쓴다.
+ * 학생 정보가 나가므로 채팅과 본인 시간 예약에서만 쓴다. 다른 사람 글을 읽는 이벤트 예약에는 주지 않는다.
  */
 
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
-import { chatOnly } from "../lib/chatOnly.js";
+import { notInEvent } from "../lib/chatOnly.js";
 import { loadStudentRecords } from "../lib/studentRecords.js";
 import { gateTeacher } from "../lib/readGate.js";
 
@@ -27,8 +27,8 @@ export default defineTool({
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
-  chatOnly: true,
-  include: chatOnly, // 예약·이벤트에서 뺀다. runAlterAgent의 chatOnly 거르기와 겹쳐 둔다.
+  // 채팅과 시간 예약에서 쓴다. 다른 사람의 글을 읽는 이벤트 예약에서는 뺀다.
+  include: notInEvent,
   untrustedOutput: true,
   promptHints: [
     "학생 이름을 대고 상담·활동 같은 기록을 물으면 명단 확인 없이 get_student_records를 먼저 부르세요. 이름이 여럿 맞으면 고르게 하고 grade·group으로 다시 부르세요.",

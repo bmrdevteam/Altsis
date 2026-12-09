@@ -1,4 +1,5 @@
 import { createAgentTools } from "../../src/services/alterAgentTools.js";
+import { MAX_SCHEDULES_PER_USER } from "../../src/alter/core/limits.js";
 import { runAgentLoop } from "../../src/services/alterAgentProtocol.js";
 import {
   assertScheduleTeacher,
@@ -292,6 +293,32 @@ describe("alter schedule runner", () => {
     expect(patch.runs[0].toolNames).toEqual(["get_my_todos", "search_product_guide"]);
   });
 
+  test("a run that read student data keeps the content out of the notification", async () => {
+    const notifications = [];
+    const patch = await executeClaimedSchedule({
+      academyId: "demo",
+      doc: doc(),
+      deps: {
+        loadContext: async () => ({
+          user: { _id: "teacher-object", userId: "teacher1", userName: "김교사" },
+        }),
+        executeAgent: async () => ({
+          text: "홍길동 학생의 국어 평가가 비어 있습니다.",
+          tokenUsage: { totalTokens: 4 },
+          links: [],
+          toolNames: ["get_my_students", "get_course_evaluations"],
+        }),
+        persistTurn: async () => ({ conversation: { _id: "conv3" } }),
+        notify: async (payload) => notifications.push(payload),
+        save: async () => {},
+      },
+    });
+    expect(notifications[0].description).not.toContain("홍길동");
+    expect(notifications[0].description).toContain("Alter 대화에서 확인");
+    // 설정 화면의 최근 결과는 본인만 보므로 그대로 둔다.
+    expect(patch.lastResultSummary).toContain("홍길동");
+  });
+
   test("records a skip and does not notify when AI or quota blocks the run", async () => {
     for (const code of ["AI_NOT_ENABLED", "AI_USAGE_LIMIT_EXCEEDED", "PERMISSION_DENIED"]) {
       const notifications = [];
@@ -466,7 +493,7 @@ describe("alter schedule permissions and confirm", () => {
     expect(saved._id).toBe("saved-1");
   });
 
-  test("the sixth schedule is rejected", async () => {
+  test("one schedule over the cap is rejected", async () => {
     const fields = weeklyFields();
     let created = false;
     await expect(
@@ -487,7 +514,7 @@ describe("alter schedule permissions and confirm", () => {
         {
           ...teacherDeps,
           model: {
-            countDocuments: async () => 5,
+            countDocuments: async () => MAX_SCHEDULES_PER_USER,
             create: async () => {
               created = true;
             },
@@ -519,8 +546,8 @@ describe("alter schedule permissions and confirm", () => {
     return api;
   };
 
-  test("parallel creates keep five schedules", async () => {
-    const rows = [0, 1, 2, 3].map((index) => ({
+  test("parallel creates stop at the schedule cap", async () => {
+    const rows = Array.from({ length: MAX_SCHEDULES_PER_USER - 1 }, (_, i) => i).map((index) => ({
       _id: `old-${index}`,
       user: user._id,
       proposalKey: `old-${index}`,
@@ -536,7 +563,7 @@ describe("alter schedule permissions and confirm", () => {
       rows,
       countDocuments: async () => {
         counts += 1;
-        return counts <= 8 ? 4 : rows.length;
+        return counts <= 8 ? MAX_SCHEDULES_PER_USER - 1 : rows.length;
       },
       findOne: async (query) =>
         rows.find(
@@ -581,7 +608,7 @@ describe("alter schedule permissions and confirm", () => {
       )
     );
     const rejected = results.filter((result) => result.status === "rejected");
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(MAX_SCHEDULES_PER_USER);
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     expect(rejected).toHaveLength(7);
     for (const result of rejected) {

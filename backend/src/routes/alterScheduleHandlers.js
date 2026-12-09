@@ -5,6 +5,12 @@
 import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import {
+  MAX_EVENT_ROUTINES,
+  MAX_ROUTINE_RUNS_PER_DAY,
+  MAX_SCHEDULES_PER_USER,
+  MAX_USER_EVENT_RUNS_PER_DAY,
+} from "../alter/core/limits.js";
+import {
   beginManualRun,
   confirmProposal,
   createScheduleForUser,
@@ -34,7 +40,15 @@ export const list = async (req, res) => {
       req.user,
       seasonOf(req)
     );
-    return res.status(200).send({ schedules: schedules.map(toPublicSchedule) });
+    return res.status(200).send({
+      schedules: schedules.map(toPublicSchedule),
+      limits: {
+        perUser: MAX_SCHEDULES_PER_USER,
+        eventRoutines: MAX_EVENT_ROUTINES,
+        routineRunsPerDay: MAX_ROUTINE_RUNS_PER_DAY,
+        userEventRunsPerDay: MAX_USER_EVENT_RUNS_PER_DAY,
+      },
+    });
   } catch (err) {
     return sendError(res, err);
   }

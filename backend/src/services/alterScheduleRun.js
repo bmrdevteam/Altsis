@@ -18,6 +18,8 @@ import {
   truncateSummary,
 } from "./alterScheduleTime.js";
 
+const STUDENT_DATA_TOOLS = new Set(["get_my_students", "get_course_evaluations", "get_student_records"]);
+
 const skipError = (err) => {
   const code = err?.code || "";
   const skipCodes = new Set([
@@ -115,6 +117,11 @@ export const executeClaimedSchedule = async ({
     });
     const conversationId = saved?.conversation?._id;
     const summary = truncateSummary(result.text || "");
+    // 학생 명단·평가·기록을 읽은 실행은 알림(메일로도 갈 수 있다)에 내용을 싣지 않는다. 내용은 Alter 대화에만 남긴다.
+    const readStudents = (result.toolNames || []).some((name) => STUDENT_DATA_TOOLS.has(name));
+    const notifyText = readStudents
+      ? "학생 정보를 읽은 실행이라 결과는 Alter 대화에서 확인해 주세요."
+      : truncateSummary(summary, NOTIFY_MAX);
     if (conversationId) {
       try {
         await notify({
@@ -129,7 +136,7 @@ export const executeClaimedSchedule = async ({
           notificationType: doc.trigger === "event" ? "alterTrigger" : "alterSchedule",
           category: "Alter",
           title: doc.title || "예약 실행",
-          description: truncateSummary(summary, NOTIFY_MAX),
+          description: notifyText,
           relatedEntity: { type: "alterConversation", id: conversationId },
         });
       } catch (err) {

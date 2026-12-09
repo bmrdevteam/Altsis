@@ -1,4 +1,10 @@
 import { createHash } from "node:crypto";
+import {
+  MAX_EVENT_ROUTINES,
+  MAX_ROUTINE_RUNS_PER_DAY,
+  MAX_SCHEDULES_PER_USER,
+  MAX_USER_EVENT_RUNS_PER_DAY,
+} from "../../src/alter/core/limits.js";
 import { createAgentTools } from "../../src/services/alterAgentTools.js";
 import { buildAgentSystemPrompt } from "../../src/services/alterAgentProtocol.js";
 import {
@@ -366,8 +372,8 @@ describe("alter event limits and proposals", () => {
     expect(created).toBe(false);
   });
 
-  test("a fourth event routine is rejected", async () => {
-    const rows = [1, 2, 3].map((index) => ({
+  test("one event routine over the cap is rejected", async () => {
+    const rows = Array.from({ length: MAX_EVENT_ROUTINES }, (_, i) => i + 1).map((index) => ({
       _id: `e${index}`,
       user: user._id,
       trigger: "event",
@@ -390,8 +396,8 @@ describe("alter event limits and proposals", () => {
     expect(created).toBe(false);
   });
 
-  test("a raced fourth event row is deleted", async () => {
-    const rows = [1, 2].map((index) => ({
+  test("a raced event row over the cap is deleted", async () => {
+    const rows = Array.from({ length: MAX_EVENT_ROUTINES - 1 }, (_, i) => i + 1).map((index) => ({
       _id: `e${index}`,
       user: user._id,
       trigger: "event",
@@ -400,7 +406,7 @@ describe("alter event limits and proposals", () => {
     }));
     const model = {
       countDocuments: async (query) =>
-        query.trigger === "event" ? 2 : rows.length,
+        query.trigger === "event" ? MAX_EVENT_ROUTINES - 1 : rows.length,
       findOne: async (query) =>
         rows.find((row) => row.user === query.user && row.proposalKey === query.proposalKey) ||
         null,
@@ -568,8 +574,8 @@ describe("alter event runs", () => {
   test("daily caps skip the agent and still consume the batch", async () => {
     const day = seoulDay(new Date());
     for (const extra of [
-      { runDay: day, runCount: 6 },
-      { runDay: day, runCount: 0, userEventRuns: async () => 12 },
+      { runDay: day, runCount: MAX_ROUTINE_RUNS_PER_DAY },
+      { runDay: day, runCount: 0, userEventRuns: async () => MAX_USER_EVENT_RUNS_PER_DAY },
     ]) {
       let agentCalled = false;
       const notifications = [];

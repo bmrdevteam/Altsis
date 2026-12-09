@@ -325,6 +325,22 @@ describe("alter tool contract", () => {
     expect(seen.pageType).toBe("evaluation");
   });
 
+  test("student read tools are offered in chat and time schedules, never in event runs", () => {
+    const names = (deps) => createAgentTools(deps).map((tool) => tool.name);
+    const studentTools = ["get_my_students", "get_course_evaluations", "get_student_records"];
+    const chat = names({ mode: "chat" });
+    const schedule = names({ mode: "schedule", includeScheduleTool: false });
+    const event = names({ mode: "event", includeScheduleTool: false, includeTriggerTool: true });
+    const legacy = names({ includeScheduleTool: false });
+    for (const name of [...studentTools, "search_school_data", "lookup_credit_rules"]) {
+      expect(chat).toContain(name);
+      expect(schedule).toContain(name);
+      expect(event).not.toContain(name);
+      // 모드를 모르는 예전 무인 호출은 예약인지 이벤트인지 몰라 뺀다.
+      expect(legacy).not.toContain(name);
+    }
+  });
+
   test("read tools deny students, stay on unattended runners, and mask names", async () => {
     const student = {
       user: { _id: "student", auth: "student" },
