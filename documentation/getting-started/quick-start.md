@@ -54,6 +54,7 @@ ENCKEY_E=<32바이트-Base64-키>
 SIGKEY_E=<64바이트-Base64-키>
 ENCKEY_A=<32바이트-Base64-키>
 SIGKEY_A=<64바이트-Base64-키>
+ENCKEY_S=<32바이트-Base64-키>
 ```
 
 > [!TIP]

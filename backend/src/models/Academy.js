@@ -14,6 +14,7 @@ import mongoose from "mongoose";
 import { root as conn } from "../_database/mongodb/root.js";
 
 import { validate } from "../utils/validate.js";
+import { installAcademySecretHooks } from "./academySecrets.js";
 
 /**
  * @memberof Models.Academy
@@ -213,6 +214,11 @@ academySchema.pre("save", function (next) {
   }
   next();
 });
+
+// AI 키와 SMTP 비밀번호는 DB에 감싸서 둔다(ENCKEY_S). 읽은 문서에서는 평문이다.
+installAcademySecretHooks(academySchema);
+
+export { academySchema };
 
 export const Academy =
   process.env.NODE_ENV?.trim() !== "test"

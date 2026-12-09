@@ -1,4 +1,5 @@
 import "./env.js";
+import { sanitizeLogBody } from "./utils/sanitizeLogBody.js";
 import { redisClient, ready } from "./_database/index.js";
 
 import express from "express";
@@ -68,15 +69,7 @@ app.use(sessionMiddleware);
 app.use(passport.initialize());
 app.use(passport.session());
 
-const sensitiveFields = ["password", "token", "secret", "apiKey", "aiApiKey"];
-const sanitizeBody = (body) => {
-  if (!body || typeof body !== "object") return body;
-  const sanitized = { ...body };
-  for (const field of sensitiveFields) {
-    if (field in sanitized) sanitized[field] = "[REDACTED]";
-  }
-  return sanitized;
-};
+const sanitizeBody = sanitizeLogBody;
 
 const combined = (tokens, req, res) => {
   return [
