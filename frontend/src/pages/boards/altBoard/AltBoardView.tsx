@@ -41,6 +41,7 @@ import {
   getActivityBackNav,
   getActivityOpenNav,
   isActivityListUrl,
+  removeHiddenActivityParams,
 } from "./activityHistory";
 import {
   TFormViewMode,
@@ -65,6 +66,29 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const location = useLocation();
   const prefix = useAppPrefix();
   const navigate = useAppNavigate();
+
+  // 비동기 응답·콜백에서 "지금" 주소를 읽기 위한 참조.
+  // useSearchParams의 setSearchParams(fn)는 만든 때의 주소를 기준으로 덮어써서,
+  // 뒤로 간 뒤 늦게 도착한 응답이 이전 양식 주소를 되살릴 수 있다.
+  const liveLocationRef = useRef(location);
+  liveLocationRef.current = location;
+  const liveNavigateRef = useRef(navigate);
+  liveNavigateRef.current = navigate;
+
+  /** 지금 주소의 파라미터를 고친다. 바뀐 것이 없으면 주소를 건드리지 않는다. */
+  const updateLiveSearchParams = useCallback(
+    (mutate: (params: URLSearchParams) => boolean) => {
+      const loc = liveLocationRef.current;
+      const params = new URLSearchParams(loc.search);
+      if (!mutate(params)) return;
+      const qs = params.toString();
+      liveNavigateRef.current(
+        `${loc.pathname}${qs ? `?${qs}` : ""}${loc.hash}`,
+        { replace: true, state: loc.state }
+      );
+    },
+    []
+  );
 
   const [forms, setForms] = useState<TAltForm[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -156,26 +180,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         setForms(withoutBoardAppActivities(loaded));
         setIsLoading(false);
         if (embedded || hiddenIds.size === 0) return;
-        setSearchParams(
-          (prev) => {
-            const formId = prev.get("form");
-            const sheetId = prev.get("sheet");
-            const hidesForm = !!formId && hiddenIds.has(formId);
-            const hidesSheet = !!sheetId && hiddenIds.has(sheetId);
-            if (!hidesForm && !hidesSheet) return prev;
-            if (hidesForm) {
-              prev.delete("form");
-              prev.delete("mode");
-              prev.delete("row");
-            }
-            if (hidesSheet) {
-              prev.delete("sheet");
-              prev.delete("row");
-              prev.delete("edit");
-            }
-            return prev;
-          },
-          { replace: true }
+        updateLiveSearchParams((params) =>
+          removeHiddenActivityParams(params, hiddenIds)
         );
       })
       .catch(() => {
@@ -583,15 +589,12 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
 
   const consumeSheetEditQuery = useCallback(() => {
     if (embedded) return;
-    setSearchParams(
-      (prev) => {
-        if (!prev.has("edit")) return prev;
-        prev.delete("edit");
-        return prev;
-      },
-      { replace: true }
-    );
-  }, [embedded, setSearchParams]);
+    updateLiveSearchParams((params) => {
+      if (!params.has("edit")) return false;
+      params.delete("edit");
+      return true;
+    });
+  }, [embedded, updateLiveSearchParams]);
 
   const handleFormClick = (form: TAltForm) => {
     if (canModifyForm(form)) {

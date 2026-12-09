@@ -4,6 +4,7 @@ import {
   getActivityBackNav,
   getActivityOpenNav,
   isActivityListUrl,
+  removeHiddenActivityParams,
 } from "./activityHistory";
 
 describe("activityHistory", () => {
@@ -59,6 +60,28 @@ describe("activityHistory", () => {
     it("딥링크면 목록 주소로 바꿔 끼운다", () => {
       expect(getActivityBackNav(null)).toBe("replace");
       expect(getActivityBackNav(undefined)).toBe("replace");
+    });
+  });
+
+  describe("removeHiddenActivityParams", () => {
+    const hidden = new Set(["app1"]);
+    it("숨은 양식을 가리키면 form·mode·row를 지우고 true", () => {
+      const p = new URLSearchParams("form=app1&mode=respond&row=r1");
+      expect(removeHiddenActivityParams(p, hidden)).toBe(true);
+      expect(p.toString()).toBe("");
+    });
+    it("숨은 시트를 가리키면 sheet·row·edit를 지우고 true", () => {
+      const p = new URLSearchParams("sheet=app1&row=r1&edit=1");
+      expect(removeHiddenActivityParams(p, hidden)).toBe(true);
+      expect(p.toString()).toBe("");
+    });
+    it("보이는 양식이나 목록이면 그대로 두고 false", () => {
+      const p = new URLSearchParams("form=form1&mode=respond");
+      expect(removeHiddenActivityParams(p, hidden)).toBe(false);
+      expect(p.toString()).toBe("form=form1&mode=respond");
+      expect(removeHiddenActivityParams(new URLSearchParams(""), hidden)).toBe(
+        false
+      );
     });
   });
 });

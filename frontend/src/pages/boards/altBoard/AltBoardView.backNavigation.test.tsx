@@ -30,7 +30,9 @@ jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "/a/s" }));
 jest.mock("hooks/useAPIv2", () => {
   const ok = (v: any) => () => Promise.resolve(v);
   const api = {
-    AltFormAPI: { RAltForms: ok({ forms: [{ _id: "form1", title: "결재", fields: [] }] }) },
+    AltFormAPI: {
+      RAltForms: ok({ forms: [{ _id: "form1", title: "결재", fields: [] }] }),
+    },
     PostAPI: { RPostUnreadCount: ok({ count: 0 }) },
     AltSheetRowAPI: {
       RAltSheetRowPendingApprovals: ok({ rows: [], count: 0 }),
@@ -79,7 +81,10 @@ jest.mock("./AltSheetView", () => ({
   ),
 }));
 
-jest.mock("./AltFormBuilder", () => ({ __esModule: true, default: () => null }));
+jest.mock("./AltFormBuilder", () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock("./AltDocsView", () => ({ __esModule: true, default: () => null }));
 jest.mock("./BoardChatContainer", () => ({
   __esModule: true,
