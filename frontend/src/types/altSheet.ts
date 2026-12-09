@@ -28,3 +28,29 @@ export type TAltSheetRow = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** 결재 보기 상태 칩별 건수 (서버 집계) */
+export type TApprovalListCounts = {
+  mine: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  mineSubmitted: number;
+  all: number;
+};
+
+/** 결재 보기 머리말 숫자 (검색·필터 반영 / 전체) */
+export type TApprovalListStats = {
+  rowCount: number;
+  respondentCount: number;
+  totalRowCount: number;
+  totalRespondentCount: number;
+};
+
+/** GET alt-sheet-rows/approval-list 응답. rows의 data에는 목록 칸만 담긴다. */
+export type TApprovalListPage = {
+  rows: TAltSheetRow[];
+  total: number;
+  counts: TApprovalListCounts;
+  stats: TApprovalListStats;
+};

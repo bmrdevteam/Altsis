@@ -2,7 +2,8 @@ import { Ref, useEffect, useMemo, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import bStyle from "../boards.module.scss";
 import { TAltForm, TAltFormField } from "types/altForm";
-import { TAltSheetRow } from "types/altSheet";
+import { TAltSheetRow, TApprovalListStats } from "types/altSheet";
+import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
@@ -15,16 +16,17 @@ import FormFileAnswerList from "./FormFileAnswerList";
 import { TFormFileRef } from "./formFilePreview";
 import SheetApprovalDocSection from "./SheetApprovalDocSection";
 import {
+  useApprovalFullRow,
+  useApprovalListData,
+} from "./useApprovalListData";
+import {
   approvalItemKey,
   buildApprovalListItem,
-  countApprovalInbox,
   formatWaitingLabel,
   isSelectableApprovalItem,
-  matchesApprovalInboxFilter,
   nextMyTurnItem,
   resolveApprovalPrintRows,
   shouldDefaultInboxToAll,
-  sortApprovalItems,
   TApprovalInboxFilter,
   TApprovalListItem,
   TApprovalListSort,
@@ -32,8 +34,15 @@ import {
 
 type Props = {
   form: TAltForm;
-  rows: TAltSheetRow[];
   fields: TAltFormField[];
+  /** 상단 검색·항목 필터 (서버에서 적용) */
+  keyword: string;
+  textFilters: Record<string, string>;
+  dateFilters: Record<string, DateRange>;
+  /** 바뀌면 목록을 처음부터 다시 받는다 */
+  reloadKey?: number;
+  /** 머리말 "N명 제출 · M개 응답" 숫자. 받는 중이면 null */
+  onStatsChange?: (stats: TApprovalListStats | null) => void;
   currentUserId?: string;
   currentUserOid?: string;
   printRootRef?: Ref<HTMLDivElement>;
@@ -54,10 +63,8 @@ type Props = {
     succeeded: { rowId: string; row: TAltSheetRow }[];
     failed: { rowId: string; message: string }[];
   }>;
-  onPrintableRowsChange?: (next: {
-    rows: TAltSheetRow[];
-    fromSelection: boolean;
-  }) => void;
+  /** 일괄 인쇄 대상으로 체크한 문서 id (본문은 인쇄 때 따로 받는다) */
+  onPrintSelectionChange?: (rowIds: string[]) => void;
   canEditRow?: (row: TAltSheetRow) => boolean;
   onEditRow?: (row: TAltSheetRow) => void;
   /** 이 결재 문서 내용으로 새 응답을 시작할 수 있는지 */
@@ -129,8 +136,12 @@ const statusBadgeClass = (status: TApprovalListItem["status"]) => {
 
 const SheetApprovalView = ({
   form,
-  rows,
   fields,
+  keyword,
+  textFilters,
+  dateFilters,
+  reloadKey = 0,
+  onStatsChange,
   currentUserId,
   currentUserOid,
   printRootRef,
@@ -139,7 +150,7 @@ const SheetApprovalView = ({
   onOpenHandled,
   onDecide,
   onBulkDecide,
-  onPrintableRowsChange,
+  onPrintSelectionChange,
   canEditRow,
   onEditRow,
   canReuseDocument = false,
@@ -155,48 +166,55 @@ const SheetApprovalView = ({
   const [popupReason, setPopupReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [previewFile, setPreviewFile] = useState<TFormFileRef | null>(null);
+  const [fullRowNonce, setFullRowNonce] = useState(0);
   const didAutoInbox = useRef(false);
 
-  const items = useMemo(
+  const list = useApprovalListData({
+    formId: form._id,
+    inbox: inboxFilter,
+    sort: listSort,
+    keyword,
+    textFilters,
+    dateFilters,
+    reloadKey,
+  });
+  const { counts, stats } = list;
+
+  // 처음 받기 전에만 null. 칩을 바꿔 다시 받는 동안은 앞 숫자를 유지한다.
+  useEffect(() => {
+    onStatsChange?.(stats);
+  }, [stats, onStatsChange]);
+
+  // 서버가 정렬·필터한 순서 그대로
+  const visibleItems = useMemo(
     () =>
-      rows
+      list.rows
         .map((row) =>
           buildApprovalListItem(row, fields, currentUserId, currentUserOid)
         )
         .filter((item): item is TApprovalListItem => !!item),
-    [rows, fields, currentUserId, currentUserOid]
+    [list.rows, fields, currentUserId, currentUserOid]
   );
-
-  const counts = useMemo(() => countApprovalInbox(items), [items]);
+  const hiddenItemCount = Math.max(0, list.total - visibleItems.length);
 
   useEffect(() => {
-    if (didAutoInbox.current) return;
-    if (items.length === 0) return;
+    if (didAutoInbox.current || list.loading) return;
     didAutoInbox.current = true;
     if (shouldDefaultInboxToAll(counts)) {
       setInboxFilter("all");
     }
-  }, [items.length, counts]);
-
-  const visibleItems = useMemo(() => {
-    const filtered = items.filter((item) =>
-      matchesApprovalInboxFilter(item, inboxFilter)
-    );
-    return sortApprovalItems(filtered, listSort);
-  }, [items, inboxFilter, listSort]);
+  }, [list.loading, counts]);
 
   useEffect(() => {
     setSelectedKeys(new Set());
-  }, [inboxFilter, listSort]);
+  }, [inboxFilter, listSort, keyword, textFilters, dateFilters]);
 
   useEffect(() => {
     if (!openRowId) return;
-    const match = items.find((item) => item.rowId === String(openRowId));
-    if (!match) return;
-    setActiveRowId(match.rowId);
+    setActiveRowId(String(openRowId));
     setPopupReason("");
     onOpenHandled?.();
-  }, [openRowId, items, onOpenHandled]);
+  }, [openRowId, onOpenHandled]);
 
   const selectedItems = visibleItems.filter((item) =>
     selectedKeys.has(approvalItemKey(item))
@@ -206,21 +224,41 @@ const SheetApprovalView = ({
   );
 
   useEffect(() => {
-    onPrintableRowsChange?.(
-      resolveApprovalPrintRows(visibleItems, selectedKeys)
+    const { rows, fromSelection } = resolveApprovalPrintRows(
+      visibleItems,
+      selectedKeys
     );
-  }, [visibleItems, selectedKeys, onPrintableRowsChange]);
+    onPrintSelectionChange?.(
+      fromSelection ? rows.map((row) => String(row._id)) : []
+    );
+  }, [visibleItems, selectedKeys, onPrintSelectionChange]);
 
   const allVisibleChecked =
     visibleItems.length > 0 &&
     visibleItems.every((item) => selectedKeys.has(approvalItemKey(item)));
 
-  const activeItem =
-    items.find((item) => item.rowId === activeRowId) ||
-    visibleItems.find((item) => item.rowId === activeRowId) ||
-    null;
-  const activeIndex = activeItem
-    ? visibleItems.findIndex((item) => item.rowId === activeItem.rowId)
+  // 팝업은 본문까지 받은 행으로 그린다. 받는 동안은 목록 줄로 머리만 보여 준다.
+  const fullRow = useApprovalFullRow(form._id, activeRowId, fullRowNonce);
+  const activeItem = useMemo(
+    () =>
+      fullRow.row && String(fullRow.row._id) === activeRowId
+        ? buildApprovalListItem(
+            fullRow.row,
+            fields,
+            currentUserId,
+            currentUserOid
+          )
+        : null,
+    [fullRow.row, activeRowId, fields, currentUserId, currentUserOid]
+  );
+  useEffect(() => {
+    if (fullRow.missing) setActiveRowId(null);
+  }, [fullRow.missing]);
+  const activeListItem =
+    visibleItems.find((item) => item.rowId === activeRowId) || null;
+  const popupItem = activeItem || activeListItem;
+  const activeIndex = activeRowId
+    ? visibleItems.findIndex((item) => item.rowId === activeRowId)
     : -1;
 
   const openItem = (item: TApprovalListItem) => {
@@ -251,7 +289,16 @@ const SheetApprovalView = ({
     if (busy || !activeItem) return;
     setBusy(true);
     try {
-      await onDecide(activeItem.rowId, activeItem.fieldId, "cancelled", "");
+      const ok = await onDecide(
+        activeItem.rowId,
+        activeItem.fieldId,
+        "cancelled",
+        ""
+      );
+      if (ok) {
+        setFullRowNonce((n) => n + 1);
+        await list.refresh();
+      }
     } finally {
       setBusy(false);
     }
@@ -275,6 +322,7 @@ const SheetApprovalView = ({
       const next = nextMyTurnItem(visibleItems, activeItem.rowId);
       if (next) openItem(next);
       else setActiveRowId(null);
+      await list.refresh();
     } finally {
       setBusy(false);
     }
@@ -307,6 +355,7 @@ const SheetApprovalView = ({
       if (succeeded.length === 0 && failed.length === 0) return;
       setSelectedKeys(new Set());
       setBulkReason("");
+      await list.refresh();
       if (failed.length === 0) {
         window.alert(`${succeeded.length}건을 ${actionLabel}했습니다.`);
         return;
@@ -394,7 +443,7 @@ const SheetApprovalView = ({
   };
 
   const emptyMessage = EMPTY_COPY[inboxFilter];
-  const isReadonlyPopup = !!activeItem && !activeItem.isMyTurn;
+  const isReadonlyPopup = !!popupItem && !popupItem.isMyTurn;
 
   return (
     <>
@@ -509,7 +558,13 @@ const SheetApprovalView = ({
           </div>
         )}
 
-        {visibleItems.length === 0 ? (
+        {list.loading && visibleItems.length === 0 ? (
+          <div className={style.sheetEmpty} role="status">
+            로딩 중...
+          </div>
+        ) : stats?.totalRowCount === 0 ? (
+          <div className={style.sheetEmpty}>아직 응답이 없습니다.</div>
+        ) : visibleItems.length === 0 ? (
           <div className={style.sheetEmpty}>
             <p className={style.sheetApprovalEmptyCopy}>{emptyMessage}</p>
             {inboxFilter === "mine" && counts.all > 0 && (
@@ -628,16 +683,31 @@ const SheetApprovalView = ({
                 })}
               </tbody>
             </table>
+            {hiddenItemCount > 0 && (
+              <div
+                className={`${style.sheetApprovalMore} ${style.noPrint} ${NO_PRINT_CLASS}`}
+              >
+                <Button
+                  type="ghost"
+                  disabled={list.loadingMore}
+                  onClick={() => list.loadMore()}
+                >
+                  {list.loadingMore
+                    ? "불러오는 중..."
+                    : `더 보기 (${visibleItems.length} / ${list.total})`}
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {activeItem && (
+      {activeRowId && (
         <Popup
           title={`${form.title || "결재"} · ${
-            isReadonlyPopup
+            !popupItem || isReadonlyPopup
               ? "승인 진행"
-              : activeItem.stepLabel || "승인"
+              : popupItem.stepLabel || "승인"
           }`}
           setState={(v: boolean) => {
             if (!v && !busy) setActiveRowId(null);
@@ -677,7 +747,7 @@ const SheetApprovalView = ({
                 </Button>
               </div>
               <div className={style.sheetApprovalPopupActions}>
-                {canReuseDocument && onReuseDocument && (
+                {activeItem && canReuseDocument && onReuseDocument && (
                   <Button
                     type="ghost"
                     disabled={busy}
@@ -687,7 +757,8 @@ const SheetApprovalView = ({
                     재사용
                   </Button>
                 )}
-                {onEditRow &&
+                {activeItem &&
+                  onEditRow &&
                   canEditRow?.(activeItem.row) && (
                     <Button
                       type="ghost"
@@ -709,6 +780,11 @@ const SheetApprovalView = ({
           }
         >
           <div className={style.approvalPopupBody}>
+            {!activeItem ? (
+              <div className={style.sheetEmpty} role="status">
+                문서를 불러오는 중...
+              </div>
+            ) : (
             <div className={style.rendererBody}>
               <div className={style.readonlyBanner}>
                 <div className={style.readonlyBannerText}>
@@ -751,6 +827,7 @@ const SheetApprovalView = ({
                 actionsDisabled={busy}
               />
             </div>
+            )}
           </div>
         </Popup>
       )}
