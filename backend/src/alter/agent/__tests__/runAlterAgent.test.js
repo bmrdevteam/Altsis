@@ -116,11 +116,12 @@ describe("runAlterAgent", () => {
     expect(result.text).not.toContain("URL은 답변 하단");
   });
 
-  test("web search is offered on every runner only when the academy flag is on", async () => {
+  test("web search follows the academy flag in chat and schedules, and is never offered to event runs", async () => {
     const cases = [
-      { mode: "chat", enabled: false },
-      { mode: "schedule", enabled: true },
-      { mode: "event", enabled: true },
+      { mode: "chat", enabled: false, offered: false },
+      { mode: "chat", enabled: true, offered: true },
+      { mode: "schedule", enabled: true, offered: true },
+      { mode: "event", enabled: true, offered: false },
     ];
     for (const row of cases) {
       const plan = scripted();
@@ -133,7 +134,7 @@ describe("runAlterAgent", () => {
         mode: row.mode,
         provider: { generate: plan.generate },
       });
-      if (row.enabled) expect(plan.offered[0]).toContain("web_search");
+      if (row.offered) expect(plan.offered[0]).toContain("web_search");
       else expect(plan.offered[0]).not.toContain("web_search");
     }
   });
@@ -350,11 +351,18 @@ describe("runAlterAgent", () => {
     for (const mode of ["schedule", "event"]) {
       const blocked = await capture(mode, { webSearchEnabled: true, imageGenEnabled: true });
       expect(blocked.system).not.toContain("웹 검색은 꺼져 있습니다.");
-      expect(blocked.system).toContain("web_search를 호출");
       expect(blocked.system).toContain("예약과 이벤트에서는 이미지를 만들지 않습니다.");
       expect(blocked.system).not.toContain("generate_image를 호출");
-      expect(blocked.names).toContain("web_search");
       expect(blocked.names).not.toContain("generate_image");
+      if (mode === "schedule") {
+        expect(blocked.system).toContain("web_search를 호출");
+        expect(blocked.names).toContain("web_search");
+      } else {
+        // 이벤트 예약은 다른 사람이 보낸 글을 읽으므로 웹 검색을 주지 않는다.
+        expect(blocked.system).toContain("이벤트 예약에서는 웹 검색을 쓰지 않습니다.");
+        expect(blocked.system).not.toContain("web_search를 호출");
+        expect(blocked.names).not.toContain("web_search");
+      }
     }
 
     const chatOn = await capture("chat", { webSearchEnabled: true, imageGenEnabled: true });

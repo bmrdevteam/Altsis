@@ -32,12 +32,23 @@ export const resetDispatchState = () => {
 
 const issue = issueCard;
 
-const proposalText = (capability, stage) => {
+const REQUEST_PREVIEW_CHARS = 300;
+
+/** 확인을 누르면 실행할 요청문을 카드에 그대로 보여 준다(모델이 고쳐 쓴 요청일 수 있다). */
+const requestPreview = (request) => {
+  const text = String(request || "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  const cut = text.length > REQUEST_PREVIEW_CHARS ? `${text.slice(0, REQUEST_PREVIEW_CHARS)}…` : text;
+  return `\n실행할 요청: 「${cut}」`;
+};
+
+const proposalText = (capability, stage, request) => {
   const title = capability?.title || "초안";
+  const asked = requestPreview(request);
   if (stage === "before_execute" || stage === "propose_execute") {
-    return `${title} 작업은 실행 전에 확인이 필요합니다. 진행할까요?`;
+    return `${title} 작업은 실행 전에 확인이 필요합니다. 진행할까요?${asked}`;
   }
-  return `${title} 스킬로 초안을 만들 수 있습니다. 진행할까요?`;
+  return `${title} 스킬로 초안을 만들 수 있습니다. 진행할까요?${asked}`;
 };
 
 const runExecutor = async ({ academyId, ctx, capability, request, role }) => {
@@ -135,7 +146,7 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx, academyId
   }
   const asked = String(request || ctx?.message || "").trim();
   if (!plan.executeNow) {
-    const text = proposalText(capability, plan.stage);
+    const text = proposalText(capability, plan.stage, asked);
     const card = await issue({
       academyId: academy,
       ctx,
