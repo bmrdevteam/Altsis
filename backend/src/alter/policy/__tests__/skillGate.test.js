@@ -181,6 +181,25 @@ describe("skill gate", () => {
     expect(result.toolNames).not.toContain("web_search");
   });
 
+  test("1:1 messages need the academy switch, even for the owner, and never open to students", () => {
+    const dm = resolveSkillMeta(createAgentTools({}).find((tool) => tool.name === "send_direct_message").meta);
+    const owner = actorFromAlterCtx({ user: { auth: "owner" }, registration: { role: "teacher" } });
+    const teacher = actorFromAlterCtx({ user: { auth: "member" }, registration: { role: "teacher" } });
+    const student = actorFromAlterCtx({ user: { auth: "member" }, registration: { role: "student" } });
+    const off = evaluateSkillAccess({ actor: owner, flags: {}, capability: dm });
+    expect(off).toMatchObject({ decision: "deny", reasonCode: "FLAG_OFF" });
+    expect(off.userMessage).toContain("Alter 1:1 메시지");
+    expect(evaluateSkillAccess({ actor: teacher, flags: { alterDmEnabled: true }, capability: dm }).decision).toBe("allow");
+    expect(
+      evaluateSkillAccess({
+        actor: student,
+        flags: { alterDmEnabled: true, alterStudentModeEnabled: true },
+        capability: dm,
+      }).decision
+    ).toBe("deny");
+    expect(buildSkillGate({ ...teacherCtx, academy: { alterDmEnabled: true } }).flags.alterDmEnabled).toBe(true);
+  });
+
   describe("past season", () => {
     test("a closed season keeps reads and drops every write tool and adds the guideline", async () => {
       const gate = buildSkillGate({ ...teacherCtx, season: { _id: "old", isActivated: false } });

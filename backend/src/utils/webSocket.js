@@ -1,4 +1,5 @@
 import { Server } from "socket.io";
+import { setChatIo } from "./chatIoRef.js";
 import passport from "passport";
 import { client } from "../_database/redis/index.js";
 import {
@@ -112,6 +113,7 @@ const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
       credentials: true,
     },
   });
+  setChatIo(ioChat);
 
   useSessionUser(ioChat, sessionMiddleware);
 

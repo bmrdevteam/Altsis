@@ -7,7 +7,7 @@
 
 import mongoose from "mongoose";
 import { conn } from "../../../_database/mongodb/index.js";
-import { AlterCustomSkill, AlterMemory, Archive, CalendarEvent, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
+import { AlterCustomSkill, AlterMemory, Archive, CalendarEvent, ChatMessage, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
 import { resetStudentNameCache } from "../../../services/alterMemories.js";
 
 export const countPersonalWrites = async ({ academyId, userId } = {}) => {
@@ -16,6 +16,8 @@ export const countPersonalWrites = async ({ academyId, userId } = {}) => {
     CalendarEvent(academyId).countDocuments({ user: userId }),
     Reminder(academyId).countDocuments({ user: userId }),
     AlterMemory(academyId).countDocuments({ user: userId }),
+    // 확인 전에 1:1 메시지가 나가지 않았는지도 같이 센다.
+    ChatMessage(academyId).countDocuments({ sender: userId }),
   ]);
   return counts.reduce((sum, n) => sum + n, 0);
 };

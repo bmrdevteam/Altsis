@@ -600,6 +600,7 @@ export default function useAPIv2() {
       imageGenEnabled?: boolean;
       alterMcpEnabled?: boolean;
       alterStudentModeEnabled?: boolean;
+      alterDmEnabled?: boolean;
     };
   }) {
     const { academy } = await database.U({

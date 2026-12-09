@@ -5,7 +5,7 @@
 const FLAG_KEYS = [
   "alterSchedulesEnabled",
   "alterEventTriggersEnabled", "webSearchEnabled", "imageGenEnabled", "alterMcpEnabled",
-  "alterStudentModeEnabled"];
+  "alterStudentModeEnabled", "alterDmEnabled"];
 
 const mentionsFlag = (body) => FLAG_KEYS.some((key) => Object.prototype.hasOwnProperty.call(body, key));
 
@@ -16,6 +16,7 @@ export const applyAcademyAiFlags = (academy, body = {}, { owner = false } = {}) 
   const scheduleFlag = body.alterSchedulesEnabled;
   const mcpFlag = body.alterMcpEnabled;
   const studentFlag = body.alterStudentModeEnabled;
+  const dmFlag = body.alterDmEnabled;
   if (!owner) {
     if (
       typeof eventFlag !== "boolean" ||
@@ -24,7 +25,8 @@ export const applyAcademyAiFlags = (academy, body = {}, { owner = false } = {}) 
       "imageGenEnabled" in body ||
       "alterSchedulesEnabled" in body ||
       "alterMcpEnabled" in body ||
-      "alterStudentModeEnabled" in body
+      "alterStudentModeEnabled" in body ||
+      "alterDmEnabled" in body
     ) {
       return { status: 403, message: "권한이 없습니다." };
     }
@@ -39,6 +41,8 @@ export const applyAcademyAiFlags = (academy, body = {}, { owner = false } = {}) 
   if (typeof mcpFlag === "boolean") academy.alterMcpEnabled = mcpFlag;
   // 학생 계정의 Alter. 미성년자 대화가 AI 제공자에게 가므로 소유자만 켠다.
   if (typeof studentFlag === "boolean") academy.alterStudentModeEnabled = studentFlag;
+  // Alter의 1:1 메시지 보내기. 사용자 이름으로 다른 사람에게 가므로 소유자만 켠다.
+  if (typeof dmFlag === "boolean") academy.alterDmEnabled = dmFlag;
   const flagOnly = !("aiEnabled" in body) && mentionsFlag(body);
   if (typeof body.aiEnabled === "boolean") academy.aiEnabled = body.aiEnabled;
   else if (!flagOnly) academy.aiEnabled = !academy.aiEnabled;

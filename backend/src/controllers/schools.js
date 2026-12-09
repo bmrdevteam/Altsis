@@ -319,6 +319,7 @@ export const find = async (req, res) => {
             alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,
             alterMcpEnabled: academy.alterMcpEnabled === true,
             alterStudentModeEnabled: academy.alterStudentModeEnabled === true,
+            alterDmEnabled: academy.alterDmEnabled === true,
           };
         }
       } catch (err) {

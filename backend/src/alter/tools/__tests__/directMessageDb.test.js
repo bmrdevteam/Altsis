@@ -1,0 +1,108 @@
+/**
+ * send_direct_message 실제 경로: 받는 사람 찾기(이번 학기 등록자만) → 카드 → 보내기(1:1 방과 메시지).
+ * 학원 스위치는 게이트 쪽 테스트(skillGate.test.js)가 본다.
+ */
+import mongoose from "mongoose";
+import { ChatMessage, ChatRoom, Registration, User } from "../../../models/index.js";
+import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
+import { getTool } from "../registry.js";
+
+const oid = () => new mongoose.Types.ObjectId();
+const season = oid();
+const otherSeason = oid();
+let sender;
+let kim;
+let kim2;
+let outsider;
+
+const tool = () => getTool("send_direct_message");
+const ctxFor = (message) => ({
+  academyId: EVAL_ACADEMY,
+  user: sender,
+  seasonId: String(season),
+  mode: "chat",
+  userMessage: message,
+});
+
+const register = (user, role, seasonId = season, extra = {}) =>
+  Registration(EVAL_ACADEMY).create({
+    season: seasonId,
+    user: user._id,
+    userId: user.userId,
+    userName: user.userName,
+    role,
+    ...extra,
+  });
+
+beforeAll(async () => {
+  await startEvalMongo();
+  const make = (userId, userName) => User(EVAL_ACADEMY).create({ userId, userName, auth: "member" });
+  sender = (await make("dmTeach", "보내는교사")).toObject();
+  kim = (await make("dmStu1", "김하나")).toObject();
+  kim2 = (await make("dmStu2", "김하나둘")).toObject();
+  outsider = (await make("dmOther", "다른학기학생")).toObject();
+  await register(sender, "teacher");
+  await register(kim, "student", season, { grade: "2" });
+  await register(kim2, "student");
+  await register(outsider, "student", otherSeason);
+}, 120000);
+
+afterAll(async () => {
+  await stopEvalMongo();
+});
+
+describe("send_direct_message", () => {
+  it("사용자가 이번 메시지에서 부탁하지 않았으면 카드를 만들지 않는다", async () => {
+    const out = await tool().propose(ctxFor("오늘 일정 알려 줘"), { to: "김하나", message: "안녕" });
+    expect(out.error).toBe("NOT_ASKED");
+  });
+
+  it("이름이 정확히 같은 사람을 고르고, 카드에 받는 사람과 글 전체를 적고 그 사람을 고정한다", async () => {
+    const out = await tool().propose(ctxFor("김하나에게 내일 준비물 챙기라고 메시지 보내 줘"), {
+      to: "김하나",
+      message: "내일 실험복 챙겨 오세요.",
+    });
+    expect(out.error).toBeUndefined();
+    expect(out.summary).toContain("김하나 (dmStu1) 학생 2학년");
+    expect(out.summary).toContain("「내일 실험복 챙겨 오세요.」");
+    expect(out.pin).toBe(String(kim._id));
+  });
+
+  it("여럿이 맞으면 후보를 글로 돌려주고, 다른 학기 사람과 본인은 찾지 않는다", async () => {
+    const many = await tool().propose(ctxFor("김에게 메시지 보내 줘"), { to: "김", message: "x" });
+    expect(many.error).toBe("AMBIGUOUS");
+    expect(many.summary).toContain("dmStu1");
+    expect(many.summary).toContain("dmStu2");
+    const other = await tool().propose(ctxFor("다른학기학생에게 메시지 보내 줘"), { to: "다른학기학생", message: "x" });
+    expect(other.error).toBe("NOT_FOUND");
+    const self = await tool().propose(ctxFor("보내는교사에게 메시지 보내 줘"), { to: "dmTeach", message: "x" });
+    expect(self.error).toBe("NOT_FOUND");
+  });
+
+  it("누르면 카드의 그 사람과의 1:1 방에 보내고, 다시 보내면 같은 방을 쓴다", async () => {
+    const ctx = ctxFor("");
+    const first = await tool().commit(ctx, { to: "김하나", message: "첫 메시지" }, { pin: String(kim._id) });
+    expect(first.summary).toContain("김하나(dmStu1)에게");
+    await tool().commit(ctx, { to: "김하나", message: "둘째 메시지" }, { pin: String(kim._id) });
+    const rooms = await ChatRoom(EVAL_ACADEMY)
+      .find({ type: "direct", "participants.user": { $all: [sender._id, kim._id] } })
+      .lean();
+    expect(rooms).toHaveLength(1);
+    expect(rooms[0].lastMessage.content).toBe("둘째 메시지");
+    const messages = await ChatMessage(EVAL_ACADEMY).find({ room: rooms[0]._id }).sort({ _id: 1 }).lean();
+    expect(messages.map((row) => row.content)).toEqual(["첫 메시지", "둘째 메시지"]);
+    expect(String(messages[0].sender)).toBe(String(sender._id));
+  });
+
+  it("카드가 없거나 받는 사람이 이번 학기에 없으면 보내지 않는다", async () => {
+    const ctx = ctxFor("");
+    await expect(tool().commit(ctx, { to: "x", message: "y" }, {})).rejects.toThrow("이번 학기에 없어");
+    await expect(
+      tool().commit(ctx, { to: "x", message: "y" }, { pin: String(outsider._id) })
+    ).rejects.toThrow("이번 학기에 없어");
+    await expect(
+      tool().commit(ctx, { to: "x", message: "y" }, { pin: String(sender._id) })
+    ).rejects.toThrow("이번 학기에 없어");
+    expect(await ChatMessage(EVAL_ACADEMY).countDocuments({ content: "y" })).toBe(0);
+  });
+});
