@@ -549,10 +549,12 @@ export const canReadArchiveItem = (item, user, registration, studentReg, school)
   if (registration?.role === "teacher") {
     if (item.authTeacher === "viewAndEditStudents") return true;
     if (item.authTeacher === "viewAndEditMyStudents") {
-      return (
-        studentReg?.teacher &&
-        (idStr(studentReg.teacher) === idStr(user._id) ||
-          idStr(studentReg.subTeacher) === idStr(user._id))
+      // 화면(archives.findByRegistration)처럼 부담임만 있어도 허락한다.
+      const me = idStr(user?._id);
+      return Boolean(
+        me &&
+          (idStr(studentReg?.teacher) === me ||
+            idStr(studentReg?.subTeacher) === me)
       );
     }
   }

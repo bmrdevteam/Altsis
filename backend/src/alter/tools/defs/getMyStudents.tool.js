@@ -31,7 +31,7 @@ export default defineTool({
   include: chatOnly, // 예약·이벤트에서 뺀다. runAlterAgent의 chatOnly 거르기와 겹쳐 둔다.
   untrustedOutput: true,
   promptHints: [
-    "맡은 학생·우리 반·내 수업 수강생 명단은 get_my_students만 보세요. 결과에 없는 학생은 맡지 않은 학생이니 이름을 만들지 마세요.",
+    "맡은 학생·우리 반·내 수업 수강생 명단은 get_my_students만 보세요. 결과에 없는 이름은 만들지 마세요. 학생 기록 열람은 명단과 따로 get_student_records가 판단합니다.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
