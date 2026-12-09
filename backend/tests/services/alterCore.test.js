@@ -65,8 +65,9 @@ describe("alter core helpers", () => {
     });
   });
 
-  test("limits stay at the previous numbers", () => {
-    expect(MAX_AGENT_TOOL_STEPS).toBe(3);
+  test("limits are the agreed numbers", () => {
+    // 2026-12-09 한도 완화: 채팅 도구 단계 10, 스킬 상한은 그보다 크다.
+    expect(MAX_AGENT_TOOL_STEPS).toBe(10);
     expect(SUMMARY_MAX).toBe(280);
   });
 

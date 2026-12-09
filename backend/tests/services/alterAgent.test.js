@@ -172,11 +172,10 @@ describe("runAgentLoop", () => {
       },
     });
 
-    expect(MAX_AGENT_TOOL_STEPS).toBe(3);
-    expect(executed).toHaveLength(3);
-    expect(calls).toBe(4);
+    expect(executed).toHaveLength(MAX_AGENT_TOOL_STEPS);
+    expect(calls).toBe(MAX_AGENT_TOOL_STEPS + 1);
     expect(result.capped).toBe(true);
-    expect(result.toolSteps).toBe(3);
+    expect(result.toolSteps).toBe(MAX_AGENT_TOOL_STEPS);
     expect(result.text).toContain("질문을 더 좁혀");
     for (const call of executed) {
       expect(call.academyId).toBe("ac-real");
@@ -185,7 +184,7 @@ describe("runAgentLoop", () => {
       expect(call.args.userId).toBeUndefined();
       expect(call.args.academyId).toBeUndefined();
     }
-    expect(events.filter((e) => e.event === "tool" && e.data.status === "running")).toHaveLength(3);
+    expect(events.filter((e) => e.event === "tool" && e.data.status === "running")).toHaveLength(MAX_AGENT_TOOL_STEPS);
   });
 
   test("returns the final answer without spending the whole cap", async () => {

@@ -22,18 +22,22 @@ export const MAX_PENDING_EVENTS = 20;
 export const MAX_ROUTINE_RUNS_PER_DAY = 6;
 export const MAX_USER_EVENT_RUNS_PER_DAY = 12;
 export const MAX_CONSECUTIVE_ERRORS = 3;
-export const MAX_AGENT_TOOL_STEPS = 3;
+// 한도는 답의 깊이를 정한다. 조회 → 비교 → 다시 조회를 한 턴에 끝낼 수 있게 둔다(비용은 학원 CTRL 한도가 막는다).
+export const MAX_AGENT_TOOL_STEPS = 10;
 /** 절차 스킬만 올릴 수 있는 도구 단계 상한(설계 D11). */
-export const MAX_SKILL_TOOL_STEPS = 6;
-export const MAX_TOOL_RESULT_CHARS = 8000;
-export const MAX_WEB_RESULTS = 5;
+export const MAX_SKILL_TOOL_STEPS = 12;
+export const MAX_TOOL_RESULT_CHARS = 20000;
+/** 에이전트에 넘기는 이전 대화 수와 한 줄 길이 */
+export const AGENT_HISTORY_MESSAGES = 20;
+export const AGENT_HISTORY_CHARS = 4000;
+export const MAX_WEB_RESULTS = 8;
 export const WEB_QUERY_MAX = 200;
-export const WEB_SNIPPET_MAX = 240;
+export const WEB_SNIPPET_MAX = 500;
 export const WEB_TITLE_MAX = 120;
-export const WEB_SEARCH_DAILY_LIMIT = 20;
+export const WEB_SEARCH_DAILY_LIMIT = 50;
 /** One search should finish well under this. Empty incomplete calls must not pass. */
 export const WEB_SEARCH_TOKEN_BUDGET = 15000;
-export const WEB_SEARCH_MAX_OUTPUT = 4096;
+export const WEB_SEARCH_MAX_OUTPUT = 8192;
 // 바깥 호출에는 끝을 둔다. 정해 두지 않으면 응답이 멎을 때 실행이 몇 분씩 붙잡히고,
 // 예약 실행은 그사이 점유 기한을 넘길 수 있다.
 export const WEB_SEARCH_TIMEOUT_MS = 60_000;

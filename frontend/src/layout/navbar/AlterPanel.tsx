@@ -263,7 +263,7 @@ const buildHistoryForSkill = (
     });
 
   if (skill === "chat") {
-    return rows.slice(-12).map(({ role, content }) => ({ role, content }));
+    return rows.slice(-20).map(({ role, content }) => ({ role, content }));
   }
 
   // draft/채점: 동일 skill + chat 위주, 짧게

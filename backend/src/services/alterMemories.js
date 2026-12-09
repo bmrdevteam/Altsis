@@ -10,7 +10,7 @@ import { AlterError } from "../alter/core/errors.js";
 import { maskSensitiveText, neutralizeFences } from "../alter/core/safety.js";
 import { AlterMemory, Registration, Season } from "../models/index.js";
 
-export const MEMORY_LIMITS = Object.freeze({ perUser: 50, content: 500, prompt: 800 });
+export const MEMORY_LIMITS = Object.freeze({ perUser: 50, content: 500, prompt: 2000 });
 export const MEMORY_KINDS = Object.freeze(["preference", "context"]);
 
 /** 상담·생활지도와 민감한 학생 사정. 기억으로 남기지 않는다. */
@@ -174,7 +174,7 @@ export const deleteAllMemories = async ({ academyId, userId }) => {
 };
 
 /**
- * 프롬프트에 넣을 본인 기억. 선호를 먼저, 그다음 최근 맥락 순서로 800자 안에서 자른다.
+ * 프롬프트에 넣을 본인 기억. 선호를 먼저, 그다음 최근 맥락 순서로 MEMORY_LIMITS.prompt(2000자) 안에서 자른다.
  * 빈 문자열이면 넣지 않는다.
  */
 export const memoryPromptNote = async ({ academyId, userId }) => {

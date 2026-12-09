@@ -6,6 +6,8 @@ import mongoose from "mongoose";
 import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { createAgentTools } from "../registry.js";
+import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
+import { MY_STUDENTS_LIMIT } from "../lib/myStudents.js";
 
 const oid = () => new mongoose.Types.ObjectId();
 const person = (userId, userName) => ({ _id: oid(), userId, userName, auth: "member" });
@@ -186,7 +188,7 @@ describe("get_my_students 범위", () => {
   });
 
   it("명단이 길어도 결과 상한 안에서 학생 배열을 유지한다", async () => {
-    const many = Array.from({ length: 60 }, (_, i) => person(`m${i}`, `긴이름학생${String(i).padStart(2, "0")}`.padEnd(30, "가")));
+    const many = Array.from({ length: MY_STUDENTS_LIMIT + 50 }, (_, i) => person(`m${i}`, `긴이름학생${String(i).padStart(3, "0")}`.padEnd(30, "가")));
     const titles = Array.from({ length: 6 }, (_, i) => `아주 긴 수업 이름이 붙은 심화 탐구 과정 ${i}`.padEnd(60, "나"));
     const courses = await Syllabus(EVAL_ACADEMY).create(titles.map((t) => course(teacherD, t, season2, school2)));
     await Enrollment(EVAL_ACADEMY).create(courses.flatMap((c) => many.map((kid) => enroll(c, kid))));
@@ -194,7 +196,8 @@ describe("get_my_students 범위", () => {
     expect(Array.isArray(result.students)).toBe(true);
     expect(result.students.length).toBeGreaterThan(10);
     expect(result.truncated).toBe(true);
-    expect(JSON.stringify(result).length).toBeLessThanOrEqual(8000);
+    expect(JSON.stringify(result).length).toBeLessThanOrEqual(MAX_TOOL_RESULT_CHARS);
     expect(result.students[0].relations.length).toBeLessThanOrEqual(4);
-  });
+    // 상한(200명)을 넘는 수강 1500건을 만든다. CI 러너에서는 기본 5초를 넘는다.
+  }, 30000);
 });

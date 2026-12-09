@@ -23,5 +23,5 @@ export default defineSkill({
   readOnly: true,
   permission: { roles: ["teacher"] },
   chip: true,
-  maxToolSteps: 5,
+  maxToolSteps: 12,
 });

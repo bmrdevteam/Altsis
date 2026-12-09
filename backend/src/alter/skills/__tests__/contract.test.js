@@ -91,7 +91,7 @@ describe("alter skill contract", () => {
 
   test("tool steps stay at the default unless a skill raises them, never above the skill cap", () => {
     expect(getSkill("school-search").maxToolSteps).toBe(MAX_AGENT_TOOL_STEPS);
-    expect(getSkill("class-review").maxToolSteps).toBe(5);
+    expect(getSkill("class-review").maxToolSteps).toBe(MAX_SKILL_TOOL_STEPS);
     for (const skill of skills) expect(skill.maxToolSteps).toBeLessThanOrEqual(MAX_SKILL_TOOL_STEPS);
     const spec = {
       id: "too-long",

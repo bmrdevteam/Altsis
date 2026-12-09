@@ -1,5 +1,6 @@
 import { logger } from "../../../log/logger.js";
 import { runAlterAgent } from "../runAlterAgent.js";
+import { WEB_SEARCH_MAX_OUTPUT } from "../../core/limits.js";
 import { createAgentTools } from "../../tools/registry.js";
 import { toolsForSkill, getSkill } from "../../skills/registry.js";
 
@@ -453,7 +454,7 @@ describe("runAlterAgent", () => {
         },
       });
       expect(requestBody.reasoning).toEqual({ effort: "low" });
-      expect(requestBody.max_output_tokens).toBe(4096);
+      expect(requestBody.max_output_tokens).toBe(WEB_SEARCH_MAX_OUTPUT);
       expect(requestBody.tools[0].search_context_size).toBe("low");
       expect(JSON.stringify(requestBody).length).toBeLessThan(500);
       expect(requestBody.input).toContain("오늘 날씨");

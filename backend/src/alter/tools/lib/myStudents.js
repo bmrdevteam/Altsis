@@ -12,7 +12,7 @@ import { Enrollment, Registration, Syllabus } from "../../../models/index.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
 
-export const MY_STUDENTS_LIMIT = 60;
+export const MY_STUDENTS_LIMIT = 200;
 const COURSE_LIMIT = 30;
 const ENROLLMENT_SCAN = 2000;
 const RELATIONS_PER_STUDENT = 4;
