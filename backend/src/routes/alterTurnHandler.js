@@ -2,6 +2,7 @@
  * Alter turn HTTP handler. SSE event names stay as they were.
  * error events are { code, message }. The agent skill runs through the chat runner.
  */
+import crypto from "crypto";
 import { logger } from "../log/logger.js";
 import { AlterError, toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
@@ -165,6 +166,11 @@ export const runAlter = async (req, res) => {
       result.confirmation = attached.confirmation;
     }
 
+    // 예약 제안 카드에 id를 붙여 대화에 저장한다. 저장·취소는 이 id로 하고 새로고침 뒤에도 남는다.
+    if (result.scheduleProposal && result.scheduleProposal.saved !== true) {
+      result.scheduleProposal = { ...result.scheduleProposal, id: crypto.randomBytes(16).toString("hex") };
+    }
+
     let savedConversationId = conversationId;
     if (persist !== false) {
       try {
@@ -187,6 +193,7 @@ export const runAlter = async (req, res) => {
           draft: result.draft || null,
           confirmation: result.confirmation || null,
           customSkill: result.customSkill || null,
+          scheduleProposal: result.scheduleProposal || null,
           links: result.links || [],
           assistantAttachments: (result.images || [])
             .filter((image) => image?.key)
