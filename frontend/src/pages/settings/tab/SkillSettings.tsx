@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
-import { canUseSchoolWorkChips } from "layout/navbar/alterUi/visibleSkillChips";
 import { TAlterCustomSkill, TAlterCustomSkillVisibility } from "types/alterSkills";
 import {
   creatableVisibilities,
@@ -38,9 +37,12 @@ const SkillSettings = () => {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const allowed =
-    canUseSchoolWorkChips(currentUser?.auth, currentRegistration?.role) ||
-    currentUser?.auth === "admin";
+  // 학교 관리자처럼 교사 등록이 없어도 다룰 수 있는 경우가 있어, 학생만 화면에서 거르고 나머지는 서버가 정한다.
+  const isStudentOnly =
+    currentRegistration?.role === "student" &&
+    !["owner", "admin", "manager"].includes(String(currentUser?.auth || ""));
+  const [denied, setDenied] = useState(false);
+  const allowed = !isStudentOnly && !denied;
 
   const apply = (data: Awaited<ReturnType<typeof AlterSkillAPI.RAlterSkills>>) => {
     setSkills(sortSkills(data.skills || []));
@@ -52,20 +54,29 @@ const SkillSettings = () => {
   const load = async () => apply(await AlterSkillAPI.RAlterSkills({ query: { season: seasonId } }));
 
   useEffect(() => {
-    if (!allowed || !seasonId) return;
+    // 학기가 바뀌면 이전 학기 목록과 고치던 내용을 비운다.
+    setSkills([]);
+    setEditing(null);
+    setForm(emptySkillForm());
+    setError("");
+    setNotice("");
+    setDenied(false);
+    if (isStudentOnly || !seasonId) return;
     let cancelled = false;
     AlterSkillAPI.RAlterSkills({ query: { season: seasonId } })
       .then((data) => {
         if (!cancelled) apply(data);
       })
       .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "스킬을 불러오지 못했습니다."));
+        if (cancelled) return;
+        if (err?.response?.status === 403) setDenied(true);
+        else setError(errorMessage(err, "스킬을 불러오지 못했습니다."));
       });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowed, seasonId]);
+  }, [isStudentOnly, seasonId]);
 
   const reset = () => {
     setEditing(null);
@@ -150,14 +161,21 @@ const SkillSettings = () => {
     return (
       <div className={style.settings_container}>
         <div className={style.container_title}>Alter 스킬</div>
-        <p className={style.routine_help}>Alter 스킬은 선생님만 만들 수 있습니다.</p>
+        <p className={style.routine_help}>Alter 스킬은 선생님과 학교 관리자만 만들 수 있습니다.</p>
+      </div>
+    );
+  }
+
+  if (!seasonId) {
+    return (
+      <div className={style.settings_container}>
+        <div className={style.container_title}>Alter 스킬</div>
+        <p className={style.routine_help}>위에서 학기를 고르면 그 학교의 스킬을 볼 수 있습니다.</p>
       </div>
     );
   }
 
   const toolLabel = (name: string) => tools.find((tool) => tool.name === name)?.label || name;
-  const mineCount = skills.filter((skill) => skill.mine).length;
-  const full = mineCount >= limits.perUser && !editing;
 
   return (
     <div className={style.settings_container}>
@@ -248,7 +266,7 @@ const SkillSettings = () => {
           </label>
         ) : null}
         <div className={style.routine_actions}>
-          <button type="button" onClick={save} disabled={busy || !seasonId || full}>
+          <button type="button" onClick={save} disabled={busy}>
             저장
           </button>
           {editing ? (
@@ -257,9 +275,7 @@ const SkillSettings = () => {
             </button>
           ) : null}
         </div>
-        {full ? (
-          <p className={style.routine_help}>스킬은 한 사람당 {limits.perUser}개까지 만들 수 있습니다.</p>
-        ) : null}
+        <p className={style.routine_help}>스킬은 한 사람당 {limits.perUser}개까지 만들 수 있습니다.</p>
       </div>
 
       {skills.length === 0 ? <p className={style.routine_help}>아직 스킬이 없습니다.</p> : null}

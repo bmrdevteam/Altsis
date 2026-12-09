@@ -648,6 +648,7 @@ const AlterPanel = ({ onClose }: Props) => {
           ? preferSkill
           : suggested[0] || "chat";
       setSelectedSkill(next);
+      setPickedCustomSkill("");
       const prep = showsPrepDock(next);
       setShowPrep(prep);
       if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(next));
@@ -1227,6 +1228,27 @@ const AlterPanel = ({ onClose }: Props) => {
   const canPickCustomSkill = canUseSchoolWorkChips(currentUser?.auth, currentRegistration?.role);
   const customSkillSeason = currentSeason?._id || "";
 
+  /** 내 스킬 목록을 다시 읽는다. 설정에서 새로 만든 스킬도 고를 때 보이게 한다. */
+  const refreshCustomSkills = async (isCancelled: () => boolean = () => false) => {
+    if (!customSkillSeason) return;
+    try {
+      const data = await AlterSkillAPI.RAlterSkills({ query: { season: customSkillSeason } });
+      if (isCancelled()) return;
+      const rows = (data.skills || []).map(({ _id, name }) => ({ _id, name }));
+      setCustomSkills(rows);
+      setPickedCustomSkill((picked) => keepPickedSkill(picked, rows));
+    } catch {
+      // 스킬 목록을 못 읽어도 대화는 그대로 쓴다.
+      if (!isCancelled()) setCustomSkills([]);
+    }
+  };
+
+  // 에이전트가 아닌 스킬로 바뀌면 고른 내 스킬도 놓는다.
+  useEffect(() => {
+    if (selectedSkill !== "agent") setPickedCustomSkill("");
+  }, [selectedSkill]);
+
+
   useEffect(() => {
     if (!isOpen || !canPickCustomSkill || !customSkillSeason) {
       setCustomSkills([]);
@@ -1234,17 +1256,7 @@ const AlterPanel = ({ onClose }: Props) => {
       return;
     }
     let cancelled = false;
-    AlterSkillAPI.RAlterSkills({ query: { season: customSkillSeason } })
-      .then((data) => {
-        if (cancelled) return;
-        const rows = (data.skills || []).map(({ _id, name }) => ({ _id, name }));
-        setCustomSkills(rows);
-        setPickedCustomSkill((picked) => keepPickedSkill(picked, rows));
-      })
-      .catch(() => {
-        // 스킬 목록을 못 읽어도 대화는 그대로 쓴다.
-        if (!cancelled) setCustomSkills([]);
-      });
+    void refreshCustomSkills(() => cancelled);
     return () => {
       cancelled = true;
     };
@@ -1345,6 +1357,8 @@ const AlterPanel = ({ onClose }: Props) => {
       setShowHistory(false);
       const restored = normalizeSkillId(meta?.lastSkill);
       setSelectedSkill(restored);
+      // 다른 대화로 옮기면 고른 내 스킬은 놓는다(그 대화에 이어 붙지 않게).
+      setPickedCustomSkill("");
       const prep = showsPrepDock(restored);
       setShowPrep(prep);
       if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(restored));
@@ -4012,7 +4026,8 @@ const AlterPanel = ({ onClose }: Props) => {
                 className={style.skillChip}
                 aria-label="내 스킬"
                 value={pickedCustomSkill}
-                disabled={isWorking}
+                disabled={isWorking || isRefining}
+                onFocus={() => void refreshCustomSkills()}
                 onChange={(e) => pickCustomSkill(e.target.value)}
               >
                 <option value="">내 스킬</option>
