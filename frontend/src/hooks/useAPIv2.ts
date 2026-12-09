@@ -16,6 +16,7 @@ import {
   TAlterCustomSkillVisibility,
 } from "types/alterSkills";
 import { TAlterAccessToken } from "types/alterAccessTokens";
+import { TAlterAuditView } from "types/alterAudits";
 import { TUser } from "types/users";
 import _ from "lodash";
 import { TCurrentUser } from "types/auth";
@@ -5318,6 +5319,12 @@ export default function useAPIv2() {
     return { item: item as TAlterAccessToken };
   }
 
+  /** Alter 감사 로그. 소유자는 academyId로 학원을 고르고, 관리자는 자기 학원만 본다. */
+  async function RAlterAudits(props: { query: { academyId?: string; from?: string; to?: string } }) {
+    const data = await database.R({ location: "ai/alter/audits" + QUERY_BUILDER(props.query) });
+    return data as TAlterAuditView;
+  }
+
   async function CAiLibraryUpload(props: {
     query: { school: string; season?: string };
     data: FormData;
@@ -6342,6 +6349,10 @@ export default function useAPIv2() {
       DAlterSkill,
       CAlterSkillPromote,
     },
+    AlterAuditAPI: {
+      RAlterAudits,
+    },
+
     AlterAccessTokenAPI: {
       RAlterAccessTokens,
       CAlterAccessToken,

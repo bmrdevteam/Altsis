@@ -15,6 +15,10 @@ import {
 import { logger } from "../log/logger.js";
 import { Academy } from "../models/Academy.js";
 import { AlterAuditLog } from "../models/AlterAuditLog.js";
+import { User } from "../models/User.js";
+
+/** 한 번에 학원마다 읽는 최대 기록 수(최신부터). 넘으면 truncated로 알린다. */
+export const AUDIT_PAGE_LIMIT = 200;
 
 const roleOf = (user) => {
   const auth = String(user?.auth || "");
@@ -31,6 +35,17 @@ const inRange = (row, from, to, now) => {
   return true;
 };
 
+/** 날짜 쿼리. 비어 있으면 null, 읽을 수 없으면 400. */
+const parseBound = (value, label) => {
+  const text = String(value || "").trim();
+  if (!text) return null;
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) {
+    throw new AlterError("INVALID_INPUT", 400, `${label === "from" ? "시작" : "끝"} 날짜를 읽을 수 없습니다.`);
+  }
+  return date;
+};
+
 const connReady = (academyId) => {
   try {
     return Boolean(AlterAuditLog(academyId));
@@ -45,9 +60,20 @@ const mongoStore = {
     await AlterAuditLog(academyId).create(record);
     return record;
   },
-  async list(academyId) {
+  async list(academyId, { from = null, to = null, limit = AUDIT_PAGE_LIMIT } = {}) {
     if (!academyId || !connReady(academyId)) return [];
-    return AlterAuditLog(academyId).find({}).sort({ createdAt: -1 }).limit(200).lean();
+    const createdAt = {};
+    if (from) createdAt.$gte = from;
+    if (to) createdAt.$lte = to;
+    const filter = Object.keys(createdAt).length ? { createdAt } : {};
+    return AlterAuditLog(academyId).find(filter).sort({ createdAt: -1 }).limit(limit).lean();
+  },
+  /** 기록의 userId(사용자 _id) → 이름. 지운 계정은 빠진다. */
+  async names(academyId, userIds) {
+    const ids = userIds.filter((id) => /^[a-f0-9]{24}$/i.test(id));
+    if (!academyId || !ids.length || !connReady(academyId)) return {};
+    const rows = await User(academyId).find({ _id: { $in: ids } }).select("userName").lean();
+    return Object.fromEntries(rows.map((row) => [String(row._id), String(row.userName || "")]));
   },
   async purge(academyId, now) {
     if (!academyId || !connReady(academyId)) return 0;
@@ -140,14 +166,23 @@ export const viewAlterAudits = async ({
       : requested
         ? [requested]
         : await store.academyIds();
+  const fromDate = parseBound(from, "from");
+  const toDate = parseBound(to, "to");
   const now = new Date();
   const raw = [];
+  const names = {};
+  let truncated = false;
   for (const id of academies) {
-    const rows = await store.list(id);
-    for (const row of rows) {
-      if (inRange(row, from, to, now)) raw.push(row);
+    const rows = await store.list(id, { from: fromDate, to: toDate, limit: AUDIT_PAGE_LIMIT });
+    if (rows.length >= AUDIT_PAGE_LIMIT) truncated = true;
+    const kept = rows.filter((row) => inRange(row, fromDate, toDate, now));
+    raw.push(...kept);
+    if (typeof store.names === "function") {
+      const userIds = [...new Set(kept.map((row) => String(row.userId || "")).filter(Boolean))];
+      names[id] = await store.names(id, userIds).catch(() => ({}));
     }
   }
+  raw.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   await recordAlterAudit({
     academyId: own || academies[0] || requested,
     userId: String(user?._id || ""),
@@ -161,8 +196,13 @@ export const viewAlterAudits = async ({
   });
   const metrics = summarizeAudits(raw, { includeCost: role === "owner" });
   metrics.purged = lastPurged;
-  return {
-    records: raw.map((row) => projectAudit(row, role)).filter(Boolean),
-    metrics,
-  };
+  const records = [];
+  for (const row of raw) {
+    const projected = projectAudit(row, role);
+    if (!projected) continue;
+    const name = names[row.academyId]?.[String(row.userId || "")];
+    if (name) projected.userName = name;
+    records.push(projected);
+  }
+  return { records, metrics, truncated, limit: AUDIT_PAGE_LIMIT };
 };
