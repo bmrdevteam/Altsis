@@ -47,6 +47,7 @@ describe("alter tool contract", () => {
       "get_form_submission_status",
       "get_calendar",
       "get_my_courses",
+      "get_my_students",
       "web_search",
       "generate_image",
       "create_calendar_event",
@@ -342,6 +343,7 @@ describe("alter tool contract", () => {
       "get_form_submission_status",
       "get_calendar",
       "get_my_courses",
+      "get_my_students",
     ];
     const offered = createAgentTools();
     for (const name of names) {
@@ -355,7 +357,14 @@ describe("alter tool contract", () => {
       includeTriggerTool: true,
       includeScheduleTool: false,
     }).map((tool) => tool.name);
-    for (const name of names) expect(eventNames).toContain(name);
+    for (const name of names.filter((item) => item !== "get_my_students")) {
+      expect(eventNames).toContain(name);
+    }
+    // 학생 이름 명단은 사람이 보는 채팅에서만 쓴다.
+    expect(eventNames).not.toContain("get_my_students");
+    expect(createAgentTools({ includeScheduleTool: false }).map((tool) => tool.name)).not.toContain(
+      "get_my_students"
+    );
 
     const phone = "010-9999-8888";
     const email = "teacher@example.com";
