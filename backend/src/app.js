@@ -48,6 +48,12 @@ if (isProduction) {
 const SESSION_TTL_SEC = 24 * 60 * 60; // 24 hours
 const SESSION_MAX_AGE_MS = SESSION_TTL_SEC * 1000;
 
+/** 웹소켓이 세션 만료를 확인할 때도 같은 저장소를 읽는다. */
+const sessionStore = new RedisStore({
+  client: redisClient,
+  ttl: SESSION_TTL_SEC,
+});
+
 const sessionMiddleware = session({
   resave: false,
   saveUninitialized: false,
@@ -59,10 +65,7 @@ const sessionMiddleware = session({
     maxAge: SESSION_MAX_AGE_MS,
   },
   rolling: true,
-  store: new RedisStore({
-    client: redisClient,
-    ttl: SESSION_TTL_SEC,
-  }),
+  store: sessionStore,
 });
 
 app.use(sessionMiddleware);
@@ -116,4 +119,4 @@ app.use("/sites/:academyId", (req, res, next) => {
 
 app.set("port", process.env["SERVER_PORT"].trim() || 3000);
 
-export { app, ready, sessionMiddleware };
+export { app, ready, sessionMiddleware, sessionStore };

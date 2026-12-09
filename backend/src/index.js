@@ -1,4 +1,4 @@
-import { app, ready, sessionMiddleware } from "./app.js";
+import { app, ready, sessionMiddleware, sessionStore } from "./app.js";
 import { initializeWebSocket } from "./utils/webSocket.js";
 import { initializeScheduler, setAlterScheduleTick } from "./services/scheduler.js";
 import { processDueAlterSchedules } from "./services/alterScheduleRunner.js";
@@ -13,7 +13,7 @@ const startServer = async () => {
   server = app.listen(app.get("port"), function () {
     logger.info(`Express server listening on port ${server.address().port}`);
   });
-  initializeWebSocket(server, sessionMiddleware);
+  initializeWebSocket(server, sessionMiddleware, sessionStore);
   setAlterScheduleTick(() => processDueAlterSchedules());
   await initializeScheduler();
   // 기존 문서 공개 상태 복구 (1회)
