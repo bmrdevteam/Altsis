@@ -9,6 +9,7 @@ import { logger } from "../log/logger.js";
 import { ChatRoom } from "../models/index.js";
 import { setChatRoomMembershipListener } from "../models/ChatRoom.js";
 import { setSessionSocketCloser } from "./sessionSockets.js";
+import { sessionAlive, socketSessionSweepMs, sweepExpiredSockets } from "./socketSessionSweep.js";
 import {
   canJoinChatRoom,
   chatRoomMembershipDiff,
@@ -48,7 +49,9 @@ const useSessionUser = (io, sessionMiddleware) => {
   io.use(requireSocketUser);
 };
 
-const initializeWebSocket = (_server, sessionMiddleware) => {
+let sweepTimer = null;
+
+const initializeWebSocket = (_server, sessionMiddleware, sessionStore) => {
   /* initialize notification io */
   ioNotification = new Server(_server, {
     path: "/io/notification",
@@ -175,6 +178,25 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
   });
 
   setSessionSocketCloser(disconnectSessionSockets);
+
+  // 세션이 만료되거나 지워지면 이 서버에 열린 그 세션의 채팅·알림 소켓을 끊는다.
+  if (sessionStore && !sweepTimer) {
+    sweepTimer = setInterval(async () => {
+      try {
+        const sockets = [ioNotification, ioChat].flatMap((io) =>
+          [...(io?.sockets?.sockets?.values() || [])].map((socket) => ({
+            sessionId: socket.request?.sessionID,
+            disconnect: (close) => socket.disconnect(close),
+          }))
+        );
+        const closed = await sweepExpiredSockets(sockets, (sid) => sessionAlive(sessionStore, sid));
+        if (closed) logger.info(`[WS] closed ${closed} sockets with expired sessions`);
+      } catch (err) {
+        logger.error(`[WS] session sweep failed: ${err.message}`);
+      }
+    }, socketSessionSweepMs());
+    sweepTimer.unref?.();
+  }
 
   /* 웹앱 실시간. 세션으로 사용자를 확인하고 서버가 room을 정한다. */
   ioAltApp = new Server(_server, {
