@@ -71,4 +71,24 @@ describe("resolveSendSkill", () => {
       })
     ).toBe("search");
   });
+
+  test("a school-work chip is sent as itself even when the words look like a draft request", () => {
+    expect(
+      resolveSendSkill({
+        selectedSkill: "student-support",
+        pageType: "archive",
+        text: "기록 초안 작성해 줘",
+      })
+    ).toBe("student-support");
+  });
+
+  it("sends a restored school-work chip as agent when it is not allowed", () => {
+    expect(
+      resolveSendSkill({
+        selectedSkill: "class-review",
+        text: "이번 주 수업 점검해 줘",
+        schoolWorkAllowed: false,
+      })
+    ).toBe("agent");
+  });
 });

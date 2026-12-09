@@ -3,6 +3,7 @@
  * Allowed tools are registry names. This module does not call a provider.
  */
 
+import { MAX_AGENT_TOOL_STEPS, MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { expandActorRoles, resolveSkillMeta } from "../core/skillMeta.js";
 import { jsonSchemaFromZod } from "../tools/schema.js";
 
@@ -20,6 +21,8 @@ const TOOL_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   prompt: string,
  *   readOnly: boolean,
  *   permission: { roles: string[] },
+ *   maxToolSteps?: number,
+ *   chip?: boolean,
  * }} spec
  */
 export const defineSkill = (spec) => {
@@ -45,6 +48,11 @@ export const defineSkill = (spec) => {
   }
   if (typeof spec.readOnly !== "boolean") {
     throw new Error(`${id} readOnly 는 boolean 이어야 합니다.`);
+  }
+  // 도구 단계는 기본 한도를 따르고, 여러 도구를 차례로 읽는 스킬만 MAX_SKILL_TOOL_STEPS까지 올린다.
+  const steps = spec.maxToolSteps ?? MAX_AGENT_TOOL_STEPS;
+  if (!Number.isInteger(steps) || steps < 1 || steps > MAX_SKILL_TOOL_STEPS) {
+    throw new Error(`${id} maxToolSteps 는 1~${MAX_SKILL_TOOL_STEPS} 정수여야 합니다.`);
   }
   const roleNames = roles.map((role) => String(role));
   const extra = spec.meta && typeof spec.meta === "object" ? spec.meta : {};
@@ -74,6 +82,9 @@ export const defineSkill = (spec) => {
     prompt,
     readOnly: spec.readOnly,
     permission: { roles: roleNames },
+    maxToolSteps: steps,
+    // 화면 칩으로 고를 수 있는 스킬. 칩을 누른 채 보낸 질문만 이 스킬로 돈다.
+    chip: spec.chip === true,
     meta,
   };
 };

@@ -6,6 +6,7 @@ import { logger } from "../log/logger.js";
 import { AlterError, toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
+import { chipSkillId } from "../alter/skills/registry.js";
 import {
   SKILL_IDS,
   runAlterSkill,
@@ -40,6 +41,9 @@ export const runAlter = async (req, res) => {
     skill = detectSkillFromMessage(message);
   }
   skill = skill || SKILL_IDS.CHAT;
+  // 화면 칩으로 고른 학교 업무 스킬은 에이전트 경로로 돌리고, 그 스킬의 도구와 절차만 쓴다.
+  const chipSkill = chipSkillId(skill);
+  const runAs = chipSkill ? SKILL_IDS.AGENT : skill;
 
   const wantsSse =
     skill === SKILL_IDS.SYLLABUS_DRAFT ||
@@ -52,7 +56,7 @@ export const runAlter = async (req, res) => {
     skill === SKILL_IDS.FORM_DRAFT ||
     skill === SKILL_IDS.ASSESSMENT_GRADE ||
     skill === SKILL_IDS.SEARCH ||
-    skill === SKILL_IDS.AGENT;
+    runAs === SKILL_IDS.AGENT;
 
   if (wantsSse) {
     res.setHeader("Content-Type", "text/event-stream");
@@ -131,13 +135,15 @@ export const runAlter = async (req, res) => {
       : await runAlterSkill({
           academyId: req.user.academyId,
           user: req.user,
-          skill,
+          skill: runAs,
+          skillId: chipSkill || undefined,
           seasonId,
           context,
           message,
           history,
           onEvent: sendEvent,
         });
+    if (chipSkill && result) result.skill = chipSkill;
 
     const confirmOnApply = new Set([
       SKILL_IDS.SYLLABUS_DRAFT,

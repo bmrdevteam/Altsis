@@ -35,7 +35,10 @@ export type TAlterSkillId =
   | "form-draft"
   | "assessment-grade"
   | "search"
-  | "agent";
+  | "agent"
+  | "class-review"
+  | "student-support"
+  | "admin-brief";
 
 export type TAlterReviewDocument = {
   title: string;

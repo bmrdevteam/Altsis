@@ -45,6 +45,51 @@ describe("runSkillAgent", () => {
     expect(result.text).toBe("허용된 도구만 실행했습니다.");
   });
 
+  test("a school-work skill gets its own step limit, says it in the prompt, and a tighter caller cap wins", async () => {
+    const run = async (limits, mode) => {
+      let calls = 0;
+      let prompt = "";
+      const result = await runSkillAgent({
+        ...teacher,
+        message: "class-review 로 수업을 점검해 줘",
+        limits,
+        mode,
+        generate: async ({ forceFinal, systemInstruction }) => {
+          prompt = String(systemInstruction || "");
+          if (!forceFinal) {
+            calls += 1;
+            return {
+              text: "",
+              toolCalls: [{ name: "get_my_courses", arguments: {} }],
+              usage: usage(1),
+            };
+          }
+          return { text: "끝", toolCalls: [], usage: usage(1) };
+        },
+      });
+      return { result, prompt, calls };
+    };
+    const raised = await run(undefined);
+    expect(raised.result.toolSteps).toBe(5);
+    expect(raised.prompt).toContain("도구는 최대 5번");
+    const capped = await run({ maxToolSteps: 2 });
+    expect(capped.result.toolSteps).toBe(2);
+    expect(capped.prompt).toContain("도구는 최대 2번");
+    // 예약 실행은 스킬이 있어도 기본 한도다.
+    const scheduled = await run(undefined, "schedule");
+    expect(scheduled.result.toolSteps).toBeLessThanOrEqual(3);
+    expect(scheduled.prompt).toContain("도구는 최대 3번");
+    // 어떤 호출도 스킬 상한을 넘지 못한다.
+    const huge = await run({ maxToolSteps: 50 });
+    expect(huge.result.toolSteps).toBe(5);
+  });
+
+  test("the fence prompt (Gemini and others) states the same step limit", async () => {
+    const { renderFenceSystem } = await import("../../../../services/alterLlm.js");
+    expect(renderFenceSystem({ tools: [], maxToolSteps: 5 })).toContain("도구는 최대 5번");
+    expect(renderFenceSystem({ tools: [] })).toContain("도구는 최대 3번");
+  });
+
   test("a student cannot run the teacher skill", async () => {
     await expect(
       runSkillAgent({

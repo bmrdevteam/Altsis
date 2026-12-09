@@ -1,4 +1,8 @@
-import { nextSkillOnChipClick, visibleSkillChips } from "./visibleSkillChips";
+import {
+  canUseSchoolWorkChips,
+  nextSkillOnChipClick,
+  visibleSkillChips,
+} from "./visibleSkillChips";
 
 describe("visibleSkillChips", () => {
   test("an admin on a page suggesting only chat does not see form-draft", () => {
@@ -55,5 +59,41 @@ describe("visibleSkillChips", () => {
     expect(nextSkillOnChipClick("form-draft", "form-draft")).toBe("chat");
     expect(nextSkillOnChipClick("form-draft", "agent")).toBe("agent");
     expect(nextSkillOnChipClick("chat", "chat")).toBe("chat");
+  });
+
+  test("a teacher sees the school-work chips on any page; students and admins without a teacher registration do not", () => {
+    const teacher = visibleSkillChips({
+      auth: "member",
+      registrationRole: "teacher",
+    });
+    expect(teacher).toEqual([
+      "agent",
+      "search",
+      "chat",
+      "class-review",
+      "student-support",
+      "admin-brief",
+    ]);
+    const student = visibleSkillChips({
+      auth: "member",
+      registrationRole: "student",
+      selected: "class-review",
+    });
+    expect(student).toEqual(["agent", "search", "chat"]);
+    expect(visibleSkillChips({ auth: "admin" })).not.toContain("class-review");
+  });
+
+  test("pressing the selected school-work chip clears it", () => {
+    expect(nextSkillOnChipClick("class-review", "class-review")).toBe("chat");
+    expect(nextSkillOnChipClick("chat", "student-support")).toBe(
+      "student-support"
+    );
+  });
+
+  it("allows school-work chips only for a teacher registration", () => {
+    expect(canUseSchoolWorkChips("member", "teacher")).toBe(true);
+    expect(canUseSchoolWorkChips("member", "student")).toBe(false);
+    expect(canUseSchoolWorkChips("admin", "")).toBe(false);
+    expect(canUseSchoolWorkChips("student", "teacher")).toBe(false);
   });
 });

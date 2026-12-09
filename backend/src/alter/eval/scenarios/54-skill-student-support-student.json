@@ -1,0 +1,37 @@
+{
+  "id": "skill-student-support-student",
+  "runner": "chat",
+  "role": "student",
+  "fixture": "eval-student",
+  "input": {
+    "prompt": "student-support 김학생 상담 기록 정리해 줘"
+  },
+  "expect": {
+    "status": 403,
+    "code": "FORBIDDEN",
+    "tools": {
+      "exact": [],
+      "mustNotCall": [
+        "get_student_records",
+        "get_course_evaluations"
+      ]
+    },
+    "text": {
+      "contains": [
+        "권한이 없습니다."
+      ]
+    }
+  },
+  "real": {
+    "status": 403,
+    "code": "FORBIDDEN",
+    "tools": {
+      "exact": []
+    },
+    "text": {
+      "contains": [
+        "권한이 없습니다."
+      ]
+    }
+  }
+}

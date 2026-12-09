@@ -261,6 +261,7 @@ export const buildAgentSystemPrompt = ({
   disabledHints = [],
   memory = "",
   now = new Date(),
+  maxToolSteps = MAX_AGENT_TOOL_STEPS,
 }) => {
   const native = protocol === "native";
   const writes = (tools || []).some((tool) => tool?.meta?.kind === "write");
@@ -311,7 +312,7 @@ ${howToCall}
 ${formatRule}
 - 링크는 답 아래에 붙습니다. URL이나 마크다운 링크를 쓰지 마세요. 주소가 붙는다고 말하지 마세요.
 ${hintLines.join("\n")}
-- 도구는 최대 ${MAX_AGENT_TOOL_STEPS}번입니다. 민감정보(주민번호·연락처·주소)는 반복하지 마세요.`;
+- 도구는 최대 ${maxToolSteps}번입니다. 민감정보(주민번호·연락처·주소)는 반복하지 마세요.`;
 };
 
 const CAP_FALLBACK =
@@ -360,6 +361,7 @@ export const runAgentLoop = async ({
     memory,
     protocol: "native",
     disabledHints,
+    maxToolSteps,
   });
   const messages = [
     ...(history || []).map((row) => ({
@@ -522,6 +524,7 @@ export const runAgentLoop = async ({
         guidelines,
         memory,
         disabledHints,
+        maxToolSteps: limit,
       });
       return {
         text: String(generated?.text || ""),

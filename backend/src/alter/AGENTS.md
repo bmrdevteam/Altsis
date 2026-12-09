@@ -49,9 +49,10 @@
 1. `skills/defs/<id>.skill.js`에 `defineSkill` 하나를 둔다. `id`는 kebab-case이고 한 번 정하면 바꾸지 않는다.
 2. `name`, `description`, `when`(언제 쓰는지), `tools`(레지스트리 도구 이름), `input`(zod), `prompt`(절차), `readOnly`, `permission.roles`를 적는다. `tools` 밖 도구는 실행 목록에 들어가지 않는다.
 3. `skills/registry.js`의 `SKILLS`에 그 파일을 넣는다. 채팅은 메시지에 스킬 `id`가 있고 역할이 맞을 때만 그 스킬을 고른다. 고르지 않으면 기존 도구 집합 그대로다.
-4. `runners/skill/run.js`가 고른 스킬의 도구만 `runAlterAgent`에 넘긴다. 단계 한도는 에이전트 한도를 그대로 쓴다. 스킬 파일에서 `providers`와 `agent`를 import하지 않는다.
+4. `runners/skill/run.js`가 고른 스킬의 도구만 `runAlterAgent`에 넘긴다. 단계 한도는 기본 3이고, 여러 도구를 차례로 읽는 스킬만 `maxToolSteps`로 `MAX_SKILL_TOOL_STEPS`(6)까지 올린다(설계 D11). 올린 한도는 사람이 보는 채팅에만 쓰고, 예약·이벤트는 기본 한도, 쓸 도구가 없는 스킬은 0이다. 호출자가 더 작은 한도를 주면 그것을 따르고, `runAlterAgent`가 어떤 호출도 6을 넘지 않게 자른다. 시스템 프롬프트의 "도구는 최대 N번"은 네이티브와 펜스(Gemini) 경로 모두 같은 값을 쓴다. 스킬 파일에서 `providers`와 `agent`를 import하지 않는다.
 5. 계약 테스트 `skills/__tests__/contract.test.js`가 id·절차·역할·허용 도구를 본다. eval은 선택 1개, 허용 도구 밖 호출이 실행되지 않는 거절 1개를 함께 넣는다.
 6. 이미 있는 학사 검색·학점 규정·화면 요약은 `school-search`, `credit-rules`, `screen-summary`다. 도구는 `search_school_data`, `lookup_credit_rules`, `get_current_screen`이고 채팅에만 나온다. 예약·이벤트 러너에는 `include`로 빠진다. 검색 SQL 가드는 `executeSearchSkill`에 있고, 도구 결과에는 SQL과 내부 오류를 넣지 않는다. HTTP 검색 스킬은 `registerAlterSearchRunner`로 같은 실행 함수를 쓴다. 초안 스킬(`syllabus-draft` 등)은 응답을 유지하려고 기존 실행 함수에 둔다.
+7. 학교 업무 스킬 `class-review`(수업 점검), `student-support`(학생 지원), `admin-brief`(행정 정리)는 읽기 도구만 묶은 절차 스킬이다. 범위와 권한은 각 도구가 정하고 스킬은 넓히지 않는다. 채팅 전용 도구를 쓰는 스킬은 예약·이벤트에서 도구가 빠진다. 채팅 전용 도구의 `include`는 `tools/lib/chatOnly.js` 하나를 쓴다. 러너가 넘긴 `mode`로 판단하므로, 학원이 예약 실행을 꺼도 채팅에는 남는다.
 
 ## 프로바이더를 추가하는 법
 

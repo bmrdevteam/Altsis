@@ -18,7 +18,12 @@ import {
 import { confirmationCardState } from "./alterUi/confirmationCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
-import { nextSkillOnChipClick, visibleSkillChips } from "./alterUi/visibleSkillChips";
+import {
+  isSchoolWorkChip,
+  canUseSchoolWorkChips,
+  nextSkillOnChipClick,
+  visibleSkillChips,
+} from "./alterUi/visibleSkillChips";
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import useAPIv2 from "hooks/useAPIv2";
 import { isEmptyEval } from "utils/evaluationCsv";
@@ -169,6 +174,9 @@ const SKILL_LABEL: Record<TAlterSkillId, string> = {
   "assessment-grade": "채점",
   search: "검색",
   agent: "에이전트",
+  "class-review": "수업 점검",
+  "student-support": "학생 지원",
+  "admin-brief": "행정 정리",
 };
 
 const isDraftPrepSkill = (skill: TAlterSkillId) =>
@@ -903,7 +911,7 @@ const AlterPanel = ({ onClose }: Props) => {
   }, [gradeSelectedRowIds, gradeCandidateStudents]);
 
   const buildContext = (skill: TAlterSkillId) => {
-    if (skill === "agent") {
+    if (skill === "agent" || isSchoolWorkChip(skill)) {
       return {
         pageType: pageContext?.pageType || "general",
         label: pageContext?.label || "",
@@ -1882,7 +1890,10 @@ const AlterPanel = ({ onClose }: Props) => {
     const inactivityTimeoutMs =
       skill === "form-response-draft" && sourceAttachments.length > 0
         ? 150_000
-        : skill === "search" || skill === "agent" || isDraftPrepSkill(skill)
+        : skill === "search" ||
+            skill === "agent" ||
+            isSchoolWorkChip(skill) ||
+            isDraftPrepSkill(skill)
           ? 90_000
           : 60_000;
     let timeoutId = window.setTimeout(() => {
@@ -2186,6 +2197,10 @@ const AlterPanel = ({ onClose }: Props) => {
         pageType: pageContext?.pageType,
         text,
         hasSourceAttachments: sourceAttachments.length > 0,
+        schoolWorkAllowed: canUseSchoolWorkChips(
+          currentUser?.auth,
+          currentRegistration?.role
+        ),
       }),
       text
     );
@@ -4168,6 +4183,12 @@ const AlterPanel = ({ onClose }: Props) => {
               ? "예: 이번 학기 미평가 학생 명단, 학년별 수강 학점 평균"
               : selectedSkill === "agent"
                 ? "예: 오늘 내 할 일, 결재 화면은 어디서 보나요?"
+              : selectedSkill === "class-review"
+                ? "예: 이번 주 학습 현황을 보고 다음 수업에서 보완할 점을 알려 줘"
+              : selectedSkill === "student-support"
+                ? "예: 가학생을 어떻게 도우면 좋을지 정리해 줘"
+              : selectedSkill === "admin-brief"
+                ? "예: 이번 주 결재·제출·마감을 정리해 줘"
               : inDocReviewPrep
               ? "예: 총평·구체성 위주, 낙인 표현이 있는지 봐 주세요 (비워도 점검 가능)"
               : inGradePrep

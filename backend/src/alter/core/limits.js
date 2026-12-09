@@ -23,6 +23,8 @@ export const MAX_ROUTINE_RUNS_PER_DAY = 6;
 export const MAX_USER_EVENT_RUNS_PER_DAY = 12;
 export const MAX_CONSECUTIVE_ERRORS = 3;
 export const MAX_AGENT_TOOL_STEPS = 3;
+/** 절차 스킬만 올릴 수 있는 도구 단계 상한(설계 D11). */
+export const MAX_SKILL_TOOL_STEPS = 6;
 export const MAX_TOOL_RESULT_CHARS = 8000;
 export const MAX_WEB_RESULTS = 5;
 export const WEB_QUERY_MAX = 200;

@@ -151,6 +151,8 @@ export const runAgentScenario = async (scenario, options = {}) => {
   const academy = academyFor(options.academy);
   if (scenario.academy?.webSearchEnabled === true) academy.webSearchEnabled = true;
   if (scenario.academy?.imageGenEnabled === true) academy.imageGenEnabled = true;
+  // 기본 학원처럼 예약 실행을 끈 채로 채팅 도구가 남는지 볼 때 쓴다.
+  if (scenario.academy?.alterSchedulesEnabled === false) academy.alterSchedulesEnabled = false;
   if (scenario.runner === "chat") {
     const result = await runAgent(scenario, people, academy, options);
     return withFixtureTodos(scenario, people, result, options.mode);

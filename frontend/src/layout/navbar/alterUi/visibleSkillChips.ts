@@ -15,6 +15,27 @@ export const LOCKED_CHIP_SKILLS: TAlterSkillId[] = [
   "assessment-grade",
 ];
 
+/**
+ * 학교 업무 칩. 이번 학기 교사 등록이 있으면 화면과 관계없이 보인다.
+ * 칩을 누른 채 보낸 질문만 그 스킬(읽기 도구와 절차)로 돈다.
+ */
+export const SCHOOL_WORK_CHIPS: TAlterSkillId[] = [
+  "class-review",
+  "student-support",
+  "admin-brief",
+];
+
+export const isSchoolWorkChip = (skill: TAlterSkillId) =>
+  SCHOOL_WORK_CHIPS.includes(skill);
+
+/** 학교 업무 칩은 학생이 아닌 교사 등록에만 보인다. 백엔드 스킬 권한과 같다. */
+export const canUseSchoolWorkChips = (auth = "", registrationRole = "") => {
+  const formStaff = auth === "owner" || auth === "admin" || auth === "manager";
+  const student =
+    !formStaff && (registrationRole === "student" || auth === "student");
+  return !student && registrationRole === "teacher";
+};
+
 export const isLockedChip = (skill: TAlterSkillId) =>
   LOCKED_CHIP_SKILLS.includes(skill);
 
@@ -23,7 +44,11 @@ export const nextSkillOnChipClick = (
   current: TAlterSkillId,
   clicked: TAlterSkillId
 ): TAlterSkillId => {
-  if (current === clicked && isLockedChip(clicked)) return "chat";
+  if (
+    current === clicked &&
+    (isLockedChip(clicked) || isSchoolWorkChip(clicked))
+  )
+    return "chat";
   return clicked;
 };
 
@@ -62,7 +87,12 @@ export const visibleSkillChips = ({
     if (!id || !allowed.has(id) || out.includes(id)) return;
     out.push(id);
   };
+  // 스킬 권한은 교사 등록으로 본다. 등록 없는 관리자에게는 보이지 않는다.
+  if (canUseSchoolWorkChips(auth, registrationRole)) {
+    SCHOOL_WORK_CHIPS.forEach((id) => allowed.add(id));
+  }
   MODES.forEach(push);
+  SCHOOL_WORK_CHIPS.forEach(push);
   suggested.forEach(push);
   push(selected);
   return out;
