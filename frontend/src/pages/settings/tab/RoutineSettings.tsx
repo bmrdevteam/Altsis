@@ -6,52 +6,15 @@ import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useDatabase from "hooks/useDatabase";
+import useAPIv2 from "hooks/useAPIv2";
+import { TAlterSchedule, TAlterScheduleInput, TAlterScheduleSpec } from "types/alterSchedules";
 import {
   alterScheduleStatusLabel,
   describeAlterRoutine,
 } from "utils/alterScheduleLabel";
 
-type ScheduleSpec = {
-  kind: "once" | "daily" | "weekly";
-  time?: string;
-  weekdays?: number[];
-  onceAt?: string;
-};
-
-type RunRow = {
-  at?: string;
-  status?: string;
-  summary?: string;
-  toolNames?: string[];
-  eventCount?: number;
-};
-
-type Routine = {
-  _id: string;
-  title: string;
-  prompt: string;
-  schedule: ScheduleSpec;
-  timezone?: string;
-  enabled: boolean;
-  nextRunAt?: string;
-  lastRunAt?: string;
-  lastStatus?: string;
-  lastResultSummary?: string;
-  createdVia?: string;
-  trigger?: "time" | "event";
-  event?: {
-    types?: string[];
-    debounceMs?: number;
-    dmOptIn?: boolean;
-    filters?: {
-      boardIds?: string[];
-      formIds?: string[];
-      senderUserIds?: string[];
-      calendarScope?: string;
-    };
-  };
-  runs?: RunRow[];
-};
+type ScheduleSpec = TAlterScheduleSpec;
+type Routine = TAlterSchedule;
 
 const EVENT_OPTIONS = [
   { value: "approval_requested", label: "결재 요청" },
@@ -95,6 +58,7 @@ const errorMessage = (err: any, fallback: string) =>
 const RoutineSettings = () => {
   const { currentSeason, currentRegistration, currentSchool } = useAuth();
   const database = useDatabase();
+  const { AlterScheduleAPI } = useAPIv2();
   const seasonId = currentSeason?._id || "";
   const isStudent = currentRegistration?.role === "student";
   const [rows, setRows] = useState<Routine[]>([]);
@@ -113,19 +77,14 @@ const RoutineSettings = () => {
 
   const load = async () => {
     if (!seasonId) return;
-    const data = await database.R({
-      location: `ai/alter/schedules?season=${encodeURIComponent(seasonId)}`,
-    });
+    const data = await AlterScheduleAPI.RAlterSchedules({ query: { season: seasonId } });
     setRows(data.schedules || []);
   };
 
   useEffect(() => {
     if (!seasonId) return;
     let cancelled = false;
-    database
-      .R({
-        location: `ai/alter/schedules?season=${encodeURIComponent(seasonId)}`,
-      })
+    AlterScheduleAPI.RAlterSchedules({ query: { season: seasonId } })
       .then((data) => {
         if (!cancelled) setRows(data.schedules || []);
       })
@@ -139,7 +98,7 @@ const RoutineSettings = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStudent, seasonId]);
 
-  const scheduleBody = () => {
+  const scheduleBody = (): TAlterScheduleInput => {
     const schedule: ScheduleSpec = { kind: form.kind };
     if (form.kind === "once") schedule.onceAt = new Date(form.onceAt).toISOString();
     else {
@@ -182,16 +141,10 @@ const RoutineSettings = () => {
     setBusy(true);
     try {
       if (editing) {
-        await database.U({
-          location: `ai/alter/schedules/${editing}`,
-          data: scheduleBody(),
-        });
+        await AlterScheduleAPI.UAlterSchedule({ params: { id: editing }, data: scheduleBody() });
         setNotice("예약을 수정했습니다.");
       } else {
-        await database.C({
-          location: "ai/alter/schedules",
-          data: scheduleBody(),
-        });
+        await AlterScheduleAPI.CAlterSchedule({ data: scheduleBody() });
         setNotice("예약을 저장했습니다.");
       }
       setForm(emptyForm());
@@ -207,10 +160,7 @@ const RoutineSettings = () => {
   const toggle = async (row: Routine) => {
     setError("");
     try {
-      await database.U({
-        location: `ai/alter/schedules/${row._id}`,
-        data: { enabled: !row.enabled },
-      });
+      await AlterScheduleAPI.UAlterSchedule({ params: { id: row._id }, data: { enabled: !row.enabled } });
       await load();
     } catch (err) {
       setError(errorMessage(err, "상태를 바꾸지 못했습니다."));
@@ -220,7 +170,7 @@ const RoutineSettings = () => {
   const remove = async (row: Routine) => {
     setError("");
     try {
-      await database.D({ location: `ai/alter/schedules/${row._id}` });
+      await AlterScheduleAPI.DAlterSchedule({ params: { id: row._id } });
       if (editing === row._id) {
         setEditing(null);
         setForm(emptyForm());
@@ -236,10 +186,7 @@ const RoutineSettings = () => {
     setNotice("");
     setBusy(true);
     try {
-      await database.C({
-        location: `ai/alter/schedules/${row._id}/run`,
-        data: { season: seasonId },
-      });
+      await AlterScheduleAPI.CAlterScheduleRun({ params: { id: row._id }, data: { season: seasonId } });
       setNotice("지금 실행했습니다. 결과는 알림과 Alter 대화에 남습니다.");
       await load();
     } catch (err) {

@@ -17,6 +17,8 @@ import {
 } from "types/alterSkills";
 import { TAlterAccessToken } from "types/alterAccessTokens";
 import { TAlterAuditView } from "types/alterAudits";
+import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
+import { TAlterSchedule, TAlterScheduleInput } from "types/alterSchedules";
 import { TUser } from "types/users";
 import _ from "lodash";
 import { TCurrentUser } from "types/auth";
@@ -5298,6 +5300,73 @@ export default function useAPIv2() {
     return { skill: skill as TAlterCustomSkill };
   }
 
+  /** Alter 기억. 본인 것만 다룬다. */
+  async function RAlterMemories() {
+    const data = await database.R({ location: "ai/alter/memories" });
+    return data as { memories: TAlterMemory[]; limits?: { perUser?: number } };
+  }
+
+  async function CAlterMemory(props: { data: { content: string; kind: TAlterMemoryKind } }) {
+    const { memory } = await database.C({ location: "ai/alter/memories", data: props.data });
+    return { memory: memory as TAlterMemory };
+  }
+
+  async function UAlterMemory(props: {
+    params: { id: string };
+    data: { content: string; kind: TAlterMemoryKind };
+  }) {
+    const { memory } = await database.U({
+      location: `ai/alter/memories/${props.params.id}`,
+      data: props.data,
+    });
+    return { memory: memory as TAlterMemory };
+  }
+
+  async function DAlterMemory(props: { params: { id: string } }) {
+    await database.D({ location: `ai/alter/memories/${props.params.id}` });
+    return { success: true as const };
+  }
+
+  async function DAlterMemories() {
+    const { deleted } = await database.D({ location: "ai/alter/memories" });
+    return { deleted: deleted as number };
+  }
+
+  /** Alter 예약 실행. 학교는 서버가 학기로 정한다. */
+  async function RAlterSchedules(props: { query: { season: string } }) {
+    const data = await database.R({ location: "ai/alter/schedules" + QUERY_BUILDER(props.query) });
+    return data as { schedules: TAlterSchedule[] };
+  }
+
+  async function CAlterSchedule(props: { data: TAlterScheduleInput }) {
+    const { schedule } = await database.C({ location: "ai/alter/schedules", data: props.data });
+    return { schedule: schedule as TAlterSchedule };
+  }
+
+  async function UAlterSchedule(props: {
+    params: { id: string };
+    data: TAlterScheduleInput | { enabled: boolean };
+  }) {
+    const { schedule } = await database.U({
+      location: `ai/alter/schedules/${props.params.id}`,
+      data: props.data,
+    });
+    return { schedule: schedule as TAlterSchedule };
+  }
+
+  async function DAlterSchedule(props: { params: { id: string } }) {
+    await database.D({ location: `ai/alter/schedules/${props.params.id}` });
+    return { success: true as const };
+  }
+
+  async function CAlterScheduleRun(props: { params: { id: string }; data: { season: string } }) {
+    const { schedule } = await database.C({
+      location: `ai/alter/schedules/${props.params.id}/run`,
+      data: props.data,
+    });
+    return { schedule: schedule as TAlterSchedule };
+  }
+
   /** 외부 AI 연결(MCP)용 개인 접근 토큰 */
   async function RAlterAccessTokens() {
     const data = await database.R({ location: "ai/alter/access-tokens" });
@@ -6351,6 +6420,20 @@ export default function useAPIv2() {
     },
     AlterAuditAPI: {
       RAlterAudits,
+    },
+    AlterMemoryAPI: {
+      RAlterMemories,
+      CAlterMemory,
+      UAlterMemory,
+      DAlterMemory,
+      DAlterMemories,
+    },
+    AlterScheduleAPI: {
+      RAlterSchedules,
+      CAlterSchedule,
+      UAlterSchedule,
+      DAlterSchedule,
+      CAlterScheduleRun,
     },
 
     AlterAccessTokenAPI: {
