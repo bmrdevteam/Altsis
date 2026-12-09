@@ -73,7 +73,8 @@ export const flagsFromAcademy = (academy = {}) => ({
 });
 
 /**
- * 학원 플래그에 학기 상태를 더한다. 지난 학기(isActivated가 false)는 읽기만 한다(사용자 결정 2026-12-09).
+ * 학원 플래그에 학기 상태를 더한다. 활성화되지 않은 학기(isActivated가 false: 지난 학기, 아직 열지 않은 학기)는
+ * 읽기만 한다(사용자 결정 2026-12-09).
  * 학기를 모르면 막지 않는다.
  */
 export const flagsForTurn = (academy = {}, season = null) => ({
@@ -127,7 +128,7 @@ export const evaluateSkillAccess = ({
   if (meta.kind === "write" && flags?.seasonActive === false) {
     return deny(
       "SEASON_READ_ONLY",
-      "지난 학기에서는 Alter가 조회만 합니다. 저장·수정은 이번 학기를 고른 뒤 해 주세요.",
+      "활성화되지 않은 학기(지난 학기나 아직 열지 않은 학기)에서는 Alter가 조회만 합니다. 저장·수정은 지금 활성화된 학기를 고른 뒤 해 주세요.",
       "none"
     );
   }

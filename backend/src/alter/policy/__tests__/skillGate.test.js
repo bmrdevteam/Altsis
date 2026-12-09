@@ -212,7 +212,7 @@ describe("skill gate", () => {
       for (const name of ["create_calendar_event", "create_reminder", "remember", "update_my_calendar_event", "delete_my_calendar_event"]) {
         expect(names).not.toContain(name);
       }
-      expect(system).toContain("지난 학기");
+      expect(system).toContain("활성화되지 않은 학기");
     });
   });
 
