@@ -54,7 +54,9 @@ import Loading from "components/loading/Loading";
 import Svg from "assets/svg/Svg";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import CourseMetaInfo, { ConfirmedStatus } from "pages/courses/view/CourseMetaInfo";
-import CourseCoverImage from "pages/courses/view/CourseCoverImage";
+import CourseCoverImage, {
+  courseColorStyle,
+} from "pages/courses/view/CourseCoverImage";
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 
 type Props = {};
@@ -316,7 +318,13 @@ const CourseEnrollment = (props: Props) => {
   return !isLoading ? (
     <>
       <div className={style.section}>
-        <div className={style.course_header}>
+        <div
+          className={style.course_header}
+          style={courseColorStyle(
+            syllabusData?.coverColor || enrollmentData?.coverColor,
+            enrollmentData?.syllabus || pid || ""
+          )}
+        >
           <CourseCoverImage
             coverImage={syllabusData?.coverImage || enrollmentData?.coverImage}
             coverColor={syllabusData?.coverColor || enrollmentData?.coverColor}

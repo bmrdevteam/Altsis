@@ -9,6 +9,7 @@ import Input from "components/input/Input";
 import Textarea from "components/textarea/Textarea";
 import Svg from "assets/svg/Svg";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import adminStyle from "style/pages/admin/schools.module.scss";
 
 import {
   TBoard,
@@ -259,6 +260,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
     >
       {/* 보드 생성 권한 설정 */}
       <div
+        className={adminStyle.settingCard}
         style={{
           marginBottom: "24px",
           padding: "16px",
@@ -331,6 +333,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
 
       {/* 학교 수준 보드 알림 설정 */}
       <div
+        className={adminStyle.settingCard}
         style={{
           marginBottom: "24px",
           padding: "16px",

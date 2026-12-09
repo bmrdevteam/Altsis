@@ -11,6 +11,7 @@ import style from "style/pages/settings/settings.module.scss";
 
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import { useWebPush, isWebPushSupported } from "hooks/useWebPush";
 
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
@@ -142,6 +143,9 @@ const TYPE_GROUPS: SettingGroup[] = [
 const NotificationSettings = () => {
   const { NotificationAPI } = useAPIv2();
   const { currentSchool } = useAuth();
+  const isModernStyle = useTheme().designStyle === "modern";
+  // 새 디자인에서는 묶음마다 카드로 나누므로 묶음 사이 구분선을 그리지 않는다.
+  const sectionDivider = isModernStyle ? null : <Divider />;
   const { enableWebPush, disableWebPush, sendTestPush } = useWebPush();
 
   const [settings, setSettings] =
@@ -313,146 +317,158 @@ const NotificationSettings = () => {
           }}
         >
           유형별 설정은 앱 안 알림과 잠금화면 알림에 동일하게 적용됩니다.
-          잠금화면 알림을 켜면, 아래에서 허용한 유형이 벨 알림과 같이 잠금화면에도
-          표시됩니다.
+          잠금화면 알림을 켜면, 아래에서 허용한 유형이 벨 알림과 같이
+          잠금화면에도 표시됩니다.
           {emailFeatureEnabled
             ? " 이메일 알림은 기본으로 켜져 있으며, 아카데미가 메일로 보내는 유형만 같은 토글로 받습니다."
             : ""}
         </p>
 
         <div className={style.container_subtitle}>일반</div>
-        {renderToggleRow({
-          key: "soundEnabled",
-          label: "알림음",
-          description: "앱이 열려 있을 때 알림이 도착하면 소리로 알려줍니다",
-        })}
-        <Divider />
+        <div className={style.group}>
+          {renderToggleRow({
+            key: "soundEnabled",
+            label: "알림음",
+            description: "앱이 열려 있을 때 알림이 도착하면 소리로 알려줍니다",
+          })}
+        </div>
+        {sectionDivider}
 
         {TYPE_GROUPS.map((group) => (
           <div key={group.title}>
             <div className={style.container_subtitle}>{group.title}</div>
-            {group.items.map((item, idx) => (
-              <div key={item.key}>
-                {renderToggleRow(item)}
-                {idx < group.items.length - 1 && <Divider />}
-              </div>
-            ))}
-            <Divider />
+            <div className={style.group}>
+              {group.items.map((item, idx) => (
+                <div key={item.key}>
+                  {renderToggleRow(item)}
+                  {idx < group.items.length - 1 && <Divider />}
+                </div>
+              ))}
+            </div>
+            {sectionDivider}
           </div>
         ))}
 
         <div className={style.container_subtitle}>리마인더 기본값</div>
-        <div className={style.setting_item}>
-          <div className={style.info}>
-            <label className={style.label}>기본 리마인더 시간</label>
-            <span className={style.description}>
-              캘린더 일정의 기본 리마인더 알림 시간을 설정합니다
-            </span>
-          </div>
-          <div className={`${style.controls} ${style.controls_centered}`}>
-            <Select
-              options={REMINDER_TIME_OPTIONS}
-              defaultSelectedValue={String(settings.eventReminderDefault ?? 15)}
-              onChange={(val: string) => {
-                updateSetting("eventReminderDefault", parseInt(val, 10));
-              }}
-              appearence="flat"
-            />
+        <div className={style.group}>
+          <div className={style.setting_item}>
+            <div className={style.info}>
+              <label className={style.label}>기본 리마인더 시간</label>
+              <span className={style.description}>
+                캘린더 일정의 기본 리마인더 알림 시간을 설정합니다
+              </span>
+            </div>
+            <div className={`${style.controls} ${style.controls_centered}`}>
+              <Select
+                options={REMINDER_TIME_OPTIONS}
+                defaultSelectedValue={String(
+                  settings.eventReminderDefault ?? 15
+                )}
+                onChange={(val: string) => {
+                  updateSetting("eventReminderDefault", parseInt(val, 10));
+                }}
+                appearence="flat"
+              />
+            </div>
           </div>
         </div>
-        <Divider />
+        {sectionDivider}
 
         <div className={style.container_subtitle}>잠금화면 (Web Push)</div>
-        <div className={style.setting_item}>
-          <div className={style.info}>
-            <label className={style.label}>잠금화면 알림</label>
-            <span className={style.description}>
-              켠 경우, 위에서 허용한 알림 유형이 앱 안과 동일하게 잠금화면에도
-              표시됩니다.
-              {!pushSupported &&
-                " (이 브라우저는 미지원이거나, iOS는 홈 화면 추가가 필요합니다.)"}
-            </span>
-          </div>
-          <div className={style.controls}>
-            <ToggleSwitch
-              key={`webPush-${settings.webPushEnabled}`}
-              defaultChecked={Boolean(settings.webPushEnabled)}
-              disabled={pushBusy || !pushSupported}
-              onChange={handleWebPushToggle}
-            />
-          </div>
-        </div>
-        {settings.webPushEnabled && pushSupported && (
-          <>
-            <Divider />
-            <div className={style.setting_item}>
-              <div className={style.info}>
-                <label className={style.label}>테스트 알림</label>
-                <span className={style.description}>
-                  이 기기로 잠금화면 알림이 오는지 바로 확인할 수 있습니다.
-                </span>
-              </div>
-              <div className={style.controls}>
-                <button
-                  type="button"
-                  disabled={testBusy}
-                  aria-busy={testBusy}
-                  onClick={handleTestPush}
-                  className={style.test_push_button}
-                >
-                  {testBusy ? "전송 중…" : "테스트 보내기"}
-                </button>
-              </div>
+        <div className={style.group}>
+          <div className={style.setting_item}>
+            <div className={style.info}>
+              <label className={style.label}>잠금화면 알림</label>
+              <span className={style.description}>
+                켠 경우, 위에서 허용한 알림 유형이 앱 안과 동일하게 잠금화면에도
+                표시됩니다.
+                {!pushSupported &&
+                  " (이 브라우저는 미지원이거나, iOS는 홈 화면 추가가 필요합니다.)"}
+              </span>
             </div>
-          </>
-        )}
+            <div className={style.controls}>
+              <ToggleSwitch
+                key={`webPush-${settings.webPushEnabled}`}
+                defaultChecked={Boolean(settings.webPushEnabled)}
+                disabled={pushBusy || !pushSupported}
+                onChange={handleWebPushToggle}
+              />
+            </div>
+          </div>
+          {settings.webPushEnabled && pushSupported && (
+            <>
+              <Divider />
+              <div className={style.setting_item}>
+                <div className={style.info}>
+                  <label className={style.label}>테스트 알림</label>
+                  <span className={style.description}>
+                    이 기기로 잠금화면 알림이 오는지 바로 확인할 수 있습니다.
+                  </span>
+                </div>
+                <div className={style.controls}>
+                  <button
+                    type="button"
+                    disabled={testBusy}
+                    aria-busy={testBusy}
+                    onClick={handleTestPush}
+                    className={style.test_push_button}
+                  >
+                    {testBusy ? "전송 중…" : "테스트 보내기"}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
         {emailFeatureEnabled && (
           <>
-            <Divider />
+            {sectionDivider}
             <div className={style.container_subtitle}>이메일</div>
-            <div className={style.setting_item}>
-              <div className={style.info}>
-                <label className={style.label}>이메일 알림</label>
-                <span className={style.description}>
-                  프로필 이메일 또는 Google 메일로 받습니다. 어떤 유형이 메일로
-                  가는지는 아카데미 관리자가 정합니다. 위에서 끈 유형은 메일도
-                  가지 않습니다.
-                </span>
-              </div>
-              <div className={style.controls}>
-                <ToggleSwitch
-                  key={`email-${settings.emailEnabled}`}
-                  defaultChecked={Boolean(settings.emailEnabled)}
-                  onChange={(checked: boolean) => {
-                    updateSetting("emailEnabled", checked);
-                  }}
-                />
-              </div>
-            </div>
-            {settings.emailEnabled && (
-              <>
-                <Divider />
-                <div className={style.setting_item}>
-                  <div className={style.info}>
-                    <label className={style.label}>테스트 메일</label>
-                    <span className={style.description}>
-                      내 주소로 테스트 메일이 오는지 바로 확인할 수 있습니다.
-                    </span>
-                  </div>
-                  <div className={style.controls}>
-                    <button
-                      type="button"
-                      disabled={emailTestBusy}
-                      aria-busy={emailTestBusy}
-                      onClick={handleTestEmail}
-                      className={style.test_push_button}
-                    >
-                      {emailTestBusy ? "전송 중…" : "테스트 보내기"}
-                    </button>
-                  </div>
+            <div className={style.group}>
+              <div className={style.setting_item}>
+                <div className={style.info}>
+                  <label className={style.label}>이메일 알림</label>
+                  <span className={style.description}>
+                    프로필 이메일 또는 Google 메일로 받습니다. 어떤 유형이
+                    메일로 가는지는 아카데미 관리자가 정합니다. 위에서 끈 유형은
+                    메일도 가지 않습니다.
+                  </span>
                 </div>
-              </>
-            )}
+                <div className={style.controls}>
+                  <ToggleSwitch
+                    key={`email-${settings.emailEnabled}`}
+                    defaultChecked={Boolean(settings.emailEnabled)}
+                    onChange={(checked: boolean) => {
+                      updateSetting("emailEnabled", checked);
+                    }}
+                  />
+                </div>
+              </div>
+              {settings.emailEnabled && (
+                <>
+                  <Divider />
+                  <div className={style.setting_item}>
+                    <div className={style.info}>
+                      <label className={style.label}>테스트 메일</label>
+                      <span className={style.description}>
+                        내 주소로 테스트 메일이 오는지 바로 확인할 수 있습니다.
+                      </span>
+                    </div>
+                    <div className={style.controls}>
+                      <button
+                        type="button"
+                        disabled={emailTestBusy}
+                        aria-busy={emailTestBusy}
+                        onClick={handleTestEmail}
+                        className={style.test_push_button}
+                      >
+                        {emailTestBusy ? "전송 중…" : "테스트 보내기"}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </>
         )}
       </div>

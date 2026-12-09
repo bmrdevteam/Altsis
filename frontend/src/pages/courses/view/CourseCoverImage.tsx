@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { CSSProperties, useState } from "react";
 import ImageLightbox from "layout/navbar/ImageLightbox";
 import style from "./courseCoverImage.module.scss";
 
@@ -28,6 +28,22 @@ function getColorFromId(id: string): string {
   return fallbackColors[Math.abs(hash) % fallbackColors.length];
 }
 
+/** 수업 색: 지정한 표지 색, 없으면 수업 id로 정한 기본 색 */
+export function getCourseColor(
+  coverColor: string | undefined,
+  id: string,
+): string {
+  return coverColor || getColorFromId(id);
+}
+
+/** 수업 머리 띠가 쓰는 CSS 변수 --course-color */
+export function courseColorStyle(
+  coverColor: string | undefined,
+  id: string,
+): CSSProperties {
+  return { "--course-color": getCourseColor(coverColor, id) } as CSSProperties;
+}
+
 function getInitials(title: string): string {
   return title.trim().substring(0, 2);
 }
@@ -42,7 +58,7 @@ const CourseCoverImage = ({
   const [imgError, setImgError] = useState(false);
 
   const showPlaceholder = !coverImage || imgError;
-  const placeholderBg = coverColor || getColorFromId(syllabusId);
+  const placeholderBg = getCourseColor(coverColor, syllabusId);
 
   return (
     <>

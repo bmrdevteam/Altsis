@@ -6,19 +6,32 @@ import {
   CANVAS_HTML_STARTER,
   CANVAS_IFRAME_SANDBOX,
   CANVAS_MAX_BYTES,
+  CANVAS_MIN_HEIGHT,
+  DEFAULT_CANVAS_HEIGHT,
+  effectiveCanvasHeight,
+  injectCanvasErrorReporter,
+  CANVAS_ERROR_MESSAGE,
+  CANVAS_MAX_REPORTS,
+  parseCanvasReport,
+  minimalTextChange,
+  parseFenceHeight,
+  parseFenceLanguage,
+  serializeCodeEmbed,
+  repairCanvasMarkdown,
+  injectCanvasSizeReporter,
+  parseCanvasFrameSignal,
+  CANVAS_HEIGHT_AUTO,
+  canvasRestoreScrollMessage,
   emptyCanvasPayload,
   flattenCanvasToHtml,
   isCompleteHtmlDocument,
   isLegacyHtmlApp,
   parseCanvasContent,
-  parseFenceLanguage,
   payloadFromAttrs,
   preserveInteractiveFences,
-  repairCanvasMarkdown,
   restoreInteractiveFences,
   serializeCanvasFence,
   serializeCanvasPayload,
-  serializeCodeEmbed,
   shouldSerializeAsCanvas,
   srcDocFromCodeAttrs,
   titleFromHtml,
@@ -380,5 +393,304 @@ describe("canvasModel", () => {
     const next = applyCanvasTitle(CANVAS_HTML_STARTER, "타이머");
     expect(titleFromHtml(next)).toBe("타이머");
     expect(applyCanvasTitle(next, "").includes("<title></title>")).toBe(true);
+  });
+});
+
+describe("effectiveCanvasHeight", () => {
+  it("0·누락(예전 자동)은 기본 높이로 그린다", () => {
+    expect(effectiveCanvasHeight(0)).toBe(DEFAULT_CANVAS_HEIGHT);
+    expect(effectiveCanvasHeight(undefined)).toBe(DEFAULT_CANVAS_HEIGHT);
+    expect(effectiveCanvasHeight(null)).toBe(DEFAULT_CANVAS_HEIGHT);
+  });
+
+  it("최소 높이보다 작으면 최소 높이로 올린다", () => {
+    expect(effectiveCanvasHeight(50)).toBe(CANVAS_MIN_HEIGHT);
+  });
+
+  it("정상 높이는 그대로 쓴다", () => {
+    expect(effectiveCanvasHeight(700)).toBe(700);
+  });
+});
+
+describe("injectCanvasErrorReporter", () => {
+  const doc = `<!DOCTYPE html>\n<html>\n<head>\n<title>t</title>\n</head>\n<body><script>x()</script></body>\n</html>`;
+
+  it("<head> 바로 뒤, 사용자 스크립트보다 앞에 넣는다", () => {
+    const out = injectCanvasErrorReporter(doc);
+    const reporter = out.indexOf(CANVAS_ERROR_MESSAGE);
+    expect(reporter).toBeGreaterThan(out.indexOf("<head>"));
+    expect(reporter).toBeLessThan(out.indexOf("x()"));
+  });
+
+  it("줄 수를 바꾸지 않아 오류 줄 번호가 그대로다", () => {
+    const out = injectCanvasErrorReporter(doc);
+    expect(out.split("\n").length).toBe(doc.split("\n").length);
+  });
+
+  it("<!DOCTYPE>보다 앞에 넣지 않는다 (호환 모드 방지)", () => {
+    const out = injectCanvasErrorReporter("<!DOCTYPE html><p>hi</p>");
+    expect(out.startsWith("<!DOCTYPE html>")).toBe(true);
+    expect(out).toContain(CANVAS_ERROR_MESSAGE);
+  });
+
+  it("조각 HTML이면 맨 앞에 넣는다", () => {
+    const out = injectCanvasErrorReporter("<p>hi</p>");
+    expect(out.endsWith("<p>hi</p>")).toBe(true);
+    expect(out.startsWith("<script>")).toBe(true);
+  });
+});
+
+/** 끼워 넣은 스크립트 본문을 가짜 parent·console·window로 실행한다. */
+function runReporter() {
+  const out = injectCanvasErrorReporter("<p></p>");
+  const body = out.slice("<script>".length, out.indexOf("</script>"));
+  const posted: Record<string, unknown>[] = [];
+  const original = jest.fn();
+  const fakeConsole: Record<string, unknown> = {
+    log: original,
+    info: original,
+    warn: original,
+    error: original,
+    debug: original,
+  };
+  const listeners: Record<string, (e: unknown) => void> = {};
+  const fakeWindow = {
+    scrollX: 0,
+    scrollY: 0,
+    scrollTo: jest.fn(),
+    addEventListener: (name: string, fn: (e: unknown) => void) => {
+      listeners[name] = fn;
+    },
+  };
+  const frames: Array<() => void> = [];
+  const later = (fn: () => void) => frames.push(fn);
+  const fakeParent = { postMessage: (d: Record<string, unknown>) => posted.push(d) };
+  // eslint-disable-next-line no-new-func
+  new Function("parent", "console", "window", "setTimeout", body)(
+    fakeParent,
+    fakeConsole,
+    fakeWindow,
+    later
+  );
+  const flushFrames = () => frames.splice(0).forEach((fn) => fn());
+  return {
+    posted,
+    console: fakeConsole as Record<string, (...a: unknown[]) => void>,
+    original,
+    listeners,
+    window: fakeWindow,
+    parent: fakeParent,
+    flushFrames,
+  };
+}
+
+describe("미리보기 보고 스크립트", () => {
+  it("console 출력을 글자로 바꿔 보내고 원래 console도 부른다", () => {
+    const r = runReporter();
+    r.console.log("점수", 3, { a: [1] }, undefined, null);
+    r.console.warn(new Error("앗"));
+    expect(r.posted).toEqual([
+      { type: CANVAS_ERROR_MESSAGE, kind: "console", level: "log", message: '점수 3 {"a":[1]} undefined null' },
+      { type: CANVAS_ERROR_MESSAGE, kind: "console", level: "warn", message: "Error: 앗" },
+    ]);
+    expect(r.original).toHaveBeenCalledTimes(2);
+  });
+
+  it("순환 참조 객체도 멈추지 않고 보낸다", () => {
+    const r = runReporter();
+    const loop: Record<string, unknown> = {};
+    loop.self = loop;
+    r.console.log(loop);
+    expect(r.posted[0].message).toBe("[object Object]");
+  });
+
+  it("잡히지 않은 오류는 kind error와 줄 번호로 보낸다", () => {
+    const r = runReporter();
+    r.listeners.error({ message: "x is not defined", lineno: 8 });
+    expect(r.posted[0]).toEqual({
+      type: CANVAS_ERROR_MESSAGE,
+      kind: "error",
+      level: "error",
+      message: "x is not defined",
+      line: 8,
+    });
+  });
+
+  it(`한 번 실행에 ${CANVAS_MAX_REPORTS}개까지만 보내고, 넘치면 안내를 한 번 보낸다`, () => {
+    const r = runReporter();
+    for (let i = 0; i < CANVAS_MAX_REPORTS + 50; i += 1) r.console.log(i);
+    expect(r.posted).toHaveLength(CANVAS_MAX_REPORTS + 1);
+    expect(r.posted[CANVAS_MAX_REPORTS]).toMatchObject({ level: "warn" });
+    expect(String(r.posted[CANVAS_MAX_REPORTS].message)).toContain("너무 많아");
+  });
+});
+
+describe("미리보기 스크롤 지키기 (보고 스크립트)", () => {
+  it("스크롤은 잠깐(80ms)에 한 번만 위치를 알리고, 출력 개수 제한에 넣지 않는다", () => {
+    const r = runReporter();
+    r.window.scrollY = 120;
+    r.listeners.scroll({});
+    r.listeners.scroll({});
+    r.flushFrames();
+    expect(r.posted).toEqual([{ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: 0, y: 120 }]);
+    for (let i = 0; i < CANVAS_MAX_REPORTS + 5; i += 1) r.console.log(i);
+    r.window.scrollY = 300;
+    r.listeners.scroll({});
+    r.flushFrames();
+    expect(r.posted[r.posted.length - 1]).toMatchObject({ kind: "scroll", y: 300 });
+  });
+
+  it("다시 로드되기 직전(pagehide)에도 지금 위치를 알린다", () => {
+    const r = runReporter();
+    r.window.scrollY = 77;
+    r.listeners.pagehide({});
+    expect(r.posted).toEqual([{ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: 0, y: 77 }]);
+  });
+
+  it("로드가 끝나면 ready를 보낸다", () => {
+    const r = runReporter();
+    r.listeners.load({});
+    expect(r.posted).toEqual([{ type: CANVAS_ERROR_MESSAGE, kind: "ready" }]);
+  });
+
+  it("부모가 보낸 restore로만 스크롤을 옮긴다", () => {
+    const r = runReporter();
+    r.listeners.message({ source: {}, data: canvasRestoreScrollMessage(0, 400) });
+    r.listeners.message({ source: r.parent, data: { type: "other", kind: "restore", y: 400 } });
+    expect(r.window.scrollTo).not.toHaveBeenCalled();
+    r.listeners.message({ source: r.parent, data: canvasRestoreScrollMessage(10, 400) });
+    expect(r.window.scrollTo).toHaveBeenCalledWith(10, 400);
+    r.flushFrames(); // 레이아웃이 늦게 잡히는 경우를 위해 잠시 뒤 한 번 더
+    expect(r.window.scrollTo).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("parseCanvasFrameSignal", () => {
+  it("scroll·ready만 받고 나머지는 null", () => {
+    expect(parseCanvasFrameSignal({ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: 5, y: "40" })).toEqual({
+      kind: "scroll",
+      x: 5,
+      y: 40,
+    });
+    expect(parseCanvasFrameSignal({ type: CANVAS_ERROR_MESSAGE, kind: "ready" })).toEqual({ kind: "ready" });
+    expect(parseCanvasFrameSignal({ type: CANVAS_ERROR_MESSAGE, kind: "console", message: "x" })).toBeNull();
+    expect(parseCanvasFrameSignal({ type: "other", kind: "ready" })).toBeNull();
+  });
+
+  it("이상한 좌표는 0으로", () => {
+    expect(parseCanvasFrameSignal({ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: "abc", y: -3 })).toEqual({
+      kind: "scroll",
+      x: 0,
+      y: 0,
+    });
+  });
+
+  it("스크롤·준비 신호는 콘솔 출력으로 보지 않는다", () => {
+    expect(parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: 0, y: 1 })).toBeNull();
+    expect(parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, kind: "ready" })).toBeNull();
+  });
+});
+
+describe("parseCanvasReport", () => {
+  it("다른 메시지는 무시한다", () => {
+    expect(parseCanvasReport(null)).toBeNull();
+    expect(parseCanvasReport("hi")).toBeNull();
+    expect(parseCanvasReport({ type: "other", message: "x" })).toBeNull();
+  });
+
+  it("console 출력은 그대로, 오류는 줄 번호를 붙인다", () => {
+    expect(
+      parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, kind: "console", level: "info", message: "안녕" })
+    ).toEqual({ kind: "console", level: "info", text: "안녕" });
+    expect(
+      parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, kind: "error", level: "error", message: "boom", line: 3 })
+    ).toEqual({ kind: "error", level: "error", text: "boom · 3번째 줄" });
+  });
+
+  it("kind가 없는 예전 형식은 오류로 본다", () => {
+    expect(parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, message: "boom" })).toEqual({
+      kind: "error",
+      level: "error",
+      text: "boom",
+    });
+  });
+
+  it("모르는 level은 error로, 너무 긴 글은 자른다", () => {
+    const r = parseCanvasReport({
+      type: CANVAS_ERROR_MESSAGE,
+      kind: "console",
+      level: "trace",
+      message: "a".repeat(5000),
+    })!;
+    expect(r.level).toBe("error");
+    expect(r.text.length).toBe(2001);
+  });
+});
+
+describe("minimalTextChange", () => {
+  const apply = (before: string, c: { from: number; to: number; insert: string }) =>
+    before.slice(0, c.from) + c.insert + before.slice(c.to);
+
+  it.each([
+    ["<title>타이머</title><p>x</p>", "<title>수업 타이머</title><p>x</p>"],
+    ["abc", "abc"],
+    ["", "새 글"],
+    ["지울 글", ""],
+    ["aaaa", "aa"],
+    ["aa", "aaaa"],
+    ["시작 가운데 끝", "시작 끝"],
+  ])("%j → %j 를 정확히 만든다", (before, after) => {
+    expect(apply(before, minimalTextChange(before, after))).toBe(after);
+  });
+
+  it("제목만 바뀌면 제목 안쪽만 바꾼다(뒤쪽 커서 위치가 따라 움직이도록)", () => {
+    const c = minimalTextChange("<title>타이머</title><p>x</p>", "<title>수업 타이머</title><p>x</p>");
+    expect(c).toEqual({ from: 7, to: 7, insert: "수업 " });
+  });
+});
+
+describe("내용에 맞춤 높이(:auto)", () => {
+  it("펜스 높이 표기를 저장값으로 읽는다", () => {
+    expect(parseFenceHeight("auto")).toBe(CANVAS_HEIGHT_AUTO);
+    expect(parseFenceHeight("300")).toBe(300);
+    expect(parseFenceHeight(undefined)).toBe(0);
+    expect(parseFenceLanguage("language-html-app:auto")).toEqual({
+      kind: "html-app",
+      height: CANVAS_HEIGHT_AUTO,
+    });
+  });
+
+  it("html-app:auto로 저장하고 다시 읽어도 그대로다", () => {
+    const md = serializeCodeEmbed({ v: 1, html: "<p>a</p>", css: "", javascript: "" }, CANVAS_HEIGHT_AUTO);
+    expect(md.startsWith("```html-app:auto\n")).toBe(true);
+    expect(repairCanvasMarkdown(md)).toBe(md);
+  });
+
+  it("높이 보고 스크립트는 <head> 안에 들어가고 size 신호를 읽는다", () => {
+    const out = injectCanvasSizeReporter("<!DOCTYPE html><html><head><title>t</title></head><body></body></html>");
+    expect(out).toMatch(/<head><script>.*ResizeObserver.*<\/script><title>/);
+    expect(parseCanvasFrameSignal({ type: "altsis-canvas-error", kind: "size", h: 420 })).toEqual({ kind: "size", h: 420 });
+    expect(parseCanvasFrameSignal({ type: "altsis-canvas-error", kind: "size", h: -3 })).toBeNull();
+    expect(parseCanvasReport({ type: "altsis-canvas-error", kind: "size", h: 420 })).toBeNull();
+  });
+});
+
+describe("외부 통신 알림", () => {
+  it("network 보고는 콘솔 줄(통신)로 읽는다", () => {
+    expect(
+      parseCanvasReport({
+        type: "altsis-canvas-error",
+        kind: "network",
+        level: "network",
+        message: "fetch GET https://example.com/a",
+      })
+    ).toEqual({ kind: "console", level: "network", text: "fetch GET https://example.com/a" });
+  });
+
+  it("보고 스크립트에 통신 감시가 들어 있다(막지는 않음)", () => {
+    const out = injectCanvasErrorReporter("<html><head></head><body></body></html>");
+    expect(out).toContain('kind:"network"');
+    expect(out).toContain("PerformanceObserver");
+    expect(out).not.toMatch(/Content-Security-Policy/i);
   });
 });

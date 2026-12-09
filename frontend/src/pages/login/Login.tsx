@@ -188,6 +188,7 @@ const Login = () => {
     <>
       <div className={style.section}>
         <div className={style.container}>
+          <div className={style.eyebrow}>Altsis</div>
           <div className={style.title}>{academyName}</div>
           <div
             style={{ display: "flex", gap: "12px", flexDirection: "column" }}

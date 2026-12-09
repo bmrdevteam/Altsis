@@ -121,3 +121,57 @@
     }
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 학교 관리 ───
+ * 머리를 진한 띠로 바꾸고, 회색 설정 상자를 흰 카드로 맞춘다.
+ * 설정 상자는 인라인 배경을 쓰므로 !important로 덮는다. */
+:global(:root[data-style="modern"]) {
+  .section {
+    .hero {
+      margin-bottom: 16px;
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: var(--hero-bg);
+      color: var(--hero-text);
+    }
+
+    .heroEyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--hero-subtext);
+    }
+
+    .heroTitle {
+      margin-top: 4px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--hero-text);
+    }
+
+    .heroMeta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .heroChip {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--hero-cell);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--hero-text);
+    }
+  }
+
+  .settingCard {
+    border-radius: var(--card-radius) !important;
+    background: var(--card-bg) !important;
+  }
+
+  .settingCardHeader {
+    background: var(--table-header-bg) !important;
+  }
+}

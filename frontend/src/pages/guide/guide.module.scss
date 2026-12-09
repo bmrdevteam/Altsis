@@ -150,3 +150,119 @@
     border-bottom: var(--border-default);
   }
 }
+
+/* 새 디자인 스타일(베타): 목차를 설정 화면 왼쪽 메뉴와 맞춘다 */
+:global(:root[data-style="modern"]) {
+  .toc {
+    background-color: var(--background-color);
+  }
+
+  .toc_home,
+  .toc_section_btn,
+  .toc_item {
+    border-radius: 10px;
+
+    &:hover {
+      background-color: var(--row-hover-bg, var(--component-hover-color));
+    }
+  }
+
+  .toc_home_active,
+  .toc_active,
+  .toc_active:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--primary-color) 10%,
+      var(--background-color)
+    );
+    color: var(--primary-color);
+  }
+
+  .body {
+    padding: 28px 40px 56px;
+
+    /* 읽기 폭: 한 줄이 너무 길어지지 않게 */
+    > * {
+      max-width: 820px;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    h1 {
+      font-size: 28px;
+    }
+
+    h2 {
+      margin-top: 36px;
+      font-size: 20px;
+    }
+
+    h3 {
+      margin-top: 24px;
+    }
+
+    hr {
+      height: 1px;
+      margin: 32px 0;
+    }
+
+    pre {
+      background-color: color-mix(
+        in srgb,
+        var(--accent-1) 4%,
+        var(--background-color)
+      );
+      border: 1px solid var(--border-default-color);
+      border-radius: 10px;
+    }
+
+    blockquote {
+      border-left-color: var(--primary-color);
+    }
+
+    /* 표: 가로줄만, 바깥은 둥근 테두리 하나 */
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border: 1px solid var(--border-default-color);
+      border-radius: 10px;
+      overflow: hidden;
+
+      th,
+      td {
+        padding: 9px 12px;
+        border: none;
+        border-bottom: 1px solid var(--border-default-color);
+        text-align: left;
+        line-height: 1.55;
+        word-break: keep-all;
+        overflow-wrap: break-word;
+      }
+
+      th {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent-2);
+        white-space: nowrap;
+        background-color: color-mix(
+          in srgb,
+          var(--primary-color) 5%,
+          var(--background-color)
+        );
+      }
+
+      td:first-child {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      tr:nth-child(2n) {
+        background-color: transparent;
+      }
+    }
+  }
+}

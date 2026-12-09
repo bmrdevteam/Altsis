@@ -12,12 +12,16 @@ import BoardDMPanel from "./BoardDMPanel";
 import MemberInvitePicker from "./MemberInvitePicker";
 import { getMyAltBoardRole } from "./formAccess";
 import { isSchoolManager } from "utils/schoolManager";
+import { useTheme } from "contexts/themeContext";
 import style from "./boardChatContainer.module.scss";
 
 type Props = {
   board: TBoard;
   onNewMessage?: () => void;
 };
+
+/** 이 너비 이상이면 목록을 서랍 대신 왼쪽 열로 */
+const DOCK_MIN_WIDTH = 900;
 
 const BoardChatContainer = ({ board, onNewMessage }: Props) => {
   const { currentUser, currentRegistration, currentSeason } = useAuth();
@@ -44,6 +48,26 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
   const [dmRoomId, setDmRoomId] = useState<string | null>(null);
   const [dmPartner, setDmPartner] = useState<TMemberUser | null>(null);
   const [navOpen, setNavOpen] = useState(false);
+
+  // 모던 + 넓은 화면: 방·멤버 목록을 왼쪽 열로 항상 표시
+  const { designStyle } = useTheme();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isWide, setIsWide] = useState(false);
+  const docked = designStyle === "modern" && isWide;
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => setIsWide(el.clientWidth >= DOCK_MIN_WIDTH);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (docked) setNavOpen(false);
+  }, [docked]);
 
   const schoolRole = currentRegistration?.role || null;
   const myRole = getMyAltBoardRole(board, currentUser, schoolRole);
@@ -257,8 +281,26 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
     (m) => m.user !== currentUser?._id
   );
 
+  const sidebarProps = {
+    members,
+    board,
+    rooms,
+    selectedRoomId,
+    chatMode,
+    selectedDMUserId: dmPartner?.user,
+    canManageRooms,
+    onSelectRoom: handleSelectRoom,
+    onCreateRoom: openCreateModal,
+    onDMClick: handleDMClick,
+  };
+  const openNav = docked ? undefined : () => setNavOpen(true);
+
   return (
-    <div className={style.container}>
+    <div
+      ref={containerRef}
+      className={`${style.container} ${docked ? style.container_docked : ""}`}
+    >
+      {docked && <BoardChatMemberSidebar {...sidebarProps} docked />}
       <div className={style.chat_area}>
         {chatMode === "dm" && dmPartner ? (
           <BoardDMPanel
@@ -267,7 +309,7 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
             partnerName={dmPartner.userName}
             socket={socket}
             onBack={handleDMBack}
-            onOpenNav={() => setNavOpen(true)}
+            onOpenNav={openNav}
             onRoomCreated={(roomId) => setDmRoomId(roomId)}
           />
         ) : selectedRoomId && selectedRoom ? (
@@ -284,7 +326,7 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
             boardMembers={members}
             canManageMembers={canManageRooms}
             socket={socket}
-            onOpenNav={() => setNavOpen(true)}
+            onOpenNav={openNav}
             onNewMessage={onNewMessage}
             onRoomUpdated={handleRoomUpdated}
             onRoomRead={() =>
@@ -315,19 +357,7 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
           onClick={closeNav}
           role="presentation"
         >
-          <BoardChatMemberSidebar
-            members={members}
-            board={board}
-            rooms={rooms}
-            selectedRoomId={selectedRoomId}
-            chatMode={chatMode}
-            selectedDMUserId={dmPartner?.user}
-            canManageRooms={canManageRooms}
-            onSelectRoom={handleSelectRoom}
-            onCreateRoom={openCreateModal}
-            onDMClick={handleDMClick}
-            onClose={closeNav}
-          />
+          <BoardChatMemberSidebar {...sidebarProps} onClose={closeNav} />
         </div>
       )}
 

@@ -25,3 +25,8 @@ export const isDeadlineUrgent = (closeAt?: string | null): boolean => {
   const ms = new Date(closeAt).getTime() - Date.now();
   return ms > 0 && ms < 24 * 60 * 60 * 1000;
 };
+
+/** 마감이 24시간 안으로 남은 항목 수 (요약 숫자용) */
+export const countDeadlineUrgent = (
+  closeAts: ReadonlyArray<string | null | undefined>
+): number => closeAts.filter((closeAt) => isDeadlineUrgent(closeAt)).length;

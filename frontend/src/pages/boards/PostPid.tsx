@@ -36,6 +36,9 @@ import { printArea } from "utils/printArea";
 import UserListPopup from "./popup/UserListPopup";
 import SurveyViewPopup from "./survey/SurveyViewPopup";
 import surveyStyle from "./survey/survey.module.scss";
+import splitStyle from "./altBoard/docsSplit.module.scss";
+import DocsMenu, { TDocsMenuItem } from "./altBoard/DocsMenu";
+import { formatPermissionRead } from "./altBoard/docsFormat";
 
 export type PostPidProps = {
   /** 라우트 대신 탭 내부에서 쓸 때 */
@@ -44,6 +47,12 @@ export type PostPidProps = {
   embedded?: boolean;
   onBack?: () => void;
   onEdit?: (postId: string) => void;
+  /** "split": 문서 탭 새 디자인 — 왼쪽 목록 옆 본문 칸 */
+  variant?: "page" | "split";
+  /** 고정·비공개·삭제처럼 목록에 보이는 내용이 바뀌었을 때 */
+  onChanged?: () => void;
+  /** 넘기면 ⋯ 메뉴에 ‘복제’가 생긴다 */
+  onDuplicate?: (postId: string) => void;
 };
 
 const PostPid = ({
@@ -52,7 +61,11 @@ const PostPid = ({
   embedded = false,
   onBack,
   onEdit,
+  variant = "page",
+  onChanged,
+  onDuplicate,
 }: PostPidProps = {}) => {
+  const isSplit = variant === "split";
   const navigate = useAppNavigate();
   const params = useParams<{ boardId: string; postId: string }>();
   const boardId = boardIdProp ?? params.boardId;
@@ -346,6 +359,7 @@ const PostPid = ({
       setPost((prev) =>
         prev ? { ...prev, isDraft: updated?.isDraft ?? true } : prev
       );
+      onChanged?.();
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -360,6 +374,7 @@ const PostPid = ({
         data: { isPinned: !post.isPinned },
       });
       setIsLoading(true);
+      onChanged?.();
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -435,7 +450,24 @@ const PostPid = ({
     setEditingCommentContent("");
   };
 
+  const downloadMarkdown = () => {
+    if (!post) return;
+    const raw = (post as any)._rawContent || post.content || "";
+    const blob = new Blob([raw], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(post.title || "document").replace(/[/\\?%*:|"<>]/g, "_")}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (!post) {
+    if (isSplit) {
+      return <div className={splitStyle.paneLoading}>불러오는 중...</div>;
+    }
     return (
       <div className={style.section}>
         <p>게시글을 불러오는 중...</p>
@@ -443,127 +475,174 @@ const PostPid = ({
     );
   }
 
+  const moreItems: TDocsMenuItem[] = [
+    {
+      label: "인쇄 / 미리보기",
+      icon: "print",
+      onSelect: () => printArea(contentPrintRef.current),
+    },
+    { label: ".md 다운로드", icon: "download", onSelect: downloadMarkdown },
+  ];
+  if (canEdit && onDuplicate && postId) {
+    moreItems.push({
+      label: "복제",
+      icon: "copy",
+      onSelect: () => onDuplicate(postId),
+    });
+  }
+  if (canEdit && isManager) {
+    moreItems.push({
+      label: post.isPinned ? "공지 고정 풀기" : "공지로 고정",
+      icon: post.isPinned ? "pinOff" : "pin",
+      onSelect: handlePin,
+    });
+  }
+  if (canEdit) {
+    moreItems.push(
+      post.isDraft
+        ? { label: "삭제", icon: "trash", danger: true, onSelect: handleDelete }
+        : { label: "비공개로", icon: "archive", onSelect: handleSetDraft }
+    );
+  }
+
+  const splitHeader = (
+    <header className={splitStyle.docHead}>
+      <div className={splitStyle.docHeadMain}>
+        <h2 className={splitStyle.docTitle}>
+          {post.isPinned && <span className={splitStyle.tagPin}>공지</span>}
+          {post.title || "제목 없음"}
+        </h2>
+        <div className={splitStyle.docMeta}>
+          <span
+            className={splitStyle.avatar}
+            style={
+              post.authorProfile
+                ? { backgroundImage: `url(${post.authorProfile})` }
+                : undefined
+            }
+            aria-hidden
+          >
+            {!post.authorProfile && post.authorName?.charAt(0)}
+          </span>
+          <span className={splitStyle.docAuthor}>{post.authorName}</span>
+          {post.authorId && (
+            <span className={splitStyle.docFaint}>{post.authorId}</span>
+          )}
+          <span className={splitStyle.docFaint}>·</span>
+          <span>{formatDate(post.createdAt)}</span>
+          <button
+            type="button"
+            className={`${splitStyle.pill} ${
+              post.isDraft ? splitStyle.pillDraft : ""
+            }`}
+            title="열람 대상 보기"
+            onClick={() => setShowReadersPopup(true)}
+          >
+            {post.isDraft ? "비공개" : "공개"} · {formatPermissionRead(post)}
+          </button>
+        </div>
+      </div>
+      <div className={splitStyle.docActions}>
+        {canEdit && (
+          <button
+            type="button"
+            className={splitStyle.secondaryBtn}
+            onClick={goEdit}
+          >
+            <Svg type="edit" width="15px" height="15px" />
+            수정
+          </button>
+        )}
+        <DocsMenu label="더 보기" items={moreItems} />
+      </div>
+    </header>
+  );
+
   return (
     <>
-      <div className={style.section}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            marginBottom: "16px",
-          }}
-        >
-          <div
-            style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
-            onClick={goDocsList}
-          >
-            <Svg type="chevronLeft" width="24px" height="24px" />
-          </div>
-          <div className={style.title} style={{ margin: 0 }}>
-            {post.isPinned && (
-              <span style={{ color: "var(--accent-1)" }}>[공지] </span>
-            )}
-            {post.title}
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "12px 0",
-            borderBottom: "var(--border-default)",
-            marginBottom: "24px",
-            color: "var(--text-color-2)",
-            fontSize: "14px",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center" }}>
+      <div className={isSplit ? splitStyle.doc : style.section}>
+        {isSplit ? (
+          splitHeader
+        ) : (
+          <>
             <div
               style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "50%",
-                backgroundColor: "var(--background-color-2)",
-                backgroundImage: post.authorProfile
-                  ? `url(${post.authorProfile})`
-                  : "none",
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-                marginRight: "8px",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center",
-                fontSize: "12px",
-                color: "var(--text-color-2)",
-                flexShrink: 0,
+                gap: "12px",
+                marginBottom: "16px",
               }}
             >
-              {!post.authorProfile && post.authorName?.charAt(0)}
-            </div>
-            <span>
-              {post.authorName}({post.authorId})
-            </span>
-            <span style={{ margin: "0 8px" }}>|</span>
-            <span>{formatDate(post.createdAt)}</span>
-            <span style={{ margin: "0 8px" }}>|</span>
-            <span
-              style={{ cursor: "pointer", textDecoration: "underline" }}
-              onClick={() => setShowReadersPopup(true)}
-            >
-              열람 대상
-            </span>
-          </div>
-
-          <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-            <button
-              type="button"
-              className={abStyle.formCardIconBtn}
-              title="인쇄 / 미리보기"
-              aria-label="인쇄 / 미리보기"
-              onClick={() => printArea(contentPrintRef.current)}
-            >
-              <Svg type="print" width="20px" height="20px" />
-            </button>
-            <button
-              type="button"
-              className={abStyle.formCardIconBtn}
-              title="다운로드"
-              onClick={() => {
-                const raw = (post as any)._rawContent || post.content || "";
-                const blob = new Blob([raw], {
-                  type: "text/markdown;charset=utf-8",
-                });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = `${(post.title || "document").replace(/[/\\?%*:|"<>]/g, "_")}.md`;
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-            >
-              <Svg type="download" width="20px" height="20px" />
-            </button>
-            {canEdit && (
-              <>
-                {isManager && (
-                  <button
-                    type="button"
-                    className={`${abStyle.formCardIconBtn} ${
-                      post.isPinned ? abStyle.formCardIconBtnActive : ""
-                    }`}
-                    title={post.isPinned ? "고정 해제" : "고정"}
-                    onClick={handlePin}
-                  >
-                    <Svg
-                      type={post.isPinned ? "pinOff" : "pin"}
-                      width="20px"
-                      height="20px"
-                    />
-                  </button>
+              <div
+                style={{
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+                onClick={goDocsList}
+              >
+                <Svg type="chevronLeft" width="24px" height="24px" />
+              </div>
+              <div className={style.title} style={{ margin: 0 }}>
+                {post.isPinned && (
+                  <span style={{ color: "var(--accent-1)" }}>[공지] </span>
                 )}
+                {post.title}
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "12px 0",
+                borderBottom: "var(--border-default)",
+                marginBottom: "24px",
+                color: "var(--text-color-2)",
+                fontSize: "14px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center" }}>
+                <div
+                  style={{
+                    width: "28px",
+                    height: "28px",
+                    borderRadius: "50%",
+                    backgroundColor: "var(--background-color-2)",
+                    backgroundImage: post.authorProfile
+                      ? `url(${post.authorProfile})`
+                      : "none",
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    marginRight: "8px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "12px",
+                    color: "var(--text-color-2)",
+                    flexShrink: 0,
+                  }}
+                >
+                  {!post.authorProfile && post.authorName?.charAt(0)}
+                </div>
+                <span>
+                  {post.authorName}({post.authorId})
+                </span>
+                <span style={{ margin: "0 8px" }}>|</span>
+                <span>{formatDate(post.createdAt)}</span>
+                <span style={{ margin: "0 8px" }}>|</span>
+                <span
+                  style={{ cursor: "pointer", textDecoration: "underline" }}
+                  onClick={() => setShowReadersPopup(true)}
+                >
+                  열람 대상
+                </span>
+              </div>
+
+              <div
+                style={{ display: "flex", gap: "4px", alignItems: "center" }}
+              >
                 <button
                   type="button"
                   className={abStyle.formCardIconBtn}
@@ -591,10 +670,10 @@ const PostPid = ({
                     <Svg type="archive" width="20px" height="20px" />
                   </button>
                 )}
-              </>
-            )}
-          </div>
-        </div>
+              </div>
+            </div>
+          </>
+        )}
 
         {(canEdit && (post._mergeStripped || post._mergeTruncated)) && (
           <div
@@ -1036,7 +1115,26 @@ const PostPid = ({
           </div>
 
           {/* 댓글 작성 */}
-          {canComment() && (
+          {canComment() && isSplit && (
+            <div className={splitStyle.commentForm}>
+              <textarea
+                className={splitStyle.commentInput}
+                placeholder="댓글을 입력하세요"
+                rows={2}
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+              />
+              <button
+                type="button"
+                className={splitStyle.primaryBtnSm}
+                onClick={handleSubmitComment}
+                disabled={!newComment.trim()}
+              >
+                등록
+              </button>
+            </div>
+          )}
+          {canComment() && !isSplit && (
             <div>
               <Textarea
                 placeholder="댓글을 입력하세요"
@@ -1055,11 +1153,13 @@ const PostPid = ({
           )}
         </div>
 
-        <div style={{ marginTop: "24px" }}>
-          <Button type="ghost" onClick={goDocsList}>
-            목록으로
-          </Button>
-        </div>
+        {!isSplit && (
+          <div style={{ marginTop: "24px" }}>
+            <Button type="ghost" onClick={goDocsList}>
+              목록으로
+            </Button>
+          </div>
+        )}
       </div>
 
       {showReadersPopup && postId && (

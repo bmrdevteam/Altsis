@@ -105,7 +105,7 @@
         justify-content: center;
         outline: none;
         border: none;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         background-color: var(--component-color);
         padding: 0 14px;
         width: 100%;

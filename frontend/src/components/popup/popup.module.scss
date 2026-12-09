@@ -8,7 +8,7 @@
   display: flex;
   flex-direction: column;
 
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 
   .popup {
     display: flex;

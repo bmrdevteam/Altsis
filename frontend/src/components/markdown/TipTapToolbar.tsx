@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Editor } from "@tiptap/react";
 import { useEditorChromeTick } from "./hooks/useEditorChromeTick";
 import Svg from "assets/svg/Svg";
@@ -19,6 +19,8 @@ import {
 } from "./selectionFontSize";
 import { clampIndent } from "./blockIndent";
 import { clampLineHeight } from "./blockLineHeight";
+import ToolbarGroupPanel from "./ToolbarGroupPanel";
+import { useTheme } from "contexts/themeContext";
 import style from "./markdown.module.scss";
 
 type Props = {
@@ -43,6 +45,15 @@ const TipTapToolbar = ({
   moreExtraItems,
 }: Props) => {
   useEditorChromeTick(editor);
+  const { designStyle } = useTheme();
+  // 새 디자인 스타일: 자주 쓰는 단추만 밖에 두고 나머지는 묶음 메뉴로 접는다
+  const compact = designStyle === "modern";
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  const [openGroup, setOpenGroup] = useState<"text" | "align" | "list" | null>(
+    null
+  );
+
   const [activeDropdown, setActiveDropdown] = useState<
     | "textColor"
     | "highlight"
@@ -56,6 +67,17 @@ const TipTapToolbar = ({
     | "shortcuts"
     | null
   >(null);
+
+  // 좁은 칸에서는 링크·이미지도 넣기 메뉴로 보낸다
+  // (툴바 단추 묶음은 내용만큼만 넓어서, 탭까지 담은 툴바 줄 너비로 잰다)
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!compact || !el) return;
+    const row = el.closest<HTMLElement>(`.${style.toolbar}`) ?? el;
+    const ro = new ResizeObserver(() => setNarrow(row.clientWidth < 760));
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [compact, editor]);
 
   if (!editor) return null;
 
@@ -85,8 +107,27 @@ const TipTapToolbar = ({
     )?.label ?? "기본";
 
   const close = () => setActiveDropdown(null);
+  const closeGroup = () => {
+    setOpenGroup(null);
+    setActiveDropdown(null);
+  };
+  const toggleGroup = (g: "text" | "align" | "list") => {
+    setActiveDropdown(null);
+    setOpenGroup(openGroup === g ? null : g);
+  };
 
-  const moreItems = [
+  const moreItems: MoreMenuItem[] = [
+    ...(compact && narrow
+      ? [
+          {
+            icon: "link",
+            label: "링크",
+            onClick: onLinkClick,
+            active: editor.isActive("link"),
+          },
+          { icon: "image", label: "이미지", onClick: onImageClick },
+        ]
+      : []),
     {
       icon: "quote",
       label: "인용",
@@ -150,131 +191,132 @@ const TipTapToolbar = ({
     </button>
   );
 
-  return (
-    <div className={style.toolbarButtons}>
-      <UndoRedoButtons editor={editor} />
-      <span className={style.divider} />
-
-      <div className={style.colorBtnWrapper}>
-        <button
-          type="button"
-          title="제목"
-          onClick={() =>
-            setActiveDropdown(activeDropdown === "heading" ? null : "heading")
-          }
-          className={`${style.toolbarBtn} ${
-            editor.isActive("heading") ? style.toolbarBtnActive : ""
-          }`}
-        >
-          <Svg type="heading" width="18px" height="18px" />
-          {headingBadge && (
-            <span className={style.headingBadge}>{headingBadge}</span>
-          )}
-        </button>
-        {activeDropdown === "heading" && (
-          <HeadingDropdown editor={editor} onClose={close} />
+  const headingCtl = (
+    <div className={style.colorBtnWrapper}>
+      <button
+        type="button"
+        title="제목"
+        onClick={() =>
+          setActiveDropdown(activeDropdown === "heading" ? null : "heading")
+        }
+        className={`${style.toolbarBtn} ${
+          editor.isActive("heading") ? style.toolbarBtnActive : ""
+        }`}
+      >
+        <Svg type="heading" width="18px" height="18px" />
+        {headingBadge && (
+          <span className={style.headingBadge}>{headingBadge}</span>
         )}
-      </div>
+      </button>
+      {activeDropdown === "heading" && (
+        <HeadingDropdown editor={editor} onClose={close} />
+      )}
+    </div>
+  );
 
-      <div className={style.colorBtnWrapper}>
-        <button
-          type="button"
-          title={fontSizeTitle}
-          aria-label={fontSizeTitle}
-          onClick={() =>
-            setActiveDropdown(
-              activeDropdown === "fontSize" ? null : "fontSize"
-            )
+  const fontSizeCtl = (
+    <div className={style.colorBtnWrapper}>
+      <button
+        type="button"
+        title={fontSizeTitle}
+        aria-label={fontSizeTitle}
+        onClick={() =>
+          setActiveDropdown(activeDropdown === "fontSize" ? null : "fontSize")
+        }
+        className={`${style.toolbarBtn} ${style.toolbarFontSizeBtn} ${
+          selectionFontSize.status === "uniform" && selectionFontSize.explicit
+            ? style.toolbarBtnActive
+            : ""
+        }`}
+      >
+        <Svg type="fontSize" width="16px" height="16px" />
+        <span className={style.toolbarFontSizeValue}>
+          {fontSizeLabel ?? "–"}
+        </span>
+      </button>
+      {activeDropdown === "fontSize" && (
+        <FontSizeDropdown
+          currentPx={
+            selectionFontSize.status === "uniform" ? selectionFontSize.px : null
           }
-          className={`${style.toolbarBtn} ${style.toolbarFontSizeBtn} ${
-            selectionFontSize.status === "uniform" && selectionFontSize.explicit
-              ? style.toolbarBtnActive
-              : ""
-          }`}
-        >
-          <Svg type="fontSize" width="16px" height="16px" />
-          <span className={style.toolbarFontSizeValue}>
-            {fontSizeLabel ?? "–"}
-          </span>
-        </button>
-        {activeDropdown === "fontSize" && (
-          <FontSizeDropdown
-            currentPx={
-              selectionFontSize.status === "uniform"
-                ? selectionFontSize.px
-                : null
+          onSelect={(size) => {
+            if (size) editor.chain().focus().setFontSize(size).run();
+            else editor.chain().focus().unsetFontSize().run();
+          }}
+          onClose={close}
+        />
+      )}
+    </div>
+  );
+
+  const lineHeightCtl = (
+    <div className={style.colorBtnWrapper}>
+      <button
+        type="button"
+        title="줄간격"
+        aria-label="줄간격"
+        onClick={() =>
+          setActiveDropdown(
+            activeDropdown === "lineHeight" ? null : "lineHeight"
+          )
+        }
+        className={`${style.toolbarBtn} ${
+          currentLineHeight != null ? style.toolbarBtnActive : ""
+        }`}
+      >
+        <Svg type="lineHeight" width="18px" height="18px" />
+      </button>
+      {activeDropdown === "lineHeight" && (
+        <LineHeightDropdown
+          current={currentLineHeight}
+          onSelect={(lineHeight) => {
+            if (lineHeight != null) {
+              editor.chain().focus().setBlockLineHeight(lineHeight).run();
+            } else {
+              editor.chain().focus().unsetBlockLineHeight().run();
             }
-            onSelect={(size) => {
-              if (size) editor.chain().focus().setFontSize(size).run();
-              else editor.chain().focus().unsetFontSize().run();
-            }}
-            onClose={close}
-          />
-        )}
-      </div>
+          }}
+          onClose={close}
+        />
+      )}
+    </div>
+  );
 
-      <div className={style.colorBtnWrapper}>
-        <button
-          type="button"
-          title="줄간격"
-          aria-label="줄간격"
-          onClick={() =>
-            setActiveDropdown(
-              activeDropdown === "lineHeight" ? null : "lineHeight"
-            )
-          }
-          className={`${style.toolbarBtn} ${
-            currentLineHeight != null ? style.toolbarBtnActive : ""
-          }`}
-        >
-          <Svg type="lineHeight" width="18px" height="18px" />
-        </button>
-        {activeDropdown === "lineHeight" && (
-          <LineHeightDropdown
-            current={currentLineHeight}
-            onSelect={(lineHeight) => {
-              if (lineHeight != null) {
-                editor.chain().focus().setBlockLineHeight(lineHeight).run();
-              } else {
-                editor.chain().focus().unsetBlockLineHeight().run();
-              }
-            }}
-            onClose={close}
-          />
-        )}
-      </div>
+  const fontFamilyCtl = (
+    <div className={style.colorBtnWrapper}>
+      <button
+        type="button"
+        title="글꼴"
+        aria-label="글꼴"
+        onClick={() =>
+          setActiveDropdown(
+            activeDropdown === "fontFamily" ? null : "fontFamily"
+          )
+        }
+        className={`${style.toolbarBtn} ${style.toolbarLabelBtn} ${
+          currentFontFamily ? style.toolbarBtnActive : ""
+        }`}
+        style={
+          currentFontFamily ? { fontFamily: currentFontFamily } : undefined
+        }
+      >
+        {fontLabel}
+      </button>
+      {activeDropdown === "fontFamily" && (
+        <FontFamilyDropdown
+          currentFamily={currentFontFamily}
+          onSelect={(family) => {
+            if (family) editor.chain().focus().setFontFamily(family).run();
+            else editor.chain().focus().unsetFontFamily().run();
+          }}
+          onClose={close}
+        />
+      )}
+    </div>
+  );
 
-      <div className={style.colorBtnWrapper}>
-        <button
-          type="button"
-          title="글꼴"
-          aria-label="글꼴"
-          onClick={() =>
-            setActiveDropdown(
-              activeDropdown === "fontFamily" ? null : "fontFamily"
-            )
-          }
-          className={`${style.toolbarBtn} ${style.toolbarLabelBtn} ${
-            currentFontFamily ? style.toolbarBtnActive : ""
-          }`}
-          style={
-            currentFontFamily ? { fontFamily: currentFontFamily } : undefined
-          }
-        >
-          {fontLabel}
-        </button>
-        {activeDropdown === "fontFamily" && (
-          <FontFamilyDropdown
-            currentFamily={currentFontFamily}
-            onSelect={(family) => {
-              if (family) editor.chain().focus().setFontFamily(family).run();
-              else editor.chain().focus().unsetFontFamily().run();
-            }}
-            onClose={close}
-          />
-        )}
-      </div>
-
+  const boldItalicStrike = (
+    <>
       {renderBtn({
         icon: "bold",
         title: "굵게",
@@ -293,100 +335,103 @@ const TipTapToolbar = ({
         action: () => editor.chain().focus().toggleStrike().run(),
         isActive: () => editor.isActive("strike"),
       })}
+    </>
+  );
 
-      <div className={style.colorBtnWrapper}>
-        <button
-          type="button"
-          title="코드"
-          onClick={() =>
-            setActiveDropdown(activeDropdown === "code" ? null : "code")
-          }
-          className={`${style.toolbarBtn} ${
-            editor.isActive("code") || editor.isActive("codeBlock")
-              ? style.toolbarBtnActive
-              : ""
-          }`}
-        >
-          <Svg type="code" width="18px" height="18px" />
-        </button>
-        {activeDropdown === "code" && (
-          <CodeDropdown editor={editor} onClose={close} />
-        )}
-      </div>
+  const codeCtl = (
+    <div className={style.colorBtnWrapper}>
+      <button
+        type="button"
+        title="코드"
+        onClick={() =>
+          setActiveDropdown(activeDropdown === "code" ? null : "code")
+        }
+        className={`${style.toolbarBtn} ${
+          editor.isActive("code") || editor.isActive("codeBlock")
+            ? style.toolbarBtnActive
+            : ""
+        }`}
+      >
+        <Svg type="code" width="18px" height="18px" />
+      </button>
+      {activeDropdown === "code" && (
+        <CodeDropdown editor={editor} onClose={close} />
+      )}
+    </div>
+  );
 
-      <div className={style.colorBtnWrapper}>
-        <button
-          type="button"
-          title="텍스트 색상"
-          onClick={() =>
-            setActiveDropdown(
-              activeDropdown === "textColor" ? null : "textColor"
-            )
-          }
-          className={`${style.toolbarBtn} ${
-            activeDropdown === "textColor" ? style.toolbarBtnActive : ""
-          }`}
-        >
-          <Svg type="textColor" width="18px" height="18px" />
-          <span
-            className={style.colorIndicator}
-            style={{
-              backgroundColor:
-                editor.getAttributes("textStyle").color || "var(--accent-1)",
-            }}
-          />
-        </button>
-        {activeDropdown === "textColor" && (
-          <ColorDropdown
-            currentColor={editor.getAttributes("textStyle").color}
-            onSelect={(color) => {
-              if (color) editor.chain().focus().setColor(color).run();
-              else editor.chain().focus().unsetColor().run();
-            }}
-            onClose={close}
-          />
-        )}
-      </div>
+  const textColorCtl = (
+    <div className={style.colorBtnWrapper}>
+      <button
+        type="button"
+        title="텍스트 색상"
+        onClick={() =>
+          setActiveDropdown(activeDropdown === "textColor" ? null : "textColor")
+        }
+        className={`${style.toolbarBtn} ${
+          activeDropdown === "textColor" ? style.toolbarBtnActive : ""
+        }`}
+      >
+        <Svg type="textColor" width="18px" height="18px" />
+        <span
+          className={style.colorIndicator}
+          style={{
+            backgroundColor:
+              editor.getAttributes("textStyle").color || "var(--accent-1)",
+          }}
+        />
+      </button>
+      {activeDropdown === "textColor" && (
+        <ColorDropdown
+          currentColor={editor.getAttributes("textStyle").color}
+          onSelect={(color) => {
+            if (color) editor.chain().focus().setColor(color).run();
+            else editor.chain().focus().unsetColor().run();
+          }}
+          onClose={close}
+        />
+      )}
+    </div>
+  );
 
-      <div className={style.colorBtnWrapper}>
-        <button
-          type="button"
-          title="하이라이트"
-          onClick={() =>
-            setActiveDropdown(
-              activeDropdown === "highlight" ? null : "highlight"
-            )
-          }
-          className={`${style.toolbarBtn} ${
-            editor.isActive("highlight") || activeDropdown === "highlight"
-              ? style.toolbarBtnActive
-              : ""
-          }`}
-        >
-          <Svg type="highlightColor" width="18px" height="18px" />
-          <span
-            className={style.colorIndicator}
-            style={{
-              backgroundColor:
-                editor.getAttributes("highlight").color || "#EAB308",
-            }}
-          />
-        </button>
-        {activeDropdown === "highlight" && (
-          <ColorDropdown
-            currentColor={editor.getAttributes("highlight").color}
-            onSelect={(color) => {
-              if (color)
-                editor.chain().focus().toggleHighlight({ color }).run();
-              else editor.chain().focus().unsetHighlight().run();
-            }}
-            onClose={close}
-          />
-        )}
-      </div>
+  const highlightCtl = (
+    <div className={style.colorBtnWrapper}>
+      <button
+        type="button"
+        title="하이라이트"
+        onClick={() =>
+          setActiveDropdown(activeDropdown === "highlight" ? null : "highlight")
+        }
+        className={`${style.toolbarBtn} ${
+          editor.isActive("highlight") || activeDropdown === "highlight"
+            ? style.toolbarBtnActive
+            : ""
+        }`}
+      >
+        <Svg type="highlightColor" width="18px" height="18px" />
+        <span
+          className={style.colorIndicator}
+          style={{
+            backgroundColor:
+              editor.getAttributes("highlight").color || "#EAB308",
+          }}
+        />
+      </button>
+      {activeDropdown === "highlight" && (
+        <ColorDropdown
+          currentColor={editor.getAttributes("highlight").color}
+          onSelect={(color) => {
+            if (color) editor.chain().focus().toggleHighlight({ color }).run();
+            else editor.chain().focus().unsetHighlight().run();
+          }}
+          onClose={close}
+        />
+      )}
+    </div>
+  );
 
-      <span className={style.divider} />
-
+  const alignCtls = (
+    <>
       {renderBtn({
         icon: "alignLeft",
         title: "왼쪽 정렬",
@@ -427,9 +472,11 @@ const TipTapToolbar = ({
           return clampIndent(attrs.indent) <= 0;
         },
       })}
+    </>
+  );
 
-      <span className={style.divider} />
-
+  const linkImageCtls = (
+    <>
       {renderBtn({
         icon: "link",
         title: "링크 (Ctrl/⌘+K)",
@@ -441,6 +488,11 @@ const TipTapToolbar = ({
         title: "이미지",
         action: onImageClick,
       })}
+    </>
+  );
+
+  const listCtls = (
+    <>
       {renderBtn({
         icon: "listBullet",
         title: "목록",
@@ -453,53 +505,200 @@ const TipTapToolbar = ({
         action: () => editor.chain().focus().toggleOrderedList().run(),
         isActive: () => editor.isActive("orderedList"),
       })}
+    </>
+  );
 
-      <div className={style.colorBtnWrapper}>
-        <button
-          type="button"
-          title="체크"
-          onClick={() =>
-            setActiveDropdown(activeDropdown === "check" ? null : "check")
-          }
-          className={`${style.toolbarBtn} ${
-            editor.isActive("taskList") || editor.isActive("inlineCheckbox")
-              ? style.toolbarBtnActive
-              : ""
-          }`}
-        >
-          <Svg type="checkbox" width="18px" height="18px" />
-        </button>
-        {activeDropdown === "check" && (
-          <CheckDropdown editor={editor} onClose={close} />
-        )}
-      </div>
+  const checkCtl = (
+    <div className={style.colorBtnWrapper}>
+      <button
+        type="button"
+        title="체크"
+        onClick={() =>
+          setActiveDropdown(activeDropdown === "check" ? null : "check")
+        }
+        className={`${style.toolbarBtn} ${
+          editor.isActive("taskList") || editor.isActive("inlineCheckbox")
+            ? style.toolbarBtnActive
+            : ""
+        }`}
+      >
+        <Svg type="checkbox" width="18px" height="18px" />
+      </button>
+      {activeDropdown === "check" && (
+        <CheckDropdown editor={editor} onClose={close} />
+      )}
+    </div>
+  );
 
-      <div className={style.colorBtnWrapper}>
-        <button
-          type="button"
-          title="더보기"
-          onClick={() =>
-            setActiveDropdown(
-              activeDropdown === "more" || activeDropdown === "shortcuts"
-                ? null
-                : "more"
-            )
-          }
-          className={`${style.toolbarBtn} ${
+  const moreCtl = (
+    <div className={style.colorBtnWrapper}>
+      <button
+        type="button"
+        title={compact ? "넣기" : "더보기"}
+        onClick={() =>
+          setActiveDropdown(
             activeDropdown === "more" || activeDropdown === "shortcuts"
-              ? style.toolbarBtnActive
-              : ""
-          }`}
-        >
+              ? null
+              : "more"
+          )
+        }
+        className={`${style.toolbarBtn} ${
+          compact ? `${style.toolbarGroupBtn} ${style.toolbarInsertBtn}` : ""
+        } ${
+          activeDropdown === "more" || activeDropdown === "shortcuts"
+            ? compact
+              ? style.toolbarGroupBtnOpen
+              : style.toolbarBtnActive
+            : ""
+        }`}
+      >
+        {compact ? (
+          <>
+            <Svg type="plus" width="16px" height="16px" />
+            <span>넣기</span>
+            <Svg type="caretDown" width="12px" height="12px" />
+          </>
+        ) : (
           <Svg type="horizontalDots" width="18px" height="18px" />
-        </button>
-        {activeDropdown === "more" && (
-          <ToolbarMoreMenu items={moreItems} onClose={close} />
         )}
-        {activeDropdown === "shortcuts" && (
-          <MarkdownShortcutsHelp onClose={close} />
-        )}
+      </button>
+      {activeDropdown === "more" && (
+        <ToolbarMoreMenu items={moreItems} onClose={close} />
+      )}
+      {activeDropdown === "shortcuts" && (
+        <MarkdownShortcutsHelp onClose={close} />
+      )}
+    </div>
+  );
+
+  if (compact) {
+    const align = editor.isActive({ textAlign: "center" })
+      ? "alignCenter"
+      : editor.isActive({ textAlign: "right" })
+        ? "alignRight"
+        : editor.isActive({ textAlign: "justify" })
+          ? "alignJustify"
+          : "alignLeft";
+    const listIcon = editor.isActive("orderedList")
+      ? "listNumber"
+      : editor.isActive("taskList") || editor.isActive("inlineCheckbox")
+        ? "checkbox"
+        : "listBullet";
+    const inList =
+      editor.isActive("bulletList") ||
+      editor.isActive("orderedList") ||
+      editor.isActive("taskList") ||
+      editor.isActive("inlineCheckbox");
+    const groupBtn = (
+      g: "text" | "align" | "list",
+      title: string,
+      content: React.ReactNode,
+      on?: boolean
+    ) => (
+      <button
+        type="button"
+        title={title}
+        aria-label={title}
+        aria-expanded={openGroup === g}
+        onClick={() => toggleGroup(g)}
+        className={`${style.toolbarBtn} ${style.toolbarGroupBtn} ${
+          openGroup === g ? style.toolbarGroupBtnOpen : ""
+        } ${on ? style.toolbarGroupBtnOn : ""}`}
+      >
+        {content}
+        <Svg type="caretDown" width="12px" height="12px" />
+      </button>
+    );
+
+    return (
+      <div className={style.toolbarButtons} ref={rootRef}>
+        <UndoRedoButtons editor={editor} />
+        <span className={style.divider} />
+
+        {headingCtl}
+        {boldItalicStrike}
+
+        <div className={style.colorBtnWrapper}>
+          {groupBtn(
+            "text",
+            "글자 모양 (크기, 줄간격, 글꼴, 코드, 색)",
+            <span className={style.toolbarGroupAa}>Aa</span>
+          )}
+          {openGroup === "text" && (
+            <ToolbarGroupPanel onClose={closeGroup}>
+              {fontSizeCtl}
+              {lineHeightCtl}
+              {fontFamilyCtl}
+              <span className={style.divider} />
+              {codeCtl}
+              {textColorCtl}
+              {highlightCtl}
+            </ToolbarGroupPanel>
+          )}
+        </div>
+
+        <span className={style.divider} />
+
+        <div className={style.colorBtnWrapper}>
+          {groupBtn(
+            "align",
+            "정렬과 들여쓰기",
+            <Svg type={align} width="18px" height="18px" />
+          )}
+          {openGroup === "align" && (
+            <ToolbarGroupPanel onClose={closeGroup}>
+              {alignCtls}
+            </ToolbarGroupPanel>
+          )}
+        </div>
+
+        <div className={style.colorBtnWrapper}>
+          {groupBtn(
+            "list",
+            "목록 (글머리, 번호, 체크)",
+            <Svg type={listIcon} width="18px" height="18px" />,
+            inList
+          )}
+          {openGroup === "list" && (
+            <ToolbarGroupPanel onClose={closeGroup}>
+              {listCtls}
+              {checkCtl}
+            </ToolbarGroupPanel>
+          )}
+        </div>
+
+        <span className={style.divider} />
+
+        {!narrow && linkImageCtls}
+        {moreCtl}
       </div>
+    );
+  }
+
+  return (
+    <div className={style.toolbarButtons}>
+      <UndoRedoButtons editor={editor} />
+      <span className={style.divider} />
+
+      {headingCtl}
+      {fontSizeCtl}
+      {lineHeightCtl}
+      {fontFamilyCtl}
+      {boldItalicStrike}
+      {codeCtl}
+      {textColorCtl}
+      {highlightCtl}
+
+      <span className={style.divider} />
+
+      {alignCtls}
+
+      <span className={style.divider} />
+
+      {linkImageCtls}
+      {listCtls}
+      {checkCtl}
+      {moreCtl}
     </div>
   );
 };

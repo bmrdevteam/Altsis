@@ -394,7 +394,10 @@ function WeeklyView(props: Props) {
             const dateNum = dateText ? parseInt(dateText.split("-")[2]) : "";
             const isToday = dateText === todayString;
             return (
-              <div key={`day-${idx}`} className={style.day}>
+              <div
+                key={`day-${idx}`}
+                className={`${style.day} ${isToday ? style.todayHeader : ""}`}
+              >
                 <div className={style.dayName}>{day}</div>
                 {dateText && (
                   <div
@@ -469,7 +472,12 @@ function WeeklyView(props: Props) {
                   ) ?? [];
 
               return (
-                <div key={`allday-${idx}`} className={style.dayEventsColumn}>
+                <div
+                  key={`allday-${idx}`}
+                  className={`${style.dayEventsColumn} ${
+                    dateText === todayString ? style.todayAllday : ""
+                  }`}
+                >
                   {allDaySpans.maxLanes > 0 && (
                     <div
                       style={{
@@ -507,7 +515,12 @@ function WeeklyView(props: Props) {
           {props.dayList.map((day, idx) => {
             const dateText = eventMapKeys?.[idx] || "";
             return (
-              <div key={`col-${idx}`} className={style.column}>
+              <div
+                key={`col-${idx}`}
+                className={`${style.column} ${
+                  dateText === todayString ? style.todayColumn : ""
+                }`}
+              >
                 <RowGrid />
                 {eventMapKeys && (
                   <EventContainer dateText={eventMapKeys[idx]} />

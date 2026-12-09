@@ -1919,3 +1919,139 @@
   }
 }
 
+
+/* 새 디자인 스타일(베타): 말풍선 옆에 시간이 들어갈 자리를 남기고,
+ * 날짜 줄은 가로선 사이에 둔다 */
+:global(:root[data-style="modern"]) .chat_window .messages_container {
+  background-color: var(--card-bg);
+
+  .message_wrapper {
+    padding: 1px 0;
+
+    &.group_start {
+      margin-top: 10px;
+    }
+
+    .message_stack {
+      max-width: 82%;
+    }
+  }
+
+  .date_divider {
+    gap: 10px;
+
+    &::before,
+    &::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: var(--border-default-color);
+    }
+
+    span {
+      padding: 0;
+      background: none;
+    }
+  }
+}
+
+// 모던 + 크게 보기: 목록 | 대화 2단
+.chat_split {
+  flex-direction: row;
+}
+
+.split_list {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: var(--border-default, 1px solid #e0e0e0);
+}
+
+.split_conversation {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.list_search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 10px 2px;
+  padding: 0 10px;
+  height: 34px;
+  border: var(--border-default, 1px solid #e0e0e0);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--background-color);
+  color: var(--accent-3);
+  flex-shrink: 0;
+
+  &:focus-within {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -1px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--accent-1);
+  }
+}
+
+.list_no_match {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+// 2단: 목록 칸 머리글 (대화 칸 머리글과 높이를 맞춘다)
+.split_list_title {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 53px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent-1);
+  box-sizing: border-box;
+}
+
+.split_header_avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+// 2단 목록의 메시지/보드 탭은 알약 모양
+.list_tabs_pill {
+  gap: 6px;
+  padding: 0 12px 6px;
+  border-bottom: none;
+
+  .list_tab {
+    flex: none;
+    padding: 6px 14px;
+    border-radius: 999px;
+  }
+
+  .list_tab_active {
+    background: var(--accent-1);
+    color: var(--background-color);
+
+    &::after {
+      display: none;
+    }
+  }
+}

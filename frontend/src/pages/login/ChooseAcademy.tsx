@@ -56,6 +56,7 @@ const ChooseAcademy = (props: Props) => {
         <div style={{ marginTop: "24px" }}></div>
         <Button
           type="ghost"
+          className={style.enterBtn}
           onClick={() => {
             AcademyAPI.RAcademy({
               query: { academyId: formData.current.academyId.trim() },
