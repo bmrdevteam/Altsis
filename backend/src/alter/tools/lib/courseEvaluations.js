@@ -163,7 +163,8 @@ export const loadCourseEvaluations = async ({
   }
 
   const { rows, enrolled } = loaded[0];
-  const labelsFor = (evaluation) => labels || Object.keys(evaluation || {});
+  // 양식이 없으면 이 수업에서 쓰인 항목 전체를 기준으로 본다. 학생 자신의 키만 보면 빈 평가가 빈 항목 0개가 된다.
+  const labelsFor = () => labels || allLabels;
   const wanted = (studentQuery ? rows.filter((row) => String(row.name || "").includes(studentQuery)) : rows)
     .map((row) => {
       const visible = labelsFor(row.evaluation);
