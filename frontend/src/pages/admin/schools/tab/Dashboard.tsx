@@ -15,6 +15,7 @@ import {
 } from "types/dashboard";
 import {
   formatAlt,
+  aiFeatureLabel,
   formatBytes,
   formatDate,
   formatDeltaPercent,
@@ -555,6 +556,7 @@ const AIUsageSection = ({
   const maxAlts = Math.max(...dailyAlts, 1);
   const totalAlts = tokensToAlts(aiUsage.total.totalTokens, tokensPerAlt);
   const topUsers = aiUsage.topUsers || [];
+  const byFeature = (aiUsage.byFeature || []).filter((f) => f.requests > 0);
 
   return (
     <section className={style.section} aria-label="AI Alt 사용량">
@@ -656,6 +658,43 @@ const AIUsageSection = ({
                     {formatAlt(
                       u.totalAlts ?? tokensToAlts(u.totalTokens, tokensPerAlt)
                     )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {byFeature.length > 0 && (
+        <div className={style.aiTopUsers}>
+          <h4 className={style.aiTopUsersTitle}>기능별 (기간)</h4>
+          <table className={style.aiTopTable}>
+            <thead>
+              <tr>
+                <th scope="col">기능</th>
+                <th scope="col">요청</th>
+                <th scope="col">Alt</th>
+                <th scope="col">비중</th>
+              </tr>
+            </thead>
+            <tbody>
+              {byFeature.map((f) => (
+                <tr key={f.feature}>
+                  <td>
+                    <span className={style.aiTopName}>
+                      {aiFeatureLabel(f.feature)}
+                    </span>
+                  </td>
+                  <td>{formatNumber(f.requests)}</td>
+                  <td>
+                    {formatAlt(
+                      f.totalAlts ?? tokensToAlts(f.totalTokens, tokensPerAlt)
+                    )}
+                  </td>
+                  <td>
+                    {periodTokens > 0
+                      ? `${Math.round((f.totalTokens / periodTokens) * 100)}%`
+                      : "-"}
                   </td>
                 </tr>
               ))}
