@@ -71,6 +71,7 @@ const runAgent = async (scenario, people, academy, options) => {
     memories: scenario.memories || [],
     students: scenario.students || [],
     roster: scenario.roster || [],
+    courses: scenario.courses || [],
   });
   // 픽스처에 원래 있던 일정은 빼고, 이번 턴에 생긴 것만 센다.
   const writesBefore = await writesOf(people);

@@ -1,0 +1,205 @@
+/**
+ * 교사 본인이 멘토인 수업의 평가 입력 현황.
+ * - 수업: 이번 학기·이 학교에서 Syllabus.teachers에 본인이 있는 수업. 평가 화면(findEvaluations)과 같은 기준이라
+ *   개설만 하고 멘토가 아닌 수업은 빠진다.
+ * - 항목: 학기 평가 양식(등록 스냅샷이 있으면 그것) 중 교사가 볼 수 있는 항목(auth.view.teacher !== false).
+ * - 기본은 항목별 입력 수와 학생별 빈 항목만. 평가 글은 includeText이고 수업이 하나로 정해졌을 때만 짧게 넣는다.
+ * 결과는 도구 결과 상한 안에 들도록 여기서 줄인다.
+ */
+
+import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
+import { resolveFormEvaluation } from "../../../utils/evaluationForm.js";
+import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
+import { clip, compact } from "./compact.js";
+
+const COURSE_LIMIT = 10;
+const COURSE_SCAN = 200;
+const DETAIL_SCAN = 500;
+const ITEM_LIMIT = 20;
+const TEXT_CHARS = 150;
+const STUDENT_LIMIT = 60;
+const BUDGET = MAX_TOOL_RESULT_CHARS - 1500;
+// 평가는 암호화 필드다. 암호문(_ct)과 인증값(_ac)을 같이 골라 읽어야 풀린다.
+const ENROLLMENT_FIELDS = "syllabus studentName studentGrade +evaluation _ct _ac";
+
+const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const filled = (value) => {
+  if (value == null) return false;
+  if (typeof value === "string") return value.trim() !== "";
+  if (Array.isArray(value)) return value.length > 0;
+  return true;
+};
+
+const asText = (value) => {
+  if (value == null) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return "";
+  }
+};
+
+/** 교사가 볼 수 있는 평가 항목 이름. 양식이 없으면 null(있는 값 전부). */
+export const teacherEvalLabels = (formEvaluation) => {
+  const items = Array.isArray(formEvaluation) ? formEvaluation : [];
+  if (!items.length) return null;
+  return items
+    .filter((item) => item?.label && item?.auth?.view?.teacher !== false)
+    .map((item) => String(item.label));
+};
+
+const fitBudget = (rows, budget) => {
+  const kept = [];
+  let used = 2;
+  for (const row of rows) {
+    const size = JSON.stringify(row).length + 1;
+    if (used + size > budget) break;
+    kept.push(row);
+    used += size;
+  }
+  return kept;
+};
+
+const loadLabels = async ({ academyId, seasonId, userId }) => {
+  const [season, registration] = await Promise.all([
+    Season(academyId).findById(seasonId).select("formEvaluation").lean(),
+    Registration(academyId).findOne({ season: seasonId, user: userId }).select("formEvaluation").lean(),
+  ]);
+  return teacherEvalLabels(resolveFormEvaluation(registration?.formEvaluation, season?.formEvaluation));
+};
+
+const readRows = async ({ academyId, syllabusId, limit }) => {
+  const docs = await Enrollment(academyId)
+    .find({ syllabus: syllabusId })
+    .select(ENROLLMENT_FIELDS)
+    .sort({ studentName: 1, _id: 1 })
+    .limit(limit + 1);
+  return {
+    partial: docs.length > limit,
+    rows: docs.slice(0, limit).map((doc) => ({
+      name: doc.studentName,
+      grade: doc.studentGrade,
+      evaluation: doc.evaluation && typeof doc.evaluation === "object" ? doc.evaluation : {},
+    })),
+  };
+};
+
+const sameTitle = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+/**
+ * @param {{ academyId: string, schoolId: object, seasonId: string, userId: object, course?: string, student?: string, includeText?: boolean }} input
+ */
+export const loadCourseEvaluations = async ({
+  academyId,
+  schoolId,
+  seasonId,
+  userId,
+  course = "",
+  student = "",
+  includeText = false,
+}) => {
+  const courseQuery = String(course || "").trim().slice(0, 80);
+  const studentQuery = String(student || "").trim().slice(0, 30);
+  const filter = { season: seasonId, school: schoolId, "teachers._id": userId };
+  if (courseQuery) filter.classTitle = { $regex: escapeRegex(courseQuery), $options: "i" };
+  const found = await Syllabus(academyId)
+    .find(filter)
+    .select("classTitle")
+    .sort({ classTitle: 1, _id: 1 })
+    .limit(COURSE_LIMIT + 1)
+    .lean();
+  // 이름이 정확히 같은 수업이 있으면 그것만 본다("국어"와 "국어 심화").
+  const exact = courseQuery ? found.filter((row) => sameTitle(row.classTitle, courseQuery)) : [];
+  const courses = exact.length ? exact : found;
+  const partialCourses = !exact.length && courses.length > COURSE_LIMIT;
+  const kept = courses.slice(0, COURSE_LIMIT);
+  if (!kept.length) return { courses: [], courseQuery, labels: [] };
+
+  const labels = await loadLabels({ academyId, seasonId, userId });
+  const detail = kept.length === 1;
+  const loaded = await Promise.all(
+    kept.map(async (row) => {
+      const [enrolled, read] = await Promise.all([
+        Enrollment(academyId).countDocuments({ syllabus: row._id }),
+        readRows({ academyId, syllabusId: row._id, limit: detail ? DETAIL_SCAN : COURSE_SCAN }),
+      ]);
+      return { row, enrolled, ...read };
+    })
+  );
+
+  const allLabels =
+    labels || [...new Set(loaded.flatMap((item) => item.rows.flatMap((row) => Object.keys(row.evaluation))))];
+  const shownLabels = allLabels.slice(0, ITEM_LIMIT);
+  const moreItems = allLabels.length - shownLabels.length;
+
+  const summaries = loaded.map(({ row, enrolled, rows, partial }) =>
+    compact({
+      classTitle: clip(row.classTitle, 60),
+      enrolled,
+      // 수강생이 많아 일부만 읽었으면 입력 수는 읽은 학생 기준이다.
+      counted: partial ? rows.length : undefined,
+      items: shownLabels.map((label) => ({
+        label: clip(label, 30),
+        filled: rows.filter((item) => filled(item.evaluation[label])).length,
+      })),
+      moreItems: moreItems > 0 ? moreItems : undefined,
+    })
+  );
+  const partialRows = loaded.some((item) => item.partial);
+
+  if (!detail) {
+    const fitted = fitBudget(summaries, BUDGET);
+    return {
+      courses: fitted,
+      totalCourses: kept.length,
+      partial: partialCourses || partialRows || fitted.length < summaries.length,
+      courseQuery,
+      labels: allLabels,
+      detail: false,
+    };
+  }
+
+  const { rows, enrolled } = loaded[0];
+  // 양식이 없으면 이 수업에서 쓰인 항목 전체를 기준으로 본다. 학생 자신의 키만 보면 빈 평가가 빈 항목 0개가 된다.
+  const labelsFor = () => labels || allLabels;
+  const wanted = (studentQuery ? rows.filter((row) => String(row.name || "").includes(studentQuery)) : rows)
+    .map((row) => {
+      const visible = labelsFor(row.evaluation);
+      return { row, visible, missing: visible.filter((label) => !filled(row.evaluation[label])) };
+    });
+  const missingCount = wanted.filter((item) => item.missing.length).length;
+  // 빈 평가가 있는 학생을 먼저 둔다. 잘려도 빠진 학생이 먼저 보이게.
+  const ordered = [...wanted.filter((item) => item.missing.length), ...wanted.filter((item) => !item.missing.length)];
+  const students = ordered.slice(0, STUDENT_LIMIT).map(({ row, visible, missing }) => {
+    const out = {
+      name: clip(row.name, 30),
+      grade: clip(row.grade, 12),
+      missing: missing.map((label) => clip(label, 30)),
+    };
+    if (includeText) {
+      const values = {};
+      for (const label of visible.slice(0, ITEM_LIMIT)) {
+        const text = asText(row.evaluation[label]).trim();
+        if (text) values[clip(label, 30)] = clip(text, TEXT_CHARS);
+      }
+      out.values = values;
+    }
+    return compact(out);
+  });
+  const fitted = fitBudget(students, BUDGET - JSON.stringify(summaries).length);
+  return {
+    courses: summaries,
+    students: fitted,
+    enrolled,
+    matchedStudents: wanted.length,
+    missingCount,
+    partial: partialRows || wanted.length > fitted.length,
+    courseQuery,
+    studentQuery,
+    labels: allLabels,
+    detail: true,
+  };
+};

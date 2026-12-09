@@ -130,7 +130,7 @@ describe("schedule proposal tool follows the academy switch", () => {
 
   test("chat keeps its chat-only read tools while the switch is off", async () => {
     const off = await toolsSeen({ aiEnabled: true });
-    for (const name of ["search_school_data", "lookup_credit_rules", "get_current_screen", "get_my_students"]) {
+    for (const name of ["search_school_data", "lookup_credit_rules", "get_current_screen", "get_my_students", "get_course_evaluations"]) {
       expect(off).toContain(name);
     }
   });
