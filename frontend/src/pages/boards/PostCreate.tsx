@@ -131,6 +131,33 @@ const PostCreate = ({
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const composeBarRef = useRef<HTMLDivElement>(null);
+
+  // 아래 고정 줄이 화면 맨 아래에 붙도록: 바깥 스크롤 칸의 아래 여백만큼 내린다
+  // (여백 위에 붙으면 그 아래로 본문이 비쳐 보임)
+  useEffect(() => {
+    const bar = composeBarRef.current;
+    if (!bar || !bar.parentElement) return;
+    const place = () => {
+      let el = bar.parentElement;
+      while (el) {
+        const { overflowY } = getComputedStyle(el);
+        if (
+          /(auto|scroll)/.test(overflowY) &&
+          el.scrollHeight > el.clientHeight
+        )
+          break;
+        el = el.parentElement;
+      }
+      const pad = el ? parseFloat(getComputedStyle(el).paddingBottom) : 0;
+      bar.style.bottom = `${-(pad || 0)}px`;
+    };
+    place();
+    // 글이 길어져 스크롤이 생기면 다시 잰다
+    const ro = new ResizeObserver(place);
+    ro.observe(bar.parentElement);
+    return () => ro.disconnect();
+  }, [isSplit]);
   // 첨부파일 미리보기 URL 캐시 (서명 URL)
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
   // OG 이미지 로드 실패 추적
@@ -1277,7 +1304,7 @@ const PostCreate = ({
         </div>
 
         {isSplit ? (
-          <div className={splitStyle.composeBar}>
+          <div className={splitStyle.composeBar} ref={composeBarRef}>
             <span
               className={`${splitStyle.pill} ${
                 isDraft ? splitStyle.pillDraft : splitStyle.pillPublic
