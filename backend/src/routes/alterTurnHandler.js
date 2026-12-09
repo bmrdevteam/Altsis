@@ -34,6 +34,7 @@ export const runAlter = async (req, res) => {
     autoDetectSkill = true,
     conversationId: rawConversationId,
     persist = true,
+    customSkillId: rawCustomSkillId,
   } = req.body || {};
 
   let skill = rawSkill;
@@ -42,8 +43,15 @@ export const runAlter = async (req, res) => {
   }
   skill = skill || SKILL_IDS.CHAT;
   // 화면 칩으로 고른 학교 업무 스킬은 에이전트 경로로 돌리고, 그 스킬의 도구와 절차만 쓴다.
-  const chipSkill = chipSkillId(skill);
-  const runAs = chipSkill ? SKILL_IDS.AGENT : skill;
+  // 사용자 정의 스킬은 문자열 id 하나만 받고, 에이전트 경로에서 그 스킬의 도구와 절차만 쓴다.
+  const customSkillId =
+    typeof rawCustomSkillId === "string" && /^[a-f0-9]{24}$/i.test(rawCustomSkillId)
+      ? rawCustomSkillId
+      : "";
+  // 사용자 정의 스킬을 고른 턴은 에이전트 턴으로 저장하고, 초안 칩 거절도 보지 않는다.
+  if (customSkillId) skill = SKILL_IDS.AGENT;
+  const chipSkill = customSkillId ? "" : chipSkillId(skill);
+  const runAs = chipSkill || customSkillId ? SKILL_IDS.AGENT : skill;
 
   const wantsSse =
     skill === SKILL_IDS.SYLLABUS_DRAFT ||
@@ -137,6 +145,7 @@ export const runAlter = async (req, res) => {
           user: req.user,
           skill: runAs,
           skillId: chipSkill || undefined,
+          customSkillId: customSkillId || undefined,
           seasonId,
           context,
           message,

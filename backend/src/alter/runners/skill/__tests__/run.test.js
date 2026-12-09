@@ -1,4 +1,5 @@
-import { runSkillAgent } from "../run.js";
+import { prepareGatedTurn, runSkillAgent } from "../run.js";
+import { toRuntimeCustomSkill } from "../../../skills/customSkill.js";
 
 const usage = (n) => ({
   promptTokens: n,
@@ -100,5 +101,12 @@ describe("runSkillAgent", () => {
         generate: async () => ({ text: "안 됨", toolCalls: [], usage: usage(1) }),
       })
     ).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+  });
+
+  test("a custom skill is refused outside chat", () => {
+    const customSkill = toRuntimeCustomSkill({ _id: "a", name: "x", prompt: "y", tools: ["get_my_todos"] });
+    for (const mode of ["schedule", "event"]) {
+      expect(() => prepareGatedTurn({ ...teacher, mode, customSkill })).toThrow("대화에서만");
+    }
   });
 });

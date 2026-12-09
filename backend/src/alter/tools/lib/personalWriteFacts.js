@@ -7,7 +7,7 @@
 
 import mongoose from "mongoose";
 import { conn } from "../../../_database/mongodb/index.js";
-import { AlterMemory, Archive, CalendarEvent, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
+import { AlterCustomSkill, AlterMemory, Archive, CalendarEvent, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
 import { resetStudentNameCache } from "../../../services/alterMemories.js";
 
 export const countPersonalWrites = async ({ academyId, userId } = {}) => {
@@ -33,8 +33,9 @@ export const seedScenarioFacts = async ({
   roster = [],
   courses = [],
   records = null,
+  customSkill = null,
 } = {}) => {
-  if (!academyId || !conn[academyId]) return;
+  if (!academyId || !conn[academyId]) return {};
   const someone = new mongoose.Types.ObjectId();
   if (memories.length) {
     await AlterMemory(academyId).insertMany(
@@ -139,4 +140,19 @@ export const seedScenarioFacts = async ({
       await new (Archive(academyId))({ school: schoolId, user, userName: kid.name, data: kid.data || {} }).save();
     }
   }
+  // 사용자 정의 스킬 하나. 주인과 학교를 시나리오 교사 기준으로 정한다(4단계).
+  if (customSkill) {
+    const doc = await AlterCustomSkill(academyId).create({
+      school: customSkill.school === "other" ? new mongoose.Types.ObjectId() : schoolId,
+      owner: customSkill.owner === "other" ? someone : userId,
+      ownerName: customSkill.owner === "other" ? "다른교사" : "김교사",
+      visibility: customSkill.visibility || "personal",
+      name: String(customSkill.name || "평가 스킬"),
+      when: String(customSkill.when || ""),
+      prompt: String(customSkill.prompt || "할 일을 정리한다."),
+      tools: customSkill.tools || ["get_my_todos"],
+    });
+    return { customSkillId: String(doc._id) };
+  }
+  return {};
 };

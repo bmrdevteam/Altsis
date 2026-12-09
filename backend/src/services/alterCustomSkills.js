@@ -4,7 +4,6 @@
  * 남이 만든 절차문은 실행할 때 믿을 수 없는 입력으로 다룬다. 여기서는 저장할 글만 정리하고 거른다.
  */
 
-import mongoose from "mongoose";
 import { AlterError } from "../alter/core/errors.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { resolveCustomSkillAccess } from "../alter/policy/access.js";
@@ -95,8 +94,9 @@ export const loadCustomSkillAccess = async ({ academyId, user, seasonId }, deps 
 };
 
 const validId = (id) => {
-  if (!mongoose.Types.ObjectId.isValid(String(id || ""))) throw notFound();
-  return id;
+  const text = String(id || "");
+  if (!/^[a-f0-9]{24}$/i.test(text)) throw notFound();
+  return text;
 };
 
 const project = (doc, access) => ({
@@ -206,3 +206,12 @@ export const promoteCustomSkill = async (academyId, access, id) => {
 /** 화면에서 고를 도구 목록. */
 export const customSkillToolOptions = () =>
   CUSTOM_SKILL_TOOLS.map((name) => ({ name, label: getTool(name)?.meta?.title || name }));
+
+/**
+ * 채팅 턴에서 쓸 스킬 하나. 이 학교 것이고 이 사용자가 읽을 수 있어야 한다.
+ * 다른 학교, 남의 개인 스킬, 없는 id는 모두 404로 같게 답한다.
+ */
+export const loadCustomSkillForTurn = async ({ academyId, userId, schoolId, id }) => {
+  if (!schoolId) throw notFound();
+  return getCustomSkill(academyId, { schoolId, userId }, id);
+};

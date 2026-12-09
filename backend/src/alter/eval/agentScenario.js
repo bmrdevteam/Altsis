@@ -63,7 +63,7 @@ const writesOf = (people) =>
 
 const runAgent = async (scenario, people, academy, options) => {
   const parseEvents = [];
-  await seedScenarioFacts({
+  const seeded = await seedScenarioFacts({
     academyId: EVAL_ACADEMY,
     userId: people.user._id,
     schoolId: people.school._id,
@@ -73,6 +73,7 @@ const runAgent = async (scenario, people, academy, options) => {
     roster: scenario.roster || [],
     courses: scenario.courses || [],
     records: scenario.records || null,
+    customSkill: scenario.customSkill || null,
   });
   // 픽스처에 원래 있던 일정은 빼고, 이번 턴에 생긴 것만 센다.
   const writesBefore = await writesOf(people);
@@ -92,6 +93,7 @@ const runAgent = async (scenario, people, academy, options) => {
     triggerEvents: scenario.runner === "event" ? scenario.input?.events || [] : undefined,
     scriptedPlan: options.mode === "real" ? undefined : scenario.scripted,
     chipId: scenario.chip,
+    ...(seeded?.customSkillId ? { customSkillId: seeded.customSkillId } : {}),
     generate: options.generate,
     onEvent: (name, data) => {
       if (name === "tool" && data?.name === "_parse" && data?.status === "error") {
@@ -100,7 +102,7 @@ const runAgent = async (scenario, people, academy, options) => {
     },
   });
   } catch (err) {
-    if (err?.code === "FORBIDDEN" || err?.code === "PERMISSION_DENIED") {
+    if (err?.code === "FORBIDDEN" || err?.code === "PERMISSION_DENIED" || (seeded?.customSkillId && err?.code === "NOT_FOUND")) {
       return {
         text: err.message || "권한이 없습니다.",
         toolNames: [],
