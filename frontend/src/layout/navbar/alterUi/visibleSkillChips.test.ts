@@ -56,4 +56,33 @@ describe("visibleSkillChips", () => {
     expect(nextSkillOnChipClick("form-draft", "agent")).toBe("agent");
     expect(nextSkillOnChipClick("chat", "chat")).toBe("chat");
   });
+
+  test("a teacher sees the school-work chips on any page; students and admins without a teacher registration do not", () => {
+    const teacher = visibleSkillChips({
+      auth: "member",
+      registrationRole: "teacher",
+    });
+    expect(teacher).toEqual([
+      "agent",
+      "search",
+      "chat",
+      "class-review",
+      "student-support",
+      "admin-brief",
+    ]);
+    const student = visibleSkillChips({
+      auth: "member",
+      registrationRole: "student",
+      selected: "class-review",
+    });
+    expect(student).toEqual(["agent", "search", "chat"]);
+    expect(visibleSkillChips({ auth: "admin" })).not.toContain("class-review");
+  });
+
+  test("pressing the selected school-work chip clears it", () => {
+    expect(nextSkillOnChipClick("class-review", "class-review")).toBe("chat");
+    expect(nextSkillOnChipClick("chat", "student-support")).toBe(
+      "student-support"
+    );
+  });
 });

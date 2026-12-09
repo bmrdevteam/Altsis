@@ -1,5 +1,5 @@
 import { TAlterSkillId } from "contexts/alterContext";
-import { isLockedChip } from "./visibleSkillChips";
+import { isLockedChip, isSchoolWorkChip } from "./visibleSkillChips";
 
 export type ResolveSendSkillArgs = {
   selectedSkill: TAlterSkillId;
@@ -114,6 +114,8 @@ export const resolveSendSkill = ({
   if (selectedSkill === "agent") return "agent";
   // A chosen draft chip stays on that skill even when the page does not match.
   if (isLockedChip(selectedSkill)) return selectedSkill;
+  // 학교 업무 칩은 메시지 문구로 초안 스킬로 바꾸지 않는다.
+  if (isSchoolWorkChip(selectedSkill)) return selectedSkill;
 
   const upgraded = explicitDraftSkill(text, pageType, hasSourceAttachments);
   if (upgraded) return upgraded;

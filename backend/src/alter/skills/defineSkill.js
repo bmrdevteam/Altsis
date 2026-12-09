@@ -22,6 +22,7 @@ const TOOL_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   readOnly: boolean,
  *   permission: { roles: string[] },
  *   maxToolSteps?: number,
+ *   chip?: boolean,
  * }} spec
  */
 export const defineSkill = (spec) => {
@@ -82,6 +83,8 @@ export const defineSkill = (spec) => {
     readOnly: spec.readOnly,
     permission: { roles: roleNames },
     maxToolSteps: steps,
+    // 화면 칩으로 고를 수 있는 스킬. 칩을 누른 채 보낸 질문만 이 스킬로 돈다.
+    chip: spec.chip === true,
     meta,
   };
 };

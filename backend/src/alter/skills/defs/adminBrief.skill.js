@@ -20,5 +20,6 @@ export default defineSkill({
   ].join("\n"),
   readOnly: true,
   permission: { roles: ["teacher"] },
+  chip: true,
   maxToolSteps: 4,
 });

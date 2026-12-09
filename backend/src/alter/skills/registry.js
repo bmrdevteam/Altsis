@@ -29,6 +29,9 @@ export const listSkills = () => SKILLS.slice();
 
 export const getSkill = (id) => byId.get(String(id || "")) || null;
 
+/** 화면 칩으로 고른 스킬 id면 그대로, 아니면 "". */
+export const chipSkillId = (id) => (getSkill(id)?.chip ? String(id) : "");
+
 /** Catalog a chooser can read. Execution stays in the skill runner. */
 export const describeSkills = (role) =>
   listSkills()
