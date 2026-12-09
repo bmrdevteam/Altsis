@@ -18,7 +18,7 @@ import {
 import { TAlterAccessToken } from "types/alterAccessTokens";
 import { TAlterAuditView } from "types/alterAudits";
 import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
-import { TAlterSchedule, TAlterScheduleInput } from "types/alterSchedules";
+import { TAlterSchedule, TAlterScheduleInput, TAlterScheduleLimits } from "types/alterSchedules";
 import { TUser } from "types/users";
 import _ from "lodash";
 import { TCurrentUser } from "types/auth";
@@ -5335,7 +5335,7 @@ export default function useAPIv2() {
   /** Alter 예약 실행. 학교는 서버가 학기로 정한다. */
   async function RAlterSchedules(props: { query: { season: string } }) {
     const data = await database.R({ location: "ai/alter/schedules" + QUERY_BUILDER(props.query) });
-    return data as { schedules: TAlterSchedule[] };
+    return data as { schedules: TAlterSchedule[]; limits?: TAlterScheduleLimits };
   }
 
   async function CAlterSchedule(props: { data: TAlterScheduleInput }) {

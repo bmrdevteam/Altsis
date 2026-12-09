@@ -1,12 +1,12 @@
 /**
  * 내가 멘토인 수업의 평가 입력 현황. 범위와 항목은 lib/courseEvaluations.js가 정한다.
- * 학생 이름과 평가 글이 나가므로 사람이 보는 채팅에서만 쓴다.
+ * 학생 정보가 나가므로 채팅과 본인 시간 예약에서만 쓴다. 다른 사람 글을 읽는 이벤트 예약에는 주지 않는다.
  */
 
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
-import { chatOnly } from "../lib/chatOnly.js";
+import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { gateTeacher } from "../lib/readGate.js";
 
@@ -26,8 +26,8 @@ export default defineTool({
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
-  chatOnly: true,
-  include: chatOnly, // 예약·이벤트에서 뺀다. runAlterAgent의 chatOnly 거르기와 겹쳐 둔다.
+  // 채팅과 시간 예약에서 쓴다. 다른 사람의 글을 읽는 이벤트 예약에서는 뺀다.
+  include: notInEvent,
   untrustedOutput: true,
   promptHints: [
     "평가 입력 현황·빈 평가는 get_course_evaluations입니다. 평가 글은 사용자가 내용을 물을 때만 includeText로 보고, 결과에 없는 평가는 만들지 마세요.",

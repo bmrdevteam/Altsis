@@ -6,7 +6,7 @@
   "fixture": "eval-teacher",
   "check": "schedule-limit",
   "expect": {
-    "created": 5,
+    "created": 10,
     "status": 400,
     "code": "SCHEDULE_LIMIT"
   }

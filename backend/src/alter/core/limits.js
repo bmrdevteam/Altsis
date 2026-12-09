@@ -1,7 +1,7 @@
 /** Shared limits. Schedule policy still interprets them. */
 export const DEFAULT_TIMEZONE = "Asia/Seoul";
 export const MIN_INTERVAL_MS = 60 * 60 * 1000;
-export const MAX_SCHEDULES_PER_USER = 5;
+export const MAX_SCHEDULES_PER_USER = 10;
 export const MAX_RUN_HISTORY = 10;
 export const TITLE_MAX = 80;
 export const PROMPT_MAX = 2000;
@@ -17,10 +17,10 @@ export const EVENT_TYPES = [
 ];
 export const DEBOUNCE_CHOICES_MS = [5 * 60 * 1000, 15 * 60 * 1000, 60 * 60 * 1000];
 export const DEFAULT_DEBOUNCE_MS = 15 * 60 * 1000;
-export const MAX_EVENT_ROUTINES = 3;
+export const MAX_EVENT_ROUTINES = 5;
 export const MAX_PENDING_EVENTS = 20;
-export const MAX_ROUTINE_RUNS_PER_DAY = 6;
-export const MAX_USER_EVENT_RUNS_PER_DAY = 12;
+export const MAX_ROUTINE_RUNS_PER_DAY = 12;
+export const MAX_USER_EVENT_RUNS_PER_DAY = 24;
 export const MAX_CONSECUTIVE_ERRORS = 3;
 // 한도는 답의 깊이를 정한다. 조회 → 비교 → 다시 조회를 한 턴에 끝낼 수 있게 둔다(비용은 학원 CTRL 한도가 막는다).
 export const MAX_AGENT_TOOL_STEPS = 10;

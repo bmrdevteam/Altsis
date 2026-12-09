@@ -11,6 +11,7 @@ import {
 import { scheduleModelFor } from "../../services/alterScheduleService.js";
 import { assertReadOnlyPrompt } from "../../services/alterScheduleTime.js";
 import { EVAL_ACADEMY } from "./mongo.js";
+import { MAX_SCHEDULES_PER_USER } from "../core/limits.js";
 import { runAgentScenario } from "./agentScenario.js";
 import { runReadToolsCheck } from "../tools/readToolsFixture.js";
 import { runOtherClassCheck } from "../tools/submissionBoundaryCheck.js";
@@ -131,7 +132,7 @@ const scheduleLimit = async () => {
   const { seasonId, deps } = depsFor("teacher");
   let created = 0;
   let err = null;
-  for (let n = 1; n <= 6; n += 1) {
+  for (let n = 1; n <= MAX_SCHEDULES_PER_USER + 1; n += 1) {
     const result = await caught(() =>
       createScheduleForUser(
         EVAL_ACADEMY,

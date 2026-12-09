@@ -8,7 +8,7 @@ import { visibleListFilter } from "../../../services/aiLibraryAcl.js";
 import { logger } from "../../../log/logger.js";
 import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
-import { chatOnly } from "../lib/chatOnly.js";
+import { notInEvent } from "../lib/chatOnly.js";
 import { clip, compact } from "../lib/compact.js";
 
 const denied = () => ({
@@ -32,7 +32,7 @@ export default defineTool({
   promptHints: [
     "학점·졸업·이수 규정은 lookup_credit_rules로만 확인하세요. 도구에 없는 규정은 만들지 마세요.",
   ],
-  include: chatOnly,
+  include: notInEvent,
   async handler(ctx, rawArgs = {}) {
     try {
       await resolveAlterContext(ctx?.academyId, ctx?.user, ctx?.seasonId, {

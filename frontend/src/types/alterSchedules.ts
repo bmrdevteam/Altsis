@@ -44,6 +44,13 @@ export type TAlterSchedule = {
   runs?: TAlterScheduleRun[];
 };
 
+export type TAlterScheduleLimits = {
+  perUser: number;
+  eventRoutines: number;
+  routineRunsPerDay: number;
+  userEventRunsPerDay: number;
+};
+
 export type TAlterScheduleInput = {
   season: string;
   title: string;

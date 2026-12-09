@@ -9,7 +9,7 @@ import { logger } from "../../../log/logger.js";
 import { asUsage } from "../../core/usage.js";
 import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
-import { chatOnly } from "../lib/chatOnly.js";
+import { notInEvent } from "../lib/chatOnly.js";
 import { clip } from "../lib/compact.js";
 
 const SAFE_FAILURE = "검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.";
@@ -50,7 +50,7 @@ export default defineTool({
     "제출·미제출은 get_form_submission_status, 내가 할 결재는 get_pending_approvals, 학교 일정은 get_calendar, 담당 수업은 get_my_courses로 보세요. 그 질문은 이 검색에 넣지 마세요.",
     "검색이 실패하면 SQL이나 내부 오류를 옮기지 말고, 질문을 더 구체적으로 해 달라고만 하세요.",
   ],
-  include: chatOnly,
+  include: notInEvent,
   async handler(ctx, rawArgs = {}) {
     try {
       await resolveAlterContext(ctx?.academyId, ctx?.user, ctx?.seasonId, {
