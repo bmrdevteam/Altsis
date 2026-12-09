@@ -10,6 +10,7 @@ import { allowListedTool, guardToolExecute } from "../policy/skillGate.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
+import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
 import {
   MAX_AGENT_TOOL_STEPS,
@@ -18,6 +19,13 @@ import {
 } from "../../services/alterAgentProtocol.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
+
+/** 도구 단계 한도. 숫자가 아니면 기본값, 어떤 호출도 스킬 상한(MAX_SKILL_TOOL_STEPS)을 넘지 않는다. */
+const stepLimit = (value) => {
+  const n = Number(value);
+  if (value == null || !Number.isFinite(n)) return MAX_AGENT_TOOL_STEPS;
+  return Math.max(0, Math.min(Math.floor(n), MAX_SKILL_TOOL_STEPS));
+};
 
 const isWriteTool = (tool) => tool?.readOnly === false || tool?.effect === "write";
 
@@ -120,6 +128,7 @@ export const runAlterAgent = async ({
         guidelines: turn.guidelines,
         memory: turn.memory,
         disabledHints: turn.disabledHints,
+        maxToolSteps: turn.maxToolSteps,
         temperature: provider.temperature,
         maxTokens: limits.maxTokens ?? provider.maxTokens,
         scriptedPlan: provider.scriptedPlan,
@@ -156,7 +165,7 @@ export const runAlterAgent = async ({
     memory,
     generate,
     onEvent,
-    maxToolSteps: limits.maxToolSteps ?? MAX_AGENT_TOOL_STEPS,
+    maxToolSteps: stepLimit(limits.maxToolSteps),
     maxFormatRetries: limits.maxFormatRetries ?? MAX_FORMAT_RETRIES,
   });
 

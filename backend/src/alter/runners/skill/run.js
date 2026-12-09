@@ -4,6 +4,7 @@
  */
 
 import { AlterError } from "../../core/errors.js";
+import { MAX_AGENT_TOOL_STEPS } from "../../core/limits.js";
 import { buildSkillGate } from "../../policy/skillGate.js";
 import { guardAlterAgent, prepareAlterAgentCall } from "../../../services/alterAgent.js";
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
@@ -50,16 +51,20 @@ export const prepareGatedTurn = (args = {}) => {
   };
   if (!skill) return { prepared: base, skillGate, skill: null };
   const prior = String(prepared.input.guidelines || "").trim();
+  const skillTools = toolsForSkill(skill, depsFor(prepared.mode, prepared.ctx));
+  // 스킬 한도는 사람이 보는 채팅에서만 올린다. 예약·이벤트는 기본 한도, 쓸 도구가 없으면 0이다.
+  const raised = prepared.mode === "chat" || !prepared.mode ? skill.maxToolSteps : MAX_AGENT_TOOL_STEPS;
+  const caller = Number(base.limits.maxToolSteps);
+  const skillSteps = skillTools.length
+    ? Math.min(raised, Number.isFinite(caller) ? caller : raised)
+    : 0;
   return {
     skill,
     skillGate,
     prepared: {
       ...base,
-      tools: toolsForSkill(skill, depsFor(prepared.mode, prepared.ctx)),
-      limits: {
-        ...base.limits,
-        maxToolSteps: Math.min(skill.maxToolSteps, base.limits.maxToolSteps ?? skill.maxToolSteps),
-      },
+      tools: skillTools,
+      limits: { ...base.limits, maxToolSteps: skillSteps },
       input: {
         ...prepared.input,
         guidelines: [skill.prompt, prior].filter(Boolean).join("\n\n"),

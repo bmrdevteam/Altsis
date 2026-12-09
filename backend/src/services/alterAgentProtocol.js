@@ -524,6 +524,7 @@ export const runAgentLoop = async ({
         guidelines,
         memory,
         disabledHints,
+        maxToolSteps: limit,
       });
       return {
         text: String(generated?.text || ""),
