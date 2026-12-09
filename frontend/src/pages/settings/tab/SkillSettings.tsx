@@ -14,6 +14,7 @@ import {
   emptySkillForm,
   formFromSkill,
   parseSkillImport,
+  SKILL_IMPORT_MAX_BYTES,
   skillExportData,
   skillExportFilename,
   SkillLimits,
@@ -179,6 +180,12 @@ const SkillSettings = () => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    if (file.size > SKILL_IMPORT_MAX_BYTES) {
+      setError("파일이 너무 큽니다.");
+      return;
+    }
+    const hasDraft = !editing && (form.name.trim() || form.prompt.trim());
+    if (hasDraft && !window.confirm("새 스킬 칸에 쓰던 내용을 가져온 스킬로 바꿀까요?")) return;
     setError("");
     setNotice("");
     let text = "";
@@ -202,9 +209,10 @@ const SkillSettings = () => {
     setForm(result.form);
     setNotice(
       `새 스킬 칸에 「${result.form.name}」 스킬을 채웠습니다. 절차를 읽어 보고 저장하세요.` +
-        (result.droppedTools.length
-          ? ` 이 학교에서 쓸 수 없거나 상한을 넘는 도구 ${result.droppedTools.length}개는 뺐습니다.`
-          : "")
+        (result.droppedTools
+          ? ` 이 학교에서 쓸 수 없거나 상한을 넘는 도구 ${result.droppedTools}개는 뺐습니다.`
+          : "") +
+        (result.tooLong ? " 글자 수가 넘는 칸이 있어 줄여야 저장됩니다." : "")
     );
   };
 
@@ -325,7 +333,11 @@ const SkillSettings = () => {
               취소
             </button>
           ) : (
-            <button type="button" onClick={() => importInput.current?.click()} disabled={busy}>
+            <button
+              type="button"
+              onClick={() => importInput.current?.click()}
+              disabled={busy || tools.length === 0}
+            >
               파일에서 가져오기
             </button>
           )}

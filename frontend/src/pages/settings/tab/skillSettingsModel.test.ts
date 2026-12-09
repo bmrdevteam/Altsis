@@ -71,7 +71,7 @@ describe("skillSettingsModel", () => {
     expect(Object.keys(data).sort()).toEqual(["format", "name", "prompt", "tools", "version", "when"]);
     expect(JSON.stringify(data)).not.toContain("김교사");
     const back = parseSkillImport(JSON.stringify(data), ["get_my_todos"]);
-    expect(back).toEqual({ ok: true, form: form({ when: "금요일" }), droppedTools: [] });
+    expect(back).toEqual({ ok: true, form: form({ when: "금요일" }), droppedTools: 0, tooLong: false });
     expect(skillExportFilename("주간 / 정리")).toBe("alter-skill-주간_정리.json");
   });
 
@@ -86,13 +86,21 @@ describe("skillSettingsModel", () => {
     expect(result).toEqual({
       ok: true,
       form: { name: "a", when: "", prompt: "b", tools: ["get_my_todos"] },
-      droppedTools: ["save_record", "get_school_calendar"],
+      droppedTools: 3,
+      tooLong: false,
     });
-    expect(parseSkillImport("not json", []).ok).toBe(false);
-    expect(parseSkillImport(JSON.stringify({ name: "a", prompt: "b" }), []).ok).toBe(false);
-    expect(parseSkillImport(file({ version: 2 }), []).ok).toBe(false);
-    expect(parseSkillImport(file({ prompt: " " }), []).ok).toBe(false);
-    expect(parseSkillImport(file({ name: { $ne: 1 } }), []).ok).toBe(false);
-    expect(parseSkillImport("x".repeat(20001), []).ok).toBe(false);
+    const hidden = parseSkillImport(
+      file({ name: " 주\u200B간\u202E ", prompt: "1. 본다\r\n\r\n\r\n2.  정리\u200D", tools: ["get_my_todos"] }),
+      ["get_my_todos"]
+    );
+    expect(hidden.ok && hidden.form).toEqual({ name: "주간", when: "", prompt: "1. 본다\n\n2. 정리", tools: ["get_my_todos"] });
+    expect(parseSkillImport(file({ name: "가".repeat(41), tools: [] }), ["get_my_todos"])).toMatchObject({ tooLong: true });
+    expect(parseSkillImport(file(), []).ok).toBe(false);
+    expect(parseSkillImport("not json", ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport(JSON.stringify({ name: "a", prompt: "b" }), ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport(file({ version: 2 }), ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport(file({ prompt: " " }), ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport(file({ name: { $ne: 1 } }), ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport("x".repeat(64 * 1024 + 1), ["get_my_todos"]).ok).toBe(false);
   });
 });
