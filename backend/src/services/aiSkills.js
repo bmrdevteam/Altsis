@@ -5708,6 +5708,7 @@ export const runAlterSkill = async ({
   boardTitle = "",
   onEvent,
   skillId,
+  customSkillId,
 }) => {
   const skill = resolveSkillId(rawSkill);
   const { academy, season, school, registration } = await assertSeasonAiAccess(
@@ -5925,6 +5926,8 @@ export const runAlterSkill = async ({
       onEvent,
       // 화면 칩으로 고른 절차 스킬. 러너가 역할과 도구를 다시 본다.
       ...(skillId ? { skillId } : {}),
+      // 사용자 정의 스킬. 러너가 이 학교·이 사용자 기준으로 다시 읽는다.
+      ...(customSkillId ? { customSkillId } : {}),
     });
     return {
       skill,

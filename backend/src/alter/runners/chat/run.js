@@ -8,6 +8,21 @@ import { runAlterAgent } from "../../agent/runAlterAgent.js";
 import { dispatchSkillForMessage } from "../../skills/intent.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { prepareGatedTurn } from "../skill/run.js";
+import { toRuntimeCustomSkill } from "../../skills/customSkill.js";
+import { loadCustomSkillForTurn } from "../../../services/alterCustomSkills.js";
+
+/** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
+const loadCustomSkill = async (args) => {
+  if (!args.customSkillId) return null;
+  const load = args.loadCustomSkill || loadCustomSkillForTurn;
+  const doc = await load({
+    academyId: args.academyId,
+    userId: args.user?._id,
+    schoolId: args.school?._id || args.season?.school,
+    id: args.customSkillId,
+  });
+  return toRuntimeCustomSkill(doc);
+};
 
 const idleResult = (text, extra = {}) => ({
   text: text || "확인한 내용이 없습니다.",
@@ -27,10 +42,11 @@ const idleResult = (text, extra = {}) => ({
 
 export const runChatAgent = (args = {}) =>
   guardAlterAgent(async () => {
-    const turned = prepareGatedTurn({ ...args, mode: "chat" });
+    const customSkill = await loadCustomSkill(args);
+    const turned = prepareGatedTurn({ ...args, mode: "chat", customSkill });
     const message = turned.prepared.input.message;
-    // 화면 칩으로 스킬을 고른 턴만 초안 스킬로 넘기지 않는다.
-    const intent = args.skillId ? null : dispatchSkillForMessage(message, turned.skillGate.chip);
+    // 화면 칩이나 사용자 정의 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
+    const intent = args.skillId || customSkill ? null : dispatchSkillForMessage(message, turned.skillGate.chip);
     if (intent) {
       const dispatched = await dispatchTurn({
         skillId: intent,

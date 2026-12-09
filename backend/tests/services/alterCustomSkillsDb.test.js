@@ -11,6 +11,7 @@ import {
   customSkillToolOptions,
   deleteCustomSkill,
   listCustomSkills,
+  loadCustomSkillForTurn,
   loadCustomSkillAccess,
   promoteCustomSkill,
   updateCustomSkill,
@@ -170,6 +171,26 @@ describe("공개 범위와 권한", () => {
 
   it("잘못된 id는 404", async () => {
     await expect(updateCustomSkill(academyId, teacherA, "nope", input())).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("대화에서 쓸 스킬 읽기", () => {
+  it("이 학교에서 읽을 수 있는 스킬만, 나머지는 모두 404", async () => {
+    const shared = await createCustomSkill(academyId, teacherA, input({ visibility: "shared" }));
+    const personal = await createCustomSkill(academyId, teacherA, input({ name: "개인" }));
+    const far = await createCustomSkill(academyId, farTeacher, input({ visibility: "shared" }));
+    const load = (who, id) => loadCustomSkillForTurn({ academyId, userId: who.userId, schoolId: who.schoolId, id });
+    expect((await load(teacherB, shared._id)).name).toBe("주간 점검");
+    expect((await load(teacherA, personal._id)).name).toBe("개인");
+    for (const [who, id] of [
+      [teacherB, personal._id],
+      [teacherA, far._id],
+      [teacherA, "nope"],
+      [teacherA, { $ne: null }],
+    ]) {
+      await expect(load(who, id)).rejects.toMatchObject({ status: 404 });
+    }
+    await expect(loadCustomSkillForTurn({ academyId, userId: teacherA.userId, schoolId: null, id: shared._id })).rejects.toMatchObject({ status: 404 });
   });
 });
 

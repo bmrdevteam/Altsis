@@ -206,3 +206,16 @@ export const promoteCustomSkill = async (academyId, access, id) => {
 /** 화면에서 고를 도구 목록. */
 export const customSkillToolOptions = () =>
   CUSTOM_SKILL_TOOLS.map((name) => ({ name, label: getTool(name)?.meta?.title || name }));
+
+/**
+ * 채팅 턴에서 쓸 스킬 하나. 이 학교 것이고 이 사용자가 읽을 수 있어야 한다.
+ * 다른 학교, 남의 개인 스킬, 없는 id는 모두 404로 같게 답한다.
+ */
+export const loadCustomSkillForTurn = async ({ academyId, userId, schoolId, id }) => {
+  if (!schoolId || !mongoose.Types.ObjectId.isValid(String(id || ""))) throw notFound();
+  const doc = await AlterCustomSkill(academyId)
+    .findOne({ _id: String(id), school: schoolId })
+    .lean();
+  if (!doc || !canReadLibraryItem(doc, userId)) throw notFound();
+  return doc;
+};

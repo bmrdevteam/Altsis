@@ -27,11 +27,17 @@ const depsFor = (mode, ctx = {}) => {
 export const prepareGatedTurn = (args = {}) => {
   const prepared = prepareAlterAgentCall(args);
   const role = String(prepared.ctx.registration?.role || "");
-  const skill = resolveSkillForTurn({
-    message: prepared.input.message,
-    role,
-    skillId: args.skillId,
-  });
+  // 사용자 정의 스킬은 러너가 미리 읽어 넘긴다. 채팅에서만 쓴다.
+  if (args.customSkill && prepared.mode && prepared.mode !== "chat") {
+    throw new AlterError("FORBIDDEN", 403, "사용자 정의 스킬은 대화에서만 쓸 수 있습니다.");
+  }
+  const skill =
+    args.customSkill ||
+    resolveSkillForTurn({
+      message: prepared.input.message,
+      role,
+      skillId: args.skillId,
+    });
   const skillGate = buildSkillGate(prepared.ctx, skill);
   const requestedChip = String(args.chipId || "").trim();
   if (requestedChip && requestedChip !== "chat" && requestedChip !== "agent") {
