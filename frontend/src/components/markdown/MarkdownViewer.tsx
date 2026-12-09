@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, type ReactNode } from "react";
+import { useState, useCallback, useMemo, useRef, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
@@ -20,6 +20,7 @@ import {
 } from "./canvas/canvasModel";
 import EmbedFullscreenOverlay from "./canvas/EmbedFullscreenOverlay";
 import { FullscreenIcon } from "./canvas/embedIcons";
+import { useNearViewport } from "./canvas/useNearViewport";
 import { preprocessMarkdownForViewer } from "./preprocessMarkdownForViewer";
 import { widthFromImgProps } from "./extensions/imageWidth";
 
@@ -59,7 +60,6 @@ const extractYouTubeId = (url: string): string | null => {
   return null;
 };
 
-// 전체보기 SVG 아이콘
 // YouTube 컴포넌트
 const YouTubeEmbed = ({ videoId }: { videoId: string }) => (
   <div className={style.youtubeWrapper}>
@@ -68,6 +68,7 @@ const YouTubeEmbed = ({ videoId }: { videoId: string }) => (
       title="YouTube video"
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
       allowFullScreen
+      loading="lazy"
     />
   </div>
 );
@@ -127,10 +128,14 @@ const HtmlAppEmbed = ({
   height?: number;
 }) => {
   const title = titleFromHtml(html) || "캔버스";
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  // 화면 근처에 올 때까지 실행을 미룬다 (srcdoc에는 loading="lazy"가 듣지 않는다).
+  const near = useNearViewport(frameRef);
   return (
     <EmbedFrame title={title} fullscreenContent={html} embedType="code">
       <iframe
-        srcDoc={html}
+        ref={frameRef}
+        srcDoc={near ? html : undefined}
         sandbox={CANVAS_IFRAME_SANDBOX}
         title={title}
         style={{ height: `${effectiveCanvasHeight(height)}px` }}
@@ -156,6 +161,7 @@ const UrlEmbed = ({ url, height }: { url: string; height?: number }) => {
         src={url}
         sandbox={CANVAS_IFRAME_SANDBOX}
         title="임베드된 페이지"
+        loading="lazy"
         style={{ height: `${effectiveCanvasHeight(height)}px` }}
       />
     </EmbedFrame>
