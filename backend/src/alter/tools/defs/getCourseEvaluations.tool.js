@@ -6,11 +6,9 @@
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { gateTeacher } from "../lib/readGate.js";
-
-/** 예약·이벤트 도구 목록에서도 뺀다. runAlterAgent의 chatOnly 거르기와 겹쳐 둔다. */
-const chatTools = (deps = {}) => deps.includeScheduleTool !== false && !deps.includeTriggerTool;
 
 const empty = (summary) => ({ summary, courses: [], students: [] });
 
@@ -29,7 +27,7 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   chatOnly: true,
-  include: chatTools,
+  include: chatOnly, // 예약·이벤트에서 뺀다. runAlterAgent의 chatOnly 거르기와 겹쳐 둔다.
   untrustedOutput: true,
   promptHints: [
     "평가 입력 현황·빈 평가는 get_course_evaluations입니다. 평가 글은 사용자가 내용을 물을 때만 includeText로 보고, 결과에 없는 평가는 만들지 마세요.",

@@ -11,9 +11,10 @@ import { getCapability } from "../../skills/catalog.js";
 import { resolveSkillForTurn, toolsForSkill } from "../../skills/registry.js";
 
 const depsFor = (mode, ctx = {}) => {
-  if (mode === "event") return { includeScheduleTool: false, includeTriggerTool: true };
-  if (mode === "schedule") return { includeScheduleTool: false, includeTriggerTool: false };
+  if (mode === "event") return { mode, includeScheduleTool: false, includeTriggerTool: true };
+  if (mode === "schedule") return { mode, includeScheduleTool: false, includeTriggerTool: false };
   return {
+    mode: "chat",
     includeScheduleTool:
       ctx.allowScheduleTool !== false &&
       (!ctx.academy || ctx.academy.alterSchedulesEnabled === true),

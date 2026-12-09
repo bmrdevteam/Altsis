@@ -6,11 +6,9 @@
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
 import { loadStudentRecords } from "../lib/studentRecords.js";
 import { gateTeacher } from "../lib/readGate.js";
-
-/** 예약·이벤트 도구 목록에서도 뺀다. runAlterAgent의 chatOnly 거르기와 겹쳐 둔다. */
-const chatTools = (deps = {}) => deps.includeScheduleTool !== false && !deps.includeTriggerTool;
 
 const empty = (summary, extra = {}) => ({ summary, items: [], ...extra });
 
@@ -30,7 +28,7 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   chatOnly: true,
-  include: chatTools,
+  include: chatOnly, // 예약·이벤트에서 뺀다. runAlterAgent의 chatOnly 거르기와 겹쳐 둔다.
   untrustedOutput: true,
   promptHints: [
     "학생 이름을 대고 상담·활동 같은 기록을 물으면 명단 확인 없이 get_student_records를 먼저 부르세요. 이름이 여럿 맞으면 고르게 하고 grade·group으로 다시 부르세요.",

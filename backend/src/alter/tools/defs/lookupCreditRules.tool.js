@@ -8,9 +8,8 @@ import { visibleListFilter } from "../../../services/aiLibraryAcl.js";
 import { logger } from "../../../log/logger.js";
 import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
 import { clip, compact } from "../lib/compact.js";
-
-const chatOnly = (deps = {}) => deps.includeScheduleTool !== false && !deps.includeTriggerTool;
 
 const denied = () => ({
   summary: "권한이 없습니다.",
