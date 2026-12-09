@@ -1,8 +1,10 @@
 import {
   canJoinChatRoom,
+  chatRoomMembershipDiff,
   chatUserRoom,
   notificationRoom,
   requireSocketUser,
+  sessionRoom,
   typingPayload,
 } from "../../src/utils/socketAuth.js";
 
@@ -37,5 +39,21 @@ describe("chat and notification socket auth", () => {
   test("typing shows the session user even if the client claims someone else", () => {
     const out = typingPayload(me, { roomId, userId: "admin", userName: "관리자", isTyping: true });
     expect(out).toEqual({ roomId, isTyping: true, userId: "teacher1", userName: "김교사" });
+  });
+});
+
+describe("session rooms and room membership", () => {
+  test("a session room hides the raw session id and differs per session", () => {
+    const room = sessionRoom("sid-abc");
+    expect(room).toMatch(/^session:[a-f0-9]{32}$/);
+    expect(room).not.toContain("sid-abc");
+    expect(sessionRoom("sid-abd")).not.toBe(room);
+  });
+
+  test("membership diff follows participants and empties an inactive room", () => {
+    const room = { isActive: true, participants: [{ userId: "a" }, { userId: "c" }] };
+    expect(chatRoomMembershipDiff(["a", "b"], room)).toEqual({ added: ["c"], removed: ["b"] });
+    expect(chatRoomMembershipDiff(["a"], { ...room, isActive: false })).toEqual({ added: [], removed: ["a"] });
+    expect(chatRoomMembershipDiff([], room)).toEqual({ added: ["a", "c"], removed: [] });
   });
 });
