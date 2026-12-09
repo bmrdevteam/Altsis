@@ -9,11 +9,10 @@ import { logger } from "../../../log/logger.js";
 import { asUsage } from "../../core/usage.js";
 import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
 import { clip } from "../lib/compact.js";
 
 const SAFE_FAILURE = "검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.";
-
-const chatOnly = (deps = {}) => deps.includeScheduleTool !== false && !deps.includeTriggerTool;
 
 const publicSummary = (text) => {
   const raw = String(text || "").trim();
