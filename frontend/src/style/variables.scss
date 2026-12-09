@@ -573,4 +573,9 @@
     --card-radius: 12px;
     --table-header-bg: color-mix(in srgb, var(--primary-color) 4%, var(--card-bg));
     --row-hover-bg: color-mix(in srgb, var(--primary-color) 5%, var(--card-bg));
+
+    // Chat bubbles: mine is a light tint of the primary color (quote/file
+    // contents inside keep the normal text color), theirs a light gray.
+    --chat-mine-bg: color-mix(in srgb, var(--primary-color) 14%, var(--card-bg));
+    --chat-theirs-bg: color-mix(in srgb, var(--accent-1) 6%, var(--card-bg));
 }
