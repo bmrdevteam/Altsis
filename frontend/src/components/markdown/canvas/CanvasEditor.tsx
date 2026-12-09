@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import Svg from "assets/svg/Svg";
+import { useEffect, useMemo, useState, type MutableRefObject } from "react";
 import style from "../markdown.module.scss";
 import CanvasCodeEditor from "./CanvasCodeEditor";
 import {
@@ -22,7 +21,13 @@ export type CanvasEditorSubmit = {
 
 type Props = {
   onSubmit: (value: CanvasEditorSubmit) => void;
+  /** 입력이 멈추면(400ms) 문서에 반영할 값 */
   onLiveChange?: (value: CanvasEditorSubmit) => void;
+  /**
+   * 매 렌더마다 최신 값을 채운다(용량 초과면 null). 편집을 닫을 때
+   * 아직 반영되지 않은 마지막 입력을 부모가 꺼내 쓰는 용도.
+   */
+  draftRef?: MutableRefObject<CanvasEditorSubmit | null>;
   initial?: {
     embedType?: "code" | "url";
     title?: string;
@@ -34,61 +39,62 @@ type Props = {
   };
 };
 
-const CanvasEditor = ({ onSubmit, onLiveChange, initial }: Props) => {
-  const initialPayload = initial
-    ? payloadFromAttrs(initial)
-    : { v: 1 as const, html: CANVAS_HTML_STARTER, css: "", javascript: "" };
-  const initialHtml =
-    flattenCanvasToHtml(initialPayload).trim() || CANVAS_HTML_STARTER;
-
-  const [title, setTitle] = useState(
-    initialPayload.title || titleFromHtml(initialHtml)
-  );
-  const [html, setHtml] = useState(initialHtml);
-  const [error, setError] = useState("");
-
-  const assembled = useMemo(
-    () =>
-      flattenCanvasToHtml({
-        v: 1,
-        ...(title.trim() ? { title: title.trim() } : {}),
-        html,
-        css: "",
-        javascript: "",
-      }),
-    [title, html]
-  );
-  const codeSize = canvasByteSize(assembled);
-  const isTooLarge = codeSize > CANVAS_MAX_BYTES;
-
-  const toSubmit = (): CanvasEditorSubmit => ({
+/** 제목·HTML로 문서에 반영할 값과 용량을 계산한다. */
+function buildDraft(title: string, html: string, height: number) {
+  const trimmed = title.trim();
+  const assembled = flattenCanvasToHtml({
+    v: 1,
+    ...(trimmed ? { title: trimmed } : {}),
+    html,
+    css: "",
+    javascript: "",
+  });
+  const size = canvasByteSize(assembled);
+  const submit: CanvasEditorSubmit = {
     embedType: "code",
-    title: title.trim() || undefined,
+    title: trimmed || undefined,
     html: assembled,
-    height: initial?.height ?? DEFAULT_CANVAS_HEIGHT,
+    height,
+  };
+  return { submit, size, tooLarge: size > CANVAS_MAX_BYTES };
+}
+
+const CanvasEditor = ({ onSubmit, onLiveChange, draftRef, initial }: Props) => {
+  // 처음 한 번만 계산한다. 부모가 입력마다 다시 그려도 문서 전체를 다시 파싱하지 않게.
+  const [start] = useState(() => {
+    const payload = initial
+      ? payloadFromAttrs(initial)
+      : { v: 1 as const, html: CANVAS_HTML_STARTER, css: "", javascript: "" };
+    const startHtml = flattenCanvasToHtml(payload).trim() || CANVAS_HTML_STARTER;
+    return { html: startHtml, title: payload.title || titleFromHtml(startHtml) };
   });
 
-  const latestSubmitRef = useRef(toSubmit());
-  latestSubmitRef.current = toSubmit();
-  const tooLargeRef = useRef(isTooLarge);
-  tooLargeRef.current = isTooLarge;
+  const [title, setTitle] = useState(start.title);
+  const [html, setHtml] = useState(start.html);
+  const [error, setError] = useState("");
+
+  const height = initial?.height ?? DEFAULT_CANVAS_HEIGHT;
+  const draft = useMemo(() => buildDraft(title, html, height), [title, html, height]);
+  const codeSize = draft.size;
+  const isTooLarge = draft.tooLarge;
+  const toSubmit = () => draft.submit;
+
+  /** 입력 즉시(다시 그리기 전에도) 부모가 마지막 값을 꺼낼 수 있게 채운다. */
+  const syncDraft = (nextTitle: string, nextHtml: string) => {
+    if (!draftRef) return;
+    const next = buildDraft(nextTitle, nextHtml, height);
+    draftRef.current = next.tooLarge ? null : next.submit;
+  };
+  if (draftRef) draftRef.current = isTooLarge ? null : draft.submit;
 
   useEffect(() => {
     if (!onLiveChange || isTooLarge) return undefined;
     const timer = window.setTimeout(() => {
-      onLiveChange(toSubmit());
+      onLiveChange(draft.submit);
     }, 400);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assembled, isTooLarge]);
-
-  useEffect(() => {
-    return () => {
-      if (onLiveChange && !tooLargeRef.current) {
-        onLiveChange(latestSubmitRef.current);
-      }
-    };
-  }, [onLiveChange]);
+  }, [draft, isTooLarge]);
 
   const handleSubmit = () => {
     if (isTooLarge) {
@@ -102,58 +108,56 @@ const CanvasEditor = ({ onSubmit, onLiveChange, initial }: Props) => {
   };
 
   const handleTitleChange = (next: string) => {
+    const nextHtml = applyCanvasTitle(html, next);
     setTitle(next);
-    setHtml((prev) => applyCanvasTitle(prev, next));
+    setHtml(nextHtml);
+    syncDraft(next, nextHtml);
   };
 
   return (
-    <div className={`${style.canvasEditor} ${style.canvasEditorInline}`}>
-      <div className={style.canvasTitleField}>
-        <span>제목</span>
-        <div className={style.canvasTitleRow}>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => handleTitleChange(e.target.value)}
-            placeholder="캔버스 제목 (선택)"
-            aria-label="캔버스 제목"
-          />
-          <div className={style.canvasEditorHeaderActions}>
-            <button
-              type="button"
-              className={style.canvasEditorHeaderBtn}
-              onClick={handleSubmit}
-              disabled={isTooLarge}
-              title="저장"
-              aria-label="저장"
-            >
-              <Svg type="save" width="20px" height="20px" />
-            </button>
-          </div>
-        </div>
+    <div className={style.canvasEditor}>
+      <div className={style.canvasEditorHeader}>
+        <input
+          type="text"
+          className={style.canvasTitleInput}
+          value={title}
+          onChange={(e) => handleTitleChange(e.target.value)}
+          placeholder="캔버스 제목 (선택)"
+          aria-label="캔버스 제목"
+        />
+        <button
+          type="button"
+          className={style.canvasEditorDoneBtn}
+          onClick={handleSubmit}
+          disabled={isTooLarge}
+          title="편집 닫기 (변경 내용은 이미 문서에 반영되어 있습니다)"
+        >
+          완료
+        </button>
       </div>
-      <div className={style.canvasEditorPanes}>
-        <div className={style.canvasEditorCode}>
-          <CanvasCodeEditor
-            language="html"
-            value={html}
-            onChange={(next) => {
-              setHtml(next);
-              if (error) setError("");
-            }}
-            ariaLabel="HTML 코드"
-          />
-        </div>
+      <div className={style.canvasEditorCode}>
+        <CanvasCodeEditor
+          language="html"
+          value={html}
+          onChange={(next) => {
+            setHtml(next);
+            syncDraft(title, next);
+            if (error) setError("");
+          }}
+          ariaLabel="HTML 코드"
+        />
       </div>
-      <div className={style.embedInfo}>
-        <span className={isTooLarge ? style.embedError : ""}>
+      <div className={style.canvasEditorFooter} aria-live="polite">
+        {error || isTooLarge ? (
+          <span className={style.embedError}>
+            {error || "용량이 100KB를 넘어 변경 내용이 문서에 반영되지 않습니다."}
+          </span>
+        ) : (
+          <span>변경 내용은 문서에 바로 반영됩니다</span>
+        )}
+        <span className={isTooLarge ? style.embedError : undefined}>
           {(codeSize / 1024).toFixed(1)}KB / 100KB
         </span>
-        {(error || isTooLarge) && (
-          <span className={style.embedError}>
-            {error || "코드가 너무 큽니다. 용량을 줄인 뒤 저장해 주세요."}
-          </span>
-        )}
       </div>
     </div>
   );

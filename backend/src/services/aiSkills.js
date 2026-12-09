@@ -2862,7 +2862,7 @@ const looksLikeCanvasJson = (text) => {
   const s = String(text || "").trim();
   if (!s) return false;
   const fenced = s.match(
-    /^```(?:html-app|canvas)(?::\d+)?[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/
+    /^```(?:html-app|canvas)(?::(?:\d+|auto))?[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/
   );
   const body = fenced ? fenced[1].trim() : s;
   const start = body.search(CANVAS_JSON_START_RE);
@@ -2894,7 +2894,7 @@ const looksLikeCanvasJson = (text) => {
 export const normalizeDocumentDraftContent = (content) => {
   const text = unwrapOuterMarkdownFence(content);
   if (!text.trim()) return text;
-  if (/```(?:html-app|canvas)(?::\d+)?\b/.test(text)) return text;
+  if (/```(?:html-app|canvas)(?::(?:\d+|auto))?\b/.test(text)) return text;
   if (looksLikeCanvasJson(text)) return text;
 
   const looksLikeHtmlApp =

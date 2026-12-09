@@ -1542,11 +1542,11 @@
   }
 }
 
-// HTML 앱 임베드 래퍼
+// HTML 앱 임베드 래퍼 (뷰어)
 .htmlEmbedWrapper {
   position: relative;
   width: 100%;
-  margin-bottom: 16px;
+  margin: 0 0 16px;
   border-radius: 8px;
   overflow: hidden;
   border: var(--border-default);
@@ -1554,37 +1554,56 @@
   iframe {
     display: block;
     width: 100%;
-    min-height: 300px;
+    min-height: 200px; // 에디터 CANVAS_MIN_HEIGHT와 동일
     border: none;
-    background-color: #fff;
-  }
-
-  &:hover .embedFullscreenBtn {
-    opacity: 1;
+    background-color: #fff; // 캔버스 HTML은 브라우저 기본 흰 바탕을 가정
   }
 }
 
-.embedFullscreenBtn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+// 에디터 .embed-toolbar와 같은 높이·색의 머리줄
+.embedHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 6px 4px 12px;
+  background: var(--component-color);
+  border-bottom: 1px solid var(--border-default-color);
+}
+
+.embedHeaderTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.embedHeaderBtn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  background: rgba(0, 0, 0, 0.5);
+  color: var(--accent-3);
+  background: none;
   border: none;
-  border-radius: 6px;
+  border-radius: 4px;
   cursor: pointer;
-  color: #fff;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  z-index: 2;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.7);
+    background: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
   }
 
   svg {
@@ -1743,34 +1762,74 @@
   margin: 0;
 }
 
-.canvasEditorHeaderActions {
+// ── 캔버스 인라인 코드 편집기 (CanvasEmbedView 안의 CanvasEditor) ──
+// 높이는 바깥 .canvas-inline-editor가 정하고(--embed-body-height), 코드는 그 안에서 스크롤한다.
+.canvasEditor {
   display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 4px;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--background-color);
 }
 
-.canvasEditorHeaderBtn {
+.canvasEditorHeader {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  background: none;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px 8px 6px 6px;
+  border-bottom: 1px solid var(--border-default-color);
+  background: var(--background-color);
+}
+
+.canvasTitleInput {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-1);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+
+  &:focus {
+    background: var(--background-color);
+    border-color: var(--primary-color);
+  }
+
+  &::placeholder {
+    color: var(--accent-3);
+    font-weight: 400;
+  }
+}
+
+.canvasEditorDoneBtn {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--btn-text-color-1);
+  background-color: var(--btn-color-1);
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  color: var(--accent-1);
-  fill: currentColor;
+  transition: opacity 0.15s ease;
 
   &:hover:not(:disabled) {
-    background-color: var(--background-hover-color);
+    opacity: 0.85;
   }
 
-  &.active {
-    background-color: var(--background-hover-color);
-    color: var(--primary-color);
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
   }
 
   &:disabled {
@@ -1779,266 +1838,50 @@
   }
 }
 
-.canvasEditor {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 0 16px 8px;
-  flex: 1;
-  min-height: 0;
-  height: 100%;
-}
-
-.canvasEditorInline {
-  height: auto;
-  padding: 12px;
-  border-bottom: 1px solid var(--border-default-color);
-  background: var(--component-color);
-}
-
-.canvasTitleField {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--accent-3);
-}
-
-.canvasTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  input {
-    flex: 1;
-    min-width: 0;
-    padding: 8px 12px;
-    font-size: 14px;
-    border: var(--border-default);
-    border-radius: 6px;
-    outline: none;
-    background-color: var(--background-color);
-    color: var(--accent-1);
-
-    &:focus {
-      border-color: var(--primary-color);
-    }
-
-    &::placeholder {
-      color: var(--accent-3);
-    }
-  }
-}
-
-.canvasEditorPanes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  flex: 1;
-  min-height: 0;
-}
-
-.canvasEditorPanesSplit {
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-
-  @media (max-width: 800px) {
-    grid-template-columns: 1fr;
-  }
-}
-
 .canvasEditorCode {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
-  flex: 1;
-  border: var(--border-default);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.canvasLangTabs {
-  display: flex;
-  gap: 2px;
-  padding: 6px;
-  background: var(--component-color);
-  border-bottom: 1px solid var(--border-default-color);
-
-  button {
-    padding: 5px 10px;
-    font-size: 12px;
-    background: none;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    color: var(--accent-3);
-
-    &:hover {
-      background-color: var(--background-hover-color);
-      color: var(--accent-1);
-    }
-
-    &.active {
-      color: var(--accent-1);
-      font-weight: 600;
-      background-color: var(--background-hover-color);
-    }
-  }
-}
-
-.canvasCodeTextarea {
-  flex: 1;
-  width: 100%;
-  min-height: 320px;
-  padding: 12px;
-  font-size: 13px;
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-  line-height: 1.5;
-  border: none;
-  resize: none;
-  outline: none;
-  background-color: var(--background-color);
-  color: var(--accent-1);
-
-  &::placeholder {
-    color: var(--accent-3);
-  }
 }
 
 .canvasCodeMirror {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 
   :global(.cm-editor) {
     height: 100%;
   }
-}
 
-.canvasEditorInline .canvasEditorPanes {
-  min-height: 0;
-  flex: 0 0 auto;
-}
-
-.canvasEditorInline .canvasEditorCode {
-  min-height: 0;
-}
-
-.canvasEditorInline .canvasCodeMirror {
-  min-height: calc(6 * 13px * 1.5);
-  max-height: calc(20 * 13px * 1.5);
-  height: auto;
-  overflow: auto;
-}
-
-.canvasEditorInline .canvasCodeMirror :global(.cm-editor),
-.canvasEditorInline .canvasCodeMirror :global(.cm-scroller) {
-  height: auto;
-  min-height: calc(6 * 13px * 1.5);
-  max-height: calc(20 * 13px * 1.5);
-}
-
-:global(.embed-frame-editing) .canvasEditor,
-:global(.embed-frame-editing) .canvasEditorInline {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
-}
-
-:global(.embed-frame-editing) .canvasEditorInline .canvasEditorPanes {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-:global(.embed-frame-editing) .canvasEditorInline .canvasEditorCode {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-:global(.embed-frame-editing) .canvasEditorInline .canvasCodeMirror,
-:global(.embed-frame-editing) .canvasEditorInline .canvasCodeMirror :global(.cm-editor),
-:global(.embed-frame-editing) .canvasEditorInline .canvasCodeMirror :global(.cm-scroller) {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
-  height: 100%;
-}
-
-:global(.embed-editor-fullscreen) .canvasEditor,
-:global(.embed-editor-fullscreen) .canvasEditorInline {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
-}
-
-:global(.embed-editor-fullscreen) .canvasEditorInline .canvasEditorPanes {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-:global(.embed-editor-fullscreen) .canvasEditorInline .canvasEditorCode {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-:global(.embed-editor-fullscreen) .canvasEditorInline .canvasCodeMirror,
-:global(.embed-editor-fullscreen) .canvasEditorInline .canvasCodeMirror :global(.cm-editor),
-:global(.embed-editor-fullscreen) .canvasEditorInline .canvasCodeMirror :global(.cm-scroller) {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
-  height: 100%;
-}
-
-.canvasEditorPreview {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border: var(--border-default);
-  border-radius: 8px;
-  overflow: hidden;
-  background-color: #fff;
-
-  iframe {
-    flex: 1;
-    width: 100%;
-    min-height: 0;
-    border: none;
-    background-color: #fff;
+  :global(.cm-scroller) {
+    overflow: auto;
   }
 }
 
-.canvasPreviewLabel {
+.canvasEditorFooter {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  font-size: 12px;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: 26px;
+  padding: 3px 12px;
+  font-size: 11px;
   color: var(--accent-3);
   background: var(--component-color);
-  border-bottom: 1px solid var(--border-default-color);
-}
+  border-top: 1px solid var(--border-default-color);
 
-.canvasPreviewFullscreen {
-  padding: 3px 8px;
-  font-size: 12px;
-  color: var(--accent-1);
-  background: none;
-  border: 1px solid var(--border-default-color);
-  border-radius: 4px;
-  cursor: pointer;
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-  &:hover {
-    background-color: var(--background-hover-color);
+  span:last-child {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -2320,14 +2163,418 @@
 
 // === 에디터 노드뷰 전역 스타일 (TipTap vanilla DOM) ===
 :global {
+  .embed-shell {
+    width: 100%;
+    margin-bottom: 16px;
+  }
+
+  .embed-frame {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 200px; // CANVAS_MIN_HEIGHT
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+    overflow: hidden;
+
+    // 노드가 선택됐을 때 (클릭·화살표 키)
+    &.is-selected {
+      box-shadow: 0 0 0 2px var(--primary-color);
+    }
+
+    > iframe {
+      display: block;
+      width: 100%;
+      min-height: 200px; // CANVAS_MIN_HEIGHT
+      border: none;
+    }
+  }
+
+  .embed-head {
+    position: relative;
+    z-index: 3;
+    flex-shrink: 0;
+  }
+
   .embed-toolbar {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 10px;
+    min-height: 36px;
+    padding: 4px 6px 4px 12px;
     background: var(--component-color);
     border-bottom: 1px solid var(--border-default-color);
     font-size: 12px;
+  }
+
+  // ⋯ 옵션 메뉴 (높이·자동 실행·복제)
+  .embed-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 6px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 220px;
+    padding: 6px;
+    background: var(--component-color);
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+    box-shadow: 0 6px 20px var(--overlay-bg);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .embed-menu-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 6px 8px;
+    border-bottom: 1px solid var(--border-default-color);
+    margin-bottom: 2px;
+  }
+
+  .embed-menu-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-3);
+  }
+
+  .embed-menu-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .embed-menu-chips {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 6px;
+    background: var(--background-color);
+    border: 1px solid var(--border-default-color);
+  }
+
+  .embed-menu-chip {
+    min-width: 28px;
+    padding: 3px 6px;
+    font-size: 12px;
+    color: var(--accent-2);
+    background: none;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-hover-color);
+      color: var(--accent-1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+
+    &.active {
+      background: var(--primary-background-color);
+      color: var(--primary-text-color);
+      font-weight: 600;
+    }
+  }
+
+  .embed-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    font-size: 13px;
+    text-align: left;
+    color: var(--accent-1);
+    background: none;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-hover-color);
+    }
+
+    &:focus-visible,
+    &:focus-within {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    input[type="checkbox"] {
+      margin: 0;
+      accent-color: var(--primary-color);
+    }
+
+    svg {
+      flex-shrink: 0;
+      color: var(--accent-3);
+    }
+  }
+
+  .embed-menu-hint {
+    margin-top: 6px;
+    max-width: 240px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--accent-3);
+  }
+
+  .embed-menu-divider {
+    height: 1px;
+    margin: 4px 2px;
+    background: var(--border-default-color);
+  }
+
+  .embed-menu-item-danger {
+    color: var(--status-error);
+
+    svg {
+      color: inherit;
+    }
+
+    &:hover {
+      background: var(--status-error-bg);
+    }
+  }
+
+  // 미리보기 실행 오류 줄
+  .embed-error-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
+    font-size: 12px;
+    color: var(--status-error);
+    background: var(--status-error-bg);
+    border-bottom: 1px solid var(--status-error-border);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .embed-error-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  .embed-error-more {
+    flex-shrink: 0;
+    height: 22px;
+    padding: 0 8px;
+    font-size: 12px;
+    color: inherit;
+    background: none;
+    border: 1px solid var(--status-error-border);
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--status-error-border);
+    }
+  }
+
+  // 콘솔 출력 개수 표시 (툴바 콘솔 버튼 오른쪽 위)
+  .embed-toolbar-badge {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    color: var(--btn-text-color-1);
+    background: var(--accent-3);
+    border-radius: 8px;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+
+    &.is-error {
+      color: var(--background-color);
+      background: var(--status-error);
+    }
+  }
+
+  // 콘솔: 툴바 아래, 본문 위 (높이 손잡이·편집 격자와 겹치지 않게 머리 영역에 둔다)
+  .embed-console {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--border-default-color);
+    background: var(--background-color);
+  }
+
+  .embed-console-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px 3px 12px;
+    font-size: 11px;
+    color: var(--accent-3);
+    background: var(--component-color);
+    border-bottom: 1px solid var(--border-default-color);
+  }
+
+  .embed-console-title {
+    font-weight: 700;
+    color: var(--accent-1);
+  }
+
+  .embed-console-hint {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .embed-console-btn {
+    flex-shrink: 0;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 1;
+    color: var(--accent-2);
+    background: none;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--background-hover-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  .embed-console-list {
+    height: 140px;
+    overflow: auto;
+    resize: vertical;
+    min-height: 60px;
+    max-height: 60vh;
+    font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    // 앱 전역 글꼴 규칙(div, span)을 다시 덮는다
+    div,
+    span {
+      font-family: inherit;
+    }
+  }
+
+  .embed-console-empty {
+    padding: 10px 12px;
+    color: var(--accent-3);
+  }
+
+  .embed-console-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 2px 10px 2px 12px;
+    color: var(--accent-1);
+    border-bottom: 1px solid var(--background-hover-color);
+
+    &.is-info {
+      color: var(--status-info);
+    }
+
+    &.is-debug {
+      color: var(--accent-3);
+    }
+
+    &.is-network {
+      color: var(--status-info);
+      background: var(--status-info-bg);
+    }
+
+    &.is-warn {
+      color: var(--status-warning);
+      background: var(--status-warning-bg);
+    }
+
+    &.is-error {
+      color: var(--status-error);
+      background: var(--status-error-bg);
+    }
+  }
+
+  .embed-console-level {
+    flex-shrink: 0;
+    width: 3.2em;
+    font-size: 10px;
+    line-height: 18px;
+    opacity: 0.75;
+  }
+
+  .embed-console-text {
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .embed-console-count {
+    flex-shrink: 0;
+    min-width: 18px;
+    padding: 0 5px;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    color: var(--background-color);
+    background: var(--accent-3);
+    border-radius: 8px;
+  }
+
+  .embed-error-close {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+    color: inherit;
+    background: none;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--status-error-border);
+    }
   }
 
   .embed-toolbar-group {
@@ -2358,17 +2605,21 @@
       color: var(--accent-1);
     }
 
-    &.active {
-      background: var(--accent-1);
-      color: #fff;
-      border-color: var(--accent-1);
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
     }
+
+  }
+
+  // 캔버스 HTML은 브라우저 기본 흰 바탕을 가정한다 (뷰어 .htmlEmbedWrapper와 동일).
+  .embed-canvas-iframe {
+    background-color: #fff;
   }
 
   .embed-toolbar-title {
     flex: 1;
     min-width: 0;
-    margin-left: 8px;
     font-size: 12px;
     font-weight: 500;
     color: var(--accent-1);
@@ -2381,8 +2632,33 @@
     margin-left: auto;
   }
 
+  // 앱 전역 svg { fill } 규칙을 덮어 버튼 글자색(켜짐·대기 상태)을 아이콘이 따르게 한다.
+  .embed-toolbar-btn svg,
+  .embed-menu-item svg {
+    fill: currentColor;
+  }
+
   .embed-toolbar-icon {
-    padding: 3px 5px;
+    position: relative;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+
+    // 자동 실행이 꺼져 있고 아직 실행하지 않은 변경이 있음
+    &.has-pending {
+      color: var(--primary-color);
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--status-warning);
+      }
+    }
 
     &.active,
     &.is-on {
@@ -2427,11 +2703,32 @@
     bottom: 0;
     left: 0;
     right: 0;
-    height: 8px;
+    height: 10px;
     cursor: ns-resize;
     background: transparent;
     transition: background 0.15s ease;
     z-index: 2;
+    touch-action: none; // 터치 드래그가 페이지 스크롤로 새지 않게
+
+    // 손가락으로 잡기 쉽게
+    @media (pointer: coarse) {
+      height: 20px;
+
+      &::after {
+        opacity: 0.5 !important;
+      }
+    }
+
+    &:focus-visible,
+    &.is-dragging {
+      outline: none;
+      background: var(--background-hover-color);
+
+      &::after {
+        opacity: 1 !important;
+        background: var(--primary-color);
+      }
+    }
 
     &::after {
       content: "";
@@ -2448,7 +2745,7 @@
     }
 
     &:hover {
-      background: rgba(0, 0, 0, 0.04);
+      background: var(--background-hover-color);
 
       &::after {
         opacity: 0.6;
@@ -2456,13 +2753,16 @@
     }
   }
 
+  // 편집 중: 머리줄 + [코드 | 미리보기].
+  // 본문 줄 높이를 --embed-body-height로 고정해 코드가 길어도 캔버스가 늘어나지 않고
+  // 코드 편집기 안에서 스크롤된다. (값은 CanvasEmbedView가 넣는다)
   .embed-frame.embed-frame-editing {
     display: grid !important;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto var(--embed-body-height, 500px);
     align-items: stretch;
 
-    .embed-toolbar {
+    .embed-head {
       grid-column: 1 / -1;
       grid-row: 1;
     }
@@ -2470,16 +2770,16 @@
     .canvas-inline-editor {
       grid-column: 1;
       grid-row: 2;
+      display: flex;
+      flex-direction: column;
       min-width: 0;
       min-height: 0;
       height: 100%;
-      display: flex;
-      flex-direction: column;
       overflow: hidden;
       border-right: 1px solid var(--border-default-color);
     }
 
-    iframe {
+    > iframe {
       grid-column: 2;
       grid-row: 2;
       min-width: 0;
@@ -2496,10 +2796,11 @@
     }
   }
 
+  // 좁은 화면: 코드 위, 미리보기 아래 (각각 본문 높이)
   @media (max-width: 800px) {
     .embed-frame.embed-frame-editing:not(.embed-hide-preview) {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-rows: auto var(--embed-body-height, 500px) var(--embed-body-height, 500px);
 
       .canvas-inline-editor {
         grid-column: 1;
@@ -2508,55 +2809,10 @@
         border-bottom: 1px solid var(--border-default-color);
       }
 
-      iframe {
+      > iframe {
         grid-column: 1;
         grid-row: 3;
       }
-    }
-  }
-
-  // 전체보기 오버레이 (에디터용 - vanilla DOM)
-  .embed-fullscreen-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: rgba(0, 0, 0, 0.85);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .embed-fullscreen-iframe {
-    width: 90vw;
-    height: 90vh;
-    border: none;
-    border-radius: 8px;
-    background-color: #fff;
-  }
-
-  .embed-fullscreen-close {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    background: rgba(255, 255, 255, 0.15);
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    color: #fff;
-    transition: background 0.2s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.3);
-    }
-
-    svg {
-      fill: currentColor;
     }
   }
 
