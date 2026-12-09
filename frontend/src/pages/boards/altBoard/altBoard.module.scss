@@ -7132,38 +7132,6 @@ tbody tr:hover .actionCell {
     font-weight: 800;
   }
 
-  /* Summary numbers become tiles: big number on top, label underneath */
-  .formSectionStats {
-    flex-basis: 100%;
-    order: 3;
-    gap: 10px;
-
-    > span {
-      display: flex;
-      flex-direction: column-reverse;
-      gap: 2px;
-      min-width: 132px;
-      padding: 12px 16px;
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      background: var(--canvas-color);
-      font-size: 12px;
-      color: var(--text-color-2);
-    }
-
-    strong {
-      font-size: 24px;
-      font-weight: 800;
-      line-height: 1.2;
-      letter-spacing: -0.02em;
-      color: var(--text-color-1);
-    }
-  }
-
-  .formSectionStatUrgent strong {
-    color: var(--status-error);
-  }
-
   /* 구분선과 검색칸 사이를 띄운다 (검색칸이 선에 붙지 않게) */
   .formSectionBody {
     padding: 14px 0 0;
@@ -7261,54 +7229,6 @@ tbody tr:hover .actionCell {
     .formCard:focus-within .formCardRight > .formCardIconBtn,
     .formCardMenuOpen .formCardRight > .formCardIconBtn {
       opacity: 1;
-    }
-  }
-}
-
-/* ─── 새 디자인 스타일(베타): 넓은 화면에서 할 일을 오른쪽 칸으로 ─── */
-:global(:root[data-style="modern"]) {
-  @media (min-width: 1280px) {
-    .formList:has(> .todoPanel) {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 340px;
-      align-items: start;
-      gap: 20px;
-
-      > * {
-        grid-column: 1;
-      }
-
-      > .todoPanel {
-        grid-column: 2;
-        grid-row: 1 / span 4;
-        position: sticky;
-        top: 0;
-        margin-bottom: 0 !important;
-      }
-    }
-
-    /* 좁은 칸: 카드 아이콘 줄은 제목 아래로 내린다 */
-    .todoPanel .formCard {
-      flex-wrap: wrap;
-      row-gap: 6px;
-    }
-
-    .todoPanel .formCardMain {
-      flex: 1 1 100%;
-    }
-
-    .todoPanel .formCardRight {
-      width: 100%;
-      justify-content: flex-end;
-    }
-
-    .todoPanel .formCardLeadIcon {
-      width: 36px;
-      height: 36px;
-    }
-
-    .todoPanel .formCardTitle {
-      font-size: 14px;
     }
   }
 }

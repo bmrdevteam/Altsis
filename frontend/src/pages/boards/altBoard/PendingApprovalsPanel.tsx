@@ -451,7 +451,7 @@ const PendingApprovalsPanel = ({
     <>
       {showTodoSection && (
         <section
-          className={`${style.formSectionPanel} ${style.todoPanel}`}
+          className={style.formSectionPanel}
           style={{ marginBottom: 16 }}
         >
           <div className={style.formSectionHeaderStatic}>
