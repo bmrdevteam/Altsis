@@ -29,12 +29,13 @@ const depsForMode = (mode, ctx = {}) => {
   const imageGenEnabled = mode === "chat" && imageFlag;
   const shared = { webSearchEnabled, imageGenEnabled, imageGenRequested: imageFlag };
   if (mode === "event") {
-    return { includeScheduleTool: false, includeTriggerTool: true, ...shared };
+    return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };
   }
   if (mode === "schedule") {
-    return { includeScheduleTool: false, includeTriggerTool: false, ...shared };
+    return { mode, includeScheduleTool: false, includeTriggerTool: false, ...shared };
   }
   return {
+    mode: "chat",
     // 학원에서 예약 실행을 꺼 두면 저장할 수 없으므로 제안 도구도 내놓지 않는다.
     includeScheduleTool: ctx.allowScheduleTool !== false && schedulesOn(ctx),
     includeTriggerTool: Array.isArray(ctx.triggerEvents),

@@ -5,8 +5,7 @@
 import { z } from "zod";
 import { buildAlterChatPageContext } from "../../../services/alterCorePrompt.js";
 import { defineTool } from "../defineTool.js";
-
-const chatOnly = (deps = {}) => deps.includeScheduleTool !== false && !deps.includeTriggerTool;
+import { chatOnly } from "../lib/chatOnly.js";
 
 export default defineTool({
   name: "get_current_screen",
