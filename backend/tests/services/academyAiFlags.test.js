@@ -65,4 +65,14 @@ describe("academy AI flags", () => {
     applyAcademyAiFlags(academy, { alterMcpEnabled: "false" }, { owner: true });
     expect(academy.alterMcpEnabled).toBe(true);
   });
+
+  test("only an owner turns Alter 1:1 messages on, and that body does not flip AI", () => {
+    const academy = { aiEnabled: true, alterDmEnabled: false, alterEventTriggersEnabled: false };
+    expect(
+      applyAcademyAiFlags(academy, { alterEventTriggersEnabled: true, alterDmEnabled: true }, { owner: false }).status
+    ).toBe(403);
+    expect(academy.alterDmEnabled).toBe(false);
+    applyAcademyAiFlags(academy, { alterDmEnabled: true }, { owner: true });
+    expect(academy).toMatchObject({ aiEnabled: true, alterDmEnabled: true });
+  });
 });

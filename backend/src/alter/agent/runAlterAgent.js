@@ -42,6 +42,7 @@ const depsForMode = (mode, ctx = {}) => {
     webSearchRequested: ctx.academy?.webSearchEnabled === true,
     imageGenEnabled,
     imageGenRequested: imageFlag,
+    alterDmEnabled: ctx.academy?.alterDmEnabled === true,
   };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };

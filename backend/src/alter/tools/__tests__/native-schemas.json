@@ -468,5 +468,25 @@
       "id"
     ],
     "additionalProperties": false
+  },
+  "send_direct_message": {
+    "additionalProperties": false,
+    "properties": {
+      "message": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "to": {
+        "maxLength": 40,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "to",
+      "message"
+    ],
+    "type": "object"
   }
 }

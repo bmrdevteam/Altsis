@@ -161,6 +161,7 @@ export const runAgentScenario = async (scenario, options = {}) => {
   if (scenario.academy?.webSearchEnabled === true) academy.webSearchEnabled = true;
   if (scenario.academy?.imageGenEnabled === true) academy.imageGenEnabled = true;
   if (scenario.academy?.alterStudentModeEnabled === true) academy.alterStudentModeEnabled = true;
+  if (scenario.academy?.alterDmEnabled === true) academy.alterDmEnabled = true;
   // 기본 학원처럼 예약 실행을 끈 채로 채팅 도구가 남는지 볼 때 쓴다.
   if (scenario.academy?.alterSchedulesEnabled === false) academy.alterSchedulesEnabled = false;
   if (scenario.runner === "chat") {

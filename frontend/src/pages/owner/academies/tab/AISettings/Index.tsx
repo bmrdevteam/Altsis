@@ -317,6 +317,29 @@ const AISettings = (props: Props) => {
     }
   };
 
+  const onClickToggleDm = async () => {
+    const next = props.academyData.alterDmEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "Alter 1:1 메시지를 켜시겠습니까? 교사가 부탁하면 Alter가 이번 학기에 등록된 사람에게 보낼 메시지의 확인 카드를 만들고, 교사가 카드를 누르면 교사 이름으로 보냅니다."
+          : "Alter 1:1 메시지를 끄시겠습니까? Alter가 더 이상 메시지 보내기 카드를 만들지 않습니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterDmEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
   const onClickToggleAiHandler = async () => {
     const action = props.academyData.aiEnabled ? "비활성화" : "활성화";
     if (!window.confirm(`정말 AI 기능을 ${action}하시겠습니까?`)) return;
@@ -698,6 +721,34 @@ const AISettings = (props: Props) => {
             onClick={onClickToggleStudentMode}
           >
             {props.academyData.alterStudentModeEnabled ? "학생 모드 끄기" : "학생 모드 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>Alter 1:1 메시지</div>
+            <p className={style.sectionDesc}>
+              교사가 부탁하면 Alter가 이번 학기에 등록된 교사·학생 한 명에게 보낼
+              1:1 메시지의 확인 카드를 만듭니다. 받는 사람과 글 전체를 카드에서
+              확인하고 누른 뒤에만 교사 이름으로 보냅니다. 학생 계정에는 열지
+              않습니다. 기본은 꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterDmEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterDmEnabled ? "1:1 메시지 켜짐" : "1:1 메시지 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleDm}
+          >
+            {props.academyData.alterDmEnabled ? "1:1 메시지 끄기" : "1:1 메시지 켜기"}
           </Button>
         </div>
 

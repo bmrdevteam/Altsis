@@ -705,6 +705,7 @@ describe("course todo eval labels", () => {
     // 3단계 get_my_students가 2911, 4884로, get_course_evaluations가 3046, 5295로,
     // get_student_records가 3215, 5791로 올렸다.
     // 개인 일정 읽기·수정·삭제 도구 3개가 3543, 6831로 올렸다.
+    // send_direct_message는 학원 스위치를 켠 대화에만 나가므로 이 기본 목록에는 없다.
     // Keep a little room so a large accidental addition still fails.
     expect(native.length).toBeLessThan(3600);
     expect(schema.length).toBeLessThan(6950);

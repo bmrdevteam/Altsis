@@ -6,7 +6,6 @@
  */
 
 import { logger } from "../log/logger.js";
-import { emitDomainEvent } from "../events/domainEvents.js";
 import {
   ChatRoom,
   ChatMessage,
@@ -21,7 +20,7 @@ import { getIoChat } from "../utils/webSocket.js";
 import { chatMulter, isImageFile } from "../_s3/chatMulter.js";
 import { signUrl, signUrlForView } from "../_s3/fileBucket.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
-import { sendChatWebPushes } from "../services/webPush.js";
+import { deliverChatMessage } from "../services/directMessages.js";
 import {
   emitChatEvent,
   serializeReactions,
@@ -868,20 +867,6 @@ export const sendMessage = async (req, res) => {
 
     const message = await ChatMessage(req.user.academyId).create(messageData);
 
-    if (room.type === "direct") {
-      emitDomainEvent("dm_received", {
-        academyId: req.user.academyId,
-        entityType: "chatMessage",
-        entityId: String(message._id),
-        actorUserId: String(req.user._id),
-        senderUserId: String(req.user._id),
-        title: "1:1 메시지",
-        recipientUserIds: room.participants
-          .filter((person) => String(person.user) !== String(req.user._id))
-          .map((person) => String(person.user)),
-      });
-    }
-
     // Update ChatFile with message reference if it's a file/image message
     if (attachment?.key) {
       await ChatFile(req.user.academyId).findOneAndUpdate(
@@ -890,7 +875,6 @@ export const sendMessage = async (req, res) => {
       );
     }
 
-    // Update room's last message
     let lastMessageContent = content.substring(0, 100);
     if (messageType === "image") {
       lastMessageContent = "[이미지]";
@@ -898,56 +882,21 @@ export const sendMessage = async (req, res) => {
       lastMessageContent = `[파일] ${attachment?.fileName || ""}`;
     }
 
-    room.lastMessage = {
-      content: lastMessageContent,
-      sender: req.user._id,
-      senderName: req.user.userName,
-      sentAt: new Date(),
-    };
-    await room.save();
-
     // Prepare message with signed URL for response
     const messageObj = message.toObject();
     if (messageObj.attachment?.key) {
       messageObj.attachment.url = signUrlForView(messageObj.attachment.key, 3600);
     }
 
-    // Emit via Socket.io + collect Web Push recipients (sender 제외)
-    const ioChat = getIoChat();
-    const pushRecipients = [];
-    room.participants.forEach((participant) => {
-      if (participant.user.toString() === req.user._id.toString()) return;
-      if (ioChat) {
-        ioChat
-          .to(`chat:${req.user.academyId}:${participant.userId}`)
-          .emit("new_message", {
-            room: room._id,
-            roomType: room.type,
-            message: messageObj,
-          });
-      }
-      pushRecipients.push({
-        user: participant.user,
-        userId: participant.userId,
-      });
+    // 1:1 알림 이벤트, 마지막 메시지, 소켓, 웹 푸시는 Alter 1:1 메시지와 같은 경로로 보낸다.
+    await deliverChatMessage({
+      academyId: req.user.academyId,
+      room,
+      sender: req.user,
+      message,
+      messageObj,
+      lastMessageContent,
     });
-
-    // 잠금화면 Web Push (설정 ON인 수신자) — 채팅 응답 지연 방지를 위해 비동기
-    if (pushRecipients.length > 0) {
-      const pushTitle =
-        room.type === "direct"
-          ? req.user.userName || "새 메시지"
-          : room.name || req.user.userName || "그룹 채팅";
-      sendChatWebPushes({
-        academyId: req.user.academyId,
-        recipients: pushRecipients,
-        title: pushTitle,
-        body: lastMessageContent,
-        roomId: String(room._id),
-      }).catch((err) => {
-        logger.warn(`Chat Web Push failed: ${err.message}`);
-      });
-    }
 
     return res.status(200).send({ message: messageObj });
   } catch (err) {

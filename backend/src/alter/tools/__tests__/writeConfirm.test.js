@@ -42,13 +42,14 @@ describe("쓰기 도구 계약", () => {
       "create_reminder",
       "delete_my_calendar_event",
       "remember",
+      "send_direct_message",
       "update_my_calendar_event",
     ]);
     for (const tool of writes) {
       expect(tool.needsConfirm).toBe(true);
       expect(tool.meta.confirmation).toBe("both");
-      // 본인 일정·리마인더만 학생 모드에서 열린다. 기억은 학생에게 열지 않는다.
-      expect(tool.meta.studentAllowed).toBe(tool.name !== "remember");
+      // 본인 일정·리마인더만 학생 모드에서 열린다. 기억과 1:1 메시지는 학생에게 열지 않는다.
+      expect(tool.meta.studentAllowed).toBe(!["remember", "send_direct_message"].includes(tool.name));
       expect(tool.chatOnly).toBe(true);
     }
   });

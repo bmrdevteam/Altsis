@@ -170,6 +170,8 @@ const academySchema = mongoose.Schema(
     alterMcpEnabled: { type: Boolean, default: false },
     // 학생 계정의 Alter. 켜도 학기·학교 AI 권한에서 학생을 허용해야 쓴다.
     alterStudentModeEnabled: { type: Boolean, default: false },
+    // Alter가 확인 카드를 거쳐 사용자 이름으로 1:1 메시지를 보낸다. 다른 사람에게 가므로 소유자만 켠다.
+    alterDmEnabled: { type: Boolean, default: false },
     webSearchEnabled: { type: Boolean, default: false },
     imageGenEnabled: { type: Boolean, default: false },
     sitePublishEnabled: { type: Boolean, default: false },
