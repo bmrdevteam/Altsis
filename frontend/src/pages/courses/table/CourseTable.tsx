@@ -76,26 +76,12 @@ const renderClassTitle = (value: any, row: any) => (
   </span>
 );
 
-const renderSubjectBadge = (value: any) =>
-  value ? <span className={modernStyle.subjectBadge}>{value}</span> : null;
-
 const renderEnrollment = (_value: any, row: any) => {
   const count = Number(row?.count) || 0;
   const limit = Number(row?.limit) || 0;
   const full = isCourseFull(row);
-  const ratio = limit > 0 ? Math.min(count / limit, 1) : 0;
   return (
     <span className={modernStyle.enrollCell}>
-      {limit > 0 && (
-        <span className={modernStyle.enrollBar} aria-hidden>
-          <span
-            className={`${modernStyle.enrollFill} ${
-              full ? modernStyle.enrollFull : ""
-            }`}
-            style={{ width: `${Math.round(ratio * 100)}%` }}
-          />
-        </span>
-      )}
       <span>
         <b>{count}</b>/{limit || "-"}
       </span>
@@ -155,7 +141,7 @@ const CourseTable = (props: Props) => {
     const subjectLabelHeaderList: TTableHeader[] = (
       props.subjectLabels ?? []
     ).map(
-      (label: string, index: number) => {
+      (label: string) => {
         return {
           text: label,
           key: label,
@@ -163,11 +149,7 @@ const CourseTable = (props: Props) => {
           textAlign: "center",
           wordBreak: "keep-all",
           width: "80px",
-          // 새 디자인: 첫 교과 열은 색 뱃지로
-          ...(isModernStyle && index === 0
-            ? { render: renderSubjectBadge }
-            : {}),
-        } as TTableHeader;
+        };
       }
     );
     

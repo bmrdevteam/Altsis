@@ -1,16 +1,6 @@
 /**
- * Numbers for the summary cards above the course list (new design style).
+ * 수업 목록 표의 정원 마감 여부 (새 디자인 스타일 수강/정원 칸).
  */
-
-export type CourseListStats = {
-  courseCount: number;
-  enrolled: number;
-  capacity: number;
-  fullCount: number;
-  firstFullTitle?: string;
-  /** Days until the season ends; undefined when the season has no end date. */
-  daysToSeasonEnd?: number;
-};
 
 const toNumber = (value: unknown) => {
   const n = Number(value);
@@ -20,30 +10,4 @@ const toNumber = (value: unknown) => {
 export const isCourseFull = (course: any) => {
   const limit = toNumber(course?.limit);
   return limit > 0 && toNumber(course?.count) >= limit;
-};
-
-export const buildCourseListStats = (
-  courses: any[],
-  seasonEnd?: string,
-  now: Date = new Date(),
-): CourseListStats => {
-  const list = Array.isArray(courses) ? courses : [];
-  const full = list.filter(isCourseFull);
-
-  let daysToSeasonEnd: number | undefined;
-  if (seasonEnd && /^\d{4}-\d{2}-\d{2}/.test(seasonEnd)) {
-    const [y, m, d] = seasonEnd.slice(0, 10).split("-").map(Number);
-    const end = new Date(y, m - 1, d);
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    daysToSeasonEnd = Math.round((end.getTime() - today.getTime()) / 86400000);
-  }
-
-  return {
-    courseCount: list.length,
-    enrolled: list.reduce((sum, c) => sum + toNumber(c?.count), 0),
-    capacity: list.reduce((sum, c) => sum + toNumber(c?.limit), 0),
-    fullCount: full.length,
-    firstFullTitle: full[0]?.classTitle,
-    daysToSeasonEnd,
-  };
 };
