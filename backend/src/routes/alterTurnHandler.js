@@ -48,6 +48,8 @@ export const runAlter = async (req, res) => {
     typeof rawCustomSkillId === "string" && /^[a-f0-9]{24}$/i.test(rawCustomSkillId)
       ? rawCustomSkillId
       : "";
+  // 사용자 정의 스킬을 고른 턴은 에이전트 턴으로 저장하고, 초안 칩 거절도 보지 않는다.
+  if (customSkillId) skill = SKILL_IDS.AGENT;
   const chipSkill = customSkillId ? "" : chipSkillId(skill);
   const runAs = chipSkill || customSkillId ? SKILL_IDS.AGENT : skill;
 

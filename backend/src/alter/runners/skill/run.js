@@ -71,10 +71,12 @@ export const prepareGatedTurn = (args = {}) => {
       ...base,
       tools: skillTools,
       limits: { ...base.limits, maxToolSteps: skillSteps },
-      input: {
-        ...prepared.input,
-        guidelines: [skill.prompt, prior].filter(Boolean).join("\n\n"),
-      },
+      input: skill.custom
+        ? { ...prepared.input, procedure: skill.procedure }
+        : {
+            ...prepared.input,
+            guidelines: [skill.prompt, prior].filter(Boolean).join("\n\n"),
+          },
     },
   };
 };

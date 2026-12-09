@@ -14,6 +14,7 @@ export const renderFenceSystem = (req = {}) => {
     guidelines: req.guidelines || "",
     pageNote: req.pageNote || "",
     memory: req.memory || "",
+    procedure: req.procedure || "",
     protocol: "fence",
     disabledHints: req.disabledHints || [],
     maxToolSteps: req.maxToolSteps,
