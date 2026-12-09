@@ -16,6 +16,7 @@ import getFormSubmissionStatus from "./defs/getFormSubmissionStatus.tool.js";
 import getCalendar from "./defs/getCalendar.tool.js";
 import getMyCourses from "./defs/getMyCourses.tool.js";
 import getMyStudents from "./defs/getMyStudents.tool.js";
+import getCourseEvaluations from "./defs/getCourseEvaluations.tool.js";
 import webSearch from "./defs/webSearch.tool.js";
 import generateImage from "./defs/generateImage.tool.js";
 import createCalendarEvent from "./defs/createCalendarEvent.tool.js";
@@ -35,6 +36,7 @@ const TOOLS = [
   getCalendar,
   getMyCourses,
   getMyStudents,
+  getCourseEvaluations,
   webSearch,
   generateImage,
   createCalendarEvent,

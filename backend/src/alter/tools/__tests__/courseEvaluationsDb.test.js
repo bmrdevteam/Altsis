@@ -1,0 +1,163 @@
+/**
+ * get_course_evaluations 범위: 실제 DB(암호화된 평가)에서 본인이 멘토인 수업만,
+ * 교사가 볼 수 있는 평가 항목만 나오고, 평가 글은 수업이 하나이고 includeText일 때만 나온다.
+ */
+import mongoose from "mongoose";
+import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
+import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
+import { createAgentTools } from "../registry.js";
+
+const oid = () => new mongoose.Types.ObjectId();
+const person = (userId, userName) => ({ _id: oid(), userId, userName, auth: "member" });
+
+const teacherA = person("eA", "가교사");
+const teacherB = person("eB", "나교사");
+const admin = person("eAdm", "관리자");
+const school1 = { _id: oid(), schoolId: "e1", schoolName: "평가학교" };
+const school2 = { _id: oid(), schoolId: "e2", schoolName: "다른학교" };
+const season1 = oid();
+const season2 = oid();
+
+const FORM = [
+  { label: "성취도", type: "select", options: ["A", "B"], auth: { view: { teacher: true, student: true }, edit: { teacher: true } } },
+  { label: "자기평가", type: "input", auth: { view: { teacher: true, student: true }, edit: { student: true } } },
+  { label: "비공개메모", type: "input", auth: { view: { teacher: false, student: false }, edit: { teacher: false } } },
+];
+
+const ctxFor = (user, role = "teacher", school = school1, seasonId = season1) => ({
+  academyId: EVAL_ACADEMY,
+  user,
+  academy: { aiEnabled: true },
+  school,
+  season: { _id: seasonId },
+  seasonId: String(seasonId),
+  registration: { role },
+});
+
+const run = (ctx, args = {}) =>
+  createAgentTools().find((tool) => tool.name === "get_course_evaluations").execute(ctx, args);
+
+const course = (creator, title, mentors, season = season1, school = school1) => ({
+  season,
+  school: school._id,
+  schoolId: school.schoolId,
+  user: creator._id,
+  userId: creator.userId,
+  userName: creator.userName,
+  classTitle: title,
+  teachers: mentors.map((m) => ({ _id: m._id, userId: m.userId, userName: m.userName, confirmed: true })),
+});
+
+const enroll = (syllabus, name, evaluation) =>
+  new (Enrollment(EVAL_ACADEMY))({
+    syllabus: syllabus._id,
+    season: syllabus.season,
+    school: syllabus.school,
+    user: syllabus.user,
+    classTitle: syllabus.classTitle,
+    teachers: syllabus.teachers,
+    student: oid(),
+    studentId: `id-${name}`,
+    studentName: name,
+    studentGrade: "2학년",
+    evaluation,
+  }).save();
+
+beforeAll(async () => {
+  await startEvalMongo();
+  await Season(EVAL_ACADEMY).create([
+    { _id: season1, school: school1._id, schoolId: "e1", schoolName: "평가학교", year: "2026학년도", term: "2", formEvaluation: FORM },
+    { _id: season2, school: school2._id, schoolId: "e2", schoolName: "다른학교", year: "2026학년도", term: "2", formEvaluation: FORM },
+  ]);
+  await Registration(EVAL_ACADEMY).create({
+    season: season1,
+    school: school1._id,
+    user: teacherA._id,
+    userId: teacherA.userId,
+    userName: teacherA.userName,
+    role: "teacher",
+  });
+  const korA = await Syllabus(EVAL_ACADEMY).create(course(admin, "국어 A", [teacherA]));
+  const korB = await Syllabus(EVAL_ACADEMY).create(course(admin, "국어 B", [teacherA, teacherB]));
+  const math = await Syllabus(EVAL_ACADEMY).create(course(admin, "수학 B", [teacherB]));
+  const sci = await Syllabus(EVAL_ACADEMY).create(course(teacherA, "과학 C", [teacherB]));
+  const far = await Syllabus(EVAL_ACADEMY).create(course(admin, "다른학교 국어", [teacherA], season2, school2));
+  await enroll(korA, "가학생", { 성취도: "A", 자기평가: "열심히 했습니다", 비공개메모: "비밀내용" });
+  await enroll(korA, "나학생", {});
+  await enroll(korB, "다학생", { 성취도: "B" });
+  await enroll(math, "수학학생", { 성취도: "A", 자기평가: "수학평가글" });
+  await enroll(sci, "과학학생", { 성취도: "A" });
+  await enroll(far, "먼학생", { 성취도: "A" });
+}, 120000);
+
+afterAll(async () => {
+  await stopEvalMongo();
+});
+
+describe("get_course_evaluations 범위", () => {
+  it("평가는 저장소에 암호화되어 있다", async () => {
+    const raw = await Enrollment(EVAL_ACADEMY).collection.findOne({ studentName: "가학생" });
+    expect(JSON.stringify(raw)).not.toContain("열심히");
+  });
+
+  it("수업을 고르지 않으면 멘토 수업의 항목별 입력 수만, 학생 이름 없이 보여 준다", async () => {
+    const result = await run(ctxFor(teacherA));
+    const text = JSON.stringify(result);
+    expect(result.courses.map((row) => row.classTitle)).toEqual(["국어 A", "국어 B"]);
+    const korA = result.courses.find((row) => row.classTitle === "국어 A");
+    expect(korA.enrolled).toBe(2);
+    expect(korA.items).toEqual([
+      { label: "성취도", filled: 1 },
+      { label: "자기평가", filled: 1 },
+    ]);
+    for (const hidden of ["가학생", "수학 B", "과학 C", "다른학교", "비공개메모", "열심히"]) {
+      expect(text).not.toContain(hidden);
+    }
+  });
+
+  it("수업 하나를 고르면 학생별 빈 항목을 보여 주고, 평가 글은 요청할 때만 넣는다", async () => {
+    const status = await run(ctxFor(teacherA), { course: "국어 A" });
+    expect(status.summary).toBe("국어 A: 수강생 2명, 빈 평가가 있는 학생 1명");
+    expect(status.students.find((row) => row.name === "나학생").missing).toEqual(["성취도", "자기평가"]);
+    expect(status.students.find((row) => row.name === "가학생").missing).toBeUndefined();
+    expect(JSON.stringify(status)).not.toContain("열심히");
+    expect(JSON.stringify(status)).not.toContain("id-");
+
+    const text = await run(ctxFor(teacherA), { course: "국어 A", includeText: true });
+    expect(text.students.find((row) => row.name === "가학생").values).toEqual({
+      성취도: "A",
+      자기평가: "열심히 했습니다",
+    });
+    expect(JSON.stringify(text)).not.toContain("비밀내용");
+  });
+
+  it("학생 이름으로 좁힌다", async () => {
+    const one = await run(ctxFor(teacherA), { course: "국어 A", student: "나학" });
+    expect(one.students.map((row) => row.name)).toEqual(["나학생"]);
+    const none = await run(ctxFor(teacherA), { course: "국어 A", student: "수학학생" });
+    expect(none.summary).toBe("그 이름의 수강생이 없습니다.");
+  });
+
+  it("남의 수업과 개설만 한 수업은 멘토 수업이 아니라고 답한다", async () => {
+    for (const course of ["수학 B", "과학 C"]) {
+      const result = await run(ctxFor(teacherA), { course, includeText: true });
+      expect(result.summary).toBe("그 이름의 멘토 수업이 없습니다.");
+      expect(JSON.stringify(result)).not.toMatch(/수학학생|과학학생|수학평가글/);
+    }
+  });
+
+  it("다른 교사는 자기 멘토 수업만 보고, 다른 학교·학기로 열면 그쪽 수업만 나온다", async () => {
+    const b = await run(ctxFor(teacherB));
+    expect(b.courses.map((row) => row.classTitle)).toEqual(["과학 C", "국어 B", "수학 B"]);
+    const far = await run(ctxFor(teacherA, "teacher", school2, season2));
+    expect(far.courses.map((row) => row.classTitle)).toEqual(["다른학교 국어"]);
+    const mixed = await run(ctxFor(teacherA, "teacher", school2, season1));
+    expect(mixed.summary).toBe("멘토인 수업 없음");
+  });
+
+  it("학생 계정은 거절된다", async () => {
+    const result = await run(ctxFor(teacherA, "student"));
+    expect(result.summary).toBe("권한이 없습니다.");
+    expect(result.courses).toEqual([]);
+  });
+});

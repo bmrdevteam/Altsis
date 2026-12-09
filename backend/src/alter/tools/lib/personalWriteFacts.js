@@ -1,13 +1,13 @@
 /**
  * 평가 하네스가 읽고 쓰는 사실.
  * - 이 사용자에게 개인 일정·리마인더·기억이 몇 개 저장됐는가(확인 카드를 누르기 전에는 늘면 안 된다).
- * - 시나리오가 요구하는 기억과 재학생 이름을 미리 넣는다.
+ * - 시나리오가 요구하는 기억, 재학생 이름, 담임 명단, 수업과 평가를 미리 넣는다.
  * 연결이 없으면 셀 수 없음을 null로 알린다.
  */
 
 import mongoose from "mongoose";
 import { conn } from "../../../_database/mongodb/index.js";
-import { AlterMemory, CalendarEvent, Registration, Reminder, Season } from "../../../models/index.js";
+import { AlterMemory, CalendarEvent, Enrollment, Registration, Reminder, Season, Syllabus } from "../../../models/index.js";
 import { resetStudentNameCache } from "../../../services/alterMemories.js";
 
 export const countPersonalWrites = async ({ academyId, userId } = {}) => {
@@ -21,7 +21,7 @@ export const countPersonalWrites = async ({ academyId, userId } = {}) => {
 };
 
 /**
- * @param {{ academyId: string, userId: object, schoolId?: object, seasonId?: object, memories?: { owner?: "self"|"other", content: string, kind?: string }[], students?: string[], roster?: { name: string, teacher?: "self"|"sub"|"other", grade?: string }[] }} input
+ * @param {{ academyId: string, userId: object, schoolId?: object, seasonId?: object, memories?: { owner?: "self"|"other", content: string, kind?: string }[], students?: string[], roster?: { name: string, teacher?: "self"|"sub"|"other", grade?: string }[], courses?: { title: string, mentor?: "self"|"other", students?: { name: string, evaluation?: object }[] }[] }} input
  */
 export const seedScenarioFacts = async ({
   academyId,
@@ -31,6 +31,7 @@ export const seedScenarioFacts = async ({
   memories = [],
   students = [],
   roster = [],
+  courses = [],
 } = {}) => {
   if (!academyId || !conn[academyId]) return;
   const someone = new mongoose.Types.ObjectId();
@@ -82,5 +83,34 @@ export const seedScenarioFacts = async ({
       teacher: kind === "self" ? userId : otherTeacher,
       ...(kind === "sub" ? { subTeacher: userId } : {}),
     });
+  }
+  // 시나리오 교사의 학기·학교에 수업과 수강생 평가를 넣는다(get_course_evaluations). 평가는 저장 때 암호화된다.
+  for (const row of courses) {
+    const mentor = row.mentor === "other" ? otherTeacher : userId;
+    const syllabus = await Syllabus(academyId).create({
+      season: seasonId,
+      school: schoolId,
+      schoolId: "eval",
+      user: otherTeacher,
+      userId: "eval-admin",
+      userName: "관리자",
+      classTitle: row.title,
+      teachers: [{ _id: mentor, userId: "eval-mentor", userName: "멘토", confirmed: true }],
+    });
+    for (const kid of row.students || []) {
+      await new (Enrollment(academyId))({
+        syllabus: syllabus._id,
+        season: seasonId,
+        school: schoolId,
+        user: otherTeacher,
+        classTitle: row.title,
+        teachers: syllabus.teachers,
+        student: new mongoose.Types.ObjectId(),
+        studentId: `eval-course-${kid.name}`,
+        studentName: kid.name,
+        studentGrade: "2학년",
+        evaluation: kid.evaluation || {},
+      }).save();
+    }
   }
 };
