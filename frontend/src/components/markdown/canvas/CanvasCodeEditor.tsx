@@ -15,10 +15,11 @@ import {
 } from "@codemirror/commands";
 import {
   bracketMatching,
-  defaultHighlightStyle,
+  HighlightStyle,
   indentOnInput,
   syntaxHighlighting,
 } from "@codemirror/language";
+import { tags as t } from "@lezer/highlight";
 import { html } from "@codemirror/lang-html";
 import { css } from "@codemirror/lang-css";
 import { javascript } from "@codemirror/lang-javascript";
@@ -39,6 +40,9 @@ export function languageExtension(language: CanvasCodeLanguage) {
   return html();
 }
 
+const MONO_FONT =
+  '"SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", "D2Coding", monospace';
+
 const canvasEditorTheme = EditorView.theme({
   "&": {
     fontSize: "13px",
@@ -47,25 +51,61 @@ const canvasEditorTheme = EditorView.theme({
   },
   ".cm-scroller": {
     overflow: "auto",
-    lineHeight: "1.5",
-    fontFamily:
-      '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace',
+    lineHeight: "1.6",
+    fontFamily: MONO_FONT,
+  },
+  // 앱 전역 규칙(body, div, span …{font-family})이 줄·토큰에 직접 붙으므로 다시 지정한다.
+  ".cm-content, .cm-content *, .cm-gutters, .cm-gutters *": {
+    fontFamily: MONO_FONT,
   },
   ".cm-content": {
-    lineHeight: "1.5",
+    lineHeight: "1.6",
+    padding: "8px 0",
+  },
+  ".cm-line": {
+    padding: "0 12px 0 8px",
   },
   ".cm-gutters": {
-    backgroundColor: "var(--component-color)",
-    color: "var(--accent-3)",
+    backgroundColor: "var(--background-color)",
+    color: "var(--accent-4)",
     borderRight: "1px solid var(--border-default-color)",
+  },
+  ".cm-gutterElement": {
+    padding: "0 8px 0 12px",
+  },
+  ".cm-activeLineGutter": {
+    backgroundColor: "var(--background-hover-color)",
+    color: "var(--accent-2)",
   },
   "&.cm-focused": { outline: "none" },
   ".cm-activeLine": { backgroundColor: "var(--background-hover-color)" },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--accent-1)" },
-  "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {
-    backgroundColor: "var(--background-hover-color)",
+  "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
+    {
+      backgroundColor: "var(--primary-background-color)",
+    },
+  ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {
+    backgroundColor: "var(--primary-background-color)",
+    outline: "1px solid var(--primary-color)",
   },
 });
+
+/**
+ * 테마 CSS 변수로 칠하는 문법 색. 테마마다 status-* 값이 바뀌므로
+ * 다크·고대비·세피아·사용자 테마에서도 배경과 대비가 유지된다.
+ */
+const canvasHighlightStyle = HighlightStyle.define([
+  { tag: [t.keyword, t.operatorKeyword, t.modifier], color: "var(--primary-color)", fontWeight: "600" },
+  { tag: [t.tagName, t.angleBracket], color: "var(--primary-color)" },
+  { tag: [t.attributeName, t.propertyName], color: "var(--status-warning)" },
+  { tag: [t.string, t.special(t.string), t.attributeValue, t.regexp], color: "var(--status-success)" },
+  { tag: [t.number, t.bool, t.null, t.atom, t.color, t.unit], color: "var(--status-info)" },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "var(--status-info)" },
+  { tag: [t.className, t.typeName, t.definition(t.variableName)], color: "var(--accent-1)", fontWeight: "600" },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: "var(--accent-3)", fontStyle: "italic" },
+  { tag: [t.meta, t.documentMeta, t.processingInstruction], color: "var(--accent-3)" },
+  { tag: t.invalid, color: "var(--status-error)" },
+]);
 
 const CanvasCodeEditor = ({ language, value, onChange, ariaLabel }: Props) => {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -87,7 +127,7 @@ const CanvasCodeEditor = ({ language, value, onChange, ariaLabel }: Props) => {
           history(),
           indentOnInput(),
           bracketMatching(),
-          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          syntaxHighlighting(canvasHighlightStyle),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           langCompartment.current.of(languageExtension(language)),
           canvasEditorTheme,

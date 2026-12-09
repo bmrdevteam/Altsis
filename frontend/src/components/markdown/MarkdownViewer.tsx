@@ -1,5 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
-import { createPortal } from "react-dom";
+import { useState, useCallback, useMemo, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
@@ -14,9 +13,13 @@ import {
 import {
   buildCanvasSrcDoc,
   CANVAS_IFRAME_SANDBOX,
+  effectiveCanvasHeight,
   parseCanvasContent,
   parseFenceLanguage,
+  titleFromHtml,
 } from "./canvas/canvasModel";
+import EmbedFullscreenOverlay from "./canvas/EmbedFullscreenOverlay";
+import { FullscreenIcon } from "./canvas/embedIcons";
 import { preprocessMarkdownForViewer } from "./preprocessMarkdownForViewer";
 import { widthFromImgProps } from "./extensions/imageWidth";
 
@@ -57,53 +60,6 @@ const extractYouTubeId = (url: string): string | null => {
 };
 
 // 전체보기 SVG 아이콘
-const FullscreenIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-    <path d="M1.5 1a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4A1.5 1.5 0 0 1 1.5 0h4a.5.5 0 0 1 0 1h-4zM10 .5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 16 1.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5zM.5 10a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 0 14.5v-4a.5.5 0 0 1 .5-.5zm15 0a.5.5 0 0 1 .5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5z" />
-  </svg>
-);
-
-// 전체보기 오버레이 컴포넌트
-const FullscreenOverlay = ({
-  embedType,
-  content,
-  onClose,
-}: {
-  embedType: "code" | "url";
-  content: string;
-  onClose: () => void;
-}) => {
-  useEffect(() => {
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onEsc);
-    return () => document.removeEventListener("keydown", onEsc);
-  }, [onClose]);
-
-  return createPortal(
-    <div className={style.embedFullscreenOverlay} onClick={onClose}>
-      <iframe
-        {...(embedType === "url" ? { src: content } : { srcDoc: content })}
-        sandbox={CANVAS_IFRAME_SANDBOX}
-        title="캔버스 전체 보기"
-        onClick={(e) => e.stopPropagation()}
-      />
-      <button
-        type="button"
-        className={style.embedFullscreenClose}
-        onClick={onClose}
-        title="닫기 (ESC)"
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.89a1 1 0 0 0 0-1.4z" />
-        </svg>
-      </button>
-    </div>,
-    document.body
-  );
-};
-
 // YouTube 컴포넌트
 const YouTubeEmbed = ({ videoId }: { videoId: string }) => (
   <div className={style.youtubeWrapper}>
@@ -116,6 +72,52 @@ const YouTubeEmbed = ({ videoId }: { videoId: string }) => (
   </div>
 );
 
+/** 뷰어 임베드 공통 틀: 제목 머리줄 + 항상 보이는 전체 보기 버튼 */
+const EmbedFrame = ({
+  title,
+  fullscreenContent,
+  embedType,
+  children,
+}: {
+  title: string;
+  fullscreenContent: string;
+  embedType: "code" | "url";
+  children: ReactNode;
+}) => {
+  const [fullscreen, setFullscreen] = useState(false);
+  const close = useCallback(() => setFullscreen(false), []);
+
+  return (
+    <>
+      <div className={style.htmlEmbedWrapper}>
+        <div className={style.embedHeader}>
+          <span className={style.embedHeaderTitle} title={title}>
+            {title}
+          </span>
+          <button
+            type="button"
+            className={style.embedHeaderBtn}
+            onClick={() => setFullscreen(true)}
+            title="전체 보기"
+            aria-label={`${title} 전체 보기`}
+          >
+            <FullscreenIcon size={16} />
+          </button>
+        </div>
+        {children}
+      </div>
+      {fullscreen && (
+        <EmbedFullscreenOverlay
+          embedType={embedType}
+          content={fullscreenContent}
+          title={title}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+};
+
 // HTML 앱 임베드 컴포넌트
 const HtmlAppEmbed = ({
   html,
@@ -124,65 +126,39 @@ const HtmlAppEmbed = ({
   html: string;
   height?: number;
 }) => {
-  const [fullscreen, setFullscreen] = useState(false);
-  const close = useCallback(() => setFullscreen(false), []);
-
+  const title = titleFromHtml(html) || "캔버스";
   return (
-    <>
-      <div className={style.htmlEmbedWrapper}>
-        <iframe
-          srcDoc={html}
-          sandbox={CANVAS_IFRAME_SANDBOX}
-          title="캔버스"
-          style={height ? { height: `${height}px` } : undefined}
-        />
-        <button
-          type="button"
-          className={style.embedFullscreenBtn}
-          onClick={() => setFullscreen(true)}
-          title="전체 보기"
-        >
-          <FullscreenIcon />
-        </button>
-      </div>
-      {fullscreen && (
-        <FullscreenOverlay
-          embedType="code"
-          content={html}
-          onClose={close}
-        />
-      )}
-    </>
+    <EmbedFrame title={title} fullscreenContent={html} embedType="code">
+      <iframe
+        srcDoc={html}
+        sandbox={CANVAS_IFRAME_SANDBOX}
+        title={title}
+        style={{ height: `${effectiveCanvasHeight(height)}px` }}
+      />
+    </EmbedFrame>
   );
 };
 
+function embedHostLabel(url: string): string {
+  try {
+    return new URL(url).hostname || url;
+  } catch {
+    return url;
+  }
+}
+
 // URL 임베드 컴포넌트
 const UrlEmbed = ({ url, height }: { url: string; height?: number }) => {
-  const [fullscreen, setFullscreen] = useState(false);
-  const close = useCallback(() => setFullscreen(false), []);
-
+  const title = embedHostLabel(url);
   return (
-    <>
-      <div className={style.htmlEmbedWrapper}>
-        <iframe
-          src={url}
-          sandbox={CANVAS_IFRAME_SANDBOX}
-          title="임베드된 페이지"
-          style={height ? { height: `${height}px` } : undefined}
-        />
-        <button
-          type="button"
-          className={style.embedFullscreenBtn}
-          onClick={() => setFullscreen(true)}
-          title="전체 보기"
-        >
-          <FullscreenIcon />
-        </button>
-      </div>
-      {fullscreen && (
-        <FullscreenOverlay embedType="url" content={url} onClose={close} />
-      )}
-    </>
+    <EmbedFrame title={title} fullscreenContent={url} embedType="url">
+      <iframe
+        src={url}
+        sandbox={CANVAS_IFRAME_SANDBOX}
+        title="임베드된 페이지"
+        style={{ height: `${effectiveCanvasHeight(height)}px` }}
+      />
+    </EmbedFrame>
   );
 };
 

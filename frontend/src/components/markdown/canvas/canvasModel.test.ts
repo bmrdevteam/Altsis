@@ -6,6 +6,11 @@ import {
   CANVAS_HTML_STARTER,
   CANVAS_IFRAME_SANDBOX,
   CANVAS_MAX_BYTES,
+  CANVAS_MIN_HEIGHT,
+  DEFAULT_CANVAS_HEIGHT,
+  effectiveCanvasHeight,
+  injectCanvasErrorReporter,
+  CANVAS_ERROR_MESSAGE,
   emptyCanvasPayload,
   flattenCanvasToHtml,
   isCompleteHtmlDocument,
@@ -380,5 +385,49 @@ describe("canvasModel", () => {
     const next = applyCanvasTitle(CANVAS_HTML_STARTER, "타이머");
     expect(titleFromHtml(next)).toBe("타이머");
     expect(applyCanvasTitle(next, "").includes("<title></title>")).toBe(true);
+  });
+});
+
+describe("effectiveCanvasHeight", () => {
+  it("0·누락(예전 자동)은 기본 높이로 그린다", () => {
+    expect(effectiveCanvasHeight(0)).toBe(DEFAULT_CANVAS_HEIGHT);
+    expect(effectiveCanvasHeight(undefined)).toBe(DEFAULT_CANVAS_HEIGHT);
+    expect(effectiveCanvasHeight(null)).toBe(DEFAULT_CANVAS_HEIGHT);
+  });
+
+  it("최소 높이보다 작으면 최소 높이로 올린다", () => {
+    expect(effectiveCanvasHeight(50)).toBe(CANVAS_MIN_HEIGHT);
+  });
+
+  it("정상 높이는 그대로 쓴다", () => {
+    expect(effectiveCanvasHeight(700)).toBe(700);
+  });
+});
+
+describe("injectCanvasErrorReporter", () => {
+  const doc = `<!DOCTYPE html>\n<html>\n<head>\n<title>t</title>\n</head>\n<body><script>x()</script></body>\n</html>`;
+
+  it("<head> 바로 뒤, 사용자 스크립트보다 앞에 넣는다", () => {
+    const out = injectCanvasErrorReporter(doc);
+    const reporter = out.indexOf(CANVAS_ERROR_MESSAGE);
+    expect(reporter).toBeGreaterThan(out.indexOf("<head>"));
+    expect(reporter).toBeLessThan(out.indexOf("x()"));
+  });
+
+  it("줄 수를 바꾸지 않아 오류 줄 번호가 그대로다", () => {
+    const out = injectCanvasErrorReporter(doc);
+    expect(out.split("\n").length).toBe(doc.split("\n").length);
+  });
+
+  it("<!DOCTYPE>보다 앞에 넣지 않는다 (호환 모드 방지)", () => {
+    const out = injectCanvasErrorReporter("<!DOCTYPE html><p>hi</p>");
+    expect(out.startsWith("<!DOCTYPE html>")).toBe(true);
+    expect(out).toContain(CANVAS_ERROR_MESSAGE);
+  });
+
+  it("조각 HTML이면 맨 앞에 넣는다", () => {
+    const out = injectCanvasErrorReporter("<p>hi</p>");
+    expect(out.endsWith("<p>hi</p>")).toBe(true);
+    expect(out.startsWith("<script>")).toBe(true);
   });
 });

@@ -6,6 +6,28 @@ export const CANVAS_IFRAME_SANDBOX = "allow-scripts allow-modals";
 
 export const DEFAULT_CANVAS_HEIGHT = 500;
 
+/** 에디터·뷰어 공통 최소 높이(px) */
+export const CANVAS_MIN_HEIGHT = 200;
+
+/**
+ * 코드 편집 중 본문(에디터·미리보기) 높이의 하한(px).
+ * 캔버스 높이가 이보다 낮아도 편집할 때는 코드가 보일 만큼 넓힌다.
+ */
+export const CANVAS_EDITING_MIN_HEIGHT = 360;
+
+/** 툴바 높이 프리셋. 저장값 0(예전 "자동")은 기본 높이(M)로 그린다. */
+export const CANVAS_HEIGHT_PRESETS = [
+  { label: "S", value: 300 },
+  { label: "M", value: DEFAULT_CANVAS_HEIGHT },
+  { label: "L", value: 700 },
+] as const;
+
+/** 저장된 높이를 실제로 그릴 높이로 바꾼다. 0·누락은 기본 높이. */
+export function effectiveCanvasHeight(height?: number | null): number {
+  if (!height || height <= 0) return DEFAULT_CANVAS_HEIGHT;
+  return Math.max(CANVAS_MIN_HEIGHT, height);
+}
+
 /** 새 캔버스 삽입 시 넣는 한 문서 뼈대 */
 export const CANVAS_HTML_STARTER = `<!DOCTYPE html>
 <html>
@@ -30,6 +52,19 @@ export type CanvasPayload = {
   css: string;
   javascript: string;
 };
+
+/** TipTap htmlEmbed 노드 속성 */
+export interface HtmlEmbedAttrs {
+  embedType: "code" | "url";
+  content: string;
+  height: number;
+  title?: string;
+  html?: string;
+  css?: string;
+  javascript?: string;
+  /** 인라인 코드 편집기 열림 여부 (마크다운·HTML로는 저장되지 않음) */
+  editing?: boolean;
+}
 
 export type HtmlEmbedCodeAttrs = {
   embedType: "code";
@@ -441,6 +476,39 @@ export function flattenCanvasToHtml(payload: CanvasPayload): string {
   return buildCanvasSrcDoc(resolved);
 }
 
+/** 미리보기 iframe → 부모로 오류를 알릴 때 쓰는 메시지 type */
+export const CANVAS_ERROR_MESSAGE = "altsis-canvas-error";
+
+/**
+ * 오류를 부모 창으로 보내는 스크립트. 사용자 스크립트보다 먼저 실행돼야 하고,
+ * 줄 번호가 밀리지 않도록 줄바꿈 없이 한 줄로 끼운다.
+ */
+const CANVAS_ERROR_REPORTER = `<script>(function(){var s=function(m,l){try{parent.postMessage({type:"${CANVAS_ERROR_MESSAGE}",message:String(m),line:l||0},"*")}catch(_){}};window.addEventListener("error",function(e){s(e.message||"스크립트 오류",e.lineno)});window.addEventListener("unhandledrejection",function(e){var r=e.reason;s("처리되지 않은 Promise 오류: "+(r&&r.message?r.message:r))})})();</script>`;
+
+/**
+ * 편집 중 미리보기용 srcdoc에 오류 보고 스크립트를 끼운다. 저장값에는 넣지 않는다.
+ * <head> 바로 뒤 → <html> 바로 뒤 → 문서 맨 앞 순으로 넣는다.
+ */
+export function injectCanvasErrorReporter(srcDoc: string): string {
+  const source = String(srcDoc ?? "");
+  const head = source.match(/<head\b[^>]*>/i);
+  if (head && head.index != null) {
+    const at = head.index + head[0].length;
+    return source.slice(0, at) + CANVAS_ERROR_REPORTER + source.slice(at);
+  }
+  const html = source.match(/<html\b[^>]*>/i);
+  if (html && html.index != null) {
+    const at = html.index + html[0].length;
+    return source.slice(0, at) + CANVAS_ERROR_REPORTER + source.slice(at);
+  }
+  const doctype = source.match(/^\s*<!DOCTYPE[^>]*>/i);
+  if (doctype) {
+    const at = doctype[0].length;
+    return source.slice(0, at) + CANVAS_ERROR_REPORTER + source.slice(at);
+  }
+  return CANVAS_ERROR_REPORTER + source;
+}
+
 export function canvasByteSize(srcDoc: string): number {
   return new Blob([srcDoc]).size;
 }
@@ -508,6 +576,36 @@ export function attrsFromPayload(
     javascript: "",
     content: html,
   };
+}
+
+/**
+ * 코드 임베드 입력(분리된 html/css/js 또는 펜스 본문)을
+ * 저장용 속성(한 HTML 문서)으로 정규화한다.
+ */
+export function normalizeEmbedCodeAttrs(options: {
+  content?: string;
+  height?: number;
+  title?: string;
+  html?: string;
+  css?: string;
+  javascript?: string;
+}): HtmlEmbedCodeAttrs {
+  const height = options.height ?? 0;
+  const hasSplit =
+    options.html != null || options.css != null || options.javascript != null;
+  const payload: CanvasPayload = hasSplit
+    ? {
+        v: 1,
+        ...(options.title?.trim() ? { title: options.title.trim() } : {}),
+        html: options.html ?? "",
+        css: options.css ?? "",
+        javascript: options.javascript ?? "",
+      }
+    : parseCanvasContent(options.content || "");
+  if (!payload.title && options.title?.trim()) {
+    payload.title = options.title.trim();
+  }
+  return attrsFromPayload(payload, height);
 }
 
 /** DOMPurify 전에 인터랙티브 펜스를 빼 두기 위한 치환 */
