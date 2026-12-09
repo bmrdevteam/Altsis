@@ -37,7 +37,13 @@ describe("쓰기 도구 계약", () => {
 
   it("등록된 쓰기 도구는 모두 확인 카드를 거친다", () => {
     const writes = listTools().filter((tool) => tool.meta.kind === "write");
-    expect(writes.map((tool) => tool.name).sort()).toEqual(["create_calendar_event", "create_reminder", "remember"]);
+    expect(writes.map((tool) => tool.name).sort()).toEqual([
+      "create_calendar_event",
+      "create_reminder",
+      "delete_my_calendar_event",
+      "remember",
+      "update_my_calendar_event",
+    ]);
     for (const tool of writes) {
       expect(tool.needsConfirm).toBe(true);
       expect(tool.meta.confirmation).toBe("both");
@@ -156,6 +162,16 @@ describe("제안 → 확인 → 실행", () => {
     );
     expect(out).toMatchObject({ ok: true });
     expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("카드를 만들 때 남긴 상태(pin)를 실행할 때 도구에 넘긴다", async () => {
+    const commit = jest.fn(async () => ({ summary: "저장" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_pin" });
+    await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_pin", payload: { input: { title: "a" }, pin: "p1" } } },
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) }
+    );
+    expect(commit).toHaveBeenCalledWith(expect.any(Object), { title: "a" }, { pin: "p1" });
   });
 
   it("카드에 담긴 입력도 실행 직전에 다시 검증한다", async () => {

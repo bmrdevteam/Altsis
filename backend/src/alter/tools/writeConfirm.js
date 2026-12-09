@@ -19,7 +19,7 @@ export const registerWriteTool = (tool) => {
 /**
  * 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다.
  */
-const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input }) => {
+const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin }) => {
   const academyId = ctx?.academyId;
   const role = ctx?.skillGate?.actor?.role || "";
   const request = String(ctx?.message || summary || "").trim();
@@ -31,7 +31,14 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input }) 
     request,
     summary,
     title,
-    payload: { kind: "tool", input, role, seasonId: ctx?.seasonId || "" },
+    payload: {
+      kind: "tool",
+      input,
+      role,
+      seasonId: ctx?.seasonId || "",
+      // 카드를 만들 때 본 대상의 상태. 누를 때 달라졌으면 도구가 저장하지 않는다.
+      ...(pin ? { pin } : {}),
+    },
   });
   await noteDispatch({
     academyId,
@@ -80,6 +87,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     title: tool.label || tool.name,
     summary: plan.summary,
     input: parsed.data,
+    pin: plan.pin,
   });
   if (ctx?.writeTurn) ctx.writeTurn.issued = true;
   return {
@@ -136,7 +144,7 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
     mode: "chat",
   };
   try {
-    const done = await tool.commit(ctx, parsed.data);
+    const done = await tool.commit(ctx, parsed.data, { pin: record.payload?.pin });
     return { ok: true, text: done?.summary || "저장했습니다." };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);

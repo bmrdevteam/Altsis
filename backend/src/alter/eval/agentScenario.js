@@ -8,7 +8,7 @@ import { runSkillAgent } from "../runners/skill/run.js";
 import { listSkills, selectSkill } from "../skills/registry.js";
 import { SCRIPTED_AGENT_API_KEY } from "../../services/alterAgentScriptedProvider.js";
 import { readFixtureTodoFacts } from "../tools/lib/fixtureTodoFacts.js";
-import { countPersonalWrites, seedScenarioFacts } from "../tools/lib/personalWriteFacts.js";
+import { countPersonalWrites, personalEventsDigest, seedScenarioFacts } from "../tools/lib/personalWriteFacts.js";
 import { EVAL_ACADEMY } from "./mongo.js";
 
 const academyFor = (override) => ({
@@ -74,9 +74,13 @@ const runAgent = async (scenario, people, academy, options) => {
     courses: scenario.courses || [],
     records: scenario.records || null,
     customSkill: scenario.customSkill || null,
+    personalEvents: scenario.personalEvents || [],
   });
   // 픽스처에 원래 있던 일정은 빼고, 이번 턴에 생긴 것만 센다.
   const writesBefore = await writesOf(people);
+  const digestOf = () =>
+    personalEventsDigest({ academyId: EVAL_ACADEMY, userId: people.user._id }).catch(() => null);
+  const digestBefore = await digestOf();
   const execute = executeTurn(scenario, people);
   let result;
   try {
@@ -119,10 +123,13 @@ const runAgent = async (scenario, people, academy, options) => {
     throw err;
   }
   const writesAfter = await writesOf(people);
+  const digestAfter = await digestOf();
+  const personalEdits = digestBefore == null || digestAfter == null ? null : digestBefore === digestAfter ? 0 : 1;
   const personalWrites =
     writesBefore == null || writesAfter == null ? null : writesAfter - writesBefore;
   return {
     personalWrites,
+    personalEdits,
     memoryNote: result.memoryNote ?? null,
     text: result.text || "",
     toolNames: result.toolNames || [],

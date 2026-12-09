@@ -53,3 +53,27 @@ export const memoNote = (memo) => {
   const text = String(memo || "").trim();
   return text ? ` 메모: ${text}` : "";
 };
+
+const pad = (n) => String(n).padStart(2, "0");
+
+/** 저장된 Date → 한국 시간 날짜("YYYY-MM-DD")와 시각("HH:mm"). */
+export const seoulParts = (value) => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: DEFAULT_TIMEZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(value)
+      .map((row) => [row.type, row.value])
+  );
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+};
+
+/** 종일 일정은 UTC 자정에 두므로 날짜도 UTC로 읽는다. */
+export const allDayParts = (value) =>
+  `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`;
