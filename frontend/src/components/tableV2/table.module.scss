@@ -357,6 +357,59 @@
   }
 }
 
+/* 보이는 행이 없을 때의 안내 (emptyState를 넘긴 표에서만) */
+.table td.empty_state {
+  padding: 48px 16px 52px;
+  text-align: center;
+  border: none;
+}
+
+.empty_state_icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+
+  svg {
+    fill: var(--primary-color);
+  }
+}
+
+.empty_state_title {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.empty_state_desc {
+  display: block;
+  font-size: 13px;
+  color: var(--accent-4);
+}
+
+.empty_state_clear {
+  margin-top: 14px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary-color);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+  }
+}
+
 /* 표 안의 버튼·상태 표시 (기본 스타일에서는 인라인 스타일 그대로) */
 .cell_pill {
   display: inline-block;
