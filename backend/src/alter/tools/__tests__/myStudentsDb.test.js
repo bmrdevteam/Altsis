@@ -198,5 +198,6 @@ describe("get_my_students 범위", () => {
     expect(result.truncated).toBe(true);
     expect(JSON.stringify(result).length).toBeLessThanOrEqual(MAX_TOOL_RESULT_CHARS);
     expect(result.students[0].relations.length).toBeLessThanOrEqual(4);
-  });
+    // 상한(200명)을 넘는 수강 1500건을 만든다. CI 러너에서는 기본 5초를 넘는다.
+  }, 30000);
 });
