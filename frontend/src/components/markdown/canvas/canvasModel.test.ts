@@ -13,6 +13,7 @@ import {
   CANVAS_ERROR_MESSAGE,
   CANVAS_MAX_REPORTS,
   parseCanvasReport,
+  minimalTextChange,
   parseCanvasFrameSignal,
   canvasRestoreScrollMessage,
   emptyCanvasPayload,
@@ -620,5 +621,27 @@ describe("parseCanvasReport", () => {
     })!;
     expect(r.level).toBe("error");
     expect(r.text.length).toBe(2001);
+  });
+});
+
+describe("minimalTextChange", () => {
+  const apply = (before: string, c: { from: number; to: number; insert: string }) =>
+    before.slice(0, c.from) + c.insert + before.slice(c.to);
+
+  it.each([
+    ["<title>타이머</title><p>x</p>", "<title>수업 타이머</title><p>x</p>"],
+    ["abc", "abc"],
+    ["", "새 글"],
+    ["지울 글", ""],
+    ["aaaa", "aa"],
+    ["aa", "aaaa"],
+    ["시작 가운데 끝", "시작 끝"],
+  ])("%j → %j 를 정확히 만든다", (before, after) => {
+    expect(apply(before, minimalTextChange(before, after))).toBe(after);
+  });
+
+  it("제목만 바뀌면 제목 안쪽만 바꾼다(뒤쪽 커서 위치가 따라 움직이도록)", () => {
+    const c = minimalTextChange("<title>타이머</title><p>x</p>", "<title>수업 타이머</title><p>x</p>");
+    expect(c).toEqual({ from: 7, to: 7, insert: "수업 " });
   });
 });

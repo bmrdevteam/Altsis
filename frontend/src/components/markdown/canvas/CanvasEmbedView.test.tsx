@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { HtmlEmbed } from "../extensions/htmlEmbed";
-import { CANVAS_EDITING_MIN_HEIGHT, CANVAS_ERROR_MESSAGE } from "./canvasModel";
+import { CANVAS_EDITING_MIN_HEIGHT, CANVAS_ERROR_MESSAGE, CANVAS_HTML_STARTER } from "./canvasModel";
 
 // CodeMirror는 ESM 전용이라 jest(CRA)에서 불러올 수 없다. 이 테스트는 노드 뷰 동작을
 // 보는 것이므로 같은 props를 받는 textarea로 바꾼다.
@@ -46,7 +46,8 @@ async function mount({
   editable = true,
   height = 300,
   editing = false,
-}: { editable?: boolean; height?: number; editing?: boolean } = {}): Promise<Mounted> {
+  html = HTML("<p>처음</p>"),
+}: { editable?: boolean; height?: number; editing?: boolean; html?: string } = {}): Promise<Mounted> {
   const container = document.createElement("div");
   document.body.appendChild(container);
   let editor: Editor | null = null;
@@ -74,7 +75,7 @@ async function mount({
     // 한 단계로 묶이면 ⌘Z가 삽입까지 되돌려 버린다.
     ed.chain()
       .setMeta("addToHistory", false)
-      .setHtmlEmbed({ embedType: "code", html: HTML("<p>처음</p>"), height, editing })
+      .setHtmlEmbed({ embedType: "code", html, height, editing })
       .run();
     ed.setEditable(editable);
   });
@@ -309,5 +310,41 @@ describe("CanvasEmbedView", () => {
     );
     // 스크롤 신호는 콘솔 출력 개수에 들어가지 않는다
     expect(document.querySelector(".embed-toolbar-badge")).toBeNull();
+  });
+
+  test("새 캔버스는 템플릿을 고를 수 있고, 코드를 고치면 템플릿 줄이 사라진다", async () => {
+    jest.useFakeTimers();
+    const { editor } = await mount({ html: CANVAS_HTML_STARTER, editing: true });
+    const chip = (label: string) =>
+      Array.from(document.querySelectorAll('[aria-label="시작 템플릿"] button')).find(
+        (el) => el.textContent === label
+      ) as HTMLButtonElement | undefined;
+    expect(chip("빈 캔버스")?.getAttribute("aria-pressed")).toBe("true");
+
+    await click(chip("퀴즈")!);
+    expect(chip("퀴즈")?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector<HTMLInputElement>('input[aria-label="캔버스 제목"]')!.value).toBe(
+      "퀴즈"
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    const [attrs] = embeds(editor);
+    expect(attrs.html).toContain("const QUESTIONS");
+    expect(attrs.title).toBe("퀴즈");
+
+    // 다른 템플릿으로 바꿔도 된다(아직 손대지 않았으므로)
+    await click(chip("타이머")!);
+    expect(document.querySelector<HTMLInputElement>('input[aria-label="캔버스 제목"]')!.value).toBe(
+      "타이머"
+    );
+
+    await typeCode(HTML("<p>내 코드</p>"));
+    expect(document.querySelector('[aria-label="시작 템플릿"]')).toBeNull();
+  });
+
+  test("이미 내용이 있는 캔버스에는 템플릿 줄을 띄우지 않는다", async () => {
+    await mount({ editing: true });
+    expect(document.querySelector('[aria-label="시작 템플릿"]')).toBeNull();
   });
 });

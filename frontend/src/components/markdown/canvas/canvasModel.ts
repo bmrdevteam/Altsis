@@ -698,3 +698,22 @@ export function parseFenceLanguage(
     ...(height ? { height } : {}),
   };
 }
+
+/** 앞뒤가 같은 부분을 빼고 실제로 바뀐 구간만 돌려준다. */
+export function minimalTextChange(before: string, after: string) {
+  const max = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < max && before[start] === after[start]) start += 1;
+  let end = 0;
+  while (
+    end < max - start &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  ) {
+    end += 1;
+  }
+  return {
+    from: start,
+    to: before.length - end,
+    insert: after.slice(start, after.length - end),
+  };
+}
