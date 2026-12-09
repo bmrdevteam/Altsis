@@ -4,16 +4,47 @@
  * - 수업: 이 학기·이 학교에서 본인이 개설했거나 멘토인 수업의 수강생.
  * 다른 교사의 반, 다른 학교, 다른 학기는 조건에서부터 빠진다.
  * 이름·학년·반과 관계만 돌려준다. 아이디, 연락처, 평가는 넣지 않는다.
+ * 결과는 도구 결과 상한(MAX_TOOL_RESULT_CHARS) 안에 들도록 여기서 줄인다.
+ * 상한을 넘으면 finalize가 JSON을 문자열로 잘라 명단이 통째로 사라진다.
  */
 
 import { Enrollment, Registration, Syllabus } from "../../../models/index.js";
+import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
 
 export const MY_STUDENTS_LIMIT = 60;
 const COURSE_LIMIT = 30;
 const ENROLLMENT_SCAN = 2000;
+const RELATIONS_PER_STUDENT = 4;
+const TITLE_CHARS = 40;
+/** 요약·수업 목록 몫을 남긴 명단 예산. */
+const STUDENTS_BUDGET = MAX_TOOL_RESULT_CHARS - 1500;
 
 const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const RELATION_RANK = { 담임: 0, 부담임: 1 };
+
+/** 담임·부담임 학생을 먼저, 그다음 학년·반·이름 순. 잘릴 때 담임 반이 먼저 남는다. */
+const byRelevance = (a, b) => {
+  const rank = (row) => Math.min(...row.relations.map((name) => RELATION_RANK[name] ?? 2), 2);
+  return (
+    rank(a) - rank(b) ||
+    `${a.grade || "~"} ${a.group || "~"} ${a.name}`.localeCompare(`${b.grade || "~"} ${b.group || "~"} ${b.name}`, "ko")
+  );
+};
+
+/** 앞에서부터 예산 안에 드는 만큼만 남긴다. */
+const fitBudget = (rows, budget = STUDENTS_BUDGET) => {
+  const kept = [];
+  let used = 2;
+  for (const row of rows) {
+    const size = JSON.stringify(row).length + 1;
+    if (used + size > budget) break;
+    kept.push(row);
+    used += size;
+  }
+  return kept;
+};
 
 /**
  * @param {{ academyId: string, schoolId: object, seasonId: string, userId: object, scope?: "homeroom"|"courses"|"all", course?: string, limit?: number }} input
@@ -28,14 +59,16 @@ export const listMyStudents = async ({
   limit = MY_STUDENTS_LIMIT,
 }) => {
   const byStudent = new Map();
-  const touch = (id, base) => {
+  const touch = (id) => {
     const key = String(id);
-    if (!byStudent.has(key)) byStudent.set(key, { ...base, relations: new Set() });
+    if (!byStudent.has(key)) byStudent.set(key, { id, relations: new Set() });
     return byStudent.get(key);
   };
   const courseQuery = String(course || "").trim().slice(0, 80);
-  const wantHomeroom = scope !== "courses" && !courseQuery;
-  const wantCourses = scope !== "homeroom";
+  // 수업 이름을 주면 그 수업 수강생만 본다. scope보다 우선한다.
+  const wantHomeroom = !courseQuery && scope !== "courses";
+  const wantCourses = Boolean(courseQuery) || scope !== "homeroom";
+  let partial = false;
 
   if (wantHomeroom) {
     const rows = await Registration(academyId)
@@ -45,12 +78,11 @@ export const listMyStudents = async ({
         role: "student",
         $or: [{ teacher: userId }, { subTeacher: userId }],
       })
-      .select("user userName grade group teacher subTeacher")
+      .select("user teacher")
       .lean();
     for (const row of rows || []) {
       if (!row?.user) continue;
-      const entry = touch(row.user, { name: row.userName, grade: row.grade, group: row.group });
-      entry.relations.add(String(row.teacher) === String(userId) ? "담임" : "부담임");
+      touch(row.user).relations.add(String(row.teacher) === String(userId) ? "담임" : "부담임");
     }
   }
 
@@ -65,41 +97,72 @@ export const listMyStudents = async ({
     const courses = await Syllabus(academyId)
       .find(filter)
       .select("classTitle")
-      .limit(COURSE_LIMIT)
+      .sort({ classTitle: 1, _id: 1 })
+      .limit(COURSE_LIMIT + 1)
       .lean();
-    const titleOf = new Map((courses || []).map((row) => [String(row._id), row.classTitle]));
-    courseTitles = (courses || []).map((row) => clip(row.classTitle, 60)).filter(Boolean);
+    if ((courses || []).length > COURSE_LIMIT) partial = true;
+    const kept = (courses || []).slice(0, COURSE_LIMIT);
+    const titleOf = new Map(kept.map((row) => [String(row._id), clip(row.classTitle, TITLE_CHARS)]));
+    courseTitles = [...titleOf.values()].filter(Boolean);
     if (titleOf.size) {
       const enrolled = await Enrollment(academyId)
         .find({ syllabus: { $in: [...titleOf.keys()] } })
-        .select("syllabus student studentName grade")
-        .limit(ENROLLMENT_SCAN)
+        .select("syllabus student")
+        .sort({ _id: 1 })
+        .limit(ENROLLMENT_SCAN + 1)
         .lean();
-      for (const row of enrolled || []) {
+      if ((enrolled || []).length > ENROLLMENT_SCAN) partial = true;
+      for (const row of (enrolled || []).slice(0, ENROLLMENT_SCAN)) {
         if (!row?.student) continue;
-        const entry = touch(row.student, { name: row.studentName, grade: row.grade });
-        const title = clip(titleOf.get(String(row.syllabus)), 60);
+        const title = titleOf.get(String(row.syllabus));
+        const entry = touch(row.student);
         if (title) entry.relations.add(title);
       }
     }
   }
 
-  const all = [...byStudent.values()]
-    .map((row) =>
-      compact({
-        name: clip(row.name, 30),
-        grade: clip(row.grade, 12),
-        group: clip(row.group, 20),
-        relations: [...row.relations].slice(0, 6),
-      })
-    )
+  // 이름·학년·반은 이 학기·이 학교 등록에서 한 번에 읽는다. 등록이 없는 수강생은 수강 기록의 이름을 쓴다.
+  const ids = [...byStudent.values()].map((row) => row.id);
+  const profile = new Map();
+  if (ids.length) {
+    const regs = await Registration(academyId)
+      .find({ season: seasonId, school: schoolId, role: "student", user: { $in: ids } })
+      .select("user userName grade group")
+      .lean();
+    for (const row of regs || []) profile.set(String(row.user), row);
+    const missing = ids.filter((id) => !profile.has(String(id)));
+    if (missing.length) {
+      const fallback = await Enrollment(academyId)
+        .find({ season: seasonId, student: { $in: missing } })
+        .select("student studentName studentGrade")
+        .lean();
+      for (const row of fallback || []) {
+        const key = String(row.student);
+        if (!profile.has(key)) profile.set(key, { userName: row.studentName, grade: row.studentGrade });
+      }
+    }
+  }
+
+  const all = [...byStudent.entries()]
+    .map(([key, row]) => {
+      const info = profile.get(key) || {};
+      return {
+        name: clip(info.userName, 30),
+        grade: clip(info.grade, 12),
+        group: clip(info.group, 20),
+        relations: [...row.relations],
+      };
+    })
     .filter((row) => row.name)
-    .sort((a, b) => `${a.grade || ""} ${a.name}`.localeCompare(`${b.grade || ""} ${b.name}`, "ko"));
+    .sort(byRelevance)
+    .map((row) => compact({ ...row, relations: row.relations.slice(0, RELATIONS_PER_STUDENT) }));
   const cap = Math.max(1, Math.min(MY_STUDENTS_LIMIT, Number(limit) || MY_STUDENTS_LIMIT));
+  const students = fitBudget(all.slice(0, cap));
   return {
     total: all.length,
-    students: all.slice(0, cap),
-    courses: courseTitles,
+    students,
+    partial,
+    courses: fitBudget(courseTitles, 1000),
     courseQuery,
   };
 };

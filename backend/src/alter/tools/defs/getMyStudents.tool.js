@@ -1,6 +1,7 @@
 /**
  * 내가 담임·부담임으로 맡은 학생과 내 수업 수강생 명단.
  * 범위는 lib/myStudents.js가 조회 조건에서 정한다. 이름·학년·반·관계만 나간다.
+ * 학생 이름 명단이라 사람이 보고 있는 채팅에서만 쓴다. 예약·이벤트 실행에는 나가지 않는다.
  */
 
 import { z } from "zod";
@@ -8,6 +9,9 @@ import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { MY_STUDENTS_LIMIT, listMyStudents } from "../lib/myStudents.js";
 import { gateTeacher } from "../lib/readGate.js";
+
+/** 예약·이벤트 도구 목록에서도 뺀다. runAlterAgent의 chatOnly 거르기와 겹쳐 둔다. */
+const chatTools = (deps = {}) => deps.includeScheduleTool !== false && !deps.includeTriggerTool;
 
 const empty = (summary) => ({ summary, count: 0, total: 0, students: [] });
 
@@ -25,6 +29,8 @@ export default defineTool({
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
+  chatOnly: true,
+  include: chatTools,
   untrustedOutput: true,
   promptHints: [
     "맡은 학생·우리 반·내 수업 수강생 명단은 get_my_students만 보세요. 결과에 없는 학생은 맡지 않은 학생이니 이름을 만들지 마세요.",
@@ -53,11 +59,12 @@ export default defineTool({
         return empty("그 이름의 내 수업이 없습니다.");
       }
       if (!students.length) return { ...empty("맡은 학생 없음"), courses: found?.courses || [] };
+      const cut = total > students.length || found?.partial === true;
       return {
-        summary: total > students.length ? `학생 ${total}명 중 ${students.length}명` : `학생 ${total}명`,
+        summary: cut ? `학생 ${total}명${found?.partial ? " 이상" : ""} 중 ${students.length}명` : `학생 ${total}명`,
         count: students.length,
         total,
-        ...(total > students.length ? { truncated: true } : {}),
+        ...(cut ? { truncated: true } : {}),
         courses: found.courses || [],
         students,
       };
