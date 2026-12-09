@@ -5940,6 +5940,7 @@ export const runAlterSkill = async ({
       scheduleProposal: result.scheduleProposal || null,
       draft: result.draft || null,
       confirmation: result.confirmation || null,
+      customSkill: result.customSkill || null,
     };
   }
 

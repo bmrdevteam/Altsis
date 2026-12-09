@@ -81,7 +81,12 @@ import {
 import type { TSearchSeasonScope } from "./alterUi/types";
 import { ALTER_CHAT_SNAPSHOT_PROFILES } from "utils/alterChatSnapshot";
 import style from "./Alter.module.scss";
-import { customSkillRequestFields, keepPickedSkill } from "./alterUi/customSkillPick";
+import {
+  customSkillLabel,
+  customSkillRequestFields,
+  keepPickedSkill,
+  TAlterCustomSkillLabel,
+} from "./alterUi/customSkillPick";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
 
 /** 기본 스냅샷 한도(50)를 넘길 때만 「데이터 확대」뱃지를 노출 */
@@ -157,6 +162,8 @@ type ChatMessage = {
     summary?: string;
   } | null;
   scheduleDismissed?: boolean;
+  /** 고른 사용자 정의 스킬로 만든 답이면 말풍선에 「에이전트」 대신 그 이름을 보인다. */
+  customSkill?: TAlterCustomSkillLabel | null;
   createdAt?: string;
   /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
   attachments?: TAlterAttachment[];
@@ -1305,6 +1312,7 @@ const AlterPanel = ({ onClose }: Props) => {
         review?: any;
         draft?: any;
         confirmation?: ChatMessage["confirmation"];
+        customSkill?: unknown;
         links?: TAlterGuideLink[];
         createdAt?: string;
         attachments?: Array<{
@@ -1349,6 +1357,7 @@ const AlterPanel = ({ onClose }: Props) => {
             draft: m.draft || null,
             links: m.links,
             confirmation: m.confirmation || null,
+            customSkill: customSkillLabel(m.customSkill),
             createdAt: m.createdAt,
             attachments: attachments.length > 0 ? attachments : undefined,
           };
@@ -2029,6 +2038,7 @@ const AlterPanel = ({ onClose }: Props) => {
             images: result.images,
             scheduleProposal: result.scheduleProposal,
             confirmation: result.confirmation || null,
+            customSkill: customSkillLabel(result.customSkill),
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -2065,6 +2075,7 @@ const AlterPanel = ({ onClose }: Props) => {
             images: data.images,
             scheduleProposal: data.scheduleProposal || null,
             confirmation: data.confirmation || null,
+            customSkill: customSkillLabel(data.customSkill),
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -3806,7 +3817,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   <span
                     className={`${style.skillTag} ${skillToneClass(msg.skill)}`}
                   >
-                    {skillLabel(msg.skill)}
+                    {msg.customSkill ? `내 스킬 · ${msg.customSkill.name}` : skillLabel(msg.skill)}
                   </span>
                 ) : null}
               </>

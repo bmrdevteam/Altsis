@@ -480,6 +480,13 @@ export const setAlterConversationStatus = async ({
   return doc.toObject();
 };
 
+/** 답에 붙이는 사용자 정의 스킬 표시. 24자리 id와 40자 이름만 둔다. */
+export const normalizeCustomSkillLabel = (value) => {
+  const id = typeof value?.id === "string" ? value.id : "";
+  const name = typeof value?.name === "string" ? value.name.trim().slice(0, 40) : "";
+  return /^[a-f0-9]{24}$/i.test(id) && name ? { id, name } : null;
+};
+
 /**
  * 유저 메시지 + AI 응답을 저장하고 세션 메타를 갱신.
  * 학기가 바뀌어도 같은 대화를 이어가며, season/school 메타만 현재 값으로 갱신한다.
@@ -499,6 +506,7 @@ export const appendAlterTurn = async ({
   review,
   draft,
   confirmation,
+  customSkill,
   links,
   attachments,
   assistantAttachments,
@@ -566,6 +574,7 @@ export const appendAlterTurn = async ({
       review: review || null,
       draft: draft || null,
       confirmation: confirmation || null,
+      customSkill: normalizeCustomSkillLabel(customSkill),
       links: normalizeAlterGuideLinks(links),
       attachments: normalizeStoredAttachments(assistantAttachments),
       tokenUsage: tokenUsage || undefined,

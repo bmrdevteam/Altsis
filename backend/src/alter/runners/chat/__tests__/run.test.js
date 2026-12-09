@@ -110,6 +110,7 @@ describe("runChatAgent with a custom skill", () => {
     // 학교 지침 칸에는 넣지 않는다.
     expect(seen[0].prompt).not.toMatch(/학교 지침:[^]*할 일을 본다/);
     expect(seen[0].prompt).toContain("도구는 최대 3번");
+    expect(result.customSkill).toEqual({ id: "64b000000000000000000001", name: "주간 정리" });
   });
 
   test("a procedure cannot add tools, close its wrapper, or reach tools outside the skill", async () => {

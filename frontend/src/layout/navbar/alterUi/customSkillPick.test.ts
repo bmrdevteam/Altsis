@@ -1,4 +1,4 @@
-import { customSkillRequestFields, keepPickedSkill } from "./customSkillPick";
+import { customSkillLabel, customSkillRequestFields, keepPickedSkill } from "./customSkillPick";
 
 describe("customSkillPick", () => {
   it("sends the custom skill id only on an agent turn", () => {
@@ -12,5 +12,12 @@ describe("customSkillPick", () => {
     expect(keepPickedSkill("a", [{ _id: "a" }])).toBe("a");
     expect(keepPickedSkill("a", [{ _id: "b" }])).toBe("");
     expect(keepPickedSkill("", [{ _id: "b" }])).toBe("");
+  });
+
+  it("keeps a bubble label only when it has a name", () => {
+    expect(customSkillLabel({ id: "a", name: " 주간 정리 " })).toEqual({ id: "a", name: "주간 정리" });
+    expect(customSkillLabel(null)).toBeNull();
+    expect(customSkillLabel({ id: "a", name: "" })).toBeNull();
+    expect(customSkillLabel({ id: "a", name: { x: 1 } })).toBeNull();
   });
 });

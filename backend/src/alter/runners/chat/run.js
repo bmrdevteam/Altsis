@@ -62,5 +62,9 @@ export const runChatAgent = (args = {}) =>
         confirmation: dispatched.confirmation,
       });
     }
-    return runAlterAgent({ ...turned.prepared, skillGate: turned.skillGate });
+    const result = await runAlterAgent({ ...turned.prepared, skillGate: turned.skillGate });
+    // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
+    return customSkill
+      ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }
+      : result;
   });

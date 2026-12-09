@@ -55,7 +55,7 @@ jest.mock("../../src/_s3/fileBucket.js", () => ({
   signUrlForView: () => "",
 }));
 
-import { appendAlterTurn } from "../../src/services/alterConversations.js";
+import { appendAlterTurn, normalizeCustomSkillLabel } from "../../src/services/alterConversations.js";
 
 describe("appendAlterTurn multi-skill", () => {
   beforeEach(() => {
@@ -86,5 +86,28 @@ describe("appendAlterTurn multi-skill", () => {
     expect(mockConversation.lastSkill).toBe("form-response-draft");
     expect(mockSave).toHaveBeenCalled();
     expect(mockMessageCreate).toHaveBeenCalled();
+  });
+
+  test("stores the custom skill label on the answer only", async () => {
+    await appendAlterTurn({
+      academyId: "academy1",
+      userId: mockConversation.user,
+      seasonId: mockConversation.season,
+      conversationId: mockConversation._id,
+      userMessage: "이번 주 정리해 줘",
+      assistantMessage: "정리했습니다.",
+      skill: "agent",
+      customSkill: { id: "64b000000000000000000001", name: " 주간 정리 ", extra: "x" },
+    });
+    const [userDoc, aiDoc] = mockMessageCreate.mock.calls.map(([doc]) => doc);
+    expect(userDoc.customSkill).toBeUndefined();
+    expect(aiDoc.customSkill).toEqual({ id: "64b000000000000000000001", name: "주간 정리" });
+  });
+
+  test("drops a malformed custom skill label", () => {
+    expect(normalizeCustomSkillLabel(null)).toBeNull();
+    expect(normalizeCustomSkillLabel({ id: "abc", name: "x" })).toBeNull();
+    expect(normalizeCustomSkillLabel({ id: "64b000000000000000000001", name: { $ne: 1 } })).toBeNull();
+    expect(normalizeCustomSkillLabel({ id: "64b000000000000000000001", name: "가".repeat(50) }).name).toHaveLength(40);
   });
 });

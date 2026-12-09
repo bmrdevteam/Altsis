@@ -1,4 +1,6 @@
 export type AlterSseDone = {
+  /** 고른 사용자 정의 스킬로 만든 답이면 그 스킬 id와 이름 */
+  customSkill?: { id: string; name: string } | null;
   draft?: any;
   review?: any;
   message?: string;
@@ -117,6 +119,7 @@ const parseBlock = (block: string): ParsedSse | null => {
           images: Array.isArray(data.images) ? data.images : [],
           scheduleProposal: data.scheduleProposal || null,
           confirmation: data.confirmation || null,
+          customSkill: data.customSkill || null,
         },
       };
     }
