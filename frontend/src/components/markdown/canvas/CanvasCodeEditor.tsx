@@ -15,10 +15,19 @@ import {
 } from "@codemirror/commands";
 import {
   bracketMatching,
+  foldGutter,
+  foldKeymap,
   HighlightStyle,
   indentOnInput,
   syntaxHighlighting,
 } from "@codemirror/language";
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from "@codemirror/autocomplete";
+import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
 import { html } from "@codemirror/lang-html";
 import { css } from "@codemirror/lang-css";
@@ -88,6 +97,138 @@ const canvasEditorTheme = EditorView.theme({
     backgroundColor: "var(--primary-background-color)",
     outline: "1px solid var(--primary-color)",
   },
+  ".cm-foldGutter .cm-gutterElement": {
+    padding: "0 4px",
+    cursor: "pointer",
+  },
+  ".cm-foldPlaceholder": {
+    backgroundColor: "var(--component-color)",
+    border: "1px solid var(--border-default-color)",
+    color: "var(--accent-3)",
+    padding: "0 4px",
+    margin: "0 2px",
+  },
+
+  // 찾기·바꾸기(⌘/Ctrl+F) 패널
+  ".cm-panels": {
+    backgroundColor: "var(--component-color)",
+    color: "var(--accent-1)",
+  },
+  ".cm-panels.cm-panels-top": {
+    borderBottom: "1px solid var(--border-default-color)",
+  },
+  ".cm-search": {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "4px 6px",
+    padding: "6px 28px 6px 8px",
+    fontSize: "12px",
+  },
+  ".cm-search br": { flexBasis: "100%", height: 0 },
+  ".cm-search label": {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "3px",
+    fontSize: "12px",
+    color: "var(--accent-2)",
+  },
+  ".cm-textfield": {
+    height: "24px",
+    padding: "0 6px",
+    fontSize: "12px",
+    color: "var(--accent-1)",
+    backgroundColor: "var(--background-color)",
+    border: "1px solid var(--border-default-color)",
+    borderRadius: "4px",
+    outline: "none",
+  },
+  ".cm-textfield:focus": { borderColor: "var(--primary-color)" },
+  ".cm-button": {
+    height: "24px",
+    padding: "0 8px",
+    fontSize: "12px",
+    color: "var(--accent-1)",
+    backgroundImage: "none",
+    backgroundColor: "var(--background-color)",
+    border: "1px solid var(--border-default-color)",
+    borderRadius: "4px",
+    cursor: "pointer",
+  },
+  ".cm-button:hover": { backgroundColor: "var(--background-hover-color)" },
+  ".cm-search [name=close]": {
+    color: "var(--accent-3)",
+    fontSize: "16px",
+    right: "8px",
+    top: "4px",
+  },
+  ".cm-searchMatch": {
+    backgroundColor: "var(--status-warning-bg)",
+    outline: "1px solid var(--status-warning)",
+  },
+  ".cm-searchMatch.cm-searchMatch-selected": {
+    backgroundColor: "var(--primary-background-color)",
+    outline: "1px solid var(--primary-color)",
+  },
+  ".cm-selectionMatch": { backgroundColor: "var(--background-hover-color)" },
+
+  // 자동완성 목록
+  ".cm-tooltip": {
+    backgroundColor: "var(--background-color)",
+    color: "var(--accent-1)",
+    border: "1px solid var(--border-default-color)",
+    borderRadius: "6px",
+    boxShadow: "0 4px 16px rgba(0, 0, 0, 0.16)",
+    overflow: "hidden",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": {
+    fontFamily: MONO_FONT,
+    fontSize: "12px",
+    maxHeight: "12em",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li, .cm-tooltip.cm-tooltip-autocomplete > ul > li *":
+    {
+      fontFamily: MONO_FONT,
+    },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { padding: "2px 8px" },
+  ".cm-tooltip-autocomplete ul li[aria-selected]": {
+    backgroundColor: "var(--primary-background-color)",
+    color: "var(--primary-text-color)",
+  },
+  ".cm-completionMatchedText": {
+    textDecoration: "none",
+    fontWeight: "700",
+    color: "var(--primary-color)",
+  },
+  ".cm-completionDetail": { color: "var(--accent-3)", fontStyle: "normal" },
+});
+
+/** CodeMirror 기본 문구(찾기 패널·접기)를 한국어로 */
+const koreanPhrases = EditorState.phrases.of({
+  Find: "찾기",
+  Replace: "바꿀 내용",
+  next: "다음",
+  previous: "이전",
+  all: "모두 선택",
+  "match case": "대소문자 구분",
+  "by word": "단어 단위",
+  regexp: "정규식",
+  replace: "바꾸기",
+  "replace all": "모두 바꾸기",
+  close: "닫기",
+  "current match": "현재 위치",
+  "on line": "줄",
+  "replaced match on line $": "$번째 줄에서 바꿈",
+  "replaced $ matches": "$곳을 바꿈",
+  "Go to line": "줄 번호로 이동",
+  go: "이동",
+  "Folded lines": "접은 줄",
+  "Unfolded lines": "펼친 줄",
+  to: "~",
+  "folded code": "접힌 코드",
+  unfold: "펼치기",
+  "Fold line": "접기",
+  "Unfold line": "펼치기",
 });
 
 /**
@@ -123,12 +264,27 @@ const CanvasCodeEditor = ({ language, value, onChange, ariaLabel }: Props) => {
         doc: value,
         extensions: [
           lineNumbers(),
+          foldGutter(),
           highlightActiveLine(),
           history(),
           indentOnInput(),
           bracketMatching(),
+          // 괄호·따옴표 자동 닫기 (HTML 태그 자동 닫기는 html()에 들어 있다)
+          closeBrackets(),
+          autocompletion(),
+          search({ top: true }),
+          highlightSelectionMatches(),
           syntaxHighlighting(canvasHighlightStyle),
-          keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+          koreanPhrases,
+          keymap.of([
+            ...closeBracketsKeymap,
+            ...completionKeymap,
+            ...searchKeymap,
+            ...foldKeymap,
+            ...defaultKeymap,
+            ...historyKeymap,
+            indentWithTab,
+          ]),
           langCompartment.current.of(languageExtension(language)),
           canvasEditorTheme,
           EditorView.updateListener.of((update: ViewUpdate) => {

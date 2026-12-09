@@ -224,7 +224,8 @@ const CanvasEmbedView = ({
   useEffect(() => {
     if (!fullscreen) return undefined;
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      // 코드 편집기가 먼저 쓴 Esc(찾기 패널·자동완성 닫기)는 전체화면을 닫지 않는다.
+      if (e.key === "Escape" && !e.defaultPrevented) {
         e.preventDefault();
         setFullscreen(false);
       }
