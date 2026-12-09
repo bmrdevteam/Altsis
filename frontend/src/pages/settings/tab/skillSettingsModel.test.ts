@@ -1,6 +1,9 @@
 import {
   creatableVisibilities,
   emptySkillForm,
+  parseSkillImport,
+  skillExportData,
+  skillExportFilename,
   skillFormError,
   skillVisibilityLabel,
   sortSkills,
@@ -52,5 +55,52 @@ describe("skillSettingsModel", () => {
     });
     const sorted = sortSkills([row("공유", "shared", false), row("공식", "school", false), row("내것", "personal", true)]);
     expect(sorted.map((skill) => skill.name)).toEqual(["내것", "공식", "공유"]);
+  });
+
+  it("exports only the procedure and tools, and imports them back", () => {
+    const skill = {
+      _id: "a".repeat(24),
+      ...form({ when: "금요일" }),
+      visibility: "shared" as const,
+      mine: false,
+      canEdit: false,
+      canPromote: false,
+      ownerName: "김교사",
+    };
+    const data = skillExportData(skill);
+    expect(Object.keys(data).sort()).toEqual(["format", "name", "prompt", "tools", "version", "when"]);
+    expect(JSON.stringify(data)).not.toContain("김교사");
+    const back = parseSkillImport(JSON.stringify(data), ["get_my_todos"]);
+    expect(back).toEqual({ ok: true, form: form({ when: "금요일" }), droppedTools: 0, tooLong: false });
+    expect(skillExportFilename("주간 / 정리")).toBe("alter-skill-주간_정리.json");
+  });
+
+  it("drops unknown or excess tools and refuses other files", () => {
+    const file = (extra = {}) =>
+      JSON.stringify({ format: "altsis.alter-skill", version: 1, name: "a", prompt: "b", ...extra });
+    const result = parseSkillImport(
+      file({ tools: ["get_my_todos", "save_record", "get_my_todos", 3, "get_school_calendar"] }),
+      ["get_my_todos", "get_school_calendar"],
+      { perUser: 20, name: 40, when: 200, prompt: 2000, tools: 1 }
+    );
+    expect(result).toEqual({
+      ok: true,
+      form: { name: "a", when: "", prompt: "b", tools: ["get_my_todos"] },
+      droppedTools: 3,
+      tooLong: false,
+    });
+    const hidden = parseSkillImport(
+      file({ name: " 주\u200B간\u202E ", prompt: "1. 본다\r\n\r\n\r\n2.  정리\u200D", tools: ["get_my_todos"] }),
+      ["get_my_todos"]
+    );
+    expect(hidden.ok && hidden.form).toEqual({ name: "주간", when: "", prompt: "1. 본다\n\n2. 정리", tools: ["get_my_todos"] });
+    expect(parseSkillImport(file({ name: "가".repeat(41), tools: [] }), ["get_my_todos"])).toMatchObject({ tooLong: true });
+    expect(parseSkillImport(file(), []).ok).toBe(false);
+    expect(parseSkillImport("not json", ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport(JSON.stringify({ name: "a", prompt: "b" }), ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport(file({ version: 2 }), ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport(file({ prompt: " " }), ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport(file({ name: { $ne: 1 } }), ["get_my_todos"]).ok).toBe(false);
+    expect(parseSkillImport("x".repeat(64 * 1024 + 1), ["get_my_todos"]).ok).toBe(false);
   });
 });
