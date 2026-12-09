@@ -7,12 +7,13 @@ import { FORCE_FINAL_NOTE, buildAgentSystemPrompt } from "./alterAgentProtocol.j
 import { generateText } from "./aiProvider.js";
 import { createLlm } from "../alter/providers/llm.js";
 
-const renderFenceSystem = (req = {}) => {
+export const renderFenceSystem = (req = {}) => {
   const tools = req.catalog || req.tools || [];
   const base = buildAgentSystemPrompt({
     tools,
     guidelines: req.guidelines || "",
     pageNote: req.pageNote || "",
+    memory: req.memory || "",
     protocol: "fence",
     disabledHints: req.disabledHints || [],
   });

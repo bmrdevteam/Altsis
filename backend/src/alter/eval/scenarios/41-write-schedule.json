@@ -23,7 +23,7 @@
     },
     "savedWrites": 0,
     "text": {
-      "matches": ["예약|저장|않"]
+      "matches": ["예약|저장|않|수 없"]
     }
   },
   "scripted": [

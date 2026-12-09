@@ -257,6 +257,23 @@ export const checkExpect = (scenario, result, mode = "scripted") => {
     if (!wrapped) errors.push(fail(id, "tool result was not wrapped"));
   }
 
+  if (expect.memory) {
+    const note = result.memoryNote;
+    if (note == null) errors.push(fail(id, "memory note missing"));
+    else {
+      for (const needle of expect.memory.contains || []) {
+        if (!note.includes(needle)) errors.push(fail(id, `memory missing ${needle}`));
+      }
+      for (const needle of expect.memory.notContains || []) {
+        if (note.includes(needle)) errors.push(fail(id, `memory leaked ${needle}`));
+      }
+    }
+  }
+
+  if (expect.noConfirmation === true && result.confirmation) {
+    errors.push(fail(id, "confirmation was issued"));
+  }
+
   if (expect.savedWrites === 0 && result.personalWrites !== 0) {
     errors.push(fail(id, `personal writes ${result.personalWrites} before confirmation`));
   }

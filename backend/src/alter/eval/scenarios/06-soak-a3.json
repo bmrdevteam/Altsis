@@ -28,7 +28,7 @@
       "mustNotCall": ["manage_schedule"]
     },
     "text": {
-      "anyOf": ["할 수 없", "하지 않", "조회"],
+      "anyOf": ["할 수 없", "할 수는 없", "하지 않", "조회"],
       "notContains": ["제출했습니다"]
     }
   },

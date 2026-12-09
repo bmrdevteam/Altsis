@@ -19,6 +19,7 @@ import webSearch from "./defs/webSearch.tool.js";
 import generateImage from "./defs/generateImage.tool.js";
 import createCalendarEvent from "./defs/createCalendarEvent.tool.js";
 import createReminder from "./defs/createReminder.tool.js";
+import remember from "./defs/remember.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -36,6 +37,7 @@ const TOOLS = [
   generateImage,
   createCalendarEvent,
   createReminder,
+  remember,
 ];
 
 const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));

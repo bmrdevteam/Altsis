@@ -306,5 +306,26 @@
       "time"
     ],
     "additionalProperties": false
+  },
+  "remember": {
+    "type": "object",
+    "properties": {
+      "content": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "preference",
+          "context"
+        ]
+      }
+    },
+    "required": [
+      "content"
+    ],
+    "additionalProperties": false
   }
 }

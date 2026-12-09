@@ -12,6 +12,7 @@ import SchoolSettings from "./tab/SchoolSettings";
 import ThemeSettings from "./tab/ThemeSettings";
 import AppInstallPage from "pages/app/Index";
 import RoutineSettings from "./tab/RoutineSettings";
+import MemorySettings from "./tab/MemorySettings";
 
 const sections = [
   { key: "user", label: "사용자 정보", icon: "profile" },
@@ -19,6 +20,7 @@ const sections = [
   { key: "security", label: "보안", icon: "gear" },
   { key: "notification", label: "알림", icon: "notification" },
   { key: "routine", label: "예약 실행", icon: "notification" },
+  { key: "memory", label: "Alter 기억", icon: "article" },
   { key: "school", label: "등록된 학교", icon: "school" },
   { key: "theme", label: "테마", icon: "grid" },
   { key: "app", label: "앱 설치", icon: "addToHome" },
@@ -30,6 +32,7 @@ const sectionComponents: Record<SettingsTab, JSX.Element> = {
   security: <SecuritySettings />,
   notification: <NotificationSettings />,
   routine: <RoutineSettings />,
+  memory: <MemorySettings />,
   school: <SchoolSettings />,
   theme: <ThemeSettings />,
   app: <AppInstallPage />,
