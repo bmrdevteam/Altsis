@@ -42,11 +42,6 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   ariaLabel: string;
-  /**
-   * 이번에 바깥에서 코드를 통째로 바꿀 때(템플릿 고르기) 커서를 옮겨 보여 줄 줄의 표시 문자열.
-   * 없으면 커서 자리를 지킨다.
-   */
-  revealText?: string;
 };
 
 export function languageExtension(language: CanvasCodeLanguage) {
@@ -254,7 +249,7 @@ const canvasHighlightStyle = HighlightStyle.define([
   { tag: t.invalid, color: "var(--status-error)" },
 ]);
 
-const CanvasCodeEditor = ({ language, value, onChange, ariaLabel, revealText }: Props) => {
+const CanvasCodeEditor = ({ language, value, onChange, ariaLabel }: Props) => {
   const parentRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const langCompartment = useRef(new Compartment());
@@ -326,18 +321,7 @@ const CanvasCodeEditor = ({ language, value, onChange, ariaLabel, revealText }: 
     if (current === value) return;
     // 바뀐 부분만 갈아 끼워 커서·선택이 그 변경을 따라 움직이게 한다
     // (통째로 바꾸면 선택이 문서 전체로 늘어나 한 번 누르면 다 지워진다).
-    const change = minimalTextChange(current, value);
-    // revealText가 있으면(템플릿 고르기) 그 줄로 커서를 옮기고 보여 준다.
-    const marker = revealText ? value.indexOf(revealText) : -1;
-    view.dispatch({
-      changes: change,
-      ...(marker >= 0
-        ? {
-            selection: { anchor: marker },
-            effects: EditorView.scrollIntoView(marker, { y: "start", yMargin: 24 }),
-          }
-        : {}),
-    });
+    view.dispatch({ changes: minimalTextChange(current, value) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, language]);
 

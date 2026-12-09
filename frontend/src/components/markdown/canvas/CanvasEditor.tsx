@@ -2,12 +2,6 @@ import { useEffect, useMemo, useState, type MutableRefObject } from "react";
 import style from "../markdown.module.scss";
 import CanvasCodeEditor from "./CanvasCodeEditor";
 import {
-  CANVAS_TEMPLATES,
-  matchCanvasTemplate,
-  TEMPLATE_EDIT_MARK,
-  type CanvasTemplate,
-} from "./canvasTemplates";
-import {
   applyCanvasTitle,
   CANVAS_HTML_STARTER,
   CANVAS_MAX_BYTES,
@@ -78,15 +72,6 @@ const CanvasEditor = ({ onSubmit, onLiveChange, draftRef, initial }: Props) => {
   const [title, setTitle] = useState(start.title);
   const [html, setHtml] = useState(start.html);
   const [error, setError] = useState("");
-  const [templatesDismissed, setTemplatesDismissed] = useState(false);
-  /** 템플릿을 고른 직후 한 번만 코드 편집기 커서를 "▼" 줄로 옮긴다. */
-  const [revealTemplateMark, setRevealTemplateMark] = useState(false);
-  useEffect(() => {
-    if (revealTemplateMark) setRevealTemplateMark(false);
-  }, [revealTemplateMark]);
-  // 코드가 아직 템플릿 그대로일 때만 고를 수 있게 한다(쓴 코드를 덮어쓰지 않도록).
-  const currentTemplate = useMemo(() => matchCanvasTemplate(html), [html]);
-  const showTemplates = currentTemplate != null && !templatesDismissed;
 
   const height = initial?.height ?? DEFAULT_CANVAS_HEIGHT;
   const draft = useMemo(() => buildDraft(title, html, height), [title, html, height]);
@@ -122,19 +107,6 @@ const CanvasEditor = ({ onSubmit, onLiveChange, draftRef, initial }: Props) => {
     onSubmit(toSubmit());
   };
 
-  const applyTemplate = (template: CanvasTemplate) => {
-    // 직접 쓴 제목은 지키고, 비어 있거나 이전 템플릿 제목이면 새 템플릿 제목으로.
-    const previous = CANVAS_TEMPLATES.find((t) => t.id === currentTemplate);
-    const keepTitle = title.trim() && title.trim() !== titleFromHtml(previous?.html ?? "");
-    const nextTitle = keepTitle ? title : titleFromHtml(template.html);
-    const nextHtml = applyCanvasTitle(template.html, nextTitle);
-    setTitle(nextTitle);
-    setHtml(nextHtml);
-    syncDraft(nextTitle, nextHtml);
-    setError("");
-    setRevealTemplateMark(true);
-  };
-
   const handleTitleChange = (next: string) => {
     const nextHtml = applyCanvasTitle(html, next);
     setTitle(next);
@@ -163,37 +135,6 @@ const CanvasEditor = ({ onSubmit, onLiveChange, draftRef, initial }: Props) => {
           완료
         </button>
       </div>
-      {showTemplates && (
-        <div className={style.canvasTemplates} role="group" aria-label="시작 템플릿">
-          <span className={style.canvasTemplatesLabel}>템플릿으로 시작</span>
-          <div className={style.canvasTemplateList}>
-            {CANVAS_TEMPLATES.map((template) => {
-              const active = template.id === currentTemplate;
-              return (
-                <button
-                  key={template.id}
-                  type="button"
-                  className={`${style.canvasTemplateChip}${active ? ` ${style.active}` : ""}`}
-                  aria-pressed={active}
-                  title={template.description}
-                  onClick={() => applyTemplate(template)}
-                >
-                  {template.label}
-                </button>
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            className={style.canvasTemplatesClose}
-            aria-label="템플릿 목록 닫기"
-            title="템플릿 목록 닫기"
-            onClick={() => setTemplatesDismissed(true)}
-          >
-            ×
-          </button>
-        </div>
-      )}
       <div className={style.canvasEditorCode}>
         <CanvasCodeEditor
           language="html"
@@ -204,7 +145,6 @@ const CanvasEditor = ({ onSubmit, onLiveChange, draftRef, initial }: Props) => {
             if (error) setError("");
           }}
           ariaLabel="HTML 코드"
-          revealText={revealTemplateMark ? TEMPLATE_EDIT_MARK : undefined}
         />
       </div>
       <div className={style.canvasEditorFooter} aria-live="polite">

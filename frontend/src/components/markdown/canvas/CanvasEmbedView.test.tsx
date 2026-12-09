@@ -312,39 +312,8 @@ describe("CanvasEmbedView", () => {
     expect(document.querySelector(".embed-toolbar-badge")).toBeNull();
   });
 
-  test("새 캔버스는 템플릿을 고를 수 있고, 코드를 고치면 템플릿 줄이 사라진다", async () => {
-    jest.useFakeTimers();
-    const { editor } = await mount({ html: CANVAS_HTML_STARTER, editing: true });
-    const chip = (label: string) =>
-      Array.from(document.querySelectorAll('[aria-label="시작 템플릿"] button')).find(
-        (el) => el.textContent === label
-      ) as HTMLButtonElement | undefined;
-    expect(chip("빈 캔버스")?.getAttribute("aria-pressed")).toBe("true");
-
-    await click(chip("퀴즈")!);
-    expect(chip("퀴즈")?.getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelector<HTMLInputElement>('input[aria-label="캔버스 제목"]')!.value).toBe(
-      "퀴즈"
-    );
-    await act(async () => {
-      jest.advanceTimersByTime(500);
-    });
-    const [attrs] = embeds(editor);
-    expect(attrs.html).toContain("const QUESTIONS");
-    expect(attrs.title).toBe("퀴즈");
-
-    // 다른 템플릿으로 바꿔도 된다(아직 손대지 않았으므로)
-    await click(chip("타이머")!);
-    expect(document.querySelector<HTMLInputElement>('input[aria-label="캔버스 제목"]')!.value).toBe(
-      "타이머"
-    );
-
-    await typeCode(HTML("<p>내 코드</p>"));
-    expect(document.querySelector('[aria-label="시작 템플릿"]')).toBeNull();
-  });
-
-  test("이미 내용이 있는 캔버스에는 템플릿 줄을 띄우지 않는다", async () => {
-    await mount({ editing: true });
+  test("새 캔버스에도 템플릿 줄은 없다", async () => {
+    await mount({ html: CANVAS_HTML_STARTER, editing: true });
     expect(document.querySelector('[aria-label="시작 템플릿"]')).toBeNull();
   });
 });
