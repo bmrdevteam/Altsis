@@ -280,4 +280,34 @@ describe("CanvasEmbedView", () => {
     expect(document.querySelectorAll(".embed-console-row")).toHaveLength(0);
     expect(document.querySelector(".embed-toolbar-badge")).toBeNull();
   });
+
+  test("다시 로드된 미리보기에 마지막 스크롤 위치를 돌려준다", async () => {
+    await mount();
+    const iframe = document.querySelector<HTMLIFrameElement>(".embed-canvas-iframe")!;
+    const frameWindow = iframe.contentWindow!;
+    const reply = jest.spyOn(frameWindow, "postMessage").mockImplementation(() => {});
+    const send = async (data: Record<string, unknown>) => {
+      await act(async () => {
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data: { type: CANVAS_ERROR_MESSAGE, ...data },
+            source: frameWindow,
+          })
+        );
+      });
+    };
+
+    // 아직 스크롤한 적이 없으면 아무것도 보내지 않는다
+    await send({ kind: "ready" });
+    expect(reply).not.toHaveBeenCalled();
+
+    await send({ kind: "scroll", x: 0, y: 240 });
+    await send({ kind: "ready" });
+    expect(reply).toHaveBeenCalledWith(
+      { type: CANVAS_ERROR_MESSAGE, kind: "restore", x: 0, y: 240 },
+      "*"
+    );
+    // 스크롤 신호는 콘솔 출력 개수에 들어가지 않는다
+    expect(document.querySelector(".embed-toolbar-badge")).toBeNull();
+  });
 });

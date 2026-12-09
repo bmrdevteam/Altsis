@@ -483,10 +483,15 @@ export const CANVAS_ERROR_MESSAGE = "altsis-canvas-error";
  * 미리보기의 오류·console 출력을 부모 창으로 보내는 스크립트. 사용자 스크립트보다 먼저
  * 실행돼야 하고, 줄 번호가 밀리지 않도록 줄바꿈 없이 한 줄로 끼운다.
  * 무한 반복 출력으로 부모가 멈추지 않게 한 번 실행에 CANVAS_MAX_REPORTS개까지만 보낸다.
+ *
+ * 다시 실행해도 스크롤 위치를 지키려고, 스크롤할 때 위치(kind "scroll")를 알리고
+ * 다시 로드되기 직전(pagehide)에도 한 번 더 알린다(스크롤 이벤트가 늦거나 빠진 경우 대비).
+ * 로드가 끝나면 "ready"를 보낸다. 부모가 "restore"로 답하면 그 위치로 옮긴다.
+ * (sandbox라 부모가 iframe 안을 직접 읽거나 옮길 수 없다)
  */
 export const CANVAS_MAX_REPORTS = 500;
 
-const CANVAS_ERROR_REPORTER = `<script>(function(){var n=0,M=${CANVAS_MAX_REPORTS};var P=function(d){n++;if(n>M+1)return;if(n===M+1)d={kind:"console",level:"warn",message:"출력이 너무 많아 이후는 표시하지 않습니다."};d.type="${CANVAS_ERROR_MESSAGE}";try{parent.postMessage(d,"*")}catch(_){}};var f=function(v){if(typeof v==="string")return v;if(v instanceof Error)return v.name+": "+v.message;if(typeof v==="function")return "ƒ "+(v.name||"(익명)")+"()";if(typeof v==="undefined")return "undefined";try{var j=JSON.stringify(v);if(j!==undefined)return j}catch(_){}return String(v)};["log","info","warn","error","debug"].forEach(function(l){var o=console[l];console[l]=function(){var a=[];for(var i=0;i<arguments.length;i++)a.push(f(arguments[i]));P({kind:"console",level:l,message:a.join(" ")});if(o)return o.apply(console,arguments)}});window.addEventListener("error",function(e){P({kind:"error",level:"error",message:String(e.message||"스크립트 오류"),line:e.lineno||0})});window.addEventListener("unhandledrejection",function(e){var r=e.reason;P({kind:"error",level:"error",message:"처리되지 않은 Promise 오류: "+(r&&r.message?r.message:f(r))})})})();</script>`;
+const CANVAS_ERROR_REPORTER = `<script>(function(){var n=0,M=${CANVAS_MAX_REPORTS};var P=function(d){n++;if(n>M+1)return;if(n===M+1)d={kind:"console",level:"warn",message:"출력이 너무 많아 이후는 표시하지 않습니다."};d.type="${CANVAS_ERROR_MESSAGE}";try{parent.postMessage(d,"*")}catch(_){}};var f=function(v){if(typeof v==="string")return v;if(v instanceof Error)return v.name+": "+v.message;if(typeof v==="function")return "ƒ "+(v.name||"(익명)")+"()";if(typeof v==="undefined")return "undefined";try{var j=JSON.stringify(v);if(j!==undefined)return j}catch(_){}return String(v)};["log","info","warn","error","debug"].forEach(function(l){var o=console[l];console[l]=function(){var a=[];for(var i=0;i<arguments.length;i++)a.push(f(arguments[i]));P({kind:"console",level:l,message:a.join(" ")});if(o)return o.apply(console,arguments)}});window.addEventListener("error",function(e){P({kind:"error",level:"error",message:String(e.message||"스크립트 오류"),line:e.lineno||0})});window.addEventListener("unhandledrejection",function(e){var r=e.reason;P({kind:"error",level:"error",message:"처리되지 않은 Promise 오류: "+(r&&r.message?r.message:f(r))})});var S=function(d){d.type="${CANVAS_ERROR_MESSAGE}";try{parent.postMessage(d,"*")}catch(_){}};var q=0,W=function(){S({kind:"scroll",x:window.scrollX,y:window.scrollY})};window.addEventListener("scroll",function(){if(q)return;q=1;setTimeout(function(){q=0;W()},80)});window.addEventListener("pagehide",W);window.addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.type!=="${CANVAS_ERROR_MESSAGE}"||d.kind!=="restore")return;var x=Number(d.x)||0,y=Number(d.y)||0;window.scrollTo(x,y);setTimeout(function(){window.scrollTo(x,y)},60)});window.addEventListener("load",function(){S({kind:"ready"})})})();</script>`;
 
 export type CanvasReportLevel = "log" | "info" | "warn" | "error" | "debug";
 
@@ -501,11 +506,31 @@ export interface CanvasReport {
 const REPORT_LEVELS: CanvasReportLevel[] = ["log", "info", "warn", "error", "debug"];
 const MAX_REPORT_TEXT = 2000;
 
+export type CanvasFrameSignal = { kind: "scroll"; x: number; y: number } | { kind: "ready" };
+
+/** 미리보기 iframe의 스크롤 위치 알림·로드 완료 신호. 다른 메시지면 null. */
+export function parseCanvasFrameSignal(data: unknown): CanvasFrameSignal | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as { type?: unknown; kind?: unknown; x?: unknown; y?: unknown };
+  if (d.type !== CANVAS_ERROR_MESSAGE) return null;
+  if (d.kind === "ready") return { kind: "ready" };
+  if (d.kind !== "scroll") return null;
+  const coord = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
+  return { kind: "scroll", x: coord(d.x), y: coord(d.y) };
+}
+
+/** 부모가 다시 로드된 미리보기에 보내는 "이 위치로 스크롤" 메시지 */
+export function canvasRestoreScrollMessage(x: number, y: number) {
+  return { type: CANVAS_ERROR_MESSAGE, kind: "restore" as const, x, y };
+}
+
 /** 미리보기 iframe이 보낸 메시지를 표시용 값으로 바꾼다. 형식이 다르면 null. */
 export function parseCanvasReport(data: unknown): CanvasReport | null {
   if (!data || typeof data !== "object") return null;
   const d = data as { type?: unknown; kind?: unknown; level?: unknown; message?: unknown; line?: unknown };
   if (d.type !== CANVAS_ERROR_MESSAGE) return null;
+  // 스크롤·준비 신호는 출력이 아니다
+  if (d.kind === "scroll" || d.kind === "ready" || d.kind === "restore") return null;
   const kind = d.kind === "console" ? "console" : "error";
   const level = REPORT_LEVELS.includes(d.level as CanvasReportLevel)
     ? (d.level as CanvasReportLevel)

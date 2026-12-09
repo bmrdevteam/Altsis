@@ -13,6 +13,8 @@ import {
   CANVAS_ERROR_MESSAGE,
   CANVAS_MAX_REPORTS,
   parseCanvasReport,
+  parseCanvasFrameSignal,
+  canvasRestoreScrollMessage,
   emptyCanvasPayload,
   flattenCanvasToHtml,
   isCompleteHtmlDocument,
@@ -449,14 +451,33 @@ function runReporter() {
   };
   const listeners: Record<string, (e: unknown) => void> = {};
   const fakeWindow = {
+    scrollX: 0,
+    scrollY: 0,
+    scrollTo: jest.fn(),
     addEventListener: (name: string, fn: (e: unknown) => void) => {
       listeners[name] = fn;
     },
   };
+  const frames: Array<() => void> = [];
+  const later = (fn: () => void) => frames.push(fn);
   const fakeParent = { postMessage: (d: Record<string, unknown>) => posted.push(d) };
   // eslint-disable-next-line no-new-func
-  new Function("parent", "console", "window", body)(fakeParent, fakeConsole, fakeWindow);
-  return { posted, console: fakeConsole as Record<string, (...a: unknown[]) => void>, original, listeners };
+  new Function("parent", "console", "window", "setTimeout", body)(
+    fakeParent,
+    fakeConsole,
+    fakeWindow,
+    later
+  );
+  const flushFrames = () => frames.splice(0).forEach((fn) => fn());
+  return {
+    posted,
+    console: fakeConsole as Record<string, (...a: unknown[]) => void>,
+    original,
+    listeners,
+    window: fakeWindow,
+    parent: fakeParent,
+    flushFrames,
+  };
 }
 
 describe("미리보기 보고 스크립트", () => {
@@ -497,6 +518,72 @@ describe("미리보기 보고 스크립트", () => {
     expect(r.posted).toHaveLength(CANVAS_MAX_REPORTS + 1);
     expect(r.posted[CANVAS_MAX_REPORTS]).toMatchObject({ level: "warn" });
     expect(String(r.posted[CANVAS_MAX_REPORTS].message)).toContain("너무 많아");
+  });
+});
+
+describe("미리보기 스크롤 지키기 (보고 스크립트)", () => {
+  it("스크롤은 잠깐(80ms)에 한 번만 위치를 알리고, 출력 개수 제한에 넣지 않는다", () => {
+    const r = runReporter();
+    r.window.scrollY = 120;
+    r.listeners.scroll({});
+    r.listeners.scroll({});
+    r.flushFrames();
+    expect(r.posted).toEqual([{ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: 0, y: 120 }]);
+    for (let i = 0; i < CANVAS_MAX_REPORTS + 5; i += 1) r.console.log(i);
+    r.window.scrollY = 300;
+    r.listeners.scroll({});
+    r.flushFrames();
+    expect(r.posted[r.posted.length - 1]).toMatchObject({ kind: "scroll", y: 300 });
+  });
+
+  it("다시 로드되기 직전(pagehide)에도 지금 위치를 알린다", () => {
+    const r = runReporter();
+    r.window.scrollY = 77;
+    r.listeners.pagehide({});
+    expect(r.posted).toEqual([{ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: 0, y: 77 }]);
+  });
+
+  it("로드가 끝나면 ready를 보낸다", () => {
+    const r = runReporter();
+    r.listeners.load({});
+    expect(r.posted).toEqual([{ type: CANVAS_ERROR_MESSAGE, kind: "ready" }]);
+  });
+
+  it("부모가 보낸 restore로만 스크롤을 옮긴다", () => {
+    const r = runReporter();
+    r.listeners.message({ source: {}, data: canvasRestoreScrollMessage(0, 400) });
+    r.listeners.message({ source: r.parent, data: { type: "other", kind: "restore", y: 400 } });
+    expect(r.window.scrollTo).not.toHaveBeenCalled();
+    r.listeners.message({ source: r.parent, data: canvasRestoreScrollMessage(10, 400) });
+    expect(r.window.scrollTo).toHaveBeenCalledWith(10, 400);
+    r.flushFrames(); // 레이아웃이 늦게 잡히는 경우를 위해 잠시 뒤 한 번 더
+    expect(r.window.scrollTo).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("parseCanvasFrameSignal", () => {
+  it("scroll·ready만 받고 나머지는 null", () => {
+    expect(parseCanvasFrameSignal({ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: 5, y: "40" })).toEqual({
+      kind: "scroll",
+      x: 5,
+      y: 40,
+    });
+    expect(parseCanvasFrameSignal({ type: CANVAS_ERROR_MESSAGE, kind: "ready" })).toEqual({ kind: "ready" });
+    expect(parseCanvasFrameSignal({ type: CANVAS_ERROR_MESSAGE, kind: "console", message: "x" })).toBeNull();
+    expect(parseCanvasFrameSignal({ type: "other", kind: "ready" })).toBeNull();
+  });
+
+  it("이상한 좌표는 0으로", () => {
+    expect(parseCanvasFrameSignal({ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: "abc", y: -3 })).toEqual({
+      kind: "scroll",
+      x: 0,
+      y: 0,
+    });
+  });
+
+  it("스크롤·준비 신호는 콘솔 출력으로 보지 않는다", () => {
+    expect(parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, kind: "scroll", x: 0, y: 1 })).toBeNull();
+    expect(parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, kind: "ready" })).toBeNull();
   });
 });
 

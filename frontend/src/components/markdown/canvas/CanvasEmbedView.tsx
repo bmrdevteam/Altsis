@@ -25,6 +25,8 @@ import {
   effectiveCanvasHeight,
   injectCanvasErrorReporter,
   normalizeEmbedCodeAttrs,
+  canvasRestoreScrollMessage,
+  parseCanvasFrameSignal,
   parseCanvasReport,
   type CanvasReportLevel,
   srcDocFromCodeAttrs,
@@ -117,6 +119,8 @@ const CanvasEmbedView = ({
   const logIdRef = useRef(0);
   const consoleListRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
+  /** 미리보기의 마지막 스크롤 위치. 다시 실행·전체화면 전환으로 다시 로드돼도 되돌린다. */
+  const previewScrollRef = useRef({ x: 0, y: 0 });
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const [heightDraft, setHeightDraft] = useState<string | null>(null);
 
@@ -221,7 +225,18 @@ const CanvasEmbedView = ({
   useEffect(() => {
     if (!editable || !isCode) return undefined;
     const onMessage = (e: MessageEvent) => {
-      if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
+      const frameWindow = iframeRef.current?.contentWindow;
+      if (!frameWindow || e.source !== frameWindow) return;
+      const signal = parseCanvasFrameSignal(e.data);
+      if (signal?.kind === "scroll") {
+        previewScrollRef.current = { x: signal.x, y: signal.y };
+        return;
+      }
+      if (signal?.kind === "ready") {
+        const { x, y } = previewScrollRef.current;
+        if (x > 0 || y > 0) frameWindow.postMessage(canvasRestoreScrollMessage(x, y), "*");
+        return;
+      }
       const report = parseCanvasReport(e.data);
       if (!report) return;
       setLogs((prev) => {
