@@ -6,12 +6,8 @@ import { logger } from "../log/logger.js";
 import { AlterError, toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
-import { chipSkillId } from "../alter/skills/registry.js";
-import {
-  SKILL_IDS,
-  runAlterSkill,
-  detectSkillFromMessage,
-} from "../services/aiSkills.js";
+import { resolveTurnSkill } from "./alterTurnSkill.js";
+import { SKILL_IDS, runAlterSkill } from "../services/aiSkills.js";
 import {
   appendAlterTurn,
   setAlterConversationStatus,
@@ -37,21 +33,12 @@ export const runAlter = async (req, res) => {
     customSkillId: rawCustomSkillId,
   } = req.body || {};
 
-  let skill = rawSkill;
-  if (!skill && autoDetectSkill) {
-    skill = detectSkillFromMessage(message);
-  }
-  skill = skill || SKILL_IDS.CHAT;
-  // 화면 칩으로 고른 학교 업무 스킬은 에이전트 경로로 돌리고, 그 스킬의 도구와 절차만 쓴다.
-  // 사용자 정의 스킬은 문자열 id 하나만 받고, 에이전트 경로에서 그 스킬의 도구와 절차만 쓴다.
-  const customSkillId =
-    typeof rawCustomSkillId === "string" && /^[a-f0-9]{24}$/i.test(rawCustomSkillId)
-      ? rawCustomSkillId
-      : "";
-  // 사용자 정의 스킬을 고른 턴은 에이전트 턴으로 저장하고, 초안 칩 거절도 보지 않는다.
-  if (customSkillId) skill = SKILL_IDS.AGENT;
-  const chipSkill = customSkillId ? "" : chipSkillId(skill);
-  const runAs = chipSkill || customSkillId ? SKILL_IDS.AGENT : skill;
+  const { skill, chipSkill, customSkillId, runAs } = resolveTurnSkill({
+    rawSkill,
+    message,
+    autoDetectSkill,
+    rawCustomSkillId,
+  });
 
   const wantsSse =
     skill === SKILL_IDS.SYLLABUS_DRAFT ||

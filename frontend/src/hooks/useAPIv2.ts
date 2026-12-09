@@ -10,6 +10,11 @@ import useDatabase from "hooks/useDatabase";
 
 import { archiveBulkLockHeldMessage, MESSAGE } from "./_message";
 import { TAcademy, TAcademyPlans, TAcademyPlanPrice, TAcademyPlanUsage, TAcademyEmailSmtp, TEmailNotifyTypes } from "types/academies";
+import {
+  TAlterCustomSkill,
+  TAlterCustomSkillInput,
+  TAlterCustomSkillVisibility,
+} from "types/alterSkills";
 import { TUser } from "types/users";
 import _ from "lodash";
 import { TCurrentUser } from "types/auth";
@@ -5240,6 +5245,56 @@ export default function useAPIv2() {
     return { success: true as const };
   }
 
+  /**
+   * ##########################################################################
+   * Alter 사용자 정의 스킬 API. 학교는 서버가 학기로 정한다.
+   * ##########################################################################
+   */
+  async function RAlterSkills(props: { query: { season: string } }) {
+    const data = await database.R({
+      location: `ai/alter/skills?season=${encodeURIComponent(props.query.season)}`,
+    });
+    return data as {
+      skills: TAlterCustomSkill[];
+      tools: { name: string; label: string }[];
+      limits: { perUser: number; name: number; when: number; prompt: number; tools: number };
+      isStaff: boolean;
+    };
+  }
+
+  async function CAlterSkill(props: {
+    data: TAlterCustomSkillInput & { season: string; visibility: TAlterCustomSkillVisibility };
+  }) {
+    const { skill } = await database.C({ location: "ai/alter/skills", data: props.data });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
+  async function UAlterSkill(props: {
+    params: { id: string };
+    data: TAlterCustomSkillInput & { season: string };
+  }) {
+    const { skill } = await database.U({
+      location: `ai/alter/skills/${props.params.id}`,
+      data: props.data,
+    });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
+  async function DAlterSkill(props: { params: { id: string }; query: { season: string } }) {
+    await database.D({
+      location: `ai/alter/skills/${props.params.id}?season=${encodeURIComponent(props.query.season)}`,
+    });
+    return { success: true as const };
+  }
+
+  async function CAlterSkillPromote(props: { params: { id: string }; data: { season: string } }) {
+    const { skill } = await database.C({
+      location: `ai/alter/skills/${props.params.id}/promote`,
+      data: props.data,
+    });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
   async function CAiLibraryUpload(props: {
     query: { school: string; season?: string };
     data: FormData;
@@ -6256,6 +6311,13 @@ export default function useAPIv2() {
       DAiLibraryItem,
       CAiLibraryUpload,
       RAiLibraryDownload,
+    },
+    AlterSkillAPI: {
+      RAlterSkills,
+      CAlterSkill,
+      UAlterSkill,
+      DAlterSkill,
+      CAlterSkillPromote,
     },
 
     AltFormAPI: {

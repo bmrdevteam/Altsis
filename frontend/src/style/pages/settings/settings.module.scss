@@ -438,3 +438,19 @@
     text-align: center;
   }
 }
+
+/* Alter 스킬: 고를 도구 목록 */
+.skill_tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--accent-1);
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
