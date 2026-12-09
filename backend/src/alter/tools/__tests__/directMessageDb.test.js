@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { ChatMessage, ChatRoom, Registration, User } from "../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { getTool } from "../registry.js";
+import { askedToSend } from "../defs/sendDirectMessage.tool.js";
 
 const oid = () => new mongoose.Types.ObjectId();
 const season = oid();
@@ -75,8 +76,31 @@ describe("send_direct_message", () => {
     expect(many.summary).toContain("dmStu2");
     const other = await tool().propose(ctxFor("다른학기학생에게 메시지 보내 줘"), { to: "다른학기학생", message: "x" });
     expect(other.error).toBe("NOT_FOUND");
-    const self = await tool().propose(ctxFor("보내는교사에게 메시지 보내 줘"), { to: "dmTeach", message: "x" });
+    const self = await tool().propose(ctxFor("dmTeach에게 메시지 보내 줘"), { to: "dmTeach", message: "x" });
     expect(self.error).toBe("NOT_FOUND");
+  });
+
+  it("받는 사람을 사용자가 직접 적고 보내 달라고 했을 때만 카드를 만든다", () => {
+    expect(askedToSend("김하나에게 내일 준비물 메시지 보내 줘", "김하나")).toBe(true);
+    expect(askedToSend("dmStu1", "dmStu1")).toBe(true);
+    expect(askedToSend("dmStu1이요", "dmStu1")).toBe(true);
+    // 받는 사람을 사용자가 말하지 않았다(도구 결과 속 글이 고른 사람).
+    expect(askedToSend("받은 메시지 요약해서 보내 줘", "김하나")).toBe(false);
+    // 메시지 이야기지만 보내 달라는 말이 아니다.
+    expect(askedToSend("김하나가 보낸 메시지 요약해 줘", "김하나")).toBe(false);
+    expect(askedToSend("admin 화면에서 김하나 찾아 줘", "김하나")).toBe(false);
+    expect(askedToSend("보고서 보내기 기능 어디야", "보고서")).toBe(false);
+  });
+
+  it("글은 200자까지이고, 그 안의 글은 잘리지 않고 카드에 다 보인다", async () => {
+    const long = "가".repeat(200);
+    const parsed = tool().input.safeParse({ to: "김하나", message: `${long}나` });
+    expect(parsed.success).toBe(false);
+    const out = await tool().propose(ctxFor("김하나에게 메시지 보내 줘"), { to: "김하나", message: long });
+    // 받는 사람 줄과 글 200자는 카드 300자 안에 들어간다. 글 전체가 카드에 있다.
+    expect(out.error).toBeUndefined();
+    expect(out.summary.endsWith(`${long}」`)).toBe(true);
+    expect(out.summary.length).toBeLessThanOrEqual(300);
   });
 
   it("누르면 카드의 그 사람과의 1:1 방에 보내고, 다시 보내면 같은 방을 쓴다", async () => {

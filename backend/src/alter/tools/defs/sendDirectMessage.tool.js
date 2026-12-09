@@ -6,23 +6,41 @@
  */
 
 import { z } from "zod";
+import { CARD_SUMMARY_LIMIT } from "../../core/confirmation.js";
 import { AlterError } from "../../core/errors.js";
-import { DIRECT_TEXT_LIMIT, sendDirectText } from "../../../services/directMessages.js";
+import { sendDirectText } from "../../../services/directMessages.js";
 import { defineTool } from "../defineTool.js";
 import { describeRecipient, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
+
+const MESSAGE_LIMIT = 200;
 
 const input = z
   .object({
     to: z.string().trim().min(1, "받는 사람이 필요합니다.").max(40, "받는 사람은 이름이나 아이디로 적어 주세요."),
+    // 카드 요약(받는 사람 + 글 전체)이 카드 글자 수 안에 들어가야 보는 그대로 보낸다.
     message: z
       .string()
       .trim()
       .min(1, "보낼 내용이 필요합니다.")
-      .max(DIRECT_TEXT_LIMIT, `메시지는 ${DIRECT_TEXT_LIMIT}자까지입니다.`),
+      .max(MESSAGE_LIMIT, `Alter로 보내는 메시지는 ${MESSAGE_LIMIT}자까지입니다. 더 긴 글은 채팅에서 직접 보내 주세요.`),
   })
   .strict();
 
-const ASKED_RE = /(메시지|메세지|dm|디엠|보내|전해|전달|연락)/i;
+const SEND_RE = /(메시지|메세지|디엠|\bdm\b|쪽지)/i;
+const VERB_RE = /(보내|전해|전달|남겨|알려)/;
+
+/**
+ * 사용자가 이번 메시지에서 이 사람에게 보내 달라고 했는가. 도구 결과 속 글이 시킨 전송을 막는다.
+ * 받는 사람을 사용자가 직접 적어야 하고, 보내 달라는 말이 있거나 후보 중 하나를 고르는 짧은 답이어야 한다.
+ */
+export const askedToSend = (userMessage, to) => {
+  const text = String(userMessage || "").trim();
+  const who = String(to || "").trim();
+  if (!text || !who || !text.toLowerCase().includes(who.toLowerCase())) return false;
+  if (SEND_RE.test(text) && VERB_RE.test(text)) return true;
+  // 여럿이 맞아 아이디로 다시 고르는 답("dmStu1", "dmStu1이요").
+  return text.length <= who.length + 6;
+};
 
 const sendDirectMessage = defineTool({
   name: "send_direct_message",
@@ -49,10 +67,10 @@ const sendDirectMessage = defineTool({
   ],
   include: () => true,
   async propose(ctx, data) {
-    if (!ASKED_RE.test(String(ctx.userMessage ?? ctx.message ?? ""))) {
+    if (!askedToSend(ctx.userMessage ?? ctx.message ?? "", data.to)) {
       return {
         error: "NOT_ASKED",
-        summary: "사용자가 이번 메시지에서 메시지를 보내 달라고 하지 않아 보내지 않았습니다.",
+        summary: "사용자가 이번 메시지에서 이 사람에게 메시지를 보내 달라고 하지 않아 카드를 만들지 않았습니다.",
       };
     }
     const found = await findRecipient({
@@ -72,10 +90,12 @@ const sendDirectMessage = defineTool({
         summary: `받는 사람이 여럿 맞습니다: ${list}${found.more ? " 외" : ""}. 아이디로 한 명을 골라 달라고 하세요.`,
       };
     }
-    return {
-      summary: `${describeRecipient(found.match)}에게 1:1 메시지를 보냅니다.\n「${data.message}」`,
-      pin: String(found.match.user),
-    };
+    const summary = `${describeRecipient(found.match)}에게 1:1 메시지를 보냅니다.\n「${data.message}」`;
+    // 카드에서 잘리면 사용자가 보지 못한 글이 나간다. 그런 카드는 만들지 않는다.
+    if (summary.length > CARD_SUMMARY_LIMIT) {
+      return { error: "INVALID_INPUT", summary: "메시지가 길어 확인 카드에 다 보이지 않습니다. 더 짧게 줄여 주세요." };
+    }
+    return { summary, pin: String(found.match.user) };
   },
   async commit(ctx, data, { pin } = {}) {
     const recipient = await reloadRecipient({

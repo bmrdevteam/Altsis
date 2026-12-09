@@ -12,8 +12,14 @@ const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"
 
 const roleLabel = (role) => (role === "teacher" ? "교사" : role === "student" ? "학생" : "");
 
+const gradeLabel = (grade) => {
+  const text = String(grade || "").trim();
+  if (!text) return "";
+  return text.endsWith("학년") ? text : `${text}학년`;
+};
+
 export const describeRecipient = (row) =>
-  [row.userName, `(${row.userId})`, roleLabel(row.role), row.grade ? `${row.grade}학년` : ""]
+  [row.userName, `(${row.userId})`, roleLabel(row.role), gradeLabel(row.grade)]
     .filter(Boolean)
     .join(" ");
 

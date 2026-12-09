@@ -90,6 +90,9 @@ export const redeemConfirmation = (record, { actorId = "", action = "", now = Da
   return { ok: false, code: "INVALID", message: "진행, 반영, 취소 중 하나를 선택해 주세요." };
 };
 
+/** 카드에 보이는 요약 글자 수. 도구는 사용자가 볼 내용이 이 안에 다 들어가게 만든다. */
+export const CARD_SUMMARY_LIMIT = 300;
+
 /** Fields the browser may keep. The request body stays on the server. */
 export const publicConfirmation = (record, { title = "", summary = "" } = {}) => {
   if (!record) return null;
@@ -100,6 +103,6 @@ export const publicConfirmation = (record, { title = "", summary = "" } = {}) =>
     title: title || record.skillId,
     status: record.status,
     expiresAt: record.expiresAt,
-    summary: String(summary || "").slice(0, 300),
+    summary: String(summary || "").slice(0, CARD_SUMMARY_LIMIT),
   };
 };
