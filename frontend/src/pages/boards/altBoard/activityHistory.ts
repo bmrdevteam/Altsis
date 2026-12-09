@@ -1,0 +1,54 @@
+/**
+ * 활동 탭의 상세 화면(양식 작성·편집, 기록)과 브라우저 기록을 맞추는 규칙.
+ *
+ * - 목록에서 상세 화면을 열면 기록을 하나 쌓는다(push). 그래야 휴대폰·브라우저의
+ *   뒤로 단추가 보드 밖으로 나가지 않고 활동 목록으로 돌아온다.
+ * - 상세 화면 안에서 주소만 바뀌면(작성 ↔ 내 응답 등) 기록을 바꿔 끼운다(replace).
+ *   이때 "목록에서 들어왔다"는 표시는 그대로 넘긴다.
+ * - 화면 안의 뒤로 단추는 목록에서 들어온 경우 기록을 한 칸 되돌린다(-1).
+ *   딥링크로 바로 들어온 경우에는 목록 주소로 바꿔 끼운다.
+ */
+
+export type TActivityHistoryState = { fromActivityList: true };
+
+export const ACTIVITY_HISTORY_STATE: TActivityHistoryState = {
+  fromActivityList: true,
+};
+
+/** 주소의 history state가 활동 목록에서 들어왔다는 표시를 갖고 있는지 */
+export function cameFromActivityList(state: unknown): boolean {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    (state as { fromActivityList?: unknown }).fromActivityList === true
+  );
+}
+
+/** 지금 주소가 상세 화면이 아닌 활동 목록인지 (?form=, ?sheet= 둘 다 없음) */
+export function isActivityListUrl(params: URLSearchParams): boolean {
+  return !params.has("form") && !params.has("sheet");
+}
+
+export type TActivityOpenNav = {
+  replace: boolean;
+  state: TActivityHistoryState | undefined;
+};
+
+/** 상세 화면을 열거나 상세 화면 안에서 주소를 바꿀 때 쓸 navigate 옵션 */
+export function getActivityOpenNav(
+  onList: boolean,
+  currentState: unknown
+): TActivityOpenNav {
+  if (onList) return { replace: false, state: ACTIVITY_HISTORY_STATE };
+  return {
+    replace: true,
+    state: cameFromActivityList(currentState)
+      ? ACTIVITY_HISTORY_STATE
+      : undefined,
+  };
+}
+
+/** 상세 화면에서 목록으로 돌아갈 때: 기록을 되돌릴지("pop"), 바꿔 끼울지("replace") */
+export function getActivityBackNav(currentState: unknown): "pop" | "replace" {
+  return cameFromActivityList(currentState) ? "pop" : "replace";
+}

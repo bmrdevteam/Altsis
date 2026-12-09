@@ -38,6 +38,11 @@ import {
 } from "./formAccess";
 import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
 import {
+  getActivityBackNav,
+  getActivityOpenNav,
+  isActivityListUrl,
+} from "./activityHistory";
+import {
   TFormViewMode,
   urlModeToViewMode,
   viewModeToUrlMode,
@@ -378,6 +383,13 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     }
   }, [isLoading, urlFormId, urlMode, forms, canManage, builderFormId]);
 
+  // 뒤로 단추 등으로 주소에서 ?form= 이 빠지면 열려 있던 양식 화면을 닫는다.
+  useEffect(() => {
+    if (embedded || urlFormId) return;
+    setBuilderFormId((prev) => (prev == null ? prev : null));
+    setRendererFormId((prev) => (prev == null ? prev : null));
+  }, [embedded, urlFormId]);
+
   // 구 해시 #양식·#기록 → #활동 호환 (?sheet= 등 search 유지)
   useEffect(() => {
     if (embedded) return;
@@ -444,6 +456,25 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setEmbeddedSheetFormId((prev) => (prev == null ? prev : null));
   }, [location.hash, embedded, searchParams, setSearchParams]);
 
+  // 상세 화면을 열거나 상세 화면 안에서 주소를 바꾼다 (규칙: activityHistory.ts)
+  const navigateActivity = (to: string) => {
+    if (embedded) return;
+    navigate(
+      to,
+      getActivityOpenNav(isActivityListUrl(searchParams), location.state)
+    );
+  };
+
+  // 상세 화면에서 활동 목록으로 돌아간다
+  const navigateBackToActivityList = () => {
+    if (embedded) return;
+    if (getActivityBackNav(location.state) === "pop") {
+      navigate(-1);
+      return;
+    }
+    navigate(`/boards/${board._id}#활동`, { replace: true });
+  };
+
   // Form builder 열기
   const handleOpenBuilder = (formId?: string) => {
     const id = formId || "new";
@@ -451,11 +482,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(id);
     setRendererFormId(null);
     setEmbeddedSheetFormId(null);
-    if (!embedded) {
-      navigate(`/boards/${board._id}?form=${id}&mode=edit#활동`, {
-        replace: true,
-      });
-    }
+    navigateActivity(`/boards/${board._id}?form=${id}&mode=edit#활동`);
   };
 
   // Form renderer 열기 (작성)
@@ -465,11 +492,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("compose");
-    if (!embedded) {
-      navigate(`/boards/${board._id}?form=${formId}&mode=respond#활동`, {
-        replace: true,
-      });
-    }
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=respond#활동`);
   };
 
   const handleOpenDrafts = (formId: string) => {
@@ -487,11 +510,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("compose");
-    if (!embedded) {
-      navigate(`/boards/${board._id}?form=${formId}&mode=respond#활동`, {
-        replace: true,
-      });
-    }
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=respond#활동`);
   };
 
   // 작성 화면을 벗어나면 문서 재사용 초안을 버린다.
@@ -509,31 +528,29 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("review");
-    if (!embedded) {
-      navigate(`/boards/${board._id}?form=${formId}&mode=responses#활동`, {
-        replace: true,
-      });
-    }
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=responses#활동`);
   };
 
   const handleRendererViewModeChange = (mode: TFormViewMode) => {
     setEmbeddedRendererMode(mode);
     if (embedded || !rendererFormId) return;
-    navigate(
+    navigateActivity(
       `/boards/${board._id}?form=${rendererFormId}&mode=${viewModeToUrlMode(
         mode
-      )}#활동`,
-      { replace: true }
+      )}#활동`
     );
   };
 
   // 빌더/렌더러에서 활동 탭으로 복귀
   const handleBackToList = () => {
     setReuseSeed(null);
-    setBuilderFormId(null);
-    setRendererFormId(null);
-    if (!embedded) {
-      navigate(`/boards/${board._id}#활동`, { replace: true });
+    if (embedded) {
+      setBuilderFormId(null);
+      setRendererFormId(null);
+    } else {
+      // 화면은 주소를 따라 아래 효과에서 닫는다. 여기서 먼저 닫으면
+      // 주소가 바뀌기 전에 주소→화면 동기화가 양식을 다시 열 수 있다.
+      navigateBackToActivityList();
     }
     loadForms();
   };
@@ -542,9 +559,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const handleBackToSheetList = () => {
     setEmbeddedSheetFormId(null);
     loadForms();
-    if (!embedded) {
-      navigate(`/boards/${board._id}#활동`, { replace: true });
-    }
+    navigateBackToActivityList();
   };
 
   const clearFormUnread = useCallback((formId: string) => {
@@ -563,7 +578,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       setRendererFormId(null);
       return;
     }
-    navigate(`/boards/${board._id}?sheet=${formId}#활동`, { replace: true });
+    navigateActivity(`/boards/${board._id}?sheet=${formId}#활동`);
   };
 
   const consumeSheetEditQuery = useCallback(() => {
@@ -648,9 +663,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
             setBuilderFormId(id);
             loadForms();
             if (!embedded) {
-              navigate(`/boards/${board._id}?form=${id}&mode=edit#활동`, {
-                replace: true,
-              });
+              navigateActivity(`/boards/${board._id}?form=${id}&mode=edit#활동`);
             }
           }}
         />
