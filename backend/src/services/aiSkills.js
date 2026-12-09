@@ -959,9 +959,13 @@ const runEvaluationGeneration = async ({
 
 /**
  * 학기/학교 AI 접근 권한 확인. 구현은 alter/policy의 resolveAlterContext.
+ * allowStudent는 학생 모드가 열린 Alter 에이전트 대화에만 넘긴다(studentModeTurn).
  */
-export const assertSeasonAiAccess = async (academyId, user, seasonId) => {
-  const ctx = await resolveAlterContext(academyId, user, seasonId, { runner: "chat" });
+export const studentModeTurn = ({ skill, customSkillId } = {}) =>
+  resolveSkillId(skill) === SKILL_IDS.AGENT && !customSkillId;
+
+export const assertSeasonAiAccess = async (academyId, user, seasonId, { allowStudent = false } = {}) => {
+  const ctx = await resolveAlterContext(academyId, user, seasonId, { runner: "chat", allowStudent });
   return {
     academy: ctx.academy,
     season: ctx.season,
@@ -5718,7 +5722,8 @@ export const runAlterSkill = async ({
   const { academy, season, school, registration } = await assertSeasonAiAccess(
     academyId,
     user,
-    seasonId
+    seasonId,
+    { allowStudent: studentModeTurn({ skill, customSkillId }) }
   );
 
   if (skill === SKILL_IDS.SYLLABUS_DRAFT) {

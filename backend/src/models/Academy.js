@@ -168,6 +168,8 @@ const academySchema = mongoose.Schema(
     alterEventTriggersEnabled: { type: Boolean, default: false },
     /** 외부 AI 클라이언트가 개인 접근 토큰으로 읽기 도구를 부르는 MCP 서버. 기본 꺼짐, 소유자만 켠다. */
     alterMcpEnabled: { type: Boolean, default: false },
+    // 학생 계정의 Alter. 켜도 학기·학교 AI 권한에서 학생을 허용해야 쓴다.
+    alterStudentModeEnabled: { type: Boolean, default: false },
     webSearchEnabled: { type: Boolean, default: false },
     imageGenEnabled: { type: Boolean, default: false },
     sitePublishEnabled: { type: Boolean, default: false },

@@ -47,7 +47,7 @@ const createCalendarEvent = defineTool({
   description:
     "본인 개인 캘린더에 일정을 추가합니다. 확인 카드를 만들고, 누르면 저장합니다.",
   input,
-  permission: { roles: ["teacher"], access: "self" },
+  permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
   effect: "write",
   chatOnly: true,
@@ -56,8 +56,9 @@ const createCalendarEvent = defineTool({
     kind: "write",
     channel: "tool",
     confirmation: "both",
-    studentAllowed: false,
-    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    // 본인 일정만 다루므로 학생 모드에서도 쓴다.
+    studentAllowed: true,
+    requiredRoles: ["owner", "admin", "manager", "teacher", "student"],
     costTier: "low",
   },
   promptHints: [

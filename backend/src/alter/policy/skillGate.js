@@ -69,6 +69,7 @@ export const flagsFromAcademy = (academy = {}) => ({
   webSearchEnabled: academy?.webSearchEnabled === true,
   imageGenEnabled: academy?.imageGenEnabled === true,
   alterEventTriggersEnabled: academy?.alterEventTriggersEnabled === true,
+  alterStudentModeEnabled: academy?.alterStudentModeEnabled === true,
 });
 
 export const buildSkillGate = (ctx = {}, skill = null) => ({
@@ -108,6 +109,10 @@ export const evaluateSkillAccess = ({
 } = {}) => {
   const meta = resolveSkillMeta(capability || {});
   if (actor?.student && meta.studentAllowed !== true) {
+    return deny("STUDENT_DENIED", "이 기능은 학생 계정에서 사용할 수 없습니다.", "none");
+  }
+  // 학생의 저장은 학원 소유자가 학생 모드를 켰을 때만.
+  if (actor?.student && meta.kind === "write" && flags?.alterStudentModeEnabled !== true) {
     return deny("STUDENT_DENIED", "이 기능은 학생 계정에서 사용할 수 없습니다.", "none");
   }
   for (const flag of meta.requiredFlags) {

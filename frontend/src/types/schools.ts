@@ -51,6 +51,7 @@ export type TAcademyFeatures = {
   alterSchedulesEnabled?: boolean;
   alterEventTriggersEnabled?: boolean;
   alterMcpEnabled?: boolean;
+  alterStudentModeEnabled?: boolean;
 };
 
 export type TAlterSkillId =

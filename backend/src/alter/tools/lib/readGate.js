@@ -28,3 +28,15 @@ export const gateTeacher = async (ctx) => {
     return { ok: false, error: denyRead() };
   }
 };
+
+/**
+ * 본인 데이터만 읽는 도구. 교사는 gateTeacher와 같고, 학생은 학원이 학생 모드를 켠 대화에서만 통과한다.
+ * 학생 모드 대화는 입구(resolveChatContext)가 학교·학기 권한까지 이미 확인했다.
+ */
+export const gateSelf = async (ctx) => {
+  const student = ctx?.registration?.role === "student" || ctx?.user?.auth === "student";
+  if (!student) return gateTeacher(ctx);
+  if (ctx?.mode && ctx.mode !== "chat") return { ok: false, error: denyRead() };
+  if (ctx?.academy?.alterStudentModeEnabled !== true) return { ok: false, error: denyRead() };
+  return { ok: true };
+};

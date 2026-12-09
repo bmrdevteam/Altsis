@@ -92,6 +92,48 @@ describe("resolveAlterContext chat and agent", () => {
     ).rejects.toMatchObject({ status: 403, code: "PERMISSION_DENIED" });
   });
 
+  describe("student mode", () => {
+    const studentDeps = (extra = {}) =>
+      chatDeps({
+        registration: { role: "student" },
+        academy: { alterStudentModeEnabled: true, ...(extra.academy || {}) },
+        seasonAi: { permission: { teacher: true, student: true, ...(extra.permission || {}) } },
+        ...(extra.school ? { school: extra.school } : {}),
+      });
+    const resolve = (deps, allowStudent) =>
+      resolveAlterContext("demo", student, "season1", { runner: "chat", deps, skipQuota: true, allowStudent });
+
+    test("a caller that does not ask for students still denies them with the switch on", async () => {
+      await expect(resolve(studentDeps(), false)).rejects.toMatchObject({ status: 403, code: "PERMISSION_DENIED" });
+      await expect(
+        resolveMcpAccess("demo", student, "aaaaaaaaaaaaaaaaaaaaaaaa", studentDeps())
+      ).rejects.toMatchObject({ status: 403 });
+    });
+
+    test("the Alter turn denies students while the academy switch is off", async () => {
+      await expect(
+        resolve(studentDeps({ academy: { alterStudentModeEnabled: false } }), true)
+      ).rejects.toMatchObject({ status: 403, code: "PERMISSION_DENIED" });
+    });
+
+    test("the switch alone is not enough: the season must allow students", async () => {
+      await expect(resolve(studentDeps({ permission: { student: false } }), true)).rejects.toMatchObject({
+        status: 403,
+      });
+      const ctx = await resolve(studentDeps(), true);
+      expect(ctx.role).toBe("student");
+      expect(ctx.flags.studentMode).toBe(true);
+    });
+
+    test("a school exception for that student wins over the season setting", async () => {
+      const deps = studentDeps({
+        permission: { student: true },
+        school: { aiConfig: { permission: { student: true, exceptions: [{ user: "student-1", isAllowed: false }] } } },
+      });
+      await expect(resolve(deps, true)).rejects.toMatchObject({ status: 403 });
+    });
+  });
+
   test("academy AI off is denied before role", async () => {
     await expect(
       resolveAlterContext("demo", teacher, "season1", {

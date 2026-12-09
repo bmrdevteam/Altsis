@@ -8,7 +8,7 @@ import { AlterError, toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { resolveTurnSkill } from "./alterTurnSkill.js";
-import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill } from "../services/aiSkills.js";
+import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import {
   appendAlterTurn,
@@ -89,7 +89,9 @@ export const runAlter = async (req, res) => {
     if (wantsSse) sendEvent("step", { message: "설정 확인 중..." });
 
     // 쓸 수 없는 사용자의 메시지는 대화로 남기지 않는다. 실행 단계에서도 다시 확인한다.
-    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId);
+    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, {
+      allowStudent: studentModeTurn({ skill: runAs, customSkillId }),
+    });
     const storedAttachments = scopeAlterAttachments(context.attachments, req.user.academyId);
 
     if (persist !== false) {

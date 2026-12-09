@@ -179,4 +179,63 @@ describe("skill gate", () => {
     expect(ran).toBe(false);
     expect(result.toolNames).not.toContain("web_search");
   });
+
+  describe("student mode", () => {
+    const studentActor = actorFromAlterCtx({ user: { auth: "member" }, registration: { role: "student" } });
+    const studentCtx = {
+      ...teacherCtx,
+      user: { _id: "s1", auth: "member", userName: "이학생" },
+      registration: { role: "student" },
+    };
+    const offered = async (flags) => {
+      let seenTools = [];
+      let seenSystem = "";
+      await runAlterAgent({
+        ctx: { ...studentCtx, academy: { ...teacherCtx.academy, ...flags } },
+        input: { message: "내 일정 알려 줘", memory: "" },
+        mode: "chat",
+        skillGate: { actor: studentActor, flags, chip: null },
+        provider: {
+          async generate({ tools, systemInstruction }) {
+            seenTools = (tools || []).map((tool) => tool.name);
+            seenSystem = systemInstruction || "";
+            return { text: "알겠습니다.", toolCalls: [], usage: usage(1) };
+          },
+        },
+      });
+      return { names: seenTools, system: seenSystem };
+    };
+
+    test("a student's own calendar writes need the academy switch", () => {
+      const write = resolveSkillMeta(createAgentTools({}).find((tool) => tool.name === "create_calendar_event").meta);
+      expect(evaluateSkillAccess({ actor: studentActor, flags: {}, capability: write }).decision).toBe("deny");
+      expect(
+        evaluateSkillAccess({ actor: studentActor, flags: { alterStudentModeEnabled: true }, capability: write }).decision
+      ).toBe("allow");
+      const remember = resolveSkillMeta(createAgentTools({}).find((tool) => tool.name === "remember").meta);
+      expect(
+        evaluateSkillAccess({ actor: studentActor, flags: { alterStudentModeEnabled: true }, capability: remember })
+          .decision
+      ).toBe("deny");
+    });
+
+    test("students see only self-scoped tools and the student guideline", async () => {
+      const { names, system } = await offered({ alterStudentModeEnabled: true });
+      expect(names.sort()).toEqual(
+        [
+          "create_calendar_event",
+          "create_reminder",
+          "delete_my_calendar_event",
+          "get_current_screen",
+          "get_my_calendar",
+          "search_product_guide",
+          "update_my_calendar_event",
+        ].sort()
+      );
+      expect(system).toContain("학생 계정과 대화합니다");
+      const off = await offered({});
+      expect(off.names).not.toContain("create_calendar_event");
+      expect(off.names).not.toContain("get_my_todos");
+    });
+  });
 });
