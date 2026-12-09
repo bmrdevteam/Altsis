@@ -21,9 +21,17 @@ export const countPersonalWrites = async ({ academyId, userId } = {}) => {
 };
 
 /**
- * @param {{ academyId: string, userId: object, memories?: { owner?: "self"|"other", content: string, kind?: string }[], students?: string[] }} input
+ * @param {{ academyId: string, userId: object, schoolId?: object, seasonId?: object, memories?: { owner?: "self"|"other", content: string, kind?: string }[], students?: string[], roster?: { name: string, teacher?: "self"|"sub"|"other", grade?: string }[] }} input
  */
-export const seedScenarioFacts = async ({ academyId, userId, memories = [], students = [] } = {}) => {
+export const seedScenarioFacts = async ({
+  academyId,
+  userId,
+  schoolId,
+  seasonId,
+  memories = [],
+  students = [],
+  roster = [],
+} = {}) => {
   if (!academyId || !conn[academyId]) return;
   const someone = new mongoose.Types.ObjectId();
   if (memories.length) {
@@ -55,4 +63,24 @@ export const seedScenarioFacts = async ({ academyId, userId, memories = [], stud
     });
   }
   if (students.length) resetStudentNameCache();
+  // 시나리오 교사의 학기·학교에 담임·부담임·남의 반 학생을 넣는다(get_my_students).
+  const otherTeacher = new mongoose.Types.ObjectId();
+  for (const row of roster) {
+    const kind = row.teacher === "sub" ? "sub" : row.teacher === "other" ? "other" : "self";
+    await Registration(academyId).create({
+      user: new mongoose.Types.ObjectId(),
+      userId: `eval-roster-${row.name}`,
+      userName: row.name,
+      role: "student",
+      grade: row.grade || "2학년",
+      school: schoolId,
+      schoolId: "eval",
+      schoolName: "평가학교",
+      season: seasonId,
+      year: "2026학년도",
+      term: "1학기",
+      teacher: kind === "self" ? userId : otherTeacher,
+      ...(kind === "sub" ? { subTeacher: userId } : {}),
+    });
+  }
 };

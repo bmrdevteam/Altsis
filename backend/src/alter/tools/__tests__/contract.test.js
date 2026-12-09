@@ -47,6 +47,7 @@ describe("alter tool contract", () => {
       "get_form_submission_status",
       "get_calendar",
       "get_my_courses",
+      "get_my_students",
       "web_search",
       "generate_image",
       "create_calendar_event",
@@ -342,6 +343,7 @@ describe("alter tool contract", () => {
       "get_form_submission_status",
       "get_calendar",
       "get_my_courses",
+      "get_my_students",
     ];
     const offered = createAgentTools();
     for (const name of names) {

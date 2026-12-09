@@ -327,5 +327,30 @@
       "content"
     ],
     "additionalProperties": false
+  },
+  "get_my_students": {
+    "type": "object",
+    "properties": {
+      "scope": {
+        "description": "homeroom 담임·부담임, courses 수업, all 둘 다",
+        "type": "string",
+        "enum": [
+          "homeroom",
+          "courses",
+          "all"
+        ]
+      },
+      "course": {
+        "description": "수업 이름 일부. 주면 그 수업 수강생만",
+        "type": "string",
+        "maxLength": 80
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 60
+      }
+    },
+    "additionalProperties": false
   }
 }

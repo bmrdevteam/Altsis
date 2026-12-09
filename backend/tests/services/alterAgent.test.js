@@ -703,10 +703,11 @@ describe("course todo eval labels", () => {
     // 1단계 쓰기 도구 2개(개인 일정, 리마인더)와 지금 시각 줄이 프롬프트를 2630,
     // 스키마를 4133으로 올렸다. 쓰기 도구를 빼면 2247, 3210이다.
     // 2단계 remember 도구가 2803, 4453으로 올렸다.
+    // 3단계 get_my_students가 2911, 4884로 올렸다.
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(2900);
-    expect(schema.length).toBeLessThan(4550);
-    expect(native.length + schema.length).toBeLessThan(7400);
+    expect(native.length).toBeLessThan(3000);
+    expect(schema.length).toBeLessThan(5000);
+    expect(native.length + schema.length).toBeLessThan(7900);
   });
 });
 
