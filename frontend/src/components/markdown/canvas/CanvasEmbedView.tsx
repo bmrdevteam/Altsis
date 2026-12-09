@@ -17,13 +17,19 @@ import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import CanvasEditor, { type CanvasEditorSubmit } from "./CanvasEditor";
 import EmbedFullscreenOverlay from "./EmbedFullscreenOverlay";
 import { canvasFullscreenPanes } from "./canvasFullscreenPanes";
+import { useCanvasAutoHeight } from "./useCanvasAutoHeight";
 import {
+  CANVAS_AUTO_MAX_HEIGHT,
   CANVAS_EDITING_MIN_HEIGHT,
+  CANVAS_HEIGHT_AUTO,
   CANVAS_HEIGHT_PRESETS,
   CANVAS_IFRAME_SANDBOX,
   CANVAS_MIN_HEIGHT,
+  DEFAULT_CANVAS_HEIGHT,
   effectiveCanvasHeight,
   injectCanvasErrorReporter,
+  injectCanvasSizeReporter,
+  isAutoCanvasHeight,
   normalizeEmbedCodeAttrs,
   canvasRestoreScrollMessage,
   parseCanvasFrameSignal,
@@ -105,6 +111,8 @@ const CanvasEmbedView = ({
   const editing = editable && isCode && Boolean(attrs.editing);
   const label = attrs.title?.trim() || (isCode ? "캔버스" : "임베드");
   const shownHeight = effectiveCanvasHeight(attrs.height);
+  /** 내용에 맞춤(```html-app:auto```): 미리보기가 알려 주는 내용 높이를 따른다. */
+  const autoHeight = isCode && isAutoCanvasHeight(attrs.height);
 
   const [previewVisible, setPreviewVisible] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
@@ -205,10 +213,15 @@ const CanvasEmbedView = ({
 
   const pendingRun = isCode && ranSrcDoc !== liveSrcDoc;
   // 오류 보고 스크립트는 편집 가능한 문서의 미리보기에만 넣는다 (저장값에는 없음).
-  const frameSrcDoc = useMemo(
-    () => (editable ? injectCanvasErrorReporter(ranSrcDoc) : ranSrcDoc),
-    [editable, ranSrcDoc]
-  );
+  const frameSrcDoc = useMemo(() => {
+    let doc = editable ? injectCanvasErrorReporter(ranSrcDoc) : ranSrcDoc;
+    if (autoHeight) doc = injectCanvasSizeReporter(doc);
+    return doc;
+  }, [editable, autoHeight, ranSrcDoc]);
+
+  const measured = useCanvasAutoHeight(iframeRef, autoHeight, `${runNonce}:${frameSrcDoc}`);
+  /** 지금 그릴 캔버스 높이(편집 중 최소 높이 적용 전) */
+  const baseHeight = autoHeight ? measured.height ?? DEFAULT_CANVAS_HEIGHT : shownHeight;
 
   const run = () => {
     setRanSrcDoc(liveSrcDoc);
@@ -387,7 +400,7 @@ const CanvasEmbedView = ({
     dragRef.current = {
       pointerId: e.pointerId,
       startY: e.clientY,
-      startHeight: iframeRef.current?.getBoundingClientRect().height ?? shownHeight,
+      startHeight: iframeRef.current?.getBoundingClientRect().height ?? baseHeight,
     };
     setDragHeight(dragRef.current.startHeight);
   };
@@ -414,7 +427,7 @@ const CanvasEmbedView = ({
     e.preventDefault();
     e.stopPropagation();
     const step = e.shiftKey ? KEY_STEP_LARGE : KEY_STEP;
-    updateHeight(shownHeight + (e.key === "ArrowDown" ? step : -step));
+    updateHeight(baseHeight + (e.key === "ArrowDown" ? step : -step));
   };
 
   // ── 그리기 ──────────────────────────────────────────────────
@@ -436,8 +449,7 @@ const CanvasEmbedView = ({
    * 코드가 길어도 캔버스가 끝없이 늘어나지 않는다.
    */
   const bodyHeight =
-    dragHeight ??
-    (editing ? Math.max(shownHeight, CANVAS_EDITING_MIN_HEIGHT) : shownHeight);
+    dragHeight ?? (editing ? Math.max(baseHeight, CANVAS_EDITING_MIN_HEIGHT) : baseHeight);
   const frameStyle = { "--embed-body-height": `${bodyHeight}px` } as CSSProperties;
 
   const stop = { [EMBED_STOP_ATTR]: "" };
@@ -535,7 +547,7 @@ const CanvasEmbedView = ({
                 <div className="embed-menu-row">
                   <div className="embed-menu-chips" role="group" aria-label="캔버스 높이 프리셋">
                     {CANVAS_HEIGHT_PRESETS.map(({ label: chip, value }) => {
-                      const active = shownHeight === value;
+                      const active = !autoHeight && shownHeight === value;
                       return (
                         <button
                           key={value}
@@ -549,6 +561,17 @@ const CanvasEmbedView = ({
                         </button>
                       );
                     })}
+                    {isCode && (
+                      <button
+                        type="button"
+                        className={`embed-menu-chip${autoHeight ? " active" : ""}`}
+                        title={`내용 높이에 맞춥니다 (최대 ${CANVAS_AUTO_MAX_HEIGHT}px)`}
+                        aria-pressed={autoHeight}
+                        onClick={() => setAttrs({ height: CANVAS_HEIGHT_AUTO })}
+                      >
+                        맞춤
+                      </button>
+                    )}
                   </div>
                   <input
                     type="number"
@@ -556,7 +579,7 @@ const CanvasEmbedView = ({
                     min={CANVAS_MIN_HEIGHT}
                     step={10}
                     aria-label="캔버스 높이(px)"
-                    value={heightDraft ?? String(shownHeight)}
+                    value={heightDraft ?? String(baseHeight)}
                     onChange={(e) => setHeightDraft(e.target.value)}
                     onBlur={commitHeightDraft}
                     onKeyDown={(e) => {
@@ -568,6 +591,13 @@ const CanvasEmbedView = ({
                   />
                   <span className="embed-toolbar-label">px</span>
                 </div>
+                {autoHeight && (
+                  <div className="embed-menu-hint" role="status">
+                    {measured.frozen
+                      ? "내용이 캔버스 높이를 따라 계속 커져서 여기서 멈췄습니다. 100vh 대신 고정 높이를 쓰거나 직접 높이를 정해 주세요."
+                      : `내용 높이에 맞춥니다 (${CANVAS_MIN_HEIGHT}~${CANVAS_AUTO_MAX_HEIGHT}px)`}
+                  </div>
+                )}
               </div>
               {isCode && (
                 <label className="embed-menu-item">
@@ -723,7 +753,7 @@ const CanvasEmbedView = ({
           aria-orientation="horizontal"
           aria-label="캔버스 높이 조절"
           aria-valuemin={CANVAS_MIN_HEIGHT}
-          aria-valuenow={shownHeight}
+          aria-valuenow={baseHeight}
           title="드래그하거나 ↑/↓ 키로 높이 조절"
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}

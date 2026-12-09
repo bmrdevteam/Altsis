@@ -14,21 +14,24 @@ import {
   CANVAS_MAX_REPORTS,
   parseCanvasReport,
   minimalTextChange,
+  parseFenceHeight,
+  parseFenceLanguage,
+  serializeCodeEmbed,
+  repairCanvasMarkdown,
+  injectCanvasSizeReporter,
   parseCanvasFrameSignal,
+  CANVAS_HEIGHT_AUTO,
   canvasRestoreScrollMessage,
   emptyCanvasPayload,
   flattenCanvasToHtml,
   isCompleteHtmlDocument,
   isLegacyHtmlApp,
   parseCanvasContent,
-  parseFenceLanguage,
   payloadFromAttrs,
   preserveInteractiveFences,
-  repairCanvasMarkdown,
   restoreInteractiveFences,
   serializeCanvasFence,
   serializeCanvasPayload,
-  serializeCodeEmbed,
   shouldSerializeAsCanvas,
   srcDocFromCodeAttrs,
   titleFromHtml,
@@ -643,5 +646,31 @@ describe("minimalTextChange", () => {
   it("제목만 바뀌면 제목 안쪽만 바꾼다(뒤쪽 커서 위치가 따라 움직이도록)", () => {
     const c = minimalTextChange("<title>타이머</title><p>x</p>", "<title>수업 타이머</title><p>x</p>");
     expect(c).toEqual({ from: 7, to: 7, insert: "수업 " });
+  });
+});
+
+describe("내용에 맞춤 높이(:auto)", () => {
+  it("펜스 높이 표기를 저장값으로 읽는다", () => {
+    expect(parseFenceHeight("auto")).toBe(CANVAS_HEIGHT_AUTO);
+    expect(parseFenceHeight("300")).toBe(300);
+    expect(parseFenceHeight(undefined)).toBe(0);
+    expect(parseFenceLanguage("language-html-app:auto")).toEqual({
+      kind: "html-app",
+      height: CANVAS_HEIGHT_AUTO,
+    });
+  });
+
+  it("html-app:auto로 저장하고 다시 읽어도 그대로다", () => {
+    const md = serializeCodeEmbed({ v: 1, html: "<p>a</p>", css: "", javascript: "" }, CANVAS_HEIGHT_AUTO);
+    expect(md.startsWith("```html-app:auto\n")).toBe(true);
+    expect(repairCanvasMarkdown(md)).toBe(md);
+  });
+
+  it("높이 보고 스크립트는 <head> 안에 들어가고 size 신호를 읽는다", () => {
+    const out = injectCanvasSizeReporter("<!DOCTYPE html><html><head><title>t</title></head><body></body></html>");
+    expect(out).toMatch(/<head><script>.*ResizeObserver.*<\/script><title>/);
+    expect(parseCanvasFrameSignal({ type: "altsis-canvas-error", kind: "size", h: 420 })).toEqual({ kind: "size", h: 420 });
+    expect(parseCanvasFrameSignal({ type: "altsis-canvas-error", kind: "size", h: -3 })).toBeNull();
+    expect(parseCanvasReport({ type: "altsis-canvas-error", kind: "size", h: 420 })).toBeNull();
   });
 });

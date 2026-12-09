@@ -13,7 +13,10 @@ import {
 import {
   buildCanvasSrcDoc,
   CANVAS_IFRAME_SANDBOX,
+  DEFAULT_CANVAS_HEIGHT,
   effectiveCanvasHeight,
+  injectCanvasSizeReporter,
+  isAutoCanvasHeight,
   parseCanvasContent,
   parseFenceLanguage,
   titleFromHtml,
@@ -21,6 +24,7 @@ import {
 import EmbedFullscreenOverlay from "./canvas/EmbedFullscreenOverlay";
 import { FullscreenIcon } from "./canvas/embedIcons";
 import { useNearViewport } from "./canvas/useNearViewport";
+import { useCanvasAutoHeight } from "./canvas/useCanvasAutoHeight";
 import { preprocessMarkdownForViewer } from "./preprocessMarkdownForViewer";
 import { widthFromImgProps } from "./extensions/imageWidth";
 
@@ -131,14 +135,21 @@ const HtmlAppEmbed = ({
   const frameRef = useRef<HTMLIFrameElement>(null);
   // 화면 근처에 올 때까지 실행을 미룬다 (srcdoc에는 loading="lazy"가 듣지 않는다).
   const near = useNearViewport(frameRef);
+  // 내용에 맞춤(```html-app:auto```): 높이 보고 스크립트를 화면용 srcdoc에만 끼운다.
+  const auto = isAutoCanvasHeight(height);
+  const frameDoc = useMemo(() => (auto ? injectCanvasSizeReporter(html) : html), [auto, html]);
+  const measured = useCanvasAutoHeight(frameRef, auto, frameDoc);
+  const shownHeight = auto
+    ? measured.height ?? DEFAULT_CANVAS_HEIGHT
+    : effectiveCanvasHeight(height);
   return (
     <EmbedFrame title={title} fullscreenContent={html} embedType="code">
       <iframe
         ref={frameRef}
-        srcDoc={near ? html : undefined}
+        srcDoc={near ? frameDoc : undefined}
         sandbox={CANVAS_IFRAME_SANDBOX}
         title={title}
-        style={{ height: `${effectiveCanvasHeight(height)}px` }}
+        style={{ height: `${shownHeight}px` }}
       />
     </EmbedFrame>
   );

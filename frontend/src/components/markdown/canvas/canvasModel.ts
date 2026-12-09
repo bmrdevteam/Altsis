@@ -15,6 +15,27 @@ export const CANVAS_MIN_HEIGHT = 200;
  */
 export const CANVAS_EDITING_MIN_HEIGHT = 360;
 
+/**
+ * "내용에 맞춤" 높이의 저장값. 마크다운에는 ```html-app:auto```로 쓴다.
+ * 미리보기가 알려 준 내용 높이로 그리고, 재기 전에는 기본 높이로 그린다.
+ */
+export const CANVAS_HEIGHT_AUTO = -1;
+
+/** 내용에 맞춤일 때 늘어날 수 있는 최대 높이(px). 100vh 같은 내용이 끝없이 늘지 않게. */
+export const CANVAS_AUTO_MAX_HEIGHT = 1600;
+
+export function isAutoCanvasHeight(height?: number | null): boolean {
+  return height === CANVAS_HEIGHT_AUTO;
+}
+
+/** 펜스 높이 표기(```html-app:300``` / ```html-app:auto```의 뒷부분)를 저장값으로 */
+export function parseFenceHeight(raw?: string | null): number {
+  if (!raw) return 0;
+  if (raw === "auto") return CANVAS_HEIGHT_AUTO;
+  const n = parseInt(raw, 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 /** 툴바 높이 프리셋. 저장값 0(예전 "자동")은 기본 높이(M)로 그린다. */
 export const CANVAS_HEIGHT_PRESETS = [
   { label: "S", value: 300 },
@@ -22,7 +43,7 @@ export const CANVAS_HEIGHT_PRESETS = [
   { label: "L", value: 700 },
 ] as const;
 
-/** 저장된 높이를 실제로 그릴 높이로 바꾼다. 0·누락은 기본 높이. */
+/** 저장된 높이를 실제로 그릴 높이로 바꾼다. 0·누락·내용에 맞춤(재기 전)은 기본 높이. */
 export function effectiveCanvasHeight(height?: number | null): number {
   if (!height || height <= 0) return DEFAULT_CANVAS_HEIGHT;
   return Math.max(CANVAS_MIN_HEIGHT, height);
@@ -77,10 +98,10 @@ export type HtmlEmbedCodeAttrs = {
 };
 
 const INTERACTIVE_FENCE_RE =
-  /```(?:html-app|canvas)(?::\d+)?[ \t]*\r?\n[\s\S]*?```/g;
+  /```(?:html-app|canvas)(?::(?:\d+|auto))?[ \t]*\r?\n[\s\S]*?```/g;
 
 const INTERACTIVE_FENCE_BLOCK_RE =
-  /```(html-app|canvas)(?::(\d+))?[ \t]*\r?\n([\s\S]*?)```/g;
+  /```(html-app|canvas)(?::(\d+|auto))?[ \t]*\r?\n([\s\S]*?)```/g;
 
 const CANVAS_JSON_START_RE = /\{\s*"(?:v|html)"\s*:/;
 
@@ -128,7 +149,7 @@ function unescapeHtmlField(raw: string): string {
 function stripInnerInteractiveFence(html: string): string {
   return html
     .trim()
-    .replace(/^```(?:html-app|canvas)(?::\d+)?[ \t]*\r?\n?/, "")
+    .replace(/^```(?:html-app|canvas)(?::(?:\d+|auto))?[ \t]*\r?\n?/, "")
     .replace(/\r?\n```[ \t]*$/, "")
     .trim();
 }
@@ -167,7 +188,7 @@ function parseRawCanvasObject(text: string): CanvasPayload | null {
 function stripOuterInteractiveFence(text: string): string {
   const trimmed = String(text || "").trim();
   const fenced = trimmed.match(
-    /^```(?:html-app|canvas)(?::\d+)?[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/
+    /^```(?:html-app|canvas)(?::(?:\d+|auto))?[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/
   );
   if (fenced) return fenced[1].trim();
   if (trimmed.startsWith("{") && trimmed.endsWith("```")) {
@@ -276,6 +297,7 @@ export function shouldSerializeAsCanvas(payload: CanvasPayload): boolean {
 }
 
 function heightSuffix(height: number): string {
+  if (isAutoCanvasHeight(height)) return ":auto";
   return height > 0 ? `:${height}` : "";
 }
 
@@ -307,7 +329,7 @@ export function repairCanvasMarkdown(content: string): string {
   const repairedFences = text.replace(
     new RegExp(INTERACTIVE_FENCE_BLOCK_RE.source, "g"),
     (full, _kind, heightStr, body) => {
-      const height = heightStr ? parseInt(heightStr, 10) : 0;
+      const height = parseFenceHeight(heightStr);
       const parsed = parseCanvasJson(body);
       if (!parsed) return full;
       return serializeCodeEmbed(parsed, height || 0);
@@ -315,7 +337,7 @@ export function repairCanvasMarkdown(content: string): string {
   );
 
   const trimmed = repairedFences.trim();
-  const hasInteractiveFence = /```(?:html-app|canvas)(?::\d+)?\b/.test(
+  const hasInteractiveFence = /```(?:html-app|canvas)(?::(?:\d+|auto))?\b/.test(
     repairedFences
   );
 
@@ -506,7 +528,10 @@ export interface CanvasReport {
 const REPORT_LEVELS: CanvasReportLevel[] = ["log", "info", "warn", "error", "debug"];
 const MAX_REPORT_TEXT = 2000;
 
-export type CanvasFrameSignal = { kind: "scroll"; x: number; y: number } | { kind: "ready" };
+export type CanvasFrameSignal =
+  | { kind: "scroll"; x: number; y: number }
+  | { kind: "ready" }
+  | { kind: "size"; h: number };
 
 /** 미리보기 iframe의 스크롤 위치 알림·로드 완료 신호. 다른 메시지면 null. */
 export function parseCanvasFrameSignal(data: unknown): CanvasFrameSignal | null {
@@ -514,6 +539,10 @@ export function parseCanvasFrameSignal(data: unknown): CanvasFrameSignal | null 
   const d = data as { type?: unknown; kind?: unknown; x?: unknown; y?: unknown };
   if (d.type !== CANVAS_ERROR_MESSAGE) return null;
   if (d.kind === "ready") return { kind: "ready" };
+  if (d.kind === "size") {
+    const h = Number((d as { h?: unknown }).h);
+    return Number.isFinite(h) && h > 0 ? { kind: "size", h } : null;
+  }
   if (d.kind !== "scroll") return null;
   const coord = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
   return { kind: "scroll", x: coord(d.x), y: coord(d.y) };
@@ -530,7 +559,7 @@ export function parseCanvasReport(data: unknown): CanvasReport | null {
   const d = data as { type?: unknown; kind?: unknown; level?: unknown; message?: unknown; line?: unknown };
   if (d.type !== CANVAS_ERROR_MESSAGE) return null;
   // 스크롤·준비 신호는 출력이 아니다
-  if (d.kind === "scroll" || d.kind === "ready" || d.kind === "restore") return null;
+  if (["scroll", "ready", "restore", "size"].includes(String(d.kind))) return null;
   const kind = d.kind === "console" ? "console" : "error";
   const level = REPORT_LEVELS.includes(d.level as CanvasReportLevel)
     ? (d.level as CanvasReportLevel)
@@ -541,28 +570,45 @@ export function parseCanvasReport(data: unknown): CanvasReport | null {
   return { kind, level, text: `${body}${line}` };
 }
 
+/** srcdoc의 <head> 바로 뒤 → <html> 바로 뒤 → <!DOCTYPE> 뒤 → 맨 앞 순으로 끼운다. */
+function insertIntoHead(srcDoc: string, snippet: string): string {
+  const source = String(srcDoc ?? "");
+  const head = source.match(/<head\b[^>]*>/i);
+  if (head && head.index != null) {
+    const at = head.index + head[0].length;
+    return source.slice(0, at) + snippet + source.slice(at);
+  }
+  const html = source.match(/<html\b[^>]*>/i);
+  if (html && html.index != null) {
+    const at = html.index + html[0].length;
+    return source.slice(0, at) + snippet + source.slice(at);
+  }
+  const doctype = source.match(/^\s*<!DOCTYPE[^>]*>/i);
+  if (doctype) {
+    const at = doctype[0].length;
+    return source.slice(0, at) + snippet + source.slice(at);
+  }
+  return snippet + source;
+}
+
 /**
  * 편집 중 미리보기용 srcdoc에 오류 보고 스크립트를 끼운다. 저장값에는 넣지 않는다.
  * <head> 바로 뒤 → <html> 바로 뒤 → 문서 맨 앞 순으로 넣는다.
  */
 export function injectCanvasErrorReporter(srcDoc: string): string {
-  const source = String(srcDoc ?? "");
-  const head = source.match(/<head\b[^>]*>/i);
-  if (head && head.index != null) {
-    const at = head.index + head[0].length;
-    return source.slice(0, at) + CANVAS_ERROR_REPORTER + source.slice(at);
-  }
-  const html = source.match(/<html\b[^>]*>/i);
-  if (html && html.index != null) {
-    const at = html.index + html[0].length;
-    return source.slice(0, at) + CANVAS_ERROR_REPORTER + source.slice(at);
-  }
-  const doctype = source.match(/^\s*<!DOCTYPE[^>]*>/i);
-  if (doctype) {
-    const at = doctype[0].length;
-    return source.slice(0, at) + CANVAS_ERROR_REPORTER + source.slice(at);
-  }
-  return CANVAS_ERROR_REPORTER + source;
+  return insertIntoHead(srcDoc, CANVAS_ERROR_REPORTER);
+}
+
+/**
+ * "내용에 맞춤" 캔버스가 내용 높이(kind "size", h)를 부모에게 알리는 스크립트.
+ * body 크기가 바뀔 때마다(ResizeObserver) 잠깐 모아 한 번, 2px 넘게 바뀐 경우만 보낸다.
+ * 높이는 body 아래 끝 + 아래 여백(문서 기준)이라 내용이 줄면 같이 줄어든다.
+ */
+const CANVAS_SIZE_REPORTER = `<script>(function(){var last=-1,t=0;var m=function(){var b=document.body;if(!b)return;var cs=getComputedStyle(b);var h=Math.ceil(b.getBoundingClientRect().bottom+window.scrollY+(parseFloat(cs.marginBottom)||0));if(Math.abs(h-last)<2)return;last=h;try{parent.postMessage({type:"${CANVAS_ERROR_MESSAGE}",kind:"size",h:h},"*")}catch(_){}};var q=function(){if(t)return;t=setTimeout(function(){t=0;m()},50)};var w=function(){if(window.ResizeObserver&&document.body)new ResizeObserver(q).observe(document.body);q()};if(document.body)w();else document.addEventListener("DOMContentLoaded",w);window.addEventListener("load",q)})();</script>`;
+
+/** 내용에 맞춤 캔버스의 미리보기 srcdoc에 높이 보고 스크립트를 끼운다(저장값에는 넣지 않음). */
+export function injectCanvasSizeReporter(srcDoc: string): string {
+  return insertIntoHead(srcDoc, CANVAS_SIZE_REPORTER);
 }
 
 export function canvasByteSize(srcDoc: string): number {
@@ -690,9 +736,9 @@ export function restoreInteractiveFences(
 export function parseFenceLanguage(
   className?: string
 ): { kind: "html-app" | "canvas"; height?: number } | null {
-  const match = /language-(html-app|canvas)(?::(\d+))?/.exec(className || "");
+  const match = /language-(html-app|canvas)(?::(\d+|auto))?/.exec(className || "");
   if (!match) return null;
-  const height = match[2] ? parseInt(match[2], 10) : undefined;
+  const height = match[2] ? parseFenceHeight(match[2]) : undefined;
   return {
     kind: match[1] as "html-app" | "canvas",
     ...(height ? { height } : {}),

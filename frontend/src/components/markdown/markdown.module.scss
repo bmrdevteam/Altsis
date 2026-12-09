@@ -2395,6 +2395,14 @@
     }
   }
 
+  .embed-menu-hint {
+    margin-top: 6px;
+    max-width: 240px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--accent-3);
+  }
+
   .embed-menu-divider {
     height: 1px;
     margin: 4px 2px;
