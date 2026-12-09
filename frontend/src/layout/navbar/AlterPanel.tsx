@@ -685,6 +685,13 @@ const AlterPanel = ({ onClose }: Props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pageType/label 전환만 (대화 중 prep 유지)
   }, [pageContext?.pageType, pageContext?.label]);
 
+  // 학기 등록을 늦게 읽어 학생으로 확인되면 에이전트 대화로 맞춘다(학생은 그 대화만 쓴다).
+  useEffect(() => {
+    if (!studentMode || selectedSkill === "agent") return;
+    setSelectedSkill("agent");
+    setShowPrep(false);
+  }, [studentMode, selectedSkill]);
+
   // pageType이 바뀌면 이전 대화 맥락과 분리 (작업 중이 아닐 때)
   const prevPageTypeRef = useRef<string | undefined>(undefined);
   useEffect(() => {

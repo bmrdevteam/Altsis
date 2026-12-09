@@ -87,7 +87,10 @@ export const canShowAlter = (
   return resolveAiRolePermission(school, season, role, opts?.userId);
 };
 
-/** Alter를 학생 모드로 쓰는지. 패널이 에이전트 대화만 보여 줄 때 쓴다. */
+/**
+ * Alter를 학생 모드로 쓰는지. 패널이 에이전트 대화만 보여 줄 때 쓴다.
+ * 학기 등록을 아직 못 읽었으면 학생으로 보지 않는다(교사가 잠깐 학생 화면을 보지 않게).
+ */
 export const isAlterStudent = (opts?: {
   role?: string | null;
   user?: TSchoolManagerUser;
@@ -95,7 +98,7 @@ export const isAlterStudent = (opts?: {
 }) =>
   !(opts?.user && isSchoolManager(opts.user, opts.schoolId)) &&
   opts?.user?.auth !== "owner" &&
-  opts?.role !== "teacher";
+  (opts?.role === "student" || opts?.user?.auth === "student");
 
 /** 양식에 aiChat 항목을 추가할 수 있는지 (교사 AI 권한 + 인프라) */
 export const canAuthorFormAiChat = (

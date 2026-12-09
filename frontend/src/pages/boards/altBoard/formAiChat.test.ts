@@ -7,6 +7,7 @@ import {
 import {
   canAuthorFormAiChat,
   canShowAlter,
+  isAlterStudent,
   resolveAiRolePermission,
 } from "./formAiPermission";
 
@@ -185,5 +186,13 @@ describe("formAiPermission", () => {
         { role: "teacher", userId: "u2" }
       )
     ).toBe(false);
+  });
+
+  test("isAlterStudent waits for the registration and never marks staff as students", () => {
+    expect(isAlterStudent({ role: undefined, user: { auth: "member" } })).toBe(false);
+    expect(isAlterStudent({ role: "teacher", user: { auth: "member" } })).toBe(false);
+    expect(isAlterStudent({ role: "student", user: { auth: "member" } })).toBe(true);
+    expect(isAlterStudent({ role: "student", user: { auth: "owner" } })).toBe(false);
+    expect(isAlterStudent({ role: "student", user: { auth: "admin" } })).toBe(false);
   });
 });
