@@ -13,10 +13,14 @@ import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
 
 const COURSE_LIMIT = 10;
-const ENROLLMENT_SCAN = 500;
+const COURSE_SCAN = 200;
+const DETAIL_SCAN = 500;
+const ITEM_LIMIT = 20;
 const TEXT_CHARS = 150;
 const STUDENT_LIMIT = 60;
 const BUDGET = MAX_TOOL_RESULT_CHARS - 1500;
+// 평가는 암호화 필드다. 암호문(_ct)과 인증값(_ac)을 같이 골라 읽어야 풀린다.
+const ENROLLMENT_FIELDS = "syllabus studentName studentGrade +evaluation _ct _ac";
 
 const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -67,6 +71,24 @@ const loadLabels = async ({ academyId, seasonId, userId }) => {
   return teacherEvalLabels(resolveFormEvaluation(registration?.formEvaluation, season?.formEvaluation));
 };
 
+const readRows = async ({ academyId, syllabusId, limit }) => {
+  const docs = await Enrollment(academyId)
+    .find({ syllabus: syllabusId })
+    .select(ENROLLMENT_FIELDS)
+    .sort({ studentName: 1, _id: 1 })
+    .limit(limit + 1);
+  return {
+    partial: docs.length > limit,
+    rows: docs.slice(0, limit).map((doc) => ({
+      name: doc.studentName,
+      grade: doc.studentGrade,
+      evaluation: doc.evaluation && typeof doc.evaluation === "object" ? doc.evaluation : {},
+    })),
+  };
+};
+
+const sameTitle = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
 /**
  * @param {{ academyId: string, schoolId: object, seasonId: string, userId: object, course?: string, student?: string, includeText?: boolean }} input
  */
@@ -83,72 +105,82 @@ export const loadCourseEvaluations = async ({
   const studentQuery = String(student || "").trim().slice(0, 30);
   const filter = { season: seasonId, school: schoolId, "teachers._id": userId };
   if (courseQuery) filter.classTitle = { $regex: escapeRegex(courseQuery), $options: "i" };
-  const courses = await Syllabus(academyId)
+  const found = await Syllabus(academyId)
     .find(filter)
     .select("classTitle")
     .sort({ classTitle: 1, _id: 1 })
     .limit(COURSE_LIMIT + 1)
     .lean();
-  const partialCourses = courses.length > COURSE_LIMIT;
+  // 이름이 정확히 같은 수업이 있으면 그것만 본다("국어"와 "국어 심화").
+  const exact = courseQuery ? found.filter((row) => sameTitle(row.classTitle, courseQuery)) : [];
+  const courses = exact.length ? exact : found;
+  const partialCourses = !exact.length && courses.length > COURSE_LIMIT;
   const kept = courses.slice(0, COURSE_LIMIT);
   if (!kept.length) return { courses: [], courseQuery, labels: [] };
 
   const labels = await loadLabels({ academyId, seasonId, userId });
   const detail = kept.length === 1;
-  const ids = kept.map((row) => row._id);
-  // 평가는 암호화 필드라 lean 없이, 암호문 필드까지 통째로 읽어야 풀린다(필드를 골라 읽으면 복호화되지 않는다).
-  const docs = await Enrollment(academyId)
-    .find({ syllabus: { $in: ids } })
-    .select("+evaluation")
-    .sort({ studentName: 1, _id: 1 })
-    .limit(ENROLLMENT_SCAN + 1);
-  const partialRows = docs.length > ENROLLMENT_SCAN;
-  const rows = docs.slice(0, ENROLLMENT_SCAN).map((doc) => ({
-    syllabus: String(doc.syllabus),
-    name: doc.studentName,
-    grade: doc.studentGrade,
-    evaluation: (doc.evaluation && typeof doc.evaluation === "object" ? doc.evaluation : {}) || {},
-  }));
+  const loaded = await Promise.all(
+    kept.map(async (row) => {
+      const [enrolled, read] = await Promise.all([
+        Enrollment(academyId).countDocuments({ syllabus: row._id }),
+        readRows({ academyId, syllabusId: row._id, limit: detail ? DETAIL_SCAN : COURSE_SCAN }),
+      ]);
+      return { row, enrolled, ...read };
+    })
+  );
 
-  const labelsFor = (evaluation) => labels || Object.keys(evaluation || {});
-  const allLabels = labels || [...new Set(rows.flatMap((row) => Object.keys(row.evaluation)))];
+  const allLabels =
+    labels || [...new Set(loaded.flatMap((item) => item.rows.flatMap((row) => Object.keys(row.evaluation))))];
+  const shownLabels = allLabels.slice(0, ITEM_LIMIT);
+  const moreItems = allLabels.length - shownLabels.length;
 
-  const summaries = kept.map((row) => {
-    const mine = rows.filter((item) => item.syllabus === String(row._id));
-    return compact({
+  const summaries = loaded.map(({ row, enrolled, rows, partial }) =>
+    compact({
       classTitle: clip(row.classTitle, 60),
-      enrolled: mine.length,
-      items: allLabels.slice(0, 12).map((label) => ({
+      enrolled,
+      // 수강생이 많아 일부만 읽었으면 입력 수는 읽은 학생 기준이다.
+      counted: partial ? rows.length : undefined,
+      items: shownLabels.map((label) => ({
         label: clip(label, 30),
-        filled: mine.filter((item) => filled(item.evaluation[label])).length,
+        filled: rows.filter((item) => filled(item.evaluation[label])).length,
       })),
-    });
-  });
+      moreItems: moreItems > 0 ? moreItems : undefined,
+    })
+  );
+  const partialRows = loaded.some((item) => item.partial);
 
   if (!detail) {
+    const fitted = fitBudget(summaries, BUDGET);
     return {
-      courses: fitBudget(summaries, BUDGET),
-      partial: partialCourses || partialRows,
+      courses: fitted,
+      totalCourses: kept.length,
+      partial: partialCourses || partialRows || fitted.length < summaries.length,
       courseQuery,
       labels: allLabels,
       detail: false,
     };
   }
 
-  const wanted = studentQuery
-    ? rows.filter((row) => String(row.name || "").includes(studentQuery))
-    : rows;
-  const students = wanted.slice(0, STUDENT_LIMIT).map((row) => {
-    const visible = labelsFor(row.evaluation);
-    const missing = visible.filter((label) => !filled(row.evaluation[label]));
+  const { rows, enrolled } = loaded[0];
+  const labelsFor = (evaluation) => labels || Object.keys(evaluation || {});
+  const wanted = (studentQuery ? rows.filter((row) => String(row.name || "").includes(studentQuery)) : rows)
+    .map((row) => {
+      const visible = labelsFor(row.evaluation);
+      return { row, visible, missing: visible.filter((label) => !filled(row.evaluation[label])) };
+    });
+  const missingCount = wanted.filter((item) => item.missing.length).length;
+  // 빈 평가가 있는 학생을 먼저 둔다. 잘려도 빠진 학생이 먼저 보이게.
+  const ordered = [...wanted.filter((item) => item.missing.length), ...wanted.filter((item) => !item.missing.length)];
+  const students = ordered.slice(0, STUDENT_LIMIT).map(({ row, visible, missing }) => {
     const out = {
       name: clip(row.name, 30),
       grade: clip(row.grade, 12),
-      missing: missing.slice(0, 12).map((label) => clip(label, 30)),
+      missing: missing.map((label) => clip(label, 30)),
     };
     if (includeText) {
       const values = {};
-      for (const label of visible.slice(0, 12)) {
+      for (const label of visible.slice(0, ITEM_LIMIT)) {
         const text = asText(row.evaluation[label]).trim();
         if (text) values[clip(label, 30)] = clip(text, TEXT_CHARS);
       }
@@ -160,7 +192,9 @@ export const loadCourseEvaluations = async ({
   return {
     courses: summaries,
     students: fitted,
-    totalStudents: wanted.length,
+    enrolled,
+    matchedStudents: wanted.length,
+    missingCount,
     partial: partialRows || wanted.length > fitted.length,
     courseQuery,
     studentQuery,

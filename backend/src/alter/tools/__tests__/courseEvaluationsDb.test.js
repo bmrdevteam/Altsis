@@ -161,3 +161,53 @@ describe("get_course_evaluations 범위", () => {
     expect(result.courses).toEqual([]);
   });
 });
+
+describe("get_course_evaluations 잘림과 알림", () => {
+  const teacherC = person("eC", "다교사");
+  const season3 = oid();
+  const BIG_FORM = Array.from({ length: 22 }, (_, i) => ({
+    label: `항목${String(i + 1).padStart(2, "0")}`,
+    type: "input",
+    auth: { view: { teacher: true, student: true }, edit: { teacher: true } },
+  }));
+
+  beforeAll(async () => {
+    const eng = await Syllabus(EVAL_ACADEMY).create(course(admin, "영어", [teacherC]));
+    await Syllabus(EVAL_ACADEMY).create(course(admin, "영어 심화", [teacherC]));
+    const done = { 성취도: "A", 자기평가: "충분히 긴 자기평가 글입니다. ".repeat(6) };
+    for (let i = 0; i < 80; i += 1) {
+      await enroll(eng, `영학생${String(i).padStart(3, "0")}`, i < 40 ? done : {});
+    }
+    await Season(EVAL_ACADEMY).create({
+      _id: season3, school: school1._id, schoolId: "e1", schoolName: "평가학교", year: "2027학년도", term: "1", formEvaluation: BIG_FORM,
+    });
+    const big = await Syllabus(EVAL_ACADEMY).create(course(admin, "큰양식", [teacherC], season3));
+    await enroll(big, "큰학생", { 항목01: "x" });
+  }, 120000);
+
+  it("이름이 정확히 같은 수업을 고르고, 빈 평가 수는 잘린 학생까지 센다", async () => {
+    for (const includeText of [false, true]) {
+      const result = await run(ctxFor(teacherC), { course: "영어", includeText });
+      expect(result.courses.map((row) => row.classTitle)).toEqual(["영어"]);
+      expect(result.summary).toMatch(/^영어: 수강생 80명, 빈 평가가 있는 학생 40명/);
+      expect(result.students[0].missing).toEqual(["성취도", "자기평가"]);
+      if (includeText) {
+        expect(result.truncated).toBe(true);
+        expect(result.summary).toContain("목록은");
+      }
+    }
+  });
+
+  it("수업이 여럿일 때 학생·평가 글 요청은 무시됐다고 알리고 이름은 넣지 않는다", async () => {
+    const result = await run(ctxFor(teacherC), { course: "영", student: "영학생000", includeText: true });
+    expect(result.summary).toContain("수업을 하나로 정해야");
+    expect(JSON.stringify(result)).not.toContain("영학생");
+  });
+
+  it("항목이 많으면 나머지 수를 알린다", async () => {
+    const result = await run(ctxFor(teacherC, "teacher", school1, season3), { course: "큰양식" });
+    expect(result.courses[0].items).toHaveLength(20);
+    expect(result.courses[0].moreItems).toBe(2);
+    expect(result.students[0].missing).toHaveLength(21);
+  });
+});

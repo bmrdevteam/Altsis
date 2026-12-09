@@ -57,18 +57,31 @@ export default defineTool({
       }
       const cut = found.partial === true ? { truncated: true } : {};
       if (!found.detail) {
+        const shown =
+          found.courses.length < (found.totalCourses || 0)
+            ? `멘토 수업 ${found.totalCourses}개 중 ${found.courses.length}개`
+            : `멘토 수업 ${found.courses.length}개${found.partial ? "(이상)" : ""}`;
+        const ignored = rawArgs.student || rawArgs.includeText ? " 학생 이름과 평가 글은 수업을 하나로 정해야 봅니다." : "";
         return {
-          summary: `멘토 수업 ${found.courses.length}개. 수업을 하나 고르면 학생별로 봅니다.`,
+          summary: `${shown}. 수업을 하나 고르면 학생별로 봅니다.${ignored}`,
           ...cut,
           courses: found.courses,
         };
       }
-      if (found.studentQuery && !found.students.length) {
+      if (found.studentQuery && !found.matchedStudents) {
         return { ...empty("그 이름의 수강생이 없습니다."), courses: found.courses };
       }
-      const missing = found.students.filter((row) => row.missing?.length).length;
+      const who = found.studentQuery
+        ? `수강생 ${found.enrolled}명 중 이름이 맞는 학생 ${found.matchedStudents}명`
+        : `수강생 ${found.enrolled}명`;
+      const read = found.courses[0].counted;
+      const listed = read
+        ? `(앞 ${read}명만 셈)`
+        : found.students.length < found.matchedStudents
+          ? `(목록은 ${found.students.length}명만)`
+          : "";
       return {
-        summary: `${found.courses[0].classTitle}: 수강생 ${found.totalStudents}명, 빈 평가가 있는 학생 ${missing}명${found.partial ? "(일부만)" : ""}`,
+        summary: `${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${listed}`,
         ...cut,
         courses: found.courses,
         students: found.students,
