@@ -30,6 +30,7 @@ describe("draftPreview helpers", () => {
   test("hasInteractiveFence", () => {
     expect(hasInteractiveFence("```html-app\n<div/>\n```")).toBe(true);
     expect(hasInteractiveFence("```canvas:400\n{}\n```")).toBe(true);
+    expect(hasInteractiveFence("```html-app:auto\n<div/>\n```")).toBe(true);
     expect(hasInteractiveFence("일반 답변")).toBe(false);
   });
 
