@@ -36,6 +36,11 @@ import { applyMarkdownEditorHotkey } from "./markdownEditorHotkeys";
 import { nestPastedTable } from "./insertEditorTable";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
 import {
+  isInlineImageSrc,
+  pastedImageFiles,
+  uploadInlineImages,
+} from "./inlineImageUpload";
+import {
   activeToolbarPanel,
   detectEditorContext,
   resolveToolbarTab,
@@ -115,6 +120,8 @@ const MarkdownEditor = ({
   const dragCountRef = useRef(0);
   const editorRef = useRef<Editor | null>(null);
   const initialContentRef = useRef(repairCanvasMarkdown(value || ""));
+  const onImageUploadRef = useRef(onImageUpload);
+  onImageUploadRef.current = onImageUpload;
   const searchMentionUsersRef = useRef(searchMentionUsers);
   searchMentionUsersRef.current = searchMentionUsers;
   const titleRef = useRef(title);
@@ -126,6 +133,9 @@ const MarkdownEditor = ({
   const openLinkDialogRef = useRef(() => {});
   openLinkDialogRef.current = () => setShowLinkDialog(true);
   const insertCanvasRef = useRef(() => {});
+  const insertUploadedImagesRef = useRef<(files: File[]) => Promise<void>>(
+    async () => {}
+  );
 
   const slashActionsRef = useRef<SlashDialogActions>({});
   slashActionsRef.current = {
@@ -166,7 +176,16 @@ const MarkdownEditor = ({
     editorProps: {
       clipboardTextSerializer: serializeClipboardPlainText,
       transformPastedHTML: (html) => flattenPastedTableStyles(html),
-      handlePaste: (view, _event, slice) => nestPastedTableAtCursor(view, slice),
+      handlePaste: (view, event, slice) => {
+        // 스크린샷 등 이미지 파일만 붙여 넣으면 base64 대신 업로드 URL로 넣는다
+        const files = pastedImageFiles(event.clipboardData);
+        if (files.length && onImageUploadRef.current) {
+          event.preventDefault();
+          void insertUploadedImagesRef.current(files);
+          return true;
+        }
+        return nestPastedTableAtCursor(view, slice);
+      },
       handleKeyDown: (_view, event) =>
         applyMarkdownEditorHotkey(event, {
           openLink: () => openLinkDialogRef.current(),
@@ -216,6 +235,32 @@ const MarkdownEditor = ({
     },
   });
   editorRef.current = editor;
+
+  // 붙여 넣은 HTML·템플릿에 섞인 base64 이미지를 업로드 URL로 바꾼다
+  useEffect(() => {
+    if (!editor) return;
+    const sweep = () => {
+      const upload = onImageUploadRef.current;
+      if (!upload || editor.isDestroyed) return;
+      let found = false;
+      editor.state.doc.descendants((node) => {
+        if (found) return false;
+        if (node.type.name === "image" && isInlineImageSrc(node.attrs.src)) {
+          found = true;
+        }
+        return !found;
+      });
+      if (found) void uploadInlineImages(editor, upload);
+    };
+    const onUpdate = ({ transaction }: { transaction: { docChanged: boolean } }) => {
+      if (transaction.docChanged) sweep();
+    };
+    sweep();
+    editor.on("update", onUpdate);
+    return () => {
+      editor.off("update", onUpdate);
+    };
+  }, [editor]);
 
   // 수식 더블클릭 → 편집 다이얼로그
   useEffect(() => {
@@ -510,6 +555,19 @@ const MarkdownEditor = ({
     e.preventDefault();
   };
 
+  const insertUploadedImages = async (files: File[]) => {
+    const upload = onImageUploadRef.current;
+    if (!upload) return;
+    for (const file of files) {
+      const url = await upload(file);
+      const ed = editorRef.current;
+      if (url && ed && !ed.isDestroyed) {
+        ed.chain().focus().setImage({ src: url }).run();
+      }
+    }
+  };
+  insertUploadedImagesRef.current = insertUploadedImages;
+
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     dragCountRef.current = 0;
@@ -521,15 +579,8 @@ const MarkdownEditor = ({
     const imageFiles = files.filter((f) => f.type.startsWith("image/"));
     const otherFiles = files.filter((f) => !f.type.startsWith("image/"));
 
-    // 이미지 파일은 에디터에 인라인으로 삽입
-    for (const file of imageFiles) {
-      if (onImageUpload && editor) {
-        const url = await onImageUpload(file);
-        if (url) {
-          editor.chain().focus().setImage({ src: url }).run();
-        }
-      }
-    }
+    // 이미지 파일은 업로드 후 에디터에 인라인으로 삽입
+    await insertUploadedImages(imageFiles);
 
     // 비이미지 파일은 부모 컴포넌트에 전달
     if (otherFiles.length > 0 && onFileDrop) {
