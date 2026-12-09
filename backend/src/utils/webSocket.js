@@ -7,11 +7,15 @@ import {
 } from "../controllers/enrollments.js";
 import { logger } from "../log/logger.js";
 import { ChatRoom } from "../models/index.js";
+import { setChatRoomMembershipListener } from "../models/ChatRoom.js";
+import { setSessionSocketCloser } from "./sessionSockets.js";
 import {
   canJoinChatRoom,
+  chatRoomMembershipDiff,
   chatUserRoom,
   notificationRoom,
   requireSocketUser,
+  sessionRoom,
   typingPayload,
 } from "./socketAuth.js";
 
@@ -58,6 +62,7 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
 
   ioNotification.on("connect", (socket) => {
     logger.info(`[WS:Notification] client connected: ${socket.id}`);
+    if (socket.request?.sessionID) socket.join(sessionRoom(socket.request.sessionID));
 
     // 보낸 academyId, userId는 쓰지 않는다. 세션의 사용자 방에만 들어간다.
     socket.on("listening", () => {
@@ -109,6 +114,7 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
 
   ioChat.on("connect", (socket) => {
     const sessionUser = socket.request.user;
+    if (socket.request?.sessionID) socket.join(sessionRoom(socket.request.sessionID));
     // 보낸 academyId, userId는 쓰지 않는다. 세션의 사용자 방에만 들어간다.
     socket.on("join", async () => {
       const userRoom = chatUserRoom(sessionUser);
@@ -122,14 +128,16 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
       }
     });
 
-    socket.on("join_room", async (data) => {
+    // 결과는 ack로 알린다({ ok }). ack 없이 보내도 동작은 같다.
+    socket.on("join_room", async (data, ack) => {
+      let ok = false;
       try {
-        if (await canJoinChatRoom(sessionUser, data?.roomId, findChatRoom)) {
-          socket.join(`room:${data.roomId}`);
-        }
+        ok = await canJoinChatRoom(sessionUser, data?.roomId, findChatRoom);
+        if (ok) socket.join(`room:${data.roomId}`);
       } catch (err) {
         logger.error(`[WS:Chat] join_room check failed: ${err.message}`);
       }
+      if (typeof ack === "function") ack({ ok });
     });
 
     socket.on("leave_room", (data) => {
@@ -157,6 +165,16 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
       }
     });
   });
+
+  // 참여자가 바뀌면 그 사람의 열린 채팅 소켓을 방에 넣거나 뺀다(입력 중 표시가 바로 맞게).
+  setChatRoomMembershipListener(({ academyId, roomId, before, room }) => {
+    const { added, removed } = chatRoomMembershipDiff(before, room);
+    const target = `room:${roomId}`;
+    for (const userId of added) ioChat.in(chatUserRoom({ academyId, userId })).socketsJoin(target);
+    for (const userId of removed) ioChat.in(chatUserRoom({ academyId, userId })).socketsLeave(target);
+  });
+
+  setSessionSocketCloser(disconnectSessionSockets);
 
   /* 웹앱 실시간. 세션으로 사용자를 확인하고 서버가 room을 정한다. */
   ioAltApp = new Server(_server, {
@@ -201,9 +219,25 @@ const initializeWebSocket = (_server, sessionMiddleware) => {
   });
 };
 
+/** 로그아웃한 세션의 채팅·알림 소켓을 끊는다. 다른 기기·세션의 소켓은 그대로 둔다. */
+const disconnectSessionSockets = (sessionId) => {
+  if (!sessionId) return;
+  const room = sessionRoom(sessionId);
+  for (const io of [ioNotification, ioChat]) {
+    if (io) io.in(room).disconnectSockets(true);
+  }
+};
+
 const getIoNotification = () => ioNotification;
 const getIoEnrollment = () => ioEnrollment;
 const getIoChat = () => ioChat;
 const getIoAltApp = () => ioAltApp;
 
-export { initializeWebSocket, getIoNotification, getIoEnrollment, getIoChat, getIoAltApp };
+export {
+  initializeWebSocket,
+  disconnectSessionSockets,
+  getIoNotification,
+  getIoEnrollment,
+  getIoChat,
+  getIoAltApp,
+};

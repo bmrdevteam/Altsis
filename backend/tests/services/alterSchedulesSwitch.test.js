@@ -6,6 +6,7 @@ import {
   createScheduleForUser,
 } from "../../src/services/alterScheduleService.js";
 import { executeClaimedSchedule } from "../../src/services/alterScheduleRun.js";
+import { loadScheduleRunContext } from "../../src/services/alterScheduleContext.js";
 
 const user = { _id: "507f1f77bcf86cd799439011", userId: "teacher1" };
 
@@ -93,6 +94,39 @@ describe("academy schedule switch", () => {
     expect(patch.lastStatus).toBe("skipped");
   });
 
+  test("loading a run context checks the academy switch and marks every refusal as a skip", async () => {
+    const doc = { user: "u1", season: "season1", trigger: "event" };
+    const loadEvents = jest.fn(async () => [{ type: "form_posted" }]);
+    const withAcademy = (academy) => ({
+      findUser: async () => ({ _id: "u1" }),
+      resolveAccess: async () => ({ academy, season: { _id: "season1" } }),
+      loadEvents,
+    });
+    await expect(loadScheduleRunContext("demo", doc, withAcademy(off))).rejects.toMatchObject({
+      code: "SCHEDULES_DISABLED",
+      skip: true,
+    });
+    expect(loadEvents).not.toHaveBeenCalled();
+
+    const on = { ...off, alterSchedulesEnabled: true };
+    const ctx = await loadScheduleRunContext("demo", doc, withAcademy(on));
+    expect(ctx.triggerEvents).toHaveLength(1);
+    expect(ctx.user._id).toBe("u1");
+
+    await expect(
+      loadScheduleRunContext("demo", doc, { ...withAcademy(on), findUser: async () => null })
+    ).rejects.toMatchObject({ code: "SCHEDULE_USER_MISSING", skip: true });
+    const denied = Object.assign(new Error("no"), { code: "AI_NOT_ENABLED" });
+    await expect(
+      loadScheduleRunContext("demo", doc, {
+        ...withAcademy(on),
+        resolveAccess: async () => {
+          throw denied;
+        },
+      })
+    ).rejects.toMatchObject({ code: "AI_NOT_ENABLED", skip: true });
+  });
+
   test("only the owner can turn scheduled runs on", () => {
     const academy = { aiEnabled: true };
     expect(applyAcademyAiFlags(academy, { alterSchedulesEnabled: true }).status).toBe(403);
@@ -133,5 +167,22 @@ describe("schedule proposal tool follows the academy switch", () => {
     for (const name of ["search_school_data", "lookup_credit_rules", "get_current_screen", "get_my_students", "get_course_evaluations", "get_student_records"]) {
       expect(off).toContain(name);
     }
+  });
+});
+
+describe("schedule responses", () => {
+  test("internal claim and proposal fields are not sent to the browser", async () => {
+    const { toPublicSchedule } = await import("../../src/services/alterScheduleService.js");
+    const row = toPublicSchedule({
+      _id: "s1",
+      title: "아침",
+      claimToken: "t",
+      claimUntil: new Date(),
+      proposalKey: "k",
+      pending: { events: [{ type: "a" }, { type: "b" }], droppedCount: 0 },
+      __v: 0,
+    });
+    expect(row).toEqual({ _id: "s1", title: "아침", pendingCount: 2 });
+    expect(toPublicSchedule({ toObject: () => ({ _id: "s2", claimToken: "x" }) })).toEqual({ _id: "s2", pendingCount: 0 });
   });
 });

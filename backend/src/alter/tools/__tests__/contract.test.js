@@ -467,7 +467,8 @@ describe("alter tool contract", () => {
       expect(packed).not.toContain(phone);
       expect(packed).not.toContain(email);
       expect(packed).not.toContain("http://");
-      expect(lines.join("\n")).toContain("alter web_search audit 홍길동 오늘 날씨");
+      expect(lines.join("\n")).toContain("alter web_search audit (");
+      expect(lines.join("\n")).not.toContain("홍길동 오늘 날씨");
       expect(lines.join("\n")).not.toContain(phone);
     } finally {
       spy.mockRestore();

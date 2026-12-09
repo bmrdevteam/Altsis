@@ -12,6 +12,7 @@ import passport from "passport";
 import _ from "lodash";
 import { AlterAccessToken, AlterCustomSkill, AlterMemory, User, Registration, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
+import { closeSessionSockets } from "../utils/sessionSockets.js";
 import {
   CONNECTED_ALREADY,
   DISCONNECTED_ALREADY,
@@ -153,10 +154,17 @@ export const loginGoogle = async (req, res) => {
  *
  */
 export const logout = async (req, res) => {
+  // 세션이 끝나면 그 세션으로 연 채팅·알림 소켓도 끊는다.
+  const sessionId = req.sessionID;
   req.logout((err) => {
     if (err) return res.status(500).send({ message: "서버 오류가 발생했습니다." });
 
     req.session.destroy();
+    try {
+      closeSessionSockets(sessionId);
+    } catch (socketErr) {
+      logger.warn(`logout socket close: ${socketErr.message}`);
+    }
     res.clearCookie("connect.sid");
     return res.status(200).send();
   });

@@ -460,7 +460,8 @@ describe("runAlterAgent", () => {
       expect(result.trace[0].audits).toEqual([{ name: "web_search", query: "오늘 날씨" }]);
       expect(JSON.stringify(result.trace)).not.toContain(phone);
       expect(JSON.stringify(result.trace)).not.toContain(key);
-      expect(lines.join("\n")).toContain("alter web_search audit 오늘 날씨");
+      expect(lines.join("\n")).toContain("alter web_search audit (");
+      expect(lines.join("\n")).not.toContain("오늘 날씨");
       expect(lines.join("\n")).not.toContain(phone);
     } finally {
       spy.mockRestore();

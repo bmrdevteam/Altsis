@@ -1,3 +1,5 @@
+import crypto from "crypto";
+
 /**
  * 채팅·알림 소켓의 사용자 확인. 방 이름은 클라이언트가 보낸 값이 아니라
  * 로그인 세션의 사용자로 서버가 정한다.
@@ -32,3 +34,19 @@ export const typingPayload = (user, data = {}) => ({
   userId: user.userId,
   userName: user.userName,
 });
+
+/** 로그인 세션마다 하나. 로그아웃 때 그 세션의 소켓을 한 번에 끊는다. 세션 ID 원문은 방 이름에 넣지 않는다. */
+export const sessionRoom = (sessionId) =>
+  `session:${crypto.createHash("sha256").update(String(sessionId || "")).digest("hex").slice(0, 32)}`;
+
+/** 채팅방 참여자 변화. 비활성 방은 아무도 남지 않는다. userId(로그인 아이디) 목록으로 돌려준다. */
+export const chatRoomMembershipDiff = (beforeIds = [], room = {}) => {
+  const before = new Set(beforeIds.map(String));
+  const after = new Set(
+    room.isActive === false ? [] : (room.participants || []).map((p) => String(p?.userId || "")).filter(Boolean)
+  );
+  return {
+    added: [...after].filter((id) => !before.has(id)),
+    removed: [...before].filter((id) => !after.has(id)),
+  };
+};

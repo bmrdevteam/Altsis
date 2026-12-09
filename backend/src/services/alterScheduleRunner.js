@@ -2,13 +2,12 @@
  * Wires due Alter routines to Redis, the read-only agent, and notifications.
  */
 
-import { Academy, AlterSchedule, User } from "../models/index.js";
+import { Academy, AlterSchedule } from "../models/index.js";
+import { loadScheduleRunContext } from "./alterScheduleContext.js";
 import { client } from "../_database/redis/index.js";
 import { logger } from "../log/logger.js";
-import { resolveAlterContext } from "../alter/policy/access.js";
 import { runEventAgent } from "../alter/runners/event/run.js";
 import { runScheduleAgent } from "../alter/runners/schedule/run.js";
-import { loadVisibleTriggerEvents } from "./alterEventAccess.js";
 import { appendAlterTurn } from "./alterConversations.js";
 import { sendAutoNotification } from "./notifications.js";
 import {
@@ -41,32 +40,7 @@ export const releaseSlot = async (key) => {
   }
 };
 
-export const loadScheduleRunContext = async (academyId, doc) => {
-  const user = await User(academyId).findById(doc.user);
-  if (!user) {
-    const err = new Error("사용자를 찾을 수 없어 건너뛰었습니다.");
-    err.code = "SCHEDULE_USER_MISSING";
-    err.skip = true;
-    throw err;
-  }
-  try {
-    const access = await resolveAlterContext(academyId, user, String(doc.season), {
-      runner: "agent",
-    });
-    // 학원 스위치를 끄면 이미 만든 예약도 모델을 부르지 않고 건너뛴다.
-    if (access.academy?.alterSchedulesEnabled !== true) {
-      const off = new Error("예약 실행이 꺼져 있어 건너뛰었습니다.");
-      off.code = "SCHEDULES_DISABLED";
-      throw off;
-    }
-    const triggerEvents =
-      doc.trigger === "event" ? await loadVisibleTriggerEvents(academyId, doc) : undefined;
-    return { ...access, user, triggerEvents };
-  } catch (err) {
-    err.skip = true;
-    throw err;
-  }
-};
+export { loadScheduleRunContext };
 
 const saveClaimed = (academyId, doc) => async (id, patch) => {
   if (doc.trigger === "event") {

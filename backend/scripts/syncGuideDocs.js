@@ -18,7 +18,11 @@ export const GUIDE_BUNDLE_PREFIXES = [
   "getting-started/",
 ];
 
+/** 개발자용 문서는 Alter의 제품 안내 답에 섞이지 않게 뺀다. */
+export const GUIDE_BUNDLE_EXCLUDE = ["getting-started/local-dev.md"];
+
 const isBundledKey = (rel) =>
+  !GUIDE_BUNDLE_EXCLUDE.includes(rel) &&
   GUIDE_BUNDLE_PREFIXES.some(
     (p) => rel === p || rel.startsWith(p) || (p.endsWith(".md") && rel === p)
   );

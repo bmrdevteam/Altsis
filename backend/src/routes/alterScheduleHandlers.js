@@ -12,6 +12,7 @@ import {
   findOwnedSchedule,
   listSchedulesForUser,
   setScheduleEnabled,
+  toPublicSchedule,
   updateScheduleForUser,
 } from "../services/alterScheduleService.js";
 import { executeClaimedSchedule } from "../services/alterScheduleRunner.js";
@@ -32,7 +33,7 @@ export const list = async (req, res) => {
       req.user,
       seasonOf(req)
     );
-    return res.status(200).send({ schedules });
+    return res.status(200).send({ schedules: schedules.map(toPublicSchedule) });
   } catch (err) {
     return sendError(res, err);
   }
@@ -46,7 +47,7 @@ export const create = async (req, res) => {
       req.body || {},
       "settings"
     );
-    return res.status(200).send({ schedule });
+    return res.status(200).send({ schedule: toPublicSchedule(schedule) });
   } catch (err) {
     return sendError(res, err);
   }
@@ -73,7 +74,7 @@ export const update = async (req, res) => {
             req.params.id,
             body
           );
-    return res.status(200).send({ schedule });
+    return res.status(200).send({ schedule: toPublicSchedule(schedule) });
   } catch (err) {
     return sendError(res, err);
   }
@@ -99,7 +100,7 @@ export const confirm = async (req, res) => {
       req.user,
       req.body || {}
     );
-    return res.status(200).send({ schedule, saved: true });
+    return res.status(200).send({ schedule: toPublicSchedule(schedule), saved: true });
   } catch (err) {
     return sendError(res, err);
   }
@@ -126,7 +127,7 @@ export const runNow = async (req, res) => {
       req.params.id
     );
     return res.status(200).send({
-      schedule: schedule.toObject ? schedule.toObject() : schedule,
+      schedule: toPublicSchedule(schedule),
     });
   } catch (err) {
     return sendError(res, err);

@@ -52,6 +52,19 @@ const publicSchedule = (doc) => {
 };
 
 /** Owners can list rows after they stop being teachers, so they can turn them off. */
+/** 내부 필드(점유 토큰·시각, 제안 키, 쌓인 이벤트 원본)를 빼고 화면에 줄 모양으로. 쌓인 이벤트는 개수만. */
+export const toPublicSchedule = (doc) => {
+  if (!doc) return doc;
+  const row = typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
+  const pendingCount = Array.isArray(row.pending?.events) ? row.pending.events.length : 0;
+  delete row.claimToken;
+  delete row.claimUntil;
+  delete row.proposalKey;
+  delete row.pending;
+  delete row.__v;
+  return { ...row, pendingCount };
+};
+
 export const listSchedulesForUser = async (academyId, user) => {
   const rows = await AlterSchedule(academyId)
     .find({ user: user._id })
