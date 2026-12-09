@@ -334,6 +334,39 @@ export const resolveAlterContext = async (academyId, user, rawSeasonId, options 
   });
 };
 
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+
+/**
+ * 사용자 정의 스킬 관리 권한. 학교는 학기로 정한다.
+ * 그 학교 관리자이거나 이 학기 교사 등록이 있어야 한다. 모델을 부르지 않으므로
+ * AI 키·학기 AI 설정·할당량은 보지 않는다(학원 Alter 꺼짐은 라우터가 막는다).
+ */
+export const resolveCustomSkillAccess = async (academyId, user, rawSeasonId, deps = {}) => {
+  const seasonId = normalizeSeasonId(rawSeasonId);
+  if (!seasonId) throw new AlterError("INVALID_INPUT", 400, "학기가 필요합니다.");
+  if (!OBJECT_ID_RE.test(String(seasonId))) {
+    throw new AlterError("INVALID_INPUT", 400, "학기 값이 올바르지 않습니다.");
+  }
+  const season = deps.findSeason
+    ? await deps.findSeason(seasonId)
+    : await Season(academyId).findById(seasonId).select("school").lean();
+  if (!season) throw new AlterError("SEASON_NOT_FOUND", 404, "학기를 찾을 수 없습니다.");
+  const schoolId = season.school;
+  const denied = new AlterError("PERMISSION_DENIED", 403, "이 스킬을 다룰 권한이 없습니다.");
+  if (!schoolId) throw denied;
+  if (isSchoolManager(user, schoolId)) return { schoolId, isStaff: true };
+  const registration = deps.findRegistration
+    ? await deps.findRegistration(season._id, user?._id)
+    : await Registration(academyId)
+        .findOne({ season: season._id, user: user?._id, role: "teacher" })
+        .select("role season")
+        .lean();
+  if (registration?.role !== "teacher" || String(registration.season) !== String(season._id)) {
+    throw denied;
+  }
+  return { schoolId, isStaff: false };
+};
+
 /**
  * Admin guidelines template. Same gates as the previous controller block.
  * Returns an error object so the controller can respond before the fallback catch.

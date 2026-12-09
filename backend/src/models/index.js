@@ -13,6 +13,7 @@ import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterSchedule } from "../models/AlterSchedule.js";
 import { AlterMessage } from "../models/AlterMessage.js";
 import { AlterMemory } from "../models/AlterMemory.js";
+import { AlterCustomSkill } from "../models/AlterCustomSkill.js";
 import { AltForm } from "../models/AltForm.js";
 import { AltFormDupCounter } from "../models/AltFormDupCounter.js";
 import { AltFormFavorite } from "../models/AltFormFavorite.js";
@@ -56,6 +57,7 @@ export {
   AlterConversation,
   AlterMessage,
   AlterMemory,
+  AlterCustomSkill,
   AlterSchedule,
   AltForm,
   AltFormDupCounter,
