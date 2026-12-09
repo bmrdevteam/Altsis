@@ -46,6 +46,30 @@ const scheduleDeps = (overrides = {}) => ({
 });
 
 describe("resolveAlterContext chat and agent", () => {
+  test("a season value that is not a string or ObjectId is refused before any lookup", async () => {
+    let looked = 0;
+    const deps = chatDeps();
+    const counted = {
+      ...deps,
+      findSeason: async (...args) => {
+        looked += 1;
+        return deps.findSeason(...args);
+      },
+      findRegistration: async (...args) => {
+        looked += 1;
+        return deps.findRegistration(...args);
+      },
+    };
+    for (const runner of ["chat", "agent", "schedule"]) {
+      for (const value of [{ a: 1 }, ["season1"], 5]) {
+        await expect(
+          resolveAlterContext("demo", teacher, value, { runner, deps: counted, skipQuota: true })
+        ).rejects.toMatchObject({ status: 400, code: "INVALID_INPUT" });
+      }
+    }
+    expect(looked).toBe(0);
+  });
+
   test("teacher with AI on is allowed", async () => {
     const ctx = await resolveAlterContext("demo", teacher, "season1", {
       runner: "chat",
