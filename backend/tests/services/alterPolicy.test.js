@@ -3,6 +3,7 @@ import {
   assertDmOptIn,
   assertScheduleOwnership,
   resolveAlterContext,
+  resolveMcpAccess,
 } from "../../src/alter/policy/access.js";
 
 const teacher = { _id: "teacher-1", userId: "teacher1", auth: "member" };
@@ -227,3 +228,35 @@ describe("resolveAlterContext schedule, event, and ownership", () => {
     expect(ctx.role).toBe("teacher");
   });
 });
+
+describe("resolveMcpAccess", () => {
+  const season = "64b000000000000000000009";
+  test("needs the academy MCP switch, but not an AI key or quota", async () => {
+    await expect(resolveMcpAccess("demo", teacher, season, chatDeps())).rejects.toMatchObject({ status: 403 });
+    const ctx = await resolveMcpAccess(
+      "demo",
+      teacher,
+      season,
+      chatDeps({ academy: { alterMcpEnabled: true, aiApiKey: "" } })
+    );
+    expect(ctx.role).toBe("teacher");
+    await expect(
+      resolveMcpAccess("demo", teacher, season, chatDeps({ academy: { alterMcpEnabled: true, isActivated: false } }))
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  test("keeps the chat checks: students, season AI, permission, and the season id shape", async () => {
+    const on = { academy: { alterMcpEnabled: true } };
+    await expect(
+      resolveMcpAccess("demo", student, season, chatDeps({ ...on, registration: { role: "student" } }))
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      resolveMcpAccess("demo", teacher, season, chatDeps({ ...on, seasonAi: { enabled: false } }))
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      resolveMcpAccess("demo", teacher, season, chatDeps({ ...on, seasonAi: { permission: { teacher: false } } }))
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(resolveMcpAccess("demo", teacher, "season1", chatDeps(on))).rejects.toMatchObject({ status: 400 });
+  });
+});
+

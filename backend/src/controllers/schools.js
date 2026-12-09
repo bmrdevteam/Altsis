@@ -317,6 +317,7 @@ export const find = async (req, res) => {
             emailNotifyEnabled: academy.emailNotifyEnabled === true,
             alterSchedulesEnabled: academy.alterSchedulesEnabled === true,
             alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,
+            alterMcpEnabled: academy.alterMcpEnabled === true,
           };
         }
       } catch (err) {

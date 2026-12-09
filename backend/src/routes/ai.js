@@ -10,6 +10,8 @@ import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
 import * as alterTurn from "./alterTurnHandler.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
+import * as alterAccessToken from "./alterAccessTokenHandlers.js";
+import { mcpMethodNotAllowed, runMcp } from "./alterMcpHandler.js";
 
 //=================================
 //             AI / Alter
@@ -21,6 +23,10 @@ router.post("/test", isOwAdmin, ai.testApiKey);
 
 // List available models (owner | admin)
 router.post("/models", isOwAdmin, ai.listModels);
+
+// 외부 AI 클라이언트(MCP). 세션이 아니라 개인 접근 토큰으로 인증하고, 학원 스위치와 접근은 핸들러가 매번 본다.
+router.post("/mcp", runMcp);
+router.all("/mcp", mcpMethodNotAllowed);
 
 // 아래 경로는 아카데미 Alter(AI + CTRL)가 꺼져 있으면 403이다.
 router.use(isLoggedIn, requireAcademyAlter);
@@ -97,6 +103,11 @@ router.post("/alter/skills", isLoggedIn, alterCustomSkill.create);
 router.put("/alter/skills/:id", isLoggedIn, alterCustomSkill.update);
 router.delete("/alter/skills/:id", isLoggedIn, alterCustomSkill.remove);
 router.post("/alter/skills/:id/promote", isLoggedIn, alterCustomSkill.promote);
+
+// 외부 AI 연결(MCP)용 개인 접근 토큰
+router.get("/alter/access-tokens", isLoggedIn, alterAccessToken.list);
+router.post("/alter/access-tokens", isLoggedIn, alterAccessToken.create);
+router.delete("/alter/access-tokens/:id", isLoggedIn, alterAccessToken.remove);
 router.get("/alter/audits", isLoggedIn, alterChat.getAlterAudits);
 router.post("/alter", isLoggedIn, alterTurn.runAlter);
 

@@ -14,6 +14,7 @@ import { AlterSchedule } from "../models/AlterSchedule.js";
 import { AlterMessage } from "../models/AlterMessage.js";
 import { AlterMemory } from "../models/AlterMemory.js";
 import { AlterCustomSkill } from "../models/AlterCustomSkill.js";
+import { AlterAccessToken } from "../models/AlterAccessToken.js";
 import { AltForm } from "../models/AltForm.js";
 import { AltFormDupCounter } from "../models/AltFormDupCounter.js";
 import { AltFormFavorite } from "../models/AltFormFavorite.js";
@@ -58,6 +59,7 @@ export {
   AlterMessage,
   AlterMemory,
   AlterCustomSkill,
+  AlterAccessToken,
   AlterSchedule,
   AltForm,
   AltFormDupCounter,

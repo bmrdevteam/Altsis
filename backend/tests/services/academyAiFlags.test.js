@@ -52,4 +52,17 @@ describe("academy AI flags", () => {
     applyAcademyAiFlags(pair, { webSearchEnabled: true, imageGenEnabled: false }, { owner: true });
     expect(pair).toMatchObject({ aiEnabled: false, webSearchEnabled: true, imageGenEnabled: false });
   });
+
+  test("only an owner turns the MCP server on, and that body does not flip AI", () => {
+    const academy = { aiEnabled: true, alterMcpEnabled: false, alterEventTriggersEnabled: false };
+    expect(applyAcademyAiFlags(academy, { alterMcpEnabled: true }, { owner: false }).status).toBe(403);
+    expect(
+      applyAcademyAiFlags(academy, { alterEventTriggersEnabled: true, alterMcpEnabled: true }, { owner: false }).status
+    ).toBe(403);
+    expect(academy.alterMcpEnabled).toBe(false);
+    applyAcademyAiFlags(academy, { alterMcpEnabled: true }, { owner: true });
+    expect(academy).toMatchObject({ aiEnabled: true, alterMcpEnabled: true });
+    applyAcademyAiFlags(academy, { alterMcpEnabled: "false" }, { owner: true });
+    expect(academy.alterMcpEnabled).toBe(true);
+  });
 });
