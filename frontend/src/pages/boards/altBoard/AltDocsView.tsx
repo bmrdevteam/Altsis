@@ -54,6 +54,8 @@ const useWideEnough = () => {
   return wide;
 };
 
+const LIST_COLLAPSED_KEY = "docsListCollapsed";
+
 const LEAVE_COMPOSE_MESSAGE =
   "저장하지 않은 내용은 사라집니다. 이 문서를 나갈까요?";
 
@@ -79,6 +81,15 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
 
   const isModernStyle = useTheme().designStyle === "modern";
   const wideEnough = useWideEnough();
+  const [listCollapsed, setListCollapsed] = useState(
+    () => localStorage.getItem(LIST_COLLAPSED_KEY) === "1"
+  );
+  const toggleListCollapsed = () => {
+    setListCollapsed((prev) => {
+      localStorage.setItem(LIST_COLLAPSED_KEY, prev ? "0" : "1");
+      return !prev;
+    });
+  };
   // 새 디자인: 왼쪽 목록을 남겨 두고 오른쪽에서 읽기·쓰기 (블로그 보기는 그대로)
   const splitMode = isModernStyle && wideEnough && contentViewMode !== "blog";
 
@@ -377,6 +388,8 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
           onNew={startNew}
           onImportMarkdown={importMarkdown}
           onSelect={openPost}
+          collapsed={listCollapsed}
+          onToggleCollapsed={toggleListCollapsed}
         />
         <input
           ref={mdFileInputRef}

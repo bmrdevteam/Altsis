@@ -9,12 +9,11 @@ import { TDocsViewCounts, TDocsViewFilter } from "./DocsListFilterBar";
 import { formatPermissionRead, formatShortDate } from "./docsFormat";
 import style from "./docsSplit.module.scss";
 
-const FILTER_CHIPS: { value: Exclude<TDocsViewFilter, "">; label: string }[] =
-  [
-    { value: "unread", label: "안 읽음" },
-    { value: "pinned", label: "공지" },
-    { value: "draft", label: "비공개" },
-  ];
+const FILTER_CHIPS: { value: Exclude<TDocsViewFilter, "">; label: string }[] = [
+  { value: "unread", label: "안 읽음" },
+  { value: "pinned", label: "공지" },
+  { value: "draft", label: "비공개" },
+];
 
 type Props = {
   posts: TPost[];
@@ -33,6 +32,9 @@ type Props = {
   onNew: () => void;
   onImportMarkdown: () => void;
   onSelect: (post: TPost) => void;
+  /** 목록 칸을 접어 본문을 넓게 볼 때 */
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
 };
 
 const DocsSidebar = ({
@@ -50,7 +52,40 @@ const DocsSidebar = ({
   onNew,
   onImportMarkdown,
   onSelect,
+  collapsed,
+  onToggleCollapsed,
 }: Props) => {
+  if (collapsed) {
+    return (
+      <aside className={style.rail} aria-label="문서 목록 (접힘)">
+        <button
+          type="button"
+          className={style.iconBtn}
+          title="문서 목록 펴기"
+          aria-label="문서 목록 펴기"
+          aria-expanded={false}
+          onClick={onToggleCollapsed}
+        >
+          <Svg type="chevronRight" width="18px" height="18px" />
+        </button>
+        <span className={style.railCount} title={`문서 ${totalCount}개`}>
+          {totalCount}
+        </span>
+        {canWrite && (
+          <button
+            type="button"
+            className={`${style.iconBtn} ${style.iconBtnPrimary}`}
+            title="새 문서"
+            aria-label="새 문서"
+            onClick={onNew}
+          >
+            <Svg type="plus" width="18px" height="18px" />
+          </button>
+        )}
+      </aside>
+    );
+  }
+
   const visibleChips = FILTER_CHIPS.filter(
     (chip) => counts[chip.value] > 0 || filter === chip.value
   );
@@ -58,9 +93,21 @@ const DocsSidebar = ({
   return (
     <aside className={style.sidebar} aria-label="문서 목록">
       <div className={style.sidebarHead}>
-        <h3 className={style.sidebarTitle}>
-          문서 <span className={style.sidebarCount}>{totalCount}</span>
-        </h3>
+        <div className={style.sidebarTitleWrap}>
+          <button
+            type="button"
+            className={style.collapseBtn}
+            title="문서 목록 접기"
+            aria-label="문서 목록 접기"
+            aria-expanded
+            onClick={onToggleCollapsed}
+          >
+            <Svg type="chevronLeft" width="18px" height="18px" />
+          </button>
+          <h3 className={style.sidebarTitle}>
+            문서 <span className={style.sidebarCount}>{totalCount}</span>
+          </h3>
+        </div>
         {canWrite && (
           <div className={style.sidebarActions}>
             <button
@@ -158,7 +205,9 @@ const DocsSidebar = ({
                 <span className={style.itemTitle}>
                   {post.title || "제목 없음"}
                   {post.isPinned && <span className={style.tagPin}>공지</span>}
-                  {post.isDraft && <span className={style.tagDraft}>비공개</span>}
+                  {post.isDraft && (
+                    <span className={style.tagDraft}>비공개</span>
+                  )}
                 </span>
                 <span className={style.itemMeta}>
                   {selected && editing

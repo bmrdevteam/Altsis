@@ -69,6 +69,73 @@
   min-height: 34px;
 }
 
+.sidebarTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+}
+
+.collapseBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+
+  svg {
+    fill: var(--accent-3);
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+
+    svg {
+      fill: var(--accent-1);
+    }
+  }
+}
+
+/* 접힌 목록 칸: 펴기 · 개수 · 새 문서만 남긴 좁은 띠 */
+.rail {
+  position: sticky;
+  top: 8px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.railCount {
+  min-width: 26px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--background-color-2);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--accent-4);
+}
+
+.iconBtnPrimary {
+  border-color: var(--accent-1);
+  background: var(--accent-1);
+
+  svg {
+    fill: var(--background-color);
+  }
+
+  &:hover {
+    background: var(--accent-1);
+    opacity: 0.9;
+  }
+}
+
 .sidebarTitle {
   margin: 0;
   font-size: 16px;
@@ -192,6 +259,9 @@
   gap: 2px;
   max-height: calc(100vh - 220px);
   overflow-y: auto;
+  /* 스크롤 칸이 선택 카드의 테두리·그림자를 자르지 않게 여유를 둔다 */
+  margin: -4px;
+  padding: 4px 4px 8px;
   transition: opacity 0.15s;
 }
 
@@ -222,15 +292,16 @@
 .itemOn,
 .itemOn:hover {
   background: var(--card-bg);
-  box-shadow: 0 0 0 1px var(--border-default-color),
+  box-shadow:
+    0 0 0 1px var(--border-default-color),
     0 2px 8px rgba(0, 0, 0, 0.04);
 
   &::before {
     content: "";
     position: absolute;
-    left: 0;
-    top: 10px;
-    bottom: 10px;
+    left: 4px;
+    top: 12px;
+    bottom: 12px;
     width: 3px;
     border-radius: 3px;
     background: var(--primary-color);
