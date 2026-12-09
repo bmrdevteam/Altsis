@@ -114,6 +114,25 @@ describe("제안 → 확인 → 실행", () => {
     expect(audits.map((entry) => entry.decision)).toEqual(["propose", "cancel"]);
   });
 
+  it("카드를 만든 뒤 학기가 닫혔으면 저장하지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_closed_season" });
+    const denied = await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_closed_season", payload: { input: { title: "a" } } } },
+      {
+        resolveAccess: async () => ({
+          school: { _id: "school-1" },
+          season: { _id: "s", isActivated: false },
+          registration: { role: "teacher" },
+          academy: {},
+        }),
+      }
+    );
+    expect(denied).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect(denied.message).toContain("지난 학기");
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it("확인 시점에 권한이 없어졌으면 저장하지 않는다", async () => {
     const commit = jest.fn(async () => ({ summary: "x" }));
     defineTool({ ...writeSpec(commit), name: "test_write_revoked" });

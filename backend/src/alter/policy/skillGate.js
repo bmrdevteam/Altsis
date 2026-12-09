@@ -72,9 +72,18 @@ export const flagsFromAcademy = (academy = {}) => ({
   alterStudentModeEnabled: academy?.alterStudentModeEnabled === true,
 });
 
+/**
+ * 학원 플래그에 학기 상태를 더한다. 지난 학기(isActivated가 false)는 읽기만 한다(사용자 결정 2026-12-09).
+ * 학기를 모르면 막지 않는다.
+ */
+export const flagsForTurn = (academy = {}, season = null) => ({
+  ...flagsFromAcademy(academy),
+  seasonActive: season?.isActivated !== false,
+});
+
 export const buildSkillGate = (ctx = {}, skill = null) => ({
   actor: actorFromAlterCtx(ctx),
-  flags: flagsFromAcademy(ctx.academy),
+  flags: flagsForTurn(ctx.academy, ctx.season),
   chip: skill
     ? {
         id: skill.id,
@@ -114,6 +123,13 @@ export const evaluateSkillAccess = ({
   // 학생의 저장은 학원 소유자가 학생 모드를 켰을 때만.
   if (actor?.student && meta.kind === "write" && flags?.alterStudentModeEnabled !== true) {
     return deny("STUDENT_DENIED", "이 기능은 학생 계정에서 사용할 수 없습니다.", "none");
+  }
+  if (meta.kind === "write" && flags?.seasonActive === false) {
+    return deny(
+      "SEASON_READ_ONLY",
+      "지난 학기에서는 Alter가 조회만 합니다. 저장·수정은 이번 학기를 고른 뒤 해 주세요.",
+      "none"
+    );
   }
   for (const flag of meta.requiredFlags) {
     if (flags?.[flag] !== true) {
