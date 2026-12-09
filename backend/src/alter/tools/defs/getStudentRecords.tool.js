@@ -33,7 +33,7 @@ export default defineTool({
   include: chatTools,
   untrustedOutput: true,
   promptHints: [
-    "학생 이름을 대고 상담·활동 같은 기록을 물으면 get_my_students 없이 get_student_records를 바로 부르세요. 이름이 여럿 맞으면 고르게 하고 grade·group으로 다시 부르세요.",
+    "학생 이름을 대고 상담·활동 같은 기록을 물으면 명단 확인 없이 get_student_records를 먼저 부르세요. 이름이 여럿 맞으면 고르게 하고 grade·group으로 다시 부르세요.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
