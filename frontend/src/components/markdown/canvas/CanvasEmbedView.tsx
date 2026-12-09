@@ -19,17 +19,19 @@ import EmbedFullscreenOverlay from "./EmbedFullscreenOverlay";
 import { canvasFullscreenPanes } from "./canvasFullscreenPanes";
 import {
   CANVAS_EDITING_MIN_HEIGHT,
-  CANVAS_ERROR_MESSAGE,
   CANVAS_HEIGHT_PRESETS,
   CANVAS_IFRAME_SANDBOX,
   CANVAS_MIN_HEIGHT,
   effectiveCanvasHeight,
   injectCanvasErrorReporter,
   normalizeEmbedCodeAttrs,
+  parseCanvasReport,
+  type CanvasReportLevel,
   srcDocFromCodeAttrs,
   type HtmlEmbedAttrs,
 } from "./canvasModel";
 import {
+  ConsoleIcon,
   CopyIcon,
   DeleteIcon,
   EditIcon,
@@ -43,6 +45,17 @@ import {
 export const EMBED_STOP_ATTR = "data-embed-stop";
 
 const MAX_ERRORS = 50;
+const MAX_LOGS = 200;
+
+type ConsoleEntry = { id: number; level: CanvasReportLevel; text: string; count: number };
+
+const LEVEL_LABEL: Record<CanvasReportLevel, string> = {
+  log: "로그",
+  info: "정보",
+  warn: "경고",
+  error: "오류",
+  debug: "디버그",
+};
 const KEY_STEP = 20;
 const KEY_STEP_LARGE = 100;
 
@@ -99,6 +112,11 @@ const CanvasEmbedView = ({
   const [autoRun, setAutoRun] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
   const [errorsDismissed, setErrorsDismissed] = useState(false);
+  const [logs, setLogs] = useState<ConsoleEntry[]>([]);
+  const [consoleOpen, setConsoleOpen] = useState(false);
+  const logIdRef = useRef(0);
+  const consoleListRef = useRef<HTMLDivElement>(null);
+  const stickToBottomRef = useRef(true);
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const [heightDraft, setHeightDraft] = useState<string | null>(null);
 
@@ -196,22 +214,40 @@ const CanvasEmbedView = ({
   useEffect(() => {
     setErrors([]);
     setErrorsDismissed(false);
+    setLogs([]);
+    stickToBottomRef.current = true;
   }, [frameSrcDoc, runNonce]);
 
   useEffect(() => {
     if (!editable || !isCode) return undefined;
     const onMessage = (e: MessageEvent) => {
       if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
-      const data = e.data as { type?: string; message?: unknown; line?: unknown };
-      if (!data || data.type !== CANVAS_ERROR_MESSAGE) return;
-      const line = Number(data.line) > 0 ? ` · ${Number(data.line)}번째 줄` : "";
-      const message = `${String(data.message ?? "알 수 없는 오류").slice(0, 300)}${line}`;
-      setErrors((prev) => [...prev, message].slice(-MAX_ERRORS));
-      setErrorsDismissed(false);
+      const report = parseCanvasReport(e.data);
+      if (!report) return;
+      setLogs((prev) => {
+        // 같은 내용이 이어서 찍히면 한 줄로 묶고 횟수만 센다.
+        const last = prev[prev.length - 1];
+        if (last && last.level === report.level && last.text === report.text) {
+          return [...prev.slice(0, -1), { ...last, count: last.count + 1 }];
+        }
+        logIdRef.current += 1;
+        const entry = { id: logIdRef.current, level: report.level, text: report.text, count: 1 };
+        return [...prev, entry].slice(-MAX_LOGS);
+      });
+      if (report.kind === "error") {
+        setErrors((prev) => [...prev, report.text.slice(0, 300)].slice(-MAX_ERRORS));
+        setErrorsDismissed(false);
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [editable, isCode]);
+
+  // 맨 아래를 보고 있을 때만 새 출력을 따라 내려간다.
+  useEffect(() => {
+    const list = consoleListRef.current;
+    if (list && stickToBottomRef.current) list.scrollTop = list.scrollHeight;
+  }, [logs, consoleOpen]);
 
   // ── 전체화면 ────────────────────────────────────────────────
   useLayoutEffect(() => {
@@ -392,6 +428,9 @@ const CanvasEmbedView = ({
   const stop = { [EMBED_STOP_ATTR]: "" };
   const lastError = errors[errors.length - 1];
   const showErrors = errors.length > 0 && !errorsDismissed;
+  const logCount = logs.reduce((sum, entry) => sum + entry.count, 0);
+  const hasLogErrors = logs.some((entry) => entry.level === "error");
+  const showConsoleButton = editable && isCode;
 
   const frame = (
     <div ref={frameRef} className={frameClass} style={frameStyle}>
@@ -417,6 +456,23 @@ const CanvasEmbedView = ({
                   onClick={() => setEditing(!editing)}
                 >
                   <EditIcon />
+                </ToolbarButton>
+                <ToolbarButton
+                  label={`콘솔 ${consoleOpen ? "닫기" : "열기"}${logCount ? ` (${logCount}개)` : ""}`}
+                  on={consoleOpen}
+                  aria-pressed={consoleOpen}
+                  aria-expanded={consoleOpen}
+                  onClick={() => setConsoleOpen((v) => !v)}
+                >
+                  <ConsoleIcon />
+                  {logCount > 0 && (
+                    <span
+                      className={`embed-toolbar-badge${hasLogErrors ? " is-error" : ""}`}
+                      aria-hidden="true"
+                    >
+                      {logCount > 99 ? "99+" : logCount}
+                    </span>
+                  )}
                 </ToolbarButton>
                 {editing && (
                   <ToolbarButton
@@ -538,6 +594,15 @@ const CanvasEmbedView = ({
               실행 오류: {lastError}
               {errors.length > 1 ? ` (외 ${errors.length - 1}개)` : ""}
             </span>
+            {!consoleOpen && (
+              <button
+                type="button"
+                className="embed-error-more"
+                onClick={() => setConsoleOpen(true)}
+              >
+                콘솔에서 보기
+              </button>
+            )}
             <button
               type="button"
               className="embed-error-close"
@@ -547,6 +612,61 @@ const CanvasEmbedView = ({
             >
               ×
             </button>
+          </div>
+        )}
+
+        {showConsoleButton && consoleOpen && (
+          <div className="embed-console">
+            <div className="embed-console-head">
+              <span className="embed-console-title">콘솔</span>
+              <span className="embed-console-hint">console.log 출력과 오류 · 다시 실행하면 비워집니다</span>
+              <button
+                type="button"
+                className="embed-console-btn"
+                onClick={() => setLogs([])}
+                disabled={logs.length === 0}
+              >
+                지우기
+              </button>
+              <button
+                type="button"
+                className="embed-console-btn"
+                aria-label="콘솔 닫기"
+                title="콘솔 닫기"
+                onClick={() => setConsoleOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div
+              ref={consoleListRef}
+              className="embed-console-list"
+              role="log"
+              aria-label="콘솔 출력"
+              tabIndex={0}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
+              }}
+            >
+              {logs.length === 0 ? (
+                <div className="embed-console-empty">
+                  아직 출력이 없습니다. 코드에서 console.log(…)를 쓰면 여기에 보입니다.
+                </div>
+              ) : (
+                logs.map((entry) => (
+                  <div key={entry.id} className={`embed-console-row is-${entry.level}`}>
+                    <span className="embed-console-level">{LEVEL_LABEL[entry.level]}</span>
+                    <span className="embed-console-text">{entry.text}</span>
+                    {entry.count > 1 && (
+                      <span className="embed-console-count" title={`${entry.count}번 반복`}>
+                        {entry.count}
+                      </span>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         )}
       </div>

@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { HtmlEmbed } from "../extensions/htmlEmbed";
-import { CANVAS_EDITING_MIN_HEIGHT } from "./canvasModel";
+import { CANVAS_EDITING_MIN_HEIGHT, CANVAS_ERROR_MESSAGE } from "./canvasModel";
 
 // CodeMirror는 ESM 전용이라 jest(CRA)에서 불러올 수 없다. 이 테스트는 노드 뷰 동작을
 // 보는 것이므로 같은 props를 받는 textarea로 바꾼다.
@@ -223,5 +223,61 @@ describe("CanvasEmbedView", () => {
     const srcdoc = document.querySelector(".embed-canvas-iframe")!.getAttribute("srcdoc")!;
     expect(srcdoc).toContain("altsis-canvas-error");
     expect(String(embeds(editor)[0].html)).not.toContain("altsis-canvas-error");
+  });
+
+  test("콘솔: 미리보기 출력이 쌓이고, 같은 줄은 묶이며, 오류는 오류 줄에도 뜬다", async () => {
+    await mount();
+    const iframe = document.querySelector<HTMLIFrameElement>(".embed-canvas-iframe")!;
+    const send = async (data: Record<string, unknown>) => {
+      await act(async () => {
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data: { type: CANVAS_ERROR_MESSAGE, ...data },
+            source: iframe.contentWindow,
+          })
+        );
+      });
+    };
+    // 다른 창에서 온 메시지는 무시한다
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: CANVAS_ERROR_MESSAGE, kind: "console", level: "log", message: "가짜" },
+        })
+      );
+    });
+
+    await send({ kind: "console", level: "log", message: "점수 3" });
+    await send({ kind: "console", level: "log", message: "점수 3" });
+    await send({ kind: "console", level: "warn", message: "조심" });
+    expect(document.querySelector(".embed-error-bar")).toBeNull();
+    expect(document.querySelector(".embed-toolbar-badge")?.textContent).toBe("3");
+
+    await send({ kind: "error", level: "error", message: "x is not defined", line: 8 });
+    expect(document.querySelector(".embed-error-text")?.textContent).toContain(
+      "x is not defined · 8번째 줄"
+    );
+
+    const moreBtn = Array.from(document.querySelectorAll(".embed-error-more")).find(
+      (el) => el.textContent === "콘솔에서 보기"
+    );
+    await click(moreBtn!);
+    const rows = Array.from(document.querySelectorAll(".embed-console-row")).map((row) => ({
+      level: row.className.replace("embed-console-row is-", ""),
+      text: row.querySelector(".embed-console-text")?.textContent,
+      count: row.querySelector(".embed-console-count")?.textContent ?? "1",
+    }));
+    expect(rows).toEqual([
+      { level: "log", text: "점수 3", count: "2" },
+      { level: "warn", text: "조심", count: "1" },
+      { level: "error", text: "x is not defined · 8번째 줄", count: "1" },
+    ]);
+
+    const clearBtn = Array.from(document.querySelectorAll(".embed-console-btn")).find(
+      (el) => el.textContent === "지우기"
+    );
+    await click(clearBtn!);
+    expect(document.querySelectorAll(".embed-console-row")).toHaveLength(0);
+    expect(document.querySelector(".embed-toolbar-badge")).toBeNull();
   });
 });

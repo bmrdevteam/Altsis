@@ -2365,6 +2365,187 @@
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   }
 
+  .embed-error-more {
+    flex-shrink: 0;
+    height: 22px;
+    padding: 0 8px;
+    font-size: 12px;
+    color: inherit;
+    background: none;
+    border: 1px solid var(--status-error-border);
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--status-error-border);
+    }
+  }
+
+  // 콘솔 출력 개수 표시 (툴바 콘솔 버튼 오른쪽 위)
+  .embed-toolbar-badge {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    color: var(--btn-text-color-1);
+    background: var(--accent-3);
+    border-radius: 8px;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+
+    &.is-error {
+      color: var(--background-color);
+      background: var(--status-error);
+    }
+  }
+
+  // 콘솔: 툴바 아래, 본문 위 (높이 손잡이·편집 격자와 겹치지 않게 머리 영역에 둔다)
+  .embed-console {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--border-default-color);
+    background: var(--background-color);
+  }
+
+  .embed-console-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px 3px 12px;
+    font-size: 11px;
+    color: var(--accent-3);
+    background: var(--component-color);
+    border-bottom: 1px solid var(--border-default-color);
+  }
+
+  .embed-console-title {
+    font-weight: 700;
+    color: var(--accent-1);
+  }
+
+  .embed-console-hint {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .embed-console-btn {
+    flex-shrink: 0;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 1;
+    color: var(--accent-2);
+    background: none;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--background-hover-color);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  .embed-console-list {
+    height: 140px;
+    overflow: auto;
+    resize: vertical;
+    min-height: 60px;
+    max-height: 60vh;
+    font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    // 앱 전역 글꼴 규칙(div, span)을 다시 덮는다
+    div,
+    span {
+      font-family: inherit;
+    }
+  }
+
+  .embed-console-empty {
+    padding: 10px 12px;
+    color: var(--accent-3);
+  }
+
+  .embed-console-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 2px 10px 2px 12px;
+    color: var(--accent-1);
+    border-bottom: 1px solid var(--background-hover-color);
+
+    &.is-info {
+      color: var(--status-info);
+    }
+
+    &.is-debug {
+      color: var(--accent-3);
+    }
+
+    &.is-warn {
+      color: var(--status-warning);
+      background: var(--status-warning-bg);
+    }
+
+    &.is-error {
+      color: var(--status-error);
+      background: var(--status-error-bg);
+    }
+  }
+
+  .embed-console-level {
+    flex-shrink: 0;
+    width: 3.2em;
+    font-size: 10px;
+    line-height: 18px;
+    opacity: 0.75;
+  }
+
+  .embed-console-text {
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .embed-console-count {
+    flex-shrink: 0;
+    min-width: 18px;
+    padding: 0 5px;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    color: var(--background-color);
+    background: var(--accent-3);
+    border-radius: 8px;
+  }
+
   .embed-error-close {
     flex-shrink: 0;
     width: 22px;

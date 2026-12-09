@@ -11,6 +11,8 @@ import {
   effectiveCanvasHeight,
   injectCanvasErrorReporter,
   CANVAS_ERROR_MESSAGE,
+  CANVAS_MAX_REPORTS,
+  parseCanvasReport,
   emptyCanvasPayload,
   flattenCanvasToHtml,
   isCompleteHtmlDocument,
@@ -429,5 +431,107 @@ describe("injectCanvasErrorReporter", () => {
     const out = injectCanvasErrorReporter("<p>hi</p>");
     expect(out.endsWith("<p>hi</p>")).toBe(true);
     expect(out.startsWith("<script>")).toBe(true);
+  });
+});
+
+/** 끼워 넣은 스크립트 본문을 가짜 parent·console·window로 실행한다. */
+function runReporter() {
+  const out = injectCanvasErrorReporter("<p></p>");
+  const body = out.slice("<script>".length, out.indexOf("</script>"));
+  const posted: Record<string, unknown>[] = [];
+  const original = jest.fn();
+  const fakeConsole: Record<string, unknown> = {
+    log: original,
+    info: original,
+    warn: original,
+    error: original,
+    debug: original,
+  };
+  const listeners: Record<string, (e: unknown) => void> = {};
+  const fakeWindow = {
+    addEventListener: (name: string, fn: (e: unknown) => void) => {
+      listeners[name] = fn;
+    },
+  };
+  const fakeParent = { postMessage: (d: Record<string, unknown>) => posted.push(d) };
+  // eslint-disable-next-line no-new-func
+  new Function("parent", "console", "window", body)(fakeParent, fakeConsole, fakeWindow);
+  return { posted, console: fakeConsole as Record<string, (...a: unknown[]) => void>, original, listeners };
+}
+
+describe("미리보기 보고 스크립트", () => {
+  it("console 출력을 글자로 바꿔 보내고 원래 console도 부른다", () => {
+    const r = runReporter();
+    r.console.log("점수", 3, { a: [1] }, undefined, null);
+    r.console.warn(new Error("앗"));
+    expect(r.posted).toEqual([
+      { type: CANVAS_ERROR_MESSAGE, kind: "console", level: "log", message: '점수 3 {"a":[1]} undefined null' },
+      { type: CANVAS_ERROR_MESSAGE, kind: "console", level: "warn", message: "Error: 앗" },
+    ]);
+    expect(r.original).toHaveBeenCalledTimes(2);
+  });
+
+  it("순환 참조 객체도 멈추지 않고 보낸다", () => {
+    const r = runReporter();
+    const loop: Record<string, unknown> = {};
+    loop.self = loop;
+    r.console.log(loop);
+    expect(r.posted[0].message).toBe("[object Object]");
+  });
+
+  it("잡히지 않은 오류는 kind error와 줄 번호로 보낸다", () => {
+    const r = runReporter();
+    r.listeners.error({ message: "x is not defined", lineno: 8 });
+    expect(r.posted[0]).toEqual({
+      type: CANVAS_ERROR_MESSAGE,
+      kind: "error",
+      level: "error",
+      message: "x is not defined",
+      line: 8,
+    });
+  });
+
+  it(`한 번 실행에 ${CANVAS_MAX_REPORTS}개까지만 보내고, 넘치면 안내를 한 번 보낸다`, () => {
+    const r = runReporter();
+    for (let i = 0; i < CANVAS_MAX_REPORTS + 50; i += 1) r.console.log(i);
+    expect(r.posted).toHaveLength(CANVAS_MAX_REPORTS + 1);
+    expect(r.posted[CANVAS_MAX_REPORTS]).toMatchObject({ level: "warn" });
+    expect(String(r.posted[CANVAS_MAX_REPORTS].message)).toContain("너무 많아");
+  });
+});
+
+describe("parseCanvasReport", () => {
+  it("다른 메시지는 무시한다", () => {
+    expect(parseCanvasReport(null)).toBeNull();
+    expect(parseCanvasReport("hi")).toBeNull();
+    expect(parseCanvasReport({ type: "other", message: "x" })).toBeNull();
+  });
+
+  it("console 출력은 그대로, 오류는 줄 번호를 붙인다", () => {
+    expect(
+      parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, kind: "console", level: "info", message: "안녕" })
+    ).toEqual({ kind: "console", level: "info", text: "안녕" });
+    expect(
+      parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, kind: "error", level: "error", message: "boom", line: 3 })
+    ).toEqual({ kind: "error", level: "error", text: "boom · 3번째 줄" });
+  });
+
+  it("kind가 없는 예전 형식은 오류로 본다", () => {
+    expect(parseCanvasReport({ type: CANVAS_ERROR_MESSAGE, message: "boom" })).toEqual({
+      kind: "error",
+      level: "error",
+      text: "boom",
+    });
+  });
+
+  it("모르는 level은 error로, 너무 긴 글은 자른다", () => {
+    const r = parseCanvasReport({
+      type: CANVAS_ERROR_MESSAGE,
+      kind: "console",
+      level: "trace",
+      message: "a".repeat(5000),
+    })!;
+    expect(r.level).toBe("error");
+    expect(r.text.length).toBe(2001);
   });
 });

@@ -480,10 +480,41 @@ export function flattenCanvasToHtml(payload: CanvasPayload): string {
 export const CANVAS_ERROR_MESSAGE = "altsis-canvas-error";
 
 /**
- * 오류를 부모 창으로 보내는 스크립트. 사용자 스크립트보다 먼저 실행돼야 하고,
- * 줄 번호가 밀리지 않도록 줄바꿈 없이 한 줄로 끼운다.
+ * 미리보기의 오류·console 출력을 부모 창으로 보내는 스크립트. 사용자 스크립트보다 먼저
+ * 실행돼야 하고, 줄 번호가 밀리지 않도록 줄바꿈 없이 한 줄로 끼운다.
+ * 무한 반복 출력으로 부모가 멈추지 않게 한 번 실행에 CANVAS_MAX_REPORTS개까지만 보낸다.
  */
-const CANVAS_ERROR_REPORTER = `<script>(function(){var s=function(m,l){try{parent.postMessage({type:"${CANVAS_ERROR_MESSAGE}",message:String(m),line:l||0},"*")}catch(_){}};window.addEventListener("error",function(e){s(e.message||"스크립트 오류",e.lineno)});window.addEventListener("unhandledrejection",function(e){var r=e.reason;s("처리되지 않은 Promise 오류: "+(r&&r.message?r.message:r))})})();</script>`;
+export const CANVAS_MAX_REPORTS = 500;
+
+const CANVAS_ERROR_REPORTER = `<script>(function(){var n=0,M=${CANVAS_MAX_REPORTS};var P=function(d){n++;if(n>M+1)return;if(n===M+1)d={kind:"console",level:"warn",message:"출력이 너무 많아 이후는 표시하지 않습니다."};d.type="${CANVAS_ERROR_MESSAGE}";try{parent.postMessage(d,"*")}catch(_){}};var f=function(v){if(typeof v==="string")return v;if(v instanceof Error)return v.name+": "+v.message;if(typeof v==="function")return "ƒ "+(v.name||"(익명)")+"()";if(typeof v==="undefined")return "undefined";try{var j=JSON.stringify(v);if(j!==undefined)return j}catch(_){}return String(v)};["log","info","warn","error","debug"].forEach(function(l){var o=console[l];console[l]=function(){var a=[];for(var i=0;i<arguments.length;i++)a.push(f(arguments[i]));P({kind:"console",level:l,message:a.join(" ")});if(o)return o.apply(console,arguments)}});window.addEventListener("error",function(e){P({kind:"error",level:"error",message:String(e.message||"스크립트 오류"),line:e.lineno||0})});window.addEventListener("unhandledrejection",function(e){var r=e.reason;P({kind:"error",level:"error",message:"처리되지 않은 Promise 오류: "+(r&&r.message?r.message:f(r))})})})();</script>`;
+
+export type CanvasReportLevel = "log" | "info" | "warn" | "error" | "debug";
+
+export interface CanvasReport {
+  /** error: 잡히지 않은 오류(오류 줄에도 표시), console: console.* 출력 */
+  kind: "error" | "console";
+  level: CanvasReportLevel;
+  /** 줄 번호가 있으면 붙인 표시용 문구 */
+  text: string;
+}
+
+const REPORT_LEVELS: CanvasReportLevel[] = ["log", "info", "warn", "error", "debug"];
+const MAX_REPORT_TEXT = 2000;
+
+/** 미리보기 iframe이 보낸 메시지를 표시용 값으로 바꾼다. 형식이 다르면 null. */
+export function parseCanvasReport(data: unknown): CanvasReport | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as { type?: unknown; kind?: unknown; level?: unknown; message?: unknown; line?: unknown };
+  if (d.type !== CANVAS_ERROR_MESSAGE) return null;
+  const kind = d.kind === "console" ? "console" : "error";
+  const level = REPORT_LEVELS.includes(d.level as CanvasReportLevel)
+    ? (d.level as CanvasReportLevel)
+    : "error";
+  const raw = d.message == null ? (kind === "error" ? "알 수 없는 오류" : "") : String(d.message);
+  const body = raw.length > MAX_REPORT_TEXT ? `${raw.slice(0, MAX_REPORT_TEXT)}…` : raw;
+  const line = Number(d.line) > 0 ? ` · ${Number(d.line)}번째 줄` : "";
+  return { kind, level, text: `${body}${line}` };
+}
 
 /**
  * 편집 중 미리보기용 srcdoc에 오류 보고 스크립트를 끼운다. 저장값에는 넣지 않는다.

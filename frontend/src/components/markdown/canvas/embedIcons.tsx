@@ -51,3 +51,9 @@ export const DeleteIcon = ({ size = 14 }: IconProps) => (
     <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9zm7.5-5l-1-1h-5l-1 1H5v2h14V4h-3.5z" />
   </svg>
 );
+
+export const ConsoleIcon = ({ size = 14 }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zM6.3 10.7l1.4-1.4L11.4 13l-3.7 3.7-1.4-1.4L8.6 13l-2.3-2.3zM12 15h6v2h-6v-2z" />
+  </svg>
+);
