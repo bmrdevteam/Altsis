@@ -3,7 +3,7 @@
  * 결과에서 응답자 이름을 지운다. HTTP 핸들러는 토큰·출처·횟수·접근을 본다.
  */
 import { handleMcpMessage, listMcpTools, MCP_TOOL_NAMES, redactForMcp } from "../../src/alter/mcp/server.js";
-import { createMcpHandler, MCP_REQUESTS_PER_MINUTE, resetMcpSlots } from "../../src/routes/alterMcpHandler.js";
+import { createMcpHandler, MCP_IP_REQUESTS_PER_MINUTE, MCP_REQUESTS_PER_MINUTE, resetMcpSlots } from "../../src/routes/alterMcpHandler.js";
 
 const call = (method, params, id = 1) => ({ jsonrpc: "2.0", id, method, params });
 const teacherCtx = {
@@ -131,6 +131,7 @@ describe("MCP HTTP handler", () => {
     });
     const res = response();
     await denied(request(call("tools/list")), res);
+    expect(res.statusCode).toBe(403);
     expect(res.body.error).toBeTruthy();
     expect(res.body.id).toBe(1);
   });
@@ -144,6 +145,10 @@ describe("MCP HTTP handler", () => {
     const note = response();
     await handler(request({ jsonrpc: "2.0", method: "notifications/initialized" }), note);
     expect(note.statusCode).toBe(202);
+    const silentCall = response();
+    await handler(request({ jsonrpc: "2.0", method: "tools/call", params: { name: "search_product_guide" } }), silentCall);
+    expect(silentCall.statusCode).toBe(202);
+    expect(audits).toHaveLength(1);
   });
 
   test("limits requests per token per minute", async () => {
@@ -153,5 +158,17 @@ describe("MCP HTTP handler", () => {
       await handler(request(call("ping", {}, i)), last);
     }
     expect(last.statusCode).toBe(429);
+  });
+
+  test("limits requests per address before the token is checked", async () => {
+    let last;
+    for (let i = 0; i <= MCP_IP_REQUESTS_PER_MINUTE; i += 1) {
+      last = response();
+      await handler({ ...request(call("ping", {}, i), { authorization: "Bearer wrong" }), ip: "203.0.113.9" }, last);
+    }
+    expect(last.statusCode).toBe(429);
+    const other = response();
+    await handler({ ...request(call("ping")), ip: "203.0.113.10" }, other);
+    expect(other.body.result).toEqual({});
   });
 });

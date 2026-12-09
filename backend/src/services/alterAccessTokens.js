@@ -104,9 +104,12 @@ export const deleteUserAccessTokens = (academyId, userId) =>
  * Bearer 토큰으로 사람과 학기를 찾는다. 없거나 끈·만료된 토큰, 지운 계정은 null.
  * 권한은 여기서 보지 않는다. 부르는 쪽이 resolveMcpAccess로 매번 다시 본다.
  */
+/** 연결된 학원 DB만(객체 기본 속성 이름과 루트 DB는 학원이 아니다). */
+const knownAcademy = (id) => id !== "root" && Object.prototype.hasOwnProperty.call(conn, id);
+
 export const authenticateAccessToken = async (raw, { now = new Date() } = {}) => {
   const parsed = parseAccessToken(raw);
-  if (!parsed || !conn[parsed.academyId]) return null;
+  if (!parsed || !knownAcademy(parsed.academyId)) return null;
   const { academyId } = parsed;
   const doc = await AlterAccessToken(academyId)
     .findOne({ tokenHash: hashToken(parsed.token), revokedAt: null, expiresAt: { $gt: now } })

@@ -15,10 +15,12 @@ import { recordAlterAudit } from "../services/alterAudit.js";
 
 const WINDOW_MS = 60 * 1000;
 export const MCP_REQUESTS_PER_MINUTE = 60;
+/** 인증 전, 접속 주소마다 1분에 받는 요청 수(여러 사람이 한 주소를 쓸 수 있어 넉넉히). */
+export const MCP_IP_REQUESTS_PER_MINUTE = 300;
 const hits = new Map();
 
-/** 토큰마다 1분에 60번. 프로세스 메모리라 여러 서버면 서버마다 센다. */
-export const takeMcpSlot = (key, now = Date.now()) => {
+/** 키마다 1분에 limit번(기본: 토큰마다 60번). 프로세스 메모리라 여러 서버면 서버마다 센다. */
+export const takeMcpSlot = (key, now = Date.now(), limit = MCP_REQUESTS_PER_MINUTE) => {
   const row = hits.get(key);
   if (!row || now - row.start >= WINDOW_MS) {
     hits.set(key, { start: now, count: 1 });
@@ -28,7 +30,7 @@ export const takeMcpSlot = (key, now = Date.now()) => {
     return true;
   }
   row.count += 1;
-  return row.count <= MCP_REQUESTS_PER_MINUTE;
+  return row.count <= limit;
 };
 export const resetMcpSlots = () => hits.clear();
 
@@ -42,6 +44,19 @@ const originAllowed = (req) => {
   if (!origin) return true;
   const allowed = String(process.env.URL || "").trim().replace(/\/$/, "");
   return Boolean(allowed) && origin === allowed;
+};
+
+const tooMany = (res, id) =>
+  res.status(429).set("Retry-After", "60").send({
+    jsonrpc: "2.0",
+    id,
+    error: { code: -32002, message: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." },
+  });
+
+/** 접근 거절·한도는 그 HTTP 상태로, 내부 오류는 500, 나머지는 200 본문의 JSON-RPC 오류로. */
+const httpStatusFor = (status) => {
+  if ([401, 403, 429].includes(status)) return status;
+  return status >= 500 ? 500 : 200;
 };
 
 const unauthorized = (res) =>
@@ -58,15 +73,12 @@ export const createMcpHandler = (deps = {}) => {
     if (!originAllowed(req)) return res.status(403).send({ message: "허용되지 않은 출처입니다." });
     const message = req.body;
     try {
+      if (!takeMcpSlot(`ip:${req.ip || ""}`, Date.now(), MCP_IP_REQUESTS_PER_MINUTE)) {
+        return tooMany(res, message?.id ?? null);
+      }
       const auth = await authenticate(bearer(req));
       if (!auth) return unauthorized(res);
-      if (!takeMcpSlot(auth.tokenId)) {
-        return res.status(429).set("Retry-After", "60").send({
-          jsonrpc: "2.0",
-          id: message?.id ?? null,
-          error: { code: -32002, message: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." },
-        });
-      }
+      if (!takeMcpSlot(`token:${auth.tokenId}`)) return tooMany(res, message?.id ?? null);
       const access = await resolveAccess(auth.academyId, auth.user, auth.seasonId);
       const loadContext = async () => {
         // AI 키는 도구 맥락에 넣지 않는다.
@@ -87,7 +99,8 @@ export const createMcpHandler = (deps = {}) => {
         };
       };
       const reply = await handleMcpMessage(message, { loadContext });
-      if (message?.method === "tools/call") {
+      // 알림(id 없음)으로 온 호출은 실행하지 않으므로 감사에도 남기지 않는다.
+      if (reply && message?.method === "tools/call") {
         await audit({
           academyId: auth.academyId,
           userId: String(auth.user._id),
@@ -103,7 +116,7 @@ export const createMcpHandler = (deps = {}) => {
     } catch (err) {
       const pub = toPublicAlterError(err);
       if (pub.status >= 500) logger.error(`mcp: ${err?.message || err}`);
-      return res.status(pub.status === 401 ? 401 : 200).json({
+      return res.status(httpStatusFor(pub.status)).json({
         jsonrpc: "2.0",
         id: message?.id ?? null,
         error: { code: pub.status === 403 ? -32003 : -32000, message: pub.message },

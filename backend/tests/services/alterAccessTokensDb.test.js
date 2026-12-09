@@ -54,6 +54,9 @@ describe("access tokens", () => {
     expect(await authenticateAccessToken(`${token.slice(0, -1)}0`)).toBeNull();
     expect(await authenticateAccessToken("altsis_mcp_nosuch.".padEnd(83, "a"))).toBeNull();
     expect(await authenticateAccessToken("Bearer x")).toBeNull();
+    for (const name of ["constructor", "toString", "root"]) {
+      expect(await authenticateAccessToken(`altsis_mcp_${name}.${"a".repeat(64)}`)).toBeNull();
+    }
     expect(await authenticateAccessToken(`altsis_mcp_${academyId}.${"g".repeat(64)}`)).toBeNull();
 
     const later = new Date(Date.now() + (ACCESS_TOKEN_LIMITS.days + 1) * 24 * 60 * 60 * 1000);
