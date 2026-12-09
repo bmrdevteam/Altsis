@@ -8,8 +8,11 @@ import fixtureBrief from "./defs/fixtureBrief.skill.js";
 import schoolSearch from "./defs/schoolSearch.skill.js";
 import creditRules from "./defs/creditRules.skill.js";
 import screenSummary from "./defs/screenSummary.skill.js";
+import classReview from "./defs/classReview.skill.js";
+import studentSupport from "./defs/studentSupport.skill.js";
+import adminBrief from "./defs/adminBrief.skill.js";
 
-const SKILLS = [fixtureBrief, schoolSearch, creditRules, screenSummary];
+const SKILLS = [fixtureBrief, schoolSearch, creditRules, screenSummary, classReview, studentSupport, adminBrief];
 
 const knownTools = new Set(listTools().map((tool) => tool.name));
 for (const skill of SKILLS) {

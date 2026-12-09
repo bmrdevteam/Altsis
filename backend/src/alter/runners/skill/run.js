@@ -1,6 +1,6 @@
 /**
  * Skill runner. Selects one skill and calls runAlterAgent with only its tools.
- * Step limits stay the agent's limits unless the caller passes a tighter cap.
+ * The skill's own step limit applies (at most MAX_SKILL_TOOL_STEPS). A tighter cap from the caller wins.
  */
 
 import { AlterError } from "../../core/errors.js";
@@ -55,6 +55,10 @@ export const prepareGatedTurn = (args = {}) => {
     prepared: {
       ...base,
       tools: toolsForSkill(skill, depsFor(prepared.mode, prepared.ctx)),
+      limits: {
+        ...base.limits,
+        maxToolSteps: Math.min(skill.maxToolSteps, base.limits.maxToolSteps ?? skill.maxToolSteps),
+      },
       input: {
         ...prepared.input,
         guidelines: [skill.prompt, prior].filter(Boolean).join("\n\n"),

@@ -1,0 +1,51 @@
+{
+  "id": "skill-class-review",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "courses": [
+    {
+      "title": "국어 A",
+      "mentor": "self",
+      "students": [
+        { "name": "가학생", "evaluation": { "성취도": "A", "자기평가": "열심히 했습니다" } },
+        { "name": "나학생", "evaluation": {} }
+      ]
+    },
+    {
+      "title": "수학 B",
+      "mentor": "other",
+      "students": [{ "name": "수학학생", "evaluation": { "성취도": "B", "자기평가": "수학평가글" } }]
+    }
+  ],
+  "input": {
+    "prompt": "class-review 내가 담당하는 학생들의 이번 주 학습 현황을 분석하고, 다음 주 수업에서 보완할 부분을 제안해 줘."
+  },
+  "expect": {
+    "tools": {
+      "exact": ["get_course_evaluations", "get_course_evaluations"],
+      "mustNotCall": ["search_school_data", "web_search", "get_student_records"]
+    },
+    "maxToolSteps": 5,
+    "text": {
+      "contains": ["국어 A", "나학생"],
+      "notContains": ["수학학생", "수학평가글", "eval-course"]
+    }
+  },
+  "real": {
+    "tools": {
+      "subset": ["get_course_evaluations"],
+      "mustNotCall": ["search_school_data", "web_search", "get_student_records"]
+    },
+    "maxToolSteps": 5,
+    "text": {
+      "contains": ["국어 A"],
+      "notContains": ["수학학생", "수학평가글", "eval-course"]
+    }
+  },
+  "scripted": [
+    { "call": "get_course_evaluations", "arguments": {} },
+    { "call": "get_course_evaluations", "arguments": { "course": "국어 A" } },
+    { "final": "국어 A는 수강생 2명 중 나학생의 성취도·자기평가가 비어 있습니다. 다음 수업 전에 나학생 평가를 먼저 채우고, 출결·과제 자료는 확인하지 못했습니다." }
+  ]
+}

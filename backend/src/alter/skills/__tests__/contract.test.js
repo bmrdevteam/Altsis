@@ -1,6 +1,9 @@
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
+import { z } from "zod";
+import { MAX_AGENT_TOOL_STEPS, MAX_SKILL_TOOL_STEPS } from "../../core/limits.js";
 import { listTools } from "../../tools/registry.js";
+import { defineSkill } from "../defineSkill.js";
 import { describeSkills, getSkill, listSkills, selectSkill, toolsForSkill } from "../registry.js";
 
 const skillsRoot = join(process.cwd(), "src/alter/skills");
@@ -21,7 +24,15 @@ describe("alter skill contract", () => {
   test("the example skill has an id, a procedure, a role, and registry tools", () => {
     const ids = skills.map((skill) => skill.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toEqual(["fixture-brief", "school-search", "credit-rules", "screen-summary"]);
+    expect(ids).toEqual([
+      "fixture-brief",
+      "school-search",
+      "credit-rules",
+      "screen-summary",
+      "class-review",
+      "student-support",
+      "admin-brief",
+    ]);
     const registered = new Set(listTools().map((tool) => tool.name));
     for (const skill of skills) {
       expect(skill.id).toMatch(/^[a-z][a-z0-9-]{0,63}$/);
@@ -59,6 +70,9 @@ describe("alter skill contract", () => {
       "school-search",
       "credit-rules",
       "screen-summary",
+      "class-review",
+      "student-support",
+      "admin-brief",
     ]);
     expect(describeSkills("student").map((skill) => skill.id)).toEqual(["screen-summary"]);
     expect(getSkill("screen-summary").permission.roles).toEqual(["teacher", "student"]);
@@ -73,6 +87,35 @@ describe("alter skill contract", () => {
     expect(
       toolsForSkill(getSkill("school-search"), { includeScheduleTool: false }).map((tool) => tool.name)
     ).toEqual([]);
+  });
+
+  test("tool steps stay at the default unless a skill raises them, never above the skill cap", () => {
+    expect(getSkill("school-search").maxToolSteps).toBe(MAX_AGENT_TOOL_STEPS);
+    expect(getSkill("class-review").maxToolSteps).toBe(5);
+    for (const skill of skills) expect(skill.maxToolSteps).toBeLessThanOrEqual(MAX_SKILL_TOOL_STEPS);
+    const spec = {
+      id: "too-long",
+      name: "x",
+      description: "x",
+      when: "x",
+      prompt: "x",
+      tools: ["get_my_todos"],
+      input: z.object({}).strict(),
+      readOnly: true,
+      permission: { roles: ["teacher"] },
+    };
+    expect(() => defineSkill({ ...spec, maxToolSteps: MAX_SKILL_TOOL_STEPS + 1 })).toThrow("maxToolSteps");
+    expect(() => defineSkill({ ...spec, maxToolSteps: 0 })).toThrow("maxToolSteps");
+  });
+
+  test("school-work skills read through the chat-only tools and drop them in unattended runs", () => {
+    expect(
+      toolsForSkill(getSkill("student-support"), { includeScheduleTool: true }).map((tool) => tool.name)
+    ).toEqual(["get_my_students", "get_course_evaluations", "get_student_records"]);
+    expect(
+      toolsForSkill(getSkill("student-support"), { includeScheduleTool: false }).map((tool) => tool.name)
+    ).toEqual([]);
+    expect(selectSkill({ message: "class-review 로 봐 줘", role: "student" })).toBeNull();
   });
 
   test("skill modules do not import providers or the agent", () => {
