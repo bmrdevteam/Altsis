@@ -3,7 +3,7 @@
  * 학교는 지금 학기로 정한다. 다른 선생님이 공유한 스킬은 읽기만 하고 쓸 수 있다.
  */
 
-import { useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
@@ -13,6 +13,9 @@ import {
   DEFAULT_SKILL_LIMITS,
   emptySkillForm,
   formFromSkill,
+  parseSkillImport,
+  skillExportData,
+  skillExportFilename,
   SkillLimits,
   skillFormError,
   skillVisibilityLabel,
@@ -37,6 +40,7 @@ const SkillSettings = () => {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const importInput = useRef<HTMLInputElement>(null);
   // 학교 관리자처럼 교사 등록이 없어도 다룰 수 있는 경우가 있어, 학생만 화면에서 거르고 나머지는 서버가 정한다.
   const isStudentOnly =
     currentRegistration?.role === "student" &&
@@ -157,6 +161,53 @@ const SkillSettings = () => {
     setNotice("");
   };
 
+  // 내보내기는 고칠 수 있는 스킬만. 양식 내보내기처럼 만든 사람·학교 정보는 넣지 않는다.
+  const exportSkill = (skill: TAlterCustomSkill) => {
+    const blob = new Blob([JSON.stringify(skillExportData(skill), null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = skillExportFilename(skill.name);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
+  // 가져온 파일은 새 스킬 칸만 채운다. 다른 사람이 쓴 절차라 읽어 보고 저장하게 한다.
+  const importSkill = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setError("");
+    setNotice("");
+    let text = "";
+    try {
+      text = await file.text();
+    } catch {
+      setError("파일을 읽지 못했습니다.");
+      return;
+    }
+    const result = parseSkillImport(
+      text,
+      tools.map((tool) => tool.name),
+      limits
+    );
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setEditing(null);
+    setVisibility("personal");
+    setForm(result.form);
+    setNotice(
+      `새 스킬 칸에 「${result.form.name}」 스킬을 채웠습니다. 절차를 읽어 보고 저장하세요.` +
+        (result.droppedTools.length
+          ? ` 이 학교에서 쓸 수 없거나 상한을 넘는 도구 ${result.droppedTools.length}개는 뺐습니다.`
+          : "")
+    );
+  };
+
   if (!allowed) {
     return (
       <div className={style.settings_container}>
@@ -273,7 +324,19 @@ const SkillSettings = () => {
             <button type="button" onClick={reset}>
               취소
             </button>
-          ) : null}
+          ) : (
+            <button type="button" onClick={() => importInput.current?.click()} disabled={busy}>
+              파일에서 가져오기
+            </button>
+          )}
+          <input
+            ref={importInput}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            aria-label="스킬 파일"
+            onChange={(e) => void importSkill(e)}
+          />
         </div>
         <p className={style.routine_help}>스킬은 한 사람당 {limits.perUser}개까지 만들 수 있습니다.</p>
       </div>
@@ -301,6 +364,13 @@ const SkillSettings = () => {
                     aria-label={`고치기: ${skill.name}`}
                   >
                     고치기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportSkill(skill)}
+                    aria-label={`내보내기: ${skill.name}`}
+                  >
+                    내보내기
                   </button>
                   <button
                     type="button"
