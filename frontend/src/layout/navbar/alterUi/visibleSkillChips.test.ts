@@ -1,4 +1,8 @@
-import { nextSkillOnChipClick, visibleSkillChips } from "./visibleSkillChips";
+import {
+  canUseSchoolWorkChips,
+  nextSkillOnChipClick,
+  visibleSkillChips,
+} from "./visibleSkillChips";
 
 describe("visibleSkillChips", () => {
   test("an admin on a page suggesting only chat does not see form-draft", () => {
@@ -84,5 +88,12 @@ describe("visibleSkillChips", () => {
     expect(nextSkillOnChipClick("chat", "student-support")).toBe(
       "student-support"
     );
+  });
+
+  it("allows school-work chips only for a teacher registration", () => {
+    expect(canUseSchoolWorkChips("member", "teacher")).toBe(true);
+    expect(canUseSchoolWorkChips("member", "student")).toBe(false);
+    expect(canUseSchoolWorkChips("admin", "")).toBe(false);
+    expect(canUseSchoolWorkChips("student", "teacher")).toBe(false);
   });
 });

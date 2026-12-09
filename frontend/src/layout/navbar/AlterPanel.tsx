@@ -20,6 +20,7 @@ import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
   isSchoolWorkChip,
+  canUseSchoolWorkChips,
   nextSkillOnChipClick,
   visibleSkillChips,
 } from "./alterUi/visibleSkillChips";
@@ -2196,6 +2197,10 @@ const AlterPanel = ({ onClose }: Props) => {
         pageType: pageContext?.pageType,
         text,
         hasSourceAttachments: sourceAttachments.length > 0,
+        schoolWorkAllowed: canUseSchoolWorkChips(
+          currentUser?.auth,
+          currentRegistration?.role
+        ),
       }),
       text
     );

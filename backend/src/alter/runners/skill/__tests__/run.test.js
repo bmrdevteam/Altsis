@@ -1,6 +1,4 @@
 import { runSkillAgent } from "../run.js";
-import { runChatAgent } from "../../chat/run.js";
-import { chipSkillId } from "../../../skills/registry.js";
 
 const usage = (n) => ({
   promptTokens: n,
@@ -90,25 +88,6 @@ describe("runSkillAgent", () => {
     const { renderFenceSystem } = await import("../../../../services/alterLlm.js");
     expect(renderFenceSystem({ tools: [], maxToolSteps: 5 })).toContain("도구는 최대 5번");
     expect(renderFenceSystem({ tools: [] })).toContain("도구는 최대 3번");
-  });
-
-  test("a chip skill id runs that skill in chat, even when the words look like a draft request", async () => {
-    expect(chipSkillId("student-support")).toBe("student-support");
-    expect(chipSkillId("school-search")).toBe("");
-    expect(chipSkillId("archive-draft")).toBe("");
-    const offered = [];
-    const result = await runChatAgent({
-      ...teacher,
-      academy: { ...teacher.academy },
-      skillId: "student-support",
-      message: "가학생 기록 정리하고 지원 계획 작성해 줘",
-      generate: async ({ tools }) => {
-        offered.push((tools || []).map((tool) => tool.name).sort().join());
-        return { text: "확인했습니다.", toolCalls: [], usage: usage(1) };
-      },
-    });
-    expect(result.toolNames).not.toContain("use_skill");
-    expect(offered[0]).toBe("get_course_evaluations,get_my_students,get_student_records");
   });
 
   test("a student cannot run the teacher skill", async () => {

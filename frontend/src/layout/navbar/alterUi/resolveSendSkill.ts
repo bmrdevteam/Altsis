@@ -6,6 +6,8 @@ export type ResolveSendSkillArgs = {
   pageType?: string;
   text: string;
   hasSourceAttachments?: boolean;
+  /** 지금 등록으로 학교 업무 칩을 쓸 수 있는지. 아니면 에이전트로 보낸다. */
+  schoolWorkAllowed?: boolean;
 };
 
 const wantsSyllabusDraftText = (text: string) =>
@@ -108,6 +110,7 @@ export const resolveSendSkill = ({
   pageType,
   text,
   hasSourceAttachments = false,
+  schoolWorkAllowed = true,
 }: ResolveSendSkillArgs): TAlterSkillId => {
   if (selectedSkill === "chat") return "chat";
   if (selectedSkill === "search") return "search";
@@ -115,7 +118,9 @@ export const resolveSendSkill = ({
   // A chosen draft chip stays on that skill even when the page does not match.
   if (isLockedChip(selectedSkill)) return selectedSkill;
   // 학교 업무 칩은 메시지 문구로 초안 스킬로 바꾸지 않는다.
-  if (isSchoolWorkChip(selectedSkill)) return selectedSkill;
+  // 예전 대화에서 되살린 칩이라도 지금 등록으로 못 쓰면 에이전트로 보낸다.
+  if (isSchoolWorkChip(selectedSkill))
+    return schoolWorkAllowed ? selectedSkill : "agent";
 
   const upgraded = explicitDraftSkill(text, pageType, hasSourceAttachments);
   if (upgraded) return upgraded;

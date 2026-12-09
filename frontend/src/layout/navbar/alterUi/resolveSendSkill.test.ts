@@ -81,4 +81,14 @@ describe("resolveSendSkill", () => {
       })
     ).toBe("student-support");
   });
+
+  it("sends a restored school-work chip as agent when it is not allowed", () => {
+    expect(
+      resolveSendSkill({
+        selectedSkill: "class-review",
+        text: "이번 주 수업 점검해 줘",
+        schoolWorkAllowed: false,
+      })
+    ).toBe("agent");
+  });
 });

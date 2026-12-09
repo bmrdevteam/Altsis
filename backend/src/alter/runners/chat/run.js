@@ -29,8 +29,8 @@ export const runChatAgent = (args = {}) =>
   guardAlterAgent(async () => {
     const turned = prepareGatedTurn({ ...args, mode: "chat" });
     const message = turned.prepared.input.message;
-    // 절차 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
-    const intent = turned.skill ? null : dispatchSkillForMessage(message, turned.skillGate.chip);
+    // 화면 칩으로 스킬을 고른 턴만 초안 스킬로 넘기지 않는다.
+    const intent = args.skillId ? null : dispatchSkillForMessage(message, turned.skillGate.chip);
     if (intent) {
       const dispatched = await dispatchTurn({
         skillId: intent,
