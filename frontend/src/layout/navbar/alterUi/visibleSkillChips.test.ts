@@ -34,14 +34,14 @@ describe("visibleSkillChips", () => {
     expect(chips.slice(0, 3)).toEqual(["agent", "search", "chat"]);
   });
 
-  test("a student only sees the three mode chips", () => {
+  test("a student only sees the agent chip (student mode)", () => {
     const chips = visibleSkillChips({
       auth: "member",
       registrationRole: "student",
       suggested: ["form-draft", "chat"],
       selected: "syllabus-draft",
     });
-    expect(chips).toEqual(["agent", "search", "chat"]);
+    expect(chips).toEqual(["agent"]);
   });
 
   test("a chip already selected in the conversation stays visible", () => {
@@ -79,7 +79,7 @@ describe("visibleSkillChips", () => {
       registrationRole: "student",
       selected: "class-review",
     });
-    expect(student).toEqual(["agent", "search", "chat"]);
+    expect(student).toEqual(["agent"]);
     expect(visibleSkillChips({ auth: "admin" })).not.toContain("class-review");
   });
 

@@ -107,6 +107,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
     access = await (deps.resolveAccess || resolveAlterContext)(academyId, user, seasonId, {
       runner: "chat",
       skipQuota: true,
+      // 학생 모드의 쓰기는 아래 게이트가 studentAllowed로 다시 거른다.
+      allowStudent: true,
     });
   } catch (err) {
     const status = Number(err?.status) || 500;

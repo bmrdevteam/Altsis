@@ -47,7 +47,8 @@ describe("쓰기 도구 계약", () => {
     for (const tool of writes) {
       expect(tool.needsConfirm).toBe(true);
       expect(tool.meta.confirmation).toBe("both");
-      expect(tool.meta.studentAllowed).toBe(false);
+      // 본인 일정·리마인더만 학생 모드에서 열린다. 기억은 학생에게 열지 않는다.
+      expect(tool.meta.studentAllowed).toBe(tool.name !== "remember");
       expect(tool.chatOnly).toBe(true);
     }
   });

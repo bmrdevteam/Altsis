@@ -19,7 +19,7 @@ export default defineTool({
   input: z.object({
     query: z.string(),
   }),
-  permission: { roles: ["teacher"], access: "self" },
+  permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,
   untrustedOutput: true,
   promptHints: [

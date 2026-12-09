@@ -172,15 +172,17 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
   const schoolPerm = school?.aiConfig?.permission;
   const seasonPerm = season.aiSettings?.permission;
   const role = chatRole(user, school, registration);
-  if (role === "student") {
+  // 학생은 Alter 대화 입구만, 학원 소유자가 학생 모드를 켜고 학교·학기 AI 권한에서 학생을 허용할 때 쓴다.
+  // 다른 AI 기능(라이브러리, 양식 AI, MCP 등)은 allowStudent를 넘기지 않으므로 학생을 계속 막는다.
+  if (role === "student" && !(deps.allowStudent === true && academy.alterStudentModeEnabled === true)) {
     throw new AlterError("PERMISSION_DENIED", 403, "권한이 없습니다.");
   }
   const exception = findAiPermissionException(schoolPerm?.exceptions, user);
   const hasPermission = exception
     ? !!exception.isAllowed
     : useSchoolPerm
-      ? !!schoolPerm?.teacher
-      : !!seasonPerm?.teacher;
+      ? !!schoolPerm?.[role]
+      : !!seasonPerm?.[role];
 
   if (!hasPermission) {
     throw new AlterError("PERMISSION_DENIED", 403, "권한이 없습니다.");
@@ -201,6 +203,7 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
       seasonAi: true,
       schoolAi: !school || school.aiEnabled !== false,
       eventTriggers: !!academy.alterEventTriggersEnabled,
+      studentMode: academy.alterStudentModeEnabled === true,
     },
     config: {
       permission: useSchoolPerm ? schoolPerm || {} : seasonPerm || {},
@@ -334,6 +337,7 @@ export const resolveAlterContext = async (academyId, user, rawSeasonId, options 
   return resolveChatContext(academyId, user, seasonId, {
     ...(options.deps || {}),
     skipQuota: options.skipQuota,
+    allowStudent: options.allowStudent === true,
   });
 };
 

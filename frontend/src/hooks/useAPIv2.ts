@@ -599,6 +599,7 @@ export default function useAPIv2() {
       webSearchEnabled?: boolean;
       imageGenEnabled?: boolean;
       alterMcpEnabled?: boolean;
+      alterStudentModeEnabled?: boolean;
     };
   }) {
     const { academy } = await database.U({

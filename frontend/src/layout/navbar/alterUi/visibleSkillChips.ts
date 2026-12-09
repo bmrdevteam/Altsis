@@ -61,7 +61,8 @@ export type VisibleSkillChipArgs = {
 
 /**
  * Mode chips always show. Draft chips are page suggestions ∩ role allowance.
- * Students and members without a teacher registration see no draft chips.
+ * Students see only the agent chip (student mode). Members without a teacher
+ * registration see no draft chips.
  * form-draft is owner, admin, and manager only. A chip already selected in
  * the current conversation stays visible when the role allows it.
  */
@@ -74,6 +75,8 @@ export const visibleSkillChips = ({
   const formStaff = auth === "owner" || auth === "admin" || auth === "manager";
   const student =
     !formStaff && (registrationRole === "student" || auth === "student");
+  // 학생 모드는 에이전트 대화 하나만. 서버도 학생에게는 에이전트 턴만 연다.
+  if (student) return ["agent"];
   const teacher = formStaff || (!student && registrationRole === "teacher");
   const allowed = new Set<TAlterSkillId>(MODES);
   if (teacher) {

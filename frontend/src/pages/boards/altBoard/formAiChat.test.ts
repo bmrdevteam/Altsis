@@ -124,6 +124,32 @@ describe("formAiPermission", () => {
     ).toBe(false);
   });
 
+  test("canShowAlter opens to students only with the academy student mode and student permission", () => {
+    const season = { aiSettings: { enabled: true, permission: { teacher: true, student: false } } };
+    const allowStudents = { permission: { teacher: true, student: true, exceptions: [] } };
+    const school = (studentMode: boolean, aiConfig = allowStudents) => ({
+      aiEnabled: true,
+      academyFeatures: { aiEnabled: true, alterStudentModeEnabled: studentMode },
+      aiConfig,
+    });
+    expect(canShowAlter(school(false), season, { role: "student" })).toBe(false);
+    expect(canShowAlter(school(true), season, { role: "student", userId: "s1" })).toBe(true);
+    expect(
+      canShowAlter(school(true, { permission: { teacher: true, student: false, exceptions: [] } }), season, {
+        role: "student",
+      })
+    ).toBe(false);
+    expect(
+      canShowAlter(
+        school(true, {
+          permission: { teacher: true, student: true, exceptions: [{ user: "s1", userId: "s1", isAllowed: false }] },
+        }),
+        season,
+        { role: "student", userId: "s1" }
+      )
+    ).toBe(false);
+  });
+
   test("canShowAlter uses teacher exceptions", () => {
     const season = { aiSettings: { enabled: true } };
     const school = {

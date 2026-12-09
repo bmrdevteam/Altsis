@@ -83,13 +83,13 @@ staff·teacher = owner, admin, manager, 학기 교사.
 
 ## 학생 권한 (Q2)
 
-라이브 Alter 입구 `resolveChatContext`는 역할이 student이면 `aiConfig.permission`을 보기 전에 403을 던진다. 학생 예외 허용은 이 입구에 닿지 않는다. 이번 변경은 그 입구를 그대로 둔다.
+라이브 Alter 입구 `resolveChatContext`는 역할이 student이면 403을 던진다. 예외는 학생 모드 하나다. 학원 플래그 `alterStudentModeEnabled`가 켜져 있고, 호출하는 곳이 `allowStudent`를 넘기고(Alter 에이전트 대화, 첨부, 확인 카드 실행만), 학교·학기 AI 권한이 학생을 허용할 때만 통과한다. 개인 예외가 역할 설정보다 먼저다. 라이브러리, 양식 AI, MCP 같은 다른 AI 입구는 `allowStudent`를 넘기지 않으므로 학생을 계속 막는다.
 
-게이트는 `studentAllowed !== true`인 스킬·도구를 학생에게 목록과 실행 모두에서 거절한다. 예외는 `get_current_screen` / `screen-summary`뿐이다. 새 디스패치 스킬은 전부 `studentAllowed: false`다.
+게이트는 `studentAllowed !== true`인 스킬·도구를 학생에게 목록과 실행 모두에서 거절한다. 학생에게 열린 것은 `get_current_screen` / `screen-summary`, `search_product_guide`, `get_my_calendar`, 본인 일정·리마인더 쓰기(`create_calendar_event`, `create_reminder`, `update_my_calendar_event`, `delete_my_calendar_event`)다. 학생의 쓰기는 게이트가 학생 모드 플래그를 한 번 더 본다. 학생 대화에는 다른 사람 정보와 성적·기록을 볼 수 없고 과제 답을 대신 써 주지 않는다는 안내가 붙는다. 디스패치 스킬, 기억, 예약은 학생에게 열지 않는다.
 
 ## 학원 플래그
 
-`academyAiFlags.js`의 키는 `alterEventTriggersEnabled`, `webSearchEnabled`, `imageGenEnabled`다. 기본은 꺼짐. owner만 값을 바꾼다. 읽기 게이트는 플래그를 역할보다 먼저 보고, 꺼져 있으면 owner도 거부한다.
+`academyAiFlags.js`의 키는 `alterEventTriggersEnabled`, `webSearchEnabled`, `imageGenEnabled`, `alterSchedulesEnabled`, `alterMcpEnabled`, `alterStudentModeEnabled`다. 기본은 꺼짐. owner만 값을 바꾼다. 읽기 게이트는 플래그를 역할보다 먼저 보고, 꺼져 있으면 owner도 거부한다.
 
 학년도 시작일을 학원 설정으로 둔 필드는 없다. `Season.year`는 표시용이다. 감사 로그 만료는 학년도가 없으면 3월 1일을 경계로 계산한다 (`core/auditRetention.js`). 플래그가 꺼진 안내에는 「학원 소유자가 AI 설정에서 켤 수 있습니다」가 들어간다.
 

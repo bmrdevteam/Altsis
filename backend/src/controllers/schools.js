@@ -318,6 +318,7 @@ export const find = async (req, res) => {
             alterSchedulesEnabled: academy.alterSchedulesEnabled === true,
             alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,
             alterMcpEnabled: academy.alterMcpEnabled === true,
+            alterStudentModeEnabled: academy.alterStudentModeEnabled === true,
           };
         }
       } catch (err) {

@@ -9,7 +9,7 @@ import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { allDayParts, DATE_RE, seoulDateTime, seoulParts } from "../lib/wallTime.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
-import { gateTeacher } from "../lib/readGate.js";
+import { gateSelf } from "../lib/readGate.js";
 import { notInEvent } from "../lib/chatOnly.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -56,7 +56,7 @@ export default defineTool({
   label: "내 개인 일정",
   description: "본인 개인 일정을 기간으로 읽습니다. 수정·삭제에 쓸 id가 나옵니다.",
   input: z.object({ start: z.string(), end: z.string() }).strict(),
-  permission: { roles: ["teacher"], access: "self" },
+  permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,
   untrustedOutput: true,
   promptHints: [
@@ -64,7 +64,7 @@ export default defineTool({
   ],
   include: notInEvent,
   async handler(ctx, rawArgs = {}) {
-    const gate = await gateTeacher(ctx);
+    const gate = await gateSelf(ctx);
     if (!gate.ok) return { ...gate.error, events: [] };
     const start = parseDate(rawArgs.start, "start");
     const end = parseDate(rawArgs.end, "end");

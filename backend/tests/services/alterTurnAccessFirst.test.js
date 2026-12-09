@@ -10,6 +10,7 @@ jest.mock("../../src/services/aiSkills.js", () => ({
   SKILL_IDS: { AGENT: "agent", CHAT: "chat", SEARCH: "school-search" },
   assertSeasonAiAccess: (...args) => mockAssert(...args),
   runAlterSkill: (...args) => mockRun(...args),
+  studentModeTurn: ({ skill, customSkillId } = {}) => skill === "agent" && !customSkillId,
 }));
 jest.mock("../../src/services/alterConversations.js", () => ({
   appendAlterTurn: (...args) => mockAppend(...args),

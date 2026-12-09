@@ -46,7 +46,8 @@ export const uploadAlterAttachment = async (req, res) => {
       return res.status(400).send({ code: "INVALID_INPUT", message: "학기가 필요합니다." });
     }
 
-    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId);
+    // 학생 모드의 에이전트 대화도 첨부를 쓴다. 쓰는 곳은 같은 입구 검사를 다시 거친다.
+    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, { allowStudent: true });
     receiveAlterAttachment(req, res, seasonId);
   } catch (err) {
     return sendAlterError(res, err);

@@ -34,6 +34,7 @@ import Button from "components/button/Button";
 import { getUsageMeter } from "utils/aiUsageMeter";
 import { FORM_RESPONSE_WRITABLE_TYPES } from "utils/formResponseDraft";
 import { canAccessAlterLibrary } from "pages/alterLibrary/libraryAccess";
+import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
 import Svg from "assets/svg/Svg";
 import {
   ChatPanelShell,
@@ -293,12 +294,20 @@ const AlterPanel = ({ onClose }: Props) => {
     clearPendingConversation,
   } = useAlter();
 
+  // 학생 모드는 에이전트 대화만 쓴다(본인 일정·리마인더·사용법).
+  const studentMode = isAlterStudent({
+    role: currentRegistration?.role,
+    user: currentUser,
+    schoolId: currentSchool?._id,
+  });
   const suggested = useMemo(
     () =>
-      pageContext?.suggestedSkills?.length
-        ? pageContext.suggestedSkills
-        : (["chat"] as TAlterSkillId[]),
-    [pageContext?.suggestedSkills]
+      studentMode
+        ? (["agent"] as TAlterSkillId[])
+        : pageContext?.suggestedSkills?.length
+          ? pageContext.suggestedSkills
+          : (["chat"] as TAlterSkillId[]),
+    [pageContext?.suggestedSkills, studentMode]
   );
 
   const [selectedSkill, setSelectedSkill] = useState<TAlterSkillId>(

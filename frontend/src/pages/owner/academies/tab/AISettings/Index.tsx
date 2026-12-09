@@ -294,6 +294,29 @@ const AISettings = (props: Props) => {
     }
   };
 
+  const onClickToggleStudentMode = async () => {
+    const next = props.academyData.alterStudentModeEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "학생 모드를 켜시겠습니까? 학교·학기 AI 권한에서 학생을 허용한 곳의 학생이 Alter와 대화합니다. 학생 대화 내용은 AI 제공자에게 전달됩니다. 학생은 본인 개인 일정·리마인더와 사용법 안내만 쓰고, 다른 사람 정보와 성적·기록은 볼 수 없습니다."
+          : "학생 모드를 끄시겠습니까? 학생 계정에서 Alter가 사라집니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterStudentModeEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
   const onClickToggleAiHandler = async () => {
     const action = props.academyData.aiEnabled ? "비활성화" : "활성화";
     if (!window.confirm(`정말 AI 기능을 ${action}하시겠습니까?`)) return;
@@ -652,10 +675,38 @@ const AISettings = (props: Props) => {
 
         <div className={`${style.card} ${style.statusRow}`}>
           <div className={style.statusMeta}>
+            <div className={style.statusLabel}>학생 모드</div>
+            <p className={style.sectionDesc}>
+              학생 계정에도 Alter를 엽니다. 학교·학기 AI 권한에서 학생을 허용한
+              곳에서만 보입니다. 학생은 본인 개인 일정·리마인더와 사용법 안내만
+              쓰고, 다른 사람 정보와 성적·평가·기록은 볼 수 없습니다. 기본은 꺼져
+              있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterStudentModeEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterStudentModeEnabled ? "학생 모드 켜짐" : "학생 모드 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleStudentMode}
+          >
+            {props.academyData.alterStudentModeEnabled ? "학생 모드 끄기" : "학생 모드 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
             <div className={style.statusLabel}>웹 검색</div>
             <p className={style.sectionDesc}>
               공개 웹 검색 도구입니다. 기본은 꺼져 있고, 켜야 채팅·예약·이벤트가
-              외부 검색을 호출합니다. 하루 사용자당 20회입니다.
+              외부 검색을 호출합니다. 하루 사용자당 50회입니다.
             </p>
             <div className={style.badges}>
               <span
