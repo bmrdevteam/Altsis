@@ -204,6 +204,19 @@ describe("get_course_evaluations 잘림과 알림", () => {
     expect(JSON.stringify(result)).not.toContain("영학생");
   });
 
+  it("양식이 없으면 수업에서 쓰인 항목 기준으로 빈 평가를 센다", async () => {
+    const season4 = oid();
+    await Season(EVAL_ACADEMY).create({
+      _id: season4, school: school1._id, schoolId: "e1", schoolName: "평가학교", year: "2027학년도", term: "2",
+    });
+    const bare = await Syllabus(EVAL_ACADEMY).create(course(admin, "무양식", [teacherC], season4));
+    await enroll(bare, "쓴학생", { 성취도: "A" });
+    await enroll(bare, "빈학생", {});
+    const result = await run(ctxFor(teacherC, "teacher", school1, season4), { course: "무양식" });
+    expect(result.summary).toBe("무양식: 수강생 2명, 빈 평가가 있는 학생 1명");
+    expect(result.students[0]).toMatchObject({ name: "빈학생", missing: ["성취도"] });
+  });
+
   it("항목이 많으면 나머지 수를 알린다", async () => {
     const result = await run(ctxFor(teacherC, "teacher", school1, season3), { course: "큰양식" });
     expect(result.courses[0].items).toHaveLength(20);
