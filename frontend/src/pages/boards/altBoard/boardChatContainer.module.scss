@@ -470,8 +470,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 
-  .nav_panel_header {
-    padding: 14px 12px 4px;
+  .sidebar_section {
+    padding: 14px 0 10px;
   }
 
   .sidebar_item {
@@ -486,5 +486,25 @@
 
   .sidebar_item.active .sidebar_name {
     font-weight: 700;
+  }
+}
+
+// 고정 열의 "+ 팀방 만들기" 줄
+.sidebar_create_row {
+  display: block;
+  width: calc(100% - 12px);
+  margin: 4px 6px 0;
+  padding: 7px 8px;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--primary-color);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--row-hover-bg, var(--component-color));
   }
 }

@@ -638,7 +638,11 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
   // Chat list view
   const chatListContent = (
     <div className={chatUiStyle.listShell}>
-      <div className={style.list_tabs} role="tablist" aria-label="채팅 목록">
+      <div
+        className={`${style.list_tabs} ${split ? style.list_tabs_pill : ""}`}
+        role="tablist"
+        aria-label="채팅 목록"
+      >
         <button
           type="button"
           role="tab"
@@ -1055,26 +1059,22 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
     </>
   ) : null;
 
-  const chatContent = split ? (
-    <div className={`${style.chat_window} ${style.chat_split}`}>
-      <div className={style.split_list}>{chatListContent}</div>
-      <div className={style.split_conversation}>
-        {chatConversationContent ?? (
-          <ChatEmptyState
-            icon={
-              <Svg
-                type="chatBubble"
-                width="40px"
-                height="40px"
-                style={{ fill: "var(--accent-4, #ccc)" }}
-              />
-            }
-            title="대화를 골라 주세요"
-          />
-        )}
-      </div>
-    </div>
-  ) : (
+  // 2단: 대화를 고르기 전 오른쪽 칸
+  const splitConversation = chatConversationContent ?? (
+    <ChatEmptyState
+      icon={
+        <Svg
+          type="chatBubble"
+          width="40px"
+          height="40px"
+          style={{ fill: "var(--accent-4, #ccc)" }}
+        />
+      }
+      title="대화를 골라 주세요"
+    />
+  );
+
+  const chatContent = (
     <div className={style.chat_window}>
       {showChatList || !room ? chatListContent : chatConversationContent}
     </div>
@@ -1085,6 +1085,131 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
     onClose();
   };
 
+  // 2단 대화 칸 머리글: 1:1이면 상대 프로필 사진
+  const splitPartner =
+    split && room?.type === "direct"
+      ? room.participants.find((p) => p.user !== currentUser?._id)
+      : undefined;
+  const splitAvatar = splitPartner ? (
+    <img
+      className={style.split_header_avatar}
+      src={splitPartner.profile || defaultProfilePic}
+      alt=""
+      onError={(e) => {
+        e.currentTarget.onerror = null;
+        e.currentTarget.src = defaultProfilePic;
+      }}
+    />
+  ) : undefined;
+
+  const panelHeader = (
+    <ChatPanelHeader
+      title={inConversation ? getRoomDisplayName() : split ? "" : "메시지"}
+      subtitle={
+        inConversation && room && !(compact && room.type === "direct")
+          ? room.participants.map((p) => p.userName).join(", ")
+          : undefined
+      }
+      leading={
+        split ? (
+          splitAvatar
+        ) : !inConversation ? (
+          <Svg
+            type="chat"
+            width="16px"
+            height="16px"
+            style={{ fill: "var(--accent-1, #333)" }}
+          />
+        ) : undefined
+      }
+      onBack={
+        inConversation && !split
+          ? () => {
+              setShowChatList(true);
+              setRoom(null);
+              // 목록으로 나간 뒤 창을 닫으면 재오픈 시에도 목록 유지
+              onRoomSelect(null);
+            }
+          : undefined
+      }
+      actions={
+        inConversation && room ? (
+          <div ref={menuRef} className={style.room_actions}>
+            <button
+              type="button"
+              className={chatUiStyle.iconBtn}
+              onClick={() => setShowMenu(!showMenu)}
+              title="메뉴"
+            >
+              <Svg
+                type="verticalDots"
+                width="16px"
+                height="16px"
+                style={{ fill: "var(--accent-1, #333)" }}
+              />
+            </button>
+            {showMenu && (
+              <div className={style.menu_dropdown}>
+                <div
+                  className={style.menu_item}
+                  onClick={() => {
+                    setShowMenu(false);
+                    handlePinRoom();
+                  }}
+                >
+                  <Svg
+                    type={room.isPinned ? "pinOff" : "pin"}
+                    width="16px"
+                    height="16px"
+                  />
+                  <span>{room.isPinned ? "고정 해제" : "고정"}</span>
+                </div>
+                <div
+                  className={style.menu_item}
+                  onClick={() => {
+                    setShowMenu(false);
+                    setShowStorage(true);
+                  }}
+                >
+                  <Svg type="file" width="16px" height="16px" />
+                  <span>내 파일</span>
+                </div>
+                <div
+                  className={style.menu_item}
+                  onClick={() => {
+                    setShowMenu(false);
+                    handleArchiveRoom();
+                  }}
+                >
+                  <Svg
+                    type="archive"
+                    width="16px"
+                    height="16px"
+                    style={{ fill: "var(--accent-2)" }}
+                  />
+                  <span>보관</span>
+                </div>
+                <div
+                  className={`${style.menu_item} ${style.danger}`}
+                  onClick={() => {
+                    setShowMenu(false);
+                    handleLeaveRoom();
+                  }}
+                >
+                  <Svg type="logout" width="16px" height="16px" />
+                  <span>채팅방 나가기</span>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : undefined
+      }
+      isExpanded={isExpanded}
+      onToggleExpand={() => setIsExpanded((prev) => !prev)}
+      onClose={handleClose}
+    />
+  );
+
   // === Modal (navbar panel) layout ===
   return (
     <>
@@ -1092,110 +1217,23 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
         variant={isExpanded ? "expanded" : "default"}
         onOverlayClick={handleClose}
       >
-        <ChatPanelHeader
-          title={inConversation ? getRoomDisplayName() : "메시지"}
-          subtitle={
-            inConversation && room && !(compact && room.type === "direct")
-              ? room.participants.map((p) => p.userName).join(", ")
-              : undefined
-          }
-          leading={
-            !inConversation ? (
-              <Svg
-                type="chat"
-                width="16px"
-                height="16px"
-                style={{ fill: "var(--accent-1, #333)" }}
-              />
-            ) : undefined
-          }
-          onBack={
-            inConversation && !split
-              ? () => {
-                  setShowChatList(true);
-                  setRoom(null);
-                  // 목록으로 나간 뒤 창을 닫으면 재오픈 시에도 목록 유지
-                  onRoomSelect(null);
-                }
-              : undefined
-          }
-          actions={
-            inConversation && room ? (
-              <div ref={menuRef} className={style.room_actions}>
-                <button
-                  type="button"
-                  className={chatUiStyle.iconBtn}
-                  onClick={() => setShowMenu(!showMenu)}
-                  title="메뉴"
-                >
-                  <Svg
-                    type="verticalDots"
-                    width="16px"
-                    height="16px"
-                    style={{ fill: "var(--accent-1, #333)" }}
-                  />
-                </button>
-                {showMenu && (
-                  <div className={style.menu_dropdown}>
-                    <div
-                      className={style.menu_item}
-                      onClick={() => {
-                        setShowMenu(false);
-                        handlePinRoom();
-                      }}
-                    >
-                      <Svg
-                        type={room.isPinned ? "pinOff" : "pin"}
-                        width="16px"
-                        height="16px"
-                      />
-                      <span>{room.isPinned ? "고정 해제" : "고정"}</span>
-                    </div>
-                    <div
-                      className={style.menu_item}
-                      onClick={() => {
-                        setShowMenu(false);
-                        setShowStorage(true);
-                      }}
-                    >
-                      <Svg type="file" width="16px" height="16px" />
-                      <span>내 파일</span>
-                    </div>
-                    <div
-                      className={style.menu_item}
-                      onClick={() => {
-                        setShowMenu(false);
-                        handleArchiveRoom();
-                      }}
-                    >
-                      <Svg
-                        type="archive"
-                        width="16px"
-                        height="16px"
-                        style={{ fill: "var(--accent-2)" }}
-                      />
-                      <span>보관</span>
-                    </div>
-                    <div
-                      className={`${style.menu_item} ${style.danger}`}
-                      onClick={() => {
-                        setShowMenu(false);
-                        handleLeaveRoom();
-                      }}
-                    >
-                      <Svg type="logout" width="16px" height="16px" />
-                      <span>채팅방 나가기</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : undefined
-          }
-          isExpanded={isExpanded}
-          onToggleExpand={() => setIsExpanded((prev) => !prev)}
-          onClose={handleClose}
-        />
-        {chatContent}
+        {split ? (
+          <div className={`${style.chat_window} ${style.chat_split}`}>
+            <div className={style.split_list}>
+              <div className={style.split_list_title}>메시지</div>
+              {chatListContent}
+            </div>
+            <div className={style.split_conversation}>
+              {panelHeader}
+              {splitConversation}
+            </div>
+          </div>
+        ) : (
+          <>
+            {panelHeader}
+            {chatContent}
+          </>
+        )}
       </ChatPanelShell>
 
       {showNewChat && (

@@ -627,6 +627,11 @@ const BoardChatTab = ({
           {!isGeneral && (
             <span className={style.room_private_badge}>비공개</span>
           )}
+          {compact && isGeneral && boardMembers.length > 0 && (
+            <span className={style.room_member_count}>
+              멤버 {boardMembers.length}
+            </span>
+          )}
         </span>
         <div className={style.room_header_actions}>
           {!isGeneral && (

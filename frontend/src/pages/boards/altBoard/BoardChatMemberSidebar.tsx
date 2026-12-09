@@ -24,12 +24,12 @@ type Props = {
   onCreateRoom: () => void;
   onDMClick: (member: Member) => void;
   onClose?: () => void;
-  /** 넓은 화면(모던)에서 채팅 왼쪽에 항상 펼쳐 둔 열 */
+  /** 넓은 화면(모던)에서 채팅 왼쪽에 늘 보이는 열: 제목·접기 없이 */
   docked?: boolean;
 };
 
-const membersCollapsedKey = (boardId: string, docked?: boolean) =>
-  `altBoardChat.membersCollapsed.${boardId}${docked ? ".docked" : ""}`;
+const membersCollapsedKey = (boardId: string) =>
+  `altBoardChat.membersCollapsed.${boardId}`;
 
 const BoardChatMemberSidebar = ({
   members,
@@ -45,28 +45,28 @@ const BoardChatMemberSidebar = ({
   onClose,
   docked = false,
 }: Props) => {
-  // 고정 열에서는 멤버를 기본으로 펼쳐 둔다 (서랍과 따로 기억)
-  const defaultCollapsed = !docked;
-  const [membersCollapsed, setMembersCollapsed] = useState(defaultCollapsed);
+  const [membersCollapsed, setMembersCollapsed] = useState(true);
 
   useEffect(() => {
     if (!board._id) return;
     try {
-      const saved = localStorage.getItem(
-        membersCollapsedKey(board._id, docked)
-      );
-      setMembersCollapsed(saved === null ? defaultCollapsed : saved === "1");
+      const saved = localStorage.getItem(membersCollapsedKey(board._id));
+      if (saved === null) {
+        setMembersCollapsed(true);
+      } else {
+        setMembersCollapsed(saved === "1");
+      }
     } catch {
-      setMembersCollapsed(defaultCollapsed);
+      setMembersCollapsed(true);
     }
-  }, [board._id, docked, defaultCollapsed]);
+  }, [board._id]);
 
   const toggleMembersCollapsed = () => {
     setMembersCollapsed((prev) => {
       const next = !prev;
       try {
         localStorage.setItem(
-          membersCollapsedKey(board._id, docked),
+          membersCollapsedKey(board._id),
           next ? "1" : "0"
         );
       } catch {
@@ -85,6 +85,7 @@ const BoardChatMemberSidebar = ({
 
   const generalRoom = rooms.find((r) => r.isGeneral);
   const teamRooms = rooms.filter((r) => !r.isGeneral);
+  const showMembers = docked || !membersCollapsed;
 
   return (
     <div
@@ -93,25 +94,27 @@ const BoardChatMemberSidebar = ({
       aria-label="채팅 목록"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className={style.nav_panel_header}>
-        <span className={style.nav_panel_title}>채팅 목록</span>
-        {onClose && (
-          <button
-            type="button"
-            className={style.nav_close_btn}
-            onClick={onClose}
-            aria-label="닫기"
-            title="닫기"
-          >
-            <Svg type="x" width="16px" height="16px" />
-          </button>
-        )}
-      </div>
+      {!docked && (
+        <div className={style.nav_panel_header}>
+          <span className={style.nav_panel_title}>채팅 목록</span>
+          {onClose && (
+            <button
+              type="button"
+              className={style.nav_close_btn}
+              onClick={onClose}
+              aria-label="닫기"
+              title="닫기"
+            >
+              <Svg type="x" width="16px" height="16px" />
+            </button>
+          )}
+        </div>
+      )}
 
       <div className={style.sidebar_section}>
         <div className={style.sidebar_header_row}>
           <div className={style.sidebar_header}>보드 채팅</div>
-          {canManageRooms && (
+          {canManageRooms && !docked && (
             <button
               type="button"
               className={style.sidebar_add_btn}
@@ -186,21 +189,35 @@ const BoardChatMemberSidebar = ({
             )}
           </div>
         ))}
+
+        {docked && canManageRooms && (
+          <button
+            type="button"
+            className={style.sidebar_create_row}
+            onClick={onCreateRoom}
+          >
+            + 팀방 만들기
+          </button>
+        )}
       </div>
 
       <div className={style.sidebar_section}>
-        <button
-          type="button"
-          className={style.sidebar_header_toggle}
-          onClick={toggleMembersCollapsed}
-          aria-expanded={!membersCollapsed}
-        >
-          <span>멤버 ({members.length})</span>
-          <span className={style.sidebar_chevron}>
-            {membersCollapsed ? "▸" : "▾"}
-          </span>
-        </button>
-        {!membersCollapsed &&
+        {docked ? (
+          <div className={style.sidebar_header}>멤버 {members.length}</div>
+        ) : (
+          <button
+            type="button"
+            className={style.sidebar_header_toggle}
+            onClick={toggleMembersCollapsed}
+            aria-expanded={!membersCollapsed}
+          >
+            <span>멤버 ({members.length})</span>
+            <span className={style.sidebar_chevron}>
+              {membersCollapsed ? "▸" : "▾"}
+            </span>
+          </button>
+        )}
+        {showMembers &&
           members.map((member) => {
             const roleLabel = getRoleLabel(member);
             const isDMActive =
