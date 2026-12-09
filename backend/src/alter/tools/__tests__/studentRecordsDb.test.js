@@ -28,10 +28,16 @@ const FORM_ARCHIVE = [
   {
     label: "활동기록",
     dataType: "array",
-    fields: [{ label: "활동" }, { label: "사진", type: "file-image" }],
+    fields: [{ label: "활동" }, { label: "사진", type: "file-image" }, { label: "메모" }],
     authTeacher: "viewAndEditStudents",
   },
   { label: "관리자메모", dataType: "object", fields: [{ label: "메모" }], authManager: "viewAndEdit" },
+  {
+    label: "보호자 연락처",
+    dataType: "object",
+    fields: [{ label: "관계" }, { label: "번호" }],
+    authTeacher: "viewAndEditStudents",
+  },
 ];
 
 const ctxFor = (user, role = "teacher", school = school1, seasonId = season1) => ({
@@ -47,7 +53,7 @@ const ctxFor = (user, role = "teacher", school = school1, seasonId = season1) =>
 const run = (ctx, args) => createAgentTools().find((tool) => tool.name === "get_student_records").execute(ctx, args);
 
 const students = {};
-const addStudent = async (name, { school = school1, season = season1, teacher } = {}) => {
+const addStudent = async (name, { school = school1, season = season1, teacher, subTeacher, grade = "2학년", key = name } = {}) => {
   const user = oid();
   await Registration(EVAL_ACADEMY).create({
     season,
@@ -57,11 +63,12 @@ const addStudent = async (name, { school = school1, season = season1, teacher } 
     userId: `id-${name}`,
     userName: name,
     role: "student",
-    grade: "2학년",
+    grade,
     group: "2반",
     teacher: teacher?._id,
+    subTeacher: subTeacher?._id,
   });
-  students[name] = { user, school };
+  students[key] = { user, school };
   return user;
 };
 
@@ -100,6 +107,12 @@ beforeAll(async () => {
   await addStudent("긴기록", { teacher: teacherA });
   await addStudent("먼학생", { school: school2, season: season3, teacher: teacherA });
   await addStudent("옛학생", { season: season2, teacher: teacherA });
+  await addStudent("부담임만", { subTeacher: teacherA });
+  await addStudent("동명", { grade: "1학년", key: "동명1", teacher: teacherA });
+  await addStudent("동명", { grade: "3학년", key: "동명3", teacher: teacherA });
+  await addStudent("이수", { teacher: teacherA });
+  for (const prefix of "가나다라마바사아자차") await addStudent(`${prefix}이수`, { teacher: teacherA });
+  await addStudent("기록없음", { teacher: teacherA });
   await saveArchive("가학생", {
     상담기록: [{ 날짜: "2026-11-02", 내용: "진로 상담함", "보호자 연락처": "010-1234-5678" }],
     활동기록: [{ 활동: "봉사활동", 사진: "photo.png" }],
@@ -112,6 +125,13 @@ beforeAll(async () => {
   await saveArchive("긴기록", {
     활동기록: Array.from({ length: 30 }, (_, i) => ({ 활동: `활동${i} ${"긴 설명 ".repeat(30)}` })),
     상담기록: Array.from({ length: 40 }, (_, i) => ({ 날짜: `11-${i}`, 내용: `상담${i} ${"길게 ".repeat(60)}` })),
+  });
+  await saveArchive("부담임만", { 상담기록: [{ 내용: "부담임상담" }] });
+  await saveArchive("동명3", { 상담기록: [{ 내용: "삼학년상담" }] });
+  await saveArchive("이수", {
+    상담기록: [{ 내용: "이수상담" }],
+    활동기록: [{ 활동: "중첩", 메모: { 집주소: "행복로 12", 소감: "좋았음" } }],
+    "보호자 연락처": { 관계: "모", 번호: "02-555-1234" },
   });
   await saveArchive("먼학생", { 활동기록: [{ 활동: "먼학교활동" }] });
   await saveArchive("옛학생", { 활동기록: [{ 활동: "옛활동" }] });
@@ -182,6 +202,38 @@ describe("get_student_records 범위", () => {
     expect(counsel.total).toBe(40);
     expect(counsel.entries[0].내용).toMatch(/^상담39 /);
     expect(counsel.entries.length + counsel.moreEntries).toBe(40);
+  });
+
+  it("부담임만 맡은 학생도 화면처럼 내 학생 항목을 본다", async () => {
+    const result = await run(ctxFor(teacherA), { student: "부담임만", item: "상담" });
+    expect(result.items[0].entries).toEqual([{ 내용: "부담임상담" }]);
+  });
+
+  it("같은 이름이 여럿이면 학년으로 골라 읽는다", async () => {
+    const many = await run(ctxFor(teacherA), { student: "동명" });
+    expect(many.matches.map((row) => row.grade)).toEqual(["1학년", "3학년"]);
+    const one = await run(ctxFor(teacherA), { student: "동명", grade: "3학년", item: "상담" });
+    expect(one.items[0].entries).toEqual([{ 내용: "삼학년상담" }]);
+  });
+
+  it("이름이 같은 학생은 이름 일부가 겹치는 학생이 많아도 찾는다", async () => {
+    const result = await run(ctxFor(teacherA), { student: "이수" });
+    expect(result.student.name).toBe("이수");
+  });
+
+  it("개인정보 이름의 항목과 값 안의 개인정보 키는 뺀다", async () => {
+    const result = await run(ctxFor(teacherA), { student: "이수" });
+    const text = JSON.stringify(result);
+    for (const hidden of ["보호자", "02-555", "행복로", "집주소"]) expect(text).not.toContain(hidden);
+    expect(text).toContain("좋았음");
+  });
+
+  it("기록이 없는 학생과 없는 항목 이름을 구분해 알린다", async () => {
+    const none = await run(ctxFor(teacherA), { student: "기록없음" });
+    expect(none.items.map((row) => row.label)).toEqual(["상담기록", "활동기록"]);
+    expect(none.items.every((row) => row.total === 0)).toBe(true);
+    const missing = await run(ctxFor(teacherA), { student: "가학생", item: "없는항목" });
+    expect(missing.summary).toBe("그 이름의 기록 항목이 없습니다.");
   });
 
   it("학생 계정은 거절한다", async () => {

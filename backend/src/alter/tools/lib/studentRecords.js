@@ -21,12 +21,23 @@ const FILE_TYPES = new Set(["file", "file-image"]);
 
 const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** 객체·배열 값 안의 개인정보 키(주소·연락처 등)를 뺀다. */
+const dropPiiKeys = (value, depth = 0) => {
+  if (depth > 4 || value == null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((entry) => dropPiiKeys(entry, depth + 1));
+  const out = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (!isPiiArchiveLabel(key)) out[key] = dropPiiKeys(entry, depth + 1);
+  }
+  return out;
+};
+
 const cell = (value) => {
   if (value == null) return undefined;
   if (typeof value === "string") return clip(value, CELL_CHARS);
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   try {
-    return clip(JSON.stringify(value), CELL_CHARS);
+    return clip(JSON.stringify(dropPiiKeys(value)), CELL_CHARS);
   } catch {
     return undefined;
   }
@@ -43,7 +54,10 @@ const projectEntry = (fields, entry) => {
   const out = {};
   for (const name of fields.slice(0, FIELD_LIMIT)) {
     const text = cell(entry[name]);
-    if (text) out[clip(name, 30)] = text;
+    if (!text) continue;
+    // 앞부분이 같은 긴 이름이 겹치면 원래 이름을 쓴다.
+    const key = clip(name, 40);
+    out[key in out ? name : key] = text;
   }
   return out;
 };
@@ -93,27 +107,45 @@ const sameName = (a, b) => String(a || "").trim() === String(b || "").trim();
 /**
  * @param {{ academyId: string, schoolId: object, seasonId: string, user: object, registration?: object, student: string, item?: string }} input
  */
-export const loadStudentRecords = async ({ academyId, schoolId, seasonId, user, registration, student, item = "" }) => {
+export const loadStudentRecords = async ({
+  academyId,
+  schoolId,
+  seasonId,
+  user,
+  registration,
+  student,
+  grade = "",
+  group = "",
+  item = "",
+}) => {
   const studentQuery = String(student || "").trim().slice(0, 30);
+  const gradeQuery = String(grade || "").trim().slice(0, 20);
+  const groupQuery = String(group || "").trim().slice(0, 20);
   const itemQuery = String(item || "").trim().slice(0, 40);
   if (!studentQuery) return { matches: [], studentQuery };
   // 학기와 학교가 서로 맞는지 다시 본다. 다른 학교 학기로 넓혀 읽지 않게.
   const season = await Season(academyId).findById(seasonId).select("school").lean();
   if (!season || String(season.school) !== String(schoolId)) return { matches: [], studentQuery };
 
-  const found = await Registration(academyId)
-    .find({
-      season: seasonId,
-      school: schoolId,
-      role: "student",
-      userName: { $regex: escapeRegex(studentQuery), $options: "i" },
-    })
-    .select("user userId userName grade group teacher subTeacher teacherName subTeacherName")
-    .sort({ userName: 1, _id: 1 })
+  const scope = { season: seasonId, school: schoolId, role: "student" };
+  if (gradeQuery) scope.grade = gradeQuery;
+  if (groupQuery) scope.group = groupQuery;
+  const fields = "user userId userName grade group teacher subTeacher";
+  // 이름이 정확히 같은 학생을 먼저 찾는다. 이름 일부로 찾으면 정렬 창 밖으로 밀릴 수 있다.
+  const exact = await Registration(academyId)
+    .find({ ...scope, userName: studentQuery })
+    .select(fields)
+    .sort({ grade: 1, group: 1, _id: 1 })
     .limit(MATCH_LIMIT + 1)
     .lean();
-  const exact = found.filter((row) => sameName(row.userName, studentQuery));
-  const matches = exact.length ? exact : found;
+  const matches = exact.length
+    ? exact
+    : await Registration(academyId)
+        .find({ ...scope, userName: { $regex: escapeRegex(studentQuery), $options: "i" } })
+        .select(fields)
+        .sort({ userName: 1, _id: 1 })
+        .limit(MATCH_LIMIT + 1)
+        .lean();
   if (matches.length !== 1) {
     return {
       matches: matches.slice(0, MATCH_LIMIT).map((row) => compact({ name: row.userName, grade: row.grade, group: row.group })),
@@ -125,7 +157,10 @@ export const loadStudentRecords = async ({ academyId, schoolId, seasonId, user, 
   const studentReg = matches[0];
   const school = await School(academyId).findById(schoolId).select("formArchive").lean();
   const schoolRef = { _id: schoolId };
-  const all = (Array.isArray(school?.formArchive) ? school.formArchive : []).filter((row) => row?.label);
+  // 항목 이름 자체가 개인정보(예: 보호자 연락처)면 항목째 뺀다.
+  const all = (Array.isArray(school?.formArchive) ? school.formArchive : []).filter(
+    (row) => row?.label && !isPiiArchiveLabel(row.label)
+  );
   const named = itemQuery ? all.filter((row) => String(row.label).includes(itemQuery)) : all;
   const readable = named.filter((row) => canReadArchiveItem(row, user, registration, studentReg, schoolRef));
   const base = {

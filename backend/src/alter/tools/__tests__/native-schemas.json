@@ -382,6 +382,16 @@
         "maxLength": 30,
         "description": "학생 이름"
       },
+      "grade": {
+        "description": "동명이인일 때 학년",
+        "type": "string",
+        "maxLength": 20
+      },
+      "group": {
+        "description": "동명이인일 때 반",
+        "type": "string",
+        "maxLength": 20
+      },
       "item": {
         "description": "기록 항목 이름 일부",
         "type": "string",

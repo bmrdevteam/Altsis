@@ -18,10 +18,12 @@ export default defineTool({
   name: "get_student_records",
   label: "학생 기록",
   description:
-    "학생 한 명의 학교 기록(기록 양식 항목) 중 내가 볼 수 있는 것. 이번 학기 이 학교 학생만. 주소·연락처는 없음.",
+    "학생 한 명의 학교 기록(기록 양식 항목) 중 내가 볼 수 있는 것. 이번 학기 이 학교 학생만. 주소·연락처 항목은 뺌.",
   input: z
     .object({
       student: z.string().min(1).max(30).describe("학생 이름"),
+      grade: z.string().max(20).optional().describe("동명이인일 때 학년"),
+      group: z.string().max(20).optional().describe("동명이인일 때 반"),
       item: z.string().max(40).optional().describe("기록 항목 이름 일부"),
     })
     .strict(),
@@ -31,7 +33,7 @@ export default defineTool({
   include: chatTools,
   untrustedOutput: true,
   promptHints: [
-    "학생 한 명의 학교 기록은 get_student_records입니다. 이름이 여럿 맞으면 사용자에게 고르게 하세요.",
+    "학생 한 명의 학교 기록은 get_student_records입니다. 이름이 여럿 맞으면 사용자에게 고르게 하고 grade·group으로 다시 부르세요.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
@@ -48,6 +50,8 @@ export default defineTool({
         user: ctx.user,
         registration: ctx.registration,
         student: rawArgs.student || "",
+        grade: rawArgs.grade || "",
+        group: rawArgs.group || "",
         item: rawArgs.item || "",
       });
       if (!found?.student) {
