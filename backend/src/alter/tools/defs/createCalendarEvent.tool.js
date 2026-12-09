@@ -1,0 +1,91 @@
+/**
+ * 본인 개인 캘린더에 일정 하나를 만든다. 확인 카드를 누른 뒤에만 저장한다.
+ * 학교 일정과 다른 사람의 캘린더에는 쓰지 않는다.
+ */
+
+import { z } from "zod";
+import { AlterError } from "../../core/errors.js";
+import { createPersonalCalendarEvent } from "../../../services/personalPlannerWrites.js";
+import { defineTool } from "../defineTool.js";
+import { allDayDate, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
+
+const input = z
+  .object({
+    title: z.string().trim().min(1, "일정 제목이 필요합니다.").max(100, "일정 제목은 100자까지입니다."),
+    date: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다."),
+    startTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
+    endTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
+    memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
+  })
+  .strict();
+
+/** 저장할 값. 날짜가 틀리면 사용자에게 보일 문구를 돌려준다. */
+const plan = ({ title, date, startTime, endTime, memo }) => {
+  if (!startTime) {
+    if (endTime) return { error: "INVALID_INPUT", summary: "끝 시각만 있고 시작 시각이 없습니다." };
+    const day = allDayDate(date);
+    if (!day) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
+    return { title, start: day, end: day, isAllDay: true, description: memo || "", label: `${date} 종일` };
+  }
+  const start = seoulDateTime(date, startTime);
+  if (!start) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
+  const end = endTime ? seoulDateTime(date, endTime) : new Date(start.getTime() + 60 * 60 * 1000);
+  if (end <= start) return { error: "INVALID_INPUT", summary: "끝 시각이 시작 시각보다 늦어야 합니다." };
+  return {
+    title,
+    start,
+    end,
+    isAllDay: false,
+    description: memo || "",
+    label: `${seoulLabel(start)} ~ ${endTime || seoulLabel(end).slice(-5)}`,
+  };
+};
+
+const createCalendarEvent = defineTool({
+  name: "create_calendar_event",
+  label: "개인 일정 추가",
+  description:
+    "본인 개인 캘린더에 일정을 추가합니다. 확인 카드를 만들고, 누르면 저장합니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    costTier: "low",
+  },
+  promptHints: [
+    "본인 일정은 create_calendar_event, 본인 알림은 create_reminder. 날짜 YYYY-MM-DD, 시각 한국 시간 HH:mm, 내일 같은 말은 지금 시각으로 계산. 시각 없는 일정은 종일.",
+    "두 도구는 확인 카드만 만듭니다. 저장했다고 말하지 말고 카드를 누르면 저장된다고 하세요. 학교 일정과 남의 일정·알림은 못 만듭니다.",
+  ],
+  include: () => true,
+  async propose(_ctx, data) {
+    const next = plan(data);
+    if (next.error) return next;
+    return { summary: `개인 일정 「${next.title}」 (${next.label})을 추가합니다.${memoNote(data.memo)}` };
+  },
+  async commit(ctx, data) {
+    const next = plan(data);
+    if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
+    if (!ctx.schoolId) throw new AlterError("NOT_FOUND", 404, "학교를 찾을 수 없어 일정을 만들지 못했습니다.");
+    await createPersonalCalendarEvent({
+      academyId: ctx.academyId,
+      user: ctx.user,
+      schoolId: ctx.schoolId,
+      title: next.title,
+      start: next.start,
+      end: next.end,
+      isAllDay: next.isAllDay,
+      description: next.description,
+    });
+    return { summary: `개인 일정 「${next.title}」 (${next.label})을 추가했습니다.` };
+  },
+});
+
+export default createCalendarEvent;

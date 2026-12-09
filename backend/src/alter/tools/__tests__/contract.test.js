@@ -49,6 +49,8 @@ describe("alter tool contract", () => {
       "get_my_courses",
       "web_search",
       "generate_image",
+      "create_calendar_event",
+      "create_reminder",
     ]);
     for (const tool of tools) {
       expect(tool.name).toMatch(/^[a-z][a-z0-9_]{0,63}$/);
@@ -61,7 +63,7 @@ describe("alter tool contract", () => {
       expect(Array.isArray(tool.permission.roles)).toBe(true);
       expect(tool.permission.roles.length).toBeGreaterThan(0);
       expect(tool.permission.access.length).toBeGreaterThan(0);
-      expect(tool.readOnly).toBe(true);
+      expect(tool.readOnly).toBe(tool.meta.kind !== "write");
       expect(Array.isArray(tool.promptHints)).toBe(true);
       expect(tool.promptHints.length).toBeGreaterThan(0);
       for (const hint of tool.promptHints) {

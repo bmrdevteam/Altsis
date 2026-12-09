@@ -700,10 +700,12 @@ describe("course todo eval labels", () => {
     // N2 chat tools raised the native prompt to 1300 and the schema to 2227.
     // N3 read tools raised them to 1935 and 3136. Routing hints and the
     // title-lookup field raised the native prompt to 2229 and the sum to 5439.
+    // 1단계 쓰기 도구 2개(개인 일정, 리마인더)와 지금 시각 줄이 프롬프트를 2630,
+    // 스키마를 4133으로 올렸다. 쓰기 도구를 빼면 2247, 3210이다.
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(2400);
-    expect(schema.length).toBeLessThan(3400);
-    expect(native.length + schema.length).toBeLessThan(5600);
+    expect(native.length).toBeLessThan(2750);
+    expect(schema.length).toBeLessThan(4250);
+    expect(native.length + schema.length).toBeLessThan(6900);
   });
 });
 

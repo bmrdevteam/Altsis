@@ -8,6 +8,7 @@ import { runSkillAgent } from "../runners/skill/run.js";
 import { listSkills, selectSkill } from "../skills/registry.js";
 import { SCRIPTED_AGENT_API_KEY } from "../../services/alterAgentScriptedProvider.js";
 import { readFixtureTodoFacts } from "../tools/lib/fixtureTodoFacts.js";
+import { countPersonalWrites } from "../tools/lib/personalWriteFacts.js";
 import { EVAL_ACADEMY } from "./mongo.js";
 
 const academyFor = (override) => ({
@@ -57,8 +58,13 @@ const executeTurn = (scenario, people) => {
   return executeAgentSkill;
 };
 
+const writesOf = (people) =>
+  countPersonalWrites({ academyId: EVAL_ACADEMY, userId: people.user._id }).catch(() => null);
+
 const runAgent = async (scenario, people, academy, options) => {
   const parseEvents = [];
+  // 픽스처에 원래 있던 일정은 빼고, 이번 턴에 생긴 것만 센다.
+  const writesBefore = await writesOf(people);
   const execute = executeTurn(scenario, people);
   let result;
   try {
@@ -99,7 +105,11 @@ const runAgent = async (scenario, people, academy, options) => {
     }
     throw err;
   }
+  const writesAfter = await writesOf(people);
+  const personalWrites =
+    writesBefore == null || writesAfter == null ? null : writesAfter - writesBefore;
   return {
+    personalWrites,
     text: result.text || "",
     toolNames: result.toolNames || [],
     toolSteps: result.toolSteps || 0,
@@ -175,6 +185,7 @@ export const runAgentScenario = async (scenario, options = {}) => {
     scenario,
     people,
     {
+      personalWrites: agent.personalWrites ?? null,
       text: agent.text || "",
       toolNames: agent.toolNames || patch?.runs?.at?.(-1)?.toolNames || [],
       toolSteps: agent.toolSteps || 0,

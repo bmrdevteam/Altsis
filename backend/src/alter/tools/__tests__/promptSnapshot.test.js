@@ -8,6 +8,9 @@ const saved = JSON.parse(
   readFileSync(join(process.cwd(), "src/alter/tools/__tests__/prompt-snapshot.json"), "utf8")
 );
 
+/** 쓰기 도구가 있으면 프롬프트에 지금 시각이 들어간다. 스냅숏은 한 시각으로 고정한다. */
+const NOW = new Date("2026-12-08T07:00:00Z");
+
 const cases = [
   { id: "native-default", protocol: "native", deps: {} },
   { id: "fence-default", protocol: "fence", deps: {} },
@@ -59,6 +62,7 @@ describe("assembled agent prompt", () => {
         protocol: row.protocol,
         pageNote: row.pageNote || "",
         guidelines: row.guidelines || "",
+        now: NOW,
       });
       const before = saved[row.id];
       const diff = orderDiff(before, actual);

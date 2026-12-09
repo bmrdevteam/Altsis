@@ -259,6 +259,16 @@ export const postAlterConfirmation = async (req, res) => {
       action,
     });
     if (!outcome.ok) {
+      if (outcome.spent) {
+        // 저장은 실패했지만 카드는 이미 썼다. 다시 열어도 누를 수 있는 카드로 보이지 않게 한다.
+        await syncAlterConfirmationMessage({
+          academyId: req.user.academyId,
+          userId: req.user._id,
+          confirmationId: req.params.id,
+          status: "consumed",
+          content: outcome.message,
+        }).catch((err) => logger.error(`alter confirmation persist: ${err.message}`));
+      }
       return res.status(CONFIRM_STATUS[outcome.code] || 400).send({
         code: outcome.code,
         message: outcome.message,

@@ -3,72 +3,34 @@
  * from the HTTP boot path so this file does not import domain services.
  */
 
-import {
-  issueConfirmation,
-  publicConfirmation,
-  redeemConfirmation,
-  spentConfirmation,
-} from "../core/confirmation.js";
+import { redeemConfirmation, spentConfirmation } from "../core/confirmation.js";
 import { planDispatch } from "../policy/dispatchPlan.js";
-import { recordSkillAudit, resetAuditPort } from "./auditPort.js";
+import { redeemWrite } from "../tools/writeConfirm.js";
 import { getCapability } from "./catalog.js";
+import {
+  actorIdOf,
+  issueCard,
+  loadRecord,
+  noteDispatch,
+  registerConfirmationPort,
+  resetConfirmationStore,
+  spendRecord,
+} from "./confirmationStore.js";
 
 const executors = new Map();
-const memory = new Map();
-let port = null;
-
-const memoryKey = (academyId, id) => `${academyId || "local"}:${id}`;
 
 export const registerDispatchExecutor = (skillId, fn) => {
   if (typeof fn === "function") executors.set(String(skillId), fn);
 };
 
-export const registerConfirmationPort = (next) => {
-  port = next && typeof next.save === "function" && typeof next.get === "function" ? next : null;
-};
+export { registerConfirmationPort };
 
 export const resetDispatchState = () => {
   executors.clear();
-  memory.clear();
-  port = null;
-  resetAuditPort();
+  resetConfirmationStore();
 };
 
-const saveRecord = async (academyId, record) => {
-  if (port) return port.save(academyId, record);
-  memory.set(memoryKey(academyId, record.id), record);
-  return record;
-};
-
-const loadRecord = async (academyId, id) => {
-  if (port) return port.get(academyId, id);
-  return memory.get(memoryKey(academyId, id)) || null;
-};
-
-/**
- * 카드를 쓴 것으로 바꾼다. 아직 쓰이지 않은 카드일 때만 바뀌고, 바꾼 요청만 true 를 받는다.
- * 읽은 뒤 저장하기까지 사이에 같은 카드로 다른 요청이 들어와도 실행은 한 번이다.
- * spend 가 없는 저장소는 예전처럼 덮어쓴다.
- */
-const spendRecord = async (academyId, next) => {
-  if (port) {
-    if (typeof port.spend === "function") return port.spend(academyId, next);
-    await port.save(academyId, next);
-    return true;
-  }
-  const key = memoryKey(academyId, next.id);
-  const current = memory.get(key);
-  if (!current || current.consumed) return false;
-  memory.set(key, next);
-  return true;
-};
-
-const actorIdOf = (ctx) => String(ctx?.user?._id || ctx?.user?.id || "");
-const schoolIdOf = (ctx) => String(ctx?.school?._id || ctx?.schoolId || "");
-
-const noteDispatch = async (entry) => {
-  await recordSkillAudit(entry);
-};
+const issue = issueCard;
 
 const proposalText = (capability, stage) => {
   const title = capability?.title || "초안";
@@ -76,20 +38,6 @@ const proposalText = (capability, stage) => {
     return `${title} 작업은 실행 전에 확인이 필요합니다. 진행할까요?`;
   }
   return `${title} 스킬로 초안을 만들 수 있습니다. 진행할까요?`;
-};
-
-const issue = async ({ academyId, ctx, skillId, stage, request, summary, title, payload }) => {
-  const record = issueConfirmation({
-    skillId,
-    stage,
-    actorId: actorIdOf(ctx),
-    schoolId: schoolIdOf(ctx),
-    request,
-    conversationId: ctx?.conversationId || "",
-  });
-  record.payload = payload || null;
-  await saveRecord(academyId, record);
-  return publicConfirmation(record, { title, summary });
 };
 
 const runExecutor = async ({ academyId, ctx, capability, request, role }) => {
@@ -241,6 +189,9 @@ export const redeemDispatch = async ({
   const redeemed = redeemConfirmation(record, { actorId, action });
   if (!redeemed.ok) return redeemed;
   if (!(await spendRecord(academyId, redeemed.next))) return spentConfirmation();
+  if (record.payload?.kind === "tool") {
+    return redeemWrite({ academyId, actorId, user, record, action });
+  }
   if (action === "cancel" || action === "apply") {
     await noteDispatch({
       academyId,

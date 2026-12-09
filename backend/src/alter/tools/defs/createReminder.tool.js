@@ -1,0 +1,71 @@
+/**
+ * 본인 리마인더 하나를 만든다. 확인 카드를 누른 뒤에만 저장한다.
+ */
+
+import { z } from "zod";
+import { AlterError } from "../../core/errors.js";
+import { createPersonalReminder } from "../../../services/personalPlannerWrites.js";
+import { defineTool } from "../defineTool.js";
+import { DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
+
+const input = z
+  .object({
+    title: z.string().trim().min(1, "리마인더 내용이 필요합니다.").max(100, "리마인더는 100자까지입니다."),
+    date: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다."),
+    time: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다."),
+    memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
+  })
+  .strict();
+
+const plan = ({ title, date, time, memo }, now = new Date()) => {
+  const at = seoulDateTime(date, time);
+  if (!at) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
+  if (at.getTime() <= now.getTime()) {
+    return { error: "INVALID_INPUT", summary: "이미 지난 시각에는 리마인더를 만들 수 없습니다." };
+  }
+  return { title, reminderTime: at, memo: memo || "", label: seoulLabel(at) };
+};
+
+const createReminder = defineTool({
+  name: "create_reminder",
+  label: "리마인더 추가",
+  description:
+    "본인에게 정한 시각에 알림을 보내는 리마인더를 추가합니다. 확인 카드를 만들고, 누르면 저장합니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    costTier: "low",
+  },
+  promptHints: [
+    "알려 달라는 요청(예: 내일 8시에 출석 확인 알려 줘)은 create_reminder입니다.",
+  ],
+  include: () => true,
+  async propose(_ctx, data) {
+    const next = plan(data);
+    if (next.error) return next;
+    return { summary: `${next.label}에 「${next.title}」 리마인더를 추가합니다.${memoNote(data.memo)}` };
+  },
+  async commit(ctx, data) {
+    const next = plan(data);
+    if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
+    await createPersonalReminder({
+      academyId: ctx.academyId,
+      user: ctx.user,
+      title: next.title,
+      reminderTime: next.reminderTime,
+      memo: next.memo,
+    });
+    return { summary: `${next.label}에 「${next.title}」 리마인더를 추가했습니다.` };
+  },
+});
+
+export default createReminder;
