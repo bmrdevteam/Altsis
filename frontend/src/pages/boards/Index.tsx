@@ -12,6 +12,7 @@ import { CSSProperties, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 import style from "style/pages/enrollment.module.scss";
@@ -71,6 +72,7 @@ const Boards = () => {
   const { currentUser, currentSchool, currentRegistration, currentSeason } =
     useAuth();
   const { BoardAPI, BoardFavoriteAPI, AltSheetRowAPI } = useAPIv2();
+  const isModernStyle = useTheme().designStyle === "modern";
 
   const [boards, setBoards] = useState<TBoard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -643,11 +645,14 @@ const Boards = () => {
   return (
     <>
       <div className={`${style.section} ${bStyle.page}`}>
-        <div className={bStyle.header}>
-          <div className={style.title} style={{ margin: 0 }}>
-            보드
+        {/* 새 디자인: 탭 이름이 이미 '보드'라 페이지 제목은 뺀다 */}
+        {!isModernStyle && (
+          <div className={bStyle.header}>
+            <div className={style.title} style={{ margin: 0 }}>
+              보드
+            </div>
           </div>
-        </div>
+        )}
 
         {/* 기본 탭: 보드 (해시 있으면 해시 우선). 할 일은 나중에 채워진다. */}
         <Tab

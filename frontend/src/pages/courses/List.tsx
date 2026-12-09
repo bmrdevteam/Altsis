@@ -3,7 +3,7 @@
  * @page 수업 목록 페이지 (전체 목록)
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 
@@ -16,9 +16,6 @@ import EnrollFilterBar from "./EnrollFilterBar";
 import { useCourseListFilter } from "./useCourseListFilter";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterCourseList from "hooks/useRegisterAlterCourseList";
-import { useTheme } from "contexts/themeContext";
-import { CourseStatCards } from "./CourseListModern";
-import { buildCourseListStats } from "./courseListStats";
 
 type Props = {};
 
@@ -30,7 +27,6 @@ const Courses = (props: Props) => {
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [courseList, setCourseList] = useState<any[]>([]);
-  const isModernStyle = useTheme().designStyle === "modern";
 
   const subjectLabels = currentSeason?.subjects?.label ?? [];
   const {
@@ -76,12 +72,6 @@ const Courses = (props: Props) => {
 
   const displayedCourseList = filterCourses(courseList);
 
-  const seasonEnd = currentSeason?.period?.end;
-  const stats = useMemo(
-    () => buildCourseListStats(courseList, seasonEnd),
-    [courseList, seasonEnd],
-  );
-
   const seasonLabel =
     currentRegistration?.year && currentRegistration?.term
       ? `${currentRegistration.year} ${currentRegistration.term}`
@@ -100,9 +90,6 @@ const Courses = (props: Props) => {
         <div className={style.title}>전체 목록</div>
         {!isLoading ? (
           <>
-            {isModernStyle && (
-              <CourseStatCards stats={stats} seasonEnd={seasonEnd} />
-            )}
             <EnrollFilterBar
               keyword={keyword}
               columns={columnOptions}

@@ -28,11 +28,7 @@ import {
   TActivityBadgeKind,
   TActivityLeadTone,
 } from "./activityStatusVisual";
-import {
-  countDeadlineUrgent,
-  getDeadlineRemainingLabel,
-  isDeadlineUrgent,
-} from "./activityDeadline";
+import { getDeadlineRemainingLabel, isDeadlineUrgent } from "./activityDeadline";
 import { shouldShowUnsubmittedTodoForm, getEffectiveTodoCloseAtLocal } from "./weekdaySchedule";
 import {
   getSchoolTodosCached,
@@ -444,17 +440,6 @@ const AltFormList = ({
       closed,
     };
   }, [submitForms, canManage]);
-
-  /** 진행 중이면서 24시간 안에 마감되는 활동 수 (새 디자인 스타일 요약 칸) */
-  const urgentCount = useMemo(
-    () =>
-      countDeadlineUrgent(
-        listedForms
-          .filter((f) => !f.isDraft && getActivityPeriodKind(f) === "open")
-          .map((f) => getEffectiveTodoCloseAtLocal(f))
-      ),
-    [listedForms]
-  );
 
   const manageStats = useMemo(() => {
     if (!canManage) return null;
@@ -956,31 +941,28 @@ const AltFormList = ({
               {filteredActivityForms.length}
             </span>
           </div>
-          <div className={style.formSectionStats}>
-            <span>
-              제출완료 <strong>{submitStats.done}</strong>
-            </span>
-            {submitStats.scheduled > 0 && (
+          {!isModernStyle && (
+            <div className={style.formSectionStats}>
               <span>
-                예정 <strong>{submitStats.scheduled}</strong>
+                제출완료 <strong>{submitStats.done}</strong>
               </span>
-            )}
-            {canManage && submitStats.closed > 0 && (
-              <span>
-                마감 <strong>{submitStats.closed}</strong>
-              </span>
-            )}
-            {manageStats && (
-              <span>
-                총 응답 <strong>{manageStats.responseSum}</strong>
-              </span>
-            )}
-            <span
-              className={`${style.formSectionStatUrgent} ${style.modernOnly}`}
-            >
-              마감 임박 <strong>{urgentCount}</strong>
-            </span>
-          </div>
+              {submitStats.scheduled > 0 && (
+                <span>
+                  예정 <strong>{submitStats.scheduled}</strong>
+                </span>
+              )}
+              {canManage && submitStats.closed > 0 && (
+                <span>
+                  마감 <strong>{submitStats.closed}</strong>
+                </span>
+              )}
+              {manageStats && (
+                <span>
+                  총 응답 <strong>{manageStats.responseSum}</strong>
+                </span>
+              )}
+            </div>
+          )}
           <div className={style.formListToolbar}>
             {!isModernStyle && (
               <FilterCollapseToggle
