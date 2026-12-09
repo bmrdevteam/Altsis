@@ -487,6 +487,81 @@ export const normalizeCustomSkillLabel = (value) => {
   return /^[a-f0-9]{24}$/i.test(id) && name ? { id, name } : null;
 };
 
+export const SCHEDULE_PROPOSAL_STATUSES = ["pending", "saved", "dismissed"];
+
+const clip = (value, max) => (typeof value === "string" ? value.slice(0, max) : undefined);
+
+/**
+ * 모델이 낸 예약 제안을 저장할 모양으로. 알려진 필드만 남기고 길이를 자른다.
+ * 저장할 때 이 값을 다시 검증하므로(confirmProposal) 여기서는 모양만 맞춘다.
+ */
+export const normalizeScheduleProposal = (value) => {
+  if (!value || typeof value !== "object" || value.saved === true) return null;
+  const id = typeof value.id === "string" && /^[a-f0-9]{32}$/.test(value.id) ? value.id : "";
+  if (!id || !["create", "delete"].includes(value.action)) return null;
+  const out = { id, status: "pending", action: value.action };
+  if (value.action === "delete") {
+    out.scheduleId = clip(value.scheduleId, 40) || "";
+    return out;
+  }
+  out.title = clip(value.title, 200) || "";
+  out.prompt = clip(value.prompt, 4000) || "";
+  out.timezone = clip(value.timezone, 64) || "";
+  out.trigger = value.trigger === "event" ? "event" : "time";
+  if (value.schedule && typeof value.schedule === "object") {
+    out.schedule = {
+      kind: clip(value.schedule.kind, 20),
+      time: clip(value.schedule.time, 10),
+      weekdays: Array.isArray(value.schedule.weekdays)
+        ? value.schedule.weekdays.filter((d) => Number.isInteger(d)).slice(0, 7)
+        : undefined,
+      onceAt: clip(value.schedule.onceAt, 40),
+    };
+  }
+  if (value.event && typeof value.event === "object") {
+    out.event = {
+      types: Array.isArray(value.event.types)
+        ? value.event.types.filter((t) => typeof t === "string").map((t) => t.slice(0, 60)).slice(0, 20)
+        : [],
+      debounceMs: Number.isFinite(Number(value.event.debounceMs)) ? Number(value.event.debounceMs) : undefined,
+      dmOptIn: value.event.dmOptIn === true,
+    };
+  }
+  return JSON.parse(JSON.stringify(out));
+};
+
+/** 본인 대화에 있는 예약 제안 하나. 없거나 남의 것이면 404. */
+export const findScheduleProposal = async ({ academyId, userId, proposalId }) => {
+  const id = String(proposalId || "");
+  const notFound = () => Object.assign(new Error("제안을 찾을 수 없습니다."), { status: 404 });
+  if (!/^[a-f0-9]{32}$/.test(id)) throw notFound();
+  const msg = await AlterMessage(academyId).findOne({
+    role: "assistant",
+    isDeleted: false,
+    "scheduleProposal.id": id,
+  });
+  if (!msg) throw notFound();
+  try {
+    await getOwnedConversation({ academyId, userId, conversationId: msg.conversation });
+  } catch {
+    throw notFound();
+  }
+  return { message: msg, proposal: { ...msg.scheduleProposal } };
+};
+
+/** 대기 중인 제안만 저장함·취소함으로 바꾼다. 이미 처리했으면 바꾸지 않고 false. */
+export const setScheduleProposalStatus = async ({ academyId, userId, proposalId, status }) => {
+  if (!["saved", "dismissed"].includes(status)) {
+    throw Object.assign(new Error("알 수 없는 상태입니다."), { status: 400 });
+  }
+  const { message } = await findScheduleProposal({ academyId, userId, proposalId });
+  const result = await AlterMessage(academyId).updateOne(
+    { _id: message._id, "scheduleProposal.id": String(proposalId), "scheduleProposal.status": "pending" },
+    { $set: { "scheduleProposal.status": status } }
+  );
+  return result.modifiedCount === 1;
+};
+
 /**
  * 유저 메시지 + AI 응답을 저장하고 세션 메타를 갱신.
  * 학기가 바뀌어도 같은 대화를 이어가며, season/school 메타만 현재 값으로 갱신한다.
@@ -507,6 +582,7 @@ export const appendAlterTurn = async ({
   draft,
   confirmation,
   customSkill,
+  scheduleProposal,
   links,
   attachments,
   assistantAttachments,
@@ -575,6 +651,7 @@ export const appendAlterTurn = async ({
       draft: draft || null,
       confirmation: confirmation || null,
       customSkill: normalizeCustomSkillLabel(customSkill),
+      scheduleProposal: normalizeScheduleProposal(scheduleProposal),
       links: normalizeAlterGuideLinks(links),
       attachments: normalizeStoredAttachments(assistantAttachments),
       tokenUsage: tokenUsage || undefined,

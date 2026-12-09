@@ -84,6 +84,7 @@ router.post("/alter/refine-prompt", isLoggedIn, ai.refineAlterPrompt);
 // Alter routines (teacher). Confirm is the only save path for a chat proposal.
 router.get("/alter/schedules", isLoggedIn, alterSchedule.list);
 router.post("/alter/schedules/confirm", isLoggedIn, alterSchedule.confirm);
+router.post("/alter/schedules/proposals/:proposalId/dismiss", isLoggedIn, alterSchedule.dismissProposal);
 router.post("/alter/schedules", isLoggedIn, alterSchedule.create);
 router.put("/alter/schedules/:id", isLoggedIn, alterSchedule.update);
 router.delete("/alter/schedules/:id", isLoggedIn, alterSchedule.remove);

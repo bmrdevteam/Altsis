@@ -87,6 +87,11 @@ import {
   keepPickedSkill,
   TAlterCustomSkillLabel,
 } from "./alterUi/customSkillPick";
+import {
+  TScheduleProposal,
+  scheduleConfirmBody,
+  scheduleProposalState,
+} from "./alterUi/scheduleProposal";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
 
 /** 기본 스냅샷 한도(50)를 넘길 때만 「데이터 확대」뱃지를 노출 */
@@ -135,22 +140,7 @@ type ChatMessage = {
   review?: TAlterDocumentReviewResult | null;
   links?: TAlterGuideLink[];
   images?: { url: string; alt?: string }[];
-  scheduleProposal?: {
-    saved?: boolean;
-    action: "create" | "delete";
-    title?: string;
-    prompt?: string;
-    scheduleId?: string;
-    timezone?: string;
-    trigger?: "time" | "event";
-    event?: { types?: string[]; debounceMs?: number; dmOptIn?: boolean };
-    schedule?: {
-      kind?: string;
-      time?: string;
-      weekdays?: number[];
-      onceAt?: string;
-    };
-  } | null;
+  scheduleProposal?: TScheduleProposal | null;
   scheduleSaved?: boolean;
   confirmation?: {
     id: string;
@@ -1313,6 +1303,7 @@ const AlterPanel = ({ onClose }: Props) => {
         draft?: any;
         confirmation?: ChatMessage["confirmation"];
         customSkill?: unknown;
+        scheduleProposal?: unknown;
         links?: TAlterGuideLink[];
         createdAt?: string;
         attachments?: Array<{
@@ -1358,6 +1349,7 @@ const AlterPanel = ({ onClose }: Props) => {
             links: m.links,
             confirmation: m.confirmation || null,
             customSkill: customSkillLabel(m.customSkill),
+            ...scheduleProposalState(m.scheduleProposal),
             createdAt: m.createdAt,
             attachments: attachments.length > 0 ? attachments : undefined,
           };
@@ -1438,12 +1430,16 @@ const AlterPanel = ({ onClose }: Props) => {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          season: currentSeason?._id,
-          proposal,
-        }),
+        body: JSON.stringify(scheduleConfirmBody(currentSeason?._id, proposal)),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.code === "PROPOSAL_DONE") {
+        // 다른 창에서 이미 처리했다. 카드를 처리된 모양으로 둔다.
+        setMessages((prev) =>
+          prev.map((msg) => (msg.id === msgId ? { ...msg, scheduleSaved: true } : msg))
+        );
+        return;
+      }
       if (!res.ok) {
         throw new Error(data.message || "예약을 저장하지 못했습니다.");
       }
@@ -1457,7 +1453,14 @@ const AlterPanel = ({ onClose }: Props) => {
     }
   };
 
-  const dismissSchedule = (msgId: string) => {
+  const dismissSchedule = (msgId: string, proposal?: TScheduleProposal | null) => {
+    if (proposal?.id) {
+      // 대화에 「취소함」을 남긴다. 실패해도 화면에서는 닫는다.
+      void fetch(
+        `${alterApiBase()}/alter/schedules/proposals/${encodeURIComponent(proposal.id)}/dismiss`,
+        { method: "POST", credentials: "include" }
+      ).catch(() => undefined);
+    }
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === msgId ? { ...msg, scheduleDismissed: true } : msg
@@ -3970,7 +3973,7 @@ const AlterPanel = ({ onClose }: Props) => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => dismissSchedule(msg.id)}
+                      onClick={() => dismissSchedule(msg.id, msg.scheduleProposal)}
                     >
                       취소
                     </button>

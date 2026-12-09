@@ -16,6 +16,7 @@ import {
   updateScheduleForUser,
 } from "../services/alterScheduleService.js";
 import { executeClaimedSchedule } from "../services/alterScheduleRunner.js";
+import { findScheduleProposal, setScheduleProposalStatus } from "../services/alterConversations.js";
 
 const sendError = (res, err) => {
   const pub = toPublicAlterError(err);
@@ -93,14 +94,51 @@ export const remove = async (req, res) => {
   }
 };
 
+/**
+ * 예약 제안 저장. proposalId가 있으면 대화에 저장된 제안을 쓰고(본문의 proposal은 보지 않는다),
+ * 저장 뒤 카드를 「저장함」으로 바꾼다. id가 없으면 예전처럼 본문의 proposal을 검증해 저장한다.
+ */
 export const confirm = async (req, res) => {
   try {
-    const schedule = await confirmProposal(
-      req.user.academyId,
-      req.user,
-      req.body || {}
-    );
+    const body = req.body || {};
+    const proposalId = body.proposalId ? String(body.proposalId) : "";
+    let proposal = body.proposal;
+    if (proposalId) {
+      const found = await findScheduleProposal({
+        academyId: req.user.academyId,
+        userId: req.user._id,
+        proposalId,
+      });
+      if (found.proposal.status !== "pending") {
+        return res.status(409).send({ code: "PROPOSAL_DONE", message: "이미 처리한 제안입니다." });
+      }
+      proposal = found.proposal;
+    }
+    const schedule = await confirmProposal(req.user.academyId, req.user, { ...body, proposal });
+    if (proposalId) {
+      await setScheduleProposalStatus({
+        academyId: req.user.academyId,
+        userId: req.user._id,
+        proposalId,
+        status: "saved",
+      }).catch((err) => logger.warn(`schedule proposal status: ${err.message}`));
+    }
     return res.status(200).send({ schedule: toPublicSchedule(schedule), saved: true });
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+/** 예약 제안 카드를 「취소함」으로. 대기 중일 때만 바뀐다. */
+export const dismissProposal = async (req, res) => {
+  try {
+    const changed = await setScheduleProposalStatus({
+      academyId: req.user.academyId,
+      userId: req.user._id,
+      proposalId: req.params.proposalId,
+      status: "dismissed",
+    });
+    return res.status(200).send({ dismissed: changed });
   } catch (err) {
     return sendError(res, err);
   }

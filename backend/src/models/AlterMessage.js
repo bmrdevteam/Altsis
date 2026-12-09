@@ -55,6 +55,8 @@ const alterMessageSchema = mongoose.Schema(
     draft: { type: mongoose.Schema.Types.Mixed, default: null },
     /** 제안·반영 확인 카드. 요청 본문은 서버 확인 기록에만 둔다. */
     confirmation: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** 예약 제안 카드. id로 찾아 저장·취소하고, status(pending|saved|dismissed)로 새로고침 뒤에도 그대로 보인다. */
+    scheduleProposal: { type: mongoose.Schema.Types.Mixed, default: null },
     /** 고른 사용자 정의 스킬로 만든 답이면 실행 당시 스킬 id와 이름 */
     customSkill: {
       type: mongoose.Schema({ id: String, name: String }, { _id: false }),
@@ -69,6 +71,7 @@ const alterMessageSchema = mongoose.Schema(
 );
 
 alterMessageSchema.index({ conversation: 1, createdAt: 1 });
+alterMessageSchema.index({ "scheduleProposal.id": 1 }, { sparse: true });
 
 export const AlterMessage = (dbName) => {
   return conn[dbName].model("AlterMessage", alterMessageSchema);
