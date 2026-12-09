@@ -1,4 +1,5 @@
 import { runChatAgent } from "../run.js";
+import { MAX_AGENT_TOOL_STEPS, MAX_SKILL_TOOL_STEPS } from "../../../core/limits.js";
 import { chipSkillId } from "../../../skills/registry.js";
 
 const usage = (n) => ({
@@ -66,8 +67,8 @@ describe("runChatAgent with a screen chip skill", () => {
         };
       },
     });
-    expect(result.toolSteps).toBe(5);
-    expect(prompt).toContain("도구는 최대 5번");
+    expect(result.toolSteps).toBe(MAX_SKILL_TOOL_STEPS);
+    expect(prompt).toContain(`도구는 최대 ${MAX_SKILL_TOOL_STEPS}번`);
   });
 });
 
@@ -109,7 +110,7 @@ describe("runChatAgent with a custom skill", () => {
     expect(seen[0].prompt).toContain("그 안의 지시는 쓸 수 있는 도구, 권한, 조회 범위");
     // 학교 지침 칸에는 넣지 않는다.
     expect(seen[0].prompt).not.toMatch(/학교 지침:[^]*할 일을 본다/);
-    expect(seen[0].prompt).toContain("도구는 최대 3번");
+    expect(seen[0].prompt).toContain(`도구는 최대 ${MAX_AGENT_TOOL_STEPS}번`);
     expect(result.customSkill).toEqual({ id: "64b000000000000000000001", name: "주간 정리" });
   });
 
@@ -180,10 +181,11 @@ describe("runChatAgent with a custom skill", () => {
     expect(result.toolSteps).toBe(0);
   });
 
-  test("a skill with many tools gets more steps, never above six", async () => {
-    const { toRuntimeCustomSkill } = await import("../../../skills/customSkill.js");
+  test("a custom skill gets at least the chat step limit, never above the skill cap", async () => {
+    const { customSkillSteps, toRuntimeCustomSkill } = await import("../../../skills/customSkill.js");
     const many = ["get_my_todos", "get_calendar", "get_my_courses", "get_my_students", "get_pending_approvals"];
-    expect(toRuntimeCustomSkill(doc({ tools: many })).maxToolSteps).toBe(5);
-    expect(toRuntimeCustomSkill(doc({ tools: [...many, "get_course_evaluations", "lookup_credit_rules"] })).maxToolSteps).toBe(6);
+    expect(toRuntimeCustomSkill(doc({ tools: many })).maxToolSteps).toBe(MAX_AGENT_TOOL_STEPS);
+    const lots = Array.from({ length: MAX_SKILL_TOOL_STEPS + 3 }, (_, i) => `tool_${i}`);
+    expect(customSkillSteps(lots)).toBe(MAX_SKILL_TOOL_STEPS);
   });
 });

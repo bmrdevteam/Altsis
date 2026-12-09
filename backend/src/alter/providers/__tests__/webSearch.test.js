@@ -1,6 +1,7 @@
 import { logger } from "../../../log/logger.js";
 import { runAlterWebSearch } from "../../../services/alterWebSearch.js";
 import { factualSearchAnswer, filterSearchAnswer, runProviderWebSearch } from "../webSearch.js";
+import { MAX_WEB_RESULTS, WEB_SEARCH_DAILY_LIMIT, WEB_SEARCH_MAX_OUTPUT, WEB_SNIPPET_MAX } from "../../core/limits.js";
 
 const jsonResponse = (body, status = 200) => ({
   ok: status >= 200 && status < 300,
@@ -192,7 +193,7 @@ describe("provider web search", () => {
       },
     }).then((result) => {
       expect(body.reasoning).toEqual({ effort: "low" });
-      expect(body.max_output_tokens).toBe(4096);
+      expect(body.max_output_tokens).toBe(WEB_SEARCH_MAX_OUTPUT);
       expect(body.tools[0].search_context_size).toBe("low");
       expect(body.include).toEqual(["web_search_call.action.sources"]);
       expect(body.input).toContain("기온");
@@ -237,7 +238,7 @@ describe("provider web search", () => {
           usage: { input_tokens: 20000, output_tokens: 4096 },
         },
         expectBody: (parsed) => {
-          expect(parsed.max_tokens).toBe(4096);
+          expect(parsed.max_tokens).toBe(WEB_SEARCH_MAX_OUTPUT);
           expect(parsed.reasoning).toBeUndefined();
         },
       },
@@ -249,7 +250,7 @@ describe("provider web search", () => {
           usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 4096, totalTokenCount: 20000 },
         },
         expectBody: (parsed) => {
-          expect(parsed.generationConfig.maxOutputTokens).toBe(4096);
+          expect(parsed.generationConfig.maxOutputTokens).toBe(WEB_SEARCH_MAX_OUTPUT);
         },
       },
     ];
@@ -332,7 +333,7 @@ describe("provider web search", () => {
       { title: "공공 날씨 안내", url: "https://example.com/weather", snippet: "맑음" },
     ]);
     expect(result.usage.totalTokens).toBe(24000);
-    expect(result.answer.length).toBeLessThanOrEqual(240);
+    expect(result.answer.length).toBeLessThanOrEqual(WEB_SNIPPET_MAX);
     expect(result.answer.length).toBeLessThan(text.length);
   });
 
@@ -466,6 +467,9 @@ describe("provider web search", () => {
                   { type: "url", url: "https://example.com/d" },
                   { type: "url", url: "https://example.com/e" },
                   { type: "url", url: "https://example.com/f" },
+                  { type: "url", url: "https://example.com/g" },
+                  { type: "url", url: "https://example.com/h" },
+                  { type: "url", url: "https://example.com/i" },
                 ],
               },
             },
@@ -480,7 +484,11 @@ describe("provider web search", () => {
       { title: "example.com", url: "https://example.com/c", snippet: "" },
       { title: "example.com", url: "https://example.com/d", snippet: "" },
       { title: "example.com", url: "https://example.com/e", snippet: "" },
+      { title: "example.com", url: "https://example.com/f", snippet: "" },
+      { title: "example.com", url: "https://example.com/g", snippet: "" },
+      { title: "example.com", url: "https://example.com/h", snippet: "" },
     ]);
+    expect(mixed.results).toHaveLength(MAX_WEB_RESULTS);
     expect(JSON.stringify(mixed)).not.toContain("secret");
     expect(JSON.stringify(mixed)).not.toContain("http://");
 
@@ -663,7 +671,7 @@ describe("provider web search", () => {
         },
       },
       query: "오늘 날씨",
-      countToday: async () => 20,
+      countToday: async () => WEB_SEARCH_DAILY_LIMIT,
     });
     expect(called).toBe(false);
     expect(result.error).toBe("LIMIT_REACHED");

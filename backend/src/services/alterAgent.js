@@ -9,6 +9,7 @@ import { maskSensitiveText } from "../alter/core/safety.js";
 import { logAIUsage } from "./aiUsage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { runAlterAgent } from "../alter/agent/runAlterAgent.js";
+import { AGENT_HISTORY_CHARS, AGENT_HISTORY_MESSAGES } from "../alter/core/limits.js";
 
 const mapProviderError = (err) => {
   if (err?.code === "AI_TIMEOUT" || err?.status === 504) {
@@ -68,11 +69,11 @@ export const prepareAlterAgentCall = ({
   }
 
   const recent = [];
-  for (const row of (history || []).slice(-6)) {
+  for (const row of (history || []).slice(-AGENT_HISTORY_MESSAGES)) {
     if (!row?.content) continue;
     recent.push({
       role: row.role === "assistant" ? "assistant" : "user",
-      content: maskSensitiveText(String(row.content)).text.slice(0, 800),
+      content: maskSensitiveText(String(row.content)).text.slice(0, AGENT_HISTORY_CHARS),
     });
   }
 

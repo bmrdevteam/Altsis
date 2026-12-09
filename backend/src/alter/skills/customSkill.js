@@ -19,7 +19,7 @@ const escapeName = (name) =>
     .replace(/[「」『』"'`\[\]{}()]/g, "")
     .trim();
 
-/** 도구 수만큼 단계를 주되 기본 3, 최대 6. */
+/** 도구 수만큼 단계를 주되 채팅 한도(MAX_AGENT_TOOL_STEPS) 이상, 스킬 상한(MAX_SKILL_TOOL_STEPS) 이하. */
 export const customSkillSteps = (tools) =>
   Math.min(MAX_SKILL_TOOL_STEPS, Math.max(MAX_AGENT_TOOL_STEPS, tools.length));
 
