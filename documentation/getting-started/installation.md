@@ -173,6 +173,11 @@ SIGKEY_E=your-64byte-base64-enrollment-signing-key
 # SIGKEY_A: 64바이트 Base64 인코딩 문자열
 ENCKEY_A=your-32byte-base64-archive-encryption-key
 SIGKEY_A=your-64byte-base64-archive-signing-key
+
+# 학원 비밀값(AI API 키, SMTP 비밀번호) 암호화 키 (권장)
+# ENCKEY_S: 32바이트 Base64 인코딩 문자열. 없으면 비밀값을 평문으로 저장합니다.
+# 이미 저장된 평문 값은 `node scripts/encryptAcademySecrets.js --apply`로 한 번 감쌉니다.
+ENCKEY_S=your-32byte-base64-academy-secret-key
 ```
 
 #### 환경변수 상세 설명
@@ -199,6 +204,7 @@ SIGKEY_A=your-64byte-base64-archive-signing-key
 | `SIGKEY_E` | 수강 평가 서명 키 | 64바이트 Base64 문자열 | O |
 | `ENCKEY_A` | 학생 기록 암호화 키 | 32바이트 Base64 문자열 | O |
 | `SIGKEY_A` | 학생 기록 서명 키 | 64바이트 Base64 문자열 | O |
+| `ENCKEY_S` | 학원 AI 키·SMTP 비밀번호 암호화 키 | 32바이트 Base64 문자열 | 권장 |
 
 #### 암호화 키 생성 방법
 
