@@ -90,7 +90,7 @@ const SheetDetailFilterBar = ({
   const hasFieldFilters = hasSheetFieldFilters(textFilters, dateFilters);
 
   return (
-    <CollapsibleFilterBar open={open}>
+    <CollapsibleFilterBar open={open} stacked>
       <MergeStyleFilterBar
         keyword={keyword}
         onKeywordChange={onKeywordChange}

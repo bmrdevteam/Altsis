@@ -118,6 +118,18 @@
   }
 }
 
+// Warm navy (beta) preview
+.preview_warm {
+  background: #faf9f6;
+  .previewBar {
+    background: #2e3480;
+  }
+  .previewLine,
+  .previewLineShort {
+    background: #e7e3da;
+  }
+}
+
 // --- Card info ---
 .cardInfo {
   padding: 10px 12px;
@@ -370,5 +382,52 @@
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+}
+
+/* ─── 스타일(화면 모양) 고르기: 지금 고른 색 테마로 모양만 미리 보여 줌 ─── */
+.sectionHint {
+  margin: -16px 0 14px;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+.stylePreview {
+  background: var(--background-color);
+
+  .previewContent {
+    gap: 8px;
+  }
+}
+
+.stylePreviewBand {
+  height: 22px;
+}
+
+.stylePreviewCard {
+  flex: 1;
+  border: 1px solid var(--border-default-color);
+  background: var(--canvas-color);
+}
+
+.stylePreview_classic {
+  .stylePreviewBand {
+    border-bottom: 1px solid var(--border-default-color);
+  }
+
+  .stylePreviewCard {
+    border-radius: 3px;
+  }
+}
+
+.stylePreview_modern {
+  .stylePreviewBand {
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--primary-color) 60%, #0b1220);
+  }
+
+  .stylePreviewCard {
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(40, 32, 20, 0.08);
   }
 }

@@ -3617,11 +3617,13 @@ export default function useAPIv2() {
    * @auth user
    */
   async function RThemeSettings() {
-    const { selectedTheme, colors } = await database.R({
+    const { selectedTheme, colors, designStyle } = await database.R({
       location: "theme-settings/settings",
     });
     return {
       selectedTheme: selectedTheme as string,
+      /** 고른 적 없으면 undefined */
+      designStyle: designStyle as string | undefined,
       colors: colors as {
         primaryColor: string;
         backgroundColor: string;
@@ -3643,6 +3645,7 @@ export default function useAPIv2() {
   async function UThemeSettings(props: {
     data: {
       selectedTheme?: string;
+      designStyle?: "classic" | "modern";
       colors?: Partial<{
         primaryColor: string;
         backgroundColor: string;

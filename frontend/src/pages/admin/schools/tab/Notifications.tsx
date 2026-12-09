@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import style from "style/pages/admin/schools.module.scss";
 
 import { TNotificationSettings } from "types/notification";
 
@@ -171,6 +172,7 @@ const Notifications = () => {
   };
 
   const groupContainerStyle: React.CSSProperties = {
+    color: "var(--accent-1)",
     border: "1px solid var(--border-color)",
     borderRadius: "8px",
     overflow: "hidden",
@@ -196,8 +198,17 @@ const Notifications = () => {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px", marginTop: "24px" }}>
       {notificationSettingGroups.map((group) => (
-        <div key={group.category} style={groupContainerStyle}>
-          <div style={groupHeaderStyle}>{group.category}</div>
+        <div
+          key={group.category}
+          className={style.settingCard}
+          style={groupContainerStyle}
+        >
+          <div
+            className={style.settingCardHeader}
+            style={groupHeaderStyle}
+          >
+            {group.category}
+          </div>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <tbody>
               {group.items.map((item, itemIndex) => (

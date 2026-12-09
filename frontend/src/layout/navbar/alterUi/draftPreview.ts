@@ -6,7 +6,7 @@ import { TAlterSearchDraftResult } from "./types";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const INTERACTIVE_FENCE_RE = /```(?:html-app|canvas)(?::\d+)?\b/;
+const INTERACTIVE_FENCE_RE = /```(?:html-app|canvas)(?::(?:\d+|auto))?\b/;
 
 const DOC_HTML_RE =
   /<(table|thead|tbody|tfoot|tr|td|th|colgroup|col)\b/i;

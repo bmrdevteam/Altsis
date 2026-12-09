@@ -1,4 +1,5 @@
 import { TChatRoom } from "types/chat";
+import { useTheme } from "contexts/themeContext";
 import Svg from "assets/svg/Svg";
 import { ChatListRow } from "./chatUi";
 import style from "./chat.module.scss";
@@ -30,6 +31,9 @@ const ChatRoomListItem = ({
   onArchive,
   onLeave,
 }: Props) => {
+  // 새 디자인 스타일: 1:1 대화에는 인원 수 "(2)"를 붙이지 않는다
+  const hideCount =
+    useTheme().designStyle === "modern" && room.type === "direct";
   const displayName = (() => {
     if (room.type === "board") {
       if (room.isGeneral) {
@@ -130,7 +134,7 @@ const ChatRoomListItem = ({
   return (
     <ChatListRow
       title={displayName}
-      count={room.participants.length}
+      count={hideCount ? undefined : room.participants.length}
       time={
         <>
           {room.isPinned && (

@@ -5,6 +5,8 @@ import bStyle from "./boards.module.scss";
 type PanelProps = {
   open: boolean;
   children: ReactNode;
+  /** 새 디자인에서도 한 줄로 펼치지 않고 위아래로 쌓는다 (검색 줄 구조가 다른 필터) */
+  stacked?: boolean;
 };
 
 type ToggleProps = {
@@ -47,10 +49,18 @@ export const FilterCollapseToggle = ({
 /**
  * 검색+칩 필터 패널. 열림 여부는 헤더 토글이 가진다.
  */
-const CollapsibleFilterBar = ({ open, children }: PanelProps) => {
+const CollapsibleFilterBar = ({ open, children, stacked }: PanelProps) => {
   if (!open) return null;
 
-  return <div className={bStyle.activityFilterBlock}>{children}</div>;
+  return (
+    <div
+      className={`${bStyle.activityFilterBlock} ${
+        stacked ? bStyle.activityFilterBlockStacked : ""
+      }`}
+    >
+      {children}
+    </div>
+  );
 };
 
 export default CollapsibleFilterBar;

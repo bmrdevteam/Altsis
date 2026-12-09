@@ -1,5 +1,6 @@
 import Loading from "components/loading/Loading";
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import _ from "lodash";
@@ -54,6 +55,7 @@ const GoalsDashboard = () => {
     currentUser,
   } = useAuth();
   const navigate = useAppNavigate();
+  const isModernStyle = useTheme().designStyle === "modern";
 
   const seasonId =
     currentRegistration?.season || currentSeason?._id || undefined;
@@ -356,20 +358,51 @@ const GoalsDashboard = () => {
     );
   }
 
+  const warningCount = sections.reduce(
+    (n, s) => n + s.items.filter((i) => i.warning).length,
+    0
+  );
+
   return (
     <div className={style.page}>
-      <div className={style.header}>
-        <h1 className={style.title}>목표</h1>
-        {allItemIds.length > 0 && (
-          <span className={style.selectedCount}>
-            사이드바 {selectedIds.length}/{allItemIds.length}
-          </span>
-        )}
-      </div>
-      <p className={style.description}>
-        카드를 눌러 사이드바에 표시할 항목을 고르세요. 섹션 제목은 해당
-        화면으로 이동합니다.
-      </p>
+      {isModernStyle ? (
+        <div className={style.hero}>
+          <div className={style.heroEyebrow}>학교 목표</div>
+          <h1 className={style.heroTitle}>목표</h1>
+          <p className={style.heroDescription}>
+            카드를 눌러 사이드바에 표시할 항목을 고르세요. 섹션 제목은 해당
+            화면으로 이동합니다.
+          </p>
+          <div className={style.heroMeta}>
+            <span className={style.heroChip}>항목 {allItemIds.length}개</span>
+            {allItemIds.length > 0 && (
+              <span className={style.heroChip}>
+                사이드바 {selectedIds.length}/{allItemIds.length}
+              </span>
+            )}
+            {warningCount > 0 && (
+              <span className={`${style.heroChip} ${style.heroChipWarning}`}>
+                확인 필요 {warningCount}
+              </span>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className={style.header}>
+            <h1 className={style.title}>목표</h1>
+            {allItemIds.length > 0 && (
+              <span className={style.selectedCount}>
+                사이드바 {selectedIds.length}/{allItemIds.length}
+              </span>
+            )}
+          </div>
+          <p className={style.description}>
+            카드를 눌러 사이드바에 표시할 항목을 고르세요. 섹션 제목은 해당
+            화면으로 이동합니다.
+          </p>
+        </>
+      )}
 
       {sections.length === 0 ? (
         <div className={style.empty}>표시할 목표 항목이 없습니다.</div>

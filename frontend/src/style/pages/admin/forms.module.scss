@@ -230,3 +230,143 @@
     }
 
 }
+
+/* 새 디자인 스타일(베타) */
+:global(:root[data-style="modern"]) {
+    .hero {
+        margin-bottom: 8px;
+        padding: 20px 22px;
+        border-radius: 16px;
+        background: var(--hero-bg);
+        color: var(--hero-text);
+    }
+
+    .heroEyebrow {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--hero-subtext);
+    }
+
+    .heroTitle {
+        margin-top: 4px;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--hero-text);
+    }
+
+    .heroMeta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    .heroChip {
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--hero-cell);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--hero-text);
+    }
+
+    .search {
+        gap: 8px;
+        align-items: center;
+
+        .btns {
+            gap: 2px;
+            padding: 3px;
+            border-radius: 999px;
+            background: var(--component-color);
+
+            .btn {
+                width: 34px;
+                height: 30px;
+                border-radius: 999px;
+                transition: background-color 0.15s ease;
+
+                &:hover {
+                    background: var(--component-hover-color);
+                }
+            }
+
+            .btn.active {
+                background: var(--card-bg);
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+
+                svg {
+                    fill: var(--primary-color);
+                }
+            }
+        }
+    }
+
+    .content .items {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 14px;
+
+        .item {
+            max-width: none;
+            min-height: 150px;
+            border-radius: var(--card-radius);
+            background: var(--card-bg);
+            transition:
+                transform 0.15s ease,
+                box-shadow 0.15s ease;
+
+            &:hover {
+                background: var(--card-bg);
+                transform: translateY(-2px);
+                box-shadow: var(--component-box-shadow);
+            }
+
+            .icon {
+                flex: 1 1 auto;
+                padding: 18px 12px;
+            }
+
+            .info {
+                border-top: none;
+                padding: 0 4px 6px 6px;
+
+                .title {
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+
+                .more .menu {
+                    width: 96px;
+                    padding: 4px;
+                    border-radius: 10px;
+
+                    .menu_item {
+                        border-radius: 6px;
+                    }
+                }
+            }
+        }
+
+        .addItem {
+            border-style: dashed;
+            background: transparent;
+            color: var(--accent-3);
+
+            .icon {
+                fill: var(--accent-3);
+            }
+
+            &:hover {
+                background: var(--component-color);
+                transform: none;
+                box-shadow: none;
+
+                .icon {
+                    fill: var(--primary-color);
+                }
+            }
+        }
+    }
+}

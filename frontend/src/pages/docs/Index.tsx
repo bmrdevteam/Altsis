@@ -325,12 +325,14 @@ function Docs({}: Props) {
         </div>
         {!loading ? (
           printForms.length > 0 ? (
-            <EditorParser
-              auth={isStudent ? "view" : "edit"}
-              data={formData}
-              dbData={DBData}
-              type="archive"
-            />
+            <div className={style.paper}>
+              <EditorParser
+                auth={isStudent ? "view" : "edit"}
+                data={formData}
+                dbData={DBData}
+                type="archive"
+              />
+            </div>
           ) : (
             <div style={{ padding: "24px", color: "var(--accent-3)" }}>
               조회 가능한 문서가 없습니다.

@@ -714,3 +714,11 @@
   color: var(--accent-1);
   text-decoration: underline;
 }
+
+/* 새 디자인 스타일(베타): 설정 상자를 흰 카드로 */
+:global(:root[data-style="modern"]) {
+  .section {
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+}

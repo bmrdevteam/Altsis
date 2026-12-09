@@ -9,7 +9,7 @@
     padding: 0 12px;
     justify-content: center;
     align-items: center;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
 
     font-size: 0.875rem;
 
@@ -51,7 +51,7 @@
     border: var(--border-default);
     background-color: transparent;
     color: var(--accent-1);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     height: 32px;
 }
 
@@ -66,4 +66,18 @@
 .disabled {
     cursor: not-allowed;
     opacity: 0.5;
+}
+
+/* ─── 새 디자인 스타일(베타): 테두리 버튼을 카드처럼 ─── */
+:global(:root[data-style="modern"]) {
+    .ghost {
+        background-color: var(--card-bg);
+        font-weight: 500;
+        /* 여러 화면이 인라인으로 4px를 주고 있어 !important로 덮음 */
+        border-radius: var(--radius-sm) !important;
+    }
+
+    .ghost:hover {
+        background-color: var(--row-hover-bg);
+    }
 }

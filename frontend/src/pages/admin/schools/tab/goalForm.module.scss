@@ -376,3 +376,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 새 디자인 스타일(베타): 항목 상자를 흰 카드로 */
+:global(:root[data-style="modern"]) {
+  .section {
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .sectionHeader {
+    background: var(--card-bg);
+  }
+}

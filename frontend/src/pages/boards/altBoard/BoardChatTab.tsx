@@ -3,6 +3,7 @@ import { Socket } from "socket.io-client";
 import { TBoard } from "types/board";
 import { TChatMessage, TChatRoom, TChatParticipant } from "types/chat";
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import useAPIv2 from "hooks/useAPIv2";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { buildBoardChatSnapshot } from "utils/alterChatSnapshot";
@@ -65,6 +66,8 @@ const BoardChatTab = ({
   onLeftRoom,
 }: Props) => {
   const { currentUser } = useAuth();
+  // 새 디자인 스타일: 시간을 묶음 마지막 말풍선 옆에 둔다
+  const compact = useTheme().designStyle === "modern";
   const { BoardChatAPI } = useAPIv2();
   const [messages, setMessages] = useState<TChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
@@ -624,6 +627,11 @@ const BoardChatTab = ({
           {!isGeneral && (
             <span className={style.room_private_badge}>비공개</span>
           )}
+          {compact && isGeneral && boardMembers.length > 0 && (
+            <span className={style.room_member_count}>
+              멤버 {boardMembers.length}
+            </span>
+          )}
         </span>
         <div className={style.room_header_actions}>
           {!isGeneral && (
@@ -675,6 +683,26 @@ const BoardChatTab = ({
             const showDate = !prevMsg || !isSameDay(prevMsg.createdAt, msg.createdAt);
             const groupStart = isGroupStart(msg, prevMsg);
             const isMine = msg.sender === currentUser?._id;
+            const nextMsg = messages[idx + 1];
+            const groupEnd =
+              !nextMsg ||
+              nextMsg.messageType === "system" ||
+              !isSameDay(msg.createdAt, nextMsg.createdAt) ||
+              isGroupStart(nextMsg, msg);
+            const timeHere = compact ? groupEnd : groupStart;
+            const unread = isMine
+              ? countUnreadForMessage(msg, readParticipants)
+              : 0;
+            const timeMeta = (
+              <div className={style.message_time_meta}>
+                {unread > 0 ? (
+                  <span className={chatUiStyle.unreadCount}>{unread}</span>
+                ) : null}
+                <div className={style.message_time}>
+                  {formatTime(msg.createdAt)}
+                </div>
+              </div>
+            );
 
             return (
               <div key={msg._id}>
@@ -759,6 +787,7 @@ const BoardChatTab = ({
                             />
                           )}
                         </div>
+                        {compact && timeHere ? timeMeta : null}
                       </div>
                       <ChatReactionBar
                         reactions={msg.reactions}
@@ -770,7 +799,7 @@ const BoardChatTab = ({
                           setEmojiPicker({ messageId: msg._id, anchor })
                         }
                       />
-                      {groupStart ||
+                      {(!compact && timeHere) ||
                       canQuoteOrReact(msg) ||
                       (isMine && !msg.isDeleted) ? (
                         <div className={style.message_time_row}>
@@ -792,24 +821,7 @@ const BoardChatTab = ({
                               }
                             />
                           ) : null}
-                          {groupStart ? (
-                            <div className={style.message_time_meta}>
-                              {isMine ? (
-                                countUnreadForMessage(msg, readParticipants) >
-                                0 ? (
-                                  <span className={chatUiStyle.unreadCount}>
-                                    {countUnreadForMessage(
-                                      msg,
-                                      readParticipants
-                                    )}
-                                  </span>
-                                ) : null
-                              ) : null}
-                              <div className={style.message_time}>
-                                {formatTime(msg.createdAt)}
-                              </div>
-                            </div>
-                          ) : null}
+                          {!compact && timeHere ? timeMeta : null}
                         </div>
                       ) : null}
                     </div>
