@@ -7,6 +7,7 @@ export const SETTINGS_TABS = [
   "memory",
   "skills",
   "mcp",
+  "connections",
   "school",
   "theme",
   "app",

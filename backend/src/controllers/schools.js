@@ -320,6 +320,7 @@ export const find = async (req, res) => {
             alterMcpEnabled: academy.alterMcpEnabled === true,
             alterStudentModeEnabled: academy.alterStudentModeEnabled === true,
             alterDmEnabled: academy.alterDmEnabled === true,
+            alterGoogleCalendarEnabled: academy.alterGoogleCalendarEnabled === true,
           };
         }
       } catch (err) {

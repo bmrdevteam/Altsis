@@ -59,6 +59,8 @@ describe("alter tool contract", () => {
       "delete_my_calendar_event",
       "remember",
       "send_direct_message",
+      "get_google_calendar",
+      "create_google_calendar_event",
     ]);
     for (const tool of tools) {
       expect(tool.name).toMatch(/^[a-z][a-z0-9_]{0,63}$/);

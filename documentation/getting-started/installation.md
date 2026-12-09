@@ -106,6 +106,12 @@ session_key=your-session-secret-key-here
 # Google Cloud Console > API 및 서비스 > 사용자 인증 정보에서 생성합니다.
 GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 
+# Alter 구글 캘린더 연결 (선택)
+# 같은 OAuth 클라이언트에 "승인된 리디렉션 URI"로 아래 주소를 등록하고, 동의 화면에
+# https://www.googleapis.com/auth/calendar.events 범위를 추가합니다. ENCKEY_S도 있어야 연결합니다.
+# GOOGLE_CLIENT_SECRET=your-google-client-secret
+# GOOGLE_CALENDAR_REDIRECT_URI=https://your-backend.example.com/api/ai/alter/connections/google/callback
+
 # ──────────────────────────────────────────────
 # Web Push (VAPID) — 잠금화면 알림 (옵트인)
 # ──────────────────────────────────────────────
@@ -204,7 +210,9 @@ ENCKEY_S=your-32byte-base64-academy-secret-key
 | `SIGKEY_E` | 수강 평가 서명 키 | 64바이트 Base64 문자열 | O |
 | `ENCKEY_A` | 학생 기록 암호화 키 | 32바이트 Base64 문자열 | O |
 | `SIGKEY_A` | 학생 기록 서명 키 | 64바이트 Base64 문자열 | O |
-| `ENCKEY_S` | 학원 AI 키·SMTP 비밀번호 암호화 키 | 32바이트 Base64 문자열 | 권장 |
+| `ENCKEY_S` | 학원 AI 키·SMTP 비밀번호·구글 캘린더 토큰 암호화 키 | 32바이트 Base64 문자열 | 권장 |
+| `GOOGLE_CLIENT_SECRET` | Alter 구글 캘린더 연결용 OAuth 클라이언트 비밀번호 | Google Cloud Console에서 발급 | 선택 |
+| `GOOGLE_CALENDAR_REDIRECT_URI` | 구글이 돌려보낼 백엔드 주소. OAuth 클라이언트에 같은 값을 등록 | `https://api.example.com/api/ai/alter/connections/google/callback` | 선택 |
 
 #### 암호화 키 생성 방법
 

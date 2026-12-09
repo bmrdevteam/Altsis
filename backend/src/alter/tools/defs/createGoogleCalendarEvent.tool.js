@@ -1,0 +1,78 @@
+/**
+ * 사용자 본인 구글 캘린더(기본 캘린더)에 일정 하나를 넣는다. 확인 카드를 누른 뒤에만 넣는다.
+ * - 학원 스위치(alterGoogleCalendarEnabled, 기본 꺼짐)와 사용자의 연결이 있어야 한다.
+ * - 참석자 초대는 하지 않는다(다른 사람에게 메일이 가지 않게).
+ */
+
+import { z } from "zod";
+import { AlterError } from "../../core/errors.js";
+import { CARD_SUMMARY_LIMIT } from "../../core/confirmation.js";
+import { insertGoogleCalendarEvent, isGoogleCalendarConnected } from "../../../services/alterGoogleCalendar.js";
+import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
+import { planGoogleEvent } from "../lib/googleEvents.js";
+import { DATE_RE, MEMO_MAX, memoNote, TIME_RE } from "../lib/wallTime.js";
+
+const NOT_CONNECTED = "구글 캘린더가 연결되어 있지 않습니다. 설정의 「외부 연결」에서 연결한 뒤 다시 요청해 주세요.";
+
+const input = z
+  .object({
+    title: z.string().trim().min(1, "일정 제목이 필요합니다.").max(100, "일정 제목은 100자까지입니다."),
+    date: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다."),
+    startTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
+    endTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
+    location: z.string().trim().max(60, "장소는 60자까지입니다.").optional(),
+    memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
+  })
+  .strict();
+
+const cardSummary = (data, label) => {
+  const place = data.location ? ` 장소: ${data.location}` : "";
+  return `구글 캘린더에 「${data.title}」 (${label}) 일정을 추가합니다.${place}${memoNote(data.memo)}`;
+};
+
+const createGoogleCalendarEvent = defineTool({
+  name: "create_google_calendar_event",
+  label: "구글 캘린더 일정 추가",
+  description: "사용자 본인 구글 캘린더에 일정을 추가합니다. 확인 카드를 만들고, 누르면 넣습니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    requiredFlags: ["alterGoogleCalendarEnabled"],
+    costTier: "low",
+  },
+  promptHints: [
+    "구글 캘린더에 넣어 달라고 할 때만 create_google_calendar_event, 그냥 '일정 추가'는 create_calendar_event(Altsis). 확인 카드만 만드니 넣었다고 말하지 마세요.",
+  ],
+  include: (deps = {}) => deps.alterGoogleCalendarEnabled === true && chatOnly(deps),
+  async propose(ctx, data) {
+    const next = planGoogleEvent(data);
+    if (next.error) return next;
+    if (!(await isGoogleCalendarConnected({ academyId: ctx.academyId, user: ctx.user }))) {
+      return { error: "NOT_CONNECTED", summary: NOT_CONNECTED };
+    }
+    const summary = cardSummary(data, next.label);
+    if (summary.length > CARD_SUMMARY_LIMIT) {
+      return { error: "INVALID_INPUT", summary: "내용이 길어 확인 카드에 다 보이지 않습니다. 메모를 줄여 주세요." };
+    }
+    return { summary };
+  },
+  async commit(ctx, data) {
+    const next = planGoogleEvent(data);
+    if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
+    const insert = ctx.insertGoogleEvent || insertGoogleCalendarEvent;
+    await insert({ academyId: ctx.academyId, user: ctx.user, event: next.body });
+    return { summary: `구글 캘린더에 「${data.title}」 (${next.label}) 일정을 추가했습니다.` };
+  },
+});
+
+export default createGoogleCalendarEvent;

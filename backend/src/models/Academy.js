@@ -172,6 +172,8 @@ const academySchema = mongoose.Schema(
     alterStudentModeEnabled: { type: Boolean, default: false },
     // Alter가 확인 카드를 거쳐 사용자 이름으로 1:1 메시지를 보낸다. 다른 사람에게 가므로 소유자만 켠다.
     alterDmEnabled: { type: Boolean, default: false },
+    // 사용자가 본인 구글 캘린더를 연결해 Alter가 읽고 확인 카드 뒤 일정을 넣는다. 소유자만 켠다.
+    alterGoogleCalendarEnabled: { type: Boolean, default: false },
     webSearchEnabled: { type: Boolean, default: false },
     imageGenEnabled: { type: Boolean, default: false },
     sitePublishEnabled: { type: Boolean, default: false },

@@ -43,6 +43,7 @@ const depsForMode = (mode, ctx = {}) => {
     imageGenEnabled,
     imageGenRequested: imageFlag,
     alterDmEnabled: ctx.academy?.alterDmEnabled === true,
+    alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
   };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };
