@@ -3,7 +3,7 @@
  * 읽기 도구 허용 목록 밖의 도구와 개인정보가 든 글은 저장하지 않는다. 메모리 Mongo로 실제 저장 경로를 본다.
  */
 import mongoose from "mongoose";
-import { AlterCustomSkill } from "../../src/models/index.js";
+import { AlterCustomSkill, Registration, Season } from "../../src/models/index.js";
 import {
   checkCustomSkillInput,
   createCustomSkill,
@@ -154,48 +154,85 @@ describe("공개 범위와 권한", () => {
     await expect(createCustomSkill(academyId, who, input())).rejects.toMatchObject({ status: 409 });
   });
 
+  it("동시에 만들어도 상한을 넘겨 남지 않는다", async () => {
+    const who = access();
+    const docs = Array.from({ length: CUSTOM_SKILL_LIMITS.perUser - 1 }, (_, i) => ({
+      ...input({ name: `p${i}` }),
+      school: who.schoolId,
+      owner: who.userId,
+      visibility: "personal",
+    }));
+    await AlterCustomSkill(academyId).insertMany(docs);
+    const results = await Promise.allSettled([1, 2, 3, 4].map((n) => createCustomSkill(academyId, who, input({ name: `동시${n}` }))));
+    expect(results.some((row) => row.status === "rejected")).toBe(true);
+    expect(await AlterCustomSkill(academyId).countDocuments({ owner: who.userId })).toBeLessThanOrEqual(CUSTOM_SKILL_LIMITS.perUser);
+  });
+
   it("잘못된 id는 404", async () => {
     await expect(updateCustomSkill(academyId, teacherA, "nope", input())).rejects.toMatchObject({ status: 404 });
   });
 });
 
-describe("접근 판정", () => {
-  const ctxWith = (role, school = { _id: school1 }) => async () => ({
-    season: { school: school1 },
+describe("접근 판정 (실제 DB)", () => {
+  const seasonA = oid();
+  const seasonB = oid();
+  const noSchoolSeason = oid();
+  const teacher = { _id: oid(), auth: "member", userName: "가교사" };
+  const pupil = { _id: oid(), auth: "member", userName: "학생" };
+  const manager1 = {
+    _id: oid(),
+    auth: "member",
+    userName: "관리교사",
+    schools: [{ school: school1, schoolId: "c1", schoolAuth: "manager" }],
+  };
+  const reg = (user, season, school, role) => ({
+    user: user._id,
+    userId: String(user._id),
+    userName: user.userName,
+    role,
     school,
-    registration: role ? { role } : null,
+    schoolId: "c",
+    schoolName: "학교",
+    season,
+    year: "2026학년도",
+    term: "1학기",
   });
-  const member = { _id: oid(), auth: "member", userName: "가교사" };
 
-  it("교사 등록이면 학기 학교로 들어온다", async () => {
-    const got = await loadCustomSkillAccess({ academyId, user: member, seasonId: "s" }, { resolveAlterContext: ctxWith("teacher") });
+  beforeAll(async () => {
+    await Season(academyId).collection.insertMany([
+      { _id: seasonA, school: school1 },
+      { _id: seasonB, school: school2 },
+      { _id: noSchoolSeason },
+    ]);
+    await Registration(academyId).create([
+      reg(teacher, seasonA, school1, "teacher"),
+      reg(pupil, seasonA, school1, "student"),
+    ]);
+  });
+
+  const load = (user, seasonId) => loadCustomSkillAccess({ academyId, user, seasonId });
+
+  it("이 학기 교사 등록이면 학기의 학교로 들어온다", async () => {
+    const got = await load(teacher, String(seasonA));
     expect(got).toMatchObject({ isStaff: false, userName: "가교사" });
     expect(String(got.schoolId)).toBe(String(school1));
   });
 
-  it("학생은 거절한다", async () => {
-    await expect(
-      loadCustomSkillAccess({ academyId, user: member, seasonId: "s" }, { resolveAlterContext: ctxWith("student") })
-    ).rejects.toMatchObject({ status: 403 });
+  it("등록이 없는 다른 학교 학기와 학생은 거절한다", async () => {
+    await expect(load(teacher, String(seasonB))).rejects.toMatchObject({ status: 403 });
+    await expect(load(pupil, String(seasonA))).rejects.toMatchObject({ status: 403 });
+    await expect(load(teacher, String(noSchoolSeason))).rejects.toMatchObject({ status: 403 });
   });
 
-  it("학교 관리자는 교사 등록이 아니어도 들어온다", async () => {
-    const staff = { ...member, schools: [{ school: school1, schoolId: "x", schoolAuth: "manager" }] };
-    const got = await loadCustomSkillAccess({ academyId, user: staff, seasonId: "s" }, { resolveAlterContext: ctxWith("student") });
-    expect(got.isStaff).toBe(true);
+  it("학교 관리자는 등록 없이 들어오고, 다른 학교 학기에서는 관리자가 아니다", async () => {
+    expect((await load(manager1, String(seasonA))).isStaff).toBe(true);
+    await expect(load(manager1, String(seasonB))).rejects.toMatchObject({ status: 403 });
   });
 
-  it("할당량을 쓰지 않고 학기 문맥을 묻는다", async () => {
-    const seen = [];
-    await loadCustomSkillAccess(
-      { academyId, user: member, seasonId: "s" },
-      {
-        resolveAlterContext: async (...args) => {
-          seen.push(args[3]);
-          return ctxWith("teacher")();
-        },
-      }
-    );
-    expect(seen[0]).toMatchObject({ runner: "chat", skipQuota: true });
+  it("학기 값은 24자리 id 문자열만 받는다", async () => {
+    for (const bad of [{ $in: [String(seasonA), String(seasonB)] }, [String(seasonB)], "nope", "", undefined]) {
+      await expect(load(teacher, bad)).rejects.toMatchObject({ status: 400 });
+    }
+    await expect(load(teacher, String(oid()))).rejects.toMatchObject({ status: 404 });
   });
 });

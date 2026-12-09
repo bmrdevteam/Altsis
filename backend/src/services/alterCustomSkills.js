@@ -7,7 +7,7 @@
 import mongoose from "mongoose";
 import { AlterError } from "../alter/core/errors.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
-import { resolveAlterContext } from "../alter/policy/access.js";
+import { resolveCustomSkillAccess } from "../alter/policy/access.js";
 import { CUSTOM_SKILL_TOOLS, isCustomSkillTool } from "../alter/skills/customSkillTools.js";
 import { getTool } from "../alter/tools/registry.js";
 import { AlterCustomSkill } from "../models/index.js";
@@ -16,7 +16,6 @@ import {
   canPromoteLibraryItem,
   canReadLibraryItem,
   canWriteLibraryItem,
-  isStaffAuth,
 } from "./aiLibraryAcl.js";
 
 export const CUSTOM_SKILL_LIMITS = Object.freeze({
@@ -89,19 +88,9 @@ export const checkCustomSkillInput = (input = {}) => {
   return { name, when, prompt, tools };
 };
 
-/**
- * 학기로 학교와 역할을 정한다. 이 학기 교사 등록이 있거나 그 학교 관리자여야 한다.
- * 할당량은 쓰지 않는다(모델을 부르지 않는다).
- */
+/** 학기로 학교와 역할을 정한다. 판정은 policy의 resolveCustomSkillAccess 한 곳이다. */
 export const loadCustomSkillAccess = async ({ academyId, user, seasonId }, deps = {}) => {
-  const ctx = await (deps.resolveAlterContext || resolveAlterContext)(academyId, user, seasonId, {
-    runner: "chat",
-    skipQuota: true,
-  });
-  const schoolId = ctx.school?._id || ctx.season?.school;
-  if (!schoolId) throw denied();
-  const isStaff = isStaffAuth(user?.auth, user, schoolId);
-  if (!isStaff && ctx.registration?.role !== "teacher") throw denied();
+  const { schoolId, isStaff } = await resolveCustomSkillAccess(academyId, user, seasonId, deps);
   return { schoolId, isStaff, userId: user._id, userName: user.userName || "" };
 };
 
@@ -168,6 +157,16 @@ export const createCustomSkill = async (academyId, access, input = {}) => {
     owner: access.userId,
     ownerName: access.userName,
   });
+  // 동시에 여러 번 만들면 위 개수 확인을 함께 지나갈 수 있다. 넘친 것은 지우고 알린다.
+  const after = await AlterCustomSkill(academyId).countDocuments({ owner: access.userId });
+  if (after > CUSTOM_SKILL_LIMITS.perUser) {
+    await AlterCustomSkill(academyId).deleteOne({ _id: doc._id });
+    throw new AlterError(
+      "LIMIT_REACHED",
+      409,
+      `스킬은 한 사람당 ${CUSTOM_SKILL_LIMITS.perUser}개까지 만들 수 있습니다.`
+    );
+  }
   return project(doc.toObject(), access);
 };
 
