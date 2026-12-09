@@ -49,6 +49,7 @@ describe("alter tool contract", () => {
       "get_my_courses",
       "get_my_students",
       "get_course_evaluations",
+      "get_student_records",
       "web_search",
       "generate_image",
       "create_calendar_event",
@@ -346,6 +347,7 @@ describe("alter tool contract", () => {
       "get_my_courses",
       "get_my_students",
       "get_course_evaluations",
+      "get_student_records",
     ];
     const offered = createAgentTools();
     for (const name of names) {
@@ -359,7 +361,7 @@ describe("alter tool contract", () => {
       includeTriggerTool: true,
       includeScheduleTool: false,
     }).map((tool) => tool.name);
-    const chatOnlyReads = ["get_my_students", "get_course_evaluations"];
+    const chatOnlyReads = ["get_my_students", "get_course_evaluations", "get_student_records"];
     for (const name of names.filter((item) => !chatOnlyReads.includes(item))) {
       expect(eventNames).toContain(name);
     }

@@ -7,7 +7,7 @@
 
 import mongoose from "mongoose";
 import { conn } from "../../../_database/mongodb/index.js";
-import { AlterMemory, CalendarEvent, Enrollment, Registration, Reminder, Season, Syllabus } from "../../../models/index.js";
+import { AlterMemory, Archive, CalendarEvent, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
 import { resetStudentNameCache } from "../../../services/alterMemories.js";
 
 export const countPersonalWrites = async ({ academyId, userId } = {}) => {
@@ -21,7 +21,7 @@ export const countPersonalWrites = async ({ academyId, userId } = {}) => {
 };
 
 /**
- * @param {{ academyId: string, userId: object, schoolId?: object, seasonId?: object, memories?: { owner?: "self"|"other", content: string, kind?: string }[], students?: string[], roster?: { name: string, teacher?: "self"|"sub"|"other", grade?: string }[], courses?: { title: string, mentor?: "self"|"other", students?: { name: string, evaluation?: object }[] }[] }} input
+ * @param {{ academyId: string, userId: object, schoolId?: object, seasonId?: object, memories?: { owner?: "self"|"other", content: string, kind?: string }[], students?: string[], roster?: { name: string, teacher?: "self"|"sub"|"other", grade?: string }[], courses?: { title: string, mentor?: "self"|"other", students?: { name: string, evaluation?: object }[] }[], records?: { formArchive: object[], students: { name: string, teacher?: "self"|"other", data?: object }[] } }} input
  */
 export const seedScenarioFacts = async ({
   academyId,
@@ -32,6 +32,7 @@ export const seedScenarioFacts = async ({
   students = [],
   roster = [],
   courses = [],
+  records = null,
 } = {}) => {
   if (!academyId || !conn[academyId]) return;
   const someone = new mongoose.Types.ObjectId();
@@ -111,6 +112,31 @@ export const seedScenarioFacts = async ({
         studentGrade: "2학년",
         evaluation: kid.evaluation || {},
       }).save();
+    }
+  }
+  // 시나리오 교사의 학교에 기록 양식과 학생 기록을 넣는다(get_student_records). 기록은 저장 때 암호화된다.
+  if (records) {
+    await Season(academyId).collection.insertOne({ _id: seasonId, school: schoolId, schoolId: "eval" });
+    await School(academyId).collection.insertOne({
+      _id: schoolId,
+      schoolId: `eval-${schoolId}`,
+      schoolName: "평가학교",
+      formArchive: records.formArchive || [],
+    });
+    for (const kid of records.students || []) {
+      const user = new mongoose.Types.ObjectId();
+      await Registration(academyId).create({
+        user,
+        userId: `eval-record-${kid.name}`,
+        userName: kid.name,
+        role: "student",
+        grade: "2학년",
+        school: schoolId,
+        schoolId: "eval",
+        season: seasonId,
+        teacher: kid.teacher === "other" ? otherTeacher : userId,
+      });
+      await new (Archive(academyId))({ school: schoolId, user, userName: kid.name, data: kid.data || {} }).save();
     }
   }
 };

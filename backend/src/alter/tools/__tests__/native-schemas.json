@@ -372,5 +372,25 @@
       }
     },
     "additionalProperties": false
+  },
+  "get_student_records": {
+    "type": "object",
+    "properties": {
+      "student": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 30,
+        "description": "학생 이름"
+      },
+      "item": {
+        "description": "기록 항목 이름 일부",
+        "type": "string",
+        "maxLength": 40
+      }
+    },
+    "required": [
+      "student"
+    ],
+    "additionalProperties": false
   }
 }
