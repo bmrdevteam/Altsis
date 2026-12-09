@@ -34,6 +34,8 @@ import { TPost, TPostAttachment } from "types/post";
 import { getBoardDocsListPath } from "utils/boardCoursePath";
 import Popup from "components/popup/Popup";
 import surveyStyle from "./survey/survey.module.scss";
+import splitStyle from "./altBoard/docsSplit.module.scss";
+import DocsMenu from "./altBoard/DocsMenu";
 
 export type PostCreateProps = {
   boardId?: string;
@@ -46,6 +48,8 @@ export type PostCreateProps = {
   onCreated?: (postId: string) => void;
   importedMarkdown?: string;
   importedTitle?: string;
+  /** "split": 문서 탭 새 디자인 — 왼쪽 목록 옆 본문 칸 */
+  variant?: "page" | "split";
 };
 
 const PostCreate = ({
@@ -57,7 +61,9 @@ const PostCreate = ({
   onCreated,
   importedMarkdown,
   importedTitle,
+  variant = "page",
 }: PostCreateProps = {}) => {
+  const isSplit = variant === "split";
   const navigate = useAppNavigate();
   const location = useLocation();
   const params = useParams<{
@@ -125,6 +131,33 @@ const PostCreate = ({
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const composeBarRef = useRef<HTMLDivElement>(null);
+
+  // 아래 고정 줄이 화면 맨 아래에 붙도록: 바깥 스크롤 칸의 아래 여백만큼 내린다
+  // (여백 위에 붙으면 그 아래로 본문이 비쳐 보임)
+  useEffect(() => {
+    const bar = composeBarRef.current;
+    if (!bar || !bar.parentElement) return;
+    const place = () => {
+      let el = bar.parentElement;
+      while (el) {
+        const { overflowY } = getComputedStyle(el);
+        if (
+          /(auto|scroll)/.test(overflowY) &&
+          el.scrollHeight > el.clientHeight
+        )
+          break;
+        el = el.parentElement;
+      }
+      const pad = el ? parseFloat(getComputedStyle(el).paddingBottom) : 0;
+      bar.style.bottom = `${-(pad || 0)}px`;
+    };
+    place();
+    // 글이 길어져 스크롤이 생기면 다시 잰다
+    const ro = new ResizeObserver(place);
+    ro.observe(bar.parentElement);
+    return () => ro.disconnect();
+  }, [isSplit]);
   // 첨부파일 미리보기 URL 캐시 (서명 URL)
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
   // OG 이미지 로드 실패 추적
@@ -720,39 +753,114 @@ const PostCreate = ({
 
   return (
     <>
-      <div className={style.section}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            marginBottom: "24px",
-          }}
-        >
-          <div
-            style={{
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-            }}
-            onClick={goDocsList}
-          >
-            <Svg type="chevronLeft" width="24px" height="24px" />
-          </div>
-          <div className={style.title} style={{ margin: 0 }}>
-            {board?.name} - {isEditMode ? "글 수정" : "글 작성"}
-          </div>
-        </div>
+      <div className={isSplit ? splitStyle.doc : style.section}>
+        {isSplit ? (
+          <input
+            className={splitStyle.titleInput}
+            placeholder="제목 없음"
+            aria-label="제목"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        ) : (
+          <>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "24px",
+              }}
+            >
+              <div
+                style={{
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+                onClick={goDocsList}
+              >
+                <Svg type="chevronLeft" width="24px" height="24px" />
+              </div>
+              <div className={style.title} style={{ margin: 0 }}>
+                {board?.name} - {isEditMode ? "글 수정" : "글 작성"}
+              </div>
+            </div>
 
-        <div
-          style={{
-            marginBottom: "16px",
-            display: "flex",
-            alignItems: "flex-end",
-            gap: "8px",
-          }}
-        >
-          <div style={{ flex: 1 }}>
+            <div
+              style={{
+                marginBottom: "16px",
+                display: "flex",
+                alignItems: "flex-end",
+                gap: "8px",
+              }}
+            >
+              <div style={{ flex: 1 }}>
+                <label
+                  style={{
+                    display: "block",
+                    marginBottom: "8px",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                  }}
+                >
+                  제목
+                </label>
+                <Input
+                  placeholder="제목을 입력하세요"
+                  value={title}
+                  onChange={(e: any) => setTitle(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPermissionPopup(true)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "8px 12px",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "8px",
+                  background: useSpecificPermission
+                    ? "var(--status-info-bg)"
+                    : "var(--background-color-2)",
+                  cursor: "pointer",
+                  fontSize: "14px",
+                  color: "var(--accent-1)",
+                  whiteSpace: "nowrap",
+                  height: "38px",
+                }}
+                title="대상 설정"
+              >
+                <Svg type="users" width="18px" height="18px" />
+                <span>대상</span>
+                {useSpecificPermission && (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      minWidth: "20px",
+                      height: "20px",
+                      padding: "0 6px",
+                      borderRadius: "10px",
+                      backgroundColor: "var(--btn-color-1)",
+                      color: "#fff",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {permissionRead.users.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          </>
+        )}
+
+        <div style={{ marginBottom: isSplit ? "16px" : "24px" }}>
+          {!isSplit && (
             <label
               style={{
                 display: "block",
@@ -761,70 +869,9 @@ const PostCreate = ({
                 fontWeight: 500,
               }}
             >
-              제목
+              내용
             </label>
-            <Input
-              placeholder="제목을 입력하세요"
-              value={title}
-              onChange={(e: any) => setTitle(e.target.value)}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowPermissionPopup(true)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "8px 12px",
-              border: "1px solid var(--border-color)",
-              borderRadius: "8px",
-              background: useSpecificPermission
-                ? "var(--status-info-bg)"
-                : "var(--background-color-2)",
-              cursor: "pointer",
-              fontSize: "14px",
-              color: "var(--accent-1)",
-              whiteSpace: "nowrap",
-              height: "38px",
-            }}
-            title="대상 설정"
-          >
-            <Svg type="users" width="18px" height="18px" />
-            <span>대상</span>
-            {useSpecificPermission && (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minWidth: "20px",
-                  height: "20px",
-                  padding: "0 6px",
-                  borderRadius: "10px",
-                  backgroundColor: "var(--btn-color-1)",
-                  color: "#fff",
-                  fontSize: "11px",
-                  fontWeight: 600,
-                }}
-              >
-                {permissionRead.users.length}
-              </span>
-            )}
-          </button>
-        </div>
-
-        <div style={{ marginBottom: "24px" }}>
-          <label
-            style={{
-              display: "block",
-              marginBottom: "8px",
-              fontSize: "14px",
-              fontWeight: 500,
-            }}
-          >
-            내용
-          </label>
+          )}
           <MarkdownEditor
             value={content}
             onChange={setContent}
@@ -1022,17 +1069,19 @@ const PostCreate = ({
         )}
 
         {/* 첨부 */}
-        <div style={{ marginBottom: "24px" }}>
-          <label
-            style={{
-              display: "block",
-              marginBottom: "8px",
-              fontSize: "14px",
-              fontWeight: 500,
-            }}
-          >
-            첨부
-          </label>
+        <div style={{ marginBottom: isSplit ? "8px" : "24px" }}>
+          {!isSplit && (
+            <label
+              style={{
+                display: "block",
+                marginBottom: "8px",
+                fontSize: "14px",
+                fontWeight: 500,
+              }}
+            >
+              첨부
+            </label>
+          )}
 
           {/* 첨부된 파일 리스트 */}
           {attachments.length > 0 && (
@@ -1160,90 +1209,189 @@ const PostCreate = ({
             style={{ display: "none" }}
             onChange={(e) => handleFileSelect(e.target.files)}
           />
-          <div
-            className={`${surveyStyle.attachCardGrid} ${
-              isDragging ? surveyStyle.attachCardGridDragging : ""
-            }`}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-          >
-            <button
-              type="button"
-              className={surveyStyle.attachCard}
-              onClick={() => !isUploading && fileInputRef.current?.click()}
-              disabled={isUploading}
+          {isSplit ? (
+            <div
+              className={`${splitStyle.attachBar} ${
+                isDragging ? splitStyle.attachBarDragging : ""
+              }`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
             >
-              <Svg type="upload" width="24px" height="24px" />
-              <span>{isUploading ? "업로드 중..." : "업로드"}</span>
-            </button>
-            <button
-              type="button"
-              className={surveyStyle.attachCard}
-              onClick={() => setShowLinkPopup(true)}
-            >
-              <Svg type="link" width="24px" height="24px" />
-              <span>링크 추가</span>
-            </button>
-            <button
-              type="button"
-              className={surveyStyle.attachCard}
-              onClick={() => setShowYoutubePopup(true)}
-            >
-              <Svg type="youtube" width="24px" height="24px" />
-              <span>YouTube</span>
-            </button>
-            <button
-              type="button"
-              className={surveyStyle.attachCard}
-              onClick={() => setShowHtmlEmbedPopup(true)}
-            >
-              <Svg type="htmlEmbed" width="24px" height="24px" />
-              <span>HTML 삽입</span>
-            </button>
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              color: isDraft ? "var(--status-warning)" : "var(--status-success)",
-              marginRight: "auto",
-            }}
-          >
-            {isDraft ? "비공개" : "공개"}
-          </span>
-          <Button type="ghost" onClick={goDocsList}>
-            취소
-          </Button>
-          <Button
-            type="ghost"
-            onClick={() => handleSubmit("keep")}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "처리 중..." : "저장"}
-          </Button>
-          {isDraft ? (
-            <Button
-              type="ghost"
-              onClick={() => handleSubmit("public")}
-              disabled={isSubmitting}
-              style={{ color: "var(--status-success)" }}
-            >
-              {isSubmitting ? "처리 중..." : "공개"}
-            </Button>
+              <DocsMenu
+                label="붙이기"
+                align="left"
+                placement="up"
+                triggerClassName={splitStyle.secondaryBtn}
+                trigger={
+                  <>
+                    <Svg type="upload" width="15px" height="15px" />
+                    {isUploading ? "올리는 중..." : "붙이기"}
+                  </>
+                }
+                items={[
+                  {
+                    label: "파일 올리기",
+                    icon: "upload",
+                    onSelect: () =>
+                      !isUploading && fileInputRef.current?.click(),
+                  },
+                  {
+                    label: "링크",
+                    icon: "link",
+                    onSelect: () => setShowLinkPopup(true),
+                  },
+                  {
+                    label: "YouTube",
+                    icon: "youtube",
+                    onSelect: () => setShowYoutubePopup(true),
+                  },
+                  {
+                    label: "HTML 삽입",
+                    icon: "htmlEmbed",
+                    onSelect: () => setShowHtmlEmbedPopup(true),
+                  },
+                ]}
+              />
+              <span className={splitStyle.attachHint}>
+                파일을 여기로 끌어다 놓아도 돼요
+              </span>
+            </div>
           ) : (
-            <Button
-              type="ghost"
-              onClick={() => handleSubmit("private")}
-              disabled={isSubmitting}
+            <div
+              className={`${surveyStyle.attachCardGrid} ${
+                isDragging ? surveyStyle.attachCardGridDragging : ""
+              }`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
             >
-              {isSubmitting ? "처리 중..." : "비공개"}
-            </Button>
+              <button
+                type="button"
+                className={surveyStyle.attachCard}
+                onClick={() => !isUploading && fileInputRef.current?.click()}
+                disabled={isUploading}
+              >
+                <Svg type="upload" width="24px" height="24px" />
+                <span>{isUploading ? "업로드 중..." : "업로드"}</span>
+              </button>
+              <button
+                type="button"
+                className={surveyStyle.attachCard}
+                onClick={() => setShowLinkPopup(true)}
+              >
+                <Svg type="link" width="24px" height="24px" />
+                <span>링크 추가</span>
+              </button>
+              <button
+                type="button"
+                className={surveyStyle.attachCard}
+                onClick={() => setShowYoutubePopup(true)}
+              >
+                <Svg type="youtube" width="24px" height="24px" />
+                <span>YouTube</span>
+              </button>
+              <button
+                type="button"
+                className={surveyStyle.attachCard}
+                onClick={() => setShowHtmlEmbedPopup(true)}
+              >
+                <Svg type="htmlEmbed" width="24px" height="24px" />
+                <span>HTML 삽입</span>
+              </button>
+            </div>
           )}
         </div>
+
+        {isSplit ? (
+          <div className={splitStyle.composeBar} ref={composeBarRef}>
+            <span
+              className={`${splitStyle.pill} ${
+                isDraft ? splitStyle.pillDraft : splitStyle.pillPublic
+              }`}
+            >
+              ● {isDraft ? "비공개" : "공개"}
+            </span>
+            <button
+              type="button"
+              className={splitStyle.textBtn}
+              onClick={() => setShowPermissionPopup(true)}
+            >
+              대상:{" "}
+              {useSpecificPermission
+                ? `지정 ${permissionRead.users.length}명`
+                : "보드 전체"}{" "}
+              ›
+            </button>
+            <span className={splitStyle.composeBarSpacer} />
+            <button
+              type="button"
+              className={splitStyle.textBtn}
+              onClick={goDocsList}
+            >
+              취소
+            </button>
+            <button
+              type="button"
+              className={splitStyle.secondaryBtn}
+              onClick={() => handleSubmit(isDraft ? "keep" : "private")}
+              disabled={isSubmitting}
+            >
+              {isDraft ? "비공개로 저장" : "비공개로 바꾸고 저장"}
+            </button>
+            <button
+              type="button"
+              className={splitStyle.primaryBtn}
+              onClick={() => handleSubmit(isDraft ? "public" : "keep")}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "처리 중..." : isDraft ? "공개하기" : "저장"}
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+            <span
+              style={{
+                fontSize: 12,
+                fontWeight: 600,
+                color: isDraft
+                  ? "var(--status-warning)"
+                  : "var(--status-success)",
+                marginRight: "auto",
+              }}
+            >
+              {isDraft ? "비공개" : "공개"}
+            </span>
+            <Button type="ghost" onClick={goDocsList}>
+              취소
+            </Button>
+            <Button
+              type="ghost"
+              onClick={() => handleSubmit("keep")}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "처리 중..." : "저장"}
+            </Button>
+            {isDraft ? (
+              <Button
+                type="ghost"
+                onClick={() => handleSubmit("public")}
+                disabled={isSubmitting}
+                style={{ color: "var(--status-success)" }}
+              >
+                {isSubmitting ? "처리 중..." : "공개"}
+              </Button>
+            ) : (
+              <Button
+                type="ghost"
+                onClick={() => handleSubmit("private")}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "처리 중..." : "비공개"}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {showPermissionPopup && (
