@@ -186,6 +186,7 @@ export const runAlter = async (req, res) => {
           review: result.review || null,
           draft: result.draft || null,
           confirmation: result.confirmation || null,
+          customSkill: result.customSkill || null,
           links: result.links || [],
           assistantAttachments: (result.images || [])
             .filter((image) => image?.key)
@@ -216,6 +217,7 @@ export const runAlter = async (req, res) => {
         })),
         scheduleProposal: result.scheduleProposal || null,
         confirmation: result.confirmation || null,
+        customSkill: result.customSkill || null,
         conversationId: savedConversationId,
         ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}),
       });
@@ -234,6 +236,7 @@ export const runAlter = async (req, res) => {
       })),
       scheduleProposal: result.scheduleProposal || null,
       confirmation: result.confirmation || null,
+      customSkill: result.customSkill || null,
       conversationId: savedConversationId,
     });
   } catch (err) {

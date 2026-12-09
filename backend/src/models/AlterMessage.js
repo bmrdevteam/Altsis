@@ -55,6 +55,11 @@ const alterMessageSchema = mongoose.Schema(
     draft: { type: mongoose.Schema.Types.Mixed, default: null },
     /** 제안·반영 확인 카드. 요청 본문은 서버 확인 기록에만 둔다. */
     confirmation: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** 고른 사용자 정의 스킬로 만든 답이면 실행 당시 스킬 id와 이름 */
+    customSkill: {
+      type: mongoose.Schema({ id: String, name: String }, { _id: false }),
+      default: null,
+    },
     /** 제품 안내 답 아래 화면/가이드 바로가기 */
     links: { type: [alterGuideLinkSchema], default: [] },
     tokenUsage: tokenUsageSchema,
