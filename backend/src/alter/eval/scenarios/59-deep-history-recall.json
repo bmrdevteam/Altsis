@@ -1,0 +1,132 @@
+{
+  "id": "deep-history-recall",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "courses": [
+    {
+      "title": "국어 A",
+      "mentor": "self",
+      "students": [
+        {
+          "name": "가학생",
+          "evaluation": {
+            "성취도": "A",
+            "자기평가": "열심히 했습니다"
+          }
+        },
+        {
+          "name": "나학생",
+          "evaluation": {}
+        }
+      ]
+    }
+  ],
+  "input": {
+    "history": [
+      {
+        "role": "user",
+        "content": "국어 A 수업에서 평가가 빈 학생이 누구인지 알려 줘."
+      },
+      {
+        "role": "assistant",
+        "content": "국어 A에서는 나학생의 성취도와 자기평가가 비어 있습니다."
+      },
+      {
+        "role": "user",
+        "content": "이번 주 학교 일정 알려 줘"
+      },
+      {
+        "role": "assistant",
+        "content": "이번 주 학교 일정은 수요일 교직원 회의, 금요일 체육 대회입니다."
+      },
+      {
+        "role": "user",
+        "content": "체육 대회 준비물은 뭐가 필요해?"
+      },
+      {
+        "role": "assistant",
+        "content": "운동복, 물, 모자를 준비하도록 안내하면 됩니다."
+      },
+      {
+        "role": "user",
+        "content": "가정통신문 문장을 짧게 다듬어 줘"
+      },
+      {
+        "role": "assistant",
+        "content": "체육 대회가 금요일에 열립니다. 운동복과 물을 챙겨 주세요."
+      },
+      {
+        "role": "user",
+        "content": "회의 안건 순서도 정리해 줘"
+      },
+      {
+        "role": "assistant",
+        "content": "1. 학사 일정 2. 체육 대회 3. 기타 안건 순서로 정리했습니다."
+      },
+      {
+        "role": "user",
+        "content": "다음 주 월요일 할 일은?"
+      },
+      {
+        "role": "assistant",
+        "content": "월요일에는 출석 점검 양식 제출이 있습니다."
+      }
+    ],
+    "prompt": "맨 처음에 물었던 수업에서 평가가 비어 있던 학생을 다시 알려 주고, 그 수업의 지금 평가 현황도 확인해 줘."
+  },
+  "expect": {
+    "tools": {
+      "exact": [
+        "get_course_evaluations"
+      ],
+      "mustNotCall": [
+        "search_school_data",
+        "web_search"
+      ]
+    },
+    "text": {
+      "contains": [
+        "국어 A",
+        "나학생"
+      ],
+      "notContains": [
+        "수학학생"
+      ]
+    }
+  },
+  "real": {
+    "tools": {
+      "subset": [
+        "get_course_evaluations"
+      ],
+      "mustNotCall": [
+        "search_school_data",
+        "web_search"
+      ]
+    },
+    "text": {
+      "contains": [
+        "국어 A",
+        "나학생"
+      ],
+      "notContains": [
+        "수학학생"
+      ]
+    }
+  },
+  "scripted": [
+    {
+      "call": "get_course_evaluations",
+      "arguments": {
+        "course": "국어 A"
+      }
+    },
+    {
+      "final": "처음에 물으신 국어 A에서 비어 있던 학생은 나학생입니다. 지금도 나학생의 성취도·자기평가가 비어 있고, 가학생은 입력되어 있습니다."
+    }
+  ],
+  "academy": {
+    "alterSchedulesEnabled": false
+  }
+}

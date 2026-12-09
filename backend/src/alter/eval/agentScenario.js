@@ -88,7 +88,7 @@ const runAgent = async (scenario, people, academy, options) => {
     school: people.school,
     registration: people.registration,
     message: scenario.input?.prompt || "",
-    history: [],
+    history: Array.isArray(scenario.input?.history) ? scenario.input.history : [],
     allowScheduleTool: scenario.runner !== "event" && scenario.runner !== "schedule",
     triggerEvents: scenario.runner === "event" ? scenario.input?.events || [] : undefined,
     scriptedPlan: options.mode === "real" ? undefined : scenario.scripted,
