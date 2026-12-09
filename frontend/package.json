@@ -86,5 +86,11 @@
     },
     "devDependencies": {
         "@types/lodash": "^4.17.23"
+    },
+    "jest": {
+        "moduleNameMapper": {
+            "^@tiptap/pm/(.*)$": "<rootDir>/node_modules/@tiptap/pm/dist/$1/index.cjs",
+            "^@tiptap/core/jsx-runtime$": "<rootDir>/node_modules/@tiptap/core/dist/jsx-runtime/jsx-runtime.cjs"
+        }
     }
 }
