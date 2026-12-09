@@ -16,7 +16,6 @@ import Academy from "../pages/owner/academies/Pid";
 import AcademySchool from "../pages/owner/academies/School";
 
 //admin pages
-import Admin from "../pages/admin/Index";
 import Users from "../pages/admin/users/Index";
 import Schools from "../pages/admin/schools/Index";
 import School from "../pages/admin/schools/Pid";
@@ -328,7 +327,7 @@ function RouterPage() {
             {/* admin routes: redirect to prefixed URL if school exists,
                 otherwise render directly (admin with no schools yet) */}
             <Route path="admin" element={<AdminFallback />}>
-              <Route path="" element={<Admin />} />
+              <Route path="" element={<Navigate to="schools/list" replace />} />
               <Route path="backup" element={<Backup />} />
               <Route path="site" element={<SiteAdmin />} />
               <Route path="email" element={<AdminEmail />} />
@@ -381,14 +380,11 @@ function RouterPage() {
 
               {/* academy admin & manager routes */}
               <Route path="admin">
+                {/* 관리 첫 화면은 사이드바 '관리' 메뉴와 같은 학교 목록 */}
                 <Route
                   path=""
-                  element={
-                    <RequireAuth auth={["admin", "manager"]}>
-                      <Admin />
-                    </RequireAuth>
-                  }
-                ></Route>
+                  element={<Navigate to="schools/list" replace />}
+                />
                 <Route
                   path="backup"
                   element={
