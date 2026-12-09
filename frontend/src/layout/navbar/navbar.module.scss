@@ -374,6 +374,7 @@
               font-size: 12px;
               font-weight: 600;
               line-height: 18px;
+              color: var(--accent-1);
               word-break: keep-all;
               overflow: hidden;
               text-overflow: ellipsis;
@@ -549,6 +550,63 @@
         color: "gray";
         flex-shrink: 0;
       }
+    }
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 알림 창 ───
+ * 둥근 카드에 분류는 칩으로, 항목은 둥근 줄로 보여 준다. */
+:global(:root[data-style="modern"]) .contents {
+  padding: 8px 10px 10px;
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+
+  .tabs .tab.activeTab {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+  }
+
+  .item_box .item {
+    padding: 10px 8px;
+    border-bottom: none;
+    border-radius: var(--radius-sm);
+
+    & + .item {
+      margin-top: 2px;
+    }
+
+    &:hover,
+    &.itemExpanded {
+      background: var(--row-hover-bg);
+    }
+
+    .description .type {
+      display: inline-block;
+      margin-right: 6px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary-color) 12%, var(--card-bg));
+      font-size: 11px;
+      line-height: 18px;
+      color: var(--primary-color);
+    }
+  }
+
+  .item_box .reminderItem {
+    border-radius: var(--radius-sm);
+
+    &:hover {
+      background: var(--row-hover-bg);
+    }
+
+    .reminderContent .reminderTime {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary-color) 10%, var(--card-bg));
+      line-height: 18px;
+      color: var(--primary-color);
     }
   }
 }

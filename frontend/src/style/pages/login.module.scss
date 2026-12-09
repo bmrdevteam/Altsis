@@ -27,6 +27,11 @@
         flex-direction: column;
         justify-content: center;
 
+        // 새 디자인 스타일에서만 보이는 작은 머리글
+        .eyebrow {
+            display: none;
+        }
+
         .title {
             text-align: center;
             font-size: 20px;
@@ -82,6 +87,95 @@
                 width: 40px;
                 height: auto;
                 display: block;
+            }
+        }
+    }
+}
+
+/* 새 디자인 스타일(베타) */
+:global(:root[data-style="modern"]) {
+    .section {
+        background:
+            radial-gradient(
+                circle at 15% 0%,
+                color-mix(in srgb, var(--primary-color) 16%, transparent),
+                transparent 45%
+            ),
+            radial-gradient(
+                circle at 90% 100%,
+                color-mix(in srgb, var(--primary-color) 10%, transparent),
+                transparent 40%
+            ),
+            var(--background-color);
+
+        .container {
+            max-width: 400px;
+            padding: 32px 32px 28px;
+            border: var(--border-default);
+            border-radius: 20px;
+            background: var(--card-bg);
+            box-shadow:
+                0 1px 2px rgba(0, 0, 0, 0.04),
+                0 16px 40px rgba(0, 0, 0, 0.08);
+
+            .eyebrow {
+                display: block;
+                align-self: center;
+                margin-bottom: 10px;
+                padding: 3px 10px;
+                border-radius: 999px;
+                background: var(--hero-bg);
+                color: var(--hero-text);
+                font-size: 11.5px;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+            }
+
+            .title {
+                font-size: 24px;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                margin-bottom: 16px;
+            }
+
+            .subtitle {
+                margin-top: -8px;
+                margin-bottom: 18px;
+                font-size: 13px;
+                font-weight: 400;
+                color: var(--accent-3);
+            }
+
+            /* 화면 코드가 인라인으로 8px를 주고 있어 !important로 덮음 */
+            input {
+                border-radius: 12px !important;
+            }
+
+            button {
+                border-radius: 12px !important;
+                min-height: 42px;
+                font-weight: 600;
+            }
+
+            .enterBtn {
+                border: none;
+                background: var(--btn-color-1);
+                color: var(--btn-text-color-1);
+
+                &:hover {
+                    background: var(--btn-color-1);
+                    filter: brightness(1.08);
+                }
+            }
+        }
+
+        .container_logo .guide_link,
+        .container_logo .logo {
+            opacity: 0.75;
+            transition: opacity 0.15s ease;
+
+            &:hover {
+                opacity: 1;
             }
         }
     }

@@ -47,7 +47,9 @@ import Loading from "components/loading/Loading";
 import Svg from "assets/svg/Svg";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import CourseMetaInfo, { ConfirmedStatus } from "pages/courses/view/CourseMetaInfo";
-import CourseCoverImage from "pages/courses/view/CourseCoverImage";
+import CourseCoverImage, {
+  courseColorStyle,
+} from "pages/courses/view/CourseCoverImage";
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 
 type Props = {};
@@ -236,7 +238,10 @@ const CoursePid = (props: Props) => {
           </div>
         </div>
 
-        <div className={style.course_header}>
+        <div
+          className={style.course_header}
+          style={courseColorStyle(syllabus.coverColor, syllabus._id)}
+        >
           <CourseCoverImage
             coverImage={syllabus.coverImage}
             coverColor={syllabus.coverColor}

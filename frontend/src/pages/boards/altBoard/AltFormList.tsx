@@ -5,6 +5,7 @@ import { TAltForm } from "types/altForm";
 import { TAltBoardRole, TBoard } from "types/board";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import { objectDownloadAsJson } from "functions/functions";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
@@ -27,10 +28,7 @@ import {
   TActivityBadgeKind,
   TActivityLeadTone,
 } from "./activityStatusVisual";
-import {
-  getDeadlineRemainingLabel,
-  isDeadlineUrgent,
-} from "./activityDeadline";
+import { getDeadlineRemainingLabel, isDeadlineUrgent } from "./activityDeadline";
 import { shouldShowUnsubmittedTodoForm, getEffectiveTodoCloseAtLocal } from "./weekdaySchedule";
 import {
   getSchoolTodosCached,
@@ -179,6 +177,9 @@ const AltFormList = ({
   const { open: filterBarOpen, onToggle: toggleFilterBar } = useFilterBarOpen(
     FILTER_BAR_OPEN_KEYS.activity
   );
+  /** 새 디자인 스타일: 검색·필터를 늘 한 줄로 펼치고, 지난 활동을 따로 묶는다 */
+  const isModernStyle = useTheme().designStyle === "modern";
+  const showFilterBar = isModernStyle || filterBarOpen;
   const [viewFilter, setViewFilter] = useState<TActivityViewFilter>("");
   const [activityListSort, setActivityListSort] = useState<TActivityListSort>(
     readStoredActivityListSort
@@ -354,6 +355,18 @@ const AltFormList = ({
     () => sortedActivityForms.filter((f) => !pinnedIds.has(f._id)),
     [sortedActivityForms, pinnedIds]
   );
+
+  /** 새 디자인 스타일에서만: 고정하지 않은 활동을 지금(진행·예정·임시) / 마감으로 나눔 */
+  const unpinnedGroups = useMemo(() => {
+    if (!isModernStyle) return null;
+    const current: TAltForm[] = [];
+    const past: TAltForm[] = [];
+    for (const f of unpinnedActivityForms) {
+      if (!f.isDraft && getActivityPeriodKind(f) === "closed") past.push(f);
+      else current.push(f);
+    }
+    return { current, past };
+  }, [isModernStyle, unpinnedActivityForms]);
 
   const handleActivityListSortChange = (value: TActivityListSort) => {
     setActivityListSort(value);
@@ -635,6 +648,13 @@ const AltFormList = ({
                   }
                 >
                   {deadlineLabel}
+                </span>
+              )}
+              {canManage && !form.isDraft && (
+                <span
+                  className={`${style.formCardResponseCount} ${style.modernOnly}`}
+                >
+                  응답 <strong>{form.responseCount ?? 0}</strong>
                 </span>
               )}
               {form.mySubmitted &&
@@ -921,43 +941,49 @@ const AltFormList = ({
               {filteredActivityForms.length}
             </span>
           </div>
-          <div className={style.formSectionStats}>
-            <span>
-              제출완료 <strong>{submitStats.done}</strong>
-            </span>
-            {submitStats.scheduled > 0 && (
+          {!isModernStyle && (
+            <div className={style.formSectionStats}>
               <span>
-                예정 <strong>{submitStats.scheduled}</strong>
+                제출완료 <strong>{submitStats.done}</strong>
               </span>
-            )}
-            {canManage && submitStats.closed > 0 && (
-              <span>
-                마감 <strong>{submitStats.closed}</strong>
-              </span>
-            )}
-            {manageStats && (
-              <span>
-                총 응답 <strong>{manageStats.responseSum}</strong>
-              </span>
-            )}
-          </div>
+              {submitStats.scheduled > 0 && (
+                <span>
+                  예정 <strong>{submitStats.scheduled}</strong>
+                </span>
+              )}
+              {canManage && submitStats.closed > 0 && (
+                <span>
+                  마감 <strong>{submitStats.closed}</strong>
+                </span>
+              )}
+              {manageStats && (
+                <span>
+                  총 응답 <strong>{manageStats.responseSum}</strong>
+                </span>
+              )}
+            </div>
+          )}
           <div className={style.formListToolbar}>
-            <FilterCollapseToggle
-              open={filterBarOpen}
-              onToggle={toggleFilterBar}
-              className={style.formCardIconBtn}
-              activeClassName={style.formCardIconBtnActive}
-              iconSize="20px"
-            />
+            {!isModernStyle && (
+              <FilterCollapseToggle
+                open={filterBarOpen}
+                onToggle={toggleFilterBar}
+                className={style.formCardIconBtn}
+                activeClassName={style.formCardIconBtnActive}
+                iconSize="20px"
+              />
+            )}
             {canManage && (
               <>
                 <button
                   type="button"
-                  className={style.formCardIconBtn}
+                  className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
                   title="새 양식 만들기"
+                  aria-label="활동 만들기"
                   onClick={onCreateForm}
                 >
                   <Svg type="plus" width="20px" height="20px" />
+                  <span className={style.modernOnly}>활동 만들기</span>
                 </button>
                 <button
                   type="button"
@@ -988,7 +1014,7 @@ const AltFormList = ({
             onViewFilterChange={setViewFilter}
             counts={viewCounts}
             onClear={clearActivityFilters}
-            open={filterBarOpen}
+            open={showFilterBar}
           />
           {filteredActivityForms.length === 0 ? (
             <div className={style.emptyState}>
@@ -1016,7 +1042,30 @@ const AltFormList = ({
                   {pinnedActivityForms.map(renderActivityCard)}
                 </div>
               )}
-              {unpinnedActivityForms.length > 0 && (
+              {unpinnedGroups &&
+                (
+                  [
+                    ["지금 활동", unpinnedGroups.current],
+                    ["지난 활동", unpinnedGroups.past],
+                  ] as const
+                ).map(([label, group]) =>
+                  group.length > 0 ? (
+                    <div key={label} className={bStyle.boardListSection}>
+                      {(pinnedActivityForms.length > 0 ||
+                        unpinnedGroups.past.length > 0) && (
+                        <div
+                          className={bStyle.boardListSectionHeader}
+                          role="heading"
+                          aria-level={4}
+                        >
+                          {label} · {group.length}
+                        </div>
+                      )}
+                      {group.map(renderActivityCard)}
+                    </div>
+                  ) : null
+                )}
+              {!unpinnedGroups && unpinnedActivityForms.length > 0 && (
                 <div className={bStyle.boardListSection}>
                   {pinnedActivityForms.length > 0 && (
                     <div

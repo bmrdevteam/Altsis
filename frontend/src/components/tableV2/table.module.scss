@@ -356,3 +356,179 @@
     box-shadow: inset 0 -2px 0 0 var(--accent-1);
   }
 }
+
+/* 보이는 행이 없을 때의 안내 (emptyState를 넘긴 표에서만) */
+.table td.empty_state {
+  padding: 48px 16px 52px;
+  text-align: center;
+  border: none;
+}
+
+.empty_state_icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+
+  svg {
+    fill: var(--primary-color);
+  }
+}
+
+.empty_state_title {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.empty_state_desc {
+  display: block;
+  font-size: 13px;
+  color: var(--accent-4);
+}
+
+.empty_state_clear {
+  margin-top: 14px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary-color);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+  }
+}
+
+/* 표 안의 버튼·상태 표시 (기본 스타일에서는 인라인 스타일 그대로) */
+.cell_pill {
+  display: inline-block;
+}
+
+/* ─── 새 디자인 스타일(베타): 둥근 카드 표, 옅은 머리 줄, 알약 모양 상태 ─── */
+:global(:root[data-style="modern"]) {
+  .table_container {
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .table {
+    border: none;
+
+    .header {
+      border: none;
+      background: var(--card-bg);
+
+      .control .search_wrap,
+      .control .search {
+        border-radius: var(--radius-md);
+        background: var(--background-color);
+      }
+
+      .control .search {
+        padding: 6px 10px;
+      }
+
+      .control .pager .number,
+      .control .pager .page_by {
+        background: transparent;
+        color: var(--accent-1);
+      }
+
+      .item_container {
+        height: 40px;
+        background: var(--table-header-bg);
+        color: var(--accent-3);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .item_container:not(:last-child):after {
+        display: none;
+      }
+    }
+
+    tbody {
+      .item {
+        border-top: none;
+      }
+
+      tr:last-child .item {
+        border-bottom: none;
+      }
+
+      .item:hover {
+        background-color: var(--row-hover-bg);
+      }
+    }
+  }
+
+  /* 인라인 스타일을 덮어써야 해서 !important */
+  .cell_pill {
+    border-radius: 999px !important;
+    padding: 3px 10px !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    border-color: color-mix(in srgb, currentColor 30%, transparent) !important;
+    white-space: nowrap;
+  }
+}
+
+/* 어두운 테마: 화면마다 정해 둔 진한 글씨색(빨강·파랑·보라 등)을 밝게 섞어 읽히게 */
+:global(:root[data-theme="dark"]) .cell_pill {
+  color: color-mix(in srgb, var(--cell-ink, currentColor) 55%, #ffffff) !important;
+}
+
+/* 새 디자인 스타일(베타): 표 안에서 바로 고치는 칸
+ * 칸 배경을 표와 같게 두고, 글자 수(bytes)는 고치는 칸에서만 보인다. */
+:global(:root[data-style="modern"]) .table .item.input {
+  position: relative;
+  background: transparent;
+
+  &:hover {
+    background: var(--row-hover-bg);
+  }
+
+  textarea,
+  input,
+  select {
+    background: transparent;
+    color: var(--accent-1);
+    border-radius: var(--radius-sm);
+  }
+
+  textarea:focus,
+  input:focus,
+  select:focus {
+    outline: 2px solid color-mix(in srgb, var(--primary-color) 45%, transparent);
+    outline-offset: -4px;
+  }
+
+  /* 칸 높이를 바꾸지 않게 오른쪽 아래에 띄운다 */
+  .byte_calc {
+    position: absolute;
+    right: 8px;
+    bottom: 2px;
+    font-size: 11px;
+    font-weight: 500;
+    text-align: right;
+    color: var(--accent-4);
+    visibility: hidden;
+  }
+
+  &:focus-within .byte_calc {
+    visibility: visible;
+  }
+}

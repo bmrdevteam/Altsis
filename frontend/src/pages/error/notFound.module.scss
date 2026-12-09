@@ -1,0 +1,174 @@
+// 새 디자인 스타일(베타)의 404 안내: 메뉴는 그대로 두고 본문 칸 안에 놓인다
+.page {
+  flex: 1;
+  min-height: calc(100vh - 56px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  box-sizing: border-box;
+}
+
+.body {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.code {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--primary-color);
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--accent-1);
+}
+
+.desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--accent-2);
+}
+
+.path {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: var(--row-hover-bg, var(--component-color));
+  color: var(--accent-2);
+  word-break: break-all;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 14px;
+}
+
+.btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm, 10px);
+  border: var(--border-default);
+  background-color: var(--card-bg, var(--background-color));
+  color: var(--accent-1);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--row-hover-bg, var(--component-color));
+  }
+}
+
+.btnPrimary {
+  border-color: var(--primary-color);
+  background-color: var(--primary-color);
+  color: var(--background-color);
+
+  &:hover {
+    background-color: var(--primary-color);
+    filter: brightness(1.08);
+  }
+}
+
+.help {
+  width: 100%;
+  padding: 16px;
+  border: var(--border-default);
+  border-radius: var(--card-radius, 14px);
+  background-color: var(--card-bg, var(--background-color));
+  box-sizing: border-box;
+}
+
+.helpTitle {
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-2);
+}
+
+.search {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  margin-bottom: 14px;
+  border: var(--border-default);
+  border-radius: var(--radius-sm, 10px);
+  background-color: var(--background-color);
+  color: var(--accent-3);
+  font-size: 14px;
+  cursor: text;
+  text-align: left;
+
+  svg {
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    border-color: var(--accent-3);
+  }
+}
+
+.searchText {
+  flex: 1;
+  min-width: 0;
+}
+
+.kbd {
+  font-size: 11px;
+  padding: 1px 6px;
+  border: var(--border-default);
+  border-radius: 5px;
+  color: var(--accent-3);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--row-hover-bg, var(--component-color));
+  color: var(--accent-1);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(0.96);
+  }
+}
+
+.chipIcon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+  }
+}

@@ -17,6 +17,7 @@ import {
   parseCanvasContent,
   serializeCodeEmbed,
   attrsFromPayload,
+  parseFenceHeight,
 } from "../canvas/canvasModel";
 
 /** replaceWith 전 from/to가 현재 doc 범위 안인지 확인 */
@@ -132,10 +133,10 @@ export const transformSpecialNodes = (editor: Editor): void => {
       node.type.name === "codeBlock"
     ) {
       const langMatch = (node.attrs.language || "").match(
-        /^(html-app|canvas)(?::(\d+))?$/
+        /^(html-app|canvas)(?::(\d+|auto))?$/
       );
       if (langMatch) {
-        const height = langMatch[2] ? parseInt(langMatch[2], 10) : 0;
+        const height = parseFenceHeight(langMatch[2]);
         const payload = parseCanvasContent(node.textContent);
         transforms.push({
           from: pos,

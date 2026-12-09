@@ -121,3 +121,15 @@
     }
 
 }
+
+/* ─── 새 디자인 스타일(베타): 굵은 밑줄 (왼쪽 정렬은 Tab.tsx에서) ─── */
+:global(:root[data-style="modern"]) {
+    .tab_menu .tab_menu_item {
+        height: 44px;
+    }
+
+    .tab_menu .tab_menu_item.active::after {
+        border-bottom-width: 2px;
+        border-radius: 2px 2px 0 0;
+    }
+}

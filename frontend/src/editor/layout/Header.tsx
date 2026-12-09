@@ -38,6 +38,7 @@ const Header = () => {
 
         <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
           <div
+            className={style.tool}
             onClick={() => {
               const store = useEditorStore.getState();
               store.saveSnapshot();
@@ -56,6 +57,7 @@ const Header = () => {
             <Svg type="refresh" width="18px" height="18px" style={{ transform: "scaleX(-1)" }} />
           </div>
           <div
+            className={style.tool}
             onClick={() => futureLen > 0 && redo()}
             title="다시실행 (Ctrl+Shift+Z)"
             style={{
@@ -68,7 +70,7 @@ const Header = () => {
           </div>
 
           <div
-            className={style.preview}
+            className={`${style.tool} ${style.preview}`}
             onClick={toggleMode}
             title={mode === "preview" ? "편집" : "미리보기"}
             style={{ cursor: "pointer", padding: "4px 8px" }}
@@ -76,7 +78,7 @@ const Header = () => {
             <Svg type={mode === "preview" ? "edit" : "search"} width="18px" height="18px" />
           </div>
           <div
-            className={`${style.save} ${isDirty ? style.save_dirty : ""}`}
+            className={`${style.tool} ${style.save} ${isDirty ? style.save_dirty : ""}`}
             onClick={() => !isSaving && saveForm(FormAPI)}
             title={
               isSaving
@@ -99,6 +101,7 @@ const Header = () => {
             />
           </div>
           <div
+            className={style.tool}
             onClick={() => setSettingsPopupActive(true)}
             title="설정"
             style={{ cursor: "pointer", padding: "4px 8px" }}
@@ -108,6 +111,7 @@ const Header = () => {
 
           {mode === "edit" && (
             <div
+              className={style.tool}
               onClick={toggleSidebar}
               title="사이드바 토글 (Ctrl+\)"
               style={{

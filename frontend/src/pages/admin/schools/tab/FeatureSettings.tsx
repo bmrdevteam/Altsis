@@ -1,4 +1,5 @@
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import adminStyle from "style/pages/admin/schools.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { invalidateGoalsCache } from "pages/goals/goalsCache";
@@ -61,8 +62,10 @@ const SchoolFeatureToggle = ({
   return (
     <div style={{ marginTop: "24px" }}>
       <div
+        className={adminStyle.settingCard}
         style={{
           padding: "16px",
+          color: "var(--accent-1)",
           border: "1px solid var(--border-color)",
           borderRadius: "8px",
           backgroundColor: "var(--background-color-2)",

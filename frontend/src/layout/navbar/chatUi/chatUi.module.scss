@@ -855,3 +855,61 @@
   font-size: 13px;
   color: var(--accent-3);
 }
+
+/* 새 디자인 스타일(베타): 말풍선을 보드 채팅과 같은 모양으로.
+ * 상대 말은 옅은 회색, 내 말은 테마색을 옅게 깐다. */
+:global(:root[data-style="modern"]) {
+  .bubble {
+    margin-top: 4px;
+    padding: 9px 13px;
+    border-radius: 16px;
+    line-height: 1.5;
+  }
+
+  .bubbleOwn {
+    background-color: var(--chat-mine-bg);
+  }
+
+  .bubbleOther {
+    background-color: var(--chat-theirs-bg);
+  }
+}
+
+/* 시간·읽음·메뉴를 말풍선 옆에 두는 줄 (metaOutside) */
+.bubbleLine {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 4px;
+
+  > .bubble {
+    margin-top: 0;
+  }
+
+  .bubbleTimeRow {
+    flex-direction: row-reverse;
+    flex-shrink: 0;
+    margin-top: 0;
+    padding-bottom: 3px;
+  }
+
+  .bubbleTimeMeta {
+    margin-left: 0;
+  }
+}
+
+/* 내 말: 시간이 말풍선 왼쪽에 붙는다 */
+.bubbleLineOwn {
+  flex-direction: row-reverse;
+
+  .bubbleTimeRow {
+    flex-direction: row;
+  }
+}
+
+// 모던 크게 보기는 목록과 대화를 나란히 두므로 더 넓게
+:global(:root[data-style="modern"]) .panelExpanded {
+  width: min(1040px, 100vw);
+}

@@ -1,4 +1,6 @@
 .editor {
+    /* 편집 영역(종이 바깥) 색: 아래 content_container가 밝은 색 토큰을 덮어쓰기 전 값 */
+    --editor-canvas: var(--component-color);
     height: 100%;
     width: 100%;
     background-color: var(--background-color);
@@ -891,6 +893,8 @@
     min-width: 0;
     position: relative;
     transition: width 0.2s ease;
+    /* 종이는 항상 밝은 색이므로, 어두운 테마의 흰 글자를 물려받지 않게 한다. */
+    color: var(--accent-1);
 
     --background-color: rgb(255, 255, 255);
     --component-color: rgb(245, 245, 245);
@@ -1201,5 +1205,42 @@ parsed block
         border-width: 1px;
         font-weight: 600;
         background-color: var(--component-color);
+    }
+}
+/* 새 디자인 스타일(베타) */
+:global(:root[data-style="modern"]) {
+    .editor {
+        --editor-canvas: var(--background-color);
+    }
+
+    .header_container .header .tool {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background-color: var(--row-hover-bg, var(--component-hover-color));
+        }
+    }
+
+    .content_container {
+        background-color: var(--editor-canvas);
+
+        .page_background .background {
+            border-radius: var(--card-radius) var(--card-radius) 0 0;
+            box-shadow:
+                0 1px 2px rgba(0, 0, 0, 0.06),
+                0 8px 24px rgba(0, 0, 0, 0.08);
+        }
+    }
+
+    .sidebar_container {
+        background-color: var(--card-bg);
+
+        .sidebar .menu .content .sub_section {
+            border-radius: var(--radius-sm, 8px);
+        }
     }
 }
