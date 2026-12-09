@@ -454,3 +454,37 @@
     width: min(300px, 86vw);
   }
 }
+
+// 모던 + 넓은 화면: 방·멤버 목록을 왼쪽 열로 고정
+.container_docked {
+  flex-direction: row;
+}
+
+.nav_docked {
+  width: 248px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: var(--border-default);
+  background-color: var(--background-color);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  .nav_panel_header {
+    padding: 14px 12px 4px;
+  }
+
+  .sidebar_item {
+    margin: 0 6px;
+    padding: 7px 8px;
+    border-radius: var(--radius-sm, 6px);
+
+    &.active {
+      background-color: var(--row-hover-bg, var(--component-color));
+    }
+  }
+
+  .sidebar_item.active .sidebar_name {
+    font-weight: 700;
+  }
+}

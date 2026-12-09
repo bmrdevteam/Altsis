@@ -501,3 +501,87 @@
     padding: 8px 12px;
   }
 }
+
+/* 새 디자인 스타일(베타): 상단 채팅 창과 같은 말풍선.
+ * 넓은 화면에서는 대화를 가운데 860px 칸에 모은다. */
+:global(:root[data-style="modern"]) {
+  .container {
+    background-color: var(--card-bg);
+  }
+
+  .messages_area,
+  .input_area {
+    padding-left: max(16px, calc((100% - 860px) / 2));
+    padding-right: max(16px, calc((100% - 860px) / 2));
+  }
+
+  .date_divider {
+    gap: 10px;
+
+    &::before,
+    &::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: var(--border-default-color);
+    }
+
+    span {
+      padding: 0;
+      background: none;
+    }
+  }
+
+  .message_group {
+    margin-top: 14px;
+
+    &.consecutive {
+      margin-top: 4px;
+    }
+
+    &.mine .bubble {
+      background-color: var(--chat-mine-bg);
+      border-radius: 16px 6px 16px 16px;
+    }
+
+    &.mine.consecutive .bubble {
+      border-radius: 16px;
+    }
+
+    &.consecutive .bubble {
+      border-radius: 16px;
+    }
+  }
+
+  .sender_name {
+    margin: 0 0 4px 2px;
+    font-weight: 700;
+    color: var(--accent-2);
+  }
+
+  .bubble {
+    padding: 9px 13px;
+    border-radius: 6px 16px 16px 16px;
+    background-color: var(--chat-theirs-bg);
+  }
+
+  .bubble_wrapper {
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .mine .bubble_wrapper {
+    flex-direction: row-reverse;
+  }
+
+  .bubble_wrapper .message_time_meta {
+    margin-left: 0;
+    padding-bottom: 3px;
+  }
+
+  .message_time {
+    margin-top: 0;
+    opacity: 1;
+    white-space: nowrap;
+  }
+}

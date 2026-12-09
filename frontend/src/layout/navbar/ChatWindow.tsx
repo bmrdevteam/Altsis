@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, DragEvent, ClipboardEvent } from "react";
 import { Socket } from "socket.io-client";
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { TChatRoom, TChatMessage } from "types/chat";
@@ -61,6 +62,9 @@ type Props = {
 
 const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
   const { currentUser } = useAuth();
+  const { designStyle } = useTheme();
+  // 새 디자인 스타일: 말풍선 정리(시간은 묶음 끝 옆에만, 1:1은 이름·아이디 생략)
+  const compact = designStyle === "modern";
   const { ChatAPI } = useAPIv2();
   const navigate = useAppNavigate();
 
@@ -80,6 +84,7 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
   const [showArchived, setShowArchived] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [listTab, setListTab] = useState<"direct" | "board">("direct");
+  const [nameQuery, setNameQuery] = useState("");
   // File upload states
   const [isDragging, setIsDragging] = useState(false);
   const [previewFile, setPreviewFile] = useState<{
@@ -604,11 +609,31 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
     return false;
   };
 
+  const isGroupEnd = (index: number) =>
+    index === messages.length - 1 || isGroupStart(index + 1);
+
   const getSenderProfile = (senderId: string) => {
     if (!room) return defaultProfilePic;
     const participant = room.participants.find((p) => p.user === senderId);
     return participant?.profile || defaultProfilePic;
   };
+
+  // 모던 + 크게 보기: 목록과 대화를 나란히 (2단)
+  const split = compact && isExpanded;
+  const inConversation = split ? !!room : !showChatList && !!room;
+
+  // 2단 목록 위 "이름으로 찾기" — 방 이름·참여자 이름으로 거르기
+  const query = split ? nameQuery.trim().toLowerCase() : "";
+  const matchesName = (r: TChatRoom) =>
+    !query ||
+    getRoomDisplayName(r).toLowerCase().includes(query) ||
+    r.participants.some((p) => p.userName?.toLowerCase().includes(query));
+  const shownRooms = rooms.filter(matchesName);
+  const shownBoardRooms = boardRooms.filter(matchesName);
+  const shownArchivedRooms = archivedRooms.filter(matchesName);
+  const noMatch = (
+    <div className={style.list_no_match}>찾는 이름이 없습니다</div>
+  );
 
   // Chat list view
   const chatListContent = (
@@ -643,6 +668,18 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
           ) : null}
         </button>
       </div>
+      {split && (
+        <div className={style.list_search}>
+          <Svg type="search" width="14px" height="14px" />
+          <input
+            type="search"
+            value={nameQuery}
+            onChange={(e) => setNameQuery(e.target.value)}
+            placeholder="이름으로 찾기"
+            aria-label="이름으로 찾기"
+          />
+        </div>
+      )}
       <div className={chatUiStyle.listItems}>
         {listTab === "direct" ? (
           rooms.length === 0 ? (
@@ -662,8 +699,10 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
                 </Button>
               }
             />
+          ) : shownRooms.length === 0 ? (
+            noMatch
           ) : (
-            rooms.map((r) => (
+            shownRooms.map((r) => (
               <ChatRoomListItem
                 key={r._id}
                 room={r}
@@ -691,8 +730,10 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
             title="보드 채팅이 없습니다"
             subtitle="보드 채팅 탭에서 대화를 시작해 보세요"
           />
+        ) : shownBoardRooms.length === 0 ? (
+          noMatch
         ) : (
-          boardRooms.map((r) => (
+          shownBoardRooms.map((r) => (
             <ChatRoomListItem
               key={r._id}
               room={r}
@@ -704,24 +745,26 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
             />
           ))
         )}
-        {listTab === "direct" && showArchived && archivedRooms.length > 0 && (
-          <div className={style.archived_list}>
-            {archivedRooms.map((r) => (
-              <ChatRoomListItem
-                key={r._id}
-                room={r}
-                isActive={room?._id === r._id}
-                isArchived
-                currentUserId={currentUser?.userId ?? ""}
-                currentUserObjId={currentUser?._id ?? ""}
-                onClick={handleRoomClick}
-                onShowStorage={handleListShowStorage}
-                onArchive={handleListArchiveRoom}
-                onLeave={handleListLeaveRoom}
-              />
-            ))}
-          </div>
-        )}
+        {listTab === "direct" &&
+          showArchived &&
+          shownArchivedRooms.length > 0 && (
+            <div className={style.archived_list}>
+              {shownArchivedRooms.map((r) => (
+                <ChatRoomListItem
+                  key={r._id}
+                  room={r}
+                  isActive={room?._id === r._id}
+                  isArchived
+                  currentUserId={currentUser?.userId ?? ""}
+                  currentUserObjId={currentUser?._id ?? ""}
+                  onClick={handleRoomClick}
+                  onShowStorage={handleListShowStorage}
+                  onArchive={handleListArchiveRoom}
+                  onLeave={handleListLeaveRoom}
+                />
+              ))}
+            </div>
+          )}
       </div>
       {listTab === "direct" && (
         <div className={chatUiStyle.listFooter}>
@@ -787,6 +830,8 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
           messages.map((msg, index) => {
             const groupStart = isGroupStart(index);
             const isOwn = msg.sender === currentUser?._id;
+            const showTime = !compact || isGroupEnd(index);
+            const hideSender = compact && room.type === "direct";
             return (
               <div key={msg._id}>
                 {shouldShowDate(index) && (
@@ -839,19 +884,24 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
                   >
                     <ChatMessageBubble
                       variant={isOwn ? "own" : "other"}
-                      time={formatMessageTime(msg.createdAt)}
+                      metaOutside={compact}
+                      time={
+                        showTime ? formatMessageTime(msg.createdAt) : undefined
+                      }
                       unreadCount={
                         isOwn && room
                           ? countUnreadForMessage(msg, room.participants)
                           : 0
                       }
                       sender={
-                        !isOwn && groupStart ? (
+                        !isOwn && groupStart && !hideSender ? (
                           <>
                             {msg.senderName}
-                            <span className={style.sender_id}>
-                              ({msg.senderId})
-                            </span>
+                            {compact ? null : (
+                              <span className={style.sender_id}>
+                                ({msg.senderId})
+                              </span>
+                            )}
                           </>
                         ) : undefined
                       }
@@ -1005,7 +1055,26 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
     </>
   ) : null;
 
-  const chatContent = (
+  const chatContent = split ? (
+    <div className={`${style.chat_window} ${style.chat_split}`}>
+      <div className={style.split_list}>{chatListContent}</div>
+      <div className={style.split_conversation}>
+        {chatConversationContent ?? (
+          <ChatEmptyState
+            icon={
+              <Svg
+                type="chatBubble"
+                width="40px"
+                height="40px"
+                style={{ fill: "var(--accent-4, #ccc)" }}
+              />
+            }
+            title="대화를 골라 주세요"
+          />
+        )}
+      </div>
+    </div>
+  ) : (
     <div className={style.chat_window}>
       {showChatList || !room ? chatListContent : chatConversationContent}
     </div>
@@ -1024,16 +1093,14 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
         onOverlayClick={handleClose}
       >
         <ChatPanelHeader
-          title={
-            !showChatList && room ? getRoomDisplayName() : "메시지"
-          }
+          title={inConversation ? getRoomDisplayName() : "메시지"}
           subtitle={
-            !showChatList && room
+            inConversation && room && !(compact && room.type === "direct")
               ? room.participants.map((p) => p.userName).join(", ")
               : undefined
           }
           leading={
-            showChatList || !room ? (
+            !inConversation ? (
               <Svg
                 type="chat"
                 width="16px"
@@ -1043,7 +1110,7 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
             ) : undefined
           }
           onBack={
-            !showChatList && room
+            inConversation && !split
               ? () => {
                   setShowChatList(true);
                   setRoom(null);
@@ -1053,7 +1120,7 @@ const ChatWindow = ({ room: initialRoom, rooms, boardRooms = [], archivedRooms =
               : undefined
           }
           actions={
-            !showChatList && room ? (
+            inConversation && room ? (
               <div ref={menuRef} className={style.room_actions}>
                 <button
                   type="button"
