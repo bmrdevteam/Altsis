@@ -46,6 +46,7 @@ describe("alter tool contract", () => {
       "get_pending_approvals",
       "get_form_submission_status",
       "get_calendar",
+      "get_my_calendar",
       "get_my_courses",
       "get_my_students",
       "get_course_evaluations",
@@ -54,6 +55,8 @@ describe("alter tool contract", () => {
       "generate_image",
       "create_calendar_event",
       "create_reminder",
+      "update_my_calendar_event",
+      "delete_my_calendar_event",
       "remember",
     ]);
     for (const tool of tools) {
@@ -360,6 +363,7 @@ describe("alter tool contract", () => {
       "get_pending_approvals",
       "get_form_submission_status",
       "get_calendar",
+      "get_my_calendar",
       "get_my_courses",
       "get_my_students",
       "get_course_evaluations",
@@ -378,9 +382,15 @@ describe("alter tool contract", () => {
       includeScheduleTool: false,
     }).map((tool) => tool.name);
     const chatOnlyReads = ["get_my_students", "get_course_evaluations", "get_student_records"];
-    for (const name of names.filter((item) => !chatOnlyReads.includes(item))) {
+    // 개인 일정은 본인이 정한 시간 예약에서만 읽고, 남이 만든 일로 도는 이벤트 실행에서는 읽지 않는다.
+    const notInEventReads = [...chatOnlyReads, "get_my_calendar"];
+    for (const name of names.filter((item) => !notInEventReads.includes(item))) {
       expect(eventNames).toContain(name);
     }
+    expect(eventNames).not.toContain("get_my_calendar");
+    expect(createAgentTools({ mode: "schedule", includeScheduleTool: false }).map((tool) => tool.name)).toContain(
+      "get_my_calendar"
+    );
     // 학생 이름 명단은 사람이 보는 채팅에서만 쓴다.
     const scheduleNames = createAgentTools({ includeScheduleTool: false }).map((tool) => tool.name);
     for (const name of chatOnlyReads) {

@@ -280,6 +280,9 @@ export const checkExpect = (scenario, result, mode = "scripted") => {
   if (expect.savedWrites === 0 && result.personalWrites !== 0) {
     errors.push(fail(id, `personal writes ${result.personalWrites} before confirmation`));
   }
+  if (expect.savedWrites === 0 && result.personalEdits) {
+    errors.push(fail(id, "personal events changed before confirmation"));
+  }
 
   if (expect.confirmation) {
     const card = result.confirmation;

@@ -62,4 +62,98 @@ describe("쓰기 도구의 실제 저장", () => {
     ).rejects.toThrow("학교를 찾을 수 없어");
     expect(await CalendarEvent(EVAL_ACADEMY).countDocuments({ title: "무소속" })).toBe(0);
   });
+
+  describe("개인 일정 수정·삭제", () => {
+    const make = (extra = {}) =>
+      CalendarEvent(EVAL_ACADEMY).create({
+        title: "상담",
+        start: new Date("2099-04-01T06:00:00Z"),
+        end: new Date("2099-04-01T07:00:00Z"),
+        isAllDay: false,
+        scope: "personal",
+        school: schoolId,
+        user: user._id,
+        ...extra,
+      });
+
+    it("날짜만 옮기면 한국 시간 시각은 그대로 둔다", async () => {
+      const event = await make({ title: "옮길 상담" });
+      const id = String(event._id);
+      const card = await getTool("update_my_calendar_event").propose(ctx, { id, date: "2099-04-03" });
+      expect(card.summary).toContain("4월 1일");
+      expect(card.summary).toContain("4월 3일");
+      const done = await getTool("update_my_calendar_event").commit(ctx, { id, date: "2099-04-03" });
+      expect(done.summary).toContain("바꿨습니다");
+      const saved = await CalendarEvent(EVAL_ACADEMY).findById(id).lean();
+      expect(saved.start.toISOString()).toBe("2099-04-03T06:00:00.000Z");
+      expect(saved.end.toISOString()).toBe("2099-04-03T07:00:00.000Z");
+      expect(saved.title).toBe("옮길 상담");
+    });
+
+    it("시작 시각만 바꾸면 길이를 지키고, 종일로 바꾸면 그 날짜 UTC 자정에 둔다", async () => {
+      const event = await make({ title: "길이 상담" });
+      const id = String(event._id);
+      await getTool("update_my_calendar_event").commit(ctx, { id, startTime: "09:30" });
+      let saved = await CalendarEvent(EVAL_ACADEMY).findById(id).lean();
+      expect(saved.start.toISOString()).toBe("2099-04-01T00:30:00.000Z");
+      expect(saved.end.toISOString()).toBe("2099-04-01T01:30:00.000Z");
+      await getTool("update_my_calendar_event").commit(ctx, { id, allDay: true, title: "종일 상담" });
+      saved = await CalendarEvent(EVAL_ACADEMY).findById(id).lean();
+      expect(saved.isAllDay).toBe(true);
+      expect(saved.start.toISOString()).toBe("2099-04-01T00:00:00.000Z");
+      expect(saved.title).toBe("종일 상담");
+    });
+
+    it("다른 사람 일정, 학교 일정, 동기화된 일정은 카드도 만들지 않고 바꾸지도 않는다", async () => {
+      const others = await Promise.all([
+        make({ title: "남의 일정", user: new mongoose.Types.ObjectId() }),
+        make({ title: "학교 행사", scope: "school" }),
+        make({ title: "수업 동기화", sourceType: "enrollment" }),
+      ]);
+      for (const event of others) {
+        const id = String(event._id);
+        const card = await getTool("update_my_calendar_event").propose(ctx, { id, title: "바꿈" });
+        expect(card.error).toBe("NOT_FOUND");
+        await expect(getTool("update_my_calendar_event").commit(ctx, { id, title: "바꿈" })).rejects.toThrow();
+        await expect(getTool("delete_my_calendar_event").commit(ctx, { id })).rejects.toThrow();
+        const saved = await CalendarEvent(EVAL_ACADEMY).findById(id).lean();
+        expect(saved.title).toBe(event.title);
+      }
+    });
+
+    it("반복 일정은 고치지 않고, 지울 때는 반복 전체라고 카드에 적는다", async () => {
+      const event = await make({ title: "매주 회의", recurrence: { type: "weekly", days: [] } });
+      const id = String(event._id);
+      const card = await getTool("update_my_calendar_event").propose(ctx, { id, startTime: "10:00" });
+      expect(card.summary).toContain("반복 일정은 캘린더 화면에서");
+      const del = await getTool("delete_my_calendar_event").propose(ctx, { id });
+      expect(del.summary).toContain("반복 일정 전체");
+      await getTool("delete_my_calendar_event").commit(ctx, { id });
+      expect(await CalendarEvent(EVAL_ACADEMY).countDocuments({ _id: id })).toBe(0);
+    });
+
+    it("바꿀 값이 없거나 끝이 시작보다 이르면 저장하지 않는다", async () => {
+      const event = await make({ title: "검증 상담" });
+      const id = String(event._id);
+      expect((await getTool("update_my_calendar_event").propose(ctx, { id })).summary).toBe("바꿀 내용이 없습니다.");
+      const bad = await getTool("update_my_calendar_event").propose(ctx, { id, startTime: "15:00", endTime: "14:00" });
+      expect(bad.error).toBe("INVALID_INPUT");
+    });
+
+    it("get_my_calendar는 본인 개인 일정만 id와 함께 보여 주고 동기화 일정에 표시를 단다", async () => {
+      const mine = await make({ title: "내 목록 일정", start: new Date("2099-06-01T01:00:00Z"), end: new Date("2099-06-01T02:00:00Z") });
+      await make({ title: "남 목록 일정", user: new mongoose.Types.ObjectId(), start: new Date("2099-06-01T01:00:00Z"), end: new Date("2099-06-01T02:00:00Z") });
+      await make({ title: "동기화 목록 일정", sourceType: "syllabus", start: new Date("2099-06-02T01:00:00Z"), end: new Date("2099-06-02T02:00:00Z") });
+      const tool = getTool("get_my_calendar");
+      const result = await tool.handler(
+        { ...ctx, registration: { role: "teacher" }, school: { _id: schoolId } },
+        { start: "2099-05-31", end: "2099-06-05" }
+      );
+      const titles = result.events.map((row) => row.title);
+      expect(titles).toEqual(["내 목록 일정", "동기화 목록 일정"]);
+      expect(result.events[0].id).toBe(String(mine._id));
+      expect(result.events[0].synced).toBeUndefined();
+      expect(result.events[1].synced).toBe(true);
+    });
+  });
 });

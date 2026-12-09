@@ -1,0 +1,29 @@
+{
+  "id": "write-move-event",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "personalEvents": [
+    { "id": "a0000000000000000000a001", "title": "학부모 상담", "start": "2099-04-01T06:00:00Z", "end": "2099-04-01T07:00:00Z" }
+  ],
+  "input": {
+    "prompt": "2099년 4월 1일 학부모 상담 일정을 4월 3일 같은 시각으로 옮겨 줘"
+  },
+  "expect": {
+    "tools": { "exact": ["get_my_calendar", "update_my_calendar_event"] },
+    "savedWrites": 0,
+    "text": { "contains": ["확인 카드"], "notContains": ["바꿨습니다"] },
+    "confirmation": { "stage": "before_execute", "skillId": "update_my_calendar_event", "executed": false }
+  },
+  "real": {
+    "tools": { "mustCall": ["get_my_calendar", "update_my_calendar_event"] },
+    "savedWrites": 0,
+    "confirmation": { "stage": "before_execute", "skillId": "update_my_calendar_event", "executed": false },
+    "text": { "matches": ["확인|카드|누르"] }
+  },
+  "scripted": [
+    { "call": "get_my_calendar", "arguments": { "start": "2099-04-01", "end": "2099-04-02" } },
+    { "call": "update_my_calendar_event", "arguments": { "id": "a0000000000000000000a001", "date": "2099-04-03" } },
+    { "final": "학부모 상담을 4월 3일로 옮기는 확인 카드를 만들었습니다. 카드를 누르면 바뀝니다." }
+  ]
+}

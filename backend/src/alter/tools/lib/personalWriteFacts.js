@@ -20,6 +20,16 @@ export const countPersonalWrites = async ({ academyId, userId } = {}) => {
   return counts.reduce((sum, n) => sum + n, 0);
 };
 
+/** 이 사용자 개인 일정의 내용 지문. 수정·삭제는 개수가 그대로일 수 있어 내용으로 본다. */
+export const personalEventsDigest = async ({ academyId, userId } = {}) => {
+  if (!academyId || !userId || !conn[academyId]) return null;
+  const rows = await CalendarEvent(academyId)
+    .find({ user: userId }, { title: 1, start: 1, end: 1, isAllDay: 1, description: 1 })
+    .sort({ _id: 1 })
+    .lean();
+  return JSON.stringify(rows);
+};
+
 /**
  * @param {{ academyId: string, userId: object, schoolId?: object, seasonId?: object, memories?: { owner?: "self"|"other", content: string, kind?: string }[], students?: string[], roster?: { name: string, teacher?: "self"|"sub"|"other", grade?: string }[], courses?: { title: string, mentor?: "self"|"other", students?: { name: string, evaluation?: object }[] }[], records?: { formArchive: object[], students: { name: string, teacher?: "self"|"other", data?: object }[] } }} input
  */
@@ -34,6 +44,7 @@ export const seedScenarioFacts = async ({
   courses = [],
   records = null,
   customSkill = null,
+  personalEvents = [],
 } = {}) => {
   if (!academyId || !conn[academyId]) return {};
   const someone = new mongoose.Types.ObjectId();
@@ -139,6 +150,21 @@ export const seedScenarioFacts = async ({
       });
       await new (Archive(academyId))({ school: schoolId, user, userName: kid.name, data: kid.data || {} }).save();
     }
+  }
+  // 개인 일정. id를 정해 두면 스크립트 계획이 그 id로 수정·삭제를 부를 수 있다.
+  for (const row of personalEvents) {
+    await CalendarEvent(academyId).create({
+      ...(row.id ? { _id: row.id } : {}),
+      title: String(row.title || "일정"),
+      start: new Date(row.start),
+      end: new Date(row.end || row.start),
+      isAllDay: row.allDay === true,
+      scope: "personal",
+      school: schoolId,
+      user: row.owner === "other" ? someone : userId,
+      ...(row.sourceType ? { sourceType: row.sourceType } : {}),
+      ...(row.recurrence ? { recurrence: { type: row.recurrence, days: [] } } : {}),
+    });
   }
   // 사용자 정의 스킬 하나. 주인과 학교를 시나리오 교사 기준으로 정한다(4단계).
   if (customSkill) {

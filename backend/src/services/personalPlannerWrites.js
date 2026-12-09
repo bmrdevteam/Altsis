@@ -1,12 +1,19 @@
 /**
- * 본인 개인 일정과 리마인더를 만든다. 화면 API와 Alter 쓰기 도구가 같은 저장 경로를 쓴다.
+ * 본인 개인 일정과 리마인더를 만들고, 직접 만든 개인 일정을 고치거나 지운다. 화면 API와 Alter 쓰기 도구가 같은 저장 경로를 쓴다.
  * 학생 데이터와 학교 일정은 건드리지 않는다.
  */
 
+import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { CalendarEvent, Reminder } from "../models/index.js";
-import { registerStandaloneReminder } from "./schedulerQueue.js";
+import {
+  registerEventNotification,
+  registerEventReminder,
+  registerStandaloneReminder,
+  removeEventNotification,
+  removeEventReminder,
+} from "./schedulerQueue.js";
 
 /**
  * @param {{ academyId: string, user: object, schoolId: string, title: string, start: Date, end: Date, isAllDay?: boolean, description?: string }} input
@@ -59,4 +66,62 @@ export const createPersonalReminder = async ({ academyId, user, title, reminderT
     logger.error(`Failed to register standalone reminder: ${err.message}`)
   );
   return reminder;
+};
+
+/** 직접 만든 본인 개인 일정만 Alter가 고치거나 지운다. 동기화된 수업·메모 일정은 화면에서만 다룬다. */
+export const isEditablePersonalEvent = (event, user) =>
+  !!event &&
+  event.scope === "personal" &&
+  String(event.user) === String(user?._id) &&
+  (!event.sourceType || event.sourceType === "manual") &&
+  event.dismissed !== true;
+
+/** 본인이 직접 만든 개인 일정. 아니면 null. */
+export const findEditablePersonalEvent = async (academyId, user, eventId) => {
+  if (!mongoose.isValidObjectId(eventId)) return null;
+  const event = await CalendarEvent(academyId).findById(eventId);
+  return isEditablePersonalEvent(event, user) ? event : null;
+};
+
+const refreshEventQueue = async (academyId, event) => {
+  const eventId = String(event._id);
+  try {
+    await removeEventNotification(academyId, eventId);
+    await removeEventReminder(academyId, eventId);
+    if (event.scheduleStart?.enabled) await registerEventNotification(academyId, event);
+    if (event.reminder?.enabled) await registerEventReminder(academyId, event);
+  } catch (err) {
+    logger.error(`Failed to refresh event scheduler queue: ${err.message}`);
+  }
+};
+
+/**
+ * 제목·시각·종일·메모만 바꾼다. 본인 일정이 아니면 null.
+ * @param {{ academyId: string, user: object, eventId: string, patch: { title?: string, start?: Date, end?: Date, isAllDay?: boolean, description?: string } }} input
+ */
+export const updatePersonalCalendarEvent = async ({ academyId, user, eventId, patch }) => {
+  const event = await findEditablePersonalEvent(academyId, user, eventId);
+  if (!event) return null;
+  for (const field of ["title", "start", "end", "isAllDay", "description"]) {
+    if (patch[field] !== undefined) event[field] = patch[field];
+  }
+  event.notifySchool = false;
+  await event.save();
+  await refreshEventQueue(academyId, event);
+  return event;
+};
+
+/** 본인 개인 일정 하나를 지운다. 반복 일정이면 반복 전체가 지워진다. 본인 일정이 아니면 null. */
+export const deletePersonalCalendarEvent = async ({ academyId, user, eventId }) => {
+  const event = await findEditablePersonalEvent(academyId, user, eventId);
+  if (!event) return null;
+  const id = String(event._id);
+  removeEventNotification(academyId, id).catch((err) =>
+    logger.error(`Failed to remove event notification: ${err.message}`)
+  );
+  removeEventReminder(academyId, id).catch((err) =>
+    logger.error(`Failed to remove event reminder: ${err.message}`)
+  );
+  await event.deleteOne();
+  return event;
 };

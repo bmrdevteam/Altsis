@@ -94,6 +94,9 @@ describe("native tool calling", () => {
       "function",
       "function",
       "function",
+      "function",
+      "function",
+      "function",
     ]);
     expect(body.tools.map((tool) => tool.function.name)).toEqual([
       "get_my_todos",
@@ -105,12 +108,15 @@ describe("native tool calling", () => {
       "get_pending_approvals",
       "get_form_submission_status",
       "get_calendar",
+      "get_my_calendar",
       "get_my_courses",
       "get_my_students",
       "get_course_evaluations",
       "get_student_records",
       "create_calendar_event",
       "create_reminder",
+      "update_my_calendar_event",
+      "delete_my_calendar_event",
       "remember",
     ]);
     expect(body.tools[0].function.parameters.properties.userId).toBeUndefined();
@@ -212,12 +218,15 @@ describe("native tool calling", () => {
       "get_pending_approvals",
       "get_form_submission_status",
       "get_calendar",
+      "get_my_calendar",
       "get_my_courses",
       "get_my_students",
       "get_course_evaluations",
       "get_student_records",
       "create_calendar_event",
       "create_reminder",
+      "update_my_calendar_event",
+      "delete_my_calendar_event",
       "remember",
     ]);
     expect(body.tools[0].input_schema.properties.academyId).toBeUndefined();
@@ -322,12 +331,15 @@ describe("native tool calling", () => {
       "get_pending_approvals",
       "get_form_submission_status",
       "get_calendar",
+      "get_my_calendar",
       "get_my_courses",
       "get_my_students",
       "get_course_evaluations",
       "get_student_records",
       "create_calendar_event",
       "create_reminder",
+      "update_my_calendar_event",
+      "delete_my_calendar_event",
       "remember",
     ]);
     expect(openaiBody.tool_choice).toBe("none");
@@ -373,12 +385,15 @@ describe("native tool calling", () => {
       "get_pending_approvals",
       "get_form_submission_status",
       "get_calendar",
+      "get_my_calendar",
       "get_my_courses",
       "get_my_students",
       "get_course_evaluations",
       "get_student_records",
       "create_calendar_event",
       "create_reminder",
+      "update_my_calendar_event",
+      "delete_my_calendar_event",
       "remember",
     ]);
     expect(anthropicBody.tool_choice).toEqual({ type: "none" });

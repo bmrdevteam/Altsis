@@ -704,10 +704,11 @@ describe("course todo eval labels", () => {
     // 2단계 remember 도구가 2803, 4453으로 올렸다.
     // 3단계 get_my_students가 2911, 4884로, get_course_evaluations가 3046, 5295로,
     // get_student_records가 3215, 5791로 올렸다.
+    // 개인 일정 읽기·수정·삭제 도구 3개가 3543, 6831로 올렸다.
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(3250);
-    expect(schema.length).toBeLessThan(5900);
-    expect(native.length + schema.length).toBeLessThan(9100);
+    expect(native.length).toBeLessThan(3600);
+    expect(schema.length).toBeLessThan(6950);
+    expect(native.length + schema.length).toBeLessThan(10500);
   });
 });
 
