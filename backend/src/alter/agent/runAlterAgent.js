@@ -20,6 +20,8 @@ import {
 } from "../../services/alterAgentProtocol.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 import { reviewDraft } from "./reviewDraft.js";
+import { looksLikeCannot } from "./cannotAnswer.js";
+import { recordSkillAudit } from "../skills/auditPort.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
 
@@ -241,6 +243,26 @@ export const runAlterAgent = async ({
     });
     result.draft = reviewed.draft;
     draftReview = reviewed.review;
+  }
+
+  // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
+  if (
+    resolvedMode === "chat" &&
+    !result.draft &&
+    !result.ask &&
+    !result.confirmation &&
+    looksLikeCannot(result.text)
+  ) {
+    recordSkillAudit({
+      academyId: ctx.academyId,
+      userId: String(ctx.user?._id || ""),
+      role: ctx.skillGate?.actor?.role || "",
+      skillId: "agent",
+      kind: "answer",
+      decision: "cannot",
+      reasonCode: "capability_gap",
+      query: String(input.message || "").slice(0, 500),
+    });
   }
 
   if (typeof provider.onComplete === "function") provider.onComplete(tokenUsage);
