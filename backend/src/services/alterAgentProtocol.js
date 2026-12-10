@@ -392,6 +392,8 @@ export const runAgentLoop = async ({
   let scheduleProposal = null;
   let draft = null;
   let confirmation = null;
+  // 되묻기 카드(ask_user). 카드를 보이면 그 턴은 거기서 멈추고 사용자의 답을 기다린다.
+  let askCard = null;
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
@@ -419,8 +421,12 @@ export const runAgentLoop = async ({
       ...(scheduleProposal ? { scheduleProposal } : {}),
       ...(draft ? { draft } : {}),
       ...(confirmation ? { confirmation } : {}),
+      ...(askCard ? { ask: askCard } : {}),
     };
   };
+
+  /** 되묻기 카드를 보였으면 모델을 더 부르지 않고 질문을 답으로 낸다. */
+  const askedDone = () => done({ text: askCard.question, toolSteps, capped: false, steps });
 
   const runTool = async (action) => {
     const tool = byName.get(action.name);
@@ -471,6 +477,7 @@ export const runAgentLoop = async ({
       }
       if (data?.draft) draft = data.draft;
       if (data?.confirmation) confirmation = data.confirmation;
+      if (data?.ask && !askCard) askCard = data.ask;
       emit("tool", { name: action.name, status: "done", label, summary });
       steps.push({ name: action.name, status: "done" });
       const forModel =
@@ -485,6 +492,7 @@ export const runAgentLoop = async ({
         delete forModel.auditQuery;
         delete forModel.draft;
         delete forModel.confirmation;
+        delete forModel.ask;
         if (Array.isArray(forModel.images)) {
           forModel.images = forModel.images.slice(0, 1).map((image) => ({
             url: String(image?.url || "").slice(0, 2000),
@@ -574,6 +582,7 @@ export const runAgentLoop = async ({
           const ran = await runTool(action);
           noteTurn([action.name], [ran.wrapped], ran.usage, ran.audits, ran.diagnostics);
           messages.push({ role: "user", content: ran.wrapped });
+          if (askCard) return askedDone();
           continue;
         }
         const error =
@@ -630,6 +639,7 @@ export const runAgentLoop = async ({
         });
       }
       noteTurn(turnNames, turnWrapped, turnUsage, turnAudits, turnDiagnostics);
+      if (askCard) return askedDone();
       if (toolSteps >= limit) break;
     }
 

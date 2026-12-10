@@ -133,6 +133,26 @@ const seasonIdsForSchool = async (academyId, schoolId) => {
 /**
  * lastMessageAt + _id 커서보다 오래된 대화만 (최신순 목록의 다음 페이지).
  */
+
+/** 되묻기 카드를 저장 가능한 모양으로 줄인다. 모양이 틀리면 저장하지 않는다. */
+export const normalizeAskCard = (ask) => {
+  if (!ask || typeof ask !== "object") return null;
+  const text = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
+  const question = text(ask.question, 200);
+  const options = (Array.isArray(ask.options) ? ask.options : [])
+    .map((item) => ({ label: text(item?.label, 60), description: text(item?.description, 120) || undefined }))
+    .filter((item) => item.label)
+    .slice(0, 6);
+  if (!question || options.length < 2) return null;
+  return {
+    id: text(ask.id, 32),
+    question,
+    options,
+    multiple: ask.multiple === true,
+    allowText: ask.allowText !== false,
+  };
+};
+
 export const olderThanConversationCursor = (before, beforeId) => {
   if (!before) return null;
   const at = new Date(before);
@@ -604,6 +624,7 @@ export const appendAlterTurn = async ({
   confirmation,
   customSkill,
   scheduleProposal,
+  ask,
   links,
   attachments,
   assistantAttachments,
@@ -677,6 +698,7 @@ export const appendAlterTurn = async ({
       confirmation: confirmation || null,
       customSkill: normalizeCustomSkillLabel(customSkill),
       scheduleProposal: normalizeScheduleProposal(scheduleProposal),
+      ask: normalizeAskCard(ask),
       links: normalizeAlterGuideLinks(links),
       attachments: normalizeStoredAttachments(assistantAttachments),
       tokenUsage: tokenUsage || undefined,

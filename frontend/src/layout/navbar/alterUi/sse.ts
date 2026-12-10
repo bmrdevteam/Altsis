@@ -11,6 +11,8 @@ export type AlterSseDone = {
   /** 서버가 정리한 설정 카드 요약. 이전 서버는 필드가 없다(undefined) → 화면 값 유지 */
   setup?: any;
   scheduleProposal?: any;
+  /** 되묻기 선택지(ask_user) */
+  ask?: unknown;
   confirmation?: {
     id: string;
     stage: string;

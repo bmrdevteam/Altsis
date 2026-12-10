@@ -20,6 +20,8 @@ import {
   writeActiveConversation,
 } from "./alterUi/activeConversation";
 import { confirmationCardState } from "./alterUi/confirmationCard";
+import AskCard from "./alterUi/AskCard";
+import { askCardOf, TAlterAskCard } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -196,6 +198,8 @@ type ChatMessage = {
     summary?: string;
   } | null;
   scheduleDismissed?: boolean;
+  /** 에이전트가 되묻는 선택지(ask_user). 뒤에 사용자 메시지가 오면 답한 것으로 본다. */
+  ask?: TAlterAskCard | null;
   /** 고른 사용자 정의 스킬로 만든 답이면 말풍선에 「에이전트」 대신 그 이름을 보인다. */
   customSkill?: TAlterCustomSkillLabel | null;
   createdAt?: string;
@@ -1335,6 +1339,7 @@ const AlterPanel = ({ onClose }: Props) => {
         confirmation?: ChatMessage["confirmation"];
         customSkill?: unknown;
         scheduleProposal?: unknown;
+        ask?: unknown;
         links?: TAlterGuideLink[];
         createdAt?: string;
         setup?: TAlterSetup | null;
@@ -1380,6 +1385,7 @@ const AlterPanel = ({ onClose }: Props) => {
             draft: m.draft || null,
             links: m.links,
             confirmation: m.confirmation || null,
+            ask: askCardOf(m.ask),
             customSkill: customSkillLabel(m.customSkill),
             ...scheduleProposalState(m.scheduleProposal),
             createdAt: m.createdAt,
@@ -2125,6 +2131,7 @@ const AlterPanel = ({ onClose }: Props) => {
             images: result.images,
             scheduleProposal: result.scheduleProposal,
             confirmation: result.confirmation || null,
+            ask: askCardOf(result.ask),
             customSkill: customSkillLabel(result.customSkill),
             createdAt: new Date().toISOString(),
           },
@@ -2163,6 +2170,7 @@ const AlterPanel = ({ onClose }: Props) => {
             images: data.images,
             scheduleProposal: data.scheduleProposal || null,
             confirmation: data.confirmation || null,
+            ask: askCardOf(data.ask),
             customSkill: customSkillLabel(data.customSkill),
             createdAt: new Date().toISOString(),
           },
@@ -2215,6 +2223,12 @@ const AlterPanel = ({ onClose }: Props) => {
     const { skill: retrySkill, text, userMsgId } = msg.failure;
     setMessages((prev) => prev.filter((m) => m.id !== msg.id && m.id !== userMsgId));
     void runSkill(retrySkill, text);
+  };
+
+  /** 되묻기 선택지에 답하면 그 답을 사용자 메시지로 보내 같은 대화를 이어 간다. */
+  const answerAsk = (text: string) => {
+    if (isWorking || !text.trim()) return;
+    void runSkill("agent", text.trim());
   };
 
   const startSuggested = () => {
@@ -4287,6 +4301,14 @@ const AlterPanel = ({ onClose }: Props) => {
                 />
               );
             })()}
+            {msg.role === "assistant" && msg.ask ? (
+              <AskCard
+                card={msg.ask}
+                answered={messages.slice(messages.indexOf(msg) + 1).some((m) => m.role === "user")}
+                disabled={isWorking}
+                onAnswer={answerAsk}
+              />
+            ) : null}
             {msg.role === "assistant" &&
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "pending" ? (

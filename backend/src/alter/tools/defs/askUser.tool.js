@@ -1,0 +1,60 @@
+/**
+ * 되묻기 카드. 일을 하는 데 꼭 필요한 정보나 허락이 없을 때, 짐작하거나 "할 수 없어요"로 끝내지 않고
+ * 선택지 카드로 묻는다(피클 방식). 카드를 보이면 그 턴은 멈추고, 사용자가 고른 답이 다음 메시지로 온다.
+ * 저장하지 않는다.
+ */
+
+import crypto from "crypto";
+import { z } from "zod";
+import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
+
+const option = z
+  .object({
+    label: z.string().min(1).max(60),
+    description: z.string().max(120).optional(),
+  })
+  .strict();
+
+const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
+
+export default defineTool({
+  name: "ask_user",
+  label: "되묻기",
+  description:
+    "꼭 필요한 정보나 허락이 없을 때 선택지 카드로 묻고 답을 기다립니다.",
+  input: z
+    .object({
+      question: z.string().min(1).max(200),
+      options: z.array(option).min(2).max(6),
+      multiple: z.boolean().optional(),
+      allowText: z.boolean().optional(),
+    })
+    .strict(),
+  permission: { roles: ["teacher", "student"], access: "self" },
+  readOnly: true,
+  promptHints: [
+    "꼭 필요한 정보·허락이 빠지면 짐작하거나 거절하지 말고 ask_user로 한 번 묻습니다. 도구로 찾을 수 있는 건 먼저 찾습니다.",
+  ],
+  include: chatOnly,
+  async handler(_ctx, rawArgs = {}) {
+    const question = clean(rawArgs.question, 200);
+    const options = (Array.isArray(rawArgs.options) ? rawArgs.options : [])
+      .map((item) => ({ label: clean(item?.label, 60), description: clean(item?.description, 120) || undefined }))
+      .filter((item) => item.label)
+      .slice(0, 6);
+    if (!question || options.length < 2) {
+      return { summary: "질문과 선택지 두 개 이상이 필요합니다.", error: "질문과 선택지 두 개 이상이 필요합니다." };
+    }
+    return {
+      summary: "사용자에게 선택지 카드를 보였습니다. 답을 기다립니다.",
+      ask: {
+        id: crypto.randomBytes(8).toString("hex"),
+        question,
+        options,
+        multiple: rawArgs.multiple === true,
+        allowText: rawArgs.allowText !== false,
+      },
+    };
+  },
+});
