@@ -2744,7 +2744,10 @@ const AlterPanel = ({ onClose }: Props) => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.message || "확인에 실패했습니다.");
+      const err = new Error(data.message || "확인에 실패했습니다.") as Error & { gateway?: boolean };
+      // 그림처럼 오래 걸리는 작업은 앞단 게이트웨이가 먼저 끊는다(서버는 끝까지 만든다).
+      err.gateway = !data.message && res.status >= 500;
+      throw err;
     }
     return data as {
       message?: string;
@@ -2755,6 +2758,30 @@ const AlterPanel = ({ onClose }: Props) => {
       cancelled?: boolean;
       applied?: boolean;
     };
+  };
+
+  /**
+   * 연결이 먼저 끊겼을 때 서버가 그 카드를 끝냈는지 대화 기록에서 기다려 본다(최대 2분).
+   * 끝났으면 true. 그동안 카드는 "작업 중"으로 남는다.
+   */
+  const waitForConfirmationResult = async (convId: string, cardId: string) => {
+    for (let i = 0; i < 24; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      try {
+        const res = await fetch(`${alterApiBase()}/alter/conversations/${convId}/messages`, {
+          credentials: "include",
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const row = (data.messages || []).find(
+          (m: { confirmation?: { id?: string } }) => m.confirmation?.id === cardId
+        );
+        if (row && row.confirmation?.status && row.confirmation.status !== "pending") return true;
+      } catch {
+        // 다음 번에 다시 본다.
+      }
+    }
+    return false;
   };
 
   const answerConfirmation = async (
@@ -2797,6 +2824,13 @@ const AlterPanel = ({ onClose }: Props) => {
         })
       );
     } catch (err: any) {
+      if (err?.gateway && action === "proceed" && conversationId) {
+        const done = await waitForConfirmationResult(conversationId, card.id);
+        if (done) {
+          await openConversation(conversationId, undefined, { quiet: true });
+          return;
+        }
+      }
       setConfirmErrors((prev) => ({
         ...prev,
         [card.id]: describeSendFailure(err, {}) || "확인에 실패했습니다. 다시 눌러 주세요.",
@@ -4089,9 +4123,15 @@ const AlterPanel = ({ onClose }: Props) => {
             {msg.role === "assistant" &&
             !msg.images?.length &&
             msg.attachments?.some((item) => item.kind === "image" && item.previewUrl)
-              ? renderAttachmentBlock(
-                  msg.attachments.filter((item) => item.kind === "image" && item.previewUrl)
-                )
+              ? msg.attachments
+                  .filter((item) => item.kind === "image" && item.previewUrl)
+                  .map((item) => (
+                    <GeneratedImageCard
+                      key={item.previewUrl}
+                      url={item.previewUrl as string}
+                      alt={item.name || "생성된 이미지"}
+                    />
+                  ))
               : null}
             {msg.role === "assistant" && msg.thinking?.length ? (
               <ThinkingLine steps={msg.thinking} />
