@@ -1,8 +1,3 @@
-    await applySeasonPermission(req.user.academyId, season, permission, {
-      ...("teacher" in req.body ? { teacher: req.body.teacher } : {}),
-      ...("student" in req.body ? { student: req.body.student } : {}),
-    });
-
 /**
  * SeasonAPI namespace
  * @namespace APIs.SeasonAPI
