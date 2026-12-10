@@ -95,41 +95,97 @@
                 font-size: 16px;
                 font-weight: 600;
                 border: none;
-                width: fit-content;
+                border-radius: 6px;
+                box-shadow: inset 0 0 0 2px var(--primary-color);
+                width: 100%;
+                max-width: 480px;
+                box-sizing: border-box;
                 padding: 8px 6px;
+            }
+
+            .title_button {
+                display: block;
+                max-width: 100%;
+                padding: 0;
+                border: none;
+                border-radius: 6px;
+                background: transparent;
+                text-align: left;
+                font: inherit;
+                cursor: text;
+
+                &:hover {
+                    background-color: var(--component-hover-color);
+                }
+
+                &:focus-visible {
+                    outline: 2px solid var(--primary-color);
+                    outline-offset: 1px;
+                }
             }
         }
 
 
-        .preview {
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
+        .save_status {
+            flex-shrink: 0;
+            font-size: 12px;
+            color: var(--accent-3);
+            white-space: nowrap;
 
+            &.dirty {
+                color: var(--status-error);
+            }
         }
 
-        .save {
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
+        .header_actions {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .header_button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 8px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
             color: var(--accent-1);
-            fill: var(--accent-1);
-            transition: color 0.15s ease, fill 0.15s ease;
+            cursor: pointer;
 
             svg {
                 fill: currentColor;
-                color: currentColor;
             }
 
+            &:hover:not(:disabled) {
+                background-color: var(--component-hover-color);
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--primary-color);
+                outline-offset: 1px;
+            }
+
+            &:disabled {
+                opacity: 0.3;
+                cursor: default;
+            }
+
+            &.active {
+                background-color: var(--component-color);
+            }
+        }
+
+        .save {
+            transition: color 0.15s ease, fill 0.15s ease;
+
             &.save_dirty {
-                color: #e74c3c;
+                color: var(--status-error);
 
-                svg {
-                    fill: #e74c3c;
-                }
-
+                svg,
                 svg path {
-                    fill: #e74c3c;
+                    fill: var(--status-error);
                 }
             }
         }
@@ -486,6 +542,23 @@
                             align-items: center;
                             cursor: pointer;
                             padding: 4px 6px;
+                            border: none;
+                            border-radius: 8px;
+                            background: transparent;
+                            color: var(--accent-1);
+
+                            svg {
+                                fill: currentColor;
+                            }
+
+                            &:hover {
+                                background-color: var(--component-hover-color);
+                            }
+
+                            &:focus-visible {
+                                outline: 2px solid var(--primary-color);
+                                outline-offset: -2px;
+                            }
                         }
 
                     }
@@ -960,6 +1033,184 @@
     &.selected {
         background-color: rgba(204, 204, 255, 0.2);
     }
+}
+
+/* ----- Block gutter: add (+) and drag handle ----- */
+.block_gutter {
+    position: absolute;
+    top: 2px;
+    left: -52px;
+    z-index: 2;
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+
+    /* Narrow blocks can sit side by side: keep controls over the block itself. */
+    &.gutter_inside {
+        left: 2px;
+        border-radius: 6px;
+        background-color: var(--background-color);
+        box-shadow: var(--component-box-shadow);
+    }
+}
+
+.block_wrapper:hover > .block_gutter,
+.block_gutter:focus-within {
+    opacity: 1;
+}
+
+.drag_handle,
+.add_menu_icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--accent-4);
+
+    svg {
+        fill: currentColor;
+    }
+
+    &:hover {
+        background-color: var(--component-hover-color);
+        color: var(--accent-2);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary-color);
+    }
+}
+
+.drag_handle {
+    cursor: grab;
+
+    &:active {
+        cursor: grabbing;
+    }
+}
+
+.add_menu_icon {
+    cursor: pointer;
+}
+
+.add_menu {
+    position: relative;
+    display: inline-flex;
+}
+
+.add_menu_button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 1px dashed var(--accent-5);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--accent-3);
+    font-size: 14px;
+    cursor: pointer;
+
+    svg {
+        fill: currentColor;
+    }
+
+    &:hover {
+        background-color: var(--component-hover-color);
+        color: var(--accent-1);
+    }
+}
+
+.add_menu_list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    min-width: 140px;
+    padding: 4px;
+    border: var(--border-default);
+    border-radius: 8px;
+    background-color: var(--background-color);
+    box-shadow: var(--component-box-shadow);
+}
+
+/* In the floating toolbar, open the menu to the right of it. */
+.add_menu_toolbar .add_menu_list {
+    top: 0;
+    left: calc(100% + 8px);
+}
+
+.add_menu_item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--accent-1);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+
+    svg {
+        fill: currentColor;
+    }
+
+    &:hover,
+    &:focus-visible {
+        outline: none;
+        background-color: var(--component-hover-color);
+    }
+}
+
+/* ----- Block drag and drop ----- */
+.block_wrapper.dragging {
+    opacity: 0.4;
+}
+
+.drop_indicator::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 2px;
+    background-color: var(--primary-color);
+    pointer-events: none;
+    z-index: 3;
+}
+
+.drop_before::after {
+    top: -2px;
+}
+
+.drop_after::after {
+    bottom: -2px;
+}
+
+.drop_side::after {
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    height: auto;
+}
+
+.drop_side.drop_before::after {
+    left: -2px;
+    right: auto;
+}
+
+.drop_side.drop_after::after {
+    left: auto;
+    right: -2px;
 }
 
 .block {
