@@ -7187,16 +7187,37 @@ tbody tr:hover .actionCell {
   box-shadow: inset 3px 0 0 var(--status-error);
 }
 
+// 결재 목록 표: 헤더 가운데 정렬, 체크박스 열 가운데 정렬
+.sheetTable.sheetApprovalTable {
+  thead th {
+    padding: 0 10px;
+    text-align: center;
+  }
+
+  th.sheetApprovalCheckCol,
+  td.sheetApprovalCheckCol {
+    text-align: center;
+  }
+}
+
+// td에 display:flex를 주면 표 셀 레이아웃이 깨져 행·테두리가 어긋나므로
+// 셀은 table-cell로 두고 내부 래퍼에서 flex를 적용한다.
 .sheetApprovalTitleCell {
   font-weight: 600;
-  word-break: break-word;
+}
+
+.sheetApprovalTitleInner {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .sheetApprovalTitleText {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sheetApprovalAttachMark {
