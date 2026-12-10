@@ -228,6 +228,64 @@ describe("dispatch confirmation", () => {
     expect(write.stage).toBe("before_execute");
   });
 
+  test("an image result shows in chat without an apply card", async () => {
+    const seen = [];
+    registerAuditPort((entry) => seen.push(entry));
+    const picture = { url: "https://example.com/a.png", alt: "막대 차트", key: "eval/alter/a.png" };
+    // 예전 실행기처럼 image 초안을 돌려줘도 반영할 곳이 없으니 카드가 붙지 않는다.
+    registerDispatchExecutor("generate_image", async () => ({
+      text: "이미지를 만들었습니다.",
+      draft: { kind: "image", images: [picture] },
+      images: [picture],
+    }));
+    const proposed = await dispatchTurn({
+      skillId: "generate_image",
+      request: "막대 차트 그림을 만들어 줘",
+      skillGate: { actor: teacher, flags: { imageGenEnabled: true }, chip: null },
+      ctx: { user: { _id: "teacher-1", auth: "member" }, academyId: "eval" },
+    });
+    expect(proposed.confirmation.stage).toBe("propose_execute");
+    const proceeded = await redeemDispatch({
+      academyId: "eval",
+      actorId: "teacher-1",
+      user: { _id: "teacher-1", auth: "member" },
+      confirmationId: proposed.confirmation.id,
+      action: "proceed",
+    });
+    expect(proceeded.ok).toBe(true);
+    expect(proceeded.images).toEqual([picture]);
+    expect(proceeded.draft).toBeNull();
+    expect(proceeded.confirmation).toBeNull();
+    const ran = seen.find((entry) => entry.decision === "execute");
+    expect(ran.confirmationId).toBe("");
+  });
+
+  test("a review result keeps its report and gets no apply card", async () => {
+    const review = { summary: "맞춤법 두 곳", items: [{ level: "minor", comment: "띄어쓰기" }] };
+    registerDispatchExecutor("document-review", async () => ({
+      text: "문서 점검 결과입니다.",
+      review,
+      draft: null,
+    }));
+    const proposed = await dispatchTurn({
+      skillId: "document-review",
+      request: "이 문서 점검해 줘",
+      skillGate: { actor: teacher, flags: {}, chip: null },
+      ctx: { user: { _id: "teacher-1", auth: "member" }, academyId: "eval" },
+    });
+    const proceeded = await redeemDispatch({
+      academyId: "eval",
+      actorId: "teacher-1",
+      user: { _id: "teacher-1", auth: "member" },
+      confirmationId: proposed.confirmation.id,
+      action: "proceed",
+    });
+    expect(proceeded.ok).toBe(true);
+    expect(proceeded.review).toEqual(review);
+    expect(proceeded.confirmation).toBeNull();
+    expect(proceeded.text).toBe("문서 점검 결과입니다.");
+  });
+
   test("apply without a card does not count as saved", () => {
     const missing = redeemConfirmation(null, { actorId: "admin-1", action: "apply" });
     expect(missing.ok).toBe(false);

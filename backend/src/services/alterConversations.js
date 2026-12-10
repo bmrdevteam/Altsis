@@ -751,6 +751,7 @@ export const syncAlterConfirmationMessage = async ({
   status,
   content,
   draft,
+  review,
   confirmation,
   attachments,
 }) => {
@@ -771,6 +772,10 @@ export const syncAlterConfirmationMessage = async ({
   if (draft !== undefined) {
     msg.draft = draft;
     if (typeof msg.markModified === "function") msg.markModified("draft");
+  }
+  if (review !== undefined) {
+    msg.review = review;
+    if (typeof msg.markModified === "function") msg.markModified("review");
   }
   if (confirmation !== undefined) {
     msg.confirmation = confirmation;

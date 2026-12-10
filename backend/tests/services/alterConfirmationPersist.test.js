@@ -85,6 +85,22 @@ describe("confirmation message restore", () => {
     expect(message.attachments[0].key).toBe("academy1/alter/a.png");
   });
 
+  test("proceed stores a review report and spends the card when none follows", async () => {
+    const review = { summary: "맞춤법 두 곳", items: [] };
+    await syncAlterConfirmationMessage({
+      academyId: "academy1",
+      userId: "user1",
+      confirmationId: "card-1",
+      content: "문서 점검 결과입니다.",
+      draft: null,
+      review,
+      status: "consumed",
+    });
+    expect(message.review).toEqual(review);
+    expect(message.markModified).toHaveBeenCalledWith("review");
+    expect(message.confirmation.status).toBe("consumed");
+  });
+
   test("another user's card is not rewritten", async () => {
     mockFindConversation.mockResolvedValue(null);
     await expect(

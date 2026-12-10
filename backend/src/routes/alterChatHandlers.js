@@ -305,6 +305,7 @@ export const postAlterConfirmation = async (req, res) => {
           confirmationId: req.params.id,
           content: outcome.text || "",
           draft: outcome.draft || null,
+          review: outcome.review || null,
           ...(outcome.confirmation
             ? { confirmation: outcome.confirmation }
             : { status: "consumed" }),
@@ -321,6 +322,7 @@ export const postAlterConfirmation = async (req, res) => {
       skill: outcome.skillId || null,
       message: outcome.text || "",
       draft: outcome.draft || null,
+      review: outcome.review || null,
       images: outcome.images || [],
       confirmation: outcome.confirmation || null,
     });

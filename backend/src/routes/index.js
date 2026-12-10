@@ -83,10 +83,12 @@ registerDispatchExecutor("generate_image", async ({ academyId, user, message, se
     },
     { prompt: message }
   );
+  const images = data.images || [];
+  // 도구 결과 글에는 모델용으로 서명 주소가 들어 있다. 사용자에게 바로 보이는 글에서는 뺀다.
   return {
-    text: data.summary || "이미지를 만들지 못했습니다.",
-    draft: { kind: "image", images: data.images || [] },
-    images: data.images || [],
+    text: images.length ? "이미지를 만들었습니다." : data.summary || "이미지를 만들지 못했습니다.",
+    draft: null,
+    images,
   };
 });
 registerAlterSearchRunner(async (args) => {

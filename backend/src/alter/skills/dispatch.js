@@ -51,6 +51,13 @@ const proposalText = (capability, stage, request) => {
   return `${title} 스킬로 초안을 만들 수 있습니다. 진행할까요?${asked}`;
 };
 
+/**
+ * 화면에 반영할 초안이 있을 때만 반영 확인 카드를 붙인다.
+ * 이미지와 점검 결과는 채팅에 보이는 것으로 끝나므로 반영할 곳이 없다.
+ */
+export const hasApplicableDraft = (draft) =>
+  Boolean(draft) && typeof draft === "object" && draft.kind !== "image";
+
 const runExecutor = async ({ academyId, ctx, capability, request, role }) => {
   const exec = executors.get(capability.id);
   if (!exec) {
@@ -71,17 +78,20 @@ const runExecutor = async ({ academyId, ctx, capability, request, role }) => {
     mode: "chat",
   });
   const summary = result?.text || "초안을 만들었습니다. 확인 후 반영해 주세요.";
-  const card = await issue({
-    academyId,
-    ctx,
-    skillId: capability.id,
-    stage: "before_apply",
-    request,
-    summary,
-    title: capability.title,
-    payload: { request, role: role || "" },
-  });
-  const draft = result?.draft ? { ...result.draft, confirmationId: card.id } : null;
+  const applicable = hasApplicableDraft(result?.draft);
+  const card = applicable
+    ? await issue({
+        academyId,
+        ctx,
+        skillId: capability.id,
+        stage: "before_apply",
+        request,
+        summary,
+        title: capability.title,
+        payload: { request, role: role || "" },
+      })
+    : null;
+  const draft = applicable ? { ...result.draft, confirmationId: card.id } : null;
   await noteDispatch({
     academyId,
     userId: actorIdOf(ctx),
@@ -90,7 +100,7 @@ const runExecutor = async ({ academyId, ctx, capability, request, role }) => {
     kind: capability.kind,
     decision: "execute",
     reasonCode: "ALLOW",
-    confirmationId: card.id,
+    confirmationId: card?.id || "",
     conversationId: ctx?.conversationId || "",
     costEstimate: capability.costTier === "high" ? 1 : 0,
     query: request,
@@ -98,6 +108,7 @@ const runExecutor = async ({ academyId, ctx, capability, request, role }) => {
   return {
     text: summary,
     draft,
+    review: result?.review || null,
     images: Array.isArray(result?.images) ? result.images : [],
     confirmation: card,
     executed: true,
@@ -241,6 +252,7 @@ export const redeemDispatch = async ({
     ok: true,
     text: ran.text,
     draft: ran.draft,
+    review: ran.review || null,
     images: ran.images || [],
     confirmation: ran.confirmation,
     skillId: record.skillId,

@@ -204,11 +204,16 @@ const formatBubbleTime = (dateString?: string) => {
   });
 };
 
+/** 칩이 없는 스킬 이름. 말풍선에 도구 id가 그대로 보이지 않게 한다. */
+const EXTRA_SKILL_LABEL: Record<string, string> = {
+  generate_image: "이미지",
+};
+
 const skillLabel = (skill?: string) => {
   if (!skill) return "";
   if (skill === "syllabus-review") return SKILL_LABEL["syllabus-draft"];
   if (skill in SKILL_LABEL) return SKILL_LABEL[skill as TAlterSkillId];
-  return skill;
+  return EXTRA_SKILL_LABEL[skill] || skill;
 };
 
 const normalizeSkillId = (skill?: string): TAlterSkillId => {
@@ -2639,6 +2644,7 @@ const AlterPanel = ({ onClose }: Props) => {
     return data as {
       message?: string;
       draft?: TAlterDraftResult | null;
+      review?: TAlterDocumentReviewResult | null;
       images?: { url: string; alt?: string }[];
       confirmation?: ChatMessage["confirmation"];
       cancelled?: boolean;
@@ -2670,6 +2676,7 @@ const AlterPanel = ({ onClose }: Props) => {
             ...msg,
             content: data.message || msg.content,
             draft: data.draft || msg.draft,
+            review: data.review || msg.review,
             images: data.images?.length ? data.images : msg.images,
             confirmation: data.confirmation || null,
             skill: data.draft ? card.skillId || msg.skill : msg.skill,
