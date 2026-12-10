@@ -10,6 +10,7 @@ import { toPublicAlterError } from "../alter/core/errors.js";
 import { handleMcpMessage } from "../alter/mcp/server.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { resolveMcpAccess } from "../alter/policy/access.js";
+import { actorFromAlterCtx } from "../alter/policy/skillGate.js";
 import { authenticateAccessToken } from "../services/alterAccessTokens.js";
 import { recordAlterAudit } from "../services/alterAudit.js";
 
@@ -104,7 +105,12 @@ export const createMcpHandler = (deps = {}) => {
         await audit({
           academyId: auth.academyId,
           userId: String(auth.user._id),
-          role: String(auth.user.auth || ""),
+          // 채팅 기록과 같은 역할 이름(teacher 등)으로 남긴다. 계정 종류(member)로는 구분되지 않는다.
+          role: actorFromAlterCtx({
+            user: auth.user,
+            registration: access.registration,
+            isSchoolManager: isSchoolManager(auth.user, access.school?._id),
+          }).role,
           skillId: `mcp:${String(message?.params?.name || "").slice(0, 60)}`,
           kind: "read",
           decision: reply?.error || reply?.result?.isError ? "deny" : "execute",
@@ -128,3 +134,16 @@ export const createMcpHandler = (deps = {}) => {
 export const runMcp = createMcpHandler();
 
 export const mcpMethodNotAllowed = (req, res) => res.status(405).set("Allow", "POST").end();
+
+/**
+ * 본문이 JSON이 아니면 JSON-RPC 의 파싱 오류(-32700)로 답한다.
+ * 본문은 앱 전체의 파서가 먼저 읽으므로, 앱에 오류 처리기로 건다. 다른 오류는 그대로 넘긴다.
+ */
+export const mcpParseError = (err, req, res, next) => {
+  if (err?.type !== "entity.parse.failed") return next(err);
+  return res.status(400).json({
+    jsonrpc: "2.0",
+    id: null,
+    error: { code: -32700, message: "요청 본문이 올바른 JSON이 아닙니다." },
+  });
+};

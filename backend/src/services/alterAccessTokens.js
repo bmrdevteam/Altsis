@@ -87,11 +87,14 @@ export const createAccessToken = async ({ academyId, user, seasonId, name, now =
 
 export const revokeAccessToken = async ({ academyId, user, id, now = new Date() }) => {
   if (!OBJECT_ID_RE.test(String(id || ""))) throw new AlterError("NOT_FOUND", 404, "토큰을 찾을 수 없습니다.");
-  const doc = await AlterAccessToken(academyId).findOneAndUpdate(
-    { _id: id, user: user._id },
-    { $set: { revokedAt: now } },
-    { new: true }
-  );
+  const Model = AlterAccessToken(academyId);
+  // 이미 끈 토큰을 다시 끊어도 처음 끈 시각을 그대로 둔다.
+  const doc =
+    (await Model.findOneAndUpdate(
+      { _id: id, user: user._id, revokedAt: null },
+      { $set: { revokedAt: now } },
+      { new: true }
+    )) || (await Model.findOne({ _id: id, user: user._id }));
   if (!doc) throw new AlterError("NOT_FOUND", 404, "토큰을 찾을 수 없습니다.");
   return publicView(doc.toObject(), now);
 };

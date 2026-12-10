@@ -71,6 +71,21 @@ describe("access tokens", () => {
     expect(await authenticateAccessToken(goneToken)).toBeNull();
   });
 
+  test("revoking twice keeps the first revoke time", async () => {
+    const { item } = await make();
+    const first = new Date("2026-12-01T00:00:00.000Z");
+    const once = await revokeAccessToken({ academyId, user: teacher, id: item._id, now: first });
+    expect(new Date(once.revokedAt).toISOString()).toBe(first.toISOString());
+    const again = await revokeAccessToken({
+      academyId,
+      user: teacher,
+      id: item._id,
+      now: new Date("2026-12-02T00:00:00.000Z"),
+    });
+    expect(new Date(again.revokedAt).toISOString()).toBe(first.toISOString());
+    expect(again.active).toBe(false);
+  });
+
   test("five live tokens per person, and nobody revokes another person's token", async () => {
     for (let i = 0; i < ACCESS_TOKEN_LIMITS.perUser; i += 1) await make();
     await expect(make()).rejects.toMatchObject({ status: 409 });

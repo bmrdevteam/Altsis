@@ -3,7 +3,13 @@
  * 결과에서 응답자 이름을 지운다. HTTP 핸들러는 토큰·출처·횟수·접근을 본다.
  */
 import { handleMcpMessage, listMcpTools, MCP_TOOL_NAMES, redactForMcp } from "../../src/alter/mcp/server.js";
-import { createMcpHandler, MCP_IP_REQUESTS_PER_MINUTE, MCP_REQUESTS_PER_MINUTE, resetMcpSlots } from "../../src/routes/alterMcpHandler.js";
+import {
+  createMcpHandler,
+  MCP_IP_REQUESTS_PER_MINUTE,
+  MCP_REQUESTS_PER_MINUTE,
+  mcpParseError,
+  resetMcpSlots,
+} from "../../src/routes/alterMcpHandler.js";
 
 const call = (method, params, id = 1) => ({ jsonrpc: "2.0", id, method, params });
 const teacherCtx = {
@@ -142,6 +148,8 @@ describe("MCP HTTP handler", () => {
     expect(res.statusCode).toBe(200);
     expect(JSON.stringify(res.body)).not.toContain("sk-secret");
     expect(audits[0]).toMatchObject({ skillId: "mcp:search_product_guide", kind: "read", reasonCode: "MCP" });
+    // 계정 종류(member)가 아니라 채팅 기록과 같은 역할 이름으로 남는다.
+    expect(audits[0].role).toBe("teacher");
     const note = response();
     await handler(request({ jsonrpc: "2.0", method: "notifications/initialized" }), note);
     expect(note.statusCode).toBe(202);
@@ -149,6 +157,22 @@ describe("MCP HTTP handler", () => {
     await handler(request({ jsonrpc: "2.0", method: "tools/call", params: { name: "search_product_guide" } }), silentCall);
     expect(silentCall.statusCode).toBe(202);
     expect(audits).toHaveLength(1);
+  });
+
+  test("a body that is not JSON gets a JSON-RPC parse error, other errors pass through", () => {
+    const res = response();
+    const next = jest.fn();
+    mcpParseError({ type: "entity.parse.failed", stack: "SyntaxError at ..." }, {}, res, next);
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32700, message: "요청 본문이 올바른 JSON이 아닙니다." },
+    });
+    expect(next).not.toHaveBeenCalled();
+    const other = new Error("boom");
+    mcpParseError(other, {}, response(), next);
+    expect(next).toHaveBeenCalledWith(other);
   });
 
   test("limits requests per token per minute", async () => {

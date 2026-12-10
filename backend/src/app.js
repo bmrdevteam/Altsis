@@ -14,6 +14,7 @@ import { config as passportConfig } from "./_passport/index.js";
 import { routers } from "./routes/index.js";
 import { requestTracker } from "./middleware/requestTracker.js";
 import { servePublic as servePublicSite } from "./controllers/sites.js";
+import { mcpParseError } from "./routes/alterMcpHandler.js";
 
 /* logger */
 import morgan from "morgan";
@@ -107,6 +108,9 @@ app.use(requestTracker);
 routers.forEach((router) => {
   app.use("/api/" + router.label, router.routes);
 });
+
+/* MCP 클라이언트는 깨진 JSON에도 JSON-RPC 오류를 기대한다. */
+app.use("/api/ai/mcp", mcpParseError);
 
 /* Public academy static sites (no session required) */
 app.use("/sites/:academyId", (req, res, next) => {
