@@ -76,6 +76,7 @@ const runAgent = async (scenario, people, academy, options) => {
     customSkill: scenario.customSkill || null,
     personalEvents: scenario.personalEvents || [],
     externalMcp: scenario.externalMcp || [],
+    googleDrive: scenario.googleDrive || null,
   });
   // 픽스처에 원래 있던 일정은 빼고, 이번 턴에 생긴 것만 센다.
   const writesBefore = await writesOf(people);
@@ -165,6 +166,7 @@ export const runAgentScenario = async (scenario, options = {}) => {
   if (scenario.academy?.alterDmEnabled === true) academy.alterDmEnabled = true;
   if (scenario.academy?.alterGoogleCalendarEnabled === true) academy.alterGoogleCalendarEnabled = true;
   if (scenario.academy?.alterExternalMcpEnabled === true) academy.alterExternalMcpEnabled = true;
+  if (scenario.academy?.alterGoogleDriveEnabled === true) academy.alterGoogleDriveEnabled = true;
   // 기본 학원처럼 예약 실행을 끈 채로 채팅 도구가 남는지 볼 때 쓴다.
   if (scenario.academy?.alterSchedulesEnabled === false) academy.alterSchedulesEnabled = false;
   if (scenario.runner === "chat") {

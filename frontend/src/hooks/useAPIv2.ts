@@ -16,7 +16,12 @@ import {
   TAlterCustomSkillVisibility,
 } from "types/alterSkills";
 import { TAlterAccessToken } from "types/alterAccessTokens";
-import { TGoogleCalendarConnection } from "types/alterConnections";
+import {
+  TGoogleCalendarConnection,
+  TGoogleDriveConnection,
+  TGoogleDriveFile,
+  TGoogleDrivePicker,
+} from "types/alterConnections";
 import { TAlterMcpServer } from "types/alterMcpServers";
 import { TAlterAuditView } from "types/alterAudits";
 import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
@@ -605,6 +610,7 @@ export default function useAPIv2() {
       alterDmEnabled?: boolean;
       alterGoogleCalendarEnabled?: boolean;
       alterExternalMcpEnabled?: boolean;
+      alterGoogleDriveEnabled?: boolean;
     };
   }) {
     const { academy } = await database.U({
@@ -5438,7 +5444,38 @@ export default function useAPIv2() {
   /** 사용자 본인의 외부 서비스 연결(구글 캘린더) */
   async function RAlterConnections() {
     const data = await database.R({ location: "ai/alter/connections" });
-    return data as { google: TGoogleCalendarConnection };
+    return data as { google: TGoogleCalendarConnection; googleDrive: TGoogleDriveConnection };
+  }
+
+  async function CGoogleDriveConnectStart() {
+    const { url } = await database.C({ location: "ai/alter/connections/google-drive/start", data: {} });
+    return { url: url as string };
+  }
+
+  async function DGoogleDriveConnection() {
+    await database.D({ location: "ai/alter/connections/google-drive" });
+    return { success: true as const };
+  }
+
+  /** 구글 파일 고르기 창을 열 값. 토큰은 사용자 본인 것이고 한 시간 안쪽에 만료된다. */
+  async function CGoogleDrivePicker() {
+    const data = await database.C({ location: "ai/alter/connections/google-drive/picker", data: {} });
+    return data as TGoogleDrivePicker;
+  }
+
+  async function CGoogleDriveFiles(props: { fileIds: string[] }) {
+    const data = await database.C({
+      location: "ai/alter/connections/google-drive/files",
+      data: { fileIds: props.fileIds },
+    });
+    return data as { files: TGoogleDriveFile[]; added: number; skipped: number };
+  }
+
+  async function DGoogleDriveFile(props: { fileId: string }) {
+    const data = await database.D({
+      location: `ai/alter/connections/google-drive/files/${encodeURIComponent(props.fileId)}`,
+    });
+    return data as { files: TGoogleDriveFile[] };
   }
 
   async function CGoogleConnectStart() {
@@ -6517,6 +6554,11 @@ export default function useAPIv2() {
       RAlterConnections,
       CGoogleConnectStart,
       DGoogleConnection,
+      CGoogleDriveConnectStart,
+      DGoogleDriveConnection,
+      CGoogleDrivePicker,
+      CGoogleDriveFiles,
+      DGoogleDriveFile,
     },
 
     AltFormAPI: {

@@ -17,6 +17,7 @@ export const decisionLabel = (decision?: string) =>
 /** Alter 도구 id → 화면 이름(백엔드 도구 정의의 label과 같게 둔다). 모르는 id는 그대로 보인다. */
 export const TOOL_LABELS: Record<string, string> = {
   call_external_tool: "외부 도구",
+  get_google_drive_file: "내 구글 드라이브",
   create_calendar_event: "개인 일정 추가",
   create_google_calendar_event: "구글 캘린더 일정 추가",
   create_reminder: "리마인더 추가",

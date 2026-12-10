@@ -366,6 +366,29 @@ const AISettings = (props: Props) => {
     }
   };
 
+  const onClickToggleDrive = async () => {
+    const next = props.academyData.alterGoogleDriveEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "구글 드라이브 연결을 켜시겠습니까? 교사가 설정에서 본인 구글 드라이브를 연결하고 파일을 고르면, Alter가 고른 파일만 읽습니다."
+          : "구글 드라이브 연결을 끄시겠습니까? 이미 연결한 교사도 Alter에서 드라이브 파일을 읽지 못합니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterGoogleDriveEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
   const onClickToggleExternalMcp = async () => {
     const next = props.academyData.alterExternalMcpEnabled !== true;
     if (
@@ -826,6 +849,33 @@ const AISettings = (props: Props) => {
             onClick={onClickToggleGoogle}
           >
             {props.academyData.alterGoogleCalendarEnabled ? "구글 캘린더 끄기" : "구글 캘린더 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>구글 드라이브 연결</div>
+            <p className={style.sectionDesc}>
+              교사가 설정의 「외부 연결」에서 본인 구글 드라이브를 연결하고 파일을
+              고르면, Alter가 고른 파일만 읽습니다. 드라이브 전체를 보거나 파일을
+              고치지 않습니다. 학생 계정에는 열지 않습니다. 기본은 꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterGoogleDriveEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterGoogleDriveEnabled ? "구글 드라이브 켜짐" : "구글 드라이브 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleDrive}
+          >
+            {props.academyData.alterGoogleDriveEnabled ? "구글 드라이브 끄기" : "구글 드라이브 켜기"}
           </Button>
         </div>
 

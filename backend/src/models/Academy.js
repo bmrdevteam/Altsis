@@ -176,6 +176,8 @@ const academySchema = mongoose.Schema(
     alterGoogleCalendarEnabled: { type: Boolean, default: false },
     // 소유자가 허용한 외부 MCP 서버의 허용 도구를 Alter가 부른다. 소유자만 켠다.
     alterExternalMcpEnabled: { type: Boolean, default: false },
+    // 사용자가 본인 구글 드라이브에서 고른 파일만 Alter가 읽는다. 소유자만 켠다.
+    alterGoogleDriveEnabled: { type: Boolean, default: false },
     webSearchEnabled: { type: Boolean, default: false },
     imageGenEnabled: { type: Boolean, default: false },
     sitePublishEnabled: { type: Boolean, default: false },

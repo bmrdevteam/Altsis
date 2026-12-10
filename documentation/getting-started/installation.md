@@ -112,6 +112,12 @@ GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 # GOOGLE_CLIENT_SECRET=your-google-client-secret
 # GOOGLE_CALENDAR_REDIRECT_URI=https://your-backend.example.com/api/ai/alter/connections/google/callback
 
+# Alter 구글 드라이브 연결 (선택, 사용자가 고른 파일만 읽음)
+# 위 연결 설정에 더해, 동의 화면에 https://www.googleapis.com/auth/drive.file 범위를 추가하고
+# Google Picker API와 Google Drive API를 켭니다. 파일 고르기 창은 브라우저용 API 키와 프로젝트 번호를 씁니다.
+# GOOGLE_PICKER_API_KEY=your-browser-api-key
+# GOOGLE_CLOUD_PROJECT_NUMBER=123456789012
+
 # ──────────────────────────────────────────────
 # Web Push (VAPID) — 잠금화면 알림 (옵트인)
 # ──────────────────────────────────────────────
@@ -210,9 +216,11 @@ ENCKEY_S=your-32byte-base64-academy-secret-key
 | `SIGKEY_E` | 수강 평가 서명 키 | 64바이트 Base64 문자열 | O |
 | `ENCKEY_A` | 학생 기록 암호화 키 | 32바이트 Base64 문자열 | O |
 | `SIGKEY_A` | 학생 기록 서명 키 | 64바이트 Base64 문자열 | O |
-| `ENCKEY_S` | 학원 AI 키·SMTP 비밀번호·구글 캘린더 토큰 암호화 키 | 32바이트 Base64 문자열 | 권장 |
+| `ENCKEY_S` | 학원 AI 키·SMTP 비밀번호·구글 연결·외부 MCP 토큰 암호화 키 | 32바이트 Base64 문자열 | 권장 |
 | `GOOGLE_CLIENT_SECRET` | Alter 구글 캘린더 연결용 OAuth 클라이언트 비밀번호 | Google Cloud Console에서 발급 | 선택 |
-| `GOOGLE_CALENDAR_REDIRECT_URI` | 구글이 돌려보낼 백엔드 주소. OAuth 클라이언트에 같은 값을 등록 | `https://api.example.com/api/ai/alter/connections/google/callback` | 선택 |
+| `GOOGLE_CALENDAR_REDIRECT_URI` | 구글이 돌려보낼 백엔드 주소(캘린더·드라이브 공용). OAuth 클라이언트에 같은 값을 등록 | `https://api.example.com/api/ai/alter/connections/google/callback` | 선택 |
+| `GOOGLE_PICKER_API_KEY` | Alter 구글 드라이브 파일 고르기 창용 브라우저 API 키(HTTP 리퍼러로 제한 권장) | Google Cloud Console에서 발급 | 선택 |
+| `GOOGLE_CLOUD_PROJECT_NUMBER` | 파일 고르기 창의 앱 id(구글 클라우드 프로젝트 번호) | `123456789012` | 선택 |
 
 #### 암호화 키 생성 방법
 

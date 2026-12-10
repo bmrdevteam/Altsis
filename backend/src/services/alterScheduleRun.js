@@ -18,7 +18,18 @@ import {
   truncateSummary,
 } from "./alterScheduleTime.js";
 
-const STUDENT_DATA_TOOLS = new Set(["get_my_students", "get_course_evaluations", "get_student_records"]);
+/** 학생 정보를 돌려줄 수 있는 도구(alter/tools/registry.js의 STUDENT_DATA_TOOLS와 같게 둔다. 계약 테스트가 본다). */
+export const SCHEDULE_STUDENT_DATA_TOOLS = new Set([
+  "get_my_students",
+  "get_pending_approvals",
+  "get_current_screen",
+  "get_course_evaluations",
+  "get_student_records",
+  "get_form_submission_status",
+  "search_school_data",
+  "get_google_drive_file",
+]);
+const STUDENT_DATA_TOOLS = SCHEDULE_STUDENT_DATA_TOOLS;
 
 const skipError = (err) => {
   const code = err?.code || "";
@@ -117,7 +128,7 @@ export const executeClaimedSchedule = async ({
     });
     const conversationId = saved?.conversation?._id;
     const summary = truncateSummary(result.text || "");
-    // 학생 명단·평가·기록을 읽은 실행은 알림(메일로도 갈 수 있다)에 내용을 싣지 않는다. 내용은 Alter 대화에만 남긴다.
+    // 학생 명단·평가·기록(이나 학생 정보가 있을 수 있는 드라이브 파일)을 읽은 실행은 알림(메일로도 갈 수 있다)에 내용을 싣지 않는다. 내용은 Alter 대화에만 남긴다.
     const readStudents = (result.toolNames || []).some((name) => STUDENT_DATA_TOOLS.has(name));
     const notifyText = readStudents
       ? "학생 정보를 읽은 실행이라 결과는 Alter 대화에서 확인해 주세요."
