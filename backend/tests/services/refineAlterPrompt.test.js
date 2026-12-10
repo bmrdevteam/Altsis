@@ -1,6 +1,7 @@
 import { FEATURE_PROFILES, PROMPT_LIMITS } from "../../src/services/aiPromptPolicy.js";
 import { ALTER_HOWTO_EXAMPLE_PROMPTS } from "../../src/services/alterCorePrompt.js";
 import {
+  CHAT_CAPABILITIES,
   REFINE_ALTER_PROMPT_RULES,
   buildRefineAlterPromptMessages,
   sanitizeRefinedPrompt,
@@ -103,5 +104,14 @@ describe("buildRefineAlterPromptMessages", () => {
     });
     expect(packed.skill).toBe("chat");
     expect(packed.userContent).toContain("챗봇");
+  });
+});
+
+describe("일반 대화 요청 다듬기", () => {
+  test("Alter가 할 수 있는 일을 알려 일반 조언으로 바꾸지 않게 한다", () => {
+    const chat = buildRefineAlterPromptMessages({ skill: "chat", message: "매일 아침 할거 알려줘" });
+    expect(chat.userContent).toContain(CHAT_CAPABILITIES);
+    const draft = buildRefineAlterPromptMessages({ skill: "evaluation-draft", message: "성장 위주" });
+    expect(draft.userContent).not.toContain(CHAT_CAPABILITIES);
   });
 });

@@ -91,6 +91,10 @@ export const sanitizeRefinedPrompt = (text = "") => {
  *   },
  * }} [opts]
  */
+/** 일반 대화 요청을 다듬을 때 Alter가 실제로 할 수 있는 일. 일반 조언으로 바꾸지 않게 한다. */
+export const CHAT_CAPABILITIES =
+  "Alter가 대화에서 할 수 있는 일: 내 할 일(결재·채점·미제출)·학교 일정·내 수업·평가 입력 현황·학생 기록 조회, 개인 일정·리마인더 추가(확인 후 저장), 정해진 시각에 조회를 되풀이하는 예약 제안. 요청이 이 일과 닿으면 그 일을 하도록 다듬으세요.";
+
 export const buildRefineAlterPromptMessages = ({
   skill: rawSkill,
   message = "",
@@ -114,6 +118,7 @@ ${REFINE_ALTER_PROMPT_RULES}`;
 
   const contextLines = [
     `스킬: ${meta.name} (${meta.id}) — ${meta.description}`,
+    skill === "chat" ? CHAT_CAPABILITIES : "",
     `화면: ${typeLabel}`,
     context?.label ? `라벨: ${String(context.label).trim()}` : "",
     context?.classTitle ? `관련 수업: ${String(context.classTitle).trim()}` : "",
