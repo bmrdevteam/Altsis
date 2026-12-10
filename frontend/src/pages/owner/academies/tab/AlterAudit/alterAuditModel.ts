@@ -119,3 +119,52 @@ export const skillRows = (bySkill: Record<string, { calls: number; denies: numbe
   Object.entries(bySkill || {})
     .map(([id, row]) => ({ id, ...row }))
     .sort((a, b) => b.calls - a.calls || a.id.localeCompare(b.id));
+
+/** 기록 목록을 한 번에 보이는 수. 「더 보기」로 이만큼씩 늘린다. */
+export const AUDIT_PAGE_SIZE = 10;
+
+/** 스킬·도구별 표를 접었을 때 보이는 줄 수. */
+export const SKILL_PREVIEW_COUNT = 5;
+
+/** 기간 빠른 선택(오늘 포함 n일). */
+export const RANGE_PRESETS = [
+  { days: 1, label: "오늘" },
+  { days: 7, label: "7일" },
+  { days: 30, label: "30일" },
+] as const;
+
+/** 날짜 칸 값이 오늘 기준 n일 프리셋과 같은지. */
+export const matchesPreset = (fromDay: string, toDay: string, days: number, now = new Date()) =>
+  fromDay === dayInput(days - 1, now) && toDay === dayInput(0, now);
+
+const dayKey = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+/** 기록을 내 시간대 날짜별로 묶는다(들어온 순서 유지). 시각을 읽을 수 없으면 「날짜 없음」. */
+export const groupAuditsByDay = (records: TAlterAuditRecord[]) => {
+  const groups: Array<{ day: string; rows: TAlterAuditRecord[] }> = [];
+  records.forEach((row) => {
+    const day = dayKey(row.createdAt) || "날짜 없음";
+    const last = groups[groups.length - 1];
+    if (last && last.day === day) last.rows.push(row);
+    else groups.push({ day, rows: [row] });
+  });
+  return groups;
+};
+
+export const formatAuditClock = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+};
+
+export const formatAuditDay = (day: string) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return day;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return date.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" });
+};

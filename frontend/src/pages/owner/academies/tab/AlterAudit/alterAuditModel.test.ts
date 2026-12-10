@@ -1,4 +1,14 @@
-import { auditQuery, dayInput, decisionLabel, filterAudits, percent, skillLabel, skillRows } from "./alterAuditModel";
+import {
+  auditQuery,
+  dayInput,
+  decisionLabel,
+  filterAudits,
+  groupAuditsByDay,
+  matchesPreset,
+  percent,
+  skillLabel,
+  skillRows,
+} from "./alterAuditModel";
 
 describe("alter audit model", () => {
   test("labels", () => {
@@ -32,5 +42,28 @@ describe("alter audit model", () => {
     expect(filterAudits(rows, { decision: "", text: "김" })).toHaveLength(1);
     expect(filterAudits(rows, { decision: "", text: "flag" })).toHaveLength(1);
     expect(skillRows({ b: { calls: 1, denies: 0, denyRate: 0 }, a: { calls: 3, denies: 1, denyRate: 0.3 } })[0].id).toBe("a");
+  });
+
+  test("groups consecutive rows by local day and keeps order", () => {
+    const at = (d: number, h: number) => new Date(2026, 11, d, h).toISOString();
+    const groups = groupAuditsByDay([
+      { createdAt: at(10, 15) },
+      { createdAt: at(10, 9) },
+      { createdAt: at(9, 20) },
+      { createdAt: "bad" },
+    ]);
+    expect(groups.map((g) => [g.day, g.rows.length])).toEqual([
+      ["2026-12-10", 2],
+      ["2026-12-09", 1],
+      ["날짜 없음", 1],
+    ]);
+    expect(groupAuditsByDay([])).toEqual([]);
+  });
+
+  test("preset matches only the exact range ending today", () => {
+    const now = new Date(2026, 11, 10, 12);
+    expect(matchesPreset("2026-12-04", "2026-12-10", 7, now)).toBe(true);
+    expect(matchesPreset("2026-12-10", "2026-12-10", 1, now)).toBe(true);
+    expect(matchesPreset("2026-12-04", "2026-12-09", 7, now)).toBe(false);
   });
 });
