@@ -20,6 +20,7 @@ export const AlterAssistantBody = ({ content, className }: Props) => {
       className={className || style.mdContent}
       escapeRawHtml={!isDoc}
       allowHtmlApp={hasFence}
+      singleTilde={false}
     />
   );
 

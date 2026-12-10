@@ -11,12 +11,22 @@ import NotificationSettings from "./tab/NotificationSettings";
 import SchoolSettings from "./tab/SchoolSettings";
 import ThemeSettings from "./tab/ThemeSettings";
 import AppInstallPage from "pages/app/Index";
+import RoutineSettings from "./tab/RoutineSettings";
+import MemorySettings from "./tab/MemorySettings";
+import SkillSettings from "./tab/SkillSettings";
+import McpSettings from "./tab/McpSettings";
+import ConnectionSettings from "./tab/ConnectionSettings";
 
 const sections = [
   { key: "user", label: "사용자 정보", icon: "profile" },
   { key: "social", label: "소셜 로그인", icon: "google" },
   { key: "security", label: "보안", icon: "gear" },
   { key: "notification", label: "알림", icon: "notification" },
+  { key: "routine", label: "예약 실행", icon: "notification" },
+  { key: "memory", label: "Alter 기억", icon: "article" },
+  { key: "skills", label: "Alter 스킬", icon: "article" },
+  { key: "mcp", label: "외부 AI 연결", icon: "article" },
+  { key: "connections", label: "외부 연결", icon: "article" },
   { key: "school", label: "등록된 학교", icon: "school" },
   { key: "theme", label: "테마", icon: "grid" },
   { key: "app", label: "앱 설치", icon: "addToHome" },
@@ -27,6 +37,11 @@ const sectionComponents: Record<SettingsTab, JSX.Element> = {
   social: <SocialLoginSettings />,
   security: <SecuritySettings />,
   notification: <NotificationSettings />,
+  routine: <RoutineSettings />,
+  memory: <MemorySettings />,
+  skills: <SkillSettings />,
+  mcp: <McpSettings />,
+  connections: <ConnectionSettings />,
   school: <SchoolSettings />,
   theme: <ThemeSettings />,
   app: <AppInstallPage />,

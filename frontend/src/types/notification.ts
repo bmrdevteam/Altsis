@@ -8,7 +8,9 @@ export type TNotificationType =
   | "reminder"
   | "boardInvitation"
   | "altFormApprovalRequest"
-  | "altFormApprovalResult";
+  | "altFormApprovalResult"
+  | "alterSchedule"
+  | "alterTrigger";
 
 export type TRelatedEntity = {
   type:
@@ -19,7 +21,8 @@ export type TRelatedEntity = {
     | "reminder"
     | "board"
     | "altSheetRow"
-    | "altForm";
+    | "altForm"
+    | "alterConversation";
   id: string;
 };
 

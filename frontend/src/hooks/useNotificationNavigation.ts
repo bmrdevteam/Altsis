@@ -1,5 +1,6 @@
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useAPIv2 from "hooks/useAPIv2";
+import { useAlter } from "contexts/alterContext";
 import { TNotificationReceived } from "types/notification";
 import { altSheetRowNotificationPath } from "layout/navbar/altSheetRowNotificationPath";
 
@@ -12,6 +13,7 @@ const NAVIGABLE_TYPES = [
   "altSheetRow",
   "board",
   "altForm",
+  "alterConversation",
 ];
 
 /** 눌렀을 때 관련 화면으로 갈 수 있는 알림인지 */
@@ -25,6 +27,7 @@ export const isNavigableNotification = (
 const useNotificationNavigation = () => {
   const navigate = useAppNavigate();
   const { PostAPI, EnrollmentAPI, AltSheetRowAPI } = useAPIv2();
+  const { openAlterConversation } = useAlter();
 
   const navigateFromNotification = async (
     notification: TNotificationReceived
@@ -67,6 +70,8 @@ const useNotificationNavigation = () => {
       navigate(`/boards/${notification.relatedEntity.id}`);
     } else if (notification.relatedEntity?.type === "altForm") {
       navigate("/boards");
+    } else if (notification.relatedEntity?.type === "alterConversation") {
+      openAlterConversation(String(notification.relatedEntity.id));
     } else if (notification.relatedEntity?.type === "altSheetRow") {
       try {
         const { boardId, formId, row } = await AltSheetRowAPI.RAltSheetRow({

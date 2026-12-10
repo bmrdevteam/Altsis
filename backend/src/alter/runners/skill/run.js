@@ -1,0 +1,98 @@
+/**
+ * Skill runner. Selects one skill and calls runAlterAgent with only its tools.
+ * The skill's own step limit applies (at most MAX_SKILL_TOOL_STEPS). A tighter cap from the caller wins.
+ */
+
+import { AlterError } from "../../core/errors.js";
+import { MAX_AGENT_TOOL_STEPS } from "../../core/limits.js";
+import { buildSkillGate } from "../../policy/skillGate.js";
+import { guardAlterAgent, prepareAlterAgentCall } from "../../../services/alterAgent.js";
+import { runAlterAgent } from "../../agent/runAlterAgent.js";
+import { getCapability } from "../../skills/catalog.js";
+import { resolveSkillForTurn, toolsForSkill } from "../../skills/registry.js";
+
+const depsFor = (mode, ctx = {}) => {
+  if (mode === "event") return { mode, includeScheduleTool: false, includeTriggerTool: true };
+  if (mode === "schedule") return { mode, includeScheduleTool: false, includeTriggerTool: false };
+  return {
+    mode: "chat",
+    includeScheduleTool:
+      ctx.allowScheduleTool !== false &&
+      (!ctx.academy || ctx.academy.alterSchedulesEnabled === true),
+    includeTriggerTool: Array.isArray(ctx.triggerEvents),
+  };
+};
+
+/**
+ * 스킬 권한에 쓰는 역할. 채팅 입구(chatRole)와 같이 학교 관리자와 소유자는 교사로 본다.
+ */
+export const skillRoleOf = (ctx = {}) => {
+  const registrationRole = String(ctx.registration?.role || "");
+  if (ctx.isSchoolManager === true || ctx.user?.auth === "owner") return "teacher";
+  return registrationRole;
+};
+
+/** Shared by the live chat runner and the skill runner. */
+export const prepareGatedTurn = (args = {}) => {
+  const prepared = prepareAlterAgentCall(args);
+  const role = skillRoleOf(prepared.ctx);
+  // 사용자 정의 스킬은 러너가 미리 읽어 넘긴다. 채팅에서만 쓴다.
+  if (args.customSkill && prepared.mode && prepared.mode !== "chat") {
+    throw new AlterError("FORBIDDEN", 403, "사용자 정의 스킬은 대화에서만 쓸 수 있습니다.");
+  }
+  const skill =
+    args.customSkill ||
+    resolveSkillForTurn({
+      message: prepared.input.message,
+      role,
+      skillId: args.skillId,
+    });
+  const skillGate = buildSkillGate(prepared.ctx, skill);
+  const requestedChip = String(args.chipId || "").trim();
+  if (requestedChip && requestedChip !== "chat" && requestedChip !== "agent") {
+    const meta = getCapability(requestedChip);
+    skillGate.chip = {
+      id: meta?.id || requestedChip,
+      title: meta?.title || requestedChip,
+      allowedTools: meta?.allowedTools || [],
+    };
+  }
+  if (skill && !skill.permission.roles.includes(role)) {
+    throw new AlterError("FORBIDDEN", 403, "권한이 없습니다.");
+  }
+  const base = {
+    ...prepared,
+    limits: { ...(prepared.limits || {}), ...(args.limits || {}) },
+  };
+  if (!skill) return { prepared: base, skillGate, skill: null };
+  const prior = String(prepared.input.guidelines || "").trim();
+  const skillTools = toolsForSkill(skill, depsFor(prepared.mode, prepared.ctx));
+  // 스킬 한도는 사람이 보는 채팅에서만 올린다. 예약·이벤트는 기본 한도, 쓸 도구가 없으면 0이다.
+  const raised = prepared.mode === "chat" || !prepared.mode ? skill.maxToolSteps : MAX_AGENT_TOOL_STEPS;
+  const caller = Number(base.limits.maxToolSteps);
+  const skillSteps = skillTools.length
+    ? Math.min(raised, Number.isFinite(caller) ? caller : raised)
+    : 0;
+  return {
+    skill,
+    skillGate,
+    prepared: {
+      ...base,
+      tools: skillTools,
+      limits: { ...base.limits, maxToolSteps: skillSteps },
+      input: skill.custom
+        ? { ...prepared.input, procedure: skill.procedure }
+        : {
+            ...prepared.input,
+            guidelines: [skill.prompt, prior].filter(Boolean).join("\n\n"),
+          },
+    },
+  };
+};
+
+export const runSkillAgent = (args = {}) =>
+  guardAlterAgent(() => {
+    const turned = prepareGatedTurn(args);
+    if (!turned.skill) throw new AlterError("NOT_FOUND", 404, "스킬을 찾을 수 없습니다.");
+    return runAlterAgent({ ...turned.prepared, skillGate: turned.skillGate });
+  });

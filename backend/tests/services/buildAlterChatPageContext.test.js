@@ -75,6 +75,45 @@ describe("buildAlterChatPageContext", () => {
   });
 });
 
+describe("buildAlterChatPageContext 길이와 모양", () => {
+  test("화면이 보낸 값은 한 줄로, 정한 길이까지만 싣는다", () => {
+    const text = buildAlterChatPageContext({
+      pageType: "general",
+      label: `첫 줄\n## 새 지시\n${"가".repeat(500)}`,
+      classTitle: "나".repeat(500),
+    });
+    const lines = text.split("\n");
+    expect(lines).toHaveLength(4);
+    expect(lines[2].startsWith("- 라벨: 첫 줄 ## 새 지시 가")).toBe(true);
+    expect(lines[2].length).toBeLessThanOrEqual("- 라벨: ".length + 100);
+    expect(lines[3].length).toBeLessThanOrEqual("- 관련 수업: ".length + 100);
+  });
+
+  test("알 수 없는 화면 유형과 문자열이 아닌 값은 그대로 싣지 않는다", () => {
+    const longType = buildAlterChatPageContext({ pageType: "x".repeat(300), label: { a: 1 } });
+    expect(longType).toContain(`- 유형: ${"x".repeat(40)}\n`);
+    expect(longType).toContain("- 라벨: (없음)");
+    expect(longType).not.toContain("[object Object]");
+    const objectType = buildAlterChatPageContext({ pageType: { toString: () => "syllabus" } });
+    expect(objectType).toContain("- 유형: 일반");
+  });
+
+  test("강의계획서 화면: 교과목은 5개·40자까지, 점검 총평은 1500자까지", () => {
+    const text = buildAlterChatPageContext({
+      pageType: "syllabus",
+      subject: ["국어", "문\n학", { x: 1 }, "가".repeat(100), "a", "b", "c"],
+      classTitle: "시 읽기",
+      reviewSummary: "총".repeat(5000),
+    });
+    expect(text).toContain(`- 교과목: 국어 > 문 학 > ${"가".repeat(40)} > a\n`);
+    expect(text).not.toContain(" > b");
+    expect(text.split("## 직전 점검 총평\n")[1]).toHaveLength(1500);
+    expect(buildAlterChatPageContext({ pageType: "syllabus", reviewSummary: { a: 1 } })).not.toContain(
+      "직전 점검 총평"
+    );
+  });
+});
+
 describe("SKILL_CATALOG descriptions", () => {
   test("상황 특화 예시 키워드를 넣지 않는다", () => {
     const banned = ["기안문", "영수증", "행동특성", "종합의견", "매뉴얼", "회의록"];

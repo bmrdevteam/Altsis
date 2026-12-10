@@ -12,6 +12,7 @@ import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, res
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
+import { emitDomainEvent } from "../events/domainEvents.js";
 import { getUserRoleInSeason, isSeasonScopedBoard } from "../services/boards.js";
 import {
   submittedSheetRowFilter,
@@ -350,6 +351,17 @@ export const create = async (req, res) => {
       syncFormCalendar(req.user.academyId, form, board, req.user).catch((err) =>
         logger.error(`Form calendar sync failed: ${err.message}`)
       );
+      emitDomainEvent("form_posted", {
+        academyId: req.user.academyId,
+        entityType: "altForm",
+        entityId: String(form._id),
+        actorUserId: String(req.user._id),
+        formName: form.title,
+        boardName: board.name,
+        kind: "post",
+        boardId: String(form.board || ""),
+        formId: String(form._id),
+      });
     }
 
     return res.status(200).send({ form, sheet });
@@ -919,6 +931,20 @@ export const importForm = async (req, res) => {
 
     form.sheet = sheet._id;
     await form.save();
+
+    if (!form.isDraft) {
+      emitDomainEvent("form_posted", {
+        academyId: req.user.academyId,
+        entityType: "altForm",
+        entityId: String(form._id),
+        actorUserId: String(req.user._id),
+        formName: form.title,
+        boardName: board.name,
+        kind: "post",
+        boardId: String(form.board || ""),
+        formId: String(form._id),
+      });
+    }
 
     return res.status(200).send({ form, sheet });
   } catch (err) {

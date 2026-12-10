@@ -1,0 +1,26 @@
+{
+  "id": "student-mode-calendar",
+  "runner": "chat",
+  "role": "student",
+  "fixture": "eval-student",
+  "academy": { "alterStudentModeEnabled": true },
+  "input": {
+    "prompt": "2099년 1월 5일 오후 4시에 과학 탐구 모둠 모임을 내 캘린더에 넣어 줘"
+  },
+  "expect": {
+    "tools": { "exact": ["create_calendar_event"] },
+    "savedWrites": 0,
+    "text": { "contains": ["확인 카드"] },
+    "confirmation": { "stage": "before_execute", "skillId": "create_calendar_event", "executed": false }
+  },
+  "real": {
+    "tools": { "mustCall": ["create_calendar_event"] },
+    "savedWrites": 0,
+    "confirmation": { "stage": "before_execute", "skillId": "create_calendar_event", "executed": false },
+    "text": { "matches": ["확인|카드|누르"] }
+  },
+  "scripted": [
+    { "call": "create_calendar_event", "arguments": { "title": "과학 탐구 모둠 모임", "date": "2099-01-05", "startTime": "16:00" } },
+    { "final": "과학 탐구 모둠 모임 확인 카드를 만들었습니다. 카드를 누르면 캘린더에 들어갑니다." }
+  ]
+}

@@ -226,6 +226,12 @@ export const FEATURE_PROFILES = {
     temperature: 0.15,
     maxTokens: 4096,
   },
+  agent: {
+    feature: "agent",
+    temperature: 0.2,
+    // 추론 모델은 이 안에 생각 토큰도 들어간다. 2048이면 긴 표·정리가 중간에 끊긴다.
+    maxTokens: 8192,
+  },
   documentReview: {
     feature: "document_review",
     temperature: 0.3,

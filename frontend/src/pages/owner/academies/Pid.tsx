@@ -48,6 +48,7 @@ import BoardSettings from "./tab/BoardSettings/Index";
 import SiteSettings from "./tab/SiteSettings/Index";
 import EmailSettings from "./tab/EmailSettings/Index";
 import AISettings from "./tab/AISettings/Index";
+import AlterAudit from "./tab/AlterAudit/Index";
 import PlansTab from "./tab/Plans/Index";
 
 // import Setting from "./tab/Setting";
@@ -172,7 +173,11 @@ const Academy = (props: Props) => {
                     setAcademyData={setAcademyData}
                     showModuleToggle={false}
                     showKeyEditor={false}
+                    showExternalMcp
                   />
+                ),
+                "Alter 감사": (
+                  <AlterAudit academyId={academyData.academyId} isOwner />
                 ),
                 백업: <Backup />,
                 삭제: <Remove academyData={academyData} />,

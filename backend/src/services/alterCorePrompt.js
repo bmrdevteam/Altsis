@@ -4,7 +4,7 @@
  */
 
 import { normalizeGuidelines, PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
-import { maskSensitiveText } from "./aiSafety.js";
+import { maskSensitiveText } from "../alter/core/safety.js";
 
 /** 모든 Alter 채널 공통 안전·윤리 */
 export const ALTER_SAFETY_ETHICS = `[안전 지침 - 반드시 준수]
@@ -219,8 +219,9 @@ export const detectAlterHowtoIntent = (message = "") => {
   return false;
 };
 
-/** 페이지에 로드된 데이터만 근거로 답변 */
-export const ALTER_PAGE_DATA_POLICY = `「현재 페이지 데이터」가 있으면 그것만 근거로 답하세요. 없으면 이 페이지에 해당 정보가 없다고 말하고, 추측으로 채우지 마세요.
+/** 학교 화면 질문은 페이지 데이터, 날씨·뉴스는 공개 웹 검색 결과 */
+export const ALTER_PAGE_DATA_POLICY = `학교 화면 질문(수업·학생·평가·일정 등)은 「현재 페이지 데이터」가 있으면 제공된 항목 안에서 답하세요. 그 화면에 해당 정보가 없으면 없다고 말하고, 추측으로 채우지 마세요.
+날씨·뉴스처럼 공개 웹 검색 결과가 함께 있으면 그 결과가 화면보다 우선입니다. 검색 결과의 제목과 요약을 답에 쓰고, 화면 맥락만 보고 「화면에 없습니다」로 끝내지 마세요.
 목록에서 추천·요약·비교·정리·「평가해줘」처럼 현재 목록에 대한 의견을 물으면, 제공된 항목 안에서 구체적으로 답하세요. 「기능이 없다」고만 거절하지 마세요.
 항목이 「포함 N / 전체 M」처럼 일부만이면, 통계·전수 요약처럼 범위가 중요한 답에서만 그 비율을 한 번 밝히세요. 매 답마다 「데이터 확대」나 필터를 권유하지 마세요.
 공식 성적·학생 기록·평가 초안을 문서에 써 달라는 요청이면, 해당 전용 화면(평가/기록 등)에서 스킬을 쓰라고 짧게 안내하세요.`;
@@ -262,21 +263,43 @@ export const PAGE_TYPE_LABELS = {
  * @param {object} [context]
  * @returns {string}
  */
+/** 화면이 보낸 값의 길이. 화면 정보가 프롬프트의 다른 내용을 밀어내지 않게 묶는다. */
+const SCREEN_LIMITS = {
+  pageType: 40,
+  label: 100,
+  classTitle: 100,
+  subjectItems: 5,
+  subjectItem: 40,
+  reviewSummary: 1500,
+};
+
+/** 화면이 보낸 글 한 조각: 문자열만, 한 줄로, 정한 길이까지. */
+const screenText = (value, max) =>
+  (typeof value === "string" || typeof value === "number" ? String(value) : "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
 export const buildAlterChatPageContext = (context = {}) => {
-  const pageType = String(context?.pageType || "general");
+  const pageType = screenText(context?.pageType, SCREEN_LIMITS.pageType) || "general";
   const isSyllabusContext =
     pageType === "syllabus-edit" || pageType === "syllabus";
-  const subject =
-    Array.isArray(context?.subject) && context.subject.length
-      ? context.subject.join(" > ")
-      : "";
-  const classTitle = context?.classTitle || "";
-  const label = String(context?.label || context?.boardName || "").trim();
+  const subject = (Array.isArray(context?.subject) ? context.subject : [])
+    .slice(0, SCREEN_LIMITS.subjectItems)
+    .map((item) => screenText(item, SCREEN_LIMITS.subjectItem))
+    .filter(Boolean)
+    .join(" > ");
+  const classTitle = screenText(context?.classTitle, SCREEN_LIMITS.classTitle);
+  const label = screenText(context?.label || context?.boardName, SCREEN_LIMITS.label);
   const typeLabel = PAGE_TYPE_LABELS[pageType] || pageType || "general";
 
   if (isSyllabusContext) {
-    const review = context?.reviewSummary
-      ? `\n## 직전 점검 총평\n${context.reviewSummary}\n`
+    const reviewSummary =
+      typeof context?.reviewSummary === "string"
+        ? context.reviewSummary.trim().slice(0, SCREEN_LIMITS.reviewSummary)
+        : "";
+    const review = reviewSummary
+      ? `\n## 직전 점검 총평\n${reviewSummary}\n`
       : "";
     return `## 현재 화면
 - 유형: ${typeLabel}

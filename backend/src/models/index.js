@@ -10,7 +10,13 @@ import { AIUsageLog } from "../models/AIUsageLog.js";
 import { AiLibraryChunk } from "../models/AiLibraryChunk.js";
 import { AiLibraryItem } from "../models/AiLibraryItem.js";
 import { AlterConversation } from "../models/AlterConversation.js";
+import { AlterSchedule } from "../models/AlterSchedule.js";
 import { AlterMessage } from "../models/AlterMessage.js";
+import { AlterMemory } from "../models/AlterMemory.js";
+import { AlterCustomSkill } from "../models/AlterCustomSkill.js";
+import { AlterAccessToken } from "../models/AlterAccessToken.js";
+import { AlterConnection } from "../models/AlterConnection.js";
+import { AlterMcpServer } from "../models/AlterMcpServer.js";
 import { AltForm } from "../models/AltForm.js";
 import { AltFormDupCounter } from "../models/AltFormDupCounter.js";
 import { AltFormFavorite } from "../models/AltFormFavorite.js";
@@ -53,6 +59,12 @@ export {
   AiLibraryItem,
   AlterConversation,
   AlterMessage,
+  AlterMemory,
+  AlterCustomSkill,
+  AlterAccessToken,
+  AlterConnection,
+  AlterMcpServer,
+  AlterSchedule,
   AltForm,
   AltFormDupCounter,
   AltFormFavorite,

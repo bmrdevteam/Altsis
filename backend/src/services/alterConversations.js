@@ -97,8 +97,23 @@ const seasonLabelOf = (season) => {
   return `${season.year || ""} ${season.term || ""}`.trim();
 };
 
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+
+/**
+ * 조회에 넣기 전에 id 모양을 본다. 모양이 틀린 값이 조회에 들어가면 캐스팅 오류가
+ * 서버 오류로 번지므로, 없는 것과 같게 다룬다.
+ */
+const isId = (value) => OBJECT_ID_RE.test(String(value ?? ""));
+
+const conversationNotFound = () => {
+  const err = new Error(__NOT_FOUND("conversation"));
+  err.status = 404;
+  err.code = __NOT_FOUND("conversation");
+  return err;
+};
+
 const resolveSeasonSchool = async (academyId, seasonId) => {
-  if (!seasonId) return null;
+  if (!isId(seasonId)) return null;
   const season = await Season(academyId)
     .findById(seasonId)
     .select("school year term")
@@ -110,7 +125,7 @@ const resolveSeasonSchool = async (academyId, seasonId) => {
  * 학교 소속 학기 ID 목록 (레거시 school 필드 없는 대화 포함용)
  */
 const seasonIdsForSchool = async (academyId, schoolId) => {
-  if (!schoolId) return [];
+  if (!isId(schoolId)) return [];
   const ids = await Season(academyId).distinct("_id", { school: schoolId });
   return ids.map((id) => String(id));
 };
@@ -147,7 +162,7 @@ export const listAlterConversations = async ({
   before,
   beforeId,
 }) => {
-  let school = schoolId ? String(schoolId) : "";
+  let school = isId(schoolId) ? String(schoolId) : "";
   if (!school && seasonId) {
     const season = await resolveSeasonSchool(academyId, seasonId);
     school = season?.school ? String(season.school) : "";
@@ -271,18 +286,61 @@ export const getOwnedConversation = async ({
     err.status = 400;
     throw err;
   }
+  if (!isId(conversationId)) throw conversationNotFound();
   const doc = await AlterConversation(academyId).findOne({
     _id: conversationId,
     user: userId,
     isDeleted: false,
   });
-  if (!doc) {
-    const err = new Error(__NOT_FOUND("conversation"));
-    err.status = 404;
-    err.code = __NOT_FOUND("conversation");
-    throw err;
-  }
+  if (!doc) throw conversationNotFound();
   return doc;
+};
+
+/**
+ * 이 사용자의 활성 표시를 끈다. keepId를 주면 그 대화는 건드리지 않는다
+ * (이미 활성인 대화를 다시 고를 때 껐다 켜는 사이에 표시가 사라지지 않게).
+ */
+const clearActiveConversations = async (academyId, userId, schoolId, keepId) => {
+  const query = { user: userId, active: true };
+  if (schoolId) {
+    if (!isId(schoolId)) return;
+    query.school = schoolId;
+  }
+  if (keepId) query._id = { $ne: keepId };
+  await AlterConversation(academyId).updateMany(query, { $set: { active: false } });
+};
+
+export const getActiveAlterConversation = async ({ academyId, userId, schoolId }) => {
+  if (!isId(schoolId)) return null;
+  return AlterConversation(academyId)
+    .findOne({
+      user: userId,
+      school: schoolId,
+      active: true,
+      isDeleted: false,
+    })
+    .lean();
+};
+
+export const setActiveAlterConversation = async ({
+  academyId,
+  userId,
+  schoolId,
+  conversationId,
+}) => {
+  if (!conversationId) {
+    await clearActiveConversations(academyId, userId, schoolId);
+    return { conversation: null };
+  }
+  const doc = await getOwnedConversation({ academyId, userId, conversationId });
+  if (schoolId && doc.school && String(doc.school) !== String(schoolId)) {
+    throw conversationNotFound();
+  }
+  await clearActiveConversations(academyId, userId, doc.school || schoolId, doc._id);
+  doc.active = true;
+  doc.lastOpenedAt = new Date();
+  await doc.save();
+  return { conversation: doc.toObject() };
 };
 
 export const listAlterMessages = async ({
@@ -438,9 +496,95 @@ export const setAlterConversationStatus = async ({
   return doc.toObject();
 };
 
+/** 답에 붙이는 사용자 정의 스킬 표시. 24자리 id와 40자 이름만 둔다. */
+export const normalizeCustomSkillLabel = (value) => {
+  const id = typeof value?.id === "string" ? value.id : "";
+  const name = typeof value?.name === "string" ? value.name.trim().slice(0, 40) : "";
+  return /^[a-f0-9]{24}$/i.test(id) && name ? { id, name } : null;
+};
+
+export const SCHEDULE_PROPOSAL_STATUSES = ["pending", "saved", "dismissed"];
+
+const clip = (value, max) => (typeof value === "string" ? value.slice(0, max) : undefined);
+
+/**
+ * 모델이 낸 예약 제안을 저장할 모양으로. 알려진 필드만 남기고 길이를 자른다.
+ * 저장할 때 이 값을 다시 검증하므로(confirmProposal) 여기서는 모양만 맞춘다.
+ */
+export const normalizeScheduleProposal = (value) => {
+  if (!value || typeof value !== "object" || value.saved === true) return null;
+  const id = typeof value.id === "string" && /^[a-f0-9]{32}$/.test(value.id) ? value.id : "";
+  if (!id || !["create", "delete"].includes(value.action)) return null;
+  const out = { id, status: "pending", action: value.action };
+  if (value.action === "delete") {
+    out.scheduleId = clip(value.scheduleId, 40) || "";
+    // 카드가 어느 예약인지 보여 주는 제목. 예전 대화의 제안에는 없다.
+    const title = clip(value.title, 200);
+    if (title) out.title = title;
+    return out;
+  }
+  out.title = clip(value.title, 200) || "";
+  out.prompt = clip(value.prompt, 4000) || "";
+  out.timezone = clip(value.timezone, 64) || "";
+  out.trigger = value.trigger === "event" ? "event" : "time";
+  if (value.schedule && typeof value.schedule === "object") {
+    out.schedule = {
+      kind: clip(value.schedule.kind, 20),
+      time: clip(value.schedule.time, 10),
+      weekdays: Array.isArray(value.schedule.weekdays)
+        ? value.schedule.weekdays.filter((d) => Number.isInteger(d)).slice(0, 7)
+        : undefined,
+      onceAt: clip(value.schedule.onceAt, 40),
+    };
+  }
+  if (value.event && typeof value.event === "object") {
+    out.event = {
+      types: Array.isArray(value.event.types)
+        ? value.event.types.filter((t) => typeof t === "string").map((t) => t.slice(0, 60)).slice(0, 20)
+        : [],
+      debounceMs: Number.isFinite(Number(value.event.debounceMs)) ? Number(value.event.debounceMs) : undefined,
+      dmOptIn: value.event.dmOptIn === true,
+    };
+  }
+  return JSON.parse(JSON.stringify(out));
+};
+
+/** 본인 대화에 있는 예약 제안 하나. 없거나 남의 것이면 404. */
+export const findScheduleProposal = async ({ academyId, userId, proposalId }) => {
+  const id = String(proposalId || "");
+  const notFound = () => Object.assign(new Error("제안을 찾을 수 없습니다."), { status: 404 });
+  if (!/^[a-f0-9]{32}$/.test(id)) throw notFound();
+  const msg = await AlterMessage(academyId).findOne({
+    role: "assistant",
+    isDeleted: false,
+    "scheduleProposal.id": id,
+  });
+  if (!msg) throw notFound();
+  try {
+    await getOwnedConversation({ academyId, userId, conversationId: msg.conversation });
+  } catch {
+    throw notFound();
+  }
+  return { message: msg, proposal: { ...msg.scheduleProposal } };
+};
+
+/** 대기 중인 제안만 저장함·취소함으로 바꾼다. 이미 처리했으면 바꾸지 않고 false. */
+export const setScheduleProposalStatus = async ({ academyId, userId, proposalId, status }) => {
+  if (!["saved", "dismissed"].includes(status)) {
+    throw Object.assign(new Error("알 수 없는 상태입니다."), { status: 400 });
+  }
+  const { message } = await findScheduleProposal({ academyId, userId, proposalId });
+  const result = await AlterMessage(academyId).updateOne(
+    { _id: message._id, "scheduleProposal.id": String(proposalId), "scheduleProposal.status": "pending" },
+    { $set: { "scheduleProposal.status": status } }
+  );
+  return result.modifiedCount === 1;
+};
+
 /**
  * 유저 메시지 + AI 응답을 저장하고 세션 메타를 갱신.
  * 학기가 바뀌어도 같은 대화를 이어가며, season/school 메타만 현재 값으로 갱신한다.
+ * activate가 false면 활성 대화 표시를 바꾸지 않는다(사용자가 보지 않는 무인 실행).
  */
 export const appendAlterTurn = async ({
   academyId,
@@ -456,9 +600,14 @@ export const appendAlterTurn = async ({
   tokenUsage,
   review,
   draft,
+  confirmation,
+  customSkill,
+  scheduleProposal,
   links,
   attachments,
+  assistantAttachments,
   markWorking = false,
+  activate = true,
 }) => {
   const season = await resolveSeasonSchool(academyId, seasonId);
   if (!seasonId || !season) {
@@ -521,7 +670,11 @@ export const appendAlterTurn = async ({
       skill,
       review: review || null,
       draft: draft || null,
+      confirmation: confirmation || null,
+      customSkill: normalizeCustomSkillLabel(customSkill),
+      scheduleProposal: normalizeScheduleProposal(scheduleProposal),
       links: normalizeAlterGuideLinks(links),
+      attachments: normalizeStoredAttachments(assistantAttachments),
       tokenUsage: tokenUsage || undefined,
     });
     created.push(aiDoc.toObject());
@@ -558,6 +711,11 @@ export const appendAlterTurn = async ({
     conversation.title = titleFromMessage(userMessage);
   }
   if (syllabusId != null) conversation.syllabusId = String(syllabusId || "");
+  if (activate) {
+    await clearActiveConversations(academyId, userId, schoolId, conversation._id);
+    conversation.active = true;
+    conversation.lastOpenedAt = new Date();
+  }
   await conversation.save();
 
   return {
@@ -567,4 +725,71 @@ export const appendAlterTurn = async ({
     },
     messages: created,
   };
+};
+
+/**
+ * 채팅 턴 저장. 화면이 들고 있던 대화가 그 사이 지워졌거나(다른 탭) 내 것이 아니면
+ * 새 대화로 남긴다. 그러지 않으면 답은 나가는데 기록이 사라진다.
+ */
+export const appendAlterTurnOrStartNew = async (args, append = appendAlterTurn) => {
+  try {
+    return await append(args);
+  } catch (err) {
+    if (!args?.conversationId || err?.status !== 404) throw err;
+    return append({ ...args, conversationId: null });
+  }
+};
+
+/**
+ * Write a confirmation outcome back onto the assistant message that holds the card.
+ * Cancelled and consumed cards stay that way after a refresh.
+ */
+export const syncAlterConfirmationMessage = async ({
+  academyId,
+  userId,
+  confirmationId,
+  status,
+  content,
+  draft,
+  review,
+  confirmation,
+  attachments,
+}) => {
+  if (!confirmationId) return null;
+  const Message = AlterMessage(academyId);
+  const msg = await Message.findOne({
+    role: "assistant",
+    isDeleted: false,
+    "confirmation.id": String(confirmationId),
+  });
+  if (!msg) return null;
+  await getOwnedConversation({
+    academyId,
+    userId,
+    conversationId: msg.conversation,
+  });
+  if (content != null) msg.content = String(content);
+  if (draft !== undefined) {
+    msg.draft = draft;
+    if (typeof msg.markModified === "function") msg.markModified("draft");
+  }
+  if (review !== undefined) {
+    msg.review = review;
+    if (typeof msg.markModified === "function") msg.markModified("review");
+  }
+  if (confirmation !== undefined) {
+    msg.confirmation = confirmation;
+  } else if (status && msg.confirmation) {
+    const current =
+      typeof msg.confirmation.toObject === "function"
+        ? msg.confirmation.toObject()
+        : { ...msg.confirmation };
+    msg.confirmation = { ...current, status };
+  }
+  if (typeof msg.markModified === "function") msg.markModified("confirmation");
+  if (attachments) {
+    msg.attachments = normalizeStoredAttachments(attachments);
+  }
+  await msg.save();
+  return typeof msg.toObject === "function" ? msg.toObject() : msg;
 };

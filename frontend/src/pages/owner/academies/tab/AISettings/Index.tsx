@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import ExternalMcpServers from "./ExternalMcpServers";
 import style from "./Index.module.scss";
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
   showModuleToggle?: boolean;
   /** false면 키·제공자·모델 입력을 숨긴다(소유자 화면). 기본 true(관리자 플랜). */
   showKeyEditor?: boolean;
+  /** 외부 MCP 서버 관리(소유자 화면만). */
+  showExternalMcp?: boolean;
 };
 
 type TModelInfo = {
@@ -178,6 +181,236 @@ const AISettings = (props: Props) => {
 
   const providerMismatch =
     hasApiKey && savedProvider !== null && savedProvider !== aiProvider;
+
+  const onClickToggleWebSearch = async () => {
+    const next = props.academyData.webSearchEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "웹 검색을 켜시겠습니까? 선생님의 공개 질문이 설정된 AI 제공자의 웹 검색으로 나갑니다. 학생 연락처는 빼지만, 기본은 꺼져 있습니다."
+          : "웹 검색을 끄시겠습니까? 도구 목록에서 바로 빠집니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { webSearchEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleImageGen = async () => {
+    const next = props.academyData.imageGenEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "이미지 생성을 켜시겠습니까? 채팅에서만 그림을 만들고, 예약과 이벤트에서는 만들지 않습니다. 실존하는 학생이나 사람은 거절합니다. 기본은 꺼져 있습니다."
+          : "이미지 생성을 끄시겠습니까? 도구 목록에서 바로 빠집니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { imageGenEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleSchedules = async () => {
+    const next = props.academyData.alterSchedulesEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "예약 실행을 켜시겠습니까? 선생님이 만든 예약이 정해진 때에 학원 AI 키로 실행됩니다."
+          : "예약 실행을 끄시겠습니까? 이미 만든 예약은 실행되지 않고 건너뜁니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterSchedulesEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleEventTriggers = async () => {
+    const next = props.academyData.alterEventTriggersEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "이벤트 예약을 켜시겠습니까? 1:1 메시지 내용은 예약마다 동의해야 AI에 전달됩니다."
+          : "이벤트 예약을 끄시겠습니까? 이미 만든 예약은 더 이상 새 이벤트를 받지 않습니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterEventTriggersEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleMcp = async () => {
+    const next = props.academyData.alterMcpEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "외부 AI 연결(MCP)을 켜시겠습니까? 교사가 만든 개인 접근 토큰으로 외부 AI 앱이 그 교사의 할 일·일정·수업·결재 대기·학점 규정을 읽을 수 있습니다. 학생 기록과 평가는 내보내지 않습니다."
+          : "외부 AI 연결(MCP)을 끄시겠습니까? 이미 만든 토큰으로도 더 이상 조회할 수 없습니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterMcpEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleStudentMode = async () => {
+    const next = props.academyData.alterStudentModeEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "학생 모드를 켜시겠습니까? 학교·학기 AI 권한에서 학생을 허용한 곳의 학생이 Alter와 대화합니다. 학생 대화 내용은 AI 제공자에게 전달됩니다. 학생은 본인 개인 일정·리마인더와 사용법 안내만 쓰고, 다른 사람 정보와 성적·기록은 볼 수 없습니다."
+          : "학생 모드를 끄시겠습니까? 학생 계정에서 Alter가 사라집니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterStudentModeEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleDm = async () => {
+    const next = props.academyData.alterDmEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "Alter 1:1 메시지를 켜시겠습니까? 교사가 부탁하면 Alter가 이번 학기에 등록된 사람에게 보낼 메시지의 확인 카드를 만들고, 교사가 카드를 누르면 교사 이름으로 보냅니다."
+          : "Alter 1:1 메시지를 끄시겠습니까? Alter가 더 이상 메시지 보내기 카드를 만들지 않습니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterDmEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleGoogle = async () => {
+    const next = props.academyData.alterGoogleCalendarEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "구글 캘린더 연결을 켜시겠습니까? 교사가 설정에서 본인 구글 캘린더를 연결하면 Alter가 그 일정을 읽고, 확인 카드를 누른 뒤 일정을 넣습니다."
+          : "구글 캘린더 연결을 끄시겠습니까? 이미 연결한 교사도 Alter에서 구글 일정을 읽거나 넣지 못합니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterGoogleCalendarEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleDrive = async () => {
+    const next = props.academyData.alterGoogleDriveEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "구글 드라이브 연결을 켜시겠습니까? 교사가 설정에서 본인 구글 드라이브를 연결하고 파일을 고르면, Alter가 고른 파일만 읽습니다."
+          : "구글 드라이브 연결을 끄시겠습니까? 이미 연결한 교사도 Alter에서 드라이브 파일을 읽지 못합니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterGoogleDriveEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleExternalMcp = async () => {
+    const next = props.academyData.alterExternalMcpEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "외부 MCP 서버 연결을 켜시겠습니까? 아래에서 허용한 서버의 허용한 도구만 교사 채팅에서 Alter가 부르고, 그때 Alter가 적은 인자가 그 서버로 갑니다."
+          : "외부 MCP 서버 연결을 끄시겠습니까? Alter가 더 이상 외부 도구를 부르지 않습니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterExternalMcpEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
 
   const onClickToggleAiHandler = async () => {
     const action = props.academyData.aiEnabled ? "비활성화" : "활성화";
@@ -446,6 +679,293 @@ const AISettings = (props: Props) => {
               {props.academyData.aiEnabled ? "AI 비활성화" : "AI 활성화"}
             </Button>
           )}
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>예약 실행</div>
+            <p className={style.sectionDesc}>
+              선생님이 만든 Alter 예약을 정해진 때와 이벤트에 맞춰 실행합니다.
+              이벤트 예약은 이 설정과 아래 설정이 모두 켜져야 합니다. 기본은
+              꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterSchedulesEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterSchedulesEnabled ? "예약 실행 켜짐" : "예약 실행 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleSchedules}
+          >
+            {props.academyData.alterSchedulesEnabled ? "예약 실행 끄기" : "예약 실행 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>이벤트 예약</div>
+            <p className={style.sectionDesc}>
+              제출, 게시, 결재 요청, 학교 일정, 1:1 메시지를 모아 Alter를
+              실행합니다. 기본은 꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterEventTriggersEnabled
+                    ? style.badgeOn
+                    : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterEventTriggersEnabled
+                  ? "이벤트 예약 켜짐"
+                  : "이벤트 예약 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleEventTriggers}
+          >
+            {props.academyData.alterEventTriggersEnabled
+              ? "이벤트 예약 끄기"
+              : "이벤트 예약 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>외부 AI 연결 (MCP)</div>
+            <p className={style.sectionDesc}>
+              교사가 설정에서 만든 개인 접근 토큰으로 외부 AI 앱이 그 교사의 할 일,
+              학교 일정, 내 수업, 결재 대기, 학점 규정, 제품 안내를 읽습니다. 저장은
+              하지 않고 학생 기록·평가·명단은 내보내지 않습니다. 기본은 꺼져
+              있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterMcpEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterMcpEnabled ? "외부 AI 연결 켜짐" : "외부 AI 연결 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleMcp}
+          >
+            {props.academyData.alterMcpEnabled ? "외부 AI 연결 끄기" : "외부 AI 연결 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>학생 모드</div>
+            <p className={style.sectionDesc}>
+              학생 계정에도 Alter를 엽니다. 학교·학기 AI 권한에서 학생을 허용한
+              곳에서만 보입니다. 학생은 본인 개인 일정·리마인더와 사용법 안내만
+              쓰고, 다른 사람 정보와 성적·평가·기록은 볼 수 없습니다. 기본은 꺼져
+              있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterStudentModeEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterStudentModeEnabled ? "학생 모드 켜짐" : "학생 모드 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleStudentMode}
+          >
+            {props.academyData.alterStudentModeEnabled ? "학생 모드 끄기" : "학생 모드 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>Alter 1:1 메시지</div>
+            <p className={style.sectionDesc}>
+              교사가 부탁하면 Alter가 이번 학기에 등록된 교사·학생 한 명에게 보낼
+              1:1 메시지의 확인 카드를 만듭니다. 받는 사람과 글 전체를 카드에서
+              확인하고 누른 뒤에만 교사 이름으로 보냅니다. 학생 계정에는 열지
+              않습니다. 기본은 꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterDmEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterDmEnabled ? "1:1 메시지 켜짐" : "1:1 메시지 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleDm}
+          >
+            {props.academyData.alterDmEnabled ? "1:1 메시지 끄기" : "1:1 메시지 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>구글 캘린더 연결</div>
+            <p className={style.sectionDesc}>
+              교사가 설정의 「외부 연결」에서 본인 구글 캘린더를 연결하면 Alter가
+              그 일정을 함께 읽고, 확인 카드를 누른 뒤 일정을 넣습니다. 다른
+              사람을 초대하거나 일정을 지우지는 않습니다. 학생 계정에는 열지
+              않습니다. 기본은 꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterGoogleCalendarEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterGoogleCalendarEnabled ? "구글 캘린더 켜짐" : "구글 캘린더 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleGoogle}
+          >
+            {props.academyData.alterGoogleCalendarEnabled ? "구글 캘린더 끄기" : "구글 캘린더 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>구글 드라이브 연결</div>
+            <p className={style.sectionDesc}>
+              교사가 설정의 「외부 연결」에서 본인 구글 드라이브를 연결하고 파일을
+              고르면, Alter가 고른 파일만 읽습니다. 드라이브 전체를 보거나 파일을
+              고치지 않습니다. 학생 계정에는 열지 않습니다. 기본은 꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterGoogleDriveEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterGoogleDriveEnabled ? "구글 드라이브 켜짐" : "구글 드라이브 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleDrive}
+          >
+            {props.academyData.alterGoogleDriveEnabled ? "구글 드라이브 끄기" : "구글 드라이브 켜기"}
+          </Button>
+        </div>
+
+        {props.showExternalMcp ? (
+          <>
+            <div className={`${style.card} ${style.statusRow}`}>
+              <div className={style.statusMeta}>
+                <div className={style.statusLabel}>외부 MCP 서버 연결</div>
+                <p className={style.sectionDesc}>
+                  소유자가 등록하고 허용한 외부 MCP 서버의 도구를 교사 채팅에서
+                  Alter가 부릅니다. 학생 계정과 예약 실행에는 열지 않습니다. 기본은
+                  꺼져 있습니다.
+                </p>
+                <div className={style.badges}>
+                  <span
+                    className={`${style.badge} ${
+                      props.academyData.alterExternalMcpEnabled ? style.badgeOn : style.badgeOff
+                    }`}
+                  >
+                    {props.academyData.alterExternalMcpEnabled ? "외부 MCP 켜짐" : "외부 MCP 꺼짐"}
+                  </span>
+                </div>
+              </div>
+              <Button
+                type="ghost"
+                style={{ borderRadius: "4px", height: "32px" }}
+                onClick={onClickToggleExternalMcp}
+              >
+                {props.academyData.alterExternalMcpEnabled ? "외부 MCP 끄기" : "외부 MCP 켜기"}
+              </Button>
+            </div>
+            <ExternalMcpServers academyId={props.academyData.academyId} />
+          </>
+        ) : null}
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>웹 검색</div>
+            <p className={style.sectionDesc}>
+              공개 웹 검색 도구입니다. 기본은 꺼져 있고, 켜야 채팅·예약·이벤트가
+              외부 검색을 호출합니다. 하루 사용자당 50회입니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.webSearchEnabled
+                    ? style.badgeOn
+                    : style.badgeOff
+                }`}
+              >
+                {props.academyData.webSearchEnabled ? "웹 검색 켜짐" : "웹 검색 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleWebSearch}
+          >
+            {props.academyData.webSearchEnabled ? "웹 검색 끄기" : "웹 검색 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>이미지 생성</div>
+            <p className={style.sectionDesc}>
+              채팅에서만 그림 한 장을 만듭니다. 기본은 꺼져 있고, 예약·이벤트에서는
+              만들지 않습니다. 하루 사용자당 10회, 한 장은 1024 크기까지입니다.
+              실존하는 학생이나 사람은 거절합니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.imageGenEnabled
+                    ? style.badgeOn
+                    : style.badgeOff
+                }`}
+              >
+                {props.academyData.imageGenEnabled ? "이미지 생성 켜짐" : "이미지 생성 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleImageGen}
+          >
+            {props.academyData.imageGenEnabled ? "이미지 생성 끄기" : "이미지 생성 켜기"}
+          </Button>
         </div>
       </section>
 
