@@ -126,6 +126,8 @@ describe("provider image generation", () => {
           },
         },
         expect: { ok: false, error: "PROVIDER_ERROR", status: 403, providerCode: "model_not_found" },
+        // 모델이 없으면 다음 모델로 한 번 더 부르고, 둘 다 없으면 그대로 실패한다.
+        calls: 2,
       },
       {
         status: 429,
@@ -171,7 +173,7 @@ describe("provider image generation", () => {
           };
         },
       });
-      expect(calls).toBe(1);
+      expect(calls).toBe(row.calls || 1);
       expect(result).toEqual(row.expect);
       const packed = JSON.stringify(result);
       expect(packed).not.toContain(key);
@@ -179,6 +181,63 @@ describe("provider image generation", () => {
       expect(packed).not.toContain("upstream");
       expect(packed).not.toContain("no access");
     }
+  });
+
+  test("a retired image model falls back to the next one", async () => {
+    const models = [];
+    const result = await runProviderImage({
+      provider: "openai",
+      apiKey: "sk-test-secret-value",
+      prompt: "막대 차트",
+      fetchImpl: async (_url, init) => {
+        const { model } = JSON.parse(init.body);
+        models.push(model);
+        if (model === "gpt-image-2") {
+          return {
+            ok: false,
+            status: 400,
+            text: async () =>
+              JSON.stringify({
+                error: {
+                  message: `The model '${model}' does not exist.`,
+                  type: "image_generation_user_error",
+                  param: "model",
+                  code: "invalid_value",
+                },
+              }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({ data: [{ b64_json: Buffer.from("png-bytes").toString("base64") }] }),
+        };
+      },
+    });
+    expect(models).toEqual(["gpt-image-2", "gpt-image-1"]);
+    expect(result.ok).toBe(true);
+    expect(result.bytes.equals(Buffer.from("png-bytes"))).toBe(true);
+  });
+
+  test("a missing model is not reported as a rejected picture description", async () => {
+    let calls = 0;
+    const result = await runProviderImage({
+      provider: "openai",
+      apiKey: "sk-test-secret-value",
+      prompt: "막대 차트",
+      fetchImpl: async () => {
+        calls += 1;
+        return {
+          ok: false,
+          status: 400,
+          text: async () =>
+            JSON.stringify({ error: { message: "no such model", param: "model", code: "invalid_value" } }),
+        };
+      },
+    });
+    expect(calls).toBe(2);
+    expect(result).toEqual({ ok: false, error: "PROVIDER_ERROR", status: 400, providerCode: "model_not_found" });
   });
 
   test("every provider request carries a time limit and a timeout ends as a failure", async () => {

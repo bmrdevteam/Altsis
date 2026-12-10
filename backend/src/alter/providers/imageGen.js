@@ -11,7 +11,11 @@ import { normalizeUsage } from "./usage.js";
 export const SCRIPTED_IMAGE_URL = "https://example.com/generated/chart.png";
 export const SCRIPTED_IMAGE_ALT = "생성된 차트";
 
-const OPENAI_IMAGE_MODEL = "gpt-image-1";
+/**
+ * 계정마다 쓸 수 있는 이미지 모델이 다르고, 오래된 모델은 없어진다.
+ * 앞에서부터 쓰고, 모델이 없다는 답이면 다음 모델로 한 번씩 다시 부른다.
+ */
+export const OPENAI_IMAGE_MODELS = Object.freeze(["gpt-image-2", "gpt-image-1"]);
 const GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
 
 const failed = (error = "PROVIDER_ERROR", extra = {}) => ({ ok: false, error, ...extra });
@@ -22,9 +26,14 @@ export const safeProviderCode = (value) => {
   return /^[A-Za-z0-9_.-]{1,64}$/.test(code) ? code : "";
 };
 
+/** 모델이 없거나 쓸 수 없다는 답. code가 invalid_value로만 오기도 한다. */
+const MODEL_MISSING = "model_not_found";
+
 const providerCodeFrom = (json) => {
   const error = json?.error;
   if (!error || typeof error !== "object") return "";
+  // 그림 설명 탓으로 보이지 않게, 모델 칸이 틀렸다는 답은 모델 없음으로 맞춘다.
+  if (error.param === "model") return MODEL_MISSING;
   return safeProviderCode(error.code) || safeProviderCode(error.status) || safeProviderCode(error.type);
 };
 
@@ -89,19 +98,31 @@ const fromBytes = (b64, mimeType, usage, alt) => {
 };
 
 const generateOpenAI = async ({ apiKey, prompt, alt, fetchImpl }) => {
-  const json = await postJson(fetchImpl, "https://api.openai.com/v1/images/generations", {
-    headers: { authorization: `Bearer ${apiKey}` },
-    body: {
-      model: OPENAI_IMAGE_MODEL,
-      prompt,
-      n: 1,
-      size: IMAGE_SIZE,
-      output_format: "png",
-    },
-  });
-  const row = Array.isArray(json?.data) ? json.data[0] : null;
-  if (!row?.b64_json) return failureFrom(200, json, row?.url ? "url_only" : "empty_image");
-  return fromBytes(row.b64_json, "image/png", json?.usage, alt);
+  let missing = null;
+  for (const model of OPENAI_IMAGE_MODELS) {
+    let json;
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      json = await postJson(fetchImpl, "https://api.openai.com/v1/images/generations", {
+        headers: { authorization: `Bearer ${apiKey}` },
+        body: {
+          model,
+          prompt,
+          n: 1,
+          size: IMAGE_SIZE,
+          output_format: "png",
+        },
+      });
+    } catch (err) {
+      if (err?.providerCode !== MODEL_MISSING) throw err;
+      missing = err;
+      continue;
+    }
+    const row = Array.isArray(json?.data) ? json.data[0] : null;
+    if (!row?.b64_json) return failureFrom(200, json, row?.url ? "url_only" : "empty_image");
+    return fromBytes(row.b64_json, "image/png", json?.usage, alt);
+  }
+  throw missing;
 };
 
 const generateGemini = async ({ apiKey, prompt, alt, fetchImpl }) => {
