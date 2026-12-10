@@ -19,6 +19,7 @@ import {
   runAgentLoop,
 } from "../../services/alterAgentProtocol.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
+import { reviewDraft } from "./reviewDraft.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
 
@@ -209,6 +210,39 @@ export const runAlterAgent = async ({
     maxFormatRetries: limits.maxFormatRetries ?? MAX_FORMAT_RETRIES,
   });
 
+  // 대화에서 만든 문서·활동 초안은 한 번 더 읽고 고쳐 쓴다(자체 검토). 비용은 이 턴의 사용량에 더한다.
+  // 검토는 에이전트 프롬프트 없이 검토 지시만으로 부른다(펜스 방식은 시스템 프롬프트를 다시 그리므로 거치지 않는다).
+  const reviewGenerate =
+    typeof provider.generate === "function"
+      ? generate
+      : !provider.adapter && !provider.scriptedPlan && provider.apiKey
+        ? async (turn) => {
+            const out = await llm.plain({
+              provider: provider.id,
+              apiKey: provider.apiKey,
+              model: provider.model,
+              system: turn.systemInstruction,
+              messages: turn.messages,
+              temperature: 0.2,
+              maxTokens: limits.maxTokens ?? provider.maxTokens,
+            });
+            if (!out) return null;
+            tokenUsage = addUsage(tokenUsage, out.usage);
+            return { text: maskSensitiveText(out.text).text };
+          }
+        : null;
+  let draftReview = null;
+  if (result.draft && resolvedMode === "chat" && reviewGenerate && input.reviewDrafts !== false) {
+    const reviewed = await reviewDraft({
+      draft: result.draft,
+      request: input.message,
+      generate: reviewGenerate,
+      emit: typeof onEvent === "function" ? onEvent : undefined,
+    });
+    result.draft = reviewed.draft;
+    draftReview = reviewed.review;
+  }
+
   if (typeof provider.onComplete === "function") provider.onComplete(tokenUsage);
   const reportedUsage = addUsage(tokenUsage, result.nestedUsage);
 
@@ -223,6 +257,7 @@ export const runAlterAgent = async ({
     proposals: scheduleProposal ? [scheduleProposal] : [],
     scheduleProposal,
     draft: result.draft || null,
+    draftReview,
     confirmation: result.confirmation || null,
     ask: result.ask || null,
     toolNames,
