@@ -10,6 +10,9 @@ export type HistoryMessageLike = {
   draft?: TAlterDraftResult | null;
   review?: TAlterDocumentReviewResult | null;
   attachments?: Array<{ name: string }>;
+  id?: string;
+  /** 보내기 실패 말풍선. 실패 말풍선과 그 질문은 history에 넣지 않는다. */
+  failure?: { userMsgId: string } | null;
 };
 
 export type AlterHistoryRow = { role: string; content: string };
@@ -27,8 +30,17 @@ export const buildHistoryForSkill = (
   const clip = (s: string, max: number) =>
     s.length <= max ? s : `${s.slice(0, Math.max(0, max - 1))}…`;
 
+  // 실패한 질문과 실패 말풍선은 모델에 보내는 기록에서 뺀다(다시 시도하면 같은 질문이 새로 들어간다).
+  const failedUserIds = new Set(
+    msgs.map((m) => m.failure?.userMsgId).filter((id): id is string => !!id)
+  );
   const rows = msgs
-    .filter((m) => m.role === "user" || m.role === "assistant")
+    .filter(
+      (m) =>
+        (m.role === "user" || m.role === "assistant") &&
+        !m.failure &&
+        !(m.id && failedUserIds.has(m.id))
+    )
     .map((m) => {
       let content =
         m.content ||

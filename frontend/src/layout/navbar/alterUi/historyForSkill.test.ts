@@ -145,3 +145,23 @@ describe("buildHistoryForSkill (AlterPanel에서 옮김)", () => {
     }
   );
 });
+
+describe("buildHistoryForSkill — 보내기 실패", () => {
+  it("실패 말풍선과 그 질문은 기록에 넣지 않는다", () => {
+    const rows = buildHistoryForSkill(
+      [
+        { id: "u1", role: "user", content: "앞 질문" },
+        { id: "a1", role: "assistant", content: "앞 답" },
+        { id: "u2", role: "user", content: "실패한 질문" },
+        {
+          id: "f1",
+          role: "assistant",
+          content: "네트워크에 연결할 수 없습니다.",
+          failure: { userMsgId: "u2" },
+        },
+      ],
+      "chat"
+    );
+    expect(rows.map((row) => row.content)).toEqual(["앞 질문", "앞 답"]);
+  });
+});

@@ -964,6 +964,54 @@
   margin-bottom: 8px;
 }
 
+/* 보내기 실패 말풍선: 원인 + 다시 시도 */
+.failureBubble {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--status-error-bg);
+  color: var(--status-error);
+  border: 1px solid var(--status-error-border);
+  font-size: 13px;
+}
+
+.retryButton {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--status-error-border);
+  background: var(--background-color);
+  color: var(--status-error);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--component-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+/* 입력 글자 수(한도 가까이에서만 보임) */
+.lengthNote {
+  font-size: 12px;
+  color: var(--accent-3);
+  text-align: right;
+  padding: 0 4px 4px;
+}
+
+.lengthNoteOver {
+  font-size: 12px;
+  color: var(--status-error);
+  text-align: right;
+  padding: 0 4px 4px;
+}
+
 .reviewList {
   display: flex;
   flex-direction: column;

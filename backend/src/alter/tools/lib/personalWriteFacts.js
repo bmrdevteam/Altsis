@@ -211,7 +211,8 @@ export const seedScenarioFacts = async ({
       start: new Date(row.start),
       end: new Date(row.end || row.start),
       isAllDay: row.allDay === true,
-      scope: "personal",
+      // scope: "school"이면 이 학교의 학교 일정으로 넣는다(내 일정 합치기 평가).
+      scope: row.scope === "school" ? "school" : "personal",
       school: schoolId,
       user: row.owner === "other" ? someone : userId,
       ...(row.sourceType ? { sourceType: row.sourceType } : {}),

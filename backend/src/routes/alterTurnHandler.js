@@ -4,10 +4,11 @@
  */
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
-import { AlterError, toPublicAlterError } from "../alter/core/errors.js";
+import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
-import { resolveTurnSkill } from "./alterTurnSkill.js";
+import { isKnownTurnSkill, resolveTurnSkill } from "./alterTurnSkill.js";
+import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import {
@@ -38,10 +39,18 @@ export const runAlter = async (req, res) => {
     setup: rawSetup = null,
   } = req.body || {};
 
+  // 모델·SSE 전에 입력을 본다. 잘못된 요청은 4xx JSON { code, message }로 끝낸다.
+  const badInput = validateAlterTurnBody(req.body, { isKnownSkill: isKnownTurnSkill });
+  if (badInput) {
+    const pub = toPublicAlterError(badInput);
+    return res.status(pub.status).send({ code: pub.code, message: pub.message });
+  }
+
   const { skill, chipSkill, customSkillId, runAs } = resolveTurnSkill({
     rawSkill,
     message,
     autoDetectSkill,
+    explicitDetect: req.body?.autoDetectSkill === true,
     rawCustomSkillId,
   });
 
@@ -66,15 +75,17 @@ export const runAlter = async (req, res) => {
     logger.warn(`alter setup dropped: normalize failed: ${toLogValue(setupErr?.message)}`);
   }
 
-  if (wantsSse) {
+  // SSE는 학기·권한 확인을 통과한 뒤에 연다. 그 전 오류(없는 학기, 권한 없음)는 HTTP 상태로 돌려준다.
+  const openSse = () => {
+    if (!wantsSse || res.headersSent) return;
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders();
-  }
+  };
 
   const sendEvent = (event, data) => {
-    if (!wantsSse) return;
+    if (!wantsSse || !res.headersSent) return;
     // 클라이언트가 닫혀도 서버 작업은 계속 (쓰기 실패는 무시)
     try {
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -86,23 +97,12 @@ export const runAlter = async (req, res) => {
   let conversationId = rawConversationId || null;
 
   try {
-    if (!seasonId) {
-      const missing = toPublicAlterError(
-        new AlterError("INVALID_INPUT", 400, "학기가 필요합니다.")
-      );
-      if (wantsSse) {
-        sendEvent("error", { code: missing.code, message: missing.message });
-        return res.end();
-      }
-      return res.status(missing.status).send({ code: missing.code, message: missing.message });
-    }
-
-    if (wantsSse) sendEvent("step", { message: "설정 확인 중..." });
-
     // 쓸 수 없는 사용자의 메시지는 대화로 남기지 않는다. 실행 단계에서도 다시 확인한다.
     await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, {
       allowStudent: studentModeTurn({ skill: runAs, customSkillId }),
     });
+    openSse();
+    if (wantsSse) sendEvent("step", { message: "설정 확인 중..." });
     const storedAttachments = scopeAlterAttachments(context.attachments, req.user.academyId);
 
     if (persist !== false) {
@@ -281,7 +281,7 @@ export const runAlter = async (req, res) => {
       }
     }
     const pub = toPublicAlterError(err);
-    if (wantsSse) {
+    if (wantsSse && res.headersSent) {
       sendEvent("error", { code: pub.code, message: pub.message, conversationId });
       return res.end();
     }
