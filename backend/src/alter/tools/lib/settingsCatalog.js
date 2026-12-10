@@ -6,7 +6,7 @@
  * 학기 권한은 그 학교 관리자.
  */
 
-import { AltForm, Board, Season } from "../../../models/index.js";
+import { AltForm, Board, School, Season } from "../../../models/index.js";
 import { applyWeekdayScheduleNormalize, canModifyForm, validateExclusiveFormModes } from "../../../services/altForms.js";
 import { getOrCreateCalendarSetting } from "../../../services/calendarSettings.js";
 import {
@@ -14,6 +14,7 @@ import {
   getSeasonPermissionField,
   SEASON_PERMISSION_LABELS,
 } from "../../../services/seasonPermissions.js";
+import { setSeasonActivated, setSeasonPeriod } from "../../../services/seasonLifecycle.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "./wallTime.js";
 
@@ -177,6 +178,15 @@ export const resolveTarget = async (setting, ctx, targetText) => {
     }
     return { target: { kind: "season", id: String(season._id), label: seasonName(season), season } };
   }
+  if (setting.target === "school") {
+    const schoolId = ctx.school?._id || ctx.schoolId;
+    const school = schoolId ? await School(ctx.academyId).findById(schoolId) : null;
+    if (!school) return { error: "학교를 찾지 못했습니다." };
+    if (!isSchoolManager(ctx.user, school._id)) {
+      return { error: "학교 설정은 이 학교의 관리자만 바꿀 수 있습니다. 학교 관리자에게 요청해 주세요." };
+    }
+    return { target: { kind: "school", id: String(school._id), label: String(school.schoolName || "이 학교"), school } };
+  }
   if (setting.target === "activity") {
     if (!String(targetText || "").trim()) return { error: "어느 활동인지 target에 활동 이름을 넣어 주세요." };
     const rows = await findEditableActivities(ctx, targetText);
@@ -264,6 +274,135 @@ const seasonPermissionSetting = (type, role) => ({
     applySeasonPermission(ctx.academyId, t.season, getSeasonPermissionField(type), { [role]: value }),
   refresh: "season",
 });
+
+/* ---------- 학교 관리 ---------- */
+
+const saveSchool = async (school, path, value) => {
+  school.set(path, value);
+  school.markModified(path.split(".")[0]);
+  await school.save();
+};
+
+const schoolSwitch = (id, path, label, aliases, note) => ({
+  id,
+  label,
+  area: "학교",
+  target: "school",
+  aliases,
+  ...booleanValue,
+  read: (ctx, t) => t.school.get(path) !== false,
+  apply: (ctx, t, value) => saveSchool(t.school, path, value),
+  ...(note ? { note: () => note } : {}),
+  refresh: "school",
+});
+
+/** 꺼져 있는 것이 기본인 학교 설정(보드 만들기 권한, 보드 알림). */
+const schoolFlag = (id, path, label, aliases) => ({
+  id,
+  label,
+  area: "학교",
+  target: "school",
+  aliases,
+  ...booleanValue,
+  read: (ctx, t) => t.school.get(path) === true,
+  apply: (ctx, t, value) => saveSchool(t.school, path, value),
+  refresh: "school",
+});
+
+const DATE_ONLY = (text) => {
+  const raw = String(text || "").trim();
+  return DATE_RE.test(raw) ? raw : null;
+};
+
+const seasonPeriodSetting = (edge) => ({
+  id: `season.period.${edge}`,
+  label: edge === "start" ? "학기 시작일" : "학기 종료일",
+  area: "학기",
+  target: "season",
+  aliases: edge === "start" ? ["학기시작", "개강", "시작일"] : ["학기종료", "종강", "종료일", "끝나는날"],
+  valueHint: "YYYY-MM-DD",
+  parse: (text) => {
+    const v = DATE_ONLY(text);
+    return v ? { value: v } : { error: "날짜는 2027-01-30처럼 알려 주세요." };
+  },
+  show: (v) => v || "없음",
+  read: (ctx, t) => t.season.period?.[edge] || "",
+  apply: (ctx, t, value) => {
+    const period = { start: t.season.period?.start, end: t.season.period?.end, [edge]: value };
+    if (period.start && period.end && period.start > period.end) {
+      const message = "학기 시작일이 종료일보다 늦을 수 없습니다.";
+      throw Object.assign(new Error(message), { userMessage: message });
+    }
+    return setSeasonPeriod(ctx.academyId, t.season, period);
+  },
+  note: () => "이 학기의 모든 등록에도 같은 기간을 씁니다.",
+  refresh: "season",
+});
+
+const SCHOOL_SETTINGS = [
+  schoolSwitch("school.chatEnabled", "chatEnabled", "학교 채팅 기능", ["채팅", "채팅기능", "메신저"], "끄면 이 학교에서 채팅을 쓸 수 없습니다."),
+  schoolSwitch("school.boardEnabled", "boardEnabled", "학교 보드 기능", ["보드기능", "보드사용"], "끄면 이 학교에서 보드를 쓸 수 없습니다."),
+  schoolSwitch("school.aiEnabled", "aiEnabled", "학교 AI 기능", ["AI기능", "AI사용", "인공지능", "알터"], "끄면 이 학교에서 Alter를 쓸 수 없습니다."),
+  schoolSwitch("school.goalsEnabled", "goalsEnabled", "학교 목표 기능", ["목표기능", "목표사용", "학교목표"]),
+  schoolFlag("school.boardCreation.teacher", "boardCreationPermission.teacher", "보드 만들기 권한(교사)", ["보드만들기", "보드생성", "보드개설", "교사"]),
+  schoolFlag("school.boardCreation.student", "boardCreationPermission.student", "보드 만들기 권한(학생)", ["보드만들기", "보드생성", "보드개설", "학생"]),
+  schoolFlag("school.boardNotify.newPost", "boardNotificationEvents.newPost", "보드 새 글 알림", ["새글알림", "게시글알림", "보드알림"]),
+  schoolFlag("school.boardNotify.boardInvitation", "boardNotificationEvents.boardInvitation", "보드 초대 알림", ["초대알림", "보드초대", "보드알림"]),
+  schoolFlag("school.boardNotify.approvalRequest", "boardNotificationEvents.altFormApprovalRequest", "결재 요청 알림", ["결재요청", "결재알림", "보드알림"]),
+  schoolFlag("school.boardNotify.approvalResult", "boardNotificationEvents.altFormApprovalResult", "결재 결과 알림", ["결재결과", "결재알림", "보드알림"]),
+  schoolFlag("school.boardNotify.formDeadlineCalendar", "boardNotificationEvents.formDeadlineCalendar", "활동 마감을 일정에 넣기", ["마감일정", "마감캘린더", "마감을일정", "보드알림"]),
+  {
+    id: "season.activated",
+    label: "학기 활성화",
+    area: "학기",
+    target: "season",
+    aliases: ["학기활성", "학기열기", "학기닫기", "비활성", "활성화"],
+    valueHint: "활성 또는 비활성",
+    parse: (text) => {
+      const raw = String(text || "").replace(/\s+/g, "");
+      if (/^(활성|활성화|켜기|열기|on|true)$/i.test(raw)) return { value: true };
+      if (/^(비활성|비활성화|끄기|닫기|off|false)$/i.test(raw)) return { value: false };
+      return { error: "활성 또는 비활성으로 알려 주세요." };
+    },
+    show: (v) => (v ? "활성" : "비활성"),
+    read: (ctx, t) => Boolean(t.season.isActivated),
+    note: (ctx, t, value) =>
+      value
+        ? "이 학기의 모든 등록이 활성화됩니다."
+        : "비활성이 되면 이 학기의 모든 등록이 비활성화되어 교사·학생이 이 학기를 쓰지 못합니다.",
+    apply: (ctx, t, value) => setSeasonActivated(ctx.academyId, t.season, value),
+    refresh: "season",
+  },
+  seasonPeriodSetting("start"),
+  seasonPeriodSetting("end"),
+  {
+    id: "season.aiEnabled",
+    label: "이번 학기 AI 사용",
+    area: "학기",
+    target: "season",
+    aliases: ["학기AI", "AI켜기", "AI끄기", "Alter사용"],
+    ...booleanValue,
+    read: (ctx, t) => Boolean(t.season.aiSettings?.enabled),
+    apply: async (ctx, t, value) => {
+      const season = t.season;
+      if (!season.aiSettings) {
+        season.aiSettings = {
+          enabled: false,
+          permission: { teacher: false, student: false },
+          guidelines: "",
+          references: [],
+          examples: {},
+          exampleSyllabusIds: [],
+        };
+      }
+      season.aiSettings.enabled = value;
+      season.markModified("aiSettings");
+      await season.save();
+    },
+    note: (ctx, t, value) => (value ? "" : "끄면 이 학기에서 Alter를 쓸 수 없습니다(지금 이 대화도 포함)."),
+    refresh: "season",
+  },
+];
 
 /* ---------- 카탈로그 ---------- */
 
@@ -387,6 +526,7 @@ export const SETTINGS = [
   ...["evaluation", "syllabus", "enrollment"].flatMap((type) =>
     ["teacher", "student"].map((role) => seasonPermissionSetting(type, role))
   ),
+  ...SCHOOL_SETTINGS,
 ];
 
 export const getSetting = (id) => SETTINGS.find((s) => s.id === id) || null;

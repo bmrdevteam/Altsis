@@ -3,7 +3,7 @@
  * 일정 표시, 활동 공개·마감·응답 설정, 학기 권한을 화면과 같은 권한으로 바꾸는지 본다.
  */
 import mongoose from "mongoose";
-import { AltForm, Board, CalendarSetting, Registration, Season } from "../../../models/index.js";
+import { AltForm, Board, CalendarSetting, Registration, School, Season } from "../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { getTool } from "../registry.js";
 import {
@@ -53,6 +53,7 @@ const find = (user, input) => getTool("find_settings").handler(ctxOf(user), inpu
 
 beforeAll(async () => {
   await startEvalMongo();
+  await School(EVAL_ACADEMY).create({ _id: schoolId, schoolId: "S1", schoolName: "별무리" });
   season = await Season(EVAL_ACADEMY).create({
     school: schoolId,
     schoolId: "S1",
@@ -219,5 +220,51 @@ describe("카드 뒤에 바뀐 값", () => {
     const plan = await tool.propose(ctxOf(teacher), input);
     await CalendarSetting(EVAL_ACADEMY).updateOne({ user: teacher._id }, { referenceTime: "08:00" });
     await expect(tool.commit(ctxOf(teacher), input, { pin: plan.pin })).rejects.toThrow("카드를 만든 뒤");
+  });
+});
+
+describe("학교 관리", () => {
+  it("요청 말로 학교 설정을 고른다", () => {
+    expect(matchSettings("채팅 기능 꺼 줘")[0].id).toBe("school.chatEnabled");
+    expect(matchSettings("학생도 보드 만들 수 있게 보드 생성 권한 열어 줘")[0].id).toBe("school.boardCreation.student");
+    expect(matchSettings("활동 마감을 일정에 넣기 켜 줘")[0].id).toBe("school.boardNotify.formDeadlineCalendar");
+    expect(matchSettings("학기 종료일 바꿔 줘")[0].id).toBe("season.period.end");
+  });
+
+  it("학교 관리자가 아니면 학교 설정을 바꾸지 못한다", async () => {
+    const { plan } = await change(teacher, { setting: "school.chatEnabled", value: "끄기" });
+    expect(plan.error).toBe("FORBIDDEN");
+  });
+
+  it("관리자는 채팅을 끄고 학생 보드 만들기 권한을 연다", async () => {
+    const chat = await change(manager, { setting: "school.chatEnabled", value: "끄기" });
+    expect(chat.plan.summary).toBe("별무리의 학교 채팅 기능: 켜짐 → 꺼짐. 끄면 이 학교에서 채팅을 쓸 수 없습니다.");
+    await change(manager, { setting: "school.boardCreation.student", value: "켜기" });
+    const saved = await School(EVAL_ACADEMY).findById(schoolId).lean();
+    expect(saved.chatEnabled).toBe(false);
+    expect(saved.boardCreationPermission.student).toBe(true);
+    expect(saved.boardCreationPermission.teacher).toBe(false);
+  });
+
+  it("학기 종료일을 바꾸면 등록에도 같은 기간이 들어가고, 시작보다 앞서면 저장하지 않는다", async () => {
+    await change(manager, { setting: "season.period.start", value: "2026-10-19" });
+    const { plan } = await change(manager, { setting: "season.period.end", value: "2027-01-30" });
+    expect(plan.summary).toContain("학기 종료일: 없음 → 2027-01-30.");
+    const saved = await Season(EVAL_ACADEMY).findById(season._id).lean();
+    expect(saved.period).toEqual({ start: "2026-10-19", end: "2027-01-30" });
+    const reg = await Registration(EVAL_ACADEMY).findOne({ season: season._id }).lean();
+    expect(reg.period).toEqual({ start: "2026-10-19", end: "2027-01-30" });
+    await expect(change(manager, { setting: "season.period.end", value: "2026-01-01" })).rejects.toThrow(
+      "학기 시작일이 종료일보다 늦을 수 없습니다."
+    );
+  });
+
+  it("학기를 활성화하면 등록도 활성화되고, 비활성 카드는 무엇이 막히는지 적는다", async () => {
+    await change(manager, { setting: "season.activated", value: "활성" });
+    expect((await Season(EVAL_ACADEMY).findById(season._id).lean()).isActivated).toBe(true);
+    expect((await Registration(EVAL_ACADEMY).findOne({ season: season._id }).lean()).isActivated).toBe(true);
+    const tool = getTool("change_setting");
+    const plan = await tool.propose(ctxOf(manager), { setting: "season.activated", value: "비활성" });
+    expect(plan.summary).toContain("교사·학생이 이 학기를 쓰지 못합니다");
   });
 });
