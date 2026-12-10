@@ -1,0 +1,182 @@
+import { ReactElement, act } from "react";
+import { createRoot, Root } from "react-dom/client";
+import SkillSetupCard, { type SkillSetupCardProps } from "./SkillSetupCard";
+import type { TAlterSetup } from "./setupCard";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
+  true;
+
+let container: HTMLDivElement;
+let root: Root;
+
+const mount = (ui: ReactElement) => {
+  // eslint-disable-next-line testing-library/no-unnecessary-act -- react-dom/client root.render (Testing Library 아님)
+  act(() => {
+    root.render(ui);
+  });
+  return container.querySelector("[data-tone]") as HTMLElement;
+};
+
+const buttonByText = (el: HTMLElement, text: string) =>
+  Array.from(el.querySelectorAll("button")).find(
+    (b) => b.textContent === text
+  ) as HTMLButtonElement | undefined;
+
+const liveProps = (
+  over: Partial<Extract<SkillSetupCardProps, { readOnly?: false }>> = {}
+) => ({
+  title: "평가 초안",
+  intro: "평가 초안을 준비했어요.",
+  parts: ["항목 3", "학생 8"],
+  expanded: false,
+  onToggle: jest.fn(),
+  primaryLabel: "초안 작성",
+  onStart: jest.fn(),
+  canStart: true,
+  blockReason: null,
+  ...over,
+});
+
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe("SkillSetupCard (살아 있는 카드)", () => {
+  it("접힘: 요약과 「바꾸기」가 보이고 본문은 숨는다", () => {
+    const props = liveProps();
+    const card = mount(
+      <SkillSetupCard {...props}>
+        <div data-testid="dock">설정 본문</div>
+      </SkillSetupCard>
+    );
+    expect(card.getAttribute("aria-label")).toBe("평가 초안 설정");
+    expect(card.textContent).toContain("항목 3");
+    expect(card.textContent).not.toContain("설정 본문");
+    const toggle = buttonByText(card, "바꾸기")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const bodyId = toggle.getAttribute("aria-controls")!;
+    expect(container.querySelector(`[id="${bodyId}"]`)).not.toBeNull();
+    act(() => toggle.click());
+    expect(props.onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("펼침: 본문이 보이고 「접기」 aria-expanded=true", () => {
+    const card = mount(
+      <SkillSetupCard {...liveProps({ expanded: true })}>
+        <div>설정 본문</div>
+      </SkillSetupCard>
+    );
+    expect(card.textContent).toContain("설정 본문");
+    expect(buttonByText(card, "접기")?.getAttribute("aria-expanded")).toBe(
+      "true"
+    );
+  });
+
+  it("주 버튼을 누르면 onStart 1회", () => {
+    const props = liveProps();
+    const card = mount(<SkillSetupCard {...props} />);
+    act(() => buttonByText(card, "초안 작성")!.click());
+    expect(props.onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it("canStart=false 면 비활성이고 이유가 보인다", () => {
+    const props = liveProps({
+      canStart: false,
+      blockReason: "찾을 내용을 입력해 주세요.",
+    });
+    const card = mount(<SkillSetupCard {...props} />);
+    const primary = buttonByText(card, "초안 작성")!;
+    expect(primary.getAttribute("aria-disabled")).toBe("true");
+    const reasonId = primary.getAttribute("aria-describedby")!;
+    expect(container.querySelector(`[id="${reasonId}"]`)?.textContent).toBe(
+      "찾을 내용을 입력해 주세요."
+    );
+    act(() => primary.click());
+    expect(props.onStart).not.toHaveBeenCalled();
+  });
+
+  it("「그냥 질문할게요」는 onAskInstead가 있을 때만", () => {
+    const onAskInstead = jest.fn();
+    let card = mount(<SkillSetupCard {...liveProps()} />);
+    expect(buttonByText(card, "그냥 질문할게요")).toBeUndefined();
+    card = mount(<SkillSetupCard {...liveProps({ onAskInstead })} />);
+    act(() => buttonByText(card, "그냥 질문할게요")!.click());
+    expect(onAskInstead).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SkillSetupCard 스크롤", () => {
+  const original = Element.prototype.scrollIntoView;
+  let scrollSpy: jest.Mock;
+
+  beforeEach(() => {
+    scrollSpy = jest.fn();
+    Element.prototype.scrollIntoView = scrollSpy;
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original;
+  });
+
+  it("처음 나타날 때는 스크롤하지 않는다 (본문 자동 스크롤과 겹치지 않게)", () => {
+    mount(<SkillSetupCard {...liveProps()} />);
+    mount(<SkillSetupCard {...liveProps({ expanded: true })} />);
+    expect(scrollSpy).toHaveBeenCalledTimes(1);
+    expect(scrollSpy).toHaveBeenCalledWith({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  });
+
+  it("펼친 채로 나타나도 스크롤하지 않고, 접을 때도 하지 않는다", () => {
+    mount(<SkillSetupCard {...liveProps({ expanded: true })} />);
+    mount(<SkillSetupCard {...liveProps({ expanded: false })} />);
+    expect(scrollSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("SkillSetupCard (읽기 전용)", () => {
+  const setup: TAlterSetup = {
+    skill: "evaluation-draft",
+    prepKind: "evaluation",
+    title: "평가 초안",
+    parts: ["항목 3", "학생 8"],
+    options: [
+      { key: "targetFields", label: "작성 항목", value: "성취도, 총평" },
+      { key: "studentCount", label: "학생", value: "8" },
+    ],
+    guidelineIds: [],
+  };
+
+  it("버튼 없이 「이 설정으로 시작했어요」와 요약을 보여 준다", () => {
+    const card = mount(<SkillSetupCard readOnly setup={setup} />);
+    expect(card.dataset.status).toBe("done");
+    expect(card.getAttribute("role")).toBe("group");
+    expect(card.querySelector("button")).toBeNull();
+    expect(card.textContent).toContain("이 설정으로 시작했어요");
+    expect(card.textContent).toContain("학생 8");
+  });
+
+  it("options가 있으면 「자세히」 목록이 있다", () => {
+    const card = mount(<SkillSetupCard readOnly setup={setup} />);
+    expect(card.querySelector("details summary")?.textContent).toBe("자세히");
+    const terms = Array.from(card.querySelectorAll("dt")).map(
+      (d) => d.textContent
+    );
+    expect(terms).toEqual(["작성 항목", "학생"]);
+  });
+
+  it("options가 없으면 「자세히」도 없다", () => {
+    const card = mount(
+      <SkillSetupCard readOnly setup={{ ...setup, options: [] }} />
+    );
+    expect(card.querySelector("details")).toBeNull();
+  });
+});

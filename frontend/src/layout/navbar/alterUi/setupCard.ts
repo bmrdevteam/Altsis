@@ -1,0 +1,353 @@
+import { TAlterSkillId } from "contexts/alterContext";
+import type { PrepKind } from "./draftUi";
+import type { TSearchSeasonScope } from "./types";
+
+/**
+ * 설정 카드(대화 속 prep 카드)의 순수 로직.
+ * 서버 계약: POST /api/ai/alter 의 선택 필드 `setup` (docs/plans/2026-12-10-alter-agent-style-settings-cards.md §2.7)
+ */
+
+export type TAlterSetupOptionKey =
+  | "seasonScope"
+  | "writeMode"
+  | "docType"
+  | "formType"
+  | "scope"
+  | "fillEmptyOnly"
+  | "targetFields"
+  | "contextFields"
+  | "targetFieldCount"
+  | "studentCount"
+  | "guidelineCount"
+  | "learningCount";
+
+export type TAlterSetupOption = {
+  key: TAlterSetupOptionKey;
+  label: string;
+  value: string;
+};
+
+/** 사용자 메시지에 붙어 저장되는 설정 요약 (서버가 정리한 값과 같은 모양) */
+export type TAlterSetup = {
+  skill: string;
+  prepKind: string;
+  title: string;
+  parts: string[];
+  options: TAlterSetupOption[];
+  guidelineIds: string[];
+};
+
+type ActivePrepKind = NonNullable<PrepKind>;
+
+/** 서버 normalizeAlterSetup 과 같은 길이·개수 제한 */
+export const SETUP_LIMITS = {
+  title: 40,
+  part: 40,
+  parts: 8,
+  options: 12,
+  optionLabel: 30,
+  optionValue: 80,
+  guidelineIds: 30,
+} as const;
+
+export const SETUP_CARD_TITLE: Record<ActivePrepKind, string> = {
+  search: "검색 준비",
+  syllabus: "수업 계획 초안",
+  evaluation: "평가 초안",
+  archive: "기록 초안",
+  document: "문서 초안",
+  "document-review": "문서 점검",
+  "form-response": "응답 초안",
+  activity: "활동 초안",
+  form: "양식 초안",
+  "assessment-grade": "채점 초안",
+};
+
+/** prepKind ↔ 실행 skill (서버가 짝을 검사한다) */
+export const PREP_KIND_SKILL: Record<ActivePrepKind, TAlterSkillId> = {
+  search: "search",
+  syllabus: "syllabus-draft",
+  evaluation: "evaluation-draft",
+  archive: "archive-draft",
+  document: "document-draft",
+  "document-review": "document-review",
+  "form-response": "form-response-draft",
+  activity: "activity-draft",
+  form: "form-draft",
+  "assessment-grade": "assessment-grade",
+};
+
+/** 카드 머리 아래 인사말 (해요체) */
+export const setupCardIntro = (
+  prepKind: ActivePrepKind,
+  hasResult: boolean,
+  primaryLabel: string
+): string => {
+  if (hasResult) return "설정을 바꿔서 다시 해 볼까요?";
+  if (prepKind === "search") {
+    return "학기 범위를 확인하고, 찾을 내용을 입력해 주세요.";
+  }
+  return `${SETUP_CARD_TITLE[prepKind]}을 준비했어요. 설정이 맞으면 「${primaryLabel}」을 눌러 주세요.`;
+};
+
+/** 입력(요청문 또는 첨부)이 꼭 있어야 시작할 수 있는 prep인지 */
+export const prepRequiresInput = (
+  prepKind: PrepKind,
+  writeMode?: string
+): boolean => {
+  if (prepKind === "syllabus" || prepKind === "search") return true;
+  if (
+    prepKind === "document" ||
+    prepKind === "form-response" ||
+    prepKind === "activity" ||
+    prepKind === "form"
+  ) {
+    return writeMode === "create";
+  }
+  return false;
+};
+
+export type StartGateInput = {
+  /** null이면 질문(챗봇) 모드 */
+  prepKind: PrepKind;
+  /** 문서·응답·활동·양식의 작성 방식 (`create` | `refine`) */
+  writeMode?: string;
+  /** 입력창 글 또는 첨부가 있는지 */
+  hasInput: boolean;
+  isWorking: boolean;
+  isRefining: boolean;
+  attachUploading: boolean;
+  usageLimitExceeded: boolean;
+};
+
+/**
+ * 시작(보내기) 가능 여부. 입력창 보내기와 설정 카드 주 버튼이 같이 쓴다.
+ * 기존 AlterPanel의 `sendDisabled`/`sendActive` 삼항식과 같은 결과다(진리표 테스트로 고정).
+ */
+export const canStartPrep = ({
+  prepKind,
+  writeMode,
+  hasInput,
+  isWorking,
+  isRefining,
+  attachUploading,
+  usageLimitExceeded,
+}: StartGateInput): boolean => {
+  if (usageLimitExceeded || isRefining || isWorking || attachUploading) {
+    return false;
+  }
+  if (prepKind && !prepRequiresInput(prepKind, writeMode)) return true;
+  return hasInput;
+};
+
+/**
+ * 입력창 보내기(버튼·Enter)가 할 일.
+ * - send: 질문 모드의 보통 보내기
+ * - startPrep: 설정 카드의 결과가 아직 없을 때 → 카드 주 버튼과 같은 시작
+ * - askChat: 이 설정의 결과가 이미 있을 때 → 결과에 대한 질문(chat). 다시 작성은 카드 버튼으로만
+ * - none: 보낼 수 없음 (빈 입력 등)
+ */
+export type ComposerAction = "none" | "send" | "startPrep" | "askChat";
+
+export const composerAction = (
+  input: StartGateInput & { hasResult: boolean }
+): ComposerAction => {
+  const { hasResult, ...gate } = input;
+  const followUp = !!gate.prepKind && hasResult;
+  if (!canStartPrep(followUp ? { ...gate, prepKind: null } : gate)) {
+    return "none";
+  }
+  if (!gate.prepKind) return "send";
+  return followUp ? "askChat" : "startPrep";
+};
+
+/** 시작할 수 없을 때 카드에 보여 줄 이유. 시작할 수 있으면 null */
+export const startBlockReason = (input: StartGateInput): string | null => {
+  if (canStartPrep(input)) return null;
+  if (input.usageLimitExceeded) return "오늘 쓸 수 있는 Alt를 모두 썼어요.";
+  if (input.isWorking) return "지금 작업이 끝나면 시작할 수 있어요.";
+  if (input.isRefining) return "요청문을 다듬는 중이에요.";
+  if (input.attachUploading) return "첨부를 올리는 중이에요.";
+  if (input.prepKind === "search") return "찾을 내용을 입력해 주세요.";
+  return "입력창에 요청을 쓰거나 파일을 첨부해 주세요.";
+};
+
+const clip = (value: string, max: number) => {
+  const s = String(value ?? "").replace(/\s+/g, " ").trim();
+  return s.length <= max ? s : `${s.slice(0, Math.max(0, max - 1))}…`;
+};
+
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+
+const writeModeLabel = (mode?: string) =>
+  mode === "refine"
+    ? "다듬기"
+    : mode === "sameText"
+      ? "선택 학생 동일 문구"
+      : mode === "perStudent"
+        ? "학생별 차별 작성"
+        : "새 작성";
+
+/** 설정 카드에 기록할 화면 상태. 학생은 개수만 받는다(이름·id 없음). */
+export type SetupSnapshot = {
+  searchSeasonScope?: TSearchSeasonScope;
+  writeMode?: string;
+  docTypeLabel?: string;
+  formTypeLabel?: string;
+  targetLabels?: string[];
+  contextLabels?: string[];
+  /** 학생 범위: 미작성 행만 / 전체 */
+  scope?: "empty" | "all";
+  fillEmptyOnly?: boolean;
+  targetFieldCount?: number;
+  studentCount?: number;
+  guidelineIds?: string[];
+  learningIds?: string[];
+};
+
+const optionsFor = (
+  prepKind: ActivePrepKind,
+  s: SetupSnapshot
+): TAlterSetupOption[] => {
+  const out: TAlterSetupOption[] = [];
+  const add = (key: TAlterSetupOptionKey, label: string, value?: string) => {
+    if (value == null || value === "") return;
+    out.push({ key, label, value });
+  };
+  const guidelineCount = (s.guidelineIds || []).length;
+  const addGuidelines = () =>
+    guidelineCount > 0 && add("guidelineCount", "지침", String(guidelineCount));
+  const addLabels = () => {
+    add("targetFields", "작성 항목", (s.targetLabels || []).join(", "));
+    add("contextFields", "참고 항목", (s.contextLabels || []).join(", "));
+  };
+  const addScope = () =>
+    s.scope && add("scope", "범위", s.scope === "empty" ? "미작성 행만" : "전체");
+  const addStudents = () =>
+    s.studentCount != null && add("studentCount", "학생", String(s.studentCount));
+
+  switch (prepKind) {
+    case "search":
+      add(
+        "seasonScope",
+        "학기 범위",
+        s.searchSeasonScope === "activated" ? "활성 학기 전부" : "현재 학기"
+      );
+      break;
+    case "syllabus":
+      addGuidelines();
+      break;
+    case "evaluation":
+      addLabels();
+      addScope();
+      add(
+        "fillEmptyOnly",
+        "빈 칸만",
+        s.fillEmptyOnly ? "예" : "아니요 · 종합 재작성"
+      );
+      addStudents();
+      addGuidelines();
+      break;
+    case "archive":
+      addLabels();
+      add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
+      addScope();
+      add(
+        "fillEmptyOnly",
+        "빈 칸만",
+        s.fillEmptyOnly ? "예" : "아니요 · 덮어쓰기 가능"
+      );
+      addStudents();
+      addGuidelines();
+      break;
+    case "document":
+      add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
+      add("docType", "문서 종류", s.docTypeLabel);
+      addGuidelines();
+      break;
+    case "document-review": {
+      addGuidelines();
+      const learning = (s.learningIds || []).length;
+      if (learning > 0) add("learningCount", "학습정보", String(learning));
+      break;
+    }
+    case "form-response":
+      add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
+      if (s.targetFieldCount != null) {
+        add("targetFieldCount", "필드", String(s.targetFieldCount));
+      }
+      if (s.fillEmptyOnly) add("fillEmptyOnly", "빈 칸만", "예");
+      addGuidelines();
+      break;
+    case "activity":
+    case "form":
+      add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
+      add("formType", "양식 종류", s.formTypeLabel);
+      addGuidelines();
+      break;
+    case "assessment-grade":
+      addScope();
+      add(
+        "fillEmptyOnly",
+        "빈 칸만",
+        s.fillEmptyOnly ? "예" : "아니요 · 덮어쓰기"
+      );
+      addStudents();
+      break;
+    default:
+      break;
+  }
+  return out;
+};
+
+/**
+ * 요청 본문 `setup`을 만든다. 서버와 같은 길이로 미리 자르므로 화면 값과 저장값이 같다.
+ * skill과 prepKind가 짝이 맞지 않으면 null (서버도 버린다).
+ */
+export const buildSetupPayload = ({
+  skill,
+  prepKind,
+  parts,
+  snapshot,
+}: {
+  skill: TAlterSkillId;
+  prepKind: PrepKind;
+  parts: string[];
+  snapshot: SetupSnapshot;
+}): TAlterSetup | null => {
+  if (!prepKind || PREP_KIND_SKILL[prepKind] !== skill) return null;
+  const ids = [...(snapshot.guidelineIds || []), ...(snapshot.learningIds || [])];
+  return {
+    skill,
+    prepKind,
+    title: clip(SETUP_CARD_TITLE[prepKind], SETUP_LIMITS.title),
+    parts: parts
+      .map((p) => clip(p, SETUP_LIMITS.part))
+      .filter(Boolean)
+      .slice(0, SETUP_LIMITS.parts),
+    options: optionsFor(prepKind, snapshot)
+      .slice(0, SETUP_LIMITS.options)
+      .map((o) => ({
+        key: o.key,
+        label: clip(o.label, SETUP_LIMITS.optionLabel),
+        value: clip(o.value, SETUP_LIMITS.optionValue),
+      })),
+    guidelineIds: Array.from(new Set(ids))
+      .filter((id) => OBJECT_ID_RE.test(id))
+      .slice(0, SETUP_LIMITS.guidelineIds),
+  };
+};
+
+/**
+ * 서버 응답의 `setup`을 화면 값에 반영할 값으로 바꾼다.
+ * 응답에 필드가 없으면(이전 서버) 화면 값을 그대로 두고, null이면 카드를 지운다.
+ */
+export const resolveServerSetup = (
+  response: { setup?: TAlterSetup | null } | null | undefined,
+  clientValue: TAlterSetup | null
+): TAlterSetup | null => {
+  if (!response || !("setup" in response) || response.setup === undefined) {
+    return clientValue;
+  }
+  return response.setup ?? null;
+};
