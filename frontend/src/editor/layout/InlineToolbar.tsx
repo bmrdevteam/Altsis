@@ -1,6 +1,9 @@
 import React, { useLayoutEffect, useRef, useState, useEffect } from "react";
 import Svg from "../../assets/svg/Svg";
+import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
+import BlockAddMenu from "./BlockAddMenu";
+import BlockDragHandle from "./BlockDragHandle";
 
 const InlineToolbar = () => {
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
@@ -9,6 +12,13 @@ const InlineToolbar = () => {
     return s.blocks.find((b) => b.id === s.selectedBlockId) ?? null;
   });
   const blocks = useEditorStore((s) => s.blocks);
+  // Index is a dependency of the position effect: moving a block up/down
+  // keeps blocks.length the same but changes where the toolbar belongs.
+  const selectedIndex = useEditorStore((s) =>
+    s.selectedBlockId
+      ? s.blocks.findIndex((b) => b.id === s.selectedBlockId)
+      : -1
+  );
   const mode = useEditorStore((s) => s.mode);
   const isModalOpen = useEditorStore((s) => s.isModalOpen);
   const moveBlock = useEditorStore((s) => s.moveBlock);
@@ -82,7 +92,7 @@ const InlineToolbar = () => {
       }
       resizeObserver.disconnect();
     };
-  }, [selectedBlockId, mode, blocks.length]);
+  }, [selectedBlockId, selectedIndex, mode, blocks.length]);
 
   if (!visible || !selectedBlock || !selectedBlockId || isModalOpen) return null;
 
@@ -127,6 +137,20 @@ const InlineToolbar = () => {
 
   return (
     <div ref={toolbarRef} style={toolbarStyle}>
+      <BlockDragHandle blockId={selectedBlockId} />
+      <BlockAddMenu
+        insertIndex={blockIndex + 1}
+        variant="icon"
+        className={style.add_menu_toolbar}
+      />
+      <div
+        style={{
+          width: "16px",
+          height: "1px",
+          backgroundColor: "var(--accent-5)",
+          margin: "2px 0",
+        }}
+      />
       {/* Rich text formatting for paragraph blocks */}
       {selectedBlock.type === "paragraph" && (
         <>

@@ -231,6 +231,10 @@ export interface EditorState {
   selectedCellPosition: CellPosition | null;
   selectedCellRange: CellRange | null;
   isDraggingCells: boolean;
+  /** Block being dragged by its handle, if any */
+  draggingBlockId: string | null;
+  /** Where the dragged block would land if dropped now */
+  dropTarget: { blockId: string; position: "before" | "after" } | null;
 
   // Undo/Redo
   history: string[];
@@ -250,6 +254,14 @@ export interface EditorState {
   savedFingerprint: string;
   /** True when title/blocks differ from last save */
   isDirty: boolean;
+  /**
+   * Bumped whenever blocks are replaced from outside the user's typing
+   * (undo/redo, load, Alter draft). Editable components resync their DOM
+   * on change even while focused.
+   */
+  externalRevision: number;
+  /** When this session last saved successfully (ms epoch); null if not yet */
+  lastSavedAt: number | null;
   /** Non-blocking editor feedback */
   toast: { message: string; type: "success" | "error" } | null;
 }
@@ -295,6 +307,13 @@ export interface EditorActions {
   }) => void;
   removeBlock: (blockId: string) => void;
   moveBlock: (fromIndex: number, toIndex: number) => void;
+  startBlockDrag: (blockId: string) => void;
+  setDropTarget: (
+    target: { blockId: string; position: "before" | "after" } | null
+  ) => void;
+  /** Move the dragged block to dropTarget (if any) and end the drag. */
+  dropDraggedBlock: () => void;
+  endBlockDrag: () => void;
   duplicateBlock: (blockId: string) => void;
   updateBlockData: (blockId: string, data: Partial<BlockData>) => void;
 

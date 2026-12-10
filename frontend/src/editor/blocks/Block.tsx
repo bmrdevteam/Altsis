@@ -8,6 +8,9 @@ import DataTableBlock from "./dataTable/DataTableBlock";
 import TimeTableBlock from "./timeTable/TimeTableBlock";
 import DividerBlock from "./DividerBlock";
 import ImageBlock from "./ImageBlock";
+import BlockAddMenu from "../layout/BlockAddMenu";
+import BlockDragHandle from "../layout/BlockDragHandle";
+import { BLOCK_DRAG_TYPE, dropPositionFor } from "../functions/blockDrag";
 
 type Props = { blockId: string; index: number };
 
@@ -15,6 +18,15 @@ const Block = (props: Props) => {
   const block = useEditorStore((s) => s.blocks[props.index]);
   const selectBlock = useEditorStore((s) => s.selectBlock);
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
+  const mode = useEditorStore((s) => s.mode);
+  const isDragging = useEditorStore(
+    (s) => s.draggingBlockId !== null && s.draggingBlockId === block?.id
+  );
+  const dropPosition = useEditorStore((s) =>
+    s.dropTarget && s.dropTarget.blockId === block?.id
+      ? s.dropTarget.position
+      : null
+  );
 
   if (!block) return null;
 
@@ -40,6 +52,40 @@ const Block = (props: Props) => {
   };
 
   const wrapperWidth = (block.data as any)?.width ?? 100;
+  const sideBySide = Number(wrapperWidth) < 100;
+
+  const isBlockDrag = (e: React.DragEvent) =>
+    e.dataTransfer.types.includes(BLOCK_DRAG_TYPE);
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!isBlockDrag(e)) return;
+    e.preventDefault(); // allow the drop (and no text insertion)
+    e.dataTransfer.dropEffect = "move";
+    const store = useEditorStore.getState();
+    if (store.draggingBlockId === block.id) {
+      store.setDropTarget(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    store.setDropTarget({
+      blockId: block.id,
+      position: dropPositionFor(rect, e.clientX, e.clientY, sideBySide),
+    });
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!isBlockDrag(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    useEditorStore.getState().dropDraggedBlock();
+  };
+
+  const dropClass =
+    dropPosition === null
+      ? ""
+      : `${style.drop_indicator} ${style[`drop_${dropPosition}`]} ${
+          sideBySide ? style.drop_side : ""
+        }`;
 
   // For image blocks, calculate margin based on alignment
   const getWrapperMargin = () => {
@@ -53,13 +99,27 @@ const Block = (props: Props) => {
   return (
     <div
       id={block.id}
-      className={`${style.block_wrapper} ${isSelected ? style.selected : ""}`}
+      className={`${style.block_wrapper} ${isSelected ? style.selected : ""} ${
+        isDragging ? style.dragging : ""
+      } ${dropClass}`}
       onClick={(e) => {
         e.stopPropagation();
         selectBlock(block.id);
       }}
       style={{ width: `${wrapperWidth}%`, margin: getWrapperMargin() }}
+      onDragOver={mode === "edit" ? handleDragOver : undefined}
+      onDrop={mode === "edit" ? handleDrop : undefined}
     >
+      {mode === "edit" && !isSelected && (
+        <div
+          className={`${style.block_gutter} ${
+            sideBySide ? style.gutter_inside : ""
+          }`}
+        >
+          <BlockAddMenu insertIndex={props.index + 1} variant="icon" />
+          <BlockDragHandle blockId={block.id} />
+        </div>
+      )}
       {blockContent()}
     </div>
   );
