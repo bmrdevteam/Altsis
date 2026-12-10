@@ -177,3 +177,34 @@
     padding: 16px 4px;
     text-align: center;
 }
+
+/* ─── 새 디자인 스타일(베타): 문서 ───
+ * 화면에서만 도구 줄을 카드로, 문서를 종이처럼 가운데 흰 카드로 띄운다.
+ * 인쇄 모양은 바꾸지 않는다. */
+@media screen {
+  :global(:root[data-style="modern"]) .section {
+    & > .search {
+      margin-bottom: 20px;
+      padding: 8px 12px;
+      border: var(--border-default);
+      border-radius: var(--card-radius);
+      background: var(--card-bg);
+    }
+
+    .paper {
+      max-width: 900px;
+      margin: 0 auto 24px;
+      padding: 40px 48px;
+      border: var(--border-default);
+      border-radius: var(--card-radius);
+      /* 문서 본문(editor_parser_container)이 밝은 종이 색을 쓰므로
+         어두운 테마에서도 종이는 흰색으로 둔다 */
+      background: rgb(255, 255, 255);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+
+      @media (max-width: 768px) {
+        padding: 20px 16px;
+      }
+    }
+  }
+}

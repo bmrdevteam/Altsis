@@ -104,3 +104,80 @@
     border-radius: 0;
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 칸 대신 띠 안의 한 줄 정보 ─── */
+:global(:root[data-style="modern"]) {
+  .meta_grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 0;
+    margin-bottom: 0;
+  }
+
+  .meta_item {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 14px 0 0;
+    margin-right: 14px;
+    border: none;
+    border-right: 1px solid var(--hero-cell);
+    border-radius: 0;
+  }
+
+  .meta_item_status {
+    align-items: center;
+    padding-right: 0;
+    margin-right: 0;
+    border-right: none;
+
+    &:hover {
+      background: none;
+    }
+  }
+
+  .meta_label {
+    font-size: 12px;
+    color: var(--hero-subtext);
+  }
+
+  .meta_value {
+    font-size: 14px;
+    color: var(--hero-text);
+  }
+
+  .meta_item_status .meta_label {
+    display: none;
+  }
+
+  .status_badge {
+    padding: 3px 10px;
+    font-size: 12px;
+    color: var(--hero-text);
+    background: var(--hero-cell);
+
+    &::before {
+      background-color: currentColor;
+    }
+  }
+
+  .status_success::before {
+    background-color: #6ee7b7;
+  }
+
+  .status_warning::before {
+    background-color: #fcd34d;
+  }
+
+  .status_error::before {
+    background-color: #fca5a5;
+  }
+
+  @media (max-width: 768px) {
+    .meta_grid {
+      display: flex;
+    }
+  }
+}

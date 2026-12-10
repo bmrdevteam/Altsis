@@ -3,6 +3,7 @@
  * @namespace APIs.AltSheetRowAPI
  * @see TAltSheetRow in {@link Models.AltSheetRow}
  */
+import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { AltForm, AltFormDupCounter, AltSheet, AltSheetRow, Board, User, School } from "../models/index.js";
@@ -59,6 +60,13 @@ import {
   sendApprovalCancelNotifications,
 } from "../services/approvalActionNotify.js";
 import { validateBulkApproveRequest } from "../utils/bulkApproveGuard.js";
+import {
+  APPROVAL_LIST_MAX_LIMIT,
+  approvalListDataFieldIds,
+  buildApprovalListPage,
+  hasFieldFilters,
+  parseApprovalListQuery,
+} from "../utils/sheetApprovalList.js";
 import { authorizeSheetRowFieldUpdate } from "../utils/sheetRowUpdate.js";
 import {
   FIELD_REQUIRED,
@@ -1176,70 +1184,110 @@ export const create = async (req, res) => {
 };
 
 /**
+ * 시트 행 목록 조회의 공통 권한 판정.
+ * @returns {Promise<{ error?: { status: number, message: string }, form?, query?, viewAll?: boolean, viewerRole?: string }>}
+ */
+const resolveSheetRowListAccess = async (req) => {
+  if (!("form" in req.query)) {
+    return { error: { status: 400, message: FIELD_REQUIRED("form") } };
+  }
+  if (!mongoose.Types.ObjectId.isValid(String(req.query.form))) {
+    return { error: { status: 404, message: __NOT_FOUND("form") } };
+  }
+
+  const form = await AltForm(req.user.academyId).findById(req.query.form).lean();
+  if (!form || !form.isActive) {
+    return { error: { status: 404, message: __NOT_FOUND("form") } };
+  }
+
+  const board = await Board(req.user.academyId).findById(form.board);
+  if (!board) {
+    return { error: { status: 404, message: __NOT_FOUND("board") } };
+  }
+
+  const schoolRole = await getUserRoleInSeason(
+    req.user.academyId,
+    board.schoolId,
+    req.user,
+    isSeasonScopedBoard(board) ? board.season : null
+  );
+  const role = getAltBoardRole(board, req.user, schoolRole);
+  const viewAll = canViewAllRows(form, board, req.user, schoolRole);
+  const member = isFormMember(form, board, req.user, schoolRole);
+  const viewerRole =
+    getFormViewerRole(form, board, req.user, schoolRole) || "respondent";
+
+  // 승인 필드가 있는 경우, 승인자도 접근 허용
+  const accessOr = buildApprovalAccessOr(form, req.user.userId);
+
+  if (!member && !role && accessOr.length === 0) {
+    return { error: { status: 403, message: PERMISSION_DENIED } };
+  }
+
+  const query = { form: form._id, ...submittedSheetRowFilter() };
+
+  if (viewAll) {
+    // 기록 전체
+  } else if (member || role === "respondent") {
+    if (form.settings?.shareResponses) {
+      // shareResponses 켜짐: 전체 행 열람 가능
+    } else if (accessOr.length > 0) {
+      query.$or = [{ _respondent: req.user._id }, ...accessOr];
+    } else {
+      query._respondent = req.user._id;
+    }
+  } else if (accessOr.length > 0) {
+    // 역할 없지만 승인자·회람자로 지정된 행만
+    if (accessOr.length === 1) {
+      Object.assign(query, accessOr[0]);
+    } else {
+      query.$or = accessOr;
+    }
+  } else {
+    return { error: { status: 403, message: PERMISSION_DENIED } };
+  }
+
+  return { form, query, viewAll, viewerRole };
+};
+
+/** 보는 사람에게 보이는 칸만 남긴다 (전체 열람자는 그대로). */
+const filterRowsForViewer = (rows, { form, viewAll, viewerRole }) => {
+  if (viewAll) return rows;
+  for (const row of rows) {
+    row.data = filterSheetRowDataForViewer(form, row.data, {
+      role: viewerRole,
+      canSeeFull: false,
+    });
+  }
+  return rows;
+};
+
+/** `ids=a,b,c` → 유효한 ObjectId 목록 (최대 200개) */
+const parseRowIdsParam = (raw) =>
+  String(raw || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => mongoose.Types.ObjectId.isValid(id))
+    .slice(0, APPROVAL_LIST_MAX_LIMIT);
+
+/**
  * @memberof APIs.AltSheetRowAPI
  * @function RAltSheetRows API
  * @description Sheet 행 조회 (교사: 전체, 학생: 본인만)
- * @version 1.0.0
+ * `ids=a,b,c`를 주면 그 행만 돌려준다 (권한 범위 안에서).
+ * @version 1.1.0
  */
 export const find = async (req, res) => {
   try {
-    if (!("form" in req.query)) {
-      return res.status(400).send({ message: FIELD_REQUIRED("form") });
+    const access = await resolveSheetRowListAccess(req);
+    if (access.error) {
+      return res.status(access.error.status).send({ message: access.error.message });
     }
 
-    const form = await AltForm(req.user.academyId).findById(req.query.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
-
-    const schoolRole = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user,
-      isSeasonScopedBoard(board) ? board.season : null
-    );
-    const role = getAltBoardRole(board, req.user, schoolRole);
-    const viewAll = canViewAllRows(form, board, req.user, schoolRole);
-    const member = isFormMember(form, board, req.user, schoolRole);
-    const viewerRole =
-      getFormViewerRole(form, board, req.user, schoolRole) || "respondent";
-
-    // 승인 필드가 있는 경우, 승인자도 접근 허용
-    const accessOr = buildApprovalAccessOr(form, req.user.userId);
-
-    if (!member && !role && accessOr.length === 0) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-
-    let query = { form: form._id, ...submittedSheetRowFilter() };
-
-    if (viewAll) {
-      // 기록 전체
-    } else if (member || role === "respondent") {
-      if (form.settings?.shareResponses) {
-        // shareResponses 켜짐: 전체 행 열람 가능
-      } else if (accessOr.length > 0) {
-        query.$or = [
-          { _respondent: req.user._id },
-          ...accessOr,
-        ];
-      } else {
-        query._respondent = req.user._id;
-      }
-    } else if (accessOr.length > 0) {
-      // 역할 없지만 승인자·회람자로 지정된 행만
-      if (accessOr.length === 1) {
-        Object.assign(query, accessOr[0]);
-      } else {
-        query.$or = accessOr;
-      }
-    } else {
-      return res.status(403).send({ message: PERMISSION_DENIED });
+    const query = { ...access.query };
+    if ("ids" in req.query) {
+      // 결재 보기: 인쇄·상세용으로 고른 행만 전체 내용으로 가져온다
+      query._id = { $in: parseRowIdsParam(req.query.ids) };
     }
 
     const rows = await AltSheetRow(req.user.academyId)
@@ -1247,17 +1295,64 @@ export const find = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    // respondent/승인자에게는 보이는 필드만 필터링
-    if (!viewAll) {
-      for (const row of rows) {
-        row.data = filterSheetRowDataForViewer(form, row.data, {
-          role: viewerRole,
-          canSeeFull: false,
-        });
-      }
-    }
+    return res.status(200).send({ rows: filterRowsForViewer(rows, access) });
+  } catch (err) {
+    logger.error(err.message);
+    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  }
+};
 
-    return res.status(200).send({ rows });
+/**
+ * @memberof APIs.AltSheetRowAPI
+ * @function RAltSheetRowApprovalList API
+ * @description 결재 보기 목록 한 쪽. 상태 칩 개수·검색·항목 필터·정렬을 서버에서 계산하고,
+ * 목록에 필요한 칸(결재·제목·파일)만 담아 보낸다. 본문은 `GET /?form&ids=` 로 따로 받는다.
+ * @param {string} req.query.form
+ * @param {string} [req.query.inbox] - mine|pending|approved|rejected|mineSubmitted|all
+ * @param {string} [req.query.sort] - submittedDesc|waitingDesc|stepAsc
+ * @param {number} [req.query.skip]
+ * @param {number} [req.query.limit] - 1~200, 기본 50
+ * @param {string} [req.query.q] - 키워드
+ * @param {string} [req.query.textFilters] - JSON { [fieldId]: string }
+ * @param {string} [req.query.dateFilters] - JSON { [fieldId]: { from, to } }
+ * @returns {{ rows, total, counts, stats }}
+ */
+export const findApprovalList = async (req, res) => {
+  try {
+    const access = await resolveSheetRowListAccess(req);
+    if (access.error) {
+      return res.status(access.error.status).send({ message: access.error.message });
+    }
+    const opts = parseApprovalListQuery(req.query);
+    const fields = access.form.fields || [];
+    const needsFullData = !!opts.q.trim() || hasFieldFilters(opts.textFilters, opts.dateFilters);
+
+    // 검색이 없으면 목록에 쓰는 칸만 DB에서 꺼낸다 (기안문 본문 등 제외)
+    const projection = needsFullData
+      ? undefined
+      : {
+          _respondent: 1,
+          _respondentId: 1,
+          _respondentName: 1,
+          _submittedAt: 1,
+          createdAt: 1,
+          isDraft: 1,
+          ...Object.fromEntries(
+            approvalListDataFieldIds(fields).map((id) => [`data.${id}`, 1])
+          ),
+        };
+
+    const rows = await AltSheetRow(req.user.academyId)
+      .find(access.query, projection)
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const page = buildApprovalListPage(filterRowsForViewer(rows, access), fields, {
+      ...opts,
+      userId: req.user.userId,
+      userOid: req.user._id,
+    });
+    return res.status(200).send(page);
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });

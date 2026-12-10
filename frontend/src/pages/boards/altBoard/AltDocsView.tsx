@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "contexts/authContext";
+import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { isSchoolManager } from "utils/schoolManager";
 
@@ -16,6 +17,9 @@ import DocsListFilterBar, {
   TDocsViewCounts,
   TDocsViewFilter,
 } from "./DocsListFilterBar";
+import DocsSidebar from "./DocsSidebar";
+import { formatDate, formatPermissionRead } from "./docsFormat";
+import splitStyle from "./docsSplit.module.scss";
 import { TBoard, TBoardContentViewMode } from "types/board";
 import { TPost } from "types/post";
 
@@ -35,33 +39,25 @@ type DocsPanel =
       importedTitle?: string;
     };
 
-const formatPermissionRead = (post: TPost): string => {
-  if (post.permissionRead?.users && post.permissionRead.users.length > 0) {
-    return `지정(${post.permissionRead.users.length}명)`;
-  }
-  if (post.targetAudience) {
-    switch (post.targetAudience.type) {
-      case "manager":
-        return "관리자";
-      case "teacher":
-        return "교사";
-      case "student":
-        return "학생";
-      case "custom":
-        return "지정";
-      default:
-        return "전체";
-    }
-  }
-  return "전체";
+/** 목록과 본문을 나란히 둘 만큼 화면이 넓은지 (좁으면 지금처럼 하나씩) */
+const SPLIT_MIN_WIDTH = 1100;
+
+const useWideEnough = () => {
+  const [wide, setWide] = useState(
+    () => typeof window !== "undefined" && window.innerWidth >= SPLIT_MIN_WIDTH
+  );
+  useEffect(() => {
+    const onResize = () => setWide(window.innerWidth >= SPLIT_MIN_WIDTH);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return wide;
 };
 
-const formatDate = (dateStr: string) =>
-  new Date(dateStr).toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
+const LIST_COLLAPSED_KEY = "docsListCollapsed";
+
+const LEAVE_COMPOSE_MESSAGE =
+  "저장하지 않은 내용은 사라집니다. 이 문서를 나갈까요?";
 
 const AltDocsView = ({ board, onPostsChanged }: Props) => {
   const { currentUser } = useAuth();
@@ -82,6 +78,20 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
 
   const contentViewMode: TBoardContentViewMode =
     board.contentViewMode || "table";
+
+  const isModernStyle = useTheme().designStyle === "modern";
+  const wideEnough = useWideEnough();
+  const [listCollapsed, setListCollapsed] = useState(
+    () => localStorage.getItem(LIST_COLLAPSED_KEY) === "1"
+  );
+  const toggleListCollapsed = () => {
+    setListCollapsed((prev) => {
+      localStorage.setItem(LIST_COLLAPSED_KEY, prev ? "0" : "1");
+      return !prev;
+    });
+  };
+  // 새 디자인: 왼쪽 목록을 남겨 두고 오른쪽에서 읽기·쓰기 (블로그 보기는 그대로)
+  const splitMode = isModernStyle && wideEnough && contentViewMode !== "blog";
 
   const isManager = isSchoolManager(
     currentUser,
@@ -106,8 +116,9 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
     return post.author === currentUser?._id;
   };
 
-  const loadPosts = async () => {
-    setIsLoading(true);
+  /** silent: 나란히 보기에서 목록만 조용히 새로 고칠 때 (화면을 비우지 않음) */
+  const loadPosts = async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const needsContent = contentViewMode === "blog";
       const { posts: loadedPosts } = await PostAPI.RPosts({
@@ -195,7 +206,7 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
   const handleDuplicate = async (postId: string) => {
     try {
       await PostAPI.DuplicatePost({ params: { _id: postId } });
-      loadPosts();
+      loadPosts(splitMode);
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -261,6 +272,136 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
     reader.readAsText(file);
     e.target.value = "";
   };
+
+  const leaveComposeOk = () =>
+    panel.kind !== "compose" || window.confirm(LEAVE_COMPOSE_MESSAGE);
+
+  if (splitMode) {
+    if (isLoading) return null;
+    const selectedId =
+      panel.kind === "view" || panel.kind === "compose"
+        ? panel.postId
+        : undefined;
+    const openPost = (post: TPost) => {
+      if (panel.kind === "view" && panel.postId === post._id) return;
+      if (!leaveComposeOk()) return;
+      // 문서를 열면 읽음 처리되므로 목록의 안 읽음 표시도 바로 지운다
+      setPosts((prev) =>
+        prev.map((p) => (p._id === post._id ? { ...p, isUnread: false } : p))
+      );
+      setPanel({ kind: "view", postId: post._id });
+      onPostsChanged?.();
+    };
+    const startNew = () => {
+      if (!leaveComposeOk()) return;
+      setPanel({ kind: "compose" });
+    };
+    const importMarkdown = () => {
+      if (!leaveComposeOk()) return;
+      mdFileInputRef.current?.click();
+    };
+    const refreshList = () => {
+      loadPosts(true);
+    };
+
+    let paneContent: React.ReactNode;
+    if (panel.kind === "view") {
+      paneContent = (
+        <PostPid
+          key={panel.postId}
+          embedded
+          variant="split"
+          boardId={board._id}
+          postId={panel.postId}
+          onBack={() => {
+            setPanel({ kind: "list" });
+            refreshList();
+          }}
+          onEdit={(id) => setPanel({ kind: "compose", postId: id })}
+          onChanged={refreshList}
+          onDuplicate={
+            canWrite()
+              ? (id) => {
+                  handleDuplicate(id);
+                }
+              : undefined
+          }
+        />
+      );
+    } else if (panel.kind === "compose") {
+      const editingId = panel.postId;
+      paneContent = (
+        <PostCreate
+          key={panel.postId || `new-${panel.importedTitle || ""}`}
+          embedded
+          variant="split"
+          boardId={board._id}
+          postId={panel.postId}
+          importedMarkdown={panel.importedMarkdown}
+          importedTitle={panel.importedTitle}
+          onBack={() => {
+            setPanel(
+              editingId ? { kind: "view", postId: editingId } : { kind: "list" }
+            );
+            refreshList();
+          }}
+          onSaved={(id) => {
+            setPanel({ kind: "view", postId: id });
+            refreshList();
+          }}
+          onCreated={(id) => {
+            setPanel({ kind: "compose", postId: id });
+            refreshList();
+          }}
+        />
+      );
+    } else {
+      paneContent = (
+        <div className={splitStyle.placeholder}>
+          <span className={splitStyle.placeholderIcon} aria-hidden>
+            <Svg type="description" width="22px" height="22px" />
+          </span>
+          <strong>
+            {posts.length > 0
+              ? "왼쪽에서 문서를 고르세요"
+              : "아직 작성된 문서가 없습니다"}
+          </strong>
+          {canWrite() && <span>새 문서는 왼쪽 위 ‘새 문서’로 만들어요.</span>}
+        </div>
+      );
+    }
+
+    return (
+      <div className={splitStyle.split}>
+        <DocsSidebar
+          posts={displayPosts}
+          totalCount={posts.length}
+          keyword={docKeyword}
+          onKeywordChange={setDocKeyword}
+          filter={docsFilter}
+          onFilterChange={setDocsFilter}
+          counts={docsCounts}
+          selectedId={selectedId}
+          editing={panel.kind === "compose" && !!panel.postId}
+          composingNew={panel.kind === "compose" && !panel.postId}
+          canWrite={canWrite()}
+          onNew={startNew}
+          onImportMarkdown={importMarkdown}
+          onSelect={openPost}
+          collapsed={listCollapsed}
+          onToggleCollapsed={toggleListCollapsed}
+        />
+        <input
+          ref={mdFileInputRef}
+          type="file"
+          accept=".md,.markdown,.txt"
+          style={{ display: "none" }}
+          onChange={handleImportMarkdown}
+        />
+        <section className={splitStyle.pane}>{paneContent}</section>
+      </div>
+    );
+  }
 
   if (panel.kind === "view") {
     return (

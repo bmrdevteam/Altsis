@@ -38,3 +38,22 @@
     border: 1px solid #ccc;
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 머리 띠 안의 작은 표지 ─── */
+:global(:root[data-style="modern"]) {
+  .cover_container {
+    width: 76px;
+    border: 2px solid var(--hero-cell);
+    border-radius: 16px;
+
+    @media (max-width: 768px) {
+      width: 56px;
+      border-radius: 12px;
+    }
+  }
+
+  .cover_initials {
+    font-size: 18px;
+    font-weight: 800;
+  }
+}

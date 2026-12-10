@@ -19,6 +19,11 @@ describe("normalizeDocumentDraftContent", () => {
     expect(normalizeDocumentDraftContent(raw)).toBe(raw);
   });
 
+  test("leaves auto-height html-app fences alone", () => {
+    const raw = "```html-app:auto\n<div>a</div>\n```";
+    expect(normalizeDocumentDraftContent(raw)).toBe(raw);
+  });
+
   test("does not split canvas JSON at doctype inside the html field", () => {
     const json =
       '{"v":1,"html":"<!DOCTYPE html><html><body><h1>타이머</h1></body></html>","css":"","javascript":"","title":"HTML로 만든 타이머 화면"}';

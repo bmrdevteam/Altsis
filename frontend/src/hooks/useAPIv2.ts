@@ -67,7 +67,7 @@ import {
   TSurveyAnswer,
 } from "types/survey";
 import { TAltForm, TAltFormFavorite, TAltFormField, TAltFormSettings } from "types/altForm";
-import { TAltSheet, TAltSheetRow } from "types/altSheet";
+import { TAltSheet, TAltSheetRow, TApprovalListPage } from "types/altSheet";
 import { TAIChatSession, TAIChatMessage, TFormAiChatSummary } from "types/aiChat";
 
 function QUERY_BUILDER(params?: object) {
@@ -3643,11 +3643,13 @@ export default function useAPIv2() {
    * @auth user
    */
   async function RThemeSettings() {
-    const { selectedTheme, colors } = await database.R({
+    const { selectedTheme, colors, designStyle } = await database.R({
       location: "theme-settings/settings",
     });
     return {
       selectedTheme: selectedTheme as string,
+      /** 고른 적 없으면 undefined */
+      designStyle: designStyle as string | undefined,
       colors: colors as {
         primaryColor: string;
         backgroundColor: string;
@@ -3669,6 +3671,7 @@ export default function useAPIv2() {
   async function UThemeSettings(props: {
     data: {
       selectedTheme?: string;
+      designStyle?: "classic" | "modern";
       colors?: Partial<{
         primaryColor: string;
         backgroundColor: string;
@@ -5849,11 +5852,33 @@ export default function useAPIv2() {
     };
   }
 
-  async function RAltSheetRows(props: { query: { form: string } }) {
+  /** ids를 주면 그 행만 (본문 포함) 돌려준다 */
+  async function RAltSheetRows(props: {
+    query: { form: string; ids?: string };
+  }) {
     const { rows } = await database.R({
       location: "alt-sheet-rows" + QUERY_BUILDER(props.query),
     });
     return { rows: rows as TAltSheetRow[] };
+  }
+
+  /** 결재 보기 목록 한 쪽 (서버에서 칩 집계·검색·정렬·쪽 나누기) */
+  async function RAltSheetRowApprovalList(props: {
+    query: {
+      form: string;
+      inbox: string;
+      sort: string;
+      skip: number;
+      limit: number;
+      q?: string;
+      textFilters?: string;
+      dateFilters?: string;
+    };
+  }): Promise<TApprovalListPage> {
+    const res = await database.R({
+      location: "alt-sheet-rows/approval-list" + QUERY_BUILDER(props.query),
+    });
+    return res as TApprovalListPage;
   }
 
   async function RAltSheetRowMy(props: { query: { form: string } }) {
@@ -6598,6 +6623,7 @@ export default function useAPIv2() {
       RAltSheetRowAvailableOptions,
       CAltSheetRowImportCsv,
       RAltSheetRowPendingApprovals,
+      RAltSheetRowApprovalList,
       RAltSheetRowSchoolTodos,
     },
     SiteAPI: {

@@ -10,6 +10,7 @@ import defaultProfilePic from "assets/img/default_profile.png";
 
 import { validate } from "functions/functions";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import MyCourses from "./MyCourses";
 
 const EmailEditPopup = (props: {
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
@@ -240,6 +241,8 @@ const UserSettings = () => {
             수정
           </Button>
         </div>
+
+        <MyCourses />
       </div>
       {emailEditPopupActive && (
         <EmailEditPopup setPopupActive={setEmailEditPopupActive} />

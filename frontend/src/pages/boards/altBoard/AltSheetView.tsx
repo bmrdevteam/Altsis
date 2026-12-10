@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltForm, TAltFormField, TAssessmentData } from "types/altForm";
-import { TAltSheetRow } from "types/altSheet";
+import { TAltSheetRow, TApprovalListStats } from "types/altSheet";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
 import useOutsideClick from "hooks/useOutsideClick";
@@ -326,26 +326,24 @@ const AltSheetView = ({
   const [approvalOpenRowId, setApprovalOpenRowId] = useState<string | null>(
     null
   );
-  const [approvalPrint, setApprovalPrint] = useState<{
-    rows: TAltSheetRow[];
-    fromSelection: boolean;
-  }>({ rows: [], fromSelection: false });
-
-  const handleApprovalPrintableRows = useCallback(
-    (next: { rows: TAltSheetRow[]; fromSelection: boolean }) => {
-      setApprovalPrint((prev) => {
-        if (
-          prev.fromSelection === next.fromSelection &&
-          prev.rows.length === next.rows.length &&
-          prev.rows.every((row, i) => row._id === next.rows[i]?._id)
-        ) {
-          return prev;
-        }
-        return next;
-      });
-    },
+  /** 결재 보기: 일괄 인쇄로 체크한 문서 id */
+  const [approvalPrintIds, setApprovalPrintIds] = useState<string[]>([]);
+  /** 결재 보기: 인쇄 직전에 본문까지 받아 둔 행 */
+  const [approvalPrintRows, setApprovalPrintRows] = useState<TAltSheetRow[]>(
     []
   );
+  const [approvalStats, setApprovalStats] =
+    useState<TApprovalListStats | null>(null);
+  /** 결재 보기 목록을 처음부터 다시 받게 하는 값 */
+  const [approvalReloadKey, setApprovalReloadKey] = useState(0);
+
+  const handleApprovalPrintSelection = useCallback((next: string[]) => {
+    setApprovalPrintIds((prev) =>
+      prev.length === next.length && prev.every((id, i) => id === next[i])
+        ? prev
+        : next
+    );
+  }, []);
 
   const viewModeMenu = useOutsideClick();
   const moreMenu = useOutsideClick();
@@ -427,6 +425,10 @@ const AltSheetView = ({
 
   const refreshSheetRows = () => {
     if (!selectedFormId) return;
+    if (viewMode === "approval") {
+      setApprovalReloadKey((k) => k + 1);
+      return;
+    }
     AltSheetRowAPI.RAltSheetRows({ query: { form: selectedFormId } })
       .then(({ rows: loadedRows }) => setRows(loadedRows))
       .catch((err) => ALERT_ERROR(err));
@@ -584,19 +586,63 @@ const AltSheetView = ({
     );
   }, [hiddenColumns, selectedFormId]);
 
+  // 결재 보기는 목록이 쪽 단위로 직접 받으므로 전체 행(본문 포함)을 받지 않는다
+  const needsFullRows = viewMode !== "approval";
+
   useEffect(() => {
     if (!selectedFormId) return;
+    if (!needsFullRows) {
+      setRows([]);
+      setIsLoading(false);
+      return;
+    }
+    let cancelled = false;
     setIsLoading(true);
     AltSheetRowAPI.RAltSheetRows({ query: { form: selectedFormId } })
       .then(({ rows: loadedRows }) => {
-        setRows(loadedRows);
-        setIsLoading(false);
+        if (!cancelled) setRows(loadedRows);
       })
       .catch((err) => {
-        ALERT_ERROR(err);
-        setIsLoading(false);
+        if (!cancelled) ALERT_ERROR(err);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- useAPIv2 refs unstable
+  }, [selectedFormId, needsFullRows]);
+
+  useEffect(() => {
+    setApprovalStats(null);
+    setApprovalPrintIds([]);
+    setApprovalPrintRows([]);
   }, [selectedFormId]);
+
+  // 결재 보기: 다시 쓰기 판단용 내 응답만 따로 받는다 (전체 행을 받지 않으므로)
+  const [myApprovalModeRows, setMyApprovalModeRows] = useState<
+    TAltSheetRow[]
+  >([]);
+  useEffect(() => {
+    if (!selectedFormId || needsFullRows) {
+      setMyApprovalModeRows([]);
+      return;
+    }
+    let cancelled = false;
+    AltSheetRowAPI.RAltSheetRowMy({ query: { form: selectedFormId } })
+      .then(({ rows: mine }) => {
+        // 전체 조회(find)와 같게 제출본만
+        if (!cancelled) setMyApprovalModeRows(mine.filter((r) => !r.isDraft));
+      })
+      .catch((err) => {
+        if (!cancelled) ALERT_ERROR(err);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- useAPIv2 refs unstable
+  }, [selectedFormId, needsFullRows, approvalReloadKey]);
 
   const truncatePreview = (text: string, max = 80): string => {
     const plain = text.replace(/\s+/g, " ").trim();
@@ -938,13 +984,44 @@ const AltSheetView = ({
   }, [keywordRows, sortConfig, allVisibleFields, textFilters, dateFilters]);
 
   const batchPrintRows =
-    viewMode === "approval" ? approvalPrint.rows : filteredRows;
-  const batchPrintFromSelection =
-    viewMode === "approval" && approvalPrint.fromSelection;
+    viewMode === "approval" ? approvalPrintRows : filteredRows;
+
+  /** 결재 보기: 체크한 문서를 본문까지 받아 일괄 인쇄 */
+  const handleApprovalBatchPrint = async () => {
+    if (approvalPrintIds.length === 0) {
+      window.alert("인쇄할 문서를 선택하세요.");
+      return;
+    }
+    if (
+      approvalPrintIds.length > 30 &&
+      !window.confirm(
+        `선택한 문서 ${approvalPrintIds.length}건을 일괄 인쇄합니다. 계속할까요?`
+      )
+    ) {
+      return;
+    }
+    try {
+      const { rows: fullRows } = await AltSheetRowAPI.RAltSheetRows({
+        query: { form: selectedFormId, ids: approvalPrintIds.join(",") },
+      });
+      const byId = new Map(fullRows.map((r) => [String(r._id), r]));
+      const ordered = approvalPrintIds
+        .map((id) => byId.get(id))
+        .filter((r): r is TAltSheetRow => !!r);
+      if (ordered.length === 0) {
+        window.alert("인쇄할 응답이 없습니다.");
+        return;
+      }
+      setApprovalPrintRows(ordered);
+      setDocBatchPrintActive(true);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
 
   const handleDocBatchPrint = () => {
-    if (viewMode === "approval" && !batchPrintFromSelection) {
-      window.alert("인쇄할 문서를 선택하세요.");
+    if (viewMode === "approval") {
+      handleApprovalBatchPrint();
       return;
     }
     if (batchPrintRows.length === 0) {
@@ -954,9 +1031,7 @@ const AltSheetView = ({
     if (
       batchPrintRows.length > 30 &&
       !window.confirm(
-        batchPrintFromSelection
-          ? `선택한 ${viewMode === "approval" ? "문서" : "응답"} ${batchPrintRows.length}건을 일괄 인쇄합니다. 계속할까요?`
-          : `필터된 응답 ${batchPrintRows.length}건을 일괄 인쇄합니다. 계속할까요?`
+        `필터된 응답 ${batchPrintRows.length}건을 일괄 인쇄합니다. 계속할까요?`
       )
     ) {
       return;
@@ -1002,9 +1077,21 @@ const AltSheetView = ({
 
   // 딥링크 row → 문서 보기. edit이면 문서 편집. 아니면 결재 보기 중일 때 목록 팝업만 연다.
   useEffect(() => {
-    if (!initialRowId || filteredRows.length === 0) return;
+    if (!initialRowId) return;
     const applyKey = `${initialRowId}:${initialEdit ? "1" : "0"}`;
     if (appliedInitialRowRef.current === applyKey) return;
+    if (viewMode === "approval") {
+      if (initialEdit) {
+        // 문서 보기로 바꾸면 전체 행을 받은 뒤 아래에서 편집을 연다
+        applyViewMode(selectedFormId, "doc");
+        return;
+      }
+      // 결재 보기는 목록에 없어도 팝업이 그 문서를 직접 받는다
+      appliedInitialRowRef.current = applyKey;
+      setApprovalOpenRowId(String(initialRowId));
+      return;
+    }
+    if (filteredRows.length === 0) return;
     const idx = filteredRows.findIndex(
       (r) => String(r._id) === String(initialRowId)
     );
@@ -1015,10 +1102,6 @@ const AltSheetView = ({
       setDocIndex(idx);
       setPendingDocEditRowId(String(initialRowId));
       onInitialEditConsumed?.();
-      return;
-    }
-    if (viewMode === "approval") {
-      setApprovalOpenRowId(String(initialRowId));
       return;
     }
     setViewMode("doc");
@@ -1039,10 +1122,11 @@ const AltSheetView = ({
   const myBoardRole = getMyAltBoardRole(board, currentUser, schoolRole);
   const mySheetRows = useMemo(() => {
     if (!currentUser?._id) return [];
+    if (!needsFullRows) return myApprovalModeRows;
     return rows.filter(
       (row) => String(row._respondent) === String(currentUser._id)
     );
-  }, [rows, currentUser?._id]);
+  }, [rows, currentUser?._id, needsFullRows, myApprovalModeRows]);
   const canReuseOnForm = useMemo(() => {
     if (!selectedForm || !onReuseDocument) return false;
     const mySubmitted = mySheetRows.filter((row) => !isDraftSheetRow(row));
@@ -1784,13 +1868,24 @@ const AltSheetView = ({
     setDocEditData({ ...row.data });
   };
 
+  /** 결재 팝업 「수정」: 문서 보기로 바꾸고, 전체 행을 받은 뒤 그 문서에서 편집을 연다 */
   const openRowInDocEdit = (row: TAltSheetRow) => {
-    const idx = filteredRows.findIndex((r) => String(r._id) === String(row._id));
-    if (idx < 0) return;
     applyViewMode(selectedFormId, "doc");
-    setDocIndex(idx);
     setPendingDocEditRowId(String(row._id));
   };
+
+  useEffect(() => {
+    if (!pendingDocEditRowId || viewMode !== "doc" || isLoading) return;
+    const idx = filteredRows.findIndex(
+      (r) => String(r._id) === String(pendingDocEditRowId)
+    );
+    if (idx < 0) {
+      // 검색·필터에 걸려 문서 보기 목록에 없으면 편집을 열지 않는다
+      if (rows.length > 0) setPendingDocEditRowId(null);
+      return;
+    }
+    setDocIndex(idx);
+  }, [pendingDocEditRowId, viewMode, isLoading, filteredRows, rows.length]);
 
   useEffect(() => {
     if (!pendingDocEditRowId || viewMode !== "doc") return;
@@ -2380,7 +2475,24 @@ const AltSheetView = ({
     );
   }
 
-  const submissionSummary = isLoading
+  const approvalSubmissionSummary = (stats: TApprovalListStats) => {
+    const userLabel = `${stats.respondentCount}명 제출`;
+    const filtered =
+      stats.rowCount !== stats.totalRowCount
+        ? ` (전체 ${stats.totalRespondentCount}명)`
+        : "";
+    const rowExtra =
+      stats.rowCount !== stats.respondentCount
+        ? ` · ${stats.rowCount}개 응답`
+        : "";
+    return userLabel + filtered + rowExtra;
+  };
+
+  const submissionSummary = !needsFullRows
+    ? approvalStats
+      ? approvalSubmissionSummary(approvalStats)
+      : "로딩 중..."
+    : isLoading
     ? "로딩 중..."
     : (() => {
         const uniqueUsers = new Set(
@@ -2798,6 +2910,33 @@ const AltSheetView = ({
             refreshSheetRows();
           }}
         />
+      ) : viewMode === "approval" && selectedForm ? (
+        <SheetApprovalListView
+          form={selectedForm}
+          fields={selectedForm.fields}
+          keyword={docKeyword}
+          textFilters={textFilters}
+          dateFilters={dateFilters}
+          reloadKey={approvalReloadKey}
+          onStatsChange={setApprovalStats}
+          currentUserId={currentUser?.userId}
+          currentUserOid={currentUser?._id}
+          printRootRef={approvalPrintRootRef}
+          printTitle={
+            showFormTitle ? selectedForm.title || "결재" : undefined
+          }
+          openRowId={approvalOpenRowId}
+          onOpenHandled={() => setApprovalOpenRowId(null)}
+          onDecide={handleApproval}
+          onBulkDecide={handleBulkApproval}
+          onPrintSelectionChange={handleApprovalPrintSelection}
+          canEditRow={(row) =>
+            canDeleteAnyRow || isCurrentRowApprover(row)
+          }
+          onEditRow={openRowInDocEdit}
+          canReuseDocument={canReuseOnForm}
+          onReuseDocument={reuseSheetRow}
+        />
       ) : !isLoading && rows.length === 0 ? (
         <div className={style.sheetEmpty}>아직 응답이 없습니다.</div>
       ) : !isLoading && viewMode === "timetable" && selectedForm ? (
@@ -2833,29 +2972,6 @@ const AltSheetView = ({
           printTitle={
             showFormTitle ? selectedForm.title || "요약" : undefined
           }
-        />
-      ) : !isLoading && viewMode === "approval" && selectedForm ? (
-        <SheetApprovalListView
-          form={selectedForm}
-          rows={filteredRows}
-          fields={selectedForm.fields}
-          currentUserId={currentUser?.userId}
-          currentUserOid={currentUser?._id}
-          printRootRef={approvalPrintRootRef}
-          printTitle={
-            showFormTitle ? selectedForm.title || "결재" : undefined
-          }
-          openRowId={approvalOpenRowId}
-          onOpenHandled={() => setApprovalOpenRowId(null)}
-          onDecide={handleApproval}
-          onBulkDecide={handleBulkApproval}
-          onPrintableRowsChange={handleApprovalPrintableRows}
-          canEditRow={(row) =>
-            canDeleteAnyRow || isCurrentRowApprover(row)
-          }
-          onEditRow={openRowInDocEdit}
-          canReuseDocument={canReuseOnForm}
-          onReuseDocument={reuseSheetRow}
         />
       ) : !isLoading && viewMode === "doc" ? (
         /* ── 문서 뷰 (양식형 개별 보기) ── */

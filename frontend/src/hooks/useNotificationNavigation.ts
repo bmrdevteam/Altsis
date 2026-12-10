@@ -1,0 +1,97 @@
+import { useAppNavigate } from "hooks/useAppNavigate";
+import useAPIv2 from "hooks/useAPIv2";
+import { useAlter } from "contexts/alterContext";
+import { TNotificationReceived } from "types/notification";
+import { altSheetRowNotificationPath } from "layout/navbar/altSheetRowNotificationPath";
+
+const NAVIGABLE_TYPES = [
+  "post",
+  "enrollment",
+  "syllabus",
+  "calendarEvent",
+  "reminder",
+  "altSheetRow",
+  "board",
+  "altForm",
+  "alterConversation",
+];
+
+/** 눌렀을 때 관련 화면으로 갈 수 있는 알림인지 */
+export const isNavigableNotification = (
+  notification: TNotificationReceived
+): boolean =>
+  !!notification.relatedEntity &&
+  NAVIGABLE_TYPES.includes(notification.relatedEntity.type);
+
+/** 알림의 관련 화면으로 이동한다 (종 메뉴·일정 패널 공용). */
+const useNotificationNavigation = () => {
+  const navigate = useAppNavigate();
+  const { PostAPI, EnrollmentAPI, AltSheetRowAPI } = useAPIv2();
+  const { openAlterConversation } = useAlter();
+
+  const navigateFromNotification = async (
+    notification: TNotificationReceived
+  ) => {
+    if (notification.relatedEntity?.type === "post") {
+      try {
+        const { post } = await PostAPI.RPost({
+          params: { _id: notification.relatedEntity.id },
+        });
+        navigate(`/boards/${post.board}/post/${post._id}`);
+      } catch {
+        navigate("/boards");
+      }
+    } else if (notification.relatedEntity?.type === "enrollment") {
+      try {
+        const { enrollment } = await EnrollmentAPI.REnrollment({
+          params: { _id: notification.relatedEntity.id },
+        });
+        navigate(`/courses/enrolled/${enrollment.syllabus}`);
+      } catch {
+        navigate("/courses");
+      }
+    } else if (notification.relatedEntity?.type === "syllabus") {
+      if (notification.notificationType === "classCancellation") {
+        navigate("/courses");
+      } else if (
+        notification.notificationType === "classApproval" ||
+        notification.notificationType === "classApprovalCancel"
+      ) {
+        navigate(`/courses/created/${notification.relatedEntity.id}`);
+      } else {
+        navigate(`/courses/${notification.relatedEntity.id}`);
+      }
+    } else if (
+      notification.relatedEntity?.type === "calendarEvent" ||
+      notification.relatedEntity?.type === "reminder"
+    ) {
+      navigate("/");
+    } else if (notification.relatedEntity?.type === "board") {
+      navigate(`/boards/${notification.relatedEntity.id}`);
+    } else if (notification.relatedEntity?.type === "altForm") {
+      navigate("/boards");
+    } else if (notification.relatedEntity?.type === "alterConversation") {
+      openAlterConversation(String(notification.relatedEntity.id));
+    } else if (notification.relatedEntity?.type === "altSheetRow") {
+      try {
+        const { boardId, formId, row } = await AltSheetRowAPI.RAltSheetRow({
+          params: { _id: notification.relatedEntity.id },
+        });
+        const rowId = row?._id || notification.relatedEntity.id;
+        navigate(
+          altSheetRowNotificationPath({
+            boardId: String(boardId),
+            formId,
+            rowId: String(rowId),
+          })
+        );
+      } catch {
+        navigate("/boards");
+      }
+    }
+  };
+
+  return navigateFromNotification;
+};
+
+export default useNotificationNavigation;

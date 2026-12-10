@@ -292,3 +292,38 @@
     opacity: 0;
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 오늘 칸을 옅게 칠한다 ───
+ * 머리 줄·종일 일정 줄·시간 칸을 같은 색으로 이어 칠해 중간에 끊기지 않게 한다. */
+:global(:root[data-style="modern"]) {
+  .viewer {
+    .header {
+      background-color: var(--card-bg);
+
+      .days .day.todayHeader,
+      .days .day.todayHeader .dayName {
+        background-color: var(--row-hover-bg);
+        color: var(--primary-text-color);
+      }
+
+      .days .day {
+        padding: 8px 0;
+
+        .dayDate {
+          font-size: 16px;
+          width: 32px;
+          height: 32px;
+        }
+      }
+    }
+
+    .header .days .alldayContainer .dayEventsColumn.todayAllday {
+      background-color: var(--row-hover-bg);
+    }
+
+    /* 머리 줄(--row-hover-bg: 카드 색에 주 색 5%)과 같은 농도 */
+    .column.todayColumn {
+      background-color: color-mix(in srgb, var(--primary-color) 5%, transparent);
+    }
+  }
+}

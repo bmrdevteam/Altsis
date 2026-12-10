@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import style from "./table.module.scss";
+import { cellInkStyle } from "./cellInk";
 import _, { add, isArray, isBoolean, isNumber } from "lodash";
 import Svg from "assets/svg/Svg";
 import {
@@ -120,6 +121,19 @@ type Props = {
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
+  /** Extra controls (chips, buttons) shown after the search box */
+  controlExtra?: React.ReactNode;
+  /** 내장 검색창 앞에 돋보기 아이콘을 붙인다 */
+  searchIcon?: boolean;
+  /**
+   * 보이는 행이 없을 때 표 안에 띄울 안내.
+   * 검색어가 있으면 noResultTitle과 '검색 지우기' 버튼을 보여 준다.
+   */
+  emptyState?: {
+    title: string;
+    description?: string;
+    noResultTitle: (keyword: string) => string;
+  };
   defaultPageBy?: 0 | 10 | 50 | 100 | 200;
   onChange?: (value: any[]) => void;
   menus?: { onClick: () => void; label: string }[];
@@ -252,6 +266,11 @@ const Table = (props: Props) => {
   }, [viewData, viewOrderBy, viewOrder, viewSearch]);
 
   const visibleRowCount = filteredData().length;
+
+  const setSearchParam = (searchParam: string) => {
+    setTableData((prev) => ({ ...prev, searchParam }));
+    setTableSettings((prev) => ({ ...prev, pageIndex: 1 }));
+  };
   const pageCount =
     tableSettings.pageBy !== 0
       ? Math.ceil(visibleRowCount / tableSettings.pageBy)
@@ -456,24 +475,30 @@ const Table = (props: Props) => {
                           aria-label="검색"
                         />
                       </div>
+                    ) : !props.hideSearch && props.searchIcon ? (
+                      <div className={style.search_wrap}>
+                        <span className={style.search_icon} aria-hidden>
+                          <Svg type="search" width="16px" height="16px" />
+                        </span>
+                        <input
+                          className={style.search_external}
+                          type="search"
+                          placeholder={`${tableData.searchParamName} 검색`}
+                          value={tableData.searchParam}
+                          onChange={(e) => setSearchParam(e.target.value)}
+                          aria-label="검색"
+                        />
+                      </div>
                     ) : !props.hideSearch ? (
                       <input
                         className={style.search}
                         type="text"
                         placeholder={`${tableData.searchParamName} 검색`}
                         value={tableData.searchParam}
-                        onChange={(e) => {
-                          setTableData((prev) => ({
-                            ...prev,
-                            searchParam: e.target.value,
-                          }));
-                          setTableSettings((prev) => ({
-                            ...prev,
-                            pageIndex: 1,
-                          }));
-                        }}
+                        onChange={(e) => setSearchParam(e.target.value)}
                       />
                     ) : null}
+                    {props.controlExtra}
                     <div className={style.pager}>
                       <span
                         className={style.arrow}
@@ -809,8 +834,9 @@ const Table = (props: Props) => {
                         key={index}
                       >
                         <span
+                          className={style.cell_pill}
                           style={{
-                            color: val.btnStyle?.color,
+                            ...cellInkStyle(val.btnStyle?.color),
                             background: val.btnStyle?.background,
                             border: val.btnStyle?.border ? "1px solid" : "",
                             borderRadius: val.btnStyle?.round ? "4px" : "",
@@ -966,8 +992,9 @@ const Table = (props: Props) => {
                         }}
                       >
                         <span
+                          className={style.cell_pill}
                           style={{
-                            color: "blue",
+                            ...cellInkStyle("blue"),
                             border: "1px solid",
                             borderRadius: "4px",
                             padding: "4px",
@@ -1126,8 +1153,9 @@ const Table = (props: Props) => {
                             }}
                           >
                             <span
+                              className={style.cell_pill}
                               style={{
-                                color: val.btnStyle?.color,
+                                ...cellInkStyle(val.btnStyle?.color),
                                 background: val.btnStyle?.background,
                                 border: val.btnStyle?.border ? "1px solid" : "",
                                 borderRadius: val.btnStyle?.round ? "4px" : "",
@@ -1149,8 +1177,9 @@ const Table = (props: Props) => {
                               val.key !== undefined &&
                               (val.status[`${row[val.key]}`] ? (
                                 <span
+                                  className={style.cell_pill}
                                   style={{
-                                    color: val.status[`${row[val.key]}`].color,
+                                    ...cellInkStyle(val.status[`${row[val.key]}`].color),
                                     border: "1px solid",
                                     padding: "4px",
                                     fontSize: val.fontSize,
@@ -1355,8 +1384,9 @@ const Table = (props: Props) => {
                             }}
                           >
                             <span
+                              className={style.cell_pill}
                               style={{
-                                color: "red",
+                                ...cellInkStyle("red"),
                                 border: "1px solid",
                                 borderRadius: "4px",
                                 padding: "4px",
@@ -1452,6 +1482,38 @@ const Table = (props: Props) => {
                 </tr>
               );
             })}
+          {props.emptyState && visibleRowCount === 0 && (
+            <tr>
+              <td colSpan={props.header.length} className={style.empty_state}>
+                <span className={style.empty_state_icon} aria-hidden>
+                  <Svg
+                    type={viewSearch ? "search" : "description"}
+                    width="20px"
+                    height="20px"
+                  />
+                </span>
+                <strong className={style.empty_state_title}>
+                  {viewSearch
+                    ? props.emptyState.noResultTitle(viewSearch)
+                    : props.emptyState.title}
+                </strong>
+                <span className={style.empty_state_desc}>
+                  {viewSearch
+                    ? "다른 낱말로 찾아보세요."
+                    : props.emptyState.description}
+                </span>
+                {viewSearch && (
+                  <button
+                    type="button"
+                    className={style.empty_state_clear}
+                    onClick={() => setSearchParam("")}
+                  >
+                    검색 지우기
+                  </button>
+                )}
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>

@@ -29,6 +29,7 @@ import { ReactNode, useState } from "react";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
+import { useTheme } from "contexts/themeContext";
 import style from "./tab.module.scss";
 
 /**
@@ -83,6 +84,7 @@ const Tab = (props: {
    */
   const navigate = useAppNavigate();
   const location = useLocation();
+  const { designStyle } = useTheme();
 
   const [activeKey, setActiveKey] = useState<string | undefined>(
     props.dontUsePaths ? Object.keys(props.items)[0] : undefined
@@ -161,7 +163,12 @@ const Tab = (props: {
           className={style.tab_menu}
           style={{
             justifyContent:
-              props.align ?? (hasHeaderStart ? "flex-end" : "center"),
+              props.align ??
+              (hasHeaderStart
+                ? "flex-end"
+                : designStyle === "modern"
+                ? "flex-start"
+                : "center"),
           }}
         >
           {

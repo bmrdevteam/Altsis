@@ -774,9 +774,16 @@ const ObjectView = (props: Props) => {
             !props.visibleKeys ||
             props.visibleKeys.has(ARCHIVE_NAME_COLUMN_KEY);
           return (
-            <div key={archive._id} style={{ marginTop: "24px" }}>
+            <div
+              key={archive._id}
+              className={style.studentCard}
+              style={{ marginTop: "24px" }}
+            >
               {showName && (
-                <div style={{ marginBottom: "12px" }}>
+                <div
+                  className={style.studentName}
+                  style={{ marginBottom: "12px" }}
+                >
                   <h3>{`${aIdx + 1}. ${archive.userName} (${archive.grade}/${
                     archive.userId
                   })`}</h3>

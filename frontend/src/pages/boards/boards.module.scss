@@ -683,3 +683,128 @@
     text-decoration: underline;
   }
 }
+
+/* ─── Modern style (beta): board detail header becomes a hero band ─── */
+:global(:root[data-style="modern"]) {
+  /* Cards carry their own border and shadow, so the page keeps the base color */
+  .page {
+    background: transparent;
+  }
+
+  .detailHeader {
+    align-items: center;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    border-radius: 16px;
+    /* 보드 목록 카드처럼 보드 색 그라데이션(흰 글씨가 읽히도록 조금 어둡게) */
+    background: linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--board-color, var(--hero-bg)) 88%, #000),
+      color-mix(in srgb, var(--board-color, var(--hero-bg)) 50%, #000)
+    );
+    color: var(--hero-text);
+  }
+
+  .detailTitleWrap > div:first-child {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--hero-text);
+  }
+
+  .detailDescription {
+    color: var(--hero-subtext);
+    font-size: 14px;
+  }
+
+  .syllabusLinkBanner {
+    background: var(--hero-cell);
+    color: var(--hero-text);
+  }
+
+  /* 띠가 이미 보드 색이라 색 점은 뺀다 */
+  .detailHeader .boardColorDot {
+    display: none;
+  }
+
+  .detailHeader .iconBtn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--hero-cell);
+    color: var(--hero-text);
+
+    svg {
+      fill: var(--hero-text);
+    }
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+  }
+
+  .headerActionMenu {
+    color: var(--text-color-1);
+    border-radius: 10px;
+    box-shadow: var(--component-box-shadow);
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 검색·칩·정렬을 한 줄로 ───
+ * 검색 줄 구조가 다른 필터(활동 기록의 응답 보기)는 stacked로 빼서 위아래로 둔다. */
+:global(:root[data-style="modern"]) {
+  .activityFilterBlock:not(.activityFilterBlockStacked) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+
+    /* 검색 줄(검색칸 + 정렬)을 풀어서 칩과 같은 줄에 놓는다 */
+    > div:first-of-type {
+      display: contents;
+    }
+
+    > div:first-of-type > :first-child {
+      order: 1;
+      flex: 0 1 300px;
+      min-width: 200px;
+    }
+
+    .filterChipRow {
+      order: 2;
+      flex: 1 1 auto;
+    }
+
+    .sortSelectWrap {
+      order: 3;
+      margin-left: auto;
+    }
+  }
+
+  /* 휴대폰: 한 줄에 다 들어가지 않으므로 검색칸은 한 줄을 다 쓰고,
+   * 칩과 정렬은 그 아래 줄에 둔다 (검색칸 오른쪽이 비어 보이지 않게). */
+  @media (max-width: 768px) {
+    .activityFilterBlock:not(.activityFilterBlockStacked)
+      > div:first-of-type
+      > :first-child {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .filterChipTodo {
+      display: none;
+    }
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 보드 카드 뱃지를 카드 색 띠(보드 색)와 맞춘다 ───
+ * --board-color는 Index.tsx의 카드에 둔다. 글자는 보드 색을 글자색 쪽으로
+ * 섞어 연한 바탕 위에서도 읽히게 한다. */
+:global(:root[data-style="modern"]) {
+  .boardFormCard .boardCardBadge {
+    background: color-mix(in srgb, var(--board-color) 14%, transparent);
+    color: color-mix(in srgb, var(--board-color) 65%, var(--accent-1));
+  }
+}

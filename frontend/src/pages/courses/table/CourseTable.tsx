@@ -1,5 +1,6 @@
 import Table, { TTableHeader } from "components/tableV2/Table";
-import { useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
+import { useTheme } from "contexts/themeContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 
@@ -14,6 +15,9 @@ import {
   invalidateCourseTodosCache,
 } from "../courseTodosCache";
 import badgeStyle from "../courseTodoBadge.module.scss";
+import { courseColorStyle } from "../view/CourseCoverImage";
+import { isCourseFull } from "../courseListStats";
+import modernStyle from "./courseTableModern.module.scss";
 
 const SUCCESS_MESSAGE = "완료되었습니다.";
 
@@ -33,10 +37,77 @@ type Props = {
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
+  /** Extra controls next to the table search (new design style) */
+  controlExtra?: ReactNode;
   /** When set, only these data column keys are shown (preHeader always kept) */
   visibleKeys?: Set<string>;
   /** syllabusId → 「평가」 칩 라벨. 승인은 상태 열 담당 */
   evaluationBySyllabusId?: Record<string, "없음" | "대기" | "평가중" | "완료">;
+};
+
+/* ─── 새 디자인 스타일(베타)에서만 쓰는 칸 모양 ─── */
+
+const BOOK_ICON = (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z" />
+    <path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z" />
+  </svg>
+);
+
+const renderClassTitle = (value: any, row: any) => (
+  <span className={modernStyle.titleCell}>
+    <span
+      className={modernStyle.titleIcon}
+      style={courseColorStyle(row?.coverColor, String(row?._id ?? value ?? ""))}
+    >
+      {BOOK_ICON}
+    </span>
+    <span className={modernStyle.titleText}>{value}</span>
+  </span>
+);
+
+const renderEnrollment = (_value: any, row: any) => {
+  const count = Number(row?.count) || 0;
+  const limit = Number(row?.limit) || 0;
+  const full = isCourseFull(row);
+  return (
+    <span className={modernStyle.enrollCell}>
+      <span>
+        <b>{count}</b>/{limit || "-"}
+      </span>
+      {full && <span className={modernStyle.fullBadge}>마감</span>}
+    </span>
+  );
+};
+
+const renderMentors = (value: any) =>
+  value ? (
+    <span className={modernStyle.mentorCell}>
+      <span className={modernStyle.avatar} aria-hidden>
+        {String(value).trim().charAt(0)}
+      </span>
+      {value}
+    </span>
+  ) : null;
+
+const withModernRender = (header: TTableHeader): TTableHeader => {
+  if (header.key === "count_limit") {
+    return { ...header, width: "150px", render: renderEnrollment };
+  }
+  if (header.key === "mentorText") {
+    return { ...header, width: "110px", render: renderMentors };
+  }
+  return header;
 };
 
 const CourseTable = (props: Props) => {
@@ -44,6 +115,7 @@ const CourseTable = (props: Props) => {
   const { currentUser, currentSchool, currentRegistration, currentSeason } =
     useAuth();
   const [headerList, setHeaderList] = useState<TTableHeader[]>([]);
+  const isModernStyle = useTheme().designStyle === "modern";
   const courseList = useMemo(
     () => structureCourseRows(props.data ?? [], props.subjectLabels ?? []),
     [props.data, props.subjectLabels]
@@ -180,6 +252,9 @@ const CourseTable = (props: Props) => {
         : (e: any) => {
             navigate(`/courses/mentoring/${e._id}`);
           },
+      ...(isModernStyle
+        ? { textAlign: "left" as const, render: renderClassTitle }
+        : {}),
     };
 
     const evalMap = props.evaluationBySyllabusId;
@@ -219,7 +294,9 @@ const CourseTable = (props: Props) => {
     const dataHeaders = [
       ...subjectLabelHeaderList,
       classTitleHeader,
-      ...defaultHeaderList,
+      ...(isModernStyle
+        ? defaultHeaderList.map(withModernRender)
+        : defaultHeaderList),
       ...(evaluationHeader ? [evaluationHeader] : []),
       ...postHeaderList,
     ].filter((h) => {
@@ -240,6 +317,7 @@ const CourseTable = (props: Props) => {
     props.showStatus,
     props.onClickDetail,
     props.isMentor,
+    isModernStyle,
   ]);
 
   return (
@@ -250,6 +328,7 @@ const CourseTable = (props: Props) => {
         searchValue={props.searchValue}
         onSearchChange={props.onSearchChange}
         searchPlaceholder={props.searchPlaceholder}
+        controlExtra={props.controlExtra}
         defaultPageBy={props.defaultPageBy}
         type="object-array"
         data={courseList}

@@ -1,0 +1,726 @@
+/* 문서 탭 — 새 디자인: 왼쪽 목록 칸 + 오른쪽 본문 칸 */
+
+.split {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.pane {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 520px;
+  background: var(--card-bg);
+  border: var(--border-default);
+  border-radius: var(--card-radius, 14px);
+  display: flex;
+  flex-direction: column;
+}
+
+.placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 48px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--accent-4);
+
+  strong {
+    font-size: 15px;
+    color: var(--accent-1);
+  }
+}
+
+.placeholderIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+
+  svg {
+    fill: var(--primary-color);
+  }
+}
+
+/* ─── 왼쪽 목록 칸 ─── */
+.sidebar {
+  position: sticky;
+  top: 8px;
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+}
+
+.sidebarTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+}
+
+.collapseBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+
+  svg {
+    fill: var(--accent-3);
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+
+    svg {
+      fill: var(--accent-1);
+    }
+  }
+}
+
+/* 접힌 목록 칸: 펴기 · 개수 · 새 문서만 남긴 좁은 띠 */
+.rail {
+  position: sticky;
+  top: 8px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.railCount {
+  min-width: 26px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--background-color-2);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--accent-4);
+}
+
+.iconBtnPrimary {
+  border-color: var(--accent-1);
+  background: var(--accent-1);
+
+  svg {
+    fill: var(--background-color);
+  }
+
+  &:hover {
+    background: var(--accent-1);
+    opacity: 0.9;
+  }
+}
+
+.sidebarTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.sidebarCount {
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--background-color-2);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-4);
+}
+
+.sidebarActions {
+  display: flex;
+  gap: 6px;
+}
+
+.iconBtn,
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 34px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.iconBtn {
+  width: 34px;
+  border: var(--border-default);
+  background: var(--card-bg);
+
+  svg {
+    fill: var(--accent-2);
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+}
+
+.primaryBtn {
+  padding: 0 13px;
+  border: 1px solid var(--accent-1);
+  background: var(--accent-1);
+  color: var(--background-color);
+
+  svg {
+    fill: var(--background-color);
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: var(--border-default);
+  border-radius: 9px;
+  background: var(--card-bg);
+
+  svg {
+    flex: none;
+    fill: var(--accent-4);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--accent-1);
+  }
+
+  &:focus-within {
+    border-color: var(--primary-color);
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  height: 26px;
+  padding: 0 10px;
+  border: var(--border-default);
+  border-radius: 999px;
+  background: var(--card-bg);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-2);
+  cursor: pointer;
+}
+
+.chipOn {
+  border-color: var(--accent-1);
+  background: var(--accent-1);
+  color: var(--background-color);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  /* 스크롤 칸이 선택 카드의 테두리·그림자를 자르지 않게 여유를 둔다 */
+  margin: -4px;
+  padding: 4px 4px 8px;
+  transition: opacity 0.15s;
+}
+
+.listDimmed {
+  opacity: 0.55;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  color: var(--accent-1);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+}
+
+.itemOn,
+.itemOn:hover {
+  background: var(--card-bg);
+  box-shadow:
+    0 0 0 1px var(--border-default-color),
+    0 2px 8px rgba(0, 0, 0, 0.04);
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 12px;
+    bottom: 12px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--primary-color);
+  }
+}
+
+.itemIcon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--background-color-2);
+
+  svg {
+    fill: var(--accent-2);
+  }
+}
+
+.itemIconPinned {
+  background: var(--status-info-bg);
+
+  svg {
+    fill: var(--status-info);
+  }
+}
+
+.itemText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.itemTitle {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.itemTitleEmpty {
+  color: var(--accent-4);
+}
+
+.itemMeta {
+  font-size: 11.5px;
+  color: var(--accent-4);
+}
+
+.tagPin,
+.tagDraft {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+
+.tagPin {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+.tagDraft {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.unreadDot {
+  position: absolute;
+  right: 12px;
+  top: 16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary-color);
+}
+
+.listEmpty {
+  margin: 8px 12px;
+  font-size: 13px;
+  color: var(--accent-4);
+}
+
+/* ─── 오른쪽 본문 칸: 읽기·쓰기 공통 ─── */
+.doc {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 28px 20px;
+}
+
+.paneLoading {
+  padding: 48px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--accent-4);
+}
+
+.docHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: var(--border-default);
+}
+
+.docHeadMain {
+  min-width: 0;
+}
+
+.docTitle {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--accent-1);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+
+  .tagPin {
+    margin: 0 8px 0 0;
+    font-size: 12px;
+    vertical-align: 3px;
+  }
+}
+
+.docMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--accent-2);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--background-color-2);
+  background-size: cover;
+  background-position: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-2);
+}
+
+.docAuthor {
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.docFaint {
+  color: var(--accent-4);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 999px;
+  background: var(--status-success-bg);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--status-success);
+  white-space: nowrap;
+}
+
+button.pill {
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(0.97);
+  }
+}
+
+.pillPublic {
+  margin-left: 0;
+}
+
+.pillDraft {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.docActions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 13px;
+  border: var(--border-default);
+  border-radius: 9px;
+  background: var(--card-bg);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-1);
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: var(--accent-2);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--background-hover-color);
+  }
+}
+
+.textBtn {
+  height: 34px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-2);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+}
+
+.primaryBtn,
+.secondaryBtn,
+.primaryBtnSm {
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.primaryBtnSm {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--accent-1);
+  border-radius: 8px;
+  background: var(--accent-1);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--background-color);
+  cursor: pointer;
+}
+
+/* 댓글 입력: 글상자 + 작은 등록 단추 */
+.commentForm {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border: var(--border-default);
+  border-radius: 10px;
+  background: var(--card-bg);
+
+  &:focus-within {
+    border-color: var(--primary-color);
+  }
+}
+
+.commentInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 0;
+  border: none;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--accent-1);
+}
+
+/* ⋯ 메뉴, 붙이기 메뉴 */
+.menuRoot {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 168px;
+  padding: 6px;
+  border: var(--border-default);
+  border-radius: 10px;
+  background: var(--card-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.menuUp {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.menuLeft {
+  right: auto;
+  left: 0;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--accent-1);
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: var(--accent-3);
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+}
+
+.menuItemDanger {
+  color: var(--status-error);
+
+  svg {
+    fill: var(--status-error);
+  }
+}
+
+/* 쓰기: 큰 제목 입력 */
+.titleInput {
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 4px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--accent-1);
+
+  &::placeholder {
+    color: var(--accent-4);
+  }
+}
+
+.attachBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px dashed transparent;
+  border-radius: 10px;
+}
+
+.attachBarDragging {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 6%, transparent);
+}
+
+.attachHint {
+  font-size: 12px;
+  color: var(--accent-4);
+}
+
+/* 쓰기: 아래 고정 줄 (상태 · 대상 | 취소 · 비공개 · 저장) */
+.composeBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px -28px -20px;
+  padding: 12px 20px 12px 28px;
+  border-top: var(--border-default);
+  border-radius: 0 0 var(--card-radius, 14px) var(--card-radius, 14px);
+  background: var(--card-bg);
+  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.04);
+}
+
+.composeBarSpacer {
+  flex: 1;
+}

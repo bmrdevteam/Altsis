@@ -28,6 +28,7 @@ import {
   isBoardAppActivity,
   withoutBoardAppActivities,
 } from "./boardAppVisibility";
+import { useTheme } from "contexts/themeContext";
 import style from "./altBoard.module.scss";
 import { markAllBoardChatRoomsRead } from "utils/markAllBoardChatRoomsRead";
 import {
@@ -36,6 +37,12 @@ import {
   isFormRespondent,
 } from "./formAccess";
 import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
+import {
+  getActivityBackNav,
+  getActivityOpenNav,
+  isActivityListUrl,
+  removeHiddenActivityParams,
+} from "./activityHistory";
 import {
   TFormViewMode,
   urlModeToViewMode,
@@ -53,11 +60,35 @@ type Props = {
 
 const AltBoardView = ({ board, embedded, surface }: Props) => {
   const { currentUser, currentSchool, currentRegistration } = useAuth();
+  const isModernStyle = useTheme().designStyle === "modern";
   const { AltFormAPI, BoardChatAPI, PostAPI, AltSheetRowAPI } = useAPIv2();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const prefix = useAppPrefix();
   const navigate = useAppNavigate();
+
+  // 비동기 응답·콜백에서 "지금" 주소를 읽기 위한 참조.
+  // useSearchParams의 setSearchParams(fn)는 만든 때의 주소를 기준으로 덮어써서,
+  // 뒤로 간 뒤 늦게 도착한 응답이 이전 양식 주소를 되살릴 수 있다.
+  const liveLocationRef = useRef(location);
+  liveLocationRef.current = location;
+  const liveNavigateRef = useRef(navigate);
+  liveNavigateRef.current = navigate;
+
+  /** 지금 주소의 파라미터를 고친다. 바뀐 것이 없으면 주소를 건드리지 않는다. */
+  const updateLiveSearchParams = useCallback(
+    (mutate: (params: URLSearchParams) => boolean) => {
+      const loc = liveLocationRef.current;
+      const params = new URLSearchParams(loc.search);
+      if (!mutate(params)) return;
+      const qs = params.toString();
+      liveNavigateRef.current(
+        `${loc.pathname}${qs ? `?${qs}` : ""}${loc.hash}`,
+        { replace: true, state: loc.state }
+      );
+    },
+    []
+  );
 
   const [forms, setForms] = useState<TAltForm[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -149,26 +180,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         setForms(withoutBoardAppActivities(loaded));
         setIsLoading(false);
         if (embedded || hiddenIds.size === 0) return;
-        setSearchParams(
-          (prev) => {
-            const formId = prev.get("form");
-            const sheetId = prev.get("sheet");
-            const hidesForm = !!formId && hiddenIds.has(formId);
-            const hidesSheet = !!sheetId && hiddenIds.has(sheetId);
-            if (!hidesForm && !hidesSheet) return prev;
-            if (hidesForm) {
-              prev.delete("form");
-              prev.delete("mode");
-              prev.delete("row");
-            }
-            if (hidesSheet) {
-              prev.delete("sheet");
-              prev.delete("row");
-              prev.delete("edit");
-            }
-            return prev;
-          },
-          { replace: true }
+        updateLiveSearchParams((params) =>
+          removeHiddenActivityParams(params, hiddenIds)
         );
       })
       .catch(() => {
@@ -376,6 +389,13 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     }
   }, [isLoading, urlFormId, urlMode, forms, canManage, builderFormId]);
 
+  // 뒤로 단추 등으로 주소에서 ?form= 이 빠지면 열려 있던 양식 화면을 닫는다.
+  useEffect(() => {
+    if (embedded || urlFormId) return;
+    setBuilderFormId((prev) => (prev == null ? prev : null));
+    setRendererFormId((prev) => (prev == null ? prev : null));
+  }, [embedded, urlFormId]);
+
   // 구 해시 #양식·#기록 → #활동 호환 (?sheet= 등 search 유지)
   useEffect(() => {
     if (embedded) return;
@@ -442,6 +462,25 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setEmbeddedSheetFormId((prev) => (prev == null ? prev : null));
   }, [location.hash, embedded, searchParams, setSearchParams]);
 
+  // 상세 화면을 열거나 상세 화면 안에서 주소를 바꾼다 (규칙: activityHistory.ts)
+  const navigateActivity = (to: string) => {
+    if (embedded) return;
+    navigate(
+      to,
+      getActivityOpenNav(isActivityListUrl(searchParams), location.state)
+    );
+  };
+
+  // 상세 화면에서 활동 목록으로 돌아간다
+  const navigateBackToActivityList = () => {
+    if (embedded) return;
+    if (getActivityBackNav(location.state) === "pop") {
+      navigate(-1);
+      return;
+    }
+    navigate(`/boards/${board._id}#활동`, { replace: true });
+  };
+
   // Form builder 열기
   const handleOpenBuilder = (formId?: string) => {
     const id = formId || "new";
@@ -449,11 +488,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(id);
     setRendererFormId(null);
     setEmbeddedSheetFormId(null);
-    if (!embedded) {
-      navigate(`/boards/${board._id}?form=${id}&mode=edit#활동`, {
-        replace: true,
-      });
-    }
+    navigateActivity(`/boards/${board._id}?form=${id}&mode=edit#활동`);
   };
 
   // Form renderer 열기 (작성)
@@ -463,11 +498,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("compose");
-    if (!embedded) {
-      navigate(`/boards/${board._id}?form=${formId}&mode=respond#활동`, {
-        replace: true,
-      });
-    }
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=respond#활동`);
   };
 
   const handleOpenDrafts = (formId: string) => {
@@ -485,11 +516,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("compose");
-    if (!embedded) {
-      navigate(`/boards/${board._id}?form=${formId}&mode=respond#활동`, {
-        replace: true,
-      });
-    }
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=respond#활동`);
   };
 
   // 작성 화면을 벗어나면 문서 재사용 초안을 버린다.
@@ -507,31 +534,29 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("review");
-    if (!embedded) {
-      navigate(`/boards/${board._id}?form=${formId}&mode=responses#활동`, {
-        replace: true,
-      });
-    }
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=responses#활동`);
   };
 
   const handleRendererViewModeChange = (mode: TFormViewMode) => {
     setEmbeddedRendererMode(mode);
     if (embedded || !rendererFormId) return;
-    navigate(
+    navigateActivity(
       `/boards/${board._id}?form=${rendererFormId}&mode=${viewModeToUrlMode(
         mode
-      )}#활동`,
-      { replace: true }
+      )}#활동`
     );
   };
 
   // 빌더/렌더러에서 활동 탭으로 복귀
   const handleBackToList = () => {
     setReuseSeed(null);
-    setBuilderFormId(null);
-    setRendererFormId(null);
-    if (!embedded) {
-      navigate(`/boards/${board._id}#활동`, { replace: true });
+    if (embedded) {
+      setBuilderFormId(null);
+      setRendererFormId(null);
+    } else {
+      // 화면은 주소를 따라 아래 효과에서 닫는다. 여기서 먼저 닫으면
+      // 주소가 바뀌기 전에 주소→화면 동기화가 양식을 다시 열 수 있다.
+      navigateBackToActivityList();
     }
     loadForms();
   };
@@ -540,9 +565,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const handleBackToSheetList = () => {
     setEmbeddedSheetFormId(null);
     loadForms();
-    if (!embedded) {
-      navigate(`/boards/${board._id}#활동`, { replace: true });
-    }
+    navigateBackToActivityList();
   };
 
   const clearFormUnread = useCallback((formId: string) => {
@@ -561,20 +584,17 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       setRendererFormId(null);
       return;
     }
-    navigate(`/boards/${board._id}?sheet=${formId}#활동`, { replace: true });
+    navigateActivity(`/boards/${board._id}?sheet=${formId}#활동`);
   };
 
   const consumeSheetEditQuery = useCallback(() => {
     if (embedded) return;
-    setSearchParams(
-      (prev) => {
-        if (!prev.has("edit")) return prev;
-        prev.delete("edit");
-        return prev;
-      },
-      { replace: true }
-    );
-  }, [embedded, setSearchParams]);
+    updateLiveSearchParams((params) => {
+      if (!params.has("edit")) return false;
+      params.delete("edit");
+      return true;
+    });
+  }, [embedded, updateLiveSearchParams]);
 
   const handleFormClick = (form: TAltForm) => {
     if (canModifyForm(form)) {
@@ -646,9 +666,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
             setBuilderFormId(id);
             loadForms();
             if (!embedded) {
-              navigate(`/boards/${board._id}?form=${id}&mode=edit#활동`, {
-                replace: true,
-              });
+              navigateActivity(`/boards/${board._id}?form=${id}&mode=edit#활동`);
             }
           }}
         />
@@ -786,7 +804,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     <>
       <Tab
         items={tabItems}
-        align="center"
+        // 새 디자인: 머리 띠 왼쪽 선에 맞춘다 (Tab 기본값)
+        align={isModernStyle ? undefined : "center"}
         dontUsePaths={embedded}
         defaultTab="활동"
         badges={tabBadges}

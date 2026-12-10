@@ -59,6 +59,22 @@
   margin-left: auto;
 }
 
+/* 활동 만들기 단추 + 메뉴(새로 만들기 / 파일로 만들기) */
+.formCreateMenuWrap {
+  position: relative;
+  display: flex;
+
+  .formActionMenu {
+    top: calc(100% + 4px);
+    min-width: 180px;
+  }
+}
+
+/* Elements shown only in the modern style (beta); hidden elsewhere */
+.modernOnly {
+  display: none;
+}
+
 .formSectionPanel {
   background: var(--background-color);
   border: 1px solid var(--border-color);
@@ -7078,6 +7094,12 @@ tbody tr:hover .actionCell {
   font-weight: 600;
 }
 
+.sheetApprovalMore {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+}
+
 .sheetApprovalPopupFooter {
   display: flex;
   justify-content: space-between;
@@ -7097,5 +7119,623 @@ tbody tr:hover .actionCell {
   .aiChatExpandRoot,
   .aiChatExpandBtn {
     display: none !important;
+  }
+}
+
+/* ─── Modern style (beta): activity tab ─── */
+:global(:root[data-style="modern"]) {
+  .modernOnly {
+    display: inline;
+  }
+
+  .formSectionPanel {
+    border: none;
+    background: transparent;
+  }
+
+  .formSectionHeaderStatic {
+    padding: 4px 0 14px;
+    gap: 14px 16px;
+  }
+
+  .formSectionTitle {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  /* 구분선과 검색칸 사이를 띄운다 (검색칸이 선에 붙지 않게) */
+  .formSectionBody {
+    padding: 14px 0 0;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .formCardList {
+    gap: 10px;
+  }
+
+  .formCard {
+    padding: 14px 14px 14px 16px;
+    background: var(--canvas-color);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(40, 32, 20, 0.06);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover {
+      border-color: var(--primary-color);
+      box-shadow: var(--component-box-shadow);
+    }
+
+    &:hover::before {
+      background: transparent;
+    }
+  }
+
+  .formCardLeadIcon {
+    width: 46px;
+    height: 46px;
+    margin-right: 14px;
+    border-radius: 12px;
+  }
+
+  .formCardTitle {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .formCardMeta {
+    font-size: 13px;
+  }
+
+  .formCardBadge {
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .deadlineUrgent {
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--status-error-bg);
+    color: var(--status-error);
+    font-weight: 700;
+  }
+
+  .formCardResponseCount strong {
+    color: var(--text-color-1);
+    font-weight: 700;
+  }
+
+  /* Labeled primary button for creating an activity */
+  .formCreateBtn {
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: var(--primary-color);
+    color: var(--btn-text-color-1);
+    font-size: 14px;
+    font-weight: 700;
+
+    svg {
+      fill: var(--btn-text-color-1);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--color-b2);
+      color: var(--btn-text-color-1);
+    }
+  }
+
+  /* Card action icons stay quiet until the card is hovered or focused */
+  @media (hover: hover) {
+    .formCard .formCardRight > .formCardIconBtn {
+      opacity: 0.45;
+      transition: opacity 0.15s ease;
+    }
+
+    .formCard:hover .formCardRight > .formCardIconBtn,
+    .formCard:focus-within .formCardRight > .formCardIconBtn,
+    .formCardMenuOpen .formCardRight > .formCardIconBtn {
+      opacity: 1;
+    }
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 활동 작성·응답 보기 ───
+ * 안내 띠와 제목·질문 카드(문서 편집기 포함)는 카드 색(밝은 테마에서 흰색)으로 둔다.
+ * 제출·임시 저장 같은 작업은 기본 스타일처럼 본문 오른쪽 작업 막대에 둔다. */
+:global(:root[data-style="modern"]) {
+  .readonlyBanner {
+    padding: 12px 14px 12px 18px;
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+    box-shadow: none;
+  }
+
+  .rendererHeader,
+  .questionItem,
+  .formActionRail {
+    background: var(--card-bg);
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 제목 카드 안에 뒤로 단추(와 필수 제출 뱃지) ───
+ * 따로 있던 제목 줄(뒤로 + 양식 제목)을 없애 같은 제목이 두 번 나오지 않게 한다. */
+:global(:root[data-style="modern"]) {
+  .rendererHeader {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 22px 20px;
+  }
+
+  .rendererHeader .rendererHeaderBody {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .rendererCardBack {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    margin-top: 2px;
+    border: var(--border-default);
+    border-radius: 10px;
+    background: var(--card-bg);
+
+    &:hover {
+      background: var(--row-hover-bg);
+    }
+  }
+
+  .rendererEyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: -2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-3);
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 활동 편집 — 왼쪽 목차 + 흰 카드 ───
+ * 머리 줄을 없애고 뒤로·상태·작업 단추를 제목 카드 안에 둔다.
+ * 왼쪽 목차(항목·설정 칸)가 양식/설정 탭을 대신한다. 좁은 화면은 탭으로 돌아간다. */
+:global(:root[data-style="modern"]) {
+  .builderBody {
+    --field-accent: var(--board-color, var(--primary-color));
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 20px;
+    align-items: start;
+    max-width: 1140px;
+    padding-top: 4px;
+
+    > :not(.builderOutline) {
+      grid-column: 2;
+    }
+  }
+
+  .builderTabBar {
+    display: none;
+  }
+
+  .builderOutline {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 10px;
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .builderOutlineHeading {
+    padding: 4px 8px 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-color-2);
+  }
+
+  .builderOutlineHeadingBtn {
+    width: 100%;
+    border: none;
+    border-radius: 9px;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--row-hover-bg);
+      color: var(--text-color-1);
+    }
+  }
+
+  .builderOutlineHeadingActive,
+  .builderOutlineHeadingActive:hover {
+    color: var(--field-accent);
+  }
+
+  .builderOutlineDivider {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: var(--border-default);
+  }
+
+  .builderOutlineHeadingBtn.builderOutlineDivider {
+    border-radius: 0 0 9px 9px;
+  }
+
+  .builderOutlineItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: none;
+    border-radius: 9px;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-color-1);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--row-hover-bg);
+    }
+  }
+
+  .builderOutlineItemActive,
+  .builderOutlineItemActive:hover {
+    background: color-mix(in srgb, var(--field-accent) 10%, var(--card-bg));
+    color: var(--field-accent);
+  }
+
+  .builderOutlineLabel {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .builderOutlineRequired {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--status-error);
+  }
+
+  .builderOutlineType {
+    flex-shrink: 0;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-color-2);
+  }
+
+  .fieldNumber {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--field-accent) 12%, var(--card-bg));
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--field-accent);
+  }
+
+  /* 제목 카드: 뒤로 | 상태·제목·설명 | 작업 단추 */
+  .titleCard {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 20px 18px 22px;
+    background: var(--card-bg);
+  }
+
+  .titleCard .titleCardBody {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .titleCard .titleCardEyebrow {
+    display: flex;
+  }
+
+  .titleCardActions {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  /* 저장·공개·삭제는 글자 있는 단추로 */
+  .titleCardActions .builderTextAction {
+    gap: 6px;
+    height: 34px;
+    margin-left: 4px;
+    padding: 0 12px;
+    border: var(--border-default);
+    border-radius: 10px;
+    background: var(--card-bg);
+  }
+
+  /* 흰 카드 */
+  .gfCard,
+  .fieldCardGf,
+  .settingsSection,
+  .fieldAddToolbar {
+    background: var(--card-bg);
+  }
+
+  .fieldCardGf {
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+  }
+
+  /* 고른 항목: 보드 색 왼쪽 줄과 옅은 테두리 빛 */
+  .fieldCardActive,
+  .fieldCardGf:focus-within {
+    border-color: color-mix(in srgb, var(--field-accent) 55%, var(--card-bg));
+    box-shadow:
+      inset 4px 0 0 var(--field-accent),
+      0 0 0 3px color-mix(in srgb, var(--field-accent) 12%, transparent);
+  }
+
+  .fieldCardInactive:hover {
+    border-color: color-mix(in srgb, var(--field-accent) 40%, var(--card-bg));
+  }
+
+  .gfLabelInput {
+    padding: 10px 2px;
+    border-bottom: 2px solid
+      color-mix(in srgb, var(--field-accent) 45%, var(--card-bg));
+    border-radius: 0;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 700;
+
+    &:focus {
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--field-accent);
+    }
+  }
+
+  /* 설정 묶음: 회색 머리 칸 대신 굵은 제목 */
+  .settingsSection {
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    scroll-margin-top: 16px;
+  }
+
+  .settingsSectionTitle {
+    padding: 16px 16px 6px;
+    border-bottom: none;
+    border-radius: 0;
+    background: none;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-color-1);
+  }
+
+  @media (max-width: 900px) {
+    .builderBody {
+      display: block;
+    }
+
+    .builderOutline {
+      display: none;
+    }
+
+    .builderTabBar {
+      display: flex;
+    }
+
+    /* 작업 단추는 제목 아래 줄로 */
+    .titleCard {
+      flex-wrap: wrap;
+    }
+
+    .titleCardActions {
+      flex-basis: 100%;
+    }
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 활동 작성 — 왼쪽 목차(내 응답 + 질문) ───
+ * 편집 화면 목차와 같은 모양. 질문을 누르면 그 카드로 옮기고, 지금 보는 질문은 보드 색 줄로.
+ * 목차의 내 응답 묶음이 위쪽 넘김 막대(저장된 문서 n/N)를 대신한다. 좁은 화면은 예전대로. */
+:global(:root[data-style="modern"]) {
+  .rendererStack {
+    --field-accent: var(--board-color, var(--primary-color));
+    grid-template-columns: 240px minmax(0, 880px) max-content;
+    max-width: calc(240px + 880px + 120px + 24px);
+  }
+
+  .rendererLead,
+  .rendererStack .rendererBody {
+    grid-column: 2;
+  }
+
+  .formActionRail {
+    grid-column: 3;
+  }
+
+  .rendererOutline {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 10px;
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .rendererOutlineGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: var(--border-default);
+  }
+
+  .reviewNav {
+    display: none;
+  }
+
+  .outlineMoreBtn {
+    align-self: flex-start;
+    margin: 0 0 2px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-color-2);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--row-hover-bg);
+      color: var(--text-color-1);
+    }
+  }
+
+  .outlineTag {
+    flex-shrink: 0;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: var(--row-hover-bg);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-color-2);
+  }
+
+  .outlineTagDone {
+    background: var(--status-success-bg);
+    color: var(--status-success);
+  }
+
+  .outlineTagWriting {
+    background: color-mix(in srgb, var(--field-accent) 14%, var(--card-bg));
+    color: var(--field-accent);
+  }
+
+  .outlineProgress {
+    padding: 0 8px 8px;
+  }
+
+  .outlineProgressText {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--text-color-2);
+
+    strong {
+      color: var(--text-color-1);
+    }
+  }
+
+  .outlineProgressTrack {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--row-hover-bg);
+  }
+
+  .outlineProgressFill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--field-accent);
+    transition: width 0.2s ease;
+  }
+
+  .outlineCheck {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 1.5px dashed var(--border-color);
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .outlineCheckDone {
+    border: none;
+    background: var(--status-success-bg);
+    color: var(--status-success);
+  }
+
+  /* 질문 카드: 번호와 지금 보는 질문 */
+  .questionWithAssessment {
+    scroll-margin-top: 16px;
+  }
+
+  .questionLabel:has(> .fieldNumber) {
+    align-items: center;
+  }
+
+  .questionLabel .fieldNumber {
+    margin-right: 6px;
+  }
+
+  .questionItemActive {
+    border-color: color-mix(in srgb, var(--field-accent) 55%, var(--card-bg));
+    box-shadow:
+      inset 4px 0 0 var(--field-accent),
+      0 0 0 3px color-mix(in srgb, var(--field-accent) 12%, transparent);
+  }
+
+  @media (max-width: 1100px) {
+    .rendererStack {
+      grid-template-columns: 200px minmax(0, 1fr) max-content;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .rendererOutline {
+      display: none;
+    }
+
+    .reviewNav {
+      display: flex;
+    }
   }
 }

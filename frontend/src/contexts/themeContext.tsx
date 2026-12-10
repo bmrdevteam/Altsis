@@ -10,12 +10,18 @@ import {
   applyCustomTheme,
   clearCustomTheme,
 } from "../utils/themeGenerator";
+import {
+  DESIGN_STYLE_STORAGE_KEY,
+  DesignStyle,
+  resolveDesignStyle,
+} from "../utils/designStyle";
 
 export type ThemeMode =
   | "light"
   | "dark"
   | "high-contrast"
   | "sepia"
+  | "warm"
   | "system"
   | "custom";
 
@@ -28,6 +34,9 @@ interface ThemeContextValue {
   customColors: CustomThemeColors;
   setTheme: (mode: ThemeMode) => void;
   setCustomColors: (colors: CustomThemeColors) => void;
+  /** 색 테마와 따로 고르는 화면 모양 (data-style) */
+  designStyle: DesignStyle;
+  setDesignStyle: (style: DesignStyle) => void;
 }
 
 const DEFAULT_CUSTOM_COLORS: CustomThemeColors = {
@@ -64,6 +73,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const [theme, setThemeState] = useState<ThemeMode>("high-contrast");
   const [customColors, setCustomColorsState] =
     useState<CustomThemeColors>(DEFAULT_CUSTOM_COLORS);
+  const [designStyle, setDesignStyleState] = useState<DesignStyle>("classic");
   const [loading, setLoading] = useState(true);
 
   const resolvedTheme: PresetTheme | "custom" =
@@ -72,6 +82,11 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const setTheme = useCallback((mode: ThemeMode) => {
     window.localStorage.setItem("appTheme", mode);
     setThemeState(mode);
+  }, []);
+
+  const setDesignStyle = useCallback((style: DesignStyle) => {
+    window.localStorage.setItem(DESIGN_STYLE_STORAGE_KEY, style);
+    setDesignStyleState(style);
   }, []);
 
   const setCustomColors = useCallback(
@@ -93,6 +108,12 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     if (stored) {
       setThemeState(stored);
     }
+    setDesignStyleState(
+      resolveDesignStyle(
+        window.localStorage.getItem(DESIGN_STYLE_STORAGE_KEY),
+        stored
+      )
+    );
 
     const storedColors = window.localStorage.getItem("customThemeColors");
     if (storedColors) {
@@ -115,6 +136,10 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [resolvedTheme, customColors]);
 
+  useEffect(() => {
+    document.documentElement.dataset.style = designStyle;
+  }, [designStyle]);
+
   // Listen for system theme changes when in "system" mode
   useEffect(() => {
     if (theme !== "system") return;
@@ -136,6 +161,8 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     customColors,
     setTheme,
     setCustomColors,
+    designStyle,
+    setDesignStyle,
   };
 
   return (

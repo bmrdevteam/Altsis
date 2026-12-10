@@ -55,8 +55,9 @@ const colorsDefault = {
  * @prop {ObjectId} user - user._id
  * @prop {string} userId - user.userId
  * @prop {string} userName - user.userName
- * @prop {string} selectedTheme - 선택된 테마 ("light" | "dark" | "high-contrast" | "sepia" | "system" | "custom")
+ * @prop {string} selectedTheme - 선택된 테마 ("light" | "dark" | "high-contrast" | "sepia" | "warm" | "system" | "custom")
  * @prop {TThemeColors} colors - 사용자 정의 색상
+ * @prop {string?} designStyle - 화면 모양 ("classic" | "modern"). 색 테마와 따로 고름. 없으면 화면이 정함
  */
 const themeSettingSchema = mongoose.Schema(
   {
@@ -80,6 +81,11 @@ const themeSettingSchema = mongoose.Schema(
     colors: {
       type: colorsSchema,
       default: colorsDefault,
+    },
+    // 기본값을 두지 않는다: 고른 적 없는 사용자는 화면이 정한다 (예전 warm 사용자 → modern)
+    designStyle: {
+      type: String,
+      enum: ["classic", "modern"],
     },
   },
   { timestamps: true }
