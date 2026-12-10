@@ -10,8 +10,9 @@ const MAX_REVIEW_CHARS = 20000;
 const REVIEW_SYSTEM = [
   "당신은 학교 문서 검토자입니다. 사용자의 요청과 초안 본문을 읽고 아래만 고칩니다.",
   "1) 요청이나 자료에 없는 날짜·시간·이름·숫자를 확정된 것처럼 쓴 곳 → '추후 안내' 같은 빈칸으로 바꿉니다.",
-  "2) 요청과 어긋나거나 빠진 필수 내용. 3) 맞춤법·띄어쓰기·어색한 문장. 4) 같은 말 반복.",
-  "문체·구성·분량은 그대로 둡니다. 새 내용을 지어 넣지 않습니다.",
+  "2) 요청과 어긋난 곳. 3) 맞춤법·띄어쓰기·어색한 문장. 4) 같은 말 반복.",
+  "5) 목적에 비해 빠진 핵심 항목(안내문이면 대상·방법·유의 사항·문의, 활동이면 목표·준비물·순서·안전)을 일반적인 수준으로 보완합니다. 특정 사실은 지어내지 않고 '(추후 안내)'로 둡니다.",
+  "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"content":"고친 전체 본문"}.',
 ].join("\n");
 
@@ -52,7 +53,7 @@ export const parseReview = (raw, original) => {
   if (fixes === 0) return { fixes: 0, notes: [], content: null };
   const content = typeof data.content === "string" ? data.content.trim() : "";
   const base = String(original || "").trim().length;
-  if (!content || content.length < base * 0.6 || content.length > base * 1.6 + 200) return null;
+  if (!content || content.length < base * 0.6 || content.length > base * 3 + 600) return null;
   if (content === String(original || "").trim()) return { fixes: 0, notes: [], content: null };
   const notes = (Array.isArray(data.notes) ? data.notes : [])
     .map((note) => String(note || "").replace(/\s+/g, " ").trim().slice(0, 80))
