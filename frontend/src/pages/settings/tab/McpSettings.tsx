@@ -26,6 +26,7 @@ const McpSettings = () => {
   const [limits, setLimits] = useState({ perUser: 5, name: 40, days: 90 });
   const [name, setName] = useState("");
   const [created, setCreated] = useState<{
+    id: string;
     token: string;
     name: string;
   } | null>(null);
@@ -65,7 +66,7 @@ const McpSettings = () => {
       const { token, item } = await AlterAccessTokenAPI.CAlterAccessToken({
         data: { season: seasonId, name: name.trim() || "MCP 연결" },
       });
-      setCreated({ token, name: item.name });
+      setCreated({ id: item._id, token, name: item.name });
       setName("");
       await load();
     } catch (err) {
@@ -89,6 +90,8 @@ const McpSettings = () => {
       await AlterAccessTokenAPI.DAlterAccessToken({
         params: { id: token._id },
       });
+      // 방금 만든 토큰을 껐으면 원문을 보여 주던 상자도 닫는다. 꺼진 토큰을 앱에 넣게 두지 않는다.
+      if (created?.id === token._id) setCreated(null);
       setNotice("토큰을 껐습니다.");
       await load();
     } catch (err) {

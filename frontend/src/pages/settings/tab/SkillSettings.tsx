@@ -83,6 +83,12 @@ const SkillSettings = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStudentOnly, seasonId]);
 
+  /** 새 오류를 띄울 때는 앞의 성공 안내를 지운다. 둘이 함께 보이면 무엇이 됐는지 헷갈린다. */
+  const fail = (message: string) => {
+    setNotice("");
+    setError(message);
+  };
+
   const reset = () => {
     setEditing(null);
     setForm(emptySkillForm());
@@ -114,7 +120,7 @@ const SkillSettings = () => {
   const save = () => {
     const problem = skillFormError(form, limits);
     if (problem) {
-      setError(problem);
+      fail(problem);
       return;
     }
     void run(
@@ -181,7 +187,7 @@ const SkillSettings = () => {
     event.target.value = "";
     if (!file) return;
     if (file.size > SKILL_IMPORT_MAX_BYTES) {
-      setError("파일이 너무 큽니다.");
+      fail("파일이 너무 큽니다.");
       return;
     }
     const hasDraft = !editing && (form.name.trim() || form.prompt.trim());
