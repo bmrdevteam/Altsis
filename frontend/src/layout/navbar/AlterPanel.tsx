@@ -682,6 +682,8 @@ const AlterPanel = ({ onClose }: Props) => {
 
   // pageType이 바뀌면 이전 대화 맥락과 분리 (작업 중이 아닐 때)
   const prevPageTypeRef = useRef<string | undefined>(undefined);
+  /** Alter가 초안을 채우려고 화면을 옮긴 뒤 이 시각까지는 대화를 이어 간다. */
+  const keepConversationUntilRef = useRef(0);
   useEffect(() => {
     const pageType = pageContext?.pageType;
     if (!pageType) return;
@@ -689,6 +691,7 @@ const AlterPanel = ({ onClose }: Props) => {
     prevPageTypeRef.current = pageType;
     if (prev === undefined || prev === pageType) return;
     if (isWorking) return;
+    if (Date.now() < keepConversationUntilRef.current) return;
     if (!conversationId && messages.length === 0) return;
     startNewConversation();
   }, [
@@ -2840,6 +2843,8 @@ const AlterPanel = ({ onClose }: Props) => {
         createdAt: new Date().toISOString(),
       },
     ]);
+    // 사용자가 화면을 옮긴 게 아니라 Alter가 옮긴 것이니, 화면이 바뀌어도 이 대화를 이어 간다.
+    keepConversationUntilRef.current = Date.now() + 30_000;
     navigate(destinationPath(kind, board._id));
   };
 
