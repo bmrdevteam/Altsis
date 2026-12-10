@@ -576,7 +576,10 @@
   border: var(--border-default);
   border-radius: 8px;
   background: var(--component-color);
-  overflow: hidden;
+  // 대화 영역(.body)은 세로 flex라 줄어들면 카드가 눌려 잘린다. 늘 내용 높이대로 두고
+  // 스크롤은 대화 영역이 맡는다. 「이용 안내」 같은 말풍선도 잘리지 않게 넘침을 연다.
+  flex-shrink: 0;
+  overflow: visible;
 }
 
 /* 톤 막대는 새 디자인에서만 보인다 */
@@ -1937,7 +1940,8 @@
     left: 0;
     width: 3px;
     padding: 0;
-    border-radius: 0;
+    // 카드가 넘침을 자르지 않으므로 막대 모서리를 카드 모서리에 맞춘다
+    border-radius: var(--card-radius) 0 0 var(--card-radius);
     background: currentColor;
   }
 
