@@ -68,7 +68,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
 
   return (
     <div className={style.destinationRow}>
-      <span>이 초안은 이 화면에 넣을 수 없어요. 넣을 보드:</span>
+      <span>넣을 곳:</span>
       <select
         aria-label="초안을 넣을 보드"
         value={boardId}
@@ -83,11 +83,11 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
       </select>
       <button
         type="button"
-        className={style.destinationButton}
+        className={style.inlinePrimary}
         disabled={disabled || !selected}
         onClick={() => selected && onGo(selected)}
       >
-        {selected ? `「${selected.name}」 ${destinationLabel(kind)}으로 이동해 채우기` : "이동해 채우기"}
+        {`${destinationLabel(kind)}으로 이동해 채우기`}
       </button>
     </div>
   );

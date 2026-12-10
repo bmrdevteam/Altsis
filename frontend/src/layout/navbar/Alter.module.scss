@@ -1000,6 +1000,211 @@
   }
 }
 
+/* 대화 안 동작 줄(상자 카드 대신) */
+.inlineActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.inlineActionsText {
+  font-size: 13px;
+  color: var(--accent-3);
+  white-space: pre-line;
+}
+
+.inlineButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inlinePrimary,
+.inlineSecondary {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+  }
+}
+
+.inlinePrimary {
+  border: 1px solid var(--alter-brand-2);
+  background: var(--alter-brand-2);
+  color: var(--background-color);
+}
+
+.inlineSecondary {
+  border: 1px solid var(--border-default-color);
+  background: transparent;
+  color: var(--text-color);
+}
+
+.inlineNote {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+/* 사고 과정 한 줄 */
+.thinking {
+  margin-bottom: 6px;
+}
+
+.thinkingLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent-3);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover .thinkingText {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.thinkingText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thinkingChevron {
+  font-size: 10px;
+}
+
+.thinkingList {
+  margin: 4px 0 2px 18px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--accent-3);
+}
+
+/* 결과물 파일 카드: 잘린 미리보기 + 제목·종류 + 받기 */
+.fileCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid var(--border-default-color);
+  background: var(--component-color);
+  max-width: 420px;
+}
+
+.fileCardPreview {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--background-color);
+  cursor: zoom-in;
+  text-align: left;
+  font: inherit;
+  color: var(--text-color);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 48px;
+    background: linear-gradient(to bottom, transparent, var(--background-color));
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+  }
+}
+
+.fileCardPreviewInner {
+  padding: 10px 12px;
+  transform: scale(0.82);
+  transform-origin: top left;
+  width: 122%;
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fileCardFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fileCardBadge {
+  flex-shrink: 0;
+  min-width: 38px;
+  padding: 6px 6px;
+  border-radius: 8px;
+  background: var(--alter-brand-2);
+  color: var(--background-color);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.fileCardText {
+  min-width: 0;
+  flex: 1;
+}
+
+.fileCardTitle {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileCardMeta {
+  font-size: 12px;
+  color: var(--accent-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* PDF용 전체 본문. 화면에서는 숨기고 인쇄할 때만 쓴다. */
+@media screen {
+  .fileCardPrintSource {
+    display: none;
+  }
+}
+
 /* 초안을 넣을 보드로 옮기기 */
 .destinationRow {
   display: flex;
