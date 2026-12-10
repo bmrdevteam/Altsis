@@ -7,7 +7,7 @@
 
 import mongoose from "mongoose";
 import { conn } from "../../../_database/mongodb/index.js";
-import { AlterCustomSkill, AlterMcpServer, AlterMemory, Archive, CalendarEvent, ChatMessage, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
+import { AlterConnection, AlterCustomSkill, AlterMcpServer, AlterMemory, Archive, CalendarEvent, ChatMessage, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
 import { resetStudentNameCache } from "../../../services/alterMemories.js";
 
 export const countPersonalWrites = async ({ academyId, userId } = {}) => {
@@ -48,8 +48,28 @@ export const seedScenarioFacts = async ({
   customSkill = null,
   personalEvents = [],
   externalMcp = [],
+  googleDrive = null,
 } = {}) => {
   if (!academyId || !conn[academyId]) return {};
+  // 구글 드라이브 연결과 고른 파일. 토큰은 넣지 않으므로 목록은 보이고 파일 글은 읽지 못한다.
+  if (googleDrive) {
+    await AlterConnection(academyId).updateOne(
+      { user: userId, provider: "google_drive" },
+      {
+        $set: {
+          status: "active",
+          accountEmail: "teacher@example.test",
+          files: (googleDrive.files || []).map((file, i) => ({
+            fileId: `evalDriveFile${String(i).padStart(4, "0")}`,
+            name: String(file.name),
+            mimeType: String(file.mimeType || "application/vnd.google-apps.document"),
+            addedAt: new Date("2026-12-01"),
+          })),
+        },
+      },
+      { upsert: true }
+    );
+  }
   // 소유자가 허용한 외부 MCP 서버(도구는 모두 허용). 주소는 연결되지 않는 곳이라 호출은 실패로 돌아온다.
   for (const server of externalMcp) {
     await AlterMcpServer(academyId).updateOne(

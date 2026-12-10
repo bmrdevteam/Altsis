@@ -1,5 +1,6 @@
 /**
- * 사용자 본인의 외부 서비스 연결(구글 캘린더) HTTP. 업무 로직은 services/alterGoogleCalendar.js에 있다.
+ * 사용자 본인의 외부 서비스 연결(구글 캘린더, 구글 드라이브) HTTP.
+ * 업무 로직은 services/alterGoogleOAuth.js, alterGoogleCalendar.js, alterGoogleDrive.js에 있다.
  */
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { logger } from "../log/logger.js";
@@ -10,6 +11,14 @@ import {
   getGoogleCalendarStatus,
   startGoogleCalendarConnect,
 } from "../services/alterGoogleCalendar.js";
+import {
+  addGoogleDriveFiles,
+  disconnectGoogleDrive,
+  getGoogleDriveStatus,
+  openGoogleDrivePicker,
+  removeGoogleDriveFile,
+  startGoogleDriveConnect,
+} from "../services/alterGoogleDrive.js";
 
 const sendError = (res, err) => {
   const pub = toPublicAlterError(err);
@@ -20,8 +29,9 @@ const sendError = (res, err) => {
 /** @route GET /ai/alter/connections */
 export const list = async (req, res) => {
   try {
-    const google = await getGoogleCalendarStatus({ academyId: req.user.academyId, user: req.user });
-    return res.status(200).send({ google });
+    const who = { academyId: req.user.academyId, user: req.user };
+    const [google, googleDrive] = await Promise.all([getGoogleCalendarStatus(who), getGoogleDriveStatus(who)]);
+    return res.status(200).send({ google, googleDrive });
   } catch (err) {
     return sendError(res, err);
   }
@@ -31,10 +41,9 @@ export const list = async (req, res) => {
 export const CALLBACK_PATH = "/api/ai/alter/connections/google/callback";
 const cookieOptions = (secure) => ({ httpOnly: true, sameSite: "lax", secure, path: CALLBACK_PATH });
 
-/** @route POST /ai/alter/connections/google/start — 구글 동의 화면 주소를 돌려주고, 이 브라우저에 일회용 값을 둔다. */
-export const startGoogle = async (req, res) => {
+const startWith = (start) => async (req, res) => {
   try {
-    const { url, browserNonce, cookieMaxAgeMs, secureCookie } = await startGoogleCalendarConnect({
+    const { url, browserNonce, cookieMaxAgeMs, secureCookie } = await start({
       academyId: req.user.academyId,
       user: req.user,
     });
@@ -46,10 +55,17 @@ export const startGoogle = async (req, res) => {
   }
 };
 
+/** @route POST /ai/alter/connections/google/start — 구글 동의 화면 주소를 돌려주고, 이 브라우저에 일회용 값을 둔다. */
+export const startGoogle = startWith(startGoogleCalendarConnect);
+
+/** @route POST /ai/alter/connections/google-drive/start */
+export const startGoogleDrive = startWith(startGoogleDriveConnect);
+
 /** 설정 화면으로 돌려보낼 주소. 학원·학교 경로는 프론트의 /settings 리다이렉트가 붙인다. */
-const settingsUrl = (result) => {
+const settingsUrl = (result, provider) => {
   const base = String(process.env.URL || "").trim().replace(/\/$/, "");
   const params = new URLSearchParams({ tab: "connections", google: result });
+  if (provider === "google_drive") params.set("service", "drive");
   return `${base}/settings?${params.toString()}`;
 };
 
@@ -70,7 +86,7 @@ export const googleCallback = async (req, res) => {
       error: req.query?.error,
       browserNonce,
     });
-    return res.redirect(302, settingsUrl(result.ok ? "connected" : result.reason || "failed"));
+    return res.redirect(302, settingsUrl(result.ok ? "connected" : result.reason || "failed", result.provider));
   } catch (err) {
     logger.error(`alter google callback: ${err?.message}`);
     return res.redirect(302, settingsUrl("failed"));
@@ -82,6 +98,55 @@ export const removeGoogle = async (req, res) => {
   try {
     const google = await disconnectGoogleCalendar({ academyId: req.user.academyId, user: req.user });
     return res.status(200).send({ google });
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+/** @route DELETE /ai/alter/connections/google-drive */
+export const removeGoogleDrive = async (req, res) => {
+  try {
+    const googleDrive = await disconnectGoogleDrive({ academyId: req.user.academyId, user: req.user });
+    return res.status(200).send({ googleDrive });
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+/** @route POST /ai/alter/connections/google-drive/picker — 파일 고르기 창을 열 값(사용자 본인 토큰). */
+export const openDrivePicker = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const picker = await openGoogleDrivePicker({ academyId: req.user.academyId, user: req.user });
+    return res.status(200).send(picker);
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+/** @route POST /ai/alter/connections/google-drive/files — body.fileIds: 고르기 창에서 고른 파일 id */
+export const addDriveFiles = async (req, res) => {
+  try {
+    const out = await addGoogleDriveFiles({
+      academyId: req.user.academyId,
+      user: req.user,
+      fileIds: req.body?.fileIds,
+    });
+    return res.status(200).send(out);
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+/** @route DELETE /ai/alter/connections/google-drive/files/:fileId — 목록에서만 뺀다. */
+export const removeDriveFile = async (req, res) => {
+  try {
+    const out = await removeGoogleDriveFile({
+      academyId: req.user.academyId,
+      user: req.user,
+      fileId: req.params.fileId,
+    });
+    return res.status(200).send(out);
   } catch (err) {
     return sendError(res, err);
   }

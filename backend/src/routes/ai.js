@@ -34,6 +34,8 @@ router.get("/alter/connections/google/callback", alterConnection.googleCallback)
 // 상태 보기와 끊기는 학원이 Alter를 꺼도 할 수 있어야 한다(저장된 토큰을 거둘 수 있게).
 router.get("/alter/connections", isLoggedIn, alterConnection.list);
 router.delete("/alter/connections/google", isLoggedIn, alterConnection.removeGoogle);
+router.delete("/alter/connections/google-drive", isLoggedIn, alterConnection.removeGoogleDrive);
+router.delete("/alter/connections/google-drive/files/:fileId", isLoggedIn, alterConnection.removeDriveFile);
 
 // 아래 경로는 아카데미 Alter(AI + CTRL)가 꺼져 있으면 403이다.
 router.use(isLoggedIn, requireAcademyAlter);
@@ -118,6 +120,10 @@ router.post("/alter/access-tokens", isLoggedIn, alterAccessToken.create);
 router.delete("/alter/access-tokens/:id", isLoggedIn, alterAccessToken.remove);
 // 사용자 본인의 구글 캘린더 연결(콜백은 위, 게이트 앞).
 router.post("/alter/connections/google/start", isLoggedIn, alterConnection.startGoogle);
+// 사용자 본인의 구글 드라이브(고른 파일만). 콜백은 캘린더와 같은 주소를 쓴다.
+router.post("/alter/connections/google-drive/start", isLoggedIn, alterConnection.startGoogleDrive);
+router.post("/alter/connections/google-drive/picker", isLoggedIn, alterConnection.openDrivePicker);
+router.post("/alter/connections/google-drive/files", isLoggedIn, alterConnection.addDriveFiles);
 router.get("/alter/audits", isLoggedIn, alterChat.getAlterAudits);
 router.post("/alter", isLoggedIn, alterTurn.runAlter);
 

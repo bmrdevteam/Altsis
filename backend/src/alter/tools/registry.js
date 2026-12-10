@@ -30,6 +30,7 @@ import sendDirectMessage from "./defs/sendDirectMessage.tool.js";
 import getGoogleCalendar from "./defs/getGoogleCalendar.tool.js";
 import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js";
 import callExternalTool from "./defs/callExternalTool.tool.js";
+import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -58,9 +59,10 @@ const TOOLS = [
   getGoogleCalendar,
   createGoogleCalendarEvent,
   callExternalTool,
+  getGoogleDrive,
 ];
 
-/** 학생 개인 정보(명단·평가·기록·제출·학사 검색·결재·지금 화면)를 돌려줄 수 있는 읽기 도구. */
+/** 학생 개인 정보(명단·평가·기록·제출·학사 검색·결재·지금 화면, 고른 드라이브 파일)를 돌려줄 수 있는 읽기 도구. */
 export const STUDENT_DATA_TOOLS = new Set([
   "get_my_students",
   "get_pending_approvals",
@@ -69,6 +71,8 @@ export const STUDENT_DATA_TOOLS = new Set([
   "get_student_records",
   "get_form_submission_status",
   "search_school_data",
+  // 사용자가 고른 드라이브 파일에도 학생 명단·성적이 있을 수 있다.
+  "get_google_drive_file",
 ]);
 
 const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
