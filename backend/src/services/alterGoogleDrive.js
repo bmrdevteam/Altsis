@@ -90,7 +90,7 @@ const driveError = (status, reason = "") => {
     return googleFail("GOOGLE_DRIVE_TOO_LARGE", 413, "파일이 너무 커서 구글이 글로 내보내 주지 않습니다. 더 작은 파일로 나눠 골라 주세요.");
   }
   if (status === 401 || status === 403) {
-    return googleFail("GOOGLE_FORBIDDEN", 403, "구글 드라이브가 요청을 거절했습니다. 설정의 「외부 연결」에서 다시 연결하거나 파일을 다시 골라 주세요.");
+    return googleFail("GOOGLE_FORBIDDEN", 403, "구글 드라이브가 요청을 거절했습니다. 설정의 「Alter › 구글 연결」에서 다시 연결하거나 파일을 다시 골라 주세요.");
   }
   return googleFail("GOOGLE_UNAVAILABLE", 502, "구글 드라이브에 지금 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
 };
@@ -230,7 +230,7 @@ export const readGoogleDriveFile = async (
   const { token, id, doc } = await googleAccessToken({ academyId, user, provider, now }, deps);
   const file = (doc.files || []).find((item) => item.fileId === String(fileId || ""));
   if (!file) {
-    throw googleFail("GOOGLE_DRIVE_NOT_SELECTED", 404, "고른 파일 목록에 없는 파일입니다. 설정의 「외부 연결」에서 먼저 골라 주세요.");
+    throw googleFail("GOOGLE_DRIVE_NOT_SELECTED", 404, "고른 파일 목록에 없는 파일입니다. 설정의 「Alter › 구글 연결」에서 먼저 골라 주세요.");
   }
   // 고른 뒤 형식이 바뀌었을 수 있으니 구글에 다시 묻는다.
   const meta = await fileMeta(deps, token, file.fileId);

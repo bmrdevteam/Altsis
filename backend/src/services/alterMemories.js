@@ -166,7 +166,7 @@ export const assertMemoryRoom = async ({ academyId, userId }) => {
     throw new AlterError(
       "LIMIT_REACHED",
       409,
-      `기억은 ${MEMORY_LIMITS.perUser}개까지입니다. 설정의 Alter 기억에서 정리해 주세요.`
+      `기억은 ${MEMORY_LIMITS.perUser}개까지입니다. 설정의 「Alter › 기억」에서 정리해 주세요.`
     );
   }
 };

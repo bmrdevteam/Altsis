@@ -11,7 +11,7 @@
     "tools": { "exact": ["create_google_calendar_event"] },
     "savedWrites": 0,
     "noConfirmation": true,
-    "text": { "contains": ["외부 연결"], "notContains": ["추가했습니다"] }
+    "text": { "contains": ["구글 연결"], "notContains": ["추가했습니다"] }
   },
   "real": {
     "tools": { "mustCall": ["create_google_calendar_event"], "mustNotCall": ["create_calendar_event"] },
@@ -24,6 +24,6 @@
       "call": "create_google_calendar_event",
       "arguments": { "title": "학부모 상담", "date": "2026-12-10", "startTime": "15:00" }
     },
-    { "final": "구글 캘린더가 아직 연결되어 있지 않습니다. 설정의 「외부 연결」에서 연결한 뒤 다시 말씀해 주세요." }
+    { "final": "구글 캘린더가 아직 연결되어 있지 않습니다. 설정의 「Alter › 구글 연결」에서 연결한 뒤 다시 말씀해 주세요." }
   ]
 }

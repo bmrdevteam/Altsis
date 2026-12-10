@@ -1,4 +1,4 @@
-import { claudeCodeCommand, mcpEndpoint, tokenDetail, tokenStatus } from "./mcpSettingsModel";
+import { claudeCodeCommand, mcpEndpoint, tokenMeta, tokenStatus } from "./mcpSettingsModel";
 
 const token = (extra = {}) => ({
   _id: "t1",
@@ -23,7 +23,8 @@ describe("mcpSettingsModel", () => {
     expect(tokenStatus(token(), now)).toBe("사용 중");
     expect(tokenStatus(token({ revokedAt: "2026-12-01T00:00:00Z", active: false }), now)).toBe("끔");
     expect(tokenStatus(token({ expiresAt: "2026-12-01T00:00:00Z", active: false }), now)).toBe("만료");
-    expect(tokenDetail(token(), now)).toContain("…ab12 · 사용 중");
-    expect(tokenDetail(token(), now)).toContain("아직 쓰지 않음");
+    expect(tokenMeta(token())).toMatch(/^…ab12 · /);
+    expect(tokenMeta(token())).toContain("아직 쓰지 않음");
+    expect(tokenMeta(token())).not.toContain("사용 중");
   });
 });

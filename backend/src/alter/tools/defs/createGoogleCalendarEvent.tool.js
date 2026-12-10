@@ -13,7 +13,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { planGoogleEvent } from "../lib/googleEvents.js";
 import { DATE_RE, MEMO_MAX, memoNote, TIME_RE } from "../lib/wallTime.js";
 
-const NOT_CONNECTED = "구글 캘린더가 연결되어 있지 않습니다. 설정의 「외부 연결」에서 연결한 뒤 다시 요청해 주세요.";
+const NOT_CONNECTED = "구글 캘린더가 연결되어 있지 않습니다. 설정의 「Alter › 구글 연결」에서 연결한 뒤 다시 요청해 주세요.";
 
 const input = z
   .object({

@@ -1,7 +1,7 @@
 /**
  * 사용자 본인 구글 드라이브에서 고른 파일을 읽는다.
  * - 학원 스위치(alterGoogleDriveEnabled, 기본 꺼짐)가 켜져 있어야 목록에 나온다.
- * - 사용자가 설정 「외부 연결」의 파일 고르기 창에서 고른 파일만 읽는다(드라이브 검색은 없다).
+ * - 사용자가 설정 「Alter › 구글 연결」의 파일 고르기 창에서 고른 파일만 읽는다(드라이브 검색은 없다).
  * - file 없이 부르면 고른 파일 목록을, file(파일 id나 이름 일부)을 주면 그 파일의 글을 돌려준다.
  * - 파일 글은 다른 사람이 쓴 것일 수 있으므로 untrustedOutput이다.
  */
@@ -55,7 +55,7 @@ export default defineTool({
   ],
   disabledHint: (deps = {}) =>
     deps.mode === "chat"
-      ? "구글 드라이브 파일을 읽어 달라고 하면 Alter는 지금 구글 드라이브에 연결할 수 없다고 말하세요. 학원 소유자가 AI 설정에서 켜고, 사용자가 설정의 「외부 연결」에서 연결하고 파일을 고르면 쓸 수 있습니다."
+      ? "구글 드라이브 파일을 읽어 달라고 하면 Alter는 지금 구글 드라이브에 연결할 수 없다고 말하세요. 학원 소유자가 AI 설정에서 켜고, 사용자가 설정의 「Alter › 구글 연결」에서 연결하고 파일을 고르면 쓸 수 있습니다."
       : "",
   include: (deps = {}) => deps.alterGoogleDriveEnabled === true && notInEvent(deps),
   async handler(ctx, rawArgs = {}) {
@@ -70,7 +70,7 @@ export default defineTool({
     try {
       const files = await listFiles({ academyId: ctx.academyId, user: ctx.user }, deps);
       if (!files.length) {
-        return stop("고른 구글 드라이브 파일이 없습니다. 설정의 「외부 연결」에서 파일을 고르면 읽을 수 있습니다.");
+        return stop("고른 구글 드라이브 파일이 없습니다. 설정의 「Alter › 구글 연결」에서 파일을 고르면 읽을 수 있습니다.");
       }
       const query = String(rawArgs.file || "").trim();
       if (!query) {

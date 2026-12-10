@@ -88,7 +88,7 @@ const remember = defineTool({
       content: data.content,
       source: "confirmed",
     });
-    return { summary: `「${memory.content}」${particle(memory.content, "을/를")} 기억했습니다. 설정의 Alter 기억에서 고치거나 지울 수 있습니다.` };
+    return { summary: `「${memory.content}」${particle(memory.content, "을/를")} 기억했습니다. 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.` };
   },
 });
 

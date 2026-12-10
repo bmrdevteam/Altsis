@@ -238,8 +238,7 @@ const RoutineSettings = () => {
   if (!seasonId) {
     return (
       <div className={style.settings_container}>
-        <div className={style.container_title}>예약 실행</div>
-        <p className={style.routine_help}>학기를 선택한 뒤 예약을 만들 수 있습니다.</p>
+        <p className={style.alter_empty}>학기를 선택한 뒤 예약을 만들 수 있습니다.</p>
       </div>
     );
   }
@@ -252,9 +251,8 @@ const RoutineSettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>예약 실행</div>
       {canManage ? (
-        <p className={style.routine_help}>
+        <p className={style.alter_intro}>
           정한 시각이나 이벤트에 Alter가 선생님 계정으로 읽기만 합니다. 시각 예약은 내 학생 명단·평가·기록도
           읽을 수 있고, 다른 사람이 보낸 글을 읽는 이벤트 예약은 할 일과 안내만 읽습니다. 결과는 나에게만
           알립니다. 계정당 {limits.perUser}개까지이고 그중 이벤트 예약은 {limits.eventRoutines}개까지입니다.
@@ -263,15 +261,23 @@ const RoutineSettings = () => {
           실행에 쓴 토큰은 오늘 사용량에 포함됩니다.
         </p>
       ) : rows.length > 0 ? (
-        <p className={style.routine_help}>
+        <p className={style.alter_intro}>
           예전에 만든 예약은 끄거나 지울 수 있습니다. 새로 만들거나 지금 실행하는
           것은 선생님만 할 수 있습니다.
         </p>
       ) : null}
-      {error ? <p className={style.routine_error}>{error}</p> : null}
-      {notice ? <p className={style.routine_notice}>{notice}</p> : null}
+      {error ? (
+        <p className={style.routine_error} role="alert">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className={style.routine_notice} role="status">
+          {notice}
+        </p>
+      ) : null}
       {isStudent && rows.length === 0 ? (
-        <p className={style.routine_help}>
+        <p className={style.alter_empty}>
           예약 실행은 선생님만 사용할 수 있습니다.
         </p>
       ) : null}
@@ -314,12 +320,12 @@ const RoutineSettings = () => {
           </select>
         </label>
         {!schedulesOn ? (
-          <p className={style.routine_help} role="status">
+          <p className={style.alter_note} role="status">
             예약 실행이 꺼져 있습니다. 학원 소유자가 아카데미 AI 설정에서 켜면 만들고 실행할 수 있습니다.
           </p>
         ) : null}
         {form.trigger === "event" && !eventsOn ? (
-          <p className={style.routine_help}>
+          <p className={style.alter_note} role="note">
             이벤트 예약은 아카데미 관리자가 설정에서 켜야 저장됩니다.
           </p>
         ) : null}
@@ -457,7 +463,12 @@ const RoutineSettings = () => {
         </>
         ) : null}
         <div className={style.routine_actions}>
-          <button type="button" onClick={() => void save()} disabled={busy || !schedulesOn || (rows.length >= limits.perUser && !editing)}>
+          <button
+            type="button"
+            className={style.btn_primary}
+            onClick={() => void save()}
+            disabled={busy || !schedulesOn || (rows.length >= limits.perUser && !editing)}
+          >
             저장
           </button>
           {editing ? (
@@ -475,24 +486,49 @@ const RoutineSettings = () => {
       </div>
       ) : null}
 
+      {rows.length > 0 ? (
+        <div className={style.alter_list_head}>
+          <span className={style.alter_list_title}>내 예약</span>
+          <span className={style.alter_count}>
+            {rows.length}/{limits.perUser}
+          </span>
+        </div>
+      ) : null}
       {rows.map((row) => (
-        <div key={row._id} className={style.routine_card}>
-          <strong>{row.title}</strong>
-          <p>{describeAlterRoutine(row)}</p>
-          <p className={style.routine_help}>{row.prompt}</p>
-          <p>
+        <div
+          key={row._id}
+          className={`${style.routine_card} ${style.alter_item} ${
+            row.enabled ? "" : style.alter_item_off
+          } ${editing === row._id ? style.alter_item_editing : ""}`}
+        >
+          <div className={style.alter_item_head}>
+            <strong className={style.alter_item_title}>{row.title}</strong>
+            <span
+              className={`${style.alter_badge} ${
+                row.enabled ? style.alter_badge_on : style.alter_badge_off
+              }`}
+            >
+              {row.enabled ? "사용 중" : "꺼짐"}
+            </span>
+          </div>
+          <p className={style.alter_meta}>{describeAlterRoutine(row)}</p>
+          <p className={style.alter_quote}>{row.prompt}</p>
+          <p className={style.alter_meta}>
             마지막 실행: {alterScheduleStatusLabel(row.lastStatus)}
             {row.lastResultSummary ? ` — ${row.lastResultSummary}` : ""}
           </p>
-          <p>{row.enabled ? "사용 중" : "꺼짐"}</p>
-          {recentRuns(row).map((run, index) => (
-            <p key={`${row._id}-run-${index}`} className={style.routine_help}>
-              {alterScheduleStatusLabel(run.status)}
-              {toolsOf(run).length ? ` · ${toolsOf(run).join(", ")}` : ""}
-              {run.eventCount ? ` · 이벤트 ${run.eventCount}건` : ""}
-              {run.summary ? ` — ${run.summary}` : ""}
-            </p>
-          ))}
+          {recentRuns(row).length ? (
+            <ul className={style.alter_runs} aria-label={`${row.title} 최근 실행`}>
+              {recentRuns(row).map((run, index) => (
+                <li key={`${row._id}-run-${index}`}>
+                  {alterScheduleStatusLabel(run.status)}
+                  {toolsOf(run).length ? ` · ${toolsOf(run).join(", ")}` : ""}
+                  {run.eventCount ? ` · 이벤트 ${run.eventCount}건` : ""}
+                  {run.summary ? ` — ${run.summary}` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <div className={style.routine_actions}>
             {canManage ? (
               <button type="button" onClick={() => startEdit(row)}>
@@ -507,7 +543,7 @@ const RoutineSettings = () => {
                 지금 실행
               </button>
             ) : null}
-            <button type="button" onClick={() => void remove(row)}>
+            <button type="button" className={style.btn_danger} onClick={() => void remove(row)}>
               삭제
             </button>
           </div>

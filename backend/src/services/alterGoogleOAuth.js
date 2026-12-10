@@ -326,7 +326,7 @@ export const googleNotConnected = (provider) =>
   googleFail(
     "GOOGLE_NOT_CONNECTED",
     409,
-    `${providerOf(provider).label}가 연결되어 있지 않습니다. 설정의 「외부 연결」에서 연결할 수 있습니다.`
+    `${providerOf(provider).label}가 연결되어 있지 않습니다. 설정의 「Alter › 구글 연결」에서 연결할 수 있습니다.`
   );
 
 /** 쓸 수 있는 access token. 만료됐으면 refresh token으로 새로 받는다. */
@@ -370,7 +370,7 @@ export const googleAccessToken = async ({ academyId, user, provider, expectedSub
       throw googleFail(
         "GOOGLE_NOT_CONNECTED",
         409,
-        "구글에서 연결 권한이 해제되었습니다. 설정의 「외부 연결」에서 다시 연결해 주세요."
+        "구글에서 연결 권한이 해제되었습니다. 설정의 「Alter › 구글 연결」에서 다시 연결해 주세요."
       );
     }
     throw googleFail("GOOGLE_UNAVAILABLE", 502, `${spec.label}에 지금 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.`);
