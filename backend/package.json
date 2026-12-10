@@ -15,7 +15,8 @@
     "alter:eval": "node src/alter/eval/cli.js",
     "eval:scripted": "node src/alter/eval/cli.js",
     "eval:real": "node src/alter/eval/cli.js --real",
-    "jsdoc": "jsdoc -c jsdoc.config.json"
+    "jsdoc": "jsdoc -c jsdoc.config.json",
+    "check:imports": "node scripts/checkImports.mjs"
   },
   "author": "",
   "license": "ISC",

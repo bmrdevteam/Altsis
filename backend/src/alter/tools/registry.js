@@ -13,9 +13,8 @@ import lookupCreditRules from "./defs/lookupCreditRules.tool.js";
 import searchSchoolLibrary from "./defs/searchSchoolLibrary.tool.js";
 import writeDocument from "./defs/writeDocument.tool.js";
 import askUser from "./defs/askUser.tool.js";
-import setCalendarViewDays from "./defs/setCalendarViewDays.tool.js";
-import setActivityVisibility from "./defs/setActivityVisibility.tool.js";
-import setSeasonPermission from "./defs/setSeasonPermission.tool.js";
+import findSettings from "./defs/findSettings.tool.js";
+import changeSetting from "./defs/changeSetting.tool.js";
 import getCurrentScreen from "./defs/getCurrentScreen.tool.js";
 import getPendingApprovals from "./defs/getPendingApprovals.tool.js";
 import getFormSubmissionStatus from "./defs/getFormSubmissionStatus.tool.js";
@@ -48,9 +47,8 @@ const TOOLS = [
   searchSchoolLibrary,
   writeDocument,
   askUser,
-  setCalendarViewDays,
-  setActivityVisibility,
-  setSeasonPermission,
+  findSettings,
+  changeSetting,
   getCurrentScreen,
   getPendingApprovals,
   getFormSubmissionStatus,

@@ -38,29 +38,25 @@ describe("쓰기 도구 계약", () => {
   it("등록된 쓰기 도구는 모두 확인 카드를 거친다", () => {
     const writes = listTools().filter((tool) => tool.meta.kind === "write");
     expect(writes.map((tool) => tool.name).sort()).toEqual([
+      "change_setting",
       "create_calendar_event",
       "create_google_calendar_event",
       "create_reminder",
       "delete_my_calendar_event",
       "remember",
       "send_direct_message",
-      "set_activity_visibility",
-      "set_calendar_view_days",
-      "set_season_permission",
       "update_my_calendar_event",
     ]);
     for (const tool of writes) {
       expect(tool.needsConfirm).toBe(true);
       expect(tool.meta.confirmation).toBe("both");
-      // 본인 일정·리마인더·일정 표시 요일만 학생 모드에서 열린다. 기억, 1:1 메시지, 구글 캘린더,
-      // 활동 공개 설정, 학기 권한은 학생에게 열지 않는다.
+      // 본인 일정·리마인더·설정 바꾸기만 학생 모드에서 열린다(설정은 권한 검사로 본인 설정만).
+      // 기억, 1:1 메시지, 구글 캘린더는 학생에게 열지 않는다.
       expect(tool.meta.studentAllowed).toBe(
         ![
           "remember",
           "send_direct_message",
           "create_google_calendar_event",
-          "set_activity_visibility",
-          "set_season_permission",
         ].includes(tool.name)
       );
       expect(tool.chatOnly).toBe(true);
