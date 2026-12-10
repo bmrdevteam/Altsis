@@ -21,10 +21,10 @@ import {
   attachmentsToSourceText,
   loadAlterImageParts,
   processAlterUpload,
-} from "./alterAttachments.js";
+} from "./aiAlterPublic.js";
 import { logAIUsage } from "./aiUsage.js";
 import { assertAiUserQuota } from "./aiUsageQuota.js";
-import { ALTER_SAFETY_ETHICS } from "./alterCorePrompt.js";
+import { ALTER_SAFETY_ETHICS } from "./aiAlterPublic.js";
 import { assertCtrlEnabled } from "./entitlement.js";
 import {
   canRespondForm,

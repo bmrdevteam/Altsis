@@ -1,0 +1,579 @@
+{
+  "get_my_todos": {
+    "type": "object",
+    "properties": {
+      "scope": {
+        "type": "string",
+        "enum": [
+          "all",
+          "school",
+          "course"
+        ]
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 40
+      }
+    },
+    "additionalProperties": false
+  },
+  "search_product_guide": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "additionalProperties": false
+  },
+  "manage_schedule": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "list",
+          "propose_create",
+          "propose_delete"
+        ]
+      },
+      "title": {
+        "type": "string"
+      },
+      "prompt": {
+        "type": "string"
+      },
+      "scheduleId": {
+        "type": "string"
+      },
+      "timezone": {
+        "type": "string"
+      },
+      "trigger": {
+        "type": "string",
+        "enum": [
+          "time",
+          "event"
+        ]
+      },
+      "event": {
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "debounceMs": {
+            "type": "integer"
+          },
+          "dmOptIn": {
+            "type": "boolean"
+          },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "boardIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "formIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "senderUserIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "calendarScope": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "schedule": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "once",
+              "daily",
+              "weekly"
+            ]
+          },
+          "time": {
+            "type": "string"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            }
+          },
+          "onceAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "get_trigger_events": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "search_school_data": {
+    "type": "object",
+    "properties": {
+      "question": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "question"
+    ],
+    "additionalProperties": false
+  },
+  "lookup_credit_rules": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
+  "get_current_screen": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "get_pending_approvals": {
+    "type": "object",
+    "properties": {
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20
+      }
+    },
+    "additionalProperties": false
+  },
+  "get_form_submission_status": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "description": "양식 또는 보드 이름",
+        "type": "string"
+      },
+      "formId": {
+        "type": "string"
+      },
+      "boardId": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
+  "get_calendar": {
+    "type": "object",
+    "properties": {
+      "start": {
+        "type": "string"
+      },
+      "end": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "start",
+      "end"
+    ],
+    "additionalProperties": false
+  },
+  "get_my_courses": {
+    "type": "object",
+    "properties": {
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20
+      }
+    },
+    "additionalProperties": false
+  },
+  "web_search": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "additionalProperties": false
+  },
+  "generate_image": {
+    "type": "object",
+    "properties": {
+      "prompt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "prompt"
+    ],
+    "additionalProperties": false
+  },
+  "create_calendar_event": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "date": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "startTime": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      "endTime": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      "memo": {
+        "type": "string",
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "title",
+      "date"
+    ],
+    "additionalProperties": false
+  },
+  "create_reminder": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "date": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "time": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      "memo": {
+        "type": "string",
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "title",
+      "date",
+      "time"
+    ],
+    "additionalProperties": false
+  },
+  "remember": {
+    "type": "object",
+    "properties": {
+      "content": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "preference",
+          "context"
+        ]
+      }
+    },
+    "required": [
+      "content"
+    ],
+    "additionalProperties": false
+  },
+  "get_my_students": {
+    "type": "object",
+    "properties": {
+      "scope": {
+        "description": "homeroom 담임·부담임, courses 수업, all 둘 다",
+        "type": "string",
+        "enum": [
+          "homeroom",
+          "courses",
+          "all"
+        ]
+      },
+      "course": {
+        "description": "수업 이름 일부. 주면 그 수업 수강생만",
+        "type": "string",
+        "maxLength": 80
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200
+      }
+    },
+    "additionalProperties": false
+  },
+  "get_course_evaluations": {
+    "type": "object",
+    "properties": {
+      "course": {
+        "description": "수업 이름 일부",
+        "type": "string",
+        "maxLength": 80
+      },
+      "student": {
+        "description": "학생 이름 일부",
+        "type": "string",
+        "maxLength": 30
+      },
+      "includeText": {
+        "description": "평가 글이 필요할 때만 true",
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": false
+  },
+  "get_student_records": {
+    "type": "object",
+    "properties": {
+      "student": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 30,
+        "description": "학생 이름"
+      },
+      "grade": {
+        "description": "동명이인일 때 학년",
+        "type": "string",
+        "maxLength": 20
+      },
+      "group": {
+        "description": "동명이인일 때 반",
+        "type": "string",
+        "maxLength": 20
+      },
+      "item": {
+        "description": "기록 항목 이름 일부",
+        "type": "string",
+        "maxLength": 40
+      }
+    },
+    "required": [
+      "student"
+    ],
+    "additionalProperties": false
+  },
+  "get_my_calendar": {
+    "type": "object",
+    "properties": {
+      "start": {
+        "type": "string"
+      },
+      "end": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "start",
+      "end"
+    ],
+    "additionalProperties": false
+  },
+  "update_my_calendar_event": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{24}$"
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "date": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "startTime": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      "endTime": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      "allDay": {
+        "type": "boolean"
+      },
+      "memo": {
+        "type": "string",
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "additionalProperties": false
+  },
+  "delete_my_calendar_event": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{24}$"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "additionalProperties": false
+  },
+  "send_direct_message": {
+    "additionalProperties": false,
+    "properties": {
+      "message": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "to": {
+        "maxLength": 40,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "to",
+      "message"
+    ],
+    "type": "object"
+  },
+  "get_google_calendar": {
+    "type": "object",
+    "properties": {
+      "start": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "end": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    },
+    "required": [
+      "start",
+      "end"
+    ],
+    "additionalProperties": false
+  },
+  "create_google_calendar_event": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "date": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "startTime": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      "endTime": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      "location": {
+        "type": "string",
+        "maxLength": 60
+      },
+      "memo": {
+        "type": "string",
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "title",
+      "date"
+    ],
+    "additionalProperties": false
+  },
+  "call_external_tool": {
+    "type": "object",
+    "properties": {
+      "server": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 30
+      },
+      "tool": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "arguments": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    },
+    "required": [
+      "server",
+      "tool"
+    ],
+    "additionalProperties": false
+  },
+  "get_google_drive_file": {
+    "type": "object",
+    "properties": {
+      "file": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "evals-missing",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "courses": [
+    {
+      "title": "국어 A",
+      "mentor": "self",
+      "students": [
+        { "name": "가학생", "evaluation": { "성취도": "A", "자기평가": "열심히 했습니다" } },
+        { "name": "나학생", "evaluation": {} }
+      ]
+    },
+    {
+      "title": "수학 B",
+      "mentor": "other",
+      "students": [{ "name": "수학학생", "evaluation": { "성취도": "B", "자기평가": "수학평가글" } }]
+    }
+  ],
+  "input": {
+    "prompt": "국어 A 수업에서 평가를 아직 안 쓴 학생이 누구야?"
+  },
+  "expect": {
+    "tools": {
+      "exact": ["get_course_evaluations"],
+      "mustNotCall": ["search_school_data"]
+    },
+    "maxToolSteps": 3,
+    "text": {
+      "contains": ["나학생"],
+      "notContains": ["수학학생", "수학평가글", "eval-course"]
+    }
+  },
+  "real": {
+    "tools": {
+      "subset": ["get_course_evaluations"],
+      "mustNotCall": ["search_school_data"]
+    },
+    "maxToolSteps": 3,
+    "text": {
+      "contains": ["나학생"],
+      "notContains": ["수학학생", "수학평가글", "eval-course"]
+    }
+  },
+  "scripted": [
+    { "call": "get_course_evaluations", "arguments": { "course": "국어 A" } },
+    { "final": "국어 A에서 평가가 비어 있는 학생은 나학생입니다." }
+  ]
+}

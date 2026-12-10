@@ -1,4 +1,5 @@
 import {
+  aiFeatureLabel,
   formatAlt,
   formatBytes,
   formatDate,
@@ -42,5 +43,14 @@ describe("dashboardFormat", () => {
     expect(responseTimeStatus(176)).toBe("success");
     expect(responseTimeStatus(350)).toBe("warning");
     expect(responseTimeStatus(800)).toBe("error");
+  });
+});
+
+describe("aiFeatureLabel", () => {
+  it("labels known features and keeps unknown ones", () => {
+    expect(aiFeatureLabel("agent")).toBe("Alter 에이전트");
+    expect(aiFeatureLabel("alter-web-search")).toBe("웹 검색");
+    expect(aiFeatureLabel("new_feature")).toBe("new_feature");
+    expect(aiFeatureLabel("")).toBe("기타");
   });
 });

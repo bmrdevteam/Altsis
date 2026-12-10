@@ -73,6 +73,12 @@ export const FORM_RESERVED_COLUMNS = new Set([
   "answers_json",
 ]);
 
+/** Agent search drops these so it cannot read another teacher's submissions. */
+export const isSubmissionSearchTable = (name) => {
+  const text = String(name || "");
+  return text === "forms" || text === "form_rows" || text.startsWith("form_");
+};
+
 export const formTableName = (title) => {
   const slug = String(title || "item")
     .trim()
@@ -543,10 +549,12 @@ export const canReadArchiveItem = (item, user, registration, studentReg, school)
   if (registration?.role === "teacher") {
     if (item.authTeacher === "viewAndEditStudents") return true;
     if (item.authTeacher === "viewAndEditMyStudents") {
-      return (
-        studentReg?.teacher &&
-        (idStr(studentReg.teacher) === idStr(user._id) ||
-          idStr(studentReg.subTeacher) === idStr(user._id))
+      // 화면(archives.findByRegistration)처럼 부담임만 있어도 허락한다.
+      const me = idStr(user?._id);
+      return Boolean(
+        me &&
+          (idStr(studentReg?.teacher) === me ||
+            idStr(studentReg?.subTeacher) === me)
       );
     }
   }
@@ -961,6 +969,7 @@ export const buildSearchCatalog = async ({
   seasonScope = "current",
   seasonId,
   grade = "",
+  omitSubmissionTables = false,
 }) => {
   const seasonIds = await resolveSeasonIds({
     academyId,
@@ -1393,7 +1402,16 @@ export const buildSearchCatalog = async ({
     )
   );
 
-  return { seasonIds, specs, evalColumns, formTables, overflowFormTitles };
+  const exposed = omitSubmissionTables
+    ? specs.filter((row) => !isSubmissionSearchTable(row.name))
+    : specs;
+  return {
+    seasonIds,
+    specs: exposed,
+    evalColumns,
+    formTables: omitSubmissionTables ? [] : formTables,
+    overflowFormTitles: omitSubmissionTables ? [] : overflowFormTitles,
+  };
 };
 
 const uniqDistinct = (values) =>

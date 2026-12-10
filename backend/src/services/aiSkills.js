@@ -42,9 +42,8 @@ import {
   getReferenceLimits,
 } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "./aiSafety.js";
+import { loadGuidelinesTemplateContext, resolveAlterContext } from "./seasonAiAccess.js";
 import { logAIUsage } from "./aiUsage.js";
-import { assertAiUserQuota } from "./aiUsageQuota.js";
-import { assertCtrlEnabled } from "./entitlement.js";
 import {
   isSchoolOfficialVisibility,
   isStaffAuth,
@@ -70,7 +69,16 @@ import {
 import {
   attachmentsToSourceText,
   buildMultimodalUserContent,
-} from "./alterAttachments.js";
+  scopeAlterAttachments,
+  ALTER_HOWTO_EXAMPLE_PROMPTS,
+  buildAlterChatSystemPrompt,
+  detectAlterHowtoIntent,
+  withAlterSafety,
+  buildAlterChatPageContext,
+  buildAlterChatPageData,
+  retrieveAlterGuide,
+  buildAlterGuideLinks,
+} from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
   parseFormResponseDraftResponse,
@@ -96,14 +104,6 @@ import {
   sanitizeAiDocResponseFill,
 } from "./formResponseSlots.js";
 import {
-  ALTER_HOWTO_EXAMPLE_PROMPTS,
-  buildAlterChatSystemPrompt,
-  detectAlterHowtoIntent,
-  withAlterSafety,
-} from "./alterCorePrompt.js";
-import { retrieveAlterGuide } from "./alterGuideRetrieve.js";
-import { buildAlterGuideLinks } from "./alterGuideLinks.js";
-import {
   ensureChunksForItems,
   retrieveLibraryChunks,
 } from "./aiLibraryChunks.js";
@@ -114,13 +114,25 @@ import {
   zonedLocalToUtc,
 } from "./weekdaySchedule.js";
 import { logger } from "../log/logger.js";
-import { executeSearchSkill } from "./alterSearch.js";
+/** Set from the route composition root so this file does not import the agent or search. */
+let runRegisteredAgent = null;
+let runRegisteredSearch = null;
+let runRegisteredChatWeb = null;
+
+export const registerAlterAgentRunner = (fn) => {
+  runRegisteredAgent = typeof fn === "function" ? fn : null;
+};
+
+export const registerChatWeb = (fn) => {
+  runRegisteredChatWeb = typeof fn === "function" ? fn : null;
+};
+
+export const registerAlterSearchRunner = (fn) => {
+  runRegisteredSearch = typeof fn === "function" ? fn : null;
+};
 
 export { parseFormResponseDraftResponse } from "./formResponseDraft.js";
-export {
-  buildAlterChatPageContext,
-  buildAlterChatPageData,
-} from "./alterCorePrompt.js";
+export { buildAlterChatPageContext, buildAlterChatPageData };
 
 const IMAGE_HINT =
   "첨부 이미지가 있으면 내용을 참고하세요. 이미지에서 읽은 내용이 불명확하면 추측하지 말고 표시하세요.";
@@ -174,6 +186,7 @@ export const SKILL_IDS = {
   FORM_DRAFT: "form-draft",
   ASSESSMENT_GRADE: "assessment-grade",
   SEARCH: "search",
+  AGENT: "agent",
 };
 
 /** @type {Record<string, { id: string, name: string, description: string, profile: string }>} */
@@ -248,6 +261,13 @@ export const SKILL_CATALOG = {
       "권한 있는 학사 데이터를 SQL로 찾아 표·통계로 보여 줍니다",
     profile: "search",
   },
+  [SKILL_IDS.AGENT]: {
+    id: SKILL_IDS.AGENT,
+    name: "에이전트",
+    description:
+      "할 일과 제품 안내를 도구로 직접 조회한 뒤 답합니다",
+    profile: "agent",
+  },
 };
 
 export const listSkills = () => Object.values(SKILL_CATALOG);
@@ -268,26 +288,6 @@ const hasSchoolSkillConfig = (school) =>
     typeof school.aiConfig.skills === "object" &&
     Object.keys(school.aiConfig.skills).length > 0
   );
-
-const findAiPermissionException = (exceptions, user) => {
-  const id = String(user?._id || "").trim();
-  const login = String(user?.userId || "").trim();
-  return (exceptions || []).find(
-    (item) =>
-      (id && String(item.user) === id) ||
-      (login && String(item.userId) === login)
-  );
-};
-
-const hasSchoolAiPermissionAuthority = (school) => {
-  const perm = school?.aiConfig?.permission;
-  return (
-    hasSchoolSkillConfig(school) ||
-    perm?.teacher === true ||
-    perm?.student === true ||
-    (perm?.exceptions || []).length > 0
-  );
-};
 
 const defaultSkillGuide = (skill) => {
   // chat: 상황형 기본 지침 없음 — 공통 안전·화면 맥락만 (alterCorePrompt)
@@ -321,6 +321,9 @@ const defaultSkillGuide = (skill) => {
   }
   if (skill === SKILL_IDS.SEARCH) {
     return "권한 있는 데이터만 조회하세요. 추측·낙인·민감정보(주민번호·연락처·주소)는 결과에 넣지 마세요. 사실과 숫자는 쿼리 결과에만 근거하세요.";
+  }
+  if (skill === SKILL_IDS.AGENT) {
+    return "읽기 전용 도구 결과에만 근거하세요. 사용자·학교·학기를 도구 인자로 바꾸지 마세요. 추측·낙인·민감정보는 넣지 마세요.";
   }
   return "";
 };
@@ -955,106 +958,24 @@ const runEvaluationGeneration = async ({
 };
 
 /**
- * 학기/학교 AI 접근 권한 확인
+ * 학기/학교 AI 접근 권한 확인. 구현은 alter/policy의 resolveAlterContext.
+ * allowStudent는 학생 모드가 열린 Alter 에이전트 대화에만 넘긴다(studentModeTurn).
  */
-export const assertSeasonAiAccess = async (academyId, user, seasonId) => {
-  if (!seasonId) {
-    const err = new Error(FIELD_REQUIRED("season"));
-    err.status = 400;
-    err.code = FIELD_REQUIRED("season");
-    throw err;
-  }
+export const studentModeTurn = ({ skill, customSkillId } = {}) =>
+  resolveSkillId(skill) === SKILL_IDS.AGENT && !customSkillId;
 
-  const academy = await Academy.findOne({ academyId }, "+aiApiKey");
-  if (!academy) {
-    const err = new Error(__NOT_FOUND("academy"));
-    err.status = 404;
-    err.code = __NOT_FOUND("academy");
-    throw err;
-  }
-  if (!academy.aiEnabled) {
-    const err = new Error(AI_ERRORS.NOT_ENABLED);
-    err.status = 403;
-    err.code = AI_ERRORS.NOT_ENABLED;
-    throw err;
-  }
-  assertCtrlEnabled(academy);
-  if (!academy.aiApiKey) {
-    const err = new Error(AI_ERRORS.API_KEY_NOT_SET);
-    err.status = 400;
-    err.code = AI_ERRORS.API_KEY_NOT_SET;
-    throw err;
-  }
-
-  const season = await Season(academyId).findById(seasonId);
-  if (!season) {
-    const err = new Error(__NOT_FOUND("season"));
-    err.status = 404;
-    err.code = __NOT_FOUND("season");
-    throw err;
-  }
-  if (!season.aiSettings?.enabled) {
-    const err = new Error(AI_ERRORS.NOT_ENABLED_FOR_SEASON);
-    err.status = 403;
-    err.code = AI_ERRORS.NOT_ENABLED_FOR_SEASON;
-    throw err;
-  }
-
-  let school = null;
-  if (season.school) {
-    school = await School(academyId).findById(season.school);
-    if (school && school.aiEnabled === false) {
-      const err = new Error(AI_ERRORS.NOT_ENABLED);
-      err.status = 403;
-      err.code = AI_ERRORS.NOT_ENABLED;
-      throw err;
-    }
-  }
-
-  const registration = await Registration(academyId).findOne({
-    season: seasonId,
-    user: user._id,
-  });
-  if (!registration) {
-    const err = new Error(__NOT_FOUND("registration"));
-    err.status = 404;
-    err.code = __NOT_FOUND("registration");
-    throw err;
-  }
-
-  const useSchoolPerm = hasSchoolAiPermissionAuthority(school);
-  const schoolPerm = school?.aiConfig?.permission;
-  const seasonPerm = season.aiSettings?.permission;
-  const role =
-    isSchoolManager(user, school?._id) ||
-    user.auth === "owner" ||
-    registration.role === "teacher"
-      ? "teacher"
-      : "student";
-  if (role === "student") {
-    const err = new Error(PERMISSION_DENIED);
-    err.status = 403;
-    err.code = PERMISSION_DENIED;
-    throw err;
-  }
-  const exception = findAiPermissionException(schoolPerm?.exceptions, user);
-  const hasPermission = exception
-    ? !!exception.isAllowed
-    : useSchoolPerm
-      ? !!schoolPerm?.teacher
-      : !!seasonPerm?.teacher;
-
-  if (!hasPermission) {
-    const err = new Error(PERMISSION_DENIED);
-    err.status = 403;
-    err.code = PERMISSION_DENIED;
-    throw err;
-  }
-
-  await assertAiUserQuota(academyId, user, academy);
-
-  return { academy, season, school, registration };
+export const assertSeasonAiAccess = async (academyId, user, seasonId, { allowStudent = false } = {}) => {
+  const ctx = await resolveAlterContext(academyId, user, seasonId, { runner: "chat", allowStudent });
+  return {
+    academy: ctx.academy,
+    season: ctx.season,
+    school: ctx.school,
+    registration: ctx.registration,
+  };
 };
+
+export const assertGuidelinesTemplateAccess = (academyId, user, seasonId) =>
+  loadGuidelinesTemplateContext(academyId, user, seasonId);
 
 /**
  * 모범 계획서 → 스타일 기준
@@ -4856,7 +4777,7 @@ export const executeFormDraftSkill = async ({
   const profile = FEATURE_PROFILES.formDraft;
   const emit = typeof onEvent === "function" ? onEvent : () => {};
 
-  if (user?.auth !== "admin" && user?.auth !== "manager") {
+  if (user?.auth !== "admin" && user?.auth !== "manager" && user?.auth !== "owner") {
     const err = new Error(PERMISSION_DENIED);
     err.status = 403;
     err.code = PERMISSION_DENIED;
@@ -5741,6 +5662,46 @@ ${outputFormat}`;
 /**
  * Alter 한 턴 실행 (Skill 라우팅)
  */
+const DISPATCH_EXECUTORS = {
+  "syllabus-draft": executeSyllabusDraftSkill,
+  "evaluation-draft": executeEvaluationDraftSkill,
+  "archive-draft": executeArchiveDraftSkill,
+  "document-draft": executeDocumentDraftSkill,
+  "document-review": executeDocumentReviewSkill,
+  "form-response-draft": executeFormResponseDraftSkill,
+  "activity-draft": executeActivityDraftSkill,
+  "form-draft": executeFormDraftSkill,
+  "assessment-grade": executeAssessmentGradeSkill,
+};
+
+/** Shared by the chip route and the dispatch confirmation. */
+export const executeDispatchSkill = async ({
+  skillId,
+  academyId,
+  user,
+  seasonId,
+  context,
+  message,
+}) => {
+  const fn = DISPATCH_EXECUTORS[skillId];
+  if (!fn) {
+    const err = new Error("이 스킬 실행기가 아직 연결되지 않았습니다.");
+    err.status = 501;
+    throw err;
+  }
+  const loaded = await assertSeasonAiAccess(academyId, user, seasonId);
+  return fn({
+    academyId,
+    user,
+    academy: loaded.academy,
+    season: loaded.season,
+    school: loaded.school,
+    registration: loaded.registration,
+    context: context || {},
+    message,
+  });
+};
+
 export const runAlterSkill = async ({
   academyId,
   user,
@@ -5751,12 +5712,18 @@ export const runAlterSkill = async ({
   history = [],
   boardTitle = "",
   onEvent,
+  skillId,
+  customSkillId,
 }) => {
   const skill = resolveSkillId(rawSkill);
+  if (Array.isArray(context?.attachments)) {
+    context = { ...context, attachments: scopeAlterAttachments(context.attachments, academyId) };
+  }
   const { academy, season, school, registration } = await assertSeasonAiAccess(
     academyId,
     user,
-    seasonId
+    seasonId,
+    { allowStudent: studentModeTurn({ skill, customSkillId }) }
   );
 
   if (skill === SKILL_IDS.SYLLABUS_DRAFT) {
@@ -5941,6 +5908,51 @@ export const runAlterSkill = async ({
     };
   }
 
+  if (skill === SKILL_IDS.AGENT) {
+    const agentPack = await resolveSkillPromptPack(
+      academyId,
+      school,
+      season,
+      SKILL_IDS.AGENT,
+      context?.referenceIndexes
+    );
+    if (typeof runRegisteredAgent !== "function") {
+      const err = new Error("에이전트 러너가 연결되지 않았습니다.");
+      err.status = 500;
+      throw err;
+    }
+    const result = await runRegisteredAgent({
+      academyId,
+      user,
+      academy,
+      season,
+      school,
+      registration,
+      context,
+      message,
+      history,
+      guidelines: agentPack.guidelines,
+      onEvent,
+      // 화면 칩으로 고른 절차 스킬. 러너가 역할과 도구를 다시 본다.
+      ...(skillId ? { skillId } : {}),
+      // 사용자 정의 스킬. 러너가 이 학교·이 사용자 기준으로 다시 읽는다.
+      ...(customSkillId ? { customSkillId } : {}),
+    });
+    return {
+      skill,
+      text: result.text,
+      review: null,
+      draft: null,
+      tokenUsage: result.tokenUsage,
+      links: result.links || [],
+      images: result.images || [],
+      scheduleProposal: result.scheduleProposal || null,
+      draft: result.draft || null,
+      confirmation: result.confirmation || null,
+      customSkill: result.customSkill || null,
+    };
+  }
+
   if (skill === SKILL_IDS.SEARCH) {
     const searchPack = await resolveSkillPromptPack(
       academyId,
@@ -5949,7 +5961,12 @@ export const runAlterSkill = async ({
       SKILL_IDS.SEARCH,
       context?.referenceIndexes
     );
-    const result = await executeSearchSkill({
+    if (typeof runRegisteredSearch !== "function") {
+      const err = new Error("검색 러너가 연결되지 않았습니다.");
+      err.status = 500;
+      throw err;
+    }
+    const result = await runRegisteredSearch({
       academyId,
       user,
       academy,
@@ -6043,7 +6060,7 @@ export const runAlterSkill = async ({
         message,
       })
     : [];
-  const systemInstruction = buildAlterChatSystem(
+  let systemInstruction = buildAlterChatSystem(
     { ...chatPromptPack, references: chatReferences },
     context,
     boardTitle,
@@ -6086,6 +6103,32 @@ export const runAlterSkill = async ({
     err.status = 400;
     err.code = FIELD_REQUIRED("message");
     throw err;
+  }
+
+  if (typeof runRegisteredChatWeb === "function") {
+    const web = await runRegisteredChatWeb({
+      academyId,
+      user,
+      academy,
+      season,
+      school,
+      registration,
+      message,
+    });
+    if (web?.handled) {
+      return {
+        skill,
+        text: web.text || "웹 검색을 마치지 못했습니다.",
+        review: null,
+        draft: null,
+        tokenUsage: null,
+        links: web.links || [],
+      };
+    }
+    if (web?.preface) {
+      systemInstruction = `${systemInstruction}\n\n${web.preface}`;
+    }
+    if (Array.isArray(web?.links) && web.links.length) links.push(...web.links);
   }
 
   onEvent?.("step", { message: "Alter가 답변을 준비하고 있습니다..." });
@@ -6141,6 +6184,8 @@ export const runAlterSkill = async ({
 export const detectSkillFromMessage = (message = "") => {
   const text = String(message || "").trim();
   if (!text) return SKILL_IDS.CHAT;
+  // \b는 한글 뒤에서 경계가 되지 않으므로, 슬래시 명령 뒤에 글자가 더 붙으면 제외한다.
+  if (/\/(에이전트|agent)(?![가-힣a-z])/i.test(text)) return SKILL_IDS.AGENT;
   if (
     /채점.*(초안|해\s*줘|도와|작성)/.test(text) ||
     /(초안|작성).*채점/.test(text) ||

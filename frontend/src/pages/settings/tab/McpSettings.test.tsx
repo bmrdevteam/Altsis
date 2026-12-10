@@ -1,0 +1,111 @@
+import { act } from "react";
+import { createRoot, Root } from "react-dom/client";
+import McpSettings from "./McpSettings";
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+const mockDb = { R: jest.fn(), C: jest.fn(), U: jest.fn(), D: jest.fn() };
+
+jest.mock("hooks/useDatabase", () => () => mockDb);
+jest.mock("contexts/authContext", () => ({
+  useAuth: () => ({
+    currentSeason: { _id: "season1" },
+    currentRegistration: { role: "teacher" },
+  }),
+}));
+
+let root: Root;
+let container: HTMLDivElement;
+
+const later = new Date(Date.now() + 86400000).toISOString();
+const token = (id: string, name: string) => ({
+  _id: id,
+  name,
+  hint: "abcd",
+  active: true,
+  expiresAt: later,
+  createdAt: new Date().toISOString(),
+});
+let tokens = [token("old", "예전 토큰")];
+
+const flush = async () => {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+};
+
+const mount = async () => {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(<McpSettings />);
+  });
+  await flush();
+};
+
+const press = async (find: (el: HTMLButtonElement) => boolean) => {
+  const target = Array.from(container.querySelectorAll("button")).find(find)!;
+  await act(async () => {
+    target.click();
+  });
+  await flush();
+};
+const click = (name: string) => press((el) => el.textContent?.trim() === name);
+const revoke = (name: string) =>
+  press((el) => el.getAttribute("aria-label") === `끄기: ${name}`);
+
+const box = () => container.querySelector('[aria-label="새 토큰"]');
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(window, "confirm").mockReturnValue(true);
+  tokens = [token("old", "예전 토큰")];
+  mockDb.R.mockImplementation(async () => ({
+    tokens,
+    mcpEnabled: true,
+    tools: [],
+    limits: { perUser: 5, name: 40, days: 90 },
+  }));
+  mockDb.C.mockImplementation(async () => {
+    const item = token("new", "MCP 연결");
+    tokens = [item, ...tokens];
+    return { token: "altsis_mcp_demo.secret", item };
+  });
+  mockDb.D.mockImplementation(async ({ location }: { location: string }) => {
+    const id = location.split("/").pop();
+    tokens = tokens.map((row) =>
+      row._id === id ? { ...row, active: false } : row,
+    );
+    return { item: tokens.find((row) => row._id === id) };
+  });
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  jest.restoreAllMocks();
+});
+
+it("방금 만든 토큰을 끄면 원문을 보여 주던 상자도 닫는다", async () => {
+  await mount();
+  await click("토큰 만들기");
+  expect(box()?.textContent).toContain("altsis_mcp_demo.secret");
+  await revoke("MCP 연결");
+  expect(mockDb.D).toHaveBeenCalledWith({
+    location: "ai/alter/access-tokens/new",
+  });
+  expect(box()).toBeNull();
+  expect(container.textContent).not.toContain("altsis_mcp_demo.secret");
+  expect(container.textContent).toContain("토큰을 껐습니다.");
+});
+
+it("다른 토큰을 끌 때는 방금 만든 토큰 상자를 그대로 둔다", async () => {
+  await mount();
+  await click("토큰 만들기");
+  await revoke("예전 토큰");
+  expect(box()?.textContent).toContain("altsis_mcp_demo.secret");
+});

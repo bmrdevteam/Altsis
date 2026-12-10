@@ -36,6 +36,13 @@ const throwHttp = (status, message, code) => {
   throw err;
 };
 
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+
+/** 모양이 틀린 id는 조회에 넣지 않는다(캐스팅 오류가 서버 오류로 번진다). 없는 것과 같게 답한다. */
+const assertItemId = (itemId) => {
+  if (!OBJECT_ID_RE.test(String(itemId ?? ""))) throwHttp(404, __NOT_FOUND("library item"));
+};
+
 const defaultAiConfig = () => ({
   permission: { teacher: false, student: false },
   skills: {},
@@ -204,6 +211,7 @@ export const listLibraryItems = async ({
 };
 
 export const getLibraryItem = async ({ academyId, schoolId, userId, itemId }) => {
+  assertItemId(itemId);
   const item = await AiLibraryItem(academyId)
     .findOne({ _id: itemId, school: schoolId })
     .lean();
@@ -273,6 +281,7 @@ export const updateLibraryItemDoc = async ({
   itemId,
   body = {},
 }) => {
+  assertItemId(itemId);
   const item = await AiLibraryItem(academyId).findOne({
     _id: itemId,
     school: school._id,
@@ -352,6 +361,7 @@ export const deleteLibraryItemDoc = async ({
   isStaff,
   itemId,
 }) => {
+  assertItemId(itemId);
   const item = await AiLibraryItem(academyId).findOne({
     _id: itemId,
     school: school._id,
@@ -405,7 +415,9 @@ export const downloadLibraryItemUrl = async ({
 };
 
 export const loadSchoolForLibrary = async (academyId, schoolId) => {
-  const school = await School(academyId).findById(schoolId);
+  const school = OBJECT_ID_RE.test(String(schoolId ?? ""))
+    ? await School(academyId).findById(schoolId)
+    : null;
   if (!school) {
     throwHttp(404, __NOT_FOUND("school"));
   }

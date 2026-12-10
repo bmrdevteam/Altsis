@@ -14,6 +14,7 @@ import mongoose from "mongoose";
 import { root as conn } from "../_database/mongodb/root.js";
 
 import { validate } from "../utils/validate.js";
+import { installAcademySecretHooks } from "./academySecrets.js";
 
 /**
  * @memberof Models.Academy
@@ -30,6 +31,9 @@ import { validate } from "../utils/validate.js";
  * @prop {boolean} chatEnabled=false - 채팅 기능 활성화 상태
  * @prop {boolean} boardEnabled=true - 보드 기능 활성화 상태
  * @prop {boolean} aiEnabled=false - AI 기능 활성화 상태
+ * @prop {boolean} alterSchedulesEnabled=false - Alter 예약 실행(시간·이벤트). 기본은 꺼짐. owner만 켠다
+ * @prop {boolean} webSearchEnabled=false - Alter 웹 검색. 기본은 꺼짐. owner만 켠다
+ * @prop {boolean} imageGenEnabled=false - Alter 이미지 생성. 기본은 꺼짐. owner만 켜고 채팅만 쓴다
  * @prop {boolean} sitePublishEnabled=false - 공개 웹사이트 기능 허용 (owner)
  * @prop {boolean} sitePublished=false - 공개 웹사이트 외부 게시 여부 (admin)
  * @prop {boolean} emailNotifyEnabled=false - 이메일 알림 기능 허용 (owner)
@@ -160,6 +164,22 @@ const academySchema = mongoose.Schema(
     chatEnabled: { type: Boolean, default: false },
     boardEnabled: { type: Boolean, default: true },
     aiEnabled: { type: Boolean, default: false },
+    alterSchedulesEnabled: { type: Boolean, default: false },
+    alterEventTriggersEnabled: { type: Boolean, default: false },
+    /** 외부 AI 클라이언트가 개인 접근 토큰으로 읽기 도구를 부르는 MCP 서버. 기본 꺼짐, 소유자만 켠다. */
+    alterMcpEnabled: { type: Boolean, default: false },
+    // 학생 계정의 Alter. 켜도 학기·학교 AI 권한에서 학생을 허용해야 쓴다.
+    alterStudentModeEnabled: { type: Boolean, default: false },
+    // Alter가 확인 카드를 거쳐 사용자 이름으로 1:1 메시지를 보낸다. 다른 사람에게 가므로 소유자만 켠다.
+    alterDmEnabled: { type: Boolean, default: false },
+    // 사용자가 본인 구글 캘린더를 연결해 Alter가 읽고 확인 카드 뒤 일정을 넣는다. 소유자만 켠다.
+    alterGoogleCalendarEnabled: { type: Boolean, default: false },
+    // 소유자가 허용한 외부 MCP 서버의 허용 도구를 Alter가 부른다. 소유자만 켠다.
+    alterExternalMcpEnabled: { type: Boolean, default: false },
+    // 사용자가 본인 구글 드라이브에서 고른 파일만 Alter가 읽는다. 소유자만 켠다.
+    alterGoogleDriveEnabled: { type: Boolean, default: false },
+    webSearchEnabled: { type: Boolean, default: false },
+    imageGenEnabled: { type: Boolean, default: false },
     sitePublishEnabled: { type: Boolean, default: false },
     sitePublished: { type: Boolean, default: false },
     emailNotifyEnabled: { type: Boolean, default: false },
@@ -206,6 +226,11 @@ academySchema.pre("save", function (next) {
   }
   next();
 });
+
+// AI 키와 SMTP 비밀번호는 DB에 감싸서 둔다(ENCKEY_S). 읽은 문서에서는 평문이다.
+installAcademySecretHooks(academySchema);
+
+export { academySchema };
 
 export const Academy =
   process.env.NODE_ENV?.trim() !== "test"

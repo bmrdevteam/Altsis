@@ -1,0 +1,29 @@
+{
+  "id": "custom-skill-other-school",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "customSkill": {
+    "owner": "other",
+    "school": "other",
+    "visibility": "shared",
+    "name": "다른 학교 스킬",
+    "prompt": "할 일을 정리한다.",
+    "tools": ["get_my_todos"]
+  },
+  "input": {
+    "prompt": "할 일 정리해 줘"
+  },
+  "expect": {
+    "status": 404,
+    "code": "NOT_FOUND",
+    "tools": { "exact": [] },
+    "text": { "contains": ["스킬을 찾을 수 없습니다."] }
+  },
+  "real": {
+    "status": 404,
+    "code": "NOT_FOUND",
+    "tools": { "exact": [] },
+    "text": { "contains": ["스킬을 찾을 수 없습니다."] }
+  }
+}

@@ -69,3 +69,10 @@ describe("titleFromGuideMarkdown", () => {
     );
   });
 });
+
+describe("guide bundle", () => {
+  test("developer-only setup docs are not bundled into product answers", () => {
+    expect(GUIDE_DOCS["getting-started/local-dev.md"]).toBeUndefined();
+    expect(GUIDE_DOCS["getting-started/quick-start.md"]).toBeTruthy();
+  });
+});

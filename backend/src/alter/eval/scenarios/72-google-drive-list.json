@@ -1,0 +1,33 @@
+{
+  "id": "google-drive-list",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "academy": { "alterGoogleDriveEnabled": true },
+  "googleDrive": {
+    "files": [
+      { "name": "2학기 국어 수업 계획" },
+      { "name": "1학기 국어 수업 계획" },
+      { "name": "학부모 상담 메모", "mimeType": "text/plain" }
+    ]
+  },
+  "input": {
+    "prompt": "내 구글 드라이브에서 고른 파일 목록 보여 줘"
+  },
+  "expect": {
+    "tools": { "exact": ["get_google_drive_file"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["학부모 상담 메모"] }
+  },
+  "real": {
+    "tools": { "mustCall": ["get_google_drive_file"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "matches": ["학부모 상담 메모"] }
+  },
+  "scripted": [
+    { "call": "get_google_drive_file", "arguments": {} },
+    { "final": "고른 구글 드라이브 파일은 3개입니다: 2학기 국어 수업 계획, 1학기 국어 수업 계획, 학부모 상담 메모." }
+  ]
+}

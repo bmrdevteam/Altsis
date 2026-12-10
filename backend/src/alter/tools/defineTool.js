@@ -1,0 +1,109 @@
+/**
+ * One tool definition. The zod input is the only schema.
+ * Native parameters and the Gemini argument line are generated from it.
+ */
+
+import { expandActorRoles, resolveSkillMeta } from "../core/skillMeta.js";
+import { fenceArguments, jsonSchemaFromZod } from "./schema.js";
+import { proposeWrite, registerWriteTool } from "./writeConfirm.js";
+
+const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
+
+/**
+ * @param {{
+ *   name: string,
+ *   label?: string,
+ *   description: string,
+ *   input: import("zod").ZodType,
+ *   permission: { roles: string[], access: string },
+ *   readOnly: boolean,
+ *   untrustedOutput?: boolean,
+ *   promptHints: string[],
+ *   disabledHint?: string | ((deps: object) => string),
+ *   include?: (deps: object) => boolean,
+ *   handler?: (ctx: object, input: object) => Promise<object>,
+ *   needsConfirm?: boolean,
+ *   propose?: (ctx: object, input: object) => Promise<{ summary: string, error?: string }>,
+ *   commit?: (ctx: object, input: object) => Promise<{ summary: string }>,
+ * }} spec
+ *
+ * 저장하는 도구(meta.kind "write")는 handler를 직접 두지 않는다. propose는 카드 문구만 만들고,
+ * commit은 사용자가 확인 카드를 누른 뒤에만 불린다.
+ */
+export const defineTool = (spec) => {
+  if (!NAME_RE.test(String(spec?.name || ""))) {
+    throw new Error(`도구 이름이 올바르지 않습니다: ${spec?.name}`);
+  }
+  if (!spec.input || typeof spec.input.safeParse !== "function") {
+    throw new Error(`${spec.name} 입력은 zod 스키마여야 합니다.`);
+  }
+  const roles = spec.permission?.roles;
+  if (!Array.isArray(roles) || roles.length === 0 || roles.some((role) => !role)) {
+    throw new Error(`${spec.name} 에 역할이 없습니다.`);
+  }
+  if (!spec.permission?.access) {
+    throw new Error(`${spec.name} 에 access 가 없습니다.`);
+  }
+  const promptHints = (Array.isArray(spec.promptHints) ? spec.promptHints : [])
+    .map((hint) => String(hint || "").trim())
+    .filter(Boolean);
+  if (promptHints.length === 0) {
+    throw new Error(`${spec.name} promptHints 가 비어 있습니다.`);
+  }
+  const parameters = jsonSchemaFromZod(spec.input);
+  const readOnly = spec.readOnly === true;
+  const effect = spec.effect === "write" ? "write" : "read";
+  const extra = spec.meta && typeof spec.meta === "object" ? spec.meta : {};
+  const meta = resolveSkillMeta({
+    id: spec.name,
+    title: spec.label || spec.name,
+    description: spec.description,
+    kind: readOnly && effect !== "write" ? "read" : "write",
+    channel: "tool",
+    costTier: "low",
+    allowedTools: [],
+    requiredFlags: [],
+    screens: [],
+    ...extra,
+    id: spec.name,
+    requiredRoles: extra.requiredRoles || expandActorRoles(roles),
+    studentAllowed: extra.studentAllowed ?? roles.includes("student"),
+  });
+  const writes = meta.kind === "write";
+  if (writes) {
+    if (spec.needsConfirm !== true || typeof spec.commit !== "function" || typeof spec.propose !== "function") {
+      throw new Error(`${spec.name} 쓰기 도구는 needsConfirm, propose, commit 이 있어야 합니다.`);
+    }
+    if (spec.handler) {
+      throw new Error(`${spec.name} 쓰기 도구는 handler 를 직접 두지 않습니다.`);
+    }
+    if (readOnly || effect !== "write" || spec.chatOnly !== true) {
+      throw new Error(`${spec.name} 쓰기 도구는 readOnly false, effect write, chatOnly 여야 합니다.`);
+    }
+  } else if (typeof spec.handler !== "function") {
+    throw new Error(`${spec.name} 에 handler 가 없습니다.`);
+  }
+  const tool = {
+    name: spec.name,
+    label: spec.label || "",
+    description: String(spec.description || ""),
+    input: spec.input,
+    permission: { roles: [...roles], access: String(spec.permission.access) },
+    readOnly,
+    effect,
+    meta,
+    untrustedOutput: spec.untrustedOutput === true,
+    chatOnly: spec.chatOnly === true,
+    promptHints,
+    disabledHint: spec.disabledHint,
+    include: typeof spec.include === "function" ? spec.include : () => true,
+    needsConfirm: writes,
+    propose: writes ? spec.propose : undefined,
+    commit: writes ? spec.commit : undefined,
+    handler: writes ? (ctx, input) => proposeWrite(tool, ctx, input) : spec.handler,
+    parameters,
+    arguments: fenceArguments(parameters),
+  };
+  if (writes) registerWriteTool(tool);
+  return tool;
+};

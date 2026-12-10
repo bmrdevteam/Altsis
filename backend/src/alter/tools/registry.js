@@ -1,0 +1,174 @@
+/**
+ * Single zod tool registry. Provider schemas are generated from each tool's input.
+ */
+
+import { evaluateSkillAccess } from "../policy/skillGate.js";
+import { finalizeToolResult } from "./finalize.js";
+import getMyTodos from "./defs/getMyTodos.tool.js";
+import searchProductGuide from "./defs/searchProductGuide.tool.js";
+import manageSchedule from "./defs/manageSchedule.tool.js";
+import getTriggerEvents from "./defs/getTriggerEvents.tool.js";
+import searchSchoolData from "./defs/searchSchoolData.tool.js";
+import lookupCreditRules from "./defs/lookupCreditRules.tool.js";
+import getCurrentScreen from "./defs/getCurrentScreen.tool.js";
+import getPendingApprovals from "./defs/getPendingApprovals.tool.js";
+import getFormSubmissionStatus from "./defs/getFormSubmissionStatus.tool.js";
+import getCalendar from "./defs/getCalendar.tool.js";
+import getMyCourses from "./defs/getMyCourses.tool.js";
+import getMyStudents from "./defs/getMyStudents.tool.js";
+import getCourseEvaluations from "./defs/getCourseEvaluations.tool.js";
+import getStudentRecords from "./defs/getStudentRecords.tool.js";
+import webSearch from "./defs/webSearch.tool.js";
+import generateImage from "./defs/generateImage.tool.js";
+import createCalendarEvent from "./defs/createCalendarEvent.tool.js";
+import createReminder from "./defs/createReminder.tool.js";
+import getMyCalendar from "./defs/getMyCalendar.tool.js";
+import updateMyCalendarEvent from "./defs/updateMyCalendarEvent.tool.js";
+import deleteMyCalendarEvent from "./defs/deleteMyCalendarEvent.tool.js";
+import remember from "./defs/remember.tool.js";
+import sendDirectMessage from "./defs/sendDirectMessage.tool.js";
+import getGoogleCalendar from "./defs/getGoogleCalendar.tool.js";
+import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js";
+import callExternalTool from "./defs/callExternalTool.tool.js";
+import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
+
+const TOOLS = [
+  getMyTodos,
+  searchProductGuide,
+  manageSchedule,
+  getTriggerEvents,
+  searchSchoolData,
+  lookupCreditRules,
+  getCurrentScreen,
+  getPendingApprovals,
+  getFormSubmissionStatus,
+  getCalendar,
+  getMyCalendar,
+  getMyCourses,
+  getMyStudents,
+  getCourseEvaluations,
+  getStudentRecords,
+  webSearch,
+  generateImage,
+  createCalendarEvent,
+  createReminder,
+  updateMyCalendarEvent,
+  deleteMyCalendarEvent,
+  remember,
+  sendDirectMessage,
+  getGoogleCalendar,
+  createGoogleCalendarEvent,
+  callExternalTool,
+  getGoogleDrive,
+];
+
+/** 학생 개인 정보(명단·평가·기록·제출·학사 검색·결재·지금 화면, 고른 드라이브 파일)를 돌려줄 수 있는 읽기 도구. */
+export const STUDENT_DATA_TOOLS = new Set([
+  "get_my_students",
+  "get_pending_approvals",
+  "get_current_screen",
+  "get_course_evaluations",
+  "get_student_records",
+  "get_form_submission_status",
+  "search_school_data",
+  // 사용자가 고른 드라이브 파일에도 학생 명단·성적이 있을 수 있다.
+  "get_google_drive_file",
+]);
+
+const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
+
+const asObject = (raw) => (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {});
+
+export const listTools = () => TOOLS.slice();
+
+/** Hints for capabilities that are not in the tool list. The loop prints them as-is. */
+export const disabledCapabilityHints = (deps = {}) =>
+  TOOLS.flatMap((tool) => {
+    if (tool.include(deps)) return [];
+    const hint = typeof tool.disabledHint === "function" ? tool.disabledHint(deps) : tool.disabledHint;
+    const text = String(hint || "").trim();
+    return text ? [text] : [];
+  });
+
+export const getTool = (name) => byName.get(name) || null;
+
+/**
+ * Validate with zod when the payload matches. Invalid shapes fall through to
+ * the handler, which keeps the previous clamp and default behavior.
+ */
+export const runTool = async (tool, ctx, rawArgs) => {
+  if (ctx?.skillGate) {
+    const decision = evaluateSkillAccess({
+      actor: ctx.skillGate.actor,
+      flags: ctx.skillGate.flags,
+      chip: ctx.skillGate.chip,
+      capability: tool.meta,
+      phase: "execute",
+    });
+    if (decision.decision === "deny") {
+      return finalizeToolResult(tool, {
+        summary: decision.userMessage,
+        error: "FORBIDDEN",
+        readOnly: true,
+      });
+    }
+  }
+  const raw = asObject(rawArgs);
+  const parsed = tool.input.safeParse(raw);
+  const input = parsed.success ? parsed.data : raw;
+  const result = await tool.handler(ctx, input);
+  // 학생 정보를 읽은 턴은 표시해 둔다(외부 도구가 이 턴에 학생 정보를 내보내지 않게).
+  if (STUDENT_DATA_TOOLS.has(tool.name) && ctx?.turnFacts && !result?.error) ctx.turnFacts.studentData = true;
+  return finalizeToolResult(tool, result);
+};
+
+export const toRuntimeTool = (tool, deps) => ({
+  name: tool.name,
+  label: tool.label,
+  description: tool.description,
+  permission: tool.permission,
+  readOnly: tool.readOnly,
+  effect: tool.effect,
+  meta: tool.meta,
+  untrustedOutput: tool.untrustedOutput,
+  chatOnly: tool.chatOnly === true,
+  promptHints: tool.promptHints,
+  parameters: tool.parameters,
+  arguments: tool.arguments,
+  async execute(serverCtx, rawArgs) {
+    return runTool(tool, { ...(serverCtx || {}), deps }, rawArgs);
+  },
+});
+
+/** Same selection as the previous createAgentTools flags. */
+export const createAgentTools = (deps = {}) =>
+  TOOLS.filter((tool) => tool.include(deps)).map((tool) => toRuntimeTool(tool, deps));
+
+/** OpenAI function tools, or Anthropic tools with input_schema. */
+export const toNativeTools = (provider, tools) => {
+  const list = tools || createAgentTools();
+  if (provider === "anthropic") {
+    return list.map((tool) => ({
+      name: tool.name,
+      description: tool.description || "",
+      input_schema: tool.parameters || { type: "object", properties: {} },
+    }));
+  }
+  return list.map((tool) => ({
+    type: "function",
+    function: {
+      name: tool.name,
+      description: tool.description || "",
+      parameters: tool.parameters || { type: "object", properties: {} },
+    },
+  }));
+};
+
+/** Gemini fence fallback. The argument line comes from the same zod schema. */
+export const toFenceText = (tools) =>
+  (tools || []).map((tool) => {
+    const title = `${tool.name}${tool.label ? ` (${tool.label})` : ""}`;
+    return `- ${title}: ${tool.description} 인자: ${tool.arguments || "{}"}`;
+  }).join("\n");
+
+export { finalizeToolResult };
