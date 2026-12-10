@@ -36,6 +36,9 @@ router.get("/alter/connections", isLoggedIn, alterConnection.list);
 router.delete("/alter/connections/google", isLoggedIn, alterConnection.removeGoogle);
 router.delete("/alter/connections/google-drive", isLoggedIn, alterConnection.removeGoogleDrive);
 router.delete("/alter/connections/google-drive/files/:fileId", isLoggedIn, alterConnection.removeDriveFile);
+// 감사 로그는 소유자(자기 학원이 따로 없다)와 관리자가 본다. 권한은 서비스가 역할로 가리고,
+// 학원이 Alter를 끈 뒤에도 지난 기록은 볼 수 있어야 하므로 게이트보다 앞에 둔다.
+router.get("/alter/audits", isLoggedIn, alterChat.getAlterAudits);
 
 // 아래 경로는 아카데미 Alter(AI + CTRL)가 꺼져 있으면 403이다.
 router.use(isLoggedIn, requireAcademyAlter);
@@ -124,7 +127,6 @@ router.post("/alter/connections/google/start", isLoggedIn, alterConnection.start
 router.post("/alter/connections/google-drive/start", isLoggedIn, alterConnection.startGoogleDrive);
 router.post("/alter/connections/google-drive/picker", isLoggedIn, alterConnection.openDrivePicker);
 router.post("/alter/connections/google-drive/files", isLoggedIn, alterConnection.addDriveFiles);
-router.get("/alter/audits", isLoggedIn, alterChat.getAlterAudits);
 router.post("/alter", isLoggedIn, alterTurn.runAlter);
 
 // Syllabus draft skill (SSE — legacy path alias)
