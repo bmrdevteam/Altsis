@@ -193,6 +193,27 @@ const AltFormList = ({
   });
   const [gradeTodos, setGradeTodos] = useState<TSchoolTodoItem[]>([]);
   const importRef = useRef<HTMLInputElement>(null);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const createMenuRef = useRef<HTMLDivElement>(null);
+
+  // 활동 만들기 메뉴: 바깥을 누르거나 Esc를 누르면 닫는다
+  useEffect(() => {
+    if (!createMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!createMenuRef.current?.contains(e.target as Node)) {
+        setCreateMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCreateMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [createMenuOpen]);
 
   const currentSeasonId =
     currentRegistration?.season || currentSeason?._id || undefined;
@@ -932,7 +953,9 @@ const AltFormList = ({
       />
       {!approvalsSettled ? (
         <div className={style.emptyState}>불러오는 중...</div>
-      ) : showActivity ? (
+      ) : (
+      // 「할 일」 칩을 골라도 활동 칸(검색·칩·정렬)은 남겨 다른 칩으로 돌아갈 수 있게 한다.
+      // 목록만 숨긴다.
       <section className={style.formSectionPanel}>
         <div className={style.formSectionHeaderStatic}>
           <div className={style.formSectionHeaderMain}>
@@ -975,24 +998,49 @@ const AltFormList = ({
             )}
             {canManage && (
               <>
-                <button
-                  type="button"
-                  className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
-                  title="새 양식 만들기"
-                  aria-label="활동 만들기"
-                  onClick={onCreateForm}
-                >
-                  <Svg type="plus" width="20px" height="20px" />
-                  <span className={style.modernOnly}>활동 만들기</span>
-                </button>
-                <button
-                  type="button"
-                  className={style.formCardIconBtn}
-                  title="JSON 가져오기"
-                  onClick={() => importRef.current?.click()}
-                >
-                  <Svg type="upload" width="20px" height="20px" />
-                </button>
+                {/* 새로 만들기와 파일(JSON)로 만들기를 한 단추의 메뉴로 묶는다 */}
+                <div className={style.formCreateMenuWrap} ref={createMenuRef}>
+                  <button
+                    type="button"
+                    className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
+                    title="활동 만들기"
+                    aria-label="활동 만들기"
+                    aria-haspopup="menu"
+                    aria-expanded={createMenuOpen}
+                    onClick={() => setCreateMenuOpen((open) => !open)}
+                  >
+                    <Svg type="plus" width="20px" height="20px" />
+                    <span className={style.modernOnly}>활동 만들기</span>
+                  </button>
+                  {createMenuOpen && (
+                    <div className={style.formActionMenu} role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={style.formActionItem}
+                        onClick={() => {
+                          setCreateMenuOpen(false);
+                          onCreateForm();
+                        }}
+                      >
+                        <Svg type="plus" width="16px" height="16px" />
+                        새로 만들기
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={style.formActionItem}
+                        onClick={() => {
+                          setCreateMenuOpen(false);
+                          importRef.current?.click();
+                        }}
+                      >
+                        <Svg type="upload" width="16px" height="16px" />
+                        파일로 만들기 (JSON)
+                      </button>
+                    </div>
+                  )}
+                </div>
                 <input
                   ref={importRef}
                   type="file"
@@ -1016,7 +1064,7 @@ const AltFormList = ({
             onClear={clearActivityFilters}
             open={showFilterBar}
           />
-          {filteredActivityForms.length === 0 ? (
+          {!showActivity ? null : filteredActivityForms.length === 0 ? (
             <div className={style.emptyState}>
               {hasActivityFilters
                 ? "조건에 맞는 활동이 없습니다."
@@ -1083,7 +1131,7 @@ const AltFormList = ({
           )}
         </div>
       </section>
-      ) : null}
+      )}
 
       {comboForm && (
         <CombinationGenerator
