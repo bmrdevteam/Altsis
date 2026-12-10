@@ -3,6 +3,7 @@ import { immer } from "zustand/middleware/immer";
 import useGenerateId from "../../hooks/useGenerateId";
 import { ALERT_ERROR } from "../../hooks/useAPIv2";
 import { dropIndexFor } from "../functions/blockDrag";
+import { createDefaultChartData } from "../functions/chartData";
 import {
   BlockType,
   CellData,
@@ -398,6 +399,8 @@ const useEditorStore = create<EditorStore>()(
         data = { label: "", placeholder: "", required: false };
       } else if (blockType === "image") {
         data = { src: "", alt: "", width: 100, alignment: "center" };
+      } else if (blockType === "chart") {
+        data = createDefaultChartData();
       } else {
         data = { text: "" };
       }
