@@ -8,8 +8,9 @@ import {
   TBoardLike,
   TDraftDestinationKind,
   destinationLabel,
-  pickBoardForRequest,
+  initialBoardId,
 } from "./draftDestination";
+import { particle, withParticle } from "utils/koParticle";
 
 type Props = {
   kind: TDraftDestinationKind;
@@ -32,8 +33,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
         if (!alive) return;
         const active = (list || []).filter((board) => board?.isActive !== false);
         setBoards(active);
-        const picked = pickBoardForRequest(active, request);
-        setBoardId(picked?._id || active[0]?._id || "");
+        setBoardId(initialBoardId(active, request));
       })
       .catch(() => {
         if (alive) setFailed(true);
@@ -51,7 +51,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
   if (failed) {
     return (
       <div className={style.destinationRow}>
-        보드 목록을 불러오지 못했어요. 보드 → 활동에서 「{destinationLabel(kind)}」을 연 뒤 다시 반영해 주세요.
+        보드 목록을 불러오지 못했어요. 보드 → 활동에서 「{destinationLabel(kind)}」{particle(destinationLabel(kind), "을/를")} 연 뒤 다시 반영해 주세요.
       </div>
     );
   }
@@ -75,6 +75,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
         onChange={(event) => setBoardId(event.target.value)}
         disabled={disabled}
       >
+        {!boardId && <option value="">보드를 고르세요</option>}
         {boards.map((board) => (
           <option key={board._id} value={board._id}>
             {board.name || "이름 없는 보드"}
@@ -87,7 +88,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
         disabled={disabled || !selected}
         onClick={() => selected && onGo(selected)}
       >
-        {`${destinationLabel(kind)}으로 이동해 채우기`}
+        {`${withParticle(destinationLabel(kind), "으로/로")} 이동해 채우기`}
       </button>
     </div>
   );
