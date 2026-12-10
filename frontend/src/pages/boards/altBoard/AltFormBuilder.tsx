@@ -23,7 +23,15 @@ import {
   TGradingMethod,
   TQuizSettings,
 } from "types/altForm";
-import { FIELD_TYPE_LABELS, nextFieldLabel } from "./formFieldLabel";
+import {
+  FIELD_TYPE_LABELS,
+  nextCanvasLabel,
+  nextFieldLabel,
+} from "./formFieldLabel";
+import {
+  CANVAS_HTML_STARTER,
+  serializeHtmlAppFence,
+} from "components/markdown/canvas/canvasModel";
 import { applyOptionEnter, applyOptionPaste } from "./optionListEdit";
 import { canAuthorFormAiChat } from "./formAiPermission";
 import { useAuth } from "contexts/authContext";
@@ -165,6 +173,9 @@ const FIELD_TYPE_ICONS: Record<TAltFormFieldType, string> = {
   content: "article",
   docResponse: "edit_note",
   aiChat: "smart_toy",
+  signature: "signature",
+  drawing: "draw",
+  location: "location_on",
 };
 
 const FIELD_TYPE_GROUPS: { label: string; types: TAltFormFieldType[] }[] = [
@@ -173,6 +184,7 @@ const FIELD_TYPE_GROUPS: { label: string; types: TAltFormFieldType[] }[] = [
   { label: "날짜/시간", types: ["date", "multiDate", "time"] },
   { label: "문서", types: ["content", "docResponse", "aiChat"] },
   { label: "평가 입력", types: ["rating", "scale", "counter"] },
+  { label: "서명·그림·지도", types: ["signature", "drawing", "location"] },
   {
     label: "기타",
     types: ["file", "userSelect", "approval", "circulation", "link"],
@@ -226,6 +238,19 @@ const createEmptyField = (
   approvalLine: type === "approval" ? defaultApprovalLine() : undefined,
   circulation: type === "circulation" ? defaultCirculation() : undefined,
   order: 0,
+});
+
+/**
+ * 캔버스 항목: 응답 화면에 HTML 코드 캔버스를 보여 주는 안내 문서(content).
+ * 본문이 캔버스 한 칸이라 문서 안에 넣던 캔버스를 따로 꺼낸 것과 같다.
+ */
+const createCanvasField = (
+  _type: TAltFormFieldType,
+  existingFields: TAltFormField[] = []
+): TAltFormField => ({
+  ...createEmptyField("content", existingFields),
+  label: nextCanvasLabel(existingFields.map((f) => f.label)),
+  content: serializeHtmlAppFence(CANVAS_HTML_STARTER),
 });
 
 type Settings = {
@@ -909,9 +934,13 @@ const AltFormBuilder = ({
 
   const addFieldAtIndex = (
     index: number,
-    type: TAltFormFieldType = "text"
+    type: TAltFormFieldType = "text",
+    build: (
+      type: TAltFormFieldType,
+      existing: TAltFormField[]
+    ) => TAltFormField = createEmptyField
   ) => {
-    const newField = createEmptyField(type, fields);
+    const newField = build(type, fields);
     if (settings.directInputMode) {
       newField.permission = "owner";
     }
@@ -924,6 +953,11 @@ const AltFormBuilder = ({
 
   const addFieldOfType = (type: TAltFormFieldType = "text") => {
     addFieldAtIndex(getAddFieldInsertIndex(), type);
+  };
+
+  /** 캔버스: 코드 캔버스 한 칸만 든 안내 문서 항목을 바로 만든다 */
+  const addCanvasField = () => {
+    addFieldAtIndex(getAddFieldInsertIndex(), "content", createCanvasField);
   };
 
   const duplicateField = (index: number) => {
@@ -2917,10 +2951,51 @@ const AltFormBuilder = ({
         type="button"
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
+        onClick={addCanvasField}
+        title="캔버스"
+        aria-label="캔버스"
+      >
+        <MI icon="code_blocks" size={22} />
+      </button>
+      <button
+        type="button"
+        className={style.toolbarBtn}
+        onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("date")}
         title="날짜"
       >
         <MI icon="calendar_today" size={22} />
+      </button>
+      <div className={style.toolbarDivider} />
+      <button
+        type="button"
+        className={style.toolbarBtn}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => addFieldOfType("signature")}
+        title="서명"
+        aria-label="서명"
+      >
+        <MI icon="signature" size={22} />
+      </button>
+      <button
+        type="button"
+        className={style.toolbarBtn}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => addFieldOfType("drawing")}
+        title="손그림"
+        aria-label="손그림"
+      >
+        <MI icon="draw" size={22} />
+      </button>
+      <button
+        type="button"
+        className={style.toolbarBtn}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => addFieldOfType("location")}
+        title="위치(지도)"
+        aria-label="위치(지도)"
+      >
+        <MI icon="location_on" size={22} />
       </button>
     </div>
   );

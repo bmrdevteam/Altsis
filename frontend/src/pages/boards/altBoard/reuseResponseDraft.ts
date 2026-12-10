@@ -145,7 +145,8 @@ export const copyRowDataForReuse = (
     if (key.startsWith("_")) delete copied[key];
   }
   for (const field of fields) {
-    if (field.type === "aiChat") {
+    // AI 대화·서명은 제출마다 새로 해야 한다
+    if (field.type === "aiChat" || field.type === "signature") {
       delete copied[field._id];
       continue;
     }

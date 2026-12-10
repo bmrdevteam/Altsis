@@ -1,4 +1,6 @@
 import { Ref, useEffect, useMemo, useRef, useState } from "react";
+import { FormImageAnswerView } from "./FormImageAnswer";
+import { FormLocationAnswerView } from "./FormLocationAnswer";
 import style from "./altBoard.module.scss";
 import bStyle from "../boards.module.scss";
 import { TAltForm, TAltFormField } from "types/altForm";
@@ -409,6 +411,14 @@ const SheetApprovalView = ({
         </span>
       );
     }
+    if (field.type === "signature" || field.type === "drawing") {
+      return <FormImageAnswerView mode={field.type} value={val} />;
+    }
+
+    if (field.type === "location") {
+      return <FormLocationAnswerView value={val} />;
+    }
+
     if (field.type === "content") {
       const md = field.content || val;
       if (!md) {
