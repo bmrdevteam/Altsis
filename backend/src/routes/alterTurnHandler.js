@@ -252,6 +252,7 @@ export const runAlter = async (req, res) => {
       scheduleProposal: result.scheduleProposal || null,
       confirmation: result.confirmation || null,
       customSkill: result.customSkill || null,
+      ask: result.ask || null,
       conversationId: savedConversationId,
     });
   } catch (err) {
