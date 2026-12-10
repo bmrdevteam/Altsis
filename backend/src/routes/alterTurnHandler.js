@@ -12,6 +12,7 @@ import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from 
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import {
   appendAlterTurn,
+  appendAlterTurnOrStartNew,
   setAlterConversationStatus,
 } from "../services/alterConversations.js";
 
@@ -96,7 +97,7 @@ export const runAlter = async (req, res) => {
 
     if (persist !== false) {
       try {
-        const started = await appendAlterTurn({
+        const started = await appendAlterTurnOrStartNew({
           academyId: req.user.academyId,
           userId: req.user._id,
           seasonId,

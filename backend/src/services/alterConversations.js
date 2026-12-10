@@ -97,8 +97,23 @@ const seasonLabelOf = (season) => {
   return `${season.year || ""} ${season.term || ""}`.trim();
 };
 
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+
+/**
+ * 조회에 넣기 전에 id 모양을 본다. 모양이 틀린 값이 조회에 들어가면 캐스팅 오류가
+ * 서버 오류로 번지므로, 없는 것과 같게 다룬다.
+ */
+const isId = (value) => OBJECT_ID_RE.test(String(value ?? ""));
+
+const conversationNotFound = () => {
+  const err = new Error(__NOT_FOUND("conversation"));
+  err.status = 404;
+  err.code = __NOT_FOUND("conversation");
+  return err;
+};
+
 const resolveSeasonSchool = async (academyId, seasonId) => {
-  if (!seasonId) return null;
+  if (!isId(seasonId)) return null;
   const season = await Season(academyId)
     .findById(seasonId)
     .select("school year term")
@@ -110,7 +125,7 @@ const resolveSeasonSchool = async (academyId, seasonId) => {
  * 학교 소속 학기 ID 목록 (레거시 school 필드 없는 대화 포함용)
  */
 const seasonIdsForSchool = async (academyId, schoolId) => {
-  if (!schoolId) return [];
+  if (!isId(schoolId)) return [];
   const ids = await Season(academyId).distinct("_id", { school: schoolId });
   return ids.map((id) => String(id));
 };
@@ -147,7 +162,7 @@ export const listAlterConversations = async ({
   before,
   beforeId,
 }) => {
-  let school = schoolId ? String(schoolId) : "";
+  let school = isId(schoolId) ? String(schoolId) : "";
   if (!school && seasonId) {
     const season = await resolveSeasonSchool(academyId, seasonId);
     school = season?.school ? String(season.school) : "";
@@ -271,28 +286,32 @@ export const getOwnedConversation = async ({
     err.status = 400;
     throw err;
   }
+  if (!isId(conversationId)) throw conversationNotFound();
   const doc = await AlterConversation(academyId).findOne({
     _id: conversationId,
     user: userId,
     isDeleted: false,
   });
-  if (!doc) {
-    const err = new Error(__NOT_FOUND("conversation"));
-    err.status = 404;
-    err.code = __NOT_FOUND("conversation");
-    throw err;
-  }
+  if (!doc) throw conversationNotFound();
   return doc;
 };
 
-const clearActiveConversations = async (academyId, userId, schoolId) => {
+/**
+ * 이 사용자의 활성 표시를 끈다. keepId를 주면 그 대화는 건드리지 않는다
+ * (이미 활성인 대화를 다시 고를 때 껐다 켜는 사이에 표시가 사라지지 않게).
+ */
+const clearActiveConversations = async (academyId, userId, schoolId, keepId) => {
   const query = { user: userId, active: true };
-  if (schoolId) query.school = schoolId;
+  if (schoolId) {
+    if (!isId(schoolId)) return;
+    query.school = schoolId;
+  }
+  if (keepId) query._id = { $ne: keepId };
   await AlterConversation(academyId).updateMany(query, { $set: { active: false } });
 };
 
 export const getActiveAlterConversation = async ({ academyId, userId, schoolId }) => {
-  if (!schoolId) return null;
+  if (!isId(schoolId)) return null;
   return AlterConversation(academyId)
     .findOne({
       user: userId,
@@ -315,12 +334,9 @@ export const setActiveAlterConversation = async ({
   }
   const doc = await getOwnedConversation({ academyId, userId, conversationId });
   if (schoolId && doc.school && String(doc.school) !== String(schoolId)) {
-    const err = new Error(__NOT_FOUND("conversation"));
-    err.status = 404;
-    err.code = __NOT_FOUND("conversation");
-    throw err;
+    throw conversationNotFound();
   }
-  await clearActiveConversations(academyId, userId, doc.school || schoolId);
+  await clearActiveConversations(academyId, userId, doc.school || schoolId, doc._id);
   doc.active = true;
   doc.lastOpenedAt = new Date();
   await doc.save();
@@ -565,6 +581,7 @@ export const setScheduleProposalStatus = async ({ academyId, userId, proposalId,
 /**
  * 유저 메시지 + AI 응답을 저장하고 세션 메타를 갱신.
  * 학기가 바뀌어도 같은 대화를 이어가며, season/school 메타만 현재 값으로 갱신한다.
+ * activate가 false면 활성 대화 표시를 바꾸지 않는다(사용자가 보지 않는 무인 실행).
  */
 export const appendAlterTurn = async ({
   academyId,
@@ -587,6 +604,7 @@ export const appendAlterTurn = async ({
   attachments,
   assistantAttachments,
   markWorking = false,
+  activate = true,
 }) => {
   const season = await resolveSeasonSchool(academyId, seasonId);
   if (!seasonId || !season) {
@@ -690,17 +708,11 @@ export const appendAlterTurn = async ({
     conversation.title = titleFromMessage(userMessage);
   }
   if (syllabusId != null) conversation.syllabusId = String(syllabusId || "");
-  await AlterConversation(academyId).updateMany(
-    {
-      user: userId,
-      school: schoolId,
-      active: true,
-      _id: { $ne: conversation._id },
-    },
-    { $set: { active: false } }
-  );
-  conversation.active = true;
-  conversation.lastOpenedAt = new Date();
+  if (activate) {
+    await clearActiveConversations(academyId, userId, schoolId, conversation._id);
+    conversation.active = true;
+    conversation.lastOpenedAt = new Date();
+  }
   await conversation.save();
 
   return {
@@ -710,6 +722,19 @@ export const appendAlterTurn = async ({
     },
     messages: created,
   };
+};
+
+/**
+ * 채팅 턴 저장. 화면이 들고 있던 대화가 그 사이 지워졌거나(다른 탭) 내 것이 아니면
+ * 새 대화로 남긴다. 그러지 않으면 답은 나가는데 기록이 사라진다.
+ */
+export const appendAlterTurnOrStartNew = async (args, append = appendAlterTurn) => {
+  try {
+    return await append(args);
+  } catch (err) {
+    if (!args?.conversationId || err?.status !== 404) throw err;
+    return append({ ...args, conversationId: null });
+  }
 };
 
 /**

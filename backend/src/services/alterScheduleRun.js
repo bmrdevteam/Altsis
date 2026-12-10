@@ -125,6 +125,8 @@ export const executeClaimedSchedule = async ({
       skill: "agent",
       tokenUsage: result.tokenUsage,
       links: result.links || [],
+      // 결과는 알림으로 알린다. 사용자가 보던 대화를 이 대화로 바꾸지 않는다.
+      activate: false,
     });
     const conversationId = saved?.conversation?._id;
     const summary = truncateSummary(result.text || "");

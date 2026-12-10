@@ -224,6 +224,7 @@ describe("alter schedule runner", () => {
     const notifications = [];
     const saved = [];
     const agentArgs = [];
+    const turns = [];
     const patch = await executeClaimedSchedule({
       academyId: "demo",
       doc: doc(),
@@ -243,7 +244,10 @@ describe("alter schedule runner", () => {
             links: [],
           };
         },
-        persistTurn: async () => ({ conversation: { _id: "conv1" } }),
+        persistTurn: async (turn) => {
+          turns.push(turn);
+          return { conversation: { _id: "conv1" } };
+        },
         notify: async (payload) => {
           notifications.push(payload);
         },
@@ -255,6 +259,9 @@ describe("alter schedule runner", () => {
     expect(agentArgs[0].allowScheduleTool).toBe(false);
     expect(agentArgs[0].message).toBe("이번 주 할 일을 조회해서 정리해 줘");
     expect(agentArgs[0].user.userId).toBe("teacher1");
+    // 결과 대화는 알림으로 알린다. 사용자가 보던 대화를 밀어내지 않는다.
+    expect(turns).toHaveLength(1);
+    expect(turns[0].activate).toBe(false);
     expect(notifications).toHaveLength(1);
     expect(notifications[0].notificationType).toBe("alterSchedule");
     expect(notifications[0].relatedEntity).toEqual({
