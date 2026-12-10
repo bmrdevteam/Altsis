@@ -306,7 +306,7 @@ describe("구글 캘린더 도구", () => {
       { title: "학부모 상담", date: "2026-12-10", startTime: "16:00" }
     );
     expect(out.error).toBe("NOT_CONNECTED");
-    expect(out.summary).toContain("외부 연결");
+    expect(out.summary).toContain("구글 연결");
   });
 
   it("연결했으면 카드에 넣을 내용을 모두 적고, 누르면 그 내용으로 넣는다", async () => {

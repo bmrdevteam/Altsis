@@ -47,7 +47,7 @@ const callCalendar = async (deps, url, init, token) => {
   const res = await googleFetch(deps, url, init, token);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 || res.status === 403) {
-    throw googleFail("GOOGLE_FORBIDDEN", 403, "구글 캘린더가 요청을 거절했습니다. 설정의 「외부 연결」에서 다시 연결해 주세요.");
+    throw googleFail("GOOGLE_FORBIDDEN", 403, "구글 캘린더가 요청을 거절했습니다. 설정의 「Alter › 구글 연결」에서 다시 연결해 주세요.");
   }
   if (!res.ok) throw googleFail("GOOGLE_UNAVAILABLE", 502, "구글 캘린더에 지금 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
   return data;

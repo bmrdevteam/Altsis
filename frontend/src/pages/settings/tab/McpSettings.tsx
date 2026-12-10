@@ -10,7 +10,8 @@ import { TAlterAccessToken } from "types/alterAccessTokens";
 import {
   claudeCodeCommand,
   mcpEndpoint,
-  tokenDetail,
+  tokenMeta,
+  tokenStatus,
 } from "./mcpSettingsModel";
 
 const errorMessage = (err: any, fallback: string) =>
@@ -113,9 +114,8 @@ const McpSettings = () => {
   if (isStudent) {
     return (
       <div className={style.settings_container}>
-        <div className={style.container_title}>외부 AI 연결</div>
-        <p className={style.routine_help}>
-          외부 AI 연결은 선생님과 학교 관리자만 쓸 수 있습니다.
+        <p className={style.alter_empty}>
+          AI 앱 연결은 선생님과 학교 관리자만 쓸 수 있습니다.
         </p>
       </div>
     );
@@ -125,15 +125,14 @@ const McpSettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>외부 AI 연결</div>
-      <p className={style.routine_help}>
+      <p className={style.alter_intro}>
         Claude 같은 외부 AI 앱이 MCP로 내 Altsis 업무를 읽게 합니다. 토큰은 만든
         사람의 권한과 지금 학기로만 조회하고, 저장·제출은 하지 않습니다. 학생
         기록·평가·명단은 내보내지 않지만, 일정·보드·양식 제목처럼 직접 적은 글은
         그대로 갑니다. 토큰은 비밀번호처럼 다루고, 쓰지 않으면 꺼 주세요.
       </p>
       {loaded && !enabled ? (
-        <p className={style.routine_help} role="note">
+        <p className={style.alter_note} role="note">
           이 학원은 외부 AI 연결이 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤
           수 있습니다.
         </p>
@@ -150,7 +149,10 @@ const McpSettings = () => {
       ) : null}
 
       {created ? (
-        <div className={style.routine_card} aria-label="새 토큰">
+        <div
+          className={`${style.routine_card} ${style.alter_card_highlight}`}
+          aria-label="새 토큰"
+        >
           <div className={style.container_subtitle}>
             「{created.name}」 토큰
           </div>
@@ -160,7 +162,11 @@ const McpSettings = () => {
           </p>
           <code className={style.mcp_code}>{created.token}</code>
           <div className={style.routine_actions}>
-            <button type="button" onClick={() => void copy(created.token)}>
+            <button
+              type="button"
+              className={style.btn_primary}
+              onClick={() => void copy(created.token)}
+            >
               토큰 복사
             </button>
             <button
@@ -184,10 +190,17 @@ const McpSettings = () => {
         <code className={style.mcp_code}>{endpoint}</code>
         <p className={style.routine_help}>
           머리글 <code>Authorization: Bearer 토큰</code>을 함께 보냅니다.
-          {tools.length
-            ? ` 읽는 도구: ${tools.map((tool) => tool.label).join(", ")}.`
-            : ""}
         </p>
+        {tools.length ? (
+          <>
+            <p className={style.routine_help}>읽는 도구</p>
+            <ul className={style.alter_chips} aria-label="읽는 도구">
+              {tools.map((tool) => (
+                <li key={tool.name}>{tool.label}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </div>
 
       <div className={style.routine_card}>
@@ -204,6 +217,7 @@ const McpSettings = () => {
         <div className={style.routine_actions}>
           <button
             type="button"
+            className={style.btn_primary}
             onClick={() => void create()}
             disabled={busy || !enabled || !seasonId}
           >
@@ -212,24 +226,45 @@ const McpSettings = () => {
         </div>
         <p className={style.routine_help}>
           한 사람당 {limits.perUser}개까지 켜 둘 수 있고, {limits.days}일 뒤
-          만료됩니다. 지금 켜 둔 토큰 {live}개.
+          만료됩니다.
         </p>
       </div>
 
+      <div className={style.alter_list_head}>
+        <span className={style.alter_list_title}>내 토큰</span>
+        <span className={style.alter_count}>
+          {live}/{limits.perUser}
+        </span>
+      </div>
       {loaded && tokens.length === 0 ? (
-        <p className={style.routine_help}>아직 만든 토큰이 없습니다.</p>
+        <p className={style.alter_empty}>아직 만든 토큰이 없습니다.</p>
       ) : null}
       <ul className={style.memory_list} aria-label="외부 AI 연결 토큰">
         {tokens.map((token) => (
-          <li key={token._id} className={style.routine_card}>
-            <p>
-              <strong>{token.name}</strong>
-            </p>
-            <p className={style.routine_help}>{tokenDetail(token)}</p>
+          <li
+            key={token._id}
+            className={`${style.routine_card} ${style.alter_item} ${
+              tokenStatus(token) === "사용 중" ? "" : style.alter_item_off
+            }`}
+          >
+            <div className={style.alter_item_head}>
+              <strong className={style.alter_item_title}>{token.name}</strong>
+              <span
+                className={`${style.alter_badge} ${
+                  tokenStatus(token) === "사용 중"
+                    ? style.alter_badge_on
+                    : style.alter_badge_off
+                }`}
+              >
+                {tokenStatus(token)}
+              </span>
+            </div>
+            <p className={style.alter_meta}>{tokenMeta(token)}</p>
             {token.active ? (
               <div className={style.routine_actions}>
                 <button
                   type="button"
+                  className={style.btn_danger}
                   onClick={() => void revoke(token)}
                   disabled={busy}
                   aria-label={`끄기: ${token.name}`}

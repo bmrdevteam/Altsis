@@ -262,7 +262,7 @@ describe("get_google_drive_file 도구", () => {
   it("고른 파일이 없거나 연결이 없으면 설정 안내를 돌려준다", async () => {
     const tool = getTool("get_google_drive_file");
     const empty = await tool.handler(ctxOf({ listDriveFiles: async () => [] }), {});
-    expect(empty.error).toContain("외부 연결");
+    expect(empty.error).toContain("구글 연결");
     const none = await tool.handler(
       ctxOf({
         listDriveFiles: async () => {
