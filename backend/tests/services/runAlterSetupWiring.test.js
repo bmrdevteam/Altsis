@@ -26,6 +26,8 @@ jest.mock("../../src/alter/skills/dispatch.js", () => ({
 }));
 jest.mock("../../src/routes/alterTurnSkill.js", () => ({
   // 칩·사용자 스킬 없이 요청 스킬(없으면 자동 판별, 그래도 없으면 chat)을 그대로 쓴다
+  // 핸들러가 입력 검사에서 쓰는 스킬 확인(alter-feature-sweep 병합 뒤). 알려진 스킬만 통과한다.
+  isKnownTurnSkill: (skill) => ["chat", "agent", "syllabus-draft", "evaluation-draft", "document-draft", "search"].includes(skill),
   resolveTurnSkill: ({ rawSkill, message, autoDetectSkill }) => {
     const skill = rawSkill || (autoDetectSkill ? mockDetectSkill(message) : null) || "chat";
     return { skill, chipSkill: null, customSkillId: null, runAs: skill };
@@ -76,7 +78,10 @@ const makeRes = () => {
   res.setHeader = (k, v) => {
     res.headers[k] = v;
   };
-  res.flushHeaders = () => {};
+  // Express처럼 헤더를 보내면 headersSent가 참이 된다(핸들러가 이 값으로 SSE 쓰기를 판단한다).
+  res.flushHeaders = () => {
+    res.headersSent = true;
+  };
   res.write = (chunk) => {
     res.writes.push(chunk);
     return true;
@@ -151,7 +156,7 @@ describe("runAlter setup wiring (SSE prep skill)", () => {
     const res = makeRes();
     await runAlter(
       makeReq({
-        season: "season-1",
+        season: "507f1f77bcf86cd799439022",
         skill: "syllabus-draft",
         message: "작성해줘",
         setup: validSyllabusSetup(),
@@ -190,7 +195,7 @@ describe("runAlter setup wiring (SSE prep skill)", () => {
     const res = makeRes();
     await runAlter(
       makeReq({
-        season: "season-1",
+        season: "507f1f77bcf86cd799439022",
         skill: "syllabus-draft",
         message: "작성해줘",
         setup: validSyllabusSetup(),
@@ -212,7 +217,7 @@ describe("runAlter setup wiring (SSE prep skill)", () => {
     const res = makeRes();
     await runAlter(
       makeReq({
-        season: "season-1",
+        season: "507f1f77bcf86cd799439022",
         skill: "syllabus-draft",
         message: "x",
         setup: { ...validSyllabusSetup(), skill: "evaluation-draft" },
@@ -238,7 +243,7 @@ describe("runAlter setup wiring (SSE prep skill)", () => {
     };
     await runAlter(
       makeReq({
-        season: "season-1",
+        season: "507f1f77bcf86cd799439022",
         skill: "syllabus-draft",
         message: "x",
         setup: throwingSetup,
@@ -259,21 +264,24 @@ describe("runAlter setup wiring (SSE prep skill)", () => {
     const res = makeRes();
     await runAlter(
       makeReq({
-        season: "season-1",
+        season: "507f1f77bcf86cd799439022",
         skill: { toString: "not-callable" },
         message: "x",
         setup: validSyllabusSetup(),
       }),
       res,
     );
+    // 입력 검사(alter-feature-sweep): 글자가 아닌 skill은 예외 없이 400 JSON으로 끝난다. SSE는 열지 않는다.
     expect(res.headers["Content-Type"]).toBeUndefined();
-    expect(res.body).toHaveProperty("setup", null);
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toHaveProperty("code");
+    expect(mockRunAlterSkill).not.toHaveBeenCalled();
   });
 
   test("no setup sent → setup null everywhere, no warn log", async () => {
     const res = makeRes();
     await runAlter(
-      makeReq({ season: "season-1", skill: "evaluation-draft", message: "x" }),
+      makeReq({ season: "507f1f77bcf86cd799439022", skill: "evaluation-draft", message: "x" }),
       res,
     );
     expect(mockAppendAlterTurn.mock.calls[0][0].setup).toBeNull();
@@ -286,7 +294,7 @@ describe("runAlter setup wiring (SSE prep skill)", () => {
     const res = makeRes();
     await runAlter(
       makeReq({
-        season: "season-1",
+        season: "507f1f77bcf86cd799439022",
         skill: "syllabus-draft",
         message: "x",
         persist: false,
@@ -305,7 +313,7 @@ describe("runAlter setup wiring (JSON chat skill)", () => {
     const res = makeRes();
     await runAlter(
       makeReq({
-        season: "season-1",
+        season: "507f1f77bcf86cd799439022",
         skill: "chat",
         message: "안녕",
         setup: { ...validSyllabusSetup(), skill: "chat" },
@@ -322,7 +330,7 @@ describe("runAlter setup wiring (JSON chat skill)", () => {
 
   test("JSON response for chat without setup includes setup:null key", async () => {
     const res = makeRes();
-    await runAlter(makeReq({ season: "season-1", message: "안녕" }), res);
+    await runAlter(makeReq({ season: "507f1f77bcf86cd799439022", message: "안녕" }), res);
     expect(res.statusCode).toBe(200);
     expect(res.body.setup).toBeNull();
     expect(res.body.conversationId).toBe(CONV_ID);
@@ -337,7 +345,7 @@ describe("runAlter setup wiring (error path)", () => {
     const res = makeRes();
     await runAlter(
       makeReq({
-        season: "season-1",
+        season: "507f1f77bcf86cd799439022",
         skill: "syllabus-draft",
         message: "x",
         setup: validSyllabusSetup(),
