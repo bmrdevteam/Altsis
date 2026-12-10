@@ -11,6 +11,7 @@ import getTriggerEvents from "./defs/getTriggerEvents.tool.js";
 import searchSchoolData from "./defs/searchSchoolData.tool.js";
 import lookupCreditRules from "./defs/lookupCreditRules.tool.js";
 import searchSchoolLibrary from "./defs/searchSchoolLibrary.tool.js";
+import writeDocument from "./defs/writeDocument.tool.js";
 import getCurrentScreen from "./defs/getCurrentScreen.tool.js";
 import getPendingApprovals from "./defs/getPendingApprovals.tool.js";
 import getFormSubmissionStatus from "./defs/getFormSubmissionStatus.tool.js";
@@ -41,6 +42,7 @@ const TOOLS = [
   searchSchoolData,
   lookupCreditRules,
   searchSchoolLibrary,
+  writeDocument,
   getCurrentScreen,
   getPendingApprovals,
   getFormSubmissionStatus,

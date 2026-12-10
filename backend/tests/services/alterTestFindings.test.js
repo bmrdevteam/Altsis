@@ -201,3 +201,19 @@ describe("수업 이름 찾기 (2026-12-10 사용 테스트: 'ai는 무엇인가
     expect(re("기숙사").test("두번째 지구는 없다!")).toBe(false);
   });
 });
+
+describe("write_document (일반 문서 작성)", () => {
+  test("제목과 본문으로 문서 초안을 돌려주고 저장하지 않는다", async () => {
+    const { default: tool } = await import("../../src/alter/tools/defs/writeDocument.tool.js");
+    const out = await tool.handler({}, { title: " 수업 계획안 ", content: "## 목표\n- 이해" });
+    expect(out.draft).toEqual({
+      kind: "document",
+      title: "수업 계획안",
+      content: "## 목표\n- 이해",
+      docType: "general",
+      writeMode: "create",
+    });
+    expect(tool.readOnly).toBe(true);
+    expect((await tool.handler({}, { title: "", content: "" })).error).toBeTruthy();
+  });
+});
