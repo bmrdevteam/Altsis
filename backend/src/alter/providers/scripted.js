@@ -8,7 +8,11 @@
  * production the key is rejected before any network call.
  */
 
-import { scriptedCapabilityTurn } from "./scriptedDemo.js";
+import {
+  scriptedCapabilityTurn,
+  scriptedDirectMessageTurn,
+  scriptedToolCommandTurn,
+} from "./scriptedDemo.js";
 
 /** Dummy academy.aiApiKey that selects the scripted agent. Not a secret. */
 export const SCRIPTED_AGENT_API_KEY = "scripted-local-dev";
@@ -35,6 +39,9 @@ const TOOL_TURN = [
 
 const FINAL_TEXT =
   "로그인한 계정의 할 일을 조회했습니다. 보드에는 필수 양식 「출석 점검」이 남아 있고, 수업 「문학 탐구」는 확인이 필요합니다.";
+
+const NO_TODO_TOOL_TEXT =
+  "이 계정에서는 할 일 조회를 쓸 수 없습니다. `도구 목록`이라고 적으면 지금 쓸 수 있는 도구를 볼 수 있습니다.";
 
 const FINAL_TURN = [
   "```alter",
@@ -276,6 +283,17 @@ export const scriptedAgentGenerate = async ({
   if (Array.isArray(scriptedPlan) && scriptedPlan.length) {
     return playScriptedPlan({ messages, tools, toolChoice, native, scriptedPlan });
   }
+  const toolCommand = scriptedToolCommandTurn({ native, tools, userText, messages, toolChoice });
+  if (toolCommand) return toolCommand;
+  const directMessage = scriptedDirectMessageTurn({
+    native,
+    tools,
+    userText,
+    messages,
+    sawResult,
+    toolChoice,
+  });
+  if (directMessage) return directMessage;
   const triggerRequest =
     triggerToolAvailable && /get_trigger_events/.test(userText) && !scheduleRequest;
   if (triggerRequest) {
@@ -331,6 +349,10 @@ export const scriptedAgentGenerate = async ({
   });
   if (capability) return capability;
   if (native) {
+    // 학생 계정처럼 할 일 도구가 없는 계정에는 조회한 척하지 않는다.
+    if (!(tools || []).some((tool) => tool?.name === "get_my_todos")) {
+      return { text: NO_TODO_TOOL_TEXT, toolCalls: [], tokenUsage: { ...TOKEN_USAGE } };
+    }
     if (!sawResult && toolChoice !== "none") {
       return {
         text: "",

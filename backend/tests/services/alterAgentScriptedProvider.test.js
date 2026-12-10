@@ -162,6 +162,22 @@ describe("alterAgentScriptedProvider", () => {
     expect(forced.text).toBe(SCRIPTED_AGENT_FINAL_TEXT);
   });
 
+  test("without the to-do tool it does not pretend to have looked anything up", async () => {
+    process.env.NODE_ENV = "development";
+    const studentTools = [
+      { name: "get_my_calendar", description: "개인 일정", parameters: { type: "object" } },
+    ];
+    const reply = await scriptedAgentGenerate({
+      apiKey: SCRIPTED_AGENT_API_KEY,
+      systemInstruction: AGENT_PROMPT,
+      messages: [{ role: "user", content: "이번 주 할 일 알려 줘" }],
+      tools: studentTools,
+    });
+    expect(reply.toolCalls).toEqual([]);
+    expect(reply.text).toContain("할 일 조회를 쓸 수 없습니다");
+    expect(reply.text).not.toBe(SCRIPTED_AGENT_FINAL_TEXT);
+  });
+
   test("a schedule request proposes manage_schedule and does not save", async () => {
     process.env.NODE_ENV = "development";
     const tools = [
@@ -271,9 +287,9 @@ describe("alterAgentScriptedProvider", () => {
           content: '정리해 줘\n\n<event_data untrusted="true">\n[{"title":"본문"}]\n</event_data>',
         },
       ],
-      tools,
+      tools: [...tools, { name: "get_my_todos", description: "할 일", parameters: { type: "object" } }],
     });
-    expect(dumped.toolCalls[0].name).toBe("get_my_todos");
+    expect(dumped.toolCalls.map((call) => call.name)).toEqual(["get_my_todos"]);
 
     const absent = await scriptedAgentGenerate({
       apiKey: SCRIPTED_AGENT_API_KEY,

@@ -5,6 +5,11 @@
  * backend env file. Does not start Redis. Re-running replaces the demo academy.
  *
  *   cd backend && node scripts/seedLocalAgentDemo.js
+ *   cd backend && node scripts/seedLocalAgentDemo.js --all-features
+ *
+ * `--all-features` 는 학원 스위치를 모두 켜고, 소유자 계정과 도구별 데이터를 더한다.
+ * 모델 키는 ALTER_DEMO_AI_KEY(+ _PROVIDER, _MODEL)나 ALTER_DEMO_AI_FROM=<다른 학원 id>로 넣는다.
+ * 키는 어디에도 찍지 않는다. documentation/getting-started/local-dev.md 참고.
  */
 process.env.NODE_ENV = process.env.NODE_ENV || "development";
 
@@ -16,17 +21,15 @@ if (!process.env.DB_URL) {
   process.env.DB_URL = "mongodb://127.0.0.1:27017";
 }
 
+const { describeDemoAi, isLocalMongoUrl, parseSeedOptions, pickDemoAi } = await import(
+  "./lib/demoSeedPlan.js"
+);
+const options = parseSeedOptions(process.argv.slice(2), process.env);
+
 // This script drops the `demo` academy database and recreates it with
 // published passwords. backend/.env may point at a shared or production
 // cluster, so it only runs against a database on this machine.
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const mongoHosts = (url) => {
-  const match = /^mongodb:\/\/(?:[^@/]*@)?([^/?]+)/i.exec(String(url || "").trim());
-  if (!match) return [];
-  return match[1].split(",").map((entry) => entry.replace(/:\d+$/, "").toLowerCase());
-};
-const seedHosts = mongoHosts(process.env.DB_URL);
-const localOnly = seedHosts.length > 0 && seedHosts.every((host) => LOCAL_HOSTS.has(host));
+const localOnly = isLocalMongoUrl(process.env.DB_URL);
 if (process.env.NODE_ENV.trim() === "production") {
   console.error("seedLocalAgentDemo: refusing to run with NODE_ENV=production.");
   process.exit(1);
@@ -60,6 +63,7 @@ const { Board } = await import("../src/models/Board.js");
 const { AltForm } = await import("../src/models/AltForm.js");
 const { AltSheet } = await import("../src/models/AltSheet.js");
 const { Syllabus } = await import("../src/models/Syllabus.js");
+const { seoulParts } = await import("../src/alter/tools/lib/wallTime.js");
 
 const ACADEMY_ID = "demo";
 const PASSWORD = "Teacher1!";
@@ -75,7 +79,26 @@ const waitFor = async (conn, label) => {
 
 await waitFor(Academy.db, "root");
 
-const existing = await Academy.findOne({ academyId: ACADEMY_ID }).select("+dbName");
+const AI_FIELDS = "+aiApiKey aiProvider aiModel";
+const existing = await Academy.findOne({ academyId: ACADEMY_ID }).select(`+dbName ${AI_FIELDS}`);
+// 다른 학원의 키를 옮기는 일은 이 컴퓨터의 DB에서만 한다.
+const aiSource =
+  options.aiFrom && localOnly
+    ? await Academy.findOne({ academyId: options.aiFrom }).select(AI_FIELDS).lean()
+    : null;
+if (options.aiFrom && !aiSource) {
+  console.error(
+    `seedLocalAgentDemo: ALTER_DEMO_AI_FROM=${options.aiFrom} 학원을 쓸 수 없습니다(없는 학원이거나 이 컴퓨터의 DB가 아님).`
+  );
+  process.exit(1);
+}
+const demoAi = pickDemoAi({ env: process.env, source: aiSource, previous: existing });
+if (options.aiFrom && !["env", "academy"].includes(demoAi.origin)) {
+  console.error(
+    `seedLocalAgentDemo: ALTER_DEMO_AI_FROM=${options.aiFrom} 학원에 쓸 수 있는 AI 키가 없습니다(키가 비었거나 ENCKEY_S가 달라 풀지 못함).`
+  );
+  process.exit(1);
+}
 if (existing) {
   const dbName = existing.dbName || `${ACADEMY_ID}-db`;
   const dropConn = mongoose.createConnection(
@@ -97,9 +120,9 @@ const academy = await Academy.create({
   isActivated: true,
   boardEnabled: true,
   aiEnabled: true,
-  aiProvider: "openai",
-  aiModel: "gpt-4o-mini",
-  aiApiKey: "scripted-local-dev",
+  aiProvider: demoAi.provider,
+  aiModel: demoAi.model,
+  aiApiKey: demoAi.apiKey,
   plans: {
     alt: { enabled: true },
     shift: { enabled: true },
@@ -158,12 +181,20 @@ const student = await User(ACADEMY_ID).create({
   ],
 });
 
+// 학기 기간이 없으면 홈 달력의 수업 일정 동기화가 404로 끝난다. 오늘을 낀 기간을 넣는다.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const seasonPeriod = {
+  start: seoulParts(new Date(Date.now() - 90 * DAY_MS)).date,
+  end: seoulParts(new Date(Date.now() + 180 * DAY_MS)).date,
+};
+
 const season = await Season(ACADEMY_ID).create({
   school: school._id,
   schoolId: school.schoolId,
   schoolName: school.schoolName,
   year: "2026",
   term: "1",
+  period: seasonPeriod,
   isActivated: true,
   aiSettings: {
     enabled: true,
@@ -186,6 +217,7 @@ await Registration(ACADEMY_ID).create({
   userId: teacher.userId,
   userName: teacher.userName,
   role: "teacher",
+  period: seasonPeriod,
   isActivated: true,
   permissionSyllabusV2: true,
 });
@@ -201,6 +233,7 @@ await Registration(ACADEMY_ID).create({
   userId: student.userId,
   userName: student.userName,
   role: "student",
+  period: seasonPeriod,
   isActivated: true,
 });
 
@@ -287,7 +320,27 @@ const summary = {
   teacher: { userId: "teacher1", password: PASSWORD },
   student: { userId: "student1", password: STUDENT_PASSWORD },
   todos: ["출석 점검", "문학 탐구"],
+  ai: describeDemoAi(demoAi),
 };
+
+if (options.allFeatures) {
+  const { ensureLocalOwner, seedFullDemo, OWNER } = await import("./lib/demoFullData.js");
+  summary.allFeatures = await seedFullDemo({
+    academyId: ACADEMY_ID,
+    school,
+    season,
+    teacher,
+    student,
+    passwords: { staff: PASSWORD, student: STUDENT_PASSWORD },
+  });
+  // 소유자 계정은 이 컴퓨터의 DB에만 만든다(ALTER_DEMO_SEED_ALLOW_REMOTE로도 넘지 않는다).
+  if (localOnly) {
+    const owner = await ensureLocalOwner();
+    summary.owner = owner.created
+      ? { academyId: "root", userId: OWNER.userId, password: OWNER.password }
+      : { academyId: "root", userId: owner.userId, note: "이미 있는 소유자 계정을 그대로 둡니다." };
+  }
+}
 
 console.log(JSON.stringify(summary, null, 2));
 await mongoose.disconnect();
