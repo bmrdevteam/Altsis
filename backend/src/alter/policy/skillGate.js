@@ -13,6 +13,7 @@ const FLAG_LABEL = {
   alterEventTriggersEnabled: "이벤트 예약",
   alterDmEnabled: "Alter 1:1 메시지",
   alterGoogleCalendarEnabled: "구글 캘린더 연결",
+  alterExternalMcpEnabled: "외부 MCP 서버 연결",
 };
 
 const OPEN_CHIPS = new Set(["", "chat", "agent"]);
@@ -74,6 +75,7 @@ export const flagsFromAcademy = (academy = {}) => ({
   alterStudentModeEnabled: academy?.alterStudentModeEnabled === true,
   alterDmEnabled: academy?.alterDmEnabled === true,
   alterGoogleCalendarEnabled: academy?.alterGoogleCalendarEnabled === true,
+  alterExternalMcpEnabled: academy?.alterExternalMcpEnabled === true,
 });
 
 /**

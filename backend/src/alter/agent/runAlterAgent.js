@@ -10,6 +10,7 @@ import { allowListedTool, guardToolExecute } from "../policy/skillGate.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
+import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
 import {
@@ -44,6 +45,8 @@ const depsForMode = (mode, ctx = {}) => {
     imageGenRequested: imageFlag,
     alterDmEnabled: ctx.academy?.alterDmEnabled === true,
     alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
+    alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
+    externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0,
   };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };
@@ -90,7 +93,16 @@ export const runAlterAgent = async ({
 }) => {
   const resolvedMode = UNATTENDED.has(mode) || mode === "chat" ? mode : "chat";
   const ownedTools = !Array.isArray(tools);
-  const deps = depsForMode(resolvedMode, ctx);
+  // 외부 MCP 허용 도구: 스위치가 켜진 학원의 교사 채팅에서만 읽는다. 호출자가 넘기면 그 값을 쓴다(평가·테스트).
+  const externalTools = Array.isArray(ctx.externalTools)
+    ? ctx.externalTools
+    : ownedTools &&
+        resolvedMode === "chat" &&
+        ctx.academy?.alterExternalMcpEnabled === true &&
+        skillGate?.actor?.student !== true
+      ? await loadExternalToolCatalog(ctx)
+      : [];
+  const deps = depsForMode(resolvedMode, { ...ctx, externalTools });
   const catalog = ownedTools
     ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch")
     : tools;
@@ -172,6 +184,8 @@ export const runAlterAgent = async ({
       mode: resolvedMode,
       skillGate,
       writeTurn: { issued: false },
+      // 이번 턴에 학생 정보를 읽었는가(외부 도구가 본다).
+      turnFacts: { studentData: false },
       // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
       userMessage: String(input.message || ""),
     },
@@ -180,6 +194,7 @@ export const runAlterAgent = async ({
     guidelines: [
       skillGate?.actor?.student ? STUDENT_GUIDELINE : "",
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
+      deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
       input.guidelines || "",
     ]
       .filter(Boolean)

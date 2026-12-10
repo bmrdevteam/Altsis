@@ -174,6 +174,8 @@ const academySchema = mongoose.Schema(
     alterDmEnabled: { type: Boolean, default: false },
     // 사용자가 본인 구글 캘린더를 연결해 Alter가 읽고 확인 카드 뒤 일정을 넣는다. 소유자만 켠다.
     alterGoogleCalendarEnabled: { type: Boolean, default: false },
+    // 소유자가 허용한 외부 MCP 서버의 허용 도구를 Alter가 부른다. 소유자만 켠다.
+    alterExternalMcpEnabled: { type: Boolean, default: false },
     webSearchEnabled: { type: Boolean, default: false },
     imageGenEnabled: { type: Boolean, default: false },
     sitePublishEnabled: { type: Boolean, default: false },

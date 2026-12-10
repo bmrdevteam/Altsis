@@ -29,6 +29,7 @@ import remember from "./defs/remember.tool.js";
 import sendDirectMessage from "./defs/sendDirectMessage.tool.js";
 import getGoogleCalendar from "./defs/getGoogleCalendar.tool.js";
 import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js";
+import callExternalTool from "./defs/callExternalTool.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -56,7 +57,19 @@ const TOOLS = [
   sendDirectMessage,
   getGoogleCalendar,
   createGoogleCalendarEvent,
+  callExternalTool,
 ];
+
+/** 학생 개인 정보(명단·평가·기록·제출·학사 검색·결재·지금 화면)를 돌려줄 수 있는 읽기 도구. */
+export const STUDENT_DATA_TOOLS = new Set([
+  "get_my_students",
+  "get_pending_approvals",
+  "get_current_screen",
+  "get_course_evaluations",
+  "get_student_records",
+  "get_form_submission_status",
+  "search_school_data",
+]);
 
 const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
 
@@ -100,6 +113,8 @@ export const runTool = async (tool, ctx, rawArgs) => {
   const parsed = tool.input.safeParse(raw);
   const input = parsed.success ? parsed.data : raw;
   const result = await tool.handler(ctx, input);
+  // 학생 정보를 읽은 턴은 표시해 둔다(외부 도구가 이 턴에 학생 정보를 내보내지 않게).
+  if (STUDENT_DATA_TOOLS.has(tool.name) && ctx?.turnFacts && !result?.error) ctx.turnFacts.studentData = true;
   return finalizeToolResult(tool, result);
 };
 

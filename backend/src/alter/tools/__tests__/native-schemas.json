@@ -541,5 +541,29 @@
       "date"
     ],
     "additionalProperties": false
+  },
+  "call_external_tool": {
+    "type": "object",
+    "properties": {
+      "server": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 30
+      },
+      "tool": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "arguments": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    },
+    "required": [
+      "server",
+      "tool"
+    ],
+    "additionalProperties": false
   }
 }

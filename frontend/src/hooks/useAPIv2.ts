@@ -17,6 +17,7 @@ import {
 } from "types/alterSkills";
 import { TAlterAccessToken } from "types/alterAccessTokens";
 import { TGoogleCalendarConnection } from "types/alterConnections";
+import { TAlterMcpServer } from "types/alterMcpServers";
 import { TAlterAuditView } from "types/alterAudits";
 import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
 import { TAlterSchedule, TAlterScheduleInput, TAlterScheduleLimits } from "types/alterSchedules";
@@ -603,6 +604,7 @@ export default function useAPIv2() {
       alterStudentModeEnabled?: boolean;
       alterDmEnabled?: boolean;
       alterGoogleCalendarEnabled?: boolean;
+      alterExternalMcpEnabled?: boolean;
     };
   }) {
     const { academy } = await database.U({
@@ -5392,6 +5394,47 @@ export default function useAPIv2() {
     return { item: item as TAlterAccessToken };
   }
 
+  /** 학원 소유자가 관리하는 외부 MCP 서버 */
+  async function RAlterMcpServers(props: { params: { academyId: string } }) {
+    const data = await database.R({ location: `academies/${props.params.academyId}/ai/mcp-servers` });
+    return data as { servers: TAlterMcpServer[] };
+  }
+
+  async function CAlterMcpServer(props: {
+    params: { academyId: string };
+    data: { name: string; url: string; token?: string };
+  }) {
+    const { server } = await database.C({
+      location: `academies/${props.params.academyId}/ai/mcp-servers`,
+      data: props.data,
+    });
+    return { server: server as TAlterMcpServer };
+  }
+
+  async function UAlterMcpServer(props: {
+    params: { academyId: string; id: string };
+    data: { enabled?: boolean; allowedTools?: string[] };
+  }) {
+    const { server } = await database.U({
+      location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}`,
+      data: props.data,
+    });
+    return { server: server as TAlterMcpServer };
+  }
+
+  async function SyncAlterMcpServer(props: { params: { academyId: string; id: string } }) {
+    const { server } = await database.C({
+      location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}/sync`,
+      data: {},
+    });
+    return { server: server as TAlterMcpServer };
+  }
+
+  async function DAlterMcpServer(props: { params: { academyId: string; id: string } }) {
+    await database.D({ location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}` });
+    return { success: true as const };
+  }
+
   /** 사용자 본인의 외부 서비스 연결(구글 캘린더) */
   async function RAlterConnections() {
     const data = await database.R({ location: "ai/alter/connections" });
@@ -6460,6 +6503,14 @@ export default function useAPIv2() {
       RAlterAccessTokens,
       CAlterAccessToken,
       DAlterAccessToken,
+    },
+
+    AlterMcpServerAPI: {
+      RAlterMcpServers,
+      CAlterMcpServer,
+      UAlterMcpServer,
+      SyncAlterMcpServer,
+      DAlterMcpServer,
     },
 
     AlterConnectionAPI: {

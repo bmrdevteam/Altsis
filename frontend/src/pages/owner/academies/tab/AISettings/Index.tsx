@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import ExternalMcpServers from "./ExternalMcpServers";
 import style from "./Index.module.scss";
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
   showModuleToggle?: boolean;
   /** false면 키·제공자·모델 입력을 숨긴다(소유자 화면). 기본 true(관리자 플랜). */
   showKeyEditor?: boolean;
+  /** 외부 MCP 서버 관리(소유자 화면만). */
+  showExternalMcp?: boolean;
 };
 
 type TModelInfo = {
@@ -355,6 +358,29 @@ const AISettings = (props: Props) => {
       const { academy } = await AcademyAPI.UAcademyAiEnabled({
         params: { academyId: props.academyData.academyId },
         data: { alterGoogleCalendarEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const onClickToggleExternalMcp = async () => {
+    const next = props.academyData.alterExternalMcpEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "외부 MCP 서버 연결을 켜시겠습니까? 아래에서 허용한 서버의 허용한 도구만 교사 채팅에서 Alter가 부르고, 그때 Alter가 적은 인자가 그 서버로 갑니다."
+          : "외부 MCP 서버 연결을 끄시겠습니까? Alter가 더 이상 외부 도구를 부르지 않습니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterExternalMcpEnabled: next },
       });
       alert(SUCCESS_MESSAGE);
       props.setAcademyData(academy);
@@ -802,6 +828,38 @@ const AISettings = (props: Props) => {
             {props.academyData.alterGoogleCalendarEnabled ? "구글 캘린더 끄기" : "구글 캘린더 켜기"}
           </Button>
         </div>
+
+        {props.showExternalMcp ? (
+          <>
+            <div className={`${style.card} ${style.statusRow}`}>
+              <div className={style.statusMeta}>
+                <div className={style.statusLabel}>외부 MCP 서버 연결</div>
+                <p className={style.sectionDesc}>
+                  소유자가 등록하고 허용한 외부 MCP 서버의 도구를 교사 채팅에서
+                  Alter가 부릅니다. 학생 계정과 예약 실행에는 열지 않습니다. 기본은
+                  꺼져 있습니다.
+                </p>
+                <div className={style.badges}>
+                  <span
+                    className={`${style.badge} ${
+                      props.academyData.alterExternalMcpEnabled ? style.badgeOn : style.badgeOff
+                    }`}
+                  >
+                    {props.academyData.alterExternalMcpEnabled ? "외부 MCP 켜짐" : "외부 MCP 꺼짐"}
+                  </span>
+                </div>
+              </div>
+              <Button
+                type="ghost"
+                style={{ borderRadius: "4px", height: "32px" }}
+                onClick={onClickToggleExternalMcp}
+              >
+                {props.academyData.alterExternalMcpEnabled ? "외부 MCP 끄기" : "외부 MCP 켜기"}
+              </Button>
+            </div>
+            <ExternalMcpServers academyId={props.academyData.academyId} />
+          </>
+        ) : null}
 
         <div className={`${style.card} ${style.statusRow}`}>
           <div className={style.statusMeta}>
