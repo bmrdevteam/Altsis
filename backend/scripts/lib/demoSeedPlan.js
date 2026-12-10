@@ -46,12 +46,17 @@ export const isLocalMongoUrl = (url) => {
 /**
  * @param {string[]} argv - process.argv.slice(2)
  * @param {object} env - process.env
- * @returns {{ allFeatures: boolean, aiFrom: string }}
+ * @returns {{ allFeatures: boolean, aiFrom: string, scripted: boolean }}
  */
 export const parseSeedOptions = (argv = [], env = {}) => ({
   allFeatures: argv.includes("--all-features") || String(env.ALTER_DEMO_ALL_FEATURES || "").trim() === "1",
   aiFrom: String(env.ALTER_DEMO_AI_FROM || "").trim(),
+  // 실제 키를 넣어 본 뒤 다시 스크립트 응답으로 돌아갈 때 쓴다.
+  scripted: argv.includes("--scripted") || String(env.ALTER_DEMO_AI_SCRIPTED || "").trim() === "1",
 });
+
+/** 환경 변수에 실제 모델 키가 들어 있는가. */
+export const hasEnvKey = (env = {}) => isRealKey(env.ALTER_DEMO_AI_KEY);
 
 const isRealKey = (key) => {
   const value = String(key || "").trim();
@@ -74,16 +79,26 @@ const withModel = (provider, model, key, origin) => {
   };
 };
 
+const scriptedAi = () => ({
+  provider: DEFAULT_PROVIDER,
+  model: AI_PROVIDERS[DEFAULT_PROVIDER].defaultModel,
+  apiKey: SCRIPTED_DEMO_KEY,
+  scripted: true,
+  origin: "scripted",
+});
+
 /**
  * 데모 학원의 모델 설정을 고른다. 먼저 맞는 것을 쓴다.
  * 1. 환경 변수 ALTER_DEMO_AI_KEY (+ ALTER_DEMO_AI_PROVIDER, ALTER_DEMO_AI_MODEL)
  * 2. ALTER_DEMO_AI_FROM으로 고른 다른 학원의 설정(source)
  * 3. 시드 전에 데모 학원에 있던 실제 키(previous). 다시 시드해도 키를 잃지 않는다.
  * 4. 가짜 키(스크립트 응답)
- * @param {{ env?: object, source?: object|null, previous?: object|null }} input
+ * forceScripted면 위 셋을 보지 않고 가짜 키로 되돌린다.
+ * @param {{ env?: object, source?: object|null, previous?: object|null, forceScripted?: boolean }} input
  * @returns {{ provider: string, model: string, apiKey: string, scripted: boolean, origin: string }}
  */
-export const pickDemoAi = ({ env = {}, source = null, previous = null } = {}) => {
+export const pickDemoAi = ({ env = {}, source = null, previous = null, forceScripted = false } = {}) => {
+  if (forceScripted) return scriptedAi();
   if (isRealKey(env.ALTER_DEMO_AI_KEY)) {
     return withModel(env.ALTER_DEMO_AI_PROVIDER, env.ALTER_DEMO_AI_MODEL, env.ALTER_DEMO_AI_KEY, "env");
   }
@@ -93,13 +108,7 @@ export const pickDemoAi = ({ env = {}, source = null, previous = null } = {}) =>
   if (previous && isRealKey(previous.aiApiKey)) {
     return withModel(previous.aiProvider, previous.aiModel, previous.aiApiKey, "kept");
   }
-  return {
-    provider: DEFAULT_PROVIDER,
-    model: AI_PROVIDERS[DEFAULT_PROVIDER].defaultModel,
-    apiKey: SCRIPTED_DEMO_KEY,
-    scripted: true,
-    origin: "scripted",
-  };
+  return scriptedAi();
 };
 
 const ORIGIN_LABEL = {

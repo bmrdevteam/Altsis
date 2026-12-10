@@ -9,6 +9,7 @@
  *
  * `--all-features` 는 학원 스위치를 모두 켜고, 소유자 계정과 도구별 데이터를 더한다.
  * 모델 키는 ALTER_DEMO_AI_KEY(+ _PROVIDER, _MODEL)나 ALTER_DEMO_AI_FROM=<다른 학원 id>로 넣는다.
+ * 한 번 넣은 실제 키는 다시 시드해도 남는다. `--scripted` 는 스크립트 응답으로 되돌린다.
  * 키는 어디에도 찍지 않는다. documentation/getting-started/local-dev.md 참고.
  */
 process.env.NODE_ENV = process.env.NODE_ENV || "development";
@@ -21,10 +22,16 @@ if (!process.env.DB_URL) {
   process.env.DB_URL = "mongodb://127.0.0.1:27017";
 }
 
-const { describeDemoAi, isLocalMongoUrl, parseSeedOptions, pickDemoAi } = await import(
+const { describeDemoAi, hasEnvKey, isLocalMongoUrl, parseSeedOptions, pickDemoAi } = await import(
   "./lib/demoSeedPlan.js"
 );
 const options = parseSeedOptions(process.argv.slice(2), process.env);
+if (options.scripted && (options.aiFrom || hasEnvKey(process.env))) {
+  console.error(
+    "seedLocalAgentDemo: --scripted 는 ALTER_DEMO_AI_KEY, ALTER_DEMO_AI_FROM 과 함께 쓸 수 없습니다. 하나만 고르세요."
+  );
+  process.exit(1);
+}
 
 // This script drops the `demo` academy database and recreates it with
 // published passwords. backend/.env may point at a shared or production
@@ -92,7 +99,12 @@ if (options.aiFrom && !aiSource) {
   );
   process.exit(1);
 }
-const demoAi = pickDemoAi({ env: process.env, source: aiSource, previous: existing });
+const demoAi = pickDemoAi({
+  env: process.env,
+  source: aiSource,
+  previous: existing,
+  forceScripted: options.scripted,
+});
 if (options.aiFrom && !["env", "academy"].includes(demoAi.origin)) {
   console.error(
     `seedLocalAgentDemo: ALTER_DEMO_AI_FROM=${options.aiFrom} 학원에 쓸 수 있는 AI 키가 없습니다(키가 비었거나 ENCKEY_S가 달라 풀지 못함).`

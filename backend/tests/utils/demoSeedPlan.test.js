@@ -2,6 +2,7 @@ import {
   ALL_FEATURE_FLAGS,
   SCRIPTED_DEMO_KEY,
   describeDemoAi,
+  hasEnvKey,
   isLocalMongoUrl,
   mongoHosts,
   parseSeedOptions,
@@ -45,7 +46,13 @@ describe("demoSeedPlan: 이 컴퓨터의 DB인지", () => {
 
 describe("demoSeedPlan: 실행 옵션", () => {
   test("옵션이 없으면 기본 데모만 만든다", () => {
-    expect(parseSeedOptions([], {})).toEqual({ allFeatures: false, aiFrom: "" });
+    expect(parseSeedOptions([], {})).toEqual({ allFeatures: false, aiFrom: "", scripted: false });
+  });
+
+  test("--scripted 나 환경 변수로 스크립트 응답으로 되돌린다", () => {
+    expect(parseSeedOptions(["--all-features", "--scripted"], {}).scripted).toBe(true);
+    expect(parseSeedOptions([], { ALTER_DEMO_AI_SCRIPTED: "1" }).scripted).toBe(true);
+    expect(parseSeedOptions([], { ALTER_DEMO_AI_SCRIPTED: "yes" }).scripted).toBe(false);
   });
 
   test("--all-features 나 환경 변수로 전체 기능을 켠다", () => {
@@ -112,6 +119,26 @@ describe("demoSeedPlan: 데모 학원의 모델 설정", () => {
   test("다시 시드해도 전에 넣은 실제 키를 잃지 않는다", () => {
     const ai = pickDemoAi({ previous: { aiApiKey: REAL_KEY, aiProvider: "openai", aiModel: "kept-model" } });
     expect(ai).toMatchObject({ apiKey: REAL_KEY, model: "kept-model", scripted: false, origin: "kept" });
+  });
+
+  test("되돌리기를 고르면 환경 변수·다른 학원·전에 넣은 키가 있어도 스크립트 응답을 쓴다", () => {
+    const real = { aiApiKey: REAL_KEY, aiProvider: "anthropic", aiModel: "m" };
+    const ai = pickDemoAi({
+      env: { ALTER_DEMO_AI_KEY: REAL_KEY },
+      source: real,
+      previous: real,
+      forceScripted: true,
+    });
+    expect(ai).toMatchObject({ apiKey: SCRIPTED_DEMO_KEY, scripted: true, origin: "scripted" });
+    expect(ai.model).toBe(AI_PROVIDERS[ai.provider].defaultModel);
+  });
+
+  test("환경 변수의 키는 실제 키일 때만 있다고 본다", () => {
+    expect(hasEnvKey({ ALTER_DEMO_AI_KEY: REAL_KEY })).toBe(true);
+    expect(hasEnvKey({ ALTER_DEMO_AI_KEY: SCRIPTED_DEMO_KEY })).toBe(false);
+    expect(hasEnvKey({ ALTER_DEMO_AI_KEY: "  " })).toBe(false);
+    expect(hasEnvKey({})).toBe(false);
+    expect(hasEnvKey()).toBe(false);
   });
 
   test("가짜 키는 실제 키로 치지 않는다", () => {
