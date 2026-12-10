@@ -74,7 +74,7 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: [
-    "개인 일정 수정·삭제는 get_my_calendar로 id를 찾은 뒤 update_my_calendar_event(바꿀 값만) 또는 delete_my_calendar_event.",
+    "개인 일정 수정·삭제는 id를 모르면 get_my_calendar로 찾고 update_my_calendar_event(바꿀 값만) 또는 delete_my_calendar_event.",
   ],
   include: () => true,
   async propose(ctx, data) {
