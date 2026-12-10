@@ -9,6 +9,13 @@ const InlineToolbar = () => {
     return s.blocks.find((b) => b.id === s.selectedBlockId) ?? null;
   });
   const blocks = useEditorStore((s) => s.blocks);
+  // Index is a dependency of the position effect: moving a block up/down
+  // keeps blocks.length the same but changes where the toolbar belongs.
+  const selectedIndex = useEditorStore((s) =>
+    s.selectedBlockId
+      ? s.blocks.findIndex((b) => b.id === s.selectedBlockId)
+      : -1
+  );
   const mode = useEditorStore((s) => s.mode);
   const isModalOpen = useEditorStore((s) => s.isModalOpen);
   const moveBlock = useEditorStore((s) => s.moveBlock);
@@ -82,7 +89,7 @@ const InlineToolbar = () => {
       }
       resizeObserver.disconnect();
     };
-  }, [selectedBlockId, mode, blocks.length]);
+  }, [selectedBlockId, selectedIndex, mode, blocks.length]);
 
   if (!visible || !selectedBlock || !selectedBlockId || isModalOpen) return null;
 

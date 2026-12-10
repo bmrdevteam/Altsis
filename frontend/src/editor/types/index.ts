@@ -250,6 +250,12 @@ export interface EditorState {
   savedFingerprint: string;
   /** True when title/blocks differ from last save */
   isDirty: boolean;
+  /**
+   * Bumped whenever blocks are replaced from outside the user's typing
+   * (undo/redo, load, Alter draft). Editable components resync their DOM
+   * on change even while focused.
+   */
+  externalRevision: number;
   /** Non-blocking editor feedback */
   toast: { message: string; type: "success" | "error" } | null;
 }

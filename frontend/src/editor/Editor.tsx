@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useAuth } from "contexts/authContext";
 import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import useRegisterAlterForm from "hooks/useRegisterAlterForm";
+import useUnsavedChangesGuard from "./functions/useUnsavedChangesGuard";
 
 import style from "./editor.module.scss";
 import useEditorStore from "./store/useEditorStore";
@@ -43,6 +44,8 @@ function Editor(props: Props) {
     applyFormDraft: (next) =>
       useEditorStore.getState().applyFormDraft(next),
   });
+
+  useUnsavedChangesGuard(!isLoading);
 
   useEffect(() => {
     loadForm(props.id, FormAPI);
