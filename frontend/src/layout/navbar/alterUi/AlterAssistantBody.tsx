@@ -1,4 +1,4 @@
-import MarkdownViewer from "components/markdown/MarkdownViewer";
+import { MarkdownViewer } from "components/markdown";
 import normalizeAlterMarkdown from "utils/normalizeAlterMarkdown";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
