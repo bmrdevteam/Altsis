@@ -58,7 +58,11 @@ export default defineTool({
       (r) => `${r.id}(${r.label})${r.current !== undefined ? ` 지금: ${r.current}` : ""}${r.note ? ` — ${r.note}` : ""}`
     );
     return {
-      summary: `${lines.join(" / ")}${candidates ? ` / 같은 이름의 활동이 여럿입니다: ${candidates.join(", ")}` : ""}`,
+      summary: `${lines.join(" / ")}${
+        candidates
+          ? ` / 같은 이름의 활동이 여럿입니다: ${candidates.join(", ")}. ask_user 선택지로 이 후보(보드 이름 포함)를 보여 주고 고르게 한 뒤 target에 id를 넣으세요.`
+          : ""
+      }`,
       settings: rows,
       ...(candidates ? { candidates } : {}),
     };
