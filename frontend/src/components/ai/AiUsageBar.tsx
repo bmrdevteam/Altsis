@@ -1,6 +1,6 @@
 import { TMyAiUsage } from "types/dashboard";
 import { formatAlt } from "pages/admin/schools/tab/dashboardFormat";
-import { getUsageMeter } from "utils/aiUsageMeter";
+import { getUsageMeter, remainingPercent } from "utils/aiUsageMeter";
 import style from "./AiUsageBar.module.scss";
 
 type Props = {
@@ -10,6 +10,7 @@ type Props = {
 const AiUsageBar = ({ usage }: Props) => {
   if (!usage) return null;
   const meter = getUsageMeter(usage);
+  const remain = remainingPercent(meter);
   return (
     <div
       className={[
@@ -26,6 +27,10 @@ const AiUsageBar = ({ usage }: Props) => {
       role="status"
     >
       <div className={style.usageBarMeta}>
+        {/* 새 디자인에서만 보인다 (기존 스타일은 display: none) */}
+        {remain != null && (
+          <span className={style.usageBarRemain}>남은 {remain}%</span>
+        )}
         <span className={style.usageBarLabel}>오늘</span>
         <span className={style.usageBarValue}>
           {meter.limit != null

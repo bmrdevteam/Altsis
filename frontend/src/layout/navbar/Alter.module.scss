@@ -116,6 +116,12 @@
   animation-delay: calc(var(--i, 0) * 0.18s);
 }
 
+/* 답변 직후: 별 세 개가 한 번만 차례로 커진다 */
+.iconStarAnswer .starPart {
+  animation: alterStarPop 1.1s ease-in-out 1;
+  animation-delay: calc(var(--i, 0) * 0.18s);
+}
+
 @keyframes alterStarPop {
   0%,
   100% {
@@ -147,7 +153,8 @@
     background-position: 50% 50%;
   }
 
-  .iconStarWorking .starPart {
+  .iconStarWorking .starPart,
+  .iconStarAnswer .starPart {
     animation: none;
   }
 }
@@ -250,32 +257,6 @@
   flex-shrink: 0;
   flex: 1;
   min-width: 0;
-}
-
-.prepCollapseBtn {
-  flex-shrink: 0;
-  margin-top: 8px;
-  border: none;
-  background: var(--background-secondary, var(--background-hover-color));
-  color: var(--accent-2);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:hover {
-    background: var(--component-hover-color);
-  }
-}
-
-.prepScroll {
-  max-height: 40vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 12px 8px;
 }
 
 .guidelineRow {
@@ -581,11 +562,185 @@
   }
 }
 
-.prepSummaryRow {
+/* ─── 대화 속 카드 (AlterCard): 설정·진행·(후속) 쓰기 확인 ───
+ * 두 스타일 공통 기본 모양. 새 디자인 다듬기는 아래 modern 블록에 있다. */
+.alterCard {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: var(--border-default);
+  border-radius: 8px;
+  background: var(--component-color);
+  overflow: hidden;
+}
+
+/* 톤 막대는 새 디자인에서만 보인다 */
+.alterCardToneBar {
+  display: none;
+}
+
+.alterCardHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.alterCardStar {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.alterCardTitle {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.alterCardBadge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--accent-3);
+  background: var(--background-secondary, var(--background-hover-color));
+}
+
+.alterCardIntro {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--accent-2);
+  word-break: keep-all;
+}
+
+.alterCardSummary {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 0 16px 10px;
+  margin-top: 4px;
+}
+
+.alterCardBody {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-default-color);
+
+  .prepCard {
+    background: var(--background-color);
+  }
+}
+
+.alterCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.alterCardReason {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--accent-3);
+}
+
+.alterCardPrimaryBtn,
+.alterCardSecondaryBtn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.alterCardPrimaryBtn {
+  padding: 5px 14px;
+  font-size: 12px;
+  background: var(--primary-color);
+  color: var(--btn-text-color-1);
+
+  &[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+/* 보조 버튼 (바꾸기·접기·그냥 질문할게요) — 알약 모양 */
+.alterCardSecondaryBtn {
+  padding: 4px 10px;
+  font-size: 11px;
+  background: var(--background-secondary, var(--background-hover-color));
+  color: var(--accent-2);
+
+  &:hover {
+    background: var(--component-hover-color);
+  }
+}
+
+/* 읽기 전용 기록 카드 */
+.alterCard[data-status="done"] {
+  border: var(--border-default);
+  border-style: dashed;
+  background: var(--background-color);
+}
+
+.alterCardDetails {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--accent-2);
+
+  > summary {
+    width: fit-content;
+    cursor: pointer;
+    color: var(--accent-3);
+    font-weight: 600;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.alterCardOptionList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 0;
+}
+
+.alterCardOption {
+  display: flex;
+  gap: 8px;
+
+  dt {
+    flex-shrink: 0;
+    min-width: 64px;
+    color: var(--accent-3);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    color: var(--accent-1);
+    word-break: keep-all;
+  }
 }
 
 .historyFilterRow {
@@ -637,7 +792,8 @@
  */
 .historyFilterChip.skillToneChat,
 .skillChip.skillToneChat,
-.skillTag.skillToneChat {
+.skillTag.skillToneChat,
+.alterCardToneBar.skillToneChat {
   /* Optional · 일반 */
   background: var(--status-info-bg);
   color: var(--status-info);
@@ -645,7 +801,8 @@
 
 .historyFilterChip.skillToneSyllabus,
 .skillChip.skillToneSyllabus,
-.skillTag.skillToneSyllabus {
+.skillTag.skillToneSyllabus,
+.alterCardToneBar.skillToneSyllabus {
   /* Pending · 수업 */
   background: var(--status-error-bg);
   color: var(--status-error);
@@ -653,7 +810,8 @@
 
 .historyFilterChip.skillToneEvaluation,
 .skillChip.skillToneEvaluation,
-.skillTag.skillToneEvaluation {
+.skillTag.skillToneEvaluation,
+.alterCardToneBar.skillToneEvaluation {
   /* Approval · 할 일 */
   background: var(--status-warning-bg);
   color: var(--status-warning);
@@ -661,7 +819,8 @@
 
 .historyFilterChip.skillToneArchive,
 .skillChip.skillToneArchive,
-.skillTag.skillToneArchive {
+.skillTag.skillToneArchive,
+.alterCardToneBar.skillToneArchive {
   /* Draft */
   background: color-mix(in srgb, #7c6a9a 18%, var(--background-color));
   color: #5b4d75;
@@ -669,7 +828,8 @@
 
 .historyFilterChip.skillToneDocument,
 .skillChip.skillToneDocument,
-.skillTag.skillToneDocument {
+.skillTag.skillToneDocument,
+.alterCardToneBar.skillToneDocument {
   /* Scheduled */
   background: color-mix(in srgb, #0d9488 16%, var(--background-color));
   color: #0f766e;
@@ -677,7 +837,8 @@
 
 .historyFilterChip.skillToneDocumentReview,
 .skillChip.skillToneDocumentReview,
-.skillTag.skillToneDocumentReview {
+.skillTag.skillToneDocumentReview,
+.alterCardToneBar.skillToneDocumentReview {
   /* Closed */
   background: color-mix(in srgb, #5b6b8c 20%, var(--background-color));
   color: #3f4f6c;
@@ -685,7 +846,8 @@
 
 .historyFilterChip.skillToneFormResponse,
 .skillChip.skillToneFormResponse,
-.skillTag.skillToneFormResponse {
+.skillTag.skillToneFormResponse,
+.alterCardToneBar.skillToneFormResponse {
   /* Submitted */
   background: var(--status-success-bg);
   color: var(--status-success);
@@ -693,7 +855,8 @@
 
 .historyFilterChip.skillToneActivity,
 .skillChip.skillToneActivity,
-.skillTag.skillToneActivity {
+.skillTag.skillToneActivity,
+.alterCardToneBar.skillToneActivity {
   /* 로즈 · 활동 */
   background: color-mix(in srgb, #be123c 16%, var(--background-color));
   color: #be123c;
@@ -701,7 +864,8 @@
 
 .historyFilterChip.skillToneForm,
 .skillChip.skillToneForm,
-.skillTag.skillToneForm {
+.skillTag.skillToneForm,
+.alterCardToneBar.skillToneForm {
   /* 하늘 · 양식 */
   background: color-mix(in srgb, #0369a1 16%, var(--background-color));
   color: #0369a1;
@@ -709,7 +873,8 @@
 
 .historyFilterChip.skillToneAssessmentGrade,
 .skillChip.skillToneAssessmentGrade,
-.skillTag.skillToneAssessmentGrade {
+.skillTag.skillToneAssessmentGrade,
+.alterCardToneBar.skillToneAssessmentGrade {
   /* 딥오렌지 · 채점 */
   background: color-mix(in srgb, #c2410c 16%, var(--background-color));
   color: #c2410c;
@@ -717,7 +882,8 @@
 
 .historyFilterChip.skillToneSearch,
 .skillChip.skillToneSearch,
-.skillTag.skillToneSearch {
+.skillTag.skillToneSearch,
+.alterCardToneBar.skillToneSearch {
   /* 인디고 · 검색 */
   background: color-mix(in srgb, #3730a3 16%, var(--background-color));
   color: #3730a3;
@@ -1512,5 +1678,409 @@
 
   .msgAttachItem {
     padding-right: 4px;
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): Alter 패널 ───
+ * 굵은 구분선 대신 얇은 선, 카드 배경(--card-bg), 둥근 모서리로 영역을 나눈다.
+ * 결과·SQL·표·사용량·입력창을 카드 하나의 문법으로 맞춘다.
+ * 스킬 톤 색(배경·글자)은 건드리지 않고 모양만 바꾼다.
+ * 기존 스타일 화면은 바뀌지 않는다. */
+:global(:root[data-style="modern"]) {
+  // 컨텍스트 바: 아래 테두리 대신 옅은 띠
+  .contextBar {
+    padding: 6px 16px;
+    border-bottom: none;
+    background: var(--table-header-bg);
+  }
+
+  .modeBadge {
+    border-radius: 6px;
+    padding: 2px 8px;
+    color: var(--primary-color);
+    background: var(--chat-mine-bg);
+  }
+
+  .dataExpandBadge {
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-default-color);
+    background: var(--card-bg);
+
+    &:hover {
+      border-color: var(--primary-color);
+    }
+  }
+
+  .dataExpandBadgeActive {
+    background: var(--chat-mine-bg);
+    border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
+  }
+
+  // 본문
+  .body {
+    padding: 16px 18px;
+    gap: 4px;
+    background-color: var(--card-bg);
+  }
+
+  // 발신자 줄의 스킬 태그
+  .skillTag {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 7px;
+    border-radius: 6px;
+  }
+
+  // 결과·초안 카드: 말풍선 배경과 구분되도록 카드 배경
+  .draftStudentCard,
+  .reviewItem,
+  .prepCard,
+  .draftPreviewBody > .draftRichBody {
+    padding: 12px;
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .searchVizFrame,
+  .searchTableWrap {
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .draftFieldLabel {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-3);
+  }
+
+  .levelChip {
+    border-radius: 6px;
+    padding: 1px 7px;
+  }
+
+  // SQL·코드 블록: 회색 덩어리 대신 옅은 면 + 왼쪽 막대
+  .searchSql,
+  .mdContent :global(pre) {
+    border-radius: 6px;
+    background: var(--code-bg);
+    box-shadow: inset 3px 0 0
+      color-mix(in srgb, var(--primary-color) 30%, transparent);
+    padding-left: 12px;
+  }
+
+  // 검색 표: 표 B안과 같은 머리 줄·행 hover
+  .searchTable {
+    th,
+    td {
+      border-bottom: 1px solid var(--border-default-color);
+    }
+
+    th {
+      background: var(--table-header-bg);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-2);
+    }
+
+    tr:hover td {
+      background: var(--row-hover-bg);
+    }
+  }
+
+  // 진행 단계: 16px 원형 배지
+  .steps {
+    gap: 8px;
+  }
+
+  .stepMark {
+    margin-top: 1px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .stepDone .stepMark {
+    color: var(--status-success);
+    background: color-mix(in srgb, var(--status-success) 14%, transparent);
+  }
+
+  .stepActive .stepMark {
+    color: var(--primary-color);
+    background: var(--chat-mine-bg);
+  }
+
+  // 스킬 칩 독
+  .skillDock {
+    border-top: 1px solid var(--border-default-color);
+    background: var(--card-bg);
+  }
+
+  .skillChip,
+  .historyFilterChip {
+    min-height: 28px;
+    padding: 0 12px;
+    border-color: var(--border-default-color);
+    border-radius: var(--radius-md);
+
+    &.active {
+      box-shadow: inset 0 0 0 1.5px currentColor;
+      font-weight: 600;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+  }
+
+  .prepSummaryChip,
+  .prepActionBtn {
+    border-radius: var(--radius-md);
+  }
+
+  // 준비(prep) 영역
+  .prepHintPopover {
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+    box-shadow: var(--component-box-shadow);
+  }
+
+  .refRow {
+    padding: 4px 6px;
+    border-radius: var(--radius-sm);
+
+    &:hover {
+      background: var(--row-hover-bg);
+    }
+  }
+
+  .guidelineBody {
+    border-radius: var(--radius-sm);
+  }
+
+  // 대화 목록(히스토리)
+  .historyFilterRow {
+    border-bottom: 1px solid var(--border-default-color);
+  }
+
+  .historySelectBar {
+    border-bottom: 1px solid var(--border-default-color);
+    background: var(--table-header-bg);
+  }
+
+  // 입력
+  .composerWrap {
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--border-default-color);
+    background-color: var(--card-bg);
+  }
+
+  .attachChipRow .msgAttachFileInner,
+  .attachChipRow .msgAttachImg {
+    border-radius: var(--radius-sm);
+  }
+
+  // 전체 화면: 카드 패널 + 대화는 가운데 760px 안팎
+  .fullscreenPanel,
+  .searchFsPanel {
+    border: var(--border-default);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  .fullscreenPanel .body,
+  .fullscreenPanel .composerWrap {
+    padding-left: max(18px, calc((100% - 760px) / 2));
+    padding-right: max(18px, calc((100% - 760px) / 2));
+  }
+
+  // 가이드 링크 칩
+  .guideLinkChip {
+    border: 1px solid var(--border-default-color);
+    border-radius: var(--radius-md);
+    background: var(--card-bg);
+
+    &:hover {
+      border-color: var(--primary-color);
+      background: var(--row-hover-bg);
+    }
+  }
+
+  // 오류
+  .error {
+    border-radius: var(--card-radius);
+  }
+
+  // ─── 대화 속 카드 다듬기 ───
+  .alterCard {
+    padding: 12px 14px;
+    border: 1px solid var(--border-default-color);
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+  }
+
+  // 왼쪽 3px 톤 막대: 설정은 스킬 톤 글자색(currentColor), 진행은 primary
+  .alterCardToneBar {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 3px;
+    padding: 0;
+    border-radius: 0;
+    background: currentColor;
+  }
+
+  .alterCard[data-tone="progress"] .alterCardToneBar {
+    color: var(--primary-color);
+  }
+
+  .alterCardStar :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .alterCardPrimaryBtn {
+    padding: 6px 16px;
+    border-radius: var(--radius-md);
+  }
+
+  .alterCardSecondaryBtn {
+    padding: 5px 12px;
+    border: 1px solid var(--border-default-color);
+    border-radius: var(--radius-md);
+    background: transparent;
+
+    &:hover {
+      border-color: var(--primary-color);
+      background: var(--row-hover-bg);
+    }
+  }
+
+  // 카드 안의 설정 구획: 상자 대신 hairline으로만 나눈다
+  .alterCardBody {
+    border-top-color: var(--border-default-color);
+
+    .prepCard {
+      margin-bottom: 10px;
+      padding: 0 0 10px;
+      border: none;
+      border-bottom: 1px solid var(--border-default-color);
+      border-radius: 0;
+      background: transparent;
+
+      &:last-child {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+      }
+    }
+
+    .prepLabel {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-2);
+    }
+  }
+
+  // 읽기 전용 기록 카드
+  .alterCard[data-status="done"] {
+    border: 1px dashed var(--border-default-color);
+    background: transparent;
+    opacity: 0.85;
+  }
+
+  .alterCard[data-status="done"] .alterCardToneBar {
+    opacity: 0.6;
+  }
+
+  // 진행 타임라인: 세로선 + 원형 마크, 진행 중 마크는 맥박
+  .alterCard[data-tone="progress"] {
+    .steps {
+      position: relative;
+      margin-top: 4px;
+    }
+
+    .steps::before {
+      content: "";
+      position: absolute;
+      top: 9px;
+      bottom: 9px;
+      left: 7.5px;
+      width: 1px;
+      background: var(--border-default-color);
+    }
+
+    .stepMark {
+      position: relative;
+      z-index: 1;
+    }
+
+    // 세로선이 비치지 않게 카드 면과 섞은 불투명 배경
+    .stepDone .stepMark {
+      background: color-mix(in srgb, var(--status-success) 14%, var(--card-bg));
+    }
+
+    .stepActive .stepMark {
+      animation: alterStepPulse 1.6s ease-in-out infinite;
+    }
+  }
+
+  // 결과 브리핑 카드: 성공 톤 막대
+  .draftResultCard {
+    box-shadow: inset 3px 0 0 var(--status-success);
+  }
+
+  // 독: 칩 한 줄만 남아 여백을 줄인다
+  .skillRow {
+    padding: 8px 14px 10px;
+  }
+}
+
+@keyframes alterStepPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary-color) 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary-color) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root[data-style="modern"]) .alterCard[data-tone="progress"] .stepActive .stepMark {
+    animation: none;
+  }
+}
+
+// 고대비: 컨텍스트 바의 옅은 띠만으로는 구분이 약해 경계선을 남긴다
+:global(:root[data-style="modern"][data-theme="high-contrast"]) {
+  .contextBar,
+  .historyFilterRow,
+  .historySelectBar {
+    border-bottom: var(--border-default);
+  }
+
+  .skillDock,
+  .composerWrap {
+    border-top: var(--border-default);
+  }
+
+  .alterCard {
+    border: var(--border-default);
+  }
+
+  .alterCard[data-status="done"] {
+    border-style: dashed;
   }
 }

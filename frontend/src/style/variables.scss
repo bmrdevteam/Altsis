@@ -578,4 +578,7 @@
     // contents inside keep the normal text color), theirs a light gray.
     --chat-mine-bg: color-mix(in srgb, var(--primary-color) 14%, var(--card-bg));
     --chat-theirs-bg: color-mix(in srgb, var(--accent-1) 6%, var(--card-bg));
+
+    // Code / SQL blocks (Alter): a faint tint of the text color on the card.
+    --code-bg: color-mix(in srgb, var(--accent-1) 4%, var(--card-bg));
 }
