@@ -253,9 +253,11 @@ const MyComponent = () => {
     theme,           // 현재 테마 모드 ("light" | "dark" | "system" | ...)
     resolvedTheme,   // 실제 적용된 테마 ("light" | "dark" | "custom" 등)
     darkModeActive,  // 다크 모드 활성 여부
-    customColors,    // 커스텀 테마 색상 객체
-    setTheme,        // 테마 변경 함수
-    setCustomColors, // 커스텀 색상 변경 함수
+    customColors,        // 지금 쓰는 사용자 정의 테마의 색
+    customThemes,        // 사용자 정의 테마 목록 (항상 1개 이상)
+    activeCustomThemeId, // 지금 쓰는 사용자 정의 테마 id
+    setTheme,            // 테마 변경 함수
+    setCustomThemes,     // (목록, 고를 id?) 사용자 정의 테마 목록 변경
   } = useTheme();
 };
 ```
@@ -520,6 +522,15 @@ interface CustomThemeColors {
 
 이 7가지 색상에서 밝기/채도 변형을 자동으로 계산하여 전체 CSS 변수 세트를 생성합니다.
 
+사용자는 사용자 정의 테마를 **여러 개**(최대 12개) 만들어 두고 골라 쓸 수 있습니다. 목록 다루기는 `utils/themeLibrary.ts`(추천 팔레트, 복제, 삭제, 정리)에 있습니다.
+
+편집 화면(`pages/settings/tab/theme/CustomThemeEditor.tsx`)은 두 가지 방식을 줍니다:
+
+- **간단하게**: 대표 색 + 바탕(밝게/어둡게) + 색감(은은하게/보통/진하게)만 고르면 `generateThemeColors(primary, recipe)`가 7가지 색을 만듭니다. 글자·하이라이트 대비는 자동으로 WCAG 기준에 맞춥니다.
+- **세부 조정**: 7가지 색을 바탕·글자·강조·상태로 묶어 하나씩 고칩니다. 이때 `recipe`는 `null`이 됩니다.
+
+두 방식 모두 아래에 `checkReadability()` 결과(배경·카드 위 글자 4.5:1, 링크·버튼 3:1)를 보여 주고, 모자라면 `makeReadable()`로 한 번에 고칠 수 있습니다. 변경은 0.7초 모았다가 자동 저장됩니다(`useThemeAutoSave`).
+
 ### 테마 저장소
 
 테마 설정은 두 곳에 저장됩니다:
@@ -527,7 +538,9 @@ interface CustomThemeColors {
 | 저장소 | 키 | 용도 |
 | --- | --- | --- |
 | `localStorage` | `appTheme` | 테마 모드 (빠른 로딩) |
-| `localStorage` | `customThemeColors` | 커스텀 색상 (빠른 로딩) |
+| `localStorage` | `customThemes` | 사용자 정의 테마 목록 (빠른 로딩) |
+| `localStorage` | `activeCustomThemeId` | 지금 쓰는 사용자 정의 테마 id |
+| `localStorage` | `customThemeColors` | 지금 테마 색 사본 (예전 값 — 처음 한 번 목록으로 옮겨 옴) |
 | 백엔드 DB | `ThemeSetting` 모델 | 기기 간 동기화 |
 
 ### 테마 API
@@ -536,13 +549,15 @@ interface CustomThemeColors {
 const { ThemeSettingsAPI } = useAPIv2();
 
 // 테마 설정 조회
-const { themeSettings } = await ThemeSettingsAPI.RThemeSettings();
+const { selectedTheme, customThemes, activeCustomThemeId, designStyle } =
+  await ThemeSettingsAPI.RThemeSettings();
 
-// 테마 설정 업데이트
+// 테마 설정 업데이트 (customThemes를 보내면 목록 전체가 바뀜)
 await ThemeSettingsAPI.UThemeSettings({
   data: {
-    theme: "dark",
-    customColors: { ... },
+    selectedTheme: "custom",
+    customThemes: [...],
+    activeCustomThemeId: "t-abc",
   },
 });
 ```

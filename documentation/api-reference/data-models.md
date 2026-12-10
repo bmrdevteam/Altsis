@@ -1005,7 +1005,10 @@ FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
 | `userId` | `String` | O | - | 사용자 ID |
 | `userName` | `String` | O | - | 사용자 이름 |
 | `selectedTheme` | `String` | X | `"light"` | 선택된 테마. 가능한 값: `"light"`, `"dark"`, `"high-contrast"`, `"sepia"`, `"system"`, `"custom"` |
-| `colors` | `Object` | X | (아래 참조) | 사용자 정의 색상 |
+| `colors` | `Object` | X | (아래 참조) | 지금 쓰는 사용자 정의 테마의 색 (예전 화면 호환용 사본) |
+| `customThemes` | `Array` | X | `[]` | 사용자 정의 테마 목록 (최대 12개). 비어 있으면 `colors`를 「내 테마」 하나로 봄 |
+| `activeCustomThemeId` | `String` | X | - | 지금 쓰는 사용자 정의 테마 id |
+| `designStyle` | `String` | X | - | 화면 모양 (`"classic"` \| `"modern"`) |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 |
 
@@ -1020,6 +1023,17 @@ FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
 | `accentColor` | `"#007aff"` | 강조/하이라이트 색상 |
 | `successColor` | `"#52c41a"` | 성공 상태 색상 |
 | `errorColor` | `"#ff4d4f"` | 오류 상태 색상 |
+
+### customThemes 항목
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `id` | `String` | 테마 id (영문·숫자·`-`·`_`, 40자 이내, 사용자 안에서 겹치지 않음) |
+| `name` | `String` | 테마 이름 (1~30자) |
+| `colors` | `Object` | 위 7가지 색 |
+| `recipe` | `Object \| null` | 간단 설정 값 `{ base: "light"\|"dark", tint: "soft"\|"normal"\|"strong" }`. 세부 조정한 테마는 `null` |
+
+검증 규칙은 `backend/src/utils/themeLibrary.js`에 있습니다.
 
 ---
 
