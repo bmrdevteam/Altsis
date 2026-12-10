@@ -1,6 +1,7 @@
 import { FEATURE_PROFILES, PROMPT_LIMITS } from "../../src/services/aiPromptPolicy.js";
 import { ALTER_HOWTO_EXAMPLE_PROMPTS } from "../../src/services/alterCorePrompt.js";
 import {
+  assertRefineKey,
   CHAT_CAPABILITIES,
   REFINE_ALTER_PROMPT_RULES,
   buildRefineAlterPromptMessages,
@@ -113,5 +114,17 @@ describe("일반 대화 요청 다듬기", () => {
     expect(chat.userContent).toContain(CHAT_CAPABILITIES);
     const draft = buildRefineAlterPromptMessages({ skill: "evaluation-draft", message: "성장 위주" });
     expect(draft.userContent).not.toContain(CHAT_CAPABILITIES);
+  });
+});
+
+describe("로컬 데모 키로 다듬기", () => {
+  test("데모 키는 안내 문장을 다듬은 글로 돌려주지 않고 거절한다", () => {
+    expect(() => assertRefineKey({ aiApiKey: "scripted-local-dev" })).toThrow("에이전트 모드만");
+    try {
+      assertRefineKey({ aiApiKey: "scripted-local-dev" });
+    } catch (err) {
+      expect(err.status).toBe(403);
+    }
+    expect(() => assertRefineKey({ aiApiKey: "real-key" })).not.toThrow();
   });
 });

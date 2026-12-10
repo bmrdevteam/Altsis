@@ -4,8 +4,10 @@
 
 import {
   generateText,
+  isScriptedDemoKey,
   resolveProvider,
   resolveModel,
+  SCRIPTED_DEMO_ONLY_AGENT_MESSAGE,
 } from "./aiProvider.js";
 import {
   AI_ERRORS,
@@ -95,6 +97,19 @@ export const sanitizeRefinedPrompt = (text = "") => {
 export const CHAT_CAPABILITIES =
   "Alter가 대화에서 할 수 있는 일: 내 할 일(결재·채점·미제출)·학교 일정·내 수업·평가 입력 현황·학생 기록 조회, 개인 일정·리마인더 추가(확인 후 저장), 정해진 시각에 조회를 되풀이하는 예약 제안. 요청이 이 일과 닿으면 그 일을 하도록 다듬으세요.";
 
+/**
+ * 로컬 데모 키는 에이전트만 대신 답한다. 다듬기 결과로 안내 문장이 입력창 글을 덮지 않게 먼저 거절한다.
+ * 운영에서는 그 키가 잘못된 키로 거절되므로 여기서 따로 막지 않는다.
+ */
+export const assertRefineKey = (academy) => {
+  if (process.env.NODE_ENV !== "production" && isScriptedDemoKey(academy?.aiApiKey)) {
+    const err = new Error(SCRIPTED_DEMO_ONLY_AGENT_MESSAGE);
+    err.status = 403;
+    err.code = "FORBIDDEN";
+    throw err;
+  }
+};
+
 export const buildRefineAlterPromptMessages = ({
   skill: rawSkill,
   message = "",
@@ -167,6 +182,7 @@ export const refineAlterPrompt = async ({
   context = {},
 }) => {
   const { academy } = await assertSeasonAiAccess(academyId, user, seasonId);
+  assertRefineKey(academy);
   const profile = FEATURE_PROFILES.promptRefine;
   const provider = resolveProvider(academy.aiProvider);
   const modelName = resolveModel(provider, academy.aiModel);

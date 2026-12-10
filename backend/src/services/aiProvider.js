@@ -14,7 +14,7 @@
  */
 
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
-const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
+export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
   "로컬 데모용 가짜 키라 에이전트 모드만 쓸 수 있어요. 진짜 AI는 실제 API 키가 있는 학원에서 테스트하세요.";
 
 /**
@@ -23,8 +23,11 @@ const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
  * @param {string} [apiKey]
  * @returns {{ text: string, toolCalls: object[], tokenUsage: object } | null}
  */
+/** 로컬 데모 키인가. */
+export const isScriptedDemoKey = (apiKey) => String(apiKey || "").trim() === SCRIPTED_DEMO_KEY;
+
 const demoKeyWithoutAgent = (apiKey) => {
-  if (String(apiKey || "").trim() !== SCRIPTED_DEMO_KEY) return null;
+  if (!isScriptedDemoKey(apiKey)) return null;
   if (String(process.env.NODE_ENV || "").trim() === "production") {
     const err = new Error("AI API key is not valid");
     err.status = 401;
