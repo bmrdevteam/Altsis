@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { AI_ERRORS } from "./aiPromptPolicy.js";
 import { ACADEMY_TOKEN_LIMIT } from "../messages/index.js";
 import { normalizePlans, persistCtrlUsageMonth, planError } from "./entitlement.js";
+import { resolveAiKeySource } from "./aiCredentials.js";
 
 /** 1 Alt = 10,000 tokens */
 export const TOKENS_PER_ALT = 10_000;
@@ -99,14 +100,17 @@ export const normalizeAiUsageLimits = (limits) => {
 };
 
 /**
+ * CTRL 월 토큰 한도는 소유자 기본 키(platform)를 쓸 때만 적용한다.
+ * 자체 키(academy)를 쓰는 아카데미는 사용자별 일일 Alt 한도만 적용된다.
  * @param {string} academyId
  * @param {Object} user - req.user (_id, userId, userName)
- * @param {Object} academy - academy doc with aiUsageLimits
+ * @param {Object} academy - loadAcademyForAi() 결과 (aiKeySource, aiUsageLimits)
  */
 export const assertAiUserQuota = async (academyId, user, academy) => {
   await persistCtrlUsageMonth(academy);
   const plans = normalizePlans(academy);
   if (
+    resolveAiKeySource(academy) === "platform" &&
     plans.ctrl.enabled &&
     plans.ctrl.tokenLimit != null &&
     plans.ctrl.usedTokens >= plans.ctrl.tokenLimit

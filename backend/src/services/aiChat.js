@@ -3,8 +3,8 @@
  * @description AI 챗봇(Alter) 관련 비즈니스 로직
  */
 
+import { loadAcademyForAi } from "./aiCredentials.js";
 import { AIChatSession, AIChatMessage } from "../models/index.js";
-import { Academy } from "../models/Academy.js";
 import {
   generateText,
   resolveProvider,
@@ -68,7 +68,7 @@ export const buildAIChatContents = (board, messages) => {
  * AI API 호출 (non-streaming)
  */
 export const callAI = async (academyId, systemInstruction, messages, user) => {
-  const academy = await Academy.findOne({ academyId }, "+aiApiKey");
+  const academy = await loadAcademyForAi(academyId);
 
   if (!academy || !academy.aiEnabled || !academy.aiApiKey) {
     throw new Error(AI_ERRORS.NOT_AVAILABLE);
@@ -158,7 +158,7 @@ export const getBoardTeacherUserIds = (board) => {
  * AI 채팅 활성화 여부 확인
  */
 export const checkAIEnabled = async (academyId) => {
-  const academy = await Academy.findOne({ academyId }, "+aiApiKey");
+  const academy = await loadAcademyForAi(academyId);
   if (!academy?.aiEnabled || !academy?.aiApiKey) return false;
   const { normalizePlans } = await import("./entitlement.js");
   return normalizePlans(academy).ctrl.enabled;

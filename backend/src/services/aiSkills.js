@@ -3,7 +3,7 @@
  * @description 범용 Alter 대화 + 특화 Skill(강의계획서 초안·평가 초안 등)
  */
 
-import { Academy } from "../models/Academy.js";
+import { loadAcademyForAi } from "./aiCredentials.js";
 import {
   AiLibraryItem,
   Season,
@@ -965,7 +965,7 @@ export const assertSeasonAiAccess = async (academyId, user, seasonId) => {
     throw err;
   }
 
-  const academy = await Academy.findOne({ academyId }, "+aiApiKey");
+  const academy = await loadAcademyForAi(academyId);
   if (!academy) {
     const err = new Error(__NOT_FOUND("academy"));
     err.status = 404;

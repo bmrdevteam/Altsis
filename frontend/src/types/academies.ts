@@ -63,6 +63,8 @@ export type TAcademy = {
   aiProvider?: "openai" | "anthropic" | "gemini";
   aiUsageLimits?: TAiUsageLimits;
   plans?: TAcademyPlans;
+  /** AI 키 출처 (플랜 조회 응답에 포함) */
+  aiKeySource?: "platform" | "academy";
 };
 
 export type TEmailNotifyTypes = {
@@ -76,8 +78,18 @@ export type TEmailNotifyTypes = {
   reminder: boolean;
 };
 
+/** platform: 소유자 기본 제공 · academy: 아카데미 자체 등록 */
+export type TSettingSource = "platform" | "academy";
+
 export type TAcademyEmailSmtp = {
   emailNotifyEnabled: boolean;
+  /** 실제 발송 서버 */
+  source: TSettingSource;
+  /** 소유자 기본 메일 서버가 준비되었는지 */
+  platformAvailable: boolean;
+  /** 지금 선택으로 메일을 보낼 수 있는지 */
+  ready: boolean;
+  /** 아카데미 자체 SMTP가 저장되어 있는지 */
   configured: boolean;
   smtp: {
     configured: boolean;
@@ -88,4 +100,29 @@ export type TAcademyEmailSmtp = {
     from: string | null;
   };
   emailNotifyTypes: TEmailNotifyTypes;
+};
+
+/** 아카데미 관리자에게 보이는 소유자 기본 AI 상태 (키는 보이지 않는다) */
+export type TPlatformAiAvailability = {
+  available: boolean;
+  provider: "openai" | "anthropic" | "gemini" | null;
+  model: string | null;
+};
+
+/** 소유자 플랫폼 설정 (비밀값은 마스킹) */
+export type TPlatformSettings = {
+  ai: {
+    configured: boolean;
+    provider: "openai" | "anthropic" | "gemini";
+    model: string;
+    apiKeyHint: string | null;
+  };
+  email: {
+    configured: boolean;
+    host: string;
+    port: number;
+    secure: boolean;
+    user: string;
+    from: string;
+  };
 };

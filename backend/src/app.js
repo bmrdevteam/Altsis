@@ -68,7 +68,7 @@ app.use(sessionMiddleware);
 app.use(passport.initialize());
 app.use(passport.session());
 
-const sensitiveFields = ["password", "token", "secret", "apiKey", "aiApiKey"];
+const sensitiveFields = ["password", "pass", "token", "secret", "apiKey", "aiApiKey"];
 const sanitizeBody = (body) => {
   if (!body || typeof body !== "object") return body;
   const sanitized = { ...body };

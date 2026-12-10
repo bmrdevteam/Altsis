@@ -3,6 +3,7 @@
  * @namespace APIs.AIAPI
  * @description Alter AI — Skill 라우팅, 강의계획서 점검, 관리자 유틸
  */
+import { loadAcademyForAi } from "../services/aiCredentials.js";
 import { logger } from "../log/logger.js";
 import { FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { Academy } from "../models/Academy.js";
@@ -641,10 +642,7 @@ export const generateGuidelinesTemplate = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("season") });
     }
 
-    const academy = await Academy.findOne(
-      { academyId: req.user.academyId },
-      "+aiApiKey"
-    );
+    const academy = await loadAcademyForAi(req.user.academyId);
     if (!academy) {
       return res.status(404).send({ message: __NOT_FOUND("academy") });
     }

@@ -33,6 +33,10 @@ import {
 } from "../services/registrations.js";
 import { aiRefMulter } from "../_s3/aiRefMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
+import {
+  annotateRegistrationsUserActive,
+  listInactiveUserIds,
+} from "../services/userActivation.js";
 import { extractText } from "../utils/textExtractor.js";
 import { fileS3, fileBucket, signUrl } from "../_s3/fileBucket.js";
 import {
@@ -297,9 +301,17 @@ export const create = async (req, res) => {
         isActivatedFirst: false,
       });
 
-      const registrationsToCopy = await Registration(admin.academyId).find({
+      const sourceRegistrations = await Registration(admin.academyId).find({
         season: seasonToCopy._id,
       });
+      // 비활성 계정(졸업·퇴직)은 새 학기로 복사하지 않는다.
+      const inactiveUserIds = await listInactiveUserIds(
+        admin.academyId,
+        sourceRegistrations.map((reg) => reg.user)
+      );
+      const registrationsToCopy = sourceRegistrations.filter(
+        (reg) => !inactiveUserIds.has(String(reg.user))
+      );
       const registrations = registrationsToCopy.map((reg) => {
         return {
           ...reg.toObject(),
@@ -527,7 +539,13 @@ export const find = async (req, res) => {
           "subTeacherName",
           "group",
         ]);
-      return res.status(200).send({ season, registrations });
+      return res.status(200).send({
+        season,
+        registrations: await annotateRegistrationsUserActive(
+          req.user.academyId,
+          registrations
+        ),
+      });
     }
 
     const seasons = await Season(req.user.academyId)

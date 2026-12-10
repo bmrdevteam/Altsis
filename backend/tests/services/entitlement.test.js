@@ -1,25 +1,24 @@
-const distinctMock = jest.fn();
-const seasonFindMock = jest.fn();
+const countDocumentsMock = jest.fn();
 
 jest.mock("../../src/models/index.js", () => ({
-  Registration: jest.fn(),
-  Season: jest.fn(),
+  User: jest.fn(),
 }));
 
-import { Registration, Season } from "../../src/models/index.js";
+import { User } from "../../src/models/index.js";
 import {
   ACADEMY_TOKEN_LIMIT,
+  ACTIVE_USER_LIMIT,
   PLAN_CTRL_REQUIRED,
   PLAN_SHIFT_REQUIRED,
-  SEASON_SEAT_LIMIT,
   STORAGE_LIMIT,
 } from "../../src/messages/index.js";
 import {
+  ACTIVE_SEAT_FILTER,
   assertAltSeats,
   assertCtrlTokens,
   assertShiftEnabled,
   assertShiftStorage,
-  listActiveSeasonWarnings,
+  countActiveSeats,
   normalizePlans,
   parsePlanPatch,
   priceOf,
@@ -33,11 +32,8 @@ import {
 } from "../../src/services/entitlement.js";
 
 beforeEach(() => {
-  Registration.mockImplementation(() => ({
-    distinct: (...args) => distinctMock(...args),
-  }));
-  Season.mockImplementation(() => ({
-    find: (...args) => seasonFindMock(...args),
+  User.mockImplementation(() => ({
+    countDocuments: (...args) => countDocumentsMock(...args),
   }));
 });
 
@@ -208,90 +204,64 @@ describe("entitlement", () => {
     ).toThrow(ACADEMY_TOKEN_LIMIT);
   });
 
-  test("assertAltSeats skips when limit is null or module off", async () => {
+  test("assertAltSeats skips when limit is null, module off, or nothing added", async () => {
     await expect(
       assertAltSeats("acad", { plans: { alt: { enabled: true, seasonSeatLimit: null } } }, {
-        addUserIds: ["u1"],
+        addCount: 1,
       })
     ).resolves.toBeUndefined();
     await expect(
       assertAltSeats(
         "acad",
         { plans: { alt: { enabled: false, seasonSeatLimit: 100 } } },
-        { addUserIds: ["u1"] }
+        { addCount: 1 }
       )
     ).resolves.toBeUndefined();
-    expect(distinctMock).not.toHaveBeenCalled();
-  });
-
-  test("assertAltSeats ignores users who already occupy a seat", async () => {
-    distinctMock.mockImplementation((_field, filter) => {
-      if (filter.user?.$in) return Promise.resolve(["u1"]);
-      return Promise.resolve(["u1", "u2"]);
-    });
     await expect(
       assertAltSeats(
         "acad",
-        { plans: { alt: { enabled: true, seasonSeatLimit: 2 } } },
-        { addUserIds: ["u1"] }
+        { plans: { alt: { enabled: true, seasonSeatLimit: 1 } } },
+        { addCount: 0 }
       )
     ).resolves.toBeUndefined();
+    expect(countDocumentsMock).not.toHaveBeenCalled();
   });
 
-  test("assertAltSeats rejects when distinct active users would exceed the limit", async () => {
-    distinctMock.mockImplementation((_field, filter) => {
-      if (filter.user?.$in) return Promise.resolve([]);
-      return Promise.resolve(Array.from({ length: 100 }, (_, i) => `u${i}`));
+  test("countActiveSeats counts active non-owner accounts", async () => {
+    countDocumentsMock.mockResolvedValue(42);
+    await expect(countActiveSeats("acad")).resolves.toBe(42);
+    expect(User).toHaveBeenCalledWith("acad");
+    expect(countDocumentsMock).toHaveBeenCalledWith(ACTIVE_SEAT_FILTER);
+    expect(ACTIVE_SEAT_FILTER).toEqual({
+      isActive: { $ne: false },
+      auth: { $ne: "owner" },
     });
+  });
+
+  test("assertAltSeats allows reaching the limit exactly", async () => {
+    countDocumentsMock.mockResolvedValue(98);
     await expect(
       assertAltSeats(
         "acad",
         { plans: { alt: { enabled: true, seasonSeatLimit: 100 } } },
-        { addUserIds: ["new-user"] }
+        { addCount: 2 }
       )
-    ).rejects.toMatchObject({ code: SEASON_SEAT_LIMIT, status: 403 });
+    ).resolves.toBeUndefined();
   });
 
-  test("listActiveSeasonWarnings only includes schools with 2+ active seasons", async () => {
-    seasonFindMock.mockReturnValue({
-      select: () => ({
-        lean: () =>
-          Promise.resolve([
-            {
-              _id: "1",
-              school: "s1",
-              schoolId: "a",
-              schoolName: "가온",
-              year: "2024",
-              term: "1",
-            },
-            {
-              _id: "2",
-              school: "s1",
-              schoolId: "a",
-              schoolName: "가온",
-              year: "2025",
-              term: "1",
-            },
-            {
-              _id: "3",
-              school: "s2",
-              schoolId: "b",
-              schoolName: "나래",
-              year: "2025",
-              term: "1",
-            },
-          ]),
-      }),
-    });
-    const warnings = await listActiveSeasonWarnings("acad");
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0].schoolName).toBe("가온");
-    expect(warnings[0].seasons).toHaveLength(2);
+  test("assertAltSeats rejects when active users would exceed the limit", async () => {
+    countDocumentsMock.mockResolvedValue(100);
+    await expect(
+      assertAltSeats(
+        "acad",
+        { plans: { alt: { enabled: true, seasonSeatLimit: 100 } } },
+        { addCount: 1 }
+      )
+    ).rejects.toMatchObject({ code: ACTIVE_USER_LIMIT, status: 403 });
   });
 
   test("error codes are stable", () => {
-    expect(SEASON_SEAT_LIMIT).toBe("SEASON_SEAT_LIMIT");
+    expect(ACTIVE_USER_LIMIT).toBe("ACTIVE_USER_LIMIT");
     expect(STORAGE_LIMIT).toBe("STORAGE_LIMIT");
   });
 });

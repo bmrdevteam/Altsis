@@ -2,6 +2,11 @@ import passport from "passport";
 import { Strategy as CustomStrategy } from "passport-custom";
 import { Academy, User } from "../models/index.js";
 import { getPayload } from "../utils/payload.js";
+import {
+  ACADEMY_INACTIVATED,
+  USER_INACTIVATED,
+  __NOT_FOUND,
+} from "../messages/index.js";
 
 const google2 = () => {
   passport.use(
@@ -31,6 +36,10 @@ const google2 = () => {
           .select("+snsId");
         if (!user) {
           const err = new Error(__NOT_FOUND("user"));
+          return done(err, null, null);
+        }
+        if (user.isActive === false) {
+          const err = new Error(USER_INACTIVATED);
           return done(err, null, null);
         }
 

@@ -1,0 +1,96 @@
+/**
+ * 아카데미 AI 키 결정
+ * @namespace Services.AiCredentialsService
+ *
+ * 아카데미는 소유자가 제공하는 기본 키(platform)나 자체 키(academy) 중 하나를 쓴다.
+ * - platform: 소유자 키·모델로 호출하고, CTRL 월 토큰 한도로 사용량을 관리한다.
+ * - academy: 아카데미 키·모델로 호출하고, CTRL 월 토큰 한도는 적용하지 않는다.
+ *
+ * AI 기능 코드는 loadAcademyForAi()가 돌려준 객체의
+ * aiApiKey / aiProvider / aiModel을 그대로 쓰면 된다.
+ */
+import { Academy } from "../models/Academy.js";
+import { getPlatformSettings } from "./platformSettings.js";
+import { persistCtrlUsageMonth } from "./entitlement.js";
+
+export const AI_KEY_SOURCES = ["platform", "academy"];
+
+/**
+ * @param {unknown} source
+ * @returns {source is "platform"|"academy"}
+ */
+export const isValidAiKeySource = (source) =>
+  typeof source === "string" && AI_KEY_SOURCES.includes(source);
+
+/**
+ * 저장된 선택이 있으면 따르고, 없으면(기존 아카데미) 자체 키 유무로 정한다.
+ * academy 문서는 +aiApiKey로 읽은 것이어야 한다.
+ * @param {{ aiKeySource?: string, aiApiKey?: string }|null|undefined} academy
+ * @returns {"platform"|"academy"}
+ */
+export const resolveAiKeySource = (academy) => {
+  if (isValidAiKeySource(academy?.aiKeySource)) return academy.aiKeySource;
+  return academy?.aiApiKey ? "academy" : "platform";
+};
+
+/**
+ * @param {{ aiKeySource?: string, aiApiKey?: string, aiProvider?: string, aiModel?: string }} academy
+ * @param {{ aiApiKey?: string, aiProvider?: string, aiModel?: string }|null} platform
+ * @returns {{ source: "platform"|"academy", apiKey: string|null, provider: string|undefined, model: string|undefined }}
+ */
+export const resolveAcademyAiCredentials = (academy, platform) => {
+  const source = resolveAiKeySource(academy);
+  if (source === "academy") {
+    return {
+      source,
+      apiKey: academy?.aiApiKey || null,
+      provider: academy?.aiProvider,
+      model: academy?.aiModel,
+    };
+  }
+  return {
+    source,
+    apiKey: platform?.aiApiKey || null,
+    provider: platform?.aiProvider,
+    // 소유자가 모델을 비워 두면 제공자 기본 모델을 쓴다(resolveModel).
+    model: platform?.aiModel || undefined,
+  };
+};
+
+/**
+ * AI 호출용 아카데미 정보. 저장하면 안 되는 평범한 객체를 돌려준다
+ * (소유자 키가 아카데미 문서에 섞여 저장되지 않도록).
+ * @param {string} academyId
+ * @returns {Promise<object|null>}
+ */
+export const loadAcademyForAi = async (academyId) => {
+  const doc = await Academy.findOne({ academyId }, "+aiApiKey");
+  if (!doc) return null;
+
+  // 달이 바뀌었으면 CTRL 사용량을 0으로 저장해 둔다(문서 저장은 여기서만).
+  await persistCtrlUsageMonth(doc);
+
+  const academy = typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
+  const platform = await getPlatformSettings();
+  const creds = resolveAcademyAiCredentials(academy, platform);
+
+  return {
+    ...academy,
+    aiKeySource: creds.source,
+    aiApiKey: creds.apiKey || undefined,
+    aiProvider: creds.provider,
+    aiModel: creds.model,
+  };
+};
+
+/**
+ * 사용 로그 기록 시 키 출처만 가볍게 확인한다.
+ * @param {string} academyId
+ * @returns {Promise<"platform"|"academy">}
+ */
+export const getAcademyAiKeySource = async (academyId) => {
+  const academy = await Academy.findOne({ academyId })
+    .select("aiKeySource +aiApiKey")
+    .lean();
+  return resolveAiKeySource(academy);
+};

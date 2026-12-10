@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { isSelectableUser } from "components/userActivation/userActivation";
 import { useLocation, useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
@@ -734,7 +735,7 @@ const PostCreate = ({
   const getUserOptions = () => {
     const existingIds = new Set(permissionRead.users.map((u) => u.userId));
     return userList
-      .filter((u: any) => !existingIds.has(u.userId))
+      .filter((u: any) => !existingIds.has(u.userId) && isSelectableUser(u))
       .map((u: any) => ({
         text: `${u.userName}(${u.userId})`,
         value: JSON.stringify({

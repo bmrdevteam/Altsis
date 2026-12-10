@@ -29,6 +29,7 @@ import { ChatRoom } from "../models/ChatRoom.js";
 import { Enrollment } from "../models/Enrollment.js";
 import { Form } from "../models/Form.js";
 import { Notification } from "../models/Notification.js";
+import { PlatformSetting } from "../models/PlatformSetting.js";
 import { NotificationSetting } from "../models/NotificationSetting.js";
 import { PushSubscription } from "../models/PushSubscription.js";
 import { Post } from "../models/Post.js";
@@ -71,6 +72,7 @@ export {
   Enrollment,
   Form,
   Notification,
+  PlatformSetting,
   NotificationSetting,
   PushSubscription,
   Post,

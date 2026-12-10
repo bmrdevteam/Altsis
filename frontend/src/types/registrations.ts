@@ -2,6 +2,8 @@ import { TFormEvaluation } from "./seasons";
 
 export type TRegistration = {
   _id: string;
+  /** 등록한 사용자 계정이 활성인지 (false = 졸업·퇴직으로 비활성화됨) */
+  userActive?: boolean;
   school: string;
   season: string;
   period?: {

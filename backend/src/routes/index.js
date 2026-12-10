@@ -15,6 +15,7 @@ import { router as enrollments } from "./enrollments.js";
 import { router as forms } from "./forms.js";
 import { router as goals } from "./goals.js";
 import { router as notifications } from "./notifications.js";
+import { router as platform } from "./platform.js";
 import { router as posts } from "./posts.js";
 import { router as reminders } from "./reminders.js";
 import { router as registrations } from "./registrations.js";
@@ -51,6 +52,7 @@ export const routers = [
   { label: "forms", routes: forms },
   { label: "goals", routes: goals },
   { label: "notifications", routes: notifications },
+  { label: "platform", routes: platform },
   { label: "posts", routes: posts },
   { label: "reminders", routes: reminders },
   { label: "registrations", routes: registrations },

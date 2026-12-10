@@ -19,6 +19,8 @@ export const logAIUsage = async (
 ) => {
   try {
     const { AIUsageLog } = await import("../models/index.js");
+    const { getAcademyAiKeySource } = await import("./aiCredentials.js");
+    const keySource = await getAcademyAiKeySource(academyId);
     await AIUsageLog(academyId).create({
       user: user._id,
       userId: user.userId,
@@ -32,12 +34,16 @@ export const logAIUsage = async (
       candidatesTokens: tokenUsage?.candidatesTokens || 0,
       thoughtsTokens: tokenUsage?.thoughtsTokens || 0,
       totalTokens: tokenUsage?.totalTokens || 0,
+      keySource,
     });
-    if (success && tokenUsage?.totalTokens) {
+    // CTRL 월 사용량(과금·한도)은 소유자 기본 키로 쓴 토큰만 센다.
+    if (success && tokenUsage?.totalTokens && keySource === "platform") {
       const { incrementTokenUsage } = await import("./academyStorage.js");
       await incrementTokenUsage(academyId, tokenUsage.totalTokens);
     }
-  } catch (_) {
-    // fire-and-forget
+  } catch (err) {
+    // fire-and-forget: AI 응답은 막지 않되 기록 실패는 남긴다
+    const { logger } = await import("../log/logger.js");
+    logger.warn(`logAIUsage failed: ${err.message}`);
   }
 };

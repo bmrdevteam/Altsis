@@ -10,7 +10,7 @@
 import { logger } from "../log/logger.js";
 import passport from "passport";
 import _ from "lodash";
-import { User, Registration, School } from "../models/index.js";
+import { Academy, User, Registration, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
 import {
   CONNECTED_ALREADY,
@@ -27,6 +27,11 @@ import { conn } from "../_database/mongodb/index.js";
 import { profileMulter } from "../_s3/profileMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { resolveSchoolAuth } from "../utils/schoolManager.js";
+import { assertAltSeats, sendPlanError } from "../services/entitlement.js";
+import {
+  normalizeUserIds,
+  setUsersActive,
+} from "../services/userActivation.js";
 
 /**
  * @memberof APIs.UserAPI
@@ -266,6 +271,10 @@ export const create = async (req, res) => {
       return res.status(409).send({ message: FIELD_IN_USE("snsId.google") });
     }
 
+    /* ALT: 새 계정은 활성 사용자 1명을 늘린다 */
+    const academy = await Academy.findOne({ academyId });
+    await assertAltSeats(academyId, academy, { addCount: 1 });
+
     /* find schools */
     const schools = [];
     for (let _school of req.body.schools) {
@@ -297,6 +306,64 @@ export const create = async (req, res) => {
 
     return res.status(200).send({ user });
   } catch (err) {
+    if (sendPlanError(res, err)) return;
+    logger.error(err.message);
+    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  }
+};
+
+/**
+ * @memberof APIs.UserAPI
+ * @function UUsersActive API
+ * @description 사용자 계정 활성화·비활성화 (한 명 또는 여러 명).
+ * 비활성 계정은 로그인할 수 없고, 새 학기에 등록되지 않으며, ALT 활성 사용자 수에서 빠진다.
+ * 소유자 계정과 본인 계정은 바꾸지 않고 skipped로 돌려준다.
+ * @version 1.0.0
+ *
+ * @param {"PUT"} req.method
+ * @param {"/users/active"} req.url
+ * @param {Object} req.user - "owner"|"admin"
+ *
+ * @param {Object} req.body
+ * @param {string[]} req.body.userIds - User ObjectId 목록 (최대 1000)
+ * @param {boolean} req.body.isActive
+ * @param {string?} req.body.academyId - owner만
+ *
+ * @param {Object} res
+ * @param {string[]} res.updated - 상태가 바뀐 사용자
+ * @param {Array<{_id: string, reason: "OWNER"|"SELF"|"NOT_FOUND"}>} res.skipped
+ *
+ * @throws {}
+ * | status | message          | description                       |
+ * | :----- | :--------------- | :-------------------------------- |
+ * | 400    | USERIDS_INVALID | userIds가 비었거나 형식이 틀림  |
+ * | 400    | ISACTIVE_REQUIRED | isActive가 boolean이 아님  |
+ * | 403    | ACTIVE_USER_LIMIT | 재활성화하면 ALT 활성 사용자 한도를 넘음  |
+ */
+export const updateActive = async (req, res) => {
+  try {
+    if (typeof req.body.isActive !== "boolean") {
+      return res.status(400).send({ message: FIELD_REQUIRED("isActive") });
+    }
+    const userIds = normalizeUserIds(req.body.userIds);
+    if (!userIds) {
+      return res.status(400).send({ message: FIELD_INVALID("userIds") });
+    }
+
+    let academyId = req.user.academyId;
+    if (req.user.auth === "owner" && "academyId" in req.body) {
+      if (!conn[req.body.academyId]) {
+        return res.status(404).send({ message: __NOT_FOUND("academy") });
+      }
+      academyId = req.body.academyId;
+    }
+
+    const result = await setUsersActive(academyId, userIds, req.body.isActive, {
+      actorId: req.user._id,
+    });
+    return res.status(200).send(result);
+  } catch (err) {
+    if (sendPlanError(res, err)) return;
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
   }
