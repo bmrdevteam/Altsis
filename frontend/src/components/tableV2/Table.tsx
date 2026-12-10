@@ -69,6 +69,8 @@ export type TTableHeader = {
   type: TTableItems;
   key?: string;
   width?: string;
+  /** Column never gets narrower than this (e.g. so titles don't wrap one letter per line on phones); the table scrolls sideways instead. Ignored when `width` is set. */
+  minWidth?: string;
   byteCalc?: boolean;
   whiteSpace?: "pre" | "pre-wrap" | "normal";
   wordBreak?: "normal" | "break-all" | "keep-all" | "break-word";
@@ -756,7 +758,7 @@ const Table = (props: Props) => {
                     <th
                       style={{
                         textAlign: val.textAlign,
-                        minWidth: val.width,
+                        minWidth: val.width ?? val.minWidth,
                         width: val.width,
                         maxWidth: val.width,
                       }}
