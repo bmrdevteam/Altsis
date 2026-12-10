@@ -941,11 +941,20 @@ const AlterPanel = ({ onClose }: Props) => {
   const buildContext = (skill: TAlterSkillId) => {
     if (skill === "agent" || isSchoolWorkChip(skill)) {
       // 챗봇을 에이전트로 합치면서 화면 데이터도 보낸다. 에이전트는 필요할 때 get_current_screen으로 읽는다.
+      // 평가 채점 화면이면 응답 id·학생 이름도 보내 "엄다은 학생 채점"을 채점 스킬로 이을 수 있게 한다.
+      const grading =
+        pageContext?.pageType === "assessment-grade"
+          ? gradingContextForAgent(
+              pageContext.getAssessmentGradeContext?.(),
+              pageContext.getAssessmentGradeRows?.()
+            )
+          : null;
       return {
         pageType: pageContext?.pageType || "general",
         label: pageContext?.label || "",
         classTitle: pageContext?.classTitle || "",
         chatSnapshot: pageContext?.getChatSnapshot?.({ dataExpand }) || null,
+        ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
       };
     }
     if (skill === "search") {
@@ -1188,15 +1197,7 @@ const AlterPanel = ({ onClose }: Props) => {
     }
     const chatSnapshot =
       pageContext?.getChatSnapshot?.({ dataExpand }) || null;
-    const grading =
-      pageContext?.pageType === "assessment-grade"
-        ? gradingContextForAgent(
-            pageContext.getAssessmentGradeContext?.(),
-            pageContext.getAssessmentGradeRows?.()
-          )
-        : null;
     return {
-      ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
       pageType: pageContext?.pageType || "general",
       label: pageContext?.label || "",
       subject: pageContext?.subject || [],
