@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { createAgentTools } from "../../src/services/alterAgentTools.js";
 import { MAX_SCHEDULES_PER_USER } from "../../src/alter/core/limits.js";
 import { runAgentLoop } from "../../src/services/alterAgentProtocol.js";
@@ -774,6 +775,35 @@ describe("alter schedule permissions and confirm", () => {
     const removed = await deleteScheduleForUser("demo", user, "sched-1", model);
     expect(removed).toEqual({ deleted: true, id: "sched-1" });
     expect(doc.deleted).toBe(true);
+  });
+
+  test("a saved schedule whose season is a stored ObjectId can be edited and switched back on", async () => {
+    // DB에서 읽은 예약의 season은 ObjectId다. 예전에는 이 값이 "학기 값이 올바르지 않습니다."로 거절됐다.
+    const doc = {
+      _id: "sched-1",
+      user: user._id,
+      season: new mongoose.Types.ObjectId(),
+      title: "월요일 할 일",
+      prompt: "이번 주 할 일을 조회해서 정리해 줘",
+      timezone: "Asia/Seoul",
+      schedule: { kind: "daily", time: "09:00" },
+      nextRunAt: null,
+      enabled: false,
+      save: async () => {},
+    };
+    const model = { findOne: async () => doc };
+    const updated = await updateScheduleForUser(
+      "demo",
+      user,
+      "sched-1",
+      { title: "아침 할 일" },
+      model,
+      teacherDeps
+    );
+    expect(updated.title).toBe("아침 할 일");
+    const enabled = await setScheduleEnabled("demo", user, "sched-1", true, model, teacherDeps);
+    expect(enabled.enabled).toBe(true);
+    expect(new Date(enabled.nextRunAt).getTime()).toBeGreaterThan(Date.now());
   });
 
   test("re-enabling a passed daily slot does not fire immediately", async () => {

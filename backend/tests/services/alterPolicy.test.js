@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { AI_ERRORS } from "../../src/services/aiPromptPolicy.js";
 import {
   assertDmOptIn,
@@ -69,6 +70,68 @@ describe("resolveAlterContext chat and agent", () => {
       }
     }
     expect(looked).toBe(0);
+  });
+
+  test("a stored ObjectId season is accepted and reaches the lookups as its hex text", async () => {
+    // 저장된 예약의 season은 문자열이 아니라 ObjectId다. 다시 켜기·수정이 이 값을 그대로 넘긴다.
+    const id = new mongoose.Types.ObjectId();
+    const seen = [];
+    const base = chatDeps();
+    const deps = {
+      ...base,
+      findSeason: async (value) => {
+        seen.push(value);
+        return base.findSeason(value);
+      },
+      findRegistration: async (value, ...rest) => {
+        seen.push(value);
+        return base.findRegistration(value, ...rest);
+      },
+    };
+    for (const runner of ["chat", "schedule"]) {
+      const ctx = await resolveAlterContext("demo", teacher, id, {
+        runner,
+        deps,
+        skipQuota: true,
+      });
+      expect(ctx.role).toBe("teacher");
+    }
+    expect(seen).toEqual(Array(4).fill(id.toHexString()));
+  });
+
+  test("an object that only imitates an ObjectId is refused", async () => {
+    // 요청 본문으로 올 수 있는 모양: 표식은 있지만 함수가 없다.
+    for (const forged of [
+      { _bsontype: "ObjectID", id: "aaaaaaaaaaaa" },
+      { _bsontype: "ObjectId", toHexString: "aaaaaaaaaaaaaaaaaaaaaaaa" },
+    ]) {
+      await expect(
+        resolveAlterContext("demo", teacher, forged, {
+          runner: "chat",
+          deps: chatDeps(),
+          skipQuota: true,
+        })
+      ).rejects.toMatchObject({ status: 400, code: "INVALID_INPUT" });
+    }
+  });
+
+  test("a season text that is not an id is refused before the database is asked", async () => {
+    // 조회 함수를 넣지 않으면 실제 모델을 쓴다. 모양 검사에서 멈추므로 DB 없이 끝난다.
+    for (const runner of ["chat", "agent", "schedule"]) {
+      for (const value of ["zzz", "6b1a26997d3849188cbb9f1", "6b1a26997d3849188cbb9f1f0", "../x"]) {
+        await expect(
+          resolveAlterContext("demo", teacher, value, {
+            runner,
+            deps: { findAcademy: chatDeps().findAcademy },
+            skipQuota: true,
+          })
+        ).rejects.toMatchObject({
+          status: 400,
+          code: "INVALID_INPUT",
+          message: "학기 값이 올바르지 않습니다.",
+        });
+      }
+    }
   });
 
   test("teacher with AI on is allowed", async () => {

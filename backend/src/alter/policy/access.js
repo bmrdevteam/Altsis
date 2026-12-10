@@ -12,12 +12,40 @@ import { isSchoolManager } from "../../utils/schoolManager.js";
 import { FIELD_REQUIRED, __NOT_FOUND } from "../../messages/index.js";
 import { AlterError } from "../core/errors.js";
 
-/** 학기 id는 문자열이나 ObjectId만 받는다. 객체·배열 같은 다른 모양은 조회에 넣지 않는다. */
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+
+const invalidSeason = () =>
+  new AlterError("INVALID_INPUT", 400, "학기 값이 올바르지 않습니다.");
+
+/**
+ * DB에서 읽은 ObjectId 인스턴스인지 본다. 드라이버 판에 따라 `_bsontype`이
+ * "ObjectID"(bson 4)이기도 "ObjectId"(bson 5 이후)이기도 하다. 요청 본문(JSON)은
+ * 함수를 실을 수 없으므로 toHexString까지 보면 모양만 흉내 낸 객체는 걸러진다.
+ */
+const isObjectIdInstance = (value) =>
+  !!value &&
+  typeof value === "object" &&
+  String(value._bsontype || "").toLowerCase() === "objectid" &&
+  typeof value.toHexString === "function";
+
+/**
+ * 학기 id는 문자열이나 ObjectId만 받는다. 객체·배열 같은 다른 모양은 조회에 넣지 않는다.
+ * ObjectId(저장된 예약의 season 등)는 16진 문자열로 바꿔 돌려준다.
+ */
 export const normalizeSeasonId = (seasonId) => {
   if (seasonId == null || seasonId === "") return seasonId;
   if (typeof seasonId === "string") return seasonId;
-  if (typeof seasonId === "object" && seasonId?._bsontype === "ObjectId") return seasonId;
-  throw new AlterError("INVALID_INPUT", 400, "학기 값이 올바르지 않습니다.");
+  if (isObjectIdInstance(seasonId)) return seasonId.toHexString();
+  throw invalidSeason();
+};
+
+/**
+ * 실제 DB 조회 직전에 id 모양을 본다. 모양이 틀린 문자열이 조회에 들어가면
+ * 캐스팅 오류가 서버 오류로 번진다. 조회 함수를 넣어 준 호출(테스트)은 임의의 id를 쓴다.
+ */
+const assertSeasonIdShape = (seasonId, deps = {}) => {
+  if (deps.findSeason) return;
+  if (!OBJECT_ID_RE.test(String(seasonId))) throw invalidSeason();
 };
 
 const hasSchoolSkillConfig = (school) =>
@@ -116,6 +144,7 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
   if (!seasonId) {
     throw new AlterError("INVALID_INPUT", 400, "학기가 필요합니다.");
   }
+  assertSeasonIdShape(seasonId, deps);
 
   const academy = deps.findAcademy
     ? await deps.findAcademy(academyId)
@@ -219,6 +248,7 @@ const resolveScheduleContext = async (academyId, user, seasonId, options) => {
     if (!seasonId) {
       throw new AlterError("INVALID_INPUT", 400, "학기가 필요합니다.");
     }
+    assertSeasonIdShape(seasonId, deps);
     season = deps.findSeason
       ? await deps.findSeason(seasonId)
       : await Season(academyId).findById(seasonId).select("school");
@@ -341,17 +371,13 @@ export const resolveAlterContext = async (academyId, user, rawSeasonId, options 
   });
 };
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
-
 /**
  * 외부 AI 클라이언트(MCP)와 개인 접근 토큰 관리. 채팅과 같은 학기·학교·역할·권한 검사를 하고,
  * 학원 MCP 스위치를 더 본다. 모델을 부르지 않으므로 AI 키와 할당량은 보지 않는다.
  */
 export const resolveMcpAccess = async (academyId, user, rawSeasonId, deps = {}) => {
   const seasonId = normalizeSeasonId(rawSeasonId);
-  if (!seasonId || !OBJECT_ID_RE.test(String(seasonId))) {
-    throw new AlterError("INVALID_INPUT", 400, "학기 값이 올바르지 않습니다.");
-  }
+  if (!seasonId || !OBJECT_ID_RE.test(String(seasonId))) throw invalidSeason();
   return resolveChatContext(academyId, user, seasonId, {
     ...deps,
     requireMcp: true,
@@ -368,9 +394,7 @@ export const resolveMcpAccess = async (academyId, user, rawSeasonId, deps = {}) 
 export const resolveCustomSkillAccess = async (academyId, user, rawSeasonId, deps = {}) => {
   const seasonId = normalizeSeasonId(rawSeasonId);
   if (!seasonId) throw new AlterError("INVALID_INPUT", 400, "학기가 필요합니다.");
-  if (!OBJECT_ID_RE.test(String(seasonId))) {
-    throw new AlterError("INVALID_INPUT", 400, "학기 값이 올바르지 않습니다.");
-  }
+  if (!OBJECT_ID_RE.test(String(seasonId))) throw invalidSeason();
   const season = deps.findSeason
     ? await deps.findSeason(seasonId)
     : await Season(academyId).findById(seasonId).select("school").lean();
@@ -422,7 +446,9 @@ export const loadGuidelinesTemplateContext = async (academyId, user, rawSeasonId
   if (!academy.aiApiKey) {
     return { error: { status: 400, message: AI_ERRORS.API_KEY_NOT_SET } };
   }
-  const season = await Season(academyId).findById(seasonId);
+  const season = OBJECT_ID_RE.test(String(seasonId))
+    ? await Season(academyId).findById(seasonId)
+    : null;
   if (!season) {
     return { error: { status: 404, message: __NOT_FOUND("season") } };
   }
