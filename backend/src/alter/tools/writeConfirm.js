@@ -9,6 +9,7 @@ import { actorFromAlterCtx, evaluateSkillAccess, flagsForTurn } from "../policy/
 import { logger } from "../../log/logger.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
 import { actorIdOf, issueCard, noteDispatch } from "../skills/confirmationStore.js";
+import { describeInputIssue } from "./lib/inputIssue.js";
 
 const writeTools = new Map();
 
@@ -55,11 +56,6 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
   return card;
 };
 
-const firstIssue = (error) => {
-  const issue = error?.issues?.[0];
-  return issue?.message ? String(issue.message) : "입력이 올바르지 않습니다.";
-};
-
 /** 모델이 부르는 쪽. 저장하지 않는다. */
 export const proposeWrite = async (tool, ctx, rawInput) => {
   if (ctx?.mode && ctx.mode !== "chat") {
@@ -67,7 +63,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   }
   const parsed = tool.input.safeParse(rawInput || {});
   if (!parsed.success) {
-    return { summary: firstIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
+    return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
   }
   // 화면은 한 답에 카드 하나만 보여 준다. 두 번째 카드를 만들면 첫 카드는 누를 수 없게 된다.
   if (ctx?.writeTurn?.issued) {
@@ -136,7 +132,7 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   }
   const parsed = tool.input.safeParse(record.payload?.input || {});
   if (!parsed.success) {
-    return { ok: false, code: "INVALID", message: firstIssue(parsed.error) };
+    return { ok: false, code: "INVALID", message: describeInputIssue(parsed.error) };
   }
   const ctx = {
     academyId,

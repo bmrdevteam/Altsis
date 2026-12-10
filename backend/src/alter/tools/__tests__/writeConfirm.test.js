@@ -209,6 +209,22 @@ describe("제안 → 확인 → 실행", () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  it("입력이 틀리면 어느 인자가 왜 틀렸는지 한국어로 답한다", async () => {
+    // 등록된 쓰기 도구 전부에 빈 입력과 모르는 인자를 넣어 본다. zod 기본 영문 문구가 나가면 안 된다.
+    const writes = listTools().filter((tool) => tool.meta.kind === "write");
+    for (const tool of writes) {
+      for (const input of [{}, { notAnArgument: 1 }]) {
+        const out = await runTool(tool, { ...ctx, writeTurn: {} }, input);
+        expect(out.confirmation).toBeUndefined();
+        expect([tool.name, out.error]).toEqual([tool.name, "INVALID_INPUT"]);
+        expect(out.summary).toMatch(/[가-힣]/);
+        expect(out.summary).not.toMatch(/Invalid|expected|received|Unrecognized/);
+      }
+    }
+    const missing = await runTool(getTool("create_reminder"), { ...ctx, writeTurn: {} }, { title: "출석" });
+    expect(missing.summary).toMatch(/^(date|time|at|when|remindAt|startsAt)\S* 값이 필요합니다\.$/);
+  });
+
   it("예약·이벤트 모드에서 불려도 카드를 만들지 않는다", async () => {
     const out = await runTool(getTool("create_reminder"), { ...ctx, mode: "schedule" }, {
       title: "출석",
