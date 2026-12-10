@@ -277,7 +277,15 @@ const loadRegistrations = async ({
   }));
 };
 
-const loadSyllabi = async ({ academyId, seasonIds, mongoFilter }) => {
+/** 로그인 사용자가 개설했거나 멘토로 들어간 수업이면 1. "내가 담당하는" 질문을 SQL 조건으로 바꿀 때 쓴다. */
+export const isMineFlag = (userId, creatorId, teachers) => {
+  const me = idStr(userId);
+  if (!me) return 0;
+  if (idStr(creatorId) === me) return 1;
+  return (teachers || []).some((t) => idStr(t?._id) === me) ? 1 : 0;
+};
+
+const loadSyllabi = async ({ academyId, user, seasonIds, mongoFilter }) => {
   const query = mergeQueryAnd({ season: { $in: seasonIds } }, mongoFilter);
   const rows = await Syllabus(academyId)
     .find(query)
@@ -299,6 +307,7 @@ const loadSyllabi = async ({ academyId, seasonIds, mongoFilter }) => {
       .map((t) => t.userName)
       .filter(Boolean)
       .join(", "),
+    is_mine: isMineFlag(user?._id, s.user, s.teachers),
     season_id: idStr(s.season),
     year: s.year || "",
     term: s.term || "",
@@ -348,15 +357,17 @@ const loadEnrollments = async ({
   mongoFilter,
   school,
 }) => {
+  const staff = isStaff(user, school);
   const ids =
-    !isStaff(user, school) && registration?.role === "teacher"
+    staff || registration?.role === "teacher"
       ? await teacherSyllabusIds({ academyId, user, seasonIds })
       : [];
+  const mineIds = new Set(ids.map(idStr));
   const query = buildEnrollmentQuery({
     user,
     registration,
     seasonIds,
-    teacherSyllabusIds: ids,
+    teacherSyllabusIds: staff ? [] : ids,
     grade,
     mongoFilter,
     school,
@@ -383,6 +394,7 @@ const loadEnrollments = async ({
       .map((t) => t.userName)
       .filter(Boolean)
       .join(", "),
+    is_mine: mineIds.has(idStr(e.syllabus)) ? 1 : isMineFlag(user?._id, null, e.teachers),
     has_evaluation: e.hasEvaluation ? 1 : 0,
     season_id: idStr(e.season),
     year: e.year || "",
@@ -494,10 +506,12 @@ const loadEnrollmentEvaluations = async ({
   seasonEvalForms = [],
   school,
 }) => {
+  const staff = isStaff(user, school);
   const ids =
-    !isStaff(user, school) && registration?.role === "teacher"
+    staff || registration?.role === "teacher"
       ? await teacherSyllabusIds({ academyId, user, seasonIds })
       : [];
+  const mineIds = new Set(ids.map(idStr));
   const query = buildEnrollmentQuery({
     user,
     registration,
@@ -575,12 +589,29 @@ const archiveFieldNames = (item) =>
 const objectToFieldRow = (item, obj) => {
   const row = {};
   for (const name of archiveFieldNames(item)) {
-    row[name] =
+    const value =
       obj && typeof obj === "object" && !Array.isArray(obj)
         ? cellText(obj[name])
         : "";
+    row[name] = GENDER_LABEL.test(name) ? normalizeGenderValue(value) : value;
   }
   return row;
+};
+
+const GENDER_LABEL = /성별/;
+const MALE = new Set(["남", "남자", "남성", "m", "male"]);
+const FEMALE = new Set(["여", "여자", "여성", "f", "female"]);
+
+/**
+ * 성별 칸의 표기를 "남"/"여"로 맞춘다. 저장값은 바꾸지 않고 검색에서만 읽을 때 맞춘다.
+ * 100건 테스트 Q13에서 남/남자/여/여자/"여 "가 섞여 학년별 남녀 수가 갈라졌다.
+ */
+export const normalizeGenderValue = (value) => {
+  const text = String(value ?? "").trim();
+  const key = text.toLowerCase();
+  if (MALE.has(key)) return "남";
+  if (FEMALE.has(key)) return "여";
+  return text;
 };
 
 const uniqueRegsByUser = (regs) => {
@@ -1055,12 +1086,13 @@ export const buildSearchCatalog = async ({
         { name: "student_count", type: "REAL", comment: "수강 인원" },
         { name: "creator_name", type: "TEXT", comment: "개설자" },
         { name: "teachers", type: "TEXT", comment: "멘토(쉼표 구분)" },
+        { name: "is_mine", type: "INTEGER", comment: "내가 개설했거나 멘토인 수업이면 1" },
         { name: "season_id", type: "TEXT", comment: "학기 id" },
         { name: "year", type: "TEXT", comment: "학년도" },
         { name: "term", type: "TEXT", comment: "학기" },
         { name: "school_name", type: "TEXT", comment: "학교명" },
       ],
-      (ctx) => loadSyllabi({ academyId, seasonIds, ...loadCtx(ctx) }),
+      (ctx) => loadSyllabi({ academyId, user, seasonIds, ...loadCtx(ctx) }),
       (ctx) =>
         Syllabus(academyId).countDocuments(
           mergeQueryAnd(
@@ -1084,6 +1116,7 @@ export const buildSearchCatalog = async ({
         { name: "point", type: "REAL", comment: "학점" },
         { name: "classroom", type: "TEXT", comment: "강의실" },
         { name: "teachers", type: "TEXT", comment: "멘토" },
+        { name: "is_mine", type: "INTEGER", comment: "내가 개설했거나 멘토인 수업의 수강이면 1" },
         { name: "has_evaluation", type: "INTEGER", comment: "평가 유무 1/0" },
         { name: "season_id", type: "TEXT", comment: "학기 id" },
         { name: "year", type: "TEXT", comment: "학년도" },

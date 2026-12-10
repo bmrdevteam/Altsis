@@ -1,0 +1,55 @@
+/**
+ * POST /ai/alter 본문 검증. 모델을 부르거나 SSE를 열기 전에 끝낸다.
+ *
+ * 100건 테스트(V01·V02·V03·V04·V06·V07·V09·V10)에서 빈 메시지는 200 + 오류 이벤트,
+ * 숫자·객체 message는 500 PROVIDER_ERROR, 긴 메시지는 조용히 잘렸다.
+ * 여기서 걸러 { code: "INVALID_INPUT", message } 4xx JSON으로 돌려준다.
+ */
+import { AlterError } from "../alter/core/errors.js";
+
+/** 한 턴에 보낼 수 있는 질문 길이. 화면의 글자 수 표시와 같은 값이다. */
+export const MAX_ALTER_MESSAGE_CHARS = 8000;
+
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+
+const invalid = (message) => new AlterError("INVALID_INPUT", 400, message);
+
+const hasAttachments = (context) =>
+  !!context && typeof context === "object" && Array.isArray(context.attachments) && context.attachments.length > 0;
+
+/**
+ * @param {unknown} body
+ * @param {{ isKnownSkill: (skill: string) => boolean }} deps
+ * @returns {AlterError | null} 문제가 없으면 null
+ */
+export const validateAlterTurnBody = (body, { isKnownSkill }) => {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return invalid("요청 본문이 올바르지 않습니다.");
+  }
+  const { season, skill, message, context, conversationId } = body;
+
+  if (season == null || season === "") return invalid("학기가 필요합니다.");
+  if (typeof season !== "string" || !OBJECT_ID_RE.test(season)) return invalid("학기 값이 올바르지 않습니다.");
+
+  if (skill != null && skill !== "") {
+    if (typeof skill !== "string" || !isKnownSkill(skill.trim())) {
+      return invalid("지원하지 않는 Alter 모드입니다. 모드를 다시 골라 주세요.");
+    }
+  }
+
+  if (message != null && typeof message !== "string") return invalid("질문은 글자로 보내 주세요.");
+  const text = typeof message === "string" ? message : "";
+  if (!text.trim() && !hasAttachments(context)) return invalid("질문을 입력해 주세요.");
+  if (text.length > MAX_ALTER_MESSAGE_CHARS) {
+    return invalid(
+      `질문은 ${MAX_ALTER_MESSAGE_CHARS.toLocaleString("ko-KR")}자까지 보낼 수 있습니다. 지금 ${text.length.toLocaleString("ko-KR")}자입니다. 나눠서 보내 주세요.`
+    );
+  }
+
+  if (conversationId != null && conversationId !== "") {
+    if (typeof conversationId !== "string" || !OBJECT_ID_RE.test(conversationId)) {
+      return invalid("대화 id가 올바르지 않습니다.");
+    }
+  }
+  return null;
+};

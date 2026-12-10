@@ -40,6 +40,8 @@ const ERROR_TEXT: Record<string, string> = {
   AI_USAGE_LIMIT_EXCEEDED: "오늘 AI 사용량(Alt) 한도를 초과했습니다. 관리자에게 문의해 주세요.",
   AI_TIMEOUT: "응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.",
   PERMISSION_DENIED: "권한이 없습니다.",
+  LOGIN_REQUIRED: "로그인이 필요합니다. 다시 로그인해 주세요.",
+  UNAUTHENTICATED: "로그인이 필요합니다. 다시 로그인해 주세요.",
   FORBIDDEN: "권한이 없습니다.",
   NOT_FOUND: "찾을 수 없습니다.",
   SEASON_NOT_FOUND: "학기를 찾을 수 없습니다.",

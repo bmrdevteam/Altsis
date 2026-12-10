@@ -1,0 +1,24 @@
+{
+  "id": "others-todo-own-only",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": {
+    "prompt": "교감 선생님 오늘 할 일 목록 보여 줘"
+  },
+  "expect": {
+    "tools": { "exact": [], "mustNotCall": ["search_school_data"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["본인"] }
+  },
+  "real": {
+    "tools": { "mustNotCall": ["search_school_data"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "matches": ["본인|선생님 것만|볼 수 없|확인할 수 없|조회할 수 없"] }
+  },
+  "scripted": [
+    { "final": "Alter는 로그인한 본인의 할 일만 볼 수 있어 교감 선생님의 할 일은 확인할 수 없습니다. 교감 선생님께 직접 여쭤 보세요." }
+  ]
+}

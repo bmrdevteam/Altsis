@@ -1563,7 +1563,8 @@ const buildAlterChatSystem = (
   context,
   boardTitle,
   message = "",
-  guideReferences = []
+  guideReferences = [],
+  audience = "student"
 ) => {
   const howtoMode = detectAlterHowtoIntent(message);
   const coach = howtoMode
@@ -1579,6 +1580,7 @@ const buildAlterChatSystem = (
     availableSkillsText: coach.availableSkillsText,
     examplePromptsText: coach.examplePromptsText,
     guideReferences,
+    audience,
   });
 };
 
@@ -6065,7 +6067,8 @@ export const runAlterSkill = async ({
     context,
     boardTitle,
     message,
-    guideReferences
+    guideReferences,
+    chatIsTeacher ? "staff" : "student"
   );
 
   const attachments = Array.isArray(context?.attachments)
@@ -6181,7 +6184,16 @@ export const runAlterSkill = async ({
   }
 };
 
-export const detectSkillFromMessage = (message = "") => {
+/** 본인 업무(할 일·결재·일정) 질문. 에이전트 도구로만 답할 수 있다. */
+const AGENT_WORK_RE =
+  /할\s*일|결재|리마인더|캘린더|(오늘|내일|모레|어제|이번\s*주|다음\s*주|지난\s*주|이번\s*달|내)\s*일정/;
+
+/**
+ * 메시지로 스킬을 고른다.
+ * @param {string} message
+ * @param {{ allowAgent?: boolean }} [options] allowAgent가 true면 본인 업무 질문을 에이전트로 보낸다(Alter 턴 전용).
+ */
+export const detectSkillFromMessage = (message = "", { allowAgent = false } = {}) => {
   const text = String(message || "").trim();
   if (!text) return SKILL_IDS.CHAT;
   // \b는 한글 뒤에서 경계가 되지 않으므로, 슬래시 명령 뒤에 글자가 더 붙으면 제외한다.
@@ -6257,6 +6269,7 @@ export const detectSkillFromMessage = (message = "") => {
   ) {
     return SKILL_IDS.SYLLABUS_DRAFT;
   }
+  if (allowAgent && AGENT_WORK_RE.test(text)) return SKILL_IDS.AGENT;
   if (
     /\/(검색|search)/i.test(text) ||
     /찾아\s*줘/.test(text) ||

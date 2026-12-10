@@ -8,6 +8,7 @@ const mockAppend = jest.fn();
 
 jest.mock("../../src/services/aiSkills.js", () => ({
   SKILL_IDS: { AGENT: "agent", CHAT: "chat", SEARCH: "school-search" },
+  SKILL_CATALOG: { chat: {}, agent: {} },
   assertSeasonAiAccess: (...args) => mockAssert(...args),
   runAlterSkill: (...args) => mockRun(...args),
   studentModeTurn: ({ skill, customSkillId } = {}) => skill === "agent" && !customSkillId,
@@ -20,6 +21,7 @@ jest.mock("../../src/alter/policy/chipScope.js", () => ({ lockedChipRefusal: asy
 jest.mock("../../src/alter/skills/dispatch.js", () => ({ attachApplyConfirmation: jest.fn() }));
 jest.mock("../../src/routes/alterTurnSkill.js", () => ({
   resolveTurnSkill: () => ({ skill: "chat", chipSkill: null, customSkillId: null, runAs: "chat" }),
+  isKnownTurnSkill: (skill) => ["chat", "agent"].includes(skill),
 }));
 jest.mock("../../src/log/logger.js", () => ({ logger: { error: jest.fn(), info: jest.fn() } }));
 
@@ -38,9 +40,11 @@ const reply = () => {
   return res;
 };
 
+const SEASON = "64b0000000000000000000a1";
+
 const request = (context = {}) => ({
   user: { _id: "u1", academyId: "a1", auth: "member" },
-  body: { season: "s1", skill: "chat", message: "안녕", autoDetectSkill: false, context },
+  body: { season: SEASON, skill: "chat", message: "안녕", autoDetectSkill: false, context },
 });
 
 test("a user who cannot use Alter in that season gets the refusal and nothing is saved", async () => {

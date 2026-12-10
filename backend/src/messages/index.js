@@ -130,6 +130,15 @@ export const ALREADY_LOGGED_IN = "ALREADY_LOGGED_IN";
 export const PERMISSION_DENIED = "PERMISSION_DENIED";
 
 /**
+ * @tag 401 Unauthorized
+ * @alias LOGIN_REQUIRED
+ * @description 로그인하지 않았거나 세션이 만료됨. 권한 없음(403)과 구분한다.
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const LOGIN_REQUIRED = "LOGIN_REQUIRED";
+
+/**
  * @tag 403 Forbidden
  * @alias PLAN_SHIFT_REQUIRED
  * @description SHIFT 플랜이 꺼져 있어 보드·채팅·공개 사이트를 쓸 수 없음

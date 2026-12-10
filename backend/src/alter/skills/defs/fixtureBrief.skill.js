@@ -14,7 +14,7 @@ export default defineSkill({
   tools: ["get_my_todos"],
   input: z.object({ note: z.string().optional() }).strict(),
   prompt:
-    "이 스킬은 get_my_todos만 사용한다. manage_schedule과 search_product_guide는 부르지 않는다. 할 일 결과만 한국어로 짧게 말한다.",
+    "이 스킬은 get_my_todos만 사용한다. manage_schedule과 search_product_guide는 부르지 않는다. 할 일 결과만 질문한 언어로 짧게 말한다.",
   readOnly: true,
   permission: { roles: ["teacher"] },
 });

@@ -1,13 +1,14 @@
 import { conn } from "../_database/mongodb/index.js";
 import { client } from "../_database/redis/index.js";
-import { PERMISSION_DENIED } from "../messages/index.js";
+import { LOGIN_REQUIRED, PERMISSION_DENIED } from "../messages/index.js";
 import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
 
+/** 로그인 확인. 미인증은 401로 보내 권한 없음(403)과 구분한다. 화면은 401을 세션 만료로 본다. */
 export const isLoggedIn = (req, res, next) => {
   if (req.isAuthenticated()) {
     next();
   } else {
-    res.status(403).send({ message: PERMISSION_DENIED });
+    res.status(401).send({ code: "UNAUTHENTICATED", message: LOGIN_REQUIRED });
   }
 };
 
