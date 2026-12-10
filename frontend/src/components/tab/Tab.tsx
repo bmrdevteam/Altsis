@@ -25,7 +25,7 @@
  * NOTES
  *
  */
-import { ReactNode, useState } from "react";
+import { CSSProperties, ReactNode, useState } from "react";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -104,15 +104,15 @@ const Tab = (props: {
       }
       if (!key) {
         const keys = Object.keys(props.items);
-        const hasBoardChatDeepLink = new URLSearchParams(
-          location.search
-        ).has("boardChatRoom");
+        const hasBoardChatDeepLink = new URLSearchParams(location.search).has(
+          "boardChatRoom"
+        );
         // 보드 채팅 딥링크인데 해시가 비면 기본 탭(계획서/활동)으로 가지 않음
         const defaultKey = hasBoardChatDeepLink
           ? "채팅"
           : props.defaultTab && keys.includes(props.defaultTab)
-            ? props.defaultTab
-            : keys[0];
+          ? props.defaultTab
+          : keys[0];
         setActiveKey(defaultKey);
         navigate(
           {
@@ -161,15 +161,18 @@ const Tab = (props: {
         )}
         <div
           className={style.tab_menu}
-          style={{
-            justifyContent:
-              props.align ??
-              (hasHeaderStart
-                ? "flex-end"
-                : designStyle === "modern"
-                ? "flex-start"
-                : "center"),
-          }}
+          style={
+            {
+              // CSS 변수로 넘겨 모바일 미디어쿼리에서 덮어쓸 수 있게 함
+              "--tab-menu-justify":
+                props.align ??
+                (hasHeaderStart
+                  ? "flex-end"
+                  : designStyle === "modern"
+                  ? "flex-start"
+                  : "center"),
+            } as CSSProperties
+          }
         >
           {
             /**
