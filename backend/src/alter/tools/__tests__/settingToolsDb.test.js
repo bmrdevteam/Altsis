@@ -268,3 +268,19 @@ describe("학교 관리", () => {
     expect(plan.summary).toContain("교사·학생이 이 학기를 쓰지 못합니다");
   });
 });
+
+describe("활동 화면과 같은 저장 규칙", () => {
+  it("복수 응답을 끄면 필수 회차 수를 비운다(화면과 같이 서버가 다시 센다)", async () => {
+    const form = await AltForm(EVAL_ACADEMY).create({
+      board: board._id,
+      school: schoolId,
+      title: "필수 회차 확인",
+      creator: teacher._id,
+      settings: { requiredMode: true, allowMultipleResponses: true, requiredResponseCount: 3 },
+    });
+    await change(teacher, { setting: "activity.allowMultipleResponses", value: "끄기", target: String(form._id) });
+    const saved = await AltForm(EVAL_ACADEMY).findById(form._id).lean();
+    expect(saved.settings.allowMultipleResponses).toBe(false);
+    expect(saved.settings.requiredResponseCount).toBeUndefined();
+  });
+});

@@ -8,7 +8,7 @@ import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, Board, CalendarEvent } from "../models/index.js";
 import { AltApp } from "../models/AltApp.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
-import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount } from "../services/altForms.js";
+import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { syncFormCalendar } from "../services/altFormCalendar.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
@@ -81,23 +81,6 @@ const ensureFieldIds = (fields, academyId) => {
   });
 };
 
-/** 요일마다 필수 회차 수는 서버에서 기간·요일로 산출 (클라이언트 값 신뢰 금지) */
-const syncWeekdayRequiredCount = (settings) => {
-  if (!settings?.requiredMode || !settings?.allowMultipleResponses) {
-    settings.requiredResponseCount = undefined;
-    return;
-  }
-  if (isWeekdayScheduleEnabled({ settings })) {
-    const est = estimateWeekdayOccurrenceCount({ settings });
-    if (est != null && est >= 1) {
-      settings.requiredResponseCount = Math.min(50, Math.floor(est));
-      return;
-    }
-  }
-  const n = Number(settings.requiredResponseCount);
-  settings.requiredResponseCount =
-    Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
-};
 
 /**
  * 목록용 메타: responseCount / mySubmitted / unreadResponseCount
