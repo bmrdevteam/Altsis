@@ -1,17 +1,27 @@
 /**
  * AlterConnection namespace
  * @namespace Models.AlterConnection
- * @description 사용자 본인의 외부 서비스 연결(지금은 구글 캘린더). 한 사람에 서비스마다 하나.
+ * @description 사용자 본인의 외부 서비스 연결(구글 캘린더, 구글 드라이브). 한 사람에 서비스마다 하나.
  * 토큰은 ENCKEY_S로 감싸 저장하고(utils/secretBox.js), 키가 없으면 연결하지 않는다.
  * 연결을 시작하면 state 해시만 두고, 구글이 돌려보낼 때 한 번 쓰고 지운다.
  */
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 
+const driveFileSchema = mongoose.Schema(
+  {
+    fileId: { type: String, required: true },
+    name: { type: String, default: "" },
+    mimeType: { type: String, default: "" },
+    addedAt: { type: Date, default: null },
+  },
+  { _id: false }
+);
+
 const alterConnectionSchema = mongoose.Schema(
   {
     user: { type: mongoose.Types.ObjectId, required: true },
-    provider: { type: String, enum: ["google_calendar"], required: true },
+    provider: { type: String, enum: ["google_calendar", "google_drive"], required: true },
     /** pending: 동의 화면으로 보냄, active: 연결됨. */
     status: { type: String, enum: ["pending", "active"], default: "pending" },
     /** 연결한 구글 계정 주소(화면 표시용)와 계정 id(id_token sub). */
@@ -27,6 +37,8 @@ const alterConnectionSchema = mongoose.Schema(
     browserHash: { type: String, select: false },
     stateExpiresAt: { type: Date, default: null },
     connectedAt: { type: Date, default: null },
+    /** 구글 드라이브: 사용자가 파일 고르기 창에서 고른 파일. Alter는 이 목록에 있는 파일만 읽는다. */
+    files: { type: [driveFileSchema], default: [] },
     lastUsedAt: { type: Date, default: null },
   },
   { timestamps: true }

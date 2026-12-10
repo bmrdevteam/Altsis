@@ -46,6 +46,7 @@ const depsForMode = (mode, ctx = {}) => {
     alterDmEnabled: ctx.academy?.alterDmEnabled === true,
     alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
+    alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
     externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0,
   };
   if (mode === "event") {

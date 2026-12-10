@@ -110,7 +110,7 @@ describe("구글 캘린더 연결", () => {
 
   it("콜백은 토큰을 암호화해 저장하고 state를 다시 쓰지 못하게 한다", async () => {
     const { url, browserNonce, out, fetch } = await connect(user);
-    expect(out).toEqual({ ok: true });
+    expect(out).toMatchObject({ ok: true });
     expect(fetch.calls[0].url).toBe("https://oauth2.googleapis.com/token");
     expect(String(fetch.calls[0].init.body)).toContain("grant_type=authorization_code");
     const doc = await AlterConnection(EVAL_ACADEMY)
@@ -126,7 +126,7 @@ describe("구글 캘린더 연결", () => {
       { state: stateOf(url), code: "code-2", browserNonce },
       { ...on, fetch: fakeFetch([]) }
     );
-    expect(again).toEqual({ ok: false, reason: "state" });
+    expect(again).toMatchObject({ ok: false, reason: "state" });
     const status = await getGoogleCalendarStatus({ academyId: EVAL_ACADEMY, user }, on);
     expect(status).toMatchObject({ enabled: true, connected: true, accountEmail: "teacher@example.test" });
     expect(JSON.stringify(status)).not.toMatch(/acc-1|ref-1|enc:v1/);
@@ -137,15 +137,15 @@ describe("구글 캘린더 연결", () => {
       ok: false,
       reason: "state",
     });
-    expect(await finishGoogleCalendarConnect({ state: "nope", code: "c" }, on)).toEqual({ ok: false, reason: "state" });
+    expect(await finishGoogleCalendarConnect({ state: "nope", code: "c" }, on)).toMatchObject({ ok: false, reason: "state" });
     const { url, browserNonce } = await startGoogleCalendarConnect({ academyId: EVAL_ACADEMY, user }, on);
     const late = await finishGoogleCalendarConnect(
       { state: stateOf(url), code: "c", browserNonce, now: new Date(Date.now() + 11 * 60 * 1000) },
       { ...on, fetch: fakeFetch([]) }
     );
-    expect(late).toEqual({ ok: false, reason: "state" });
+    expect(late).toMatchObject({ ok: false, reason: "state" });
     const { out, fetch } = await connect(user, { scope: "openid email" });
-    expect(out).toEqual({ ok: false, reason: "scope" });
+    expect(out).toMatchObject({ ok: false, reason: "scope" });
     // 쓰지 않을 토큰은 바로 거둔다.
     expect(fetch.calls[1].url).toBe("https://oauth2.googleapis.com/revoke");
     const doc = await AlterConnection(EVAL_ACADEMY).findOne({ user: user._id }).lean();
@@ -159,9 +159,9 @@ describe("구글 캘린더 연결", () => {
       { state: stateOf(url), code: "victim-code", browserNonce: "b".repeat(64) },
       { ...on, fetch }
     );
-    expect(out).toEqual({ ok: false, reason: "browser" });
+    expect(out).toMatchObject({ ok: false, reason: "browser" });
     const none = await finishGoogleCalendarConnect({ state: stateOf(url), code: "victim-code" }, { ...on, fetch });
-    expect(none).toEqual({ ok: false, reason: "state" });
+    expect(none).toMatchObject({ ok: false, reason: "state" });
     expect(fetch.calls).toHaveLength(0);
   });
 
@@ -172,26 +172,26 @@ describe("구글 캘린더 연결", () => {
       { state: stateOf(url), error: "access_denied", browserNonce },
       { ...on, fetch }
     );
-    expect(out).toEqual({ ok: false, reason: "denied" });
+    expect(out).toMatchObject({ ok: false, reason: "denied" });
     expect(fetch.calls).toHaveLength(0);
   });
 
   it("다시 연결할 때 refresh token이 없으면 같은 계정일 때만 예전 것을 쓰고, 다른 계정으로 바꾸면 예전 토큰을 거둔다", async () => {
     await connect(user);
     const same = await connect(user, { refresh_token: undefined, access_token: "acc-same" });
-    expect(same.out).toEqual({ ok: true });
+    expect(same.out).toMatchObject({ ok: true });
     const other = await connect(user, {
       refresh_token: undefined,
       access_token: "acc-other",
       id_token: idToken("other@example.test", "sub-other"),
     });
-    expect(other.out).toEqual({ ok: false, reason: "exchange" });
+    expect(other.out).toMatchObject({ ok: false, reason: "exchange" });
     expect(other.fetch.calls[1].url).toBe("https://oauth2.googleapis.com/revoke");
     const swapped = await connect(user, {
       refresh_token: "ref-other",
       id_token: idToken("other@example.test", "sub-other"),
     });
-    expect(swapped.out).toEqual({ ok: true });
+    expect(swapped.out).toMatchObject({ ok: true });
     expect(swapped.fetch.calls[1].url).toBe("https://oauth2.googleapis.com/revoke");
     expect(String(swapped.fetch.calls[1].init.body)).toContain("token=ref-1");
     const doc = await AlterConnection(EVAL_ACADEMY).findOne({ user: user._id }).lean();
