@@ -1,12 +1,12 @@
 import { TAlterSkillId } from "contexts/alterContext";
-import { isLockedChip, isSchoolWorkChip } from "./visibleSkillChips";
+import { MERGED_INTO_AGENT, isLockedChip } from "./visibleSkillChips";
 
 export type ResolveSendSkillArgs = {
   selectedSkill: TAlterSkillId;
   pageType?: string;
   text: string;
   hasSourceAttachments?: boolean;
-  /** 지금 등록으로 학교 업무 칩을 쓸 수 있는지. 아니면 에이전트로 보낸다. */
+  /** @deprecated 학교 업무 칩은 에이전트로 합쳤다. 받기만 하고 쓰지 않는다. */
   schoolWorkAllowed?: boolean;
 };
 
@@ -110,17 +110,11 @@ export const resolveSendSkill = ({
   pageType,
   text,
   hasSourceAttachments = false,
-  schoolWorkAllowed = true,
 }: ResolveSendSkillArgs): TAlterSkillId => {
-  if (selectedSkill === "chat") return "chat";
-  if (selectedSkill === "search") return "search";
-  if (selectedSkill === "agent") return "agent";
+  // 챗봇·검색·학교 업무 모드는 에이전트로 합쳤다. 예전 대화에서 되살린 값도 에이전트로 보낸다.
+  if (selectedSkill === "agent" || MERGED_INTO_AGENT.includes(selectedSkill)) return "agent";
   // A chosen draft chip stays on that skill even when the page does not match.
   if (isLockedChip(selectedSkill)) return selectedSkill;
-  // 학교 업무 칩은 메시지 문구로 초안 스킬로 바꾸지 않는다.
-  // 예전 대화에서 되살린 칩이라도 지금 등록으로 못 쓰면 에이전트로 보낸다.
-  if (isSchoolWorkChip(selectedSkill))
-    return schoolWorkAllowed ? selectedSkill : "agent";
 
   const upgraded = explicitDraftSkill(text, pageType, hasSourceAttachments);
   if (upgraded) return upgraded;
@@ -161,5 +155,5 @@ export const resolveSendSkill = ({
   if (selectedSkill === "archive-draft" && pageType === "archive") {
     return "archive-draft";
   }
-  return "chat";
+  return "agent";
 };

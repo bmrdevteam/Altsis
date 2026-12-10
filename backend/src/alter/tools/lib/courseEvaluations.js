@@ -110,7 +110,29 @@ const usedLabels = async ({ academyId, schoolId, seasonId, userId }) => {
   return [...keys];
 };
 
-const sameTitle = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+/**
+ * 수업 이름 찾기용 정규화. 사용자가 「」·따옴표·물음표를 붙이거나("ai는 무엇인가?"),
+ * 저장된 이름 끝에 공백이 있어도 같은 수업으로 본다(2026-12-10 사용 테스트).
+ */
+export const normalizeCourseQuery = (value) =>
+  String(value || "")
+    .replace(/[「」『』"'“”‘’`]/g, " ")
+    .replace(/[?？!！.。]+\s*$/g, "")
+    .replace(/\s*(수업|과목)\s*$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const squash = (value) => normalizeCourseQuery(value).replace(/\s+/g, "").toLowerCase();
+
+/** 공백 차이를 무시하는 부분 일치 정규식. */
+export const courseTitlePattern = (query) =>
+  normalizeCourseQuery(query)
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => [...part].map(escapeRegex).join("\\s*"))
+    .join("\\s*");
+
+const sameTitle = (a, b) => squash(a) === squash(b);
 
 /**
  * @param {{ academyId: string, schoolId: object, seasonId: string, userId: object, course?: string, student?: string, includeText?: boolean }} input
@@ -124,10 +146,10 @@ export const loadCourseEvaluations = async ({
   student = "",
   includeText = false,
 }) => {
-  const courseQuery = String(course || "").trim().slice(0, 80);
+  const courseQuery = normalizeCourseQuery(course).slice(0, 80);
   const studentQuery = String(student || "").trim().slice(0, 30);
   const filter = { season: seasonId, school: schoolId, "teachers._id": userId };
-  if (courseQuery) filter.classTitle = { $regex: escapeRegex(courseQuery), $options: "i" };
+  if (courseQuery) filter.classTitle = { $regex: courseTitlePattern(courseQuery), $options: "i" };
   const found = await Syllabus(academyId)
     .find(filter)
     .select("classTitle")
@@ -174,6 +196,46 @@ export const loadCourseEvaluations = async ({
     })
   );
   const partialRows = loaded.some((item) => item.partial);
+
+  // 학생 이름만 주면 그 학생이 듣는 내 수업들에서 그 학생 줄만 모은다("이번 쿼터 수업 활동" 질문).
+  if (!detail && studentQuery) {
+    const perCourse = loaded
+      .map(({ row, rows }) => {
+        const mine = rows.filter((item) => String(item.name || "").includes(studentQuery));
+        if (!mine.length) return null;
+        return {
+          classTitle: clip(row.classTitle, 60),
+          students: mine.slice(0, 3).map((item) => {
+            const out = {
+              name: clip(item.name, 30),
+              grade: clip(item.grade, 12),
+              missing: allLabels.filter((label) => !filled(item.evaluation[label])).map((label) => clip(label, 30)),
+            };
+            if (includeText) {
+              const values = {};
+              for (const label of allLabels.slice(0, ITEM_LIMIT)) {
+                const text = asText(item.evaluation[label]).trim();
+                if (text) values[clip(label, 30)] = clip(text, TEXT_CHARS);
+              }
+              out.values = values;
+            }
+            return compact(out);
+          }),
+        };
+      })
+      .filter(Boolean);
+    const fitted = fitBudget(perCourse, BUDGET);
+    return {
+      courses: fitted,
+      totalCourses: perCourse.length,
+      partial: partialCourses || partialRows || fitted.length < perCourse.length,
+      courseQuery,
+      studentQuery,
+      labels: allLabels,
+      detail: false,
+      byStudent: true,
+    };
+  }
 
   if (!detail) {
     const fitted = fitBudget(summaries, BUDGET);

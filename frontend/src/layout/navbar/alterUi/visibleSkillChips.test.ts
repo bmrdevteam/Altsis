@@ -1,26 +1,23 @@
 import {
   canUseSchoolWorkChips,
   nextSkillOnChipClick,
+  unifySkill,
   visibleSkillChips,
 } from "./visibleSkillChips";
 
+// 2026-12-10: 챗봇·검색·수업 점검·학생 지원·행정 정리는 에이전트 하나로 합쳤다.
+// 화면별 초안 칩(평가·기록 초안 등)은 그 화면에서 바로 반영하므로 남긴다.
 describe("visibleSkillChips", () => {
-  test("an admin on a page suggesting only chat does not see form-draft", () => {
-    const chips = visibleSkillChips({
-      auth: "admin",
-      suggested: ["chat"],
-    });
-    expect(chips).not.toContain("form-draft");
-    expect(chips).toEqual(["agent", "search", "chat"]);
+  test("the only conversation mode is the agent", () => {
+    expect(visibleSkillChips({ auth: "admin", suggested: ["chat"] })).toEqual(["agent"]);
+    expect(
+      visibleSkillChips({ auth: "member", registrationRole: "teacher" })
+    ).toEqual(["agent"]);
   });
 
-  test("an admin on a page suggesting form-draft sees it", () => {
-    const chips = visibleSkillChips({
-      auth: "admin",
-      suggested: ["form-draft"],
-    });
-    expect(chips).toContain("form-draft");
-    expect(chips.slice(0, 3)).toEqual(["agent", "search", "chat"]);
+  test("an admin on a page suggesting form-draft sees it after the agent", () => {
+    const chips = visibleSkillChips({ auth: "admin", suggested: ["form-draft"] });
+    expect(chips).toEqual(["agent", "form-draft"]);
   });
 
   test("a teacher never sees form-draft even if the page suggests it", () => {
@@ -29,9 +26,7 @@ describe("visibleSkillChips", () => {
       registrationRole: "teacher",
       suggested: ["form-draft", "syllabus-draft", "chat"],
     });
-    expect(chips).not.toContain("form-draft");
-    expect(chips).toContain("syllabus-draft");
-    expect(chips.slice(0, 3)).toEqual(["agent", "search", "chat"]);
+    expect(chips).toEqual(["agent", "syllabus-draft"]);
   });
 
   test("a student only sees the agent chip (student mode)", () => {
@@ -44,53 +39,29 @@ describe("visibleSkillChips", () => {
     expect(chips).toEqual(["agent"]);
   });
 
-  test("a chip already selected in the conversation stays visible", () => {
-    const chips = visibleSkillChips({
-      auth: "admin",
-      suggested: ["chat"],
-      selected: "document-draft",
-    });
-    expect(chips).toContain("document-draft");
-    expect(chips).not.toContain("form-draft");
-    expect(chips.slice(0, 3)).toEqual(["agent", "search", "chat"]);
+  test("a draft chip already selected stays visible; a merged mode shows as the agent", () => {
+    expect(
+      visibleSkillChips({ auth: "admin", suggested: ["chat"], selected: "document-draft" })
+    ).toEqual(["agent", "document-draft"]);
+    expect(
+      visibleSkillChips({ auth: "member", registrationRole: "teacher", selected: "class-review" })
+    ).toEqual(["agent"]);
   });
 
-  test("pressing the selected form chip clears it", () => {
-    expect(nextSkillOnChipClick("form-draft", "form-draft")).toBe("chat");
+  test("pressing the selected draft chip goes back to the agent", () => {
+    expect(nextSkillOnChipClick("form-draft", "form-draft")).toBe("agent");
     expect(nextSkillOnChipClick("form-draft", "agent")).toBe("agent");
-    expect(nextSkillOnChipClick("chat", "chat")).toBe("chat");
+    expect(nextSkillOnChipClick("agent", "chat")).toBe("agent");
   });
 
-  test("a teacher sees the school-work chips on any page; students and admins without a teacher registration do not", () => {
-    const teacher = visibleSkillChips({
-      auth: "member",
-      registrationRole: "teacher",
-    });
-    expect(teacher).toEqual([
-      "agent",
-      "search",
-      "chat",
-      "class-review",
-      "student-support",
-      "admin-brief",
-    ]);
-    const student = visibleSkillChips({
-      auth: "member",
-      registrationRole: "student",
-      selected: "class-review",
-    });
-    expect(student).toEqual(["agent"]);
-    expect(visibleSkillChips({ auth: "admin" })).not.toContain("class-review");
+  test("merged modes unify to the agent", () => {
+    for (const id of ["chat", "search", "class-review", "student-support", "admin-brief"] as const) {
+      expect(unifySkill(id)).toBe("agent");
+    }
+    expect(unifySkill("evaluation-draft")).toBe("evaluation-draft");
   });
 
-  test("pressing the selected school-work chip clears it", () => {
-    expect(nextSkillOnChipClick("class-review", "class-review")).toBe("chat");
-    expect(nextSkillOnChipClick("chat", "student-support")).toBe(
-      "student-support"
-    );
-  });
-
-  it("allows school-work chips only for a teacher registration", () => {
+  it("allows school-work skills only for a teacher registration", () => {
     expect(canUseSchoolWorkChips("member", "teacher")).toBe(true);
     expect(canUseSchoolWorkChips("member", "student")).toBe(false);
     expect(canUseSchoolWorkChips("admin", "")).toBe(false);

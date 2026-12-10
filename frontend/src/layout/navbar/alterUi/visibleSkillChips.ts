@@ -1,6 +1,23 @@
 import { TAlterSkillId } from "contexts/alterContext";
 
-const MODES: TAlterSkillId[] = ["agent", "search", "chat"];
+/**
+ * 대화 모드는 에이전트 하나다(2026-12-10). 챗봇·검색·수업 점검·학생 지원·행정 정리는
+ * 칩마다 쓸 수 있는 도구가 묶여 서로 못 하는 일이 많았다. 에이전트가 질문을 보고 그 절차를 고른다.
+ */
+const MODES: TAlterSkillId[] = ["agent"];
+
+/** 에이전트로 합친 예전 모드. 예전 대화에서 되살려도 에이전트로 보낸다. */
+export const MERGED_INTO_AGENT: TAlterSkillId[] = [
+  "chat",
+  "search",
+  "class-review",
+  "student-support",
+  "admin-brief",
+];
+
+/** 화면에 보일 모드. 합친 모드는 에이전트로 본다. */
+export const unifySkill = (skill: TAlterSkillId): TAlterSkillId =>
+  MERGED_INTO_AGENT.includes(skill) ? "agent" : skill;
 
 /** Draft chips a locked conversation can select. form-draft is staff-only. */
 export const LOCKED_CHIP_SKILLS: TAlterSkillId[] = [
@@ -48,8 +65,8 @@ export const nextSkillOnChipClick = (
     current === clicked &&
     (isLockedChip(clicked) || isSchoolWorkChip(clicked))
   )
-    return "chat";
-  return clicked;
+    return "agent";
+  return unifySkill(clicked);
 };
 
 export type VisibleSkillChipArgs = {
@@ -90,13 +107,9 @@ export const visibleSkillChips = ({
     if (!id || !allowed.has(id) || out.includes(id)) return;
     out.push(id);
   };
-  // 스킬 권한은 교사 등록으로 본다. 등록 없는 관리자에게는 보이지 않는다.
-  if (canUseSchoolWorkChips(auth, registrationRole)) {
-    SCHOOL_WORK_CHIPS.forEach((id) => allowed.add(id));
-  }
+  // 학교 업무 칩은 에이전트로 합쳐 따로 보이지 않는다.
   MODES.forEach(push);
-  SCHOOL_WORK_CHIPS.forEach(push);
-  suggested.forEach(push);
-  push(selected);
+  suggested.map(unifySkill).forEach(push);
+  if (selected) push(unifySkill(selected));
   return out;
 };

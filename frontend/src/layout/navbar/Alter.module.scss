@@ -1000,6 +1000,78 @@
   }
 }
 
+/* 초안을 넣을 보드로 옮기기 */
+.destinationRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-color);
+
+  select {
+    font: inherit;
+    font-size: 13px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-default-color);
+    background: var(--background-color);
+    color: var(--text-color);
+    max-width: 220px;
+  }
+}
+
+.destinationButton {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--alter-brand-2);
+  background: var(--background-color);
+  color: var(--text-color);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--component-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+/* 확인 카드 진행 중 */
+.confirmBusy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+.confirmSpinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border-default-color);
+  border-top-color: var(--alter-brand-2);
+  animation: confirmSpin 0.8s linear infinite;
+  flex-shrink: 0;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes confirmSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* 입력 글자 수(한도 가까이에서만 보임) */
 .lengthNote {
   font-size: 12px;
@@ -1777,6 +1849,11 @@
     border: 1px solid var(--border-color, rgba(0, 0, 0, 0.16));
     background: var(--component-color, #f6f6f6);
     cursor: pointer;
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: progress;
+    }
   }
 }
 

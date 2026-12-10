@@ -187,3 +187,17 @@ describe("answerLanguageHint (M05)", () => {
     expect(answerLanguageHint("今日の予定は？")).toContain("일본어");
   });
 });
+
+describe("수업 이름 찾기 (2026-12-10 사용 테스트: 'ai는 무엇인가?')", () => {
+  test("물음표·괄호·공백이 달라도 같은 수업을 찾는다", async () => {
+    const { normalizeCourseQuery, courseTitlePattern } = await import(
+      "../../src/alter/tools/lib/courseEvaluations.js"
+    );
+    expect(normalizeCourseQuery("ai는 무엇인가?")).toBe("ai는 무엇인가");
+    expect(normalizeCourseQuery("「ai는 무엇인가」 수업")).toBe("ai는 무엇인가");
+    const re = (q) => new RegExp(courseTitlePattern(q), "i");
+    expect(re("ai는 무엇인가?").test("ai는 무엇인가 ")).toBe(true);
+    expect(re("상담 프로젝트:우주정거장").test("상담 프로젝트 : 우주정거장")).toBe(true);
+    expect(re("기숙사").test("두번째 지구는 없다!")).toBe(false);
+  });
+});
