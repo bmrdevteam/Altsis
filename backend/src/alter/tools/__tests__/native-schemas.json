@@ -178,6 +178,26 @@
     ],
     "type": "object"
   },
+  "write_document": {
+    "additionalProperties": false,
+    "properties": {
+      "content": {
+        "maxLength": 20000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "title",
+      "content"
+    ],
+    "type": "object"
+  },
   "get_current_screen": {
     "type": "object",
     "properties": {},
