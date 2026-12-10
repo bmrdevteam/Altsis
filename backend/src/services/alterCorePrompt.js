@@ -263,21 +263,43 @@ export const PAGE_TYPE_LABELS = {
  * @param {object} [context]
  * @returns {string}
  */
+/** 화면이 보낸 값의 길이. 화면 정보가 프롬프트의 다른 내용을 밀어내지 않게 묶는다. */
+const SCREEN_LIMITS = {
+  pageType: 40,
+  label: 100,
+  classTitle: 100,
+  subjectItems: 5,
+  subjectItem: 40,
+  reviewSummary: 1500,
+};
+
+/** 화면이 보낸 글 한 조각: 문자열만, 한 줄로, 정한 길이까지. */
+const screenText = (value, max) =>
+  (typeof value === "string" || typeof value === "number" ? String(value) : "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
 export const buildAlterChatPageContext = (context = {}) => {
-  const pageType = String(context?.pageType || "general");
+  const pageType = screenText(context?.pageType, SCREEN_LIMITS.pageType) || "general";
   const isSyllabusContext =
     pageType === "syllabus-edit" || pageType === "syllabus";
-  const subject =
-    Array.isArray(context?.subject) && context.subject.length
-      ? context.subject.join(" > ")
-      : "";
-  const classTitle = context?.classTitle || "";
-  const label = String(context?.label || context?.boardName || "").trim();
+  const subject = (Array.isArray(context?.subject) ? context.subject : [])
+    .slice(0, SCREEN_LIMITS.subjectItems)
+    .map((item) => screenText(item, SCREEN_LIMITS.subjectItem))
+    .filter(Boolean)
+    .join(" > ");
+  const classTitle = screenText(context?.classTitle, SCREEN_LIMITS.classTitle);
+  const label = screenText(context?.label || context?.boardName, SCREEN_LIMITS.label);
   const typeLabel = PAGE_TYPE_LABELS[pageType] || pageType || "general";
 
   if (isSyllabusContext) {
-    const review = context?.reviewSummary
-      ? `\n## 직전 점검 총평\n${context.reviewSummary}\n`
+    const reviewSummary =
+      typeof context?.reviewSummary === "string"
+        ? context.reviewSummary.trim().slice(0, SCREEN_LIMITS.reviewSummary)
+        : "";
+    const review = reviewSummary
+      ? `\n## 직전 점검 총평\n${reviewSummary}\n`
       : "";
     return `## 현재 화면
 - 유형: ${typeLabel}
