@@ -242,6 +242,74 @@
     ],
     "type": "object"
   },
+  "set_calendar_view_days": {
+    "type": "object",
+    "properties": {
+      "days": {
+        "minItems": 1,
+        "maxItems": 7,
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        }
+      }
+    },
+    "required": [
+      "days"
+    ],
+    "additionalProperties": false
+  },
+  "set_activity_visibility": {
+    "type": "object",
+    "properties": {
+      "activity": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "private",
+          "public"
+        ]
+      },
+      "board": {
+        "type": "string",
+        "maxLength": 100
+      }
+    },
+    "required": [
+      "activity",
+      "visibility"
+    ],
+    "additionalProperties": false
+  },
+  "set_season_permission": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "evaluation",
+          "syllabus",
+          "enrollment"
+        ]
+      },
+      "teacher": {
+        "type": "boolean"
+      },
+      "student": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "type"
+    ],
+    "additionalProperties": false
+  },
   "get_current_screen": {
     "type": "object",
     "properties": {},

@@ -21,6 +21,7 @@ import {
 } from "./alterUi/activeConversation";
 import { confirmationCardState } from "./alterUi/confirmationCard";
 import AskCard from "./alterUi/AskCard";
+import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
 import { askCardOf, TAlterAskCard } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
@@ -2731,6 +2732,7 @@ const AlterPanel = ({ onClose }: Props) => {
       confirmation?: ChatMessage["confirmation"];
       cancelled?: boolean;
       applied?: boolean;
+      refresh?: string;
     };
   };
 
@@ -2774,6 +2776,8 @@ const AlterPanel = ({ onClose }: Props) => {
     });
     try {
       const data = await redeemConfirmation(card.id, action);
+      // 설정을 바꾼 카드면 열린 화면(일정 등)이 새 값을 다시 읽게 알린다.
+      if (data.refresh) notifyAlterRefresh(data.refresh);
       setMessages((prev) =>
         prev.map((msg) => {
           if (msg.id !== msgId) return msg;

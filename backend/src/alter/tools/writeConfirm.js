@@ -144,7 +144,9 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   };
   try {
     const done = await tool.commit(ctx, parsed.data, { pin: record.payload?.pin });
-    return { ok: true, text: done?.summary || "저장했습니다." };
+    // refresh: 저장 뒤 화면이 다시 읽어야 할 범위(예: "calendarSettings"). 열린 화면이 새 값을 보이게 한다.
+    const refresh = typeof done?.refresh === "string" ? done.refresh : "";
+    return { ok: true, text: done?.summary || "저장했습니다.", ...(refresh ? { refresh } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -180,7 +182,13 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
   await audit(done.ok ? "execute" : "deny", done.ok ? "ALLOW" : done.code || "FAILED");
   // 카드는 이미 썼다. 화면 기록도 쓴 카드로 바꾸도록 알린다.
   if (!done.ok) return { ...done, spent: true };
-  return { ok: true, text: done.text || "", skillId: record.skillId, applied: true };
+  return {
+    ok: true,
+    text: done.text || "",
+    skillId: record.skillId,
+    applied: true,
+    ...(done.refresh ? { refresh: done.refresh } : {}),
+  };
 };
 
 /** 테스트 전용: 확인 시점의 접근 확인을 바꿔 끼운다. */
