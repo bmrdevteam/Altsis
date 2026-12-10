@@ -7,8 +7,18 @@ const formIntent = (text) =>
   (/(시간표|강의계획서|출력)\s*양식/.test(text) && /(만들|작성|초안|다듬)/.test(text)) ||
   (/양식\s*(초안|을|를)?\s*(만들|작성|다듬)/.test(text) && !/활동|미제출|제출/.test(text));
 
+// 학교 데이터 차트는 실제 숫자를 먼저 찾아야 한다. 바로 그림으로 넘기면 숫자를 지어낸다.
+const DATA_CHART_RE = /(차트|그래프|도표)/;
+const SCHOOL_DATA_RE =
+  /(학생\s*수|인원|명수|성적|점수|평균|출석|결석|통계|현황|분포|비율|학년별|반별|과목별|수업별|강의별|수강|등록|제출)/;
+
+export const isDataChartRequest = (message) => {
+  const text = String(message || "");
+  return DATA_CHART_RE.test(text) && SCHOOL_DATA_RE.test(text);
+};
+
 const imageIntent = (text) =>
-  /(그림|차트|일러스트|이미지)/.test(text) && /(만들|그려|생성)/.test(text);
+  /(그림|차트|일러스트|이미지)/.test(text) && /(만들|그려|생성)/.test(text) && !isDataChartRequest(text);
 
 const draftIntent = (text) => {
   if (/활동/.test(text) && /(초안|작성|다듬|양식)/.test(text)) return "activity-draft";

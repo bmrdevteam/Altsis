@@ -37,6 +37,7 @@ const useSkill = defineTool({
   promptHints: [
     "시간표·출력 양식은 use_skill skillId form-draft, 그림·차트·일러스트는 use_skill skillId generate_image 를 호출하세요. 읽기 도구로 그 결과를 대신 만들지 마세요.",
     "request에는 사용자의 요청 문장을 그대로 적으세요. 확인 카드가 돌아오면 같은 스킬을 다시 호출하지 마세요.",
+    "학교 데이터(학생 수, 성적, 출석 등)로 차트를 그려 달라면 먼저 읽기 도구로 실제 숫자를 찾고, generate_image의 request에 그 숫자와 항목 이름을 함께 적으세요. 숫자를 찾지 못했으면 그림을 만들지 말고 그렇다고 답하세요. 숫자를 지어내지 마세요.",
   ],
   include: () => true,
   async handler(ctx, input) {

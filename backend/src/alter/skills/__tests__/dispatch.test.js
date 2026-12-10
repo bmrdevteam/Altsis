@@ -42,6 +42,10 @@ describe("dispatch confirmation", () => {
   test("a timetable request matches form-draft and ignores submission wording", () => {
     expect(matchDispatchIntent("시간표 양식을 만들어줘")).toBe("form-draft");
     expect(matchDispatchIntent("막대 차트 그림을 만들어 줘")).toBe("generate_image");
+    // 학교 데이터 차트는 모델이 숫자를 먼저 찾도록 바로 그림으로 넘기지 않는다.
+    expect(matchDispatchIntent("학년별 학생 수를 보여 주는 막대 차트 그림을 만들어 줘")).toBeNull();
+    expect(matchDispatchIntent("과목별 평균 점수 그래프 그려 줘")).toBeNull();
+    expect(matchDispatchIntent("봄 소풍 일러스트 그려 줘")).toBe("generate_image");
     expect(matchDispatchIntent("학부모 상담 공지 초안 써줘")).toBe("document-draft");
     expect(matchDispatchIntent("미제출 양식이 있으면 알려줘")).toBeNull();
     expect(dispatchSkillForMessage("시간표 양식을 만들어줘", { id: "syllabus-draft" })).toBeNull();
