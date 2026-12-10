@@ -26,8 +26,19 @@ import {
   canUseSchoolWorkChips,
   nextSkillOnChipClick,
   visibleSkillChips,
+  unifySkill,
 } from "./alterUi/visibleSkillChips";
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
+import DraftDestinationRow from "./alterUi/DraftDestinationRow";
+import {
+  TBoardLike,
+  TPendingDraftApply,
+  canApplyHere,
+  destinationLabel,
+  destinationPath,
+  draftDestinationKind,
+  isPendingApplyFresh,
+} from "./alterUi/draftDestination";
 import {
   FIRST_RESPONSE_TIMEOUT_MS,
   describeSendFailure,
@@ -309,7 +320,7 @@ const AlterPanel = ({ onClose }: Props) => {
     currentSchool,
     currentUser,
   } = useAuth();
-  const { AIAPI, FormAPI, AlterSkillAPI } = useAPIv2();
+  const { AIAPI, FormAPI, AlterSkillAPI, BoardAPI } = useAPIv2();
   const {
     pageContext,
     isFullscreen,
@@ -338,12 +349,18 @@ const AlterPanel = ({ onClose }: Props) => {
   );
 
   const [selectedSkill, setSelectedSkill] = useState<TAlterSkillId>(
-    suggested[0] || "chat"
+    suggested[0] || "agent"
   );
   // 설정에서 만든 Alter 스킬. 고르면 에이전트 턴에 그 스킬 id를 붙여 보낸다.
   const [customSkills, setCustomSkills] = useState<{ _id: string; name: string }[]>([]);
   const [pickedCustomSkill, setPickedCustomSkill] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  /** 진행·취소·반영을 누른 뒤 서버 답을 기다리는 확인 카드 id */
+  const [busyConfirmIds, setBusyConfirmIds] = useState<Set<string>>(() => new Set());
+  /** 확인 카드별 실패 문구. 위쪽 오류 줄 대신 카드 안에 보인다. */
+  const [confirmErrors, setConfirmErrors] = useState<Record<string, string>>({});
+  /** 다른 화면으로 옮겨 채우기를 기다리는 초안(보드 새 활동·새 글). */
+  const [pendingApply, setPendingApply] = useState<TPendingDraftApply | null>(null);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [isWorking, setIsWorking] = useState(false);
@@ -365,7 +382,7 @@ const AlterPanel = ({ onClose }: Props) => {
     new Set()
   );
   const [showPrep, setShowPrep] = useState(() => {
-    const first = suggested[0] || "chat";
+    const first = suggested[0] || "agent";
     return showsPrepDock(first);
   });
   /** 데이터 확대 — 패널 세션 동안만 유지 (localStorage 없음) */
@@ -441,7 +458,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [renameDraft, setRenameDraft] = useState("");
   const renameCancelledRef = useRef(false);
   const [prepCollapsed, setPrepCollapsed] = useState(() =>
-    shouldDefaultCollapsePrep(suggested[0] || "chat")
+    shouldDefaultCollapsePrep(suggested[0] || "agent")
   );
   const abortRef = useRef<AbortController | null>(null);
   const cancelledByUserRef = useRef(false);
@@ -679,7 +696,7 @@ const AlterPanel = ({ onClose }: Props) => {
       const next =
         preferSkill && preferSkill in SKILL_LABEL
           ? preferSkill
-          : suggested[0] || "chat";
+          : suggested[0] || "agent";
       setSelectedSkill(next);
       setPickedCustomSkill("");
       const prep = showsPrepDock(next);
@@ -704,7 +721,7 @@ const AlterPanel = ({ onClose }: Props) => {
     lastSkillPageTypeRef.current = pageType;
 
     if (pageTypeChanged && !isWorking && messages.length === 0) {
-      const next = suggested[0] || "chat";
+      const next = suggested[0] || "agent";
       setSelectedSkill(next);
       setShowPrep(showsPrepDock(next));
     }
@@ -957,10 +974,12 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const buildContext = (skill: TAlterSkillId) => {
     if (skill === "agent" || isSchoolWorkChip(skill)) {
+      // 챗봇을 에이전트로 합치면서 화면 데이터도 보낸다. 에이전트는 필요할 때 get_current_screen으로 읽는다.
       return {
         pageType: pageContext?.pageType || "general",
         label: pageContext?.label || "",
         classTitle: pageContext?.classTitle || "",
+        chatSnapshot: pageContext?.getChatSnapshot?.({ dataExpand }) || null,
       };
     }
     if (skill === "search") {
@@ -1409,7 +1428,7 @@ const AlterPanel = ({ onClose }: Props) => {
         })
       );
       setShowHistory(false);
-      const restored = normalizeSkillId(meta?.lastSkill);
+      const restored = unifySkill(normalizeSkillId(meta?.lastSkill));
       setSelectedSkill(restored);
       // 다른 대화로 옮기면 고른 내 스킬은 놓는다(그 대화에 이어 붙지 않게).
       setPickedCustomSkill("");
@@ -2156,7 +2175,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (!isOpenRef.current) setHasBackgroundResult(true);
       }
       if (isDraftPrepSkill(skill)) {
-        setSelectedSkill("chat");
+        setSelectedSkill("agent");
         setShowPrep(false);
       }
       refreshMyUsage();
@@ -2698,7 +2717,15 @@ const AlterPanel = ({ onClose }: Props) => {
     card: NonNullable<ChatMessage["confirmation"]>,
     action: "proceed" | "cancel" | "apply"
   ) => {
+    // 진행은 초안을 만드는 동안 수십 초 걸린다. 버튼을 잠그고 카드에 진행 중임을 보인다.
+    if (busyConfirmIds.has(card.id)) return;
     setError("");
+    setBusyConfirmIds((prev) => new Set(prev).add(card.id));
+    setConfirmErrors((prev) => {
+      const next = { ...prev };
+      delete next[card.id];
+      return next;
+    });
     try {
       const data = await redeemConfirmation(card.id, action);
       setMessages((prev) =>
@@ -2725,8 +2752,100 @@ const AlterPanel = ({ onClose }: Props) => {
         })
       );
     } catch (err: any) {
-      setError(err.message || "확인에 실패했습니다.");
+      setConfirmErrors((prev) => ({
+        ...prev,
+        [card.id]: describeSendFailure(err, {}) || "확인에 실패했습니다. 다시 눌러 주세요.",
+      }));
+    } finally {
+      setBusyConfirmIds((prev) => {
+        const next = new Set(prev);
+        next.delete(card.id);
+        return next;
+      });
     }
+  };
+
+  // 옮겨 간 화면이 초안을 받을 준비가 되면(새 활동 편집기·새 글 화면이 등록되면) 초안을 채운다.
+  useEffect(() => {
+    if (!pendingApply) return;
+    if (!isPendingApplyFresh(pendingApply)) {
+      setPendingApply(null);
+      return;
+    }
+    if (!canApplyHere(pendingApply.kind, pageContext)) return;
+    const { msgId, draft } = pendingApply;
+    setPendingApply(null);
+    void applyDraft(msgId, draft as TAlterDraftResult);
+    // applyDraft는 매 렌더 새로 만들어지므로 화면 문맥이 바뀔 때만 본다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageContext, pendingApply]);
+
+  // 옮겨 간 화면이 20초 안에 초안을 받지 못하면(권한이 없거나 화면이 열리지 않음) 알리고 그만둔다.
+  useEffect(() => {
+    if (!pendingApply) return;
+    const timer = window.setTimeout(() => {
+      setPendingApply((current) => {
+        if (!current || current.msgId !== pendingApply.msgId) return current;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `f-move-${Date.now()}`,
+            role: "assistant",
+            content: `「${current.boardName}」에서 ${destinationLabel(current.kind)} 화면을 열지 못해 초안을 채우지 못했어요. 이 보드에서 만들 권한이 있는지 확인한 뒤, ${destinationLabel(current.kind)} 화면을 열고 초안의 「반영」을 눌러 주세요.`,
+            skill: "agent",
+            createdAt: new Date().toISOString(),
+          },
+        ]);
+        return null;
+      });
+    }, 20_000);
+    return () => window.clearTimeout(timer);
+  }, [pendingApply]);
+
+  /** 이 답 바로 앞의 사용자 질문. 보드 이름을 찾는 데 쓴다. */
+  const requestBefore = (msgId: string) => {
+    const index = messages.findIndex((m) => m.id === msgId);
+    for (let i = index - 1; i >= 0; i -= 1) {
+      if (messages[i].role === "user") return messages[i].content || "";
+    }
+    return "";
+  };
+
+  const loadBoardsForDraft = useCallback(async (): Promise<TBoardLike[]> => {
+    if (!currentSchool?._id) return [];
+    const { boards } = await BoardAPI.RBoards({
+      query: { school: currentSchool._id, season: currentSeason?._id },
+    });
+    return (boards || []).map((board) => ({
+      _id: board._id,
+      name: board.name,
+      isActive: board.isActive,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSchool?._id, currentSeason?._id]);
+
+  /** 초안을 넣을 보드 화면으로 옮긴다. 그 화면이 준비되면 아래 효과가 초안을 채운다. */
+  const goApplyDraft = (msg: ChatMessage, kind: TPendingDraftApply["kind"], board: TBoardLike) => {
+    if (!msg.draft) return;
+    setPendingApply({
+      msgId: msg.id,
+      kind,
+      boardId: board._id,
+      boardName: board.name || "보드",
+      draft: msg.draft,
+      createdAt: Date.now(),
+    });
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `a-move-${Date.now()}`,
+        role: "assistant",
+        content: `「${board.name || "보드"}」 ${destinationLabel(kind)} 화면으로 이동해 초안을 채울게요.`,
+        skill: msg.skill,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    navigate(destinationPath(kind, board._id));
   };
 
   const applyDraft = async (msgId: string, draftResult: TAlterDraftResult) => {
@@ -3958,6 +4077,20 @@ const AlterPanel = ({ onClose }: Props) => {
               pageContext={pageContext}
               onApply={applyDraft}
             />
+            {(() => {
+              const kind = msg.role === "assistant" ? draftDestinationKind(msg.draft) : null;
+              if (!kind || !msg.draft || appliedDraftIds.has(msg.id)) return null;
+              if (canApplyHere(kind, pageContext)) return null;
+              return (
+                <DraftDestinationRow
+                  kind={kind}
+                  request={requestBefore(msg.id)}
+                  loadBoards={loadBoardsForDraft}
+                  disabled={pendingApply?.msgId === msg.id}
+                  onGo={(board) => goApplyDraft(msg, kind, board)}
+                />
+              );
+            })()}
             {msg.role === "assistant" &&
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "pending" ? (
@@ -3966,17 +4099,31 @@ const AlterPanel = ({ onClose }: Props) => {
                   {msg.confirmation.title || "스킬 확인"}
                 </div>
                 <div>{msg.confirmation.summary || msg.content}</div>
+                {busyConfirmIds.has(msg.confirmation.id) ? (
+                  <div className={style.confirmBusy} role="status" aria-live="polite">
+                    <span className={style.confirmSpinner} aria-hidden />
+                    {msg.confirmation.title || "스킬"} 작업 중이에요. 초안을 만드는 데 30초쯤 걸릴 수 있어요.
+                  </div>
+                ) : null}
+                {confirmErrors[msg.confirmation.id] ? (
+                  <div className={style.failureBubble} role="alert">
+                    {confirmErrors[msg.confirmation.id]}
+                  </div>
+                ) : null}
                 <div className={style.scheduleCardActions}>
                   <button
                     type="button"
+                    disabled={busyConfirmIds.has(msg.confirmation.id)}
+                    aria-busy={busyConfirmIds.has(msg.confirmation.id)}
                     onClick={() =>
                       void answerConfirmation(msg.id, msg.confirmation!, "proceed")
                     }
                   >
-                    진행
+                    {busyConfirmIds.has(msg.confirmation.id) ? "진행 중…" : "진행"}
                   </button>
                   <button
                     type="button"
+                    disabled={busyConfirmIds.has(msg.confirmation.id)}
                     onClick={() =>
                       void answerConfirmation(msg.id, msg.confirmation!, "cancel")
                     }

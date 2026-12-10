@@ -31,6 +31,7 @@ export default defineTool({
   untrustedOutput: true,
   promptHints: [
     "평가 입력 현황·빈 평가는 get_course_evaluations입니다. 평가 글은 사용자가 내용을 물을 때만 includeText로 보고, 결과에 없는 평가는 만들지 마세요.",
+    "한 학생의 수업 활동·수업 평가를 물으면 course 없이 student만 넣어 그 학생이 듣는 내 수업들을 한 번에 보세요(내용까지 필요하면 includeText).",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
@@ -54,6 +55,13 @@ export default defineTool({
         return empty(found?.courseQuery ? "그 이름의 멘토 수업이 없습니다." : "멘토인 수업 없음");
       }
       const cut = found.partial === true ? { truncated: true } : {};
+      if (found.byStudent) {
+        return {
+          summary: `「${found.studentQuery}」 학생이 듣는 내 멘토 수업 ${found.courses.length}개의 평가 현황`,
+          ...cut,
+          courses: found.courses,
+        };
+      }
       if (!found.detail) {
         const shown =
           found.courses.length < (found.totalCourses || 0)

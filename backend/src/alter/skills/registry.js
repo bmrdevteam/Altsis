@@ -77,3 +77,18 @@ export const toolsForSkill = (skill, deps = {}) => {
   const allowed = new Set(skill?.tools || []);
   return createAgentTools(deps).filter((tool) => allowed.has(tool.name));
 };
+
+/**
+ * 에이전트에 넣는 학교 업무 절차. 칩(수업 점검·학생 지원·행정 정리)을 에이전트로 합치면서(2026-12-10)
+ * 칩을 고르지 않아도 질문이 그 업무면 같은 순서를 따르게 한다. 도구는 에이전트 전체 목록을 그대로 쓴다.
+ */
+export const workProcedureNote = () => {
+  const blocks = SKILLS.filter((skill) => skill.chip).map((skill) => {
+    const steps = String(skill.prompt || "")
+      .split("\n")
+      .filter((line) => line.trim() && !/^이 스킬은 .*절차를 따른다/.test(line.trim()));
+    return [`[${skill.name}] ${skill.when}`, ...steps].join("\n");
+  });
+  if (!blocks.length) return "";
+  return `학교 업무 절차(질문이 아래 업무에 해당하면 그 순서를 따르세요. 해당하지 않으면 무시하세요):\n${blocks.join("\n\n")}`;
+};

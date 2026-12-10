@@ -42,6 +42,7 @@ describe("alter tool contract", () => {
       "get_trigger_events",
       "search_school_data",
       "lookup_credit_rules",
+      "search_school_library",
       "get_current_screen",
       "get_pending_approvals",
       "get_form_submission_status",

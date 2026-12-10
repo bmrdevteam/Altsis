@@ -165,6 +165,19 @@
     },
     "additionalProperties": false
   },
+  "search_school_library": {
+    "additionalProperties": false,
+    "properties": {
+      "query": {
+        "maxLength": 200,
+        "type": "string"
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "type": "object"
+  },
   "get_current_screen": {
     "type": "object",
     "properties": {},
