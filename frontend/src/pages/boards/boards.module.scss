@@ -781,6 +781,17 @@
     }
   }
 
+  /* 휴대폰: 한 줄에 다 들어가지 않으므로 검색칸은 한 줄을 다 쓰고,
+   * 칩과 정렬은 그 아래 줄에 둔다 (검색칸 오른쪽이 비어 보이지 않게). */
+  @media (max-width: 768px) {
+    .activityFilterBlock:not(.activityFilterBlockStacked)
+      > div:first-of-type
+      > :first-child {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+  }
+
   @media (min-width: 1280px) {
     .filterChipTodo {
       display: none;
