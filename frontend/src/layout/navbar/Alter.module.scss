@@ -1156,6 +1156,13 @@
   pointer-events: none;
   font-size: 13px;
   line-height: 1.5;
+
+  /* 미리보기 안의 목록·표가 제 스크롤바를 보이지 않게 한다. */
+  * {
+    overflow: hidden !important;
+    max-height: none !important;
+    scrollbar-width: none;
+  }
 }
 
 .fileCardFooter {
