@@ -101,7 +101,7 @@ const FORMAT_ERROR =
 
 /** Native re-prompt. The fence FORMAT_ERROR contradicts the native system prompt. */
 export const NATIVE_FORMAT_ERROR =
-  "도구가 필요하면 제공된 도구를 호출하고, 아니면 한국어 문장으로 답하세요.";
+  "도구가 필요하면 제공된 도구를 호출하고, 아니면 사용자가 질문한 언어의 문장으로 답하세요.";
 
 /**
  * A one-liner inside the fence ("위와 같습니다") with the real answer
@@ -223,10 +223,10 @@ export const parseAgentAction = (raw) => {
 };
 
 export const FORCE_FINAL_NOTE = `도구 호출 한도에 도달했습니다. 더 이상 도구를 호출하지 마세요.
-지금까지의 <tool_result>만 근거로 한국어 최종 답을 \`\`\`alter 펜스의 {"type":"final","text":"..."} 로만 작성하세요.`;
+지금까지의 <tool_result>만 근거로 사용자가 질문한 언어로 최종 답을 \`\`\`alter 펜스의 {"type":"final","text":"..."} 로만 작성하세요.`;
 
 const NATIVE_FORCE_FINAL_NOTE = `도구 호출 한도에 도달했습니다. 더 이상 도구를 호출하지 마세요.
-지금까지의 도구 결과만 근거로 한국어 문장으로 답하세요.`;
+지금까지의 도구 결과만 근거로 사용자가 질문한 언어의 문장으로 답하세요.`;
 
 /** Tool guidance comes only from each tool's promptHints, in registry order. */
 const linesFromPromptHints = (tools) =>

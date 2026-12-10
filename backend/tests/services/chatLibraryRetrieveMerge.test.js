@@ -66,7 +66,7 @@ describe("chat library retrieve → prompt merge", () => {
     expect(system).toContain("참고 자료");
     expect(system).toContain("교육계획서 · 조각 5");
     expect(system).toContain("과정 중심 평가");
-    expect(system).toContain("그 조각만 근거로 답하세요");
+    expect(system).toContain("그 조각만 근거로 답하고");
     expect(system).not.toContain("서문만…");
   });
 });

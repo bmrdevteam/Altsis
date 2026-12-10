@@ -296,7 +296,7 @@ const loadSyllabi = async ({ academyId, user, seasonIds, mongoFilter }) => {
     .lean();
   return capRows(rows).map((s) => ({
     id: idStr(s._id),
-    class_title: s.classTitle || "",
+    class_title: String(s.classTitle || "").trim(),
     subject: Array.isArray(s.subject) ? s.subject.filter(Boolean).join(" / ") : "",
     classroom: s.classroom || "",
     point: s.point ?? 0,
@@ -382,7 +382,7 @@ const loadEnrollments = async ({
   return capRows(rows).map((e) => ({
     id: idStr(e._id),
     syllabus_id: idStr(e.syllabus),
-    class_title: e.classTitle || "",
+    class_title: String(e.classTitle || "").trim(),
     subject: Array.isArray(e.subject) ? e.subject.filter(Boolean).join(" / ") : "",
     student_id: idStr(e.student),
     student_login: e.studentId || "",
@@ -543,7 +543,7 @@ const loadEnrollmentEvaluations = async ({
     return {
       id: idStr(e._id),
       syllabus_id: idStr(e.syllabus),
-      class_title: e.classTitle || "",
+      class_title: String(e.classTitle || "").trim(),
       student_id: idStr(e.student),
       student_login: e.studentId || "",
       student_name: e.studentName || "",

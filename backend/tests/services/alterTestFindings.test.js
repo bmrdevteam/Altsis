@@ -156,3 +156,24 @@ describe("/api JSON fallback (V08·V13)", () => {
     expect(JSON.stringify(res.body)).not.toContain("secret");
   });
 });
+
+describe("100건 재테스트 후속 (Q04·R06·M05)", () => {
+  test("수업명 등호는 앞뒤 공백을 허용하는 조회로 내려간다", async () => {
+    const { filterPushdownByDict, spaceTolerant } = await import("../../src/services/alterSearchPeek.js");
+    const re = spaceTolerant("ai는 무엇인가");
+    expect(re.test("ai는 무엇인가 ")).toBe(true);
+    expect(re.test(" ai는 무엇인가")).toBe(true);
+    expect(re.test("ai는 무엇인가요")).toBe(false);
+    expect(spaceTolerant("a.b(c)").test("a.b(c)")).toBe(true);
+    expect(spaceTolerant("a.b(c)").test("aXb(c)")).toBe(false);
+    const out = filterPushdownByDict({ enrollments: { classTitle: "ai는 무엇인가" } }, {});
+    expect(out.enrollments.classTitle).toBeInstanceOf(RegExp);
+  });
+
+  test("형식 재시도·도구 한도 문구도 한국어를 강제하지 않는다", async () => {
+    const protocol = await import("../../src/services/alterAgentProtocol.js");
+    for (const value of Object.values(protocol)) {
+      if (typeof value === "string") expect(value).not.toMatch(/한국어 (문장|최종 답)/);
+    }
+  });
+});
