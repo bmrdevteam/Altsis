@@ -6,6 +6,7 @@ declare module "*.jpeg";
 declare module "*.png";
 declare module "*.data.tsx";
 declare module "*.mp3";
+declare module "*.css";
 
 declare module "@emoji-mart/react" {
   import { ComponentType } from "react";

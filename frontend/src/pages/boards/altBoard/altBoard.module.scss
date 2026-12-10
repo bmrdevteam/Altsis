@@ -3926,69 +3926,116 @@ tbody tr:hover .actionCell {
 
 /* ─── Rating ─── */
 
-.ratingContainer {
+.ratingField {
   display: flex;
   align-items: center;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.ratingContainer {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: var(--background-color-2);
 }
 
 .ratingStar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
   background: none;
   border: none;
-  font-size: 28px;
+  border-radius: 50%;
+  font-size: 26px;
   cursor: pointer;
-  color: var(--border-color);
-  padding: 2px;
+  color: var(--accent-5);
+  padding: 0;
   line-height: 1;
-  transition: color 0.15s, transform 0.1s;
-
-  &:hover:not(:disabled) {
-    transform: scale(1.15);
-  }
+  transition: color 0.12s, transform 0.12s;
 
   &:disabled {
     cursor: default;
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--highlight-color);
+    outline-offset: 1px;
+  }
 }
 
 .ratingStarActive {
-  color: #f5a623;
+  color: var(--status-warning);
+}
+
+/* 마우스를 올린 별까지 미리 칠하고, 그 뒤 별은 비운다 */
+.ratingContainer:not(.ratingContainerDisabled):hover {
+  .ratingStar {
+    color: var(--status-warning);
+  }
+
+  .ratingStar:hover {
+    transform: scale(1.15);
+  }
+
+  .ratingStar:hover ~ .ratingStar {
+    color: var(--accent-5);
+  }
 }
 
 .ratingValue {
   font-size: 13px;
   color: var(--text-color-2);
-  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ratingValueOn {
+  color: var(--text-color-1);
+  font-weight: 600;
+}
+
+/* 시트·문서 보기의 읽기 전용 별점 */
+.ratingReadonly {
+  display: inline-flex;
+  align-items: center;
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 1px;
+
+  .ratingValue {
+    margin-left: 8px;
+  }
+}
+
+.ratingReadonlyEmpty {
+  color: var(--accent-5);
 }
 
 /* ─── Scale ─── */
 
 .scaleContainer {
-  padding: 4px 0;
-}
-
-.scaleLabels {
   display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.scaleMinLabel,
-.scaleMaxLabel {
-  font-size: 12px;
-  color: var(--text-color-2);
-  white-space: nowrap;
-  flex-shrink: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0;
+  max-width: 560px;
 }
 
 .scaleOptions {
   display: flex;
-  gap: 0;
-  flex: 1;
-  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .scaleOption {
+  position: relative;
+  flex: 1 1 40px;
+  min-width: 40px;
+  max-width: 64px;
   cursor: pointer;
 
   input[type="radio"] {
@@ -4002,69 +4049,147 @@ tbody tr:hover .actionCell {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
   height: 40px;
   border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--background-color);
   font-size: 14px;
   font-weight: 500;
   color: var(--text-color-2);
-  transition: all 0.15s;
-
-  &:hover {
-    background: var(--background-color-2);
-    border-color: var(--accent-1);
-    color: var(--text-color-1);
-  }
+  font-variant-numeric: tabular-nums;
+  transition: background 0.12s, border-color 0.12s, color 0.12s,
+    transform 0.12s;
 }
 
-.scaleNumActive {
+.scaleOption:not(.scaleOptionDisabled):hover .scaleNum {
+  background: var(--background-color-2);
+  border-color: var(--accent-3);
+  color: var(--text-color-1);
+}
+
+.scaleOption input:focus-visible + .scaleNum {
+  outline: 2px solid var(--highlight-color);
+  outline-offset: 2px;
+}
+
+.scaleOptionActive .scaleNum,
+.scaleOptionActive:hover .scaleNum {
   background: var(--accent-1);
   border-color: var(--accent-1);
-  color: #fff;
+  color: var(--accent-6);
+  font-weight: 700;
+  transform: translateY(-1px);
+}
 
-  &:hover {
-    background: var(--accent-1);
-    color: #fff;
-  }
+.scaleOptionDisabled {
+  cursor: default;
+}
+
+.scaleLabels {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scaleMinLabel,
+.scaleMaxLabel {
+  font-size: 12px;
+  color: var(--text-color-2);
+}
+
+.scaleMaxLabel {
+  text-align: right;
 }
 
 /* ─── Counter ─── */
 
 .counterDisplay {
-  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--background-color);
+}
+
+.counterDisplayFull {
+  border-color: var(--status-error-border);
+  background: var(--status-error-bg);
+}
+
+.counterHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.counterNumber {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.counterUnit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-color-2);
+}
+
+.counterRemain {
+  font-size: 12px;
+  color: var(--text-color-2);
 }
 
 .counterBar {
-  height: 8px;
-  border-radius: 4px;
+  height: 6px;
+  border-radius: 999px;
   background: var(--background-color-2);
   overflow: hidden;
-  margin-bottom: 8px;
 }
 
 .counterFill {
   height: 100%;
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--accent-1);
   transition: width 0.3s ease;
 }
 
-.counterText {
-  font-size: 14px;
-  color: var(--text-color-1);
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.counterDisplayFull .counterFill {
+  background: var(--status-error);
 }
 
 .counterClosedBadge {
   display: inline-flex;
-  padding: 1px 6px;
-  border-radius: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
   background: var(--status-error-bg);
   color: var(--status-error);
+  border: 1px solid var(--status-error-border);
+}
+
+/* ─── 시트 표: 서명·손그림 칸 ─── */
+
+.sheetImageAnswerBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent-1);
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--highlight-color);
+    outline-offset: 2px;
+  }
 }
 
 /* ─── User Select ─── */

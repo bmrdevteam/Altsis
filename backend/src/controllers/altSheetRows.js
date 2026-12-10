@@ -67,6 +67,7 @@ import {
   hasFieldFilters,
   parseApprovalListQuery,
 } from "../utils/sheetApprovalList.js";
+import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
 import { authorizeSheetRowFieldUpdate } from "../utils/sheetRowUpdate.js";
 import {
   FIELD_REQUIRED,
@@ -283,6 +284,16 @@ export const saveDraft = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
 
+    // 서명·손그림·위치: 이 아카데미 양식 첨부·올바른 좌표만 받는다
+    const specialAnswerError = sanitizeSpecialAnswers(
+      form.fields,
+      req.body.data,
+      req.user.academyId
+    );
+    if (specialAnswerError) {
+      return res.status(400).send({ message: specialAnswerError });
+    }
+
     const board = await Board(req.user.academyId).findById(form.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
@@ -426,6 +437,16 @@ export const create = async (req, res) => {
     const form = await AltForm(req.user.academyId).findById(req.body.form);
     if (!form || !form.isActive) {
       return res.status(404).send({ message: __NOT_FOUND("form") });
+    }
+
+    // 서명·손그림·위치: 이 아카데미 양식 첨부·올바른 좌표만 받는다
+    const specialAnswerError = sanitizeSpecialAnswers(
+      form.fields,
+      req.body.data,
+      req.user.academyId
+    );
+    if (specialAnswerError) {
+      return res.status(400).send({ message: specialAnswerError });
     }
 
     const board = await Board(req.user.academyId).findById(form.board);
@@ -1441,6 +1462,15 @@ export const update = async (req, res) => {
     const form = await AltForm(req.user.academyId).findById(row.form);
     if (!form || !form.isActive) {
       return res.status(404).send({ message: __NOT_FOUND("form") });
+    }
+
+    const specialAnswerError = sanitizeSpecialAnswers(
+      form.fields,
+      req.body.data,
+      req.user.academyId
+    );
+    if (specialAnswerError) {
+      return res.status(400).send({ message: specialAnswerError });
     }
 
     const approvalFieldValue = (field) => {

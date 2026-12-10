@@ -128,6 +128,20 @@ describe("mergeRowDataForEdit", () => {
 });
 
 describe("copyRowDataForReuse", () => {
+  test("drops signatures but keeps drawings and locations", () => {
+    const png = { key: "a/forms/s.png", originalName: "서명.png" };
+    expect(
+      copyRowDataForReuse(
+        { sign1: png, draw1: png, loc1: { lat: 1, lng: 2 } },
+        [
+          { _id: "sign1", type: "signature" as const },
+          { _id: "draw1", type: "drawing" as const },
+          { _id: "loc1", type: "location" as const },
+        ]
+      )
+    ).toEqual({ draw1: png, loc1: { lat: 1, lng: 2 } });
+  });
+
   test("keeps text and file answers", () => {
     const files = [{ key: "a.pdf", originalName: "a.pdf" }];
     expect(

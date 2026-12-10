@@ -103,6 +103,9 @@ import {
 } from "./formResponseLocalDraft";
 import { useFormResponseDraft } from "./useFormResponseDraft";
 import MultiSelectField from "./MultiSelectField";
+import { FormImageAnswerField } from "./FormImageAnswer";
+import { FormLocationAnswerField } from "./FormLocationAnswer";
+import { isSpecialAnswerFilled } from "./formSpecialAnswer";
 import {
   dupValueFilled,
   freeDupChoiceHint,
@@ -287,6 +290,10 @@ const isFieldAnswered = (field: TAltFormField, value: any): boolean => {
       return !!value?.url?.trim();
     case "userSelect":
       return !!value?.userId;
+    case "signature":
+    case "drawing":
+    case "location":
+      return !!isSpecialAnswerFilled(field.type, value);
     default:
       if (Array.isArray(value)) return value.length > 0;
       return value !== undefined && value !== null && value !== "";
@@ -1303,6 +1310,14 @@ const AltFormRenderer = ({
             newErrors[field._id] = "링크를 입력해주세요.";
             continue;
           }
+        } else if (isSpecialAnswerFilled(field.type, value) === false) {
+          newErrors[field._id] =
+            field.type === "signature"
+              ? "서명해 주세요."
+              : field.type === "drawing"
+                ? "그림을 그려 저장해 주세요."
+                : "지도에서 위치를 골라 주세요.";
+          continue;
         } else if (Array.isArray(value) && value.length === 0) {
           newErrors[field._id] = "필수 항목입니다.";
           continue;
@@ -2242,24 +2257,48 @@ const AltFormRenderer = ({
         const maxStars = field.validation?.maxStars || 5;
         const currentRating = Number(value) || 0;
         return (
-          <div className={style.ratingContainer}>
-            {Array.from({ length: maxStars }, (_, i) => i + 1).map((star) => (
-              <button
-                key={star}
-                type="button"
-                className={`${style.ratingStar} ${
-                  star <= currentRating ? style.ratingStarActive : ""
-                }`}
-                onClick={() => !disabled && setValue(field._id, star)}
-                disabled={disabled}
-                title={`${star}점`}
-              >
-                ★
-              </button>
-            ))}
-            {currentRating > 0 && (
-              <span className={style.ratingValue}>{currentRating}점</span>
-            )}
+          <div className={style.ratingField}>
+            <div
+              className={`${style.ratingContainer} ${
+                disabled ? style.ratingContainerDisabled : ""
+              }`}
+              role="radiogroup"
+              aria-label={field.label || "별점"}
+            >
+              {Array.from({ length: maxStars }, (_, i) => i + 1).map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  role="radio"
+                  aria-checked={star === currentRating}
+                  aria-label={`${star}점`}
+                  className={`${style.ratingStar} ${
+                    star <= currentRating ? style.ratingStarActive : ""
+                  }`}
+                  onClick={() =>
+                    !disabled &&
+                    // 같은 별을 다시 누르면 비운다
+                    setValue(field._id, star === currentRating ? "" : star)
+                  }
+                  disabled={disabled}
+                  title={`${star}점`}
+                >
+                  <span aria-hidden>★</span>
+                </button>
+              ))}
+            </div>
+            <span
+              className={`${style.ratingValue} ${
+                currentRating > 0 ? style.ratingValueOn : ""
+              }`}
+              aria-live="polite"
+            >
+              {currentRating > 0
+                ? `${currentRating} / ${maxStars}`
+                : disabled
+                  ? "-"
+                  : "별을 눌러 고르세요"}
+            </span>
           </div>
         );
       }
@@ -2270,41 +2309,43 @@ const AltFormRenderer = ({
         const minLabel = field.validation?.minLabel || "";
         const maxLabel = field.validation?.maxLabel || "";
         const currentVal = value !== "" ? Number(value) : "";
+        const steps =
+          max >= min
+            ? Array.from({ length: max - min + 1 }, (_, i) => min + i)
+            : [];
 
         return (
           <div className={style.scaleContainer}>
-            <div className={style.scaleLabels}>
-              {minLabel && (
-                <span className={style.scaleMinLabel}>{minLabel}</span>
-              )}
-              <div className={style.scaleOptions}>
-                {Array.from(
-                  { length: max - min + 1 },
-                  (_, i) => min + i
-                ).map((n) => (
-                  <label key={n} className={style.scaleOption}>
-                    <input
-                      type="radio"
-                      name={`scale-${field._id}`}
-                      value={n}
-                      checked={currentVal === n}
-                      onChange={() => setValue(field._id, n)}
-                      disabled={disabled}
-                    />
-                    <span
-                      className={`${style.scaleNum} ${
-                        currentVal === n ? style.scaleNumActive : ""
-                      }`}
-                    >
-                      {n}
-                    </span>
-                  </label>
-                ))}
-              </div>
-              {maxLabel && (
-                <span className={style.scaleMaxLabel}>{maxLabel}</span>
-              )}
+            <div
+              className={style.scaleOptions}
+              role="radiogroup"
+              aria-label={field.label || "척도"}
+            >
+              {steps.map((n) => (
+                <label
+                  key={n}
+                  className={`${style.scaleOption} ${
+                    currentVal === n ? style.scaleOptionActive : ""
+                  } ${disabled ? style.scaleOptionDisabled : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name={`scale-${field._id}`}
+                    value={n}
+                    checked={currentVal === n}
+                    onChange={() => setValue(field._id, n)}
+                    disabled={disabled}
+                  />
+                  <span className={style.scaleNum}>{n}</span>
+                </label>
+              ))}
             </div>
+            {(minLabel || maxLabel) && (
+              <div className={style.scaleLabels}>
+                <span className={style.scaleMinLabel}>{minLabel}</span>
+                <span className={style.scaleMaxLabel}>{maxLabel}</span>
+              </div>
+            )}
           </div>
         );
       }
@@ -2313,25 +2354,45 @@ const AltFormRenderer = ({
         const maxCount = field.validation?.maxCount || 0;
         const currentCount = counterCounts[field._id] || 0;
         const isFull = maxCount > 0 && currentCount >= maxCount;
+        const ratio = maxCount
+          ? Math.min(100, (currentCount / maxCount) * 100)
+          : 0;
         return (
-          <div className={style.counterDisplay}>
-            <div className={style.counterBar}>
-              <div
-                className={style.counterFill}
-                style={{
-                  width: maxCount
-                    ? `${Math.min(100, (currentCount / maxCount) * 100)}%`
-                    : "0%",
-                }}
-              />
-            </div>
-            <div className={style.counterText}>
-              모집 현황: {currentCount}
-              {maxCount > 0 ? ` / ${maxCount}명` : "명"}
-              {isFull && (
+          <div
+            className={`${style.counterDisplay} ${
+              isFull ? style.counterDisplayFull : ""
+            }`}
+          >
+            <div className={style.counterHead}>
+              <span className={style.counterNumber}>
+                {currentCount}
+                <span className={style.counterUnit}>
+                  {maxCount > 0 ? ` / ${maxCount}명` : "명"}
+                </span>
+              </span>
+              {isFull ? (
                 <span className={style.counterClosedBadge}>마감</span>
-              )}
+              ) : maxCount > 0 ? (
+                <span className={style.counterRemain}>
+                  남은 자리 {maxCount - currentCount}
+                </span>
+              ) : null}
             </div>
+            {maxCount > 0 && (
+              <div
+                className={style.counterBar}
+                role="progressbar"
+                aria-label="모집 현황"
+                aria-valuemin={0}
+                aria-valuemax={maxCount}
+                aria-valuenow={Math.min(currentCount, maxCount)}
+              >
+                <div
+                  className={style.counterFill}
+                  style={{ width: `${ratio}%` }}
+                />
+              </div>
+            )}
           </div>
         );
       }
@@ -2960,6 +3021,26 @@ const AltFormRenderer = ({
           </div>
         );
       }
+
+      case "signature":
+      case "drawing":
+        return (
+          <FormImageAnswerField
+            mode={field.type}
+            value={value}
+            disabled={disabled}
+            onChange={(next) => setValue(field._id, next)}
+          />
+        );
+
+      case "location":
+        return (
+          <FormLocationAnswerField
+            value={value}
+            disabled={disabled}
+            onChange={(next) => setValue(field._id, next)}
+          />
+        );
 
       case "link": {
         const linkData =

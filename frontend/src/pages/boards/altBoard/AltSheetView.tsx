@@ -58,6 +58,9 @@ import FieldAssessmentInline, {
 import useRegisterAlterAssessmentGrade from "hooks/useRegisterAlterAssessmentGrade";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import FilePreviewModal from "./FilePreviewModal";
+import { FormImageAnswerView } from "./FormImageAnswer";
+import { FormLocationAnswerView } from "./FormLocationAnswer";
+import { formatSpecialAnswer, isFormImageAnswer } from "./formSpecialAnswer";
 import FormFileAnswerList from "./FormFileAnswerList";
 import { TFormFileRef } from "./formFilePreview";
 import { buildSheetChatSnapshot } from "utils/alterChatSnapshot";
@@ -169,6 +172,9 @@ const SHEET_NON_EDITABLE_FIELD_TYPES = new Set([
   "circulation",
   "content",
   "aiChat",
+  "signature",
+  "drawing",
+  "location",
 ]);
 
 const readStoredViewMode = (formId: string): TSheetViewMode | null => {
@@ -743,6 +749,9 @@ const AltSheetView = ({
     if (field?.type === "rating") {
       return value ? `${"★".repeat(Number(value))}` : "";
     }
+
+    const special = formatSpecialAnswer(field?.type, value);
+    if (special !== null) return special;
 
     if (field?.type === "date" && value) {
       const d = new Date(value + "T00:00:00");
@@ -2110,6 +2119,14 @@ const AltSheetView = ({
       );
     }
 
+    if (field.type === "signature" || field.type === "drawing") {
+      return <FormImageAnswerView mode={field.type} value={value} />;
+    }
+
+    if (field.type === "location") {
+      return <FormLocationAnswerView value={value} />;
+    }
+
     if (field.type === "link" && typeof value === "object" && value?.url) {
       return (
         <a
@@ -2173,7 +2190,21 @@ const AltSheetView = ({
     }
 
     if (field.type === "rating") {
-      return <span style={{ fontSize: "18px" }}>{"★".repeat(Number(value))}</span>;
+      const max = field.validation?.maxStars || 5;
+      const n = Math.max(0, Math.min(max, Number(value) || 0));
+      return (
+        <span className={style.ratingReadonly} aria-label={`${n} / ${max}점`}>
+          <span className={style.ratingStarActive} aria-hidden>
+            {"★".repeat(n)}
+          </span>
+          <span className={style.ratingReadonlyEmpty} aria-hidden>
+            {"★".repeat(max - n)}
+          </span>
+          <span className={style.ratingValue}>
+            {n} / {max}
+          </span>
+        </span>
+      );
     }
 
     return formatCellValue(value, field);
@@ -3367,6 +3398,41 @@ const AltSheetView = ({
                           </span>
                           );
                         })}
+                      </td>
+                    );
+                  }
+
+                  // 서명·손그림: 작은 그림, 위치: 지도 링크
+                  if (
+                    field.type === "signature" ||
+                    field.type === "drawing"
+                  ) {
+                    // 행마다 이미지 주소를 받지 않게, 표에서는 이름만 두고 눌러서 본다
+                    const image = row.data[field._id];
+                    const summary = formatSpecialAnswer(field.type, image);
+                    return (
+                      <td key={field._id}>
+                        {isFormImageAnswer(image) ? (
+                          <button
+                            type="button"
+                            className={style.sheetImageAnswerBtn}
+                            onClick={() => setPreviewFile(image)}
+                          >
+                            {summary}
+                          </button>
+                        ) : (
+                          ""
+                        )}
+                      </td>
+                    );
+                  }
+                  if (field.type === "location") {
+                    return (
+                      <td key={field._id}>
+                        <FormLocationAnswerView
+                          value={row.data[field._id]}
+                          compact
+                        />
                       </td>
                     );
                   }

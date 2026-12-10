@@ -36,7 +36,24 @@ export type TAltFormFieldType =
   | "link"
   | "content"
   | "docResponse"
-  | "aiChat";
+  | "aiChat"
+  | "signature"
+  | "drawing"
+  | "location";
+
+/** signature / drawing 응답값: 양식 첨부로 올린 PNG 한 장 */
+export type TFormImageAnswer = TFormFileAttachment & {
+  /** signature: 서명한 시각 (ISO) */
+  signedAt?: string;
+};
+
+/** location 응답값: 지도에서 고른 한 지점 */
+export type TFormLocationAnswer = {
+  lat: number;
+  lng: number;
+  /** 응답자가 적은 장소 이름 (선택) */
+  label?: string;
+};
 
 export type TAltFormFieldPermission = "respondent" | "owner";
 
