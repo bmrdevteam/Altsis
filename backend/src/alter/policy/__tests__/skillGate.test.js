@@ -49,6 +49,21 @@ describe("skill gate", () => {
     expect(allowed.decision).toBe("allow");
   });
 
+  test("a role refusal names who may use the feature, with the right particle", () => {
+    const teacher = actorFromAlterCtx({ user: { auth: "member" }, registration: { role: "teacher" } });
+    const refuse = (capability) =>
+      evaluateSkillAccess({ actor: teacher, flags: {}, capability, phase: "execute" });
+    const form = refuse(getCapability("form-draft"));
+    expect(form.reasonCode).toBe("ROLE_DENIED");
+    expect(form.userMessage).toMatch(/[은는] 학원 소유자·관리자·매니저만 사용할 수 있습니다\.$/);
+    expect(form.userMessage).not.toContain("허용된 역할");
+    // 받침이 없는 이름에는 "는", 있는 이름에는 "은"을 쓴다.
+    const noBatchim = refuse({ id: "x", title: "평가", kind: "read", requiredRoles: ["owner"] });
+    expect(noBatchim.userMessage).toBe("평가는 학원 소유자만 사용할 수 있습니다.");
+    const withBatchim = refuse({ id: "y", title: "양식", kind: "read", requiredRoles: ["admin", "manager"] });
+    expect(withBatchim.userMessage).toBe("양식은 관리자·매니저만 사용할 수 있습니다.");
+  });
+
   test("a student is denied new and draft skills and still allowed the screen tool", () => {
     const student = actorFromAlterCtx({
       user: { auth: "student" },

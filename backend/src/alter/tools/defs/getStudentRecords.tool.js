@@ -39,6 +39,10 @@ export default defineTool({
     const schoolId = ctx.school?._id;
     const seasonId = String(ctx.seasonId || ctx.season?._id || "");
     if (!ctx.academyId || !schoolId || !seasonId || !ctx.user?._id) return empty("볼 수 있는 학생 기록 없음");
+    // 이름 없이 부르면 "그 이름의 학생이 없다"가 아니라 이름이 빠졌다고 알려 다시 부르게 한다.
+    if (!String(rawArgs.student || "").trim()) {
+      return empty("학생 이름이 필요합니다. student에 이름을 넣어 다시 부르세요.");
+    }
     try {
       const load = ctx.loadStudentRecords || loadStudentRecords;
       const found = await load({

@@ -25,6 +25,25 @@ const batchim = (label) => {
   return (last - 0xac00) % 28 === 0 ? "가" : "이";
 };
 
+/** 주제 조사: 받침이 있으면 "은", 없으면 "는" (양식은, 평가는). */
+const topicParticle = (label) => (batchim(label) === "가" ? "는" : "은");
+
+const ROLE_LABEL = {
+  owner: "학원 소유자",
+  admin: "관리자",
+  manager: "매니저",
+  teacher: "선생님",
+  student: "학생",
+};
+
+/** 누가 쓸 수 있는지 적는다. "허용된 역할만"으로는 누구에게 부탁할지 알 수 없다. */
+const roleMessage = (meta) => {
+  const title = meta.title || "이 기능";
+  const who = meta.requiredRoles.map((role) => ROLE_LABEL[role]).filter(Boolean);
+  if (!who.length) return `${title}${topicParticle(title)} 이 계정으로 사용할 수 없습니다.`;
+  return `${title}${topicParticle(title)} ${who.join("·")}만 사용할 수 있습니다.`;
+};
+
 const flagLabel = (flags) => {
   const names = (flags || []).map((flag) => FLAG_LABEL[flag] || "이 기능");
   if (names.length <= 1) return names[0] || "이 기능";
@@ -150,8 +169,7 @@ export const evaluateSkillAccess = ({
     }
   }
   if (meta.requiredRoles.length && !meta.requiredRoles.includes(actor?.role)) {
-    const title = meta.title || "이 기능";
-    return deny("ROLE_DENIED", `${title}은 허용된 역할만 사용할 수 있습니다.`, "none");
+    return deny("ROLE_DENIED", roleMessage(meta), "none");
   }
   const chipId = String(chip?.id || "");
   if (chipId && !OPEN_CHIPS.has(chipId)) {

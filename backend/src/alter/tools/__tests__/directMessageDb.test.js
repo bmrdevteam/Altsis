@@ -69,15 +69,22 @@ describe("send_direct_message", () => {
     expect(out.pin).toBe(String(kim._id));
   });
 
-  it("여럿이 맞으면 후보를 글로 돌려주고, 다른 학기 사람과 본인은 찾지 않는다", async () => {
+  it("여럿이 맞으면 후보를 글로 돌려주고, 다른 학기 사람은 찾지 않는다", async () => {
     const many = await tool().propose(ctxFor("김에게 메시지 보내 줘"), { to: "김", message: "x" });
     expect(many.error).toBe("AMBIGUOUS");
     expect(many.summary).toContain("dmStu1");
     expect(many.summary).toContain("dmStu2");
     const other = await tool().propose(ctxFor("다른학기학생에게 메시지 보내 줘"), { to: "다른학기학생", message: "x" });
     expect(other.error).toBe("NOT_FOUND");
-    const self = await tool().propose(ctxFor("dmTeach에게 메시지 보내 줘"), { to: "dmTeach", message: "x" });
-    expect(self.error).toBe("NOT_FOUND");
+  });
+
+  it("본인에게 보내려 하면 못 찾았다고 하지 않고 본인에게는 보낼 수 없다고 답한다", async () => {
+    for (const to of ["dmTeach", "보내는교사"]) {
+      const self = await tool().propose(ctxFor(`${to}에게 메시지 보내 줘`), { to, message: "x" });
+      expect(self.error).toBe("INVALID_INPUT");
+      expect(self.summary).toBe("본인에게는 1:1 메시지를 보낼 수 없습니다.");
+      expect(self.pin).toBeUndefined();
+    }
   });
 
   it("받는 사람을 사용자가 직접 적고 보내 달라고 했을 때만 카드를 만든다", () => {

@@ -42,6 +42,11 @@ export const askedToSend = (userMessage, to) => {
   return text.length <= who.length + 6;
 };
 
+const isSelf = (user, to) => {
+  const who = String(to || "").trim();
+  return !!who && (who === user?.userId || who === user?.userName);
+};
+
 const sendDirectMessage = defineTool({
   name: "send_direct_message",
   label: "1:1 메시지 보내기",
@@ -86,6 +91,10 @@ const sendDirectMessage = defineTool({
     });
     if (!found.match) {
       if (!found.candidates.length) {
+        // 본인은 받는 사람 목록에서 빠진다. 못 찾았다고 하면 이름을 틀린 줄 알게 된다.
+        if (isSelf(ctx.user, data.to)) {
+          return { error: "INVALID_INPUT", summary: "본인에게는 1:1 메시지를 보낼 수 없습니다." };
+        }
         return { error: "NOT_FOUND", summary: `이번 학기에 등록된 사람 중 「${data.to}」을(를) 찾지 못했습니다.` };
       }
       // 오류 결과는 summary만 모델에 간다. 후보는 글로 넣는다.

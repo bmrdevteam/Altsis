@@ -193,6 +193,14 @@ describe("get_student_records 범위", () => {
     expect(JSON.stringify(far)).not.toContain("먼학교활동");
   });
 
+  it("이름 없이 부르면 없는 학생이라 하지 않고 이름이 필요하다고 알린다", async () => {
+    for (const args of [{}, { student: "" }, { student: "   " }, { grade: "1" }]) {
+      const result = await run(ctxFor(teacherA), args);
+      expect(result.summary).toBe("학생 이름이 필요합니다. student에 이름을 넣어 다시 부르세요.");
+      expect(result.items).toEqual([]);
+    }
+  });
+
   it("긴 기록은 최근 것부터 줄이고 줄였다고 알린다", async () => {
     const result = await run(ctxFor(teacherA), { student: "긴기록" });
     expect(JSON.stringify(result).length).toBeLessThan(8000);
