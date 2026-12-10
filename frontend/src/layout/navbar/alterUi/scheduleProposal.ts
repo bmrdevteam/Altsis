@@ -34,3 +34,20 @@ export const scheduleProposalState = (value: unknown) => {
 /** 저장 요청 본문. id가 있으면 제안 내용을 보내지 않는다. */
 export const scheduleConfirmBody = (season: string | undefined, proposal: TScheduleProposal) =>
   proposal.id ? { season, proposalId: proposal.id } : { season, proposal };
+
+/**
+ * 카드에 쓰는 문구. 삭제 제안은 어느 예약인지 제목으로 보여 주고(예전 대화의 카드에는 제목이 없다),
+ * 누르는 버튼과 끝난 뒤의 안내도 "삭제"로 적는다.
+ */
+export const scheduleCardText = (proposal: TScheduleProposal) => {
+  if (proposal.action !== "delete") {
+    return { heading: proposal.title || "예약", line: "", confirm: "저장", done: "저장했습니다." };
+  }
+  const title = String(proposal.title || "").trim();
+  return {
+    heading: "예약 삭제",
+    line: title ? `「${title}」 예약을 삭제합니다.` : "이 예약을 삭제합니다.",
+    confirm: "삭제",
+    done: "삭제했습니다.",
+  };
+};

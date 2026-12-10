@@ -60,10 +60,27 @@ export default defineTool({
       if (!scheduleId) {
         return { summary: "예약 id 없음", saved: false, error: "scheduleId가 필요합니다." };
       }
+      // 본인 예약일 때만 카드를 만든다. 카드에 제목을 실어 어느 예약인지 보이게 한다.
+      const find =
+        ctx.deps?.findSchedule ||
+        (await import("../../../services/alterScheduleService.js")).findScheduleForTool;
+      const found = await find(ctx, scheduleId);
+      if (!found) {
+        return {
+          summary: "그 id의 예약이 없습니다. action list로 예약 목록을 다시 확인하세요.",
+          saved: false,
+          error: "NOT_FOUND",
+        };
+      }
       return {
-        summary: "삭제 제안입니다. 저장은 사용자가 합니다.",
+        summary: `「${found.title}」 예약의 삭제 제안입니다. 삭제는 사용자가 카드에서 합니다.`,
         saved: false,
-        proposal: { saved: false, action: "delete", scheduleId },
+        proposal: {
+          saved: false,
+          action: "delete",
+          scheduleId: found.scheduleId,
+          title: found.title,
+        },
       };
     }
     if (action !== "propose_create") {

@@ -90,6 +90,7 @@ import {
 } from "./alterUi/customSkillPick";
 import {
   TScheduleProposal,
+  scheduleCardText,
   scheduleConfirmBody,
   scheduleProposalState,
 } from "./alterUi/scheduleProposal";
@@ -3959,9 +3960,7 @@ const AlterPanel = ({ onClose }: Props) => {
             !msg.scheduleDismissed ? (
               <div className={style.scheduleCard}>
                 <div className={style.scheduleCardTitle}>
-                  {msg.scheduleProposal.action === "delete"
-                    ? "예약 삭제"
-                    : msg.scheduleProposal.title || "예약"}
+                  {scheduleCardText(msg.scheduleProposal).heading}
                 </div>
                 {msg.scheduleProposal.action === "create" ? (
                   <>
@@ -3973,10 +3972,10 @@ const AlterPanel = ({ onClose }: Props) => {
                     </div>
                   </>
                 ) : (
-                  <div>이 예약을 삭제합니다.</div>
+                  <div>{scheduleCardText(msg.scheduleProposal).line}</div>
                 )}
                 {msg.scheduleSaved ? (
-                  <div>저장했습니다.</div>
+                  <div>{scheduleCardText(msg.scheduleProposal).done}</div>
                 ) : (
                   <div className={style.scheduleCardActions}>
                     <button
@@ -3985,7 +3984,7 @@ const AlterPanel = ({ onClose }: Props) => {
                         void confirmSchedule(msg.id, msg.scheduleProposal!)
                       }
                     >
-                      저장
+                      {scheduleCardText(msg.scheduleProposal).confirm}
                     </button>
                     <button
                       type="button"

@@ -518,6 +518,9 @@ export const normalizeScheduleProposal = (value) => {
   const out = { id, status: "pending", action: value.action };
   if (value.action === "delete") {
     out.scheduleId = clip(value.scheduleId, 40) || "";
+    // 카드가 어느 예약인지 보여 주는 제목. 예전 대화의 제안에는 없다.
+    const title = clip(value.title, 200);
+    if (title) out.title = title;
     return out;
   }
   out.title = clip(value.title, 200) || "";

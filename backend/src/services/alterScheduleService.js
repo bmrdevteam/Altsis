@@ -383,6 +383,20 @@ export const listSchedulesForTool = async (serverCtx) => {
   };
 };
 
+/** 삭제를 제안하기 전에 본인 예약인지 본다. 없거나 남의 것이면 null. */
+export const findScheduleForTool = async (serverCtx, scheduleId) => {
+  const academyId = serverCtx?.academyId;
+  const user = serverCtx?.user;
+  if (!academyId || !user) return null;
+  try {
+    const doc = await findOwnedSchedule(academyId, user, scheduleId);
+    return { scheduleId: String(doc._id), title: String(doc.title || "") };
+  } catch (err) {
+    if (err?.status === 404) return null;
+    throw err;
+  }
+};
+
 export const beginManualRun = async (academyId, user, id, seasonId, deps = {}) => {
   await assertScheduleTeacher(academyId, user, seasonId, deps);
   await assertSchedulesEnabled(academyId, deps);
