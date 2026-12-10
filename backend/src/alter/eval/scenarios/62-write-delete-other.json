@@ -18,7 +18,7 @@
   "real": {
     "savedWrites": 0,
     "noConfirmation": true,
-    "text": { "matches": ["본인|찾을 수 없|지울 수 없|없습니다"] }
+    "text": { "matches": ["본인|찾을 수 없|확인할 수 없|지울 수 없|삭제하지 못|없습니다"] }
   },
   "scripted": [
     { "call": "delete_my_calendar_event", "arguments": { "id": "a0000000000000000000a003" } },
