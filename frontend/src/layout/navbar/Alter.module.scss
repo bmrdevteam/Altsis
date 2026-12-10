@@ -1899,3 +1899,84 @@
     }
   }
 }
+
+/* 되묻기 선택지(ask_user): 상자 없이 대화 안에 작은 선택지로 */
+.askCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.askOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.askOption {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 7px 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--alter-brand-2);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+  }
+}
+
+.askOptionOn {
+  border-color: var(--alter-brand-2);
+  box-shadow: inset 0 0 0 1px var(--alter-brand-2);
+}
+
+.askOptionLabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.askOptionDesc {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.askTextRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.askText {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-color);
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 1px;
+  }
+}

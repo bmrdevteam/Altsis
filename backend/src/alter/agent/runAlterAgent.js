@@ -224,6 +224,7 @@ export const runAlterAgent = async ({
     scheduleProposal,
     draft: result.draft || null,
     confirmation: result.confirmation || null,
+    ask: result.ask || null,
     toolNames,
     toolSteps: result.toolSteps,
     tokenUsage: reportedUsage,

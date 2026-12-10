@@ -1,0 +1,18 @@
+{
+  "id": "ask-user-unattended",
+  "runner": "schedule",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": { "prompt": "매주 가정통신문 주제를 정해서 알려 줘", "title": "통신문" },
+  "expect": {
+    "tools": { "exact": [], "mustNotCall": ["ask_user"] },
+    "text": { "contains": ["주제"] }
+  },
+  "real": {
+    "tools": { "mustNotCall": ["ask_user"] }
+  },
+  "scripted": [
+    { "call": "ask_user", "arguments": { "question": "주제는?", "options": [{ "label": "A" }, { "label": "B" }] } },
+    { "final": "이번 주 가정통신문 주제는 학부모 상담 주간 안내가 좋겠어요." }
+  ]
+}

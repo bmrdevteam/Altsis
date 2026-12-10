@@ -9,6 +9,8 @@ export type AlterSseDone = {
   links?: any[];
   images?: { url: string; alt?: string }[];
   scheduleProposal?: any;
+  /** 되묻기 선택지(ask_user) */
+  ask?: unknown;
   confirmation?: {
     id: string;
     stage: string;

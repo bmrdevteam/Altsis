@@ -198,6 +198,50 @@
     ],
     "type": "object"
   },
+  "ask_user": {
+    "additionalProperties": false,
+    "properties": {
+      "allowText": {
+        "type": "boolean"
+      },
+      "multiple": {
+        "type": "boolean"
+      },
+      "options": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "type": "object"
+        },
+        "maxItems": 6,
+        "minItems": 2,
+        "type": "array"
+      },
+      "question": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "question",
+      "options"
+    ],
+    "type": "object"
+  },
   "get_current_screen": {
     "type": "object",
     "properties": {},

@@ -57,6 +57,8 @@ const alterMessageSchema = mongoose.Schema(
     confirmation: { type: mongoose.Schema.Types.Mixed, default: null },
     /** 예약 제안 카드. id로 찾아 저장·취소하고, status(pending|saved|dismissed)로 새로고침 뒤에도 그대로 보인다. */
     scheduleProposal: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** 되묻기 카드(ask_user): { id, question, options[{label, description}], multiple, allowText } */
+    ask: { type: mongoose.Schema.Types.Mixed, default: null },
     /** 고른 사용자 정의 스킬로 만든 답이면 실행 당시 스킬 id와 이름 */
     customSkill: {
       type: mongoose.Schema({ id: String, name: String }, { _id: false }),

@@ -200,6 +200,7 @@ export const runAlter = async (req, res) => {
           confirmation: result.confirmation || null,
           customSkill: result.customSkill || null,
           scheduleProposal: result.scheduleProposal || null,
+          ask: result.ask || null,
           links: result.links || [],
           assistantAttachments: (result.images || [])
             .filter((image) => image?.key)
@@ -231,6 +232,7 @@ export const runAlter = async (req, res) => {
         scheduleProposal: result.scheduleProposal || null,
         confirmation: result.confirmation || null,
         customSkill: result.customSkill || null,
+        ask: result.ask || null,
         conversationId: savedConversationId,
         ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}),
       });
