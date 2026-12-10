@@ -130,7 +130,7 @@ export const findEditableActivities = async (ctx, target) => {
   const boards = await Board(ctx.academyId).find({ _id: { $in: [...new Set(forms.map((f) => String(f.board)))] } });
   const byId = new Map(boards.map((b) => [String(b._id), b]));
   const boardPattern = boardPart ? titlePattern(boardPart) : null;
-  return forms
+  const rows = forms
     .map((form) => ({ form, board: byId.get(String(form.board)) }))
     .filter(({ form, board }) => board && canModifyForm(form, board, ctx.user))
     .filter(({ board }) => !boardPattern || boardPattern.test(boardName(board)))
@@ -138,9 +138,19 @@ export const findEditableActivities = async (ctx, target) => {
       kind: "activity",
       id: String(form._id),
       label: `「${form.title}」(${boardName(board)})`,
+      // 선택지로 보여 줄 때의 답. "보드/활동"이면 이 함수가 다시 그대로 찾는다.
+      pick: `${boardName(board)}/${form.title}`.slice(0, 60),
+      state: form.isDraft ? "비공개" : "공개",
       form,
       board,
     }));
+  // "성경 통독"이 "성경 통독 2반"에도 들어 있으므로, 제목이 똑같은 활동이 하나면 그것을 고른다.
+  if (rows.length > 1) {
+    const want = activityPart.replace(/\s+/g, "");
+    const exact = rows.filter(({ form }) => String(form.title || "").replace(/\s+/g, "") === want);
+    if (exact.length === 1) return exact;
+  }
+  return rows;
 };
 
 const loadSeason = async (ctx) => {
