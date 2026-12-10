@@ -5,11 +5,12 @@
  */
 import { logger } from "../log/logger.js";
 import _ from "lodash";
-import { User, Registration, Season, Academy } from "../models/index.js";
+import { User, Registration, Season } from "../models/index.js";
 import {
   FIELD_INVALID,
   FIELD_REQUIRED,
   REGISTRATION_IN_USE,
+  USER_INACTIVATED,
   __NOT_FOUND,
 } from "../messages/index.js";
 import { Types } from "mongoose";
@@ -17,7 +18,10 @@ import { Types } from "mongoose";
 import { RegistrationService } from "../services/registrations.js";
 import { SeasonService } from "../services/seasons.js";
 import { UserService } from "../services/users.js";
-import { assertAltSeats, sendPlanError } from "../services/entitlement.js";
+import {
+  annotateRegistrationsUserActive,
+  listInactiveUserIds,
+} from "../services/userActivation.js";
 
 /**
  * @memberof APIs.RegistrationAPI
@@ -114,14 +118,9 @@ export const create = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("user") });
     }
 
-    if (season.isActivated) {
-      try {
-        const academy = await Academy.findOne({ academyId });
-        await assertAltSeats(academyId, academy, { addUserIds: [user._id] });
-      } catch (quotaErr) {
-        if (sendPlanError(res, quotaErr)) return;
-        throw quotaErr;
-      }
+    // 비활성 계정(졸업·퇴직)은 새 학기에 등록하지 않는다. ALT 한도는 계정 수로 따지므로 여기서 보지 않는다.
+    if (user.isActive === false) {
+      return res.status(409).send({ message: USER_INACTIVATED });
     }
 
     const teacher = {};
@@ -160,7 +159,6 @@ export const create = async (req, res) => {
 
     return res.status(200).send({ registration });
   } catch (err) {
-    if (sendPlanError(res, err)) return;
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
   }
@@ -208,23 +206,17 @@ export const copyFromSeason = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("toSeason") });
     }
 
-    const registrationsCopied = await Registration(req.user.academyId).find({
+    const sourceRegistrations = await Registration(req.user.academyId).find({
       season: req.body.fromSeason,
     });
-
-    if (season.isActivated && registrationsCopied.length > 0) {
-      try {
-        const academy = await Academy.findOne({
-          academyId: req.user.academyId,
-        });
-        await assertAltSeats(req.user.academyId, academy, {
-          addUserIds: registrationsCopied.map((reg) => reg.user),
-        });
-      } catch (quotaErr) {
-        if (sendPlanError(res, quotaErr)) return;
-        throw quotaErr;
-      }
-    }
+    // 비활성 계정(졸업·퇴직)은 다음 학기로 복사하지 않는다.
+    const inactiveUserIds = await listInactiveUserIds(
+      req.user.academyId,
+      sourceRegistrations.map((reg) => reg.user)
+    );
+    const registrationsCopied = sourceRegistrations.filter(
+      (reg) => !inactiveUserIds.has(String(reg.user))
+    );
 
     const registerationPasted = await Registration(
       req.user.academyId
@@ -252,7 +244,6 @@ export const copyFromSeason = async (req, res) => {
     );
     return res.status(200).send({ registerations: registerationPasted });
   } catch (err) {
-    if (sendPlanError(res, err)) return;
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
   }
@@ -311,8 +302,9 @@ export const find = async (req, res) => {
       return res.status(200).send({ registration });
     }
 
-    const registrations = await Registration(req.user.academyId).find(
-      req.query
+    const registrations = await annotateRegistrationsUserActive(
+      req.user.academyId,
+      await Registration(req.user.academyId).find(req.query)
     );
     return res.status(200).send({ registrations });
   } catch (err) {

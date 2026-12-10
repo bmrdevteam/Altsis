@@ -88,6 +88,16 @@ export const ACADEMY_INACTIVATED = "ACADEMY_INACTIVATED";
 /**
  * @tag 401 Unauthorized
  *
+ * @alias USER_INACTIVATED
+ * @description 비활성화된 사용자 계정 (졸업·퇴직 등)
+ *
+ * @memberof APIs._MESSAGE
+ */
+export const USER_INACTIVATED = "USER_INACTIVATED";
+
+/**
+ * @tag 401 Unauthorized
+ *
  * @alias PASSWORD_INCORRECT
  * @description 비밀번호 틀림
  *
@@ -154,10 +164,10 @@ export const PLAN_CTRL_REQUIRED = "PLAN_CTRL_REQUIRED";
 
 /**
  * @tag 403 Forbidden
- * @alias SEASON_SEAT_LIMIT
- * @description ALT 활성 학기 좌석 한도 초과
+ * @alias ACTIVE_USER_LIMIT
+ * @description ALT 활성 사용자 한도 초과
  */
-export const SEASON_SEAT_LIMIT = "SEASON_SEAT_LIMIT";
+export const ACTIVE_USER_LIMIT = "ACTIVE_USER_LIMIT";
 
 /**
  * @tag 403 Forbidden

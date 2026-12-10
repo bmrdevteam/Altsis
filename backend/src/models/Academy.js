@@ -38,9 +38,11 @@ import { installAcademySecretHooks } from "./academySecrets.js";
  * @prop {boolean} sitePublished=false - 공개 웹사이트 외부 게시 여부 (admin)
  * @prop {boolean} emailNotifyEnabled=false - 이메일 알림 기능 허용 (owner)
  * @prop {Object} [emailSmtp] - 아카데미 SMTP; API에서 비밀번호를 조회할 수 없다
+ * @prop {"platform"|"academy"} [emailSmtpSource] - 메일 발송 서버. 없으면 자체 SMTP가 있으면 academy, 아니면 platform
  * @prop {Object} [emailNotifyTypes] - 메일로 보낼 알림 유형 (admin 화이트리스트)
  * @prop {string} aiApiKey - AI API 키; API를 통해 조회할 수 없다
  * @prop {string} aiProvider="gemini" - AI 제공자; openai | anthropic | gemini(테스트용)
+ * @prop {"platform"|"academy"} [aiKeySource] - AI 키 출처. 없으면 자체 키가 있으면 academy, 아니면 platform
  * @prop {Object} [aiUsageLimits] - 사용자별 AI 일일 Alt 한도 (1 Alt = 10,000 토큰)
  * @prop {Object} [plans] - ALT/SHIFT/CTRL 플랜 한도
  *
@@ -48,7 +50,7 @@ import { installAcademySecretHooks } from "./academySecrets.js";
 const academyPlanAltSchema = mongoose.Schema(
   {
     enabled: { type: Boolean, default: true },
-    /** null = 미강제. 1명 단위 */
+    /** 활성 사용자 계정 한도. null = 미강제. 1명 단위 (필드명은 하위 호환으로 유지) */
     seasonSeatLimit: { type: Number, default: null },
     /** 100명당 요금(원). 기본 30,000 */
     unitPrice: { type: Number, default: 30_000 },
@@ -187,6 +189,10 @@ const academySchema = mongoose.Schema(
       type: emailSmtpSchema,
       select: false,
     },
+    emailSmtpSource: {
+      type: String,
+      enum: ["platform", "academy"],
+    },
     emailNotifyTypes: {
       type: emailNotifyTypesSchema,
       default: () => ({
@@ -207,6 +213,10 @@ const academySchema = mongoose.Schema(
       default: "gemini",
     },
     aiModel: { type: String, default: "gemini-3.6-flash" },
+    aiKeySource: {
+      type: String,
+      enum: ["platform", "academy"],
+    },
     aiUsageLimits: {
       type: aiUsageLimitsSchema,
       default: () => ({ enabled: false, dailyUserAlts: 0 }),

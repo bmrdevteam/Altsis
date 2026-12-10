@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { selectableUsers } from "components/userActivation/userActivation";
 import _ from "lodash";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
@@ -156,7 +157,17 @@ const BoardManagePopup = ({
         : currentRegistration?.season || currentSeason?._id;
 
     const applyCandidateList = (list: any[]) => {
-      setRegistrationList(list);
+      // 초대 후보에서 비활성(졸업·퇴직) 계정은 숨긴다.
+      // 이미 멤버·작성자인 사람은 남겨 체크를 해제할 수 있게 한다.
+      setRegistrationList(
+        selectableUsers(
+          list,
+          (entry: any) => entry.userId,
+          [...initialMembers.users, ...initialWriters.users].map(
+            (member) => member.userId
+          )
+        )
+      );
 
       // altBoardRole에서 멤버 자동 복원 (기존 보드 마이그레이션)
       if (board.altBoardRole && initialMembers.users.length === 0) {
@@ -215,6 +226,7 @@ const BoardManagePopup = ({
               user: u._id,
               userId: u.userId,
               userName: u.userName,
+              isActive: u.isActive,
               role: isSchoolManager(u, currentSchool?._id)
                 ? "manager"
                 : undefined,

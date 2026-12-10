@@ -36,18 +36,13 @@ type Props = {
   readOnly?: boolean;
 };
 
-type SeasonWarning = {
-  schoolName: string;
-  seasons: Array<{ year?: string; term?: string }>;
-};
-
 const SUCCESS_MESSAGE = "저장되었습니다.";
 
 const PLAN_HINTS = {
-  ALT: "활성 학기 좌석 과금을 적용할지 정합니다. 켜면 좌석 한도를 넘은 신규 등록이 막힙니다. 끄면 한도를 넣어도 등록은 막지 않습니다. 채팅·보드·AI 기능과는 무관합니다.",
+  ALT: "활성 사용자 계정 수로 과금합니다. 켜면 한도를 넘는 계정 생성·재활성화가 막힙니다. 졸업·퇴직한 사용자는 사용자 관리에서 비활성화하면 수에서 빠집니다. 끄면 한도를 넣어도 막지 않습니다. 채팅·보드·AI 기능과는 무관합니다.",
   SHIFT:
     "보드·채팅·공개 웹사이트 모듈입니다. 끄면 이 세 기능이 막힙니다. 기록·프로필 같은 파일은 계속 올릴 수 있지만, 용량 한도가 있으면 그 한도는 그대로 적용됩니다. 켠다고 보드/채팅/사이트가 자동으로 켜지지는 않고, 각 탭에서 따로 켭니다.",
-  CTRL: "Alter(AI) 모듈입니다. 끄면 AI가 막힙니다. 켜면 AI가 열리고, 키·모델은 관리자가 등록합니다. 월 Alt 한도는 켠 뒤 이번 달에만 강제됩니다. 1 Alt = 10,000 토큰입니다. 꺼도 기존 데이터는 지우지 않습니다.",
+  CTRL: "Alter(AI) 모듈입니다. 끄면 AI가 막힙니다. 켜면 소유자 기본 모델로 AI가 열리고, 관리자가 자체 키를 등록할 수도 있습니다. 월 Alt 한도와 사용량은 기본 모델로 쓴 만큼만 셉니다(자체 키 사용량은 제외). 1 Alt = 10,000 토큰입니다. 꺼도 기존 데이터는 지우지 않습니다.",
 };
 
 export const PlanHint = ({
@@ -110,9 +105,6 @@ const usageRatio = (used: number, limit: number | null) => {
   if (limit == null || limit <= 0) return 0;
   return Math.min(1, used / limit);
 };
-
-const seasonLabel = (season: { year?: string; term?: string }) =>
-  `${season.year || ""} ${season.term || ""}`.trim() || "학기";
 
 const nudgeLimit = (current: number | null, delta: number) => {
   const next = Math.max(0, (current || 0) + delta);
@@ -402,7 +394,6 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
   const [plans, setPlans] = useState<TAcademyPlans | null>(null);
   const [usage, setUsage] = useState<TAcademyPlanUsage | null>(null);
   const [price, setPrice] = useState<TAcademyPlanPrice | null>(null);
-  const [warnings, setWarnings] = useState<SeasonWarning[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
@@ -412,7 +403,6 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
     setPlans(result.plans);
     setUsage(result.usage);
     setPrice(result.price);
-    setWarnings(result.seasonWarnings || []);
     if (result.academy && setAcademyData) {
       setAcademyData((prev: TAcademy) => ({ ...prev, ...result.academy }));
     }
@@ -481,7 +471,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           <PlanHint
             align="left"
             label="플랜 안내"
-            text="ALT는 활성 학기 등록 고유 사용자 수, SHIFT는 아카데미 전체 파일 용량, CTRL은 이번 달 Alter 사용량(Alt)입니다. 1 Alt = 10,000 토큰입니다. 한도는 1 단위로 맞출 수 있고, 단가는 아카데미마다 바꿀 수 있습니다. 한도를 비우면 강제하지 않습니다."
+            text="ALT는 활성 사용자 계정 수(소유자 제외), SHIFT는 아카데미 전체 파일 용량, CTRL은 이번 달 Alter 사용량(Alt)입니다. 1 Alt = 10,000 토큰입니다. 한도는 1 단위로 맞출 수 있고, 단가는 아카데미마다 바꿀 수 있습니다. 한도를 비우면 강제하지 않습니다."
           />
         </div>
       )}
@@ -489,7 +479,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
         <PlanCard
           name="ALT"
           icon="users"
-          description="활성 학기 등록 고유 사용자"
+          description="활성 사용자 계정 · 비활성(졸업·퇴직) 제외"
           hint={PLAN_HINTS.ALT}
           enabled={plans.alt.enabled}
           readOnly={readOnly}
@@ -510,24 +500,8 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
             price?.alt ??
             priceForLimit(plans.alt.seasonSeatLimit, SEAT_UNIT, altUnitPrice)
           }
-          note={
-            warnings.length > 0 && altRatio >= 0.8 ? (
-              <p className={style.cardNote}>
-                활성 학기가 2개 이상인 학교가 있습니다. 지난 학기를 끄면 좌석이
-                줄어듭니다.
-                {warnings.map((warning) => (
-                  <span key={warning.schoolName} className={style.cardNoteDetail}>
-                    {warning.schoolName}
-                    {warning.seasons.length > 0
-                      ? ` · ${warning.seasons.map(seasonLabel).join(", ")}`
-                      : ""}
-                  </span>
-                ))}
-              </p>
-            ) : null
-          }
           stepper={{
-            label: "좌석 한도",
+            label: "활성 사용자 한도",
             value: plans.alt.seasonSeatLimit,
             suffix: "명",
             fineStep: 1,
@@ -586,7 +560,11 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
         <PlanCard
           name="CTRL"
           icon="chatBubble"
-          description="이번 달 Alter 사용량 · 1 Alt = 10,000 토큰 · 키는 아카데미 관리자가 등록"
+          description={
+            academyData.aiKeySource === "academy"
+              ? "자체 API 키 사용 중 · 기본 모델 사용량만 셉니다"
+              : "이번 달 기본 모델 사용량 · 1 Alt = 10,000 토큰"
+          }
           hint={PLAN_HINTS.CTRL}
           enabled={plans.ctrl.enabled}
           readOnly={readOnly}

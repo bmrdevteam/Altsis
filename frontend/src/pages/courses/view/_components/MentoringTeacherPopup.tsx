@@ -39,6 +39,7 @@ import Table from "components/tableV2/Table";
 
 import _ from "lodash";
 import Button from "components/button/Button";
+import { selectableUsers } from "components/userActivation/userActivation";
 
 type Props = {
   setPopupActive: any;
@@ -67,9 +68,16 @@ const Index = (props: Props) => {
   >([]);
 
   const getDefaultTeacherList = () => {
+    // 비활성(졸업·퇴직) 교사는 숨기되, 이미 선택된 교사는 남겨 저장 때 빠지지 않게 한다.
+    const teachers = selectableUsers(
+      (currentSeason?.registrations ?? []).filter(
+        (reg) => reg.role === "teacher"
+      ),
+      (reg) => reg.user,
+      (props.selectedTeachers ?? []).map((teacher) => teacher._id)
+    );
     return (
-      currentSeason?.registrations
-        .filter((reg) => reg.role === "teacher")
+      teachers
         .map((reg) => {
           return {
             _id: reg.user,

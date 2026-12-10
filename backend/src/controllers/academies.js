@@ -38,11 +38,22 @@ import { fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { format } from "date-fns";
 import {
   isSmtpConfigured,
+  isValidEmailSmtpSource,
   normalizeEmailNotifyTypes,
+  parseSmtpInput,
+  resolveEmailSmtpSource,
   resolveRecipientEmail,
   sendTestEmailToAddress,
   DEFAULT_EMAIL_NOTIFY_TYPES,
 } from "../services/notificationEmail.js";
+import {
+  getPlatformSettings,
+  platformAvailabilityView,
+} from "../services/platformSettings.js";
+import {
+  isValidAiKeySource,
+  resolveAiKeySource,
+} from "../services/aiCredentials.js";
 import {
   isValidProvider,
   resolveProvider,
@@ -54,7 +65,6 @@ import { applyAcademyAiFlags } from "../services/academyAiFlags.js";
 import { TOKENS_PER_ALT } from "../services/aiUsageQuota.js";
 import {
   countActiveSeats,
-  listActiveSeasonWarnings,
   normalizePlans,
   parsePlanPatch,
   persistCtrlUsageMonth,
@@ -614,6 +624,26 @@ const smtpPublicView = (smtp) => {
 };
 
 /**
+ * SMTP 화면 응답. configured는 아카데미 자체 SMTP 기준이고,
+ * source·platformAvailable로 실제 발송 서버를 알려준다.
+ * @param {object} academy - +emailSmtp로 읽은 문서
+ */
+const emailSmtpResponse = async (academy) => {
+  const platform = platformAvailabilityView(await getPlatformSettings());
+  const source = resolveEmailSmtpSource(academy);
+  const configured = isSmtpConfigured(academy.emailSmtp);
+  return {
+    emailNotifyEnabled: academy.emailNotifyEnabled === true,
+    source,
+    platformAvailable: platform.email.available,
+    ready: source === "academy" ? configured : platform.email.available,
+    configured,
+    smtp: smtpPublicView(academy.emailSmtp),
+    emailNotifyTypes: normalizeEmailNotifyTypes(academy.emailNotifyTypes),
+  };
+};
+
+/**
  * @memberof APIs.AcademyAPI
  * @function RAcademyEmailSmtp API
  * @description SMTP 설정 조회 (비밀번호 없음, user/from/host 마스킹)
@@ -630,23 +660,11 @@ export const getEmailSmtp = async (req, res) => {
     if (!academy)
       return res.status(404).send({ message: __NOT_FOUND("academy") });
 
-    return res.status(200).send({
-      emailNotifyEnabled: academy.emailNotifyEnabled === true,
-      configured: isSmtpConfigured(academy.emailSmtp),
-      smtp: smtpPublicView(academy.emailSmtp),
-      emailNotifyTypes: normalizeEmailNotifyTypes(academy.emailNotifyTypes),
-    });
+    return res.status(200).send(await emailSmtpResponse(academy));
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
   }
-};
-
-const parseSmtpPort = (value) => {
-  if (value === undefined || value === null || value === "") return 587;
-  const port = Number(value);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
-  return port;
 };
 
 /**
@@ -669,73 +687,73 @@ export const updateEmailSmtp = async (req, res) => {
     if (req.body.clear === true) {
       academy.emailSmtp = undefined;
       academy.markModified("emailSmtp");
+      // 자체 SMTP를 지우면 소유자 기본 메일로 돌아간다.
+      academy.emailSmtpSource = "platform";
       await academy.save();
-      return res.status(200).send({
-        emailNotifyEnabled: academy.emailNotifyEnabled === true,
-        configured: false,
-        smtp: smtpPublicView(null),
-        emailNotifyTypes: normalizeEmailNotifyTypes(academy.emailNotifyTypes),
-      });
+      return res.status(200).send(await emailSmtpResponse(academy));
     }
 
-    const existing = academy.emailSmtp || {};
-    const host =
-      typeof req.body.host === "string" && req.body.host.trim()
-        ? req.body.host.trim()
-        : existing.host || "";
-    const user =
-      typeof req.body.user === "string" && req.body.user.trim()
-        ? req.body.user.trim()
-        : existing.user || "";
-    const from =
-      typeof req.body.from === "string" && req.body.from.trim()
-        ? req.body.from.trim()
-        : existing.from || "";
-    const pass = typeof req.body.pass === "string" ? req.body.pass : "";
-    const port = parseSmtpPort(
-      req.body.port !== undefined && req.body.port !== null && req.body.port !== ""
-        ? req.body.port
-        : existing.port
-    );
-    if (port === null) {
-      return res.status(400).send({ message: FIELD_INVALID("port") });
-    }
-    if (!host) {
-      return res.status(400).send({ message: FIELD_REQUIRED("host") });
-    }
-    if (!user) {
-      return res.status(400).send({ message: FIELD_REQUIRED("user") });
-    }
-
-    const nextPass = pass || existing.pass || "";
-    if (!nextPass) {
-      return res.status(400).send({ message: FIELD_REQUIRED("pass") });
+    const parsed = parseSmtpInput(req.body, academy.emailSmtp || {});
+    if (parsed.error) {
+      return res.status(400).send({ message: parsed.error });
     }
 
     const wasConfigured = isSmtpConfigured(academy.emailSmtp);
-    const secure =
-      typeof req.body.secure === "boolean"
-        ? req.body.secure
-        : existing.secure === true;
-    academy.emailSmtp = {
-      host,
-      port,
-      secure,
-      user,
-      pass: nextPass,
-      from: from || user,
-    };
+    academy.emailSmtp = parsed.smtp;
     if (!wasConfigured) {
       academy.emailNotifyTypes = { ...DEFAULT_EMAIL_NOTIFY_TYPES };
     }
+    // 자체 SMTP를 저장하면 그 서버로 보낸다.
+    academy.emailSmtpSource = "academy";
     await academy.save();
 
-    return res.status(200).send({
-      emailNotifyEnabled: academy.emailNotifyEnabled === true,
-      configured: true,
-      smtp: smtpPublicView(academy.emailSmtp),
-      emailNotifyTypes: normalizeEmailNotifyTypes(academy.emailNotifyTypes),
-    });
+    return res.status(200).send(await emailSmtpResponse(academy));
+  } catch (err) {
+    logger.error(err.message);
+    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  }
+};
+
+/**
+ * @memberof APIs.AcademyAPI
+ * @function UAcademyEmailSmtpSource API
+ * @description 메일 발송 서버 선택: platform(소유자 기본) | academy(자체 SMTP)
+ * @auth owner | admin (admin은 본인 아카데미만)
+ *
+ * @param {Object} req.body
+ * @param {"platform"|"academy"} req.body.source
+ *
+ * @throws {}
+ * | status | message          | description                       |
+ * | :----- | :--------------- | :-------------------------------- |
+ * | 400    | SOURCE_INVALID | if source is not platform/academy  |
+ * | 400    | EMAIL_SMTP_NOT_CONFIGURED | academy인데 자체 SMTP가 없음  |
+ */
+export const updateEmailSmtpSource = async (req, res) => {
+  try {
+    if (!canManageAcademySettings(req, req.params.academyId)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+    if (!isValidEmailSmtpSource(req.body.source)) {
+      return res.status(400).send({ message: FIELD_INVALID("source") });
+    }
+
+    const academy = await Academy.findOne({
+      academyId: req.params.academyId,
+    }).select("+emailSmtp");
+    if (!academy)
+      return res.status(404).send({ message: __NOT_FOUND("academy") });
+
+    if (
+      req.body.source === "academy" &&
+      !isSmtpConfigured(academy.emailSmtp)
+    ) {
+      return res.status(400).send({ message: "EMAIL_SMTP_NOT_CONFIGURED" });
+    }
+
+    academy.emailSmtpSource = req.body.source;
+    await academy.save();
+    return res.status(200).send(await emailSmtpResponse(academy));
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
@@ -964,13 +982,15 @@ export const updateAiApiKey = async (req, res) => {
     /* set apiKey, model and provider */
     const clearKey = req.body.clear === true || req.body.apiKey === "";
     if (clearKey) {
+      // 자체 키를 지우면 소유자 기본 모델로 돌아간다.
       await Academy.updateOne(
         { academyId: req.params.academyId },
-        { $unset: { aiApiKey: 1 } }
+        { $unset: { aiApiKey: 1 }, $set: { aiKeySource: "platform" } }
       );
       return res.status(200).send({
         success: true,
         hasApiKey: false,
+        aiKeySource: "platform",
         apiKeyHint: null,
         aiProvider: resolveProvider(academy.aiProvider),
         aiModel:
@@ -986,6 +1006,8 @@ export const updateAiApiKey = async (req, res) => {
     }
 
     academy.aiApiKey = req.body.apiKey.trim();
+    // 자체 키를 저장하면 그 키로 호출한다.
+    academy.aiKeySource = "academy";
     if (req.body.aiModel) {
       academy.aiModel = req.body.aiModel;
     }
@@ -1001,6 +1023,7 @@ export const updateAiApiKey = async (req, res) => {
 
     return res.status(200).send({
       success: true,
+      aiKeySource: "academy",
       apiKeyHint: maskApiKey(req.body.apiKey),
       aiProvider: resolveProvider(academy.aiProvider),
       aiModel,
@@ -1033,6 +1056,55 @@ export const updateAiApiKey = async (req, res) => {
  * @param {boolean} res.hasApiKey - API 키 존재 여부
  * @param {string|null} res.apiKeyHint - 마스킹된 API 키 (예: AIza••••Kzuw)
  */
+/**
+ * @memberof APIs.AcademyAPI
+ * @function UAcademyAiKeySource API
+ * @description AI 키 선택: platform(소유자 기본 모델) | academy(자체 키)
+ * @auth owner | admin (admin은 본인 아카데미만)
+ *
+ * @param {Object} req.body
+ * @param {"platform"|"academy"} req.body.source
+ *
+ * @throws {}
+ * | status | message          | description                       |
+ * | :----- | :--------------- | :-------------------------------- |
+ * | 400    | SOURCE_INVALID | if source is not platform/academy  |
+ * | 400    | AI_API_KEY_NOT_SET | academy인데 자체 키가 없음  |
+ */
+export const updateAiKeySource = async (req, res) => {
+  try {
+    if (!canManageAcademySettings(req, req.params.academyId)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+    const { source } = req.body;
+    if (!isValidAiKeySource(source)) {
+      return res.status(400).send({ message: FIELD_INVALID("source") });
+    }
+
+    const academy = await Academy.findOne(
+      { academyId: req.params.academyId },
+      "+aiApiKey"
+    );
+    if (!academy)
+      return res.status(404).send({ message: __NOT_FOUND("academy") });
+
+    if (source === "academy" && !academy.aiApiKey) {
+      return res.status(400).send({ message: "AI_API_KEY_NOT_SET" });
+    }
+
+    // 키는 건드리지 않고 선택만 바꾼다 (aiApiKey를 다시 저장하지 않도록 updateOne).
+    await Academy.updateOne(
+      { academyId: req.params.academyId },
+      { $set: { aiKeySource: source } }
+    );
+    const platformAi = platformAvailabilityView(await getPlatformSettings()).ai;
+    return res.status(200).send({ aiKeySource: source, platformAi });
+  } catch (err) {
+    logger.error(err.message);
+    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  }
+};
+
 /**
  * @memberof APIs.AcademyAPI
  * @function UAcademyAiModel API
@@ -1156,7 +1228,9 @@ export const getPlans = async (req, res) => {
 
     const plans = normalizePlans(academy);
     const seats = await countActiveSeats(academy.academyId);
-    const seasonWarnings = await listActiveSeasonWarnings(academy.academyId);
+    const keyed = await Academy.findOne({ academyId: academy.academyId })
+      .select("aiKeySource +aiApiKey")
+      .lean();
 
     return res.status(200).send({
       plans,
@@ -1172,8 +1246,8 @@ export const getPlans = async (req, res) => {
         bytes: plans.shift.usedBytes,
         tokens: plans.ctrl.usedTokens,
       }),
-      seasonWarnings,
       academy: {
+        aiKeySource: resolveAiKeySource(keyed),
         academyId: academy.academyId,
         academyName: academy.academyName,
         chatEnabled: academy.chatEnabled,
@@ -1259,9 +1333,13 @@ export const checkAiApiKey = async (req, res) => {
 
     const aiProvider = resolveProvider(academy.aiProvider);
     const hasApiKey = !!academy.aiApiKey;
+    const aiKeySource = resolveAiKeySource(academy);
+    const platformAi = platformAvailabilityView(await getPlatformSettings()).ai;
 
     if (!hasApiKey) {
       return res.status(200).send({
+        aiKeySource,
+        platformAi,
         hasApiKey: false,
         apiKeyHint: null,
         aiProvider,
@@ -1277,6 +1355,8 @@ export const checkAiApiKey = async (req, res) => {
     );
 
     return res.status(200).send({
+      aiKeySource,
+      platformAi,
       hasApiKey: true,
       apiKeyHint: maskApiKey(academy.aiApiKey),
       aiProvider,

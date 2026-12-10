@@ -17,6 +17,8 @@ import {
   visibleAlterFeatures,
 } from "./alterFeatures";
 import style from "./Index.module.scss";
+import { PROVIDER_INFO, TProvider } from "./providers";
+import { TPlatformAiAvailability, TSettingSource } from "types/academies";
 
 type Props = {
   academyData: any;
@@ -33,51 +35,7 @@ type TModelInfo = {
   displayName: string;
 };
 
-type TProvider = "openai" | "anthropic" | "gemini";
-
 const SUCCESS_MESSAGE = "저장되었습니다.";
-
-const PROVIDER_INFO: Record<
-  TProvider,
-  {
-    label: string;
-    shortLabel: string;
-    keyUrl: string;
-    keyUrlLabel: string;
-    defaultModel: string;
-    meta: string;
-    note?: string;
-    testOnly?: boolean;
-  }
-> = {
-  openai: {
-    label: "OpenAI",
-    shortLabel: "OpenAI",
-    keyUrl: "https://platform.openai.com/api-keys",
-    keyUrlLabel: "OpenAI Platform에서 API 키 발급받기",
-    // 키 저장 전 임시값. 저장/로드 시 해당 키의 실제 목록으로 교체됨
-    defaultModel: "gpt-4o-mini",
-    meta: "운영 권장",
-  },
-  anthropic: {
-    label: "Anthropic (Claude)",
-    shortLabel: "Anthropic",
-    keyUrl: "https://console.anthropic.com/settings/keys",
-    keyUrlLabel: "Anthropic Console에서 API 키 발급받기",
-    defaultModel: "claude-sonnet-4-5",
-    meta: "운영 권장",
-  },
-  gemini: {
-    label: "Google Gemini (테스트용)",
-    shortLabel: "Google Gemini",
-    keyUrl: "https://aistudio.google.com/app/apikey",
-    keyUrlLabel: "Google AI Studio에서 API 키 발급받기",
-    defaultModel: "gemini-3.6-flash",
-    meta: "개발·테스트 전용",
-    testOnly: true,
-    note: "Google 약관상 미성년자가 접근하는 서비스에는 Gemini API를 사용할 수 없습니다. 테스트 용도로만 사용해주세요.",
-  },
-};
 
 const AISettings = (props: Props) => {
   const { AcademyAPI, AIAPI } = useAPIv2();
@@ -100,6 +58,15 @@ const AISettings = (props: Props) => {
   const [savingField, setSavingField] = useState<TAlterFeatureField | null>(
     null,
   );
+  const [keySource, setKeySource] = useState<TSettingSource>("platform");
+  /** 자체 키가 아직 없는데 '자체 API 키'를 고른 상태 (키를 저장하면 전환된다) */
+  const [pendingAcademyKey, setPendingAcademyKey] = useState(false);
+  const [platformAi, setPlatformAi] = useState<TPlatformAiAvailability>({
+    available: false,
+    provider: null,
+    model: null,
+  });
+  const [isSwitchingSource, setIsSwitchingSource] = useState(false);
 
   const applyModels = (
     models: TModelInfo[] | undefined,
@@ -133,6 +100,8 @@ const AISettings = (props: Props) => {
     })
       .then(
         ({
+          aiKeySource,
+          platformAi: platform,
           hasApiKey,
           apiKeyHint,
           aiModel: model,
@@ -140,6 +109,9 @@ const AISettings = (props: Props) => {
           models,
           modelAdjusted,
         }) => {
+          setKeySource(aiKeySource);
+          setPlatformAi(platform);
+          setPendingAcademyKey(false);
           setHasApiKey(hasApiKey);
           setApiKeyHint(apiKeyHint || null);
           setIsEditingApiKey(!hasApiKey);
@@ -254,6 +226,8 @@ const AISettings = (props: Props) => {
         },
       });
       setHasApiKey(true);
+      setKeySource("academy");
+      setPendingAcademyKey(false);
       setApiKeyHint(hint || null);
       setSavedProvider(aiProvider);
       setApiKey("");
@@ -277,7 +251,9 @@ const AISettings = (props: Props) => {
   const onClickClearApiKeyHandler = async () => {
     if (
       !window.confirm(
-        "이 아카데미에 저장된 API 키를 삭제할까요? Alter는 키가 있어야 사용할 수 있습니다.",
+        platformAi.available
+          ? "자체 API 키를 삭제할까요? 삭제하면 소유자 기본 모델로 돌아갑니다."
+          : "자체 API 키를 삭제할까요? 소유자 기본 모델이 없어 Alter를 쓸 수 없게 됩니다."
       )
     ) {
       return;
@@ -288,6 +264,8 @@ const AISettings = (props: Props) => {
         data: { clear: true },
       });
       setHasApiKey(false);
+      setKeySource("platform");
+      setPendingAcademyKey(false);
       setApiKeyHint(null);
       setSavedProvider(null);
       setSavedModel(null);
@@ -427,10 +405,46 @@ const AISettings = (props: Props) => {
     }
   };
 
+  const onSelectSource = async (next: TSettingSource) => {
+    if (isSwitchingSource) return;
+    if (next === "academy" && !hasApiKey) {
+      // 키가 없으면 먼저 키를 받는다. 저장하면 서버가 자체 키로 전환한다.
+      setPendingAcademyKey(true);
+      setIsEditingApiKey(true);
+      return;
+    }
+    setPendingAcademyKey(false);
+    if (next === keySource) return;
+    if (next === "platform" && !platformAi.available) {
+      alert("소유자가 아직 기본 모델을 등록하지 않았습니다.");
+      return;
+    }
+    setIsSwitchingSource(true);
+    try {
+      const result = await AcademyAPI.UAcademyAiKeySource({
+        params: { academyId: props.academyData.academyId },
+        data: { source: next },
+      });
+      setKeySource(result.aiKeySource);
+      setPlatformAi(result.platformAi);
+      alert(SUCCESS_MESSAGE);
+    } catch (err) {
+      ALERT_ERROR(err);
+    } finally {
+      setIsSwitchingSource(false);
+    }
+  };
+
   const showKeyForm = !hasApiKey || isEditingApiKey;
   const registeredProviderLabel =
     PROVIDER_INFO[savedProvider || aiProvider].label;
   const showKeyEditor = props.showKeyEditor !== false;
+  const academyKeySelected = keySource === "academy" || pendingAcademyKey;
+  const platformLabel = platformAi.available
+    ? `${
+        platformAi.provider ? PROVIDER_INFO[platformAi.provider].shortLabel : ""
+      } · ${platformAi.model || "기본 모델"}`
+    : "소유자가 아직 기본 모델을 등록하지 않았습니다.";
 
   return (
     <div className={style.root}>
@@ -442,8 +456,8 @@ const AISettings = (props: Props) => {
             label="AI 기능 안내"
             text={
               showKeyEditor
-                ? "CTRL 모듈 on/off와 월 Alt 한도는 소유자가 플랜에서 설정합니다. 이 화면에서는 제공자·API 키·모델과 Alter 기능을 관리합니다."
-                : "CTRL 모듈 on/off와 월 Alt 한도는 플랜 탭에서 설정합니다. API 키·제공자·모델은 아카데미 관리자 플랜 페이지에서 등록합니다."
+                ? "CTRL 모듈 on/off와 월 Alt 한도는 소유자가 플랜에서 설정합니다. 소유자 기본 모델을 쓰거나, 아카데미 자체 API 키를 등록해 쓸 수 있습니다."
+                : "CTRL 모듈 on/off와 월 Alt 한도는 플랜 탭에서 설정합니다. 기본 모델은 플랫폼 설정에서, 자체 API 키는 아카데미 관리자 플랜 페이지에서 등록합니다."
             }
           />
         </div>
@@ -458,23 +472,37 @@ const AISettings = (props: Props) => {
               >
                 {props.academyData.aiEnabled ? "AI 활성화" : "AI 비활성화"}
               </span>
-              <span
-                className={`${style.badge} ${
-                  hasApiKey ? style.badgeOn : style.badgeOff
-                }`}
-              >
-                {hasApiKey ? "API 키 설정됨" : "API 키 없음"}
-              </span>
-              {(savedProvider || aiProvider) === "gemini" && (
-                <span className={`${style.badge} ${style.badgeWarn}`}>
-                  Gemini 테스트용
+              {keySource === "platform" ? (
+                <span
+                  className={`${style.badge} ${
+                    platformAi.available ? style.badgeOn : style.badgeOff
+                  }`}
+                >
+                  {platformAi.available
+                    ? `소유자 기본 모델 · ${platformLabel}`
+                    : "기본 모델 없음"}
                 </span>
-              )}
-              {hasApiKey && savedProvider && (
-                <span className={`${style.badge} ${style.badgeOff}`}>
-                  {PROVIDER_INFO[savedProvider].shortLabel} ·{" "}
-                  {savedModel || aiModel}
-                </span>
+              ) : (
+                <>
+                  <span
+                    className={`${style.badge} ${
+                      hasApiKey ? style.badgeOn : style.badgeOff
+                    }`}
+                  >
+                    {hasApiKey ? "자체 API 키" : "API 키 없음"}
+                  </span>
+                  {(savedProvider || aiProvider) === "gemini" && (
+                    <span className={`${style.badge} ${style.badgeWarn}`}>
+                      Gemini 테스트용
+                    </span>
+                  )}
+                  {hasApiKey && savedProvider && (
+                    <span className={`${style.badge} ${style.badgeOff}`}>
+                      {PROVIDER_INFO[savedProvider].shortLabel} ·{" "}
+                      {savedModel || aiModel}
+                    </span>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -594,7 +622,65 @@ const AISettings = (props: Props) => {
         )}
       </section>
 
-      {showKeyEditor && (
+      <section>
+        <h3 className={style.sectionTitle}>사용할 AI 모델</h3>
+        <p className={style.sectionDesc}>
+          소유자 기본 모델은 사용량이 이 아카데미의 CTRL 월 토큰 한도로 관리되고
+          과금됩니다. 자체 API 키를 쓰면 요금은 제공자에게 직접 내고 CTRL 한도는
+          적용되지 않습니다. 사용자별 일일 Alt 한도는 두 경우 모두 적용됩니다.
+        </p>
+        <div
+          className={style.providerGrid}
+          role="radiogroup"
+          aria-label="사용할 AI 모델"
+        >
+          <label
+            className={`${style.providerCard} ${
+              !academyKeySelected ? style.providerCardSelected : ""
+            }`}
+          >
+            <input
+              type="radio"
+              name="aiKeySource"
+              checked={!academyKeySelected}
+              disabled={isSwitchingSource}
+              onChange={() => onSelectSource("platform")}
+            />
+            <span className={style.providerName}>소유자 기본 모델</span>
+            <span className={style.providerMeta}>{platformLabel}</span>
+          </label>
+          <label
+            className={`${style.providerCard} ${
+              academyKeySelected ? style.providerCardSelected : ""
+            }`}
+          >
+            <input
+              type="radio"
+              name="aiKeySource"
+              checked={academyKeySelected}
+              disabled={isSwitchingSource}
+              onChange={() => onSelectSource("academy")}
+            />
+            <span className={style.providerName}>자체 API 키</span>
+            <span className={style.providerMeta}>
+              {hasApiKey && savedProvider
+                ? `${PROVIDER_INFO[savedProvider].shortLabel} · ${
+                    savedModel || aiModel
+                  }`
+                : "아카데미가 직접 키를 등록합니다"}
+            </span>
+          </label>
+        </div>
+        {pendingAcademyKey && (
+          <p className={style.note}>
+            {showKeyEditor
+              ? "아래에서 API 키를 저장하면 자체 키로 전환됩니다."
+              : "자체 API 키는 아카데미 관리자가 플랜 페이지에서 등록합니다."}
+          </p>
+        )}
+      </section>
+
+      {showKeyEditor && academyKeySelected && (
         <>
           <section>
             <div className={style.sectionHead}>
