@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import useGenerateId from "../../hooks/useGenerateId";
 import { ALERT_ERROR } from "../../hooks/useAPIv2";
+import { dropIndexFor } from "../functions/blockDrag";
 import {
   BlockType,
   CellData,
@@ -111,6 +112,8 @@ const useEditorStore = create<EditorStore>()(
     selectedCellPosition: null,
     selectedCellRange: null,
     isDraggingCells: false,
+    draggingBlockId: null,
+    dropTarget: null,
     history: [],
     future: [],
     maxHistory: 100,
@@ -444,6 +447,50 @@ const useEditorStore = create<EditorStore>()(
         state.blocks.splice(toIndex, 0, block);
       });
       get().saveSnapshot();
+    },
+
+    startBlockDrag: (blockId) => {
+      // Record any typing that has not been snapshotted yet, so the move is
+      // its own undo step.
+      get().saveSnapshot();
+      set((state) => {
+        state.draggingBlockId = blockId;
+        state.dropTarget = null;
+        state.selectedBlockId = blockId;
+        state.selectedCellPosition = null;
+        state.selectedCellRange = null;
+      });
+    },
+
+    setDropTarget: (target) => {
+      const current = get().dropTarget;
+      if (
+        current?.blockId === target?.blockId &&
+        current?.position === target?.position
+      ) {
+        return; // dragover fires continuously; skip no-op updates
+      }
+      set((state) => {
+        state.dropTarget = target;
+      });
+    },
+
+    dropDraggedBlock: () => {
+      const { draggingBlockId, dropTarget, blocks } = get();
+      get().endBlockDrag();
+      if (!draggingBlockId || !dropTarget) return;
+      const from = blocks.findIndex((b) => b.id === draggingBlockId);
+      const target = blocks.findIndex((b) => b.id === dropTarget.blockId);
+      if (from < 0 || target < 0) return;
+      const to = dropIndexFor(from, target, dropTarget.position);
+      if (to !== null) get().moveBlock(from, to);
+    },
+
+    endBlockDrag: () => {
+      set((state) => {
+        state.draggingBlockId = null;
+        state.dropTarget = null;
+      });
     },
 
     duplicateBlock: (blockId) => {

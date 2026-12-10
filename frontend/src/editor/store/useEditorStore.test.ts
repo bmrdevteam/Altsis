@@ -78,7 +78,7 @@ describe("useEditorStore loadForm", () => {
       RForm: jest.fn(({ params }: any) =>
         params._id === "A"
           ? new Promise((r) => (resolveA = r))
-          : Promise.resolve({ form: { title: "B", data: [] } }),
+          : Promise.resolve({ form: { title: "B", data: [] } })
       ),
     };
     const loadA = useEditorStore.getState().loadForm("A", FormAPI);

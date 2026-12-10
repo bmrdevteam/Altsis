@@ -1,6 +1,9 @@
 import React, { useLayoutEffect, useRef, useState, useEffect } from "react";
 import Svg from "../../assets/svg/Svg";
+import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
+import BlockAddMenu from "./BlockAddMenu";
+import BlockDragHandle from "./BlockDragHandle";
 
 const InlineToolbar = () => {
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
@@ -134,6 +137,20 @@ const InlineToolbar = () => {
 
   return (
     <div ref={toolbarRef} style={toolbarStyle}>
+      <BlockDragHandle blockId={selectedBlockId} />
+      <BlockAddMenu
+        insertIndex={blockIndex + 1}
+        variant="icon"
+        className={style.add_menu_toolbar}
+      />
+      <div
+        style={{
+          width: "16px",
+          height: "1px",
+          backgroundColor: "var(--accent-5)",
+          margin: "2px 0",
+        }}
+      />
       {/* Rich text formatting for paragraph blocks */}
       {selectedBlock.type === "paragraph" && (
         <>

@@ -33,13 +33,22 @@ export default function useUnsavedChangesGuard(enabled: boolean) {
     const originalPush = navigator?.push;
     const originalReplace = navigator?.replace;
     const leavesPage = (to: any) => {
-      const pathname = typeof to === "string" ? to.split(/[?#]/)[0] : to?.pathname;
-      return pathname !== undefined && pathname !== "" && pathname !== window.location.pathname;
+      const pathname =
+        typeof to === "string" ? to.split(/[?#]/)[0] : to?.pathname;
+      return (
+        pathname !== undefined &&
+        pathname !== "" &&
+        pathname !== window.location.pathname
+      );
     };
     const guard =
       (original: (...args: any[]) => void) =>
       (...args: any[]) => {
-        if (leavesPage(args[0]) && isDirty() && !window.confirm(LEAVE_MESSAGE)) {
+        if (
+          leavesPage(args[0]) &&
+          isDirty() &&
+          !window.confirm(LEAVE_MESSAGE)
+        ) {
           return;
         }
         original.apply(navigator, args);

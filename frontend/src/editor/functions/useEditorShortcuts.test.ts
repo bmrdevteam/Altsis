@@ -5,7 +5,7 @@ const FormAPI = { UForm: jest.fn().mockResolvedValue({}) };
 
 function press(
   key: string,
-  opts: { meta?: boolean; shift?: boolean; target?: Element } = {},
+  opts: { meta?: boolean; shift?: boolean; target?: Element } = {}
 ) {
   const e = new KeyboardEvent("keydown", {
     key,

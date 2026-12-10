@@ -33,7 +33,9 @@ const HeaderButton = ({
 }: HeaderButtonProps) => (
   <button
     type="button"
-    className={`${style.header_button} ${style.tool} ${active ? style.active : ""} ${className ?? ""}`}
+    className={`${style.header_button} ${style.tool} ${
+      active ? style.active : ""
+    } ${className ?? ""}`}
     onClick={onClick}
     disabled={disabled}
     aria-label={label}
