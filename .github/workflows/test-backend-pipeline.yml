@@ -116,6 +116,32 @@ jobs:
           docker rm -f bsis-test_backend_1 &>/dev/null && echo 'Removed old container'
           docker run --name bsis-test_backend_1 --restart on-failure -p 80:${{env.SERVER_PORT}} -d ghcr.io/bmrdevteam/bsis-test_backend:latest
 
+      # 서버가 실제로 켜졌는지 확인 (컨테이너가 바로 죽어도 배포가 "성공"으로 끝나지 않게)
+      - name: Health check
+        run: |
+          for i in $(seq 1 45); do
+            sleep 2
+            running=$(docker inspect -f '{{.State.Running}}' bsis-test_backend_1 2>/dev/null || echo false)
+            restarts=$(docker inspect -f '{{.RestartCount}}' bsis-test_backend_1 2>/dev/null || echo 0)
+            if [ "$running" != "true" ] || [ "$restarts" -gt 0 ]; then
+              echo "::error::백엔드 컨테이너가 시작 직후 멈췄습니다 (running=$running, restarts=$restarts)"
+              docker logs --tail 80 bsis-test_backend_1 || true
+              exit 1
+            fi
+            if ! command -v curl >/dev/null; then
+              [ "$i" -ge 10 ] && { echo "curl이 없어 20초간 컨테이너 유지만 확인했습니다"; exit 0; }
+              continue
+            fi
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:80/api/ || true)
+            if [ -n "$code" ] && [ "$code" != "000" ] && [ "$code" -lt 500 ]; then
+              echo "백엔드 응답 확인 (HTTP $code, ${i}번째 확인)"
+              exit 0
+            fi
+          done
+          echo "::error::90초 안에 백엔드가 응답하지 않았습니다"
+          docker logs --tail 80 bsis-test_backend_1 || true
+          exit 1
+
       # 이전 이미지 삭제
       - name: Prune images
         run: |
