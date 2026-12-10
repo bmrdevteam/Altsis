@@ -976,7 +976,7 @@ describe("native tool loop", () => {
         }
         const retry = messages.map((row) => String(row.content || "")).join("\n");
         expect(retry).toContain(
-          "도구가 필요하면 제공된 도구를 호출하고, 아니면 한국어 문장으로 답하세요."
+          "도구가 필요하면 제공된 도구를 호출하고, 아니면 사용자가 질문한 언어의 문장으로 답하세요."
         );
         expect(retry).not.toContain("펜스 하나만");
         expect(retry).not.toContain("```");

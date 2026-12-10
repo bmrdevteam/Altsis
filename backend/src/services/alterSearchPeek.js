@@ -106,6 +106,21 @@ export const pickEvalColumnValues = (evaluation, evalColumns) => {
 export const samePushdown = (a, b) =>
   JSON.stringify(a || {}) === JSON.stringify(b || {});
 
+/** 앞뒤 공백까지 허용해 찾는 글자 칸. 저장된 수업명 끝에 공백이 있으면 등호가 0건이 됐다(100건 재테스트 Q04). */
+const SPACE_TOLERANT_FIELDS = new Set(["classTitle"]);
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** 등호 값 하나를 앞뒤 공백을 허용하는 정규식으로 바꾼다. */
+export const spaceTolerant = (value) => {
+  const list = asList(value)
+    .map((v) => String(v).trim())
+    .filter(Boolean)
+    .map((v) => new RegExp(`^\\s*${escapeRegex(v)}\\s*$`));
+  if (!list.length) return null;
+  return list.length === 1 ? list[0] : { $in: list };
+};
+
 export const filterPushdownByDict = (filtersByTable, dict) => {
   if (!filtersByTable || typeof filtersByTable !== "object") return {};
   const out = {};
@@ -114,7 +129,12 @@ export const filterPushdownByDict = (filtersByTable, dict) => {
     const next = {};
     for (const [mongoField, value] of Object.entries(filter)) {
       if (!DICT_MONGO_FIELDS[mongoField]) {
-        next[mongoField] = value;
+        if (SPACE_TOLERANT_FIELDS.has(mongoField)) {
+          const tolerant = spaceTolerant(value);
+          if (tolerant != null) next[mongoField] = tolerant;
+        } else {
+          next[mongoField] = value;
+        }
         continue;
       }
       const allowed = allowedSetForField(mongoField, dict);
