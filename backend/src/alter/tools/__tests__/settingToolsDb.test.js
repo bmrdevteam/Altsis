@@ -164,11 +164,27 @@ describe("활동 설정", () => {
 
   it("같은 이름이 여럿이면 후보와 id를 보여 주고 고르게 한다", async () => {
     await AltForm(EVAL_ACADEMY).create({ board: board._id, school: schoolId, title: "성경 통독 2반", creator: teacher._id });
-    const { plan } = await change(teacher, { setting: "activity.visibility", value: "비공개", target: "성경 통독" });
+    const { plan } = await change(teacher, { setting: "activity.visibility", value: "비공개", target: "성경" });
     expect(plan.summary).toContain("같은 이름의 활동이 여럿");
     expect(plan.summary).toContain(String(rocket._id));
-    const found = await find(teacher, { query: "공개", target: "성경 통독" });
+    const found = await find(teacher, { query: "공개", target: "성경" });
     expect(found.candidates.length).toBe(2);
+    // 모델이 글로만 되묻지 않게 도구가 선택지 카드를 바로 낸다. 고른 답("보드/활동")으로 하나가 찾아진다.
+    expect(found.ask.options.map((o) => o.label)).toEqual(
+      expect.arrayContaining(["10학년 교사방/성경 통독", "10학년 교사방/성경 통독 2반"])
+    );
+    const picked = await change(teacher, {
+      setting: "activity.visibility",
+      value: "비공개",
+      target: "10학년 교사방/성경 통독 2반",
+    });
+    expect(picked.plan.summary).toContain("「성경 통독 2반」");
+    const exact = await change(teacher, {
+      setting: "activity.visibility",
+      value: "비공개",
+      target: "10학년 교사방/성경 통독",
+    });
+    expect(exact.plan.summary).toContain("「성경 통독」(10학년 교사방)");
   });
 });
 
