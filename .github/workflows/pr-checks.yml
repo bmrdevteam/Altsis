@@ -69,3 +69,9 @@ jobs:
         run: npx tsc --noEmit
       - name: Test
         run: CI=true yarn test --watchAll=false
+      # 배포 파이프라인과 같은 조건(CI=false)으로 빌드한다. 타입 검사와 테스트는 통과해도 빌드만 깨지는 변경을 잡는다.
+      - name: Build
+        run: yarn build
+        env:
+          CI: false
+          GENERATE_SOURCEMAP: false

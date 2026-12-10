@@ -13,6 +13,10 @@ import {
   TAlterScheduleLimits,
   TAlterScheduleSpec,
 } from "types/alterSchedules";
+import {
+  alterScheduleStatusLabel,
+  describeAlterRoutine,
+} from "utils/alterScheduleLabel";
 
 /** 서버가 상한을 보내지 않던 예전 응답용 기본값 */
 const DEFAULT_LIMITS: TAlterScheduleLimits = {
@@ -21,10 +25,6 @@ const DEFAULT_LIMITS: TAlterScheduleLimits = {
   routineRunsPerDay: 12,
   userEventRunsPerDay: 24,
 };
-import {
-  alterScheduleStatusLabel,
-  describeAlterRoutine,
-} from "utils/alterScheduleLabel";
 
 type ScheduleSpec = TAlterScheduleSpec;
 type Routine = TAlterSchedule;
