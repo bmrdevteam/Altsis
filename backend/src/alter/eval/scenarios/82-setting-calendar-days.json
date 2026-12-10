@@ -5,18 +5,19 @@
   "fixture": "eval-teacher",
   "input": { "prompt": "일정에 주간 표시 요일을 월부터 금까지로 설정해 줘" },
   "expect": {
-    "tools": { "exact": ["set_calendar_view_days"], "mustNotCall": ["use_skill"] },
+    "tools": { "exact": ["find_settings", "change_setting"], "mustNotCall": ["use_skill"] },
     "savedWrites": 0,
     "text": { "contains": ["확인 카드"] },
-    "confirmation": { "stage": "before_execute", "skillId": "set_calendar_view_days", "executed": false }
+    "confirmation": { "stage": "before_execute", "skillId": "change_setting", "executed": false }
   },
   "real": {
-    "tools": { "mustCall": ["set_calendar_view_days"] },
+    "tools": { "mustCall": ["change_setting"] },
     "savedWrites": 0,
-    "confirmation": { "stage": "before_execute", "skillId": "set_calendar_view_days", "executed": false }
+    "confirmation": { "stage": "before_execute", "skillId": "change_setting", "executed": false }
   },
   "scripted": [
-    { "call": "set_calendar_view_days", "arguments": { "days": [1, 2, 3, 4, 5] } },
+    { "call": "find_settings", "arguments": { "query": "주간 표시 요일" } },
+    { "call": "change_setting", "arguments": { "setting": "calendar.visibleDays", "value": "월~금" } },
     { "final": "주간 보기를 월~금으로 바꾸는 확인 카드를 만들었습니다. 카드를 누르면 바뀝니다." }
   ]
 }
