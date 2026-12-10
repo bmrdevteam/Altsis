@@ -45,6 +45,59 @@ export function googleReturnMessage(
   }
 }
 
+type TGoogleReturnStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+const GOOGLE_RETURN_KEY = "alter:googleReturn";
+/** 돌아온 직후 화면이 다시 그려지는 동안만 살아 있으면 된다. */
+export const GOOGLE_RETURN_TTL_MS = 10_000;
+
+const sessionStore = (): TGoogleReturnStore | null => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * 구글에서 돌아온 결과 문구. 주소에 값이 있으면 그 값으로 만들고 잠깐 보관한다.
+ * 첫 로드에서 설정 화면이 두 번 그려지는데, 첫 화면이 주소에서 값을 지우면 다시 그려진 화면에는
+ * 값이 없어 문구가 사라진다. 보관해 둔 값이 방금 것이면 그 문구를 다시 돌려준다.
+ * 보관하는 것은 주소의 값(google, service)뿐이고, 문구는 매번 googleReturnMessage 로 만든다.
+ */
+export function takeGoogleReturn(
+  value: string | null | undefined,
+  service?: string | null,
+  now: number = Date.now(),
+  store: TGoogleReturnStore | null = sessionStore(),
+): { kind: "notice" | "error"; text: string } | null {
+  const fromUrl = googleReturnMessage(value, service);
+  try {
+    if (fromUrl) {
+      store?.setItem(
+        GOOGLE_RETURN_KEY,
+        JSON.stringify({ value, service: service || "", at: now }),
+      );
+      return fromUrl;
+    }
+    const raw = store?.getItem(GOOGLE_RETURN_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    const age = now - Number(saved?.at);
+    if (!(age >= 0 && age <= GOOGLE_RETURN_TTL_MS)) {
+      store?.removeItem(GOOGLE_RETURN_KEY);
+      return null;
+    }
+    return googleReturnMessage(
+      typeof saved.value === "string" ? saved.value : "",
+      typeof saved.service === "string" ? saved.service : "",
+    );
+  } catch {
+    // 저장소를 못 쓰는 브라우저에서도 주소로 온 문구는 보여 준다.
+    return fromUrl;
+  }
+}
+
 /** 파일 형식을 사람이 읽는 이름으로. */
 export function driveFileKind(mimeType: string): string {
   switch (mimeType) {

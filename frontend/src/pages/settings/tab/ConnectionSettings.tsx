@@ -10,7 +10,7 @@ import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { TGoogleCalendarConnection, TGoogleDriveConnection } from "types/alterConnections";
-import { connectionDetail, driveFileKind, googleReturnMessage } from "./connectionSettingsModel";
+import { connectionDetail, driveFileKind, takeGoogleReturn } from "./connectionSettingsModel";
 import { pickGoogleDriveFiles } from "./googleDrivePicker";
 
 const errorMessage = (err: any, fallback: string) =>
@@ -34,13 +34,12 @@ const ConnectionSettings = () => {
   };
 
   useEffect(() => {
-    // 구글에서 돌아온 결과는 한 번 보여 주고 주소에서 지운다.
-    const back = googleReturnMessage(searchParams.get("google"), searchParams.get("service"));
-    if (back) {
-      if (back.kind === "notice") setNotice(back.text);
-      else setError(back.text);
-      setSearchParams({ tab: "connections" }, { replace: true });
-    }
+    // 구글에서 돌아온 결과는 보여 주고 주소에서 지운다. 지운 뒤 화면이 다시 그려져도 문구는 남는다.
+    const returned = searchParams.get("google");
+    const back = takeGoogleReturn(returned, searchParams.get("service"));
+    if (back?.kind === "notice") setNotice(back.text);
+    else if (back) setError(back.text);
+    if (returned) setSearchParams({ tab: "connections" }, { replace: true });
     if (isStudent) return;
     load().catch((err) => setError(errorMessage(err, "연결 상태를 불러오지 못했습니다.")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
