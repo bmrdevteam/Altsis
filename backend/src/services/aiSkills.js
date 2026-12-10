@@ -91,6 +91,7 @@ import {
   normalizeFormDraft,
   parseFormDraftResponse,
   resolveFormDraftType,
+  inferFormDraftType,
 } from "./formDraft.js";
 import {
   describeDocResponseSlotsForPrompt,
@@ -4839,7 +4840,10 @@ export const executeFormDraftSkill = async ({
   emit("step", { message: "양식 문서 작성 준비 중..." });
 
   const writeMode = context.writeMode === "refine" ? "refine" : "create";
-  const formType = resolveFormDraftType(context.formType);
+  // 채팅에서 온 새 양식 요청은 종류가 비어 있다. 요청 말로 짐작한다(그래프는 출력 양식에서만 된다).
+  const formType = resolveFormDraftType(
+    context.formType || (context.writeMode === "refine" ? "" : inferFormDraftType(message))
+  );
   const formTypeLabel = FORM_DRAFT_TYPE_LABELS[formType];
   const currentTitle = String(
     context.currentTitle || context.title || ""
