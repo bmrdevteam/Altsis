@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
+import { particle } from "../../core/particle.js";
 import {
   findEditablePersonalEvent,
   updatePersonalCalendarEvent,
@@ -36,8 +37,10 @@ export const NOTHING_CHANGES = "지금 일정과 같아 바꿀 내용이 없습�
  */
 const describe = (event, next) => {
   const changes = [];
-  if (next.patch.title !== event.title) changes.push(`제목을 「${next.patch.title}」(으)로`);
-  if (next.after !== next.before) changes.push(`일시를 ${next.after}(으)로`);
+  if (next.patch.title !== event.title) {
+    changes.push(`제목을 「${next.patch.title}」${particle(next.patch.title, "으로/로")}`);
+  }
+  if (next.after !== next.before) changes.push(`일시를 ${next.after}${particle(next.after, "으로/로")}`);
   const memoChanged = next.patch.description !== String(event.description || "");
   if (!changes.length && !memoChanged) return null;
   // 메모는 저장될 내용을 전부 보인다(지우는 것이면 지운다고 적는다).
@@ -96,6 +99,6 @@ export default defineTool({
       patch: next.patch,
     });
     if (!saved) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 고칠 수 없는 일정입니다.");
-    return { summary: `개인 일정을 「${next.patch.title}」 (${next.after})(으)로 바꿨습니다.` };
+    return { summary: `개인 일정을 「${next.patch.title}」 (${next.after})${particle(next.after, "으로/로")} 바꿨습니다.` };
   },
 });

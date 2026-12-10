@@ -4,6 +4,7 @@
  * Flags apply to every role, including owner.
  */
 
+import { particle } from "../core/particle.js";
 import { resolveSkillMeta } from "../core/skillMeta.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 
@@ -19,14 +20,8 @@ const FLAG_LABEL = {
 
 const OPEN_CHIPS = new Set(["", "chat", "agent"]);
 
-const batchim = (label) => {
-  const last = String(label || "").charCodeAt(String(label || "").length - 1);
-  if (!last || last < 0xac00 || last > 0xd7a3) return "이";
-  return (last - 0xac00) % 28 === 0 ? "가" : "이";
-};
-
 /** 주제 조사: 받침이 있으면 "은", 없으면 "는" (양식은, 평가는). */
-const topicParticle = (label) => (batchim(label) === "가" ? "는" : "은");
+const topicParticle = (label) => particle(label, "은/는");
 
 const ROLE_LABEL = {
   owner: "학원 소유자",
@@ -123,8 +118,7 @@ export const buildSkillGate = (ctx = {}, skill = null) => ({
 
 const flagMessage = (meta, actor) => {
   const label = flagLabel(meta.requiredFlags);
-  const particle = batchim(label);
-  const off = `이 학원은 ${label}${particle} 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.`;
+  const off = `이 학원은 ${label}${particle(label, "이/가")} 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.`;
   if (actor?.role === "owner") return off;
   return `${off} 플랫폼 관리자에게 활성화를 요청할 수 있습니다.`;
 };

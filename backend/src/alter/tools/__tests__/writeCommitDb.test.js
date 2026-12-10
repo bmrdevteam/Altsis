@@ -97,15 +97,15 @@ describe("쓰기 도구의 실제 저장", () => {
       const before = "개인 일정 「카드 상담」 (2099년 4월 1일 (수) 15:00 ~ 16:00)";
       // 제목만: 일시를 바꾼다고 적지 않는다.
       expect((await update.propose(ctx, { id, title: "학부모 상담" })).summary).toBe(
-        `${before}의 제목을 「학부모 상담」(으)로 바꿉니다.`
+        `${before}의 제목을 「학부모 상담」으로 바꿉니다.`
       );
       // 날짜만: 제목은 적지 않는다.
       expect((await update.propose(ctx, { id, date: "2099-04-03" })).summary).toBe(
-        `${before}의 일시를 2099년 4월 3일 (금) 15:00 ~ 16:00(으)로 바꿉니다.`
+        `${before}의 일시를 2099년 4월 3일 (금) 15:00 ~ 16:00으로 바꿉니다.`
       );
       // 둘 다, 종일로: 종일도 같은 모양의 날짜로 적는다.
       expect((await update.propose(ctx, { id, title: "종일 연수", allDay: true })).summary).toBe(
-        `${before}의 제목을 「종일 연수」(으)로, 일시를 2099년 4월 1일 (수) 종일(으)로 바꿉니다.`
+        `${before}의 제목을 「종일 연수」로, 일시를 2099년 4월 1일 (수) 종일로 바꿉니다.`
       );
       // 메모만.
       expect((await update.propose(ctx, { id, memo: "준비물 챙기기" })).summary).toBe(

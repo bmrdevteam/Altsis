@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { CARD_SUMMARY_LIMIT } from "../../core/confirmation.js";
 import { AlterError } from "../../core/errors.js";
+import { particle } from "../../core/particle.js";
 import { sendDirectText } from "../../../services/directMessages.js";
 import { defineTool } from "../defineTool.js";
 import { describeRecipient, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
@@ -95,7 +96,7 @@ const sendDirectMessage = defineTool({
         if (isSelf(ctx.user, data.to)) {
           return { error: "INVALID_INPUT", summary: "본인에게는 1:1 메시지를 보낼 수 없습니다." };
         }
-        return { error: "NOT_FOUND", summary: `이번 학기에 등록된 사람 중 「${data.to}」을(를) 찾지 못했습니다.` };
+        return { error: "NOT_FOUND", summary: `이번 학기에 등록된 사람 중 「${data.to}」${particle(data.to, "을/를")} 찾지 못했습니다.` };
       }
       // 오류 결과는 summary만 모델에 간다. 후보는 글로 넣는다.
       const list = found.candidates.map((row) => row.label).join(", ");

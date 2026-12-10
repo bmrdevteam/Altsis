@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
+import { particle } from "../../core/particle.js";
 import {
   assertMemoryNotDuplicate,
   assertMemoryRoom,
@@ -73,7 +74,7 @@ const remember = defineTool({
         content: text,
       });
       await assertMemoryRoom({ academyId: ctx.academyId, userId: ctx.user?._id });
-      return { summary: `「${text}」을(를) Alter 기억에 저장합니다.` };
+      return { summary: `「${text}」${particle(text, "을/를")} Alter 기억에 저장합니다.` };
     } catch (err) {
       return refusal(err);
     }
@@ -87,7 +88,7 @@ const remember = defineTool({
       content: data.content,
       source: "confirmed",
     });
-    return { summary: `「${memory.content}」을(를) 기억했습니다. 설정의 Alter 기억에서 고치거나 지울 수 있습니다.` };
+    return { summary: `「${memory.content}」${particle(memory.content, "을/를")} 기억했습니다. 설정의 Alter 기억에서 고치거나 지울 수 있습니다.` };
   },
 });
 
