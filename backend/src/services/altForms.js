@@ -1302,3 +1302,21 @@ export const listFreeDupOptions = ({
 
   return { ready: true, options };
 };
+
+/** 요일마다 필수 회차 수는 서버에서 기간·요일로 산출 (클라이언트 값 신뢰 금지) */
+export const syncWeekdayRequiredCount = (settings) => {
+  if (!settings?.requiredMode || !settings?.allowMultipleResponses) {
+    settings.requiredResponseCount = undefined;
+    return;
+  }
+  if (isWeekdayScheduleEnabled({ settings })) {
+    const est = estimateWeekdayOccurrenceCount({ settings });
+    if (est != null && est >= 1) {
+      settings.requiredResponseCount = Math.min(50, Math.floor(est));
+      return;
+    }
+  }
+  const n = Number(settings.requiredResponseCount);
+  settings.requiredResponseCount =
+    Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+};

@@ -107,7 +107,9 @@ export const updatePersonalCalendarEvent = async ({ academyId, user, eventId, pa
   }
   event.notifySchool = false;
   await event.save();
-  await refreshEventQueue(academyId, event);
+  // 알림 대기열(Redis)을 기다리지 않는다. 지우기와 같다. Redis가 느리거나 없으면 저장 요청이
+  // 끝나지 않았다(테스트에서 시간 초과로 드러남). 대기열 오류는 refreshEventQueue가 기록한다.
+  refreshEventQueue(academyId, event);
   return event;
 };
 
