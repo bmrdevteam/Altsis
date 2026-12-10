@@ -326,7 +326,10 @@ const seasonPeriodSetting = (edge) => ({
   label: edge === "start" ? "학기 시작일" : "학기 종료일",
   area: "학기",
   target: "season",
-  aliases: edge === "start" ? ["학기시작", "개강", "시작일"] : ["학기종료", "종강", "종료일", "끝나는날"],
+  aliases:
+    edge === "start"
+      ? ["학기시작", "개강", "시작일", "기간", "학기기간"]
+      : ["학기종료", "종강", "종료일", "끝나는날", "기간", "학기기간"],
   valueHint: "YYYY-MM-DD",
   parse: (text) => {
     const v = DATE_ONLY(text);
@@ -546,8 +549,10 @@ export const matchSettings = (query, limit = 6) => {
   const compact = String(query || "").replace(/\s+/g, "");
   if (!compact) return [];
   return SETTINGS.map((s) => {
-    const words = [s.label.replace(/\s+|\(.*?\)/g, ""), ...(s.aliases || []), s.area];
-    const score = words.reduce((n, w) => (w && compact.includes(w.replace(/\s+/g, "")) ? n + w.length : n), 0);
+    const words = [s.label.replace(/\s+|\(.*?\)/g, ""), ...(s.aliases || [])];
+    const named = words.reduce((n, w) => (w && compact.includes(w.replace(/\s+/g, "")) ? n + w.length : n), 0);
+    // "학기"·"활동" 같은 영역 말은 그 영역 설정 모두에 맞으므로, 이름·별칭이 맞은 설정 사이의 순서만 돕는다.
+    const score = named > 0 && compact.includes(s.area) ? named + 1 : named;
     return { s, score };
   })
     .filter((r) => r.score > 0)
