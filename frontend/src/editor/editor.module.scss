@@ -1,4 +1,5 @@
 @use "../style/chartPalette" as chart;
+@use "../style/paperSurface" as paper;
 
 .editor {
     /* 편집 영역(종이 바깥) 색: 아래 content_container가 밝은 색 토큰을 덮어쓰기 전 값 */
@@ -971,18 +972,7 @@
     /* 종이는 항상 밝은 색이므로, 어두운 테마의 흰 글자를 물려받지 않게 한다. */
     color: var(--accent-1);
     @include chart.chart-palette-light;
-
-    --background-color: rgb(255, 255, 255);
-    --component-color: rgb(245, 245, 245);
-    --component-hover-color: rgb(225, 225, 225);
-    --accent-1: rgb(0, 0, 0);
-    --accent-2: rgb(51, 51, 51);
-    --accent-3: rgb(102, 102, 102);
-    --accent-4: rgb(153, 153, 153);
-    --accent-5: rgb(204, 204, 204);
-    --accent-6: rgb(255, 255, 255);
-    --border-default: 1px solid rgb(230, 230, 230);
-    --border-default-color: rgb(225, 225, 225);
+    @include paper.paper-surface-light;
 
     .page {
         position: relative;
@@ -1366,18 +1356,7 @@ parsed block
     display: flex;
     flex-wrap: wrap;
     @include chart.chart-palette-light;
-
-    --background-color: rgb(255, 255, 255);
-    --component-color: rgb(245, 245, 245);
-    --component-hover-color: rgb(225, 225, 225);
-    --accent-1: rgb(0, 0, 0);
-    --accent-2: rgb(51, 51, 51);
-    --accent-3: rgb(102, 102, 102);
-    --accent-4: rgb(153, 153, 153);
-    --accent-5: rgb(204, 204, 204);
-    --accent-6: rgb(255, 255, 255);
-    --border-default: 1px solid rgb(230, 230, 230);
-    --border-default-color: rgb(225, 225, 225);
+    @include paper.paper-surface-light;
 }
 
 .parsed_block {
