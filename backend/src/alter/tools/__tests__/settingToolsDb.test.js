@@ -1,13 +1,18 @@
 /**
- * 설정 조작 도구의 실제 저장 경로: propose(확인 카드 문구) → commit(저장) → Mongo.
- * 주간 표시 요일, 활동 공개 설정, 학기 권한을 화면과 같은 권한으로 바꾸는지 본다.
+ * 설정 카탈로그와 find_settings·change_setting의 실제 저장 경로(propose → commit → Mongo).
+ * 일정 표시, 활동 공개·마감·응답 설정, 학기 권한을 화면과 같은 권한으로 바꾸는지 본다.
  */
 import mongoose from "mongoose";
 import { AltForm, Board, CalendarSetting, Registration, Season } from "../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { getTool } from "../registry.js";
-import { describeDays } from "../defs/setCalendarViewDays.tool.js";
-import { permissionChanges } from "../defs/setSeasonPermission.tool.js";
+import {
+  describeDays,
+  matchSettings,
+  parseBoolean,
+  parseDays,
+  parseSeoulDateTime,
+} from "../lib/settingsCatalog.js";
 
 const schoolId = new mongoose.Types.ObjectId();
 const teacher = {
@@ -26,6 +31,7 @@ const manager = {
 };
 let season;
 let board;
+let rocket;
 
 const ctxOf = (user) => ({
   academyId: EVAL_ACADEMY,
@@ -36,13 +42,14 @@ const ctxOf = (user) => ({
   mode: "chat",
 });
 
-const run = async (name, user, input) => {
-  const tool = getTool(name);
+const change = async (user, input) => {
+  const tool = getTool("change_setting");
   const plan = await tool.propose(ctxOf(user), input);
   if (plan.error) return { plan };
   const done = await tool.commit(ctxOf(user), input, { pin: plan.pin });
   return { plan, done };
 };
+const find = (user, input) => getTool("find_settings").handler(ctxOf(user), input);
 
 beforeAll(async () => {
   await startEvalMongo();
@@ -60,81 +67,108 @@ beforeAll(async () => {
     name: "10학년 교사방",
     slug: "teachers-10",
   });
+  rocket = await AltForm(EVAL_ACADEMY).create({
+    board: board._id,
+    school: schoolId,
+    title: "성경 통독",
+    creator: teacher._id,
+    isDraft: false,
+  });
+  await AltForm(EVAL_ACADEMY).create({
+    board: board._id,
+    school: schoolId,
+    title: "남의 독서 기록",
+    creator: new mongoose.Types.ObjectId(),
+    isDraft: false,
+  });
 }, 120000);
 
 afterAll(async () => {
   await stopEvalMongo();
 });
 
-describe("주간 표시 요일", () => {
-  it("요일 목록을 사람 말로 적는다", () => {
+describe("값 알아듣기", () => {
+  it("요일·켜기/끄기·날짜를 사람 말로 받는다", () => {
+    expect(parseDays("월~금")).toEqual([1, 2, 3, 4, 5]);
+    expect(parseDays("평일")).toEqual([1, 2, 3, 4, 5]);
+    expect(parseDays("월부터 금까지")).toEqual([1, 2, 3, 4, 5]);
+    expect(parseDays("월, 수, 금")).toEqual([1, 3, 5]);
+    expect(parseDays("아무때나")).toBeNull();
     expect(describeDays([1, 2, 3, 4, 5])).toBe("월~금");
-    expect(describeDays([0, 1, 2, 3, 4, 5, 6])).toBe("일~토(매일)");
-    expect(describeDays([0, 6])).toBe("일, 토");
+    expect(parseBoolean("허용")).toBe(true);
+    expect(parseBoolean("닫기")).toBe(false);
+    expect(parseSeoulDateTime("2026-12-20 18:00").toISOString()).toBe("2026-12-20T09:00:00.000Z");
+    expect(parseSeoulDateTime("2026-12-20").toISOString()).toBe("2026-12-20T14:59:00.000Z");
+    expect(parseSeoulDateTime("없음")).toBeNull();
+    expect(parseSeoulDateTime("다음주")).toBeUndefined();
   });
 
-  it("확인 카드에 바뀌기 전후를 적고, 누르면 본인 설정만 바꾼다", async () => {
-    const { plan, done } = await run("set_calendar_view_days", teacher, { days: [5, 1, 2, 3, 4] });
-    expect(plan.summary).toBe("일정 화면 주간 보기의 표시 요일을 일~토(매일)에서 월~금으로 바꿉니다.");
-    expect(done.refresh).toBe("calendarSettings");
-    const saved = await CalendarSetting(EVAL_ACADEMY).findOne({ user: teacher._id }).lean();
-    expect(saved.visibleDays).toEqual([1, 2, 3, 4, 5]);
-    expect(await CalendarSetting(EVAL_ACADEMY).findOne({ user: manager._id })).toBeNull();
-  });
-
-  it("이미 같으면 카드를 만들지 않는다", async () => {
-    const { plan } = await run("set_calendar_view_days", teacher, { days: [1, 2, 3, 4, 5] });
-    expect(plan.error).toBe("INVALID_INPUT");
-    expect(plan.summary).toContain("이미 월~금");
+  it("요청 말로 카탈로그의 설정을 고른다", () => {
+    expect(matchSettings("주간 표시 요일을 월부터 금까지")[0].id).toBe("calendar.visibleDays");
+    expect(matchSettings("성경 통독 활동 비공개로")[0].id).toBe("activity.visibility");
+    expect(matchSettings("마감 연장해 줘")[0].id).toBe("activity.closeAt");
+    expect(matchSettings("응답 수정 허용")[0].id).toBe("activity.allowResubmit");
+    expect(matchSettings("이번 학기 평가 권한 열어 줘").map((s) => s.id)).toEqual(
+      expect.arrayContaining(["season.evaluation.teacher", "season.evaluation.student"])
+    );
   });
 });
 
-describe("활동 공개 설정", () => {
-  let mine;
-  beforeAll(async () => {
-    mine = await AltForm(EVAL_ACADEMY).create({
-      board: board._id,
-      school: schoolId,
-      title: "성경 통독",
-      creator: teacher._id,
-      isDraft: false,
-    });
-    await AltForm(EVAL_ACADEMY).create({
-      board: board._id,
-      school: schoolId,
-      title: "남의 독서 기록",
-      creator: new mongoose.Types.ObjectId(),
-      isDraft: false,
-    });
+describe("일정 표시 (본인 설정)", () => {
+  it("지금 값을 찾아 보여 주고, 카드에 전후를 적은 뒤 본인 설정만 바꾼다", async () => {
+    const found = await find(teacher, { query: "주간 표시 요일" });
+    expect(found.summary).toContain("calendar.visibleDays");
+    expect(found.summary).toContain("지금: 일~토(매일)");
+    const { plan, done } = await change(teacher, { setting: "calendar.visibleDays", value: "월~금" });
+    expect(plan.summary).toBe("일정 주간 보기 표시 요일: 일~토(매일) → 월~금.");
+    expect(done.refresh).toBe("calendarSettings");
+    expect((await CalendarSetting(EVAL_ACADEMY).findOne({ user: teacher._id }).lean()).visibleDays).toEqual([1, 2, 3, 4, 5]);
+    expect(await CalendarSetting(EVAL_ACADEMY).findOne({ user: manager._id })).toBeNull();
   });
 
-  it("띄어쓰기가 달라도 내 활동을 찾아 비공개로 바꾼다", async () => {
-    const { plan, done } = await run("set_activity_visibility", teacher, { activity: "성경통독", visibility: "private" });
-    expect(plan.summary).toContain("보드 「10학년 교사방」의 활동 「성경 통독」을 비공개로 바꿉니다.");
-    expect(done.summary).toBe("「성경 통독」을 비공개로 바꿨습니다.");
-    expect((await AltForm(EVAL_ACADEMY).findById(mine._id).lean()).isDraft).toBe(true);
+  it("이미 같거나 알아듣지 못한 값이면 카드를 만들지 않는다", async () => {
+    expect((await change(teacher, { setting: "calendar.visibleDays", value: "평일" })).plan.error).toBe("INVALID_INPUT");
+    expect((await change(teacher, { setting: "calendar.visibleDays", value: "아무때나" })).plan.summary).toContain(
+      "요일을 알아듣지 못했습니다"
+    );
+  });
+});
+
+describe("활동 설정", () => {
+  it("띄어쓰기가 달라도 내 활동을 찾아 비공개로 바꾸고 되돌린다", async () => {
+    const { plan } = await change(teacher, { setting: "activity.visibility", value: "비공개", target: "성경통독" });
+    expect(plan.summary).toContain("「성경 통독」(10학년 교사방)의 활동 공개 여부: 공개 → 비공개.");
+    expect((await AltForm(EVAL_ACADEMY).findById(rocket._id).lean()).isDraft).toBe(true);
+    await change(teacher, { setting: "activity.visibility", value: "공개", target: "성경 통독" });
+    expect((await AltForm(EVAL_ACADEMY).findById(rocket._id).lean()).isDraft).toBe(false);
   });
 
-  it("이미 비공개면 카드를 만들지 않고, 다시 공개로 되돌릴 수 있다", async () => {
-    const again = await run("set_activity_visibility", teacher, { activity: "성경 통독", visibility: "private" });
-    expect(again.plan.summary).toBe("「성경 통독」은 이미 비공개입니다.");
-    await run("set_activity_visibility", teacher, { activity: "성경 통독", visibility: "public" });
-    expect((await AltForm(EVAL_ACADEMY).findById(mine._id).lean()).isDraft).toBe(false);
+  it("마감 시각과 응답 수정 허용을 바꾸고, 시작이 마감보다 늦으면 저장하지 않는다", async () => {
+    const close = await change(teacher, { setting: "activity.closeAt", value: "2099-12-20 18:00", target: "성경 통독" });
+    expect(close.plan.summary).toContain("활동 마감 시각: 없음 → 2099년 12월 20일 (일) 18:00.");
+    await change(teacher, { setting: "activity.allowResubmit", value: "허용", target: "성경 통독" });
+    const saved = await AltForm(EVAL_ACADEMY).findById(rocket._id).lean();
+    expect(new Date(saved.settings.closeAt).toISOString()).toBe("2099-12-20T09:00:00.000Z");
+    expect(saved.settings.allowResubmit).toBe(true);
+    await expect(
+      change(teacher, { setting: "activity.openAt", value: "2099-12-25", target: "성경 통독" })
+    ).rejects.toThrow("시작 시각이 마감 시각보다 앞서야 합니다.");
   });
 
-  it("남이 만든 활동은 보드·학교 관리자가 아니면 찾지도 바꾸지도 않는다", async () => {
-    const { plan } = await run("set_activity_visibility", teacher, { activity: "남의 독서 기록", visibility: "private" });
-    expect(plan.error).toBe("NOT_FOUND");
-    const byManager = await run("set_activity_visibility", manager, { activity: "남의 독서 기록", visibility: "private" });
+  it("남이 만든 활동은 관리자가 아니면 찾지도 바꾸지도 않는다", async () => {
+    const { plan } = await change(teacher, { setting: "activity.visibility", value: "비공개", target: "남의 독서 기록" });
+    expect(plan.error).toBe("FORBIDDEN");
+    const byManager = await change(manager, { setting: "activity.visibility", value: "비공개", target: "남의 독서 기록" });
     expect(byManager.done.summary).toContain("비공개로 바꿨습니다");
   });
 
   it("같은 이름이 여럿이면 후보와 id를 보여 주고 고르게 한다", async () => {
     await AltForm(EVAL_ACADEMY).create({ board: board._id, school: schoolId, title: "성경 통독 2반", creator: teacher._id });
-    const { plan } = await run("set_activity_visibility", teacher, { activity: "성경 통독", visibility: "private" });
-    expect(plan.error).toBe("INVALID_INPUT");
-    expect(plan.summary).toContain("같은 이름의 활동이 2개");
-    expect(plan.summary).toContain(String(mine._id));
+    const { plan } = await change(teacher, { setting: "activity.visibility", value: "비공개", target: "성경 통독" });
+    expect(plan.summary).toContain("같은 이름의 활동이 여럿");
+    expect(plan.summary).toContain(String(rocket._id));
+    const found = await find(teacher, { query: "공개", target: "성경 통독" });
+    expect(found.candidates.length).toBe(2);
   });
 });
 
@@ -146,31 +180,28 @@ describe("학기 권한", () => {
     ]);
   });
 
-  it("바뀌는 역할만 적는다", () => {
-    expect(permissionChanges({ teacher: false, student: false }, { teacher: true })).toEqual(["교사 닫힘 → 열림"]);
-    expect(permissionChanges({ teacher: true }, { teacher: true })).toEqual([]);
-  });
-
   it("학교 관리자가 아니면 바꾸지 못한다", async () => {
-    const { plan } = await run("set_season_permission", teacher, { type: "evaluation", teacher: true });
+    const { plan } = await change(teacher, { setting: "season.evaluation.teacher", value: "열기" });
     expect(plan.error).toBe("FORBIDDEN");
   });
 
-  it("관리자는 이번 학기 교사 평가 권한을 열고, 교사 등록에도 반영된다", async () => {
-    const { plan, done } = await run("set_season_permission", manager, { type: "evaluation", teacher: true });
-    expect(plan.summary).toBe("2026학년도 4쿼터 평가 권한을 바꿉니다: 교사 닫힘 → 열림.");
-    expect(done.summary).toContain("교사 닫힘 → 열림");
+  it("관리자는 교사 평가 권한을 열고, 교사 등록에도 반영되며 학생은 그대로다", async () => {
+    const { plan } = await change(manager, { setting: "season.evaluation.teacher", value: "열기" });
+    expect(plan.summary).toBe("2026학년도 4쿼터의 평가 권한(교사): 닫힘 → 열림.");
     const saved = await Season(EVAL_ACADEMY).findById(season._id).lean();
     expect(saved.permissionEvaluationV2.teacher).toBe(true);
     expect(saved.permissionEvaluationV2.student).toBe(false);
-    const reg = await Registration(EVAL_ACADEMY).findOne({ season: season._id, role: "teacher" }).lean();
-    expect(reg.permissionEvaluationV2).toBe(true);
-    const stu = await Registration(EVAL_ACADEMY).findOne({ season: season._id, role: "student" }).lean();
-    expect(stu.permissionEvaluationV2).not.toBe(true);
+    expect((await Registration(EVAL_ACADEMY).findOne({ role: "teacher" }).lean()).permissionEvaluationV2).toBe(true);
+    expect((await Registration(EVAL_ACADEMY).findOne({ role: "student" }).lean()).permissionEvaluationV2).not.toBe(true);
   });
+});
 
-  it("누구의 권한인지 없으면 카드를 만들지 않는다", async () => {
-    const { plan } = await run("set_season_permission", manager, { type: "evaluation" });
-    expect(plan.error).toBe("INVALID_INPUT");
+describe("카드 뒤에 바뀐 값", () => {
+  it("카드를 만든 뒤 설정이 바뀌면 저장하지 않는다", async () => {
+    const tool = getTool("change_setting");
+    const input = { setting: "calendar.referenceTime", value: "09:00" };
+    const plan = await tool.propose(ctxOf(teacher), input);
+    await CalendarSetting(EVAL_ACADEMY).updateOne({ user: teacher._id }, { referenceTime: "08:00" });
+    await expect(tool.commit(ctxOf(teacher), input, { pin: plan.pin })).rejects.toThrow("카드를 만든 뒤");
   });
 });

@@ -242,71 +242,45 @@
     ],
     "type": "object"
   },
-  "set_calendar_view_days": {
+  "find_settings": {
     "type": "object",
     "properties": {
-      "days": {
-        "minItems": 1,
-        "maxItems": 7,
-        "type": "array",
-        "items": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 6
-        }
-      }
-    },
-    "required": [
-      "days"
-    ],
-    "additionalProperties": false
-  },
-  "set_activity_visibility": {
-    "type": "object",
-    "properties": {
-      "activity": {
+      "query": {
         "type": "string",
         "minLength": 1,
-        "maxLength": 100
+        "maxLength": 200
       },
-      "visibility": {
+      "target": {
         "type": "string",
-        "enum": [
-          "private",
-          "public"
-        ]
-      },
-      "board": {
-        "type": "string",
-        "maxLength": 100
+        "maxLength": 120
       }
     },
     "required": [
-      "activity",
-      "visibility"
+      "query"
     ],
     "additionalProperties": false
   },
-  "set_season_permission": {
+  "change_setting": {
     "type": "object",
     "properties": {
-      "type": {
+      "setting": {
         "type": "string",
-        "enum": [
-          "evaluation",
-          "syllabus",
-          "enrollment"
-        ]
+        "minLength": 1,
+        "maxLength": 60
       },
-      "teacher": {
-        "type": "boolean"
+      "value": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
       },
-      "student": {
-        "type": "boolean"
+      "target": {
+        "type": "string",
+        "maxLength": 120
       }
     },
     "required": [
-      "type"
+      "setting",
+      "value"
     ],
     "additionalProperties": false
   },
