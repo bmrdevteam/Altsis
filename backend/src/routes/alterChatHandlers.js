@@ -319,6 +319,7 @@ export const postAlterConfirmation = async (req, res) => {
       ok: true,
       applied: outcome.applied === true,
       cancelled: outcome.cancelled === true,
+      ...(outcome.refresh ? { refresh: outcome.refresh } : {}),
       skill: outcome.skillId || null,
       message: outcome.text || "",
       draft: outcome.draft || null,
