@@ -706,10 +706,29 @@ describe("course todo eval labels", () => {
     // get_student_records가 3215, 5791로 올렸다.
     // 개인 일정 읽기·수정·삭제 도구 3개가 3543, 6831로 올렸다.
     // send_direct_message는 학원 스위치를 켠 대화에만 나가므로 이 기본 목록에는 없다.
+    // 도구 시각은 한국 시간이라는 규칙 한 줄과 학교 일정 기간 설명이 3636, 6861로 올렸다.
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(3600);
+    expect(native.length).toBeLessThan(3700);
     expect(schema.length).toBeLessThan(6950);
-    expect(native.length + schema.length).toBeLessThan(10500);
+    expect(native.length + schema.length).toBeLessThan(10600);
+  });
+
+  test("the current Korean date is in the prompt with or without write tools", () => {
+    const now = new Date("2026-12-08T07:00:00Z");
+    const readOnlyTools = createAgentTools({ includeScheduleTool: false }).filter(
+      (tool) => tool?.meta?.kind !== "write"
+    );
+    expect(readOnlyTools.map((tool) => tool.name)).toContain("get_calendar");
+    for (const tools of [createAgentTools(), readOnlyTools]) {
+      for (const protocol of ["native", "fence"]) {
+        const prompt = buildAgentSystemPrompt({ tools, protocol, now });
+        expect(prompt).toContain("지금: 2026. 12. 08. (화) 16:00 (한국 시간)");
+        expect(prompt).toContain("시간대 표시가 없는 날짜·시각은 한국 시간입니다");
+      }
+    }
+    expect(buildAgentSystemPrompt({ tools: readOnlyTools, protocol: "native", now })).toContain(
+      "읽기 전용 에이전트"
+    );
   });
 });
 
@@ -733,6 +752,22 @@ describe("board todos are not evaluations", () => {
       kind: "evaluation",
       label: "평가",
     });
+  });
+
+  test("shows the deadline and the submit time in Korean time", () => {
+    const row = projectSchoolTodo({
+      kind: "unsubmitted",
+      formTitle: "주간 성찰",
+      // 한국 시간 12월 12일 23:59 마감. UTC로는 같은 날 14:59다.
+      closeAt: new Date("2026-12-12T14:59:00Z"),
+      // 한국 시간 12월 12일 08:30 제출. UTC로는 전날이다.
+      submittedAt: "2026-12-11T23:30:00.000Z",
+    });
+    expect(row.due).toBe("2026-12-12 23:59");
+    expect(row.submittedAt).toBe("2026-12-12 08:30");
+    const open = projectSchoolTodo({ kind: "unsubmitted", formTitle: "주간 성찰" });
+    expect(open).not.toHaveProperty("due");
+    expect(open).not.toHaveProperty("submittedAt");
   });
 });
 

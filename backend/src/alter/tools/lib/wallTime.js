@@ -1,5 +1,5 @@
 /**
- * 모델이 적은 한국 시간 날짜·시각을 저장용 Date로 바꾼다.
+ * 모델이 적은 한국 시간 날짜·시각을 저장용 Date로 바꾸고, 저장된 시각을 한국 시간 글로 되돌린다.
  * 종일 일정은 캘린더 화면처럼 그 날짜의 UTC 자정으로 둔다.
  */
 
@@ -8,6 +8,11 @@ import { zonedWallTimeToUtc } from "../../core/time.js";
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** 시각까지 적힌 값: 날짜, 시:분, (초), (Z나 +09:00 같은 시간대). */
+const STAMP_RE =
+  /^(\d{4}-\d{2}-\d{2})[ T]((?:[01]\d|2[0-3]):[0-5]\d)(:[0-5]\d(?:\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?$/i;
 
 const dateParts = (date) => {
   const [year, month, day] = String(date).split("-").map(Number);
@@ -77,3 +82,53 @@ export const seoulParts = (value) => {
 /** 종일 일정은 UTC 자정에 두므로 날짜도 UTC로 읽는다. */
 export const allDayParts = (value) =>
   `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`;
+
+/** 기간을 읽지 못했을 때 모델에게 돌려줄 말. 다시 부를 때 맞는 모양을 알려 준다. */
+export const RANGE_ERROR =
+  "날짜가 올바르지 않습니다. start와 end는 YYYY-MM-DD(한국 시간)로 적고, end는 start와 같거나 뒤여야 합니다.";
+
+/**
+ * 조회 기간의 한쪽 끝. 서버가 어느 시간대에서 돌든 같은 값을 낸다.
+ * - 날짜만: 한국 시간 그날 0시(start) 또는 그날의 마지막 순간(end)
+ * - 시간대 없는 시각: 한국 시간으로 읽는다(초는 버린다)
+ * - 시간대가 붙은 시각: 적힌 그대로
+ * 그 밖의 모양은 서버 시간대에 따라 달리 읽히므로 받지 않는다.
+ * @param {string} value
+ * @param {"start"|"end"} edge
+ * @returns {Date|null}
+ */
+export const seoulRangeEdge = (value, edge) => {
+  const text = String(value || "").trim();
+  if (!text || text.length > 40) return null;
+  if (DATE_RE.test(text)) {
+    const day = seoulDateTime(text, "00:00");
+    if (!day) return null;
+    return edge === "end" ? new Date(day.getTime() + DAY_MS - 1) : day;
+  }
+  const stamp = text.match(STAMP_RE);
+  if (!stamp) return null;
+  const [, day, time, seconds = "", zone] = stamp;
+  const wall = seoulDateTime(day, time);
+  // 2월 30일처럼 없는 날짜는 Date가 다음 달로 넘겨 읽으므로 먼저 거른다.
+  if (!wall) return null;
+  if (!zone) return wall;
+  const offset = zone.toUpperCase().replace(/^([+-]\d{2})(\d{2})$/, "$1:$2");
+  const date = new Date(`${day}T${time}${seconds || ":00"}${offset}`);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+/**
+ * 저장된 시각을 모델이 읽을 글로. 한국 시간 "YYYY-MM-DD HH:mm", 종일 일정은 날짜만.
+ * 일정을 고치는 도구가 받는 형식과 같다.
+ * @param {Date|string} value
+ * @param {boolean} [allDay]
+ * @returns {string|undefined}
+ */
+export const seoulStamp = (value, allDay = false) => {
+  if (value == null || value === "") return undefined;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  if (allDay) return allDayParts(date);
+  const { date: day, time } = seoulParts(date);
+  return `${day} ${time}`;
+};

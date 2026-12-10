@@ -4,7 +4,7 @@
 
 import { DEFAULT_TIMEZONE } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
-import { allDayDate, DATE_RE, seoulDateTime, seoulLabel, seoulParts } from "./wallTime.js";
+import { allDayDate, DATE_RE, seoulDateTime, seoulLabel, seoulStamp } from "./wallTime.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -18,18 +18,11 @@ const lastAllDay = (endDate, startDate) => {
   return last < startDate ? startDate : last;
 };
 
-const wall = (dateTime) => {
-  const date = new Date(dateTime);
-  if (Number.isNaN(date.getTime())) return undefined;
-  const { date: day, time } = seoulParts(date);
-  return `${day} ${time}`;
-};
-
 /** 구글 일정 하나를 모델이 볼 모양으로. 글은 다른 사람이 썼을 수 있다(초대 일정). */
 export const projectGoogleEvent = (event = {}) => {
   const allDay = DATE_RE.test(String(event?.start?.date || ""));
-  const start = allDay ? event.start.date : wall(event?.start?.dateTime);
-  const end = allDay ? lastAllDay(event?.end?.date, event.start.date) : wall(event?.end?.dateTime);
+  const start = allDay ? event.start.date : seoulStamp(event?.start?.dateTime);
+  const end = allDay ? lastAllDay(event?.end?.date, event.start.date) : seoulStamp(event?.end?.dateTime);
   return compact({
     title: clip(event?.summary, 80) || "(제목 없음)",
     start,

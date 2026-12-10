@@ -1,4 +1,5 @@
-import { clip, compact, iso } from "./compact.js";
+import { clip, compact } from "./compact.js";
+import { seoulStamp } from "./wallTime.js";
 
 const EMPTY_COURSE_TITLE_CAP = 5;
 
@@ -26,8 +27,8 @@ export const projectSchoolTodo = (item) =>
     step: clip(item?.stepLabel, 40),
     respondent: clip(item?.respondentName, 40),
     progress: clip(item?.progress, 20),
-    due: iso(item?.closeAt),
-    submittedAt: iso(item?.submittedAt),
+    due: seoulStamp(item?.closeAt),
+    submittedAt: seoulStamp(item?.submittedAt),
   });
 
 /**

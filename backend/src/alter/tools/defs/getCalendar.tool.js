@@ -1,37 +1,31 @@
 /**
  * School calendar events in a date range. Not personal calendars.
+ * 기간과 결과 시각은 개인 일정 도구(get_my_calendar)와 같은 규칙으로 한국 시간이다.
  */
 
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
-import { clip, compact, iso } from "../lib/compact.js";
+import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
+import { RANGE_ERROR, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_SPAN_MS = 92 * DAY_MS;
 
-const parseDate = (value) => {
-  const text = String(value || "").trim();
-  if (!text || text.length > 40) return null;
-  const date = new Date(text);
-  if (Number.isNaN(date.getTime())) return null;
-  return date;
-};
-
 const project = (event) =>
   compact({
     title: clip(event?.title, 80),
-    start: iso(event?.start),
-    end: iso(event?.end),
+    start: seoulStamp(event?.start, event?.isAllDay === true),
+    end: seoulStamp(event?.end, event?.isAllDay === true),
     allDay: event?.isAllDay === true ? true : undefined,
   });
 
 export default defineTool({
   name: "get_calendar",
   label: "학교 일정",
-  description: "이 학교의 학교 일정을 기간으로 읽습니다. 개인 일정은 포함하지 않습니다.",
+  description: "이 학교의 학교 일정을 기간(start~end, YYYY-MM-DD, 한국 시간)으로 읽습니다. 개인 일정은 포함하지 않습니다.",
   input: z
     .object({
       start: z.string(),
@@ -42,16 +36,16 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: [
-    "학교 일정은 get_calendar만 보세요. start와 end로 기간을 주세요. 92일을 넘기지 마세요. 검색으로 일정을 찾지 마세요.",
+    "학교 일정은 get_calendar만 보세요(start·end는 YYYY-MM-DD, 하루만 볼 때는 같은 날짜, 92일 이내). 검색으로 일정을 찾지 마세요.",
     "개인 일정과 다른 학교 일정은 이 도구에 없습니다. 없는 행사는 만들지 마세요.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return { ...gate.error, events: [] };
-    const start = parseDate(rawArgs.start);
-    const end = parseDate(rawArgs.end);
+    const start = seoulRangeEdge(rawArgs.start, "start");
+    const end = seoulRangeEdge(rawArgs.end, "end");
     if (!start || !end || end < start) {
-      return { summary: "날짜가 올바르지 않습니다.", error: "날짜가 올바르지 않습니다.", events: [] };
+      return { summary: "날짜가 올바르지 않습니다.", error: RANGE_ERROR, events: [] };
     }
     if (end.getTime() - start.getTime() > MAX_SPAN_MS) {
       return {

@@ -8,8 +8,9 @@ import { logger } from "../../../log/logger.js";
 import { getCourseTodosForUser } from "../../../services/schoolCourseTodos.js";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
 import { defineTool } from "../defineTool.js";
-import { clip, compact, iso } from "../lib/compact.js";
+import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { seoulStamp } from "../lib/wallTime.js";
 
 const LIMIT = 20;
 
@@ -35,7 +36,7 @@ const project = (item) => {
     field: clip(item.fieldLabel, 40),
     step: clip(item.stepLabel, 40),
     respondent: clip(item.respondentName, 40),
-    submittedAt: iso(item.submittedAt),
+    submittedAt: seoulStamp(item.submittedAt),
   });
 };
 
