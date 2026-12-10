@@ -1,3 +1,5 @@
+@use "../../style/paperSurface" as paper;
+
 .markdown {
   font-size: 14px;
   line-height: 1.45;
@@ -235,6 +237,16 @@
   border: var(--border-default);
   border-radius: 8px;
   overflow: visible;
+
+  // 편집 면(위지윅·마크다운 입력·미리보기)은 테마와 관계없이 흰 바탕으로 고정한다.
+  // 툴바는 테마 색을 그대로 따른다.
+  .tiptapContent,
+  .splitTextarea,
+  .splitPreview {
+    @include paper.paper-surface-light;
+    background-color: var(--background-color);
+    color: var(--accent-1);
+  }
 
   // ProseMirror NodeView task items (모듈 스코프 밖에서도 확실히 적용)
   :global {

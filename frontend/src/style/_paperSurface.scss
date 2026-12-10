@@ -1,0 +1,17 @@
+// 종이처럼 항상 흰 바탕으로 보여야 하는 편집 면(양식 에디터 종이, 문서 에디터 본문).
+// 테마(다크·세피아·사용자 지정)와 관계없이 밝은 색 토큰으로 덮어써서
+// 흰 바탕 위에 어두운 글자·테두리가 그려지게 한다.
+@mixin paper-surface-light {
+    --background-color: rgb(255, 255, 255);
+    --component-color: rgb(245, 245, 245);
+    --component-hover-color: rgb(225, 225, 225);
+    --background-hover-color: rgb(245, 245, 245);
+    --accent-1: rgb(0, 0, 0);
+    --accent-2: rgb(51, 51, 51);
+    --accent-3: rgb(102, 102, 102);
+    --accent-4: rgb(153, 153, 153);
+    --accent-5: rgb(204, 204, 204);
+    --accent-6: rgb(255, 255, 255);
+    --border-default: 1px solid rgb(230, 230, 230);
+    --border-default-color: rgb(225, 225, 225);
+}
