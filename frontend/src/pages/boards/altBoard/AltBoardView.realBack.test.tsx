@@ -1,0 +1,200 @@
+/**
+ * 실제 양식 화면(AltFormRenderer)과 탭(Tab)을 그대로 띄워
+ * 제목 옆 < 단추와 뒤로 가기가 활동 목록으로 돌아가는지 확인한다.
+ */
+import { act } from "react";
+import { createRoot, Root } from "react-dom/client";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import AltBoardView from "./AltBoardView";
+
+jest.mock("socket.io-client", () => ({
+  io: () => ({ on: jest.fn(), emit: jest.fn(), disconnect: jest.fn() }),
+}));
+
+jest.mock("contexts/authContext", () => ({
+  useAuth: () => ({
+    currentUser: { _id: "u1", academyId: "a", auth: "member", userName: "나" },
+    currentSchool: { _id: "s", school: "s" },
+    currentRegistration: { role: "student" },
+  }),
+}));
+
+jest.mock("contexts/themeContext", () => ({
+  useTheme: () => ({ designStyle: "modern", theme: "light" }),
+}));
+
+jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "/a/s" }));
+
+jest.mock("hooks/useAPIv2", () => {
+  const form = {
+    _id: "form1",
+    title: "별무리학교 결재 시스템",
+    description: "별무리학교 결재 시스템",
+    board: "b1",
+    fields: [{ _id: "f1", type: "text", label: "제목" }],
+    settings: { allowResubmit: true, showOwnResponse: true },
+    status: "open",
+    isPublished: true,
+  };
+  const known: Record<string, any> = {
+    // 활동에 안 보이는 앱 양식이 있는 보드 (실제 전자문서시스템 보드와 같은 조건)
+    RAltForms: { forms: [form, { ...form, _id: "app1", kind: "app" }] },
+    RAltForm: { form },
+    RAltSheetRowMy: { rows: [] },
+    RPostUnreadCount: { count: 0 },
+    RAltSheetRowPendingApprovals: { rows: [], count: 0 },
+    RBoardChatRooms: { rooms: [] },
+  };
+  const domain = () =>
+    new Proxy(
+      {},
+      {
+        get: (_t, name: string) => () =>
+          // 목록 응답은 늦게 도착시켜, 뒤로 간 다음에 처리되게 한다
+          new Promise((resolve) =>
+            setTimeout(
+              () => resolve(known[name] ?? { rows: [], forms: [], count: 0 }),
+              name === "RAltForms" ? 30 : 0
+            )
+          ),
+      }
+    );
+  const api = new Proxy({}, { get: () => domain() });
+  return { __esModule: true, default: () => api };
+});
+
+jest.mock("./AltFormList", () => ({
+  __esModule: true,
+  default: ({ onRespondForm }: any) => (
+    <div>
+      <div>활동 목록</div>
+      <button onClick={() => onRespondForm("form1")}>양식 열기</button>
+    </div>
+  ),
+}));
+jest.mock("hooks/useRegisterAlterFormResponse", () => ({
+  __esModule: true,
+  default: () => undefined,
+  useRegisterAlterFormResponse: () => undefined,
+}));
+jest.mock("components/markdown", () => ({
+  __esModule: true,
+  default: () => null,
+  MarkdownEditor: () => null,
+  MarkdownViewer: () => null,
+}));
+jest.mock("./AltFormBuilder", () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock("./AltDocsView", () => ({ __esModule: true, default: () => null }));
+jest.mock("./BoardChatContainer", () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
+const board: any = {
+  _id: "b1",
+  name: "전자문서시스템",
+  school: "s",
+  members: [{ user: "u1", role: "reader" }],
+  chatEnabled: false,
+};
+
+let container: HTMLDivElement;
+let root: Root;
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const has = (t: string) => (container.textContent || "").includes(t);
+async function flush() {
+  for (let i = 0; i < 5; i++) {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+  }
+}
+function clickSel(sel: string) {
+  const el = container.querySelector(sel) as HTMLElement | null;
+  if (!el) throw new Error(`not found: ${sel}`);
+  act(() => {
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+}
+function clickText(text: string) {
+  const el = Array.from(container.querySelectorAll("button")).find(
+    (b) => b.textContent === text
+  );
+  if (!el) throw new Error(`button not found: ${text}`);
+  act(() => {
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+}
+
+function setup(entries: string[]) {
+  const router = createMemoryRouter(
+    [
+      { path: "/a/s/boards/:id", element: <AltBoardView board={board} /> },
+      { path: "/a/s/boards", element: <div>보드 목록 페이지</div> },
+    ],
+    { initialEntries: entries, initialIndex: entries.length - 1 }
+  );
+  act(() => {
+    root.render(<RouterProvider router={router} />);
+  });
+  return router;
+}
+
+const where = (r: any) =>
+  `${r.state.location.pathname}${r.state.location.search}${r.state.location.hash}`;
+
+describe("실제 양식 화면에서 뒤로 가기", () => {
+  it("목록에서 연 양식: 제목 옆 < 단추", async () => {
+    const router = setup(["/a/s/boards", "/a/s/boards/b1"]);
+    await flush();
+    clickText("양식 열기");
+    await flush();
+    expect(has("별무리학교 결재 시스템")).toBe(true);
+
+    clickSel('button[aria-label="활동 목록으로"]');
+    await flush();
+    expect(where(router)).toBe("/a/s/boards/b1#활동");
+    expect(has("활동 목록")).toBe(true);
+  });
+
+  it("할 일에서 바로 연 양식: 제목 옆 < 단추", async () => {
+    const router = setup([
+      "/a/s/boards",
+      "/a/s/boards/b1?form=form1&mode=respond#활동",
+    ]);
+    await flush();
+    expect(has("별무리학교 결재 시스템")).toBe(true);
+
+    clickSel('button[aria-label="활동 목록으로"]');
+    await flush();
+    expect(where(router)).toBe("/a/s/boards/b1#활동");
+    expect(has("활동 목록")).toBe(true);
+  });
+
+  it("목록에서 연 양식: 휴대폰 뒤로 단추", async () => {
+    const router = setup(["/a/s/boards", "/a/s/boards/b1"]);
+    await flush();
+    clickText("양식 열기");
+    await flush();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await flush();
+    expect(where(router)).toBe("/a/s/boards/b1#활동");
+    expect(has("활동 목록")).toBe(true);
+  });
+});
