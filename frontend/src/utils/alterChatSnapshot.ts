@@ -2,7 +2,7 @@
  * Alter chat용 페이지 데이터 스냅샷 유틸
  * @description 페이지에 이미 로드된 데이터만 요약·길이 제한해 서버로 보낸다.
  */
-
+import { summarizeFileCellValue } from "editor/functions/fileCell";
 import { extractSyllabusInputFields } from "./syllabusAiFields";
 
 export type TAlterChatSnapshotItem = {
@@ -434,7 +434,7 @@ export const buildSyllabusViewChatSnapshot = (
     }
   } else {
     for (const [k, v] of Object.entries(info)) {
-      const clipped = clipText(v, 500);
+      const clipped = clipText(summarizeFileCellValue(v) ?? v, 500);
       if (clipped) fields[k] = clipped;
     }
   }
