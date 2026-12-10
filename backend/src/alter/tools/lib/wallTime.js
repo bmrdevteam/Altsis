@@ -37,16 +37,22 @@ export const allDayDate = (date) => {
   return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
 };
 
-export const seoulLabel = (value) =>
-  new Intl.DateTimeFormat("ko-KR", {
-    timeZone: DEFAULT_TIMEZONE,
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(value);
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** "2026년 12월 15일 (화)". 해를 적어, 해를 잘못 계산한 일정이 카드에서 드러나게 한다. */
+const koreanDay = (year, month, day) =>
+  `${year}년 ${month}월 ${day}일 (${WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]})`;
+
+/** 저장된 시각 → 한국 시간 "2026년 12월 15일 (화) 10:00". 확인 카드와 결과 문구에 쓴다. */
+export const seoulLabel = (value) => {
+  const { date, time } = seoulParts(value);
+  const [year, month, day] = date.split("-").map(Number);
+  return `${koreanDay(year, month, day)} ${time}`;
+};
+
+/** 종일 일정의 날짜(UTC 자정 Date) → "2026년 12월 16일 (수)". 시각이 있는 일정과 같은 모양으로 적는다. */
+export const allDayLabel = (value) =>
+  koreanDay(value.getUTCFullYear(), value.getUTCMonth() + 1, value.getUTCDate());
 
 /**
  * 카드에 저장될 메모를 전부 보여 준다. 보이지 않는 내용이 저장되지 않게 한다.

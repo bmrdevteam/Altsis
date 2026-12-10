@@ -4,7 +4,7 @@
 
 import { DEFAULT_TIMEZONE } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
-import { allDayDate, DATE_RE, seoulDateTime, seoulLabel, seoulStamp } from "./wallTime.js";
+import { allDayDate, allDayLabel, DATE_RE, seoulDateTime, seoulLabel, seoulStamp } from "./wallTime.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -54,7 +54,7 @@ export const planGoogleEvent = ({ title, date, startTime, endTime, memo, locatio
     if (!day) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
     return {
       body: { summary: title, start: { date }, end: { date: ymd(new Date(day.getTime() + DAY_MS)) }, ...extra },
-      label: `${date} 종일`,
+      label: `${allDayLabel(day)} 종일`,
     };
   }
   const start = seoulDateTime(date, startTime);

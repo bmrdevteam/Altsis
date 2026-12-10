@@ -7,7 +7,7 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { createPersonalCalendarEvent } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
-import { allDayDate, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
+import { allDayDate, allDayLabel, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
 
 const input = z
   .object({
@@ -25,7 +25,7 @@ const plan = ({ title, date, startTime, endTime, memo }) => {
     if (endTime) return { error: "INVALID_INPUT", summary: "끝 시각만 있고 시작 시각이 없습니다." };
     const day = allDayDate(date);
     if (!day) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
-    return { title, start: day, end: day, isAllDay: true, description: memo || "", label: `${date} 종일` };
+    return { title, start: day, end: day, isAllDay: true, description: memo || "", label: `${allDayLabel(day)} 종일` };
   }
   const start = seoulDateTime(date, startTime);
   if (!start) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };

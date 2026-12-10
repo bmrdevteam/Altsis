@@ -3,7 +3,7 @@
  * 카드를 만들 때와 누를 때 같은 계산을 한다.
  */
 
-import { allDayDate, allDayParts, seoulDateTime, seoulLabel, seoulParts } from "./wallTime.js";
+import { allDayDate, allDayLabel, allDayParts, seoulDateTime, seoulLabel, seoulParts } from "./wallTime.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -13,8 +13,8 @@ export const eventLabel = (event) => {
   const start = new Date(event.start);
   const end = new Date(event.end);
   if (event.isAllDay) {
-    const first = allDayParts(start);
-    const last = allDayParts(end);
+    const first = allDayLabel(start);
+    const last = allDayLabel(end);
     return first === last ? `${first} 종일` : `${first} ~ ${last} 종일`;
   }
   // 끝이 다른 날이면(여러 날·자정 넘김) 끝 날짜까지 적어 카드와 저장이 같게 보이게 한다.

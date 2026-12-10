@@ -28,9 +28,26 @@ const input = z
   })
   .strict();
 
-const describe = (event, next, data) => {
-  const renamed = next.patch.title !== event.title ? `「${next.patch.title}」(으)로, ` : "";
-  return `개인 일정 「${event.title}」 (${next.before})을 ${renamed}${next.after}(으)로 바꿉니다.${memoNote(data.memo)}`;
+export const NOTHING_CHANGES = "지금 일정과 같아 바꿀 내용이 없습니다.";
+
+/**
+ * 카드 문구. 바뀌는 것만 적는다: 제목만 바꾸는데 일시까지 "바꾼다"고 적으면 무엇이 달라지는지 헷갈린다.
+ * 바뀌는 것이 없으면 null.
+ */
+const describe = (event, next) => {
+  const changes = [];
+  if (next.patch.title !== event.title) changes.push(`제목을 「${next.patch.title}」(으)로`);
+  if (next.after !== next.before) changes.push(`일시를 ${next.after}(으)로`);
+  const memoChanged = next.patch.description !== String(event.description || "");
+  if (!changes.length && !memoChanged) return null;
+  // 메모는 저장될 내용을 전부 보인다(지우는 것이면 지운다고 적는다).
+  const memo = memoChanged
+    ? next.patch.description.trim()
+      ? memoNote(next.patch.description)
+      : " 메모는 지웁니다."
+    : "";
+  const what = changes.length ? `의 ${changes.join(", ")} 바꿉니다.` : "의 메모를 바꿉니다.";
+  return `개인 일정 「${event.title}」 (${next.before})${what}${memo}`;
 };
 
 export default defineTool({
@@ -62,7 +79,9 @@ export default defineTool({
     if (!event) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
     const next = planEventUpdate(event, data);
     if (next.error) return next;
-    return { summary: describe(event, next, data), pin: eventPin(event) };
+    const summary = describe(event, next);
+    if (!summary) return { error: "INVALID_INPUT", summary: NOTHING_CHANGES };
+    return { summary, pin: eventPin(event) };
   },
   async commit(ctx, data, { pin } = {}) {
     const event = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);

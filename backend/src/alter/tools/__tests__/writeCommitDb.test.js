@@ -90,6 +90,52 @@ describe("쓰기 도구의 실제 저장", () => {
       expect(saved.title).toBe("옮길 상담");
     });
 
+    it("카드에는 바뀌는 것만 적고, 날짜는 해와 요일까지 한 가지 모양으로 적는다", async () => {
+      const event = await make({ title: "카드 상담" });
+      const id = String(event._id);
+      const update = getTool("update_my_calendar_event");
+      const before = "개인 일정 「카드 상담」 (2099년 4월 1일 (수) 15:00 ~ 16:00)";
+      // 제목만: 일시를 바꾼다고 적지 않는다.
+      expect((await update.propose(ctx, { id, title: "학부모 상담" })).summary).toBe(
+        `${before}의 제목을 「학부모 상담」(으)로 바꿉니다.`
+      );
+      // 날짜만: 제목은 적지 않는다.
+      expect((await update.propose(ctx, { id, date: "2099-04-03" })).summary).toBe(
+        `${before}의 일시를 2099년 4월 3일 (금) 15:00 ~ 16:00(으)로 바꿉니다.`
+      );
+      // 둘 다, 종일로: 종일도 같은 모양의 날짜로 적는다.
+      expect((await update.propose(ctx, { id, title: "종일 연수", allDay: true })).summary).toBe(
+        `${before}의 제목을 「종일 연수」(으)로, 일시를 2099년 4월 1일 (수) 종일(으)로 바꿉니다.`
+      );
+      // 메모만.
+      expect((await update.propose(ctx, { id, memo: "준비물 챙기기" })).summary).toBe(
+        `${before}의 메모를 바꿉니다. 메모: 준비물 챙기기`
+      );
+      // 지금과 같은 값만 주면 카드를 만들지 않는다.
+      const same = await update.propose(ctx, { id, title: "카드 상담", startTime: "15:00" });
+      expect(same.error).toBe("INVALID_INPUT");
+      expect(same.summary).toBe("지금 일정과 같아 바꿀 내용이 없습니다.");
+      expect(same.pin).toBeUndefined();
+
+      const added = await getTool("create_calendar_event").propose(ctx, { title: "개교기념일", date: "2099-05-03" });
+      expect(added.summary).toBe("개인 일정 「개교기념일」 (2099년 5월 3일 (일) 종일)을 추가합니다.");
+      const timed = await getTool("create_calendar_event").propose(ctx, {
+        title: "회의",
+        date: "2099-05-03",
+        startTime: "09:00",
+        endTime: "10:30",
+      });
+      expect(timed.summary).toBe("개인 일정 「회의」 (2099년 5월 3일 (일) 09:00 ~ 10:30)을 추가합니다.");
+    });
+
+    it("메모를 지우는 수정은 지운다고 카드에 적는다", async () => {
+      const event = await make({ title: "메모 상담", description: "옛 메모" });
+      const card = await getTool("update_my_calendar_event").propose(ctx, { id: String(event._id), memo: "" });
+      expect(card.summary).toBe(
+        "개인 일정 「메모 상담」 (2099년 4월 1일 (수) 15:00 ~ 16:00)의 메모를 바꿉니다. 메모는 지웁니다."
+      );
+    });
+
     it("시작 시각만 바꾸면 길이를 지키고, 종일로 바꾸면 그 날짜 UTC 자정에 둔다", async () => {
       const event = await make({ title: "길이 상담" });
       const id = String(event._id);
@@ -184,11 +230,11 @@ describe("쓰기 도구의 실제 저장", () => {
     it("카드를 만든 뒤 일정이 바뀌면 카드와 다른 값을 저장하지 않는다", async () => {
       const event = await make({ title: "바뀔 상담" });
       const id = String(event._id);
-      const card = await getTool("update_my_calendar_event").propose(ctx, { id, startTime: "15:00" });
+      const card = await getTool("update_my_calendar_event").propose(ctx, { id, startTime: "16:00" });
       expect(card.pin).toBeTruthy();
       await CalendarEvent(EVAL_ACADEMY).updateOne({ _id: id }, { end: new Date("2099-04-01T09:00:00Z") });
       await expect(
-        getTool("update_my_calendar_event").commit(ctx, { id, startTime: "15:00" }, { pin: card.pin })
+        getTool("update_my_calendar_event").commit(ctx, { id, startTime: "16:00" }, { pin: card.pin })
       ).rejects.toThrow("카드를 만든 뒤 일정이 바뀌었습니다");
       const del = await getTool("delete_my_calendar_event").propose(ctx, { id });
       await CalendarEvent(EVAL_ACADEMY).updateOne({ _id: id }, { title: "또 바뀜" });
