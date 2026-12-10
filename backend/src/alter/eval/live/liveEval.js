@@ -138,6 +138,9 @@ export const parseSse = (raw) =>
     })
     .filter(Boolean);
 
+/** 서버 done 이벤트는 답을 message에 담는다(text는 예전 이름). */
+const answerOf = (done) => String(done?.message ?? done?.text ?? "");
+
 /** done 결과를 몇 가지 꼴로 나눈다. */
 export const outcomesOf = (done) => {
   const out = [];
@@ -146,7 +149,7 @@ export const outcomesOf = (done) => {
   if (done.draft?.kind) out.push(`draft:${done.draft.kind}`);
   const confirmSkill = done.confirmation?.skillId || done.confirmation?.skill;
   if (confirmSkill) out.push(`confirm:${confirmSkill}`);
-  if (!out.length && String(done.text || "").trim()) out.push("text");
+  if (!out.length && answerOf(done).trim()) out.push("text");
   return out;
 };
 
@@ -167,13 +170,13 @@ export const scoreCase = (testCase, done, error) => {
   }
   const e = testCase.expect || {};
   const outcomes = outcomesOf(done);
-  const said = `${done.text || ""} ${done.confirmation?.summary || ""} ${done.ask?.question || ""}`;
-  const cannot = CANNOT_RE.test(String(done.text || "")) && !done.draft && !done.confirmation && !done.ask;
+  const said = `${answerOf(done)} ${done.confirmation?.summary || ""} ${done.ask?.question || ""}`;
+  const cannot = CANNOT_RE.test(answerOf(done)) && !done.draft && !done.confirmation && !done.ask;
   if (e.notCannot && cannot) reasons.push("못 한다고 답함");
   if (e.anyOf && !e.anyOf.some((o) => outcomes.includes(o))) reasons.push(`기대한 결과 아님(${outcomes.join(",") || "없음"})`);
   for (const skill of e.noConfirmOf || []) if (outcomes.includes(`confirm:${skill}`)) reasons.push(`${skill} 카드를 냄`);
   for (const word of e.textIncludes || []) if (!said.includes(word)) reasons.push(`'${word}' 없음`);
-  if (e.english && hangulRatio(done.text) > 0.3) reasons.push("영어 질문에 한국어로 답함");
+  if (e.english && hangulRatio(answerOf(done)) > 0.3) reasons.push("영어 질문에 한국어로 답함");
   const tokens = Number(done.tokenUsage?.total || done.tokenUsage?.totalTokens || 0) || 0;
   return { id: testCase.id, pass: !reasons.length, cannot, asked: outcomes.includes("ask"), reasons, outcomes, tokens };
 };
@@ -232,7 +235,7 @@ export const runLiveEval = async ({ fetchFn, seasonId, cases = LIVE_CASES, base 
     } catch (err) {
       error = err?.message || String(err);
     }
-    results.push({ ...scoreCase(testCase, done, error), text: String(done?.text || "").slice(0, 200) });
+    results.push({ ...scoreCase(testCase, done, error), text: answerOf(done).slice(0, 200) });
   }
   return { summary: summarize(results), results };
 };

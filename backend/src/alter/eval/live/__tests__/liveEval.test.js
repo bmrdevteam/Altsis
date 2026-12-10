@@ -28,6 +28,12 @@ describe("실제 모델 평가 채점", () => {
     expect(scoreCase(byId("english-question"), { text: "오늘 일정은 없습니다." }).reasons).toContain("영어 질문에 한국어로 답함");
   });
 
+  test("서버가 답을 message에 담아도 읽는다", () => {
+    expect(outcomesOf({ message: "겨울 시" })).toEqual(["text"]);
+    expect(scoreCase(byId("setting-season-period"), { message: "2026-10-19~2027-01-30, 활성화 상태" }).pass).toBe(true);
+    expect(scoreCase(byId("grade-by-name-off-screen"), { message: "채점은 제가 대신할 수 없어요." }).cannot).toBe(true);
+  });
+
   test("수치를 낸다", () => {
     const s = summarize([
       { id: "a", pass: true, cannot: false, asked: true, reasons: [], tokens: 10 },
