@@ -14,6 +14,7 @@ export const ADDABLE_BLOCKS: {
   { type: "table", label: "표", icon: "table" },
   { type: "divider", label: "구분선", icon: "minus" },
   { type: "image", label: "이미지", icon: "image" },
+  { type: "chart", label: "그래프", icon: "analyze" },
 ];
 
 /** Add a block at `index` and, for text, put the caret in it. */

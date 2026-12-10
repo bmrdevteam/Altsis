@@ -1,4 +1,7 @@
+@use "chartPalette" as chart;
+
 :root {
+    @include chart.chart-palette-light;
 
     // primary color for the application
     --primary-color: rgb(49, 55, 117);
@@ -125,6 +128,7 @@
 // =============================================
 @media print {
     :root {
+        @include chart.chart-palette-light;
         --primary-color: rgb(49, 55, 117);
         --primary-text-color: rgb(49, 55, 117);
         --primary-background-color: rgb(220, 222, 252);
@@ -152,6 +156,7 @@
 // DARK THEME
 // =============================================
 :root[data-theme="dark"] {
+    @include chart.chart-palette-dark;
 
     --primary-color: rgb(140, 148, 220);
     --primary-text-color: rgb(220, 226, 255);

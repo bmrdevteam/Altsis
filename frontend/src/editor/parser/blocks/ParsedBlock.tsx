@@ -2,6 +2,7 @@ import React from "react";
 import DOMPurify from "dompurify";
 import style from "../../editor.module.scss";
 import ParsedTableBlock from "./ParsedTableBlock";
+import ParsedChartBlock from "./ParsedChartBlock";
 type Props = {
   blockData: any;
   auth: "edit" | "view";
@@ -85,6 +86,10 @@ const ParsedBlock = (props: Props) => {
           </div>
         </div>
       ) : null;
+    case "chart":
+      return (
+        <ParsedChartBlock blockData={props.blockData} dbData={props.dbData} />
+      );
     case "input":
       return null;
     default:
