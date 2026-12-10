@@ -13,6 +13,10 @@ const APPROVER_NON_EDITABLE_FIELD_TYPES = new Set([
   "circulation",
   "content",
   "aiChat",
+  // 응답자 본인만 쓰는 값 (결재자가 남의 서명·그림·위치를 바꾸지 못하게)
+  "signature",
+  "drawing",
+  "location",
 ]);
 
 /**

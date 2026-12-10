@@ -3899,6 +3899,9 @@ const ACTIVITY_FIELD_TYPES = new Set([
   "content",
   "docResponse",
   "aiChat",
+  "signature",
+  "drawing",
+  "location",
 ]);
 
 const ACTIVITY_FORM_TYPES = {
@@ -4561,8 +4564,9 @@ export const executeActivityDraftSkill = async ({
   assertVisionIfNeeded(modelName, context);
 
   const fieldCatalog = `허용 필드 type (정확히 이 값만):
-text, textarea, number, date, multiDate, time, file, select, multiSelect, checkbox, radio, userSelect, rating, scale, counter, approval, circulation, link, content, docResponse, aiChat
+text, textarea, number, date, multiDate, time, file, select, multiSelect, checkbox, radio, userSelect, rating, scale, counter, approval, circulation, link, content, docResponse, aiChat, signature, drawing, location
 - select/multiSelect/radio 는 options: string[] 필수
+- signature: 응답자 손글씨 서명(동의서·확인서). drawing: 응답자가 펜으로 그려 내는 그림. location: 응답자가 지도에서 고르는 위치. 세 유형은 설정값 없이 label만 둔다.
 - content: 읽기 전용 안내 마크다운(제목·목록·표 등). 기본은 일반 마크다운.
 - docResponse: 학생이 마크다운 에디터에서 편집하는 응답 템플릿. 기본은 일반 마크다운 초안(빈칸·소제목·안내 문구).
 - aiChat: 학생용 학습 챗봇. content에 지침, links에 참고 URL. 교사가 AI 권한이 있을 때만 사용.

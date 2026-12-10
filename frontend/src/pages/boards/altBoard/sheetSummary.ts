@@ -75,7 +75,15 @@ const BAR_OPTION_TYPES = new Set([
 
 const BAR_VALUE_TYPES = new Set(["number", "counter", "date", "multiDate", "time"]);
 
-const SKIP_TYPES = new Set(["file", "content", "aiChat"]);
+/** 요약 통계를 낼 수 없는 유형 (파일·그림·지도·문서) */
+const SKIP_TYPES = new Set([
+  "file",
+  "content",
+  "aiChat",
+  "signature",
+  "drawing",
+  "location",
+]);
 
 const TEXT_LIST_LIMIT = 50;
 
