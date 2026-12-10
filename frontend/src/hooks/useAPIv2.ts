@@ -21,6 +21,8 @@ import {
   TSettingSource,
 } from "types/academies";
 import { TUser } from "types/users";
+import { CustomThemeColors } from "utils/themeGenerator";
+import { CustomTheme } from "utils/themeLibrary";
 import _ from "lodash";
 import { TCurrentUser } from "types/auth";
 import {
@@ -74,6 +76,28 @@ function QUERY_BUILDER(params?: object) {
   }
   return query;
 }
+
+export type TThemeSettingsResponse = {
+  selectedTheme: string;
+  /** 고른 적 없으면 undefined */
+  designStyle: string | undefined;
+  /** 지금 쓰는 사용자 정의 테마의 색 */
+  colors: CustomThemeColors | undefined;
+  /** 예전 서버는 보내지 않는다 */
+  customThemes: CustomTheme[] | undefined;
+  activeCustomThemeId: string | undefined;
+};
+
+const toThemeSettingsResponse = (res: any): TThemeSettingsResponse => ({
+  selectedTheme: res?.selectedTheme,
+  designStyle: res?.designStyle,
+  colors: res?.colors,
+  customThemes: Array.isArray(res?.customThemes) ? res.customThemes : undefined,
+  activeCustomThemeId:
+    typeof res?.activeCustomThemeId === "string"
+      ? res.activeCustomThemeId
+      : undefined,
+});
 
 export const ALERT_ERROR = (err: any) => {
   if (err?.response?.data?.message === "ARCHIVE_BULK_LOCK_HELD") {
@@ -3689,63 +3713,33 @@ export default function useAPIv2() {
    * @version 1.0.0
    * @auth user
    */
-  async function RThemeSettings() {
-    const { selectedTheme, colors, designStyle } = await database.R({
+  async function RThemeSettings(): Promise<TThemeSettingsResponse> {
+    const res = await database.R({
       location: "theme-settings/settings",
     });
-    return {
-      selectedTheme: selectedTheme as string,
-      /** 고른 적 없으면 undefined */
-      designStyle: designStyle as string | undefined,
-      colors: colors as {
-        primaryColor: string;
-        backgroundColor: string;
-        componentColor: string;
-        textColor: string;
-        accentColor: string;
-        successColor: string;
-        errorColor: string;
-      },
-    };
+    return toThemeSettingsResponse(res);
   }
 
   /**
    * UThemeSettings API
-   * @description 테마 설정 수정 API
-   * @version 1.0.0
+   * @description 테마 설정 수정 API. customThemes를 보내면 목록 전체가 바뀐다.
+   * @version 1.1.0
    * @auth user
    */
   async function UThemeSettings(props: {
     data: {
       selectedTheme?: string;
       designStyle?: "classic" | "modern";
-      colors?: Partial<{
-        primaryColor: string;
-        backgroundColor: string;
-        componentColor: string;
-        textColor: string;
-        accentColor: string;
-        successColor: string;
-        errorColor: string;
-      }>;
+      colors?: Partial<CustomThemeColors>;
+      customThemes?: CustomTheme[];
+      activeCustomThemeId?: string;
     };
-  }) {
-    const { selectedTheme, colors } = await database.U({
+  }): Promise<TThemeSettingsResponse> {
+    const res = await database.U({
       location: "theme-settings/settings",
       data: props.data,
     });
-    return {
-      selectedTheme: selectedTheme as string,
-      colors: colors as {
-        primaryColor: string;
-        backgroundColor: string;
-        componentColor: string;
-        textColor: string;
-        accentColor: string;
-        successColor: string;
-        errorColor: string;
-      },
-    };
+    return toThemeSettingsResponse(res);
   }
 
   /**

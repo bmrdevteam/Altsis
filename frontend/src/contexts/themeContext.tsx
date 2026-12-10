@@ -10,6 +10,7 @@ import {
   applyCustomTheme,
   clearCustomTheme,
 } from "../utils/themeGenerator";
+import { CustomTheme, normalizeCustomThemes } from "../utils/themeLibrary";
 import {
   DESIGN_STYLE_STORAGE_KEY,
   DesignStyle,
@@ -31,23 +32,46 @@ interface ThemeContextValue {
   theme: ThemeMode;
   resolvedTheme: PresetTheme | "custom";
   darkModeActive: boolean;
+  /** 지금 쓰는 사용자 정의 테마의 색 */
   customColors: CustomThemeColors;
+  /** 사용자 정의 테마 목록 (항상 1개 이상) */
+  customThemes: CustomTheme[];
+  activeCustomThemeId: string;
   setTheme: (mode: ThemeMode) => void;
-  setCustomColors: (colors: CustomThemeColors) => void;
+  /** 목록을 바꾼다. activeId를 주면 쓸 테마도 함께 바꾼다 */
+  setCustomThemes: (themes: CustomTheme[], activeId?: string) => void;
   /** 색 테마와 따로 고르는 화면 모양 (data-style) */
   designStyle: DesignStyle;
   setDesignStyle: (style: DesignStyle) => void;
 }
 
-const DEFAULT_CUSTOM_COLORS: CustomThemeColors = {
-  primaryColor: "#313775",
-  backgroundColor: "#ffffff",
-  componentColor: "#f5f5f5",
-  textColor: "#000000",
-  accentColor: "#007aff",
-  successColor: "#52c41a",
-  errorColor: "#ff4d4f",
-};
+const STORAGE_THEMES = "customThemes";
+const STORAGE_ACTIVE_THEME = "activeCustomThemeId";
+/** 예전(테마 하나) 저장 키 — 처음 한 번 목록으로 옮겨 온다 */
+const STORAGE_LEGACY_COLORS = "customThemeColors";
+
+function readJSON(key: string): unknown {
+  const raw = window.localStorage.getItem(key);
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    console.warn(`[theme] ${key} 값을 읽지 못해 무시합니다`, err);
+    return undefined;
+  }
+}
+
+function loadStoredThemes(): { themes: CustomTheme[]; activeId: string } {
+  const themes = normalizeCustomThemes(
+    readJSON(STORAGE_THEMES),
+    readJSON(STORAGE_LEGACY_COLORS)
+  );
+  const storedActive = window.localStorage.getItem(STORAGE_ACTIVE_THEME);
+  const activeId = themes.some((t) => t.id === storedActive)
+    ? (storedActive as string)
+    : themes[0].id;
+  return { themes, activeId };
+}
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
@@ -71,8 +95,12 @@ function applyPresetTheme(theme: PresetTheme) {
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const [theme, setThemeState] = useState<ThemeMode>("high-contrast");
-  const [customColors, setCustomColorsState] =
-    useState<CustomThemeColors>(DEFAULT_CUSTOM_COLORS);
+  const [customThemes, setCustomThemesState] = useState<CustomTheme[]>(() =>
+    normalizeCustomThemes(undefined)
+  );
+  const [activeCustomThemeId, setActiveCustomThemeId] = useState<string>(
+    () => customThemes[0].id
+  );
   const [designStyle, setDesignStyleState] = useState<DesignStyle>("classic");
   const [loading, setLoading] = useState(true);
 
@@ -89,22 +117,33 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     setDesignStyleState(style);
   }, []);
 
-  const setCustomColors = useCallback(
-    (colors: CustomThemeColors) => {
-      window.localStorage.setItem("customThemeColors", JSON.stringify(colors));
-      setCustomColorsState(colors);
-      if (theme === "custom") {
-        applyCustomTheme(colors);
-      }
+  const setCustomThemes = useCallback(
+    (themes: CustomTheme[], activeId?: string) => {
+      const next = normalizeCustomThemes(themes);
+      const wanted = activeId ?? activeCustomThemeId;
+      const resolved = next.some((t) => t.id === wanted) ? wanted : next[0].id;
+      const active = next.find((t) => t.id === resolved) ?? next[0];
+
+      setCustomThemesState(next);
+      setActiveCustomThemeId(resolved);
+      window.localStorage.setItem(STORAGE_THEMES, JSON.stringify(next));
+      window.localStorage.setItem(STORAGE_ACTIVE_THEME, resolved);
+      // 예전 화면이 읽는 키는 지금 테마 색으로 맞춰 둔다
+      window.localStorage.setItem(
+        STORAGE_LEGACY_COLORS,
+        JSON.stringify(active.colors)
+      );
     },
-    [theme]
+    [activeCustomThemeId]
   );
+
+  const customColors = (
+    customThemes.find((t) => t.id === activeCustomThemeId) ?? customThemes[0]
+  ).colors;
 
   // Initialize theme from localStorage
   useEffect(() => {
-    const stored = window.localStorage.getItem("appTheme") as
-      | ThemeMode
-      | null;
+    const stored = window.localStorage.getItem("appTheme") as ThemeMode | null;
     if (stored) {
       setThemeState(stored);
     }
@@ -115,14 +154,9 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       )
     );
 
-    const storedColors = window.localStorage.getItem("customThemeColors");
-    if (storedColors) {
-      try {
-        setCustomColorsState(JSON.parse(storedColors));
-      } catch {
-        // ignore invalid JSON
-      }
-    }
+    const storedThemes = loadStoredThemes();
+    setCustomThemesState(storedThemes.themes);
+    setActiveCustomThemeId(storedThemes.activeId);
 
     setLoading(false);
   }, []);
@@ -159,8 +193,10 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     resolvedTheme,
     darkModeActive,
     customColors,
+    customThemes,
+    activeCustomThemeId,
     setTheme,
-    setCustomColors,
+    setCustomThemes,
     designStyle,
     setDesignStyle,
   };

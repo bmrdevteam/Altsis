@@ -99,71 +99,200 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
+/** 바탕 밝기 */
+export type ThemeBase = "light" | "dark";
+/** 바탕·글자에 대표 색이 스며드는 정도 */
+export type ThemeTint = "soft" | "normal" | "strong";
+
+/** 간단 설정 값: 대표 색 하나 + 이 두 가지로 7가지 색을 만든다 */
+export interface ThemeRecipe {
+  base: ThemeBase;
+  tint: ThemeTint;
+}
+
+const TINT_STRENGTH: Record<ThemeTint, number> = {
+  soft: 0.25,
+  normal: 0.6,
+  strong: 1,
+};
+
 /**
- * Generate all 7 theme colors from a single primary color.
+ * 대표 색 하나와 간단 설정(바탕 밝기·색감 세기)으로 테마 색 7가지를 만든다.
  *
- * Color harmony strategy:
- * - Background/Component: primary hue tint (warm/cool feel)
- * - Text: near-neutral with a slight primary hue lean (maps to --accent-1…6)
- * - Accent/highlight: follows primary so brand color shows on links, selection,
- *   checkboxes, progress (maps to --highlight-color, --color-b*, etc.)
- * - Success: standard green (hue 145) shifted 10% toward primary hue
- * - Error: standard red (hue 5) shifted 10% toward primary hue
+ * - 배경·컴포넌트: 대표 색의 색조를 tint 만큼 섞은 아주 밝은(또는 어두운) 색
+ * - 글자: 거의 무채색이지만 대표 색 쪽으로 살짝 기운 색 (--accent-1…6)
+ * - 하이라이트: 대표 색을 따라가되 바탕 위에서 읽히는 밝기로 맞춤
+ * - 성공/오류: 초록·빨강을 대표 색 쪽으로 10% 기울임
+ * 마지막에 makeReadable()로 글자·하이라이트 대비를 기준 이상으로 맞춘다.
  */
-export function generateColorsFromPrimary(
-  primaryHex: string
+export function generateThemeColors(
+  primaryHex: string,
+  recipe: ThemeRecipe
 ): CustomThemeColors {
   const [h, s, l] = hexToHsl(primaryHex);
-  const isDark = l < 0.4;
+  const isDark = recipe.base === "dark";
+  const tint = Math.min(s, 0.6) * TINT_STRENGTH[recipe.tint];
 
-  // Strong tint — like sepia, the primary hue should be clearly felt
-  // across the entire page (backgrounds, components, even text).
-  const tint = Math.min(s, 0.6);
-
-  // Shift a target hue toward the primary for cohesion
   const toward = (target: number, ratio: number) =>
-    target + ((((h - target + 540) % 360) - 180) * ratio);
+    target + (((h - target + 540) % 360) - 180) * ratio;
 
-  // Keep highlight readable on both light and dark backgrounds
   const accentColor = hslToHex(
     h,
     Math.max(s, 0.4),
-    isDark ? Math.min(Math.max(l, 0.55), 0.7) : Math.min(Math.max(l, 0.35), 0.55)
+    isDark
+      ? Math.min(Math.max(l, 0.55), 0.7)
+      : Math.min(Math.max(l, 0.35), 0.55)
   );
 
-  return {
+  const generated = makeReadable({
     primaryColor: primaryHex,
-
-    // Background: noticeable tint of the primary hue (sepia-like)
     backgroundColor: isDark
       ? hslToHex(h, tint * 0.5, 0.1)
-      : hslToHex(h, tint * 0.55, 0.93),
-
-    // Component: slightly stronger tint than background
+      : hslToHex(h, tint * 0.55, 0.97 - tint * 0.07),
     componentColor: isDark
       ? hslToHex(h, tint * 0.45, 0.15)
-      : hslToHex(h, tint * 0.5, 0.89),
-
-    // Text: tinted but still highly readable (feeds --accent-1)
+      : hslToHex(h, tint * 0.5, 0.94 - tint * 0.08),
     textColor: isDark
       ? hslToHex(h, tint * 0.15, 0.88)
       : hslToHex(h, tint * 0.2, 0.15),
-
-    // Highlight: brand-aligned with primary (not complementary)
     accentColor,
-
-    // Success: green shifted slightly toward primary
     successColor: hslToHex(
       toward(145, 0.1),
       Math.max(Math.min(s, 0.65), 0.45),
       isDark ? 0.48 : 0.42
     ),
-
-    // Error: red shifted slightly toward primary
     errorColor: hslToHex(
       toward(5, 0.1),
       Math.max(Math.min(s, 0.75), 0.55),
       isDark ? 0.52 : 0.47
+    ),
+  });
+  // 사용자가 고른 대표 색은 그대로 둔다 (버튼 대비가 모자라면 점검 칸에서 알려 줌)
+  return { ...generated, primaryColor: primaryHex };
+}
+
+/** 지금 색에서 간단 설정 값을 짐작한다 (세부 조정한 테마를 간단 설정으로 돌아갈 때) */
+export function guessRecipe(colors: CustomThemeColors): ThemeRecipe {
+  return {
+    base: isLightColor(colors.backgroundColor) ? "light" : "dark",
+    tint: "normal",
+  };
+}
+
+// --- 읽기 편한 정도 (WCAG 대비) ---
+
+function channelLuminance(v: number): number {
+  const c = v / 255;
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex);
+  return (
+    0.2126 * channelLuminance(r) +
+    0.7152 * channelLuminance(g) +
+    0.0722 * channelLuminance(b)
+  );
+}
+
+/** 두 색의 WCAG 명암비 (1 ~ 21) */
+export function contrastRatio(hexA: string, hexB: string): number {
+  const a = relativeLuminance(hexA);
+  const b = relativeLuminance(hexB);
+  const [hi, lo] = a > b ? [a, b] : [b, a];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+export interface ReadabilityCheck {
+  id:
+    | "text-background"
+    | "text-component"
+    | "accent-background"
+    | "primary-button";
+  label: string;
+  ratio: number;
+  min: number;
+  ok: boolean;
+}
+
+/** 본문 글자 4.5:1, 링크·버튼 같은 큰 요소 3:1 (WCAG AA) */
+export const TEXT_MIN_CONTRAST = 4.5;
+export const UI_MIN_CONTRAST = 3;
+
+/** 테마가 읽기 편한지 네 군데를 확인한다 */
+export function checkReadability(
+  colors: CustomThemeColors
+): ReadabilityCheck[] {
+  const items: Omit<ReadabilityCheck, "ok">[] = [
+    {
+      id: "text-background",
+      label: "배경 위 글자",
+      ratio: contrastRatio(colors.textColor, colors.backgroundColor),
+      min: TEXT_MIN_CONTRAST,
+    },
+    {
+      id: "text-component",
+      label: "카드 위 글자",
+      ratio: contrastRatio(colors.textColor, colors.componentColor),
+      min: TEXT_MIN_CONTRAST,
+    },
+    {
+      id: "accent-background",
+      label: "링크·선택 표시",
+      ratio: contrastRatio(colors.accentColor, colors.backgroundColor),
+      min: UI_MIN_CONTRAST,
+    },
+    {
+      id: "primary-button",
+      label: "주 색상 버튼의 흰 글자",
+      ratio: contrastRatio(colors.primaryColor, "#ffffff"),
+      min: UI_MIN_CONTRAST,
+    },
+  ];
+  return items.map((item) => ({ ...item, ok: item.ratio >= item.min }));
+}
+
+/**
+ * fg의 밝기만 바꿔(색조는 그대로) 모든 배경과 min 이상 대비가 나게 한다.
+ * 배경이 밝으면 어둡게, 어두우면 밝게 움직인다. 끝까지 가도 안 되면 가장 나은 값.
+ */
+function ensureContrast(fgHex: string, bgHexes: string[], min: number): string {
+  const passes = (hex: string) =>
+    bgHexes.every((bg) => contrastRatio(hex, bg) >= min);
+  if (passes(fgHex)) return fgHex;
+
+  const [h, s, l] = hexToHsl(fgHex);
+  const goDarker = isLightColor(bgHexes[0]);
+  for (let step = 1; step <= 50; step++) {
+    const nextL = goDarker ? l - step * 0.02 : l + step * 0.02;
+    if (nextL < 0 || nextL > 1) break;
+    const candidate = hslToHex(h, s, nextL);
+    if (passes(candidate)) return candidate;
+  }
+  return goDarker ? hslToHex(h, s, 0) : hslToHex(h, s, 1);
+}
+
+/**
+ * 대비가 모자란 색만 골라 밝기를 맞춘다. 배경색은 건드리지 않는다.
+ * 이미 괜찮은 색은 그대로 둔다.
+ */
+export function makeReadable(colors: CustomThemeColors): CustomThemeColors {
+  return {
+    ...colors,
+    textColor: ensureContrast(
+      colors.textColor,
+      [colors.backgroundColor, colors.componentColor],
+      TEXT_MIN_CONTRAST
+    ),
+    accentColor: ensureContrast(
+      colors.accentColor,
+      [colors.backgroundColor],
+      UI_MIN_CONTRAST
+    ),
+    primaryColor: ensureContrast(
+      colors.primaryColor,
+      ["#ffffff"],
+      UI_MIN_CONTRAST
     ),
   };
 }
@@ -265,15 +394,9 @@ export function generateCSSVariables(
 
     "--color-g1": rgb(sr, ssg, sb),
     "--color-g2": rgb(...lighten(colors.successColor, 0.15)),
-    "--color-g3": rgb(
-      ...mix(colors.successColor, colors.backgroundColor, 0.3)
-    ),
-    "--color-g4": rgb(
-      ...mix(colors.successColor, colors.backgroundColor, 0.5)
-    ),
-    "--color-g5": rgb(
-      ...mix(colors.successColor, colors.backgroundColor, 0.7)
-    ),
+    "--color-g3": rgb(...mix(colors.successColor, colors.backgroundColor, 0.3)),
+    "--color-g4": rgb(...mix(colors.successColor, colors.backgroundColor, 0.5)),
+    "--color-g5": rgb(...mix(colors.successColor, colors.backgroundColor, 0.7)),
     "--color-g6": rgb(
       ...mix(colors.successColor, colors.backgroundColor, 0.85)
     ),
@@ -283,9 +406,7 @@ export function generateCSSVariables(
     "--color-b3": rgb(...mix(colors.accentColor, colors.backgroundColor, 0.3)),
     "--color-b4": rgb(...mix(colors.accentColor, colors.backgroundColor, 0.5)),
     "--color-b5": rgb(...mix(colors.accentColor, colors.backgroundColor, 0.7)),
-    "--color-b6": rgb(
-      ...mix(colors.accentColor, colors.backgroundColor, 0.85)
-    ),
+    "--color-b6": rgb(...mix(colors.accentColor, colors.backgroundColor, 0.85)),
 
     // Border
     "--border-default": `1px solid ${rgb(bdr, bdg, bdb)}`,
@@ -335,8 +456,12 @@ export function generateCSSVariables(
     "--current-time-hover": rgba(ar, ag, ab, bgIsLight ? 0.04 : 0.08),
     "--checkbox-checked": rgb(ar, ag, ab),
     "--schedule-indicator": rgb(ar, ag, ab),
-    "--scrollbar-thumb": rgb(...mix(colors.textColor, colors.backgroundColor, 0.6)),
-    "--toggle-inactive": rgb(...mix(colors.textColor, colors.backgroundColor, 0.7)),
+    "--scrollbar-thumb": rgb(
+      ...mix(colors.textColor, colors.backgroundColor, 0.6)
+    ),
+    "--toggle-inactive": rgb(
+      ...mix(colors.textColor, colors.backgroundColor, 0.7)
+    ),
     "--calendar-control-color": rgb(pr, pg, pb),
 
     // Chat
@@ -361,7 +486,9 @@ export function generateCSSVariables(
     ),
 
     // Placeholder
-    "--placeholder-color": rgb(...mix(colors.textColor, colors.backgroundColor, 0.6)),
+    "--placeholder-color": rgb(
+      ...mix(colors.textColor, colors.backgroundColor, 0.6)
+    ),
   };
 
   return vars;
