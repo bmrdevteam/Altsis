@@ -18,6 +18,7 @@ import {
   MAX_FORMAT_RETRIES,
   runAgentLoop,
 } from "../../services/alterAgentProtocol.js";
+import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
 
@@ -64,9 +65,8 @@ const depsForMode = (mode, ctx = {}) => {
   };
 };
 
-/** 학생 모드 대화에만 붙는 안내. 도구는 게이트가 이미 본인 범위로 줄였다. */
-export const STUDENT_GUIDELINE =
-  "학생 계정과 대화합니다. 본인 개인 일정·리마인더와 Altsis 사용법만 도울 수 있습니다. 다른 학생·선생님의 정보, 성적·평가·기록은 볼 수 없다고 말하세요. 과제나 평가의 답을 대신 써 주지 말고, 스스로 할 수 있게 방법을 안내하세요.";
+/** 학생 모드 대화에만 붙는 안내(문구는 core에 둔다. 스크립트 데모도 같은 문구로 학생 대화를 알아본다). */
+export { STUDENT_GUIDELINE };
 
 /** 활성화되지 않은 학기 대화에만 붙는 안내. 쓰기 도구는 게이트가 이미 뺐다. */
 export const PAST_SEASON_GUIDELINE =

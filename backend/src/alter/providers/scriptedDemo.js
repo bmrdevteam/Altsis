@@ -9,6 +9,8 @@
  * request would; the tool's own guard and the confirmation card still apply.
  */
 
+import { STUDENT_GUIDELINE } from "../core/studentMode.js";
+
 const USAGE = {
   promptTokens: 8,
   candidatesTokens: 24,
@@ -18,6 +20,8 @@ const USAGE = {
 
 const WEB_QUERY = "오늘 공공 날씨";
 const IMAGE_PROMPT = "출석 비율 막대 차트";
+
+export const STUDENT_NO_WEB_IMAGE = "학생 대화에서는 웹 검색과 이미지 생성을 쓸 수 없습니다.";
 
 const asksPublicWeb = (text) => /웹|날씨|뉴스/.test(text);
 const asksPicture = (text) => /그림|차트|이미지/.test(text);
@@ -66,6 +70,10 @@ export const scriptedCapabilityTurn = ({
   const picture = !web && asksPicture(text);
   if (!web && !picture) return null;
   const calling = !sawResult && toolChoice !== "none";
+  // 학생 대화에는 두 도구가 없다. 소유자가 켤 수 있다고 안내하지 않는다.
+  if (String(systemInstruction || "").includes(STUDENT_GUIDELINE)) {
+    return finalTurn(native, STUDENT_NO_WEB_IMAGE);
+  }
   if (web) {
     if (!listed.has("web_search")) {
       return finalTurn(

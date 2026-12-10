@@ -1,6 +1,12 @@
 import { wrapToolResult } from "../../core/safety.js";
 import { SCRIPTED_AGENT_API_KEY, scriptedAgentGenerate } from "../scripted.js";
-import { scriptedDirectMessageTurn, scriptedToolCommandTurn } from "../scriptedDemo.js";
+import { STUDENT_GUIDELINE } from "../../core/studentMode.js";
+import {
+  scriptedCapabilityTurn,
+  scriptedDirectMessageTurn,
+  scriptedToolCommandTurn,
+  STUDENT_NO_WEB_IMAGE,
+} from "../scriptedDemo.js";
 
 const AGENT_PROMPT = "당신은 Altsis Alter의 에이전트입니다.";
 
@@ -230,5 +236,26 @@ describe("scripted demo: 에이전트 응답 안에서의 순서", () => {
   test("운영에서는 가짜 키로 아무 답도 만들지 않는다", async () => {
     process.env.NODE_ENV = "production";
     expect(await generate()).toBeNull();
+  });
+});
+
+describe("scripted demo: 학생 대화의 웹·이미지 문장", () => {
+  test("학생에게는 소유자가 켤 수 있다고 하지 않고 쓸 수 없다고 답한다", () => {
+    const student = scriptedCapabilityTurn({
+      native: true,
+      tools: [],
+      userText: "오늘 서울 날씨를 웹에서 찾아 줘",
+      systemInstruction: `학교 지침:\n${STUDENT_GUIDELINE}`,
+    });
+    expect(student.text).toBe(STUDENT_NO_WEB_IMAGE);
+    const picture = scriptedCapabilityTurn({
+      native: true,
+      tools: [],
+      userText: "간단한 막대 차트 그림을 만들어 줘",
+      systemInstruction: STUDENT_GUIDELINE,
+    });
+    expect(picture.text).toBe(STUDENT_NO_WEB_IMAGE);
+    const teacher = scriptedCapabilityTurn({ native: true, tools: [], userText: "오늘 서울 날씨를 웹에서 찾아 줘" });
+    expect(teacher.text).toContain("학원 소유자가 AI 설정에서 켤 수 있습니다");
   });
 });
