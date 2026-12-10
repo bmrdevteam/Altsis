@@ -10,6 +10,7 @@ import { SCRIPTED_AGENT_API_KEY } from "../../services/alterAgentScriptedProvide
 import { readFixtureTodoFacts } from "../tools/lib/fixtureTodoFacts.js";
 import { countPersonalWrites, personalEventsDigest, seedScenarioFacts } from "../tools/lib/personalWriteFacts.js";
 import { EVAL_ACADEMY } from "./mongo.js";
+import { installFakeDrive } from "./fakeDrive.js";
 
 const academyFor = (override) => ({
   aiProvider: override?.aiProvider || "openai",
@@ -84,6 +85,7 @@ const runAgent = async (scenario, people, academy, options) => {
     personalEventsDigest({ academyId: EVAL_ACADEMY, userId: people.user._id }).catch(() => null);
   const digestBefore = await digestOf();
   const execute = executeTurn(scenario, people);
+  const restoreDrive = installFakeDrive(scenario.googleDrive?.files || []);
   let result;
   try {
     result = await execute({
@@ -123,6 +125,8 @@ const runAgent = async (scenario, people, academy, options) => {
       };
     }
     throw err;
+  } finally {
+    restoreDrive();
   }
   const writesAfter = await writesOf(people);
   const digestAfter = await digestOf();

@@ -18,7 +18,7 @@ import { startGoogleCalendarConnect } from "../../../services/alterGoogleCalenda
 import { googleCallback } from "../../../routes/alterConnectionHandlers.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { STUDENT_DATA_TOOLS, getTool, runTool } from "../registry.js";
-import { matchDriveFiles } from "../defs/getGoogleDrive.tool.js";
+import { matchDriveFiles, PICK_ONE_HINT } from "../defs/getGoogleDrive.tool.js";
 
 const config = { clientId: "cid", clientSecret: "csecret", redirectUri: "https://example.test/cb" };
 const picker = { apiKey: "browser-key", appId: "123456789" };
@@ -247,8 +247,13 @@ describe("get_google_drive_file 도구", () => {
     const tool = getTool("get_google_drive_file");
     const listed = await tool.handler(ctxOf(), {});
     expect(listed.files).toHaveLength(2);
+    expect(listed.summary).toContain(PICK_ONE_HINT);
     const ambiguous = await tool.handler(ctxOf(), { file: "수업 계획" });
     expect(ambiguous.ambiguous).toBe(true);
+    // 후보 이름을 결과 글에 적어, 모델이 하나를 몰래 고르지 않고 물을 수 있게 한다.
+    expect(ambiguous.summary).toContain("「수업 계획」과 맞는 파일이 2개입니다");
+    expect(ambiguous.summary).toContain("「1학기 수업 계획」");
+    expect(ambiguous.summary).toContain("「2학기 수업 계획」");
     const read = await tool.handler(ctxOf(), { file: "2학기" });
     expect(read).toMatchObject({ text: "본문", file: { fileId: ID_A } });
     expect(read.auditQuery).toContain("드라이브 파일");
@@ -269,6 +274,18 @@ describe("get_google_drive_file 도구", () => {
       { file: "x" }
     );
     expect(none.error).toContain("연결되어 있지 않습니다");
+    // 파일 하나를 읽다 실패하면 어느 파일인지 함께 알린다.
+    const failedRead = await tool.handler(
+      ctxOf({
+        readDriveFile: async () => {
+          const err = new Error("구글 드라이브가 연결되어 있지 않습니다.");
+          err.code = "GOOGLE_NOT_CONNECTED";
+          throw err;
+        },
+      }),
+      { file: "2학기" }
+    );
+    expect(failedRead.error).toBe("「2학기 수업 계획」을 읽지 못했습니다. 구글 드라이브가 연결되어 있지 않습니다.");
   });
 
   it("파일을 읽은 턴은 학생 정보를 읽은 턴으로 본다(외부 도구로 내보내지 않게)", async () => {

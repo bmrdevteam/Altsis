@@ -9,6 +9,8 @@ import mongoose from "mongoose";
 import { conn } from "../../../_database/mongodb/index.js";
 import { AlterConnection, AlterCustomSkill, AlterMcpServer, AlterMemory, Archive, CalendarEvent, ChatMessage, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
 import { resetStudentNameCache } from "../../../services/alterMemories.js";
+import { sealSecret } from "../../../utils/secretBox.js";
+import { evalDriveFileId } from "../../eval/fakeDrive.js";
 
 export const countPersonalWrites = async ({ academyId, userId } = {}) => {
   if (!academyId || !userId || !conn[academyId]) return null;
@@ -51,16 +53,22 @@ export const seedScenarioFacts = async ({
   googleDrive = null,
 } = {}) => {
   if (!academyId || !conn[academyId]) return {};
-  // 구글 드라이브 연결과 고른 파일. 토큰은 넣지 않으므로 목록은 보이고 파일 글은 읽지 못한다.
+  // 구글 드라이브 연결과 고른 파일. 글(text)이 있는 파일이 있으면 평가용 토큰도 넣어
+  // 가짜 드라이브(eval/fakeDrive.js)가 그 글을 돌려준다. 없으면 목록만 보이고 글은 읽지 못한다.
   if (googleDrive) {
+    const files = googleDrive.files || [];
+    const readable = files.some((file) => typeof file?.text === "string");
     await AlterConnection(academyId).updateOne(
       { user: userId, provider: "google_drive" },
       {
         $set: {
           status: "active",
           accountEmail: "teacher@example.test",
-          files: (googleDrive.files || []).map((file, i) => ({
-            fileId: `evalDriveFile${String(i).padStart(4, "0")}`,
+          ...(readable
+            ? { accessToken: sealSecret("eval-drive-token"), accessTokenExpiresAt: new Date("2099-01-01") }
+            : {}),
+          files: files.map((file, i) => ({
+            fileId: evalDriveFileId(i),
             name: String(file.name),
             mimeType: String(file.mimeType || "application/vnd.google-apps.document"),
             addedAt: new Date("2026-12-01"),
