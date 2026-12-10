@@ -80,6 +80,22 @@ const RGB_COLOR_RE =
 const newId = (prefix = "b") =>
   `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 
+/**
+ * 채팅 요청 말로 양식 종류를 짐작한다. 모르면 null.
+ * 형태 없이 오면 시간표로 정해져, "방사형 그래프로 국영수사과 성적을 뽑는 양식"이 그래프 없이
+ * 표만 있는 시간표 초안이 되었다(2026-12-10 사용 테스트). 그래프는 출력 양식에서만 쓸 수 있다.
+ */
+const CHART_WORD_RE = /(그래프|차트|방사형|막대|꺾은선|도넛|원\s*그래프)/;
+export const inferFormDraftType = (request) => {
+  const text = String(request || "");
+  if (/(강의\s*계획서|수업\s*계획서)/.test(text)) return "syllabus";
+  if (/시간표/.test(text) && !CHART_WORD_RE.test(text)) return "timetable";
+  if (CHART_WORD_RE.test(text) || /(출력|성적|통지표|생활\s*기록|기록부|평가\s*결과|증명서|확인서|명렬표|명단)/.test(text)) {
+    return "print";
+  }
+  return null;
+};
+
 export const resolveFormDraftType = (raw) => {
   const t = String(raw || "").trim();
   return FORM_DRAFT_FORM_TYPES.has(t) ? t : "timetable";
