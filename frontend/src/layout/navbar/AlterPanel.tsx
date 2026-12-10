@@ -21,6 +21,7 @@ import {
 } from "./alterUi/activeConversation";
 import { confirmationCardState } from "./alterUi/confirmationCard";
 import AskCard from "./alterUi/AskCard";
+import GeneratedImageCard from "./alterUi/GeneratedImageCard";
 import { askCardOf, TAlterAskCard } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
@@ -4238,15 +4239,11 @@ const AlterPanel = ({ onClose }: Props) => {
               ? renderAttachmentBlock(msg.attachments)
               : null}
             {msg.role === "assistant" && msg.images?.length
-              ? renderAttachmentBlock(
-                  msg.images
-                    .filter((image) => image?.url)
-                    .map((image) => ({
-                      kind: "image" as const,
-                      name: image.alt || "생성된 이미지",
-                      previewUrl: image.url,
-                    }))
-                )
+              ? msg.images
+                  .filter((image) => image?.url)
+                  .map((image) => (
+                    <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || "생성된 이미지"} />
+                  ))
               : null}
             {msg.role === "assistant" &&
             !msg.images?.length &&
