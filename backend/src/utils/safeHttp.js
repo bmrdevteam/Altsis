@@ -33,6 +33,9 @@ export const isPublicAddress = (address) => {
   if (family === 4) return !v4Blocked(ip);
   if (family !== 6) return false;
   if (ip === "::" || ip === "::1") return false;
+  // ::a.b.c.d(IPv4 호환), 6to4(2002::/16), Teredo(2001:0::/32)는 사설 IPv4를 감쌀 수 있어 막는다.
+  if (/^::[0-9a-f]{0,4}(:[0-9a-f]{0,4})?$/.test(ip) || /^::\d+\.\d+\.\d+\.\d+$/.test(ip)) return false;
+  if (ip.startsWith("2002:") || /^2001:0{0,4}:/.test(ip)) return false;
   const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
   if (mapped) return !v4Blocked(mapped[1]);
   if (/^::ffff:/.test(ip)) return false;
@@ -99,6 +102,8 @@ export const safeHttpsPost = (rawUrl, { headers = {}, body = "", timeoutMs = 150
         method: "POST",
         headers: { ...headers, "Content-Length": Buffer.byteLength(body) },
         lookup: publicLookup(resolve),
+        // 다른 곳에서 연 연결을 다시 쓰지 않는다(그 연결은 이 lookup을 거치지 않았다).
+        agent: false,
         timeout: timeoutMs,
       },
       (res) => {
@@ -120,6 +125,13 @@ export const safeHttpsPost = (rawUrl, { headers = {}, body = "", timeoutMs = 150
         res.on("error", failed);
       }
     );
+    // 소켓이 가끔 한 바이트씩 보내도 전체 시간은 넘기지 않는다.
+    const overall = setTimeout(() => {
+      const err = new Error("응답 시간이 지났습니다.");
+      err.code = "TIMEOUT";
+      req.destroy(err);
+    }, timeoutMs);
+    req.on("close", () => clearTimeout(overall));
     req.on("timeout", () => {
       const err = new Error("응답 시간이 지났습니다.");
       err.code = "TIMEOUT";

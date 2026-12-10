@@ -15,11 +15,13 @@ const toolSchema = new mongoose.Schema(
     description: { type: String, default: "" },
     /** 서버가 readOnlyHint로 읽기 전용이라고 밝혔는가. */
     readOnlyHint: { type: Boolean, default: false },
-    /** 소유자가 Alter에 허용했는가. */
+    /** 소유자가 Alter에 허용했는가. readOnlyHint가 있는 도구만 허용할 수 있다. */
     allowed: { type: Boolean, default: false },
     inputSchema: { type: Object, default: {} },
+    /** 이름·설명·인자·읽기 전용 표시의 지문. 다시 받아 바뀌었으면 허용을 푼다. */
+    fingerprint: { type: String, default: "" },
   },
-  { _id: false }
+  { _id: false, minimize: false }
 );
 
 const alterMcpServerSchema = mongoose.Schema(
@@ -36,7 +38,8 @@ const alterMcpServerSchema = mongoose.Schema(
     lastError: { type: String, default: "" },
     createdBy: { type: mongoose.Types.ObjectId, default: null },
   },
-  { timestamps: true }
+  // 인자 스키마의 빈 객체({})도 그대로 둔다(인자 이름을 잃지 않게).
+  { timestamps: true, minimize: false }
 );
 
 alterMcpServerSchema.index({ name: 1 }, { unique: true });

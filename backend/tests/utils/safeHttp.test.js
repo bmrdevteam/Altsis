@@ -19,6 +19,10 @@ describe("safeHttp", () => {
       "fe80::1",
       "::ffff:127.0.0.1",
       "::ffff:10.0.0.1",
+      "::7f00:1",
+      "::127.0.0.1",
+      "2002:7f00:1::1",
+      "2001:0:4136:e378::1",
       "not-an-ip",
     ]) {
       expect(isPublicAddress(ip)).toBe(false);

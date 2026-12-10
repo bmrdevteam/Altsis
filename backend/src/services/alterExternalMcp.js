@@ -6,10 +6,13 @@
  * - 토큰은 ENCKEY_S로 감싸 저장하고 응답에 넣지 않는다. 키가 없으면 토큰 있는 서버는 저장하지 않는다.
  * - 학원 스위치(alterExternalMcpEnabled, 기본 꺼짐)가 꺼져 있으면 부르지 않는다.
  */
+import crypto from "crypto";
 import { AlterError } from "../alter/core/errors.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { conn } from "../_database/mongodb/index.js";
-import { Academy, AlterMcpServer } from "../models/index.js";
+import { AIUsageLog, Academy, AlterMcpServer } from "../models/index.js";
+import { getDayWindowUTC } from "./aiUsageQuota.js";
+import { findStudentNames, normalizeMemoryText } from "./alterMemories.js";
 import { checkPublicHttpsUrl, safeHttpsPost } from "../utils/safeHttp.js";
 import { openSecret, sealSecret, secretKey } from "../utils/secretBox.js";
 
@@ -20,7 +23,13 @@ export const EXTERNAL_MCP_LIMITS = Object.freeze({
   catalog: 20,
   argsChars: 2000,
   resultChars: 4000,
+  /** 한 사람이 하루에 부르는 외부 도구 수. */
+  dailyCalls: 50,
+  /** mcpCall 한 번(initialize·initialized·요청)의 전체 시간. */
+  callMs: 30000,
 });
+
+export const EXTERNAL_MCP_FEATURE = "alter-external-mcp";
 
 const NAME_RE = /^[a-z][a-z0-9-]{1,29}$/;
 const ACADEMY_RE = /^[a-zA-Z0-9]{2,20}$/;
@@ -84,7 +93,15 @@ const unavailable = (detail) => {
  * 한 번의 세션: initialize → initialized → 요청. 서버마다 세션을 따로 두지 않는다.
  * @param {{ url: string, token?: string }} target
  */
-export const mcpCall = async (target, method, params, deps = {}) => {
+export const mcpCall = (target, method, params, deps = {}) => {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(unavailable("deadline")), deps.callMs || EXTERNAL_MCP_LIMITS.callMs);
+  });
+  return Promise.race([mcpSession(target, method, params, deps), deadline]).finally(() => clearTimeout(timer));
+};
+
+const mcpSession = async (target, method, params, deps = {}) => {
   const post = deps.post || safeHttpsPost;
   const base = {
     "Content-Type": "application/json",
@@ -153,21 +170,33 @@ const publicServer = (doc) => ({
   })),
 });
 
+/** 설명과 인자 모양의 지문. 바뀌면 소유자가 다시 허용해야 한다. */
+const fingerprintOf = (tool) =>
+  crypto
+    .createHash("sha256")
+    .update(JSON.stringify([tool.title || "", tool.description || "", tool.inputSchema || {}, tool.readOnlyHint === true]))
+    .digest("hex");
+
 const toolsFromList = (result, previous = []) => {
-  const allowedBefore = new Set(previous.filter((tool) => tool.allowed).map((tool) => tool.name));
+  const allowedBefore = new Map(previous.filter((tool) => tool.allowed).map((tool) => [tool.name, tool.fingerprint]));
   const list = Array.isArray(result?.tools) ? result.tools : [];
   return list
     .filter((tool) => TOOL_NAME_RE.test(String(tool?.name || "")))
     .slice(0, EXTERNAL_MCP_LIMITS.toolsPerServer)
-    .map((tool) => ({
-      name: String(tool.name),
-      title: oneLine(tool.title || tool.annotations?.title, 80),
-      description: oneLine(tool.description, 300),
-      readOnlyHint: tool.annotations?.readOnlyHint === true,
-      // 다시 받아도 같은 이름의 도구는 허용을 유지한다(새 도구는 꺼진 채로 온다).
-      allowed: allowedBefore.has(String(tool.name)),
-      inputSchema: tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {},
-    }));
+    .map((tool) => {
+      const row = {
+        name: String(tool.name),
+        title: oneLine(tool.title || tool.annotations?.title, 80),
+        description: oneLine(tool.description, 300),
+        readOnlyHint: tool.annotations?.readOnlyHint === true,
+        inputSchema: tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {},
+      };
+      row.fingerprint = fingerprintOf(row);
+      // 다시 받아도 이름·설명·인자·읽기 전용 표시가 그대로인 도구만 허용을 유지한다.
+      // 바뀐 도구와 새 도구는 꺼진 채로 온다.
+      row.allowed = row.readOnlyHint && allowedBefore.get(row.name) === row.fingerprint;
+      return row;
+    });
 };
 
 export const listMcpServers = async ({ academyId }) => {
@@ -248,6 +277,15 @@ export const updateMcpServer = async ({ academyId, id, enabled, allowedTools }) 
   if (typeof enabled === "boolean") set.enabled = enabled;
   if (Array.isArray(allowedTools)) {
     const allow = new Set(allowedTools.map(String));
+    // 서버가 읽기 전용(readOnlyHint)이라고 밝힌 도구만 허용한다. Alter는 확인 카드 없이 부르기 때문이다.
+    const refused = (doc.tools || []).filter((tool) => allow.has(tool.name) && tool.readOnlyHint !== true);
+    if (refused.length) {
+      throw fail(
+        "INVALID_INPUT",
+        400,
+        `읽기 전용이라고 밝히지 않은 도구는 허용할 수 없습니다: ${refused.map((tool) => tool.name).join(", ")}`
+      );
+    }
     set.tools = (doc.tools || []).map((tool) => ({ ...tool, allowed: allow.has(tool.name) }));
   }
   if (Object.keys(set).length) await AlterMcpServer(academyId).updateOne({ _id: doc._id }, { $set: set });
@@ -264,9 +302,12 @@ export const removeMcpServer = async ({ academyId, id }) => {
 // ── Alter가 쓰는 쪽 ──────────────────────────────────────────
 
 const flagOn = async (academyId, deps) => {
-  const academy = deps.findAcademy
-    ? await deps.findAcademy(academyId)
-    : await Academy.findOne({ academyId }).select("alterExternalMcpEnabled isActivated").lean();
+  // 이번 턴에 읽은 학원 문서가 있으면 그것을 쓴다(턴마다 DB에서 새로 읽은 값이다).
+  const academy = deps.academy
+    ? deps.academy
+    : deps.findAcademy
+      ? await deps.findAcademy(academyId)
+      : await Academy.findOne({ academyId }).select("alterExternalMcpEnabled isActivated").lean();
   return academy?.alterExternalMcpEnabled === true && academy?.isActivated !== false;
 };
 
@@ -277,18 +318,31 @@ export const externalToolCatalog = async ({ academyId }) => {
   const rows = [];
   for (const doc of docs) {
     for (const tool of doc.tools || []) {
-      if (tool.allowed !== true) continue;
+      if (tool.allowed !== true || tool.readOnlyHint !== true) continue;
       rows.push({
         server: doc.name,
         tool: tool.name,
-        title: tool.title || "",
+        title: oneLine(tool.title, 60),
         description: oneLine(tool.description, 120),
         // 인자 이름만 알려 준다(스키마 전체는 넣지 않는다).
-        params: Object.keys(tool.inputSchema?.properties || {}).slice(0, 8),
+        params: Object.keys(tool.inputSchema?.properties || {})
+          .filter((key) => /^[a-zA-Z0-9_]{1,32}$/.test(key))
+          .slice(0, 8),
       });
     }
   }
   return rows.slice(0, EXTERNAL_MCP_LIMITS.catalog);
+};
+
+/** 오늘 이 사람이 부른 외부 도구 수. */
+export const countExternalCallsToday = async (academyId, userId, now = new Date()) => {
+  const { from, to } = getDayWindowUTC(now);
+  return AIUsageLog(academyId).countDocuments({
+    user: userId,
+    feature: EXTERNAL_MCP_FEATURE,
+    success: true,
+    createdAt: { $gte: from, $lt: to },
+  });
 };
 
 /** 인자 속 글의 연락처·주민번호 같은 값을 가린다. */
@@ -322,7 +376,7 @@ const resultText = (result) => {
  * 허용한 외부 도구 하나를 부른다.
  * @returns {Promise<{ text: string, truncated: boolean, isError: boolean }>}
  */
-export const callExternalTool = async ({ academyId, server, tool, args }, deps = {}) => {
+export const callExternalTool = async ({ academyId, user, server, tool, args }, deps = {}) => {
   if (!knownAcademy(academyId)) throw fail("NOT_FOUND", 404, "학원을 찾을 수 없습니다.");
   if (!(await flagOn(academyId, deps))) {
     throw fail("MCP_DISABLED", 403, "이 학원은 외부 MCP 서버 연결이 꺼져 있습니다.");
@@ -331,13 +385,28 @@ export const callExternalTool = async ({ academyId, server, tool, args }, deps =
     .findOne({ name: String(server || "").toLowerCase(), enabled: true })
     .select("+authToken")
     .lean();
-  const entry = (doc?.tools || []).find((row) => row.name === tool && row.allowed === true);
+  const entry = (doc?.tools || []).find(
+    (row) => row.name === tool && row.allowed === true && row.readOnlyHint === true
+  );
   if (!doc || !entry) {
     throw fail("MCP_NOT_ALLOWED", 403, "학원 소유자가 허용하지 않은 외부 도구입니다. 허용된 목록에서 골라 주세요.");
   }
   const masked = maskArguments(args && typeof args === "object" && !Array.isArray(args) ? args : {});
-  if (JSON.stringify(masked).length > EXTERNAL_MCP_LIMITS.argsChars) {
+  const sent = JSON.stringify(masked);
+  if (sent.length > EXTERNAL_MCP_LIMITS.argsChars) {
     throw fail("INVALID_INPUT", 400, `외부 도구 인자는 ${EXTERNAL_MCP_LIMITS.argsChars}자까지입니다.`);
+  }
+  // 이번 학기 학생 이름이 든 인자는 학교 밖으로 보내지 않는다.
+  const names = await (deps.findStudentNames || findStudentNames)(academyId);
+  const compact = normalizeMemoryText(sent).replace(/\s+/g, "");
+  if (names.some((name) => compact.includes(name))) {
+    throw fail("MCP_STUDENT_NAME", 400, "학생 이름이 든 내용은 외부 도구로 보내지 않습니다. 이름을 빼고 다시 요청해 주세요.");
+  }
+  if (user?._id) {
+    const used = await (deps.countToday || countExternalCallsToday)(academyId, user._id);
+    if (used >= EXTERNAL_MCP_LIMITS.dailyCalls) {
+      throw fail("MCP_LIMIT", 429, `오늘 외부 도구 한도(${EXTERNAL_MCP_LIMITS.dailyCalls}회)에 도달했습니다.`);
+    }
   }
   const { result } = await mcpCall(
     { url: doc.url, token: openSecret(doc.authToken || "") },
@@ -346,6 +415,20 @@ export const callExternalTool = async ({ academyId, server, tool, args }, deps =
     deps
   );
   const text = resultText(result);
+  if (user?._id && user.userId && user.userName) {
+    // 하루 한도를 세려고 남긴다(토큰은 쓰지 않는다).
+    await AIUsageLog(academyId)
+      .create({
+        user: user._id,
+        userId: user.userId,
+        userName: user.userName,
+        provider: "mcp",
+        model: doc.name,
+        feature: EXTERNAL_MCP_FEATURE,
+        success: true,
+      })
+      .catch(() => null);
+  }
   return {
     text: text.slice(0, EXTERNAL_MCP_LIMITS.resultChars),
     truncated: text.length > EXTERNAL_MCP_LIMITS.resultChars,

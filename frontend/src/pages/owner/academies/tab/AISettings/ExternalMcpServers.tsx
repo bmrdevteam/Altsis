@@ -53,17 +53,6 @@ const ExternalMcpServers = ({ academyId }: Props) => {
     });
 
   const toggleTool = (server: TAlterMcpServer, toolName: string, allowed: boolean) => {
-    const tool = server.tools.find((row) => row.name === toolName);
-    if (
-      allowed &&
-      tool &&
-      !tool.readOnlyHint &&
-      !window.confirm(
-        `'${toolName}' 도구는 서버가 읽기 전용이라고 밝히지 않았습니다. 이 도구가 외부 서비스의 데이터를 바꾸지 않는지 확인하셨나요? Alter는 확인 카드 없이 이 도구를 부릅니다.`,
-      )
-    ) {
-      return;
-    }
     const next = server.tools
       .filter((row) => (row.name === toolName ? allowed : row.allowed))
       .map((row) => row.name);
@@ -81,8 +70,9 @@ const ExternalMcpServers = ({ academyId }: Props) => {
     <div className={style.card}>
       <div className={style.statusLabel}>외부 MCP 서버</div>
       <p className={style.sectionDesc}>
-        https 공개 주소의 원격 MCP 서버만 등록합니다. 도구는 모두 꺼진 채로 오며, 여기서 허용한 도구만
-        교사 채팅에서 Alter가 부릅니다. 결과는 외부 글로 다루고, 학생 정보를 읽은 대화에서는 부르지
+        https 공개 주소의 원격 MCP 서버만 등록합니다. 도구는 모두 꺼진 채로 오며, 서버가 읽기 전용이라고
+        밝힌 도구 가운데 여기서 허용한 것만 교사 채팅에서 Alter가 부릅니다. 도구 설명이나 인자가 바뀌면
+        허용이 풀립니다. 결과는 외부 글로 다루고, 학생 정보를 읽은 요청이나 학생 이름이 든 인자는 보내지
         않습니다. 토큰은 암호화해 저장합니다.
       </p>
       <div className={style.badges}>
@@ -156,11 +146,11 @@ const ExternalMcpServers = ({ academyId }: Props) => {
                   <input
                     type="checkbox"
                     checked={tool.allowed}
-                    disabled={busy}
+                    disabled={busy || !tool.readOnlyHint}
                     onChange={(e) => void toggleTool(server, tool.name, e.target.checked)}
                   />{" "}
                   <strong>{tool.title || tool.name}</strong>
-                  {tool.readOnlyHint ? " · 읽기 전용" : " · 읽기 전용 표시 없음"}
+                  {tool.readOnlyHint ? " · 읽기 전용" : " · 읽기 전용 표시가 없어 허용할 수 없음"}
                   {tool.description ? ` — ${tool.description}` : ""}
                 </label>
               </li>

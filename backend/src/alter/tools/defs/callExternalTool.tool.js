@@ -3,7 +3,9 @@
  * - 학원 스위치(alterExternalMcpEnabled, 기본 꺼짐)가 켜지고 허용한 도구가 있을 때만 채팅에 나온다.
  * - 허용 목록(서버·도구·설명)은 runAlterAgent가 프롬프트에 넣는다. 그 글은 외부 서버가 쓴 것이다.
  * - 결과는 외부 글이라 untrustedOutput이다. 인자 속 연락처 같은 값은 가린다.
- * - 이번 턴에 학생 정보를 읽었으면 부르지 않는다(학생 정보가 학교 밖으로 나가지 않게).
+ * - 학생 정보가 학교 밖으로 나가지 않게: 이번 턴에 학생 정보 도구를 읽었으면 부르지 않고,
+ *   인자에 이번 학기 학생 이름이 있으면 보내지 않는다(서비스가 본다). 연락처 같은 값은 가린다.
+ * - 서버가 읽기 전용이라고 밝힌 도구만 소유자가 허용할 수 있다(확인 카드 없이 부르므로).
  * - 학생 계정에는 열지 않는다.
  */
 
@@ -46,7 +48,7 @@ export default defineTool({
     if (!gate.ok) return gate.error;
     if (ctx.turnFacts?.studentData === true) {
       return stop(
-        "이번 대화에서 학생 정보를 읽어 외부 도구를 부르지 않았습니다. 학생 정보가 학교 밖 서버로 나가지 않게 하려는 것입니다. 새 대화에서 다시 요청해 주세요.",
+        "이번 요청에서 학생 정보를 읽어 외부 도구를 부르지 않았습니다. 학생 정보가 학교 밖 서버로 나가지 않게 하려는 것입니다. 학생 정보 없이 필요한 내용만 따로 요청해 주세요.",
         "STUDENT_DATA_IN_TURN"
       );
     }
@@ -64,10 +66,21 @@ export default defineTool({
     }
     try {
       const call = ctx.callExternal || callExternalTool;
-      const out = await call({ academyId: ctx.academyId, server: rawArgs.server, tool: rawArgs.tool, args });
+      const out = await call(
+        {
+          academyId: ctx.academyId,
+          user: ctx.user,
+          server: rawArgs.server,
+          tool: rawArgs.tool,
+          args,
+        },
+        ctx.academy ? { academy: ctx.academy } : {}
+      );
       const source = `외부 서버 ${String(rawArgs.server).toLowerCase()}의 ${rawArgs.tool}`;
       if (out.isError) return stop(`${source}가 오류를 돌려주었습니다: ${out.text.slice(0, 300)}`, "EXTERNAL_ERROR");
       return {
+        // 무엇을 학교 밖으로 보냈는지 감사 기록에 남긴다(인자는 길이만).
+        auditQuery: `${String(rawArgs.server).toLowerCase()}/${rawArgs.tool} 인자 ${text.length}자`,
         summary: `${source} 결과${out.truncated ? "(길어서 앞부분만)" : ""}`,
         source,
         result: out.text || "(빈 결과)",

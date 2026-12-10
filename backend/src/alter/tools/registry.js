@@ -60,9 +60,11 @@ const TOOLS = [
   callExternalTool,
 ];
 
-/** 학생 개인 정보(명단·평가·기록·제출·학사 검색)를 돌려주는 읽기 도구. */
+/** 학생 개인 정보(명단·평가·기록·제출·학사 검색·결재·지금 화면)를 돌려줄 수 있는 읽기 도구. */
 export const STUDENT_DATA_TOOLS = new Set([
   "get_my_students",
+  "get_pending_approvals",
+  "get_current_screen",
   "get_course_evaluations",
   "get_student_records",
   "get_form_submission_status",
