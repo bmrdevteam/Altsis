@@ -55,6 +55,11 @@ import {
   setAlterConversationStatus,
 } from "../services/alterConversations.js";
 import { receiveAlterAttachment } from "../services/alterAttachmentUpload.js";
+import {
+  isAlterPrepSkill,
+  normalizeAlterSetup,
+  toLogValue,
+} from "../services/alterSetup.js";
 import { refineAlterPrompt as refineAlterPromptSvc } from "../services/refineAlterPrompt.js";
 import { buildSearchScopeOptions } from "../services/alterSearchCatalog.js";
 
@@ -322,6 +327,7 @@ export const runAlter = async (req, res) => {
     autoDetectSkill = true,
     conversationId: rawConversationId,
     persist = true,
+    setup: rawSetup = null,
   } = req.body || {};
 
   let skill = rawSkill;
@@ -330,17 +336,15 @@ export const runAlter = async (req, res) => {
   }
   skill = skill || SKILL_IDS.CHAT;
 
-  const wantsSse =
-    skill === SKILL_IDS.SYLLABUS_DRAFT ||
-    skill === SKILL_IDS.EVALUATION_DRAFT ||
-    skill === SKILL_IDS.ARCHIVE_DRAFT ||
-    skill === SKILL_IDS.DOCUMENT_DRAFT ||
-    skill === SKILL_IDS.DOCUMENT_REVIEW ||
-    skill === SKILL_IDS.FORM_RESPONSE_DRAFT ||
-    skill === SKILL_IDS.ACTIVITY_DRAFT ||
-    skill === SKILL_IDS.FORM_DRAFT ||
-    skill === SKILL_IDS.ASSESSMENT_GRADE ||
-    skill === SKILL_IDS.SEARCH;
+  // 설정 카드(prep) 스킬은 SSE로 응답한다 (목록은 alterSetup.js와 공유)
+  const wantsSse = isAlterPrepSkill(skill);
+  // 설정 카드 요약: 잘못된 값은 null로 버리고 실행은 계속한다 (기록용이라 실패해도 실행을 막지 않음)
+  let setup = null;
+  try {
+    setup = normalizeAlterSetup(rawSetup, { skill });
+  } catch (setupErr) {
+    logger.warn(`alter setup dropped: normalize failed: ${toLogValue(setupErr?.message)}`);
+  }
 
   if (wantsSse) {
     res.setHeader("Content-Type", "text/event-stream");
@@ -386,6 +390,7 @@ export const runAlter = async (req, res) => {
           contextLabel: context.classTitle || context.label,
           syllabusId: context.syllabusId,
           attachments: context.attachments,
+          setup,
           markWorking: true,
         });
         conversationId = String(started.conversation._id);
@@ -424,6 +429,7 @@ export const runAlter = async (req, res) => {
           attachments: req._alterUserMessageSaved
             ? undefined
             : context.attachments,
+          setup: req._alterUserMessageSaved ? null : setup,
           tokenUsage: result.tokenUsage,
           review: result.review || null,
           draft: result.draft || null,
@@ -444,6 +450,7 @@ export const runAlter = async (req, res) => {
         message: result.text,
         links: result.links || [],
         conversationId: savedConversationId,
+        setup,
       });
       return res.end();
     }
@@ -455,6 +462,7 @@ export const runAlter = async (req, res) => {
       draft: result.draft || null,
       links: result.links || [],
       conversationId: savedConversationId,
+      setup,
     });
   } catch (err) {
     logger.error(err.message);

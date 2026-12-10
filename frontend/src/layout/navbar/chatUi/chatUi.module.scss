@@ -913,3 +913,131 @@
 :global(:root[data-style="modern"]) .panelExpanded {
   width: min(1040px, 100vw);
 }
+
+/* ─── 새 디자인 스타일(베타): Alter 패널 (.panelAssistant) ───
+ * ChatPanelShell tone="assistant"와 Alter 전체 화면 루트에만 붙는다.
+ * 상단 채팅 창은 바뀌지 않는다. 기존 스타일에서는 규칙이 없다. */
+:global(:root[data-style="modern"]) {
+  // Alter는 2단 목록이 없으므로 기존 폭(720px)을 유지한다
+  .panelExpanded.panelAssistant {
+    width: min(720px, 100vw);
+  }
+
+  .panelAssistant {
+    // 외곽 경계는 --border-default 그대로 (고대비 2px 유지)
+    background-color: var(--card-bg);
+
+    // 헤더: 굵은 구분선 대신 얇은 선
+    .header {
+      min-height: 52px;
+      box-sizing: border-box;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-default-color);
+      background-color: var(--card-bg);
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--accent-3);
+    }
+
+    .iconBtn {
+      border-radius: var(--radius-sm);
+
+      &:hover:not(:disabled) {
+        background-color: var(--background-hover-color);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 1px;
+      }
+    }
+
+    // 발신자 줄 (나 / Alter + 스킬 태그)
+    .bubbleMeta {
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-2);
+    }
+
+    // 초안·검토 결과를 담는 넓은 말풍선은 카드처럼
+    .bubbleWide {
+      border-radius: var(--card-radius);
+      padding: 12px 14px;
+    }
+
+    // 대화 목록 행
+    .listRow {
+      border-radius: var(--radius-md);
+
+      &:hover {
+        background-color: var(--row-hover-bg);
+      }
+    }
+
+    .listRowActive {
+      background-color: var(--chat-mine-bg);
+
+      &:hover {
+        background-color: var(--chat-mine-bg);
+      }
+    }
+
+    // 입력창: 알약 대신 둥근 사각 카드
+    .inputBar {
+      border: var(--border-default);
+      border-radius: var(--card-radius);
+      background-color: var(--card-bg);
+      transition: border-color 0.15s, box-shadow 0.15s;
+
+      &:focus-within {
+        background-color: var(--card-bg);
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px
+          color-mix(in srgb, var(--primary-color) 15%, transparent);
+      }
+    }
+
+    .sendButton,
+    .slotBtn {
+      border-radius: 50%;
+
+      &:hover:not(:disabled) {
+        background: var(--background-hover-color);
+      }
+    }
+
+    // 빈 상태: 아이콘 위아래 여백을 넓히고 글은 가운데 좁게
+    .emptyState {
+      gap: 8px;
+      padding: 40px 24px;
+    }
+
+    .emptyStateText {
+      max-width: 320px;
+      margin-top: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent-1);
+    }
+
+    .emptyStateSub {
+      max-width: 320px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--accent-3);
+    }
+  }
+}
+
+// 고대비 테마: Alter 머리글 아래 선도 2px로
+:global(:root[data-style="modern"][data-theme="high-contrast"]) .panelAssistant .header {
+  border-bottom: var(--border-default);
+}

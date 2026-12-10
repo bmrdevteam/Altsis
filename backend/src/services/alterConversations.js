@@ -441,6 +441,7 @@ export const setAlterConversationStatus = async ({
 /**
  * 유저 메시지 + AI 응답을 저장하고 세션 메타를 갱신.
  * 학기가 바뀌어도 같은 대화를 이어가며, season/school 메타만 현재 값으로 갱신한다.
+ * `setup`(정리된 설정 카드 요약)은 userMessage가 있을 때 user 메시지에만 저장한다.
  */
 export const appendAlterTurn = async ({
   academyId,
@@ -458,6 +459,7 @@ export const appendAlterTurn = async ({
   draft,
   links,
   attachments,
+  setup = null,
   markWorking = false,
 }) => {
   const season = await resolveSeasonSchool(academyId, seasonId);
@@ -509,6 +511,8 @@ export const appendAlterTurn = async ({
       content: String(userMessage || ""),
       skill,
       attachments: storedAttachments,
+      // 정리된 설정 요약만 (호출 전 normalizeAlterSetup). assistant 메시지에는 넣지 않음
+      setup: setup || null,
     });
     created.push(userDoc.toObject());
   }
