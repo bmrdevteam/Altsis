@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import Svg from "assets/svg/Svg";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
@@ -15,6 +16,14 @@ import { pickGoogleDriveFiles } from "./googleDrivePicker";
 
 const errorMessage = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.message || fallback;
+
+/** 연결 상태 표. 상태를 아직 못 읽었으면 아무것도 보이지 않는다. */
+const ConnectionBadge = ({ connected, known }: { connected: boolean; known: boolean }) =>
+  known ? (
+    <span className={`${style.alter_badge} ${connected ? style.alter_badge_on : style.alter_badge_off}`}>
+      {connected ? "연결됨" : "연결 안 됨"}
+    </span>
+  ) : null;
 
 const ConnectionSettings = () => {
   const { currentRegistration } = useAuth();
@@ -149,8 +158,7 @@ const ConnectionSettings = () => {
   if (isStudent) {
     return (
       <div className={style.settings_container}>
-        <div className={style.container_title}>외부 연결</div>
-        <p className={style.routine_help}>외부 연결은 선생님과 학교 관리자만 쓸 수 있습니다.</p>
+        <p className={style.alter_empty}>구글 연결은 선생님과 학교 관리자만 쓸 수 있습니다.</p>
       </div>
     );
   }
@@ -160,8 +168,7 @@ const ConnectionSettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>외부 연결</div>
-      <p className={style.routine_help}>
+      <p className={style.alter_intro}>
         내 구글 캘린더와 구글 드라이브를 Alter에 연결할 수 있습니다. 연결 정보는 서버에 암호화해 두며,
         언제든 여기서 끊거나 구글 계정 설정에서 권한을 거둘 수 있습니다.
       </p>
@@ -177,33 +184,47 @@ const ConnectionSettings = () => {
       ) : null}
 
       <div className={style.routine_card} aria-label="구글 캘린더">
-        <div className={style.container_subtitle}>구글 캘린더</div>
+        <div className={style.alter_item_head}>
+          <span className={style.alter_service_icon} aria-hidden>
+            <Svg type="eventCalendar" width="20px" height="20px" />
+          </span>
+          <strong className={style.alter_item_title}>구글 캘린더</strong>
+          <ConnectionBadge connected={!!google?.connected} known={!!google} />
+        </div>
         <p className={style.routine_help}>
           Alter가 구글 일정을 함께 보고 답하고, 확인 카드를 누르면 구글 캘린더에 일정을 넣습니다. 다른
           사람을 초대하거나 일정을 지우지는 않습니다.
         </p>
         {google && !google.enabled ? (
-          <p className={style.routine_help} role="note">
+          <p className={style.alter_note} role="note">
             이 학원은 구글 캘린더 연결이 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.
           </p>
         ) : null}
         {google && google.enabled && !google.configured ? (
-          <p className={style.routine_help} role="note">
+          <p className={style.alter_note} role="note">
             이 서버에는 구글 연결 설정이 없습니다. 운영자에게 문의해 주세요.
           </p>
         ) : null}
         {google?.connected ? (
-          <p className={style.routine_help}>연결됨 · {connectionDetail(google)}</p>
-        ) : google ? (
-          <p className={style.routine_help}>연결되어 있지 않습니다.</p>
+          <p className={style.alter_meta}>{connectionDetail(google)}</p>
         ) : null}
         <div className={style.routine_actions}>
           {google?.connected ? (
-            <button type="button" onClick={() => void disconnect()} disabled={busy}>
+            <button
+              type="button"
+              className={style.btn_danger}
+              onClick={() => void disconnect()}
+              disabled={busy}
+            >
               연결 끊기
             </button>
           ) : (
-            <button type="button" onClick={() => void connect()} disabled={busy || !canConnect}>
+            <button
+              type="button"
+              className={style.btn_primary}
+              onClick={() => void connect()}
+              disabled={busy || !canConnect}
+            >
               구글 캘린더 연결
             </button>
           )}
@@ -211,36 +232,44 @@ const ConnectionSettings = () => {
       </div>
 
       <div className={style.routine_card} aria-label="구글 드라이브">
-        <div className={style.container_subtitle}>구글 드라이브</div>
+        <div className={style.alter_item_head}>
+          <span className={style.alter_service_icon} aria-hidden>
+            <Svg type="file" width="20px" height="20px" />
+          </span>
+          <strong className={style.alter_item_title}>구글 드라이브</strong>
+          <ConnectionBadge connected={!!drive?.connected} known={!!drive} />
+        </div>
         <p className={style.routine_help}>
           「파일 고르기」로 고른 파일만 Alter가 읽습니다(최대 {drive?.fileLimit ?? 20}개). 드라이브 전체를
           보거나, 파일을 고치거나 지우거나 공유하지 않습니다. 구글 문서·시트·프레젠테이션과 텍스트 파일을 읽을 수
           있습니다.
         </p>
         {drive && !drive.enabled ? (
-          <p className={style.routine_help} role="note">
+          <p className={style.alter_note} role="note">
             이 학원은 구글 드라이브 연결이 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.
           </p>
         ) : null}
         {drive && drive.enabled && !drive.configured ? (
-          <p className={style.routine_help} role="note">
+          <p className={style.alter_note} role="note">
             이 서버에는 구글 드라이브 연결 설정이 없습니다. 운영자에게 문의해 주세요.
           </p>
         ) : null}
         {drive?.connected ? (
-          <p className={style.routine_help}>연결됨 · {connectionDetail(drive)}</p>
-        ) : drive ? (
-          <p className={style.routine_help}>연결되어 있지 않습니다.</p>
+          <p className={style.alter_meta}>{connectionDetail(drive)}</p>
         ) : null}
         {drive?.connected ? (
           drive.files.length ? (
-            <ul aria-label="고른 파일">
+            <ul className={style.alter_files} aria-label="고른 파일">
               {drive.files.map((file) => (
                 <li key={file.fileId}>
-                  {file.name || file.fileId} · {driveFileKind(file.mimeType)}
-                  {file.readable ? "" : " (Alter가 읽지 못하는 형식)"}{" "}
+                  <span className={style.alter_file_name}>{file.name || file.fileId}</span>
+                  <span className={style.alter_meta}>
+                    {driveFileKind(file.mimeType)}
+                    {file.readable ? "" : " · Alter가 읽지 못하는 형식"}
+                  </span>
                   <button
                     type="button"
+                    className={`${style.btn_text} ${style.btn_danger}`}
                     onClick={() => void removeFile(file.fileId, file.name || file.fileId)}
                     disabled={busy}
                     aria-label={`${file.name || file.fileId} 빼기`}
@@ -251,21 +280,36 @@ const ConnectionSettings = () => {
               ))}
             </ul>
           ) : (
-            <p className={style.routine_help}>아직 고른 파일이 없습니다.</p>
+            <p className={style.alter_empty}>아직 고른 파일이 없습니다.</p>
           )
         ) : null}
         <div className={style.routine_actions}>
           {drive?.connected ? (
             <>
-              <button type="button" onClick={() => void pickFiles()} disabled={busy || !drive.enabled}>
+              <button
+                type="button"
+                className={style.btn_primary}
+                onClick={() => void pickFiles()}
+                disabled={busy || !drive.enabled}
+              >
                 파일 고르기
               </button>
-              <button type="button" onClick={() => void disconnectDrive()} disabled={busy}>
+              <button
+                type="button"
+                className={style.btn_danger}
+                onClick={() => void disconnectDrive()}
+                disabled={busy}
+              >
                 연결 끊기
               </button>
             </>
           ) : (
-            <button type="button" onClick={() => void connectDrive()} disabled={busy || !canConnectDrive}>
+            <button
+              type="button"
+              className={style.btn_primary}
+              onClick={() => void connectDrive()}
+              disabled={busy || !canConnectDrive}
+            >
               구글 드라이브 연결
             </button>
           )}

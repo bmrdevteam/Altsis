@@ -225,8 +225,7 @@ const SkillSettings = () => {
   if (!allowed) {
     return (
       <div className={style.settings_container}>
-        <div className={style.container_title}>Alter 스킬</div>
-        <p className={style.routine_help}>Alter 스킬은 선생님과 학교 관리자만 만들 수 있습니다.</p>
+        <p className={style.alter_empty}>Alter 스킬은 선생님과 학교 관리자만 만들 수 있습니다.</p>
       </div>
     );
   }
@@ -234,8 +233,7 @@ const SkillSettings = () => {
   if (!seasonId) {
     return (
       <div className={style.settings_container}>
-        <div className={style.container_title}>Alter 스킬</div>
-        <p className={style.routine_help}>위에서 학기를 고르면 그 학교의 스킬을 볼 수 있습니다.</p>
+        <p className={style.alter_empty}>위에서 학기를 고르면 그 학교의 스킬을 볼 수 있습니다.</p>
       </div>
     );
   }
@@ -244,8 +242,7 @@ const SkillSettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>Alter 스킬</div>
-      <p className={style.routine_help}>
+      <p className={style.alter_intro}>
         자주 하는 일을 절차로 적어 두면 Alter 입력창 위 「내 스킬」에서 골라 실행합니다. 스킬은
         고른 읽기 도구만 쓰고, 저장·제출은 하지 않습니다. 공유한 스킬은 이 학교 선생님이 함께
         쓰고, 학교 관리자가 학교 공식 스킬로 올릴 수 있습니다. 연락처는 적지 마세요.
@@ -331,7 +328,7 @@ const SkillSettings = () => {
           </label>
         ) : null}
         <div className={style.routine_actions}>
-          <button type="button" onClick={save} disabled={busy}>
+          <button type="button" className={style.btn_primary} onClick={save} disabled={busy}>
             저장
           </button>
           {editing ? (
@@ -359,19 +356,34 @@ const SkillSettings = () => {
         <p className={style.routine_help}>스킬은 한 사람당 {limits.perUser}개까지 만들 수 있습니다.</p>
       </div>
 
-      {skills.length === 0 ? <p className={style.routine_help}>아직 스킬이 없습니다.</p> : null}
+      <div className={style.alter_list_head}>
+        <span className={style.alter_list_title}>스킬 목록</span>
+        <span className={style.alter_count}>{skills.length}</span>
+      </div>
+      {skills.length === 0 ? <p className={style.alter_empty}>아직 스킬이 없습니다.</p> : null}
       <ul className={style.memory_list} aria-label="Alter 스킬">
         {skills.map((skill) => (
-          <li key={skill._id} className={style.routine_card}>
-            <p>
-              <strong>{skill.name}</strong>
-            </p>
-            {skill.when ? <p className={style.routine_help}>{skill.when}</p> : null}
-            <p className={style.routine_help}>
-              {skillVisibilityLabel(skill.visibility)}
-              {skill.mine ? " · 내가 만듦" : skill.ownerName ? ` · ${skill.ownerName}` : ""} · 도구:{" "}
-              {skill.tools.map(toolLabel).join(", ")}
-            </p>
+          <li
+            key={skill._id}
+            className={`${style.routine_card} ${style.alter_item} ${
+              editing === skill._id ? style.alter_item_editing : ""
+            }`}
+          >
+            <div className={style.alter_item_head}>
+              <strong className={style.alter_item_title}>{skill.name}</strong>
+              <span className={style.alter_badge}>{skillVisibilityLabel(skill.visibility)}</span>
+            </div>
+            {skill.when ? <p className={style.alter_meta}>{skill.when}</p> : null}
+            {skill.mine || skill.ownerName ? (
+              <p className={style.alter_meta}>{skill.mine ? "내가 만듦" : skill.ownerName}</p>
+            ) : null}
+            {skill.tools.length ? (
+              <ul className={style.alter_chips} aria-label={`${skill.name} 도구`}>
+                {skill.tools.map((name) => (
+                  <li key={name}>{toolLabel(name)}</li>
+                ))}
+              </ul>
+            ) : null}
             <div className={style.routine_actions}>
               {skill.canEdit ? (
                 <>
@@ -392,6 +404,7 @@ const SkillSettings = () => {
                   </button>
                   <button
                     type="button"
+                    className={style.btn_danger}
                     onClick={() => remove(skill)}
                     disabled={busy}
                     aria-label={`지우기: ${skill.name}`}

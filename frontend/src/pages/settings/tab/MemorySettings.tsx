@@ -130,8 +130,7 @@ const MemorySettings = () => {
   if (isStudent) {
     return (
       <div className={style.settings_container}>
-        <div className={style.container_title}>Alter 기억</div>
-        <p className={style.routine_help}>Alter 기억은 선생님만 사용할 수 있습니다.</p>
+        <p className={style.alter_empty}>Alter 기억은 선생님만 사용할 수 있습니다.</p>
       </div>
     );
   }
@@ -140,8 +139,7 @@ const MemorySettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>Alter 기억</div>
-      <p className={style.routine_help}>
+      <p className={style.alter_intro}>
         Alter가 답할 때 참고할 선호(예: 답은 표로)와 맥락(예: 2학년 국어 담당)입니다. 여기서
         직접 적거나, 대화에서 &quot;기억해 줘&quot;라고 한 뒤 확인 카드를 눌러 저장합니다. 본인만
         볼 수 있고 {limit}개까지입니다. 학생 이름, 상담·생활지도 내용, 연락처는 저장하지
@@ -184,6 +182,7 @@ const MemorySettings = () => {
         <div className={style.routine_actions}>
           <button
             type="button"
+            className={style.btn_primary}
             onClick={() => void save()}
             disabled={busy || !content.trim() || full}
           >
@@ -197,14 +196,36 @@ const MemorySettings = () => {
         </div>
       </div>
 
-      {rows.length === 0 ? <p className={style.routine_help}>저장된 기억이 없습니다.</p> : null}
+      <div className={style.alter_list_head}>
+        <span className={style.alter_list_title}>저장된 기억</span>
+        <span className={style.alter_count}>
+          {rows.length}/{limit}
+        </span>
+        {rows.length > 0 ? (
+          <button
+            type="button"
+            className={`${style.btn_text} ${style.btn_danger}`}
+            onClick={removeAll}
+            disabled={busy}
+          >
+            모두 지우기
+          </button>
+        ) : null}
+      </div>
+      {rows.length === 0 ? <p className={style.alter_empty}>저장된 기억이 없습니다.</p> : null}
       <ul className={style.memory_list} aria-label="저장된 기억">
         {rows.map((row) => (
-          <li key={row._id} className={style.routine_card}>
-            <p>{row.content}</p>
-            <p className={style.routine_help}>
-              {memoryKindLabel(row.kind)} · {memorySourceLabel(row.source)}
-            </p>
+          <li
+            key={row._id}
+            className={`${style.routine_card} ${style.alter_item} ${
+              editing === row._id ? style.alter_item_editing : ""
+            }`}
+          >
+            <div className={style.alter_item_head}>
+              <span className={style.alter_badge}>{memoryKindLabel(row.kind)}</span>
+              <span className={style.alter_meta}>{memorySourceLabel(row.source)}</span>
+            </div>
+            <p className={style.alter_item_body}>{row.content}</p>
             <div className={style.routine_actions}>
               <button
                 type="button"
@@ -216,6 +237,7 @@ const MemorySettings = () => {
               </button>
               <button
                 type="button"
+                className={style.btn_danger}
                 onClick={() => remove(row)}
                 disabled={busy}
                 aria-label={`지우기: ${row.content}`}
@@ -226,13 +248,6 @@ const MemorySettings = () => {
           </li>
         ))}
       </ul>
-      {rows.length > 0 ? (
-        <div className={style.routine_actions}>
-          <button type="button" onClick={removeAll} disabled={busy}>
-            모두 지우기
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 };
