@@ -11,6 +11,10 @@ import { runAlterAgent } from "../../agent/runAlterAgent.js";
 import { getCapability } from "../../skills/catalog.js";
 import { resolveSkillForTurn, toolsForSkill } from "../../skills/registry.js";
 
+/** 스킬 절차는 한국어로 적혀 있다. 답은 사용자가 질문한 언어로 쓰게 한다. */
+export const SKILL_ANSWER_LANGUAGE =
+  "답은 사용자가 질문한 언어로 쓴다. 영어로 물으면 절차·도구 결과가 한국어여도 영어로 답한다.";
+
 const depsFor = (mode, ctx = {}) => {
   if (mode === "event") return { mode, includeScheduleTool: false, includeTriggerTool: true };
   if (mode === "schedule") return { mode, includeScheduleTool: false, includeTriggerTool: false };
@@ -84,7 +88,8 @@ export const prepareGatedTurn = (args = {}) => {
         ? { ...prepared.input, procedure: skill.procedure }
         : {
             ...prepared.input,
-            guidelines: [skill.prompt, prior].filter(Boolean).join("\n\n"),
+            // 절차문이 한국어라 영어 요청에도 한국어로 답했다(100건 재테스트 R06·M05). 답의 언어는 질문을 따른다.
+            guidelines: [skill.prompt, SKILL_ANSWER_LANGUAGE, prior].filter(Boolean).join("\n\n"),
           },
     },
   };
