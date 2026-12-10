@@ -302,6 +302,7 @@ describe("skill gate", () => {
           "get_current_screen",
           "get_my_calendar",
           "search_product_guide",
+          "set_calendar_view_days",
           "update_my_calendar_event",
         ].sort()
       );
