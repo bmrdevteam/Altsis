@@ -62,10 +62,30 @@ export const isQuestionOrComplaint = (message) => {
 /** 시·글·에세이처럼 글을 써 달라는 요청. 이미지 생성으로 넘기지 않는다. */
 const WRITING_RE = /(시|동시|글|에세이|편지|소설|문장|가사|축사|인사말)\s*(를|을|한\s*편)?\s*(써|작성|지어)/;
 
+/**
+ * "위 내용을 이미지로 그려 줘"처럼 앞 대화를 가리키는 말. 규칙으로 바로 넘기면 그 한 문장만 그림 설명이 되어
+ * 앞 문서와 상관없는 그림이 나온다(2026-12-10 사용 테스트). 대화 기록을 보는 모델에 넘긴다.
+ */
+const PRIOR_REF_RE =
+  /((위|앞|방금|이전|아까|그|이|해당)\s*(의\s*)?(내용|문서|글|자료|결과|것|거|걸|초안|계획|안내문|통신문))|이걸|그걸|이것을|그것을|위에서|앞에서/;
+
+export const refersToPriorContent = (message) => PRIOR_REF_RE.test(String(message || ""));
+
+/** 사용자가 이번 말에서 새 그림을 만들어 달라고 했는가. 첨부 이미지만 올린 말은 아니다. */
+export const wantsNewImage = (message) => {
+  const text = String(message || "").replace(/\[첨부:[^\]]*\]/g, " ");
+  return (
+    /(그림|차트|일러스트|이미지|포스터|인포그래픽|도식|삽화|그래프)/.test(text) &&
+    /(만들|그려|그리|생성|시각화|표현)/.test(text) &&
+    !WRITING_RE.test(text)
+  );
+};
+
 export const matchDispatchIntent = (message) => {
   const text = String(message || "").trim();
   if (!text) return null;
   if (isQuestionOrComplaint(text)) return null;
+  if (refersToPriorContent(text)) return null;
   if (formIntent(text)) return "form-draft";
   if (imageIntent(text)) return "generate_image";
   return draftIntent(text);
