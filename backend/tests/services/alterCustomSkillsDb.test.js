@@ -143,6 +143,30 @@ describe("공개 범위와 권한", () => {
     expect(row).toMatchObject({ mine: true, canEdit: false, canPromote: false });
   });
 
+  it("한 사람이 같은 이름의 스킬을 둘 두지 않는다. 다른 사람과는 같아도 된다", async () => {
+    const who = access();
+    const first = await createCustomSkill(academyId, who, input({ name: "주간 점검" }));
+    await expect(createCustomSkill(academyId, who, input({ name: " 주간  점검 " }))).rejects.toMatchObject({
+      status: 409,
+      code: "SKILL_DUPLICATE",
+    });
+    await expect(
+      createCustomSkill(academyId, who, input({ name: "Weekly" })).then(() =>
+        createCustomSkill(academyId, who, input({ name: "weekly", visibility: "shared" }))
+      )
+    ).rejects.toMatchObject({ status: 409 });
+    // 다른 사람은 같은 이름으로 만들 수 있다.
+    await expect(createCustomSkill(academyId, access(), input({ name: "주간 점검" }))).resolves.toBeTruthy();
+    // 고칠 때: 자기 이름은 그대로 둘 수 있고, 내 다른 스킬의 이름으로는 못 바꾼다.
+    await expect(updateCustomSkill(academyId, who, first._id, input({ name: "주간 점검", when: "월요일" }))).resolves.toMatchObject({
+      when: "월요일",
+    });
+    await expect(updateCustomSkill(academyId, who, first._id, input({ name: "WEEKLY" }))).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(await AlterCustomSkill(academyId).countDocuments({ owner: who.userId })).toBe(2);
+  });
+
   it("한 사람당 개수 상한", async () => {
     const who = access();
     const docs = Array.from({ length: CUSTOM_SKILL_LIMITS.perUser }, (_, i) => ({

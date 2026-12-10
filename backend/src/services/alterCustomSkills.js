@@ -138,10 +138,38 @@ export const getCustomSkill = async (academyId, access, id) => {
   return doc;
 };
 
+const nameKey = (name) => oneLine(name).toLowerCase();
+
+/**
+ * 한 사람이 같은 학교에 같은 이름의 스킬을 둘 두지 않는다. 목록과 칩에서 구분할 수 없게 된다.
+ * 다른 사람의 스킬과는 이름이 같아도 된다(목록에 만든 사람이 함께 보인다).
+ */
+const assertSkillNameFree = async (academyId, { ownerId, schoolId, name, exceptId }) => {
+  const mine = await AlterCustomSkill(academyId)
+    .find({ owner: ownerId, school: schoolId })
+    .select("name")
+    .lean();
+  const taken = mine.some(
+    (doc) => String(doc._id) !== String(exceptId || "") && nameKey(doc.name) === nameKey(name)
+  );
+  if (taken) {
+    throw new AlterError(
+      "SKILL_DUPLICATE",
+      409,
+      "같은 이름의 스킬이 이미 있습니다. 다른 이름을 써 주세요."
+    );
+  }
+};
+
 export const createCustomSkill = async (academyId, access, input = {}) => {
   const visibility = VISIBILITIES.includes(input.visibility) ? input.visibility : "personal";
   if (!canCreateLibraryItem({ isStaff: access.isStaff, visibility })) throw denied();
   const fields = checkCustomSkillInput(input);
+  await assertSkillNameFree(academyId, {
+    ownerId: access.userId,
+    schoolId: access.schoolId,
+    name: fields.name,
+  });
   const count = await AlterCustomSkill(academyId).countDocuments({ owner: access.userId });
   if (count >= CUSTOM_SKILL_LIMITS.perUser) {
     throw new AlterError(
@@ -175,6 +203,13 @@ export const updateCustomSkill = async (academyId, access, id, input = {}) => {
   const doc = await getCustomSkill(academyId, access, id);
   if (!canWriteLibraryItem(doc, access)) throw denied();
   const fields = checkCustomSkillInput(input);
+  // 관리자가 남의 공유 스킬을 고칠 때도 그 스킬 주인의 이름들과 견준다.
+  await assertSkillNameFree(academyId, {
+    ownerId: doc.owner,
+    schoolId: access.schoolId,
+    name: fields.name,
+    exceptId: doc._id,
+  });
   const saved = await AlterCustomSkill(academyId)
     .findOneAndUpdate({ _id: doc._id, school: access.schoolId }, { $set: fields }, { new: true })
     .lean();
