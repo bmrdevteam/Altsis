@@ -1,10 +1,92 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import Svg from "../../assets/svg/Svg";
 import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
 import useAPIv2 from "hooks/useAPIv2";
 import FormSettingsPopup from "./FormSettingsPopup";
+
+const isMac =
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad/.test(navigator.platform);
+const MOD = isMac ? "⌘" : "Ctrl+";
+
+type HeaderButtonProps = {
+  label: string;
+  shortcut?: string;
+  icon: string;
+  onClick: () => void;
+  disabled?: boolean;
+  active?: boolean;
+  className?: string;
+};
+
+const HeaderButton = ({
+  label,
+  shortcut,
+  icon,
+  onClick,
+  disabled,
+  active,
+  className,
+}: HeaderButtonProps) => (
+  <button
+    type="button"
+    className={`${style.header_button} ${style.tool} ${active ? style.active : ""} ${className ?? ""}`}
+    onClick={onClick}
+    disabled={disabled}
+    aria-label={label}
+    aria-pressed={active}
+    title={shortcut ? `${label} (${shortcut})` : label}
+  >
+    <Svg type={icon} width="18px" height="18px" />
+  </button>
+);
+
+function formatSavedAgo(savedAt: number, now: number) {
+  const sec = Math.max(0, Math.floor((now - savedAt) / 1000));
+  if (sec < 60) return "방금 전";
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}분 전`;
+  const d = new Date(savedAt);
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/** "저장 중…" / "저장 안 된 변경 있음" / "저장됨 · 방금 전" */
+const SaveStatus = () => {
+  const isSaving = useEditorStore((s) => s.isSaving);
+  const isDirty = useEditorStore((s) => s.isDirty);
+  const lastSavedAt = useEditorStore((s) => s.lastSavedAt);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!lastSavedAt) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [lastSavedAt]);
+
+  let text = "";
+  let tone = "";
+  if (isSaving) {
+    text = "저장 중…";
+  } else if (isDirty) {
+    text = "저장 안 된 변경 있음";
+    tone = style.dirty;
+  } else if (lastSavedAt) {
+    text = `저장됨 · ${formatSavedAgo(lastSavedAt, now)}`;
+  }
+
+  return (
+    <span
+      className={`${style.save_status} ${tone}`}
+      role="status"
+      aria-live="polite"
+    >
+      {text}
+    </span>
+  );
+};
 
 const Header = () => {
   const navigate = useAppNavigate();
@@ -22,106 +104,76 @@ const Header = () => {
   const futureLen = useEditorStore((s) => s.future.length);
   const [settingsPopupActive, setSettingsPopupActive] = useState(false);
 
-  const handleBack = () => {
-    navigate(`/admin/forms`);
+  // isDirty covers typing that has not been snapshotted yet (undo snapshots first).
+  const canUndo = historyLen > 1 || isDirty;
+  const canRedo = futureLen > 0;
+
+  const handleUndo = () => {
+    const store = useEditorStore.getState();
+    store.saveSnapshot();
+    store.undo();
   };
 
   return (
     <div className={style.header_container}>
       <div className={style.header}>
-        <div className={style.back} onClick={handleBack}>
+        <button
+          type="button"
+          className={`${style.header_button} ${style.tool}`}
+          onClick={() => navigate(`/admin/forms`)}
+          aria-label="양식 목록으로"
+          title="양식 목록으로"
+        >
           <Svg type={"arrowLeft"} width="20px" height="20px" />
-        </div>
+        </button>
         <div className={style.title}>
           <span>{title || "제목 없음"}</span>
         </div>
 
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-          <div
-            className={style.tool}
-            onClick={() => {
-              const store = useEditorStore.getState();
-              store.saveSnapshot();
-              store.undo();
-            }}
-            title="실행취소 (Ctrl+Z)"
-            role="button"
-            aria-label="실행 취소"
-            aria-disabled={historyLen <= 1 && !isDirty}
-            style={{
-              cursor: historyLen <= 1 && !isDirty ? "default" : "pointer",
-              opacity: historyLen <= 1 && !isDirty ? 0.3 : 1,
-              padding: "4px 8px",
-            }}
-          >
-            <Svg type="refresh" width="18px" height="18px" style={{ transform: "scaleX(-1)" }} />
-          </div>
-          <div
-            className={style.tool}
-            onClick={() => futureLen > 0 && redo()}
-            title="다시실행 (Ctrl+Shift+Z)"
-            style={{
-              cursor: futureLen === 0 ? "default" : "pointer",
-              opacity: futureLen === 0 ? 0.3 : 1,
-              padding: "4px 8px",
-            }}
-          >
-            <Svg type="refresh" width="18px" height="18px" />
-          </div>
+        <SaveStatus />
 
-          <div
-            className={`${style.tool} ${style.preview}`}
+        <div className={style.header_actions}>
+          <HeaderButton
+            label="실행 취소"
+            shortcut={`${MOD}Z`}
+            icon="undo"
+            onClick={handleUndo}
+            disabled={!canUndo}
+          />
+          <HeaderButton
+            label="다시 실행"
+            shortcut={isMac ? "⌘⇧Z" : "Ctrl+Shift+Z"}
+            icon="redo"
+            onClick={redo}
+            disabled={!canRedo}
+          />
+          <HeaderButton
+            label={mode === "preview" ? "편집으로 돌아가기" : "미리보기"}
+            icon={mode === "preview" ? "edit" : "preview"}
             onClick={toggleMode}
-            title={mode === "preview" ? "편집" : "미리보기"}
-            style={{ cursor: "pointer", padding: "4px 8px" }}
-          >
-            <Svg type={mode === "preview" ? "edit" : "search"} width="18px" height="18px" />
-          </div>
-          <div
-            className={`${style.tool} ${style.save} ${isDirty ? style.save_dirty : ""}`}
-            onClick={() => !isSaving && saveForm(FormAPI)}
-            title={
-              isSaving
-                ? "저장 중..."
-                : isDirty
-                  ? "저장되지 않은 변경사항이 있습니다 (Ctrl+S)"
-                  : "저장 (Ctrl+S)"
-            }
-            style={{
-              cursor: isSaving ? "default" : "pointer",
-              padding: "4px 8px",
-              opacity: isSaving ? 0.5 : 1,
-            }}
-          >
-            <Svg
-              type="save"
-              width="18px"
-              height="18px"
-              style={isDirty ? { fill: "#e74c3c" } : undefined}
-            />
-          </div>
-          <div
-            className={style.tool}
+            active={mode === "preview"}
+          />
+          <HeaderButton
+            label={isSaving ? "저장 중" : "저장"}
+            shortcut={`${MOD}S`}
+            icon="save"
+            onClick={() => saveForm(FormAPI)}
+            disabled={isSaving}
+            className={`${style.save} ${isDirty ? style.save_dirty : ""}`}
+          />
+          <HeaderButton
+            label="양식 설정"
+            icon="settings"
             onClick={() => setSettingsPopupActive(true)}
-            title="설정"
-            style={{ cursor: "pointer", padding: "4px 8px" }}
-          >
-            <Svg type="settings" width="18px" height="18px" />
-          </div>
-
+          />
           {mode === "edit" && (
-            <div
-              className={style.tool}
+            <HeaderButton
+              label={sidebarOpen ? "사이드바 닫기" : "사이드바 열기"}
+              shortcut={`${MOD}\\`}
+              icon="menu"
               onClick={toggleSidebar}
-              title="사이드바 토글 (Ctrl+\)"
-              style={{
-                cursor: "pointer",
-                padding: "4px 8px",
-                opacity: sidebarOpen ? 1 : 0.5,
-              }}
-            >
-              <Svg type="menu" width="18px" height="18px" />
-            </div>
+              active={sidebarOpen}
+            />
           )}
         </div>
       </div>

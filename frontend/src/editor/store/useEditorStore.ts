@@ -105,6 +105,7 @@ const useEditorStore = create<EditorStore>()(
     savedFingerprint: "",
     isDirty: false,
     externalRevision: 0,
+    lastSavedAt: null,
     toast: null,
 
     // ========== Initialization ==========
@@ -119,6 +120,7 @@ const useEditorStore = create<EditorStore>()(
         state.selectedCellRange = null;
         state.isDraggingCells = false;
         state.isModalOpen = false;
+        state.lastSavedAt = null;
         state.history = [];
         state.future = [];
         state.isDirty = false;
@@ -214,6 +216,7 @@ const useEditorStore = create<EditorStore>()(
       set((state) => {
         state.savedFingerprint = contentFingerprint(state.title, state.blocks);
         state.isDirty = false;
+        state.lastSavedAt = Date.now();
       });
     },
 
@@ -582,8 +585,17 @@ const useEditorStore = create<EditorStore>()(
       set((state) => {
         const snapshot = JSON.stringify(state.blocks);
         const lastSnapshot = state.history[state.history.length - 1];
-        // Don't save duplicate snapshots
-        if (snapshot === lastSnapshot) return;
+        // Don't save duplicate snapshots. Nothing new to record also means
+        // any earlier markDirty may be stale (e.g. typed, then undone back
+        // to the saved content), so recompute it against the last save.
+        if (snapshot === lastSnapshot) {
+          if (state.isDirty && state.savedFingerprint) {
+            state.isDirty =
+              contentFingerprint(state.title, state.blocks) !==
+              state.savedFingerprint;
+          }
+          return;
+        }
 
         state.history.push(snapshot);
         state.future = [];

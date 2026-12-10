@@ -3,6 +3,7 @@ import { useAuth } from "contexts/authContext";
 import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import useUnsavedChangesGuard from "./functions/useUnsavedChangesGuard";
+import useEditorShortcuts from "./functions/useEditorShortcuts";
 
 import style from "./editor.module.scss";
 import useEditorStore from "./store/useEditorStore";
@@ -51,33 +52,7 @@ function Editor(props: Props) {
     loadForm(props.id, FormAPI);
   }, [props.id]);
 
-  // Keyboard shortcuts
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const store = useEditorStore.getState();
-
-      if (e.key === "z" && (e.ctrlKey || e.metaKey) && e.shiftKey) {
-        if (store.future.length === 0) return;
-        e.preventDefault();
-        store.redo();
-      } else if (e.key === "z" && (e.ctrlKey || e.metaKey)) {
-        // 입력 중에는 blur 전이라 스냅샷이 없을 수 있다. 먼저 찍고 되돌린다.
-        store.saveSnapshot();
-        if (store.history.length <= 1) return;
-        e.preventDefault();
-        store.undo();
-      } else if (e.key === "s" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        store.saveForm(FormAPI);
-      } else if (e.key === "\\" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        store.toggleSidebar();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [FormAPI]);
+  useEditorShortcuts(FormAPI);
 
   if (isLoading) {
     return (

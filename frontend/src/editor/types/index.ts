@@ -256,6 +256,8 @@ export interface EditorState {
    * on change even while focused.
    */
   externalRevision: number;
+  /** When this session last saved successfully (ms epoch); null if not yet */
+  lastSavedAt: number | null;
   /** Non-blocking editor feedback */
   toast: { message: string; type: "success" | "error" } | null;
 }

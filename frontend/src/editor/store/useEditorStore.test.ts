@@ -82,3 +82,35 @@ describe("useEditorStore loadForm", () => {
     expect(useEditorStore.getState().formId).toBe("B");
   });
 });
+
+describe("useEditorStore dirty flag", () => {
+  it("clears a stale dirty flag when nothing changed since the last save", () => {
+    const blocks = [{ id: "f-a", type: "paragraph" as const, data: { text: "x" } }];
+    useEditorStore.setState({
+      title: "T",
+      blocks,
+      history: [JSON.stringify(blocks)],
+      future: [],
+      savedFingerprint: JSON.stringify({ title: "T", blocks }),
+      isDirty: false,
+    });
+    useEditorStore.getState().markDirty(); // e.g. an input event that changed nothing
+    expect(useEditorStore.getState().isDirty).toBe(true);
+    useEditorStore.getState().saveSnapshot(); // blur / undo with nothing to record
+    expect(useEditorStore.getState().isDirty).toBe(false);
+  });
+
+  it("keeps the flag when the content really differs from the save", () => {
+    const blocks = [{ id: "f-a", type: "paragraph" as const, data: { text: "x" } }];
+    useEditorStore.setState({
+      title: "T",
+      blocks,
+      history: [JSON.stringify(blocks)],
+      future: [],
+      savedFingerprint: JSON.stringify({ title: "Other", blocks }),
+      isDirty: true,
+    });
+    useEditorStore.getState().saveSnapshot();
+    expect(useEditorStore.getState().isDirty).toBe(true);
+  });
+});
