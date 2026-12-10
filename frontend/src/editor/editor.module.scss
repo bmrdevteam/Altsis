@@ -1,3 +1,5 @@
+@use "../style/chartPalette" as chart;
+
 .editor {
     /* 편집 영역(종이 바깥) 색: 아래 content_container가 밝은 색 토큰을 덮어쓰기 전 값 */
     --editor-canvas: var(--component-color);
@@ -968,6 +970,7 @@
     transition: width 0.2s ease;
     /* 종이는 항상 밝은 색이므로, 어두운 테마의 흰 글자를 물려받지 않게 한다. */
     color: var(--accent-1);
+    @include chart.chart-palette-light;
 
     --background-color: rgb(255, 255, 255);
     --component-color: rgb(245, 245, 245);
@@ -1362,6 +1365,7 @@ parsed block
 .editor_parser_container {
     display: flex;
     flex-wrap: wrap;
+    @include chart.chart-palette-light;
 
     --background-color: rgb(255, 255, 255);
     --component-color: rgb(245, 245, 245);
@@ -1493,5 +1497,470 @@ parsed block
         .sidebar .menu .content .sub_section {
             border-radius: var(--radius-sm, 8px);
         }
+    }
+}
+
+/* =====================================================
+   Chart block (editor preview and documents)
+   ===================================================== */
+.chart_block {
+    width: 100%;
+    padding: 4px 0;
+}
+
+.chart_note {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--accent-4);
+}
+
+.chart {
+    width: 100%;
+    color: var(--accent-1);
+    break-inside: avoid;
+}
+
+.chart_title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.chart_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: var(--accent-3);
+}
+
+.chart_legend_item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chart_swatch,
+.chart_swatch_blank {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.chart_box {
+    position: relative;
+    width: 100%;
+}
+
+.chart_svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-family: inherit;
+}
+
+.chart_empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60px;
+    border: 1px dashed var(--border-default-color);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--accent-4);
+}
+
+.chart_grid {
+    stroke: var(--chart-grid);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+}
+
+.chart_axis {
+    stroke: var(--chart-axis);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+}
+
+.chart_crosshair {
+    stroke: var(--chart-axis);
+    stroke-width: 1;
+    pointer-events: none;
+}
+
+.chart_tick {
+    font-size: 11px;
+    fill: var(--accent-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.chart_value {
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--accent-2);
+    pointer-events: none;
+}
+
+.chart_value_inside {
+    font-size: 11px;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.chart_center_value {
+    font-size: 18px;
+    font-weight: 600;
+    fill: var(--accent-1);
+}
+
+.chart_line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+
+.chart_area {
+    fill-opacity: 0.1;
+    stroke: none;
+    pointer-events: none;
+}
+
+.chart_marker {
+    stroke: var(--background-color);
+    stroke-width: 2;
+    pointer-events: none;
+}
+
+.chart_dim {
+    opacity: 0.45;
+    transition: opacity 0.12s ease;
+}
+
+.chart_tooltip {
+    position: absolute;
+    z-index: 5;
+    transform: translate(-50%, calc(-100% - 10px));
+    min-width: 120px;
+    max-width: 240px;
+    padding: 8px 10px;
+    border: var(--border-default);
+    border-radius: 8px;
+    background-color: var(--background-color);
+    box-shadow: var(--component-box-shadow);
+    font-size: 12px;
+    color: var(--accent-1);
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.chart_tooltip_title {
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.chart_tooltip_row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent-3);
+
+    & + & {
+        margin-top: 2px;
+    }
+}
+
+.chart_tooltip_value {
+    margin-left: auto;
+    padding-left: 12px;
+    font-weight: 600;
+    color: var(--accent-1);
+    font-variant-numeric: tabular-nums;
+}
+
+.chart_table {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+    font-size: 11px;
+
+    th,
+    td {
+        padding: 3px 6px;
+        border: 1px solid var(--border-default-color);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    th:first-child,
+    td:first-child {
+        text-align: left;
+    }
+
+    th {
+        font-weight: 600;
+        background-color: var(--component-color);
+    }
+}
+
+/* Numbers for screen readers when the visible table is off */
+.chart_sr_only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media print {
+    .chart_tooltip,
+    .chart_note {
+        display: none;
+    }
+
+    .chart_dim {
+        opacity: 1;
+    }
+}
+
+/* ----- Chart settings panel ----- */
+.chart_panel {
+    select,
+    input[type=number] {
+        height: 28px;
+        width: 100%;
+        min-width: 0;
+        padding: 0 6px;
+        border: none;
+        border-radius: 6px;
+        background-color: var(--background-color);
+        color: var(--accent-1);
+        font-size: 12px;
+
+        &:disabled {
+            opacity: 0.5;
+        }
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 1px;
+    }
+}
+
+.chart_type_grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+
+    button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 6px 2px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background-color: var(--background-color);
+        color: var(--accent-3);
+        font-size: 10px;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--accent-1);
+        }
+
+        &.active {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+    }
+}
+
+.chart_series_row,
+.chart_filter_row {
+    display: grid;
+    grid-template-columns: 52px 1fr 24px;
+    align-items: center;
+    gap: 4px 8px;
+    min-height: 36px;
+
+    label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--accent-3);
+    }
+}
+
+.chart_filter_row {
+    grid-template-columns: 52px 1fr 76px 24px;
+
+    .chart_series_name {
+        grid-column: 2 / 4;
+    }
+}
+
+.chart_series_name {
+    grid-column: 2 / 3;
+    height: 26px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 6px;
+    background-color: var(--background-color);
+    color: var(--accent-1);
+    font-size: 12px;
+}
+
+.chart_icon_button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--accent-4);
+    cursor: pointer;
+
+    svg {
+        fill: currentColor;
+    }
+
+    &:hover {
+        background-color: var(--component-hover-color);
+        color: var(--accent-1);
+    }
+}
+
+.chart_add_button {
+    align-self: flex-start;
+    margin: 2px 0 6px 60px;
+    padding: 4px 8px;
+    border: 1px dashed var(--accent-5);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--accent-3);
+    font-size: 11px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        color: var(--accent-1);
+        background-color: var(--component-hover-color);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+
+.chart_segmented {
+    display: flex;
+    height: 28px;
+    padding: 2px;
+    border-radius: 6px;
+    background-color: var(--background-color);
+
+    button {
+        flex: 1 1 0;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--accent-3);
+        font-size: 11px;
+        cursor: pointer;
+
+        &.active {
+            background-color: var(--component-hover-color);
+            color: var(--accent-1);
+            font-weight: 600;
+        }
+    }
+}
+
+.chart_palette_row {
+    display: flex;
+    gap: 4px;
+
+    button {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        padding: 5px 2px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background-color: var(--background-color);
+        color: var(--accent-3);
+        font-size: 10px;
+        cursor: pointer;
+
+        &.active {
+            border-color: var(--primary-color);
+            color: var(--accent-1);
+            font-weight: 600;
+        }
+    }
+}
+
+.chart_palette_swatches {
+    display: flex;
+    gap: 2px;
+
+    span {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+    }
+}
+
+.chart_range_row {
+    display: grid;
+    grid-template-columns: 52px 1fr 10px 1fr;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+
+    label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--accent-3);
+    }
+
+    span {
+        text-align: center;
+        color: var(--accent-4);
+        font-size: 12px;
+    }
+}
+
+.chart_checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 6px 0 2px;
+
+    label {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--accent-2);
+        cursor: pointer;
     }
 }
