@@ -14,7 +14,27 @@ export const FORM_DRAFT_BLOCK_TYPES = new Set([
   "paragraph",
   "table",
   "divider",
+  "chart",
 ]);
+
+/** 그래프 블록 설정값 (frontend editor/types ChartBlockData 와 같은 값) */
+export const FORM_DRAFT_CHART_TYPES = new Set([
+  "bar",
+  "barHorizontal",
+  "barStacked",
+  "line",
+  "area",
+  "pie",
+  "donut",
+  "radar",
+]);
+const CHART_AGGREGATES = new Set(["avg", "sum", "max", "min", "count"]);
+const CHART_SORTS = new Set(["original", "label", "valueDesc", "valueAsc"]);
+const CHART_PALETTES = new Set(["default", "blue", "gray"]);
+const CHART_HEIGHTS = new Set(["small", "medium", "large"]);
+const CHART_VALUE_LABELS = new Set(["none", "auto", "all"]);
+const CHART_WIDTHS = [25, 30, 40, 50, 60, 70, 75, 100];
+export const FORM_DRAFT_CHART_MAX_SERIES = 4;
 
 export const FORM_DRAFT_CELL_TYPES = new Set([
   "paragraph",
@@ -201,6 +221,10 @@ export const compactFormSnapshot = (blocks) => {
       return compact;
     }
     if (type === "divider") return compact;
+    if (type === "chart") {
+      compact.data = data;
+      return compact;
+    }
     if (type === "image") {
       compact.type = "image";
       compact.kept = true;
@@ -435,6 +459,100 @@ const normalizeTableData = (raw, ctx) => {
   return data;
 };
 
+/**
+ * 그래프 출처(source)에서 고를 수 있는 필드 이름.
+ * location "학교//evaluation//1쿼터/점수" → source "학교//evaluation" 의 필드 "1쿼터/점수".
+ * [합산]·[누계합산] 같은 표 전용 계산 필드는 뺀다 (그래프는 aggregate 로 직접 합친다).
+ */
+export const chartFieldsForSource = (source, allowedLocations) => {
+  const prefix = `${source}//`;
+  const fields = new Set();
+  for (const loc of allowedLocations || []) {
+    if (!loc.startsWith(prefix)) continue;
+    const field = loc.slice(prefix.length);
+    if (!field || field.includes("[") || field.includes("//")) continue;
+    fields.add(field);
+  }
+  return fields;
+};
+
+const finiteOrUndefined = (value) => {
+  if (value === "" || value == null) return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : undefined;
+};
+
+const pickEnum = (value, allowed, fallback) =>
+  allowed.has(value) ? value : fallback;
+
+/**
+ * 그래프 블록 data 정규화. 출처·필드는 카탈로그에 있는 것만 남기고,
+ * 값으로 쓸 필드가 하나도 없으면 null (빈 그래프는 만들지 않는다).
+ */
+export const normalizeChartData = (raw, ctx) => {
+  if (!raw || typeof raw !== "object") return null;
+  const source = String(raw.source || "").trim();
+  const allowRepeat = ctx.allowedRepeatBy || new Set();
+  if (!source || (allowRepeat.size > 0 && !allowRepeat.has(source))) {
+    return null;
+  }
+  const fields = chartFieldsForSource(source, ctx.allowedLocations);
+  const known = (field) => fields.size === 0 || fields.has(field);
+
+  const categoryField = String(raw.categoryField || "").trim();
+  if (!categoryField || !known(categoryField)) return null;
+
+  const chartType = pickEnum(raw.chartType, FORM_DRAFT_CHART_TYPES, "bar");
+  const maxSeries =
+    chartType === "pie" || chartType === "donut"
+      ? 1
+      : FORM_DRAFT_CHART_MAX_SERIES;
+  const series = [];
+  for (const item of Array.isArray(raw.series) ? raw.series : []) {
+    const field = String(
+      (item && typeof item === "object" ? item.field : item) || ""
+    ).trim();
+    if (!field || !known(field) || field === categoryField) continue;
+    if (series.some((s) => s.field === field)) continue;
+    const entry = { field };
+    const label = clip(item?.label || "", 30);
+    if (label && label !== field) entry.label = label;
+    series.push(entry);
+    if (series.length >= maxSeries) break;
+  }
+  if (!series.length) return null;
+
+  const filters = (normalizeFilterList(raw.filters) || []).filter((f) =>
+    known(f.by)
+  );
+  const width = Number(raw.width);
+  const data = {
+    width: CHART_WIDTHS.includes(width) ? width : 100,
+    title: clip(raw.title || "", 60),
+    chartType,
+    source,
+    categoryField,
+    series,
+    aggregate: pickEnum(raw.aggregate, CHART_AGGREGATES, "avg"),
+    filters,
+    sort: pickEnum(raw.sort, CHART_SORTS, "original"),
+    palette: pickEnum(raw.palette, CHART_PALETTES, "default"),
+    height: pickEnum(raw.height, CHART_HEIGHTS, "medium"),
+    valueLabels: pickEnum(raw.valueLabels, CHART_VALUE_LABELS, "auto"),
+    showLegend: raw.showLegend !== false,
+    showGrid: raw.showGrid !== false,
+    smooth: raw.smooth === true,
+    showTable: raw.showTable === true,
+  };
+  const unit = clip(raw.unit || "", 10);
+  if (unit) data.unit = unit;
+  const min = finiteOrUndefined(raw.min);
+  const max = finiteOrUndefined(raw.max);
+  if (min !== undefined) data.min = min;
+  if (max !== undefined && (min === undefined || max > min)) data.max = max;
+  return data;
+};
+
 const normalizeBlock = (raw, ctx) => {
   const type = FORM_DRAFT_BLOCK_TYPES.has(raw?.type) ? raw.type : null;
   if (!type) return null;
@@ -448,6 +566,12 @@ const normalizeBlock = (raw, ctx) => {
   }
   if (type === "divider") {
     return { id, type, data: {} };
+  }
+  if (type === "chart") {
+    // 그래프는 학생 데이터가 있는 출력 양식에서만 그려진다.
+    if (ctx.formType !== "print") return null;
+    const data = normalizeChartData(raw?.data || raw, ctx);
+    return data ? { id, type, data } : null;
   }
   return { id, type: "table", data: normalizeTableData(raw?.data || raw, ctx) };
 };
@@ -544,6 +668,17 @@ export const normalizeFormDraftOps = (rawOps, ctx) => {
         blockId,
         after: Number.isFinite(after) ? Math.floor(after) : -1,
       });
+      continue;
+    }
+    if (op === "updateBlockData" && block.type === "chart") {
+      // 바꾼 값과 기존 설정을 합쳐 다시 검사하고, 통째로 바꾼다.
+      const rawPatch = raw.patch || raw.data || {};
+      const data = normalizeChartData(
+        { ...(block.data || {}), ...(rawPatch || {}) },
+        ctx
+      );
+      if (!data) continue;
+      ops.push({ op, blockId, patch: data });
       continue;
     }
     if (op === "updateBlockData") {
@@ -698,6 +833,11 @@ export const buildFormDraftDataCatalog = (school, seasons = []) => {
     lines.push("반복(dataRepeat.by):");
     for (const r of repeatBy) lines.push(`- ${r.by} (${r.label})`);
   }
+  if (repeatBy.length) {
+    lines.push(
+      "그래프(chart) source 는 위 반복 값과 같고, 필드는 그 source 아래 location 의 끝 이름입니다 (예: 학교//evaluation//1쿼터/점수 → source 학교//evaluation, 필드 1쿼터/점수)."
+    );
+  }
   if (locations.length) {
     lines.push("데이터 location (data 셀 dataText):");
     for (const loc of locations.slice(0, 120)) lines.push(`- ${loc}`);
@@ -734,6 +874,7 @@ export const formDraftTypeRules = (formType) => {
 - 학생/평가 반복 표는 dataRepeat.by를 카탈로그 반복 값으로 지정하세요.
 - 라벨은 paragraph, 값은 data. 헤더 행은 음영.
 - 이미지 블록은 만들지 마세요.
+- 성적·출결 같은 숫자를 한눈에 보여 줄 때는 그래프(chart) 블록을 쓸 수 있습니다. 표를 대신하지 말고, 요청이 있거나 숫자 추이·비교가 문서 목적에 맞을 때만 넣으세요.
 - ${styleHint}`;
   }
   return `시간표 규칙:
