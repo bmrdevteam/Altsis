@@ -37,7 +37,7 @@ const useSkill = defineTool({
   promptHints: [
     "시간표·출력 양식은 use_skill skillId form-draft, 그림·차트·일러스트는 use_skill skillId generate_image 를 호출하세요. 읽기 도구로 그 결과를 대신 만들지 마세요.",
     "request에는 사용자의 요청 문장을 그대로 적으세요. 확인 카드가 돌아오면 같은 스킬을 다시 호출하지 마세요.",
-    "사용자가 앞선 결과를 묻거나(어디에 넣었나요?) 불만을 말하면 use_skill을 부르지 말고 대화 기록으로 답하세요. 공지·문서 글은 document-draft, form-draft는 시간표·출력 양식 설계에만 씁니다.",
+    "사용자가 앞선 결과를 묻거나(어디에 넣었나요?) 불만을 말하면 use_skill을 부르지 말고 대화 기록으로 답하세요. 시·에세이·편지·인사말 같은 글은 답에 바로 쓰고, document-draft는 공지·문서를 보드에 올리겠다고 할 때만 씁니다. form-draft는 시간표·출력 양식 설계에만 씁니다.",
     "학교 데이터(학생 수, 성적, 출석 등)로 차트를 그려 달라면 먼저 읽기 도구로 실제 숫자를 찾고, generate_image의 request에 그 숫자와 항목 이름을 함께 적으세요. 숫자를 찾지 못했으면 그림을 만들지 말고 그렇다고 답하세요. 숫자를 지어내지 마세요.",
   ],
   include: () => true,

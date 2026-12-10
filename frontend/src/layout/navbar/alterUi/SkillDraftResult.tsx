@@ -533,18 +533,14 @@ const SkillDraftResult = ({
     const content = draft.content || "";
     return (
       <DraftPreviewShell
-        title="문서 초안 미리보기"
+        title={draft.title || "문서 초안"}
+        kindLabel="문서"
         meta={{
           label: draft.writeMode === "refine" ? "다듬기" : "새 작성",
           variant: "neutral",
         }}
-        summary={
-          <>
-            제목: {draft.title || "-"}
-            {typeLabel ? ` · ${typeLabel}` : ""}
-            {" · 전체에 덮어쓰기"}
-          </>
-        }
+        summary={[typeLabel || "문서", `${content.length.toLocaleString("ko-KR")}자`].join(" · ")}
+        download={{ filename: draft.title || "문서 초안", text: `# ${draft.title || "문서 초안"}\n\n${content}\n` }}
         source={<pre>{content}</pre>}
         actions={
           <ApplyDraftButton
@@ -742,24 +738,20 @@ const SkillDraftResult = ({
     const fields = draft.fields || [];
     return (
       <DraftPreviewShell
-        title="활동 초안 미리보기"
+        title={draft.title || "활동 초안"}
+        kindLabel="활동"
         meta={{
           label: draft.writeMode === "refine" ? "다듬기" : "새 작성",
           variant: "neutral",
         }}
-        summary={
-          <>
-            제목: {draft.title || "-"}
-            {formTypeLabel ? ` · ${formTypeLabel}` : ""}
-            {" · 필드 "}
-            {fields.length}개
-            {(draft.rubrics || []).length > 0
-              ? ` · 루브릭 ${(draft.rubrics || []).length}개`
-              : ""}
-            {modeBits.length > 0 ? ` · ${modeBits.join(", ")}` : ""}
-            {" · 전체에 덮어쓰기"}
-          </>
-        }
+        summary={[
+          formTypeLabel || "활동",
+          `문항 ${fields.length}개`,
+          (draft.rubrics || []).length > 0 ? `루브릭 ${(draft.rubrics || []).length}개` : "",
+          modeBits.join(", "),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         source={
           <pre>
             {fields
