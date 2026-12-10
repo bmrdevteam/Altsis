@@ -3,7 +3,7 @@
  * 읽기 도구의 모양과 쓰기 도구의 카드. 구글은 fetch를 바꿔 끼워 흉내 낸다.
  */
 import mongoose from "mongoose";
-import { AlterConnection, User } from "../../../models/index.js";
+import { AlterConnection, Registration, User } from "../../../models/index.js";
 import {
   disconnectGoogleCalendar,
   finishGoogleCalendarConnect,
@@ -68,7 +68,8 @@ beforeAll(async () => {
   process.env.ENCKEY_S = Buffer.alloc(32, 7).toString("base64");
   await startEvalMongo();
   user = (await User(EVAL_ACADEMY).create({ userId: "gcTeach", userName: "구글교사", auth: "member" })).toObject();
-  other = (await User(EVAL_ACADEMY).create({ userId: "gcOther", userName: "다른교사", auth: "member" })).toObject();
+  await Registration(EVAL_ACADEMY).collection.insertOne({ user: user._id, role: "teacher" });
+  other = (await User(EVAL_ACADEMY).create({ userId: "gcOther", userName: "다른교사", auth: "manager" })).toObject();
 }, 120000);
 
 afterAll(async () => {
@@ -381,10 +382,10 @@ describe("구글 캘린더 연결 HTTP", () => {
     return res;
   };
 
-  it("콜백은 쿠키를 지우고, 맞지 않는 요청은 설정 화면으로 이유만 들고 돌려보낸다", async () => {
+  it("맞지 않는 요청은 설정 화면으로 이유만 들고 돌려보내고, 다른 탭의 연결 쿠키는 건드리지 않는다", async () => {
     const res = fakeRes();
     await googleCallback({ query: { state: "nope", code: "c" }, cookies: { alter_gcal: "x" } }, res);
-    expect(res.cleared[0]).toEqual({ name: "alter_gcal", opts: { path: "/api/ai/alter/connections/google/callback" } });
+    expect(res.cleared).toEqual([]);
     expect(res.redirected.status).toBe(302);
     expect(res.redirected.url).toMatch(/\/settings\?tab=connections&google=state$/);
     expect(res.redirected.url).not.toContain("code=");

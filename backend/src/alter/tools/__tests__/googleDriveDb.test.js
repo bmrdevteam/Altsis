@@ -3,7 +3,7 @@
  * 고른 파일만 읽기, 형식별 읽기와 자르기, 도구의 목록·찾기·읽기, 계정을 바꾸면 목록 비우기.
  * 구글은 fetch를 바꿔 끼워 흉내 낸다.
  */
-import { AlterConnection, User } from "../../../models/index.js";
+import { AlterConnection, Registration, User } from "../../../models/index.js";
 import {
   addGoogleDriveFiles,
   getGoogleDriveStatus,
@@ -12,10 +12,12 @@ import {
   removeGoogleDriveFile,
   startGoogleDriveConnect,
 } from "../../../services/alterGoogleDrive.js";
-import { finishGoogleConnect } from "../../../services/alterGoogleOAuth.js";
+import { disconnectGoogle, finishGoogleConnect } from "../../../services/alterGoogleOAuth.js";
+import { SCHEDULE_STUDENT_DATA_TOOLS } from "../../../services/alterScheduleRun.js";
 import { startGoogleCalendarConnect } from "../../../services/alterGoogleCalendar.js";
+import { googleCallback } from "../../../routes/alterConnectionHandlers.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
-import { getTool, runTool } from "../registry.js";
+import { STUDENT_DATA_TOOLS, getTool, runTool } from "../registry.js";
 import { matchDriveFiles } from "../defs/getGoogleDrive.tool.js";
 
 const config = { clientId: "cid", clientSecret: "csecret", redirectUri: "https://example.test/cb" };
@@ -51,6 +53,7 @@ const ID_B = "fileBBBBBBBBBBBB";
 const ID_C = "fileCCCCCCCCCCCC";
 
 let user;
+let student;
 let savedKey;
 
 const connect = async (target, { sub = "sub-1", scope = `openid email ${DRIVE}` } = {}) => {
@@ -79,6 +82,9 @@ beforeAll(async () => {
   process.env.ENCKEY_S = Buffer.alloc(32, 9).toString("base64");
   await startEvalMongo();
   user = (await User(EVAL_ACADEMY).create({ userId: "gdTeach", userName: "드라이브교사", auth: "member" })).toObject();
+  await Registration(EVAL_ACADEMY).collection.insertOne({ user: user._id, role: "teacher" });
+  student = (await User(EVAL_ACADEMY).create({ userId: "gdStudent", userName: "드라이브학생", auth: "member" })).toObject();
+  await Registration(EVAL_ACADEMY).collection.insertOne({ user: student._id, role: "student" });
 }, 120000);
 
 afterAll(async () => {
@@ -269,5 +275,88 @@ describe("get_google_drive_file 도구", () => {
     const ctx = ctxOf();
     await runTool(getTool("get_google_drive_file"), ctx, { file: "2학기" });
     expect(ctx.turnFacts.studentData).toBe(true);
+  });
+});
+
+describe("리뷰 반영", () => {
+  it("학생은 연결·고르기 창·파일 더하기를 할 수 없다", async () => {
+    await expect(startGoogleDriveConnect({ academyId: EVAL_ACADEMY, user: student }, on)).rejects.toMatchObject({
+      code: "GOOGLE_STAFF_ONLY",
+    });
+    await expect(startGoogleCalendarConnect({ academyId: EVAL_ACADEMY, user: student }, { ...on, findAcademy: async () => ({ alterGoogleCalendarEnabled: true }) })).rejects.toMatchObject({
+      code: "GOOGLE_STAFF_ONLY",
+    });
+    await expect(openGoogleDrivePicker({ academyId: EVAL_ACADEMY, user: student }, on)).rejects.toMatchObject({
+      code: "GOOGLE_STAFF_ONLY",
+    });
+  });
+
+  it("같은 구글 계정을 캘린더가 쓰고 있으면 드라이브를 끊어도 구글 권한은 거두지 않는다", async () => {
+    await connect(user, { sub: "sub-1" });
+    await AlterConnection(EVAL_ACADEMY).create({ user: user._id, provider: "google_calendar", status: "active", googleSub: "sub-1" });
+    const fetch = routeFetch([[/revoke/, { status: 200, body: {} }]]);
+    await disconnectGoogle({ academyId: EVAL_ACADEMY, user, provider: "google_drive" }, { ...on, fetch });
+    expect(fetch.calls).toHaveLength(0);
+    expect(await AlterConnection(EVAL_ACADEMY).countDocuments({ user: user._id, provider: "google_drive" })).toBe(0);
+    // 다른 서비스가 없으면 거둔다.
+    const lone = routeFetch([[/revoke/, { status: 200, body: {} }]]);
+    await disconnectGoogle({ academyId: EVAL_ACADEMY, user, provider: "google_calendar" }, { ...on, fetch: lone });
+    expect(lone.calls).toHaveLength(0); // 캘린더 연결에는 토큰이 없다
+    await connect(user, { sub: "sub-1" });
+    const again = routeFetch([[/revoke/, { status: 200, body: {} }]]);
+    await disconnectGoogle({ academyId: EVAL_ACADEMY, user, provider: "google_drive" }, { ...on, fetch: again });
+    expect(again.calls.map((c) => c.url)).toEqual(["https://oauth2.googleapis.com/revoke"]);
+  });
+
+  it("서비스마다 쿠키가 따로이고, 콜백은 쓴 서비스의 쿠키만 지운다", async () => {
+    const a = await startGoogleDriveConnect({ academyId: EVAL_ACADEMY, user }, on);
+    expect(a.cookieName).toBe("alter_gdrive");
+    const res = { cleared: [] };
+    res.set = () => res;
+    res.clearCookie = (name) => (res.cleared.push(name), res);
+    res.redirect = (status, url) => ((res.url = url), res);
+    await googleCallback({ query: { state: stateOf(a.url), error: "access_denied" }, cookies: { alter_gdrive: a.browserNonce, alter_gcal: "x" } }, res);
+    expect(res.cleared).toEqual(["alter_gdrive"]);
+    expect(res.url).toMatch(/google=denied&service=drive$/);
+  });
+
+  it("동시에 더해도 같은 파일이 두 번 들어가지 않는다", async () => {
+    await connect(user);
+    const fetch = routeFetch(metaRoutes);
+    const results = await Promise.allSettled([
+      addGoogleDriveFiles({ academyId: EVAL_ACADEMY, user, fileIds: [ID_A] }, { ...on, fetch }),
+      addGoogleDriveFiles({ academyId: EVAL_ACADEMY, user, fileIds: [ID_A] }, { ...on, fetch }),
+    ]);
+    expect(results.some((r) => r.status === "fulfilled")).toBe(true);
+    const doc = await AlterConnection(EVAL_ACADEMY).findOne({ user: user._id, provider: "google_drive" }).lean();
+    expect(doc.files.filter((f) => f.fileId === ID_A)).toHaveLength(1);
+  });
+
+  it("너무 큰 파일은 다시 고르라 하지 않고 크다고 알린다", async () => {
+    await connect(user);
+    await addGoogleDriveFiles({ academyId: EVAL_ACADEMY, user, fileIds: [ID_A] }, { ...on, fetch: routeFetch(metaRoutes) });
+    const fetch = routeFetch([
+      [/export/, { status: 403, body: { error: { errors: [{ reason: "exportSizeLimitExceeded" }] } } }],
+      ...metaRoutes,
+    ]);
+    await expect(readGoogleDriveFile({ academyId: EVAL_ACADEMY, user, fileId: ID_A }, { ...on, fetch })).rejects.toMatchObject({
+      code: "GOOGLE_DRIVE_TOO_LARGE",
+    });
+  });
+
+  it("1MB에서 자를 때 글자 중간을 깨뜨리지 않는다", async () => {
+    await connect(user);
+    const ID_T = "fileTTTTTTTTTTTT";
+    const textMeta = [new RegExp(`/files/${ID_T}\\?fields`), { status: 200, body: { id: ID_T, name: "메모.txt", mimeType: "text/plain" } }];
+    await addGoogleDriveFiles({ academyId: EVAL_ACADEMY, user, fileIds: [ID_T] }, { ...on, fetch: routeFetch([textMeta]) });
+    const fetch = routeFetch([[/alt=media/, { status: 200, body: "a" + "가".repeat(400000) }], textMeta]);
+    const out = await readGoogleDriveFile({ academyId: EVAL_ACADEMY, user, fileId: ID_T, maxChars: 2000000 }, { ...on, fetch });
+    expect(out.truncated).toBe(true);
+    expect(out.text.endsWith("가")).toBe(true);
+    expect(out.text.includes("\uFFFD")).toBe(false);
+  });
+
+  it("예약 실행이 알림을 가리는 도구 목록은 레지스트리와 같다", () => {
+    expect([...SCHEDULE_STUDENT_DATA_TOOLS].sort()).toEqual([...STUDENT_DATA_TOOLS].sort());
   });
 });

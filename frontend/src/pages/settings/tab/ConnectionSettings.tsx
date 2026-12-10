@@ -110,12 +110,12 @@ const ConnectionSettings = () => {
     setError("");
     setNotice("");
     try {
-      const session = await AlterConnectionAPI.CGoogleDrivePicker();
       const room = Math.max(0, drive.fileLimit - drive.files.length);
       if (room === 0) {
         setError(`고른 파일은 ${drive.fileLimit}개까지 둘 수 있습니다. 쓰지 않는 파일을 빼고 다시 골라 주세요.`);
         return;
       }
+      const session = await AlterConnectionAPI.CGoogleDrivePicker();
       const ids = await pickGoogleDriveFiles(session, room);
       if (!ids.length) return;
       const out = await AlterConnectionAPI.CGoogleDriveFiles({ fileIds: ids });

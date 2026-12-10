@@ -12,7 +12,7 @@
 import crypto from "crypto";
 import { AlterError } from "../alter/core/errors.js";
 import { conn } from "../_database/mongodb/index.js";
-import { Academy, AlterConnection } from "../models/index.js";
+import { Academy, AlterConnection, Registration } from "../models/index.js";
 import { openSecret, sealSecret, secretKey } from "../utils/secretBox.js";
 
 /** 서비스별 설정. scope는 연결에 꼭 있어야 하는 범위다. */
@@ -126,8 +126,42 @@ export const getGoogleStatus = async ({ academyId, user, provider, extraConfigur
   return { enabled, configured: deps.configured ?? configured, ...publicView(provider, doc), doc };
 };
 
-/** 브라우저 쿠키 이름. 콜백 경로에만 실린다(sameSite lax라 구글에서 돌아오는 이동에 실린다). */
+/** 브라우저 쿠키 이름(서비스마다 따로). 콜백 경로에만 실린다(sameSite lax라 구글에서 돌아오는 이동에 실린다). */
 export const GOOGLE_BROWSER_COOKIE = "alter_gcal";
+export const GOOGLE_BROWSER_COOKIES = Object.freeze({
+  google_calendar: GOOGLE_BROWSER_COOKIE,
+  google_drive: "alter_gdrive",
+});
+
+/**
+ * 학생 계정은 연결하지 않는다(도구도 학생에게 열지 않는다). 학원 관리자이거나
+ * 어느 학교에서든 선생님으로 등록된 사용자만.
+ */
+export const assertGoogleStaff = async (academyId, user) => {
+  if (["owner", "admin", "manager"].includes(user?.auth)) return;
+  const teacher = await Registration(academyId).exists({ user: user?._id, role: "teacher" });
+  if (!teacher) {
+    throw googleFail("GOOGLE_STAFF_ONLY", 403, "구글 연결은 선생님과 학교 관리자만 쓸 수 있습니다.");
+  }
+};
+
+/**
+ * 토큰을 거둔다. 같은 구글 계정을 다른 서비스(캘린더·드라이브)가 아직 쓰고 있으면 거두지 않는다.
+ * 같은 OAuth 클라이언트라 구글의 취소는 서비스 하나가 아니라 이 앱에 준 권한 전체를 끊을 수 있다.
+ */
+const revokeUnlessShared = async (deps, { academyId, userId, provider, googleSub, token }) => {
+  if (!token) return null;
+  if (googleSub) {
+    const other = await AlterConnection(academyId).exists({
+      user: userId,
+      provider: { $ne: provider },
+      status: "active",
+      googleSub,
+    });
+    if (other) return null;
+  }
+  return revokeGoogleToken(deps, token);
+};
 
 /**
  * 연결 시작: 동의 화면 주소와, 이 브라우저에 둘 일회용 값.
@@ -137,6 +171,7 @@ export const GOOGLE_BROWSER_COOKIE = "alter_gcal";
 export const startGoogleConnect = async ({ academyId, user, provider, now = new Date() }, deps = {}) => {
   const spec = providerOf(provider);
   await assertGoogleEnabled(academyId, provider, deps);
+  await assertGoogleStaff(academyId, user);
   const config = requireConfig(spec, deps);
   const secret = crypto.randomBytes(32).toString("hex");
   const state = `${academyId}.${secret}`;
@@ -167,6 +202,7 @@ export const startGoogleConnect = async ({ academyId, user, provider, now = new 
   });
   return {
     url: `${AUTH_URL}?${params.toString()}`,
+    cookieName: GOOGLE_BROWSER_COOKIES[provider],
     browserNonce,
     cookieMaxAgeMs: STATE_TTL_MS,
     secureCookie: config.redirectUri.startsWith("https://"),
@@ -193,7 +229,7 @@ const identityFromIdToken = (idToken) => {
  * 구글이 돌려보낸 요청. 로그인 세션이 실리지 않으므로 state와 시작한 브라우저의 쿠키 값으로 사람을 찾는다.
  * @returns {Promise<{ ok: boolean, reason?: string, provider?: string }>}
  */
-export const finishGoogleConnect = async ({ state, code, error, browserNonce, now = new Date() }, deps = {}) => {
+export const finishGoogleConnect = async ({ state, code, error, browserNonce, browserNonces, now = new Date() }, deps = {}) => {
   const text = String(state || "");
   const dot = text.indexOf(".");
   const academyId = dot > 0 ? text.slice(0, dot) : "";
@@ -214,7 +250,7 @@ export const finishGoogleConnect = async ({ state, code, error, browserNonce, no
   if (!spec) return { ok: false, reason: "state" };
   const done = (reason) => ({ ok: false, reason, provider });
   // 연결을 시작한 브라우저가 아니면(동의 주소를 남에게 보낸 경우) 받지 않는다. 코드는 바꾸지 않는다.
-  const nonce = String(browserNonce || "");
+  const nonce = String((browserNonces ? browserNonces[provider] : browserNonce) || "");
   if (!STATE_SECRET_RE.test(nonce) || !pending.browserHash || hash(nonce) !== pending.browserHash) {
     return done("browser");
   }
@@ -231,25 +267,28 @@ export const finishGoogleConnect = async ({ state, code, error, browserNonce, no
   const tokens = exchanged.data || {};
   const granted = String(tokens.scope || "").split(/\s+/).filter(Boolean);
   if (!exchanged.ok || !tokens.access_token) return done("exchange");
+  const identity = identityFromIdToken(tokens.id_token);
+  const revokeOpts = { academyId, userId: pending.user, provider };
   if (!granted.includes(spec.scope)) {
-    // 받은 토큰은 쓰지 않으므로 바로 거둔다.
-    await revokeGoogleToken(deps, tokens.refresh_token || tokens.access_token);
+    // 받은 토큰은 쓰지 않으므로 바로 거둔다(같은 계정의 다른 서비스 연결이 있으면 두고 버리기만 한다).
+    await revokeUnlessShared(deps, { ...revokeOpts, googleSub: identity.sub, token: tokens.refresh_token || tokens.access_token });
     return done("scope");
   }
-  const identity = identityFromIdToken(tokens.id_token);
   const sameAccount = Boolean(identity.sub) && identity.sub === pending.googleSub;
   let refreshToken = "";
   if (tokens.refresh_token) {
     refreshToken = sealSecret(tokens.refresh_token);
     // 예전 연결의 토큰은 더 쓰지 않으므로 거둔다(같은 계정이면 구글이 이미 새 것으로 바꿨다).
     const old = openSecret(pending.refreshToken || "");
-    if (old && old !== tokens.refresh_token && !sameAccount) await revokeGoogleToken(deps, old);
+    if (old && old !== tokens.refresh_token && !sameAccount) {
+      await revokeUnlessShared(deps, { ...revokeOpts, googleSub: pending.googleSub, token: old });
+    }
   } else if (sameAccount) {
     // 구글은 이미 동의한 같은 계정에 refresh token을 다시 주지 않을 수 있다. 그때만 예전 것을 둔다.
     refreshToken = pending.refreshToken || "";
   }
   if (!refreshToken) {
-    await revokeGoogleToken(deps, tokens.access_token);
+    await revokeUnlessShared(deps, { ...revokeOpts, googleSub: identity.sub, token: tokens.access_token });
     return done("exchange");
   }
   const set = {
@@ -278,7 +317,7 @@ export const disconnectGoogle = async ({ academyId, user, provider }, deps = {})
   if (!doc) return { connected: false };
   const token = openSecret(doc.refreshToken || "");
   // 취소가 실패해도 우리 쪽 토큰은 지운다. 사용자는 구글 계정 설정에서도 끊을 수 있다.
-  if (token) await revokeGoogleToken(deps, token);
+  await revokeUnlessShared(deps, { academyId, userId: user._id, provider, googleSub: doc.googleSub, token });
   await AlterConnection(academyId).deleteOne({ _id: doc._id });
   return { connected: false };
 };

@@ -4,7 +4,9 @@ export function googleReturnMessage(
   service?: string | null,
 ): { kind: "notice" | "error"; text: string } | null {
   const drive = service === "drive";
-  const label = drive ? "구글 드라이브" : "구글 캘린더";
+  // 어느 서비스인지 모를 때(만료된 요청 등)는 서비스 이름 없이 말한다.
+  const label = drive ? "구글 드라이브" : service === "calendar" ? "구글 캘린더" : "구글";
+  const labelObj = label === "구글" ? "구글 계정을" : `${label}를`;
   switch (value) {
     case null:
     case undefined:
@@ -39,7 +41,7 @@ export function googleReturnMessage(
     case "disabled":
       return { kind: "error", text: `이 학원은 ${label} 연결이 꺼져 있습니다.` };
     default:
-      return { kind: "error", text: `${label}를 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.` };
+      return { kind: "error", text: `${labelObj} 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.` };
   }
 }
 

@@ -10,6 +10,7 @@
 import { AlterConnection } from "../models/index.js";
 import {
   assertGoogleEnabled,
+  assertGoogleStaff,
   disconnectGoogle,
   getGoogleStatus,
   googleAccessToken,
@@ -76,18 +77,28 @@ export const openGoogleDrivePicker = async ({ academyId, user, now = new Date() 
   if (!picker) {
     throw googleFail("GOOGLE_NOT_CONFIGURED", 503, "이 서버에는 구글 드라이브 파일 고르기 설정이 없습니다. 운영자에게 문의해 주세요.");
   }
+  await assertGoogleStaff(academyId, user);
   const { token, expiresAt } = await googleAccessToken({ academyId, user, provider, now }, deps);
   return { accessToken: token, apiKey: picker.apiKey, appId: picker.appId, expiresAt };
 };
 
-const driveError = (status) => {
+const driveError = (status, reason = "") => {
   if (status === 404) {
     return googleFail("GOOGLE_DRIVE_NOT_FOUND", 404, "구글 드라이브에서 이 파일을 찾을 수 없습니다. 지워졌거나 권한이 바뀌었을 수 있습니다.");
   }
+  if (status === 403 && reason === "exportSizeLimitExceeded") {
+    return googleFail("GOOGLE_DRIVE_TOO_LARGE", 413, "파일이 너무 커서 구글이 글로 내보내 주지 않습니다. 더 작은 파일로 나눠 골라 주세요.");
+  }
   if (status === 401 || status === 403) {
-    return googleFail("GOOGLE_FORBIDDEN", 403, "구글 드라이브가 요청을 거절했습니다. 설정의 「외부 연결」에서 파일을 다시 골라 주세요.");
+    return googleFail("GOOGLE_FORBIDDEN", 403, "구글 드라이브가 요청을 거절했습니다. 설정의 「외부 연결」에서 다시 연결하거나 파일을 다시 골라 주세요.");
   }
   return googleFail("GOOGLE_UNAVAILABLE", 502, "구글 드라이브에 지금 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+};
+
+/** 구글 오류 응답의 이유(예: exportSizeLimitExceeded). */
+const errorReason = async (res) => {
+  const body = await res.json().catch(() => ({}));
+  return String(body?.error?.errors?.[0]?.reason || "");
 };
 
 const fileMeta = async (deps, token, fileId) => {
@@ -107,17 +118,18 @@ export const addGoogleDriveFiles = async ({ academyId, user, fileIds, now = new 
   if (!ids.length || ids.length > DRIVE_LIMITS.files || ids.some((id) => !FILE_ID_RE.test(id))) {
     throw googleFail("GOOGLE_DRIVE_BAD_FILES", 400, "고른 파일이 올바르지 않습니다.");
   }
+  await assertGoogleStaff(academyId, user);
   const { token, id, doc } = await googleAccessToken({ academyId, user, provider, now }, deps);
   const current = doc.files || [];
   const known = new Set(current.map((file) => file.fileId));
   const fresh = ids.filter((fileId) => !known.has(fileId));
-  if (current.length + fresh.length > DRIVE_LIMITS.files) {
-    throw googleFail(
+  const overLimit = () =>
+    googleFail(
       "GOOGLE_DRIVE_LIMIT",
       400,
       `고른 파일은 ${DRIVE_LIMITS.files}개까지 둘 수 있습니다. 쓰지 않는 파일을 빼고 다시 골라 주세요.`
     );
-  }
+  if (current.length + fresh.length > DRIVE_LIMITS.files) throw overLimit();
   const added = [];
   let skipped = 0;
   for (const fileId of fresh) {
@@ -139,7 +151,16 @@ export const addGoogleDriveFiles = async ({ academyId, user, fileIds, now = new 
     }
   }
   if (added.length) {
-    await AlterConnection(academyId).updateOne({ _id: id }, { $push: { files: { $each: added } } });
+    // 동시에 두 번 더해도 한도를 넘거나 같은 파일이 두 번 들어가지 않게, 조건을 건 한 번의 쓰기로 넣는다.
+    const write = await AlterConnection(academyId).updateOne(
+      {
+        _id: id,
+        "files.fileId": { $nin: added.map((file) => file.fileId) },
+        $expr: { $lte: [{ $size: "$files" }, DRIVE_LIMITS.files - added.length] },
+      },
+      { $push: { files: { $each: added } } }
+    );
+    if (!write.modifiedCount) throw overLimit();
   }
   const after = await AlterConnection(academyId).findById(id).select("files").lean();
   return { files: (after?.files || []).map(fileView), added: added.length, skipped };
@@ -166,30 +187,36 @@ export const listGoogleDriveFiles = async ({ academyId, user }, deps = {}) => {
   return (doc.files || []).map(fileView);
 };
 
-/** 응답 본문을 maxBytes까지만 읽는다. */
+/** 응답 본문을 maxBytes까지만 읽는다. 잘린 끝의 깨진 글자는 버린다. */
 const readLimited = async (res, maxBytes) => {
   const reader = res.body?.getReader?.();
-  if (!reader) {
-    const text = await res.text();
-    return { text: text.slice(0, maxBytes), cut: text.length > maxBytes };
-  }
-  const chunks = [];
-  let size = 0;
+  let bytes;
   let cut = false;
-  for (;;) {
-    // eslint-disable-next-line no-await-in-loop
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > maxBytes) {
-      chunks.push(value.subarray(0, value.byteLength - (size - maxBytes)));
-      cut = true;
-      await reader.cancel().catch(() => null);
-      break;
+  if (!reader) {
+    const all = Buffer.from(await res.text(), "utf8");
+    cut = all.length > maxBytes;
+    bytes = all.subarray(0, maxBytes);
+  } else {
+    const chunks = [];
+    let size = 0;
+    for (;;) {
+      // eslint-disable-next-line no-await-in-loop
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = Buffer.from(value);
+      if (size + chunk.length > maxBytes) {
+        chunks.push(chunk.subarray(0, maxBytes - size));
+        cut = true;
+        await reader.cancel().catch(() => null);
+        break;
+      }
+      chunks.push(chunk);
+      size += chunk.length;
     }
-    chunks.push(value);
+    bytes = Buffer.concat(chunks);
   }
-  return { text: Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8"), cut };
+  const text = new TextDecoder("utf-8").decode(bytes);
+  return { text: cut ? text.replace(/\uFFFD+$/, "") : text, cut };
 };
 
 /**
@@ -220,7 +247,7 @@ export const readGoogleDriveFile = async (
     ? `${FILES_URL}/${encodeURIComponent(file.fileId)}/export?${new URLSearchParams({ mimeType: exportType })}`
     : `${FILES_URL}/${encodeURIComponent(file.fileId)}?${new URLSearchParams({ alt: "media", supportsAllDrives: "true" })}`;
   const res = await googleFetch(deps, url, { method: "GET" }, token);
-  if (!res.ok) throw driveError(res.status);
+  if (!res.ok) throw driveError(res.status, res.status === 403 ? await errorReason(res) : "");
   const { text, cut } = await readLimited(res, DRIVE_LIMITS.readBytes);
   await touchGoogleConnection(academyId, id, now);
   return {

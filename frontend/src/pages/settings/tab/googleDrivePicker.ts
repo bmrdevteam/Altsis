@@ -6,6 +6,17 @@ import { TGoogleDrivePicker } from "types/alterConnections";
 
 const SCRIPT_ID = "googlePickerScript";
 const SCRIPT_SRC = "https://apis.google.com/js/api.js";
+/** Alter가 읽을 수 있는 형식만 창에 보인다(서버의 isReadableDriveType과 맞춘다). */
+const READABLE_TYPES = [
+  "application/vnd.google-apps.document",
+  "application/vnd.google-apps.spreadsheet",
+  "application/vnd.google-apps.presentation",
+  "text/plain",
+  "text/csv",
+  "text/markdown",
+  "text/html",
+  "application/json",
+].join(",");
 
 let loading: Promise<void> | null = null;
 
@@ -45,7 +56,10 @@ export const pickGoogleDriveFiles = async (session: TGoogleDrivePicker, maxItems
   const picker = (window as any).google?.picker;
   if (!picker) throw new Error("구글 파일 고르기 창을 불러오지 못했습니다.");
   return new Promise<string[]>((resolve) => {
-    const view = new picker.DocsView(picker.ViewId.DOCS).setIncludeFolders(false).setSelectFolderEnabled(false);
+    const view = new picker.DocsView(picker.ViewId.DOCS)
+      .setMimeTypes(READABLE_TYPES)
+      .setIncludeFolders(false)
+      .setSelectFolderEnabled(false);
     const built = new picker.PickerBuilder()
       .addView(view)
       .enableFeature(picker.Feature.MULTISELECT_ENABLED)

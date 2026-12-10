@@ -5,7 +5,6 @@
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { logger } from "../log/logger.js";
 import {
-  GOOGLE_BROWSER_COOKIE,
   disconnectGoogleCalendar,
   finishGoogleCalendarConnect,
   getGoogleCalendarStatus,
@@ -19,6 +18,7 @@ import {
   removeGoogleDriveFile,
   startGoogleDriveConnect,
 } from "../services/alterGoogleDrive.js";
+import { GOOGLE_BROWSER_COOKIES } from "../services/alterGoogleOAuth.js";
 
 const sendError = (res, err) => {
   const pub = toPublicAlterError(err);
@@ -43,11 +43,11 @@ const cookieOptions = (secure) => ({ httpOnly: true, sameSite: "lax", secure, pa
 
 const startWith = (start) => async (req, res) => {
   try {
-    const { url, browserNonce, cookieMaxAgeMs, secureCookie } = await start({
+    const { url, cookieName, browserNonce, cookieMaxAgeMs, secureCookie } = await start({
       academyId: req.user.academyId,
       user: req.user,
     });
-    res.cookie(GOOGLE_BROWSER_COOKIE, browserNonce, { ...cookieOptions(secureCookie), maxAge: cookieMaxAgeMs });
+    res.cookie(cookieName, browserNonce, { ...cookieOptions(secureCookie), maxAge: cookieMaxAgeMs });
     res.set("Cache-Control", "no-store");
     return res.status(200).send({ url });
   } catch (err) {
@@ -66,6 +66,7 @@ const settingsUrl = (result, provider) => {
   const base = String(process.env.URL || "").trim().replace(/\/$/, "");
   const params = new URLSearchParams({ tab: "connections", google: result });
   if (provider === "google_drive") params.set("service", "drive");
+  else if (provider === "google_calendar") params.set("service", "calendar");
   return `${base}/settings?${params.toString()}`;
 };
 
@@ -77,15 +78,22 @@ const settingsUrl = (result, provider) => {
 export const googleCallback = async (req, res) => {
   res.set("Cache-Control", "no-store");
   res.set("Referrer-Policy", "no-referrer");
-  const browserNonce = req.cookies?.[GOOGLE_BROWSER_COOKIE];
-  res.clearCookie(GOOGLE_BROWSER_COOKIE, { path: CALLBACK_PATH });
+  // 서비스마다 쿠키가 따로라, 캘린더와 드라이브를 함께 연결해도 서로 덮어쓰지 않는다.
+  const browserNonces = {};
+  for (const [provider, name] of Object.entries(GOOGLE_BROWSER_COOKIES)) {
+    browserNonces[provider] = req.cookies?.[name];
+  }
   try {
     const result = await finishGoogleCalendarConnect({
       state: req.query?.state,
       code: req.query?.code,
       error: req.query?.error,
-      browserNonce,
+      browserNonces,
     });
+    // 쓴 서비스의 쿠키만 지운다(다른 탭에서 시작한 연결은 그대로 둔다). 모르는 state면 쿠키는 10분 뒤 사라진다.
+    if (result.provider && GOOGLE_BROWSER_COOKIES[result.provider]) {
+      res.clearCookie(GOOGLE_BROWSER_COOKIES[result.provider], { path: CALLBACK_PATH });
+    }
     return res.redirect(302, settingsUrl(result.ok ? "connected" : result.reason || "failed", result.provider));
   } catch (err) {
     logger.error(`alter google callback: ${err?.message}`);
