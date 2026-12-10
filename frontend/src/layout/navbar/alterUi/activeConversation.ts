@@ -64,3 +64,21 @@ export const chooseConversationToRestore = (
   const id = String(serverId || "").trim();
   return id || null;
 };
+
+/** 대화를 연 결과. missing은 지워졌거나 내 것이 아닌 대화(404), failed는 그 밖의 실패. */
+export type ConversationOpenResult = "opened" | "missing" | "failed";
+
+/**
+ * 패널을 열 때 기억해 둔 대화를 되살리지 못한 뒤, 그 기억을 지울지 정한다.
+ * 지워진 대화이고 대신 열린 대화도 없을 때만 지운다. 잠깐의 통신 실패로는 지우지 않는다.
+ */
+export const shouldForgetStoredConversation = (
+  first: ConversationOpenResult,
+  fallback: ConversationOpenResult | null
+) => first === "missing" && fallback !== "opened";
+
+/** 대화를 열지 못했을 때 보일 문구. 지워졌거나 내 것이 아닌 대화(404)는 따로 알린다. */
+export const conversationOpenError = (status: number) =>
+  status === 404
+    ? "지워졌거나 찾을 수 없는 대화입니다. 새 대화를 시작하거나 목록에서 다른 대화를 골라 주세요."
+    : "대화를 불러오지 못했습니다.";

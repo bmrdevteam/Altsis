@@ -1,6 +1,8 @@
 import {
   chooseConversationToRestore,
+  conversationOpenError,
   readActiveConversation,
+  shouldForgetStoredConversation,
   writeActiveConversation,
 } from "./activeConversation";
 
@@ -29,5 +31,27 @@ describe("active alter conversation", () => {
   test("broken storage is ignored", () => {
     localStorage.setItem("altsis.alterActiveConversation", "{");
     expect(readActiveConversation("user-1", "school-1")).toBeNull();
+  });
+});
+
+describe("conversationOpenError", () => {
+  test("a deleted conversation says so instead of a generic failure", () => {
+    expect(conversationOpenError(404)).toContain("지워졌거나 찾을 수 없는 대화입니다.");
+    expect(conversationOpenError(500)).toBe("대화를 불러오지 못했습니다.");
+    expect(conversationOpenError(403)).toBe("대화를 불러오지 못했습니다.");
+  });
+});
+
+describe("shouldForgetStoredConversation", () => {
+  test("a deleted conversation with nothing to open instead is forgotten", () => {
+    expect(shouldForgetStoredConversation("missing", null)).toBe(true);
+    expect(shouldForgetStoredConversation("missing", "missing")).toBe(true);
+    expect(shouldForgetStoredConversation("missing", "failed")).toBe(true);
+  });
+
+  test("a passing failure, or a fallback that opened, keeps the stored row", () => {
+    expect(shouldForgetStoredConversation("failed", null)).toBe(false);
+    expect(shouldForgetStoredConversation("failed", "failed")).toBe(false);
+    expect(shouldForgetStoredConversation("missing", "opened")).toBe(false);
   });
 });

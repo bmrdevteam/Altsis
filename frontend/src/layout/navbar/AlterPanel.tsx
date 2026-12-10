@@ -11,8 +11,11 @@ import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { TAlterSkillId, useAlter } from "contexts/alterContext";
 import {
+  ConversationOpenResult,
   chooseConversationToRestore,
+  conversationOpenError,
   readActiveConversation,
+  shouldForgetStoredConversation,
   writeActiveConversation,
 } from "./alterUi/activeConversation";
 import { confirmationCardState } from "./alterUi/confirmationCard";
@@ -1294,22 +1297,32 @@ const AlterPanel = ({ onClose }: Props) => {
     void loadConversations();
   };
 
+  /**
+   * quiet: 패널을 열 때 지난 대화를 되살리는 경우. 못 열어도 오류를 띄우지 않고 새 대화로 둔다
+   * (사용자가 한 일이 실패한 것이 아니다).
+   * 돌려주는 값: 열었으면 "opened", 지워졌거나 내 것이 아니면 "missing", 그 밖의 실패는 "failed".
+   */
   const openConversation = async (
     id: string,
-    preset?: TAlterConversation
-  ) => {
+    preset?: TAlterConversation,
+    options: { quiet?: boolean } = {}
+  ): Promise<ConversationOpenResult> => {
     if (isWorking) {
       setError("작업이 끝난 뒤 다른 대화를 열 수 있습니다.");
-      return;
+      return "failed";
     }
     setHistoryLoading(true);
     setError("");
+    let missing = false;
     try {
       const res = await fetch(
         `${alterApiBase()}/alter/conversations/${id}/messages`,
         { credentials: "include" }
       );
-      if (!res.ok) throw new Error("대화를 불러오지 못했습니다.");
+      if (!res.ok) {
+        missing = res.status === 404;
+        throw new Error(conversationOpenError(res.status));
+      }
       const data = await res.json();
       const rows = (data.messages || []) as Array<{
         _id: string;
@@ -1381,10 +1394,10 @@ const AlterPanel = ({ onClose }: Props) => {
       setShowPrep(prep);
       if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(restored));
       rememberActiveConversation(id);
-      return true;
+      return "opened";
     } catch (err: any) {
-      setError(err.message || "대화를 불러오지 못했습니다.");
-      return false;
+      if (!options.quiet) setError(err.message || "대화를 불러오지 못했습니다.");
+      return missing ? "missing" : "failed";
     } finally {
       setHistoryLoading(false);
     }
@@ -1427,10 +1440,16 @@ const AlterPanel = ({ onClose }: Props) => {
         ? chooseConversationToRestore(stored, null)
         : chooseConversationToRestore(null, await loadServerId());
       if (!id) return;
-      const opened = await openConversation(id);
-      if (!opened && stored?.conversationId) {
-        const serverId = await loadServerId();
-        if (serverId && serverId !== id) await openConversation(serverId);
+      const first = await openConversation(id, undefined, { quiet: true });
+      if (first === "opened" || !stored?.conversationId) return;
+      const serverId = await loadServerId();
+      const fallback =
+        serverId && serverId !== id
+          ? await openConversation(serverId, undefined, { quiet: true })
+          : null;
+      // 지워진 대화를 열 때마다 다시 찾지 않도록, 새 대화로 기억해 둔다.
+      if (shouldForgetStoredConversation(first, fallback)) {
+        writeActiveConversation(userId, schoolId, null);
       }
     })();
     // 패널을 처음 열 때 한 번만 복원한다.
