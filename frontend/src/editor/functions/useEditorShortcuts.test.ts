@@ -24,7 +24,9 @@ function setup(selectIndex: number | null = 1) {
   useEditorStore.setState({
     formId: "f",
     blocks: [],
-    history: ["[]"],
+    title: "T",
+    history: [JSON.stringify({ title: "T", blocks: [] })],
+    savedFingerprint: JSON.stringify({ title: "T", blocks: [] }),
     future: [],
     mode: "edit",
     isModalOpen: false,

@@ -8,7 +8,9 @@ function freshTable() {
   useEditorStore.setState({
     formId: "f",
     blocks: [],
-    history: ["[]"],
+    title: "T",
+    history: [JSON.stringify({ title: "T", blocks: [] })],
+    savedFingerprint: JSON.stringify({ title: "T", blocks: [] }),
     future: [],
     selectedBlockId: null,
     selectedCellPosition: null,
@@ -31,7 +33,10 @@ describe("useEditorStore table structure", () => {
     const id = freshTable();
     useEditorStore.getState().selectCell({ row: 1, col: 2 }, id);
     useEditorStore.getState().removeRow(id, 1);
-    expect(useEditorStore.getState().selectedCellPosition).toEqual({ row: 0, col: 2 });
+    expect(useEditorStore.getState().selectedCellPosition).toEqual({
+      row: 0,
+      col: 2,
+    });
     expect(useEditorStore.getState().getSelectedCell()).not.toBeNull();
   });
 
@@ -39,7 +44,10 @@ describe("useEditorStore table structure", () => {
     const id = freshTable();
     useEditorStore.getState().selectCell({ row: 0, col: 2 }, id);
     useEditorStore.getState().removeColumn(id, 2);
-    expect(useEditorStore.getState().selectedCellPosition).toEqual({ row: 0, col: 1 });
+    expect(useEditorStore.getState().selectedCellPosition).toEqual({
+      row: 0,
+      col: 1,
+    });
   });
 
   it("undo bumps externalRevision and keeps selection valid", () => {
@@ -50,7 +58,10 @@ describe("useEditorStore table structure", () => {
     useEditorStore.getState().undo(); // back to 2 rows
     expect(useEditorStore.getState().externalRevision).toBe(before + 1);
     expect(tableOf().table).toHaveLength(2);
-    expect(useEditorStore.getState().selectedCellPosition).toEqual({ row: 1, col: 0 });
+    expect(useEditorStore.getState().selectedCellPosition).toEqual({
+      row: 1,
+      col: 0,
+    });
   });
 });
 
@@ -67,7 +78,7 @@ describe("useEditorStore loadForm", () => {
       RForm: jest.fn(({ params }: any) =>
         params._id === "A"
           ? new Promise((r) => (resolveA = r))
-          : Promise.resolve({ form: { title: "B", data: [] } })
+          : Promise.resolve({ form: { title: "B", data: [] } }),
       ),
     };
     const loadA = useEditorStore.getState().loadForm("A", FormAPI);
@@ -85,11 +96,13 @@ describe("useEditorStore loadForm", () => {
 
 describe("useEditorStore dirty flag", () => {
   it("clears a stale dirty flag when nothing changed since the last save", () => {
-    const blocks = [{ id: "f-a", type: "paragraph" as const, data: { text: "x" } }];
+    const blocks = [
+      { id: "f-a", type: "paragraph" as const, data: { text: "x" } },
+    ];
     useEditorStore.setState({
       title: "T",
       blocks,
-      history: [JSON.stringify(blocks)],
+      history: [JSON.stringify({ title: "T", blocks })],
       future: [],
       savedFingerprint: JSON.stringify({ title: "T", blocks }),
       isDirty: false,
@@ -101,16 +114,66 @@ describe("useEditorStore dirty flag", () => {
   });
 
   it("keeps the flag when the content really differs from the save", () => {
-    const blocks = [{ id: "f-a", type: "paragraph" as const, data: { text: "x" } }];
+    const blocks = [
+      { id: "f-a", type: "paragraph" as const, data: { text: "x" } },
+    ];
     useEditorStore.setState({
       title: "T",
       blocks,
-      history: [JSON.stringify(blocks)],
+      history: [JSON.stringify({ title: "T", blocks })],
       future: [],
       savedFingerprint: JSON.stringify({ title: "Other", blocks }),
       isDirty: true,
     });
     useEditorStore.getState().saveSnapshot();
     expect(useEditorStore.getState().isDirty).toBe(true);
+  });
+});
+
+describe("useEditorStore title history", () => {
+  function fresh() {
+    const blocks = [
+      { id: "f-a", type: "paragraph" as const, data: { text: "x" } },
+    ];
+    const fp = JSON.stringify({ title: "Old", blocks });
+    useEditorStore.setState({
+      title: "Old",
+      blocks,
+      history: [fp],
+      future: [],
+      savedFingerprint: fp,
+      isDirty: false,
+    });
+  }
+
+  it("setTitle can be undone and redone", () => {
+    fresh();
+    useEditorStore.getState().setTitle("New");
+    expect(useEditorStore.getState().isDirty).toBe(true);
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().title).toBe("Old");
+    expect(useEditorStore.getState().isDirty).toBe(false);
+    useEditorStore.getState().redo();
+    expect(useEditorStore.getState().title).toBe("New");
+    expect(useEditorStore.getState().isDirty).toBe(true);
+  });
+
+  it("undo steps back through title and block changes in order", () => {
+    fresh();
+    const s = useEditorStore.getState();
+    s.setTitle("New");
+    s.addBlock({ blockType: "divider" });
+    s.undo(); // removes the divider, keeps the new title
+    expect(useEditorStore.getState().title).toBe("New");
+    expect(useEditorStore.getState().blocks).toHaveLength(1);
+    s.undo(); // back to the old title
+    expect(useEditorStore.getState().title).toBe("Old");
+  });
+
+  it("setting the same title records nothing", () => {
+    fresh();
+    useEditorStore.getState().setTitle("Old");
+    expect(useEditorStore.getState().history).toHaveLength(1);
+    expect(useEditorStore.getState().isDirty).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
 import useAPIv2 from "hooks/useAPIv2";
 import FormSettingsPopup from "./FormSettingsPopup";
+import TitleEditor from "./TitleEditor";
 
 const isMac =
   typeof navigator !== "undefined" &&
@@ -91,7 +92,6 @@ const SaveStatus = () => {
 const Header = () => {
   const navigate = useAppNavigate();
   const { FormAPI } = useAPIv2();
-  const title = useEditorStore((s) => s.title);
   const mode = useEditorStore((s) => s.mode);
   const isSaving = useEditorStore((s) => s.isSaving);
   const isDirty = useEditorStore((s) => s.isDirty);
@@ -126,9 +126,7 @@ const Header = () => {
         >
           <Svg type={"arrowLeft"} width="20px" height="20px" />
         </button>
-        <div className={style.title}>
-          <span>{title || "제목 없음"}</span>
-        </div>
+        <TitleEditor />
 
         <SaveStatus />
 

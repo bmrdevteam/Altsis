@@ -14,8 +14,24 @@ import {
 
 const generateId = useGenerateId;
 
+/**
+ * Serialized title + blocks. Used both as an undo snapshot and to compare
+ * against the last save, so "dirty" is one string comparison.
+ */
 function contentFingerprint(title: string, blocks: EditorBlock[]) {
   return JSON.stringify({ title, blocks });
+}
+
+function parseSnapshot(snapshot: string): {
+  title: string;
+  blocks: EditorBlock[];
+} {
+  return JSON.parse(snapshot);
+}
+
+/** Dirty = differs from the last save (or nothing was ever loaded/saved). */
+function differsFromSave(state: EditorStore, fingerprint: string) {
+  return !state.savedFingerprint || fingerprint !== state.savedFingerprint;
 }
 
 function createDefaultCell(blockId: string): CellData {
@@ -147,7 +163,7 @@ const useEditorStore = create<EditorStore>()(
           state.formType = form.type || "other";
           state.blocks = blocks;
           state.isLoading = false;
-          state.history = [JSON.stringify(blocks)];
+          state.history = [contentFingerprint(title, blocks)];
           state.future = [];
           state.savedFingerprint = contentFingerprint(title, blocks);
           state.isDirty = false;
@@ -236,11 +252,11 @@ const useEditorStore = create<EditorStore>()(
     },
     // ========== Title ==========
     setTitle: (title: string) => {
+      if (get().title === title) return;
       set((state) => {
-        if (state.title === title) return;
         state.title = title;
-        state.isDirty = true;
       });
+      get().saveSnapshot();
     },
 
     // ========== Mode ==========
@@ -583,26 +599,19 @@ const useEditorStore = create<EditorStore>()(
     // ========== Undo/Redo ==========
     saveSnapshot: () => {
       set((state) => {
-        const snapshot = JSON.stringify(state.blocks);
+        const snapshot = contentFingerprint(state.title, state.blocks);
+        // Recomputing here also clears a stale markDirty (typed, then undone
+        // back to the saved content).
+        state.isDirty = differsFromSave(state, snapshot);
+
         const lastSnapshot = state.history[state.history.length - 1];
-        // Don't save duplicate snapshots. Nothing new to record also means
-        // any earlier markDirty may be stale (e.g. typed, then undone back
-        // to the saved content), so recompute it against the last save.
-        if (snapshot === lastSnapshot) {
-          if (state.isDirty && state.savedFingerprint) {
-            state.isDirty =
-              contentFingerprint(state.title, state.blocks) !==
-              state.savedFingerprint;
-          }
-          return;
-        }
+        if (snapshot === lastSnapshot) return; // nothing new to record
 
         state.history.push(snapshot);
         state.future = [];
         if (state.history.length > state.maxHistory) {
           state.history.shift();
         }
-        state.isDirty = true;
       });
     },
 
@@ -612,15 +621,12 @@ const useEditorStore = create<EditorStore>()(
         const current = state.history.pop()!;
         state.future.push(current);
         const previous = state.history[state.history.length - 1];
-        if (previous) {
-          state.blocks = JSON.parse(previous);
-          state.externalRevision += 1;
-          clampSelection(state);
-        }
-        state.isDirty =
-          !!state.savedFingerprint &&
-          contentFingerprint(state.title, state.blocks) !==
-            state.savedFingerprint;
+        const { title, blocks } = parseSnapshot(previous);
+        state.title = title;
+        state.blocks = blocks;
+        state.externalRevision += 1;
+        clampSelection(state);
+        state.isDirty = differsFromSave(state, previous);
       });
     },
 
@@ -629,13 +635,12 @@ const useEditorStore = create<EditorStore>()(
         if (state.future.length === 0) return;
         const next = state.future.pop()!;
         state.history.push(next);
-        state.blocks = JSON.parse(next);
+        const { title, blocks } = parseSnapshot(next);
+        state.title = title;
+        state.blocks = blocks;
         state.externalRevision += 1;
         clampSelection(state);
-        state.isDirty =
-          !!state.savedFingerprint &&
-          contentFingerprint(state.title, state.blocks) !==
-            state.savedFingerprint;
+        state.isDirty = differsFromSave(state, next);
       });
     },
 
