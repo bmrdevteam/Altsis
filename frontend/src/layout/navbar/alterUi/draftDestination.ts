@@ -69,3 +69,9 @@ export const PENDING_APPLY_TTL_MS = 2 * 60 * 1000;
 
 export const isPendingApplyFresh = (pending: TPendingDraftApply | null, now = Date.now()) =>
   !!pending && now - pending.createdAt <= PENDING_APPLY_TTL_MS;
+
+/**
+ * 문서 초안을 보드에 넣고 싶다는 요청인가. 시·글을 써 달라는 요청에 "새 글로 이동" 버튼이 붙었다(2026-12-10).
+ */
+export const wantsBoardPlacement = (request: string) =>
+  /(보드|게시|올려|올리|넣어|넣을|공지|가정통신문|안내문)/.test(String(request || ""));

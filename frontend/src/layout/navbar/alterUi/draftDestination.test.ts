@@ -1,4 +1,5 @@
 import {
+  wantsBoardPlacement,
   canApplyHere,
   destinationPath,
   draftDestinationKind,
@@ -43,5 +44,13 @@ describe("draftDestination (2026-12-10 사용 테스트)", () => {
     const pending = { msgId: "m", kind: "activity" as const, boardId: "b1", boardName: "x", draft: {}, createdAt: 0 };
     expect(isPendingApplyFresh(pending, 60_000)).toBe(true);
     expect(isPendingApplyFresh(pending, 200_000)).toBe(false);
+  });
+});
+
+describe("wantsBoardPlacement", () => {
+  it("보드에 올리겠다는 요청에만 이동 버튼을 붙인다", () => {
+    expect(wantsBoardPlacement("가을에 대한 시를 써줘")).toBe(false);
+    expect(wantsBoardPlacement("학부모 공지 써서 나의 보드에 올려줘")).toBe(true);
+    expect(wantsBoardPlacement("가정통신문 초안 작성해줘")).toBe(true);
   });
 });

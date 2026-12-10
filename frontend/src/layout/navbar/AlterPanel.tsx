@@ -31,6 +31,7 @@ import {
 } from "./alterUi/visibleSkillChips";
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
+import ThinkingLine from "./alterUi/ThinkingLine";
 import {
   TBoardLike,
   TPendingDraftApply,
@@ -39,6 +40,7 @@ import {
   destinationPath,
   draftDestinationKind,
   isPendingApplyFresh,
+  wantsBoardPlacement,
 } from "./alterUi/draftDestination";
 import {
   FIRST_RESPONSE_TIMEOUT_MS,
@@ -112,7 +114,6 @@ import {
   alterStarState,
   ALTER_STAR_ANSWER_MS,
   SkillSetupCard,
-  StepTimelineCard,
   type SetupSnapshot,
   type TAlterSetup,
   type TAlterGuideLink,
@@ -202,6 +203,8 @@ type ChatMessage = {
   attachments?: TAlterAttachment[];
   /** 설정 카드로 시작한 요청이면 그 설정 요약 (user 메시지에만, 서버 저장) */
   setup?: TAlterSetup | null;
+  /** 이 답을 만들며 거친 단계(사고 과정). 접힌 한 줄로 보이고 누르면 펼친다. 이 화면에서만 들고 있다. */
+  thinking?: string[];
   /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. */
   failure?: { skill: TAlterSkillId; text: string; userMsgId: string };
 };
@@ -2094,9 +2097,11 @@ const AlterPanel = ({ onClose }: Props) => {
       resetInactivityTimeout();
       const contentType = response.headers.get("content-type") || "";
       if (contentType.includes("text/event-stream")) {
+        const thinking: string[] = [];
         const result = await parseSse(
           response,
           (m) => {
+            thinking.push(m);
             setSteps((prev) => [...prev, m]);
           },
           resetInactivityTimeout
@@ -2112,6 +2117,7 @@ const AlterPanel = ({ onClose }: Props) => {
             id: `a-${Date.now()}`,
             role: "assistant",
             content: result.message || "응답을 생성했습니다.",
+            thinking,
             skill: result.skill || skill,
             draft: result.draft,
             review: result.review || null,
@@ -4235,6 +4241,9 @@ const AlterPanel = ({ onClose }: Props) => {
                   msg.attachments.filter((item) => item.kind === "image" && item.previewUrl)
                 )
               : null}
+            {msg.role === "assistant" && msg.thinking?.length ? (
+              <ThinkingLine steps={msg.thinking} />
+            ) : null}
             {msg.failure ? (
               <div className={style.failureBubble} role="alert">
                 <span>{msg.content}</span>
@@ -4266,6 +4275,8 @@ const AlterPanel = ({ onClose }: Props) => {
               const kind = msg.role === "assistant" ? draftDestinationKind(msg.draft) : null;
               if (!kind || !msg.draft || appliedDraftIds.has(msg.id)) return null;
               if (canApplyHere(kind, pageContext)) return null;
+              // 시·글처럼 대화에서 읽고 끝나는 결과물에는 "보드로 옮기기"를 붙이지 않는다. 보드에 올리겠다고 할 때만.
+              if (kind === "document" && !wantsBoardPlacement(requestBefore(msg.id))) return null;
               return (
                 <DraftDestinationRow
                   kind={kind}
@@ -4279,15 +4290,16 @@ const AlterPanel = ({ onClose }: Props) => {
             {msg.role === "assistant" &&
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "pending" ? (
-              <div className={style.scheduleCard}>
-                <div className={style.scheduleCardTitle}>
-                  {msg.confirmation.title || "스킬 확인"}
-                </div>
-                <div>{msg.confirmation.summary || msg.content}</div>
+              // 상자 카드 대신 대화 안의 짧은 줄과 작은 버튼(피클 방식). 답 본문과 같은 문구는 다시 쓰지 않는다.
+              <div className={style.inlineActions}>
+                {msg.confirmation.summary &&
+                !String(msg.content || "").includes(msg.confirmation.summary.split("\n")[0]) ? (
+                  <div className={style.inlineActionsText}>{msg.confirmation.summary}</div>
+                ) : null}
                 {busyConfirmIds.has(msg.confirmation.id) ? (
                   <div className={style.confirmBusy} role="status" aria-live="polite">
                     <span className={style.confirmSpinner} aria-hidden />
-                    {msg.confirmation.title || "스킬"} 작업 중이에요. 초안을 만드는 데 30초쯤 걸릴 수 있어요.
+                    {msg.confirmation.title || "스킬"} 작업 중이에요. 30초쯤 걸릴 수 있어요.
                   </div>
                 ) : null}
                 {confirmErrors[msg.confirmation.id] ? (
@@ -4295,19 +4307,23 @@ const AlterPanel = ({ onClose }: Props) => {
                     {confirmErrors[msg.confirmation.id]}
                   </div>
                 ) : null}
-                <div className={style.scheduleCardActions}>
+                <div className={style.inlineButtons}>
                   <button
                     type="button"
+                    className={style.inlinePrimary}
                     disabled={busyConfirmIds.has(msg.confirmation.id)}
                     aria-busy={busyConfirmIds.has(msg.confirmation.id)}
                     onClick={() =>
                       void answerConfirmation(msg.id, msg.confirmation!, "proceed")
                     }
                   >
-                    {busyConfirmIds.has(msg.confirmation.id) ? "진행 중…" : "진행"}
+                    {busyConfirmIds.has(msg.confirmation.id)
+                      ? "진행 중…"
+                      : `${msg.confirmation.title || "스킬"} 진행`}
                   </button>
                   <button
                     type="button"
+                    className={style.inlineSecondary}
                     disabled={busyConfirmIds.has(msg.confirmation.id)}
                     onClick={() =>
                       void answerConfirmation(msg.id, msg.confirmation!, "cancel")
@@ -4320,19 +4336,15 @@ const AlterPanel = ({ onClose }: Props) => {
             ) : null}
             {msg.role === "assistant" &&
             msg.confirmation &&
-            confirmationCardState(msg.confirmation) === "apply" ? (
-              <div className={style.scheduleCard}>
-                <div className={style.scheduleCardTitle}>
-                  {msg.confirmation.title || "반영 확인"}
-                </div>
-                <div>
-                  {msg.draft && isFormDraft(msg.draft)
-                    ? "이 초안을 양식에 반영할까요?"
-                    : msg.confirmation.summary || "반영 전에 확인해 주세요."}
-                </div>
-                <div className={style.scheduleCardActions}>
+            confirmationCardState(msg.confirmation) === "apply" &&
+            // 이 화면에서 반영할 수 없는 초안은 아래 "넣을 곳" 줄이 대신한다.
+            !(draftDestinationKind(msg.draft) &&
+              !canApplyHere(draftDestinationKind(msg.draft)!, pageContext)) ? (
+              <div className={style.inlineActions}>
+                <div className={style.inlineButtons}>
                   <button
                     type="button"
+                    className={style.inlinePrimary}
                     onClick={() => {
                       if (msg.draft && isFormDraft(msg.draft)) {
                         void applyDraft(msg.id, msg.draft);
@@ -4341,10 +4353,11 @@ const AlterPanel = ({ onClose }: Props) => {
                       void answerConfirmation(msg.id, msg.confirmation!, "apply");
                     }}
                   >
-                    반영
+                    {msg.draft && isFormDraft(msg.draft) ? "양식에 반영" : "반영"}
                   </button>
                   <button
                     type="button"
+                    className={style.inlineSecondary}
                     onClick={() =>
                       void answerConfirmation(msg.id, msg.confirmation!, "cancel")
                     }
@@ -4357,14 +4370,12 @@ const AlterPanel = ({ onClose }: Props) => {
             {msg.role === "assistant" &&
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "cancelled" ? (
-              <div className={style.scheduleCard}>취소한 확인입니다.</div>
+              <div className={style.inlineNote}>취소했어요.</div>
             ) : null}
             {msg.role === "assistant" &&
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "expired" ? (
-              <div className={style.scheduleCard}>
-                확인 시간이 지났습니다. 다시 확인해 주세요.
-              </div>
+              <div className={style.inlineNote}>확인 시간이 지났어요. 다시 요청해 주세요.</div>
             ) : null}
             {msg.role === "assistant" &&
             msg.scheduleProposal &&
@@ -4437,7 +4448,12 @@ const AlterPanel = ({ onClose }: Props) => {
           </SkillSetupCard>
         )}
 
-        {isWorking && <StepTimelineCard steps={steps} />}
+        {isWorking && steps.length > 0 && (
+          // 사고 과정은 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
+          <ChatMessageBubble variant="other" sender="Alter">
+            <ThinkingLine steps={steps} live />
+          </ChatMessageBubble>
+        )}
         <div ref={endRef} />
       </div>
 
