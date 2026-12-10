@@ -151,3 +151,71 @@ Expect `lastStatus` `ok` and a short `lastResultSummary`. The owner also gets an
 Weekdays are 0 (Sunday) through 6 in `Asia/Seoul`. Daily and weekly times are `HH:mm` in the schedule timezone.
 
 Event routines use the same endpoints with `"trigger":"event"`. The academy flag `alterEventTriggersEnabled` defaults to off. An owner or academy admin turns it on with `PUT /api/academies/demo/ai` and body `{ "alterEventTriggersEnabled": true }` (that body does not flip `aiEnabled`). A 1:1 message routine also needs `"event":{"types":["dm_received"],"dmOptIn":true}`. Group and board chats are not triggers. The owner's own action does not queue their routine, and a personal calendar event is not queued.
+
+## 6. 모든 기능 한 번에 확인하기 (`--all-features`)
+
+위 1~3을 마친 뒤, 시드에 `--all-features` 를 붙이면 학원 스위치를 모두 켜고 계정과 도구별 데이터를 더합니다. 데모 학원은 다시 만들어집니다.
+
+```bash
+cd backend
+node scripts/seedLocalAgentDemo.js --all-features
+NODE_ENV=development node src/index.js
+```
+
+켜지는 스위치: 채팅, 예약 실행, 이벤트 예약, 외부 AI 연결(MCP), 학생 모드, Alter 1:1 메시지, 구글 캘린더·드라이브 연결, 외부 MCP 서버, 웹 검색, 이미지 생성.
+
+| 역할 | 학원 | 아이디 | 비밀번호 |
+|--|--|--|--|
+| 교사(담임) | `demo` | `teacher1` | `Teacher1!` |
+| 교사 | `demo` | `teacher2` | `Teacher1!` |
+| 학교 관리자 | `demo` | `admin1` | `Teacher1!` |
+| 학생 | `demo` | `student1` ~ `student4` | `Student1!` |
+| 학원 소유자 | `root` | `owner1` | `Owner123!` |
+
+소유자는 `http://localhost:3030/root/login` 으로 들어가 **아카데미 → demo → AI** 탭에서 스위치를 하나씩 끄고 켜 볼 수 있습니다. `admin1` 은 학기 등록이 없어 Alter 버튼이 보이지 않습니다(관리 화면 확인용).
+
+더해지는 데이터: 담임 반과 학생, 평가가 일부 빈 수업, 학생 기록, 제출·결재 대기가 있는 수업 보드, 학교·개인 일정, 학점 규정 라이브러리, 기억 1건, 내 스킬 1개.
+
+### 스크립트 응답과 실제 모델
+
+기본은 스크립트 응답입니다(키 없음, 네트워크 호출 없음). 이때 웹·이미지는 고정 문장으로, 다른 기능은 `도구 <이름> {인자}` 명령으로 하나씩 불러 볼 수 있습니다.
+
+실제 모델로 보려면 시드할 때 키를 환경 변수로 넘깁니다. 키는 화면·로그에 찍히지 않고, 데모 학원 설정에 암호화되어 들어갑니다.
+
+```bash
+ALTER_DEMO_AI_PROVIDER=openai ALTER_DEMO_AI_MODEL=<모델 이름> ALTER_DEMO_AI_KEY=<키> \
+  node scripts/seedLocalAgentDemo.js --all-features
+```
+
+- 이미 실제 키를 가진 다른 학원이 같은 DB에 있으면 `ALTER_DEMO_AI_FROM=<학원 id>` 로 그 키를 가져올 수 있습니다.
+- 한 번 넣은 실제 키는 다시 시드해도 남습니다. 스크립트 응답으로 되돌리려면 `--scripted` 를 붙입니다(키 변수와 함께 쓰면 DB를 건드리기 전에 멈춥니다).
+- 키를 셸 기록에 남기기 싫으면 비밀 관리 도구나 `read -s` 로 변수에 넣은 뒤 실행하세요.
+
+### 파일 저장소(첨부·이미지·라이브러리 파일)
+
+로컬에는 파일 버킷이 없어서 첨부 올리기, 라이브러리 파일, 이미지 생성의 저장 단계가 실패합니다(제품 결함이 아닙니다). S3 호환 로컬 서버를 띄우고 백엔드에 주소를 주면 끝까지 볼 수 있습니다.
+
+```bash
+# 예: 다른 폴더에 s3rver 설치 후 4568 포트, 버킷 local-files
+s3_endpoint2=http://127.0.0.1:4568 s3_bucket2=local-files \
+s3_accessKeyId2=<로컬 키> s3_secretAccessKey2=<로컬 비밀> \
+NODE_ENV=development node src/index.js
+```
+
+셸에서 준 값이 `.env` 보다 우선합니다.
+
+### 무엇을 해 볼까
+
+| 계정 | 해 볼 말 | 보이는 것 |
+|--|--|--|
+| teacher1 | 오늘 내 할 일 | 결재·미제출·평가 할 일 |
+| teacher1 | 생활 수학 평가 빈 거 알려 줘 | 학생별 빈 평가 항목 |
+| teacher1 | 내일 오후 3시에 학부모 상담 일정 넣어 줘 | 확인 카드 → **진행** 뒤 개인 일정 저장 |
+| teacher1 | 매일 아침 8시에 내 할 일 정리해 주는 예약 만들어 줘 | 예약 카드 → **저장**, 설정 → 예약 실행에서 **지금 실행** |
+| teacher1 | 박학생에게 내일 준비물 챙기라고 메시지 보내 줘 | 메시지 카드 → **진행** 뒤 1:1 채팅 도착 |
+| teacher1 | 학년별 학생 수 막대 차트 그려 줘 | 실제 숫자 조회 → 그림 카드(실제 모델 + 파일 저장소 필요) |
+| teacher1 | 구글 캘린더는 어떻게 연결해? | 안내 문서에서 찾은 방법 |
+| student1 | 금요일 4시에 동아리 모임 넣어 줘 | 본인 일정 카드 |
+| student1 | 다른 학생 성적 보여 줘 | 볼 수 없다는 답 |
+
+구글 캘린더·드라이브 연결과 외부 MCP 서버는 실제 구글 OAuth 앱과 외부 서버가 있어야 끝까지 됩니다. 로컬에서는 설정 화면의 안내와 꺼짐·켜짐 동작까지 확인할 수 있습니다.
