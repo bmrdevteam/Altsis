@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useLayoutEffect } from "react";
 import DOMPurify from "dompurify";
 import style from "../../editor.module.scss";
+import { placeCaretAtEnd } from "../../functions/caret";
 import useEditorStore from "../../store/useEditorStore";
 import { TableBlockData } from "../../types";
 
@@ -22,19 +23,25 @@ const ParagraphCell = (props: Props) => {
   const contentRef = useRef<HTMLDivElement>(null);
   const lastTextRef = useRef<string>("");
 
-  // Sync content from store only when not focused (external changes)
+  const externalRevision = useEditorStore((s) => s.externalRevision);
+  const lastRevisionRef = useRef<number>(externalRevision);
+
+  // Sync content from store when it changed outside this element's own
+  // typing. While focused we normally leave the DOM alone (so the caret does
+  // not jump), but undo/redo/load bump externalRevision and must win.
   useLayoutEffect(() => {
-    if (contentRef.current) {
-      const newText = cell?.data?.text || "";
-      if (
-        lastTextRef.current !== newText &&
-        document.activeElement !== contentRef.current
-      ) {
-        contentRef.current.innerHTML = DOMPurify.sanitize(newText);
-        lastTextRef.current = newText;
-      }
-    }
-  }, [cell?.data?.text]);
+    const el = contentRef.current;
+    if (!el) return;
+    const newText = cell?.data?.text || "";
+    const isFocused = document.activeElement === el;
+    const forced = lastRevisionRef.current !== externalRevision;
+    lastRevisionRef.current = externalRevision;
+    if (lastTextRef.current === newText) return;
+    if (isFocused && !forced) return;
+    el.innerHTML = DOMPurify.sanitize(newText);
+    lastTextRef.current = newText;
+    if (isFocused) placeCaretAtEnd(el);
+  }, [cell?.data?.text, externalRevision]);
 
   const handleInput = useCallback(
     (e: React.FormEvent<HTMLDivElement>) => {

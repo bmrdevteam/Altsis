@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import useGenerateId from "../../hooks/useGenerateId";
 import { ALERT_ERROR } from "../../hooks/useAPIv2";
+import { dropIndexFor } from "../functions/blockDrag";
 import {
   BlockType,
   CellData,
@@ -14,8 +15,24 @@ import {
 
 const generateId = useGenerateId;
 
+/**
+ * Serialized title + blocks. Used both as an undo snapshot and to compare
+ * against the last save, so "dirty" is one string comparison.
+ */
 function contentFingerprint(title: string, blocks: EditorBlock[]) {
   return JSON.stringify({ title, blocks });
+}
+
+function parseSnapshot(snapshot: string): {
+  title: string;
+  blocks: EditorBlock[];
+} {
+  return JSON.parse(snapshot);
+}
+
+/** Dirty = differs from the last save (or nothing was ever loaded/saved). */
+function differsFromSave(state: EditorStore, fingerprint: string) {
+  return !state.savedFingerprint || fingerprint !== state.savedFingerprint;
 }
 
 function createDefaultCell(blockId: string): CellData {
@@ -45,6 +62,44 @@ function createDefaultTableData(
   };
 }
 
+/**
+ * Keep the cell selection pointing at a cell that exists. Removing rows or
+ * columns (or undo/redo) can leave it past the end of the table.
+ */
+function clampSelection(state: EditorStore) {
+  if (!state.selectedBlockId) return;
+  const block = state.blocks.find((b) => b.id === state.selectedBlockId);
+  if (!block) {
+    state.selectedBlockId = null;
+    state.selectedCellPosition = null;
+    state.selectedCellRange = null;
+    return;
+  }
+  if (block.type !== "table") {
+    state.selectedCellPosition = null;
+    state.selectedCellRange = null;
+    return;
+  }
+  const table = (block.data as TableBlockData).table ?? [];
+  const pos = state.selectedCellPosition;
+  if (pos) {
+    if (table.length === 0) {
+      state.selectedCellPosition = null;
+    } else {
+      const row = Math.min(pos.row, table.length - 1);
+      const col = Math.min(pos.col, (table[row]?.length ?? 1) - 1);
+      if (row !== pos.row || col !== pos.col) {
+        state.selectedCellPosition = { row, col };
+      }
+    }
+  }
+  // A multi-cell range may now cover removed cells; drop it.
+  state.selectedCellRange = null;
+}
+
+// Latest form requested by loadForm; older responses are ignored.
+let loadingFormId: string | null = null;
+
 const useEditorStore = create<EditorStore>()(
   immer((set, get) => ({
     // ========== State ==========
@@ -57,6 +112,8 @@ const useEditorStore = create<EditorStore>()(
     selectedCellPosition: null,
     selectedCellRange: null,
     isDraggingCells: false,
+    draggingBlockId: null,
+    dropTarget: null,
     history: [],
     future: [],
     maxHistory: 100,
@@ -66,12 +123,31 @@ const useEditorStore = create<EditorStore>()(
     isSaving: false,
     savedFingerprint: "",
     isDirty: false,
+    externalRevision: 0,
+    lastSavedAt: null,
     toast: null,
 
     // ========== Initialization ==========
     loadForm: async (formId: string, FormAPI: any) => {
+      loadingFormId = formId;
+      // Reset per-form UI state so the previous form never shows while loading.
+      set((state) => {
+        state.isLoading = true;
+        state.mode = "edit";
+        state.selectedBlockId = null;
+        state.selectedCellPosition = null;
+        state.selectedCellRange = null;
+        state.isDraggingCells = false;
+        state.isModalOpen = false;
+        state.lastSavedAt = null;
+        state.history = [];
+        state.future = [];
+        state.isDirty = false;
+        state.toast = null;
+      });
       try {
         const { form } = await FormAPI.RForm({ params: { _id: formId } });
+        if (loadingFormId !== formId) return;
         const blocks =
           Array.isArray(form.data) && form.data[0]?.id !== undefined
             ? form.data.filter((val: any) => val.id !== undefined)
@@ -90,13 +166,15 @@ const useEditorStore = create<EditorStore>()(
           state.formType = form.type || "other";
           state.blocks = blocks;
           state.isLoading = false;
-          state.history = [JSON.stringify(blocks)];
+          state.history = [contentFingerprint(title, blocks)];
           state.future = [];
           state.savedFingerprint = contentFingerprint(title, blocks);
           state.isDirty = false;
           state.toast = null;
+          state.externalRevision += 1;
         });
       } catch (err) {
+        if (loadingFormId !== formId) return;
         console.error("Failed to load form:", err);
         set((state) => {
           state.isLoading = false;
@@ -157,6 +235,7 @@ const useEditorStore = create<EditorStore>()(
       set((state) => {
         state.savedFingerprint = contentFingerprint(state.title, state.blocks);
         state.isDirty = false;
+        state.lastSavedAt = Date.now();
       });
     },
 
@@ -176,11 +255,11 @@ const useEditorStore = create<EditorStore>()(
     },
     // ========== Title ==========
     setTitle: (title: string) => {
+      if (get().title === title) return;
       set((state) => {
-        if (state.title === title) return;
         state.title = title;
-        state.isDirty = true;
       });
+      get().saveSnapshot();
     },
 
     // ========== Mode ==========
@@ -370,6 +449,50 @@ const useEditorStore = create<EditorStore>()(
       get().saveSnapshot();
     },
 
+    startBlockDrag: (blockId) => {
+      // Record any typing that has not been snapshotted yet, so the move is
+      // its own undo step.
+      get().saveSnapshot();
+      set((state) => {
+        state.draggingBlockId = blockId;
+        state.dropTarget = null;
+        state.selectedBlockId = blockId;
+        state.selectedCellPosition = null;
+        state.selectedCellRange = null;
+      });
+    },
+
+    setDropTarget: (target) => {
+      const current = get().dropTarget;
+      if (
+        current?.blockId === target?.blockId &&
+        current?.position === target?.position
+      ) {
+        return; // dragover fires continuously; skip no-op updates
+      }
+      set((state) => {
+        state.dropTarget = target;
+      });
+    },
+
+    dropDraggedBlock: () => {
+      const { draggingBlockId, dropTarget, blocks } = get();
+      get().endBlockDrag();
+      if (!draggingBlockId || !dropTarget) return;
+      const from = blocks.findIndex((b) => b.id === draggingBlockId);
+      const target = blocks.findIndex((b) => b.id === dropTarget.blockId);
+      if (from < 0 || target < 0) return;
+      const to = dropIndexFor(from, target, dropTarget.position);
+      if (to !== null) get().moveBlock(from, to);
+    },
+
+    endBlockDrag: () => {
+      set((state) => {
+        state.draggingBlockId = null;
+        state.dropTarget = null;
+      });
+    },
+
     duplicateBlock: (blockId) => {
       const state = get();
       const index = state.blocks.findIndex((b) => b.id === blockId);
@@ -466,7 +589,7 @@ const useEditorStore = create<EditorStore>()(
         const block = state.blocks.find((b) => b.id === blockId);
         if (block && block.type === "table") {
           const tableData = block.data as TableBlockData;
-          tableData.columns.splice(afterCol, 0, 1);
+          tableData.columns.splice(afterCol + 1, 0, 1);
           for (const row of tableData.table) {
             row.splice(afterCol + 1, 0, createDefaultCell(block.id));
           }
@@ -498,6 +621,7 @@ const useEditorStore = create<EditorStore>()(
             tableData.table.splice(row, 1);
           }
         }
+        clampSelection(state);
       });
       get().saveSnapshot();
     },
@@ -514,6 +638,7 @@ const useEditorStore = create<EditorStore>()(
             }
           }
         }
+        clampSelection(state);
       });
       get().saveSnapshot();
     },
@@ -521,17 +646,19 @@ const useEditorStore = create<EditorStore>()(
     // ========== Undo/Redo ==========
     saveSnapshot: () => {
       set((state) => {
-        const snapshot = JSON.stringify(state.blocks);
+        const snapshot = contentFingerprint(state.title, state.blocks);
+        // Recomputing here also clears a stale markDirty (typed, then undone
+        // back to the saved content).
+        state.isDirty = differsFromSave(state, snapshot);
+
         const lastSnapshot = state.history[state.history.length - 1];
-        // Don't save duplicate snapshots
-        if (snapshot === lastSnapshot) return;
+        if (snapshot === lastSnapshot) return; // nothing new to record
 
         state.history.push(snapshot);
         state.future = [];
         if (state.history.length > state.maxHistory) {
           state.history.shift();
         }
-        state.isDirty = true;
       });
     },
 
@@ -541,13 +668,12 @@ const useEditorStore = create<EditorStore>()(
         const current = state.history.pop()!;
         state.future.push(current);
         const previous = state.history[state.history.length - 1];
-        if (previous) {
-          state.blocks = JSON.parse(previous);
-        }
-        state.isDirty =
-          !!state.savedFingerprint &&
-          contentFingerprint(state.title, state.blocks) !==
-            state.savedFingerprint;
+        const { title, blocks } = parseSnapshot(previous);
+        state.title = title;
+        state.blocks = blocks;
+        state.externalRevision += 1;
+        clampSelection(state);
+        state.isDirty = differsFromSave(state, previous);
       });
     },
 
@@ -556,11 +682,12 @@ const useEditorStore = create<EditorStore>()(
         if (state.future.length === 0) return;
         const next = state.future.pop()!;
         state.history.push(next);
-        state.blocks = JSON.parse(next);
-        state.isDirty =
-          !!state.savedFingerprint &&
-          contentFingerprint(state.title, state.blocks) !==
-            state.savedFingerprint;
+        const { title, blocks } = parseSnapshot(next);
+        state.title = title;
+        state.blocks = blocks;
+        state.externalRevision += 1;
+        clampSelection(state);
+        state.isDirty = differsFromSave(state, next);
       });
     },
 
@@ -617,6 +744,7 @@ const useEditorStore = create<EditorStore>()(
         state.selectedCellPosition = null;
         state.selectedCellRange = null;
         state.isDirty = true;
+        state.externalRevision += 1;
       });
       get().saveSnapshot();
       return { applied: true };
