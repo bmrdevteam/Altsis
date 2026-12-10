@@ -147,11 +147,15 @@ const cleanupStrippedLinkLines = (text, labels) => {
 const FALSE_SOURCE_CLAIM_RE =
   /URL은\s*답변\s*하단[^\n。]*|출처는\s*답\s*아래에\s*있습니다\.?/g;
 
+/**
+ * 지운 자리에 남은 겹친 공백만 하나로 줄인다. 줄 앞 들여쓰기는 건드리지 않는다.
+ * 들여쓰기를 줄이면 중첩 목록이 한 단계로 펴지고 코드 블록의 모양이 깨진다.
+ */
+const collapseInnerSpaces = (text) => String(text || "").replace(/(?<=\S)[ \t]{2,}/g, " ");
+
 /** Drop a claim that URLs were attached. Add that note only when a web source link exists. */
 export const finishSourceNote = (text, links) => {
-  const cleaned = String(text || "")
-    .replace(FALSE_SOURCE_CLAIM_RE, "")
-    .replace(/[ \t]{2,}/g, " ")
+  const cleaned = collapseInnerSpaces(String(text || "").replace(FALSE_SOURCE_CLAIM_RE, ""))
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   const hasWeb = (Array.isArray(links) ? links : []).some((link) => link?.kind === "web");
@@ -185,8 +189,7 @@ export const stripUnmatchedLinks = (text, links, sourceUrls = []) => {
     return tail;
   });
   out = cleanupStrippedLinkLines(out, strippedLabels);
-  return out
-    .replace(/[ \t]{2,}/g, " ")
+  return collapseInnerSpaces(out)
     .replace(/[ \t]+([.,!?;:])/g, "$1")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")

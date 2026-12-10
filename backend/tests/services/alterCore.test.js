@@ -12,7 +12,12 @@ import {
   sanitizeToolArguments,
   wrapToolResult,
 } from "../../src/alter/core/safety.js";
-import { stripMarkdown, stripUnmatchedLinks, truncateSummary } from "../../src/alter/core/text.js";
+import {
+  finishSourceNote,
+  stripMarkdown,
+  stripUnmatchedLinks,
+  truncateSummary,
+} from "../../src/alter/core/text.js";
 import { toolTurn } from "../../src/alter/core/trace.js";
 
 describe("alter core helpers", () => {
@@ -158,6 +163,33 @@ describe("alter core helpers", () => {
     } finally {
       process.env.URL = previous;
     }
+  });
+
+  test("answer cleanup keeps line indentation, so nested lists and code blocks survive", () => {
+    const answer = [
+      "할 일입니다.",
+      "",
+      "- 보드",
+      "  - 출석 점검",
+      "    - 미제출 2명",
+      "- 수업",
+      "\t- 문학 탐구",
+      "",
+      "```js",
+      "if (ready) {",
+      "    send();",
+      "}",
+      "```",
+    ].join("\n");
+    expect(stripUnmatchedLinks(answer, [])).toBe(answer);
+    expect(finishSourceNote(answer, [])).toBe(answer);
+  });
+
+  test("answer cleanup still collapses the gap a removed link or claim leaves inside a line", () => {
+    expect(stripUnmatchedLinks("자세한  내용은 https://evil.test/x  아래에  있습니다", [])).toBe(
+      "자세한 내용은 아래에 있습니다"
+    );
+    expect(finishSourceNote("  - 항목  하나\n끝.  URL은 답변 하단에 있습니다.", [])).toBe("- 항목 하나\n끝.");
   });
 
   test("toolTurn is untrusted only when every wrapped body says so", () => {
