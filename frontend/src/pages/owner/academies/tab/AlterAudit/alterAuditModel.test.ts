@@ -5,8 +5,9 @@ describe("alter audit model", () => {
     expect(decisionLabel("deny")).toBe("거절");
     expect(decisionLabel("weird")).toBe("weird");
     expect(decisionLabel()).toBe("-");
-    expect(skillLabel("mcp:get_my_todos")).toBe("외부 AI · get_my_todos");
-    expect(skillLabel("web_search")).toBe("web_search");
+    expect(skillLabel("mcp:get_my_todos")).toBe("외부 AI · 내 할 일");
+    expect(skillLabel("web_search")).toBe("웹 검색");
+    expect(skillLabel("custom:abc")).toBe("custom:abc");
     expect(percent(0.256)).toBe("26%");
   });
 

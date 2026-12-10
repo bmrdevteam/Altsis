@@ -14,12 +14,44 @@ export const DECISION_LABELS: Record<string, string> = {
 export const decisionLabel = (decision?: string) =>
   (decision && DECISION_LABELS[decision]) || decision || "-";
 
+/** Alter 도구 id → 화면 이름(백엔드 도구 정의의 label과 같게 둔다). 모르는 id는 그대로 보인다. */
+export const TOOL_LABELS: Record<string, string> = {
+  create_calendar_event: "개인 일정 추가",
+  create_google_calendar_event: "구글 캘린더 일정 추가",
+  create_reminder: "리마인더 추가",
+  delete_my_calendar_event: "개인 일정 삭제",
+  generate_image: "이미지 생성",
+  get_calendar: "학교 일정",
+  get_course_evaluations: "평가 현황",
+  get_current_screen: "현재 화면",
+  get_form_submission_status: "제출 현황",
+  get_google_calendar: "내 구글 캘린더",
+  get_my_calendar: "내 개인 일정",
+  get_my_courses: "내 수업",
+  get_my_students: "내 학생",
+  get_my_todos: "내 할 일",
+  get_pending_approvals: "결재 대기",
+  get_student_records: "학생 기록",
+  get_trigger_events: "트리거",
+  lookup_credit_rules: "학점 규정",
+  manage_schedule: "예약",
+  remember: "기억 저장",
+  search_product_guide: "제품 안내",
+  search_school_data: "학사 검색",
+  send_direct_message: "1:1 메시지 보내기",
+  update_my_calendar_event: "개인 일정 수정",
+  use_skill: "스킬 호출",
+  web_search: "웹 검색",
+};
+
+const toolName = (id: string) => TOOL_LABELS[id] || id;
+
 /** `mcp:<도구>`는 외부 AI 연결로 부른 도구다. */
 export const skillLabel = (skillId?: string) => {
   const id = String(skillId || "");
   if (!id) return "-";
-  if (id.startsWith("mcp:")) return `외부 AI · ${id.slice(4)}`;
-  return id;
+  if (id.startsWith("mcp:")) return `외부 AI · ${toolName(id.slice(4))}`;
+  return toolName(id);
 };
 
 /** 날짜 칸(YYYY-MM-DD, 내 시간대)을 API 쿼리로. 빈 값은 보내지 않고, 끝 날짜는 그날 끝까지. */
@@ -55,7 +87,7 @@ export const filterAudits = (records: TAlterAuditRecord[], filter: TAuditFilter)
       return false;
     }
     if (!text) return true;
-    return [row.userName, row.userId, row.skillId, row.reasonCode, row.maskedQuery]
+    return [row.userName, row.userId, row.skillId, skillLabel(row.skillId), row.reasonCode, row.maskedQuery]
       .some((value) => String(value || "").toLowerCase().includes(text));
   });
 };
