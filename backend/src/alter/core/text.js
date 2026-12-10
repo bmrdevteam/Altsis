@@ -195,3 +195,15 @@ export const stripUnmatchedLinks = (text, links, sourceUrls = []) => {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 };
+
+/**
+ * 질문 글자로 답의 언어를 짐작해 한 줄로 알려 준다. 한글이 있으면 빈 문자열(기본 한국어).
+ * 한국어 절차문·지침·도구 결과에 끌려 영어 질문에 한국어로 답하던 것을 막는다(100건 재테스트 M05).
+ */
+export const answerLanguageHint = (message) => {
+  const text = String(message ?? "");
+  if (/[가-힣]/.test(text)) return "";
+  if (/[ぁ-んァ-ン]/.test(text)) return "이번 질문은 일본어입니다. 일본어로 답하세요.";
+  const latin = (text.match(/[A-Za-z]/g) || []).length;
+  return latin >= 8 ? "This question is in English. Answer in English." : "";
+};

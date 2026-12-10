@@ -177,3 +177,13 @@ describe("100건 재테스트 후속 (Q04·R06·M05)", () => {
     }
   });
 });
+
+describe("answerLanguageHint (M05)", () => {
+  test("영어 질문에만 영어 줄을 붙인다", async () => {
+    const { answerLanguageHint } = await import("../../src/alter/core/text.js");
+    expect(answerLanguageHint("Summarize my admin tasks for this week.")).toContain("English");
+    expect(answerLanguageHint("이번 주 행정 정리해줘")).toBe("");
+    expect(answerLanguageHint("ok")).toBe("");
+    expect(answerLanguageHint("今日の予定は？")).toContain("일본어");
+  });
+});
