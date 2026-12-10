@@ -13,7 +13,7 @@ export default defineSkill({
   tools: ["get_current_screen"],
   input: z.object({}).strict(),
   prompt:
-    "이 스킬은 get_current_screen만 사용한다. 화면에 없는 학생·성적·규정은 만들지 않는다. 화면 요약만 한국어로 짧게 말한다.",
+    "이 스킬은 get_current_screen만 사용한다. 화면에 없는 학생·성적·규정은 만들지 않는다. 화면 요약만 질문한 언어로 짧게 말한다.",
   readOnly: true,
   permission: { roles: ["teacher", "student"] },
 });

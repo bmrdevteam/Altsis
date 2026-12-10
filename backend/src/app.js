@@ -15,6 +15,7 @@ import { routers } from "./routes/index.js";
 import { requestTracker } from "./middleware/requestTracker.js";
 import { servePublic as servePublicSite } from "./controllers/sites.js";
 import { mcpParseError } from "./routes/alterMcpHandler.js";
+import { apiErrorJson, apiNotFound } from "./middleware/apiFallback.js";
 
 /* logger */
 import morgan from "morgan";
@@ -111,6 +112,10 @@ routers.forEach((router) => {
 
 /* MCP 클라이언트는 깨진 JSON에도 JSON-RPC 오류를 기대한다. */
 app.use("/api/ai/mcp", mcpParseError);
+
+/* 나머지 /api는 HTML 대신 JSON { code, message }로 끝낸다. */
+app.use("/api", apiNotFound);
+app.use("/api", apiErrorJson);
 
 /* Public academy static sites (no session required) */
 app.use("/sites/:academyId", (req, res, next) => {

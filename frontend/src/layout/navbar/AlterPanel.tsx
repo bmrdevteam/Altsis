@@ -29,6 +29,13 @@ import {
   visibleSkillChips,
 } from "./alterUi/visibleSkillChips";
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
+import {
+  FIRST_RESPONSE_TIMEOUT_MS,
+  describeSendFailure,
+  messageLengthError,
+  messageLengthNote,
+  statusFailureText,
+} from "./alterUi/sendFailure";
 import useAPIv2 from "hooks/useAPIv2";
 import { isEmptyEval } from "utils/evaluationCsv";
 import { TAlterConversation } from "types/alterChat";
@@ -184,6 +191,8 @@ type ChatMessage = {
   attachments?: TAlterAttachment[];
   /** 설정 카드로 시작한 요청이면 그 설정 요약 (user 메시지에만, 서버 저장) */
   setup?: TAlterSetup | null;
+  /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. */
+  failure?: { skill: TAlterSkillId; text: string; userMsgId: string };
 };
 
 const showsPrepDock = (skill: TAlterSkillId) =>
@@ -1665,6 +1674,11 @@ const AlterPanel = ({ onClose }: Props) => {
       setError("학기 정보가 없어 Alter를 사용할 수 없습니다.");
       return;
     }
+    const tooLong = messageLengthError(userText);
+    if (tooLong) {
+      setError(tooLong);
+      return;
+    }
 
     if (skill === "syllabus-draft") {
       if (pageContext?.pageType !== "syllabus-edit") {
@@ -1987,12 +2001,18 @@ const AlterPanel = ({ onClose }: Props) => {
             isDraftPrepSkill(skill)
           ? 90_000
           : 60_000;
+    // 스트리밍 모드는 서버가 학기·권한 확인 뒤 바로 응답을 연다. 첫 응답이 30초 안에 없으면 끊는다.
+    // 챗봇(chat)은 답을 다 만든 뒤 한 번에 오므로 무응답 기준만 쓴다.
+    const firstResponseMs =
+      skill === "chat" ? inactivityTimeoutMs : Math.min(FIRST_RESPONSE_TIMEOUT_MS, inactivityTimeoutMs);
+    let activeTimeoutMs = firstResponseMs;
     let timeoutId = window.setTimeout(() => {
       timedOut = true;
       abort.abort();
-    }, inactivityTimeoutMs);
+    }, firstResponseMs);
     const resetInactivityTimeout = () => {
       window.clearTimeout(timeoutId);
+      activeTimeoutMs = inactivityTimeoutMs;
       timeoutId = window.setTimeout(() => {
         timedOut = true;
         abort.abort();
@@ -2049,6 +2069,7 @@ const AlterPanel = ({ onClose }: Props) => {
         }),
       });
 
+      resetInactivityTimeout();
       const contentType = response.headers.get("content-type") || "";
       if (contentType.includes("text/event-stream")) {
         const result = await parseSse(
@@ -2091,7 +2112,7 @@ const AlterPanel = ({ onClose }: Props) => {
           throw new Error(
             friendlyAlterError(
               { code: data.code, message: data.message },
-              "AI 요청에 실패했습니다."
+              statusFailureText(response.status)
             )
           );
         }
@@ -2128,22 +2149,25 @@ const AlterPanel = ({ onClose }: Props) => {
       }
       refreshMyUsage();
     } catch (err: any) {
-      if (err.name === "AbortError") {
-        if (timedOut) {
-          setError(
-            `${Math.round(
-              inactivityTimeoutMs / 1000
-            )}초 동안 응답이 없어 요청을 중단했습니다. 잠시 후 다시 시도해 주세요.`
-          );
-        } else if (cancelledByUserRef.current) {
-          setError("생성을 중단했습니다.");
-        }
+      if (err.name === "AbortError" && !timedOut) {
+        if (cancelledByUserRef.current) setError("생성을 중단했습니다.");
         return;
       }
       if (err.message === "AI_USAGE_LIMIT_EXCEEDED") {
         refreshMyUsage();
       }
-      setError(friendlyAlterError({ message: err.message }, "AI 처리에 실패했습니다."));
+      // 실패는 대화창 말풍선으로 남긴다. 위쪽 오류 줄은 스크롤에 가려 보이지 않았다.
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `f-${Date.now()}`,
+          role: "assistant",
+          content: describeSendFailure(err, { timedOut, timeoutMs: activeTimeoutMs }),
+          skill,
+          createdAt: new Date().toISOString(),
+          failure: { skill, text: userText, userMsgId: userMsg.id },
+        },
+      ]);
     } finally {
       window.clearTimeout(timeoutId);
       setIsWorking(false);
@@ -2155,6 +2179,14 @@ const AlterPanel = ({ onClose }: Props) => {
   const cancelWorking = () => {
     cancelledByUserRef.current = true;
     abortRef.current?.abort();
+  };
+
+  /** 실패 말풍선의 「다시 시도」: 실패한 질문과 실패 말풍선을 지우고 같은 모드로 다시 보낸다. */
+  const retryFailed = (msg: ChatMessage) => {
+    if (!msg.failure || isWorking) return;
+    const { skill: retrySkill, text, userMsgId } = msg.failure;
+    setMessages((prev) => prev.filter((m) => m.id !== msg.id && m.id !== userMsgId));
+    void runSkill(retrySkill, text);
   };
 
   const startSuggested = () => {
@@ -4079,7 +4111,19 @@ const AlterPanel = ({ onClose }: Props) => {
                   msg.attachments.filter((item) => item.kind === "image" && item.previewUrl)
                 )
               : null}
-            {msg.content ? (
+            {msg.failure ? (
+              <div className={style.failureBubble} role="alert">
+                <span>{msg.content}</span>
+                <button
+                  type="button"
+                  className={style.retryButton}
+                  disabled={isWorking}
+                  onClick={() => retryFailed(msg)}
+                >
+                  다시 시도
+                </button>
+              </div>
+            ) : msg.content ? (
               msg.role === "assistant" ? (
                 <AlterAssistantBody content={msg.content} />
               ) : (
@@ -4292,6 +4336,17 @@ const AlterPanel = ({ onClose }: Props) => {
       <div className={style.composerWrap}>
         <AiUsageBar usage={myUsage} />
         {attachmentChips}
+        {(() => {
+          const note = messageLengthNote(draft.length);
+          return note ? (
+            <div
+              className={note.over ? style.lengthNoteOver : style.lengthNote}
+              aria-live="polite"
+            >
+              {note.text}
+            </div>
+          ) : null;
+        })()}
         <ChatInputBar
           bare
           value={draft}

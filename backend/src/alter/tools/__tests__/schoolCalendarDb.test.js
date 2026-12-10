@@ -126,3 +126,40 @@ describe("get_calendar의 기간과 시각", () => {
     expect(fits.events.map((row) => row.title).sort()).toEqual(["아침 조회", "전날 저녁 회의", "체육대회", "학부모 상담"]);
   });
 });
+
+describe("get_my_calendar는 개인·수업·학교 일정을 시간순으로 합친다 (100건 테스트 A04·A12·A14·M02)", () => {
+  it("교사는 학교 일정까지 한 번에 받고, 맨 앞이 가장 이른 일정이다", async () => {
+    await CalendarEvent(EVAL_ACADEMY).create({
+      title: "1교시 문학",
+      isAllDay: false,
+      scope: "personal",
+      user: user._id,
+      sourceType: "syllabus",
+      start: new Date("2099-12-12T00:30:00Z"),
+      end: new Date("2099-12-12T01:20:00Z"),
+    });
+    const result = await getTool("get_my_calendar").handler(ctx, { start: "2099-12-12", end: "2099-12-12" });
+    const byTitle = Object.fromEntries(result.events.map((row) => [row.title, row]));
+    expect(Object.keys(byTitle).sort()).toEqual(
+      ["1교시 문학", "개인 약속", "아침 조회", "체육대회", "학부모 상담"].sort()
+    );
+    expect(byTitle["아침 조회"].kind).toBe("school");
+    expect(byTitle["아침 조회"].id).toBeUndefined();
+    expect(byTitle["1교시 문학"].kind).toBe("class");
+    expect(byTitle["개인 약속"].kind).toBe("personal");
+    expect(result.events[0].title).toBe("아침 조회");
+    expect(result.summary).toBe("일정 5건(개인 1, 수업 1, 학교 3)");
+    expect(byTitle["다른 학교 행사"]).toBeUndefined();
+  });
+
+  it("학생은 학교 일정 없이 본인 일정만 받는다", async () => {
+    const studentCtx = {
+      ...ctx,
+      registration: { role: "student" },
+      academy: { alterStudentModeEnabled: true },
+    };
+    const result = await getTool("get_my_calendar").handler(studentCtx, { start: "2099-12-12", end: "2099-12-12" });
+    expect(result.events.map((row) => row.title)).toContain("개인 약속");
+    expect(result.events.every((row) => row.kind !== "school")).toBe(true);
+  });
+});

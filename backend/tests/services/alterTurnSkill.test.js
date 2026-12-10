@@ -1,4 +1,4 @@
-import { resolveTurnSkill } from "../../src/routes/alterTurnSkill.js";
+import { isKnownTurnSkill, resolveTurnSkill } from "../../src/routes/alterTurnSkill.js";
 
 const ID = "64b000000000000000000001";
 
@@ -32,5 +32,32 @@ describe("resolveTurnSkill", () => {
 
   test("without a skill it falls back to chat when detection is off", () => {
     expect(resolveTurnSkill({ autoDetectSkill: false, message: "평가 초안 작성해 줘" }).skill).toBe("chat");
+  });
+
+  test("chat with autoDetectSkill sent as true routes data and work questions (X01·X02)", () => {
+    expect(
+      resolveTurnSkill({ rawSkill: "chat", message: "12학년 학생 몇 명이야?", explicitDetect: true }).skill
+    ).toBe("search");
+    expect(resolveTurnSkill({ rawSkill: "chat", message: "오늘 할 일 알려줘", explicitDetect: true }).runAs).toBe(
+      "agent"
+    );
+  });
+
+  test("chat without an explicit autoDetectSkill stays chat", () => {
+    expect(resolveTurnSkill({ rawSkill: "chat", message: "12학년 학생 몇 명이야?" }).skill).toBe("chat");
+  });
+});
+
+describe("isKnownTurnSkill", () => {
+  test("knows catalog modes, the legacy name and school-work chips", () => {
+    for (const id of ["chat", "agent", "search", "syllabus-draft", "syllabus-review", "class-review"]) {
+      expect(isKnownTurnSkill(id)).toBe(true);
+    }
+  });
+
+  test("rejects anything else", () => {
+    for (const id of ["", "no-such-skill", "CHAT ", "__proto__", "constructor"]) {
+      expect(isKnownTurnSkill(id)).toBe(false);
+    }
   });
 });

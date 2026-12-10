@@ -707,10 +707,12 @@ describe("course todo eval labels", () => {
     // 개인 일정 읽기·수정·삭제 도구 3개가 3543, 6831로 올렸다.
     // send_direct_message는 학원 스위치를 켠 대화에만 나가므로 이 기본 목록에는 없다.
     // 도구 시각은 한국 시간이라는 규칙 한 줄과 학교 일정 기간 설명이 3636, 6861로 올렸다.
+    // 100건 테스트 개선(질문 언어, 본인 범위, 전제와 다른 범위, 모호한 숫자 되묻기 규칙 4줄과
+    // 개인·수업·학교 일정을 합친 get_my_calendar 안내)이 4072, 6888로 올렸다.
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(3700);
+    expect(native.length).toBeLessThan(4150);
     expect(schema.length).toBeLessThan(6950);
-    expect(native.length + schema.length).toBeLessThan(10600);
+    expect(native.length + schema.length).toBeLessThan(11050);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

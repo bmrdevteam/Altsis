@@ -28,7 +28,7 @@ export const TOOL_LABELS: Record<string, string> = {
   get_current_screen: "현재 화면",
   get_form_submission_status: "제출 현황",
   get_google_calendar: "내 구글 캘린더",
-  get_my_calendar: "내 개인 일정",
+  get_my_calendar: "내 일정",
   get_my_courses: "내 수업",
   get_my_students: "내 학생",
   get_my_todos: "내 할 일",
