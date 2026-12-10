@@ -49,6 +49,7 @@ router.put("/:_id/userName", isLoggedIn, users.updateUserName);
 
 // ___________ Update (by admin/owner) _____________
 
+router.put("/active", isOwAdmin, users.updateActive);
 router.put("/:_id/auth", isOwAdmin, users.updateAuth);
 
 router.put("/:_id/google", isAdmin, users.connectGoogleAuth);

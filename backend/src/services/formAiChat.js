@@ -1,7 +1,7 @@
 /**
  * 양식 aiChat 항목: 권한·세션·프롬프트·전송
  */
-import { Academy } from "../models/Academy.js";
+import { loadAcademyForAi } from "./aiCredentials.js";
 import {
   AIChatMessage,
   AIChatSession,
@@ -351,7 +351,7 @@ export const assertFormAiInfrastructure = async ({
   school,
   checkQuota = true,
 }) => {
-  const academy = await Academy.findOne({ academyId }, "+aiApiKey");
+  const academy = await loadAcademyForAi(academyId);
   if (!academy) throwHttp(404, __NOT_FOUND("academy"));
   if (!academy.aiEnabled) throwHttp(403, AI_ERRORS.NOT_ENABLED, AI_ERRORS.NOT_ENABLED);
   assertCtrlEnabled(academy);

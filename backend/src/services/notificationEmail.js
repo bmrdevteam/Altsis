@@ -18,6 +18,8 @@ import {
   pickClickSchoolId,
   resolveNotificationSchoolId,
 } from "./webPush.js";
+import { getPlatformSettings } from "./platformSettings.js";
+import { FIELD_INVALID, FIELD_REQUIRED } from "../messages/index.js";
 
 /** Admin may enable these for email. newPost / chatMessage / scheduleStart never mail. */
 export const EMAIL_ELIGIBLE_TYPES = new Set([
@@ -273,6 +275,45 @@ export const createTransporter = (smtp) => {
   });
 };
 
+const parseSmtpPort = (value) => {
+  if (value === undefined || value === null || value === "") return 587;
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  return port;
+};
+
+const pickTrimmed = (value, fallback) =>
+  typeof value === "string" && value.trim() ? value.trim() : fallback || "";
+
+/**
+ * SMTP 저장 요청을 검증한다. 비워 둔 항목은 기존 값을 유지한다.
+ * 아카데미 자체 SMTP와 소유자 기본 SMTP가 같은 규칙을 쓴다.
+ * @param {object} body - req.body
+ * @param {object} [existing] - 저장된 SMTP
+ * @returns {{ smtp?: object, error?: string }}
+ */
+export const parseSmtpInput = (body = {}, existing = {}) => {
+  const host = pickTrimmed(body.host, existing.host);
+  const user = pickTrimmed(body.user, existing.user);
+  const from = pickTrimmed(body.from, existing.from);
+  const port = parseSmtpPort(
+    body.port !== undefined && body.port !== null && body.port !== ""
+      ? body.port
+      : existing.port
+  );
+  if (port === null) return { error: FIELD_INVALID("port") };
+  if (!host) return { error: FIELD_REQUIRED("host") };
+  if (!user) return { error: FIELD_REQUIRED("user") };
+
+  const pass =
+    (typeof body.pass === "string" && body.pass) || existing.pass || "";
+  if (!pass) return { error: FIELD_REQUIRED("pass") };
+
+  const secure =
+    typeof body.secure === "boolean" ? body.secure : existing.secure === true;
+  return { smtp: { host, port, secure, user, pass, from: from || user } };
+};
+
 const fromAddress = (smtp) => {
   const from = typeof smtp.from === "string" ? smtp.from.trim() : "";
   if (from) return from;
@@ -286,12 +327,99 @@ const sendMail = async (smtp, { to, subject, text, html }) => {
     to,
     subject,
     text,
+    ...(smtp.replyTo ? { replyTo: smtp.replyTo } : {}),
     ...(html ? { html } : {}),
   });
 };
 
+export const EMAIL_SMTP_SOURCES = ["platform", "academy"];
+
+/**
+ * @param {unknown} source
+ * @returns {source is "platform"|"academy"}
+ */
+export const isValidEmailSmtpSource = (source) =>
+  typeof source === "string" && EMAIL_SMTP_SOURCES.includes(source);
+
+/**
+ * 저장된 선택이 있으면 따르고, 없으면(기존 아카데미) 자체 SMTP 유무로 정한다.
+ * @param {{ emailSmtpSource?: string, emailSmtp?: object }|null|undefined} academy
+ * @returns {"platform"|"academy"}
+ */
+export const resolveEmailSmtpSource = (academy) => {
+  if (isValidEmailSmtpSource(academy?.emailSmtpSource)) {
+    return academy.emailSmtpSource;
+  }
+  return isSmtpConfigured(academy?.emailSmtp) ? "academy" : "platform";
+};
+
+/** "이름 <a@b>" 또는 "a@b"에서 주소만 꺼낸다. */
+export const extractEmailAddress = (value) => {
+  const raw = typeof value === "string" ? value.trim() : "";
+  const angle = raw.match(/<([^<>\s]+@[^<>\s]+)>/);
+  if (angle) return angle[1];
+  return EMAIL_PATTERN.test(raw) ? raw : "";
+};
+
+/** 보낸 사람 이름에서 헤더를 깨뜨릴 수 있는 문자를 지운다. */
+const sanitizeDisplayName = (value) =>
+  String(value || "")
+    .replace(/[\r\n"<>\\]/g, "")
+    .trim()
+    .slice(0, 60);
+
+/**
+ * 소유자 기본 메일로 보낼 때: 주소는 소유자 것, 이름은 아카데미 이름, 회신은 아카데미 대표 메일.
+ * @param {{ academyName?: string, email?: string }} academy
+ * @param {object} platformSmtp
+ */
+export const buildPlatformSmtpForAcademy = (academy, platformSmtp) => {
+  const address =
+    extractEmailAddress(platformSmtp.from) ||
+    extractEmailAddress(platformSmtp.user) ||
+    String(platformSmtp.user || "").trim();
+  const name = sanitizeDisplayName(academy?.academyName);
+  const replyTo = extractEmailAddress(academy?.email);
+  return {
+    ...platformSmtp,
+    from: name && address ? `"${name}" <${address}>` : platformSmtp.from,
+    ...(replyTo ? { replyTo } : {}),
+  };
+};
+
+/**
+ * @param {object} academy - +emailSmtp로 읽은 문서
+ * @param {{ emailSmtp?: object|null }|null} platform
+ * @returns {{ source: "platform"|"academy", smtp: object|null }}
+ */
+export const resolveAcademySmtp = (academy, platform) => {
+  const source = resolveEmailSmtpSource(academy);
+  if (source === "academy") {
+    return {
+      source,
+      smtp: isSmtpConfigured(academy?.emailSmtp) ? academy.emailSmtp : null,
+    };
+  }
+  const platformSmtp = platform?.emailSmtp;
+  return {
+    source,
+    smtp: isSmtpConfigured(platformSmtp)
+      ? buildPlatformSmtpForAcademy(academy, platformSmtp)
+      : null,
+  };
+};
+
+/**
+ * @returns {Promise<{ academy: object|null, smtp: object|null, source: string|null }>}
+ */
 const loadAcademySmtp = async (academyId) => {
-  return Academy.findOne({ academyId }).select("+emailSmtp").lean();
+  const academy = await Academy.findOne({ academyId })
+    .select("+emailSmtp")
+    .lean();
+  if (!academy) return { academy: null, smtp: null, source: null };
+  const platform = await getPlatformSettings();
+  const { source, smtp } = resolveAcademySmtp(academy, platform);
+  return { academy, smtp, source };
 };
 
 /**
@@ -299,7 +427,7 @@ const loadAcademySmtp = async (academyId) => {
  * @returns {{ academy: object, smtp: object }}
  */
 export const requireAcademyEmailReady = async (academyId) => {
-  const academy = await loadAcademySmtp(academyId);
+  const { academy, smtp } = await loadAcademySmtp(academyId);
   if (!academy) {
     const err = new Error("ACADEMY_NOT_FOUND");
     throw err;
@@ -307,10 +435,30 @@ export const requireAcademyEmailReady = async (academyId) => {
   if (academy.emailNotifyEnabled !== true) {
     throw new Error("EMAIL_NOTIFY_DISABLED");
   }
-  if (!isSmtpConfigured(academy.emailSmtp)) {
+  if (!smtp) {
     throw new Error("EMAIL_SMTP_NOT_CONFIGURED");
   }
-  return { academy, smtp: academy.emailSmtp };
+  return { academy, smtp };
+};
+
+/**
+ * 소유자 기본 SMTP 테스트 발송.
+ * @param {object} smtp
+ * @param {string} toEmail
+ */
+export const sendPlatformTestEmail = async (smtp, toEmail) => {
+  if (!isSmtpConfigured(smtp)) throw new Error("EMAIL_SMTP_NOT_CONFIGURED");
+  if (!toEmail || !EMAIL_PATTERN.test(toEmail)) {
+    throw new Error("EMAIL_ADDRESS_MISSING");
+  }
+  const built = buildNotificationEmail({
+    title: "[Altsis] 기본 메일 테스트",
+    description:
+      "소유자 기본 메일 서버가 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다.",
+    category: "테스트",
+  });
+  await sendMail(smtp, { to: toEmail, ...built });
+  return { sent: true };
 };
 
 export const sendTestEmailToAddress = async (academyId, toEmail) => {
@@ -414,9 +562,9 @@ export const sendNotificationEmails = async ({
 }) => {
   if (!notifications?.length) return { sent: 0 };
 
-  const academy = await loadAcademySmtp(academyId);
+  const { academy, smtp } = await loadAcademySmtp(academyId);
   if (!academy || academy.emailNotifyEnabled !== true) return { sent: 0 };
-  if (!isSmtpConfigured(academy.emailSmtp)) return { sent: 0 };
+  if (!smtp) return { sent: 0 };
 
   const academyTypes = normalizeEmailNotifyTypes(academy.emailNotifyTypes);
   const eligible = notifications.filter((n) =>
@@ -430,7 +578,7 @@ export const sendNotificationEmails = async ({
   const [users, settingDocs, contextByRowId] = await Promise.all([
     User(academyId)
       .find({ _id: { $in: userObjectIds } })
-      .select("email snsId schools userId")
+      .select("email snsId schools userId isActive")
       .lean(),
     NotificationSetting(academyId)
       .find({ user: { $in: userObjectIds } })
@@ -456,11 +604,13 @@ export const sendNotificationEmails = async ({
       settingsByUserObjectId[userKey] ||
       settingsByUserId[notification.userId] ||
       {};
+    // 비활성 계정(졸업·퇴직)에는 메일을 보내지 않는다.
+    if (!user || user.isActive === false) continue;
     const recipientEmail = resolveRecipientEmail(user);
     if (
       !shouldSendNotificationEmail({
         emailNotifyEnabled: true,
-        smtp: academy.emailSmtp,
+        smtp,
         emailEnabled: isUserEmailEnabled(settings),
         recipientEmail,
         notificationType: notification.notificationType,
@@ -496,7 +646,7 @@ export const sendNotificationEmails = async ({
         category: notification.category || "",
         context,
       });
-      await sendMail(academy.emailSmtp, {
+      await sendMail(smtp, {
         to: recipientEmail,
         ...built,
       });

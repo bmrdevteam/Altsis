@@ -3,7 +3,6 @@
  * @description 범용 Alter 대화 + 특화 Skill(강의계획서 초안·평가 초안 등)
  */
 
-import { Academy } from "../models/Academy.js";
 import {
   AiLibraryItem,
   Season,

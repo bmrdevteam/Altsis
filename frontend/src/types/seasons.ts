@@ -105,6 +105,8 @@ export type TSeasonRegistration = {
   subTeacherId?: string;
   subTeacherName?: string;
   group?: string;
+  /** 등록한 사용자 계정이 활성인지 (false = 졸업·퇴직으로 비활성화됨) */
+  userActive?: boolean;
 };
 
 export type TSeasonWithRegistrations = TSeason & {

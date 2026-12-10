@@ -11,6 +11,11 @@ import * as users from "@controllers/users.js";
 jest.mock("@models/School.js");
 import { School } from "@models/School.js";
 
+// ALT 한도 확인용 아카데미 조회 (플랜 미설정 = 한도 없음)
+jest.mock("@models/Academy.js", () => ({
+  Academy: { findOne: () => Promise.resolve({ academyId: "abc" }) },
+}));
+
 const reqUser = {
   academyId: "abc",
   academyName: "abc학교",

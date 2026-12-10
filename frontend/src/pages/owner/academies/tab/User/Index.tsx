@@ -27,7 +27,7 @@
  *
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 // hooks
 import { copyClipBoard } from "functions/functions";
@@ -44,6 +44,14 @@ import Basic from "./tab/Basic";
 import Add from "./popup/Add";
 
 import useAPIv2 from "hooks/useAPIv2";
+import UserActiveControls from "components/userActivation/UserActiveControls";
+import {
+  ACTIVE_STATUS_COLUMN,
+  applyActiveState,
+  filterUsersByActive,
+  TActiveFilter,
+  withActiveStatus,
+} from "components/userActivation/userActivation";
 
 type Props = {};
 
@@ -60,6 +68,9 @@ const User = (props: Props) => {
   /* popup activation */
   const [editPopupActive, setEditPopupActive] = useState(false);
   const [addPopupActive, setAddPopupActive] = useState(false);
+
+  const [activeFilter, setActiveFilter] = useState<TActiveFilter>("all");
+  const selectedRef = useRef<any[]>([]);
 
   const addUserList = (users: any[]) => {
     setDocumentList([...(documentList || []), ...users]);
@@ -111,12 +122,38 @@ const User = (props: Props) => {
         </Button>
       </div>
       <div style={{ marginTop: "12px" }}>
+        <UserActiveControls
+          academyId={academyId}
+          users={documentList || []}
+          filter={activeFilter}
+          onFilterChange={(next) => {
+            selectedRef.current = [];
+            setActiveFilter(next);
+          }}
+          getSelected={() => selectedRef.current}
+          onUpdated={(updatedIds, isActive) =>
+            setDocumentList((prev: any[]) =>
+              applyActiveState(prev || [], updatedIds, isActive)
+            )
+          }
+        />
         <Table
           type="object-array"
           control
           defaultPageBy={50}
-          data={documentList || []}
+          data={filterUsersByActive(documentList || [], activeFilter).map(
+            withActiveStatus
+          )}
+          onChange={(value: any[]) => {
+            selectedRef.current = value.filter((row) => row.tableRowChecked);
+          }}
           header={[
+            {
+              text: "",
+              key: "checkbox",
+              type: "checkbox",
+              width: "48px",
+            },
             {
               text: "🗗",
               key: "_id_copy",
@@ -163,6 +200,7 @@ const User = (props: Props) => {
               },
               width: "100px",
             },
+            ACTIVE_STATUS_COLUMN,
             {
               text: "자세히",
               key: "detail",
