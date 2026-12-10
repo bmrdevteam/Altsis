@@ -292,15 +292,44 @@ const hasSchoolSkillConfig = (school) =>
 /**
  * 새 활동 초안의 충실도 기준. 예시 형식이 "짧은 설명"·빈 content였던 탓에 모델이 제목만 있는
  * 빈 양식을 만들었다(2026-12-10 사용 테스트: 「풍선 추진 종이 로켓 실험」이 장문형 칸 셋뿐).
- * 학교 작성 지침이 있어도 빠지지 않게 프롬프트 본문에 둔다.
+ * 다만 설문·신청·퀴즈에 학습 목표·준비물을 억지로 넣지 않도록 활동 형태별로 기준을 나눈다.
+ * 교사가 말한 구성·항목·분량이 언제나 먼저다. 학교 작성 지침이 있어도 빠지지 않게 프롬프트 본문에 둔다.
  */
-export const ACTIVITY_FULLNESS_RULES = `## 충실도 기준 (새 활동)
-- 교사가 고치지 않고 바로 수업에 쓸 수 있는 완성본을 만드세요. 제목만 있는 빈 칸 양식은 실패입니다.
-- 첫 필드는 type "content" 안내로 두고 마크다운으로 채우세요: 학습 목표, 준비물, 활동 순서(번호 단계), 안전·유의 사항(실험·실습일 때), 제출 방법. 보통 400~1000자.
-- 응답 필드 라벨은 학생이 무엇을 써야 하는지 알 수 있는 구체적인 질문으로 쓰세요(예: "실험 전 예상" 대신 "풍선 크기를 바꾸면 로켓이 날아가는 거리는 어떻게 달라질까요? 그렇게 생각한 까닭도 쓰세요.").
-- 생각을 돕는 단서·예시나 표가 필요하면 docResponse 응답 템플릿(소제목·표·빈칸)이나 바로 앞 content 안내에 넣으세요. 측정·관찰 기록은 docResponse 표로 만드세요.
-- 탐구·실험 활동은 예상 → 관찰·측정 → 결과 설명 → 적용·성찰 흐름을 갖추세요. 응답 필드는 보통 4~8개.
-- 교사 요청에 없는 날짜·장소·수량 같은 사실은 지어내지 말고 "(선생님이 채움)"으로 두세요.`;
+const LEARNING_ACTIVITY_TYPES = new Set(["general", "assessment", "interactive"]);
+
+/** 요청 말로 활동 형태를 짐작한다. 모르면 null(일반 활동). */
+export const inferActivityFormType = (request) => {
+  const text = String(request || "");
+  if (/(설문|조사|만족도|의견\s*수렴)/.test(text)) return "survey";
+  if (/(신청|접수|참가\s*(자\s*)?모집|예약)/.test(text)) return "application";
+  if (/(체크리스트|점검표|확인\s*목록)/.test(text)) return "checklist";
+  if (/(평가|루브릭|수행\s*평가)/.test(text)) return "assessment";
+  if (/(퀴즈|쪽지\s*시험|문제\s*풀이|확인\s*문제)/.test(text)) return "quiz";
+  return null;
+};
+
+export const activityFullnessRules = (formType) => {
+  const common = [
+    "## 충실도 기준 (새 활동)",
+    "- 교사가 구성·항목·분량을 말했으면 그대로 따르세요. 아래 기준보다 먼저입니다.",
+    "- 교사가 고치지 않고 바로 쓸 수 있는 완성본을 만드세요. 제목만 있는 빈 칸 양식은 실패입니다.",
+    "- 항목 라벨은 응답자가 무엇을 써야 하는지 알 수 있게 구체적으로 쓰세요. 선택형은 실제로 고를 만한 보기를 넣으세요.",
+    '- 교사 요청에 없는 날짜·장소·수량 같은 사실은 지어내지 말고 "(선생님이 채움)"으로 두세요.',
+  ];
+  if (!LEARNING_ACTIVITY_TYPES.has(String(formType || "general"))) {
+    return [
+      ...common,
+      "- 설문·신청·퀴즈·체크리스트는 간결한 양식입니다. 학습 목표·준비물·활동 순서 같은 수업 안내는 넣지 마세요.",
+      "- 안내가 필요하면 description이나 짧은 content 한 칸(목적·대상·기한·유의 사항 중 해당하는 것)만 두고, 나머지는 목적에 필요한 항목만 만드세요.",
+    ].join("\n");
+  }
+  return [
+    ...common,
+    '- 수업 활동이면 첫 필드를 type "content" 안내로 두고, 활동에 해당하는 것만 골라 마크다운으로 채우세요: 학습 목표, 준비물, 활동 순서(번호 단계), 안전·유의 사항(실험·실습일 때), 제출 방법. 해당하지 않는 소제목은 빼세요.',
+    "- 생각을 돕는 단서·예시나 표가 필요하면 docResponse 응답 템플릿(소제목·표·빈칸)에 넣으세요. 측정·관찰 기록은 docResponse 표로 만드세요.",
+    "- 탐구·실험 활동은 예상 → 관찰·측정 → 결과 설명 → 적용·성찰 흐름을 갖추세요. 그 밖의 활동은 목적에 맞는 흐름으로, 응답 항목 수는 목적에 필요한 만큼만 두세요.",
+  ].join("\n");
+};
 
 const defaultSkillGuide = (skill) => {
   // chat: 상황형 기본 지침 없음 — 공통 안전·화면 맥락만 (alterCorePrompt)
@@ -4462,7 +4491,8 @@ export const executeActivityDraftSkill = async ({
   emit("step", { message: "활동 양식 작성 준비 중..." });
 
   const writeMode = context.writeMode === "refine" ? "refine" : "create";
-  const formTypeRaw = String(context.formType || "general").trim();
+  // 채팅에서 온 요청은 형태가 비어 있다. 요청 말로 짐작해 설문·신청에 수업 안내를 넣지 않게 한다.
+  const formTypeRaw = String(context.formType || inferActivityFormType(message) || "general").trim();
   const formType = ACTIVITY_FORM_TYPES[formTypeRaw] ? formTypeRaw : "general";
   const formTypeLabel = ACTIVITY_FORM_TYPES[formType];
   const boardName = String(context.boardName || context.label || "").trim();
@@ -4606,7 +4636,7 @@ ${kstNow} (오늘 — 「오늘부터」「이번 주」 등 상대 기간은 �
 ## 필드·설정 스키마
 ${fieldCatalog}
 
-${writeMode === "refine" ? "" : ACTIVITY_FULLNESS_RULES}
+${writeMode === "refine" ? "" : activityFullnessRules(formType)}
 
 ## 교사 요청
 ${userHint || "(없음)"}
@@ -4626,9 +4656,9 @@ ${currentSnapshot}
   "description": "활동 목적을 한두 문장으로",
   "fields": [
     {
-      "label": "활동 안내",
+      "label": "안내",
       "type": "content",
-      "content": "## 학습 목표\n- ...\n## 준비물\n- ...\n## 활동 순서\n1. ...\n## 안전·유의 사항\n- ...\n## 제출 방법\n- ..."
+      "content": "(활동 목적에 맞는 안내 마크다운. 필요 없으면 이 필드를 빼세요)"
     },
     {
       "label": "항목 라벨",
