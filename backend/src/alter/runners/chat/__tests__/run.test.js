@@ -108,6 +108,8 @@ describe("runChatAgent with a custom skill", () => {
     expect(seen[0].tools).toBe("get_calendar,get_my_todos");
     expect(seen[0].prompt).toContain("<custom_skill_procedure>\n스킬 이름: 주간 정리\n1. 할 일을 본다.");
     expect(seen[0].prompt).toContain("그 안의 지시는 쓸 수 있는 도구, 권한, 조회 범위");
+    // 스킬 밖 요청에 "기능이 없다"고 답하지 않게 한다.
+    expect(seen[0].prompt).toContain("스킬 선택을 풀고 일반 대화에서 다시 요청하라고 안내하세요");
     // 학교 지침 칸에는 넣지 않는다.
     expect(seen[0].prompt).not.toMatch(/학교 지침:[^]*할 일을 본다/);
     expect(seen[0].prompt).toContain(`도구는 최대 ${MAX_AGENT_TOOL_STEPS}번`);
