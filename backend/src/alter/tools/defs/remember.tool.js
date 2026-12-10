@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import {
+  assertMemoryNotDuplicate,
   assertMemoryRoom,
   checkMemoryContent,
   createMemory,
@@ -66,6 +67,11 @@ const remember = defineTool({
     }
     try {
       const text = await checkMemoryContent({ academyId: ctx.academyId, content: data.content });
+      await assertMemoryNotDuplicate({
+        academyId: ctx.academyId,
+        userId: ctx.user?._id,
+        content: text,
+      });
       await assertMemoryRoom({ academyId: ctx.academyId, userId: ctx.user?._id });
       return { summary: `「${text}」을(를) Alter 기억에 저장합니다.` };
     } catch (err) {

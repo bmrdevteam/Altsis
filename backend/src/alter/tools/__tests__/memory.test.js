@@ -11,6 +11,7 @@ import {
   deleteAllMemories,
   deleteMemory,
   listMemories,
+  looksLikeSecret,
   memoryPromptNote,
   MEMORY_LIMITS,
   updateMemory,
@@ -130,6 +131,73 @@ describe("기억 저장소", () => {
   });
 });
 
+describe("기억으로 남기지 않는 것", () => {
+  it("비밀번호·접근 키가 든 문장은 저장하지 않는다", async () => {
+    // 기억은 매 턴 프롬프트에 실려 AI 제공자에게 나간다.
+    for (const content of [
+      "내 비밀번호는 Teacher1! 이다",
+      "와이파이 비밀번호는 school2026",
+      "비번: qwer1234",
+      "password=hunter2",
+      "비밀번호 Abc123!",
+      'PWD = "letmein"',
+      "API 키는 sk-abcdefghijklmnopqrstuvwx",
+      "api key: abcd1234efgh",
+      "토큰은 altsis_mcp_demo.0123456789abcdef",
+      "구글 키 AIzaSyA1234567890abcdefghijklmn",
+      "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.abcdEFGH",
+    ]) {
+      await expect(createMemory({ academyId, user: me, content })).rejects.toMatchObject({
+        code: "INVALID_INPUT",
+        message: "비밀번호·API 키 같은 비밀 값은 기억으로 저장하지 않습니다.",
+      });
+    }
+    expect(await AlterMemory(academyId).countDocuments({})).toBe(0);
+  });
+
+  it("비밀 값이 없는 설명은 막지 않는다", () => {
+    for (const content of [
+      "비밀번호는 매달 바꾸라고 안내한다",
+      "비밀번호 변경 안내는 월요일에 한다",
+      "암호화는 학교 정책을 따른다",
+      "오늘은 비번이다",
+      "토큰은 설정에서 만든다",
+      "API 키 관리는 행정실 담당",
+      "양식은 https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcd/edit 를 쓴다",
+      "password policy 문서를 참고한다",
+      "secret santa 행사는 12월 20일",
+      "시험 범위는 1~3단원",
+    ]) {
+      expect([content, looksLikeSecret(content)]).toEqual([content, false]);
+    }
+  });
+
+  it("같은 내용을 두 번 저장하지 않는다", async () => {
+    const first = await createMemory({ academyId, user: me, content: "주간 보고는 금요일에 쓴다" });
+    for (const again of [
+      "주간 보고는 금요일에 쓴다",
+      "  주간  보고는 금요일에 쓴다. ",
+      "주간보고는 금요일에 쓴다!",
+    ]) {
+      await expect(createMemory({ academyId, user: me, content: again })).rejects.toMatchObject({
+        code: "MEMORY_DUPLICATE",
+        status: 409,
+      });
+    }
+    // 다른 사람은 같은 문장을 저장할 수 있다.
+    await createMemory({ academyId, user: other, content: "주간 보고는 금요일에 쓴다" });
+    const second = await createMemory({ academyId, user: me, content: "답은 짧게" });
+    // 고칠 때는 자기 자신과 같은 것은 괜찮고, 다른 기억과 같아지면 막는다.
+    await expect(
+      updateMemory({ academyId, userId: me._id, id: first._id, content: "주간 보고는 금요일에 쓴다." })
+    ).resolves.toMatchObject({ content: "주간 보고는 금요일에 쓴다." });
+    await expect(
+      updateMemory({ academyId, userId: me._id, id: second._id, content: "주간 보고는 금요일에 쓴다" })
+    ).rejects.toMatchObject({ code: "MEMORY_DUPLICATE" });
+    expect(await AlterMemory(academyId).countDocuments({ user: me._id })).toBe(2);
+  });
+});
+
 describe("프롬프트에 넣는 기억", () => {
   it("본인 것만, 선호를 먼저, 800자 안에서 넣는다", async () => {
     await createMemory({ academyId, user: me, content: "2학년 국어 담당", kind: "context" });
@@ -195,6 +263,21 @@ describe("remember 도구", () => {
     const out = await getTool("remember").handler(ctx, { content: "어제 상담 내용" });
     expect(out.confirmation).toBeUndefined();
     expect(out.error).toBe("INVALID_INPUT");
+  });
+
+  it("이미 있는 기억이나 비밀 값이면 카드를 만들지 않는다", async () => {
+    await createMemory({ academyId, user: me, content: "답은 짧게", kind: "preference" });
+    const again = await getTool("remember").handler(ctx, { content: "답은 짧게." });
+    expect(again.confirmation).toBeUndefined();
+    expect(again.error).toBe("MEMORY_DUPLICATE");
+    expect(again.summary).toBe("같은 내용의 기억이 이미 있습니다.");
+    const secret = await getTool("remember").handler(
+      { ...ctx, message: "내 비밀번호는 Teacher1! 이라고 기억해 줘" },
+      { content: "비밀번호는 Teacher1!" }
+    );
+    expect(secret.confirmation).toBeUndefined();
+    expect(secret.summary).toBe("비밀번호·API 키 같은 비밀 값은 기억으로 저장하지 않습니다.");
+    expect(await AlterMemory(academyId).countDocuments({})).toBe(1);
   });
 
   it("확인 뒤 저장은 confirmed 출처로 남는다", async () => {
