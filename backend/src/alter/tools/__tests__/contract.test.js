@@ -525,4 +525,14 @@ describe("alter tool contract", () => {
     expect(result.summary).toContain("21°C");
     expect(result.summary).toContain("출처를 확인하지 못한 내용");
   });
+
+  test("감사 화면의 도구 이름 표가 도구 정의의 label과 같다", () => {
+    const model = readFileSync(
+      join(process.cwd(), "../frontend/src/pages/owner/academies/tab/AlterAudit/alterAuditModel.ts"),
+      "utf8"
+    );
+    for (const tool of tools) {
+      expect(model).toContain(`  ${tool.name}: ${JSON.stringify(tool.label)},`);
+    }
+  });
 });
