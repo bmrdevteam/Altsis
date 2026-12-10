@@ -3,6 +3,7 @@
  * 읽기만 한다. 바꾸는 것은 change_setting(확인 카드)이다.
  */
 
+import crypto from "crypto";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
@@ -37,6 +38,7 @@ export default defineTool({
     }
     const rows = [];
     let candidates = null;
+    let pickRows = null;
     for (const setting of found) {
       const row = { id: setting.id, label: setting.label, value: setting.valueHint };
       const resolved = await resolveTarget(setting, ctx, args.target);
@@ -49,6 +51,7 @@ export default defineTool({
         }
       } else if (resolved.candidates) {
         candidates = resolved.candidates.map((c) => `${c.label} id ${c.id}`);
+        pickRows = resolved.candidates;
       } else if (resolved.error) {
         row.note = resolved.error;
       }
@@ -65,6 +68,22 @@ export default defineTool({
       }`,
       settings: rows,
       ...(candidates ? { candidates } : {}),
+      // 같은 이름의 활동이 여럿이면 모델에 맡기지 않고 선택지 카드를 바로 보인다(글로만 되묻던 문제).
+      // 답("보드/활동")이 다음 요청의 target으로 그대로 쓰인다.
+      ...(pickRows && pickRows.length >= 2
+        ? {
+            ask: {
+              id: crypto.randomBytes(8).toString("hex"),
+              question: "같은 이름의 활동이 여럿입니다. 어느 활동인가요?",
+              options: pickRows.slice(0, 6).map((c) => ({
+                label: c.pick,
+                description: `지금 ${c.state}`,
+              })),
+              multiple: false,
+              allowText: false,
+            },
+          }
+        : {}),
     };
   },
 });
