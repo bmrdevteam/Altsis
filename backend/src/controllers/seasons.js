@@ -24,6 +24,7 @@ import {
 } from "../messages/index.js";
 import { validate } from "../utils/validate.js";
 import { applySeasonPermission } from "../services/seasonPermissions.js";
+import { setSeasonActivated, setSeasonPeriod } from "../services/seasonLifecycle.js";
 import {
   SeasonService,
   addSeasonPermissionException,
@@ -574,32 +575,11 @@ export const find = async (req, res) => {
  */
 export const activate = async (req, res) => {
   try {
-    /* activate season */
     const season = await Season(req.user.academyId).findById(req.params._id);
     if (!season) {
       return res.status(404).send({ message: __NOT_FOUND("season") });
     }
-
-    if (!season.isActivated) {
-      season.isActivated = true;
-      if (!season.isActivatedFirst) {
-        season.isActivatedFirst = true;
-        await season.save();
-        /* activate registrations */
-        await Registration(req.user.academyId).updateMany(
-          { season: season._id },
-          { isActivated: true, formEvaluation: season.formEvaluation }
-        );
-      } else {
-        await season.save();
-        /* activate registrations */
-        await Registration(req.user.academyId).updateMany(
-          { season: season._id },
-          { isActivated: true }
-        );
-      }
-    }
-
+    await setSeasonActivated(req.user.academyId, season, true);
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
@@ -628,21 +608,9 @@ export const activate = async (req, res) => {
  */
 export const inactivate = async (req, res) => {
   try {
-    /* activate season */
-    const season = await Season(req.user.academyId).findByIdAndUpdate(
-      req.params._id,
-      { isActivated: false },
-      { new: true }
-    );
-    if (!season)
-      return res.status(404).send({ message: __NOT_FOUND("season") });
-
-    /* activate registrations */
-    await Registration(req.user.academyId).updateMany(
-      { season: season._id },
-      { isActivated: false }
-    );
-
+    const season = await Season(req.user.academyId).findById(req.params._id);
+    if (!season) return res.status(404).send({ message: __NOT_FOUND("season") });
+    await setSeasonActivated(req.user.academyId, season, false);
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
@@ -680,25 +648,12 @@ export const updatePeriod = async (req, res) => {
       return res.status(400).send({ message: FIELD_INVALID("end") });
     }
 
-    const season = await Season(req.user.academyId).findByIdAndUpdate(
-      req.params._id,
-      {
-        ["period"]: {
-          start: req.body.start,
-          end: req.body.end,
-        },
-      },
-      { new: true }
-    );
+    const season = await Season(req.user.academyId).findById(req.params._id);
     if (!season) {
       return res.status(404).send({ message: __NOT_FOUND("season") });
     }
-
-    // registration 일괄 수정
-    await Registration(req.user.academyId).updateMany(
-      { season: season._id },
-      { period: season.period }
-    );
+    // 화면은 시작·끝을 함께 보낸다. 보내지 않은 쪽은 비운다(이전 동작과 같다).
+    await setSeasonPeriod(req.user.academyId, season, { start: req.body.start, end: req.body.end });
 
     return res.status(200).send({ season });
   } catch (err) {

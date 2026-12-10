@@ -15,7 +15,7 @@ export default defineTool({
   name: "find_settings",
   label: "설정 찾기",
   description:
-    "요청 말로 Alter가 바꿀 수 있는 설정(일정 표시, 활동 공개·마감·응답, 학기 권한 등)을 찾고 지금 값을 보여 줍니다. 활동 설정은 target에 활동 이름을 넣습니다.",
+    "요청 말로 Alter가 바꿀 수 있는 설정(일정 표시, 활동 공개·마감·응답, 학기 권한·기간·활성화, 학교 기능·보드·알림 등)을 찾고 지금 값을 보여 줍니다. 활동 설정은 target에 활동 이름을 넣습니다.",
   input: z
     .object({
       query: z.string().trim().min(1).max(200),
