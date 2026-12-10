@@ -20,6 +20,7 @@ import {
 } from "./alterUi/activeConversation";
 import { confirmationCardState } from "./alterUi/confirmationCard";
 import AskCard from "./alterUi/AskCard";
+import GeneratedImageCard from "./alterUi/GeneratedImageCard";
 import { askCardOf, TAlterAskCard } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
@@ -269,6 +270,20 @@ type Props = {
   onClose: () => void;
 };
 
+/** 기록에 넣을 초안 본문. 문서는 본문, 활동은 설명을 제목과 함께 준다. */
+const draftBodyForHistory = (draft: unknown): string => {
+  if (!draft || typeof draft !== "object") return "";
+  const d = draft as { kind?: string; title?: string; content?: unknown; description?: unknown };
+  const body =
+    d.kind === "document" && typeof d.content === "string"
+      ? d.content
+      : d.kind === "activity" && typeof d.description === "string"
+        ? d.description
+        : "";
+  if (!body.trim()) return "";
+  return `[작성한 ${d.kind === "activity" ? "활동" : "문서"}「${String(d.title || "").trim()}」]\n${body.trim()}`;
+};
+
 /** 요청 Skill에 맞게 history를 줄여 문맥 오염을 막는다 */
 const buildHistoryForSkill = (
   msgs: ChatMessage[],
@@ -305,6 +320,12 @@ const buildHistoryForSkill = (
         content = brief
           ? `[이전 ${label} 결과] ${brief}`
           : `[이전 ${label} 결과]`;
+      }
+      // 에이전트가 만든 문서·활동 초안은 본문까지 기록에 넣는다. "위 내용을 그림으로" 같은 다음 요청이
+      // 짧은 요약 한 줄만 보고 엉뚱한 결과를 내지 않게 한다.
+      if (m.role === "assistant" && skill !== "chat") {
+        const body = draftBodyForHistory(m.draft);
+        if (body) content = `${content}\n\n${clip(body, 2500)}`.trim();
       }
       return { role: m.role, content, skill: msgSkill };
     });
@@ -4059,15 +4080,11 @@ const AlterPanel = ({ onClose }: Props) => {
               ? renderAttachmentBlock(msg.attachments)
               : null}
             {msg.role === "assistant" && msg.images?.length
-              ? renderAttachmentBlock(
-                  msg.images
-                    .filter((image) => image?.url)
-                    .map((image) => ({
-                      kind: "image" as const,
-                      name: image.alt || "생성된 이미지",
-                      previewUrl: image.url,
-                    }))
-                )
+              ? msg.images
+                  .filter((image) => image?.url)
+                  .map((image) => (
+                    <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || "생성된 이미지"} />
+                  ))
               : null}
             {msg.role === "assistant" &&
             !msg.images?.length &&
