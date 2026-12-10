@@ -22,6 +22,7 @@ import {
 import { confirmationCardState } from "./alterUi/confirmationCard";
 import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
+import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
 import { askCardOf, TAlterAskCard } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
@@ -1187,7 +1188,15 @@ const AlterPanel = ({ onClose }: Props) => {
     }
     const chatSnapshot =
       pageContext?.getChatSnapshot?.({ dataExpand }) || null;
+    const grading =
+      pageContext?.pageType === "assessment-grade"
+        ? gradingContextForAgent(
+            pageContext.getAssessmentGradeContext?.(),
+            pageContext.getAssessmentGradeRows?.()
+          )
+        : null;
     return {
+      ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
       pageType: pageContext?.pageType || "general",
       label: pageContext?.label || "",
       subject: pageContext?.subject || [],
