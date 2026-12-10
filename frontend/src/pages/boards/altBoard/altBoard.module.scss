@@ -59,6 +59,17 @@
   margin-left: auto;
 }
 
+/* 활동 만들기 단추 + 메뉴(새로 만들기 / 파일로 만들기) */
+.formCreateMenuWrap {
+  position: relative;
+  display: flex;
+
+  .formActionMenu {
+    top: calc(100% + 4px);
+    min-width: 180px;
+  }
+}
+
 /* Elements shown only in the modern style (beta); hidden elsewhere */
 .modernOnly {
   display: none;
