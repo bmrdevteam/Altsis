@@ -16,6 +16,7 @@ import { AlterMemory } from "../models/AlterMemory.js";
 import { AlterCustomSkill } from "../models/AlterCustomSkill.js";
 import { AlterAccessToken } from "../models/AlterAccessToken.js";
 import { AlterConnection } from "../models/AlterConnection.js";
+import { AlterMcpServer } from "../models/AlterMcpServer.js";
 import { AltForm } from "../models/AltForm.js";
 import { AltFormDupCounter } from "../models/AltFormDupCounter.js";
 import { AltFormFavorite } from "../models/AltFormFavorite.js";
@@ -62,6 +63,7 @@ export {
   AlterCustomSkill,
   AlterAccessToken,
   AlterConnection,
+  AlterMcpServer,
   AlterSchedule,
   AltForm,
   AltFormDupCounter,

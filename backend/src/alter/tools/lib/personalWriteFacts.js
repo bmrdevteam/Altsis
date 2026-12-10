@@ -7,7 +7,7 @@
 
 import mongoose from "mongoose";
 import { conn } from "../../../_database/mongodb/index.js";
-import { AlterCustomSkill, AlterMemory, Archive, CalendarEvent, ChatMessage, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
+import { AlterCustomSkill, AlterMcpServer, AlterMemory, Archive, CalendarEvent, ChatMessage, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
 import { resetStudentNameCache } from "../../../services/alterMemories.js";
 
 export const countPersonalWrites = async ({ academyId, userId } = {}) => {
@@ -47,8 +47,30 @@ export const seedScenarioFacts = async ({
   records = null,
   customSkill = null,
   personalEvents = [],
+  externalMcp = [],
 } = {}) => {
   if (!academyId || !conn[academyId]) return {};
+  // 소유자가 허용한 외부 MCP 서버(도구는 모두 허용). 주소는 연결되지 않는 곳이라 호출은 실패로 돌아온다.
+  for (const server of externalMcp) {
+    await AlterMcpServer(academyId).updateOne(
+      { name: String(server.name) },
+      {
+        $set: {
+          url: String(server.url || "https://mcp.invalid/mcp"),
+          enabled: true,
+          tools: (server.tools || []).map((tool) => ({
+            name: String(tool.name),
+            title: String(tool.title || ""),
+            description: String(tool.description || ""),
+            readOnlyHint: true,
+            allowed: true,
+            inputSchema: { type: "object", properties: Object.fromEntries((tool.params || []).map((key) => [key, { type: "string" }])) },
+          })),
+        },
+      },
+      { upsert: true }
+    );
+  }
   const someone = new mongoose.Types.ObjectId();
   if (memories.length) {
     await AlterMemory(academyId).insertMany(

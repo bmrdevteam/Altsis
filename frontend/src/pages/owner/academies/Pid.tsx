@@ -173,6 +173,7 @@ const Academy = (props: Props) => {
                     setAcademyData={setAcademyData}
                     showModuleToggle={false}
                     showKeyEditor={false}
+                    showExternalMcp
                   />
                 ),
                 "Alter 감사": (
