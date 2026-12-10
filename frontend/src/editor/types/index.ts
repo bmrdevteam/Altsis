@@ -21,7 +21,8 @@ export type CellType =
   | "timeRange"
   | "checkbox"
   | "input"
-  | "select";
+  | "select"
+  | "file";
 
 // Form types
 export type FormType = "timetable" | "syllabus" | "print" | "other";
@@ -95,6 +96,10 @@ export interface CellData extends StyleProps {
   options?: SelectOption[];
   // data
   dataText?: DataTextElement[];
+  // file: "any" = 모든 파일, "image" = 이미지만
+  fileAccept?: "any" | "image";
+  // file: 셀 하나에 첨부할 수 있는 최대 개수 (기본 5)
+  maxFiles?: number;
 }
 
 // =====================================================

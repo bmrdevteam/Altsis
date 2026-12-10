@@ -4,6 +4,7 @@ import useEditorStore from "../../store/useEditorStore";
 import { CellRange, TableBlockData } from "../../types";
 import CheckBoxCell from "./CheckBoxCell";
 import DataCell from "./DataCell";
+import FileCell from "./FileCell";
 import InputCell from "./InputCell";
 import ParagraphCell from "./ParagraphCell";
 import SelectCell from "./SelectCell";
@@ -128,6 +129,8 @@ const TableBlock = (props: Props) => {
         return <SelectCell {...cellProps} />;
       case "checkbox":
         return <CheckBoxCell {...cellProps} />;
+      case "file":
+        return <FileCell {...cellProps} />;
       default:
         return <ParagraphCell {...cellProps} />;
     }
