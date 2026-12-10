@@ -295,6 +295,7 @@ describe("skill gate", () => {
       const { names, system } = await offered({ alterStudentModeEnabled: true });
       expect(names.sort()).toEqual(
         [
+          "ask_user",
           "create_calendar_event",
           "create_reminder",
           "delete_my_calendar_event",

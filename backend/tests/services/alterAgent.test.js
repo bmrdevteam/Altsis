@@ -713,9 +713,9 @@ describe("course todo eval labels", () => {
     // 화면 데이터 읽기, 학생별 수업 평가, use_skill 되묻기 규칙이 4356, 7145로 올렸다.
     // 일반 문서 작성 도구(write_document)와 양식은 분명히 요청할 때만 쓰라는 안내가 4607, 7491로 올렸다.
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(4700);
-    expect(schema.length).toBeLessThan(7600);
-    expect(native.length + schema.length).toBeLessThan(12250);
+    expect(native.length).toBeLessThan(4800);
+    expect(schema.length).toBeLessThan(8100);
+    expect(native.length + schema.length).toBeLessThan(12800);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {
