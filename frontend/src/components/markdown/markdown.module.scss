@@ -1254,6 +1254,12 @@
 }
 
 .tiptapReadonly {
+  // 읽기 전용 뷰어(제출본·결재 문서 등)도 편집 면과 같이 흰 바탕으로 고정해
+  // 작성할 때 본 모습 그대로 보이게 한다.
+  @include paper.paper-surface-light;
+  background-color: var(--background-color);
+  color: var(--accent-1);
+
   :global(.ProseMirror) {
     min-height: 0;
     caret-color: transparent;
