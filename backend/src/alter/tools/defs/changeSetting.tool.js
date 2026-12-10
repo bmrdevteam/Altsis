@@ -24,7 +24,7 @@ const plan = async (ctx, data) => {
       error: "INVALID_INPUT",
       summary: `같은 이름의 활동이 여럿입니다: ${resolved.candidates
         .map((c) => `${c.label} id ${c.id}`)
-        .join(", ")}. 어느 것인지 정해 target에 id를 넣어 다시 요청하세요.`,
+        .join(", ")}. ask_user 선택지로 이 후보(보드 이름 포함)를 보여 주고 고르게 한 뒤 target에 id를 넣어 다시 요청하세요.`,
     };
   }
   if (!resolved.target) return { error: "FORBIDDEN", summary: resolved.error || "바꿀 수 없습니다." };
