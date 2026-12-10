@@ -39,6 +39,23 @@ describe("쓰기 도구의 실제 저장", () => {
     expect(saved.description).toBe("3층");
   });
 
+  it("같은 시각·같은 이름의 본인 일정이 있으면 카드에 알리고, 다른 시각이나 남의 일정은 알리지 않는다", async () => {
+    const add = getTool("create_calendar_event");
+    const args = { title: "교과 협의회", date: "2099-06-01", startTime: "10:00" };
+    expect((await add.propose(ctx, args)).summary).not.toContain("이미 있습니다");
+    await add.commit(ctx, args);
+    expect((await add.propose(ctx, args)).summary).toContain("같은 시각에 같은 이름의 개인 일정이 이미 있습니다");
+    expect((await add.propose(ctx, { ...args, title: " 교과  협의회 " })).summary).toContain("이미 있습니다");
+    expect((await add.propose(ctx, { ...args, startTime: "11:00" })).summary).not.toContain("이미 있습니다");
+    const other = { ...ctx, user: { ...user, _id: new mongoose.Types.ObjectId() } };
+    expect((await add.propose(other, args)).summary).not.toContain("이미 있습니다");
+    await add.commit(ctx, { title: "개교기념 행사", date: "2099-06-02" });
+    expect((await add.propose(ctx, { title: "개교기념 행사", date: "2099-06-02" })).summary).toContain("이미 있습니다");
+    const broken = { ...ctx, listPersonalEvents: async () => { throw new Error("down"); } };
+    expect((await add.propose(broken, args)).summary).not.toContain("이미 있습니다");
+    await CalendarEvent(EVAL_ACADEMY).deleteMany({ title: { $in: ["교과 협의회", "개교기념 행사"] } });
+  });
+
   it("시각이 없는 일정은 캘린더 화면처럼 그 날짜의 UTC 자정에 종일로 저장한다", async () => {
     await getTool("create_calendar_event").commit(ctx, { title: "체험학습", date: "2099-05-01" });
     const saved = await CalendarEvent(EVAL_ACADEMY).findOne({ title: "체험학습" }).lean();

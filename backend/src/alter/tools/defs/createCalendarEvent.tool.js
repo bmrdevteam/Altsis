@@ -7,6 +7,8 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { createPersonalCalendarEvent } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
+import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
+import { logger } from "../../../log/logger.js";
 import { allDayDate, allDayLabel, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
 
 const input = z
@@ -41,6 +43,29 @@ const plan = ({ title, date, startTime, endTime, memo }) => {
   };
 };
 
+const sameTitle = (a, b) => String(a || "").replace(/\s+/g, " ").trim() === String(b || "").replace(/\s+/g, " ").trim();
+
+/** 같은 시각에 같은 이름의 본인 일정이 이미 있으면 카드에 알린다. 못 읽으면 알리지 않는다. */
+export const DUPLICATE_NOTE = " 같은 시각에 같은 이름의 개인 일정이 이미 있습니다. 한 번 더 넣으려면 카드를 누르세요.";
+
+const hasSameEvent = async (ctx, next) => {
+  if (!ctx?.academyId || !ctx?.user?._id) return false;
+  try {
+    const load = ctx.listPersonalEvents || listPersonalCalendarEvents;
+    const events = await load(ctx.academyId, ctx.user._id, next.start, next.end);
+    return (events || []).some(
+      (event) =>
+        sameTitle(event.title, next.title) &&
+        (next.isAllDay
+          ? event.isAllDay === true
+          : event.isAllDay !== true && new Date(event.start).getTime() === next.start.getTime())
+    );
+  } catch (err) {
+    logger.error(`alter create_calendar_event duplicate check: ${err.message}`);
+    return false;
+  }
+};
+
 const createCalendarEvent = defineTool({
   name: "create_calendar_event",
   label: "개인 일정 추가",
@@ -66,10 +91,11 @@ const createCalendarEvent = defineTool({
     "두 도구는 확인 카드만 만듭니다. 저장했다고 말하지 말고 카드를 누르면 저장된다고 하세요. 학교 일정과 남의 일정·알림은 못 만듭니다.",
   ],
   include: () => true,
-  async propose(_ctx, data) {
+  async propose(ctx, data) {
     const next = plan(data);
     if (next.error) return next;
-    return { summary: `개인 일정 「${next.title}」 (${next.label})을 추가합니다.${memoNote(data.memo)}` };
+    const duplicate = (await hasSameEvent(ctx, next)) ? DUPLICATE_NOTE : "";
+    return { summary: `개인 일정 「${next.title}」 (${next.label})을 추가합니다.${memoNote(data.memo)}${duplicate}` };
   },
   async commit(ctx, data) {
     const next = plan(data);
