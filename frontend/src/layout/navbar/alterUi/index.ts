@@ -62,3 +62,21 @@ export type {
   TAlterSyllabusDraftResult,
   TGuidelineItem,
 } from "./types";
+export { SKILL_LABEL, hasPrepResult, isDraftPrepSkill } from "./draftUi";
+export { buildHistoryForSkill } from "./historyForSkill";
+export type { HistoryMessageLike } from "./historyForSkill";
+export {
+  SETUP_CARD_TITLE,
+  buildSetupPayload,
+  canStartPrep,
+  composerAction,
+  resolveServerSetup,
+  setupCardIntro,
+  startBlockReason,
+} from "./setupCard";
+export type { ComposerAction, SetupSnapshot, TAlterSetup } from "./setupCard";
+export { ALTER_STAR_ANSWER_MS, alterStarState } from "./starState";
+export type { AlterStarState } from "./starState";
+export { default as AlterCard } from "./AlterCard";
+export { default as SkillSetupCard } from "./SkillSetupCard";
+export { default as StepTimelineCard } from "./StepTimelineCard";

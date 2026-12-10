@@ -1,0 +1,147 @@
+import { TAlterSkillId } from "contexts/alterContext";
+import { buildHistoryForSkill, type HistoryMessageLike } from "./historyForSkill";
+import type { TAlterSetup } from "./setupCard";
+
+/** 옮기기 전 AlterPanel의 구현을 그대로 둔 비교 기준 */
+const LEGACY_SKILL_LABEL: Record<TAlterSkillId, string> = {
+  chat: "챗봇",
+  "syllabus-draft": "수업",
+  "evaluation-draft": "평가",
+  "archive-draft": "기록",
+  "document-draft": "문서",
+  "document-review": "문서 점검",
+  "form-response-draft": "응답",
+  "activity-draft": "활동",
+  "form-draft": "양식",
+  "assessment-grade": "채점",
+  search: "검색",
+};
+const legacyIsDraftPrepSkill = (skill: TAlterSkillId) =>
+  skill === "syllabus-draft" ||
+  skill === "evaluation-draft" ||
+  skill === "archive-draft" ||
+  skill === "document-draft" ||
+  skill === "document-review" ||
+  skill === "form-response-draft" ||
+  skill === "activity-draft" ||
+  skill === "form-draft" ||
+  skill === "assessment-grade";
+const legacyBuildHistoryForSkill = (
+  msgs: HistoryMessageLike[],
+  skill: TAlterSkillId
+): Array<{ role: string; content: string }> => {
+  const clip = (s: string, max: number) =>
+    s.length <= max ? s : `${s.slice(0, Math.max(0, max - 1))}…`;
+  const rows = msgs
+    .filter((m) => m.role === "user" || m.role === "assistant")
+    .map((m) => {
+      let content =
+        m.content ||
+        (m.attachments?.length
+          ? m.attachments.map((a) => `[첨부: ${a.name}]`).join(" ")
+          : "");
+      const msgSkill = (m.skill || "chat") as TAlterSkillId;
+      if (
+        skill === "chat" &&
+        m.role === "assistant" &&
+        (m.draft ||
+          m.review ||
+          (msgSkill !== "chat" && legacyIsDraftPrepSkill(msgSkill)))
+      ) {
+        const label = LEGACY_SKILL_LABEL[msgSkill] || msgSkill;
+        const brief = content ? clip(content, 200) : "";
+        content = brief ? `[이전 ${label} 결과] ${brief}` : `[이전 ${label} 결과]`;
+      }
+      return { role: m.role, content, skill: msgSkill };
+    });
+  if (skill === "chat") {
+    return rows.slice(-12).map(({ role, content }) => ({ role, content }));
+  }
+  const filtered = rows.filter(
+    (m) => m.skill === skill || m.skill === "chat" || !m.skill
+  );
+  return filtered.slice(-8).map(({ role, content }) => ({ role, content }));
+};
+
+const SETUP: TAlterSetup = {
+  skill: "evaluation-draft",
+  prepKind: "evaluation",
+  title: "평가 초안 설정제목",
+  parts: ["항목 3", "학생 8 설정조각"],
+  options: [{ key: "scope", label: "범위", value: "전체 설정값" }],
+  guidelineIds: [],
+};
+
+type Msg = HistoryMessageLike & { setup?: TAlterSetup | null };
+
+const conversation: Msg[] = [];
+const skills = [
+  "chat",
+  "evaluation-draft",
+  "search",
+  "document-review",
+  "archive-draft",
+  undefined,
+];
+for (let i = 0; i < 30; i += 1) {
+  const skill = skills[i % skills.length];
+  conversation.push({
+    role: "user",
+    content: i % 7 === 0 ? "" : `질문 ${i}`,
+    skill,
+    attachments: i % 7 === 0 ? [{ name: `파일${i}.pdf` }] : undefined,
+    setup: skill === "evaluation-draft" ? SETUP : null,
+  });
+  conversation.push({
+    role: "assistant",
+    content: `답변 ${i} ${"긴 내용 ".repeat(i % 5 === 0 ? 60 : 1)}`,
+    skill,
+    draft: i % 4 === 0 ? ({ kind: "evaluation" } as never) : null,
+    review: i % 9 === 0 ? ({ items: [] } as never) : null,
+  });
+}
+
+const ALL_SKILLS = Object.keys(LEGACY_SKILL_LABEL) as TAlterSkillId[];
+
+describe("buildHistoryForSkill (AlterPanel에서 옮김)", () => {
+  it.each(ALL_SKILLS)("%s: 옮기기 전과 결과가 같다", (skill) => {
+    expect(buildHistoryForSkill(conversation, skill)).toEqual(
+      legacyBuildHistoryForSkill(conversation, skill)
+    );
+  });
+
+  it("chat은 최근 12개, draft는 최근 8개", () => {
+    expect(buildHistoryForSkill(conversation, "chat")).toHaveLength(12);
+    expect(buildHistoryForSkill(conversation, "evaluation-draft")).toHaveLength(
+      8
+    );
+  });
+
+  it("이전 결과는 요약 줄로 줄인다", () => {
+    const rows = buildHistoryForSkill(
+      [
+        { role: "user", content: "평가 초안", skill: "evaluation-draft" },
+        {
+          role: "assistant",
+          content: "가".repeat(300),
+          skill: "evaluation-draft",
+        },
+      ],
+      "chat"
+    );
+    expect(rows[1].content.startsWith("[이전 평가 결과] ")).toBe(true);
+    expect(rows[1].content.length).toBe("[이전 평가 결과] ".length + 200);
+  });
+
+  it.each(ALL_SKILLS)(
+    "%s: setup이 있어도 설정 문구가 들어가지 않고 키는 role·content뿐이다",
+    (skill) => {
+      const rows = buildHistoryForSkill(conversation, skill);
+      const json = JSON.stringify(rows);
+      expect(json).not.toMatch(/설정제목|설정조각|설정값/);
+      rows.forEach((row) =>
+        expect(Object.keys(row).sort()).toEqual(["content", "role"])
+      );
+    }
+  );
+});

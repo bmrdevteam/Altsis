@@ -233,6 +233,8 @@ describe("alterModeLabel / prep summary", () => {
     expect(adminFormTypeLabel("timetable")).toBe("시간표");
     expect(adminFormTypeLabel("syllabus")).toBe("강의계획서");
     expect(adminFormTypeLabel("print")).toBe("출력");
+    expect(adminFormTypeLabel("other")).toBe("기타 양식");
+    expect(adminFormTypeLabel(undefined)).toBe("");
   });
 
   test("canActivateRefinePrompt and fullscreenToggleLabel", () => {

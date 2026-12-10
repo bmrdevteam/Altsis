@@ -15,6 +15,7 @@ import {
   appendAlterTurnOrStartNew,
   setAlterConversationStatus,
 } from "../services/alterConversations.js";
+import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 
 /**
  * Alter 범용 턴 (Skill 라우팅)
@@ -34,6 +35,7 @@ export const runAlter = async (req, res) => {
     conversationId: rawConversationId,
     persist = true,
     customSkillId: rawCustomSkillId,
+    setup: rawSetup = null,
   } = req.body || {};
 
   const { skill, chipSkill, customSkillId, runAs } = resolveTurnSkill({
@@ -55,6 +57,14 @@ export const runAlter = async (req, res) => {
     skill === SKILL_IDS.ASSESSMENT_GRADE ||
     skill === SKILL_IDS.SEARCH ||
     runAs === SKILL_IDS.AGENT;
+
+  // 설정 카드 요약: 잘못된 값은 null로 버리고 실행은 계속한다 (기록용이라 실패해도 실행을 막지 않음)
+  let setup = null;
+  try {
+    setup = normalizeAlterSetup(rawSetup, { skill });
+  } catch (setupErr) {
+    logger.warn(`alter setup dropped: normalize failed: ${toLogValue(setupErr?.message)}`);
+  }
 
   if (wantsSse) {
     res.setHeader("Content-Type", "text/event-stream");
@@ -109,6 +119,7 @@ export const runAlter = async (req, res) => {
           contextLabel: context.classTitle || context.label,
           syllabusId: context.syllabusId,
           attachments: storedAttachments,
+          setup,
           markWorking: true,
         });
         conversationId = String(started.conversation._id);
@@ -194,6 +205,7 @@ export const runAlter = async (req, res) => {
           contextLabel: context.classTitle || context.label,
           syllabusId: context.syllabusId,
           attachments: req._alterUserMessageSaved ? undefined : storedAttachments,
+          setup: req._alterUserMessageSaved ? null : setup,
           tokenUsage: result.tokenUsage,
           review: result.review || null,
           draft: result.draft || null,
@@ -232,6 +244,7 @@ export const runAlter = async (req, res) => {
         confirmation: result.confirmation || null,
         customSkill: result.customSkill || null,
         conversationId: savedConversationId,
+        setup,
         ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}),
       });
       return res.end();
@@ -251,6 +264,7 @@ export const runAlter = async (req, res) => {
       confirmation: result.confirmation || null,
       customSkill: result.customSkill || null,
       conversationId: savedConversationId,
+      setup,
     });
   } catch (err) {
     logger.error(err.message);

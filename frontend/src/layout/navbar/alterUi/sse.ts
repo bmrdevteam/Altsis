@@ -8,6 +8,8 @@ export type AlterSseDone = {
   conversationId?: string | null;
   links?: any[];
   images?: { url: string; alt?: string }[];
+  /** 서버가 정리한 설정 카드 요약. 이전 서버는 필드가 없다(undefined) → 화면 값 유지 */
+  setup?: any;
   scheduleProposal?: any;
   confirmation?: {
     id: string;
@@ -120,6 +122,7 @@ const parseBlock = (block: string): ParsedSse | null => {
           scheduleProposal: data.scheduleProposal || null,
           confirmation: data.confirmation || null,
           customSkill: data.customSkill || null,
+          setup: data.setup,
         },
       };
     }

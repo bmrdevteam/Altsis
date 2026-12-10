@@ -1,5 +1,6 @@
 import {
   ClipboardEvent,
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -47,6 +48,7 @@ import {
   ChatMessageBubble,
   ChatInputBar,
   chatUiStyle,
+  chatAssistantScopeClass,
 } from "./chatUi";
 import {
   AlterAssistantBody,
@@ -78,12 +80,30 @@ import {
   adminFormTypeLabel,
   useAlterGuidelineLibrary,
   AlterGuideLinks,
+  SKILL_LABEL,
+  isDraftPrepSkill,
+  hasPrepResult,
+  buildHistoryForSkill,
+  SETUP_CARD_TITLE,
+  buildSetupPayload,
+  canStartPrep,
+  composerAction,
+  resolveServerSetup,
+  setupCardIntro,
+  startBlockReason,
+  alterStarState,
+  ALTER_STAR_ANSWER_MS,
+  SkillSetupCard,
+  StepTimelineCard,
+  type SetupSnapshot,
+  type TAlterSetup,
   type TAlterGuideLink,
   type TAlterDraftResult,
   type TAlterDocumentReviewResult,
 } from "./alterUi";
 import type { TSearchSeasonScope } from "./alterUi/types";
 import { ALTER_CHAT_SNAPSHOT_PROFILES } from "utils/alterChatSnapshot";
+import AlterStarIcon from "./AlterStarIcon";
 import style from "./Alter.module.scss";
 import {
   customSkillLabel,
@@ -162,36 +182,9 @@ type ChatMessage = {
   createdAt?: string;
   /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
   attachments?: TAlterAttachment[];
+  /** 설정 카드로 시작한 요청이면 그 설정 요약 (user 메시지에만, 서버 저장) */
+  setup?: TAlterSetup | null;
 };
-
-const SKILL_LABEL: Record<TAlterSkillId, string> = {
-  chat: "챗봇",
-  "syllabus-draft": "수업",
-  "evaluation-draft": "평가",
-  "archive-draft": "기록",
-  "document-draft": "문서",
-  "document-review": "문서 점검",
-  "form-response-draft": "응답",
-  "activity-draft": "활동",
-  "form-draft": "양식",
-  "assessment-grade": "채점",
-  search: "검색",
-  agent: "에이전트",
-  "class-review": "수업 점검",
-  "student-support": "학생 지원",
-  "admin-brief": "행정 정리",
-};
-
-const isDraftPrepSkill = (skill: TAlterSkillId) =>
-  skill === "syllabus-draft" ||
-  skill === "evaluation-draft" ||
-  skill === "archive-draft" ||
-  skill === "document-draft" ||
-  skill === "document-review" ||
-  skill === "form-response-draft" ||
-  skill === "activity-draft" ||
-  skill === "form-draft" ||
-  skill === "assessment-grade";
 
 const showsPrepDock = (skill: TAlterSkillId) =>
   isDraftPrepSkill(skill) || skill === "search";
@@ -239,48 +232,6 @@ const conversationListTitle = (c: {
 
 type Props = {
   onClose: () => void;
-};
-
-/** 요청 Skill에 맞게 history를 줄여 문맥 오염을 막는다 */
-const buildHistoryForSkill = (
-  msgs: ChatMessage[],
-  skill: TAlterSkillId
-): Array<{ role: string; content: string }> => {
-  const clip = (s: string, max: number) =>
-    s.length <= max ? s : `${s.slice(0, Math.max(0, max - 1))}…`;
-
-  const rows = msgs
-    .filter((m) => m.role === "user" || m.role === "assistant")
-    .map((m) => {
-      let content =
-        m.content ||
-        (m.attachments?.length
-          ? m.attachments.map((a) => `[첨부: ${a.name}]`).join(" ")
-          : "");
-      const msgSkill = (m.skill || "chat") as TAlterSkillId;
-      if (
-        skill === "chat" &&
-        m.role === "assistant" &&
-        (m.draft || m.review || (msgSkill !== "chat" && isDraftPrepSkill(msgSkill)))
-      ) {
-        const label = SKILL_LABEL[msgSkill] || msgSkill;
-        const brief = content ? clip(content, 200) : "";
-        content = brief
-          ? `[이전 ${label} 결과] ${brief}`
-          : `[이전 ${label} 결과]`;
-      }
-      return { role: m.role, content, skill: msgSkill };
-    });
-
-  if (skill === "chat") {
-    return rows.slice(-20).map(({ role, content }) => ({ role, content }));
-  }
-
-  // draft/채점: 동일 skill + chat 위주, 짧게
-  const filtered = rows.filter(
-    (m) => m.skill === skill || m.skill === "chat" || !m.skill
-  );
-  return filtered.slice(-8).map(({ role, content }) => ({ role, content }));
 };
 
 const AlterPanel = ({ onClose }: Props) => {
@@ -332,6 +283,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const [isRefining, setIsRefining] = useState(false);
   const [composerFocusNonce, setComposerFocusNonce] = useState(0);
   const [steps, setSteps] = useState<string[]>([]);
+  /** 답변 직후 잠깐 별 로고를 「답변」 상태로 보여 준다 */
+  const [justAnswered, setJustAnswered] = useState(false);
   const [myUsage, setMyUsage] = useState<TMyAiUsage | null>(null);
   const [sourceAttachments, setSourceAttachments] = useState<
     TAlterAttachment[]
@@ -723,6 +676,15 @@ const AlterPanel = ({ onClose }: Props) => {
   useEffect(() => {
     setAlterWorking(isWorking);
   }, [isWorking, setAlterWorking]);
+
+  useEffect(() => {
+    if (!justAnswered) return;
+    const t = window.setTimeout(
+      () => setJustAnswered(false),
+      ALTER_STAR_ANSWER_MS
+    );
+    return () => window.clearTimeout(t);
+  }, [justAnswered]);
 
   useEffect(() => {
     if (!isOpen || !isFullscreen) return;
@@ -1341,6 +1303,7 @@ const AlterPanel = ({ onClose }: Props) => {
         scheduleProposal?: unknown;
         links?: TAlterGuideLink[];
         createdAt?: string;
+        setup?: TAlterSetup | null;
         attachments?: Array<{
           kind: "text" | "image";
           name?: string;
@@ -1387,6 +1350,8 @@ const AlterPanel = ({ onClose }: Props) => {
             ...scheduleProposalState(m.scheduleProposal),
             createdAt: m.createdAt,
             attachments: attachments.length > 0 ? attachments : undefined,
+            // 이전 메시지에는 필드가 없다 → null
+            setup: m.role === "user" ? m.setup || null : null,
           };
         })
       );
@@ -1946,11 +1911,27 @@ const AlterPanel = ({ onClose }: Props) => {
       (a) => !a.uploading && (a.kind === "text" ? !!a.text : !!a.key)
     );
 
+    // 설정 카드에서 시작했으면 카드는 작업 중에만 숨기고, 끝나면 접힌 채 다시 보인다
+    const fromSetupCard = showPrep && showsPrepDock(skill);
+    // 카드 결과 뒤의 질문(chat)은 선택한 스킬과 카드를 그대로 둔다
+    const followUpFromCard = showPrep && skill === "chat";
+    const setup = fromSetupCard
+      ? buildSetupPayload({
+          skill,
+          prepKind,
+          parts: prepSummaryParts,
+          snapshot: setupSnapshot,
+        })
+      : null;
+
     setIsWorking(true);
     setError("");
     setSteps([]);
-    setSelectedSkill(skill);
-    setShowPrep(false);
+    setJustAnswered(false);
+    if (!followUpFromCard) {
+      setSelectedSkill(skill);
+      setShowPrep(fromSetupCard);
+    }
     setShowHistory(false);
     setAttachMenuOpen(false);
 
@@ -1976,6 +1957,7 @@ const AlterPanel = ({ onClose }: Props) => {
           key,
         })
       ),
+      setup,
     };
     pendingAttachments.forEach((a) => {
       if (a.previewUrl) messagePreviewUrlsRef.current.push(a.previewUrl);
@@ -2017,6 +1999,16 @@ const AlterPanel = ({ onClose }: Props) => {
       }, inactivityTimeoutMs);
     };
 
+    /** 서버가 정리한 setup으로 요약 카드를 맞춘다 (응답에 없으면 화면 값 유지) */
+    const syncUserSetup = (response: { setup?: TAlterSetup | null }) => {
+      if (!setup) return;
+      const next = resolveServerSetup(response, setup);
+      if (next === setup) return;
+      setMessages((prev) =>
+        prev.map((m) => (m.id === userMsg.id ? { ...m, setup: next } : m))
+      );
+    };
+
     try {
       const response = await fetch(`${alterApiBase()}/alter`, {
         method: "POST",
@@ -2053,6 +2045,7 @@ const AlterPanel = ({ onClose }: Props) => {
           conversationId,
           persist: true,
           ...customSkillRequestFields(skill, pickedCustomSkill),
+          ...(setup ? { setup } : {}),
         }),
       });
 
@@ -2069,6 +2062,7 @@ const AlterPanel = ({ onClose }: Props) => {
           setConversationId(result.conversationId);
           rememberActiveConversation(result.conversationId);
         }
+        syncUserSetup(result);
         setMessages((prev) => [
           ...prev,
           {
@@ -2106,6 +2100,7 @@ const AlterPanel = ({ onClose }: Props) => {
           setConversationId(data.conversationId);
           rememberActiveConversation(data.conversationId);
         }
+        syncUserSetup(data);
         setMessages((prev) => [
           ...prev,
           {
@@ -2125,9 +2120,11 @@ const AlterPanel = ({ onClose }: Props) => {
         ]);
         if (!isOpenRef.current) setHasBackgroundResult(true);
       }
-      if (isDraftPrepSkill(skill)) {
+      setJustAnswered(true);
+      if (fromSetupCard) {
+        setPrepCollapsed(true);
+      } else if (isDraftPrepSkill(skill)) {
         setSelectedSkill("chat");
-        setShowPrep(false);
       }
       refreshMyUsage();
     } catch (err: any) {
@@ -2291,6 +2288,13 @@ const AlterPanel = ({ onClose }: Props) => {
       return;
     }
     setShowPrep(false);
+  };
+
+  /** 설정 카드 결과 뒤의 질문: 초안 스킬이 아니라 chat으로 보낸다 (카드는 그대로 둔다) */
+  const askAboutResult = () => {
+    const text = draft.trim();
+    setDraft("");
+    void runSkill("chat", text);
   };
 
   const sendDraft = () => {
@@ -3296,6 +3300,206 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const modeLabel = alterModeLabel(inPrep);
 
+  /** 설정 카드 기록용 현재 설정. 학생은 개수만 넣는다(이름·id 없음). */
+  const setupSnapshot = ((): SetupSnapshot => {
+    switch (prepKind) {
+      case "search":
+        return { searchSeasonScope };
+      case "syllabus":
+        return { guidelineIds: syllabusSelectedGuidelineIds };
+      case "evaluation":
+        return {
+          targetLabels:
+            evalTargetLabels.length > 0 ? evalTargetLabels : defaultTargetLabels,
+          contextLabels: evalContextLabels,
+          scope: evalScope,
+          fillEmptyOnly: evalFillEmptyOnly,
+          studentCount: evalSelectedIds.length,
+          guidelineIds: evalSelectedGuidelineIds,
+        };
+      case "archive":
+        return {
+          targetLabels:
+            archiveTargetLabels.length > 0
+              ? archiveTargetLabels
+              : defaultArchiveTargetLabels,
+          contextLabels:
+            archiveContextLabels.length > 0
+              ? archiveContextLabels
+              : defaultArchiveContextLabels,
+          writeMode: archiveWriteMode,
+          scope: archiveScope,
+          fillEmptyOnly: archiveFillEmptyOnly,
+          studentCount: archiveSelectedIds.length,
+          guidelineIds: archiveSelectedGuidelineIds,
+        };
+      case "document":
+        return {
+          writeMode: docWriteMode,
+          docTypeLabel: docTypeLabel(docType),
+          guidelineIds: docSelectedGuidelineIds,
+        };
+      case "document-review":
+        return {
+          guidelineIds: docReviewSelectedGuidelineIds,
+          learningIds: docReviewSelectedLearningIds,
+        };
+      case "form-response":
+        return {
+          writeMode: formResponseWriteMode,
+          targetFieldCount:
+            formResponseTargetFieldIds.length > 0
+              ? formResponseTargetFieldIds.length
+              : formResponseWritableFields.length,
+          fillEmptyOnly: formResponseFillEmptyOnly,
+          guidelineIds: formResponseSelectedGuidelineIds,
+        };
+      case "activity":
+        return {
+          writeMode: activityWriteMode,
+          formTypeLabel: activityFormTypeLabel(activityFormType),
+          guidelineIds: activitySelectedGuidelineIds,
+        };
+      case "form":
+        return {
+          writeMode: formWriteMode,
+          formTypeLabel: adminFormTypeLabel(
+            pageContext?.getForm?.()?.formType || ""
+          ),
+          guidelineIds: formSelectedGuidelineIds,
+        };
+      case "assessment-grade":
+        return {
+          scope: gradeScope,
+          fillEmptyOnly: gradeFillEmptyOnly,
+          studentCount: gradeSelectedIds.length,
+        };
+      default:
+        return {};
+    }
+  })();
+
+  /** 입력창 보내기와 설정 카드 주 버튼이 같이 쓰는 시작 조건 */
+  const startGate = {
+    prepKind,
+    writeMode: refineWriteMode,
+    hasInput: !!draft.trim() || sourceAttachments.length > 0,
+    isWorking,
+    isRefining,
+    attachUploading,
+    usageLimitExceeded,
+  };
+  const canStart = canStartPrep(startGate);
+  /** 이 설정의 결과가 이미 있으면 입력창은 결과에 대한 질문(chat)만 보낸다. 다시 작성은 카드 버튼으로 */
+  const prepHasResult = hasPrepResult(prepKind, messages);
+  const composerInPrep = inPrep && !prepHasResult;
+  const composerNext = composerAction({ ...startGate, hasResult: prepHasResult });
+  const starState = alterStarState({ isWorking, justAnswered });
+
+  const prepDock = (
+    <SkillPrepDock
+      prepKind={prepKind}
+      skillSettingsLoading={skillSettingsLoading}
+      pageContext={pageContext}
+      expandedGuidelineId={expandedGuidelineId}
+      setExpandedGuidelineId={setExpandedGuidelineId}
+      toggleLabel={toggleLabel}
+      teacherEditableFields={teacherEditableFields}
+      allEvalLabels={allEvalLabels}
+      evalTargetLabels={evalTargetLabels}
+      setEvalTargetLabels={setEvalTargetLabels}
+      evalContextLabels={evalContextLabels}
+      setEvalContextLabels={setEvalContextLabels}
+      evalScope={evalScope}
+      setEvalScope={setEvalScope}
+      evalFillEmptyOnly={evalFillEmptyOnly}
+      setEvalFillEmptyOnly={setEvalFillEmptyOnly}
+      evalCandidateStudents={evalCandidateStudents}
+      evalSelectedIds={evalSelectedIds}
+      toggleStudentId={toggleStudentId}
+      selectDefaultStudentBatch={selectDefaultStudentBatch}
+      selectAllCandidateStudents={selectAllCandidateStudents}
+      clearEvalStudents={() => setEvalSelectedStudentIds([])}
+      evalGuidelineItems={evalGuidelineItems}
+      evalSelectedGuidelineIds={evalSelectedGuidelineIds}
+      setEvalSelectedGuidelineIds={setEvalSelectedGuidelineIds}
+      archiveInputFields={archiveInputFields}
+      archiveReferenceFields={archiveReferenceFields}
+      archiveWriteMode={archiveWriteMode}
+      setArchiveWriteMode={setArchiveWriteMode}
+      archiveTargetLabels={archiveTargetLabels}
+      setArchiveTargetLabels={setArchiveTargetLabels}
+      archiveContextLabels={archiveContextLabels}
+      setArchiveContextLabels={setArchiveContextLabels}
+      archiveScope={archiveScope}
+      setArchiveScope={setArchiveScope}
+      archiveFillEmptyOnly={archiveFillEmptyOnly}
+      setArchiveFillEmptyOnly={setArchiveFillEmptyOnly}
+      archiveGuidelineItems={archiveGuidelineItems}
+      archiveSelectedGuidelineIds={archiveSelectedGuidelineIds}
+      setArchiveSelectedGuidelineIds={setArchiveSelectedGuidelineIds}
+      archiveCandidateStudents={archiveCandidateStudents}
+      archiveSelectedIds={archiveSelectedIds}
+      toggleArchiveStudentId={toggleArchiveStudentId}
+      selectDefaultArchiveStudentBatch={selectDefaultArchiveStudentBatch}
+      selectAllArchiveCandidateStudents={selectAllArchiveCandidateStudents}
+      clearArchiveStudents={() => setArchiveSelectedStudentIds([])}
+      syllabusGuidelineItems={syllabusGuidelineItems}
+      syllabusSelectedGuidelineIds={syllabusSelectedGuidelineIds}
+      setSyllabusSelectedGuidelineIds={setSyllabusSelectedGuidelineIds}
+      docWriteMode={docWriteMode}
+      setDocWriteMode={setDocWriteMode}
+      docType={docType}
+      setDocType={setDocType}
+      docGuidelineItems={docGuidelineItems}
+      docSelectedGuidelineIds={docSelectedGuidelineIds}
+      setDocSelectedGuidelineIds={setDocSelectedGuidelineIds}
+      docReviewGuidelineItems={docReviewGuidelineItems}
+      docReviewSelectedGuidelineIds={docReviewSelectedGuidelineIds}
+      setDocReviewSelectedGuidelineIds={setDocReviewSelectedGuidelineIds}
+      docReviewLearningItems={docReviewLearningItems}
+      docReviewSelectedLearningIds={docReviewSelectedLearningIds}
+      setDocReviewSelectedLearningIds={setDocReviewSelectedLearningIds}
+      formResponseWritableFields={formResponseWritableFields}
+      formResponseWriteMode={formResponseWriteMode}
+      setFormResponseWriteMode={setFormResponseWriteMode}
+      formResponseFillEmptyOnly={formResponseFillEmptyOnly}
+      setFormResponseFillEmptyOnly={setFormResponseFillEmptyOnly}
+      formResponseTargetFieldIds={formResponseTargetFieldIds}
+      setFormResponseTargetFieldIds={setFormResponseTargetFieldIds}
+      formResponseGuidelineItems={formResponseGuidelineItems}
+      formResponseSelectedGuidelineIds={formResponseSelectedGuidelineIds}
+      setFormResponseSelectedGuidelineIds={setFormResponseSelectedGuidelineIds}
+      activityWriteMode={activityWriteMode}
+      setActivityWriteMode={setActivityWriteMode}
+      activityFormType={activityFormType}
+      setActivityFormType={setActivityFormType}
+      activityGuidelineItems={activityGuidelineItems}
+      activitySelectedGuidelineIds={activitySelectedGuidelineIds}
+      setActivitySelectedGuidelineIds={setActivitySelectedGuidelineIds}
+      formWriteMode={formWriteMode}
+      setFormWriteMode={setFormWriteMode}
+      formTypeLabel={adminFormTypeLabel(
+        pageContext?.getForm?.()?.formType || ""
+      )}
+      formGuidelineItems={formGuidelineItems}
+      formSelectedGuidelineIds={formSelectedGuidelineIds}
+      setFormSelectedGuidelineIds={setFormSelectedGuidelineIds}
+      gradeFillEmptyOnly={gradeFillEmptyOnly}
+      setGradeFillEmptyOnly={setGradeFillEmptyOnly}
+      gradeScope={gradeScope}
+      setGradeScope={setGradeScope}
+      gradeCandidateStudents={gradeCandidateStudents}
+      gradeSelectedIds={gradeSelectedIds}
+      toggleGradeStudentId={toggleGradeStudentId}
+      selectDefaultGradeStudentBatch={selectDefaultGradeStudentBatch}
+      selectAllGradeCandidateStudents={selectAllGradeCandidateStudents}
+      clearGradeStudents={() => setGradeSelectedRowIds([])}
+      searchSeasonScope={searchSeasonScope}
+      setSearchSeasonScope={setSearchSeasonScope}
+    />
+  );
+
   const attachDisabled =
     isWorking || attachUploading || sourceAttachments.length >= 3;
 
@@ -3760,6 +3964,7 @@ const AlterPanel = ({ onClose }: Props) => {
     <>
       <ChatPanelHeader
         title={conversationTitle || "새 대화"}
+        leading={<AlterStarIcon size={16} state={starState} />}
         subtitle={isWorking ? "진행 중" : undefined}
         onBack={openHistoryList}
         actions={
@@ -3827,32 +4032,16 @@ const AlterPanel = ({ onClose }: Props) => {
             subtitle={pageDataEmptySubtitle}
           />
         )}
-        {messages.length === 0 && inPrep && (
-          <ChatEmptyState
-            icon={
-              <Svg
-                type="send"
-                width="40px"
-                height="40px"
-                style={{ fill: "var(--accent-4, #ccc)" }}
-              />
-            }
-            title={`${SKILL_LABEL[selectedSkill]} 준비`}
-            subtitle={
-              inSearchPrep
-                ? prepCollapsed
-                  ? "학기 범위가 접혀 있습니다. 질문을 입력한 뒤 「검색」을 누르세요."
-                  : "학기 범위를 확인한 뒤, 찾을 내용을 입력하고 「검색」을 누르세요."
-                : prepCollapsed
-                ? "설정이 접혀 있습니다. 요약이 맞으면 「초안 작성」을 누르거나, 「설정 펼치기」로 옵션을 조정하세요."
-                : "아래 설정을 확인한 뒤 「초안 작성」또는 「문서 점검」으로 시작하세요. 결과는 미리보기로 확인 후 반영합니다."
-            }
-          />
-        )}
-
         {messages.map((msg) => (
+          <Fragment key={msg.id}>
+            {msg.role === "user" && msg.setup ? (
+              <SkillSetupCard
+                readOnly
+                setup={msg.setup}
+                toneClassName={skillToneClass(msg.setup.skill)}
+              />
+            ) : null}
           <ChatMessageBubble
-            key={msg.id}
             variant={msg.role === "user" ? "own" : "other"}
             wide={!!msg.draft || !!msg.review}
             time={formatBubbleTime(msg.createdAt)}
@@ -4026,30 +4215,33 @@ const AlterPanel = ({ onClose }: Props) => {
               <AlterGuideLinks links={msg.links} />
             ) : null}
           </ChatMessageBubble>
+          </Fragment>
         ))}
 
-        {isWorking && steps.length > 0 && (
-          <ChatMessageBubble variant="other" sender="Alter">
-            <ol className={style.steps} aria-live="polite">
-              {steps.map((s, i) => {
-                const done = i < steps.length - 1;
-                return (
-                  <li
-                    key={`${s}-${i}`}
-                    className={`${style.stepItem} ${
-                      done ? style.stepDone : style.stepActive
-                    }`}
-                  >
-                    <span className={style.stepMark} aria-hidden>
-                      {done ? "✓" : "…"}
-                    </span>
-                    <span>{s}</span>
-                  </li>
-                );
-              })}
-            </ol>
-          </ChatMessageBubble>
+        {inPrep && prepKind && !isWorking && (
+          <SkillSetupCard
+            title={SETUP_CARD_TITLE[prepKind]}
+            intro={setupCardIntro(
+              prepKind,
+              hasPrepResult(prepKind, messages),
+              prepPrimaryLabel
+            )}
+            parts={prepSummaryParts}
+            expanded={!prepCollapsed}
+            onToggle={() => setPrepCollapsed((v) => !v)}
+            primaryLabel={prepPrimaryLabel}
+            onStart={startSuggested}
+            canStart={canStart}
+            blockReason={startBlockReason(startGate)}
+            onAskInstead={() => selectSkill("chat")}
+            starState={starState}
+            toneClassName={skillToneClass(selectedSkill)}
+          >
+            {prepDock}
+          </SkillSetupCard>
         )}
+
+        {isWorking && <StepTimelineCard steps={steps} />}
         <div ref={endRef} />
       </div>
 
@@ -4094,131 +4286,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </select>
             ) : null}
           </div>
-          {inPrep && (
-            <button
-              type="button"
-              className={style.prepCollapseBtn}
-              onClick={() => setPrepCollapsed((v) => !v)}
-              aria-expanded={!prepCollapsed}
-            >
-              {prepCollapsed ? "설정 펼치기" : "설정 접기"}
-            </button>
-          )}
         </div>
-        {inPrep && prepCollapsed && prepSummaryParts.length > 0 && (
-          <div className={style.prepSummaryRow} aria-live="polite">
-            {prepSummaryParts.map((part) => (
-              <span key={part} className={style.prepSummaryChip}>
-                {part}
-              </span>
-            ))}
-          </div>
-        )}
-        {inPrep && !prepCollapsed && (
-          <div className={style.prepScroll}>
-            <SkillPrepDock
-              prepKind={prepKind}
-              skillSettingsLoading={skillSettingsLoading}
-              pageContext={pageContext}
-              expandedGuidelineId={expandedGuidelineId}
-              setExpandedGuidelineId={setExpandedGuidelineId}
-              toggleLabel={toggleLabel}
-              teacherEditableFields={teacherEditableFields}
-              allEvalLabels={allEvalLabels}
-              evalTargetLabels={evalTargetLabels}
-              setEvalTargetLabels={setEvalTargetLabels}
-              evalContextLabels={evalContextLabels}
-              setEvalContextLabels={setEvalContextLabels}
-              evalScope={evalScope}
-              setEvalScope={setEvalScope}
-              evalFillEmptyOnly={evalFillEmptyOnly}
-              setEvalFillEmptyOnly={setEvalFillEmptyOnly}
-              evalCandidateStudents={evalCandidateStudents}
-              evalSelectedIds={evalSelectedIds}
-              toggleStudentId={toggleStudentId}
-              selectDefaultStudentBatch={selectDefaultStudentBatch}
-              selectAllCandidateStudents={selectAllCandidateStudents}
-              clearEvalStudents={() => setEvalSelectedStudentIds([])}
-              evalGuidelineItems={evalGuidelineItems}
-              evalSelectedGuidelineIds={evalSelectedGuidelineIds}
-              setEvalSelectedGuidelineIds={setEvalSelectedGuidelineIds}
-              archiveInputFields={archiveInputFields}
-              archiveReferenceFields={archiveReferenceFields}
-              archiveWriteMode={archiveWriteMode}
-              setArchiveWriteMode={setArchiveWriteMode}
-              archiveTargetLabels={archiveTargetLabels}
-              setArchiveTargetLabels={setArchiveTargetLabels}
-              archiveContextLabels={archiveContextLabels}
-              setArchiveContextLabels={setArchiveContextLabels}
-              archiveScope={archiveScope}
-              setArchiveScope={setArchiveScope}
-              archiveFillEmptyOnly={archiveFillEmptyOnly}
-              setArchiveFillEmptyOnly={setArchiveFillEmptyOnly}
-              archiveGuidelineItems={archiveGuidelineItems}
-              archiveSelectedGuidelineIds={archiveSelectedGuidelineIds}
-              setArchiveSelectedGuidelineIds={setArchiveSelectedGuidelineIds}
-              archiveCandidateStudents={archiveCandidateStudents}
-              archiveSelectedIds={archiveSelectedIds}
-              toggleArchiveStudentId={toggleArchiveStudentId}
-              selectDefaultArchiveStudentBatch={selectDefaultArchiveStudentBatch}
-              selectAllArchiveCandidateStudents={selectAllArchiveCandidateStudents}
-              clearArchiveStudents={() => setArchiveSelectedStudentIds([])}
-              syllabusGuidelineItems={syllabusGuidelineItems}
-              syllabusSelectedGuidelineIds={syllabusSelectedGuidelineIds}
-              setSyllabusSelectedGuidelineIds={setSyllabusSelectedGuidelineIds}
-              docWriteMode={docWriteMode}
-              setDocWriteMode={setDocWriteMode}
-              docType={docType}
-              setDocType={setDocType}
-              docGuidelineItems={docGuidelineItems}
-              docSelectedGuidelineIds={docSelectedGuidelineIds}
-              setDocSelectedGuidelineIds={setDocSelectedGuidelineIds}
-              docReviewGuidelineItems={docReviewGuidelineItems}
-              docReviewSelectedGuidelineIds={docReviewSelectedGuidelineIds}
-              setDocReviewSelectedGuidelineIds={setDocReviewSelectedGuidelineIds}
-              docReviewLearningItems={docReviewLearningItems}
-              docReviewSelectedLearningIds={docReviewSelectedLearningIds}
-              setDocReviewSelectedLearningIds={setDocReviewSelectedLearningIds}
-              formResponseWritableFields={formResponseWritableFields}
-              formResponseWriteMode={formResponseWriteMode}
-              setFormResponseWriteMode={setFormResponseWriteMode}
-              formResponseFillEmptyOnly={formResponseFillEmptyOnly}
-              setFormResponseFillEmptyOnly={setFormResponseFillEmptyOnly}
-              formResponseTargetFieldIds={formResponseTargetFieldIds}
-              setFormResponseTargetFieldIds={setFormResponseTargetFieldIds}
-              formResponseGuidelineItems={formResponseGuidelineItems}
-              formResponseSelectedGuidelineIds={formResponseSelectedGuidelineIds}
-              setFormResponseSelectedGuidelineIds={setFormResponseSelectedGuidelineIds}
-              activityWriteMode={activityWriteMode}
-              setActivityWriteMode={setActivityWriteMode}
-              activityFormType={activityFormType}
-              setActivityFormType={setActivityFormType}
-              activityGuidelineItems={activityGuidelineItems}
-              activitySelectedGuidelineIds={activitySelectedGuidelineIds}
-              setActivitySelectedGuidelineIds={setActivitySelectedGuidelineIds}
-              formWriteMode={formWriteMode}
-              setFormWriteMode={setFormWriteMode}
-              formTypeLabel={adminFormTypeLabel(
-                pageContext?.getForm?.()?.formType || ""
-              )}
-              formGuidelineItems={formGuidelineItems}
-              formSelectedGuidelineIds={formSelectedGuidelineIds}
-              setFormSelectedGuidelineIds={setFormSelectedGuidelineIds}
-              gradeFillEmptyOnly={gradeFillEmptyOnly}
-              setGradeFillEmptyOnly={setGradeFillEmptyOnly}
-              gradeScope={gradeScope}
-              setGradeScope={setGradeScope}
-              gradeCandidateStudents={gradeCandidateStudents}
-              gradeSelectedIds={gradeSelectedIds}
-              toggleGradeStudentId={toggleGradeStudentId}
-              selectDefaultGradeStudentBatch={selectDefaultGradeStudentBatch}
-              selectAllGradeCandidateStudents={selectAllGradeCandidateStudents}
-              clearGradeStudents={() => setGradeSelectedRowIds([])}
-              searchSeasonScope={searchSeasonScope}
-              setSearchSeasonScope={setSearchSeasonScope}
-            />
-          </div>
-        )}
       </div>
 
       <div className={style.composerWrap}>
@@ -4229,9 +4297,9 @@ const AlterPanel = ({ onClose }: Props) => {
           value={draft}
           onChange={setDraft}
           onSend={() => {
-            if (usageLimitExceeded || isRefining) return;
-            if (inPrep) startSuggested();
-            else sendDraft();
+            if (composerNext === "startPrep") startSuggested();
+            else if (composerNext === "askChat") askAboutResult();
+            else if (composerNext === "send") sendDraft();
           }}
           onRefine={() => {
             void refineDraftPrompt();
@@ -4254,43 +4322,9 @@ const AlterPanel = ({ onClose }: Props) => {
           disabled={
             isWorking || isRefining || attachUploading || usageLimitExceeded
           }
-          sendDisabled={
-            usageLimitExceeded ||
-            isRefining ||
-            (inSyllabusPrep ||
-            inSearchPrep ||
-            (inDocPrep && docWriteMode === "create") ||
-            (inFormResponsePrep && formResponseWriteMode === "create") ||
-            (inActivityPrep && activityWriteMode === "create") ||
-            (inFormPrep && formWriteMode === "create")
-              ? isWorking ||
-                attachUploading ||
-                (!draft.trim() && sourceAttachments.length === 0)
-              : inPrep
-                ? isWorking || attachUploading
-                : isWorking ||
-                  attachUploading ||
-                  (!draft.trim() && sourceAttachments.length === 0))
-          }
-          sendActive={
-            !usageLimitExceeded &&
-            !isRefining &&
-            (inSyllabusPrep ||
-            inSearchPrep ||
-            (inDocPrep && docWriteMode === "create") ||
-            (inFormResponsePrep && formResponseWriteMode === "create") ||
-            (inActivityPrep && activityWriteMode === "create") ||
-            (inFormPrep && formWriteMode === "create")
-              ? !isWorking &&
-                !attachUploading &&
-                (!!draft.trim() || sourceAttachments.length > 0)
-              : inPrep
-                ? !isWorking && !attachUploading
-                : (!!draft.trim() || sourceAttachments.length > 0) &&
-                  !isWorking &&
-                  !attachUploading)
-          }
-          sendTitle={inPrep ? prepPrimaryLabel : "보내기"}
+          sendDisabled={composerNext === "none"}
+          sendActive={composerNext !== "none"}
+          sendTitle={composerInPrep ? prepPrimaryLabel : "보내기"}
           leftSlot={attachButton}
           focusNonce={composerFocusNonce}
           showTextarea={
@@ -4308,7 +4342,9 @@ const AlterPanel = ({ onClose }: Props) => {
           }
           centerHint={undefined}
           placeholder={
-            inSearchPrep
+            inPrep && prepHasResult
+              ? "결과에 대해 질문하세요 (다시 작성은 위 설정 카드에서)"
+              : inSearchPrep
               ? "예: 이번 학기 미평가 학생 명단, 학년별 수강 학점 평균"
               : selectedSkill === "agent"
                 ? "예: 오늘 내 할 일, 결재 화면은 어디서 보나요?"
@@ -4350,16 +4386,12 @@ const AlterPanel = ({ onClose }: Props) => {
           }
           onPaste={handlePasteAttach}
           onKeyDown={
-            inPrep
+            composerInPrep
               ? (e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
-                    if (
-                      !usageLimitExceeded &&
-                      !isWorking &&
-                      !isRefining &&
-                      !attachUploading
-                    ) {
+                    // 보내기 단추와 같은 조건 (canStartPrep 포함)
+                    if (composerNext === "startPrep") {
                       startSuggested();
                     }
                   }
@@ -4383,7 +4415,7 @@ const AlterPanel = ({ onClose }: Props) => {
           onClick={toggleFullscreen}
         />
         <div
-          className={style.fullscreenPanel}
+          className={`${style.fullscreenPanel} ${chatAssistantScopeClass}`}
           role="dialog"
           aria-modal="true"
           aria-label="Alter 전체 화면"
@@ -4398,6 +4430,7 @@ const AlterPanel = ({ onClose }: Props) => {
   return (
     <ChatPanelShell
       variant="expanded"
+      tone="assistant"
       showOverlay={isOpen}
       onOverlayClick={onClose}
     >

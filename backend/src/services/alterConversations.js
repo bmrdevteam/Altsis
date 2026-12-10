@@ -585,6 +585,7 @@ export const setScheduleProposalStatus = async ({ academyId, userId, proposalId,
  * 유저 메시지 + AI 응답을 저장하고 세션 메타를 갱신.
  * 학기가 바뀌어도 같은 대화를 이어가며, season/school 메타만 현재 값으로 갱신한다.
  * activate가 false면 활성 대화 표시를 바꾸지 않는다(사용자가 보지 않는 무인 실행).
+ * `setup`(정리된 설정 카드 요약)은 userMessage가 있을 때 user 메시지에만 저장한다.
  */
 export const appendAlterTurn = async ({
   academyId,
@@ -606,6 +607,7 @@ export const appendAlterTurn = async ({
   links,
   attachments,
   assistantAttachments,
+  setup = null,
   markWorking = false,
   activate = true,
 }) => {
@@ -658,6 +660,8 @@ export const appendAlterTurn = async ({
       content: String(userMessage || ""),
       skill,
       attachments: storedAttachments,
+      // 정리된 설정 요약만 (호출 전 normalizeAlterSetup). assistant 메시지에는 넣지 않음
+      setup: setup || null,
     });
     created.push(userDoc.toObject());
   }

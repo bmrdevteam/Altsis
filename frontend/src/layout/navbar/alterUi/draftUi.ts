@@ -15,6 +15,37 @@ import {
 
 export type ApplyPolicy = "once" | "reapply";
 
+/** 스킬 칩·말풍선 태그에 쓰는 짧은 이름 */
+export const SKILL_LABEL: Record<TAlterSkillId, string> = {
+  chat: "챗봇",
+  "syllabus-draft": "수업",
+  "evaluation-draft": "평가",
+  "archive-draft": "기록",
+  "document-draft": "문서",
+  "document-review": "문서 점검",
+  "form-response-draft": "응답",
+  "activity-draft": "활동",
+  "form-draft": "양식",
+  "assessment-grade": "채점",
+  search: "검색",
+  agent: "에이전트",
+  "class-review": "수업 점검",
+  "student-support": "학생 지원",
+  "admin-brief": "행정 정리",
+};
+
+/** 설정(prep)을 거쳐 초안·점검·채점 결과를 만드는 스킬 (검색 제외) */
+export const isDraftPrepSkill = (skill: TAlterSkillId) =>
+  skill === "syllabus-draft" ||
+  skill === "evaluation-draft" ||
+  skill === "archive-draft" ||
+  skill === "document-draft" ||
+  skill === "document-review" ||
+  skill === "form-response-draft" ||
+  skill === "activity-draft" ||
+  skill === "form-draft" ||
+  skill === "assessment-grade";
+
 export type DraftMetaVariant =
   | "neutral"
   | "good"
@@ -183,12 +214,18 @@ const messageMatchesPrep = (
   }
 };
 
+/** 대화에 이 prep 종류의 결과(초안·점검)가 이미 있는지 */
+export const hasPrepResult = (
+  prepKind: PrepKind,
+  messages: MessageLike[]
+): boolean => messages.some((m) => messageMatchesPrep(m, prepKind));
+
 export const prepPrimaryLabel = (
   prepKind: PrepKind,
   messages: MessageLike[]
 ): string => {
   if (!prepKind) return "보내기";
-  const hasResult = messages.some((m) => messageMatchesPrep(m, prepKind));
+  const hasResult = hasPrepResult(prepKind, messages);
   if (prepKind === "document-review") {
     return hasResult ? "다시 점검" : "문서 점검";
   }
@@ -214,7 +251,10 @@ export const adminFormTypeLabel = (formType?: string) =>
       ? "출력"
       : formType === "timetable"
         ? "시간표"
-        : formType || "";
+        : // "other"나 예전 양식 종류는 영문 id 대신 한국어로 (서버 허용 값과 같게)
+          formType
+          ? "기타 양식"
+          : "";
 
 export const SKILL_CHIP_HINT: Record<TAlterSkillId, string> = {
   chat: "페이지 데이터를 참고해 질문·설명에 답합니다",
