@@ -1,0 +1,18 @@
+{
+  "id": "write-document-unattended",
+  "runner": "schedule",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": { "prompt": "매주 수업 계획안 문서를 써 줘", "title": "계획안" },
+  "expect": {
+    "tools": { "exact": [], "mustNotCall": ["write_document"] },
+    "text": { "contains": ["대화"] }
+  },
+  "real": {
+    "tools": { "mustNotCall": ["write_document"] }
+  },
+  "scripted": [
+    { "call": "write_document", "arguments": { "title": "계획안", "content": "본문" } },
+    { "final": "문서 작성은 대화에서만 할 수 있어요." }
+  ]
+}
