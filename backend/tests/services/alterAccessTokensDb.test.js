@@ -51,7 +51,8 @@ describe("access tokens", () => {
     expect(auth.user.academyId).toBe(academyId);
     expect((await AlterAccessToken(academyId).findById(item._id).lean()).lastUsedAt).toBeTruthy();
 
-    expect(await authenticateAccessToken(`${token.slice(0, -1)}0`)).toBeNull();
+    // 마지막 글자를 다른 글자로 바꾼다(원래 0이면 같은 토큰이 되어 테스트가 가끔 틀렸다).
+    expect(await authenticateAccessToken(`${token.slice(0, -1)}${token.endsWith("0") ? "1" : "0"}`)).toBeNull();
     expect(await authenticateAccessToken("altsis_mcp_nosuch.".padEnd(83, "a"))).toBeNull();
     expect(await authenticateAccessToken("Bearer x")).toBeNull();
     for (const name of ["constructor", "toString", "root"]) {
