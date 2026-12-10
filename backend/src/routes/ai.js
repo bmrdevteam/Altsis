@@ -11,6 +11,7 @@ import * as alterChat from "./alterChatHandlers.js";
 import * as alterTurn from "./alterTurnHandler.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
 import * as alterAccessToken from "./alterAccessTokenHandlers.js";
+import * as alterConnection from "./alterConnectionHandlers.js";
 import { mcpMethodNotAllowed, runMcp } from "./alterMcpHandler.js";
 
 //=================================
@@ -27,6 +28,12 @@ router.post("/models", isOwAdmin, ai.listModels);
 // 외부 AI 클라이언트(MCP). 세션이 아니라 개인 접근 토큰으로 인증하고, 학원 스위치와 접근은 핸들러가 매번 본다.
 router.post("/mcp", runMcp);
 router.all("/mcp", mcpMethodNotAllowed);
+
+// 구글 캘린더 연결 콜백. 구글이 보내는 요청이라 세션 쿠키(sameSite strict)가 없다. 한 번 쓰는 state와 시작한 브라우저의 쿠키로 사람을 찾는다.
+router.get("/alter/connections/google/callback", alterConnection.googleCallback);
+// 상태 보기와 끊기는 학원이 Alter를 꺼도 할 수 있어야 한다(저장된 토큰을 거둘 수 있게).
+router.get("/alter/connections", isLoggedIn, alterConnection.list);
+router.delete("/alter/connections/google", isLoggedIn, alterConnection.removeGoogle);
 
 // 아래 경로는 아카데미 Alter(AI + CTRL)가 꺼져 있으면 403이다.
 router.use(isLoggedIn, requireAcademyAlter);
@@ -109,6 +116,8 @@ router.post("/alter/skills/:id/promote", isLoggedIn, alterCustomSkill.promote);
 router.get("/alter/access-tokens", isLoggedIn, alterAccessToken.list);
 router.post("/alter/access-tokens", isLoggedIn, alterAccessToken.create);
 router.delete("/alter/access-tokens/:id", isLoggedIn, alterAccessToken.remove);
+// 사용자 본인의 구글 캘린더 연결(콜백은 위, 게이트 앞).
+router.post("/alter/connections/google/start", isLoggedIn, alterConnection.startGoogle);
 router.get("/alter/audits", isLoggedIn, alterChat.getAlterAudits);
 router.post("/alter", isLoggedIn, alterTurn.runAlter);
 

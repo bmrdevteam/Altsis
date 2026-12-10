@@ -74,6 +74,10 @@ app.use(passport.session());
 
 const sanitizeBody = sanitizeLogBody;
 
+// 구글 캘린더 연결 콜백의 code·state는 로그에 남기지 않는다.
+const redactOAuthQuery = (url) =>
+  String(url || "").includes("/connections/google/callback") ? String(url).split("?")[0] + "?[redacted]" : url;
+
 const combined = (tokens, req, res) => {
   return [
     `HTTP/${tokens["http-version"](req, res)}`,
@@ -81,7 +85,7 @@ const combined = (tokens, req, res) => {
     req.user?.academyId ?? "undefined",
     req.user?._id ?? "undefined",
     tokens["method"](req, res),
-    tokens["url"](req, res),
+    redactOAuthQuery(tokens["url"](req, res)),
     '"' + JSON.stringify(sanitizeBody(req.body)) + '"',
     tokens["status"](req, res),
     tokens["response-time"](req, res),

@@ -89,7 +89,7 @@ staff·teacher = owner, admin, manager, 학기 교사.
 
 ## 학원 플래그
 
-`academyAiFlags.js`의 키는 `alterEventTriggersEnabled`, `webSearchEnabled`, `imageGenEnabled`, `alterSchedulesEnabled`, `alterMcpEnabled`, `alterStudentModeEnabled`, `alterDmEnabled`다. `alterDmEnabled`는 1:1 메시지 도구(`send_direct_message`)를 연다. 지난 학기(`season.isActivated` 꺼짐)에서는 모든 쓰기 도구를 게이트가 막는다(`SEASON_READ_ONLY`). 기본은 꺼짐. owner만 값을 바꾼다. 읽기 게이트는 플래그를 역할보다 먼저 보고, 꺼져 있으면 owner도 거부한다.
+`academyAiFlags.js`의 키는 `alterEventTriggersEnabled`, `webSearchEnabled`, `imageGenEnabled`, `alterSchedulesEnabled`, `alterMcpEnabled`, `alterStudentModeEnabled`, `alterDmEnabled`, `alterGoogleCalendarEnabled`다. `alterDmEnabled`는 1:1 메시지 도구(`send_direct_message`)를, `alterGoogleCalendarEnabled`는 구글 캘린더 도구(`get_google_calendar`, `create_google_calendar_event`)를 연다. 지난 학기(`season.isActivated` 꺼짐)에서는 모든 쓰기 도구를 게이트가 막는다(`SEASON_READ_ONLY`). 기본은 꺼짐. owner만 값을 바꾼다. 읽기 게이트는 플래그를 역할보다 먼저 보고, 꺼져 있으면 owner도 거부한다.
 
 학년도 시작일을 학원 설정으로 둔 필드는 없다. `Season.year`는 표시용이다. 감사 로그 만료는 학년도가 없으면 3월 1일을 경계로 계산한다 (`core/auditRetention.js`). 플래그가 꺼진 안내에는 「학원 소유자가 AI 설정에서 켤 수 있습니다」가 들어간다.
 

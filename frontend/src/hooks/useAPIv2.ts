@@ -16,6 +16,7 @@ import {
   TAlterCustomSkillVisibility,
 } from "types/alterSkills";
 import { TAlterAccessToken } from "types/alterAccessTokens";
+import { TGoogleCalendarConnection } from "types/alterConnections";
 import { TAlterAuditView } from "types/alterAudits";
 import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
 import { TAlterSchedule, TAlterScheduleInput, TAlterScheduleLimits } from "types/alterSchedules";
@@ -601,6 +602,7 @@ export default function useAPIv2() {
       alterMcpEnabled?: boolean;
       alterStudentModeEnabled?: boolean;
       alterDmEnabled?: boolean;
+      alterGoogleCalendarEnabled?: boolean;
     };
   }) {
     const { academy } = await database.U({
@@ -5390,6 +5392,22 @@ export default function useAPIv2() {
     return { item: item as TAlterAccessToken };
   }
 
+  /** 사용자 본인의 외부 서비스 연결(구글 캘린더) */
+  async function RAlterConnections() {
+    const data = await database.R({ location: "ai/alter/connections" });
+    return data as { google: TGoogleCalendarConnection };
+  }
+
+  async function CGoogleConnectStart() {
+    const { url } = await database.C({ location: "ai/alter/connections/google/start", data: {} });
+    return { url: url as string };
+  }
+
+  async function DGoogleConnection() {
+    await database.D({ location: "ai/alter/connections/google" });
+    return { success: true as const };
+  }
+
   /** Alter 감사 로그. 소유자는 academyId로 학원을 고르고, 관리자는 자기 학원만 본다. */
   async function RAlterAudits(props: { query: { academyId?: string; from?: string; to?: string } }) {
     const data = await database.R({ location: "ai/alter/audits" + QUERY_BUILDER(props.query) });
@@ -6442,6 +6460,12 @@ export default function useAPIv2() {
       RAlterAccessTokens,
       CAlterAccessToken,
       DAlterAccessToken,
+    },
+
+    AlterConnectionAPI: {
+      RAlterConnections,
+      CGoogleConnectStart,
+      DGoogleConnection,
     },
 
     AltFormAPI: {

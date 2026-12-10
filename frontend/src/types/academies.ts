@@ -62,6 +62,7 @@ export type TAcademy = {
   alterMcpEnabled?: boolean;
   alterStudentModeEnabled?: boolean;
   alterDmEnabled?: boolean;
+  alterGoogleCalendarEnabled?: boolean;
   webSearchEnabled?: boolean;
   imageGenEnabled?: boolean;
   sitePublishEnabled?: boolean;

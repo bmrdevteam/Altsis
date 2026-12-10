@@ -27,6 +27,8 @@ import updateMyCalendarEvent from "./defs/updateMyCalendarEvent.tool.js";
 import deleteMyCalendarEvent from "./defs/deleteMyCalendarEvent.tool.js";
 import remember from "./defs/remember.tool.js";
 import sendDirectMessage from "./defs/sendDirectMessage.tool.js";
+import getGoogleCalendar from "./defs/getGoogleCalendar.tool.js";
+import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -52,6 +54,8 @@ const TOOLS = [
   deleteMyCalendarEvent,
   remember,
   sendDirectMessage,
+  getGoogleCalendar,
+  createGoogleCalendarEvent,
 ];
 
 const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));

@@ -10,7 +10,7 @@
 import { logger } from "../log/logger.js";
 import passport from "passport";
 import _ from "lodash";
-import { AlterAccessToken, AlterCustomSkill, AlterMemory, User, Registration, School } from "../models/index.js";
+import { AlterAccessToken, AlterConnection, AlterCustomSkill, AlterMemory, User, Registration, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
 import { closeSessionSockets } from "../utils/sessionSockets.js";
 import {
@@ -1067,6 +1067,8 @@ export const remove = async (req, res) => {
     await AlterCustomSkill(req.user.academyId).deleteMany({ owner: user._id, visibility: "personal" });
     // 외부 AI 연결 토큰도 함께 지운다(지운 계정의 토큰은 이미 쓸 수 없지만 남기지 않는다).
     await AlterAccessToken(req.user.academyId).deleteMany({ user: user._id });
+    // 구글 캘린더 연결 토큰도 지운다(구글 쪽 권한은 사용자가 구글 계정 설정에서 거둘 수 있다).
+    await AlterConnection(req.user.academyId).deleteMany({ user: user._id });
     await user.remove();
     return res.status(200).send({});
   } catch (err) {

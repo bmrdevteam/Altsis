@@ -340,6 +340,29 @@ const AISettings = (props: Props) => {
     }
   };
 
+  const onClickToggleGoogle = async () => {
+    const next = props.academyData.alterGoogleCalendarEnabled !== true;
+    if (
+      !window.confirm(
+        next
+          ? "구글 캘린더 연결을 켜시겠습니까? 교사가 설정에서 본인 구글 캘린더를 연결하면 Alter가 그 일정을 읽고, 확인 카드를 누른 뒤 일정을 넣습니다."
+          : "구글 캘린더 연결을 끄시겠습니까? 이미 연결한 교사도 Alter에서 구글 일정을 읽거나 넣지 못합니다."
+      )
+    ) {
+      return;
+    }
+    try {
+      const { academy } = await AcademyAPI.UAcademyAiEnabled({
+        params: { academyId: props.academyData.academyId },
+        data: { alterGoogleCalendarEnabled: next },
+      });
+      alert(SUCCESS_MESSAGE);
+      props.setAcademyData(academy);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
   const onClickToggleAiHandler = async () => {
     const action = props.academyData.aiEnabled ? "비활성화" : "활성화";
     if (!window.confirm(`정말 AI 기능을 ${action}하시겠습니까?`)) return;
@@ -749,6 +772,34 @@ const AISettings = (props: Props) => {
             onClick={onClickToggleDm}
           >
             {props.academyData.alterDmEnabled ? "1:1 메시지 끄기" : "1:1 메시지 켜기"}
+          </Button>
+        </div>
+
+        <div className={`${style.card} ${style.statusRow}`}>
+          <div className={style.statusMeta}>
+            <div className={style.statusLabel}>구글 캘린더 연결</div>
+            <p className={style.sectionDesc}>
+              교사가 설정의 「외부 연결」에서 본인 구글 캘린더를 연결하면 Alter가
+              그 일정을 함께 읽고, 확인 카드를 누른 뒤 일정을 넣습니다. 다른
+              사람을 초대하거나 일정을 지우지는 않습니다. 학생 계정에는 열지
+              않습니다. 기본은 꺼져 있습니다.
+            </p>
+            <div className={style.badges}>
+              <span
+                className={`${style.badge} ${
+                  props.academyData.alterGoogleCalendarEnabled ? style.badgeOn : style.badgeOff
+                }`}
+              >
+                {props.academyData.alterGoogleCalendarEnabled ? "구글 캘린더 켜짐" : "구글 캘린더 꺼짐"}
+              </span>
+            </div>
+          </div>
+          <Button
+            type="ghost"
+            style={{ borderRadius: "4px", height: "32px" }}
+            onClick={onClickToggleGoogle}
+          >
+            {props.academyData.alterGoogleCalendarEnabled ? "구글 캘린더 끄기" : "구글 캘린더 켜기"}
           </Button>
         </div>
 

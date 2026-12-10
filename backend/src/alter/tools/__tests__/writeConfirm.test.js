@@ -39,6 +39,7 @@ describe("쓰기 도구 계약", () => {
     const writes = listTools().filter((tool) => tool.meta.kind === "write");
     expect(writes.map((tool) => tool.name).sort()).toEqual([
       "create_calendar_event",
+      "create_google_calendar_event",
       "create_reminder",
       "delete_my_calendar_event",
       "remember",
@@ -48,8 +49,10 @@ describe("쓰기 도구 계약", () => {
     for (const tool of writes) {
       expect(tool.needsConfirm).toBe(true);
       expect(tool.meta.confirmation).toBe("both");
-      // 본인 일정·리마인더만 학생 모드에서 열린다. 기억과 1:1 메시지는 학생에게 열지 않는다.
-      expect(tool.meta.studentAllowed).toBe(!["remember", "send_direct_message"].includes(tool.name));
+      // 본인 일정·리마인더만 학생 모드에서 열린다. 기억, 1:1 메시지, 구글 캘린더는 학생에게 열지 않는다.
+      expect(tool.meta.studentAllowed).toBe(
+        !["remember", "send_direct_message", "create_google_calendar_event"].includes(tool.name)
+      );
       expect(tool.chatOnly).toBe(true);
     }
   });
