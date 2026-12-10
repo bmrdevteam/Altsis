@@ -9,6 +9,8 @@ export const DECISION_LABELS: Record<string, string> = {
   cancel: "취소",
   deny: "거절",
   view: "열람",
+  // 에이전트가 "할 수 없다"고 답한 대화. 빠진 기능 후보로 모은다.
+  cannot: "못 한다고 답함",
 };
 
 export const decisionLabel = (decision?: string) =>
