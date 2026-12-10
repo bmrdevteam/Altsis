@@ -9,6 +9,7 @@ import { createAgentTools } from "../../src/services/alterAgentTools.js";
 import { buildAgentSystemPrompt } from "../../src/services/alterAgentProtocol.js";
 import {
   accessToEvent,
+  boardRefsOfEvent,
   canQueueEvent,
   filterVisibleEvents,
 } from "../../src/services/alterEventAccess.js";
@@ -233,6 +234,130 @@ describe("alter event matching and batching", () => {
         recipientUserId: "someone-else",
       })
     ).toBe(false);
+  });
+});
+
+describe("alter event board and form filters", () => {
+  const filtered = (filters, types) =>
+    routine({
+      event: {
+        types: types || ["form_submitted", "form_posted", "approval_requested", "calendar_created", "dm_received"],
+        dmOptIn: true,
+        filters,
+      },
+    });
+
+  test("a board filter narrows form events only; calendars and messages still fire", () => {
+    const base = filtered({ boardIds: ["board-1"] });
+    expect(
+      routineMatchesEvent(base, { type: "form_submitted", actorUserId: "s1", boardId: "board-1" })
+    ).toBe(true);
+    expect(
+      routineMatchesEvent(base, { type: "form_posted", actorUserId: "s1", boardId: "board-2" })
+    ).toBe(false);
+    expect(
+      routineMatchesEvent(base, { type: "form_submitted", actorUserId: "s1" })
+    ).toBe(false);
+    expect(
+      routineMatchesEvent(base, {
+        type: "calendar_created",
+        actorUserId: "s1",
+        calendarScope: "school",
+      })
+    ).toBe(true);
+    expect(
+      routineMatchesEvent(base, {
+        type: "dm_received",
+        actorUserId: "s1",
+        senderUserId: "s1",
+        recipientUserIds: ["owner-1"],
+      })
+    ).toBe(true);
+  });
+
+  test("a form filter does not silence messages, and the sender filter still applies to them", () => {
+    const base = filtered({ formIds: ["form-1"], senderUserIds: ["s9"] });
+    const dm = (sender) => ({
+      type: "dm_received",
+      actorUserId: sender,
+      senderUserId: sender,
+      recipientUserIds: ["owner-1"],
+    });
+    expect(routineMatchesEvent(base, dm("s9"))).toBe(true);
+    expect(routineMatchesEvent(base, dm("s1"))).toBe(false);
+  });
+
+  const approval = {
+    type: "approval_requested",
+    entityType: "altSheetRow",
+    entityId: "row-1",
+    actorUserId: "student-1",
+    recipientUserId: "owner-1",
+    title: "결재",
+  };
+
+  const queueWith = async (routines, deps = {}) => {
+    const applied = [];
+    const result = await enqueueAlterEvent("demo", approval, {
+      findAcademy: async () => ({ alterSchedulesEnabled: true, alterEventTriggersEnabled: true }),
+      findRoutines: async () => routines,
+      isTeacher: async () => true,
+      canQueue: async () => true,
+      apply: async (row, event) => {
+        applied.push({ id: row._id, boardId: event.boardId, formId: event.formId });
+      },
+      ...deps,
+    });
+    return { result, applied };
+  };
+
+  test("an approval request gets its board and form from the row, so filters can match it", async () => {
+    const resolveBoardRefs = jest.fn(async () => ({ boardId: "board-1", formId: "form-1" }));
+    const { result, applied } = await queueWith(
+      [
+        filtered({ boardIds: ["board-1"] }, ["approval_requested"]),
+        { ...filtered({ formIds: ["form-2"] }, ["approval_requested"]), _id: "other-form" },
+        { ...filtered({}, ["approval_requested"]), _id: "no-filter" },
+      ],
+      { resolveBoardRefs }
+    );
+    expect(resolveBoardRefs).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ queued: 2 });
+    expect(applied).toEqual([
+      { id: "r1", boardId: "board-1", formId: "form-1" },
+      { id: "no-filter", boardId: "board-1", formId: "form-1" },
+    ]);
+  });
+
+  test("no routine uses a board or form filter: the row is not read", async () => {
+    const resolveBoardRefs = jest.fn();
+    const { result } = await queueWith([filtered({}, ["approval_requested"])], {
+      resolveBoardRefs,
+    });
+    expect(resolveBoardRefs).not.toHaveBeenCalled();
+    expect(result).toEqual({ queued: 1 });
+  });
+
+  test("a row that is gone leaves a filtered routine unmatched instead of failing", async () => {
+    const { result, applied } = await queueWith(
+      [filtered({ boardIds: ["board-1"] }, ["approval_requested"])],
+      { resolveBoardRefs: async () => ({}) }
+    );
+    expect(result).toEqual({ queued: 0 });
+    expect(applied).toEqual([]);
+  });
+
+  test("board refs come from the row and only for sheet rows", async () => {
+    const rowRefs = jest.fn(async () => ({ form: "form-1", board: "board-1" }));
+    expect(await boardRefsOfEvent("demo", approval, { rowRefs })).toEqual({
+      formId: "form-1",
+      boardId: "board-1",
+    });
+    expect(
+      await boardRefsOfEvent("demo", { ...approval, entityType: "chatMessage" }, { rowRefs })
+    ).toEqual({});
+    expect(await boardRefsOfEvent("demo", approval, { rowRefs: async () => null })).toEqual({});
+    expect(rowRefs).toHaveBeenCalledTimes(1);
   });
 });
 

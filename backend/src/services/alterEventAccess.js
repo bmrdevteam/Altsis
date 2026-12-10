@@ -97,6 +97,24 @@ const readRoom = async (academyId, roomId, readers) => {
   return ChatRoom(academyId).findById(id).select("type participants isActive").lean();
 };
 
+/**
+ * 제출 기록에서 나온 이벤트가 어느 양식·보드의 것인지. 예약의 보드·양식 필터 판정에만 쓴다.
+ * 본문은 읽지 않는다. 볼 수 있는지는 accessToEvent 가 따로 판정한다.
+ */
+export const boardRefsOfEvent = async (academyId, evt, readers = {}) => {
+  if (evt?.entityType !== "altSheetRow") return {};
+  const id = safeId(evt.entityId);
+  if (!id && !readers.rowRefs) return {};
+  const row = readers.rowRefs
+    ? await readers.rowRefs(evt)
+    : await AltSheetRow(academyId).findById(id).select("form board").lean();
+  if (!row) return {};
+  return {
+    formId: row.form ? String(row.form) : "",
+    boardId: row.board ? String(row.board) : "",
+  };
+};
+
 /** 화면이 쓰는 값: 보드의 학교(시즌 보드면 그 시즌)에서 맡은 역할. */
 const readSchoolRole = async (academyId, board, owner, readers) => {
   if (readers.schoolRole) return readers.schoolRole(board, owner);

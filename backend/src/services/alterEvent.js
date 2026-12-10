@@ -128,6 +128,36 @@ export const buildPendingPipeline = (eventDoc, now = new Date()) => [
   { $unset: "_pendingSize" },
 ];
 
+/**
+ * 보드·양식 필터가 뜻이 있는 이벤트. 학교 일정과 1:1 메시지에는 보드·양식이 없으므로
+ * 이 필터로 거르지 않는다(보낸 사람·일정 범위 필터가 따로 있다).
+ */
+const BOARD_EVENT_TYPES = new Set(["approval_requested", "form_submitted", "form_posted"]);
+
+const usesBoardFilters = (routine) =>
+  !!(routine?.event?.filters?.boardIds?.length || routine?.event?.filters?.formIds?.length);
+
+/**
+ * 결재 요청은 알림에서 나오는 이벤트라 보드·양식 id가 없다. 그대로 두면 보드·양식 필터를 건
+ * 예약에는 결재 요청이 하나도 걸리지 않는다. 필터를 쓰는 예약이 있을 때만 제출 기록에서 찾아 채운다.
+ */
+const withBoardRefs = async (academyId, evt, routines, deps) => {
+  if (evt.type !== "approval_requested" || (evt.boardId && evt.formId)) return evt;
+  if (!(routines || []).some(usesBoardFilters)) return evt;
+  const resolve =
+    deps.resolveBoardRefs ||
+    (async (event) => {
+      const { boardRefsOfEvent } = await import("./alterEventAccess.js");
+      return boardRefsOfEvent(academyId, event);
+    });
+  const refs = (await resolve(evt)) || {};
+  return {
+    ...evt,
+    boardId: evt.boardId || refs.boardId || "",
+    formId: evt.formId || refs.formId || "",
+  };
+};
+
 export const routineMatchesEvent = (routine, evt) => {
   if (!routine || routine.enabled === false || routine.trigger !== "event") return false;
   const types = routine.event?.types || [];
@@ -149,11 +179,13 @@ export const routineMatchesEvent = (routine, evt) => {
     }
   }
   const filters = routine.event?.filters || {};
-  if (filters.boardIds?.length) {
-    if (!evt.boardId || !filters.boardIds.map(String).includes(String(evt.boardId))) return false;
-  }
-  if (filters.formIds?.length) {
-    if (!evt.formId || !filters.formIds.map(String).includes(String(evt.formId))) return false;
+  if (BOARD_EVENT_TYPES.has(evt.type)) {
+    if (filters.boardIds?.length) {
+      if (!evt.boardId || !filters.boardIds.map(String).includes(String(evt.boardId))) return false;
+    }
+    if (filters.formIds?.length) {
+      if (!evt.formId || !filters.formIds.map(String).includes(String(evt.formId))) return false;
+    }
   }
   if (evt.type === "dm_received") {
     if (routine.event?.dmOptIn !== true) return false;
@@ -216,12 +248,13 @@ export const enqueueAlterEvent = async (academyId, evt, deps = {}) => {
       );
     });
   const now = deps.now instanceof Date ? deps.now : new Date();
+  const event = await withBoardRefs(academyId, evt, routines, deps);
   let queued = 0;
   for (const routine of routines || []) {
-    if (!routineMatchesEvent(routine, evt)) continue;
+    if (!routineMatchesEvent(routine, event)) continue;
     if (!(await isTeacher(routine))) continue;
-    if (!(await canQueue(routine, evt))) continue;
-    await apply(routine, evt, now);
+    if (!(await canQueue(routine, event))) continue;
+    await apply(routine, event, now);
     queued += 1;
   }
   return { queued };
