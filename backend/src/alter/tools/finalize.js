@@ -19,6 +19,9 @@ export const finalizeToolResult = (tool, value) => {
   const json = JSON.stringify(masked ?? null);
   if (json.length <= MAX_TOOL_RESULT_CHARS) return masked;
   const capped = { summary: summaryOf(masked), truncated: true, data: "" };
+  if (masked && typeof masked === "object" && typeof masked.display === "string") {
+    capped.display = masked.display.slice(0, 120);
+  }
   const overhead = JSON.stringify({ ...capped, data: "" }).length;
   capped.data = json.slice(0, Math.max(0, MAX_TOOL_RESULT_CHARS - overhead));
   while (JSON.stringify(capped).length > MAX_TOOL_RESULT_CHARS && capped.data.length > 0) {

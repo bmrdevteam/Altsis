@@ -95,6 +95,7 @@ export default defineTool({
         const names = found.slice(0, 5).map((file) => `「${file.name}」`).join(", ");
         return {
           summary: `「${asked}」${particle(asked, "과/와")} 맞는 파일이 ${found.length}개입니다: ${names}. 아직 읽지 않았습니다. 사용자에게 어느 파일인지(둘 다인지) 물어보고, 답을 받은 뒤에 읽으세요.`,
+          display: `맞는 파일 ${found.length}개`,
           ambiguous: true,
           files: found.map(brief),
         };
