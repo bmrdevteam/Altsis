@@ -229,6 +229,10 @@ describe("학교 관리", () => {
     expect(matchSettings("학생도 보드 만들 수 있게 보드 생성 권한 열어 줘")[0].id).toBe("school.boardCreation.student");
     expect(matchSettings("활동 마감을 일정에 넣기 켜 줘")[0].id).toBe("school.boardNotify.formDeadlineCalendar");
     expect(matchSettings("학기 종료일 바꿔 줘")[0].id).toBe("season.period.end");
+    // "기간"을 물으면 시작·종료일이 함께 나오고, "학기"라는 영역 말만으로 다른 학기 설정이 밀어내지 않는다.
+    expect(matchSettings("이번 학기 기간이랑 활성화 상태 알려 줘").map((s) => s.id)).toEqual(
+      expect.arrayContaining(["season.period.start", "season.period.end", "season.activated"])
+    );
   });
 
   it("학교 관리자가 아니면 학교 설정을 바꾸지 못한다", async () => {
