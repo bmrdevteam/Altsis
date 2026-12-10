@@ -243,3 +243,187 @@ describe("compactFormSnapshot", () => {
     expect(compact[0].data).toBeUndefined();
   });
 });
+
+describe("chart blocks", () => {
+  const allowedRepeatBy = new Set(["bmr//evaluation", "bmr//archive//출결"]);
+  const allowedLocations = new Set([
+    "bmr//evaluation//학년도",
+    "bmr//evaluation//교과",
+    "bmr//evaluation//1쿼터/점수",
+    "bmr//evaluation//2쿼터/점수",
+    "bmr//evaluation//1쿼터/평가",
+    "bmr//archive//출결//결석일수",
+    "bmr//archive//출결//결석일수[합산]",
+  ]);
+  const ctx = { allowedRepeatBy, allowedLocations };
+
+  const chartBlock = (data) => ({ id: "g1", type: "chart", data });
+
+  test("keeps a valid chart on print forms and fills defaults", () => {
+    const draft = normalizeFormDraft(
+      {
+        writeMode: "create",
+        blocks: [
+          chartBlock({
+            chartType: "line",
+            title: "쿼터별 점수",
+            source: "bmr//evaluation",
+            categoryField: "교과",
+            series: [
+              { field: "1쿼터/점수", label: "1쿼터" },
+              "2쿼터/점수",
+              { field: "없는필드" },
+            ],
+            filters: [
+              { by: "학년도", operator: "===", value: "2025" },
+              { by: "없는필드", value: "x" },
+            ],
+            palette: "blue",
+            min: 0,
+            max: 100,
+            unit: "점",
+          }),
+        ],
+      },
+      { formType: "print", ...ctx }
+    );
+    expect(draft.blocks).toHaveLength(1);
+    const data = draft.blocks[0].data;
+    expect(data.chartType).toBe("line");
+    expect(data.series).toEqual([
+      { field: "1쿼터/점수", label: "1쿼터" },
+      { field: "2쿼터/점수" },
+    ]);
+    expect(data.filters.map((f) => f.by)).toEqual(["학년도"]);
+    expect(data).toMatchObject({
+      aggregate: "avg",
+      sort: "original",
+      palette: "blue",
+      height: "medium",
+      valueLabels: "auto",
+      showLegend: true,
+      showGrid: true,
+      smooth: false,
+      showTable: false,
+      width: 100,
+      unit: "점",
+      min: 0,
+      max: 100,
+    });
+  });
+
+  test("drops charts on non-print forms, unknown sources and charts without values", () => {
+    const base = {
+      source: "bmr//evaluation",
+      categoryField: "교과",
+      series: [{ field: "1쿼터/점수" }],
+    };
+    const timetable = normalizeFormDraft(
+      { blocks: [chartBlock(base)] },
+      { formType: "timetable", ...ctx }
+    );
+    expect(timetable.blocks).toHaveLength(0);
+
+    const print = normalizeFormDraft(
+      {
+        blocks: [
+          chartBlock({ ...base, source: "bmr//archive//없음" }),
+          chartBlock({ ...base, series: [{ field: "없는필드" }] }),
+          chartBlock({ ...base, categoryField: "없는필드" }),
+          chartBlock({
+            ...base,
+            source: "bmr//archive//출결",
+            categoryField: "결석일수",
+            series: [{ field: "결석일수[합산]" }],
+          }),
+        ],
+      },
+      { formType: "print", ...ctx }
+    );
+    expect(print.blocks).toHaveLength(0);
+  });
+
+  test("pie keeps only one series and bad enums fall back", () => {
+    const draft = normalizeFormDraft(
+      {
+        blocks: [
+          chartBlock({
+            chartType: "pie",
+            source: "bmr//evaluation",
+            categoryField: "1쿼터/평가",
+            series: ["1쿼터/점수", "2쿼터/점수"],
+            aggregate: "count",
+            palette: "rainbow",
+            width: 37,
+            max: -5,
+            min: 10,
+          }),
+        ],
+      },
+      { formType: "print", ...ctx }
+    );
+    const data = draft.blocks[0].data;
+    expect(data.series).toHaveLength(1);
+    expect(data.aggregate).toBe("count");
+    expect(data.palette).toBe("default");
+    expect(data.width).toBe(100);
+    expect(data.min).toBe(10);
+    expect(data.max).toBeUndefined();
+  });
+
+  test("refine updateBlockData merges into the chart and re-validates", () => {
+    const current = [
+      chartBlock({
+        chartType: "bar",
+        source: "bmr//evaluation",
+        categoryField: "교과",
+        series: [{ field: "1쿼터/점수" }],
+        aggregate: "avg",
+      }),
+    ];
+    const draft = normalizeFormDraft(
+      {
+        writeMode: "refine",
+        ops: [
+          {
+            op: "updateBlockData",
+            blockId: "g1",
+            patch: { chartType: "radar", palette: "gray" },
+          },
+          {
+            op: "updateBlockData",
+            blockId: "g1",
+            patch: { source: "bmr//archive//없음" },
+          },
+        ],
+      },
+      { formType: "print", currentBlocks: current, writeMode: "refine", ...ctx }
+    );
+    expect(draft.ops).toHaveLength(1);
+    expect(draft.ops[0].patch).toMatchObject({
+      chartType: "radar",
+      palette: "gray",
+      categoryField: "교과",
+      series: [{ field: "1쿼터/점수" }],
+    });
+  });
+
+  test("snapshot keeps chart settings for refine", () => {
+    const snap = compactFormSnapshot([
+      chartBlock({ chartType: "bar", source: "bmr//evaluation" }),
+    ]);
+    expect(snap[0]).toEqual({
+      id: "g1",
+      type: "chart",
+      data: { chartType: "bar", source: "bmr//evaluation" },
+    });
+  });
+
+  test("catalog explains chart sources", () => {
+    const catalog = buildFormDraftDataCatalog(
+      { schoolId: "bmr", schoolName: "별무리", formArchive: [] },
+      []
+    );
+    expect(catalog.catalogText).toContain("그래프(chart) source");
+  });
+});
