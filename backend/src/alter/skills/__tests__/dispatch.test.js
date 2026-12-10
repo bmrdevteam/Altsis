@@ -299,3 +299,21 @@ describe("dispatch confirmation", () => {
   });
 
 });
+
+describe("질문·불만은 규칙으로 스킬을 고르지 않는다 (2026-12-10 사용 테스트)", () => {
+  test("되묻기와 불만은 모델에 넘긴다", () => {
+    expect(matchDispatchIntent("왜 시를 써달라는데 이미지를 생성하죠?")).toBeNull();
+    expect(matchDispatchIntent("어디에 문서를 넣었나요?")).toBeNull();
+    expect(matchDispatchIntent("이미지 말고 글로 작성해줘")).toBeNull();
+  });
+
+  test("글을 써 달라는 요청은 이미지로 가지 않는다", () => {
+    expect(matchDispatchIntent("가을 이미지가 떠오르는 시를 써줘")).toBeNull();
+    expect(matchDispatchIntent("봄 소풍 일러스트 그려 줘")).toBe("generate_image");
+  });
+
+  test("활동을 만들어 달라는 요청은 활동 초안으로 간다", () => {
+    expect(matchDispatchIntent("나의 보드 활동에 게임 활동을 만들어주세요")).toBe("activity-draft");
+    expect(matchDispatchIntent("활동 미제출 학생 알려줘")).toBeNull();
+  });
+});

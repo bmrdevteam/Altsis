@@ -7,6 +7,7 @@ import { guardAlterAgent } from "../../../services/alterAgent.js";
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
 import { dispatchSkillForMessage } from "../../skills/intent.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
+import { workProcedureNote } from "../../skills/registry.js";
 import { prepareGatedTurn } from "../skill/run.js";
 import { toRuntimeCustomSkill } from "../../skills/customSkill.js";
 import { loadCustomSkillForTurn } from "../../../services/alterCustomSkills.js";
@@ -62,7 +63,18 @@ export const runChatAgent = (args = {}) =>
         confirmation: dispatched.confirmation,
       });
     }
-    const result = await runAlterAgent({ ...turned.prepared, skillGate: turned.skillGate });
+    // 칩·사용자 스킬을 고르지 않은 교사 턴에는 학교 업무 절차를 함께 준다(칩을 에이전트로 합침).
+    const plain = !args.skillId && !customSkill && turned.skillGate?.actor?.student !== true;
+    const prepared = plain
+      ? {
+          ...turned.prepared,
+          input: {
+            ...turned.prepared.input,
+            guidelines: [turned.prepared.input.guidelines, workProcedureNote()].filter(Boolean).join("\n\n"),
+          },
+        }
+      : turned.prepared;
+    const result = await runAlterAgent({ ...prepared, skillGate: turned.skillGate });
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
     return customSkill
       ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }

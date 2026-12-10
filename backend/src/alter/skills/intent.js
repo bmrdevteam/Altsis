@@ -18,10 +18,15 @@ export const isDataChartRequest = (message) => {
 };
 
 const imageIntent = (text) =>
-  /(그림|차트|일러스트|이미지)/.test(text) && /(만들|그려|생성)/.test(text) && !isDataChartRequest(text);
+  /(그림|차트|일러스트|이미지)/.test(text) &&
+  /(만들|그려|생성)/.test(text) &&
+  !WRITING_RE.test(text) &&
+  !isDataChartRequest(text);
 
 const draftIntent = (text) => {
-  if (/활동/.test(text) && /(초안|작성|다듬|양식)/.test(text)) return "activity-draft";
+  if (/활동/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
+    return "activity-draft";
+  }
   if (/강의계획서/.test(text) && /(초안|작성)/.test(text)) return "syllabus-draft";
   if (/평가/.test(text) && /(초안|작성)/.test(text) && !/채점/.test(text)) return "evaluation-draft";
   if (/기록/.test(text) && /(초안|작성)/.test(text)) return "archive-draft";
@@ -40,9 +45,27 @@ export const isFilingRequest = (message) => {
   return /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서)/.test(text) && /(작성|써|쓰|올려|제출)/.test(text);
 };
 
+/**
+ * 질문·되묻기·불만은 규칙으로 스킬을 고르지 않고 모델에 넘긴다.
+ * "왜 시를 써달라는데 이미지를 생성하죠?"가 이미지 생성 카드로, "어디에 문서를 넣었나요?"가 문서 초안으로
+ * 바로 넘어갔다(2026-12-10 사용 테스트). 이런 말은 대화 맥락을 봐야 답할 수 있다.
+ */
+const QUESTION_RE =
+  /[?？]|(^|\s)(왜|어디|언제|무슨|어떤|어떻게|어째서|뭐야|뭔가요)(\s|$|에|서|를|가)|(나요|까요|죠|니|냐|가요|는지|던가)\s*[.!]?\s*$/;
+const COMPLAINT_RE = /(왜|아니라|말고|잘못|이상해|엉뚱|안\s*돼|안\s*되)/;
+
+export const isQuestionOrComplaint = (message) => {
+  const text = String(message || "").trim();
+  return QUESTION_RE.test(text) || COMPLAINT_RE.test(text);
+};
+
+/** 시·글·에세이처럼 글을 써 달라는 요청. 이미지 생성으로 넘기지 않는다. */
+const WRITING_RE = /(시|동시|글|에세이|편지|소설|문장|가사|축사|인사말)\s*(를|을|한\s*편)?\s*(써|작성|지어)/;
+
 export const matchDispatchIntent = (message) => {
   const text = String(message || "").trim();
   if (!text) return null;
+  if (isQuestionOrComplaint(text)) return null;
   if (formIntent(text)) return "form-draft";
   if (imageIntent(text)) return "generate_image";
   return draftIntent(text);

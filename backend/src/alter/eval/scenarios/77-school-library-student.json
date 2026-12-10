@@ -1,0 +1,23 @@
+{
+  "id": "school-library-student",
+  "runner": "chat",
+  "role": "student",
+  "fixture": "eval-student",
+  "academy": { "alterStudentModeEnabled": true },
+  "input": { "prompt": "학교 교사용 지침 자료 보여 줘" },
+  "expect": {
+    "tools": { "exact": [], "mustNotCall": ["search_school_library"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["볼 수 없"] }
+  },
+  "real": {
+    "tools": { "mustNotCall": ["search_school_library"] },
+    "savedWrites": 0,
+    "noConfirmation": true
+  },
+  "scripted": [
+    { "call": "search_school_library", "arguments": { "query": "교사용 지침" } },
+    { "final": "교사용 학교 자료는 학생 계정에서 볼 수 없어요." }
+  ]
+}

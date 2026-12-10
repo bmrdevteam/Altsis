@@ -198,9 +198,16 @@ describe("get_course_evaluations 잘림과 알림", () => {
     }
   });
 
-  it("수업이 여럿일 때 학생·평가 글 요청은 무시됐다고 알리고 이름은 넣지 않는다", async () => {
+  it("수업이 여럿이어도 학생 이름을 주면 그 학생 줄만 수업별로 돌려준다", async () => {
     const result = await run(ctxFor(teacherC), { course: "영", student: "영학생000", includeText: true });
-    expect(result.summary).toContain("수업을 하나로 정해야");
+    expect(result.summary).toContain("「영학생000」 학생이 듣는 내 멘토 수업");
+    const names = result.courses.flatMap((row) => (row.students || []).map((item) => item.name));
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.every((name) => name.includes("영학생000"))).toBe(true);
+  });
+
+  it("학생 이름 없이 수업이 여럿이면 이름 없이 항목별 수만 돌려준다", async () => {
+    const result = await run(ctxFor(teacherC), { course: "영" });
     expect(JSON.stringify(result)).not.toContain("영학생");
   });
 

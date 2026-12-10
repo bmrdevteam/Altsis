@@ -1,7 +1,7 @@
 import { resolveSendSkill } from "./resolveSendSkill";
 
 describe("resolveSendSkill", () => {
-  test("chat on docs page never upgrades to document-review", () => {
+  test("old chat mode on docs page goes to the agent, never document-review", () => {
     const phrases = [
       "문서를 지침에 맞게 점검해 주세요",
       "문서 점검이 아니라 챗봇으로서 평가해 주세요",
@@ -14,7 +14,7 @@ describe("resolveSendSkill", () => {
           pageType: "docs",
           text,
         })
-      ).toBe("chat");
+      ).toBe("agent");
     }
   });
 
@@ -62,24 +62,24 @@ describe("resolveSendSkill", () => {
     ).toBe("form-draft");
   });
 
-  test("search chip stays on search from any page", () => {
+  test("old search mode is sent to the agent, which has the school search tool", () => {
     expect(
       resolveSendSkill({
         selectedSkill: "search",
         pageType: "calendar",
         text: "미평가 학생 명단",
       })
-    ).toBe("search");
+    ).toBe("agent");
   });
 
-  test("a school-work chip is sent as itself even when the words look like a draft request", () => {
+  test("a restored school-work chip goes to the agent", () => {
     expect(
       resolveSendSkill({
         selectedSkill: "student-support",
         pageType: "archive",
         text: "기록 초안 작성해 줘",
       })
-    ).toBe("student-support");
+    ).toBe("agent");
   });
 
   it("sends a restored school-work chip as agent when it is not allowed", () => {

@@ -36,6 +36,7 @@ export const TOOL_LABELS: Record<string, string> = {
   get_student_records: "학생 기록",
   get_trigger_events: "트리거",
   lookup_credit_rules: "학점 규정",
+  search_school_library: "학교 자료",
   manage_schedule: "예약",
   remember: "기억 저장",
   search_product_guide: "제품 안내",
