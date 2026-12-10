@@ -25,25 +25,42 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
   align-items: stretch;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: 1fr;
-  }
 }
 
 .card {
-  padding: 18px;
+  padding: 16px;
   border: 1px solid var(--border-default-color, var(--border-color));
   border-radius: 12px;
   background: var(--background-color);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
   overflow: visible;
+}
+
+.cardIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--status-success) 12%, transparent);
+  color: var(--status-success);
+
+  svg {
+    fill: currentColor;
+  }
+
+  .cardOff & {
+    background: var(--background-color);
+    color: var(--accent-3);
+  }
 }
 
 .cardOff {
@@ -52,12 +69,12 @@
 
 .cardHead {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
 }
 
 .headActions {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -124,18 +141,11 @@
   left: 0;
 }
 
-.headMeta {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .titleRow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
 }
 
 .title {
@@ -169,24 +179,16 @@
   border-color: var(--border-default-color, var(--border-color));
 }
 
-.desc {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--accent-3);
-}
-
 .usageBlock {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .usageMain {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -240,10 +242,9 @@
 
 .limitRow {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
 }
 
 .limitLabel {
@@ -253,7 +254,7 @@
 }
 
 .stepper {
-  display: inline-flex;
+  display: flex;
   align-items: stretch;
   border: 1px solid var(--border-default-color, var(--border-color));
   border-radius: 8px;
@@ -298,6 +299,7 @@
 }
 
 .stepValue {
+  flex: 1;
   min-width: 72px;
   display: flex;
   align-items: center;
@@ -311,8 +313,8 @@
   appearance: none;
   border: 0;
   margin: 0;
-  width: 88px;
-  min-width: 72px;
+  width: 100%;
+  min-width: 48px;
   padding: 6px 4px 6px 8px;
   background: transparent;
   color: var(--accent-1);
@@ -353,7 +355,7 @@
 
 .footer {
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--border-default-color, var(--border-color));
   display: flex;
   flex-direction: column;
@@ -419,14 +421,23 @@
 
 .resetBtn {
   appearance: none;
-  border: 1px solid var(--border-default-color, var(--border-color));
-  border-radius: 8px;
-  background: var(--background-color);
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--accent-2);
   font-size: 12px;
   font-weight: 600;
-  padding: 6px 10px;
+  padding: 4px 6px;
+  margin-left: -6px;
   cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
 
   &:hover {
     background: var(--background-hover-color);
@@ -439,7 +450,7 @@
 }
 
 .breakdown {
-  padding: 18px;
+  padding: 16px;
   border: 1px solid var(--border-default-color, var(--border-color));
   border-radius: 12px;
   background: var(--background-color);
@@ -450,9 +461,19 @@
 
 .breakdownTitle {
   margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
   font-weight: 700;
   color: var(--accent-1);
+}
+
+.breakdownMeta {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--accent-3);
 }
 
 .catList {
@@ -466,29 +487,17 @@
 
 .catRow {
   display: grid;
-  grid-template-columns: minmax(96px, 160px) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(96px, 160px) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
 
   @media (max-width: 640px) {
     grid-template-columns: minmax(0, 1fr) auto;
 
-    .catName {
-      grid-column: 1;
-    }
-
-    .catSize {
-      grid-column: 2;
-    }
-
-    .catBar,
-    .catCount {
+    .catBar {
       grid-column: 1 / -1;
-    }
-
-    .catCount {
-      text-align: left;
-      min-width: 0;
+      grid-row: 2;
+      height: 4px;
     }
   }
 }
@@ -524,9 +533,7 @@
 }
 
 .catCount {
-  font-size: 12px;
+  margin-left: 6px;
+  font-weight: 400;
   color: var(--accent-3);
-  white-space: nowrap;
-  min-width: 48px;
-  text-align: right;
 }

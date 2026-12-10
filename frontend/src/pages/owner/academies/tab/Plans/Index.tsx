@@ -272,6 +272,8 @@ const UnitPriceField = ({
 
 type PlanCardProps = {
   name: string;
+  /** assets/svg 아이콘 이름 */
+  icon: string;
   description: string;
   hint: string;
   enabled: boolean;
@@ -293,6 +295,7 @@ type PlanCardProps = {
 
 const PlanCard = ({
   name,
+  icon,
   description,
   hint,
   enabled,
@@ -316,25 +319,29 @@ const PlanCard = ({
   return (
     <section className={`${style.card} ${enabled ? "" : style.cardOff}`}>
       <div className={style.cardHead}>
-        <div className={style.headMeta}>
-          <div className={style.titleRow}>
-            <h3 className={style.title}>{name}</h3>
-            <span
-              className={`${style.badge} ${
-                enabled ? style.badgeOn : style.badgeOff
-              }`}
-            >
-              {enabled ? "사용 중" : "꺼짐"}
-            </span>
+        <span className={style.cardIcon} aria-hidden="true">
+          <Svg type={icon} width="18px" height="18px" />
+        </span>
+        <div className={style.titleRow}>
+          <h3 className={style.title}>{name}</h3>
+          <span
+            className={`${style.badge} ${
+              enabled ? style.badgeOn : style.badgeOff
+            }`}
+          >
+            {enabled ? "사용 중" : "꺼짐"}
+          </span>
+          <PlanHint text={`${description}\n\n${hint}`} label={`${name} 모듈 설명`} />
+        </div>
+        {!readOnly && onEnabledChange && (
+          <div className={style.headActions}>
+            <ToggleSwitch
+              checked={enabled}
+              ariaLabel={`${name} ${enabled ? "끄기" : "켜기"}`}
+              onChange={onEnabledChange}
+            />
           </div>
-          <p className={style.desc}>{description}</p>
-        </div>
-        <div className={style.headActions}>
-          <PlanHint text={hint} label={`${name} 모듈 설명`} />
-          {!readOnly && onEnabledChange && (
-            <ToggleSwitch checked={enabled} onChange={onEnabledChange} />
-          )}
-        </div>
+        )}
       </div>
       <div className={style.usageBlock}>
         <div className={style.usageMain}>
@@ -481,6 +488,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
       <div className={style.grid}>
         <PlanCard
           name="ALT"
+          icon="users"
           description="활성 학기 등록 고유 사용자"
           hint={PLAN_HINTS.ALT}
           enabled={plans.alt.enabled}
@@ -531,6 +539,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
         />
         <PlanCard
           name="SHIFT"
+          icon="archive"
           description="전체 파일 용량 · 보드/채팅/사이트 게이트"
           hint={PLAN_HINTS.SHIFT}
           enabled={plans.shift.enabled}
@@ -576,6 +585,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
         />
         <PlanCard
           name="CTRL"
+          icon="chatBubble"
           description="이번 달 Alter 사용량 · 1 Alt = 10,000 토큰 · 키는 아카데미 관리자가 등록"
           hint={PLAN_HINTS.CTRL}
           enabled={plans.ctrl.enabled}
@@ -617,6 +627,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
               <button
                 type="button"
                 className={style.resetBtn}
+                aria-label="이번 달 CTRL 사용량 리셋"
                 onClick={() => {
                   if (
                     !window.confirm(
@@ -628,6 +639,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
                   save({ ctrl: { resetUsage: true } }, false);
                 }}
               >
+                <Svg type="refresh" width="14px" height="14px" />
                 사용량 리셋
               </button>
             ) : null
@@ -636,7 +648,12 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
       </div>
       {plans.shift.enabled && storageCats.length > 0 && (
         <section className={style.breakdown} aria-label="파일 용량 내역">
-          <h3 className={style.breakdownTitle}>파일 용량 내역</h3>
+          <h3 className={style.breakdownTitle}>
+            파일 용량 내역
+            <span className={style.breakdownMeta}>
+              {storageCats.length}개 항목
+            </span>
+          </h3>
           <ul className={style.catList}>
             {storageCats.map((cat) => (
               <li key={cat.name} className={style.catRow}>
@@ -653,8 +670,10 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
                 </div>
                 <span className={style.catSize}>
                   {formatBytes(cat.totalBytes)}
+                  <span className={style.catCount}>
+                    {cat.count.toLocaleString("ko-KR")}개
+                  </span>
                 </span>
-                <span className={style.catCount}>{cat.count}개</span>
               </li>
             ))}
           </ul>
