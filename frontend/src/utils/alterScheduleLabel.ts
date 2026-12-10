@@ -40,9 +40,40 @@ const EVENT_LABEL: Record<string, string> = {
   dm_received: "1:1 메시지",
 };
 
+type TRoutineEvent = {
+  types?: string[];
+  debounceMs?: number;
+  filters?: {
+    boardIds?: string[];
+    formIds?: string[];
+    senderUserIds?: string[];
+  };
+};
+
+/** 보드·양식 조건이 적용되는 이벤트. 서버의 판정과 같게 둔다. */
+const BOARD_EVENT_TYPES = ["approval_requested", "form_submitted", "form_posted"];
+
+/**
+ * 좁혀 둔 조건을 한 줄로. 조건이 걸려 있는데 보이지 않으면 예약이 왜 조용한지 알 수 없다.
+ * 그 조건이 적용되는 이벤트를 골랐을 때만 적는다.
+ */
+const describeFilters = (event?: TRoutineEvent) => {
+  const types = event?.types || [];
+  const filters = event?.filters || {};
+  const onBoards = types.some((type) => BOARD_EVENT_TYPES.includes(type));
+  const parts = [
+    onBoards && filters.boardIds?.length ? `보드 ${filters.boardIds.length}개` : "",
+    onBoards && filters.formIds?.length ? `양식 ${filters.formIds.length}개` : "",
+    types.includes("dm_received") && filters.senderUserIds?.length
+      ? `보낸 사람 ${filters.senderUserIds.length}명`
+      : "",
+  ].filter(Boolean);
+  return parts.length ? ` · 조건: ${parts.join(", ")}` : "";
+};
+
 export const describeAlterRoutine = (row?: {
   trigger?: string;
-  event?: { types?: string[]; debounceMs?: number };
+  event?: TRoutineEvent;
   schedule?: TAlterScheduleSpec | null;
   timezone?: string;
 } | null) => {
@@ -51,7 +82,7 @@ export const describeAlterRoutine = (row?: {
       .map((type) => EVENT_LABEL[type] || type)
       .join(", ");
     const minutes = Math.round((row.event?.debounceMs || 15 * 60 * 1000) / 60000);
-    return `이벤트 · ${names || "종류 없음"} · ${minutes}분 모아서`;
+    return `이벤트 · ${names || "종류 없음"} · ${minutes}분 모아서${describeFilters(row.event)}`;
   }
   return describeAlterSchedule(row?.schedule, row?.timezone);
 };

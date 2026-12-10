@@ -5,12 +5,13 @@
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
-import useDatabase from "hooks/useDatabase";
 import useAPIv2 from "hooks/useAPIv2";
+import RoutineEventFilters from "./RoutineEventFilters";
 import {
   TAlterSchedule,
   TAlterScheduleInput,
   TAlterScheduleLimits,
+  TAlterScheduleRun,
   TAlterScheduleSpec,
 } from "types/alterSchedules";
 import {
@@ -70,7 +71,6 @@ const errorMessage = (err: any, fallback: string) =>
 
 const RoutineSettings = () => {
   const { currentSeason, currentRegistration, currentSchool } = useAuth();
-  const database = useDatabase();
   const { AlterScheduleAPI } = useAPIv2();
   const seasonId = currentSeason?._id || "";
   const isStudent = currentRegistration?.role === "student";
@@ -81,10 +81,6 @@ const RoutineSettings = () => {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [boards, setBoards] = useState<{ _id: string; title?: string; name?: string }[]>([]);
-  const [forms, setForms] = useState<{ _id: string; title?: string }[]>([]);
-  const [senderQuery, setSenderQuery] = useState("");
-  const [senderHits, setSenderHits] = useState<{ _id: string; userName?: string; userId?: string }[]>([]);
   const eventsOn = currentSchool?.academyFeatures?.alterEventTriggersEnabled === true;
   // 학원에서 예약 실행을 켜야 만들고 실행할 수 있다. 목록 보기와 삭제는 된다.
   const schedulesOn = currentSchool?.academyFeatures?.alterSchedulesEnabled === true;
@@ -176,6 +172,7 @@ const RoutineSettings = () => {
 
   const toggle = async (row: Routine) => {
     setError("");
+    setNotice("");
     try {
       await AlterScheduleAPI.UAlterSchedule({ params: { id: row._id }, data: { enabled: !row.enabled } });
       await load();
@@ -185,7 +182,9 @@ const RoutineSettings = () => {
   };
 
   const remove = async (row: Routine) => {
+    if (!window.confirm(`'${row.title}' 예약을 지울까요?`)) return;
     setError("");
+    setNotice("");
     try {
       await AlterScheduleAPI.DAlterSchedule({ params: { id: row._id } });
       if (editing === row._id) {
@@ -236,59 +235,6 @@ const RoutineSettings = () => {
     });
   };
 
-  useEffect(() => {
-    if (!seasonId || form.trigger !== "event") return;
-    let cancelled = false;
-    database
-      .R({ location: "boards" })
-      .then((data) => {
-        if (!cancelled) setBoards(data.boards || []);
-      })
-      .catch(() => {
-        if (!cancelled) setBoards([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.trigger, seasonId]);
-
-  useEffect(() => {
-    if (form.trigger !== "event" || !form.boardIds.length) {
-      setForms([]);
-      return;
-    }
-    let cancelled = false;
-    Promise.all(
-      form.boardIds.map((boardId) =>
-        database
-          .R({ location: `alt/forms?board=${encodeURIComponent(boardId)}` })
-          .then((data) => data.forms || data.altForms || [])
-          .catch(() => [])
-      )
-    ).then((groups) => {
-      if (!cancelled) setForms(groups.flat());
-    });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.boardIds, form.trigger]);
-
-  useEffect(() => {
-    if (form.trigger !== "event" || !form.eventTypes.includes("dm_received")) return;
-    const timer = setTimeout(() => {
-      database
-        .R({
-          location: `chats/users?q=${encodeURIComponent(senderQuery)}&seasonId=${encodeURIComponent(seasonId)}`,
-        })
-        .then((data) => setSenderHits(data.users || []))
-        .catch(() => setSenderHits([]));
-    }, 300);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.eventTypes, form.trigger, seasonId, senderQuery]);
-
   if (!seasonId) {
     return (
       <div className={style.settings_container}>
@@ -300,6 +246,9 @@ const RoutineSettings = () => {
 
   const canManage = !isStudent;
   const recentRuns = (row: Routine) => (row.runs || []).slice(-3);
+  /** 실행에 쓴 도구. 서버가 붙인 이름(예: 내 할 일)을 쓰고, 없으면 도구 id. */
+  const toolsOf = (run: TAlterScheduleRun) =>
+    run.toolLabels?.length ? run.toolLabels : run.toolNames || [];
 
   return (
     <div className={style.settings_container}>
@@ -407,61 +356,10 @@ const RoutineSettings = () => {
                 <option value={String(60 * 60 * 1000)}>60분</option>
               </select>
             </label>
-            {boards.length ? (
-              <div className={style.weekday_row}>
-                {boards.map((board) => (
-                  <label key={board._id}>
-                    <input
-                      type="checkbox"
-                      checked={form.boardIds.includes(board._id)}
-                      onChange={() => {
-                        const has = form.boardIds.includes(board._id);
-                        setForm({
-                          ...form,
-                          boardIds: has
-                            ? form.boardIds.filter((id) => id !== board._id)
-                            : [...form.boardIds, board._id],
-                        });
-                      }}
-                    />
-                    {board.title || board.name || "보드"}
-                  </label>
-                ))}
-              </div>
-            ) : null}
-            {forms.length ? (
-              <div className={style.weekday_row}>
-                {forms.map((item) => (
-                  <label key={item._id}>
-                    <input
-                      type="checkbox"
-                      checked={form.formIds.includes(item._id)}
-                      onChange={() => {
-                        const has = form.formIds.includes(item._id);
-                        setForm({
-                          ...form,
-                          formIds: has
-                            ? form.formIds.filter((id) => id !== item._id)
-                            : [...form.formIds, item._id],
-                        });
-                      }}
-                    />
-                    {item.title || "양식"}
-                  </label>
-                ))}
-              </div>
-            ) : null}
             {form.eventTypes.includes("calendar_created") ? (
-              <label className={style.routine_label}>
-                일정 범위
-                <select
-                  value={form.calendarScope}
-                  onChange={(e) => setForm({ ...form, calendarScope: e.target.value })}
-                >
-                  <option value="">학교 일정</option>
-                  <option value="school">학교 일정만</option>
-                </select>
-              </label>
+              <p className={style.routine_help}>
+                학교 일정이 새로 등록되면 실행합니다. 개인 일정은 포함하지 않습니다.
+              </p>
             ) : null}
             {form.eventTypes.includes("dm_received") ? (
               <>
@@ -477,36 +375,19 @@ const RoutineSettings = () => {
                   />
                   1:1 메시지 내용을 AI에 보내는 데 동의합니다.
                 </label>
-                <label className={style.routine_label}>
-                  보낸 사람
-                  <input
-                    value={senderQuery}
-                    onChange={(e) => setSenderQuery(e.target.value)}
-                    placeholder="이름 또는 아이디"
-                  />
-                </label>
-                <div className={style.weekday_row}>
-                  {senderHits.map((person) => (
-                    <label key={person._id}>
-                      <input
-                        type="checkbox"
-                        checked={form.senderIds.includes(person._id)}
-                        onChange={() => {
-                          const has = form.senderIds.includes(person._id);
-                          setForm({
-                            ...form,
-                            senderIds: has
-                              ? form.senderIds.filter((id) => id !== person._id)
-                              : [...form.senderIds, person._id],
-                          });
-                        }}
-                      />
-                      {person.userName || person.userId}
-                    </label>
-                  ))}
-                </div>
               </>
             ) : null}
+            <RoutineEventFilters
+              seasonId={seasonId}
+              schoolId={String(currentSchool?.school || "")}
+              types={form.eventTypes}
+              value={{
+                boardIds: form.boardIds,
+                formIds: form.formIds,
+                senderIds: form.senderIds,
+              }}
+              onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+            />
           </>
         ) : null}
         {form.trigger === "time" ? (
@@ -607,7 +488,7 @@ const RoutineSettings = () => {
           {recentRuns(row).map((run, index) => (
             <p key={`${row._id}-run-${index}`} className={style.routine_help}>
               {alterScheduleStatusLabel(run.status)}
-              {run.toolNames?.length ? ` · ${run.toolNames.join(", ")}` : ""}
+              {toolsOf(run).length ? ` · ${toolsOf(run).join(", ")}` : ""}
               {run.eventCount ? ` · 이벤트 ${run.eventCount}건` : ""}
               {run.summary ? ` — ${run.summary}` : ""}
             </p>

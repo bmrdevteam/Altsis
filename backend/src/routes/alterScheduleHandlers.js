@@ -22,6 +22,7 @@ import {
   updateScheduleForUser,
 } from "../services/alterScheduleService.js";
 import { executeClaimedSchedule } from "../services/alterScheduleRunner.js";
+import { getTool } from "../alter/tools/registry.js";
 import { findScheduleProposal, setScheduleProposalStatus } from "../services/alterConversations.js";
 
 const sendError = (res, err) => {
@@ -29,6 +30,10 @@ const sendError = (res, err) => {
   if (pub.status >= 500) logger.error(err.message);
   return res.status(pub.status).send({ code: pub.code, message: pub.message });
 };
+
+/** 화면에 줄 예약. 실행 기록의 도구는 id 대신 도구 이름(예: 할 일)으로 보이게 한다. */
+const toolLabel = (name) => getTool(name)?.label || "";
+const toView = (schedule) => toPublicSchedule(schedule, { toolLabel });
 
 const seasonOf = (req) =>
   req.body?.season || req.body?.seasonId || req.query?.season;
@@ -41,7 +46,7 @@ export const list = async (req, res) => {
       seasonOf(req)
     );
     return res.status(200).send({
-      schedules: schedules.map(toPublicSchedule),
+      schedules: schedules.map(toView),
       limits: {
         perUser: MAX_SCHEDULES_PER_USER,
         eventRoutines: MAX_EVENT_ROUTINES,
@@ -62,7 +67,7 @@ export const create = async (req, res) => {
       req.body || {},
       "settings"
     );
-    return res.status(200).send({ schedule: toPublicSchedule(schedule) });
+    return res.status(200).send({ schedule: toView(schedule) });
   } catch (err) {
     return sendError(res, err);
   }
@@ -89,7 +94,7 @@ export const update = async (req, res) => {
             req.params.id,
             body
           );
-    return res.status(200).send({ schedule: toPublicSchedule(schedule) });
+    return res.status(200).send({ schedule: toView(schedule) });
   } catch (err) {
     return sendError(res, err);
   }
@@ -137,7 +142,7 @@ export const confirm = async (req, res) => {
         status: "saved",
       }).catch((err) => logger.warn(`schedule proposal status: ${err.message}`));
     }
-    return res.status(200).send({ schedule: toPublicSchedule(schedule), saved: true });
+    return res.status(200).send({ schedule: toView(schedule), saved: true });
   } catch (err) {
     return sendError(res, err);
   }
@@ -179,7 +184,7 @@ export const runNow = async (req, res) => {
       req.params.id
     );
     return res.status(200).send({
-      schedule: toPublicSchedule(schedule),
+      schedule: toView(schedule),
     });
   } catch (err) {
     return sendError(res, err);

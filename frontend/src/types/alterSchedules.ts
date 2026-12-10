@@ -11,6 +11,8 @@ export type TAlterScheduleRun = {
   status?: string;
   summary?: string;
   toolNames?: string[];
+  /** 도구의 화면 이름. 서버가 도구 id 옆에 붙여 보낸다. */
+  toolLabels?: string[];
   eventCount?: number;
 };
 

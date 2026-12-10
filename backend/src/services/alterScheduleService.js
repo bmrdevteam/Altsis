@@ -53,8 +53,19 @@ const publicSchedule = (doc) => {
 };
 
 /** Owners can list rows after they stop being teachers, so they can turn them off. */
-/** 내부 필드(점유 토큰·시각, 제안 키, 쌓인 이벤트 원본)를 빼고 화면에 줄 모양으로. 쌓인 이벤트는 개수만. */
-export const toPublicSchedule = (doc) => {
+/** 실행 기록의 도구 id 옆에 화면에 보일 이름을 붙인다. 이름을 모르는 도구는 id 그대로. */
+const withToolLabels = (runs, toolLabel) =>
+  runs.map((run) => {
+    const names = Array.isArray(run?.toolNames) ? run.toolNames : [];
+    const toolLabels = [...new Set(names.map((name) => toolLabel(name) || name))];
+    return { ...run, toolLabels };
+  });
+
+/**
+ * 내부 필드(점유 토큰·시각, 제안 키, 쌓인 이벤트 원본)를 빼고 화면에 줄 모양으로. 쌓인 이벤트는 개수만.
+ * toolLabel(도구 id → 화면 이름)을 주면 실행 기록마다 toolLabels 를 붙인다.
+ */
+export const toPublicSchedule = (doc, { toolLabel } = {}) => {
   if (!doc) return doc;
   const row = typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
   const pendingCount = Array.isArray(row.pending?.events) ? row.pending.events.length : 0;
@@ -63,6 +74,9 @@ export const toPublicSchedule = (doc) => {
   delete row.proposalKey;
   delete row.pending;
   delete row.__v;
+  if (typeof toolLabel === "function" && Array.isArray(row.runs)) {
+    row.runs = withToolLabels(row.runs, toolLabel);
+  }
   return { ...row, pendingCount };
 };
 

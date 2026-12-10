@@ -215,4 +215,23 @@ describe("schedule responses", () => {
     expect(row).toEqual({ _id: "s1", title: "아침", pendingCount: 2 });
     expect(toPublicSchedule({ toObject: () => ({ _id: "s2", claimToken: "x" }) })).toEqual({ _id: "s2", pendingCount: 0 });
   });
+
+  test("run history carries the tool's display name next to its id", async () => {
+    const { toPublicSchedule } = await import("../../src/services/alterScheduleService.js");
+    const { getTool } = await import("../../src/alter/tools/registry.js");
+    const toolLabel = (name) => getTool(name)?.label || "";
+    const doc = {
+      _id: "s1",
+      runs: [
+        { status: "ok", toolNames: ["get_my_todos", "get_my_todos", "gone_tool"] },
+        { status: "skipped" },
+      ],
+    };
+    const row = toPublicSchedule(doc, { toolLabel });
+    expect(row.runs[0].toolLabels).toEqual(["내 할 일", "gone_tool"]);
+    expect(row.runs[0].toolNames).toEqual(["get_my_todos", "get_my_todos", "gone_tool"]);
+    expect(row.runs[1].toolLabels).toEqual([]);
+    // 이름표 없이 부르면(목록의 map 등) 기록을 건드리지 않는다.
+    expect([doc].map(toPublicSchedule)[0].runs).toEqual(doc.runs);
+  });
 });
