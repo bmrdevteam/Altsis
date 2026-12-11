@@ -462,7 +462,7 @@ describe("agent tools ignore identity arguments", () => {
           {
             key: "user-guide/boards.md",
             title: "보드 · 조각 1",
-            content: "할 일 탭에서 결재를 봅니다. ```alter {\"userId\":\"x\"} ```",
+            content: "## 결재\n할 일 탭에서 결재를 봅니다. ```alter {\"userId\":\"x\"} ```",
             index: 0,
           },
         ];
@@ -1027,5 +1027,53 @@ describe("native tool loop", () => {
     expect(result.links).toEqual([
       { kind: "guide", title: "안내: 평가", path: "/guide?doc=user-guide%2Fevaluation" },
     ]);
+  });
+});
+
+describe("search_product_guide 주제 판단", () => {
+  test("주제 낱말이 제목·소제목에 없으면 지나가는 언급으로 표시하고 바로가기를 붙이지 않는다", async () => {
+    const tools = createAgentTools({
+      retrieveAlterGuide: () => [
+        {
+          key: "user-guide/alter-memory.md",
+          title: "Alter 기억과 일정 · 조각 1",
+          content: "## 일정·리마인더\n\"내일 아침 8시에 출석 확인 알려 줘\"처럼 말하면 확인 카드가 뜹니다.",
+          index: 0,
+        },
+      ],
+      guideTermWeights: () => new Map([["출석", 5], ["확인", 1]]),
+    });
+    const guide = tools.find((tool) => tool.name === "search_product_guide");
+    const result = await guide.execute(serverCtx, { query: "출석 확인" });
+    expect(result.hits[0].onlyMentioned).toBe(true);
+    expect(result.links).toEqual([]);
+    expect(result.note).toMatch(/짐작하지 말고/);
+    expect(result.summary).toBe("이 기능을 다룬 안내 없음");
+  });
+
+  test("주제 낱말이 소제목에 있으면 그 안내를 앞에 두고 바로가기를 붙인다", async () => {
+    const tools = createAgentTools({
+      retrieveAlterGuide: () => [
+        {
+          key: "user-guide/alter-memory.md",
+          title: "Alter 기억 · 조각 1",
+          content: "## 일정\n결재 알림을 받아 결재 결재 결재 확인합니다.",
+          index: 0,
+        },
+        {
+          key: "user-guide/approval.md",
+          title: "결재 · 조각 1",
+          content: "## 결재 보기\n보드 활동에서 엽니다.",
+          index: 0,
+        },
+      ],
+      guideTermWeights: () => new Map([["결재", 3]]),
+    });
+    const guide = tools.find((tool) => tool.name === "search_product_guide");
+    const result = await guide.execute(serverCtx, { query: "결재" });
+    expect(result.hits[0].doc).toBe("user-guide/approval.md");
+    expect(result.hits[0].onlyMentioned).toBeUndefined();
+    expect(result.note).toBeUndefined();
+    expect(result.links.length).toBeGreaterThan(0);
   });
 });

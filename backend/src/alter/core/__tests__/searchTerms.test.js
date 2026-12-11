@@ -1,4 +1,4 @@
-import { searchStems, searchWords, termWeights, weightOf } from "../searchTerms.js";
+import { searchStems, searchWords, termWeights, topicTerms, weightOf } from "../searchTerms.js";
 
 describe("searchWords", () => {
   test("조사와 물음말을 떼고, 긴 한글 낱말은 앞 두 글자도 둔다", () => {
@@ -34,5 +34,37 @@ describe("termWeights", () => {
     expect(weights.get("시간표")).toBeGreaterThan(weights.get("초안"));
     expect(weightOf(weights, "없는말")).toBe(1);
     expect(weightOf(null, "초안")).toBe(1);
+  });
+});
+
+describe("주제 낱말", () => {
+  const texts = [
+    "## 보드\n문서를 올리기 전에",
+    "## 결재\n결재 보기",
+    "## 문서\n문서 출력 위치",
+    "## 학생 기록\n기록",
+  ];
+
+  test("방법·위치·올리기 같은 말은 무게 1이고 주제가 아니다", () => {
+    const weights = termWeights("보드 문서 올리기 위치", texts);
+    expect(weights.get("올리기")).toBe(1);
+    expect(weights.get("위치")).toBe(1);
+    expect(topicTerms(weights)).toEqual(expect.arrayContaining(["보드"]));
+    expect(topicTerms(weights)).not.toContain("올리기");
+  });
+
+  test("자료에 없는 낱말은 세지 않는다", () => {
+    const weights = termWeights("출석 결재", texts);
+    expect([...weights.keys()]).toEqual(["결재"]);
+  });
+
+  test("수정하기는 수정으로 센다", () => {
+    expect(searchWords("기록 수정하기").map((w) => w.full)).toEqual(["기록", "수정"]);
+  });
+
+  test("흔한 말뿐이면 그 말을 주제로 본다", () => {
+    const weights = termWeights("결재 보기", ["## 결재 보기", "## 문서"]);
+    expect(topicTerms(new Map([["보기", 1]]))).toEqual(["보기"]);
+    expect(topicTerms(weights)).toEqual(["결재"]);
   });
 });
