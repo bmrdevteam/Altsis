@@ -1,0 +1,57 @@
+import { priorDocFromHistory } from "../../core/draftEdit.js";
+
+const plan = ({ intro = 5, b1 = 8, b2 = 10, b3 = 15, close = 7, extra = "" } = {}) =>
+  [
+    "# 학교 주변 생태계 탐구",
+    "| 단계 | 활동 | 시간 |",
+    "|---|---|---|",
+    `| 도입 | 지난 시간 화단 관찰 떠올리기 | ${intro}분 |`,
+    `| 전개 1 | 관찰 기록 정리 | ${b1}분 |`,
+    `| 전개 2 | 먹이 관계 그리기 | ${b2}분 |`,
+    `| 전개 3 | 모둠 토의 | ${b3}분 |`,
+    `| 정리 | 출구표 | ${close}분 |`,
+    `## 도입 (${intro}분)`,
+    "화단에서 찾은 12종, 운동장 8종을 떠올립니다.",
+    `## 전개 1: 관찰 기록 정리 (${b1}분)`,
+    `## 전개 2: 먹이 관계 그리기 (${b2}분)`,
+    `## 전개 3: 모둠 토의 (${b3}분)`,
+    `## 정리 (${close}분)`,
+    extra,
+    "## 평가",
+    "관찰 기록을 근거로 먹이 관계를 설명하는가.",
+  ].join("\n");
+
+const history = (content) => [
+  { role: "user", content: "수업 계획안 써 줘" },
+  { role: "assistant", content: `썼어요.\n\n[작성한 문서「생태계 수업」. 사용자 화면의 카드에 있는 버튼: 크게 보기]\n${content}` },
+];
+
+describe("write_document 고치기", () => {
+  it("요청하지 않은 곳이 바뀌면 한 번 돌려보내고, 다시 와도 남으면 결과에 사실대로 적는다", async () => {
+    const { default: writeDocument } = await import("../defs/writeDocument.tool.js");
+    const prior = priorDocFromHistory(history(plan()));
+    const ctx = {
+      priorDoc: prior,
+      priorDraft: true,
+      turnFacts: {},
+      userMessage: "전개 3 토의는 10분으로 줄이고 남는 5분은 정리 시간에 넣어 줘",
+    };
+    const args = { title: "생태계 수업", content: plan({ b1: 5, b2: 8, b3: 10, close: 17 }) };
+    const first = await writeDocument.handler(ctx, args);
+    expect(first.redo).toBe(true);
+    expect(first.summary).toContain("정리: 요청대로면 12분인데 17분");
+    const second = await writeDocument.handler(ctx, args);
+    expect(second.draft.kind).toBe("document");
+    expect(second.summary).toContain("요청과 다르게 남은 곳");
+    expect(ctx.turnFacts.docEdit.changes.length).toBe(4);
+  });
+
+  it("요청대로 고치면 바로 받고 바뀐 시간을 결과에 적는다", async () => {
+    const { default: writeDocument } = await import("../defs/writeDocument.tool.js");
+    const prior = priorDocFromHistory(history(plan()));
+    const ctx = { priorDoc: prior, priorDraft: true, turnFacts: {}, userMessage: "전개 3은 10분으로, 남는 5분은 정리로" };
+    const done = await writeDocument.handler(ctx, { title: "생태계 수업", content: plan({ b3: 10, close: 12 }) });
+    expect(done.redo).toBeUndefined();
+    expect(done.summary).toContain("전개 3 15→10분, 정리 7→12분");
+  });
+});
