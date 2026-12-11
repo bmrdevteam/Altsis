@@ -13,6 +13,7 @@ import { isQuestionWithoutWriting } from "../../skills/intent.js";
 import { requestLanguage, writtenIn } from "../../core/docContracts.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
+import { changeLine, editCheck, isDocEdit } from "../../core/draftEdit.js";
 
 const TITLE_MAX = 120;
 
@@ -24,6 +25,14 @@ const CONTENT_MAX = 20000;
 // 한국어로 쓰곤 했다(2026-12-11 측정: 영어 조기 하교 안내가 한국어 문서로 나옴).
 const WRONG_LANGUAGE =
   "The user asked in English (or asked for English). Rewrite this document in English and call write_document again with the English title and content.";
+
+/** 앞 문서를 고친 본문이 요청과 어긋날 때 한 번 돌려보내는 말. */
+const editRedo = (title, problems) =>
+  [
+    `앞서 만든 문서「${title}」를 고치는 요청인데, 고친 본문이 요청과 다릅니다:`,
+    ...problems.map((p) => `- ${p}`),
+    "대화 기록에 있는 앞 문서 본문을 그대로 가져와 요청한 곳만 바꾸고, 다른 문단·표·예시·평가와 다른 단계 시간은 그대로 두어 write_document를 다시 부르세요.",
+  ].join("\n");
 
 export default defineTool({
   name: "write_document",
@@ -62,8 +71,28 @@ export default defineTool({
       if (ctx.turnFacts) ctx.turnFacts.languageRetried = true;
       return { summary: WRONG_LANGUAGE, error: WRONG_LANGUAGE, redo: true, display: "영어로 다시 쓰는 중" };
     }
+    // 앞 문서를 고친 것이면 코드가 앞 문서와 견준다. 요청하지 않은 곳이 바뀌었으면 한 번 돌려보내고,
+    // 그래도 남으면 실제로 바뀐 것을 결과에 적어 답이 사실대로 말하게 한다.
+    const request = ctx.userMessage ?? ctx.message ?? "";
+    let editNote = "";
+    if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title)) {
+      const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
+      if (problems.length && ctx.turnFacts && !ctx.turnFacts.editRetried) {
+        ctx.turnFacts.editRetried = true;
+        const redo = editRedo(ctx.priorDoc.title, problems);
+        return { summary: redo, error: redo, redo: true, display: "앞 문서를 바탕으로 다시 고치는 중" };
+      }
+      if (ctx.turnFacts) ctx.turnFacts.docEdit = { changes, problems };
+      editNote = [
+        changeLine(changes),
+        problems.length ? `요청과 다르게 남은 곳: ${problems.join(" ")} 답에서 이 점을 숨기지 마세요.` : "",
+        "답에는 실제로 바꾼 곳만 씁니다.",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.`,
+      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${editNote ? ` ${editNote}` : ""}`,
       display: `「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`,
       draft: { kind: "document", title, content, docType: "general", writeMode: "create" },
     };
