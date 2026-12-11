@@ -28,6 +28,16 @@ export const counterpartOf = (title = "") => {
   return "상대";
 };
 
+/**
+ * 상담·면담 제목에 나온 학생 이름: "학부모 상담(홍길동03 학부모)" → "홍길동03", "김민수 어머니 면담" → "김민수".
+ * 이름이 없으면 "". 하루 정리가 상담 전에 그 학생 평가 빈칸을 이어 주는 데 쓴다.
+ */
+export const studentOf = (title = "") => {
+  const kin = String(title || "").match(/([가-힣A-Za-z0-9]{2,12})\s*(학부모|어머님|아버님|어머니|아버지)/);
+  if (!kin || kin[1] === "학부모" || kin[1].endsWith("상담") || kin[1].endsWith("면담")) return "";
+  return kin[1];
+};
+
 /** 받침이 있으면 "과", 없으면 "와"(숫자·영문 끝은 "과"로 둔다). */
 const withJosa = (word) => {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
