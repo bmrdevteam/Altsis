@@ -19,6 +19,14 @@ const option = z
 
 const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
 
+/** 질문이 이미 지금 값을 말하면 붙이지 않는다. */
+export const decisionFactsLine = (facts, question) => {
+  const list = (Array.isArray(facts) ? facts : []).filter((f) => f?.text);
+  if (!list.length) return "";
+  if (list.some((f) => f.value && String(question || "").includes(f.value))) return "";
+  return clean(`지금: ${list.map((f) => f.text).join(", ")}`, 200);
+};
+
 export default defineTool({
   name: "ask_user",
   label: "되묻기",
@@ -50,12 +58,15 @@ export default defineTool({
     if (!question || options.length < 2) {
       return { summary: "질문과 선택지 두 개 이상이 필요합니다.", error: "질문과 선택지 두 개 이상이 필요합니다." };
     }
+    // 이 턴에 읽은 지금 값(설정의 현재 상태)은 고르는 데 필요한 사실이다. 질문에 없으면 카드에 붙인다.
+    const facts = decisionFactsLine(ctx.turnFacts?.decisionFacts, question);
     return {
       summary: "사용자에게 선택지 카드를 보였습니다. 답을 기다립니다.",
       display: "선택지로 되묻기",
       ask: {
         id: crypto.randomBytes(8).toString("hex"),
         question,
+        ...(facts ? { facts } : {}),
         options,
         multiple: rawArgs.multiple === true,
         allowText: rawArgs.allowText !== false,
