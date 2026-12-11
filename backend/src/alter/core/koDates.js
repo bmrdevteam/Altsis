@@ -15,7 +15,7 @@ const KST_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEAR_DAYS = 366;
 
-const kstToday = (now) => {
+export const kstToday = (now) => {
   const d = new Date(now.getTime() + KST_MS);
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 };
