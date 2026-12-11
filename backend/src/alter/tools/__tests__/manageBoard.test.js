@@ -65,9 +65,24 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     expect(plan.summary).toBe(
       "「2학년 과학」 보드에 1명을 구성원으로 넣습니다: 이바다 학생 2학년. 넣은 사람에게 보드 초대 알림이 갑니다. 김하늘은 이미 있어 건너뜁니다."
     );
-    expect(plan.input.people).toEqual(["lee01"]);
+    expect(plan.input.people).toEqual(["김하늘", "이바다"]);
+    expect(plan.pin).toMatch(/\|1:[0-9a-f]{12}$/);
     const none = await manageBoard.propose(ctx(), { action: "addMembers", people: ["박구름"] });
     expect(none.summary).toMatch(/「박구름」을 이번 학기 등록자에서 찾지 못했습니다/);
+  });
+
+  test("수업 수강생 전원은 코드가 수강 기록에서 읽고, 이미 있는 사람·나는 건너뛴다", async () => {
+    const roster = {
+      course: { _id: "c1", classTitle: "2학년 과학" },
+      rows: [people.김하늘, people.이바다, { user: "u1", userId: "t1", userName: "김선생", role: "teacher" }],
+      more: false,
+    };
+    const plan = await manageBoard.propose(ctx({ deps: { loadCourseRoster: async () => roster } }), { action: "addMembers", course: "과학" });
+    expect(plan.summary).toBe(
+      "「2학년 과학」 보드에 「2학년 과학」 수강생 1명을 구성원으로 넣습니다: 이바다 학생 2학년. 이 보드는 초대 알림이 꺼져 있어 알림은 가지 않습니다. 김하늘은 이미 있어 건너뜁니다."
+    );
+    const removing = await manageBoard.propose(ctx(), { action: "removeMembers", course: "과학" });
+    expect(removing.summary).toMatch(/빼기는 사람 이름/);
   });
 
   test("빼기는 그 보드 명단에서 찾고 글쓴이 권한도 빠진다고 적는다", async () => {
@@ -91,6 +106,13 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     const plan = await manageBoard.propose(ctx(), { action: "addMembers", people: ["이바다"] });
     await manageBoard.commit(ctx({ deps: { boardControllers } }), plan.input, { pin: plan.pin });
     expect(calls[1]).toEqual(["add", { user: "p2", userId: "lee01", userName: "이바다" }]);
+    // 카드 뒤 명단이 달라지면(이바다가 이미 들어옴) 저장하지 않는다.
+    const joined = ctx({ deps: { boardControllers, loadManagedBoards: async () => [boardRow({ members: { users: [people.김하늘, people.이바다] } })] } });
+    await expect(manageBoard.commit(joined, { action: "addMembers", board: "b".repeat(24), people: ["이바다", "김하늘"] }, { pin: plan.pin })).rejects.toThrow(/명단이 바뀌었습니다|넣을 사람/);
+
+    const edited = await manageBoard.commit(ctx({ deps: { boardControllers } }), { action: "edit", board: "b".repeat(24), name: "2학년 과학 탐구", view: "blog" });
+    expect(edited.summary).toBe("「2학년 과학 탐구」 보드를 고쳤습니다(이름 「2학년 과학」 → 「2학년 과학 탐구」, 보기 글 목록).");
+    expect(edited.links[0].title).toBe("「2학년 과학 탐구」 열기");
 
     await expect(manageBoard.commit(ctx({ deps: { boardControllers } }), { action: "edit", board: "b".repeat(24), name: "새 이름" }, { pin: "b:1" })).rejects.toThrow(
       /카드를 만든 뒤 보드가 바뀌었습니다/
