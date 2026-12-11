@@ -10,6 +10,15 @@ import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { gateTeacher } from "../lib/readGate.js";
 
+/**
+ * 빈칸을 찾아 준 뒤 다음 걸음이 없어 사용자가 다시 물어야 했다(2026-12-11 하루 평가 2차 4번).
+ * 빈 평가가 있으면 Alter가 바로 할 수 있는 일(빈 칸 초안)을 답 끝에 한 줄로 묻게 한다. 학생 한 명을 물은 경우는 뺀다.
+ */
+export const nextStepLine = (found = {}) =>
+  !found.studentQuery && Number(found.missingCount) > 0
+    ? ". 답 끝에, 빈 칸 평가 초안을 만들어 드릴지 한 줄로 물으세요(초안만 만들고 평가 표에는 사용자가 넣습니다)"
+    : "";
+
 const empty = (summary) => ({ summary, courses: [], students: [] });
 
 /** 한 수업의 남은 입력. 교사 몫과 학생 몫(by:학생)을 나눠 센다. */
@@ -215,7 +224,7 @@ export default defineTool({
           items.length
             ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
             : ""
-        }`,
+        }${nextStepLine(found)}`,
         ...cut,
         courses: found.courses,
         students: found.students,

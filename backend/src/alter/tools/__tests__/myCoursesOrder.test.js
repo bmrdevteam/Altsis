@@ -1,4 +1,5 @@
 import { askedSlots, courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
+import { blockDay, blockPeriod } from "../lib/timeBlock.js";
 
 describe("내 수업 차례와 시간 한 줄(2026-12-11 측정: 요일 순 아님, 영어 답은 이름만)", () => {
   const courses = [
@@ -74,5 +75,34 @@ describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2
 
   test("교시가 없는 요청엔 붙이지 않는다", () => {
     expect(myCoursesResult(courses, { userMessage: "내 수업 알려 줘" }).summary).not.toContain("요청에 나온 교시");
+  });
+});
+
+describe("Altsis가 실제로 저장하는 label 모양 \"화5\"(2026-12-11 하루 평가 2차-e 8번: 화5를 빈 시간이라 함)", () => {
+  const block = (day, n) => ({ day, label: `${day}${n}` });
+  const courses = [
+    { classTitle: "창의융합 프로젝트", teaches: true, time: [block("화", 6), block("화", 5)] },
+    { classTitle: "1학년 과학", teaches: true, time: [block("목", 1)] },
+    { classTitle: "1학년 국어", teaches: false, teachers: ["선생님01"], time: [block("목", 3)] },
+  ];
+
+  test("교시 번호를 세 모양 모두 읽는다", () => {
+    expect(blockPeriod({ label: "화5" })).toBe(5);
+    expect(blockPeriod({ label: "5교시" })).toBe(5);
+    expect(blockPeriod({ label: "12" })).toBe(12);
+    expect(blockPeriod({ label: "점심" })).toBeNull();
+    expect(blockDay({ label: "목3" })).toBe("목");
+    expect(blockDay({ day: "화요일", label: "화5" })).toBe("화");
+  });
+
+  test("시간 한 줄에 요일이 겹치지 않고 연강을 적는다", () => {
+    expect(courseWhen(courses[0].time)).toBe("화 5·6교시(2교시 연속)");
+    expect(courseWhen([{ day: "월", label: "점심" }])).toBe("월 점심");
+  });
+
+  test("요청 교시를 내 수업과 남의 수업으로 맞춘다", () => {
+    const result = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?" });
+    expect(result.summary).toContain("화 5교시: 내 수업 「창의융합 프로젝트」. 5·6교시가 이어진 수업이라");
+    expect(result.summary).toContain("목 3교시: 내 수업 없음(빈 시간). 이 시간의 「1학년 국어」는 선생님01 수업입니다.");
   });
 });

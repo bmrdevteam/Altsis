@@ -83,7 +83,7 @@ export const runReadToolsCheck = async () => {
     userName: teacherA.userName,
     classTitle: "문학탐구",
     classroom: "본관201",
-    time: [{ label: "1교시", day: "월", start: "09:00", end: "09:50" }],
+    time: [{ label: "월1", day: "월", start: "09:00", end: "09:50" }],
     teachers: [{ _id: teacherA._id, userId: teacherA.userId, userName: teacherA.userName, confirmed: false }],
   });
   await Syllabus(EVAL_ACADEMY).create({
@@ -94,7 +94,7 @@ export const runReadToolsCheck = async () => {
     userName: teacherB.userName,
     classTitle: "과학실험",
     classroom: "별관1",
-    time: [{ label: "2교시", day: "화", start: "10:00", end: "10:50" }],
+    time: [{ label: "화2", day: "화", start: "10:00", end: "10:50" }],
     teachers: [{ _id: teacherB._id, userId: teacherB.userId, userName: teacherB.userName, confirmed: true }],
   });
   await Enrollment(EVAL_ACADEMY).collection.insertOne({
