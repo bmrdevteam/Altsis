@@ -10,6 +10,7 @@ import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { clip, compact } from "../lib/compact.js";
+import { libraryFilter, libraryQueryTokens, rankLibraryHits } from "../lib/libraryRetrieval.js";
 
 const denied = () => ({
   summary: "권한이 없습니다.",
@@ -48,27 +49,12 @@ export default defineTool({
     const userId = ctx.user?._id;
     if (!ctx.academyId || !schoolId || !userId) return empty(query);
     try {
-      const tokens = query.split(/\s+/).filter(Boolean).slice(0, 4);
-      const textOr = tokens.flatMap((token) => {
-        const safe = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        return [
-          { title: { $regex: safe, $options: "i" } },
-          { content: { $regex: safe, $options: "i" } },
-        ];
-      });
-      const filter = visibleListFilter(schoolId, userId);
-      if (textOr.length) filter.$and = [{ $or: textOr }];
-      const items = await AiLibraryItem(ctx.academyId)
-        .find(filter)
-        .select("title content")
-        .limit(8)
-        .lean();
-      const hits = (items || []).map((item) =>
-        compact({
-          title: clip(item.title, 80),
-          excerpt: clip(item.content, 400),
-        })
-      );
+      // 학교 자료 검색과 같은 방식으로 찾고, 발췌는 검색어가 모인 곳을 보낸다(본문 앞 400자만 보내던 것).
+      // 학점 규정 질문이니 '학점'은 늘 검색어에 넣는다.
+      const tokens = libraryQueryTokens(`학점 ${query}`);
+      const filter = libraryFilter(visibleListFilter(schoolId, userId), tokens);
+      const items = await AiLibraryItem(ctx.academyId).find(filter).select("title content").limit(40).lean();
+      const hits = rankLibraryHits(items, tokens, { limit: 6, chars: 900 }).map(compact);
       if (!hits.length) return empty(query);
       return { summary: `규정 ${hits.length}건`, query, hits };
     } catch (err) {

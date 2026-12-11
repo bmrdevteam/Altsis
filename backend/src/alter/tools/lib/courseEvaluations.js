@@ -9,7 +9,11 @@
  */
 
 import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
-import { resolveFormEvaluation } from "../../../utils/evaluationForm.js";
+import {
+  isStudentEditableField,
+  isTeacherEditableField,
+  resolveFormEvaluation,
+} from "../../../utils/evaluationForm.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
 
@@ -52,16 +56,15 @@ export const teacherEvalLabels = (formEvaluation) => {
     .map((item) => String(item.label));
 };
 
-/** 학생만 쓰는 항목 이름(edit.student만 참이거나 authOption이 editByStudent). 양식이 없으면 빈 집합. */
+/**
+ * 학생만 쓰는 항목 이름. 누가 쓰는지는 앱의 평가 화면·할 일 배지와 같은 판단(utils/evaluationForm)을 쓴다.
+ * 여기서 따로 정하면 Alter의 '빈 평가' 수가 화면·할 일과 어긋난다. 양식이 없으면 빈 집합.
+ */
 export const studentEvalLabels = (formEvaluation) => {
   const items = Array.isArray(formEvaluation) ? formEvaluation : [];
   return new Set(
     items
-      .filter(
-        (item) =>
-          item?.label &&
-          (item.authOption === "editByStudent" || (item?.auth?.edit?.student === true && item?.auth?.edit?.teacher !== true))
-      )
+      .filter((item) => isStudentEditableField(item) && !isTeacherEditableField(item))
       .map((item) => String(item.label))
   );
 };

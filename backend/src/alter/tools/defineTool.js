@@ -86,6 +86,8 @@ export const defineTool = (spec) => {
   const tool = {
     name: spec.name,
     label: spec.label || "",
+    // 실행 중 화면 문구(선택). 없으면 core/stepText가 라벨로 만든다.
+    activity: typeof spec.activity === "string" ? spec.activity.slice(0, 40) : "",
     description: String(spec.description || ""),
     input: spec.input,
     permission: { roles: [...roles], access: String(spec.permission.access) },

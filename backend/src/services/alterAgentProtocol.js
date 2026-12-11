@@ -14,6 +14,7 @@ import { viewableFileUrl } from "../_s3/fileBucket.js";
 import { finishSourceNote, stripUnmatchedLinks } from "../alter/core/text.js";
 import { toolDiagnostic, toolTurn } from "../alter/core/trace.js";
 import { addUsage, asUsage } from "../alter/core/usage.js";
+import { runningText, stepText } from "../alter/core/stepText.js";
 
 export {
   MAX_AGENT_TOOL_STEPS,
@@ -463,7 +464,7 @@ export const runAgentLoop = async ({
     const tool = byName.get(action.name);
     const label = tool?.label || action.name;
     const safeArgs = sanitizeToolArguments(action.arguments || {});
-    emit("tool", { name: action.name, status: "running", label });
+    emit("tool", { name: action.name, status: "running", label, activity: runningText(tool || { label }) });
     const finish = (wrapped, usage, audits, data) => ({
       wrapped,
       usage: asUsage(usage),
@@ -479,14 +480,9 @@ export const runAgentLoop = async ({
     try {
       const data = await tool.execute(serverCtx, safeArgs);
       const usage = asUsage(data?.usage);
-      // display는 사용자 화면(생각 과정)에 보이는 짧은 문구, summary는 모델에게 가는 결과 설명이다.
-      // summary에 모델용 지시("…물어보세요")가 들어가도 화면에 그대로 새지 않게 나눈다.
-      const summary =
-        data && typeof data.display === "string" && data.display.trim()
-          ? data.display.trim()
-          : data && typeof data.summary === "string" && data.summary
-            ? data.summary
-            : "완료";
+      // 화면(생각 과정) 문구는 core/stepText가 정한다. display가 없으면 summary를 그대로 쓰지 않고,
+      // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).
+      const summary = stepText(data);
       if (Array.isArray(data?.links)) links.push(...data.links);
       if (Array.isArray(data?.sourceUrls)) {
         for (const url of data.sourceUrls) {
@@ -513,7 +509,7 @@ export const runAgentLoop = async ({
       if (data?.draft) draft = data.draft;
       if (data?.confirmation) confirmation = data.confirmation;
       if (data?.ask && !askCard) askCard = data.ask;
-      emit("tool", { name: action.name, status: "done", label, summary });
+      emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}) });
       steps.push({ name: action.name, status: "done" });
       const forModel =
         data && typeof data === "object" && !Array.isArray(data) ? { ...data } : data;
