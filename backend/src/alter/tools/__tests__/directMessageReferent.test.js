@@ -10,6 +10,7 @@ import sendDirectMessage, {
   splitRecipients,
   thinComposedMessage,
   THIN_MESSAGE,
+  vagueDeadlineSentence,
 } from "../defs/sendDirectMessage.tool.js";
 import { stepText } from "../../core/stepText.js";
 
@@ -94,9 +95,9 @@ describe("받는 사람이 읽을 글에 든 속말과 빠진 기한", () => {
   const leaked =
     "2학년 과학 수행평가와 관련해 안내드립니다. 생태계 관찰 보고서를 제출해 주세요. 제출 기한은 정보가 없어 안내하지 않습니다.";
 
-  test("자료에 없어서 안 적었다는 말은 속말로 본다", () => {
+  test("자료에 없어서 안 적었다는 말과 날짜 없는 기한 문장은 속말로 본다", () => {
     expect(authorNoteInMessage(ask, leaked)).toBe(true);
-    expect(authorNoteInMessage(ask, "2학년 과학 생태계 관찰 보고서를 제출해 주세요. 기한은 추후 안내하겠습니다.")).toBe(false);
+    expect(authorNoteInMessage(ask, "2학년 과학 생태계 관찰 보고서를 제출해 주세요. 기한은 추후 안내하겠습니다.")).toBe(true);
   });
 
   test("사용자가 그대로 적은 글은 건드리지 않는다", () => {
@@ -115,5 +116,16 @@ describe("받는 사람이 읽을 글에 든 속말과 빠진 기한", () => {
     expect(missingDeadline("생태계 관찰 보고서를 12월 14일(월)까지 제출해 주세요.")).toBe(false);
     expect(missingDeadline("다음 주 월요일까지 보고서 내 주세요.")).toBe(false);
     expect(missingDeadline("오늘 수업 수고 많았어요.")).toBe(false);
+  });
+});
+
+describe("날짜 없이 기한을 말하는 문장", () => {
+  test("돌려 쓴 기한 문장을 잡는다", () => {
+    expect(vagueDeadlineSentence("생태계 관찰 보고서를 제출해 주세요. 제출 기한 안내는 별도로 확인해 주세요.")).toBe(true);
+    expect(authorNoteInMessage("그 학생들한테 보고서 내라고 보내 줘", "보고서를 내 주세요. 마감은 추후 안내합니다.")).toBe(true);
+  });
+  test("날짜가 있는 기한 문장은 그대로 둔다", () => {
+    expect(vagueDeadlineSentence("보고서를 12월 16일(수)까지 제출해 주세요. 기한은 12월 16일입니다.")).toBe(false);
+    expect(vagueDeadlineSentence("보고서는 다음 주 월요일 마감입니다.")).toBe(false);
   });
 });
