@@ -102,3 +102,31 @@ export const loadDateEventsNote = async (ctx, message, now = new Date()) => {
     return "";
   }
 };
+
+/**
+ * 요청에 나온 날짜마다 그날 학교 행사 한 줄: Map(요일 글자 → "12월 17일(목) 2학기 기말고사(12월 16일~12월 18일)").
+ * 시간표 도구가 "목요일로 옮기면"을 따질 때 그 목요일이 시험 날인지 함께 보게 한다(2026-12-12 하루 평가 8번:
+ * 대안으로 기말고사 날 칸을 그대로 권함). 행사가 없는 날은 넣지 않는다. 실패하면 빈 Map.
+ */
+export const loadDayEventsByWeekday = async (ctx, message, now = new Date()) => {
+  const out = new Map();
+  const dates = mentionedDates(message, now);
+  const schoolId = ctx?.school?._id;
+  if (!dates.length || !ctx?.academyId || !schoolId) return out;
+  if (!ctx.listSchoolEvents && !conn[ctx.academyId]) return out;
+  try {
+    const load = ctx.listSchoolEvents || listSchoolCalendarEvents;
+    for (const t of dates) {
+      const start = new Date(t - KST_MS);
+      const end = new Date(t - KST_MS + DAY_MS - 1);
+      const events = ((await load(ctx.academyId, schoolId, start, end)) || []).filter(
+        (e) => !e?.recurrence?.type || e.recurrence.type === "none"
+      );
+      const phrases = [...new Set(events.map(eventPhrase).filter(Boolean))].slice(0, 3);
+      if (phrases.length) out.set(koDateLabel(t).slice(-2, -1), `${koDateLabel(t)} ${phrases.join(", ")}`);
+    }
+  } catch (err) {
+    logger.error(`alter day events by weekday: ${err.message}`);
+  }
+  return out;
+};
