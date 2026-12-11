@@ -213,6 +213,64 @@ describe("runAgentLoop", () => {
     expect(result.links).toEqual([]);
   });
 
+  test("돌려보낸 쓰기 도구를 다시 부르지 않고 끝내면 한 번 되돌려 다시 부르게 한다", async () => {
+    let writes = 0;
+    let calls = 0;
+    const seen = [];
+    const result = await runAgentLoop({
+      tools: [
+        {
+          name: "write_document",
+          label: "문서 작성",
+          description: "문서",
+          execute: async () => {
+            writes += 1;
+            if (writes === 1) return { summary: "기록을 넣어 다시 쓰세요", error: "기록을 넣어 다시 쓰세요", redo: true };
+            return { summary: "작성", draft: { kind: "document", title: "수업안", content: "본문" } };
+          },
+        },
+      ],
+      serverCtx,
+      userMessage: "수업 계획안 써 줘",
+      generate: async ({ messages }) => {
+        calls += 1;
+        seen.push(messages[messages.length - 1]?.content || "");
+        if (calls === 1 || calls === 3) {
+          return { text: "", toolCalls: [{ name: "write_document", arguments: { title: "수업안", content: "본문" } }] };
+        }
+        return { text: "미리보기 카드에서 확인하세요." };
+      },
+    });
+    expect(writes).toBe(2);
+    expect(result.draft?.title).toBe("수업안");
+    expect(seen[2]).toContain("다시 부르세요");
+    expect(seen[1]).not.toContain('"redo"');
+  });
+
+  test("되돌리기는 한 번뿐이다", async () => {
+    let calls = 0;
+    const result = await runAgentLoop({
+      tools: [
+        {
+          name: "write_document",
+          label: "문서 작성",
+          description: "문서",
+          execute: async () => ({ summary: "다시", error: "다시", redo: true }),
+        },
+      ],
+      serverCtx,
+      userMessage: "수업 계획안 써 줘",
+      generate: async () => {
+        calls += 1;
+        if (calls === 1) return { text: "", toolCalls: [{ name: "write_document", arguments: {} }] };
+        return { text: "못 썼습니다." };
+      },
+    });
+    expect(calls).toBe(3);
+    expect(result.text).toBe("못 썼습니다.");
+    expect(result.draft).toBeUndefined();
+  });
+
   test("re-prompts a promise-only reply once without spending a tool step", async () => {
     expect(MAX_FORMAT_RETRIES).toBe(1);
     const executed = [];

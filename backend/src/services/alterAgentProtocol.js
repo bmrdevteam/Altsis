@@ -335,6 +335,14 @@ ${hintLines.join("\n")}
 - 못 하는 요청은 이유 한 문장과 할 수 있는 곳이나 대안 하나를 말하세요.`;
 };
 
+/**
+ * 도구가 "고쳐서 다시 부르라"고 돌려보냈는데(redo) 모델이 다시 부르지 않고 답을 끝내면 한 번 되돌린다.
+ * 저가 모델은 돌려보낸 결과를 받고 "카드에서 확인하세요"라며 끝내곤 했다(2026-12-11 하루 평가 9번:
+ * 지난 수업 기록을 받은 뒤 수업안을 다시 쓰지 않고 4단계로 끝남). 가드마다 막지 않고 루프가 한 곳에서 본다.
+ */
+export const redoNote = (name, label) =>
+  `아직 ${label || name}을(를) 끝내지 않았습니다. 사용자는 결과를 받지 못했습니다. 바로 앞 ${name} 결과의 지시를 따라 ${name}을(를) 다시 부르세요. 다시 부를 수 없으면 무엇을 못 끝냈는지 사용자에게 그대로 말하세요.`;
+
 const CAP_FALLBACK =
   "도구를 더 호출할 수 없어 답을 마무리하지 못했습니다. 질문을 더 좁혀 주세요.";
 
@@ -405,6 +413,9 @@ export const runAgentLoop = async ({
   let confirmation = null;
   // 되묻기 카드(ask_user). 카드를 보이면 그 턴은 거기서 멈추고 사용자의 답을 기다린다.
   let askCard = null;
+  // 고쳐서 다시 부르라고 돌려보낸 도구. 그 도구가 성공하면 지운다.
+  let pendingRedo = null;
+  let redoNudged = false;
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
@@ -516,6 +527,8 @@ export const runAgentLoop = async ({
       }
       if (data?.draft) draft = data.draft;
       if (data?.confirmation) confirmation = data.confirmation;
+      if (data?.redo && data?.error) pendingRedo = { name: action.name, label };
+      else if (pendingRedo?.name === action.name && !data?.error) pendingRedo = null;
       if (data?.ask && !askCard) askCard = data.ask;
       emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}) });
       steps.push({ name: action.name, status: "done" });
@@ -533,6 +546,7 @@ export const runAgentLoop = async ({
         delete forModel.confirmation;
         delete forModel.ask;
         delete forModel.display;
+        delete forModel.redo;
         if (Array.isArray(forModel.images)) {
           forModel.images = forModel.images.slice(0, 1).map((image) => ({
             url: String(image?.url || "").slice(0, 2000),
@@ -614,6 +628,13 @@ export const runAgentLoop = async ({
       if (!turn.toolCalls.length) {
         const action = parseAgentAction(turn.text);
         if (action.type === "final") {
+          if (pendingRedo && !redoNudged && !draft && !confirmation) {
+            redoNudged = true;
+            emit("step", { message: `${pendingRedo.label} 다시 하는 중…` });
+            messages.push({ role: "assistant", content: turn.text });
+            messages.push({ role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label) }) });
+            continue;
+          }
           return done({ text: action.text, toolSteps, capped: false, steps });
         }
         if (action.type === "tool") {
