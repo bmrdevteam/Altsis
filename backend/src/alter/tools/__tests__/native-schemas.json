@@ -404,6 +404,11 @@
       "memo": {
         "type": "string",
         "maxLength": 120
+      },
+      "timeWord": {
+        "description": "시각 대신 말한 학교 시간(점심시간·방과 후·5교시)",
+        "type": "string",
+        "maxLength": 20
       }
     },
     "required": [

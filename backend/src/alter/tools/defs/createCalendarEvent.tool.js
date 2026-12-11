@@ -9,7 +9,7 @@ import { createPersonalCalendarEvent } from "../../../services/personalPlannerWr
 import { defineTool } from "../defineTool.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { clashNote } from "../lib/timeClash.js";
-import { afterSchoolRedo } from "../lib/afterSchool.js";
+import { schoolTimeFill } from "../lib/afterSchool.js";
 import { logger } from "../../../log/logger.js";
 import { allDayDate, allDayLabel, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
 
@@ -20,6 +20,8 @@ const input = z
     startTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
     endTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
     memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
+    // 시각은 코드가 학교 시간표 양식에서 채운다(lib/afterSchool.js schoolTimeFill).
+    timeWord: z.string().trim().max(20).optional().describe("시각 대신 말한 학교 시간(점심시간·방과 후·5교시)"),
   })
   .strict();
 
@@ -97,9 +99,15 @@ const createCalendarEvent = defineTool({
     let data = input;
     const first = plan(data);
     if (first.error) return first;
-    const after = await afterSchoolRedo(ctx, data);
+    // "점심시간", "방과 후", "5교시"처럼 학교 시간 말로 부른 일정은 학교 시간표 양식의 시각을 코드가 채운다.
+    const after = await schoolTimeFill(ctx, data);
     if (after && !after.startTime) return { error: "NEEDS_TIME", summary: after.summary, ...(after.redo ? { redo: true } : {}) };
-    if (after) data = { ...data, startTime: after.startTime };
+    const { timeWord: _word, ...rest } = data;
+    data = rest;
+    if (after) {
+      data = { ...data, startTime: after.startTime, ...(after.endTime ? { endTime: after.endTime } : {}) };
+      if (after.dropMemo) delete data.memo;
+    }
     const next = plan(data);
     if (next.error) return next;
     const duplicate = (await hasSameEvent(ctx, next)) ? DUPLICATE_NOTE : "";
