@@ -63,6 +63,8 @@ export const requestedCourse = (found = {}, userMessage = "") => {
   return course && count > 0 ? { title: course.classTitle, count } : null;
 };
 
+const clipArg = (text) => String(text || "").replace(/\s+/g, " ").trim().slice(0, 20);
+
 const termOf = (season) => [season?.year, season?.term].map((v) => String(v || "").trim()).filter(Boolean).join(" ");
 
 export default defineTool({
@@ -103,15 +105,22 @@ export default defineTool({
         course: rawArgs.course || "",
         limit: rawArgs.limit,
       });
-      const students = found?.students || [];
-      const total = Number(found?.total) || students.length;
+      let students = found?.students || [];
+      let total = Number(found?.total) || students.length;
       if (found?.courseQuery && !(found.courses || []).length) {
         return empty("그 이름의 내 수업이 없습니다.");
       }
       if (!students.length) return { ...empty("맡은 학생 없음"), courses: found?.courses || [] };
-      const cut = total > students.length || found?.partial === true;
       // 셈이 잘린 명단(partial)이면 표와 사실을 내지 않는다. 덜 센 숫자를 확정된 것처럼 붙이면 안 된다.
       const asked = found?.partial ? null : requestedCourse(found, ctx.userMessage);
+      // 모델이 수업으로 좁히려 했는데 이름이 넓어("과학") 여러 수업이 걸렸으면, 이번 말이 가리킨 수업으로 명단을 좁힌다.
+      // 명단이 잘리지 않았을 때만. 잘린 명단을 거르면 빠진 학생이 생긴다.
+      const narrowed = Boolean(asked && rawArgs.course && total <= students.length);
+      if (narrowed) {
+        students = students.filter((row) => (row.relations || []).includes(asked.title));
+        total = students.length;
+      }
+      const cut = total > students.length || found?.partial === true;
       const view = found?.partial
         ? {}
         : asked
@@ -119,7 +128,11 @@ export default defineTool({
           : studentCountView(found?.counts || [], termOf(ctx.season));
       return {
         summary: `${cut ? `학생 ${total}명${found?.partial ? " 이상" : ""} 중 ${students.length}명` : `학생 ${total}명`}${
-          asked ? `. 요청한 ${asked.title} 수강생은 ${asked.count}명(relations에 그 수업이 있는 학생)` : ""
+          narrowed
+            ? `. ‘${clipArg(rawArgs.course)}’에 맞는 수업 중 요청한 ${asked.title} 수강생만 보였습니다`
+            : asked
+              ? `. 요청한 ${asked.title} 수강생은 ${asked.count}명(relations에 그 수업이 있는 학생)`
+              : ""
         }${view.table ? ". 학년별로 보일 때는 table을 그대로 옮기세요." : ""}`,
         ...(view.table ? { table: view.table } : {}),
         ...(view.answerFacts ? { answerFacts: view.answerFacts } : {}),
