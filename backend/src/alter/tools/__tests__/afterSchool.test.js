@@ -53,16 +53,19 @@ describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수�
     expect(dayShapeFromForm([])).toBeNull();
   });
 
-  test("양식에 방과후 행이 있으면 그 시작을, 없으면 마지막 정규 교시 뒤를 권한다", async () => {
+  test("양식에 방과후 행이 있으면 그 시작을, 없으면 마지막 정규 교시 뒤를 코드가 채우고, 개설 수업으로만 짐작할 땐 되돌린다", async () => {
     const thin = [{ classTitle: "1학년 과학", time: [{ label: "수4", day: "수", start: "10:50", end: "11:30" }] }];
     const ask = (form) => afterSchoolRedo({ userMessage: "다음 주 수요일 방과 후에 보충수업 넣어 줘", deps: { loadSeasonCourses: async () => thin, loadTimetableForm: async () => form } }, { date: "2026-12-16" });
     const fromRow = await ask(boarding);
-    expect(fromRow.summary).toContain("방과 후는 방과후 1교시 16:30부터");
-    expect(fromRow.summary).toContain("startTime은 16:30,");
+    expect(fromRow.startTime).toBe("16:30");
+    expect(fromRow.card).toBe(" 시작 시각은 학교 시간표의 방과후 1교시 시작입니다.");
+    expect(fromRow.summary).toContain("방과후 1교시 시작인 16:30에 맞췄습니다");
     const fromPeriod = await ask(plain);
-    expect(fromPeriod.summary).toContain("수업은 7교시, 15:35에 모두 끝납니다");
-    expect(fromPeriod.summary).toContain("예: 15:50");
+    expect(fromPeriod.startTime).toBe("15:50");
+    expect(fromPeriod.summary).toContain("7교시가 15:35에 끝나므로 시작 시각을 15:50에 맞췄습니다");
     const fromCourses = await ask([]);
+    expect(fromCourses.startTime).toBeUndefined();
+    expect(fromCourses.redo).toBe(true);
     expect(fromCourses.summary).toContain("11:30에 모두 끝납니다");
   });
 
@@ -89,6 +92,40 @@ describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수�
     expect(out.error).toBe("NEEDS_TIME");
     expect(out.redo).toBe(true);
     expect(out.confirmation).toBeUndefined();
+  });
+});
+
+describe("방과 후 시각을 채운 카드(2026-12-12: 되돌린 모델이 시각 대신 시험 질문만 했다)", () => {
+  const boardingForm = [
+    {
+      type: "table",
+      data: {
+        table: [
+          [{ data: { text: "시간" } }, { data: { text: "구분" } }],
+          [{ data: { text: "14:50~15:35" }, timeRangeStart: "14:50", timeRangeEnd: "15:35" }, { data: { text: "7교시" } }],
+          [{ data: { text: "15:40~16:25" }, timeRangeStart: "15:40", timeRangeEnd: "16:25" }, { data: { text: "8교시" } }],
+          [{ data: { text: "16:30~17:15" }, timeRangeStart: "16:30", timeRangeEnd: "17:15" }, { data: { text: "방과후 1교시" } }],
+        ],
+      },
+    },
+  ];
+  test("시각을 채운 입력을 카드에 싣고 모델에게 그 시각과 출처를 알린다", async () => {
+    const ctx = {
+      mode: "chat",
+      academyId: "a",
+      user: { _id: "u" },
+      schoolId: "s",
+      userMessage: "다음 주 수요일 방과 후에 2학년 과학 보충수업 하려고 해. 내 일정에 넣어 줘",
+      listPersonalEvents: async () => [],
+      listSchoolEvents: async () => [],
+      deps: { loadSeasonCourses: async () => [], loadTimetableForm: async () => boardingForm },
+    };
+    const out = await createCalendarEvent.propose(ctx, { title: "2학년 과학 보충수업", date: "2026-12-16" });
+    expect(out.error).toBeUndefined();
+    expect(out.input).toMatchObject({ date: "2026-12-16", startTime: "16:30" });
+    expect(out.summary).toContain("16:30");
+    expect(out.summary).toContain("시작 시각은 학교 시간표의 방과후 1교시 시작입니다.");
+    expect(out.followUp).toContain("16:30에 맞췄습니다");
   });
 });
 
