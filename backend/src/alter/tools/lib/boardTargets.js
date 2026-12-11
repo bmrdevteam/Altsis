@@ -22,8 +22,11 @@ export const boardLabel = (board) => String(board?.name || board?.title || "보�
 
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 
-/** 이 학교에서 사용자가 활동을 만들 수 있는 보드 전체. */
-export const loadManageableBoards = async (ctx) => {
+/**
+ * 이 학교에서 사용자가 다룰 수 있는 보드 전체. 기본은 활동을 만들 수 있는 보드(canManageForm)이고,
+ * 보드 자체(이름·구성원)를 고치는 일은 화면과 같이 canManageBoard로 거른다.
+ */
+export const loadManageableBoards = async (ctx, { check = canManageForm } = {}) => {
   const schoolId = ctx.school?._id || ctx.schoolId;
   if (!schoolId || !ctx.academyId || !ctx.user) return [];
   const seasonId = String(ctx.seasonId || ctx.season?._id || "");
@@ -41,7 +44,7 @@ export const loadManageableBoards = async (ctx) => {
   // 수업 보드는 학교 범위로 저장되지만 목록은 그 수업의 학기에서만 보인다(지난 학기 같은 이름 수업 보드 제외).
   return boards.filter(
     (board) =>
-      canManageForm(board, ctx.user) &&
+      check(board, ctx.user) &&
       (!board.syllabus || !seasonId || String(board.season || "") === seasonId)
   );
 };
