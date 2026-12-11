@@ -89,7 +89,7 @@ const toolStep = (data: {
 };
 
 export type ParsedSse = {
-  kind: "step" | "tool" | "error" | "done";
+  kind: "step" | "tool" | "error" | "done" | "conversation";
   step?: string;
   error?: string;
   conversationId?: string | null;
@@ -109,6 +109,9 @@ const parseBlock = (block: string): ParsedSse | null => {
   try {
     const data = JSON.parse(dataLine);
     if (eventType === "step") return { kind: "step", step: data.message || "" };
+    if (eventType === "conversation") {
+      return { kind: "conversation", conversationId: data.conversationId || null };
+    }
     if (eventType === "tool") return { kind: "tool", step: toolStep(data) };
     if (eventType === "error") {
       return {
@@ -156,6 +159,22 @@ export const takeSseEvents = (buffer: string) => {
   return { rest, events };
 };
 
+/**
+ * 답을 받기 전에 연결이 끊긴 스트림. 서버는 답을 끝내 저장할 수 있으니
+ * 대화 id가 있으면 화면이 저장된 답을 찾아본다(2026-12-11 5차 측정: 서버는 답을 저장했는데 화면은 network error).
+ */
+export class AlterStreamCut extends Error {
+  conversationId: string | null;
+  cause?: unknown;
+  constructor(conversationId: string | null, cause?: unknown) {
+    const original = cause as { name?: string; message?: string } | undefined;
+    super(original?.message || "network error");
+    this.name = original?.name === "AbortError" ? "AbortError" : "AlterStreamCut";
+    this.conversationId = conversationId;
+    this.cause = cause;
+  }
+}
+
 export const readAlterSse = async (
   response: { ok: boolean; body: ReadableStream<Uint8Array> | null },
   handlers: AlterSseHandlers
@@ -166,10 +185,17 @@ export const readAlterSse = async (
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  let result: AlterSseDone = {};
+  let result: AlterSseDone | null = null;
+  let conversationId: string | null = null;
   let errMsg = "";
   while (true) {
-    const { done, value } = await reader.read();
+    let chunk: { done: boolean; value?: Uint8Array };
+    try {
+      chunk = await reader.read();
+    } catch (err) {
+      throw new AlterStreamCut(conversationId, err);
+    }
+    const { done, value } = chunk;
     if (done) break;
     handlers.onActivity?.();
     buffer += decoder.decode(value, { stream: true });
@@ -178,14 +204,18 @@ export const readAlterSse = async (
     for (const event of parsed.events) {
       if (event.kind === "step" || event.kind === "tool") {
         if (event.step) handlers.onStep(event.step);
+      } else if (event.kind === "conversation") {
+        conversationId = event.conversationId || conversationId;
       } else if (event.kind === "error") {
         errMsg = event.error || "AI 처리 중 오류가 발생했습니다.";
-        if (event.conversationId) result = { ...result, conversationId: event.conversationId };
+        if (event.conversationId) conversationId = event.conversationId;
       } else if (event.kind === "done" && event.done) {
         result = event.done;
       }
     }
   }
-  if (errMsg) throw new Error(errMsg);
+  if (errMsg) throw Object.assign(new Error(errMsg), { conversationId, serverError: true });
+  // 끝 표시(done) 없이 닫힌 스트림도 끊긴 것이다. 예전에는 "응답을 생성했습니다."로 보였다.
+  if (!result) throw new AlterStreamCut(conversationId);
   return result;
 };
