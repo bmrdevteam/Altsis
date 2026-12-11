@@ -77,6 +77,9 @@ describe("첫머리 추천 (2026-12-11 하루 평가 2차 8번)", () => {
     expect(isAdviceRequest(swap)).toBe(true);
     expect(lacksRecommendation(hedged)).toBe(true);
     expect(lacksRecommendation("6교시까지 함께 바꾸자고 답하시길 권해요. 화요일 5·6교시가 연속 수업이에요.")).toBe(false);
+    // 하지 말라고 권하는 말도 권하는 쪽이다(2026-12-12 하루 평가 8번: 같은 권고를 앞에 한 번 더 붙임).
+    expect(lacksRecommendation("그대로 바꾸는 것은 권하지 않아요. 화요일 5교시는 연강 중 일부예요.")).toBe(false);
+    expect(lacksRecommendation("이번에는 바꾸지 마시길 바라요. 기말고사 기간이에요.")).toBe(false);
   });
 
   test("확인만 말한 답을 첫머리 추천으로 고친다", async () => {
