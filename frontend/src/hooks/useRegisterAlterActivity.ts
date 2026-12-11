@@ -19,6 +19,7 @@ type Params = {
   label?: string;
   boardId?: string;
   boardName?: string;
+  formId?: string;
   getActivity: () => {
     title: string;
     description: string;
@@ -70,6 +71,7 @@ const useRegisterAlterActivity = (params: Params) => {
       label: params.label || params.boardName || "활동 작성",
       boardId: params.boardId,
       boardName: params.boardName,
+      formId: params.formId,
       getChatSnapshot: (opts) => {
         const cur = getActivityRef.current();
         const fields = cur.fields || [];
@@ -144,6 +146,7 @@ const useRegisterAlterActivity = (params: Params) => {
     params.label,
     params.boardId,
     params.boardName,
+    params.formId,
     registerPageContext,
   ]);
 };
