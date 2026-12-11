@@ -1,8 +1,12 @@
 /**
  * 글 속 한국어 날짜의 요일을 코드가 맞춘다. 저가 모델은 요일 셈을 자주 틀린다(2026-12-11 실측).
  * - 이미 요일이 붙은 날짜는 틀렸으면 고친다: "12/15(월)" → "12/15(화)".
- * - insertMissing이면 요일 없는 "12월 15일"·"2026-12-15"에 요일을 붙인다. 문서 초안에만 쓴다.
- *   "1/2"는 분수일 수 있어 요일 없는 M/D에는 붙이지 않는다. "매년·매월" 뒤와 지금에서 1년 넘게 먼 날짜도 그대로 둔다.
+ * - insertMissing이면 요일 없는 "12월 15일"·"2026-12-15"에 요일을 붙인다.
+ *   "1/2"는 분수일 수 있어 요일 없는 M/D에는 지금에서 45일 안이고, 분수꼴(1/2, 3/4)이 아니고, 뒤에 수량 말이 없을 때만 붙인다.
+ *   "매년·매월" 뒤와 지금에서 1년 넘게 먼 날짜도 그대로 둔다.
+ * - anchorRelativeDates는 "다음 주 금요일"·"내일"처럼 읽는 날에 따라 뜻이 바뀌는 말 뒤에 실제 날짜를 붙인다.
+ *   저가 모델은 이 셈을 자주 틀리거나 아예 풀지 않는다(2026-12-11 실측: 문자 안내에 "다음 주 금요일"만 남음).
+ * - calendarLines는 모델이 셈하지 않고 찾아 쓰도록 이번 주·다음 주 날짜를 늘어놓는다.
  * 해가 없으면 지금(한국 시간)과 가장 가까운 해로 본다.
  */
 
@@ -82,6 +86,7 @@ export const fixWrongWeekdays = (text, now = new Date()) => {
 };
 
 // 요일 없는 날짜. 바로 뒤에 요일(괄호 포함)이 오면 건너뛴다.
+const SHORT_NEAR_DAYS = 45;
 const NO_DAY = [
   {
     re: /(?<![\d.])((?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일)(?!\s*\(?\s*[일월화수목금토](?:요일|\)))/g,
@@ -93,18 +98,27 @@ const NO_DAY = [
   },
 ];
 
-/** 요일 없는 날짜에 요일을 붙인다(문서 초안용). */
+// 12/15처럼 해 없는 M/D. 분수·점수("3/4 출석", "1/2학기")와 구분하려고 가까운 날짜만 본다.
+const SHORT_NO_DAY = {
+  re: /(?<![\d./\-:])((\d{1,2})\/(\d{1,2}))(?![\d/%.])(?!\s*\(?\s*[일월화수목금토](?:요일|\)))(?!\s*(?:학기|점|명|개|쪽|페이지|문항|차시|교시|회))/g,
+  parts: (m) => ({ year: 0, month: Number(m[2]), day: Number(m[3]) }),
+  near: SHORT_NEAR_DAYS,
+  // "1/2 남음", "3/4"처럼 분자가 작고 분모가 10 이하면 분수로 본다(날짜 1/5도 함께 빠지지만 틀리게 붙이는 것보다 낫다).
+  skip: (m) => Number(m[2]) < Number(m[3]) && Number(m[3]) <= 10,
+};
+
+/** 요일 없는 날짜에 요일을 붙인다. */
 export const addMissingWeekdays = (text, now = new Date()) => {
   let out = String(text || "");
   let added = 0;
   const today = kstToday(now);
-  for (const { re, parts } of NO_DAY) {
+  for (const { re, parts, near = NEAR_DAYS, skip } of [...NO_DAY, SHORT_NO_DAY]) {
     out = out.replace(re, (...m) => {
       const offset = m[m.length - 2];
       const before = out.slice(Math.max(0, offset - 4), offset);
-      if (/매(년|월|해)\s*$/.test(before)) return m[0];
+      if (/매(년|월|해)\s*$/.test(before) || skip?.(m)) return m[0];
       const t = resolveDate(parts(m), today);
-      if (t == null || Math.abs(t - today) > NEAR_DAYS * DAY_MS) return m[0];
+      if (t == null || Math.abs(t - today) > near * DAY_MS) return m[0];
       added += 1;
       return `${m[1]}(${koWeekday(t)})`;
     });
@@ -121,4 +135,82 @@ export const groundWeekdays = (text, { now = new Date(), insertMissing = false }
   if (!insertMissing) return { text: wrong.text, fixed: wrong.fixed, added: 0 };
   const missing = addMissingWeekdays(wrong.text, now);
   return { text: missing.text, fixed: wrong.fixed, added: missing.added };
+};
+
+const WEEK_WORDS = [
+  [/다다음\s?주/, 2],
+  [/다음\s?주|차주/, 1],
+  [/이번\s?주|금주/, 0],
+  [/지난\s?주|저번\s?주/, -1],
+];
+const DAY_WORDS = { 그저께: -2, 그제: -2, 어제: -1, 오늘: 0, 내일: 1, 모레: 2, 글피: 3 };
+const WEEKDAY_INDEX = { 월: 0, 화: 1, 수: 2, 목: 3, 금: 4, 토: 5, 일: 6 };
+
+const mondayOf = (today) => today - ((new Date(today).getUTCDay() + 6) % 7) * DAY_MS;
+const koDay = (t) => `${new Date(t).getUTCMonth() + 1}월 ${new Date(t).getUTCDate()}일`;
+const shortDay = (t) => `${new Date(t).getUTCMonth() + 1}/${new Date(t).getUTCDate()}(${koWeekday(t)})`;
+
+// 이미 날짜가 붙어 있으면 건너뛴다: "다음 주 금요일(12/18)", "내일 12월 12일", "내일(토)".
+const DATE_FOLLOWS = /^\s*(?:\(|\d{1,4}\s*[월/.\-년])/;
+
+/**
+ * 읽는 날에 따라 뜻이 바뀌는 날짜 말 뒤에 실제 날짜를 붙인다. 같은 말은 처음 한 번만 붙인다.
+ * 한 주는 월요일에 시작한다. dayWords면 "오늘·내일·모레"도 붙인다(나중에 읽힐 문서용).
+ * @param {string} text
+ * @param {{ now?: Date, dayWords?: boolean }} [options]
+ */
+export const anchorRelativeDates = (text, { now = new Date(), dayWords = false } = {}) => {
+  let out = String(text || "");
+  let added = 0;
+  const today = kstToday(now);
+  const monday = mondayOf(today);
+  const seen = new Set();
+  const week = new RegExp(
+    `(?<![가-힣])(${WEEK_WORDS.map(([re]) => re.source).join("|")})\\s*([월화수목금토일])요일`,
+    "g"
+  );
+  out = out.replace(week, (match, word, day, offset, whole) => {
+    const key = match.replace(/\s/g, "");
+    if (seen.has(key) || DATE_FOLLOWS.test(whole.slice(offset + match.length))) return match;
+    const weeks = WEEK_WORDS.find(([re]) => new RegExp(`^(?:${re.source})$`).test(word))[1];
+    seen.add(key);
+    added += 1;
+    return `${match}(${koDay(monday + (weeks * 7 + WEEKDAY_INDEX[day]) * DAY_MS)})`;
+  });
+  if (dayWords) {
+    const days = new RegExp(`(?<![가-힣])(${Object.keys(DAY_WORDS).join("|")})(?!날|밤새)`, "g");
+    out = out.replace(days, (match, word, offset, whole) => {
+      // "내일은"처럼 조사는 뒤에 두고, 다른 낱말의 일부("오늘날", "어제오늘")는 건너뛴다.
+      const rest = whole.slice(offset + match.length);
+      if (/^(?:오늘|내일|어제)/.test(rest)) return match;
+      if (seen.has(word) || DATE_FOLLOWS.test(rest)) return match;
+      seen.add(word);
+      added += 1;
+      const t = today + DAY_WORDS[word] * DAY_MS;
+      return `${match}(${koDay(t)} ${koWeekday(t)}요일)`;
+    });
+  }
+  return { text: out, added };
+};
+
+/**
+ * 모델에게 줄 달력. 상대 날짜를 셈하지 않고 찾아 쓰게 한다.
+ * "이번 주 12/7(월) … 12/13(일)", "다음 주 …", 그다음 월요일들.
+ */
+export const calendarLines = (now = new Date(), { laterMondays = 4 } = {}) => {
+  const today = kstToday(now);
+  const monday = mondayOf(today);
+  const week = (start) => Array.from({ length: 7 }, (_v, i) => shortDay(start + i * DAY_MS)).join(" ");
+  const later = Array.from({ length: laterMondays }, (_v, i) => {
+    const t = monday + (i + 2) * 7 * DAY_MS;
+    return `${new Date(t).getUTCMonth() + 1}/${new Date(t).getUTCDate()}`;
+  });
+  return [
+    `어제 ${shortDay(today - DAY_MS)}, 내일 ${shortDay(today + DAY_MS)}, 모레 ${shortDay(today + 2 * DAY_MS)}`,
+    `이번 주: ${week(monday)}`,
+    `다음 주: ${week(monday + 7 * DAY_MS)}`,
+    later.length ? `그다음 월요일: ${later.join(", ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 };

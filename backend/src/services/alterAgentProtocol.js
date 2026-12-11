@@ -15,6 +15,7 @@ import { finishSourceNote, stripUnmatchedLinks } from "../alter/core/text.js";
 import { toolDiagnostic, toolTurn } from "../alter/core/trace.js";
 import { addUsage, asUsage } from "../alter/core/usage.js";
 import { runningText, stepText } from "../alter/core/stepText.js";
+import { calendarLines } from "../alter/core/koDates.js";
 
 export {
   MAX_AGENT_TOOL_STEPS,
@@ -258,33 +259,6 @@ export const seoulNowLabel = (now) =>
     hour12: false,
   }).format(now instanceof Date ? now : new Date(now));
 
-/**
- * 이번 주부터 열 주의 월요일 날짜(한국 시간). 저가 모델은 날짜의 요일을 셈하다 틀리기 쉬워,
- * 문서에 「12월 15일(화)」처럼 요일을 붙이거나 주말을 짚을 때 이 줄로 셈하게 한다.
- */
-export const seoulWeekStarts = (now, weeks = 10) => {
-  const base = now instanceof Date ? now : new Date(now);
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Seoul",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      weekday: "short",
-    })
-      .formatToParts(base)
-      .map((part) => [part.type, part.value])
-  );
-  const dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday);
-  const monday = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day) - Math.max(dow, 0));
-  const out = [];
-  for (let i = 0; i < weeks; i += 1) {
-    const day = new Date(monday + i * 7 * 86400000);
-    out.push(`${day.getUTCMonth() + 1}/${day.getUTCDate()}`);
-  }
-  return out.join(", ");
-};
-
 export const buildAgentSystemPrompt = ({
   tools,
   guidelines = "",
@@ -330,7 +304,8 @@ export const buildAgentSystemPrompt = ({
     : "당신은 Altsis Alter의 읽기 전용 에이전트입니다. 도구 결과에 없는 사실·숫자·이름은 만들지 마세요. 이 대화에서는 저장·제출·결재·채점을 하지 않습니다.";
   return `${role}
 지금: ${seoulNowLabel(now)} (한국 시간)
-월요일: ${seoulWeekStarts(now, 6)}
+달력(날짜는 셈하지 말고 여기서 찾으세요):
+${calendarLines(now)}
 
 ${pageNote ? `현재 화면(참고): ${pageNote}\n` : ""}
 ${guidelines ? `학교 지침:\n${guidelines}\n` : ""}
@@ -349,7 +324,7 @@ ${formatRule}
 - 도구 결과에서 시간대 표시가 없는 날짜·시각은 한국 시간입니다. Z나 GMT가 붙은 시각은 한국 시간으로 바꿔 말하세요.
 - 학생에게도 존댓말(해요체나 합니다체)로 답하세요. 사용자가 기억에 다른 말투를 정했으면 그것을 따르세요.
 - 질문한 언어로 답하세요(영어 질문엔 영어).
-- 날짜엔 요일을 붙이고(월요일 줄로 셈) 주말이면 짚으세요.
+- 날짜엔 요일을 붙이고 주말이면 짚으세요.
 - 모르는 값은 '정보 없음'으로 씁니다.
 - 도구는 본인 데이터만 봅니다. 다른 사람(교감·동료·학생)의 할 일·일정을 물으면 본인 것만 볼 수 있다고 먼저 말하고, 본인 데이터를 그 사람 것처럼 보이지 마세요.
 - 사용자 전제(예: 다른 학교 포함)가 도구가 본 범위와 다르면 실제 범위로 말하고 다르다고 밝히세요.

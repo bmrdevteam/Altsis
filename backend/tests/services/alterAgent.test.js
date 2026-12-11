@@ -714,10 +714,11 @@ describe("course todo eval labels", () => {
     // 일반 문서 작성 도구(write_document)와 양식은 분명히 요청할 때만 쓰라는 안내가 4607, 7491로 올렸다.
     // 요일 셈용 월요일 줄, 요일·모르는 값·못 하는 요청 규칙, 평가 항목 작성자 안내가 5366, 8814로 올렸다(2026-12-11).
     // 문서 종류별 필수 항목은 프롬프트가 아니라 코드 계약(core/docContracts.js)과 초안 검토가 맡아 늘리지 않았다.
+    // 월요일 줄을 이번 주·다음 주 달력으로 바꿔(모델이 날짜를 셈하지 않고 찾게) 약 5540으로 올렸다(2026-12-11).
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(5400);
+    expect(native.length).toBeLessThan(5600);
     expect(schema.length).toBeLessThan(8900);
-    expect(native.length + schema.length).toBeLessThan(14250);
+    expect(native.length + schema.length).toBeLessThan(14450);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

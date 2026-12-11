@@ -1,11 +1,12 @@
 /**
  * 사용자에게 나가는 글의 마지막 손질. 모델에게 규칙을 더 얹지 않고 코드가 보장한다.
- * - 요일: 틀린 요일은 답·초안 모두 고치고, 초안에는 빠진 요일을 붙인다(core/koDates).
+ * - 날짜(core/koDates): 틀린 요일은 고치고 빠진 요일은 붙인다. "다음 주 금요일"처럼 읽는 날에 따라
+ *   바뀌는 말 뒤에는 실제 날짜를 붙인다. 초안은 나중에 읽히므로 "내일·모레"에도 붙인다.
  * - 내부 말: 도구 이름은 그 라벨로, '도구 결과' 같은 말은 사용자 말로 바꾼다.
  * 도구 이름은 실행 목록에서 받는다(agent 코드에 도구 이름을 쓰지 않는다).
  */
 
-import { groundWeekdays } from "../core/koDates.js";
+import { anchorRelativeDates, groundWeekdays } from "../core/koDates.js";
 import { particle } from "../core/particle.js";
 
 const PAIRS = { 으로: "으로/로", 로: "으로/로", 을: "을/를", 를: "을/를", 이: "이/가", 가: "이/가", 은: "은/는", 는: "은/는", 과: "과/와", 와: "과/와" };
@@ -41,16 +42,19 @@ export const plainWords = (text, labels = new Map()) => {
   return out;
 };
 
-/** 대화 답: 틀린 요일과 내부 말만 고친다. */
-export const polishAnswer = (text, { now = new Date(), labels } = {}) =>
-  groundWeekdays(plainWords(text, labels), { now }).text;
+// 요일을 먼저 맞추고 붙인 뒤 상대 날짜를 푼다(풀어 붙인 날짜는 요일이 맞으므로 다시 건드리지 않는다).
+const groundDates = (text, now, dayWords) =>
+  anchorRelativeDates(groundWeekdays(text, { now, insertMissing: true }).text, { now, dayWords }).text;
+
+/** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. */
+export const polishAnswer = (text, { now = new Date(), labels } = {}) => groundDates(plainWords(text, labels), now, false);
 
 const DRAFT_FIELDS = { document: "content", activity: "description" };
 
-/** 문서·활동 초안: 빠진 요일까지 붙인다. */
+/** 문서·활동 초안: 나중에 읽히므로 "내일·모레"에도 날짜를 붙인다. */
 export const polishDraft = (draft, { now = new Date(), labels } = {}) => {
   const field = draft && DRAFT_FIELDS[draft.kind];
   if (!field || typeof draft[field] !== "string") return draft;
-  const text = groundWeekdays(plainWords(draft[field], labels), { now, insertMissing: true }).text;
+  const text = groundDates(plainWords(draft[field], labels), now, true);
   return text === draft[field] ? draft : { ...draft, [field]: text };
 };

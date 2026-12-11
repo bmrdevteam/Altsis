@@ -15,9 +15,13 @@ describe("사용자에게 나가는 글 손질", () => {
     expect(plainWords("remember 해 둘게요", labels)).toBe("remember 해 둘게요");
   });
 
-  test("답은 틀린 요일만 고치고, 초안은 빠진 요일까지 붙인다", () => {
-    expect(polishAnswer("내일은 12/12(금)입니다. 12월 15일 회의", { now: NOW, labels })).toBe(
-      "내일은 12/12(토)입니다. 12월 15일 회의"
+  test("답과 초안 모두 요일을 맞추고 붙인다. 초안만 '내일'에 날짜를 붙인다", () => {
+    expect(polishAnswer("내일은 12/12(금)입니다. 12월 15일 회의, 다음 주 금요일 공개수업", { now: NOW, labels })).toBe(
+      "내일은 12/12(토)입니다. 12월 15일(화) 회의, 다음 주 금요일(12월 18일) 공개수업"
+    );
+    const notice = { kind: "document", title: "문자", content: "일시: 다음 주 금요일 오전 10시\n내일까지 회신" };
+    expect(polishDraft(notice, { now: NOW, labels }).content).toBe(
+      "일시: 다음 주 금요일(12월 18일) 오전 10시\n내일(12월 12일 토요일)까지 회신"
     );
     const draft = { kind: "document", title: "안내", content: "12월 15일 회의" };
     expect(polishDraft(draft, { now: NOW, labels }).content).toBe("12월 15일(화) 회의");
