@@ -461,3 +461,15 @@ export const fixRelativeDateMismatch = (text, now = new Date()) => {
   });
   return { text: out, fixed };
 };
+
+/**
+ * 오늘 쓰는 안내문의 발행일. 주말이면 다음 월요일(학교가 글을 내보내는 날).
+ * 2026-12-12(토) 실측: 모델이 발행일을 그날 토요일로 적고, 코드의 주말 날짜 점검이 그 발행일을 다시 짚었다.
+ * 모델이 날짜를 셈하지 않도록 코드가 정해 넘긴다.
+ * @returns {string} "2026년 12월 14일(월)"
+ */
+export const issueDateLabel = (now = new Date()) => {
+  let t = kstToday(now);
+  while ([0, 6].includes(new Date(t).getUTCDay())) t += DAY_MS;
+  return `${new Date(t).getUTCFullYear()}년 ${koDateLabel(t)}`;
+};
