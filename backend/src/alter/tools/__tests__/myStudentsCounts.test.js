@@ -119,6 +119,18 @@ describe("꼭 전할 사실은 요청 범위를 따른다(2026-12-12: 1학년 �
       { course: "과학" }
     );
     expect(out.answerFacts).toEqual(["1학년 과학 수강생: 2명"]);
+    expect(out.students.map((row) => row.name)).toEqual(["가", "나"]);
+    expect(out.total).toBe(2);
+    expect(out.summary).toContain("‘과학’에 맞는 수업 중 요청한 1학년 과학 수강생만");
+  });
+
+  test("수업 인자 없이 부른 넓은 명단은 거르지 않고 사실만 좁힌다", async () => {
+    const out = await getMyStudents.handler(
+      { ...base, userMessage: "1학년 과학 듣는 학생 명단", listMyStudents: async () => found },
+      {}
+    );
+    expect(out.students).toHaveLength(4);
+    expect(out.answerFacts).toEqual(["1학년 과학 수강생: 2명"]);
   });
 
   test("결과가 그 수업 하나뿐이면 결과의 셈이 곧 요청 범위다", () => {
