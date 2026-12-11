@@ -106,7 +106,10 @@ export const runAlter = async (req, res) => {
         // disconnected client
       }
     }, SSE_HEARTBEAT_MS);
-    res.on("close", () => clearInterval(heartbeat));
+    // 연결 유지 타이머가 프로세스 종료를 막지 않게 하고, 끊긴 연결에서는 바로 멈춘다.
+    // 응답 객체에 이벤트가 없어도(테스트용 가짜 응답 등) 턴 자체는 계속 돌아야 한다.
+    heartbeat.unref?.();
+    if (typeof res.on === "function") res.on("close", () => clearInterval(heartbeat));
   };
 
   const sendEvent = (event, data) => {
