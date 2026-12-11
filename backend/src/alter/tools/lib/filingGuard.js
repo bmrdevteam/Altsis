@@ -15,5 +15,5 @@ export const filingFirst = (ctx = {}) => {
   if (!facts || facts.formLookedUp || facts.filingRedirected) return null;
   if (!isFilingRequest(ctx.userMessage ?? ctx.message ?? "")) return null;
   facts.filingRedirected = true;
-  return { summary: FILING_FIRST, error: FILING_FIRST, display: "낼 양식을 먼저 찾는 중" };
+  return { summary: FILING_FIRST, error: FILING_FIRST, redo: true, display: "낼 양식을 먼저 찾는 중" };
 };
