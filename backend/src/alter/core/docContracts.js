@@ -133,6 +133,30 @@ export const contractFor = ({ title = "", request = "" } = {}) => {
   );
 };
 
+const squash = (text) => String(text || "").replace(/\s+/g, "");
+// "별무리 고등학교장"·"별무리학교"처럼 적는 꼴이 달라도 같은 학교로 본다.
+const schoolStem = (school) => {
+  const stem = squash(school).replace(/(?:(?:초등|중|고등|대안|국제|외국어|과학|예술|특수)?학교|학원|academy|school)$/i, "");
+  return stem.length >= 2 ? stem : squash(school);
+};
+
+/**
+ * 받는 사람에게 나가는 글(가정통신문·안내문·문자)에 보낸 학교를 코드가 남긴다.
+ * 짧은 요청은 항목 검토를 건너뛰어 발신이 통째로 빠졌다(2026-12-11 5차 측정: 3줄 문자·영어 공지).
+ * - 답으로 바로 주는 짧은 문자(inline)는 줄 수를 늘리지 않게 앞에 "[학교] "를 붙인다(문자 관례).
+ * - 문서 초안은 끝에 학교 이름 줄을 붙인다.
+ * 서명하지 않는 문서(회의록·수업 계획안)거나 학교 이름이 이미 있으면 그대로 둔다.
+ * @param {{ text: string, title?: string, request?: string, schoolName?: string, inline?: boolean }} params
+ */
+export const withSender = ({ text, title = "", request = "", schoolName = "", inline = false }) => {
+  const body = String(text || "");
+  const school = String(schoolName || "").trim();
+  if (!body.trim() || !school || squash(body).includes(schoolStem(school))) return body;
+  if (!contractFor({ title, request })?.signed) return body;
+  if (inline) return body.startsWith("[") ? body : `[${school}] ${body.trimStart()}`;
+  return `${body.trimEnd()}\n\n${school}`;
+};
+
 /**
  * 요청 글의 언어. 한글이 하나도 없고 영어 낱말이 셋 이상이면 영어, 아니면 한국어.
  * 초안·검토·답이 이 언어를 따른다(2026-12-11 실측: 영어 공지 요청이 검토에서 한국어로 바뀜).
