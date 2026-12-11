@@ -87,7 +87,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   });
   if (ctx?.writeTurn) ctx.writeTurn.issued = true;
   return {
-    summary: `${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.`,
+    // followUp은 카드에 싣지 않고 모델에게만 주는 다음 할 일이다(예: 상대에게 바뀐 시간 알리기).
+    summary: `${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${plan.followUp ? ` ${plan.followUp}` : ""}`,
     confirmation,
     readOnly: true,
   };
