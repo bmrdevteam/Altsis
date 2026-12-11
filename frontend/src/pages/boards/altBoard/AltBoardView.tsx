@@ -23,6 +23,7 @@ import AltFormBuilder from "./AltFormBuilder";
 import AltFormRenderer from "./AltFormRenderer";
 import AltSheetView from "./AltSheetView";
 import AltDocsView from "./AltDocsView";
+import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import BoardChatContainer from "./BoardChatContainer";
 import {
   isBoardAppActivity,
@@ -102,6 +103,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
   const [gradeTodoCount, setGradeTodoCount] = useState(0);
   const activeTabRef = useRef<string>("");
+  /** Alter에 "지금 연 보드"를 알릴 때 채팅 탭은 제외(채팅 탭이 따로 알린다). */
+  const [visibleTab, setVisibleTab] = useState<string>("");
   /** 채팅 탭 읽음 후, 늦은 rooms 응답이 뱃지를 다시 올리지 못하게 */
   const chatReadEpochRef = useRef(0);
 
@@ -304,6 +307,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
 
   const handleTabChange = useCallback((tabKey: string) => {
     activeTabRef.current = tabKey;
+    setVisibleTab(tabKey);
     if (tabKey === "채팅") {
       chatReadEpochRef.current += 1;
       setChatUnreadCount(0);
@@ -646,6 +650,26 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       </div>
     </Popup>
   ) : null;
+
+  // 보드 목록 화면: Alter 에이전트가 "이 보드"를 지금 연 보드로 고르게 알린다.
+  // 활동 작성·응답·기록·채팅은 그 화면이 자기 문맥(보드 id 포함)을 따로 알린다.
+  useRegisterAlterSnapshot({
+    enabled:
+      !!board._id && visibleTab !== "채팅" && !builderFormId && !rendererFormId && !activeSheetFormId,
+    pageType: "board",
+    label: board.name ? `보드 · ${board.name}` : "보드",
+    boardId: board._id,
+    boardName: board.name,
+    getChatSnapshot: () => ({
+      summary: `보드 「${board.name || "보드"}」 활동 ${forms.length}개`,
+      items: forms.slice(0, 20).map((form) => ({
+        title: form.title || "활동",
+        fields: { 상태: form.isDraft ? "비공개" : "공개" },
+      })),
+      isPartial: forms.length > 20,
+      totalCount: forms.length,
+    }),
+  });
 
   const rendererMode = embedded
     ? embeddedRendererMode

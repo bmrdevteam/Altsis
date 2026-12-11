@@ -270,6 +270,7 @@ export const PAGE_TYPE_LABELS = {
   calendar: "캘린더",
   sheet: "응답 기록",
   "board-chat": "보드 채팅",
+  board: "보드",
   guide: "Altsis 안내",
   general: "일반",
 };

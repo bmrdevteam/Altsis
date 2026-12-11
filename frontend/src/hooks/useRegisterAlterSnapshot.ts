@@ -16,6 +16,7 @@ type Params = {
   suggestedSkills?: TAlterSkillId[];
   boardId?: string;
   boardName?: string;
+  formId?: string;
 };
 
 /**
@@ -35,6 +36,7 @@ const useRegisterAlterSnapshot = (params: Params) => {
       label: params.label,
       boardId: params.boardId,
       boardName: params.boardName,
+      formId: params.formId,
       getChatSnapshot: (opts) => getChatSnapshotRef.current(opts),
       suggestedSkills: params.suggestedSkills?.length
         ? params.suggestedSkills
@@ -46,6 +48,7 @@ const useRegisterAlterSnapshot = (params: Params) => {
     params.label,
     params.boardId,
     params.boardName,
+    params.formId,
     params.suggestedSkills,
     registerPageContext,
   ]);
