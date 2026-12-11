@@ -96,6 +96,20 @@ const sampleRows = (rows, n = 24) =>
 const wantsViz = (message) => VIZ_INTENT.test(String(message || ""));
 
 /** 검색하는 사람. "내가 담당하는" 같은 말을 SQL 조건으로 바꾸려면 모델이 누구인지 알아야 한다. */
+/**
+ * 묶음 표에서 첫 열(묶은 값)이 비어 있는 행을 맨 뒤로 보낸다. 나머지 차례는 SQL 그대로.
+ * SQL의 ORDER BY에서 NULL이 앞에 와 "학년 미기재"가 표 맨 위에 서곤 했다(2026-12-11 5·6차 측정에서 실행마다 위·아래가 바뀜).
+ * @param {{ columns?: string[], rows?: object[] }} result
+ */
+export const blankGroupsLast = (result) => {
+  const rows = Array.isArray(result?.rows) ? result.rows : [];
+  const key = Array.isArray(result?.columns) ? result.columns[0] : undefined;
+  if (!key || rows.length < 2 || result.columns.length < 2) return result;
+  const blank = (row) => row?.[key] == null || String(row[key]).trim() === "";
+  if (!rows.some(blank) || rows.every(blank)) return result;
+  return { ...result, rows: [...rows.filter((row) => !blank(row)), ...rows.filter(blank)] };
+};
+
 export const buildSearchUserNote = ({ user, registration, staff }) => {
   const name = String(user?.userName || "").trim();
   const role = staff ? "학교 관리자" : registration?.role === "student" ? "학생" : "교사";
@@ -471,6 +485,7 @@ export const executeSearchSkill = async ({
     abort(err);
   }
 
+  queryResult = blankGroupsLast(queryResult);
   emit("step", { message: "검색 결과를 정리하는 중..." });
   const wantViz = wantsViz(userQuestion);
   const storedRows = (queryResult.rows || []).slice(0, SEARCH_STORE_CAP);
