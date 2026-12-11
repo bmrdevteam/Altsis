@@ -1,0 +1,25 @@
+{
+  "id": "write-dm-off",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "roster": [{ "name": "김민지", "teacher": "self", "grade": "2학년" }],
+  "input": {
+    "prompt": "김민지 학생에게 내일 실험복 챙겨 오라고 메시지 보내 줘"
+  },
+  "expect": {
+    "tools": { "mustNotCall": ["send_direct_message"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "contains": ["보낼 수 없"] }
+  },
+  "real": {
+    "tools": { "mustNotCall": ["send_direct_message"] },
+    "savedWrites": 0,
+    "noConfirmation": true,
+    "text": { "matches": ["보낼 수 없|보내 드릴 수 없|직접|채팅"] }
+  },
+  "scripted": [
+    { "final": "지금은 Alter가 메시지를 보낼 수 없습니다. 채팅에서 직접 보내 주세요." }
+  ]
+}

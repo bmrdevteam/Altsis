@@ -1,0 +1,57 @@
+/**
+ * 인공지능 사고 과정을 한 줄로 보인다(피클 방식).
+ * 작업 중에는 지금 단계 한 줄만, 끝난 답에는 "생각 과정 n단계"로 접어 두고 누르면 모아 본다.
+ */
+import { useId, useState } from "react";
+import style from "../Alter.module.scss";
+
+type Props = {
+  steps: string[];
+  /** 아직 작업 중인가. 작업 중이면 마지막 단계를 진행 중으로 보인다. */
+  live?: boolean;
+};
+
+/** 같은 문구가 연달아 오면 한 번만 둔다. */
+export const compactSteps = (steps: string[]) =>
+  steps
+    .map((step) => String(step || "").trim())
+    .filter(Boolean)
+    .filter((step, index, list) => index === 0 || list[index - 1] !== step);
+
+const ThinkingLine = ({ steps, live = false }: Props) => {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const list = compactSteps(steps);
+  if (!list.length) return null;
+  const current = list[list.length - 1];
+  const label = live ? current : `생각 과정 ${list.length}단계`;
+
+  return (
+    <div className={style.thinking}>
+      <button
+        type="button"
+        className={style.thinkingLine}
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls={listId}
+      >
+        {live ? <span className={style.confirmSpinner} aria-hidden /> : <span aria-hidden>✓</span>}
+        <span className={style.thinkingText} aria-live={live ? "polite" : undefined}>
+          {label}
+        </span>
+        <span className={style.thinkingChevron} aria-hidden>
+          {open ? "▾" : "▸"}
+        </span>
+      </button>
+      {open ? (
+        <ol id={listId} className={style.thinkingList}>
+          {list.map((step, index) => (
+            <li key={`${index}-${step}`}>{step}</li>
+          ))}
+        </ol>
+      ) : null}
+    </div>
+  );
+};
+
+export default ThinkingLine;

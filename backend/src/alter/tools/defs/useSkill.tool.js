@@ -1,0 +1,109 @@
+/**
+ * One dispatch entry. Read tools stay on their own names.
+ * The handler does not run a draft until the confirmation plan says so.
+ */
+
+import { z } from "zod";
+import { dispatchTurn } from "../../skills/dispatch.js";
+import { isFilingRequest, wantsNewImage } from "../../skills/intent.js";
+import { defineTool } from "../defineTool.js";
+import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
+
+export const NOT_ASKED_IMAGE =
+  "사용자가 이번 말에서 그림을 만들어 달라고 하지 않았습니다. 이미지를 만들지 않았습니다. 첨부한 이미지는 그대로 보고 설명하거나, 무엇을 도와줄지 ask_user로 물어보세요.";
+
+export const FILING_GUIDE =
+  "새 양식을 만들지 않았습니다. 신청서나 기안은 학교에 이미 있는 양식에 내용을 써서 냅니다. 해당 양식(예: 조퇴신청서)을 열면 그 화면에서 응답 초안을 써 드릴 수 있습니다. 새 양식을 만들려면 \"양식을 새로 만들어 줘\"라고 말씀해 주세요.";
+
+const useSkill = defineTool({
+  name: "use_skill",
+  label: "스킬 호출",
+  description:
+    "양식 초안처럼 결과를 만드는 스킬을 호출합니다. 읽기 조회는 각 읽기 도구를 쓰세요. 확인 없이 저장하지 않습니다. 조퇴 기안, 신청서 작성처럼 이미 있는 양식에 내용을 써서 내는 요청에는 form-draft를 부르지 말고, 그 양식을 보드에서 열면 응답 초안을 쓸 수 있다고 안내하세요.",
+  input: z
+    .object({
+      skillId: z.string(),
+      request: z.string(),
+    })
+    .strict(),
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  meta: {
+    kind: "draft",
+    channel: "tool",
+    confirmation: "none",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    costTier: "low",
+  },
+  promptHints: [
+    "사용자가 시간표·출력 '양식'을 설계해 달라고 분명히 말할 때만 use_skill skillId form-draft, 그림·차트·일러스트는 use_skill skillId generate_image 를 호출하세요. 일반 문서는 write_document입니다.",
+    "request에는 사용자의 요청 문장을 그대로 적으세요. 확인 카드가 돌아오면 같은 스킬을 다시 호출하지 마세요.",
+    "채점 요청: use_skill skillId assessment-grade(request에 학생 이름). 채점 화면에 초안을 넣고 확정은 교사가 합니다.",
+    "사용자가 앞선 결과를 묻거나(어디에 넣었나요?) 불만을 말하면 use_skill을 부르지 말고 대화 기록으로 답하세요. 시·에세이·편지·인사말 같은 글은 답에 바로 쓰고, document-draft는 공지·문서를 보드에 올리겠다고 할 때만 씁니다. form-draft는 시간표·출력 양식 설계에만 씁니다.",
+    "앞 문서·대화 내용을 그림으로 그려 달라면 generate_image의 request에 그 내용의 제목과 핵심을 요약해 적으세요. '위 내용' 같은 말만 넘기지 마세요.",
+    "학교 데이터(학생 수, 성적, 출석 등)로 차트를 그려 달라면 먼저 읽기 도구로 실제 숫자를 찾고, generate_image의 request에 그 숫자와 항목 이름을 함께 적으세요. 숫자를 찾지 못했으면 그림을 만들지 말고 그렇다고 답하세요. 숫자를 지어내지 마세요.",
+  ],
+  include: () => true,
+  async handler(ctx, input) {
+    if (!ctx?.skillGate) {
+      return { summary: "이 대화에서는 스킬을 호출할 수 없습니다.", readOnly: true };
+    }
+    // 모델이 신청서·기안 작성 요청을 새 양식 설계로 잘못 고르는 일을 막는다.
+    if (input.skillId === "form-draft" && isFilingRequest(ctx.message || input.request)) {
+      return {
+        summary: FILING_GUIDE,
+        readOnly: true,
+      };
+    }
+    // 사진만 올렸거나 그림을 말하지 않았는데 이미지 생성을 부르는 일을 막는다(앞 턴이 그림이었어도).
+    if (input.skillId === "generate_image" && !wantsNewImage(ctx.userMessage ?? ctx.message ?? "")) {
+      return { summary: NOT_ASKED_IMAGE, readOnly: true };
+    }
+    let runCtx = ctx;
+    let request = input.request || ctx.message;
+    // 채점: 화면의 채점 시트에서 요청한 학생(없으면 미채점 응답)을 골라 채점 스킬에 넘긴다.
+    // 예전 채점 모드가 패널에서 고른 응답 id를 대신 채운다. 결과는 초안이고 저장·확정은 교사가 한다.
+    if (input.skillId === "assessment-grade") {
+      const grading = ctx.pageContext?.grading;
+      if (!grading?.formId) return { summary: GRADE_WHERE, readOnly: true };
+      const pick = resolveGradingRows(grading, `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`);
+      if (pick.error) return { summary: pick.error, readOnly: true };
+      const drafts = grading.currentDrafts || {};
+      runCtx = {
+        ...ctx,
+        pageContext: {
+          ...ctx.pageContext,
+          pageType: "assessment-grade",
+          formId: grading.formId,
+          formTitle: grading.formTitle || "",
+          rowId: pick.rowIds[0],
+          rowIds: pick.rowIds,
+          fillEmptyOnly: !/(다시|덮어)/.test(String(ctx.userMessage ?? ctx.message ?? "")),
+          currentDrafts: Object.fromEntries(pick.rowIds.filter((id) => drafts[id]).map((id) => [id, drafts[id]])),
+        },
+      };
+      const who = pick.names.filter(Boolean);
+      request = `${request} (대상: ${who.length ? who.slice(0, 5).join(", ") : `${pick.rowIds.length}명`}${
+        who.length > 5 ? ` 외 ${who.length - 5}명` : ""
+      })`;
+    }
+    const result = await dispatchTurn({
+      skillId: input.skillId,
+      request,
+      skillGate: ctx.skillGate,
+      ctx: runCtx,
+      academyId: ctx.academyId,
+    });
+    return {
+      summary: result.text,
+      draft: result.draft,
+      confirmation: result.confirmation,
+      readOnly: true,
+    };
+  },
+});
+
+export default useSkill;

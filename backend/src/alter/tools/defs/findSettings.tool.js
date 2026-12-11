@@ -1,0 +1,89 @@
+/**
+ * 바꿀 설정을 카탈로그에서 찾고 지금 값을 보여 준다("주간 표시 요일", "성경 통독 마감").
+ * 읽기만 한다. 바꾸는 것은 change_setting(확인 카드)이다.
+ */
+
+import crypto from "crypto";
+import { z } from "zod";
+import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
+import { matchSettings, resolveTarget, SETTINGS } from "../lib/settingsCatalog.js";
+
+const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
+
+export default defineTool({
+  name: "find_settings",
+  label: "설정 찾기",
+  description:
+    "요청 말로 Alter가 바꿀 수 있는 설정(일정 표시, 활동 공개·마감·응답, 학기 권한·기간·활성화, 학교 기능·보드·알림 등)을 찾고 지금 값을 보여 줍니다. 활동 설정은 target에 활동 이름을 넣습니다.",
+  input: z
+    .object({
+      query: z.string().trim().min(1).max(200),
+      target: z.string().trim().max(120).optional(),
+    })
+    .strict(),
+  permission: { roles: ["teacher", "student"], access: "self" },
+  readOnly: true,
+  promptHints: [
+    "설정을 바꿔 달라면 find_settings로 설정 id와 지금 값을 찾고 change_setting으로 확인 카드를 만듭니다. 목록에 없는 설정은 할 수 없다고 말하고 화면 위치를 안내합니다.",
+  ],
+  include: chatOnly,
+  async handler(ctx, args = {}) {
+    const found = matchSettings(args.query);
+    if (!found.length) {
+      return {
+        summary: `맞는 설정을 찾지 못했습니다. Alter가 바꿀 수 있는 설정: ${SETTINGS.map((s) => s.label).join(", ")}`,
+        settings: SETTINGS.map(brief),
+      };
+    }
+    const rows = [];
+    let candidates = null;
+    let pickRows = null;
+    for (const setting of found) {
+      const row = { id: setting.id, label: setting.label, value: setting.valueHint };
+      const resolved = await resolveTarget(setting, ctx, args.target);
+      if (resolved.target) {
+        row.target = resolved.target.label;
+        try {
+          row.current = setting.show(await setting.read(ctx, resolved.target));
+        } catch {
+          row.current = "읽지 못함";
+        }
+      } else if (resolved.candidates) {
+        candidates = resolved.candidates.map((c) => `${c.label} id ${c.id}`);
+        pickRows = resolved.candidates;
+      } else if (resolved.error) {
+        row.note = resolved.error;
+      }
+      rows.push(row);
+    }
+    const lines = rows.map(
+      (r) => `${r.id}(${r.label})${r.current !== undefined ? ` 지금: ${r.current}` : ""}${r.note ? ` — ${r.note}` : ""}`
+    );
+    return {
+      summary: `${lines.join(" / ")}${
+        candidates
+          ? ` / 같은 이름의 활동이 여럿입니다: ${candidates.join(", ")}. ask_user 선택지로 이 후보(보드 이름 포함)를 보여 주고 고르게 한 뒤 target에 id를 넣으세요.`
+          : ""
+      }`,
+      settings: rows,
+      ...(candidates ? { candidates } : {}),
+      // 같은 이름의 활동이 여럿이면 모델에 맡기지 않고 선택지 카드를 바로 보인다(글로만 되묻던 문제).
+      // 답("보드/활동")이 다음 요청의 target으로 그대로 쓰인다.
+      ...(pickRows && pickRows.length >= 2
+        ? {
+            ask: {
+              id: crypto.randomBytes(8).toString("hex"),
+              question: "같은 이름의 활동이 여럿입니다. 어느 활동인가요?",
+              options: pickRows.slice(0, 6).map((c) => ({
+                label: c.pick,
+                description: `지금 ${c.state}`,
+              })),
+              multiple: false,
+              allowText: false,
+            },
+          }
+        : {}),
+    };
+  },
+});

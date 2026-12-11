@@ -1,0 +1,46 @@
+/**
+ * 일반 문서 작성. 수업 계획안·안내문·보고서·회의록처럼 학교 양식이나 보드와 상관없는 글을
+ * 에이전트가 바로 써서 문서 초안(파일 카드: 미리보기·PDF·마크다운 받기)으로 돌려준다.
+ *
+ * 2026-12-10 사용 테스트에서 "수업 계획안을 만들고 싶어"가 시간표·출력 양식 설계 스킬(form-draft)로 갔다.
+ * 기본 문서를 쓰는 도구가 없어서였다. 저장하지 않으므로 확인 카드가 필요 없다.
+ */
+
+import { z } from "zod";
+import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
+
+const TITLE_MAX = 120;
+const CONTENT_MAX = 20000;
+
+export default defineTool({
+  name: "write_document",
+  label: "문서 작성",
+  description:
+    "수업 계획안·안내문·보고서·회의록·편지처럼 일반 문서를 문서 이름과 마크다운 본문으로 써서 미리보기·내려받기 카드로 보여 줍니다. 저장하지 않습니다.",
+  input: z
+    .object({
+      title: z.string().min(1).max(TITLE_MAX),
+      content: z.string().min(1).max(CONTENT_MAX),
+    })
+    .strict(),
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: true,
+  promptHints: [
+    "문서를 만들어 달라면(수업 계획안·안내문·가정통신문·보고서·회의록·계획서·편지 등) write_document에 문서 이름(title)과 마크다운 본문(content)을 한 번에 써서 넘기세요. 사용자가 정한 형식·분량이 먼저입니다. 정하지 않았으면 문서 종류의 필수 항목을 갖춘 완성본으로, 발신은 '소속 학교' 이름으로 씁니다(짧은 공지는 짧게). 모르는 날짜·장소는 '(추후 안내)'로 둡니다. 대화 답은 한두 문장이면 됩니다. 확인을 묻지 않습니다. 고칠 때만 다시 쓰고, 받기·옮기기는 카드 버튼을 안내합니다. 짧은 시·인사말·문장은 답에 바로 쓰세요.",
+    "양식(form-draft)은 사용자가 '양식'을 설계·만들어 달라고 분명히 말할 때만 씁니다. 문서를 양식으로 만들지 마세요.",
+  ],
+  include: chatOnly,
+  async handler(_ctx, rawArgs = {}) {
+    const title = String(rawArgs.title || "").trim().slice(0, TITLE_MAX);
+    const content = String(rawArgs.content || "").trim().slice(0, CONTENT_MAX);
+    if (!title || !content) {
+      return { summary: "문서 이름과 본문이 필요합니다.", error: "문서 이름과 본문이 필요합니다." };
+    }
+    return {
+      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.`,
+      display: `「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`,
+      draft: { kind: "document", title, content, docType: "general", writeMode: "create" },
+    };
+  },
+});

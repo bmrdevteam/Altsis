@@ -86,3 +86,32 @@ describe("alterAttachments", () => {
     expect(text).not.toContain("b.png");
   });
 });
+
+describe("scopeAlterAttachments", () => {
+  let scopeAlterAttachments;
+  beforeAll(async () => {
+    ({ scopeAlterAttachments } = await import("../../src/services/alterAttachments.js"));
+  });
+
+  test("이 학원의 Alter 첨부 이미지만 남기고 글 첨부는 그대로 둔다", () => {
+    const own = { kind: "image", key: "a1/alter/s1/1_x.png" };
+    const text = { kind: "text", name: "메모", text: "내용" };
+    const kept = scopeAlterAttachments(
+      [
+        own,
+        { kind: "image", key: "b2/alter/s1/1_y.png" },
+        { kind: "image", key: "a1/archive/1_z.png" },
+        { kind: "image", key: "a1/alter/../b2/alter/s1/1_y.png" },
+        { kind: "image" },
+        text,
+      ],
+      "a1"
+    );
+    expect(kept).toEqual([own, text]);
+  });
+
+  test("학원을 모르면 이미지를 하나도 넘기지 않는다", () => {
+    expect(scopeAlterAttachments([{ kind: "image", key: "undefined/alter/x.png" }], undefined)).toEqual([]);
+    expect(scopeAlterAttachments("nope", "a1")).toEqual([]);
+  });
+});

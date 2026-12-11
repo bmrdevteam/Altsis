@@ -462,14 +462,14 @@ export const find = async (req, res) => {
     const currentSeasonId = req.query.season || null;
     const isManageMode = req.query.mode === "manage";
 
-    const { roleBySeason, registeredSeasonIds } = await loadUserSeasonRoles(
+    const { roleBySeason, registeredSeasonIds, currentRole } = await loadUserSeasonRoles(
       req.user.academyId,
       school.schoolId,
       req.user
     );
     const role = currentSeasonId
       ? roleBySeason.get(String(currentSeasonId)) || null
-      : [...roleBySeason.values()][0] || null;
+      : currentRole;
 
     const listFilter = {
       school: school._id,

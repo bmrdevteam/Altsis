@@ -12,6 +12,7 @@ import {
 } from "./notificationEmail.js";
 import { filterRecipientsBySettings } from "./calendarEventNotify.js";
 import { logger } from "../log/logger.js";
+import { emitDomainEvent } from "../events/domainEvents.js";
 
 /**
  * 학교/보드 수준 알림 이벤트 활성화 여부 확인
@@ -67,6 +68,8 @@ export const sendAutoNotification = async ({
   description,
   relatedEntity,
   fromUser,
+  formName,
+  boardName,
 }) => {
   try {
     if (!toUserList?.length) {
@@ -159,6 +162,26 @@ export const sendAutoNotification = async ({
     }).catch((err) => {
       logger.warn(`sendNotificationEmails failed: ${err.message}`);
     });
+
+    if (
+      notificationType === "altFormApprovalRequest" &&
+      relatedEntity?.type !== "alterConversation"
+    ) {
+      for (const user of filteredUsers) {
+        emitDomainEvent("approval_requested", {
+          academyId,
+          entityType: relatedEntity?.type || "altSheetRow",
+          entityId: String(relatedEntity?.id || ""),
+          actorUserId: String(fromUser?._id || ""),
+          title,
+          formName,
+          boardName,
+          kind: "approval",
+          recipientUserId: String(user.user || ""),
+          notificationType,
+        });
+      }
+    }
 
     return createdNotifications;
   } catch (err) {

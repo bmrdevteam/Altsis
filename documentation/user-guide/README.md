@@ -54,6 +54,7 @@
 
 | 문서 | 설명 | 권한 |
 |------|------|:----:|
+| [메뉴 위치 빠른 안내](where-to-find.md) | 시간표·출결·일정·평가·문서가 어느 메뉴에 있는지 | ⚪ |
 | [수업 관리](courses.md) | 수업 개설, 수강신청, 초대, 시간표, 강의실 현황 | ⚪ |
 | [평가](evaluation.md) | 평가 입력, 교과목 간 동기화, Alter 초안 | ⚪ |
 | [학생 기록](archive.md) | 누적/단일 기록, 필터, 인쇄 | ⚪ |
@@ -65,6 +66,13 @@
 | [채팅](chat.md) | DM·그룹·보드 채팅, Alter(대화·초안·검색) | ⚪ |
 | [알림](notifications.md) | 알림 수신, 잠금화면(Web Push), 유형별 설정 | ⚪ |
 | [설정](settings.md) | 프로필, 보안, 테마, 알림 | ⚪ |
+| [예약 실행](alter-schedule.md) | 선생님 Alter 루틴, 알림으로 결과 받기 | ⚪ |
+| [Alter 기억과 일정·리마인더](alter-memory.md) | 선생님 Alter 기억, 대화에서 개인 일정·리마인더 추가 | ⚪ |
+| [Alter 외부 연결](alter-connections.md) | 구글 캘린더·구글 드라이브 연결 | ⚪ |
+| [Alter 스킬](alter-skills.md) | 자주 하는 일을 절차로 저장해 쓰기, 공유 | ⚪ |
+| [외부 AI 연결(MCP)](alter-external-ai.md) | 외부 AI 앱용 접근 토큰, 외부 MCP 서버 도구 | ⚪ |
+| [Alter 학생 모드](alter-student-mode.md) | 학생 계정의 Alter, 할 수 있는 것과 없는 것 | ⚪ |
+| [Alter 1:1 메시지·웹 검색·이미지 생성](alter-message-web-image.md) | 확인 카드로 메시지 보내기, 웹 검색, 그림 만들기 | ⚪ |
 
 ---
 

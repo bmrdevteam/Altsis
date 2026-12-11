@@ -3,11 +3,10 @@
  * @namespace APIs.AIAPI
  * @description Alter AI — Skill 라우팅, 강의계획서 점검, 관리자 유틸
  */
-import { loadAcademyForAi } from "../services/aiCredentials.js";
 import { logger } from "../log/logger.js";
+import { toPublicAlterError } from "../services/aiSafety.js";
 import { FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { Academy } from "../models/Academy.js";
-import { Season, School } from "../models/index.js";
 import {
   generateText,
   listProviderModels,
@@ -28,41 +27,16 @@ import {
 } from "../services/aiPromptPolicy.js";
 import { maskSensitiveText } from "../services/aiSafety.js";
 import { logAIUsage } from "../services/aiUsage.js";
-import { assertCtrlEnabled } from "../services/entitlement.js";
-import {
-  assertAiUserQuota,
-  getMyAiUsage as getMyAiUsageSvc,
-} from "../services/aiUsageQuota.js";
+import { getMyAiUsage as getMyAiUsageSvc } from "../services/aiUsageQuota.js";
 import {
   SKILL_IDS,
   listSkills,
+  assertGuidelinesTemplateAccess,
   assertSeasonAiAccess,
   executeSyllabusDraftSkill,
-  runAlterSkill,
-  detectSkillFromMessage,
   mergeTokenUsage,
-  resolveSkillPrepSettings,
-  resolveSkillId,
 } from "../services/aiSkills.js";
-import { isStaffAuth } from "../services/aiLibraryAcl.js";
-import {
-  listAlterConversations as listAlterConversationsSvc,
-  createAlterConversation as createAlterConversationSvc,
-  listAlterMessages as listAlterMessagesSvc,
-  renameAlterConversation as renameAlterConversationSvc,
-  deleteAlterConversation as deleteAlterConversationSvc,
-  bulkDeleteAlterConversations as bulkDeleteAlterConversationsSvc,
-  appendAlterTurn,
-  setAlterConversationStatus,
-} from "../services/alterConversations.js";
-import { receiveAlterAttachment } from "../services/alterAttachmentUpload.js";
-import {
-  isAlterPrepSkill,
-  normalizeAlterSetup,
-  toLogValue,
-} from "../services/alterSetup.js";
 import { refineAlterPrompt as refineAlterPromptSvc } from "../services/refineAlterPrompt.js";
-import { buildSearchScopeOptions } from "../services/alterSearchCatalog.js";
 
 const mapProviderError = (err) => {
   if (err.status === 404) return AI_ERRORS.MODEL_NOT_FOUND;
@@ -109,28 +83,6 @@ export const getMyAiUsage = async (req, res) => {
   }
 };
 
-/**
- * @memberof APIs.AIAPI
- * @function UploadAlterAttachment API
- * @route POST /ai/alter/attachment
- * @description Alter 첨부 업로드. 문서는 텍스트 추출, 이미지는 S3 key 반환.
- */
-export const uploadAlterAttachment = async (req, res) => {
-  try {
-    const seasonId = req.query.season || req.body?.season;
-    if (!seasonId) {
-      return res.status(400).send({ message: FIELD_REQUIRED("season") });
-    }
-
-    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId);
-    receiveAlterAttachment(req, res, seasonId);
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(err.status || 500).send({
-      message: err.message || "서버 오류가 발생했습니다.",
-    });
-  }
-};
 
 /**
  * @memberof APIs.AIAPI
@@ -146,365 +98,8 @@ export const listAiSkills = async (_req, res) => {
   }
 };
 
-/**
- * Alter prep — 스킬별 저장된 지침·참고자료
- * @route GET /ai/alter/skill-settings?season=&skill=
- */
-export const getAlterSkillSettings = async (req, res) => {
-  try {
-    const seasonId = req.query.season;
-    const skill = resolveSkillId(req.query.skill || SKILL_IDS.CHAT);
-    const { season, school, registration } = await assertSeasonAiAccess(
-      req.user.academyId,
-      req.user,
-      seasonId
-    );
-    const settings = await resolveSkillPrepSettings(
-      req.user.academyId,
-      school,
-      season,
-      skill,
-      {
-        userId: req.user._id,
-        isTeacher:
-          isStaffAuth(req.user.auth, req.user, school?._id) ||
-          registration?.role === "teacher",
-      }
-    );
-    if (skill === SKILL_IDS.SEARCH) {
-      settings.searchScope = await buildSearchScopeOptions({
-        academyId: req.user.academyId,
-        school,
-      });
-    }
-    return res.status(200).send(settings);
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(err.status || 500).send({ message: err.message });
-  }
-};
 
-/**
- * Alter 대화 목록
- * @route GET /ai/alter/conversations?school=&season=&before=&beforeId=
- * school 우선. season만 있으면 해당 학기의 학교로 조회 (하위 호환).
- * 학기와 무관하게 학교 단위로 대화를 모은다.
- */
-export const listAlterConversations = async (req, res) => {
-  try {
-    const { conversations, hasMore } = await listAlterConversationsSvc({
-      academyId: req.user.academyId,
-      userId: req.user._id,
-      schoolId: req.query.school,
-      seasonId: req.query.season,
-      limit: req.query.limit,
-      before: req.query.before,
-      beforeId: req.query.beforeId,
-    });
-    return res.status(200).send({ conversations, hasMore });
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(err.status || 500).send({ message: err.message });
-  }
-};
 
-/**
- * Alter 대화 생성
- * @route POST /ai/alter/conversations
- */
-export const createAlterConversation = async (req, res) => {
-  try {
-    const {
-      season: seasonId,
-      title,
-      pageType,
-      contextLabel,
-      syllabusId,
-    } = req.body || {};
-    const conversation = await createAlterConversationSvc({
-      academyId: req.user.academyId,
-      userId: req.user._id,
-      seasonId,
-      title,
-      pageType,
-      contextLabel,
-      syllabusId,
-    });
-    return res.status(200).send({ conversation });
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(err.status || 500).send({ message: err.message });
-  }
-};
-
-/**
- * Alter 메시지 목록
- * @route GET /ai/alter/conversations/:id/messages
- */
-export const listAlterMessages = async (req, res) => {
-  try {
-    const messages = await listAlterMessagesSvc({
-      academyId: req.user.academyId,
-      userId: req.user._id,
-      conversationId: req.params.id,
-      limit: req.query.limit,
-    });
-    return res.status(200).send({ messages });
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(err.status || 500).send({ message: err.message });
-  }
-};
-
-/**
- * Alter 대화 이름 변경
- * @route PATCH /ai/alter/conversations/:id
- */
-export const renameAlterConversation = async (req, res) => {
-  try {
-    const conversation = await renameAlterConversationSvc({
-      academyId: req.user.academyId,
-      userId: req.user._id,
-      conversationId: req.params.id,
-      title: req.body?.title,
-    });
-    return res.status(200).send({ conversation });
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(err.status || 500).send({ message: err.message });
-  }
-};
-
-/**
- * Alter 대화 삭제(소프트)
- * @route DELETE /ai/alter/conversations/:id
- */
-export const deleteAlterConversation = async (req, res) => {
-  try {
-    await deleteAlterConversationSvc({
-      academyId: req.user.academyId,
-      userId: req.user._id,
-      conversationId: req.params.id,
-    });
-    return res.status(200).send({ ok: true });
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(err.status || 500).send({ message: err.message });
-  }
-};
-
-/**
- * Alter 대화 일괄 삭제(소프트)
- * @route POST /ai/alter/conversations/bulk-delete
- */
-export const bulkDeleteAlterConversations = async (req, res) => {
-  try {
-    const result = await bulkDeleteAlterConversationsSvc({
-      academyId: req.user.academyId,
-      userId: req.user._id,
-      conversationIds: req.body?.ids,
-    });
-    return res.status(200).send(result);
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(err.status || 500).send({ message: err.message });
-  }
-};
-
-/**
- * Alter 범용 턴 (Skill 라우팅)
- * @memberof APIs.AIAPI
- * @route POST /ai/alter
- * skill=syllabus-draft|evaluation-draft|archive-draft 이면 SSE, chat 이면 JSON
- * conversationId가 있으면(또는 없으면 생성) 유저·AI 메시지를 저장한다.
- */
-export const runAlter = async (req, res) => {
-  const {
-    season: seasonId,
-    skill: rawSkill,
-    message = "",
-    context = {},
-    history = [],
-    autoDetectSkill = true,
-    conversationId: rawConversationId,
-    persist = true,
-    setup: rawSetup = null,
-  } = req.body || {};
-
-  let skill = rawSkill;
-  if (!skill && autoDetectSkill) {
-    skill = detectSkillFromMessage(message);
-  }
-  skill = skill || SKILL_IDS.CHAT;
-
-  // 설정 카드(prep) 스킬은 SSE로 응답한다 (목록은 alterSetup.js와 공유)
-  const wantsSse = isAlterPrepSkill(skill);
-  // 설정 카드 요약: 잘못된 값은 null로 버리고 실행은 계속한다 (기록용이라 실패해도 실행을 막지 않음)
-  let setup = null;
-  try {
-    setup = normalizeAlterSetup(rawSetup, { skill });
-  } catch (setupErr) {
-    logger.warn(`alter setup dropped: normalize failed: ${toLogValue(setupErr?.message)}`);
-  }
-
-  if (wantsSse) {
-    res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache");
-    res.setHeader("Connection", "keep-alive");
-    res.flushHeaders();
-  }
-
-  const sendEvent = (event, data) => {
-    if (!wantsSse) return;
-    // 클라이언트가 닫혀도 서버 작업은 계속 (쓰기 실패는 무시)
-    try {
-      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    } catch (_) {
-      // disconnected client
-    }
-  };
-
-  let conversationId = rawConversationId || null;
-
-  try {
-    if (!seasonId) {
-      if (wantsSse) {
-        sendEvent("error", { message: FIELD_REQUIRED("season") });
-        return res.end();
-      }
-      return res.status(400).send({ message: FIELD_REQUIRED("season") });
-    }
-
-    if (wantsSse) sendEvent("step", { message: "설정 확인 중..." });
-
-    if (persist !== false) {
-      try {
-        const started = await appendAlterTurn({
-          academyId: req.user.academyId,
-          userId: req.user._id,
-          seasonId,
-          conversationId: conversationId || null,
-          userMessage: message,
-          assistantMessage: null,
-          skill,
-          pageType: context.pageType,
-          contextLabel: context.classTitle || context.label,
-          syllabusId: context.syllabusId,
-          attachments: context.attachments,
-          setup,
-          markWorking: true,
-        });
-        conversationId = String(started.conversation._id);
-        // 유저 메시지는 시작 시 저장 → 완료 시 중복 저장 방지
-        req._alterUserMessageSaved = true;
-      } catch (persistErr) {
-        logger.error(`alter persist start: ${persistErr.message}`);
-      }
-    }
-
-    const result = await runAlterSkill({
-      academyId: req.user.academyId,
-      user: req.user,
-      skill,
-      seasonId,
-      context,
-      message,
-      history,
-      onEvent: sendEvent,
-    });
-
-    let savedConversationId = conversationId;
-    if (persist !== false) {
-      try {
-        const saved = await appendAlterTurn({
-          academyId: req.user.academyId,
-          userId: req.user._id,
-          seasonId,
-          conversationId,
-          userMessage: req._alterUserMessageSaved ? null : message,
-          assistantMessage: result.text || "",
-          skill,
-          pageType: context.pageType,
-          contextLabel: context.classTitle || context.label,
-          syllabusId: context.syllabusId,
-          attachments: req._alterUserMessageSaved
-            ? undefined
-            : context.attachments,
-          setup: req._alterUserMessageSaved ? null : setup,
-          tokenUsage: result.tokenUsage,
-          review: result.review || null,
-          draft: result.draft || null,
-          links: result.links || [],
-          markWorking: false,
-        });
-        savedConversationId = String(saved.conversation._id);
-      } catch (persistErr) {
-        logger.error(`alter persist done: ${persistErr.message}`);
-      }
-    }
-
-    if (wantsSse) {
-      sendEvent("done", {
-        skill: result.skill,
-        review: result.review || null,
-        draft: result.draft || null,
-        message: result.text,
-        links: result.links || [],
-        conversationId: savedConversationId,
-        setup,
-      });
-      return res.end();
-    }
-
-    return res.status(200).send({
-      skill: result.skill,
-      message: result.text,
-      review: result.review,
-      draft: result.draft || null,
-      links: result.links || [],
-      conversationId: savedConversationId,
-      setup,
-    });
-  } catch (err) {
-    logger.error(err.message);
-    if (persist !== false && conversationId) {
-      try {
-        await setAlterConversationStatus({
-          academyId: req.user.academyId,
-          userId: req.user._id,
-          conversationId,
-          status: "error",
-        });
-      } catch (_) {
-        // ignore
-      }
-    }
-    const code =
-      err.code ||
-      (err.message && Object.values(AI_ERRORS).includes(err.message)
-        ? err.message
-        : mapProviderError(err));
-    // 한글 안내 메시지는 코드 기본문구보다 우선 (예: 빈 칸 없음)
-    const rawMessage = String(err.message || "").trim();
-    const isKoreanHint = /[가-힣]/.test(rawMessage) && !Object.values(AI_ERRORS).includes(rawMessage);
-    const message =
-      (err.code === "AI_TIMEOUT" && err.message) ||
-      (rawMessage &&
-      /응답 시간이 초과|timeout/i.test(rawMessage)
-        ? rawMessage
-        : null) ||
-      (isKoreanHint ? rawMessage : null) ||
-      AI_ERROR_MESSAGES[code] ||
-      rawMessage ||
-      AI_ERRORS.GENERATION_FAILED;
-
-    if (wantsSse) {
-      sendEvent("error", { message, conversationId });
-      return res.end();
-    }
-    return res.status(err.status || 500).send({ message, conversationId });
-  }
-};
 
 /**
  * Alter 요청문 다듬기 (대화 저장·스킬 실행 없음)
@@ -521,7 +116,7 @@ export const refineAlterPrompt = async (req, res) => {
 
   try {
     if (!seasonId) {
-      return res.status(400).send({ message: FIELD_REQUIRED("season") });
+      return res.status(400).send({ code: "INVALID_INPUT", message: "학기가 필요합니다." });
     }
 
     const slimContext = {
@@ -545,20 +140,8 @@ export const refineAlterPrompt = async (req, res) => {
     return res.status(200).send({ prompt: result.prompt });
   } catch (err) {
     logger.error(err.message);
-    const code =
-      err.code ||
-      (err.message && Object.values(AI_ERRORS).includes(err.message)
-        ? err.message
-        : mapProviderError(err));
-    const rawMessage = String(err.message || "").trim();
-    const isKoreanHint =
-      /[가-힣]/.test(rawMessage) && !Object.values(AI_ERRORS).includes(rawMessage);
-    const message =
-      (isKoreanHint ? rawMessage : null) ||
-      AI_ERROR_MESSAGES[code] ||
-      rawMessage ||
-      AI_ERRORS.GENERATION_FAILED;
-    return res.status(err.status || 500).send({ message });
+    const pub = toPublicAlterError(err);
+    return res.status(pub.status).send({ code: pub.code, message: pub.message });
   }
 };
 
@@ -581,7 +164,7 @@ export const reviewSyllabusContent = async (req, res) => {
     const { season: seasonId, context, message = "" } = req.body;
 
     if (!seasonId) {
-      sendEvent("error", { message: FIELD_REQUIRED("season") });
+      sendEvent("error", { code: "INVALID_INPUT", message: "학기가 필요합니다." });
       return res.end();
     }
 
@@ -612,15 +195,8 @@ export const reviewSyllabusContent = async (req, res) => {
     return res.end();
   } catch (err) {
     logger.error(err.message);
-    const code =
-      err.code ||
-      (err.message && Object.values(AI_ERRORS).includes(err.message)
-        ? err.message
-        : mapProviderError(err));
-
-    sendEvent("error", {
-      message: AI_ERROR_MESSAGES[code] || code || AI_ERRORS.GENERATION_FAILED,
-    });
+    const pub = toPublicAlterError(err);
+    sendEvent("error", { code: pub.code, message: pub.message });
     return res.end();
   }
 };
@@ -642,45 +218,15 @@ export const generateGuidelinesTemplate = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("season") });
     }
 
-    const academy = await loadAcademyForAi(req.user.academyId);
-    if (!academy) {
-      return res.status(404).send({ message: __NOT_FOUND("academy") });
+    const gate = await assertGuidelinesTemplateAccess(
+      req.user.academyId,
+      req.user,
+      seasonId
+    );
+    if (gate.error) {
+      return res.status(gate.error.status).send({ message: gate.error.message });
     }
-    if (!academy.aiEnabled) {
-      return res.status(403).send({ message: AI_ERRORS.NOT_ENABLED });
-    }
-    try {
-      assertCtrlEnabled(academy);
-    } catch (planErr) {
-      return res.status(planErr.status || 403).send({
-        message: planErr.code || planErr.message,
-      });
-    }
-    if (!academy.aiApiKey) {
-      return res.status(400).send({ message: AI_ERRORS.API_KEY_NOT_SET });
-    }
-
-    const season = await Season(req.user.academyId).findById(seasonId);
-    if (!season) {
-      return res.status(404).send({ message: __NOT_FOUND("season") });
-    }
-
-    let schoolName = "";
-    if (season.school) {
-      const school = await School(req.user.academyId).findById(season.school);
-      if (school && school.aiEnabled === false) {
-        return res.status(403).send({ message: AI_ERRORS.NOT_ENABLED });
-      }
-      schoolName = school?.schoolName || "";
-    }
-
-    try {
-      await assertAiUserQuota(req.user.academyId, req.user, academy);
-    } catch (quotaErr) {
-      return res.status(quotaErr.status || 403).send({
-        message: quotaErr.code || quotaErr.message,
-      });
-    }
+    const { academy, season, schoolName } = gate;
 
     const fields = extractSyllabusInputFields(season.formSyllabus);
     const fieldNames = fields.map((f) => f.name).slice(0, 24);

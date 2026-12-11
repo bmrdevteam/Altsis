@@ -20,6 +20,22 @@ import {
   TPlatformSettings,
   TSettingSource,
 } from "types/academies";
+import {
+  TAlterCustomSkill,
+  TAlterCustomSkillInput,
+  TAlterCustomSkillVisibility,
+} from "types/alterSkills";
+import { TAlterAccessToken } from "types/alterAccessTokens";
+import {
+  TGoogleCalendarConnection,
+  TGoogleDriveConnection,
+  TGoogleDriveFile,
+  TGoogleDrivePicker,
+} from "types/alterConnections";
+import { TAlterMcpServer } from "types/alterMcpServers";
+import { TAlterAuditView } from "types/alterAudits";
+import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
+import { TAlterSchedule, TAlterScheduleInput, TAlterScheduleLimits } from "types/alterSchedules";
 import { TUser } from "types/users";
 import { CustomThemeColors } from "utils/themeGenerator";
 import { CustomTheme } from "utils/themeLibrary";
@@ -633,7 +649,17 @@ export default function useAPIv2() {
       academyId: string;
     };
     data: {
-      aiEnabled: boolean;
+      aiEnabled?: boolean;
+      alterSchedulesEnabled?: boolean;
+      alterEventTriggersEnabled?: boolean;
+      webSearchEnabled?: boolean;
+      imageGenEnabled?: boolean;
+      alterMcpEnabled?: boolean;
+      alterStudentModeEnabled?: boolean;
+      alterDmEnabled?: boolean;
+      alterGoogleCalendarEnabled?: boolean;
+      alterExternalMcpEnabled?: boolean;
+      alterGoogleDriveEnabled?: boolean;
     };
   }) {
     const { academy } = await database.U({
@@ -5306,6 +5332,238 @@ export default function useAPIv2() {
     return { success: true as const };
   }
 
+  /**
+   * ##########################################################################
+   * Alter 사용자 정의 스킬 API. 학교는 서버가 학기로 정한다.
+   * ##########################################################################
+   */
+  async function RAlterSkills(props: { query: { season: string } }) {
+    const data = await database.R({
+      location: `ai/alter/skills?season=${encodeURIComponent(props.query.season)}`,
+    });
+    return data as {
+      skills: TAlterCustomSkill[];
+      tools: { name: string; label: string }[];
+      limits: { perUser: number; name: number; when: number; prompt: number; tools: number };
+      isStaff: boolean;
+    };
+  }
+
+  async function CAlterSkill(props: {
+    data: TAlterCustomSkillInput & { season: string; visibility: TAlterCustomSkillVisibility };
+  }) {
+    const { skill } = await database.C({ location: "ai/alter/skills", data: props.data });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
+  async function UAlterSkill(props: {
+    params: { id: string };
+    data: TAlterCustomSkillInput & { season: string };
+  }) {
+    const { skill } = await database.U({
+      location: `ai/alter/skills/${props.params.id}`,
+      data: props.data,
+    });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
+  async function DAlterSkill(props: { params: { id: string }; query: { season: string } }) {
+    await database.D({
+      location: `ai/alter/skills/${props.params.id}?season=${encodeURIComponent(props.query.season)}`,
+    });
+    return { success: true as const };
+  }
+
+  async function CAlterSkillPromote(props: { params: { id: string }; data: { season: string } }) {
+    const { skill } = await database.C({
+      location: `ai/alter/skills/${props.params.id}/promote`,
+      data: props.data,
+    });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
+  /** Alter 기억. 본인 것만 다룬다. */
+  async function RAlterMemories() {
+    const data = await database.R({ location: "ai/alter/memories" });
+    return data as { memories: TAlterMemory[]; limits?: { perUser?: number } };
+  }
+
+  async function CAlterMemory(props: { data: { content: string; kind: TAlterMemoryKind } }) {
+    const { memory } = await database.C({ location: "ai/alter/memories", data: props.data });
+    return { memory: memory as TAlterMemory };
+  }
+
+  async function UAlterMemory(props: {
+    params: { id: string };
+    data: { content: string; kind: TAlterMemoryKind };
+  }) {
+    const { memory } = await database.U({
+      location: `ai/alter/memories/${props.params.id}`,
+      data: props.data,
+    });
+    return { memory: memory as TAlterMemory };
+  }
+
+  async function DAlterMemory(props: { params: { id: string } }) {
+    await database.D({ location: `ai/alter/memories/${props.params.id}` });
+    return { success: true as const };
+  }
+
+  async function DAlterMemories() {
+    const { deleted } = await database.D({ location: "ai/alter/memories" });
+    return { deleted: deleted as number };
+  }
+
+  /** Alter 예약 실행. 학교는 서버가 학기로 정한다. */
+  async function RAlterSchedules(props: { query: { season: string } }) {
+    const data = await database.R({ location: "ai/alter/schedules" + QUERY_BUILDER(props.query) });
+    return data as { schedules: TAlterSchedule[]; limits?: TAlterScheduleLimits };
+  }
+
+  async function CAlterSchedule(props: { data: TAlterScheduleInput }) {
+    const { schedule } = await database.C({ location: "ai/alter/schedules", data: props.data });
+    return { schedule: schedule as TAlterSchedule };
+  }
+
+  async function UAlterSchedule(props: {
+    params: { id: string };
+    data: TAlterScheduleInput | { enabled: boolean };
+  }) {
+    const { schedule } = await database.U({
+      location: `ai/alter/schedules/${props.params.id}`,
+      data: props.data,
+    });
+    return { schedule: schedule as TAlterSchedule };
+  }
+
+  async function DAlterSchedule(props: { params: { id: string } }) {
+    await database.D({ location: `ai/alter/schedules/${props.params.id}` });
+    return { success: true as const };
+  }
+
+  async function CAlterScheduleRun(props: { params: { id: string }; data: { season: string } }) {
+    const { schedule } = await database.C({
+      location: `ai/alter/schedules/${props.params.id}/run`,
+      data: props.data,
+    });
+    return { schedule: schedule as TAlterSchedule };
+  }
+
+  /** 외부 AI 연결(MCP)용 개인 접근 토큰 */
+  async function RAlterAccessTokens() {
+    const data = await database.R({ location: "ai/alter/access-tokens" });
+    return data as {
+      tokens: TAlterAccessToken[];
+      mcpEnabled: boolean;
+      limits: { perUser: number; name: number; days: number };
+      tools: { name: string; label: string }[];
+    };
+  }
+
+  async function CAlterAccessToken(props: { data: { season: string; name: string } }) {
+    const { token, item } = await database.C({ location: "ai/alter/access-tokens", data: props.data });
+    return { token: token as string, item: item as TAlterAccessToken };
+  }
+
+  async function DAlterAccessToken(props: { params: { id: string } }) {
+    const { item } = await database.D({ location: `ai/alter/access-tokens/${props.params.id}` });
+    return { item: item as TAlterAccessToken };
+  }
+
+  /** 학원 소유자가 관리하는 외부 MCP 서버 */
+  async function RAlterMcpServers(props: { params: { academyId: string } }) {
+    const data = await database.R({ location: `academies/${props.params.academyId}/ai/mcp-servers` });
+    return data as { servers: TAlterMcpServer[] };
+  }
+
+  async function CAlterMcpServer(props: {
+    params: { academyId: string };
+    data: { name: string; url: string; token?: string };
+  }) {
+    const { server } = await database.C({
+      location: `academies/${props.params.academyId}/ai/mcp-servers`,
+      data: props.data,
+    });
+    return { server: server as TAlterMcpServer };
+  }
+
+  async function UAlterMcpServer(props: {
+    params: { academyId: string; id: string };
+    data: { enabled?: boolean; allowedTools?: string[] };
+  }) {
+    const { server } = await database.U({
+      location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}`,
+      data: props.data,
+    });
+    return { server: server as TAlterMcpServer };
+  }
+
+  async function SyncAlterMcpServer(props: { params: { academyId: string; id: string } }) {
+    const { server } = await database.C({
+      location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}/sync`,
+      data: {},
+    });
+    return { server: server as TAlterMcpServer };
+  }
+
+  async function DAlterMcpServer(props: { params: { academyId: string; id: string } }) {
+    await database.D({ location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}` });
+    return { success: true as const };
+  }
+
+  /** 사용자 본인의 외부 서비스 연결(구글 캘린더) */
+  async function RAlterConnections() {
+    const data = await database.R({ location: "ai/alter/connections" });
+    return data as { google: TGoogleCalendarConnection; googleDrive: TGoogleDriveConnection };
+  }
+
+  async function CGoogleDriveConnectStart() {
+    const { url } = await database.C({ location: "ai/alter/connections/google-drive/start", data: {} });
+    return { url: url as string };
+  }
+
+  async function DGoogleDriveConnection() {
+    await database.D({ location: "ai/alter/connections/google-drive" });
+    return { success: true as const };
+  }
+
+  /** 구글 파일 고르기 창을 열 값. 토큰은 사용자 본인 것이고 한 시간 안쪽에 만료된다. */
+  async function CGoogleDrivePicker() {
+    const data = await database.C({ location: "ai/alter/connections/google-drive/picker", data: {} });
+    return data as TGoogleDrivePicker;
+  }
+
+  async function CGoogleDriveFiles(props: { fileIds: string[] }) {
+    const data = await database.C({
+      location: "ai/alter/connections/google-drive/files",
+      data: { fileIds: props.fileIds },
+    });
+    return data as { files: TGoogleDriveFile[]; added: number; skipped: number };
+  }
+
+  async function DGoogleDriveFile(props: { fileId: string }) {
+    const data = await database.D({
+      location: `ai/alter/connections/google-drive/files/${encodeURIComponent(props.fileId)}`,
+    });
+    return data as { files: TGoogleDriveFile[] };
+  }
+
+  async function CGoogleConnectStart() {
+    const { url } = await database.C({ location: "ai/alter/connections/google/start", data: {} });
+    return { url: url as string };
+  }
+
+  async function DGoogleConnection() {
+    await database.D({ location: "ai/alter/connections/google" });
+    return { success: true as const };
+  }
+
+  /** Alter 감사 로그. 소유자는 academyId로 학원을 고르고, 관리자는 자기 학원만 본다. */
+  async function RAlterAudits(props: { query: { academyId?: string; from?: string; to?: string } }) {
+    const data = await database.R({ location: "ai/alter/audits" + QUERY_BUILDER(props.query) });
+    return data as TAlterAuditView;
+  }
+
   async function CAiLibraryUpload(props: {
     query: { school: string; season?: string };
     data: FormData;
@@ -6445,6 +6703,55 @@ export default function useAPIv2() {
       DAiLibraryItem,
       CAiLibraryUpload,
       RAiLibraryDownload,
+    },
+    AlterSkillAPI: {
+      RAlterSkills,
+      CAlterSkill,
+      UAlterSkill,
+      DAlterSkill,
+      CAlterSkillPromote,
+    },
+    AlterAuditAPI: {
+      RAlterAudits,
+    },
+    AlterMemoryAPI: {
+      RAlterMemories,
+      CAlterMemory,
+      UAlterMemory,
+      DAlterMemory,
+      DAlterMemories,
+    },
+    AlterScheduleAPI: {
+      RAlterSchedules,
+      CAlterSchedule,
+      UAlterSchedule,
+      DAlterSchedule,
+      CAlterScheduleRun,
+    },
+
+    AlterAccessTokenAPI: {
+      RAlterAccessTokens,
+      CAlterAccessToken,
+      DAlterAccessToken,
+    },
+
+    AlterMcpServerAPI: {
+      RAlterMcpServers,
+      CAlterMcpServer,
+      UAlterMcpServer,
+      SyncAlterMcpServer,
+      DAlterMcpServer,
+    },
+
+    AlterConnectionAPI: {
+      RAlterConnections,
+      CGoogleConnectStart,
+      DGoogleConnection,
+      CGoogleDriveConnectStart,
+      DGoogleDriveConnection,
+      CGoogleDrivePicker,
+      CGoogleDriveFiles,
+      DGoogleDriveFile,
     },
 
     AltFormAPI: {

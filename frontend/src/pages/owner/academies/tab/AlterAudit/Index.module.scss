@@ -1,0 +1,453 @@
+.root {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-1);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+
+.desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--accent-3);
+}
+
+.note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--component-color);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--accent-2);
+}
+
+/* 기간 */
+
+.rangeBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.segment {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--component-color);
+}
+
+.segmentBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-3);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--accent-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--highlight-color);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: wait;
+  }
+}
+
+.segmentBtnActive {
+  background: var(--background-color);
+  color: var(--accent-1);
+  box-shadow: var(--component-box-shadow);
+}
+
+.loading {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.customRange {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--accent-3);
+
+  input {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 6px;
+    background: var(--background-color);
+    color: var(--accent-1);
+    font-size: 13px;
+  }
+}
+
+.primaryBtn {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent-1);
+  color: var(--background-color);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--highlight-color);
+    outline-offset: 2px;
+  }
+}
+
+/* 요약 */
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--background-color);
+  color: var(--accent-1);
+
+  strong {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  small {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent-3);
+  }
+}
+
+.metricLabel {
+  font-size: 11px;
+  color: var(--accent-3);
+}
+
+/* 패널 */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  background: var(--background-color);
+}
+
+.panelHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.panelMeta {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.moreBtn {
+  align-self: center;
+  padding: 6px 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 999px;
+  background: var(--background-color);
+  color: var(--accent-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--highlight-color);
+    outline-offset: 2px;
+  }
+}
+
+/* 스킬·도구별 */
+
+.skillList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skillRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--accent-1);
+
+  & + & {
+    border-top: 1px solid var(--border-default-color);
+  }
+}
+
+.skillName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skillCalls {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.skillDeny {
+  min-width: 84px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--accent-3);
+  white-space: nowrap;
+}
+
+.deny {
+  font-weight: 600;
+  color: var(--color-r4);
+}
+
+/* 기록 */
+
+.filters {
+  display: flex;
+  gap: 6px;
+
+  select {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 6px;
+    background: var(--background-color);
+    color: var(--accent-1);
+    font-size: 13px;
+  }
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 6px;
+  background: var(--background-color);
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--accent-3);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-1);
+    font-size: 13px;
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--highlight-color);
+    outline-offset: 1px;
+  }
+}
+
+.empty {
+  margin: 8px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+.dayGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.dayLabel {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 0 4px;
+  background: var(--background-color);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-3);
+}
+
+.recordList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-default-color);
+  font-size: 13px;
+  color: var(--accent-1);
+}
+
+.recordTime {
+  flex-shrink: 0;
+  width: 64px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-3);
+  line-height: 20px;
+}
+
+.recordBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recordLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  line-height: 20px;
+}
+
+.recordWho {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.recordSkill {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent-2);
+}
+
+.decision {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--component-color);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-2);
+}
+
+.decisionDeny {
+  color: var(--color-r4);
+  background: color-mix(in srgb, var(--color-r4) 12%, transparent);
+}
+
+.recordSub {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.reason {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--component-color);
+  font-size: 11px;
+}
+
+.query {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-all;
+}
+
+.recordCost {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-3);
+  line-height: 20px;
+}

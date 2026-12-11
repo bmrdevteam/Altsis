@@ -1,0 +1,89 @@
+/**
+ * 초안을 넣을 화면 찾기.
+ *
+ * 2026-12-10 사용 테스트에서 일정 화면에서 만든 활동·문서 초안을 어디에 넣어야 할지 알 수 없었다.
+ * 초안 종류에 맞는 화면(보드 새 활동, 보드 새 글)을 고르고, 사용자의 요청 문장에서 보드 이름을 찾는다.
+ * 저장은 하지 않는다. 그 화면으로 옮긴 뒤 초안을 채워 두고, 저장은 선생님이 누른다.
+ */
+import { isActivityDraft, isDocumentDraft } from "./types";
+
+export type TDraftDestinationKind = "activity" | "document";
+
+export type TBoardLike = { _id: string; name?: string; isActive?: boolean };
+
+/** 이 초안을 옮겨 채울 수 있는 화면 종류. 해당 없으면 null. */
+export const draftDestinationKind = (draft: unknown): TDraftDestinationKind | null => {
+  if (!draft) return null;
+  if (isActivityDraft(draft as any)) return "activity";
+  if (isDocumentDraft(draft as any)) return "document";
+  return null;
+};
+
+/** 지금 화면이 이 초안을 바로 받을 수 있는가. 그렇다면 기존 「반영」 버튼을 쓴다. */
+export const canApplyHere = (
+  kind: TDraftDestinationKind,
+  pageContext?: { applyActivityDraft?: unknown; applyDocumentDraft?: unknown } | null
+) =>
+  kind === "activity" ? !!pageContext?.applyActivityDraft : !!pageContext?.applyDocumentDraft;
+
+/** 학교 접두어(/:academyId/:schoolId)를 뺀 앱 경로. useAppNavigate가 접두어를 붙인다. */
+export const destinationPath = (kind: TDraftDestinationKind, boardId: string) => {
+  const id = encodeURIComponent(boardId);
+  return kind === "activity" ? `/boards/${id}?form=new#활동` : `/boards/${id}/create`;
+};
+
+export const destinationLabel = (kind: TDraftDestinationKind) =>
+  kind === "activity" ? "새 활동" : "새 글";
+
+const squash = (value: string) => value.replace(/[\s「」『』"'“”‘’]/g, "").toLowerCase();
+
+/**
+ * 요청 문장에 이름이 들어 있는 보드를 고른다. 여럿 맞으면 이름이 가장 긴 것.
+ * "나의 보드"처럼 보드 이름 자체가 문장에 있으면 그대로 맞는다.
+ */
+export const pickBoardForRequest = <T extends TBoardLike>(boards: T[], request: string): T | null => {
+  const text = squash(String(request || ""));
+  if (!text) return null;
+  const matches = (boards || [])
+    .filter((board) => board?.isActive !== false && board?.name)
+    .filter((board) => {
+      const name = squash(String(board.name));
+      return name.length >= 2 && text.includes(name);
+    })
+    .sort((a, b) => squash(String(b.name)).length - squash(String(a.name)).length);
+  return matches[0] || null;
+};
+
+/**
+ * 처음 골라 둘 보드. 요청에 이름이 있거나 보드가 하나뿐일 때만 고른다.
+ * 2026-12-11 측정에서 상담 안내문이 목록 첫 보드(공지사항)에 골라져 있었다.
+ * 추측으로 고르면 선생님이 모르고 엉뚱한 보드로 옮기므로, 나머지는 빈칸으로 두고 고르게 한다.
+ */
+export const initialBoardId = (boards: TBoardLike[], request: string): string => {
+  const active = (boards || []).filter((board) => board?.isActive !== false);
+  const picked = pickBoardForRequest(active, request);
+  if (picked) return picked._id;
+  return active.length === 1 ? active[0]._id : "";
+};
+
+/** 옮겨 채우기를 기다리는 초안. 화면을 옮겨도 패널 상태로 들고 간다. */
+export type TPendingDraftApply = {
+  msgId: string;
+  kind: TDraftDestinationKind;
+  boardId: string;
+  boardName: string;
+  draft: unknown;
+  createdAt: number;
+};
+
+/** 오래 기다린 초안은 버린다(다른 화면에서 엉뚱하게 채우지 않게). */
+export const PENDING_APPLY_TTL_MS = 2 * 60 * 1000;
+
+export const isPendingApplyFresh = (pending: TPendingDraftApply | null, now = Date.now()) =>
+  !!pending && now - pending.createdAt <= PENDING_APPLY_TTL_MS;
+
+/**
+ * 문서 초안을 보드에 넣고 싶다는 요청인가. 시·글을 써 달라는 요청에 "새 글로 이동" 버튼이 붙었다(2026-12-10).
+ */
+export const wantsBoardPlacement = (request: string) =>
+  /(보드|게시|올려|올리|넣어|넣을|공지|가정통신문|안내문)/.test(String(request || ""));

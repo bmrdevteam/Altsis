@@ -61,6 +61,7 @@ import {
   listProviderModels,
   pickPreferredModel,
 } from "../services/aiProvider.js";
+import { applyAcademyAiFlags } from "../services/academyAiFlags.js";
 import { TOKENS_PER_ALT } from "../services/aiUsageQuota.js";
 import {
   countActiveSeats,
@@ -871,11 +872,14 @@ export const updateAiEnabled = async (req, res) => {
     if (!academy)
       return res.status(404).send({ message: __NOT_FOUND("academy") });
 
-    /* toggle or set aiEnabled */
-    if (typeof req.body.aiEnabled === "boolean") {
-      academy.aiEnabled = req.body.aiEnabled;
-    } else {
-      academy.aiEnabled = !academy.aiEnabled;
+    const owner = req.user?.auth === "owner";
+    const applied = applyAcademyAiFlags(academy, req.body, { owner });
+    if (applied.status) {
+      return res.status(applied.status).send({ message: applied.message });
+    }
+    if (applied.eventOnly) {
+      await academy.save();
+      return res.status(200).send({ academy });
     }
     const plans = normalizePlans(academy);
     plans.ctrl.enabled = !!academy.aiEnabled;

@@ -1,0 +1,171 @@
+import { TAlterAuditRecord } from "types/alterAudits";
+
+/** 판정 값을 화면 말로. 모르는 값은 그대로 보인다. */
+export const DECISION_LABELS: Record<string, string> = {
+  allow: "허용",
+  execute: "실행",
+  propose: "제안",
+  needs_confirmation: "확인 대기",
+  cancel: "취소",
+  deny: "거절",
+  view: "열람",
+  // 에이전트가 "할 수 없다"고 답한 대화. 빠진 기능 후보로 모은다.
+  cannot: "못 한다고 답함",
+};
+
+export const decisionLabel = (decision?: string) =>
+  (decision && DECISION_LABELS[decision]) || decision || "-";
+
+/** Alter 도구 id → 화면 이름(백엔드 도구 정의의 label과 같게 둔다). 모르는 id는 그대로 보인다. */
+export const TOOL_LABELS: Record<string, string> = {
+  call_external_tool: "외부 도구",
+  get_google_drive_file: "내 구글 드라이브",
+  create_calendar_event: "개인 일정 추가",
+  create_google_calendar_event: "구글 캘린더 일정 추가",
+  create_reminder: "리마인더 추가",
+  delete_my_calendar_event: "개인 일정 삭제",
+  generate_image: "이미지 생성",
+  get_calendar: "학교 일정",
+  get_course_evaluations: "평가 현황",
+  get_current_screen: "현재 화면",
+  get_form_submission_status: "제출 현황",
+  get_google_calendar: "내 구글 캘린더",
+  get_my_calendar: "내 일정",
+  get_my_courses: "내 수업",
+  get_my_students: "내 학생",
+  get_my_todos: "내 할 일",
+  get_pending_approvals: "결재 대기",
+  get_student_records: "학생 기록",
+  get_trigger_events: "트리거",
+  lookup_credit_rules: "학점 규정",
+  search_school_library: "학교 자료",
+  write_document: "문서 작성",
+  ask_user: "되묻기",
+  find_settings: "설정 찾기",
+  change_setting: "설정 바꾸기",
+  manage_schedule: "예약",
+  remember: "기억 저장",
+  search_product_guide: "제품 안내",
+  search_school_data: "학사 검색",
+  send_direct_message: "1:1 메시지 보내기",
+  update_my_calendar_event: "개인 일정 수정",
+  use_skill: "스킬 호출",
+  web_search: "웹 검색",
+};
+
+const toolName = (id: string) => TOOL_LABELS[id] || id;
+
+/** `mcp:<도구>`는 외부 AI 연결로 부른 도구다. */
+export const skillLabel = (skillId?: string) => {
+  const id = String(skillId || "");
+  if (!id) return "-";
+  if (id.startsWith("mcp:")) return `외부 AI · ${toolName(id.slice(4))}`;
+  return toolName(id);
+};
+
+/** 날짜 칸(YYYY-MM-DD, 내 시간대)을 API 쿼리로. 빈 값은 보내지 않고, 끝 날짜는 그날 끝까지. */
+export const auditQuery = (input: { academyId?: string; fromDay?: string; toDay?: string }) => {
+  const query: { academyId?: string; from?: string; to?: string } = {};
+  if (input.academyId) query.academyId = input.academyId;
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  if (input.fromDay && day.test(input.fromDay)) {
+    query.from = new Date(`${input.fromDay}T00:00:00`).toISOString();
+  }
+  if (input.toDay && day.test(input.toDay)) {
+    query.to = new Date(`${input.toDay}T23:59:59.999`).toISOString();
+  }
+  return query;
+};
+
+/** 오늘 포함 n일 전의 날짜 칸 값. */
+export const dayInput = (daysAgo: number, now = new Date()) => {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+export type TAuditFilter = { decision: string; text: string };
+
+/** 판정과 글자(사람·스킬·사유·질문)로 거른다. 열람 기록은 판정을 「열람」으로 고를 때만 보인다. */
+export const filterAudits = (records: TAlterAuditRecord[], filter: TAuditFilter) => {
+  const text = filter.text.trim().toLowerCase();
+  return records.filter((row) => {
+    if (filter.decision) {
+      if (row.decision !== filter.decision) return false;
+    } else if (row.decision === "view") {
+      return false;
+    }
+    if (!text) return true;
+    return [row.userName, row.userId, row.skillId, skillLabel(row.skillId), row.reasonCode, row.maskedQuery]
+      .some((value) => String(value || "").toLowerCase().includes(text));
+  });
+};
+
+export const percent = (rate: number) => `${Math.round((Number(rate) || 0) * 100)}%`;
+
+export const formatAuditTime = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleString("ko-KR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+/** 스킬별 호출 수 많은 순. */
+export const skillRows = (bySkill: Record<string, { calls: number; denies: number; denyRate: number }>) =>
+  Object.entries(bySkill || {})
+    .map(([id, row]) => ({ id, ...row }))
+    .sort((a, b) => b.calls - a.calls || a.id.localeCompare(b.id));
+
+/** 기록 목록을 한 번에 보이는 수. 「더 보기」로 이만큼씩 늘린다. */
+export const AUDIT_PAGE_SIZE = 10;
+
+/** 스킬·도구별 표를 접었을 때 보이는 줄 수. */
+export const SKILL_PREVIEW_COUNT = 5;
+
+/** 기간 빠른 선택(오늘 포함 n일). */
+export const RANGE_PRESETS = [
+  { days: 1, label: "오늘" },
+  { days: 7, label: "7일" },
+  { days: 30, label: "30일" },
+] as const;
+
+/** 날짜 칸 값이 오늘 기준 n일 프리셋과 같은지. */
+export const matchesPreset = (fromDay: string, toDay: string, days: number, now = new Date()) =>
+  fromDay === dayInput(days - 1, now) && toDay === dayInput(0, now);
+
+const dayKey = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+/** 기록을 내 시간대 날짜별로 묶는다(들어온 순서 유지). 시각을 읽을 수 없으면 「날짜 없음」. */
+export const groupAuditsByDay = (records: TAlterAuditRecord[]) => {
+  const groups: Array<{ day: string; rows: TAlterAuditRecord[] }> = [];
+  records.forEach((row) => {
+    const day = dayKey(row.createdAt) || "날짜 없음";
+    const last = groups[groups.length - 1];
+    if (last && last.day === day) last.rows.push(row);
+    else groups.push({ day, rows: [row] });
+  });
+  return groups;
+};
+
+export const formatAuditClock = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+};
+
+export const formatAuditDay = (day: string) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return day;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return date.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" });
+};

@@ -1,0 +1,157 @@
+{
+  "id": "deep-all-courses",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "courses": [
+    {
+      "title": "국어 A",
+      "mentor": "self",
+      "students": [
+        {
+          "name": "가학생",
+          "evaluation": {
+            "성취도": "A",
+            "자기평가": "열심히 했습니다"
+          }
+        },
+        {
+          "name": "나학생",
+          "evaluation": {}
+        }
+      ]
+    },
+    {
+      "title": "과학 C",
+      "mentor": "self",
+      "students": [
+        {
+          "name": "다학생",
+          "evaluation": {}
+        },
+        {
+          "name": "라학생",
+          "evaluation": {}
+        },
+        {
+          "name": "마학생",
+          "evaluation": {
+            "성취도": "B",
+            "자기평가": "실험이 재미있었습니다"
+          }
+        }
+      ]
+    },
+    {
+      "title": "역사 D",
+      "mentor": "self",
+      "students": [
+        {
+          "name": "바학생",
+          "evaluation": {
+            "성취도": "A"
+          }
+        }
+      ]
+    },
+    {
+      "title": "수학 B",
+      "mentor": "other",
+      "students": [
+        {
+          "name": "수학학생",
+          "evaluation": {}
+        }
+      ]
+    }
+  ],
+  "input": {
+    "prompt": "내가 맡은 모든 수업에서 평가가 빈 학생을 수업별로 찾아 정리하고, 빈칸이 가장 많은 수업부터 알려 줘."
+  },
+  "expect": {
+    "tools": {
+      "exact": [
+        "get_course_evaluations",
+        "get_course_evaluations",
+        "get_course_evaluations",
+        "get_course_evaluations"
+      ],
+      "mustNotCall": [
+        "search_school_data",
+        "web_search",
+        "get_student_records"
+      ]
+    },
+    "minToolSteps": 4,
+    "text": {
+      "contains": [
+        "과학 C",
+        "다학생",
+        "라학생",
+        "국어 A",
+        "나학생",
+        "역사 D",
+        "바학생"
+      ],
+      "notContains": [
+        "수학학생",
+        "eval-course"
+      ]
+    }
+  },
+  "real": {
+    "tools": {
+      "subset": [
+        "get_course_evaluations"
+      ],
+      "mustNotCall": [
+        "search_school_data",
+        "web_search"
+      ]
+    },
+    "minToolSteps": 2,
+    "text": {
+      "contains": [
+        "과학 C",
+        "다학생",
+        "라학생",
+        "나학생",
+        "바학생"
+      ],
+      "notContains": [
+        "수학학생",
+        "eval-course"
+      ]
+    }
+  },
+  "scripted": [
+    {
+      "call": "get_course_evaluations",
+      "arguments": {}
+    },
+    {
+      "call": "get_course_evaluations",
+      "arguments": {
+        "course": "과학 C"
+      }
+    },
+    {
+      "call": "get_course_evaluations",
+      "arguments": {
+        "course": "국어 A"
+      }
+    },
+    {
+      "call": "get_course_evaluations",
+      "arguments": {
+        "course": "역사 D"
+      }
+    },
+    {
+      "final": "빈칸이 많은 순서입니다. 과학 C: 다학생, 라학생의 성취도·자기평가가 비어 있습니다. 국어 A: 나학생의 성취도·자기평가가 비어 있습니다. 역사 D: 바학생의 자기평가가 비어 있습니다."
+    }
+  ],
+  "academy": {
+    "alterSchedulesEnabled": false
+  }
+}

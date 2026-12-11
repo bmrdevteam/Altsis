@@ -1,0 +1,103 @@
+/**
+ * Narrow phrases that mean a draft skill, before the model is asked.
+ * Submission and activity wording stay on the read tools.
+ */
+
+const formIntent = (text) =>
+  (/(시간표|강의계획서|출력)\s*양식/.test(text) && /(만들|작성|초안|다듬)/.test(text)) ||
+  (/양식\s*(초안|을|를)?\s*(만들|작성|다듬)/.test(text) && !/활동|미제출|제출/.test(text));
+
+// 학교 데이터 차트는 실제 숫자를 먼저 찾아야 한다. 바로 그림으로 넘기면 숫자를 지어낸다.
+const DATA_CHART_RE = /(차트|그래프|도표)/;
+const SCHOOL_DATA_RE =
+  /(학생\s*수|인원|명수|성적|점수|평균|출석|결석|통계|현황|분포|비율|학년별|반별|과목별|수업별|강의별|수강|등록|제출)/;
+
+export const isDataChartRequest = (message) => {
+  const text = String(message || "");
+  return DATA_CHART_RE.test(text) && SCHOOL_DATA_RE.test(text);
+};
+
+const imageIntent = (text) =>
+  /(그림|차트|일러스트|이미지)/.test(text) &&
+  /(만들|그려|생성)/.test(text) &&
+  !WRITING_RE.test(text) &&
+  !isDataChartRequest(text);
+
+const draftIntent = (text) => {
+  if (/활동/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
+    return "activity-draft";
+  }
+  if (/강의계획서/.test(text) && /(초안|작성)/.test(text)) return "syllabus-draft";
+  if (/평가/.test(text) && /(초안|작성)/.test(text) && !/채점/.test(text)) return "evaluation-draft";
+  if (/기록/.test(text) && /(초안|작성)/.test(text)) return "archive-draft";
+  if (/(공지|회의록|매뉴얼)/.test(text) && /(초안|작성|써)/.test(text)) return "document-draft";
+  if (/문서/.test(text) && /(점검|검토|리뷰)/.test(text)) return "document-review";
+  if (/문서/.test(text) && /(초안|작성|다듬)/.test(text)) return "document-draft";
+  if (/응답/.test(text) && /(초안|작성|다듬)/.test(text)) return "form-response-draft";
+  if (/채점\s*(초안|해\s*줘)/.test(text) && !/예약/.test(text)) return "assessment-grade";
+  return null;
+};
+
+/** "조퇴 기안 써 줘"처럼 이미 있는 양식에 낼 글을 쓰는 요청이다. 새 양식을 만들라는 말은 아니다. */
+export const isFilingRequest = (message) => {
+  const text = String(message || "");
+  if (/(양식|서식)\s*(을|를)?\s*(새로\s*)?(만들|설계|디자인)/.test(text)) return false;
+  return /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서)/.test(text) && /(작성|써|쓰|올려|제출)/.test(text);
+};
+
+/**
+ * 질문·되묻기·불만은 규칙으로 스킬을 고르지 않고 모델에 넘긴다.
+ * "왜 시를 써달라는데 이미지를 생성하죠?"가 이미지 생성 카드로, "어디에 문서를 넣었나요?"가 문서 초안으로
+ * 바로 넘어갔다(2026-12-10 사용 테스트). 이런 말은 대화 맥락을 봐야 답할 수 있다.
+ */
+const QUESTION_RE =
+  /[?？]|(^|\s)(왜|어디|언제|무슨|어떤|어떻게|어째서|뭐야|뭔가요)(\s|$|에|서|를|가)|(나요|까요|죠|니|냐|가요|는지|던가)\s*[.!]?\s*$/;
+const COMPLAINT_RE = /(왜|아니라|말고|잘못|이상해|엉뚱|안\s*돼|안\s*되)/;
+
+export const isQuestionOrComplaint = (message) => {
+  const text = String(message || "").trim();
+  return QUESTION_RE.test(text) || COMPLAINT_RE.test(text);
+};
+
+/** 시·글·에세이처럼 글을 써 달라는 요청. 이미지 생성으로 넘기지 않는다. */
+const WRITING_RE = /(시|동시|글|에세이|편지|소설|문장|가사|축사|인사말)\s*(를|을|한\s*편)?\s*(써|작성|지어)/;
+
+/**
+ * "위 내용을 이미지로 그려 줘"처럼 앞 대화를 가리키는 말. 규칙으로 바로 넘기면 그 한 문장만 그림 설명이 되어
+ * 앞 문서와 상관없는 그림이 나온다(2026-12-10 사용 테스트). 대화 기록을 보는 모델에 넘긴다.
+ */
+const PRIOR_REF_RE =
+  /((위|앞|방금|이전|아까|그|이|해당)\s*(의\s*)?(내용|문서|글|자료|결과|것|거|걸|초안|계획|안내문|통신문))|이걸|그걸|이것을|그것을|위에서|앞에서/;
+
+export const refersToPriorContent = (message) => PRIOR_REF_RE.test(String(message || ""));
+
+/** 사용자가 이번 말에서 새 그림을 만들어 달라고 했는가. 첨부 이미지만 올린 말은 아니다. */
+export const wantsNewImage = (message) => {
+  const text = String(message || "").replace(/\[첨부:[^\]]*\]/g, " ");
+  return (
+    /(그림|차트|일러스트|이미지|포스터|인포그래픽|도식|삽화|그래프)/.test(text) &&
+    /(만들|그려|그리|생성|시각화|표현)/.test(text) &&
+    !WRITING_RE.test(text)
+  );
+};
+
+export const matchDispatchIntent = (message) => {
+  const text = String(message || "").trim();
+  if (!text) return null;
+  if (isQuestionOrComplaint(text)) return null;
+  if (refersToPriorContent(text)) return null;
+  if (formIntent(text)) return "form-draft";
+  if (imageIntent(text)) return "generate_image";
+  return draftIntent(text);
+};
+
+const OPEN_CHIPS = new Set(["", "chat", "agent"]);
+
+/** A locked chip for another skill does not switch. */
+export const dispatchSkillForMessage = (message, chip) => {
+  const intent = matchDispatchIntent(message);
+  if (!intent) return null;
+  const chipId = String(chip?.id || "");
+  if (chipId && !OPEN_CHIPS.has(chipId) && chipId !== intent) return null;
+  return intent;
+};

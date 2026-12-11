@@ -11,7 +11,49 @@ import { createPortal } from "react-dom";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { TAlterSkillId, useAlter } from "contexts/alterContext";
-import { MESSAGE } from "hooks/_message";
+import {
+  ConversationOpenResult,
+  chooseConversationToRestore,
+  conversationOpenError,
+  readActiveConversation,
+  shouldForgetStoredConversation,
+  writeActiveConversation,
+} from "./alterUi/activeConversation";
+import { confirmationCardState } from "./alterUi/confirmationCard";
+import AskCard from "./alterUi/AskCard";
+import { notifyAlterRefresh } from "./alterUi/alterRefresh";
+import { gradingContextForAgent } from "./alterUi/gradingContext";
+import GeneratedImageCard from "./alterUi/GeneratedImageCard";
+import { askCardOf, TAlterAskCard } from "./alterUi/askCard";
+import { formApplyPlan } from "./alterUi/formApply";
+import { formDraftSendBlock } from "./alterUi/formDraftSend";
+import {
+  isSchoolWorkChip,
+  canUseSchoolWorkChips,
+  nextSkillOnChipClick,
+  visibleSkillChips,
+  unifySkill,
+} from "./alterUi/visibleSkillChips";
+import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
+import DraftDestinationRow from "./alterUi/DraftDestinationRow";
+import ThinkingLine from "./alterUi/ThinkingLine";
+import {
+  TBoardLike,
+  TPendingDraftApply,
+  canApplyHere,
+  destinationLabel,
+  destinationPath,
+  draftDestinationKind,
+  isPendingApplyFresh,
+  wantsBoardPlacement,
+} from "./alterUi/draftDestination";
+import {
+  FIRST_RESPONSE_TIMEOUT_MS,
+  describeSendFailure,
+  messageLengthError,
+  messageLengthNote,
+  statusFailureText,
+} from "./alterUi/sendFailure";
 import useAPIv2 from "hooks/useAPIv2";
 import { isEmptyEval } from "utils/evaluationCsv";
 import { TAlterConversation } from "types/alterChat";
@@ -21,6 +63,7 @@ import Button from "components/button/Button";
 import { getUsageMeter } from "utils/aiUsageMeter";
 import { FORM_RESPONSE_WRITABLE_TYPES } from "utils/formResponseDraft";
 import { canAccessAlterLibrary } from "pages/alterLibrary/libraryAccess";
+import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
 import Svg from "assets/svg/Svg";
 import {
   ChatPanelShell,
@@ -76,17 +119,30 @@ import {
   alterStarState,
   ALTER_STAR_ANSWER_MS,
   SkillSetupCard,
-  StepTimelineCard,
   type SetupSnapshot,
   type TAlterSetup,
   type TAlterGuideLink,
   type TAlterDraftResult,
   type TAlterDocumentReviewResult,
 } from "./alterUi";
+import { particle } from "utils/koParticle";
 import type { TSearchSeasonScope } from "./alterUi/types";
 import { ALTER_CHAT_SNAPSHOT_PROFILES } from "utils/alterChatSnapshot";
 import AlterStarIcon from "./AlterStarIcon";
 import style from "./Alter.module.scss";
+import {
+  customSkillLabel,
+  customSkillRequestFields,
+  keepPickedSkill,
+  TAlterCustomSkillLabel,
+} from "./alterUi/customSkillPick";
+import {
+  TScheduleProposal,
+  scheduleCardText,
+  scheduleConfirmBody,
+  scheduleProposalState,
+} from "./alterUi/scheduleProposal";
+import { describeAlterRoutine } from "utils/alterScheduleLabel";
 
 /** 기본 스냅샷 한도(50)를 넘길 때만 「데이터 확대」뱃지를 노출 */
 const DATA_EXPAND_BADGE_MIN_TOTAL =
@@ -133,11 +189,32 @@ type ChatMessage = {
   draft?: TAlterDraftResult | null;
   review?: TAlterDocumentReviewResult | null;
   links?: TAlterGuideLink[];
+  images?: { url: string; alt?: string }[];
+  scheduleProposal?: TScheduleProposal | null;
+  scheduleSaved?: boolean;
+  confirmation?: {
+    id: string;
+    stage: string;
+    skillId?: string;
+    title?: string;
+    status?: string;
+    expiresAt?: string;
+    summary?: string;
+  } | null;
+  scheduleDismissed?: boolean;
+  /** 에이전트가 되묻는 선택지(ask_user). 뒤에 사용자 메시지가 오면 답한 것으로 본다. */
+  ask?: TAlterAskCard | null;
+  /** 고른 사용자 정의 스킬로 만든 답이면 말풍선에 「에이전트」 대신 그 이름을 보인다. */
+  customSkill?: TAlterCustomSkillLabel | null;
   createdAt?: string;
   /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
   attachments?: TAlterAttachment[];
   /** 설정 카드로 시작한 요청이면 그 설정 요약 (user 메시지에만, 서버 저장) */
   setup?: TAlterSetup | null;
+  /** 이 답을 만들며 거친 단계(사고 과정). 접힌 한 줄로 보이고 누르면 펼친다. 이 화면에서만 들고 있다. */
+  thinking?: string[];
+  /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. */
+  failure?: { skill: TAlterSkillId; text: string; userMsgId: string };
 };
 
 const showsPrepDock = (skill: TAlterSkillId) =>
@@ -151,11 +228,16 @@ const formatBubbleTime = (dateString?: string) => {
   });
 };
 
+/** 칩이 없는 스킬 이름. 말풍선에 도구 id가 그대로 보이지 않게 한다. */
+const EXTRA_SKILL_LABEL: Record<string, string> = {
+  generate_image: "이미지",
+};
+
 const skillLabel = (skill?: string) => {
   if (!skill) return "";
   if (skill === "syllabus-review") return SKILL_LABEL["syllabus-draft"];
   if (skill in SKILL_LABEL) return SKILL_LABEL[skill as TAlterSkillId];
-  return skill;
+  return EXTRA_SKILL_LABEL[skill] || skill;
 };
 
 const normalizeSkillId = (skill?: string): TAlterSkillId => {
@@ -191,7 +273,7 @@ const AlterPanel = ({ onClose }: Props) => {
     currentSchool,
     currentUser,
   } = useAuth();
-  const { AIAPI } = useAPIv2();
+  const { AIAPI, FormAPI, AlterSkillAPI, BoardAPI } = useAPIv2();
   const {
     pageContext,
     isFullscreen,
@@ -199,20 +281,39 @@ const AlterPanel = ({ onClose }: Props) => {
     toggleFullscreen,
     setIsWorking: setAlterWorking,
     setHasBackgroundResult,
+    pendingConversationId,
+    clearPendingConversation,
   } = useAlter();
 
+  // 학생 모드는 에이전트 대화만 쓴다(본인 일정·리마인더·사용법).
+  const studentMode = isAlterStudent({
+    role: currentRegistration?.role,
+    user: currentUser,
+    schoolId: currentSchool?._id,
+  });
   const suggested = useMemo(
     () =>
-      pageContext?.suggestedSkills?.length
-        ? pageContext.suggestedSkills
-        : (["chat"] as TAlterSkillId[]),
-    [pageContext?.suggestedSkills]
+      studentMode
+        ? (["agent"] as TAlterSkillId[])
+        : pageContext?.suggestedSkills?.length
+          ? pageContext.suggestedSkills
+          : (["chat"] as TAlterSkillId[]),
+    [pageContext?.suggestedSkills, studentMode]
   );
 
   const [selectedSkill, setSelectedSkill] = useState<TAlterSkillId>(
-    suggested[0] || "chat"
+    suggested[0] || "agent"
   );
+  // 설정에서 만든 Alter 스킬. 고르면 에이전트 턴에 그 스킬 id를 붙여 보낸다.
+  const [customSkills, setCustomSkills] = useState<{ _id: string; name: string }[]>([]);
+  const [pickedCustomSkill, setPickedCustomSkill] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  /** 진행·취소·반영을 누른 뒤 서버 답을 기다리는 확인 카드 id */
+  const [busyConfirmIds, setBusyConfirmIds] = useState<Set<string>>(() => new Set());
+  /** 확인 카드별 실패 문구. 위쪽 오류 줄 대신 카드 안에 보인다. */
+  const [confirmErrors, setConfirmErrors] = useState<Record<string, string>>({});
+  /** 다른 화면으로 옮겨 채우기를 기다리는 초안(보드 새 활동·새 글). */
+  const [pendingApply, setPendingApply] = useState<TPendingDraftApply | null>(null);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [isWorking, setIsWorking] = useState(false);
@@ -236,7 +337,7 @@ const AlterPanel = ({ onClose }: Props) => {
     new Set()
   );
   const [showPrep, setShowPrep] = useState(() => {
-    const first = suggested[0] || "chat";
+    const first = suggested[0] || "agent";
     return showsPrepDock(first);
   });
   /** 데이터 확대 — 패널 세션 동안만 유지 (localStorage 없음) */
@@ -312,7 +413,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [renameDraft, setRenameDraft] = useState("");
   const renameCancelledRef = useRef(false);
   const [prepCollapsed, setPrepCollapsed] = useState(() =>
-    shouldDefaultCollapsePrep(suggested[0] || "chat")
+    shouldDefaultCollapsePrep(suggested[0] || "agent")
   );
   const abortRef = useRef<AbortController | null>(null);
   const cancelledByUserRef = useRef(false);
@@ -504,6 +605,25 @@ const AlterPanel = ({ onClose }: Props) => {
     pageContext,
   ]);
 
+  const rememberActiveConversation = useCallback(
+    (id: string | null) => {
+      const userId = currentUser?._id;
+      const schoolId = currentSchool?._id;
+      if (!userId || !schoolId) return;
+      writeActiveConversation(userId, schoolId, id);
+      void fetch(`${alterApiBase()}/alter/conversations/active`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          school: schoolId,
+          conversationId: id,
+        }),
+      }).catch(() => undefined);
+    },
+    [currentSchool?._id, currentUser?._id]
+  );
+
   const startNewConversation = useCallback(
     (preferSkill?: TAlterSkillId) => {
       if (isWorking) {
@@ -511,6 +631,7 @@ const AlterPanel = ({ onClose }: Props) => {
         return;
       }
       setConversationId(null);
+      rememberActiveConversation(null);
       setConversationTitle("새 대화");
       revokeMessagePreviews();
       setMessages([]);
@@ -530,13 +651,20 @@ const AlterPanel = ({ onClose }: Props) => {
       const next =
         preferSkill && preferSkill in SKILL_LABEL
           ? preferSkill
-          : suggested[0] || "chat";
+          : suggested[0] || "agent";
       setSelectedSkill(next);
+      setPickedCustomSkill("");
       const prep = showsPrepDock(next);
       setShowPrep(prep);
       if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(next));
     },
-    [isWorking, resetPrepDefaultsForPage, revokeMessagePreviews, suggested]
+    [
+      isWorking,
+      rememberActiveConversation,
+      resetPrepDefaultsForPage,
+      revokeMessagePreviews,
+      suggested,
+    ]
   );
 
   const lastSkillPageTypeRef = useRef<string | undefined>(undefined);
@@ -548,7 +676,7 @@ const AlterPanel = ({ onClose }: Props) => {
     lastSkillPageTypeRef.current = pageType;
 
     if (pageTypeChanged && !isWorking && messages.length === 0) {
-      const next = suggested[0] || "chat";
+      const next = suggested[0] || "agent";
       setSelectedSkill(next);
       setShowPrep(showsPrepDock(next));
     }
@@ -556,14 +684,25 @@ const AlterPanel = ({ onClose }: Props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pageType/label 전환만 (대화 중 prep 유지)
   }, [pageContext?.pageType, pageContext?.label]);
 
+  // 학기 등록을 늦게 읽어 학생으로 확인되면 에이전트 대화로 맞춘다(학생은 그 대화만 쓴다).
+  useEffect(() => {
+    if (!studentMode || selectedSkill === "agent") return;
+    setSelectedSkill("agent");
+    setShowPrep(false);
+  }, [studentMode, selectedSkill]);
+
   // pageType이 바뀌면 이전 대화 맥락과 분리 (작업 중이 아닐 때)
   const prevPageTypeRef = useRef<string | undefined>(undefined);
+  /** Alter가 초안을 채우려고 화면을 옮긴 뒤 이 시각까지는 대화를 이어 간다. */
+  const keepConversationUntilRef = useRef(0);
   useEffect(() => {
-    const pageType = pageContext?.pageType || "general";
+    const pageType = pageContext?.pageType;
+    if (!pageType) return;
     const prev = prevPageTypeRef.current;
     prevPageTypeRef.current = pageType;
     if (prev === undefined || prev === pageType) return;
     if (isWorking) return;
+    if (Date.now() < keepConversationUntilRef.current) return;
     if (!conversationId && messages.length === 0) return;
     startNewConversation();
   }, [
@@ -801,6 +940,24 @@ const AlterPanel = ({ onClose }: Props) => {
   }, [gradeSelectedRowIds, gradeCandidateStudents]);
 
   const buildContext = (skill: TAlterSkillId) => {
+    if (skill === "agent" || isSchoolWorkChip(skill)) {
+      // 챗봇을 에이전트로 합치면서 화면 데이터도 보낸다. 에이전트는 필요할 때 get_current_screen으로 읽는다.
+      // 평가 채점 화면이면 응답 id·학생 이름도 보내 "엄다은 학생 채점"을 채점 스킬로 이을 수 있게 한다.
+      const grading =
+        pageContext?.pageType === "assessment-grade"
+          ? gradingContextForAgent(
+              pageContext.getAssessmentGradeContext?.(),
+              pageContext.getAssessmentGradeRows?.()
+            )
+          : null;
+      return {
+        pageType: pageContext?.pageType || "general",
+        label: pageContext?.label || "",
+        classTitle: pageContext?.classTitle || "",
+        chatSnapshot: pageContext?.getChatSnapshot?.({ dataExpand }) || null,
+        ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
+      };
+    }
     if (skill === "search") {
       return {
         pageType: pageContext?.pageType || "search",
@@ -980,21 +1137,24 @@ const AlterPanel = ({ onClose }: Props) => {
       };
     }
     if (skill === "form-draft") {
-      const current = pageContext?.getForm?.() || {
-        formId: "",
-        title: "",
-        formType: "timetable",
-        blocks: [],
-      };
+      const onEditor = pageContext?.pageType === "form-editor";
+      const current = onEditor
+        ? pageContext?.getForm?.() || {
+            formId: "",
+            title: "",
+            formType: "timetable",
+            blocks: [],
+          }
+        : { formId: "", title: "", formType: "timetable", blocks: [] };
       return {
-        pageType: "form-editor",
+        pageType: onEditor ? "form-editor" : pageContext?.pageType || "general",
         label: pageContext?.label || "",
-        writeMode: formWriteMode,
+        writeMode: onEditor ? formWriteMode : "create",
         formType: current.formType || "timetable",
-        formId: current.formId || "",
+        formId: onEditor ? current.formId || "" : "",
         guidelineItemIds: formSelectedGuidelineIds,
-        currentTitle: current.title || "",
-        currentBlocks: current.blocks || [],
+        currentTitle: onEditor ? current.title || "" : "",
+        currentBlocks: onEditor ? current.blocks || [] : [],
         sourceText: attachmentText,
         attachments,
       };
@@ -1091,12 +1251,61 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const selectSkill = (skill: TAlterSkillId) => {
     if (isWorking || isRefining) return;
-    // 한 대화에서 여러 Skill 허용 — 칩만 전환
-    setSelectedSkill(skill);
+    setPickedCustomSkill("");
+    const next = nextSkillOnChipClick(selectedSkill, skill);
+    setSelectedSkill(next);
     setExpandedGuidelineId(null);
-    const prep = showsPrepDock(skill);
+    const prep = showsPrepDock(next);
     setShowPrep(prep);
-    if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(skill));
+    if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(next));
+  };
+
+  const canPickCustomSkill = canUseSchoolWorkChips(currentUser?.auth, currentRegistration?.role);
+  const customSkillSeason = currentSeason?._id || "";
+
+  /** 내 스킬 목록을 다시 읽는다. 설정에서 새로 만든 스킬도 고를 때 보이게 한다. */
+  const refreshCustomSkills = async (isCancelled: () => boolean = () => false) => {
+    if (!customSkillSeason) return;
+    try {
+      const data = await AlterSkillAPI.RAlterSkills({ query: { season: customSkillSeason } });
+      if (isCancelled()) return;
+      const rows = (data.skills || []).map(({ _id, name }) => ({ _id, name }));
+      setCustomSkills(rows);
+      setPickedCustomSkill((picked) => keepPickedSkill(picked, rows));
+    } catch {
+      // 스킬 목록을 못 읽어도 대화는 그대로 쓴다.
+      if (!isCancelled()) setCustomSkills([]);
+    }
+  };
+
+  // 에이전트가 아닌 스킬로 바뀌면 고른 내 스킬도 놓는다.
+  useEffect(() => {
+    if (selectedSkill !== "agent") setPickedCustomSkill("");
+  }, [selectedSkill]);
+
+
+  useEffect(() => {
+    if (!isOpen || !canPickCustomSkill || !customSkillSeason) {
+      setCustomSkills([]);
+      setPickedCustomSkill("");
+      return;
+    }
+    let cancelled = false;
+    void refreshCustomSkills(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, canPickCustomSkill, customSkillSeason]);
+
+  /** 내 스킬을 고르면 에이전트로 보낸다. 빈 값을 고르면 해제만 한다. */
+  const pickCustomSkill = (id: string) => {
+    if (isWorking || isRefining) return;
+    setPickedCustomSkill(id);
+    if (!id) return;
+    setSelectedSkill("agent");
+    setShowPrep(false);
+    setExpandedGuidelineId(null);
   };
 
   const openHistoryList = () => {
@@ -1106,22 +1315,32 @@ const AlterPanel = ({ onClose }: Props) => {
     void loadConversations();
   };
 
+  /**
+   * quiet: 패널을 열 때 지난 대화를 되살리는 경우. 못 열어도 오류를 띄우지 않고 새 대화로 둔다
+   * (사용자가 한 일이 실패한 것이 아니다).
+   * 돌려주는 값: 열었으면 "opened", 지워졌거나 내 것이 아니면 "missing", 그 밖의 실패는 "failed".
+   */
   const openConversation = async (
     id: string,
-    preset?: TAlterConversation
-  ) => {
+    preset?: TAlterConversation,
+    options: { quiet?: boolean } = {}
+  ): Promise<ConversationOpenResult> => {
     if (isWorking) {
       setError("작업이 끝난 뒤 다른 대화를 열 수 있습니다.");
-      return;
+      return "failed";
     }
     setHistoryLoading(true);
     setError("");
+    let missing = false;
     try {
       const res = await fetch(
         `${alterApiBase()}/alter/conversations/${id}/messages`,
         { credentials: "include" }
       );
-      if (!res.ok) throw new Error("대화를 불러오지 못했습니다.");
+      if (!res.ok) {
+        missing = res.status === 404;
+        throw new Error(conversationOpenError(res.status));
+      }
       const data = await res.json();
       const rows = (data.messages || []) as Array<{
         _id: string;
@@ -1130,6 +1349,10 @@ const AlterPanel = ({ onClose }: Props) => {
         skill?: string;
         review?: any;
         draft?: any;
+        confirmation?: ChatMessage["confirmation"];
+        customSkill?: unknown;
+        scheduleProposal?: unknown;
+        ask?: unknown;
         links?: TAlterGuideLink[];
         createdAt?: string;
         setup?: TAlterSetup | null;
@@ -1174,6 +1397,10 @@ const AlterPanel = ({ onClose }: Props) => {
             review: m.review || null,
             draft: m.draft || null,
             links: m.links,
+            confirmation: m.confirmation || null,
+            ask: askCardOf(m.ask),
+            customSkill: customSkillLabel(m.customSkill),
+            ...scheduleProposalState(m.scheduleProposal),
             createdAt: m.createdAt,
             attachments: attachments.length > 0 ? attachments : undefined,
             // 이전 메시지에는 필드가 없다 → null
@@ -1182,16 +1409,122 @@ const AlterPanel = ({ onClose }: Props) => {
         })
       );
       setShowHistory(false);
-      const restored = normalizeSkillId(meta?.lastSkill);
+      const restored = unifySkill(normalizeSkillId(meta?.lastSkill));
       setSelectedSkill(restored);
+      // 다른 대화로 옮기면 고른 내 스킬은 놓는다(그 대화에 이어 붙지 않게).
+      setPickedCustomSkill("");
       const prep = showsPrepDock(restored);
       setShowPrep(prep);
       if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(restored));
+      rememberActiveConversation(id);
+      return "opened";
     } catch (err: any) {
-      setError(err.message || "대화를 불러오지 못했습니다.");
+      if (!options.quiet) setError(err.message || "대화를 불러오지 못했습니다.");
+      return missing ? "missing" : "failed";
     } finally {
       setHistoryLoading(false);
     }
+  };
+
+  useEffect(() => {
+    if (!isOpen || !pendingConversationId) return;
+    const id = pendingConversationId;
+    clearPendingConversation();
+    void openConversation(id);
+  }, [clearPendingConversation, isOpen, pendingConversationId]);
+
+  const restoreStartedRef = useRef(false);
+  useEffect(() => {
+    if (pendingConversationId) {
+      restoreStartedRef.current = true;
+      return;
+    }
+    if (!isOpen || restoreStartedRef.current) return;
+    const userId = currentUser?._id;
+    const schoolId = currentSchool?._id;
+    if (!userId || !schoolId) return;
+    restoreStartedRef.current = true;
+    const stored = readActiveConversation(userId, schoolId);
+    const loadServerId = async () => {
+      try {
+        const res = await fetch(
+          `${alterApiBase()}/alter/conversations/active?school=${encodeURIComponent(schoolId)}`,
+          { credentials: "include" }
+        );
+        if (!res.ok) return null;
+        const data = await res.json();
+        return (data.conversation?._id as string | undefined) || null;
+      } catch {
+        return null;
+      }
+    };
+    void (async () => {
+      const id = stored
+        ? chooseConversationToRestore(stored, null)
+        : chooseConversationToRestore(null, await loadServerId());
+      if (!id) return;
+      const first = await openConversation(id, undefined, { quiet: true });
+      if (first === "opened" || !stored?.conversationId) return;
+      const serverId = await loadServerId();
+      const fallback =
+        serverId && serverId !== id
+          ? await openConversation(serverId, undefined, { quiet: true })
+          : null;
+      // 지워진 대화를 열 때마다 다시 찾지 않도록, 새 대화로 기억해 둔다.
+      if (shouldForgetStoredConversation(first, fallback)) {
+        writeActiveConversation(userId, schoolId, null);
+      }
+    })();
+    // 패널을 처음 열 때 한 번만 복원한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSchool?._id, currentUser?._id, isOpen, pendingConversationId]);
+
+  const confirmSchedule = async (
+    msgId: string,
+    proposal: NonNullable<ChatMessage["scheduleProposal"]>
+  ) => {
+    setError("");
+    try {
+      const res = await fetch(`${alterApiBase()}/alter/schedules/confirm`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(scheduleConfirmBody(currentSeason?._id, proposal)),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.code === "PROPOSAL_DONE") {
+        // 다른 창에서 이미 처리했다. 카드를 처리된 모양으로 둔다.
+        setMessages((prev) =>
+          prev.map((msg) => (msg.id === msgId ? { ...msg, scheduleSaved: true } : msg))
+        );
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(data.message || "예약을 저장하지 못했습니다.");
+      }
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === msgId ? { ...msg, scheduleSaved: true } : msg
+        )
+      );
+    } catch (err: any) {
+      setError(err.message || "예약을 저장하지 못했습니다.");
+    }
+  };
+
+  const dismissSchedule = (msgId: string, proposal?: TScheduleProposal | null) => {
+    if (proposal?.id) {
+      // 대화에 「취소함」을 남긴다. 실패해도 화면에서는 닫는다.
+      void fetch(
+        `${alterApiBase()}/alter/schedules/proposals/${encodeURIComponent(proposal.id)}/dismiss`,
+        { method: "POST", credentials: "include" }
+      ).catch(() => undefined);
+    }
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === msgId ? { ...msg, scheduleDismissed: true } : msg
+      )
+    );
   };
 
   const clearHistorySelection = useCallback(() => {
@@ -1350,80 +1683,11 @@ const AlterPanel = ({ onClose }: Props) => {
     }
   };
 
-  const parseSse = async (
+  const parseSse = (
     response: Response,
     onStep: (m: string) => void,
     onActivity?: () => void
-  ): Promise<{
-    draft?: TAlterDraftResult | null;
-    review?: TAlterDocumentReviewResult | null;
-    message?: string;
-    skill?: string;
-    conversationId?: string | null;
-    links?: TAlterGuideLink[];
-    setup?: TAlterSetup | null;
-  }> => {
-    if (!response.ok || !response.body) {
-      throw new Error("AI 요청에 실패했습니다.");
-    }
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    let result: {
-      draft?: TAlterDraftResult | null;
-      review?: TAlterDocumentReviewResult | null;
-      message?: string;
-      skill?: string;
-      conversationId?: string | null;
-      links?: TAlterGuideLink[];
-      setup?: TAlterSetup | null;
-    } = {};
-    let errMsg = "";
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      onActivity?.();
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-      let eventType = "";
-      for (const line of lines) {
-        if (line.startsWith("event: ")) eventType = line.slice(7);
-        else if (line.startsWith("data: ") && eventType) {
-          try {
-            const data = JSON.parse(line.slice(6));
-            if (eventType === "step") onStep(data.message || "");
-            else if (eventType === "error") {
-              errMsg =
-                MESSAGE.get(data.message) ||
-                data.message ||
-                "AI 처리 중 오류가 발생했습니다.";
-              if (data.conversationId) {
-                result.conversationId = data.conversationId;
-              }
-            } else if (eventType === "done") {
-              result = {
-                draft: data.draft || null,
-                review: data.review || null,
-                message: data.message || data.text || "",
-                skill: data.skill,
-                conversationId: data.conversationId || null,
-                links: data.links || [],
-                // 이전 서버는 필드가 없다(undefined) → 화면 값 유지
-                setup: data.setup,
-              };
-            }
-          } catch {
-            // ignore
-          }
-          eventType = "";
-        }
-      }
-    }
-    if (errMsg) throw new Error(errMsg);
-    return result;
-  };
+  ) => readAlterSse(response, { onStep, onActivity });
 
   const combinedSourceText = () => {
     const parts = [
@@ -1452,6 +1716,11 @@ const AlterPanel = ({ onClose }: Props) => {
   const runSkill = async (skill: TAlterSkillId, userText: string) => {
     if (!currentSeason?._id) {
       setError("학기 정보가 없어 Alter를 사용할 수 없습니다.");
+      return;
+    }
+    const tooLong = messageLengthError(userText);
+    if (tooLong) {
+      setError(tooLong);
       return;
     }
 
@@ -1603,35 +1872,18 @@ const AlterPanel = ({ onClose }: Props) => {
     }
 
     if (skill === "form-draft") {
-      if (pageContext?.pageType !== "form-editor") {
-        setError("관리자 양식 화면에서 초안을 작성할 수 있습니다.");
-        return;
-      }
-      if (!pageContext?.applyFormDraft) {
-        setError("양식 문서를 연 뒤 초안을 작성할 수 있습니다.");
-        return;
-      }
-      const current = pageContext?.getForm?.() || {
-        title: "",
-        blocks: [],
-      };
-      if (
-        formWriteMode === "create" &&
-        !userText.trim() &&
-        sourceAttachments.length === 0
-      ) {
-        setError("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
-        return;
-      }
-      if (
-        formWriteMode === "refine" &&
-        !(current.blocks || []).length &&
-        !userText.trim() &&
-        sourceAttachments.length === 0
-      ) {
-        setError(
-          "다듬을 양식이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요."
-        );
+      const onEditor = pageContext?.pageType === "form-editor";
+      const current = onEditor ? pageContext?.getForm?.() : null;
+      const blocked = formDraftSendBlock({
+        pageType: pageContext?.pageType,
+        hasEditorApply: !!pageContext?.applyFormDraft,
+        writeMode: formWriteMode,
+        hasText: !!userText.trim(),
+        hasAttachments: sourceAttachments.length > 0,
+        hasBlocks: !!(current?.blocks || []).length,
+      });
+      if (blocked) {
+        setError(blocked);
         return;
       }
     }
@@ -1787,15 +2039,24 @@ const AlterPanel = ({ onClose }: Props) => {
     const inactivityTimeoutMs =
       skill === "form-response-draft" && sourceAttachments.length > 0
         ? 150_000
-        : skill === "search" || isDraftPrepSkill(skill)
+        : skill === "search" ||
+            skill === "agent" ||
+            isSchoolWorkChip(skill) ||
+            isDraftPrepSkill(skill)
           ? 90_000
           : 60_000;
+    // 스트리밍 모드는 서버가 학기·권한 확인 뒤 바로 응답을 연다. 첫 응답이 30초 안에 없으면 끊는다.
+    // 챗봇(chat)은 답을 다 만든 뒤 한 번에 오므로 무응답 기준만 쓴다.
+    const firstResponseMs =
+      skill === "chat" ? inactivityTimeoutMs : Math.min(FIRST_RESPONSE_TIMEOUT_MS, inactivityTimeoutMs);
+    let activeTimeoutMs = firstResponseMs;
     let timeoutId = window.setTimeout(() => {
       timedOut = true;
       abort.abort();
-    }, inactivityTimeoutMs);
+    }, firstResponseMs);
     const resetInactivityTimeout = () => {
       window.clearTimeout(timeoutId);
+      activeTimeoutMs = inactivityTimeoutMs;
       timeoutId = window.setTimeout(() => {
         timedOut = true;
         abort.abort();
@@ -1847,21 +2108,26 @@ const AlterPanel = ({ onClose }: Props) => {
           autoDetectSkill: false,
           conversationId,
           persist: true,
+          ...customSkillRequestFields(skill, pickedCustomSkill),
           ...(setup ? { setup } : {}),
         }),
       });
 
+      resetInactivityTimeout();
       const contentType = response.headers.get("content-type") || "";
       if (contentType.includes("text/event-stream")) {
+        const thinking: string[] = [];
         const result = await parseSse(
           response,
           (m) => {
+            thinking.push(m);
             setSteps((prev) => [...prev, m]);
           },
           resetInactivityTimeout
         );
         if (result.conversationId) {
           setConversationId(result.conversationId);
+          rememberActiveConversation(result.conversationId);
         }
         syncUserSetup(result);
         setMessages((prev) => [
@@ -1870,10 +2136,16 @@ const AlterPanel = ({ onClose }: Props) => {
             id: `a-${Date.now()}`,
             role: "assistant",
             content: result.message || "응답을 생성했습니다.",
+            thinking,
             skill: result.skill || skill,
             draft: result.draft,
             review: result.review || null,
             links: result.links,
+            images: result.images,
+            scheduleProposal: result.scheduleProposal,
+            confirmation: result.confirmation || null,
+            ask: askCardOf(result.ask),
+            customSkill: customSkillLabel(result.customSkill),
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -1881,15 +2153,22 @@ const AlterPanel = ({ onClose }: Props) => {
       } else {
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
-          if (data.conversationId) setConversationId(data.conversationId);
+          if (data.conversationId) {
+            setConversationId(data.conversationId);
+            rememberActiveConversation(data.conversationId);
+          }
           throw new Error(
-            MESSAGE.get(data.message) ||
-              data.message ||
-              "AI 요청에 실패했습니다."
+            friendlyAlterError(
+              { code: data.code, message: data.message },
+              statusFailureText(response.status)
+            )
           );
         }
         const data = await response.json();
-        if (data.conversationId) setConversationId(data.conversationId);
+        if (data.conversationId) {
+          setConversationId(data.conversationId);
+          rememberActiveConversation(data.conversationId);
+        }
         syncUserSetup(data);
         setMessages((prev) => [
           ...prev,
@@ -1901,6 +2180,11 @@ const AlterPanel = ({ onClose }: Props) => {
             draft: data.draft,
             review: data.review || null,
             links: data.links,
+            images: data.images,
+            scheduleProposal: data.scheduleProposal || null,
+            confirmation: data.confirmation || null,
+            ask: askCardOf(data.ask),
+            customSkill: customSkillLabel(data.customSkill),
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -1910,28 +2194,29 @@ const AlterPanel = ({ onClose }: Props) => {
       if (fromSetupCard) {
         setPrepCollapsed(true);
       } else if (isDraftPrepSkill(skill)) {
-        setSelectedSkill("chat");
+        setSelectedSkill("agent");
       }
       refreshMyUsage();
     } catch (err: any) {
-      if (err.name === "AbortError") {
-        if (timedOut) {
-          setError(
-            `${Math.round(
-              inactivityTimeoutMs / 1000
-            )}초 동안 응답이 없어 요청을 중단했습니다. 잠시 후 다시 시도해 주세요.`
-          );
-        } else if (cancelledByUserRef.current) {
-          setError("생성을 중단했습니다.");
-        }
+      if (err.name === "AbortError" && !timedOut) {
+        if (cancelledByUserRef.current) setError("생성을 중단했습니다.");
         return;
       }
       if (err.message === "AI_USAGE_LIMIT_EXCEEDED") {
         refreshMyUsage();
       }
-      setError(
-        MESSAGE.get(err.message) || err.message || "AI 처리에 실패했습니다."
-      );
+      // 실패는 대화창 말풍선으로 남긴다. 위쪽 오류 줄은 스크롤에 가려 보이지 않았다.
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `f-${Date.now()}`,
+          role: "assistant",
+          content: describeSendFailure(err, { timedOut, timeoutMs: activeTimeoutMs }),
+          skill,
+          createdAt: new Date().toISOString(),
+          failure: { skill, text: userText, userMsgId: userMsg.id },
+        },
+      ]);
     } finally {
       window.clearTimeout(timeoutId);
       setIsWorking(false);
@@ -1943,6 +2228,20 @@ const AlterPanel = ({ onClose }: Props) => {
   const cancelWorking = () => {
     cancelledByUserRef.current = true;
     abortRef.current?.abort();
+  };
+
+  /** 실패 말풍선의 「다시 시도」: 실패한 질문과 실패 말풍선을 지우고 같은 모드로 다시 보낸다. */
+  const retryFailed = (msg: ChatMessage) => {
+    if (!msg.failure || isWorking) return;
+    const { skill: retrySkill, text, userMsgId } = msg.failure;
+    setMessages((prev) => prev.filter((m) => m.id !== msg.id && m.id !== userMsgId));
+    void runSkill(retrySkill, text);
+  };
+
+  /** 되묻기 선택지에 답하면 그 답을 사용자 메시지로 보내 같은 대화를 이어 간다. */
+  const answerAsk = (text: string) => {
+    if (isWorking || !text.trim()) return;
+    void runSkill("agent", text.trim());
   };
 
   const startSuggested = () => {
@@ -2101,6 +2400,10 @@ const AlterPanel = ({ onClose }: Props) => {
         pageType: pageContext?.pageType,
         text,
         hasSourceAttachments: sourceAttachments.length > 0,
+        schoolWorkAllowed: canUseSchoolWorkChips(
+          currentUser?.auth,
+          currentRegistration?.role
+        ),
       }),
       text
     );
@@ -2201,9 +2504,10 @@ const AlterPanel = ({ onClose }: Props) => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(
-          MESSAGE.get(data.message) ||
-            data.message ||
+          friendlyAlterError(
+            { code: data.code, message: data.message },
             "요청문을 다듬지 못했습니다."
+          )
         );
       }
       const prompt = String(data.prompt || "").trim();
@@ -2341,9 +2645,10 @@ const AlterPanel = ({ onClose }: Props) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           setError(
-            MESSAGE.get(data.message) ||
-              data.message ||
+            friendlyAlterError(
+              { code: data.code, message: data.message },
               `"${file.name}" 첨부에 실패했습니다.`
+            )
           );
           setSourceAttachments((prev) =>
             prev.filter((a) => {
@@ -2413,7 +2718,207 @@ const AlterPanel = ({ onClose }: Props) => {
     }
   };
 
-  const applyDraft = (msgId: string, draftResult: TAlterDraftResult) => {
+  const redeemConfirmation = async (
+    id: string,
+    action: "proceed" | "cancel" | "apply"
+  ) => {
+    const res = await fetch(`${alterApiBase()}/alter/confirmations/${id}`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, seasonId: currentSeason?._id }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.message || "확인에 실패했습니다.") as Error & { gateway?: boolean };
+      // 그림처럼 오래 걸리는 작업은 앞단 게이트웨이가 먼저 끊는다(서버는 끝까지 만든다).
+      err.gateway = !data.message && res.status >= 500;
+      throw err;
+    }
+    return data as {
+      message?: string;
+      draft?: TAlterDraftResult | null;
+      review?: TAlterDocumentReviewResult | null;
+      images?: { url: string; alt?: string }[];
+      confirmation?: ChatMessage["confirmation"];
+      cancelled?: boolean;
+      applied?: boolean;
+      refresh?: string;
+    };
+  };
+
+  /**
+   * 연결이 먼저 끊겼을 때 서버가 그 카드를 끝냈는지 대화 기록에서 기다려 본다(최대 2분).
+   * 끝났으면 true. 그동안 카드는 "작업 중"으로 남는다.
+   */
+  const waitForConfirmationResult = async (convId: string, cardId: string) => {
+    for (let i = 0; i < 24; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      try {
+        const res = await fetch(`${alterApiBase()}/alter/conversations/${convId}/messages`, {
+          credentials: "include",
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const row = (data.messages || []).find(
+          (m: { confirmation?: { id?: string } }) => m.confirmation?.id === cardId
+        );
+        if (row && row.confirmation?.status && row.confirmation.status !== "pending") return true;
+      } catch {
+        // 다음 번에 다시 본다.
+      }
+    }
+    return false;
+  };
+
+  const answerConfirmation = async (
+    msgId: string,
+    card: NonNullable<ChatMessage["confirmation"]>,
+    action: "proceed" | "cancel" | "apply"
+  ) => {
+    // 진행은 초안을 만드는 동안 수십 초 걸린다. 버튼을 잠그고 카드에 진행 중임을 보인다.
+    if (busyConfirmIds.has(card.id)) return;
+    setError("");
+    setBusyConfirmIds((prev) => new Set(prev).add(card.id));
+    setConfirmErrors((prev) => {
+      const next = { ...prev };
+      delete next[card.id];
+      return next;
+    });
+    try {
+      const data = await redeemConfirmation(card.id, action);
+      // 설정을 바꾼 카드면 열린 화면(일정 등)이 새 값을 다시 읽게 알린다.
+      if (data.refresh) notifyAlterRefresh(data.refresh);
+      setMessages((prev) =>
+        prev.map((msg) => {
+          if (msg.id !== msgId) return msg;
+          if (action === "cancel" || action === "apply") {
+            return {
+              ...msg,
+              confirmation: {
+                ...card,
+                status: action === "cancel" ? "cancelled" : "consumed",
+              },
+            };
+          }
+          return {
+            ...msg,
+            content: data.message || msg.content,
+            draft: data.draft || msg.draft,
+            review: data.review || msg.review,
+            images: data.images?.length ? data.images : msg.images,
+            confirmation: data.confirmation || null,
+            skill: data.draft ? card.skillId || msg.skill : msg.skill,
+          };
+        })
+      );
+    } catch (err: any) {
+      if (err?.gateway && action === "proceed" && conversationId) {
+        const done = await waitForConfirmationResult(conversationId, card.id);
+        if (done) {
+          await openConversation(conversationId, undefined, { quiet: true });
+          return;
+        }
+      }
+      setConfirmErrors((prev) => ({
+        ...prev,
+        [card.id]: describeSendFailure(err, {}) || "확인에 실패했습니다. 다시 눌러 주세요.",
+      }));
+    } finally {
+      setBusyConfirmIds((prev) => {
+        const next = new Set(prev);
+        next.delete(card.id);
+        return next;
+      });
+    }
+  };
+
+  // 옮겨 간 화면이 초안을 받을 준비가 되면(새 활동 편집기·새 글 화면이 등록되면) 초안을 채운다.
+  useEffect(() => {
+    if (!pendingApply) return;
+    if (!isPendingApplyFresh(pendingApply)) {
+      setPendingApply(null);
+      return;
+    }
+    if (!canApplyHere(pendingApply.kind, pageContext)) return;
+    const { msgId, draft } = pendingApply;
+    setPendingApply(null);
+    void applyDraft(msgId, draft as TAlterDraftResult);
+    // applyDraft는 매 렌더 새로 만들어지므로 화면 문맥이 바뀔 때만 본다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageContext, pendingApply]);
+
+  // 옮겨 간 화면이 20초 안에 초안을 받지 못하면(권한이 없거나 화면이 열리지 않음) 알리고 그만둔다.
+  useEffect(() => {
+    if (!pendingApply) return;
+    const timer = window.setTimeout(() => {
+      setPendingApply((current) => {
+        if (!current || current.msgId !== pendingApply.msgId) return current;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `f-move-${Date.now()}`,
+            role: "assistant",
+            content: `「${current.boardName}」에서 ${destinationLabel(current.kind)} 화면을 열지 못해 초안을 채우지 못했어요. 이 보드에서 만들 권한이 있는지 확인한 뒤, ${destinationLabel(current.kind)} 화면을 열고 초안의 「반영」을 눌러 주세요.`,
+            skill: "agent",
+            createdAt: new Date().toISOString(),
+          },
+        ]);
+        return null;
+      });
+    }, 20_000);
+    return () => window.clearTimeout(timer);
+  }, [pendingApply]);
+
+  /** 이 답 바로 앞의 사용자 질문. 보드 이름을 찾는 데 쓴다. */
+  const requestBefore = (msgId: string) => {
+    const index = messages.findIndex((m) => m.id === msgId);
+    for (let i = index - 1; i >= 0; i -= 1) {
+      if (messages[i].role === "user") return messages[i].content || "";
+    }
+    return "";
+  };
+
+  const loadBoardsForDraft = useCallback(async (): Promise<TBoardLike[]> => {
+    if (!currentSchool?._id) return [];
+    const { boards } = await BoardAPI.RBoards({
+      query: { school: currentSchool._id, season: currentSeason?._id },
+    });
+    return (boards || []).map((board) => ({
+      _id: board._id,
+      name: board.name,
+      isActive: board.isActive,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSchool?._id, currentSeason?._id]);
+
+  /** 초안을 넣을 보드 화면으로 옮긴다. 그 화면이 준비되면 아래 효과가 초안을 채운다. */
+  const goApplyDraft = (msg: ChatMessage, kind: TPendingDraftApply["kind"], board: TBoardLike) => {
+    if (!msg.draft) return;
+    setPendingApply({
+      msgId: msg.id,
+      kind,
+      boardId: board._id,
+      boardName: board.name || "보드",
+      draft: msg.draft,
+      createdAt: Date.now(),
+    });
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `a-move-${Date.now()}`,
+        role: "assistant",
+        content: `「${board.name || "보드"}」 ${destinationLabel(kind)} 화면으로 이동해 초안을 채울게요.`,
+        skill: msg.skill,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    // 사용자가 화면을 옮긴 게 아니라 Alter가 옮긴 것이니, 화면이 바뀌어도 이 대화를 이어 간다.
+    keepConversationUntilRef.current = Date.now() + 30_000;
+    navigate(destinationPath(kind, board._id));
+  };
+
+  const applyDraft = async (msgId: string, draftResult: TAlterDraftResult) => {
     if (isSyllabusDraft(draftResult)) {
       if (!pageContext?.applyInfoDraft) return;
       const values: Record<string, string> = {};
@@ -2553,36 +3058,87 @@ const AlterPanel = ({ onClose }: Props) => {
     }
 
     if (isFormDraft(draftResult)) {
-      if (!pageContext?.applyFormDraft) {
-        setError("양식 문서를 연 뒤 초안을 반영할 수 있습니다.");
+      const confirmationId = (draftResult as { confirmationId?: string }).confirmationId;
+      const plan = formApplyPlan(
+        {
+          confirmationId,
+          writeMode: draftResult.writeMode,
+          formType: draftResult.formType,
+          title: draftResult.title,
+          blocks: draftResult.blocks,
+        },
+        !!pageContext?.applyFormDraft
+      );
+      if (!plan.ok || !confirmationId) {
+        setError(
+          plan.ok ? "확인 없이 양식에 반영할 수 없습니다." : plan.message
+        );
         return;
       }
-      const result = pageContext.applyFormDraft({
-        title: draftResult.title,
-        writeMode: draftResult.writeMode,
-        formType: draftResult.formType,
-        blocks: draftResult.blocks,
-        ops: draftResult.ops,
-      });
-      setAppliedDraftIds((prev) => new Set(prev).add(msgId));
-      if (!result.applied) {
-        setError("반영할 양식 초안이 없었습니다.");
-      } else {
-        setError("");
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `a-applied-${Date.now()}`,
-            role: "assistant",
-            content:
-              draftResult.writeMode === "refine"
-                ? "요청한 부분만 에디터에 반영했습니다. 확인한 뒤 저장해 주세요."
-                : "양식 초안을 에디터에 반영했습니다. 확인·수정한 뒤 저장해 주세요.",
-            skill: "form-draft",
-            createdAt: new Date().toISOString(),
-          },
-        ]);
+      try {
+        await redeemConfirmation(confirmationId, "apply");
+      } catch (err: any) {
+        setError(err.message || "확인 없이 양식에 반영할 수 없습니다.");
+        return;
       }
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === msgId && msg.confirmation
+            ? { ...msg, confirmation: { ...msg.confirmation, status: "consumed" } }
+            : msg
+        )
+      );
+      if (plan.target === "editor") {
+        if (!pageContext?.applyFormDraft) {
+          setError("양식 문서를 연 뒤 초안을 반영할 수 있습니다.");
+          return;
+        }
+        const result = pageContext.applyFormDraft({
+          title: draftResult.title,
+          writeMode: draftResult.writeMode,
+          formType: draftResult.formType,
+          blocks: draftResult.blocks,
+          ops: draftResult.ops,
+        });
+        setAppliedDraftIds((prev) => new Set(prev).add(msgId));
+        if (!result.applied) {
+          setError("반영할 양식 초안이 없었습니다.");
+        } else {
+          setError("");
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `a-applied-${Date.now()}`,
+              role: "assistant",
+              content:
+                draftResult.writeMode === "refine"
+                  ? "요청한 부분만 에디터에 반영했습니다. 확인한 뒤 저장해 주세요."
+                  : "양식 초안을 에디터에 반영했습니다. 확인·수정한 뒤 저장해 주세요.",
+              skill: "form-draft",
+              createdAt: new Date().toISOString(),
+            },
+          ]);
+        }
+        return;
+      }
+      try {
+        await FormAPI.CForm({ data: plan.body });
+      } catch (err: any) {
+        setError(err.message || "양식을 저장하지 못했습니다.");
+        return;
+      }
+      setAppliedDraftIds((prev) => new Set(prev).add(msgId));
+      setError("");
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-applied-${Date.now()}`,
+          role: "assistant",
+          content: `양식 「${plan.body.title}」${particle(plan.body.title, "을/를")} 저장했습니다.`,
+          skill: "form-draft",
+          createdAt: new Date().toISOString(),
+        },
+      ]);
       return;
     }
 
@@ -2875,14 +3431,12 @@ const AlterPanel = ({ onClose }: Props) => {
     );
   })();
 
-  const skillChips: TAlterSkillId[] = [];
-  const pushSkillChip = (s: TAlterSkillId) => {
-    if (!skillChips.includes(s)) skillChips.push(s);
-  };
-  if (conversationId) pushSkillChip(selectedSkill);
-  suggested.forEach(pushSkillChip);
-  pushSkillChip("search");
-  pushSkillChip("chat");
+  const skillChips = visibleSkillChips({
+    auth: currentUser?.auth,
+    registrationRole: currentRegistration?.role,
+    suggested,
+    selected: conversationId ? selectedSkill : undefined,
+  });
 
   const expandToggleBtn = (
     <button
@@ -3713,45 +4267,235 @@ const AlterPanel = ({ onClose }: Props) => {
                 toneClassName={skillToneClass(msg.setup.skill)}
               />
             ) : null}
-            <ChatMessageBubble
-              variant={msg.role === "user" ? "own" : "other"}
-              wide={!!msg.draft || !!msg.review}
-              time={formatBubbleTime(msg.createdAt)}
-              sender={
-                <>
-                  {msg.role === "user" ? "나" : "Alter"}
-                  {msg.skill ? (
-                    <span
-                      className={`${style.skillTag} ${skillToneClass(msg.skill)}`}
-                    >
-                      {skillLabel(msg.skill)}
-                    </span>
-                  ) : null}
-                </>
-              }
-            >
-              {msg.role === "user" && msg.attachments?.length
-                ? renderAttachmentBlock(msg.attachments)
-                : null}
-              {msg.content ? (
-                msg.role === "assistant" ? (
-                  <AlterAssistantBody content={msg.content} />
-                ) : (
-                  <div className={style.msgText}>{msg.content}</div>
-                )
-              ) : null}
-              <SkillDraftResult
-                msgId={msg.id}
-                draft={msg.draft}
-                review={msg.review}
-                applied={appliedDraftIds.has(msg.id)}
-                pageContext={pageContext}
-                onApply={applyDraft}
+          <ChatMessageBubble
+            variant={msg.role === "user" ? "own" : "other"}
+            wide={!!msg.draft || !!msg.review}
+            time={formatBubbleTime(msg.createdAt)}
+            sender={
+              <>
+                {msg.role === "user" ? "나" : "Alter"}
+                {msg.skill ? (
+                  <span
+                    className={`${style.skillTag} ${skillToneClass(msg.skill)}`}
+                  >
+                    {msg.customSkill ? `내 스킬 · ${msg.customSkill.name}` : skillLabel(msg.skill)}
+                  </span>
+                ) : null}
+              </>
+            }
+          >
+            {msg.role === "user" && msg.attachments?.length
+              ? renderAttachmentBlock(msg.attachments)
+              : null}
+            {msg.role === "assistant" && msg.images?.length
+              ? msg.images
+                  .filter((image) => image?.url)
+                  .map((image) => (
+                    <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || "생성된 이미지"} />
+                  ))
+              : null}
+            {msg.role === "assistant" &&
+            !msg.images?.length &&
+            msg.attachments?.some((item) => item.kind === "image" && item.previewUrl)
+              ? msg.attachments
+                  .filter((item) => item.kind === "image" && item.previewUrl)
+                  .map((item) => (
+                    <GeneratedImageCard
+                      key={item.previewUrl}
+                      url={item.previewUrl as string}
+                      alt={item.name || "생성된 이미지"}
+                    />
+                  ))
+              : null}
+            {msg.role === "assistant" && msg.thinking?.length ? (
+              <ThinkingLine steps={msg.thinking} />
+            ) : null}
+            {msg.failure ? (
+              <div className={style.failureBubble} role="alert">
+                <span>{msg.content}</span>
+                <button
+                  type="button"
+                  className={style.retryButton}
+                  disabled={isWorking}
+                  onClick={() => retryFailed(msg)}
+                >
+                  다시 시도
+                </button>
+              </div>
+            ) : msg.content ? (
+              msg.role === "assistant" ? (
+                <AlterAssistantBody content={msg.content} />
+              ) : (
+                <div className={style.msgText}>{msg.content}</div>
+              )
+            ) : null}
+            <SkillDraftResult
+              msgId={msg.id}
+              draft={msg.draft}
+              review={msg.review}
+              applied={appliedDraftIds.has(msg.id)}
+              pageContext={pageContext}
+              onApply={applyDraft}
+            />
+            {(() => {
+              const kind = msg.role === "assistant" ? draftDestinationKind(msg.draft) : null;
+              if (!kind || !msg.draft || appliedDraftIds.has(msg.id)) return null;
+              if (canApplyHere(kind, pageContext)) return null;
+              // 시·글처럼 대화에서 읽고 끝나는 결과물에는 "보드로 옮기기"를 붙이지 않는다. 보드에 올리겠다고 할 때만.
+              if (kind === "document" && !wantsBoardPlacement(requestBefore(msg.id))) return null;
+              return (
+                <DraftDestinationRow
+                  kind={kind}
+                  request={requestBefore(msg.id)}
+                  loadBoards={loadBoardsForDraft}
+                  disabled={pendingApply?.msgId === msg.id}
+                  onGo={(board) => goApplyDraft(msg, kind, board)}
+                />
+              );
+            })()}
+            {msg.role === "assistant" && msg.ask ? (
+              <AskCard
+                card={msg.ask}
+                answered={messages.slice(messages.indexOf(msg) + 1).some((m) => m.role === "user")}
+                disabled={isWorking}
+                onAnswer={answerAsk}
               />
-              {msg.role === "assistant" ? (
-                <AlterGuideLinks links={msg.links} />
-              ) : null}
-            </ChatMessageBubble>
+            ) : null}
+            {msg.role === "assistant" &&
+            msg.confirmation &&
+            confirmationCardState(msg.confirmation) === "pending" ? (
+              // 상자 카드 대신 대화 안의 짧은 줄과 작은 버튼(피클 방식). 답 본문과 같은 문구는 다시 쓰지 않는다.
+              <div className={style.inlineActions}>
+                {msg.confirmation.summary &&
+                !String(msg.content || "").includes(msg.confirmation.summary.split("\n")[0]) ? (
+                  <div className={style.inlineActionsText}>{msg.confirmation.summary}</div>
+                ) : null}
+                {busyConfirmIds.has(msg.confirmation.id) ? (
+                  <div className={style.confirmBusy} role="status" aria-live="polite">
+                    <span className={style.confirmSpinner} aria-hidden />
+                    {msg.confirmation.title || "스킬"} 작업 중이에요. 30초쯤 걸릴 수 있어요.
+                  </div>
+                ) : null}
+                {confirmErrors[msg.confirmation.id] ? (
+                  <div className={style.failureBubble} role="alert">
+                    {confirmErrors[msg.confirmation.id]}
+                  </div>
+                ) : null}
+                <div className={style.inlineButtons}>
+                  <button
+                    type="button"
+                    className={style.inlinePrimary}
+                    disabled={busyConfirmIds.has(msg.confirmation.id)}
+                    aria-busy={busyConfirmIds.has(msg.confirmation.id)}
+                    onClick={() =>
+                      void answerConfirmation(msg.id, msg.confirmation!, "proceed")
+                    }
+                  >
+                    {busyConfirmIds.has(msg.confirmation.id)
+                      ? "진행 중…"
+                      : `${msg.confirmation.title || "스킬"} 진행`}
+                  </button>
+                  <button
+                    type="button"
+                    className={style.inlineSecondary}
+                    disabled={busyConfirmIds.has(msg.confirmation.id)}
+                    onClick={() =>
+                      void answerConfirmation(msg.id, msg.confirmation!, "cancel")
+                    }
+                  >
+                    취소
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {msg.role === "assistant" &&
+            msg.confirmation &&
+            confirmationCardState(msg.confirmation) === "apply" &&
+            // 이 화면에서 반영할 수 없는 초안은 아래 "넣을 곳" 줄이 대신한다.
+            !(draftDestinationKind(msg.draft) &&
+              !canApplyHere(draftDestinationKind(msg.draft)!, pageContext)) ? (
+              <div className={style.inlineActions}>
+                <div className={style.inlineButtons}>
+                  <button
+                    type="button"
+                    className={style.inlinePrimary}
+                    onClick={() => {
+                      if (msg.draft && isFormDraft(msg.draft)) {
+                        void applyDraft(msg.id, msg.draft);
+                        return;
+                      }
+                      void answerConfirmation(msg.id, msg.confirmation!, "apply");
+                    }}
+                  >
+                    {msg.draft && isFormDraft(msg.draft) ? "양식에 반영" : "반영"}
+                  </button>
+                  <button
+                    type="button"
+                    className={style.inlineSecondary}
+                    onClick={() =>
+                      void answerConfirmation(msg.id, msg.confirmation!, "cancel")
+                    }
+                  >
+                    취소
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {msg.role === "assistant" &&
+            msg.confirmation &&
+            confirmationCardState(msg.confirmation) === "cancelled" ? (
+              <div className={style.inlineNote}>취소했어요.</div>
+            ) : null}
+            {msg.role === "assistant" &&
+            msg.confirmation &&
+            confirmationCardState(msg.confirmation) === "expired" ? (
+              <div className={style.inlineNote}>확인 시간이 지났어요. 다시 요청해 주세요.</div>
+            ) : null}
+            {msg.role === "assistant" &&
+            msg.scheduleProposal &&
+            !msg.scheduleDismissed ? (
+              <div className={style.scheduleCard}>
+                <div className={style.scheduleCardTitle}>
+                  {scheduleCardText(msg.scheduleProposal).heading}
+                </div>
+                {msg.scheduleProposal.action === "create" ? (
+                  <>
+                    <div>
+                      {describeAlterRoutine(msg.scheduleProposal)}
+                    </div>
+                    <div className={style.scheduleCardPrompt}>
+                      {msg.scheduleProposal.prompt}
+                    </div>
+                  </>
+                ) : (
+                  <div>{scheduleCardText(msg.scheduleProposal).line}</div>
+                )}
+                {msg.scheduleSaved ? (
+                  <div>{scheduleCardText(msg.scheduleProposal).done}</div>
+                ) : (
+                  <div className={style.scheduleCardActions}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void confirmSchedule(msg.id, msg.scheduleProposal!)
+                      }
+                    >
+                      {scheduleCardText(msg.scheduleProposal).confirm}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => dismissSchedule(msg.id, msg.scheduleProposal)}
+                    >
+                      취소
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : null}
+            {msg.role === "assistant" ? (
+              <AlterGuideLinks links={msg.links} />
+            ) : null}
+          </ChatMessageBubble>
           </Fragment>
         ))}
 
@@ -3778,7 +4522,12 @@ const AlterPanel = ({ onClose }: Props) => {
           </SkillSetupCard>
         )}
 
-        {isWorking && <StepTimelineCard steps={steps} />}
+        {isWorking && steps.length > 0 && (
+          // 사고 과정은 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
+          <ChatMessageBubble variant="other" sender="Alter">
+            <ThinkingLine steps={steps} live />
+          </ChatMessageBubble>
+        )}
         <div ref={endRef} />
       </div>
 
@@ -3805,6 +4554,23 @@ const AlterPanel = ({ onClose }: Props) => {
                 {SKILL_LABEL[skill]}
               </button>
             ))}
+            {customSkills.length > 0 ? (
+              <select
+                className={style.skillChip}
+                aria-label="내 스킬"
+                value={pickedCustomSkill}
+                disabled={isWorking || isRefining}
+                onFocus={() => void refreshCustomSkills()}
+                onChange={(e) => pickCustomSkill(e.target.value)}
+              >
+                <option value="">내 스킬</option>
+                {customSkills.map((row) => (
+                  <option key={row._id} value={row._id}>
+                    {row.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
           </div>
         </div>
       </div>
@@ -3812,6 +4578,17 @@ const AlterPanel = ({ onClose }: Props) => {
       <div className={style.composerWrap}>
         <AiUsageBar usage={myUsage} />
         {attachmentChips}
+        {(() => {
+          const note = messageLengthNote(draft.length);
+          return note ? (
+            <div
+              className={note.over ? style.lengthNoteOver : style.lengthNote}
+              aria-live="polite"
+            >
+              {note.text}
+            </div>
+          ) : null;
+        })()}
         <ChatInputBar
           bare
           value={draft}
@@ -3866,6 +4643,14 @@ const AlterPanel = ({ onClose }: Props) => {
               ? "결과에 대해 질문하세요 (다시 작성은 위 설정 카드에서)"
               : inSearchPrep
               ? "예: 이번 학기 미평가 학생 명단, 학년별 수강 학점 평균"
+              : selectedSkill === "agent"
+                ? "예: 오늘 내 할 일, 결재 화면은 어디서 보나요?"
+              : selectedSkill === "class-review"
+                ? "예: 이번 주 학습 현황을 보고 다음 수업에서 보완할 점을 알려 줘"
+              : selectedSkill === "student-support"
+                ? "예: 가학생을 어떻게 도우면 좋을지 정리해 줘"
+              : selectedSkill === "admin-brief"
+                ? "예: 이번 주 결재·제출·마감을 정리해 줘"
               : inDocReviewPrep
               ? "예: 총평·구체성 위주, 낙인 표현이 있는지 봐 주세요 (비워도 점검 가능)"
               : inGradePrep

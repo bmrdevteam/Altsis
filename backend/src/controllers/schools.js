@@ -77,6 +77,7 @@ const VALID_SKILL_IDS = [
   "form-draft",
   "assessment-grade",
   "search",
+  "agent",
 ];
 const LEGACY_SKILL_IDS = { "syllabus-review": "syllabus-draft" };
 const MAX_LIBRARY_ITEMS_PER_SKILL = 20;
@@ -314,6 +315,14 @@ export const find = async (req, res) => {
             sitePublishEnabled:
               (academy.sitePublishEnabled ?? false) && plans.shift.enabled,
             emailNotifyEnabled: academy.emailNotifyEnabled === true,
+            alterSchedulesEnabled: academy.alterSchedulesEnabled === true,
+            alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,
+            alterMcpEnabled: academy.alterMcpEnabled === true,
+            alterStudentModeEnabled: academy.alterStudentModeEnabled === true,
+            alterDmEnabled: academy.alterDmEnabled === true,
+            alterGoogleCalendarEnabled: academy.alterGoogleCalendarEnabled === true,
+            alterExternalMcpEnabled: academy.alterExternalMcpEnabled === true,
+            alterGoogleDriveEnabled: academy.alterGoogleDriveEnabled === true,
           };
         }
       } catch (err) {

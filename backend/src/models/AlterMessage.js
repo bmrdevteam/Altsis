@@ -5,6 +5,7 @@
  */
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
+import { ALTER_MESSAGE_LINK_KINDS } from "./alterMessageLinks.js";
 
 const tokenUsageSchema = mongoose.Schema(
   {
@@ -29,9 +30,9 @@ const alterAttachmentSchema = mongoose.Schema(
   { _id: false }
 );
 
-const alterGuideLinkSchema = mongoose.Schema(
+export const alterGuideLinkSchema = mongoose.Schema(
   {
-    kind: { type: String, enum: ["page", "guide"] },
+    kind: { type: String, enum: ALTER_MESSAGE_LINK_KINDS },
     title: { type: String, default: "" },
     path: { type: String, default: "" },
   },
@@ -76,6 +77,17 @@ const alterMessageSchema = mongoose.Schema(
     attachments: { type: [alterAttachmentSchema], default: [] },
     review: { type: mongoose.Schema.Types.Mixed, default: null },
     draft: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** 제안·반영 확인 카드. 요청 본문은 서버 확인 기록에만 둔다. */
+    confirmation: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** 예약 제안 카드. id로 찾아 저장·취소하고, status(pending|saved|dismissed)로 새로고침 뒤에도 그대로 보인다. */
+    scheduleProposal: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** 되묻기 카드(ask_user): { id, question, options[{label, description}], multiple, allowText } */
+    ask: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** 고른 사용자 정의 스킬로 만든 답이면 실행 당시 스킬 id와 이름 */
+    customSkill: {
+      type: mongoose.Schema({ id: String, name: String }, { _id: false }),
+      default: null,
+    },
     /** 제품 안내 답 아래 화면/가이드 바로가기 */
     links: { type: [alterGuideLinkSchema], default: [] },
     tokenUsage: tokenUsageSchema,
@@ -90,6 +102,7 @@ const alterMessageSchema = mongoose.Schema(
 );
 
 alterMessageSchema.index({ conversation: 1, createdAt: 1 });
+alterMessageSchema.index({ "scheduleProposal.id": 1 }, { sparse: true });
 
 export const AlterMessage = (dbName) => {
   return conn[dbName].model("AlterMessage", alterMessageSchema);

@@ -3,7 +3,6 @@
  * @description 범용 Alter 대화 + 특화 Skill(강의계획서 초안·평가 초안 등)
  */
 
-import { loadAcademyForAi } from "./aiCredentials.js";
 import {
   AiLibraryItem,
   Season,
@@ -42,9 +41,8 @@ import {
   getReferenceLimits,
 } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "./aiSafety.js";
+import { loadGuidelinesTemplateContext, resolveAlterContext } from "./seasonAiAccess.js";
 import { logAIUsage } from "./aiUsage.js";
-import { assertAiUserQuota } from "./aiUsageQuota.js";
-import { assertCtrlEnabled } from "./entitlement.js";
 import {
   isSchoolOfficialVisibility,
   isStaffAuth,
@@ -70,7 +68,16 @@ import {
 import {
   attachmentsToSourceText,
   buildMultimodalUserContent,
-} from "./alterAttachments.js";
+  scopeAlterAttachments,
+  ALTER_HOWTO_EXAMPLE_PROMPTS,
+  buildAlterChatSystemPrompt,
+  detectAlterHowtoIntent,
+  withAlterSafety,
+  buildAlterChatPageContext,
+  buildAlterChatPageData,
+  retrieveAlterGuide,
+  buildAlterGuideLinks,
+} from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
   parseFormResponseDraftResponse,
@@ -83,6 +90,7 @@ import {
   normalizeFormDraft,
   parseFormDraftResponse,
   resolveFormDraftType,
+  inferFormDraftType,
 } from "./formDraft.js";
 import {
   describeDocResponseSlotsForPrompt,
@@ -96,14 +104,6 @@ import {
   sanitizeAiDocResponseFill,
 } from "./formResponseSlots.js";
 import {
-  ALTER_HOWTO_EXAMPLE_PROMPTS,
-  buildAlterChatSystemPrompt,
-  detectAlterHowtoIntent,
-  withAlterSafety,
-} from "./alterCorePrompt.js";
-import { retrieveAlterGuide } from "./alterGuideRetrieve.js";
-import { buildAlterGuideLinks } from "./alterGuideLinks.js";
-import {
   ensureChunksForItems,
   retrieveLibraryChunks,
 } from "./aiLibraryChunks.js";
@@ -114,13 +114,25 @@ import {
   zonedLocalToUtc,
 } from "./weekdaySchedule.js";
 import { logger } from "../log/logger.js";
-import { executeSearchSkill } from "./alterSearch.js";
+/** Set from the route composition root so this file does not import the agent or search. */
+let runRegisteredAgent = null;
+let runRegisteredSearch = null;
+let runRegisteredChatWeb = null;
+
+export const registerAlterAgentRunner = (fn) => {
+  runRegisteredAgent = typeof fn === "function" ? fn : null;
+};
+
+export const registerChatWeb = (fn) => {
+  runRegisteredChatWeb = typeof fn === "function" ? fn : null;
+};
+
+export const registerAlterSearchRunner = (fn) => {
+  runRegisteredSearch = typeof fn === "function" ? fn : null;
+};
 
 export { parseFormResponseDraftResponse } from "./formResponseDraft.js";
-export {
-  buildAlterChatPageContext,
-  buildAlterChatPageData,
-} from "./alterCorePrompt.js";
+export { buildAlterChatPageContext, buildAlterChatPageData };
 
 const IMAGE_HINT =
   "첨부 이미지가 있으면 내용을 참고하세요. 이미지에서 읽은 내용이 불명확하면 추측하지 말고 표시하세요.";
@@ -174,6 +186,7 @@ export const SKILL_IDS = {
   FORM_DRAFT: "form-draft",
   ASSESSMENT_GRADE: "assessment-grade",
   SEARCH: "search",
+  AGENT: "agent",
 };
 
 /** @type {Record<string, { id: string, name: string, description: string, profile: string }>} */
@@ -248,6 +261,13 @@ export const SKILL_CATALOG = {
       "권한 있는 학사 데이터를 SQL로 찾아 표·통계로 보여 줍니다",
     profile: "search",
   },
+  [SKILL_IDS.AGENT]: {
+    id: SKILL_IDS.AGENT,
+    name: "에이전트",
+    description:
+      "할 일과 제품 안내를 도구로 직접 조회한 뒤 답합니다",
+    profile: "agent",
+  },
 };
 
 export const listSkills = () => Object.values(SKILL_CATALOG);
@@ -269,24 +289,46 @@ const hasSchoolSkillConfig = (school) =>
     Object.keys(school.aiConfig.skills).length > 0
   );
 
-const findAiPermissionException = (exceptions, user) => {
-  const id = String(user?._id || "").trim();
-  const login = String(user?.userId || "").trim();
-  return (exceptions || []).find(
-    (item) =>
-      (id && String(item.user) === id) ||
-      (login && String(item.userId) === login)
-  );
+/**
+ * 새 활동 초안의 충실도 기준. 예시 형식이 "짧은 설명"·빈 content였던 탓에 모델이 제목만 있는
+ * 빈 양식을 만들었다(2026-12-10 사용 테스트: 「풍선 추진 종이 로켓 실험」이 장문형 칸 셋뿐).
+ * 다만 설문·신청·퀴즈에 학습 목표·준비물을 억지로 넣지 않도록 활동 형태별로 기준을 나눈다.
+ * 교사가 말한 구성·항목·분량이 언제나 먼저다. 학교 작성 지침이 있어도 빠지지 않게 프롬프트 본문에 둔다.
+ */
+const LEARNING_ACTIVITY_TYPES = new Set(["general", "assessment", "interactive"]);
+
+/** 요청 말로 활동 형태를 짐작한다. 모르면 null(일반 활동). */
+export const inferActivityFormType = (request) => {
+  const text = String(request || "");
+  if (/(설문|조사|만족도|의견\s*수렴)/.test(text)) return "survey";
+  if (/(신청|접수|참가\s*(자\s*)?모집|예약)/.test(text)) return "application";
+  if (/(체크리스트|점검표|확인\s*목록)/.test(text)) return "checklist";
+  if (/(평가|루브릭|수행\s*평가)/.test(text)) return "assessment";
+  if (/(퀴즈|쪽지\s*시험|문제\s*풀이|확인\s*문제)/.test(text)) return "quiz";
+  return null;
 };
 
-const hasSchoolAiPermissionAuthority = (school) => {
-  const perm = school?.aiConfig?.permission;
-  return (
-    hasSchoolSkillConfig(school) ||
-    perm?.teacher === true ||
-    perm?.student === true ||
-    (perm?.exceptions || []).length > 0
-  );
+export const activityFullnessRules = (formType) => {
+  const common = [
+    "## 충실도 기준 (새 활동)",
+    "- 교사가 구성·항목·분량을 말했으면 그대로 따르세요. 아래 기준보다 먼저입니다.",
+    "- 교사가 고치지 않고 바로 쓸 수 있는 완성본을 만드세요. 제목만 있는 빈 칸 양식은 실패입니다.",
+    "- 항목 라벨은 응답자가 무엇을 써야 하는지 알 수 있게 구체적으로 쓰세요. 선택형은 실제로 고를 만한 보기를 넣으세요.",
+    '- 교사 요청에 없는 날짜·장소·수량 같은 사실은 지어내지 말고 "(선생님이 채움)"으로 두세요.',
+  ];
+  if (!LEARNING_ACTIVITY_TYPES.has(String(formType || "general"))) {
+    return [
+      ...common,
+      "- 설문·신청·퀴즈·체크리스트는 간결한 양식입니다. 학습 목표·준비물·활동 순서 같은 수업 안내는 넣지 마세요.",
+      "- 안내가 필요하면 description이나 짧은 content 한 칸(목적·대상·기한·유의 사항 중 해당하는 것)만 두고, 나머지는 목적에 필요한 항목만 만드세요.",
+    ].join("\n");
+  }
+  return [
+    ...common,
+    '- 수업 활동이면 첫 필드를 type "content" 안내로 두고, 활동에 해당하는 것만 골라 마크다운으로 채우세요: 학습 목표, 준비물, 활동 순서(번호 단계), 안전·유의 사항(실험·실습일 때), 제출 방법. 해당하지 않는 소제목은 빼세요.',
+    "- 생각을 돕는 단서·예시나 표가 필요하면 docResponse 응답 템플릿(소제목·표·빈칸)에 넣으세요. 측정·관찰 기록은 docResponse 표로 만드세요.",
+    "- 탐구·실험 활동은 예상 → 관찰·측정 → 결과 설명 → 적용·성찰 흐름을 갖추세요. 그 밖의 활동은 목적에 맞는 흐름으로, 응답 항목 수는 목적에 필요한 만큼만 두세요.",
+  ].join("\n");
 };
 
 const defaultSkillGuide = (skill) => {
@@ -302,7 +344,7 @@ const defaultSkillGuide = (skill) => {
     return "학생을 존중하는 공손한 문어체로, 관찰 가능한 행동·성장·관계 특성을 2~5문장으로 작성하세요. 추측·낙인·민감정보는 피하세요.";
   }
   if (skill === SKILL_IDS.DOCUMENT_DRAFT) {
-    return "학교 문서에 맞는 명확한 마크다운으로 작성하세요. 제목·목록·표·체크리스트를 문서 목적에 맞게 활용하고, 퀴즈·인터랙티브 자료는 ```html-app``` 블록을 사용하세요. 추측·민감정보는 넣지 마세요.";
+    return "학교 문서에 맞는 명확한 마크다운으로, 바로 쓸 수 있는 완성본을 작성하세요(뼈대만 두지 말 것). 제목·목록·표·체크리스트를 문서 목적에 맞게 활용하고, 퀴즈·인터랙티브 자료는 ```html-app``` 블록을 사용하세요. 추측·민감정보는 넣지 마세요.";
   }
   if (skill === SKILL_IDS.DOCUMENT_REVIEW) {
     return "작성 지침·학교 문서 작성 기준에 맞춰 누락·과장·비구체성·비일관성을 점검하세요. 학생을 존중하는 공손한 문어체를 기준으로 보고, 근거 없는 추측·낙인·민감정보 노출이 있으면 지적하세요.";
@@ -321,6 +363,9 @@ const defaultSkillGuide = (skill) => {
   }
   if (skill === SKILL_IDS.SEARCH) {
     return "권한 있는 데이터만 조회하세요. 추측·낙인·민감정보(주민번호·연락처·주소)는 결과에 넣지 마세요. 사실과 숫자는 쿼리 결과에만 근거하세요.";
+  }
+  if (skill === SKILL_IDS.AGENT) {
+    return "읽기 전용 도구 결과에만 근거하세요. 사용자·학교·학기를 도구 인자로 바꾸지 마세요. 추측·낙인·민감정보는 넣지 마세요.";
   }
   return "";
 };
@@ -955,106 +1000,24 @@ const runEvaluationGeneration = async ({
 };
 
 /**
- * 학기/학교 AI 접근 권한 확인
+ * 학기/학교 AI 접근 권한 확인. 구현은 alter/policy의 resolveAlterContext.
+ * allowStudent는 학생 모드가 열린 Alter 에이전트 대화에만 넘긴다(studentModeTurn).
  */
-export const assertSeasonAiAccess = async (academyId, user, seasonId) => {
-  if (!seasonId) {
-    const err = new Error(FIELD_REQUIRED("season"));
-    err.status = 400;
-    err.code = FIELD_REQUIRED("season");
-    throw err;
-  }
+export const studentModeTurn = ({ skill, customSkillId } = {}) =>
+  resolveSkillId(skill) === SKILL_IDS.AGENT && !customSkillId;
 
-  const academy = await loadAcademyForAi(academyId);
-  if (!academy) {
-    const err = new Error(__NOT_FOUND("academy"));
-    err.status = 404;
-    err.code = __NOT_FOUND("academy");
-    throw err;
-  }
-  if (!academy.aiEnabled) {
-    const err = new Error(AI_ERRORS.NOT_ENABLED);
-    err.status = 403;
-    err.code = AI_ERRORS.NOT_ENABLED;
-    throw err;
-  }
-  assertCtrlEnabled(academy);
-  if (!academy.aiApiKey) {
-    const err = new Error(AI_ERRORS.API_KEY_NOT_SET);
-    err.status = 400;
-    err.code = AI_ERRORS.API_KEY_NOT_SET;
-    throw err;
-  }
-
-  const season = await Season(academyId).findById(seasonId);
-  if (!season) {
-    const err = new Error(__NOT_FOUND("season"));
-    err.status = 404;
-    err.code = __NOT_FOUND("season");
-    throw err;
-  }
-  if (!season.aiSettings?.enabled) {
-    const err = new Error(AI_ERRORS.NOT_ENABLED_FOR_SEASON);
-    err.status = 403;
-    err.code = AI_ERRORS.NOT_ENABLED_FOR_SEASON;
-    throw err;
-  }
-
-  let school = null;
-  if (season.school) {
-    school = await School(academyId).findById(season.school);
-    if (school && school.aiEnabled === false) {
-      const err = new Error(AI_ERRORS.NOT_ENABLED);
-      err.status = 403;
-      err.code = AI_ERRORS.NOT_ENABLED;
-      throw err;
-    }
-  }
-
-  const registration = await Registration(academyId).findOne({
-    season: seasonId,
-    user: user._id,
-  });
-  if (!registration) {
-    const err = new Error(__NOT_FOUND("registration"));
-    err.status = 404;
-    err.code = __NOT_FOUND("registration");
-    throw err;
-  }
-
-  const useSchoolPerm = hasSchoolAiPermissionAuthority(school);
-  const schoolPerm = school?.aiConfig?.permission;
-  const seasonPerm = season.aiSettings?.permission;
-  const role =
-    isSchoolManager(user, school?._id) ||
-    user.auth === "owner" ||
-    registration.role === "teacher"
-      ? "teacher"
-      : "student";
-  if (role === "student") {
-    const err = new Error(PERMISSION_DENIED);
-    err.status = 403;
-    err.code = PERMISSION_DENIED;
-    throw err;
-  }
-  const exception = findAiPermissionException(schoolPerm?.exceptions, user);
-  const hasPermission = exception
-    ? !!exception.isAllowed
-    : useSchoolPerm
-      ? !!schoolPerm?.teacher
-      : !!seasonPerm?.teacher;
-
-  if (!hasPermission) {
-    const err = new Error(PERMISSION_DENIED);
-    err.status = 403;
-    err.code = PERMISSION_DENIED;
-    throw err;
-  }
-
-  await assertAiUserQuota(academyId, user, academy);
-
-  return { academy, season, school, registration };
+export const assertSeasonAiAccess = async (academyId, user, seasonId, { allowStudent = false } = {}) => {
+  const ctx = await resolveAlterContext(academyId, user, seasonId, { runner: "chat", allowStudent });
+  return {
+    academy: ctx.academy,
+    season: ctx.season,
+    school: ctx.school,
+    registration: ctx.registration,
+  };
 };
+
+export const assertGuidelinesTemplateAccess = (academyId, user, seasonId) =>
+  loadGuidelinesTemplateContext(academyId, user, seasonId);
 
 /**
  * 모범 계획서 → 스타일 기준
@@ -1642,7 +1605,8 @@ const buildAlterChatSystem = (
   context,
   boardTitle,
   message = "",
-  guideReferences = []
+  guideReferences = [],
+  audience = "student"
 ) => {
   const howtoMode = detectAlterHowtoIntent(message);
   const coach = howtoMode
@@ -1658,6 +1622,7 @@ const buildAlterChatSystem = (
     availableSkillsText: coach.availableSkillsText,
     examplePromptsText: coach.examplePromptsText,
     guideReferences,
+    audience,
   });
 };
 
@@ -4529,7 +4494,8 @@ export const executeActivityDraftSkill = async ({
   emit("step", { message: "활동 양식 작성 준비 중..." });
 
   const writeMode = context.writeMode === "refine" ? "refine" : "create";
-  const formTypeRaw = String(context.formType || "general").trim();
+  // 채팅에서 온 요청은 형태가 비어 있다. 요청 말로 짐작해 설문·신청에 수업 안내를 넣지 않게 한다.
+  const formTypeRaw = String(context.formType || inferActivityFormType(message) || "general").trim();
   const formType = ACTIVITY_FORM_TYPES[formTypeRaw] ? formTypeRaw : "general";
   const formTypeLabel = ACTIVITY_FORM_TYPES[formType];
   const boardName = String(context.boardName || context.label || "").trim();
@@ -4674,6 +4640,8 @@ ${kstNow} (오늘 — 「오늘부터」「이번 주」 등 상대 기간은 �
 ## 필드·설정 스키마
 ${fieldCatalog}
 
+${writeMode === "refine" ? "" : activityFullnessRules(formType)}
+
 ## 교사 요청
 ${userHint || "(없음)"}
 
@@ -4689,8 +4657,13 @@ ${currentSnapshot}
 <<<JSON>>>
 {
   "title": "활동 제목",
-  "description": "짧은 설명",
+  "description": "활동 목적을 한두 문장으로",
   "fields": [
+    {
+      "label": "안내",
+      "type": "content",
+      "content": "(활동 목적에 맞는 안내 마크다운. 필요 없으면 이 필드를 빼세요)"
+    },
     {
       "label": "항목 라벨",
       "type": "textarea",
@@ -4860,7 +4833,7 @@ export const executeFormDraftSkill = async ({
   const profile = FEATURE_PROFILES.formDraft;
   const emit = typeof onEvent === "function" ? onEvent : () => {};
 
-  if (user?.auth !== "admin" && user?.auth !== "manager") {
+  if (user?.auth !== "admin" && user?.auth !== "manager" && user?.auth !== "owner") {
     const err = new Error(PERMISSION_DENIED);
     err.status = 403;
     err.code = PERMISSION_DENIED;
@@ -4870,7 +4843,10 @@ export const executeFormDraftSkill = async ({
   emit("step", { message: "양식 문서 작성 준비 중..." });
 
   const writeMode = context.writeMode === "refine" ? "refine" : "create";
-  const formType = resolveFormDraftType(context.formType);
+  // 채팅에서 온 새 양식 요청은 종류가 비어 있다. 요청 말로 짐작한다(그래프는 출력 양식에서만 된다).
+  const formType = resolveFormDraftType(
+    context.formType || (context.writeMode === "refine" ? "" : inferFormDraftType(message))
+  );
   const formTypeLabel = FORM_DRAFT_TYPE_LABELS[formType];
   const currentTitle = String(
     context.currentTitle || context.title || ""
@@ -5759,6 +5735,46 @@ ${outputFormat}`;
 /**
  * Alter 한 턴 실행 (Skill 라우팅)
  */
+const DISPATCH_EXECUTORS = {
+  "syllabus-draft": executeSyllabusDraftSkill,
+  "evaluation-draft": executeEvaluationDraftSkill,
+  "archive-draft": executeArchiveDraftSkill,
+  "document-draft": executeDocumentDraftSkill,
+  "document-review": executeDocumentReviewSkill,
+  "form-response-draft": executeFormResponseDraftSkill,
+  "activity-draft": executeActivityDraftSkill,
+  "form-draft": executeFormDraftSkill,
+  "assessment-grade": executeAssessmentGradeSkill,
+};
+
+/** Shared by the chip route and the dispatch confirmation. */
+export const executeDispatchSkill = async ({
+  skillId,
+  academyId,
+  user,
+  seasonId,
+  context,
+  message,
+}) => {
+  const fn = DISPATCH_EXECUTORS[skillId];
+  if (!fn) {
+    const err = new Error("이 스킬 실행기가 아직 연결되지 않았습니다.");
+    err.status = 501;
+    throw err;
+  }
+  const loaded = await assertSeasonAiAccess(academyId, user, seasonId);
+  return fn({
+    academyId,
+    user,
+    academy: loaded.academy,
+    season: loaded.season,
+    school: loaded.school,
+    registration: loaded.registration,
+    context: context || {},
+    message,
+  });
+};
+
 export const runAlterSkill = async ({
   academyId,
   user,
@@ -5769,12 +5785,18 @@ export const runAlterSkill = async ({
   history = [],
   boardTitle = "",
   onEvent,
+  skillId,
+  customSkillId,
 }) => {
   const skill = resolveSkillId(rawSkill);
+  if (Array.isArray(context?.attachments)) {
+    context = { ...context, attachments: scopeAlterAttachments(context.attachments, academyId) };
+  }
   const { academy, season, school, registration } = await assertSeasonAiAccess(
     academyId,
     user,
-    seasonId
+    seasonId,
+    { allowStudent: studentModeTurn({ skill, customSkillId }) }
   );
 
   if (skill === SKILL_IDS.SYLLABUS_DRAFT) {
@@ -5959,6 +5981,52 @@ export const runAlterSkill = async ({
     };
   }
 
+  if (skill === SKILL_IDS.AGENT) {
+    const agentPack = await resolveSkillPromptPack(
+      academyId,
+      school,
+      season,
+      SKILL_IDS.AGENT,
+      context?.referenceIndexes
+    );
+    if (typeof runRegisteredAgent !== "function") {
+      const err = new Error("에이전트 러너가 연결되지 않았습니다.");
+      err.status = 500;
+      throw err;
+    }
+    const result = await runRegisteredAgent({
+      academyId,
+      user,
+      academy,
+      season,
+      school,
+      registration,
+      context,
+      message,
+      history,
+      guidelines: agentPack.guidelines,
+      onEvent,
+      // 화면 칩으로 고른 절차 스킬. 러너가 역할과 도구를 다시 본다.
+      ...(skillId ? { skillId } : {}),
+      // 사용자 정의 스킬. 러너가 이 학교·이 사용자 기준으로 다시 읽는다.
+      ...(customSkillId ? { customSkillId } : {}),
+    });
+    return {
+      skill,
+      text: result.text,
+      review: null,
+      draft: null,
+      tokenUsage: result.tokenUsage,
+      links: result.links || [],
+      images: result.images || [],
+      scheduleProposal: result.scheduleProposal || null,
+      draft: result.draft || null,
+      confirmation: result.confirmation || null,
+      ask: result.ask || null,
+      customSkill: result.customSkill || null,
+    };
+  }
+
   if (skill === SKILL_IDS.SEARCH) {
     const searchPack = await resolveSkillPromptPack(
       academyId,
@@ -5967,7 +6035,12 @@ export const runAlterSkill = async ({
       SKILL_IDS.SEARCH,
       context?.referenceIndexes
     );
-    const result = await executeSearchSkill({
+    if (typeof runRegisteredSearch !== "function") {
+      const err = new Error("검색 러너가 연결되지 않았습니다.");
+      err.status = 500;
+      throw err;
+    }
+    const result = await runRegisteredSearch({
       academyId,
       user,
       academy,
@@ -6061,12 +6134,13 @@ export const runAlterSkill = async ({
         message,
       })
     : [];
-  const systemInstruction = buildAlterChatSystem(
+  let systemInstruction = buildAlterChatSystem(
     { ...chatPromptPack, references: chatReferences },
     context,
     boardTitle,
     message,
-    guideReferences
+    guideReferences,
+    chatIsTeacher ? "staff" : "student"
   );
 
   const attachments = Array.isArray(context?.attachments)
@@ -6104,6 +6178,32 @@ export const runAlterSkill = async ({
     err.status = 400;
     err.code = FIELD_REQUIRED("message");
     throw err;
+  }
+
+  if (typeof runRegisteredChatWeb === "function") {
+    const web = await runRegisteredChatWeb({
+      academyId,
+      user,
+      academy,
+      season,
+      school,
+      registration,
+      message,
+    });
+    if (web?.handled) {
+      return {
+        skill,
+        text: web.text || "웹 검색을 마치지 못했습니다.",
+        review: null,
+        draft: null,
+        tokenUsage: null,
+        links: web.links || [],
+      };
+    }
+    if (web?.preface) {
+      systemInstruction = `${systemInstruction}\n\n${web.preface}`;
+    }
+    if (Array.isArray(web?.links) && web.links.length) links.push(...web.links);
   }
 
   onEvent?.("step", { message: "Alter가 답변을 준비하고 있습니다..." });
@@ -6156,9 +6256,20 @@ export const runAlterSkill = async ({
   }
 };
 
-export const detectSkillFromMessage = (message = "") => {
+/** 본인 업무(할 일·결재·일정) 질문. 에이전트 도구로만 답할 수 있다. */
+const AGENT_WORK_RE =
+  /할\s*일|결재|리마인더|캘린더|(오늘|내일|모레|어제|이번\s*주|다음\s*주|지난\s*주|이번\s*달|내)\s*일정/;
+
+/**
+ * 메시지로 스킬을 고른다.
+ * @param {string} message
+ * @param {{ allowAgent?: boolean }} [options] allowAgent가 true면 본인 업무 질문을 에이전트로 보낸다(Alter 턴 전용).
+ */
+export const detectSkillFromMessage = (message = "", { allowAgent = false } = {}) => {
   const text = String(message || "").trim();
   if (!text) return SKILL_IDS.CHAT;
+  // \b는 한글 뒤에서 경계가 되지 않으므로, 슬래시 명령 뒤에 글자가 더 붙으면 제외한다.
+  if (/\/(에이전트|agent)(?![가-힣a-z])/i.test(text)) return SKILL_IDS.AGENT;
   if (
     /채점.*(초안|해\s*줘|도와|작성)/.test(text) ||
     /(초안|작성).*채점/.test(text) ||
@@ -6230,6 +6341,7 @@ export const detectSkillFromMessage = (message = "") => {
   ) {
     return SKILL_IDS.SYLLABUS_DRAFT;
   }
+  if (allowAgent && AGENT_WORK_RE.test(text)) return SKILL_IDS.AGENT;
   if (
     /\/(검색|search)/i.test(text) ||
     /찾아\s*줘/.test(text) ||

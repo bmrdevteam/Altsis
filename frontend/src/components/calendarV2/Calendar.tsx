@@ -1,3 +1,4 @@
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import Svg from "../../assets/svg/Svg";
 import style from "./calendar.module.scss";
@@ -788,6 +789,26 @@ const Calender = (props: Props) => {
 
     return () => {};
   }, []);
+
+  // Alter가 확인 카드로 주간 표시 요일 등을 바꾸면 서버 설정을 다시 읽는다.
+  useEffect(
+    () =>
+      onAlterRefresh("calendarSettings", () => {
+        CalendarSettingAPI.RCalendarSettings()
+          .then((settings) => {
+            const newSettings = {
+              visibleDays: settings.visibleDays,
+              referenceTime: settings.referenceTime,
+              categoryColors: (settings.categoryColors ?? {}) as Record<string, string>,
+            };
+            setCalendarSettings(newSettings);
+            saveCalendarSettings(newSettings);
+          })
+          .catch(() => {});
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   useEffect(() => {
     if (mode === "day") {

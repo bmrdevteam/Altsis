@@ -1,0 +1,303 @@
+/**
+ * Single Alter agent entry. Chat, schedule, and event runners call this.
+ * The loop selects registry tools, drops write tools for unattended modes,
+ * and returns normalized usage.
+ */
+
+import { maskSensitiveText } from "../core/safety.js";
+import { addUsage } from "../core/usage.js";
+import { allowListedTool, guardToolExecute } from "../policy/skillGate.js";
+import useSkillTool from "../tools/defs/useSkill.tool.js";
+import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
+import { loadMemoryNote } from "../tools/lib/memoryNote.js";
+import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
+import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
+import { llm } from "../../services/alterLlm.js";
+import {
+  MAX_AGENT_TOOL_STEPS,
+  MAX_FORMAT_RETRIES,
+  runAgentLoop,
+  seoulNowLabel,
+} from "../../services/alterAgentProtocol.js";
+import { STUDENT_GUIDELINE } from "../core/studentMode.js";
+import { calendarLines } from "../core/koDates.js";
+import { reviewDraft } from "./reviewDraft.js";
+import { polishAnswer, polishDraft, toolLabelMap } from "./outputCheck.js";
+import { looksLikeCannot } from "./cannotAnswer.js";
+import { recordSkillAudit } from "../skills/auditPort.js";
+
+const UNATTENDED = new Set(["schedule", "event"]);
+
+/** 도구 단계 한도. 숫자가 아니면 기본값, 어떤 호출도 스킬 상한(MAX_SKILL_TOOL_STEPS)을 넘지 않는다. */
+const stepLimit = (value) => {
+  const n = Number(value);
+  if (value == null || !Number.isFinite(n)) return MAX_AGENT_TOOL_STEPS;
+  return Math.max(0, Math.min(Math.floor(n), MAX_SKILL_TOOL_STEPS));
+};
+
+const isWriteTool = (tool) => tool?.readOnly === false || tool?.effect === "write";
+
+/** academy를 싣지 않은 호출(테스트 등)은 예전처럼 둔다. */
+const schedulesOn = (ctx) => !ctx.academy || ctx.academy.alterSchedulesEnabled === true;
+
+const depsForMode = (mode, ctx = {}) => {
+  // 이벤트 예약은 다른 사람이 보낸 글(메시지·제출)을 읽으므로, 그 글이 검색어로 밖에 나가지 않게 웹 검색을 주지 않는다.
+  const webSearchEnabled = mode !== "event" && ctx.academy?.webSearchEnabled === true;
+  const imageFlag = ctx.academy?.imageGenEnabled === true;
+  const imageGenEnabled = mode === "chat" && imageFlag;
+  const shared = {
+    webSearchEnabled,
+    webSearchRequested: ctx.academy?.webSearchEnabled === true,
+    imageGenEnabled,
+    imageGenRequested: imageFlag,
+    alterDmEnabled: ctx.academy?.alterDmEnabled === true,
+    alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
+    alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
+    alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
+    externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0,
+  };
+  if (mode === "event") {
+    return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };
+  }
+  if (mode === "schedule") {
+    return { mode, includeScheduleTool: false, includeTriggerTool: false, ...shared };
+  }
+  return {
+    mode: "chat",
+    // 학원에서 예약 실행을 꺼 두면 저장할 수 없으므로 제안 도구도 내놓지 않는다.
+    includeScheduleTool: ctx.allowScheduleTool !== false && schedulesOn(ctx),
+    includeTriggerTool: Array.isArray(ctx.triggerEvents),
+    ...shared,
+  };
+};
+
+/** 학생 모드 대화에만 붙는 안내(문구는 core에 둔다. 스크립트 데모도 같은 문구로 학생 대화를 알아본다). */
+export { STUDENT_GUIDELINE };
+
+/** 활성화되지 않은 학기 대화에만 붙는 안내. 쓰기 도구는 게이트가 이미 뺐다. */
+export const PAST_SEASON_GUIDELINE =
+  "지금 고른 학기는 활성화되지 않은 학기(지난 학기나 아직 열지 않은 학기)라 조회만 할 수 있습니다. 일정·리마인더·기억 저장을 부탁받으면 활성화된 학기를 고른 뒤 다시 요청하라고 안내하세요.";
+
+/**
+ * @param {object} params
+ * @param {object} params.ctx
+ * @param {{ message?: string, history?: object[], pageNote?: string, guidelines?: string, attachments?: object[] }} params.input
+ * @param {"chat"|"schedule"|"event"} [params.mode]
+ * @param {object[]} [params.tools] caller-supplied tools. Unattended modes still drop writes.
+ * @param {object} [params.provider]
+ * @param {{ maxToolSteps?: number, maxFormatRetries?: number, maxTokens?: number, deadlineMs?: number }} [params.limits]
+ * @param {(event: string, data: object) => void} [params.onEvent]
+ */
+export const runAlterAgent = async ({
+  ctx = {},
+  input = {},
+  mode = "chat",
+  tools,
+  provider = {},
+  limits = {},
+  onEvent,
+  skillGate,
+}) => {
+  const resolvedMode = UNATTENDED.has(mode) || mode === "chat" ? mode : "chat";
+  const ownedTools = !Array.isArray(tools);
+  // 외부 MCP 허용 도구: 스위치가 켜진 학원의 교사 채팅에서만 읽는다. 호출자가 넘기면 그 값을 쓴다(평가·테스트).
+  const externalTools = Array.isArray(ctx.externalTools)
+    ? ctx.externalTools
+    : ownedTools &&
+        resolvedMode === "chat" &&
+        ctx.academy?.alterExternalMcpEnabled === true &&
+        skillGate?.actor?.student !== true
+      ? await loadExternalToolCatalog(ctx)
+      : [];
+  const deps = depsForMode(resolvedMode, { ...ctx, externalTools });
+  const catalog = ownedTools
+    ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch")
+    : tools;
+  const withDispatch =
+    ownedTools && resolvedMode === "chat" ? [...catalog, toRuntimeTool(useSkillTool, deps)] : catalog;
+  const selected = withDispatch.filter((tool) => allowListedTool(tool, skillGate));
+  const disabledHints = ownedTools ? disabledCapabilityHints(deps) : [];
+  const runnable = selected
+    .filter((tool) => {
+      if (tool?.chatOnly === true && resolvedMode !== "chat") return false;
+      if (UNATTENDED.has(resolvedMode) && isWriteTool(tool)) return false;
+      return true;
+    })
+    .map((tool) => guardToolExecute(tool, skillGate));
+
+  let tokenUsage = null;
+  const generate = async (turn) => {
+    if (typeof provider.generate === "function") {
+      const result = await provider.generate({
+        systemInstruction: turn.systemInstruction,
+        messages: turn.messages,
+        tools: turn.tools,
+        toolChoice: turn.toolChoice,
+        forceFinal: turn.forceFinal,
+      });
+      tokenUsage = addUsage(tokenUsage, result?.tokenUsage || result?.usage);
+      return {
+        text: maskSensitiveText(result?.text || "").text,
+        toolCalls: Array.isArray(result?.toolCalls) ? result.toolCalls : [],
+      };
+    }
+    try {
+      const adapter =
+        provider.adapter ||
+        llm.resolve({
+          provider: provider.id,
+          apiKey: provider.apiKey,
+        });
+      const result = await llm.generate({
+        adapter,
+        provider: provider.id,
+        apiKey: provider.apiKey,
+        model: provider.model,
+        system: turn.systemInstruction,
+        messages: turn.messages,
+        tools: turn.tools,
+        catalog: turn.catalog,
+        toolChoice: turn.toolChoice || (turn.forceFinal ? "none" : undefined),
+        forceFinal: turn.forceFinal,
+        pageNote: turn.pageNote,
+        guidelines: turn.guidelines,
+        memory: turn.memory,
+        procedure: turn.procedure,
+        disabledHints: turn.disabledHints,
+        maxToolSteps: turn.maxToolSteps,
+        temperature: provider.temperature,
+        maxTokens: limits.maxTokens ?? provider.maxTokens,
+        scriptedPlan: provider.scriptedPlan,
+      });
+      tokenUsage = addUsage(tokenUsage, result.usage);
+      return {
+        text: maskSensitiveText(result.text || "").text,
+        toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [],
+      };
+    } catch (err) {
+      if (typeof provider.onError === "function") provider.onError(err, tokenUsage);
+      throw err;
+    }
+  };
+
+  // 본인 기억. 호출자가 넘기면 그 값을 쓰고(평가·테스트), 아니면 로그인 사용자의 기억을 읽는다.
+  const memory =
+    typeof input.memory === "string" ? input.memory : await loadMemoryNote(ctx);
+  const result = await runAgentLoop({
+    tools: runnable,
+    disabledHints,
+    serverCtx: {
+      ...ctx,
+      mode: resolvedMode,
+      skillGate,
+      writeTurn: { issued: false },
+      // 이번 턴에 학생 정보를 읽었는가(외부 도구가 본다).
+      turnFacts: { studentData: false },
+      // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
+      userMessage: String(input.message || ""),
+    },
+    userMessage: input.message,
+    history: input.history || [],
+    guidelines: [
+      skillGate?.actor?.student ? STUDENT_GUIDELINE : "",
+      skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
+      deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
+      input.guidelines || "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    pageNote: input.pageNote || "",
+    memory,
+    procedure: input.procedure || "",
+    generate,
+    onEvent,
+    maxToolSteps: stepLimit(limits.maxToolSteps),
+    maxFormatRetries: limits.maxFormatRetries ?? MAX_FORMAT_RETRIES,
+  });
+
+  // 대화에서 만든 문서·활동 초안은 한 번 더 읽고 고쳐 쓴다(자체 검토). 비용은 이 턴의 사용량에 더한다.
+  // 검토는 에이전트 프롬프트 없이 검토 지시만으로 부른다(펜스 방식은 시스템 프롬프트를 다시 그리므로 거치지 않는다).
+  const reviewGenerate =
+    typeof provider.generate === "function"
+      ? generate
+      : !provider.adapter && !provider.scriptedPlan && provider.apiKey
+        ? async (turn) => {
+            const out = await llm.plain({
+              provider: provider.id,
+              apiKey: provider.apiKey,
+              model: provider.model,
+              system: turn.systemInstruction,
+              messages: turn.messages,
+              temperature: 0.2,
+              maxTokens: limits.maxTokens ?? provider.maxTokens,
+            });
+            if (!out) return null;
+            tokenUsage = addUsage(tokenUsage, out.usage);
+            return { text: maskSensitiveText(out.text).text };
+          }
+        : null;
+  const now = input.now instanceof Date ? input.now : new Date();
+  let draftReview = null;
+  if (result.draft && resolvedMode === "chat" && reviewGenerate && input.reviewDrafts !== false) {
+    const reviewed = await reviewDraft({
+      draft: result.draft,
+      request: input.message,
+      generate: reviewGenerate,
+      emit: typeof onEvent === "function" ? onEvent : undefined,
+      facts: {
+        today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
+        schoolName: typeof ctx.school?.schoolName === "string" ? ctx.school.schoolName.trim() : "",
+      },
+    });
+    result.draft = reviewed.draft;
+    draftReview = reviewed.review;
+  }
+  // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
+  const labels = toolLabelMap(runnable);
+  if (result.draft) result.draft = polishDraft(result.draft, { now, labels });
+
+  // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
+  if (
+    resolvedMode === "chat" &&
+    !result.draft &&
+    !result.ask &&
+    !result.confirmation &&
+    looksLikeCannot(result.text)
+  ) {
+    recordSkillAudit({
+      academyId: ctx.academyId,
+      userId: String(ctx.user?._id || ""),
+      role: ctx.skillGate?.actor?.role || "",
+      skillId: "agent",
+      kind: "answer",
+      decision: "cannot",
+      reasonCode: "capability_gap",
+      query: String(input.message || "").slice(0, 500),
+    });
+  }
+
+  if (typeof provider.onComplete === "function") provider.onComplete(tokenUsage);
+  const reportedUsage = addUsage(tokenUsage, result.nestedUsage);
+
+  const toolNames = (result.steps || [])
+    .filter((step) => step?.status === "done" && step.name && step.name !== "_parse")
+    .map((step) => String(step.name));
+  const scheduleProposal = result.scheduleProposal || null;
+  return {
+    text: result.text ? polishAnswer(result.text, { now, labels }) : "확인한 내용이 없습니다.",
+    links: result.links || [],
+    images: result.images || [],
+    proposals: scheduleProposal ? [scheduleProposal] : [],
+    scheduleProposal,
+    draft: result.draft || null,
+    draftReview,
+    confirmation: result.confirmation || null,
+    ask: result.ask || null,
+    toolNames,
+    toolSteps: result.toolSteps,
+    tokenUsage: reportedUsage,
+    usage: reportedUsage,
+    trace: result.trace || [],
+    memoryNote: memory,
+  };
+};

@@ -1,6 +1,8 @@
 import { GUIDE_DOCS } from "../../src/data/guideDocs.generated.js";
 import {
   guideKeysForAuth,
+  guideTermWeights,
+  sectionForChunk,
   retrieveAlterGuide,
   titleFromGuideMarkdown,
 } from "../../src/services/alterGuideRetrieve.js";
@@ -67,5 +69,60 @@ describe("titleFromGuideMarkdown", () => {
     expect(titleFromGuideMarkdown(GUIDE_DOCS["user-guide/docs.md"])).toBe(
       "문서"
     );
+  });
+});
+
+describe("guide bundle", () => {
+  test("developer-only setup docs are not bundled into product answers", () => {
+    expect(GUIDE_DOCS["getting-started/local-dev.md"]).toBeUndefined();
+    expect(GUIDE_DOCS["getting-started/quick-start.md"]).toBeTruthy();
+  });
+});
+
+describe("sectionForChunk", () => {
+  const doc = "# 제목\n\n머리말\n\n## 가\n\n가 첫 줄\n### 1단계: 들어가기\n메뉴를 엽니다.\n### 2단계: 쓰기\n씁니다.\n\n## 나\n\n나 본문";
+
+  test("절 가운데서 잘린 조각은 그 절 전체로 넓힌다", () => {
+    const piece = "### 2단계: 쓰기\n씁니다.";
+    const out = sectionForChunk(doc, piece);
+    expect(out.text).toContain("1단계: 들어가기");
+    expect(out.text).toContain("2단계: 쓰기");
+    expect(out.text).not.toContain("나 본문");
+    expect(out.starts).toHaveLength(1);
+  });
+
+  test("절 경계를 넘은 조각은 걸친 절을 모두 담는다", () => {
+    const piece = "씁니다.\n\n## 나\n\n나 본문";
+    const out = sectionForChunk(doc, piece);
+    expect(out.text).toContain("1단계: 들어가기");
+    expect(out.text).toContain("나 본문");
+    expect(out.starts).toHaveLength(2);
+  });
+
+  test("문서에서 찾지 못한 조각은 그대로 둔다", () => {
+    expect(sectionForChunk(doc, "없는 글").text).toBe("없는 글");
+  });
+});
+
+describe("안내 찾기 품질", () => {
+  test("강의계획서 질문은 들어가는 길(1단계)과 Alter 단계를 함께 준다", () => {
+    const hits = retrieveAlterGuide({
+      query: "강의계획서 초안을 AI로 빨리 쓰려면",
+      auth: "teacher",
+      limit: 8,
+      perDoc: 4,
+      wholeSections: true,
+    });
+    const course = hits.find((h) => h.key === "user-guide/courses.md" && /4단계/.test(h.content));
+    expect(course).toBeTruthy();
+    expect(course.content).toContain("1단계");
+    expect(course.content).toContain("수업 개설");
+  });
+
+  test("시간표는 '시간'이 아니라 '시간표'로 찾는다", () => {
+    const weights = guideTermWeights({ query: "시간표 어디서 봐?", auth: "teacher" });
+    expect([...weights.keys()]).toEqual(["시간표"]);
+    const hits = retrieveAlterGuide({ query: "시간표 어디서 봐?", auth: "teacher", limit: 8, perDoc: 4, wholeSections: true });
+    expect(hits.some((h) => /시간표 보기/.test(h.content))).toBe(true);
   });
 });

@@ -1,0 +1,285 @@
+/**
+ * Alter turn HTTP handler. SSE event names stay as they were.
+ * error events are { code, message }. The agent skill runs through the chat runner.
+ */
+import crypto from "crypto";
+import { logger } from "../log/logger.js";
+import { toPublicAlterError } from "../alter/core/errors.js";
+import { lockedChipRefusal } from "../alter/policy/chipScope.js";
+import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
+import { isKnownTurnSkill, resolveTurnSkill } from "./alterTurnSkill.js";
+import { validateAlterTurnBody } from "./alterTurnInput.js";
+import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
+import { scopeAlterAttachments } from "../services/alterAttachments.js";
+import {
+  appendAlterTurn,
+  appendAlterTurnOrStartNew,
+  setAlterConversationStatus,
+} from "../services/alterConversations.js";
+import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
+
+/**
+ * Alter 범용 턴 (Skill 라우팅)
+ * @memberof APIs.AIAPI
+ * @route POST /ai/alter
+ * skill=syllabus-draft|evaluation-draft|archive-draft 이면 SSE, chat 이면 JSON
+ * conversationId가 있으면(또는 없으면 생성) 유저·AI 메시지를 저장한다.
+ */
+/**
+ * 한 턴의 결과를 화면에 보낼 모양으로. 스트림(done)과 일반 응답이 같은 함수를 쓴다.
+ * 필드를 두 곳에 따로 적으면 새 필드가 한쪽에서 빠진다(되묻기 카드가 안 보이던 원인과 같은 꼴).
+ */
+export const turnReply = (result, conversationId) => ({
+  skill: result.skill,
+  message: result.text,
+  review: result.review || null,
+  draft: result.draft || null,
+  links: result.links || [],
+  images: (result.images || []).map((image) => ({
+    url: image.url,
+    alt: image.alt || "생성된 이미지",
+  })),
+  scheduleProposal: result.scheduleProposal || null,
+  confirmation: result.confirmation || null,
+  customSkill: result.customSkill || null,
+  ask: result.ask || null,
+  conversationId,
+});
+
+export const runAlter = async (req, res) => {
+  const {
+    season: seasonId,
+    skill: rawSkill,
+    message = "",
+    context = {},
+    history = [],
+    autoDetectSkill = true,
+    conversationId: rawConversationId,
+    persist = true,
+    customSkillId: rawCustomSkillId,
+    setup: rawSetup = null,
+  } = req.body || {};
+
+  // 모델·SSE 전에 입력을 본다. 잘못된 요청은 4xx JSON { code, message }로 끝낸다.
+  const badInput = validateAlterTurnBody(req.body, { isKnownSkill: isKnownTurnSkill });
+  if (badInput) {
+    const pub = toPublicAlterError(badInput);
+    return res.status(pub.status).send({ code: pub.code, message: pub.message });
+  }
+
+  const { skill, chipSkill, customSkillId, runAs } = resolveTurnSkill({
+    rawSkill,
+    message,
+    autoDetectSkill,
+    explicitDetect: req.body?.autoDetectSkill === true,
+    rawCustomSkillId,
+  });
+
+  const wantsSse =
+    skill === SKILL_IDS.SYLLABUS_DRAFT ||
+    skill === SKILL_IDS.EVALUATION_DRAFT ||
+    skill === SKILL_IDS.ARCHIVE_DRAFT ||
+    skill === SKILL_IDS.DOCUMENT_DRAFT ||
+    skill === SKILL_IDS.DOCUMENT_REVIEW ||
+    skill === SKILL_IDS.FORM_RESPONSE_DRAFT ||
+    skill === SKILL_IDS.ACTIVITY_DRAFT ||
+    skill === SKILL_IDS.FORM_DRAFT ||
+    skill === SKILL_IDS.ASSESSMENT_GRADE ||
+    skill === SKILL_IDS.SEARCH ||
+    runAs === SKILL_IDS.AGENT;
+
+  // 설정 카드 요약: 잘못된 값은 null로 버리고 실행은 계속한다 (기록용이라 실패해도 실행을 막지 않음)
+  let setup = null;
+  try {
+    setup = normalizeAlterSetup(rawSetup, { skill });
+  } catch (setupErr) {
+    logger.warn(`alter setup dropped: normalize failed: ${toLogValue(setupErr?.message)}`);
+  }
+
+  // SSE는 학기·권한 확인을 통과한 뒤에 연다. 그 전 오류(없는 학기, 권한 없음)는 HTTP 상태로 돌려준다.
+  const openSse = () => {
+    if (!wantsSse || res.headersSent) return;
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.flushHeaders();
+  };
+
+  const sendEvent = (event, data) => {
+    if (!wantsSse || !res.headersSent) return;
+    // 클라이언트가 닫혀도 서버 작업은 계속 (쓰기 실패는 무시)
+    try {
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    } catch (_) {
+      // disconnected client
+    }
+  };
+
+  let conversationId = rawConversationId || null;
+
+  try {
+    // 쓸 수 없는 사용자의 메시지는 대화로 남기지 않는다. 실행 단계에서도 다시 확인한다.
+    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, {
+      allowStudent: studentModeTurn({ skill: runAs, customSkillId }),
+    });
+    openSse();
+    if (wantsSse) sendEvent("step", { message: "설정 확인 중..." });
+    const storedAttachments = scopeAlterAttachments(context.attachments, req.user.academyId);
+
+    if (persist !== false) {
+      try {
+        const started = await appendAlterTurnOrStartNew({
+          academyId: req.user.academyId,
+          userId: req.user._id,
+          seasonId,
+          conversationId: conversationId || null,
+          userMessage: message,
+          assistantMessage: null,
+          skill,
+          pageType: context.pageType,
+          contextLabel: context.classTitle || context.label,
+          syllabusId: context.syllabusId,
+          attachments: storedAttachments,
+          setup,
+          markWorking: true,
+        });
+        conversationId = String(started.conversation._id);
+        // 유저 메시지는 시작 시 저장 → 완료 시 중복 저장 방지
+        req._alterUserMessageSaved = true;
+      } catch (persistErr) {
+        logger.error(`alter persist start: ${persistErr.message}`);
+      }
+    }
+
+    const refusal = await lockedChipRefusal({
+      skillId: skill,
+      message,
+      academyId: req.user.academyId,
+      userId: req.user._id,
+      role: req.user.auth,
+    });
+    const result = refusal
+      ? {
+          skill,
+          text: refusal.text,
+          review: null,
+          draft: null,
+          tokenUsage: null,
+          links: [],
+          confirmation: null,
+        }
+      : await runAlterSkill({
+          academyId: req.user.academyId,
+          user: req.user,
+          skill: runAs,
+          skillId: chipSkill || undefined,
+          customSkillId: customSkillId || undefined,
+          seasonId,
+          context,
+          message,
+          history,
+          onEvent: sendEvent,
+        });
+    if (chipSkill && result) result.skill = chipSkill;
+
+    const confirmOnApply = new Set([
+      SKILL_IDS.SYLLABUS_DRAFT,
+      SKILL_IDS.EVALUATION_DRAFT,
+      SKILL_IDS.ARCHIVE_DRAFT,
+      SKILL_IDS.DOCUMENT_DRAFT,
+      SKILL_IDS.DOCUMENT_REVIEW,
+      SKILL_IDS.FORM_RESPONSE_DRAFT,
+      SKILL_IDS.ACTIVITY_DRAFT,
+      SKILL_IDS.FORM_DRAFT,
+      SKILL_IDS.ASSESSMENT_GRADE,
+    ]);
+    if (confirmOnApply.has(skill) && result?.draft && !result.confirmation) {
+      const attached = await attachApplyConfirmation({
+        academyId: req.user.academyId,
+        actorId: req.user._id,
+        skillId: skill,
+        request: message,
+        draft: result.draft,
+        summary: result.text,
+      });
+      result.draft = attached.draft;
+      result.confirmation = attached.confirmation;
+    }
+
+    // 예약 제안 카드에 id를 붙여 대화에 저장한다. 저장·취소는 이 id로 하고 새로고침 뒤에도 남는다.
+    if (result.scheduleProposal && result.scheduleProposal.saved !== true) {
+      result.scheduleProposal = { ...result.scheduleProposal, id: crypto.randomBytes(16).toString("hex") };
+    }
+
+    let savedConversationId = conversationId;
+    if (persist !== false) {
+      try {
+        const saved = await appendAlterTurn({
+          academyId: req.user.academyId,
+          userId: req.user._id,
+          seasonId,
+          conversationId,
+          userMessage: req._alterUserMessageSaved ? null : message,
+          assistantMessage: result.text || "",
+          skill,
+          pageType: context.pageType,
+          contextLabel: context.classTitle || context.label,
+          syllabusId: context.syllabusId,
+          attachments: req._alterUserMessageSaved ? undefined : storedAttachments,
+          setup: req._alterUserMessageSaved ? null : setup,
+          tokenUsage: result.tokenUsage,
+          review: result.review || null,
+          draft: result.draft || null,
+          confirmation: result.confirmation || null,
+          customSkill: result.customSkill || null,
+          scheduleProposal: result.scheduleProposal || null,
+          ask: result.ask || null,
+          links: result.links || [],
+          assistantAttachments: (result.images || [])
+            .filter((image) => image?.key)
+            .map((image) => ({
+              kind: "image",
+              name: image.name || image.alt || "생성된 이미지",
+              key: image.key,
+              mimeType: image.mimeType || "image/png",
+            })),
+          markWorking: false,
+        });
+        savedConversationId = String(saved.conversation._id);
+      } catch (persistErr) {
+        logger.error(`alter persist done: ${persistErr.message}`);
+      }
+    }
+
+    if (wantsSse) {
+      sendEvent("done", {
+        ...turnReply(result, savedConversationId),
+        setup,
+        ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}),
+      });
+      return res.end();
+    }
+
+    return res.status(200).send({ ...turnReply(result, savedConversationId), setup });
+  } catch (err) {
+    logger.error(err.message);
+    if (persist !== false && conversationId) {
+      try {
+        await setAlterConversationStatus({
+          academyId: req.user.academyId,
+          userId: req.user._id,
+          conversationId,
+          status: "error",
+        });
+      } catch (_) {
+        // ignore
+      }
+    }
+    const pub = toPublicAlterError(err);
+    if (wantsSse && res.headersSent) {
+      sendEvent("error", { code: pub.code, message: pub.message, conversationId });
+      return res.end();
+    }
+    return res.status(pub.status).send({ code: pub.code, message: pub.message, conversationId });
+  }
+};

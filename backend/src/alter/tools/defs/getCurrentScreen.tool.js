@@ -1,0 +1,38 @@
+/**
+ * Chat-only screen summary. The page fields already on the turn are enough.
+ * 챗봇을 에이전트로 합치면서(2026-12-10) 화면이 보낸 페이지 데이터(목록·항목)와 함께 보낸 글도 읽는다.
+ */
+
+import { z } from "zod";
+import { buildAlterChatPageContext, buildAlterChatPageData } from "../../../services/alterCorePrompt.js";
+
+/** 결과 상한 안에 들도록 페이지 데이터를 줄인다. 넘으면 레지스트리가 JSON을 잘라 구조가 깨진다. */
+const PAGE_DATA_CHARS = 12000;
+import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
+
+export default defineTool({
+  name: "get_current_screen",
+  label: "현재 화면",
+  description: "이 대화의 현재 화면(유형·라벨·수업)과 화면에 보이는 데이터 목록, 화면이 함께 보낸 글을 읽습니다.",
+  input: z.object({}).strict(),
+  permission: { roles: ["teacher", "student"], access: "self" },
+  readOnly: true,
+  untrustedOutput: true,
+  promptHints: [
+    "'이 화면', '여기 있는 목록', '이거 요약해 줘'처럼 지금 화면을 가리키면 get_current_screen으로 화면 데이터를 읽으세요. 화면 밖 학생·성적·규정은 이 도구로 만들지 마세요.",
+  ],
+  include: chatOnly,
+  async handler(ctx) {
+    const screen = ctx?.screen && typeof ctx.screen === "object" ? ctx.screen : {};
+    const page = ctx?.pageContext && typeof ctx.pageContext === "object" ? ctx.pageContext : {};
+    const summary = buildAlterChatPageContext({ ...screen, sourceText: page.sourceText });
+    const data = buildAlterChatPageData(page.chatSnapshot);
+    return {
+      summary: summary || "현재 화면 정보가 없습니다.",
+      pageType: String(screen.pageType || "general"),
+      pageData: data ? data.slice(0, PAGE_DATA_CHARS) : undefined,
+      pageDataTruncated: data && data.length > PAGE_DATA_CHARS ? true : undefined,
+    };
+  },
+});

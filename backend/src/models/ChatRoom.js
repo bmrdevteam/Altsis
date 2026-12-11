@@ -134,6 +134,35 @@ chatRoomSchema.index(
   }
 );
 
+/**
+ * 참여자가 바뀌면 알려 줄 곳(웹소켓이 등록한다). 모델은 소켓을 모른다.
+ * 저장(save) 경로만 본다. 참여자를 updateMany로 바꾸는 경로는 없다.
+ */
+let membershipListener = null;
+export const setChatRoomMembershipListener = (fn) => {
+  membershipListener = typeof fn === "function" ? fn : null;
+};
+
+const memberIds = (doc) =>
+  doc.isActive === false ? [] : (doc.participants || []).map((p) => String(p?.userId || "")).filter(Boolean);
+
+chatRoomSchema.post("init", function rememberMembers() {
+  this.$locals.memberIds = memberIds(this);
+});
+
+chatRoomSchema.post("save", function announceMembers(doc) {
+  const before = doc.$locals.memberIds || [];
+  doc.$locals.memberIds = memberIds(doc);
+  if (!membershipListener) return;
+  const academyId = Object.keys(conn).find((key) => conn[key] === doc.constructor.db);
+  if (!academyId) return;
+  try {
+    membershipListener({ academyId, roomId: String(doc._id), before, room: doc });
+  } catch {
+    // 알림 실패가 저장을 막지 않는다.
+  }
+});
+
 export const ChatRoom = (dbName) => {
   return conn[dbName].model("ChatRoom", chatRoomSchema);
 };

@@ -8,10 +8,12 @@ import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, Board, CalendarEvent } from "../models/index.js";
 import { AltApp } from "../models/AltApp.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
-import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount } from "../services/altForms.js";
+import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
+import { syncFormCalendar } from "../services/altFormCalendar.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
+import { emitDomainEvent } from "../events/domainEvents.js";
 import { getUserRoleInSeason, isSeasonScopedBoard } from "../services/boards.js";
 import {
   submittedSheetRowFilter,
@@ -79,23 +81,6 @@ const ensureFieldIds = (fields, academyId) => {
   });
 };
 
-/** 요일마다 필수 회차 수는 서버에서 기간·요일로 산출 (클라이언트 값 신뢰 금지) */
-const syncWeekdayRequiredCount = (settings) => {
-  if (!settings?.requiredMode || !settings?.allowMultipleResponses) {
-    settings.requiredResponseCount = undefined;
-    return;
-  }
-  if (isWeekdayScheduleEnabled({ settings })) {
-    const est = estimateWeekdayOccurrenceCount({ settings });
-    if (est != null && est >= 1) {
-      settings.requiredResponseCount = Math.min(50, Math.floor(est));
-      return;
-    }
-  }
-  const n = Number(settings.requiredResponseCount);
-  settings.requiredResponseCount =
-    Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
-};
 
 /**
  * 목록용 메타: responseCount / mySubmitted / unreadResponseCount
@@ -350,6 +335,17 @@ export const create = async (req, res) => {
       syncFormCalendar(req.user.academyId, form, board, req.user).catch((err) =>
         logger.error(`Form calendar sync failed: ${err.message}`)
       );
+      emitDomainEvent("form_posted", {
+        academyId: req.user.academyId,
+        entityType: "altForm",
+        entityId: String(form._id),
+        actorUserId: String(req.user._id),
+        formName: form.title,
+        boardName: board.name,
+        kind: "post",
+        boardId: String(form.board || ""),
+        formId: String(form._id),
+      });
     }
 
     return res.status(200).send({ form, sheet });
@@ -358,89 +354,6 @@ export const create = async (req, res) => {
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
   }
 };
-
-/**
- * Form 마감일 → CalendarEvent 동기화 (멤버별 개인 일정)
- */
-async function syncFormCalendar(academyId, form, board, user) {
-  const sourceIdPrefix = `altForm-${form._id}`;
-
-  // 기존 school-scope 이벤트 정리 (레거시)
-  await CalendarEvent(academyId).deleteMany({
-    sourceType: "altForm",
-    sourceId: sourceIdPrefix,
-  });
-
-  const clearMemberEvents = () =>
-    CalendarEvent(academyId).deleteMany({
-      sourceType: "altForm",
-      sourceId: { $regex: `^${sourceIdPrefix}-` },
-    });
-
-  // 비공개·비활성 양식은 캘린더에서 제거
-  if (form.isDraft || form.isActive === false) {
-    await clearMemberEvents();
-    return;
-  }
-
-  const enabled = await isBoardNotificationEnabled(
-    academyId,
-    board.school,
-    board,
-    "formDeadlineCalendar"
-  );
-
-  if (!enabled || !form.settings?.closeAt) {
-    // 설정 비활성 또는 마감일 없음 → 멤버별 이벤트도 삭제
-    await clearMemberEvents();
-    return;
-  }
-
-  const closeAt = new Date(form.settings.closeAt);
-  const members = await resolveFormMemberUsers(academyId, form, board);
-
-  const currentSourceIds = new Set();
-  const ops = [];
-
-  for (const member of members) {
-    const sourceId = `${sourceIdPrefix}-${member.user}`;
-    currentSourceIds.add(sourceId);
-
-    ops.push({
-      updateOne: {
-        filter: { sourceType: "altForm", sourceId },
-        update: {
-          $set: {
-            title: `${form.title} 마감`,
-            description: "",
-            start: closeAt,
-            end: closeAt,
-            isAllDay: true,
-            scope: "personal",
-            user: member.user,
-            sourceType: "altForm",
-            sourceId,
-            color: "#ea4335",
-          },
-        },
-        upsert: true,
-      },
-    });
-  }
-
-  if (ops.length > 0) {
-    await CalendarEvent(academyId).bulkWrite(ops, { ordered: false });
-  }
-
-  // 탈퇴한 멤버의 이벤트 정리
-  await CalendarEvent(academyId).deleteMany({
-    sourceType: "altForm",
-    $and: [
-      { sourceId: { $regex: `^${sourceIdPrefix}-` } },
-      { sourceId: { $nin: Array.from(currentSourceIds) } },
-    ],
-  });
-}
 
 /**
  * @memberof APIs.AltFormAPI
@@ -919,6 +832,20 @@ export const importForm = async (req, res) => {
 
     form.sheet = sheet._id;
     await form.save();
+
+    if (!form.isDraft) {
+      emitDomainEvent("form_posted", {
+        academyId: req.user.academyId,
+        entityType: "altForm",
+        entityId: String(form._id),
+        actorUserId: String(req.user._id),
+        formName: form.title,
+        boardName: board.name,
+        kind: "post",
+        boardId: String(form.board || ""),
+        formId: String(form._id),
+      });
+    }
 
     return res.status(200).send({ form, sheet });
   } catch (err) {

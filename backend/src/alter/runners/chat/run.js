@@ -1,0 +1,84 @@
+/**
+ * Chat runner. Builds the agent input and calls runAlterAgent in chat mode.
+ * SSE delivery stays on the HTTP handler.
+ */
+
+import { guardAlterAgent } from "../../../services/alterAgent.js";
+import { runAlterAgent } from "../../agent/runAlterAgent.js";
+import { dispatchSkillForMessage } from "../../skills/intent.js";
+import { dispatchTurn } from "../../skills/dispatch.js";
+import { polishDraft } from "../../agent/outputCheck.js";
+import { workProcedureNote } from "../../skills/registry.js";
+import { prepareGatedTurn } from "../skill/run.js";
+import { toRuntimeCustomSkill } from "../../skills/customSkill.js";
+import { loadCustomSkillForTurn } from "../../../services/alterCustomSkills.js";
+
+/** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
+const loadCustomSkill = async (args) => {
+  if (!args.customSkillId) return null;
+  const load = args.loadCustomSkill || loadCustomSkillForTurn;
+  const doc = await load({
+    academyId: args.academyId,
+    userId: args.user?._id,
+    schoolId: args.school?._id || args.season?.school,
+    id: args.customSkillId,
+  });
+  return toRuntimeCustomSkill(doc);
+};
+
+const idleResult = (text, extra = {}) => ({
+  text: text || "확인한 내용이 없습니다.",
+  links: [],
+  images: [],
+  proposals: [],
+  scheduleProposal: null,
+  toolNames: extra.toolNames || [],
+  toolSteps: extra.toolSteps || 0,
+  tokenUsage: null,
+  usage: null,
+  trace: [],
+  draft: extra.draft || null,
+  images: extra.images || [],
+  confirmation: extra.confirmation || null,
+});
+
+export const runChatAgent = (args = {}) =>
+  guardAlterAgent(async () => {
+    const customSkill = await loadCustomSkill(args);
+    const turned = prepareGatedTurn({ ...args, mode: "chat", customSkill });
+    const message = turned.prepared.input.message;
+    // 화면 칩이나 사용자 정의 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
+    const intent = args.skillId || customSkill ? null : dispatchSkillForMessage(message, turned.skillGate.chip);
+    if (intent) {
+      const dispatched = await dispatchTurn({
+        skillId: intent,
+        request: message,
+        skillGate: turned.skillGate,
+        ctx: turned.prepared.ctx,
+      });
+      return idleResult(dispatched.text, {
+        toolNames: dispatched.executed ? ["use_skill"] : [],
+        toolSteps: dispatched.executed ? 1 : 0,
+        // 스킬이 바로 만든 초안(활동·양식)도 대화 초안과 같은 마지막 손질(요일)을 거친다.
+        draft: dispatched.draft ? polishDraft(dispatched.draft) : dispatched.draft,
+        images: dispatched.images,
+        confirmation: dispatched.confirmation,
+      });
+    }
+    // 칩·사용자 스킬을 고르지 않은 교사 턴에는 학교 업무 절차를 함께 준다(칩을 에이전트로 합침).
+    const plain = !args.skillId && !customSkill && turned.skillGate?.actor?.student !== true;
+    const prepared = plain
+      ? {
+          ...turned.prepared,
+          input: {
+            ...turned.prepared.input,
+            guidelines: [turned.prepared.input.guidelines, workProcedureNote()].filter(Boolean).join("\n\n"),
+          },
+        }
+      : turned.prepared;
+    const result = await runAlterAgent({ ...prepared, skillGate: turned.skillGate });
+    // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
+    return customSkill
+      ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }
+      : result;
+  });

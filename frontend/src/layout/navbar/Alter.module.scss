@@ -892,6 +892,14 @@
   color: #3730a3;
 }
 
+.historyFilterChip.skillToneAgent,
+.skillChip.skillToneAgent,
+.skillTag.skillToneAgent {
+  /* 틸 · 에이전트 */
+  background: color-mix(in srgb, #0f766e 16%, var(--background-color));
+  color: #0f766e;
+}
+
 .historySelectBar {
   display: flex;
   align-items: center;
@@ -957,6 +965,338 @@
   border: 1px solid var(--status-error-border);
   font-size: 12px;
   margin-bottom: 8px;
+}
+
+/* 보내기 실패 말풍선: 원인 + 다시 시도 */
+.failureBubble {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--status-error-bg);
+  color: var(--status-error);
+  border: 1px solid var(--status-error-border);
+  font-size: 13px;
+}
+
+.retryButton {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--status-error-border);
+  background: var(--background-color);
+  color: var(--status-error);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--component-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+/* 대화 안 동작 줄(상자 카드 대신) */
+.inlineActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.inlineActionsText {
+  font-size: 13px;
+  color: var(--accent-3);
+  white-space: pre-line;
+}
+
+.inlineButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inlinePrimary,
+.inlineSecondary {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+  }
+}
+
+.inlinePrimary {
+  border: 1px solid var(--alter-brand-2);
+  background: var(--alter-brand-2);
+  color: var(--background-color);
+}
+
+.inlineSecondary {
+  border: 1px solid var(--border-default-color);
+  background: transparent;
+  color: var(--text-color);
+}
+
+.inlineNote {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+/* 사고 과정 한 줄 */
+.thinking {
+  margin-bottom: 6px;
+}
+
+.thinkingLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent-3);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover .thinkingText {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.thinkingText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thinkingChevron {
+  font-size: 10px;
+}
+
+.thinkingList {
+  margin: 4px 0 2px 18px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--accent-3);
+}
+
+/* 결과물 파일 카드: 잘린 미리보기 + 제목·종류 + 받기 */
+.fileCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid var(--border-default-color);
+  background: var(--component-color);
+  max-width: 420px;
+}
+
+.fileCardPreview {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--background-color);
+  cursor: zoom-in;
+  text-align: left;
+  font: inherit;
+  color: var(--text-color);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 48px;
+    background: linear-gradient(to bottom, transparent, var(--background-color));
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+  }
+}
+
+.fileCardPreviewInner {
+  padding: 10px 12px;
+  transform: scale(0.82);
+  transform-origin: top left;
+  width: 122%;
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 1.5;
+
+  /* 미리보기 안의 목록·표가 제 스크롤바를 보이지 않게 한다. */
+  * {
+    overflow: hidden !important;
+    max-height: none !important;
+    scrollbar-width: none;
+  }
+}
+
+.fileCardFooter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fileCardBadge {
+  flex-shrink: 0;
+  min-width: 38px;
+  padding: 6px 6px;
+  border-radius: 8px;
+  background: var(--alter-brand-2);
+  color: var(--background-color);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.fileCardText {
+  min-width: 0;
+  flex: 1;
+}
+
+.fileCardTitle {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileCardMeta {
+  font-size: 12px;
+  color: var(--accent-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* PDF용 전체 본문. 화면에서는 숨기고 인쇄할 때만 쓴다. */
+@media screen {
+  .fileCardPrintSource {
+    display: none;
+  }
+}
+
+/* 초안을 넣을 보드로 옮기기 */
+.destinationRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-color);
+
+  select {
+    font: inherit;
+    font-size: 13px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-default-color);
+    background: var(--background-color);
+    color: var(--text-color);
+    max-width: 220px;
+  }
+}
+
+.destinationButton {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--alter-brand-2);
+  background: var(--background-color);
+  color: var(--text-color);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--component-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+/* 확인 카드 진행 중 */
+.confirmBusy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+.confirmSpinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border-default-color);
+  border-top-color: var(--alter-brand-2);
+  animation: confirmSpin 0.8s linear infinite;
+  flex-shrink: 0;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes confirmSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 입력 글자 수(한도 가까이에서만 보임) */
+.lengthNote {
+  font-size: 12px;
+  color: var(--accent-3);
+  text-align: right;
+  padding: 0 4px 4px;
+}
+
+.lengthNoteOver {
+  font-size: 12px;
+  color: var(--status-error);
+  text-align: right;
+  padding: 0 4px 4px;
 }
 
 .reviewList {
@@ -1609,6 +1949,9 @@
 
 .guideLinkChip {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   border: 1px solid
     color-mix(in srgb, var(--primary-color, var(--alter-brand-2)) 28%, transparent);
   background: var(--component-color);
@@ -1681,6 +2024,48 @@
 
   .msgAttachItem {
     padding-right: 4px;
+  }
+}
+
+.scheduleCard {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.12));
+  background: var(--background-color, #fff);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.scheduleCardTitle {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.scheduleCardPrompt {
+  margin-top: 4px;
+  color: var(--accent-3, #555);
+  white-space: pre-wrap;
+}
+
+.scheduleCardActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+
+  button {
+    font: inherit;
+    font-size: 13px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, rgba(0, 0, 0, 0.16));
+    background: var(--component-color, #f6f6f6);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: progress;
+    }
   }
 }
 
@@ -2087,4 +2472,128 @@
   .alterCard[data-status="done"] {
     border-style: dashed;
   }
+}
+
+/* 되묻기 선택지(ask_user): 상자 없이 대화 안에 작은 선택지로 */
+.askCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.askOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.askOption {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 7px 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--alter-brand-2);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+  }
+}
+
+.askOptionOn {
+  border-color: var(--alter-brand-2);
+  box-shadow: inset 0 0 0 1px var(--alter-brand-2);
+}
+
+.askOptionLabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.askOptionDesc {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.askTextRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.askText {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-color);
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 1px;
+  }
+}
+
+/* 만든 그림 파일 카드 */
+.imageCardPreview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--component-color);
+  cursor: zoom-in;
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: -2px;
+  }
+}
+
+.imageCardImg {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+}
+
+.imageFsPanel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: min(1100px, 100%);
+  max-height: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--background-color);
+  box-sizing: border-box;
+}
+
+.imageFsImg {
+  max-width: 100%;
+  max-height: calc(100vh - 140px);
+  object-fit: contain;
 }

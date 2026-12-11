@@ -1,0 +1,117 @@
+/**
+ * 본인 일정을 기간으로 읽는다. 개인 일정(수업 동기화 포함)과, 교사라면 이 학교의 학교 일정을
+ * 한 번에 합쳐 시간순으로 돌려준다. 고치거나 지울 때 쓸 id는 본인 개인 일정에만 붙는다.
+ *
+ * 100건 테스트(A04·A12·A14·M02)에서 모델이 개인·학교 도구 중 하나만 불러 일정을 빠뜨렸다.
+ * 그래서 "내 일정"은 이 도구 하나로 끝나게 한다.
+ */
+
+import { z } from "zod";
+import { logger } from "../../../log/logger.js";
+import { isEditablePersonalEvent } from "../../../services/personalPlannerWrites.js";
+import { defineTool } from "../defineTool.js";
+import { clip, compact } from "../lib/compact.js";
+import { RANGE_ERROR, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
+import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
+import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
+import { gateSelf, isStudentCtx } from "../lib/readGate.js";
+import { notInEvent } from "../lib/chatOnly.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_SPAN_MS = 92 * DAY_MS;
+const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
+
+/** 개인 일정 한 건. 수업에서 동기화된 일정은 kind=class. */
+const projectPersonal = (user) => (event) => {
+  const recurring = !!event?.recurrence?.type && event.recurrence.type !== "none";
+  return compact({
+    id: String(event?._id || ""),
+    kind: CLASS_SOURCES.has(event?.sourceType) ? "class" : "personal",
+    title: clip(event?.title, 80),
+    start: seoulStamp(event?.start, event?.isAllDay === true),
+    end: seoulStamp(event?.end, event?.isAllDay === true),
+    allDay: event?.isAllDay === true ? true : undefined,
+    memo: clip(event?.description, 120) || undefined,
+    recurring: recurring ? event.recurrence.type : undefined,
+    synced: isEditablePersonalEvent(event, user) ? undefined : true,
+    sortKey: new Date(event?.start).getTime(),
+  });
+};
+
+/** 학교 일정 한 건. 본인 것이 아니므로 id를 주지 않는다. */
+const projectSchool = (event) =>
+  compact({
+    kind: "school",
+    title: clip(event?.title, 80),
+    start: seoulStamp(event?.start, event?.isAllDay === true),
+    end: seoulStamp(event?.end, event?.isAllDay === true),
+    allDay: event?.isAllDay === true ? true : undefined,
+    sortKey: new Date(event?.start).getTime(),
+  });
+
+/** 시간순으로 합치고 정렬용 키를 뗀다. */
+export const mergeAgenda = (personal, school) =>
+  [...personal, ...school]
+    .sort((a, b) => (a.sortKey || 0) - (b.sortKey || 0))
+    .map(({ sortKey, ...rest }) => rest);
+
+const countLine = (items) => {
+  const n = (kind) => items.filter((item) => item.kind === kind).length;
+  const parts = [
+    ["개인", n("personal")],
+    ["수업", n("class")],
+    ["학교", n("school")],
+  ]
+    .filter(([, count]) => count > 0)
+    .map(([label, count]) => `${label} ${count}`);
+  return items.length ? `일정 ${items.length}건(${parts.join(", ")})` : "일정 없음";
+};
+
+export default defineTool({
+  name: "get_my_calendar",
+  label: "내 일정",
+  description: "본인 일정(개인·수업, 교사는 학교 일정도)을 기간으로 시간순으로 읽습니다. 개인 일정에 수정·삭제용 id가 붙습니다.",
+  input: z.object({ start: z.string(), end: z.string() }).strict(),
+  permission: { roles: ["teacher", "student"], access: "self" },
+  readOnly: true,
+  untrustedOutput: true,
+  promptHints: [
+    "내 일정 질문은 get_my_calendar 한 번이면 됩니다(92일 이내). 개인·수업·학교(kind) 일정이 시간순으로 합쳐 나오니 get_calendar를 따로 부르지 말고 빠짐없이 말하세요. 첫 일정은 맨 앞 항목입니다.",
+    "synced=true나 id 없는 일정은 못 고치니 캘린더 화면을 안내하세요.",
+  ],
+  include: notInEvent,
+  async handler(ctx, rawArgs = {}) {
+    const gate = await gateSelf(ctx);
+    if (!gate.ok) return { ...gate.error, events: [] };
+    const start = seoulRangeEdge(rawArgs.start, "start");
+    const end = seoulRangeEdge(rawArgs.end, "end");
+    if (!start || !end || end < start) {
+      return { summary: "날짜가 올바르지 않습니다.", error: RANGE_ERROR, events: [] };
+    }
+    if (end.getTime() - start.getTime() > MAX_SPAN_MS) {
+      return { summary: "기간은 92일 이내여야 합니다.", error: "기간은 92일 이내여야 합니다.", events: [] };
+    }
+    if (!ctx.academyId || !ctx.user?._id) {
+      return { summary: "사용자 정보가 없습니다.", error: "사용자 정보가 없습니다.", events: [] };
+    }
+    try {
+      const loadPersonal = ctx.listPersonalEvents || listPersonalCalendarEvents;
+      const loadSchool = ctx.listSchoolEvents || listSchoolCalendarEvents;
+      const schoolId = ctx.school?._id;
+      // 학교 일정은 get_calendar와 같은 교사 범위만 본다. gateSelf가 교사면 gateTeacher를 이미 통과시켰다.
+      const withSchool = !isStudentCtx(ctx) && !!schoolId;
+      const [personal, school] = await Promise.all([
+        loadPersonal(ctx.academyId, ctx.user._id, start, end),
+        withSchool ? loadSchool(ctx.academyId, schoolId, start, end) : [],
+      ]);
+      const items = mergeAgenda(
+        (personal || []).map(projectPersonal(ctx.user)),
+        (school || []).map(projectSchool)
+      );
+      return { summary: countLine(items), count: items.length, events: items };
+    } catch (err) {
+      logger.error(`alter get_my_calendar: ${err.message}`);
+      return { summary: "일정을 불러오지 못했습니다.", error: "일정을 불러오지 못했습니다.", events: [] };
+    }
+  },
+});

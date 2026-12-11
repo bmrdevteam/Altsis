@@ -1,0 +1,292 @@
+import { z } from "zod";
+import { registerAuditPort } from "../../skills/auditPort.js";
+import { redeemDispatch, resetDispatchState } from "../../skills/dispatch.js";
+import { defineTool } from "../defineTool.js";
+import { getTool, listTools, runTool } from "../registry.js";
+import { commitWrite, writeDeps } from "../writeConfirm.js";
+
+const user = { _id: "teacher-1", auth: "member", userId: "t1", userName: "교사" };
+const ctx = { academyId: "acad", user, seasonId: "season-1", message: "내일 3시 회의 잡아 줘", mode: "chat" };
+
+const writeSpec = (commit) => ({
+  name: "test_write_note",
+  label: "테스트 쓰기",
+  description: "테스트",
+  input: z.object({ title: z.string().min(1) }).strict(),
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  meta: { kind: "write", channel: "tool", confirmation: "both", studentAllowed: false },
+  promptHints: ["테스트"],
+  propose: async (_ctx, data) => ({ summary: `「${data.title}」을 저장합니다.` }),
+  commit,
+});
+
+describe("쓰기 도구 계약", () => {
+  it("확인 없이 실행하는 쓰기 도구는 정의할 수 없다", () => {
+    const commit = async () => ({ summary: "ok" });
+    expect(() => defineTool({ ...writeSpec(commit), name: "w_no_confirm", needsConfirm: false })).toThrow();
+    expect(() => defineTool({ ...writeSpec(undefined), name: "w_no_commit" })).toThrow();
+    expect(() =>
+      defineTool({ ...writeSpec(commit), name: "w_handler", handler: async () => ({ summary: "x" }) })
+    ).toThrow();
+    expect(() => defineTool({ ...writeSpec(commit), name: "w_unattended", chatOnly: false })).toThrow();
+  });
+
+  it("등록된 쓰기 도구는 모두 확인 카드를 거친다", () => {
+    const writes = listTools().filter((tool) => tool.meta.kind === "write");
+    expect(writes.map((tool) => tool.name).sort()).toEqual([
+      "change_setting",
+      "create_calendar_event",
+      "create_google_calendar_event",
+      "create_reminder",
+      "delete_my_calendar_event",
+      "remember",
+      "send_direct_message",
+      "update_my_calendar_event",
+    ]);
+    for (const tool of writes) {
+      expect(tool.needsConfirm).toBe(true);
+      expect(tool.meta.confirmation).toBe("both");
+      // 본인 일정·리마인더·설정 바꾸기만 학생 모드에서 열린다(설정은 권한 검사로 본인 설정만).
+      // 기억, 1:1 메시지, 구글 캘린더는 학생에게 열지 않는다.
+      expect(tool.meta.studentAllowed).toBe(
+        ![
+          "remember",
+          "send_direct_message",
+          "create_google_calendar_event",
+        ].includes(tool.name)
+      );
+      expect(tool.chatOnly).toBe(true);
+    }
+  });
+});
+
+describe("제안 → 확인 → 실행", () => {
+  const audits = [];
+  afterEach(() => {
+    writeDeps.current = null;
+  });
+  beforeEach(() => {
+    resetDispatchState();
+    audits.length = 0;
+    registerAuditPort((entry) => audits.push(entry));
+  });
+
+  it("도구를 부르면 카드만 생기고, 확인을 두 번 눌러도 한 번만 저장한다", async () => {
+    const commit = jest.fn(async () => ({ summary: "저장했습니다." }));
+    const tool = defineTool({ ...writeSpec(commit), name: "test_write_once" });
+    const out = await tool.handler(ctx, { title: "회의" });
+    expect(commit).not.toHaveBeenCalled();
+    expect(out.confirmation.stage).toBe("before_execute");
+    expect(out.summary).toContain("아직 저장하지 않았습니다");
+
+    writeDeps.current = { resolveAccess: async () => ({
+      school: { _id: "school-1" },
+      registration: { role: "teacher" },
+      role: "teacher",
+      academy: {},
+    }) };
+
+    const args = { academyId: "acad", actorId: "teacher-1", user, confirmationId: out.confirmation.id };
+    const first = await redeemDispatch({ ...args, action: "proceed" });
+    const second = await redeemDispatch({ ...args, action: "proceed" });
+    expect(first).toMatchObject({ ok: true, applied: true, text: "저장했습니다." });
+    expect(second).toMatchObject({ ok: false, code: "CONSUMED" });
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit.mock.calls[0][0]).toMatchObject({ schoolId: "school-1", mode: "chat" });
+    expect(audits.map((entry) => entry.decision)).toEqual(["propose", "execute"]);
+  });
+
+  it("다른 계정은 누를 수 없고, 취소하면 저장하지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    const tool = defineTool({ ...writeSpec(commit), name: "test_write_cancel" });
+    const out = await tool.handler(ctx, { title: "회의" });
+    const other = await redeemDispatch({
+      academyId: "acad",
+      actorId: "teacher-2",
+      user: { _id: "teacher-2" },
+      confirmationId: out.confirmation.id,
+      action: "proceed",
+    });
+    expect(other).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    const cancelled = await redeemDispatch({
+      academyId: "acad",
+      actorId: "teacher-1",
+      user,
+      confirmationId: out.confirmation.id,
+      action: "cancel",
+    });
+    expect(cancelled).toMatchObject({ ok: true, cancelled: true });
+    expect(commit).not.toHaveBeenCalled();
+    expect(audits.map((entry) => entry.decision)).toEqual(["propose", "cancel"]);
+  });
+
+  it("카드를 만든 뒤 학기가 닫혔으면 저장하지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_closed_season" });
+    const denied = await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_closed_season", payload: { input: { title: "a" } } } },
+      {
+        resolveAccess: async () => ({
+          school: { _id: "school-1" },
+          season: { _id: "s", isActivated: false },
+          registration: { role: "teacher" },
+          academy: {},
+        }),
+      }
+    );
+    expect(denied).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect(denied.message).toContain("활성화되지 않은 학기");
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("확인 시점에 권한이 없어졌으면 저장하지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_revoked" });
+    const denied = await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_revoked", payload: { input: { title: "a" } } } },
+      {
+        resolveAccess: async () => {
+          const err = new Error("권한이 없습니다.");
+          err.status = 403;
+          throw err;
+        },
+      }
+    );
+    expect(denied).toMatchObject({ ok: false, code: "FORBIDDEN", message: "권한이 없습니다." });
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("확인 시점의 역할 판정으로 학생이 되었으면 저장하지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_role" });
+    const denied = await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_role", payload: { input: { title: "a" } } } },
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "student" } }) }
+    );
+    expect(denied).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("한 턴에 두 번째 카드는 만들지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    const tool = defineTool({ ...writeSpec(commit), name: "test_write_turn" });
+    const turn = { ...ctx, writeTurn: { issued: false } };
+    const first = await tool.handler(turn, { title: "a" });
+    const second = await tool.handler(turn, { title: "b" });
+    expect(first.confirmation).toBeTruthy();
+    expect(second.confirmation).toBeUndefined();
+    expect(second.error).toBe("ONE_CARD_PER_TURN");
+  });
+
+  it("교사 등록이 없는 학교 관리자도 자기 카드를 저장할 수 있다", async () => {
+    const commit = jest.fn(async () => ({ summary: "저장" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_manager" });
+    const manager = { ...user, schools: [{ school: "s", schoolAuth: "manager" }] };
+    const out = await commitWrite(
+      { academyId: "acad", user: manager, record: { skillId: "test_write_manager", payload: { input: { title: "회의" } } } },
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "staff" }, role: "teacher" }) }
+    );
+    expect(out).toMatchObject({ ok: true });
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("카드를 만들 때 남긴 상태(pin)를 실행할 때 도구에 넘긴다", async () => {
+    const commit = jest.fn(async () => ({ summary: "저장" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_pin" });
+    await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_pin", payload: { input: { title: "a" }, pin: "p1" } } },
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) }
+    );
+    expect(commit).toHaveBeenCalledWith(expect.any(Object), { title: "a" }, { pin: "p1" });
+  });
+
+  it("카드에 담긴 입력도 실행 직전에 다시 검증한다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_reparse" });
+    const bad = await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_reparse", payload: { input: { title: "" } } } },
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) }
+    );
+    expect(bad).toMatchObject({ ok: false, code: "INVALID" });
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it("입력이 틀리면 어느 인자가 왜 틀렸는지 한국어로 답한다", async () => {
+    // 등록된 쓰기 도구 전부에 빈 입력과 모르는 인자를 넣어 본다. zod 기본 영문 문구가 나가면 안 된다.
+    const writes = listTools().filter((tool) => tool.meta.kind === "write");
+    for (const tool of writes) {
+      for (const input of [{}, { notAnArgument: 1 }]) {
+        const out = await runTool(tool, { ...ctx, writeTurn: {} }, input);
+        expect(out.confirmation).toBeUndefined();
+        expect([tool.name, out.error]).toEqual([tool.name, "INVALID_INPUT"]);
+        expect(out.summary).toMatch(/[가-힣]/);
+        expect(out.summary).not.toMatch(/Invalid|expected|received|Unrecognized/);
+      }
+    }
+    const missing = await runTool(getTool("create_reminder"), { ...ctx, writeTurn: {} }, { title: "출석" });
+    expect(missing.summary).toMatch(/^(date|time|at|when|remindAt|startsAt)\S* 값이 필요합니다\.$/);
+  });
+
+  it("예약·이벤트 모드에서 불려도 카드를 만들지 않는다", async () => {
+    const out = await runTool(getTool("create_reminder"), { ...ctx, mode: "schedule" }, {
+      title: "출석",
+      date: "2099-01-01",
+      time: "08:00",
+    });
+    expect(out.confirmation).toBeUndefined();
+    expect(out.error).toBe("FORBIDDEN");
+  });
+});
+
+describe("개인 일정·리마인더 입력", () => {
+  beforeEach(() => resetDispatchState());
+
+  it("시각이 있는 일정은 한국 시간으로 카드에 적는다", async () => {
+    const out = await getTool("create_calendar_event").handler(ctx, {
+      title: "학부모 상담",
+      date: "2099-03-02",
+      startTime: "15:00",
+      endTime: "16:00",
+    });
+    expect(out.confirmation).toBeTruthy();
+    expect(out.summary).toContain("학부모 상담");
+    expect(out.summary).toContain("15:00");
+  });
+
+  it("저장될 메모는 카드에 전부 보이고, 너무 긴 메모는 받지 않는다", async () => {
+    const shown = await getTool("create_reminder").handler(ctx, {
+      title: "출석",
+      date: "2099-01-05",
+      time: "08:00",
+      memo: "3반 먼저",
+    });
+    expect(shown.confirmation.summary).toContain("메모: 3반 먼저");
+    const long = await getTool("create_reminder").handler(ctx, {
+      title: "출석",
+      date: "2099-01-05",
+      time: "08:00",
+      memo: "가".repeat(121),
+    });
+    expect(long.confirmation).toBeUndefined();
+  });
+
+  it("끝이 시작보다 이르거나 지난 시각 리마인더는 카드를 만들지 않는다", async () => {
+    const event = await getTool("create_calendar_event").handler(ctx, {
+      title: "회의",
+      date: "2099-03-02",
+      startTime: "15:00",
+      endTime: "14:00",
+    });
+    expect(event.confirmation).toBeUndefined();
+    expect(event.error).toBe("INVALID_INPUT");
+    const past = await getTool("create_reminder").handler(ctx, { title: "a", date: "2000-01-01", time: "08:00" });
+    expect(past.confirmation).toBeUndefined();
+    expect(past.summary).toContain("지난 시각");
+    const noDay = await getTool("create_reminder").handler(ctx, { title: "a", date: "2099-02-30", time: "08:00" });
+    expect(noDay.summary).toBe("없는 날짜입니다.");
+  });
+});

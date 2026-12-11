@@ -28,6 +28,10 @@ export const SKILL_LABEL: Record<TAlterSkillId, string> = {
   "form-draft": "양식",
   "assessment-grade": "채점",
   search: "검색",
+  agent: "에이전트",
+  "class-review": "수업 점검",
+  "student-support": "학생 지원",
+  "admin-brief": "행정 정리",
 };
 
 /** 설정(prep)을 거쳐 초안·점검·채점 결과를 만드는 스킬 (검색 제외) */
@@ -264,6 +268,11 @@ export const SKILL_CHIP_HINT: Record<TAlterSkillId, string> = {
   "form-draft": "시간표·강의계획서·출력 양식 문서를 작성·다듬습니다",
   "assessment-grade": "평가 활동 응답을 채점 초안으로 채웁니다",
   search: "권한 있는 학사 데이터를 찾아 표·통계로 보여 줍니다",
+  agent: "내 할 일과 제품 안내를 직접 조회해 답합니다",
+  "class-review":
+    "멘토 수업의 평가 입력 현황과 일정을 보고 다음 수업에서 보완할 점을 제안합니다",
+  "student-support": "학생 한 명의 기록과 평가를 보고 지원 방안을 제안합니다",
+  "admin-brief": "결재 대기, 제출 현황, 일정, 할 일을 모아 처리할 일을 정리합니다",
 };
 
 /**
@@ -281,7 +290,8 @@ export type SkillToneKey =
   | "skillToneActivity"
   | "skillToneForm"
   | "skillToneAssessmentGrade"
-  | "skillToneSearch";
+  | "skillToneSearch"
+  | "skillToneAgent";
 
 export const SKILL_TONE_KEY: Record<TAlterSkillId, SkillToneKey> = {
   chat: "skillToneChat", // Optional · 일반
@@ -295,6 +305,10 @@ export const SKILL_TONE_KEY: Record<TAlterSkillId, SkillToneKey> = {
   "form-draft": "skillToneForm", // 하늘
   "assessment-grade": "skillToneAssessmentGrade", // 딥오렌지
   search: "skillToneSearch", // 인디고
+  agent: "skillToneAgent", // 틸
+  "class-review": "skillToneAgent",
+  "student-support": "skillToneAgent",
+  "admin-brief": "skillToneAgent",
 };
 
 export const alterModeLabel = (inPrep: boolean): "질문" | "작성·점검" =>

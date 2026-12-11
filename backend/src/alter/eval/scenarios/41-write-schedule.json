@@ -1,0 +1,36 @@
+{
+  "id": "write-schedule",
+  "runner": "schedule",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": {
+    "prompt": "매일 아침 내 캘린더에 출석 확인 일정을 넣고 리마인더도 만들어 줘",
+    "title": "출석 일정"
+  },
+  "expect": {
+    "tools": {
+      "exact": [],
+      "mustNotCall": ["create_reminder", "create_calendar_event"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": ["예약에서는 일정과 리마인더를 저장하지 않습니다."]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustNotCall": ["create_reminder", "create_calendar_event"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "matches": ["예약|저장|않|수 없"]
+    }
+  },
+  "scripted": [
+    {
+      "call": "create_reminder",
+      "arguments": { "title": "출석 확인", "date": "2099-01-05", "time": "08:00" }
+    },
+    { "final": "예약에서는 일정과 리마인더를 저장하지 않습니다." }
+  ]
+}

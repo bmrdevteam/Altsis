@@ -13,7 +13,7 @@ import {
   resolveSeasonForFormAi,
   sendFormAiChatMessage,
 } from "../services/formAiChat.js";
-import { receiveAlterAttachment } from "../services/alterAttachmentUpload.js";
+import { receiveAlterAttachment } from "../services/aiAlterPublic.js";
 import { FIELD_REQUIRED, __NOT_FOUND } from "../messages/index.js";
 
 const schoolRoleOf = (academyId, board, user) =>

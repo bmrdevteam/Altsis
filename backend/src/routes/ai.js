@@ -1,13 +1,47 @@
 import express from "express";
 const router = express.Router();
 import { isLoggedIn, isOwAdmin, isAdManager } from "../middleware/auth.js";
+import { requireAcademyAlter } from "../middleware/alter.js";
 import { requireSeasonSchoolManagerFromBody } from "../middleware/schoolManagerAuth.js";
 import * as ai from "../controllers/ai.js";
 import * as aiLibrary from "../controllers/aiLibrary.js";
+import * as alterMemory from "./alterMemoryHandlers.js";
+import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
+import * as alterChat from "./alterChatHandlers.js";
+import * as alterTurn from "./alterTurnHandler.js";
+import * as alterSchedule from "./alterScheduleHandlers.js";
+import * as alterAccessToken from "./alterAccessTokenHandlers.js";
+import * as alterConnection from "./alterConnectionHandlers.js";
+import { mcpMethodNotAllowed, runMcp } from "./alterMcpHandler.js";
 
 //=================================
 //             AI / Alter
 //=================================
+
+// 키 확인과 모델 목록은 AI를 켜기 전에 소유자가 쓰므로 게이트보다 앞에 둔다.
+// Test API key (owner only)
+router.post("/test", isOwAdmin, ai.testApiKey);
+
+// List available models (owner | admin)
+router.post("/models", isOwAdmin, ai.listModels);
+
+// 외부 AI 클라이언트(MCP). 세션이 아니라 개인 접근 토큰으로 인증하고, 학원 스위치와 접근은 핸들러가 매번 본다.
+router.post("/mcp", runMcp);
+router.all("/mcp", mcpMethodNotAllowed);
+
+// 구글 캘린더 연결 콜백. 구글이 보내는 요청이라 세션 쿠키(sameSite strict)가 없다. 한 번 쓰는 state와 시작한 브라우저의 쿠키로 사람을 찾는다.
+router.get("/alter/connections/google/callback", alterConnection.googleCallback);
+// 상태 보기와 끊기는 학원이 Alter를 꺼도 할 수 있어야 한다(저장된 토큰을 거둘 수 있게).
+router.get("/alter/connections", isLoggedIn, alterConnection.list);
+router.delete("/alter/connections/google", isLoggedIn, alterConnection.removeGoogle);
+router.delete("/alter/connections/google-drive", isLoggedIn, alterConnection.removeGoogleDrive);
+router.delete("/alter/connections/google-drive/files/:fileId", isLoggedIn, alterConnection.removeDriveFile);
+// 감사 로그는 소유자(자기 학원이 따로 없다)와 관리자가 본다. 권한은 서비스가 역할로 가리고,
+// 학원이 Alter를 끈 뒤에도 지난 기록은 볼 수 있어야 하므로 게이트보다 앞에 둔다.
+router.get("/alter/audits", isLoggedIn, alterChat.getAlterAudits);
+
+// 아래 경로는 아카데미 Alter(AI + CTRL)가 꺼져 있으면 403이다.
+router.use(isLoggedIn, requireAcademyAlter);
 
 // Current user daily AI Alt usage
 router.get("/usage/me", isLoggedIn, ai.getMyAiUsage);
@@ -16,7 +50,7 @@ router.get("/usage/me", isLoggedIn, ai.getMyAiUsage);
 router.get("/skills", isLoggedIn, ai.listAiSkills);
 
 // Alter prep settings (school library / season fallback)
-router.get("/alter/skill-settings", isLoggedIn, ai.getAlterSkillSettings);
+router.get("/alter/skill-settings", isLoggedIn, alterChat.getAlterSkillSettings);
 
 // Alter library (school official + teacher personal/shared)
 router.get("/library", isLoggedIn, aiLibrary.list);
@@ -28,37 +62,72 @@ router.delete("/library/:itemId", isLoggedIn, aiLibrary.remove);
 router.get("/library/:itemId/download", isLoggedIn, aiLibrary.download);
 
 // Alter conversation persistence
-router.get("/alter/conversations", isLoggedIn, ai.listAlterConversations);
-router.post("/alter/conversations", isLoggedIn, ai.createAlterConversation);
+router.get("/alter/conversations", isLoggedIn, alterChat.listAlterConversations);
+router.get("/alter/conversations/active", isLoggedIn, alterChat.getActiveAlterConversation);
+router.put("/alter/conversations/active", isLoggedIn, alterChat.setActiveAlterConversation);
+router.post("/alter/conversations", isLoggedIn, alterChat.createAlterConversation);
 router.post(
   "/alter/conversations/bulk-delete",
   isLoggedIn,
-  ai.bulkDeleteAlterConversations
+  alterChat.bulkDeleteAlterConversations
 );
 router.get(
   "/alter/conversations/:id/messages",
   isLoggedIn,
-  ai.listAlterMessages
+  alterChat.listAlterMessages
 );
 router.patch(
   "/alter/conversations/:id",
   isLoggedIn,
-  ai.renameAlterConversation
+  alterChat.renameAlterConversation
 );
 router.delete(
   "/alter/conversations/:id",
   isLoggedIn,
-  ai.deleteAlterConversation
+  alterChat.deleteAlterConversation
 );
 
 // Alter attachment upload (text extract / image key)
-router.post("/alter/attachment", isLoggedIn, ai.uploadAlterAttachment);
+router.post("/alter/attachment", isLoggedIn, alterChat.uploadAlterAttachment);
 
 // Alter request-prompt refine (no persist / no skill run)
 router.post("/alter/refine-prompt", isLoggedIn, ai.refineAlterPrompt);
 
+// Alter routines (teacher). Confirm is the only save path for a chat proposal.
+router.get("/alter/schedules", isLoggedIn, alterSchedule.list);
+router.post("/alter/schedules/confirm", isLoggedIn, alterSchedule.confirm);
+router.post("/alter/schedules/proposals/:proposalId/dismiss", isLoggedIn, alterSchedule.dismissProposal);
+router.post("/alter/schedules", isLoggedIn, alterSchedule.create);
+router.put("/alter/schedules/:id", isLoggedIn, alterSchedule.update);
+router.delete("/alter/schedules/:id", isLoggedIn, alterSchedule.remove);
+router.post("/alter/schedules/:id/run", isLoggedIn, alterSchedule.runNow);
+
 // Alter unified turn (skill router)
-router.post("/alter", isLoggedIn, ai.runAlter);
+router.post("/alter/confirmations/:id", isLoggedIn, alterChat.postAlterConfirmation);
+// Alter 기억: 본인 것만
+router.get("/alter/memories", isLoggedIn, alterMemory.list);
+router.post("/alter/memories", isLoggedIn, alterMemory.create);
+router.put("/alter/memories/:id", isLoggedIn, alterMemory.update);
+router.delete("/alter/memories/:id", isLoggedIn, alterMemory.remove);
+router.delete("/alter/memories", isLoggedIn, alterMemory.removeAll);
+// 사용자 정의 Alter 스킬: 학기로 학교를 정한다
+router.get("/alter/skills", isLoggedIn, alterCustomSkill.list);
+router.post("/alter/skills", isLoggedIn, alterCustomSkill.create);
+router.put("/alter/skills/:id", isLoggedIn, alterCustomSkill.update);
+router.delete("/alter/skills/:id", isLoggedIn, alterCustomSkill.remove);
+router.post("/alter/skills/:id/promote", isLoggedIn, alterCustomSkill.promote);
+
+// 외부 AI 연결(MCP)용 개인 접근 토큰
+router.get("/alter/access-tokens", isLoggedIn, alterAccessToken.list);
+router.post("/alter/access-tokens", isLoggedIn, alterAccessToken.create);
+router.delete("/alter/access-tokens/:id", isLoggedIn, alterAccessToken.remove);
+// 사용자 본인의 구글 캘린더 연결(콜백은 위, 게이트 앞).
+router.post("/alter/connections/google/start", isLoggedIn, alterConnection.startGoogle);
+// 사용자 본인의 구글 드라이브(고른 파일만). 콜백은 캘린더와 같은 주소를 쓴다.
+router.post("/alter/connections/google-drive/start", isLoggedIn, alterConnection.startGoogleDrive);
+router.post("/alter/connections/google-drive/picker", isLoggedIn, alterConnection.openDrivePicker);
+router.post("/alter/connections/google-drive/files", isLoggedIn, alterConnection.addDriveFiles);
+router.post("/alter", isLoggedIn, alterTurn.runAlter);
 
 // Syllabus draft skill (SSE — legacy path alias)
 router.post("/syllabus/review", isLoggedIn, ai.reviewSyllabusContent);
@@ -71,10 +140,5 @@ router.post(
   ai.generateGuidelinesTemplate
 );
 
-// Test API key (owner only)
-router.post("/test", isOwAdmin, ai.testApiKey);
-
-// List available models (owner | admin)
-router.post("/models", isOwAdmin, ai.listModels);
 
 export { router };

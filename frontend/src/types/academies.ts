@@ -57,6 +57,16 @@ export type TAcademy = {
   chatEnabled?: boolean;
   boardEnabled?: boolean;
   aiEnabled?: boolean;
+  alterSchedulesEnabled?: boolean;
+  alterEventTriggersEnabled?: boolean;
+  alterMcpEnabled?: boolean;
+  alterStudentModeEnabled?: boolean;
+  alterDmEnabled?: boolean;
+  alterGoogleCalendarEnabled?: boolean;
+  alterExternalMcpEnabled?: boolean;
+  alterGoogleDriveEnabled?: boolean;
+  webSearchEnabled?: boolean;
+  imageGenEnabled?: boolean;
   sitePublishEnabled?: boolean;
   sitePublished?: boolean;
   emailNotifyEnabled?: boolean;

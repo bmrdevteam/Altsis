@@ -6,6 +6,7 @@ import * as users from "../controllers/users.js";
 import * as schools from "../controllers/schools.js";
 import * as seasons from "../controllers/seasons.js";
 import * as registrations from "../controllers/registrations.js";
+import * as alterMcpServers from "./alterMcpServerHandlers.js";
 
 //=================================
 //             Academy
@@ -58,7 +59,7 @@ router.post(
 );
 
 /* AI settings */
-router.put("/:academyId/ai", isOwner, academies.updateAiEnabled);
+router.put("/:academyId/ai", isOwAdmin, academies.updateAiEnabled);
 router.put("/:academyId/ai/apikey", isOwAdmin, academies.updateAiApiKey);
 router.get("/:academyId/ai/apikey", isOwAdmin, academies.checkAiApiKey);
 router.put("/:academyId/ai/source", isOwAdmin, academies.updateAiKeySource);
@@ -68,6 +69,12 @@ router.put(
   isOwAdManager,
   academies.updateAiUsageLimits
 );
+/* Alter 외부 MCP 서버: 학교 밖 서비스에 Alter 요청이 나가므로 소유자만 관리한다. */
+router.get("/:academyId/ai/mcp-servers", isOwner, alterMcpServers.list);
+router.post("/:academyId/ai/mcp-servers", isOwner, alterMcpServers.create);
+router.post("/:academyId/ai/mcp-servers/:id/sync", isOwner, alterMcpServers.sync);
+router.put("/:academyId/ai/mcp-servers/:id", isOwner, alterMcpServers.update);
+router.delete("/:academyId/ai/mcp-servers/:id", isOwner, alterMcpServers.remove);
 router.get("/:academyId/plans", isOwAdmin, academies.getPlans);
 router.put("/:academyId/plans", isOwner, academies.updatePlans);
 

@@ -8,7 +8,7 @@ import {
   resolveModel,
 } from "./aiProvider.js";
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
-import { maskSensitiveText } from "./aiSafety.js";
+import { maskSensitiveText } from "../alter/core/safety.js";
 import { logAIUsage } from "./aiUsage.js";
 import {
   buildSearchCatalog,
@@ -40,6 +40,10 @@ import {
   extractReferencedTables,
   runSelect,
 } from "./alterSearchSql.js";
+import { pickSearchSpecs } from "./alterSearchPick.js";
+import { isSchoolManager } from "../utils/schoolManager.js";
+
+const isSearchStaff = (user, school) => isSchoolManager(user, school?._id || school?.school || school || undefined);
 
 const SQL_FENCE = /```sql\s*([\s\S]*?)```/i;
 const JS_FENCE = /```(?:javascript|js)\s*([\s\S]*?)```/i;
@@ -91,17 +95,28 @@ const sampleRows = (rows, n = 24) =>
 
 const wantsViz = (message) => VIZ_INTENT.test(String(message || ""));
 
+/** 검색하는 사람. "내가 담당하는" 같은 말을 SQL 조건으로 바꾸려면 모델이 누구인지 알아야 한다. */
+export const buildSearchUserNote = ({ user, registration, staff }) => {
+  const name = String(user?.userName || "").trim();
+  const role = staff ? "학교 관리자" : registration?.role === "student" ? "학생" : "교사";
+  return `검색하는 사람: ${name ? `${JSON.stringify(name)} ` : ""}(${role}).`;
+};
+
+const MINE_RULE = `- "내가 담당하는·내 수업·나의·제가 맡은" 같은 본인 조건은 syllabi·enrollments의 is_mine = 1 로 넣으세요. 관리자는 학교 전체 행이 보이므로 이 조건을 빼면 다른 교사 수업까지 셉니다.`;
+
 const buildSqlPrompt = ({
   ddl,
   message,
   guidelines,
   seasonNote,
+  userNote = "",
   valueHint = "",
 }) =>
   `당신은 학교 정보 시스템 Alter의 검색 도우미입니다.
 권한 필터가 이미 적용된 가상 테이블만 사용할 수 있습니다. Mongo 쿼리나 쓰기는 하지 마세요.
 
 ${seasonNote}
+${userNote}
 
 ## 스키마
 ${ddl}
@@ -113,6 +128,7 @@ ${guidelines ? `## 학교 지침\n${guidelines}\n` : ""}
 - 스키마에 있는 테이블·컬럼만 사용합니다. 한글 컬럼은 큰따옴표로 감쌉니다.
 - 결과는 최대 10000행입니다. 필요하면 LIMIT을 넣으세요.
 - 추측 행을 만들지 마세요.
+${MINE_RULE}
 - 학기 범위는 이미 고정되어 있습니다. year/term으로 다시 좁히지 마세요.
 - 질문에 학년·이름이 있으면 student_grade, grade, student_name 등호에 위 목록의 실제 값만 쓰세요. 없는 표기를 추측하지 마세요.
 - enrollments와 enrollment_evaluations는 수강 1건입니다. 학생 수는 COUNT(DISTINCT student_id)입니다. COUNT(*)는 수강 건수입니다.
@@ -134,9 +150,12 @@ const buildSummaryPrompt = ({
   truncated,
   wantViz,
   aggregateNote = "",
+  scopeNote = "",
 }) =>
-  `검색 SQL이 실행되었습니다. 결과를 한국어로 짧게 설명하세요.
+  `검색 SQL이 실행되었습니다. 결과를 사용자가 질문한 언어로 짧게 설명하세요.
 숫자는 결과에만 근거하고, 없는 사실은 추측하지 마세요.
+범위는 아래 SQL과 "${scopeNote}"가 실제로 본 범위입니다. 질문이 다른 학교·다른 학기·다른 사람까지 포함해 달라고 했어도, 결과는 이 범위 기준으로 말하고 질문의 전제와 다르면 그렇다고 밝히세요.
+질문이 평균·합계·점수를 묻는데 어떤 수업·평가 항목·학년인지 말하지 않았으면(예: "학생 평균 점수"), 결과 숫자를 단정하지 말고 무엇을 기준으로 몇 건을 셌는지 밝힌 뒤, 마지막 줄에 원하는 수업·평가 항목을 반드시 되물으세요.
 합·평균·총 시간은 확정 계산이 있으면 그 값만 쓰세요. 표본을 다시 더하거나 어림하지 마세요.
 민감정보(주민번호·연락처·주소)는 반복하지 마세요.
 
@@ -184,12 +203,19 @@ export const executeSearchSkill = async ({
   history = [],
   guidelines = "",
   onEvent,
+  omitSubmissionTables = false,
 }) => {
   const profile = FEATURE_PROFILES.search;
   const emit = typeof onEvent === "function" ? onEvent : () => {};
   const provider = resolveProvider(academy.aiProvider);
   const modelName = resolveModel(provider, academy.aiModel);
   let tokenUsage = null;
+  const abort = (err) => {
+    if (tokenUsage && err && typeof err === "object" && !err.tokenUsage) {
+      err.tokenUsage = tokenUsage;
+    }
+    throw err;
+  };
 
   const userQuestion = maskSensitiveText(String(message || "").trim()).text;
   if (!userQuestion) {
@@ -213,6 +239,7 @@ export const executeSearchSkill = async ({
       seasonScope,
       seasonId,
       grade,
+      omitSubmissionTables: omitSubmissionTables === true,
     });
   const searchSchema = await peekSearchSchema({
     academyId,
@@ -226,8 +253,17 @@ export const executeSearchSkill = async ({
     school,
   });
   const valueHint = formatSearchSchemaHint(searchSchema, seasonScope);
-  const ddl = formatCatalogDdl(specs);
+  const fullDdl = formatCatalogDdl(specs);
+  const picked = pickSearchSpecs(specs, userQuestion);
+  // 첫 시도는 고른 표만 넣어 프롬프트를 줄인다. 고른 표로 못 만들면 다음 시도부터 전체 스키마를 준다.
+  const narrowDdl = picked.narrowed ? formatCatalogDdl(picked.specs) : fullDdl;
+  const ddlForAttempt = (attempt) => (attempt === 0 ? narrowDdl : fullDdl);
   const allowedNames = specs.map((s) => s.name);
+  const userNote = buildSearchUserNote({
+    user,
+    registration,
+    staff: isSearchStaff(user, school),
+  });
   const scopeLabel =
     seasonScope === "activated"
       ? "활성 학기 전부"
@@ -275,10 +311,11 @@ export const executeSearchSkill = async ({
       llmText = await runLlm(
         "검색 SQL만 작성합니다.",
         buildSqlPrompt({
-          ddl,
+          ddl: ddlForAttempt(attempt),
           message: userQuestion,
           guidelines: truncateText(guidelines || "", 4000),
           seasonNote,
+          userNote,
           valueHint,
         }) + hint
       );
@@ -293,7 +330,7 @@ export const executeSearchSkill = async ({
         errorCode: err.code,
         tokenUsage,
       });
-      throw err;
+      abort(err);
     }
     sql = parseSqlFromText(llmText);
     try {
@@ -321,7 +358,7 @@ export const executeSearchSkill = async ({
       errorCode: err.code,
       tokenUsage,
     });
-    throw err;
+    abort(err);
   }
 
   const resolveTables = (sqlText) => {
@@ -396,10 +433,11 @@ export const executeSearchSkill = async ({
       const retryText = await runLlm(
         "검색 SQL만 작성합니다.",
         buildSqlPrompt({
-          ddl,
+          ddl: fullDdl,
           message: userQuestion,
           guidelines: truncateText(guidelines || "", 4000),
           seasonNote,
+          userNote,
           valueHint,
         }) + retryHint
       );
@@ -430,7 +468,7 @@ export const executeSearchSkill = async ({
       errorCode: err.code,
       tokenUsage,
     });
-    throw err;
+    abort(err);
   }
 
   emit("step", { message: "검색 결과를 정리하는 중..." });
@@ -460,6 +498,7 @@ export const executeSearchSkill = async ({
         truncated,
         wantViz,
         aggregateNote,
+        scopeNote: `${scopeLabel}, 이 학교, 권한 있는 행만`,
       })
     );
     summary = explained.replace(SQL_FENCE, "").replace(JS_FENCE, "").trim();

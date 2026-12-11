@@ -27,6 +27,8 @@ jest.mock("../../src/models/AlterConversation.js", () => ({
   AlterConversation: () => ({
     findOne: jest.fn(async () => mockConversation),
     create: jest.fn(),
+    // 활성 대화 표시 갱신 (activate)
+    updateMany: jest.fn(async () => ({})),
   }),
 }));
 
