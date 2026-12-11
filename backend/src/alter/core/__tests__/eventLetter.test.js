@@ -55,3 +55,22 @@ describe("기록 문서", () => {
     expect(docNote("가정통신문 써 줘")).not.toContain("할 일 표");
   });
 });
+
+describe("회의록 일시(2026-12-12 실측: '오늘 협의회 메모'에서 일시 줄이 빠짐)", () => {
+  const { withMeetingDate } = require("../docContracts.js");
+  const sat = new Date("2026-12-11T17:40:00Z");
+  const request = "오늘 2학년 협의회 메모야. 회의록으로 정리해 줘. 참석 나, 선생님01 / 기말 성적 입력은 다음주 수요일까지";
+  test("요청이 말한 회의 날로 일시 줄을 참석자 앞에 넣는다", () => {
+    const text = "# 2학년 협의회 회의록\n- **참석자:** 나, 선생님01\n## 결정";
+    expect(withMeetingDate({ text, title: "2학년 협의회 회의록", request, now: sat })).toBe(
+      "# 2학년 협의회 회의록\n- **일시:** 2026년 12월 12일(토)\n- **참석자:** 나, 선생님01\n## 결정"
+    );
+  });
+  test("일시가 있거나, 회의 날을 말하지 않았거나, 기록이 아니면 그대로", () => {
+    const has = "# 회의록\n- **일시:** 2026년 12월 9일(수)\n- **참석자:** 나";
+    expect(withMeetingDate({ text: has, title: "회의록", request, now: sat })).toBe(has);
+    const none = "# 회의록\n- **참석자:** 나";
+    expect(withMeetingDate({ text: none, title: "회의록", request: "협의회 메모 정리해 줘. 다음주 수요일까지 입력", now: sat })).toBe(none);
+    expect(withMeetingDate({ text: none, title: "가정통신문", request, now: sat })).toBe(none);
+  });
+});
