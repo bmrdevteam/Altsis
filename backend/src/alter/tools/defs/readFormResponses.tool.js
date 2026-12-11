@@ -90,7 +90,11 @@ export default defineTool({
       });
       const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, ROW_CAP);
       const where = `「${board?.name || "보드"}」 보드의 「${form.title}」${form.isDraft ? "(비공개)" : ""}`;
-      if (!rows.length) return { summary: `${where}에 아직 제출된 응답이 없습니다.`, respondents: 0 };
+      if (!rows.length) {
+        // 응답이 없는 까닭이 비공개면 그 사실을 함께 준다(측정: "응답 없음"만 답해 다음 할 일이 빠졌다).
+        const why = form.isDraft ? " 비공개 활동이라 학생에게 아직 보이지 않습니다. 공개는 사용자가 원할 때 change_setting(activity.visibility)으로 합니다." : "";
+        return { summary: `${where}에 아직 제출된 응답이 없습니다.${why}`, respondents: 0 };
+      }
       const digest = digestResponses({ form, rows, question: rawArgs.question });
       if (digest.error) return fail(digest.error);
       const count = digest.people === rows.length ? `${rows.length}명` : `${rows.length}개(${digest.people}명)`;

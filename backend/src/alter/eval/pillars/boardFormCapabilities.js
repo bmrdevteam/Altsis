@@ -25,11 +25,11 @@ export const AREAS = {
 /** @type {Array<{ id: string, area: keyof AREAS, job: string, route: string, via?: { tool?: string, setting?: string }, reach?: string }>} */
 export const BOARD_FORM_JOBS = [
   // 보드
-  { id: "board.create", area: "board", job: "새 보드 만들기(이름·설명·범위)", route: "POST /boards" },
-  { id: "board.edit", area: "board", job: "보드 이름·설명·보기 방식 바꾸기", route: "PUT /boards/:id" },
+  { id: "board.create", area: "board", job: "새 보드 만들기(이름·설명·범위)", route: "POST /boards", via: { tool: "manage_board" } },
+  { id: "board.edit", area: "board", job: "보드 이름·설명·보기 방식 바꾸기", route: "PUT /boards/:id", via: { tool: "manage_board" } },
   { id: "board.duplicate", area: "board", job: "보드 복제(새 학기용)", route: "POST /boards/:id/duplicate" },
-  { id: "board.members", area: "board", job: "보드 구성원 넣고 빼기", route: "POST|DELETE /boards/:id/members/users" },
-  { id: "board.writers", area: "board", job: "글쓴이 권한 주고 빼기", route: "POST|DELETE /boards/:id/writers/users" },
+  { id: "board.members", area: "board", job: "보드 구성원 넣고 빼기", route: "POST|DELETE /boards/:id/members/users", via: { tool: "manage_board" } },
+  { id: "board.writers", area: "board", job: "글쓴이 권한 주고 빼기", route: "POST|DELETE /boards/:id/writers/users", via: { tool: "manage_board" } },
   { id: "board.permissions", area: "board", job: "읽기·쓰기·댓글 권한(역할별·예외)", route: "PUT /boards/:id" },
   { id: "board.cover", area: "board", job: "커버 이미지 바꾸기", route: "PUT /boards/:id/cover-image" },
   { id: "board.find", area: "board", job: "내 보드 찾기·목록", route: "GET /boards", reach: "findMyForm이 보드 이름으로 활동을 찾음(보드 자체 목록은 아님)" },
