@@ -1,6 +1,6 @@
 import { runChatAgent } from "../../runners/chat/run.js";
 
-test("live chat proposes a form and does not call the model", async () => {
+test("live chat sends a form request straight to the form skill without asking the model", async () => {
   let generated = 0;
   const result = await runChatAgent({
     academyId: "eval",
@@ -16,7 +16,8 @@ test("live chat proposes a form and does not call the model", async () => {
     },
   });
   expect(generated).toBe(0);
-  expect(result.confirmation.stage).toBe("propose");
+  // 싼 초안은 바로 실행한다. 이 테스트에는 실행기가 없어 실행기 없음 안내가 나온다(제안 카드는 내지 않는다).
+  expect(result.confirmation).toBeNull();
   expect(result.draft).toBeNull();
-  expect(result.toolNames).toEqual([]);
+  expect(result.text).toContain("실행기");
 });

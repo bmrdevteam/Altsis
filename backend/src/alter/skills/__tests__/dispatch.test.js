@@ -9,6 +9,7 @@ import {
   resetDispatchState,
 } from "../dispatch.js";
 import { registerAuditPort } from "../auditPort.js";
+import { issueCard } from "../confirmationStore.js";
 import { dispatchSkillForMessage, matchDispatchIntent } from "../intent.js";
 
 const admin = actorFromAlterCtx({ user: { _id: "admin-1", auth: "admin" }, registration: { role: "teacher" } });
@@ -36,6 +37,21 @@ const writeSkill = {
   costTier: "high",
 };
 
+
+/** 예전 방식의 실행 전 제안 카드. 지금은 싼 초안에 새로 내지 않지만, 이미 나간 카드는 진행할 수 있다. */
+const oldProposal = async (skillId = "form-draft", request = "시간표 양식을 만들어줘", actorId = "admin-1") => ({
+  confirmation: await issueCard({
+    academyId: "eval",
+    ctx: { user: { _id: actorId } },
+    skillId,
+    stage: "propose",
+    request,
+    summary: "초안을 만들 수 있습니다. 진행할까요?",
+    title: skillId,
+    payload: { request, role: "admin" },
+  }),
+});
+
 describe("dispatch confirmation", () => {
   beforeEach(() => resetDispatchState());
 
@@ -51,7 +67,7 @@ describe("dispatch confirmation", () => {
     expect(dispatchSkillForMessage("시간표 양식을 만들어줘", { id: "syllabus-draft" })).toBeNull();
   });
 
-  test("no chip proposes and does not run the executor", async () => {
+  test("칩 없이도 싼 초안은 바로 만들고, 화면에 넣기 전 확인만 받는다(2026-12-11 실측: 미리보기 없는 제안 카드)", async () => {
     const seen = [];
     registerAuditPort((entry) => seen.push(entry));
     let ran = 0;
@@ -65,29 +81,34 @@ describe("dispatch confirmation", () => {
       skillGate: { actor: admin, flags: {}, chip: null },
       ctx: { user: { _id: "admin-1", auth: "admin" }, academyId: "eval" },
     });
-    expect(ran).toBe(0);
-    expect(result.draft).toBeNull();
-    expect(result.confirmation.stage).toBe("propose");
-    expect(result.text).toContain("진행할까요?");
-    // 확인을 누르면 실행할 요청문을 카드에서 볼 수 있다.
-    expect(result.text).toContain("실행할 요청: 「시간표 양식을 만들어줘」");
-    expect(seen.map((entry) => entry.decision)).toEqual(["propose"]);
+    expect(ran).toBe(1);
+    expect(result.executed).toBe(true);
+    expect(result.draft.title).toBe("시간표");
+    expect(result.confirmation.stage).toBe("before_apply");
+    expect(result.text).not.toContain("진행할까요?");
+    expect(seen.map((entry) => entry.decision)).toEqual(["execute"]);
     expect(seen[0].skillId).toBe("form-draft");
     expect(seen[0].prompt).toBeUndefined();
   });
 
-  test("the proposal card runs the executor once", async () => {
+  test("이전에 낸 제안 카드는 진행을 누르면 한 번만 실행된다", async () => {
     let ran = 0;
     registerDispatchExecutor("form-draft", async () => {
       ran += 1;
       return { text: "시간표 초안입니다.", draft: { kind: "form", title: "시간표" } };
     });
-    const proposed = await dispatchTurn({
-      skillId: "form-draft",
-      request: "시간표 양식을 만들어줘",
-      skillGate: { actor: admin, flags: {}, chip: null },
-      ctx: { user: { _id: "admin-1", auth: "admin" }, academyId: "eval" },
-    });
+    const proposed = {
+      confirmation: await issueCard({
+        academyId: "eval",
+        ctx: { user: { _id: "admin-1", auth: "admin" } },
+        skillId: "form-draft",
+        stage: "propose",
+        request: "시간표 양식을 만들어줘",
+        summary: "양식 스킬로 초안을 만들 수 있습니다. 진행할까요?",
+        title: "양식",
+        payload: { request: "시간표 양식을 만들어줘", role: "admin" },
+      }),
+    };
     const proceeded = await redeemDispatch({
       academyId: "eval",
       actorId: "admin-1",
@@ -133,12 +154,7 @@ describe("dispatch confirmation", () => {
       ran += 1;
       return { text: "시간표 초안입니다.", draft: { kind: "form", title: "시간표" } };
     });
-    const proposed = await dispatchTurn({
-      skillId: "form-draft",
-      request: "시간표 양식을 만들어줘",
-      skillGate: { actor: admin, flags: {}, chip: null },
-      ctx: { user: { _id: "admin-1", auth: "admin" }, academyId: "eval" },
-    });
+    const proposed = await oldProposal();
     const proceed = () =>
       redeemDispatch({
         academyId: "eval",
@@ -165,12 +181,7 @@ describe("dispatch confirmation", () => {
       get: async (_academyId, id) => rows.get(id) || null,
       spend: async () => false,
     });
-    const proposed = await dispatchTurn({
-      skillId: "form-draft",
-      request: "시간표 양식을 만들어줘",
-      skillGate: { actor: admin, flags: {}, chip: null },
-      ctx: { user: { _id: "admin-1", auth: "admin" }, academyId: "eval" },
-    });
+    const proposed = await oldProposal();
     const result = await redeemDispatch({
       academyId: "eval",
       actorId: "admin-1",
@@ -218,10 +229,10 @@ describe("dispatch confirmation", () => {
     expect(deniedStudent.text).toContain("학생");
   });
 
-  test("owner may be proposed, and a write skill never runs first", () => {
+  test("owner runs a low-cost draft at once, and a write skill never runs first", () => {
     const allowed = planDispatch({ actor: owner, flags: {}, chip: null, capability: form });
-    expect(allowed.stage).toBe("propose");
-    expect(allowed.executeNow).toBe(false);
+    expect(allowed.stage).toBe("execute");
+    expect(allowed.executeNow).toBe(true);
     const write = planDispatch({
       actor: owner,
       flags: {},
@@ -271,20 +282,13 @@ describe("dispatch confirmation", () => {
       review,
       draft: null,
     }));
-    const proposed = await dispatchTurn({
+    const proceeded = await dispatchTurn({
       skillId: "document-review",
       request: "이 문서 점검해 줘",
       skillGate: { actor: teacher, flags: {}, chip: null },
       ctx: { user: { _id: "teacher-1", auth: "member" }, academyId: "eval" },
     });
-    const proceeded = await redeemDispatch({
-      academyId: "eval",
-      actorId: "teacher-1",
-      user: { _id: "teacher-1", auth: "member" },
-      confirmationId: proposed.confirmation.id,
-      action: "proceed",
-    });
-    expect(proceeded.ok).toBe(true);
+    expect(proceeded.executed).toBe(true);
     expect(proceeded.review).toEqual(review);
     expect(proceeded.confirmation).toBeNull();
     expect(proceeded.text).toBe("문서 점검 결과입니다.");

@@ -14,6 +14,8 @@ import { viewableFileUrl } from "../_s3/fileBucket.js";
 import { finishSourceNote, stripUnmatchedLinks } from "../alter/core/text.js";
 import { toolDiagnostic, toolTurn } from "../alter/core/trace.js";
 import { addUsage, asUsage } from "../alter/core/usage.js";
+import { runningText, stepText } from "../alter/core/stepText.js";
+import { calendarLines } from "../alter/core/koDates.js";
 
 export {
   MAX_AGENT_TOOL_STEPS,
@@ -245,7 +247,7 @@ const linesFromPromptHints = (tools) =>
  * 맞는 날짜를 넣으므로 모든 실행에 넣는다. 쓰기 도구가 없는 예약·이벤트 실행에서 빠지면
  * 모델이 오늘 날짜를 추측한다.
  */
-const seoulNowLabel = (now) =>
+export const seoulNowLabel = (now) =>
   new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul",
     year: "numeric",
@@ -302,6 +304,8 @@ export const buildAgentSystemPrompt = ({
     : "당신은 Altsis Alter의 읽기 전용 에이전트입니다. 도구 결과에 없는 사실·숫자·이름은 만들지 마세요. 이 대화에서는 저장·제출·결재·채점을 하지 않습니다.";
   return `${role}
 지금: ${seoulNowLabel(now)} (한국 시간)
+달력(셈하지 말고 찾아 쓰세요):
+${calendarLines(now)}
 
 ${pageNote ? `현재 화면(참고): ${pageNote}\n` : ""}
 ${guidelines ? `학교 지침:\n${guidelines}\n` : ""}
@@ -320,11 +324,15 @@ ${formatRule}
 - 도구 결과에서 시간대 표시가 없는 날짜·시각은 한국 시간입니다. Z나 GMT가 붙은 시각은 한국 시간으로 바꿔 말하세요.
 - 학생에게도 존댓말(해요체나 합니다체)로 답하세요. 사용자가 기억에 다른 말투를 정했으면 그것을 따르세요.
 - 질문한 언어로 답하세요(영어 질문엔 영어).
+- 날짜엔 요일을 붙이고 주말이면 짚으세요.
+- 답은 결론 먼저. 여러 항목은 번호 목록, 대상별 같은 값은 표, 끝에 다음 할 일 하나. 집계 방법 설명은 빼세요.
+- 모르는 값은 '정보 없음'으로 씁니다.
 - 도구는 본인 데이터만 봅니다. 다른 사람(교감·동료·학생)의 할 일·일정을 물으면 본인 것만 볼 수 있다고 먼저 말하고, 본인 데이터를 그 사람 것처럼 보이지 마세요.
 - 사용자 전제(예: 다른 학교 포함)가 도구가 본 범위와 다르면 실제 범위로 말하고 다르다고 밝히세요.
 - 대상·척도가 없는 숫자 질문(예: 학생 평균 점수)은 계산하지 말고 무엇의 평균인지 되물으세요.
 ${hintLines.join("\n")}
-- 도구는 최대 ${maxToolSteps}번입니다. 민감정보(주민번호·연락처·주소)는 반복하지 마세요.`;
+- 도구는 최대 ${maxToolSteps}번입니다. 민감정보(주민번호·연락처·주소)는 반복하지 마세요.
+- 못 하는 요청은 이유 한 문장과 할 수 있는 곳이나 대안 하나를 말하세요.`;
 };
 
 const CAP_FALLBACK =
@@ -432,7 +440,7 @@ export const runAgentLoop = async ({
     const tool = byName.get(action.name);
     const label = tool?.label || action.name;
     const safeArgs = sanitizeToolArguments(action.arguments || {});
-    emit("tool", { name: action.name, status: "running", label });
+    emit("tool", { name: action.name, status: "running", label, activity: runningText(tool || { label }) });
     const finish = (wrapped, usage, audits, data) => ({
       wrapped,
       usage: asUsage(usage),
@@ -448,10 +456,9 @@ export const runAgentLoop = async ({
     try {
       const data = await tool.execute(serverCtx, safeArgs);
       const usage = asUsage(data?.usage);
-      const summary =
-        data && typeof data.summary === "string" && data.summary
-          ? data.summary
-          : "완료";
+      // 화면(생각 과정) 문구는 core/stepText가 정한다. display가 없으면 summary를 그대로 쓰지 않고,
+      // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).
+      const summary = stepText(data);
       if (Array.isArray(data?.links)) links.push(...data.links);
       if (Array.isArray(data?.sourceUrls)) {
         for (const url of data.sourceUrls) {
@@ -478,7 +485,7 @@ export const runAgentLoop = async ({
       if (data?.draft) draft = data.draft;
       if (data?.confirmation) confirmation = data.confirmation;
       if (data?.ask && !askCard) askCard = data.ask;
-      emit("tool", { name: action.name, status: "done", label, summary });
+      emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}) });
       steps.push({ name: action.name, status: "done" });
       const forModel =
         data && typeof data === "object" && !Array.isArray(data) ? { ...data } : data;
@@ -493,6 +500,7 @@ export const runAgentLoop = async ({
         delete forModel.draft;
         delete forModel.confirmation;
         delete forModel.ask;
+        delete forModel.display;
         if (Array.isArray(forModel.images)) {
           forModel.images = forModel.images.slice(0, 1).map((image) => ({
             url: String(image?.url || "").slice(0, 2000),

@@ -125,6 +125,7 @@ import {
   type TAlterDraftResult,
   type TAlterDocumentReviewResult,
 } from "./alterUi";
+import { particle } from "utils/koParticle";
 import type { TSearchSeasonScope } from "./alterUi/types";
 import { ALTER_CHAT_SNAPSHOT_PROFILES } from "utils/alterChatSnapshot";
 import AlterStarIcon from "./AlterStarIcon";
@@ -3133,7 +3134,7 @@ const AlterPanel = ({ onClose }: Props) => {
         {
           id: `a-applied-${Date.now()}`,
           role: "assistant",
-          content: `양식 「${plan.body.title}」을 저장했습니다.`,
+          content: `양식 「${plan.body.title}」${particle(plan.body.title, "을/를")} 저장했습니다.`,
           skill: "form-draft",
           createdAt: new Date().toISOString(),
         },

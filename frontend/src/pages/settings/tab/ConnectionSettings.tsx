@@ -13,6 +13,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import { TGoogleCalendarConnection, TGoogleDriveConnection } from "types/alterConnections";
 import { connectionDetail, driveFileKind, takeGoogleReturn } from "./connectionSettingsModel";
 import { pickGoogleDriveFiles } from "./googleDrivePicker";
+import { particle } from "utils/koParticle";
 
 const errorMessage = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.message || fallback;
@@ -141,7 +142,7 @@ const ConnectionSettings = () => {
   };
 
   const removeFile = async (fileId: string, name: string) => {
-    if (!drive || !window.confirm(`「${name}」을 목록에서 뺄까요? Alter가 이 파일을 더 이상 읽지 않습니다.`)) return;
+    if (!drive || !window.confirm(`「${name}」${particle(name, "을/를")} 목록에서 뺄까요? Alter가 이 파일을 더 이상 읽지 않습니다.`)) return;
     setBusy(true);
     setError("");
     setNotice("");

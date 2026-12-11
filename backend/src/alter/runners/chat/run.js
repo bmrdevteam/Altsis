@@ -7,6 +7,7 @@ import { guardAlterAgent } from "../../../services/alterAgent.js";
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
 import { dispatchSkillForMessage } from "../../skills/intent.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
+import { polishDraft } from "../../agent/outputCheck.js";
 import { workProcedureNote } from "../../skills/registry.js";
 import { prepareGatedTurn } from "../skill/run.js";
 import { toRuntimeCustomSkill } from "../../skills/customSkill.js";
@@ -58,7 +59,8 @@ export const runChatAgent = (args = {}) =>
       return idleResult(dispatched.text, {
         toolNames: dispatched.executed ? ["use_skill"] : [],
         toolSteps: dispatched.executed ? 1 : 0,
-        draft: dispatched.draft,
+        // 스킬이 바로 만든 초안(활동·양식)도 대화 초안과 같은 마지막 손질(요일)을 거친다.
+        draft: dispatched.draft ? polishDraft(dispatched.draft) : dispatched.draft,
         images: dispatched.images,
         confirmation: dispatched.confirmation,
       });

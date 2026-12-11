@@ -1,4 +1,5 @@
 import {
+  initialBoardId,
   wantsBoardPlacement,
   canApplyHere,
   destinationPath,
@@ -52,5 +53,25 @@ describe("wantsBoardPlacement", () => {
     expect(wantsBoardPlacement("가을에 대한 시를 써줘")).toBe(false);
     expect(wantsBoardPlacement("학부모 공지 써서 나의 보드에 올려줘")).toBe(true);
     expect(wantsBoardPlacement("가정통신문 초안 작성해줘")).toBe(true);
+  });
+});
+
+describe("initialBoardId (2026-12-11 측정)", () => {
+  const boards = [
+    { _id: "notice", name: "공지사항" },
+    { _id: "class", name: "3학년 1반" },
+    { _id: "old", name: "지난 보드", isActive: false },
+  ];
+
+  test("요청에 보드 이름이 있으면 그 보드를 고른다", () => {
+    expect(initialBoardId(boards, "3학년 1반에 상담 안내문 올려줘")).toBe("class");
+  });
+
+  test("이름이 없으면 첫 보드를 추측하지 않고 비워 둔다", () => {
+    expect(initialBoardId(boards, "학부모 상담 안내문 써서 올려줘")).toBe("");
+  });
+
+  test("쓸 수 있는 보드가 하나뿐이면 그 보드를 고른다", () => {
+    expect(initialBoardId(boards.slice(1), "안내문 올려줘")).toBe("class");
   });
 });

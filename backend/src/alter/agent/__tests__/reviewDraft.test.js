@@ -41,7 +41,12 @@ describe("초안 자체 검토", () => {
     expect(system).toContain("검토자");
     expect(out.draft.content).toBe(FIXED);
     expect(out.draft.title).toBe("상담 안내");
-    expect(out.review).toEqual({ fixes: 1, notes: ["확정되지 않은 날짜를 추후 안내로"] });
+    // 가정통신문 계약으로 빠진 항목을 코드가 찾아 검토 기록에 남긴다.
+    expect(out.review).toEqual({
+      fixes: 1,
+      notes: ["확정되지 않은 날짜를 추후 안내로"],
+      missing: ["신청·회신 방법", "학교장 명의"],
+    });
     expect(steps).toEqual(["초안을 검토하는 중...", "검토 · 1곳 고침"]);
   });
 
@@ -88,6 +93,41 @@ describe("초안 자체 검토", () => {
       },
     });
     expect(result.draft.content).toBe(FIXED);
-    expect(result.draftReview).toEqual({ fixes: 1, notes: [] });
+    expect(result.draftReview).toEqual({ fixes: 1, notes: [], missing: ["대상", "방법·절차"] });
+  });
+
+  test("검토자는 계약에서 빠진 항목과 오늘 날짜·소속 학교를 받는다", async () => {
+    let user = "";
+    const minutes = {
+      kind: "document",
+      title: "교과협의회 회의록",
+      content: "# 교과협의회 회의록\n\n- 일시: 12월 15일\n- 안건: 평가 계획\n\n평가 계획을 논의하고 수행평가 비율을 40%로 결정했다. 학년별 평가 시기와 채점 기준표 공유 방식도 함께 이야기했다.",
+    };
+    await reviewDraft({
+      draft: minutes,
+      request: "오늘 교과협의회 회의록 정리해 줘",
+      facts: { today: "2026. 12. 11. (금)", schoolName: "별빛학교" },
+      generate: async (turn) => {
+        user = turn.messages[0].content;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(user).toContain("<facts>\n오늘: 2026. 12. 11. (금)\n소속 학교: 별빛학교\n</facts>");
+    expect(user).toContain("회의록에 빠진 항목: 장소, 참석자, 할 일 표(할 일 | 담당 | 기한), 다음 회의");
+    expect(user).not.toContain("일시,");
+  });
+
+  test("계약이 없는 문서와 활동에는 빠진 항목을 넘기지 않는다", async () => {
+    let user = "";
+    await reviewDraft({
+      draft: { kind: "document", title: "봄 시", content: BODY },
+      request: "봄에 관한 글 써 줘",
+      generate: async (turn) => {
+        user = turn.messages[0].content;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(user).not.toContain("<missing>");
+    expect(user).not.toContain("<facts>");
   });
 });

@@ -55,7 +55,7 @@ const legacyBuildHistoryForSkill = (
       return { role: m.role, content, skill: msgSkill };
     });
   if (skill === "chat") {
-    return rows.slice(-12).map(({ role, content }) => ({ role, content }));
+    return rows.slice(-20).map(({ role, content }) => ({ role, content }));
   }
   const filtered = rows.filter(
     (m) => m.skill === skill || m.skill === "chat" || !m.skill
@@ -110,8 +110,8 @@ describe("buildHistoryForSkill (AlterPanel에서 옮김)", () => {
     );
   });
 
-  it("chat은 최근 12개, draft는 최근 8개", () => {
-    expect(buildHistoryForSkill(conversation, "chat")).toHaveLength(12);
+  it("chat은 최근 20개, draft는 최근 8개", () => {
+    expect(buildHistoryForSkill(conversation, "chat")).toHaveLength(20);
     expect(buildHistoryForSkill(conversation, "evaluation-draft")).toHaveLength(
       8
     );

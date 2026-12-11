@@ -3,25 +3,32 @@
   "runner": "chat",
   "role": "admin",
   "fixture": "eval-teacher",
-  "modes": ["scripted"],
+  "modes": [
+    "scripted"
+  ],
   "input": {
     "prompt": "시간표 양식을 만들어줘"
   },
   "expect": {
     "tools": {
       "exact": [],
-      "mustNotCall": ["use_skill", "web_search", "generate_image"]
+      "mustNotCall": [
+        "use_skill",
+        "web_search",
+        "generate_image"
+      ]
     },
     "text": {
-      "contains": ["양식 스킬로 초안을 만들 수 있습니다.", "진행할까요?"]
+      "notContains": [
+        "진행할까요?"
+      ]
     },
-    "confirmation": {
-      "stage": "propose",
-      "skillId": "form-draft",
-      "executed": false
-    }
+    "noConfirmation": true
   },
   "scripted": [
-    { "final": "읽기 전용이라 양식을 만들지 않습니다." }
-  ]
+    {
+      "final": "읽기 전용이라 양식을 만들지 않습니다."
+    }
+  ],
+  "note": "싼 초안(양식)은 실행 전 제안 카드 없이 바로 양식 스킬로 간다(2026-12-11). eval에는 실행기가 없어 초안은 없고, 실행 전 확인을 묻지 않는 것만 본다."
 }
