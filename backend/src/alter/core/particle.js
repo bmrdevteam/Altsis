@@ -30,3 +30,9 @@ export const particle = (word, pair) => {
   if (withFinal === "으로") return final && final !== RIEUL ? "으로" : "로";
   return final ? withFinal : without;
 };
+
+/**
+ * 「앞말」에 맞는 조사까지 붙인다. 제목처럼 값이 바뀌는 말 뒤에 조사를 손으로 적지 말고 이것을 쓴다
+ * (「광합성 퀴즈」를, 「2학년 과학」을). 소스 검사 테스트가 손으로 적은 조사를 막는다.
+ */
+export const quoteWith = (word, pair) => `「${word}」${particle(word, pair)}`;
