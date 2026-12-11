@@ -1,4 +1,4 @@
-import { leftFacts, leftLine, withCourseTotals } from "../defs/getCourseEvaluations.tool.js";
+import { leftFacts, leftLine, leftTable, withCourseTotals } from "../defs/getCourseEvaluations.tool.js";
 
 describe("평가 현황의 남은 입력 합계(2026-12-11 측정: 남은 수가 답에서 사라짐)", () => {
   test("교사 몫과 학생 몫을 나눠 센다", () => {
@@ -36,4 +36,16 @@ describe("남은 입력 합계는 답이 꼭 전할 사실", () => {
     expect(leftFacts(courses)).toEqual(["남은 입력: 교사 입력 7개, 학생 입력 2개"]);
     expect(leftFacts([{ items: [{ label: "점수", left: 0 }] }])).toEqual([]);
   });
+});
+
+test("수업별 표는 코드가 만들고 학생 열을 지킨다(2026-12-11 8차: 학생 열이 빠진 목록)", () => {
+  const courses = [
+    { classTitle: "진로역량", enrolled: 24, items: [{ left: 72 }, { by: "학생", left: 21 }] },
+    { classTitle: "우주|정거장", enrolled: 9, items: [{ left: 27 }, { by: "학생", left: 8 }] },
+  ];
+  expect(leftTable(courses)).toBe(
+    "| 수업 | 수강 | 교사 입력 남음 | 학생 입력 남음 |\n|---|---|---|---|\n| 진로역량 | 24명 | 72개 | 21개 |\n| 우주/정거장 | 9명 | 27개 | 8개 |"
+  );
+  expect(leftTable([courses[0]])).toBe("");
+  expect(leftTable(courses.map((c) => ({ ...c, items: [{ left: 1 }] })))).not.toContain("학생 입력 남음");
 });

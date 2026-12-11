@@ -30,6 +30,7 @@ import { boundaryNote } from "../core/boundaries.js";
 import { requestLanguage, withSender } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
+import { notePastedInstruction } from "../core/pastedInstructions.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
 
@@ -370,6 +371,10 @@ export const runAlterAgent = async ({
     requestLanguage(input.message) !== "en"
   ) {
     text = keepAnswerFacts(text, result.answerFacts);
+  }
+  // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
+  if (result.text && !result.ask && !result.confirmation) {
+    text = notePastedInstruction({ answer: text, message: input.message, english: requestLanguage(input.message) === "en" });
   }
   return {
     text,
