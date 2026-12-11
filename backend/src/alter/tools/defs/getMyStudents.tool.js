@@ -66,7 +66,7 @@ export default defineTool({
   include: notInEvent,
   untrustedOutput: true,
   promptHints: [
-    "맡은 학생·우리 반·내 수업 수강생 명단은 get_my_students만 보세요. 결과에 없는 이름은 만들지 마세요. 학생 기록 열람은 명단과 따로 get_student_records가 판단합니다.",
+    "맡은 학생·우리 반·내 수업 수강생 명단은 get_my_students만 보세요. 학생 기록 열람은 명단과 따로 get_student_records가 판단합니다.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);

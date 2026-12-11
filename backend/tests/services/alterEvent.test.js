@@ -1117,6 +1117,7 @@ describe("alter event tool", () => {
     expect(prompt).not.toContain("<event_data");
     const plain = buildAgentSystemPrompt({ tools: createAgentTools(), protocol: "native" });
     expect(plain).not.toContain("get_trigger_events");
-    expect(plain).not.toContain("제목");
+    // 이벤트 실행이 아닌 대화에는 이벤트 안내 줄이 없다(제목은 하루 정리 같은 다른 도구 안내에도 쓰인다).
+    expect(plain).not.toContain("이벤트");
   });
 });
