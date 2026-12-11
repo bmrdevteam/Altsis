@@ -1263,6 +1263,10 @@ const AlterPanel = ({ onClose }: Props) => {
     return {
       pageType: pageContext?.pageType || "general",
       label: pageContext?.label || "",
+      // 에이전트가 "이 보드"·"이 활동"을 지금 연 화면으로 고르게 id를 함께 보낸다(권한은 서버가 다시 본다).
+      boardId: pageContext?.boardId || "",
+      boardName: pageContext?.boardName || "",
+      formId: pageContext?.formId || "",
       subject: pageContext?.subject || [],
       classTitle: pageContext?.classTitle || "",
       currentInfo: pageContext?.getCurrentInfo?.() || {},

@@ -212,6 +212,7 @@ export type TAlterPageContext = {
     | "calendar"
     | "sheet"
     | "board-chat"
+    | "board"
     | "guide"
     | "general";
   label?: string;
@@ -251,6 +252,8 @@ export type TAlterPageContext = {
   ) => { applied: number; skipped: number; unknownIds: string[] };
   boardId?: string;
   boardName?: string;
+  /** 지금 연 활동(양식). 에이전트가 "이 활동"을 고를 때 쓴다. */
+  formId?: string;
   getDocument?: () => TAlterDocumentSnapshot;
   applyDocumentDraft?: (draft: {
     title?: string;
