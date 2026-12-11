@@ -67,6 +67,30 @@ const WITH_DAY = [
   },
 ];
 
+/**
+ * 글 속에서 앞으로 반년 안의 토·일요일 날짜. 적힌 차례대로, 같은 날은 한 번.
+ * 요일을 맞춘 뒤의 글에 쓴다(groundWeekdays). 학교 일은 주말에 잡히면 실수인 때가 많아
+ * 답이 짚게 한다(2026-12-11 5차 측정: 토요일 마감·토요일 상담·일요일 아침 알림을 짚지 않음).
+ * @returns {Array<{ t: number, label: string }>}
+ */
+export const weekendDates = (text, now = new Date()) => {
+  const today = kstToday(now);
+  const found = [];
+  const seen = new Set();
+  const source = String(text || "");
+  for (const { re, parts } of WITH_DAY) {
+    for (const m of source.matchAll(new RegExp(re.source, re.flags))) {
+      const t = resolveDate(parts(m), today);
+      if (t == null || t < today || t > today + SHORT_DATED_NEAR_DAYS * DAY_MS) continue;
+      const day = new Date(t).getUTCDay();
+      if ((day !== 0 && day !== 6) || seen.has(t)) continue;
+      seen.add(t);
+      found.push({ t, at: m.index, label: `${new Date(t).getUTCMonth() + 1}월 ${new Date(t).getUTCDate()}일(${koWeekday(t)})` });
+    }
+  }
+  return found.sort((a, b) => a.at - b.at).map(({ t, label }) => ({ t, label }));
+};
+
 /** 틀린 요일을 고친다. 고친 곳 수도 돌려준다. */
 export const fixWrongWeekdays = (text, now = new Date()) => {
   let out = String(text || "");

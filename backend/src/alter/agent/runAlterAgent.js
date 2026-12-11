@@ -23,7 +23,7 @@ import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 import { calendarLines } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { inlineShortDraft } from "./inlineDraft.js";
-import { polishAnswer, polishDraft, toolLabelMap } from "./outputCheck.js";
+import { polishAnswer, polishDraft, toolLabelMap, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
 import { requestLanguage } from "../core/docContracts.js";
@@ -295,6 +295,15 @@ export const runAlterAgent = async ({
   // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
   const labels = toolLabelMap(runnable);
   if (result.draft) result.draft = polishDraft(result.draft, { now, labels });
+  // 초안·확인 카드의 날짜가 주말이면 답에서 짚는다. 요일을 맞춘 뒤의 글로 본다.
+  const weekend = weekendNote({
+    message: input.message,
+    answer: result.text,
+    draft: result.draft,
+    confirmation: result.confirmation,
+    now,
+  });
+  if (weekend) result.text = `${String(result.text || "").trim()}\n\n${weekend}`.trim();
 
   // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
   if (
