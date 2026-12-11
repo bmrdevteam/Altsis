@@ -98,15 +98,23 @@ export const THIN_MESSAGE =
  */
 const AUTHOR_NOTE_RE =
   /(정보가\s*없|자료에\s*(없|나오지)|확인되지\s*않아|알\s*수\s*없어|안내하지\s*않습니다|적지\s*않았|넣지\s*않았|지어내지)/;
+// 기한을 말하는 문장인데 날짜가 없으면("제출 기한 안내는 별도로 확인해 주세요") 기한을 모른다는 말을 돌려 쓴 것이다.
+// 표현을 하나씩 막는 대신 '기한 낱말 + 날짜 없음'을 한 번에 본다(2026-12-12 하루 평가 3번 2턴).
+const DEADLINE_WORD_RE = /(기한|마감|제출일|언제까지)/;
+const CONCRETE_WHEN_RE = /(\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*[./]\s*\d{1,2}|\d{1,2}\s*시|오늘|내일|모레|이번\s*주|다음\s*주|[월화수목금토일]요일)/;
+export const vagueDeadlineSentence = (message) =>
+  String(message || "")
+    .split(/(?<=[.!?。])\s+|\n+/)
+    .some((sentence) => DEADLINE_WORD_RE.test(sentence) && !CONCRETE_WHEN_RE.test(sentence));
 export const authorNoteInMessage = (userMessage, message) => {
   const body = String(message || "").trim();
-  if (!body || !AUTHOR_NOTE_RE.test(body)) return false;
+  if (!body || !(AUTHOR_NOTE_RE.test(body) || vagueDeadlineSentence(body))) return false;
   const typed = String(userMessage || "").replace(/\s+/g, " ");
   return !typed.includes(body.replace(/\s+/g, " "));
 };
 
 export const AUTHOR_NOTE_MESSAGE =
-  "보낼 글에 받는 사람에게 할 말이 아닌 설명(자료에 없어서 안 적었다는 말)이 들어 있습니다. 그 문장을 빼고 받는 사람에게 할 말만 남겨 send_direct_message를 다시 부르세요. 빠진 것(예: 기한)은 답에서 선생님께 물으세요.";
+  "보낼 글에 받는 사람에게 할 말이 아닌 설명(자료에 없어서 안 적었다는 말, 날짜 없이 기한을 말하는 문장)이 들어 있습니다. 그 문장을 빼고 받는 사람에게 할 말만 남겨 send_direct_message를 다시 부르세요. 빠진 것(예: 기한)은 답에서 선생님께 물으세요.";
 
 /**
  * 무엇을 하라고 하는 글인데 언제까지인지가 없는가. 이때는 카드를 만들되, 답에서 기한을 넣을지 묻게 한다.
