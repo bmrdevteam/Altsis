@@ -70,7 +70,7 @@ describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2
   test("연강과 빈 시간, 남의 수업을 한 줄씩", () => {
     const result = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?" });
     expect(result.summary).toContain("화 5교시: 내 수업 「창의융합 프로젝트」. 5·6교시가 이어진 수업이라");
-    expect(result.summary).toContain("목 3교시: 내 수업 없음(빈 시간). 이 시간의 「1학년 국어」는 선생님01 수업입니다.");
+    expect(result.summary).toContain("목 3교시: 내 수업 없음, 나는 비어 있습니다. 이 시간의 「1학년 국어」는 선생님01 수업이고 내 시간과 겹치지 않습니다. 그날 내 수업: 1교시.");
   });
 
   test("교시가 없는 요청엔 붙이지 않는다", () => {
@@ -103,6 +103,6 @@ describe("Altsis가 실제로 저장하는 label 모양 \"화5\"(2026-12-11 하�
   test("요청 교시를 내 수업과 남의 수업으로 맞춘다", () => {
     const result = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?" });
     expect(result.summary).toContain("화 5교시: 내 수업 「창의융합 프로젝트」. 5·6교시가 이어진 수업이라");
-    expect(result.summary).toContain("목 3교시: 내 수업 없음(빈 시간). 이 시간의 「1학년 국어」는 선생님01 수업입니다.");
+    expect(result.summary).toContain("목 3교시: 내 수업 없음, 나는 비어 있습니다. 이 시간의 「1학년 국어」는 선생님01 수업이고 내 시간과 겹치지 않습니다. 그날 내 수업: 1교시.");
   });
 });
