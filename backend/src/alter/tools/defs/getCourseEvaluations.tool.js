@@ -150,7 +150,7 @@ export default defineTool({
   include: notInEvent,
   untrustedOutput: true,
   promptHints: [
-    "평가 입력 현황·빈 평가는 get_course_evaluations입니다. 평가 글은 사용자가 내용을 물을 때나 지난 수업 활동을 바탕으로 수업 자료를 쓸 때만 includeText로 보고, 결과에 없는 평가는 만들지 마세요. 수업 자료에는 학생 이름을 넣지 않습니다.",
+    "평가 입력 현황·빈 평가는 get_course_evaluations입니다. 평가 글은 사용자가 내용을 물을 때나 지난 수업 활동을 바탕으로 수업 자료를 쓸 때만 includeText로 보세요. 수업 자료에는 학생 이름을 넣지 않습니다.",
     "by:학생 항목과 studentMissing은 학생 입력이니 교사 빈 평가(missing)와 따로 보이세요.",
     "한 학생의 수업 활동·수업 평가를 물으면 course 없이 student만 넣어 그 학생이 듣는 내 수업들을 한 번에 보세요(내용까지 필요하면 includeText).",
   ],

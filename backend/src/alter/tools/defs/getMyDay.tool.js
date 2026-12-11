@@ -146,7 +146,7 @@ export default defineTool({
   include: notInEvent,
   promptHints: [
     "오늘·내일·이번 주·다음 주를 정리해 달라면 get_my_day 하나로 보세요(일정·할 일을 따로 부르지 않음). 한 주는 그 주 월요일을 date로, days 7.",
-    "get_my_day 답 순서: 일정(schedule 날짜·제목 그대로) → 챙길 것(checklist 줄 그대로) → 다가오는 일(ahead) → firstStep을 먼저 하라고 권하는 한 줄. waiting은 내 할 일로 세지 마세요.",
+    "get_my_day 답 순서: 일정(schedule 날짜·제목 그대로) → 챙길 것(checklist 줄 그대로) → 다가오는 일(ahead) → firstStep을 먼저 하라고 권하는 한 줄.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
