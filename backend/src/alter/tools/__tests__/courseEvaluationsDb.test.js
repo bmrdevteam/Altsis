@@ -107,9 +107,13 @@ describe("get_course_evaluations 범위", () => {
     const korA = result.courses.find((row) => row.classTitle === "국어 A");
     expect(korA.enrolled).toBe(2);
     expect(korA.items).toEqual([
-      { label: "성취도", filled: 1 },
-      { label: "자기평가", by: "학생", filled: 1 },
+      { label: "성취도", filled: 1, left: 1 },
+      { label: "자기평가", by: "학생", filled: 1, left: 1 },
     ]);
+    // 남은 수는 서버가 센다(국어 B는 다학생 자기평가 1칸이 남음).
+    expect(result.summary).toBe(
+      "멘토 수업 2개. 남은 입력: 교사 몫 1칸, 학생 몫 2칸(항목마다 left). 수업을 하나 고르면 학생별로 봅니다."
+    );
     for (const hidden of ["가학생", "수학 B", "과학 C", "다른학교", "비공개메모", "열심히"]) {
       expect(text).not.toContain(hidden);
     }
