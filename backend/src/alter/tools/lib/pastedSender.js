@@ -35,23 +35,31 @@ export const pastedSenderLine = (name, states = []) => {
   return `붙여 넣은 글을 보낸 ${name} 학생이 듣는 선생님 수업의 평가 상태(코드로 찾음): ${states.join(" / ")}. 학생의 부탁(제출·기한 등)에 무엇을 권할지는 이 상태를 근거로 말하세요.`;
 };
 
-/** @returns {Promise<string>} */
+/** 생각 과정에 보일 짧은 한 줄. 사용자가 무엇을 확인했는지 보고, 턴 앞 사실이 실제로 붙었는지도 알 수 있게. */
+export const pastedSenderStep = (name, states = []) =>
+  name ? `학생 평가 상태 · ${name}: ${states.length ? states.join(" / ") : "내 수업 명단에 없음"}` : "";
+
+/**
+ * @returns {Promise<{ note: string, step: string }>}
+ */
 export const loadPastedSenderNote = async (ctx, message) => {
+  const none = { note: "", step: "" };
   const name = pastedSenderName(message);
   const schoolId = ctx?.school?._id;
   const seasonId = String(ctx?.seasonId || ctx?.season?._id || "");
-  if (!name || !ctx?.academyId || !schoolId || !seasonId || !ctx?.user?._id) return "";
+  if (!name || !ctx?.academyId || !schoolId || !seasonId || !ctx?.user?._id) return none;
   // 연결 없는 학원(테스트·평가)에서는 DB를 부르지 않는다. 시험은 ctx.loadCourseEvaluations로 넣는다.
-  if (!ctx.loadCourseEvaluations && !conn[ctx.academyId]) return "";
+  if (!ctx.loadCourseEvaluations && !conn[ctx.academyId]) return none;
   try {
     const load = ctx.loadCourseEvaluations || loadCourseEvaluations;
     const base = { academyId: ctx.academyId, schoolId, seasonId, userId: ctx.user._id };
     const [all, found] = await Promise.all([load(base), load({ ...base, student: name })]);
     // 내가 맡은 수업이 없으면(교사가 아님) 아무 말도 하지 않는다.
-    if (!all?.courses?.length) return "";
-    return pastedSenderLine(name, studentEvaluationState(name, found, notStartedLabels(all.courses)));
+    if (!all?.courses?.length) return none;
+    const states = studentEvaluationState(name, found, notStartedLabels(all.courses));
+    return { note: pastedSenderLine(name, states), step: pastedSenderStep(name, states) };
   } catch (err) {
     logger.error(`alter pasted sender: ${err.message}`);
-    return "";
+    return none;
   }
 };
