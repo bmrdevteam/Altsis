@@ -73,6 +73,13 @@ describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2
     expect(result.summary).toContain("목 3교시: 내 수업 없음, 나는 비어 있습니다. 이 시간의 「1학년 국어」는 선생님01 수업이고 내 시간과 겹치지 않습니다. 그날 내 수업: 1교시.");
   });
 
+  test("요청한 선생님 본인 수업 칸은 교체를 막는 이유가 아니라고 적는다(2026-12-12 하루 평가 8번)", () => {
+    const named = myCoursesResult(courses, { userMessage: "선생님01 선생님이 화요일 5교시랑 목요일 3교시 바꿔 달래" });
+    expect(named.summary).toContain("선생님01 수업이고 내 시간과 겹치지 않습니다. 요청한 선생님 본인의 수업 칸이라, 서로 바꾸는 일에서 원래 오가는 자리일 뿐 교체를 막는 이유가 아닙니다.");
+    const other = myCoursesResult(courses, { userMessage: "선생님02 선생님이 화요일 5교시랑 목요일 3교시 바꿔 달래" });
+    expect(other.summary).not.toContain("요청한 선생님 본인의 수업 칸");
+  });
+
   test("교시가 없는 요청엔 붙이지 않는다", () => {
     expect(myCoursesResult(courses, { userMessage: "내 수업 알려 줘" }).summary).not.toContain("요청에 나온 교시");
   });
@@ -80,7 +87,7 @@ describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2
   test("연강을 통째로 옮길 이어진 빈 칸을 다른 요청 요일에서 찾는다(2026-12-12 하루 평가 8번: 대안이 막연함)", () => {
     const result = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?" });
     expect(result.summary).toContain(
-      "「창의융합 프로젝트」 화 5·6교시를 통째로 옮긴다면 목요일에 내가 비어 있는 이어진 2교시: 2·3교시, 3·4교시, 4·5교시(상대 선생님과 학생 시간은 확인 필요)."
+      "「창의융합 프로젝트」 화 5·6교시를 통째로 옮긴다면 목요일에 내가 비어 있는 이어진 2교시: 2·3교시, 3·4교시, 4·5교시(요청한 선생님과 학생 시간은 코드가 모름)."
     );
     expect(blockMoveFacts([{ day: "목", period: 3 }], courses.filter((c) => c.teaches))).toEqual([]);
     const exam = new Map([["목", "12월 17일(목) 2학기 기말고사(12월 16일~12월 18일)"]]);
@@ -99,7 +106,7 @@ describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2
       { day: "금", label: "12월 18일(금)", events: "2학기 기말고사(12월 16일~12월 18일)" },
     ];
     const summary = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?", dayEvents: exam, weekDays }).summary;
-    expect(summary).toMatch(/같은 주에서 학교 일정이 없는 날에 내가 비어 있는 이어진 2교시: 12월 14일\(월\) [0-9·, 교시]+\(상대/);
+    expect(summary).toMatch(/같은 주에서 학교 일정이 없는 날에 내가 비어 있는 이어진 2교시: 12월 14일\(월\) [0-9·, 교시]+\(요청한/);
     expect(summary).not.toMatch(/같은 주에서[^.]*12월 1[5-8]일/);
     // 행사가 없으면 붙이지 않는다.
     expect(myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?", weekDays }).summary).not.toContain("같은 주에서");
