@@ -17,6 +17,19 @@ export const truncateSummary = (text, max = SUMMARY_MAX) => {
   return `${value.slice(0, max - 1)}…`;
 };
 
+/**
+ * 사람이 읽는 미리보기용 자르기. 낱말 가운데서 끊지 않고, 끊었으면 "…"를 붙인다.
+ * 앞쪽 절반 안에 띄어쓰기가 없으면(긴 한 낱말) 글자 수로 자른다.
+ */
+export const clipWords = (text, max) => {
+  const value = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  const head = space >= max / 2 ? cut.slice(0, space) : cut.slice(0, max - 1);
+  return `${head.replace(/[\s,.;:·]+$/u, "")}…`;
+};
+
 const MARKDOWN_LINK_RE = /!?\[([^\]]*)\]\(([^)\s]+)\)/g;
 const BARE_URL_RE = /(?<!\()https?:\/\/[^\s<>"'\\\])]+/gi;
 const BULLET_RE = /^(\s*)(?:[-*•]|\d+[.)])\s+(.*)$/;

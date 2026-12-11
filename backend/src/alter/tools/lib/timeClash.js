@@ -11,6 +11,7 @@ import { listPersonalCalendarEvents } from "./personalCalendar.js";
 import { listSchoolCalendarEvents } from "./schoolCalendar.js";
 import { seoulDateTime, seoulParts, seoulStamp } from "./wallTime.js";
 import { eventPhrase } from "./dateEvents.js";
+import { quoteWith } from "../../core/particle.js";
 
 const SHOWN = 3;
 export const NO_CLASH = " 이 시간에 겹치는 다른 일정은 없습니다.";
@@ -64,7 +65,7 @@ export const similarLine = (events = [], title = "") => {
     return other.length >= 2 && (other.includes(mine) || mine.includes(other));
   });
   if (!like) return "";
-  return ` 이 가운데 「${String(like.title).slice(0, 40)}」는 이름이 비슷해 같은 일정일 수 있습니다. 같은 일정이면 새로 넣지 말고 그 일정의 시각을 고치면 됩니다.`;
+  return ` 이 가운데 ${quoteWith(String(like.title).slice(0, 40), "은/는")} 이름이 비슷해 같은 일정일 수 있습니다. 같은 일정이면 새로 넣지 말고 그 일정의 시각을 고치면 됩니다.`;
 };
 
 const dayOf = (e) => ({

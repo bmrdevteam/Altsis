@@ -5,6 +5,8 @@
  * 보내는 일은 하지 않는다. 초안을 써 줄지 묻게만 한다.
  */
 
+import { quoteWith } from "../../core/particle.js";
+
 const WITH_OTHERS = /상담|면담|면접|미팅|약속|방문|만남|모임|진료|예약|(학부모|어머님|아버님|선생님|님)\s*\)?/;
 
 export const isSharedAppointment = (title = "") => WITH_OTHERS.test(String(title || ""));
@@ -52,5 +54,5 @@ export const notifyFollowUp = (title, kind = "move") => {
   if (!isSharedAppointment(title)) return "";
   const what = kind === "cancel" ? "취소된다는 것을" : "바뀐 시간을";
   const who = counterpartOf(title);
-  return `「${String(title).slice(0, 60)}」은 ${withJosa(who)} 잡은 약속입니다. 답 끝에 ${toWhom(who)} ${what} 알릴 짧은 문자 초안을 써 드릴지 한 줄로 물으세요("상대"라고 부르지 말고 이 호칭을 쓰세요). 직접 보내지 않습니다.`;
+  return `${quoteWith(String(title).slice(0, 60), "은/는")} ${withJosa(who)} 잡은 약속입니다. 답 끝에 ${toWhom(who)} ${what} 알릴 짧은 문자 초안을 써 드릴지 한 줄로 물으세요("상대"라고 부르지 말고 이 호칭을 쓰세요). 직접 보내지 않습니다.`;
 };
