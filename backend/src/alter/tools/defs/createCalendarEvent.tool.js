@@ -10,6 +10,7 @@ import { defineTool } from "../defineTool.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { clashNote } from "../lib/timeClash.js";
 import { schoolTimeFill } from "../lib/afterSchool.js";
+import { lengthWords, saidEndTime } from "../../core/endWords.js";
 import { logger } from "../../../log/logger.js";
 import { allDayDate, allDayLabel, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
 
@@ -45,6 +46,18 @@ const plan = ({ title, date, startTime, endTime, memo }) => {
     description: memo || "",
     label: `${seoulLabel(start)} ~ ${endTime || seoulLabel(end).slice(-5)}`,
   };
+};
+
+/**
+ * 사용자가 끝 시각을 말하지 않았는데 카드에 끝 시각이 잡혔으면 모델에게 알리는 한 줄(카드에는 싣지 않는다).
+ * 2026-12-12 재측정: 이 사실을 답 뒤에 코드가 덧붙여 "다르면 알려 주세요"가 두 번 나왔다. 답을 쓰는 모델이
+ * 처음부터 알고 함께 말하게 한다. 학교 시간표 양식에서 끝 시각을 가져왔으면 그것은 출처가 있는 값이라 뺀다.
+ */
+const guessedEnd = (ctx, next, after) => {
+  if (next.isAllDay || after?.endTime || saidEndTime(ctx?.userMessage)) return "";
+  const minutes = Math.round((next.end.getTime() - next.start.getTime()) / 60000);
+  if (minutes <= 0) return "";
+  return `「${next.title}」 끝 시각은 사용자가 말하지 않아 ${lengthWords(minutes)}(${next.label.slice(-5)}까지)으로 잡았습니다. 답에서 이 길이를 말하고, 다르면 끝 시각을 알려 달라고 하세요.`;
 };
 
 const sameTitle = (a, b) => String(a || "").replace(/\s+/g, " ").trim() === String(b || "").replace(/\s+/g, " ").trim();
@@ -114,7 +127,9 @@ const createCalendarEvent = defineTool({
     // 같은 일정을 또 넣는 경우는 중복 문장이 이미 말하므로 겹침은 적지 않는다.
     const clash = duplicate ? "" : await clashNote(ctx, { start: next.start, end: next.end, isAllDay: next.isAllDay, title: next.title });
     const summary = `개인 일정 「${next.title}」 (${next.label})을 추가합니다.${after ? after.card : ""}${memoNote(data.memo)}${duplicate}${clash}`;
-    return after ? { summary, input: data, followUp: after.summary } : { summary };
+    const notes = [after?.summary, guessedEnd(ctx, next, after)].filter(Boolean).join(" ");
+    if (after) return { summary, input: data, ...(notes ? { followUp: notes } : {}) };
+    return notes ? { summary, followUp: notes } : { summary };
   },
   async commit(ctx, data) {
     const next = plan(data);

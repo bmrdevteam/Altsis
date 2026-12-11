@@ -20,6 +20,7 @@ import {
 import { anchorEnglishRelativeDates } from "../core/enDates.js";
 import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
+import { END_WORDS, lengthWords } from "../core/endWords.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 import { chatMarkdown, fixCjkEmphasis } from "../core/answerFormat.js";
 
@@ -147,8 +148,6 @@ export const weekendNote = ({ message = "", answer = "", draft = null, confirmat
   return `주말에 잡힌 날짜가 있어요: ${labels.slice(0, 4).join(", ")}. 의도한 날짜인지 확인해 주세요.`;
 };
 
-// 사용자 말에 끝 시각이나 길이가 있는가: "4시까지", "3~4시", "3시부터 5시", "2시간", "30분 동안", "끝".
-const END_WORDS = /까지|부터|~|～|\d\s*[-–]\s*\d|끝|종료|동안|\d+\s*시간(?!\s*(?:전|후|뒤))|\d+\s*분(?!\s*(?:전|후|뒤))|until|till|\bto\s+\d|for\s+\d+\s*(?:hour|min)/i;
 // 일정 추가 카드의 "15:00 ~ 16:00".
 const EVENT_RANGE = /일정.*?(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2}).*추가/;
 
@@ -166,7 +165,7 @@ export const assumedEndNote = ({ message = "", answer = "", confirmation = null 
   const [h2, m2] = range[2].split(":").map(Number);
   const minutes = h2 * 60 + m2 - (h1 * 60 + m1);
   if (minutes <= 0) return "";
-  const length = minutes % 60 === 0 ? `${minutes / 60}시간` : `${minutes}분`;
+  const length = lengthWords(minutes);
   return `끝 시각은 말씀하지 않으셔서 ${length}(${range[2]}까지)으로 잡았어요. 다르면 끝 시각을 알려 주세요.`;
 };
 
