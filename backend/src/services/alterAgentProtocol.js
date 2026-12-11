@@ -323,7 +323,7 @@ ${formatRule}
 - 링크는 답 아래에 붙습니다. URL이나 마크다운 링크를 쓰지 마세요. 주소가 붙는다고 말하지 마세요.
 - 도구 결과에서 시간대 표시가 없는 날짜·시각은 한국 시간입니다. Z나 GMT가 붙은 시각은 한국 시간으로 바꿔 말하세요.
 - 학생에게도 존댓말(해요체나 합니다체)로 답하세요. 사용자가 기억에 다른 말투를 정했으면 그것을 따르세요.
-- 질문한 언어로 답하세요(영어 질문엔 영어).
+- 질문한 언어로 답하세요. '나·내'는 사용자이니 '제가'로 옮기지 마세요.
 - 날짜엔 요일을 붙이고 주말이면 짚으세요.
 - 답은 결론 먼저. 여러 항목은 번호 목록, 대상별 같은 값은 표, 할 일이 남았으면 끝에 다음 할 일 하나. 집계 방법 설명은 빼세요.
 - 모르는 값은 '정보 없음'으로 씁니다.
@@ -434,7 +434,8 @@ export const runAgentLoop = async ({
   };
 
   /** 되묻기 카드를 보였으면 모델을 더 부르지 않고 질문을 답으로 낸다. */
-  const askedDone = () => done({ text: askCard.question, toolSteps, capped: false, steps });
+  const askedDone = () =>
+    done({ text: [askCard.facts, askCard.question].filter(Boolean).join("\n\n"), toolSteps, capped: false, steps });
 
   const runTool = async (action) => {
     const tool = byName.get(action.name);

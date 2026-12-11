@@ -144,9 +144,11 @@ export const normalizeAskCard = (ask) => {
     .filter((item) => item.label)
     .slice(0, 6);
   if (!question || options.length < 2) return null;
+  const facts = text(ask.facts, 200);
   return {
     id: text(ask.id, 32),
     question,
+    ...(facts ? { facts } : {}),
     options,
     multiple: ask.multiple === true,
     allowText: ask.allowText !== false,
