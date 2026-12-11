@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { activityBody, activityCardSummary, activitySpecShape, specIssue } from "../lib/activitySpec.js";
@@ -58,7 +59,7 @@ const createActivity = defineTool({
     "보드에 활동·퀴즈·설문·신청을 새로 만들어 달라면 create_activity로 문항까지 모두 채워 만드세요.",
   ],
   // 보드·활동 이야기이거나 보드 화면일 때만 싣는다(문항 스키마가 커서 매 턴 실으면 다른 일에 쓸 자리가 준다).
-  include: (deps = {}) => deps.boardWork !== false,
+  include: (deps = {}) => wantsBoardWork(deps, "form"),
   async propose(ctx, data) {
     const issue = specIssue(data);
     if (issue) return { error: "INVALID_INPUT", summary: issue, redo: true };
