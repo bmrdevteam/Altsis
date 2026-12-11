@@ -6,7 +6,7 @@
 
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
-import { allowListedTool, guardToolExecute } from "../policy/skillGate.js";
+import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
@@ -79,7 +79,7 @@ const depsForMode = (mode, ctx = {}) => {
     webSearchRequested: ctx.academy?.webSearchEnabled === true,
     imageGenEnabled,
     imageGenRequested: imageFlag,
-    alterDmEnabled: ctx.academy?.alterDmEnabled === true,
+    alterDmEnabled: directMessageUsable(ctx.academy, ctx.school),
     alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
     alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
