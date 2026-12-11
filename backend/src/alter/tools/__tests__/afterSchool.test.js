@@ -1,4 +1,4 @@
-import { afterSchoolRedo, lastClassOn, lastPeriodInForm, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
+import { afterSchoolRedo, lastClassOn, dayShapeFromForm, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
 import createCalendarEvent from "../defs/createCalendarEvent.tool.js";
 import { dayEventsLine, clashNote } from "../lib/timeClash.js";
 
@@ -22,18 +22,48 @@ describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수�
     expect(lastClassOn(courses, "금")).toBeNull();
   });
 
-  test("시간표 양식의 교시 칸이 더 늦게 끝나면 그쪽을 일과 끝으로 본다(개설 수업이 적은 학교)", async () => {
-    const form = [
-      { type: "table", data: { rows: [[{ type: "timeRange", timeRangeStart: "08:50", timeRangeEnd: "09:35", timeRangeDisplayText: "1교시" }],
-        [{ type: "timeRange", timeRangeStart: "15:40", timeRangeEnd: "16:25", timeRangeDisplayText: "7교시" }],
-        [{ type: "timeRange", timeRangeStart: "16:40", timeRangeEnd: "18:00", timeRangeDisplayText: "방과후" }]] } },
-    ];
-    expect(lastPeriodInForm(form)).toEqual({ title: "7교시", end: "16:25" });
+  const row = (start, end, label, extra = {}) => [
+    { id: `t${start}`, type: "timeRange", timeRangeStart: start, timeRangeEnd: end },
+    ...(label === null ? [] : [{ id: `l${start}`, type: "paragraph", data: { text: label }, ...extra }]),
+    { id: `m${start}`, type: "paragraph", data: { text: "" } },
+  ];
+  // 2026-12-12 햇살중 시간표 양식: 기상부터 종례·청소(21:20)까지, '구분' 칸이 시각 옆에 있고 1/2교시는 두 줄을 합친다.
+  const boarding = [
+    {
+      type: "table",
+      data: {
+        table: [
+          row("06:30", "07:00", "기상시간"),
+          row("09:05", "09:50", "1/2교시", { rowSpan: 2 }),
+          row("09:50", "10:35", null),
+          row("15:40", "16:25", "8교시"),
+          row("16:30", "17:15", "방과후 1교시"),
+          row("17:20", "18:05", "방과후 2교시"),
+          row("19:00", "20:00", "저녁활동 1교시"),
+          row("21:00", "21:20", "종례/청소시간"),
+        ],
+      },
+    },
+  ];
+  const plain = [{ type: "table", data: { table: [row("09:00", "09:45", "1교시"), row("14:50", "15:35", "7교시"), row("15:40", "16:30", "청소")] } }];
+
+  test("시간표 양식에서 방과 후 시작과 정규 교시 끝을 읽는다(종례·저녁활동은 일과 끝이 아니다)", () => {
+    expect(dayShapeFromForm(boarding)).toEqual({ afterStart: "16:30", afterLabel: "방과후 1교시", regularEnd: "16:25", regularLabel: "8교시" });
+    expect(dayShapeFromForm(plain)).toEqual({ afterStart: "", afterLabel: "", regularEnd: "15:35", regularLabel: "7교시" });
+    expect(dayShapeFromForm([])).toBeNull();
+  });
+
+  test("양식에 방과후 행이 있으면 그 시작을, 없으면 마지막 정규 교시 뒤를 권한다", async () => {
     const thin = [{ classTitle: "1학년 과학", time: [{ label: "수4", day: "수", start: "10:50", end: "11:30" }] }];
-    const ctx = { userMessage: "다음 주 수요일 방과 후에 보충수업 넣어 줘", deps: { loadSeasonCourses: async () => thin, loadTimetableForm: async () => form } };
-    const redo = await afterSchoolRedo(ctx, { date: "2026-12-16" });
-    expect(redo.summary).toContain("수업은 7교시, 16:25에 모두 끝납니다");
-    expect(redo.summary).toContain("예: 16:40");
+    const ask = (form) => afterSchoolRedo({ userMessage: "다음 주 수요일 방과 후에 보충수업 넣어 줘", deps: { loadSeasonCourses: async () => thin, loadTimetableForm: async () => form } }, { date: "2026-12-16" });
+    const fromRow = await ask(boarding);
+    expect(fromRow.summary).toContain("방과 후는 방과후 1교시 16:30부터");
+    expect(fromRow.summary).toContain("startTime은 16:30,");
+    const fromPeriod = await ask(plain);
+    expect(fromPeriod.summary).toContain("수업은 7교시, 15:35에 모두 끝납니다");
+    expect(fromPeriod.summary).toContain("예: 15:50");
+    const fromCourses = await ask([]);
+    expect(fromCourses.summary).toContain("11:30에 모두 끝납니다");
   });
 
   test("수업이 있으면 시각을 넣어 다시 부르게, 없으면 사용자에게 묻게 한다", async () => {
