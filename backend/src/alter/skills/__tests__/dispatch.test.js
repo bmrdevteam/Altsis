@@ -5,9 +5,12 @@ import {
   dispatchTurn,
   redeemDispatch,
   registerConfirmationPort,
+  missingContext,
+  registerDispatchContext,
   registerDispatchExecutor,
   resetDispatchState,
 } from "../dispatch.js";
+import { getCapability } from "../catalog.js";
 import { registerAuditPort } from "../auditPort.js";
 import { issueCard } from "../confirmationStore.js";
 import { dispatchSkillForMessage, matchDispatchIntent } from "../intent.js";
@@ -319,5 +322,84 @@ describe("질문·불만은 규칙으로 스킬을 고르지 않는다 (2026-12-
   test("활동을 만들어 달라는 요청은 활동 초안으로 간다", () => {
     expect(matchDispatchIntent("나의 보드 활동에 게임 활동을 만들어주세요")).toBe("activity-draft");
     expect(matchDispatchIntent("활동 미제출 학생 알려줘")).toBeNull();
+  });
+});
+
+/**
+ * 2026-12-11 하루 평가 10번: "2학년 과학 세부 능력 및 특기 사항 비어 있는 학생 초안 만들어 줘"를 규칙이 바로 평가 초안으로
+ * 넘겼는데, 수업 문맥은 use_skill 안에서만 채워 실행기가 수업 id 없이 불렸다. 화면에는 "입력값을 확인해 주세요."만 떴다.
+ * 문맥 찾기를 dispatch 한 곳으로 옮기고, 필수 문맥이 없으면 실행기를 부르지 않는다.
+ */
+describe("dispatch 문맥 단계", () => {
+  beforeEach(() => resetDispatchState());
+  const gate = { actor: teacher, flags: {}, chip: null };
+  const ctx = { user: { _id: "teacher-1", auth: "member" }, academyId: "eval", userMessage: "2학년 과학 세특 초안 만들어 줘" };
+
+  test("규칙으로 넘긴 평가 초안도 문맥 단계가 수업을 채운 뒤 실행한다", async () => {
+    let seen = null;
+    registerDispatchExecutor("evaluation-draft", async ({ context }) => {
+      seen = context;
+      return { text: "3명 초안을 만들었습니다.", draft: { kind: "evaluation", csv: "x" } };
+    });
+    registerDispatchContext("evaluation-draft", async ({ ctx: given, request }) => ({
+      ctx: { ...given, pageContext: { syllabusId: "s1", classTitle: "2학년 과학", request } },
+      note: " 「2학년 과학」 평가 표에는 아직 넣지 않았습니다.",
+    }));
+    const result = await dispatchTurn({ skillId: "evaluation-draft", request: ctx.userMessage, skillGate: gate, ctx });
+    expect(seen.syllabusId).toBe("s1");
+    expect(result.executed).toBe(true);
+    expect(result.text).toBe("3명 초안을 만들었습니다. 「2학년 과학」 평가 표에는 아직 넣지 않았습니다.");
+  });
+
+  test("문맥 단계가 멈추면 실행기를 부르지 않고 그 말을 돌려준다", async () => {
+    let ran = 0;
+    registerDispatchExecutor("evaluation-draft", async () => {
+      ran += 1;
+      return { text: "x" };
+    });
+    registerDispatchContext("evaluation-draft", async () => ({ stop: "이름이 맞는 수업이 여럿입니다." }));
+    const result = await dispatchTurn({ skillId: "evaluation-draft", request: "과학 세특 초안", skillGate: gate, ctx });
+    expect(ran).toBe(0);
+    expect(result.reasonCode).toBe("NEED_CONTEXT");
+    expect(result.text).toContain("여럿");
+  });
+
+  test("필수 문맥이 없으면 실행기 대신 할 수 있는 화면을 알려 준다", async () => {
+    let ran = 0;
+    registerDispatchExecutor("archive-draft", async () => {
+      ran += 1;
+      return { text: "x" };
+    });
+    const result = await dispatchTurn({ skillId: "archive-draft", request: "기록 초안 써 줘", skillGate: gate, ctx });
+    expect(ran).toBe(0);
+    expect(result.reasonCode).toBe("NEED_CONTEXT");
+    expect(result.text).toContain("학생 기록 화면");
+    expect(missingContext(getCapability("archive-draft"), { label: "진로" })).toBe("");
+    expect(missingContext(getCapability("form-draft"), {})).toBe("");
+  });
+
+  test("실행기의 요청 오류(4xx)는 턴을 끝내지 않고 한국어 이유로 돌려준다", async () => {
+    registerDispatchExecutor("evaluation-draft", async () => {
+      const err = new Error("초안을 작성할 평가 항목이 없습니다.");
+      err.status = 400;
+      throw err;
+    });
+    const page = { ...ctx, pageContext: { pageType: "evaluation", syllabusId: "s1", csv: "x" } };
+    const result = await dispatchTurn({ skillId: "evaluation-draft", request: "세특 초안", skillGate: gate, ctx: page });
+    expect(result.executed).toBe(false);
+    expect(result.reasonCode).toBe("SKILL_REFUSED");
+    expect(result.text).toContain("평가 항목이 없습니다");
+  });
+
+  test("모델·서버 오류(5xx)는 그대로 올린다", async () => {
+    registerDispatchExecutor("evaluation-draft", async () => {
+      const err = new Error("AI_TIMEOUT");
+      err.status = 504;
+      throw err;
+    });
+    const page = { ...ctx, pageContext: { pageType: "evaluation", syllabusId: "s1", csv: "x" } };
+    await expect(
+      dispatchTurn({ skillId: "evaluation-draft", request: "세특 초안", skillGate: gate, ctx: page })
+    ).rejects.toThrow("AI_TIMEOUT");
   });
 });

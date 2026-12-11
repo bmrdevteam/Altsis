@@ -1,7 +1,12 @@
 /**
  * 평가 화면 밖에서 수업 평가 초안의 수업·항목 고르기(2026-12-11 하루 평가: 세특 초안이 화면 없다며 거절됨).
  */
-import { matchCourse, pickTargetLabels, wantsRewrite } from "../lib/evaluationDraftTarget.js";
+import {
+  matchCourse,
+  pickTargetLabels,
+  resolveEvaluationDraftContext,
+  wantsRewrite,
+} from "../lib/evaluationDraftTarget.js";
 import { isCourseEvaluationDraft } from "../../skills/intent.js";
 
 const courses = [
@@ -54,5 +59,60 @@ describe("수업 평가 초안 요청", () => {
     expect(isCourseEvaluationDraft("멘토평가 써 줘")).toBe(true);
     expect(isCourseEvaluationDraft("홍길동 채점 초안")).toBe(false);
     expect(isCourseEvaluationDraft("세특 몇 명 비었어?")).toBe(false);
+  });
+});
+
+describe("평가 초안 문맥 단계", () => {
+  const base = {
+    academyId: "eval",
+    seasonId: "season-1",
+    school: { _id: "school-1" },
+    user: { _id: "teacher-1" },
+    userMessage: "2학년 과학 세부 능력 및 특기 사항 비어 있는 학생 초안 만들어 줘",
+  };
+
+  test("평가 탭이 열려 있으면 화면 문맥을 그대로 쓴다", async () => {
+    let called = 0;
+    const out = await resolveEvaluationDraftContext(
+      { ctx: { ...base, pageContext: { pageType: "evaluation", csv: "a" } }, request: "세특 초안" },
+      async () => {
+        called += 1;
+        return {};
+      }
+    );
+    expect(out).toBeNull();
+    expect(called).toBe(0);
+  });
+
+  test("사용자 말과 모델 요청을 합쳐 수업을 찾고, 수업 이름 힌트를 넘긴다", async () => {
+    let args = null;
+    const out = await resolveEvaluationDraftContext(
+      { ctx: base, request: "세특 초안", hints: { course: "2학년 과학" } },
+      async (given) => {
+        args = given;
+        return { pageContext: { pageType: "evaluation", syllabusId: "s1", classTitle: "2학년 과학", csv: "x" } };
+      }
+    );
+    expect(args.text).toBe(`${base.userMessage} 세특 초안`);
+    expect(args.course).toBe("2학년 과학");
+    expect(args.seasonId).toBe("season-1");
+    expect(out.ctx.pageContext.syllabusId).toBe("s1");
+    expect(out.note).toContain("「2학년 과학」 평가 표");
+  });
+
+  test("규칙 분기처럼 요청이 사용자 말과 같으면 한 번만 넘긴다", async () => {
+    let text = "";
+    await resolveEvaluationDraftContext({ ctx: base, request: base.userMessage }, async (given) => {
+      text = given.text;
+      return { pageContext: { classTitle: "과학" } };
+    });
+    expect(text).toBe(base.userMessage);
+  });
+
+  test("수업을 못 찾으면 멈추고 그 이유를 돌려준다", async () => {
+    const out = await resolveEvaluationDraftContext({ ctx: base, request: "" }, async () => ({
+      summary: "이름이 맞는 수업이 여럿입니다: 과학 A, 과학 B. 어느 수업인지 물어보세요.",
+    }));
+    expect(out.stop).toContain("여럿");
   });
 });

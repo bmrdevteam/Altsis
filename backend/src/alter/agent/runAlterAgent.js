@@ -27,7 +27,7 @@ import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
-import { requestLanguage, withSender } from "../core/docContracts.js";
+import { docNote, requestLanguage, withSender } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
 import { notePastedInstruction } from "../core/pastedInstructions.js";
@@ -247,6 +247,7 @@ export const runAlterAgent = async ({
       languageNote(input.message),
       boundaryNote(input.message),
       adviceNote(input.message),
+      docNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
       input.guidelines || "",
