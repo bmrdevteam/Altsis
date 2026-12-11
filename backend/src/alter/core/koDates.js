@@ -368,3 +368,66 @@ export const mentionedDates = (text, now = new Date()) => {
 
 /** "12월 17일(목)" */
 export const koDateLabel = (t) => `${new Date(t).getUTCMonth() + 1}월 ${new Date(t).getUTCDate()}일(${koWeekday(t)})`;
+
+const WEEK_PHRASE = `(?:${WEEK_WORDS.map(([re]) => re.source).join("|")})\\s*[월화수목금토일]요일`;
+const DAY_PHRASE = Object.keys(DAY_WORDS).join("|");
+const PHRASE_DATE = new RegExp(`(?<![가-힣])(${WEEK_PHRASE}|${DAY_PHRASE})\\((\\d{1,2})월 (\\d{1,2})일[^)]*\\)`, "g");
+
+/**
+ * 요청 속 상대 날짜 말과 그 날짜: [{ phrase: "다음 주 월요일", t }]. 모델이 셈하지 않고 쓰도록 턴 앞에 준다.
+ * 2026-12-12 하루 평가 7번: 토요일에 "다음 주 월요일"을 받고 모델이 12월 21일로 셈했다(달력 줄의 '그다음 월요일'을 읽음).
+ */
+export const relativeDatePhrases = (text, now = new Date()) => {
+  const today = kstToday(now);
+  const anchored = anchorRelativeDates(String(text || ""), { now, dayWords: true }).text;
+  const out = [];
+  const seen = new Set();
+  for (const m of anchored.matchAll(PHRASE_DATE)) {
+    const phrase = m[1].replace(/\s+/g, " ");
+    // 오늘·내일·모레는 달력 줄에 이미 있다. 주+요일 말만 준다.
+    if (!/요일$/.test(phrase) || seen.has(phrase)) continue;
+    const t = resolveDate({ year: 0, month: Number(m[2]), day: Number(m[3]) }, today);
+    if (t == null) continue;
+    seen.add(phrase);
+    out.push({ phrase, t });
+  }
+  return out.slice(0, 4);
+};
+
+/** 턴 앞 한 줄. 상대 날짜 말이 없으면 "". */
+export const relativeDatesNote = (text, now = new Date()) => {
+  const found = relativeDatePhrases(text, now);
+  if (!found.length) return "";
+  return `요청 속 날짜 말은 이미 계산했습니다(오늘 기준): ${found
+    .map(({ phrase, t }) => `"${phrase}" = ${koDateLabel(t)}`)
+    .join(", ")}. 답과 초안에서 이 날짜를 그대로 쓰고 다시 셈하지 마세요.`;
+};
+
+const MISMATCH = new RegExp(
+  `(?<![가-힣])(${WEEK_PHRASE})(\\s*\\(\\s*\\d{1,2}월\\s*\\d{1,2}일[^)]*\\))?(\\s*(?:인|이면|은)\\s*|\\s+)(\\d{1,2})월\\s*(\\d{1,2})일(\\s*\\(\\s*[일월화수목금토]\\s*\\))?`,
+  "g"
+);
+
+/**
+ * "다음 주 월요일인 12월 21일(월)"처럼 상대 날짜 말 바로 뒤에 붙여 쓴 날짜가 그 말과 다르면 그 날짜를 고친다.
+ * 같은 날을 두 말로 적은 자리라 어느 쪽이 맞는지 코드가 안다(읽는 날 기준의 상대 말). 다른 날을 따로 적은 문장
+ * ("다음 주 월요일까지, 12월 21일에는")은 붙여 쓴 꼴이 아니라 건드리지 않는다.
+ * @returns {{ text: string, fixed: number }}
+ */
+export const fixRelativeDateMismatch = (text, now = new Date()) => {
+  const today = kstToday(now);
+  const monday = mondayOf(today);
+  let fixed = 0;
+  const out = String(text || "").replace(MISMATCH, (match, phrase, paren = "", joint, month, day, dayParen = "") => {
+    const word = WEEK_WORDS.find(([re]) => new RegExp(`^(?:${re.source})`).test(phrase.trim()));
+    const weekday = phrase.trim().slice(-3, -2);
+    if (!word || WEEKDAY_INDEX[weekday] == null) return match;
+    const t = monday + (word[1] * 7 + WEEKDAY_INDEX[weekday]) * DAY_MS;
+    const want = new Date(t);
+    if (want.getUTCMonth() + 1 === Number(month) && want.getUTCDate() === Number(day)) return match;
+    fixed += 1;
+    // 괄호로 붙은 날짜는 뒤에 고친 날짜가 오므로 뺀다.
+    return `${phrase}${joint}${koDay(t)}${dayParen ? `(${koWeekday(t)})` : ""}`;
+  });
+  return { text: out, fixed };
+};
