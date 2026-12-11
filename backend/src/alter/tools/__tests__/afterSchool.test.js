@@ -5,6 +5,7 @@ import { dayEventsLine, clashNote } from "../lib/timeClash.js";
 const courses = [
   { classTitle: "2학년 과학", time: [{ label: "수5", day: "수", start: "13:40", end: "14:25" }, { label: "월2", day: "월", start: "09:55", end: "10:40" }] },
   { classTitle: "창의융합 프로젝트", time: [{ label: "수7", day: "수", start: "15:30", end: "16:15" }] },
+  { classTitle: "방과후 코딩반", time: [{ label: "수9", day: "수", start: "17:00", end: "18:00" }] },
 ];
 
 describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수업이 종일 + 메모 '방과 후'로 잡힘)", () => {
@@ -15,17 +16,17 @@ describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수�
     expect(saysAfterSchool("다음 주 수요일 보충수업")).toBe(false);
   });
 
-  test("그 요일 내 마지막 수업 끝 시각을 찾는다", () => {
+  test("그 요일 학교 마지막 수업 끝 시각을 찾는다(방과 후 수업은 뺀다)", () => {
     expect(weekdayOf("2026-12-16")).toBe("수");
     expect(lastClassOn(courses, "수")).toEqual({ title: "창의융합 프로젝트", period: 7, end: "16:15" });
     expect(lastClassOn(courses, "금")).toBeNull();
   });
 
   test("수업이 있으면 시각을 넣어 다시 부르게, 없으면 사용자에게 묻게 한다", async () => {
-    const ctx = { userMessage: "다음 주 수요일 방과 후에 보충수업 넣어 줘", deps: { loadMyCourses: async () => courses } };
+    const ctx = { userMessage: "다음 주 수요일 방과 후에 보충수업 넣어 줘", deps: { loadSeasonCourses: async () => courses } };
     const redo = await afterSchoolRedo(ctx, { date: "2026-12-16" });
     expect(redo.redo).toBe(true);
-    expect(redo.summary).toContain("창의융합 프로젝트 7교시, 16:15에 끝납니다");
+    expect(redo.summary).toContain("수업은 7교시, 16:15에 모두 끝납니다");
     expect(redo.summary).toContain("예: 16:30");
     const none = await afterSchoolRedo(ctx, { date: "2026-12-18" });
     expect(none.redo).toBe(false);
@@ -37,7 +38,7 @@ describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수�
     const ctx = {
       mode: "chat",
       userMessage: "다음 주 수요일 방과 후에 2학년 과학 보충수업 하려고 해. 내 일정에 넣어 줘",
-      deps: { loadMyCourses: async () => courses },
+      deps: { loadSeasonCourses: async () => courses },
     };
     const out = await createCalendarEvent.handler(ctx, { title: "2학년 과학 보충수업", date: "2026-12-16", memo: "방과 후" });
     expect(out.error).toBe("NEEDS_TIME");
