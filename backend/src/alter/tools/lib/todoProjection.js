@@ -88,3 +88,28 @@ export const normalizeTodoScope = (value) => {
   if (scope === "course" || scope === "courses") return "course";
   return "all";
 };
+
+const timeOf = (value) => {
+  const t = value ? new Date(value).getTime() : NaN;
+  return Number.isFinite(t) ? t : null;
+};
+
+/** 보드 할 일 차례를 설명하는 한 줄. 모델이 이 차례를 그대로 쓰게 결과에 함께 준다. */
+export const BOARD_ORDER_NOTE = "보드 할 일은 마감이 가까운 것, 그다음 제출된 지 오래된 것 차례입니다.";
+
+/**
+ * 보드 할 일을 처리할 차례로 늘어놓는다: 마감이 있는 것은 마감 빠른 순, 그다음 제출된 지 오래된 순.
+ * 모델이 "제출 시각 기준"이라고 말하고는 더 오래 기다린 제출을 뒤에 두곤 했다(2026-12-11 6차 측정).
+ * 차례는 코드가 정하고 모델은 읽기만 한다. 같은 값이면 원래 차례를 지킨다.
+ */
+export const orderSchoolTodos = (items = []) =>
+  (items || [])
+    .map((item, index) => ({ item, index, due: timeOf(item?.closeAt), at: timeOf(item?.submittedAt) }))
+    .sort((a, b) => {
+      if ((a.due == null) !== (b.due == null)) return a.due == null ? 1 : -1;
+      if (a.due != null && a.due !== b.due) return a.due - b.due;
+      if ((a.at == null) !== (b.at == null)) return a.at == null ? 1 : -1;
+      if (a.at != null && a.at !== b.at) return a.at - b.at;
+      return a.index - b.index;
+    })
+    .map(({ item }) => item);

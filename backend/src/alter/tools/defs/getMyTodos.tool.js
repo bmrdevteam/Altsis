@@ -4,7 +4,9 @@ import { getCourseTodosForUser } from "../../../services/schoolCourseTodos.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import {
+  BOARD_ORDER_NOTE,
   normalizeTodoScope,
+  orderSchoolTodos,
   partitionCourseTodos,
   projectCourseTodo,
   projectSchoolTodo,
@@ -63,7 +65,7 @@ export default defineTool({
         loadSchoolTodos(academyId, school, user, seasonId || null),
         loadCourseTodos(academyId, school, user, seasonId || null),
       ]);
-      const boardItems = (schoolResult?.items || []).map(projectSchoolTodo);
+      const boardItems = orderSchoolTodos(schoolResult?.items || []).map(projectSchoolTodo);
       const courseSplit = partitionCourseTodos(courseResult?.items || []);
       const courseItems = courseSplit.todos.map(projectCourseTodo);
       // 범위는 순서만 정한다. 범위로 목록을 빼면 모델이 뺀 쪽을 '범위 밖'이라 답했다(2026-12-11 실측: 수업 점검에서
@@ -73,7 +75,7 @@ export default defineTool({
       const items = listed.slice(0, limit);
       const emptyCourses = courseSplit.count ? { count: courseSplit.count } : undefined;
       return {
-        summary: todoSummary(boardItems.length, courseItems.length),
+        summary: `${todoSummary(boardItems.length, courseItems.length)}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
         scope,
         boardCount: boardItems.length,
         courseCount: courseItems.length,
