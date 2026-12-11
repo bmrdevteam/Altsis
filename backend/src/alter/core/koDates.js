@@ -483,6 +483,17 @@ export const fixRelativeDateMismatch = (text, now = new Date()) => {
  * 모델이 날짜를 셈하지 않도록 코드가 정해 넘긴다.
  * @returns {string} "2026년 12월 14일(월)"
  */
+// 요청이 회의 날을 '오늘·어제'로 말한 경우("오늘 2학년 협의회 메모야"). 다른 상대 말은 회의 날이 아니라 안건의 날일 때가 많다.
+const MEETING_DAY = /(?<![가-힣])(오늘|어제|그저께|그제)(?:\s*(?:있었던|한|열린|진행한|가진))?\s*(?:[^\s/,.]{1,12}\s*){0,2}?(?:회의|협의회?|모임|간담회|메모|회의록)/;
+const MEETING_OFFSET = { 오늘: 0, 어제: -1, 그저께: -2, 그제: -2 };
+/** 요청이 말한 회의 날("2026년 12월 12일(토)"). 말하지 않았으면 "". */
+export const meetingDateLabel = (request, now = new Date()) => {
+  const m = String(request || "").match(MEETING_DAY);
+  if (!m) return "";
+  const t = kstToday(now) + MEETING_OFFSET[m[1]] * DAY_MS;
+  return `${new Date(t).getUTCFullYear()}년 ${koDateLabel(t)}`;
+};
+
 export const issueDateLabel = (now = new Date()) => {
   let t = kstToday(now);
   while ([0, 6].includes(new Date(t).getUTCDay())) t += DAY_MS;
