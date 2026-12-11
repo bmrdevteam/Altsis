@@ -184,13 +184,13 @@ export const createAlterConversation = async (req, res) => {
  */
 export const listAlterMessages = async (req, res) => {
   try {
-    const messages = await listAlterMessagesSvc({
+    const { messages, status } = await listAlterMessagesSvc({
       academyId: req.user.academyId,
       userId: req.user._id,
       conversationId: req.params.id,
       limit: req.query.limit,
     });
-    return res.status(200).send({ messages });
+    return res.status(200).send({ messages, status });
   } catch (err) {
     return sendAlterError(res, err);
   }
