@@ -223,6 +223,8 @@ export const runAlterAgent = async ({
   // 본인 기억. 호출자가 넘기면 그 값을 쓰고(평가·테스트), 아니면 로그인 사용자의 기억을 읽는다.
   const memory =
     typeof input.memory === "string" ? input.memory : await loadMemoryNote(ctx);
+  // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
+  const turnFacts = { studentData: false };
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
@@ -232,7 +234,7 @@ export const runAlterAgent = async ({
       skillGate,
       writeTurn: { issued: false },
       // 이번 턴에 학생 정보를 읽었는가(외부 도구가 본다).
-      turnFacts: { studentData: false },
+      turnFacts,
       // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
       userMessage: String(input.message || ""),
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
@@ -305,6 +307,7 @@ export const runAlterAgent = async ({
       facts: {
         today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
         schoolName,
+        classRecords: turnFacts.classRecords,
       },
     });
     result.draft = reviewed.draft;
