@@ -804,11 +804,11 @@ describe("course todo eval labels", () => {
     const schema = JSON.stringify(
       tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
     );
-    // create_activity(약 1600)·edit_activity(약 2500)의 문항 스키마, read_form_responses(약 510)와 안내 세 줄.
-    // 약 5950, 14140, 합 20090(2026-12-12). 보드 도구가 더 붙으면 여기서 잰다. 보통 턴 예산은 위 시험이 지킨다.
-    expect(native.length).toBeLessThan(6000);
-    expect(schema.length).toBeLessThan(14400);
-    expect(native.length + schema.length).toBeLessThan(20300);
+    // create_activity(약 1600)·edit_activity(약 2500)의 문항 스키마, read_form_responses(약 510), manage_board(약 1500)와 안내 네 줄.
+    // 약 6040, 15120, 합 21160(2026-12-12). 보드 턴에만 붙는 값이라 따로 잰다. 보드 도구가 더 붙으면 여기서 잰다. 보통 턴 예산은 위 시험이 지킨다.
+    expect(native.length).toBeLessThan(6100);
+    expect(schema.length).toBeLessThan(15400);
+    expect(native.length + schema.length).toBeLessThan(21400);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

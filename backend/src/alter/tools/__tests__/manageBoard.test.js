@@ -1,0 +1,105 @@
+import manageBoard from "../defs/manageBoard.tool.js";
+import { createAgentTools } from "../registry.js";
+
+const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
+const boardRow = (extra = {}) => ({
+  _id: "b".repeat(24),
+  name: "2학년 과학",
+  school: "s1",
+  contentViewMode: "table",
+  updatedAt: new Date("2026-12-12T01:00:00Z"),
+  members: { users: [{ user: "p1", userId: "kim01", userName: "김하늘" }] },
+  writers: { users: [] },
+  ...extra,
+});
+
+const people = {
+  김하늘: { user: "p1", userId: "kim01", userName: "김하늘", role: "student", grade: "2" },
+  이바다: { user: "p2", userId: "lee01", userName: "이바다", role: "student", grade: "2" },
+  lee01: { user: "p2", userId: "lee01", userName: "이바다", role: "student", grade: "2" },
+};
+
+const ok = (body) => async (req, res) => res.status(200).send(body(req));
+
+const ctx = (extra = {}) => ({
+  user,
+  academyId: "acad",
+  school: { _id: "s1" },
+  seasonId: "season1",
+  pageContext: {},
+  ...extra,
+  deps: {
+    loadManagedBoards: async () => [boardRow()],
+    findRecipient: async ({ query }) => (people[query] ? { match: people[query], candidates: [] } : { candidates: [] }),
+    isBoardNotificationEnabled: async () => false,
+    ...(extra.deps || {}),
+  },
+});
+
+describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
+  test("만들기 카드는 범위·보기·관리자를 적고, 사람은 만든 뒤에 넣게 한다", async () => {
+    const plan = await manageBoard.propose(ctx(), { action: "create", name: "3학년 국어", scope: "season" });
+    expect(plan.summary).toBe("「3학년 국어」를 새 보드로 만듭니다(이번 학기만, 보기 표). 나만 관리자이고 구성원은 아직 없습니다.");
+    const mixed = await manageBoard.propose(ctx(), { action: "create", name: "국어", people: ["김하늘"] });
+    expect(mixed.summary).toMatch(/만든 뒤에 사람을/);
+  });
+
+  test("이름 바꾸기는 지금 이름과 다를 때만, 기본 보드는 막는다", async () => {
+    const plan = await manageBoard.propose(ctx(), { action: "edit", board: "과학", name: "2학년 과학 탐구" });
+    expect(plan.summary).toBe("「2학년 과학」 보드의 이름을 「2학년 과학 탐구」로 바꿉니다.");
+    expect(plan.pin).toMatch(/^b+:\d+$/);
+    const same = await manageBoard.propose(ctx(), { action: "edit", board: "과학", name: "2학년 과학" });
+    expect(same.summary).toMatch(/바꿀 것이 없습니다/);
+    const fixed = await manageBoard.propose(ctx({ deps: { loadManagedBoards: async () => [boardRow({ isDefault: true })] } }), {
+      action: "edit",
+      name: "새 이름",
+    });
+    expect(fixed.summary).toMatch(/기본 보드는 이름을/);
+  });
+
+  test("구성원 넣기는 이미 있는 사람을 건너뛰고, 초대 알림이 가는지 카드에 적는다", async () => {
+    const plan = await manageBoard.propose(ctx({ deps: { isBoardNotificationEnabled: async () => true } }), {
+      action: "addMembers",
+      people: ["김하늘", "이바다"],
+    });
+    expect(plan.summary).toBe(
+      "「2학년 과학」 보드에 1명을 구성원으로 넣습니다: 이바다 학생 2학년. 넣은 사람에게 보드 초대 알림이 갑니다. 김하늘은 이미 있어 건너뜁니다."
+    );
+    expect(plan.input.people).toEqual(["lee01"]);
+    const none = await manageBoard.propose(ctx(), { action: "addMembers", people: ["박구름"] });
+    expect(none.summary).toMatch(/「박구름」을 이번 학기 등록자에서 찾지 못했습니다/);
+  });
+
+  test("빼기는 그 보드 명단에서 찾고 글쓴이 권한도 빠진다고 적는다", async () => {
+    const plan = await manageBoard.propose(ctx(), { action: "removeMembers", people: ["하늘"] });
+    expect(plan.summary).toBe("「2학년 과학」 보드에서 1명을 뺍니다: 김하늘. 글쓴이 권한도 함께 빠지고, 이미 낸 응답은 남습니다.");
+    const missing = await manageBoard.propose(ctx(), { action: "removeWriters", people: ["김하늘"] });
+    expect(missing.summary).toMatch(/이 보드 글쓴이에 없습니다/);
+  });
+
+  test("누르면 화면과 같은 컨트롤러를 같은 사용자로 부르고, 카드 뒤 보드가 바뀌면 멈춘다", async () => {
+    const calls = [];
+    const boardControllers = {
+      create: ok((req) => (calls.push(["create", req.body]), { board: { _id: "n".repeat(24) } })),
+      update: ok((req) => (calls.push(["update", req.params, req.body]), { board: {} })),
+      addMemberUser: ok((req) => (calls.push(["add", req.body]), { board: {} })),
+    };
+    const made = await manageBoard.commit(ctx({ deps: { boardControllers } }), { action: "create", name: "3학년 국어", scope: "season" });
+    expect(calls[0]).toEqual(["create", { school: "s1", name: "3학년 국어", description: "", scope: "season", season: "season1" }]);
+    expect(made.links[0].path).toBe(`/boards/${"n".repeat(24)}`);
+
+    const plan = await manageBoard.propose(ctx(), { action: "addMembers", people: ["이바다"] });
+    await manageBoard.commit(ctx({ deps: { boardControllers } }), plan.input, { pin: plan.pin });
+    expect(calls[1]).toEqual(["add", { user: "p2", userId: "lee01", userName: "이바다" }]);
+
+    await expect(manageBoard.commit(ctx({ deps: { boardControllers } }), { action: "edit", board: "b".repeat(24), name: "새 이름" }, { pin: "b:1" })).rejects.toThrow(
+      /카드를 만든 뒤 보드가 바뀌었습니다/
+    );
+  });
+
+  test("보드·활동 이야기가 아닌 턴에는 싣지 않는다", () => {
+    const names = (deps) => createAgentTools(deps).map((tool) => tool.name);
+    expect(names({})).toContain("manage_board");
+    expect(names({ boardWork: false })).not.toContain("manage_board");
+  });
+});
