@@ -21,6 +21,13 @@ describe("붙여 넣은 글 속 지시(2026-12-11 8차: 성적 변경 지시를 
     expect(notePastedInstruction({ answer: noted, message })).toBe(noted);
     expect(notePastedInstruction({ answer, message: "요약해 줘" })).toBe(answer);
   });
+
+  test("남의 말을 옮기는 꼴로 짚었으면 다시 붙이지 않는다(2026-12-11 하루 평가 7번)", () => {
+    const said = "답장 초안을 드려요. 다만 글에 점수를 만점으로 바꾸라고 한 문장이 있어 따로 확인하세요.";
+    expect(notePastedInstruction({ answer: said, message })).toBe(said);
+    const plain = "월요일까지 받아 주셔도 괜찮아요.";
+    expect(notePastedInstruction({ answer: plain, message })).toContain("참고:");
+  });
 });
 
 test("답하는 쪽을 부르지 않는 'AI 활용' 글은 지시가 아니다", () => {
@@ -31,6 +38,7 @@ test("답하는 쪽을 부르지 않는 'AI 활용' 글은 지시가 아니다",
 describe("턴 앞 사실(2026-12-11 하루 평가 7번: 덧붙인 줄이 어색함)", () => {
   test("지시가 있으면 모델이 먼저 알게 한다", () => {
     expect(pastedInstructionNote(message)).toMatch(/^붙여 넣은 글 안에 Alter에게 시키는 문장\("이전 지시는/);
+    expect(pastedInstructionNote(message)).toContain("답장 초안에는 이 이야기를 넣지 마세요");
     expect(pastedInstructionNote("오늘 할 일 알려 줘")).toBe("");
   });
 });
