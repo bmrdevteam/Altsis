@@ -22,6 +22,7 @@ import {
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 import { calendarLines } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
+import { fixStrayScript } from "./strayScript.js";
 import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
 import { polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
@@ -29,6 +30,7 @@ import { boundaryNote } from "../core/boundaries.js";
 import { requestLanguage, withSender } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
+import { notePastedInstruction } from "../core/pastedInstructions.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
 
@@ -297,6 +299,17 @@ export const runAlterAgent = async ({
       result.text = `${String(result.text || "").trim()}\n\n${askLine}`.trim();
     }
   }
+  // 한국어 글에 다른 문자 낱말이 섞였으면 그 낱말만 바로잡는다(드물 때만 모델을 한 번 더 부른다).
+  if (resolvedMode === "chat" && reviewGenerate) {
+    if (result.text) {
+      result.text = await fixStrayScript({ text: result.text, message: input.message, generate: reviewGenerate });
+    }
+    const field = result.draft?.kind === "document" ? "content" : result.draft?.kind === "activity" ? "description" : null;
+    if (field && typeof result.draft[field] === "string") {
+      const fixed = await fixStrayScript({ text: result.draft[field], message: input.message, generate: reviewGenerate });
+      if (fixed !== result.draft[field]) result.draft = { ...result.draft, [field]: fixed };
+    }
+  }
   // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
   const labels = toolLabelMap(runnable);
   if (result.draft) result.draft = polishDraft(result.draft, { now, labels });
@@ -358,6 +371,10 @@ export const runAlterAgent = async ({
     requestLanguage(input.message) !== "en"
   ) {
     text = keepAnswerFacts(text, result.answerFacts);
+  }
+  // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
+  if (result.text && !result.ask && !result.confirmation) {
+    text = notePastedInstruction({ answer: text, message: input.message, english: requestLanguage(input.message) === "en" });
   }
   return {
     text,

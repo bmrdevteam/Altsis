@@ -18,6 +18,21 @@ const denied = () => ({
   hits: [],
 });
 
+// 규정다운 줄(졸업·이수·필수·선택·최소). 학점 숫자만 든 시간표 줄 같은 것은 사실로 내지 않는다.
+const RULE_WORD = /졸업|이수|필수|선택|최소|이상|총\s*\d|요건/;
+const FACT_CHARS = 150;
+
+/**
+ * 답이 꼭 전해야 할 학점 규정 줄: 규정 줄이 있는 가장 맞는 문서의 규정 줄 최대 3개를 원문 그대로.
+ * 저가 모델은 같은 결과에서 필수 6학점만 옮기고 선택 17학점을 빠뜨리기를 여러 차례 되풀이했다
+ * (2026-12-11 5~8차 측정). 빠진 줄은 core/answerFacts가 답 본문 끝에 붙인다.
+ */
+export const creditFacts = (hits = []) => {
+  const ruleLines = (hit) => (hit?.creditLines || []).filter((line) => RULE_WORD.test(line));
+  const lines = ruleLines(hits.find((hit) => ruleLines(hit).length));
+  return lines.slice(0, 3).map((line) => (line.length > FACT_CHARS ? `${line.slice(0, FACT_CHARS - 1)}…` : line));
+};
+
 const empty = (query) => ({ summary: "규정 없음", query, hits: [] });
 
 export default defineTool({
@@ -59,7 +74,8 @@ export default defineTool({
         compact({ ...hit, creditLines: creditRuleLines(item?.content) })
       );
       if (!hits.length) return empty(query);
-      return { summary: `규정 ${hits.length}건`, query, hits };
+      const facts = creditFacts(hits);
+      return { summary: `규정 ${hits.length}건`, query, hits, ...(facts.length ? { answerFacts: facts } : {}) };
     } catch (err) {
       logger.error(`alter lookup_credit_rules: ${err.message}`);
       return { summary: "규정을 찾지 못했습니다.", error: "규정을 찾지 못했습니다.", query, hits: [] };

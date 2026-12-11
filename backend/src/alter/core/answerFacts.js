@@ -30,6 +30,26 @@ const mentions = (answer, { number, unit }) => {
   return re.test(text);
 };
 
+/**
+ * 사실 한 줄에서 답이 아직 말하지 않은 부분. 다 말했으면 "", 숫자가 없는 줄은 "".
+ * "남은 입력: 교사 입력 123개, 학생 입력 39개"처럼 머리말 뒤에 쉼표로 이어진 줄은 조각마다 보고,
+ * 빠진 조각만 머리말과 함께 남긴다(2026-12-11 8차: 답이 학생 39개를 이미 말했는데 줄 전체를 붙여 되풀이).
+ */
+const missingPart = (line, answer) => {
+  const tokens = factTokens(line);
+  if (!tokens.length || tokens.every((token) => mentions(answer, token))) return "";
+  const head = line.match(/^([^:：]{1,40})[:：]\s*(.+)$/);
+  if (!head) return line;
+  const clauses = head[2].split(/\s*,\s*/).filter(Boolean);
+  if (clauses.length < 2) return line;
+  const left = clauses.filter((clause) => {
+    const parts = factTokens(clause);
+    return !parts.length || !parts.every((token) => mentions(answer, token));
+  });
+  if (!left.some((clause) => factTokens(clause).length)) return "";
+  return `${head[1].trim()}: ${left.join(", ")}`;
+};
+
 /** 답이 빠뜨린 사실 줄. 숫자가 없는 사실은 보지 않는다. */
 export const missingFacts = (answer, facts = []) => {
   const seen = new Set();
@@ -38,16 +58,18 @@ export const missingFacts = (answer, facts = []) => {
     const line = String(raw || "").replace(/\s+/g, " ").trim().slice(0, MAX_LINE);
     if (!line || seen.has(line)) continue;
     seen.add(line);
-    const tokens = factTokens(line);
-    if (!tokens.length) continue;
-    if (tokens.every((token) => mentions(answer, token))) continue;
-    out.push(line);
+    const part = missingPart(line, answer);
+    if (part) out.push(part);
   }
   return out.slice(0, MAX_FACTS);
 };
 
+// 답 끝의 되묻는 문단("…할까요?"). 사실은 본문에 속하므로 이 문단 앞에 넣는다
+// (2026-12-11 8차: 남은 입력 줄이 마지막 질문 뒤에 붙어 질문이 본문 중간에 낀 것처럼 읽힘).
+const QUESTION_END = /[?？]\s*$/;
+
 /**
- * 빠진 사실을 답 끝에 붙인다. 답이 비었거나 빠진 것이 없으면 그대로.
+ * 빠진 사실을 답 본문 끝(마지막 되묻는 문단 앞)에 붙인다. 답이 비었거나 빠진 것이 없으면 그대로.
  * @param {string} answer
  * @param {string[]} facts
  */
@@ -57,6 +79,11 @@ export const keepAnswerFacts = (answer, facts = []) => {
   const missing = missingFacts(text, facts);
   if (!missing.length) return text;
   const block = missing.length === 1 ? missing[0] : missing.map((line) => `- ${line}`).join("\n");
+  const paragraphs = text.split(/\n{2,}/);
+  const last = paragraphs[paragraphs.length - 1];
+  if (paragraphs.length > 1 && QUESTION_END.test(last) && !last.includes("\n")) {
+    return [...paragraphs.slice(0, -1), block, last].join("\n\n");
+  }
   return `${text}\n\n${block}`;
 };
 

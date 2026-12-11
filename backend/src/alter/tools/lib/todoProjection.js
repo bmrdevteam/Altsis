@@ -16,12 +16,18 @@ const COURSE_KIND = {
   evaluation: "평가",
 };
 
+/** 채점 할 일 하나에서 기다리는 제출 수. 없으면 undefined. */
+const pendingOf = (item) => {
+  const n = Number(item?.pendingCount ?? String(item?.progress ?? "").trim());
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
+
 /** 보드 할 일의 진행 값을 뜻이 드러나는 말로. 값이 없으면 undefined. */
 export const todoDetail = (item) => {
   const progress = String(item?.progress ?? "").trim();
   if (item?.kind === "grade") {
-    const n = Number(item?.pendingCount ?? progress);
-    return Number.isFinite(n) && n > 0 ? `채점할 제출 ${n}건` : undefined;
+    const n = pendingOf(item);
+    return n ? `채점할 제출 ${n}건` : undefined;
   }
   if (!progress) return undefined;
   if (item?.kind === "approve" || item?.kind === "outgoing") return `결재 ${progress}단계`;
@@ -57,6 +63,7 @@ export const projectSchoolTodo = (item) =>
     // progress는 종류마다 뜻이 달라(채점: 기다리는 제출 수, 결재: 단계, 미제출: 낸 횟수/필요 횟수)
     // 모델이 "진행 2"처럼 옮겼다(2026-12-11 7차 측정). 뜻을 붙인 말로 바꿔 내보낸다.
     detail: todoDetail(item),
+    pending: item?.kind === "grade" ? pendingOf(item) : undefined,
     due: seoulStamp(item?.closeAt),
     submittedAt: seoulStamp(item?.submittedAt),
   });

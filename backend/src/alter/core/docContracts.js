@@ -10,7 +10,8 @@
  * 사실 항목은 검토자가 '(추후 안내)' 같은 자리표시로 채우지 않고 사용자에게 묻는다(2026-12-11 실측: 문의처·학교장 성명 자리표시).
  * when이 있으면 요청이 그 일을 말할 때만 본다(조기 하교 안내에 '신청 방법'은 필요 없다).
  * @typedef {{ label: string, en?: string, test: RegExp, fact?: boolean, when?: RegExp }} ContractPart
- * @typedef {{ id: string, name: string, match: RegExp, parts: ContractPart[], signed?: boolean, reusable?: boolean }} DocContract
+ * record가 있으면 기록으로 남는 문서다. 날짜를 해까지 한 꼴로 적는다(core/koDates.recordDates).
+ * @typedef {{ id: string, name: string, match: RegExp, parts: ContractPart[], signed?: boolean, reusable?: boolean, record?: boolean }} DocContract
  */
 
 const DATE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}\/\d{1,2}|추후\s*안내|미정/;
@@ -28,6 +29,7 @@ export const DOC_CONTRACTS = [
     id: "minutes",
     name: "회의록",
     match: /회의록|협의록|회의\s*결과|minutes/i,
+    record: true,
     parts: [
       { label: "일시", test: /일시|날짜|일자/ },
       { label: "장소", test: /장소/ },
@@ -126,6 +128,9 @@ export const isReusableMaterial = ({ title = "", request = "" } = {}) => {
   if (contract) return Boolean(contract.reusable);
   return REUSABLE_MATERIAL.test(String(title || ""));
 };
+
+/** 기록으로 남는 문서인가(회의록). 날짜를 해까지 한 꼴로 적는다. */
+export const isDatedRecord = ({ title = "", request = "" } = {}) => Boolean(contractFor({ title, request })?.record);
 
 /** 요청과 제목으로 계약을 고른다. 없으면 null(일반 문서). */
 export const contractFor = ({ title = "", request = "" } = {}) => {
