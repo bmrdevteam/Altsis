@@ -111,7 +111,7 @@ export const dayLinks = ({ events = [], gapLines = [], dueLines = [], meetingNot
   const exam = events.find((item) => EXAM_RE.test(item?.title || "") && item?.kind !== "class");
   if (exam && gapLines.length) {
     const first = gapLines[0].replace(/ 비어 있음.*$/, "");
-    const more = gapLines.length > 1 ? ` 외 ${gapLines.length - 1}개 수업` : "";
+    const more = gapLines.length > 1 ? ` (다른 수업 ${gapLines.length - 1}개도 남음)` : "";
     links.push(`「${exam.title}」(${spanLabel(exam)}) 전에 평가 빈칸이 남아 있음: ${first}${more}`);
   }
   const during = exam ? examClasses(events, exam) : [];
