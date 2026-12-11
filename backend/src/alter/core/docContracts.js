@@ -6,11 +6,21 @@
  */
 
 /**
- * @typedef {{ label: string, test: RegExp }} ContractPart
+ * 항목은 두 가지다. 요청·자료로 채울 수 있는 구조 항목과, 사용자만 아는 사실이 있어야 하는 항목(fact).
+ * 사실 항목은 검토자가 '(추후 안내)' 같은 자리표시로 채우지 않고 사용자에게 묻는다(2026-12-11 실측: 문의처·학교장 성명 자리표시).
+ * when이 있으면 요청이 그 일을 말할 때만 본다(조기 하교 안내에 '신청 방법'은 필요 없다).
+ * @typedef {{ label: string, en?: string, test: RegExp, fact?: boolean, when?: RegExp }} ContractPart
  * @typedef {{ id: string, name: string, match: RegExp, parts: ContractPart[], signed?: boolean }} DocContract
  */
 
 const DATE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}\/\d{1,2}|추후\s*안내|미정/;
+/** 영어 날짜도 일시로 본다(Friday, December 18 / Dec 18). */
+const DATE_ANY = new RegExp(
+  `${DATE.source}|\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+\\d{1,2}\\b|\\b(mon|tues|wednes|thurs|fri|satur|sun)day\\b`,
+  "i"
+);
+/** 요청이 신청·회신·참가를 말하는가. 이때만 '신청 방법'을 본다. */
+const REPLY_ASKED = /신청|회신|참가|참석\s*여부|동의|제출|희망|접수|예약|reply|rsvp|register|sign\s*up|permission/i;
 
 /** @type {DocContract[]} */
 export const DOC_CONTRACTS = [
@@ -33,10 +43,15 @@ export const DOC_CONTRACTS = [
     match: /가정\s*통신|학부모|보호자|parents?\b|newsletter/i,
     signed: true,
     parts: [
-      { label: "발행일", test: DATE },
-      { label: "신청·회신 방법", test: /신청|회신|제출|방법|절차|reply|register|sign\s*up/i },
-      { label: "문의처", test: /문의|연락|contact|questions?/i },
-      { label: "학교장 명의", test: /학교장|교장|principal/i },
+      { label: "발행일", en: "date of issue", test: DATE_ANY },
+      {
+        label: "신청·회신 방법",
+        en: "how to reply",
+        test: /신청|회신|제출|방법|절차|reply|register|sign\s*up/i,
+        when: REPLY_ASKED,
+        fact: true,
+      },
+      { label: "문의처", en: "contact details", test: /문의|연락|contact|questions?/i, fact: true },
     ],
   },
   {
@@ -45,10 +60,16 @@ export const DOC_CONTRACTS = [
     match: /안내문|안내\s*글|공지|notice|announcement/i,
     signed: true,
     parts: [
-      { label: "대상", test: /대상|for\s+(all|students|parents)|who/i },
-      { label: "일시", test: DATE },
-      { label: "방법·절차", test: /방법|절차|신청|준비|how\s+to|steps?/i },
-      { label: "문의처", test: /문의|연락|contact|questions?/i },
+      { label: "대상", en: "who it is for", test: /대상|학부모|학생|교직원|for\s+(all|students|parents)|who|parents|students/i },
+      { label: "일시", en: "date and time", test: DATE_ANY },
+      {
+        label: "방법·절차",
+        en: "what to do",
+        test: /방법|절차|신청|준비|how\s+to|steps?/i,
+        when: REPLY_ASKED,
+        fact: true,
+      },
+      { label: "문의처", en: "contact details", test: /문의|연락|contact|questions?/i, fact: true },
     ],
   },
   {
@@ -97,16 +118,62 @@ export const contractFor = ({ title = "", request = "" } = {}) => {
 };
 
 /**
+ * 요청 글의 언어. 한글이 하나도 없고 영어 낱말이 셋 이상이면 영어, 아니면 한국어.
+ * 초안·검토·답이 이 언어를 따른다(2026-12-11 실측: 영어 공지 요청이 검토에서 한국어로 바뀜).
+ */
+export const requestLanguage = (text) => {
+  const value = String(text || "");
+  if (/[가-힣]/.test(value)) return "ko";
+  return (value.match(/[A-Za-z]{2,}/g) || []).length >= 3 ? "en" : "ko";
+};
+
+/**
+ * 결과물의 꼴을 짧게 정한 요청인가(문자 한 줄, 3줄로, 짧게, short notice).
+ * 이때는 종류별 항목을 채우라고 하지 않는다. '담임에게 문자로 신청' 같은 방법 설명은 짧은 요청이 아니다.
+ */
+const BRIEF_ASK =
+  /(한|두|세|네|다섯|[1-5])\s*줄|짧게|짧은|간단히|간단한|간략|문자\s*(한|용|로\s*보낼)|(카톡|메시지)\s*(용|로\s*보낼)|\bshort\b|\bbrief\b|one[- ]line|text message|\bsms\b/i;
+export const isBriefRequest = (request) => BRIEF_ASK.test(String(request || ""));
+
+/**
  * 계약에서 빠진 항목. 사실(학교 이름)이 있으면 발신 학교도 본다.
+ * 사실 항목(fact)도 함께 돌려준다. 나눠 쓰려면 docSpec을 쓴다.
  * @param {DocContract|null} contract
  * @param {string} content
- * @param {{ schoolName?: string }} [facts]
+ * @param {{ schoolName?: string, request?: string }} [facts]
  */
 export const missingParts = (contract, content, facts = {}) => {
-  if (!contract) return [];
+  const spec = docSpec({ contract, content, request: facts.request, schoolName: facts.schoolName, brief: false });
+  return [...spec.missing, ...spec.ask];
+};
+
+/**
+ * 초안 하나의 사양. 검토 지시와 답 끝의 질문이 같은 판단을 쓴다.
+ * - missing: 요청·자료로 채울 수 있는데 빠진 구조 항목(검토가 채운다)
+ * - ask: 사용자만 아는 사실이 필요한 항목(본문에 자리표시를 넣지 않고 사용자에게 묻는다)
+ * - signed: 발행일·발신 학교를 쓰는 문서인가(회의록·수업 계획안에는 쓰지 않는다)
+ * @param {{ contract?: DocContract|null, title?: string, request?: string, content?: string, schoolName?: string, brief?: boolean }} params
+ */
+export const docSpec = ({ contract, title = "", request = "", content = "", schoolName = "", brief } = {}) => {
+  const chosen = contract === undefined ? contractFor({ title, request }) : contract;
+  const language = requestLanguage(request);
+  const isBrief = brief ?? isBriefRequest(request);
+  const empty = { contract: chosen, language, brief: isBrief, signed: false, missing: [], ask: [] };
+  if (!chosen || isBrief) return empty;
   const text = String(content || "");
-  const missing = contract.parts.filter((part) => !part.test.test(text)).map((part) => part.label);
-  const school = String(facts.schoolName || "").trim();
-  if (contract.signed && school && !text.includes(school)) missing.push(`발신 학교 이름(${school})`);
-  return [...new Set(missing)];
+  const ask = String(request || "");
+  const label = (part) => (language === "en" && part.en ? part.en : part.label);
+  const due = chosen.parts.filter((part) => !part.when || part.when.test(ask) || part.when.test(String(title || "")));
+  const absent = due.filter((part) => !part.test.test(text));
+  const missing = absent.filter((part) => !part.fact).map(label);
+  const school = String(schoolName || "").trim();
+  if (chosen.signed && school && !text.includes(school)) {
+    missing.push(language === "en" ? `sender school name (${school})` : `발신 학교 이름(${school})`);
+  }
+  return {
+    ...empty,
+    signed: Boolean(chosen.signed),
+    missing: [...new Set(missing)],
+    ask: [...new Set(absent.filter((part) => part.fact).map(label))],
+  };
 };
