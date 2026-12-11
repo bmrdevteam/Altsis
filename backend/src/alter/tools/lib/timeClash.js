@@ -49,6 +49,24 @@ export const clashLine = (events = []) => {
   return ` 이 시간과 겹치는 일정: ${shown}${rest}.`;
 };
 
+const squash = (text) => String(text || "").replace(/[\s()（）\[\]·,]/g, "");
+
+/**
+ * 겹치는 일정 가운데 이름이 비슷한 것(한쪽 이름이 다른 쪽에 들어 있음). 같은 일을 두 번 넣으려는 경우가 많다.
+ * 2026-12-12 재측정: "월요일 4시에 학부모 상담"을 넣는 카드가 16:20 「학부모 상담(홍길동03 학부모)」과
+ * 겹친다고만 적고, 이미 잡힌 그 상담일 수 있다는 말은 없었다. 제목 비교는 코드가 하고 카드에 적는다.
+ */
+export const similarLine = (events = [], title = "") => {
+  const mine = squash(title);
+  if (mine.length < 2) return "";
+  const like = events.find((event) => {
+    const other = squash(event?.title);
+    return other.length >= 2 && (other.includes(mine) || mine.includes(other));
+  });
+  if (!like) return "";
+  return ` 이 가운데 「${String(like.title).slice(0, 40)}」는 이름이 비슷해 같은 일정일 수 있습니다. 같은 일정이면 새로 넣지 말고 그 일정의 시각을 고치면 됩니다.`;
+};
+
 const dayOf = (e) => ({
   from: (seoulStamp(e?.start, e?.isAllDay === true) || "").slice(0, 10),
   to: (seoulStamp(e?.end, e?.isAllDay === true) || seoulStamp(e?.start, e?.isAllDay === true) || "").slice(0, 10),
@@ -84,9 +102,9 @@ export const dayEventsLine = (events = [], day = "", shown = []) => {
  * 새 시간과 겹치는 내 일정(개인·수업)과 학교 일정을 찾아 카드 문장으로 준다.
  * 그날을 덮는 학교 종일·여러 날 행사는 종일 일정에도 적는다.
  * @param {object} ctx 도구 ctx (academyId, user, schoolId; 시험에서는 listPersonalEvents·listSchoolEvents)
- * @param {{ start: Date, end: Date, isAllDay?: boolean, excludeId?: string }} slot
+ * @param {{ start: Date, end: Date, isAllDay?: boolean, excludeId?: string, title?: string }} slot
  */
-export const clashNote = async (ctx = {}, { start, end, isAllDay = false, excludeId = "" } = {}) => {
+export const clashNote = async (ctx = {}, { start, end, isAllDay = false, excludeId = "", title = "" } = {}) => {
   if (!ctx.academyId || !ctx.user?._id) return "";
   try {
     const personal = ctx.listPersonalEvents || listPersonalCalendarEvents;
@@ -103,7 +121,7 @@ export const clashNote = async (ctx = {}, { start, end, isAllDay = false, exclud
     if (isAllDay) return dayEventsLine(shared, day);
     const hits = overlapping([...(mine || []), ...(shared || [])], { start, end, excludeId });
     // 다 읽었는데 겹치는 일이 없으면 그렇다고 적는다. 본 것과 안 본 것이 카드에서 구분되게(2026-12-11 6번 재측정).
-    return `${clashLine(hits) || NO_CLASH}${dayEventsLine(shared, day, hits)}`;
+    return `${clashLine(hits) || NO_CLASH}${similarLine(hits, title)}${dayEventsLine(shared, day, hits)}`;
   } catch (err) {
     logger.error(`alter time clash: ${err.message}`);
     return "";
