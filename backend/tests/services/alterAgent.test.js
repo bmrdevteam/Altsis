@@ -787,12 +787,15 @@ describe("course todo eval labels", () => {
     // 빼고, 코드가 이미 보장하는 것(결재·제출 결과에 연락처·본문·답안·아이디 없음, 검색 실패 문구)을
     // 말로 다시 막던 줄, 학사 검색과 각 도구가 겹쳐 말하던 "검색으로 찾지 마세요"를 빼 약 5730으로 되돌렸다(2026-12-12). 새 줄은 코드로 못 지키는 판단만.
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(5760);
+    // create_activity(채팅만으로 보드에 활동·퀴즈·설문 만들기, 2026-12-12) 안내 한 줄이 약 90을 더했다.
+    expect(native.length).toBeLessThan(5860);
     // get_my_day 도구(하루·한 주 정리)가 스키마를 약 9440으로, 합을 약 15180으로 올렸다(2026-12-11).
     // 개인 일정의 timeWord(점심시간·방과 후·N교시를 학교 시간표 시각으로 코드가 채움)가 약 9520으로 올렸다(2026-12-12).
     // 프롬프트 줄 대신 인자 하나로 받는다.
-    expect(schema.length).toBeLessThan(9560);
-    expect(native.length + schema.length).toBeLessThan(15300);
+    // create_activity의 문항 스키마가 약 1600을 더했다(2026-12-12). 보드·양식 쓰기 도구가 더 붙으면
+    // 매 턴 다 싣지 말고, 보드·활동 이야기이거나 보드 화면일 때만 싣는 묶음으로 나눌 것.
+    expect(schema.length).toBeLessThan(11200);
+    expect(native.length + schema.length).toBeLessThan(17000);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

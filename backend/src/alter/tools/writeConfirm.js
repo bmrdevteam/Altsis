@@ -14,6 +14,14 @@ import { describeInputIssue } from "./lib/inputIssue.js";
 
 const writeTools = new Map();
 
+/** 저장 결과의 바로가기. 앱 안 경로("/"로 시작)만, 네 개까지. 링크 칩과 같은 모양({ kind, title, path })이다. */
+const appLinks = (links) =>
+  (Array.isArray(links) ? links : [])
+    .filter((link) => link && typeof link.path === "string" && link.path.startsWith("/") && !link.path.startsWith("//"))
+    .filter((link) => !link.path.includes("://") && !link.path.includes("\\"))
+    .map((link) => ({ kind: "page", title: String(link.title || "열기").slice(0, 40), path: link.path.slice(0, 300) }))
+    .slice(0, 4);
+
 export const registerWriteTool = (tool) => {
   writeTools.set(tool.name, tool);
 };
@@ -238,7 +246,9 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     const done = await tool.commit(ctx, parsed.data, { pin });
     // refresh: 저장 뒤 화면이 다시 읽어야 할 범위(예: "calendarSettings"). 열린 화면이 새 값을 보이게 한다.
     const refresh = typeof done?.refresh === "string" ? done.refresh : "";
-    return { ok: true, text: done?.summary || "저장했습니다.", ...(refresh ? { refresh } : {}) };
+    // links: 저장한 것을 바로 여는 화면 바로가기(예: 만든 활동의 편집 화면). 앱 안 경로만 넘긴다.
+    const links = appLinks(done?.links);
+    return { ok: true, text: done?.summary || "저장했습니다.", ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -274,7 +284,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
     return { ok: false, code: results[0]?.code || "INVALID", message: lines.join("\n") };
   }
   const refresh = [...new Set(results.map((one) => one.refresh).filter(Boolean))].join(",");
-  return { ok: true, text: lines.join("\n"), ...(refresh ? { refresh } : {}) };
+  const links = appLinks(results.flatMap((one) => one.links || []));
+  return { ok: true, text: lines.join("\n"), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
 };
 
 /**
@@ -308,6 +319,7 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
     skillId: record.skillId,
     applied: true,
     ...(done.refresh ? { refresh: done.refresh } : {}),
+    ...(done.links?.length ? { links: done.links } : {}),
   };
 };
 

@@ -731,5 +731,138 @@
       }
     },
     "additionalProperties": false
+  },
+  "create_activity": {
+    "type": "object",
+    "properties": {
+      "board": {
+        "description": "보드 이름(비우면 지금 연 보드)",
+        "type": "string",
+        "maxLength": 60
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "quiz",
+          "survey",
+          "application",
+          "checklist",
+          "assessment",
+          "general"
+        ]
+      },
+      "questions": {
+        "minItems": 1,
+        "maxItems": 40,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "textarea",
+                "number",
+                "date",
+                "time",
+                "radio",
+                "select",
+                "multiSelect",
+                "checkbox",
+                "rating",
+                "scale",
+                "file",
+                "link",
+                "content"
+              ],
+              "description": "radio 하나 고름, multiSelect 여럿 고름, content 안내 글"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "options": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "answer": {
+              "description": "퀴즈 정답(보기 글자 그대로)",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "points": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "label",
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "openAt": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{1,2}:\\d{2})?$"
+      },
+      "closeAt": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}( \\d{1,2}:\\d{2})?$"
+      },
+      "allowResubmit": {
+        "type": "boolean"
+      },
+      "allowMultipleResponses": {
+        "type": "boolean"
+      },
+      "shareResponses": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "title",
+      "questions"
+    ],
+    "additionalProperties": false
   }
 }

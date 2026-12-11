@@ -310,6 +310,7 @@ export const postAlterConfirmation = async (req, res) => {
             ? { confirmation: outcome.confirmation }
             : { status: "consumed" }),
           attachments: imageAttachments,
+          ...(outcome.links?.length ? { links: outcome.links } : {}),
         });
       }
     } catch (persistErr) {
@@ -320,6 +321,7 @@ export const postAlterConfirmation = async (req, res) => {
       applied: outcome.applied === true,
       cancelled: outcome.cancelled === true,
       ...(outcome.refresh ? { refresh: outcome.refresh } : {}),
+      ...(outcome.links?.length ? { links: outcome.links } : {}),
       skill: outcome.skillId || null,
       message: outcome.text || "",
       draft: outcome.draft || null,

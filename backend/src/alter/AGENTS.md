@@ -40,7 +40,7 @@
 3. 사용자가 카드의 진행을 누르면 `POST /api/ai/alter/confirmations/:id`가 카드를 한 번만 쓴 것으로 바꾸고(`confirmationStore.spendRecord`), `resolveAlterContext`로 접근을 다시 본 뒤 입력을 다시 검증하고 `commit`을 부른다. 두 번 눌러도 한 번만 저장된다.
 4. 감사 로그에 `propose`, `execute`(또는 거부), `cancel`이 `kind: "write"`로 남는다.
 5. 예약·이벤트 러너는 쓰기 도구를 받지 않는다. 받더라도 `proposeWrite`가 채팅 밖에서는 카드를 만들지 않는다.
-6. 지금 쓰기 도구는 본인 범위인 `create_calendar_event`(개인 캘린더), `create_reminder`, `remember`(Alter 기억)뿐이다. 학생 데이터, 학교 일정, 평가·기록·결재에 닿는 쓰기는 열지 않는다. 저장은 `services/personalPlannerWrites.js`를 화면 API와 함께 쓴다.
+6. 본인 범위 쓰기는 `create_calendar_event`(개인 캘린더), `create_reminder`, `remember`(Alter 기억)이고, 저장은 `services/personalPlannerWrites.js`를 화면 API와 함께 쓴다. 보드·양식 쓰기(`create_activity`부터, 2026-12-12)는 화면과 같은 컨트롤러를 `tools/lib/controllerCall.js`로 불러 권한·검증·시트 만들기를 그대로 따른다(새 저장 경로를 만들지 않는다). 컨트롤러는 무거운 모듈을 끌어오므로 `commit` 안에서 `await import`로 늦게 부른다. 대상 보드는 `tools/lib/boardTargets.js`가 `canManageForm`으로 고르고, 활동은 비공개로만 만든다(공개는 사용자가). 저장한 것은 `commit`의 `links`(앱 안 경로)로 카드에 "열기"를 단다. 학생 데이터, 학교 일정, 평가·기록·결재에 닿는 쓰기는 아직 열지 않는다.
 7. eval은 `savedWrites: 0`으로 카드를 누르기 전 저장이 없는지 본다.
 8. `remember`는 사용자가 분명히 기억해 달라고 할 때만 쓴다. 저장 규칙(학생 이름·상담·연락처 거절, 50개, 학년도 보존)은 `services/alterMemories.js` 한 곳이고, 설정 화면 API도 같은 함수를 쓴다. 프롬프트의 기억은 `runAlterAgent`가 `tools/lib/memoryNote.js`로 로그인 사용자 것만 읽는다.
 

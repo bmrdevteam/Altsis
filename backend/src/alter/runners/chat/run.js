@@ -7,6 +7,7 @@ import { guardAlterAgent } from "../../../services/alterAgent.js";
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
 import { dispatchSkillForMessage } from "../../skills/intent.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
+import { draftAppliesHere } from "../../skills/catalog.js";
 import { polishDraft } from "../../agent/outputCheck.js";
 import { workProcedureNote } from "../../skills/registry.js";
 import { prepareGatedTurn } from "../skill/run.js";
@@ -48,7 +49,9 @@ export const runChatAgent = (args = {}) =>
     const turned = prepareGatedTurn({ ...args, mode: "chat", customSkill });
     const message = turned.prepared.input.message;
     // 화면 칩이나 사용자 정의 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
-    const intent = args.skillId || customSkill ? null : dispatchSkillForMessage(message, turned.skillGate.chip);
+    const ruled = args.skillId || customSkill ? null : dispatchSkillForMessage(message, turned.skillGate.chip);
+    // 지금 화면에 반영할 수 없는 초안(화면 밖 활동 초안)은 규칙으로 넘기지 않고 모델이 저장 도구로 하게 한다.
+    const intent = ruled && draftAppliesHere(ruled, turned.prepared.ctx?.pageContext) ? ruled : null;
     const dispatched = intent
       ? await dispatchTurn({
           skillId: intent,
