@@ -62,6 +62,7 @@ describe("alter tool contract", () => {
       "generate_image",
       "create_calendar_event",
       "create_reminder",
+      "create_activity",
       "update_my_calendar_event",
       "delete_my_calendar_event",
       "remember",

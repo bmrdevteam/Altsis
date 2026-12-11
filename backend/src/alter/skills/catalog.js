@@ -16,7 +16,7 @@ const FORM_ROLES = ["owner", "admin", "manager"];
  * needsWhere: 그 값이 없을 때 사용자에게 알려 줄, 이 일을 할 수 있는 화면.
  * 규칙 분기가 문맥 없이 실행기를 부르면 4xx 코드만 돌아와 "입력값을 확인해 주세요."로 끝났다(2026-12-11).
  */
-const draft = ({ needs = [], needsWhere = "", ...partial }) => ({
+const draft = ({ needs = [], needsWhere = "", applyOn = "", ...partial }) => ({
   ...resolveSkillMeta({
     kind: "draft",
     channel: "dispatch",
@@ -30,6 +30,7 @@ const draft = ({ needs = [], needsWhere = "", ...partial }) => ({
   }),
   needs,
   needsWhere,
+  applyOn,
 });
 
 /**
@@ -85,6 +86,8 @@ export const DISPATCH_SKILLS = [
     title: "활동",
     description: "활동 양식 초안",
     screens: ["activity"],
+    // 활동 초안은 활동 편집 화면에서만 반영된다. 다른 화면에서는 보드에 바로 만드는 쓰기 도구로 간다.
+    applyOn: "activity",
   }),
   draft({
     id: "form-draft",
@@ -115,3 +118,14 @@ export const listCapabilities = () => [
 
 export const getCapability = (id) =>
   listCapabilities().find((item) => item.id === String(id || "")) || null;
+
+/**
+ * 이 초안 스킬의 결과를 지금 화면에 반영할 수 있는가. applyOn이 없으면 어디서든 된다.
+ * 2026-12-12: 화면 밖에서 "퀴즈 만들어 줘"를 규칙이 활동 초안으로 넘기면, 반영 버튼이 없는 미리보기만 남아
+ * 교사가 활동 화면을 열고 다시 말해야 했다. 그런 턴은 모델에 넘겨 보드에 바로 만드는 도구를 쓰게 한다.
+ */
+export const draftAppliesHere = (skillId, pageContext) => {
+  const applyOn = getCapability(skillId)?.applyOn || "";
+  if (!applyOn) return true;
+  return String(pageContext?.pageType || "") === applyOn;
+};
