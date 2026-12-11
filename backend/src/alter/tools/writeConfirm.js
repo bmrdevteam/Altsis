@@ -75,7 +75,13 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   }
   const plan = await tool.propose(ctx, parsed.data);
   if (plan?.error) {
-    return { summary: plan.summary || "요청을 처리할 수 없습니다.", error: plan.error, readOnly: true };
+    // redo는 실행 고리가 모델을 한 번 되돌릴 때 쓰는 표시다(alterAgentProtocol). 쓰기 도구의 돌려보내기에도 그대로 넘긴다.
+    return {
+      summary: plan.summary || "요청을 처리할 수 없습니다.",
+      error: plan.error,
+      readOnly: true,
+      ...(plan.redo ? { redo: true } : {}),
+    };
   }
   const confirmation = await issueWriteConfirmation({
     ctx,
