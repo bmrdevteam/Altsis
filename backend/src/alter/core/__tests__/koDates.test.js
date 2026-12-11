@@ -170,6 +170,21 @@ describe("기록 문서 날짜(2026-12-11 8차: 회의록 날짜의 해가 빠�
     const text = "일시: 2026년 12월 9일(수)";
     expect(recordDates(text, now)).toEqual({ text, changed: 0 });
   });
+  test("모델이 상대 말 뒤에 직접 쓴 날짜는 날짜만 남긴다(2026-12-12 실측: 날짜가 두 번 나옴)", () => {
+    const sat = new Date("2026-12-11T17:40:00Z");
+    expect(recordDates("일시: 오늘(2026년 12월 12일(토))", sat).text).toBe("일시: 2026년 12월 12일(토)");
+    expect(recordDates("성적은 다음주 수요일인 **12월 16일(수)**까지", sat).text).toBe(
+      "성적은 **2026년 12월 16일(수)**까지"
+    );
+  });
+});
+
+describe("날짜가 이미 적힌 상대 말", () => {
+  test("'인'이나 굵게 표시 뒤에 날짜가 오면 다시 붙이지 않는다", () => {
+    const sat = new Date("2026-12-11T17:40:00Z");
+    const text = "다음주 수요일인 **12월 16일(수)**까지 입력";
+    expect(anchorRelativeDates(text, { now: sat }).text).toBe(text);
+  });
 });
 
 describe("상대 날짜 말 미리 계산과 붙여 쓴 날짜 맞추기", () => {

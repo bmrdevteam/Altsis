@@ -63,9 +63,46 @@ export const actionItemRows = (text) => {
  * 회의록 본문에 담당이 있는 할 일 표가 없으면 결정 줄에서 만든 표를 '다음 회의' 앞(없으면 끝)에 넣는다.
  * @param {string} text
  */
+// 담당은 있는데 기한 칸이 없는 표에 기한 칸을 붙인다. 기한은 그 할 일을 적은 본문 줄의 날짜에서 찾고, 없으면 '미정'.
+// 저가 모델이 표를 직접 그리면서 기한 칸을 빼먹었다(2026-12-12 실측: '| 할 일 | 담당 |'만 남음).
+const cellsOf = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+const withDueColumn = (body) => {
+  const lines = body.split("\n");
+  const at = lines.findIndex((line) => /^\s*\|/.test(line) && /담당/.test(line));
+  if (at < 0 || !/^\s*\|[\s:|-]+\|?\s*$/.test(lines[at + 1] || "")) return body;
+  const head = cellsOf(lines[at]);
+  const taskAt = Math.max(0, head.findIndex((c) => /할\s*일|업무|내용|항목/.test(c)));
+  const dueAt = head.findIndex((c) => /기한|마감|언제까지/.test(c));
+  const others = lines.filter((_l, i) => i < at || i > at + 1);
+  const dueFor = (task) => {
+    // 표의 할 일은 본문 문장을 줄인 말이라("버스 예약" ← "버스는 … 예약하기로") 낱말 앞머리가 다 든 줄을 찾는다.
+    const stems = task.replace(/\*\*/g, "").split(/\s+/).filter((w) => w.length >= 2).map((w) => w.slice(0, 2));
+    if (!stems.length) return "미정";
+    const line = others.find((l) => !/^\s*\|/.test(l) && DATE_TOKEN.test(l) && stems.every((w) => l.includes(w)));
+    return line ? line.match(DATE_TOKEN)[0].replace(/\s+(?=\()/, "") : "미정";
+  };
+  const out = [...lines];
+  if (dueAt < 0) {
+    out[at] = `| ${head.join(" | ")} | 기한 |`;
+    out[at + 1] = `| ${head.map(() => "---").join(" | ")} | --- |`;
+  }
+  for (let i = at + 2; i < lines.length && /^\s*\|/.test(lines[i]); i += 1) {
+    const cells = cellsOf(lines[i]);
+    // 기한 칸이 있으면 빈 칸만 채운다(모델이 칸을 두고 비워 둔 경우).
+    if (dueAt >= 0) {
+      if (cells[dueAt] !== undefined && cells[dueAt] !== "") continue;
+      while (cells.length <= dueAt) cells.push("");
+      cells[dueAt] = dueFor(cells[taskAt] || "");
+      out[i] = `| ${cells.join(" | ")} |`;
+    } else out[i] = `| ${cells.join(" | ")} | ${dueFor(cells[taskAt] || "")} |`;
+  }
+  return out.join("\n");
+};
+
 export const withActionTable = (text) => {
   const body = String(text || "");
-  if (!body.trim() || TABLE_WITH_OWNER.test(body)) return body;
+  if (TABLE_WITH_OWNER.test(body)) return withDueColumn(body);
+  if (!body.trim()) return body;
   const rows = actionItemRows(body);
   if (!rows.length) return body;
   const heading = /^#{1,6}\s/m.test(body) ? `${(body.match(/^(#{1,6})\s/m) || ["", "##"])[1]} 할 일` : "**할 일**";
