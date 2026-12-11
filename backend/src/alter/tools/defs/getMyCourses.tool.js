@@ -12,6 +12,7 @@ import { gateTeacher } from "../lib/readGate.js";
 import { teachesCourse } from "../lib/courseRole.js";
 import { particle } from "../../core/particle.js";
 import { blockDay, blockPeriod } from "../lib/timeBlock.js";
+import { loadDayEventsByWeekday } from "../lib/dateEvents.js";
 
 export { teachesCourse };
 
@@ -184,7 +185,7 @@ export const slotFacts = (slots = [], taught = [], openedOnly = []) => {
  * 내가 비어 있는 이어진 교시들이다. 모델이 "한 교시만은 어렵다"까지는 짚고 대안은 "다른 시간을 찾아보자"로
  * 끝냈다(2026-12-12 하루 평가 8번). 상대 선생님·학생 시간은 코드가 모르므로 확인할 것으로 남긴다.
  */
-export const blockMoveFacts = (slots = [], taught = []) => {
+export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map()) => {
   const periodsOn = (day) =>
     new Set(taught.flatMap((c) => (c?.time || []).filter((b) => blockDay(b) === day).map(blockPeriod)).filter((n) => n != null));
   const allPeriods = taught.flatMap((c) => (c?.time || []).map(blockPeriod)).filter((n) => n != null);
@@ -212,10 +213,13 @@ export const blockMoveFacts = (slots = [], taught = []) => {
       // 요청 교시를 포함한 칸을 앞에 둔다.
       fits.sort((a, b) => Number(b.includes(other.period)) - Number(a.includes(other.period)) || a[0] - b[0]);
       const shown = fits.slice(0, 3).map((run) => `${run.join("·")}교시`);
+      // 그 요일이 시험·행사 날이면 함께 적는다. 빈 칸이라도 그날 수업을 옮겨 오기 어려울 수 있다.
+      const event = dayEvents.get(other.day);
+      const eventNote = event ? ` 그날 학교 일정: ${event}. 이 칸을 권하기 전에 그 일정과 맞는지 따지세요.` : "";
       lines.push(
         shown.length
-          ? `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮긴다면 ${other.day}요일에 내가 비어 있는 이어진 ${size}교시: ${shown.join(", ")}(상대 선생님과 학생 시간은 확인 필요).`
-          : `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮길 이어진 빈 칸이 ${other.day}요일에는 없습니다.`
+          ? `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮긴다면 ${other.day}요일에 내가 비어 있는 이어진 ${size}교시: ${shown.join(", ")}(상대 선생님과 학생 시간은 확인 필요).${eventNote}`
+          : `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮길 이어진 빈 칸이 ${other.day}요일에는 없습니다.${eventNote}`
       );
     }
   }
@@ -225,7 +229,7 @@ export const blockMoveFacts = (slots = [], taught = []) => {
 /**
  * 가르치는 수업과 개설만 한 수업을 나눠 낸다. 한 목록에 섞이면 모델이 남의 시간을 내 시간표로 읽는다.
  */
-export const myCoursesResult = (courses = [], { userMessage = "" } = {}) => {
+export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = new Map() } = {}) => {
   const all = orderCourses(courses || []);
   const items = all.filter((c) => c?.teaches !== false).map(({ teaches, teachers, ...rest }) => rest);
   const openedOnly = all
@@ -247,7 +251,7 @@ export const myCoursesResult = (courses = [], { userMessage = "" } = {}) => {
     all.filter((c) => c?.teaches === false)
   );
   if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤, 그대로 쓰세요): ${slots.join(" / ")}`);
-  const moves = blockMoveFacts(askedSlots(userMessage), all.filter((c) => c?.teaches !== false));
+  const moves = blockMoveFacts(askedSlots(userMessage), all.filter((c) => c?.teaches !== false), dayEvents);
   if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")}`);
   const out = compact({
     summary: summaryParts.join(" "),
@@ -292,7 +296,12 @@ export default defineTool({
     try {
       const load = ctx.listMyCourses || listMyCourses;
       const courses = await load(ctx.academyId, schoolId, seasonId, userId, limit);
-      return myCoursesResult(courses, { userMessage: ctx.userMessage ?? ctx.message ?? "" });
+      const userMessage = ctx.userMessage ?? ctx.message ?? "";
+      // 교시를 묻는 요청에만 그 날짜들의 학교 행사를 읽는다.
+      const dayEvents = askedSlots(userMessage).length
+        ? await loadDayEventsByWeekday(ctx, userMessage, ctx.now ? new Date(ctx.now) : new Date())
+        : new Map();
+      return myCoursesResult(courses, { userMessage, dayEvents });
     } catch (err) {
       logger.error(`alter get_my_courses: ${err.message}`);
       return { summary: "수업을 불러오지 못했습니다.", error: "수업을 불러오지 못했습니다.", courses: [] };
