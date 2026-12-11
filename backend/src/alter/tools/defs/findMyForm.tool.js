@@ -13,6 +13,7 @@ import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { pickFilingForms, respondPath } from "../lib/formFinder.js";
+import { isFilingRequest } from "../../skills/intent.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -61,6 +62,16 @@ export default defineTool({
         });
       }
       if (picked.kind === "none") {
+        // 학부모·학생에게 안내하는 답을 쓰는 중이면 "담당 선생님께 보드를 열어 달라" 같은 사용자용 길을
+        // 그 답장에 섞었다(2026-12-11 하루 평가 2차 5번, 사용자가 담임인데 학부모에게 하듯). 사용자가 직접 내는 요청일 때만 두 길을 준다.
+        if (!isFilingRequest(ctx.userMessage ?? ctx.message ?? "")) {
+          return remember({
+            summary:
+              "보드에 이 일에 맞는 양식이 없습니다. 사용자가 직접 내는 요청이 아니므로 양식·보드 이야기는 답과 답장 초안에 넣지 말고, 규정에 적힌 절차만 말하세요.",
+            display: "맞는 양식 없음",
+            forms: [],
+          });
+        }
         // 맞지 않는 양식은 이름도 바로가기도 주지 않는다. 대신 다음 길 두 가지를 준다.
         return remember({
           summary:
