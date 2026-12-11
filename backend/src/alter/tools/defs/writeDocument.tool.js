@@ -60,7 +60,7 @@ export default defineTool({
     const language = requestLanguage(ctx.userMessage ?? ctx.message ?? "");
     if (language === "en" && !writtenIn(content, "en") && !ctx.turnFacts?.languageRetried) {
       if (ctx.turnFacts) ctx.turnFacts.languageRetried = true;
-      return { summary: WRONG_LANGUAGE, error: WRONG_LANGUAGE, display: "영어로 다시 쓰는 중" };
+      return { summary: WRONG_LANGUAGE, error: WRONG_LANGUAGE, redo: true, display: "영어로 다시 쓰는 중" };
     }
     return {
       summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.`,
