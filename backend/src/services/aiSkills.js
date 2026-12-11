@@ -90,10 +90,11 @@ import {
   normalizeFormDraft,
   parseFormDraftResponse,
   formRepairRequest,
-  unlabeledFormCells,
+  formDraftProblems,
   resolveFormDraftType,
   inferFormDraftType,
 } from "./formDraft.js";
+import { activityDraftProblems, activityRepairRequest } from "./activityDraftCheck.js";
 import {
   describeDocResponseSlotsForPrompt,
   isAcceptableMergedDocResponse,
@@ -297,6 +298,8 @@ const hasSchoolSkillConfig = (school) =>
  * 다만 설문·신청·퀴즈에 학습 목표·준비물을 억지로 넣지 않도록 활동 형태별로 기준을 나눈다.
  * 교사가 말한 구성·항목·분량이 언제나 먼저다. 학교 작성 지침이 있어도 빠지지 않게 프롬프트 본문에 둔다.
  */
+const ACTIVITY_DRAFT_SYSTEM = `You are Alter, a school activity/form drafting assistant. Output only <<<JSON>>> / <<<END>>> with valid JSON for AltForm (fields, settings, rubrics). Prefer ordinary response fields for submitted answers. For assessment forms, define rubrics with keys and link fields via gradingMethod="rubric" and rubricKeys. Use \`\`\`html-app only for optional demos/games that do not need to be saved.`;
+
 const LEARNING_ACTIVITY_TYPES = new Set(["general", "assessment", "interactive"]);
 
 /** 요청 말로 활동 형태를 짐작한다. 모르면 null(일반 활동). */
@@ -322,6 +325,12 @@ export const activityFullnessRules = (formType) => {
     return [
       ...common,
       "- 설문·신청·퀴즈·체크리스트는 간결한 양식입니다. 학습 목표·준비물·활동 순서 같은 수업 안내는 넣지 마세요.",
+      ...(formType === "survey"
+        ? [
+            "- 설문 문항은 하나에 한 영역만 묻고, 같은 영역을 두 번 묻지 마세요. '전반 만족' 문항은 하나만 둡니다.",
+            "- 대상에 맞는 영역을 고르게 다루세요(예: 학부모 만족도라면 수업·생활·소통·안전·시설 중에서). 척도형 문항은 모두 같은 보기를 쓰세요.",
+          ]
+        : []),
       "- 안내가 필요하면 description이나 짧은 content 한 칸(목적·대상·기한·유의 사항 중 해당하는 것)만 두고, 나머지는 목적에 필요한 항목만 만드세요.",
     ].join("\n");
   }
@@ -4741,7 +4750,7 @@ ${currentSnapshot}
       apiKey: academy.aiApiKey,
       modelName,
       profile,
-      systemInstruction: `You are Alter, a school activity/form drafting assistant. Output only <<<JSON>>> / <<<END>>> with valid JSON for AltForm (fields, settings, rubrics). Prefer ordinary response fields for submitted answers. For assessment forms, define rubrics with keys and link fields via gradingMethod="rubric" and rubricKeys. Use \`\`\`html-app only for optional demos/games that do not need to be saved.`,
+      systemInstruction: ACTIVITY_DRAFT_SYSTEM,
       messages: [{ role: "user", content: userContent }],
       onEvent: emit,
       progressLabel:
@@ -4758,7 +4767,41 @@ ${currentSnapshot}
       err.code = AI_ERRORS.EMPTY_RESPONSE;
       throw err;
     }
-    const draft = normalizeActivityDraft(parsed, { formType });
+    let draft = normalizeActivityDraft(parsed, { formType });
+    // 설문은 겹치는 문항·섞인 척도를 코드로 세고, 있으면 한 번만 고쳐 쓰게 한다(2026-12-11 실측: 같은 '전반 만족'
+    // 문항 두 개). 고친 결과는 문제가 줄고 문항이 줄지 않았을 때만 받는다. 실패하면 처음 초안을 쓴다.
+    const repair = activityRepairRequest(draft, formType);
+    if (repair) {
+      try {
+        emit("step", { message: "설문 문항이 겹치지 않는지 확인하고 있습니다..." });
+        const fixed = await runEvaluationGeneration({
+          provider,
+          apiKey: academy.aiApiKey,
+          modelName,
+          profile,
+          systemInstruction: ACTIVITY_DRAFT_SYSTEM,
+          messages: [
+            { role: "user", content: userContent },
+            { role: "assistant", content: generated.text || "" },
+            { role: "user", content: repair },
+          ],
+          onEvent: emit,
+          progressLabel: "설문 문항 확인 중",
+        });
+        tokenUsage = mergeTokenUsage(tokenUsage, fixed.tokenUsage);
+        const fixedParsed = parseActivityDraftResponse(fixed.text || "");
+        const fixedDraft = fixedParsed ? normalizeActivityDraft(fixedParsed, { formType }) : null;
+        if (
+          fixedDraft?.fields.length >= draft.fields.length &&
+          activityDraftProblems(fixedDraft, formType).length <
+            activityDraftProblems(draft, formType).length
+        ) {
+          draft = fixedDraft;
+        }
+      } catch {
+        // 고쳐 쓰기는 덤이다.
+      }
+    }
     if (!draft.fields.length) {
       const err = new Error("생성 가능한 활동 필드가 없습니다. 다시 시도해 주세요.");
       err.status = 502;
@@ -5083,12 +5126,12 @@ ${outputFormat}`;
       allowedRepeatBy: catalog.allowedRepeatBy,
     };
     let draft = normalizeFormDraft(parsed, normalizeOptions);
-    // 이름 없는 입력 칸이 있으면 한 번만 고쳐 쓰게 한다(2026-12-11 실측: 칸 이름 없는 "작성 정보" 줄).
+    // 이름 없는 칸, 작성자·기간 칸 없음, 안내문과 표 어긋남이 있으면 한 번만 고쳐 쓰게 한다(2026-12-11 실측).
     // 고친 결과가 더 나을 때만 받고, 실패하면 처음 초안을 쓴다.
     const repair = formRepairRequest(draft);
     if (repair) {
       try {
-        emit("step", { message: "양식 칸 이름을 다시 확인하고 있습니다..." });
+        emit("step", { message: "양식 칸과 안내문을 다시 확인하고 있습니다..." });
         const fixed = await runEvaluationGeneration({
           provider,
           apiKey: academy.aiApiKey,
@@ -5101,7 +5144,7 @@ ${outputFormat}`;
             { role: "user", content: repair },
           ],
           onEvent: emit,
-          progressLabel: "양식 칸 이름 확인 중",
+          progressLabel: "양식 다시 확인 중",
         });
         tokenUsage = mergeTokenUsage(tokenUsage, fixed.tokenUsage);
         const fixedParsed = parseFormDraftResponse(fixed.text || "");
@@ -5109,7 +5152,7 @@ ${outputFormat}`;
         if (
           fixedDraft?.writeMode === "create" &&
           fixedDraft.blocks.length &&
-          unlabeledFormCells(fixedDraft).length < unlabeledFormCells(draft).length
+          formDraftProblems(fixedDraft).length < formDraftProblems(draft).length
         ) {
           draft = fixedDraft;
         }

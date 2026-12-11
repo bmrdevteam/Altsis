@@ -6,6 +6,7 @@
  * 도구 이름은 실행 목록에서 받는다(agent 코드에 도구 이름을 쓰지 않는다).
  */
 
+import { isReusableMaterial } from "../core/docContracts.js";
 import { anchorRelativeDates, groundWeekdays } from "../core/koDates.js";
 import { particle } from "../core/particle.js";
 
@@ -44,18 +45,25 @@ export const plainWords = (text, labels = new Map()) => {
 };
 
 // 요일을 먼저 맞추고 붙인 뒤 상대 날짜를 푼다(풀어 붙인 날짜는 요일이 맞으므로 다시 건드리지 않는다).
-const groundDates = (text, now, dayWords) =>
-  anchorRelativeDates(groundWeekdays(text, { now, insertMissing: true }).text, { now, dayWords }).text;
+// relative=false면 적힌 날짜의 요일만 맞추고 상대 날짜 말은 그대로 둔다.
+const groundDates = (text, now, dayWords, relative = true) => {
+  const grounded = groundWeekdays(text, { now, insertMissing: true }).text;
+  return relative ? anchorRelativeDates(grounded, { now, dayWords }).text : grounded;
+};
 
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. */
 export const polishAnswer = (text, { now = new Date(), labels } = {}) => groundDates(plainWords(text, labels), now, false);
 
 const DRAFT_FIELDS = { document: "content", activity: "description" };
 
-/** 문서·활동 초안: 나중에 읽히므로 "내일·모레"에도 날짜를 붙인다. */
+/**
+ * 문서·활동 초안: 나중에 읽히므로 "내일·모레"에도 날짜를 붙인다.
+ * 다만 활동과 수업 계획안·활동지·양식처럼 여러 번 쓰는 자료의 "오늘"은 쓰이는 날이라 그대로 둔다.
+ */
 export const polishDraft = (draft, { now = new Date(), labels } = {}) => {
   const field = draft && DRAFT_FIELDS[draft.kind];
   if (!field || typeof draft[field] !== "string") return draft;
-  const text = groundDates(plainWords(draft[field], labels), now, true);
+  const reusable = draft.kind === "activity" || isReusableMaterial({ title: draft.title });
+  const text = groundDates(plainWords(draft[field], labels), now, true, !reusable);
   return text === draft[field] ? draft : { ...draft, [field]: text };
 };

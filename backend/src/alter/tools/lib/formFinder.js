@@ -6,23 +6,26 @@
 
 import { searchWords, termWeights } from "../../core/searchTerms.js";
 
-// 양식 제목에서 무엇을 내는지와 상관없는 말. 남기면 모든 신청서가 같은 점수를 받는다.
-const FILING_WORDS = new Set(["초안", "기안", "작성", "제출", "결재", "올려", "양식", "서식", "문서", "부탁"]);
+// 무엇을 내는지가 아니라 "내는 글의 꼴"이나 요청 동작을 뜻하는 말. 이것만 맞은 양식은 맞는 양식이 아니다.
+// 2026-12-11 3차 측정: "현장체험학습 신청서"에 '신청'만 겹치는 컴퓨터·강의실 신청 양식 5개를 후보로 냈다.
+const KIND_RE = /^(신청|기안|품의|서식|양식|보고|계획서|프로그램|초안|작성|제출|결재|올려|부탁|문서|싶|해야|하고|내야|내려)/;
 
 const fold = (value) => String(value || "").replace(/\s+/g, "").toLowerCase();
 
 /**
  * @param {Array<{ form: object, board: object }>} pairs 이미 권한을 거른 양식
  * @param {string} query 사용자 요청
- * @returns {{ kind: "one"|"many"|"none", pairs: Array }}
+ * @returns {{ kind: "one"|"many"|"none"|"vague", pairs: Array }}
  */
 export const pickFilingForms = (pairs, query) => {
   const list = Array.isArray(pairs) ? pairs : [];
   const exact = list.filter((pair) => fold(pair.form?.title) && fold(query).includes(fold(pair.form?.title)));
   if (exact.length === 1) return { kind: "one", pairs: exact };
   const titles = list.map((pair) => `${pair.form?.title || ""} ${pair.board?.name || ""}`);
-  const words = searchWords(query).filter((word) => !FILING_WORDS.has(word.full));
-  if (!words.length) return { kind: "none", pairs: [] };
+  // 주제 낱말(현장체험학습, 조퇴, 강의실)이 제목·보드 이름에 있어야 맞는 양식이다.
+  const words = searchWords(query).filter((word) => !KIND_RE.test(word.full));
+  // "신청서 써 줘"처럼 무엇을 내는지 없는 말은 고를 수 없다(되물어야 한다).
+  if (!words.length) return { kind: "vague", pairs: [] };
   const weights = termWeights(words.map((word) => word.full).join(" "), titles);
   if (!weights.size) return { kind: "none", pairs: [] };
   const scored = list

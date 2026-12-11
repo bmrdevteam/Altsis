@@ -66,18 +66,12 @@ export default defineTool({
       const boardItems = (schoolResult?.items || []).map(projectSchoolTodo);
       const courseSplit = partitionCourseTodos(courseResult?.items || []);
       const courseItems = courseSplit.todos.map(projectCourseTodo);
-      const listed = [
-        ...(scope === "course" ? [] : boardItems),
-        ...(scope === "school" ? [] : courseItems),
-      ];
+      // 범위는 순서만 정한다. 범위로 목록을 빼면 모델이 뺀 쪽을 '범위 밖'이라 답했다(2026-12-11 실측: 수업 점검에서
+      // scope=course로 부른 뒤 보드 제출 4건을 범위 밖이라 함). 고른 쪽을 앞에 두고, 남는 자리는 다른 쪽으로 채운다.
+      const listed =
+        scope === "course" ? [...courseItems, ...boardItems] : [...boardItems, ...courseItems];
       const items = listed.slice(0, limit);
       const emptyCourses = courseSplit.count ? { count: courseSplit.count } : undefined;
-      const hidden =
-        scope === "course" && boardItems.length
-          ? `보드 할 일 ${boardItems.length}건은 목록에서 뺐습니다(scope=course). 보려면 scope=all로 다시 부르세요.`
-          : scope === "school" && courseItems.length
-            ? `수업 할 일 ${courseItems.length}건은 목록에서 뺐습니다(scope=school). 보려면 scope=all로 다시 부르세요.`
-            : undefined;
       return {
         summary: todoSummary(boardItems.length, courseItems.length),
         scope,
@@ -85,7 +79,6 @@ export default defineTool({
         courseCount: courseItems.length,
         truncated: listed.length > items.length,
         items,
-        ...(hidden ? { hiddenByScope: hidden } : {}),
         emptyCourses,
       };
     } catch (err) {
