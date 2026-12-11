@@ -12,6 +12,21 @@ import { gateTeacher } from "../lib/readGate.js";
 
 const empty = (summary) => ({ summary, courses: [], students: [] });
 
+/** 남은 입력 합계. 교사 몫과 학생 몫(by:학생)을 나눠 센다. 남은 것이 없으면 그렇다고 말한다. */
+export const leftLine = (courses = []) => {
+  let teacher = 0;
+  let student = 0;
+  for (const course of courses) {
+    for (const item of course?.items || []) {
+      if (item.by === "학생") student += item.left || 0;
+      else teacher += item.left || 0;
+    }
+  }
+  if (!teacher && !student) return "남은 입력 없음. ";
+  const parts = [teacher ? `교사 몫 ${teacher}칸` : "", student ? `학생 몫 ${student}칸` : ""].filter(Boolean);
+  return `남은 입력: ${parts.join(", ")}(항목마다 left). `;
+};
+
 export default defineTool({
   name: "get_course_evaluations",
   label: "평가 현황",
@@ -70,7 +85,7 @@ export default defineTool({
             : `멘토 수업 ${found.courses.length}개${found.partial ? "(이상)" : ""}`;
         const ignored = rawArgs.student || rawArgs.includeText ? " 학생 이름과 평가 글은 수업을 하나로 정해야 봅니다." : "";
         return {
-          summary: `${shown}. 수업을 하나 고르면 학생별로 봅니다.${ignored}`,
+          summary: `${shown}. ${leftLine(found.courses)}수업을 하나 고르면 학생별로 봅니다.${ignored}`,
           ...cut,
           courses: found.courses,
         };
