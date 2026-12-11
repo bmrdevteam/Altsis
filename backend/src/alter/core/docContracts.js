@@ -305,6 +305,18 @@ export const lessonTimingGap = (content, facts = {}) => {
   return { sum: [...sums].sort((a, b) => Math.abs(a - total) - Math.abs(b - total))[0], total };
 };
 
+// 내용 대신 남긴 빈칸 표시. "○○ 장소에서 △△를 관찰했다" 같은 예상 답은 어느 수업에도 붙는 틀이다.
+const SLOT = /[○◯]{2,}|[△▲]{2,}|[□■]{2,}/;
+
+/** 본문에 남은 빈칸 표시가 든 줄(최대 5개). 교과 내용 문서에서만 쓴다. */
+export const placeholderLines = (content) =>
+  String(content || "")
+    .split(/\n+/)
+    .filter((line) => SLOT.test(line))
+    .map((line) => line.replace(/^[\s>*\-|]+/, "").replace(/\s+/g, " ").trim().slice(0, 160))
+    .filter(Boolean)
+    .slice(0, 5);
+
 /**
  * 초안 하나의 사양. 검토 지시와 답 끝의 질문이 같은 판단을 쓴다.
  * - missing: 요청·자료로 채울 수 있는데 빠진 구조 항목(검토가 채운다)

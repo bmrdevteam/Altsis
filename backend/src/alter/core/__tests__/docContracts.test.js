@@ -1,4 +1,4 @@
-import { contractFor, lessonTimingGap, missingParts, periodMinutes } from "../docContracts.js";
+import { contractFor, lessonTimingGap, missingParts, periodMinutes, placeholderLines } from "../docContracts.js";
 
 describe("문서 종류별 계약", () => {
   test("제목을 먼저, 없으면 요청으로 종류를 고른다", () => {
@@ -104,5 +104,12 @@ describe("수업 계획안 단계 시간 (한 줄)", () => {
   it("한 줄에 세 단계를 적어도 읽는다", () => {
     expect(lessonTimingGap("도입 5분, 전개 30분, 정리 10분으로 진행한다.", { schoolName: "햇살중학교" })).toBeNull();
     expect(lessonTimingGap("도입 5분, 전개 25분, 정리 10분으로 진행한다.", { schoolName: "햇살중학교" })).toEqual({ sum: 40, total: 45 });
+  });
+});
+
+describe("빈칸 표시", () => {
+  it("○○·△△가 남은 줄만 고른다", () => {
+    const text = ["## 전개", "- 예상 답: “○○ 장소에서 △△를 관찰했습니다.”", "- 예상 답: 화단에서 개미와 지렁이를 봤습니다."].join("\n");
+    expect(placeholderLines(text)).toEqual(["예상 답: “○○ 장소에서 △△를 관찰했습니다.”"]);
   });
 });
