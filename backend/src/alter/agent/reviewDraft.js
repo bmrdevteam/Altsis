@@ -4,7 +4,7 @@
  * 검토가 실패하거나 답의 모양이 이상하면 원래 초안을 그대로 쓴다(검토 때문에 답이 망가지지 않게).
  */
 
-import { docSpec, hangulShare, requestLanguage, writtenIn } from "../core/docContracts.js";
+import { docSpec, hangulShare, instructionLeaks, requestLanguage, writtenIn } from "../core/docContracts.js";
 import { particle } from "../core/particle.js";
 
 const MIN_REVIEW_CHARS = 80;
@@ -12,12 +12,14 @@ const MAX_REVIEW_CHARS = 20000;
 
 const REVIEW_SYSTEM = [
   "당신은 학교 문서 검토자입니다. 사용자의 요청과 초안 본문을 읽고 아래만 고칩니다.",
-  "1) 요청이나 자료에 없는 날짜·시간·이름·숫자를 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다.",
+  "1) 요청이나 자료에 없는 학교·사람에 관한 사실(행사 날짜·시각, 사람 이름, 연락처, 인원 수)을 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다. 수업 시간 배분이나 교과 지식은 사실 확인 대상이 아닙니다.",
   "2) 요청과 어긋난 곳. 3) 맞춤법·띄어쓰기·어색한 문장. 4) 같은 말 반복.",
   "5) <missing>의 항목은 빠진 것이 확인된 항목입니다. 요청·자료에 있는 내용으로 채우고 fixes에 셉니다. 요청·자료에 없는 사실(연락처, 신청 방법, 사람 이름)이 있어야 채울 수 있는 항목은 새로 만들지 않고, '(추후 안내)' 같은 자리표시 줄도 넣지 않습니다.",
   "6) <signature>가 있을 때만 발행일과 발신(학교 이름)을 씁니다. 학교장 성명은 모르면 '○○학교장'처럼 학교 이름까지만 씁니다. <signature>가 없으면 발행일·발신 줄을 넣지 않습니다.",
   "7) <today>는 날짜 계산에만 씁니다(해가 없는 날짜는 오늘에 가까운 해). 계속 다시 쓰는 문서(수업 계획안 등)에 오늘 날짜를 넣지 않습니다.",
   "8) 본문의 언어는 <language>를 따릅니다. en이면 영어로 쓰고 한국어로 바꾸지 않습니다.",
+  "9) <leak>의 문장은 AI에게 주는 규칙이 문서에 섞인 것입니다. 본문에서 지웁니다.",
+  "10) <knowledge/>가 있으면 교과 내용이 일반론뿐인 곳(개념·실제 예시·발문 없이 '탐구한다', '토의한다'만 있는 곳)을 교과 지식으로 구체적으로 채웁니다.",
   "사용자가 정한 형식·분량·항목은 지킵니다. <brief/>가 있으면 늘리지 않고 다듬기만 합니다.",
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"content":"고친 전체 본문"}.',
@@ -95,11 +97,13 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
       ? docSpec({ title: draft.title, request, content: target.text, schoolName: facts.schoolName })
       : { contract: null, language: requestLanguage(request), brief: false, signed: false, missing: [], ask: [] };
   const { contract, missing } = spec;
+  const leaks = draft.kind === "document" ? instructionLeaks(target.text) : [];
   const factLines = [
     facts.today ? `<today>\n${facts.today}\n</today>` : "",
     spec.signed && facts.schoolName ? `<signature>\n소속 학교: ${facts.schoolName}\n</signature>` : "",
     `<language>${spec.language}</language>`,
     spec.brief ? "<brief/>" : "",
+    contract?.knowledge && !spec.brief ? "<knowledge/>" : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -115,6 +119,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
             `<request>\n${String(request || "").slice(0, 2000)}\n</request>`,
             factLines,
             missing.length ? `<missing>\n${contract.name}에 빠진 항목: ${missing.join(", ")}\n</missing>` : "",
+            leaks.length ? `<leak>\n${leaks.join("\n")}\n</leak>` : "",
             `<draft>\n${target.text}\n</draft>`,
           ]
             .filter(Boolean)
