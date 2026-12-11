@@ -347,9 +347,36 @@ const MENTION_NEAR_DAYS = 183;
  * "내일"·"다음 주 목요일"처럼 날짜로 풀 수 있는 말. 지금에서 반년 안만, 적힌 차례로 같은 날은 한 번, 넷까지.
  * 날짜를 물은 요청에 그날의 학교 일정을 미리 붙이는 데 쓴다(2026-12-11 하루 평가 5번: 체험학습 날이 기말고사인데 일정을 안 봄).
  */
+/**
+ * 같은 줄에서 "다음 주 화요일 5교시랑 목요일 3교시"처럼 앞에 주를 말하고 뒤 요일은 맨 요일로 쓴 꼴을
+ * "… 다음 주 목요일 3교시"로 채운다. 읽는 사람은 같은 주로 읽는데 코드는 맨 요일을 날짜로 못 읽어,
+ * 그 목요일이 기말고사 날인 것을 놓쳤다(2026-12-12 하루 평가 8번). 날짜가 바로 붙은 요일("12월 17일 목요일"),
+ * "매주 목요일" 같은 되풀이 말은 건드리지 않는다. 요청을 읽을 때만 쓴다(모델 답은 바꾸지 않음).
+ */
+export const inheritWeekWords = (text) => {
+  const weekSrc = WEEK_WORDS.map(([re]) => re.source).join("|");
+  const token = new RegExp(`(?<![가-힣])(${weekSrc})\\s*([월화수목금토일]요일)|(^|[^가-힣])([월화수목금토일]요일)`, "g");
+  // 같은 줄 안에서 가장 최근에 말한 주를 맨 요일에 이어 붙인다(문장이 끊겨도 같은 글이면 같은 주로 읽힌다).
+  return String(text || "")
+    .split("\n")
+    .map((line) => {
+      let word = "";
+      return line.replace(token, (match, w, wDay, before, day, offset, whole) => {
+        if (w) {
+          word = w;
+          return match;
+        }
+        const head = whole.slice(0, offset + before.length);
+        if (!word || /(?:매|다다음|다음|이번|지난|저번|차|금)\s?주\s*$|\d\s*일\s*[(]?\s*$/.test(head)) return match;
+        return `${before}${word} ${day}`;
+      });
+    })
+    .join("\n");
+};
+
 export const mentionedDates = (text, now = new Date()) => {
   const today = kstToday(now);
-  const anchored = anchorRelativeDates(String(text || ""), { now, dayWords: true }).text;
+  const anchored = anchorRelativeDates(inheritWeekWords(text), { now, dayWords: true }).text;
   const found = [];
   for (const { re, parts } of MENTION_RES) {
     for (const m of anchored.matchAll(re)) {
@@ -379,7 +406,7 @@ const PHRASE_DATE = new RegExp(`(?<![가-힣])(${WEEK_PHRASE}|${DAY_PHRASE})\\((
  */
 export const relativeDatePhrases = (text, now = new Date()) => {
   const today = kstToday(now);
-  const anchored = anchorRelativeDates(String(text || ""), { now, dayWords: true }).text;
+  const anchored = anchorRelativeDates(inheritWeekWords(text), { now, dayWords: true }).text;
   const out = [];
   const seen = new Set();
   for (const m of anchored.matchAll(PHRASE_DATE)) {
