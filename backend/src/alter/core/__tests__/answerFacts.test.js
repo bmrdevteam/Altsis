@@ -1,4 +1,4 @@
-import { dropRepeatedParagraphs, keepAnswerFacts, missingFacts } from "../answerFacts.js";
+import { dropRepeatedParagraphs, keepAnswerFacts, missingFacts, normalizeDates } from "../answerFacts.js";
 
 describe("답이 꼭 전해야 할 사실", () => {
   test("합계와 기준이 빠지면 답 끝에 붙인다(2026-12-11 7차: 학년별 인원 합계 159명과 기준 학기가 빠짐)", () => {
@@ -67,5 +67,17 @@ describe("같은 문단 되풀이 지우기", () => {
   test("짧은 줄과 다른 문단은 그대로", () => {
     const text = "감사합니다.\n\n감사합니다.\n\n다른 내용의 문단이 여기에 있습니다, 충분히 깁니다.";
     expect(dropRepeatedParagraphs(text)).toBe(text);
+  });
+});
+
+describe("답의 줄인 날짜", () => {
+  test("12/16~18은 12월 16일~18일로 읽는다", () => {
+    expect(normalizeDates("12/16~18 기말고사, 12/14 16:20 상담")).toBe("12월 16일~18일 기말고사, 12월 14일 16:20 상담");
+    expect(normalizeDates("12월 16일(수)~18 시험")).toBe("12월 16일(수)~18일 시험");
+  });
+
+  test("줄여 쓴 시험 날짜를 빠진 사실로 보지 않는다", () => {
+    const answer = "다가오는 일: 12/16~18 2학기 기말고사";
+    expect(keepAnswerFacts(answer, ["다가오는 일: 12월 16일(수)~18일(금) 2학기 기말고사(학교)"])).toBe(answer);
   });
 });
