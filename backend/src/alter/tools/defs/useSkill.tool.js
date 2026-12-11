@@ -6,7 +6,6 @@
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { isCourseEvaluationDraft, isFilingRequest, wantsNewImage } from "../../skills/intent.js";
-import { loadEvaluationDraftContext } from "../lib/evaluationDraftTarget.js";
 import { defineTool } from "../defineTool.js";
 import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
 
@@ -73,21 +72,7 @@ const useSkill = defineTool({
     if (skillId === "assessment-grade" && !ctx.pageContext?.grading?.formId && isCourseEvaluationDraft(said)) {
       skillId = "evaluation-draft";
     }
-    // 평가 탭이 열려 있지 않아도 그 수업의 평가 문맥을 서버가 만든다. 일이 있는 곳은 Alter가 찾는다.
-    let evalWhere = "";
-    if (skillId === "evaluation-draft" && !(ctx.pageContext?.pageType === "evaluation" && ctx.pageContext?.csv)) {
-      const loaded = await loadEvaluationDraftContext({
-        academyId: ctx.academyId,
-        schoolId: ctx.school?._id,
-        seasonId: String(ctx.seasonId || ctx.season?._id || ""),
-        userId: ctx.user?._id,
-        text: said,
-        course: input.course || "",
-      });
-      if (!loaded.pageContext) return { summary: loaded.summary, readOnly: true };
-      runCtx = { ...ctx, pageContext: { ...(ctx.pageContext || {}), ...loaded.pageContext } };
-      evalWhere = loaded.pageContext.classTitle;
-    }
+    // 평가 탭이 열려 있지 않으면 그 수업의 평가 문맥은 dispatch 문맥 단계가 서버에서 만든다(evaluationDraftTarget).
     // 채점: 화면의 채점 시트에서 요청한 학생(없으면 미채점 응답)을 골라 채점 스킬에 넘긴다.
     // 예전 채점 모드가 패널에서 고른 응답 id를 대신 채운다. 결과는 초안이고 저장·확정은 교사가 한다.
     if (input.skillId === "assessment-grade") {
@@ -120,13 +105,10 @@ const useSkill = defineTool({
       skillGate: ctx.skillGate,
       ctx: runCtx,
       academyId: ctx.academyId,
+      hints: { course: input.course || "" },
     });
-    const where =
-      evalWhere && result.draft
-        ? ` 「${evalWhere}」 평가 표에는 아직 넣지 않았습니다. 초안 카드의 「평가 표에 넣기」를 누르면 그 수업 평가 화면이 열리며 채워지고, 저장은 선생님이 확인한 뒤 합니다.`
-        : "";
     return {
-      summary: `${result.text}${where}`,
+      summary: result.text,
       draft: result.draft,
       confirmation: result.confirmation,
       readOnly: true,

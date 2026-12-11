@@ -15,7 +15,7 @@ describe("문서 사양", () => {
   });
 
   test("수업 계획안·회의록은 서명하지 않고, 가정통신문은 서명한다", () => {
-    const plan = docSpec({ title: "물질의 상태 변화 수업 계획안", request: "수업 계획안 써 줘", content: "목표 준비물 도입 전개 정리 평가 기준 예상되는 어려움과 지원 안전 유의", schoolName: "별빛학교" });
+    const plan = docSpec({ title: "물질의 상태 변화 수업 계획안", request: "수업 계획안 써 줘", content: "목표 준비물 핵심 개념 발문 도입 전개 정리 평가 기준 예상되는 어려움과 지원 안전 유의", schoolName: "별빛학교" });
     expect(plan.contract.id).toBe("lesson-plan");
     expect(plan.signed).toBe(false);
     expect(plan.missing).toEqual([]);
@@ -52,6 +52,6 @@ describe("요청 언어와 본문 언어", () => {
 describe("수업 계획안 계약(2026-12-11 7차: 지원·평가 기준·안전 절이 실행마다 빠짐)", () => {
   test("'형성 평가'만 있고 기준·지원·안전이 없으면 빠진 항목으로 본다", () => {
     const plan = docSpec({ title: "수업 계획안", request: "수업 계획안 써 줘", content: "목표 준비물 도입 전개 정리 형성 평가", schoolName: "별빛학교" });
-    expect(plan.missing).toEqual(["평가 방법과 기준", "예상되는 어려움과 지원", "안전·유의점"]);
+    expect(plan.missing).toEqual(["핵심 개념과 실제 예시", "발문과 예상 답", "평가 방법과 기준", "예상되는 어려움과 지원", "안전·유의점"]);
   });
 });

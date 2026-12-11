@@ -11,8 +11,13 @@ import { listSkills } from "./registry.js";
 const STAFF = ["owner", "admin", "manager", "teacher"];
 const FORM_ROLES = ["owner", "admin", "manager"];
 
-const draft = (partial) =>
-  resolveSkillMeta({
+/**
+ * needs: 실행기가 화면 문맥(pageContext)에서 꼭 읽는 값. "a|b"는 둘 중 하나면 된다.
+ * needsWhere: 그 값이 없을 때 사용자에게 알려 줄, 이 일을 할 수 있는 화면.
+ * 규칙 분기가 문맥 없이 실행기를 부르면 4xx 코드만 돌아와 "입력값을 확인해 주세요."로 끝났다(2026-12-11).
+ */
+const draft = ({ needs = [], needsWhere = "", ...partial }) => ({
+  ...resolveSkillMeta({
     kind: "draft",
     channel: "dispatch",
     costTier: "low",
@@ -22,7 +27,10 @@ const draft = (partial) =>
     piiSensitive: false,
     allowedTools: [],
     ...partial,
-  });
+  }),
+  needs,
+  needsWhere,
+});
 
 /**
  * UI draft skills that are not defineSkill entries.
@@ -41,12 +49,17 @@ export const DISPATCH_SKILLS = [
     title: "평가",
     description: "평가 항목 초안",
     screens: ["evaluation"],
+    // 평가 탭이 아니어도 dispatch 문맥 단계가 수업을 찾아 채운다(evaluationDraftTarget).
+    needs: ["syllabusId"],
+    needsWhere: "그 수업의 평가 화면",
   }),
   draft({
     id: "archive-draft",
     title: "기록",
     description: "학생 기록 초안",
     screens: ["archive"],
+    needs: ["archiveLabel|label"],
+    needsWhere: "학생 기록 화면에서 기록 항목을 연 상태",
     piiSensitive: true,
   }),
   draft({
@@ -86,6 +99,8 @@ export const DISPATCH_SKILLS = [
     title: "채점",
     description: "채점 초안",
     screens: ["assessment-grade"],
+    needs: ["formId"],
+    needsWhere: "그 활동의 채점 화면",
     piiSensitive: true,
   }),
 ];
