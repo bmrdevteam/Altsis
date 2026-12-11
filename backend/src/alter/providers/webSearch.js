@@ -241,7 +241,7 @@ const citedOrCollected = (cited, json, limit, answer = "") => {
 
 const searchOpenAI = async ({ apiKey, model, query, limit, fetchImpl }) => {
   const body = {
-    model: model || "gpt-4o-mini",
+    model: model || "gpt-6-luna",
     tools: [{ type: "web_search", search_context_size: "low" }],
     // action.sources is omitted unless this include is set. Reasoning models such as gpt-5.6-luna use the same request.
     include: ["web_search_call.action.sources"],
