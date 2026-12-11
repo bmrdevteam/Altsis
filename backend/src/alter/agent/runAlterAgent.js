@@ -79,6 +79,15 @@ export const editNote = (message, prior) =>
   prior && isDocEdit(message, prior)
     ? `이번 말은 앞서 만든 문서「${prior.title}」를 고쳐 달라는 요청입니다. 대화 기록에 있는 그 본문을 바탕으로 요청한 곳만 바꾸고, 나머지 문단·표·예시·평가는 글자 그대로 두어 write_document에 같은 제목과 전체 본문을 넘기세요. 시간을 옮기라고 하면 말한 단계만 바꾸고 다른 단계 시간은 그대로 둡니다. 답에는 실제로 바꾼 곳만 한두 문장으로 씁니다.`
     : "";
+/**
+ * 이 대화의 사용자가 누구인가. 저가 모델은 사용자 이름을 몰라 회의록 참석자에 "나"를 적었다(2026-12-12 실측).
+ * 사람 이름은 지어낼 수 없으니 시스템 프롬프트의 "지금:" 옆에 사용자 줄을 둔다.
+ */
+export const userLabelFor = (user, student = false) => {
+  const name = String(user?.userName || "").trim();
+  if (!name) return "";
+  return `${name} ${student ? "학생" : "선생님"} (문서나 메시지에서 사용자가 '나'·'저'라고 한 사람은 이 이름으로 씁니다)`;
+};
 /** 도구 단계 한도. 숫자가 아니면 기본값, 어떤 호출도 스킬 상한(MAX_SKILL_TOOL_STEPS)을 넘지 않는다. */
 const stepLimit = (value) => {
   const n = Number(value);
@@ -212,6 +221,8 @@ export const runAlterAgent = async ({
         forceFinal: turn.forceFinal,
         pageNote: turn.pageNote,
         guidelines: turn.guidelines,
+        turnNotes: turn.turnNotes,
+        userLabel: turn.userLabel,
         memory: turn.memory,
         procedure: turn.procedure,
         disabledHints: turn.disabledHints,
@@ -270,7 +281,7 @@ export const runAlterAgent = async ({
     },
     userMessage: input.message,
     history: input.history || [],
-    guidelines: [
+    turnNotes: [
       skillGate?.actor?.student ? STUDENT_GUIDELINE : "",
       languageNote(input.message),
       boundaryNote(input.message),
@@ -283,10 +294,12 @@ export const runAlterAgent = async ({
       pastedInstructionNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
-      input.guidelines || "",
     ]
       .filter(Boolean)
       .join("\n"),
+    // 학교·스킬이 정한 지침만 "학교 지침"으로 둔다. 위 줄들은 Alter 코드가 이번 요청을 보고 정한 사실·기준이다.
+    guidelines: input.guidelines || "",
+    userLabel: userLabelFor(ctx.user, skillGate?.actor?.student === true),
     pageNote: input.pageNote || "",
     memory,
     procedure: input.procedure || "",

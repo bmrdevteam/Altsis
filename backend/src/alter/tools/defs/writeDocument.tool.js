@@ -75,6 +75,7 @@ export default defineTool({
     // 그래도 남으면 실제로 바뀐 것을 결과에 적어 답이 사실대로 말하게 한다.
     const request = ctx.userMessage ?? ctx.message ?? "";
     let editNote = "";
+    let edited = false;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
       if (problems.length && ctx.turnFacts && !ctx.turnFacts.editRetried) {
@@ -83,6 +84,7 @@ export default defineTool({
         return { summary: redo, error: redo, redo: true, display: "앞 문서를 바탕으로 다시 고치는 중" };
       }
       if (ctx.turnFacts) ctx.turnFacts.docEdit = { changes, problems };
+      edited = true;
       editNote = [
         changeLine(changes),
         problems.length ? `요청과 다르게 남은 곳: ${problems.join(" ")} 답에서 이 점을 숨기지 마세요.` : "",
@@ -91,10 +93,11 @@ export default defineTool({
         .filter(Boolean)
         .join(" ");
     }
+    // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     return {
       summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${editNote ? ` ${editNote}` : ""}`,
       display: `「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`,
-      draft: { kind: "document", title, content, docType: "general", writeMode: "create" },
+      draft: { kind: "document", title, content, docType: "general", writeMode: edited ? "refine" : "create" },
     };
   },
 });
