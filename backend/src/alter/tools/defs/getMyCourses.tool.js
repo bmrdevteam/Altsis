@@ -10,6 +10,7 @@ import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { teachesCourse } from "../lib/courseRole.js";
+import { particle } from "../../core/particle.js";
 
 export { teachesCourse };
 
@@ -120,10 +121,48 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
   );
 };
 
+const DAY_RE = /([월화수목금토일])(?:요일)?\s*(\d{1,2})\s*교시/g;
+
+/** 요청에 나온 "화요일 5교시", "목 3교시" 같은 칸. 같은 칸은 한 번만. */
+export const askedSlots = (text = "") => {
+  const out = [];
+  const seen = new Set();
+  for (const m of String(text || "").matchAll(DAY_RE)) {
+    const key = `${m[1]}${Number(m[2])}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ day: m[1], period: Number(m[2]) });
+  }
+  return out.slice(0, 6);
+};
+
+const periodOf = (block) => Number(String(block?.label || "").replace(/교시$/, "").trim());
+
+/**
+ * 요청에 나온 교시마다 내 수업이 있는지 코드로 맞춰 한 줄씩 적는다. 모델이 시간표와 요청을 맞대 보다
+ * 남의 수업을 내 것으로 읽거나, 연강을 놓치고, 빈 칸을 말하지 못했다(2026-12-11 하루 평가 2차 8번).
+ */
+export const slotFacts = (slots = [], taught = [], openedOnly = []) =>
+  slots.map(({ day, period }) => {
+    const at = (course) => (course?.time || []).some((b) => String(b?.day || "").startsWith(day) && periodOf(b) === period);
+    const mine = taught.find(at);
+    if (mine) {
+      const sameDay = (mine.time || []).filter((b) => String(b?.day || "").startsWith(day)).map(periodOf).sort((a, b) => a - b);
+      const joined = sameDay.length >= 2 && sameDay.includes(period - 1) ? period - 1 : sameDay.includes(period + 1) ? period + 1 : null;
+      const run = joined ? ` ${Math.min(period, joined)}·${Math.max(period, joined)}교시가 이어진 수업이라 이 교시만 옮기면 연강이 나뉩니다.` : "";
+      return `${day} ${period}교시: 내 수업 「${mine.classTitle}」.${run}`;
+    }
+    const other = openedOnly.find(at);
+    const otherNote = other
+      ? ` 이 시간의 「${other.classTitle}」${particle(other.classTitle, "은/는")} ${(other.teachers || []).join("·") || "다른 선생님"} 수업입니다.`
+      : "";
+    return `${day} ${period}교시: 내 수업 없음(빈 시간).${otherNote}`;
+  });
+
 /**
  * 가르치는 수업과 개설만 한 수업을 나눠 낸다. 한 목록에 섞이면 모델이 남의 시간을 내 시간표로 읽는다.
  */
-export const myCoursesResult = (courses = []) => {
+export const myCoursesResult = (courses = [], { userMessage = "" } = {}) => {
   const all = orderCourses(courses || []);
   const items = all.filter((c) => c?.teaches !== false).map(({ teaches, teachers, ...rest }) => rest);
   const openedOnly = all
@@ -139,6 +178,12 @@ export const myCoursesResult = (courses = []) => {
       `openedOnly ${openedOnly.length}개는 내가 개설만 하고 다른 선생님(teachers)이 가르치는 수업입니다. 내 시간표·빈 시간·수업 교체를 따질 때는 courses만 보고, openedOnly 시간은 그 선생님의 시간으로 말하세요.`
     );
   }
+  const slots = slotFacts(
+    askedSlots(userMessage),
+    all.filter((c) => c?.teaches !== false),
+    all.filter((c) => c?.teaches === false)
+  );
+  if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤, 그대로 쓰세요): ${slots.join(" / ")}`);
   const out = compact({
     summary: summaryParts.join(" "),
     display: openedOnly.length
@@ -182,7 +227,7 @@ export default defineTool({
     try {
       const load = ctx.listMyCourses || listMyCourses;
       const courses = await load(ctx.academyId, schoolId, seasonId, userId, limit);
-      return myCoursesResult(courses);
+      return myCoursesResult(courses, { userMessage: ctx.userMessage ?? ctx.message ?? "" });
     } catch (err) {
       logger.error(`alter get_my_courses: ${err.message}`);
       return { summary: "수업을 불러오지 못했습니다.", error: "수업을 불러오지 못했습니다.", courses: [] };
