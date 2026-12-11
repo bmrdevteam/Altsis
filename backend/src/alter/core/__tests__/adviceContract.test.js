@@ -24,6 +24,10 @@ describe("조언 턴 알아보기", () => {
     expect(isAdviceRequest("오늘 하루 정리해 줘")).toBe(false);
     expect(isAdviceRequest("2학년 과학 평가 아직 안 채운 학생 있어?")).toBe(false);
     expect(isAdviceRequest("수업 계획안 어떻게 할까?")).toBe(false);
+    // 따옴표 없이 옮겨 말한 문의(2026-12-11 하루 평가 5번)
+    expect(isAdviceRequest("홍길동05 학부모님이 12월 17일(목)에 가족 여행으로 체험학습 가도 되는지 물어보셨어. 어떻게 답하면 좋을까?")).toBe(true);
+    expect(isAdviceRequest("교감 선생님이 회의 자료 미뤄 줄 수 있냐고 물으셨어. 어떻게 할까?")).toBe(true);
+    expect(isAdviceRequest("체험학습 가도 되는지 어떻게 알아?")).toBe(false);
   });
 });
 
