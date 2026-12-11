@@ -11,6 +11,7 @@ import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { teachesCourse } from "../lib/courseRole.js";
 import { particle } from "../../core/particle.js";
+import { blockDay, blockPeriod } from "../lib/timeBlock.js";
 
 export { teachesCourse };
 
@@ -46,19 +47,28 @@ export const courseWhen = (time = []) => {
   if (!blocks.length) return undefined;
   const byDay = new Map();
   for (const block of blocks) {
-    const day = String(block?.day || "").trim();
+    const day = blockDay(block);
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push(block);
   }
   const parts = [...byDay].map(([day, list]) => {
-    const labels = list.map((b) => String(b?.label || "").replace(/교시$/, "").trim()).filter(Boolean);
+    // label은 Altsis에서 "화5" 모양이다. 예전에는 "교시"만 떼어 "화 화5·화6교시"가 됐다(2026-12-11 하루 평가 2차-e).
+    const nums = list.map(blockPeriod);
+    const numbered = nums.every((n) => n != null);
+    const labels = numbered
+      ? [...nums].sort((a, b) => a - b).map(String)
+      : list.map((b) => String(b?.label || "").trim()).filter(Boolean);
     const starts = list.map((b) => b?.start).filter(Boolean).sort();
     const ends = list.map((b) => b?.end).filter(Boolean).sort();
     // 연달아 붙은 교시는 한 덩어리 수업이다. 교체·이동 부탁에서 한 교시만 옮기면 연강이 깨지는 것을
     // 모델이 "5·6교시"만 보고 놓쳤다(2026-12-11 하루 평가 2차 8번). 묶음을 말로 적어 둔다.
-    const nums = labels.map(Number);
-    const run = nums.length >= 2 && nums.every((n, i) => Number.isInteger(n) && (i === 0 || n === nums[i - 1] + 1));
-    const period = labels.length ? `${labels.join("·")}교시${run ? `(${nums.length}교시 연속)` : ""}` : "";
+    const sorted = numbered ? [...nums].sort((a, b) => a - b) : [];
+    const run = sorted.length >= 2 && sorted.every((n, i) => i === 0 || n === sorted[i - 1] + 1);
+    const period = labels.length
+      ? numbered
+        ? `${labels.join("·")}교시${run ? `(${sorted.length}교시 연속)` : ""}`
+        : labels.join("·")
+      : "";
     const clock = starts.length && ends.length ? `${starts[0]}–${ends[ends.length - 1]}` : "";
     return [day, period, clock].filter(Boolean).join(" ");
   });
@@ -136,7 +146,6 @@ export const askedSlots = (text = "") => {
   return out.slice(0, 6);
 };
 
-const periodOf = (block) => Number(String(block?.label || "").replace(/교시$/, "").trim());
 
 /**
  * 요청에 나온 교시마다 내 수업이 있는지 코드로 맞춰 한 줄씩 적는다. 모델이 시간표와 요청을 맞대 보다
@@ -144,10 +153,10 @@ const periodOf = (block) => Number(String(block?.label || "").replace(/교시$/,
  */
 export const slotFacts = (slots = [], taught = [], openedOnly = []) =>
   slots.map(({ day, period }) => {
-    const at = (course) => (course?.time || []).some((b) => String(b?.day || "").startsWith(day) && periodOf(b) === period);
+    const at = (course) => (course?.time || []).some((b) => blockDay(b) === day && blockPeriod(b) === period);
     const mine = taught.find(at);
     if (mine) {
-      const sameDay = (mine.time || []).filter((b) => String(b?.day || "").startsWith(day)).map(periodOf).sort((a, b) => a - b);
+      const sameDay = (mine.time || []).filter((b) => blockDay(b) === day).map(blockPeriod).filter((n) => n != null).sort((a, b) => a - b);
       const joined = sameDay.length >= 2 && sameDay.includes(period - 1) ? period - 1 : sameDay.includes(period + 1) ? period + 1 : null;
       const run = joined ? ` ${Math.min(period, joined)}·${Math.max(period, joined)}교시가 이어진 수업이라 이 교시만 옮기면 연강이 나뉩니다.` : "";
       return `${day} ${period}교시: 내 수업 「${mine.classTitle}」.${run}`;
