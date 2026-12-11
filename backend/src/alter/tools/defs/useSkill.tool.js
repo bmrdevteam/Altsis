@@ -5,7 +5,8 @@
 
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
-import { isFilingRequest, wantsNewImage } from "../../skills/intent.js";
+import { isCourseEvaluationDraft, isFilingRequest, wantsNewImage } from "../../skills/intent.js";
+import { loadEvaluationDraftContext } from "../lib/evaluationDraftTarget.js";
 import { defineTool } from "../defineTool.js";
 import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
 
@@ -24,6 +25,7 @@ const useSkill = defineTool({
     .object({
       skillId: z.string(),
       request: z.string(),
+      course: z.string().max(80).optional().describe("수업 평가 초안이면 그 수업 이름"),
     })
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
@@ -42,6 +44,7 @@ const useSkill = defineTool({
     "사용자가 시간표·출력 '양식'을 설계해 달라고 분명히 말할 때만 use_skill skillId form-draft, 그림·차트·일러스트는 use_skill skillId generate_image 를 호출하세요. 일반 문서는 write_document입니다.",
     "request에는 사용자의 요청 문장을 그대로 적으세요. 확인 카드가 돌아오면 같은 스킬을 다시 호출하지 마세요.",
     "채점 요청: use_skill skillId assessment-grade(request에 학생 이름). 채점 화면에 초안을 넣고 확정은 교사가 합니다.",
+    "수업 평가 글(세특·멘토평가 등) 초안은 어느 화면에서든 use_skill skillId evaluation-draft, course에 수업 이름. 서버가 그 수업 평가 표를 읽어 초안을 만들고, 선생님이 그 수업 평가 화면에서 확인·저장합니다.",
     "사용자가 앞선 결과를 묻거나(어디에 넣었나요?) 불만을 말하면 use_skill을 부르지 말고 대화 기록으로 답하세요. 시·에세이·편지·인사말 같은 글은 답에 바로 쓰고, document-draft는 공지·문서를 보드에 올리겠다고 할 때만 씁니다. form-draft는 시간표·출력 양식 설계에만 씁니다.",
     "앞 문서·대화 내용을 그림으로 그려 달라면 generate_image의 request에 그 내용의 제목과 핵심을 요약해 적으세요. '위 내용' 같은 말만 넘기지 마세요.",
     "학교 데이터(학생 수, 성적, 출석 등)로 차트를 그려 달라면 먼저 읽기 도구로 실제 숫자를 찾고, generate_image의 request에 그 숫자와 항목 이름을 함께 적으세요. 숫자를 찾지 못했으면 그림을 만들지 말고 그렇다고 답하세요. 숫자를 지어내지 마세요.",
@@ -64,6 +67,27 @@ const useSkill = defineTool({
     }
     let runCtx = ctx;
     let request = input.request || ctx.message;
+    let skillId = input.skillId;
+    const said = `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`;
+    // 세특·멘토평가 초안을 채점으로 잘못 고르면 엉뚱한 채점 화면 길을 안내했다(2026-12-11 하루 평가).
+    if (skillId === "assessment-grade" && !ctx.pageContext?.grading?.formId && isCourseEvaluationDraft(said)) {
+      skillId = "evaluation-draft";
+    }
+    // 평가 탭이 열려 있지 않아도 그 수업의 평가 문맥을 서버가 만든다. 일이 있는 곳은 Alter가 찾는다.
+    let evalWhere = "";
+    if (skillId === "evaluation-draft" && !(ctx.pageContext?.pageType === "evaluation" && ctx.pageContext?.csv)) {
+      const loaded = await loadEvaluationDraftContext({
+        academyId: ctx.academyId,
+        schoolId: ctx.school?._id,
+        seasonId: String(ctx.seasonId || ctx.season?._id || ""),
+        userId: ctx.user?._id,
+        text: said,
+        course: input.course || "",
+      });
+      if (!loaded.pageContext) return { summary: loaded.summary, readOnly: true };
+      runCtx = { ...ctx, pageContext: { ...(ctx.pageContext || {}), ...loaded.pageContext } };
+      evalWhere = loaded.pageContext.classTitle;
+    }
     // 채점: 화면의 채점 시트에서 요청한 학생(없으면 미채점 응답)을 골라 채점 스킬에 넘긴다.
     // 예전 채점 모드가 패널에서 고른 응답 id를 대신 채운다. 결과는 초안이고 저장·확정은 교사가 한다.
     if (input.skillId === "assessment-grade") {
@@ -91,14 +115,18 @@ const useSkill = defineTool({
       })`;
     }
     const result = await dispatchTurn({
-      skillId: input.skillId,
+      skillId,
       request,
       skillGate: ctx.skillGate,
       ctx: runCtx,
       academyId: ctx.academyId,
     });
+    const where =
+      evalWhere && result.draft
+        ? ` 「${evalWhere}」 평가 표에는 아직 넣지 않았습니다. 초안 카드의 「평가 표에 넣기」를 누르면 그 수업 평가 화면이 열리며 채워지고, 저장은 선생님이 확인한 뒤 합니다.`
+        : "";
     return {
-      summary: result.text,
+      summary: `${result.text}${where}`,
       draft: result.draft,
       confirmation: result.confirmation,
       readOnly: true,

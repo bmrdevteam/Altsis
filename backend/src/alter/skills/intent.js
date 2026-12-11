@@ -23,12 +23,19 @@ const imageIntent = (text) =>
   !WRITING_RE.test(text) &&
   !isDataChartRequest(text);
 
+// 수업 평가 글(세특·멘토평가 등) 초안. "세특 초안 만들어 줘"에 "평가"가 없어 채점 스킬로 갔다(2026-12-11 하루 평가).
+const COURSE_EVAL_RE = /(평가|세특|세부\s*능력|특기\s*사항)/;
+export const isCourseEvaluationDraft = (message) => {
+  const text = String(message || "");
+  return COURSE_EVAL_RE.test(text) && /(초안|작성|써\s*(줘|주))/.test(text) && !/채점/.test(text);
+};
+
 const draftIntent = (text) => {
   if (/활동/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
     return "activity-draft";
   }
   if (/강의계획서/.test(text) && /(초안|작성)/.test(text)) return "syllabus-draft";
-  if (/평가/.test(text) && /(초안|작성)/.test(text) && !/채점/.test(text)) return "evaluation-draft";
+  if (isCourseEvaluationDraft(text)) return "evaluation-draft";
   if (/기록/.test(text) && /(초안|작성)/.test(text)) return "archive-draft";
   if (/(공지|회의록|매뉴얼)/.test(text) && /(초안|작성|써)/.test(text)) return "document-draft";
   if (/문서/.test(text) && /(점검|검토|리뷰)/.test(text)) return "document-review";

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { TAlterPageContext } from "contexts/alterContext";
+import { TAlterEvaluationRow, TAlterPageContext } from "contexts/alterContext";
 import EditorParser from "editor/EditorParser";
 import { isEmptyEval } from "utils/evaluationCsv";
 import {
@@ -43,6 +43,7 @@ import {
   isAssessmentGradeDraft,
   isDocumentDraft,
   isEvalDraft,
+  isEvalDraftPage,
   isFormDraft,
   isFormResponseDraft,
   isSearchDraft,
@@ -370,23 +371,28 @@ const SkillDraftResult = ({
 
   if (draft && isEvalDraft(draft)) {
     const fillEmptyOnly = draft.fillEmptyOnly !== false;
+    // 지금 연 평가 화면이 이 초안의 수업이면 그 표에 바로 넣고, 아니면 그 수업 평가 화면으로 가져가 넣는다.
+    const onItsPage = isEvalDraftPage(draft, pageContext);
+    const pageRows: TAlterEvaluationRow[] = onItsPage
+      ? pageContext?.getEvaluationRows?.() || []
+      : [];
     const { fill, skip } = countStudentDraftCells(
       draft.rows || [],
       draft.targetLabels || [],
       (studentId, label) => {
-        const row = (pageContext?.getEvaluationRows?.() || []).find(
-          (r) => r.studentId === studentId
-        );
+        const row = pageRows.find((r) => r.studentId === studentId);
         return row?.evaluation?.[label];
       },
       fillEmptyOnly
     );
     const columns = studentTableColumns(draft.targetLabels);
     const tableRows = studentTableRows(draft.rows || [], (studentId) => {
-      const fromCtx = (pageContext?.getEvaluationRows?.() || []).find(
-        (r) => r.studentId === studentId
-      );
-      return { name: fromCtx?.studentName, grade: fromCtx?.studentGrade };
+      const fromCtx = pageRows.find((r) => r.studentId === studentId);
+      const fromDraft = (draft.rows || []).find((r) => r.studentId === studentId);
+      return {
+        name: fromCtx?.studentName || fromDraft?.studentName,
+        grade: fromCtx?.studentGrade || fromDraft?.studentGrade,
+      };
     });
     return (
       <DraftPreviewShell
@@ -409,7 +415,12 @@ const SkillDraftResult = ({
             <ApplyDraftButton
               draft={draft}
               applied={applied}
-              visible={!!pageContext?.applyEvaluationCsv}
+              visible={onItsPage || !!draft.syllabusId}
+              label={
+                onItsPage || applied
+                  ? undefined
+                  : `${draft.classTitle ? `「${draft.classTitle}」 ` : ""}평가 표에 넣기`
+              }
               onClick={() => onApply(msgId, draft)}
             />
             {draft.csv ? (
