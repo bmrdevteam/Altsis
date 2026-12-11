@@ -48,3 +48,10 @@ describe("문서 꼴로 옮기는 말", () => {
     expect(docNote("아래 메모 회의록으로 정리해 줘")).toContain("회의록");
   });
 });
+
+describe("기록 문서", () => {
+  it("회의록 요청은 메모의 맡은 일을 빼지 않는다는 기준을 받는다", () => {
+    expect(docNote("아래 메모 회의록으로 정리해 줘")).toContain("맡은 사람이 있는 일은 모두 할 일 표");
+    expect(docNote("가정통신문 써 줘")).not.toContain("할 일 표");
+  });
+});
