@@ -34,14 +34,33 @@ export const eventPhrase = (event) => {
 };
 
 /**
+ * 여러 날 행사가 끝난 다음 첫 평일(UTC 자정 ms, koDateLabel용). 하루짜리면 null.
+ * "그날은 안 돼요"에서 멈추지 않고 대안 날짜를 함께 주려고(2026-12-11 하루 평가 5번: 기말고사는 짚었지만 언제면 되는지 없음).
+ */
+export const firstWeekdayAfter = (event) => {
+  const allDay = event?.isAllDay === true;
+  const start = seoulStamp(event?.start, allDay).slice(0, 10);
+  const end = seoulStamp(event?.end, allDay).slice(0, 10);
+  if (!start || !end || end === start) return null;
+  const [y, m, d] = end.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  let t = Date.UTC(y, m - 1, d) + DAY_MS;
+  while ([0, 6].includes(new Date(t).getUTCDay())) t += DAY_MS;
+  return t;
+};
+
+/**
  * @param {number[]} dates mentionedDates가 낸 날짜
  * @param {(t: number) => object[]} eventsOn 그날 행사 목록
  */
 export const dateEventsLine = (dates = [], eventsByDate = new Map()) => {
   if (!dates.length) return "";
   const parts = dates.map((t) => {
-    const phrases = [...new Set((eventsByDate.get(t) || []).map(eventPhrase).filter(Boolean))].slice(0, 5);
-    return `${koDateLabel(t)}: ${phrases.length ? phrases.join(", ") : "학교 행사 없음"}`;
+    const events = eventsByDate.get(t) || [];
+    const phrases = [...new Set(events.map(eventPhrase).filter(Boolean))].slice(0, 5);
+    const after = events.map(firstWeekdayAfter).filter((x) => x && x > t);
+    const next = after.length ? ` (이 기간이 끝난 뒤 첫 평일: ${koDateLabel(Math.max(...after))})` : "";
+    return `${koDateLabel(t)}: ${phrases.length ? phrases.join(", ") + next : "학교 행사 없음"}`;
   });
   return `요청에 나온 날짜의 학교 일정(코드로 찾음, 답에 필요하면 그대로 쓰세요): ${parts.join(" / ")}.`;
 };
