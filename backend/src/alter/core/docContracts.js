@@ -1,4 +1,4 @@
-import { issueDateLabel } from "./koDates.js";
+import { issueDateLabel, meetingDateLabel } from "./koDates.js";
 
 /**
  * 문서 종류별 계약.
@@ -215,6 +215,29 @@ const closeEnglishLetter = (body, school, signed) => {
  * 서명하지 않는 문서(회의록·수업 계획안)거나 학교 이름이 이미 있으면 그대로 둔다.
  * @param {{ text: string, title?: string, request?: string, schoolName?: string, inline?: boolean }} params
  */
+/**
+ * 기록(회의록)에 일시 줄이 없으면 요청이 말한 회의 날로 넣는다("오늘 협의회 메모야" → 일시: 2026년 12월 12일(토)).
+ * 회의록 계약의 첫 항목인데 저가 모델이 '오늘'을 옮기지 못하고 줄째 뺐다(2026-12-12 실측).
+ * 요청이 회의 날을 말하지 않았으면 지어내지 않는다.
+ */
+export const withMeetingDate = ({ text, title = "", request = "", now = new Date() }) => {
+  const body = String(text || "");
+  if (!isDatedRecord({ title }) || /^\s*(?:[-*]\s*)?(?:\*\*)?\s*(?:일시|날짜|일자|회의\s*일)/m.test(body)) return body;
+  const date = meetingDateLabel(request, now);
+  if (!date) return body;
+  const lines = body.split("\n");
+  const at = lines.findIndex((line) => /^\s*(?:[-*]\s*)?(?:\*\*)?\s*참석/.test(line));
+  if (at >= 0) {
+    const bullet = (lines[at].match(/^\s*[-*]\s*/) || [""])[0];
+    const bold = /^\s*(?:[-*]\s*)?\*\*/.test(lines[at]);
+    lines.splice(at, 0, `${bullet}${bold ? "**일시:**" : "일시:"} ${date}`);
+    return lines.join("\n");
+  }
+  const head = lines.findIndex((line) => /^#\s/.test(line));
+  lines.splice(head + 1, 0, ...(head >= 0 ? ["", `- **일시:** ${date}`] : [`- **일시:** ${date}`, ""]));
+  return lines.join("\n");
+};
+
 export const withSender = ({ text, title = "", request = "", schoolName = "", inline = false }) => {
   const body = String(text || "");
   const school = String(schoolName || "").trim();
