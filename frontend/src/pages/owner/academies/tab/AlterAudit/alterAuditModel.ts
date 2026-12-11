@@ -22,6 +22,7 @@ export const TOOL_LABELS: Record<string, string> = {
   get_google_drive_file: "내 구글 드라이브",
   create_activity: "활동 만들기",
   edit_activity: "활동 고치기",
+  read_form_responses: "응답 정리",
   create_calendar_event: "개인 일정 추가",
   create_google_calendar_event: "구글 캘린더 일정 추가",
   create_reminder: "리마인더 추가",
