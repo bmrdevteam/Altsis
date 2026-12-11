@@ -709,5 +709,22 @@
       }
     },
     "additionalProperties": false
+  },
+  "get_my_day": {
+    "type": "object",
+    "properties": {
+      "date": {
+        "description": "첫날 YYYY-MM-DD(한국 시간). 없으면 오늘",
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "days": {
+        "description": "며칠을 볼지. 하루면 1, 한 주면 7",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 7
+      }
+    },
+    "additionalProperties": false
   }
 }
