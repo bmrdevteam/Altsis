@@ -11,6 +11,7 @@
 import { Enrollment, Registration, Syllabus } from "../../../models/index.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
+import { teachesCourse } from "./courseRole.js";
 
 export const MY_STUDENTS_LIMIT = 200;
 const COURSE_LIMIT = 30;
@@ -119,12 +120,13 @@ export const listMyStudents = async ({
     if (courseQuery) filter.classTitle = { $regex: escapeRegex(courseQuery), $options: "i" };
     const courses = await Syllabus(academyId)
       .find(filter)
-      .select("classTitle")
+      .select("classTitle user teachers")
       .sort({ classTitle: 1, _id: 1 })
       .limit(COURSE_LIMIT + 1)
       .lean();
     if ((courses || []).length > COURSE_LIMIT) partial = true;
-    const kept = (courses || []).slice(0, COURSE_LIMIT);
+    // 개설만 하고 다른 선생님이 가르치는 수업의 수강생은 내 학생이 아니다.
+    const kept = (courses || []).slice(0, COURSE_LIMIT).filter((row) => teachesCourse(row, userId));
     const titleOf = new Map(kept.map((row) => [String(row._id), clip(row.classTitle, TITLE_CHARS)]));
     courseTitles = [...titleOf.values()].filter(Boolean);
     if (titleOf.size) {
