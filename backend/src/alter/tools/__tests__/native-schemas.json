@@ -300,6 +300,20 @@
     },
     "additionalProperties": false
   },
+  "find_my_form": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "additionalProperties": false
+  },
   "get_form_submission_status": {
     "type": "object",
     "properties": {

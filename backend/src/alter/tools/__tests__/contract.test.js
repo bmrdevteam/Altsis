@@ -49,6 +49,7 @@ describe("alter tool contract", () => {
       "change_setting",
       "get_current_screen",
       "get_pending_approvals",
+      "find_my_form",
       "get_form_submission_status",
       "get_calendar",
       "get_my_calendar",
@@ -226,6 +227,7 @@ describe("alter tool contract", () => {
     expect(unattended).not.toContain("get_current_screen");
     expect(unattended).toEqual(expect.arrayContaining([
       "get_pending_approvals",
+      "find_my_form",
       "get_form_submission_status",
       "get_calendar",
       "get_my_courses",

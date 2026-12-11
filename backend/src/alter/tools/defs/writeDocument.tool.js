@@ -11,6 +11,7 @@ import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { isQuestionWithoutWriting } from "../../skills/intent.js";
 import { requestLanguage, writtenIn } from "../../core/docContracts.js";
+import { filingFirst } from "../lib/filingGuard.js";
 
 const TITLE_MAX = 120;
 
@@ -37,7 +38,7 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   promptHints: [
-    "문서를 만들어 달라면(수업 계획안·안내문·가정통신문·보고서·회의록·계획서·편지 등) write_document에 문서 이름(title)과 마크다운 본문(content)을 한 번에 써서 넘기세요. 사용자가 정한 형식·분량이 먼저입니다. 정하지 않았으면 문서 종류의 필수 항목을 갖춘 완성본으로, 발행일·발신(소속 학교)은 안내문·가정통신문에만 씁니다(짧은 공지는 짧게). 요청한 말(영어면 영어)로 씁니다. 모르는 날짜·장소는 '(추후 안내)'로, 모르는 연락처는 쓰지 않습니다. 대화 답은 한두 문장이면 됩니다. 확인을 묻지 않습니다. 고칠 때만 다시 쓰고, 받기·옮기기는 카드 버튼을 안내합니다. 짧은 시·인사말·문장은 답에 바로 쓰세요.",
+    "문서를 만들어 달라면(수업 계획안·안내문·가정통신문·보고서·회의록·계획서·편지 등) write_document에 문서 이름(title)과 마크다운 본문(content)을 한 번에 써서 넘기세요. 사용자가 정한 형식·분량이 먼저입니다. 정하지 않았으면 문서 종류의 필수 항목을 갖춘 완성본으로 씁니다. 모르는 날짜·장소는 '(추후 안내)'로, 모르는 연락처는 쓰지 않습니다. 대화 답은 한두 문장이면 됩니다. 확인을 묻지 않습니다. 고칠 때만 다시 쓰고, 받기·옮기기는 카드 버튼을 안내합니다. 짧은 시·인사말·문장은 답에 바로 쓰세요.",
     "양식(form-draft)은 사용자가 '양식'을 설계·만들어 달라고 분명히 말할 때만 씁니다. 문서를 양식으로 만들지 마세요.",
   ],
   include: chatOnly,
@@ -45,6 +46,8 @@ export default defineTool({
     if (ctx.priorDraft && isQuestionWithoutWriting(ctx.userMessage ?? ctx.message ?? "")) {
       return { summary: QUESTION_ONLY, display: "묻는 말이라 문서를 다시 쓰지 않음", readOnly: true };
     }
+    const filing = filingFirst(ctx);
+    if (filing) return filing;
     const title = String(rawArgs.title || "").trim().slice(0, TITLE_MAX);
     const content = String(rawArgs.content || "").trim().slice(0, CONTENT_MAX);
     if (!title || !content) {

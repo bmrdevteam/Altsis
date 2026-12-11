@@ -35,6 +35,7 @@ export const TOOL_LABELS: Record<string, string> = {
   get_my_students: "내 학생",
   get_my_todos: "내 할 일",
   get_pending_approvals: "결재 대기",
+  find_my_form: "낼 양식",
   get_student_records: "학생 기록",
   get_trigger_events: "트리거",
   lookup_credit_rules: "학점 규정",
