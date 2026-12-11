@@ -10,6 +10,7 @@ import { allowListedTool, directMessageUsable, guardToolExecute } from "../polic
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
+import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
@@ -223,6 +224,11 @@ export const runAlterAgent = async ({
   // 본인 기억. 호출자가 넘기면 그 값을 쓰고(평가·테스트), 아니면 로그인 사용자의 기억을 읽는다.
   const memory =
     typeof input.memory === "string" ? input.memory : await loadMemoryNote(ctx);
+  // 요청에 날짜가 나오면 그날 학교 행사를 미리 찾아 둔다(시험 기간과 겹치는 체험학습 같은 판단의 바탕).
+  const dateEventsNote =
+    typeof input.dateEventsNote === "string"
+      ? input.dateEventsNote
+      : await loadDateEventsNote(ctx, input.message, input.now instanceof Date ? input.now : new Date());
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
   const turnFacts = { studentData: false };
   const result = await runAgentLoop({
@@ -250,6 +256,7 @@ export const runAlterAgent = async ({
       boundaryNote(input.message),
       adviceNote(input.message),
       docNote(input.message),
+      dateEventsNote,
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
       input.guidelines || "",
