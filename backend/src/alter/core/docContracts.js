@@ -222,9 +222,16 @@ const closeEnglishLetter = (body, school, signed) => {
  */
 export const withMeetingDate = ({ text, title = "", request = "", now = new Date() }) => {
   const body = String(text || "");
-  if (!isDatedRecord({ title }) || /^\s*(?:[-*]\s*)?(?:\*\*)?\s*(?:일시|날짜|일자|회의\s*일)/m.test(body)) return body;
+  if (!isDatedRecord({ title })) return body;
   const date = meetingDateLabel(request, now);
   if (!date) return body;
+  // 일시 줄이 있는데 값이 비었거나 '정보 없음·미정'이면 그 값만 채운다.
+  const DATE_LINE = /^([ \t]*(?:[-*][ \t]*)?(?:\*\*)?[ \t]*(?:일시|날짜|일자|회의[ \t]*일)[ \t]*(?:[:：][ \t]*(?:\*\*)?|(?:\*\*)?[ \t]*[:：]))[ \t]*(.*)$/m;
+  const found = body.match(DATE_LINE);
+  if (found) {
+    if (!/^(?:|-|—|정보\s*없음|미정|미기재|없음|\(?\s*(?:미정|날짜)\s*\)?|\[[^\]]*\])\.?$/.test(found[2].trim())) return body;
+    return body.replace(DATE_LINE, (_m, head) => `${head} ${date}`);
+  }
   const lines = body.split("\n");
   const at = lines.findIndex((line) => /^\s*(?:[-*]\s*)?(?:\*\*)?\s*참석/.test(line));
   if (at >= 0) {
@@ -505,6 +512,9 @@ export const docNote = (message, now = new Date()) => {
   }
   // 기록 문서는 받은 메모를 옮기는 일이다. 저가 모델이 메모의 맡은 일(버스 예약) 하나를 할 일 표에서 빠뜨렸다(2026-12-12 실측).
   if (contract.record) {
+    // 회의 날은 요청의 '오늘'에서 코드가 정한다. 모델이 일시를 빼거나 '정보 없음'으로 적었다(2026-12-12 실측).
+    const day = meetingDateLabel(text, now);
+    if (day) lines.push(`회의 일시는 ${day}입니다(요청의 '${(text.match(/오늘|어제|그저께|그제/) || ["오늘"])[0]}').`);
     lines.push("기록 문서는 사용자가 준 메모를 옮기는 글입니다. 메모의 결정과 맡은 일은 하나도 빼지 않고, 맡은 사람이 있는 일은 모두 할 일 표에 넣습니다(기한이 없으면 '미정'). 메모에 없는 장소·시각은 지어내지 않습니다.");
   }
   if (contract.knowledge) {
