@@ -21,13 +21,33 @@ import {
 } from "../../services/alterAgentProtocol.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 import { calendarLines } from "../core/koDates.js";
-import { reviewDraft } from "./reviewDraft.js";
+import { askLineFor, reviewDraft } from "./reviewDraft.js";
+import { inlineShortDraft } from "./inlineDraft.js";
 import { polishAnswer, polishDraft, toolLabelMap } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
+import { boundaryNote } from "../core/boundaries.js";
+import { requestLanguage } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
 
+
+/** 화면이 보낸 기록 줄에 초안 카드 흔적이 있는가(draftHistory·historyForSkill이 쓰는 꼴). */
+const PRIOR_DRAFT_RE = /\[(작성한 (문서|활동)「|이전 [^\]]+ 결과\])/;
+/**
+ * 이번 턴의 언어. 프롬프트가 한국어라 저가 모델은 영어 요청에도 한국어로 답하곤 했다.
+ * 영어 턴에만 한 줄을 붙인다(한국어 턴의 프롬프트는 그대로).
+ */
+export const languageNote = (message) => {
+  if (requestLanguage(message) !== "en") return "";
+  return /[가-힣]/.test(String(message || ""))
+    ? "이번 요청은 결과물을 영어로 원합니다. 문서·초안 본문은 영어로 쓰고, 대화 답은 한국어로 씁니다."
+    : "This request is in English. Write your reply and any document or draft in English.";
+};
+
+export const hasPriorDraft = (history) =>
+  Array.isArray(history) &&
+  history.some((row) => row?.role === "assistant" && PRIOR_DRAFT_RE.test(String(row?.content || "")));
 /** 도구 단계 한도. 숫자가 아니면 기본값, 어떤 호출도 스킬 상한(MAX_SKILL_TOOL_STEPS)을 넘지 않는다. */
 const stepLimit = (value) => {
   const n = Number(value);
@@ -195,11 +215,15 @@ export const runAlterAgent = async ({
       turnFacts: { studentData: false },
       // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
       userMessage: String(input.message || ""),
+      // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
+      priorDraft: hasPriorDraft(input.history),
     },
     userMessage: input.message,
     history: input.history || [],
     guidelines: [
       skillGate?.actor?.student ? STUDENT_GUIDELINE : "",
+      languageNote(input.message),
+      boundaryNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
       input.guidelines || "",
@@ -237,6 +261,12 @@ export const runAlterAgent = async ({
           }
         : null;
   const now = input.now instanceof Date ? input.now : new Date();
+  // 짧은 꼴을 정한 요청(문자 한 줄, 3줄로)의 짧은 문서는 카드 대신 답으로 준다.
+  const inline = inlineShortDraft(result.draft, input.message);
+  if (inline) {
+    result.text = inline;
+    result.draft = null;
+  }
   let draftReview = null;
   if (result.draft && resolvedMode === "chat" && reviewGenerate && input.reviewDrafts !== false) {
     const reviewed = await reviewDraft({
@@ -251,6 +281,11 @@ export const runAlterAgent = async ({
     });
     result.draft = reviewed.draft;
     draftReview = reviewed.review;
+    // 초안에 넣을 사실(문의처·신청 방법)이 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다.
+    const askLine = askLineFor(draftReview);
+    if (askLine && !String(result.text || "").includes(askLine)) {
+      result.text = `${String(result.text || "").trim()}\n\n${askLine}`.trim();
+    }
   }
   // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
   const labels = toolLabelMap(runnable);
