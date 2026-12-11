@@ -54,6 +54,18 @@ export const pickBoardForRequest = <T extends TBoardLike>(boards: T[], request: 
   return matches[0] || null;
 };
 
+/**
+ * 처음 골라 둘 보드. 요청에 이름이 있거나 보드가 하나뿐일 때만 고른다.
+ * 2026-12-11 측정에서 상담 안내문이 목록 첫 보드(공지사항)에 골라져 있었다.
+ * 추측으로 고르면 선생님이 모르고 엉뚱한 보드로 옮기므로, 나머지는 빈칸으로 두고 고르게 한다.
+ */
+export const initialBoardId = (boards: TBoardLike[], request: string): string => {
+  const active = (boards || []).filter((board) => board?.isActive !== false);
+  const picked = pickBoardForRequest(active, request);
+  if (picked) return picked._id;
+  return active.length === 1 ? active[0]._id : "";
+};
+
 /** 옮겨 채우기를 기다리는 초안. 화면을 옮겨도 패널 상태로 들고 간다. */
 export type TPendingDraftApply = {
   msgId: string;

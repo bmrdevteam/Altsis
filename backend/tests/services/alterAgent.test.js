@@ -712,10 +712,12 @@ describe("course todo eval labels", () => {
     // 챗봇·검색·학교 업무 칩을 에이전트로 합치면서 학교 자료 도구(search_school_library),
     // 화면 데이터 읽기, 학생별 수업 평가, use_skill 되묻기 규칙이 4356, 7145로 올렸다.
     // 일반 문서 작성 도구(write_document)와 양식은 분명히 요청할 때만 쓰라는 안내가 4607, 7491로 올렸다.
+    // 요일 셈용 월요일 줄, 요일·모르는 값·못 하는 요청 규칙, 평가 항목 작성자 안내가 5366, 8814로 올렸다(2026-12-11).
+    // 문서 종류별 필수 항목은 프롬프트가 아니라 코드 계약(core/docContracts.js)과 초안 검토가 맡아 늘리지 않았다.
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(5200);
+    expect(native.length).toBeLessThan(5400);
     expect(schema.length).toBeLessThan(8900);
-    expect(native.length + schema.length).toBeLessThan(14000);
+    expect(native.length + schema.length).toBeLessThan(14250);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

@@ -74,6 +74,7 @@ export default defineTool({
       }
       return {
         summary: `「${found.title}」 예약의 삭제 제안입니다. 삭제는 사용자가 카드에서 합니다.`,
+        display: `「${found.title}」 예약 삭제 제안`,
         saved: false,
         proposal: {
           saved: false,
@@ -101,6 +102,7 @@ export default defineTool({
       });
       return {
         summary: "예약 제안입니다. 저장은 사용자가 합니다.",
+        display: "예약 제안",
         saved: false,
         proposal: {
           saved: false,
