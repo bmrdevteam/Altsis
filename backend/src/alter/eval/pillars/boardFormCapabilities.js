@@ -67,7 +67,7 @@ export const BOARD_FORM_JOBS = [
   { id: "response.read", area: "response", job: "응답 내용 읽고 정리", route: "GET /alt-sheet-rows", via: { tool: "read_form_responses" } },
   // 검토·결재·평가
   { id: "review.pending", area: "review", job: "내가 결재할 것 보기", route: "GET /alt-sheet-rows/pending-approvals", via: { tool: "get_pending_approvals" } },
-  { id: "review.approve", area: "review", job: "결재·반려(여럿 한꺼번에)", route: "POST /alt-sheet-rows/bulk-approve" },
+  { id: "review.approve", area: "review", job: "결재·반려(여럿 한꺼번에)", route: "POST /alt-sheet-rows/bulk-approve", via: { tool: "decide_approvals" } },
   { id: "review.assess", area: "review", job: "응답에 점수·평가 쓰기", route: "PUT /alt-sheet-rows/:id/assessment" },
   // 앱 기록
   { id: "app.records", area: "app", job: "앱 기록 보기·더하기·고치기", route: "GET|POST|PATCH /alt-apps/:formId/records" },

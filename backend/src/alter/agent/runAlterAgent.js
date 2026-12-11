@@ -37,7 +37,7 @@ import { notePastedInstruction, pastedInstructionNote } from "../core/pastedInst
 import { adviceNote, ensureRecommendation } from "../core/adviceContract.js";
 import { dropGuideSourceLabel } from "../core/answerFormat.js";
 import { quoteWith } from "../core/particle.js";
-import { isBoardWork } from "../skills/intent.js";
+import { boardWorkDeps } from "../skills/intent.js";
 
 
 const UNATTENDED = new Set(["schedule", "event"]);
@@ -184,10 +184,8 @@ export const runAlterAgent = async ({
       : [];
   const deps = {
     ...depsForMode(resolvedMode, { ...ctx, externalTools }),
-    // 보드 쓰기 도구는 보드·활동 턴에만 싣는다(skills/intent.js isBoardWork).
-    ...(resolvedMode === "chat"
-      ? { boardWork: isBoardWork({ message: input.message, history: input.history, pageContext: ctx.pageContext }) }
-      : {}),
+    // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(skills/intent.js boardWorkFamilies).
+    ...(resolvedMode === "chat" ? boardWorkDeps({ message: input.message, history: input.history, pageContext: ctx.pageContext }) : {}),
   };
   const catalog = ownedTools
     ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch")
