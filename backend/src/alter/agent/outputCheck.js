@@ -194,7 +194,28 @@ const roleAsUser = (answer, who) =>
     .replace(ROLE_SELF, (whole, lead, self, verb) => `${lead}${who}${self === "저는" ? "은" : "이"} ${verb}`)
     .replace(ROLE_OWN, (whole, lead, noun) => `${lead}${who}의 ${noun}`);
 
-export const userAsSubject = (answer, { message = "", student = false } = {}) => {
+// 답장 초안은 선생님이 받는 사람에게 쓰는 말이라 "제 수업"이 맞다. 따옴표 속 글, 인용 줄(>),
+// "답장 초안" 같은 이름표 줄 뒤의 글은 1인칭을 바꾸지 않는다(2026-12-12 하루 평가 8번: 동료에게 보낼 초안의
+// "제 수업"이 "선생님의 수업"으로 바뀌어 받는 사람 수업으로 읽혔다).
+const DRAFT_LABEL_LINE = /^[ \t]*(?:[-*][ \t]*)?(?:\*\*)?[ \t]*(?:[가-힣]+[ \t]*)?초안[ \t]*(?:\*\*)?[ \t]*[:：]?[ \t]*(?:\*\*)?[ \t]*$/m;
+const QUOTED = /“[^”]*”|"[^"\n]{6,}"|^[ \t]*>.*$/gm;
+const outsideDraft = (text, fn) => {
+  const value = String(text || "");
+  const label = value.match(DRAFT_LABEL_LINE);
+  const head = label ? value.slice(0, label.index + label[0].length) : value;
+  const tail = label ? value.slice(label.index + label[0].length) : "";
+  let out = "";
+  let at = 0;
+  for (const m of head.matchAll(QUOTED)) {
+    out += fn(head.slice(at, m.index)) + m[0];
+    at = m.index + m[0].length;
+  }
+  return out + fn(head.slice(at)) + tail;
+};
+
+export const userAsSubject = (answer, options = {}) => outsideDraft(answer, (part) => userAsSubjectPart(part, options));
+
+const userAsSubjectPart = (answer, { message = "", student = false } = {}) => {
   answer = student ? String(answer || "") : roleAsUser(answer, "선생님");
   const stems = new Set();
   for (const m of String(message || "").matchAll(USER_SELF)) {
