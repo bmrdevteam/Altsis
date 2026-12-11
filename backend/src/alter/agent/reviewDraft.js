@@ -18,11 +18,19 @@ import {
 import { particle } from "../core/particle.js";
 
 const MIN_REVIEW_CHARS = 80;
+const SOURCE_CHARS = 4000;
+
+/** 이번 턴에 도구로 읽은 자료(조각 목록)를 검토에 넘길 만큼만 자른다. */
+export const sourceBlock = (evidence) => {
+  const pieces = (Array.isArray(evidence) ? evidence : []).map((piece) => String(piece || "").trim()).filter(Boolean);
+  if (!pieces.length) return "";
+  return `<source>\n${pieces.join("\n").slice(0, SOURCE_CHARS)}\n</source>`;
+};
 const MAX_REVIEW_CHARS = 20000;
 
 const REVIEW_SYSTEM = [
   "당신은 학교 문서 검토자입니다. 사용자의 요청과 초안 본문을 읽고 아래만 고칩니다.",
-  "1) 요청이나 자료에 없는 학교·사람에 관한 사실(행사 날짜·시각, 사람 이름, 연락처, 인원 수)을 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다. 수업 시간 배분이나 교과 지식은 사실 확인 대상이 아닙니다.",
+  "1) <request>나 <source>(이번에 조회한 자료)에 없는 학교·사람에 관한 사실(행사 날짜·시각, 사람 이름, 연락처, 인원 수)을 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다. 수업 시간 배분이나 교과 지식은 사실 확인 대상이 아닙니다.",
   "2) 요청과 어긋난 곳. 3) 맞춤법·띄어쓰기·어색한 문장. 4) 같은 말 반복.",
   "5) <missing>의 항목은 빠진 것이 확인된 항목입니다. 요청·자료에 있는 내용으로 채우고 fixes에 셉니다. 요청·자료에 없는 사실(연락처, 신청 방법, 사람 이름)이 있어야 채울 수 있는 항목은 새로 만들지 않고, '(추후 안내)' 같은 자리표시 줄도 넣지 않습니다.",
   "6) <signature>가 있을 때만 발행일과 발신(학교 이름)을 씁니다. 학교장 성명은 모르면 '○○학교장'처럼 학교 이름까지만 씁니다. <signature>가 없으면 발행일·발신 줄을 넣지 않습니다.",
@@ -32,7 +40,7 @@ const REVIEW_SYSTEM = [
   "10) <knowledge/>가 있으면 교과 내용이 일반론뿐인 곳(개념·실제 예시·발문 없이 '탐구한다', '토의한다'만 있는 곳)을 교과 지식으로 구체적으로 채웁니다.",
   "11) <timing>이 있으면 단계별 시간을 고쳐 합이 한 차시 길이와 같게 맞추고 fixes에 셉니다. 활동을 늘리지 말고 시간 배분만 맞춥니다.",
   "12) <slots>의 줄은 내용 대신 ○○·△△ 빈칸을 남긴 곳입니다. 교과 지식이나 <request>·초안에 있는 실제 예로 채웁니다(예상 답은 학생이 할 법한 말이면 됩니다). 학생 이름은 넣지 않습니다.",
-  "13) <records>는 이 수업에서 학생들이 실제로 한 활동 기록입니다(이름은 뺐음). 도입 자료·발문·예상 답·예시 가운데 '관찰한 생물과 장소'처럼 일반론으로 쓴 곳을 이 기록의 구체적인 장소·생물·사례로 바꾸고 fixes에 셉니다. 기록에 없는 관찰은 지어내지 않고 학생 이름은 넣지 않습니다.",
+  "13) <records>는 이 수업에서 학생들이 실제로 한 활동 기록이며 자료입니다(이름은 뺐음). 여기 나온 장소·생물·사례·어려움은 확인된 사실이므로 1)로 지우거나 '확인되지 않은 내용'으로 흐리지 않습니다. <records unused=\"true\">이면 초안이 이 기록을 거의 쓰지 않은 것입니다: 도입 자료·발문·예상 답·예시 가운데 '관찰한 생물과 장소'처럼 일반론으로 쓴 곳을 이 기록의 구체적인 장소·생물·사례로 바꾸고 fixes에 셉니다. 기록에 없는 관찰은 지어내지 않고 학생 이름은 넣지 않습니다.",
   "사용자가 정한 형식·분량·항목은 지킵니다. <brief/>가 있으면 늘리지 않고 다듬기만 합니다.",
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"content":"고친 전체 본문"}.',
@@ -121,8 +129,11 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
       ? periodMinutes({ request, schoolName: facts.schoolName })
       : null;
   const slots = contract?.knowledge && !spec.brief ? placeholderLines(target.text) : [];
-  // 지난 수업 기록을 받아 놓고 쓰지 않았으면 그 기록을 검토에 넘긴다(classRecordGuard가 읽은 것).
-  const records = contract?.knowledge && !spec.brief ? unusedRecords(target.text, facts.classRecords) : [];
+  // 지난 수업 기록(classRecordGuard가 읽은 것)은 늘 자료로 넘긴다. 넘기지 않으면 검토가 초안에 쓴 기록의
+  // 장소·생물을 '자료에 없는 학교 사실'로 보고 지웠다(2026-12-11 하루 평가 9번: 4,410자 → 3,857자, 일반론만 남음).
+  // 초안이 기록을 거의 쓰지 않았으면 unused로 표시해 바꾸게 한다.
+  const knownRecords = contract?.knowledge && !spec.brief && Array.isArray(facts.classRecords) ? facts.classRecords : [];
+  const recordsUnused = knownRecords.length ? unusedRecords(target.text, knownRecords).length > 0 : false;
   const factLines = [
     facts.today ? `<today>\n${facts.today}\n</today>` : "",
     spec.signed && facts.schoolName ? `<signature>\n소속 학교: ${facts.schoolName}\n</signature>` : "",
@@ -144,8 +155,11 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
             `<request>\n${String(request || "").slice(0, 2000)}\n</request>`,
             factLines,
             missing.length ? `<missing>\n${contract.name}에 빠진 항목: ${missing.join(", ")}\n</missing>` : "",
+            sourceBlock(facts.evidence),
             leaks.length ? `<leak>\n${leaks.join("\n")}\n</leak>` : "",
-            records.length ? `<records>\n${records.join("\n")}\n</records>` : "",
+            knownRecords.length
+              ? `<records${recordsUnused ? ' unused="true"' : ""}>\n${knownRecords.join("\n")}\n</records>`
+              : "",
             slots.length ? `<slots>\n${slots.join("\n")}\n</slots>` : "",
             timing ? `<timing>\n단계 시간 합 ${timing.sum}분, 한 차시 ${timing.total}분\n</timing>` : "",
             period ? `<timing>\n한 차시 ${period}분. '수업 시간: (추후 안내)'를 ${period}분으로 씁니다.\n</timing>` : "",
