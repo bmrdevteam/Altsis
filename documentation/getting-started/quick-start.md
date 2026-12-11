@@ -101,56 +101,14 @@ yarn start
 
 ---
 
-## 4단계: 아카데미 및 관리자 생성 (3분)
+## 4단계: 소유자 계정 만들기 (1분)
 
-### 4.1 MongoDB Atlas에서 아카데미 생성
-
-[MongoDB Atlas](https://cloud.mongodb.com/)에 접속하여 `root` 데이터베이스 > `academies` 컬렉션에 다음 Document를 삽입합니다.
-
-```json
-{
-  "academyId": "root",
-  "academyName": "root",
-  "dbName": "root",
-  "isActivated": true
-}
+```bash
+cd backend
+yarn create-owner --id admin --name 관리자
 ```
 
-### 4.2 관리자 계정 생성
-
-`root` 데이터베이스 > `users` 컬렉션에 다음 Document를 삽입합니다.
-
-```json
-{
-  "academyId": "root",
-  "academyName": "root",
-  "auth": "owner",
-  "userId": "admin",
-  "userName": "관리자",
-  "password": ""
-}
-```
-
-### 4.3 비밀번호 우회 → 로그인 → 복원
-
-1. `backend/src/_passport/localStrategy2.js`의 **35-39번째 줄**을 주석 처리합니다.
-
-   ```javascript
-   // const isMatch = await user.comparePassword(password);
-   // if (!isMatch) {
-   //   const err = new Error(PASSWORD_INCORRECT);
-   //   return done(err, null, null);
-   // }
-   ```
-
-2. 브라우저에서 아카데미 ID `root`로 입장 후 `admin` / 아무 비밀번호로 로그인합니다.
-
-3. 설정에서 비밀번호를 변경합니다.
-
-4. 주석 처리한 코드를 **원래대로 복원**하고 서버를 재시작합니다.
-
-> [!WARNING]
-> 비밀번호 검증 코드를 반드시 복원하세요. 복원하지 않으면 아무 비밀번호로도 로그인이 가능한 보안 취약점이 발생합니다.
+비밀번호를 두 번 입력하면 `root` 아카데미와 소유자 계정이 함께 만들어집니다. 브라우저에서 아카데미 ID `root`로 입장해 로그인하세요. 자세한 내용은 [초기 설정](initial-setup.md)에 있습니다.
 
 ---
 
@@ -165,5 +123,6 @@ yarn start
 
 ### 다음 단계
 
-- [관리자 가이드](../admin-guide/README.md)를 참고하여 학교와 사용자를 설정하세요.
+- [관리자 빠른 시작](../admin-guide/quick-start.md)으로 첫 학기까지 준비하세요.
+- 코드를 고칠 계획이면 [개발자 빠른 시작](../developer-guide/quick-start.md)을 보세요.
 - 각 단계의 상세한 설명이 필요하면 [설치 가이드](installation.md)와 [초기 설정](initial-setup.md)을 참고하세요.

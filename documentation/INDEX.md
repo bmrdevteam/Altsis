@@ -21,7 +21,7 @@ Altsis를 처음 접하는 사용자를 위한 가이드입니다.
 |------|------|
 | [시스템 요구사항](getting-started/requirements.md) | 서버 및 클라이언트 실행에 필요한 환경 |
 | [설치 가이드](getting-started/installation.md) | 프로젝트 클론부터 실행까지 단계별 설명 |
-| [초기 설정](getting-started/initial-setup.md) | 아카데미 생성 및 관리자 계정 설정 |
+| [초기 설정](getting-started/initial-setup.md) | 첫 소유자 계정 만들기(`yarn create-owner`)와 로그인 |
 | [빠른 시작](getting-started/quick-start.md) | 10분 안에 시스템을 구동하는 요약 가이드 |
 
 ### 2. [시스템 아키텍처](architecture/README.md)
@@ -40,9 +40,10 @@ Altsis를 처음 접하는 사용자를 위한 가이드입니다.
 
 | 문서 | 설명 |
 |------|------|
+| [관리자 빠른 시작](admin-guide/quick-start.md) | 첫 학기를 여는 6단계 |
 | [아카데미 관리](admin-guide/academy-management.md) | 아카데미 생성, 설정, 플랜, 백업, 공개 웹사이트 |
 | [학교 관리](admin-guide/school-management.md) | 학교 생성, 기능(채팅·보드·AI·목표), 기록 양식 |
-| [사용자 관리](admin-guide/user-management.md) | 계정 생성, 역할 할당, 등록 |
+| [사용자 관리](admin-guide/user-management.md) | 계정 생성, 등급, 학교별 학교 관리자 지정 |
 | [학기 관리](admin-guide/season-management.md) | 학기 생성, 복사, 활성화 |
 | [양식 관리](admin-guide/form-management.md) | 평가, 기록, 시간표, 출력 양식 |
 | [권한 설정](admin-guide/permission-settings.md) | 수업 개설, 수강신청, 평가, 학기 AI on/off |
@@ -69,6 +70,7 @@ Altsis 개발에 참여하고자 하는 개발자를 위한 가이드입니다.
 
 | 문서 | 설명 |
 |------|------|
+| [개발자 빠른 시작](developer-guide/quick-start.md) | 30분 안에 실행하고 코드 지도 익히기 |
 | [개발 환경 설정](developer-guide/dev-environment.md) | 로컬 개발 환경 구성 |
 | [프로젝트 구조](developer-guide/project-structure.md) | 디렉토리 구조 및 파일 설명 |
 | [프론트엔드 개발](developer-guide/frontend.md) | React 컴포넌트, 훅, 상태 관리 |

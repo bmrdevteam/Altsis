@@ -224,168 +224,20 @@ yarn start
 ```
 
 ## 초기 설정
-1. 설치한 [MongoDB Database](https://www.mongodb.com/products/platform/atlas-database)에 접속합니다.
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![image](https://github.com/bmrdevteam/school-information-system/assets/19641212/5616b123-8da1-47ea-bcb7-a3a3450fbdb9)
-> 
-> ![image](https://github.com/bmrdevteam/school-information-system/assets/19641212/9a618cd4-2977-47c2-93f6-b0456537f1b7)
->  
-> </details>
+`root` 아카데미와 첫 소유자 계정은 스크립트로 만듭니다. DB에 문서를 직접 넣거나 비밀번호 검사 코드를 주석 처리할 필요가 없습니다.
 
-2. `root>academies`에 Academy Document를 생성합니다.
-```json
-{
-  "_id": {
-    "$oid": [자동 생성]
-  },
-  "academyId": "root",
-  "academyName": "root",
-  "dbName": "root",
-  "isActivated": true
-}
+```bash
+cd backend
+yarn create-owner --id admin --name 관리자
 ```
+
+비밀번호(8~26자, 특수문자 `!@#$%^&*()` 포함)를 두 번 입력한 뒤, 클라이언트의 아카데미 입장 화면에 `root`를 넣고 로그인합니다. 비밀번호를 잊으면 `yarn create-owner --id admin --reset-password`로 바꿉니다.
+
 > [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![image](https://github.com/bmrdevteam/school-information-system/assets/19641212/a2e60467-0d89-4cf0-8c49-a369864a4582)
->  
-> </details>
-
-3. 아카데미가 생성되었는지 확인하기 위해 클라이언트를 실행합니다. 다음과 같은 아카데미 입장 화면이 나오면 아카데미 ID에 `root`를 입력하고 입장이 정상적으로 이루어지는지 확인합니다.
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![녹화_2023_09_13_17_26_06_930](https://github.com/bmrdevteam/school-information-system/assets/19641212/be2c3c58-1147-4d60-9852-cec58bff3ab2)
->  
-> </details>
-
-4. `root` 데이터베이스에 `users` 컬렉션을 추가합니다.
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![image](https://github.com/bmrdevteam/school-information-system/assets/19641212/c891ebb3-7de1-4a87-9eac-86f19a853faa)
-> ![image](https://github.com/bmrdevteam/school-information-system/assets/19641212/f81caa7c-4430-4d94-b9d7-d71430a5bca0)
->  
-> </details>
-
-5. `users`에 소유자 Document를 다음과 같이 생성합니다.
-```json
-{
-  "_id": {
-    "$oid": [자동 생성]
-  },
-  "academyId": "root",
-  "academyName": "root",
-  "auth":"owner",
-  "userId": "admin",
-  "userName": "관리자",
-  "password": "",
-}
-```
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![image](https://github.com/bmrdevteam/school-information-system/assets/19641212/e3bf2a28-7254-4745-86d4-a670cc52844d)
->  
-> </details>
-
-6. 사용자 계정이 생성되었는지 확인하기 위해 로그인 화면에서 아이디에 위에서 설정한 userId를 입력하고 비밀번호를 임의로 입력한 후 '비밀번호가 틀렸습니다'라는 메시지가 나오는지 확인합니다.
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![녹화_2023_09_13_17_27_44_774](https://github.com/bmrdevteam/school-information-system/assets/19641212/924d2155-b2a7-4ea4-9aa0-0a2f92fbc1d2)
->  
-> </details>
-
-7. `backend>src>_passport>localStrategy2.js` 파일에서 로그인 시 입력한 비밀번호와 사용자 비밀번호를 비교하는 코드(29~35 Line)를 주석처리하고 서버를 재실행합니다. 
-> [!WARNING]
-> 로그인 후에는 반드시 주석을 풀어주셔야 합니다.
-
-`backend>src>_passport>localStrategy2.js`
-```javascript
-import passport from "passport";
-import { Strategy as CustomStrategy } from "passport-custom";
-import { Academy, User } from "../models/index.js";
-import {
-  ACADEMY_INACTIVATED,
-  PASSWORD_INCORRECT,
-  __NOT_FOUND,
-} from "../messages/index.js";
-
-const local2 = () => {
-  passport.use(
-    "local2",
-    new CustomStrategy(async function (req, done) {
-      const { academyId, userId, password } = req.body;
-
-      const academy = await Academy.findOne({
-        academyId,
-      });
-      if (!academy) {
-        const err = new Error(__NOT_FOUND("academy"));
-        return done(err, null, null);
-      }
-      if (!academy.isActivated) {
-        const err = new Error(ACADEMY_INACTIVATED);
-        return done(err, null, null);
-      }
-
-      const user = await User(academyId)
-        .findOne({ userId })
-        .select("+password");
-      if (!user) {
-        const err = new Error(__NOT_FOUND("user"));
-        return done(err, null, null);
-      }
-// 주석 시작
-      const isMatch = await user.comparePassword(password);
-      if (!isMatch) {
-        const err = new Error(PASSWORD_INCORRECT);
-        return done(err, null, null);
-      }
-// 주석 끝
-      user.password = undefined;
-      return done(null, user, academyId);
-    })
-  );
-};
-
-export { local2 };
-
-```
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![image](https://github.com/bmrdevteam/school-information-system/assets/19641212/0487e48c-871f-49c9-a530-83fae1186ed4)
->  
-> </details>
-
-8. 서버를 재실행한 후 로그인합니다.
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![녹화_2023_09_13_17_31_24_852](https://github.com/bmrdevteam/school-information-system/assets/19641212/8ff6c478-d364-4615-92de-a1625d03f4a1)
->  
-> </details>
-
-9. 사용자 설정에서 비밀번호를 변경합니다. 7번에서 설정한 주석을 해제한 후 서버를 재실행합니다. 로그아웃 후 설정한 비밀번호로 로그인이 되는지 확인합니다.
-> [!TIP]
-> <details>
-> <summary>사진/영상</summary>
-> 
-> ![녹화_2023_09_13_17_33_36_431](https://github.com/bmrdevteam/school-information-system/assets/19641212/4ae29955-cfbb-44f0-8b02-2b5c9cb76263)
->  
-> </details>
+> 처음이라면 빠른 시작 문서를 따라가세요.
+> - [개발자 빠른 시작](./documentation/developer-guide/quick-start.md) — 로컬 실행부터 첫 PR까지
+> - [관리자 빠른 시작](./documentation/admin-guide/quick-start.md) — 아카데미 생성부터 첫 학기 활성화까지
+> - [초기 설정](./documentation/getting-started/initial-setup.md) — 소유자 계정 자세히
 
 # 어떻게 사용하나요?
 > [!IMPORTANT]
