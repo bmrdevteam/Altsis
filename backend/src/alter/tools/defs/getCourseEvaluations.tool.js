@@ -12,19 +12,39 @@ import { gateTeacher } from "../lib/readGate.js";
 
 const empty = (summary) => ({ summary, courses: [], students: [] });
 
-/** 남은 입력 합계. 교사 몫과 학생 몫(by:학생)을 나눠 센다. 남은 것이 없으면 그렇다고 말한다. */
+/** 한 수업의 남은 입력. 교사 몫과 학생 몫(by:학생)을 나눠 센다. */
+const courseLeft = (course) => {
+  let teacher = 0;
+  let student = 0;
+  for (const item of course?.items || []) {
+    if (item.by === "학생") student += item.left || 0;
+    else teacher += item.left || 0;
+  }
+  return { teacher, student };
+};
+
+/**
+ * 수업마다 남은 칸 합계를 코드가 붙인다. 모델이 항목 left를 더하다 항목 하나를 빠뜨려,
+ * 문장 합계(123칸)와 수업별 목록 합(99칸)이 어긋났다(2026-12-11 4차 측정). 숫자는 읽기만 하게 한다.
+ */
+export const withCourseTotals = (courses = []) =>
+  courses.map((course) => {
+    const left = courseLeft(course);
+    return { ...course, teacherLeft: left.teacher, studentLeft: left.student };
+  });
+
+/** 남은 입력 합계. 남은 것이 없으면 그렇다고 말한다. */
 export const leftLine = (courses = []) => {
   let teacher = 0;
   let student = 0;
   for (const course of courses) {
-    for (const item of course?.items || []) {
-      if (item.by === "학생") student += item.left || 0;
-      else teacher += item.left || 0;
-    }
+    const left = courseLeft(course);
+    teacher += left.teacher;
+    student += left.student;
   }
   if (!teacher && !student) return "남은 입력 없음. ";
   const parts = [teacher ? `교사 몫 ${teacher}칸` : "", student ? `학생 몫 ${student}칸` : ""].filter(Boolean);
-  return `남은 입력: ${parts.join(", ")}(항목마다 left). `;
+  return `남은 입력: ${parts.join(", ")}. 수업별 수는 teacherLeft·studentLeft를 그대로 쓰세요(더하지 마세요). `;
 };
 
 export default defineTool({
@@ -75,7 +95,7 @@ export default defineTool({
         return {
           summary: `「${found.studentQuery}」 학생이 듣는 내 멘토 수업 ${found.courses.length}개의 평가 현황`,
           ...cut,
-          courses: found.courses,
+          courses: withCourseTotals(found.courses),
         };
       }
       if (!found.detail) {
@@ -87,7 +107,7 @@ export default defineTool({
         return {
           summary: `${shown}. ${leftLine(found.courses)}수업을 하나 고르면 학생별로 봅니다.${ignored}`,
           ...cut,
-          courses: found.courses,
+          courses: withCourseTotals(found.courses),
         };
       }
       if (found.studentQuery && !found.matchedStudents) {

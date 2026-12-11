@@ -1,4 +1,4 @@
-import { searchStems, searchWords, termWeights, topicTerms, weightOf } from "../searchTerms.js";
+import { compoundParts, phraseTerms, searchStems, searchWords, termWeights, topicTerms, weightOf } from "../searchTerms.js";
 
 describe("searchWords", () => {
   test("조사와 물음말을 떼고, 긴 한글 낱말은 앞 두 글자도 둔다", () => {
@@ -24,9 +24,9 @@ describe("termWeights", () => {
     expect([...weights.keys()]).toEqual(["시간표"]);
   });
 
-  test("긴 꼴이 자료에 없으면 짧은 꼴로 센다", () => {
+  test("긴 꼴이 자료에 없으면 자료에 있는 가장 긴 조각으로 센다", () => {
     const weights = termWeights("시간표들", texts);
-    expect([...weights.keys()]).toEqual(["시간"]);
+    expect([...weights.keys()]).toEqual(["시간표"]);
   });
 
   test("드문 낱말이 흔한 낱말보다 무겁다", () => {
@@ -84,5 +84,40 @@ describe("서술어와 어찌씨는 주제가 아니다", () => {
 
   test("화면처럼 '면'으로 끝나는 이름씨는 그대로 둔다", () => {
     expect(searchStems("평가 화면")).toEqual(["평가", "화면"]);
+  });
+});
+
+describe("겹낱말·할 일 말·자료에 없는 말", () => {
+  const texts = ["학생 기록을 씁니다", "생활 지도", "알림을 받습니다", "토큰 끄기", "토큰 끄기 단계", "테마: 다크 모드"];
+
+  test("자료에 없는 겹낱말은 자료에 있는 조각으로 센다", () => {
+    const df = (form) => texts.filter((text) => text.includes(form)).length;
+    expect(compoundParts("생활기록부", df)).toEqual(["생활", "기록"]);
+    expect([...termWeights("생활기록부", texts).keys()]).toEqual(["생활", "기록"]);
+  });
+
+  test("이름씨 뒤 마지막 '~기'는 무게 1이고 주제가 아니다", () => {
+    const weights = termWeights("알림 끄기", texts);
+    expect(weights.get("끄기")).toBe(1);
+    expect(topicTerms(weights)).toEqual(["알림"]);
+    expect(phraseTerms(weights)).toEqual(["알림"]);
+  });
+
+  test("소제목 글을 주면 그 안의 낱말로 주제를 고른다", () => {
+    const weights = new Map([
+      ["생활", 5],
+      ["기록", 2],
+    ]);
+    expect(topicTerms(weights, "학생 기록\n설정")).toEqual(["기록"]);
+  });
+
+  test("자료에 아예 없는 기능 이름은 그 말 자체가 주제다", () => {
+    const weights = termWeights("화상수업 기록", texts);
+    expect(weights.missing).toEqual(["화상수업"]);
+    expect(topicTerms(weights, "학생 기록")).toEqual(["화상수업"]);
+  });
+
+  test("서술어 꼴은 자료에 없어도 주제로 남기지 않는다", () => {
+    expect(termWeights("학생 기록 어디서 써요", texts).missing).toEqual([]);
   });
 });

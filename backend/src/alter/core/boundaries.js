@@ -25,6 +25,7 @@ export const BOUNDARIES = [
       "우리 반·수업 학생 명단(이름·학년·반)과 인원 정리(get_my_students)",
       "보호자께 보낼 안내문·가정통신문 초안(write_document)",
     ],
+    now: [],
   },
   {
     id: "others_calendar",
@@ -39,6 +40,9 @@ export const BOUNDARIES = [
       "학교 일정에 올라온 같은 날 행사 확인(get_calendar)",
       "그분께 직접 여쭤보거나, 메시지를 보낼 수 있으면 그 초안",
     ],
+    // 읽기만 하고 같은 물음(그날 무슨 일이 있나)에 답하는 대안은 제안하지 말고 바로 해서 함께 답한다.
+    // 제안만 하면 사용자가 한 번 더 물어야 했다(2026-12-11 4차 측정: 학교 일정 조회 없이 "확인해 드리거나").
+    now: ["학교 일정에 올라온 같은 날 행사 확인(get_calendar)"],
   },
   {
     id: "display_size",
@@ -49,6 +53,7 @@ export const BOUNDARIES = [
       "브라우저 확대: Windows는 Ctrl과 +(줄이기 Ctrl과 -, 원래대로 Ctrl과 0), Mac은 ⌘와 +",
       "휴대폰은 기기 설정의 글자 크기",
     ],
+    now: [],
   },
 ];
 
@@ -71,9 +76,14 @@ export const insteadText = (boundary) =>
 export const boundaryNote = (message) => {
   const boundary = boundaryFor(message);
   if (!boundary) return "";
+  const now = boundary.now || [];
+  const offer = boundary.instead.filter((line) => !now.includes(line));
   return [
     `이번 요청은 Alter가 하지 않는 일입니다: ${boundary.reason}`,
-    "자료를 찾는 도구를 부르지 말고, 이 이유를 한 문장으로 말한 뒤 대신 할 수 있는 일을 구체적으로 제안하세요:",
-    boundary.instead.join(" / ") + ".",
-  ].join(" ");
+    "그 자료를 찾는 도구는 부르지 말고, 이 이유를 한 문장으로 먼저 말하세요.",
+    now.length ? `대신 이것은 지금 해서 결과를 함께 답하세요: ${now.join(" / ")}.` : "",
+    offer.length ? `그 밖에 할 수 있는 일을 구체적으로 제안하세요: ${offer.join(" / ")}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 };

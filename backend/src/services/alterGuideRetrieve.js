@@ -67,7 +67,8 @@ const KEY_HINTS = [
   { re: /Altsis|알트시스|안내/, keys: ["INDEX.md", "user-guide/README.md"] },
 ];
 
-const hintedKeys = (query) => {
+/** 기능 이름 → 그 기능을 다룬 안내 문서 키(같은 기능을 다른 말로 불러도 찾게 하는 표). */
+export const hintedKeys = (query) => {
   const text = String(query || "");
   const keys = [];
   for (const hint of KEY_HINTS) {
@@ -164,6 +165,24 @@ const sectionsForKeys = (keys) => {
 export const guideTermWeights = ({ query = "", auth, isSchoolManager: schoolMgr } = {}) => {
   const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
   return termWeights(query, sectionsForKeys(keys));
+};
+
+const headingCache = new Map();
+/** 볼 수 있는 안내의 제목·소제목 글 전체(줄마다 하나). 기능 이름이 나오는 곳이라 주제 낱말을 고를 때 쓴다. */
+export const guideHeadings = ({ auth, isSchoolManager: schoolMgr } = {}) => {
+  const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
+  const cacheKey = keys.slice().sort().join("|");
+  if (headingCache.has(cacheKey)) return headingCache.get(cacheKey);
+  const lines = [];
+  for (const key of keys) {
+    for (const line of String(DOCS[key] || "").split("\n")) {
+      const match = line.trim().match(/^#{1,6}\s+(.+)$/);
+      if (match && !/^목차$/.test(match[1].trim())) lines.push(match[1].trim());
+    }
+  }
+  const text = lines.join("\n");
+  headingCache.set(cacheKey, text);
+  return text;
 };
 
 /**

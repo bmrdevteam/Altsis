@@ -1,4 +1,4 @@
-import { leftLine } from "../defs/getCourseEvaluations.tool.js";
+import { leftLine, withCourseTotals } from "../defs/getCourseEvaluations.tool.js";
 
 describe("평가 현황의 남은 입력 합계(2026-12-11 측정: 남은 수가 답에서 사라짐)", () => {
   test("교사 몫과 학생 몫을 나눠 센다", () => {
@@ -6,11 +6,23 @@ describe("평가 현황의 남은 입력 합계(2026-12-11 측정: 남은 수가
       { items: [{ label: "성취도", filled: 20, left: 4 }, { label: "자기평가", by: "학생", filled: 18, left: 6 }] },
       { items: [{ label: "성취도", filled: 10, left: 0 }] },
     ];
-    expect(leftLine(courses)).toBe("남은 입력: 교사 몫 4칸, 학생 몫 6칸(항목마다 left). ");
+    expect(leftLine(courses)).toBe(
+      "남은 입력: 교사 몫 4칸, 학생 몫 6칸. 수업별 수는 teacherLeft·studentLeft를 그대로 쓰세요(더하지 마세요). "
+    );
   });
 
   test("남은 것이 없으면 없다고 말한다", () => {
     expect(leftLine([{ items: [{ label: "성취도", filled: 3, left: 0 }] }])).toBe("남은 입력 없음. ");
     expect(leftLine([])).toBe("남은 입력 없음. ");
   });
+
+  test("수업마다 남은 칸 합계를 붙여, 수업별 수의 합이 문장 합계와 같다(2026-12-11 4차 측정: 123칸 vs 99칸)", () => {
+    const courses = withCourseTotals([
+      { classTitle: "진로역량", items: [{ label: "멘토평가", left: 24 }, { label: "점수", left: 24 }, { label: "평가", left: 24 }, { label: "자기평가", by: "학생", left: 21 }] },
+      { classTitle: "우주정거장", items: [{ label: "평가", left: 27 }] },
+    ]);
+    expect(courses.map((c) => [c.teacherLeft, c.studentLeft])).toEqual([[72, 21], [27, 0]]);
+    expect(leftLine(courses)).toContain("교사 몫 99칸");
+  });
 });
+
