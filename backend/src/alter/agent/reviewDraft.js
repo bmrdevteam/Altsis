@@ -4,7 +4,15 @@
  * 검토가 실패하거나 답의 모양이 이상하면 원래 초안을 그대로 쓴다(검토 때문에 답이 망가지지 않게).
  */
 
-import { docSpec, hangulShare, instructionLeaks, lessonTimingGap, requestLanguage, writtenIn } from "../core/docContracts.js";
+import {
+  docSpec,
+  hangulShare,
+  instructionLeaks,
+  lessonTimingGap,
+  placeholderLines,
+  requestLanguage,
+  writtenIn,
+} from "../core/docContracts.js";
 import { particle } from "../core/particle.js";
 
 const MIN_REVIEW_CHARS = 80;
@@ -21,6 +29,7 @@ const REVIEW_SYSTEM = [
   "9) <leak>의 문장은 AI에게 주는 규칙이 문서에 섞인 것입니다. 본문에서 지웁니다.",
   "10) <knowledge/>가 있으면 교과 내용이 일반론뿐인 곳(개념·실제 예시·발문 없이 '탐구한다', '토의한다'만 있는 곳)을 교과 지식으로 구체적으로 채웁니다.",
   "11) <timing>이 있으면 단계별 시간을 고쳐 합이 한 차시 길이와 같게 맞추고 fixes에 셉니다. 활동을 늘리지 말고 시간 배분만 맞춥니다.",
+  "12) <slots>의 줄은 내용 대신 ○○·△△ 빈칸을 남긴 곳입니다. 교과 지식이나 <request>·초안에 있는 실제 예로 채웁니다(예상 답은 학생이 할 법한 말이면 됩니다). 학생 이름은 넣지 않습니다.",
   "사용자가 정한 형식·분량·항목은 지킵니다. <brief/>가 있으면 늘리지 않고 다듬기만 합니다.",
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"content":"고친 전체 본문"}.',
@@ -103,6 +112,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     contract?.id === "lesson-plan" && !spec.brief
       ? lessonTimingGap(target.text, { request, schoolName: facts.schoolName })
       : null;
+  const slots = contract?.knowledge && !spec.brief ? placeholderLines(target.text) : [];
   const factLines = [
     facts.today ? `<today>\n${facts.today}\n</today>` : "",
     spec.signed && facts.schoolName ? `<signature>\n소속 학교: ${facts.schoolName}\n</signature>` : "",
@@ -125,6 +135,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
             factLines,
             missing.length ? `<missing>\n${contract.name}에 빠진 항목: ${missing.join(", ")}\n</missing>` : "",
             leaks.length ? `<leak>\n${leaks.join("\n")}\n</leak>` : "",
+            slots.length ? `<slots>\n${slots.join("\n")}\n</slots>` : "",
             timing ? `<timing>\n단계 시간 합 ${timing.sum}분, 한 차시 ${timing.total}분\n</timing>` : "",
             `<draft>\n${target.text}\n</draft>`,
           ]
