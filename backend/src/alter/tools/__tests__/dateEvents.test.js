@@ -1,5 +1,5 @@
 import { mentionedDates, koDateLabel } from "../../core/koDates.js";
-import { dateEventsLine, eventPhrase, loadDateEventsNote } from "../lib/dateEvents.js";
+import { dateEventsLine, eventPhrase, firstWeekdayAfter, loadDateEventsNote } from "../lib/dateEvents.js";
 
 // 2026-12-11(금) 15:00 KST
 const now = new Date("2026-12-11T06:00:00Z");
@@ -25,6 +25,14 @@ describe("요청에 나온 날짜(2026-12-11 하루 평가 5번: 체험학습 �
     );
   });
 
+  test("여러 날 행사는 끝난 뒤 첫 평일을 주고, 하루짜리는 주지 않는다", () => {
+    const exam = { title: "2학기 기말고사", isAllDay: true, start: new Date(Date.UTC(2026, 11, 16)), end: new Date(Date.UTC(2026, 11, 18)) };
+    expect(firstWeekdayAfter(exam)).toBe(day(12, 21));
+    expect(firstWeekdayAfter({ ...exam, end: new Date(Date.UTC(2026, 11, 17)) })).toBe(day(12, 18));
+    expect(firstWeekdayAfter({ title: "교직원 회의", start: new Date("2026-12-10T06:30:00Z"), end: new Date("2026-12-10T07:30:00Z") })).toBe(null);
+    expect(dateEventsLine([day(12, 10)], new Map([[day(12, 10), [{ title: "교직원 회의", start: new Date("2026-12-10T06:30:00Z"), end: new Date("2026-12-10T07:30:00Z") }]]]))).not.toContain("첫 평일");
+  });
+
   test("행사가 없는 날도 적는다", () => {
     expect(dateEventsLine([day(12, 21)], new Map())).toContain("12월 21일(월): 학교 행사 없음");
   });
@@ -44,7 +52,7 @@ describe("요청에 나온 날짜(2026-12-11 하루 평가 5번: 체험학습 �
     };
     const note = await loadDateEventsNote(ctx, "12월 17일(목)에 체험학습 가도 돼?", now);
     expect(calls).toEqual([["2026-12-16T15:00:00.000Z", "2026-12-17T14:59:59.999Z"]]);
-    expect(note).toContain("12월 17일(목): 2학기 기말고사(12월 16일~12월 18일)");
+    expect(note).toContain("12월 17일(목): 2학기 기말고사(12월 16일~12월 18일) (이 기간이 끝난 뒤 첫 평일: 12월 21일(월))");
     expect(note).not.toContain("묵상");
   });
 
