@@ -36,4 +36,11 @@ describe("stepText (2026-12-11 측정: 생각 과정에 내부 문구 노출 7�
     expect(runningText({ label: "문서 작성", readOnly: false })).toBe("문서 작성 준비 중");
     expect(runningText(null)).toBe("요청 준비 중");
   });
+
+  test("마크다운 제목·목록은 단계에 보이지 않는다(2026-12-11 실측: '## 현재 화면')", () => {
+    expect(safeStepLine("## 현재 화면")).toBe("");
+    expect(safeStepLine("- 수업: 문학")).toBe("");
+    expect(safeStepLine("**3건** 남음")).toBe("");
+    expect(safeStepLine("학교 일정 5건")).toBe("학교 일정 5건");
+  });
 });
