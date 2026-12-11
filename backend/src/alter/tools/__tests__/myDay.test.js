@@ -110,7 +110,7 @@ describe("get_my_day 실행", () => {
     const out = await getMyDay.handler(ctx, {});
     expect(out.error).toBeUndefined();
     expect(out.schedule).toBe("12월 11일(금): 11:25~12:10 2학년 과학(수업)");
-    expect(out.mine).toBe("1. 수업 평가 입력 1개 수업(기한 정보 없음): 2학년 과학(세특·수행평가)");
+    expect(out.mine).toBe("1. 수업 평가 입력 1개 수업: 2학년 과학(세특·수행평가)");
     expect(out.waiting).toMatch(/담당 선생님 확인을 기다리는 수업 1개/);
     expect(out.ahead).toEqual(["12월 14일(월) 16:20 학부모 상담", "12월 16일(수)~18일(금) 2학기 기말고사(학교)"]);
     expect(out.links[0]).toMatch(/^「2학기 기말고사」.*수행평가 3명/);
