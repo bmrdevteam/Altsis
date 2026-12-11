@@ -119,7 +119,7 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
       isSchoolManager: isSchoolManager(user, access?.school?._id),
     }),
     // 카드를 만든 뒤 학기가 닫혔어도 여기서 막힌다.
-    flags: flagsForTurn(access?.academy, access?.season),
+    flags: flagsForTurn(access?.academy, access?.season, access?.school),
     chip: null,
     capability: tool.meta,
     phase: "execute",
