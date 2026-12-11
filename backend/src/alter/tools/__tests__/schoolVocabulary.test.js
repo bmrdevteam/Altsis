@@ -84,3 +84,31 @@ test("수업 이름이 둘에 똑같이 맞으면 바로가기를 고르지 않�
   expect(courseNamedIn(courses, "2학년 과학 평가")).toEqual(courses[1]);
   expect(courseNamedIn(courses, "평가 어디서 넣어")).toBeNull();
 });
+
+test("수업 이름 없이 앞 답의 수업을 이어 물으면 앞 답에서 수업을 고른다(2026-12-12 측정)", async () => {
+  const { focusCourse } = await import("../lib/courseTabLink.js");
+  const courses = [
+    { _id: "c1", classTitle: "1학년 과학" },
+    { _id: "c2", classTitle: "2학년 과학" },
+  ];
+  const out = await tool.handler(
+    {
+      user: { auth: "teacher", _id: "u1" },
+      season,
+      userMessage: "그럼 이 중에 수행평가 아직 안 들어간 애들만 추려 줘. 그리고 그거 한 번에 채우려면 어떻게 해?",
+      priorAnswer: "1학년 과학 수강생은 14명입니다.",
+      deps: { loadMentoredCourses: async () => courses },
+    },
+    { query: "수행평가 한 번에 입력" }
+  );
+  expect(out.links[0]).toEqual({
+    kind: "page",
+    title: "1학년 과학 평가",
+    path: `/courses/mentoring/c1#${encodeURIComponent("평가")}`,
+  });
+  expect(out.display).toBe("‘수행평가 한 번에 입력’ 찾음: 안내 2건");
+  // 이번 말이 두 수업에 같이 맞으면 앞 답으로 하나를 짐작하지 않는다.
+  expect(focusCourse(courses, ["과학 평가 한 번에", "", "1학년 과학 수강생은 14명"])).toBeNull();
+  // 앞 답이 두 수업을 다 말했으면 고르지 않는다.
+  expect(focusCourse(courses, ["한 번에 채우려면", "", "1학년 과학 14명, 2학년 과학 32명"])).toBeNull();
+});
