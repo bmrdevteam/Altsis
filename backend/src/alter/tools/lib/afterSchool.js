@@ -35,25 +35,57 @@ const loadSeasonCourses = async (ctx) => {
   return rows || [];
 };
 
-/** 학기 시간표 양식에서 가장 늦게 끝나는 교시 칸: { title, end } | null. 방과 후·야간 칸은 뺀다. */
-export const lastPeriodInForm = (formData = []) => {
-  let last = null;
-  const walk = (node, depth) => {
-    if (!node || typeof node !== "object" || depth > 12) return;
-    if (Array.isArray(node)) {
-      for (const item of node) walk(item, depth + 1);
-      return;
-    }
-    const end = String(node.timeRangeEnd || "").trim();
-    const label = String(node.timeRangeDisplayText || "").trim();
-    if (/^\d{1,2}:\d{2}$/.test(end) && !AFTER_HOURS_COURSE.test(label)) {
-      const padded = end.padStart(5, "0");
-      if (!last || padded > last.end) last = { title: label.slice(0, 20), end: padded };
-    }
-    for (const value of Object.values(node)) if (value && typeof value === "object") walk(value, depth + 1);
+const REGULAR_PERIOD = /^\d{1,2}(?:\s*[\/·,~-]\s*\d{1,2})?\s*교시$/;
+const AFTER_SCHOOL_ROW = /방과\s*후/;
+const cellText = (cell) => String(cell?.data?.text ?? cell?.text ?? cell?.timeRangeDisplayText ?? "").replace(/\s+/g, " ").trim();
+const hhmm = (value) => {
+  const text = String(value || "").trim();
+  return /^\d{1,2}:\d{2}$/.test(text) ? text.padStart(5, "0") : "";
+};
+
+/**
+ * 학기 시간표 양식에서 하루의 모양을 읽는다. 양식은 행마다 시각 칸과 그 옆 '구분' 칸(예: "8교시", "방과후 1교시", "저녁식사")으로 되어 있다.
+ * 2026-12-12 재측정: 기숙형 양식은 종례·청소(21:20)까지 적혀 있어 가장 늦은 시각을 일과 끝으로 보면 21:30을 권했다.
+ * 그래서 숫자 교시 행만 정규 수업으로 치고, '방과후' 행이 있으면 그 시작을 학교가 정한 방과 후 시작으로 쓴다.
+ * @returns {{ afterStart: string, afterLabel: string, regularEnd: string, regularLabel: string } | null}
+ */
+export const dayShapeFromForm = (formData = []) => {
+  const out = { afterStart: "", afterLabel: "", regularEnd: "", regularLabel: "" };
+  const tables = [];
+  const collect = (node, depth) => {
+    if (!node || typeof node !== "object" || depth > 8) return;
+    if (Array.isArray(node)) return node.forEach((item) => collect(item, depth + 1));
+    if (Array.isArray(node.data?.table)) tables.push(node.data.table);
+    else if (Array.isArray(node.table)) tables.push(node.table);
+    else for (const value of Object.values(node)) if (value && typeof value === "object") collect(value, depth + 1);
   };
-  walk(formData, 0);
-  return last;
+  collect(formData, 0);
+  for (const table of tables) {
+    let carry = null;
+    for (const row of table) {
+      if (!Array.isArray(row)) continue;
+      const at = row.findIndex((cell) => hhmm(cell?.timeRangeEnd));
+      if (at < 0) continue;
+      const start = hhmm(row[at].timeRangeStart);
+      const end = hhmm(row[at].timeRangeEnd);
+      let label = "";
+      if (carry && carry.left > 0) {
+        label = carry.text;
+        carry.left -= 1;
+      } else {
+        const cell = row.slice(at + 1).find((c) => cellText(c));
+        label = cellText(cell);
+        const span = Number(cell?.rowSpan) || 1;
+        carry = span > 1 ? { text: label, left: span - 1 } : null;
+      }
+      if (AFTER_SCHOOL_ROW.test(label)) {
+        if (start && (!out.afterStart || start < out.afterStart)) Object.assign(out, { afterStart: start, afterLabel: label.slice(0, 20) });
+      } else if (REGULAR_PERIOD.test(label) && end > out.regularEnd) {
+        Object.assign(out, { regularEnd: end, regularLabel: label.slice(0, 20) });
+      }
+    }
+  }
+  return out.afterStart || out.regularEnd ? out : null;
 };
 
 const loadTimetableForm = async (ctx) => {
@@ -92,23 +124,30 @@ const plus = (hhmm, minutes) => {
 export const afterSchoolRedo = async (ctx = {}, { date = "", startTime = "" } = {}) => {
   if (startTime || !saysAfterSchool(ctx.userMessage)) return null;
   const weekday = weekdayOf(date);
-  let last = null;
-  let form = null;
-  try {
-    const load = ctx.deps?.loadSeasonCourses || loadSeasonCourses;
-    last = lastClassOn(await load(ctx), weekday);
-  } catch {
-    last = null;
-  }
+  let shape = null;
   try {
     const loadForm = ctx.deps?.loadTimetableForm || loadTimetableForm;
-    form = lastPeriodInForm(await loadForm(ctx));
+    shape = dayShapeFromForm(await loadForm(ctx));
   } catch {
-    form = null;
+    shape = null;
   }
-  if (form && (!last || form.end > last.end)) {
-    const period = Number(String(form.title).match(/^(\d{1,2})\s*교시$/)?.[1]) || 0;
-    last = { title: "", period, end: form.end };
+  if (shape?.afterStart) {
+    return {
+      summary: `‘방과 후’라고 했으니 종일로 넣지 마세요. 학교 시간표 양식에서 방과 후는 ${shape.afterLabel} ${shape.afterStart}부터입니다. startTime은 ${shape.afterStart}, 사용자가 길이를 말했으면 endTime도 넣어 다시 부르세요. 시험·행사 날은 시각이 다를 수 있으니 답에서 시각이 맞는지 확인을 청하세요.`,
+      redo: true,
+    };
+  }
+  let last = null;
+  if (shape?.regularEnd) {
+    const period = Number(shape.regularLabel.match(/(\d{1,2})\s*교시$/)?.[1]) || 0;
+    last = { title: "", period, end: shape.regularEnd };
+  } else {
+    try {
+      const load = ctx.deps?.loadSeasonCourses || loadSeasonCourses;
+      last = lastClassOn(await load(ctx), weekday);
+    } catch {
+      last = null;
+    }
   }
   if (!last) {
     return {
