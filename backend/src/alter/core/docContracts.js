@@ -261,6 +261,50 @@ export const missingParts = (contract, content, facts = {}) => {
   return [...spec.missing, ...spec.ask];
 };
 
+// 한 차시 길이. 요청이 정하지 않으면 학교급으로 정한다(초 40분, 중 45분, 고 50분).
+const PERIOD_BY_LEVEL = [
+  [/초등학교|초교/, 40],
+  [/중학교|중학|중등/, 45],
+  [/고등학교|고교|고등/, 50],
+];
+// 단계 이름 뒤 같은 줄 40자 안의 첫 'N분'. 표 한 줄에도, "도입 5분, 전개 30분, 정리 10분" 한 줄에도 맞는다.
+const STAGE_TIME = /(도입|전개|정리|warm[- ]?up|wrap[- ]?up)[^\n]{0,40}?(\d{1,3})\s*(?:분|min(?:ute)?s?\b)/gi;
+
+/** 요청이나 학교 이름에서 한 차시가 몇 분인지 읽는다. 모르면 null. */
+export const periodMinutes = ({ request = "", schoolName = "" } = {}) => {
+  const asked = String(request || "").match(/(\d{2,3})\s*분\s*(?:수업|차시|짜리|동안)|(?:수업|차시)\s*(?:시간)?\s*(\d{2,3})\s*분/);
+  if (asked) return Number(asked[1] || asked[2]);
+  const school = String(schoolName || "");
+  for (const [re, minutes] of PERIOD_BY_LEVEL) if (re.test(school)) return minutes;
+  return null;
+};
+
+/**
+ * 수업 계획안 단계 시간의 합이 한 차시와 맞는가. 단계 줄(도입·전개·정리)마다 첫 'N분'을 더한다.
+ * 전개 한 줄이 아래 전개 줄들의 합과 같으면(전개 30분 → 전개1 15분·전개2 15분) 큰 줄 하나만 센다.
+ * 세 단계를 다 찾지 못하거나 차시 길이를 모르면 판단하지 않는다(null).
+ * @returns {{ sum: number, total: number } | null} 맞지 않을 때만 값
+ */
+export const lessonTimingGap = (content, facts = {}) => {
+  const total = periodMinutes(facts);
+  if (!total) return null;
+  const rows = [...String(content || "").matchAll(STAGE_TIME)].map((m) => ({
+    name: /도입|warm/i.test(m[1]) ? "intro" : /전개/.test(m[1]) ? "body" : "close",
+    minutes: Number(m[2]),
+  }));
+  const names = new Set(rows.map((r) => r.name));
+  if (!["intro", "body", "close"].every((n) => names.has(n))) return null;
+  const all = rows.reduce((acc, r) => acc + r.minutes, 0);
+  const bodies = rows.filter((r) => r.name === "body");
+  const sums = new Set([all]);
+  for (const b of bodies) {
+    const others = bodies.filter((x) => x !== b).reduce((acc, r) => acc + r.minutes, 0);
+    if (others > 0 && others === b.minutes) sums.add(all - others);
+  }
+  if (sums.has(total)) return null;
+  return { sum: [...sums].sort((a, b) => Math.abs(a - total) - Math.abs(b - total))[0], total };
+};
+
 /**
  * 초안 하나의 사양. 검토 지시와 답 끝의 질문이 같은 판단을 쓴다.
  * - missing: 요청·자료로 채울 수 있는데 빠진 구조 항목(검토가 채운다)
