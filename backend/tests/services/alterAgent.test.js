@@ -789,8 +789,10 @@ describe("course todo eval labels", () => {
     // Keep a little room so a large accidental addition still fails.
     expect(native.length).toBeLessThan(5760);
     // get_my_day 도구(하루·한 주 정리)가 스키마를 약 9440으로, 합을 약 15180으로 올렸다(2026-12-11).
-    expect(schema.length).toBeLessThan(9500);
-    expect(native.length + schema.length).toBeLessThan(15250);
+    // 개인 일정의 timeWord(점심시간·방과 후·N교시를 학교 시간표 시각으로 코드가 채움)가 약 9520으로 올렸다(2026-12-12).
+    // 프롬프트 줄 대신 인자 하나로 받는다.
+    expect(schema.length).toBeLessThan(9560);
+    expect(native.length + schema.length).toBeLessThan(15300);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {
