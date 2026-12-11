@@ -16,6 +16,34 @@ const COURSE_KIND = {
   evaluation: "평가",
 };
 
+/** 보드 할 일의 진행 값을 뜻이 드러나는 말로. 값이 없으면 undefined. */
+export const todoDetail = (item) => {
+  const progress = String(item?.progress ?? "").trim();
+  if (item?.kind === "grade") {
+    const n = Number(item?.pendingCount ?? progress);
+    return Number.isFinite(n) && n > 0 ? `채점할 제출 ${n}건` : undefined;
+  }
+  if (!progress) return undefined;
+  if (item?.kind === "approve" || item?.kind === "outgoing") return `결재 ${progress}단계`;
+  if (item?.kind === "unsubmitted") return `제출 ${progress}회`;
+  return undefined;
+};
+
+/**
+ * 답이 꼭 전해야 할 보드 할 일 사실: 채점 대기의 보드·양식과 건수(차례대로 최대 3개).
+ * 6차에는 "우주정거장 — 프로젝트 쿼터 보고서(4건)"처럼 있던 이름과 건수가 7차에는 "보드 2건"으로 뭉개졌다.
+ */
+export const boardTodoFacts = (items = []) =>
+  (items || [])
+    .filter((item) => item?.kind === "grade")
+    .map((item) => {
+      const where = [clip(item?.boardTitle, 40), clip(item?.formTitle, 60)].filter(Boolean).join(" — ");
+      const detail = todoDetail(item);
+      return where && detail ? `${where}: ${detail}` : "";
+    })
+    .filter(Boolean)
+    .slice(0, 3);
+
 export const projectSchoolTodo = (item) =>
   compact({
     source: "board",
@@ -26,7 +54,9 @@ export const projectSchoolTodo = (item) =>
     field: clip(item?.fieldLabel, 40),
     step: clip(item?.stepLabel, 40),
     respondent: clip(item?.respondentName, 40),
-    progress: clip(item?.progress, 20),
+    // progress는 종류마다 뜻이 달라(채점: 기다리는 제출 수, 결재: 단계, 미제출: 낸 횟수/필요 횟수)
+    // 모델이 "진행 2"처럼 옮겼다(2026-12-11 7차 측정). 뜻을 붙인 말로 바꿔 내보낸다.
+    detail: todoDetail(item),
     due: seoulStamp(item?.closeAt),
     submittedAt: seoulStamp(item?.submittedAt),
   });

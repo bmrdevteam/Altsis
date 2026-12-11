@@ -66,6 +66,35 @@ describe("runAlterAgent", () => {
     expect(mine.text).toBe("선생님이 담임이거나 가르치는 학생은 총 49명입니다.");
   });
 
+  test("도구가 확정한 합계를 답이 빠뜨리면 끝에 붙고, 되풀이된 문단은 하나만 남는다(2026-12-11 7차 측정)", async () => {
+    let calls = 0;
+    const counts = {
+      name: "count_students",
+      label: "학생 수",
+      description: "학생 수",
+      readOnly: true,
+      parameters: { type: "object", properties: {} },
+      async execute() {
+        return { summary: "4행", answerFacts: ["합계 159명", "기준: 2026학년도 4쿼터"] };
+      },
+    };
+    const para = "학년별 재학생 수를 표로 정리했습니다. 학년 미기재 학생은 맨 아래에 두었습니다.";
+    const out = await runAlterAgent({
+      ctx: { academy: {} },
+      input: { message: "학년별 학생 수 알려 줘", now: new Date("2026-12-10T23:30:00Z") },
+      mode: "chat",
+      tools: [counts],
+      provider: {
+        async generate() {
+          calls += 1;
+          if (calls === 1) return { text: "", toolCalls: [{ name: "count_students", arguments: {} }], usage: usage(1) };
+          return { text: `${para}\n\n${para.replace("두었습니다", "두었습니다,")}\n\n현재 학기(2026학년도 4쿼터) 기준입니다.`, toolCalls: [], usage: usage(1) };
+        },
+      },
+    });
+    expect(out.text).toBe(`${para}\n\n현재 학기(2026학년도 4쿼터) 기준입니다.\n\n합계 159명`);
+  });
+
   test("a disabled web search tells the user it is off instead of searching school data", async () => {
     let system = "";
     await runAlterAgent({

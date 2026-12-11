@@ -9,6 +9,7 @@
 import { isReusableMaterial } from "../core/docContracts.js";
 import { anchorRelativeDates, groundWeekdays, weekendDates, yearOnOtherYearDates } from "../core/koDates.js";
 import { particle } from "../core/particle.js";
+import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 
 const PAIRS = { 으로: "으로/로", 로: "으로/로", 을: "을/를", 를: "을/를", 이: "이/가", 가: "이/가", 은: "은/는", 는: "은/는", 과: "과/와", 와: "과/와" };
 
@@ -51,8 +52,9 @@ const groundDates = (text, now, dayWords, relative = true) => {
   return relative ? anchorRelativeDates(grounded, { now, dayWords }).text : grounded;
 };
 
-/** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. */
-export const polishAnswer = (text, { now = new Date(), labels } = {}) => groundDates(plainWords(text, labels), now, false);
+/** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
+export const polishAnswer = (text, { now = new Date(), labels } = {}) =>
+  dropRepeatedParagraphs(groundDates(plainWords(text, labels), now, false));
 
 const DRAFT_FIELDS = { document: "content", activity: "description" };
 

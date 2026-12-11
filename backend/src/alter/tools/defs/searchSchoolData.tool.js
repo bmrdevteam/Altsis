@@ -88,6 +88,7 @@ export default defineTool({
         summary: publicSummary(result?.text),
         rowCount: Number.isFinite(rowCount) ? rowCount : 0,
         readOnly: true,
+        ...(Array.isArray(result?.facts) && result.facts.length ? { answerFacts: result.facts } : {}),
         ...(usage ? { usage } : {}),
       };
     } catch (err) {
