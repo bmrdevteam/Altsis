@@ -43,8 +43,12 @@ describe("검색 답이 꼭 전할 사실(2026-12-11 7차: 합계 159명과 기�
       searchAnswerFacts({ aggregates: [{ column: "학생 수", sum: 9, skipped: 0 }], rowCount: 4, truncated: true, season })
     ).toEqual([]);
   });
-  test("건수 열은 건으로, 여러 학기 범위면 기준 학기를 붙이지 않는다", () => {
+  test("무엇을 셌는지 모르는 열은 숫자만, 여러 학기 범위면 기준 학기를 붙이지 않는다(8차: count 열에 '건'을 붙여 답의 159명과 어긋남)", () => {
     const aggregates = [{ column: "count", sum: 12, skipped: 0 }];
+    expect(searchAnswerFacts({ aggregates, rowCount: 3, season, seasonScope: "activated" })).toEqual(["합계 12"]);
+  });
+  test("건수 열은 건으로", () => {
+    const aggregates = [{ column: "제출 건수", sum: 12, skipped: 0 }];
     expect(searchAnswerFacts({ aggregates, rowCount: 3, season, seasonScope: "activated" })).toEqual(["합계 12건"]);
   });
 });
