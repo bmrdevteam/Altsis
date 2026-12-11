@@ -1,4 +1,19 @@
-import { finalConsonant, particle } from "../particle.js";
+import { readdirSync, readFileSync, statSync } from "fs";
+import { join } from "path";
+import { finalConsonant, particle, quoteWith } from "../particle.js";
+import { clipWords } from "../text.js";
+
+const alterRoot = join(process.cwd(), "src/alter");
+
+const sourceFiles = (dir, found = []) => {
+  for (const name of readdirSync(dir)) {
+    if (name === "__tests__" || name === "eval") continue;
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) sourceFiles(path, found);
+    else if (name.endsWith(".js")) found.push(path);
+  }
+  return found;
+};
 
 describe("korean particles", () => {
   test("hangul endings pick the matching particle", () => {
@@ -24,5 +39,34 @@ describe("korean particles", () => {
     expect(particle("PDF", "을/를")).toBe("를");
     expect(particle("HTML", "을/를")).toBe("을");
     expect(finalConsonant("")).toBe(0);
+  });
+});
+
+describe("particles after values that change", () => {
+  test("quoteWith quotes a title and picks its particle", () => {
+    expect(quoteWith("광합성 단원 확인 퀴즈", "을/를")).toBe("「광합성 단원 확인 퀴즈」를");
+    expect(quoteWith("2학년 과학", "을/를")).toBe("「2학년 과학」을");
+    expect(quoteWith("학부모 상담", "은/는")).toBe("「학부모 상담」은");
+  });
+
+  // 2026-12-12 햇살중: 카드에 「광합성 단원 확인 퀴즈」을. 제목처럼 바뀌는 값 뒤에 조사를 손으로 적으면
+  // 받침이 맞을 때만 맞는다. 값 뒤 조사는 quoteWith/particle로 고른다.
+  test("no hand-written particle follows an interpolated 「…」", () => {
+    const fixed = /\$\{[^`]*?\}」(을|를|이|가|은|는|과|와|으로|로)(?![가-힣])/u;
+    const offenders = sourceFiles(alterRoot).flatMap((path) =>
+      readFileSync(path, "utf8")
+        .split("\n")
+        .map((line, index) => (fixed.test(line) ? `${path.slice(alterRoot.length + 1)}:${index + 1}` : null))
+        .filter(Boolean),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("clipWords", () => {
+  test("cuts at a word boundary and marks the cut", () => {
+    expect(clipWords("식물 세포에서 광합성이 주로 일어나는 세포 소기관은 무엇인가요?", 24)).toBe("식물 세포에서 광합성이 주로 일어나는 세포…");
+    expect(clipWords("짧은 질문", 24)).toBe("짧은 질문");
+    expect(clipWords("가".repeat(30), 10)).toBe(`${"가".repeat(9)}…`);
   });
 });
