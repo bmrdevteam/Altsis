@@ -1,0 +1,148 @@
+/**
+ * 앞서 만든 문서를 고쳐 달라는 턴. "전개 3은 10분으로 줄이고 남는 5분은 정리에 넣어 줘"처럼
+ * 한두 곳만 바꾸라는 말에 문서 전체를 새로 쓰면, 요청하지 않은 단계 시간이 바뀌고 지난 기록 예시·평가가
+ * 빠진다(2026-12-12 9번 고치기 요청: 4,309자 → 3,130자, 정리 7→17분, 전개 1·2가 말없이 줄어듦).
+ * 고치기는 앞 문서를 바탕으로 요청한 곳만 바꾸는 일이므로, 무엇이 바뀌었는지 코드가 앞 문서와 견주어 센다.
+ */
+
+import { stageLabel, stageTimes } from "./docContracts.js";
+
+const MARK_RE = /\[작성한 문서「([^」\n]*)」[^\]\n]*\]\n/;
+
+/** 대화 기록에서 가장 최근에 만든 문서(제목·본문). 없으면 null. */
+export const priorDocFromHistory = (history) => {
+  if (!Array.isArray(history)) return null;
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const row = history[i];
+    if (row?.role !== "assistant") continue;
+    const text = String(row.content || "");
+    const m = text.match(MARK_RE);
+    if (!m) continue;
+    const content = text.slice(m.index + m[0].length).trim();
+    if (content) return { title: m[1].trim(), content };
+  }
+  return null;
+};
+
+const squash = (text) => String(text || "").replace(/\s+/g, "");
+
+// 고치라는 말. "다시 써 줘"는 새로 쓰라는 뜻일 수 있어 넣지 않는다.
+const REVISE_RE = /(고쳐|고치|바꿔|바꾸|줄여|줄이|늘려|늘리|다듬|추가|넣어|넣고|빼|수정|옮겨|합쳐|나눠)/;
+const NEW_DOC_RE = /(새로\s*(?:써|만들|작성)|새\s*문서|하나\s*더|따로\s*(?:써|만들)|다른\s*문서|처음부터)/;
+// 글 분량을 줄이라는 말. 시간을 줄이라는 "10분으로 줄이고"는 아니다.
+const SHORTEN_RE = /(짧게|간단히|간단하게|요약|분량|줄글|한\s*(?:장|쪽)으로|핵심만)/;
+const DROP_RE = /(빼|삭제|지워|없애)/;
+
+// 문서 안을 가리키는 말. "공지로 넣어 줘"처럼 문서를 다른 곳에 옮기라는 말은 고치기가 아니다.
+const DOC_PART_RE = /(문서|본문|계획안|안내문|통신문|내용|부분|문단|단락|표|예시|예상\s*답|문장|제목|발문|활동|평가|출구표|시간|분량|말투|어투)/;
+
+/** 이번 말이 앞 문서를 고쳐 달라는 말인가. 같은 제목으로 다시 쓰면 고친 것으로 본다. */
+export const isDocEdit = (message, prior, title = "") => {
+  if (!prior) return false;
+  const text = String(message || "");
+  if (NEW_DOC_RE.test(text)) return false;
+  if (title && squash(title) === squash(prior.title)) return true;
+  if (!REVISE_RE.test(text)) return false;
+  const flat = squash(text);
+  const named =
+    stageTimes(prior.content).some((s) => flat.includes(squash(stageLabel(s.key)))) ||
+    headings(prior.content).some((h) => h.key.length >= 3 && flat.includes(h.key.slice(0, 4)));
+  return named || DOC_PART_RE.test(text);
+};
+
+// 제목에서 번호·시간·문장부호를 떼어 같은 부분인지 견준다("## 전개 3: 토의 (15분)" = "### 전개 3 토의 (10분)").
+const headingKey = (line) =>
+  squash(
+    line
+      .replace(/^#+\s*/, "")
+      .replace(/\([^)]*\)/g, "")
+      .replace(/\d+\s*분/g, "")
+      .replace(/[\d.:·\-–—|*_`~"'“”‘’]/g, "")
+  );
+
+const headings = (content) =>
+  String(content || "")
+    .split("\n")
+    .filter((line) => /^#{1,4}\s+\S/.test(line))
+    .map((line) => ({ text: line.replace(/^#+\s*/, "").trim(), key: headingKey(line) }))
+    .filter((h) => h.key.length >= 2);
+
+/** 요청에 적힌 단계별 목표 시간("전개 3 토의는 10분으로"). 단계 이름 뒤 숫자 없는 8자 안의 'N분'. */
+const askedMinutes = (request, keys) => {
+  const flat = squash(request);
+  const asked = new Map();
+  for (const key of keys) {
+    const label = squash(stageLabel(key));
+    const at = flat.indexOf(label);
+    if (at < 0) continue;
+    const after = flat.slice(at + label.length);
+    // "전개 3"을 찾을 때 "전개 30분"의 앞부분을 잡지 않게 바로 뒤가 숫자면 건너뛴다.
+    if (/^\d/.test(after) && /\d$/.test(label) === false) continue;
+    const m = after.match(/^[^\d]{0,8}?(\d{1,3})분/);
+    asked.set(key, m ? Number(m[1]) : null);
+  }
+  return asked;
+};
+
+/**
+ * 앞 문서와 고친 문서를 견준다.
+ * @returns {{ changes: {label:string, from:number, to:number}[], problems: string[] }}
+ */
+export const editCheck = ({ prior, content, request }) => {
+  const before = stageTimes(prior?.content);
+  const after = new Map(stageTimes(content).map((s) => [s.key, s.minutes]));
+  const changes = before
+    .filter((s) => after.has(s.key) && after.get(s.key) !== s.minutes)
+    .map((s) => ({ key: s.key, label: stageLabel(s.key), from: s.minutes, to: after.get(s.key) }));
+  const problems = [];
+
+  // 요청이 말한 단계만 바뀌어야 한다. 목표 시간을 말한 단계는 그 값, 말하지 않은 단계가 하나뿐이면
+  // 그 단계가 나머지를 받는다("남는 5분은 정리에"). 요청이 단계를 하나도 말하지 않았으면 시간은 그대로다.
+  if (before.length) {
+    const asked = askedMinutes(request, before.map((s) => s.key));
+    const named = [...asked.keys()];
+    const explicit = named.filter((k) => asked.get(k) !== null);
+    const open = named.filter((k) => asked.get(k) === null);
+    const beforeOf = new Map(before.map((s) => [s.key, s.minutes]));
+    const expected = new Map();
+    for (const k of explicit) expected.set(k, asked.get(k));
+    if (explicit.length && open.length === 1) {
+      const moved = explicit.reduce((acc, k) => acc + (beforeOf.get(k) - asked.get(k)), 0);
+      expected.set(open[0], beforeOf.get(open[0]) + moved);
+    }
+    const complete = named.length === 0 || expected.size === named.length;
+    for (const s of before) {
+      if (!after.has(s.key)) continue;
+      const got = after.get(s.key);
+      if (expected.has(s.key)) {
+        if (got !== expected.get(s.key)) {
+          problems.push(`${stageLabel(s.key)}: 요청대로면 ${expected.get(s.key)}분인데 ${got}분입니다.`);
+        }
+      } else if (complete && !named.includes(s.key) && got !== s.minutes) {
+        problems.push(`${stageLabel(s.key)}: 요청하지 않았는데 ${s.minutes}분 → ${got}분으로 바뀌었습니다.`);
+      }
+    }
+  }
+
+  // 요청하지 않은 부분이 통째로 빠졌는가.
+  const text = String(request || "");
+  const flat = squash(text);
+  const nextKeys = headings(content).map((h) => h.key);
+  for (const h of headings(prior?.content)) {
+    const kept = nextKeys.some((k) => k === h.key || k.includes(h.key) || h.key.includes(k));
+    if (kept) continue;
+    if (DROP_RE.test(text) && flat.includes(h.key.slice(0, 4))) continue;
+    problems.push(`앞 문서의 「${h.text}」 부분이 없어졌습니다.`);
+  }
+
+  const a = String(prior?.content || "").length;
+  const b = String(content || "").length;
+  if (a >= 800 && b < a * 0.8 && !SHORTEN_RE.test(text) && !DROP_RE.test(text)) {
+    problems.push(`앞 문서 ${a.toLocaleString("ko-KR")}자가 ${b.toLocaleString("ko-KR")}자로 줄었습니다. 요청하지 않은 내용(예시·기록·평가)이 빠졌는지 보세요.`);
+  }
+  return { changes, problems: problems.slice(0, 6) };
+};
+
+/** 바뀐 단계 시간을 한 줄로. 없으면 빈 문자열. */
+export const changeLine = (changes) =>
+  changes.length ? `앞 문서와 달라진 단계 시간: ${changes.map((c) => `${c.label} ${c.from}→${c.to}분`).join(", ")}.` : "";

@@ -30,6 +30,11 @@ export const MAX_TOOL_RESULT_CHARS = 20000;
 /** 에이전트에 넘기는 이전 대화 수와 한 줄 길이 */
 export const AGENT_HISTORY_MESSAGES = 20;
 export const AGENT_HISTORY_CHARS = 4000;
+/**
+ * 가장 최근에 만든 문서 초안이 든 줄은 더 길게 넘긴다. 고치기 요청은 앞 문서 전체를 바탕으로 해야 하는데
+ * 4,000자에서 잘리면 뒷부분(평가·예시)을 모른 채 새로 써서 빠뜨렸다(2026-12-12 9번 고치기 요청).
+ */
+export const AGENT_HISTORY_DRAFT_CHARS = 12000;
 export const MAX_WEB_RESULTS = 8;
 export const WEB_QUERY_MAX = 200;
 export const WEB_SNIPPET_MAX = 500;

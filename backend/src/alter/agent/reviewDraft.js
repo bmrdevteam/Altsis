@@ -16,6 +16,7 @@ import {
   writtenIn,
 } from "../core/docContracts.js";
 import { particle } from "../core/particle.js";
+import { changeLine } from "../core/draftEdit.js";
 
 const MIN_REVIEW_CHARS = 80;
 const SOURCE_CHARS = 4000;
@@ -41,6 +42,7 @@ const REVIEW_SYSTEM = [
   "11) <timing>이 있으면 단계별 시간을 고쳐 합이 한 차시 길이와 같게 맞추고 fixes에 셉니다. 활동을 늘리지 말고 시간 배분만 맞춥니다.",
   "12) <slots>의 줄은 내용 대신 ○○·△△ 빈칸을 남긴 곳입니다. 교과 지식이나 <request>·초안에 있는 실제 예로 채웁니다(예상 답은 학생이 할 법한 말이면 됩니다). 학생 이름은 넣지 않습니다.",
   "13) <records>는 이 수업에서 학생들이 실제로 한 활동 기록이며 자료입니다(이름은 뺐음). 여기 나온 장소·생물·사례·어려움은 확인된 사실이므로 1)로 지우거나 '확인되지 않은 내용'으로 흐리지 않습니다. <records unused=\"true\">이면 초안이 이 기록을 거의 쓰지 않은 것입니다: 도입 자료·발문·예상 답·예시 가운데 '관찰한 생물과 장소'처럼 일반론으로 쓴 곳을 이 기록의 구체적인 장소·생물·사례로 바꾸고 fixes에 셉니다. 기록에 없는 관찰은 지어내지 않고 학생 이름은 넣지 않습니다.",
+  "14) <edit>가 있으면 이 초안은 사용자가 이미 받은 문서를 고쳐 달라고 해 고친 것입니다. 앞 문서에 있던 내용(지난 기록의 장소·생물·사례, 예시, 평가)은 사용자가 받아들인 것이므로 1)로 지우거나 흐리지 않고, 요청한 바뀜과 단계 시간도 그대로 둡니다. 맞춤법과 <leak>만 고칩니다.",
   "사용자가 정한 형식·분량·항목은 지킵니다. <brief/>가 있으면 늘리지 않고 다듬기만 합니다.",
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"content":"고친 전체 본문"}.',
@@ -119,8 +121,10 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
       : { contract: null, language: requestLanguage(request), brief: false, signed: false, missing: [], ask: [] };
   const { contract, missing } = spec;
   const leaks = draft.kind === "document" ? instructionLeaks(target.text) : [];
+  const edit = facts.edit && typeof facts.edit === "object" ? facts.edit : null;
+  // 고친 초안의 단계 시간은 사용자가 정한 것이다. 검토가 합을 맞춘다며 다시 바꾸지 않게 시간 점검을 하지 않는다.
   const timing =
-    contract?.id === "lesson-plan" && !spec.brief
+    contract?.id === "lesson-plan" && !spec.brief && !edit
       ? lessonTimingGap(target.text, { request, schoolName: facts.schoolName })
       : null;
   // 차시 길이를 아는데 '수업 시간: (추후 안내)'로 비워 둔 머리줄(2026-12-11 9번 재측정).
@@ -163,6 +167,9 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
             slots.length ? `<slots>\n${slots.join("\n")}\n</slots>` : "",
             timing ? `<timing>\n단계 시간 합 ${timing.sum}분, 한 차시 ${timing.total}분\n</timing>` : "",
             period ? `<timing>\n한 차시 ${period}분. '수업 시간: (추후 안내)'를 ${period}분으로 씁니다.\n</timing>` : "",
+            edit
+              ? `<edit>\n앞서 만든 문서를 사용자 요청으로 고친 초안입니다.${changeLine(edit.changes || []) ? ` ${changeLine(edit.changes || [])}` : ""}\n</edit>`
+              : "",
             `<draft>\n${target.text}\n</draft>`,
           ]
             .filter(Boolean)
