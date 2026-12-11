@@ -14,13 +14,26 @@ import { RANGE_ERROR, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_SPAN_MS = 92 * DAY_MS;
 
+const REPEAT_LABEL = { daily: "매일", weekly: "매주", monthly: "매달" };
+
 const project = (event) =>
   compact({
     title: clip(event?.title, 80),
     start: seoulStamp(event?.start, event?.isAllDay === true),
     end: seoulStamp(event?.end, event?.isAllDay === true),
     allDay: event?.isAllDay === true ? true : undefined,
+    // 되풀이 일정(매일 묵상, 매주 예배)인지 알려 준다. 모르면 모델이 일과와 행사를 한데 늘어놓는다(2026-12-11 측정).
+    repeats: REPEAT_LABEL[event?.recurrence?.type],
   });
+
+/** 일정 수 요약. 되풀이 일정과 그 밖의 행사를 나눠 센다. */
+export const calendarSummary = (items = []) => {
+  if (!items.length) return "학교 일정 없음";
+  const routine = new Set(items.filter((item) => item.repeats).map((item) => item.title));
+  const once = items.filter((item) => !item.repeats).length;
+  if (!routine.size) return `학교 일정 ${items.length}건`;
+  return `학교 일정 ${items.length}건: 되풀이 일정 ${routine.size}가지(repeats), 그 밖의 일정 ${once}건`;
+};
 
 export default defineTool({
   name: "get_calendar",
@@ -63,7 +76,7 @@ export default defineTool({
       const events = await load(ctx.academyId, schoolId, start, end);
       const items = (events || []).map(project);
       return {
-        summary: items.length ? `학교 일정 ${items.length}건` : "학교 일정 없음",
+        summary: calendarSummary(items),
         count: items.length,
         events: items,
       };
