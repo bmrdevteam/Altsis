@@ -108,3 +108,18 @@ describe("해 없는 M/D에 요일 붙이기", () => {
     expect(addMissingWeekdays("출석 3/4, 1/2학기, 점수 9/10", FRI).text).toBe("출석 3/4, 1/2학기, 점수 9/10");
   });
 });
+
+describe("괄호 없이 쓴 요일(2026-12-11 4차 측정: '12/7(월) 월~', '12/12(토), 토', '월요일 12/7(월)')", () => {
+  const now = new Date("2026-12-11T03:00:00Z");
+  test("날짜 앞뒤에 요일이 이미 있으면 붙이지 않는다", () => {
+    expect(addMissingWeekdays("12/7 월~12/13 일", now).text).toBe("12/7 월~12/13 일");
+    expect(addMissingWeekdays("12/12, 토 오전", now).text).toBe("12/12, 토 오전");
+    expect(addMissingWeekdays("월요일 12/7 회의", now).text).toBe("월요일 12/7 회의");
+    expect(addMissingWeekdays("12월 14일 월 정기회의", now).text).toBe("12월 14일 월 정기회의");
+  });
+  test("요일 글자로 시작하는 다른 낱말 앞에는 그대로 붙인다", () => {
+    expect(addMissingWeekdays("12/15 수업 공개", now).text).toBe("12/15(화) 수업 공개");
+    expect(addMissingWeekdays("12월 14일 일정", now).text).toBe("12월 14일(월) 일정");
+  });
+});
+
