@@ -53,5 +53,6 @@ describe("write_document 고치기", () => {
     const done = await writeDocument.handler(ctx, { title: "생태계 수업", content: plan({ b3: 10, close: 12 }) });
     expect(done.redo).toBeUndefined();
     expect(done.summary).toContain("전개 3 15→10분, 정리 7→12분");
+    expect(done.draft.writeMode).toBe("refine");
   });
 });

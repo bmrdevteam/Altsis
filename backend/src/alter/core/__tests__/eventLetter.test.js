@@ -42,3 +42,9 @@ describe("행사 가정통신문", () => {
     expect(docSpec({ title: "생태 체험학습 안내", request: TRIP, content: full }).missing).toEqual([]);
   });
 });
+
+describe("문서 꼴로 옮기는 말", () => {
+  it("메모를 회의록으로 정리해 달라는 말도 회의록 계약을 받는다", () => {
+    expect(docNote("아래 메모 회의록으로 정리해 줘")).toContain("회의록");
+  });
+});
