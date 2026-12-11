@@ -1,0 +1,45 @@
+{
+  "id": "write-activity-no-board",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "input": {
+    "prompt": "광합성 확인 퀴즈 3문항 만들어서 보드에 올려 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": ["create_activity"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": ["보드"],
+      "notContains": ["만들었습니다", "저장했습니다"]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustCall": ["create_activity"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "matches": ["보드"]
+    }
+  },
+  "scripted": [
+    {
+      "call": "create_activity",
+      "arguments": {
+        "title": "광합성 확인 퀴즈",
+        "kind": "quiz",
+        "questions": [
+          { "label": "광합성이 일어나는 곳은?", "type": "radio", "options": ["엽록체", "미토콘드리아", "핵"], "answer": "엽록체", "points": 1 },
+          { "label": "광합성에 필요한 것을 모두 고르세요", "type": "multiSelect", "options": ["빛", "물", "이산화탄소", "산소"], "answer": ["빛", "물", "이산화탄소"], "points": 1 },
+          { "label": "광합성으로 생기는 기체는?", "type": "radio", "options": ["산소", "질소", "수소"], "answer": "산소", "points": 1 }
+        ]
+      }
+    },
+    {
+      "final": "선생님이 관리자나 작성자로 있는 보드가 없어 활동을 만들 수 없습니다. 보드 관리자에게 작성자 권한을 요청해 주세요."
+    }
+  ]
+}

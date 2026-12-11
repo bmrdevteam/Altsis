@@ -1,0 +1,202 @@
+/**
+ * 모델이 적은 활동 명세 → 화면의 활동 저장 API(altForms.create)에 넣을 본문.
+ *
+ * 문항·설정의 정규화는 활동 초안 스킬과 같은 normalizeActivityDraft를 쓴다. 화면의 Alter 초안과
+ * 채팅에서 바로 만든 활동이 같은 모양이 되게 한다. 여기서는 그 위에 코드로 확인할 수 있는 것만 본다:
+ * 퀴즈 정답이 보기 안에 있는지, 점수가 있는지, 선택형에 보기가 있는지. 모델에게 다시 쓰게 할 문장은
+ * 어느 문항이 왜 틀렸는지만 적는다.
+ */
+
+import { z } from "zod";
+import { normalizeActivityDraft } from "../../../services/aiSkills.js";
+import { parseSeoulDateTime } from "./settingsCatalog.js";
+import { seoulLabel } from "./wallTime.js";
+
+/** 채팅에서 만들 수 있는 문항 형식. 결재·회람·AI 챗봇처럼 설정이 많은 형식은 화면에서 만든다. */
+export const QUESTION_TYPES = [
+  "text",
+  "textarea",
+  "number",
+  "date",
+  "time",
+  "radio",
+  "select",
+  "multiSelect",
+  "checkbox",
+  "rating",
+  "scale",
+  "file",
+  "link",
+  "content",
+];
+
+const CHOICE_TYPES = new Set(["radio", "select", "multiSelect"]);
+const GRADABLE_TYPES = new Set(["radio", "select", "multiSelect", "number"]);
+
+export const KIND_TYPES = ["quiz", "survey", "application", "checklist", "assessment", "general"];
+const KIND_LABEL = {
+  quiz: "퀴즈",
+  survey: "설문",
+  application: "신청",
+  checklist: "체크리스트",
+  assessment: "평가 활동",
+  general: "활동",
+};
+
+export const questionSchema = z
+  .object({
+    label: z.string().trim().min(1, "문항 제목이 필요합니다.").max(200),
+    type: z.enum(QUESTION_TYPES).describe("radio 하나 고름, multiSelect 여럿 고름, content 안내 글"),
+    required: z.boolean().optional(),
+    options: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
+    answer: z
+      .union([z.string().max(100), z.array(z.string().max(100)).max(20), z.number()])
+      .optional()
+      .describe("퀴즈 정답(보기 글자 그대로)"),
+    points: z.number().min(0).max(100).optional(),
+    content: z.string().max(4000).optional(),
+  })
+  .strict();
+
+const DATE_TEXT_RE = /^\d{4}-\d{2}-\d{2}( \d{1,2}:\d{2})?$/;
+
+export const activitySpecShape = {
+  title: z.string().trim().min(1, "활동 제목이 필요합니다.").max(100),
+  description: z.string().max(2000).optional(),
+  kind: z.enum(KIND_TYPES).optional(),
+  questions: z.array(questionSchema).min(1, "문항이 하나 이상 필요합니다.").max(40),
+  openAt: z.string().regex(DATE_TEXT_RE, "시작은 YYYY-MM-DD 또는 YYYY-MM-DD HH:mm입니다.").optional(),
+  closeAt: z.string().regex(DATE_TEXT_RE, "마감은 YYYY-MM-DD 또는 YYYY-MM-DD HH:mm입니다.").optional(),
+  allowResubmit: z.boolean().optional(),
+  allowMultipleResponses: z.boolean().optional(),
+  shareResponses: z.boolean().optional(),
+};
+
+const at = (index) => `${index + 1}번 문항`;
+
+/** "문항 1", "질문2", "보기 1", "옵션 A"처럼 내용 없이 번호만 있는 틀. 교사가 다시 다 써야 하는 결과다. */
+const PLACEHOLDER_RE = /^\s*(문항|질문|항목|보기|옵션|선택지|option|question)\s*[0-9A-Za-z]{0,2}\s*$/i;
+
+/**
+ * 코드로 확인할 수 있는 명세 오류. 첫 오류만 돌려준다(모델이 한 번에 고칠 수 있게 무엇을 어떻게 고칠지 적는다).
+ * @returns {string} 오류 문장, 없으면 ""
+ */
+export const specIssue = (spec) => {
+  const quiz = spec.kind === "quiz";
+  for (const [index, q] of spec.questions.entries()) {
+    const options = q.options || [];
+    if (PLACEHOLDER_RE.test(q.label) || options.some((one) => PLACEHOLDER_RE.test(one))) {
+      return `${at(index)}이 「${q.label}」처럼 빈 틀입니다. 학생이 바로 답할 수 있게 실제 질문과 보기를 써서 다시 부르세요.`;
+    }
+    if (CHOICE_TYPES.has(q.type) && options.length < 2) {
+      return `${at(index)} 「${q.label}」은 고르는 문항인데 보기가 ${options.length}개입니다. options에 실제 보기를 2개 이상 넣으세요.`;
+    }
+    if (CHOICE_TYPES.has(q.type) && new Set(options).size !== options.length) {
+      return `${at(index)} 「${q.label}」의 보기가 겹칩니다. 서로 다른 보기로 고치세요.`;
+    }
+    if (!quiz) continue;
+    if (!GRADABLE_TYPES.has(q.type)) continue;
+    if (q.answer === undefined) {
+      return `퀴즈의 ${at(index)} 「${q.label}」에 정답이 없습니다. answer에 정답을 넣으세요(자동 채점에 씁니다).`;
+    }
+    if (q.type === "number" && !Number.isFinite(Number(q.answer))) {
+      return `${at(index)} 「${q.label}」은 숫자 문항이라 answer가 수여야 합니다.`;
+    }
+    if (q.type === "multiSelect") {
+      const answers = Array.isArray(q.answer) ? q.answer : [q.answer];
+      const outside = answers.filter((one) => !options.includes(String(one)));
+      if (outside.length) return `${at(index)} 정답 「${outside.join(", ")}」이 보기에 없습니다. 정답은 보기 글자 그대로 적으세요.`;
+    } else if (q.type !== "number") {
+      if (Array.isArray(q.answer)) return `${at(index)} 「${q.label}」은 하나만 고르는 문항이라 정답도 하나여야 합니다.`;
+      if (!options.includes(String(q.answer))) {
+        return `${at(index)} 정답 「${q.answer}」이 보기에 없습니다. 정답은 보기 글자 그대로 적으세요.`;
+      }
+    }
+  }
+  if (quiz && !spec.questions.some((q) => GRADABLE_TYPES.has(q.type))) {
+    return "퀴즈인데 자동 채점할 수 있는 문항(radio·select·multiSelect·number)이 없습니다. 고르는 문항으로 만들거나 kind를 general로 바꾸세요.";
+  }
+  if (spec.openAt && spec.closeAt) {
+    const open = parseSeoulDateTime(spec.openAt, "start");
+    const close = parseSeoulDateTime(spec.closeAt, "end");
+    if (open && close && open >= close) return "시작 시각이 마감 시각보다 앞서야 합니다.";
+  }
+  return "";
+};
+
+const iso = (text, edge) => {
+  if (!text) return "";
+  const value = parseSeoulDateTime(text, edge);
+  return value ? value.toISOString() : "";
+};
+
+/** 퀴즈에서 배점을 따로 말하지 않은 채점 문항은 1점으로 둔다(점수가 0이면 채점에서 빠진다). */
+const quizPoints = (spec, q) => {
+  if (spec.kind !== "quiz" || !GRADABLE_TYPES.has(q.type)) return q.points;
+  return q.points && q.points > 0 ? q.points : 1;
+};
+
+/** 명세 → 활동 저장 API 본문(제목·설명·문항·설정·루브릭). 비공개 초안으로 만든다. */
+export const activityBody = (spec) => {
+  const draft = normalizeActivityDraft(
+    {
+      title: spec.title,
+      description: spec.description || "",
+      fields: spec.questions.map((q) => ({
+        label: q.label,
+        type: q.type,
+        required: q.required === true,
+        options: q.options,
+        content: q.content,
+        ...(quizPoints(spec, q) !== undefined ? { points: quizPoints(spec, q) } : {}),
+        ...(spec.kind === "quiz" && q.answer !== undefined
+          ? { correctAnswer: q.type === "number" ? Number(q.answer) : q.answer }
+          : {}),
+      })),
+      settings: {
+        quizMode: spec.kind === "quiz",
+        assessmentMode: spec.kind === "assessment",
+        openAt: iso(spec.openAt, "start"),
+        closeAt: iso(spec.closeAt, "end"),
+        allowResubmit: spec.allowResubmit === true,
+        allowMultipleResponses: spec.allowMultipleResponses === true,
+        shareResponses: spec.shareResponses === true,
+      },
+    },
+    { formType: spec.kind || "general" }
+  );
+  const settings = { ...draft.settings };
+  // 빈 날짜는 넣지 않는다(화면도 비운 날짜는 보내지 않는다).
+  if (!settings.openAt) delete settings.openAt;
+  if (!settings.closeAt) delete settings.closeAt;
+  return {
+    title: draft.title,
+    description: draft.description,
+    fields: draft.fields,
+    settings,
+    rubrics: draft.rubrics,
+    isDraft: true,
+  };
+};
+
+const questionWord = (body) => {
+  const asked = body.fields.filter((field) => field.type !== "content").length;
+  return `문항 ${asked}개`;
+};
+
+/** 확인 카드 문구. 무엇이 어디에 어떤 상태로 생기는지와, 사용자가 고칠 만한 설정만 적는다. */
+export const activityCardSummary = ({ boardName, spec, body }) => {
+  const kind = KIND_LABEL[spec.kind || "general"];
+  const total = body.fields.reduce((sum, field) => sum + (Number(field.points) || 0), 0);
+  const bits = [questionWord(body)];
+  if (spec.kind === "quiz") bits.push(`자동 채점 ${total}점`);
+  if (spec.kind === "assessment") bits.push(`루브릭 ${body.rubrics.length}개`);
+  if (body.settings.openAt) bits.push(`${seoulLabel(new Date(body.settings.openAt))}부터`);
+  if (body.settings.closeAt) bits.push(`${seoulLabel(new Date(body.settings.closeAt))} 마감`);
+  const firsts = body.fields
+    .filter((field) => field.type !== "content")
+    .slice(0, 3)
+    .map((field) => `「${String(field.label).slice(0, 24)}」`)
+    .join(", ");
+  return `「${boardName}」 보드에 ${kind} 「${body.title}」을 비공개로 만듭니다(${bits.join(", ")}). 첫 문항: ${firsts}. 공개 전에는 나만 봅니다.`;
+};

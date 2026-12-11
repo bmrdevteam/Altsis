@@ -1,0 +1,139 @@
+import createActivity, { editPath } from "../defs/createActivity.tool.js";
+import { activityBody, activityCardSummary, specIssue } from "../lib/activitySpec.js";
+import { pickBoard } from "../lib/boardTargets.js";
+import { callController } from "../lib/controllerCall.js";
+
+const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
+const board = (id, name) => ({ _id: id, name });
+const science = board("b".repeat(24), "2학년 과학");
+const homeroom = board("c".repeat(24), "3반 담임");
+
+const quiz = {
+  title: "광합성 확인 퀴즈",
+  kind: "quiz",
+  questions: [
+    { label: "광합성이 일어나는 곳은?", type: "radio", options: ["엽록체", "미토콘드리아", "핵"], answer: "엽록체", points: 5 },
+    { label: "광합성에 필요한 것을 모두 고르세요", type: "multiSelect", options: ["빛", "물", "이산화탄소", "산소"], answer: ["빛", "물", "이산화탄소"] },
+    { label: "오늘 배운 점을 한 줄로", type: "text" },
+  ],
+  closeAt: "2026-12-18",
+};
+
+describe("활동 명세 검사: 코드로 확인할 수 있는 것은 모델이 다시 쓰게 한다", () => {
+  test("맞는 퀴즈는 통과", () => {
+    expect(specIssue(quiz)).toBe("");
+  });
+
+  test("보기에 없는 정답, 정답 없는 채점 문항, 보기 없는 고르기 문항을 잡는다", () => {
+    const wrong = { ...quiz, questions: [{ ...quiz.questions[0], answer: "엽록소" }] };
+    expect(specIssue(wrong)).toMatch(/1번 문항 정답 「엽록소」이 보기에 없습니다/);
+    const missing = { ...quiz, questions: [{ ...quiz.questions[0], answer: undefined }] };
+    expect(specIssue(missing)).toMatch(/정답이 없습니다/);
+    const bare = { title: "설문", questions: [{ label: "좋아하는 과목", type: "radio", options: ["과학"] }] };
+    expect(specIssue(bare)).toMatch(/보기가 1개입니다/);
+    const empty = { title: "설문", questions: [{ label: "문항 1", type: "radio", options: ["보기 1", "보기 2"] }] };
+    expect(specIssue(empty)).toMatch(/빈 틀입니다/);
+    const backwards = { ...quiz, openAt: "2026-12-20", closeAt: "2026-12-18" };
+    expect(specIssue(backwards)).toMatch(/시작 시각이 마감 시각보다 앞서야/);
+  });
+
+  test("화면의 활동 초안과 같은 정규화로 저장 본문을 만든다(비공개, 퀴즈 채점 값)", () => {
+    const body = activityBody(quiz);
+    expect(body.isDraft).toBe(true);
+    expect(body.settings.quizMode).toBe(true);
+    expect(body.fields).toHaveLength(3);
+    expect(body.fields[0]).toMatchObject({ type: "radio", correctAnswer: "엽록체", points: 5 });
+    // 배점을 말하지 않은 채점 문항은 1점(0점이면 채점에서 빠진다).
+    expect(body.fields[1]).toMatchObject({ correctAnswer: ["빛", "물", "이산화탄소"], points: 1 });
+    expect(body.fields[2].points).toBeUndefined();
+    expect(body.fields.every((field) => typeof field._id === "string" && field._id)).toBe(true);
+    // 마감 날짜만 주면 그날 23:59(서울)까지.
+    expect(body.settings.closeAt).toBe("2026-12-18T14:59:00.000Z");
+    expect(body.settings.openAt).toBeUndefined();
+  });
+
+  test("카드는 어디에, 무엇이, 비공개로 생기는지와 총점을 말한다", () => {
+    const body = activityBody(quiz);
+    const text = activityCardSummary({ boardName: "2학년 과학", spec: quiz, body });
+    expect(text).toMatch(/「2학년 과학」 보드에 퀴즈 「광합성 확인 퀴즈」을 비공개로 만듭니다/);
+    expect(text).toMatch(/문항 3개, 자동 채점 6점/);
+    expect(text).toMatch(/마감/);
+    expect(text.length).toBeLessThanOrEqual(300);
+  });
+});
+
+describe("보드 고르기", () => {
+  test("이름이 맞으면 그 보드, 없으면 지금 연 보드, 하나뿐이면 그 보드", () => {
+    expect(pickBoard([science, homeroom], "2학년과학").board).toBe(science);
+    expect(pickBoard([science, homeroom], "", homeroom._id).board).toBe(homeroom);
+    expect(pickBoard([science], "").board).toBe(science);
+    expect(pickBoard([science, homeroom], "").candidates).toHaveLength(2);
+    expect(pickBoard([science, homeroom], "음악").missed).toBe(true);
+    expect(pickBoard([], "과학").error).toMatch(/보드 관리자나 작성자/);
+  });
+});
+
+describe("create_activity", () => {
+  const ctx = (extra = {}) => ({
+    academyId: "acad",
+    user,
+    school: { _id: "s1" },
+    seasonId: "d".repeat(24),
+    deps: { loadManageableBoards: async () => [science, homeroom] },
+    ...extra,
+  });
+
+  test("카드에는 고른 보드 id를 담아 누를 때 같은 보드에 만든다", async () => {
+    const plan = await createActivity.propose(ctx(), { ...quiz, board: "2학년 과학" });
+    expect(plan.error).toBeUndefined();
+    expect(plan.input.board).toBe(science._id);
+    expect(plan.summary).toMatch(/「2학년 과학」 보드/);
+  });
+
+  test("보드가 여럿이고 말하지 않았으면 묻게 한다", async () => {
+    const plan = await createActivity.propose(ctx(), quiz);
+    expect(plan.error).toBe("NEEDS_BOARD");
+    expect(plan.summary).toMatch(/「2학년 과학」, 「3반 담임」/);
+  });
+
+  test("명세 오류는 저장 전에 모델에게 돌려보낸다", async () => {
+    const plan = await createActivity.propose(ctx(), { ...quiz, board: "2학년 과학", questions: [{ ...quiz.questions[0], answer: "핵막" }] });
+    expect(plan).toMatchObject({ error: "INVALID_INPUT", redo: true });
+  });
+
+  test("누르면 화면의 활동 만들기 API를 같은 사용자로 부르고 편집 화면 링크를 준다", async () => {
+    const calls = [];
+    const createForm = async (req, res) => {
+      calls.push(req);
+      res.status(200).send({ form: { _id: "f".repeat(24) } });
+    };
+    const done = await createActivity.commit(ctx({ deps: { loadManageableBoards: async () => [science], createForm } }), {
+      ...quiz,
+      board: science._id,
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].user).toBe(user);
+    expect(calls[0].body).toMatchObject({ board: science._id, title: "광합성 확인 퀴즈", isDraft: true });
+    expect(done.summary).toMatch(/비공개로 만들었습니다\(문항 3개\)/);
+    expect(done.links[0].path).toBe(editPath(science._id, "f".repeat(24)));
+  });
+
+  test("누를 때 권한이 없어졌으면 저장하지 않는다", async () => {
+    await expect(
+      createActivity.commit(ctx({ deps: { loadManageableBoards: async () => [homeroom] } }), { ...quiz, board: science._id })
+    ).rejects.toThrow(/권한이 없어졌거나/);
+  });
+});
+
+describe("컨트롤러 호출", () => {
+  test("403과 상수 문구는 한국어로 바꾸고, 400의 한국어 문구는 그대로", async () => {
+    const forbid = async (req, res) => res.status(403).send({ message: "PERMISSION_DENIED" });
+    await expect(callController(forbid, { user, forbidden: "보드 관리자만 할 수 있습니다." })).rejects.toThrow("보드 관리자만 할 수 있습니다.");
+    const missing = async (req, res) => res.status(404).send({ message: "BOARD_NOT_FOUND" });
+    await expect(callController(missing, { user })).rejects.toThrow(/찾지 못했습니다/);
+    const invalid = async (req, res) => res.status(400).send({ message: "퀴즈와 평가 모드는 함께 켤 수 없습니다." });
+    await expect(callController(invalid, { user })).rejects.toThrow("퀴즈와 평가 모드는 함께 켤 수 없습니다.");
+    const ok = async (req, res) => res.status(200).send({ form: { _id: "x" } });
+    await expect(callController(ok, { user, body: { a: 1 } })).resolves.toEqual({ form: { _id: "x" } });
+  });
+});
