@@ -1,0 +1,56 @@
+import { mentionedDates, koDateLabel } from "../../core/koDates.js";
+import { dateEventsLine, eventPhrase, loadDateEventsNote } from "../lib/dateEvents.js";
+
+// 2026-12-11(금) 15:00 KST
+const now = new Date("2026-12-11T06:00:00Z");
+const day = (m, d) => Date.UTC(2026, m - 1, d);
+
+describe("요청에 나온 날짜(2026-12-11 하루 평가 5번: 체험학습 날이 기말고사인데 일정을 안 봄)", () => {
+  test("여러 모양과 상대 날짜를 날짜로 푼다", () => {
+    expect(mentionedDates("12월 17일(목)에 가족 여행으로 체험학습", now)).toEqual([day(12, 17)]);
+    expect(mentionedDates("2026-12-21이나 12/22(화)", now)).toEqual([day(12, 21), day(12, 22)]);
+    expect(mentionedDates("내일 상담 잡아도 돼?", now)).toEqual([day(12, 12)]);
+    expect(mentionedDates("다음 주 목요일 괜찮아?", now)).toEqual([day(12, 17)]);
+    expect(mentionedDates("오늘 할 일", now)).toEqual([day(12, 11)]);
+    expect(mentionedDates("수업 정리해 줘", now)).toEqual([]);
+    expect(koDateLabel(day(12, 17))).toBe("12월 17일(목)");
+  });
+
+  test("행사 한 건을 한 줄로", () => {
+    expect(
+      eventPhrase({ title: "2학기 기말고사", isAllDay: true, start: new Date(Date.UTC(2026, 11, 16)), end: new Date(Date.UTC(2026, 11, 18)) })
+    ).toBe("2학기 기말고사(12월 16일~12월 18일)");
+    expect(eventPhrase({ title: "교직원 회의", start: new Date("2026-12-10T06:30:00Z"), end: new Date("2026-12-10T07:30:00Z") })).toBe(
+      "교직원 회의(15:30)"
+    );
+  });
+
+  test("행사가 없는 날도 적는다", () => {
+    expect(dateEventsLine([day(12, 21)], new Map())).toContain("12월 21일(월): 학교 행사 없음");
+  });
+
+  test("그날 학교 행사를 찾아 붙이고 되풀이 일과는 뺀다", async () => {
+    const calls = [];
+    const ctx = {
+      academyId: "a1",
+      school: { _id: "s1" },
+      listSchoolEvents: async (_a, _s, start, end) => {
+        calls.push([start.toISOString(), end.toISOString()]);
+        return [
+          { title: "2학기 기말고사", isAllDay: true, start: new Date(Date.UTC(2026, 11, 16)), end: new Date(Date.UTC(2026, 11, 18)) },
+          { title: "아침 묵상", start: new Date("2026-12-16T23:30:00Z"), end: new Date("2026-12-17T00:00:00Z"), recurrence: { type: "daily" } },
+        ];
+      },
+    };
+    const note = await loadDateEventsNote(ctx, "12월 17일(목)에 체험학습 가도 돼?", now);
+    expect(calls).toEqual([["2026-12-16T15:00:00.000Z", "2026-12-17T14:59:59.999Z"]]);
+    expect(note).toContain("12월 17일(목): 2학기 기말고사(12월 16일~12월 18일)");
+    expect(note).not.toContain("묵상");
+  });
+
+  test("날짜가 없거나 학교가 없으면 아무것도 붙이지 않는다", async () => {
+    const ctx = { academyId: "a1", school: { _id: "s1" }, listSchoolEvents: async () => [] };
+    expect(await loadDateEventsNote(ctx, "수업 정리해 줘", now)).toBe("");
+    expect(await loadDateEventsNote({ academyId: "a1" }, "12월 17일", now)).toBe("");
+  });
+});
