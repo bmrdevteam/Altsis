@@ -40,19 +40,13 @@ import Table from "components/tableV2/Table";
 import _ from "lodash";
 import Button from "components/button/Button";
 import { selectableUsers } from "components/userActivation/userActivation";
+import { buildSelectedTeachers, TeacherIdentity } from "./mentorSelection";
 
 type Props = {
   setPopupActive: any;
-  selectedTeachers?: { _id: string; userId: string; userName: string }[];
-  setCourseMentorList: React.Dispatch<
-    React.SetStateAction<
-      {
-        _id: string;
-        userId: string;
-        userName: string;
-      }[]
-    >
-  >;
+  /** 수업에 이미 있는 교사. 승인(confirmed) 등 팝업이 다루지 않는 값도 함께 온다. */
+  selectedTeachers?: TeacherIdentity[];
+  setCourseMentorList: (teachers: TeacherIdentity[]) => void;
 };
 
 const Index = (props: Props) => {
@@ -114,10 +108,14 @@ const Index = (props: Props) => {
         <Button
           type="ghost"
           onClick={() => {
+            // 남아 있는 교사는 원래 항목(승인 상태 포함)을 그대로 쓴다.
             props.setCourseMentorList(
-              _.filter(teacherListRef.current, {
-                tableRowChecked: true,
-              })
+              buildSelectedTeachers(
+                props.selectedTeachers,
+                _.filter(teacherListRef.current, {
+                  tableRowChecked: true,
+                })
+              )
             );
             props.setPopupActive(false);
           }}
