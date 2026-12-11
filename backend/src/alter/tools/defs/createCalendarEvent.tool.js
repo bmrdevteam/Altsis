@@ -9,6 +9,7 @@ import { createPersonalCalendarEvent } from "../../../services/personalPlannerWr
 import { defineTool } from "../defineTool.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { clashNote } from "../lib/timeClash.js";
+import { afterSchoolRedo } from "../lib/afterSchool.js";
 import { logger } from "../../../log/logger.js";
 import { allDayDate, allDayLabel, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
 
@@ -95,6 +96,8 @@ const createCalendarEvent = defineTool({
   async propose(ctx, data) {
     const next = plan(data);
     if (next.error) return next;
+    const redo = await afterSchoolRedo(ctx, data);
+    if (redo) return { error: "NEEDS_TIME", summary: redo.summary, ...(redo.redo ? { redo: true } : {}) };
     const duplicate = (await hasSameEvent(ctx, next)) ? DUPLICATE_NOTE : "";
     // 같은 일정을 또 넣는 경우는 중복 문장이 이미 말하므로 겹침은 적지 않는다.
     const clash = duplicate ? "" : await clashNote(ctx, { start: next.start, end: next.end, isAllDay: next.isAllDay });
