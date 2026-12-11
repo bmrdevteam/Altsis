@@ -53,6 +53,7 @@ describe("wantsBoardPlacement", () => {
     expect(wantsBoardPlacement("가을에 대한 시를 써줘")).toBe(false);
     expect(wantsBoardPlacement("학부모 공지 써서 나의 보드에 올려줘")).toBe(true);
     expect(wantsBoardPlacement("가정통신문 초안 작성해줘")).toBe(true);
+    expect(wantsBoardPlacement("전개 3은 10분으로 줄이고 남는 5분은 정리 시간에 넣어 줘")).toBe(false);
   });
 });
 
