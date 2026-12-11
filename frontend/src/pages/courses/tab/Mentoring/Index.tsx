@@ -69,7 +69,11 @@ import CourseCoverImage, {
   courseColorStyle,
 } from "pages/courses/view/CourseCoverImage";
 import { TFormEvaluation } from "types/seasons";
-import { buildEvaluationCsv } from "utils/evaluationCsv";
+import {
+  applyEvaluationCsvToEnrollments,
+  buildEvaluationCsv,
+} from "utils/evaluationCsv";
+import { takeEvalDraft } from "utils/alterPendingEvalDraft";
 import useRegisterAlterEvaluation from "hooks/useRegisterAlterEvaluation";
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 
@@ -341,6 +345,37 @@ const CoursePid = (props: Props) => {
       setEnrollmentList([...next]);
     },
   });
+
+  // Alter가 평가 화면 밖에서 만든 초안을 맡겨 두고 이 화면을 열었으면 한 번 채운다(저장은 교사가).
+  const [alterDraftNotice, setAlterDraftNotice] = useState("");
+  useEffect(() => {
+    if (!canEditEvaluation || !isEvaluationTab || !syllabusMatchesPid) return;
+    if (isEnrollmentsLoading || !enrollmentListRef.current.length || !pid) return;
+    const pending = takeEvalDraft(pid);
+    if (!pending) return;
+    const editableLabels = (formEvaluationForAlter || [])
+      .filter((item) => isTeacherEditableField(item))
+      .map((item) => item.label);
+    const result = applyEvaluationCsvToEnrollments(
+      enrollmentListRef.current,
+      pending.csv,
+      { fillEmptyOnly: pending.fillEmptyOnly, editableLabels }
+    );
+    enrollmentListRef.current = result.enrollments;
+    setEnrollmentList([...result.enrollments]);
+    setAlterDraftNotice(
+      result.applied > 0
+        ? `Alter 초안 ${result.applied}칸을 채웠습니다. 아직 저장되지 않았습니다. 확인 후 행별 「저장」을 눌러 주세요.`
+        : "Alter 초안을 넣을 빈 칸이 없었습니다. 이미 쓴 칸은 그대로 두었습니다."
+    );
+  }, [
+    canEditEvaluation,
+    isEvaluationTab,
+    syllabusMatchesPid,
+    isEnrollmentsLoading,
+    enrollmentList.length,
+    pid,
+  ]);
 
   const downloadEvaluationCsvTemplate = () => {
     const formEvaluation: TFormEvaluation = resolveFormEvaluation(
@@ -962,6 +997,20 @@ const CoursePid = (props: Props) => {
                     ? {
                         평가: (
                           <div style={{ marginTop: "16px" }}>
+                            {alterDraftNotice ? (
+                              <div
+                                role="status"
+                                style={{
+                                  marginBottom: "12px",
+                                  padding: "10px 12px",
+                                  borderRadius: "8px",
+                                  background: "var(--color-bg-subtle, #f4f6fa)",
+                                  fontSize: "14px",
+                                }}
+                              >
+                                {alterDraftNotice}
+                              </div>
+                            ) : null}
                             <EvaluationToolbar
                               title="평가"
                               count={

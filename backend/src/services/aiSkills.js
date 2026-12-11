@@ -2246,6 +2246,10 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
     tokenUsage,
     text: summary,
     draft: {
+      kind: "evaluation",
+      // 평가 화면 밖에서 만든 초안을 그 수업 평가 표로 가져가 넣는다(alter/tools/lib/evaluationDraftTarget.js).
+      syllabusId: String(syllabus._id),
+      classTitle,
       targetLabels,
       fillEmptyOnly,
       csv,
