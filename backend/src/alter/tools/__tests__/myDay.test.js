@@ -1,6 +1,6 @@
 import { agendaByDay, byDayLines, spanLabel } from "../lib/dayAgenda.js";
 import { calendarByDay } from "../defs/getMyCalendar.tool.js";
-import getMyDay, { dayLinks, evaluationGapLines, nextSchoolDayLine, studentGapNote } from "../defs/getMyDay.tool.js";
+import getMyDay, { dayLinks, evaluationGapLines, nextSchoolDayLine, notStartedLabels, studentGapNote } from "../defs/getMyDay.tool.js";
 import { todoSummary } from "../defs/getMyTodos.tool.js";
 import { orderedTodoList, projectCourseTodo } from "../lib/todoProjection.js";
 
@@ -63,7 +63,7 @@ describe("이음", () => {
   ]);
 
   test("평가 빈칸은 교사 몫만, 빈 수업은 뺀다", () => {
-    expect(gaps).toEqual(["2학년 과학(16명): 세특 16명, 수행평가 3명 비어 있음"]);
+    expect(gaps).toEqual(["2학년 과학(16명): 수행평가 3명, 세특 16명 비어 있음(세특은 아직 아무도 안 씀)"]);
   });
 
   test("시험이 다가오고 빈칸이 있으면 잇는다", () => {
@@ -71,7 +71,7 @@ describe("이음", () => {
       events: [science, exam, { kind: "personal", title: "학부모 상담", start: "2026-12-14 16:20", end: "2026-12-14 17:00" }],
       gapLines: gaps,
     });
-    expect(links[0]).toBe("「2학기 기말고사」(12월 16일(수)~18일(금)) 전에 평가 빈칸이 남아 있음: 2학년 과학(16명): 세특 16명, 수행평가 3명");
+    expect(links[0]).toBe("「2학기 기말고사」(12월 16일(수)~18일(금)) 전에 평가 빈칸이 남아 있음: 2학년 과학(16명): 수행평가 3명, 세특 16명");
     expect(links[1]).toBe("「2학기 기말고사」 기간에 잡힌 내 수업 1회(12월 16일(수) 2학년 과학): 시험 시간표에 맞춰 그대로 하는지 확인 필요");
     expect(links[2]).toMatch(/^「학부모 상담」\(12월 14일\(월\) 16:20\)/);
   });
@@ -200,5 +200,23 @@ describe("상담 학생 평가 빈칸과 다음 수업일(2026-12-12 하루 평�
     expect(asked).toEqual(["홍길동03"]);
     expect(out.firstStep).toBe("「학부모 상담(홍길동03 학부모)」(12월 14일(월) 16:20) 전에 홍길동03 학생 평가 빈칸: 2학년 과학 수행평가");
     expect(out.summary).toMatch(/firstStep을 먼저 하라고/);
+  });
+});
+
+describe("아직 시작 전과 놓친 빈칸", () => {
+  const courses = [
+    { classTitle: "1학년 과학", enrolled: 14, items: [{ label: "세특", left: 14 }] },
+    { classTitle: "2학년 과학", enrolled: 16, items: [{ label: "수행평가", left: 3 }, { label: "세특", left: 16 }] },
+  ];
+  test("놓친 빈칸이 있는 수업을 앞에 둔다", () => {
+    expect(evaluationGapLines(courses)[0]).toMatch(/^2학년 과학/);
+  });
+  test("반 전원이 빈 항목은 학생 빈칸에서 뺀다", () => {
+    const notStarted = notStartedLabels(courses);
+    expect([...notStarted]).toEqual(["1학년 과학 세특", "2학년 과학 세특"]);
+    const found = { courses: [{ classTitle: "2학년 과학", students: [{ name: "홍길동03", missing: ["수행평가", "세특"] }] }] };
+    expect(studentGapNote("홍길동03", found, notStarted)).toBe("홍길동03 학생 평가 빈칸: 2학년 과학 수행평가");
+    const onlyFresh = { courses: [{ classTitle: "2학년 과학", students: [{ name: "홍길동04", missing: ["세특"] }] }] };
+    expect(studentGapNote("홍길동04", onlyFresh, notStarted)).toBe("홍길동04 학생만 빠진 평가는 없음(반 전체가 아직 안 쓴 항목만 남음)");
   });
 });
