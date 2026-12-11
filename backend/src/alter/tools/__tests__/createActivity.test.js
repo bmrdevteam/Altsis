@@ -69,7 +69,7 @@ describe("보드 고르기", () => {
     expect(pickBoard([science], "").board).toBe(science);
     expect(pickBoard([science, homeroom], "").candidates).toHaveLength(2);
     expect(pickBoard([science, homeroom], "음악").missed).toBe(true);
-    expect(pickBoard([], "과학").error).toMatch(/보드 관리자나 작성자/);
+    expect(pickBoard([], "과학").error).toMatch(/보드를 먼저 만들어야/);
   });
 });
 
@@ -79,7 +79,7 @@ describe("create_activity", () => {
     user,
     school: { _id: "s1" },
     seasonId: "d".repeat(24),
-    deps: { loadManageableBoards: async () => [science, homeroom] },
+    deps: { loadActivityTargets: async () => [science, homeroom] },
     ...extra,
   });
 
@@ -107,7 +107,7 @@ describe("create_activity", () => {
       calls.push(req);
       res.status(200).send({ form: { _id: "f".repeat(24) } });
     };
-    const done = await createActivity.commit(ctx({ deps: { loadManageableBoards: async () => [science], createForm } }), {
+    const done = await createActivity.commit(ctx({ deps: { loadActivityTargets: async () => [science], createForm } }), {
       ...quiz,
       board: science._id,
     });
@@ -118,9 +118,41 @@ describe("create_activity", () => {
     expect(done.links[0].path).toBe(editPath(science._id, "f".repeat(24)));
   });
 
+  test("보드가 없는 내 수업이면 수업 보드를 먼저 만들고 그 보드에 활동을 만든다", async () => {
+    const course = { _id: "course:" + "c".repeat(24), name: "2학년 과학", course: "c".repeat(24), students: 23 };
+    const plan = await createActivity.propose(ctx({ deps: { loadActivityTargets: async () => [course] } }), {
+      ...quiz,
+      board: "2학년 과학",
+    });
+    expect(plan.summary).toMatch(/수업 보드가 아직 없어 먼저 만듭니다\(수업 담당 교사는 관리자, 수강생 23명은 응답자\)/);
+    expect(plan.input.board).toBe(course._id);
+    const order = [];
+    const createCourseBoard = async (req, res) => {
+      order.push(["board", req.params._id]);
+      res.status(200).send({ board: { _id: "b".repeat(24) } });
+    };
+    const createForm = async (req, res) => {
+      order.push(["form", req.body.board]);
+      res.status(200).send({ form: { _id: "f".repeat(24) } });
+    };
+    const done = await createActivity.commit(
+      ctx({ deps: { loadActivityTargets: async () => [course], createCourseBoard, createForm } }),
+      { ...quiz, board: course._id }
+    );
+    expect(order).toEqual([["board", "c".repeat(24)], ["form", "b".repeat(24)]]);
+    expect(done.summary).toMatch(/수업 보드를 만들고/);
+    expect(done.links[0].path).toBe(editPath("b".repeat(24), "f".repeat(24)));
+  });
+
+  test("만들 곳이 하나도 없으면 권한 탓이 아니라 보드가 없다고 알린다", async () => {
+    const plan = await createActivity.propose(ctx({ deps: { loadActivityTargets: async () => [] } }), quiz);
+    expect(plan.error).toBe("NO_BOARD");
+    expect(plan.summary).toMatch(/보드를 먼저 만들어야/);
+  });
+
   test("누를 때 권한이 없어졌으면 저장하지 않는다", async () => {
     await expect(
-      createActivity.commit(ctx({ deps: { loadManageableBoards: async () => [homeroom] } }), { ...quiz, board: science._id })
+      createActivity.commit(ctx({ deps: { loadActivityTargets: async () => [homeroom] } }), { ...quiz, board: science._id })
     ).rejects.toThrow(/권한이 없어졌거나/);
   });
 });
