@@ -57,7 +57,7 @@ export const noteDispatch = async (entry) => {
   await recordSkillAudit(entry);
 };
 
-export const issueCard = async ({ academyId, ctx, skillId, stage, request, summary, title, payload }) => {
+export const issueCard = async ({ academyId, ctx, skillId, stage, request, summary, title, payload, summaryLimit }) => {
   const record = issueConfirmation({
     skillId,
     stage,
@@ -68,5 +68,5 @@ export const issueCard = async ({ academyId, ctx, skillId, stage, request, summa
   });
   record.payload = payload || null;
   await saveRecord(academyId, record);
-  return publicConfirmation(record, { title, summary });
+  return publicConfirmation(record, { title, summary, ...(summaryLimit ? { summaryLimit } : {}) });
 };
