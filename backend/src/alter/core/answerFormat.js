@@ -1,0 +1,92 @@
+/**
+ * 대화 답의 모양을 코드가 고른다. No domain imports.
+ *
+ * 답은 채팅 말풍선이지 문서가 아니다. 저가 모델은 실행마다 목록 꼴을 바꾸고, 목록 한 줄을 "### 3."처럼
+ * 제목으로 찍거나 글머리표와 번호를 한 목록에 섞었다(2026-12-11 9차 측정: 할 일 답 "•, •, 3." 큰 제목,
+ * 수업 개설 안내의 단계가 큰 제목). 규칙을 프롬프트에 더 얹지 않고 여기서 한 꼴로 맞춘다.
+ * - 제목(#)은 굵은 줄로, 제목으로 찍힌 번호 줄은 번호 목록 줄로 내린다.
+ * - "•"·"*" 글머리표는 "- "로.
+ * - 한 목록에 글머리표와 번호가 섞이면 차례대로 번호를 다시 붙인다.
+ * 코드 블록(```) 안은 건드리지 않는다.
+ */
+
+const HEADING = /^#{1,6}\s+(.+?)\s*#*\s*$/;
+const NUMBERED = /^(\d{1,2})[.)]\s+(.*)$/;
+const BULLET = /^(?:[-*•·])\s+(.*)$/;
+
+const demote = (line) => {
+  const m = line.match(HEADING);
+  if (!m) return line;
+  const body = m[1].trim();
+  if (NUMBERED.test(body) || BULLET.test(body)) return body;
+  return /^\*\*.*\*\*$/.test(body) ? body : `**${body}**`;
+};
+
+const bulletize = (line) => {
+  const m = line.match(/^[•·*]\s+(.*)$/);
+  return m ? `- ${m[1]}` : line;
+};
+
+/** 맨 앞(들여쓰기 없는) 목록 줄의 꼴. 목록 줄이 아니면 null. */
+const itemKind = (line) => (NUMBERED.test(line) ? "number" : BULLET.test(line) ? "bullet" : null);
+
+/** 한 목록 안에서 글머리표와 번호가 섞였으면 번호를 차례로 다시 붙인다. */
+const unifyLists = (lines) => {
+  const out = [...lines];
+  let i = 0;
+  while (i < out.length) {
+    if (!itemKind(out[i])) {
+      i += 1;
+      continue;
+    }
+    // 목록 덩어리: 맨 앞 목록 줄, 들여쓴 줄, 목록 줄 사이의 빈 줄 하나까지.
+    const items = [];
+    let j = i;
+    while (j < out.length) {
+      const line = out[j];
+      if (itemKind(line)) items.push(j);
+      else if (/^\s+\S/.test(line)) {
+        // 들여쓴 하위 줄·이어지는 줄
+      } else if (!line.trim() && j + 1 < out.length && itemKind(out[j + 1])) {
+        // 목록 줄 사이 빈 줄
+      } else break;
+      j += 1;
+    }
+    const kinds = new Set(items.map((k) => itemKind(out[k])));
+    if (kinds.size > 1) {
+      items.forEach((k, n) => {
+        const body = out[k].match(NUMBERED)?.[2] ?? out[k].match(BULLET)?.[1] ?? out[k];
+        out[k] = `${n + 1}. ${body}`;
+      });
+    }
+    i = j;
+  }
+  return out;
+};
+
+/** @param {string} text */
+export const chatMarkdown = (text) => {
+  const raw = String(text || "");
+  if (!raw.trim()) return raw;
+  const parts = raw.split(/(```[\s\S]*?```)/);
+  return parts
+    .map((part, index) => {
+      if (index % 2 === 1) return part;
+      const lines = part.split("\n").map((line) => bulletize(demote(line)));
+      return unifyLists(lines).join("\n");
+    })
+    .join("");
+};
+
+// 안내 문서 제목을 출처로 단 줄("안내 근거: 수업 관리, 채팅."). 바로가기가 이미 안내를 보여 주고,
+// 사용자는 "「채팅」 안내"가 무엇인지 모른다(2026-12-11 7·9차 측정에서 되풀이).
+const GUIDE_SOURCE = /[ \t]*(?:\*\*)?[ \t]*(?:안내\s*(?:근거|출처)|참고한\s*안내|참고\s*안내)[ \t]*[:：][ \t]*[^\n.。]{1,80}[.。]?(?:\*\*)?/g;
+const ASKS_SOURCE = /근거|출처|어디(?:서|에)\s*(?:나와|봤|찾)|source/i;
+
+/** 사용자가 근거를 묻지 않았으면 안내 출처 꼬리표를 지운다. */
+export const dropGuideSourceLabel = (text, message = "") => {
+  const raw = String(text || "");
+  if (ASKS_SOURCE.test(String(message || ""))) return raw;
+  const out = raw.replace(GUIDE_SOURCE, "");
+  return out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+};

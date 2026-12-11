@@ -73,7 +73,7 @@ describe("보드 할 일의 뜻이 드러나는 건수", () => {
     expect(out.items.some((item) => "progress" in item)).toBe(false);
     expect(out.summary.startsWith("채점 양식 2개(제출 6건) · 결재 1건 · 수업 평가 1건")).toBe(true);
     expect(out.display).toBe("채점 양식 2개(제출 6건) · 결재 1건 · 수업 평가 1건");
-    expect(out.answerFacts).toEqual(["나의 보드 — 역할 토론: 채점할 제출 2건", "우주정거장 — 쿼터 보고서: 채점할 제출 4건"]);
+    expect(out.answerFacts).toEqual(["채점할 제출: 양식 2개, 모두 6건", "나의 보드 — 역할 토론: 채점할 제출 2건", "우주정거장 — 쿼터 보고서: 채점할 제출 4건"]);
   });
 });
 
