@@ -12,6 +12,8 @@ export const renderFenceSystem = (req = {}) => {
   const base = buildAgentSystemPrompt({
     tools,
     guidelines: req.guidelines || "",
+    turnNotes: req.turnNotes || "",
+    userLabel: req.userLabel || "",
     pageNote: req.pageNote || "",
     memory: req.memory || "",
     procedure: req.procedure || "",
