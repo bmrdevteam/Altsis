@@ -9,7 +9,8 @@
 import { logger } from "../../../log/logger.js";
 import { listPersonalCalendarEvents } from "./personalCalendar.js";
 import { listSchoolCalendarEvents } from "./schoolCalendar.js";
-import { seoulParts } from "./wallTime.js";
+import { seoulDateTime, seoulParts, seoulStamp } from "./wallTime.js";
+import { eventPhrase } from "./dateEvents.js";
 
 const SHOWN = 3;
 export const NO_CLASH = " 이 시간에 겹치는 다른 일정은 없습니다.";
@@ -48,23 +49,61 @@ export const clashLine = (events = []) => {
   return ` 이 시간과 겹치는 일정: ${shown}${rest}.`;
 };
 
+const dayOf = (e) => ({
+  from: (seoulStamp(e?.start, e?.isAllDay === true) || "").slice(0, 10),
+  to: (seoulStamp(e?.end, e?.isAllDay === true) || seoulStamp(e?.start, e?.isAllDay === true) || "").slice(0, 10),
+});
+
+/**
+ * 그날을 덮는 학교 종일·여러 날 행사(기말고사, 체험학습 등) 한 문장. 시각 겹침과 따로 본다.
+ * 2026-12-12 재측정: "다음 주 수요일 방과 후 보충수업"을 기말고사 첫날(12월 16일)에 넣는 카드를 만들면서
+ * 시험 기간이라는 말이 없었다. 종일 일정은 시각 겹침에서 빠지므로 날 단위로 따로 적는다.
+ * @param {object[]} events 학교 일정
+ * @param {string} day "YYYY-MM-DD"
+ * @param {object[]} shown 이미 겹침 문장에 나온 일정(되풀이하지 않는다)
+ */
+export const dayEventsLine = (events = [], day = "", shown = []) => {
+  if (!day) return "";
+  const skip = new Set(shown);
+  const phrases = [
+    ...new Set(
+      (events || [])
+        .filter((e) => e && !skip.has(e) && (!e.recurrence?.type || e.recurrence.type === "none"))
+        .filter((e) => {
+          const { from, to } = dayOf(e);
+          return from && from <= day && to >= day && (e.isAllDay === true || from !== to);
+        })
+        .map((e) => eventPhrase(e).slice(0, 40))
+        .filter(Boolean)
+    ),
+  ].slice(0, 2);
+  return phrases.length ? ` 이 날 학교 일정: ${phrases.join(", ")}.` : "";
+};
+
 /**
  * 새 시간과 겹치는 내 일정(개인·수업)과 학교 일정을 찾아 카드 문장으로 준다.
+ * 그날을 덮는 학교 종일·여러 날 행사는 종일 일정에도 적는다.
  * @param {object} ctx 도구 ctx (academyId, user, schoolId; 시험에서는 listPersonalEvents·listSchoolEvents)
  * @param {{ start: Date, end: Date, isAllDay?: boolean, excludeId?: string }} slot
  */
 export const clashNote = async (ctx = {}, { start, end, isAllDay = false, excludeId = "" } = {}) => {
-  if (isAllDay || !ctx.academyId || !ctx.user?._id) return "";
+  if (!ctx.academyId || !ctx.user?._id) return "";
   try {
     const personal = ctx.listPersonalEvents || listPersonalCalendarEvents;
     const school = ctx.listSchoolEvents || listSchoolCalendarEvents;
     const schoolId = ctx.schoolId || ctx.school?._id;
+    // 종일 일정의 start는 그날 UTC 자정이다. 시각 일정은 한국 날짜로 읽는다.
+    const day = isAllDay ? new Date(start).toISOString().slice(0, 10) : seoulParts(start).date;
+    const dayStart = seoulDateTime(day, "00:00") || start;
+    const dayEnd = new Date((seoulDateTime(day, "23:59") || end).getTime() + 59999);
     const [mine, shared] = await Promise.all([
-      personal(ctx.academyId, ctx.user._id, start, end),
-      schoolId ? school(ctx.academyId, schoolId, start, end) : [],
+      isAllDay ? [] : personal(ctx.academyId, ctx.user._id, start, end),
+      schoolId ? school(ctx.academyId, schoolId, dayStart, dayEnd) : [],
     ]);
+    if (isAllDay) return dayEventsLine(shared, day);
+    const hits = overlapping([...(mine || []), ...(shared || [])], { start, end, excludeId });
     // 다 읽었는데 겹치는 일이 없으면 그렇다고 적는다. 본 것과 안 본 것이 카드에서 구분되게(2026-12-11 6번 재측정).
-    return clashLine(overlapping([...(mine || []), ...(shared || [])], { start, end, excludeId })) || NO_CLASH;
+    return `${clashLine(hits) || NO_CLASH}${dayEventsLine(shared, day, hits)}`;
   } catch (err) {
     logger.error(`alter time clash: ${err.message}`);
     return "";
