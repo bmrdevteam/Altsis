@@ -8,6 +8,7 @@
  * 사람은 이번 학기 등록자 중에서 이름이나 아이디로 찾고, 빼기는 그 보드에 있는 사람 중에서 찾는다.
  */
 
+import { createHash } from "crypto";
 import { z } from "zod";
 import { canManageBoard } from "../../../services/boards.js";
 import { AlterError } from "../../core/errors.js";
@@ -15,6 +16,7 @@ import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
+import { loadCourseRoster } from "../lib/courseRoster.js";
 import { describeRecipient, findRecipient } from "../lib/directRecipients.js";
 
 const ACTIONS = ["create", "edit", "addMembers", "removeMembers", "addWriters", "removeWriters"];
@@ -30,6 +32,7 @@ const input = z
     view: z.enum(["table", "blog"]).optional().describe("보기 방식: table 표, blog 글 목록"),
     scope: z.enum(["school", "season"]).optional().describe("create 범위: school 학교 전체(기본), season 이번 학기만"),
     people: z.array(z.string().trim().min(1).max(40)).max(30).optional().describe("넣거나 뺄 사람 이름 또는 아이디"),
+    course: z.string().trim().min(1).max(60).optional().describe("addMembers/addWriters: 이 내 수업의 수강생 전원(이름을 옮겨 적지 않음)"),
   })
   .strict();
 
@@ -56,13 +59,26 @@ const chooseBoard = async (ctx, name) => {
   return { error: `어느 보드인지 사용자에게 물으세요: ${names}.` };
 };
 
-/** 넣을 사람: 이번 학기 등록자. 이미 있는 사람은 건너뛴다. */
-const resolveAdds = async (ctx, board, people, listKey) => {
+/** 넣을 사람: 수업 수강생 전원(course)과 이번 학기 등록자 이름. 이미 있는 사람은 건너뛴다. */
+const resolveAdds = async (ctx, board, data, listKey) => {
   const find = ctx.deps?.findRecipient || findRecipient;
   const already = new Set((board?.[listKey]?.users || []).map((row) => String(row.userId)));
   const found = [];
   const skipped = [];
-  for (const query of people) {
+  let course = null;
+  let more = false;
+  if (data.course) {
+    const roster = await (ctx.deps?.loadCourseRoster || loadCourseRoster)(ctx, data.course);
+    if (roster.error) return { error: roster.error };
+    course = roster.course;
+    more = roster.more;
+    for (const row of roster.rows) {
+      if (String(row.user) === String(ctx.user?._id)) continue;
+      if (already.has(String(row.userId))) skipped.push(row.userName);
+      else found.push(row);
+    }
+  }
+  for (const query of data.people || []) {
     const hit = await find({ academyId: ctx.academyId, seasonId: seasonOf(ctx), senderId: ctx.user?._id, query });
     if (!hit.match) {
       if (hit.candidates?.length) {
@@ -73,7 +89,7 @@ const resolveAdds = async (ctx, board, people, listKey) => {
     if (already.has(String(hit.match.userId))) skipped.push(hit.match.userName);
     else if (!found.some((row) => row.userId === hit.match.userId)) found.push(hit.match);
   }
-  return { found, skipped };
+  return { found, skipped, course, more };
 };
 
 /** 뺄 사람: 그 보드 명단에 있는 사람. */
@@ -95,6 +111,19 @@ const resolveRemoves = (board, people, listKey) => {
     if (!found.some((row) => row.userId === pool[0].userId)) found.push(pool[0]);
   }
   return { found, skipped: [] };
+};
+
+/** 카드와 저장이 같은 사람을 다루는지: 보드가 그대로이고 고른 사람도 같아야 한다. */
+const peoplePin = (board, rows) => {
+  const ids = rows.map((row) => String(row.userId)).sort().join(",");
+  return `${stamp(board)}|${rows.length}:${createHash("sha1").update(ids).digest("hex").slice(0, 12)}`;
+};
+
+const peopleFor = (ctx, board, data) => {
+  const listKey = data.action.endsWith("Writers") ? "writers" : "members";
+  if (ADDS.has(data.action)) return resolveAdds(ctx, board, data, listKey);
+  if (data.course) return { error: "빼기는 사람 이름(people)으로만 합니다." };
+  return resolveRemoves(board, data.people || [], listKey);
 };
 
 const nameList = (rows) => {
@@ -132,33 +161,33 @@ const plan = async (ctx, data) => {
     return { summary: `${label}의 ${bits.join(", ")} 바꿉니다.`, input: base, pin: stamp(board) };
   }
 
-  if (!data.people?.length) return { error: "넣거나 뺄 사람(people)이 필요합니다." };
-  const listKey = data.action.endsWith("Writers") ? "writers" : "members";
+  if (!data.people?.length && !data.course) return { error: "넣거나 뺄 사람(people)이나 수업(course)이 필요합니다." };
   const add = ADDS.has(data.action);
-  const people = add ? await resolveAdds(ctx, board, data.people, listKey) : resolveRemoves(board, data.people, listKey);
+  const people = await peopleFor(ctx, board, data);
   if (people.error) return { error: people.error };
   const rows = people.found.map((row) => ({ ...row, label: add ? describeRecipient(row).replace(/\s*\([^)]*\)/, "") : row.userName }));
-  const skippedText = people.skipped.join(", ");
+  const skippedText = people.skipped.length > 5 ? `${people.skipped.slice(0, 3).join(", ")} 외 ${people.skipped.length - 3}명` : people.skipped.join(", ");
   const skippedNote = people.skipped.length ? ` ${skippedText}${particle(skippedText, "은/는")} 이미 있어 건너뜁니다.` : "";
+  const from = people.course ? `「${people.course.classTitle}」 수강생 ` : "";
+  const moreNote = people.more ? " 수강생이 많아 앞 80명만 담았습니다." : "";
   if (!rows.length) return { error: `넣을 사람이 모두 이미 있습니다.${skippedNote}` };
   let summary;
   if (data.action === "addMembers") {
     // 알림 서비스는 웹소켓·수강 컨트롤러까지 끌어오므로 카드를 만들 때 늦게 부른다.
     const check = ctx.deps?.isBoardNotificationEnabled || (await import("../../../services/notifications.js")).isBoardNotificationEnabled;
     const notify = await check(ctx.academyId, board.school, board, "boardInvitation");
-    summary = `${label}에 ${rows.length}명을 구성원으로 넣습니다: ${nameList(rows)}. ${notify ? "넣은 사람에게 보드 초대 알림이 갑니다." : "이 보드는 초대 알림이 꺼져 있어 알림은 가지 않습니다."}`;
+    summary = `${label}에 ${from}${rows.length}명을 구성원으로 넣습니다: ${nameList(rows)}. ${notify ? "넣은 사람에게 보드 초대 알림이 갑니다." : "이 보드는 초대 알림이 꺼져 있어 알림은 가지 않습니다."}`;
   } else if (data.action === "removeMembers") {
     summary = `${label}에서 ${rows.length}명을 뺍니다: ${nameList(rows)}. 글쓴이 권한도 함께 빠지고, 이미 낸 응답은 남습니다.`;
   } else if (data.action === "addWriters") {
-    summary = `${label}에서 ${rows.length}명에게 글쓴이 권한(활동 만들기·관리)을 줍니다: ${nameList(rows)}.`;
+    summary = `${label}에서 ${from}${rows.length}명에게 글쓴이 권한(활동 만들기·관리)을 줍니다: ${nameList(rows)}.`;
   } else {
     summary = `${label}에서 ${rows.length}명의 글쓴이 권한을 거둡니다: ${nameList(rows)}. 구성원이면 응답자로 남습니다.`;
   }
   return {
-    summary: `${summary}${skippedNote}`,
-    input: { ...base, people: rows.map((row) => String(row.userId)) },
-    pin: stamp(board),
-    people: rows,
+    summary: `${summary}${skippedNote}${moreNote}`,
+    input: base,
+    pin: peoplePin(board, rows),
   };
 };
 
@@ -216,7 +245,7 @@ const manageBoard = defineTool({
     const boards = await loadBoards(ctx);
     const board = boards.find((one) => idText(one) === String(data.board));
     if (!board) throw new AlterError("FORBIDDEN", 403, "이 보드를 고칠 권한이 없어졌거나 보드를 찾지 못했습니다.");
-    if (pin && stamp(board) !== pin) {
+    if (pin && stamp(board) !== String(pin).split("|")[0]) {
       throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 보드가 바뀌었습니다. 다시 요청해 주세요.");
     }
     const params = { _id: idText(board) };
@@ -233,15 +262,27 @@ const manageBoard = defineTool({
         label: "보드 고치기",
         forbidden,
       });
-      return { summary: `「${boardLabel(board)}」 보드를 고쳤습니다.`, links: link, refresh: "boards" };
+      // 이름을 바꿨으면 결과 줄과 바로가기는 새 이름으로 적는다(옛 이름은 더 이상 화면에 없다).
+      const now = data.name || boardLabel(board);
+      const done = [
+        data.name && data.name !== boardLabel(board) ? `이름 「${boardLabel(board)}」 → 「${now}」` : "",
+        data.view ? `보기 ${VIEW_LABEL[data.view]}` : "",
+        data.description !== undefined ? "설명" : "",
+      ].filter(Boolean);
+      const renamed = `「${now}」 보드를 고쳤습니다${done.length ? `(${done.join(", ")})` : ""}.`;
+      return {
+        summary: renamed,
+        links: [{ kind: "page", title: `「${now.slice(0, 30)}」 열기`, path: boardPath(idText(board)) }],
+        refresh: "boards",
+      };
     }
-    // 카드에 적은 사람(아이디)만 다시 찾아 처리한다. 그사이 학기 등록이 빠진 사람은 화면 API가 거절한다.
-    const listKey = data.action.endsWith("Writers") ? "writers" : "members";
+    // 카드와 같은 방법으로 사람을 다시 고르고, 고른 사람이 카드와 다르면(그사이 누가 들어오거나 빠짐) 멈춘다.
     const add = ADDS.has(data.action);
-    const people = add
-      ? await resolveAdds(ctx, { ...board, [listKey]: { users: [] } }, data.people || [], listKey)
-      : resolveRemoves(board, data.people || [], listKey);
+    const people = await peopleFor(ctx, board, data);
     if (people.error) throw new AlterError("INVALID_INPUT", 400, people.error);
+    if (pin && peoplePin(board, people.found) !== pin) {
+      throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 보드나 명단이 바뀌었습니다. 다시 요청해 주세요.");
+    }
     const handler = {
       addMembers: api.addMemberUser,
       removeMembers: api.removeMemberUser,

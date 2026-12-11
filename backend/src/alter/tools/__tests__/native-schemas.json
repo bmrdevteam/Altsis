@@ -1170,6 +1170,12 @@
           "minLength": 1,
           "maxLength": 40
         }
+      },
+      "course": {
+        "description": "addMembers/addWriters: 이 내 수업의 수강생 전원(이름을 옮겨 적지 않음)",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
       }
     },
     "required": [
