@@ -105,6 +105,8 @@ export const classRecordFirst = async (ctx = {}, { title = "" } = {}) => {
   // 기록이 없으면 그대로 쓰게 둔다. 모델에게 다시 찾으라고 해도 같은 빈 결과뿐이다.
   if (!records) return null;
   facts.courseTextRead = true;
+  // 초안 검토가 이 기록을 썼는지 본다(core/docContracts unusedRecords).
+  facts.classRecords = records.lines;
   const summary = [
     `「${records.title}」 지난 수업 기록 ${records.lines.length}건(학생 이름은 뺐습니다):`,
     ...records.lines,
