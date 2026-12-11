@@ -64,6 +64,25 @@ const unifyLists = (lines) => {
   return out;
 };
 
+// 굵게(**…**)가 문장부호로 끝나고 바로 한글 조사가 붙으면("**12월 16일(수)**까지") 마크다운 규칙상 닫히지 않아
+// 화면에 ** 기호가 그대로 보인다(2026-12-12 실측: 회의록 본문). 붙은 낱말을 굵게 안으로 넣어 닫히게 한다.
+// 여는 쪽도 같다: 낱말 바로 뒤의 "**(월)**"은 열리지 않으므로 여는 표시를 낱말 앞으로 옮긴다.
+const CLOSE_THEN_WORD = /\*\*(?=[^\s*])([^*\n]*?[\p{P}\p{S}])\*\*([\p{L}\p{N}]+)/gu;
+const WORD_THEN_OPEN = /(?<![\p{L}\p{N}*])([\p{L}\p{N}]+)\*\*(?=[\p{P}\p{S}])([^*\n]*?[^\s*])\*\*/gu;
+
+/** 한글에 붙은 굵게 표시가 닫히고 열리도록 붙은 낱말을 굵게 안으로 넣는다. */
+export const fixCjkEmphasis = (text) =>
+  String(text || "")
+    .split(/(```[\s\S]*?```)/)
+    .map((part, index) =>
+      index % 2 === 1
+        ? part
+        : part
+            .replace(CLOSE_THEN_WORD, (_m, inner, word) => `**${inner}${word}**`)
+            .replace(WORD_THEN_OPEN, (_m, word, inner) => `**${word}${inner}**`)
+    )
+    .join("");
+
 /** @param {string} text */
 export const chatMarkdown = (text) => {
   const raw = String(text || "");
@@ -72,7 +91,7 @@ export const chatMarkdown = (text) => {
   return parts
     .map((part, index) => {
       if (index % 2 === 1) return part;
-      const lines = part.split("\n").map((line) => bulletize(demote(line)));
+      const lines = fixCjkEmphasis(part).split("\n").map((line) => bulletize(demote(line)));
       return unifyLists(lines).join("\n");
     })
     .join("");
