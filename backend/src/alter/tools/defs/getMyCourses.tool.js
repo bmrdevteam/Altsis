@@ -151,22 +151,33 @@ export const askedSlots = (text = "") => {
  * 요청에 나온 교시마다 내 수업이 있는지 코드로 맞춰 한 줄씩 적는다. 모델이 시간표와 요청을 맞대 보다
  * 남의 수업을 내 것으로 읽거나, 연강을 놓치고, 빈 칸을 말하지 못했다(2026-12-11 하루 평가 2차 8번).
  */
-export const slotFacts = (slots = [], taught = [], openedOnly = []) =>
-  slots.map(({ day, period }) => {
+export const slotFacts = (slots = [], taught = [], openedOnly = []) => {
+  // 그날 내 수업 교시 전체. 다른 시간을 제안할 때 근거가 된다(같은 측정: "다른 시간은 더 확인해야"로 끝남).
+  const dayLine = (day) => {
+    const periods = taught
+      .flatMap((c) => (c?.time || []).filter((b) => blockDay(b) === day).map(blockPeriod))
+      .filter((n) => n != null)
+      .sort((a, b) => a - b);
+    return periods.length ? ` 그날 내 수업: ${[...new Set(periods)].join("·")}교시.` : " 그날 내 수업 없음.";
+  };
+  return slots.map(({ day, period }) => {
     const at = (course) => (course?.time || []).some((b) => blockDay(b) === day && blockPeriod(b) === period);
     const mine = taught.find(at);
     if (mine) {
       const sameDay = (mine.time || []).filter((b) => blockDay(b) === day).map(blockPeriod).filter((n) => n != null).sort((a, b) => a - b);
       const joined = sameDay.length >= 2 && sameDay.includes(period - 1) ? period - 1 : sameDay.includes(period + 1) ? period + 1 : null;
       const run = joined ? ` ${Math.min(period, joined)}·${Math.max(period, joined)}교시가 이어진 수업이라 이 교시만 옮기면 연강이 나뉩니다.` : "";
-      return `${day} ${period}교시: 내 수업 「${mine.classTitle}」.${run}`;
+      return `${day} ${period}교시: 내 수업 「${mine.classTitle}」.${run}${dayLine(day)}`;
     }
     const other = openedOnly.find(at);
+    // 남의 수업이 있다는 말을 모델이 "나와 겹친다"로 읽고 교체를 말렸다(2026-12-11 하루 평가 2차-g 8번).
+    // 내 시간과 겹치지 않는다는 것까지 적는다.
     const otherNote = other
-      ? ` 이 시간의 「${other.classTitle}」${particle(other.classTitle, "은/는")} ${(other.teachers || []).join("·") || "다른 선생님"} 수업입니다.`
+      ? ` 이 시간의 「${other.classTitle}」${particle(other.classTitle, "은/는")} ${(other.teachers || []).join("·") || "다른 선생님"} 수업이고 내 시간과 겹치지 않습니다.`
       : "";
-    return `${day} ${period}교시: 내 수업 없음(빈 시간).${otherNote}`;
+    return `${day} ${period}교시: 내 수업 없음, 나는 비어 있습니다.${otherNote}${dayLine(day)}`;
   });
+};
 
 /**
  * 가르치는 수업과 개설만 한 수업을 나눠 낸다. 한 목록에 섞이면 모델이 남의 시간을 내 시간표로 읽는다.
