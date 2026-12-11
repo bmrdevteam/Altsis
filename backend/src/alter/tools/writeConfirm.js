@@ -83,12 +83,19 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       ...(plan.redo ? { redo: true } : {}),
     };
   }
+  // propose가 코드로 정한 값(예: 학교 시간표의 방과 후 시작 시각)을 채운 input을 주면, 카드는 그 값을 보여 주고 그대로 저장한다.
+  let input = parsed.data;
+  if (plan?.input) {
+    const filled = tool.input.safeParse(plan.input);
+    if (!filled.success) return { summary: describeInputIssue(filled.error), error: "INVALID_INPUT", readOnly: true };
+    input = filled.data;
+  }
   const confirmation = await issueWriteConfirmation({
     ctx,
     toolName: tool.name,
     title: tool.label || tool.name,
     summary: plan.summary,
-    input: parsed.data,
+    input,
     pin: plan.pin,
   });
   if (ctx?.writeTurn) ctx.writeTurn.issued = true;

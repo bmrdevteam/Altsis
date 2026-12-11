@@ -119,7 +119,8 @@ const plus = (hhmm, minutes) => {
 
 /**
  * 시각 없이 "방과 후"를 말한 일정에 돌려줄 말. 모델이 시각을 넣어 다시 부르거나 사용자에게 묻게 한다.
- * @returns {Promise<{ summary: string, redo: boolean } | null>} 돌려보낼 일이 아니면 null. redo는 시각을 넣어 다시 부를 수 있을 때만
+ * 학교 시간표 양식에서 시각을 읽으면 { startTime, card, summary }로 채울 값을 주고, 개설 수업으로만 짐작할 수 있으면 모델을 되돌린다.
+ * @returns {Promise<{ startTime: string, card: string, summary: string } | { summary: string, redo: boolean } | null>} 방과 후 일정이 아니면 null
  */
 export const afterSchoolRedo = async (ctx = {}, { date = "", startTime = "" } = {}) => {
   if (startTime || !saysAfterSchool(ctx.userMessage)) return null;
@@ -131,23 +132,28 @@ export const afterSchoolRedo = async (ctx = {}, { date = "", startTime = "" } = 
   } catch {
     shape = null;
   }
+  // 학교가 정한 시간표 양식에서 읽은 시각은 코드가 바로 채운다. 모델을 되돌리면 다시 부르지 않고 엉뚱한 질문을 하기도 했다(2026-12-12).
   if (shape?.afterStart) {
     return {
-      summary: `‘방과 후’라고 했으니 종일로 넣지 마세요. 학교 시간표 양식에서 방과 후는 ${shape.afterLabel} ${shape.afterStart}부터입니다. startTime은 ${shape.afterStart}, 사용자가 길이를 말했으면 endTime도 넣어 다시 부르세요. 시험·행사 날은 시각이 다를 수 있으니 답에서 시각이 맞는지 확인을 청하세요.`,
-      redo: true,
+      startTime: shape.afterStart,
+      card: ` 시작 시각은 학교 시간표의 ${shape.afterLabel} 시작입니다.`,
+      summary: `‘방과 후’ 시작 시각을 학교 시간표 양식의 ${shape.afterLabel} 시작인 ${shape.afterStart}에 맞췄습니다. 답에서 이 시각을 말하고, 다르면 시각을 알려 달라고 하세요.`,
+    };
+  }
+  if (shape?.regularEnd) {
+    const startTime = plus(shape.regularEnd, 10);
+    return {
+      startTime,
+      card: ` 시작 시각은 학교 시간표의 ${shape.regularLabel}(${shape.regularEnd} 끝) 다음입니다.`,
+      summary: `‘방과 후’는 학교 시간표 양식의 마지막 정규 교시 ${shape.regularLabel}가 ${shape.regularEnd}에 끝나므로 시작 시각을 ${startTime}에 맞췄습니다. 답에서 이 시각을 말하고, 다르면 시각을 알려 달라고 하세요.`,
     };
   }
   let last = null;
-  if (shape?.regularEnd) {
-    const period = Number(shape.regularLabel.match(/(\d{1,2})\s*교시$/)?.[1]) || 0;
-    last = { title: "", period, end: shape.regularEnd };
-  } else {
-    try {
-      const load = ctx.deps?.loadSeasonCourses || loadSeasonCourses;
-      last = lastClassOn(await load(ctx), weekday);
-    } catch {
-      last = null;
-    }
+  try {
+    const load = ctx.deps?.loadSeasonCourses || loadSeasonCourses;
+    last = lastClassOn(await load(ctx), weekday);
+  } catch {
+    last = null;
   }
   if (!last) {
     return {
