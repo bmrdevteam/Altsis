@@ -17,7 +17,7 @@ export const FILING_GUIDE =
 
 const useSkill = defineTool({
   name: "use_skill",
-  label: "스킬 호출",
+  label: "만들기",
   description:
     "양식 초안처럼 결과를 만드는 스킬을 호출합니다. 읽기 조회는 각 읽기 도구를 쓰세요. 확인 없이 저장하지 않습니다. 조퇴 기안, 신청서 작성처럼 이미 있는 양식에 내용을 써서 내는 요청에는 form-draft를 부르지 말고, 그 양식을 보드에서 열면 응답 초안을 쓸 수 있다고 안내하세요.",
   input: z

@@ -92,9 +92,35 @@ export const libraryFilter = (baseFilter, tokens) => {
 };
 
 /** 읽어 온 자료를 순위대로 골라 제목·발췌로 만든다. */
-export const rankLibraryHits = (items, tokens, { limit = 6, chars = 1200 } = {}) =>
+/** keep이면 원래 자료(item)를 함께 돌려준다(도구가 발췌 밖의 내용을 더 뽑을 때). */
+export const rankLibraryHits = (items, tokens, { limit = 6, chars = 1200, keep = false } = {}) =>
   (items || [])
     .map((item) => ({ item, score: libraryScore(item, tokens) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
-    .map(({ item }) => ({ title: clip(item.title, 80), excerpt: libraryExcerpt(item.content, tokens, { chars }) }));
+    .map(({ item }) => ({
+      title: clip(item.title, 80),
+      excerpt: libraryExcerpt(item.content, tokens, { chars }),
+      ...(keep ? { item } : {}),
+    }));
+
+// "6학점", "17 학점", "1.5학점": 규정의 숫자가 든 곳.
+const CREDIT_NUMBER = /\d+(?:\.\d+)?\s*학점/;
+
+/**
+ * 본문에서 학점 숫자가 든 줄·문장을 모은다. 검색어와 상관없이 같은 줄이 나온다.
+ * 발췌는 모델이 고른 검색어가 모인 곳이라, 검색어가 "졸업 학점"이냐 "졸업 요건"이냐에 따라
+ * 규정 숫자가 들어가기도 빠지기도 했다(2026-12-11 5·6차 측정: 필수 6·선택 17학점이 실행마다 나왔다 빠짐).
+ * @returns {string[]|undefined}
+ */
+export const creditRuleLines = (content, { max = 10, chars = 220 } = {}) => {
+  const out = [];
+  for (const piece of String(content || "").split(/\n+|(?<=[.!?。])\s+|(?<=다\.)\s*/)) {
+    const line = piece.replace(/\s+/g, " ").trim();
+    if (!CREDIT_NUMBER.test(line)) continue;
+    const short = clip(line, chars);
+    if (short && !out.includes(short)) out.push(short);
+    if (out.length >= max) break;
+  }
+  return out.length ? out : undefined;
+};

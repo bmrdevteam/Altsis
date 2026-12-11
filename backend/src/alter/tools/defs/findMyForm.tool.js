@@ -18,7 +18,7 @@ const idText = (value) => String(value?._id ?? value ?? "");
 
 export default defineTool({
   name: "find_my_form",
-  label: "낼 양식",
+  label: "양식 찾기",
   description: "내가 낼 수 있는 보드 양식(신청서·기안·결석계)을 찾아 쓰는 화면 바로가기를 줍니다.",
   input: z.object({ query: z.string().min(1).max(120) }).strict(),
   permission: { roles: ["teacher"], access: "self" },

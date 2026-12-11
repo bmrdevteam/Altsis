@@ -35,3 +35,23 @@ describe("내 할 일 범위", () => {
     expect(out.items).toHaveLength(2);
   });
 });
+
+test("보드 할 일은 마감 빠른 것, 그다음 오래 기다린 제출 차례로 온다(2026-12-11 6차 측정)", async () => {
+  const items = [
+    { kind: "grade", boardTitle: "우주정거장", formTitle: "쿼터 보고서", submittedAt: "2026-12-10T01:37:00Z" },
+    { kind: "grade", boardTitle: "나의 보드", formTitle: "역할 토론", submittedAt: "2026-11-25T08:15:00Z" },
+    { kind: "unsubmitted", boardTitle: "학년", formTitle: "체험학습 신청", closeAt: "2026-12-15T09:00:00Z" },
+  ];
+  const out = await getMyTodos.handler(
+    {
+      academyId: "a",
+      seasonId: "s",
+      user: { _id: "u" },
+      school: { _id: "sc" },
+      deps: { getSchoolTodosForUser: async () => ({ items }), getCourseTodosForUser: async () => ({ items: [] }) },
+    },
+    {}
+  );
+  expect(out.items.map((item) => item.form)).toEqual(["체험학습 신청", "역할 토론", "쿼터 보고서"]);
+  expect(out.summary).toContain("마감이 가까운 것, 그다음 제출된 지 오래된 것 차례");
+});
