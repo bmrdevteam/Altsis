@@ -1,3 +1,5 @@
+import { issueDateLabel } from "./koDates.js";
+
 /**
  * 문서 종류별 계약.
  * 초안 뒤 결정적 검사(무엇이 빠졌는지)와 초안 검토(빠진 것만 콕 집어 채우게)가 같은 계약을 쓴다.
@@ -24,6 +26,28 @@ const DATE_ANY = new RegExp(
 /** 요청이 신청·회신·참가를 말하는가. 이때만 '신청 방법'을 본다. */
 const REPLY_ASKED = /신청|회신|참가|참석\s*여부|동의|제출|희망|접수|예약|reply|rsvp|register|sign\s*up|permission/i;
 
+/**
+ * 요청이 학생이 함께 가거나 모이는 행사를 말하는가(체험학습·수련회·발표회 따위).
+ * 2026-12-12 실측: 생태 체험학습 가정통신문이 381자로, 준비물·안전·일정 없이 "세부 사항은 추후 안내"로 끝났다.
+ * 가정통신문 계약이 발행일·회신·문의처만 보아서 모델과 검토가 갖출 것을 몰랐다. 행사 안내라면 보호자가
+ * 그날을 준비하는 데 필요한 것을 계약으로 둔다.
+ */
+const EVENT_ASKED =
+  /체험\s*학습|현장\s*(?:학습|체험)|수련|견학|소풍|캠프|여행|탐방|답사|행사|축제|발표회|운동회|체육\s*대회|입학식|졸업식|field\s*trip|excursion|camp|festival/i;
+const EVENT_PARTS = [
+  { label: "장소와 대상", en: "place and who takes part", test: /장소|대상|참가\s*(학생|인원)|where|participants?/i, when: EVENT_ASKED },
+  {
+    // 사용자가 준 시각(출발·도착)만 시각으로 적고 사이 활동은 순서로 쓴다. 검토가 지어낸 시각을 지우므로
+    // 시각 개수를 요구하지 않고 하루의 흐름이 있는지만 본다.
+    label: "하루 일정 순서(출발·활동·점심·도착)",
+    en: "order of the day",
+    test: /(출발|모임|집합|depart|meet)[\s\S]{0,400}(점심|중식|활동|관람|체험|lunch|visit)[\s\S]{0,400}(도착|귀교|해산|마침|return|arrive)/i,
+    when: EVENT_ASKED,
+  },
+  { label: "준비물·복장", en: "what to bring and wear", test: /준비물|복장|지참|what\s+to\s+(bring|wear)/i, when: EVENT_ASKED },
+  { label: "안전·유의 사항", en: "safety notes", test: /안전|유의|주의|safety/i, when: EVENT_ASKED },
+];
+
 /** @type {DocContract[]} */
 export const DOC_CONTRACTS = [
   {
@@ -46,6 +70,7 @@ export const DOC_CONTRACTS = [
     match: /가정\s*통신|학부모|보호자|parents?\b|newsletter/i,
     signed: true,
     parts: [
+      ...EVENT_PARTS,
       { label: "발행일", en: "date of issue", test: DATE_ANY },
       {
         label: "신청·회신 방법",
@@ -63,6 +88,7 @@ export const DOC_CONTRACTS = [
     match: /안내문|안내\s*글|공지|notice|announcement/i,
     signed: true,
     parts: [
+      ...EVENT_PARTS.slice(1),
       { label: "대상", en: "who it is for", test: /대상|학부모|학생|교직원|for\s+(all|students|parents)|who|parents|students/i },
       { label: "일시", en: "date and time", test: DATE_ANY },
       {
@@ -441,13 +467,18 @@ const WRITE_ASK = /(써|쓰|작성|만들|짜\s*줘|짜\s*주|준비해|draft|wr
  * 쓰기 전에 계약을 알린다. 빠진 항목을 검토가 나중에 채우는 것보다 처음부터 갖춰 쓰는 편이 저가 모델에게 낫다.
  * 교과 내용 문서면 내용을 구체적으로 쓰라고, 학교 사실만 도구에 근거하라고 범위를 나눈다.
  */
-export const docNote = (message) => {
+export const docNote = (message, now = new Date()) => {
   const text = String(message || "");
   if (!WRITE_ASK.test(text) || isBriefRequest(text)) return "";
   const contract = contractFor({ request: text });
   if (!contract) return "";
   const parts = contract.parts.filter((part) => !part.fact && (!part.when || part.when.test(text))).map((part) => part.label);
   const lines = [`이번 요청은 ${contract.name}입니다. 사용자가 형식을 정하지 않았으면 다음을 갖춰 씁니다: ${parts.join(", ")}.`];
+  // 발행일은 코드가 정한다. 주말에 쓰면 다음 월요일이다(모델이 그날 토요일을 적었다, 2026-12-12 실측).
+  if (contract.signed) lines.push(`발행일은 ${issueDateLabel(now)}로 씁니다.`);
+  if (contract.parts.some((part) => part.when === EVENT_ASKED) && EVENT_ASKED.test(text)) {
+    lines.push("행사 안내는 보호자가 그날을 준비할 수 있게 씁니다. 사용자가 주지 않은 시각·비용·연락처는 지어내지 않습니다.");
+  }
   if (contract.knowledge) {
     lines.push(
       "교과 내용은 일반 틀로 두지 말고 실제 개념·예시·자료·발문과 예상 답을 구체적으로 쓰세요(교과 지식은 써도 됩니다. 학교의 날짜·사람·숫자 기록만 도구 결과에 근거합니다). 문서는 교사와 학생이 읽는 글입니다. '제공된 기록에는', '기록에 없는 관계는 단정하지 않습니다'처럼 당신이 자료를 다루는 방식이나 조심할 점은 문서에 쓰지 마세요."

@@ -22,7 +22,7 @@ import {
   seoulNowLabel,
 } from "../../services/alterAgentProtocol.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
-import { calendarLines, relativeDatesNote } from "../core/koDates.js";
+import { calendarLines, issueDateLabel, relativeDatesNote } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { fixStrayScript } from "./strayScript.js";
 import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
@@ -275,7 +275,7 @@ export const runAlterAgent = async ({
       languageNote(input.message),
       boundaryNote(input.message),
       adviceNote(input.message),
-      docNote(input.message),
+      docNote(input.message, input.now instanceof Date ? input.now : new Date()),
       editNote(input.message, priorDoc),
       relativeDatesNote(input.message, input.now instanceof Date ? input.now : new Date()),
       dateEventsNote,
@@ -338,6 +338,8 @@ export const runAlterAgent = async ({
       facts: {
         today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
         schoolName,
+        // 안내문의 발행일(주말이면 다음 월요일). 모델이 셈하지 않게 코드가 정한다.
+        issueDate: issueDateLabel(now),
         classRecords: turnFacts.classRecords,
         // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
         evidence: result.evidence || [],
