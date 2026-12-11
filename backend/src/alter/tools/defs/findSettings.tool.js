@@ -63,7 +63,12 @@ export default defineTool({
   ],
   include: chatOnly,
   async handler(ctx, args = {}) {
-    const found = matchSettings(args.query);
+    // 모델이 줄여 쓴 query만 보면 "주말은 안 보이게 하고 8시부터"의 한쪽만 찾는다. 사용자 말로도 찾아 합친다.
+    // query가 무언가를 찾았으면 같은 영역(일정·활동·학기…)의 설정만 더한다. "금요일로 마감"의 '요일' 같은 곁말이 딴 영역을 끌어오지 않게.
+    const fromQuery = matchSettings(args.query);
+    const areas = new Set(fromQuery.map((s) => s.area));
+    const fromMessage = matchSettings(ctx.userMessage || "").filter((s) => !areas.size || areas.has(s.area));
+    const found = [...fromQuery, ...fromMessage.filter((s) => !fromQuery.includes(s))].slice(0, 6);
     if (!found.length) {
       // Altsis 밖에서 할 수 있는 일(글자 크기 등)은 그 방법을 함께 준다. 모델이 없는 설정을 지어내지 않게.
       const boundary = boundaryFor(args.query) || boundaryFor(ctx.userMessage);
@@ -106,8 +111,12 @@ export default defineTool({
     const lines = rows.map(
       (r) => `${r.id}(${r.label})${r.current !== undefined ? ` 지금: ${r.current}` : ""}${r.note ? ` — ${r.note}` : ""}`
     );
+    // 한 요청에 바꿀 설정이 여럿이면 change_setting을 설정마다 부른다. 카드는 하나로 합쳐진다(writeConfirm).
+    const askedMany = fromMessage.length >= 2 && !candidates;
     return {
       summary: `${lines.join(" / ")}${
+        askedMany ? " / 요청에 바꿀 설정이 여럿이면 change_setting을 설정마다 부르세요. 확인 카드는 하나로 합쳐집니다." : ""
+      }${
         candidates
           ? ` / 같은 이름의 활동이 여럿입니다: ${candidates.join(", ")}. ask_user 선택지로 이 후보(보드 이름 포함)를 보여 주고 고르게 한 뒤 target에 id를 넣으세요.`
           : ""
