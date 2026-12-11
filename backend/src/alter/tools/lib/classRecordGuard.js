@@ -9,7 +9,7 @@
  * 한 턴에 한 번만 돌려보내므로 기록이 없거나 읽지 못해도 막히지 않는다.
  */
 
-import { contractFor } from "../../core/docContracts.js";
+import { contractFor, recordKeywords } from "../../core/docContracts.js";
 import { maskSensitiveText } from "../../core/safety.js";
 import { loadCourseEvaluations } from "./courseEvaluations.js";
 
@@ -110,6 +110,9 @@ export const classRecordFirst = async (ctx = {}, { title = "" } = {}) => {
   const summary = [
     `「${records.title}」 지난 수업 기록 ${records.lines.length}건(학생 이름은 뺐습니다):`,
     ...records.lines,
+    ...(recordKeywords(records.lines).length
+      ? [`기록에 나온 장소·대상: ${recordKeywords(records.lines).join(", ")}. 도입 자료와 예상 답에 이 낱말을 그대로 써서 지난 시간 관찰을 떠올리게 하세요.`]
+      : []),
     "이 기록에 실제로 나온 대상·장소·사례·어려움을 수업 계획안의 도입 자료, 발문, 예상 답, 예시에 구체적으로 넣어 write_document를 다시 부르세요. 기록에 없는 관찰은 지어내지 말고, 학생 이름은 쓰지 않습니다.",
   ].join("\n");
   return { summary, error: summary, display: `지난 수업 기록 ${records.lines.length}건 읽음` };

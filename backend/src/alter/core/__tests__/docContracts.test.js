@@ -124,13 +124,22 @@ describe("빈칸 표시", () => {
 
 describe("지난 수업 기록 사용", () => {
   test("기록마다 그 기록에만 있는 낱말을 뽑는다", () => {
-    expect(recordWords("- (수행평가) 학교 뒷산 낙엽층의 분해자를 관찰함")).toEqual(["뒷산", "낙엽층", "분해자"]);
+    expect(recordWords("- (수행평가) 학교 뒷산 낙엽층의 분해자를 관찰함")).toEqual(["뒷산", "낙엽층"]);
   });
 
   test("두 기록 미만이 쓰였으면 기록을 돌려준다", () => {
     const records = ["- (수행평가) 학교 화단의 생물", "- (수행평가) 연못 주변 곤충과 수생 식물"];
     expect(unusedRecords("관찰한 생물과 장소를 떠올린다", records)).toEqual(records);
-    expect(unusedRecords("화단과 연못 사례", records)).toEqual([]);
+    expect(unusedRecords("화단과 연못 수생 식물 사례", records)).toEqual([]);
     expect(unusedRecords("아무 글", [])).toEqual([]);
+    // 교과 일반론에도 나오는 말(식물·곤충·분해자) 하나로는 쓴 것으로 보지 않는다(2026-12-11 재측정)
+    const field = [
+      "- (수행평가) 운동장 가장자리 식물",
+      "- (수행평가) 연못 주변 곤충과 수생 식물",
+      "- (수행평가) 학교 뒷산 낙엽층의 분해자",
+    ];
+    const generic = "식물은 초식동물의 먹이가 되고 곤충은 꽃가루받이에 관여한다. 생산자·소비자·분해자의 역할";
+    expect(unusedRecords(generic, field)).toEqual(field);
+    expect(unusedRecords("운동장 가장자리 풀밭과 연못 수생 식물", field)).toEqual([]);
   });
 });
