@@ -135,9 +135,9 @@ const ADVERBS = new Set([
   "먼저",
   "직접",
   "자동으로",
-  "한번에",
-  "한꺼번에",
 ]);
+// "한꺼번에 넣기"의 한꺼번에는 꾸밈이 아니라 일괄 입력 기능을 가리킨다. 안내는 그 기능을 "일괄"로 쓴다.
+const BULK_WORDS = new Set(["한번에", "한꺼번에", "일괄로", "일괄적으로", "통째로"]);
 
 /** 서술어면 이름씨 줄기, 이름씨가 없으면 "", 서술어가 아니면 null. */
 const predicateStem = (token) => {
@@ -177,6 +177,13 @@ export const searchWords = (query) => {
   const out = [];
   const seen = new Set();
   for (const token of raw) {
+    if (BULK_WORDS.has(token)) {
+      if (!seen.has("일괄")) {
+        seen.add("일괄");
+        out.push({ full: "일괄", short: "일괄" });
+      }
+      continue;
+    }
     if (QUERY_STOPWORDS.has(token) || ADVERBS.has(token)) continue;
     const predicate = HANGUL_WORD_RE.test(token) ? predicateStem(token) : null;
     if (predicate === "") continue;

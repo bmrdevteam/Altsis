@@ -12,6 +12,7 @@ import {
   guideTitleForModel,
   rankGuideHit,
 } from "../lib/guideRank.js";
+import { guideQueryForSchool, withoutSchoolWords } from "../lib/schoolVocabulary.js";
 
 export default defineTool({
   name: "search_product_guide",
@@ -34,26 +35,29 @@ export default defineTool({
       return { summary: "검색어 없음", error: "query가 필요합니다.", hits: [] };
     }
     try {
+      // 학교가 부르는 이름("수행평가", "2학년 과학")을 안내의 말로 옮긴다. 안내는 모든 학교에 같은 말로 쓰여 있다.
+      const school = guideQueryForSchool(query, ctx.season);
       const hits = loadGuide({
-        query,
+        query: school.query,
         auth: ctx.user?.auth,
         isSchoolManager: !!ctx.isSchoolManager,
         limit: GUIDE_CANDIDATES,
         perDoc: 4,
         wholeSections: true,
       });
-      const weights = (ctx.deps?.guideTermWeights || guideTermWeights)({
-        query,
+      const rawWeights = (ctx.deps?.guideTermWeights || guideTermWeights)({
+        query: school.query,
         auth: ctx.user?.auth,
         isSchoolManager: !!ctx.isSchoolManager,
       });
+      const weights = withoutSchoolWords(rawWeights, school.known);
       const headings = (ctx.deps?.guideHeadings || guideHeadings)({
         auth: ctx.user?.auth,
         isSchoolManager: !!ctx.isSchoolManager,
       });
       // 주제 낱말만으로 기능 이름 표를 본다. 묻는 말 전체로 보면 "Alter 알림"이 채팅 안내를 가리킨다.
       const featureKeys = hintedKeys(topicTerms(weights, headings).join(" "));
-      const ranked = (hits || []).map((hit, order) => rankGuideHit(hit, query, order, weights, headings, featureKeys));
+      const ranked = (hits || []).map((hit, order) => rankGuideHit(hit, school.query, order, weights, headings, featureKeys));
       // 그 기능을 다룬 안내(제목·소제목에 검색어)를 지나가는 언급보다 앞에 둔다.
       ranked.sort((a, b) => Number(b.topical) - Number(a.topical) || b.score - a.score || a.order - b.order);
       const useful = ranked.filter((row) => row.score > 0 && row.excerpt);
