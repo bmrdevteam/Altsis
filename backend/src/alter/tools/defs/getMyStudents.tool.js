@@ -49,13 +49,15 @@ export const studentCountView = (counts = [], term = "") => {
 
 /**
  * 꼭 전할 사실은 요청의 범위를 따른다. 사용자가 이번 말에서 내 수업 하나를 이름으로 말했는데 모델이 수업을 좁히지 않고
- * 불렀으면, 내 학생 전체 합계는 답의 범위가 아니다(2026-12-12 측정: "1학년 과학 듣는 학생 명단"에 14명을 답했는데
+ * 불렀거나 더 넓은 이름("과학" → 1·2학년 과학)으로 불렀으면, 결과 전체 합계는 답의 범위가 아니다(2026-12-12 측정: "1학년 과학 듣는 학생 명단"에 14명을 답했는데
  * "맡은 학생: 모두 30명 / 기준: 2026 2학기"가 답 끝에 붙어 범위가 다른 숫자가 섞임). 그 수업 수강생 수를 사실로 내고
  * 전체 학년별 표는 내지 않는다. 이름이 두 수업에 똑같이 맞으면 고르지 않고 전체를 그대로 둔다.
  * @returns {{ title: string, count: number } | null}
  */
 export const requestedCourse = (found = {}, userMessage = "") => {
   const titles = Array.isArray(found?.courses) ? found.courses : [];
+  // 결과가 그 수업 하나뿐이면 결과의 셈이 곧 요청 범위다.
+  if (titles.length < 2) return null;
   const course = focusCourse(titles.map((classTitle) => ({ classTitle })), [userMessage]);
   const count = Number(found?.byCourse?.[course?.classTitle]);
   return course && count > 0 ? { title: course.classTitle, count } : null;
@@ -109,7 +111,7 @@ export default defineTool({
       if (!students.length) return { ...empty("맡은 학생 없음"), courses: found?.courses || [] };
       const cut = total > students.length || found?.partial === true;
       // 셈이 잘린 명단(partial)이면 표와 사실을 내지 않는다. 덜 센 숫자를 확정된 것처럼 붙이면 안 된다.
-      const asked = !rawArgs.course && !found?.partial ? requestedCourse(found, ctx.userMessage) : null;
+      const asked = found?.partial ? null : requestedCourse(found, ctx.userMessage);
       const view = found?.partial
         ? {}
         : asked
