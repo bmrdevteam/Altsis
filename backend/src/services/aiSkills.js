@@ -1647,6 +1647,30 @@ const flattenEvalText = (text) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/**
+ * 근거가 없다고 스스로 말하는 문장은 초안이 아니다.
+ * 표에 들어가면 학생 기록에 "확인하기 어렵다"가 남는다.
+ */
+const NO_EVIDENCE_RE =
+  /(자료|기록|정보|근거|내용)(만으로는|가|이)?\s*(부족|없|충분하지\s*않)|확인하기\s*어렵|파악하기\s*어렵|판단하기\s*어렵|평가하기\s*어렵|작성하기\s*어렵/;
+export const admitsNoEvidence = (text) =>
+  NO_EVIDENCE_RE.test(String(text || "").replace(/\s+/g, " "));
+
+/** 건너뛴 학생을 교사에게 알리는 한 문장 (이름 5명까지, 나머지는 수로) */
+export const describeSkippedStudents = (rows, contextLabels = []) => {
+  const list = Array.isArray(rows) ? rows : [];
+  if (list.length === 0) return "";
+  const names = list
+    .map((r) => String(r?.studentName || "").trim() || String(r?.studentId || ""))
+    .filter(Boolean);
+  const shown = names.slice(0, 5).join(", ");
+  const rest = names.length > 5 ? ` 외 ${names.length - 5}명` : "";
+  const where = contextLabels.length
+    ? `참고할 기록(${contextLabels.join(", ")})`
+    : "참고할 기록";
+  return `${shown}${rest} 학생은 ${where}이 비어 있거나 근거가 모자라 초안을 쓰지 않고 비워 두었습니다.`;
+};
+
 const normalizeDraftValue = (text) => {
   let value = String(text || "")
     .replace(/\\n/gi, " ")
@@ -1904,6 +1928,33 @@ export const executeEvaluationDraftSkill = async ({
   }
 
   workRows = workRows.slice(0, maxStudents);
+
+  // 근거 관문: 참고 칸을 정했는데 그 칸이 모두 비어 있는 학생은 초안을 쓰지 않고 건너뛴다.
+  // 근거 없이 쓴 세특은 "자료만으로는 확인하기 어렵다" 같은 빈말이 되거나 지어낸 내용이 된다.
+  const evidenceLabels = [
+    ...contextLabels,
+    ...(fillEmptyOnly ? [] : targetLabels),
+  ];
+  const skippedRows = [];
+  if (contextLabels.length > 0) {
+    const withEvidence = [];
+    for (const r of workRows) {
+      if (evidenceLabels.some((label) => !isEmptyEval(r.evaluation?.[label]))) {
+        withEvidence.push(r);
+      } else {
+        skippedRows.push(r);
+      }
+    }
+    if (withEvidence.length === 0 && skippedRows.length > 0) {
+      const err = new Error(
+        `참고할 기록(${contextLabels.join(", ")})이 있는 학생이 없어 초안을 쓰지 않았습니다. 기록을 먼저 채워 주세요.`
+      );
+      err.status = 400;
+      err.code = AI_ERRORS.GENERATION_FAILED;
+      throw err;
+    }
+    workRows = withEvidence;
+  }
   if (workRows.length === 0) {
     const err = new Error(
       fillEmptyOnly
@@ -2196,10 +2247,15 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
         if (!/^-?\d+(\.\d+)?$/.test(val)) continue;
       }
 
+      if (admitsNoEvidence(val)) continue;
+
       values[label] = val;
     }
 
-    if (Object.keys(values).length === 0) continue;
+    if (Object.keys(values).length === 0) {
+      if (!skippedRows.includes(src)) skippedRows.push(src);
+      continue;
+    }
     draftRows.push({
       studentId,
       studentName: src.studentName || "",
@@ -2224,10 +2280,20 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
     throw err;
   }
 
+  // 묶음은 끝나는 순서대로 모이므로, 표에 있던 순서로 되돌린다.
+  const orderOf = new Map(parsedRows.map((r, i) => [r.studentId, i]));
+  const byTableOrder = (a, b) =>
+    (orderOf.get(a.studentId) ?? 0) - (orderOf.get(b.studentId) ?? 0);
+  draftRows.sort(byTableOrder);
+  skippedRows.sort(byTableOrder);
+
   const csv = buildEvaluationCsv(draftRows, targetLabels);
-  const summary = `${draftRows.length}명 · ${targetLabels.join(
-    ", "
-  )} 초안을 만들었습니다.`;
+  const summary = [
+    `${draftRows.length}명 · ${targetLabels.join(", ")} 초안을 만들었습니다.`,
+    describeSkippedStudents(skippedRows, contextLabels),
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   logAIUsage(academyId, {
     user,
@@ -2257,6 +2323,10 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
         studentName: r.studentName || "",
         studentGrade: r.studentGrade || "",
         values: r.values,
+      })),
+      skipped: skippedRows.map((r) => ({
+        studentId: r.studentId,
+        studentName: r.studentName || "",
       })),
     },
   };
