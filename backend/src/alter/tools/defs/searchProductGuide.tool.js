@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { retrieveAlterGuide } from "../../../services/alterGuideRetrieve.js";
+import { retrieveAlterGuide, guideTermWeights } from "../../../services/alterGuideRetrieve.js";
 import { buildAlterGuideLinks } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
@@ -39,11 +39,24 @@ export default defineTool({
         isSchoolManager: !!ctx.isSchoolManager,
         limit: GUIDE_CANDIDATES,
         perDoc: 4,
+        wholeSections: true,
       });
-      const ranked = (hits || []).map((hit, order) => rankGuideHit(hit, query, order));
+      const weights = (ctx.deps?.guideTermWeights || guideTermWeights)({
+        query,
+        auth: ctx.user?.auth,
+        isSchoolManager: !!ctx.isSchoolManager,
+      });
+      const ranked = (hits || []).map((hit, order) => rankGuideHit(hit, query, order, weights));
       ranked.sort((a, b) => b.score - a.score || a.order - b.order);
       const useful = ranked.filter((row) => row.score > 0 && row.excerpt);
-      const chosen = (useful.length ? useful : ranked.filter((row) => row.excerpt)).slice(0, GUIDE_HITS);
+      // 같은 문서의 다른 조각이 같은 절로 넓혀져 같은 발췌가 되면 하나만 둔다. 두 번째 자리는 다른 안내에 쓴다.
+      const seen = new Set();
+      const chosen = (useful.length ? useful : ranked.filter((row) => row.excerpt))
+        .filter((row) => {
+          const key = `${row.hit?.key}\u0000${row.excerpt}`;
+          return seen.has(key) ? false : seen.add(key);
+        })
+        .slice(0, GUIDE_HITS);
       const rows = chosen.map((row) => row.hit);
       const projected = chosen.map((row) =>
         compact({

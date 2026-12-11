@@ -483,6 +483,7 @@ describe("agent tools ignore identity arguments", () => {
         isSchoolManager: false,
         limit: 8,
         perDoc: 4,
+        wholeSections: true,
       },
     ]);
     expect(result.hits[0].doc).toBe("user-guide/boards.md");
