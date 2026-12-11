@@ -245,6 +245,44 @@ export const withMeetingDate = ({ text, title = "", request = "", now = new Date
   return lines.join("\n");
 };
 
+/**
+ * 기록(회의록)에서 사용자가 자신을 '나'·'저'로 적은 자리에 사용자 이름을 넣는다: 참석 줄, 표의 담당 칸, "내가 …" 문장.
+ * 회의록은 나중에 다른 사람이 읽어 '나'가 누구인지 모른다. 턴 앞 안내만으로는 저가 모델이 메모의 "참석 나"를
+ * 그대로 옮겼다(2026-12-12 하루 평가 회의록, 여러 번).
+ */
+const SELF_ITEM = /^(?:나|저|본인|나\s*\(본인\))$/;
+const ATTEND_LINE = /^([ \t]*(?:[-*][ \t]*)?(?:\*\*)?[ \t]*참석(?:자|인원)?[ \t]*(?:[:：][ \t]*(?:\*\*)?|(?:\*\*)?[ \t]*[:：]))(.*)$/;
+export const withSelfName = ({ text, title = "", request = "", name = "", student = false }) => {
+  const body = String(text || "");
+  const who = String(name || "").trim();
+  if (!who || !isDatedRecord({ title }) || !/(^|[\s,·/(:])(나|내가|제가|저)(?=$|[\s,·/)])/.test(String(request || ""))) return body;
+  const subject = `${who} ${student ? "학생" : "선생님"}`;
+  const swapItems = (value) =>
+    value.replace(/([^,·/、]+)/g, (item) => (SELF_ITEM.test(item.trim()) ? item.replace(item.trim(), who) : item));
+  let ownerAt = -1;
+  return body
+    .split("\n")
+    .map((line) => {
+      const attend = line.match(ATTEND_LINE);
+      if (attend) return `${attend[1]}${swapItems(attend[2])}`;
+      if (/^\s*\|/.test(line)) {
+        const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
+        const header = cells.findIndex((cell) => /담당/.test(cell));
+        if (header >= 0) ownerAt = header;
+        if (header >= 0 || ownerAt < 0 || cells.every((cell) => /^\s*:?-{2,}:?\s*$/.test(cell))) return line;
+        if (ownerAt >= cells.length) return line;
+        const swapped = swapItems(cells[ownerAt]);
+        if (swapped === cells[ownerAt]) return line;
+        cells[ownerAt] = swapped;
+        return `| ${cells.map((cell) => cell.trim()).join(" | ")} |`;
+      }
+      ownerAt = -1;
+      // "내가 개별 연락하기로 함" → "조은길 선생님이 개별 연락하기로 함"
+      return line.replace(/(^|[\s(:])(내가|제가)(?=\s)/g, (_m, lead) => `${lead}${subject}이`);
+    })
+    .join("\n");
+};
+
 export const withSender = ({ text, title = "", request = "", schoolName = "", inline = false }) => {
   const body = String(text || "");
   const school = String(schoolName || "").trim();

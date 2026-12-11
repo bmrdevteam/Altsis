@@ -31,4 +31,12 @@ describe("주말 날짜 짚기(2026-12-11 5차 측정)", () => {
     expect(weekendNote({ message: "주간 계획표", draft: { kind: "document", content: "주말 학습 계획 12/19(토)" }, now })).toBe("");
     expect(weekendNote({ message: "x", confirmation: { summary: "2026년 12월 14일 (월) 09:00" }, now })).toBe("");
   });
+
+  test("요청이 가리킨 오늘이 주말이면 묻지 않는다(내일은 짚는다)", () => {
+    const sat = new Date("2026-12-11T18:26:00Z"); // KST 12월 12일(토) 03:26
+    const draft = { kind: "document", content: "# 협의회 회의록\n- **일시:** 2026년 12월 12일(토)\n- 다음 회의: 12월 18일(금)" };
+    expect(weekendNote({ message: "오늘 2학년 협의회 메모야. 회의록으로 정리해 줘", draft, now: sat })).toBe("");
+    const confirmation = { summary: "2026년 12월 13일 (일) 15:00" };
+    expect(weekendNote({ message: "내일 오후 3시에 상담 넣어 줘", confirmation, now: sat })).toMatch(/12월 13일\(일\)/);
+  });
 });
