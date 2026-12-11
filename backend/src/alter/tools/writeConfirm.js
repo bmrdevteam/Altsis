@@ -8,7 +8,8 @@ import { resolveAlterContext } from "../policy/access.js";
 import { actorFromAlterCtx, evaluateSkillAccess, flagsForTurn } from "../policy/skillGate.js";
 import { logger } from "../../log/logger.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
-import { actorIdOf, issueCard, noteDispatch } from "../skills/confirmationStore.js";
+import { CARD_SUMMARY_LIMIT } from "../core/confirmation.js";
+import { actorIdOf, issueCard, loadRecord, noteDispatch, spendRecord } from "../skills/confirmationStore.js";
 import { describeInputIssue } from "./lib/inputIssue.js";
 
 const writeTools = new Map();
@@ -20,7 +21,7 @@ export const registerWriteTool = (tool) => {
 /**
  * 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다.
  */
-const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin }) => {
+const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items }) => {
   const academyId = ctx?.academyId;
   const role = ctx?.skillGate?.actor?.role || "";
   const request = String(ctx?.message || summary || "").trim();
@@ -34,7 +35,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
     title,
     payload: {
       kind: "tool",
-      input,
+      ...(items ? { items } : { input }),
       role,
       seasonId: ctx?.seasonId || "",
       // 카드를 만들 때 본 대상의 상태. 누를 때 달라졌으면 도구가 저장하지 않는다.
@@ -56,7 +57,34 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
   return card;
 };
 
-/** 모델이 부르는 쪽. 저장하지 않는다. */
+/** 한 카드에 함께 담는 쓰기의 최대 개수. 더 많으면 사용자가 카드를 다 읽고 누르기 어렵다. */
+export const WRITE_BATCH_LIMIT = 3;
+/** 여러 쓰기를 담은 카드의 skillId. 실행은 담긴 도구마다 따로 검사하고 저장한다. */
+export const WRITE_BATCH = "write_batch";
+
+const sameItem = (a, b) => a.toolName === b.toolName && JSON.stringify(a.input) === JSON.stringify(b.input);
+
+const batchSummary = (items) =>
+  [`${items.length}가지를 함께 저장합니다.`, ...items.map((item, i) => `${i + 1}. ${item.summary}`)].join("\n");
+
+const batchTitle = (items) => {
+  const titles = [...new Set(items.map((item) => item.title))];
+  return titles.length === 1 ? `${titles[0]} ${items.length}건` : `변경 ${items.length}건`;
+};
+
+/** 같은 턴에 먼저 만든 카드는 새 카드에 담겼으니 누를 수 없게 쓴 것으로 바꾼다. */
+const retireCard = async (academyId, id) => {
+  if (!id) return;
+  const record = await loadRecord(academyId, id);
+  if (!record || record.consumed) return;
+  await spendRecord(academyId, { ...record, consumed: true, status: "cancelled", replaced: true });
+};
+
+/**
+ * 모델이 부르는 쪽. 저장하지 않는다.
+ * 화면은 한 답에 카드 하나만 보여 주므로, 한 턴의 두 번째 쓰기부터는 앞 쓰기와 함께 새 카드 하나에 담고 앞 카드는 거둔다.
+ * "주말은 빼고 8시부터 보이게"처럼 한 요청에 바꿀 것이 여럿이어도 사용자는 카드 한 번으로 끝낸다.
+ */
 export const proposeWrite = async (tool, ctx, rawInput) => {
   if (ctx?.mode && ctx.mode !== "chat") {
     return { summary: "예약·이벤트 실행에서는 저장하지 않습니다.", error: "FORBIDDEN", readOnly: true };
@@ -65,10 +93,10 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   if (!parsed.success) {
     return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
   }
-  // 화면은 한 답에 카드 하나만 보여 준다. 두 번째 카드를 만들면 첫 카드는 누를 수 없게 된다.
-  if (ctx?.writeTurn?.issued) {
+  const earlier = Array.isArray(ctx?.writeTurn?.items) ? ctx.writeTurn.items : [];
+  if (earlier.length >= WRITE_BATCH_LIMIT) {
     return {
-      summary: "확인 카드는 한 번에 하나만 만듭니다. 먼저 만든 카드를 처리한 뒤 나머지를 다시 요청해 달라고 안내하세요.",
+      summary: `확인 카드 하나에는 ${WRITE_BATCH_LIMIT}가지까지 담습니다. 지금 카드를 처리한 뒤 나머지를 다시 요청해 달라고 안내하세요.`,
       error: "ONE_CARD_PER_TURN",
       readOnly: true,
     };
@@ -90,41 +118,82 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     if (!filled.success) return { summary: describeInputIssue(filled.error), error: "INVALID_INPUT", readOnly: true };
     input = filled.data;
   }
-  const confirmation = await issueWriteConfirmation({
-    ctx,
+  const item = {
     toolName: tool.name,
     title: tool.label || tool.name,
     summary: plan.summary,
     input,
-    pin: plan.pin,
+    ...(plan.pin ? { pin: plan.pin } : {}),
+  };
+  if (earlier.some((one) => sameItem(one, item))) {
+    return { summary: "같은 내용이 이미 이번 확인 카드에 있습니다. 다시 부르지 마세요.", readOnly: true };
+  }
+  const items = [...earlier, item];
+  // followUp은 카드에 싣지 않고 모델에게만 주는 다음 할 일이다(예: 상대에게 바뀐 시간 알리기).
+  const followUp = plan.followUp ? ` ${plan.followUp}` : "";
+  if (items.length === 1) {
+    const confirmation = await issueWriteConfirmation({
+      ctx,
+      toolName: tool.name,
+      title: item.title,
+      summary: plan.summary,
+      input,
+      pin: plan.pin,
+    });
+    if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
+    return {
+      summary: `${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}`,
+      confirmation,
+      readOnly: true,
+    };
+  }
+  const summary = batchSummary(items);
+  if (summary.length > CARD_SUMMARY_LIMIT) {
+    return {
+      summary: "확인 카드에 함께 담기에는 내용이 깁니다. 지금 카드를 처리한 뒤 나머지를 다시 요청해 달라고 안내하세요.",
+      error: "ONE_CARD_PER_TURN",
+      readOnly: true,
+    };
+  }
+  const confirmation = await issueWriteConfirmation({
+    ctx,
+    toolName: WRITE_BATCH,
+    title: batchTitle(items),
+    summary,
+    items: items.map(({ toolName, input: one, pin }) => ({ toolName, input: one, ...(pin ? { pin } : {}) })),
   });
-  if (ctx?.writeTurn) ctx.writeTurn.issued = true;
+  await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
+  Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
   return {
-    // followUp은 카드에 싣지 않고 모델에게만 주는 다음 할 일이다(예: 상대에게 바뀐 시간 알리기).
-    summary: `${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${plan.followUp ? ` ${plan.followUp}` : ""}`,
+    summary: `앞 카드와 합쳐 확인 카드 하나에 ${items.length}가지를 담았습니다(${items
+      .map((one) => one.summary)
+      .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}`,
     confirmation,
     readOnly: true,
   };
 };
 
-/** 확인 카드를 누른 뒤. 카드는 이미 쓴 것으로 바뀌어 있다. */
-export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
-  const tool = writeTools.get(record?.skillId);
-  if (!tool) return { ok: false, code: "NOT_FOUND", message: "실행할 작업을 찾을 수 없습니다." };
-  const seasonId = record.payload?.seasonId || "";
-  let access;
+/** 실행 직전 접근 판정. 카드 하나에 여러 쓰기가 담겨도 한 번만 읽는다. */
+const resolveCommitAccess = async ({ academyId, user, seasonId }, deps) => {
   try {
-    access = await (deps.resolveAccess || resolveAlterContext)(academyId, user, seasonId, {
+    const access = await (deps.resolveAccess || resolveAlterContext)(academyId, user, seasonId, {
       runner: "chat",
       skipQuota: true,
       // 학생 모드의 쓰기는 아래 게이트가 studentAllowed로 다시 거른다.
       allowStudent: true,
     });
+    return { access };
   } catch (err) {
     const status = Number(err?.status) || 500;
     const code = status === 404 ? "NOT_FOUND" : status === 403 ? "FORBIDDEN" : "INVALID";
-    return { ok: false, code, message: toPublicAlterError(err).message };
+    return { failed: { ok: false, code, message: toPublicAlterError(err).message } };
   }
+};
+
+/** 쓰기 하나를 실행한다. 역할·플래그 판정과 입력 검증을 도구마다 다시 본다. */
+const commitOne = async ({ academyId, user, seasonId, access, toolName, input, pin }) => {
+  const tool = writeTools.get(toolName);
+  if (!tool) return { ok: false, code: "NOT_FOUND", message: "실행할 작업을 찾을 수 없습니다." };
   // 목록을 만들 때와 같은 역할·플래그 판정을 실행 직전에 다시 본다.
   const gate = evaluateSkillAccess({
     actor: actorFromAlterCtx({
@@ -144,7 +213,7 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   if (!access?.school?._id) {
     return { ok: false, code: "NOT_FOUND", message: "학교를 찾을 수 없어 저장하지 못했습니다." };
   }
-  const parsed = tool.input.safeParse(record.payload?.input || {});
+  const parsed = tool.input.safeParse(input || {});
   if (!parsed.success) {
     return { ok: false, code: "INVALID", message: describeInputIssue(parsed.error) };
   }
@@ -157,7 +226,7 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
     mode: "chat",
   };
   try {
-    const done = await tool.commit(ctx, parsed.data, { pin: record.payload?.pin });
+    const done = await tool.commit(ctx, parsed.data, { pin });
     // refresh: 저장 뒤 화면이 다시 읽어야 할 범위(예: "calendarSettings"). 열린 화면이 새 값을 보이게 한다.
     const refresh = typeof done?.refresh === "string" ? done.refresh : "";
     return { ok: true, text: done?.summary || "저장했습니다.", ...(refresh ? { refresh } : {}) };
@@ -169,6 +238,34 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
       message: err instanceof AlterError ? err.message : "저장하지 못했습니다. 다시 요청해 주세요.",
     };
   }
+};
+
+/**
+ * 확인 카드를 누른 뒤. 카드는 이미 쓴 것으로 바뀌어 있다.
+ * 여러 쓰기를 담은 카드는 순서대로 하나씩 저장하고, 저장한 것과 못 한 것을 번호로 알린다.
+ */
+export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
+  const items = Array.isArray(record?.payload?.items) ? record.payload.items : null;
+  if (!items && !writeTools.has(record?.skillId)) {
+    return { ok: false, code: "NOT_FOUND", message: "실행할 작업을 찾을 수 없습니다." };
+  }
+  const seasonId = record.payload?.seasonId || "";
+  const { access, failed } = await resolveCommitAccess({ academyId, user, seasonId }, deps);
+  if (failed) return failed;
+  const base = { academyId, user, seasonId, access };
+  if (!items) {
+    return commitOne({ ...base, toolName: record.skillId, input: record.payload?.input, pin: record.payload?.pin });
+  }
+  const results = [];
+  for (const item of items) {
+    results.push(await commitOne({ ...base, toolName: item?.toolName, input: item?.input, pin: item?.pin }));
+  }
+  const lines = results.map((one, i) => `${i + 1}. ${one.ok ? one.text : `저장하지 못했습니다. ${one.message}`}`);
+  if (!results.some((one) => one.ok)) {
+    return { ok: false, code: results[0]?.code || "INVALID", message: lines.join("\n") };
+  }
+  const refresh = [...new Set(results.map((one) => one.refresh).filter(Boolean))].join(",");
+  return { ok: true, text: lines.join("\n"), ...(refresh ? { refresh } : {}) };
 };
 
 /**
