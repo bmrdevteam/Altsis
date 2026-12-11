@@ -19,7 +19,7 @@ import { anchorEnglishRelativeDates } from "../core/enDates.js";
 import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
-import { chatMarkdown } from "../core/answerFormat.js";
+import { chatMarkdown, fixCjkEmphasis } from "../core/answerFormat.js";
 
 const PAIRS = { 으로: "으로/로", 로: "으로/로", 을: "을/를", 를: "을/를", 이: "이/가", 가: "이/가", 은: "은/는", 는: "은/는", 과: "과/와", 와: "과/와" };
 
@@ -112,7 +112,9 @@ export const polishDraft = (draft, { now = new Date(), labels } = {}) => {
       ? // 기록(회의록)은 담당이 적힌 결정이 있으면 할 일 표도 코드가 지킨다(core/actionItems).
         withActionTable(recordDates(grounded, now).text)
       : yearOnOtherYearDates(grounded, now).text;
-  return text === draft[field] ? draft : { ...draft, [field]: text };
+  // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
+  const shown = fixCjkEmphasis(text);
+  return shown === draft[field] ? draft : { ...draft, [field]: shown };
 };
 
 const WEEKEND_WORDS = /주말|토요일|일요일|토욜|일욜/;
