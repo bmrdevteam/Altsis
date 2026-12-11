@@ -127,7 +127,7 @@ describe("쓰기 도구의 실제 저장", () => {
       );
       // 메모만.
       expect((await update.propose(ctx, { id, memo: "준비물 챙기기" })).summary).toBe(
-        `${before}의 메모를 바꿉니다. 메모: 준비물 챙기기`
+        `${before}의 메모를 바꿉니다. 메모: 준비물 챙기기.`
       );
       // 지금과 같은 값만 주면 카드를 만들지 않는다.
       const same = await update.propose(ctx, { id, title: "카드 상담", startTime: "15:00" });
