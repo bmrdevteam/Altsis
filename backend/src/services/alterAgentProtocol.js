@@ -358,6 +358,9 @@ export const MAX_FORMAT_RETRIES = 1;
  * @param {number} [params.maxToolSteps]
  * @param {number} [params.maxFormatRetries]
  */
+const EVIDENCE_CHARS = 6000;
+const EVIDENCE_PER_TOOL = 1500;
+
 export const runAgentLoop = async ({
   tools,
   serverCtx,
@@ -410,6 +413,22 @@ export const runAgentLoop = async ({
   // 답의 범위가 아니다(2026-12-11 하루 평가: 2학년 과학만 물었는데 내 수업 전체 합계 79개가 답 끝에 붙음).
   const factsByTool = new Map();
   const answerFactList = () => [...factsByTool.values()].flat();
+  // 도구가 돌려준 사실의 짧은 사본. 답을 다시 손보는 단계(추천 고쳐 쓰기)가 답에 없던 확인된 사실
+  // (예: 화요일 5·6교시가 연속 수업)을 근거로 쓸 수 있게 한다. 화면이나 응답으로는 내보내지 않는다.
+  const evidence = [];
+  let evidenceChars = 0;
+  const noteEvidence = (name, data) => {
+    if (evidenceChars >= EVIDENCE_CHARS || !data || typeof data !== "object") return;
+    let raw = "";
+    try {
+      raw = JSON.stringify(data);
+    } catch {
+      return;
+    }
+    const piece = `${name}: ${raw.slice(0, Math.min(EVIDENCE_PER_TOOL, EVIDENCE_CHARS - evidenceChars))}`;
+    evidence.push(piece);
+    evidenceChars += piece.length;
+  };
 
   const noteTurn = (names, wrapped, usage, audits, diagnostics) => {
     nestedUsage = addUsage(nestedUsage, usage);
@@ -436,6 +455,7 @@ export const runAgentLoop = async ({
       ...(confirmation ? { confirmation } : {}),
       ...(askCard ? { ask: askCard } : {}),
       ...(answerFactList().length ? { answerFacts: answerFactList() } : {}),
+      ...(evidence.length ? { evidence: [...evidence] } : {}),
     };
   };
 
@@ -467,6 +487,7 @@ export const runAgentLoop = async ({
       // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).
       const summary = stepText(data);
       if (Array.isArray(data?.links)) links.push(...data.links);
+      if (!data?.error) noteEvidence(action.name, data);
       const facts = (Array.isArray(data?.answerFacts) ? data.answerFacts : [])
         .filter((fact) => typeof fact === "string" && fact.trim())
         .map((fact) => fact.trim().slice(0, 160));

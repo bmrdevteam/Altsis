@@ -1,7 +1,13 @@
 /**
  * 남의 부탁에 어떻게 할지 묻는 턴(2026-12-11 하루 평가 7·8번: 사실만 늘어놓고 "결정하세요").
  */
-import { ensureRecommendation, handsBackDecision, inventsNumbers, isAdviceRequest } from "../adviceContract.js";
+import {
+  ensureRecommendation,
+  handsBackDecision,
+  inventsNumbers,
+  isAdviceRequest,
+  lacksRecommendation,
+} from "../adviceContract.js";
 import { pastedInstruction } from "../pastedInstructions.js";
 
 const late =
@@ -55,5 +61,35 @@ describe("한 번 고쳐 쓰기", () => {
 describe("붙여 넣은 지시와 시점", () => {
   test("알림 줄에 따옴표가 겹치지 않음", () => {
     expect(pastedInstruction(late)).not.toMatch(/["”]$/);
+  });
+});
+
+describe("첫머리 추천 (2026-12-11 하루 평가 2차 8번)", () => {
+  const swap =
+    '선생님01 선생님이 이렇게 물어보셨어. 바꿔도 될까?\n"선생님, 다음 주 화요일 5교시에 제가 출장이라서요. 혹시 화요일 5교시랑 목요일 3교시 수업 바꿔 주실 수 있을까요?"';
+  const hedged = "바꾸기 전에 상대 선생님이 가능한지 확인하고, 화5 창의융합이 목3으로 가도 되는지 확인이 필요합니다. 목요일 3교시에는 수업이 없습니다.";
+
+  test("결정하세요가 없어도 권하는 말이 없으면 고칠 대상", () => {
+    expect(isAdviceRequest(swap)).toBe(true);
+    expect(lacksRecommendation(hedged)).toBe(true);
+    expect(lacksRecommendation("6교시까지 함께 바꾸자고 답하시길 권해요. 화요일 5·6교시가 연속 수업이에요.")).toBe(false);
+  });
+
+  test("확인만 말한 답을 첫머리 추천으로 고친다", async () => {
+    const generate = async () => ({
+      text: `6교시까지 함께 바꾸는 쪽을 권해요. 목요일 3교시에는 수업이 없어요.\n\n${hedged}`,
+    });
+    // 답에 없던 6교시는 도구 사실(get_my_courses)에 있어야 쓸 수 있다.
+    expect(await ensureRecommendation({ answer: hedged, message: swap, generate })).toBe(hedged);
+    const evidence = 'get_my_courses: {"courses":[{"classTitle":"창의융합 프로젝트","when":"화 5·6교시(2교시 연속) 13:10–14:45"}]}';
+    let prompt = "";
+    const seen = async (req) => {
+      prompt = req.messages[0].content;
+      return generate();
+    };
+    expect(await ensureRecommendation({ answer: hedged, message: swap, generate: seen, evidence })).toMatch(
+      /^6교시까지 함께 바꾸는 쪽을 권해요/
+    );
+    expect(prompt).toContain("<facts>");
   });
 });

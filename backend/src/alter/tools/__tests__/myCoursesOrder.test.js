@@ -13,7 +13,9 @@ describe("내 수업 차례와 시간 한 줄(2026-12-11 측정: 요일 순 아�
   });
 
   test("시간 한 줄", () => {
-    expect(courseWhen(courses[0].time)).toBe("화 7·8교시 14:50–16:25");
+    expect(courseWhen(courses[0].time)).toBe("화 7·8교시(2교시 연속) 14:50–16:25");
+    expect(courseWhen([{ day: "목", label: "3교시", start: "10:40", end: "11:25" }])).toBe("목 3교시 10:40–11:25");
+    expect(courseWhen([{ day: "월", label: "1교시" }, { day: "월", label: "3교시" }])).toBe("월 1·3교시");
     expect(courseWhen([])).toBeUndefined();
   });
 });

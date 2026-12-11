@@ -50,7 +50,11 @@ export const courseWhen = (time = []) => {
     const labels = list.map((b) => String(b?.label || "").replace(/교시$/, "").trim()).filter(Boolean);
     const starts = list.map((b) => b?.start).filter(Boolean).sort();
     const ends = list.map((b) => b?.end).filter(Boolean).sort();
-    const period = labels.length ? `${labels.join("·")}교시` : "";
+    // 연달아 붙은 교시는 한 덩어리 수업이다. 교체·이동 부탁에서 한 교시만 옮기면 연강이 깨지는 것을
+    // 모델이 "5·6교시"만 보고 놓쳤다(2026-12-11 하루 평가 2차 8번). 묶음을 말로 적어 둔다.
+    const nums = labels.map(Number);
+    const run = nums.length >= 2 && nums.every((n, i) => Number.isInteger(n) && (i === 0 || n === nums[i - 1] + 1));
+    const period = labels.length ? `${labels.join("·")}교시${run ? `(${nums.length}교시 연속)` : ""}` : "";
     const clock = starts.length && ends.length ? `${starts[0]}–${ends[ends.length - 1]}` : "";
     return [day, period, clock].filter(Boolean).join(" ");
   });
