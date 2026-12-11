@@ -4,8 +4,10 @@
  * 학교마다 끝나는 시각이 달라 모델이 짐작하지 않게, 코드가 이번 학기 개설 수업 전체에서 그 요일 가장 늦게 끝나는 수업을 찾는다.
  * 방과 후는 학생들 일과가 끝난 뒤라서 내 마지막 수업이 아니라 학교 전체의 마지막 수업이 기준이다
  * (2026-12-12 재측정: 내 수요일 마지막 수업 2교시 뒤인 10:50을 '방과 후'로 잡았다).
+ * 개설 수업만 보면 시간표가 덜 채워진 학교에서 일과가 일찍 끝나는 것처럼 보이므로(햇살중 개설 7개 → 11:30),
+ * 학기 시간표 양식의 교시 시각 칸도 함께 보고 더 늦은 쪽을 일과 끝으로 삼는다.
  */
-import { Syllabus } from "../../../models/index.js";
+import { Season, Syllabus } from "../../../models/index.js";
 import { blockDay, blockPeriod } from "./timeBlock.js";
 
 const AFTER_SCHOOL = /방과\s*후|수업\s*(?:다\s*)?끝나고|수업\s*끝난\s*(?:뒤|후)/;
@@ -31,6 +33,34 @@ const loadSeasonCourses = async (ctx) => {
   if (!ctx.academyId || !seasonId) return [];
   const rows = await Syllabus(ctx.academyId).find({ season: seasonId }).select("classTitle time").limit(500).lean();
   return rows || [];
+};
+
+/** 학기 시간표 양식에서 가장 늦게 끝나는 교시 칸: { title, end } | null. 방과 후·야간 칸은 뺀다. */
+export const lastPeriodInForm = (formData = []) => {
+  let last = null;
+  const walk = (node, depth) => {
+    if (!node || typeof node !== "object" || depth > 12) return;
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item, depth + 1);
+      return;
+    }
+    const end = String(node.timeRangeEnd || "").trim();
+    const label = String(node.timeRangeDisplayText || "").trim();
+    if (/^\d{1,2}:\d{2}$/.test(end) && !AFTER_HOURS_COURSE.test(label)) {
+      const padded = end.padStart(5, "0");
+      if (!last || padded > last.end) last = { title: label.slice(0, 20), end: padded };
+    }
+    for (const value of Object.values(node)) if (value && typeof value === "object") walk(value, depth + 1);
+  };
+  walk(formData, 0);
+  return last;
+};
+
+const loadTimetableForm = async (ctx) => {
+  const seasonId = ctx.seasonId || ctx.season?._id;
+  if (!ctx.academyId || !seasonId) return [];
+  const season = await Season(ctx.academyId).findById(seasonId).select("formTimetable").lean();
+  return season?.formTimetable?.data || [];
 };
 
 /** 그 요일 수업 중 가장 늦게 끝나는 칸: { title, period, end } | null. 방과 후·야간 수업은 뺀다. */
@@ -63,15 +93,26 @@ export const afterSchoolRedo = async (ctx = {}, { date = "", startTime = "" } = 
   if (startTime || !saysAfterSchool(ctx.userMessage)) return null;
   const weekday = weekdayOf(date);
   let last = null;
+  let form = null;
   try {
     const load = ctx.deps?.loadSeasonCourses || loadSeasonCourses;
     last = lastClassOn(await load(ctx), weekday);
   } catch {
     last = null;
   }
+  try {
+    const loadForm = ctx.deps?.loadTimetableForm || loadTimetableForm;
+    form = lastPeriodInForm(await loadForm(ctx));
+  } catch {
+    form = null;
+  }
+  if (form && (!last || form.end > last.end)) {
+    const period = Number(String(form.title).match(/^(\d{1,2})\s*교시$/)?.[1]) || 0;
+    last = { title: "", period, end: form.end };
+  }
   if (!last) {
     return {
-      summary: `‘방과 후’라고 했지만 ${date}(${weekday})에 학교 시간표에 수업이 없어 끝나는 시각을 모릅니다. 종일 일정 카드를 만들지 말고 사용자에게 시작 시각을 물으세요.`,
+      summary: `‘방과 후’라고 했지만 ${date}(${weekday})에 학교 시간표에서 수업 끝 시각을 찾지 못해 끝나는 시각을 모릅니다. 종일 일정 카드를 만들지 말고 사용자에게 시작 시각을 물으세요.`,
       redo: false,
     };
   }
