@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { CalendarEvent, Reminder } from "../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { getTool } from "../registry.js";
+import { NO_CLASH } from "../lib/timeClash.js";
 
 const user = { _id: new mongoose.Types.ObjectId(), auth: "member", userId: "t1", userName: "김교사" };
 const schoolId = String(new mongoose.Types.ObjectId());
@@ -118,7 +119,7 @@ describe("쓰기 도구의 실제 저장", () => {
       );
       // 날짜만: 제목은 적지 않는다.
       expect((await update.propose(ctx, { id, date: "2099-04-03" })).summary).toBe(
-        `${before}의 일시를 2099년 4월 3일 (금) 15:00 ~ 16:00으로 바꿉니다.`
+        `${before}의 일시를 2099년 4월 3일 (금) 15:00 ~ 16:00으로 바꿉니다.${NO_CLASH}`
       );
       // 둘 다, 종일로: 종일도 같은 모양의 날짜로 적는다.
       expect((await update.propose(ctx, { id, title: "종일 연수", allDay: true })).summary).toBe(
@@ -142,7 +143,7 @@ describe("쓰기 도구의 실제 저장", () => {
         startTime: "09:00",
         endTime: "10:30",
       });
-      expect(timed.summary).toBe("개인 일정 「회의」 (2099년 5월 3일 (일) 09:00 ~ 10:30)을 추가합니다.");
+      expect(timed.summary).toBe(`개인 일정 「회의」 (2099년 5월 3일 (일) 09:00 ~ 10:30)을 추가합니다.${NO_CLASH}`);
     });
 
     it("메모를 지우는 수정은 지운다고 카드에 적는다", async () => {

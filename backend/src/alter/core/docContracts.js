@@ -322,9 +322,11 @@ export const placeholderLines = (content) =>
  * 2026-12-11 하루 평가 9번: 기록 10건(화단, 운동장 가장자리 식물, 연못 주변 곤충, 뒷산 낙엽층 분해자)을 건넸는데
  * 계획안은 "관찰한 생물과 장소" 같은 일반론만 썼다. 기록마다 그 기록에만 있는 낱말이 본문에 나오는지 센다.
  * 두 기록(기록이 하나면 하나) 미만이 쓰였으면 기록 줄을 돌려준다. 다 쓰였으면 빈 배열.
+ * 같은 날 재측정: '식물·곤충·분해자'처럼 교과 일반론에도 나오는 말 하나로 쓰였다고 셌다.
+ * 생물 무리 이름은 빼고, 기록 낱말이 둘 이상이면 둘 이상 나와야 그 기록을 쓴 것으로 본다.
  */
 const RECORD_STOP = new Set(
-  "관찰 학생 기록 보고서 생물 생태계 정리 내용 학교 주변 수행평가 활동 결과 발표 조사 모습 사진 부분 관계 환경 서식 사례 자료 제출 작성 설명 함께 다양 통해 대한 위해 있는 있음 했음 하는 잘함 우수 성실 꼼꼼 정확 구체 적극 참여 이해 탐구 과정 내용을 한학생".split(" ")
+  "식물 동물 곤충 나무 생산자 소비자 분해자 미생물 관찰 학생 기록 보고서 생물 생태계 정리 내용 학교 주변 수행평가 활동 결과 발표 조사 모습 사진 부분 관계 환경 서식 사례 자료 제출 작성 설명 함께 다양 통해 대한 위해 있는 있음 했음 하는 잘함 우수 성실 꼼꼼 정확 구체 적극 참여 이해 탐구 과정 내용을 한학생".split(" ")
 );
 const JOSA_TAIL = /(에서|으로|에게|까지|부터|처럼|하고|했다|하며|하여|이며|이고|은|는|이|가|을|를|의|에|와|과|도|로|함)$/;
 export const recordWords = (line) =>
@@ -332,11 +334,18 @@ export const recordWords = (line) =>
     .map((word) => (word.length > 2 ? word.replace(JOSA_TAIL, "") : word))
     .filter((word) => word.length >= 2 && !RECORD_STOP.has(word)))];
 
+/** 기록들에 나온 고유 낱말(장소·대상). 문서에 그대로 쓰라고 건넬 때 쓴다. */
+export const recordKeywords = (records = [], limit = 12) =>
+  [...new Set((records || []).flatMap((line) => recordWords(line)))].slice(0, limit);
+
 export const unusedRecords = (content, records = []) => {
   const lines = (records || []).filter(Boolean);
   if (!lines.length) return [];
   const text = String(content || "");
-  const used = lines.filter((line) => recordWords(line).some((word) => text.includes(word))).length;
+  const used = lines.filter((line) => {
+    const words = recordWords(line);
+    return words.length > 0 && words.filter((word) => text.includes(word)).length >= Math.min(2, words.length);
+  }).length;
   return used >= Math.min(2, lines.length) ? [] : lines.slice(0, 10);
 };
 
