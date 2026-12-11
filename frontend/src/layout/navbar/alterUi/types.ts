@@ -4,6 +4,9 @@ export type TSearchSeasonScope = "current" | "activated";
 
 export type TAlterEvalDraftResult = {
   kind?: "evaluation";
+  /** 평가 화면 밖에서 만든 초안이면 그 수업. 「평가 표에 넣기」가 그 수업 평가 화면으로 가져간다. */
+  syllabusId?: string;
+  classTitle?: string;
   targetLabels: string[];
   fillEmptyOnly: boolean;
   csv: string;
@@ -238,3 +241,19 @@ export const isEvalDraft = (
   const anyDraft = draft as unknown as { rows?: unknown; kind?: string };
   return Array.isArray(anyDraft.rows) && anyDraft.kind !== "archive";
 };
+
+/**
+ * 지금 연 평가 화면이 이 평가 초안의 수업인지. 화면에서 만든 초안(syllabusId 없음)은 그 화면 것이다.
+ */
+export const isEvalDraftPage = (
+  draft: TAlterEvalDraftResult,
+  pageContext?: {
+    pageType?: string;
+    syllabusId?: string;
+    applyEvaluationCsv?: unknown;
+  } | null
+) =>
+  pageContext?.pageType === "evaluation" &&
+  !!pageContext.applyEvaluationCsv &&
+  (!draft.syllabusId ||
+    String(pageContext.syllabusId || "") === String(draft.syllabusId));

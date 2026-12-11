@@ -7,6 +7,7 @@
 import { particle } from "../core/particle.js";
 import { resolveSkillMeta } from "../core/skillMeta.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
+import { normalizePlans } from "../../services/entitlement.js";
 
 const FLAG_LABEL = {
   webSearchEnabled: "웹 검색",
@@ -83,12 +84,24 @@ export const actorFromAlterCtx = (ctx = {}) => {
   };
 };
 
-export const flagsFromAcademy = (academy = {}) => ({
+/**
+ * Alter 1:1 메시지는 채팅 화면과 같은 스위치를 따른다. 학원의 Alter 메시지 스위치만 보면, 채팅을 끈 학원·학교나
+ * Shift 요금제가 없는 학원에서도 Alter로 메시지를 보낼 수 있었다(2026-12-11 실행 범위 점검).
+ * 채팅 라우트(middleware/chat.js isChatEnabled)와 학교 기능 스위치(School.chatEnabled)와 같은 조건이다.
+ * 학교를 모르면 학교 스위치는 막지 않는다.
+ */
+export const directMessageUsable = (academy = {}, school = null) =>
+  academy?.alterDmEnabled === true &&
+  academy?.chatEnabled === true &&
+  normalizePlans(academy).shift.enabled === true &&
+  school?.chatEnabled !== false;
+
+export const flagsFromAcademy = (academy = {}, school = null) => ({
   webSearchEnabled: academy?.webSearchEnabled === true,
   imageGenEnabled: academy?.imageGenEnabled === true,
   alterEventTriggersEnabled: academy?.alterEventTriggersEnabled === true,
   alterStudentModeEnabled: academy?.alterStudentModeEnabled === true,
-  alterDmEnabled: academy?.alterDmEnabled === true,
+  alterDmEnabled: directMessageUsable(academy, school),
   alterGoogleCalendarEnabled: academy?.alterGoogleCalendarEnabled === true,
   alterExternalMcpEnabled: academy?.alterExternalMcpEnabled === true,
   alterGoogleDriveEnabled: academy?.alterGoogleDriveEnabled === true,
@@ -99,14 +112,14 @@ export const flagsFromAcademy = (academy = {}) => ({
  * 읽기만 한다(사용자 결정 2026-12-09).
  * 학기를 모르면 막지 않는다.
  */
-export const flagsForTurn = (academy = {}, season = null) => ({
-  ...flagsFromAcademy(academy),
+export const flagsForTurn = (academy = {}, season = null, school = null) => ({
+  ...flagsFromAcademy(academy, school),
   seasonActive: season?.isActivated !== false,
 });
 
 export const buildSkillGate = (ctx = {}, skill = null) => ({
   actor: actorFromAlterCtx(ctx),
-  flags: flagsForTurn(ctx.academy, ctx.season),
+  flags: flagsForTurn(ctx.academy, ctx.season, ctx.school),
   chip: skill
     ? {
         id: skill.id,

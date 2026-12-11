@@ -45,6 +45,7 @@ export {
   isAssessmentGradeDraft,
   isDocumentDraft,
   isEvalDraft,
+  isEvalDraftPage,
   isFormDraft,
   isFormResponseDraft,
   isSyllabusDraft,

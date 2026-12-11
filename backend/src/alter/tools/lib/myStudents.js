@@ -33,6 +33,29 @@ const byRelevance = (a, b) => {
   );
 };
 
+const isHomeroom = (row) => (row.relations || []).some((name) => name === "담임" || name === "부담임");
+
+/**
+ * 학년별로 담임·부담임 반 학생과 수업에서만 만나는 학생 수를 센다. 명단이 예산에서 잘려도 셈은 전체로 한다.
+ * 9차 측정: "담임이거나 가르치는 학생 학년별로"에 학년별 합계만 답하고 담임반과 수업 학생을 나누지 않았다.
+ * 모델이 관계를 하나하나 세지 않게 코드가 센다.
+ * @returns {{ grade: string, homeroom: number, coursesOnly: number }[]} 학년 순, 학년 없는 학생은 맨 뒤
+ */
+export const gradeCounts = (rows = []) => {
+  const byGrade = new Map();
+  for (const row of rows || []) {
+    const grade = String(row?.grade || "").trim();
+    if (!byGrade.has(grade)) byGrade.set(grade, { grade, homeroom: 0, coursesOnly: 0 });
+    const entry = byGrade.get(grade);
+    if (isHomeroom(row)) entry.homeroom += 1;
+    else entry.coursesOnly += 1;
+  }
+  return [...byGrade.values()].sort((a, b) => {
+    if (!a.grade !== !b.grade) return a.grade ? -1 : 1;
+    return a.grade.localeCompare(b.grade, "ko", { numeric: true });
+  });
+};
+
 /** 앞에서부터 예산 안에 드는 만큼만 남긴다. */
 const fitBudget = (rows, budget = STUDENTS_BUDGET) => {
   const kept = [];
@@ -157,9 +180,11 @@ export const listMyStudents = async ({
     .sort(byRelevance)
     .map((row) => compact({ ...row, relations: row.relations.slice(0, RELATIONS_PER_STUDENT) }));
   const cap = Math.max(1, Math.min(MY_STUDENTS_LIMIT, Number(limit) || MY_STUDENTS_LIMIT));
+  const counts = gradeCounts(all);
   const students = fitBudget(all.slice(0, cap));
   return {
     total: all.length,
+    counts,
     students,
     partial,
     courses: fitBudget(courseTitles, 1000),

@@ -68,6 +68,36 @@ export const leftFacts = (courses = []) => {
   return [`남은 입력: ${parts.join(", ")}`];
 };
 
+/**
+ * 한 수업 상세에서 항목별로 빈 학생을 묶는다. 학생별 목록만 주면 저가 모델이 "빈 평가가 있는 학생 16명"처럼
+ * 항목을 섞어 세거나 이름 없이 수만 말했다(2026-12-11 하루 평가: 수행평가 빈칸 3명을 묻는데 이름이 빠짐).
+ * 목록이 수강생 전체일 때만 "전원"이라고 쓴다. 이름은 NAME_LIMIT명까지 적고 나머지는 수로.
+ */
+const NAME_LIMIT = 10;
+export const gapsByItem = (students = [], { enrolled = 0, complete = true } = {}) => {
+  const groups = new Map();
+  const add = (label, name, by) => {
+    const key = `${by}:${label}`;
+    if (!groups.has(key)) groups.set(key, { label, by, names: [] });
+    groups.get(key).names.push(name);
+  };
+  for (const row of students) {
+    const name = String(row?.name || "").trim();
+    if (!name) continue;
+    for (const label of row.missing || []) add(label, name, "교사");
+    for (const label of row.studentMissing || []) add(label, name, "학생");
+  }
+  const lines = [];
+  for (const { label, by, names } of groups.values()) {
+    const whose = by === "학생" ? "(학생 입력)" : "";
+    const all = complete && enrolled > 0 && names.length === enrolled;
+    const shown = names.slice(0, NAME_LIMIT).join(", ");
+    const rest = names.length > NAME_LIMIT ? ` 외 ${names.length - NAME_LIMIT}명` : "";
+    lines.push(`${label}${whose} ${names.length}명${all ? "(전원)" : ""}: ${shown}${rest}`);
+  }
+  return lines;
+};
+
 const cell = (value) => String(value ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
 
 /**
@@ -174,10 +204,16 @@ export default defineTool({
         : found.students.length < found.matchedStudents
           ? `(목록은 ${found.students.length}명만)`
           : "";
+      const complete = !read && found.students.length >= found.matchedStudents;
+      const items = gapsByItem(found.students, { enrolled: found.studentQuery ? 0 : found.enrolled, complete });
       return {
         summary: `${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${
           found.studentMissingCount ? `, 학생이 쓰는 항목이 빈 학생 ${found.studentMissingCount}명` : ""
-        }${listed}`,
+        }${listed}${
+          items.length
+            ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
+            : ""
+        }`,
         ...cut,
         courses: found.courses,
         students: found.students,

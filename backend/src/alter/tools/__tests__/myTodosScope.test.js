@@ -53,7 +53,20 @@ test("보드 할 일은 마감 빠른 것, 그다음 오래 기다린 제출 차
     {}
   );
   expect(out.items.map((item) => item.form)).toEqual(["체험학습 신청", "역할 토론", "쿼터 보고서"]);
-  expect(out.summary).toContain("마감이 가까운 것, 그다음 제출된 지 오래된 것 차례");
+  expect(out.summary).toContain("마감 순으로, 그다음 가장 오래 기다린 것부터");
+});
+
+test("채점은 가장 오래 기다린 제출로 차례를 잰다(최근 제출 하나로 오래 밀린 양식이 뒤로 가지 않게)", async () => {
+  const items = [
+    { kind: "grade", boardTitle: "우주정거장", formTitle: "쿼터 보고서", submittedAt: "2026-12-01T01:00:00Z", oldestSubmittedAt: "2026-12-01T01:00:00Z" },
+    { kind: "grade", boardTitle: "나의 보드", formTitle: "역할 토론", submittedAt: "2026-12-10T08:00:00Z", oldestSubmittedAt: "2026-11-20T08:00:00Z" },
+  ];
+  const out = await getMyTodos.handler(
+    { academyId: "a", seasonId: "s", user: { _id: "u" }, school: { _id: "sc" }, now: "2026-12-11T00:00:00Z", deps: { getSchoolTodosForUser: async () => ({ items }), getCourseTodosForUser: async () => ({ items: [] }) } },
+    {}
+  );
+  expect(out.items.map((item) => item.form)).toEqual(["역할 토론", "쿼터 보고서"]);
+  expect(out.items[0].waitingSince).toBe("2026-11-20 17:00");
 });
 
 describe("보드 할 일의 뜻이 드러나는 건수", () => {
@@ -68,12 +81,28 @@ describe("보드 할 일의 뜻이 드러나는 건수", () => {
   };
 
   test("진행 값 대신 채점할 제출·결재 단계로 내보내고, 종류별로 센다(2026-12-11 7차: '진행 2', '보드 2건')", async () => {
-    const out = await getMyTodos.handler({ academyId: "a", seasonId: "s", user: { _id: "u" }, school: { _id: "sc" }, deps }, {});
+    const out = await getMyTodos.handler({ academyId: "a", seasonId: "s", user: { _id: "u" }, school: { _id: "sc" }, now: "2026-12-11T00:00:00Z", deps }, {});
     expect(out.items.map((item) => item.detail)).toEqual(["채점할 제출 2건", "채점할 제출 4건", "결재 1/3단계", undefined]);
     expect(out.items.some((item) => "progress" in item)).toBe(false);
     expect(out.summary.startsWith("채점 양식 2개(제출 6건) · 결재 1건 · 수업 평가 1건")).toBe(true);
     expect(out.display).toBe("채점 양식 2개(제출 6건) · 결재 1건 · 수업 평가 1건");
-    expect(out.answerFacts).toEqual(["나의 보드 — 역할 토론: 채점할 제출 2건", "우주정거장 — 쿼터 보고서: 채점할 제출 4건"]);
+    expect(out.answerFacts).toEqual([
+      "채점할 제출: 양식 2개, 모두 6건",
+      "나의 보드 — 역할 토론: 채점할 제출 2건, 11월 25일(수) 제출부터 기다림",
+      "우주정거장 — 쿼터 보고서: 채점할 제출 4건, 12월 10일(목) 제출부터 기다림",
+    ]);
+  });
+
+  test("급한 차례 목록은 코드가 날짜와 함께 번호로 만든다(2026-12-11 9차: 근거 없는 '마감이 가까운', 번호 깨짐)", async () => {
+    const out = await getMyTodos.handler({ academyId: "a", seasonId: "s", user: { _id: "u" }, school: { _id: "sc" }, now: "2026-12-11T00:00:00Z", deps }, {});
+    expect(out.ordered).toBe(
+      [
+        "1. 채점: 「나의 보드」 「역할 토론」 채점할 제출 2건, 11월 25일(수) 제출부터 기다림",
+        "2. 채점: 「우주정거장」 「쿼터 보고서」 채점할 제출 4건, 12월 10일(목) 제출부터 기다림",
+        "3. 결재: 「결재함」 「체험학습」 결재 1/3단계",
+        "4. 수업 평가 입력 1개 수업(기한 정보 없음): 문학",
+      ].join("\n")
+    );
   });
 });
 

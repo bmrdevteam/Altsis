@@ -152,6 +152,29 @@ const schoolStem = (school) => {
 // 학교 이름을 몰라 모델이 서명 자리에 둔 말: "The School", "School Office", "○○학교".
 const SENDER_PLACEHOLDER = /^(?:the\s+)?(?:school|school\s+office|school\s+administration|administration|principal)\.?$|^[○◯OＯ*]{2,}\s*(?:초등|중|고등)?학교$/i;
 
+const CLOSING = /^(?:sincerely|yours sincerely|sincerely yours|best regards|kind regards|warm regards|regards|best|respectfully|with thanks|thank you)[,.!]?$/im;
+
+/**
+ * 영어 편지의 맺음말. 서명 앞에 "Sincerely,"가 없으면 붙일 말을 준다(한국어 글이나 이미 있으면 "").
+ * 실행마다 "Sincerely,"가 들어갔다 빠졌다 했다(2026-12-11 7~9차 측정: 영어 공지).
+ */
+const englishClosing = (body) => {
+  const text = String(body || "");
+  if (!text.trim() || !writtenIn(text, "en")) return "";
+  const last = text.trimEnd().split("\n").pop().trim();
+  return CLOSING.test(last) ? "" : "Sincerely,\n";
+};
+
+/** 서명한 영어 편지의 마지막 줄이 학교 이름이고 그 앞에 맺음말이 없으면 "Sincerely,"를 넣는다. */
+const closeEnglishLetter = (body, school, signed) => {
+  if (!signed) return body;
+  const lines = body.trimEnd().split("\n");
+  if (lines.length < 2 || !squash(lines[lines.length - 1]).includes(schoolStem(school))) return body;
+  const head = lines.slice(0, -1).join("\n").trimEnd();
+  const closing = englishClosing(head);
+  return closing ? `${head}\n\n${closing}${lines[lines.length - 1].trim()}` : body;
+};
+
 /**
  * 받는 사람에게 나가는 글(가정통신문·안내문·문자)에 보낸 학교를 코드가 남긴다.
  * 짧은 요청은 항목 검토를 건너뛰어 발신이 통째로 빠졌다(2026-12-11 5차 측정: 3줄 문자·영어 공지).
@@ -163,16 +186,22 @@ const SENDER_PLACEHOLDER = /^(?:the\s+)?(?:school|school\s+office|school\s+admin
 export const withSender = ({ text, title = "", request = "", schoolName = "", inline = false }) => {
   const body = String(text || "");
   const school = String(schoolName || "").trim();
-  if (!body.trim() || !school || squash(body).includes(schoolStem(school))) return body;
+  if (!body.trim() || !school) return body;
+  if (squash(body).includes(schoolStem(school))) return closeEnglishLetter(body, school, contractFor({ title, request })?.signed && !inline);
   // 서명 자리의 대신 말은 학교 이름으로 바꾼다(2026-12-11 6차 측정: 영어 공지 서명이 "The School").
   const lines = body.trimEnd().split("\n");
   if (SENDER_PLACEHOLDER.test(lines[lines.length - 1].trim())) {
-    lines[lines.length - 1] = school;
-    return lines.join("\n");
+    const head = lines.slice(0, -1).join("\n").trimEnd();
+    const closing = englishClosing(head);
+    if (!closing) {
+      lines[lines.length - 1] = school;
+      return lines.join("\n");
+    }
+    return `${head}\n\n${closing}${school}`;
   }
   if (!contractFor({ title, request })?.signed) return body;
   if (inline) return body.startsWith("[") ? body : `[${school}] ${body.trimStart()}`;
-  return `${body.trimEnd()}\n\n${school}`;
+  return `${body.trimEnd()}\n\n${englishClosing(body)}${school}`;
 };
 
 /**

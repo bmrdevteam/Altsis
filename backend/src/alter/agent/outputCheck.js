@@ -8,8 +8,11 @@
 
 import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
 import { anchorRelativeDates, groundWeekdays, recordDates, weekendDates, yearOnOtherYearDates } from "../core/koDates.js";
+import { anchorEnglishRelativeDates } from "../core/enDates.js";
+import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
+import { chatMarkdown } from "../core/answerFormat.js";
 
 const PAIRS = { 으로: "으로/로", 로: "으로/로", 을: "을/를", 를: "을/를", 이: "이/가", 가: "이/가", 은: "은/는", 는: "은/는", 과: "과/와", 와: "과/와" };
 
@@ -49,12 +52,37 @@ export const plainWords = (text, labels = new Map()) => {
 // relative=false면 적힌 날짜의 요일만 맞추고 상대 날짜 말은 그대로 둔다.
 const groundDates = (text, now, dayWords, relative = true) => {
   const grounded = groundWeekdays(text, { now, insertMissing: true }).text;
-  return relative ? anchorRelativeDates(grounded, { now, dayWords }).text : grounded;
+  if (!relative) return grounded;
+  const ko = anchorRelativeDates(grounded, { now, dayWords }).text;
+  // 영어 상대 날짜는 나중에 읽히는 문서에서만 붙인다(대화 답은 지금 읽는다).
+  return dayWords ? anchorEnglishRelativeDates(ko, { now, dayWords }).text : ko;
 };
 
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
 export const polishAnswer = (text, { now = new Date(), labels } = {}) =>
-  dropRepeatedParagraphs(groundDates(plainWords(text, labels), now, false));
+  chatMarkdown(dropRepeatedParagraphs(groundDates(plainWords(text, labels), now, false)));
+
+const echoKey = (text) => String(text || "").replace(/[\s.,!?·…'"“”‘’()「」*_`~:;-]/g, "").toLowerCase();
+const MIN_ECHO = 12;
+
+/**
+ * 답 말풍선이 초안 카드의 본문을 다시 적었으면 그 줄을 지운다. 카드가 이미 본문을 보여 준다
+ * (2026-12-11 9차 측정: 영어 공지 본문이 말풍선과 카드에 두 번). 본문 줄이 둘 이상 겹칠 때만 지운다
+ * (제목 한 줄을 인용한 것은 둔다). 다 지워지면 원래 답을 둔다.
+ */
+export const dropDraftEcho = (answer, draftText) => {
+  const text = String(answer || "");
+  const body = echoKey(draftText);
+  if (!text.trim() || body.length < MIN_ECHO * 2) return text;
+  const lines = text.split("\n");
+  const echoed = lines.map((line) => {
+    const key = echoKey(line);
+    return key.length >= MIN_ECHO && body.includes(key);
+  });
+  if (echoed.filter(Boolean).length < 2) return text;
+  const kept = lines.filter((_line, i) => !echoed[i]).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return kept || text;
+};
 
 const DRAFT_FIELDS = { document: "content", activity: "description" };
 
@@ -73,7 +101,8 @@ export const polishDraft = (draft, { now = new Date(), labels } = {}) => {
   const text = reusable
     ? grounded
     : isDatedRecord({ title: draft.title })
-      ? recordDates(grounded, now).text
+      ? // 기록(회의록)은 담당이 적힌 결정이 있으면 할 일 표도 코드가 지킨다(core/actionItems).
+        withActionTable(recordDates(grounded, now).text)
       : yearOnOtherYearDates(grounded, now).text;
   return text === draft[field] ? draft : { ...draft, [field]: text };
 };
@@ -104,6 +133,29 @@ export const weekendNote = ({ message = "", answer = "", draft = null, confirmat
   return `주말에 잡힌 날짜가 있어요: ${labels.slice(0, 4).join(", ")}. 의도한 날짜인지 확인해 주세요.`;
 };
 
+// 사용자 말에 끝 시각이나 길이가 있는가: "4시까지", "3~4시", "3시부터 5시", "2시간", "30분 동안", "끝".
+const END_WORDS = /까지|부터|~|～|\d\s*[-–]\s*\d|끝|종료|동안|\d+\s*시간(?!\s*(?:전|후|뒤))|\d+\s*분(?!\s*(?:전|후|뒤))|until|till|\bto\s+\d|for\s+\d+\s*(?:hour|min)/i;
+// 일정 추가 카드의 "15:00 ~ 16:00".
+const EVENT_RANGE = /일정.*?(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2}).*추가/;
+
+/**
+ * 사용자가 끝 시각을 말하지 않았는데 일정 추가 카드에 끝 시각이 잡혔으면 답 끝에 붙일 한 줄. 없으면 "".
+ * 9차 측정까지 "내일 오후 3시에 학부모 상담"이 말없이 15:00~16:00으로 잡혔다(도구 기본 1시간이거나 모델이 정함).
+ * 누가 정했든 사용자가 정하지 않은 값이므로 코드가 짚는다. 답이 이미 끝 시각·1시간을 말했으면 붙이지 않는다.
+ * @param {{ message?: string, answer?: string, confirmation?: { summary?: string }|null }} input
+ */
+export const assumedEndNote = ({ message = "", answer = "", confirmation = null } = {}) => {
+  const range = String(confirmation?.summary || "").match(EVENT_RANGE);
+  if (!range || END_WORDS.test(String(message || ""))) return "";
+  if (/끝\s*시각|종료\s*시각|1\s*시간|한\s*시간/.test(String(answer || ""))) return "";
+  const [h1, m1] = range[1].split(":").map(Number);
+  const [h2, m2] = range[2].split(":").map(Number);
+  const minutes = h2 * 60 + m2 - (h1 * 60 + m1);
+  if (minutes <= 0) return "";
+  const length = minutes % 60 === 0 ? `${minutes / 60}시간` : `${minutes}분`;
+  return `끝 시각은 말씀하지 않으셔서 ${length}(${range[2]}까지)으로 잡았어요. 다르면 끝 시각을 알려 주세요.`;
+};
+
 // 사용자가 자기를 가리킨 말: "내가 담임이거나", "나는 1학년", "내 수업".
 const USER_SELF = /(?:^|[^가-힣])(?:내가|나는|난|나도|내)\s+((?:[가-힣]+\s*){1,3})/g;
 // 답 속 Alter의 1인칭: "제가 …", "저는 …", "제 …"
@@ -117,7 +169,19 @@ const ANSWER_SELF = /(^|[^가-힣*])(\*{0,2})(제가|저는|저도|제)(\*{0,2})
  * @param {string} answer
  * @param {{ message?: string, student?: boolean }} [input]
  */
+// Alter는 수업·반을 맡지 않는다. "제가 맡은 창의융합", "제 수업"은 사용자 것이다
+// (2026-12-11 하루 평가 8번: 교환 문의 답에서 "제가 맡은 창의융합 프로젝트"). "제가 수업 자료를 찾았어요"는 Alter가 한 일이라 두고,
+// 맡다·담당·가르치다 앞의 "제가"와 수업·반 앞의 "제"만 바꾼다.
+const ROLE_SELF = /(^|[^가-힣*])(제가|저는)\s+(맡은|맡고|맡아|담당|가르치|가르친)/g;
+const ROLE_OWN = /(^|[^가-힣*])제\s+(수업|반|학급|담임\s*반|시간표)(?=[\s,.을를은는이가의도에])/g;
+
+const roleAsUser = (answer, who) =>
+  String(answer || "")
+    .replace(ROLE_SELF, (whole, lead, self, verb) => `${lead}${who}${self === "저는" ? "은" : "이"} ${verb}`)
+    .replace(ROLE_OWN, (whole, lead, noun) => `${lead}${who}의 ${noun}`);
+
 export const userAsSubject = (answer, { message = "", student = false } = {}) => {
+  answer = student ? String(answer || "") : roleAsUser(answer, "선생님");
   const stems = new Set();
   for (const m of String(message || "").matchAll(USER_SELF)) {
     for (const word of m[1].trim().split(/\s+/)) if (word.length >= 2) stems.add(word.slice(0, 2));

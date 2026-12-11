@@ -6,6 +6,7 @@ import { runChatAgent } from "../../runners/chat/run.js";
 import {
   actorFromAlterCtx,
   buildSkillGate,
+  directMessageUsable,
   evaluateSkillAccess,
 } from "../skillGate.js";
 
@@ -214,7 +215,20 @@ describe("skill gate", () => {
         capability: dm,
       }).decision
     ).toBe("deny");
-    expect(buildSkillGate({ ...teacherCtx, academy: { alterDmEnabled: true } }).flags.alterDmEnabled).toBe(true);
+    expect(buildSkillGate({ ...teacherCtx, academy: { alterDmEnabled: true, chatEnabled: true } }).flags.alterDmEnabled).toBe(true);
+  });
+
+  test("1:1 messages follow the same chat switches as the chat screen", () => {
+    const on = { alterDmEnabled: true, chatEnabled: true };
+    expect(directMessageUsable(on)).toBe(true);
+    expect(directMessageUsable(on, { chatEnabled: true })).toBe(true);
+    // 학원 채팅이 꺼져 있으면 Alter 메시지 스위치가 켜져 있어도 보내지 않는다.
+    expect(directMessageUsable({ alterDmEnabled: true, chatEnabled: false })).toBe(false);
+    // 학교가 채팅을 끄면 그 학교에서는 보내지 않는다.
+    expect(directMessageUsable(on, { chatEnabled: false })).toBe(false);
+    // Shift 요금제가 꺼진 학원도 채팅 화면처럼 막는다.
+    expect(directMessageUsable({ ...on, plans: { alt: { enabled: true }, shift: { enabled: false } } })).toBe(false);
+    expect(buildSkillGate({ ...teacherCtx, academy: on, school: { chatEnabled: false } }).flags.alterDmEnabled).toBe(false);
   });
 
   describe("past season", () => {
