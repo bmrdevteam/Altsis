@@ -1,3 +1,4 @@
+import { AlterError } from "../../core/errors.js";
 import { z } from "zod";
 import { registerAuditPort } from "../../skills/auditPort.js";
 import { redeemDispatch, resetDispatchState } from "../../skills/dispatch.js";
@@ -195,15 +196,66 @@ describe("제안 → 확인 → 실행", () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
-  it("한 턴에 두 번째 카드는 만들지 않는다", async () => {
-    const commit = jest.fn(async () => ({ summary: "x" }));
+  it("한 턴의 두 번째 쓰기는 앞 쓰기와 함께 새 카드 하나에 담고, 앞 카드는 누를 수 없게 한다", async () => {
+    const commit = jest.fn(async (_ctx, data) => ({ summary: `「${data.title}」 저장`, refresh: "calendarSettings" }));
     const tool = defineTool({ ...writeSpec(commit), name: "test_write_turn" });
     const turn = { ...ctx, writeTurn: { issued: false } };
     const first = await tool.handler(turn, { title: "a" });
     const second = await tool.handler(turn, { title: "b" });
     expect(first.confirmation).toBeTruthy();
-    expect(second.confirmation).toBeUndefined();
-    expect(second.error).toBe("ONE_CARD_PER_TURN");
+    expect(second.error).toBeUndefined();
+    expect(second.confirmation.id).not.toBe(first.confirmation.id);
+    expect(second.confirmation.title).toBe("테스트 쓰기 2건");
+    expect(second.confirmation.summary).toBe("2가지를 함께 저장합니다.\n1. 「a」을 저장합니다.\n2. 「b」을 저장합니다.");
+    expect(second.summary).toMatch(/카드를 한 번 누르면 모두 저장됩니다/);
+
+    writeDeps.current = { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) };
+    const old = await redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: first.confirmation.id, action: "proceed" });
+    expect(old.ok).toBe(false);
+    expect(commit).not.toHaveBeenCalled();
+
+    const done = await redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: second.confirmation.id, action: "proceed" });
+    expect(done).toMatchObject({ ok: true, applied: true, refresh: "calendarSettings" });
+    expect(done.text).toBe("1. 「a」 저장\n2. 「b」 저장");
+    expect(commit.mock.calls.map((call) => call[1])).toEqual([{ title: "a" }, { title: "b" }]);
+  });
+
+  it("같은 쓰기를 또 부르면 카드를 새로 만들지 않고, 네 번째부터는 담지 않는다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    const tool = defineTool({ ...writeSpec(commit), name: "test_write_limit" });
+    const turn = { ...ctx, writeTurn: { issued: false } };
+    await tool.handler(turn, { title: "a" });
+    const again = await tool.handler(turn, { title: "a" });
+    expect(again.confirmation).toBeUndefined();
+    expect(again.error).toBeUndefined();
+    await tool.handler(turn, { title: "b" });
+    const third = await tool.handler(turn, { title: "c" });
+    expect(third.confirmation.title).toBe("테스트 쓰기 3건");
+    const fourth = await tool.handler(turn, { title: "d" });
+    expect(fourth.confirmation).toBeUndefined();
+    expect(fourth.error).toBe("ONE_CARD_PER_TURN");
+  });
+
+  it("함께 담은 카드에서 하나가 실패하면 저장한 것과 못 한 것을 번호로 알린다", async () => {
+    const good = jest.fn(async () => ({ summary: "첫째 저장" }));
+    const bad = jest.fn(async () => {
+      throw new AlterError("INVALID_INPUT", 409, "그사이 값이 바뀌어 저장하지 않았습니다.");
+    });
+    defineTool({ ...writeSpec(good), name: "test_batch_good" });
+    defineTool({ ...writeSpec(bad), name: "test_batch_bad" });
+    const access = { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) };
+    const record = {
+      skillId: "write_batch",
+      payload: { kind: "tool", items: [{ toolName: "test_batch_good", input: { title: "a" } }, { toolName: "test_batch_bad", input: { title: "b" } }] },
+    };
+    const out = await commitWrite({ academyId: "acad", user, record }, access);
+    expect(out).toMatchObject({ ok: true });
+    expect(out.text).toBe("1. 첫째 저장\n2. 저장하지 못했습니다. 그사이 값이 바뀌어 저장하지 않았습니다.");
+    const allBad = await commitWrite(
+      { academyId: "acad", user, record: { ...record, payload: { ...record.payload, items: [record.payload.items[1]] } } },
+      access
+    );
+    expect(allBad).toMatchObject({ ok: false, code: "INVALID" });
   });
 
   it("교사 등록이 없는 학교 관리자도 자기 카드를 저장할 수 있다", async () => {
