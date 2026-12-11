@@ -96,6 +96,11 @@ describe("겹낱말·할 일 말·자료에 없는 말", () => {
     expect([...termWeights("생활기록부", texts).keys()]).toEqual(["생활", "기록"]);
   });
 
+  test("조각이 낱말의 2/3를 못 덮으면 쓰지 않는다", () => {
+    const df = (form) => ["학습 계획 수립"].filter((text) => text.includes(form)).length;
+    expect(compoundParts("현장체험학습", df)).toEqual([]);
+  });
+
   test("이름씨 뒤 마지막 '~기'는 무게 1이고 주제가 아니다", () => {
     const weights = termWeights("알림 끄기", texts);
     expect(weights.get("끄기")).toBe(1);
