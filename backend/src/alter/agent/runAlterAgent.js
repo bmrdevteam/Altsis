@@ -31,7 +31,7 @@ import { boundaryNote } from "../core/boundaries.js";
 import { docNote, requestLanguage, withSender } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
-import { notePastedInstruction } from "../core/pastedInstructions.js";
+import { notePastedInstruction, pastedInstructionNote } from "../core/pastedInstructions.js";
 import { adviceNote, ensureRecommendation } from "../core/adviceContract.js";
 import { dropGuideSourceLabel } from "../core/answerFormat.js";
 
@@ -257,6 +257,7 @@ export const runAlterAgent = async ({
       adviceNote(input.message),
       docNote(input.message),
       dateEventsNote,
+      pastedInstructionNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
       input.guidelines || "",
