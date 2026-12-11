@@ -308,6 +308,8 @@ export const runAlterAgent = async ({
         today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
         schoolName,
         classRecords: turnFacts.classRecords,
+        // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
+        evidence: result.evidence || [],
       },
     });
     result.draft = reviewed.draft;

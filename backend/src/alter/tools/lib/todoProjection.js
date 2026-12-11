@@ -258,7 +258,7 @@ export const todoLines = (orderedBoard = [], courseItems = [], now = new Date())
       .slice(0, COURSE_EVAL_CAP)
       .map((item) => `${item?.classTitle || "수업"}${item?.missing?.length ? `(${item.missing.join("·")})` : ""}`);
     const more = evals.length > COURSE_EVAL_CAP ? ` 외 ${evals.length - COURSE_EVAL_CAP}개` : "";
-    lines.push(`수업 평가 입력 ${evals.length}개 수업(기한 정보 없음): ${named.join(", ")}${more}`);
+    lines.push(`수업 평가 입력 ${evals.length}개 수업: ${named.join(", ")}${more}`);
   }
   return lines;
 };
