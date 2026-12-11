@@ -1,4 +1,4 @@
-import { afterSchoolRedo, lastClassOn, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
+import { afterSchoolRedo, lastClassOn, lastPeriodInForm, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
 import createCalendarEvent from "../defs/createCalendarEvent.tool.js";
 import { dayEventsLine, clashNote } from "../lib/timeClash.js";
 
@@ -22,8 +22,22 @@ describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수�
     expect(lastClassOn(courses, "금")).toBeNull();
   });
 
+  test("시간표 양식의 교시 칸이 더 늦게 끝나면 그쪽을 일과 끝으로 본다(개설 수업이 적은 학교)", async () => {
+    const form = [
+      { type: "table", data: { rows: [[{ type: "timeRange", timeRangeStart: "08:50", timeRangeEnd: "09:35", timeRangeDisplayText: "1교시" }],
+        [{ type: "timeRange", timeRangeStart: "15:40", timeRangeEnd: "16:25", timeRangeDisplayText: "7교시" }],
+        [{ type: "timeRange", timeRangeStart: "16:40", timeRangeEnd: "18:00", timeRangeDisplayText: "방과후" }]] } },
+    ];
+    expect(lastPeriodInForm(form)).toEqual({ title: "7교시", end: "16:25" });
+    const thin = [{ classTitle: "1학년 과학", time: [{ label: "수4", day: "수", start: "10:50", end: "11:30" }] }];
+    const ctx = { userMessage: "다음 주 수요일 방과 후에 보충수업 넣어 줘", deps: { loadSeasonCourses: async () => thin, loadTimetableForm: async () => form } };
+    const redo = await afterSchoolRedo(ctx, { date: "2026-12-16" });
+    expect(redo.summary).toContain("수업은 7교시, 16:25에 모두 끝납니다");
+    expect(redo.summary).toContain("예: 16:40");
+  });
+
   test("수업이 있으면 시각을 넣어 다시 부르게, 없으면 사용자에게 묻게 한다", async () => {
-    const ctx = { userMessage: "다음 주 수요일 방과 후에 보충수업 넣어 줘", deps: { loadSeasonCourses: async () => courses } };
+    const ctx = { userMessage: "다음 주 수요일 방과 후에 보충수업 넣어 줘", deps: { loadSeasonCourses: async () => courses, loadTimetableForm: async () => [] } };
     const redo = await afterSchoolRedo(ctx, { date: "2026-12-16" });
     expect(redo.redo).toBe(true);
     expect(redo.summary).toContain("수업은 7교시, 16:15에 모두 끝납니다");
@@ -31,6 +45,7 @@ describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수�
     const none = await afterSchoolRedo(ctx, { date: "2026-12-18" });
     expect(none.redo).toBe(false);
     expect(none.summary).toContain("사용자에게 시작 시각을 물으세요");
+    expect(none.summary).toContain("수업 끝 시각을 찾지 못해");
     expect(await afterSchoolRedo(ctx, { date: "2026-12-16", startTime: "16:30" })).toBeNull();
   });
 
@@ -38,7 +53,7 @@ describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수�
     const ctx = {
       mode: "chat",
       userMessage: "다음 주 수요일 방과 후에 2학년 과학 보충수업 하려고 해. 내 일정에 넣어 줘",
-      deps: { loadSeasonCourses: async () => courses },
+      deps: { loadSeasonCourses: async () => courses, loadTimetableForm: async () => [] },
     };
     const out = await createCalendarEvent.handler(ctx, { title: "2학년 과학 보충수업", date: "2026-12-16", memo: "방과 후" });
     expect(out.error).toBe("NEEDS_TIME");
