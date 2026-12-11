@@ -1182,5 +1182,47 @@
       "action"
     ],
     "additionalProperties": false
+  },
+  "decide_approvals": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "string",
+        "enum": [
+          "approve",
+          "reject"
+        ],
+        "description": "approve 승인, reject 반려"
+      },
+      "form": {
+        "description": "활동(양식) 이름 일부. 비우면 지금 연 활동, 없으면 모든 활동",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "people": {
+        "description": "제출한 사람 이름 또는 아이디. 비우면 all",
+        "maxItems": 50,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "all": {
+        "description": "고른 활동의 내 차례 결재 전부",
+        "type": "boolean"
+      },
+      "reason": {
+        "description": "반려 사유(반려에 꼭 필요). 승인에는 비움",
+        "type": "string",
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "decision"
+    ],
+    "additionalProperties": false
   }
 }

@@ -1,0 +1,120 @@
+import decideApprovals from "../defs/decideApprovals.tool.js";
+
+const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
+
+const item = (n, extra = {}) => ({
+  kind: "approve",
+  boardId: "b1",
+  boardTitle: "2학년 과학",
+  formId: "f1",
+  formTitle: "현장체험 신청서",
+  rowId: `r${n}`,
+  fieldId: "fa",
+  fieldLabel: "담임 승인",
+  stepLabel: "담임",
+  respondentName: `홍길동0${n}`,
+  respondentId: `hong0${n}`,
+  ...extra,
+});
+
+const ok = (body) => async (req, res) => res.status(200).send(body(req));
+
+const ctx = (items, extra = {}) => ({
+  user,
+  academyId: "acad",
+  school: { _id: "s1" },
+  seasonId: "season1",
+  pageContext: {},
+  ...extra,
+  deps: {
+    gateTeacher: async () => ({ ok: true }),
+    loadSchoolTodos: async () => ({ items }),
+    isBoardNotificationEnabled: async () => false,
+    loadBoard: async () => ({ _id: "b1", school: "s1" }),
+    ...(extra.deps || {}),
+  },
+});
+
+describe("결재 처리: 내 차례 결재를 승인·반려", () => {
+  test("사람 이름으로 고르고, 단계·알림을 카드에 적는다", async () => {
+    const items = [item(1), item(2), item(3)];
+    const plan = await decideApprovals.propose(ctx(items), { decision: "approve", people: ["홍길동01", "홍길동03"] });
+    expect(plan.summary).toBe(
+      "결재 2건을 승인합니다: 「현장체험 신청서」 담임 단계 홍길동01, 홍길동03. 이 보드는 결재 알림이 꺼져 있어 알림은 가지 않습니다."
+    );
+    expect(plan.pin).toMatch(/^2:[0-9a-f]{12}$/);
+    const loud = await decideApprovals.propose(ctx(items, { deps: { isBoardNotificationEnabled: async () => true } }), {
+      decision: "approve",
+      all: true,
+    });
+    expect(loud.summary).toMatch(/3건을 승인합니다: 「현장체험 신청서」 담임 단계 홍길동01, 홍길동02, 홍길동03\. 제출한 사람에게 결과 알림이 가고/);
+  });
+
+  test("누구 것인지 없으면 묻게 하고, 반려는 사유가 있어야 하며, 없는 사람·활동은 남은 것을 알려 준다", async () => {
+    const items = [item(1), item(2, { formId: "f2", formTitle: "방과후 신청" })];
+    expect((await decideApprovals.propose(ctx(items), { decision: "approve" })).summary).toMatch(/사용자에게 물으세요/);
+    expect((await decideApprovals.propose(ctx(items), { decision: "reject", all: true })).summary).toMatch(/반려 사유/);
+    expect((await decideApprovals.propose(ctx(items), { decision: "approve", people: ["박구름"] })).summary).toMatch(
+      /「박구름」은 내 차례 결재에 없습니다\. 결재를 기다리는 사람: 홍길동01, 홍길동02/
+    );
+    expect((await decideApprovals.propose(ctx(items), { decision: "approve", form: "수련회", all: true })).summary).toMatch(
+      /결재가 남은 활동: 「현장체험 신청서」, 「방과후 신청」/
+    );
+    expect((await decideApprovals.propose(ctx([]), { decision: "approve", all: true })).summary).toMatch(/내 차례인 양식 결재가 없습니다/);
+  });
+
+  test("활동을 연 채 '다 승인'은 그 활동 것만 고른다", async () => {
+    const items = [item(1), item(2, { formId: "f2", formTitle: "방과후 신청", rowId: "r9" })];
+    const plan = await decideApprovals.propose(ctx(items, { pageContext: { formId: "f2" } }), { decision: "approve", all: true });
+    expect(plan.summary).toMatch(/^결재 1건을 승인합니다: 「방과후 신청」 담임 단계 홍길동02\./);
+  });
+
+  test("누르면 활동별로 화면의 일괄 결재를 부르고, 그사이 목록이 바뀌면 멈춘다", async () => {
+    const items = [item(1), item(2), item(3, { formId: "f2", formTitle: "방과후 신청" })];
+    const calls = [];
+    const sheetRowControllers = {
+      bulkApprove: ok((req) => {
+        calls.push(req.body);
+        const [first, ...rest] = req.body.items;
+        return {
+          succeeded: [first].map((one) => ({ rowId: one.rowId })),
+          failed: rest.map((one) => ({ rowId: one.rowId, message: "다른 사용자가 먼저 처리했습니다." })),
+        };
+      }),
+    };
+    const run = ctx(items, { deps: { sheetRowControllers } });
+    const plan = await decideApprovals.propose(run, { decision: "reject", all: true, reason: "날짜를 다시 확인해 주세요" });
+    expect(plan.summary).toMatch(/\. 반려 사유: 날짜를 다시 확인해 주세요\./);
+    const done = await decideApprovals.commit(run, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([
+      { form: "f1", status: "rejected", reason: "날짜를 다시 확인해 주세요", items: [{ rowId: "r1", fieldId: "fa" }, { rowId: "r2", fieldId: "fa" }] },
+      { form: "f2", status: "rejected", reason: "날짜를 다시 확인해 주세요", items: [{ rowId: "r3", fieldId: "fa" }] },
+    ]);
+    expect(done.summary).toBe("결재 2건을 반려했습니다. 처리하지 못한 건: 홍길동02(다른 사용자가 먼저 처리했습니다.).");
+    expect(done.links[0].path).toBe("/boards/b1?form=f1#활동");
+
+    const moved = ctx([item(1), item(2)], { deps: { sheetRowControllers } });
+    await expect(decideApprovals.commit(moved, plan.input, { pin: plan.pin })).rejects.toThrow(/결재 목록이 바뀌었습니다/);
+  });
+});
+
+describe("보드 일 갈래", () => {
+  test("결재 말은 결재 도구만, 보드 화면은 모든 갈래를 싣는다", async () => {
+    const { boardWorkDeps } = await import("../../skills/intent.js");
+    const { createAgentTools } = await import("../registry.js");
+    const names = (args) => createAgentTools(boardWorkDeps(args)).map((tool) => tool.name);
+    const approval = names({ message: "내 결재 대기 다 승인해 줘" });
+    expect(approval).toEqual(expect.arrayContaining(["decide_approvals", "read_form_responses"]));
+    expect(approval).not.toEqual(expect.arrayContaining(["create_activity"]));
+    expect(approval).not.toContain("manage_board");
+    expect(names({ message: "2학년 과학 보드에 퀴즈 만들어 줘" })).toEqual(
+      expect.arrayContaining(["create_activity", "edit_activity", "manage_board"])
+    );
+    expect(names({ message: "2학년 과학 보드에 퀴즈 만들어 줘" })).not.toContain("decide_approvals");
+    expect(names({ message: "이거 처리해 줘", pageContext: { pageType: "sheet" } })).toEqual(
+      expect.arrayContaining(["decide_approvals", "manage_board", "create_activity"])
+    );
+    expect(names({ message: "내일 일정 알려 줘" })).not.toEqual(expect.arrayContaining(["decide_approvals"]));
+    expect(names({ message: "내일 일정 알려 줘" })).not.toContain("manage_board");
+  });
+});
