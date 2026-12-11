@@ -72,25 +72,47 @@ export const evaluationGapLines = (courses = []) =>
     .filter(Boolean);
 
 /**
- * 코드가 찾은 이음: 시험과 남은 평가 빈칸, 가까운 제출 마감, 상담 준비. 답의 '먼저 할 한 가지'의 근거가 된다.
- * @param {{ events: object[], gapLines: string[], dueLines: string[] }} input
+ * 코드가 찾은 이음: 상담 학생의 빈칸, 가까운 제출 마감, 시험과 남은 평가 빈칸, 시험 기간에 잡힌 수업, 상담 준비.
+ * 작고 날짜가 정해진 일부터 놓는다. 첫 줄이 답의 '먼저 할 한 가지'(firstStep)가 된다.
+ * 모델에게 고르라고 하면 저가 모델은 빈칸이 가장 많은 수업 같은 일반론을 골랐다(2026-12-12 하루 평가 1·2번).
+ * @param {{ events: object[], gapLines: string[], dueLines: string[], meetingNote?: string }} input
  */
 export const dayLinks = ({ events = [], gapLines = [], dueLines = [], meetingNote = "" }) => {
   const links = [];
+  const meeting = events.find((item) => MEETING_RE.test(item?.title || ""));
+  const meetingLine = meeting
+    ? `「${meeting.title}」(${spanLabel(meeting)}) 전에 ${meetingNote || "관련 학생 기록을 미리 볼 수 있음"}`
+    : "";
+  // 상담 학생에게 빈칸이 있으면 상담 전에 끝낼 수 있는 가장 구체적인 일이다.
+  if (meetingLine && /빈칸:/.test(meetingNote)) links.push(meetingLine);
+  if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
   const exam = events.find((item) => EXAM_RE.test(item?.title || "") && item?.kind !== "class");
   if (exam && gapLines.length) {
     const first = gapLines[0].replace(/ 비어 있음$/, "");
     const more = gapLines.length > 1 ? ` 외 ${gapLines.length - 1}개 수업` : "";
     links.push(`「${exam.title}」(${spanLabel(exam)}) 전에 평가 빈칸이 남아 있음: ${first}${more}`);
   }
-  if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
-  const meeting = events.find((item) => MEETING_RE.test(item?.title || ""));
-  if (meeting) {
+  const during = exam ? examClasses(events, exam) : [];
+  if (during.length) {
     links.push(
-      `「${meeting.title}」(${spanLabel(meeting)}) 전에 ${meetingNote || "관련 학생 기록을 미리 볼 수 있음"}`
+      `「${exam.title}」 기간에 잡힌 내 수업 ${during.length}회(${during.slice(0, 3).join(", ")}${
+        during.length > 3 ? " 외" : ""
+      }): 시험 시간표에 맞춰 그대로 하는지 확인 필요`
     );
   }
-  return links.slice(0, 3);
+  if (meetingLine && !/빈칸:/.test(meetingNote)) links.push(meetingLine);
+  return links.slice(0, 4);
+};
+
+/** 여러 날 시험 기간에 걸린 내 수업: ["12월 16일(수) 2학년 과학", …]. */
+export const examClasses = (events = [], exam) => {
+  const span = eventSpan(exam);
+  if (!span) return [];
+  return events
+    .filter((item) => item?.kind === "class")
+    .map((item) => ({ item, at: eventSpan(item) }))
+    .filter(({ at }) => at && at.from >= span.from && at.from <= span.to)
+    .map(({ item, at }) => `${dayLabel(at.from)} ${item.title}`);
 };
 
 /**
@@ -159,7 +181,7 @@ export default defineTool({
   include: notInEvent,
   promptHints: [
     "오늘·내일·이번 주·다음 주를 정리해 달라면 get_my_day 하나로 보세요(일정·할 일을 따로 부르지 않음). 한 주는 그 주 월요일을 date로, days 7.",
-    "get_my_day 답 순서: 일정(schedule 날짜 그대로) → 내가 할 일(mine 차례 그대로) → 다가오는 일(ahead) → links를 근거로 먼저 할 한 가지를 권하는 한 줄. waiting은 한 줄로만 말하고 내 할 일로 세지 마세요.",
+    "get_my_day 답 순서: 일정(schedule 날짜 그대로) → 내가 할 일(mine 차례 그대로) → 다가오는 일(ahead) → firstStep을 먼저 하라고 권하는 한 줄. waiting은 한 줄로만 말하고 내 할 일로 세지 마세요.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
@@ -253,7 +275,9 @@ export default defineTool({
           ? [`다가오는 일: ${aheadLines.find((line) => EXAM_RE.test(line))}`]
           : [];
       return {
-        summary: `${head}. 답은 일정(schedule) → 내가 할 일(mine) → 다가오는 일(ahead) → links를 근거로 먼저 할 한 가지 순서로 짧게. 날짜와 차례는 그대로 옮기세요.${
+        summary: `${head}. 답은 일정(schedule) → 내가 할 일(mine) → 다가오는 일(ahead) 순서로 짧게, 날짜와 차례는 그대로 옮기세요.${
+          links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디). links의 나머지는 챙길 것에 한 줄씩 녹이세요." : ""
+        }${
           nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""
         }`,
         display: head,
@@ -263,7 +287,7 @@ export default defineTool({
         ...(waiting ? { waiting } : {}),
         ...(gapLines.length ? { evaluationGaps: gapLines } : {}),
         ...(aheadLines.length ? { ahead: aheadLines } : {}),
-        ...(links.length ? { links } : {}),
+        ...(links.length ? { firstStep: links[0], links } : {}),
         ...(facts.length ? { answerFacts: facts } : {}),
       };
     } catch (err) {
