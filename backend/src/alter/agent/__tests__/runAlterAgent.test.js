@@ -48,6 +48,24 @@ const scripted = () => {
 };
 
 describe("runAlterAgent", () => {
+  test("짧은 글을 답으로 바로 줘도 보낸 학교가 붙고, 사용자를 가리킨 '제가'는 사용자로 돌아온다", async () => {
+    const answer = async (message, text) =>
+      runAlterAgent({
+        ctx: { academy: {}, school: { schoolName: "별무리 고등학교" } },
+        input: { message, now: new Date("2026-12-10T23:30:00Z") },
+        mode: "chat",
+        tools: [],
+        provider: { async generate() { return { text, toolCalls: [], usage: usage(1) }; } },
+      });
+    const thanks = await answer(
+      "학부모님께 보낼 송년 감사 인사 문자 한 줄만",
+      "올 한 해 보내 주신 관심과 협조에 감사드리며, 행복한 연말 보내시길 바랍니다."
+    );
+    expect(thanks.text).toBe("[별무리 고등학교] 올 한 해 보내 주신 관심과 협조에 감사드리며, 행복한 연말 보내시길 바랍니다.");
+    const mine = await answer("내가 담임이거나 가르치는 학생 몇 명이야?", "제가 담임이거나 가르치는 학생은 총 49명입니다.");
+    expect(mine.text).toBe("선생님이 담임이거나 가르치는 학생은 총 49명입니다.");
+  });
+
   test("a disabled web search tells the user it is off instead of searching school data", async () => {
     let system = "";
     await runAlterAgent({

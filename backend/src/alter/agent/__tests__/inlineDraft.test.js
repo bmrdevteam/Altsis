@@ -23,3 +23,20 @@ describe("짧은 글은 답으로", () => {
     expect(hasPriorDraft(undefined)).toBe(false);
   });
 });
+
+describe("문서 도구 없이 답으로 바로 준 짧은 글(2026-12-11 6차 측정: 감사 문자에만 발신이 빠짐)", () => {
+  const { isMessageBodyAnswer } = require("../inlineDraft.js");
+  const ask = "학부모님께 보낼 송년 감사 인사 문자 한 줄만";
+
+  test("보낼 글 자체면 참", () => {
+    expect(isMessageBodyAnswer("올 한 해 보내 주신 관심과 협조에 감사드리며, 행복한 연말 보내시길 바랍니다.", ask)).toBe(true);
+  });
+
+  test("글에 대한 말·인용·질문·목록이 섞였거나 짧은 글 요청이 아니면 거짓", () => {
+    expect(isMessageBodyAnswer("이렇게 보내 보세요: 올 한 해 감사했습니다.", ask)).toBe(false);
+    expect(isMessageBodyAnswer("“올 한 해 감사했습니다.”", ask)).toBe(false);
+    expect(isMessageBodyAnswer("누구에게 보낼 문자인가요?", ask)).toBe(false);
+    expect(isMessageBodyAnswer("- 올 한 해 감사했습니다.", ask)).toBe(false);
+    expect(isMessageBodyAnswer("올 한 해 감사했습니다.", "학부모 감사 인사 가정통신문 써 줘")).toBe(false);
+  });
+});
