@@ -489,7 +489,7 @@ describe("agent tools ignore identity arguments", () => {
     expect(result.hits[0].title).toBe("보드");
     expect(result.hits[0].title).not.toMatch(/조각/);
     expect(result.hits[0].excerpt).toContain("할 일 탭");
-    expect(result.hits[0].excerpt.length).toBeLessThanOrEqual(500);
+    expect(result.hits[0].excerpt.length).toBeLessThanOrEqual(800);
     expect(result.links).toEqual([
       { kind: "page", title: "보드", path: "/boards" },
       { kind: "guide", title: "안내: 보드", path: "/guide?doc=user-guide%2Fboards" },
@@ -513,7 +513,7 @@ describe("agent tools ignore identity arguments", () => {
     expect(result.hits).toHaveLength(2);
     expect(result.hits.map((hit) => hit.doc)).toEqual(expect.arrayContaining(["a.md", "b.md"]));
     for (const hit of result.hits) {
-      expect(hit.excerpt.length).toBeLessThanOrEqual(500);
+      expect(hit.excerpt.length).toBeLessThanOrEqual(800);
       expect(hit.excerpt.endsWith("…")).toBe(true);
     }
   });
@@ -532,7 +532,7 @@ describe("agent tools ignore identity arguments", () => {
     expect(blob).not.toContain("[개요](#개요)");
     expect(blob).not.toContain("## 목차");
     for (const hit of result.hits) {
-      expect(hit.excerpt.length).toBeLessThanOrEqual(500);
+      expect(hit.excerpt.length).toBeLessThanOrEqual(800);
     }
   });
 
@@ -714,10 +714,12 @@ describe("course todo eval labels", () => {
     // 일반 문서 작성 도구(write_document)와 양식은 분명히 요청할 때만 쓰라는 안내가 4607, 7491로 올렸다.
     // 요일 셈용 월요일 줄, 요일·모르는 값·못 하는 요청 규칙, 평가 항목 작성자 안내가 5366, 8814로 올렸다(2026-12-11).
     // 문서 종류별 필수 항목은 프롬프트가 아니라 코드 계약(core/docContracts.js)과 초안 검토가 맡아 늘리지 않았다.
+    // 월요일 줄을 이번 주·다음 주 달력으로 바꾸고(모델이 날짜를 셈하지 않고 찾게), 답 모양 한 줄과
+    // 만든 문서를 다시 쓰지 않는 안내를 더해 약 5650으로 올렸다(2026-12-11).
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(5400);
+    expect(native.length).toBeLessThan(5700);
     expect(schema.length).toBeLessThan(8900);
-    expect(native.length + schema.length).toBeLessThan(14250);
+    expect(native.length + schema.length).toBeLessThan(14550);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

@@ -1,5 +1,6 @@
 export const GUIDE_HITS = 2;
-export const GUIDE_CHARS = 500;
+// 단계 안내(1~5단계)가 잘리지 않게 800자. 2026-12-11 측정에서 500자 발췌가 "4단계: Alter로 초안"에 닿지 못했다.
+export const GUIDE_CHARS = 800;
 export const GUIDE_CANDIDATES = 8;
 
 const ANCHOR_LINK_RE = /\[[^\]]*\]\(#[^)]*\)/g;
@@ -125,7 +126,53 @@ const cleanGuideBody = (raw) => {
 };
 
 /**
- * Start at the ## section that matches the query, instead of the intro in the same chunk.
+ * 소제목(###·####) 단위로 나눈다. 단계 안내는 소제목이 곧 단계 이름이라("4단계: Alter로 초안·점검")
+ * 글자 수로 자르면 단계가 끊기고 어느 단계인지도 사라진다.
+ */
+const subBlocks = (body) => {
+  const blocks = [{ heading: "", lines: [] }];
+  for (const line of String(body || "").split("\n")) {
+    const match = line.trim().match(/^#{3,6}\s+(.+)$/);
+    if (match) blocks.push({ heading: match[1].trim(), lines: [] });
+    else blocks[blocks.length - 1].lines.push(line);
+  }
+  return blocks
+    .map((block) => ({ heading: block.heading, text: cleanGuideBody(block.lines.join("\n")) }))
+    .filter((block) => block.heading || block.text);
+};
+
+/**
+ * 맞는 소제목 묶음을 문서 순서대로, 소제목을 달아 붙인다. 가장 맞는 묶음은 늘 넣고,
+ * 남는 자리에 다음으로 맞는 묶음을 넣는다. 묶음이 없으면 정리한 본문 그대로.
+ */
+const pickBlocks = (body, tokens, chars) => {
+  const blocks = subBlocks(body);
+  if (blocks.length <= 1) return cleanGuideBody(body);
+  const scored = blocks.map((block, index) => ({
+    ...block,
+    index,
+    score: tokenHits(block.heading, tokens) * 3 + tokenHits(block.text, tokens),
+  }));
+  const render = (block) => [block.heading ? `[${block.heading}]` : "", block.text].filter(Boolean).join("\n");
+  const order = scored.filter((block) => block.score > 0).sort((a, b) => b.score - a.score || a.index - b.index);
+  if (!order.length) return cleanGuideBody(body);
+  const chosen = [];
+  let used = 0;
+  for (const block of order) {
+    const size = render(block).length + 1;
+    if (chosen.length && used + size > chars) continue;
+    chosen.push(block);
+    used += size;
+  }
+  return chosen
+    .sort((a, b) => a.index - b.index)
+    .map(render)
+    .join("\n");
+};
+
+/**
+ * Start at the ## section that matches the query, instead of the intro in the same chunk,
+ * then keep the matching steps (sub-headings) whole.
  */
 const focusGuideBody = (raw, query) => {
   const text = String(raw || "").replace(/\r\n/g, "\n");
@@ -135,7 +182,7 @@ const focusGuideBody = (raw, query) => {
   lines.forEach((line, index) => {
     if (/^#{1,2}\s+\S/.test(line.trim())) cuts.push(index);
   });
-  if (!cuts.length) return cleanGuideBody(text);
+  if (!cuts.length) return pickBlocks(text, tokens, GUIDE_CHARS);
   const sections = [];
   if (cuts[0] > 0) sections.push({ heading: "", body: lines.slice(0, cuts[0]).join("\n") });
   for (let i = 0; i < cuts.length; i += 1) {
@@ -146,19 +193,20 @@ const focusGuideBody = (raw, query) => {
       body: lines.slice(start + 1, end).join("\n"),
     });
   }
-  let best = "";
+  let best = null;
   let bestScore = -1;
   for (const section of sections) {
+    if (/^목차$/.test(section.heading)) continue;
     const cleaned = cleanGuideBody(section.body);
     if (!cleaned) continue;
     const score = tokenHits(section.heading, tokens) * 3 + tokenHits(cleaned, tokens);
     if (score > bestScore) {
       bestScore = score;
-      best = cleaned;
+      best = section;
     }
   }
-  if (!best || bestScore <= 0) return cleanGuideBody(text);
-  return best;
+  if (!best || bestScore <= 0) return pickBlocks(text, tokens, GUIDE_CHARS);
+  return pickBlocks(best.body, tokens, GUIDE_CHARS);
 };
 
 /** Penalize a chunk only when stripping 목차, headings, and anchor lines leaves little prose. */

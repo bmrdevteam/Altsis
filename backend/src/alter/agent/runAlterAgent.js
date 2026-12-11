@@ -18,9 +18,9 @@ import {
   MAX_FORMAT_RETRIES,
   runAgentLoop,
   seoulNowLabel,
-  seoulWeekStarts,
 } from "../../services/alterAgentProtocol.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
+import { calendarLines } from "../core/koDates.js";
 import { reviewDraft } from "./reviewDraft.js";
 import { polishAnswer, polishDraft, toolLabelMap } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
@@ -245,7 +245,7 @@ export const runAlterAgent = async ({
       generate: reviewGenerate,
       emit: typeof onEvent === "function" ? onEvent : undefined,
       facts: {
-        today: `${seoulNowLabel(now)} (월요일: ${seoulWeekStarts(now, 6)})`,
+        today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
         schoolName: typeof ctx.school?.schoolName === "string" ? ctx.school.schoolName.trim() : "",
       },
     });
