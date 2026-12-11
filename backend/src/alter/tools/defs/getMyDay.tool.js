@@ -15,6 +15,7 @@ import { clip } from "../lib/compact.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { studentOf } from "../lib/sharedAppointment.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { DATE_RE, seoulDateTime, seoulParts, seoulStamp } from "../lib/wallTime.js";
@@ -74,7 +75,7 @@ export const evaluationGapLines = (courses = []) =>
  * 코드가 찾은 이음: 시험과 남은 평가 빈칸, 가까운 제출 마감, 상담 준비. 답의 '먼저 할 한 가지'의 근거가 된다.
  * @param {{ events: object[], gapLines: string[], dueLines: string[] }} input
  */
-export const dayLinks = ({ events = [], gapLines = [], dueLines = [] }) => {
+export const dayLinks = ({ events = [], gapLines = [], dueLines = [], meetingNote = "" }) => {
   const links = [];
   const exam = events.find((item) => EXAM_RE.test(item?.title || "") && item?.kind !== "class");
   if (exam && gapLines.length) {
@@ -84,8 +85,51 @@ export const dayLinks = ({ events = [], gapLines = [], dueLines = [] }) => {
   }
   if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
   const meeting = events.find((item) => MEETING_RE.test(item?.title || ""));
-  if (meeting) links.push(`「${meeting.title}」(${spanLabel(meeting)}) 전에 관련 학생 기록을 미리 볼 수 있음`);
+  if (meeting) {
+    links.push(
+      `「${meeting.title}」(${spanLabel(meeting)}) 전에 ${meetingNote || "관련 학생 기록을 미리 볼 수 있음"}`
+    );
+  }
   return links.slice(0, 3);
+};
+
+/**
+ * 상담 학생의 내 수업 평가 빈칸 한 줄. loadCourseEvaluations({ student }) 결과의 두 모양(여러 수업·한 수업)을 다 읽는다.
+ * "홍길동03 학생 평가 빈칸: 2학년 과학 수행평가" / 빈칸이 없으면 "홍길동03 학생 평가는 다 채워져 있음" / 못 찾으면 "".
+ */
+export const studentGapNote = (name, found) => {
+  if (!name || !found) return "";
+  const gaps = [];
+  let seen = false;
+  const take = (classTitle, student) => {
+    if (!student || !String(student.name || "").includes(name)) return;
+    seen = true;
+    for (const label of student.missing || []) gaps.push(`${classTitle} ${label}`);
+  };
+  if (found.detail) {
+    const title = found.courses?.[0]?.classTitle || "";
+    for (const student of found.students || []) take(title, student);
+  } else {
+    for (const course of found.courses || []) for (const student of course.students || []) take(course.classTitle, student);
+  }
+  if (!seen) return "";
+  return gaps.length ? `${name} 학생 평가 빈칸: ${gaps.slice(0, 4).join(", ")}` : `${name} 학생 평가는 다 채워져 있음`;
+};
+
+/** 오늘 수업이 없을 때 다음 수업 있는 날 한 줄("12월 14일(월): …"). 없으면 "". */
+export const nextSchoolDayLine = (events = [], after) => {
+  const next = events
+    .filter((item) => item?.kind === "class")
+    .map((item) => ({ item, span: eventSpan(item) }))
+    .filter(({ span }) => span && span.from > after)
+    .sort((a, b) => (a.span.from < b.span.from ? -1 : 1))[0];
+  if (!next) return "";
+  const day = next.span.from;
+  const sameDay = events.filter((item) => {
+    const span = eventSpan(item);
+    return span && span.from <= day && span.to >= day;
+  });
+  return byDayLines(agendaByDay(sameDay, day, day));
 };
 
 /** 보드 미제출 할 일 중 기간 안에 마감이 있는 것: "「양식」 12월 15일(화)". */
@@ -179,10 +223,26 @@ export default defineTool({
       }
       const dueLines = dueSoon(schoolTodos?.items || [], from, until);
       const aheadLines = ahead.slice(0, AHEAD_LIMIT).map((item) => `${spanLabel(item)} ${item.title}${item.kind === "school" ? "(학교)" : ""}`);
-      const links = dayLinks({ events: [...inRange, ...ahead], gapLines, dueLines });
+      // 상담 제목에 학생 이름이 있으면 그 학생의 내 수업 평가 빈칸을 읽어 '상담 전 준비'에 잇는다.
+      const meetingEvent = [...inRange, ...ahead].find((item) => MEETING_RE.test(item?.title || ""));
+      const meetingStudent = meetingEvent ? studentOf(meetingEvent.title) : "";
+      let meetingNote = "";
+      if (meetingStudent && seasonId) {
+        const found = await loadEvals({
+          academyId: ctx.academyId,
+          schoolId: ctx.school._id,
+          seasonId,
+          userId: ctx.user._id,
+          student: meetingStudent,
+        }).catch(() => null);
+        meetingNote = studentGapNote(meetingStudent, found);
+      }
+      const links = dayLinks({ events: [...inRange, ...ahead], gapLines, dueLines, meetingNote });
 
       const period = days === 1 ? `${from === today ? "오늘 " : ""}${dayLabel(from)}` : `${dayLabel(from)}~${dayLabel(to)}`;
       const classes = inRange.filter((item) => item.kind === "class").length;
+      // 하루만 볼 때 그날 수업이 없으면(주말·휴일) 다음 수업 있는 날을 같이 준다. "오늘 없음"만으로는 다음 준비를 못 한다.
+      const nextSchoolDay = days === 1 && !classes ? nextSchoolDayLine(events, to) : "";
       const head = `${period}: 수업 ${classes}개, 일정 ${inRange.length - classes}건. 내가 할 일 ${mineCount}가지${
         aheadLines.length ? `, 이후 7일 다가오는 일 ${aheadLines.length}건` : ""
       }`;
@@ -193,9 +253,12 @@ export default defineTool({
           ? [`다가오는 일: ${aheadLines.find((line) => EXAM_RE.test(line))}`]
           : [];
       return {
-        summary: `${head}. 답은 일정(schedule) → 내가 할 일(mine) → 다가오는 일(ahead) → links를 근거로 먼저 할 한 가지 순서로 짧게. 날짜와 차례는 그대로 옮기세요.`,
+        summary: `${head}. 답은 일정(schedule) → 내가 할 일(mine) → 다가오는 일(ahead) → links를 근거로 먼저 할 한 가지 순서로 짧게. 날짜와 차례는 그대로 옮기세요.${
+          nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""
+        }`,
         display: head,
         schedule,
+        ...(nextSchoolDay ? { nextSchoolDay } : {}),
         mine,
         ...(waiting ? { waiting } : {}),
         ...(gapLines.length ? { evaluationGaps: gapLines } : {}),

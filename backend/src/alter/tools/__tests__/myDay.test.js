@@ -1,6 +1,6 @@
 import { agendaByDay, byDayLines, spanLabel } from "../lib/dayAgenda.js";
 import { calendarByDay } from "../defs/getMyCalendar.tool.js";
-import getMyDay, { dayLinks, evaluationGapLines } from "../defs/getMyDay.tool.js";
+import getMyDay, { dayLinks, evaluationGapLines, nextSchoolDayLine, studentGapNote } from "../defs/getMyDay.tool.js";
 import { todoSummary } from "../defs/getMyTodos.tool.js";
 import { orderedTodoList, projectCourseTodo } from "../lib/todoProjection.js";
 
@@ -127,5 +127,69 @@ describe("get_my_day 실행", () => {
   test("학생은 쓸 수 없다", async () => {
     const out = await getMyDay.handler({ ...ctx, registration: { role: "student" } }, {});
     expect(out.error).toBeTruthy();
+  });
+});
+
+describe("상담 학생 평가 빈칸과 다음 수업일(2026-12-12 하루 평가: 토요일 정리에 월요일 수업·상담 준비가 없음)", () => {
+  test("여러 수업 모양과 한 수업 모양을 다 읽는다", () => {
+    const many = {
+      detail: false,
+      byStudent: true,
+      courses: [
+        { classTitle: "2학년 과학", students: [{ name: "홍길동03", missing: ["수행평가"] }] },
+        { classTitle: "창의융합 프로젝트", students: [{ name: "홍길동03", missing: ["세특"] }] },
+      ],
+    };
+    expect(studentGapNote("홍길동03", many)).toBe("홍길동03 학생 평가 빈칸: 2학년 과학 수행평가, 창의융합 프로젝트 세특");
+    const one = { detail: true, courses: [{ classTitle: "2학년 과학" }], students: [{ name: "홍길동03" }] };
+    expect(studentGapNote("홍길동03", one)).toBe("홍길동03 학생 평가는 다 채워져 있음");
+    expect(studentGapNote("홍길동09", one)).toBe("");
+  });
+
+  test("상담 이음에 학생 빈칸을 넣는다", () => {
+    const meeting = { kind: "personal", title: "학부모 상담(홍길동03 학부모)", start: "2026-12-14 16:20", end: "2026-12-14 17:00" };
+    const [link] = dayLinks({ events: [meeting], meetingNote: "홍길동03 학생 평가 빈칸: 2학년 과학 수행평가" });
+    expect(link).toBe("「학부모 상담(홍길동03 학부모)」(12월 14일(월) 16:20) 전에 홍길동03 학생 평가 빈칸: 2학년 과학 수행평가");
+  });
+
+  test("다음 수업 있는 날 한 줄", () => {
+    const mon = { kind: "class", title: "2학년 과학", start: "2026-12-14 09:00", end: "2026-12-14 09:45" };
+    const meeting = { kind: "personal", title: "학부모 상담", start: "2026-12-14 16:20", end: "2026-12-14 17:00" };
+    expect(nextSchoolDayLine([meeting, mon, science], "2026-12-12")).toBe(
+      "12월 14일(월): 09:00~09:45 2학년 과학(수업) · 16:20~17:00 학부모 상담"
+    );
+    expect(nextSchoolDayLine([meeting], "2026-12-12")).toBe("");
+  });
+
+  test("토요일 하루 정리: 다음 수업일과 상담 학생 빈칸", async () => {
+    const at = (stamp) => new Date(`${stamp}+09:00`);
+    const asked = [];
+    const out = await getMyDay.handler(
+      {
+        academyId: "a1",
+        user: { _id: "u1", auth: "member" },
+        registration: { role: "teacher" },
+        school: { _id: "s1" },
+        seasonId: "season1",
+        now: "2026-12-12T01:00:00Z",
+        listPersonalEvents: async () => [
+          { title: "2학년 과학", sourceType: "syllabus", start: at("2026-12-14T09:00:00"), end: at("2026-12-14T09:45:00") },
+          { title: "학부모 상담(홍길동03 학부모)", start: at("2026-12-14T16:20:00"), end: at("2026-12-14T17:00:00") },
+        ],
+        listSchoolEvents: async () => [],
+        deps: { getSchoolTodosForUser: async () => ({ items: [] }), getCourseTodosForUser: async () => ({ items: [] }) },
+        loadCourseEvaluations: async (args) => {
+          asked.push(args.student);
+          return { detail: false, courses: [{ classTitle: "2학년 과학", students: [{ name: "홍길동03", missing: ["수행평가"] }] }] };
+        },
+      },
+      {}
+    );
+    expect(out.error).toBeUndefined();
+    expect(out.schedule).toBe("12월 12일(토): 일정 없음");
+    expect(out.nextSchoolDay).toMatch(/^12월 14일\(월\): 09:00~09:45 2학년 과학\(수업\)/);
+    expect(out.summary).toMatch(/nextSchoolDay/);
+    expect(asked).toEqual(["홍길동03"]);
+    expect(out.links).toContain("「학부모 상담(홍길동03 학부모)」(12월 14일(월) 16:20) 전에 홍길동03 학생 평가 빈칸: 2학년 과학 수행평가");
   });
 });
