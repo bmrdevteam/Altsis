@@ -76,8 +76,8 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: [
-    "학교 일정만 물을 때 get_calendar(start·end는 YYYY-MM-DD, 하루면 같은 날짜, 92일 이내). 내 일정은 get_my_calendar가 있으면 그것 하나로 보세요. 검색으로 일정을 찾지 마세요.",
-    "개인 일정과 다른 학교 일정은 이 도구에 없습니다. 없는 행사는 만들지 마세요.",
+    "학교 일정만 물을 때 get_calendar(start·end는 YYYY-MM-DD, 하루면 같은 날짜, 92일 이내).",
+    "개인 일정과 다른 학교 일정은 이 도구에 없습니다.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
