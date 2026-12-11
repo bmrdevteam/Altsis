@@ -89,6 +89,8 @@ import {
   FORM_DRAFT_TYPE_LABELS,
   normalizeFormDraft,
   parseFormDraftResponse,
+  formRepairRequest,
+  unlabeledFormCells,
   resolveFormDraftType,
   inferFormDraftType,
 } from "./formDraft.js";
@@ -5072,14 +5074,49 @@ ${outputFormat}`;
       err.code = AI_ERRORS.EMPTY_RESPONSE;
       throw err;
     }
-    const draft = normalizeFormDraft(parsed, {
+    const normalizeOptions = {
       formType,
       writeMode,
       currentBlocks,
       currentTitle,
       allowedLocations: catalog.allowedLocations,
       allowedRepeatBy: catalog.allowedRepeatBy,
-    });
+    };
+    let draft = normalizeFormDraft(parsed, normalizeOptions);
+    // 이름 없는 입력 칸이 있으면 한 번만 고쳐 쓰게 한다(2026-12-11 실측: 칸 이름 없는 "작성 정보" 줄).
+    // 고친 결과가 더 나을 때만 받고, 실패하면 처음 초안을 쓴다.
+    const repair = formRepairRequest(draft);
+    if (repair) {
+      try {
+        emit("step", { message: "양식 칸 이름을 다시 확인하고 있습니다..." });
+        const fixed = await runEvaluationGeneration({
+          provider,
+          apiKey: academy.aiApiKey,
+          modelName,
+          profile,
+          systemInstruction: `You are Alter, a school admin form-document drafting assistant. Output only <<<JSON>>> / <<<END>>> with valid JSON. Use DATA locations only from the catalog. Do not create image blocks.`,
+          messages: [
+            { role: "user", content: userContent },
+            { role: "assistant", content: generated.text || "" },
+            { role: "user", content: repair },
+          ],
+          onEvent: emit,
+          progressLabel: "양식 칸 이름 확인 중",
+        });
+        tokenUsage = mergeTokenUsage(tokenUsage, fixed.tokenUsage);
+        const fixedParsed = parseFormDraftResponse(fixed.text || "");
+        const fixedDraft = fixedParsed ? normalizeFormDraft(fixedParsed, normalizeOptions) : null;
+        if (
+          fixedDraft?.writeMode === "create" &&
+          fixedDraft.blocks.length &&
+          unlabeledFormCells(fixedDraft).length < unlabeledFormCells(draft).length
+        ) {
+          draft = fixedDraft;
+        }
+      } catch {
+        // 고쳐 쓰기는 덤이다. 처음 초안을 그대로 쓴다.
+      }
+    }
     if (draft.writeMode === "create" && !draft.blocks.length) {
       const err = new Error(
         "생성 가능한 양식 블록이 없습니다. 다시 시도해 주세요."

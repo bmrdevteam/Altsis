@@ -215,13 +215,17 @@ export const loadCourseEvaluations = async ({
       enrolled,
       // 수강생이 많아 일부만 읽었으면 입력 수는 읽은 학생 기준이다.
       counted: partial ? rows.length : undefined,
-      items: shownLabels.map((label) =>
-        compact({
+      // 남은 수(left)를 서버가 센다. 입력 수만 주면 모델이 빼기를 하지 않아 "미입력"만 말하고
+      // 얼마나 남았는지는 빠졌다(2026-12-11 측정).
+      items: shownLabels.map((label) => {
+        const done = rows.filter((item) => filled(item.evaluation[label])).length;
+        return compact({
           label: clip(label, 30),
           by: byStudent.has(label) ? "학생" : undefined,
-          filled: rows.filter((item) => filled(item.evaluation[label])).length,
-        })
-      ),
+          filled: done,
+          left: Math.max(0, rows.length - done),
+        });
+      }),
       moreItems: moreItems > 0 ? moreItems : undefined,
     })
   );

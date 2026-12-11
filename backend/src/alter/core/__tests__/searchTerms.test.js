@@ -68,3 +68,21 @@ describe("주제 낱말", () => {
     expect(topicTerms(weights)).toEqual(["결재"]);
   });
 });
+
+describe("서술어와 어찌씨는 주제가 아니다", () => {
+  test("이름씨가 없는 서술어와 어찌씨는 버린다", () => {
+    expect(searchStems("강의계획서 초안을 AI로 빨리 쓰려면 어떻게 해?")).toEqual(["강의", "초안", "ai"]);
+  });
+
+  test("하/되 + 어미는 떼어 이름씨를 남긴다", () => {
+    expect(searchWords("과제 제출하려면")).toEqual([
+      { full: "과제", short: "과제" },
+      { full: "제출", short: "제출" },
+    ]);
+    expect(searchStems("학생이면 출석 확인되나요")).toEqual(["학생", "출석", "확인"]);
+  });
+
+  test("화면처럼 '면'으로 끝나는 이름씨는 그대로 둔다", () => {
+    expect(searchStems("평가 화면")).toEqual(["평가", "화면"]);
+  });
+});

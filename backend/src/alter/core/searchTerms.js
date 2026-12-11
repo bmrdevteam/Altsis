@@ -80,6 +80,68 @@ const TRAILING_ENDINGS = [
   "고",
 ];
 
+// 서술어 어미. 남은 줄기가 하/되로 끝나면 그것도 떼어 이름씨만 남긴다("제출하려면"→"제출").
+// 이름씨가 남지 않으면("쓰려면", "만들면") 낱말을 버린다. 2026-12-11 실측: "쓰려면"이 자료에 드물어
+// 가장 무거운 주제 낱말이 되었고, 그 말이 소제목에 없어서 강의계획서 안내를 "이 기능을 다룬 안내 없음"으로 판정했다.
+const PREDICATE_ENDINGS = [
+  "했는데",
+  "합니다",
+  "하려면",
+  "하려고",
+  "려면",
+  "려고",
+  "으면",
+  "하면",
+  "되면",
+  "시면",
+  "다면",
+  "라면",
+  "이면",
+  "나요",
+  "까요",
+  "어요",
+  "아요",
+  "세요",
+  "는데",
+  "니까",
+  "도록",
+  "어서",
+  "아서",
+  "해서",
+  "해요",
+  "해야",
+  "했어",
+  "할까",
+  "될까",
+];
+// 어찌씨는 어떻게 할지를 꾸밀 뿐 기능을 가리키지 않는다.
+const ADVERBS = new Set([
+  "빨리",
+  "빠르게",
+  "미리",
+  "바로",
+  "쉽게",
+  "간단히",
+  "자세히",
+  "제대로",
+  "같이",
+  "함께",
+  "다시",
+  "먼저",
+  "직접",
+  "자동으로",
+  "한번에",
+  "한꺼번에",
+]);
+
+/** 서술어면 이름씨 줄기, 이름씨가 없으면 "", 서술어가 아니면 null. */
+const predicateStem = (token) => {
+  const ending = PREDICATE_ENDINGS.find((suffix) => token.endsWith(suffix) && token.length > suffix.length);
+  if (!ending) return null;
+  const stem = token.slice(0, -ending.length).replace(/(하|되|시키)$/u, "");
+  return stem.length >= 2 && HANGUL_WORD_RE.test(stem) ? stem : "";
+};
+
 /** 조사·어미를 뗀 낱말. "강의계획서를"→"강의계획서", "어디서"→"어디". */
 const stripEndings = (token) => {
   let stem = token;
@@ -110,8 +172,10 @@ export const searchWords = (query) => {
   const out = [];
   const seen = new Set();
   for (const token of raw) {
-    if (QUERY_STOPWORDS.has(token)) continue;
-    const full = stripEndings(token);
+    if (QUERY_STOPWORDS.has(token) || ADVERBS.has(token)) continue;
+    const predicate = HANGUL_WORD_RE.test(token) ? predicateStem(token) : null;
+    if (predicate === "") continue;
+    const full = predicate ?? stripEndings(token);
     if (!full || full.length < 2 || QUERY_STOPWORDS.has(full)) continue;
     const short = full.length >= 3 && HANGUL_WORD_RE.test(full) ? full.slice(0, 2) : full;
     if (seen.has(full)) continue;
