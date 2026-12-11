@@ -1,0 +1,124 @@
+/**
+ * 활동 응답을 문항별로 정리한다. No DB.
+ *
+ * 교사가 "설문 결과 정리해 줘", "퀴즈 몇 번을 많이 틀렸어?"라고 하면 응답 시트를 열어 하나씩 세야 했다
+ * (2026-12-12 네 기둥 평가: 응답 읽고 정리 닿지 않음). 세기·평균·정답률은 모델이 아니라 이 코드가 낸다:
+ * 저가 모델은 수십 개 답을 받아 직접 세면 틀린다. 모델에게는 센 결과와 서술 답 원문만 넘기고 정리를 맡긴다.
+ */
+
+import { gradeQuizRow } from "../../../services/altForms.js";
+import { clipWords } from "../../core/text.js";
+import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
+
+const CHOICE = new Set(["radio", "select"]);
+const MULTI = new Set(["checkbox", "multiSelect"]);
+const NUMERIC = new Set(["number", "rating", "scale", "counter"]);
+const TEXT = new Set(["text", "textarea", "link", "docResponse"]);
+const SKIP = new Set(["content", "aiChat", "approval", "circulation"]);
+
+const plain = (field) => (field && typeof field.toObject === "function" ? field.toObject() : { ...field });
+const idOf = (field) => String(field?._id ?? "");
+const empty = (value) =>
+  value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+
+const round1 = (value) => Math.round(value * 10) / 10;
+const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+
+/** 보기별 수. 폼의 보기 순서대로, 폼에 없는 답(보기를 바꾼 뒤 남은 답)은 뒤에 붙인다. */
+const optionCounts = (field, values) => {
+  const counts = new Map((field.options || []).map((one) => [String(one), 0]));
+  for (const value of values) {
+    for (const one of Array.isArray(value) ? value : [value]) {
+      if (empty(one)) continue;
+      const key = typeof one === "boolean" ? (one ? "예" : "아니오") : String(one);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+  }
+  return [...counts.entries()];
+};
+
+const answerText = (value) => {
+  if (Array.isArray(value)) return value.map(answerText).join(", ");
+  if (value && typeof value === "object") return String(value.originalName || value.name || value.url || value.text || "");
+  return String(value ?? "");
+};
+
+/**
+ * @param {{ form: object, rows: Array<{ data?: object, _respondentName?: string }>, question?: number|string, textCap?: number }} args
+ * @returns {{ error?: string, respondents: number, lines: string[], questions: number, quiz?: object }}
+ */
+export const digestResponses = ({ form, rows = [], question, textCap } = {}) => {
+  const all = (form?.fields || []).map(plain);
+  let fields = all.map((field, index) => ({ field, number: index + 1 })).filter(({ field }) => !SKIP.has(field.type));
+  if (question !== undefined && question !== null && question !== "") {
+    const hit = findQuestion(all, question);
+    if (hit.error) return { error: hit.error, respondents: rows.length, lines: [], questions: 0 };
+    fields = [{ field: all[hit.index], number: hit.index + 1 }];
+  }
+  const cap = textCap ?? (fields.length === 1 ? 40 : 12);
+  const data = rows.map((row) => row?.data || {});
+  // 여러 번 응답을 받는 활동이면 응답 수와 사람 수가 다르다. 그때는 "명" 대신 "개"로 센다.
+  const people = new Set(rows.map((row) => String(row?._respondent ?? row?._respondentName ?? ""))).size;
+  const unit = people === rows.length ? "명" : "개";
+  const lines = [];
+  const quizFields = all.filter(
+    (field) => field.permission !== "owner" && field.correctAnswer !== undefined && field.correctAnswer !== null && Number(field.points) > 0
+  );
+  // 화면 채점(gradeQuizRow)과 같은 규칙으로 센다. 저장 기본값인 permission이 빠진 문항은 응답자 문항으로 본다.
+  const gradeForm = { fields: all.map((field) => ({ permission: "respondent", ...field })) };
+  const graded = quizFields.length ? rows.map((row) => gradeQuizRow(gradeForm, row?.data || {})) : [];
+
+  for (const { field, number } of fields) {
+    const id = idOf(field);
+    const values = data.map((one) => one[id]);
+    const answered = values.filter((value) => !empty(value));
+    const head = `${number}. [${TYPE_LABEL[field.type] || field.type}] ${clipWords(field.label, 80)} · 답 ${answered.length}/${rows.length}`;
+    if (CHOICE.has(field.type) || MULTI.has(field.type)) {
+      const counts = optionCounts(field, answered);
+      const body = counts.map(([label, count]) => `${label} ${count}${unit}(${pct(count, answered.length)}%)`).join(" / ");
+      const right =
+        quizFields.includes(field) && graded.length
+          ? ` · 정답 「${answerText(field.correctAnswer)}」 맞힌 사람 ${graded.filter((g) => g.fieldResults[id]).length}/${rows.length}`
+          : "";
+      lines.push(`${head}\n   ${body || "답 없음"}${right}`);
+      continue;
+    }
+    if (NUMERIC.has(field.type)) {
+      const nums = answered.map(Number).filter(Number.isFinite);
+      lines.push(
+        nums.length
+          ? `${head}\n   평균 ${round1(nums.reduce((a, b) => a + b, 0) / nums.length)} · 가장 낮음 ${Math.min(...nums)} · 가장 높음 ${Math.max(...nums)}`
+          : `${head}\n   숫자 답 없음`
+      );
+      continue;
+    }
+    if (TEXT.has(field.type) || !field.type) {
+      const shown = [];
+      rows.forEach((row, index) => {
+        const value = data[index][id];
+        if (empty(value) || shown.length >= cap) return;
+        shown.push(`   - ${clipWords(row?._respondentName || "이름 없음", 20)}: ${clipWords(answerText(value).replace(/\s+/g, " "), 160)}`);
+      });
+      const more = answered.length > shown.length ? `\n   (나머지 ${answered.length - shown.length}개는 생략, 이 문항만 question에 넣어 다시 부르면 더 봅니다)` : "";
+      lines.push(`${head}${shown.length ? `\n${shown.join("\n")}` : ""}${more}`);
+      continue;
+    }
+    lines.push(head);
+  }
+
+  let quiz;
+  if (graded.length && question === undefined) {
+    const total = graded[0].total;
+    const scores = graded.map((g) => g.score);
+    const avg = scores.length ? round1(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    const hardest = quizFields
+      .map((field) => ({ number: all.indexOf(field) + 1, right: graded.filter((g) => g.fieldResults[idOf(field)]).length }))
+      .sort((a, b) => a.right - b.right)[0];
+    quiz = { total, avg, hardest };
+    lines.unshift(
+      `퀴즈 점수: 평균 ${avg}/${total}점 · 만점 ${scores.filter((s) => s === total).length}명` +
+        (hardest ? ` · 가장 많이 틀린 문항 ${hardest.number}번(맞힌 사람 ${hardest.right}/${rows.length})` : "")
+    );
+  }
+  return { respondents: rows.length, people, lines, questions: fields.length, ...(quiz ? { quiz } : {}) };
+};

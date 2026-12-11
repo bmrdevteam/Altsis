@@ -1,0 +1,115 @@
+import { digestResponses } from "../lib/responseDigest.js";
+import readFormResponses from "../defs/readFormResponses.tool.js";
+
+const form = {
+  _id: "f1",
+  title: "광합성 퀴즈",
+  isDraft: false,
+  settings: { quizMode: true },
+  fields: [
+    { _id: "a", label: "엽록체가 하는 일은?", type: "radio", options: ["광합성", "호흡", "소화"], correctAnswer: "광합성", points: 1 },
+    { _id: "b", label: "이 단원 이해도", type: "scale" },
+    { _id: "c", label: "광합성이 잘 일어나는 조건을 쓰세요.", type: "textarea" },
+    { _id: "d", label: "안내", type: "content" },
+    { _id: "e", label: "관심 주제", type: "checkbox", options: ["빛", "물", "온도"] },
+  ],
+};
+
+const rows = [
+  { _respondent: "s1", _respondentName: "가나", data: { a: "광합성", b: 4, c: "빛이 세고 이산화 탄소가 많을 때", e: ["빛", "온도"] } },
+  { _respondent: "s2", _respondentName: "다라", data: { a: "호흡", b: 2, c: "물이 충분할 때", e: ["빛"] } },
+  { _respondent: "s3", _respondentName: "마바", data: { a: "광합성", b: 3 } },
+];
+
+describe("digestResponses", () => {
+  test("보기별 인원, 숫자 평균, 정답률, 서술 답 원문을 코드가 센다", () => {
+    const out = digestResponses({ form, rows });
+    const text = out.lines.join("\n");
+    expect(out.respondents).toBe(3);
+    expect(out.people).toBe(3);
+    expect(text).toContain("퀴즈 점수: 평균 0.7/1점 · 만점 2명 · 가장 많이 틀린 문항 1번(맞힌 사람 2/3)");
+    expect(text).toContain("광합성 2명(67%) / 호흡 1명(33%) / 소화 0명(0%) · 정답 「광합성」 맞힌 사람 2/3");
+    expect(text).toContain("평균 3 · 가장 낮음 2 · 가장 높음 4");
+    expect(text).toContain("답 2/3");
+    expect(text).toContain("- 가나: 빛이 세고 이산화 탄소가 많을 때");
+    expect(text).toContain("빛 2명(100%) / 물 0명(0%) / 온도 1명(50%)");
+    expect(text).not.toContain("안내");
+  });
+
+  test("한 문항만 번호나 문항 글로 본다", () => {
+    const one = digestResponses({ form, rows, question: "조건" });
+    expect(one.questions).toBe(1);
+    expect(one.lines[0]).toMatch(/^3\. \[서술\]/);
+    expect(one.quiz).toBeUndefined();
+    expect(digestResponses({ form, rows, question: 9 }).error).toBeTruthy();
+  });
+
+  test("여러 번 응답이면 명 대신 개로 센다", () => {
+    const again = [...rows, { _respondent: "s1", _respondentName: "가나", data: { a: "소화" } }];
+    const text = digestResponses({ form, rows: again }).lines.join("\n");
+    expect(text).toContain("광합성 2개(50%)");
+  });
+
+  test("서술 답이 많으면 잘라 내고 남은 수를 알린다", () => {
+    const many = Array.from({ length: 20 }, (_, index) => ({ _respondent: `s${index}`, _respondentName: `학생${index}`, data: { c: `답 ${index}` } }));
+    const text = digestResponses({ form, rows: many }).lines.join("\n");
+    expect(text).toContain("나머지 8개는 생략");
+    const one = digestResponses({ form, rows: many, question: 3 }).lines.join("\n");
+    expect(one).not.toContain("생략");
+  });
+});
+
+describe("read_form_responses", () => {
+  const ctx = (extra = {}) => ({
+    academyId: "academy",
+    user: { _id: "teacher", academyId: "academy", auth: "member" },
+    registration: { role: "teacher" },
+    academy: { aiEnabled: true },
+    school: { _id: "school" },
+    seasonId: "season",
+    ...extra,
+  });
+  const pairs = { visible: [{ form, board: { _id: "b1", name: "2학년 과학" } }], hiddenClass: [] };
+
+  test("활동 이름으로 찾아 화면 응답 API의 행을 센다", async () => {
+    const calls = [];
+    const out = await readFormResponses.handler(
+      ctx({
+        deps: {
+          readableFormPairs: async (args) => (calls.push(args), pairs),
+          findSheetRows: async (req, res) => res.status(200).send({ rows }),
+        },
+      }),
+      { activity: "광합성" }
+    );
+    expect(calls[0].includeDrafts).toBe(true);
+    expect(out.summary).toContain("「2학년 과학」 보드의 「광합성 퀴즈」 제출 응답 3명입니다.");
+    expect(out.summary).toContain("광합성 2명(67%)");
+    expect(out.respondents).toBe(3);
+  });
+
+  test("이름이 없으면 지금 화면의 활동을 쓰고, 화면에도 없으면 이름을 달라고 한다", async () => {
+    const deps = { readableFormPairs: async () => pairs, findSheetRows: async (req, res) => res.status(200).send({ rows: [] }) };
+    const onPage = await readFormResponses.handler(ctx({ deps, pageContext: { formId: "f1" } }), {});
+    expect(onPage.summary).toContain("아직 제출된 응답이 없습니다");
+    const none = await readFormResponses.handler(ctx({ deps }), {});
+    expect(none.error).toContain("activity에 활동 이름");
+  });
+
+  test("다른 선생님 수업의 활동은 볼 수 없다고 말한다", async () => {
+    const deps = {
+      readableFormPairs: async () => ({ visible: [], hiddenClass: pairs.visible }),
+      findSheetRows: async () => {
+        throw new Error("불리면 안 됨");
+      },
+    };
+    const out = await readFormResponses.handler(ctx({ deps }), { activity: "광합성 퀴즈" });
+    expect(out.error).toContain("다른 선생님 수업");
+  });
+
+  test("이벤트 실행과 보드 일이 아닌 턴에는 내놓지 않는다", () => {
+    expect(readFormResponses.include({})).toBe(true);
+    expect(readFormResponses.include({ boardWork: false })).toBe(false);
+    expect(readFormResponses.include({ includeTriggerTool: true })).toBe(false);
+  });
+});

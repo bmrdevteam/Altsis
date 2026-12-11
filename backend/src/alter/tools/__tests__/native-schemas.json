@@ -330,6 +330,32 @@
     },
     "additionalProperties": false
   },
+  "read_form_responses": {
+    "type": "object",
+    "properties": {
+      "activity": {
+        "description": "활동(양식) 이름. 비우면 지금 화면의 활동",
+        "type": "string",
+        "maxLength": 120
+      },
+      "question": {
+        "description": "한 문항만 자세히 볼 때 번호 또는 문항 글",
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
   "get_calendar": {
     "type": "object",
     "properties": {
