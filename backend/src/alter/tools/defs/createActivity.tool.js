@@ -11,7 +11,7 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { callController } from "../lib/controllerCall.js";
-import { boardChoiceNote, boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
+import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { activityBody, activityCardSummary, activitySpecShape, specIssue } from "../lib/activitySpec.js";
 
 const input = z
@@ -25,7 +25,13 @@ const input = z
 export const editPath = (boardId, formId) =>
   `/boards/${encodeURIComponent(String(boardId))}?form=${encodeURIComponent(String(formId))}&mode=edit#활동`;
 
-const loadBoards = (ctx) => (ctx.deps?.loadManageableBoards || loadManageableBoards)(ctx);
+const loadTargets = (ctx) => (ctx.deps?.loadActivityTargets || loadActivityTargets)(ctx);
+
+/** 보드가 아직 없는 수업이면 카드 앞에 붙이는 말. 수강생이 응답자로 들어가는 것을 누르기 전에 알린다. */
+const courseBoardNote = (target) =>
+  target?.course
+    ? `「${boardLabel(target)}」 수업 보드가 아직 없어 먼저 만듭니다(수업 담당 교사는 관리자, 수강생 ${Number(target.students) || 0}명은 응답자). `
+    : "";
 
 const createActivity = defineTool({
   name: "create_activity",
@@ -54,9 +60,9 @@ const createActivity = defineTool({
   async propose(ctx, data) {
     const issue = specIssue(data);
     if (issue) return { error: "INVALID_INPUT", summary: issue, redo: true };
-    const boards = await loadBoards(ctx);
+    const boards = await loadTargets(ctx);
     const picked = pickBoard(boards, data.board, ctx.pageContext?.boardId);
-    if (picked.error) return { error: "FORBIDDEN", summary: picked.error };
+    if (picked.error) return { error: "NO_BOARD", summary: picked.error };
     if (!picked.board) {
       return {
         error: "NEEDS_BOARD",
@@ -64,19 +70,34 @@ const createActivity = defineTool({
       };
     }
     const body = activityBody(data);
-    const summary = activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body });
+    const summary =
+      courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body });
     // 누를 때는 이름이 아니라 고른 보드로 다시 찾는다(그사이 이름이 바뀌거나 같은 이름이 생겨도 같은 보드).
     return { summary, input: { ...data, board: String(picked.board._id) } };
   },
   async commit(ctx, data) {
-    const boards = await loadBoards(ctx);
+    const boards = await loadTargets(ctx);
     const picked = pickBoard(boards, data.board);
     if (!picked.board) {
       throw new AlterError("FORBIDDEN", 403, "이 보드에 활동을 만들 권한이 없어졌거나 보드를 찾지 못했습니다.");
     }
     const issue = specIssue(data);
     if (issue) throw new AlterError("INVALID_INPUT", 400, issue);
-    const body = { ...activityBody(data), board: String(picked.board._id) };
+    let boardId = String(picked.board._id);
+    if (picked.board.course) {
+      // 수업 화면의 「보드 만들기」와 같은 API. 이미 있으면 그 보드를 돌려준다.
+      const makeBoard =
+        ctx.deps?.createCourseBoard || (await import("../../../controllers/syllabuses.js")).createAltBoard;
+      const made = await callController(makeBoard, {
+        user: ctx.user,
+        params: { _id: picked.board.course },
+        label: "수업 보드 만들기",
+        forbidden: "이 수업의 보드를 만들 권한이 없습니다. 수업 담당 교사만 만들 수 있습니다.",
+      });
+      boardId = String(made?.board?._id || "");
+      if (!boardId) throw new AlterError("BOARD_NOT_CREATED", 500, "수업 보드를 만들지 못했습니다. 다시 요청해 주세요.");
+    }
+    const body = { ...activityBody(data), board: boardId };
     if (ctx.seasonId) body.season = String(ctx.seasonId);
     // 활동 컨트롤러는 알림·웹소켓까지 불러와 무겁다. 저장할 때만 불러온다(settingsCatalog와 같다).
     const create = ctx.deps?.createForm || (await import("../../../controllers/altForms.js")).create;
@@ -89,8 +110,8 @@ const createActivity = defineTool({
     const formId = String(saved?.form?._id || "");
     const asked = body.fields.filter((field) => field.type !== "content").length;
     return {
-      summary: `「${boardLabel(picked.board)}」 보드에 「${body.title}」을 비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`,
-      ...(formId ? { links: [{ kind: "page", title: `「${body.title.slice(0, 30)}」 열기`, path: editPath(picked.board._id, formId) }] } : {}),
+      summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}「${body.title}」을 비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`,
+      ...(formId ? { links: [{ kind: "page", title: `「${body.title.slice(0, 30)}」 열기`, path: editPath(boardId, formId) }] } : {}),
       refresh: "boards",
     };
   },
