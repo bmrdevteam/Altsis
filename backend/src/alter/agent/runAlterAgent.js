@@ -28,6 +28,7 @@ import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
 import { requestLanguage, withSender } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
+import { keepAnswerFacts } from "../core/answerFacts.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
 
@@ -341,14 +342,25 @@ export const runAlterAgent = async ({
     .filter((step) => step?.status === "done" && step.name && step.name !== "_parse")
     .map((step) => String(step.name));
   const scheduleProposal = result.scheduleProposal || null;
+  // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
+  let text = result.text
+    ? userAsSubject(polishAnswer(result.text, { now, labels }), {
+        message: input.message,
+        student: ctx.skillGate?.actor?.student === true,
+      })
+    : "확인한 내용이 없습니다.";
+  // 도구가 확정한 합계·기준·건수를 답이 빠뜨렸으면 끝에 붙인다. 카드(초안·확인·질문)가 있는 턴과 영어 턴은 그대로 둔다.
+  if (
+    result.text &&
+    !result.draft &&
+    !result.ask &&
+    !result.confirmation &&
+    requestLanguage(input.message) !== "en"
+  ) {
+    text = keepAnswerFacts(text, result.answerFacts);
+  }
   return {
-    // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
-    text: result.text
-      ? userAsSubject(polishAnswer(result.text, { now, labels }), {
-          message: input.message,
-          student: ctx.skillGate?.actor?.student === true,
-        })
-      : "확인한 내용이 없습니다.",
+    text,
     links: result.links || [],
     images: result.images || [],
     proposals: scheduleProposal ? [scheduleProposal] : [],

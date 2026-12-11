@@ -101,6 +101,31 @@ const wantsViz = (message) => VIZ_INTENT.test(String(message || ""));
  * SQL의 ORDER BY에서 NULL이 앞에 와 "학년 미기재"가 표 맨 위에 서곤 했다(2026-12-11 5·6차 측정에서 실행마다 위·아래가 바뀜).
  * @param {{ columns?: string[], rows?: object[] }} result
  */
+// 인원·건수 열(합이 뜻이 있는 열)만 합계를 사실로 낸다. 점수·시간 합은 질문에 따라 뜻이 없을 수 있다.
+const COUNT_COLUMN = /(학생\s*수|인원(\s*수)?|명\s*수|건\s*수|횟수|count|cnt)$/i;
+const PEOPLE_COLUMN = /(학생|인원|명)/;
+
+/**
+ * 답이 꼭 전해야 할 검색 사실: 인원·건수 열의 합계와 기준 학기.
+ * 설명 모델과 에이전트 모델을 거치며 합계 행과 기준 문장이 실행마다 빠졌다(2026-12-11 7차 측정, 학년별 인원).
+ * 코드가 계산한 값만 내고, 답이 빠뜨렸을 때만 core/answerFacts가 붙인다.
+ */
+export const searchAnswerFacts = ({ aggregates = [], rowCount = 0, truncated = false, season = null, seasonScope = "" } = {}) => {
+  if (!rowCount || rowCount < 2 || truncated) return [];
+  const facts = [];
+  for (const stat of aggregates || []) {
+    const column = String(stat?.column || "");
+    if (!COUNT_COLUMN.test(column.trim()) || !Number.isFinite(stat?.sum) || stat.skipped > 0) continue;
+    if (!Number.isInteger(stat.sum)) continue;
+    facts.push(`합계 ${stat.sum}${PEOPLE_COLUMN.test(column) ? "명" : "건"}`);
+    break;
+  }
+  if (!facts.length) return facts;
+  const term = [season?.year, season?.term].map((v) => String(v || "").trim()).filter(Boolean).join(" ");
+  if (term && seasonScope !== "activated" && seasonScope !== "season") facts.push(`기준: ${term}`);
+  return facts;
+};
+
 export const blankGroupsLast = (result) => {
   const rows = Array.isArray(result?.rows) ? result.rows : [];
   const key = Array.isArray(result?.columns) ? result.columns[0] : undefined;
@@ -543,7 +568,14 @@ export const executeSearchSkill = async ({
     tokenUsage,
   });
 
-  return { text: summary, draft, tokenUsage };
+  const facts = searchAnswerFacts({
+    aggregates,
+    rowCount: storedRows.length,
+    truncated,
+    season,
+    seasonScope,
+  });
+  return { text: summary, draft, tokenUsage, ...(facts.length ? { facts } : {}) };
 };
 
 export { buildSqlPrompt, buildSummaryPrompt };

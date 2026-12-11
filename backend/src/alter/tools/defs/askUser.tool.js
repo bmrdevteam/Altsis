@@ -62,7 +62,7 @@ export default defineTool({
     const facts = decisionFactsLine(ctx.turnFacts?.decisionFacts, question);
     return {
       summary: "사용자에게 선택지 카드를 보였습니다. 답을 기다립니다.",
-      display: "선택지로 되묻기",
+      display: "선택지를 보여 드림",
       ask: {
         id: crypto.randomBytes(8).toString("hex"),
         question,
