@@ -22,7 +22,7 @@ import {
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 import { calendarLines } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
-import { inlineShortDraft } from "./inlineDraft.js";
+import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
 import { polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
@@ -272,6 +272,9 @@ export const runAlterAgent = async ({
   if (inline) {
     result.text = withSender({ text: inline, title: result.draft.title, request: input.message, schoolName, inline: true });
     result.draft = null;
+  } else if (!result.draft && !result.ask && !result.confirmation && isMessageBodyAnswer(result.text, input.message)) {
+    // 문서 도구 없이 답으로 바로 준 짧은 글도 같은 발신 손질을 받는다.
+    result.text = withSender({ text: result.text, request: input.message, schoolName, inline: true });
   }
   let draftReview = null;
   if (result.draft && resolvedMode === "chat" && reviewGenerate && input.reviewDrafts !== false) {
