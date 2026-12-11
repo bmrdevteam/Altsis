@@ -7,7 +7,14 @@
  */
 
 import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
-import { anchorRelativeDates, groundWeekdays, recordDates, weekendDates, yearOnOtherYearDates } from "../core/koDates.js";
+import {
+  anchorRelativeDates,
+  fixRelativeDateMismatch,
+  groundWeekdays,
+  recordDates,
+  weekendDates,
+  yearOnOtherYearDates,
+} from "../core/koDates.js";
 import { anchorEnglishRelativeDates } from "../core/enDates.js";
 import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
@@ -50,8 +57,9 @@ export const plainWords = (text, labels = new Map()) => {
 
 // 요일을 먼저 맞추고 붙인 뒤 상대 날짜를 푼다(풀어 붙인 날짜는 요일이 맞으므로 다시 건드리지 않는다).
 // relative=false면 적힌 날짜의 요일만 맞추고 상대 날짜 말은 그대로 둔다.
+// 상대 날짜 말에 붙여 쓴 다른 날짜("다음 주 월요일인 12월 21일")를 먼저 맞춘다. 모델이 셈을 틀린 자리다.
 const groundDates = (text, now, dayWords, relative = true) => {
-  const grounded = groundWeekdays(text, { now, insertMissing: true }).text;
+  const grounded = groundWeekdays(fixRelativeDateMismatch(text, now).text, { now, insertMissing: true }).text;
   if (!relative) return grounded;
   const ko = anchorRelativeDates(grounded, { now, dayWords }).text;
   // 영어 상대 날짜는 나중에 읽히는 문서에서만 붙인다(대화 답은 지금 읽는다).
