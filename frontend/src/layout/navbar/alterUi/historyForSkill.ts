@@ -38,13 +38,16 @@ export const buildHistoryForSkill = (
   const failedUserIds = new Set(
     msgs.map((m) => m.failure?.userMsgId).filter((id): id is string => !!id)
   );
-  const rows = msgs
-    .filter(
-      (m) =>
-        (m.role === "user" || m.role === "assistant") &&
-        !m.failure &&
-        !(m.id && failedUserIds.has(m.id))
-    )
+  const kept = msgs.filter(
+    (m) =>
+      (m.role === "user" || m.role === "assistant") &&
+      !m.failure &&
+      !(m.id && failedUserIds.has(m.id))
+  );
+  // 가장 최근 초안만 본문 전체를 넘긴다. "전개 3은 10분으로" 같은 고치기 요청은 앞 문서 전체를 바탕으로
+  // 요청한 곳만 바꿔야 하는데, 2,500자에서 잘리면 뒷부분(평가·예시)을 모른 채 새로 썼다(2026-12-12 실측).
+  const lastDraft = [...kept].reverse().find((m) => m.role === "assistant" && draftBodyForHistory(m.draft));
+  const rows = kept
     .map((m) => {
       let content =
         m.content ||
@@ -67,7 +70,7 @@ export const buildHistoryForSkill = (
       // 짧은 요약 한 줄만 보고 엉뚱한 결과를 내지 않게 한다.
       if (m.role === "assistant" && skill !== "chat") {
         const body = draftBodyForHistory(m.draft);
-        if (body) content = `${content}\n\n${clip(body, 2500)}`.trim();
+        if (body) content = `${content}\n\n${clip(body, m === lastDraft ? 12000 : 1500)}`.trim();
       }
       return { role: m.role, content, skill: msgSkill };
     });

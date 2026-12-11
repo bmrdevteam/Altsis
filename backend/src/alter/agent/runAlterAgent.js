@@ -30,6 +30,7 @@ import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap,
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
 import { docNote, requestLanguage, withSender } from "../core/docContracts.js";
+import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
 import { notePastedInstruction, pastedInstructionNote } from "../core/pastedInstructions.js";
@@ -70,6 +71,14 @@ export const lastAssistantText = (history) => {
 export const hasPriorDraft = (history) =>
   Array.isArray(history) &&
   history.some((row) => row?.role === "assistant" && PRIOR_DRAFT_RE.test(String(row?.content || "")));
+/**
+ * 앞 문서를 고쳐 달라는 턴의 앞 사실. 저가 모델은 "전개 3은 10분으로"에 문서 전체를 새로 쓰며 다른 단계 시간과
+ * 지난 기록 예시를 바꿨다(2026-12-12). 고치기는 앞 문서에서 요청한 곳만 바꾸는 일임을 턴 앞에 둔다.
+ */
+export const editNote = (message, prior) =>
+  prior && isDocEdit(message, prior)
+    ? `이번 말은 앞서 만든 문서「${prior.title}」를 고쳐 달라는 요청입니다. 대화 기록에 있는 그 본문을 바탕으로 요청한 곳만 바꾸고, 나머지 문단·표·예시·평가는 글자 그대로 두어 write_document에 같은 제목과 전체 본문을 넘기세요. 시간을 옮기라고 하면 말한 단계만 바꾸고 다른 단계 시간은 그대로 둡니다. 답에는 실제로 바꾼 곳만 한두 문장으로 씁니다.`
+    : "";
 /** 도구 단계 한도. 숫자가 아니면 기본값, 어떤 호출도 스킬 상한(MAX_SKILL_TOOL_STEPS)을 넘지 않는다. */
 const stepLimit = (value) => {
   const n = Number(value);
@@ -239,6 +248,7 @@ export const runAlterAgent = async ({
   if (sender.step && typeof onEvent === "function") onEvent("step", { message: sender.step });
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
   const turnFacts = { studentData: false };
+  const priorDoc = priorDocFromHistory(input.history);
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
@@ -253,6 +263,8 @@ export const runAlterAgent = async ({
       userMessage: String(input.message || ""),
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
       priorDraft: hasPriorDraft(input.history),
+      // 가장 최근에 만든 문서(제목·본문). 고치기 요청에서 문서 도구가 바뀐 곳을 견준다.
+      priorDoc,
       // 바로 앞 Alter 답. "그 학생들"처럼 앞 답을 가리키는 쓰기 요청의 대상을 확인할 때 쓴다.
       priorAnswer: lastAssistantText(input.history),
     },
@@ -264,6 +276,7 @@ export const runAlterAgent = async ({
       boundaryNote(input.message),
       adviceNote(input.message),
       docNote(input.message),
+      editNote(input.message, priorDoc),
       relativeDatesNote(input.message, input.now instanceof Date ? input.now : new Date()),
       dateEventsNote,
       senderNote,
@@ -328,6 +341,8 @@ export const runAlterAgent = async ({
         classRecords: turnFacts.classRecords,
         // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
         evidence: result.evidence || [],
+        // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
+        edit: turnFacts.docEdit || null,
       },
     });
     result.draft = reviewed.draft;
