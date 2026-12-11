@@ -89,7 +89,38 @@ export const thinComposedMessage = (userMessage, message) => {
 };
 
 export const THIN_MESSAGE =
-  "보낼 글이 한 문장뿐이라 받는 사람이 어느 수업 일인지, 언제까지인지 알기 어렵습니다. 이번 대화에서 본 수업 이름과 기한(조회한 자료에 있을 때만)을 넣어 2~3문장으로 다시 써서 send_direct_message를 다시 부르세요. 기한을 모르면 지어내지 말고, 성적·점수는 넣지 마세요.";
+  "보낼 글이 한 문장뿐이라 받는 사람이 어느 수업 일인지, 언제까지인지 알기 어렵습니다. 이번 대화에서 본 수업 이름과 기한(조회한 자료에 있을 때만)을 넣어 2~3문장으로 다시 써서 send_direct_message를 다시 부르세요. 기한을 모르면 지어내지도, 모른다고 쓰지도 말고 글에서 빼세요. 성적·점수는 넣지 마세요.";
+
+/**
+ * 받는 사람이 읽을 글에 Alter의 속말(자료에 없어서 안 적었다는 말)이 들어갔는가.
+ * 「제출 기한은 정보가 없어 안내하지 않습니다.」가 학생에게 갈 글에 들어갔다(2026-12-12 하루 평가 3번).
+ * 사용자가 그대로 적은 글이면 건드리지 않는다.
+ */
+const AUTHOR_NOTE_RE =
+  /(정보가\s*없|자료에\s*(없|나오지)|확인되지\s*않아|알\s*수\s*없어|안내하지\s*않습니다|적지\s*않았|넣지\s*않았|지어내지)/;
+export const authorNoteInMessage = (userMessage, message) => {
+  const body = String(message || "").trim();
+  if (!body || !AUTHOR_NOTE_RE.test(body)) return false;
+  const typed = String(userMessage || "").replace(/\s+/g, " ");
+  return !typed.includes(body.replace(/\s+/g, " "));
+};
+
+export const AUTHOR_NOTE_MESSAGE =
+  "보낼 글에 받는 사람에게 할 말이 아닌 설명(자료에 없어서 안 적었다는 말)이 들어 있습니다. 그 문장을 빼고 받는 사람에게 할 말만 남겨 send_direct_message를 다시 부르세요. 빠진 것(예: 기한)은 답에서 선생님께 물으세요.";
+
+/**
+ * 무엇을 하라고 하는 글인데 언제까지인지가 없는가. 이때는 카드를 만들되, 답에서 기한을 넣을지 묻게 한다.
+ * 기한을 지어내지 않으면서 선생님이 빠진 것을 알아채게 한다.
+ */
+const ASK_DO_RE = /(제출|내\s*(주|줘|라|세요|기\s*바)|가져|준비|작성|완성|올려)/;
+const WHEN_RE = /(\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*[./]\s*\d{1,2}|오늘|내일|모레|이번\s*주|다음\s*주|[월화수목금토일]요일|까지)/;
+export const missingDeadline = (message) => {
+  const body = String(message || "");
+  return ASK_DO_RE.test(body) && !WHEN_RE.test(body);
+};
+
+export const NO_DEADLINE_FOLLOW_UP =
+  "보낼 글에 언제까지인지가 없습니다. 답 끝에 선생님께 기한을 넣을지 한 줄로 물으세요(날짜를 알려 주시면 글을 고쳐 카드를 다시 만듭니다). 기한을 지어내지는 마세요.";
 
 const isSelf = (user, to) => {
   const who = String(to || "").trim();
@@ -144,6 +175,10 @@ const sendDirectMessage = defineTool({
       ctx.turnFacts.dmBodyRetried = true;
       return { error: "THIN_MESSAGE", summary: THIN_MESSAGE, redo: true, display: "메시지 글 다듬는 중" };
     }
+    if (ctx.turnFacts && !ctx.turnFacts.dmNoteRetried && authorNoteInMessage(userMessage, data.message)) {
+      ctx.turnFacts.dmNoteRetried = true;
+      return { error: "AUTHOR_NOTE", summary: AUTHOR_NOTE_MESSAGE, redo: true, display: "메시지 글 다듬는 중" };
+    }
     const matches = [];
     for (const name of names) {
       const found = await findRecipient({
@@ -183,7 +218,8 @@ const sendDirectMessage = defineTool({
     if (summary.length > CARD_SUMMARY_LIMIT) {
       return { error: "INVALID_INPUT", summary: "받는 사람이나 메시지가 길어 확인 카드에 다 보이지 않습니다. 나눠서 보내거나 더 짧게 줄여 주세요." };
     }
-    return { summary, pin: unique.map((row) => String(row.user)).join(",") };
+    const followUp = missingDeadline(data.message) ? NO_DEADLINE_FOLLOW_UP : "";
+    return { summary, pin: unique.map((row) => String(row.user)).join(","), ...(followUp ? { followUp } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {
     const ids = String(pin || "").split(",").filter(Boolean);
