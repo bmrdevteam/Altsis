@@ -7,7 +7,7 @@
  */
 
 import { isReusableMaterial } from "../core/docContracts.js";
-import { anchorRelativeDates, groundWeekdays, weekendDates } from "../core/koDates.js";
+import { anchorRelativeDates, groundWeekdays, weekendDates, yearOnOtherYearDates } from "../core/koDates.js";
 import { particle } from "../core/particle.js";
 
 const PAIRS = { 으로: "으로/로", 로: "으로/로", 을: "을/를", 를: "을/를", 이: "이/가", 가: "이/가", 은: "은/는", 는: "은/는", 과: "과/와", 와: "과/와" };
@@ -59,12 +59,15 @@ const DRAFT_FIELDS = { document: "content", activity: "description" };
 /**
  * 문서·활동 초안: 나중에 읽히므로 "내일·모레"에도 날짜를 붙인다.
  * 다만 활동과 수업 계획안·활동지·양식처럼 여러 번 쓰는 자료의 "오늘"은 쓰이는 날이라 그대로 둔다.
+ * 그 밖의 문서에서 올해가 아닌 날짜에는 해를 붙인다(core/koDates.yearOnOtherYearDates).
  */
 export const polishDraft = (draft, { now = new Date(), labels } = {}) => {
   const field = draft && DRAFT_FIELDS[draft.kind];
   if (!field || typeof draft[field] !== "string") return draft;
   const reusable = draft.kind === "activity" || isReusableMaterial({ title: draft.title });
-  const text = groundDates(plainWords(draft[field], labels), now, true, !reusable);
+  const grounded = groundDates(plainWords(draft[field], labels), now, true, !reusable);
+  // 한 번 쓰고 나중에 읽히는 문서는 해가 바뀌는 날짜에 해를 적는다(여러 번 쓰는 자료·활동은 그대로).
+  const text = reusable ? grounded : yearOnOtherYearDates(grounded, now).text;
   return text === draft[field] ? draft : { ...draft, [field]: text };
 };
 
@@ -92,4 +95,31 @@ export const weekendNote = ({ message = "", answer = "", draft = null, confirmat
   }
   if (!labels.length) return "";
   return `주말에 잡힌 날짜가 있어요: ${labels.slice(0, 4).join(", ")}. 의도한 날짜인지 확인해 주세요.`;
+};
+
+// 사용자가 자기를 가리킨 말: "내가 담임이거나", "나는 1학년", "내 수업".
+const USER_SELF = /(?:^|[^가-힣])(?:내가|나는|난|나도|내)\s+((?:[가-힣]+\s*){1,3})/g;
+// 답 속 Alter의 1인칭: "제가 …", "저는 …", "제 …"
+const ANSWER_SELF = /(^|[^가-힣*])(\*{0,2})(제가|저는|저도|제)(\*{0,2})\s+((?:[가-힣]+\s*){1,3})/g;
+
+/**
+ * 사용자가 "내가 담임이거나 가르치는 학생"이라고 물으면 답은 사용자를 주어로 해야 한다.
+ * 저가 모델은 이 "나"를 자기("제가 담임이거나…")로 옮기곤 한다(2026-12-11 4·6차 측정, 프롬프트 규칙으로는 흔들림).
+ * 사용자가 자기에 대해 쓴 말이 답의 "제가·저는·제" 바로 뒤에 다시 나오면 그 1인칭을 사용자로 바꾼다.
+ * "제가 정리했어요"처럼 Alter 자신이 한 일은 사용자 말과 겹치지 않아 그대로 둔다.
+ * @param {string} answer
+ * @param {{ message?: string, student?: boolean }} [input]
+ */
+export const userAsSubject = (answer, { message = "", student = false } = {}) => {
+  const stems = new Set();
+  for (const m of String(message || "").matchAll(USER_SELF)) {
+    for (const word of m[1].trim().split(/\s+/)) if (word.length >= 2) stems.add(word.slice(0, 2));
+  }
+  if (!stems.size) return String(answer || "");
+  const who = student ? "본인" : "선생님";
+  const to = { 제가: `${who}이`, 저는: `${who}은`, 저도: `${who}도`, 제: `${who}의` };
+  return String(answer || "").replace(ANSWER_SELF, (whole, lead, open, self, close, rest) => {
+    const words = rest.trim().split(/\s+/);
+    return words.some((word) => stems.has(word.slice(0, 2))) ? `${lead}${open}${to[self]}${close} ${rest}` : whole;
+  });
 };

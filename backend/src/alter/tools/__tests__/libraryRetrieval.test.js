@@ -52,3 +52,16 @@ describe("libraryRetrieval (2026-12-11 측정: 규정을 받고도 '찾을 수 �
     expect(hits[0].title).toBe("졸업 학점 규정");
   });
 });
+
+describe("학점 숫자 줄(2026-12-11 5·6차 측정: 검색어에 따라 필수 6·선택 17학점이 나왔다 빠짐)", () => {
+  const { creditRuleLines } = require("../lib/libraryRetrieval.js");
+  test("검색어와 상관없이 학점 숫자가 든 문장만 모은다", () => {
+    const content =
+      "제3장 교육과정\n졸업 요건: 필수 과목은 매 쿼터 6학점을 이수한다. 선택 과목은 쿼터당 최소 17학점을 이수해야 한다. 종합 프로젝트를 이수한다.\n수업 시간은 50분이다.";
+    expect(creditRuleLines(content)).toEqual([
+      "졸업 요건: 필수 과목은 매 쿼터 6학점을 이수한다.",
+      "선택 과목은 쿼터당 최소 17학점을 이수해야 한다.",
+    ]);
+    expect(creditRuleLines("학점 규정은 담임과 상의")).toBeUndefined();
+  });
+});
