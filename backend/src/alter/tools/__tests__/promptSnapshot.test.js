@@ -13,6 +13,8 @@ const NOW = new Date("2026-12-08T07:00:00Z");
 
 const cases = [
   { id: "native-default", protocol: "native", deps: {} },
+  // 보드·활동 이야기가 아닌 턴: 활동 만들기·고치기를 싣지 않는다.
+  { id: "native-not-board", protocol: "native", deps: { boardWork: false } },
   { id: "fence-default", protocol: "fence", deps: {} },
   { id: "native-no-schedule", protocol: "native", deps: { includeScheduleTool: false } },
   {

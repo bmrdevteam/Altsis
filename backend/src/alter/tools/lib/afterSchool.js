@@ -9,6 +9,7 @@
  */
 import { Season, Syllabus } from "../../../models/index.js";
 import { blockDay, blockPeriod } from "./timeBlock.js";
+import { particle } from "../../core/particle.js";
 
 const AFTER_SCHOOL = /방과\s*후|수업\s*(?:다\s*)?끝나고|수업\s*끝난\s*(?:뒤|후)/;
 
@@ -153,7 +154,7 @@ export const afterSchoolRedo = async (ctx = {}, { date = "", startTime = "" } = 
     return {
       startTime,
       card: ` 시작 시각은 학교 시간표의 ${shape.regularLabel}(${shape.regularEnd} 끝) 다음입니다.`,
-      summary: `‘방과 후’는 학교 시간표 양식의 마지막 정규 교시 ${shape.regularLabel}가 ${shape.regularEnd}에 끝나므로 시작 시각을 ${startTime}에 맞췄습니다. 답에서 이 시각을 말하고, 다르면 시각을 알려 달라고 하세요.`,
+      summary: `‘방과 후’는 학교 시간표 양식의 마지막 정규 교시 ${shape.regularLabel}${particle(shape.regularLabel, "이/가")} ${shape.regularEnd}에 끝나므로 시작 시각을 ${startTime}에 맞췄습니다. 답에서 이 시각을 말하고, 다르면 시각을 알려 달라고 하세요.`,
     };
   }
   let last = null;

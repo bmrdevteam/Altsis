@@ -5,6 +5,8 @@
 
 import { redeemConfirmation, spentConfirmation } from "../core/confirmation.js";
 import { toPublicAlterError } from "../core/errors.js";
+import { particle } from "../core/particle.js";
+
 import { planDispatch } from "../policy/dispatchPlan.js";
 import { redeemWrite } from "../tools/writeConfirm.js";
 import { getCapability } from "./catalog.js";
@@ -250,7 +252,7 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
     if (status < 400 || status >= 500) throw err;
     const { message } = toPublicAlterError(err);
     return {
-      text: `${capability.title || "초안"}을 만들지 못했습니다. ${message}`,
+      text: `${capability.title || "초안"}${particle(capability.title || "초안", "을/를")} 만들지 못했습니다. ${message}`,
       draft: null,
       confirmation: null,
       executed: false,
