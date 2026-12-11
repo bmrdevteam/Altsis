@@ -47,6 +47,27 @@ export const leftLine = (courses = []) => {
   return `남은 입력: ${parts.join(", ")}. 수업별 수는 teacherLeft·studentLeft를 그대로 쓰세요(더하지 마세요). `;
 };
 
+/** 남은 입력 합계를 숫자로. leftLine과 같은 셈이며 답이 꼭 전해야 할 사실과 단계 문구에 쓴다. */
+const leftTotals = (courses = []) =>
+  courses.reduce(
+    (sum, course) => {
+      const left = courseLeft(course);
+      return { teacher: sum.teacher + left.teacher, student: sum.student + left.student };
+    },
+    { teacher: 0, student: 0 }
+  );
+
+/**
+ * 답이 꼭 전해야 할 남은 입력 합계. 6차에는 첫 문장에 있던 합계가 7차에는 표 아래로 밀리거나
+ * 수업별 빈 항목 열과 함께 빠졌다(2026-12-11). 빠지면 core/answerFacts가 답 끝에 붙인다.
+ */
+export const leftFacts = (courses = []) => {
+  const { teacher, student } = leftTotals(courses);
+  if (!teacher && !student) return [];
+  const parts = [teacher ? `교사 입력 ${teacher}개` : "", student ? `학생 입력 ${student}개` : ""].filter(Boolean);
+  return [`남은 입력: ${parts.join(", ")}`];
+};
+
 export default defineTool({
   name: "get_course_evaluations",
   label: "평가 현황",
@@ -104,8 +125,12 @@ export default defineTool({
             ? `멘토 수업 ${found.totalCourses}개 중 ${found.courses.length}개`
             : `멘토 수업 ${found.courses.length}개${found.partial ? "(이상)" : ""}`;
         const ignored = rawArgs.student || rawArgs.includeText ? " 학생 이름과 평가 글은 수업을 하나로 정해야 봅니다." : "";
+        const facts = leftFacts(found.courses);
         return {
           summary: `${shown}. ${leftLine(found.courses)}수업을 하나 고르면 학생별로 봅니다.${ignored}`,
+          // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
+          display: [`내 수업 ${found.courses.length}개`, facts[0] || "남은 입력 없음"].join(" · "),
+          ...(facts.length ? { answerFacts: facts } : {}),
           ...cut,
           courses: withCourseTotals(found.courses),
         };
