@@ -73,6 +73,24 @@ export const askedToSend = (userMessage, to, { priorAnswer = "" } = {}) => {
   return asked && REFERENT_RE.test(text) && !!prior && prior.toLowerCase().includes(who.toLowerCase());
 };
 
+/**
+ * Alter가 지어 쓴 글이 한 줄뿐인가. 사용자가 글을 직접 적었으면(그대로 들어 있으면) 건드리지 않는다.
+ * "그 학생들한테 보고서 내라고 보내 줘"에 「생태계 관찰 보고서를 제출해 주세요.」 한 줄만 나가
+ * 어느 수업 일인지, 언제까지인지 받는 쪽이 몰랐다(2026-12-11 하루 평가 2차 3번).
+ */
+const THIN_CHARS = 45;
+export const thinComposedMessage = (userMessage, message) => {
+  const body = String(message || "").trim();
+  if (!body) return false;
+  const typed = String(userMessage || "").replace(/\s+/g, " ");
+  if (typed.includes(body.replace(/\s+/g, " "))) return false;
+  const sentences = body.split(/(?<=[.!?。요다])\s+/).filter((part) => part.trim()).length;
+  return body.length < THIN_CHARS && sentences <= 1;
+};
+
+export const THIN_MESSAGE =
+  "보낼 글이 한 문장뿐이라 받는 사람이 어느 수업 일인지, 언제까지인지 알기 어렵습니다. 이번 대화에서 본 수업 이름과 기한(조회한 자료에 있을 때만)을 넣어 2~3문장으로 다시 써서 send_direct_message를 다시 부르세요. 기한을 모르면 지어내지 말고, 성적·점수는 넣지 마세요.";
+
 const isSelf = (user, to) => {
   const who = String(to || "").trim();
   return !!who && (who === user?.userId || who === user?.userName);
@@ -120,6 +138,11 @@ const sendDirectMessage = defineTool({
         error: "NOT_ASKED",
         summary: `사용자가 이번 메시지에서 ${notAsked.join(", ")}에게 메시지를 보내 달라고 하지 않아 카드를 만들지 않았습니다.`,
       };
+    }
+    // 지어 쓴 한 줄 글은 한 턴에 한 번 돌려보낸다. 두 번째는 그대로 카드로 보여 사용자가 고른다.
+    if (ctx.turnFacts && !ctx.turnFacts.dmBodyRetried && thinComposedMessage(userMessage, data.message)) {
+      ctx.turnFacts.dmBodyRetried = true;
+      return { error: "THIN_MESSAGE", summary: THIN_MESSAGE, redo: true, display: "메시지 글 다듬는 중" };
     }
     const matches = [];
     for (const name of names) {
