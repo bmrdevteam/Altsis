@@ -434,6 +434,7 @@ const AltFormBuilder = ({
     label: board?.name ? `${board.name} · 활동` : "활동 작성",
     boardId: board?._id,
     boardName: board?.name,
+    formId,
     getActivity: () => ({
       title,
       description,

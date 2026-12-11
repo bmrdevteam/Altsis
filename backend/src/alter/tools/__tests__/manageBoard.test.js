@@ -1,5 +1,6 @@
 import manageBoard from "../defs/manageBoard.tool.js";
 import { createAgentTools } from "../registry.js";
+import { isBoardWork } from "../../skills/intent.js";
 
 const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
 const boardRow = (extra = {}) => ({
@@ -117,6 +118,19 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     await expect(manageBoard.commit(ctx({ deps: { boardControllers } }), { action: "edit", board: "b".repeat(24), name: "새 이름" }, { pin: "b:1" })).rejects.toThrow(
       /카드를 만든 뒤 보드가 바뀌었습니다/
     );
+  });
+
+  test("보드 이름이 없으면 지금 연 보드를 고른다(보드 화면이 보드 id를 알림)", async () => {
+    const other = boardRow({ _id: "c".repeat(24), name: "2학년 과학 기말고사 대비", members: { users: [] } });
+    const both = { loadManagedBoards: async () => [boardRow(), other] };
+    const asked = await manageBoard.propose(ctx({ deps: both }), { action: "addMembers", people: ["이바다"] });
+    expect(asked.summary).toMatch(/어느 보드인지/);
+    const open = await manageBoard.propose(ctx({ deps: both, pageContext: { pageType: "board", boardId: "c".repeat(24) } }), {
+      action: "addMembers",
+      people: ["이바다"],
+    });
+    expect(open.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드에 1명을/);
+    expect(isBoardWork({ message: "학생들 다 넣어 줘", pageContext: { pageType: "board" } })).toBe(true);
   });
 
   test("보드·활동 이야기가 아닌 턴에는 싣지 않는다", () => {

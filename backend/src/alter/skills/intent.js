@@ -135,7 +135,7 @@ export const dispatchSkillForMessage = (message, chip) => {
  */
 const BOARD_WORK_RE =
   /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|게시글|글\s*(올|써|작성)|투표|체크리스트|루브릭/;
-const BOARD_PAGES = new Set(["activity", "form-editor", "form-response", "sheet", "board-chat"]);
+const BOARD_PAGES = new Set(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
 
 export const isBoardWork = ({ message, history, pageContext } = {}) => {
   const page = pageContext && typeof pageContext === "object" ? pageContext : {};
