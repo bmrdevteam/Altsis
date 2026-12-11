@@ -107,6 +107,16 @@ const SHORT_NO_DAY = {
   skip: (m) => Number(m[2]) < Number(m[3]) && Number(m[3]) <= 10,
 };
 
+// 괄호 없이 쓴 요일도 요일이다: "12/7 월~12/13 일", "12/12, 토", "월요일 12/7". 이런 곳에 (월)을 또 붙이면
+// "12/7(월) 월~"처럼 요일이 두 번 나온다(2026-12-11 4차 측정). 날짜 앞뒤에 요일이 있으면 붙이지 않는다.
+// 뒤: 요일 글자 다음에 한글이 오면 다른 낱말이다("12/15 수업", "12월 9일 월말").
+const DAY_AFTER = /^\s*[,·]?\s*\(?\s*[일월화수목금토](?:요일|\)|(?![가-힣]))/;
+const DAY_BEFORE = /(?:[일월화수목금토]요일|\(\s*[일월화수목금토]\s*\))\s*,?\s*$/;
+
+/** 날짜(start~end) 바로 앞이나 뒤에 요일이 이미 쓰여 있는가. */
+export const weekdayBeside = (whole, start, end) =>
+  DAY_AFTER.test(whole.slice(end)) || DAY_BEFORE.test(whole.slice(Math.max(0, start - 12), start));
+
 /** 요일 없는 날짜에 요일을 붙인다. */
 export const addMissingWeekdays = (text, now = new Date()) => {
   let out = String(text || "");
@@ -115,8 +125,10 @@ export const addMissingWeekdays = (text, now = new Date()) => {
   for (const { re, parts, near = NEAR_DAYS, skip } of [...NO_DAY, SHORT_NO_DAY]) {
     out = out.replace(re, (...m) => {
       const offset = m[m.length - 2];
-      const before = out.slice(Math.max(0, offset - 4), offset);
+      const whole = m[m.length - 1];
+      const before = whole.slice(Math.max(0, offset - 4), offset);
       if (/매(년|월|해)\s*$/.test(before) || skip?.(m)) return m[0];
+      if (weekdayBeside(whole, offset, offset + m[0].length)) return m[0];
       const t = resolveDate(parts(m), today);
       if (t == null || Math.abs(t - today) > near * DAY_MS) return m[0];
       added += 1;
