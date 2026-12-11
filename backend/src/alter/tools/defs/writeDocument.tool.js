@@ -10,6 +10,7 @@ import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { isQuestionWithoutWriting } from "../../skills/intent.js";
+import { requestLanguage, writtenIn } from "../../core/docContracts.js";
 
 const TITLE_MAX = 120;
 
@@ -17,6 +18,10 @@ const TITLE_MAX = 120;
 const QUESTION_ONLY =
   "사용자는 이번 말에서 글을 쓰거나 고쳐 달라고 하지 않고 묻기만 했습니다. 문서를 다시 쓰지 말고 질문에 답하세요. 받기·옮기기는 이미 있는 카드의 버튼(PDF 받기, 마크다운 받기, 이동해 채우기)으로 합니다.";
 const CONTENT_MAX = 20000;
+// 요청한 언어와 다른 본문은 한 번 돌려보내 다시 쓰게 한다. 프롬프트가 한국어라 저가 모델은 영어 요청에도
+// 한국어로 쓰곤 했다(2026-12-11 측정: 영어 조기 하교 안내가 한국어 문서로 나옴).
+const WRONG_LANGUAGE =
+  "The user asked in English (or asked for English). Rewrite this document in English and call write_document again with the English title and content.";
 
 export default defineTool({
   name: "write_document",
@@ -44,6 +49,12 @@ export default defineTool({
     const content = String(rawArgs.content || "").trim().slice(0, CONTENT_MAX);
     if (!title || !content) {
       return { summary: "문서 이름과 본문이 필요합니다.", error: "문서 이름과 본문이 필요합니다." };
+    }
+    // 영어를 바란 요청에 한국어 본문만 돌려보낸다. 반대(한국어 요청의 영문 편지)는 막지 않는다.
+    const language = requestLanguage(ctx.userMessage ?? ctx.message ?? "");
+    if (language === "en" && !writtenIn(content, "en") && !ctx.turnFacts?.languageRetried) {
+      if (ctx.turnFacts) ctx.turnFacts.languageRetried = true;
+      return { summary: WRONG_LANGUAGE, error: WRONG_LANGUAGE, display: "영어로 다시 쓰는 중" };
     }
     return {
       summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.`,
