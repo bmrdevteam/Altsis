@@ -123,8 +123,29 @@ export const contractFor = ({ title = "", request = "" } = {}) => {
  */
 export const requestLanguage = (text) => {
   const value = String(text || "");
+  // 말로 정한 언어가 먼저다: "영어로 써 줘"는 한국어 요청이지만 결과물은 영어다.
+  if (/영어로|영문으로|in english|english version/i.test(value)) return "en";
+  if (/한국어로|한글로|국문으로|in korean|korean version/i.test(value)) return "ko";
   if (/[가-힣]/.test(value)) return "ko";
   return (value.match(/[A-Za-z]{2,}/g) || []).length >= 3 ? "en" : "ko";
+};
+
+/** 글자 가운데 한글 비율(라틴 글자와 견줘). 글자가 없으면 null. */
+export const hangulShare = (text) => {
+  const value = String(text || "");
+  const hangul = (value.match(/[가-힣]/g) || []).length;
+  const latin = (value.match(/[A-Za-z]/g) || []).length;
+  return hangul + latin ? hangul / (hangul + latin) : null;
+};
+
+/**
+ * 글이 정한 언어로 쓰였는가. 영어 글에 학교 이름 같은 한글이 섞일 수 있어 한글이 절반을 넘을 때만 한국어로 본다.
+ * 글자가 없으면 맞는 것으로 본다.
+ */
+export const writtenIn = (text, language) => {
+  const share = hangulShare(text);
+  if (share === null) return true;
+  return language === "en" ? share < 0.5 : share >= 0.5;
 };
 
 /**

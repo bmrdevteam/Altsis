@@ -4,7 +4,7 @@
  * 검토가 실패하거나 답의 모양이 이상하면 원래 초안을 그대로 쓴다(검토 때문에 답이 망가지지 않게).
  */
 
-import { docSpec, requestLanguage } from "../core/docContracts.js";
+import { docSpec, hangulShare, requestLanguage, writtenIn } from "../core/docContracts.js";
 import { particle } from "../core/particle.js";
 
 const MIN_REVIEW_CHARS = 80;
@@ -22,14 +22,6 @@ const REVIEW_SYSTEM = [
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"content":"고친 전체 본문"}.',
 ].join("\n");
-
-/** 글자 가운데 한글 비율(라틴 글자와 견줘). 글자가 없으면 null. */
-const hangulShare = (text) => {
-  const value = String(text || "");
-  const hangul = (value.match(/[가-힣]/g) || []).length;
-  const latin = (value.match(/[A-Za-z]/g) || []).length;
-  return hangul + latin ? hangul / (hangul + latin) : null;
-};
 
 /** 검토가 본문 언어를 바꿨는가. 검토는 고치는 일이지 번역하는 일이 아니다. */
 export const languageChanged = (before, after) => {
@@ -70,7 +62,7 @@ const jsonFrom = (raw) => {
  * 모델 답을 검토 결과로 읽는다. 고친 본문이 원래보다 지나치게 짧거나 길면 받아들이지 않는다.
  * @returns {{ fixes: number, notes: string[], content: string|null } | null}
  */
-export const parseReview = (raw, original) => {
+export const parseReview = (raw, original, language) => {
   const data = jsonFrom(raw);
   if (!data || typeof data !== "object") return null;
   const fixes = Number.isInteger(data.fixes) ? data.fixes : Number.parseInt(data.fixes, 10);
@@ -80,7 +72,8 @@ export const parseReview = (raw, original) => {
   const base = String(original || "").trim().length;
   if (!content || content.length < base * 0.6 || content.length > base * 3 + 600) return null;
   if (content === String(original || "").trim()) return { fixes: 0, notes: [], content: null };
-  if (languageChanged(original, content)) return null;
+  // 검토는 번역하지 않는다. 다만 초안이 요청한 언어와 다르게 쓰였으면 요청한 언어로 바로잡는 것은 받는다.
+  if (languageChanged(original, content) && !(language && writtenIn(content, language))) return null;
   const notes = (Array.isArray(data.notes) ? data.notes : [])
     .map((note) => String(note || "").replace(/\s+/g, " ").trim().slice(0, 80))
     .filter(Boolean)
@@ -138,7 +131,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     emit("step", { message: "검토를 건너뛰었어요" });
     return { draft, review: askOnly(spec) };
   }
-  const result = parseReview(raw, target.text);
+  const result = parseReview(raw, target.text, spec.language);
   if (!result) {
     emit("step", { message: "검토 · 그대로 두었어요" });
     return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };

@@ -1,4 +1,4 @@
-import { docSpec, isBriefRequest, requestLanguage } from "../docContracts.js";
+import { docSpec, isBriefRequest, requestLanguage, writtenIn } from "../docContracts.js";
 
 describe("문서 사양", () => {
   test("요청 언어", () => {
@@ -32,5 +32,19 @@ describe("문서 사양", () => {
     const plain = docSpec({ title: "조기 하교 안내문", request: "조기 하교 안내문 써 줘", content: "학부모님께 12월 11일 오후 1시 하교, 문의 교무실" });
     expect(plain.ask).toEqual([]);
     expect(plain.missing).toEqual([]);
+  });
+});
+
+describe("요청 언어와 본문 언어", () => {
+  test("말로 정한 언어가 먼저다", () => {
+    expect(requestLanguage("이 안내문 영어로 써 줘")).toBe("en");
+    expect(requestLanguage("Please write this in Korean")).toBe("ko");
+    expect(requestLanguage("Write a short notice about early dismissal")).toBe("en");
+  });
+
+  test("영어 글에 한글 학교 이름이 섞여도 영어로 본다", () => {
+    expect(writtenIn("Dear parents, 별무리학교 will dismiss students at 1 PM on Friday.", "en")).toBe(true);
+    expect(writtenIn("학부모님께 별무리 고등학교에서 안내드립니다.", "en")).toBe(false);
+    expect(writtenIn("", "en")).toBe(true);
   });
 });
