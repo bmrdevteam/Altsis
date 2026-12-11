@@ -405,6 +405,8 @@ export const runAgentLoop = async ({
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
+  // 도구가 확정한 사실(합계·기준·건수). 답이 빠뜨리면 runAlterAgent가 답 끝에 붙인다(core/answerFacts).
+  const answerFacts = [];
 
   const noteTurn = (names, wrapped, usage, audits, diagnostics) => {
     nestedUsage = addUsage(nestedUsage, usage);
@@ -430,6 +432,7 @@ export const runAgentLoop = async ({
       ...(draft ? { draft } : {}),
       ...(confirmation ? { confirmation } : {}),
       ...(askCard ? { ask: askCard } : {}),
+      ...(answerFacts.length ? { answerFacts } : {}),
     };
   };
 
@@ -461,6 +464,11 @@ export const runAgentLoop = async ({
       // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).
       const summary = stepText(data);
       if (Array.isArray(data?.links)) links.push(...data.links);
+      if (Array.isArray(data?.answerFacts)) {
+        for (const fact of data.answerFacts) {
+          if (typeof fact === "string" && fact.trim()) answerFacts.push(fact.trim().slice(0, 160));
+        }
+      }
       if (Array.isArray(data?.sourceUrls)) {
         for (const url of data.sourceUrls) {
           const clean = String(url || "").trim();
