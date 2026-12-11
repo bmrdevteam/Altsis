@@ -9,6 +9,8 @@
     "prod": "cross-env NODE_ENV=production node src/index.js",
     "local": "cross-env NODE_ENV=local nodemon src/index.js --ignore **/tests/*",
     "sync-guide-docs": "node scripts/syncGuideDocs.js",
+    "create-owner": "node scripts/createOwner.js",
+    "create-owner:local": "cross-env NODE_ENV=local node scripts/createOwner.js",
     "pretest": "node scripts/syncGuideDocs.js",
     "lint:deps": "depcruise --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json src",
     "test": "npm run lint:deps && jest -c ./jest.config.json --detectOpenHandles --forceExit",

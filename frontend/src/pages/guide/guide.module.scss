@@ -266,3 +266,40 @@
     }
   }
 }
+
+/*
+ * 안내 문서 표 (기본·새 디자인 공통)
+ * 공용 마크다운 뷰어는 좁은 칸에서 한글을 글자 단위로 끊는다(overflow-wrap: anywhere).
+ * 안내 문서는 단어 단위로 줄바꿈하고, 화면보다 넓은 표는 가로로 스크롤한다.
+ * `.doc`은 MarkdownViewer 루트에 붙어 공용 `.markdown table` 규칙보다 우선한다.
+ */
+.body .doc table {
+  th,
+  td {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  th {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 800px) {
+  .body,
+  :global(:root[data-style="modern"]) .body {
+    padding: 20px 16px 48px;
+  }
+
+  .body .doc table,
+  :global(:root[data-style="modern"]) .body .doc table {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  :global(:root[data-style="modern"]) .body .doc table td:first-child {
+    white-space: normal;
+  }
+}
