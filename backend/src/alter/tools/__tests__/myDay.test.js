@@ -72,7 +72,15 @@ describe("이음", () => {
       gapLines: gaps,
     });
     expect(links[0]).toBe("「2학기 기말고사」(12월 16일(수)~18일(금)) 전에 평가 빈칸이 남아 있음: 2학년 과학(16명): 세특 16명, 수행평가 3명");
-    expect(links[1]).toMatch(/^「학부모 상담」\(12월 14일\(월\) 16:20\)/);
+    expect(links[1]).toBe("「2학기 기말고사」 기간에 잡힌 내 수업 1회(12월 16일(수) 2학년 과학): 시험 시간표에 맞춰 그대로 하는지 확인 필요");
+    expect(links[2]).toMatch(/^「학부모 상담」\(12월 14일\(월\) 16:20\)/);
+  });
+
+  test("상담 학생에게 빈칸이 있으면 그 일이 먼저다", () => {
+    const meeting = { kind: "personal", title: "학부모 상담(홍길동03 학부모)", start: "2026-12-14 16:20", end: "2026-12-14 17:00" };
+    const links = dayLinks({ events: [science, exam, meeting], gapLines: gaps, meetingNote: "홍길동03 학생 평가 빈칸: 2학년 과학 수행평가" });
+    expect(links[0]).toBe("「학부모 상담(홍길동03 학부모)」(12월 14일(월) 16:20) 전에 홍길동03 학생 평가 빈칸: 2학년 과학 수행평가");
+    expect(links[1]).toMatch(/^「2학기 기말고사」.*전에 평가 빈칸/);
   });
 });
 
@@ -190,6 +198,7 @@ describe("상담 학생 평가 빈칸과 다음 수업일(2026-12-12 하루 평�
     expect(out.nextSchoolDay).toMatch(/^12월 14일\(월\): 09:00~09:45 2학년 과학\(수업\)/);
     expect(out.summary).toMatch(/nextSchoolDay/);
     expect(asked).toEqual(["홍길동03"]);
-    expect(out.links).toContain("「학부모 상담(홍길동03 학부모)」(12월 14일(월) 16:20) 전에 홍길동03 학생 평가 빈칸: 2학년 과학 수행평가");
+    expect(out.firstStep).toBe("「학부모 상담(홍길동03 학부모)」(12월 14일(월) 16:20) 전에 홍길동03 학생 평가 빈칸: 2학년 과학 수행평가");
+    expect(out.summary).toMatch(/firstStep을 먼저 하라고/);
   });
 });
