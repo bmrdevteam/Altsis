@@ -133,18 +133,32 @@ export const yearOnOtherYearDates = (text, now = new Date()) => {
  * 요일을 맞춘 뒤의 글에 쓴다(groundWeekdays). 해를 모르는 날짜는 지금과 가장 가까운 해로 본다.
  */
 // anchorRelativeDates가 붙인 "다음 주 수요일(12월 16일)"·"내일(12월 12일 토요일)". 기록에서는 상대 말을 날짜로 바꾼다.
-const ANCHORED_RELATIVE =
-  /(?:(?:이번|다음|다다음|지난)\s*주\s*[일월화수목금토]요일|오늘|내일|모레|글피|어제|그제)\s*\((\d{1,2})월\s*(\d{1,2})일(?:\s*[일월화수목금토]요일)?\)/g;
+// 모델이 직접 쓴 "오늘(2026년 12월 12일(토))"·"다음 주 수요일인 **12월 16일(수)**"도 같은 자리다: 기록에는 날짜만 남긴다
+// (2026-12-12 실측: 상대 말과 날짜가 겹쳐 "12월 16일(수)인 **2026년 12월 16일(수)**"로 날짜가 두 번 나옴).
+const RELATIVE_WORD = "(?:(?:이번|다음|다다음|지난)\\s*주\\s*[일월화수목금토]요일|오늘|내일|모레|글피|어제|그제)";
+const ANCHORED_RELATIVE = new RegExp(
+  `(?<![가-힣])${RELATIVE_WORD}\\s*\\((?:\\d{4}\\s*년\\s*)?(\\d{1,2})월\\s*(\\d{1,2})일(?:\\s*[일월화수목금토]요일|\\s*\\(\\s*[일월화수목금토]\\s*\\))?\\s*\\)`,
+  "g"
+);
+const RELATIVE_THEN_DATE = new RegExp(
+  `(?<![가-힣])${RELATIVE_WORD}\\s*(?:인|,)\\s*(?=(?:\\*\\*\\s*)?(?:\\d{4}\\s*년\\s*)?\\d{1,2}월\\s*\\d{1,2}일)`,
+  "g"
+);
 
 export const recordDates = (text, now = new Date()) => {
   const today = kstToday(now);
   let changed = 0;
-  let out = String(text || "").replace(ANCHORED_RELATIVE, (whole, month, day) => {
-    const t = resolveDate({ year: 0, month: Number(month), day: Number(day) }, today);
-    if (t == null) return whole;
-    changed += 1;
-    return `${month}월 ${day}일(${koWeekday(t)})`;
-  });
+  let out = String(text || "")
+    .replace(RELATIVE_THEN_DATE, () => {
+      changed += 1;
+      return "";
+    })
+    .replace(ANCHORED_RELATIVE, (whole, month, day) => {
+      const t = resolveDate({ year: 0, month: Number(month), day: Number(day) }, today);
+      if (t == null) return whole;
+      changed += 1;
+      return `${month}월 ${day}일(${koWeekday(t)})`;
+    });
   for (const { re, parts } of WITH_DAY) {
     out = out.replace(re, (...m) => {
       const whole = m[m.length - 1];
@@ -271,7 +285,8 @@ const koDay = (t) => `${new Date(t).getUTCMonth() + 1}월 ${new Date(t).getUTCDa
 const shortDay = (t) => `${new Date(t).getUTCMonth() + 1}/${new Date(t).getUTCDate()}(${koWeekday(t)})`;
 
 // 이미 날짜가 붙어 있으면 건너뛴다: "다음 주 금요일(12/18)", "내일 12월 12일", "내일(토)".
-const DATE_FOLLOWS = /^\s*(?:\(|\d{1,4}\s*[월/.\-년])/;
+// "다음 주 수요일인 **12월 16일(수)**"처럼 '인'·굵게 표시 뒤에 날짜를 적은 것도 붙은 것으로 본다(날짜가 두 번 나오지 않게).
+const DATE_FOLLOWS = /^\s*(?:(?:인|,)\s*)?(?:\*\*\s*)?(?:\(|\d{1,4}\s*[월/.\-년])/;
 
 /**
  * 읽는 날에 따라 뜻이 바뀌는 날짜 말 뒤에 실제 날짜를 붙인다. 같은 말은 처음 한 번만 붙인다.
