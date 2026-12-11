@@ -4985,7 +4985,7 @@ export const executeFormDraftSkill = async ({
 - ${formTypeLabel} 유형에 맞는 표·셀을 구성하세요.
 - 빈 뼈대·한 줄짜리 칸으로 끝내지 마세요. 실제 문서 분량으로 작성하세요.
 - 헤더 행은 backgroundColor·fontWeight로 라벨/입력 칸과 구분하세요.
-- 근거 없는 사실·개인정보·민감정보는 넣지 마세요.
+- 근거 없는 사실·개인정보·민감정보 값을 채워 넣지 마세요. 쓰는 사람이 자기 이름·학번을 적는 빈칸은 두세요(별칭·기호로 바꾸지 마세요).
 - 데이터 연결은 아래 카탈로그에 있는 location만 쓰세요.`;
 
   const outputFormat =

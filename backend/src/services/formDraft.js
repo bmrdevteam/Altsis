@@ -829,6 +829,13 @@ const hasCellType = (draft, type) => {
 // 정해진 주기로 되풀이해 쓰는 양식. 누가, 어느 때 쓴 것인지 적을 칸이 있어야 모아 볼 수 있다.
 const PERIODIC_FORM = /주간|매주|일일|매일|월간|매월|주차|weekly|daily/i;
 const WHO_FIELD = /이름|성명|작성자|학번|담당자/;
+// "작성자 확인용 별칭·기호"처럼 이름 대신 별칭을 적게 하면 누구 것인지 알아볼 수 없다. 개인정보 규칙을
+// 이름 칸에까지 적용한 결과였다(2026-12-11 4차 측정: 주간 학습 계획서). 별칭만 있으면 이름 칸이 없는 것이다.
+const ALIAS_ONLY = /별칭|기호|닉네임|가명|익명/;
+const hasWhoField = (text) =>
+  text
+    .split("\n")
+    .some((line) => WHO_FIELD.test(line) && !(ALIAS_ONLY.test(line) && !/이름|성명|학번/.test(line)));
 const WHEN_FIELD = /주차|기간|날짜|일자|작성일|\d+\s*월|월\s*일|week|date/i;
 
 /**
@@ -848,7 +855,7 @@ export const formDraftProblems = (draft) => {
     }));
   const text = formText(draft);
   if (PERIODIC_FORM.test(text)) {
-    if (!WHO_FIELD.test(text)) problems.push({ kind: "who", text: "되풀이해 쓰는 양식인데 누가 썼는지 적을 칸(이름·학번 등)이 없습니다." });
+    if (!hasWhoField(text)) problems.push({ kind: "who", text: "되풀이해 쓰는 양식인데 누가 썼는지 적을 칸(이름·학번 등)이 없습니다. 별칭·기호가 아니라 이름 칸을 두세요." });
     if (!WHEN_FIELD.test(text)) problems.push({ kind: "when", text: "되풀이해 쓰는 양식인데 어느 때 것인지 적을 칸(주차·기간·날짜)이 없습니다." });
   }
   if (/체크\s*(하|해)|표시\s*(하|해)|✓|☑/.test(text) && !hasCellType(draft, "checkbox")) {
