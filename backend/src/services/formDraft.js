@@ -940,17 +940,72 @@ export const unlabeledFormCells = (draft) => {
   return found;
 };
 
+/** 양식에 보이는 모든 글(칸 글·칸 이름·안내·문단). */
+const formText = (draft) => {
+  const parts = [String(draft?.title || "")];
+  const walk = (value, key) => {
+    if (typeof value === "string") {
+      if (["text", "name", "placeholder", "title", "timeRangeDisplayText"].includes(key)) parts.push(value);
+      return;
+    }
+    if (Array.isArray(value)) value.forEach((v) => walk(v, key));
+    else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) walk(v, k);
+  };
+  walk(draft?.blocks, "");
+  return parts.join("\n");
+};
+
+const hasCellType = (draft, type) => {
+  let found = false;
+  const walk = (value) => {
+    if (found || !value || typeof value !== "object") return;
+    if (Array.isArray(value)) return value.forEach(walk);
+    if (value.type === type && "data" in value) found = true;
+    else Object.values(value).forEach(walk);
+  };
+  walk(draft?.blocks);
+  return found;
+};
+
+// 정해진 주기로 되풀이해 쓰는 양식. 누가, 어느 때 쓴 것인지 적을 칸이 있어야 모아 볼 수 있다.
+const PERIODIC_FORM = /주간|매주|일일|매일|월간|매월|주차|weekly|daily/i;
+const WHO_FIELD = /이름|성명|작성자|학번|담당자/;
+const WHEN_FIELD = /주차|기간|날짜|일자|작성일|\d+\s*월|월\s*일|week|date/i;
+
+/**
+ * 만든 양식에서 바로 쓰기 어려운 곳.
+ * - 이름 없는 입력 칸(unlabeledFormCells).
+ * - 되풀이해 쓰는 양식에 작성자·기간 칸이 없음(2026-12-11 실측: 주간 학습 계획서에 이름·주차 칸 없음).
+ * - 안내문이 '체크하라'는데 체크 칸이 없음(같은 실측: 안내문과 표가 어긋남).
+ * @returns {{ kind: string, text: string }[]}
+ */
+export const formDraftProblems = (draft) => {
+  if (!draft || draft.writeMode !== "create") return [];
+  const problems = unlabeledFormCells(draft)
+    .slice(0, 12)
+    .map((c) => ({
+      kind: "unlabeled",
+      text: `블록 ${c.blockId} ${c.row}행 ${c.col}열${c.rowLabel ? `(「${c.rowLabel}」 줄)` : ""}은 무엇을 적는 칸인지 보이지 않습니다. 바로 왼쪽에 이름 칸이나 위에 머리 칸, 또는 placeholder를 두세요.`,
+    }));
+  const text = formText(draft);
+  if (PERIODIC_FORM.test(text)) {
+    if (!WHO_FIELD.test(text)) problems.push({ kind: "who", text: "되풀이해 쓰는 양식인데 누가 썼는지 적을 칸(이름·학번 등)이 없습니다." });
+    if (!WHEN_FIELD.test(text)) problems.push({ kind: "when", text: "되풀이해 쓰는 양식인데 어느 때 것인지 적을 칸(주차·기간·날짜)이 없습니다." });
+  }
+  if (/체크\s*(하|해)|표시\s*(하|해)|✓|☑/.test(text) && !hasCellType(draft, "checkbox")) {
+    problems.push({ kind: "guide", text: "안내문은 체크하라고 하는데 체크 칸(checkbox)이 없습니다. 칸을 두거나 안내문을 표에 맞게 고치세요." });
+  }
+  return problems;
+};
+
 /** 고쳐 쓰기 요청 한 단락. 문제가 없으면 "". */
 export const formRepairRequest = (draft) => {
-  const cells = unlabeledFormCells(draft);
-  if (!cells.length) return "";
-  const lines = cells
-    .slice(0, 12)
-    .map((c) => `- 블록 ${c.blockId} ${c.row}행 ${c.col}열${c.rowLabel ? `(「${c.rowLabel}」 줄)` : ""}`);
+  const problems = formDraftProblems(draft);
+  if (!problems.length) return "";
   return [
-    "아래 입력 칸은 무엇을 적는 칸인지 보이지 않습니다. 쓰는 사람이 알 수 있게 바로 왼쪽에 이름 칸을 두거나, 위에 머리 칸을 두거나, placeholder를 넣으세요.",
-    ...lines,
-    "안내 문장이 가리키는 칸(예: 이번 주 목표)이 양식에 실제로 있는지도 확인하세요.",
+    "만든 양식을 다시 보세요. 아래가 걸립니다.",
+    ...problems.map((p) => `- ${p.text}`),
+    "안내 문장이 가리키는 칸(예: 이번 주 목표)이 양식에 실제로 있는지, 안내문과 표가 서로 맞는지도 확인하세요.",
     "고친 양식 전체를 같은 출력 형식(<<<JSON>>> … <<<END>>>)으로 다시 출력하세요.",
   ].join("\n");
 };

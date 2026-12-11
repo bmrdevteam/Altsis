@@ -18,19 +18,20 @@ const ctx = (calls) => ({
 });
 
 describe("내 할 일 범위", () => {
-  test("범위를 좁혀도 건수는 둘 다 세고, 뺀 쪽은 0건이 아니라 뺐다고 알린다(2026-12-11 실측)", async () => {
+  test("범위는 순서만 정하고 다른 쪽 할 일을 빼지 않는다(2026-12-11 실측: 보드 제출을 '범위 밖'이라 함)", async () => {
     const calls = [];
     const out = await getMyTodos.handler(ctx(calls), { scope: "course" });
     expect(calls.sort()).toEqual(["course", "school"]);
     expect(out.boardCount).toBe(1);
     expect(out.summary).toContain("보드 1건");
-    expect(out.items.every((item) => item.source !== "board")).toBe(true);
-    expect(out.hiddenByScope).toContain("보드 할 일 1건");
+    expect(out.items[0].source).toBe("course");
+    expect(out.items.some((item) => item.source === "board")).toBe(true);
+    expect(out.hiddenByScope).toBeUndefined();
   });
 
-  test("전체 범위에는 뺀 것이 없다", async () => {
+  test("범위 없이 부르면 보드가 먼저다", async () => {
     const out = await getMyTodos.handler(ctx([]), {});
-    expect(out.hiddenByScope).toBeUndefined();
-    expect(out.boardCount + out.courseCount).toBeGreaterThanOrEqual(1);
+    expect(out.items[0].source).toBe("board");
+    expect(out.items).toHaveLength(2);
   });
 });
