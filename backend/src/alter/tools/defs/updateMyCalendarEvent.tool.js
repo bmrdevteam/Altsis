@@ -13,6 +13,7 @@ import {
 import { defineTool } from "../defineTool.js";
 import { CHANGED_SINCE_CARD, eventPin, planEventUpdate } from "../lib/personalEventPlan.js";
 import { DATE_RE, MEMO_MAX, memoNote, TIME_RE } from "../lib/wallTime.js";
+import { clashNote } from "../lib/timeClash.js";
 
 export const EVENT_ID_RE = /^[a-f0-9]{24}$/;
 export const NOT_EDITABLE = "본인이 직접 만든 개인 일정만 고치거나 지울 수 있습니다. get_my_calendar의 id를 쓰세요.";
@@ -84,7 +85,12 @@ export default defineTool({
     if (next.error) return next;
     const summary = describe(event, next);
     if (!summary) return { error: "INVALID_INPUT", summary: NOTHING_CHANGES };
-    return { summary, pin: eventPin(event) };
+    // 시간을 옮길 때만 새 시간에 걸린 일을 카드에 적는다(옮기는 그 일정은 뺀다).
+    const clash =
+      next.after !== next.before
+        ? await clashNote(ctx, { start: next.patch.start, end: next.patch.end, isAllDay: next.patch.isAllDay, excludeId: event._id })
+        : "";
+    return { summary: `${summary}${clash}`, pin: eventPin(event) };
   },
   async commit(ctx, data, { pin } = {}) {
     const event = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
