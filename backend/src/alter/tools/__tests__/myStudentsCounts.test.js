@@ -1,5 +1,5 @@
-import getMyStudents, { studentCountView } from "../defs/getMyStudents.tool.js";
-import { gradeCounts } from "../lib/myStudents.js";
+import getMyStudents, { requestedCourse, studentCountView } from "../defs/getMyStudents.tool.js";
+import { courseCounts, gradeCounts } from "../lib/myStudents.js";
 
 describe("내 학생 학년별 셈(2026-12-11 9차: 담임반과 수업 학생을 나누지 않음, 기준 학기 없음)", () => {
   const rows = [
@@ -65,5 +65,55 @@ describe("내 학생 학년별 셈(2026-12-11 9차: 담임반과 수업 학생�
     );
     expect(partial.table).toBeUndefined();
     expect(partial.answerFacts).toBeUndefined();
+  });
+});
+
+describe("꼭 전할 사실은 요청 범위를 따른다(2026-12-12: 1학년 과학 명단 14명에 '모두 30명'이 붙음)", () => {
+  const base = {
+    academyId: "a",
+    seasonId: "s",
+    school: { _id: "sc" },
+    season: { year: "2026", term: "2학기" },
+    user: { _id: "u", auth: "owner" },
+    schoolRole: "teacher",
+    isTeacher: true,
+  };
+  const rows = [
+    { name: "가", grade: "1학년", relations: ["담임", "1학년 과학"] },
+    { name: "나", grade: "1학년", relations: ["1학년 과학"] },
+    { name: "다", grade: "2학년", relations: ["2학년 과학"] },
+    { name: "라", grade: "1학년", relations: ["담임"] },
+  ];
+  const found = {
+    total: 4,
+    students: rows,
+    counts: gradeCounts(rows),
+    byCourse: courseCounts(rows),
+    courses: ["1학년 과학", "2학년 과학"],
+  };
+
+  test("수업마다 수강생 수를 센다(담임·부담임은 수업이 아니다)", () => {
+    expect(courseCounts(rows)).toEqual({ "1학년 과학": 2, "2학년 과학": 1 });
+  });
+
+  test("이번 말이 수업 하나를 말하면 그 수업 수강생 수만 사실로 낸다", async () => {
+    const out = await getMyStudents.handler(
+      { ...base, userMessage: "1학년 과학 듣는 학생 명단이랑 결재할 거 알려줘", listMyStudents: async () => found },
+      {}
+    );
+    expect(out.answerFacts).toEqual(["1학년 과학 수강생: 2명"]);
+    expect(out.table).toBeUndefined();
+    expect(out.summary).toContain("요청한 1학년 과학 수강생은 2명");
+  });
+
+  test("수업 이름이 없거나 둘이 똑같이 맞으면 전체 합계를 그대로 둔다", async () => {
+    for (const userMessage of ["내 학생 몇 명이야?", "과학 듣는 애들"]) {
+      const out = await getMyStudents.handler({ ...base, userMessage, listMyStudents: async () => found }, {});
+      expect(out.answerFacts[0]).toContain("맡은 학생: 모두 4명");
+    }
+  });
+
+  test("모델이 수업을 좁혀 불렀으면 그 결과의 셈이 곧 요청 범위다", () => {
+    expect(requestedCourse(found, "")).toBeNull();
   });
 });

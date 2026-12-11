@@ -57,6 +57,22 @@ export const gradeCounts = (rows = []) => {
   });
 };
 
+/**
+ * 수업마다 수강생 수. 학생 한 명의 관계를 몇 개로 자르기 전에 센다.
+ * 사용자가 한 수업을 말했는데 모델이 수업을 좁히지 않고 불렀을 때, 꼭 전할 사실을 그 수업 기준으로 만들려고 쓴다.
+ * @returns {Record<string, number>}
+ */
+export const courseCounts = (rows = []) => {
+  const out = {};
+  for (const row of rows || []) {
+    for (const title of new Set(row?.relations || [])) {
+      if (title === "담임" || title === "부담임") continue;
+      out[title] = (out[title] || 0) + 1;
+    }
+  }
+  return out;
+};
+
 /** 앞에서부터 예산 안에 드는 만큼만 남긴다. */
 const fitBudget = (rows, budget = STUDENTS_BUDGET) => {
   const kept = [];
@@ -183,10 +199,12 @@ export const listMyStudents = async ({
     .map((row) => compact({ ...row, relations: row.relations.slice(0, RELATIONS_PER_STUDENT) }));
   const cap = Math.max(1, Math.min(MY_STUDENTS_LIMIT, Number(limit) || MY_STUDENTS_LIMIT));
   const counts = gradeCounts(all);
+  const byCourse = courseCounts(all);
   const students = fitBudget(all.slice(0, cap));
   return {
     total: all.length,
     counts,
+    byCourse,
     students,
     partial,
     courses: fitBudget(courseTitles, 1000),
