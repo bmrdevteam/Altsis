@@ -42,3 +42,14 @@ describe("보낸 학교 남기기(2026-12-11 5차 측정: 3줄 문자·영어 �
     expect(withSender({ text: "안내", title: "가정통신문", schoolName: "" })).toBe("안내");
   });
 });
+
+test("서명 자리의 대신 말은 학교 이름으로 바꾼다(2026-12-11 6차 측정: 'The School')", () => {
+  const { withSender } = require("../docContracts.js");
+  const text = "Dear Parents and Guardians,\n\nSchool will close early at 1:00 p.m. this Friday.\n\nSincerely,\nThe School";
+  expect(withSender({ text, title: "Early School Closure Notice", request: "Write a short notice to parents", schoolName: "별무리 고등학교" })).toBe(
+    "Dear Parents and Guardians,\n\nSchool will close early at 1:00 p.m. this Friday.\n\nSincerely,\n별무리 고등학교"
+  );
+  expect(withSender({ text: "안내드립니다.\n\n○○고등학교", title: "가정통신문", request: "가정통신문 써 줘", schoolName: "별무리 고등학교" })).toBe(
+    "안내드립니다.\n\n별무리 고등학교"
+  );
+});

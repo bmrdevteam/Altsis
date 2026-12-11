@@ -148,10 +148,19 @@ const schoolStem = (school) => {
  * 서명하지 않는 문서(회의록·수업 계획안)거나 학교 이름이 이미 있으면 그대로 둔다.
  * @param {{ text: string, title?: string, request?: string, schoolName?: string, inline?: boolean }} params
  */
+// 학교 이름을 몰라 모델이 서명 자리에 둔 말: "The School", "School Office", "○○학교".
+const SENDER_PLACEHOLDER = /^(?:the\s+)?(?:school|school\s+office|school\s+administration|administration|principal)\.?$|^[○◯OＯ*]{2,}\s*(?:초등|중|고등)?학교$/i;
+
 export const withSender = ({ text, title = "", request = "", schoolName = "", inline = false }) => {
   const body = String(text || "");
   const school = String(schoolName || "").trim();
   if (!body.trim() || !school || squash(body).includes(schoolStem(school))) return body;
+  // 서명 자리의 대신 말은 학교 이름으로 바꾼다(2026-12-11 6차 측정: 영어 공지 서명이 "The School").
+  const lines = body.trimEnd().split("\n");
+  if (SENDER_PLACEHOLDER.test(lines[lines.length - 1].trim())) {
+    lines[lines.length - 1] = school;
+    return lines.join("\n");
+  }
   if (!contractFor({ title, request })?.signed) return body;
   if (inline) return body.startsWith("[") ? body : `[${school}] ${body.trimStart()}`;
   return `${body.trimEnd()}\n\n${school}`;
