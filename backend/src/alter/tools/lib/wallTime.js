@@ -62,7 +62,8 @@ export const MEMO_MAX = 120;
 
 export const memoNote = (memo) => {
   const text = String(memo || "").trim();
-  return text ? ` 메모: ${text}` : "";
+  // 메모 뒤에 다른 문장(겹침·학교 일정)이 이어지므로 문장을 닫아 둔다. 안 닫으면 "메모: 방과 후 이 시간에…"처럼 이어 읽힌다.
+  return text ? ` 메모: ${text}${/[.!?。]$/.test(text) ? "" : "."}` : "";
 };
 
 const pad = (n) => String(n).padStart(2, "0");
