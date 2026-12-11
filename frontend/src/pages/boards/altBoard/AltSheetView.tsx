@@ -1209,6 +1209,8 @@ const AltSheetView = ({
       ? `${boardName ? `${boardName} · ` : ""}${selectedForm.title || "응답 기록"}`
       : "응답 기록",
     boardName,
+    boardId: board?._id,
+    formId: selectedForm?._id,
     getChatSnapshot: (opts) => {
       if (!selectedForm) return null;
       return buildSheetChatSnapshot({

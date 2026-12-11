@@ -54,6 +54,7 @@ const useRegisterAlterFormResponse = (params: Params) => {
           : "양식 응답"),
       boardId: params.boardId,
       boardName: params.boardName,
+      formId: params.formId,
       getChatSnapshot: (opts) => {
         const fields = fieldsRef.current || [];
         const data = dataRef.current || {};
