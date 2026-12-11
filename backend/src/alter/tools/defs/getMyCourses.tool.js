@@ -9,6 +9,9 @@ import { Enrollment, Syllabus } from "../../../models/index.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { teachesCourse } from "../lib/courseRole.js";
+
+export { teachesCourse };
 
 const LIMIT = 20;
 
@@ -84,7 +87,7 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
       school: schoolId,
       $or: [{ user: userId }, { "teachers._id": userId }],
     })
-    .select("classTitle classroom time")
+    .select("classTitle classroom time user teachers")
     .limit(limit)
     .lean();
   const ids = (rows || []).map((row) => row._id);
@@ -99,8 +102,14 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
   return orderCourses(
     (rows || []).map((row) => {
       const time = projectTime(row.time);
+      const teaches = teachesCourse(row, userId);
       return compact({
         classTitle: clip(row.classTitle, 80),
+        teaches,
+        // 개설만 한 수업은 누가 가르치는지 함께 적는다. 내 수업은 이름을 되풀이하지 않는다.
+        teachers: teaches
+          ? undefined
+          : (row.teachers || []).map((t) => clip(t?.userName, 20)).filter(Boolean).slice(0, 4),
         // 영어 답이 수업 이름만 늘어놓았다(2026-12-11 4~7차). 시간을 한 줄로 미리 만들어 그대로 옮기게 한다.
         when: courseWhen(time),
         room: clip(row.classroom, 40),
@@ -109,6 +118,39 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
       });
     })
   );
+};
+
+/**
+ * 가르치는 수업과 개설만 한 수업을 나눠 낸다. 한 목록에 섞이면 모델이 남의 시간을 내 시간표로 읽는다.
+ */
+export const myCoursesResult = (courses = []) => {
+  const all = orderCourses(courses || []);
+  const items = all.filter((c) => c?.teaches !== false).map(({ teaches, teachers, ...rest }) => rest);
+  const openedOnly = all
+    .filter((c) => c?.teaches === false)
+    .map((c) => compact({ classTitle: c.classTitle, teachers: c.teachers, when: c.when }));
+  const summaryParts = [
+    items.length
+      ? `내가 가르치는 수업 ${items.length}개(courses, 요일 차례). 수업마다 when·room·enrolled를 함께 보이세요.`
+      : "내가 가르치는 수업 없음.",
+  ];
+  if (openedOnly.length) {
+    summaryParts.push(
+      `openedOnly ${openedOnly.length}개는 내가 개설만 하고 다른 선생님(teachers)이 가르치는 수업입니다. 내 시간표·빈 시간·수업 교체를 따질 때는 courses만 보고, openedOnly 시간은 그 선생님의 시간으로 말하세요.`
+    );
+  }
+  const out = compact({
+    summary: summaryParts.join(" "),
+    display: openedOnly.length
+      ? `담당 수업 ${items.length}개 · 개설만 ${openedOnly.length}개`
+      : items.length
+        ? `수업 ${items.length}개`
+        : "수업 없음",
+    count: items.length,
+    courses: items,
+    openedOnly: openedOnly.length ? openedOnly : undefined,
+  });
+  return { ...out, courses: items };
 };
 
 export default defineTool({
@@ -140,13 +182,7 @@ export default defineTool({
     try {
       const load = ctx.listMyCourses || listMyCourses;
       const courses = await load(ctx.academyId, schoolId, seasonId, userId, limit);
-      const items = orderCourses(courses || []);
-      return {
-        summary: items.length ? `수업 ${items.length}개(요일 차례). 수업마다 when·room·enrolled를 함께 보이세요.` : "수업 없음",
-        display: items.length ? `수업 ${items.length}개` : "수업 없음",
-        count: items.length,
-        courses: items,
-      };
+      return myCoursesResult(courses);
     } catch (err) {
       logger.error(`alter get_my_courses: ${err.message}`);
       return { summary: "수업을 불러오지 못했습니다.", error: "수업을 불러오지 못했습니다.", courses: [] };
