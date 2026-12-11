@@ -1,4 +1,4 @@
-import { docNote, docSpec } from "../docContracts.js";
+import { docNote, docSpec, withSelfName } from "../docContracts.js";
 import { issueDateLabel } from "../koDates.js";
 
 // 2026-12-12(토) 01시 KST
@@ -81,5 +81,33 @@ describe("회의록 일시(2026-12-12 실측: '오늘 협의회 메모'에서 �
     const none = "# 회의록\n- **참석자:** 나";
     expect(withMeetingDate({ text: none, title: "회의록", request: "협의회 메모 정리해 줘. 다음주 수요일까지 입력", now: sat })).toBe(none);
     expect(withMeetingDate({ text: none, title: "가정통신문", request, now: sat })).toBe(none);
+  });
+});
+
+describe("withSelfName", () => {
+  const request = "오늘 협의회 메모야. 회의록으로 정리해 줘. 참석 나, 선생님01 / 미제출 학생은 내가 개별 연락";
+  const text = [
+    "# 2학년 협의회 회의록",
+    "- **참석자:** 나, 선생님01, 선생님02",
+    "- 생태계 보고서 미제출 학생에게 내가 개별 연락하기로 함.",
+    "",
+    "| 할 일 | 담당 | 기한 |",
+    "| --- | --- | --- |",
+    "| 버스 예약 | 선생님01 | 미정 |",
+    "| 개별 연락 | 나 | 미정 |",
+  ].join("\n");
+
+  test("참석 줄·담당 칸·'내가' 문장에 사용자 이름을 넣는다", () => {
+    const out = withSelfName({ text, title: "2학년 협의회 회의록", request, name: "조은길" });
+    expect(out).toContain("- **참석자:** 조은길, 선생님01, 선생님02");
+    expect(out).toContain("조은길 선생님이 개별 연락하기로 함");
+    expect(out).toContain("| 개별 연락 | 조은길 | 미정 |");
+    expect(out).toContain("| 버스 예약 | 선생님01 | 미정 |");
+  });
+
+  test("기록이 아니거나 이름이 없거나 요청에 '나'가 없으면 그대로", () => {
+    expect(withSelfName({ text, title: "가정통신문", request, name: "조은길" })).toBe(text);
+    expect(withSelfName({ text, title: "협의회 회의록", request, name: "" })).toBe(text);
+    expect(withSelfName({ text, title: "협의회 회의록", request: "협의회 회의록 정리해 줘", name: "조은길" })).toBe(text);
   });
 });
