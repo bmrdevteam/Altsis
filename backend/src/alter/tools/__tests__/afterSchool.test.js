@@ -186,6 +186,8 @@ describe("학교 시간 말(점심시간·N교시)은 학교 시간표 양식의
     expect(out.summary).toContain("12:15 ~ 13:10");
     expect(out.summary).toContain("시각은 학교 시간표의 점심시간(12:15~13:10)입니다.");
     expect(out.summary).not.toContain("메모");
+    // 끝 시각은 시간표 양식에서 왔으므로 정한 길이 안내는 없다.
+    expect(out.followUp).not.toContain("말하지 않아");
   });
 
   test("timeWord로 받은 N교시는 그 교시 행의 시작·끝으로 채운다", async () => {
@@ -198,6 +200,9 @@ describe("학교 시간 말(점심시간·N교시)은 학교 시간표 양식의
     const ctx = baseCtx("다음 주 월요일 4시에 학부모 상담, 목요일 점심시간에 과학과 협의회 내 일정에 넣어 줘");
     const out = await createCalendarEvent.propose(ctx, { title: "학부모 상담", date: "2026-12-14", startTime: "16:00" });
     expect(out.input).toBeUndefined();
+    // 끝 시각을 말하지 않았으면 정한 길이를 모델에게 알려 답에서 함께 말하게 한다(카드 글에는 넣지 않는다).
+    expect(out.followUp).toContain("「학부모 상담」 끝 시각은 사용자가 말하지 않아 1시간(17:00까지)으로 잡았습니다.");
+    expect(out.summary).not.toContain("말하지 않아");
     expect(out.summary).not.toContain("학교 시간표");
   });
 
