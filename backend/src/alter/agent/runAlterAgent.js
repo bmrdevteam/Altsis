@@ -54,6 +54,16 @@ export const languageNote = (message) => {
     : `This request is in English. Write your reply and any document or draft in English.${KEEP_NAMES_EN}`;
 };
 
+/** 대화 기록에서 마지막 Alter 답(앞부분 4000자). */
+export const lastAssistantText = (history) => {
+  if (!Array.isArray(history)) return "";
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const row = history[i];
+    if (row?.role === "assistant" && row.content) return String(row.content).slice(0, 4000);
+  }
+  return "";
+};
+
 export const hasPriorDraft = (history) =>
   Array.isArray(history) &&
   history.some((row) => row?.role === "assistant" && PRIOR_DRAFT_RE.test(String(row?.content || "")));
@@ -226,6 +236,8 @@ export const runAlterAgent = async ({
       userMessage: String(input.message || ""),
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
       priorDraft: hasPriorDraft(input.history),
+      // 바로 앞 Alter 답. "그 학생들"처럼 앞 답을 가리키는 쓰기 요청의 대상을 확인할 때 쓴다.
+      priorAnswer: lastAssistantText(input.history),
     },
     userMessage: input.message,
     history: input.history || [],

@@ -611,9 +611,10 @@
         "type": "string"
       },
       "to": {
-        "maxLength": 40,
+        "type": "string",
         "minLength": 1,
-        "type": "string"
+        "maxLength": 400,
+        "description": "받는 사람 이름이나 아이디. 여럿이면 쉼표로(예: 홍길동03, 홍길동06)"
       }
     },
     "required": [
