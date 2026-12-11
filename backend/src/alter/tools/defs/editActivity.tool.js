@@ -11,6 +11,7 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { questionSchema } from "../lib/activitySpec.js";
 import { activityEditSummary, planActivityEdit, questionLines } from "../lib/activityEdit.js";
@@ -104,7 +105,7 @@ const editActivity = defineTool({
   promptHints: [
     "있는 활동의 문항·제목을 고쳐 달라면 edit_activity로 문항 목록을 먼저 보고, 바꿀 것만 담아 다시 부르세요.",
   ],
-  include: (deps = {}) => deps.boardWork !== false,
+  include: (deps = {}) => wantsBoardWork(deps, "form"),
   async propose(ctx, data) {
     if (EDITOR_PAGES.has(String(ctx.pageContext?.pageType || ""))) {
       return {

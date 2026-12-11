@@ -14,6 +14,7 @@ import { canManageBoard } from "../../../services/boards.js";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadCourseRoster } from "../lib/courseRoster.js";
@@ -127,8 +128,11 @@ const peopleFor = (ctx, board, data) => {
 };
 
 const nameList = (rows) => {
-  const shown = rows.slice(0, 8).map((row) => row.label || row.userName);
-  return `${shown.join(", ")}${rows.length > shown.length ? ` 외 ${rows.length - shown.length}명` : ""}`;
+  // 모두 같은 역할·학년이면 이름마다 "학생 2학년"을 되풀이하지 않고 끝에 한 번만 적는다.
+  const tags = rows.map((row) => String(row.label || "").slice(String(row.userName || "").length).trim());
+  const same = rows.length > 1 && tags[0] && tags.every((tag) => tag === tags[0]);
+  const shown = rows.slice(0, 8).map((row) => (same ? row.userName : row.label || row.userName));
+  return `${shown.join(", ")}${rows.length > shown.length ? ` 외 ${rows.length - shown.length}명` : ""}${same ? `(모두 ${tags[0]})` : ""}`;
 };
 
 const plan = async (ctx, data) => {
@@ -213,7 +217,7 @@ const manageBoard = defineTool({
     costTier: "low",
   },
   promptHints: ["보드 만들기·고치기·사람 넣고 빼기: manage_board."],
-  include: (deps = {}) => deps.boardWork !== false,
+  include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
