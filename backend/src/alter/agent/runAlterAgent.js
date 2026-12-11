@@ -24,7 +24,7 @@ import { calendarLines } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { fixStrayScript } from "./strayScript.js";
 import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
-import { dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
+import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
 import { requestLanguage, withSender } from "../core/docContracts.js";
@@ -331,6 +331,8 @@ export const runAlterAgent = async ({
     now,
   });
   if (weekend) result.text = `${String(result.text || "").trim()}\n\n${weekend}`.trim();
+  const assumedEnd = assumedEndNote({ message: input.message, answer: result.text, confirmation: result.confirmation });
+  if (assumedEnd) result.text = `${String(result.text || "").trim()}\n\n${assumedEnd}`.trim();
 
   // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
   if (

@@ -8,6 +8,7 @@
 
 import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
 import { anchorRelativeDates, groundWeekdays, recordDates, weekendDates, yearOnOtherYearDates } from "../core/koDates.js";
+import { anchorEnglishRelativeDates } from "../core/enDates.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 import { chatMarkdown } from "../core/answerFormat.js";
@@ -50,7 +51,10 @@ export const plainWords = (text, labels = new Map()) => {
 // relative=false면 적힌 날짜의 요일만 맞추고 상대 날짜 말은 그대로 둔다.
 const groundDates = (text, now, dayWords, relative = true) => {
   const grounded = groundWeekdays(text, { now, insertMissing: true }).text;
-  return relative ? anchorRelativeDates(grounded, { now, dayWords }).text : grounded;
+  if (!relative) return grounded;
+  const ko = anchorRelativeDates(grounded, { now, dayWords }).text;
+  // 영어 상대 날짜는 나중에 읽히는 문서에서만 붙인다(대화 답은 지금 읽는다).
+  return dayWords ? anchorEnglishRelativeDates(ko, { now, dayWords }).text : ko;
 };
 
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
@@ -125,6 +129,29 @@ export const weekendNote = ({ message = "", answer = "", draft = null, confirmat
   }
   if (!labels.length) return "";
   return `주말에 잡힌 날짜가 있어요: ${labels.slice(0, 4).join(", ")}. 의도한 날짜인지 확인해 주세요.`;
+};
+
+// 사용자 말에 끝 시각이나 길이가 있는가: "4시까지", "3~4시", "3시부터 5시", "2시간", "30분 동안", "끝".
+const END_WORDS = /까지|부터|~|～|\d\s*[-–]\s*\d|끝|종료|동안|\d+\s*시간(?!\s*(?:전|후|뒤))|\d+\s*분(?!\s*(?:전|후|뒤))|until|till|\bto\s+\d|for\s+\d+\s*(?:hour|min)/i;
+// 일정 추가 카드의 "15:00 ~ 16:00".
+const EVENT_RANGE = /일정.*?(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2}).*추가/;
+
+/**
+ * 사용자가 끝 시각을 말하지 않았는데 일정 추가 카드에 끝 시각이 잡혔으면 답 끝에 붙일 한 줄. 없으면 "".
+ * 9차 측정까지 "내일 오후 3시에 학부모 상담"이 말없이 15:00~16:00으로 잡혔다(도구 기본 1시간이거나 모델이 정함).
+ * 누가 정했든 사용자가 정하지 않은 값이므로 코드가 짚는다. 답이 이미 끝 시각·1시간을 말했으면 붙이지 않는다.
+ * @param {{ message?: string, answer?: string, confirmation?: { summary?: string }|null }} input
+ */
+export const assumedEndNote = ({ message = "", answer = "", confirmation = null } = {}) => {
+  const range = String(confirmation?.summary || "").match(EVENT_RANGE);
+  if (!range || END_WORDS.test(String(message || ""))) return "";
+  if (/끝\s*시각|종료\s*시각|1\s*시간|한\s*시간/.test(String(answer || ""))) return "";
+  const [h1, m1] = range[1].split(":").map(Number);
+  const [h2, m2] = range[2].split(":").map(Number);
+  const minutes = h2 * 60 + m2 - (h1 * 60 + m1);
+  if (minutes <= 0) return "";
+  const length = minutes % 60 === 0 ? `${minutes / 60}시간` : `${minutes}분`;
+  return `끝 시각은 말씀하지 않으셔서 ${length}(${range[2]}까지)으로 잡았어요. 다르면 끝 시각을 알려 주세요.`;
 };
 
 // 사용자가 자기를 가리킨 말: "내가 담임이거나", "나는 1학년", "내 수업".
