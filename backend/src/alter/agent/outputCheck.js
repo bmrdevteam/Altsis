@@ -15,6 +15,7 @@ const escape = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const INTERNAL_PHRASES = [
   [/도구\s*결과/g, "조회 결과"],
+  [/도구에서/g, "조회한 자료에서"],
   [/도구를\s*(호출|사용)해/g, "조회해"],
   [/도구\s*호출/g, "조회"],
 ];

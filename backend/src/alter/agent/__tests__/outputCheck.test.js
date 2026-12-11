@@ -13,6 +13,7 @@ describe("사용자에게 나가는 글 손질", () => {
       "내 수업으로 보니 조회 결과에 강의실 정보가 없습니다."
     );
     expect(plainWords("remember 해 둘게요", labels)).toBe("remember 해 둘게요");
+    expect(plainWords("도구에서 마감일은 확인되지 않아", labels)).toBe("조회한 자료에서 마감일은 확인되지 않아");
   });
 
   test("답과 초안 모두 요일을 맞추고 붙인다. 초안만 '내일'에 날짜를 붙인다", () => {
