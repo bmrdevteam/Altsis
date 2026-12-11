@@ -186,12 +186,12 @@ export default defineTool({
       const head = `${period}: 수업 ${classes}개, 일정 ${inRange.length - classes}건. 내가 할 일 ${mineCount}가지${
         aheadLines.length ? `, 이후 7일 다가오는 일 ${aheadLines.length}건` : ""
       }`;
-      const facts = [
-        ...(aheadLines.length && EXAM_RE.test(aheadLines.join(" "))
+      // 답이 꼭 옮길 사실은 시험 날짜 하나다. links(시험 전 평가 빈칸 등)는 '먼저 할 한 가지'의 근거라
+      // 사실로 붙이면 답이 같은 내용을 다른 말로 이미 했어도 숫자 모양이 달라 끝에 되풀이됐다(2026-12-11 하루 평가 2차 1·2번).
+      const facts =
+        aheadLines.length && EXAM_RE.test(aheadLines.join(" "))
           ? [`다가오는 일: ${aheadLines.find((line) => EXAM_RE.test(line))}`]
-          : []),
-        ...links.slice(0, 1),
-      ];
+          : [];
       return {
         summary: `${head}. 답은 일정(schedule) → 내가 할 일(mine) → 다가오는 일(ahead) → links를 근거로 먼저 할 한 가지 순서로 짧게. 날짜와 차례는 그대로 옮기세요.`,
         display: head,

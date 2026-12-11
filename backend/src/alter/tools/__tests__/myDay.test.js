@@ -114,7 +114,7 @@ describe("get_my_day 실행", () => {
     expect(out.waiting).toMatch(/담당 선생님 확인을 기다리는 수업 1개/);
     expect(out.ahead).toEqual(["12월 14일(월) 16:20 학부모 상담", "12월 16일(수)~18일(금) 2학기 기말고사(학교)"]);
     expect(out.links[0]).toMatch(/^「2학기 기말고사」.*수행평가 3명/);
-    expect(out.answerFacts[0]).toBe("다가오는 일: 12월 16일(수)~18일(금) 2학기 기말고사(학교)");
+    expect(out.answerFacts).toEqual(["다가오는 일: 12월 16일(수)~18일(금) 2학기 기말고사(학교)"]);
     expect(out.display).toBe("오늘 12월 11일(금): 수업 1개, 일정 0건. 내가 할 일 1가지, 이후 7일 다가오는 일 2건");
   });
 
