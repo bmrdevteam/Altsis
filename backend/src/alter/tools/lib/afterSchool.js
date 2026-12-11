@@ -1,10 +1,11 @@
 /**
- * "방과 후"처럼 때만 말하고 시각은 없는 일정. 종일로 넣지 않고 그날 내 마지막 수업이 끝난 뒤로 시각을 정하게 한다.
+ * "방과 후"처럼 때만 말하고 시각은 없는 일정. 종일로 넣지 않고 그날 학교 수업이 모두 끝난 뒤로 시각을 정하게 한다.
  * 2026-12-12 재측정: "다음 주 수요일 방과 후에 보충수업 넣어 줘"를 종일 일정 + 메모 "방과 후"로 만들었다.
- * 학교마다 끝나는 시각이 달라 모델이 짐작하지 않게, 코드가 내 시간표에서 그 요일 마지막 수업 끝 시각을 찾는다.
+ * 학교마다 끝나는 시각이 달라 모델이 짐작하지 않게, 코드가 이번 학기 개설 수업 전체에서 그 요일 가장 늦게 끝나는 수업을 찾는다.
+ * 방과 후는 학생들 일과가 끝난 뒤라서 내 마지막 수업이 아니라 학교 전체의 마지막 수업이 기준이다
+ * (2026-12-12 재측정: 내 수요일 마지막 수업 2교시 뒤인 10:50을 '방과 후'로 잡았다).
  */
 import { Syllabus } from "../../../models/index.js";
-import { teachesCourse } from "./courseRole.js";
 import { blockDay, blockPeriod } from "./timeBlock.js";
 
 const AFTER_SCHOOL = /방과\s*후|수업\s*(?:다\s*)?끝나고|수업\s*끝난\s*(?:뒤|후)/;
@@ -21,22 +22,22 @@ export const weekdayOf = (date = "") => {
   return y && m && d ? WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] : "";
 };
 
-const loadMyCourses = async (ctx) => {
-  const userId = ctx.user?._id;
+/** 그 자체가 방과 후·야간 활동인 수업. 학교 일과가 끝나는 시각을 잴 때 빼야 한다. */
+const AFTER_HOURS_COURSE = /방과\s*후|야간|자율\s*학습|돌봄/;
+
+/** 이번 학기 학교의 개설 수업 전체(시간 칸만). */
+const loadSeasonCourses = async (ctx) => {
   const seasonId = ctx.seasonId || ctx.season?._id;
-  if (!ctx.academyId || !userId || !seasonId) return [];
-  const rows = await Syllabus(ctx.academyId)
-    .find({ season: seasonId, $or: [{ user: userId }, { "teachers._id": userId }] })
-    .select("classTitle user teachers time")
-    .limit(40)
-    .lean();
-  return (rows || []).filter((row) => teachesCourse(row, userId));
+  if (!ctx.academyId || !seasonId) return [];
+  const rows = await Syllabus(ctx.academyId).find({ season: seasonId }).select("classTitle time").limit(500).lean();
+  return rows || [];
 };
 
-/** 그 요일 내 수업 중 가장 늦게 끝나는 칸: { title, period, end } | null. */
+/** 그 요일 수업 중 가장 늦게 끝나는 칸: { title, period, end } | null. 방과 후·야간 수업은 뺀다. */
 export const lastClassOn = (courses = [], weekday = "") => {
   let last = null;
   for (const course of courses || []) {
+    if (AFTER_HOURS_COURSE.test(String(course?.classTitle || ""))) continue;
     for (const block of course?.time || []) {
       if (blockDay(block) !== weekday) continue;
       const end = String(block?.end || "").trim();
@@ -63,20 +64,20 @@ export const afterSchoolRedo = async (ctx = {}, { date = "", startTime = "" } = 
   const weekday = weekdayOf(date);
   let last = null;
   try {
-    const load = ctx.deps?.loadMyCourses || loadMyCourses;
+    const load = ctx.deps?.loadSeasonCourses || loadSeasonCourses;
     last = lastClassOn(await load(ctx), weekday);
   } catch {
     last = null;
   }
   if (!last) {
     return {
-      summary: `‘방과 후’라고 했지만 ${date}(${weekday})에 내 수업이 없어 끝나는 시각을 모릅니다. 종일 일정 카드를 만들지 말고 사용자에게 시작 시각을 물으세요.`,
+      summary: `‘방과 후’라고 했지만 ${date}(${weekday})에 학교 시간표에 수업이 없어 끝나는 시각을 모릅니다. 종일 일정 카드를 만들지 말고 사용자에게 시작 시각을 물으세요.`,
       redo: false,
     };
   }
-  const slot = `${last.title}${last.period ? ` ${last.period}교시` : ""}`;
+  const period = last.period ? `${last.period}교시, ` : "";
   return {
-    summary: `‘방과 후’라고 했으니 종일로 넣지 마세요. ${date}(${weekday}) 내 마지막 수업은 ${slot}, ${last.end}에 끝납니다. startTime을 그 뒤(예: ${plus(last.end, 10)})로, 사용자가 길이를 말했으면 endTime도 넣어 다시 부르세요.`,
+    summary: `‘방과 후’라고 했으니 종일로 넣지 마세요. ${date}(${weekday}) 학교 시간표의 수업은 ${period}${last.end}에 모두 끝납니다. startTime을 그 뒤(예: ${plus(last.end, 10)})로, 사용자가 길이를 말했으면 endTime도 넣어 다시 부르세요. 시험·행사 날은 끝나는 시각이 다를 수 있으니 답에서 시각이 맞는지 확인을 청하세요.`,
     redo: true,
   };
 };
