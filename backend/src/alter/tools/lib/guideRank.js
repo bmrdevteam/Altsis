@@ -1,4 +1,4 @@
-import { searchStems, topicTerms, weightOf } from "../../core/searchTerms.js";
+import { phraseTerms, searchStems, topicTerms, weightOf } from "../../core/searchTerms.js";
 export const GUIDE_HITS = 2;
 // 단계 안내(1~5단계)가 잘리지 않게 800자. 2026-12-11 측정에서 500자 발췌가 "4단계: Alter로 초안"에 닿지 못했다.
 export const GUIDE_CHARS = 800;
@@ -175,12 +175,14 @@ const mostlyTocAfterStrip = (raw) => {
 
 /**
  * @param {Map<string, number>} [weights] 낱말 무게(searchTerms.termWeights). 있으면 그 꼴로 센다. 없으면 모두 1.
+ * @param {string} [headings] 볼 수 있는 안내의 제목·소제목 글. 주면 그 안의 낱말로만 주제를 고른다.
+ * @param {string[]} [featureKeys] 주제 낱말이 가리키는 기능 안내 문서 키(기능 이름 표에서)
  */
-export const rankGuideHit = (hit, query, order, weights) => {
+export const rankGuideHit = (hit, query, order, weights, headings = "", featureKeys = []) => {
   const tokens = weights ? [...weights.keys()] : queryTokens(query);
   const excerpt = focusGuideBody(hit?.content, tokens, weights);
   const raw = String(hit?.content || "");
-  const topics = weights ? topicTerms(weights) : tokens;
+  const topics = weights ? topicTerms(weights, headings) : tokens;
   let headingHits = 0;
   let topicInHeading = false;
   for (const line of raw.split("\n")) {
@@ -191,7 +193,15 @@ export const rankGuideHit = (hit, query, order, weights) => {
   }
   // 주제 낱말이 문서 제목이나 소제목에 있어야 그 기능을 다룬 안내다. 본문 예시에만 있으면
   // ("출석 확인 알려 줘"처럼 말하면…) 지나가는 언급이라 위치·메뉴의 근거가 못 된다.
-  const topical = topicInHeading || tokenHits(guideTitleForModel(hit?.title), topics) > 0;
+  // 소제목 말이 달라도("테마") 묻는 기능 이름 두 낱말 이상이 한 줄에 함께 있으면("다크 모드") 그 기능을 다룬 곳이다.
+  // 한 낱말만으로는 하지 않는다: 본문 예시 한 줄("출석 확인 알려 줘")이 근거가 되면 안 된다.
+  const phrase = weights ? phraseTerms(weights) : [];
+  const phraseInLine =
+    phrase.length >= 2 && raw.toLowerCase().split("\n").some((line) => phrase.every((term) => line.includes(term)));
+  // 기능 이름 표가 이 주제의 안내로 꼽은 문서("생활기록부" → 학생 기록)도 그 기능을 다룬 곳이다. 안내 본문이
+  // 학교가 부르는 이름을 쓰지 않아도 찾는다(2026-12-11 4차 측정: 학생 기록 위치를 "다룬 안내 없음"으로 판정).
+  const named = featureKeys.includes(hit?.key);
+  const topical = topicInHeading || phraseInLine || named || tokenHits(guideTitleForModel(hit?.title), topics) > 0;
   let score = excerpt ? tokenWeight(excerpt, tokens, weights) * 2 : -1;
   score += headingHits * 3;
   if (mostlyTocAfterStrip(raw)) score -= 8;

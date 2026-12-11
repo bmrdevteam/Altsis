@@ -12,6 +12,39 @@ import { boundaryFor, insteadText } from "../../core/boundaries.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
+// 교사·학생 권한이 따로 있는 설정("수강신청 권한(교사)"·"(학생)"). 말에 누구 것인지 없으면 코드가 묻는다.
+// 모델에 맡기면 어떤 때는 묻고 어떤 때는 '둘 다'로 짐작해 교사 카드부터 만들었다(2026-12-11 4·5차 측정).
+const ROLE_LABEL = /^(.*?)\s*\((교사|학생)\)$/;
+const ROLE_NAMED = /교사|선생|교원|학생|둘\s*다|모두|전부|양쪽/;
+
+/** 같은 설정의 교사·학생 행 한 쌍. 없으면 null. */
+export const rolePair = (rows) => {
+  const groups = new Map();
+  for (const row of rows) {
+    const m = ROLE_LABEL.exec(row.label || "");
+    if (!m || row.current === undefined) continue;
+    const key = `${m[1]}\u0000${row.target || ""}`;
+    const group = groups.get(key) || { base: m[1], target: row.target };
+    group[m[2] === "교사" ? "teacher" : "student"] = row;
+    groups.set(key, group);
+  }
+  return [...groups.values()].find((g) => g.teacher && g.student) || null;
+};
+
+/** 누구 것인지 묻는 카드. */
+export const roleAsk = (pair) => ({
+  id: crypto.randomBytes(8).toString("hex"),
+  question: `교사·학생 중 누구의 ${pair.base}인가요?`,
+  facts: `지금${pair.target ? `(${pair.target})` : ""}: 교사 ${pair.teacher.current}, 학생 ${pair.student.current}`,
+  options: [
+    { label: "교사", description: `지금 ${pair.teacher.current}` },
+    { label: "학생", description: `지금 ${pair.student.current}` },
+    { label: "둘 다", description: "교사부터 확인 카드를 만들어요" },
+  ],
+  multiple: false,
+  allowText: false,
+});
+
 export default defineTool({
   name: "find_settings",
   label: "설정 찾기",
@@ -61,6 +94,15 @@ export default defineTool({
       }
       rows.push(row);
     }
+    // 되묻기 카드가 이 값을 함께 보이게 남긴다. 지금 열렸는지 닫혔는지 모른 채 고르게 했다
+    // (2026-12-11 4차 측정: 수강신청 열기 되묻기에서 현재 상태가 빠짐).
+    if (ctx.turnFacts) {
+      ctx.turnFacts.decisionFacts = rows
+        .filter((r) => r.current !== undefined && r.current !== "읽지 못함")
+        .map((r) => ({ text: `${r.label}${r.target ? ` (${r.target})` : ""} ${r.current}`, value: String(r.current) }));
+    }
+    const pair = candidates ? null : rolePair(rows);
+    const askRole = pair && !ROLE_NAMED.test(`${ctx.userMessage || ""} ${args.query || ""}`);
     const lines = rows.map(
       (r) => `${r.id}(${r.label})${r.current !== undefined ? ` 지금: ${r.current}` : ""}${r.note ? ` — ${r.note}` : ""}`
     );
@@ -72,6 +114,8 @@ export default defineTool({
       }`,
       settings: rows,
       ...(candidates ? { candidates } : {}),
+      // 교사·학생 중 누구 것인지 말에 없으면 묻는다. 답("교사"·"학생"·"둘 다")이 다음 요청에 그대로 남는다.
+      ...(askRole ? { ask: roleAsk(pair) } : {}),
       // 같은 이름의 활동이 여럿이면 모델에 맡기지 않고 선택지 카드를 바로 보인다(글로만 되묻던 문제).
       // 답("보드/활동")이 다음 요청의 target으로 그대로 쓰인다.
       ...(pickRows && pickRows.length >= 2

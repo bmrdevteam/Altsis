@@ -1,0 +1,27 @@
+import { rolePair, roleAsk } from "../defs/findSettings.tool.js";
+
+const rows = [
+  { id: "season.enrollment.teacher", label: "수강신청 권한(교사)", target: "2026 2학기", current: "닫힘" },
+  { id: "season.enrollment.student", label: "수강신청 권한(학생)", target: "2026 2학기", current: "열림" },
+];
+
+describe("교사·학생 권한 되묻기", () => {
+  test("같은 설정의 교사·학생 행을 한 쌍으로 묶는다", () => {
+    const pair = rolePair(rows);
+    expect(pair.base).toBe("수강신청 권한");
+    expect(pair.teacher.current).toBe("닫힘");
+    expect(pair.student.current).toBe("열림");
+  });
+
+  test("한쪽만 있거나 지금 값을 못 읽었으면 묻지 않는다", () => {
+    expect(rolePair([rows[0]])).toBeNull();
+    expect(rolePair([rows[0], { ...rows[1], current: undefined }])).toBeNull();
+  });
+
+  test("카드는 두 쪽의 지금 값과 셋의 선택지를 보인다", () => {
+    const ask = roleAsk(rolePair(rows));
+    expect(ask.question).toBe("교사·학생 중 누구의 수강신청 권한인가요?");
+    expect(ask.facts).toBe("지금(2026 2학기): 교사 닫힘, 학생 열림");
+    expect(ask.options.map((o) => o.label)).toEqual(["교사", "학생", "둘 다"]);
+  });
+});

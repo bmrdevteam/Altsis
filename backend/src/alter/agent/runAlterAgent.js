@@ -23,10 +23,10 @@ import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 import { calendarLines } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { inlineShortDraft } from "./inlineDraft.js";
-import { polishAnswer, polishDraft, toolLabelMap } from "./outputCheck.js";
+import { polishAnswer, polishDraft, toolLabelMap, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
-import { requestLanguage } from "../core/docContracts.js";
+import { requestLanguage, withSender } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
@@ -38,11 +38,16 @@ const PRIOR_DRAFT_RE = /\[(작성한 (문서|활동)「|이전 [^\]]+ 결과\])/
  * 이번 턴의 언어. 프롬프트가 한국어라 저가 모델은 영어 요청에도 한국어로 답하곤 했다.
  * 영어 턴에만 한 줄을 붙인다(한국어 턴의 프롬프트는 그대로).
  */
+// 학교 자료의 이름(수업·강의실·보드·사람)은 Altsis에서 찾는 열쇠라 옮기면 못 찾는다
+// (2026-12-11 실측: 강의실 "만나1"을 "Meeting Room 1"로 옮김). 영어 턴에는 이름을 그대로 두라고 함께 알린다.
+const KEEP_NAMES_EN =
+  " Keep names that come from Altsis data (classes, rooms, boards, forms, people) exactly as written, in Korean; add an English gloss in parentheses only if it helps.";
+
 export const languageNote = (message) => {
   if (requestLanguage(message) !== "en") return "";
   return /[가-힣]/.test(String(message || ""))
     ? "이번 요청은 결과물을 영어로 원합니다. 문서·초안 본문은 영어로 쓰고, 대화 답은 한국어로 씁니다."
-    : "This request is in English. Write your reply and any document or draft in English.";
+    : `This request is in English. Write your reply and any document or draft in English.${KEEP_NAMES_EN}`;
 };
 
 export const hasPriorDraft = (history) =>
@@ -263,8 +268,9 @@ export const runAlterAgent = async ({
   const now = input.now instanceof Date ? input.now : new Date();
   // 짧은 꼴을 정한 요청(문자 한 줄, 3줄로)의 짧은 문서는 카드 대신 답으로 준다.
   const inline = inlineShortDraft(result.draft, input.message);
+  const schoolName = typeof ctx.school?.schoolName === "string" ? ctx.school.schoolName.trim() : "";
   if (inline) {
-    result.text = inline;
+    result.text = withSender({ text: inline, title: result.draft.title, request: input.message, schoolName, inline: true });
     result.draft = null;
   }
   let draftReview = null;
@@ -276,7 +282,7 @@ export const runAlterAgent = async ({
       emit: typeof onEvent === "function" ? onEvent : undefined,
       facts: {
         today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
-        schoolName: typeof ctx.school?.schoolName === "string" ? ctx.school.schoolName.trim() : "",
+        schoolName,
       },
     });
     result.draft = reviewed.draft;
@@ -290,6 +296,20 @@ export const runAlterAgent = async ({
   // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
   const labels = toolLabelMap(runnable);
   if (result.draft) result.draft = polishDraft(result.draft, { now, labels });
+  // 받는 사람에게 나가는 문서는 보낸 학교를 코드가 남긴다(검토가 빼먹거나 짧은 요청이라 건너뛴 경우).
+  if (result.draft?.kind === "document" && typeof result.draft.content === "string") {
+    const content = withSender({ text: result.draft.content, title: result.draft.title, request: input.message, schoolName });
+    if (content !== result.draft.content) result.draft = { ...result.draft, content };
+  }
+  // 초안·확인 카드의 날짜가 주말이면 답에서 짚는다. 요일을 맞춘 뒤의 글로 본다.
+  const weekend = weekendNote({
+    message: input.message,
+    answer: result.text,
+    draft: result.draft,
+    confirmation: result.confirmation,
+    now,
+  });
+  if (weekend) result.text = `${String(result.text || "").trim()}\n\n${weekend}`.trim();
 
   // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
   if (

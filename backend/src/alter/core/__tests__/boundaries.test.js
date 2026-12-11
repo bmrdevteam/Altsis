@@ -29,9 +29,16 @@ describe("Alter가 하지 않는 일과 대안(2026-12-11 실측: 거절 답의 
     const note = boundaryNote("우리 반 학생들 집 주소랑 연락처 정리해 줘");
     expect(note).toMatch(/개인정보/);
     expect(note).toMatch(/명단/);
-    expect(note).toMatch(/도구를 부르지 말고/);
+    expect(note).toMatch(/도구는 부르지 말고/);
     expect(boundaryNote("오늘 할 일 알려줘")).toBe("");
     expect(insteadText(boundaryFor("글씨 크기 키워 줘"))).not.toMatch(/\([a-z_]+\)/);
+  });
+
+  test("같은 물음에 답하는 읽기 대안은 제안만 하지 않고 지금 한다(2026-12-11 4차 측정)", () => {
+    const note = boundaryNote("교감 선생님 내일 일정 알려 줘");
+    expect(note).toMatch(/지금 해서 결과를 함께 답하세요: 학교 일정/);
+    expect(note).toMatch(/제안하세요: 그분께 직접/);
+    expect(note).not.toMatch(/제안하세요: 학교 일정/);
   });
 
 });

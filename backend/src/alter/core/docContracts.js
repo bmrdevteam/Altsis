@@ -10,7 +10,7 @@
  * 사실 항목은 검토자가 '(추후 안내)' 같은 자리표시로 채우지 않고 사용자에게 묻는다(2026-12-11 실측: 문의처·학교장 성명 자리표시).
  * when이 있으면 요청이 그 일을 말할 때만 본다(조기 하교 안내에 '신청 방법'은 필요 없다).
  * @typedef {{ label: string, en?: string, test: RegExp, fact?: boolean, when?: RegExp }} ContractPart
- * @typedef {{ id: string, name: string, match: RegExp, parts: ContractPart[], signed?: boolean }} DocContract
+ * @typedef {{ id: string, name: string, match: RegExp, parts: ContractPart[], signed?: boolean, reusable?: boolean }} DocContract
  */
 
 const DATE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}\/\d{1,2}|추후\s*안내|미정/;
@@ -76,10 +76,12 @@ export const DOC_CONTRACTS = [
     id: "lesson-plan",
     name: "수업 계획안",
     match: /수업\s*(계획|지도안|설계)|교수\s*학습|lesson\s*plan/i,
+    reusable: true,
     parts: [
       { label: "학습 목표", test: /목표|objective/i },
       { label: "준비물·자료", test: /준비|자료|material/i },
-      { label: "도입·전개·정리 단계와 시간", test: /도입|전개|정리|warm[- ]?up|wrap[- ]?up/i },
+      // 세 단계 이름이 모두 있어야 한다. 하나만 보던 탓에 '전개' 없이 활동 이름만 늘어선 계획안이 통과했다(2026-12-11 실측).
+      { label: "도입·전개·정리 단계와 시간", test: /도입[\s\S]*전개[\s\S]*정리|warm[- ]?up[\s\S]*wrap[- ]?up/i },
       { label: "평가 방법", test: /평가|assessment/i },
     ],
   },
@@ -107,6 +109,20 @@ export const DOC_CONTRACTS = [
   },
 ];
 
+// 여러 번 쓰는 자료. 이런 글의 "오늘·내일·다음 주"는 쓰는 날이 아니라 쓰이는 날을 가리킨다.
+const REUSABLE_MATERIAL =
+  /계획안|지도안|교안|활동지|학습지|워크시트|worksheet|평가지|문제지|시험지|양식|서식|템플릿|template|루브릭|rubric|체크리스트|checklist|설문|퀴즈|quiz|교재|수업\s*자료/i;
+
+/**
+ * 여러 번 쓰는 자료인가. 맞으면 상대 날짜 말에 오늘 날짜를 붙이지 않는다
+ * (2026-12-11 실측: 수업 계획안 출구표에 "오늘(12월 11일 금요일) 알게 된 점").
+ */
+export const isReusableMaterial = ({ title = "", request = "" } = {}) => {
+  const contract = contractFor({ title, request });
+  if (contract) return Boolean(contract.reusable);
+  return REUSABLE_MATERIAL.test(String(title || ""));
+};
+
 /** 요청과 제목으로 계약을 고른다. 없으면 null(일반 문서). */
 export const contractFor = ({ title = "", request = "" } = {}) => {
   const head = String(title || "");
@@ -115,6 +131,30 @@ export const contractFor = ({ title = "", request = "" } = {}) => {
     DOC_CONTRACTS.find((row) => row.match.test(String(request || ""))) ||
     null
   );
+};
+
+const squash = (text) => String(text || "").replace(/\s+/g, "");
+// "별무리 고등학교장"·"별무리학교"처럼 적는 꼴이 달라도 같은 학교로 본다.
+const schoolStem = (school) => {
+  const stem = squash(school).replace(/(?:(?:초등|중|고등|대안|국제|외국어|과학|예술|특수)?학교|학원|academy|school)$/i, "");
+  return stem.length >= 2 ? stem : squash(school);
+};
+
+/**
+ * 받는 사람에게 나가는 글(가정통신문·안내문·문자)에 보낸 학교를 코드가 남긴다.
+ * 짧은 요청은 항목 검토를 건너뛰어 발신이 통째로 빠졌다(2026-12-11 5차 측정: 3줄 문자·영어 공지).
+ * - 답으로 바로 주는 짧은 문자(inline)는 줄 수를 늘리지 않게 앞에 "[학교] "를 붙인다(문자 관례).
+ * - 문서 초안은 끝에 학교 이름 줄을 붙인다.
+ * 서명하지 않는 문서(회의록·수업 계획안)거나 학교 이름이 이미 있으면 그대로 둔다.
+ * @param {{ text: string, title?: string, request?: string, schoolName?: string, inline?: boolean }} params
+ */
+export const withSender = ({ text, title = "", request = "", schoolName = "", inline = false }) => {
+  const body = String(text || "");
+  const school = String(schoolName || "").trim();
+  if (!body.trim() || !school || squash(body).includes(schoolStem(school))) return body;
+  if (!contractFor({ title, request })?.signed) return body;
+  if (inline) return body.startsWith("[") ? body : `[${school}] ${body.trimStart()}`;
+  return `${body.trimEnd()}\n\n${school}`;
 };
 
 /**

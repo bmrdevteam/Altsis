@@ -26,7 +26,15 @@ export default defineTool({
   untrustedOutput: true,
   promptHints: ["신청서·기안·결석계는 find_my_form으로 낼 양식부터 찾으세요."],
   async handler(ctx, rawArgs = {}) {
+    // 한 턴에 같은 찾기를 되풀이하지 않는다(3차 측정: 같은 결과로 두 번 불러 단계·비용이 늘었다).
+    if (ctx.turnFacts?.formResult) {
+      return { ...ctx.turnFacts.formResult, summary: `이번 턴에 이미 찾았습니다. ${ctx.turnFacts.formResult.summary}` };
+    }
     if (ctx.turnFacts) ctx.turnFacts.formLookedUp = true;
+    const remember = (result) => {
+      if (ctx.turnFacts) ctx.turnFacts.formResult = result;
+      return result;
+    };
     const query = String(rawArgs.query || "").trim().slice(0, 120);
     const school = ctx.school;
     const user = ctx.user;
@@ -45,12 +53,21 @@ export default defineTool({
         .map((pair) => ({ ...pair, check: canRespondForm(pair.form, pair.board, user, now, found?.schoolRole || null) }))
         .filter((pair) => pair.check.allowed || pair.check.message !== "이 양식의 멤버가 아닙니다.");
       const picked = pickFilingForms(pairs, query);
-      if (picked.kind === "none") {
-        return {
-          summary:
-            "내가 낼 수 있는 양식 가운데 맞는 것이 없습니다. 양식 이름을 확인하거나, 양식이 없으면 담당 선생님께 보드에 양식을 열어 달라고 하도록 안내하세요. 양식 없이 문서로 쓰기를 원하면 그때 쓰세요.",
+      if (picked.kind === "vague") {
+        return remember({
+          summary: "무엇을 내는 양식인지 요청에 없습니다. 양식을 나열하지 말고 어떤 신청·기안인지(예: 현장체험학습, 조퇴) 한 문장으로 물으세요.",
+          display: "어떤 양식인지 확인 필요",
           forms: [],
-        };
+        });
+      }
+      if (picked.kind === "none") {
+        // 맞지 않는 양식은 이름도 바로가기도 주지 않는다. 대신 다음 길 두 가지를 준다.
+        return remember({
+          summary:
+            "내가 낼 수 있는 양식 가운데 이 요청에 맞는 것이 없습니다. 다른 양식을 나열하지 말고, 학교 양식이 보드에 없다고 한 문장으로 말한 뒤 두 길을 제안하세요: 담당 선생님께 보드에 양식을 열어 달라고 하기, 또는 필요한 내용(날짜·장소·목적 등)을 받아 문서 초안(write_document)으로 쓰기.",
+          display: "맞는 양식 없음",
+          forms: [],
+        });
       }
       const forms = picked.pairs.map((pair) =>
         compact({
@@ -77,7 +94,12 @@ export default defineTool({
                 : "아래 바로가기로 열어 내용을 채우고 제출하면 됩니다. 그 화면에서 Alter를 열면 응답 초안을 써 드립니다."
             }`
           : `맞는 양식이 ${forms.length}개입니다. 어느 것인지 고르게 하세요.`;
-      return { summary, forms, links };
+      return remember({
+        summary,
+        display: picked.kind === "one" ? `「${forms[0].form}」` : `맞는 양식 ${forms.length}개`,
+        forms,
+        links,
+      });
     } catch (err) {
       logger.error(`alter find_my_form: ${err.message}`);
       return { summary: "양식을 찾지 못했습니다.", error: "양식을 찾지 못했습니다.", forms: [] };

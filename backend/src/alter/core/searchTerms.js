@@ -23,6 +23,11 @@ const QUERY_STOPWORDS = new Set([
 ]);
 // 무엇을 할지가 아니라 어떻게·어디서를 묻는 말. 드물어서 무게가 커 보여도 주제가 아니다
 // ("보드 문서 올리기"의 주제는 "올리기"가 아니라 보드·문서).
+// 이름씨 뒤에 오는 할 일 꼴("끄기", "켜기", "바꾸기"): 한두 글자 줄기 + "기".
+const ACTION_NOUN_RE = /^[가-힣]{1,2}기$/;
+// 서술어 꼴("써요", "끄는", "알려", "있어"): 어미를 떼고도 남은 말. 기능 이름이 아니라 주제가 될 수 없다.
+const PREDICATE_SHAPE_RE = /(어요|아요|해요|써요|세요|줘|는|려|있어|없어)$/;
+
 const GENERIC_TERMS = new Set([
   "방법",
   "위치",
@@ -189,6 +194,33 @@ export const searchWords = (query) => {
 export const searchStems = (query) => [...new Set(searchWords(query).map((word) => word.short))];
 
 /**
+ * 한글 겹낱말을 자료에 있는 조각으로 나눈다. 앞에서부터 자료에 나오는 가장 긴 조각(두 글자 이상)을 잡고,
+ * 맞는 조각이 없으면 한 글자 건너뛴다. 세 글자 미만이거나 한글이 아니면 나누지 않는다.
+ * @param {string} word
+ * @param {(form: string) => number} df 자료에서 그 꼴이 나온 묶음 수
+ * @returns {string[]}
+ */
+export const compoundParts = (word, df) => {
+  const text = String(word || "");
+  if (text.length < 3 || !/^[가-힣]+$/.test(text)) return [];
+  const parts = [];
+  let i = 0;
+  while (i < text.length - 1) {
+    let j = text.length;
+    for (; j >= i + 2; j -= 1) if (df(text.slice(i, j)) > 0) break;
+    if (j >= i + 2) {
+      parts.push(text.slice(i, j));
+      i = j;
+    } else i += 1;
+  }
+  if (parts.length === 1 && parts[0] === text) return [];
+  // 조각이 낱말의 대부분을 덮을 때만 낱말 대신 쓴다. 꼬리 한 조각만 맞는 것은 다른 뜻이다
+  // (2026-12-11 5차 측정: "현장체험학습"이 "학습"만 남아 "…학습 계획 수립" 양식을 골랐다).
+  const covered = parts.reduce((n, p) => n + p.length, 0);
+  return covered * 3 >= text.length * 2 ? parts : [];
+};
+
+/**
  * 낱말마다 자료에 실제로 쓰인 가장 긴 꼴을 고르고 무게를 매긴다.
  * "시간표"가 자료에 있으면 "시간"이 아니라 "시간표"로 센다(2026-12-11: "시간"으로 세어 시간표 안내를 못 찾음).
  * 무게는 1 + ln(전체 묶음 수 / 그 꼴이 나온 묶음 수): 어디에나 나오는 낱말("초안")보다 드문 낱말이 크다.
@@ -201,31 +233,81 @@ export const termWeights = (query, texts) => {
   const total = Math.max(1, docs.length);
   const df = (form) => docs.reduce((n, text) => n + (text.includes(form) ? 1 : 0), 0);
   const weights = new Map();
-  for (const { full, short } of searchWords(query)) {
+  const words = searchWords(query);
+  // 주제로 삼지 않을 꼴과 자료에 아예 없는 낱말. 무게 표와 따로 둔다(무게 표는 점수 계산에 쓰인다).
+  const actions = new Set();
+  const missing = [];
+  let plain = false;
+  const add = (form, count) => {
+    if (count <= 0 || weights.has(form)) return;
+    weights.set(form, plain || GENERIC_TERMS.has(form) ? 1 : 1 + Math.log(total / count));
+    if (plain) actions.add(form);
+  };
+  words.forEach(({ full, short }, index) => {
+    // "알림 끄기", "시간표 바꾸기"처럼 이름씨 뒤 마지막 "~기"는 할 일이지 기능 이름이 아니다. 드물어서 무게가 커도
+    // 주제로 잡으면 그 말이 든 다른 안내("토큰 끄기")를 고른다(2026-12-11: 알림 끄기 → 외부 AI 연결 안내).
+    // 할 일 말은 흔한 말처럼 무게 1로 센다. 드물다고 무겁게 세면 그 말("바꾸")이 많은 다른 안내가 앞에 온다
+    // (2026-12-11: 비밀번호 바꾸기 → 결재 안내).
+    plain = index > 0 && index === words.length - 1 && ACTION_NOUN_RE.test(full);
+    if (plain) actions.add(full);
     const fullCount = df(full);
-    const form = fullCount > 0 || full === short ? full : short;
-    const count = form === full ? fullCount : df(short);
-    // 자료 어디에도 없는 낱말은 셀 것이 없으니 뺀다(무게가 가장 커 보이는 착시를 막는다).
-    if (count > 0 && !weights.has(form)) {
-      weights.set(form, GENERIC_TERMS.has(form) ? 1 : 1 + Math.log(total / count));
+    if (fullCount > 0) {
+      add(full, fullCount);
+      return;
     }
-  }
+    // 자료에 없는 겹낱말은 자료에 있는 조각으로 나눠 센다("생활기록부" → "생활"·"기록"). 앞 두 글자만 쓰면
+    // 그 기능 안내를 못 찾고 다른 안내로 답했다(2026-12-11 4차 측정: 학생 기록 위치). 조각이 없으면 앞 두 글자.
+    const parts = compoundParts(full, df);
+    if (parts.length) for (const part of parts) add(part, df(part));
+    else if (full !== short && df(short) > 0) add(short, df(short));
+    else if (!GENERIC_TERMS.has(full) && !actions.has(full) && !PREDICATE_SHAPE_RE.test(full)) missing.push(full);
+  });
+  // 자료 어디에도 없는 낱말은 셀 것이 없으니 무게 표에 들어가지 않는다(무게가 가장 커 보이는 착시를 막는다).
+  // 대신 missing에 남긴다: "다크 모드"의 "다크"처럼 안내가 다루지 않는 기능 이름이면 남은 "모드"로 엉뚱한
+  // 안내를 그 기능 안내로 치지 않게 topicTerms가 쓴다.
+  Object.defineProperty(weights, "actions", { value: actions });
+  Object.defineProperty(weights, "missing", { value: missing });
   return weights;
 };
 
 /**
- * 주제 낱말: 방법·위치 같은 말을 빼고, 무게가 가장 큰 낱말의 3/4 이상인 낱말. "내 성적 보기"에서 "보기"처럼 흔한 말이
+ * 주제 낱말: 방법·위치 같은 말을 빼고, 무게가 가장 큰 낱말의 3/4 이상인 낱말. headings(안내 제목·소제목 글)를 주면
+ * 그 안에 나오는 낱말 가운데서 고른다. "내 성적 보기"에서 "보기"처럼 흔한 말이
  * 제목에 있다고 그 기능을 다룬 안내로 치지 않게 한다.
  * @param {Map<string, number>} weights
  * @returns {string[]}
  */
-export const topicTerms = (weights) => {
+export const topicTerms = (weights, headings = "") => {
   const all = [...(weights || new Map())];
-  const specific = all.filter(([term]) => !GENERIC_TERMS.has(term));
+  // 안내 어디에도 없는 낱말이 있으면 그것이 묻는 기능이다. 그 말이 든 안내가 없으니 어떤 안내도 그 기능을
+  // 다룬 안내가 아니다("다크 모드" → 일정 안내의 "모드"를 근거로 삼지 않는다).
+  if (weights?.missing?.length) return [...weights.missing];
+  const actions = weights?.actions || new Set();
+  let specific = all.filter(([term]) => !GENERIC_TERMS.has(term) && !actions.has(term) && !PREDICATE_SHAPE_RE.test(term));
+  // 기능 이름은 안내의 제목·소제목에 있다. 제목 말이 아닌 낱말("쓰는", "바꾸", "생활")은 드물어 무게가 커도
+  // 주제가 아니다(2026-12-11: "강의계획서 쓰는 법"의 주제를 "쓰는"으로 잡아 수업 관리 안내를 언급으로만 봄).
+  const heads = String(headings || "").toLowerCase();
+  if (heads) {
+    const named = specific.filter(([term]) => heads.includes(term));
+    if (named.length) specific = named;
+  }
   const entries = specific.length ? specific : all;
   if (!entries.length) return [];
   const top = Math.max(...entries.map(([, weight]) => weight));
   return entries.filter(([, weight]) => weight >= top * 0.75).map(([term]) => term);
+};
+
+/**
+ * 묻는 말의 기능 이름 낱말을 묻는 차례대로(흔한 말·할 일 말·서술어 꼴 뺌). "다크 모드"처럼 두 낱말 이상이
+ * 한 줄에 함께 나오면 그 절은 소제목이 달라도("테마") 그 기능을 다룬다.
+ * @param {Map<string, number>} weights termWeights 결과
+ * @returns {string[]}
+ */
+export const phraseTerms = (weights) => {
+  const actions = weights?.actions || new Set();
+  return [...(weights || new Map()).keys()].filter(
+    (term) => !GENERIC_TERMS.has(term) && !actions.has(term) && !PREDICATE_SHAPE_RE.test(term)
+  );
 };
 
 /** 무게가 없으면 1. */

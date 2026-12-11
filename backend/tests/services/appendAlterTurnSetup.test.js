@@ -165,7 +165,7 @@ describe("appendAlterTurn setup", () => {
       attachments: [],
       setup: SETUP,
     });
-    const rows = await listAlterMessages({
+    const { messages: rows } = await listAlterMessages({
       academyId: "academy1",
       userId: baseArgs.userId,
       conversationId: baseArgs.conversationId,

@@ -35,6 +35,7 @@ import {
   unifySkill,
 } from "./alterUi/visibleSkillChips";
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
+import { waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine from "./alterUi/ThinkingLine";
 import {
@@ -260,6 +261,65 @@ const conversationListTitle = (c: {
   skillLabel(c.lastSkill) ||
   c.title ||
   "대화";
+
+/** 서버에 저장된 메시지 한 줄. 대화를 열 때와 끊긴 턴의 답을 찾을 때 같은 모양으로 바꾼다. */
+type StoredAlterRow = {
+  _id: string;
+  role: "user" | "assistant";
+  content: string;
+  skill?: string;
+  review?: any;
+  draft?: any;
+  confirmation?: ChatMessage["confirmation"];
+  customSkill?: unknown;
+  scheduleProposal?: unknown;
+  ask?: unknown;
+  links?: TAlterGuideLink[];
+  createdAt?: string;
+  setup?: TAlterSetup | null;
+  attachments?: Array<{
+    kind: "text" | "image";
+    name?: string;
+    key?: string;
+    mimeType?: string;
+    previewUrl?: string;
+  }>;
+};
+
+const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
+  const attachments = (m.attachments || []).map((a) => ({
+    kind: a.kind,
+    name: a.name || "첨부",
+    key: a.key,
+    mimeType: a.mimeType,
+    previewUrl: a.previewUrl,
+  }));
+  // 첨부가 있으면 `[첨부: 이름]`만 있는 본문은 말풍선에서 숨김
+  const raw = m.content || "";
+  const attachOnly =
+    attachments.length > 0 &&
+    raw
+      .replace(/\[첨부:\s*[^\]]+\]/g, "")
+      .replace(/\s+/g, "")
+      .length === 0;
+  return {
+    id: m._id,
+    role: m.role,
+    content: attachOnly ? "" : raw,
+    skill: m.skill,
+    review: m.review || null,
+    draft: m.draft || null,
+    links: m.links,
+    confirmation: m.confirmation || null,
+    ask: askCardOf(m.ask),
+    customSkill: customSkillLabel(m.customSkill),
+    ...scheduleProposalState(m.scheduleProposal),
+    createdAt: m.createdAt,
+    attachments: attachments.length > 0 ? attachments : undefined,
+    // 이전 메시지에는 필드가 없다 → null
+    setup: m.role === "user" ? m.setup || null : null,
+  };
+};
 
 type Props = {
   onClose: () => void;
@@ -1342,28 +1402,7 @@ const AlterPanel = ({ onClose }: Props) => {
         throw new Error(conversationOpenError(res.status));
       }
       const data = await res.json();
-      const rows = (data.messages || []) as Array<{
-        _id: string;
-        role: "user" | "assistant";
-        content: string;
-        skill?: string;
-        review?: any;
-        draft?: any;
-        confirmation?: ChatMessage["confirmation"];
-        customSkill?: unknown;
-        scheduleProposal?: unknown;
-        ask?: unknown;
-        links?: TAlterGuideLink[];
-        createdAt?: string;
-        setup?: TAlterSetup | null;
-        attachments?: Array<{
-          kind: "text" | "image";
-          name?: string;
-          key?: string;
-          mimeType?: string;
-          previewUrl?: string;
-        }>;
-      }>;
+      const rows = (data.messages || []) as StoredAlterRow[];
       setConversationId(id);
       const meta =
         preset || conversations.find((c) => c._id === id);
@@ -1373,40 +1412,7 @@ const AlterPanel = ({ onClose }: Props) => {
       revokeMessagePreviews();
       skipSmoothScrollRef.current = true;
       setMessages(
-        rows.map((m) => {
-          const attachments = (m.attachments || []).map((a) => ({
-            kind: a.kind,
-            name: a.name || "첨부",
-            key: a.key,
-            mimeType: a.mimeType,
-            previewUrl: a.previewUrl,
-          }));
-          // 첨부가 있으면 `[첨부: 이름]`만 있는 본문은 말풍선에서 숨김
-          const raw = m.content || "";
-          const attachOnly =
-            attachments.length > 0 &&
-            raw
-              .replace(/\[첨부:\s*[^\]]+\]/g, "")
-              .replace(/\s+/g, "")
-              .length === 0;
-          return {
-            id: m._id,
-            role: m.role,
-            content: attachOnly ? "" : raw,
-            skill: m.skill,
-            review: m.review || null,
-            draft: m.draft || null,
-            links: m.links,
-            confirmation: m.confirmation || null,
-            ask: askCardOf(m.ask),
-            customSkill: customSkillLabel(m.customSkill),
-            ...scheduleProposalState(m.scheduleProposal),
-            createdAt: m.createdAt,
-            attachments: attachments.length > 0 ? attachments : undefined,
-            // 이전 메시지에는 필드가 없다 → null
-            setup: m.role === "user" ? m.setup || null : null,
-          };
-        })
+        rows.map(storedRowToMessage)
       );
       setShowHistory(false);
       const restored = unifySkill(normalizeSkillId(meta?.lastSkill));
@@ -2072,6 +2078,12 @@ const AlterPanel = ({ onClose }: Props) => {
         prev.map((m) => (m.id === userMsg.id ? { ...m, setup: next } : m))
       );
     };
+    // 본문이 없을 때만 첨부 라벨을 남겨 대화 목록/히스토리에 보이게 함
+    const sentMessage =
+      userText.trim() ||
+      (pendingAttachments.length
+        ? pendingAttachments.map((a) => `[첨부: ${a.name}]`).join(" ")
+        : "");
 
     try {
       const response = await fetch(`${alterApiBase()}/alter`, {
@@ -2082,12 +2094,7 @@ const AlterPanel = ({ onClose }: Props) => {
         body: JSON.stringify({
           season: currentSeason._id,
           skill,
-          // 본문이 없을 때만 첨부 라벨을 남겨 대화 목록/히스토리에 보이게 함
-          message:
-            userText.trim() ||
-            (pendingAttachments.length
-              ? pendingAttachments.map((a) => `[첨부: ${a.name}]`).join(" ")
-              : ""),
+          message: sentMessage,
           history: history.slice(0, -1),
           context: {
             ...buildContext(skill),
@@ -2204,6 +2211,33 @@ const AlterPanel = ({ onClose }: Props) => {
       }
       if (err.message === "AI_USAGE_LIMIT_EXCEEDED") {
         refreshMyUsage();
+      }
+      // 연결만 끊겼으면 서버는 답을 끝내 저장한다. 실패로 보이기 전에 기록에서 기다려 본다
+      // (2026-12-11 5차 측정: 서버는 답을 저장했는데 화면은 network error, 다시 보내 같은 일이 두 번 실행됨).
+      const cutConversationId: string | null = err?.serverError ? null : err?.conversationId || null;
+      if (cutConversationId) {
+        setConversationId(cutConversationId);
+        rememberActiveConversation(cutConversationId);
+        setSteps((prev) => [...prev, "연결이 끊겨 저장된 답을 확인하는 중…"]);
+        const recovered = await waitForTurnAnswer(async () => {
+          const res = await fetch(
+            `${alterApiBase()}/alter/conversations/${cutConversationId}/messages`,
+            { credentials: "include" }
+          );
+          if (!res.ok) return null;
+          const data = await res.json();
+          return { messages: data.messages || [], status: data.status };
+        }, sentMessage);
+        if (recovered.row) {
+          setMessages((prev) => [...prev, storedRowToMessage(recovered.row as unknown as StoredAlterRow)]);
+          if (!isOpenRef.current) setHasBackgroundResult(true);
+          if (isDraftPrepSkill(skill)) {
+            setSelectedSkill("agent");
+            setShowPrep(false);
+          }
+          refreshMyUsage();
+          return;
+        }
       }
       // 실패는 대화창 말풍선으로 남긴다. 위쪽 오류 줄은 스크롤에 가려 보이지 않았다.
       setMessages((prev) => [
