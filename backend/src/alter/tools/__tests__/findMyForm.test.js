@@ -22,6 +22,11 @@ describe("낼 양식 고르기(2026-12-11 측정: 현장체험학습 신청서�
     expect(pickFilingForms(pairs, "출장 보고서").kind).toBe("none");
   });
 
+  test("겹낱말의 꼬리 조각만 맞는 양식은 고르지 않는다(2026-12-11 5차 측정)", () => {
+    const only = [{ form: form("f7", "웹 프로그래밍 오리엔테이션 및 학습 계획 수립"), board }];
+    expect(pickFilingForms(only, "현장체험학습 신청서 초안 써 줘").kind).toBe("none");
+  });
+
   test("쓰는 화면 경로", () => {
     expect(respondPath("b1", "f2")).toBe("/boards/b1?form=f2&mode=respond#활동");
   });

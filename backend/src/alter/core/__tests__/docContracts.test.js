@@ -23,3 +23,22 @@ describe("문서 종류별 계약", () => {
     expect(missingParts(null, "무엇이든")).toEqual([]);
   });
 });
+
+describe("보낸 학교 남기기(2026-12-11 5차 측정: 3줄 문자·영어 공지에 발신 없음)", () => {
+  const { withSender } = require("../docContracts.js");
+  test("답으로 주는 짧은 문자는 줄을 늘리지 않고 앞에 학교를 붙인다", () => {
+    expect(
+      withSender({ text: "공개수업 안내\n일시: 12/17(목)\n장소: 과학실", title: "학부모 공개수업 안내 문자", schoolName: "별무리학교", inline: true })
+    ).toBe("[별무리학교] 공개수업 안내\n일시: 12/17(목)\n장소: 과학실");
+  });
+  test("문서는 끝에 학교 줄을 붙인다(영어 공지도)", () => {
+    expect(
+      withSender({ text: "Dear Parents,\nSchool closes at 1 pm.", title: "Early Dismissal Notice to Parents", request: "Write a short notice", schoolName: "별무리학교" })
+    ).toBe("Dear Parents,\nSchool closes at 1 pm.\n\n별무리학교");
+  });
+  test("이미 있거나(꼴이 달라도) 서명하지 않는 문서는 그대로", () => {
+    expect(withSender({ text: "안내\n별무리 고등학교장", title: "가정통신문", schoolName: "별무리학교" })).toBe("안내\n별무리 고등학교장");
+    expect(withSender({ text: "회의 내용", title: "교무회의 회의록", schoolName: "별무리학교" })).toBe("회의 내용");
+    expect(withSender({ text: "안내", title: "가정통신문", schoolName: "" })).toBe("안내");
+  });
+});

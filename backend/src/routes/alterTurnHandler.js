@@ -18,6 +18,9 @@ import {
 } from "../services/alterConversations.js";
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 
+/** 스트림이 조용할 때 연결 유지 줄을 보내는 간격. 앞단 프록시의 유휴 끊김(약 60초)보다 짧게. */
+export const SSE_HEARTBEAT_MS = 15_000;
+
 /**
  * Alter 범용 턴 (Skill 라우팅)
  * @memberof APIs.AIAPI
@@ -96,6 +99,7 @@ export const runAlter = async (req, res) => {
     logger.warn(`alter setup dropped: normalize failed: ${toLogValue(setupErr?.message)}`);
   }
 
+  let heartbeat = null;
   // SSE는 학기·권한 확인을 통과한 뒤에 연다. 그 전 오류(없는 학기, 권한 없음)는 HTTP 상태로 돌려준다.
   const openSse = () => {
     if (!wantsSse || res.headersSent) return;
@@ -103,6 +107,16 @@ export const runAlter = async (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders();
+    // 모델이 긴 표·양식을 쓰는 동안 이벤트가 1분 넘게 없으면 앞단 프록시가 연결을 끊었다
+    // (2026-12-11 5차 측정: 서버는 답을 저장했는데 화면은 network error 3회). 빈 주석 줄로 연결을 살려 둔다.
+    heartbeat = setInterval(() => {
+      try {
+        res.write(": keep-alive\n\n");
+      } catch (_) {
+        // disconnected client
+      }
+    }, SSE_HEARTBEAT_MS);
+    res.on("close", () => clearInterval(heartbeat));
   };
 
   const sendEvent = (event, data) => {
@@ -146,6 +160,8 @@ export const runAlter = async (req, res) => {
         conversationId = String(started.conversation._id);
         // 유저 메시지는 시작 시 저장 → 완료 시 중복 저장 방지
         req._alterUserMessageSaved = true;
+        // 화면이 연결을 잃어도 이 대화에서 저장된 답을 찾을 수 있게 먼저 알린다.
+        sendEvent("conversation", { conversationId });
       } catch (persistErr) {
         logger.error(`alter persist start: ${persistErr.message}`);
       }
@@ -252,6 +268,7 @@ export const runAlter = async (req, res) => {
     }
 
     if (wantsSse) {
+      clearInterval(heartbeat);
       sendEvent("done", {
         ...turnReply(result, savedConversationId),
         setup,
@@ -276,6 +293,7 @@ export const runAlter = async (req, res) => {
       }
     }
     const pub = toPublicAlterError(err);
+    clearInterval(heartbeat);
     if (wantsSse && res.headersSent) {
       sendEvent("error", { code: pub.code, message: pub.message, conversationId });
       return res.end();
