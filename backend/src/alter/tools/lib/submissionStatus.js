@@ -255,12 +255,16 @@ const statusForBoard = async ({ academyId, user, schoolRole, schoolId, board, fo
   );
 };
 
-const statusForQuery = async ({ academyId, user, schoolRole, schoolId, query }) => {
+/**
+ * 이 교사가 화면에서 이미 기록 전체를 여는 양식과 보드 쌍(visible), 그리고 남의 수업이라 막힌 쌍(hiddenClass).
+ * 제출 현황과 응답 읽기가 같은 범위를 쓴다.
+ */
+export const readableFormPairs = async ({ academyId, user, schoolRole, schoolId, includeDrafts = false }) => {
   const boards = await Board(academyId)
     .find({ school: schoolId, isActive: { $ne: false } })
     .limit(400)
     .lean();
-  if (!boards.length) return notFound();
+  if (!boards.length) return { visible: [], hiddenClass: [] };
   const syllabusIds = boards.map((board) => board.syllabus).filter(Boolean);
   const syllabi = syllabusIds.length
     ? await Syllabus(academyId).find({ _id: { $in: syllabusIds } }).select("school user teachers").lean()
@@ -271,7 +275,7 @@ const statusForQuery = async ({ academyId, user, schoolRole, schoolId, query }) 
     .find({
       board: { $in: boards.map((board) => board._id) },
       isActive: true,
-      isDraft: { $ne: true },
+      ...(includeDrafts ? {} : { isDraft: { $ne: true } }),
     })
     .limit(500)
     .lean();
@@ -285,6 +289,12 @@ const statusForQuery = async ({ academyId, user, schoolRole, schoolId, query }) 
     if (canSeeForm(form, board, user, schoolRole, access)) visible.push(pair);
     else if (access === "other") hiddenClass.push(pair);
   }
+  return { visible, hiddenClass };
+};
+
+const statusForQuery = async ({ academyId, user, schoolRole, schoolId, query }) => {
+  const { visible, hiddenClass } = await readableFormPairs({ academyId, user, schoolRole, schoolId });
+  if (!visible.length && !hiddenClass.length) return notFound();
   const picked = pickSubmissionMatches(visible, query);
   if (picked.kind === "one" || picked.kind === "board") return projectPairs(academyId, picked.pairs);
   if (picked.kind === "many") return ambiguous(picked.pairs);

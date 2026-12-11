@@ -51,6 +51,7 @@ describe("alter tool contract", () => {
       "get_pending_approvals",
       "find_my_form",
       "get_form_submission_status",
+      "read_form_responses",
       "get_calendar",
       "get_my_calendar",
       "get_my_day",
@@ -377,6 +378,7 @@ describe("alter tool contract", () => {
     const names = [
       "get_pending_approvals",
       "get_form_submission_status",
+      "read_form_responses",
       "get_calendar",
       "get_my_calendar",
       "get_my_courses",
@@ -396,7 +398,7 @@ describe("alter tool contract", () => {
       includeTriggerTool: true,
       includeScheduleTool: false,
     }).map((tool) => tool.name);
-    const chatOnlyReads = ["get_my_students", "get_course_evaluations", "get_student_records"];
+    const chatOnlyReads = ["get_my_students", "get_course_evaluations", "get_student_records", "read_form_responses"];
     // 개인 일정은 본인이 정한 시간 예약에서만 읽고, 남이 만든 일로 도는 이벤트 실행에서는 읽지 않는다.
     const notInEventReads = [...chatOnlyReads, "get_my_calendar"];
     for (const name of names.filter((item) => !notInEventReads.includes(item))) {
