@@ -152,7 +152,7 @@ export const askedSlots = (text = "") => {
  * 요청에 나온 교시마다 내 수업이 있는지 코드로 맞춰 한 줄씩 적는다. 모델이 시간표와 요청을 맞대 보다
  * 남의 수업을 내 것으로 읽거나, 연강을 놓치고, 빈 칸을 말하지 못했다(2026-12-11 하루 평가 2차 8번).
  */
-export const slotFacts = (slots = [], taught = [], openedOnly = []) => {
+export const slotFacts = (slots = [], taught = [], openedOnly = [], userMessage = "") => {
   // 그날 내 수업 교시 전체. 다른 시간을 제안할 때 근거가 된다(같은 측정: "다른 시간은 더 확인해야"로 끝남).
   const dayLine = (day) => {
     const periods = taught
@@ -161,6 +161,12 @@ export const slotFacts = (slots = [], taught = [], openedOnly = []) => {
       .sort((a, b) => a - b);
     return periods.length ? ` 그날 내 수업: ${[...new Set(periods)].join("·")}교시.` : " 그날 내 수업 없음.";
   };
+  // 요청을 보낸 선생님의 수업 칸이면, 맞바꾸기에서 원래 오가는 칸이라는 것까지 적는다. 모델이 "목요일 3교시도
+  // 선생님 수업 시간이라 맞교환이 어렵다"고 거꾸로 읽었다(2026-12-12 하루 평가 8번).
+  const asker = (other) =>
+    (other.teachers || []).some((name) => name && String(userMessage).includes(name))
+      ? " 요청한 선생님 본인의 수업 칸이라, 서로 바꾸는 일에서 원래 오가는 자리일 뿐 교체를 막는 이유가 아닙니다."
+      : "";
   return slots.map(({ day, period }) => {
     const at = (course) => (course?.time || []).some((b) => blockDay(b) === day && blockPeriod(b) === period);
     const mine = taught.find(at);
@@ -174,7 +180,7 @@ export const slotFacts = (slots = [], taught = [], openedOnly = []) => {
     // 남의 수업이 있다는 말을 모델이 "나와 겹친다"로 읽고 교체를 말렸다(2026-12-11 하루 평가 2차-g 8번).
     // 내 시간과 겹치지 않는다는 것까지 적는다.
     const otherNote = other
-      ? ` 이 시간의 「${other.classTitle}」${particle(other.classTitle, "은/는")} ${(other.teachers || []).join("·") || "다른 선생님"} 수업이고 내 시간과 겹치지 않습니다.`
+      ? ` 이 시간의 「${other.classTitle}」${particle(other.classTitle, "은/는")} ${(other.teachers || []).join("·") || "다른 선생님"} 수업이고 내 시간과 겹치지 않습니다.${asker(other)}`
       : "";
     return `${day} ${period}교시: 내 수업 없음, 나는 비어 있습니다.${otherNote}${dayLine(day)}`;
   });
@@ -218,7 +224,7 @@ export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map(), w
       const eventNote = event ? ` 그날 학교 일정: ${event}. 이 칸을 권하기 전에 그 일정과 맞는지 따지세요.` : "";
       lines.push(
         shown.length
-          ? `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮긴다면 ${other.day}요일에 내가 비어 있는 이어진 ${size}교시: ${shown.join(", ")}(상대 선생님과 학생 시간은 확인 필요).${eventNote}`
+          ? `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮긴다면 ${other.day}요일에 내가 비어 있는 이어진 ${size}교시: ${shown.join(", ")}(요청한 선생님과 학생 시간은 코드가 모름).${eventNote}`
           : `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮길 이어진 빈 칸이 ${other.day}요일에는 없습니다.${eventNote}`
       );
     }
@@ -241,7 +247,7 @@ export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map(), w
     }
     lines.push(
       clear.length
-        ? `같은 주에서 학교 일정이 없는 날에 내가 비어 있는 이어진 ${size}교시: ${clear.join(" / ")}(상대 선생님과 학생 시간은 확인 필요). 시험·행사 날 칸보다 이 날을 먼저 권하세요.`
+        ? `같은 주에서 학교 일정이 없는 날에 내가 비어 있는 이어진 ${size}교시: ${clear.join(" / ")}(요청한 선생님과 학생 시간은 코드가 모름). 시험·행사 날 칸보다 이 날을 먼저 권하세요.`
         : `같은 주에는 학교 일정이 없으면서 내가 이어서 ${size}교시 비어 있는 날이 없습니다.`
     );
   }
@@ -270,11 +276,13 @@ export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = ne
   const slots = slotFacts(
     askedSlots(userMessage),
     all.filter((c) => c?.teaches !== false),
-    all.filter((c) => c?.teaches === false)
+    all.filter((c) => c?.teaches === false),
+    userMessage
   );
   if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤, 그대로 쓰세요): ${slots.join(" / ")}`);
   const moves = blockMoveFacts(askedSlots(userMessage), all.filter((c) => c?.teaches !== false), dayEvents, weekDays);
-  if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")}`);
+  // 답장 초안이 받는 사람에게 "상대 선생님 일정도 확인해 보겠다"고 말했다(2026-12-12 8번). 그 선생님께 묻게 한다.
+  if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")} 답장 초안에서는 이 칸이 되는지 받는 선생님께 직접 물으세요.`);
   const out = compact({
     summary: summaryParts.join(" "),
     display: openedOnly.length
