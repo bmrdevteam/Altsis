@@ -34,7 +34,7 @@ const REVIEW_SYSTEM = [
   "1) <request>나 <source>(이번에 조회한 자료)에 없는 학교·사람에 관한 사실(행사 날짜·시각, 사람 이름, 연락처, 인원 수)을 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다. 수업 시간 배분이나 교과 지식은 사실 확인 대상이 아닙니다.",
   "2) 요청과 어긋난 곳. 3) 맞춤법·띄어쓰기·어색한 문장. 4) 같은 말 반복.",
   "5) <missing>의 항목은 빠진 것이 확인된 항목입니다. 요청·자료에 있는 내용으로 채우고 fixes에 셉니다. 요청·자료에 없는 사실(연락처, 신청 방법, 사람 이름)이 있어야 채울 수 있는 항목은 새로 만들지 않고, '(추후 안내)' 같은 자리표시 줄도 넣지 않습니다.",
-  "6) <signature>가 있을 때만 발행일과 발신(학교 이름)을 씁니다. 학교장 성명은 모르면 '○○학교장'처럼 학교 이름까지만 씁니다. <signature>가 없으면 발행일·발신 줄을 넣지 않습니다.",
+  "6) <signature>가 있을 때만 발행일과 발신(학교 이름)을 씁니다. 발행일은 <signature>의 날짜를 그대로 씁니다. 학교장 성명은 모르면 '○○학교장'처럼 학교 이름까지만 씁니다. <signature>가 없으면 발행일·발신 줄을 넣지 않습니다.",
   "7) <today>는 날짜 계산에만 씁니다(해가 없는 날짜는 오늘에 가까운 해). 계속 다시 쓰는 문서(수업 계획안 등)에 오늘 날짜를 넣지 않습니다.",
   "8) 본문의 언어는 <language>를 따릅니다. en이면 영어로 쓰고 한국어로 바꾸지 않습니다.",
   "9) 문서의 독자는 교사와 학생입니다. <leak>의 문장은 글쓴이(AI)가 자기 근거나 조심성을 설명하는 말일 수 있습니다(예: '제공된 관찰 기록에는', '기록에 없는 관계는 단정하지 않습니다', '이 숫자는 제공된 기록을 가리키며', '확인되었다고 가정하지 말고'). 그런 말은 지우고 앞뒤가 자연스럽게 이어지게 고치며 fixes에 셉니다('제공된 지난 수업 기록에는' → '지난 시간 관찰 기록에는'). 본문 다른 곳의 같은 종류 말도 함께 지웁니다. 학생에게 관찰 사실과 추측을 구분하게 하는 지도 문장은 수업 내용이므로 남깁니다.",
@@ -140,7 +140,9 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
   const recordsUnused = knownRecords.length ? unusedRecords(target.text, knownRecords).length > 0 : false;
   const factLines = [
     facts.today ? `<today>\n${facts.today}\n</today>` : "",
-    spec.signed && facts.schoolName ? `<signature>\n소속 학교: ${facts.schoolName}\n</signature>` : "",
+    spec.signed && facts.schoolName
+      ? `<signature>\n소속 학교: ${facts.schoolName}${facts.issueDate ? `\n발행일: ${facts.issueDate}` : ""}\n</signature>`
+      : "",
     `<language>${spec.language}</language>`,
     spec.brief ? "<brief/>" : "",
     contract?.knowledge && !spec.brief ? "<knowledge/>" : "",
