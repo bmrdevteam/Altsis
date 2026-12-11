@@ -733,6 +733,9 @@ export const buildFormDraftDataCatalog = (school, seasons = []) => {
 };
 
 export const formDraftTypeRules = (formType) => {
+  // 글 칸은 화면에서 고정 글이다. 모델이 빈 글 칸을 '적는 자리'로 두거나 한 표에 두 목록을 섞었다(2026-12-11 9차 측정).
+  const fillHint = `- 쓰는 사람이 적는 칸은 input, 체크하는 칸은 checkbox입니다. paragraph 칸은 화면에서 고정 글이라 적을 수 없습니다.
+- 한 표에는 한 목록만 두세요. 머리가 「기록·완료·확인」처럼 채우는 열이면 그 열 칸은 모두 input·checkbox입니다.`;
   const styleHint = `셀 스타일(화이트리스트): backgroundColor(#hex/rgb), fontSize(10-36px), fontWeight(400|500|600|700), align, isHeader, borderWidth/Color/Style.
 헤더·라벨 칸은 배경·굵기로 구분해 문서처럼 보이게 하세요.`;
   if (formType === "syllabus") {
@@ -741,6 +744,7 @@ export const formDraftTypeRules = (formType) => {
 - name은 화면 라벨, required는 필수 여부.
 - 제목·안내 문구는 paragraph 셀. 선택형은 select.
 - 개설배경·학습내용·주차별·평가계획은 한 칸 한 줄이 아니라 문장 단위로 충분히 쓰세요.
+${fillHint}
 - ${styleHint}`;
   }
   if (formType === "print") {
@@ -758,6 +762,7 @@ export const formDraftTypeRules = (formType) => {
 - 선택 가능한 수업 칸: type=checkbox, name은 저장 키(예: 월1, 화2).
 - 고정 안내 문구는 paragraph로 짧게.
 - 요일·교시 헤더는 배경·굵기.
+${fillHint}
 - ${styleHint}`;
 };
 
@@ -794,6 +799,47 @@ export const unlabeledFormCells = (draft) => {
           rowLabel: (row.find(isLabelCell) && cellText(row.find(isLabelCell))) || "",
         });
       });
+    });
+  }
+  return found;
+};
+
+// 칸 아래에 쓰는 사람이 적거나 체크해야 하는 머리말. "점검 항목"처럼 목록 이름인 머리말은 들지 않는다.
+const FILL_HEADER = /(기록|메모|작성란|소감|반성|완료|표시|체크|확인|서명|점수|여부|실천)$/;
+const headerName = (cell) => cellText(cell).replace(/\([^)]*\)/g, "").trim();
+
+/**
+ * 머리 행이 '적을 칸'이라고 한 열에 적을 수 없는 칸이 있는 곳을 찾는다.
+ *
+ * 2026-12-11 9차 측정: 주간 학습 계획서의 점검 표(점검 항목 · 기록 · 완료 · 표시)에서 "완료" 열 칸에
+ * 둘째 점검 목록("계획한 학습 시간 점검" 등)이 글로 들어가, 두 목록이 한 표에 엉켰다. 또 글 칸
+ * (paragraph)은 화면에서 고정 글이라, 머리가 "기록"인 열에 빈 글 칸을 두면 아무도 적을 수 없다.
+ * 이름 없는 칸(unlabeledFormCells)의 반대쪽이다: 이름은 있는데 그 아래에 채울 칸이 없다.
+ * 종이로 뽑는 출력 양식은 빈 글 칸이 손으로 적는 자리라서 보지 않는다.
+ * @returns {{ blockId: string, row: number, col: number, header: string, kind: "tangled"|"blank" }[]}
+ */
+export const headerColumnMismatches = (draft) => {
+  if (!draft || draft.writeMode !== "create" || draft.formType === "print" || !Array.isArray(draft.blocks)) return [];
+  const found = [];
+  for (const block of draft.blocks) {
+    const table = block?.type === "table" ? block.data?.table : null;
+    if (!Array.isArray(table) || table.length < 2) continue;
+    const head = table[0] || [];
+    const labels = head.filter(isLabelCell).length;
+    if (labels < 2 || head.some((cell) => FILL_CELL_TYPES.has(cell?.type))) continue;
+    head.forEach((headCell, c) => {
+      if (c === 0 || !FILL_HEADER.test(headerName(headCell))) return;
+      for (let r = 1; r < table.length; r += 1) {
+        const row = table[r] || [];
+        const cell = row[c];
+        if (!cell || FILL_CELL_TYPES.has(cell.type) || cell.type === "data") continue;
+        const rowHasFill = row.some((x) => FILL_CELL_TYPES.has(x?.type));
+        const otherLabels = row.filter((x, i) => i !== 0 && isLabelCell(x)).length;
+        // 첫 칸만 글인 줄은 구역 이름 줄이다(예: "2주차").
+        if (!rowHasFill && otherLabels === 0) continue;
+        if (isLabelCell(cell)) found.push({ blockId: block.id, row: r + 1, col: c + 1, header: headerName(headCell), kind: "tangled" });
+        else if (isLabelCell(row[0])) found.push({ blockId: block.id, row: r + 1, col: c + 1, header: headerName(headCell), kind: "blank" });
+      }
     });
   }
   return found;
@@ -853,6 +899,23 @@ export const formDraftProblems = (draft) => {
       kind: "unlabeled",
       text: `블록 ${c.blockId} ${c.row}행 ${c.col}열${c.rowLabel ? `(「${c.rowLabel}」 줄)` : ""}은 무엇을 적는 칸인지 보이지 않습니다. 바로 왼쪽에 이름 칸이나 위에 머리 칸, 또는 placeholder를 두세요.`,
     }));
+  const mismatches = headerColumnMismatches(draft);
+  const tangled = mismatches.filter((m) => m.kind === "tangled");
+  const blank = mismatches.filter((m) => m.kind === "blank");
+  if (tangled.length) {
+    const where = tangled.slice(0, 4).map((m) => `블록 ${m.blockId} ${m.row}행 ${m.col}열`).join(", ");
+    problems.push({
+      kind: "tangled",
+      text: `머리가 「${tangled[0].header}」인 열은 쓰는 사람이 채우는 칸인데 ${where}에 글이 들어 있습니다. 다른 목록이 한 표에 섞였으면 표를 나누고, 그 열 칸은 checkbox나 input으로 두세요.`,
+    });
+  }
+  if (blank.length) {
+    const where = blank.slice(0, 4).map((m) => `블록 ${m.blockId} ${m.row}행 ${m.col}열`).join(", ");
+    problems.push({
+      kind: "blank",
+      text: `머리가 「${blank[0].header}」인 열의 ${where}은 빈 글 칸이라 화면에서 적을 수 없습니다. 적는 칸은 input, 체크하는 칸은 checkbox로 두세요.`,
+    });
+  }
   const text = formText(draft);
   if (PERIODIC_FORM.test(text)) {
     if (!hasWhoField(text)) problems.push({ kind: "who", text: "되풀이해 쓰는 양식인데 누가 썼는지 적을 칸(이름·학번 등)이 없습니다. 별칭·기호가 아니라 이름 칸을 두세요." });
