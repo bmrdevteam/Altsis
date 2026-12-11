@@ -2,7 +2,7 @@
  * 앞 답을 가리키는 전송("그 학생들한테 보내 줘")과 여러 명 받는 사람 나누기.
  * 2026-12-11 하루 평가: 빈칸 학생 3명을 답한 뒤 "그 학생들한테 메시지 보내 줘"가 네 번 모두 거절됨.
  */
-import { askedToSend, splitRecipients } from "../defs/sendDirectMessage.tool.js";
+import sendDirectMessage, { askedToSend, splitRecipients, thinComposedMessage, THIN_MESSAGE } from "../defs/sendDirectMessage.tool.js";
 import { stepText } from "../../core/stepText.js";
 
 const prior = "2학년 과학 수행평가가 비어 있는 학생은 홍길동03, 홍길동06, 홍길동08입니다.";
@@ -52,5 +52,31 @@ describe("단계 문구", () => {
     expect(stepText({ error: "NOT_ASKED", summary: "사용자가 이번 메시지에서 보내 달라고 하지 않아 카드를 만들지 않았습니다." })).toBe(
       "하지 않음"
     );
+  });
+});
+
+describe("지어 쓴 한 줄 글은 한 번 돌려보낸다(2026-12-11 하루 평가 2차 3번)", () => {
+  const ask = "그 학생들한테 생태계 관찰 보고서 내라고 메시지 보내 줘";
+
+  test("한 문장짜리 짧은 글만 얇다고 본다", () => {
+    expect(thinComposedMessage(ask, "생태계 관찰 보고서를 제출해 주세요.")).toBe(true);
+    expect(
+      thinComposedMessage(
+        ask,
+        "2학년 과학 생태계 관찰 보고서가 아직 제출되지 않았어요. 12월 14일(월) 수업 전까지 제출해 주세요."
+      )
+    ).toBe(false);
+  });
+
+  test("사용자가 직접 적은 글은 건드리지 않는다", () => {
+    expect(thinComposedMessage('홍길동03에게 "내일 준비물 챙겨" 보내 줘', "내일 준비물 챙겨")).toBe(false);
+  });
+
+  test("한 턴에 한 번만 redo로 돌려보낸다", async () => {
+    const ctx = { userMessage: ask, priorAnswer: prior, turnFacts: {} };
+    const first = await (sendDirectMessage.propose || sendDirectMessage.handler)(ctx, { to: "홍길동03", message: "보고서 제출해 주세요." });
+    expect(first).toMatchObject({ error: "THIN_MESSAGE", redo: true });
+    expect(first.summary).toBe(THIN_MESSAGE);
+    expect(ctx.turnFacts.dmBodyRetried).toBe(true);
   });
 });
