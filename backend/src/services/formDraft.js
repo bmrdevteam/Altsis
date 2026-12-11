@@ -760,3 +760,56 @@ export const formDraftTypeRules = (formType) => {
 - 요일·교시 헤더는 배경·굵기.
 - ${styleHint}`;
 };
+
+/** 사용자가 채우는 칸. */
+const FILL_CELL_TYPES = new Set(["input", "select", "checkbox", "time", "timeRange"]);
+const cellText = (cell) => String(cell?.data?.text || "").trim();
+const isLabelCell = (cell) => cell && !FILL_CELL_TYPES.has(cell.type) && Boolean(cellText(cell));
+
+/**
+ * 만든 양식에서 쓰는 사람이 무엇을 적을지 알 수 없는 칸을 찾는다.
+ *
+ * 2026-12-11 실측: 주간 학습 계획서 초안의 "작성 정보" 줄에 이름 없는 빈 칸 5개가 나왔다.
+ * 칸의 이름은 바로 왼쪽 글 칸, 같은 열 위쪽의 머리 칸, 또는 칸 안 안내(placeholder)로 보인다.
+ * 셋 다 없는 칸을 돌려준다(새로 만든 양식만, 다듬기 ops는 보지 않는다).
+ * @returns {{ blockId: string, row: number, col: number, rowLabel: string }[]}
+ */
+export const unlabeledFormCells = (draft) => {
+  if (!draft || draft.writeMode !== "create" || !Array.isArray(draft.blocks)) return [];
+  const found = [];
+  for (const block of draft.blocks) {
+    const table = block?.type === "table" ? block.data?.table : null;
+    if (!Array.isArray(table)) continue;
+    table.forEach((row, r) => {
+      (row || []).forEach((cell, c) => {
+        if (!FILL_CELL_TYPES.has(cell?.type) || String(cell.placeholder || "").trim()) return;
+        if (c > 0 && isLabelCell(row[c - 1])) return;
+        let above = r - 1;
+        while (above >= 0 && FILL_CELL_TYPES.has(table[above]?.[c]?.type)) above -= 1;
+        if (above >= 0 && isLabelCell(table[above]?.[c])) return;
+        found.push({
+          blockId: block.id,
+          row: r + 1,
+          col: c + 1,
+          rowLabel: (row.find(isLabelCell) && cellText(row.find(isLabelCell))) || "",
+        });
+      });
+    });
+  }
+  return found;
+};
+
+/** 고쳐 쓰기 요청 한 단락. 문제가 없으면 "". */
+export const formRepairRequest = (draft) => {
+  const cells = unlabeledFormCells(draft);
+  if (!cells.length) return "";
+  const lines = cells
+    .slice(0, 12)
+    .map((c) => `- 블록 ${c.blockId} ${c.row}행 ${c.col}열${c.rowLabel ? `(「${c.rowLabel}」 줄)` : ""}`);
+  return [
+    "아래 입력 칸은 무엇을 적는 칸인지 보이지 않습니다. 쓰는 사람이 알 수 있게 바로 왼쪽에 이름 칸을 두거나, 위에 머리 칸을 두거나, placeholder를 넣으세요.",
+    ...lines,
+    "안내 문장이 가리키는 칸(예: 이번 주 목표)이 양식에 실제로 있는지도 확인하세요.",
+    "고친 양식 전체를 같은 출력 형식(<<<JSON>>> … <<<END>>>)으로 다시 출력하세요.",
+  ].join("\n");
+};
