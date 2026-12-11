@@ -688,7 +688,10 @@ describe("course todo eval labels", () => {
     });
 
     const result = await todos.execute(serverCtx, { scope: "all" });
-    expect(result.summary).toBe("보드 양식 미제출 1건 · 수업 확인 대기 1건 · 수업 평가 1건");
+    // 다른 선생님 확인을 기다리는 수업은 내 할 일 건수와 섞지 않는다(#561, 2026-12-11 하루 평가).
+    expect(result.summary).toBe(
+      "보드 양식 미제출 1건 · 수업 평가 1건. 다른 사람을 기다리는 것(내가 할 일 아님): 담당 선생님 확인을 기다리는 수업 1개"
+    );
     expect(result.boardCount).toBe(1);
     expect(result.courseCount).toBe(2);
     expect(result.items.map((item) => item.form || item.classTitle)).toEqual([
@@ -709,7 +712,9 @@ describe("course todo eval labels", () => {
     });
     expect(prompt).toContain("emptyCourses는 수강생 없는 수업 수입니다");
     expect(prompt).toContain("한 번만, 개수만, 한 문장으로");
-    expect(prompt).not.toContain("제목");
+    // 수강생 없는 수업은 개수만: 그 규칙 줄이 수업 제목을 늘어놓게 하지 않는다.
+    const emptyLine = prompt.split("\n").find((line) => line.includes("emptyCourses"));
+    expect(emptyLine).not.toContain("제목");
     const native = buildAgentSystemPrompt({
       tools: createAgentTools(),
       protocol: "native",
@@ -777,10 +782,15 @@ describe("course todo eval labels", () => {
     // 만든 문서를 다시 쓰지 않는 안내를 더해 약 5650으로 올렸다(2026-12-11).
     // 낼 양식을 찾는 도구(find_my_form)가 약 90자를 더했고, 문서 도구 안내에서 코드가 맡게 된
     // 발행일·언어 문장을 빼 약 5700이 되었다(2026-12-11). 순서는 코드(filingGuard)가 지킨다.
+    // 하루 정리(get_my_day) 안내 3줄과 교과 지식 허용 문장이 약 6180으로 올렸다. 맨 앞 규칙이
+    // "학교 사실은 도구 결과에 없으면 만들지 않는다"로 넓어져 도구마다 되풀이하던 "만들지 마세요"를
+    // 빼고, 코드가 이미 보장하는 것(결재·제출 결과에 연락처·본문·답안·아이디 없음, 검색 실패 문구)을
+    // 말로 다시 막던 줄, 학사 검색과 각 도구가 겹쳐 말하던 "검색으로 찾지 마세요"를 빼 약 5730으로 되돌렸다(2026-12-12). 새 줄은 코드로 못 지키는 판단만.
     // Keep a little room so a large accidental addition still fails.
     expect(native.length).toBeLessThan(5760);
-    expect(schema.length).toBeLessThan(9150);
-    expect(native.length + schema.length).toBeLessThan(14850);
+    // get_my_day 도구(하루·한 주 정리)가 스키마를 약 9440으로, 합을 약 15180으로 올렸다(2026-12-11).
+    expect(schema.length).toBeLessThan(9500);
+    expect(native.length + schema.length).toBeLessThan(15250);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

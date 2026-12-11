@@ -46,7 +46,7 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: [
-    "학점·졸업·이수 규정은 lookup_credit_rules로만 확인하세요. 도구에 없는 규정은 만들지 마세요.",
+    "학점·졸업·이수 규정은 lookup_credit_rules로만 확인하세요.",
   ],
   include: notInEvent,
   async handler(ctx, rawArgs = {}) {

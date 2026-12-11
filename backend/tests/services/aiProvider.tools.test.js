@@ -6,6 +6,9 @@ const TOOLS = createAgentTools().map((tool) => ({
   description: tool.description,
   parameters: tool.parameters,
 }));
+// 도구 목록과 순서는 contract.test.js가 지킨다. 여기서는 공급자 요청이 그 목록을 빠짐없이,
+// 같은 순서로 싣는지만 본다(도구가 하나 늘 때마다 이 파일의 목록 다섯 곳을 고치지 않게).
+const TOOL_NAMES = TOOLS.map((tool) => tool.name);
 
 const jsonResponse = (body, status = 200) => ({
   ok: status >= 200 && status < 300,
@@ -22,6 +25,8 @@ describe("native tool calling", () => {
   });
 
   test("tool schemas do not accept identity arguments", () => {
+    expect(TOOL_NAMES.length).toBeGreaterThan(20);
+    expect(TOOL_NAMES).toContain("get_my_todos");
     for (const tool of TOOLS) {
       const names = Object.keys(tool.parameters.properties || {});
       expect(names).not.toEqual(expect.arrayContaining(["userId", "academyId", "seasonId", "schoolId"]));
@@ -77,60 +82,8 @@ describe("native tool calling", () => {
     });
 
     expect(body.tool_choice).toBe("auto");
-    expect(body.tools.map((tool) => tool.type)).toEqual([
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-      "function",
-    ]);
-    expect(body.tools.map((tool) => tool.function.name)).toEqual([
-      "get_my_todos",
-      "search_product_guide",
-      "manage_schedule",
-      "search_school_data",
-      "lookup_credit_rules",
-      "search_school_library",
-      "write_document",
-      "ask_user",
-      "find_settings",
-      "change_setting",
-      "get_current_screen",
-      "get_pending_approvals",
-      "find_my_form",
-      "get_form_submission_status",
-      "get_calendar",
-      "get_my_calendar",
-      "get_my_courses",
-      "get_my_students",
-      "get_course_evaluations",
-      "get_student_records",
-      "create_calendar_event",
-      "create_reminder",
-      "update_my_calendar_event",
-      "delete_my_calendar_event",
-      "remember",
-    ]);
+    expect(body.tools.map((tool) => tool.type)).toEqual(TOOL_NAMES.map(() => "function"));
+    expect(body.tools.map((tool) => tool.function.name)).toEqual(TOOL_NAMES);
     expect(body.tools[0].function.parameters.properties.userId).toBeUndefined();
     expect(result.toolCalls).toEqual([
       {
@@ -220,33 +173,7 @@ describe("native tool calling", () => {
     });
 
     expect(body.tool_choice).toEqual({ type: "auto" });
-    expect(body.tools.map((tool) => tool.name)).toEqual([
-      "get_my_todos",
-      "search_product_guide",
-      "manage_schedule",
-      "search_school_data",
-      "lookup_credit_rules",
-      "search_school_library",
-      "write_document",
-      "ask_user",
-      "find_settings",
-      "change_setting",
-      "get_current_screen",
-      "get_pending_approvals",
-      "find_my_form",
-      "get_form_submission_status",
-      "get_calendar",
-      "get_my_calendar",
-      "get_my_courses",
-      "get_my_students",
-      "get_course_evaluations",
-      "get_student_records",
-      "create_calendar_event",
-      "create_reminder",
-      "update_my_calendar_event",
-      "delete_my_calendar_event",
-      "remember",
-    ]);
+    expect(body.tools.map((tool) => tool.name)).toEqual(TOOL_NAMES);
     expect(body.tools[0].input_schema.properties.academyId).toBeUndefined();
     expect(result.text).toBe("둘 다 확인합니다.");
     expect(result.toolCalls[0]).toMatchObject({
@@ -339,33 +266,7 @@ describe("native tool calling", () => {
       tools: TOOLS,
       toolChoice: "none",
     });
-    expect(openaiBody.tools.map((tool) => tool.function.name)).toEqual([
-      "get_my_todos",
-      "search_product_guide",
-      "manage_schedule",
-      "search_school_data",
-      "lookup_credit_rules",
-      "search_school_library",
-      "write_document",
-      "ask_user",
-      "find_settings",
-      "change_setting",
-      "get_current_screen",
-      "get_pending_approvals",
-      "find_my_form",
-      "get_form_submission_status",
-      "get_calendar",
-      "get_my_calendar",
-      "get_my_courses",
-      "get_my_students",
-      "get_course_evaluations",
-      "get_student_records",
-      "create_calendar_event",
-      "create_reminder",
-      "update_my_calendar_event",
-      "delete_my_calendar_event",
-      "remember",
-    ]);
+    expect(openaiBody.tools.map((tool) => tool.function.name)).toEqual(TOOL_NAMES);
     expect(openaiBody.tool_choice).toBe("none");
     expect(openaiBody.messages.some((message) => message.role === "tool")).toBe(true);
 
@@ -399,33 +300,7 @@ describe("native tool calling", () => {
       tools: TOOLS,
       toolChoice: "none",
     });
-    expect(anthropicBody.tools.map((tool) => tool.name)).toEqual([
-      "get_my_todos",
-      "search_product_guide",
-      "manage_schedule",
-      "search_school_data",
-      "lookup_credit_rules",
-      "search_school_library",
-      "write_document",
-      "ask_user",
-      "find_settings",
-      "change_setting",
-      "get_current_screen",
-      "get_pending_approvals",
-      "find_my_form",
-      "get_form_submission_status",
-      "get_calendar",
-      "get_my_calendar",
-      "get_my_courses",
-      "get_my_students",
-      "get_course_evaluations",
-      "get_student_records",
-      "create_calendar_event",
-      "create_reminder",
-      "update_my_calendar_event",
-      "delete_my_calendar_event",
-      "remember",
-    ]);
+    expect(anthropicBody.tools.map((tool) => tool.name)).toEqual(TOOL_NAMES);
     expect(anthropicBody.tool_choice).toEqual({ type: "none" });
     const toolResult = anthropicBody.messages.find(
       (message) =>

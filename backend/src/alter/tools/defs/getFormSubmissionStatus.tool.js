@@ -25,8 +25,8 @@ export default defineTool({
   untrustedOutput: true,
   promptHints: [
     "양식 제출·미제출 인원은 get_form_submission_status입니다. 사용자가 말한 양식이나 보드 이름을 query에 넣으세요. 식별 번호는 사용자에게 묻거나 답에 쓰지 마세요.",
-    "맡거나 관리하는 수업과, 기록 전체를 이미 보는 교사 보드만 나옵니다. 다른 교사 수업은 없다고 말하고 이름과 인원을 만들지 마세요.",
-    "후보가 여러 개면 양식 이름만 알려 고르게 하세요. 인원 수와 이름만 말하고, 로그인 아이디·연락처·답안은 말하지 마세요.",
+    "맡거나 관리하는 수업과, 기록 전체를 이미 보는 교사 보드만 나옵니다. 다른 교사 수업은 없다고 말하세요.",
+    "후보가 여러 개면 양식 이름만 알려 고르게 하세요.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
