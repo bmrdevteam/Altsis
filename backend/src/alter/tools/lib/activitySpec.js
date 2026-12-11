@@ -11,6 +11,8 @@ import { z } from "zod";
 import { normalizeActivityDraft } from "../../../services/aiSkills.js";
 import { parseSeoulDateTime } from "./settingsCatalog.js";
 import { seoulLabel } from "./wallTime.js";
+import { quoteWith } from "../../core/particle.js";
+import { clipWords } from "../../core/text.js";
 
 /** 채팅에서 만들 수 있는 문항 형식. 결재·회람·AI 챗봇처럼 설정이 많은 형식은 화면에서 만든다. */
 export const QUESTION_TYPES = [
@@ -89,7 +91,7 @@ export const specIssue = (spec) => {
       return `${at(index)}이 「${q.label}」처럼 빈 틀입니다. 학생이 바로 답할 수 있게 실제 질문과 보기를 써서 다시 부르세요.`;
     }
     if (CHOICE_TYPES.has(q.type) && options.length < 2) {
-      return `${at(index)} 「${q.label}」은 고르는 문항인데 보기가 ${options.length}개입니다. options에 실제 보기를 2개 이상 넣으세요.`;
+      return `${at(index)} ${quoteWith(q.label, "은/는")} 고르는 문항인데 보기가 ${options.length}개입니다. options에 실제 보기를 2개 이상 넣으세요.`;
     }
     if (CHOICE_TYPES.has(q.type) && new Set(options).size !== options.length) {
       return `${at(index)} 「${q.label}」의 보기가 겹칩니다. 서로 다른 보기로 고치세요.`;
@@ -100,16 +102,16 @@ export const specIssue = (spec) => {
       return `퀴즈의 ${at(index)} 「${q.label}」에 정답이 없습니다. answer에 정답을 넣으세요(자동 채점에 씁니다).`;
     }
     if (q.type === "number" && !Number.isFinite(Number(q.answer))) {
-      return `${at(index)} 「${q.label}」은 숫자 문항이라 answer가 수여야 합니다.`;
+      return `${at(index)} ${quoteWith(q.label, "은/는")} 숫자 문항이라 answer가 수여야 합니다.`;
     }
     if (q.type === "multiSelect") {
       const answers = Array.isArray(q.answer) ? q.answer : [q.answer];
       const outside = answers.filter((one) => !options.includes(String(one)));
-      if (outside.length) return `${at(index)} 정답 「${outside.join(", ")}」이 보기에 없습니다. 정답은 보기 글자 그대로 적으세요.`;
+      if (outside.length) return `${at(index)} 정답 ${quoteWith(outside.join(", "), "이/가")} 보기에 없습니다. 정답은 보기 글자 그대로 적으세요.`;
     } else if (q.type !== "number") {
-      if (Array.isArray(q.answer)) return `${at(index)} 「${q.label}」은 하나만 고르는 문항이라 정답도 하나여야 합니다.`;
+      if (Array.isArray(q.answer)) return `${at(index)} ${quoteWith(q.label, "은/는")} 하나만 고르는 문항이라 정답도 하나여야 합니다.`;
       if (!options.includes(String(q.answer))) {
-        return `${at(index)} 정답 「${q.answer}」이 보기에 없습니다. 정답은 보기 글자 그대로 적으세요.`;
+        return `${at(index)} 정답 ${quoteWith(q.answer, "이/가")} 보기에 없습니다. 정답은 보기 글자 그대로 적으세요.`;
       }
     }
   }
@@ -193,10 +195,7 @@ export const activityCardSummary = ({ boardName, spec, body }) => {
   if (spec.kind === "assessment") bits.push(`루브릭 ${body.rubrics.length}개`);
   if (body.settings.openAt) bits.push(`${seoulLabel(new Date(body.settings.openAt))}부터`);
   if (body.settings.closeAt) bits.push(`${seoulLabel(new Date(body.settings.closeAt))} 마감`);
-  const firsts = body.fields
-    .filter((field) => field.type !== "content")
-    .slice(0, 3)
-    .map((field) => `「${String(field.label).slice(0, 24)}」`)
-    .join(", ");
-  return `「${boardName}」 보드에 ${kind} 「${body.title}」을 비공개로 만듭니다(${bits.join(", ")}). 첫 문항: ${firsts}. 공개 전에는 나만 봅니다.`;
+  const asked = body.fields.filter((field) => field.type !== "content");
+  const first = asked.length ? ` 첫 문항은 「${clipWords(asked[0].label, 60)}」입니다.` : "";
+  return `「${boardName}」 보드에 ${kind} ${quoteWith(body.title, "을/를")} 비공개로 만듭니다(${bits.join(", ")}).${first} 공개 전에는 나만 봅니다.`;
 };

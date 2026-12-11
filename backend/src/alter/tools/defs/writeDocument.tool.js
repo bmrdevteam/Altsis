@@ -14,6 +14,8 @@ import { requestLanguage, writtenIn } from "../../core/docContracts.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit } from "../../core/draftEdit.js";
+import { quoteWith } from "../../core/particle.js";
+
 
 const TITLE_MAX = 120;
 
@@ -29,7 +31,7 @@ const WRONG_LANGUAGE =
 /** 앞 문서를 고친 본문이 요청과 어긋날 때 한 번 돌려보내는 말. */
 const editRedo = (title, problems) =>
   [
-    `앞서 만든 문서「${title}」를 고치는 요청인데, 고친 본문이 요청과 다릅니다:`,
+    `앞서 만든 문서${quoteWith(title, "을/를")} 고치는 요청인데, 고친 본문이 요청과 다릅니다:`,
     ...problems.map((p) => `- ${p}`),
     "대화 기록에 있는 앞 문서 본문을 그대로 가져와 요청한 곳만 바꾸고, 다른 문단·표·예시·평가와 다른 단계 시간은 그대로 두어 write_document를 다시 부르세요.",
   ].join("\n");

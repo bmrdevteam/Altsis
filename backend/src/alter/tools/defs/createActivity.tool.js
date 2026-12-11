@@ -13,6 +13,7 @@ import { defineTool } from "../defineTool.js";
 import { callController } from "../lib/controllerCall.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { activityBody, activityCardSummary, activitySpecShape, specIssue } from "../lib/activitySpec.js";
+import { quoteWith } from "../../core/particle.js";
 
 const input = z
   .object({
@@ -110,7 +111,7 @@ const createActivity = defineTool({
     const formId = String(saved?.form?._id || "");
     const asked = body.fields.filter((field) => field.type !== "content").length;
     return {
-      summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}「${body.title}」을 비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`,
+      summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}${quoteWith(body.title, "을/를")} 비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`,
       ...(formId ? { links: [{ kind: "page", title: `「${body.title.slice(0, 30)}」 열기`, path: editPath(boardId, formId) }] } : {}),
       refresh: "boards",
     };
