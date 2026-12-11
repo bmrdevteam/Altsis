@@ -22,6 +22,8 @@ export const registerWriteTool = (tool) => {
  * 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다.
  */
 const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items }) => {
+  // 함께 담은 카드는 한 가지마다 한 장 몫의 글자 수를 쓴다. 겹침·학교 일정 같은 사실을 잘라 내지 않게.
+  const summaryLimit = items ? batchLimit(items.length) : undefined;
   const academyId = ctx?.academyId;
   const role = ctx?.skillGate?.actor?.role || "";
   const request = String(ctx?.message || summary || "").trim();
@@ -33,6 +35,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
     request,
     summary,
     title,
+    ...(summaryLimit ? { summaryLimit } : {}),
     payload: {
       kind: "tool",
       ...(items ? { items } : { input }),
@@ -59,6 +62,12 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
 
 /** 한 카드에 함께 담는 쓰기의 최대 개수. 더 많으면 사용자가 카드를 다 읽고 누르기 어렵다. */
 export const WRITE_BATCH_LIMIT = 3;
+/**
+ * 함께 담은 카드의 글자 수 한도: 한 가지마다 카드 한 장 몫.
+ * 2026-12-12 재측정: 두 일정 요청에서 첫 일정 카드에 "이름이 비슷해 같은 일정일 수 있습니다" 문장이 붙자
+ * 합친 글이 300자를 넘어 둘째 일정을 거절했다. 카드에 사실을 더할수록 함께 담기가 깨지지 않게 한다.
+ */
+export const batchLimit = (count) => CARD_SUMMARY_LIMIT * Math.max(1, count);
 /** 여러 쓰기를 담은 카드의 skillId. 실행은 담긴 도구마다 따로 검사하고 저장한다. */
 export const WRITE_BATCH = "write_batch";
 
@@ -148,7 +157,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     };
   }
   const summary = batchSummary(items);
-  if (summary.length > CARD_SUMMARY_LIMIT) {
+  if (summary.length > batchLimit(items.length)) {
     return {
       summary: "확인 카드에 함께 담기에는 내용이 깁니다. 지금 카드를 처리한 뒤 나머지를 다시 요청해 달라고 안내하세요.",
       error: "ONE_CARD_PER_TURN",

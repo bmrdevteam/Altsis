@@ -220,6 +220,17 @@ describe("제안 → 확인 → 실행", () => {
     expect(commit.mock.calls.map((call) => call[1])).toEqual([{ title: "a" }, { title: "b" }]);
   });
 
+  it("함께 담은 카드는 한 가지마다 카드 한 장 몫의 글자를 써서 긴 사실도 잘리지 않는다", async () => {
+    const tool = defineTool({ ...writeSpec(jest.fn()), name: "test_write_long" });
+    const turn = { ...ctx, writeTurn: { issued: false } };
+    const long = "가".repeat(200);
+    await tool.handler(turn, { title: `a${long}` });
+    const second = await tool.handler(turn, { title: `b${long}` });
+    expect(second.error).toBeUndefined();
+    expect(second.confirmation.summary.length).toBeGreaterThan(400);
+    expect(second.confirmation.summary.endsWith("을 저장합니다.")).toBe(true);
+  });
+
   it("같은 쓰기를 또 부르면 카드를 새로 만들지 않고, 네 번째부터는 담지 않는다", async () => {
     const commit = jest.fn(async () => ({ summary: "x" }));
     const tool = defineTool({ ...writeSpec(commit), name: "test_write_limit" });
