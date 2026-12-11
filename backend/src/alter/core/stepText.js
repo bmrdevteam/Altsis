@@ -1,0 +1,46 @@
+/**
+ * 생각 과정(진행 단계)에 보일 사람용 문구. No domain imports.
+ *
+ * 도구 결과의 summary는 모델에게 주는 설명이라 설정 키, 표 원문, 설정 목록 전체, "…물어보세요" 같은
+ * 지시가 섞인다. 2026-12-11 측정에서 이것이 화면에 그대로 보였다(16문항 중 7문항).
+ * 도구가 display를 주면 그것을, 없으면 summary의 첫 문장이 짧고 사람 말일 때만 쓰고, 아니면 비운다
+ * (화면은 "라벨 완료"로 보인다). 새 도구가 display를 빠뜨려도 내부 말이 새지 않게 하는 기본값이다.
+ */
+
+const MAX = 60;
+const INTERNAL = [
+  /\|/, // 표 원문
+  /[A-Za-z]+[._][A-Za-z]/, // 설정 키·도구 이름(season.enrollment, get_my_courses)
+  /[{}[\]<>]/, // JSON·태그
+  /(사용자는|사용자에게|사용자가|모델|도구|물어보|답하세요|하세요|쓰세요|마세요|하십시오)/, // 모델용 지시
+];
+
+const firstSentence = (text) => {
+  const line = String(text || "").split(/\n/)[0].trim();
+  const cut = line.search(/(?<=[^0-9][.!?])\s|(?<=다\.)\s/);
+  return (cut > 0 ? line.slice(0, cut) : line).replace(/[.。]\s*$/, "").trim();
+};
+
+/** 사람에게 보여도 되는 한 줄이면 그대로, 아니면 "". */
+export const safeStepLine = (text) => {
+  const line = firstSentence(text);
+  if (!line || line.length > MAX) return "";
+  return INTERNAL.some((re) => re.test(line)) ? "" : line;
+};
+
+/**
+ * @param {{ display?: unknown, summary?: unknown } | null | undefined} data 도구 결과
+ * @returns {string} 화면 문구. 없으면 "".
+ */
+export const stepText = (data) => {
+  if (!data || typeof data !== "object") return "";
+  if (typeof data.display === "string" && data.display.trim()) return data.display.trim().slice(0, 120);
+  return typeof data.summary === "string" ? safeStepLine(data.summary) : "";
+};
+
+/** 실행 중 문구. 읽기 도구는 확인, 쓰기·초안 도구는 준비. 도구가 activity를 주면 그것. */
+export const runningText = (tool) => {
+  const label = String(tool?.label || "").trim() || "요청";
+  if (typeof tool?.activity === "string" && tool.activity.trim()) return tool.activity.trim();
+  return tool?.readOnly === true && tool?.kind !== "draft" ? `${label} 확인 중` : `${label} 준비 중`;
+};

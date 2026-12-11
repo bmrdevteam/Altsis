@@ -1,6 +1,7 @@
 import { TAlterSkillId } from "contexts/alterContext";
 import { isDraftPrepSkill, SKILL_LABEL } from "./draftUi";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
+import { draftBodyForHistory } from "./draftHistory";
 
 /** history를 만들 때 읽는 메시지 필드. `setup` 등 다른 필드는 쓰지 않는다. */
 export type HistoryMessageLike = {
@@ -17,23 +18,12 @@ export type HistoryMessageLike = {
 
 export type AlterHistoryRow = { role: string; content: string };
 
-/** 기록에 넣을 초안 본문. 문서는 본문, 활동은 설명을 제목과 함께 준다. */
-export const draftBodyForHistory = (draft: unknown): string => {
-  if (!draft || typeof draft !== "object") return "";
-  const d = draft as { kind?: string; title?: string; content?: unknown; description?: unknown };
-  const body =
-    d.kind === "document" && typeof d.content === "string"
-      ? d.content
-      : d.kind === "activity" && typeof d.description === "string"
-        ? d.description
-        : "";
-  if (!body.trim()) return "";
-  return `[작성한 ${d.kind === "activity" ? "활동" : "문서"}「${String(d.title || "").trim()}」]\n${body.trim()}`;
-};
+/** 초안 기록 줄은 draftHistory 한 곳에서 만든다(카드 버튼 안내 포함). */
+export { draftBodyForHistory };
 
 /**
  * 요청 Skill에 맞게 history를 줄여 문맥 오염을 막는다.
- * - chat: 최근 12개. 이전 초안·점검 결과는 `[이전 ○○ 결과] 요약 200자`로 줄인다.
+ * - chat: 최근 20개(답 깊이를 위해 580c909d에서 올린 한도). 이전 초안·점검 결과는 `[이전 ○○ 결과] 요약 200자`로 줄인다.
  * - 그 외: 같은 skill과 chat 메시지만 최근 8개.
  * 결과는 `{ role, content }`뿐이라 설정 카드(`setup`)는 LLM 문맥에 들어가지 않는다.
  */
@@ -83,7 +73,7 @@ export const buildHistoryForSkill = (
     });
 
   if (skill === "chat") {
-    return rows.slice(-12).map(({ role, content }) => ({ role, content }));
+    return rows.slice(-20).map(({ role, content }) => ({ role, content }));
   }
 
   // draft/채점: 동일 skill + chat 위주, 짧게

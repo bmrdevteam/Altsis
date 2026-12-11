@@ -117,3 +117,18 @@ describe("alter sse parser", () => {
     expect(result).toMatchObject({ message: "끝", skill: "agent" });
   });
 });
+
+describe("done 이벤트 필드 (2026-12-11 측정: 되묻기 카드가 화면에 안 보임)", () => {
+  test("서버가 보낸 되묻기(ask)와 새 필드를 버리지 않는다", () => {
+    const ask = { id: "a1", question: "누구에게 열까요?", options: [{ label: "교사" }, { label: "학생" }] };
+    const { events } = takeSseEvents(
+      `event: done\ndata: ${JSON.stringify({ message: "누구에게 열까요?", ask, futureField: 1 })}\n\n`
+    );
+    expect(events[0].done).toMatchObject({ message: "누구에게 열까요?", ask, futureField: 1 });
+  });
+
+  test("없는 필드는 기본값으로 채운다", () => {
+    const { events } = takeSseEvents('event: done\ndata: {"text":"끝"}\n\n');
+    expect(events[0].done).toMatchObject({ message: "끝", ask: null, links: [], draft: null });
+  });
+});

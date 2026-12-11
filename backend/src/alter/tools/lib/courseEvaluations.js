@@ -3,12 +3,17 @@
  * - 수업: 이번 학기·이 학교에서 Syllabus.teachers에 본인이 있는 수업. 평가 화면(findEvaluations)과 같은 기준이라
  *   개설만 하고 멘토가 아닌 수업은 빠진다.
  * - 항목: 학기 평가 양식(등록 스냅샷이 있으면 그것) 중 교사가 볼 수 있는 항목(auth.view.teacher !== false).
+ * - 학생이 쓰는 항목(자기평가 등)은 교사의 빈 평가와 섞이지 않게 by:"학생"·studentMissing으로 따로 둔다.
  * - 기본은 항목별 입력 수와 학생별 빈 항목만. 평가 글은 includeText이고 수업이 하나로 정해졌을 때만 짧게 넣는다.
  * 결과는 도구 결과 상한 안에 들도록 여기서 줄인다.
  */
 
 import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
-import { resolveFormEvaluation } from "../../../utils/evaluationForm.js";
+import {
+  isStudentEditableField,
+  isTeacherEditableField,
+  resolveFormEvaluation,
+} from "../../../utils/evaluationForm.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
 
@@ -51,6 +56,19 @@ export const teacherEvalLabels = (formEvaluation) => {
     .map((item) => String(item.label));
 };
 
+/**
+ * 학생만 쓰는 항목 이름. 누가 쓰는지는 앱의 평가 화면·할 일 배지와 같은 판단(utils/evaluationForm)을 쓴다.
+ * 여기서 따로 정하면 Alter의 '빈 평가' 수가 화면·할 일과 어긋난다. 양식이 없으면 빈 집합.
+ */
+export const studentEvalLabels = (formEvaluation) => {
+  const items = Array.isArray(formEvaluation) ? formEvaluation : [];
+  return new Set(
+    items
+      .filter((item) => isStudentEditableField(item) && !isTeacherEditableField(item))
+      .map((item) => String(item.label))
+  );
+};
+
 const fitBudget = (rows, budget) => {
   const kept = [];
   let used = 2;
@@ -68,7 +86,16 @@ const loadLabels = async ({ academyId, seasonId, userId }) => {
     Season(academyId).findById(seasonId).select("formEvaluation").lean(),
     Registration(academyId).findOne({ season: seasonId, user: userId }).select("formEvaluation").lean(),
   ]);
-  return teacherEvalLabels(resolveFormEvaluation(registration?.formEvaluation, season?.formEvaluation));
+  const form = resolveFormEvaluation(registration?.formEvaluation, season?.formEvaluation);
+  return { labels: teacherEvalLabels(form), byStudent: studentEvalLabels(form) };
+};
+
+/** 빈 항목을 교사가 쓸 것(missing)과 학생이 쓸 것(studentMissing)으로 나눈다. */
+const splitMissing = (labels, evaluation, byStudent) => {
+  const empty = labels.filter((label) => !filled(evaluation[label]));
+  const studentMissing = empty.filter((label) => byStudent.has(label)).map((label) => clip(label, 30));
+  const missing = empty.filter((label) => !byStudent.has(label)).map((label) => clip(label, 30));
+  return { missing: missing.length ? missing : undefined, studentMissing: studentMissing.length ? studentMissing : undefined };
 };
 
 const readRows = async ({ academyId, syllabusId, limit }) => {
@@ -163,7 +190,7 @@ export const loadCourseEvaluations = async ({
   const kept = courses.slice(0, COURSE_LIMIT);
   if (!kept.length) return { courses: [], courseQuery, labels: [] };
 
-  const labels = await loadLabels({ academyId, seasonId, userId });
+  const { labels, byStudent } = await loadLabels({ academyId, seasonId, userId });
   const detail = kept.length === 1;
   const loaded = await Promise.all(
     kept.map(async (row) => {
@@ -188,10 +215,13 @@ export const loadCourseEvaluations = async ({
       enrolled,
       // 수강생이 많아 일부만 읽었으면 입력 수는 읽은 학생 기준이다.
       counted: partial ? rows.length : undefined,
-      items: shownLabels.map((label) => ({
-        label: clip(label, 30),
-        filled: rows.filter((item) => filled(item.evaluation[label])).length,
-      })),
+      items: shownLabels.map((label) =>
+        compact({
+          label: clip(label, 30),
+          by: byStudent.has(label) ? "학생" : undefined,
+          filled: rows.filter((item) => filled(item.evaluation[label])).length,
+        })
+      ),
       moreItems: moreItems > 0 ? moreItems : undefined,
     })
   );
@@ -209,7 +239,7 @@ export const loadCourseEvaluations = async ({
             const out = {
               name: clip(item.name, 30),
               grade: clip(item.grade, 12),
-              missing: allLabels.filter((label) => !filled(item.evaluation[label])).map((label) => clip(label, 30)),
+              ...splitMissing(allLabels, item.evaluation, byStudent),
             };
             if (includeText) {
               const values = {};
@@ -255,16 +285,23 @@ export const loadCourseEvaluations = async ({
   const wanted = (studentQuery ? rows.filter((row) => String(row.name || "").includes(studentQuery)) : rows)
     .map((row) => {
       const visible = labelsFor(row.evaluation);
-      return { row, visible, missing: visible.filter((label) => !filled(row.evaluation[label])) };
+      return { row, visible, ...splitMissing(visible, row.evaluation, byStudent) };
     });
-  const missingCount = wanted.filter((item) => item.missing.length).length;
-  // 빈 평가가 있는 학생을 먼저 둔다. 잘려도 빠진 학생이 먼저 보이게.
-  const ordered = [...wanted.filter((item) => item.missing.length), ...wanted.filter((item) => !item.missing.length)];
-  const students = ordered.slice(0, STUDENT_LIMIT).map(({ row, visible, missing }) => {
+  // 교사가 채울 빈 평가만 센다. 학생 자기평가가 비었다고 교사의 빈 평가로 세지 않는다.
+  const missingCount = wanted.filter((item) => item.missing).length;
+  const studentMissingCount = wanted.filter((item) => item.studentMissing).length;
+  // 교사 빈 평가가 있는 학생, 학생 항목만 빈 학생, 다 찬 학생 순. 잘려도 빠진 학생이 먼저 보이게.
+  const ordered = [
+    ...wanted.filter((item) => item.missing),
+    ...wanted.filter((item) => !item.missing && item.studentMissing),
+    ...wanted.filter((item) => !item.missing && !item.studentMissing),
+  ];
+  const students = ordered.slice(0, STUDENT_LIMIT).map(({ row, visible, missing, studentMissing }) => {
     const out = {
       name: clip(row.name, 30),
       grade: clip(row.grade, 12),
-      missing: missing.map((label) => clip(label, 30)),
+      missing,
+      studentMissing,
     };
     if (includeText) {
       const values = {};
@@ -283,6 +320,7 @@ export const loadCourseEvaluations = async ({
     enrolled,
     matchedStudents: wanted.length,
     missingCount,
+    studentMissingCount,
     partial: partialRows || wanted.length > fitted.length,
     courseQuery,
     studentQuery,

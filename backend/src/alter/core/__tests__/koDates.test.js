@@ -1,0 +1,110 @@
+import {
+  addMissingWeekdays,
+  anchorRelativeDates,
+  calendarLines,
+  fixWrongWeekdays,
+  groundWeekdays,
+  koWeekday,
+} from "../koDates.js";
+
+// 2026-12-11(금) 08:30 한국 시간.
+const NOW = new Date("2026-12-10T23:30:00Z");
+
+describe("한국어 날짜 요일 맞추기", () => {
+  test("요일 계산", () => {
+    expect(koWeekday(Date.UTC(2026, 11, 15))).toBe("화");
+  });
+
+  test("틀린 요일은 모양을 지키며 고친다(2026-12-11 실측: 상담 주간 15일을 월요일로 씀)", () => {
+    expect(fixWrongWeekdays("12월 15일(월)부터 12월 19일(금)까지", NOW)).toEqual({
+      text: "12월 15일(화)부터 12월 19일(토)까지",
+      fixed: 2,
+    });
+    expect(fixWrongWeekdays("12/12(일) 모임, 12/13 (토요일)", NOW).text).toBe("12/12(토) 모임, 12/13 (일요일)");
+    expect(fixWrongWeekdays("2026-12-15(수), 2026.12.16.(목)", NOW).text).toBe("2026-12-15(화), 2026.12.16.(수)");
+    expect(fixWrongWeekdays("12월 15일 월요일", NOW).text).toBe("12월 15일 화요일");
+    expect(fixWrongWeekdays("12월 15일(화)", NOW).fixed).toBe(0);
+  });
+
+  test("해가 없으면 지금과 가까운 해로 본다", () => {
+    expect(fixWrongWeekdays("1월 5일(월) 개학", NOW).text).toBe("1월 5일(화) 개학");
+    expect(fixWrongWeekdays("11월 2일(일)", NOW).text).toBe("11월 2일(월)");
+  });
+
+  test("빠진 요일은 'M월 D일'과 ISO 날짜에만 붙이고, 분수·매년·먼 날짜·시각 붙은 ISO는 두지 않는다", () => {
+    expect(addMissingWeekdays("신청은 12월 14일까지, 행사 12월 15일 오후 3시", NOW).text).toBe(
+      "신청은 12월 14일(월)까지, 행사 12월 15일(화) 오후 3시"
+    );
+    expect(addMissingWeekdays("기한 2026-12-18", NOW).text).toBe("기한 2026-12-18(금)");
+    const kept = "1/2 남음. 매년 3월 1일. 2010년 3월 1일 출생. 2026-12-18T09:00. 12월 15일 화요일. 12월 16일(수)";
+    expect(addMissingWeekdays(kept, NOW)).toEqual({ text: kept, added: 0 });
+  });
+
+  test("groundWeekdays는 기본으로 고치기만 하고, insertMissing일 때 붙인다", () => {
+    expect(groundWeekdays("12월 15일 회의", { now: NOW }).text).toBe("12월 15일 회의");
+    expect(groundWeekdays("12월 15일 회의, 12/16(월)", { now: NOW, insertMissing: true })).toEqual({
+      text: "12월 15일(화) 회의, 12/16(수)",
+      fixed: 1,
+      added: 1,
+    });
+  });
+});
+
+describe("상대 날짜에 실제 날짜 붙이기(2026-12-11 실측: 문자 안내에 '다음 주 금요일'만 남음)", () => {
+  // 2026-12-11(금) 09:30 한국 시간
+  const FRI = new Date("2026-12-11T00:30:00Z");
+
+  test("주+요일 말은 월요일 시작 주로 풀고, 같은 말은 처음 한 번만 붙인다", () => {
+    expect(anchorRelativeDates("다음 주 금요일 공개수업. 다음주 금요일까지 회신", { now: FRI }).text).toBe(
+      "다음 주 금요일(12월 18일) 공개수업. 다음주 금요일까지 회신"
+    );
+    expect(anchorRelativeDates("이번 주 일요일, 지난주 월요일, 다다음 주 화요일", { now: FRI }).text).toBe(
+      "이번 주 일요일(12월 13일), 지난주 월요일(11월 30일), 다다음 주 화요일(12월 22일)"
+    );
+  });
+
+  test("이미 날짜가 붙었거나 반복 표현이면 그대로 둔다", () => {
+    expect(anchorRelativeDates("다음 주 금요일(12/18) 행사", { now: FRI }).text).toBe("다음 주 금요일(12/18) 행사");
+    expect(anchorRelativeDates("다음 주 금요일 12월 18일 행사", { now: FRI }).text).toBe("다음 주 금요일 12월 18일 행사");
+    expect(anchorRelativeDates("매주 금요일 동아리", { now: FRI }).text).toBe("매주 금요일 동아리");
+  });
+
+  test("오늘·내일은 dayWords일 때만, 다른 낱말의 일부는 건너뛴다", () => {
+    expect(anchorRelativeDates("내일은 행사", { now: FRI }).text).toBe("내일은 행사");
+    expect(anchorRelativeDates("내일은 행사, 내일 다시", { now: FRI, dayWords: true }).text).toBe(
+      "내일(12월 12일 토요일)은 행사, 내일 다시"
+    );
+    expect(anchorRelativeDates("오늘날 학교와 어제오늘 일", { now: FRI, dayWords: true }).text).toBe(
+      "오늘날 학교와 어제오늘 일"
+    );
+    expect(anchorRelativeDates("내일(토) 행사", { now: FRI, dayWords: true }).text).toBe("내일(토) 행사");
+  });
+
+  test("일요일 밤 한국 시간은 아직 그 주다", () => {
+    const sunNight = new Date("2026-12-13T14:59:00Z");
+    expect(anchorRelativeDates("다음 주 월요일", { now: sunNight }).text).toBe("다음 주 월요일(12월 14일)");
+  });
+});
+
+describe("모델에게 주는 달력", () => {
+  test("어제·내일·모레와 이번 주·다음 주 날짜를 요일과 함께 늘어놓는다", () => {
+    const lines = calendarLines(new Date("2026-12-11T00:30:00Z")).split("\n");
+    expect(lines[0]).toBe("어제 12/10(목), 내일 12/12(토), 모레 12/13(일)");
+    expect(lines[1]).toBe("이번 주: 12/7(월) 12/8(화) 12/9(수) 12/10(목) 12/11(금) 12/12(토) 12/13(일)");
+    expect(lines[2]).toBe("다음 주: 12/14(월) 12/15(화) 12/16(수) 12/17(목) 12/18(금) 12/19(토) 12/20(일)");
+    expect(lines[3]).toBe("그다음 월요일: 12/21, 12/28, 1/4, 1/11");
+  });
+
+  test("월요일 0시 한국 시간이면 새 주다", () => {
+    const lines = calendarLines(new Date("2026-12-13T15:00:00Z")).split("\n");
+    expect(lines[1]).toMatch(/^이번 주: 12\/14\(월\)/);
+  });
+});
+
+describe("해 없는 M/D에 요일 붙이기", () => {
+  const FRI = new Date("2026-12-11T00:30:00Z");
+  test("가까운 날짜만 붙이고 분수·점수는 그대로 둔다", () => {
+    expect(addMissingWeekdays("12/10, 12/11, 12/12 일정", FRI).text).toBe("12/10(목), 12/11(금), 12/12(토) 일정");
+    expect(addMissingWeekdays("출석 3/4, 1/2학기, 점수 9/10", FRI).text).toBe("출석 3/4, 1/2학기, 점수 9/10");
+  });
+});

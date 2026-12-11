@@ -48,6 +48,12 @@ export const pageNoteFromContext = (context = {}) => {
   return lines.join("\n");
 };
 
+/** 문서의 학교명·발신에 쓰도록 소속 학교 이름만 알린다(100자 이내, 민감정보 가림). */
+export const schoolNoteFrom = (school) => {
+  const name = typeof school?.schoolName === "string" ? school.schoolName.trim() : "";
+  return name ? `소속 학교: ${maskSensitiveText(name).text.slice(0, 100)}` : "";
+};
+
 const resolveMode = ({ mode, allowScheduleTool, triggerEvents }) => {
   if (mode === "chat" || mode === "schedule" || mode === "event") return mode;
   if (Array.isArray(triggerEvents)) return "event";
@@ -128,7 +134,7 @@ export const prepareAlterAgentCall = ({
     input: {
       message: userQuestion,
       history: recent,
-      pageNote: pageNoteFromContext(context),
+      pageNote: [schoolNoteFrom(school), pageNoteFromContext(context)].filter(Boolean).join("\n"),
       guidelines: truncateText(guidelines || "", 4000),
       attachments: context.attachments,
     },

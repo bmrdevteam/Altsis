@@ -75,9 +75,16 @@ export const friendlyAlterError = (
   return ERROR_TEXT[message] || ERROR_TEXT[code] || message || fallback;
 };
 
-const toolStep = (data: { label?: string; name?: string; status?: string; summary?: string }) => {
+const toolStep = (data: {
+  label?: string;
+  name?: string;
+  status?: string;
+  summary?: string;
+  /** 서버가 정한 실행 중 문구(읽기는 "확인 중", 초안·쓰기는 "준비 중") */
+  activity?: string;
+}) => {
   const label = data.label || data.name || "도구";
-  if (data.status === "running") return `${label} 조회 중…`;
+  if (data.status === "running") return data.activity ? `${data.activity}…` : `${label} 조회 중…`;
   if (data.status === "done") return data.summary ? `${label}: ${data.summary}` : `${label} 완료`;
   if (data.status === "error") return data.summary ? `${label}: ${data.summary}` : `${label} 실패`;
   return "";
@@ -113,9 +120,12 @@ const parseBlock = (block: string): ParsedSse | null => {
       };
     }
     if (eventType === "done") {
+      // 서버가 보낸 필드를 모두 넘기고, 아는 필드만 기본값을 채운다.
+      // 필드를 하나씩 골라 옮기면 새 필드(예: 되묻기 ask)가 여기서 조용히 빠진다(2026-12-11 측정).
       return {
         kind: "done",
         done: {
+          ...data,
           draft: data.draft || null,
           review: data.review || null,
           message: data.message || data.text || "",
@@ -127,6 +137,7 @@ const parseBlock = (block: string): ParsedSse | null => {
           confirmation: data.confirmation || null,
           customSkill: data.customSkill || null,
           setup: data.setup,
+          ask: data.ask || null,
         },
       };
     }

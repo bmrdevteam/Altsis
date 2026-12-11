@@ -19,6 +19,7 @@ import {
 import style from "./Index.module.scss";
 import { PROVIDER_INFO, TProvider } from "./providers";
 import { TPlatformAiAvailability, TSettingSource } from "types/academies";
+import { particle, withParticle } from "utils/koParticle";
 
 type Props = {
   academyData: any;
@@ -308,10 +309,10 @@ const AISettings = (props: Props) => {
         if (suggestedModel && suggestedModel !== aiModel) {
           setAiModel(suggestedModel);
           setModelNotice(
-            `테스트 결과 '${suggestedModel}'을(를) 사용합니다. 저장하면 이 모델이 적용됩니다.`,
+            `테스트 결과 '${suggestedModel}'${particle(suggestedModel, "을/를")} 사용합니다. 저장하면 이 모델이 적용됩니다.`,
           );
           alert(
-            `API 키가 유효합니다.\n선택한 모델은 사용할 수 없어 ${suggestedModel}로 전환했습니다.\n저장하면 이 모델이 함께 적용됩니다.`,
+            `API 키가 유효합니다.\n선택한 모델은 사용할 수 없어 ${withParticle(suggestedModel, "으로/로")} 전환했습니다.\n저장하면 이 모델이 함께 적용됩니다.`,
           );
         } else {
           alert(

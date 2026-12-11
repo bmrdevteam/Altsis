@@ -20,7 +20,7 @@ const season2 = oid();
 
 const FORM = [
   { label: "성취도", type: "select", options: ["A", "B"], auth: { view: { teacher: true, student: true }, edit: { teacher: true } } },
-  { label: "자기평가", type: "input", auth: { view: { teacher: true, student: true }, edit: { student: true } } },
+  { label: "자기평가", type: "input", auth: { view: { teacher: true, student: true }, edit: { student: true, teacher: false } } },
   { label: "비공개메모", type: "input", auth: { view: { teacher: false, student: false }, edit: { teacher: false } } },
 ];
 
@@ -108,7 +108,7 @@ describe("get_course_evaluations 범위", () => {
     expect(korA.enrolled).toBe(2);
     expect(korA.items).toEqual([
       { label: "성취도", filled: 1 },
-      { label: "자기평가", filled: 1 },
+      { label: "자기평가", by: "학생", filled: 1 },
     ]);
     for (const hidden of ["가학생", "수학 B", "과학 C", "다른학교", "비공개메모", "열심히"]) {
       expect(text).not.toContain(hidden);
@@ -117,8 +117,12 @@ describe("get_course_evaluations 범위", () => {
 
   it("수업 하나를 고르면 학생별 빈 항목을 보여 주고, 평가 글은 요청할 때만 넣는다", async () => {
     const status = await run(ctxFor(teacherA), { course: "국어 A" });
-    expect(status.summary).toBe("국어 A: 수강생 2명, 빈 평가가 있는 학생 1명");
-    expect(status.students.find((row) => row.name === "나학생").missing).toEqual(["성취도", "자기평가"]);
+    // 학생이 쓰는 자기평가는 교사의 빈 평가와 따로 센다(2026-12-11 실측: 교사 할 일이 부풀려 보였다).
+    expect(status.summary).toBe("국어 A: 수강생 2명, 빈 평가가 있는 학생 1명, 학생이 쓰는 항목이 빈 학생 1명");
+    expect(status.students.find((row) => row.name === "나학생")).toMatchObject({
+      missing: ["성취도"],
+      studentMissing: ["자기평가"],
+    });
     expect(status.students.find((row) => row.name === "가학생").missing).toBeUndefined();
     expect(JSON.stringify(status)).not.toContain("열심히");
     expect(JSON.stringify(status)).not.toContain("id-");
@@ -190,7 +194,7 @@ describe("get_course_evaluations 잘림과 알림", () => {
       const result = await run(ctxFor(teacherC), { course: "영어", includeText });
       expect(result.courses.map((row) => row.classTitle)).toEqual(["영어"]);
       expect(result.summary).toMatch(/^영어: 수강생 80명, 빈 평가가 있는 학생 40명/);
-      expect(result.students[0].missing).toEqual(["성취도", "자기평가"]);
+      expect(result.students[0]).toMatchObject({ missing: ["성취도"], studentMissing: ["자기평가"] });
       if (includeText) {
         expect(result.truncated).toBe(true);
         expect(result.summary).toContain("목록은");

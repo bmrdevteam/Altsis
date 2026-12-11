@@ -12,38 +12,12 @@ import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { clip, compact } from "../lib/compact.js";
+import { libraryFilter, libraryQueryTokens, rankLibraryHits } from "../lib/libraryRetrieval.js";
 
 const HIT_LIMIT = 6;
 const EXCERPT_CHARS = 1200;
 
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** 조사·짧은 낱말을 빼고 두 글자 이상 낱말만 검색어로 쓴다. */
-export const libraryQueryTokens = (query) =>
-  String(query || "")
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .map((token) => token.replace(/(은|는|이|가|을|를|의|에|에서|으로|로|과|와|도)$/u, ""))
-    .filter((token) => token.length >= 2)
-    .slice(0, 6);
-
-/** 낱말이 제목·본문에 많이 들어간 자료를 앞에 둔다. */
-const score = (item, tokens) =>
-  tokens.reduce((sum, token) => {
-    const re = new RegExp(escapeRegex(token), "gi");
-    const inTitle = (String(item.title || "").match(re) || []).length;
-    const inBody = (String(item.content || "").match(re) || []).length;
-    return sum + inTitle * 3 + Math.min(inBody, 5);
-  }, 0);
-
-/** 본문에서 첫 검색어가 나오는 곳 근처를 잘라 보여 준다. */
-const excerptAround = (content, tokens) => {
-  const text = String(content || "");
-  const lower = text.toLowerCase();
-  const at = tokens.map((token) => lower.indexOf(token.toLowerCase())).filter((i) => i >= 0);
-  const start = at.length ? Math.max(0, Math.min(...at) - 200) : 0;
-  return clip(text.slice(start), EXCERPT_CHARS);
-};
+export { libraryQueryTokens };
 
 export default defineTool({
   name: "search_school_library",
@@ -75,21 +49,9 @@ export default defineTool({
       return { summary: "찾을 낱말이 없습니다.", query, hits: [] };
     }
     try {
-      const filter = visibleListFilter(schoolId, userId);
-      filter.$and = [
-        {
-          $or: tokens.flatMap((token) => [
-            { title: { $regex: escapeRegex(token), $options: "i" } },
-            { content: { $regex: escapeRegex(token), $options: "i" } },
-          ]),
-        },
-      ];
+      const filter = libraryFilter(visibleListFilter(schoolId, userId), tokens);
       const items = await AiLibraryItem(ctx.academyId).find(filter).select("title content").limit(40).lean();
-      const hits = (items || [])
-        .map((item) => ({ item, score: score(item, tokens) }))
-        .sort((a, b) => b.score - a.score)
-        .slice(0, HIT_LIMIT)
-        .map(({ item }) => compact({ title: clip(item.title, 80), excerpt: excerptAround(item.content, tokens) }));
+      const hits = rankLibraryHits(items, tokens, { limit: HIT_LIMIT, chars: EXCERPT_CHARS }).map(compact);
       if (!hits.length) return { summary: "맞는 학교 자료가 없습니다.", query, hits: [] };
       return { summary: `학교 자료 ${hits.length}건`, query, hits };
     } catch (err) {

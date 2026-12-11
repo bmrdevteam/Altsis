@@ -17,9 +17,12 @@ import {
   MAX_AGENT_TOOL_STEPS,
   MAX_FORMAT_RETRIES,
   runAgentLoop,
+  seoulNowLabel,
 } from "../../services/alterAgentProtocol.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
+import { calendarLines } from "../core/koDates.js";
 import { reviewDraft } from "./reviewDraft.js";
+import { polishAnswer, polishDraft, toolLabelMap } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 
@@ -233,6 +236,7 @@ export const runAlterAgent = async ({
             return { text: maskSensitiveText(out.text).text };
           }
         : null;
+  const now = input.now instanceof Date ? input.now : new Date();
   let draftReview = null;
   if (result.draft && resolvedMode === "chat" && reviewGenerate && input.reviewDrafts !== false) {
     const reviewed = await reviewDraft({
@@ -240,10 +244,17 @@ export const runAlterAgent = async ({
       request: input.message,
       generate: reviewGenerate,
       emit: typeof onEvent === "function" ? onEvent : undefined,
+      facts: {
+        today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
+        schoolName: typeof ctx.school?.schoolName === "string" ? ctx.school.schoolName.trim() : "",
+      },
     });
     result.draft = reviewed.draft;
     draftReview = reviewed.review;
   }
+  // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
+  const labels = toolLabelMap(runnable);
+  if (result.draft) result.draft = polishDraft(result.draft, { now, labels });
 
   // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
   if (
@@ -273,7 +284,7 @@ export const runAlterAgent = async ({
     .map((step) => String(step.name));
   const scheduleProposal = result.scheduleProposal || null;
   return {
-    text: result.text || "확인한 내용이 없습니다.",
+    text: result.text ? polishAnswer(result.text, { now, labels }) : "확인한 내용이 없습니다.",
     links: result.links || [],
     images: result.images || [],
     proposals: scheduleProposal ? [scheduleProposal] : [],

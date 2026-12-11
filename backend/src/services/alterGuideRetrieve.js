@@ -4,6 +4,7 @@
 import { GUIDE_DOCS } from "../data/guideDocs.generated.js";
 import { chunkText, buildSearchQuery } from "./aiLibraryChunks.js";
 import { PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
+import { termWeights, weightOf } from "../alter/core/searchTerms.js";
 
 /** @type {Record<string, string>} */
 const DOCS = GUIDE_DOCS || {};
@@ -75,7 +76,39 @@ const hintedKeys = (query) => {
   return [...new Set(keys)];
 };
 
-/** @type {Map<string, Array<{ key: string, title: string, index: number, text: string }>>} */
+const SECTION_MAX_CHARS = 3000;
+
+/**
+ * 조각이 걸친 ## 절 전체를 찾는다. 글자 수로 자른 조각은 "1단계~5단계" 같은 단계 안내를
+ * 중간에서 끊어, 4단계만 받은 모델이 어디로 들어가는지(1단계)를 모른 채 답했다(2026-12-11 실측).
+ * 찾기는 조각 단위로 해 순위를 그대로 두고, 고른 조각만 그것이 걸친 절 전체로 넓힌다.
+ * 걸친 절을 다 합쳐도 너무 길면 가장 많이 겹친 절 하나, 그것도 길면 조각을 그대로 쓴다.
+ * @returns {{ text: string, starts: number[] }} starts는 겹침 판단용 절 시작 위치
+ */
+export const sectionForChunk = (raw, piece) => {
+  const doc = String(raw || "").replace(/\r\n/g, "\n").trim();
+  const text = String(piece || "");
+  const at = doc.indexOf(text.slice(0, 80));
+  if (at < 0) return { text, starts: [] };
+  const chunkEnd = at + text.length;
+  const bounds = [0];
+  for (let i = doc.indexOf("\n## "); i >= 0; i = doc.indexOf("\n## ", i + 1)) bounds.push(i + 1);
+  const sections = bounds
+    .map((start, n) => ({ start, end: n + 1 < bounds.length ? bounds[n + 1] : doc.length }))
+    .filter((sec) => sec.start < chunkEnd && sec.end > at);
+  if (!sections.length) return { text, starts: [] };
+  const whole = doc.slice(sections[0].start, sections[sections.length - 1].end).trim();
+  if (whole.length <= SECTION_MAX_CHARS) {
+    return { text: whole, starts: sections.map((sec) => sec.start) };
+  }
+  const overlap = (sec) => Math.min(sec.end, chunkEnd) - Math.max(sec.start, at);
+  const best = sections.reduce((a, b) => (overlap(b) > overlap(a) ? b : a));
+  const one = doc.slice(best.start, best.end).trim();
+  if (one.length <= SECTION_MAX_CHARS) return { text: one, starts: [best.start] };
+  return { text, starts: [] };
+};
+
+/** @type {Map<string, Array<{ key: string, title: string, index: number, text: string, section: { text: string, starts: number[] } }>>} */
 const corpusCache = new Map();
 
 const corpusForKeys = (keys) => {
@@ -89,25 +122,54 @@ const corpusForKeys = (keys) => {
     const title = titleFromGuideMarkdown(raw, key);
     const pieces = chunkText(raw);
     pieces.forEach((text, index) => {
-      chunks.push({ key, title, index, text });
+      chunks.push({ key, title, index, text, section: sectionForChunk(raw, text) });
     });
   }
   corpusCache.set(cacheKey, chunks);
   return chunks;
 };
 
-const tokenScore = (haystack, tokens) => {
+const tokenScore = (haystack, tokens, weights) => {
   if (!tokens.length) return 0;
   const lower = String(haystack || "").toLowerCase();
   let n = 0;
   for (const t of tokens) {
-    if (lower.includes(t.toLowerCase())) n += 1;
+    if (lower.includes(t)) n += weightOf(weights, t);
   }
   return n;
 };
 
+/** @type {Map<string, string[]>} 권한별 안내 문서의 ## 절 목록(낱말 무게용) */
+const sectionCache = new Map();
+
+const sectionsForKeys = (keys) => {
+  const cacheKey = keys.slice().sort().join("|");
+  const cached = sectionCache.get(cacheKey);
+  if (cached) return cached;
+  const sections = [];
+  for (const key of keys) {
+    const raw = DOCS[key];
+    if (!raw) continue;
+    for (const part of String(raw).split(/\n(?=## )/)) if (part.trim()) sections.push(part);
+  }
+  sectionCache.set(cacheKey, sections);
+  return sections;
+};
+
 /**
- * @param {{ query?: string, auth?: string, limit?: number, perDoc?: number }} [opts]
+ * 검색어 낱말마다 무게. 볼 수 있는 안내 문서의 절 가운데 그 낱말이 드물수록 크다.
+ * 찾기와 발췌 고르기가 같은 무게를 쓰게 내보낸다.
+ * @returns {Map<string, number>}
+ */
+export const guideTermWeights = ({ query = "", auth, isSchoolManager: schoolMgr } = {}) => {
+  const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
+  return termWeights(query, sectionsForKeys(keys));
+};
+
+/**
+ * @param {{ query?: string, auth?: string, limit?: number, perDoc?: number, wholeSections?: boolean }} [opts]
+ *   wholeSections: 고른 조각을 그것이 걸친 ## 절 전체로 넓혀 준다(발췌를 따로 고르는 Alter 도구용).
+ *   끄면 조각 그대로라 본문을 프롬프트에 통째로 넣는 곳의 길이가 늘지 않는다.
  * @returns {Array<{ key: string, title: string, content: string, index: number }>}
  */
 export const retrieveAlterGuide = ({
@@ -116,21 +178,23 @@ export const retrieveAlterGuide = ({
   isSchoolManager: schoolMgr,
   limit,
   perDoc,
+  wholeSections = false,
 } = {}) => {
   const topK = limit ?? PROMPT_LIMITS.CHAT_RETRIEVE_CHUNK_LIMIT ?? 6;
   const maxPerDoc = perDoc ?? PROMPT_LIMITS.CHAT_RETRIEVE_PER_DOC ?? 3;
   const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
   if (keys.length === 0) return [];
 
-  const search = buildSearchQuery(query);
-  const tokens = search ? search.split(/\s+/).filter(Boolean) : [];
+  // 낱말 줄기("초안을"→"초안")로 찾고, 드문 낱말에 무게를 더 준다.
+  const weights = termWeights(buildSearchQuery(query), sectionsForKeys(keys));
+  const tokens = [...weights.keys()];
   const boostKeys = new Set(hintedKeys(query).filter((k) => keys.includes(k)));
   const chunks = corpusForKeys(keys);
 
   const scored = [];
   for (const chunk of chunks) {
-    let score = tokenScore(chunk.text, tokens);
-    score += tokenScore(`${chunk.title} ${chunk.key}`, tokens) * 2;
+    let score = tokenScore(chunk.text, tokens, weights);
+    score += tokenScore(`${chunk.title} ${chunk.key}`.toLowerCase(), tokens, weights) * 2;
     if (boostKeys.has(chunk.key)) score += 8;
     if (score <= 0) continue;
     scored.push({ ...chunk, score });
@@ -139,16 +203,20 @@ export const retrieveAlterGuide = ({
   scored.sort((a, b) => b.score - a.score || a.index - b.index);
 
   const perDocCount = new Map();
+  const covered = new Set();
   const picked = [];
   for (const row of scored) {
+    const starts = wholeSections ? row.section.starts.map((start) => `${row.key}:${start}`) : [];
+    if (starts.length && starts.every((start) => covered.has(start))) continue;
     const n = perDocCount.get(row.key) || 0;
     if (n >= maxPerDoc) continue;
     perDocCount.set(row.key, n + 1);
+    starts.forEach((start) => covered.add(start));
     picked.push({
       key: row.key,
       title: `${row.title} · 조각 ${row.index + 1}`,
       content: truncateText(
-        row.text || "",
+        (wholeSections && row.section.text) || row.text || "",
         PROMPT_LIMITS.CHAT_REFERENCE_CHARS || 4000
       ),
       index: row.index,
