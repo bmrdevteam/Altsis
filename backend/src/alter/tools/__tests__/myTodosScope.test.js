@@ -23,7 +23,7 @@ describe("내 할 일 범위", () => {
     const out = await getMyTodos.handler(ctx(calls), { scope: "course" });
     expect(calls.sort()).toEqual(["course", "school"]);
     expect(out.boardCount).toBe(1);
-    expect(out.summary).toContain("채점 1건");
+    expect(out.summary).toContain("채점 양식 1개");
     expect(out.items[0].source).toBe("course");
     expect(out.items.some((item) => item.source === "board")).toBe(true);
     expect(out.hiddenByScope).toBeUndefined();
@@ -71,8 +71,18 @@ describe("보드 할 일의 뜻이 드러나는 건수", () => {
     const out = await getMyTodos.handler({ academyId: "a", seasonId: "s", user: { _id: "u" }, school: { _id: "sc" }, deps }, {});
     expect(out.items.map((item) => item.detail)).toEqual(["채점할 제출 2건", "채점할 제출 4건", "결재 1/3단계", undefined]);
     expect(out.items.some((item) => "progress" in item)).toBe(false);
-    expect(out.summary.startsWith("채점 2건 · 결재 1건 · 수업 평가 1건")).toBe(true);
-    expect(out.display).toBe("채점 2건 · 결재 1건 · 수업 평가 1건");
+    expect(out.summary.startsWith("채점 양식 2개(제출 6건) · 결재 1건 · 수업 평가 1건")).toBe(true);
+    expect(out.display).toBe("채점 양식 2개(제출 6건) · 결재 1건 · 수업 평가 1건");
     expect(out.answerFacts).toEqual(["나의 보드 — 역할 토론: 채점할 제출 2건", "우주정거장 — 쿼터 보고서: 채점할 제출 4건"]);
   });
+});
+
+test("채점은 양식 수와 제출 수를 따로 적는다(2026-12-11 8차: '채점할 제출 2건' 뒤에 2건·4건을 나열)", async () => {
+  const { todoSummary } = await import("../defs/getMyTodos.tool.js");
+  const board = [
+    { kind: "grade", label: "채점", pending: 2 },
+    { kind: "grade", label: "채점", pending: 4 },
+    { kind: "approve", label: "결재" },
+  ];
+  expect(todoSummary(board, [{ label: "평가" }])).toBe("채점 양식 2개(제출 6건) · 결재 1건 · 수업 평가 1건");
 });

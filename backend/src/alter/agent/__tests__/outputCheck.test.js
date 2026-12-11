@@ -43,7 +43,9 @@ describe("사용자에게 나가는 글 손질", () => {
 
 test("한 번 쓰는 문서는 다음 해 날짜에 해를 적고, 여러 번 쓰는 자료는 그대로 둔다", () => {
   const minutes = { kind: "document", title: "교무회의 회의록", content: "졸업식 1/30 10시 강당" };
-  expect(polishDraft(minutes, { now: NOW }).content).toBe("졸업식 2027. 1. 30.(토) 10시 강당");
+  expect(polishDraft(minutes, { now: NOW }).content).toBe("졸업식 2027년 1월 30일(토) 10시 강당");
+  const notice = { kind: "document", title: "졸업식 안내", content: "졸업식 1/30 10시 강당" };
+  expect(polishDraft(notice, { now: NOW }).content).toBe("졸업식 2027. 1. 30.(토) 10시 강당");
   const plan = { kind: "document", title: "수업 계획안", content: "1월 30일(토) 실험" };
   expect(polishDraft(plan, { now: NOW }).content).toBe("1월 30일(토) 실험");
 });
@@ -65,4 +67,18 @@ describe("사용자가 자기를 가리킨 말은 답에서도 사용자로(2026
   test("사용자가 자기를 말하지 않았으면 손대지 않는다", () => {
     expect(userAsSubject("제가 담임 명단을 확인했어요.", { message: "2학년 담임 누구야?" })).toBe("제가 담임 명단을 확인했어요.");
   });
+});
+
+test("회의록 날짜는 해까지 한 꼴로, 상대 말은 날짜로(2026-12-11 8차: 해가 빠지고 꼴이 섞임)", () => {
+  const now = new Date("2026-12-11T03:00:00Z");
+  const minutes = {
+    kind: "document",
+    title: "12월 교과협의회 회의록",
+    content: "일시: 12/9(수) 15:00\n다음 회의: 다음 주 수요일 15:00\n기한: 12월 18일",
+  };
+  expect(polishDraft(minutes, { now }).content).toBe(
+    "일시: 2026년 12월 9일(수) 15:00\n다음 회의: 2026년 12월 16일(수) 15:00\n기한: 2026년 12월 18일(금)"
+  );
+  const notice = { kind: "document", title: "안내", content: "12/9(수) 회의" };
+  expect(polishDraft(notice, { now }).content).toBe("12/9(수) 회의");
 });

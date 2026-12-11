@@ -68,6 +68,31 @@ export const leftFacts = (courses = []) => {
   return [`남은 입력: ${parts.join(", ")}`];
 };
 
+const cell = (value) => String(value ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+
+/**
+ * 수업별 남은 입력 표(마크다운). 모델이 열을 고르게 두면 실행마다 학생 열이 빠지거나 단위가 바뀌었다
+ * (2026-12-11 8차: 7차의 교사·학생 두 열 표가 교사만 있는 목록으로). 표는 코드가 만들고 모델은 옮긴다.
+ * 학생 입력이 하나도 없으면 학생 열을 두지 않는다.
+ */
+export const leftTable = (courses = []) => {
+  const rows = withCourseTotals(courses);
+  if (rows.length < 2) return "";
+  const student = rows.some((row) => row.studentLeft > 0);
+  const head = ["수업", "수강", "교사 입력 남음", ...(student ? ["학생 입력 남음"] : [])];
+  const lines = [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`];
+  for (const row of rows) {
+    const cells = [
+      cell(row.classTitle),
+      Number.isFinite(row.enrolled) ? `${row.enrolled}명` : "",
+      `${row.teacherLeft}개`,
+      ...(student ? [`${row.studentLeft}개`] : []),
+    ];
+    lines.push(`| ${cells.join(" | ")} |`);
+  }
+  return lines.join("\n");
+};
+
 export default defineTool({
   name: "get_course_evaluations",
   label: "평가 현황",
@@ -126,8 +151,10 @@ export default defineTool({
             : `멘토 수업 ${found.courses.length}개${found.partial ? "(이상)" : ""}`;
         const ignored = rawArgs.student || rawArgs.includeText ? " 학생 이름과 평가 글은 수업을 하나로 정해야 봅니다." : "";
         const facts = leftFacts(found.courses);
+        const table = leftTable(found.courses);
         return {
-          summary: `${shown}. ${leftLine(found.courses)}수업을 하나 고르면 학생별로 봅니다.${ignored}`,
+          summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}`,
+          ...(table ? { table } : {}),
           // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
           display: [`내 수업 ${found.courses.length}개`, facts[0] || "남은 입력 없음"].join(" · "),
           ...(facts.length ? { answerFacts: facts } : {}),
