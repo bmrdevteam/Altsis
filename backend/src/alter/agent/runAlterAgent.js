@@ -38,11 +38,16 @@ const PRIOR_DRAFT_RE = /\[(작성한 (문서|활동)「|이전 [^\]]+ 결과\])/
  * 이번 턴의 언어. 프롬프트가 한국어라 저가 모델은 영어 요청에도 한국어로 답하곤 했다.
  * 영어 턴에만 한 줄을 붙인다(한국어 턴의 프롬프트는 그대로).
  */
+// 학교 자료의 이름(수업·강의실·보드·사람)은 Altsis에서 찾는 열쇠라 옮기면 못 찾는다
+// (2026-12-11 실측: 강의실 "만나1"을 "Meeting Room 1"로 옮김). 영어 턴에는 이름을 그대로 두라고 함께 알린다.
+const KEEP_NAMES_EN =
+  " Keep names that come from Altsis data (classes, rooms, boards, forms, people) exactly as written, in Korean; add an English gloss in parentheses only if it helps.";
+
 export const languageNote = (message) => {
   if (requestLanguage(message) !== "en") return "";
   return /[가-힣]/.test(String(message || ""))
     ? "이번 요청은 결과물을 영어로 원합니다. 문서·초안 본문은 영어로 쓰고, 대화 답은 한국어로 씁니다."
-    : "This request is in English. Write your reply and any document or draft in English.";
+    : `This request is in English. Write your reply and any document or draft in English.${KEEP_NAMES_EN}`;
 };
 
 export const hasPriorDraft = (history) =>

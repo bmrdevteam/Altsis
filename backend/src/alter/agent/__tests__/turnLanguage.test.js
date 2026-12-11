@@ -39,4 +39,9 @@ describe("이번 턴의 언어(2026-12-11 실측: 영어 조기 하교 안내가
     expect(languageNote("Write a notice to parents")).toMatch(/in English/);
     expect(languageNote("이 안내문 영어로 써 줘")).toMatch(/본문은 영어로/);
   });
+
+  test("영어 턴 안내는 학교 자료 이름을 옮기지 말라고 한다(2026-12-11 실측: 강의실 '만나1' 오역)", () => {
+    expect(languageNote("Which classes am I teaching this semester?")).toMatch(/rooms.*exactly as written/);
+    expect(languageNote("이번 학기 내 수업 알려 줘")).toBe("");
+  });
 });

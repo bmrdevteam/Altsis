@@ -30,4 +30,13 @@ describe("사용자에게 나가는 글 손질", () => {
     expect(polishDraft(same, { now: NOW, labels })).toBe(same);
     expect(polishDraft({ kind: "form", content: "12월 15일" }, { now: NOW })).toEqual({ kind: "form", content: "12월 15일" });
   });
+
+  test("여러 번 쓰는 자료의 '오늘'에는 날짜를 붙이지 않는다(2026-12-11 실측: 계획안 출구표)", () => {
+    const plan = { kind: "document", title: "물질의 상태 변화 수업 계획안", content: "출구표: 오늘 알게 된 점, 다음 주 금요일까지 제출" };
+    expect(polishDraft(plan, { now: NOW, labels })).toBe(plan);
+    const activity = { kind: "activity", description: "오늘 배운 내용을 정리해요" };
+    expect(polishDraft(activity, { now: NOW, labels })).toBe(activity);
+    const fixedDate = { kind: "document", title: "독서 활동지", content: "12월 15일 제출" };
+    expect(polishDraft(fixedDate, { now: NOW, labels }).content).toBe("12월 15일(화) 제출");
+  });
 });
