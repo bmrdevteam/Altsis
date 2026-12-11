@@ -1,13 +1,22 @@
 /**
- * 활동을 만들 보드 고르기. 화면의 「활동 만들기」 버튼이 보이는 보드(canManageForm)만 후보다.
- * 보드 범위는 보드 목록과 같다: 이 학교의 활성 보드 중 학교 범위이거나 이번 학기 범위인 것.
+ * 활동을 만들 곳 고르기. 화면의 「활동 만들기」 버튼이 보이는 보드(canManageForm)와,
+ * 이번 학기 내가 가르치는 수업 중 아직 수업 보드가 없는 수업이 후보다.
+ *
+ * 교사가 "2학년 과학 보드에"라고 하면 대개 그 수업의 수업 보드를 뜻한다. 수업 보드는 수업 화면에서
+ * 교사가 처음 만들 때 생기므로, 없으면 "권한이 없다"가 아니라 그 수업 보드를 같이 만들자고 해야 한다
+ * (2026-12-12 햇살중 측정: 보드가 하나도 없는 학교에서 "권한이 없어 만들지 못했다"고 답함).
+ * 보드 범위는 보드 목록과 같다: 이 학교의 활성 보드 중 학교 범위이거나 이번 학기 범위인 것,
+ * 수업 보드는 그 수업의 학기가 이번 학기인 것만.
  */
 
-import { Board } from "../../../models/index.js";
+import { Board, Enrollment, Syllabus } from "../../../models/index.js";
 import { canManageForm } from "../../../services/altForms.js";
+import { teachesCourse } from "./courseRole.js";
 import { titlePattern } from "./settingsCatalog.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
+/** 아직 보드가 없는 수업 후보의 id 꼴. 누를 때 이 수업의 수업 보드를 먼저 만든다. */
+export const COURSE_TARGET_PREFIX = "course:";
 
 export const boardLabel = (board) => String(board?.name || board?.title || "보드");
 
@@ -29,7 +38,52 @@ export const loadManageableBoards = async (ctx) => {
       ...(ID_RE.test(seasonId) ? [{ scope: "season", season: seasonId }] : []),
     ],
   });
-  return boards.filter((board) => canManageForm(board, ctx.user));
+  // 수업 보드는 학교 범위로 저장되지만 목록은 그 수업의 학기에서만 보인다(지난 학기 같은 이름 수업 보드 제외).
+  return boards.filter(
+    (board) =>
+      canManageForm(board, ctx.user) &&
+      (!board.syllabus || !seasonId || String(board.season || "") === seasonId)
+  );
+};
+
+/** 이번 학기 내가 가르치는 수업 중 활성 수업 보드가 없는 것. 수업 화면의 「보드 만들기」와 같은 대상. */
+export const loadBoardlessCourses = async (ctx, boards = []) => {
+  const userId = ctx.user?._id;
+  const seasonId = ctx.seasonId || ctx.season?._id;
+  if (!ctx.academyId || !userId || !seasonId) return [];
+  const rows = await Syllabus(ctx.academyId)
+    .find({ season: seasonId, $or: [{ user: userId }, { "teachers._id": userId }] })
+    .select("classTitle user teachers altBoard")
+    .limit(40)
+    .lean();
+  const mine = (rows || []).filter((row) => teachesCourse(row, userId));
+  const linked = new Set(boards.map((board) => String(board.syllabus || "")).filter(Boolean));
+  const open = mine.filter((row) => !linked.has(String(row._id)));
+  if (!open.length) return [];
+  // 보드 id가 남아 있어도 지워졌거나 닫힌 보드면 수업 화면처럼 새로 만든다.
+  const boardIds = open.map((row) => row.altBoard).filter(Boolean);
+  const alive = boardIds.length
+    ? new Set(
+        (await Board(ctx.academyId).find({ _id: { $in: boardIds }, isActive: true }).select("_id").lean()).map(
+          (row) => String(row._id)
+        )
+      )
+    : new Set();
+  const boardless = open.filter((row) => !row.altBoard || !alive.has(String(row.altBoard)));
+  return Promise.all(
+    boardless.map(async (row) => ({
+      _id: `${COURSE_TARGET_PREFIX}${row._id}`,
+      name: row.classTitle,
+      course: String(row._id),
+      students: await Enrollment(ctx.academyId).countDocuments({ syllabus: row._id }),
+    }))
+  );
+};
+
+/** 활동을 만들 수 있는 곳: 보드, 그리고 보드가 아직 없는 내 수업. */
+export const loadActivityTargets = async (ctx) => {
+  const boards = await loadManageableBoards(ctx);
+  return [...boards, ...(await loadBoardlessCourses(ctx, boards))];
 };
 
 /**
@@ -39,7 +93,10 @@ export const loadManageableBoards = async (ctx) => {
 export const pickBoard = (boards, query, openBoardId = "") => {
   const list = Array.isArray(boards) ? boards : [];
   if (!list.length) {
-    return { error: "활동을 만들 수 있는 보드가 없습니다. 보드 관리자나 작성자로 지정된 보드에서만 활동을 만들 수 있습니다." };
+    return {
+      error:
+        "활동을 만들 곳이 없습니다. 이 학교에 내가 관리자·작성자인 보드가 없고, 이번 학기 내가 가르치는 수업도 없습니다. 보드 화면의 「보드 생성」으로 보드를 먼저 만들어야 합니다.",
+    };
   }
   const text = String(query || "").trim();
   if (!text) {
@@ -48,7 +105,7 @@ export const pickBoard = (boards, query, openBoardId = "") => {
     if (list.length === 1) return { board: list[0] };
     return { candidates: list.slice(0, 6) };
   }
-  if (ID_RE.test(text)) {
+  if (ID_RE.test(text) || text.startsWith(COURSE_TARGET_PREFIX)) {
     const byId = list.find((board) => String(board._id) === text);
     return byId ? { board: byId } : { candidates: list.slice(0, 6) };
   }
@@ -63,7 +120,9 @@ export const pickBoard = (boards, query, openBoardId = "") => {
 
 /** 고를 보드가 여럿일 때 모델에게 주는 말. 목록은 이름만(보드 안의 글·명단은 넣지 않는다). */
 export const boardChoiceNote = (candidates, { missed = false, query = "" } = {}) => {
-  const names = candidates.map((board) => `「${boardLabel(board)}」`).join(", ");
+  const names = candidates
+    .map((board) => `「${boardLabel(board)}」${board.course ? "(수업 보드 새로 만듦)" : ""}`)
+    .join(", ");
   const lead = missed ? `「${String(query).slice(0, 40)}」 이름의 보드를 찾지 못했습니다.` : "어느 보드에 만들지 정해야 합니다.";
   return `${lead} 활동을 만들 수 있는 보드: ${names}. 사용자에게 어느 보드인지 한 문장으로 묻고, 답을 받으면 board에 그 이름을 넣어 다시 부르세요.`;
 };
