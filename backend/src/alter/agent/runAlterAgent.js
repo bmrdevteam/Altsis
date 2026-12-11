@@ -24,13 +24,14 @@ import { calendarLines } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { fixStrayScript } from "./strayScript.js";
 import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
-import { polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
+import { dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
 import { requestLanguage, withSender } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
 import { notePastedInstruction } from "../core/pastedInstructions.js";
+import { dropGuideSourceLabel } from "../core/answerFormat.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
 
@@ -318,6 +319,9 @@ export const runAlterAgent = async ({
     const content = withSender({ text: result.draft.content, title: result.draft.title, request: input.message, schoolName });
     if (content !== result.draft.content) result.draft = { ...result.draft, content };
   }
+  // 카드가 이미 본문을 보여 주므로 말풍선이 본문을 다시 적었으면 지운다.
+  const draftBody = result.draft?.content ?? result.draft?.description;
+  if (result.text && typeof draftBody === "string") result.text = dropDraftEcho(result.text, draftBody);
   // 초안·확인 카드의 날짜가 주말이면 답에서 짚는다. 요일을 맞춘 뒤의 글로 본다.
   const weekend = weekendNote({
     message: input.message,
@@ -357,7 +361,7 @@ export const runAlterAgent = async ({
   const scheduleProposal = result.scheduleProposal || null;
   // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
   let text = result.text
-    ? userAsSubject(polishAnswer(result.text, { now, labels }), {
+    ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now, labels }), input.message), {
         message: input.message,
         student: ctx.skillGate?.actor?.student === true,
       })

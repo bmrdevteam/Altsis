@@ -34,7 +34,7 @@ describe("보낸 학교 남기기(2026-12-11 5차 측정: 3줄 문자·영어 �
   test("문서는 끝에 학교 줄을 붙인다(영어 공지도)", () => {
     expect(
       withSender({ text: "Dear Parents,\nSchool closes at 1 pm.", title: "Early Dismissal Notice to Parents", request: "Write a short notice", schoolName: "별무리학교" })
-    ).toBe("Dear Parents,\nSchool closes at 1 pm.\n\n별무리학교");
+    ).toBe("Dear Parents,\nSchool closes at 1 pm.\n\nSincerely,\n별무리학교");
   });
   test("이미 있거나(꼴이 달라도) 서명하지 않는 문서는 그대로", () => {
     expect(withSender({ text: "안내\n별무리 고등학교장", title: "가정통신문", schoolName: "별무리학교" })).toBe("안내\n별무리 고등학교장");
@@ -52,4 +52,16 @@ test("서명 자리의 대신 말은 학교 이름으로 바꾼다(2026-12-11 6�
   expect(withSender({ text: "안내드립니다.\n\n○○고등학교", title: "가정통신문", request: "가정통신문 써 줘", schoolName: "별무리 고등학교" })).toBe(
     "안내드립니다.\n\n별무리 고등학교"
   );
+});
+
+test("영어 편지는 학교 서명 앞에 맺음말을 둔다(2026-12-11 7~9차: 'Sincerely,'가 들어갔다 빠졌다)", () => {
+  const { withSender } = require("../docContracts.js");
+  const args = { title: "Early School Closure Notice to Parents", request: "Write a short notice to parents", schoolName: "별무리 고등학교" };
+  const text = "Dear Parents and Guardians,\n\nSchool will close early at 1:00 p.m.\n\nThank you for your understanding.\n별무리 고등학교";
+  expect(withSender({ text, ...args })).toBe(
+    "Dear Parents and Guardians,\n\nSchool will close early at 1:00 p.m.\n\nThank you for your understanding.\n\nSincerely,\n별무리 고등학교"
+  );
+  const closed = "Dear Parents,\n\nSchool closes at 1 pm.\n\nBest regards,\n별무리 고등학교";
+  expect(withSender({ text: closed, ...args })).toBe(closed);
+  expect(withSender({ text: "안내드립니다.\n별무리 고등학교", title: "가정통신문", schoolName: "별무리 고등학교" })).toBe("안내드립니다.\n별무리 고등학교");
 });

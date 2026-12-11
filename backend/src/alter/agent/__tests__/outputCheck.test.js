@@ -82,3 +82,12 @@ test("회의록 날짜는 해까지 한 꼴로, 상대 말은 날짜로(2026-12-
   const notice = { kind: "document", title: "안내", content: "12/9(수) 회의" };
   expect(polishDraft(notice, { now }).content).toBe("12/9(수) 회의");
 });
+
+test("답 말풍선이 초안 본문을 다시 적으면 그 줄을 지운다(2026-12-11 9차: 영어 공지 본문이 두 번)", () => {
+  const { dropDraftEcho } = require("../outputCheck.js");
+  const draft = "Dear Parents and Guardians,\n\nPlease note that school will close early at 1:00 p.m. this Friday due to teacher training.\n\nThank you for your understanding.";
+  const answer = `I drafted the notice for parents.\n\nDear Parents and Guardians,\nPlease note that school will close early at 1:00 p.m. this Friday due to teacher training.\nThank you for your understanding.`;
+  expect(dropDraftEcho(answer, draft)).toBe("I drafted the notice for parents.");
+  const titleOnly = "「Thank you for your understanding.」 문서를 만들었습니다.";
+  expect(dropDraftEcho(titleOnly, draft)).toBe(titleOnly);
+});

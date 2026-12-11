@@ -10,6 +10,7 @@ import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
 import { anchorRelativeDates, groundWeekdays, recordDates, weekendDates, yearOnOtherYearDates } from "../core/koDates.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
+import { chatMarkdown } from "../core/answerFormat.js";
 
 const PAIRS = { 으로: "으로/로", 로: "으로/로", 을: "을/를", 를: "을/를", 이: "이/가", 가: "이/가", 은: "은/는", 는: "은/는", 과: "과/와", 와: "과/와" };
 
@@ -54,7 +55,29 @@ const groundDates = (text, now, dayWords, relative = true) => {
 
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
 export const polishAnswer = (text, { now = new Date(), labels } = {}) =>
-  dropRepeatedParagraphs(groundDates(plainWords(text, labels), now, false));
+  chatMarkdown(dropRepeatedParagraphs(groundDates(plainWords(text, labels), now, false)));
+
+const echoKey = (text) => String(text || "").replace(/[\s.,!?·…'"“”‘’()「」*_`~:;-]/g, "").toLowerCase();
+const MIN_ECHO = 12;
+
+/**
+ * 답 말풍선이 초안 카드의 본문을 다시 적었으면 그 줄을 지운다. 카드가 이미 본문을 보여 준다
+ * (2026-12-11 9차 측정: 영어 공지 본문이 말풍선과 카드에 두 번). 본문 줄이 둘 이상 겹칠 때만 지운다
+ * (제목 한 줄을 인용한 것은 둔다). 다 지워지면 원래 답을 둔다.
+ */
+export const dropDraftEcho = (answer, draftText) => {
+  const text = String(answer || "");
+  const body = echoKey(draftText);
+  if (!text.trim() || body.length < MIN_ECHO * 2) return text;
+  const lines = text.split("\n");
+  const echoed = lines.map((line) => {
+    const key = echoKey(line);
+    return key.length >= MIN_ECHO && body.includes(key);
+  });
+  if (echoed.filter(Boolean).length < 2) return text;
+  const kept = lines.filter((_line, i) => !echoed[i]).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return kept || text;
+};
 
 const DRAFT_FIELDS = { document: "content", activity: "description" };
 

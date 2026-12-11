@@ -39,16 +39,21 @@ export const todoDetail = (item) => {
  * 답이 꼭 전해야 할 보드 할 일 사실: 채점 대기의 보드·양식과 건수(차례대로 최대 3개).
  * 6차에는 "우주정거장 — 프로젝트 쿼터 보고서(4건)"처럼 있던 이름과 건수가 7차에는 "보드 2건"으로 뭉개졌다.
  */
-export const boardTodoFacts = (items = []) =>
-  (items || [])
-    .filter((item) => item?.kind === "grade")
+export const boardTodoFacts = (items = []) => {
+  const grades = (items || []).filter((item) => item?.kind === "grade");
+  const lines = grades
     .map((item) => {
       const where = [clip(item?.boardTitle, 40), clip(item?.formTitle, 60)].filter(Boolean).join(" — ");
       const detail = todoDetail(item);
       return where && detail ? `${where}: ${detail}` : "";
     })
-    .filter(Boolean)
-    .slice(0, 3);
+    .filter(Boolean);
+  // 양식이 둘 이상이면 제출 합계를 먼저 둔다. 답 첫 문장이 양식 수("채점 2건")만 말하고 아래에 4건·2건을
+  // 늘어놓으면 숫자가 어긋나 보였다(2026-12-11 9차). 합계를 말하지 않았으면 본문 끝에 붙는다.
+  const total = grades.reduce((sum, item) => sum + (Number(item?.pendingCount ?? item?.progress) || 0), 0);
+  const head = grades.length > 1 && total ? [`채점할 제출: 양식 ${grades.length}개, 모두 ${total}건`] : [];
+  return [...head, ...lines].slice(0, 3);
+};
 
 export const projectSchoolTodo = (item) =>
   compact({

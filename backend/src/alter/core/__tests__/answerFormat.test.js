@@ -1,0 +1,26 @@
+import { chatMarkdown, dropGuideSourceLabel } from "../answerFormat.js";
+
+describe("대화 답의 모양(2026-12-11 9차: 목록 한 줄이 큰 제목, 글머리표와 번호가 섞임)", () => {
+  test("섞인 목록은 차례대로 번호를, 제목으로 찍힌 번호 줄은 목록 줄로", () => {
+    const text = "이번 주 할 일입니다.\n\n• **채점 A**: 제출 4건\n• **채점 B**: 제출 2건\n### 3. **수업 평가 입력:** 6개 수업\n  - 구글: 점수·평가\n\n끝.";
+    expect(chatMarkdown(text)).toBe(
+      "이번 주 할 일입니다.\n\n1. **채점 A**: 제출 4건\n2. **채점 B**: 제출 2건\n3. **수업 평가 입력:** 6개 수업\n  - 구글: 점수·평가\n\n끝."
+    );
+  });
+
+  test("제목은 굵은 줄로, 한 꼴인 목록과 코드 블록은 그대로", () => {
+    expect(chatMarkdown("## 요약\n- 가\n- 나")).toBe("**요약**\n- 가\n- 나");
+    expect(chatMarkdown("1. 가\n\n2. 나")).toBe("1. 가\n\n2. 나");
+    const code = "```\n# 주석\n• x\n```";
+    expect(chatMarkdown(code)).toBe(code);
+  });
+});
+
+describe("안내 출처 꼬리표(7·9차: '안내 근거: 수업 관리, 채팅.')", () => {
+  test("지우고, 근거를 물었으면 둔다", () => {
+    const answer = "완성 후에는 승인 절차가 이어집니다. **안내 근거: 수업 관리, 채팅.**";
+    expect(dropGuideSourceLabel(answer, "강의계획서 어떻게 써?")).toBe("완성 후에는 승인 절차가 이어집니다.");
+    expect(dropGuideSourceLabel(`가.\n\n안내 근거: 채팅\n\n나.`, "")).toBe("가.\n\n나.");
+    expect(dropGuideSourceLabel(answer, "근거가 뭐야?")).toBe(answer);
+  });
+});
