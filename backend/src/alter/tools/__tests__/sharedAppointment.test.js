@@ -1,4 +1,4 @@
-import { counterpartOf, isSharedAppointment, notifyFollowUp } from "../lib/sharedAppointment.js";
+import { counterpartOf, isSharedAppointment, notifyFollowUp, studentOf } from "../lib/sharedAppointment.js";
 
 describe("상대가 있는 약속", () => {
   test("상담·면담·사람이 적힌 일정은 상대가 있다", () => {
@@ -30,4 +30,11 @@ describe("상대가 있는 약속", () => {
     expect(notifyFollowUp("미팅")).toContain("상대와 잡은 약속입니다. 답 끝에 상대에게");
     expect(notifyFollowUp("치과 예약", "cancel")).toContain("예약한 곳에게 취소된다는 것을");
   });
+});
+
+test("상담 제목에서 학생 이름", () => {
+  expect(studentOf("학부모 상담(홍길동03 학부모)")).toBe("홍길동03");
+  expect(studentOf("김민수 어머니 면담")).toBe("김민수");
+  expect(studentOf("학부모 상담")).toBe("");
+  expect(studentOf("교무부장님 면담")).toBe("");
 });
