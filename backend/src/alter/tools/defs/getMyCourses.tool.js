@@ -180,6 +180,49 @@ export const slotFacts = (slots = [], taught = [], openedOnly = []) => {
 };
 
 /**
+ * 요청 교시가 내 연강의 한 칸이면, 연강을 통째로 옮길 만한 칸을 코드로 찾는다. 요청에 나온 다른 요일에서
+ * 내가 비어 있는 이어진 교시들이다. 모델이 "한 교시만은 어렵다"까지는 짚고 대안은 "다른 시간을 찾아보자"로
+ * 끝냈다(2026-12-12 하루 평가 8번). 상대 선생님·학생 시간은 코드가 모르므로 확인할 것으로 남긴다.
+ */
+export const blockMoveFacts = (slots = [], taught = []) => {
+  const periodsOn = (day) =>
+    new Set(taught.flatMap((c) => (c?.time || []).filter((b) => blockDay(b) === day).map(blockPeriod)).filter((n) => n != null));
+  const allPeriods = taught.flatMap((c) => (c?.time || []).map(blockPeriod)).filter((n) => n != null);
+  const last = Math.max(7, ...allPeriods);
+  const lines = [];
+  for (const { day, period } of slots) {
+    const mine = taught.find((c) => (c?.time || []).some((b) => blockDay(b) === day && blockPeriod(b) === period));
+    if (!mine) continue;
+    // period가 속한 이어진 내 수업 칸(같은 수업).
+    const own = new Set((mine.time || []).filter((b) => blockDay(b) === day).map(blockPeriod).filter((n) => n != null));
+    let lo = period;
+    let hi = period;
+    while (own.has(lo - 1)) lo -= 1;
+    while (own.has(hi + 1)) hi += 1;
+    const size = hi - lo + 1;
+    if (size < 2) continue;
+    for (const other of slots) {
+      if (other.day === day) continue;
+      const taken = periodsOn(other.day);
+      const fits = [];
+      for (let start = 1; start + size - 1 <= last; start += 1) {
+        const run = Array.from({ length: size }, (_, i) => start + i);
+        if (run.every((n) => !taken.has(n))) fits.push(run);
+      }
+      // 요청 교시를 포함한 칸을 앞에 둔다.
+      fits.sort((a, b) => Number(b.includes(other.period)) - Number(a.includes(other.period)) || a[0] - b[0]);
+      const shown = fits.slice(0, 3).map((run) => `${run.join("·")}교시`);
+      lines.push(
+        shown.length
+          ? `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮긴다면 ${other.day}요일에 내가 비어 있는 이어진 ${size}교시: ${shown.join(", ")}(상대 선생님과 학생 시간은 확인 필요).`
+          : `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮길 이어진 빈 칸이 ${other.day}요일에는 없습니다.`
+      );
+    }
+  }
+  return lines;
+};
+
+/**
  * 가르치는 수업과 개설만 한 수업을 나눠 낸다. 한 목록에 섞이면 모델이 남의 시간을 내 시간표로 읽는다.
  */
 export const myCoursesResult = (courses = [], { userMessage = "" } = {}) => {
@@ -204,6 +247,8 @@ export const myCoursesResult = (courses = [], { userMessage = "" } = {}) => {
     all.filter((c) => c?.teaches === false)
   );
   if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤, 그대로 쓰세요): ${slots.join(" / ")}`);
+  const moves = blockMoveFacts(askedSlots(userMessage), all.filter((c) => c?.teaches !== false));
+  if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")}`);
   const out = compact({
     summary: summaryParts.join(" "),
     display: openedOnly.length
