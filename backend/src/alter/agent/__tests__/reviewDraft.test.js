@@ -309,7 +309,21 @@ describe("수업 계획안 검토(2026-12-11 하루 평가 9번)", () => {
     expect(sent).toContain("<timing>\n단계 시간 합 40분, 한 차시 45분\n</timing>");
   });
 
-  test("받아 놓은 지난 수업 기록을 쓰지 않았으면 검토에 넘긴다", async () => {
+  test("이번 턴에 조회한 자료를 <source>로 넘긴다", async () => {
+    let sent = "";
+    await reviewDraft({
+      draft: { kind: "document", title: "학부모 상담 안내", content: "12월 14일(월) 16시 50분에 상담이 있습니다. ".repeat(4) },
+      request: "상담 안내문 써 줘",
+      facts: { evidence: ['get_calendar: {"summary":"12월 14일 16:50 학부모 상담"}'] },
+      generate: async (turn) => {
+        sent = turn.messages[0].content;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(sent).toContain('<source>\nget_calendar: {"summary":"12월 14일 16:50 학부모 상담"}\n</source>');
+  });
+
+  test("받아 놓은 지난 수업 기록은 늘 자료로 넘기고, 쓰지 않았으면 unused로 표시한다", async () => {
     const records = [
       "- (수행평가) 학교 화단의 생물을 관찰해 무당벌레와 진딧물의 관계를 정리함",
       "- (수행평가) 운동장 가장자리 식물 군락을 조사함",
@@ -335,9 +349,10 @@ describe("수업 계획안 검토(2026-12-11 하루 평가 9번)", () => {
         },
       });
     await run(generic);
-    expect(sent[0]).toContain("<records>\n- (수행평가) 학교 화단의 생물");
+    expect(sent[0]).toContain('<records unused="true">\n- (수행평가) 학교 화단의 생물');
     await run(`${generic}\n예: 화단의 무당벌레, 연못 주변 수생 식물`);
-    expect(sent[1]).not.toContain("<records>");
+    expect(sent[1]).toContain("<records>\n- (수행평가) 학교 화단의 생물");
+    expect(sent[1]).not.toContain("unused");
   });
 
   test("차시 길이를 아는데 수업 시간을 추후 안내로 비웠으면 알린다", async () => {
