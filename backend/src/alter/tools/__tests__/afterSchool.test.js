@@ -1,4 +1,4 @@
-import { afterSchoolRedo, lastClassOn, dayShapeFromForm, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
+import { afterSchoolRedo, lastClassOn, dayShapeFromForm, pickTimeWord, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
 import createCalendarEvent from "../defs/createCalendarEvent.tool.js";
 import { dayEventsLine, clashNote } from "../lib/timeClash.js";
 
@@ -150,5 +150,67 @@ describe("그날을 덮는 학교 행사는 종일 일정 카드에도 적는다
     expect(
       await clashNote(ctx, { start: new Date("2026-12-16T16:00:00+09:00"), end: new Date("2026-12-16T17:00:00+09:00") })
     ).toBe(" 이 시간과 겹치는 일정: 「교직원 회의」(15:30~16:30). 이 날 학교 일정: 2학기 기말고사(12월 16일~12월 18일).");
+  });
+});
+
+describe("학교 시간 말(점심시간·N교시)은 학교 시간표 양식의 행으로 시각을 채운다(2026-12-12: 점심시간 협의회가 종일 일정)", () => {
+  const dayForm = [
+    {
+      type: "table",
+      data: {
+        table: [
+          [{ data: { text: "시간" } }, { data: { text: "구분" } }],
+          [{ data: { text: "11:30~12:15" }, timeRangeStart: "11:30", timeRangeEnd: "12:15" }, { data: { text: "4교시" } }],
+          [{ data: { text: "12:15~13:10" }, timeRangeStart: "12:15", timeRangeEnd: "13:10" }, { data: { text: "점심시간" } }],
+          [{ data: { text: "13:10~13:55" }, timeRangeStart: "13:10", timeRangeEnd: "13:55" }, { data: { text: "5교시" } }],
+        ],
+      },
+    },
+  ];
+  const baseCtx = (userMessage, form = dayForm) => ({
+    mode: "chat",
+    academyId: "a",
+    user: { _id: "u" },
+    schoolId: "s",
+    userMessage,
+    listPersonalEvents: async () => [],
+    listSchoolEvents: async () => [],
+    deps: { loadSeasonCourses: async () => [], loadTimetableForm: async () => form },
+  });
+
+  test("여러 일정을 한 말에 담아도 메모에 넣은 '점심시간'으로 그 일정만 채우고 메모는 비운다", async () => {
+    const ctx = baseCtx("다음 주 월요일 4시에 학부모 상담, 목요일 점심시간에 과학과 협의회 내 일정에 넣어 줘");
+    const out = await createCalendarEvent.propose(ctx, { title: "과학과 협의회", date: "2026-12-17", memo: "점심시간" });
+    expect(out.input).toMatchObject({ startTime: "12:15", endTime: "13:10" });
+    expect(out.input.memo).toBeUndefined();
+    expect(out.summary).toContain("12:15 ~ 13:10");
+    expect(out.summary).toContain("시각은 학교 시간표의 점심시간(12:15~13:10)입니다.");
+    expect(out.summary).not.toContain("메모");
+  });
+
+  test("timeWord로 받은 N교시는 그 교시 행의 시작·끝으로 채운다", async () => {
+    const ctx = baseCtx("목요일 5교시에 상담 넣어 줘");
+    const out = await createCalendarEvent.propose(ctx, { title: "상담", date: "2026-12-17", timeWord: "5교시" });
+    expect(out.input).toEqual({ title: "상담", date: "2026-12-17", startTime: "13:10", endTime: "13:55" });
+  });
+
+  test("시각이 있는 일정은 사용자 말에 시간 말이 있어도 건드리지 않는다", async () => {
+    const ctx = baseCtx("다음 주 월요일 4시에 학부모 상담, 목요일 점심시간에 과학과 협의회 내 일정에 넣어 줘");
+    const out = await createCalendarEvent.propose(ctx, { title: "학부모 상담", date: "2026-12-14", startTime: "16:00" });
+    expect(out.input).toBeUndefined();
+    expect(out.summary).not.toContain("학교 시간표");
+  });
+
+  test("양식에 그 행이 없으면 종일 카드를 만들지 않고 시각을 묻게 한다", async () => {
+    const ctx = baseCtx("목요일 점심시간에 협의회 넣어 줘", []);
+    const out = await createCalendarEvent.propose(ctx, { title: "협의회", date: "2026-12-17" });
+    expect(out).toMatchObject({ error: "NEEDS_TIME" });
+    expect(out.redo).toBeUndefined();
+  });
+
+  test("pickTimeWord: 시각이 적힌 말은 보지 않고, '조회해 줘'는 학교 시간 말이 아니다", () => {
+    expect(pickTimeWord({}, "월요일 4시 상담, 목요일 점심시간 협의회")).toBeNull();
+    expect(pickTimeWord({}, "내 일정 조회해 줘")).toBeNull();
+    expect(pickTimeWord({}, "내일 점심 약속 넣어 줘")).toMatchObject({ kind: "lunch", from: "message" });
   });
 });
