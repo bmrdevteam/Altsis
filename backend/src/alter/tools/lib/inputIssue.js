@@ -51,13 +51,13 @@ const describe = (issue) => {
     case "invalid_value": {
       const values = Array.isArray(issue.values) ? issue.values.map(String) : [];
       return values.length
-        ? `${subject}은 ${values.join(", ")} 가운데 하나여야 합니다.`
-        : `${subject}이 올바르지 않습니다.`;
+        ? `${subject}은 ${values.join(", ")} 가운데 하나여야 합니다.` // 조사 고정: "값"·"입력"
+        : `${subject}이 올바르지 않습니다.`; // 조사 고정: "값"·"입력"
     }
     case "too_small":
-      return `${subject}이 너무 ${(SIZE_WORD[issue.origin] || ["짧습니다"])[0]}${bound(issue, "minimum", "최소")}.`;
+      return `${subject}이 너무 ${(SIZE_WORD[issue.origin] || ["짧습니다"])[0]}${bound(issue, "minimum", "최소")}.`; // 조사 고정: "값"·"입력"
     case "too_big":
-      return `${subject}이 너무 ${(SIZE_WORD[issue.origin] || ["", "깁니다"])[1]}${bound(issue, "maximum", "최대")}.`;
+      return `${subject}이 너무 ${(SIZE_WORD[issue.origin] || ["", "깁니다"])[1]}${bound(issue, "maximum", "최대")}.`; // 조사 고정: "값"·"입력"
     case "invalid_format":
       return `${subject}의 형식이 올바르지 않습니다.`;
     case "unrecognized_keys": {
@@ -65,7 +65,7 @@ const describe = (issue) => {
       return keys.length ? `쓸 수 없는 인자입니다: ${keys.join(", ")}.` : "쓸 수 없는 인자가 있습니다.";
     }
     default:
-      return `${subject}이 올바르지 않습니다.`;
+      return `${subject}이 올바르지 않습니다.`; // 조사 고정: "값"·"입력"
   }
 };
 

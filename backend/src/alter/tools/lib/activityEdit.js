@@ -1,0 +1,205 @@
+/**
+ * 이미 있는 활동의 문항 고치기 계획. No DB.
+ *
+ * 모델은 문항을 번호나 문항 글로 가리키고, 바꿀 것만 적는다(바꾸기·지우기·더하기). 새 문항 목록은 코드가 만든다:
+ * 바꾸지 않은 문항은 _id와 설정을 그대로 두어 받은 응답이 이어지고, 더한 문항은 활동 만들기와 같은 정규화를 거친다.
+ * 번호는 모두 고치기 전 목록 기준이다(지우고 더해도 모델이 번호를 다시 세지 않게).
+ */
+
+import { activityBody, QUESTION_TYPES, specIssue } from "./activitySpec.js";
+import { quoteWith } from "../../core/particle.js";
+import { clipWords } from "../../core/text.js";
+
+export const TYPE_LABEL = {
+  text: "단답",
+  textarea: "서술",
+  number: "숫자",
+  date: "날짜",
+  time: "시각",
+  radio: "객관식",
+  select: "드롭다운",
+  multiSelect: "여럿 고르기",
+  checkbox: "체크",
+  rating: "별점",
+  scale: "척도",
+  file: "파일",
+  link: "링크",
+  content: "안내 글",
+};
+
+const CHAT_TYPES = new Set(QUESTION_TYPES);
+const squash = (text) => String(text ?? "").replace(/\s+/g, "").toLowerCase();
+const plain = (field) => (field && typeof field.toObject === "function" ? field.toObject() : { ...field });
+const short = (label) => clipWords(label, 30);
+
+/**
+ * 번호(1부터) 또는 문항 글로 문항 하나를 고른다.
+ * @returns {{ index?: number, error?: string }}
+ */
+export const findQuestion = (fields, ref) => {
+  const count = fields.length;
+  const numbered = typeof ref === "number" ? ref : Number((String(ref).trim().match(/^(\d+)\s*(번)?(\s*문항)?$/) || [])[1]);
+  if (Number.isInteger(numbered) && numbered > 0) {
+    return numbered <= count ? { index: numbered - 1 } : { error: `${numbered}번 문항이 없습니다. 문항은 1~${count}번입니다.` };
+  }
+  const want = squash(ref);
+  if (!want) return { error: "어느 문항인지 번호나 문항 글로 적어 주세요." };
+  const labels = fields.map((field) => squash(field.label));
+  const exact = labels.flatMap((label, index) => (label === want ? [index] : []));
+  if (exact.length === 1) return { index: exact[0] };
+  const hits = labels.flatMap((label, index) => (label.includes(want) ? [index] : []));
+  if (hits.length === 1) return { index: hits[0] };
+  if (!hits.length) return { error: `${quoteWith(String(ref).slice(0, 40), "이/가")} 들어간 문항이 없습니다. 문항 번호로 다시 부르세요.` };
+  return {
+    error: `${quoteWith(String(ref).slice(0, 40), "이/가")} 들어간 문항이 ${hits.length}개입니다(${hits
+      .map((index) => `${index + 1}번`)
+      .join(", ")}). 문항 번호로 다시 부르세요.`,
+  };
+};
+
+/** 모델이 고칠 곳을 고를 수 있게 보여 주는 문항 목록(번호·형식·보기·정답·배점). */
+export const questionLines = (form) => {
+  const quiz = !!form?.settings?.quizMode;
+  return (form?.fields || []).map((raw, index) => {
+    const field = plain(raw);
+    const bits = [`${index + 1}. [${TYPE_LABEL[field.type] || field.type}] ${clipWords(field.label, 80)}`];
+    if (Array.isArray(field.options) && field.options.length) bits.push(`보기: ${field.options.join(" / ")}`);
+    if (quiz && field.correctAnswer !== undefined && field.correctAnswer !== null) {
+      bits.push(`정답: ${Array.isArray(field.correctAnswer) ? field.correctAnswer.join(", ") : field.correctAnswer}`);
+    }
+    if (quiz && Number(field.points) > 0) bits.push(`${field.points}점`);
+    if (field.required) bits.push("필수");
+    return bits.join(" · ");
+  });
+};
+
+/** 저장된 문항 → 활동 명세의 문항(검사용). 채팅에서 다루지 않는 형식은 안내 글로 보고 넘긴다. */
+const toSpec = (field) =>
+  CHAT_TYPES.has(field.type)
+    ? {
+        label: String(field.label || "안내"),
+        type: field.type,
+        options: Array.isArray(field.options) ? field.options.map(String) : [],
+        ...(field.correctAnswer !== undefined && field.correctAnswer !== null ? { answer: field.correctAnswer } : {}),
+      }
+    : { label: String(field.label || "안내"), type: "content" };
+
+/** 바꾸거나 더한 문항 하나만 검사한다. 화면에서 만든 다른 문항(정답 없는 퀴즈 문항 등)은 막지 않는다. */
+const questionIssue = (field, number, quiz) => {
+  const spec = toSpec(field);
+  const gradable = ["radio", "select", "multiSelect", "number"].includes(spec.type);
+  const issue = specIssue({ title: "활동", kind: quiz && gradable ? "quiz" : "general", questions: [spec] });
+  return issue ? issue.replace(/1번 문항/g, `${number}번 문항`) : "";
+};
+
+const changeWords = (change) => {
+  const words = [];
+  if (change.label !== undefined) words.push("문항 글");
+  if (change.type !== undefined) words.push("형식");
+  if (change.options !== undefined) words.push("보기");
+  if (change.answer !== undefined) words.push("정답");
+  if (change.points !== undefined) words.push("배점");
+  if (change.required !== undefined) words.push(change.required ? "필수로" : "선택으로");
+  if (change.content !== undefined) words.push("안내 글");
+  return words.join("·");
+};
+
+/**
+ * @param {{ form: object, edit: { title?: string, description?: string, change?: object[], remove?: (number|string)[], add?: object[], addAfter?: number } }} params
+ * @returns {{ error?: string, fields?: object[], title?: string, description?: string, changed: object[], removed: object[], added: object[] }}
+ */
+export const planActivityEdit = ({ form, edit }) => {
+  const quiz = !!form?.settings?.quizMode;
+  const before = (form?.fields || []).map(plain);
+  const result = { changed: [], removed: [], added: [] };
+  const fields = before.map((field) => ({ ...field }));
+
+  for (const change of edit.change || []) {
+    const found = findQuestion(before, change.question);
+    if (found.error) return { ...result, error: found.error };
+    const field = fields[found.index];
+    if (change.label !== undefined) field.label = change.label;
+    if (change.type !== undefined) field.type = change.type;
+    if (change.options !== undefined) field.options = change.options;
+    if (change.required !== undefined) field.required = change.required;
+    if (change.content !== undefined) field.content = change.content;
+    if (change.points !== undefined) field.points = change.points;
+    if (change.answer !== undefined) {
+      if (!quiz) return { ...result, error: "퀴즈가 아닌 활동이라 정답을 둘 수 없습니다. 정답을 빼고 다시 부르세요." };
+      field.correctAnswer = field.type === "number" ? Number(change.answer) : change.answer;
+    }
+    const issue = questionIssue(field, found.index + 1, quiz);
+    if (issue) return { ...result, error: issue };
+    result.changed.push({ number: found.index + 1, label: field.label, what: changeWords(change) });
+  }
+
+  const removeAt = new Set();
+  for (const ref of edit.remove || []) {
+    const found = findQuestion(before, ref);
+    if (found.error) return { ...result, error: found.error };
+    removeAt.add(found.index);
+  }
+  for (const index of [...removeAt].sort((a, b) => a - b)) {
+    result.removed.push({ number: index + 1, label: before[index].label, id: String(before[index]._id || "") });
+  }
+
+  let added = [];
+  if (Array.isArray(edit.add) && edit.add.length) {
+    added = activityBody({ title: form?.title || "활동", kind: quiz ? "quiz" : "general", questions: edit.add }).fields;
+    for (const [offset, field] of added.entries()) {
+      const issue = questionIssue(field, before.length + offset + 1, quiz);
+      if (issue) return { ...result, error: `더할 문항 가운데: ${issue}` };
+    }
+  }
+  const after = edit.addAfter === undefined ? before.length : Math.min(Math.max(0, edit.addAfter), before.length);
+
+  const next = [];
+  if (after === 0) next.push(...added);
+  for (const [index, field] of fields.entries()) {
+    if (!removeAt.has(index)) next.push(field);
+    if (index + 1 === after) next.push(...added);
+  }
+  if (!next.some((field) => field.type !== "content")) {
+    return { ...result, error: "문항을 모두 지우면 활동이 비게 됩니다. 활동 자체를 지우는 일은 보드 화면에서 하세요." };
+  }
+  next.forEach((field, index) => {
+    field.order = index;
+  });
+  for (const field of added) {
+    result.added.push({ number: next.indexOf(field) + 1, label: field.label });
+  }
+
+  if (edit.title !== undefined && edit.title !== form?.title) result.title = edit.title;
+  if (edit.description !== undefined && edit.description !== (form?.description || "")) result.description = edit.description;
+  const touchesFields = result.changed.length || result.removed.length || result.added.length;
+  if (!touchesFields && result.title === undefined && result.description === undefined) {
+    return { ...result, error: "바꿀 것이 없습니다." };
+  }
+  return { ...result, ...(touchesFields ? { fields: next } : {}) };
+};
+
+/**
+ * 확인 카드 문구. 무엇이 바뀌고 무엇이 사라지는지(받은 응답 포함), 공개 중이면 바로 보인다는 것까지.
+ * @param {{ boardName: string, form: object, plan: object, lostAnswers?: Record<string, number> }} params
+ */
+export const activityEditSummary = ({ boardName, form, plan, lostAnswers = {} }) => {
+  const parts = [];
+  if (plan.title !== undefined) parts.push(`제목을 ${quoteWith(plan.title, "으로/로")}`);
+  if (plan.description !== undefined) parts.push("설명을 새로");
+  for (const one of plan.changed) parts.push(`${one.number}번 「${short(one.label)}」 ${one.what} 바꿈`);
+  for (const one of plan.removed) {
+    const lost = Number(lostAnswers[one.id]) || 0;
+    parts.push(`${one.number}번 「${short(one.label)}」 지움${lost ? `(이 문항에 받은 응답 ${lost}개도 함께 지워집니다)` : ""}`);
+  }
+  if (plan.added.length) {
+    parts.push(`문항 ${plan.added.length}개 더함(${plan.added.map((one) => `${one.number}번 「${short(one.label)}」`).join(", ")})`);
+  }
+  const count = plan.fields ? plan.fields.filter((field) => field.type !== "content").length : 0;
+  const tail = [
+    count ? `고친 뒤 문항 ${count}개입니다.` : "",
+    form?.isDraft ? "" : "공개 중인 활동이라 저장하면 응답자에게 바로 보입니다.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return `「${boardName}」 보드의 ${quoteWith(form?.title || "활동", "을/를")} 고칩니다: ${parts.join(", ")}.${tail ? ` ${tail}` : ""}`;
+};

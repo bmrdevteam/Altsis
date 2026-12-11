@@ -51,12 +51,13 @@ describe("particles after values that change", () => {
 
   // 2026-12-12 햇살중: 카드에 「광합성 단원 확인 퀴즈」을. 제목처럼 바뀌는 값 뒤에 조사를 손으로 적으면
   // 받침이 맞을 때만 맞는다. 값 뒤 조사는 quoteWith/particle로 고른다.
-  test("no hand-written particle follows an interpolated 「…」", () => {
-    const fixed = /\$\{[^`]*?\}」(을|를|이|가|은|는|과|와|으로|로)(?![가-힣])/u;
+  test("no hand-written particle follows an interpolated value", () => {
+    // 받침이 늘 같은 말(「선생님」·「값」) 뒤라 고정해도 되는 줄은 "조사 고정" 주석을 단다.
+    const fixed = /\$\{[^`]*?\}」?(을|를|이|가|은|는|과|와|으로|로)(?![가-힣])/u;
     const offenders = sourceFiles(alterRoot).flatMap((path) =>
       readFileSync(path, "utf8")
         .split("\n")
-        .map((line, index) => (fixed.test(line) ? `${path.slice(alterRoot.length + 1)}:${index + 1}` : null))
+        .map((line, index) => (fixed.test(line) && !line.includes("조사 고정") ? `${path.slice(alterRoot.length + 1)}:${index + 1}` : null))
         .filter(Boolean),
     );
     expect(offenders).toEqual([]);
