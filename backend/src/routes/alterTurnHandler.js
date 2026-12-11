@@ -24,6 +24,27 @@ import {
  * skill=syllabus-draft|evaluation-draft|archive-draft 이면 SSE, chat 이면 JSON
  * conversationId가 있으면(또는 없으면 생성) 유저·AI 메시지를 저장한다.
  */
+/**
+ * 한 턴의 결과를 화면에 보낼 모양으로. 스트림(done)과 일반 응답이 같은 함수를 쓴다.
+ * 필드를 두 곳에 따로 적으면 새 필드가 한쪽에서 빠진다(되묻기 카드가 안 보이던 원인과 같은 꼴).
+ */
+export const turnReply = (result, conversationId) => ({
+  skill: result.skill,
+  message: result.text,
+  review: result.review || null,
+  draft: result.draft || null,
+  links: result.links || [],
+  images: (result.images || []).map((image) => ({
+    url: image.url,
+    alt: image.alt || "생성된 이미지",
+  })),
+  scheduleProposal: result.scheduleProposal || null,
+  confirmation: result.confirmation || null,
+  customSkill: result.customSkill || null,
+  ask: result.ask || null,
+  conversationId,
+});
+
 export const runAlter = async (req, res) => {
   const {
     season: seasonId,
@@ -220,41 +241,13 @@ export const runAlter = async (req, res) => {
 
     if (wantsSse) {
       sendEvent("done", {
-        skill: result.skill,
-        review: result.review || null,
-        draft: result.draft || null,
-        message: result.text,
-        links: result.links || [],
-        images: (result.images || []).map((image) => ({
-          url: image.url,
-          alt: image.alt || "생성된 이미지",
-        })),
-        scheduleProposal: result.scheduleProposal || null,
-        confirmation: result.confirmation || null,
-        customSkill: result.customSkill || null,
-        ask: result.ask || null,
-        conversationId: savedConversationId,
+        ...turnReply(result, savedConversationId),
         ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}),
       });
       return res.end();
     }
 
-    return res.status(200).send({
-      skill: result.skill,
-      message: result.text,
-      review: result.review,
-      draft: result.draft || null,
-      links: result.links || [],
-      images: (result.images || []).map((image) => ({
-        url: image.url,
-        alt: image.alt || "생성된 이미지",
-      })),
-      scheduleProposal: result.scheduleProposal || null,
-      confirmation: result.confirmation || null,
-      customSkill: result.customSkill || null,
-      ask: result.ask || null,
-      conversationId: savedConversationId,
-    });
+    return res.status(200).send(turnReply(result, savedConversationId));
   } catch (err) {
     logger.error(err.message);
     if (persist !== false && conversationId) {

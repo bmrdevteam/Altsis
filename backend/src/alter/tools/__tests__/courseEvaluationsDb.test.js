@@ -20,7 +20,7 @@ const season2 = oid();
 
 const FORM = [
   { label: "성취도", type: "select", options: ["A", "B"], auth: { view: { teacher: true, student: true }, edit: { teacher: true } } },
-  { label: "자기평가", type: "input", auth: { view: { teacher: true, student: true }, edit: { student: true } } },
+  { label: "자기평가", type: "input", auth: { view: { teacher: true, student: true }, edit: { student: true, teacher: false } } },
   { label: "비공개메모", type: "input", auth: { view: { teacher: false, student: false }, edit: { teacher: false } } },
 ];
 

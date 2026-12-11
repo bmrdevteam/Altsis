@@ -21,6 +21,7 @@ const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().sl
 export default defineTool({
   name: "ask_user",
   label: "되묻기",
+  activity: "고를 보기를 준비하는 중",
   description:
     "꼭 필요한 정보나 허락이 없을 때 선택지 카드로 묻고 답을 기다립니다.",
   input: z
