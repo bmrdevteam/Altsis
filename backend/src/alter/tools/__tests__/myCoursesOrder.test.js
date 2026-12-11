@@ -1,4 +1,4 @@
-import { courseWhen, orderCourses } from "../defs/getMyCourses.tool.js";
+import { courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
 
 describe("내 수업 차례와 시간 한 줄(2026-12-11 측정: 요일 순 아님, 영어 답은 이름만)", () => {
   const courses = [
@@ -17,5 +17,35 @@ describe("내 수업 차례와 시간 한 줄(2026-12-11 측정: 요일 순 아�
     expect(courseWhen([{ day: "목", label: "3교시", start: "10:40", end: "11:25" }])).toBe("목 3교시 10:40–11:25");
     expect(courseWhen([{ day: "월", label: "1교시" }, { day: "월", label: "3교시" }])).toBe("월 1·3교시");
     expect(courseWhen([])).toBeUndefined();
+  });
+});
+
+describe("가르치는 수업과 개설만 한 수업(2026-12-11 하루 평가 2차 8번: 남의 수업을 내 시간표로 읽음)", () => {
+  const me = "u-me";
+  test("teachers에 내가 있어야 가르치는 수업, teachers가 비면 개설자", () => {
+    expect(teachesCourse({ user: me, teachers: [{ _id: "u-lee" }] }, me)).toBe(false);
+    expect(teachesCourse({ user: "u-admin", teachers: [{ _id: me }] }, me)).toBe(true);
+    expect(teachesCourse({ user: me, teachers: [] }, me)).toBe(true);
+    expect(teachesCourse({ user: me }, "")).toBe(false);
+  });
+
+  test("개설만 한 수업은 openedOnly로 나누고 선생님 이름을 붙인다", () => {
+    const result = myCoursesResult([
+      { classTitle: "1학년 국어", teaches: false, teachers: ["선생님01"], when: "목 3교시 10:50–11:35" },
+      { classTitle: "창의융합 프로젝트", teaches: true, when: "화 5·6교시(2교시 연속)", room: "2-1 교실", enrolled: 16 },
+    ]);
+    expect(result.courses.map((c) => c.classTitle)).toEqual(["창의융합 프로젝트"]);
+    expect(result.courses[0].teaches).toBeUndefined();
+    expect(result.openedOnly).toEqual([{ classTitle: "1학년 국어", teachers: ["선생님01"], when: "목 3교시 10:50–11:35" }]);
+    expect(result.count).toBe(1);
+    expect(result.summary).toContain("courses만");
+    expect(result.display).toBe("담당 수업 1개 · 개설만 1개");
+  });
+
+  test("개설만 한 수업이 없으면 예전 모양 그대로", () => {
+    const result = myCoursesResult([{ classTitle: "과학", teaches: true }]);
+    expect(result.openedOnly).toBeUndefined();
+    expect(result.display).toBe("수업 1개");
+    expect(myCoursesResult([]).courses).toEqual([]);
   });
 });
