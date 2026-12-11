@@ -201,13 +201,13 @@ const loadSeasonEnd = async (ctx) => {
  * 오늘부터 학기 끝까지 학교 행사를 읽어 남은 수업 줄을 만든다. 요청이 남은 수업을 묻지 않으면 "".
  * 학교 일정 도구는 한 번에 40건까지라 되풀이 일과에 잘리지 않게 한 주씩 읽는다.
  */
-export const loadRemainingClassesLine = async (ctx, courses, message, now = new Date()) => {
+export const loadRemainingClassesLine = async (ctx, courses, message, now = new Date(), season = null) => {
   if (!asksRemaining(message)) return "";
   const schoolId = ctx?.school?._id;
   if (!ctx?.academyId || !schoolId) return "";
   if (!ctx.listSchoolEvents && !conn[ctx.academyId]) return "";
   try {
-    const seasonEnd = await loadSeasonEnd(ctx);
+    const seasonEnd = season?.period?.end ? String(season.period.end) : await loadSeasonEnd(ctx);
     const today = kstToday(now);
     const last = Math.min(tOf(seasonEnd) ?? today + 92 * DAY_MS, today + MAX_DAYS * DAY_MS);
     const load = ctx.listSchoolEvents || listSchoolCalendarEvents;
