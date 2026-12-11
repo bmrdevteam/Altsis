@@ -17,7 +17,7 @@ const DIRECTIVE = [
 ];
 
 /** 사용자의 요청 줄을 뺀 붙여 넣은 부분. 줄이 하나뿐이면 "". */
-const pastedPart = (message) => {
+export const pastedPart = (message) => {
   const text = String(message || "");
   const fence = text.match(/^[^\n]*\n\s*(?:-{3,}|={3,}|"{1,3}|“|```)\s*\n([\s\S]+)$/);
   if (fence) return fence[1];
