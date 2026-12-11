@@ -12,6 +12,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { isQuestionWithoutWriting } from "../../skills/intent.js";
 import { requestLanguage, writtenIn } from "../../core/docContracts.js";
 import { filingFirst } from "../lib/filingGuard.js";
+import { classRecordFirst } from "../lib/classRecordGuard.js";
 
 const TITLE_MAX = 120;
 
@@ -50,6 +51,8 @@ export default defineTool({
     if (filing) return filing;
     const title = String(rawArgs.title || "").trim().slice(0, TITLE_MAX);
     const content = String(rawArgs.content || "").trim().slice(0, CONTENT_MAX);
+    const records = classRecordFirst(ctx, { title });
+    if (records) return records;
     if (!title || !content) {
       return { summary: "문서 이름과 본문이 필요합니다.", error: "문서 이름과 본문이 필요합니다." };
     }
