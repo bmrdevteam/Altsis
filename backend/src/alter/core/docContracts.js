@@ -268,7 +268,35 @@ const PERIOD_BY_LEVEL = [
   [/고등학교|고교|고등/, 50],
 ];
 // 단계 이름 뒤 같은 줄 40자 안의 첫 'N분'. 표 한 줄에도, "도입 5분, 전개 30분, 정리 10분" 한 줄에도 맞는다.
-const STAGE_TIME = /(도입|전개|정리|warm[- ]?up|wrap[- ]?up)[^\n]{0,40}?(\d{1,3})\s*(?:분|min(?:ute)?s?\b)/gi;
+// 단계 이름 바로 뒤 번호(전개 1, 전개 활동 2)는 단계를 가르는 이름으로 따로 잡는다.
+const STAGE_TIME =
+  /(도입|전개|정리|warm[- ]?up|wrap[- ]?up)(?:\s*(?:활동|단계)?\s*(\d{1,2})(?![\d\s]*(?:분|min)))?[^\n]{0,40}?(\d{1,3})\s*(?:분|min(?:ute)?s?\b)/gi;
+
+const stageName = (word) => (/도입|warm/i.test(word) ? "intro" : /전개/.test(word) ? "body" : "close");
+
+/**
+ * 문서에 적힌 수업 단계와 시간. 같은 단계(도입, 전개 1, 정리…)는 처음 적힌 곳만 센다.
+ * 계획안은 보통 표 한 번, 단계별 설명 제목 한 번으로 같은 시간을 두 번 적는다. 둘 다 세면 45분 수업이
+ * 90분으로 읽혀 검토가 멀쩡한 시간을 고쳤다(2026-12-12 9번 고치기 요청: 정리 7→17분, 전개 1·2가 줄어듦).
+ * @returns {{ key: string, name: "intro"|"body"|"close", minutes: number }[]}
+ */
+export const stageTimes = (content) => {
+  const seen = new Map();
+  for (const m of String(content || "").matchAll(STAGE_TIME)) {
+    const name = stageName(m[1]);
+    const key = `${name}${m[2] ? Number(m[2]) : ""}`;
+    if (!seen.has(key)) seen.set(key, { key, name, minutes: Number(m[3]) });
+  }
+  return [...seen.values()];
+};
+
+/** 사람이 읽는 단계 이름(도입, 전개 1, 정리). */
+export const stageLabel = (key) => {
+  const m = String(key || "").match(/^(intro|body|close)(\d*)$/);
+  if (!m) return String(key || "");
+  const word = m[1] === "intro" ? "도입" : m[1] === "body" ? "전개" : "정리";
+  return m[2] ? `${word} ${m[2]}` : word;
+};
 
 /** 요청이나 학교 이름에서 한 차시가 몇 분인지 읽는다. 모르면 null. */
 export const periodMinutes = ({ request = "", schoolName = "" } = {}) => {
@@ -288,10 +316,7 @@ export const periodMinutes = ({ request = "", schoolName = "" } = {}) => {
 export const lessonTimingGap = (content, facts = {}) => {
   const total = periodMinutes(facts);
   if (!total) return null;
-  const rows = [...String(content || "").matchAll(STAGE_TIME)].map((m) => ({
-    name: /도입|warm/i.test(m[1]) ? "intro" : /전개/.test(m[1]) ? "body" : "close",
-    minutes: Number(m[2]),
-  }));
+  const rows = stageTimes(content);
   const names = new Set(rows.map((r) => r.name));
   if (!["intro", "body", "close"].every((n) => names.has(n))) return null;
   const all = rows.reduce((acc, r) => acc + r.minutes, 0);
@@ -391,13 +416,13 @@ export const docSpec = ({ contract, title = "", request = "", content = "", scho
  */
 const LEAK_RE = new RegExp(
   [
-    "사실처럼\\s*단정",
+    "사실처럼\\s*(?:단정|덧붙|\\S{1,4}지\\s*않)",
     "단정(?:하지|할\\s*수)\\s*(?:않|말|없)",
     "(?:추측|가정)하지\\s*(?:않|말)",
     "지어내지\\s*않",
     "도구\\s*결과",
     "제공된\\s*(?:지난\\s*)?(?:자료|기록|관찰|정보|수업|사례)",
-    "(?:자료|기록)에\\s*(?:없는|나오지\\s*않은|적히지\\s*않은)",
+    "(?:자료|기록|사례)에\\s*(?:없는|나오지\\s*않은|적히지\\s*않은)",
     "확인되지\\s*않은\\s*(?:내용|사실)을?\\s*(?:쓰|적|넣)지",
   ].join("|")
 );
