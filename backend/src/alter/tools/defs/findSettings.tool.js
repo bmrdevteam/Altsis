@@ -61,6 +61,13 @@ export default defineTool({
       }
       rows.push(row);
     }
+    // 되묻기 카드가 이 값을 함께 보이게 남긴다. 지금 열렸는지 닫혔는지 모른 채 고르게 했다
+    // (2026-12-11 4차 측정: 수강신청 열기 되묻기에서 현재 상태가 빠짐).
+    if (ctx.turnFacts) {
+      ctx.turnFacts.decisionFacts = rows
+        .filter((r) => r.current !== undefined && r.current !== "읽지 못함")
+        .map((r) => ({ text: `${r.label}${r.target ? ` (${r.target})` : ""} ${r.current}`, value: String(r.current) }));
+    }
     const lines = rows.map(
       (r) => `${r.id}(${r.label})${r.current !== undefined ? ` 지금: ${r.current}` : ""}${r.note ? ` — ${r.note}` : ""}`
     );

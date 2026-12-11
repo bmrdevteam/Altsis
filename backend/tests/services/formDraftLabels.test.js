@@ -56,6 +56,19 @@ describe("양식 초안의 이름 없는 입력 칸(2026-12-11 실측: 주간 �
     expect(formDraftProblems(fixed)).toEqual([]);
   });
 
+  test("이름 대신 별칭·기호를 적게 한 칸은 작성자 칸이 아니다(2026-12-11 4차 측정)", () => {
+    const alias = {
+      writeMode: "create",
+      title: "주간 학습 계획서",
+      blocks: [
+        { id: "t", type: "table", data: { table: [[p("작성자 확인용 별칭·기호"), input(), p("주차"), input()]] } },
+      ],
+    };
+    expect(formDraftProblems(alias).map((x) => x.kind)).toEqual(["who"]);
+    const named = { ...alias, blocks: [{ id: "t", type: "table", data: { table: [[p("이름(학번)"), input(), p("주차"), input()]] } }] };
+    expect(formDraftProblems(named)).toEqual([]);
+  });
+
   test("되풀이 양식이 아니면 작성자·기간 칸을 요구하지 않는다", () => {
     const once = { writeMode: "create", title: "체험학습 동의서", blocks: [{ id: "t", type: "table", data: { table: [[p("동의 여부"), check()]] } }] };
     expect(formDraftProblems(once)).toEqual([]);
