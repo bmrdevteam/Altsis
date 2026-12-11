@@ -14,17 +14,33 @@ export const COURSE_TAB_FOR_GUIDE = {
 const titleWords = (title) =>
   [...new Set(String(title || "").split(/[\s()[\]·,-]+/).filter((word) => word.length >= 2))];
 
-/** 묻는 말이 가장 많이 맞는 수업 하나. 둘 이상이 같이 맞거나 하나도 안 맞으면 고르지 않는다. */
-export const courseNamedIn = (courses = [], message = "") => {
+/** 말에 맞는 수업. named는 수업 이름 낱말이 하나라도 맞았는가(둘이 같이 맞아 못 고른 것과 아예 없는 것을 가른다). */
+const courseMatch = (courses = [], message = "") => {
   const text = String(message || "").replace(/\s+/g, "");
   const scored = (courses || []).map((course) => ({
     course,
     n: titleWords(course?.classTitle).filter((word) => text.includes(word)).length,
   }));
   const best = Math.max(0, ...scored.map(({ n }) => n));
-  if (!best) return null;
+  if (!best) return { course: null, named: false };
   const top = scored.filter(({ n }) => n === best);
-  return top.length === 1 ? top[0].course : null;
+  return { course: top.length === 1 ? top[0].course : null, named: true };
+};
+
+/** 묻는 말이 가장 많이 맞는 수업 하나. 둘 이상이 같이 맞거나 하나도 안 맞으면 고르지 않는다. */
+export const courseNamedIn = (courses = [], message = "") => courseMatch(courses, message).course;
+
+/**
+ * 이번 턴이 가리키는 수업. 사용자가 이번에 쓴 말 → 모델이 찾은 말 → 바로 앞 Alter 답 순서로 본다.
+ * "그럼 이 중에 … 한 번에 채우려면?"처럼 앞 답의 수업을 이어 묻는 말은 수업 이름이 없다(2026-12-12 측정).
+ * 앞 말에서 수업 이름이 맞았는데 둘이 겨루면 거기서 멈춘다. 뒤 근거로 하나를 짐작해 고르지 않는다.
+ */
+export const focusCourse = (courses = [], sources = []) => {
+  for (const text of sources) {
+    const { course, named } = courseMatch(courses, text);
+    if (named) return course;
+  }
+  return null;
 };
 
 export const courseTabPath = (courseId, tab) =>
@@ -43,16 +59,16 @@ const loadMentoredCourses = async (ctx) => {
 };
 
 /**
- * @param {object} ctx 도구 ctx(user, academyId, seasonId|season, deps.loadMentoredCourses)
- * @param {string} message 사용자의 말
+ * @param {object} ctx 도구 ctx(user, academyId, seasonId|season, userMessage, priorAnswer, deps.loadMentoredCourses)
+ * @param {string} query 모델이 도구에 넘긴 말
  * @param {string} docKey 답의 근거가 된 안내 문서
  * @returns {Promise<{ kind: "page", title: string, path: string } | null>}
  */
-export const courseTabLink = async (ctx = {}, message = "", docKey = "") => {
+export const courseTabLink = async (ctx = {}, query = "", docKey = "") => {
   const tab = COURSE_TAB_FOR_GUIDE[docKey];
   if (!tab || ctx.registration?.role === "student") return null;
   const load = ctx.deps?.loadMentoredCourses || loadMentoredCourses;
-  const course = courseNamedIn(await load(ctx), message);
+  const course = focusCourse(await load(ctx), [ctx.userMessage ?? ctx.message, query, ctx.priorAnswer]);
   if (!course?._id) return null;
   return { kind: "page", title: `${course.classTitle} ${tab}`.slice(0, 40), path: courseTabPath(course._id, tab) };
 };
