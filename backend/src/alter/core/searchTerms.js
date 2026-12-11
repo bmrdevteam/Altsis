@@ -213,7 +213,11 @@ export const compoundParts = (word, df) => {
       i = j;
     } else i += 1;
   }
-  return parts.length === 1 && parts[0] === text ? [] : parts;
+  if (parts.length === 1 && parts[0] === text) return [];
+  // 조각이 낱말의 대부분을 덮을 때만 낱말 대신 쓴다. 꼬리 한 조각만 맞는 것은 다른 뜻이다
+  // (2026-12-11 5차 측정: "현장체험학습"이 "학습"만 남아 "…학습 계획 수립" 양식을 골랐다).
+  const covered = parts.reduce((n, p) => n + p.length, 0);
+  return covered * 3 >= text.length * 2 ? parts : [];
 };
 
 /**
