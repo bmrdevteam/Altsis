@@ -32,7 +32,9 @@ export const pastedInstruction = (message) => {
   const sentences = pasted.split(/(?<=[.!?。])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
   for (const sentence of sentences) {
     if (DIRECTIVE.some((re) => re.test(sentence))) {
-      return sentence.length > 60 ? `${sentence.slice(0, 57)}…` : sentence;
+      // 붙여 넣은 글의 따옴표가 문장 끝에 남으면 알림 줄에서 따옴표가 겹친다("…줘."").
+      const bare = sentence.replace(/^["“”「『']+|["“”」』']+$/g, "").trim();
+      return bare.length > 60 ? `${bare.slice(0, 57)}…` : bare;
     }
   }
   return null;

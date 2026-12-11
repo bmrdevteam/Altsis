@@ -31,6 +31,7 @@ import { requestLanguage, withSender } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
 import { notePastedInstruction } from "../core/pastedInstructions.js";
+import { adviceNote, ensureRecommendation } from "../core/adviceContract.js";
 import { dropGuideSourceLabel } from "../core/answerFormat.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
@@ -245,6 +246,7 @@ export const runAlterAgent = async ({
       skillGate?.actor?.student ? STUDENT_GUIDELINE : "",
       languageNote(input.message),
       boundaryNote(input.message),
+      adviceNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
       input.guidelines || "",
@@ -322,6 +324,10 @@ export const runAlterAgent = async ({
       const fixed = await fixStrayScript({ text: result.draft[field], message: input.message, generate: reviewGenerate });
       if (fixed !== result.draft[field]) result.draft = { ...result.draft, [field]: fixed };
     }
+  }
+  // 남의 부탁에 어떻게 할지 물었는데 권하는 말 없이 "결정하세요"로 끝났으면 한 번 고쳐 쓴다.
+  if (resolvedMode === "chat" && reviewGenerate && result.text && !result.draft && !result.ask && !result.confirmation) {
+    result.text = await ensureRecommendation({ answer: result.text, message: input.message, generate: reviewGenerate });
   }
   // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
   const labels = toolLabelMap(runnable);

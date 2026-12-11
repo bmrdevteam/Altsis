@@ -169,7 +169,19 @@ const ANSWER_SELF = /(^|[^가-힣*])(\*{0,2})(제가|저는|저도|제)(\*{0,2})
  * @param {string} answer
  * @param {{ message?: string, student?: boolean }} [input]
  */
+// Alter는 수업·반을 맡지 않는다. "제가 맡은 창의융합", "제 수업"은 사용자 것이다
+// (2026-12-11 하루 평가 8번: 교환 문의 답에서 "제가 맡은 창의융합 프로젝트"). "제가 수업 자료를 찾았어요"는 Alter가 한 일이라 두고,
+// 맡다·담당·가르치다 앞의 "제가"와 수업·반 앞의 "제"만 바꾼다.
+const ROLE_SELF = /(^|[^가-힣*])(제가|저는)\s+(맡은|맡고|맡아|담당|가르치|가르친)/g;
+const ROLE_OWN = /(^|[^가-힣*])제\s+(수업|반|학급|담임\s*반|시간표)(?=[\s,.을를은는이가의도에])/g;
+
+const roleAsUser = (answer, who) =>
+  String(answer || "")
+    .replace(ROLE_SELF, (whole, lead, self, verb) => `${lead}${who}${self === "저는" ? "은" : "이"} ${verb}`)
+    .replace(ROLE_OWN, (whole, lead, noun) => `${lead}${who}의 ${noun}`);
+
 export const userAsSubject = (answer, { message = "", student = false } = {}) => {
+  answer = student ? String(answer || "") : roleAsUser(answer, "선생님");
   const stems = new Set();
   for (const m of String(message || "").matchAll(USER_SELF)) {
     for (const word of m[1].trim().split(/\s+/)) if (word.length >= 2) stems.add(word.slice(0, 2));
