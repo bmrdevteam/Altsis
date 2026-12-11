@@ -2,9 +2,11 @@ import {
   addMissingWeekdays,
   anchorRelativeDates,
   calendarLines,
+  fixRelativeDateMismatch,
   fixWrongWeekdays,
   groundWeekdays,
   koWeekday,
+  relativeDatesNote,
   yearOnOtherYearDates,
 } from "../koDates.js";
 
@@ -165,5 +167,23 @@ describe("기록 문서 날짜(2026-12-11 8차: 회의록 날짜의 해가 빠�
   test("이미 맞는 꼴은 그대로", () => {
     const text = "일시: 2026년 12월 9일(수)";
     expect(recordDates(text, now)).toEqual({ text, changed: 0 });
+  });
+});
+
+describe("상대 날짜 말 미리 계산과 붙여 쓴 날짜 맞추기", () => {
+  // 2026-12-12(토) 01:23 KST
+  const SAT = new Date("2026-12-11T16:23:00Z");
+
+  test("요청 속 주+요일 말을 날짜로 알려 준다", () => {
+    expect(relativeDatesNote(`학생이 보냈어\n"다음 주 월요일까지 내도 될까요?"`, SAT)).toMatch(/"다음 주 월요일" = 12월 14일\(월\)/);
+    expect(relativeDatesNote("내일 수업 정리해 줘", SAT)).toBe("");
+  });
+
+  test("상대 날짜 말 바로 뒤에 다르게 적은 날짜를 고친다", () => {
+    expect(fixRelativeDateMismatch("다음 주 월요일(12월 14일)인 12월 21일(월)까지 받아 주세요.", SAT).text).toBe(
+      "다음 주 월요일인 12월 14일(월)까지 받아 주세요."
+    );
+    expect(fixRelativeDateMismatch("다음 주 월요일 12월 14일(월)까지", SAT).fixed).toBe(0);
+    expect(fixRelativeDateMismatch("다음 주 월요일까지, 12월 21일에는", SAT).fixed).toBe(0);
   });
 });
