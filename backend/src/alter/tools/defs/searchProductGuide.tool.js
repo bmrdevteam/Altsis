@@ -85,7 +85,7 @@ export default defineTool({
         user: ctx.user,
         school: ctx.school,
         registration: ctx.registration,
-        message: ctx.message || query,
+        message: ctx.userMessage || ctx.message || query,
       };
       // 화면 바로가기는 답의 근거가 된 첫 안내의 것만 둔다. 함께 걸린 다른 안내("평가 양식" 관리)의 화면을 붙이면
       // 점수를 넣으려는 사람을 양식 설정 화면으로 보낸다(2026-12-12 측정). 다른 안내는 안내 문서 바로가기만.
@@ -94,13 +94,16 @@ export default defineTool({
         ...buildAlterGuideLinks(rows.slice(1), linkCtx).filter((link) => link.kind === "guide"),
       ];
       const courseLink = rows[0]
-        ? await courseTabLink(ctx, ctx.message || query, rows[0].key).catch(() => null)
+        ? await courseTabLink(ctx, query, rows[0].key).catch(() => null)
         : null;
       const links = normalizeAlterGuideLinks(courseLink ? [courseLink, ...guideLinks] : guideLinks);
       const onlyMentions = projected.length > 0 && !covered;
+      const found = !projected.length ? "안내 없음" : onlyMentions ? "이 기능을 다룬 안내 없음" : `안내 ${projected.length}건`;
       return {
+        // 생각 과정에는 무엇을 찾았는지도 보인다. 찾은 말이 빗나가면 사용자도(측정하는 사람도) 그걸 보고 고칠 수 있다.
+        display: `‘${clip(query.replace(/\s+/g, " "), 30)}’ 찾음: ${found}`,
         summary: [
-          !projected.length ? "안내 없음" : onlyMentions ? "이 기능을 다룬 안내 없음" : `안내 ${projected.length}건`,
+          found,
           courseLink ? `바로가기(코드로 찾음): ${courseLink.title} 탭으로 바로 가는 버튼이 답 아래에 붙습니다.` : "",
         ]
           .filter(Boolean)
