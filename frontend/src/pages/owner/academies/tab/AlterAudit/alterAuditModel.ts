@@ -42,6 +42,7 @@ export const TOOL_LABELS: Record<string, string> = {
   lookup_credit_rules: "학점 규정",
   search_school_library: "학교 자료",
   write_document: "문서 작성",
+  write_batch: "여러 변경 함께 저장",
   ask_user: "질문하기",
   find_settings: "설정 찾기",
   change_setting: "설정 바꾸기",

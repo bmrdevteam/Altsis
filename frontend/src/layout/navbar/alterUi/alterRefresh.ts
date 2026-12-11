@@ -6,7 +6,10 @@ export const ALTER_REFRESH_EVENT = "altsis:alter-refresh";
 
 export const notifyAlterRefresh = (scope: string) => {
   if (typeof window === "undefined" || !scope) return;
-  window.dispatchEvent(new CustomEvent(ALTER_REFRESH_EVENT, { detail: { scope } }));
+  // 카드 하나에 여러 변경을 담으면 서버가 범위를 쉼표로 이어 보낸다.
+  for (const one of Array.from(new Set(scope.split(",").map((part) => part.trim()).filter(Boolean)))) {
+    window.dispatchEvent(new CustomEvent(ALTER_REFRESH_EVENT, { detail: { scope: one } }));
+  }
 };
 
 /** scope가 같을 때만 부르는 듣기. 해제 함수를 돌려준다. */
