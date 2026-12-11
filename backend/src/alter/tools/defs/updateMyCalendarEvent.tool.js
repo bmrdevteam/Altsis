@@ -89,7 +89,7 @@ export default defineTool({
     // 시간을 옮길 때만 새 시간에 걸린 일을 카드에 적는다(옮기는 그 일정은 뺀다).
     const clash =
       next.after !== next.before
-        ? await clashNote(ctx, { start: next.patch.start, end: next.patch.end, isAllDay: next.patch.isAllDay, excludeId: event._id })
+        ? await clashNote(ctx, { start: next.patch.start, end: next.patch.end, isAllDay: next.patch.isAllDay, excludeId: event._id, title: next.patch.title || event.title })
         : "";
     const followUp = next.after !== next.before ? notifyFollowUp(event.title, "move") : "";
     return { summary: `${summary}${clash}`, pin: eventPin(event), ...(followUp ? { followUp } : {}) };
