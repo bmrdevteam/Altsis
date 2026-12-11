@@ -1,0 +1,211 @@
+/**
+ * 하루·한 주 정리. 일정·할 일·평가 빈칸·다가오는 일을 한 번에 읽고, 날짜와 차례와 연결은 코드가 정한다.
+ *
+ * 2026-12-11 하루 평가(브리핑 2문항): 모델이 get_my_calendar와 get_my_todos를 따로 불러 이었더니
+ * ① 다른 선생님 수업의 확인 대기를 '오늘 챙길 일'로 나열하고 ② 다음 주 기말고사와 남은 평가 빈칸을 잇지 못하고
+ * ③ 조언이 없고 ④ 여러 날 시험의 가운데 날을 빠뜨렸다. 이음과 날짜는 저가 모델에게 맡기지 않는다.
+ */
+
+import { z } from "zod";
+import { logger } from "../../../log/logger.js";
+import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
+import { getCourseTodosForUser } from "../../../services/schoolCourseTodos.js";
+import { defineTool } from "../defineTool.js";
+import { clip } from "../lib/compact.js";
+import { notInEvent } from "../lib/chatOnly.js";
+import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
+import { gateTeacher } from "../lib/readGate.js";
+import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
+import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
+import { DATE_RE, seoulDateTime, seoulParts, seoulStamp } from "../lib/wallTime.js";
+import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel } from "../lib/dayAgenda.js";
+import {
+  orderSchoolTodos,
+  todoLines,
+  partitionCourseTodos,
+  projectCourseTodo,
+  waitingLine,
+} from "../lib/todoProjection.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const AHEAD_DAYS = 7;
+const AHEAD_LIMIT = 6;
+const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
+const EXAM_RE = /시험|고사|평가회|수행\s*평가/;
+const MEETING_RE = /상담|면담/;
+
+const project = (kind) => (event) => ({
+  kind: kind === "school" ? "school" : CLASS_SOURCES.has(event?.sourceType) ? "class" : "personal",
+  title: clip(event?.title, 80),
+  start: seoulStamp(event?.start, event?.isAllDay === true),
+  end: seoulStamp(event?.end, event?.isAllDay === true),
+  allDay: event?.isAllDay === true,
+  sortKey: new Date(event?.start).getTime(),
+});
+
+/** 같은 제목·같은 시작의 겹친 일정(개인 캘린더로 복사된 학교 일정 등)은 하나만 둔다. */
+const dedupe = (items) => {
+  const seen = new Set();
+  return items.filter((item) => {
+    const key = `${item.title}|${item.start}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+/**
+ * 평가 입력이 남은 내 수업을 한 줄씩: "2학년 과학(16명): 세특 16명, 수행평가 3명 비어 있음".
+ * 학생 이름은 넣지 않는다(이름은 get_course_evaluations로 수업을 하나 골라 본다).
+ */
+export const evaluationGapLines = (courses = []) =>
+  (courses || [])
+    .map((course) => {
+      const gaps = (course?.items || [])
+        .filter((item) => item?.by !== "학생" && Number(item?.left) > 0)
+        .map((item) => `${item.label} ${item.left}명`);
+      if (!gaps.length) return "";
+      const size = Number.isFinite(course?.enrolled) ? `(${course.enrolled}명)` : "";
+      return `${course.classTitle}${size}: ${gaps.join(", ")} 비어 있음`;
+    })
+    .filter(Boolean);
+
+/**
+ * 코드가 찾은 이음: 시험과 남은 평가 빈칸, 가까운 제출 마감, 상담 준비. 답의 '먼저 할 한 가지'의 근거가 된다.
+ * @param {{ events: object[], gapLines: string[], dueLines: string[] }} input
+ */
+export const dayLinks = ({ events = [], gapLines = [], dueLines = [] }) => {
+  const links = [];
+  const exam = events.find((item) => EXAM_RE.test(item?.title || "") && item?.kind !== "class");
+  if (exam && gapLines.length) {
+    const first = gapLines[0].replace(/ 비어 있음$/, "");
+    const more = gapLines.length > 1 ? ` 외 ${gapLines.length - 1}개 수업` : "";
+    links.push(`「${exam.title}」(${spanLabel(exam)}) 전에 평가 빈칸이 남아 있음: ${first}${more}`);
+  }
+  if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
+  const meeting = events.find((item) => MEETING_RE.test(item?.title || ""));
+  if (meeting) links.push(`「${meeting.title}」(${spanLabel(meeting)}) 전에 관련 학생 기록을 미리 볼 수 있음`);
+  return links.slice(0, 3);
+};
+
+/** 보드 미제출 할 일 중 기간 안에 마감이 있는 것: "「양식」 12월 15일(화)". */
+const dueSoon = (boardItems, from, until) =>
+  (boardItems || [])
+    .filter((item) => item?.kind === "unsubmitted" && item?.closeAt)
+    .map((item) => ({ item, day: seoulParts(new Date(item.closeAt)).date }))
+    .filter(({ day }) => day >= from && day <= until)
+    .map(({ item, day }) => `「${clip(item.formTitle || item.boardTitle, 60)}」 ${dayLabel(day)}`);
+
+const input = z
+  .object({
+    date: z.string().regex(DATE_RE).optional().describe("첫날 YYYY-MM-DD(한국 시간). 없으면 오늘"),
+    days: z.number().int().min(1).max(7).optional().describe("며칠을 볼지. 하루면 1, 한 주면 7"),
+  })
+  .strict();
+
+export default defineTool({
+  name: "get_my_day",
+  label: "하루 정리",
+  description:
+    "하루·한 주 정리용. 내 일정(날짜별), 내가 할 일(차례), 평가 빈칸, 다가오는 일(이후 7일), 그 사이의 이음을 한 번에 읽습니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: true,
+  untrustedOutput: true,
+  include: notInEvent,
+  promptHints: [
+    "오늘·내일·이번 주·다음 주를 정리해 달라면 get_my_day 하나로 보세요(일정·할 일을 따로 부르지 않음). 한 주는 그 주 월요일을 date로, days 7.",
+    "get_my_day 답 순서: 일정(schedule 날짜 그대로) → 내가 할 일(mine 차례 그대로) → 다가오는 일(ahead) → links를 근거로 먼저 할 한 가지를 권하는 한 줄. waiting은 한 줄로만 말하고 내 할 일로 세지 마세요.",
+  ],
+  async handler(ctx, rawArgs = {}) {
+    const gate = await gateTeacher(ctx);
+    if (!gate.ok) return { ...gate.error };
+    if (!ctx.academyId || !ctx.user?._id || !ctx.school) {
+      return { summary: "사용자 정보가 없습니다.", error: "사용자 정보가 없습니다." };
+    }
+    const today = seoulParts(ctx.now ? new Date(ctx.now) : new Date()).date;
+    const from = rawArgs.date && seoulDateTime(rawArgs.date, "00:00") ? rawArgs.date : today;
+    const days = Number.isInteger(rawArgs.days) ? Math.min(7, Math.max(1, rawArgs.days)) : 1;
+    const to = addDays(from, days - 1);
+    const until = addDays(to, AHEAD_DAYS);
+    const rangeStart = seoulDateTime(from, "00:00");
+    const rangeEnd = new Date(seoulDateTime(until, "00:00").getTime() + DAY_MS - 1);
+    const seasonId = String(ctx.seasonId || ctx.season?._id || "");
+    const loadPersonal = ctx.listPersonalEvents || listPersonalCalendarEvents;
+    const loadSchool = ctx.listSchoolEvents || listSchoolCalendarEvents;
+    const loadSchoolTodos = ctx.deps?.getSchoolTodosForUser || getSchoolTodosForUser;
+    const loadCourseTodos = ctx.deps?.getCourseTodosForUser || getCourseTodosForUser;
+    const loadEvals = ctx.loadCourseEvaluations || loadCourseEvaluations;
+    try {
+      const [personal, school, schoolTodos, courseTodos] = await Promise.all([
+        loadPersonal(ctx.academyId, ctx.user._id, rangeStart, rangeEnd),
+        loadSchool(ctx.academyId, ctx.school._id, rangeStart, rangeEnd),
+        loadSchoolTodos(ctx.academyId, ctx.school, ctx.user, seasonId || null),
+        loadCourseTodos(ctx.academyId, ctx.school, ctx.user, seasonId || null),
+      ]);
+      const events = dedupe(
+        [...(personal || []).map(project("personal")), ...(school || []).map(project("school"))].sort(
+          (a, b) => (a.sortKey || 0) - (b.sortKey || 0)
+        )
+      ).map(({ sortKey, ...rest }) => rest);
+      const inRange = events.filter((item) => {
+        const span = eventSpan(item);
+        return span && span.from <= to && span.to >= from;
+      });
+      const ahead = events.filter((item) => {
+        const span = eventSpan(item);
+        return span && span.from > to && item.kind !== "class";
+      });
+      const schedule = byDayLines(agendaByDay(inRange, from, to));
+
+      const orderedBoard = orderSchoolTodos(schoolTodos?.items || []);
+      const courseItems = partitionCourseTodos(courseTodos?.items || []).todos.map(projectCourseTodo);
+      const lines = todoLines(orderedBoard, courseItems, ctx.now ? new Date(ctx.now) : new Date());
+      const mine = lines.length ? lines.map((line, i) => `${i + 1}. ${line}`).join("\n") : "내가 할 일 없음";
+      const mineCount = lines.length;
+      const waiting = waitingLine(orderedBoard, courseItems);
+
+      // 평가 입력이 필요한 수업이 할 일에 있을 때만 평가 현황을 읽는다.
+      const needsEval = courseItems.some((item) => item?.kind === "evaluation" && item?.evalStatus === "평가 입력 필요");
+      let gapLines = [];
+      if (needsEval && seasonId) {
+        const found = await loadEvals({
+          academyId: ctx.academyId,
+          schoolId: ctx.school._id,
+          seasonId,
+          userId: ctx.user._id,
+        });
+        gapLines = evaluationGapLines(found?.courses || []);
+      }
+      const dueLines = dueSoon(schoolTodos?.items || [], from, until);
+      const aheadLines = ahead.slice(0, AHEAD_LIMIT).map((item) => `${spanLabel(item)} ${item.title}${item.kind === "school" ? "(학교)" : ""}`);
+      const links = dayLinks({ events: [...inRange, ...ahead], gapLines, dueLines });
+
+      const period = days === 1 ? `${from === today ? "오늘 " : ""}${dayLabel(from)}` : `${dayLabel(from)}~${dayLabel(to)}`;
+      const classes = inRange.filter((item) => item.kind === "class").length;
+      const head = `${period}: 수업 ${classes}개, 일정 ${inRange.length - classes}건. 내가 할 일 ${mineCount}가지${
+        aheadLines.length ? `, 이후 7일 다가오는 일 ${aheadLines.length}건` : ""
+      }`;
+      const facts = [
+        ...(aheadLines.length && EXAM_RE.test(aheadLines.join(" "))
+          ? [`다가오는 일: ${aheadLines.find((line) => EXAM_RE.test(line))}`]
+          : []),
+        ...links.slice(0, 1),
+      ];
+      return {
+        summary: `${head}. 답은 일정(schedule) → 내가 할 일(mine) → 다가오는 일(ahead) → links를 근거로 먼저 할 한 가지 순서로 짧게. 날짜와 차례는 그대로 옮기세요.`,
+        display: head,
+        schedule,
+        mine,
+        ...(waiting ? { waiting } : {}),
+        ...(gapLines.length ? { evaluationGaps: gapLines } : {}),
+        ...(aheadLines.length ? { ahead: aheadLines } : {}),
+        ...(links.length ? { links } : {}),
+        ...(facts.length ? { answerFacts: facts } : {}),
+      };
+    } catch (err) {
+      logger.error(`alter get_my_day: ${err.message}`);
+      return { summary: "하루 정리를 불러오지 못했습니다.", error: "하루 정리를 불러오지 못했습니다." };
+    }
+  },
+});

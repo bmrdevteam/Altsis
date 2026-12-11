@@ -11,7 +11,8 @@ import { logger } from "../../../log/logger.js";
 import { isEditablePersonalEvent } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
-import { RANGE_ERROR, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
+import { RANGE_ERROR, seoulParts, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
+import { agendaByDay, byDayLines, daysBetween, hasMultiDay } from "../lib/dayAgenda.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { gateSelf, isStudentCtx } from "../lib/readGate.js";
@@ -67,6 +68,19 @@ const countLine = (items) => {
   return items.length ? `일정 ${items.length}건(${parts.join(", ")})` : "일정 없음";
 };
 
+const BY_DAY_MAX = 31;
+
+/**
+ * 기간이 여러 날이거나 여러 날 걸친 일정이 있으면 날짜별 줄을 붙인다. 날짜 칸은 코드가 채운다
+ * (2026-12-11 하루 평가: 12/16~18 기말고사가 주간 표에서 목요일에 빠짐).
+ */
+export const calendarByDay = (items, from, to) => {
+  const span = daysBetween(from, to);
+  if (span == null || span > BY_DAY_MAX - 1) return "";
+  if (span < 1 && !hasMultiDay(items)) return "";
+  return byDayLines(agendaByDay(items, from, to));
+};
+
 export default defineTool({
   name: "get_my_calendar",
   label: "내 일정",
@@ -78,6 +92,7 @@ export default defineTool({
   promptHints: [
     "내 일정 질문은 get_my_calendar 한 번이면 됩니다(92일 이내). 개인·수업·학교(kind) 일정이 시간순으로 합쳐 나오니 get_calendar를 따로 부르지 말고 빠짐없이 말하세요. 첫 일정은 맨 앞 항목입니다.",
     "synced=true나 id 없는 일정은 못 고치니 캘린더 화면을 안내하세요.",
+    "byDay가 있으면 날짜별 표·목록은 byDay를 그대로 따르세요. 여러 날 일정은 걸친 날마다 적혀 있습니다.",
   ],
   include: notInEvent,
   async handler(ctx, rawArgs = {}) {
@@ -108,7 +123,14 @@ export default defineTool({
         (personal || []).map(projectPersonal(ctx.user)),
         (school || []).map(projectSchool)
       );
-      return { summary: countLine(items), count: items.length, events: items };
+      const byDay = calendarByDay(items, seoulParts(start).date, seoulParts(end).date);
+      return {
+        summary: `${countLine(items)}${byDay ? ". 날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)" : ""}`,
+        display: countLine(items),
+        count: items.length,
+        ...(byDay ? { byDay } : {}),
+        events: items,
+      };
     } catch (err) {
       logger.error(`alter get_my_calendar: ${err.message}`);
       return { summary: "일정을 불러오지 못했습니다.", error: "일정을 불러오지 못했습니다.", events: [] };

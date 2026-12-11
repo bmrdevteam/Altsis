@@ -167,7 +167,11 @@ export const runAgentScenario = async (scenario, options = {}) => {
   if (scenario.academy?.webSearchEnabled === true) academy.webSearchEnabled = true;
   if (scenario.academy?.imageGenEnabled === true) academy.imageGenEnabled = true;
   if (scenario.academy?.alterStudentModeEnabled === true) academy.alterStudentModeEnabled = true;
-  if (scenario.academy?.alterDmEnabled === true) academy.alterDmEnabled = true;
+  if (scenario.academy?.alterDmEnabled === true) {
+    // Alter 메시지는 채팅 화면과 같은 스위치를 따르므로 학원 채팅도 켠다.
+    academy.alterDmEnabled = true;
+    academy.chatEnabled = true;
+  }
   if (scenario.academy?.alterGoogleCalendarEnabled === true) academy.alterGoogleCalendarEnabled = true;
   if (scenario.academy?.alterExternalMcpEnabled === true) academy.alterExternalMcpEnabled = true;
   if (scenario.academy?.alterGoogleDriveEnabled === true) academy.alterGoogleDriveEnabled = true;

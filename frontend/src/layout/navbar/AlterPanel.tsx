@@ -10,6 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
+import { evalDraftPath, stashEvalDraft } from "utils/alterPendingEvalDraft";
 import { TAlterSkillId, useAlter } from "contexts/alterContext";
 import {
   ConversationOpenResult,
@@ -87,6 +88,7 @@ import {
   isAssessmentGradeDraft,
   isDocumentDraft,
   isEvalDraft,
+  isEvalDraftPage,
   isFormDraft,
   isFormResponseDraft,
   isSyllabusDraft,
@@ -3224,8 +3226,37 @@ const AlterPanel = ({ onClose }: Props) => {
       return;
     }
 
-    if (!isEvalDraft(draftResult) || !pageContext?.applyEvaluationCsv) return;
-    if (!draftResult.csv) return;
+    if (!isEvalDraft(draftResult) || !draftResult.csv) return;
+    // 평가 화면 밖에서 만든 초안: 그 수업 평가 화면으로 가져가 채운다. 저장은 거기서 교사가 한다.
+    if (!isEvalDraftPage(draftResult, pageContext)) {
+      if (!draftResult.syllabusId) return;
+      if (
+        !stashEvalDraft({
+          syllabusId: draftResult.syllabusId,
+          classTitle: draftResult.classTitle,
+          csv: draftResult.csv,
+          fillEmptyOnly: draftResult.fillEmptyOnly !== false,
+        })
+      ) {
+        setError("초안을 평가 화면으로 옮기지 못했습니다. CSV 받기로 내려받아 평가 화면에서 가져와 주세요.");
+        return;
+      }
+      setAppliedDraftIds((prev) => new Set(prev).add(msgId));
+      setError("");
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-applied-${Date.now()}`,
+          role: "assistant",
+          content: `${draftResult.classTitle ? `「${draftResult.classTitle}」 ` : ""}평가 화면을 열어 초안을 채웁니다. 채운 행을 확인한 뒤 행별 「저장」을 눌러 주세요.`,
+          skill: "evaluation-draft",
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      navigate(evalDraftPath(draftResult.syllabusId));
+      return;
+    }
+    if (!pageContext?.applyEvaluationCsv) return;
     const result = pageContext.applyEvaluationCsv(draftResult.csv, {
       fillEmptyOnly: draftResult.fillEmptyOnly !== false,
     });

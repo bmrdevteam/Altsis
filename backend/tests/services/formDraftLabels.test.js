@@ -1,4 +1,4 @@
-import { formDraftProblems, formRepairRequest, unlabeledFormCells } from "../../src/services/formDraft.js";
+import { formDraftProblems, formRepairRequest, formDraftTypeRules, headerColumnMismatches, unlabeledFormCells } from "../../src/services/formDraft.js";
 
 const p = (text) => ({ type: "paragraph", data: { text } });
 const input = (extra = {}) => ({ type: "input", data: { text: "" }, ...extra });
@@ -72,5 +72,69 @@ describe("양식 초안의 이름 없는 입력 칸(2026-12-11 실측: 주간 �
   test("되풀이 양식이 아니면 작성자·기간 칸을 요구하지 않는다", () => {
     const once = { writeMode: "create", title: "체험학습 동의서", blocks: [{ id: "t", type: "table", data: { table: [[p("동의 여부"), check()]] } }] };
     expect(formDraftProblems(once)).toEqual([]);
+  });
+
+  test("머리가 채우는 열인데 글이 들어 엉켰거나 빈 글 칸이면 찾는다(2026-12-11 9차 측정: 점검 표)", () => {
+    const tangledDraft = {
+      writeMode: "create",
+      formType: "timetable",
+      title: "주간 학습 계획서",
+      blocks: [
+        { id: "who", type: "table", data: { table: [[p("이름"), input(), p("주차"), input()]] } },
+        {
+          id: "chk",
+          type: "table",
+          data: {
+            table: [
+              [p("점검 항목"), p("기록"), p("완료"), p("표시")],
+              [p("숙제 마치기"), p(""), p("계획한 학습 시간 점검"), check()],
+              [p("독서 30분"), input(), p("학습 자료와 준비물 확인"), check()],
+              [p("2주차"), p(""), p(""), p("")],
+            ],
+          },
+        },
+      ],
+    };
+    expect(headerColumnMismatches(tangledDraft)).toEqual([
+      { blockId: "chk", row: 2, col: 2, header: "기록", kind: "blank" },
+      { blockId: "chk", row: 2, col: 3, header: "완료", kind: "tangled" },
+      { blockId: "chk", row: 3, col: 3, header: "완료", kind: "tangled" },
+    ]);
+    expect(formDraftProblems(tangledDraft).map((x) => x.kind)).toEqual(["tangled", "blank"]);
+    expect(formRepairRequest(tangledDraft)).toContain("표를 나누고");
+
+    const clean = {
+      ...tangledDraft,
+      blocks: [
+        tangledDraft.blocks[0],
+        {
+          id: "chk",
+          type: "table",
+          data: { table: [[p("점검 항목"), p("기록"), p("완료")], [p("숙제 마치기"), input(), check()], [p("독서 30분"), input(), check()]] },
+        },
+      ],
+    };
+    expect(formDraftProblems(clean)).toEqual([]);
+  });
+
+  test("요일 머리 표의 빈 칸과 종이 출력 양식의 빈 칸은 문제가 아니다", () => {
+    const grid = {
+      writeMode: "create",
+      formType: "timetable",
+      blocks: [{ id: "g", type: "table", data: { table: [[p(""), p("월"), p("화")], [p("점심"), p(""), p("")], [p("1교시"), check(), check()]] } }],
+    };
+    expect(headerColumnMismatches(grid)).toEqual([]);
+    const paper = {
+      writeMode: "create",
+      formType: "print",
+      blocks: [{ id: "x", type: "table", data: { table: [[p("항목"), p("확인")], [p("출석"), p("")]] } }],
+    };
+    expect(headerColumnMismatches(paper)).toEqual([]);
+  });
+
+  test("양식 규칙은 글 칸이 고정 글이고 한 표에 한 목록만 둔다고 알린다", () => {
+    expect(formDraftTypeRules("timetable")).toContain("paragraph 칸은 화면에서 고정 글");
+    expect(formDraftTypeRules("syllabus")).toContain("한 표에는 한 목록만");
+    expect(formDraftTypeRules("print")).not.toContain("한 표에는 한 목록만");
   });
 });

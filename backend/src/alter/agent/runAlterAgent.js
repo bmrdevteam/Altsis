@@ -6,7 +6,7 @@
 
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
-import { allowListedTool, guardToolExecute } from "../policy/skillGate.js";
+import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
@@ -24,13 +24,15 @@ import { calendarLines } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { fixStrayScript } from "./strayScript.js";
 import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
-import { polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
+import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
 import { requestLanguage, withSender } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
 import { notePastedInstruction } from "../core/pastedInstructions.js";
+import { adviceNote, ensureRecommendation } from "../core/adviceContract.js";
+import { dropGuideSourceLabel } from "../core/answerFormat.js";
 
 const UNATTENDED = new Set(["schedule", "event"]);
 
@@ -51,6 +53,16 @@ export const languageNote = (message) => {
   return /[가-힣]/.test(String(message || ""))
     ? "이번 요청은 결과물을 영어로 원합니다. 문서·초안 본문은 영어로 쓰고, 대화 답은 한국어로 씁니다."
     : `This request is in English. Write your reply and any document or draft in English.${KEEP_NAMES_EN}`;
+};
+
+/** 대화 기록에서 마지막 Alter 답(앞부분 4000자). */
+export const lastAssistantText = (history) => {
+  if (!Array.isArray(history)) return "";
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const row = history[i];
+    if (row?.role === "assistant" && row.content) return String(row.content).slice(0, 4000);
+  }
+  return "";
 };
 
 export const hasPriorDraft = (history) =>
@@ -78,7 +90,7 @@ const depsForMode = (mode, ctx = {}) => {
     webSearchRequested: ctx.academy?.webSearchEnabled === true,
     imageGenEnabled,
     imageGenRequested: imageFlag,
-    alterDmEnabled: ctx.academy?.alterDmEnabled === true,
+    alterDmEnabled: directMessageUsable(ctx.academy, ctx.school),
     alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
     alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
@@ -225,6 +237,8 @@ export const runAlterAgent = async ({
       userMessage: String(input.message || ""),
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
       priorDraft: hasPriorDraft(input.history),
+      // 바로 앞 Alter 답. "그 학생들"처럼 앞 답을 가리키는 쓰기 요청의 대상을 확인할 때 쓴다.
+      priorAnswer: lastAssistantText(input.history),
     },
     userMessage: input.message,
     history: input.history || [],
@@ -232,6 +246,7 @@ export const runAlterAgent = async ({
       skillGate?.actor?.student ? STUDENT_GUIDELINE : "",
       languageNote(input.message),
       boundaryNote(input.message),
+      adviceNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
       input.guidelines || "",
@@ -310,6 +325,10 @@ export const runAlterAgent = async ({
       if (fixed !== result.draft[field]) result.draft = { ...result.draft, [field]: fixed };
     }
   }
+  // 남의 부탁에 어떻게 할지 물었는데 권하는 말 없이 "결정하세요"로 끝났으면 한 번 고쳐 쓴다.
+  if (resolvedMode === "chat" && reviewGenerate && result.text && !result.draft && !result.ask && !result.confirmation) {
+    result.text = await ensureRecommendation({ answer: result.text, message: input.message, generate: reviewGenerate });
+  }
   // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
   const labels = toolLabelMap(runnable);
   if (result.draft) result.draft = polishDraft(result.draft, { now, labels });
@@ -318,6 +337,9 @@ export const runAlterAgent = async ({
     const content = withSender({ text: result.draft.content, title: result.draft.title, request: input.message, schoolName });
     if (content !== result.draft.content) result.draft = { ...result.draft, content };
   }
+  // 카드가 이미 본문을 보여 주므로 말풍선이 본문을 다시 적었으면 지운다.
+  const draftBody = result.draft?.content ?? result.draft?.description;
+  if (result.text && typeof draftBody === "string") result.text = dropDraftEcho(result.text, draftBody);
   // 초안·확인 카드의 날짜가 주말이면 답에서 짚는다. 요일을 맞춘 뒤의 글로 본다.
   const weekend = weekendNote({
     message: input.message,
@@ -327,6 +349,8 @@ export const runAlterAgent = async ({
     now,
   });
   if (weekend) result.text = `${String(result.text || "").trim()}\n\n${weekend}`.trim();
+  const assumedEnd = assumedEndNote({ message: input.message, answer: result.text, confirmation: result.confirmation });
+  if (assumedEnd) result.text = `${String(result.text || "").trim()}\n\n${assumedEnd}`.trim();
 
   // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
   if (
@@ -357,7 +381,7 @@ export const runAlterAgent = async ({
   const scheduleProposal = result.scheduleProposal || null;
   // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
   let text = result.text
-    ? userAsSubject(polishAnswer(result.text, { now, labels }), {
+    ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now, labels }), input.message), {
         message: input.message,
         student: ctx.skillGate?.actor?.student === true,
       })

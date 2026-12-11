@@ -28,6 +28,7 @@ import generateImage from "./defs/generateImage.tool.js";
 import createCalendarEvent from "./defs/createCalendarEvent.tool.js";
 import createReminder from "./defs/createReminder.tool.js";
 import getMyCalendar from "./defs/getMyCalendar.tool.js";
+import getMyDay from "./defs/getMyDay.tool.js";
 import updateMyCalendarEvent from "./defs/updateMyCalendarEvent.tool.js";
 import deleteMyCalendarEvent from "./defs/deleteMyCalendarEvent.tool.js";
 import remember from "./defs/remember.tool.js";
@@ -56,6 +57,7 @@ const TOOLS = [
   getFormSubmissionStatus,
   getCalendar,
   getMyCalendar,
+  getMyDay,
   getMyCourses,
   getMyStudents,
   getCourseEvaluations,

@@ -26,7 +26,7 @@ export const runChatWeb = async ({
 } = {}) => {
   if (!asksPublicWeb(message)) return { handled: false };
   const actor = actorFromAlterCtx({ user, registration, isSchoolManager: false });
-  const flags = flagsFromAcademy(academy);
+  const flags = flagsFromAcademy(academy, school);
   const access = evaluateSkillAccess({
     actor,
     flags,

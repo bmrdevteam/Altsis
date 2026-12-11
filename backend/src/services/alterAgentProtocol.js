@@ -406,7 +406,10 @@ export const runAgentLoop = async ({
   let formatRetries = 0;
   let nestedUsage = null;
   // 도구가 확정한 사실(합계·기준·건수). 답이 빠뜨리면 runAlterAgent가 답 끝에 붙인다(core/answerFacts).
-  const answerFacts = [];
+  // 도구마다 마지막 호출의 사실만 남긴다. 같은 도구를 좁혀 다시 부르면(전체 수업 → 한 수업) 앞선 넓은 합계는
+  // 답의 범위가 아니다(2026-12-11 하루 평가: 2학년 과학만 물었는데 내 수업 전체 합계 79개가 답 끝에 붙음).
+  const factsByTool = new Map();
+  const answerFactList = () => [...factsByTool.values()].flat();
 
   const noteTurn = (names, wrapped, usage, audits, diagnostics) => {
     nestedUsage = addUsage(nestedUsage, usage);
@@ -432,7 +435,7 @@ export const runAgentLoop = async ({
       ...(draft ? { draft } : {}),
       ...(confirmation ? { confirmation } : {}),
       ...(askCard ? { ask: askCard } : {}),
-      ...(answerFacts.length ? { answerFacts } : {}),
+      ...(answerFactList().length ? { answerFacts: answerFactList() } : {}),
     };
   };
 
@@ -464,11 +467,10 @@ export const runAgentLoop = async ({
       // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).
       const summary = stepText(data);
       if (Array.isArray(data?.links)) links.push(...data.links);
-      if (Array.isArray(data?.answerFacts)) {
-        for (const fact of data.answerFacts) {
-          if (typeof fact === "string" && fact.trim()) answerFacts.push(fact.trim().slice(0, 160));
-        }
-      }
+      const facts = (Array.isArray(data?.answerFacts) ? data.answerFacts : [])
+        .filter((fact) => typeof fact === "string" && fact.trim())
+        .map((fact) => fact.trim().slice(0, 160));
+      factsByTool.set(action.name, facts);
       if (Array.isArray(data?.sourceUrls)) {
         for (const url of data.sourceUrls) {
           const clean = String(url || "").trim();

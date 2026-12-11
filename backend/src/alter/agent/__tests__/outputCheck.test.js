@@ -82,3 +82,24 @@ test("회의록 날짜는 해까지 한 꼴로, 상대 말은 날짜로(2026-12-
   const notice = { kind: "document", title: "안내", content: "12/9(수) 회의" };
   expect(polishDraft(notice, { now }).content).toBe("12/9(수) 회의");
 });
+
+test("답 말풍선이 초안 본문을 다시 적으면 그 줄을 지운다(2026-12-11 9차: 영어 공지 본문이 두 번)", () => {
+  const { dropDraftEcho } = require("../outputCheck.js");
+  const draft = "Dear Parents and Guardians,\n\nPlease note that school will close early at 1:00 p.m. this Friday due to teacher training.\n\nThank you for your understanding.";
+  const answer = `I drafted the notice for parents.\n\nDear Parents and Guardians,\nPlease note that school will close early at 1:00 p.m. this Friday due to teacher training.\nThank you for your understanding.`;
+  expect(dropDraftEcho(answer, draft)).toBe("I drafted the notice for parents.");
+  const titleOnly = "「Thank you for your understanding.」 문서를 만들었습니다.";
+  expect(dropDraftEcho(titleOnly, draft)).toBe(titleOnly);
+});
+
+test("회의록에 담당이 적힌 결정이 있으면 할 일 표를 코드가 넣는다(2026-12-11 9차: 표가 사라짐)", () => {
+  const now = new Date("2026-12-11T03:00:00Z");
+  const minutes = {
+    kind: "document",
+    title: "교무회의 회의록",
+    content: "## 결정 사항\n- 앨범 업체 1월 10일까지 확정, ○부장 담당\n\n## 다음 회의\n- 다음 주 수요일 15:00",
+  };
+  const out = polishDraft(minutes, { now }).content;
+  expect(out).toContain("| 앨범 업체 확정 | ○부장 | 2027년 1월 10일(일) |");
+  expect(out.indexOf("## 할 일")).toBeLessThan(out.indexOf("## 다음 회의"));
+});

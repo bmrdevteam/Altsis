@@ -611,9 +611,10 @@
         "type": "string"
       },
       "to": {
-        "maxLength": 40,
+        "type": "string",
         "minLength": 1,
-        "type": "string"
+        "maxLength": 400,
+        "description": "받는 사람 이름이나 아이디. 여럿이면 쉼표로(예: 홍길동03, 홍길동06)"
       }
     },
     "required": [
@@ -705,6 +706,23 @@
       "file": {
         "type": "string",
         "maxLength": 200
+      }
+    },
+    "additionalProperties": false
+  },
+  "get_my_day": {
+    "type": "object",
+    "properties": {
+      "date": {
+        "description": "첫날 YYYY-MM-DD(한국 시간). 없으면 오늘",
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "days": {
+        "description": "며칠을 볼지. 하루면 1, 한 주면 7",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 7
       }
     },
     "additionalProperties": false
