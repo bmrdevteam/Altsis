@@ -1,4 +1,4 @@
-import { askedSlots, courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
+import { blockMoveFacts, askedSlots, courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
 import { blockDay, blockPeriod } from "../lib/timeBlock.js";
 
 describe("내 수업 차례와 시간 한 줄(2026-12-11 측정: 요일 순 아님, 영어 답은 이름만)", () => {
@@ -75,6 +75,14 @@ describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2
 
   test("교시가 없는 요청엔 붙이지 않는다", () => {
     expect(myCoursesResult(courses, { userMessage: "내 수업 알려 줘" }).summary).not.toContain("요청에 나온 교시");
+  });
+
+  test("연강을 통째로 옮길 이어진 빈 칸을 다른 요청 요일에서 찾는다(2026-12-12 하루 평가 8번: 대안이 막연함)", () => {
+    const result = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?" });
+    expect(result.summary).toContain(
+      "「창의융합 프로젝트」 화 5·6교시를 통째로 옮긴다면 목요일에 내가 비어 있는 이어진 2교시: 2·3교시, 3·4교시, 4·5교시(상대 선생님과 학생 시간은 확인 필요)."
+    );
+    expect(blockMoveFacts([{ day: "목", period: 3 }], courses.filter((c) => c.teaches))).toEqual([]);
   });
 });
 
