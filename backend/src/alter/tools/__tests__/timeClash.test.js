@@ -1,4 +1,4 @@
-import { clashLine, clashNote, overlapping } from "../lib/timeClash.js";
+import { NO_CLASH, clashLine, clashNote, overlapping } from "../lib/timeClash.js";
 
 const at = (hhmm) => new Date(`2026-12-14T${hhmm}:00+09:00`);
 const ev = (title, s, e, extra = {}) => ({ title, start: at(s), end: at(e), ...extra });
@@ -39,5 +39,7 @@ describe("새 시간에 걸린 일정", () => {
     const broken = { ...ctx, listPersonalEvents: async () => { throw new Error("db"); } };
     expect(await clashNote(broken, { start: at("16:50"), end: at("17:20") })).toBe("");
     expect(await clashNote(ctx, { start: at("16:50"), end: at("17:20"), isAllDay: true })).toBe("");
+    // 다 읽고 겹치는 일이 없으면 그렇다고 적는다
+    expect(await clashNote(ctx, { start: at("18:00"), end: at("18:30") })).toBe(NO_CLASH);
   });
 });

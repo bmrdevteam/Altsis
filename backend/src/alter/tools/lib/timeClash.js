@@ -2,7 +2,8 @@
  * 개인 일정을 새로 넣거나 옮길 때 그 시간에 걸린 다른 일정. 확인 카드에 적어 누르기 전에 보게 한다.
  * 2026-12-11 하루 평가 6번: "학부모 상담 30분 늦춰 줘"에 카드만 만들고, 늦춘 시간이 다른 일과
  * 겹치는지는 말하지 않았다. 모델이 따로 조회하길 기대하지 않고 쓰기 도구가 직접 본다.
- * 종일 일정은 거의 모든 시간과 겹쳐 소음이 되므로 뺀다. 조회가 실패하면 조용히 넘어간다.
+ * 종일 일정은 거의 모든 시간과 겹쳐 소음이 되므로 뺀다. 조회가 실패하면 조용히 넘어가고,
+ * 다 읽고 겹치는 일이 없을 때만 "겹치는 다른 일정은 없습니다"라고 적는다.
  */
 
 import { logger } from "../../../log/logger.js";
@@ -11,6 +12,7 @@ import { listSchoolCalendarEvents } from "./schoolCalendar.js";
 import { seoulParts } from "./wallTime.js";
 
 const SHOWN = 3;
+export const NO_CLASH = " 이 시간에 겹치는 다른 일정은 없습니다.";
 
 /** [start,end)가 겹치는 시각 일정. excludeId인 일정(옮기는 그 일정)은 뺀다. */
 export const overlapping = (events = [], { start, end, excludeId = "" } = {}) => {
@@ -61,7 +63,8 @@ export const clashNote = async (ctx = {}, { start, end, isAllDay = false, exclud
       personal(ctx.academyId, ctx.user._id, start, end),
       schoolId ? school(ctx.academyId, schoolId, start, end) : [],
     ]);
-    return clashLine(overlapping([...(mine || []), ...(shared || [])], { start, end, excludeId }));
+    // 다 읽었는데 겹치는 일이 없으면 그렇다고 적는다. 본 것과 안 본 것이 카드에서 구분되게(2026-12-11 6번 재측정).
+    return clashLine(overlapping([...(mine || []), ...(shared || [])], { start, end, excludeId })) || NO_CLASH;
   } catch (err) {
     logger.error(`alter time clash: ${err.message}`);
     return "";
