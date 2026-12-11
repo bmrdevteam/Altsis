@@ -40,6 +40,7 @@ describe("쓰기 도구 계약", () => {
     const writes = listTools().filter((tool) => tool.meta.kind === "write");
     expect(writes.map((tool) => tool.name).sort()).toEqual([
       "change_setting",
+      "create_activity",
       "create_calendar_event",
       "create_google_calendar_event",
       "create_reminder",
@@ -52,9 +53,10 @@ describe("쓰기 도구 계약", () => {
       expect(tool.needsConfirm).toBe(true);
       expect(tool.meta.confirmation).toBe("both");
       // 본인 일정·리마인더·설정 바꾸기만 학생 모드에서 열린다(설정은 권한 검사로 본인 설정만).
-      // 기억, 1:1 메시지, 구글 캘린더는 학생에게 열지 않는다.
+      // 기억, 1:1 메시지, 구글 캘린더, 보드에 활동 만들기는 학생에게 열지 않는다.
       expect(tool.meta.studentAllowed).toBe(
         ![
+          "create_activity",
           "remember",
           "send_direct_message",
           "create_google_calendar_event",

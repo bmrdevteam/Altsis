@@ -781,6 +781,7 @@ export const syncAlterConfirmationMessage = async ({
   review,
   confirmation,
   attachments,
+  links,
 }) => {
   if (!confirmationId) return null;
   const Message = AlterMessage(academyId);
@@ -816,6 +817,11 @@ export const syncAlterConfirmationMessage = async ({
   if (typeof msg.markModified === "function") msg.markModified("confirmation");
   if (attachments) {
     msg.attachments = normalizeStoredAttachments(attachments);
+  }
+  // 확인 카드로 저장한 것(예: 만든 활동)을 여는 바로가기. 다시 열어도 같은 링크가 보이게 둔다.
+  if (Array.isArray(links) && links.length) {
+    msg.links = links;
+    if (typeof msg.markModified === "function") msg.markModified("links");
   }
   await msg.save();
   return typeof msg.toObject === "function" ? msg.toObject() : msg;

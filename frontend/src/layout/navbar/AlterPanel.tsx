@@ -2797,6 +2797,7 @@ const AlterPanel = ({ onClose }: Props) => {
       cancelled?: boolean;
       applied?: boolean;
       refresh?: string;
+      links?: TAlterGuideLink[];
     };
   };
 
@@ -2860,6 +2861,8 @@ const AlterPanel = ({ onClose }: Props) => {
             draft: data.draft || msg.draft,
             review: data.review || msg.review,
             images: data.images?.length ? data.images : msg.images,
+            // 확인 카드로 저장한 것(만든 활동 등)을 바로 여는 링크.
+            links: data.links?.length ? data.links : msg.links,
             confirmation: data.confirmation || null,
             skill: data.draft ? card.skillId || msg.skill : msg.skill,
           };
