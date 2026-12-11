@@ -13,6 +13,7 @@ import { teachesCourse } from "../lib/courseRole.js";
 import { particle } from "../../core/particle.js";
 import { blockDay, blockPeriod } from "../lib/timeBlock.js";
 import { loadDayEventsByWeekday, loadWeekDays } from "../lib/dateEvents.js";
+import { loadRemainingClassesLine } from "../lib/remainingClasses.js";
 
 export { teachesCourse };
 
@@ -257,7 +258,7 @@ export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map(), w
 /**
  * 가르치는 수업과 개설만 한 수업을 나눠 낸다. 한 목록에 섞이면 모델이 남의 시간을 내 시간표로 읽는다.
  */
-export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = new Map(), weekDays = [] } = {}) => {
+export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = new Map(), weekDays = [], remaining = "" } = {}) => {
   const all = orderCourses(courses || []);
   const items = all.filter((c) => c?.teaches !== false).map(({ teaches, teachers, ...rest }) => rest);
   const openedOnly = all
@@ -283,6 +284,7 @@ export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = ne
   const moves = blockMoveFacts(askedSlots(userMessage), all.filter((c) => c?.teaches !== false), dayEvents, weekDays);
   // 답장 초안이 받는 사람에게 "상대 선생님 일정도 확인해 보겠다"고 말했다(2026-12-12 8번). 그 선생님께 묻게 한다.
   if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")} 답장 초안에서는 이 칸이 되는지 받는 선생님께 직접 물으세요.`);
+  if (remaining) summaryParts.push(remaining);
   const out = compact({
     summary: summaryParts.join(" "),
     display: openedOnly.length
@@ -333,7 +335,14 @@ export default defineTool({
         : new Map();
       // 요청한 날에 행사가 있을 때만 그 주의 다른 날을 더 읽는다.
       const weekDays = dayEvents.size ? await loadWeekDays(ctx, userMessage, ctx.now ? new Date(ctx.now) : new Date()) : [];
-      return myCoursesResult(courses, { userMessage, dayEvents, weekDays });
+      // 남은 수업 횟수를 물으면 학기 끝·학교 일정으로 코드가 센다(모델은 날짜 범위를 세지 못함).
+      const remaining = await loadRemainingClassesLine(
+        ctx,
+        (courses || []).filter((c) => c?.teaches !== false),
+        userMessage,
+        ctx.now ? new Date(ctx.now) : new Date()
+      );
+      return myCoursesResult(courses, { userMessage, dayEvents, weekDays, remaining });
     } catch (err) {
       logger.error(`alter get_my_courses: ${err.message}`);
       return { summary: "수업을 불러오지 못했습니다.", error: "수업을 불러오지 못했습니다.", courses: [] };
