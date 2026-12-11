@@ -1,0 +1,173 @@
+/**
+ * 이미 있는 활동의 제목·설명·문항을 고친다(문항 바꾸기·지우기·더하기). 확인 카드를 누른 뒤에만 저장한다.
+ *
+ * 만든 뒤 "3번 보기 바꿔 줘", "서술형 하나 더 넣어 줘"를 하려면 교사가 활동 화면을 열어 직접 고쳐야 했다
+ * (2026-12-12 네 기둥 평가: 보드·양식 41가지 중 활동 고치기 닿지 않음). 저장은 화면의 활동 저장
+ * API(altForms.update)를 같은 사용자로 불러, 권한·지운 문항의 응답 정리·마감 일정 맞추기가 화면과 같다.
+ * 활동 편집 화면이 열려 있으면 화면의 저장 안 한 내용과 엇갈리므로 화면 초안(activity-draft)으로 돌린다.
+ */
+
+import { z } from "zod";
+import { AlterError } from "../../core/errors.js";
+import { quoteWith } from "../../core/particle.js";
+import { defineTool } from "../defineTool.js";
+import { callController } from "../lib/controllerCall.js";
+import { questionSchema } from "../lib/activitySpec.js";
+import { activityEditSummary, planActivityEdit, questionLines } from "../lib/activityEdit.js";
+import { findEditableActivities } from "../lib/settingsCatalog.js";
+import { editPath } from "./createActivity.tool.js";
+
+const questionRef = z
+  .union([z.number().int().min(1).max(200), z.string().trim().min(1).max(200)])
+  .describe("문항 번호(1부터) 또는 문항 글");
+
+const questionChange = z
+  .object({ question: questionRef, ...questionSchema.partial().shape })
+  .strict();
+
+const input = z
+  .object({
+    activity: z.string().trim().min(1, "고칠 활동 이름이 필요합니다.").max(80).describe("활동 이름. 같은 이름이 여럿이면 「보드/활동」"),
+    title: z.string().trim().min(1).max(100).optional(),
+    description: z.string().max(2000).optional(),
+    change: z.array(questionChange).max(20).optional().describe("바꿀 문항과 바꿀 값만"),
+    remove: z.array(questionRef).max(20).optional(),
+    add: z.array(questionSchema).max(20).optional(),
+    addAfter: z.number().int().min(0).max(200).optional().describe("이 번호 문항 뒤에 더함(0은 맨 앞, 비우면 맨 뒤)"),
+  })
+  .strict();
+
+const EDITOR_PAGES = new Set(["activity", "form-editor"]);
+const hasEdit = (data) =>
+  data.title !== undefined ||
+  data.description !== undefined ||
+  !!(data.change?.length || data.remove?.length || data.add?.length);
+
+const findActivities = (ctx, target) => (ctx.deps?.findEditableActivities || findEditableActivities)(ctx, target);
+
+/** 지울 문항마다 이미 받은 응답 수. 지우면 화면 저장과 같이 그 칸이 시트에서 빠진다. */
+const countAnswers = async (ctx, formId, fieldIds) => {
+  if (!fieldIds.length) return {};
+  if (ctx.deps?.countFieldAnswers) return ctx.deps.countFieldAnswers(formId, fieldIds);
+  const { AltSheetRow } = await import("../../../models/index.js");
+  const counts = await Promise.all(
+    fieldIds.map((id) => AltSheetRow(ctx.academyId).countDocuments({ form: formId, [`data.${id}`]: { $exists: true } }))
+  );
+  return Object.fromEntries(fieldIds.map((id, index) => [id, counts[index]]));
+};
+
+const stamp = (form) => {
+  const time = form?.updatedAt ? new Date(form.updatedAt).getTime() : 0;
+  return `${String(form?._id || "")}:${Number.isFinite(time) ? time : 0}`;
+};
+
+/** 활동 하나를 고른다. 여럿이면 고를 말을, 없으면 이유를 돌려준다. */
+const pickActivity = async (ctx, data) => {
+  const target = String(data.activity || "").trim();
+  const rows = await findActivities(ctx, target);
+  if (!rows.length) {
+    return {
+      error: `${quoteWith(target.slice(0, 40), "이/가")} 들어간, 내가 고칠 수 있는 활동이 없습니다. 활동은 작성자·보드 관리자·학교 관리자가 고칠 수 있고, 비공개 활동은 작성자만 고칠 수 있습니다.`,
+    };
+  }
+  if (rows.length > 1) {
+    return {
+      error: `같은 이름의 활동이 ${rows.length}개입니다: ${rows
+        .slice(0, 5)
+        .map((row) => `「${row.pick}」(${row.state})`)
+        .join(", ")}. 사용자에게 어느 것인지 묻고, activity에 「보드/활동」 꼴로 다시 부르세요.`,
+    };
+  }
+  return { row: rows[0] };
+};
+
+const editActivity = defineTool({
+  name: "edit_activity",
+  label: "활동 고치기",
+  activity: "활동 고치는 중",
+  description:
+    "이미 있는 활동의 제목·설명·문항을 고칩니다(문항 바꾸기·지우기·더하기). 바꿀 것 없이 부르면 번호 붙은 문항 목록을 줍니다. 확인 카드를 누르면 저장됩니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    costTier: "low",
+  },
+  promptHints: [
+    "있는 활동의 문항·제목을 고쳐 달라면 edit_activity로 문항 목록을 먼저 보고, 바꿀 것만 담아 다시 부르세요.",
+  ],
+  include: (deps = {}) => deps.boardWork !== false,
+  async propose(ctx, data) {
+    if (EDITOR_PAGES.has(String(ctx.pageContext?.pageType || ""))) {
+      return {
+        error: "EDITOR_OPEN",
+        summary:
+          "지금 활동 편집 화면이 열려 있습니다. 저장된 활동을 바로 고치면 화면의 저장 안 한 내용과 엇갈리므로, 화면에 반영하는 활동 초안(use_skill activity-draft)으로 고치세요.",
+      };
+    }
+    const picked = await pickActivity(ctx, data);
+    if (picked.error) return { error: "NO_ACTIVITY", summary: picked.error };
+    const { form, board } = picked.row;
+    const where = `「${board?.name || "보드"}」 보드의 「${form.title}」(${form.isDraft ? "비공개" : "공개"})`;
+    if (!hasEdit(data)) {
+      return {
+        read: true,
+        summary: `${where} 문항입니다. 번호는 지금 목록 기준입니다.\n${questionLines(form).join("\n")}\n바꿀 것만 change·remove·add에 담아 edit_activity를 다시 부르세요(activity는 「${picked.row.pick}」).`,
+      };
+    }
+    const plan = planActivityEdit({ form, edit: data });
+    if (plan.error) return { error: "INVALID_INPUT", summary: plan.error };
+    const lost = await countAnswers(
+      ctx,
+      String(form._id),
+      plan.removed.map((one) => one.id).filter(Boolean)
+    );
+    const summary = activityEditSummary({ boardName: board?.name || "보드", form, plan, lostAnswers: lost });
+    // 누를 때는 이름이 아니라 고른 활동 id로 다시 찾고, 그사이 활동이 바뀌었으면 저장하지 않는다(번호가 달라질 수 있다).
+    return { summary, input: { ...data, activity: String(form._id) }, pin: stamp(form) };
+  },
+  async commit(ctx, data, { pin } = {}) {
+    const rows = await findActivities(ctx, data.activity);
+    const row = rows.length === 1 ? rows[0] : null;
+    if (!row) throw new AlterError("FORBIDDEN", 403, "이 활동을 고칠 권한이 없어졌거나 활동을 찾지 못했습니다.");
+    if (pin && stamp(row.form) !== pin) {
+      throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 활동이 바뀌었습니다. 다시 요청해 주세요.");
+    }
+    const plan = planActivityEdit({ form: row.form, edit: data });
+    if (plan.error) throw new AlterError("INVALID_INPUT", 400, plan.error);
+    const body = {
+      ...(plan.fields ? { fields: plan.fields } : {}),
+      ...(plan.title !== undefined ? { title: plan.title } : {}),
+      ...(plan.description !== undefined ? { description: plan.description } : {}),
+    };
+    const update = ctx.deps?.updateForm || (await import("../../../controllers/altForms.js")).update;
+    await callController(update, {
+      user: ctx.user,
+      params: { _id: String(row.form._id) },
+      body,
+      label: "활동 고치기",
+      forbidden: "이 활동을 고칠 권한이 없습니다. 작성자·보드 관리자·학교 관리자만 고칠 수 있습니다.",
+    });
+    const title = plan.title ?? row.form.title;
+    const bits = [
+      plan.changed.length ? `${plan.changed.length}개 바꿈` : "",
+      plan.removed.length ? `${plan.removed.length}개 지움` : "",
+      plan.added.length ? `${plan.added.length}개 더함` : "",
+    ].filter(Boolean);
+    return {
+      summary: `${quoteWith(title, "을/를")} 고쳤습니다${bits.length ? `(문항 ${bits.join(", ")})` : ""}.`,
+      links: [{ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: editPath(row.board?._id || row.form.board, row.form._id) }],
+      refresh: "boards",
+    };
+  },
+});
+
+export default editActivity;

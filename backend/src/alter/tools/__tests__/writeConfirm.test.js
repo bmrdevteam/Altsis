@@ -45,6 +45,7 @@ describe("쓰기 도구 계약", () => {
       "create_google_calendar_event",
       "create_reminder",
       "delete_my_calendar_event",
+      "edit_activity",
       "remember",
       "send_direct_message",
       "update_my_calendar_event",
@@ -57,6 +58,7 @@ describe("쓰기 도구 계약", () => {
       expect(tool.meta.studentAllowed).toBe(
         ![
           "create_activity",
+          "edit_activity",
           "remember",
           "send_direct_message",
           "create_google_calendar_event",

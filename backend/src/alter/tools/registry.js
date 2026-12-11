@@ -39,6 +39,7 @@ import callExternalTool from "./defs/callExternalTool.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
 import findMyForm from "./defs/findMyForm.tool.js";
 import createActivity from "./defs/createActivity.tool.js";
+import editActivity from "./defs/editActivity.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -68,6 +69,7 @@ const TOOLS = [
   createCalendarEvent,
   createReminder,
   createActivity,
+  editActivity,
   updateMyCalendarEvent,
   deleteMyCalendarEvent,
   remember,

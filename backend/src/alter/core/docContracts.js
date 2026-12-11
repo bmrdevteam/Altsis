@@ -1,4 +1,6 @@
 import { issueDateLabel, meetingDateLabel } from "./koDates.js";
+import { particle } from "./particle.js";
+
 
 /**
  * 문서 종류별 계약.
@@ -278,7 +280,7 @@ export const withSelfName = ({ text, title = "", request = "", name = "", studen
       }
       ownerAt = -1;
       // "내가 개별 연락하기로 함" → "조은길 선생님이 개별 연락하기로 함"
-      return line.replace(/(^|[\s(:])(내가|제가)(?=\s)/g, (_m, lead) => `${lead}${subject}이`);
+      return line.replace(/(^|[\s(:])(내가|제가)(?=\s)/g, (_m, lead) => `${lead}${subject}이`); // 조사 고정: 선생님·학생
     })
     .join("\n");
 };
@@ -544,7 +546,7 @@ export const docNote = (message, now = new Date()) => {
   const parts = contract.parts.filter((part) => !part.fact && (!part.when || part.when.test(text))).map((part) => part.label);
   const lines = [`이번 요청은 ${contract.name}입니다. 사용자가 형식을 정하지 않았으면 다음을 갖춰 씁니다: ${parts.join(", ")}.`];
   // 발행일은 코드가 정한다. 주말에 쓰면 다음 월요일이다(모델이 그날 토요일을 적었다, 2026-12-12 실측).
-  if (contract.signed) lines.push(`발행일은 ${issueDateLabel(now)}로 씁니다.`);
+  if (contract.signed) lines.push(`발행일은 ${issueDateLabel(now)}${particle(issueDateLabel(now), "으로/로")} 씁니다.`);
   if (contract.parts.some((part) => part.when === EVENT_ASKED) && EVENT_ASKED.test(text)) {
     lines.push("행사 안내는 보호자가 그날을 준비할 수 있게 씁니다. 사용자가 주지 않은 시각·비용·연락처는 지어내지 않습니다.");
   }

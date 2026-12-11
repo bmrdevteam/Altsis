@@ -88,7 +88,7 @@ export const specIssue = (spec) => {
   for (const [index, q] of spec.questions.entries()) {
     const options = q.options || [];
     if (PLACEHOLDER_RE.test(q.label) || options.some((one) => PLACEHOLDER_RE.test(one))) {
-      return `${at(index)}이 「${q.label}」처럼 빈 틀입니다. 학생이 바로 답할 수 있게 실제 질문과 보기를 써서 다시 부르세요.`;
+      return `${index + 1}번 문항이 「${q.label}」처럼 빈 틀입니다. 학생이 바로 답할 수 있게 실제 질문과 보기를 써서 다시 부르세요.`;
     }
     if (CHOICE_TYPES.has(q.type) && options.length < 2) {
       return `${at(index)} ${quoteWith(q.label, "은/는")} 고르는 문항인데 보기가 ${options.length}개입니다. options에 실제 보기를 2개 이상 넣으세요.`;

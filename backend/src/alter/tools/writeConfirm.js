@@ -119,6 +119,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     };
   }
   const plan = await tool.propose(ctx, parsed.data);
+  // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다.
+  if (plan?.read) return { summary: plan.summary, readOnly: true };
   if (plan?.error) {
     // redo는 실행 고리가 모델을 한 번 되돌릴 때 쓰는 표시다(alterAgentProtocol). 쓰기 도구의 돌려보내기에도 그대로 넘긴다.
     return {
