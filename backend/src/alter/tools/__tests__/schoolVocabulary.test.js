@@ -52,3 +52,35 @@ test("학교 이름으로 물어도 평가 일괄 입력 안내를 그 기능 �
   expect(out.hits[0].excerpt).toMatch(/CSV 가져오기/);
   expect(out.hits[0].excerpt).toMatch(/빈 칸만 채우기/);
 });
+
+test("말한 수업의 평가 탭으로 바로 가는 버튼을 앞에 두고, 함께 걸린 다른 안내의 화면 버튼은 뺀다", async () => {
+  const courses = [
+    { _id: "c1", classTitle: "1학년 과학" },
+    { _id: "c2", classTitle: "2학년 과학" },
+  ];
+  const out = await tool.handler(
+    {
+      user: { auth: "admin", _id: "u1" },
+      isSchoolManager: true,
+      season,
+      message: "2학년 과학 수행평가 점수를 한꺼번에 넣고 싶은데 어디서 해?",
+      deps: { loadMentoredCourses: async () => courses },
+    },
+    { query: "2학년 과학 수행평가 점수 한꺼번에 입력" }
+  );
+  expect(out.links[0]).toEqual({
+    kind: "page",
+    title: "2학년 과학 평가",
+    path: `/courses/mentoring/c2#${encodeURIComponent("평가")}`,
+  });
+  expect(out.summary).toMatch(/2학년 과학 평가 탭/);
+  expect(out.links.some((link) => link.path === "/forms")).toBe(false);
+});
+
+test("수업 이름이 둘에 똑같이 맞으면 바로가기를 고르지 않는다", async () => {
+  const { courseNamedIn } = await import("../lib/courseTabLink.js");
+  const courses = [{ classTitle: "1학년 과학" }, { classTitle: "2학년 과학" }];
+  expect(courseNamedIn(courses, "과학 평가 어디서 넣어")).toBeNull();
+  expect(courseNamedIn(courses, "2학년 과학 평가")).toEqual(courses[1]);
+  expect(courseNamedIn(courses, "평가 어디서 넣어")).toBeNull();
+});
