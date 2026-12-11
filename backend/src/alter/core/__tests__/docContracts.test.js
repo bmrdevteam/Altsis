@@ -1,4 +1,12 @@
-import { contractFor, lessonTimingGap, missingParts, periodMinutes, placeholderLines } from "../docContracts.js";
+import {
+  contractFor,
+  lessonTimingGap,
+  missingParts,
+  periodMinutes,
+  placeholderLines,
+  recordWords,
+  unusedRecords,
+} from "../docContracts.js";
 
 describe("문서 종류별 계약", () => {
   test("제목을 먼저, 없으면 요청으로 종류를 고른다", () => {
@@ -111,5 +119,18 @@ describe("빈칸 표시", () => {
   it("○○·△△가 남은 줄만 고른다", () => {
     const text = ["## 전개", "- 예상 답: “○○ 장소에서 △△를 관찰했습니다.”", "- 예상 답: 화단에서 개미와 지렁이를 봤습니다."].join("\n");
     expect(placeholderLines(text)).toEqual(["예상 답: “○○ 장소에서 △△를 관찰했습니다.”"]);
+  });
+});
+
+describe("지난 수업 기록 사용", () => {
+  test("기록마다 그 기록에만 있는 낱말을 뽑는다", () => {
+    expect(recordWords("- (수행평가) 학교 뒷산 낙엽층의 분해자를 관찰함")).toEqual(["뒷산", "낙엽층", "분해자"]);
+  });
+
+  test("두 기록 미만이 쓰였으면 기록을 돌려준다", () => {
+    const records = ["- (수행평가) 학교 화단의 생물", "- (수행평가) 연못 주변 곤충과 수생 식물"];
+    expect(unusedRecords("관찰한 생물과 장소를 떠올린다", records)).toEqual(records);
+    expect(unusedRecords("화단과 연못 사례", records)).toEqual([]);
+    expect(unusedRecords("아무 글", [])).toEqual([]);
   });
 });

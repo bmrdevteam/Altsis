@@ -308,5 +308,56 @@ describe("수업 계획안 검토(2026-12-11 하루 평가 9번)", () => {
     });
     expect(sent).toContain("<timing>\n단계 시간 합 40분, 한 차시 45분\n</timing>");
   });
-});
 
+  test("받아 놓은 지난 수업 기록을 쓰지 않았으면 검토에 넘긴다", async () => {
+    const records = [
+      "- (수행평가) 학교 화단의 생물을 관찰해 무당벌레와 진딧물의 관계를 정리함",
+      "- (수행평가) 운동장 가장자리 식물 군락을 조사함",
+      "- (수행평가) 연못 주변 곤충과 수생 식물을 사진으로 기록함",
+    ];
+    const generic = [
+      "## 학습 목표",
+      "관찰 결과를 근거로 보전 방안을 제안한다.",
+      "## 흐름",
+      "도입 5분: 관찰한 생물과 장소를 떠올린다.",
+      "전개 30분: 모둠별로 보전이 필요한 대상을 고르고 근거와 기대 효과를 정리해 발표한다.",
+      "정리 10분: 개인별 출구표에 근거와 방안을 한 줄씩 쓴다.",
+    ].join("\n");
+    const sent = [];
+    const run = (content) =>
+      reviewDraft({
+        draft: { kind: "document", title: "생물 다양성 수업 계획안", content },
+        request: "지난 시간 관찰 결과로 수업 계획안 써 줘",
+        facts: { schoolName: "시험용 햇살중학교", classRecords: records },
+        generate: async (turn) => {
+          sent.push(turn.messages[0].content);
+          return { text: '{"fixes":0}' };
+        },
+      });
+    await run(generic);
+    expect(sent[0]).toContain("<records>\n- (수행평가) 학교 화단의 생물");
+    await run(`${generic}\n예: 화단의 무당벌레, 연못 주변 수생 식물`);
+    expect(sent[1]).not.toContain("<records>");
+  });
+
+  test("차시 길이를 아는데 수업 시간을 추후 안내로 비웠으면 알린다", async () => {
+    let sent = "";
+    const content = [
+      "**수업 시간:** (추후 안내)",
+      "## 흐름",
+      "| 도입 | 관찰 결과 떠올리기 | 5분 |",
+      "| 전개 | 보전 방안 토의 | 33분 |",
+      "| 정리 | 출구표 | 7분 |",
+    ].join("\n");
+    await reviewDraft({
+      draft: { kind: "document", title: "생물 다양성 수업 계획안", content },
+      request: "2학년 과학 다음 시간 수업 계획안 써 줘",
+      facts: { schoolName: "시험용 햇살중학교" },
+      generate: async (turn) => {
+        sent = turn.messages[0].content;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(sent).toContain("'수업 시간: (추후 안내)'를 45분으로");
+  });
+});
