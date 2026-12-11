@@ -334,3 +334,37 @@ export const calendarLines = (now = new Date(), { laterMondays = 4 } = {}) => {
     .filter(Boolean)
     .join("\n");
 };
+
+const MENTION_RES = [
+  { re: /(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일/g, parts: (m) => ({ year: fullYear(m[1]), month: Number(m[2]), day: Number(m[3]) }) },
+  { re: /(?<![\d./-])(\d{4})-(\d{1,2})-(\d{1,2})(?![\d])/g, parts: (m) => ({ year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) }) },
+  { re: /(?<![\d/])(\d{1,2})\/(\d{1,2})\s*\(\s*[일월화수목금토]/g, parts: (m) => ({ year: 0, month: Number(m[1]), day: Number(m[2]) }) },
+];
+const MENTION_NEAR_DAYS = 183;
+
+/**
+ * 요청에 나온 날짜(한국 시간 그날 0시, UTC 기준 ms). "12월 17일", "2026-12-17", "12/17(목)"과
+ * "내일"·"다음 주 목요일"처럼 날짜로 풀 수 있는 말. 지금에서 반년 안만, 적힌 차례로 같은 날은 한 번, 넷까지.
+ * 날짜를 물은 요청에 그날의 학교 일정을 미리 붙이는 데 쓴다(2026-12-11 하루 평가 5번: 체험학습 날이 기말고사인데 일정을 안 봄).
+ */
+export const mentionedDates = (text, now = new Date()) => {
+  const today = kstToday(now);
+  const anchored = anchorRelativeDates(String(text || ""), { now, dayWords: true }).text;
+  const found = [];
+  for (const { re, parts } of MENTION_RES) {
+    for (const m of anchored.matchAll(re)) {
+      const t = resolveDate(parts(m), today);
+      if (t == null || Math.abs(t - today) > MENTION_NEAR_DAYS * DAY_MS) continue;
+      found.push({ t, at: m.index });
+    }
+  }
+  const seen = new Set();
+  return found
+    .sort((a, b) => a.at - b.at)
+    .map(({ t }) => t)
+    .filter((t) => (seen.has(t) ? false : (seen.add(t), true)))
+    .slice(0, 4);
+};
+
+/** "12월 17일(목)" */
+export const koDateLabel = (t) => `${new Date(t).getUTCMonth() + 1}월 ${new Date(t).getUTCDate()}일(${koWeekday(t)})`;
