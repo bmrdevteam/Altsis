@@ -6,7 +6,7 @@
  */
 
 import { logger } from "../../../log/logger.js";
-import { koDateLabel, mentionedDates } from "../../core/koDates.js";
+import { koDateLabel, kstToday, mentionedDates } from "../../core/koDates.js";
 import { listSchoolCalendarEvents } from "./schoolCalendar.js";
 import { seoulStamp } from "./wallTime.js";
 import { conn } from "../../../_database/mongodb/index.js";
@@ -129,4 +129,38 @@ export const loadDayEventsByWeekday = async (ctx, message, now = new Date()) => 
     logger.error(`alter day events by weekday: ${err.message}`);
   }
   return out;
+};
+
+/**
+ * 요청에 나온 첫 날짜가 든 주의 월~금, 날마다 학교 행사: [{ day: "월", label: "12월 14일(월)", events: "..."|"" }].
+ * 오늘 이후의 날만 낸다. 시간표 도구가 시험·행사 날을 피한 대안 칸을 찾는 데 쓴다(2026-12-12 하루 평가 8번:
+ * 대안이 기말고사 목요일 칸뿐이라 "시험 일정 확인이 먼저"로 끝남, 같은 주 월요일은 비어 있었다). 실패하면 [].
+ */
+export const loadWeekDays = async (ctx, message, now = new Date()) => {
+  const dates = mentionedDates(message, now);
+  const schoolId = ctx?.school?._id;
+  if (!dates.length || !ctx?.academyId || !schoolId) return [];
+  if (!ctx.listSchoolEvents && !conn[ctx.academyId]) return [];
+  try {
+    const first = dates[0];
+    const monday = first - ((new Date(first).getUTCDay() + 6) % 7) * DAY_MS;
+    const load = ctx.listSchoolEvents || listSchoolCalendarEvents;
+    const events = ((await load(ctx.academyId, schoolId, new Date(monday - KST_MS), new Date(monday - KST_MS + 5 * DAY_MS - 1))) || []).filter(
+      (e) => !e?.recurrence?.type || e.recurrence.type === "none"
+    );
+    const today = kstToday(now);
+    const out = [];
+    for (let i = 0; i < 5; i += 1) {
+      const t = monday + i * DAY_MS;
+      if (t <= today) continue;
+      const day = stampOf(t);
+      const on = events.filter((e) => eventStartDay(e) <= day && eventEndDay(e) >= day);
+      const label = koDateLabel(t);
+      out.push({ day: label.slice(-2, -1), label, events: [...new Set(on.map(eventPhrase).filter(Boolean))].slice(0, 3).join(", ") });
+    }
+    return out;
+  } catch (err) {
+    logger.error(`alter week days: ${err.message}`);
+    return [];
+  }
 };

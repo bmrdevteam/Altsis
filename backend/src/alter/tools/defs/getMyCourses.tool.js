@@ -12,7 +12,7 @@ import { gateTeacher } from "../lib/readGate.js";
 import { teachesCourse } from "../lib/courseRole.js";
 import { particle } from "../../core/particle.js";
 import { blockDay, blockPeriod } from "../lib/timeBlock.js";
-import { loadDayEventsByWeekday } from "../lib/dateEvents.js";
+import { loadDayEventsByWeekday, loadWeekDays } from "../lib/dateEvents.js";
 
 export { teachesCourse };
 
@@ -185,7 +185,7 @@ export const slotFacts = (slots = [], taught = [], openedOnly = []) => {
  * 내가 비어 있는 이어진 교시들이다. 모델이 "한 교시만은 어렵다"까지는 짚고 대안은 "다른 시간을 찾아보자"로
  * 끝냈다(2026-12-12 하루 평가 8번). 상대 선생님·학생 시간은 코드가 모르므로 확인할 것으로 남긴다.
  */
-export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map()) => {
+export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map(), weekDays = []) => {
   const periodsOn = (day) =>
     new Set(taught.flatMap((c) => (c?.time || []).filter((b) => blockDay(b) === day).map(blockPeriod)).filter((n) => n != null));
   const allPeriods = taught.flatMap((c) => (c?.time || []).map(blockPeriod)).filter((n) => n != null);
@@ -222,6 +222,28 @@ export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map()) =
           : `「${mine.classTitle}」 ${day} ${lo}·${hi}교시를 통째로 옮길 이어진 빈 칸이 ${other.day}요일에는 없습니다.${eventNote}`
       );
     }
+    // 요청한 날이 시험·행사 날이면, 같은 주에서 학교 일정이 없는 날의 빈 칸을 코드로 찾아 준다.
+    // 모델이 "시험 일정 확인이 먼저"로 끝내지 않고 구체 날짜를 권하게 한다(2026-12-12 하루 평가 8번).
+    const blocked = slots.some((other) => other.day !== day && dayEvents.has(other.day));
+    if (!blocked || !weekDays.length) continue;
+    const asked = new Set(slots.map((s) => s.day));
+    const clear = [];
+    for (const wd of weekDays) {
+      if (wd.events || asked.has(wd.day)) continue;
+      const taken = periodsOn(wd.day);
+      const runs = [];
+      for (let start = 1; start + size - 1 <= last && runs.length < 2; start += 1) {
+        const run = Array.from({ length: size }, (_, i) => start + i);
+        if (run.every((n) => !taken.has(n))) runs.push(`${run.join("·")}교시`);
+      }
+      if (runs.length) clear.push(`${wd.label} ${runs.join(", ")}`);
+      if (clear.length >= 2) break;
+    }
+    lines.push(
+      clear.length
+        ? `같은 주에서 학교 일정이 없는 날에 내가 비어 있는 이어진 ${size}교시: ${clear.join(" / ")}(상대 선생님과 학생 시간은 확인 필요). 시험·행사 날 칸보다 이 날을 먼저 권하세요.`
+        : `같은 주에는 학교 일정이 없으면서 내가 이어서 ${size}교시 비어 있는 날이 없습니다.`
+    );
   }
   return lines;
 };
@@ -229,7 +251,7 @@ export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map()) =
 /**
  * 가르치는 수업과 개설만 한 수업을 나눠 낸다. 한 목록에 섞이면 모델이 남의 시간을 내 시간표로 읽는다.
  */
-export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = new Map() } = {}) => {
+export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = new Map(), weekDays = [] } = {}) => {
   const all = orderCourses(courses || []);
   const items = all.filter((c) => c?.teaches !== false).map(({ teaches, teachers, ...rest }) => rest);
   const openedOnly = all
@@ -251,7 +273,7 @@ export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = ne
     all.filter((c) => c?.teaches === false)
   );
   if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤, 그대로 쓰세요): ${slots.join(" / ")}`);
-  const moves = blockMoveFacts(askedSlots(userMessage), all.filter((c) => c?.teaches !== false), dayEvents);
+  const moves = blockMoveFacts(askedSlots(userMessage), all.filter((c) => c?.teaches !== false), dayEvents, weekDays);
   if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")}`);
   const out = compact({
     summary: summaryParts.join(" "),
@@ -301,7 +323,9 @@ export default defineTool({
       const dayEvents = askedSlots(userMessage).length
         ? await loadDayEventsByWeekday(ctx, userMessage, ctx.now ? new Date(ctx.now) : new Date())
         : new Map();
-      return myCoursesResult(courses, { userMessage, dayEvents });
+      // 요청한 날에 행사가 있을 때만 그 주의 다른 날을 더 읽는다.
+      const weekDays = dayEvents.size ? await loadWeekDays(ctx, userMessage, ctx.now ? new Date(ctx.now) : new Date()) : [];
+      return myCoursesResult(courses, { userMessage, dayEvents, weekDays });
     } catch (err) {
       logger.error(`alter get_my_courses: ${err.message}`);
       return { summary: "수업을 불러오지 못했습니다.", error: "수업을 불러오지 못했습니다.", courses: [] };
