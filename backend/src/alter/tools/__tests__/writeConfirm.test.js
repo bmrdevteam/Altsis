@@ -112,6 +112,18 @@ describe("제안 → 확인 → 실행", () => {
     expect(JSON.stringify(out.confirmation)).not.toContain("상대에게 알릴지");
   });
 
+  it("돌려보내는 propose의 redo는 모델 결과로 넘어가고 카드는 없다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    const tool = defineTool({
+      ...writeSpec(commit),
+      name: "test_write_redo",
+      propose: async () => ({ error: "THIN", summary: "다시 쓰세요.", redo: true }),
+    });
+    const out = await tool.handler(ctx, { title: "상담" });
+    expect(out).toMatchObject({ error: "THIN", redo: true });
+    expect(out.confirmation).toBeUndefined();
+  });
+
   it("다른 계정은 누를 수 없고, 취소하면 저장하지 않는다", async () => {
     const commit = jest.fn(async () => ({ summary: "x" }));
     const tool = defineTool({ ...writeSpec(commit), name: "test_write_cancel" });

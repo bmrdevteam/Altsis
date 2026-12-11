@@ -1,4 +1,4 @@
-import { courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
+import { askedSlots, courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
 
 describe("내 수업 차례와 시간 한 줄(2026-12-11 측정: 요일 순 아님, 영어 답은 이름만)", () => {
   const courses = [
@@ -47,5 +47,32 @@ describe("가르치는 수업과 개설만 한 수업(2026-12-11 하루 평가 2
     expect(result.openedOnly).toBeUndefined();
     expect(result.display).toBe("수업 1개");
     expect(myCoursesResult([]).courses).toEqual([]);
+  });
+});
+
+describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2차 8번)", () => {
+  const block = (day, n) => ({ day, label: `${n}교시` });
+  const courses = [
+    { classTitle: "창의융합 프로젝트", teaches: true, time: [block("화", 5), block("화", 6)] },
+    { classTitle: "1학년 과학", teaches: true, time: [block("목", 1)] },
+    { classTitle: "1학년 국어", teaches: false, teachers: ["선생님01"], time: [block("목", 3)] },
+  ];
+
+  test("요청 속 요일·교시를 뽑는다", () => {
+    expect(askedSlots("다음 주 화요일 5교시랑 목요일 3교시 수업 바꿔 주실 수 있을까요? 화 5교시")).toEqual([
+      { day: "화", period: 5 },
+      { day: "목", period: 3 },
+    ]);
+    expect(askedSlots("오늘 할 일")).toEqual([]);
+  });
+
+  test("연강과 빈 시간, 남의 수업을 한 줄씩", () => {
+    const result = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?" });
+    expect(result.summary).toContain("화 5교시: 내 수업 「창의융합 프로젝트」. 5·6교시가 이어진 수업이라");
+    expect(result.summary).toContain("목 3교시: 내 수업 없음(빈 시간). 이 시간의 「1학년 국어」는 선생님01 수업입니다.");
+  });
+
+  test("교시가 없는 요청엔 붙이지 않는다", () => {
+    expect(myCoursesResult(courses, { userMessage: "내 수업 알려 줘" }).summary).not.toContain("요청에 나온 교시");
   });
 });
