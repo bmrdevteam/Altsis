@@ -62,14 +62,36 @@ const dedupe = (items) => {
 export const evaluationGapLines = (courses = []) =>
   (courses || [])
     .map((course) => {
-      const gaps = (course?.items || [])
-        .filter((item) => item?.by !== "학생" && Number(item?.left) > 0)
-        .map((item) => `${item.label} ${item.left}명`);
-      if (!gaps.length) return "";
-      const size = Number.isFinite(course?.enrolled) ? `(${course.enrolled}명)` : "";
-      return `${course.classTitle}${size}: ${gaps.join(", ")} 비어 있음`;
+      const enrolled = Number(course?.enrolled);
+      const teacherItems = (course?.items || []).filter((item) => item?.by !== "학생" && Number(item?.left) > 0);
+      // 빠진 학생이 몇 명뿐인 항목이 '놓친 일'이고, 전원이 빈 항목은 아직 시작 전이다. 놓친 일을 앞에 둔다.
+      const missed = teacherItems.filter((item) => !(enrolled > 0 && Number(item.left) >= enrolled));
+      const fresh = teacherItems.filter((item) => enrolled > 0 && Number(item.left) >= enrolled);
+      if (!teacherItems.length) return null;
+      const parts = [
+        ...missed.map((item) => `${item.label} ${item.left}명`),
+        ...fresh.map((item) => `${item.label} ${item.left}명`),
+      ];
+      const size = Number.isFinite(enrolled) ? `(${enrolled}명)` : "";
+      const tail = fresh.length && missed.length ? ` 비어 있음(${fresh.map((item) => item.label).join(", ")}은 아직 아무도 안 씀)` : " 비어 있음";
+      return { line: `${course.classTitle}${size}: ${parts.join(", ")}${tail}`, missed: missed.length };
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .sort((a, b) => (b.missed > 0) - (a.missed > 0))
+    .map(({ line }) => line);
+
+/** 수업 전원이 빈 평가 항목(아직 시작 전): "2학년 과학 세부 능력 및 특기 사항" 꼴의 집합. */
+export const notStartedLabels = (courses = []) => {
+  const out = new Set();
+  for (const course of courses || []) {
+    const enrolled = Number(course?.enrolled);
+    if (!(enrolled > 0)) continue;
+    for (const item of course?.items || []) {
+      if (item?.by !== "학생" && Number(item?.left) >= enrolled) out.add(`${course.classTitle} ${item.label}`);
+    }
+  }
+  return out;
+};
 
 /**
  * 코드가 찾은 이음: 상담 학생의 빈칸, 가까운 제출 마감, 시험과 남은 평가 빈칸, 시험 기간에 잡힌 수업, 상담 준비.
@@ -88,7 +110,7 @@ export const dayLinks = ({ events = [], gapLines = [], dueLines = [], meetingNot
   if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
   const exam = events.find((item) => EXAM_RE.test(item?.title || "") && item?.kind !== "class");
   if (exam && gapLines.length) {
-    const first = gapLines[0].replace(/ 비어 있음$/, "");
+    const first = gapLines[0].replace(/ 비어 있음.*$/, "");
     const more = gapLines.length > 1 ? ` 외 ${gapLines.length - 1}개 수업` : "";
     links.push(`「${exam.title}」(${spanLabel(exam)}) 전에 평가 빈칸이 남아 있음: ${first}${more}`);
   }
@@ -119,14 +141,19 @@ export const examClasses = (events = [], exam) => {
  * 상담 학생의 내 수업 평가 빈칸 한 줄. loadCourseEvaluations({ student }) 결과의 두 모양(여러 수업·한 수업)을 다 읽는다.
  * "홍길동03 학생 평가 빈칸: 2학년 과학 수행평가" / 빈칸이 없으면 "홍길동03 학생 평가는 다 채워져 있음" / 못 찾으면 "".
  */
-export const studentGapNote = (name, found) => {
+export const studentGapNote = (name, found, notStarted = new Set()) => {
   if (!name || !found) return "";
   const gaps = [];
   let seen = false;
+  let skipped = 0;
   const take = (classTitle, student) => {
     if (!student || !String(student.name || "").includes(name)) return;
     seen = true;
-    for (const label of student.missing || []) gaps.push(`${classTitle} ${label}`);
+    for (const label of student.missing || []) {
+      // 반 전원이 아직 안 쓴 항목은 이 학생만의 빈칸이 아니다(상담 전에 챙길 일이 아님).
+      if (notStarted.has(`${classTitle} ${label}`)) skipped += 1;
+      else gaps.push(`${classTitle} ${label}`);
+    }
   };
   if (found.detail) {
     const title = found.courses?.[0]?.classTitle || "";
@@ -135,7 +162,8 @@ export const studentGapNote = (name, found) => {
     for (const course of found.courses || []) for (const student of course.students || []) take(course.classTitle, student);
   }
   if (!seen) return "";
-  return gaps.length ? `${name} 학생 평가 빈칸: ${gaps.slice(0, 4).join(", ")}` : `${name} 학생 평가는 다 채워져 있음`;
+  if (gaps.length) return `${name} 학생 평가 빈칸: ${gaps.slice(0, 4).join(", ")}`;
+  return skipped ? `${name} 학생만 빠진 평가는 없음(반 전체가 아직 안 쓴 항목만 남음)` : `${name} 학생 평가는 다 채워져 있음`;
 };
 
 /** 오늘 수업이 없을 때 다음 수업 있는 날 한 줄("12월 14일(월): …"). 없으면 "". */
@@ -181,7 +209,7 @@ export default defineTool({
   include: notInEvent,
   promptHints: [
     "오늘·내일·이번 주·다음 주를 정리해 달라면 get_my_day 하나로 보세요(일정·할 일을 따로 부르지 않음). 한 주는 그 주 월요일을 date로, days 7.",
-    "get_my_day 답 순서: 일정(schedule 날짜 그대로) → 내가 할 일(mine 차례 그대로) → 다가오는 일(ahead) → firstStep을 먼저 하라고 권하는 한 줄. waiting은 한 줄로만 말하고 내 할 일로 세지 마세요.",
+    "get_my_day 답 순서: 일정(schedule 날짜·제목 그대로) → 챙길 것(checklist 줄 그대로) → 다가오는 일(ahead) → firstStep을 먼저 하라고 권하는 한 줄. waiting은 내 할 일로 세지 마세요.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
@@ -234,6 +262,7 @@ export default defineTool({
       // 평가 입력이 필요한 수업이 할 일에 있을 때만 평가 현황을 읽는다.
       const needsEval = courseItems.some((item) => item?.kind === "evaluation" && item?.evalStatus === "평가 입력 필요");
       let gapLines = [];
+      let notStarted = new Set();
       if (needsEval && seasonId) {
         const found = await loadEvals({
           academyId: ctx.academyId,
@@ -242,6 +271,7 @@ export default defineTool({
           userId: ctx.user._id,
         });
         gapLines = evaluationGapLines(found?.courses || []);
+        notStarted = notStartedLabels(found?.courses || []);
       }
       const dueLines = dueSoon(schoolTodos?.items || [], from, until);
       const aheadLines = ahead.slice(0, AHEAD_LIMIT).map((item) => `${spanLabel(item)} ${item.title}${item.kind === "school" ? "(학교)" : ""}`);
@@ -257,9 +287,15 @@ export default defineTool({
           userId: ctx.user._id,
           student: meetingStudent,
         }).catch(() => null);
-        meetingNote = studentGapNote(meetingStudent, found);
+        meetingNote = studentGapNote(meetingStudent, found, notStarted);
       }
       const links = dayLinks({ events: [...inRange, ...ahead], gapLines, dueLines, meetingNote });
+
+      // 답의 '챙길 것'은 코드가 고른 줄을 그대로 쓴다. 모델에게 mine·links·평가 빈칸을 섞어 쓰라고 하면
+      // 저가 모델은 할 일 목록(수업 이름만 있는 줄)을 옮기고 이음을 버렸다(2026-12-12 하루 평가 2번).
+      const checklist = [...links];
+      if (!checklist.length) checklist.push(...lines.slice(0, 4));
+      if (waiting) checklist.push(waiting);
 
       const period = days === 1 ? `${from === today ? "오늘 " : ""}${dayLabel(from)}` : `${dayLabel(from)}~${dayLabel(to)}`;
       const classes = inRange.filter((item) => item.kind === "class").length;
@@ -275,14 +311,15 @@ export default defineTool({
           ? [`다가오는 일: ${aheadLines.find((line) => EXAM_RE.test(line))}`]
           : [];
       return {
-        summary: `${head}. 답은 일정(schedule) → 내가 할 일(mine) → 다가오는 일(ahead) 순서로 짧게, 날짜와 차례는 그대로 옮기세요.${
-          links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디). links의 나머지는 챙길 것에 한 줄씩 녹이세요." : ""
+        summary: `${head}. 답은 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 하나씩 그대로 쓰세요.${
+          links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
         }${
           nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""
         }`,
         display: head,
         schedule,
         ...(nextSchoolDay ? { nextSchoolDay } : {}),
+        ...(checklist.length ? { checklist } : {}),
         mine,
         ...(waiting ? { waiting } : {}),
         ...(gapLines.length ? { evaluationGaps: gapLines } : {}),
