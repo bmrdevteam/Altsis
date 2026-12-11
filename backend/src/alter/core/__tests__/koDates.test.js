@@ -184,6 +184,9 @@ describe("상대 날짜 말 미리 계산과 붙여 쓴 날짜 맞추기", () =>
       "다음 주 월요일인 12월 14일(월)까지 받아 주세요."
     );
     expect(fixRelativeDateMismatch("다음 주 월요일 12월 14일(월)까지", SAT).fixed).toBe(0);
+    expect(fixRelativeDateMismatch("다음 주 월요일(12월 14일)인 12월 14일(월)까지 받아 주시길 권해요.", SAT).text).toBe(
+      "다음 주 월요일인 12월 14일(월)까지 받아 주시길 권해요."
+    );
     expect(fixRelativeDateMismatch("다음 주 월요일까지, 12월 21일에는", SAT).fixed).toBe(0);
   });
 });

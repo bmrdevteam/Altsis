@@ -14,6 +14,12 @@ import { conn } from "../../../_database/mongodb/index.js";
 const KST_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const SOON_DAYS = 7;
+/** UTC 자정 ms → "2026-12-14". */
+const stampOf = (t) => new Date(t).toISOString().slice(0, 10);
+const eventStartDay = (e) => (seoulStamp(e?.start, e?.isAllDay === true) || "").slice(0, 10);
+const eventEndDay = (e) => (seoulStamp(e?.end, e?.isAllDay === true) || "").slice(0, 10) || eventStartDay(e);
+
 const shortDay = (stamp) => {
   const [, m, d] = String(stamp || "").slice(0, 10).split("-").map(Number);
   return m && d ? `${m}월 ${d}일` : "";
@@ -53,14 +59,16 @@ export const firstWeekdayAfter = (event) => {
  * @param {number[]} dates mentionedDates가 낸 날짜
  * @param {(t: number) => object[]} eventsOn 그날 행사 목록
  */
-export const dateEventsLine = (dates = [], eventsByDate = new Map()) => {
+export const dateEventsLine = (dates = [], eventsByDate = new Map(), soonByDate = new Map()) => {
   if (!dates.length) return "";
   const parts = dates.map((t) => {
     const events = eventsByDate.get(t) || [];
     const phrases = [...new Set(events.map(eventPhrase).filter(Boolean))].slice(0, 5);
     const after = events.map(firstWeekdayAfter).filter((x) => x && x > t);
     const next = after.length ? ` (이 기간이 끝난 뒤 첫 평일: ${koDateLabel(Math.max(...after))})` : "";
-    return `${koDateLabel(t)}: ${phrases.length ? phrases.join(", ") + next : "학교 행사 없음"}`;
+    const soon = [...new Set((soonByDate.get(t) || []).map(eventPhrase).filter(Boolean))].slice(0, 3);
+    const ahead = soon.length ? ` (그 뒤 일주일 안: ${soon.join(", ")})` : "";
+    return `${koDateLabel(t)}: ${phrases.length ? phrases.join(", ") + next : "학교 행사 없음"}${ahead}`;
   });
   return `요청에 나온 날짜의 학교 일정(코드로 찾음, 답에 필요하면 그대로 쓰세요): ${parts.join(" / ")}.`;
 };
@@ -75,16 +83,20 @@ export const loadDateEventsNote = async (ctx, message, now = new Date()) => {
   try {
     const load = ctx.listSchoolEvents || listSchoolCalendarEvents;
     const byDate = new Map();
+    const soonByDate = new Map();
     for (const t of dates) {
+      // 그날과 그 뒤 일주일을 한 번에 읽는다. 기한을 정할 때는 바로 뒤의 시험·행사도 근거가 된다
+      // (2026-12-12 하루 평가 7번: 12월 14일 제출을 권하면서 16일 기말고사를 몰랐음).
       const start = new Date(t - KST_MS);
-      const end = new Date(t - KST_MS + DAY_MS - 1);
-      const events = (await load(ctx.academyId, schoolId, start, end)) || [];
-      byDate.set(
-        t,
-        events.filter((e) => !e?.recurrence?.type || e.recurrence.type === "none")
+      const end = new Date(t - KST_MS + SOON_DAYS * DAY_MS + DAY_MS - 1);
+      const events = ((await load(ctx.academyId, schoolId, start, end)) || []).filter(
+        (e) => !e?.recurrence?.type || e.recurrence.type === "none"
       );
+      const day = stampOf(t);
+      byDate.set(t, events.filter((e) => eventStartDay(e) <= day && eventEndDay(e) >= day));
+      soonByDate.set(t, events.filter((e) => eventStartDay(e) > day));
     }
-    return dateEventsLine(dates, byDate);
+    return dateEventsLine(dates, byDate, soonByDate);
   } catch (err) {
     logger.error(`alter date events: ${err.message}`);
     return "";
