@@ -15,6 +15,9 @@ export const NOT_ASKED_IMAGE =
 export const FILING_GUIDE =
   "새 양식을 만들지 않았습니다. 신청서나 기안은 학교에 이미 있는 양식에 내용을 써서 냅니다. 해당 양식(예: 조퇴신청서)을 열면 그 화면에서 응답 초안을 써 드릴 수 있습니다. 새 양식을 만들려면 \"양식을 새로 만들어 줘\"라고 말씀해 주세요.";
 
+export const ACTIVITY_ELSEWHERE =
+  "활동 초안을 만들지 않았습니다. 지금 화면은 활동 편집 화면이 아니라 초안을 반영할 곳이 없습니다. 활동·퀴즈·설문은 create_activity로 문항까지 채워 보드에 비공개로 만드세요.";
+
 const useSkill = defineTool({
   name: "use_skill",
   label: "만들기",
@@ -63,6 +66,10 @@ const useSkill = defineTool({
     // 사진만 올렸거나 그림을 말하지 않았는데 이미지 생성을 부르는 일을 막는다(앞 턴이 그림이었어도).
     if (input.skillId === "generate_image" && !wantsNewImage(ctx.userMessage ?? ctx.message ?? "")) {
       return { summary: NOT_ASKED_IMAGE, readOnly: true };
+    }
+    // 활동 초안은 활동 편집 화면에서만 반영된다. 다른 화면에서는 미리보기만 남으니 보드에 바로 만드는 도구로 보낸다.
+    if (input.skillId === "activity-draft" && ctx.pageContext?.pageType !== "activity") {
+      return { summary: ACTIVITY_ELSEWHERE, readOnly: true };
     }
     let runCtx = ctx;
     let request = input.request || ctx.message;
