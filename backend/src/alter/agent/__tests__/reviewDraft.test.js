@@ -261,3 +261,27 @@ describe("문서 사양을 따르는 검토", () => {
     expect(result.text).toBe(line);
   });
 });
+
+describe("수업 계획안 검토(2026-12-11 하루 평가 9번)", () => {
+  test("AI용 규칙 문장과 교과 내용 채우기를 검토자에게 넘긴다", async () => {
+    let sent = "";
+    const content = [
+      "## 학습 목표",
+      "생물 다양성 보전 방안을 토의한다.",
+      "## 유의점",
+      "- 관찰 결과에 없는 내용을 사실처럼 단정하지 않고 말하게 한다.",
+      "도입 5분, 전개 30분, 정리 10분으로 진행한다.",
+    ].join("\n");
+    await reviewDraft({
+      draft: { kind: "document", title: "생물 다양성 수업 계획안", content },
+      request: "2학년 과학 생물 다양성 수업 계획안 만들어 줘",
+      generate: async (turn) => {
+        sent = turn.messages[0].content;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(sent).toContain("<knowledge/>");
+    expect(sent).toContain("<leak>\n관찰 결과에 없는 내용을 사실처럼 단정하지 않고 말하게 한다.\n</leak>");
+    expect(sent).toMatch(/핵심 개념과 실제 예시/);
+  });
+});

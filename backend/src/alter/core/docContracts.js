@@ -11,7 +11,8 @@
  * when이 있으면 요청이 그 일을 말할 때만 본다(조기 하교 안내에 '신청 방법'은 필요 없다).
  * @typedef {{ label: string, en?: string, test: RegExp, fact?: boolean, when?: RegExp }} ContractPart
  * record가 있으면 기록으로 남는 문서다. 날짜를 해까지 한 꼴로 적는다(core/koDates.recordDates).
- * @typedef {{ id: string, name: string, match: RegExp, parts: ContractPart[], signed?: boolean, reusable?: boolean, record?: boolean }} DocContract
+ * knowledge가 있으면 교과 지식이 들어가야 하는 문서다(개념·예시·발문을 일반론으로 두지 않는다).
+ * @typedef {{ id: string, name: string, match: RegExp, parts: ContractPart[], signed?: boolean, reusable?: boolean, record?: boolean, knowledge?: boolean }} DocContract
  */
 
 const DATE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}\/\d{1,2}|추후\s*안내|미정/;
@@ -79,7 +80,12 @@ export const DOC_CONTRACTS = [
     name: "수업 계획안",
     match: /수업\s*(계획|지도안|설계)|교수\s*학습|lesson\s*plan/i,
     reusable: true,
+    // 교과 내용이 있어야 하는 문서. 2026-12-11 하루 평가 9번: 생물 다양성 수업 계획안에 개념·실제 예시가 하나도 없어
+    // 어느 과목에도 붙일 수 있는 토의 틀이 됐다. 구조만 보던 계약에 내용 항목을 둔다.
+    knowledge: true,
     parts: [
+      { label: "핵심 개념과 실제 예시", test: /핵심\s*(개념|내용)|주요\s*개념|학습\s*내용|key\s+concepts?/i },
+      { label: "발문과 예상 답", test: /발문|예상\s*(답|반응)|guiding\s+questions?|expected\s+answers?/i },
       { label: "학습 목표", test: /목표|objective/i },
       { label: "준비물·자료", test: /준비|자료|material/i },
       // 세 단계 이름이 모두 있어야 한다. 하나만 보던 탓에 '전개' 없이 활동 이름만 늘어선 계획안이 통과했다(2026-12-11 실측).
@@ -284,4 +290,41 @@ export const docSpec = ({ contract, title = "", request = "", content = "", scho
     missing: [...new Set(missing)],
     ask: [...new Set(absent.filter((part) => part.fact).map(label))],
   };
+};
+
+/**
+ * 문서에 섞여 들어간 AI용 지시. 2026-12-11 하루 평가 9번: 수업 계획안 유의점에 "관찰 결과에 없는 내용을 사실처럼
+ * 단정하지 않고", "특정 생물·장소의 상태를 추측하지 않도록" 같은 모델 규칙이 수업 내용인 것처럼 들어갔다.
+ * 낱말로 찾아 검토자에게 지우라고 넘긴다. 학생에게 근거를 들어 말하게 하는 지도 문장은 걸리지 않게 좁게 본다.
+ */
+const LEAK_RE =
+  /사실처럼\s*단정|단정하지\s*않[고도게]|추측하지\s*않[고도게]|지어내지\s*않|도구\s*결과|자료에\s*없는\s*(내용|사실)|확인되지\s*않은\s*(내용|사실)을?\s*(쓰|적|넣)지/;
+
+export const instructionLeaks = (content) =>
+  String(content || "")
+    .split(/\n+/)
+    .flatMap((line) => line.split(/(?<=[.!?。]|다\.)\s+/))
+    .map((part) => part.replace(/^[\s>*\-\d.|]+/, "").trim())
+    .filter((part) => part && LEAK_RE.test(part))
+    .slice(0, 5);
+
+const WRITE_ASK = /(써|쓰|작성|만들|짜\s*줘|짜\s*주|준비해|draft|write|make|create|plan)/i;
+
+/**
+ * 쓰기 전에 계약을 알린다. 빠진 항목을 검토가 나중에 채우는 것보다 처음부터 갖춰 쓰는 편이 저가 모델에게 낫다.
+ * 교과 내용 문서면 내용을 구체적으로 쓰라고, 학교 사실만 도구에 근거하라고 범위를 나눈다.
+ */
+export const docNote = (message) => {
+  const text = String(message || "");
+  if (!WRITE_ASK.test(text) || isBriefRequest(text)) return "";
+  const contract = contractFor({ request: text });
+  if (!contract) return "";
+  const parts = contract.parts.filter((part) => !part.fact && (!part.when || part.when.test(text))).map((part) => part.label);
+  const lines = [`이번 요청은 ${contract.name}입니다. 사용자가 형식을 정하지 않았으면 다음을 갖춰 씁니다: ${parts.join(", ")}.`];
+  if (contract.knowledge) {
+    lines.push(
+      "교과 내용은 일반 틀로 두지 말고 실제 개념·예시·자료·발문과 예상 답을 구체적으로 쓰세요(교과 지식은 써도 됩니다. 학교의 날짜·사람·숫자 기록만 도구 결과에 근거합니다). AI에게 주는 규칙을 문서 내용으로 옮기지 마세요."
+    );
+  }
+  return lines.join(" ");
 };

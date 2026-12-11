@@ -23,9 +23,18 @@ export const factTokens = (line) => {
   return tokens;
 };
 
+/**
+ * 답의 날짜를 사실 줄의 꼴(12월 16일)로 맞춘다. 답은 "12/16~18"로 자주 줄여 쓰는데,
+ * 숫자와 단위를 같이 보는 비교가 이를 빠뜨린 것으로 보고 사실 줄을 되풀이해 붙였다.
+ */
+export const normalizeDates = (text) =>
+  String(text || "")
+    .replace(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/g, "$1월 $2일")
+    .replace(/(\d{1,2}일)(\([^)]{1,3}\))?\s*[~∼-]\s*(\d{1,2})(?![\d월일:])/g, "$1$2~$3일");
+
 /** 답이 이 숫자(와 단위)를 말했는가. 숫자 앞뒤가 다른 숫자로 이어지면 같은 숫자가 아니다. */
 const mentions = (answer, { number, unit }) => {
-  const text = plainNumber(answer);
+  const text = plainNumber(normalizeDates(answer));
   const re = new RegExp(`(?<![\\d.])${number.replace(".", "\\.")}(?![\\d])\\s*${unit ? `(?:${unit})` : ""}`);
   return re.test(text);
 };
