@@ -238,6 +238,7 @@ describe("assembleSchoolTodos", () => {
       progress: "2",
       assessmentMode: true,
       submittedAt: "2026-07-10T00:00:00.000Z",
+      oldestSubmittedAt: "2026-07-01T00:00:00.000Z",
     });
   });
 

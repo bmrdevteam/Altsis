@@ -1,0 +1,185 @@
+/**
+ * 수업 평가 초안(evaluation-draft)을 평가 화면 밖에서도 만들 수 있게, 화면이 넘기던 문맥을 서버가 만든다.
+ *
+ * 예전에는 평가 탭을 연 채로만 초안을 만들 수 있었다. 평가 CSV·양식·수업 id를 화면이 넘겼기 때문이다.
+ * 2026-12-11 하루 평가에서 "2학년 과학 세특 비어 있는 학생 초안 만들어 줘"가 화면이 없다며 거절되고,
+ * 엉뚱한 길(보드 → 활동 → 채점)을 안내했다. Alter의 일은 그 일이 있어야 할 곳을 스스로 찾는 것이므로,
+ * 요청 문장과 내 수업 목록에서 수업과 항목을 고르고 평가 화면과 같은 기준으로 문맥을 채운다.
+ * 결과는 초안이고, 반영은 그 수업의 평가 화면에서 교사가 확인·저장한다.
+ */
+
+import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
+import { buildEvaluationCsv } from "../../../utils/evaluationCsv.js";
+import {
+  isStudentViewField,
+  isTeacherEditableField,
+  resolveFormEvaluation,
+} from "../../../utils/evaluationForm.js";
+
+const COURSE_SCAN = 200;
+const STUDENT_SCAN = 500;
+// 평가는 암호화 필드다. 암호문(_ct)과 인증값(_ac)을 같이 골라 읽어야 풀린다.
+const ENROLLMENT_FIELDS = "studentId studentName studentGrade +evaluation _ct _ac";
+
+const squash = (value) => String(value || "").replace(/\s+/g, "").toLowerCase();
+const tokensOf = (title) =>
+  String(title || "")
+    .split(/[^0-9A-Za-z가-힣]+/)
+    .map((part) => part.trim().toLowerCase())
+    .filter(Boolean);
+
+/**
+ * 요청 문장에서 수업을 고른다. 수업 이름의 낱말이 모두 문장에 있으면 후보이고,
+ * 더 긴 이름(더 구체적인 수업)을 고른다. 같은 길이로 둘 이상이면 모호하다.
+ * explicit(모델이 넘긴 수업 이름)이 있으면 그것으로만 고른다.
+ * @returns {{ course?: object, ambiguous?: object[], none?: boolean }}
+ */
+export const matchCourse = (courses = [], text = "", explicit = "") => {
+  const list = courses.filter((row) => row?.classTitle);
+  if (!list.length) return { none: true };
+  const named = squash(explicit);
+  if (named) {
+    const exact = list.filter((row) => squash(row.classTitle) === named);
+    if (exact.length === 1) return { course: exact[0] };
+    const hits = (exact.length ? exact : list).filter((row) => {
+      const title = squash(row.classTitle);
+      return title.includes(named) || tokensOf(row.classTitle).every((token) => named.includes(token));
+    });
+    if (hits.length === 1) return { course: hits[0] };
+    return hits.length ? { ambiguous: hits } : { none: true };
+  }
+  const said = squash(text);
+  let best = [];
+  let bestScore = 0;
+  for (const row of list) {
+    const tokens = tokensOf(row.classTitle);
+    if (!tokens.length || !tokens.every((token) => said.includes(token))) continue;
+    const score = tokens.join("").length;
+    if (score > bestScore) {
+      best = [row];
+      bestScore = score;
+    } else if (score === bestScore) best.push(row);
+  }
+  if (best.length === 1) return { course: best[0] };
+  if (best.length > 1) return { ambiguous: best };
+  if (list.length === 1) return { course: list[0] };
+  // 이름의 일부만 말했으면("과학" → "과학 A"·"과학 B") 그 낱말이 든 수업이 하나일 때만 고르고, 여럿이면 묻는다.
+  const partial = list.filter((row) => tokensOf(row.classTitle).some((token) => token.length >= 2 && said.includes(token)));
+  if (partial.length === 1) return { course: partial[0] };
+  return partial.length ? { ambiguous: partial } : { none: true };
+};
+
+// 항목을 고를 때 낱말로 치지 않는 말. "평가 초안"의 "평가"가 "평가의견"만 고르게 하면 안 된다.
+const GENERIC = new Set(["평가", "초안", "학생", "수업", "항목", "작성", "내용", "전체", "모두", "빈칸"]);
+const CONNECTORS = new Set(["및", "과", "와", "의", "등"]);
+
+/** "세부 능력 및 특기 사항" → ["세", "능", "특", "사"] */
+const initials = (label) =>
+  String(label || "")
+    .split(/\s+/)
+    .filter((word) => word && !CONNECTORS.has(word))
+    .map((word) => word[0]);
+
+/** 줄임말(세특, 행특)이 항목 낱말 첫 글자를 앞에서부터 차례로 따른 것인지. */
+const isAbbreviation = (token, label) => {
+  const heads = initials(label);
+  if (heads.length < 2 || token.length < 2 || token[0] !== heads[0]) return false;
+  let at = 0;
+  for (const ch of token) {
+    at = heads.indexOf(ch, at);
+    if (at < 0) return false;
+    at += 1;
+  }
+  return true;
+};
+
+/**
+ * 요청 문장이 가리키는 작성 항목. 항목 이름이 그대로 있거나, 줄임말(세특 → 세부 능력 및 특기 사항),
+ * 항목 이름의 앞부분(멘토 → 멘토평가)이면 고른다. 아무것도 없으면 []이고 실행기가 교사 입력 항목 전체를 쓴다.
+ */
+export const pickTargetLabels = (labels = [], text = "") => {
+  const said = squash(text);
+  const words = String(text || "")
+    .split(/[^가-힣A-Za-z0-9]+/)
+    .map((word) => word.replace(/(을|를|이|가|은|는|에|의|도|만|란|이란)$/, ""))
+    .filter((word) => word.length >= 2 && !GENERIC.has(word));
+  return labels.filter((label) => {
+    const whole = squash(label);
+    if (whole.length >= 2 && said.includes(whole)) return true;
+    return words.some((word) => isAbbreviation(word, label) || (word.length >= 2 && whole.startsWith(word.toLowerCase())));
+  });
+};
+
+/** 덮어쓰기를 분명히 말했을 때만 이미 쓴 칸도 다시 쓴다. */
+export const wantsRewrite = (text = "") => /(다시\s*써|새로\s*써|덮어|고쳐\s*써|전부\s*다시|모두\s*다시)/.test(String(text));
+
+/**
+ * 화면이 넘기던 평가 문맥을 서버에서 만든다.
+ * @returns {Promise<{ pageContext?: object, summary?: string }>}
+ */
+export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId, userId, text = "", course = "" }) => {
+  const courses = await Syllabus(academyId)
+    .find({ season: seasonId, school: schoolId, "teachers._id": userId })
+    .select("classTitle")
+    .sort({ classTitle: 1, _id: 1 })
+    .limit(COURSE_SCAN)
+    .lean();
+  const picked = matchCourse(courses, text, course);
+  if (picked.none) {
+    return {
+      summary: courses.length
+        ? `어느 수업의 평가인지 찾지 못했습니다. 내 수업: ${courses
+            .slice(0, 8)
+            .map((row) => row.classTitle)
+            .join(", ")}. 어느 수업인지 물어보세요.`
+        : "이번 학기에 내가 멘토인 수업이 없어 평가 초안을 만들 수 없습니다.",
+    };
+  }
+  if (picked.ambiguous) {
+    return {
+      summary: `이름이 맞는 수업이 여럿입니다: ${picked.ambiguous
+        .slice(0, 8)
+        .map((row) => row.classTitle)
+        .join(", ")}. 어느 수업인지 물어보세요.`,
+    };
+  }
+  const syllabus = picked.course;
+  const [season, registration] = await Promise.all([
+    Season(academyId).findById(seasonId).select("formEvaluation").lean(),
+    Registration(academyId).findOne({ season: seasonId, user: userId }).select("formEvaluation").lean(),
+  ]);
+  const form = resolveFormEvaluation(registration?.formEvaluation, season?.formEvaluation) || [];
+  const teacherLabels = form.filter((item) => isTeacherEditableField(item)).map((item) => item.label);
+  const downloadLabels = form
+    .filter((item) => isTeacherEditableField(item) || isStudentViewField(item))
+    .map((item) => item.label);
+  if (!teacherLabels.length) {
+    return { summary: `「${syllabus.classTitle}」 평가 양식에 교사가 쓰는 항목이 없어 초안을 만들 수 없습니다.` };
+  }
+  const docs = await Enrollment(academyId)
+    .find({ syllabus: syllabus._id })
+    .select(ENROLLMENT_FIELDS)
+    .sort({ studentName: 1, _id: 1 })
+    .limit(STUDENT_SCAN);
+  if (!docs.length) return { summary: `「${syllabus.classTitle}」에 수강생이 없어 평가 초안을 만들 수 없습니다.` };
+  const rows = docs.map((doc) => ({
+    studentId: String(doc.studentId ?? "").trim(),
+    studentName: doc.studentName,
+    studentGrade: doc.studentGrade,
+    evaluation: doc.evaluation && typeof doc.evaluation === "object" ? doc.evaluation : {},
+  }));
+  const targetLabels = pickTargetLabels(teacherLabels, text);
+  return {
+    pageContext: {
+      pageType: "evaluation",
+      syllabusId: String(syllabus._id),
+      classTitle: syllabus.classTitle,
+      formEvaluation: form,
+      csv: buildEvaluationCsv(rows, downloadLabels),
+      targetLabels,
+      contextLabels: downloadLabels.filter((label) => !targetLabels.includes(label)),
+      fillEmptyOnly: !wantsRewrite(text),
+      fromServer: true,
+    },
+  };
+};

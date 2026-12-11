@@ -6,8 +6,11 @@ import { defineTool } from "../defineTool.js";
 import {
   BOARD_ORDER_NOTE,
   boardTodoFacts,
+  isWaitingOnOthers,
+  waitingLine,
   normalizeTodoScope,
   orderSchoolTodos,
+  orderedTodoList,
   partitionCourseTodos,
   projectCourseTodo,
   projectSchoolTodo,
@@ -36,6 +39,7 @@ export const todoSummary = (boardItems = [], courseItems = []) => {
   let gradeForms = 0;
   let gradeSubmissions = 0;
   for (const item of boardItems) {
+    if (isWaitingOnOthers(item)) continue;
     if (item?.kind === "grade") {
       gradeForms += 1;
       gradeSubmissions += Number(item?.pending) || 0;
@@ -43,11 +47,17 @@ export const todoSummary = (boardItems = [], courseItems = []) => {
     }
     bump(item?.label || "보드");
   }
-  for (const item of courseItems) bump(`수업 ${item?.label || "할 일"}`);
+  for (const item of courseItems) {
+    if (isWaitingOnOthers(item)) continue;
+    bump(`수업 ${item?.label || "할 일"}`);
+  }
   const parts = gradeForms
     ? [`채점 양식 ${gradeForms}개${gradeSubmissions ? `(제출 ${gradeSubmissions}건)` : ""}`]
     : [];
-  return [...parts, ...[...counts].map(([label, n]) => `${label} ${n}건`)].join(" · ");
+  const mine = [...parts, ...[...counts].map(([label, n]) => `${label} ${n}건`)];
+  // 다른 사람을 기다리는 것은 내 할 일 건수와 섞지 않는다(2026-12-11 하루 평가).
+  const waiting = waitingLine(boardItems, courseItems);
+  return [mine.length ? mine.join(" · ") : "내가 할 일 없음", waiting].filter(Boolean).join(". ");
 };
 
 const input = z.object({
@@ -96,10 +106,13 @@ export default defineTool({
         scope === "course" ? [...courseItems, ...boardItems] : [...boardItems, ...courseItems];
       const items = listed.slice(0, limit);
       const emptyCourses = courseSplit.count ? { count: courseSplit.count } : undefined;
+      const todoNow = ctx.now ? new Date(ctx.now) : new Date();
+      const ordered = orderedTodoList(orderedBoard, courseItems, todoNow);
       return {
         summary: `${todoSummary(boardItems, courseItems)}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
         display: todoSummary(boardItems, courseItems),
-        ...(boardTodoFacts(orderedBoard).length ? { answerFacts: boardTodoFacts(orderedBoard) } : {}),
+        ...(boardTodoFacts(orderedBoard, todoNow).length ? { answerFacts: boardTodoFacts(orderedBoard, todoNow) } : {}),
+        ...(ordered ? { ordered } : {}),
         scope,
         boardCount: boardItems.length,
         courseCount: courseItems.length,

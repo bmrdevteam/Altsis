@@ -111,10 +111,12 @@ export const assembleSchoolTodos = ({
         const pending = pendingGradeByForm.get(formIdStr) || [];
         if (pending.length > 0) {
           let newest = null;
+          let oldest = null;
           for (const row of pending) {
             const t = row._submittedAt || row.createdAt;
             if (!t) continue;
             if (!newest || new Date(t) > new Date(newest)) newest = t;
+            if (!oldest || new Date(t) < new Date(oldest)) oldest = t;
           }
           todos.push({
             kind: "grade",
@@ -125,6 +127,8 @@ export const assembleSchoolTodos = ({
             pendingCount: pending.length,
             progress: String(pending.length),
             submittedAt: newest,
+            // 가장 오래 기다린 제출. 급한 차례는 이것으로 정한다(submittedAt은 목록 화면의 최신 표시용).
+            oldestSubmittedAt: oldest,
             assessmentMode: true,
           });
         }
