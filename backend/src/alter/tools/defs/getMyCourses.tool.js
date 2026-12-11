@@ -13,7 +13,8 @@ import { teachesCourse } from "../lib/courseRole.js";
 import { particle } from "../../core/particle.js";
 import { blockDay, blockPeriod } from "../lib/timeBlock.js";
 import { loadDayEventsByWeekday, loadWeekDays } from "../lib/dateEvents.js";
-import { loadRemainingClassesLine } from "../lib/remainingClasses.js";
+import { asksRemaining, loadRemainingClassesLine } from "../lib/remainingClasses.js";
+import { asksCoursePlan, coursePlanText, loadSeasonForCourses, syllabusFields } from "../lib/coursePlan.js";
 
 export { teachesCourse };
 
@@ -100,7 +101,7 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
       school: schoolId,
       $or: [{ user: userId }, { "teachers._id": userId }],
     })
-    .select("classTitle classroom time user teachers")
+    .select("classTitle classroom time user teachers info")
     .limit(limit)
     .lean();
   const ids = (rows || []).map((row) => row._id);
@@ -128,6 +129,8 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
         room: clip(row.classroom, 40),
         time,
         enrolled: counts.get(String(row._id)) || 0,
+        // 수업계획서 원본. 도구 결과로 나가기 전에 plan 글로 바꾸거나 지운다.
+        info: row.info && typeof row.info === "object" ? row.info : undefined,
       });
     })
   );
@@ -285,6 +288,14 @@ export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = ne
   // 답장 초안이 받는 사람에게 "상대 선생님 일정도 확인해 보겠다"고 말했다(2026-12-12 8번). 그 선생님께 묻게 한다.
   if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")} 답장 초안에서는 이 칸이 되는지 받는 선생님께 직접 물으세요.`);
   if (remaining) summaryParts.push(remaining);
+  const planned = items.filter((c) => c.plan).length;
+  if (planned) {
+    summaryParts.push(
+      `plan ${planned}개는 선생님이 쓴 수업계획서입니다. 계획·진도를 짤 때는 이 단원·성취기준·평가 계획을 이어 가고, 계획서에 없는 단원은 지어내지 말고 제안이라고 밝히세요.`
+    );
+  } else if (items.length && asksCoursePlan(userMessage)) {
+    summaryParts.push("수업계획서가 비어 있어 단원·진도를 모릅니다. 계획을 짤 때는 이 점을 한 줄로 밝히고 진도를 알려 달라고 하세요.");
+  }
   const out = compact({
     summary: summaryParts.join(" "),
     display: openedOnly.length
@@ -335,14 +346,23 @@ export default defineTool({
         : new Map();
       // 요청한 날에 행사가 있을 때만 그 주의 다른 날을 더 읽는다.
       const weekDays = dayEvents.size ? await loadWeekDays(ctx, userMessage, ctx.now ? new Date(ctx.now) : new Date()) : [];
+      // 계획·진도·남은 수업을 물을 때만 학기(기간·수업계획서 양식)를 읽는다.
+      const wantsPlan = asksCoursePlan(userMessage);
+      const season = wantsPlan || asksRemaining(userMessage) ? await loadSeasonForCourses(ctx).catch(() => null) : null;
+      const fields = wantsPlan ? syllabusFields(season) : [];
+      const withPlans = (courses || []).map(({ info, ...course }) => {
+        const plan = wantsPlan && course.teaches !== false ? coursePlanText(info, fields) : "";
+        return plan ? { ...course, plan } : course;
+      });
       // 남은 수업 횟수를 물으면 학기 끝·학교 일정으로 코드가 센다(모델은 날짜 범위를 세지 못함).
       const remaining = await loadRemainingClassesLine(
         ctx,
-        (courses || []).filter((c) => c?.teaches !== false),
+        withPlans.filter((c) => c?.teaches !== false),
         userMessage,
-        ctx.now ? new Date(ctx.now) : new Date()
+        ctx.now ? new Date(ctx.now) : new Date(),
+        season
       );
-      return myCoursesResult(courses, { userMessage, dayEvents, weekDays, remaining });
+      return myCoursesResult(withPlans, { userMessage, dayEvents, weekDays, remaining });
     } catch (err) {
       logger.error(`alter get_my_courses: ${err.message}`);
       return { summary: "수업을 불러오지 못했습니다.", error: "수업을 불러오지 못했습니다.", courses: [] };
