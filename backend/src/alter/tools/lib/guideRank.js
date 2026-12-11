@@ -1,4 +1,4 @@
-import { searchStems, weightOf } from "../../core/searchTerms.js";
+import { searchStems, topicTerms, weightOf } from "../../core/searchTerms.js";
 export const GUIDE_HITS = 2;
 // 단계 안내(1~5단계)가 잘리지 않게 800자. 2026-12-11 측정에서 500자 발췌가 "4단계: Alter로 초안"에 닿지 못했다.
 export const GUIDE_CHARS = 800;
@@ -177,21 +177,27 @@ const mostlyTocAfterStrip = (raw) => {
  * @param {Map<string, number>} [weights] 낱말 무게(searchTerms.termWeights). 있으면 그 꼴로 센다. 없으면 모두 1.
  */
 export const rankGuideHit = (hit, query, order, weights) => {
-  const tokens = weights && weights.size ? [...weights.keys()] : queryTokens(query);
+  const tokens = weights ? [...weights.keys()] : queryTokens(query);
   const excerpt = focusGuideBody(hit?.content, tokens, weights);
   const raw = String(hit?.content || "");
+  const topics = weights ? topicTerms(weights) : tokens;
   let headingHits = 0;
+  let topicInHeading = false;
   for (const line of raw.split("\n")) {
     const match = line.trim().match(/^#{1,6}\s+(.+)$/);
     if (!match || /^목차$/.test(match[1].trim())) continue;
     headingHits = Math.max(headingHits, tokenHits(match[1], tokens, weights));
+    if (tokenHits(match[1], topics) > 0) topicInHeading = true;
   }
+  // 주제 낱말이 문서 제목이나 소제목에 있어야 그 기능을 다룬 안내다. 본문 예시에만 있으면
+  // ("출석 확인 알려 줘"처럼 말하면…) 지나가는 언급이라 위치·메뉴의 근거가 못 된다.
+  const topical = topicInHeading || tokenHits(guideTitleForModel(hit?.title), topics) > 0;
   let score = excerpt ? tokenWeight(excerpt, tokens, weights) * 2 : -1;
   score += headingHits * 3;
   if (mostlyTocAfterStrip(raw)) score -= 8;
   const place = Number.isFinite(order) ? Math.max(0, order) : GUIDE_CANDIDATES;
   score += (GUIDE_CANDIDATES - Math.min(place, GUIDE_CANDIDATES)) * 0.25;
-  return { hit, order, excerpt, score };
+  return { hit, order, excerpt, score, topical };
 };
 
 export const guideTitleForModel = (title) =>

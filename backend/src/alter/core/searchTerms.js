@@ -21,9 +21,48 @@ const QUERY_STOPWORDS = new Set([
   "무슨",
   "어떤",
 ]);
+// 무엇을 할지가 아니라 어떻게·어디서를 묻는 말. 드물어서 무게가 커 보여도 주제가 아니다
+// ("보드 문서 올리기"의 주제는 "올리기"가 아니라 보드·문서).
+const GENERIC_TERMS = new Set([
+  "방법",
+  "위치",
+  "확인",
+  "작성",
+  "사용",
+  "사용법",
+  "기능",
+  "메뉴",
+  "화면",
+  "페이지",
+  "설명",
+  "안내",
+  "내용",
+  "관련",
+  "하는",
+  "하기",
+  "보기",
+  "받기",
+  "쓰기",
+  "열기",
+  "찾기",
+  "넣기",
+  "올리기",
+  "만들기",
+  "보내기",
+  "바꾸기",
+  "지우기",
+  "고치기",
+  "고르기",
+  "옮기기",
+  "읽기",
+]);
+
 // Longest first so "에서" wins over "에" and "으로" over "로".
 const TRAILING_ENDINGS = [
   "하나요",
+  "하려면",
+  "하는",
+  "하기",
   "에서",
   "으로",
   "은",
@@ -91,7 +130,7 @@ export const searchStems = (query) => [...new Set(searchWords(query).map((word) 
  * 무게는 1 + ln(전체 묶음 수 / 그 꼴이 나온 묶음 수): 어디에나 나오는 낱말("초안")보다 드문 낱말이 크다.
  * @param {string} query
  * @param {string[]} texts 무게를 잴 자료 묶음(절 단위 등)
- * @returns {Map<string, number>} 센 꼴 → 무게
+ * @returns {Map<string, number>} 센 꼴 → 무게. 자료에 없는 낱말은 들어가지 않는다.
  */
 export const termWeights = (query, texts) => {
   const docs = (texts || []).map((text) => String(text || "").toLowerCase());
@@ -102,9 +141,27 @@ export const termWeights = (query, texts) => {
     const fullCount = df(full);
     const form = fullCount > 0 || full === short ? full : short;
     const count = form === full ? fullCount : df(short);
-    if (!weights.has(form)) weights.set(form, 1 + Math.log(total / Math.max(1, count)));
+    // 자료 어디에도 없는 낱말은 셀 것이 없으니 뺀다(무게가 가장 커 보이는 착시를 막는다).
+    if (count > 0 && !weights.has(form)) {
+      weights.set(form, GENERIC_TERMS.has(form) ? 1 : 1 + Math.log(total / count));
+    }
   }
   return weights;
+};
+
+/**
+ * 주제 낱말: 방법·위치 같은 말을 빼고, 무게가 가장 큰 낱말의 3/4 이상인 낱말. "내 성적 보기"에서 "보기"처럼 흔한 말이
+ * 제목에 있다고 그 기능을 다룬 안내로 치지 않게 한다.
+ * @param {Map<string, number>} weights
+ * @returns {string[]}
+ */
+export const topicTerms = (weights) => {
+  const all = [...(weights || new Map())];
+  const specific = all.filter(([term]) => !GENERIC_TERMS.has(term));
+  const entries = specific.length ? specific : all;
+  if (!entries.length) return [];
+  const top = Math.max(...entries.map(([, weight]) => weight));
+  return entries.filter(([, weight]) => weight >= top * 0.75).map(([term]) => term);
 };
 
 /** 무게가 없으면 1. */
