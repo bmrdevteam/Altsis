@@ -140,6 +140,9 @@ const schoolStem = (school) => {
   return stem.length >= 2 ? stem : squash(school);
 };
 
+// 학교 이름을 몰라 모델이 서명 자리에 둔 말: "The School", "School Office", "○○학교".
+const SENDER_PLACEHOLDER = /^(?:the\s+)?(?:school|school\s+office|school\s+administration|administration|principal)\.?$|^[○◯OＯ*]{2,}\s*(?:초등|중|고등)?학교$/i;
+
 /**
  * 받는 사람에게 나가는 글(가정통신문·안내문·문자)에 보낸 학교를 코드가 남긴다.
  * 짧은 요청은 항목 검토를 건너뛰어 발신이 통째로 빠졌다(2026-12-11 5차 측정: 3줄 문자·영어 공지).
@@ -152,6 +155,12 @@ export const withSender = ({ text, title = "", request = "", schoolName = "", in
   const body = String(text || "");
   const school = String(schoolName || "").trim();
   if (!body.trim() || !school || squash(body).includes(schoolStem(school))) return body;
+  // 서명 자리의 대신 말은 학교 이름으로 바꾼다(2026-12-11 6차 측정: 영어 공지 서명이 "The School").
+  const lines = body.trimEnd().split("\n");
+  if (SENDER_PLACEHOLDER.test(lines[lines.length - 1].trim())) {
+    lines[lines.length - 1] = school;
+    return lines.join("\n");
+  }
   if (!contractFor({ title, request })?.signed) return body;
   if (inline) return body.startsWith("[") ? body : `[${school}] ${body.trimStart()}`;
   return `${body.trimEnd()}\n\n${school}`;

@@ -40,3 +40,29 @@ describe("사용자에게 나가는 글 손질", () => {
     expect(polishDraft(fixedDate, { now: NOW, labels }).content).toBe("12월 15일(화) 제출");
   });
 });
+
+test("한 번 쓰는 문서는 다음 해 날짜에 해를 적고, 여러 번 쓰는 자료는 그대로 둔다", () => {
+  const minutes = { kind: "document", title: "교무회의 회의록", content: "졸업식 1/30 10시 강당" };
+  expect(polishDraft(minutes, { now: NOW }).content).toBe("졸업식 2027. 1. 30.(토) 10시 강당");
+  const plan = { kind: "document", title: "수업 계획안", content: "1월 30일(토) 실험" };
+  expect(polishDraft(plan, { now: NOW }).content).toBe("1월 30일(토) 실험");
+});
+
+describe("사용자가 자기를 가리킨 말은 답에서도 사용자로(2026-12-11 6차 측정: '제가 담임이거나 가르치는 학생')", () => {
+  const { userAsSubject } = require("../outputCheck.js");
+  const message = "내가 담임이거나 가르치는 학생 몇 명이야? 학년별로";
+
+  test("사용자 말을 이은 1인칭만 사용자로 바꾸고, Alter가 한 일은 그대로 둔다", () => {
+    expect(userAsSubject("**제가** 담임이거나 가르치는 학생은 총 49명입니다. 제가 학년별로 정리했어요.", { message })).toBe(
+      "**선생님이** 담임이거나 가르치는 학생은 총 49명입니다. 제가 학년별로 정리했어요."
+    );
+    expect(userAsSubject("제 수업은 3개입니다.", { message: "내 수업 뭐 있어?" })).toBe("선생님의 수업은 3개입니다.");
+    expect(userAsSubject("제가 듣는 수업은 국어입니다.", { message: "내가 듣는 수업 알려줘", student: true })).toBe(
+      "본인이 듣는 수업은 국어입니다."
+    );
+  });
+
+  test("사용자가 자기를 말하지 않았으면 손대지 않는다", () => {
+    expect(userAsSubject("제가 담임 명단을 확인했어요.", { message: "2학년 담임 누구야?" })).toBe("제가 담임 명단을 확인했어요.");
+  });
+});

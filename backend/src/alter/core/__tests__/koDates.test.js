@@ -5,6 +5,7 @@ import {
   fixWrongWeekdays,
   groundWeekdays,
   koWeekday,
+  yearOnOtherYearDates,
 } from "../koDates.js";
 
 // 2026-12-11(금) 08:30 한국 시간.
@@ -132,3 +133,22 @@ describe("괄호 없이 쓴 요일(2026-12-11 4차 측정: '12/7(월) 월~', '12
   });
 });
 
+
+describe("올해가 아닌 날짜에 해 붙이기(2026-12-11 6차 측정: 회의록 1/30 연도가 실행마다 빠졌다 붙었다 함)", () => {
+  test("다음 해 날짜에만 해를 붙이고 올해 날짜·이미 해가 있는 날짜는 그대로", () => {
+    expect(yearOnOtherYearDates("일시 12/9(수), 졸업식 1/30(토) 10시, 앨범 1/10(일)까지", NOW)).toEqual({
+      text: "일시 12/9(수), 졸업식 2027. 1. 30.(토) 10시, 앨범 2027. 1. 10.(일)까지",
+      added: 2,
+    });
+    expect(yearOnOtherYearDates("1월 30일(토) 졸업식, 12월 16일(수) 회의", NOW).text).toBe(
+      "2027년 1월 30일(토) 졸업식, 12월 16일(수) 회의"
+    );
+    expect(yearOnOtherYearDates("2027년 1월 30일(토)", NOW).added).toBe(0);
+    expect(yearOnOtherYearDates("2027. 1. 30.(토)", NOW).added).toBe(0);
+  });
+
+  test("붙인 날짜도 요일을 다시 맞출 수 있다", () => {
+    const { text } = yearOnOtherYearDates("1/30(토)", NOW);
+    expect(fixWrongWeekdays(text, NOW)).toEqual({ text, fixed: 0 });
+  });
+});
