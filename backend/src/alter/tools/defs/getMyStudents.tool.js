@@ -13,6 +13,41 @@ import { gateTeacher } from "../lib/readGate.js";
 
 const empty = (summary) => ({ summary, count: 0, total: 0, students: [] });
 
+/**
+ * 학년별 인원 표와 꼭 전할 사실. 담임·부담임 반 학생이 있으면 수업에서만 만나는 학생과 열을 나눈다.
+ * 9차 측정: 학년별 합계만 답하고 담임반과 수업 학생을 나누지 않았으며, 기준 학기를 말하지 않았다.
+ * @param {{ grade: string, homeroom: number, coursesOnly: number }[]} counts
+ * @param {string} term 기준 학기 이름("2026학년도 4쿼터"). 없으면 ""
+ */
+export const studentCountView = (counts = [], term = "") => {
+  if (!counts.length) return {};
+  const homeroom = counts.reduce((sum, row) => sum + row.homeroom, 0);
+  const coursesOnly = counts.reduce((sum, row) => sum + row.coursesOnly, 0);
+  const total = homeroom + coursesOnly;
+  const gradeName = (grade) => grade || "학년 미기재";
+  const split = homeroom > 0 && coursesOnly > 0;
+  const lines = split
+    ? [
+        "| 학년 | 담임·부담임 반 | 수업에서만 | 합계 |",
+        "| --- | ---: | ---: | ---: |",
+        ...counts.map((row) => `| ${gradeName(row.grade)} | ${row.homeroom}명 | ${row.coursesOnly}명 | ${row.homeroom + row.coursesOnly}명 |`),
+        `| **합계** | ${homeroom}명 | ${coursesOnly}명 | **${total}명** |`,
+      ]
+    : [
+        "| 학년 | 학생 수 |",
+        "| --- | ---: |",
+        ...counts.map((row) => `| ${gradeName(row.grade)} | ${row.homeroom + row.coursesOnly}명 |`),
+        `| **합계** | **${total}명** |`,
+      ];
+  const facts = [
+    split ? `맡은 학생: 모두 ${total}명, 담임·부담임 반 ${homeroom}명, 수업에서만 ${coursesOnly}명` : `맡은 학생: 모두 ${total}명`,
+    ...(term ? [`기준: ${term}`] : []),
+  ];
+  return { table: counts.length > 1 || split ? lines.join("\n") : undefined, answerFacts: facts };
+};
+
+const termOf = (season) => [season?.year, season?.term].map((v) => String(v || "").trim()).filter(Boolean).join(" ");
+
 export default defineTool({
   name: "get_my_students",
   label: "내 학생",
@@ -58,8 +93,14 @@ export default defineTool({
       }
       if (!students.length) return { ...empty("맡은 학생 없음"), courses: found?.courses || [] };
       const cut = total > students.length || found?.partial === true;
+      // 셈이 잘린 명단(partial)이면 표와 사실을 내지 않는다. 덜 센 숫자를 확정된 것처럼 붙이면 안 된다.
+      const view = found?.partial ? {} : studentCountView(found?.counts || [], termOf(ctx.season));
       return {
-        summary: cut ? `학생 ${total}명${found?.partial ? " 이상" : ""} 중 ${students.length}명` : `학생 ${total}명`,
+        summary: `${cut ? `학생 ${total}명${found?.partial ? " 이상" : ""} 중 ${students.length}명` : `학생 ${total}명`}${
+          view.table ? ". 학년별로 보일 때는 table을 그대로 옮기세요." : ""
+        }`,
+        ...(view.table ? { table: view.table } : {}),
+        ...(view.answerFacts ? { answerFacts: view.answerFacts } : {}),
         count: students.length,
         total,
         ...(cut ? { truncated: true } : {}),
