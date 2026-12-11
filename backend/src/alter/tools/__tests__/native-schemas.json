@@ -864,5 +864,229 @@
       "questions"
     ],
     "additionalProperties": false
+  },
+  "edit_activity": {
+    "type": "object",
+    "properties": {
+      "activity": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "활동 이름. 같은 이름이 여럿이면 「보드/활동」"
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "change": {
+        "description": "바꿀 문항과 바꿀 값만",
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 200
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              ],
+              "description": "문항 번호(1부터) 또는 문항 글"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "textarea",
+                "number",
+                "date",
+                "time",
+                "radio",
+                "select",
+                "multiSelect",
+                "checkbox",
+                "rating",
+                "scale",
+                "file",
+                "link",
+                "content"
+              ],
+              "description": "radio 하나 고름, multiSelect 여럿 고름, content 안내 글"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "options": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "answer": {
+              "description": "퀴즈 정답(보기 글자 그대로)",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "points": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "question"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "remove": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          ],
+          "description": "문항 번호(1부터) 또는 문항 글"
+        }
+      },
+      "add": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "textarea",
+                "number",
+                "date",
+                "time",
+                "radio",
+                "select",
+                "multiSelect",
+                "checkbox",
+                "rating",
+                "scale",
+                "file",
+                "link",
+                "content"
+              ],
+              "description": "radio 하나 고름, multiSelect 여럿 고름, content 안내 글"
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "options": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "answer": {
+              "description": "퀴즈 정답(보기 글자 그대로)",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "points": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "label",
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "addAfter": {
+        "description": "이 번호 문항 뒤에 더함(0은 맨 앞, 비우면 맨 뒤)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 200
+      }
+    },
+    "required": [
+      "activity"
+    ],
+    "additionalProperties": false
   }
 }

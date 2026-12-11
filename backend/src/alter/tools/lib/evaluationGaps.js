@@ -3,6 +3,8 @@
  * 입력은 loadCourseEvaluations 결과. No DB.
  */
 
+import { particle } from "../../core/particle.js";
+
 /**
  * 평가 입력이 남은 내 수업을 한 줄씩: "2학년 과학(16명): 세특 16명, 수행평가 3명 비어 있음".
  * 학생 이름은 넣지 않는다(이름은 get_course_evaluations로 수업을 하나 골라 본다).
@@ -21,7 +23,8 @@ export const evaluationGapLines = (courses = []) =>
         ...fresh.map((item) => `${item.label} ${item.left}명`),
       ];
       const size = Number.isFinite(enrolled) ? `(${enrolled}명)` : "";
-      const tail = fresh.length && missed.length ? ` 비어 있음(${fresh.map((item) => item.label).join(", ")}은 아직 아무도 안 씀)` : " 비어 있음";
+      const freshNames = fresh.map((item) => item.label).join(", ");
+      const tail = fresh.length && missed.length ? ` 비어 있음(${freshNames}${particle(freshNames, "은/는")} 아직 아무도 안 씀)` : " 비어 있음";
       return { line: `${course.classTitle}${size}: ${parts.join(", ")}${tail}`, missed: missed.length };
     })
     .filter(Boolean)

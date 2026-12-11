@@ -43,7 +43,7 @@ export const BOARD_FORM_JOBS = [
   { id: "post.surveyStats", area: "post", job: "설문 결과 보기·내보내기", route: "GET /survey-responses/stats" },
   // 양식·활동 만들기
   { id: "form.create", area: "form", job: "활동(양식) 새로 만들기: 문항·종류·필수·선택지", route: "POST /alt-forms", via: { tool: "create_activity" } },
-  { id: "form.editFields", area: "form", job: "문항 더하기·고치기·순서·조건 표시", route: "PUT /alt-forms/:id" },
+  { id: "form.editFields", area: "form", job: "문항 더하기·고치기·순서·조건 표시", route: "PUT /alt-forms/:id", via: { tool: "edit_activity" } },
   { id: "form.duplicate", area: "form", job: "활동 복제", route: "POST /alt-forms/:id/duplicate" },
   { id: "form.importExport", area: "form", job: "양식 가져오기·내보내기", route: "POST /alt-forms/import, GET /:id/export" },
   { id: "form.quiz", area: "form", job: "퀴즈 모드·정답·배점", route: "PUT /alt-forms/:id (quizSettings, correctAnswer, points)" },

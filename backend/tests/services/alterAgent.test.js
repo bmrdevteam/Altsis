@@ -745,7 +745,8 @@ describe("course todo eval labels", () => {
   });
 
   test("native prompt and tool schema are smaller than before the trim", () => {
-    const tools = createAgentTools();
+    // 보통 턴의 크기. 보드 쓰기 도구(활동 만들기·고치기)는 보드·활동 턴에만 실으므로 빼고 잰다(아래 보드 턴 시험).
+    const tools = createAgentTools({ boardWork: false });
     const native = buildAgentSystemPrompt({ tools, protocol: "native" });
     const schema = JSON.stringify(
       tools.map((tool) => ({
@@ -787,15 +788,27 @@ describe("course todo eval labels", () => {
     // 빼고, 코드가 이미 보장하는 것(결재·제출 결과에 연락처·본문·답안·아이디 없음, 검색 실패 문구)을
     // 말로 다시 막던 줄, 학사 검색과 각 도구가 겹쳐 말하던 "검색으로 찾지 마세요"를 빼 약 5730으로 되돌렸다(2026-12-12). 새 줄은 코드로 못 지키는 판단만.
     // Keep a little room so a large accidental addition still fails.
-    // create_activity(채팅만으로 보드에 활동·퀴즈·설문 만들기, 2026-12-12) 안내 한 줄이 약 90을 더했다.
-    expect(native.length).toBeLessThan(5860);
+    // 보드 쓰기 도구는 보드·활동 턴에만 실어(skills/intent.js isBoardWork) 보통 턴은 약 5730에 머문다(2026-12-12).
+    expect(native.length).toBeLessThan(5760);
     // get_my_day 도구(하루·한 주 정리)가 스키마를 약 9440으로, 합을 약 15180으로 올렸다(2026-12-11).
     // 개인 일정의 timeWord(점심시간·방과 후·N교시를 학교 시간표 시각으로 코드가 채움)가 약 9520으로 올렸다(2026-12-12).
     // 프롬프트 줄 대신 인자 하나로 받는다.
-    // create_activity의 문항 스키마가 약 1600을 더했다(2026-12-12). 보드·양식 쓰기 도구가 더 붙으면
-    // 매 턴 다 싣지 말고, 보드·활동 이야기이거나 보드 화면일 때만 싣는 묶음으로 나눌 것.
-    expect(schema.length).toBeLessThan(11200);
-    expect(native.length + schema.length).toBeLessThan(17000);
+    // 보드 쓰기 도구를 보드 턴에만 실어 보통 턴 스키마는 약 9530이다(2026-12-12).
+    expect(schema.length).toBeLessThan(9600);
+    expect(native.length + schema.length).toBeLessThan(15300);
+  });
+
+  test("board turns carry the board write tools within their own budget", () => {
+    const tools = createAgentTools({ boardWork: true });
+    const native = buildAgentSystemPrompt({ tools, protocol: "native" });
+    const schema = JSON.stringify(
+      tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
+    );
+    // create_activity(약 1600)와 edit_activity(약 2500)의 문항 스키마와 안내 두 줄. 약 5910, 13630, 합 19540(2026-12-12).
+    // 보드 도구가 더 붙으면 여기서 잰다. 보통 턴 예산은 위 시험이 지킨다.
+    expect(native.length).toBeLessThan(6000);
+    expect(schema.length).toBeLessThan(14000);
+    expect(native.length + schema.length).toBeLessThan(19800);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

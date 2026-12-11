@@ -9,6 +9,8 @@
 import { logger } from "../../../log/logger.js";
 import { Season } from "../../../models/index.js";
 import { koDateLabel, kstToday } from "../../core/koDates.js";
+import { particle } from "../../core/particle.js";
+
 import { listSchoolCalendarEvents } from "./schoolCalendar.js";
 import { seoulStamp } from "./wallTime.js";
 import { blockDay } from "./timeBlock.js";
@@ -166,7 +168,7 @@ export const remainingClassesLine = (courses = [], { message = "", today, events
   const start = rangeStart(message, once, today);
   const end = rangeEnd(once, start.t, seasonEnd);
   if (!end) return "";
-  if (end.t < start.t) return `남은 수업(코드로 셈): ${end.basis}로 보면 ${shortLabel(start.t)} 뒤로 남은 수업 날이 없습니다.`;
+  if (end.t < start.t) return `남은 수업(코드로 셈): ${end.basis}${particle(end.basis, "으로/로")} 보면 ${shortLabel(start.t)} 뒤로 남은 수업 날이 없습니다.`;
   const parts = list.map((c) => {
     const n = countMeetings(c, start.t, end.t, once);
     const extra = [

@@ -128,3 +128,21 @@ export const dispatchSkillForMessage = (message, chip) => {
   if (chipId && !OPEN_CHIPS.has(chipId) && chipId !== intent) return null;
   return intent;
 };
+
+/**
+ * 보드·활동 일인가. 보드 쓰기 도구(활동 만들기·고치기)는 문항 스키마가 커서 이런 턴에만 싣는다.
+ * 지금 말이나 앞의 사용자 말 몇 개, 또는 지금 화면이 보드·활동이면 그렇다. 넓게 잡는다(놓치면 할 수 있는 일을 못 한다고 답한다).
+ */
+const BOARD_WORK_RE =
+  /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|게시글|글\s*(올|써|작성)|투표|체크리스트|루브릭/;
+const BOARD_PAGES = new Set(["activity", "form-editor", "form-response", "sheet", "board-chat"]);
+
+export const isBoardWork = ({ message, history, pageContext } = {}) => {
+  const page = pageContext && typeof pageContext === "object" ? pageContext : {};
+  if (page.boardId || page.formId || BOARD_PAGES.has(String(page.pageType || ""))) return true;
+  if (BOARD_WORK_RE.test(String(message || ""))) return true;
+  const said = Array.isArray(history)
+    ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
+    : [];
+  return said.some((text) => BOARD_WORK_RE.test(text));
+};
