@@ -100,6 +100,18 @@ describe("제안 → 확인 → 실행", () => {
     expect(audits.map((entry) => entry.decision)).toEqual(["propose", "execute"]);
   });
 
+  it("followUp은 카드에 싣지 않고 모델에게 가는 요약에만 붙인다", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    const tool = defineTool({
+      ...writeSpec(commit),
+      name: "test_write_follow_up",
+      propose: async () => ({ summary: "상담을 옮깁니다.", followUp: "상대에게 알릴지 물으세요." }),
+    });
+    const out = await tool.handler(ctx, { title: "상담" });
+    expect(out.summary).toContain("상대에게 알릴지 물으세요.");
+    expect(JSON.stringify(out.confirmation)).not.toContain("상대에게 알릴지");
+  });
+
   it("다른 계정은 누를 수 없고, 취소하면 저장하지 않는다", async () => {
     const commit = jest.fn(async () => ({ summary: "x" }));
     const tool = defineTool({ ...writeSpec(commit), name: "test_write_cancel" });

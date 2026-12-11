@@ -14,6 +14,7 @@ import { defineTool } from "../defineTool.js";
 import { CHANGED_SINCE_CARD, eventPin, planEventUpdate } from "../lib/personalEventPlan.js";
 import { DATE_RE, MEMO_MAX, memoNote, TIME_RE } from "../lib/wallTime.js";
 import { clashNote } from "../lib/timeClash.js";
+import { notifyFollowUp } from "../lib/sharedAppointment.js";
 
 export const EVENT_ID_RE = /^[a-f0-9]{24}$/;
 export const NOT_EDITABLE = "본인이 직접 만든 개인 일정만 고치거나 지울 수 있습니다. get_my_calendar의 id를 쓰세요.";
@@ -90,7 +91,8 @@ export default defineTool({
       next.after !== next.before
         ? await clashNote(ctx, { start: next.patch.start, end: next.patch.end, isAllDay: next.patch.isAllDay, excludeId: event._id })
         : "";
-    return { summary: `${summary}${clash}`, pin: eventPin(event) };
+    const followUp = next.after !== next.before ? notifyFollowUp(event.title, "move") : "";
+    return { summary: `${summary}${clash}`, pin: eventPin(event), ...(followUp ? { followUp } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {
     const event = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
