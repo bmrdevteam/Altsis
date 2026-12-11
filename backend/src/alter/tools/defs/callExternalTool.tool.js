@@ -15,6 +15,7 @@ import { callExternalTool } from "../../../services/alterExternalMcp.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { particle } from "../../core/particle.js";
 
 const stop = (summary, error = summary) => ({ summary, error });
 
@@ -77,7 +78,7 @@ export default defineTool({
         ctx.academy ? { academy: ctx.academy } : {}
       );
       const source = `외부 서버 ${String(rawArgs.server).toLowerCase()}의 ${rawArgs.tool}`;
-      if (out.isError) return stop(`${source}가 오류를 돌려주었습니다: ${out.text.slice(0, 300)}`, "EXTERNAL_ERROR");
+      if (out.isError) return stop(`${source}${particle(source, "이/가")} 오류를 돌려주었습니다: ${out.text.slice(0, 300)}`, "EXTERNAL_ERROR");
       return {
         // 무엇을 학교 밖으로 보냈는지 감사 기록에 남긴다(인자는 길이만).
         auditQuery: `${String(rawArgs.server).toLowerCase()}/${rawArgs.tool} 인자 ${text.length}자`,

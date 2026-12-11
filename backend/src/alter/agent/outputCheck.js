@@ -222,7 +222,7 @@ const userAsSubjectPart = (answer, { message = "", student = false } = {}) => {
   }
   if (!stems.size) return String(answer || "");
   const who = student ? "본인" : "선생님";
-  const to = { 제가: `${who}이`, 저는: `${who}은`, 저도: `${who}도`, 제: `${who}의` };
+  const to = { 제가: `${who}이`, 저는: `${who}은`, 저도: `${who}도`, 제: `${who}의` }; // 조사 고정: 본인·선생님
   return String(answer || "").replace(ANSWER_SELF, (whole, lead, open, self, close, rest) => {
     const words = rest.trim().split(/\s+/);
     return words.some((word) => stems.has(word.slice(0, 2))) ? `${lead}${open}${to[self]}${close} ${rest}` : whole;

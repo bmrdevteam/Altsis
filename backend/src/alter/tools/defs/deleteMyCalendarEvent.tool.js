@@ -4,6 +4,8 @@
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
+import { particle } from "../../core/particle.js";
+
 import {
   deletePersonalCalendarEvent,
   findEditablePersonalEvent,
@@ -43,7 +45,7 @@ export default defineTool({
     const event = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
     if (!event) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
     const followUp = notifyFollowUp(event.title, "cancel");
-    return { summary: `개인 일정 ${target(event)}을 지웁니다.`, pin: eventPin(event), ...(followUp ? { followUp } : {}) };
+    return { summary: `개인 일정 ${target(event)}${particle(target(event), "을/를")} 지웁니다.`, pin: eventPin(event), ...(followUp ? { followUp } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {
     if (pin) {
@@ -52,6 +54,6 @@ export default defineTool({
     }
     const removed = await deletePersonalCalendarEvent({ academyId: ctx.academyId, user: ctx.user, eventId: data.id });
     if (!removed) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 지울 수 없는 일정입니다.");
-    return { summary: `개인 일정 ${target(removed)}을 지웠습니다.` };
+    return { summary: `개인 일정 ${target(removed)}${particle(target(removed), "을/를")} 지웠습니다.` };
   },
 });

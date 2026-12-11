@@ -43,7 +43,7 @@ export const studentOf = (title = "") => {
 /** 받침이 있으면 "과", 없으면 "와"(숫자·영문 끝은 "과"로 둔다). */
 const withJosa = (word) => {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
-  return code >= 0 && code < 11172 && code % 28 === 0 ? `${word}와` : `${word}과`;
+  return code >= 0 && code < 11172 && code % 28 === 0 ? `${word}와` : `${word}과`; // 조사 고정: 받침을 셈
 };
 
 /** "님"으로 끝나면 "께", 아니면 "에게". */
