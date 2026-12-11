@@ -326,9 +326,14 @@ export const runAlterAgent = async ({
       if (fixed !== result.draft[field]) result.draft = { ...result.draft, [field]: fixed };
     }
   }
-  // 남의 부탁에 어떻게 할지 물었는데 권하는 말 없이 "결정하세요"로 끝났으면 한 번 고쳐 쓴다.
+  // 남의 부탁에 어떻게 할지 물었는데 첫머리에 권하는 말이 없으면 도구로 확인한 사실로 한 번 고쳐 쓴다.
   if (resolvedMode === "chat" && reviewGenerate && result.text && !result.draft && !result.ask && !result.confirmation) {
-    result.text = await ensureRecommendation({ answer: result.text, message: input.message, generate: reviewGenerate });
+    result.text = await ensureRecommendation({
+      answer: result.text,
+      message: input.message,
+      generate: reviewGenerate,
+      evidence: (result.evidence || []).join("\n"),
+    });
   }
   // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
   const labels = toolLabelMap(runnable);
