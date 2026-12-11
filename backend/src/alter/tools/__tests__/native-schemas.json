@@ -1114,5 +1114,67 @@
       "activity"
     ],
     "additionalProperties": false
+  },
+  "manage_board": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "create",
+          "edit",
+          "addMembers",
+          "removeMembers",
+          "addWriters",
+          "removeWriters"
+        ],
+        "description": "create 새 보드, edit 이름·설명·보기, addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"
+      },
+      "board": {
+        "description": "다룰 보드 이름. create는 비움",
+        "type": "string",
+        "maxLength": 80
+      },
+      "name": {
+        "description": "create의 보드 이름 또는 edit의 새 이름",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 500
+      },
+      "view": {
+        "description": "보기 방식: table 표, blog 글 목록",
+        "type": "string",
+        "enum": [
+          "table",
+          "blog"
+        ]
+      },
+      "scope": {
+        "description": "create 범위: school 학교 전체(기본), season 이번 학기만",
+        "type": "string",
+        "enum": [
+          "school",
+          "season"
+        ]
+      },
+      "people": {
+        "description": "넣거나 뺄 사람 이름 또는 아이디",
+        "maxItems": 30,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
   }
 }
