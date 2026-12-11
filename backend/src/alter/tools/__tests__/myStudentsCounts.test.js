@@ -113,7 +113,15 @@ describe("꼭 전할 사실은 요청 범위를 따른다(2026-12-12: 1학년 �
     }
   });
 
-  test("모델이 수업을 좁혀 불렀으면 그 결과의 셈이 곧 요청 범위다", () => {
-    expect(requestedCourse(found, "")).toBeNull();
+  test("모델이 더 넓은 이름(과학)으로 불러도 요청한 수업 수만 사실로 낸다", async () => {
+    const out = await getMyStudents.handler(
+      { ...base, userMessage: "1학년 과학 듣는 학생 명단", listMyStudents: async () => ({ ...found, courseQuery: "과학" }) },
+      { course: "과학" }
+    );
+    expect(out.answerFacts).toEqual(["1학년 과학 수강생: 2명"]);
+  });
+
+  test("결과가 그 수업 하나뿐이면 결과의 셈이 곧 요청 범위다", () => {
+    expect(requestedCourse({ ...found, courses: ["1학년 과학"] }, "1학년 과학 명단")).toBeNull();
   });
 });
