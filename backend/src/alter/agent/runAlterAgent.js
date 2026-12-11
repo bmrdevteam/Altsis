@@ -88,6 +88,16 @@ export const userLabelFor = (user, student = false) => {
   if (!name) return "";
   return `${name} ${student ? "학생" : "선생님"} (문서나 메시지에서 사용자가 '나'·'저'라고 한 사람은 이 이름으로 씁니다)`;
 };
+/**
+ * 문서를 쓰는 턴에서 사용자가 자신을 '나'로 적었으면 그 자리에 쓸 이름을 턴 앞에 둔다.
+ * 시스템 프롬프트의 사용자 줄만으로는 저가 모델이 붙여 넣은 메모의 "참석 나"를 그대로 옮겼다(2026-12-12 실측).
+ */
+const SELF_WORD = /(^|[\s,·/(:])(나|내가|제가|저)(?=$|[\s,·/)])/;
+export const selfInDocNote = (message, user, writingDoc, student = false) => {
+  const name = String(user?.userName || "").trim();
+  if (!writingDoc || !name || !SELF_WORD.test(String(message || ""))) return "";
+  return `사용자가 '나'·'저'로 적은 사람은 ${name} ${student ? "학생" : "선생님"}입니다. 문서의 참석자·담당·작성자 자리에는 '나' 대신 이 이름을 씁니다.`;
+};
 /** 도구 단계 한도. 숫자가 아니면 기본값, 어떤 호출도 스킬 상한(MAX_SKILL_TOOL_STEPS)을 넘지 않는다. */
 const stepLimit = (value) => {
   const n = Number(value);
@@ -260,6 +270,7 @@ export const runAlterAgent = async ({
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
   const turnFacts = { studentData: false };
   const priorDoc = priorDocFromHistory(input.history);
+  const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date());
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
@@ -286,7 +297,8 @@ export const runAlterAgent = async ({
       languageNote(input.message),
       boundaryNote(input.message),
       adviceNote(input.message),
-      docNote(input.message, input.now instanceof Date ? input.now : new Date()),
+      turnDocNote,
+      selfInDocNote(input.message, ctx.user, Boolean(turnDocNote), skillGate?.actor?.student === true),
       editNote(input.message, priorDoc),
       relativeDatesNote(input.message, input.now instanceof Date ? input.now : new Date()),
       dateEventsNote,
