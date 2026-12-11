@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { retrieveAlterGuide, guideTermWeights } from "../../../services/alterGuideRetrieve.js";
+import { retrieveAlterGuide, guideHeadings, guideTermWeights, hintedKeys } from "../../../services/alterGuideRetrieve.js";
+import { topicTerms } from "../../core/searchTerms.js";
 import { buildAlterGuideLinks } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
@@ -46,7 +47,13 @@ export default defineTool({
         auth: ctx.user?.auth,
         isSchoolManager: !!ctx.isSchoolManager,
       });
-      const ranked = (hits || []).map((hit, order) => rankGuideHit(hit, query, order, weights));
+      const headings = (ctx.deps?.guideHeadings || guideHeadings)({
+        auth: ctx.user?.auth,
+        isSchoolManager: !!ctx.isSchoolManager,
+      });
+      // 주제 낱말만으로 기능 이름 표를 본다. 묻는 말 전체로 보면 "Alter 알림"이 채팅 안내를 가리킨다.
+      const featureKeys = hintedKeys(topicTerms(weights, headings).join(" "));
+      const ranked = (hits || []).map((hit, order) => rankGuideHit(hit, query, order, weights, headings, featureKeys));
       // 그 기능을 다룬 안내(제목·소제목에 검색어)를 지나가는 언급보다 앞에 둔다.
       ranked.sort((a, b) => Number(b.topical) - Number(a.topical) || b.score - a.score || a.order - b.order);
       const useful = ranked.filter((row) => row.score > 0 && row.excerpt);

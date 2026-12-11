@@ -87,6 +87,10 @@ export const fixWrongWeekdays = (text, now = new Date()) => {
 
 // 요일 없는 날짜. 바로 뒤에 요일(괄호 포함)이 오면 건너뛴다.
 const SHORT_NEAR_DAYS = 45;
+// 날짜 글로 보이는 M/D는 반년 안쪽까지 본다(해가 바뀌는 학기 일정).
+const SHORT_DATED_NEAR_DAYS = 183;
+const DATED_TEXT = /(?<![\d./])\d{1,2}\/\d{1,2}\s*\(\s*[일월화수목금토]\s*\)/;
+const DATE_NEXT = /^\s*(?:까지|부터|에(?=$|[\s,.])|~|–|\d{1,2}:\d{2}|\d{1,2}\s*시)/;
 const NO_DAY = [
   {
     re: /(?<![\d.])((?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일)(?!\s*\(?\s*[일월화수목금토](?:요일|\)))/g,
@@ -105,20 +109,41 @@ const SHORT_NO_DAY = {
   near: SHORT_NEAR_DAYS,
   // "1/2 남음", "3/4"처럼 분자가 작고 분모가 10 이하면 분수로 본다(날짜 1/5도 함께 빠지지만 틀리게 붙이는 것보다 낫다).
   skip: (m) => Number(m[2]) < Number(m[3]) && Number(m[3]) <= 10,
+  // 날짜 글이면 그렇지 않다. 같은 글에 요일 붙은 M/D가 이미 있거나("12/9(수)") 바로 뒤에 날짜 토씨·시각이 오면
+  // ("1/10까지", "1/30 10:00") 그 M/D는 날짜다. 이것을 분수·먼 날짜로 보고 두면 한 문서 안에서 어떤 날짜에는
+  // 요일이 있고 어떤 날짜에는 없었다(2026-12-11 4차 측정: 회의록 1/30·1/10만 요일 빠짐).
+  // 분수로 볼지는 바로 뒤 말로만 정한다(요일 붙은 날짜가 있는 글에도 "출석 3/4"는 있을 수 있다).
+  dated: (m, whole) => DATE_NEXT.test(whole.slice(m[m.length - 2] + m[0].length)),
+  datedText: (whole) => DATED_TEXT.test(whole),
+  datedNear: SHORT_DATED_NEAR_DAYS,
 };
+
+// 괄호 없이 쓴 요일도 요일이다: "12/7 월~12/13 일", "12/12, 토", "월요일 12/7". 이런 곳에 (월)을 또 붙이면
+// "12/7(월) 월~"처럼 요일이 두 번 나온다(2026-12-11 4차 측정). 날짜 앞뒤에 요일이 있으면 붙이지 않는다.
+// 뒤: 요일 글자 다음에 한글이 오면 다른 낱말이다("12/15 수업", "12월 9일 월말").
+const DAY_AFTER = /^\s*[,·]?\s*\(?\s*[일월화수목금토](?:요일|\)|(?![가-힣]))/;
+const DAY_BEFORE = /(?:[일월화수목금토]요일|\(\s*[일월화수목금토]\s*\))\s*,?\s*$/;
+
+/** 날짜(start~end) 바로 앞이나 뒤에 요일이 이미 쓰여 있는가. */
+export const weekdayBeside = (whole, start, end) =>
+  DAY_AFTER.test(whole.slice(end)) || DAY_BEFORE.test(whole.slice(Math.max(0, start - 12), start));
 
 /** 요일 없는 날짜에 요일을 붙인다. */
 export const addMissingWeekdays = (text, now = new Date()) => {
   let out = String(text || "");
   let added = 0;
   const today = kstToday(now);
-  for (const { re, parts, near = NEAR_DAYS, skip } of [...NO_DAY, SHORT_NO_DAY]) {
+  for (const { re, parts, near = NEAR_DAYS, skip, dated, datedText, datedNear } of [...NO_DAY, SHORT_NO_DAY]) {
     out = out.replace(re, (...m) => {
       const offset = m[m.length - 2];
-      const before = out.slice(Math.max(0, offset - 4), offset);
-      if (/매(년|월|해)\s*$/.test(before) || skip?.(m)) return m[0];
+      const whole = m[m.length - 1];
+      const before = whole.slice(Math.max(0, offset - 4), offset);
+      const isDated = !!dated?.(m, whole);
+      if (/매(년|월|해)\s*$/.test(before) || (!isDated && skip?.(m))) return m[0];
+      if (weekdayBeside(whole, offset, offset + m[0].length)) return m[0];
       const t = resolveDate(parts(m), today);
-      if (t == null || Math.abs(t - today) > near * DAY_MS) return m[0];
+      const far = isDated || datedText?.(whole) ? datedNear : near;
+      if (t == null || Math.abs(t - today) > far * DAY_MS) return m[0];
       added += 1;
       return `${m[1]}(${koWeekday(t)})`;
     });
