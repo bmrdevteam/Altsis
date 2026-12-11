@@ -1,4 +1,4 @@
-import { chatMarkdown, dropGuideSourceLabel } from "../answerFormat.js";
+import { chatMarkdown, dropGuideSourceLabel, fixCjkEmphasis } from "../answerFormat.js";
 
 describe("대화 답의 모양(2026-12-11 9차: 목록 한 줄이 큰 제목, 글머리표와 번호가 섞임)", () => {
   test("섞인 목록은 차례대로 번호를, 제목으로 찍힌 번호 줄은 목록 줄로", () => {
@@ -22,5 +22,18 @@ describe("안내 출처 꼬리표(7·9차: '안내 근거: 수업 관리, 채팅
     expect(dropGuideSourceLabel(answer, "강의계획서 어떻게 써?")).toBe("완성 후에는 승인 절차가 이어집니다.");
     expect(dropGuideSourceLabel(`가.\n\n안내 근거: 채팅\n\n나.`, "")).toBe("가.\n\n나.");
     expect(dropGuideSourceLabel(answer, "근거가 뭐야?")).toBe(answer);
+  });
+});
+
+describe("한글에 붙은 굵게 표시(2026-12-12 실측: 회의록에 ** 기호가 그대로 보임)", () => {
+  test("문장부호로 끝난 굵게 뒤에 붙은 조사를 굵게 안으로 넣는다", () => {
+    expect(fixCjkEmphasis("성적을 **2026년 12월 16일(수)**까지 입력합니다.")).toBe(
+      "성적을 **2026년 12월 16일(수)까지** 입력합니다."
+    );
+    expect(fixCjkEmphasis("날짜는 12월**(월)**")).toBe("날짜는 **12월(월)**");
+  });
+  test("이미 닫히는 굵게와 코드 블록은 그대로", () => {
+    const text = "- **일시:** 2026년\n**국립생태원**으로 **(괄호)** 끝\n```\n**a)**b\n```";
+    expect(fixCjkEmphasis(text)).toBe(text);
   });
 });
