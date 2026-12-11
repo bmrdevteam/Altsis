@@ -94,7 +94,7 @@ export const redeemConfirmation = (record, { actorId = "", action = "", now = Da
 export const CARD_SUMMARY_LIMIT = 300;
 
 /** Fields the browser may keep. The request body stays on the server. */
-export const publicConfirmation = (record, { title = "", summary = "" } = {}) => {
+export const publicConfirmation = (record, { title = "", summary = "", summaryLimit = CARD_SUMMARY_LIMIT } = {}) => {
   if (!record) return null;
   return {
     id: record.id,
@@ -103,6 +103,6 @@ export const publicConfirmation = (record, { title = "", summary = "" } = {}) =>
     title: title || record.skillId,
     status: record.status,
     expiresAt: record.expiresAt,
-    summary: String(summary || "").slice(0, CARD_SUMMARY_LIMIT),
+    summary: String(summary || "").slice(0, summaryLimit),
   };
 };
