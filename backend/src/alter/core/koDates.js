@@ -410,6 +410,7 @@ const MISMATCH = new RegExp(
 
 /**
  * "다음 주 월요일인 12월 21일(월)"처럼 상대 날짜 말 바로 뒤에 붙여 쓴 날짜가 그 말과 다르면 그 날짜를 고친다.
+ * 같은 날짜를 괄호와 뒤 날짜로 겹쳐 적은 꼴은 괄호를 빼 한 번만 남긴다.
  * 같은 날을 두 말로 적은 자리라 어느 쪽이 맞는지 코드가 안다(읽는 날 기준의 상대 말). 다른 날을 따로 적은 문장
  * ("다음 주 월요일까지, 12월 21일에는")은 붙여 쓴 꼴이 아니라 건드리지 않는다.
  * @returns {{ text: string, fixed: number }}
@@ -424,7 +425,9 @@ export const fixRelativeDateMismatch = (text, now = new Date()) => {
     if (!word || WEEKDAY_INDEX[weekday] == null) return match;
     const t = monday + (word[1] * 7 + WEEKDAY_INDEX[weekday]) * DAY_MS;
     const want = new Date(t);
-    if (want.getUTCMonth() + 1 === Number(month) && want.getUTCDate() === Number(day)) return match;
+    const same = want.getUTCMonth() + 1 === Number(month) && want.getUTCDate() === Number(day);
+    // 같은 날을 괄호와 뒤 날짜로 두 번 적었으면("월요일(12월 14일)인 12월 14일(월)") 괄호만 뺀다.
+    if (same && !paren) return match;
     fixed += 1;
     // 괄호로 붙은 날짜는 뒤에 고친 날짜가 오므로 뺀다.
     return `${phrase}${joint}${koDay(t)}${dayParen ? `(${koWeekday(t)})` : ""}`;
