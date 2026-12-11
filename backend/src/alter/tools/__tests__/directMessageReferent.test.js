@@ -2,7 +2,15 @@
  * 앞 답을 가리키는 전송("그 학생들한테 보내 줘")과 여러 명 받는 사람 나누기.
  * 2026-12-11 하루 평가: 빈칸 학생 3명을 답한 뒤 "그 학생들한테 메시지 보내 줘"가 네 번 모두 거절됨.
  */
-import sendDirectMessage, { askedToSend, splitRecipients, thinComposedMessage, THIN_MESSAGE } from "../defs/sendDirectMessage.tool.js";
+import sendDirectMessage, {
+  askedToSend,
+  AUTHOR_NOTE_MESSAGE,
+  authorNoteInMessage,
+  missingDeadline,
+  splitRecipients,
+  thinComposedMessage,
+  THIN_MESSAGE,
+} from "../defs/sendDirectMessage.tool.js";
 import { stepText } from "../../core/stepText.js";
 
 const prior = "2학년 과학 수행평가가 비어 있는 학생은 홍길동03, 홍길동06, 홍길동08입니다.";
@@ -78,5 +86,34 @@ describe("지어 쓴 한 줄 글은 한 번 돌려보낸다(2026-12-11 하루 �
     expect(first).toMatchObject({ error: "THIN_MESSAGE", redo: true });
     expect(first.summary).toBe(THIN_MESSAGE);
     expect(ctx.turnFacts.dmBodyRetried).toBe(true);
+  });
+});
+
+describe("받는 사람이 읽을 글에 든 속말과 빠진 기한", () => {
+  const ask = "그 학생들한테 생태계 관찰 보고서 내라고 메시지 보내 줘";
+  const leaked =
+    "2학년 과학 수행평가와 관련해 안내드립니다. 생태계 관찰 보고서를 제출해 주세요. 제출 기한은 정보가 없어 안내하지 않습니다.";
+
+  test("자료에 없어서 안 적었다는 말은 속말로 본다", () => {
+    expect(authorNoteInMessage(ask, leaked)).toBe(true);
+    expect(authorNoteInMessage(ask, "2학년 과학 생태계 관찰 보고서를 제출해 주세요. 기한은 추후 안내하겠습니다.")).toBe(false);
+  });
+
+  test("사용자가 그대로 적은 글은 건드리지 않는다", () => {
+    expect(authorNoteInMessage('홍길동03에게 "자료에 없는 내용은 다시 확인해" 보내 줘', "자료에 없는 내용은 다시 확인해")).toBe(false);
+  });
+
+  test("속말이 든 글은 한 턴에 한 번 돌려보낸다", async () => {
+    const ctx = { userMessage: ask, priorAnswer: "비어 있는 학생은 홍길동03입니다.", turnFacts: {} };
+    const out = await sendDirectMessage.propose(ctx, { to: "홍길동03", message: leaked });
+    expect(out).toMatchObject({ error: "AUTHOR_NOTE", redo: true, summary: AUTHOR_NOTE_MESSAGE });
+    expect(ctx.turnFacts.dmNoteRetried).toBe(true);
+  });
+
+  test("하라는 글에 언제까지가 없으면 빠진 기한으로 본다", () => {
+    expect(missingDeadline("2학년 과학 수행평가 안내입니다. 생태계 관찰 보고서를 제출해 주세요.")).toBe(true);
+    expect(missingDeadline("생태계 관찰 보고서를 12월 14일(월)까지 제출해 주세요.")).toBe(false);
+    expect(missingDeadline("다음 주 월요일까지 보고서 내 주세요.")).toBe(false);
+    expect(missingDeadline("오늘 수업 수고 많았어요.")).toBe(false);
   });
 });
