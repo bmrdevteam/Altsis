@@ -66,3 +66,18 @@ test("조용한 동안 연결 유지 줄을 보내고, 대화 id를 먼저 알�
   expect(res.ended).toBe(true);
   jest.useRealTimers();
 });
+
+test("응답 객체에 이벤트 연결(on)이 없어도 턴은 끝까지 돈다", async () => {
+  mockRun.mockImplementation(async () => ({ skill: "agent", text: "됐습니다.", links: [] }));
+  const res = stream();
+  delete res.on;
+  await runAlter(
+    {
+      user: { _id: "u1", academyId: "a1", auth: "teacher" },
+      body: { season: "64b0000000000000000000a1", skill: "agent", message: "안내문 써 줘", context: {} },
+    },
+    res
+  );
+  expect(res.writes.some((w) => w.startsWith("event: done"))).toBe(true);
+  expect(res.ended).toBe(true);
+});
