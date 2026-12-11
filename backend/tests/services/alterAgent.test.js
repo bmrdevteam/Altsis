@@ -630,7 +630,7 @@ describe("course todo eval labels", () => {
     });
 
     const result = await todos.execute(serverCtx, { scope: "all" });
-    expect(result.summary).toBe("보드 1건 · 수업 2건");
+    expect(result.summary).toBe("보드 양식 미제출 1건 · 수업 확인 대기 1건 · 수업 평가 1건");
     expect(result.boardCount).toBe(1);
     expect(result.courseCount).toBe(2);
     expect(result.items.map((item) => item.form || item.classTitle)).toEqual([

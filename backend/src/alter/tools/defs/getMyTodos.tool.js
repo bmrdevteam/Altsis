@@ -5,6 +5,7 @@ import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import {
   BOARD_ORDER_NOTE,
+  boardTodoFacts,
   normalizeTodoScope,
   orderSchoolTodos,
   partitionCourseTodos,
@@ -21,12 +22,20 @@ const clampLimit = (value) => {
   return Math.max(1, Math.min(TODO_LIMIT_MAX, Math.floor(n)));
 };
 
-const todoSummary = (boardCount, courseCount) => {
-  if (!boardCount && !courseCount) return "할 일 없음";
-  const parts = [];
-  if (boardCount) parts.push(`보드 ${boardCount}건`);
-  if (courseCount) parts.push(`수업 ${courseCount}건`);
-  return parts.join(" · ");
+/**
+ * 할 일 건수를 종류 이름으로 센다. "보드 2건"은 무엇이 2건인지 모호해 답이 그대로 옮겼다(2026-12-11 7차 측정).
+ * @param {Array<{ label?: string }>} boardItems 투영한 보드 할 일
+ * @param {Array<{ label?: string }>} courseItems 투영한 수업 할 일
+ */
+export const todoSummary = (boardItems = [], courseItems = []) => {
+  if (!boardItems.length && !courseItems.length) return "할 일 없음";
+  const counts = new Map();
+  for (const item of boardItems) counts.set(item?.label || "보드", (counts.get(item?.label || "보드") || 0) + 1);
+  for (const item of courseItems) {
+    const label = `수업 ${item?.label || "할 일"}`;
+    counts.set(label, (counts.get(label) || 0) + 1);
+  }
+  return [...counts].map(([label, n]) => `${label} ${n}건`).join(" · ");
 };
 
 const input = z.object({
@@ -65,7 +74,8 @@ export default defineTool({
         loadSchoolTodos(academyId, school, user, seasonId || null),
         loadCourseTodos(academyId, school, user, seasonId || null),
       ]);
-      const boardItems = orderSchoolTodos(schoolResult?.items || []).map(projectSchoolTodo);
+      const orderedBoard = orderSchoolTodos(schoolResult?.items || []);
+      const boardItems = orderedBoard.map(projectSchoolTodo);
       const courseSplit = partitionCourseTodos(courseResult?.items || []);
       const courseItems = courseSplit.todos.map(projectCourseTodo);
       // 범위는 순서만 정한다. 범위로 목록을 빼면 모델이 뺀 쪽을 '범위 밖'이라 답했다(2026-12-11 실측: 수업 점검에서
@@ -75,7 +85,9 @@ export default defineTool({
       const items = listed.slice(0, limit);
       const emptyCourses = courseSplit.count ? { count: courseSplit.count } : undefined;
       return {
-        summary: `${todoSummary(boardItems.length, courseItems.length)}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
+        summary: `${todoSummary(boardItems, courseItems)}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
+        display: todoSummary(boardItems, courseItems),
+        ...(boardTodoFacts(orderedBoard).length ? { answerFacts: boardTodoFacts(orderedBoard) } : {}),
         scope,
         boardCount: boardItems.length,
         courseCount: courseItems.length,

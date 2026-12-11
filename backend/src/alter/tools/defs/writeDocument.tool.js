@@ -44,7 +44,7 @@ export default defineTool({
   include: chatOnly,
   async handler(ctx = {}, rawArgs = {}) {
     if (ctx.priorDraft && isQuestionWithoutWriting(ctx.userMessage ?? ctx.message ?? "")) {
-      return { summary: QUESTION_ONLY, display: "묻는 말이라 문서를 다시 쓰지 않음", readOnly: true };
+      return { summary: QUESTION_ONLY, display: "앞서 만든 문서를 그대로 둠", readOnly: true };
     }
     const filing = filingFirst(ctx);
     if (filing) return filing;

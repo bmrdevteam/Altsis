@@ -1,7 +1,7 @@
 /**
  * 묶음 표의 빈 묶음 값은 맨 뒤로(2026-12-11 5·6차 측정: "학년 미기재" 행이 실행마다 표 맨 위·맨 아래로 바뀜).
  */
-import { blankGroupsLast } from "../../src/services/alterSearch.js";
+import { blankGroupsLast, searchAnswerFacts } from "../../src/services/alterSearch.js";
 
 test("첫 열이 빈 행만 맨 뒤로 보내고 나머지 차례는 그대로 둔다", () => {
   const result = {
@@ -25,4 +25,26 @@ test("한 열짜리 결과·빈 값이 없는 결과·모두 빈 결과는 그�
   expect(blankGroupsLast(full)).toBe(full);
   const empty = { columns: ["grade", "count"], rows: [{ grade: null, count: 1 }, { grade: null, count: 2 }] };
   expect(blankGroupsLast(empty)).toBe(empty);
+});
+
+describe("검색 답이 꼭 전할 사실(2026-12-11 7차: 합계 159명과 기준 학기가 답에서 빠짐)", () => {
+  const season = { year: "2026학년도", term: "4쿼터" };
+  test("인원 열의 합계와 기준 학기", () => {
+    const aggregates = [{ column: "학생 수", sum: 159, count: 4, skipped: 0 }];
+    expect(searchAnswerFacts({ aggregates, rowCount: 4, season, seasonScope: "current" })).toEqual([
+      "합계 159명",
+      "기준: 2026학년도 4쿼터",
+    ]);
+  });
+  test("점수 합, 한 행, 잘린 결과는 사실로 내지 않는다", () => {
+    expect(searchAnswerFacts({ aggregates: [{ column: "점수", sum: 300, skipped: 0 }], rowCount: 4, season })).toEqual([]);
+    expect(searchAnswerFacts({ aggregates: [{ column: "학생 수", sum: 9, skipped: 0 }], rowCount: 1, season })).toEqual([]);
+    expect(
+      searchAnswerFacts({ aggregates: [{ column: "학생 수", sum: 9, skipped: 0 }], rowCount: 4, truncated: true, season })
+    ).toEqual([]);
+  });
+  test("건수 열은 건으로, 여러 학기 범위면 기준 학기를 붙이지 않는다", () => {
+    const aggregates = [{ column: "count", sum: 12, skipped: 0 }];
+    expect(searchAnswerFacts({ aggregates, rowCount: 3, season, seasonScope: "activated" })).toEqual(["합계 12건"]);
+  });
 });
