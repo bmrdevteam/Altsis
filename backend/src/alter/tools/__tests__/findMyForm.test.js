@@ -53,6 +53,10 @@ describe("낼 양식 고르기(2026-12-11 측정: 현장체험학습 신청서�
       { kind: "page", title: "교외 현장체험학습 신청서", path: "/boards/b1?form=f2&mode=respond#활동" },
     ]);
     expect(JSON.stringify(out)).not.toContain("앱");
+    // 같은 턴에 다시 부르면 같은 결과를 그대로 준다(다시 불러오지 않는다).
+    const again = await findMyForm.handler(ctx, { query: "현장체험학습 신청서" });
+    expect(again.summary).toMatch(/^이번 턴에 이미 찾았습니다/);
+    expect(again.links).toEqual(out.links);
 
     // 마감된 양식은 낼 수 없다고 알리고 바로가기를 주지 않는다.
     const closedCtx = {
@@ -92,5 +96,17 @@ describe("신청서 턴은 양식을 먼저 찾는다", () => {
   test("양식을 찾은 뒤에는 돌려보내지 않는다", () => {
     expect(filingFirst({ userMessage: "조퇴 기안 써 줘", turnFacts: { formLookedUp: true } })).toBeNull();
     expect(filingFirst({ userMessage: "가정통신문 써 줘", turnFacts: {} })).toBeNull();
+  });
+
+  test("'신청'만 겹치는 양식은 맞는 양식이 아니다(3차 측정: 무관한 신청 양식 5개와 바로가기)", async () => {
+    const mk = (id, title, name) => ({ form: { _id: id, title }, board: { name } });
+    const others = [
+      mk("a", "1쿼터 컴퓨터 신청 프로그램", "신청"),
+      mk("b", "2026학년도 별드림관 저녁활동 신청", "별드림관"),
+      mk("c", "1쿼터 강의실 신청 프로그램", "신청"),
+    ];
+    expect(pickFilingForms(others, "현장체험학습 신청서 초안 써 줘").kind).toBe("none");
+    expect(pickFilingForms(others, "신청서 써 줘").kind).toBe("vague");
+    expect(pickFilingForms(others, "강의실 신청하고 싶어").pairs.map((p) => p.form._id)).toEqual(["c"]);
   });
 });
