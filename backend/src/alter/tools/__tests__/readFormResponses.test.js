@@ -92,6 +92,10 @@ describe("read_form_responses", () => {
     const deps = { readableFormPairs: async () => pairs, findSheetRows: async (req, res) => res.status(200).send({ rows: [] }) };
     const onPage = await readFormResponses.handler(ctx({ deps, pageContext: { formId: "f1" } }), {});
     expect(onPage.summary).toContain("아직 제출된 응답이 없습니다");
+    expect(onPage.summary).not.toContain("비공개");
+    const draft = { visible: [{ ...pairs.visible[0], form: { ...form, isDraft: true } }], hiddenClass: [] };
+    const hidden = await readFormResponses.handler(ctx({ deps: { ...deps, readableFormPairs: async () => draft } }), { activity: "광합성" });
+    expect(hidden.summary).toContain("비공개 활동이라 학생에게 아직 보이지 않습니다");
     const none = await readFormResponses.handler(ctx({ deps }), {});
     expect(none.error).toContain("activity에 활동 이름");
   });
