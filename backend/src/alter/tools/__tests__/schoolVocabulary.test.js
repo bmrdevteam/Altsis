@@ -1,0 +1,54 @@
+import { guideQueryForSchool, schoolVocabulary, withoutSchoolWords } from "../lib/schoolVocabulary.js";
+import { searchWords } from "../../core/searchTerms.js";
+import tool from "../defs/searchProductGuide.tool.js";
+
+const season = {
+  formEvaluation: [{ label: "수행평가" }, { label: "세부 능력 및 특기 사항" }],
+  subjects: { label: ["교과", "과목"], data: [["과학", "과학"], ["국어", "국어"]] },
+  classrooms: ["과학실"],
+};
+
+test("학기 설정에서 평가 항목 이름과 교과 이름을 읽는다", () => {
+  expect(schoolVocabulary(season)).toEqual({
+    evaluation: ["수행평가", "세부 능력 및 특기 사항"],
+    data: ["과학", "국어"],
+  });
+  expect(schoolVocabulary(null)).toEqual({ evaluation: [], data: [] });
+});
+
+test("평가 항목 이름은 안내의 말 '평가'로 바꾸고 교과 이름은 학교 자료로 남긴다", () => {
+  const out = guideQueryForSchool("2학년 과학 수행평가 점수 한꺼번에 입력", season);
+  expect(out.query).toBe("2학년 과학 평가 점수 한꺼번에 입력");
+  expect(out.known.has("과학")).toBe(true);
+  expect(guideQueryForSchool("세부능력 및 특기사항 어디서 써", season).query).toBe("평가 어디서 써");
+  expect(guideQueryForSchool("세특 어디서 써", season).query).toBe("평가 어디서 써");
+  // 그 학교 양식에 없는 줄임말은 바꾸지 않는다.
+  expect(guideQueryForSchool("세특 어디서 써", { formEvaluation: [{ label: "수행평가" }] }).query).toBe("세특 어디서 써");
+  expect(guideQueryForSchool("알림 끄기", season).query).toBe("알림 끄기");
+});
+
+test("안내에 없는 학교 자료 낱말은 묻는 기능에서 뺀다", () => {
+  const weights = new Map([["점수", 5]]);
+  Object.defineProperty(weights, "actions", { value: new Set() });
+  Object.defineProperty(weights, "missing", { value: ["과학", "다크"] });
+  const out = withoutSchoolWords(weights, new Set(["과학"]));
+  expect(out.missing).toEqual(["다크"]);
+  expect([...out]).toEqual([["점수", 5]]);
+});
+
+test("한꺼번에·한번에는 일괄 입력 기능을 가리킨다", () => {
+  expect(searchWords("점수 한꺼번에 넣기").map((w) => w.full)).toContain("일괄");
+  expect(searchWords("한번에 일괄로").filter((w) => w.full === "일괄")).toHaveLength(1);
+});
+
+test("학교 이름으로 물어도 평가 일괄 입력 안내를 그 기능 안내로 찾는다", async () => {
+  const out = await tool.handler(
+    { user: { auth: "teacher", _id: "u1" }, season, deps: {} },
+    { query: "2학년 과학 수행평가 점수 한꺼번에 입력" }
+  );
+  expect(out.note).toBeUndefined();
+  expect(out.hits[0].title).toBe("평가");
+  expect(out.hits[0].onlyMentioned).toBeUndefined();
+  expect(out.hits[0].excerpt).toMatch(/CSV 가져오기/);
+  expect(out.hits[0].excerpt).toMatch(/빈 칸만 채우기/);
+});
