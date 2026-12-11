@@ -46,7 +46,8 @@ describe("붙여 넣은 글을 보낸 학생", () => {
         return { detail: true, courses: [{ classTitle: "2학년 과학" }], students: [{ name: "홍길동03", missing: ["수행평가", "세특"] }] };
       },
     };
-    const note = await loadPastedSenderNote(ctx, SEVEN);
+    const { note, step } = await loadPastedSenderNote(ctx, SEVEN);
+    expect(step).toBe("학생 평가 상태 · 홍길동03: 2학년 과학: 수행평가 비어 있음(반 전체가 아직 안 쓴 항목: 세특)");
     expect(calls.sort()).toEqual(["", "홍길동03"]);
     expect(note).toMatch(/2학년 과학: 수행평가 비어 있음\(반 전체가 아직 안 쓴 항목: 세특\)/);
   });

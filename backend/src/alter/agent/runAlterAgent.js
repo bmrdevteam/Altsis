@@ -11,6 +11,7 @@ import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
 import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
+import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
@@ -21,7 +22,7 @@ import {
   seoulNowLabel,
 } from "../../services/alterAgentProtocol.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
-import { calendarLines } from "../core/koDates.js";
+import { calendarLines, relativeDatesNote } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { fixStrayScript } from "./strayScript.js";
 import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
@@ -229,6 +230,13 @@ export const runAlterAgent = async ({
     typeof input.dateEventsNote === "string"
       ? input.dateEventsNote
       : await loadDateEventsNote(ctx, input.message, input.now instanceof Date ? input.now : new Date());
+  // 학생·학부모가 보낸 글을 붙여 넣었으면 그 학생이 듣는 내 수업의 평가 상태를 미리 읽어 둔다(부탁을 판단할 근거).
+  const sender =
+    typeof input.senderNote === "string"
+      ? { note: input.senderNote, step: "" }
+      : await loadPastedSenderNote(ctx, input.message);
+  const senderNote = sender.note;
+  if (sender.step && typeof onEvent === "function") onEvent("step", { message: sender.step });
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
   const turnFacts = { studentData: false };
   const result = await runAgentLoop({
@@ -256,7 +264,9 @@ export const runAlterAgent = async ({
       boundaryNote(input.message),
       adviceNote(input.message),
       docNote(input.message),
+      relativeDatesNote(input.message, input.now instanceof Date ? input.now : new Date()),
       dateEventsNote,
+      senderNote,
       pastedInstructionNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
