@@ -1,5 +1,5 @@
 import { mentionedDates, koDateLabel } from "../../core/koDates.js";
-import { dateEventsLine, eventPhrase, firstWeekdayAfter, loadDateEventsNote, loadDayEventsByWeekday } from "../lib/dateEvents.js";
+import { dateEventsLine, eventPhrase, firstWeekdayAfter, loadDateEventsNote, loadDayEventsByWeekday, loadWeekDays } from "../lib/dateEvents.js";
 
 // 2026-12-11(금) 15:00 KST
 const now = new Date("2026-12-11T06:00:00Z");
@@ -79,6 +79,20 @@ describe("요청에 나온 날짜(2026-12-11 하루 평가 5번: 체험학습 �
     };
     const byDay = await loadDayEventsByWeekday(ctx, "다음 주 화요일 5교시랑 목요일 3교시 바꿔 줄래?", now);
     expect([...byDay.entries()]).toEqual([["목", "12월 17일(목) 2학기 기말고사(12월 16일~12월 18일)"]]);
+  });
+
+  test("요청 첫 날짜가 든 주의 월~금과 그날 행사(오늘 이후만)", async () => {
+    const exam = { title: "2학기 기말고사", isAllDay: true, start: new Date(Date.UTC(2026, 11, 16)), end: new Date(Date.UTC(2026, 11, 18)) };
+    const ctx = { academyId: "a1", school: { _id: "s1" }, listSchoolEvents: async () => [exam] };
+    const week = await loadWeekDays(ctx, "다음 주 화요일 5교시랑 목요일 3교시 바꿔 줄래?", now);
+    expect(week.map((d) => [d.label, d.events])).toEqual([
+      ["12월 14일(월)", ""],
+      ["12월 15일(화)", ""],
+      ["12월 16일(수)", "2학기 기말고사(12월 16일~12월 18일)"],
+      ["12월 17일(목)", "2학기 기말고사(12월 16일~12월 18일)"],
+      ["12월 18일(금)", "2학기 기말고사(12월 16일~12월 18일)"],
+    ]);
+    expect(await loadWeekDays(ctx, "수업 정리해 줘", now)).toEqual([]);
   });
 
   test("날짜가 없거나 학교가 없으면 아무것도 붙이지 않는다", async () => {

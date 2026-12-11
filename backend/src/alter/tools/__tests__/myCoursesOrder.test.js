@@ -88,6 +88,22 @@ describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2
       myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?", dayEvents: exam }).summary
     ).toContain("그날 학교 일정: 12월 17일(목) 2학기 기말고사(12월 16일~12월 18일). 이 칸을 권하기 전에");
   });
+
+  test("요청한 날이 시험 날이면 같은 주 일정 없는 날의 빈 칸을 찾는다", () => {
+    const exam = new Map([["목", "12월 17일(목) 2학기 기말고사(12월 16일~12월 18일)"]]);
+    const weekDays = [
+      { day: "월", label: "12월 14일(월)", events: "" },
+      { day: "화", label: "12월 15일(화)", events: "" },
+      { day: "수", label: "12월 16일(수)", events: "2학기 기말고사(12월 16일~12월 18일)" },
+      { day: "목", label: "12월 17일(목)", events: "2학기 기말고사(12월 16일~12월 18일)" },
+      { day: "금", label: "12월 18일(금)", events: "2학기 기말고사(12월 16일~12월 18일)" },
+    ];
+    const summary = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?", dayEvents: exam, weekDays }).summary;
+    expect(summary).toMatch(/같은 주에서 학교 일정이 없는 날에 내가 비어 있는 이어진 2교시: 12월 14일\(월\) [0-9·, 교시]+\(상대/);
+    expect(summary).not.toMatch(/같은 주에서[^.]*12월 1[5-8]일/);
+    // 행사가 없으면 붙이지 않는다.
+    expect(myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?", weekDays }).summary).not.toContain("같은 주에서");
+  });
 });
 
 describe("Altsis가 실제로 저장하는 label 모양 \"화5\"(2026-12-11 하루 평가 2차-e 8번: 화5를 빈 시간이라 함)", () => {
