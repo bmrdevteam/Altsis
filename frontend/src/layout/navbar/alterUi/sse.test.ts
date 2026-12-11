@@ -132,3 +132,36 @@ describe("done 이벤트 필드 (2026-12-11 측정: 되묻기 카드가 화면�
     expect(events[0].done).toMatchObject({ message: "끝", ask: null, links: [], draft: null });
   });
 });
+
+describe("끊긴 스트림(2026-12-11 5차 측정: 서버는 답을 저장했는데 화면은 network error)", () => {
+  const encode = (text: string) => new TextEncoder().encode(text);
+  const body = (chunks: string[], failAfter = false) => {
+    let index = 0;
+    return {
+      ok: true,
+      body: {
+        getReader: () => ({
+          read: async () => {
+            if (index < chunks.length) return { done: false as const, value: encode(chunks[index++]) };
+            if (failAfter) throw new TypeError("network error");
+            return { done: true as const, value: undefined };
+          },
+        }),
+      } as unknown as ReadableStream<Uint8Array>,
+    };
+  };
+
+  test("읽다 끊기면 먼저 받은 대화 id를 오류에 담는다", async () => {
+    await expect(
+      readAlterSse(body(['event: conversation\ndata: {"conversationId":"c9"}\n\n', ": keep-alive\n\n"], true), {
+        onStep: () => {},
+      })
+    ).rejects.toMatchObject({ name: "AlterStreamCut", conversationId: "c9" });
+  });
+
+  test("끝 표시 없이 닫혀도 끊긴 것으로 본다", async () => {
+    await expect(
+      readAlterSse(body(['event: conversation\ndata: {"conversationId":"c9"}\n\n']), { onStep: () => {} })
+    ).rejects.toMatchObject({ name: "AlterStreamCut", conversationId: "c9" });
+  });
+});

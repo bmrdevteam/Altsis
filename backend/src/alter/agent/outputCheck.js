@@ -7,7 +7,7 @@
  */
 
 import { isReusableMaterial } from "../core/docContracts.js";
-import { anchorRelativeDates, groundWeekdays } from "../core/koDates.js";
+import { anchorRelativeDates, groundWeekdays, weekendDates } from "../core/koDates.js";
 import { particle } from "../core/particle.js";
 
 const PAIRS = { 으로: "으로/로", 로: "으로/로", 을: "을/를", 를: "을/를", 이: "이/가", 가: "이/가", 은: "은/는", 는: "은/는", 과: "과/와", 와: "과/와" };
@@ -66,4 +66,30 @@ export const polishDraft = (draft, { now = new Date(), labels } = {}) => {
   const reusable = draft.kind === "activity" || isReusableMaterial({ title: draft.title });
   const text = groundDates(plainWords(draft[field], labels), now, true, !reusable);
   return text === draft[field] ? draft : { ...draft, [field]: text };
+};
+
+const WEEKEND_WORDS = /주말|토요일|일요일|토욜|일욜/;
+
+/**
+ * 만든 초안이나 확인 카드에 주말 날짜가 있으면 답 끝에 붙일 한 줄. 붙일 것이 없으면 "".
+ * 사용자가 주말을 직접 말했거나 답이 이미 주말을 짚었으면 붙이지 않는다.
+ * 모델에게 "주말이면 짚으라"는 규칙을 더 얹지 않고 코드가 날짜를 보고 정한다(2026-12-11 5차 측정).
+ * @param {{ message?: string, answer?: string, draft?: object|null, confirmation?: { summary?: string }|null, now?: Date }} input
+ */
+export const weekendNote = ({ message = "", answer = "", draft = null, confirmation = null, now = new Date() } = {}) => {
+  const field = draft && DRAFT_FIELDS[draft.kind];
+  const texts = [field && typeof draft[field] === "string" ? draft[field] : "", confirmation?.summary || ""];
+  // 말이나 글에 주말이 이미 나오면 알고 잡은 날이다("주말 학습 계획", "토요일 행사").
+  if ([message, answer, ...texts].some((text) => WEEKEND_WORDS.test(String(text || "")))) return "";
+  const seen = new Set();
+  const labels = [];
+  for (const text of texts) {
+    for (const { t, label } of weekendDates(text, now)) {
+      if (seen.has(t)) continue;
+      seen.add(t);
+      labels.push(label);
+    }
+  }
+  if (!labels.length) return "";
+  return `주말에 잡힌 날짜가 있어요: ${labels.slice(0, 4).join(", ")}. 의도한 날짜인지 확인해 주세요.`;
 };
