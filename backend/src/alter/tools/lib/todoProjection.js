@@ -12,7 +12,7 @@ const SCHOOL_KIND = {
 
 const COURSE_KIND = {
   approve: "수업 확인",
-  confirmPending: "확인 대기",
+  confirmPending: "다른 선생님 확인 대기",
   evaluation: "평가",
 };
 
@@ -92,6 +92,7 @@ export const projectSchoolTodo = (item) =>
   compact({
     source: "board",
     kind: item?.kind,
+    waitingOnOthers: isWaitingOnOthers(item) || undefined,
     label: SCHOOL_KIND[item?.kind] || clip(item?.kind, 40),
     board: clip(item?.boardTitle, 80),
     form: clip(item?.formTitle, 80),
@@ -146,10 +147,29 @@ export const partitionCourseTodos = (items) => {
   return { todos, count: seen.size, titles: titles.slice(0, EMPTY_COURSE_TITLE_CAP) };
 };
 
+/**
+ * 내가 할 일이 아니라 다른 사람을 기다리는 항목. 내가 개설한 수업의 담당 교사 확인(confirmPending)과
+ * 내가 올린 결재의 진행(outgoing)이다. 2026-12-11 하루 평가: 관리자가 개설한 다른 선생님 수업 4개가
+ * "수업 확인 대기"로 '오늘 챙길 일'에 나열됐다. 차례 목록에서 빼고 한 줄로만 센다.
+ */
+export const isWaitingOnOthers = (item) => item?.kind === "confirmPending" || item?.kind === "outgoing";
+
+/** 다른 사람을 기다리는 항목을 한 줄로. 없으면 "". */
+export const waitingLine = (boardItems = [], courseItems = []) => {
+  const outgoing = (boardItems || []).filter((item) => item?.kind === "outgoing").length;
+  const confirm = (courseItems || []).filter((item) => item?.kind === "confirmPending").length;
+  const parts = [
+    outgoing ? `내가 올린 결재 진행 중 ${outgoing}건` : "",
+    confirm ? `담당 선생님 확인을 기다리는 수업 ${confirm}개` : "",
+  ].filter(Boolean);
+  return parts.length ? `다른 사람을 기다리는 것(내가 할 일 아님): ${parts.join(", ")}` : "";
+};
+
 export const projectCourseTodo = (item) =>
   compact({
     source: "course",
     kind: item?.kind,
+    waitingOnOthers: isWaitingOnOthers(item) || undefined,
     label: COURSE_KIND[item?.kind] || clip(item?.kind, 40),
     classTitle: clip(item?.syllabusTitle, 80),
     evalStatus: clip(EVAL_STATUS_LABEL[item?.evalStatus] || item?.evalStatus, 40),
@@ -213,9 +233,10 @@ const COURSE_EVAL_CAP = 6;
  * @param {object[]} orderedBoard orderSchoolTodos로 늘어놓은 보드 할 일(원래 값)
  * @param {object[]} courseItems projectCourseTodo로 투영한 수업 할 일
  */
-export const orderedTodoList = (orderedBoard = [], courseItems = [], now = new Date()) => {
+export const todoLines = (orderedBoard = [], courseItems = [], now = new Date()) => {
   const lines = [];
   for (const item of orderedBoard || []) {
+    if (isWaitingOnOthers(item)) continue;
     const label = SCHOOL_KIND[item?.kind] || clip(item?.kind, 40) || "할 일";
     const where = [item?.boardTitle, item?.formTitle]
       .map((x) => clip(x, 60))
@@ -229,7 +250,7 @@ export const orderedTodoList = (orderedBoard = [], courseItems = [], now = new D
   }
   const evals = (courseItems || []).filter((item) => item?.kind === "evaluation");
   for (const item of courseItems || []) {
-    if (item?.kind === "evaluation") continue;
+    if (item?.kind === "evaluation" || isWaitingOnOthers(item)) continue;
     lines.push(`${item?.label || "수업 할 일"}: 「${item?.classTitle || "수업"}」`);
   }
   if (evals.length) {
@@ -239,6 +260,11 @@ export const orderedTodoList = (orderedBoard = [], courseItems = [], now = new D
     const more = evals.length > COURSE_EVAL_CAP ? ` 외 ${evals.length - COURSE_EVAL_CAP}개` : "";
     lines.push(`수업 평가 입력 ${evals.length}개 수업(기한 정보 없음): ${named.join(", ")}${more}`);
   }
+  return lines;
+};
+
+export const orderedTodoList = (orderedBoard = [], courseItems = [], now = new Date()) => {
+  const lines = todoLines(orderedBoard, courseItems, now);
   if (lines.length < 2) return "";
   return lines.map((line, i) => `${i + 1}. ${line}`).join("\n");
 };

@@ -1,0 +1,131 @@
+import { agendaByDay, byDayLines, spanLabel } from "../lib/dayAgenda.js";
+import { calendarByDay } from "../defs/getMyCalendar.tool.js";
+import getMyDay, { dayLinks, evaluationGapLines } from "../defs/getMyDay.tool.js";
+import { todoSummary } from "../defs/getMyTodos.tool.js";
+import { orderedTodoList, projectCourseTodo } from "../lib/todoProjection.js";
+
+const exam = { kind: "school", title: "2학기 기말고사", start: "2026-12-16", end: "2026-12-18", allDay: true };
+const science = { kind: "class", title: "2학년 과학", start: "2026-12-16 11:25", end: "2026-12-16 12:10" };
+const camp = { kind: "personal", title: "수련회", start: "2026-12-14 09:00", end: "2026-12-15 15:00" };
+
+describe("날짜별 일정(2026-12-11 하루 평가: 12/16~18 기말고사가 목요일에 빠짐)", () => {
+  test("여러 날 종일 일정은 걸친 날마다 적힌다", () => {
+    const lines = byDayLines(agendaByDay([exam, science], "2026-12-14", "2026-12-20")).split("\n");
+    expect(lines).toHaveLength(7);
+    expect(lines[2]).toBe("12월 16일(수): 종일 2학기 기말고사(학교, 3일 중 1일째) · 11:25~12:10 2학년 과학(수업)");
+    expect(lines[3]).toBe("12월 17일(목): 종일 2학기 기말고사(학교, 3일 중 2일째)");
+    expect(lines[4]).toBe("12월 18일(금): 종일 2학기 기말고사(학교, 3일 중 3일째)");
+    expect(lines[5]).toBe("12월 19일(토): 일정 없음");
+  });
+
+  test("여러 날 시각 일정은 첫날 시작, 끝날 끝 시각", () => {
+    const [mon, tue] = agendaByDay([camp], "2026-12-14", "2026-12-15");
+    expect(mon.entries).toEqual(["09:00부터 수련회(2일 중 1일째)"]);
+    expect(tue.entries).toEqual(["15:00까지 수련회(2일 중 2일째)"]);
+  });
+
+  test("다가오는 일 한 줄", () => {
+    expect(spanLabel(exam)).toBe("12월 16일(수)~18일(금)");
+    expect(spanLabel(science)).toBe("12월 16일(수) 11:25");
+  });
+
+  test("get_my_calendar는 하루짜리 질문에 여러 날 일정이 없으면 byDay를 붙이지 않는다", () => {
+    expect(calendarByDay([science], "2026-12-16", "2026-12-16")).toBe("");
+    expect(calendarByDay([exam], "2026-12-17", "2026-12-17")).toMatch(/3일 중 2일째/);
+    expect(calendarByDay([exam, science], "2026-12-14", "2026-12-20").split("\n")).toHaveLength(7);
+  });
+});
+
+describe("내 할 일과 다른 사람을 기다리는 것(2026-12-11 하루 평가: 다른 선생님 수업 확인 대기 4건이 오늘 할 일로 나열됨)", () => {
+  const courseItems = [
+    { kind: "confirmPending", syllabusTitle: "1학년 국어" },
+    { kind: "confirmPending", syllabusTitle: "2학년 수학" },
+    { kind: "evaluation", syllabusTitle: "2학년 과학", evalStatus: "평가중", missingEvalLabels: ["세특"] },
+    { kind: "approve", syllabusTitle: "창의융합" },
+  ].map(projectCourseTodo);
+
+  test("건수는 내 할 일만 세고 기다리는 것은 따로 한 줄", () => {
+    const text = todoSummary([], courseItems);
+    expect(text).toBe("수업 평가 1건 · 수업 수업 확인 1건. 다른 사람을 기다리는 것(내가 할 일 아님): 담당 선생님 확인을 기다리는 수업 2개");
+  });
+
+  test("차례 목록에 확인 대기 수업이 없다", () => {
+    const list = orderedTodoList([], courseItems);
+    expect(list).not.toMatch(/국어|수학/);
+    expect(list).toMatch(/창의융합/);
+  });
+});
+
+describe("이음", () => {
+  const gaps = evaluationGapLines([
+    { classTitle: "2학년 과학", enrolled: 16, items: [{ label: "세특", left: 16 }, { label: "수행평가", left: 3 }, { label: "자기평가", by: "학생", left: 5 }] },
+    { classTitle: "1학년 과학", enrolled: 12, items: [{ label: "세특", left: 0 }] },
+  ]);
+
+  test("평가 빈칸은 교사 몫만, 빈 수업은 뺀다", () => {
+    expect(gaps).toEqual(["2학년 과학(16명): 세특 16명, 수행평가 3명 비어 있음"]);
+  });
+
+  test("시험이 다가오고 빈칸이 있으면 잇는다", () => {
+    const links = dayLinks({
+      events: [science, exam, { kind: "personal", title: "학부모 상담", start: "2026-12-14 16:20", end: "2026-12-14 17:00" }],
+      gapLines: gaps,
+    });
+    expect(links[0]).toBe("「2학기 기말고사」(12월 16일(수)~18일(금)) 전에 평가 빈칸이 남아 있음: 2학년 과학(16명): 세특 16명, 수행평가 3명");
+    expect(links[1]).toMatch(/^「학부모 상담」\(12월 14일\(월\) 16:20\)/);
+  });
+});
+
+describe("get_my_day 실행", () => {
+  const at = (stamp) => new Date(`${stamp}+09:00`);
+  const ctx = {
+    academyId: "a1",
+    user: { _id: "u1", auth: "member" },
+    registration: { role: "teacher" },
+    school: { _id: "s1" },
+    seasonId: "season1",
+    now: "2026-12-11T00:00:00Z",
+    listPersonalEvents: async () => [
+      { title: "2학년 과학", sourceType: "syllabus", start: at("2026-12-11T11:25:00"), end: at("2026-12-11T12:10:00") },
+      { title: "학부모 상담", start: at("2026-12-14T16:20:00"), end: at("2026-12-14T17:00:00") },
+    ],
+    listSchoolEvents: async () => [
+      { title: "2학기 기말고사", isAllDay: true, start: new Date("2026-12-16T00:00:00Z"), end: new Date("2026-12-18T00:00:00Z") },
+    ],
+    deps: {
+      getSchoolTodosForUser: async () => ({ items: [] }),
+      getCourseTodosForUser: async () => ({
+        items: [
+          { kind: "confirmPending", syllabusTitle: "1학년 국어" },
+          { kind: "evaluation", syllabusTitle: "2학년 과학", evalStatus: "평가중", missingEvalLabels: ["세특", "수행평가"] },
+        ],
+      }),
+    },
+    loadCourseEvaluations: async () => ({
+      courses: [{ classTitle: "2학년 과학", enrolled: 16, items: [{ label: "세특", left: 16 }, { label: "수행평가", left: 3 }] }],
+    }),
+  };
+
+  test("오늘 일정, 내 할 일, 다가오는 시험과 평가 빈칸 이음", async () => {
+    const out = await getMyDay.handler(ctx, {});
+    expect(out.error).toBeUndefined();
+    expect(out.schedule).toBe("12월 11일(금): 11:25~12:10 2학년 과학(수업)");
+    expect(out.mine).toBe("1. 수업 평가 입력 1개 수업(기한 정보 없음): 2학년 과학(세특·수행평가)");
+    expect(out.waiting).toMatch(/담당 선생님 확인을 기다리는 수업 1개/);
+    expect(out.ahead).toEqual(["12월 14일(월) 16:20 학부모 상담", "12월 16일(수)~18일(금) 2학기 기말고사(학교)"]);
+    expect(out.links[0]).toMatch(/^「2학기 기말고사」.*수행평가 3명/);
+    expect(out.answerFacts[0]).toBe("다가오는 일: 12월 16일(수)~18일(금) 2학기 기말고사(학교)");
+    expect(out.display).toBe("오늘 12월 11일(금): 수업 1개, 일정 0건. 내가 할 일 1가지, 이후 7일 다가오는 일 2건");
+  });
+
+  test("한 주는 날마다", async () => {
+    const out = await getMyDay.handler(ctx, { date: "2026-12-14", days: 7 });
+    expect(out.schedule.split("\n")).toHaveLength(7);
+    expect(out.schedule).toMatch(/12월 17일\(목\): 종일 2학기 기말고사\(학교, 3일 중 2일째\)/);
+  });
+
+  test("학생은 쓸 수 없다", async () => {
+    const out = await getMyDay.handler({ ...ctx, registration: { role: "student" } }, {});
+    expect(out.error).toBeTruthy();
+  });
+});
