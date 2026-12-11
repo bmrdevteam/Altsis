@@ -93,15 +93,20 @@ const createCalendarEvent = defineTool({
     "두 도구는 확인 카드만 만듭니다. 저장했다고 말하지 말고 카드를 누르면 저장된다고 하세요. 학교 일정과 남의 일정·알림은 못 만듭니다.",
   ],
   include: () => true,
-  async propose(ctx, data) {
+  async propose(ctx, input) {
+    let data = input;
+    const first = plan(data);
+    if (first.error) return first;
+    const after = await afterSchoolRedo(ctx, data);
+    if (after && !after.startTime) return { error: "NEEDS_TIME", summary: after.summary, ...(after.redo ? { redo: true } : {}) };
+    if (after) data = { ...data, startTime: after.startTime };
     const next = plan(data);
     if (next.error) return next;
-    const redo = await afterSchoolRedo(ctx, data);
-    if (redo) return { error: "NEEDS_TIME", summary: redo.summary, ...(redo.redo ? { redo: true } : {}) };
     const duplicate = (await hasSameEvent(ctx, next)) ? DUPLICATE_NOTE : "";
     // 같은 일정을 또 넣는 경우는 중복 문장이 이미 말하므로 겹침은 적지 않는다.
     const clash = duplicate ? "" : await clashNote(ctx, { start: next.start, end: next.end, isAllDay: next.isAllDay });
-    return { summary: `개인 일정 「${next.title}」 (${next.label})을 추가합니다.${memoNote(data.memo)}${duplicate}${clash}` };
+    const summary = `개인 일정 「${next.title}」 (${next.label})을 추가합니다.${after ? after.card : ""}${memoNote(data.memo)}${duplicate}${clash}`;
+    return after ? { summary, input: data, followUp: after.summary } : { summary };
   },
   async commit(ctx, data) {
     const next = plan(data);
