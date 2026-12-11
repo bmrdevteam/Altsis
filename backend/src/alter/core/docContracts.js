@@ -461,7 +461,8 @@ export const instructionLeaks = (content) =>
     .filter((part) => part && LEAK_RE.test(part))
     .slice(0, 8);
 
-const WRITE_ASK = /(써|쓰|작성|만들|짜\s*줘|짜\s*주|준비해|draft|write|make|create|plan)/i;
+// "메모를 회의록으로 정리해 줘"처럼 글을 문서 꼴로 옮기는 말도 쓰기다(2026-12-12 실측에서 계약이 빠졌다).
+const WRITE_ASK = /(써|쓰|작성|만들|짜\s*줘|짜\s*주|준비해|(으로|로)\s*(정리|옮겨|바꿔)|draft|write|make|create|plan|turn\s+(this|these|it)\s+into)/i;
 
 /**
  * 쓰기 전에 계약을 알린다. 빠진 항목을 검토가 나중에 채우는 것보다 처음부터 갖춰 쓰는 편이 저가 모델에게 낫다.
