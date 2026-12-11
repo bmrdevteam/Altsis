@@ -4,21 +4,42 @@
  * 검토가 실패하거나 답의 모양이 이상하면 원래 초안을 그대로 쓴다(검토 때문에 답이 망가지지 않게).
  */
 
-import { contractFor, missingParts } from "../core/docContracts.js";
+import { docSpec, requestLanguage } from "../core/docContracts.js";
+import { particle } from "../core/particle.js";
 
 const MIN_REVIEW_CHARS = 80;
 const MAX_REVIEW_CHARS = 20000;
 
 const REVIEW_SYSTEM = [
   "당신은 학교 문서 검토자입니다. 사용자의 요청과 초안 본문을 읽고 아래만 고칩니다.",
-  "1) 요청이나 자료에 없는 날짜·시간·이름·숫자를 확정된 것처럼 쓴 곳 → '추후 안내' 같은 빈칸으로 바꿉니다.",
+  "1) 요청이나 자료에 없는 날짜·시간·이름·숫자를 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다.",
   "2) 요청과 어긋난 곳. 3) 맞춤법·띄어쓰기·어색한 문장. 4) 같은 말 반복.",
-  "5) <missing>에 적힌 항목은 빠진 것이 확인된 항목입니다. 사용자가 그 항목을 빼라고 하지 않았으면 반드시 채우고 fixes에 셉니다. <missing>이 없으면 목적에 비해 빠진 핵심 항목(활동이면 목표·준비물·순서·안전)을 보완합니다. 특정 사실은 지어내지 않고 '(추후 안내)'로 둡니다.",
-  "6) <facts>의 오늘 날짜·소속 학교는 사실입니다. 발행일·발신에 쓰고, 'The School'·'OO학교' 같은 자리표시 대신 학교 이름을 씁니다. 해가 없는 날짜는 오늘에 가까운 해입니다.",
-  "사용자가 정한 형식·분량·항목은 지킵니다. 짧은 공지나 간단한 양식을 억지로 늘리지 않습니다.",
+  "5) <missing>의 항목은 빠진 것이 확인된 항목입니다. 요청·자료에 있는 내용으로 채우고 fixes에 셉니다. 요청·자료에 없는 사실(연락처, 신청 방법, 사람 이름)이 있어야 채울 수 있는 항목은 새로 만들지 않고, '(추후 안내)' 같은 자리표시 줄도 넣지 않습니다.",
+  "6) <signature>가 있을 때만 발행일과 발신(학교 이름)을 씁니다. 학교장 성명은 모르면 '○○학교장'처럼 학교 이름까지만 씁니다. <signature>가 없으면 발행일·발신 줄을 넣지 않습니다.",
+  "7) <today>는 날짜 계산에만 씁니다(해가 없는 날짜는 오늘에 가까운 해). 계속 다시 쓰는 문서(수업 계획안 등)에 오늘 날짜를 넣지 않습니다.",
+  "8) 본문의 언어는 <language>를 따릅니다. en이면 영어로 쓰고 한국어로 바꾸지 않습니다.",
+  "사용자가 정한 형식·분량·항목은 지킵니다. <brief/>가 있으면 늘리지 않고 다듬기만 합니다.",
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"content":"고친 전체 본문"}.',
 ].join("\n");
+
+/** 글자 가운데 한글 비율(라틴 글자와 견줘). 글자가 없으면 null. */
+const hangulShare = (text) => {
+  const value = String(text || "");
+  const hangul = (value.match(/[가-힣]/g) || []).length;
+  const latin = (value.match(/[A-Za-z]/g) || []).length;
+  return hangul + latin ? hangul / (hangul + latin) : null;
+};
+
+/** 검토가 본문 언어를 바꿨는가. 검토는 고치는 일이지 번역하는 일이 아니다. */
+export const languageChanged = (before, after) => {
+  const a = hangulShare(before);
+  const b = hangulShare(after);
+  return a !== null && b !== null && Math.abs(a - b) > 0.4;
+};
+
+const askField = (spec) => (spec.ask.length ? { ask: spec.ask, language: spec.language } : {});
+const askOnly = (spec) => (spec.ask.length ? { fixes: 0, notes: [], ...askField(spec) } : null);
 
 /** 검토할 본문이 있는 초안인가. 문서는 본문, 활동은 설명을 본다. */
 export const reviewTarget = (draft) => {
@@ -59,6 +80,7 @@ export const parseReview = (raw, original) => {
   const base = String(original || "").trim().length;
   if (!content || content.length < base * 0.6 || content.length > base * 3 + 600) return null;
   if (content === String(original || "").trim()) return { fixes: 0, notes: [], content: null };
+  if (languageChanged(original, content)) return null;
   const notes = (Array.isArray(data.notes) ? data.notes : [])
     .map((note) => String(note || "").replace(/\s+/g, " ").trim().slice(0, 80))
     .filter(Boolean)
@@ -74,9 +96,18 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
   const target = reviewTarget(draft);
   if (!target) return { draft, review: null };
   // 문서는 종류별 계약으로 빠진 항목을 먼저 코드가 찾아 검토에 넘긴다(무엇을 고칠지 검토자가 짐작하지 않게).
-  const contract = draft.kind === "document" ? contractFor({ title: draft.title, request }) : null;
-  const missing = missingParts(contract, target.text, facts);
-  const factLines = [facts.today ? `오늘: ${facts.today}` : "", facts.schoolName ? `소속 학교: ${facts.schoolName}` : ""]
+  // 사양이 언어·짧은 요청·서명 여부를 함께 정한다. 사실이 필요한 항목은 검토가 아니라 사용자에게 묻는다.
+  const spec =
+    draft.kind === "document"
+      ? docSpec({ title: draft.title, request, content: target.text, schoolName: facts.schoolName })
+      : { contract: null, language: requestLanguage(request), brief: false, signed: false, missing: [], ask: [] };
+  const { contract, missing } = spec;
+  const factLines = [
+    facts.today ? `<today>\n${facts.today}\n</today>` : "",
+    spec.signed && facts.schoolName ? `<signature>\n소속 학교: ${facts.schoolName}\n</signature>` : "",
+    `<language>${spec.language}</language>`,
+    spec.brief ? "<brief/>" : "",
+  ]
     .filter(Boolean)
     .join("\n");
   emit("step", { message: "초안을 검토하는 중..." });
@@ -89,7 +120,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
           role: "user",
           content: [
             `<request>\n${String(request || "").slice(0, 2000)}\n</request>`,
-            factLines ? `<facts>\n${factLines}\n</facts>` : "",
+            factLines,
             missing.length ? `<missing>\n${contract.name}에 빠진 항목: ${missing.join(", ")}\n</missing>` : "",
             `<draft>\n${target.text}\n</draft>`,
           ]
@@ -101,24 +132,47 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
       toolChoice: "none",
       forceFinal: true,
     });
-    if (turn === null) return { draft, review: null };
+    if (turn === null) return { draft, review: askOnly(spec) };
     raw = turn?.text || "";
   } catch {
     emit("step", { message: "검토를 건너뛰었어요" });
-    return { draft, review: null };
+    return { draft, review: askOnly(spec) };
   }
   const result = parseReview(raw, target.text);
   if (!result) {
     emit("step", { message: "검토 · 그대로 두었어요" });
-    return { draft, review: { fixes: 0, notes: [] } };
+    return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
   }
   if (!result.fixes || !result.content) {
     emit("step", { message: "검토 · 고칠 곳 없음" });
-    return { draft, review: { fixes: 0, notes: [] } };
+    return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
   }
   emit("step", { message: `검토 · ${result.fixes}곳 고침` });
   return {
     draft: { ...draft, [target.field]: result.content },
-    review: { fixes: result.fixes, notes: result.notes, ...(missing.length ? { missing } : {}) },
+    review: {
+      fixes: result.fixes,
+      notes: result.notes,
+      ...(missing.length ? { missing } : {}),
+      ...askField(spec),
+    },
   };
+};
+
+/**
+ * 초안에 넣을 사실이 빠졌을 때 답 끝에 붙일 한 문장. 본문에 자리표시를 넣는 대신 사용자에게 묻는다.
+ * @param {{ ask?: string[], language?: string } | null} review
+ */
+export const askLineFor = (review) => {
+  const items = Array.isArray(review?.ask) ? review.ask.filter(Boolean) : [];
+  if (!items.length) return "";
+  if (review.language === "en") {
+    return `If you send me the ${items.join(" and ")}, I'll add ${items.length > 1 ? "them" : "it"} to the document.`;
+  }
+  const last = items[items.length - 1];
+  const head = items.slice(0, -1);
+  const joined = head.length
+    ? `${head.join(", ")}${particle(head[head.length - 1], "과/와")} ${last}`
+    : last;
+  return `${joined}${particle(last, "을/를")} 알려 주시면 문서에 넣어 드릴게요.`;
 };
