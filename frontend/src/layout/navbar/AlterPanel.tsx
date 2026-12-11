@@ -35,6 +35,7 @@ import {
 } from "./alterUi/visibleSkillChips";
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
+import { draftBodyForHistory } from "./alterUi/draftHistory";
 import ThinkingLine from "./alterUi/ThinkingLine";
 import {
   TBoardLike,
@@ -271,20 +272,6 @@ const conversationListTitle = (c: {
 
 type Props = {
   onClose: () => void;
-};
-
-/** 기록에 넣을 초안 본문. 문서는 본문, 활동은 설명을 제목과 함께 준다. */
-const draftBodyForHistory = (draft: unknown): string => {
-  if (!draft || typeof draft !== "object") return "";
-  const d = draft as { kind?: string; title?: string; content?: unknown; description?: unknown };
-  const body =
-    d.kind === "document" && typeof d.content === "string"
-      ? d.content
-      : d.kind === "activity" && typeof d.description === "string"
-        ? d.description
-        : "";
-  if (!body.trim()) return "";
-  return `[작성한 ${d.kind === "activity" ? "활동" : "문서"}「${String(d.title || "").trim()}」]\n${body.trim()}`;
 };
 
 /** 요청 Skill에 맞게 history를 줄여 문맥 오염을 막는다 */
