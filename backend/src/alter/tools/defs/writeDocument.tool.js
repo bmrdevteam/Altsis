@@ -51,7 +51,7 @@ export default defineTool({
     if (filing) return filing;
     const title = String(rawArgs.title || "").trim().slice(0, TITLE_MAX);
     const content = String(rawArgs.content || "").trim().slice(0, CONTENT_MAX);
-    const records = classRecordFirst(ctx, { title });
+    const records = await classRecordFirst(ctx, { title });
     if (records) return records;
     if (!title || !content) {
       return { summary: "문서 이름과 본문이 필요합니다.", error: "문서 이름과 본문이 필요합니다." };
