@@ -91,3 +91,15 @@ test("답 말풍선이 초안 본문을 다시 적으면 그 줄을 지운다(20
   const titleOnly = "「Thank you for your understanding.」 문서를 만들었습니다.";
   expect(dropDraftEcho(titleOnly, draft)).toBe(titleOnly);
 });
+
+test("회의록에 담당이 적힌 결정이 있으면 할 일 표를 코드가 넣는다(2026-12-11 9차: 표가 사라짐)", () => {
+  const now = new Date("2026-12-11T03:00:00Z");
+  const minutes = {
+    kind: "document",
+    title: "교무회의 회의록",
+    content: "## 결정 사항\n- 앨범 업체 1월 10일까지 확정, ○부장 담당\n\n## 다음 회의\n- 다음 주 수요일 15:00",
+  };
+  const out = polishDraft(minutes, { now }).content;
+  expect(out).toContain("| 앨범 업체 확정 | ○부장 | 2027년 1월 10일(일) |");
+  expect(out.indexOf("## 할 일")).toBeLessThan(out.indexOf("## 다음 회의"));
+});

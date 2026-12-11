@@ -9,6 +9,7 @@
 import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
 import { anchorRelativeDates, groundWeekdays, recordDates, weekendDates, yearOnOtherYearDates } from "../core/koDates.js";
 import { anchorEnglishRelativeDates } from "../core/enDates.js";
+import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 import { chatMarkdown } from "../core/answerFormat.js";
@@ -100,7 +101,8 @@ export const polishDraft = (draft, { now = new Date(), labels } = {}) => {
   const text = reusable
     ? grounded
     : isDatedRecord({ title: draft.title })
-      ? recordDates(grounded, now).text
+      ? // 기록(회의록)은 담당이 적힌 결정이 있으면 할 일 표도 코드가 지킨다(core/actionItems).
+        withActionTable(recordDates(grounded, now).text)
       : yearOnOtherYearDates(grounded, now).text;
   return text === draft[field] ? draft : { ...draft, [field]: text };
 };
