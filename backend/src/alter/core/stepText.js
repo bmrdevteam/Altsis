@@ -36,6 +36,10 @@ export const safeStepLine = (text) => {
 export const stepText = (data) => {
   if (!data || typeof data !== "object") return "";
   if (typeof data.display === "string" && data.display.trim()) return data.display.trim().slice(0, 120);
+  // 도구가 하지 않고 돌아온 결과(카드 안 만듦, 못 찾음)는 "완료"로 보이면 안 된다
+  // (2026-12-11 하루 평가: 전송을 거절당한 네 번이 "1:1 메시지 보내기 완료"로 보임).
+  // 거절 summary는 모델에게 주는 말("사용자가 …")이라 화면에 옮기지 않는다. 화면 문구가 필요하면 display로.
+  if (data.error) return "하지 않음";
   return typeof data.summary === "string" ? safeStepLine(data.summary) : "";
 };
 
