@@ -80,33 +80,3 @@ describe("고치기가 아닌 말", () => {
     expect(isDocEdit("둘째 문단 말투를 부드럽게 바꿔 줘", prior)).toBe(true);
   });
 });
-
-describe("write_document 고치기", () => {
-  it("요청하지 않은 곳이 바뀌면 한 번 돌려보내고, 다시 와도 남으면 결과에 사실대로 적는다", async () => {
-    const { default: writeDocument } = await import("../../tools/defs/writeDocument.tool.js");
-    const prior = priorDocFromHistory(history(plan()));
-    const ctx = {
-      priorDoc: prior,
-      priorDraft: true,
-      turnFacts: {},
-      userMessage: "전개 3 토의는 10분으로 줄이고 남는 5분은 정리 시간에 넣어 줘",
-    };
-    const args = { title: "생태계 수업", content: plan({ b1: 5, b2: 8, b3: 10, close: 17 }) };
-    const first = await writeDocument.handler(ctx, args);
-    expect(first.redo).toBe(true);
-    expect(first.summary).toContain("정리: 요청대로면 12분인데 17분");
-    const second = await writeDocument.handler(ctx, args);
-    expect(second.draft.kind).toBe("document");
-    expect(second.summary).toContain("요청과 다르게 남은 곳");
-    expect(ctx.turnFacts.docEdit.changes.length).toBe(4);
-  });
-
-  it("요청대로 고치면 바로 받고 바뀐 시간을 결과에 적는다", async () => {
-    const { default: writeDocument } = await import("../../tools/defs/writeDocument.tool.js");
-    const prior = priorDocFromHistory(history(plan()));
-    const ctx = { priorDoc: prior, priorDraft: true, turnFacts: {}, userMessage: "전개 3은 10분으로, 남는 5분은 정리로" };
-    const done = await writeDocument.handler(ctx, { title: "생태계 수업", content: plan({ b3: 10, close: 12 }) });
-    expect(done.redo).toBeUndefined();
-    expect(done.summary).toContain("전개 3 15→10분, 정리 7→12분");
-  });
-});

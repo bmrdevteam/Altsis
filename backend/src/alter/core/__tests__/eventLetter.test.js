@@ -1,0 +1,44 @@
+import { docNote, docSpec } from "../docContracts.js";
+import { issueDateLabel } from "../koDates.js";
+
+// 2026-12-12(토) 01시 KST
+const SAT = new Date("2026-12-11T16:00:00Z");
+const WED = new Date("2026-12-09T01:00:00Z");
+const TRIP = "12월 21일(월)에 2학년 생태 체험학습(국립생태원) 가는 가정통신문 써 줘. 오전 9시 학교 출발, 오후 4시 도착 예정이고 점심은 도시락 지참이야";
+
+describe("행사 가정통신문", () => {
+  test("발행일은 주말이면 다음 월요일", () => {
+    expect(issueDateLabel(SAT)).toBe("2026년 12월 14일(월)");
+    expect(issueDateLabel(WED)).toBe("2026년 12월 9일(수)");
+  });
+
+  test("쓰기 전 노트가 행사 항목과 발행일을 알린다", () => {
+    const note = docNote(TRIP, SAT);
+    expect(note).toMatch(/준비물·복장/);
+    expect(note).toMatch(/안전·유의 사항/);
+    expect(note).toMatch(/하루 일정 순서/);
+    expect(note).toMatch(/발행일은 2026년 12월 14일\(월\)/);
+    expect(note).toMatch(/지어내지 않습니다/);
+  });
+
+  test("행사가 아닌 가정통신문에는 행사 항목을 요구하지 않는다", () => {
+    const note = docNote("겨울방학 생활 안내 가정통신문 써 줘", SAT);
+    expect(note).not.toMatch(/준비물·복장/);
+    expect(note).toMatch(/발행일은/);
+  });
+
+  test("얇은 초안은 빠진 항목이 잡히고 갖춘 초안은 통과한다", () => {
+    const thin = "12월 21일(월) 국립생태원으로 생태 체험학습을 갑니다. 오전 9시 출발, 오후 4시 도착 예정입니다. 세부 준비 사항은 추후 안내하겠습니다.";
+    expect(docSpec({ title: "생태 체험학습 안내", request: TRIP, content: thin }).missing).toEqual(
+      expect.arrayContaining(["장소와 대상", "준비물·복장", "안전·유의 사항"])
+    );
+    const full = [
+      "발행일: 2026년 12월 14일(월)",
+      "- 장소: 국립생태원 / 대상: 2학년 전체",
+      "- 일정: 09:00 학교 출발 → 오전 전시관 관람 → 점심(도시락) → 오후 체험 활동 → 16:00 학교 도착 예정",
+      "- 준비물: 도시락, 물, 편한 운동화",
+      "- 안전: 인솔 교사 지시에 따릅니다.",
+    ].join("\n");
+    expect(docSpec({ title: "생태 체험학습 안내", request: TRIP, content: full }).missing).toEqual([]);
+  });
+});
