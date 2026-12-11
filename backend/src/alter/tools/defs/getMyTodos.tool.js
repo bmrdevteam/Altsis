@@ -57,27 +57,35 @@ export default defineTool({
       return { summary: "할 일 없음", scope, items: [], error: "학교 또는 사용자 정보가 없습니다." };
     }
     try {
+      // 건수는 범위와 상관없이 둘 다 센다. 범위로 한쪽을 읽지 않고 0건이라 돌려주면, 모델이 "보드 제출 0건"처럼
+      // 보지 않은 것을 없다고 단정한다(2026-12-11 실측: scope=course 조회 뒤 '보드 제출 0건'). 범위는 목록만 좁힌다.
       const [schoolResult, courseResult] = await Promise.all([
-        scope === "course"
-          ? Promise.resolve({ items: [] })
-          : loadSchoolTodos(academyId, school, user, seasonId || null),
-        scope === "school"
-          ? Promise.resolve({ items: [] })
-          : loadCourseTodos(academyId, school, user, seasonId || null),
+        loadSchoolTodos(academyId, school, user, seasonId || null),
+        loadCourseTodos(academyId, school, user, seasonId || null),
       ]);
       const boardItems = (schoolResult?.items || []).map(projectSchoolTodo);
       const courseSplit = partitionCourseTodos(courseResult?.items || []);
       const courseItems = courseSplit.todos.map(projectCourseTodo);
-      const combined = [...boardItems, ...courseItems];
-      const items = combined.slice(0, limit);
+      const listed = [
+        ...(scope === "course" ? [] : boardItems),
+        ...(scope === "school" ? [] : courseItems),
+      ];
+      const items = listed.slice(0, limit);
       const emptyCourses = courseSplit.count ? { count: courseSplit.count } : undefined;
+      const hidden =
+        scope === "course" && boardItems.length
+          ? `보드 할 일 ${boardItems.length}건은 목록에서 뺐습니다(scope=course). 보려면 scope=all로 다시 부르세요.`
+          : scope === "school" && courseItems.length
+            ? `수업 할 일 ${courseItems.length}건은 목록에서 뺐습니다(scope=school). 보려면 scope=all로 다시 부르세요.`
+            : undefined;
       return {
         summary: todoSummary(boardItems.length, courseItems.length),
         scope,
         boardCount: boardItems.length,
         courseCount: courseItems.length,
-        truncated: combined.length > items.length,
+        truncated: listed.length > items.length,
         items,
+        ...(hidden ? { hiddenByScope: hidden } : {}),
         emptyCourses,
       };
     } catch (err) {
