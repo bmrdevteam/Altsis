@@ -83,6 +83,10 @@ describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2
       "「창의융합 프로젝트」 화 5·6교시를 통째로 옮긴다면 목요일에 내가 비어 있는 이어진 2교시: 2·3교시, 3·4교시, 4·5교시(상대 선생님과 학생 시간은 확인 필요)."
     );
     expect(blockMoveFacts([{ day: "목", period: 3 }], courses.filter((c) => c.teaches))).toEqual([]);
+    const exam = new Map([["목", "12월 17일(목) 2학기 기말고사(12월 16일~12월 18일)"]]);
+    expect(
+      myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?", dayEvents: exam }).summary
+    ).toContain("그날 학교 일정: 12월 17일(목) 2학기 기말고사(12월 16일~12월 18일). 이 칸을 권하기 전에");
   });
 });
 

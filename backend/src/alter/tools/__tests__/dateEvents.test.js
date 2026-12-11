@@ -1,5 +1,5 @@
 import { mentionedDates, koDateLabel } from "../../core/koDates.js";
-import { dateEventsLine, eventPhrase, firstWeekdayAfter, loadDateEventsNote } from "../lib/dateEvents.js";
+import { dateEventsLine, eventPhrase, firstWeekdayAfter, loadDateEventsNote, loadDayEventsByWeekday } from "../lib/dateEvents.js";
 
 // 2026-12-11(금) 15:00 KST
 const now = new Date("2026-12-11T06:00:00Z");
@@ -66,6 +66,19 @@ describe("요청에 나온 날짜(2026-12-11 하루 평가 5번: 체험학습 �
     };
     const note = await loadDateEventsNote(ctx, "12월 14일까지 내도 될까요?", now);
     expect(note).toContain("12월 14일(월): 학교 행사 없음 (그 뒤 일주일 안: 2학기 기말고사(12월 16일~12월 18일))");
+  });
+
+  test("교시 요청의 요일마다 그날 학교 행사를 낸다(2026-12-12 하루 평가 8번: 기말고사 날 칸을 대안으로 권함)", async () => {
+    const ctx = {
+      academyId: "a1",
+      school: { _id: "s1" },
+      listSchoolEvents: async (_a, _s, start) =>
+        start.toISOString().startsWith("2026-12-16T15")
+          ? [{ title: "2학기 기말고사", isAllDay: true, start: new Date(Date.UTC(2026, 11, 16)), end: new Date(Date.UTC(2026, 11, 18)) }]
+          : [],
+    };
+    const byDay = await loadDayEventsByWeekday(ctx, "다음 주 화요일 5교시랑 목요일 3교시 바꿔 줄래?", now);
+    expect([...byDay.entries()]).toEqual([["목", "12월 17일(목) 2학기 기말고사(12월 16일~12월 18일)"]]);
   });
 
   test("날짜가 없거나 학교가 없으면 아무것도 붙이지 않는다", async () => {
