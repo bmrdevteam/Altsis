@@ -115,3 +115,25 @@ describe("신청서 턴은 양식을 먼저 찾는다", () => {
     expect(pickFilingForms(others, "강의실 신청하고 싶어").pairs.map((p) => p.form._id)).toEqual(["c"]);
   });
 });
+
+describe("맞는 양식이 없을 때 누구에게 하는 답인지 가린다(2026-12-11 하루 평가 2차 5번)", () => {
+  const load = async () => ({ boards: [], forms: [], schoolRole: "teacher" });
+  const base = { academyId: "a", school: { _id: "s" }, user: { _id: "u1", auth: "teacher" }, deps: { loadAccessibleAltBoardFormsContext: load } };
+
+  test("학부모 답장을 묻는 턴에는 보드 이야기를 빼라고 한다", async () => {
+    const out = await findMyForm.handler(
+      { ...base, turnFacts: {}, userMessage: "홍길동05 학부모님이 체험학습 가도 되는지 물어보셨어. 어떻게 답하면 좋을까?" },
+      { query: "체험학습 신청서" }
+    );
+    expect(out.summary).toContain("양식·보드 이야기는 답과 답장 초안에 넣지 말고");
+    expect(out.summary).not.toContain("담당 선생님께");
+  });
+
+  test("사용자가 직접 내는 요청이면 두 길을 준다", async () => {
+    const out = await findMyForm.handler(
+      { ...base, turnFacts: {}, userMessage: "현장체험학습 신청서 초안 써 줘" },
+      { query: "현장체험학습 신청서" }
+    );
+    expect(out.summary).toContain("담당 선생님께 보드에 양식을 열어 달라고");
+  });
+});
