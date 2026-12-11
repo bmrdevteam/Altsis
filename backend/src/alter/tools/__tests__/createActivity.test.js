@@ -26,7 +26,7 @@ describe("활동 명세 검사: 코드로 확인할 수 있는 것은 모델이 
 
   test("보기에 없는 정답, 정답 없는 채점 문항, 보기 없는 고르기 문항을 잡는다", () => {
     const wrong = { ...quiz, questions: [{ ...quiz.questions[0], answer: "엽록소" }] };
-    expect(specIssue(wrong)).toMatch(/1번 문항 정답 「엽록소」이 보기에 없습니다/);
+    expect(specIssue(wrong)).toMatch(/1번 문항 정답 「엽록소」가 보기에 없습니다/);
     const missing = { ...quiz, questions: [{ ...quiz.questions[0], answer: undefined }] };
     expect(specIssue(missing)).toMatch(/정답이 없습니다/);
     const bare = { title: "설문", questions: [{ label: "좋아하는 과목", type: "radio", options: ["과학"] }] };
@@ -55,7 +55,7 @@ describe("활동 명세 검사: 코드로 확인할 수 있는 것은 모델이 
   test("카드는 어디에, 무엇이, 비공개로 생기는지와 총점을 말한다", () => {
     const body = activityBody(quiz);
     const text = activityCardSummary({ boardName: "2학년 과학", spec: quiz, body });
-    expect(text).toMatch(/「2학년 과학」 보드에 퀴즈 「광합성 확인 퀴즈」을 비공개로 만듭니다/);
+    expect(text).toMatch(/「2학년 과학」 보드에 퀴즈 「광합성 확인 퀴즈」를 비공개로 만듭니다/);
     expect(text).toMatch(/문항 3개, 자동 채점 6점/);
     expect(text).toMatch(/마감/);
     expect(text.length).toBeLessThanOrEqual(300);
