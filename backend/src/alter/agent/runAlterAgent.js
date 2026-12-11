@@ -22,8 +22,8 @@ import {
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
 import { calendarLines } from "../core/koDates.js";
 import { askLineFor, reviewDraft } from "./reviewDraft.js";
-import { inlineShortDraft } from "./inlineDraft.js";
-import { polishAnswer, polishDraft, toolLabelMap, weekendNote } from "./outputCheck.js";
+import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
+import { polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
 import { requestLanguage, withSender } from "../core/docContracts.js";
@@ -272,6 +272,9 @@ export const runAlterAgent = async ({
   if (inline) {
     result.text = withSender({ text: inline, title: result.draft.title, request: input.message, schoolName, inline: true });
     result.draft = null;
+  } else if (!result.draft && !result.ask && !result.confirmation && isMessageBodyAnswer(result.text, input.message)) {
+    // 문서 도구 없이 답으로 바로 준 짧은 글도 같은 발신 손질을 받는다.
+    result.text = withSender({ text: result.text, request: input.message, schoolName, inline: true });
   }
   let draftReview = null;
   if (result.draft && resolvedMode === "chat" && reviewGenerate && input.reviewDrafts !== false) {
@@ -339,7 +342,13 @@ export const runAlterAgent = async ({
     .map((step) => String(step.name));
   const scheduleProposal = result.scheduleProposal || null;
   return {
-    text: result.text ? polishAnswer(result.text, { now, labels }) : "확인한 내용이 없습니다.",
+    // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
+    text: result.text
+      ? userAsSubject(polishAnswer(result.text, { now, labels }), {
+          message: input.message,
+          student: ctx.skillGate?.actor?.student === true,
+        })
+      : "확인한 내용이 없습니다.",
     links: result.links || [],
     images: result.images || [],
     proposals: scheduleProposal ? [scheduleProposal] : [],

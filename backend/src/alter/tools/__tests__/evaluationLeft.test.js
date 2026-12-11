@@ -7,7 +7,7 @@ describe("평가 현황의 남은 입력 합계(2026-12-11 측정: 남은 수가
       { items: [{ label: "성취도", filled: 10, left: 0 }] },
     ];
     expect(leftLine(courses)).toBe(
-      "남은 입력: 교사 몫 4칸, 학생 몫 6칸. 수업별 수는 teacherLeft·studentLeft를 그대로 쓰세요(더하지 마세요). "
+      "남은 입력: 교사 입력 4개, 학생 입력 6개. 수업별 수는 teacherLeft·studentLeft를 그대로 쓰세요(더하지 마세요). "
     );
   });
 
@@ -22,7 +22,7 @@ describe("평가 현황의 남은 입력 합계(2026-12-11 측정: 남은 수가
       { classTitle: "우주정거장", items: [{ label: "평가", left: 27 }] },
     ]);
     expect(courses.map((c) => [c.teacherLeft, c.studentLeft])).toEqual([[72, 21], [27, 0]]);
-    expect(leftLine(courses)).toContain("교사 몫 99칸");
+    expect(leftLine(courses)).toContain("교사 입력 99개");
   });
 });
 

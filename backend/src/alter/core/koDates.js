@@ -91,6 +91,41 @@ export const weekendDates = (text, now = new Date()) => {
   return found.sort((a, b) => a.at - b.at).map(({ t, label }) => ({ t, label }));
 };
 
+/**
+ * 해가 적히지 않았는데 올해가 아닌 날짜에 해를 붙인다. 나중에 읽히는 문서용(회의록·가정통신문).
+ * 12월에 쓴 회의록의 "1/30(토)"은 다음 해 1월인데, 문서만 보면 어느 해인지 알 수 없다
+ * (2026-12-11 6차 측정: 모델이 어떤 때는 "2027년 1월 30일", 어떤 때는 "1/30"으로 써서 흔들림).
+ * 요일이 붙은 날짜만 본다(요일을 맞추고 붙인 뒤에 쓴다). "1/30(토)" → "2027. 1. 30.(토)",
+ * "1월 30일(토)" → "2027년 1월 30일(토)". 올해 날짜는 그대로 둔다.
+ * @returns {{ text: string, added: number }}
+ */
+export const yearOnOtherYearDates = (text, now = new Date()) => {
+  const today = kstToday(now);
+  const thisYear = new Date(today).getUTCFullYear();
+  let out = String(text || "");
+  let added = 0;
+  // WITH_DAY[1]: 12월 15일(화) / WITH_DAY[2]: 12월 15일 화요일 / WITH_DAY[3]: 12/15(화)
+  for (const [index, form] of [[1, "ko"], [2, "ko"], [3, "dot"]]) {
+    const { re, parts } = WITH_DAY[index];
+    out = out.replace(re, (...m) => {
+      const p = parts(m);
+      if (p.year) return m[0];
+      const whole = m[m.length - 1];
+      const offset = m[m.length - 2];
+      // "2027년 " 바로 뒤라면 이미 해가 있다(정규식이 해를 못 잡은 띄어쓰기 꼴 포함).
+      if (/\d{4}\s*(?:년|[./-])\s*$/.test(whole.slice(Math.max(0, offset - 8), offset))) return m[0];
+      const t = resolveDate(p, today);
+      if (t == null) return m[0];
+      const year = new Date(t).getUTCFullYear();
+      if (year === thisYear) return m[0];
+      added += 1;
+      const rest = m[0].slice(m[1].length);
+      return form === "ko" ? `${year}년 ${m[1].trim()}${rest}` : `${year}. ${p.month}. ${p.day}.${rest}`;
+    });
+  }
+  return { text: out, added };
+};
+
 /** 틀린 요일을 고친다. 고친 곳 수도 돌려준다. */
 export const fixWrongWeekdays = (text, now = new Date()) => {
   let out = String(text || "");

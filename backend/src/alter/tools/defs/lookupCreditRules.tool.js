@@ -10,7 +10,7 @@ import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { clip, compact } from "../lib/compact.js";
-import { libraryFilter, libraryQueryTokens, rankLibraryHits } from "../lib/libraryRetrieval.js";
+import { creditRuleLines, libraryFilter, libraryQueryTokens, rankLibraryHits } from "../lib/libraryRetrieval.js";
 
 const denied = () => ({
   summary: "권한이 없습니다.",
@@ -54,7 +54,10 @@ export default defineTool({
       const tokens = libraryQueryTokens(`학점 ${query}`);
       const filter = libraryFilter(visibleListFilter(schoolId, userId), tokens);
       const items = await AiLibraryItem(ctx.academyId).find(filter).select("title content").limit(40).lean();
-      const hits = rankLibraryHits(items, tokens, { limit: 6, chars: 900 }).map(compact);
+      // 발췌(검색어가 모인 곳)와 함께, 검색어와 상관없이 학점 숫자가 든 줄을 따로 보낸다.
+      const hits = rankLibraryHits(items, tokens, { limit: 6, chars: 900, keep: true }).map(({ item, ...hit }) =>
+        compact({ ...hit, creditLines: creditRuleLines(item?.content) })
+      );
       if (!hits.length) return empty(query);
       return { summary: `규정 ${hits.length}건`, query, hits };
     } catch (err) {
