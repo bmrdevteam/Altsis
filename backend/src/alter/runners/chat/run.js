@@ -49,13 +49,16 @@ export const runChatAgent = (args = {}) =>
     const message = turned.prepared.input.message;
     // 화면 칩이나 사용자 정의 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
     const intent = args.skillId || customSkill ? null : dispatchSkillForMessage(message, turned.skillGate.chip);
-    if (intent) {
-      const dispatched = await dispatchTurn({
-        skillId: intent,
-        request: message,
-        skillGate: turned.skillGate,
-        ctx: turned.prepared.ctx,
-      });
+    const dispatched = intent
+      ? await dispatchTurn({
+          skillId: intent,
+          request: message,
+          skillGate: turned.skillGate,
+          ctx: turned.prepared.ctx,
+        })
+      : null;
+    // 어느 수업인지처럼 문맥을 못 찾았으면 규칙 답을 그대로 내보내지 않고 모델이 대화로 묻게 한다.
+    if (dispatched && dispatched.reasonCode !== "NEED_CONTEXT") {
       return idleResult(dispatched.text, {
         toolNames: dispatched.executed ? ["use_skill"] : [],
         toolSteps: dispatched.executed ? 1 : 0,
