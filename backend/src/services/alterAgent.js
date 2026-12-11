@@ -9,7 +9,7 @@ import { maskSensitiveText } from "../alter/core/safety.js";
 import { logAIUsage } from "./aiUsage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { runAlterAgent } from "../alter/agent/runAlterAgent.js";
-import { AGENT_HISTORY_CHARS, AGENT_HISTORY_MESSAGES } from "../alter/core/limits.js";
+import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES } from "../alter/core/limits.js";
 
 const mapProviderError = (err) => {
   if (err?.code === "AI_TIMEOUT" || err?.status === 504) {
@@ -96,13 +96,20 @@ export const prepareAlterAgentCall = ({
   }
 
   const recent = [];
-  for (const row of (history || []).slice(-AGENT_HISTORY_MESSAGES)) {
-    if (!row?.content) continue;
+  const rows = (history || []).slice(-AGENT_HISTORY_MESSAGES);
+  // 가장 최근 문서 초안 줄만 길게 둔다(고치기 요청이 앞 문서 전체를 보게).
+  let lastDraftAt = -1;
+  rows.forEach((row, i) => {
+    if (row?.role === "assistant" && String(row?.content || "").includes("[작성한 문서「")) lastDraftAt = i;
+  });
+  rows.forEach((row, i) => {
+    if (!row?.content) return;
+    const limit = i === lastDraftAt ? AGENT_HISTORY_DRAFT_CHARS : AGENT_HISTORY_CHARS;
     recent.push({
       role: row.role === "assistant" ? "assistant" : "user",
-      content: maskSensitiveText(String(row.content)).text.slice(0, AGENT_HISTORY_CHARS),
+      content: maskSensitiveText(String(row.content)).text.slice(0, limit),
     });
-  }
+  });
 
   const resolvedMode = resolveMode({ mode, allowScheduleTool, triggerEvents });
   return {
