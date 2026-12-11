@@ -12,6 +12,8 @@ import {
   fixRelativeDateMismatch,
   groundWeekdays,
   recordDates,
+  kstToday,
+  mentionedDates,
   weekendDates,
   yearOnOtherYearDates,
 } from "../core/koDates.js";
@@ -121,7 +123,7 @@ const WEEKEND_WORDS = /주말|토요일|일요일|토욜|일욜/;
 
 /**
  * 만든 초안이나 확인 카드에 주말 날짜가 있으면 답 끝에 붙일 한 줄. 붙일 것이 없으면 "".
- * 사용자가 주말을 직접 말했거나 답이 이미 주말을 짚었으면 붙이지 않는다.
+ * 사용자가 주말을 직접 말했거나 요청이 가리킨 오늘이거나 답이 이미 주말을 짚었으면 붙이지 않는다.
  * 모델에게 "주말이면 짚으라"는 규칙을 더 얹지 않고 코드가 날짜를 보고 정한다(2026-12-11 5차 측정).
  * @param {{ message?: string, answer?: string, draft?: object|null, confirmation?: { summary?: string }|null, now?: Date }} input
  */
@@ -130,7 +132,9 @@ export const weekendNote = ({ message = "", answer = "", draft = null, confirmat
   const texts = [field && typeof draft[field] === "string" ? draft[field] : "", confirmation?.summary || ""];
   // 말이나 글에 주말이 이미 나오면 알고 잡은 날이다("주말 학습 계획", "토요일 행사").
   if ([message, answer, ...texts].some((text) => WEEKEND_WORDS.test(String(text || "")))) return "";
-  const seen = new Set();
+  // 요청이 가리킨 오늘(이나 지난날)은 사용자가 지금 겪는 날이라 묻지 않는다. "내일"이 토요일인 것은 여전히 짚는다.
+  // 2026-12-12 측정: 토요일에 "오늘 협의회 메모"를 정리하자 회의 일시 12월 12일(토)을 주말이라고 되물었다.
+  const seen = new Set(mentionedDates(message, now).filter((t) => t <= kstToday(now)));
   const labels = [];
   for (const text of texts) {
     for (const { t, label } of weekendDates(text, now)) {
