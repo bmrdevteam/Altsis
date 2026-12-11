@@ -8,6 +8,7 @@ import crypto from "crypto";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
+import { filingFirst } from "../lib/filingGuard.js";
 
 const option = z
   .object({
@@ -38,7 +39,9 @@ export default defineTool({
     "꼭 필요한 정보·허락이 빠지면 짐작하거나 거절하지 말고 ask_user로 한 번 묻습니다. 도구로 찾을 수 있는 건 먼저 찾습니다.",
   ],
   include: chatOnly,
-  async handler(_ctx, rawArgs = {}) {
+  async handler(ctx, rawArgs = {}) {
+    const filing = filingFirst(ctx);
+    if (filing) return filing;
     const question = clean(rawArgs.question, 200);
     const options = (Array.isArray(rawArgs.options) ? rawArgs.options : [])
       .map((item) => ({ label: clean(item?.label, 60), description: clean(item?.description, 120) || undefined }))

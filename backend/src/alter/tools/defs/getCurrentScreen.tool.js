@@ -20,7 +20,7 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: [
-    "'이 화면', '여기 있는 목록', '이거 요약해 줘'처럼 지금 화면을 가리키면 get_current_screen으로 화면 데이터를 읽으세요. 화면 밖 학생·성적·규정은 이 도구로 만들지 마세요.",
+    "'이 화면', '여기 있는 목록'처럼 지금 화면을 가리키면 get_current_screen으로 화면 데이터를 읽으세요. 메시지에 붙여 넣은 글은 그 글로 답합니다. 화면 밖 학생·성적·규정은 이 도구로 만들지 마세요.",
   ],
   include: chatOnly,
   async handler(ctx) {
@@ -30,6 +30,8 @@ export default defineTool({
     const data = buildAlterChatPageData(page.chatSnapshot);
     return {
       summary: summary || "현재 화면 정보가 없습니다.",
+      // summary는 모델용 마크다운이라 화면 단계에는 짧은 말을 따로 준다.
+      display: summary ? `${String(screen.label || screen.boardName || "현재 화면").slice(0, 40)} 읽음` : "화면 정보 없음",
       pageType: String(screen.pageType || "general"),
       pageData: data ? data.slice(0, PAGE_DATA_CHARS) : undefined,
       pageDataTruncated: data && data.length > PAGE_DATA_CHARS ? true : undefined,

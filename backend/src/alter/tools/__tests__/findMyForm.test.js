@@ -1,0 +1,96 @@
+import findMyForm from "../defs/findMyForm.tool.js";
+import { pickFilingForms, respondPath } from "../lib/formFinder.js";
+import { filingFirst } from "../lib/filingGuard.js";
+import { isFilingRequest } from "../../skills/intent.js";
+import writeDocument from "../defs/writeDocument.tool.js";
+import askUser from "../defs/askUser.tool.js";
+
+const board = { _id: "b1", name: "교무 결재", members: [], writers: [] };
+const form = (id, title, extra = {}) => ({ _id: id, board: "b1", title, kind: "form", fields: [], ...extra });
+
+describe("낼 양식 고르기(2026-12-11 측정: 현장체험학습 신청서에 양식을 찾지 않고 날짜부터 물음)", () => {
+  const pairs = [
+    { form: form("f1", "조퇴신청서"), board },
+    { form: form("f2", "교외 현장체험학습 신청서"), board },
+    { form: form("f3", "결석계"), board },
+  ];
+
+  test("신청서처럼 흔한 말보다 무엇을 내는지로 고른다", () => {
+    expect(pickFilingForms(pairs, "현장체험학습 신청서 초안 써 줘").pairs.map((p) => p.form._id)).toEqual(["f2"]);
+    expect(pickFilingForms(pairs, "오늘 조퇴 기안 올려줘").pairs.map((p) => p.form._id)).toEqual(["f1"]);
+    expect(pickFilingForms(pairs, "결석계 써야 해").kind).toBe("one");
+    expect(pickFilingForms(pairs, "출장 보고서").kind).toBe("none");
+  });
+
+  test("쓰는 화면 경로", () => {
+    expect(respondPath("b1", "f2")).toBe("/boards/b1?form=f2&mode=respond#활동");
+  });
+
+  test("도구는 낼 수 있는 양식만, 쓰는 화면 바로가기와 함께 준다", async () => {
+    const user = { _id: "u1", auth: "teacher" };
+    const ctx = {
+      academyId: "a",
+      school: { _id: "s" },
+      user,
+      turnFacts: {},
+      deps: {
+        loadAccessibleAltBoardFormsContext: async () => ({
+          boards: [board],
+          forms: [
+            form("f2", "교외 현장체험학습 신청서", { fields: [{ type: "approval" }] }),
+            form("f9", "현장체험학습 앱", { kind: "app" }),
+          ],
+          schoolRole: "teacher",
+        }),
+      },
+    };
+    // 보드를 만든 사람은 보드 역할이 있어 낼 수 있다(서버가 제출을 막는 판정 그대로).
+    board.creator = "u1";
+    const out = await findMyForm.handler(ctx, { query: "현장체험학습 신청서" });
+    expect(ctx.turnFacts.formLookedUp).toBe(true);
+    expect(out.forms).toEqual([{ form: "교외 현장체험학습 신청서", board: "교무 결재", approval: true }]);
+    expect(out.links).toEqual([
+      { kind: "page", title: "교외 현장체험학습 신청서", path: "/boards/b1?form=f2&mode=respond#활동" },
+    ]);
+    expect(JSON.stringify(out)).not.toContain("앱");
+
+    // 마감된 양식은 낼 수 없다고 알리고 바로가기를 주지 않는다.
+    const closedCtx = {
+      ...ctx,
+      turnFacts: {},
+      deps: {
+        loadAccessibleAltBoardFormsContext: async () => ({
+          boards: [board],
+          forms: [form("f2", "교외 현장체험학습 신청서", { settings: { closeAt: "2000-01-01T00:00:00Z" } })],
+          schoolRole: "teacher",
+        }),
+      },
+    };
+    const closed = await findMyForm.handler(closedCtx, { query: "현장체험학습 신청서" });
+    expect(closed.forms[0].closed).toBe("양식이 마감되었습니다.");
+    expect(closed.links).toEqual([]);
+    expect(closed.summary).toContain("지금은 낼 수 없습니다");
+    delete board.creator;
+  });
+});
+
+describe("신청서 턴은 양식을 먼저 찾는다", () => {
+  test("신청서·기안 요청을 알아본다", () => {
+    expect(isFilingRequest("현장체험학습 신청서 초안 써 줘")).toBe(true);
+    expect(isFilingRequest("결석계 내야 해")).toBe(true);
+    expect(isFilingRequest("결석 내역 알려줘")).toBe(false);
+  });
+
+  test("양식을 찾기 전의 문서 쓰기와 되묻기는 한 번 돌려보낸다", async () => {
+    const ctx = { userMessage: "현장체험학습 신청서 초안 써 줘", turnFacts: {} };
+    const asked = await askUser.handler(ctx, { question: "날짜는?", options: [{ label: "a" }, { label: "b" }] });
+    expect(asked.summary).toContain("find_my_form");
+    const doc = await writeDocument.handler(ctx, { title: "신청서", content: "내용" });
+    expect(doc.draft.kind).toBe("document");
+  });
+
+  test("양식을 찾은 뒤에는 돌려보내지 않는다", () => {
+    expect(filingFirst({ userMessage: "조퇴 기안 써 줘", turnFacts: { formLookedUp: true } })).toBeNull();
+    expect(filingFirst({ userMessage: "가정통신문 써 줘", turnFacts: {} })).toBeNull();
+  });
+});

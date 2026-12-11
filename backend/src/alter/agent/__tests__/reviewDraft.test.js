@@ -1,4 +1,4 @@
-import { parseReview, reviewDraft, reviewTarget } from "../reviewDraft.js";
+import { askLineFor, languageChanged, parseReview, reviewDraft, reviewTarget } from "../reviewDraft.js";
 import { runAlterAgent } from "../runAlterAgent.js";
 
 const BODY =
@@ -31,7 +31,7 @@ describe("초안 자체 검토", () => {
     let system = "";
     const out = await reviewDraft({
       draft: doc,
-      request: "학부모 상담 안내 가정통신문 써 줘",
+      request: "학부모 상담 신청 안내 가정통신문 써 줘",
       emit: (_event, data) => steps.push(data.message),
       generate: async (turn) => {
         system = turn.systemInstruction;
@@ -41,11 +41,12 @@ describe("초안 자체 검토", () => {
     expect(system).toContain("검토자");
     expect(out.draft.content).toBe(FIXED);
     expect(out.draft.title).toBe("상담 안내");
-    // 가정통신문 계약으로 빠진 항목을 코드가 찾아 검토 기록에 남긴다.
+    // 가정통신문 계약으로 빠진 항목을 코드가 찾는다. 신청 방법은 사용자만 아는 사실이라 묻는다.
     expect(out.review).toEqual({
       fixes: 1,
       notes: ["확정되지 않은 날짜를 추후 안내로"],
-      missing: ["신청·회신 방법", "학교장 명의"],
+      ask: ["신청·회신 방법"],
+      language: "ko",
     });
     expect(steps).toEqual(["초안을 검토하는 중...", "검토 · 1곳 고침"]);
   });
@@ -93,7 +94,9 @@ describe("초안 자체 검토", () => {
       },
     });
     expect(result.draft.content).toBe(FIXED);
-    expect(result.draftReview).toEqual({ fixes: 1, notes: [], missing: ["대상", "방법·절차"] });
+    // 신청을 말하지 않은 안내문에는 '방법·절차'를 찾지 않는다.
+    expect(result.draftReview).toEqual({ fixes: 1, notes: [] });
+    expect(result.text).toBe("작성했어요.");
   });
 
   test("검토자는 계약에서 빠진 항목과 오늘 날짜·소속 학교를 받는다", async () => {
@@ -112,7 +115,10 @@ describe("초안 자체 검토", () => {
         return { text: '{"fixes":0}' };
       },
     });
-    expect(user).toContain("<facts>\n오늘: 2026. 12. 11. (금)\n소속 학교: 별빛학교\n</facts>");
+    expect(user).toContain("<today>\n2026. 12. 11. (금)\n</today>");
+    // 회의록은 발행일·발신을 쓰는 문서가 아니다(2026-12-11 실측: 회의록·수업 계획안에 '발신: 학교').
+    expect(user).not.toContain("<signature>");
+    expect(user).toContain("<language>ko</language>");
     expect(user).toContain("회의록에 빠진 항목: 장소, 참석자, 할 일 표(할 일 | 담당 | 기한), 다음 회의");
     expect(user).not.toContain("일시,");
   });
@@ -129,5 +135,129 @@ describe("초안 자체 검토", () => {
     });
     expect(user).not.toContain("<missing>");
     expect(user).not.toContain("<facts>");
+  });
+});
+
+describe("문서 사양을 따르는 검토", () => {
+  const LETTER =
+    "학부모님께 안녕하십니까. 12월 20일 오후 3시에 학부모 상담을 진행합니다. 상담 신청은 담임 선생님께 문자로 해 주시기 바랍니다. 감사합니다.";
+
+  test("가정통신문은 서명 정보를 받고, 모르는 문의처는 본문에 넣지 않고 묻는다", async () => {
+    let user = "";
+    const out = await reviewDraft({
+      draft: { kind: "document", title: "상담 주간 가정통신문", content: LETTER },
+      request: "학부모 상담 주간 가정통신문 써 줘. 신청은 담임에게 문자로",
+      facts: { today: "2026. 12. 11. (금)", schoolName: "별빛학교" },
+      generate: async (turn) => {
+        user = turn.messages[0].content;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(user).toContain("<signature>\n소속 학교: 별빛학교\n</signature>");
+    expect(user).toContain("가정통신문에 빠진 항목: 발신 학교 이름(별빛학교)");
+    expect(user).not.toContain("문의처");
+    expect(out.review).toEqual({ fixes: 0, notes: [], ask: ["문의처"], language: "ko" });
+  });
+
+  test("영어 요청은 영어로 검토하고, 짧게 하라는 요청은 항목을 채우라고 하지 않는다", async () => {
+    let user = "";
+    const out = await reviewDraft({
+      draft: {
+        kind: "document",
+        title: "Early Dismissal",
+        content: "Dear parents, school will close early at 1:00 p.m. this Friday because of teacher training. Thank you.",
+      },
+      request: "Write a short notice to parents: school closes early at 1 pm this Friday for teacher training",
+      facts: { schoolName: "별빛학교" },
+      generate: async (turn) => {
+        user = turn.messages[0].content;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(user).toContain("<language>en</language>");
+    expect(user).toContain("<brief/>");
+    expect(user).not.toContain("<missing>");
+    expect(out.review).toEqual({ fixes: 0, notes: [] });
+  });
+
+  test("검토가 본문 언어를 바꾸면 받지 않는다(2026-12-11 실측: 영어 공지가 한국어로 바뀜)", () => {
+    const english = "Dear parents, school will close early at 1:00 p.m. this Friday because of teacher training.";
+    const korean = "학부모님께, 교원 연수로 이번 금요일 오후 1시에 조기 하교합니다. 학생들이 안전하게 귀가하도록 살펴 주세요.";
+    expect(languageChanged(english, korean)).toBe(true);
+    expect(languageChanged(korean, `${korean} 감사합니다.`)).toBe(false);
+    expect(parseReview(JSON.stringify({ fixes: 2, content: korean }), english)).toBeNull();
+  });
+
+  test("물을 사실은 답 끝 한 문장으로, 요청한 말로 묻는다", () => {
+    expect(askLineFor(null)).toBe("");
+    expect(askLineFor({ ask: ["문의처"] })).toBe("문의처를 알려 주시면 문서에 넣어 드릴게요.");
+    expect(askLineFor({ ask: ["신청·회신 방법", "문의처"] })).toBe(
+      "신청·회신 방법과 문의처를 알려 주시면 문서에 넣어 드릴게요."
+    );
+    expect(askLineFor({ ask: ["contact details"], language: "en" })).toBe(
+      "If you send me the contact details, I'll add it to the document."
+    );
+  });
+
+  test("대화 에이전트는 물을 사실을 답 끝에 붙인다", async () => {
+    let calls = 0;
+    const result = await runAlterAgent({
+      ctx: { academy: { webSearchEnabled: false, imageGenEnabled: false } },
+      input: { message: "학부모 상담 주간 가정통신문 써 줘" },
+      mode: "chat",
+      tools: [
+        {
+          name: "write_document",
+          label: "문서 작성",
+          description: "문서",
+          readOnly: true,
+          parameters: { type: "object", properties: {} },
+          async execute() {
+            return { summary: "작성", draft: { kind: "document", title: "상담 주간 가정통신문", content: LETTER } };
+          },
+        },
+      ],
+      provider: {
+        async generate(turn) {
+          calls += 1;
+          if (turn.systemInstruction.includes("검토자")) return { text: '{"fixes":0}', toolCalls: [] };
+          if (calls === 1) return { text: "", toolCalls: [{ id: "c1", name: "write_document", arguments: {} }] };
+          return { text: "가정통신문을 작성했습니다.", toolCalls: [] };
+        },
+      },
+    });
+    expect(result.text).toBe("가정통신문을 작성했습니다.\n\n문의처를 알려 주시면 문서에 넣어 드릴게요.");
+  });
+
+  test("문자 한 줄 요청의 짧은 문서는 카드 대신 답으로 준다", async () => {
+    let calls = 0;
+    const line = "한 해 동안 보내 주신 관심과 협조에 감사드리며, 새해에도 건강과 행복이 가득하시길 바랍니다.";
+    const result = await runAlterAgent({
+      ctx: { academy: { webSearchEnabled: false, imageGenEnabled: false } },
+      input: { message: "학부모님께 보낼 송년 감사 인사 문자 한 줄만" },
+      mode: "chat",
+      tools: [
+        {
+          name: "write_document",
+          label: "문서 작성",
+          description: "문서",
+          readOnly: true,
+          parameters: { type: "object", properties: {} },
+          async execute() {
+            return { summary: "작성", draft: { kind: "document", title: "송년 인사", content: line } };
+          },
+        },
+      ],
+      provider: {
+        async generate(turn) {
+          calls += 1;
+          if (turn.systemInstruction.includes("검토자")) throw new Error("검토하지 않아야 함");
+          if (calls === 1) return { text: "", toolCalls: [{ id: "c1", name: "write_document", arguments: {} }] };
+          return { text: "「송년 인사」를 작성했습니다.", toolCalls: [] };
+        },
+      },
+    });
+    expect(result.draft).toBeNull();
+    expect(result.text).toBe(line);
   });
 });

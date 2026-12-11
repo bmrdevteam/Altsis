@@ -717,10 +717,12 @@ describe("course todo eval labels", () => {
     // 문서 종류별 필수 항목은 프롬프트가 아니라 코드 계약(core/docContracts.js)과 초안 검토가 맡아 늘리지 않았다.
     // 월요일 줄을 이번 주·다음 주 달력으로 바꾸고(모델이 날짜를 셈하지 않고 찾게), 답 모양 한 줄과
     // 만든 문서를 다시 쓰지 않는 안내를 더해 약 5650으로 올렸다(2026-12-11).
+    // 낼 양식을 찾는 도구(find_my_form)가 약 90자를 더했고, 문서 도구 안내에서 코드가 맡게 된
+    // 발행일·언어 문장을 빼 약 5700이 되었다(2026-12-11). 순서는 코드(filingGuard)가 지킨다.
     // Keep a little room so a large accidental addition still fails.
-    expect(native.length).toBeLessThan(5700);
-    expect(schema.length).toBeLessThan(8900);
-    expect(native.length + schema.length).toBeLessThan(14550);
+    expect(native.length).toBeLessThan(5760);
+    expect(schema.length).toBeLessThan(9150);
+    expect(native.length + schema.length).toBeLessThan(14850);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

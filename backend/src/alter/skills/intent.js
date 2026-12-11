@@ -42,7 +42,7 @@ const draftIntent = (text) => {
 export const isFilingRequest = (message) => {
   const text = String(message || "");
   if (/(양식|서식)\s*(을|를)?\s*(새로\s*)?(만들|설계|디자인)/.test(text)) return false;
-  return /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서)/.test(text) && /(작성|써|쓰|올려|제출)/.test(text);
+  return /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서|체험학습|결석계)/.test(text) && /(작성|써|쓰|올려|제출|내\s*(려|고|야|줘|주))/.test(text);
 };
 
 /**
@@ -80,6 +80,26 @@ export const wantsNewImage = (message) => {
     !WRITING_RE.test(text)
   );
 };
+
+/**
+ * 이번 말이 글을 새로 쓰거나 고쳐 달라는 말인가. "이거 PDF로도 받을 수 있어?"처럼 이미 만든 글에 대해
+ * 묻는 말은 아니다. 묻는 말에 문서를 다시 쓰면 발행일이 바뀌는 등 앞 초안이 망가진다(2026-12-11 실측).
+ */
+const WRITE_VERB_RE =
+  /(써|쓰|작성|만들|고쳐|고치|바꿔|바꾸|줄여|줄이|늘려|늘리|다듬|추가|넣어|빼|수정|정리|요약|번역|다시)|\b(write|draft|rewrite|revise|shorten|edit|make|create|translate|add|remove|fix|turn)\b/i;
+
+export const asksToWrite = (message) => WRITE_VERB_RE.test(String(message || ""));
+
+/** 글을 쓰라는 말 없이 묻기만 하는 말. 문서 도구를 부르지 않고 답한다. */
+export const isQuestionWithoutWriting = (message) => {
+  const text = String(message || "").trim();
+  return Boolean(text) && QUESTION_RE.test(text) && !asksToWrite(text);
+};
+
+/** 요청이 문서 종류를 말하는가(안내문·가정통신문·회의록 같은 문서로 만들어 달라는 뜻). */
+const DOC_KIND_RE =
+  /(문서|안내문|안내\s*글|가정\s*통신|통신문|공지|회의록|협의록|계획안|계획서|지도안|보고서|신청서|공문|notice|letter|newsletter|report|minutes|lesson\s*plan|handout)/i;
+export const namesDocumentKind = (message) => DOC_KIND_RE.test(String(message || ""));
 
 export const matchDispatchIntent = (message) => {
   const text = String(message || "").trim();
