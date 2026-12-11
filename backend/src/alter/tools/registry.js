@@ -36,6 +36,7 @@ import getGoogleCalendar from "./defs/getGoogleCalendar.tool.js";
 import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js";
 import callExternalTool from "./defs/callExternalTool.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
+import findMyForm from "./defs/findMyForm.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -51,6 +52,7 @@ const TOOLS = [
   changeSetting,
   getCurrentScreen,
   getPendingApprovals,
+  findMyForm,
   getFormSubmissionStatus,
   getCalendar,
   getMyCalendar,

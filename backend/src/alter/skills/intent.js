@@ -42,7 +42,7 @@ const draftIntent = (text) => {
 export const isFilingRequest = (message) => {
   const text = String(message || "");
   if (/(양식|서식)\s*(을|를)?\s*(새로\s*)?(만들|설계|디자인)/.test(text)) return false;
-  return /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서)/.test(text) && /(작성|써|쓰|올려|제출)/.test(text);
+  return /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서|체험학습|결석계)/.test(text) && /(작성|써|쓰|올려|제출|내\s*(려|고|야|줘|주))/.test(text);
 };
 
 /**
