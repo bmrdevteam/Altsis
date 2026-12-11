@@ -7,6 +7,8 @@ import {
   groundWeekdays,
   koWeekday,
   relativeDatesNote,
+  inheritWeekWords,
+  mentionedDates,
   yearOnOtherYearDates,
 } from "../koDates.js";
 
@@ -177,6 +179,16 @@ describe("상대 날짜 말 미리 계산과 붙여 쓴 날짜 맞추기", () =>
   test("요청 속 주+요일 말을 날짜로 알려 준다", () => {
     expect(relativeDatesNote(`학생이 보냈어\n"다음 주 월요일까지 내도 될까요?"`, SAT)).toMatch(/"다음 주 월요일" = 12월 14일\(월\)/);
     expect(relativeDatesNote("내일 수업 정리해 줘", SAT)).toBe("");
+  });
+
+  test("앞에 주를 말한 문장의 맨 요일도 같은 주로 읽는다(2026-12-12 하루 평가 8번: 목요일이 기말고사인 걸 놓침)", () => {
+    const msg = `선생님01 선생님이 이렇게 물어보셨어. 바꿔도 될까?\n"선생님, 다음 주 화요일 5교시에 제가 출장이라서요. 혹시 화요일 5교시랑 목요일 3교시 수업 바꿔 주실 수 있을까요?"`;
+    expect(inheritWeekWords("다음 주 화요일 5교시랑 목요일 3교시")).toBe("다음 주 화요일 5교시랑 다음 주 목요일 3교시");
+    expect(mentionedDates(msg, SAT)).toEqual([Date.UTC(2026, 11, 15), Date.UTC(2026, 11, 17)]);
+    expect(relativeDatesNote(msg, SAT)).toContain('"다음 주 목요일" = 12월 17일(목)');
+    expect(inheritWeekWords("다음 주 화요일에 보고, 매주 목요일 회의")).toBe("다음 주 화요일에 보고, 매주 목요일 회의");
+    expect(inheritWeekWords("다음 주 화요일이나 12월 17일 목요일")).toBe("다음 주 화요일이나 12월 17일 목요일");
+    expect(inheritWeekWords("목요일 3교시 비어?")).toBe("목요일 3교시 비어?");
   });
 
   test("상대 날짜 말 바로 뒤에 다르게 적은 날짜를 고친다", () => {
