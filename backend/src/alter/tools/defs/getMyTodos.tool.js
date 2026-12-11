@@ -8,6 +8,7 @@ import {
   boardTodoFacts,
   normalizeTodoScope,
   orderSchoolTodos,
+  orderedTodoList,
   partitionCourseTodos,
   projectCourseTodo,
   projectSchoolTodo,
@@ -96,10 +97,13 @@ export default defineTool({
         scope === "course" ? [...courseItems, ...boardItems] : [...boardItems, ...courseItems];
       const items = listed.slice(0, limit);
       const emptyCourses = courseSplit.count ? { count: courseSplit.count } : undefined;
+      const todoNow = ctx.now ? new Date(ctx.now) : new Date();
+      const ordered = orderedTodoList(orderedBoard, courseItems, todoNow);
       return {
         summary: `${todoSummary(boardItems, courseItems)}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
         display: todoSummary(boardItems, courseItems),
-        ...(boardTodoFacts(orderedBoard).length ? { answerFacts: boardTodoFacts(orderedBoard) } : {}),
+        ...(boardTodoFacts(orderedBoard, todoNow).length ? { answerFacts: boardTodoFacts(orderedBoard, todoNow) } : {}),
+        ...(ordered ? { ordered } : {}),
         scope,
         boardCount: boardItems.length,
         courseCount: courseItems.length,
