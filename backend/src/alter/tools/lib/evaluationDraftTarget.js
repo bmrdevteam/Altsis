@@ -183,3 +183,28 @@ export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId
     },
   };
 };
+
+/**
+ * dispatch 문맥 단계(registerDispatchContext)로 쓰는 함수. 평가 탭이 열려 있으면 화면 문맥을 그대로 쓰고,
+ * 아니면 요청 문장과 내 수업 목록으로 수업 평가 문맥을 만든다. 규칙 분기·use_skill·확인 카드가 같은 길을 탄다.
+ */
+export const resolveEvaluationDraftContext = async ({ ctx = {}, request = "", hints = {} } = {}, load = loadEvaluationDraftContext) => {
+  if (ctx.pageContext?.pageType === "evaluation" && ctx.pageContext?.csv) return null;
+  const user = String(ctx.userMessage ?? ctx.message ?? "").trim();
+  const asked = String(request || "").trim();
+  const text = asked && !user.includes(asked) ? `${user} ${asked}` : user || asked;
+  const loaded = await load({
+    academyId: ctx.academyId,
+    schoolId: ctx.school?._id,
+    seasonId: String(ctx.seasonId || ctx.season?._id || ""),
+    userId: ctx.user?._id,
+    text,
+    course: hints.course || "",
+  });
+  if (!loaded?.pageContext) return { stop: loaded?.summary || "어느 수업의 평가인지 찾지 못했습니다. 어느 수업인지 물어보세요." };
+  const title = loaded.pageContext.classTitle;
+  return {
+    ctx: { ...ctx, pageContext: { ...(ctx.pageContext || {}), ...loaded.pageContext } },
+    note: ` 「${title}」 평가 표에는 아직 넣지 않았습니다. 초안 카드의 「평가 표에 넣기」를 누르면 그 수업 평가 화면이 열리며 채워지고, 저장은 선생님이 확인한 뒤 합니다.`,
+  };
+};

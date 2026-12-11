@@ -4,6 +4,7 @@
  */
 
 import { redeemConfirmation, spentConfirmation } from "../core/confirmation.js";
+import { toPublicAlterError } from "../core/errors.js";
 import { planDispatch } from "../policy/dispatchPlan.js";
 import { redeemWrite } from "../tools/writeConfirm.js";
 import { getCapability } from "./catalog.js";
@@ -18,19 +19,50 @@ import {
 } from "./confirmationStore.js";
 
 const executors = new Map();
+const contextResolvers = new Map();
 
 export const registerDispatchExecutor = (skillId, fn) => {
   if (typeof fn === "function") executors.set(String(skillId), fn);
+};
+
+/**
+ * 스킬이 일할 자리(문맥)를 서버가 찾는 함수. 실행기와 같이 부팅 경로에서 등록한다.
+ * 규칙으로 바로 넘긴 턴, use_skill, 확인 카드 모두 dispatchTurn을 거치므로 한 곳에서 채우면 길이 갈리지 않는다.
+ * 2026-12-11: 화면 밖 세특 초안 문맥을 use_skill 안에서만 채웠더니, 같은 말을 규칙이 바로 넘긴 턴은
+ * 수업 id 없이 실행기에 닿아 "입력값을 확인해 주세요."로 끝났다.
+ *
+ * resolver({ ctx, request, hints }) →
+ *   { ctx, note? }  문맥을 채운 ctx와, 초안이 나왔을 때 답에 붙일 안내
+ *   { stop }        실행하지 않고 사용자에게 할 말(어느 수업인지 묻기 등)
+ *   null            손대지 않음
+ */
+export const registerDispatchContext = (skillId, fn) => {
+  if (typeof fn === "function") contextResolvers.set(String(skillId), fn);
 };
 
 export { registerConfirmationPort };
 
 export const resetDispatchState = () => {
   executors.clear();
+  contextResolvers.clear();
   resetConfirmationStore();
 };
 
 const issue = issueCard;
+
+/** 실행기가 꼭 읽는 화면 값이 없으면 사용자에게 할 말을, 있으면 ""를 돌려준다. */
+export const missingContext = (capability, pageContext) => {
+  const needs = Array.isArray(capability?.needs) ? capability.needs : [];
+  const page = pageContext && typeof pageContext === "object" ? pageContext : {};
+  const lacking = needs.filter((need) =>
+    !String(need)
+      .split("|")
+      .some((key) => String(page[key] ?? "").trim())
+  );
+  if (!lacking.length) return "";
+  const where = capability.needsWhere || "그 일을 하는 화면";
+  return `${capability.title || "이"} 초안은 ${where}에서 만들 수 있습니다. 그 화면을 연 뒤 다시 말씀해 주세요.`;
+};
 
 const REQUEST_PREVIEW_CHARS = 300;
 
@@ -118,7 +150,8 @@ const runExecutor = async ({ academyId, ctx, capability, request, role }) => {
 /**
  * Propose or run one dispatch skill. A proposal does not call the executor.
  */
-export const dispatchTurn = async ({ skillId, request, skillGate, ctx, academyId } = {}) => {
+export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx, academyId, hints } = {}) => {
+  let ctx = givenCtx;
   const id = String(skillId || "").trim();
   const capability = getCapability(id);
   const academy = academyId || ctx?.academyId;
@@ -156,6 +189,20 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx, academyId
     };
   }
   const asked = String(request || ctx?.message || "").trim();
+  let note = "";
+  const resolve = contextResolvers.get(id);
+  if (resolve) {
+    const found = await resolve({ ctx, request: asked, hints: hints || {} });
+    if (found?.stop) {
+      return { text: found.stop, draft: null, confirmation: null, executed: false, reasonCode: "NEED_CONTEXT" };
+    }
+    if (found?.ctx) ctx = found.ctx;
+    note = found?.note || "";
+  }
+  const missing = missingContext(capability, ctx?.pageContext);
+  if (missing) {
+    return { text: missing, draft: null, confirmation: null, executed: false, reasonCode: "NEED_CONTEXT" };
+  }
   if (!plan.executeNow) {
     const text = proposalText(capability, plan.stage, asked);
     const card = await issue({
@@ -188,13 +235,30 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx, academyId
     });
     return { text, draft: null, confirmation: card, executed: false };
   }
-  return runExecutor({
-    academyId: academy,
-    ctx,
-    capability,
-    request: asked,
-    role: skillGate?.actor?.role || "",
-  });
+  let ran;
+  try {
+    ran = await runExecutor({
+      academyId: academy,
+      ctx,
+      capability,
+      request: asked,
+      role: skillGate?.actor?.role || "",
+    });
+  } catch (err) {
+    // 요청·권한 문제(4xx)는 턴 전체를 오류로 끝내지 않고 이유를 말로 돌려준다. 모델·서버 오류는 그대로 올린다.
+    const status = Number(err?.status) || 500;
+    if (status < 400 || status >= 500) throw err;
+    const { message } = toPublicAlterError(err);
+    return {
+      text: `${capability.title || "초안"}을 만들지 못했습니다. ${message}`,
+      draft: null,
+      confirmation: null,
+      executed: false,
+      reasonCode: "SKILL_REFUSED",
+    };
+  }
+  if (note && ran.draft) ran = { ...ran, text: `${ran.text}${note}` };
+  return ran;
 };
 
 /**

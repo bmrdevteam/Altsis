@@ -40,7 +40,12 @@ import {
   registerChatWeb,
 } from "../services/aiSkills.js";
 import { runChatAgent } from "../alter/runners/chat/run.js";
-import { registerConfirmationPort, registerDispatchExecutor } from "../alter/skills/dispatch.js";
+import {
+  registerConfirmationPort,
+  registerDispatchContext,
+  registerDispatchExecutor,
+} from "../alter/skills/dispatch.js";
+import { resolveEvaluationDraftContext } from "../alter/tools/lib/evaluationDraftTarget.js";
 import { registerAuditPort } from "../alter/skills/auditPort.js";
 import { confirmationMongoPort } from "../services/alterConfirmations.js";
 import { recordAlterAudit, startAuditPurge } from "../services/alterAudit.js";
@@ -68,6 +73,8 @@ for (const skillId of [
 ]) {
   registerDispatchExecutor(skillId, (args) => executeDispatchSkill({ ...args, skillId }));
 }
+// 화면 밖 수업 평가 초안: 어느 수업·항목인지 서버가 찾는다. 규칙 분기와 use_skill이 같은 길을 탄다.
+registerDispatchContext("evaluation-draft", (args) => resolveEvaluationDraftContext(args));
 registerDispatchExecutor("generate_image", async ({ academyId, user, message, seasonId, academy }) => {
   const loaded = academy || (seasonId ? (await assertSeasonAiAccess(academyId, user, seasonId)).academy : null);
   if (!loaded) {
