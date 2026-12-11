@@ -12,6 +12,7 @@ import { logger } from "../../../log/logger.js";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { gateTeacher } from "../lib/readGate.js";
@@ -73,7 +74,7 @@ export default defineTool({
   untrustedOutput: true,
   // 학생 이름과 답 원문이 나오므로 남이 보낸 글로 도는 이벤트 실행에는 주지 않는다(학생 명단과 같다).
   promptHints: ["활동 응답 정리·결과는 read_form_responses입니다."],
-  include: (deps = {}) => notInEvent(deps) && deps.boardWork !== false,
+  include: (deps = {}) => notInEvent(deps) && wantsBoardWork(deps, "form", "approval"),
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return gate.error;

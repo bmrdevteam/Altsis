@@ -130,19 +130,38 @@ export const dispatchSkillForMessage = (message, chip) => {
 };
 
 /**
- * 보드·활동 일인가. 보드 쓰기 도구(활동 만들기·고치기)는 문항 스키마가 커서 이런 턴에만 싣는다.
- * 지금 말이나 앞의 사용자 말 몇 개, 또는 지금 화면이 보드·활동이면 그렇다. 넓게 잡는다(놓치면 할 수 있는 일을 못 한다고 답한다).
+ * 보드·활동 일인가, 그중 어느 갈래인가. 보드 쓰기 도구는 스키마가 커서 그 갈래 턴에만 싣는다.
+ * 보드 도구가 늘 때마다 모든 보드 턴이 함께 무거워지지 않게 갈래로 나눈다(2026-12-12):
+ *  - form: 활동(양식) 만들기·고치기·응답 읽기
+ *  - board: 보드 자체(만들기·이름·구성원·글쓴이)
+ *  - approval: 결재 승인·반려
+ * 지금 말이나 앞의 사용자 말 몇 개로 고르고, 지금 화면이 보드·활동이면 모든 갈래다.
+ * 넓게 잡는다(놓치면 할 수 있는 일을 못 한다고 답한다).
  */
-const BOARD_WORK_RE =
-  /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|게시글|글\s*(올|써|작성)|투표|체크리스트|루브릭/;
+export const BOARD_WORK_FAMILIES = {
+  // 보드는 활동이 담기는 그릇이라 "○○ 보드에 …"는 활동 일일 때가 많다. 활동 갈래도 함께 연다.
+  form: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭/,
+  board: /보드|게시판|구성원|글쓴이|게시글|글\s*(올|써|작성)/,
+  approval: /결재|승인|반려/,
+};
 const BOARD_PAGES = new Set(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
 
-export const isBoardWork = ({ message, history, pageContext } = {}) => {
+/** @returns {string[]} 이 턴의 보드 일 갈래(없으면 빈 배열) */
+export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
   const page = pageContext && typeof pageContext === "object" ? pageContext : {};
-  if (page.boardId || page.formId || BOARD_PAGES.has(String(page.pageType || ""))) return true;
-  if (BOARD_WORK_RE.test(String(message || ""))) return true;
+  const all = Object.keys(BOARD_WORK_FAMILIES);
+  if (page.boardId || page.formId || BOARD_PAGES.has(String(page.pageType || ""))) return all;
   const said = Array.isArray(history)
     ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
     : [];
-  return said.some((text) => BOARD_WORK_RE.test(text));
+  const texts = [String(message || ""), ...said];
+  return all.filter((family) => texts.some((text) => BOARD_WORK_FAMILIES[family].test(text)));
+};
+
+export const isBoardWork = (args = {}) => boardWorkFamilies(args).length > 0;
+
+/** createAgentTools에 넘길 보드 일 표시: boardWork(하나라도 맞는지)와 work(맞은 갈래). */
+export const boardWorkDeps = (args = {}) => {
+  const work = boardWorkFamilies(args);
+  return { boardWork: work.length > 0, work };
 };

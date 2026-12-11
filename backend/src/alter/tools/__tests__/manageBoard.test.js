@@ -82,6 +82,13 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     expect(plan.summary).toBe(
       "「2학년 과학」 보드에 「2학년 과학」 수강생 1명을 구성원으로 넣습니다: 이바다 학생 2학년. 이 보드는 초대 알림이 꺼져 있어 알림은 가지 않습니다. 김하늘은 이미 있어 건너뜁니다."
     );
+    const many = {
+      ...roster,
+      rows: [1, 2, 3].map((n) => ({ user: `q${n}`, userId: `hong0${n}`, userName: `홍길동0${n}`, role: "student", grade: "2" })),
+    };
+    const grouped = await manageBoard.propose(ctx({ deps: { loadCourseRoster: async () => many } }), { action: "addMembers", course: "과학" });
+    // 모두 같은 역할·학년이면 끝에 한 번만 적는다.
+    expect(grouped.summary).toMatch(/넣습니다: 홍길동01, 홍길동02, 홍길동03\(모두 학생 2학년\)\./);
     const removing = await manageBoard.propose(ctx(), { action: "removeMembers", course: "과학" });
     expect(removing.summary).toMatch(/빼기는 사람 이름/);
   });
