@@ -5,4 +5,4 @@ ecosystem.config.js
 .env*
 /config
 /logs
-/docs
+/docs/src/alter/logs
