@@ -284,4 +284,29 @@ describe("수업 계획안 검토(2026-12-11 하루 평가 9번)", () => {
     expect(sent).toContain("<leak>\n관찰 결과에 없는 내용을 사실처럼 단정하지 않고 말하게 한다.\n</leak>");
     expect(sent).toMatch(/핵심 개념과 실제 예시/);
   });
+
+  test("수업 계획안 단계 시간 합이 한 차시와 다르면 검토에 알린다", async () => {
+    let sent = "";
+    const content = [
+      "## 학습 목표",
+      "생물 다양성 보전 방안을 근거를 들어 제안한다.",
+      "## 흐름",
+      "| 단계 | 활동 | 시간 |",
+      "| 도입 | 관찰 결과 떠올리기 | 5분 |",
+      "| 전개 1 | 위협 요인 찾기 | 13분 |",
+      "| 전개 2 | 보전 방안 토의 | 15분 |",
+      "| 정리 | 출구표 | 7분 |",
+    ].join("\n");
+    await reviewDraft({
+      draft: { kind: "document", title: "생물 다양성 수업 계획안", content },
+      request: "2학년 과학 다음 시간 수업 계획안 써 줘",
+      facts: { schoolName: "시험용 햇살중학교" },
+      generate: async (turn) => {
+        sent = turn.messages[0].content;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(sent).toContain("<timing>\n단계 시간 합 40분, 한 차시 45분\n</timing>");
+  });
 });
+

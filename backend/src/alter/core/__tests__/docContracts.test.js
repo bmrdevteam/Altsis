@@ -1,4 +1,4 @@
-import { contractFor, missingParts } from "../docContracts.js";
+import { contractFor, lessonTimingGap, missingParts, periodMinutes } from "../docContracts.js";
 
 describe("문서 종류별 계약", () => {
   test("제목을 먼저, 없으면 요청으로 종류를 고른다", () => {
@@ -64,4 +64,45 @@ test("영어 편지는 학교 서명 앞에 맺음말을 둔다(2026-12-11 7~9�
   const closed = "Dear Parents,\n\nSchool closes at 1 pm.\n\nBest regards,\n별무리 고등학교";
   expect(withSender({ text: closed, ...args })).toBe(closed);
   expect(withSender({ text: "안내드립니다.\n별무리 고등학교", title: "가정통신문", schoolName: "별무리 고등학교" })).toBe("안내드립니다.\n별무리 고등학교");
+});
+
+describe("수업 계획안 단계 시간", () => {
+  const plan = (intro, bodies, close) =>
+    [
+      "| 단계 | 활동 | 시간 |",
+      "|---|---|---|",
+      `| 도입 | 지난 시간 관찰 결과 떠올리기 | ${intro}분 |`,
+      ...bodies.map((m, i) => `| 전개 ${i + 1} | 모둠 토의 | ${m}분 |`),
+      `| 정리 | 출구표 | ${close}분 |`,
+    ].join("\n");
+
+  it("중학교 한 차시(45분)와 합이 다르면 알린다", () => {
+    expect(lessonTimingGap(plan(5, [13, 15], 7), { schoolName: "시험용 햇살중학교" })).toEqual({ sum: 40, total: 45 });
+  });
+
+  it("합이 맞으면 null", () => {
+    expect(lessonTimingGap(plan(5, [15, 15], 10), { schoolName: "햇살중학교" })).toBeNull();
+  });
+
+  it("전개 묶음 줄과 그 아래 줄을 두 번 세지 않는다", () => {
+    const text = ["도입 (5분)", "전개 (30분)", "- 전개 활동 1 (15분)", "- 전개 활동 2 (15분)", "정리 (10분)"].join("\n");
+    expect(lessonTimingGap(text, { schoolName: "햇살중학교" })).toBeNull();
+  });
+
+  it("요청이 정한 길이를 학교급보다 먼저 본다", () => {
+    expect(periodMinutes({ request: "50분 수업 계획안 써 줘", schoolName: "햇살중학교" })).toBe(50);
+    expect(lessonTimingGap(plan(5, [15, 15], 10), { request: "50분 수업으로", schoolName: "햇살중학교" })).toEqual({ sum: 45, total: 50 });
+  });
+
+  it("차시 길이를 모르거나 단계를 다 못 찾으면 판단하지 않는다", () => {
+    expect(lessonTimingGap(plan(5, [13, 15], 7), { schoolName: "별무리학교" })).toBeNull();
+    expect(lessonTimingGap("도입 5분\n정리 5분", { schoolName: "햇살중학교" })).toBeNull();
+  });
+});
+
+describe("수업 계획안 단계 시간 (한 줄)", () => {
+  it("한 줄에 세 단계를 적어도 읽는다", () => {
+    expect(lessonTimingGap("도입 5분, 전개 30분, 정리 10분으로 진행한다.", { schoolName: "햇살중학교" })).toBeNull();
+    expect(lessonTimingGap("도입 5분, 전개 25분, 정리 10분으로 진행한다.", { schoolName: "햇살중학교" })).toEqual({ sum: 40, total: 45 });
+  });
 });
