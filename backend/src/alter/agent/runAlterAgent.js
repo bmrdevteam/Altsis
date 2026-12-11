@@ -29,7 +29,7 @@ import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
-import { docNote, requestLanguage, withSender } from "../core/docContracts.js";
+import { docNote, requestLanguage, withMeetingDate, withSender } from "../core/docContracts.js";
 import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
@@ -405,7 +405,8 @@ export const runAlterAgent = async ({
   if (result.draft) result.draft = polishDraft(result.draft, { now, labels });
   // 받는 사람에게 나가는 문서는 보낸 학교를 코드가 남긴다(검토가 빼먹거나 짧은 요청이라 건너뛴 경우).
   if (result.draft?.kind === "document" && typeof result.draft.content === "string") {
-    const content = withSender({ text: result.draft.content, title: result.draft.title, request: input.message, schoolName });
+    const dated = withMeetingDate({ text: result.draft.content, title: result.draft.title, request: input.message, now });
+    const content = withSender({ text: dated, title: result.draft.title, request: input.message, schoolName });
     if (content !== result.draft.content) result.draft = { ...result.draft, content };
   }
   // 카드가 이미 본문을 보여 주므로 말풍선이 본문을 다시 적었으면 지운다.
