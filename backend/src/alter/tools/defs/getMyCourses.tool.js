@@ -30,6 +30,49 @@ const projectTime = (blocks) =>
       })
     );
 
+const DAY_ORDER = ["월", "화", "수", "목", "금", "토", "일"];
+const dayIndex = (day) => {
+  const i = DAY_ORDER.indexOf(String(day || "").trim().slice(0, 1));
+  return i < 0 ? DAY_ORDER.length : i;
+};
+
+/** 한 수업의 시간을 한 줄로: "화 7·8교시 14:50–16:25". 블록이 없으면 undefined. */
+export const courseWhen = (time = []) => {
+  const blocks = Array.isArray(time) ? time : [];
+  if (!blocks.length) return undefined;
+  const byDay = new Map();
+  for (const block of blocks) {
+    const day = String(block?.day || "").trim();
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(block);
+  }
+  const parts = [...byDay].map(([day, list]) => {
+    const labels = list.map((b) => String(b?.label || "").replace(/교시$/, "").trim()).filter(Boolean);
+    const starts = list.map((b) => b?.start).filter(Boolean).sort();
+    const ends = list.map((b) => b?.end).filter(Boolean).sort();
+    const period = labels.length ? `${labels.join("·")}교시` : "";
+    const clock = starts.length && ends.length ? `${starts[0]}–${ends[ends.length - 1]}` : "";
+    return [day, period, clock].filter(Boolean).join(" ");
+  });
+  const line = parts.filter(Boolean).join(", ");
+  return line || undefined;
+};
+
+/**
+ * 수업을 요일·시작 시각 차례로. 저장 차례대로 내보내 답의 표가 요일 순이 아니었다(2026-12-11 측정 1~7차 내내).
+ * 시간이 없는 수업은 맨 뒤. 같은 값이면 원래 차례.
+ */
+export const orderCourses = (courses = []) =>
+  (courses || [])
+    .map((course, index) => {
+      const first = [...(course?.time || [])].sort(
+        (a, b) => dayIndex(a?.day) - dayIndex(b?.day) || String(a?.start || "").localeCompare(String(b?.start || ""))
+      )[0];
+      return { course, index, day: first ? dayIndex(first.day) : DAY_ORDER.length + 1, start: String(first?.start || "") };
+    })
+    .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start) || a.index - b.index)
+    .map(({ course }) => course);
+
 export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit) => {
   const rows = await Syllabus(academyId)
     .find({
@@ -49,12 +92,17 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
     ]);
     for (const row of grouped || []) counts.set(String(row._id), row.n || 0);
   }
-  return (rows || []).map((row) =>
-    compact({
-      classTitle: clip(row.classTitle, 80),
-      room: clip(row.classroom, 40),
-      time: projectTime(row.time),
-      enrolled: counts.get(String(row._id)) || 0,
+  return orderCourses(
+    (rows || []).map((row) => {
+      const time = projectTime(row.time);
+      return compact({
+        classTitle: clip(row.classTitle, 80),
+        // 영어 답이 수업 이름만 늘어놓았다(2026-12-11 4~7차). 시간을 한 줄로 미리 만들어 그대로 옮기게 한다.
+        when: courseWhen(time),
+        room: clip(row.classroom, 40),
+        time,
+        enrolled: counts.get(String(row._id)) || 0,
+      });
     })
   );
 };
@@ -88,9 +136,10 @@ export default defineTool({
     try {
       const load = ctx.listMyCourses || listMyCourses;
       const courses = await load(ctx.academyId, schoolId, seasonId, userId, limit);
-      const items = courses || [];
+      const items = orderCourses(courses || []);
       return {
-        summary: items.length ? `수업 ${items.length}개` : "수업 없음",
+        summary: items.length ? `수업 ${items.length}개(요일 차례). 수업마다 when·room·enrolled를 함께 보이세요.` : "수업 없음",
+        display: items.length ? `수업 ${items.length}개` : "수업 없음",
         count: items.length,
         courses: items,
       };

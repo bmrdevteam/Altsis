@@ -82,7 +82,11 @@ export const DOC_CONTRACTS = [
       { label: "준비물·자료", test: /준비|자료|material/i },
       // 세 단계 이름이 모두 있어야 한다. 하나만 보던 탓에 '전개' 없이 활동 이름만 늘어선 계획안이 통과했다(2026-12-11 실측).
       { label: "도입·전개·정리 단계와 시간", test: /도입[\s\S]*전개[\s\S]*정리|warm[- ]?up[\s\S]*wrap[- ]?up/i },
-      { label: "평가 방법", test: /평가|assessment/i },
+      // '형성 평가' 한 낱말만으로 통과해 평가 기준 수준이 실행마다 빠졌다(2026-12-11 7차 측정). 기준을 본다.
+      { label: "평가 방법과 기준", test: /기준|성취\s*수준|루브릭|criteria|rubric/i },
+      // 6차에 있던 '예상되는 어려움과 지원'·안전 절이 7차에 빠졌다. 계약에 두어 검토가 빠짐을 짚게 한다.
+      { label: "예상되는 어려움과 지원", test: /어려움|오개념|수준별|개별\s*지원|지원\s*방안|differentiat|support/i },
+      { label: "안전·유의점", test: /안전|유의|safety|caution/i },
     ],
   },
   {
