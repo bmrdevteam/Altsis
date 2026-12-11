@@ -25,6 +25,7 @@ import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { inlineShortDraft } from "./inlineDraft.js";
 import { polishAnswer, polishDraft, toolLabelMap } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
+import { boundaryNote } from "../core/boundaries.js";
 import { requestLanguage } from "../core/docContracts.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 
@@ -222,6 +223,7 @@ export const runAlterAgent = async ({
     guidelines: [
       skillGate?.actor?.student ? STUDENT_GUIDELINE : "",
       languageNote(input.message),
+      boundaryNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
       input.guidelines || "",

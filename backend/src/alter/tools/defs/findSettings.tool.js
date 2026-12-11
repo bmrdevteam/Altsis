@@ -8,6 +8,7 @@ import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { matchSettings, resolveTarget, SETTINGS } from "../lib/settingsCatalog.js";
+import { boundaryFor, insteadText } from "../../core/boundaries.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
@@ -31,8 +32,11 @@ export default defineTool({
   async handler(ctx, args = {}) {
     const found = matchSettings(args.query);
     if (!found.length) {
+      // Altsis 밖에서 할 수 있는 일(글자 크기 등)은 그 방법을 함께 준다. 모델이 없는 설정을 지어내지 않게.
+      const boundary = boundaryFor(args.query) || boundaryFor(ctx.userMessage);
+      const outside = boundary ? `${boundary.reason} 대신: ${insteadText(boundary)}. ` : "";
       return {
-        summary: `맞는 설정을 찾지 못했습니다. Alter가 바꿀 수 있는 설정: ${SETTINGS.map((s) => s.label).join(", ")}`,
+        summary: `${outside}맞는 설정을 찾지 못했습니다. Alter가 바꿀 수 있는 설정: ${SETTINGS.map((s) => s.label).join(", ")}`,
         settings: SETTINGS.map(brief),
       };
     }
