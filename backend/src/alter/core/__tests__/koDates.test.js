@@ -152,3 +152,18 @@ describe("올해가 아닌 날짜에 해 붙이기(2026-12-11 6차 측정: 회�
     expect(fixWrongWeekdays(text, NOW)).toEqual({ text, fixed: 0 });
   });
 });
+
+describe("기록 문서 날짜(2026-12-11 8차: 회의록 날짜의 해가 빠지고 꼴 세 가지가 섞임)", () => {
+  const { recordDates } = require("../koDates.js");
+  const now = new Date("2026-12-11T03:00:00Z");
+  test("올해 날짜에도 해를 적고 한 꼴로 맞춘다", () => {
+    const text = "일시: 12/9(수) 15:00\n다음 회의: 12월 16일 수요일\n기한: 2026-12-18(금)";
+    expect(recordDates(text, now).text).toBe(
+      "일시: 2026년 12월 9일(수) 15:00\n다음 회의: 2026년 12월 16일(수)\n기한: 2026년 12월 18일(금)"
+    );
+  });
+  test("이미 맞는 꼴은 그대로", () => {
+    const text = "일시: 2026년 12월 9일(수)";
+    expect(recordDates(text, now)).toEqual({ text, changed: 0 });
+  });
+});

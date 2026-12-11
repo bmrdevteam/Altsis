@@ -6,8 +6,8 @@
  * 도구 이름은 실행 목록에서 받는다(agent 코드에 도구 이름을 쓰지 않는다).
  */
 
-import { isReusableMaterial } from "../core/docContracts.js";
-import { anchorRelativeDates, groundWeekdays, weekendDates, yearOnOtherYearDates } from "../core/koDates.js";
+import { isDatedRecord, isReusableMaterial } from "../core/docContracts.js";
+import { anchorRelativeDates, groundWeekdays, recordDates, weekendDates, yearOnOtherYearDates } from "../core/koDates.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 
@@ -69,7 +69,12 @@ export const polishDraft = (draft, { now = new Date(), labels } = {}) => {
   const reusable = draft.kind === "activity" || isReusableMaterial({ title: draft.title });
   const grounded = groundDates(plainWords(draft[field], labels), now, true, !reusable);
   // 한 번 쓰고 나중에 읽히는 문서는 해가 바뀌는 날짜에 해를 적는다(여러 번 쓰는 자료·활동은 그대로).
-  const text = reusable ? grounded : yearOnOtherYearDates(grounded, now).text;
+  // 기록(회의록)은 올해 날짜에도 해를 적고 날짜 꼴을 하나로 맞춘다.
+  const text = reusable
+    ? grounded
+    : isDatedRecord({ title: draft.title })
+      ? recordDates(grounded, now).text
+      : yearOnOtherYearDates(grounded, now).text;
   return text === draft[field] ? draft : { ...draft, [field]: text };
 };
 

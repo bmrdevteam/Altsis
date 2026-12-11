@@ -126,6 +126,42 @@ export const yearOnOtherYearDates = (text, now = new Date()) => {
   return { text: out, added };
 };
 
+/**
+ * 기록으로 남는 문서(회의록)의 요일 붙은 날짜를 한 꼴로 적는다: "2026년 12월 9일(수)".
+ * 올해 날짜에도 해를 적는다. 기록은 해가 지나서 읽히고, 한 문서에 "12/9(수)"·"12월 16일 수요일"·"2026-12-09"가
+ * 섞이면 읽기 어렵다(2026-12-11 8차 측정: 회의록 날짜의 해가 다시 빠지고 꼴 세 가지가 섞임).
+ * 요일을 맞춘 뒤의 글에 쓴다(groundWeekdays). 해를 모르는 날짜는 지금과 가장 가까운 해로 본다.
+ */
+// anchorRelativeDates가 붙인 "다음 주 수요일(12월 16일)"·"내일(12월 12일 토요일)". 기록에서는 상대 말을 날짜로 바꾼다.
+const ANCHORED_RELATIVE =
+  /(?:(?:이번|다음|다다음|지난)\s*주\s*[일월화수목금토]요일|오늘|내일|모레|글피|어제|그제)\s*\((\d{1,2})월\s*(\d{1,2})일(?:\s*[일월화수목금토]요일)?\)/g;
+
+export const recordDates = (text, now = new Date()) => {
+  const today = kstToday(now);
+  let changed = 0;
+  let out = String(text || "").replace(ANCHORED_RELATIVE, (whole, month, day) => {
+    const t = resolveDate({ year: 0, month: Number(month), day: Number(day) }, today);
+    if (t == null) return whole;
+    changed += 1;
+    return `${month}월 ${day}일(${koWeekday(t)})`;
+  });
+  for (const { re, parts } of WITH_DAY) {
+    out = out.replace(re, (...m) => {
+      const whole = m[m.length - 1];
+      const offset = m[m.length - 2];
+      // 정규식이 해를 못 잡은 "2026년 12월 9일(수)"의 뒷부분이면 그대로 둔다.
+      if (!parts(m).year && /\d{4}\s*(?:년|[./-])\s*$/.test(whole.slice(Math.max(0, offset - 8), offset))) return m[0];
+      const t = resolveDate(parts(m), today);
+      if (t == null) return m[0];
+      const d = new Date(t);
+      const next = `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(${koWeekday(t)})`;
+      if (next !== m[0]) changed += 1;
+      return next;
+    });
+  }
+  return { text: out, changed };
+};
+
 /** 틀린 요일을 고친다. 고친 곳 수도 돌려준다. */
 export const fixWrongWeekdays = (text, now = new Date()) => {
   let out = String(text || "");

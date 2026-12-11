@@ -30,12 +30,24 @@ const clampLimit = (value) => {
 export const todoSummary = (boardItems = [], courseItems = []) => {
   if (!boardItems.length && !courseItems.length) return "할 일 없음";
   const counts = new Map();
-  for (const item of boardItems) counts.set(item?.label || "보드", (counts.get(item?.label || "보드") || 0) + 1);
-  for (const item of courseItems) {
-    const label = `수업 ${item?.label || "할 일"}`;
-    counts.set(label, (counts.get(label) || 0) + 1);
+  const bump = (label) => counts.set(label, (counts.get(label) || 0) + 1);
+  // 채점은 양식 수와 제출 수가 다른 수다. "채점 2건"만 주면 모델이 "채점할 제출 2건"이라 쓰고
+  // 뒤에 2건·4건을 늘어놓았다(2026-12-11 8차). 양식은 "개", 제출은 "건"으로 둘 다 적는다.
+  let gradeForms = 0;
+  let gradeSubmissions = 0;
+  for (const item of boardItems) {
+    if (item?.kind === "grade") {
+      gradeForms += 1;
+      gradeSubmissions += Number(item?.pending) || 0;
+      continue;
+    }
+    bump(item?.label || "보드");
   }
-  return [...counts].map(([label, n]) => `${label} ${n}건`).join(" · ");
+  for (const item of courseItems) bump(`수업 ${item?.label || "할 일"}`);
+  const parts = gradeForms
+    ? [`채점 양식 ${gradeForms}개${gradeSubmissions ? `(제출 ${gradeSubmissions}건)` : ""}`]
+    : [];
+  return [...parts, ...[...counts].map(([label, n]) => `${label} ${n}건`)].join(" · ");
 };
 
 const input = z.object({
