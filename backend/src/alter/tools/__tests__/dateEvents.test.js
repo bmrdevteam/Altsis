@@ -51,9 +51,21 @@ describe("요청에 나온 날짜(2026-12-11 하루 평가 5번: 체험학습 �
       },
     };
     const note = await loadDateEventsNote(ctx, "12월 17일(목)에 체험학습 가도 돼?", now);
-    expect(calls).toEqual([["2026-12-16T15:00:00.000Z", "2026-12-17T14:59:59.999Z"]]);
+    expect(calls).toEqual([["2026-12-16T15:00:00.000Z", "2026-12-24T14:59:59.999Z"]]);
     expect(note).toContain("12월 17일(목): 2학기 기말고사(12월 16일~12월 18일) (이 기간이 끝난 뒤 첫 평일: 12월 21일(월))");
     expect(note).not.toContain("묵상");
+  });
+
+  test("그 뒤 일주일 안의 행사도 따로 적는다(2026-12-12 하루 평가 7번: 14일 제출 권하며 16일 기말고사 모름)", async () => {
+    const ctx = {
+      academyId: "a1",
+      school: { _id: "s1" },
+      listSchoolEvents: async () => [
+        { title: "2학기 기말고사", isAllDay: true, start: new Date(Date.UTC(2026, 11, 16)), end: new Date(Date.UTC(2026, 11, 18)) },
+      ],
+    };
+    const note = await loadDateEventsNote(ctx, "12월 14일까지 내도 될까요?", now);
+    expect(note).toContain("12월 14일(월): 학교 행사 없음 (그 뒤 일주일 안: 2학기 기말고사(12월 16일~12월 18일))");
   });
 
   test("날짜가 없거나 학교가 없으면 아무것도 붙이지 않는다", async () => {
