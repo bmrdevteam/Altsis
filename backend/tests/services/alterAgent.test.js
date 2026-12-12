@@ -911,6 +911,8 @@ describe("course todo eval labels", () => {
     // 개인 일정의 timeWord(점심시간·방과 후·N교시를 학교 시간표 시각으로 코드가 채움)가 약 9520으로 올렸다(2026-12-12).
     // 프롬프트 줄 대신 인자 하나로 받는다.
     // 보드 쓰기 도구를 보드 턴에만 실어 보통 턴 스키마는 약 9530이다(2026-12-12).
+    // 일정 쓰기 도구 셋(만들기·고치기·지우기)도 일정 말이 나온 턴에만 실어(skills/intent.js schedule 갈래)
+    // 보통 턴은 약 5280, 8150이다(2026-12-12). 위 한도는 그대로 두어 여유로 쓴다.
     expect(schema.length).toBeLessThan(9600);
     expect(native.length + schema.length).toBeLessThan(15300);
   });
@@ -934,6 +936,21 @@ describe("course todo eval labels", () => {
     // 말할 때만 싣게 바꿔(skills/intent.js pageWorkFamilies) 활동·보드·결재 도구만 남겼다(2026-12-12).
     expect(schema.length).toBeLessThan(22500);
     expect(native.length + schema.length).toBeLessThan(29200);
+  });
+
+  test("a schedule turn carries the calendar write tools within its own budget", () => {
+    const tools = createAgentTools({ boardWork: true, work: ["schedule"] });
+    const names = tools.map((tool) => tool.name);
+    expect(names).toEqual(expect.arrayContaining(["create_calendar_event", "update_my_calendar_event", "delete_my_calendar_event"]));
+    expect(createAgentTools({ boardWork: false }).map((tool) => tool.name)).not.toContain("create_calendar_event");
+    const native = buildAgentSystemPrompt({ tools, protocol: "native" });
+    const schema = JSON.stringify(
+      tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
+    );
+    // 일정 말이 나온 턴: 보통 턴 위에 일정 쓰기 도구 셋(여러 날·반복·미리 알림·캘린더·학교 일정 칸)과 안내 세 줄.
+    // 약 5760, 10670(2026-12-12).
+    expect(native.length).toBeLessThan(5850);
+    expect(schema.length).toBeLessThan(10800);
   });
 
   test("a board-work family turn carries only that family's tools", () => {

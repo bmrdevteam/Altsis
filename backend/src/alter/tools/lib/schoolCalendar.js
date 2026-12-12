@@ -3,46 +3,16 @@
  */
 
 import { CalendarEvent } from "../../../models/index.js";
+import { recurrenceSpans } from "../../../utils/calendarRecurrence.js";
 
 const MAX_EVENTS = 40;
 
-const advance = (date, type) => {
-  const next = new Date(date.getTime());
-  if (type === "daily") next.setUTCDate(next.getUTCDate() + 1);
-  else if (type === "weekly") next.setUTCDate(next.getUTCDate() + 7);
-  else if (type === "monthly") next.setUTCMonth(next.getUTCMonth() + 1);
-  else return null;
-  return next;
-};
-
-/** Non-recurring rows pass through. Recurring rows expand inside the range, capped. */
-export const expandSchoolEvent = (event, queryStart, queryEnd) => {
-  const start = new Date(event?.start);
-  const end = new Date(event?.end);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
-  const type = event?.recurrence?.type;
-  if (!type || type === "none") {
-    if (end >= queryStart && start <= queryEnd) return [{ ...event, start, end }];
-    return [];
-  }
-  const duration = Math.max(0, end.getTime() - start.getTime());
-  const recurrenceEnd = event.recurrence?.endDate ? new Date(event.recurrence.endDate) : null;
-  const until = recurrenceEnd && recurrenceEnd < queryEnd ? recurrenceEnd : queryEnd;
-  const instances = [];
-  let cursor = new Date(start);
-  let guard = 0;
-  while (cursor <= until && instances.length < MAX_EVENTS && guard < 400) {
-    guard += 1;
-    const instanceEnd = new Date(cursor.getTime() + duration);
-    if (instanceEnd >= queryStart && cursor <= queryEnd) {
-      instances.push({ ...event, start: new Date(cursor), end: instanceEnd });
-    }
-    const next = advance(cursor, type);
-    if (!next || next.getTime() <= cursor.getTime()) break;
-    cursor = next;
-  }
-  return instances;
-};
+/**
+ * 반복이 아니면 그대로, 반복이면 기간 안 회차로 펼친다(상한 있음).
+ * 화면 API와 같은 함수(utils/calendarRecurrence.js)를 써서 "매주 월·수"처럼 요일이 여럿인 반복도 화면과 같게 펼친다.
+ */
+export const expandSchoolEvent = (event, queryStart, queryEnd) =>
+  recurrenceSpans(event, queryStart, queryEnd, { max: MAX_EVENTS }).map(({ start, end }) => ({ ...event, start, end }));
 
 export const listSchoolCalendarEvents = async (academyId, schoolId, queryStart, queryEnd) => {
   if (!academyId || !schoolId) return [];

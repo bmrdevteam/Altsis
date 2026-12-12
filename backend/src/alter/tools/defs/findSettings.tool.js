@@ -7,7 +7,7 @@ import crypto from "crypto";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
-import { matchSettings, resolveTarget, SETTINGS } from "../lib/settingsCatalog.js";
+import { boardScoped, boardTwinLine, boardTwinOf, matchSettings, resolveTarget, SETTINGS } from "../lib/settingsCatalog.js";
 import { boundaryFor, insteadText } from "../../core/boundaries.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
@@ -68,7 +68,12 @@ export default defineTool({
     const fromQuery = matchSettings(args.query);
     const areas = new Set(fromQuery.map((s) => s.area));
     const fromMessage = matchSettings(ctx.userMessage || "").filter((s) => !areas.size || areas.has(s.area));
-    const found = [...fromQuery, ...fromMessage.filter((s) => !fromQuery.includes(s))].slice(0, 6);
+    const matched = [...fromQuery, ...fromMessage.filter((s) => !fromQuery.includes(s))].slice(0, 6);
+    // 한 보드의 채팅·알림을 말하면 같은 이름의 학교 설정(학교 전체)은 빼고 manage_board로 돌린다(settingsCatalog BOARD_TWINS).
+    const onBoard = boardScoped(ctx);
+    const twinLines = onBoard ? matched.filter((s) => boardTwinOf(s.id)).map(boardTwinLine) : [];
+    const found = onBoard ? matched.filter((s) => !boardTwinOf(s.id)) : matched;
+    if (!found.length && twinLines.length) return { summary: twinLines.join(" "), settings: [] };
     if (!found.length) {
       // Altsis 밖에서 할 수 있는 일(글자 크기 등)은 그 방법을 함께 준다. 모델이 없는 설정을 지어내지 않게.
       const boundary = boundaryFor(args.query) || boundaryFor(ctx.userMessage);
@@ -116,7 +121,7 @@ export default defineTool({
     // 한 요청에 바꿀 설정이 여럿이면 change_setting을 설정마다 부른다. 카드는 하나로 합쳐진다(writeConfirm).
     const askedMany = fromMessage.length >= 2 && !candidates;
     return {
-      summary: `${lines.join(" / ")}${
+      summary: `${[...lines, ...twinLines].join(" / ")}${
         askedMany ? " / 요청에 바꿀 설정이 여럿이면 change_setting을 설정마다 부르세요. 확인 카드는 하나로 합쳐집니다." : ""
       }${
         candidates

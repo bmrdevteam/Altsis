@@ -190,7 +190,7 @@ export const remainingClassesLine = (courses = [], { message = "", today, events
 };
 
 /** 학기 끝 날짜("YYYY-MM-DD"). ctx.season에 있으면 그것, 없으면 DB. 실패하면 "". */
-const loadSeasonEnd = async (ctx) => {
+export const loadSeasonEnd = async (ctx) => {
   if (ctx?.season?.period?.end) return String(ctx.season.period.end);
   if (ctx?.loadSeason) return String((await ctx.loadSeason())?.period?.end || "");
   const seasonId = String(ctx?.seasonId || ctx?.season?._id || "");
