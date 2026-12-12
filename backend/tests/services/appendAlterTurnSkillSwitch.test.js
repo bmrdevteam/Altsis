@@ -100,6 +100,22 @@ describe("appendAlterTurn multi-skill", () => {
     expect(mockMessageCreate).toHaveBeenCalled();
   });
 
+  test("화면을 옮겨도 대화 제목은 바뀌지 않는다 (#707)", async () => {
+    mockConversation.title = "이번 주 수업 시간표 정리해 줘";
+    await appendAlterTurn({
+      academyId: "academy1",
+      userId: mockConversation.user,
+      seasonId: mockConversation.season,
+      conversationId: mockConversation._id,
+      userMessage: "월요일 1교시는?",
+      assistantMessage: "국어입니다.",
+      skill: "agent",
+      contextLabel: "캘린더",
+    });
+    expect(mockConversation.title).toBe("이번 주 수업 시간표 정리해 줘");
+    expect(mockConversation.contextLabel).toBe("캘린더");
+  });
+
   test("stores the custom skill label on the answer only", async () => {
     await appendAlterTurn({
       academyId: "academy1",

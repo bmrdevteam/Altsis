@@ -1,0 +1,58 @@
+import style from "../Alter.module.scss";
+import { AlterConfirmationDetail } from "./confirmationCard";
+
+type Props = {
+  details: AlterConfirmationDetail[];
+  /** 답 본문에 이미 있는 문장이면 표 아래 사실 문단을 다시 쓰지 않는다. */
+  shownText?: string;
+};
+
+/**
+ * 확인 카드의 항목 표(#706). 누르기 전에 무엇이 저장되는지 값마다 훑어볼 수 있게 한다.
+ * 바뀌는 항목은 바꾸기 전 값을 지운 줄로, 뒤 값을 굵게 보인다. 지우기는 붉은 테두리로 구분한다.
+ */
+const ConfirmationDetails = ({ details, shownText = "" }: Props) => (
+  <div className={style.confirmDetails}>
+    {details.map((group, index) => (
+      <div
+        key={`${group.title || "item"}-${index}`}
+        className={`${style.confirmDetailGroup} ${group.danger ? style.confirmDetailDanger : ""}`}
+      >
+        {details.length > 1 || group.title ? (
+          <div className={style.confirmDetailTitle}>
+            {details.length > 1 ? `${index + 1}. ` : ""}
+            {group.title || ""}
+            {group.danger ? " · 되돌릴 수 없음" : ""}
+          </div>
+        ) : group.danger ? (
+          <div className={style.confirmDetailTitle}>되돌릴 수 없음</div>
+        ) : null}
+        <table className={style.confirmDetailTable}>
+          <tbody>
+            {group.fields.map((field) => (
+              <tr key={field.label}>
+                <th scope="row">{field.label}</th>
+                <td>
+                  {field.before !== undefined ? (
+                    <>
+                      <del className={style.confirmDetailBefore}>{field.before}</del>
+                      <span aria-hidden> → </span>
+                      <strong className={style.confirmDetailAfter}>{field.value}</strong>
+                    </>
+                  ) : (
+                    field.value
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {group.note && !shownText.includes(group.note) ? (
+          <div className={style.confirmDetailNote}>{group.note}</div>
+        ) : null}
+      </div>
+    ))}
+  </div>
+);
+
+export default ConfirmationDetails;

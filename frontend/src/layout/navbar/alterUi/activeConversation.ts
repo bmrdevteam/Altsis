@@ -6,6 +6,8 @@ export type StoredActiveConversation = {
   conversationId: string | null;
 };
 
+const keyFor = (userId: string, schoolId: string) => `${KEY}:${userId}:${schoolId}`;
+
 const storage = () => {
   try {
     return window.localStorage;
@@ -21,7 +23,9 @@ export const readActiveConversation = (
   const box = storage();
   if (!box || !userId || !schoolId) return null;
   try {
-    const raw = box.getItem(KEY);
+    // 학교마다 따로 기억한다. 예전에는 한 칸에 마지막 학교 것만 남아, 두 학교를 오가면
+    // 한쪽 대화가 이어지고 다른 쪽은 새 대화로 열렸다(#707). 예전 칸도 그 학교 것이면 읽는다.
+    const raw = box.getItem(keyFor(userId, schoolId)) || box.getItem(KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredActiveConversation>;
     if (parsed.userId !== userId || parsed.schoolId !== schoolId) return null;
@@ -49,7 +53,7 @@ export const writeActiveConversation = (
     schoolId,
     conversationId: id || null,
   };
-  box.setItem(KEY, JSON.stringify(row));
+  box.setItem(keyFor(userId, schoolId), JSON.stringify(row));
 };
 
 /**

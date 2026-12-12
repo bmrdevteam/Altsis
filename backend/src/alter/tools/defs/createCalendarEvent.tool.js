@@ -91,6 +91,9 @@ export const plan = ({ title, date, endDate, startTime, endTime, memo, repeat, r
     reminder: remindBefore === undefined ? null : { enabled: true, minutesBefore: remindBefore, useDefault: false },
     scope: schoolEvent ? "school" : "personal",
     label: repeatText ? `${label}, ${repeatText}` : label,
+    when: label,
+    repeatText,
+    remindText: remindBefore === undefined ? "" : remindWords(remindBefore),
     extras: remindBefore === undefined ? "" : ` ${remindWords(remindBefore)}.`,
   };
 };
@@ -228,12 +231,25 @@ const createCalendarEvent = defineTool({
     const clash = duplicate ? "" : await clashNote(ctx, { start: next.start, end: next.end, isAllDay: next.isAllDay, title: next.title });
     const where = calendar ? ` 「${calendar.name}」 캘린더에 넣습니다.` : defaultCalendarNote(data, calendar);
     const summary = `${school ? "학교" : "개인"} 일정 「${next.title}」 (${next.label})을 추가합니다.${next.extras}${where}${after ? after.card : ""}${memoNote(data.memo)}${school ? SCHOOL_NOTE : ""}${duplicate}${clash}`;
+    // 카드의 표(#706). 글 요약과 같은 값을 항목으로 나누고, 겹침·학교 일정 같은 사실은 표 아래 한 문단으로 둔다.
+    const card = {
+      fields: [
+        { label: "구분", value: school ? "학교 일정" : "개인 일정" },
+        { label: "일정명", value: next.title },
+        { label: "일시", value: next.when },
+        ...(next.repeatText ? [{ label: "반복", value: next.repeatText }] : []),
+        ...(next.remindText ? [{ label: "알림", value: next.remindText }] : []),
+        ...(calendar ? [{ label: "캘린더", value: calendar.name }] : []),
+        ...(String(data.memo || "").trim() ? [{ label: "메모", value: String(data.memo).trim() }] : []),
+      ],
+      note: `${defaultCalendarNote(data, calendar)}${after ? after.card : ""}${school ? SCHOOL_NOTE : ""}${duplicate}${clash}`.trim(),
+    };
     const notes = [after?.summary, repeated.note, guessedEnd(ctx, next, after, data)].filter(Boolean).join(" ");
     // 코드가 채운 값(학교 시간표 시각, 반복 끝 날짜·첫 회차)이 있으면 카드와 저장이 그 값을 쓴다.
     const changed = Boolean(after || data.repeat);
     // 주말 확인은 카드 글이 아니라 저장할 회차로 한다(반복 끝 날짜는 회차가 아니다).
     const weekendDays = weekendDaysOf({ start: next.start, end: next.end, recurrence: next.recurrence });
-    return { summary, weekendDays, ...(changed ? { input: data } : {}), ...(notes ? { followUp: notes } : {}) };
+    return { summary, card, weekendDays, ...(changed ? { input: data } : {}), ...(notes ? { followUp: notes } : {}) };
   },
   async commit(ctx, data) {
     const next = plan(data);

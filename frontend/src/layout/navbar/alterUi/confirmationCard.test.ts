@@ -1,4 +1,4 @@
-import { confirmationCardState } from "./confirmationCard";
+import { confirmationCardState, confirmationDetails, confirmationIsDanger } from "./confirmationCard";
 
 describe("confirmation cards", () => {
   const card = {
@@ -28,5 +28,18 @@ describe("confirmation cards", () => {
     expect(
       confirmationCardState({ ...card, stage: "before_apply" }, Date.parse("2026-10-19T00:00:00.000Z"))
     ).toBe("apply");
+  });
+
+  test("field tables keep only drawable rows and mark deletes (#706)", () => {
+    const withTable = {
+      ...card,
+      details: [
+        { danger: true, fields: [{ label: "일정명", value: "회의" }, { label: "깨짐" } as never] },
+        { fields: [] },
+      ],
+    };
+    expect(confirmationDetails(withTable)).toEqual([{ danger: true, fields: [{ label: "일정명", value: "회의" }] }]);
+    expect(confirmationIsDanger(withTable)).toBe(true);
+    expect(confirmationDetails(card)).toEqual([]);
   });
 });

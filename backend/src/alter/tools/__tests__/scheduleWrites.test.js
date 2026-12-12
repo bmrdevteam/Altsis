@@ -150,6 +150,27 @@ describe("일정 추가 카드", () => {
     expect(card.summary).toContain("「학사 일정」 캘린더");
   });
 
+  it("카드는 일정명·일시·메모를 표 항목으로 따로 보이고 겹침 같은 사실은 표 아래에 둔다 (#706)", async () => {
+    const card = await propose(baseCtx(teacher), {
+      title: "Alter 자동화 테스트 일정",
+      date: "2099-12-16",
+      startTime: "16:00",
+      endTime: "17:00",
+      memo: "장소: 교무실",
+      remindBefore: 30,
+      calendar: "업무",
+    });
+    expect(card.card.fields).toEqual([
+      { label: "구분", value: "개인 일정" },
+      { label: "일정명", value: "Alter 자동화 테스트 일정" },
+      { label: "일시", value: "2099년 12월 16일 (수) 16:00 ~ 17:00" },
+      { label: "알림", value: "30분 전 알림" },
+      { label: "캘린더", value: "업무" },
+      { label: "메모", value: "장소: 교무실" },
+    ]);
+    expect(card.card.note).not.toContain("메모");
+  });
+
   it("예전 입력(하루 일정)은 예전과 같은 카드를 만든다", async () => {
     const card = await propose(baseCtx(teacher), { title: "학부모 상담", date: "2099-03-02", startTime: "15:00", endTime: "16:00" });
     expect(card.summary).toMatch(/^개인 일정 「학부모 상담」 \(2099년 3월 2일 \(월\) 15:00 ~ 16:00\)을 추가합니다\./);

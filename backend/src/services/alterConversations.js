@@ -61,7 +61,7 @@ const titleFromMessage = (text = "") => {
   return t.length > 40 ? `${t.slice(0, 40)}…` : t;
 };
 
-/** 목록 제목: 화면 위치(contextLabel) 우선, 없으면 메시지 요약 */
+/** 화면 이름(contextLabel)으로 만든 제목. 메시지가 없을 때만 쓴다. */
 const titleFromContext = (contextLabel, fallbackMessage = "") => {
   const fromCtx = String(contextLabel || "")
     .replace(/\s+/g, " ")
@@ -674,7 +674,8 @@ export const appendAlterTurn = async ({
       user: userId,
       school: schoolId,
       season: seasonId,
-      title: titleFromContext(contextLabel, userMessage),
+      // 제목은 첫 요청으로 짓는다. 화면 이름은 contextLabel에 따로 둔다(#707: 같은 화면 대화가 모두 같은 제목).
+      title: String(userMessage || "").trim() ? titleFromMessage(userMessage) : titleFromContext(contextLabel, ""),
       pageType: normalizePageType(pageType),
       contextLabel: contextLabel || "",
       syllabusId: syllabusId ? String(syllabusId) : "",
@@ -737,16 +738,10 @@ export const appendAlterTurn = async ({
   conversation.status = markWorking ? "working" : "idle";
   if (markWorking) conversation.workingAt = new Date();
   if (pageType) conversation.pageType = normalizePageType(pageType);
-  if (contextLabel != null) {
-    conversation.contextLabel = contextLabel;
-    if (!conversation.titleCustom) {
-      const fromCtx = titleFromContext(contextLabel, "");
-      if (fromCtx && fromCtx !== "새 대화") {
-        conversation.title = fromCtx;
-      }
-    }
-  }
+  // 화면을 옮겨도 제목은 그대로 둔다. 화면 이름만 contextLabel로 바꾼다(#707).
+  if (contextLabel != null) conversation.contextLabel = contextLabel;
   if (
+    !conversation.titleCustom &&
     (!conversation.title || conversation.title === "새 대화") &&
     userMessage
   ) {
