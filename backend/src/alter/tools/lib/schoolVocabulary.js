@@ -70,3 +70,38 @@ export const withoutSchoolWords = (weights, known) => {
   Object.defineProperty(out, "missing", { value: weights.missing.filter((term) => !known.has(term)) });
   return out;
 };
+
+/**
+ * 말에 들어 있는 이 학교 평가 항목 이름(짧게 부른 "세특"은 그 항목의 이름으로). 세 글자보다 짧은 항목 이름("점수")은
+ * 흔한 말과 겹쳐 세지 않는다.
+ * @returns {string[]}
+ */
+export const evaluationNamesIn = (message, season) => {
+  const text = String(message || "");
+  const names = schoolVocabulary(season).evaluation;
+  const found = names.filter((name) => {
+    const re = name.replace(/\s+/g, "").length >= 3 ? namePattern(name) : null;
+    return Boolean(re && re.test(text));
+  });
+  for (const [short, full] of ABBREVIATIONS) {
+    if (!new RegExp(short.source).test(text)) continue;
+    for (const name of names) if (full.test(name) && !found.includes(name)) found.push(name);
+  }
+  return found;
+};
+
+/**
+ * "2학년 과학 수행평가 채점"처럼 학교 평가 항목 이름으로 물으면 그 말이 수업 평가(수업마다 교사가 쓰는 점수·글)를
+ * 가리킨다는 사실을 턴 앞에 둔다. 저가 모델은 "채점"을 보고 보드 평가 활동만 찾아 "채점할 답이 없다"고 끝냈다.
+ * 수업 평가 항목 「수행평가」는 46명 중 13명만 입력된 상태였다(2026-12-12 햇살중 실측).
+ */
+export const evaluationTermNote = (message, season) => {
+  const names = evaluationNamesIn(message, season).slice(0, 3);
+  if (!names.length) return "";
+  const list = names.map((name) => `「${name}」`).join("·");
+  return [
+    `이 학교 수업 평가 항목 이름이 말에 있습니다: ${list}.`,
+    "수업 평가는 선생님이 수업마다 학생별로 쓰는 점수·글이고, 입력 현황은 get_course_evaluations, 글 초안은 use_skill evaluation-draft(저장은 그 수업 평가 화면)입니다.",
+    "학생이 낸 답을 채점하는 보드 평가 활동(grade_responses)과 다릅니다. 사용자가 보드 활동 이름을 말하지 않았으면 수업 평가 현황부터 보고, 답에 입력된 수와 빈 학생 수를 씁니다.",
+  ].join(" ");
+};
