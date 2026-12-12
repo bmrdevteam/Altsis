@@ -160,6 +160,7 @@ import {
   scheduleProposalState,
 } from "./alterUi/scheduleProposal";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
+import { readScreenSnapshot } from "utils/alterScreenText";
 
 /** 기본 스냅샷 한도(50)를 넘길 때만 「데이터 확대」뱃지를 노출 */
 const DATA_EXPAND_BADGE_MIN_TOTAL =
@@ -1037,6 +1038,9 @@ const AlterPanel = ({ onClose }: Props) => {
     };
   };
 
+  // 화면 문맥을 등록하지 않은 화면(학교 관리·강의실 현황 등)은 보이는 글자를 읽어 보낸다(#806 #812).
+  const screenFallback = () => (pageContext ? null : readScreenSnapshot());
+
   const buildContext = (skill: TAlterSkillId) => {
     if (skill === "agent" || isSchoolWorkChip(skill)) {
       // 챗봇을 에이전트로 합치면서 화면 데이터도 보낸다. 에이전트는 필요할 때 get_current_screen으로 읽는다.
@@ -1048,11 +1052,13 @@ const AlterPanel = ({ onClose }: Props) => {
               pageContext.getAssessmentGradeRows?.()
             )
           : null;
+      const screen = screenFallback();
       return {
         pageType: pageContext?.pageType || "general",
-        label: pageContext?.label || "",
+        label: pageContext?.label || screen?.label || "",
         classTitle: pageContext?.classTitle || "",
-        chatSnapshot: pageContext?.getChatSnapshot?.({ dataExpand }) || null,
+        chatSnapshot:
+          pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
         ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
         ...activityEditorContext(),
       };
@@ -1295,11 +1301,12 @@ const AlterPanel = ({ onClose }: Props) => {
         attachments,
       };
     }
+    const screen = screenFallback();
     const chatSnapshot =
-      pageContext?.getChatSnapshot?.({ dataExpand }) || null;
+      pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null;
     return {
       pageType: pageContext?.pageType || "general",
-      label: pageContext?.label || "",
+      label: pageContext?.label || screen?.label || "",
       // 에이전트가 "이 보드"·"이 활동"을 지금 연 화면으로 고르게 id를 함께 보낸다(권한은 서버가 다시 본다).
       boardId: pageContext?.boardId || "",
       boardName: pageContext?.boardName || "",
