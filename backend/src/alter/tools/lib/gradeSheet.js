@@ -1,0 +1,179 @@
+/**
+ * 평가 모드 활동의 채점 시트: 채점할 문항·기준을 모델에게 보여 주고, 모델이 준 점수·수준·코멘트를
+ * 화면 채점과 같은 모양(byField 패치)으로 바꾼다. No DB.
+ *
+ * 저가 모델은 배점 범위를 넘는 점수나 없는 수준 이름을 쉽게 만든다. 그래서 검증(범위, 수준 이름,
+ * 확정된 평가)은 여기서 코드가 하고, 모델에게는 고칠 말만 돌려준다.
+ */
+
+import { getFieldRubricIds } from "../../../services/altForms.js";
+import { clipWords } from "../../core/text.js";
+import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
+
+const plain = (value) => (value && typeof value.toObject === "function" ? value.toObject() : { ...value });
+const idOf = (value) => String(value?._id ?? value ?? "");
+const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
+const GRADED = new Set(["manual_score", "completion", "rubric"]);
+const METHOD_LABEL = { manual_score: "직접 점수", completion: "완료 점수", rubric: "루브릭" };
+
+const answerText = (value) => {
+  if (Array.isArray(value)) return value.map(answerText).join(", ");
+  if (value && typeof value === "object") return String(value.originalName || value.name || value.url || value.text || "");
+  return String(value ?? "");
+};
+
+/** 채점하는 문항: 번호(전체 문항 기준), 방식, 만점, 루브릭. */
+export const gradableFields = (form) => {
+  const all = (form?.fields || []).map(plain);
+  const rubrics = (form?.rubrics || []).map(plain);
+  return all
+    .map((field, index) => ({ field, number: index + 1 }))
+    .filter(({ field }) => GRADED.has(field.gradingMethod))
+    .map(({ field, number }) => {
+      const used = field.gradingMethod === "rubric" ? getFieldRubricIds(field).map((id) => rubrics.find((one) => one.id === id)).filter(Boolean) : [];
+      const max =
+        field.gradingMethod === "rubric"
+          ? used.reduce((sum, rubric) => sum + Math.max(0, ...(rubric.levels || []).map((level) => Number(level.points) || 0)), 0)
+          : Number(field.points) || 0;
+      return { field, number, id: idOf(field), method: field.gradingMethod, max, rubrics: used };
+    });
+};
+
+const assessmentOf = (row) => {
+  const data = row?.data || {};
+  return (typeof data.get === "function" ? data.get("_assessment") : data._assessment) || null;
+};
+
+export const isFinalized = (row) => assessmentOf(row)?.final?.status === "finalized";
+
+/** 이미 채점한 문항 수(점수나 수준이 있는 것). */
+const gradedCount = (row, fields) => {
+  const byField = assessmentOf(row)?.byField || {};
+  return fields.filter((one) => {
+    const grade = byField[one.id];
+    return grade && (typeof grade.score === "number" || grade.levelId);
+  }).length;
+};
+
+const rubricLine = (rubric) =>
+  `   루브릭 「${rubric.title}」: ${(rubric.levels || [])
+    .map((level) => `${level.label}${level.points != null ? ` ${level.points}점` : ""}${level.description ? `(${clipWords(level.description, 60)})` : ""}`)
+    .join(" / ")}`;
+
+/** 문항 기준 줄: 모델이 채점할 때 보는 배점·수준·문항 안내. */
+export const criteriaLines = (fields) =>
+  fields.flatMap((one) => {
+    const head = `${one.number}번 [${TYPE_LABEL[one.field.type] || one.field.type}] ${clipWords(one.field.label, 80)} · ${METHOD_LABEL[one.method]}${one.max ? ` ${one.max}점 만점` : ""}`;
+    const guide = one.field.description ? [`   안내: ${clipWords(one.field.description, 200)}`] : [];
+    return [head, ...guide, ...one.rubrics.map(rubricLine)];
+  });
+
+/** 학생 이름으로 응답 고르기: 정확히 같은 이름, 없으면 이름이 들어간 것. */
+export const pickRows = (rows, name) => {
+  const want = squash(name);
+  if (!want) return [];
+  const exact = rows.filter((row) => squash(row._respondentName) === want);
+  return exact.length ? exact : rows.filter((row) => squash(row._respondentName).includes(want));
+};
+
+/** 채점 시트 읽기: 기준과, 학생별 답(채점할 문항만)·채점 상태. */
+export const sheetLines = ({ fields, rows, students = [], cap = 15 }) => {
+  const named = students.length ? students.flatMap((name) => pickRows(rows, name)) : null;
+  const pool = named || rows.filter((row) => !isFinalized(row) && gradedCount(row, fields) < fields.length);
+  const shown = [...new Map(pool.map((row) => [idOf(row), row])).values()].slice(0, cap);
+  const lines = shown.map((row) => {
+    const data = row.data || {};
+    const state = isFinalized(row) ? "확정됨(고칠 수 없음)" : `채점 ${gradedCount(row, fields)}/${fields.length}`;
+    const answers = fields.map((one) => {
+      const raw = typeof data.get === "function" ? data.get(one.id) : data[one.id];
+      const text = answerText(raw).replace(/\s+/g, " ").trim();
+      return `   ${one.number}번: ${text ? clipWords(text, 600) : "(답 없음)"}`;
+    });
+    return [`- ${row._respondentName || "이름 없음"} · ${state}`, ...answers].join("\n");
+  });
+  return { lines, shown: shown.length, total: pool.length };
+};
+
+const pickLevel = (rubrics, text) => {
+  const want = squash(text);
+  const [rubricPart, levelPart] = String(text).includes(":") ? String(text).split(":") : [null, text];
+  const candidates = rubricPart ? rubrics.filter((rubric) => squash(rubric.title).includes(squash(rubricPart))) : rubrics;
+  if (candidates.length !== 1) {
+    return {
+      error: `루브릭이 ${rubrics.length}개라 level을 "루브릭 이름:수준"으로 적어야 합니다(${rubrics.map((rubric) => `「${rubric.title}」`).join(", ")}).`,
+    };
+  }
+  const rubric = candidates[0];
+  const level = (rubric.levels || []).find((one) => squash(one.label) === squash(levelPart)) || (rubric.levels || []).find((one) => squash(one.label) === want);
+  if (!level) return { error: `루브릭 「${rubric.title}」에 「${String(levelPart).trim()}」 수준이 없습니다. 수준: ${(rubric.levels || []).map((one) => one.label).join(", ")}.` };
+  return { rubric, level };
+};
+
+/**
+ * 모델이 준 채점을 응답별 패치로 바꾼다.
+ * @param {{ fields: object[], rows: object[], grades: Array<{ student: string, question?: number|string, score?: number, level?: string, comment?: string }> }} args
+ * @returns {{ error?: string, patches: Array<{ row: object, name: string, byField: object, final?: object, lines: string[] }> }}
+ */
+export const buildPatches = ({ fields, rows, grades }) => {
+  const byRow = new Map();
+  const all = fields.map((one) => one.field);
+  for (const grade of grades) {
+    const hits = pickRows(rows, grade.student);
+    if (!hits.length) return { error: `「${grade.student}」 학생의 제출 응답이 없습니다.`, patches: [] };
+    if (hits.length > 1) {
+      const names = [...new Set(hits.map((row) => row._respondentName))];
+      return {
+        error:
+          names.length > 1
+            ? `「${grade.student}」에 맞는 학생이 여럿입니다(${names.join(", ")}). 이름을 정확히 적어 다시 부르세요.`
+            : `「${grade.student}」 학생의 응답이 ${hits.length}개입니다. 어느 응답인지 사용자에게 물으세요.`,
+        patches: [],
+      };
+    }
+    const row = hits[0];
+    if (isFinalized(row)) return { error: `${row._respondentName} 학생의 평가는 이미 확정되어 고칠 수 없습니다. 고치려면 화면에서 확정을 해제해야 합니다.`, patches: [] };
+    const key = idOf(row);
+    if (!byRow.has(key)) byRow.set(key, { row, name: row._respondentName || "이름 없음", byField: {}, lines: [] });
+    const patch = byRow.get(key);
+    const hasQuestion = grade.question !== undefined && grade.question !== null && grade.question !== "";
+    if (!hasQuestion) {
+      if (grade.score !== undefined || grade.level) return { error: "점수·수준은 어느 문항인지 question에 번호를 넣어 주세요.", patches: [] };
+      if (!grade.comment) continue;
+      patch.final = { comment: grade.comment };
+      patch.lines.push(`종합 코멘트 "${clipWords(grade.comment, 60)}"`);
+      continue;
+    }
+    const found = findQuestion(all, grade.question);
+    if (found.error) return { error: `${found.error} 채점하는 문항: ${fields.map((one) => `${one.number}번`).join(", ")}.`, patches: [] };
+    const one = fields[found.index];
+    const update = {};
+    const bits = [];
+    if (one.method === "rubric") {
+      if (grade.score !== undefined) return { error: `${one.number}번은 루브릭 문항이라 점수 대신 level(수준 이름)을 주세요.`, patches: [] };
+      if (grade.level) {
+        const picked = pickLevel(one.rubrics, grade.level);
+        if (picked.error) return { error: `${one.number}번: ${picked.error}`, patches: [] };
+        update.byRubric = { ...(patch.byField[one.id]?.byRubric || {}), [picked.rubric.id]: { levelId: picked.level.id } };
+        bits.push(`${picked.rubric.title} ${picked.level.label}${picked.level.points != null ? `(${picked.level.points}점)` : ""}`);
+      }
+    } else {
+      if (grade.level) return { error: `${one.number}번은 점수 문항입니다. level 대신 score를 주세요.`, patches: [] };
+      if (grade.score !== undefined) {
+        const score = Number(grade.score);
+        if (!Number.isFinite(score) || score < 0 || score > one.max) {
+          return { error: `${one.number}번은 0~${one.max}점입니다(받은 값 ${grade.score}).`, patches: [] };
+        }
+        update.score = score;
+        bits.push(`${score}/${one.max}점`);
+      }
+    }
+    if (grade.comment) {
+      update.comment = grade.comment;
+      bits.push(`코멘트 "${clipWords(grade.comment, 40)}"`);
+    }
+    if (!bits.length) return { error: `${one.number}번에 줄 점수·수준·코멘트가 없습니다.`, patches: [] };
+    patch.byField[one.id] = { ...(patch.byField[one.id] || {}), ...update };
+    patch.lines.push(`${one.number}번 ${bits.join(", ")}`);
+  }
+  return { patches: [...byRow.values()] };
+};
