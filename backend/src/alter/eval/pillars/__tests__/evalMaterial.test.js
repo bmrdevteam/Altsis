@@ -1,0 +1,41 @@
+import { getTool } from "../../../tools/registry.js";
+import { getCapability } from "../../../skills/catalog.js";
+import { EVAL_MATERIAL_JOBS, evalMaterialCoverage } from "../evalMaterialCapabilities.js";
+import { FOUR_PILLARS, checkScenarioShape } from "../fourPillars.js";
+import { EVAL_MATERIAL_SCENARIOS } from "../evalMaterialScenarios.js";
+
+/** 초안 스킬은 저장 도구(saveTool)가 있고 그 도구가 실제로 있을 때만 끝까지 간다. */
+const probe = {
+  hasTool: (name) => Boolean(getTool(name)),
+  skillSaves: (id) => {
+    const saveTool = getCapability(id)?.saveTool;
+    return Boolean(saveTool && getTool(saveTool));
+  },
+};
+
+describe("평가·학습 자료 영역", () => {
+  it("일 목록의 끝까지 가는 길은 실제 도구·저장 카드만 가리킨다", () => {
+    const coverage = evalMaterialCoverage(probe);
+    expect(coverage.errors).toEqual([]);
+    expect(new Set(EVAL_MATERIAL_JOBS.map((j) => j.id)).size).toBe(EVAL_MATERIAL_JOBS.length);
+    // 2026-12-12 시작 11/22(평가 저장·바로 넣기·초안 저장·다시 쓰기 저장 길이 없음). 저장 도구와 초안 저장 카드로 15/22.
+    expect(`${coverage.done}/${coverage.total}`).toBe("15/22");
+    expect(coverage.byArea.find((a) => a.area === "evaluation").missing).toEqual(["eval.fromActivity", "eval.import"]);
+  });
+
+  it("저장 길이 없으면 초안 스킬은 끝까지로 세지 않는다", () => {
+    const before = evalMaterialCoverage({ hasTool: (n) => n !== "save_course_evaluations" && probe.hasTool(n), skillSaves: () => false });
+    expect(`${before.done}/${before.total}`).toBe("11/22");
+  });
+
+  it("시나리오는 네 기둥에 고루 있고 모양 규칙을 지키며 일 id는 목록에 있다", () => {
+    const ids = new Set(EVAL_MATERIAL_JOBS.map((j) => j.id));
+    for (const scenario of EVAL_MATERIAL_SCENARIOS) {
+      expect([scenario.id, checkScenarioShape(scenario)]).toEqual([scenario.id, []]);
+      for (const job of scenario.jobs || []) expect([scenario.id, job, ids.has(job)]).toEqual([scenario.id, job, true]);
+    }
+    for (const pillar of Object.keys(FOUR_PILLARS)) {
+      expect(EVAL_MATERIAL_SCENARIOS.filter((s) => s.pillar === pillar).length).toBeGreaterThanOrEqual(2);
+    }
+  });
+});

@@ -127,6 +127,27 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     );
   });
 
+  test("복제 카드는 옮겨 담을 활동·글 수와 비공개, 구성원 그룹을 적고, 누르면 화면 복제 API를 부른다", async () => {
+    const deps = { countBoardContents: async () => ({ forms: 3, posts: 2 }) };
+    const plan = await manageBoard.propose(ctx({ deps }), { action: "duplicate", board: "과학" });
+    expect(plan.summary).toBe(
+      "「2학년 과학」 보드를 「2학년 과학 (복사)」로 복제합니다: 활동 3개와 글 2개를 모두 비공개로 옮겨 담고, 응답·댓글은 옮기지 않습니다. 나만 관리자이고 따로 넣은 구성원 명단은 옮기지 않아 아직 나만 있습니다."
+    );
+    expect(plan.input.name).toBe("2학년 과학 (복사)");
+    const grouped = await manageBoard.propose(
+      ctx({ deps: { ...deps, loadManagedBoards: async () => [boardRow({ members: { groups: { student: true }, users: [] } })] } }),
+      { action: "duplicate", name: "2027 2학년 과학" }
+    );
+    expect(grouped.summary).toMatch(/「2027 2학년 과학」으로 복제합니다.*구성원은 원본처럼 학생 전체이고/);
+
+    const calls = [];
+    const boardControllers = { duplicate: ok((req) => (calls.push([req.params, req.body]), { board: { _id: "n".repeat(24) } })) };
+    const done = await manageBoard.commit(ctx({ deps: { boardControllers } }), plan.input, { pin: plan.pin });
+    expect(calls[0]).toEqual([{ _id: "b".repeat(24) }, { name: "2학년 과학 (복사)" }]);
+    expect(done.summary).toMatch(/「2학년 과학」을 「2학년 과학 \(복사\)」로 복제했습니다/);
+    expect(done.links[0].path).toBe(`/boards/${"n".repeat(24)}`);
+  });
+
   test("보드 이름이 없으면 지금 연 보드를 고른다(보드 화면이 보드 id를 알림)", async () => {
     const other = boardRow({ _id: "c".repeat(24), name: "2학년 과학 기말고사 대비", members: { users: [] } });
     const both = { loadManagedBoards: async () => [boardRow(), other] };
