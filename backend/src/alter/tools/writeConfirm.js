@@ -39,7 +39,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
   const summaryLimit = items ? batchLimit(items.length) : undefined;
   const academyId = ctx?.academyId;
   const role = ctx?.skillGate?.actor?.role || "";
-  const request = String(ctx?.userMessage || ctx?.message || summary || "").trim();
+  const request = String(ctx?.taskRequest || ctx?.userMessage || ctx?.message || summary || "").trim();
   const card = await issueCard({
     academyId,
     ctx,

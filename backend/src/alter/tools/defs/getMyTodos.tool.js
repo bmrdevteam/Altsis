@@ -57,7 +57,7 @@ export const todoSummary = (boardItems = [], courseItems = []) => {
   const mine = [...parts, ...[...counts].map(([label, n]) => `${label} ${n}건`)];
   // 다른 사람을 기다리는 것은 내 할 일 건수와 섞지 않는다(2026-12-11 하루 평가).
   const waiting = waitingLine(boardItems, courseItems);
-  return [mine.length ? mine.join(" · ") : "내가 할 일 없음", waiting].filter(Boolean).join(". ");
+  return [mine.length ? mine.join(" · ") : "선생님이 할 일 없음", waiting].filter(Boolean).join(". ");
 };
 
 const input = z.object({

@@ -7,8 +7,8 @@ const WED = new Date("2026-12-09T01:00:00Z");
 const TRIP = "12월 21일(월)에 2학년 생태 체험학습(국립생태원) 가는 가정통신문 써 줘. 오전 9시 학교 출발, 오후 4시 도착 예정이고 점심은 도시락 지참이야";
 
 describe("행사 가정통신문", () => {
-  test("발행일은 주말이면 다음 월요일", () => {
-    expect(issueDateLabel(SAT)).toBe("2026년 12월 14일(월)");
+  test("발행일은 쓰는 날 그대로(주말이어도 옮기지 않음, #728)", () => {
+    expect(issueDateLabel(SAT)).toBe("2026년 12월 12일(토)");
     expect(issueDateLabel(WED)).toBe("2026년 12월 9일(수)");
   });
 
@@ -17,7 +17,7 @@ describe("행사 가정통신문", () => {
     expect(note).toMatch(/준비물·복장/);
     expect(note).toMatch(/안전·유의 사항/);
     expect(note).toMatch(/하루 일정 순서/);
-    expect(note).toMatch(/발행일은 2026년 12월 14일\(월\)/);
+    expect(note).toMatch(/발행일은 2026년 12월 12일\(토\)/);
     expect(note).toMatch(/지어내지 않습니다/);
   });
 

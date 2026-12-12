@@ -20,7 +20,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { matchCourse } from "../lib/evaluationDraftTarget.js";
 import { syllabusEditBlock } from "../lib/syllabusWrite.js";
-import { ambiguousCandidates } from "../lib/candidates.js";
+import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 
 const MAX_INVITE = 30;
 const COURSE_SCAN = 300;
@@ -107,7 +107,8 @@ const pickStudents = (students, enrolledIds, said) => {
     const hits = exact.length ? exact : students.filter((row) => squash(row.userName).includes(squash(text)));
     if (!hits.length) return { error: `${quoteWith(text, "은/는")} 이번 학기 학생 명단에 없습니다. 이름을 다시 확인해 달라고 사용자에게 물으세요.` };
     if (hits.length > 1) {
-      return { error: ambiguousCandidates(text, hits.map((row) => `${row.userName}${row.grade ? `(${row.grade})` : ""}`)) };
+      const labels = hits.map((row) => `${row.userName}${row.grade ? `(${row.grade})` : ""}`);
+      return { error: ambiguousCandidates(text, labels), candidatePool: candidatePool(text, labels) };
     }
     const [one] = hits;
     if (enrolledIds.includes(idText(one.user))) already.push(one.userName);
@@ -134,7 +135,7 @@ const planInvite = async (ctx, target, course, data) => {
   if (!syllabus) return { error: "그 수업을 찾지 못했습니다." };
   const { students, enrolledIds } = await loadRoster(ctx, syllabus);
   const picked = pickStudents(students || [], enrolledIds || [], data.students);
-  if (picked.error) return { error: picked.error };
+  if (picked.error) return { error: picked.error, candidatePool: picked.candidatePool };
   const alreadyLine = picked.already.length ? ` 이미 수강 중: ${picked.already.join(", ")}.` : "";
   if (!picked.chosen.length) return { error: `새로 초대할 학생이 없습니다.${alreadyLine}` };
   const count = Number(syllabus.count) || 0;

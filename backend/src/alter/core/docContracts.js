@@ -306,6 +306,54 @@ export const withSender = ({ text, title = "", request = "", schoolName = "", in
   return `${body.trimEnd()}\n\n${englishClosing(body)}${school}`;
 };
 
+// 학교 이름 앞의 관리용 낱말: 「시험용 햇살중학교」의 「시험용」.
+const ADMIN_PREFIX = /^(?:시험용|테스트용?|연습용|샘플|test)\s*/i;
+const SCHOOL_KIND_EN = { 초등학교: "Elementary School", 중학교: "Middle School", 고등학교: "High School" };
+// 한글 첫 자음이 로마자로 시작할 법한 글자(ㄱ→G·K …, ㅇ은 모음). 지어 적은 영어 이름이 이 학교 것인지 가리는 데만 쓴다.
+const INITIAL_LATIN = ["GK", "GK", "N", "DT", "DT", "RL", "M", "BP", "BP", "S", "S", "AEIOUYW", "JC", "J", "C", "K", "T", "P", "H"];
+const latinInitials = (hangul) => {
+  const code = String(hangul || "").charCodeAt(0) - 0xac00;
+  if (!(code >= 0 && code < 11172)) return "";
+  return INITIAL_LATIN[Math.floor(code / 588)] || "";
+};
+const escapeRe = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * 문서 안 학교 이름을 화면 이름 그대로 맞춘다. 공식 영문명이 없는데 영어 문서에 「햇살중학교 (Haetsal Middle School)」,
+ * 「Test Haetsal Middle School」처럼 지어 적고, 답은 "화면 이름 그대로 썼다"고 말했다(#777 재검증).
+ * 검토 지침(<names>)만으로는 지켜지지 않아 코드가 마지막에 바꾼다:
+ * ① 관리용 낱말을 뺀 이름(햇살중학교) ② 한국어 이름 뒤 괄호 속 영어 이름 ③ 영어 문서에서 학교 종류가 같은
+ * 영어 이름(… Middle School). 다른 학교 이름은 건드리지 않도록 ③은 문서가 영어이고 한국어 이름의 줄기(햇살)를
+ * 로마자로 옮겼을 법한 낱말 하나 이상이 붙은 경우만 바꾼다.
+ */
+export const pinSchoolName = (text, schoolName = "") => {
+  const body = String(text || "");
+  const school = String(schoolName || "").trim();
+  if (!body || !school || !/[가-힣]/.test(school)) return body;
+  const bare = school.replace(ADMIN_PREFIX, "").trim();
+  const names = [...new Set([school, bare].filter((name) => name.length >= 3))].map(escapeRe);
+  let out = body;
+  // ② 괄호 속 영어 병기를 걷는다: 「햇살중학교 (Haetsal Middle School)」 → 「시험용 햇살중학교」.
+  out = out.replace(new RegExp(`(?:${names.join("|")})\\s*\\([A-Za-z][A-Za-z .'&-]{2,60}\\)`, "g"), school);
+  // ① 관리용 낱말이 빠진 이름을 화면 이름으로. 이미 화면 이름인 곳은 그대로 둔다.
+  if (bare && bare !== school) {
+    out = out.replace(new RegExp(`(?<![가-힣])(?<!${escapeRe(school.slice(0, school.length - bare.length).trim())}\\s?)${escapeRe(bare)}`, "g"), school);
+  }
+  // ③ 영어 문서에서 지어 적은 영어 이름.
+  const kind = Object.keys(SCHOOL_KIND_EN).find((k) => bare.endsWith(k));
+  const english = (out.match(/[A-Za-z]{2,}/g) || []).length > (out.match(/[가-힣]+/g) || []).length;
+  if (kind && english) {
+    const en = SCHOOL_KIND_EN[kind];
+    const initials = latinInitials(bare.slice(0, bare.length - kind.length));
+    out = out.replace(
+      new RegExp(`(?:\\b(?:The\\s+)?(?:Test|Sample|Demo)\\s+)?\\b([A-Z])[a-z]+(?:[\\s-][A-Z][a-z]+)?\\s+${en}\\b`, "g"),
+      (hit, first) =>
+        /^(?:The\s+)?(?:Our|This|Your|A|Each|Every|Korean|Public|Private|Local)\b/.test(hit) || !initials.includes(first) ? hit : school
+    );
+  }
+  return out;
+};
+
 /**
  * 요청 글의 언어. 한글이 하나도 없고 영어 낱말이 셋 이상이면 영어, 아니면 한국어.
  * 초안·검토·답이 이 언어를 따른다(2026-12-11 실측: 영어 공지 요청이 검토에서 한국어로 바뀜).
@@ -582,7 +630,7 @@ export const docNote = (message, now = new Date()) => {
   if (!contract) return "";
   const parts = contract.parts.filter((part) => !part.fact && (!part.when || part.when.test(text))).map((part) => part.label);
   const lines = [`이번 요청은 ${contract.name}입니다. 사용자가 형식을 정하지 않았으면 다음을 갖춰 씁니다: ${parts.join(", ")}.`];
-  // 발행일은 코드가 정한다. 주말에 쓰면 다음 월요일이다(모델이 그날 토요일을 적었다, 2026-12-12 실측).
+  // 발행일은 코드가 정한다: 쓰는 날(오늘). 주말이어도 옮기지 않는다(#728).
   if (contract.signed) lines.push(`발행일은 ${issueDateLabel(now)}${particle(issueDateLabel(now), "으로/로")} 씁니다.`);
   if (contract.parts.some((part) => part.when === EVENT_ASKED) && EVENT_ASKED.test(text)) {
     lines.push("행사 안내는 보호자가 그날을 준비할 수 있게 씁니다. 사용자가 주지 않은 시각·비용·연락처는 지어내지 않습니다.");

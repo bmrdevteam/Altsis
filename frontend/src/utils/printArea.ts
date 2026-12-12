@@ -14,6 +14,9 @@ type PrintAreaOptions = {
   title?: string;
 };
 
+/** 문서 제목을 바꾼 뒤 브라우저 탭 제목이 따라오기를 기다리는 시간. */
+export const TITLE_SETTLE_MS = 300;
+
 /** 파일 이름에 못 쓰는 문자를 걷은 제목. 비면 "". */
 export const printFileTitle = (title?: string) =>
   String(title || "")
@@ -76,11 +79,16 @@ export function printArea(
   window.addEventListener("afterprint", cleanup);
 
   // 레이아웃 반영 후 인쇄. afterprint 미지원 브라우저 대비 타임아웃 정리
-  requestAnimationFrame(() => {
-    try {
-      window.print();
-    } finally {
-      window.setTimeout(cleanup, 2000);
-    }
-  });
+  const print = () =>
+    requestAnimationFrame(() => {
+      try {
+        window.print();
+      } finally {
+        window.setTimeout(cleanup, 2000);
+      }
+    });
+  // 제목을 바꾼 바로 그 틀에 인쇄하면 PDF 안의 제목은 바뀌어도, 브라우저가 파일 이름으로 쓰는 탭 제목은 아직 옛것(학교 이름)이었다
+  // (#712 재검증: PDF Title은 문서 제목, 파일 이름은 「시험용 햇살중학교-8.pdf」). 탭 제목이 따라올 틈을 두고 인쇄한다.
+  if (fileTitle && fileTitle !== pageTitle) window.setTimeout(print, TITLE_SETTLE_MS);
+  else print();
 }

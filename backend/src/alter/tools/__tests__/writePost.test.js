@@ -137,6 +137,58 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     await expect(writePost.commit(moved, plan.input, { pin: plan.pin })).rejects.toThrow(/글이 바뀌었습니다/);
   });
 
+  test("공개로 올리라고 한 요청만 공개 글로 만들고, 볼 사람과 알림을 카드에 적는다(#787)", async () => {
+    const calls = [];
+    const postControllers = { create: ok((req) => (calls.push(req.body), { post: { _id: "n".repeat(24) } })) };
+    const data = { action: "create", board: "기말", title: "안내", content: "본문", publish: true };
+    const asked = ctx({ taskRequest: "기말고사 안내 글 쓰고 공개로 바꿔줘\n[Muse 시험] 게시판", deps: { postControllers, newPostAlerts: async () => false } });
+    const plan = await writePost.propose(asked, data);
+    expect(plan.summary).toMatch(/공개 글로 올립니다\(본문 2자.*보드 구성원 전체가 볼 수 있습니다\. 이 보드는 새 글 알림이 꺼져 있어/);
+    expect(plan.input.publish).toBe(true);
+    const made = await writePost.commit(asked, plan.input);
+    expect(calls[0].isDraft).toBe(false);
+    expect(made.summary).toMatch(/공개 글로 올렸습니다/);
+
+    // 모델이 publish를 넣어도 사용자 말에 공개하라는 말이 없으면 초안으로 둔다.
+    for (const said of ["안내 글 써 줘", "비공개로 올려 줘", "공개하지 말고 올려 줘"]) {
+      const quiet = await writePost.propose(ctx({ userMessage: said }), data);
+      expect(quiet.summary).toMatch(/비공개 초안으로 올립니다/);
+      expect(quiet.input.publish).toBeUndefined();
+    }
+  });
+
+  test("「이 글」은 모델이 다른 글 제목을 넣어도 지금 연 글이고, 남의 글이면 막는다(#773)", async () => {
+    const mine = myPost({ _id: "a".repeat(24), title: "기말고사 범위 안내", isDraft: false });
+    const older = myPost({ _id: "d".repeat(24), title: "기말고사 범위 안내 댓글 질문 답변 안내" });
+    const deps = { loadMyPosts: async () => [older, mine] };
+    const opened = { boardId: board._id, postId: mine._id };
+    const plan = await writePost.propose(ctx({ deps, pageContext: opened, userMessage: "이 글을 비공개로 바꿔줘." }), {
+      action: "unpublish",
+      board: "2학년 과학",
+      post: "기말고사 범위 안내 댓글 질문 답변 안내",
+    });
+    expect(plan.input.post).toBe(mine._id);
+    expect(plan.input.board).toBe(board._id);
+    const others = await writePost.propose(
+      ctx({ deps, pageContext: { boardId: board._id, postId: "e".repeat(24) }, userMessage: "지금 연 글 공개해 줘" }),
+      { action: "publish" }
+    );
+    expect(others.summary).toMatch(/내가 쓴 글이 아니라/);
+  });
+
+  test("보드 없이 제목만 주면 그 글이 있는 보드를 찾는다(#773)", async () => {
+    const other = { _id: "f".repeat(24), name: "3학년 국어" };
+    const deps = {
+      loadWritableBoards: async () => [board, { _id: "c".repeat(24), name: "2학년 과학" }, other],
+      loadMyPosts: async (one) => (one._id === board._id ? [myPost({ title: "기말고사 최종 점검(12/15 업데이트)", isDraft: false })] : []),
+    };
+    const plan = await writePost.propose(ctx({ deps, userMessage: "「기말고사 최종 점검(12/15 업데이트)」 글을 비공개로 바꿔줘" }), {
+      action: "unpublish",
+      post: "기말고사 최종 점검(12/15 업데이트)",
+    });
+    expect(plan.input.board).toBe(board._id);
+  });
+
   test("새 글 카드는 보드와 제목으로 대상을 남겨 같은 글을 다시 부르면 카드 항목을 바꾼다(#788)", async () => {
     const plan = await writePost.propose(ctx(), { action: "create", board: "기말", title: "기말 안내 ", content: "본문" });
     expect(plan.target).toBe(`create:${board._id}:기말안내`);

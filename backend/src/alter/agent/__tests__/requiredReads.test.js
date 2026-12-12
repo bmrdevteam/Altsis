@@ -11,6 +11,15 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     ]);
   });
 
+  test("할 일 추가는 리마인더 카드로, 따옴표 안의 「채점」은 채점 요청이 아니다(#719)", () => {
+    const tools = [...all, "create_reminder"];
+    expect(requiredReads({ message: "내일 오후 3시까지 '기말고사 시험지 채점' 할 일 추가해줘.", season, toolNames: tools }).map((r) => r.tool)).toEqual([
+      "create_reminder",
+    ]);
+    expect(requiredReads({ message: "할 일 목록에 시험지 채점 넣어 줘", season, toolNames: tools }).map((r) => r.tool)).toEqual(["create_reminder"]);
+    expect(requiredReads({ message: "오늘 할 일 알려 줘", season, toolNames: tools })).toEqual([]);
+  });
+
   test("채점 요청은 채점 도구를 본다", () => {
     expect(requiredReads({ message: "광합성 퀴즈 채점해 줘", season, toolNames: all })).toEqual([
       { tool: "grade_responses", why: "채점 요청이라 채점할 평가 활동과 학생 답이 있는지 봐야 합니다" },
@@ -68,5 +77,14 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     expect(requiredReads({ message: "광합성 퀴즈 만들어 줘", season, toolNames: tools })).toEqual([]);
     expect(requiredReads({ message: "퀴즈 결과로 세특 써 줘", season, toolNames: [] })).toEqual([]);
     expect(requiredReads({ message: "과제 늦게 제출해도 될까요?", season, toolNames: tools })).toEqual([]);
+  });
+
+  test("일이 밀렸다·무엇부터 할지 묻는 말은 하루 정리를 본다", () => {
+    const tools = [...all, "get_my_day"];
+    for (const message of ["요즘 수업 준비가 너무 밀려", "그럼 이번 주는 뭐부터 하면 좋을까?", "할 일이 너무 많아서 정신없어"]) {
+      expect(requiredReads({ message, season, toolNames: tools }).map((r) => r.tool)).toContain("get_my_day");
+    }
+    expect(requiredReads({ message: "회의를 다음 주로 미뤄 줘", season, toolNames: tools })).toEqual([]);
+    expect(requiredReads({ message: "수업 준비가 밀려", season, toolNames: all })).toEqual([]);
   });
 });

@@ -160,7 +160,8 @@ export const weekendNote = ({ message = "", answer = "", draft = null, confirmat
   if ([message, answer, ...texts].some((text) => WEEKEND_WORDS.test(String(text || "")))) return "";
   // 요청이 가리킨 오늘(이나 지난날)은 사용자가 지금 겪는 날이라 묻지 않는다. "내일"이 토요일인 것은 여전히 짚는다.
   // 2026-12-12 측정: 토요일에 "오늘 협의회 메모"를 정리하자 회의 일시 12월 12일(토)을 주말이라고 되물었다.
-  const seen = new Set(mentionedDates(message, now).filter((t) => t <= kstToday(now)));
+  // 오늘은 언제나 뺀다: 문서의 발행일·작성일은 쓰는 날이다(#728, 토요일에 쓴 안내문의 발행일을 다음 월요일로 옮겼던 까닭).
+  const seen = new Set([kstToday(now), ...mentionedDates(message, now).filter((t) => t <= kstToday(now))]);
   const labels = [];
   const counted = Array.isArray(cardWeekend);
   const found = [

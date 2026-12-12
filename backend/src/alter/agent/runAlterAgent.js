@@ -35,7 +35,7 @@ import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
-import { docNote, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../core/docContracts.js";
+import { docNote, pinSchoolName, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../core/docContracts.js";
 import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
@@ -53,6 +53,7 @@ import { quoteWith } from "../core/particle.js";
 import { boardWorkDeps } from "../skills/intent.js";
 import { pastedTableNote, studentTableFrom } from "../tools/lib/pastedTable.js";
 import { carriedImagesApply, userTurnContent } from "../core/turnImages.js";
+import { taskRequest } from "../core/taskRequest.js";
 
 
 const UNATTENDED = new Set(["schedule", "event"]);
@@ -348,6 +349,8 @@ export const runAlterAgent = async ({
       turnFacts,
       // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
       userMessage: String(input.message || ""),
+      // 되묻기 답이면 처음 요청까지 합친 요청. 확인 카드가 "보여 줘" 같은 처음 말을 잊지 않게(#787).
+      taskRequest: taskRequest(input.message, input.history),
       // 이번 턴에 붙여 넣거나 첨부한 학생 표(save_course_evaluations fromTable이 읽는다).
       pastedTable,
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
@@ -448,7 +451,7 @@ export const runAlterAgent = async ({
       facts: {
         today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
         schoolName,
-        // 안내문의 발행일(주말이면 다음 월요일). 모델이 셈하지 않게 코드가 정한다.
+        // 안내문의 발행일(쓰는 날). 모델이 셈하지 않게 코드가 정한다.
         issueDate: issueDateLabel(now),
         classRecords: turnFacts.classRecords,
         // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
@@ -502,8 +505,10 @@ export const runAlterAgent = async ({
       name: ctx.user?.userName,
       student: skillGate?.actor?.student === true,
     });
-    const content = withSender({ text: named, title: result.draft.title, request: input.message, schoolName });
-    if (content !== result.draft.content) result.draft = { ...result.draft, content };
+    // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
+    const content = pinSchoolName(withSender({ text: named, title: result.draft.title, request: input.message, schoolName }), schoolName);
+    const title = typeof result.draft.title === "string" ? pinSchoolName(result.draft.title, schoolName) : result.draft.title;
+    if (content !== result.draft.content || title !== result.draft.title) result.draft = { ...result.draft, content, title };
   }
   // 카드가 이미 본문을 보여 주므로 말풍선이 본문을 다시 적었으면 지운다.
   const draftBody = result.draft?.content ?? result.draft?.description;

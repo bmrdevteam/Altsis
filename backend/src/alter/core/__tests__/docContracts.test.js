@@ -1,4 +1,5 @@
 import {
+  pinSchoolName,
   replyLanguage,
   englishNameLines,
   docSpec,
@@ -172,5 +173,21 @@ describe("#777 영어 문서의 학교·학년 표기와 답 언어", () => {
       schoolName: "햇살중",
     });
     if (spec.ask.length) expect(spec.askKo.length).toBe(spec.ask.length);
+  });
+});
+
+describe("학교 이름은 화면 이름 그대로(#777 재검증)", () => {
+  const school = "시험용 햇살중학교";
+  test("관리용 낱말을 뺀 이름·괄호 속 영어 이름·지어 적은 영문명을 화면 이름으로", () => {
+    expect(pinSchoolName("School: 햇살중학교 (Haetsal Middle School)", school)).toBe("School: 시험용 햇살중학교");
+    expect(pinSchoolName("Welcome to Test Haetsal Middle School.", school)).toBe("Welcome to 시험용 햇살중학교.");
+    expect(pinSchoolName("햇살중학교 학부모님께", school)).toBe("시험용 햇살중학교 학부모님께");
+    expect(pinSchoolName("시험용 햇살중학교 2학년", school)).toBe("시험용 햇살중학교 2학년");
+  });
+  test("다른 학교와 일반 말은 그대로", () => {
+    expect(pinSchoolName("Students from Seoul Middle School visited our Middle School.", school)).toBe(
+      "Students from Seoul Middle School visited our Middle School."
+    );
+    expect(pinSchoolName("서울중학교와 교류합니다.", school)).toBe("서울중학교와 교류합니다.");
   });
 });
