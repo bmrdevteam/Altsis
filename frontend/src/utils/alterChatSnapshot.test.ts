@@ -225,6 +225,36 @@ describe("alterChatSnapshot", () => {
     if (lunchIdx >= 0) expect(classIdx).toBeLessThan(lunchIdx);
   });
 
+  test("buildSyllabusViewChatSnapshot puts chosen select values with their labels (#728)", () => {
+    const snap = buildSyllabusViewChatSnapshot(
+      { classTitle: "1학년 과학", subject: ["과학", "과학"], info: { lv: "2" } },
+      {
+        data: [
+          {
+            type: "table",
+            data: {
+              table: [
+                [
+                  { type: "paragraph", data: { text: "수준" } },
+                  {
+                    type: "select",
+                    id: "lv",
+                    options: [
+                      { value: "1", text: "상" },
+                      { value: "2", text: "중" },
+                    ],
+                  },
+                ],
+              ],
+            },
+          },
+        ],
+      }
+    );
+    expect(snap.items[0].fields["수준"]).toBe("중");
+    expect(snap.items[0].fields["lv"]).toBeUndefined();
+  });
+
   test("buildSyllabusViewChatSnapshot includes meta and info fields", () => {
     const snap = buildSyllabusViewChatSnapshot(
       {

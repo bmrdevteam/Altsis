@@ -87,6 +87,7 @@ import {
 import {
   buildFormDraftDataCatalog,
   compactFormSnapshot,
+  refineFormSnapshot,
   formDraftTypeRules,
   FORM_DRAFT_TYPE_LABELS,
   normalizeFormDraft,
@@ -5024,10 +5025,14 @@ export const executeFormDraftSkill = async ({
       ? context.blocks
       : [];
 
-  const currentSnapshot = truncateText(
-    JSON.stringify(compactFormSnapshot(currentBlocks)),
-    PROMPT_LIMITS.FORM_DRAFT_CURRENT_CHARS || 18000
-  );
+  // 다듬기는 큰 양식도 모든 블록 id가 보이고 요청과 맞는 블록은 셀까지 보이게 한다(#725).
+  const currentSnapshot =
+    writeMode === "refine"
+      ? refineFormSnapshot(currentBlocks, message, PROMPT_LIMITS.FORM_DRAFT_CURRENT_CHARS || 18000)
+      : truncateText(
+          JSON.stringify(compactFormSnapshot(currentBlocks)),
+          PROMPT_LIMITS.FORM_DRAFT_CURRENT_CHARS || 18000
+        );
   const sourceText = mergeContextSourceText(
     context,
     "",
@@ -5268,6 +5273,36 @@ ${outputFormat}`;
         // 고쳐 쓰기는 덤이다. 처음 초안을 그대로 쓴다.
       }
     }
+    // 다듬기에서 ops가 비었으면(블록 전체를 다시 쓰거나 id를 못 고름) 한 번만 ops로 다시 쓰게 한다(#725).
+    if (draft.writeMode === "refine" && !draft.ops.length) {
+      try {
+        emit("step", { message: "고칠 블록을 다시 찾고 있습니다..." });
+        const retry = await runEvaluationGeneration({
+          provider,
+          apiKey: academy.aiApiKey,
+          modelName,
+          profile,
+          systemInstruction: `You are Alter, a school admin form-document drafting assistant. Output only <<<JSON>>> / <<<END>>> with valid JSON. For refine mode output ops only; never rewrite untouched cells. Use DATA locations only from the catalog. Do not create image blocks.`,
+          messages: [
+            { role: "user", content: userContent },
+            { role: "assistant", content: generated.text || "" },
+            {
+              role: "user",
+              content:
+                "적용할 수 있는 ops가 없습니다. 「현재 양식」에 있는 blockId만 쓰고, 표 칸은 row·col(0부터)로 가리켜 요청한 부분만 고치는 ops 배열을 다시 내세요. 블록 전체를 새로 쓰지 마세요. writeMode는 \"refine\"입니다.",
+            },
+          ],
+          onEvent: emit,
+          progressLabel: "양식 다듬기 다시 시도",
+        });
+        tokenUsage = mergeTokenUsage(tokenUsage, retry.tokenUsage);
+        const retryParsed = parseFormDraftResponse(retry.text || "");
+        const retryDraft = retryParsed ? normalizeFormDraft(retryParsed, normalizeOptions) : null;
+        if (retryDraft?.writeMode === "refine" && retryDraft.ops.length) draft = retryDraft;
+      } catch {
+        // 다시 쓰기가 실패하면 아래에서 원인을 알린다.
+      }
+    }
     if (draft.writeMode === "create" && !draft.blocks.length) {
       const err = new Error(
         "생성 가능한 양식 블록이 없습니다. 다시 시도해 주세요."
@@ -5278,7 +5313,7 @@ ${outputFormat}`;
     }
     if (draft.writeMode === "refine" && !draft.ops.length) {
       const err = new Error(
-        "수정할 부분을 찾지 못했습니다. 요청을 더 구체적으로 적어 주세요."
+        "고칠 블록을 찾지 못했습니다. 고칠 표 제목이나 칸에 적힌 글을 요청에 그대로 넣어 주세요(예: 「세부능력 및 특기사항」 표의 「멘토평가」 칸)."
       );
       err.status = 502;
       err.code = AI_ERRORS.EMPTY_RESPONSE;

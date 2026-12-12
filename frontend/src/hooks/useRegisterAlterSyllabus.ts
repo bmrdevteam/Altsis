@@ -1,6 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useAlter } from "contexts/alterContext";
-import { extractSyllabusInputFields } from "utils/syllabusAiFields";
+import {
+  extractSyllabusChoiceFields,
+  extractSyllabusInputFields,
+  readSyllabusChoiceText,
+} from "utils/syllabusAiFields";
 import {
   clipText,
   finalizeChatSnapshot,
@@ -43,8 +47,15 @@ const useRegisterAlterSyllabus = (params: Params) => {
           const clipped = clipText(val, 500);
           if (clipped) itemFields[f.name || key] = clipped;
         }
+        // 고르는 칸은 저장 값(option value)이 아니라 화면 글로, 칸 이름을 붙여 넣는다(#728).
+        const choiceIds = new Set<string>();
+        for (const f of extractSyllabusChoiceFields(params.formSyllabus)) {
+          choiceIds.add(f.id);
+          const text = clipText(readSyllabusChoiceText(info, f), 500);
+          if (text) itemFields[f.name] = text;
+        }
         for (const [k, v] of Object.entries(info)) {
-          if (itemFields[k] != null) continue;
+          if (itemFields[k] != null || choiceIds.has(k)) continue;
           const clipped = clipText(v, 500);
           if (clipped) itemFields[k] = clipped;
         }
