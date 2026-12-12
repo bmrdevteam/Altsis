@@ -144,6 +144,7 @@ export const prepareAlterAgentCall = ({
       pageNote: [schoolNoteFrom(school), pageNoteFromContext(context)].filter(Boolean).join("\n"),
       guidelines: truncateText(guidelines || "", 4000),
       attachments: context.attachments,
+      carriedAttachments: context.carriedAttachments,
     },
     mode: resolvedMode,
     onEvent,

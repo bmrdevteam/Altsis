@@ -5,6 +5,7 @@
  */
 const mockRun = jest.fn();
 const mockTouch = jest.fn(async () => ({}));
+const mockCarried = jest.fn(async () => []);
 
 jest.mock("../../src/services/aiSkills.js", () => ({
   SKILL_IDS: { AGENT: "agent", CHAT: "chat", SEARCH: "school-search" },
@@ -18,6 +19,9 @@ jest.mock("../../src/services/alterConversations.js", () => ({
   appendAlterTurn: async () => ({ conversation: { _id: "c9" } }),
   setAlterConversationStatus: jest.fn(),
   touchAlterConversationWorking: (...args) => mockTouch(...args),
+}));
+jest.mock("../../src/services/alterCarriedAttachments.js", () => ({
+  carriedTextAttachments: async (...args) => (await mockCarried(...args)) || [],
 }));
 jest.mock("../../src/alter/policy/chipScope.js", () => ({ lockedChipRefusal: async () => null }));
 jest.mock("../../src/alter/skills/dispatch.js", () => ({ attachApplyConfirmation: jest.fn() }));
@@ -86,4 +90,20 @@ test("응답 객체에 이벤트 연결(on)이 없어도 턴은 끝까지 돈다
   );
   expect(res.writes.some((w) => w.startsWith("event: done"))).toBe(true);
   expect(res.ended).toBe(true);
+});
+
+test("이어지는 대화에서 앞 턴의 글 첨부를 다시 읽어 이번 턴 문맥(carriedAttachments)으로 넘긴다", async () => {
+  const carried = [{ kind: "text", name: "성취도.csv", text: "이름,성취도\n김하늘,A", carried: true }];
+  mockCarried.mockImplementationOnce(async () => carried);
+  mockRun.mockImplementation(async () => ({ skill: "agent", text: "어느 항목에 넣을까요?", links: [] }));
+  const res = stream();
+  await runAlter(
+    {
+      user: { _id: "u1", academyId: "a1", auth: "teacher" },
+      body: { season: "64b0000000000000000000a1", skill: "agent", message: "수행평가", conversationId: "64b0000000000000000000c9", context: { attachments: [] } },
+    },
+    res
+  );
+  expect(mockCarried).toHaveBeenLastCalledWith({ academyId: "a1", userId: "u1", conversationId: "64b0000000000000000000c9", attachments: [] });
+  expect(mockRun.mock.calls.at(-1)[0].context.carriedAttachments).toEqual(carried);
 });
