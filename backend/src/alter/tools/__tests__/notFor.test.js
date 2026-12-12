@@ -1,0 +1,42 @@
+import manageCourse from "../defs/manageCourse.tool.js";
+import { proposeWrite } from "../writeConfirm.js";
+import { normalizeNotFor, notForNote, unsupportedAsks } from "../../core/notFor.js";
+
+describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
+  test("폐강·새 수업 개설·수업 시간 바꾸기는 manage_course 일이 아니라고 알아본다", () => {
+    expect(unsupportedAsks(manageCourse, "2학년 과학 수업을 폐강해 줘. 수강생은 그대로 두고.")[0]).toMatch(/폐강·삭제는 Alter가 하지 않습니다/);
+    expect(unsupportedAsks(manageCourse, "다음 학기에 '환경 과학' 수업을 화요일 3교시, 정원 15명, 과학실에서 새로 개설해 줘.")[0]).toMatch(
+      /새 수업 개설은 Alter가 저장하지 않습니다/
+    );
+    expect(unsupportedAsks(manageCourse, "과학 수업 시간을 목요일 2교시로 옮겨 줘")[0]).toMatch(/수업 시간\(요일·교시\)/);
+  });
+
+  test("이 도구가 하는 일은 막지 않는다", () => {
+    for (const said of ["과학 탐구 정원을 25명으로 바꿔 줘", "과학 수업에 이바다 초대해 줘", "내가 개설한 수업 강의실을 과학실로 바꿔 줘", "폐강 말고 정원만 늘려 줘"]) {
+      expect(unsupportedAsks(manageCourse, said)).toEqual([]);
+    }
+  });
+
+  test("턴 앞 사실은 대안 카드로 바꿔 권하지 말고 요청의 이름을 있는 것처럼 말하지 말라고 적는다", () => {
+    const note = notForNote([manageCourse], "환경 과학 수업 새로 개설해 줘");
+    expect(note).toMatch(/\[이번 요청에서 Alter가 하지 않는 일\]/);
+    expect(note).toMatch(/「수업 개설」 화면/);
+    expect(note).toMatch(/이미 있는 것처럼 말하지 마세요/);
+    expect(notForNote([manageCourse], "과학 탐구 정원 25명으로")).toBe("");
+  });
+
+  test("그래도 부르면 카드를 만들지 않고 돌려보낸다", async () => {
+    const result = await proposeWrite(manageCourse, { mode: "chat", userMessage: "2학년 과학 수업을 폐강해 줘. 수강생은 그대로 두고." }, {
+      course: "2학년 과학",
+      action: "limit",
+      limit: 0,
+    });
+    expect(result.error).toBe("NOT_THIS_TOOL");
+    expect(result.summary).toMatch(/수업 운영\(다른 값 바꾸기\) 카드로 대신하지 않습니다/);
+  });
+
+  test("잘못 적은 notFor는 서버가 뜰 때 멈춘다", () => {
+    expect(() => normalizeNotFor("t", [{ asks: "폐강", say: "x" }])).toThrow(/정규식/);
+    expect(() => normalizeNotFor("t", [{ asks: /폐강/, say: " " }])).toThrow(/say/);
+  });
+});
