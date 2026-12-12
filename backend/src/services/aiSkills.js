@@ -44,6 +44,7 @@ import {
 import { maskSensitiveText } from "./aiSafety.js";
 import { loadGuidelinesTemplateContext, resolveAlterContext } from "./seasonAiAccess.js";
 import { logAIUsage } from "./aiUsage.js";
+import { loadCourseActivityEvidence } from "./courseActivityEvidence.js";
 import {
   isSchoolOfficialVisibility,
   isStaffAuth,
@@ -1660,7 +1661,7 @@ export const admitsNoEvidence = (text) =>
   NO_EVIDENCE_RE.test(String(text || "").replace(/\s+/g, " "));
 
 /** 건너뛴 학생을 교사에게 알리는 한 문장 (이름 5명까지, 나머지는 수로) */
-export const describeSkippedStudents = (rows, contextLabels = []) => {
+export const describeSkippedStudents = (rows, contextLabels = [], { activities = 0 } = {}) => {
   const list = Array.isArray(rows) ? rows : [];
   if (list.length === 0) return "";
   const names = list
@@ -1668,6 +1669,13 @@ export const describeSkippedStudents = (rows, contextLabels = []) => {
     .filter(Boolean);
   const shown = names.slice(0, 5).join(", ");
   const rest = names.length > 5 ? ` 외 ${names.length - 5}명` : "";
+  // 수업 활동 결과도 근거로 읽었으면, 그 활동을 하나도 내지 않았다는 것까지 말한다.
+  if (activities > 0) {
+    const where = contextLabels.length
+      ? `참고할 기록(${contextLabels.join(", ")})이 비어 있고 이 수업 보드 활동도 낸 것이 없어`
+      : "이 수업 보드 활동을 낸 것이 없거나 근거가 모자라";
+    return `${shown}${rest} 학생은 ${where} 초안을 쓰지 않고 비워 두었습니다.`;
+  }
   const where = contextLabels.length
     ? `참고할 기록(${contextLabels.join(", ")})`
     : "참고할 기록";
@@ -1932,17 +1940,34 @@ export const executeEvaluationDraftSkill = async ({
 
   workRows = workRows.slice(0, maxStudents);
 
-  // 근거 관문: 참고 칸을 정했는데 그 칸이 모두 비어 있는 학생은 초안을 쓰지 않고 건너뛴다.
+  // 그 수업 보드에서 학생이 실제로 낸 활동 결과(퀴즈 점수·평가 점수·교사 코멘트·서술 답)를 근거로 읽는다.
+  // 평가 표의 다른 칸만 보면, 교사가 옮겨 적지 않은 활동은 초안에 닿지 않았다(services/courseActivityEvidence.js).
+  emit("step", { message: "수업 활동 결과 확인 중..." });
+  let activity = { byStudent: new Map(), activities: 0 };
+  try {
+    activity = await loadCourseActivityEvidence({
+      academyId,
+      syllabusId: String(syllabus._id),
+      studentIds: workRows.map((r) => r.studentId),
+    });
+  } catch (error) {
+    // 활동 근거를 못 읽어도 평가 표 근거로는 초안을 만든다. 근거 관문은 아래에서 그대로 건다.
+    logger.warn(`evaluation draft: activity evidence failed: ${error?.message || error}`);
+  }
+  const hasActivity = (r) => activity.byStudent.has(r.studentId);
+
+  // 근거 관문: 근거(참고 칸, 이 수업 활동 결과)가 하나도 없는 학생은 초안을 쓰지 않고 건너뛴다.
   // 근거 없이 쓴 세특은 "자료만으로는 확인하기 어렵다" 같은 빈말이 되거나 지어낸 내용이 된다.
+  // 참고 칸도 활동도 없는 수업이면 관문을 걸지 않는다(교사 요청만으로 쓰는 예전 동작).
   const evidenceLabels = [
     ...contextLabels,
     ...(fillEmptyOnly ? [] : targetLabels),
   ];
   const skippedRows = [];
-  if (contextLabels.length > 0) {
+  if (contextLabels.length > 0 || activity.activities > 0) {
     const withEvidence = [];
     for (const r of workRows) {
-      if (evidenceLabels.some((label) => !isEmptyEval(r.evaluation?.[label]))) {
+      if (hasActivity(r) || evidenceLabels.some((label) => !isEmptyEval(r.evaluation?.[label]))) {
         withEvidence.push(r);
       } else {
         skippedRows.push(r);
@@ -1952,7 +1977,9 @@ export const executeEvaluationDraftSkill = async ({
       const err = new Error(
         // 어디를 채우는지 말해야 한다. 말하지 않으면 Alter가 근거 자리를 지어냈다
         // ("보드 → 활동 기록에서 확인", 2026-12-12 햇살중 실측. 그 보드에는 활동이 없었다).
-        `참고할 기록(${contextLabels.join(", ")})이 있는 학생이 없어 초안을 쓰지 않았습니다. 그 수업 평가 화면의 같은 평가 표에서 ${contextLabels.join(", ")} 칸을 먼저 채워 주세요.`
+        contextLabels.length
+          ? `참고할 기록(${contextLabels.join(", ")})${activity.activities > 0 ? "이나 이 수업 보드 활동 결과" : ""}가 있는 학생이 없어 초안을 쓰지 않았습니다. 그 수업 평가 화면의 같은 평가 표에서 ${contextLabels.join(", ")} 칸을 먼저 채워 주세요.`
+          : `초안을 쓸 학생 중 이 수업 보드 활동(${activity.activities}개)을 낸 학생이 없어 초안을 쓰지 않았습니다. 활동 결과가 쌓이거나 평가 표에 참고할 내용을 적은 뒤 다시 요청해 주세요.`
       );
       err.status = 400;
       err.code = AI_ERRORS.GENERATION_FAILED;
@@ -2000,6 +2027,17 @@ export const executeEvaluationDraftSkill = async ({
       1800
   );
 
+  // 학생별 수업 활동 기록. 코드가 센 사실 줄이므로 숫자를 다시 계산하지 않게 그대로 넘긴다.
+  const activityBlock = (row) => {
+    const lines = activity.byStudent.get(row.studentId) || [];
+    if (!lines.length) return activity.activities > 0 ? ["수업 활동 기록: (낸 활동 없음)"] : [];
+    return [
+      `수업 활동 기록(이 수업 보드에서 학생이 실제로 낸 결과. 사실 근거로만 쓰고 점수를 나열하지 말 것):\n${lines
+        .map((line) => `  - ${truncateText(flattenEvalText(line), 260)}`)
+        .join("\n")}`,
+    ];
+  };
+
   const buildStudentBlocks = (rows) =>
     rows.map((row, idx) => {
       const contextParts = contextLabels
@@ -2025,6 +2063,7 @@ export const executeEvaluationDraftSkill = async ({
               "\n"
             )}`
           : "참고 평가: (없음)",
+        ...activityBlock(row),
         fillEmptyOnly
           ? `작성할 항목(비어 있는 칸만): ${
               emptyTargets.join(", ") || "(없음)"
@@ -2057,11 +2096,13 @@ export const executeEvaluationDraftSkill = async ({
 - 자기평가의 1인칭("나는~")을 교사 평가 문체("학생이~", "~함")로 바꾸세요.
 - 기존 멘토평가가 참고에 있어도 그것을 유지하지 말고, 자기평가와 합쳐 통합된 새 멘토평가를 쓰세요.
 - 사실·성장 포인트·관찰 가능한 행동만 남기고 중복은 줄이세요.
+- 수업 활동 기록이 있으면 그 활동에서 드러난 사실(무엇을 했고 어떻게 해냈는지)을 근거로 쓰세요. 기록에 없는 활동·점수·행동은 지어내지 마세요.
 - 지정된 학생·작성 항목만 출력하세요.`
     : `역할: 참고 평가를 바탕으로 비어 있는 작성 항목만 교사 시점으로 초안을 씁니다.
 - 참고 문장을 그대로 복사하지 말고 새 문장으로 작성하세요.
 - 자기평가의 1인칭을 교사 평가 문체로 바꾸세요.
 - 이미 값이 있는 작성 칸은 출력하지 마세요.
+- 수업 활동 기록이 있으면 그 활동에서 드러난 사실(무엇을 했고 어떻게 해냈는지)을 근거로 쓰세요. 기록에 없는 활동·점수·행동은 지어내지 마세요.
 - 지정된 학생·작성 항목만 출력하세요.`;
 
   // 공통 컨텍스트는 앞부분에 고정 배치 (provider 프롬프트 캐시 활용)
@@ -2295,7 +2336,10 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
   const csv = buildEvaluationCsv(draftRows, targetLabels);
   const summary = [
     `${draftRows.length}명 · ${targetLabels.join(", ")} 초안을 만들었습니다.`,
-    describeSkippedStudents(skippedRows, contextLabels),
+    activity.activities > 0
+      ? `이 수업 보드 활동 ${activity.activities}개의 결과를 근거로 읽었습니다.`
+      : "",
+    describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities }),
   ]
     .filter(Boolean)
     .join(" ");
