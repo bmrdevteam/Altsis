@@ -55,6 +55,8 @@ export type PostPidProps = {
   onChanged?: () => void;
   /** 넘기면 ⋯ 메뉴에 ‘복제’가 생긴다 */
   onDuplicate?: (postId: string) => void;
+  /** 탭 안에 끼워 보일 때도 이 글을 Alter 화면 문맥으로 알린다(문서 탭이 보일 때만) */
+  alterContext?: boolean;
 };
 
 const PostPid = ({
@@ -66,6 +68,7 @@ const PostPid = ({
   variant = "page",
   onChanged,
   onDuplicate,
+  alterContext = false,
 }: PostPidProps = {}) => {
   const isSplit = variant === "split";
   const navigate = useAppNavigate();
@@ -177,10 +180,11 @@ const PostPid = ({
     return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
   };
 
-  // 글 화면(단독 경로): Alter 에이전트가 "이 글"·"이 보드"를 지금 연 글로 고르게 알린다.
-  // 보드 문서 탭 안에 끼워 보일 때는 보드 화면이 자기 문맥을 알린다.
+  // 글 화면: Alter 에이전트가 "이 글"·"이 보드"를 지금 연 글로 고르게 알린다. 보드 문서 탭 안에 끼워 보일 때는
+  // 문서 탭이 열어 둔 글일 때만(alterContext) 알린다. 화면에 보이는 댓글도 함께 넣는다(#772: 글·댓글이 보이는데
+  // 화면 데이터가 비어 있다고 답함).
   useRegisterAlterSnapshot({
-    enabled: !postIdProp && !!post?._id,
+    enabled: (!postIdProp || alterContext) && !!post?._id,
     pageType: "board",
     label: post?.title ? `보드 글 · ${post.title}` : "보드 글",
     boardId: boardId || "",
@@ -190,9 +194,18 @@ const PostPid = ({
       post
         ? {
             summary: `보드 「${board?.name || "보드"}」의 글 「${post.title || "제목 없음"}」${post.isDraft ? "(비공개 초안)" : ""}`,
-            items: [{ title: post.title || "글", fields: { 본문: String(post.content || "").slice(0, 1500) } }],
-            isPartial: String(post.content || "").length > 1500,
-            totalCount: 1,
+            items: [
+              { title: post.title || "글", fields: { 본문: String(post.content || "").slice(0, 1500) } },
+              ...comments.slice(0, 30).map((c) => ({
+                title: `${c.parentComment ? "답글" : "댓글"} · ${c.authorName || "이름 없음"}`,
+                fields: {
+                  시각: String(c.createdAt || "").slice(0, 16).replace("T", " "),
+                  내용: String(c.content || "").slice(0, 300),
+                },
+              })),
+            ],
+            isPartial: String(post.content || "").length > 1500 || comments.length > 30,
+            totalCount: 1 + comments.length,
           }
         : null,
   });

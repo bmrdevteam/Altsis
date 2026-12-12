@@ -135,4 +135,80 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     const moved = ctx({ deps: { postControllers, loadMyPosts: async () => [myPost({ updatedAt: new Date("2026-12-12T02:00:00Z") })] } });
     await expect(writePost.commit(moved, plan.input, { pin: plan.pin })).rejects.toThrow(/글이 바뀌었습니다/);
   });
+
+  describe("#773 공개·비공개 바꾸기와 다른 보드로 옮기기", () => {
+    const altBoard = { _id: "d".repeat(24), name: "2학년 과학 Alt Board", school: "s1" };
+    const three = (extra = {}) =>
+      ctx({
+        ...extra,
+        deps: {
+          loadWritableBoards: async () => [board, { _id: "c".repeat(24), name: "2학년 과학" }, altBoard],
+          ...(extra.deps || {}),
+        },
+      });
+
+    test("비공개 초안을 공개하는 카드는 볼 사람과 새 글 알림을 적고, 이미 공개된 글은 막는다", async () => {
+      const plan = await writePost.propose(three({ deps: { newPostAlerts: async () => true } }), {
+        action: "publish",
+        board: "기말고사 대비",
+        post: "범위",
+      });
+      expect(plan.summary).toBe(
+        "「2학년 과학 기말고사 대비」 보드의 비공개 초안 「기말고사 범위 안내」를 공개합니다. 공개하면 보드 구성원 전체가 볼 수 있습니다. 이 보드는 새 글 알림이 켜져 있어 볼 수 있는 사람에게 알림이 갑니다."
+      );
+      expect(plan.input).toMatchObject({ action: "publish", post: "p".repeat(24), board: board._id });
+      const twice = await writePost.propose(three({ deps: { loadMyPosts: async () => [myPost({ isDraft: false })] } }), {
+        action: "publish",
+        board: "기말",
+        post: "범위",
+      });
+      expect(twice.summary).toBe("「기말고사 범위 안내」는 이미 공개된 글입니다.");
+    });
+
+    test("지금 연 글을 비공개로 바꾸는 카드는 읽음 기록이 지워진다고 적고, 누르면 화면과 같은 update를 부른다", async () => {
+      const calls = [];
+      const postControllers = { update: ok((req) => (calls.push([req.params, req.body]), { post: {} })) };
+      const run = three({
+        pageContext: { boardId: board._id, postId: "p".repeat(24) },
+        deps: { postControllers, loadMyPosts: async () => [myPost({ isDraft: false })] },
+      });
+      const plan = await writePost.propose(run, { action: "unpublish" });
+      expect(plan.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드의 공개된 글 「기말고사 범위 안내」를 비공개로 바꿉니다\. 나만 보게 되고, 읽음 기록이 지워져/);
+      const done = await writePost.commit(run, plan.input, { pin: plan.pin });
+      expect(calls).toEqual([[{ _id: "p".repeat(24) }, { isDraft: true }]]);
+      expect(done.summary).toBe("「기말고사 범위 안내」 글을 비공개로 바꿨습니다.");
+      expect(done.refresh).toBe("boards");
+    });
+
+    test("옮기기는 말한 이름의 보드로만 가고(「2학년 과학 Alt Board」를 「2학년 과학」으로 고르지 않음), 누르면 옮긴다", async () => {
+      const moves = [];
+      const run = three({ deps: { postControllers: {}, movePost: async (one) => (moves.push(one), true) } });
+      const plan = await writePost.propose(run, { action: "move", board: "기말고사 대비", post: "범위", to: "2학년 과학 Alt Board" });
+      expect(plan.summary).toBe(
+        "「2학년 과학 기말고사 대비」 보드의 비공개 초안 「기말고사 범위 안내」를 「2학년 과학 Alt Board」 보드로 옮깁니다. 댓글·조회수는 함께 옮겨지고 원래 보드에서는 사라집니다."
+      );
+      expect(plan.input.to).toBe(altBoard._id);
+      const done = await writePost.commit(run, plan.input, { pin: plan.pin });
+      expect(moves[0].to._id).toBe(altBoard._id);
+      expect(moves[0].from._id).toBe(board._id);
+      expect(done.summary).toBe("「기말고사 범위 안내」 글을 「2학년 과학 Alt Board」 보드로 옮겼습니다.");
+      expect(done.links[0].path).toBe(`/boards/${altBoard._id}/post/${"p".repeat(24)}`);
+      // 흔한 말("보드")만 더 붙인 이름은 그 보드다.
+      const plain = await writePost.propose(run, { action: "move", board: "기말고사 대비", post: "범위", to: "2학년 과학 보드" });
+      expect(plain.input.to).toBe("c".repeat(24));
+    });
+
+    test("공개 글을 옮기면 새 보드 구성원이 본다고 적고, 읽을 사람을 지정한 글은 옮기지 않는다", async () => {
+      const shown = three({ deps: { loadMyPosts: async () => [myPost({ isDraft: false, isPinned: true })] } });
+      const plan = await writePost.propose(shown, { action: "move", board: "기말", post: "범위", to: "Alt Board" });
+      expect(plan.summary).toMatch(/옮기면 「2학년 과학 Alt Board」 보드 구성원이 보며 새 글 알림은 가지 않습니다, 공지 고정은 풀립니다\.$/);
+      const limited = three({
+        deps: { loadMyPosts: async () => [myPost({ permissionRead: { users: [{ userId: "s1", userName: "학생" }] } })] },
+      });
+      const no = await writePost.propose(limited, { action: "move", board: "기말", post: "범위", to: "Alt Board" });
+      expect(no.summary).toMatch(/읽을 사람을 지정한 글이라 옮기지 않습니다/);
+      const same = await writePost.propose(three(), { action: "move", board: "기말", post: "범위", to: "기말고사 대비" });
+      expect(same.summary).toMatch(/이미 「2학년 과학 기말고사 대비」 보드에 있습니다/);
+    });
+  });
 });

@@ -32,7 +32,7 @@ import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askCardOf, TAlterAskCard } from "./alterUi/askCard";
+import { askCardOf, askHistoryLine, TAlterAskCard } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -393,6 +393,8 @@ const buildHistoryForSkill = (
       // 확인 카드를 눌렀는지·취소했는지는 화면에만 있었다. 앞에 적어 줄여도 남게 한다(#718).
       const outcome = m.role === "assistant" ? cardOutcomeLine(m.confirmation) : "";
       if (outcome) content = `${outcome} ${content}`.trim();
+      const shownOptions = m.role === "assistant" ? askHistoryLine(m.ask) : "";
+      if (shownOptions) content = `${content}\n${shownOptions}`.trim();
       return { role: m.role, content, skill: msgSkill };
     });
 
