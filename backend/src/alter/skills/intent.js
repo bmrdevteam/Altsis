@@ -3,9 +3,25 @@
  * Submission and activity wording stay on the read tools.
  */
 
+// Altsis의 "양식"(form-draft)은 관리자가 설계하는 시간표·강의계획서·출력 양식이다.
+// 사람에게 이름·날짜 같은 답을 받는 신청서·설문은 보드 활동이다. "이름과 희망 날짜를 묻는 신청 양식"을
+// form-draft로 보내면 기본값인 시간표 양식이 되어 시간표 선택 칸과 엉뚱한 문구가 붙었다(#756).
+const ADMIN_FORM_WORD_RE =
+  /(시간표|강의\s*계획서|수업\s*계획서|출력|성적|통지표|생활\s*기록|기록부|평가\s*결과|증명서|확인서|명렬표)/;
+const COLLECTS_ANSWERS_RE =
+  /(신청|설문|조사|접수|참가|참여|응답|투표|퀴즈|수요|희망|의견|(을|를|과|와)\s*(묻|받)|물어|묻는|받는|입력\s*받)/;
+
+/** 답을 받는 양식(신청서·설문)을 새로 만들자는 말. 관리자 양식(시간표·출력 등)을 말하지 않았을 때만. */
+export const isResponseFormRequest = (message) => {
+  const text = String(message || "");
+  return /양식|신청서|설문지|조사지/.test(text) && COLLECTS_ANSWERS_RE.test(text) && !ADMIN_FORM_WORD_RE.test(text);
+};
+
 const formIntent = (text) =>
   (/(시간표|강의계획서|출력)\s*양식/.test(text) && /(만들|작성|초안|다듬)/.test(text)) ||
-  (/양식\s*(초안|을|를)?\s*(만들|작성|다듬)/.test(text) && !/활동|미제출|제출/.test(text));
+  (/양식\s*(초안|을|를)?\s*(만들|작성|다듬)/.test(text) &&
+    !/활동|미제출|제출/.test(text) &&
+    !isResponseFormRequest(text));
 
 // 학교 데이터 차트는 실제 숫자를 먼저 찾아야 한다. 바로 그림으로 넘기면 숫자를 지어낸다.
 const DATA_CHART_RE = /(차트|그래프|도표)/;
