@@ -15,6 +15,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { boardLabel, pickBoard } from "../lib/boardTargets.js";
 import {
+  audienceLine,
   chars,
   dayOf,
   findPosts,
@@ -49,7 +50,8 @@ const readOne = async (ctx, { post, entry }) => {
   const comments = rows.map((row) => `- ${row.authorName || "이름 없음"}(${dayOf(row.createdAt)}): ${oneLine(row.content, 300)}`);
   const head = [
     `「${boardLabel(entry.board)}」 보드의 ${post.isDraft ? "비공개 초안" : "글"} 「${post.title}」`,
-    `${post.authorName || "작성자 모름"} · ${dayOf(post.createdAt)} · 본문 ${chars(body)}자 · 댓글 ${count}개`,
+    `${post.authorName || "작성자 모름"} · ${dayOf(post.createdAt)} · 본문 ${chars(body)}자 · 댓글 ${count}개 · 조회 ${Number(post.viewCount) || 0}회`,
+    `${audienceLine(post)}. 누가 읽었는지는 기록이 없습니다.`,
   ].join("\n");
   const tail = count
     ? `\n댓글${count > rows.length ? `(최근 ${rows.length}개)` : ""}:\n${comments.join("\n")}`
@@ -65,7 +67,7 @@ export default defineTool({
   label: "보드 글 읽기",
   activity: "보드 글 읽는 중",
   description:
-    "볼 수 있는 보드의 글을 찾고 읽습니다: 최근 글 목록, 제목·본문에서 말 찾기, 글 하나의 본문과 댓글. 읽기만 하며 읽음 표시를 남기지 않습니다.",
+    "볼 수 있는 보드의 글을 찾고 읽습니다: 최근 글 목록, 제목·본문에서 말 찾기, 글 하나의 본문·댓글·조회수·볼 수 있는 사람. 읽기만 하며 읽음 표시를 남기지 않습니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,

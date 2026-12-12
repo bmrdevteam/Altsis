@@ -74,7 +74,8 @@ describe("보드 글 읽기", () => {
   test("글 하나는 본문과 댓글까지 읽고 바로가기를 준다", async () => {
     const out = await readBoardPosts.handler(ctx(), { post: "범위" });
     expect(out.summary).toContain("「2학년 과학 기말고사 대비」 보드의 글 「기말고사 범위 안내」");
-    expect(out.summary).toContain("박선생 · 2026년 12월 10일 (목) · 본문 33자 · 댓글 1개");
+    expect(out.summary).toContain("박선생 · 2026년 12월 10일 (목) · 본문 33자 · 댓글 1개 · 조회 0회");
+    expect(out.summary).toContain("볼 수 있는 사람: 보드 구성원 전체. 누가 읽었는지는 기록이 없습니다.");
     expect(out.summary).toContain("광합성, 호흡, 소화. 12월 18일(금) 2교시");
     expect(out.summary).toContain("- 학생1(2026년 12월 11일 (금)): 범위에 유전도 들어가나요?");
     expect(out.links[0].path).toBe(`/boards/${science._id}/post/${"1".repeat(24)}`);
@@ -96,5 +97,14 @@ describe("보드 글 읽기", () => {
   test("보드 이름이 맞지 않으면 볼 수 있는 보드를 알려 준다", async () => {
     const out = await readBoardPosts.handler(ctx(), { board: "수학" });
     expect(out.summary).toContain("「수학」이 들어간 보드가 없습니다. 볼 수 있는 보드: 「2학년 과학 기말고사 대비」, 「2학년 1반」.");
+  });
+});
+
+describe("볼 수 있는 사람", () => {
+  const { audienceLine } = require("../lib/boardPosts.js");
+  test("읽기 대상이 정해진 글은 그 사람들만, 초안은 작성자만", () => {
+    expect(audienceLine({ permissionRead: { users: [{ userName: "김하늘" }, { userId: "lee01" }] } })).toBe("볼 수 있는 사람: 2명만(김하늘, lee01)");
+    expect(audienceLine({ isDraft: true })).toBe("볼 수 있는 사람: 작성자만(비공개 초안)");
+    expect(audienceLine({ permissionRead: { users: [] } })).toBe("볼 수 있는 사람: 보드 구성원 전체");
   });
 });
