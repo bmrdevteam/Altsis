@@ -47,6 +47,31 @@ describe("pickSearchSpecs", () => {
     expect(names(pickSearchSpecs(ALL, "현장체험 낸 학생 명단"))).toContain("form_현장체험_신청");
   });
 
+  test("with many form tables only the ones the question names are picked (2026-12-12)", () => {
+    const forms = Array.from({ length: 20 }, (_, i) =>
+      spec(`form_신청_${i}`, `보드 활동 「방과후 신청 ${i}」 응답. 한 행은 제출 1건.`)
+    );
+    const computer = spec("form_컴퓨터_신청", "보드 활동 「컴퓨터 신청」 응답. 한 행은 제출 1건.");
+    const picked = pickSearchSpecs([...ALL, ...forms, computer], "컴퓨터 신청 비율");
+    expect(names(picked)).toContain("form_컴퓨터_신청");
+    expect(names(picked).filter((n) => n.startsWith("form_신청_"))).toEqual([]);
+    expect(picked.hidden.map((s) => s.name)).toContain("form_신청_3");
+  });
+
+  test("a record title in the question picks only that record (2026-12-12)", () => {
+    const service = spec("archive_봉사활동", "학생 기록 「봉사활동」. 주민번호·주소·연락처 필드는 제외.");
+    const counsel = spec("archive_상담기록", "학생 기록 「상담기록」. 주민번호·주소·연락처 필드는 제외.");
+    const picked = names(pickSearchSpecs([...ALL, service, counsel], "김가람 봉사 총 시간"));
+    expect(picked).toContain("archive_봉사활동");
+    expect(picked).not.toContain("archive_상담기록");
+  });
+
+  test("an evaluation column named in the question brings in evaluations (2026-12-12)", () => {
+    const evals = { ...spec("enrollment_evaluations"), columns: [{ name: "세부능력" }] };
+    const all = ALL.map((s) => (s.name === "enrollment_evaluations" ? evals : s));
+    expect(names(pickSearchSpecs(all, "세부능력 빈 학생"))).toContain("enrollment_evaluations");
+  });
+
   test("tables it does not recognize are kept", () => {
     const picked = pickSearchSpecs([...ALL, spec("mystery")], "학생 수");
     expect(names(picked)).toContain("mystery");
