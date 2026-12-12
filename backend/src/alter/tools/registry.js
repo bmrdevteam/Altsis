@@ -45,6 +45,7 @@ import manageBoard from "./defs/manageBoard.tool.js";
 import decideApprovals from "./defs/decideApprovals.tool.js";
 import writePost from "./defs/writePost.tool.js";
 import readBoardPosts from "./defs/readBoardPosts.tool.js";
+import commentPost from "./defs/commentPost.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -80,6 +81,7 @@ const TOOLS = [
   decideApprovals,
   writePost,
   readBoardPosts,
+  commentPost,
   updateMyCalendarEvent,
   deleteMyCalendarEvent,
   remember,
