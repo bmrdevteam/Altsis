@@ -235,7 +235,11 @@ export type TAlterPageContext = {
   applyEvaluationCsv?: (
     csv: string,
     opts: { fillEmptyOnly: boolean }
-  ) => { applied: number; skipped: number; unknownIds: string[] };
+  ) => { applied: number; skipped: number; unknownIds: string[]; changedIds?: string[] };
+  /** 평가 표에서 고른 행(수강 _id)을 저장한다. 확인 카드 「반영」이 채운 행을 바로 저장할 때 쓴다(#729). */
+  saveEvaluationRows?: (
+    enrollmentIds: string[]
+  ) => Promise<{ saved: number; failed: number }>;
   archiveLabel?: string;
   formArchiveFields?: TSchoolFormArchiveField[];
   getArchiveRows?: () => TAlterArchiveRow[];

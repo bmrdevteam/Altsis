@@ -2843,9 +2843,10 @@ const AlterPanel = ({ onClose }: Props) => {
     msgId: string,
     card: NonNullable<ChatMessage["confirmation"]>,
     action: "proceed" | "cancel" | "apply"
-  ) => {
+  ): Promise<boolean> => {
     // 진행은 초안을 만드는 동안 수십 초 걸린다. 버튼을 잠그고 카드에 진행 중임을 보인다.
-    if (busyConfirmIds.has(card.id)) return;
+    if (busyConfirmIds.has(card.id)) return false;
+    let redeemed = false;
     setError("");
     setBusyConfirmIds((prev) => new Set(prev).add(card.id));
     setConfirmErrors((prev) => {
@@ -2855,6 +2856,7 @@ const AlterPanel = ({ onClose }: Props) => {
     });
     try {
       const data = await redeemConfirmation(card.id, action);
+      redeemed = true;
       // 설정을 바꾼 카드면 열린 화면(일정 등)이 새 값을 다시 읽게 알린다.
       if (data.refresh) notifyAlterRefresh(data.refresh);
       setMessages((prev) =>
@@ -2887,7 +2889,7 @@ const AlterPanel = ({ onClose }: Props) => {
         const done = await waitForConfirmationResult(conversationId, card.id);
         if (done) {
           await openConversation(conversationId, undefined, { quiet: true });
-          return;
+          return true;
         }
       }
       setConfirmErrors((prev) => ({
@@ -2901,6 +2903,7 @@ const AlterPanel = ({ onClose }: Props) => {
         return next;
       });
     }
+    return redeemed;
   };
 
   // 옮겨 간 화면이 초안을 받을 준비가 되면(새 활동 편집기·새 글 화면이 등록되면) 초안을 채운다.
@@ -2988,7 +2991,11 @@ const AlterPanel = ({ onClose }: Props) => {
     navigate(destinationPath(kind, board._id));
   };
 
-  const applyDraft = async (msgId: string, draftResult: TAlterDraftResult) => {
+  const applyDraft = async (
+    msgId: string,
+    draftResult: TAlterDraftResult,
+    opts: { save?: boolean } = {}
+  ) => {
     if (isSyllabusDraft(draftResult)) {
       if (!pageContext?.applyInfoDraft) return;
       const values: Record<string, string> = {};
@@ -3137,7 +3144,12 @@ const AlterPanel = ({ onClose }: Props) => {
           title: draftResult.title,
           blocks: draftResult.blocks,
         },
-        !!pageContext?.applyFormDraft
+        pageContext?.applyFormDraft
+          ? (() => {
+              const open = pageContext.getForm?.();
+              return { formId: open?.formId || "", blockCount: open?.blocks?.length || 0 };
+            })()
+          : false
       );
       if (!plan.ok || !confirmationId) {
         setError(
@@ -3204,7 +3216,9 @@ const AlterPanel = ({ onClose }: Props) => {
         {
           id: `a-applied-${Date.now()}`,
           role: "assistant",
-          content: `양식 「${plan.body.title}」${particle(plan.body.title, "을/를")} 저장했습니다.`,
+          content: plan.keptOpen
+            ? `새 양식 「${plan.body.title}」${particle(plan.body.title, "으로/로")} 저장했습니다. 지금 열린 양식은 그대로입니다. 양식 목록에서 새 양식을 열 수 있습니다.`
+            : `양식 「${plan.body.title}」${particle(plan.body.title, "을/를")} 저장했습니다.`,
           skill: "form-draft",
           createdAt: new Date().toISOString(),
         },
@@ -3299,12 +3313,20 @@ const AlterPanel = ({ onClose }: Props) => {
       setError("반영할 빈 칸이 없었습니다. 이미 값이 있는 칸은 유지됩니다.");
     } else {
       setError("");
+      let content = `초안 ${result.applied}칸을 평가 표에 반영했습니다. 아직 저장되지 않았습니다. 확인 후 행별 「저장」을 눌러 주세요.`;
+      const changedIds = result.changedIds || [];
+      if (opts.save && pageContext.saveEvaluationRows && changedIds.length) {
+        const saved = await pageContext.saveEvaluationRows(changedIds);
+        content = saved.failed
+          ? `초안 ${result.applied}칸을 채우고 ${saved.saved}명을 저장했습니다. ${saved.failed}명은 저장하지 못했습니다. 빨간 「저장」이 남은 행을 다시 눌러 주세요.`
+          : `초안 ${result.applied}칸을 채우고 ${saved.saved}명의 평가를 저장했습니다.`;
+      }
       setMessages((prev) => [
         ...prev,
         {
           id: `a-applied-${Date.now()}`,
           role: "assistant",
-          content: `초안 ${result.applied}칸을 평가 표에 반영했습니다. 확인 후 행별 「저장」을 눌러 주세요.`,
+          content,
           skill: "evaluation-draft",
           createdAt: new Date().toISOString(),
         },
@@ -4338,10 +4360,20 @@ const AlterPanel = ({ onClose }: Props) => {
                         void applyDraft(msg.id, msg.draft);
                         return;
                       }
-                      void answerConfirmation(msg.id, msg.confirmation!, "apply");
+                      // 카드 「반영」은 동의를 받은 뒤 초안을 실제로 넣는다. 예전에는 동의만 기록하고 표는 비어 있었다
+                      // (#729: 세특 초안 「반영」을 눌러도 아무것도 저장되지 않음). 평가 초안은 채운 행을 저장까지 한다.
+                      const cardDraft = msg.draft;
+                      void (async () => {
+                        const ok = await answerConfirmation(msg.id, msg.confirmation!, "apply");
+                        if (ok && cardDraft) await applyDraft(msg.id, cardDraft, { save: true });
+                      })();
                     }}
                   >
-                    {msg.draft && isFormDraft(msg.draft) ? "양식에 반영" : "반영"}
+                    {msg.draft && isFormDraft(msg.draft)
+                      ? "양식에 반영"
+                      : msg.draft && isEvalDraft(msg.draft) && isEvalDraftPage(msg.draft, pageContext) && pageContext?.saveEvaluationRows
+                        ? "반영하고 저장"
+                        : "반영"}
                   </button>
                   <button
                     type="button"
