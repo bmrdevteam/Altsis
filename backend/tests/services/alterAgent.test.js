@@ -952,7 +952,7 @@ describe("course todo eval labels", () => {
     const result = await todos.execute(serverCtx, { scope: "all" });
     // 다른 선생님 확인을 기다리는 수업은 내 할 일 건수와 섞지 않는다(#561, 2026-12-11 하루 평가).
     expect(result.summary).toBe(
-      "보드 양식 미제출 1건 · 수업 평가 1건. 다른 사람을 기다리는 것(내가 할 일 아님): 담당 선생님 확인을 기다리는 수업 1개"
+      "보드 양식 미제출 1건 · 수업 평가 1건. 다른 사람을 기다리는 것(선생님 차례 아님): 담당 선생님 확인을 기다리는 수업 1개"
     );
     expect(result.boardCount).toBe(1);
     expect(result.courseCount).toBe(2);
