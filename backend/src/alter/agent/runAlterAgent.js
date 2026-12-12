@@ -37,7 +37,14 @@ import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
 import { notePastedInstruction, pastedInstructionNote } from "../core/pastedInstructions.js";
-import { adviceNote, ensureGeneralAdvice, ensureRecommendation, generalHowToNote } from "../core/adviceContract.js";
+import {
+  adviceNote,
+  ensureGeneralAdvice,
+  ensureGivenMaterialReview,
+  ensureRecommendation,
+  generalHowToNote,
+  givenMaterialNote,
+} from "../core/adviceContract.js";
 import { dropGuideSourceLabel } from "../core/answerFormat.js";
 import { quoteWith } from "../core/particle.js";
 import { boardWorkDeps } from "../skills/intent.js";
@@ -354,6 +361,7 @@ export const runAlterAgent = async ({
       boundaryNote(input.message),
       adviceNote(input.message),
       generalHowToNote(input.message),
+      givenMaterialNote(input.message),
       turnDocNote,
       selfInDocNote(input.message, ctx.user, Boolean(turnDocNote), skillGate?.actor?.student === true),
       editNote(input.message, priorDoc),
@@ -466,6 +474,8 @@ export const runAlterAgent = async ({
     });
     // 일반 방법을 물었는데 대상만 되물었으면 일반 조언으로 한 번 고쳐 쓴다(#760).
     result.text = await ensureGeneralAdvice({ answer: result.text, message: input.message, generate: reviewGenerate });
+    // 점검할 내용을 적어 주었는데 점검 없이 자료만 다시 달라고 했으면 적힌 내용으로 한 번 고쳐 쓴다(#790).
+    result.text = await ensureGivenMaterialReview({ answer: result.text, message: input.message, generate: reviewGenerate });
   }
   // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
   const labels = toolLabelMap(runnable);
@@ -529,7 +539,7 @@ export const runAlterAgent = async ({
   const scheduleProposal = result.scheduleProposal || null;
   // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
   let text = result.text
-    ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now, labels }), input.message), {
+    ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now, labels, keep: result.verbatim }), input.message), {
         message: input.message,
         student: ctx.skillGate?.actor?.student === true,
       })

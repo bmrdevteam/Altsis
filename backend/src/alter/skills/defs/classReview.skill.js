@@ -10,7 +10,7 @@ export default defineSkill({
   id: "class-review",
   name: "수업 점검",
   description: "맡은 수업의 평가 입력 현황과 일정을 읽고 다음 수업에서 보완할 점을 제안합니다.",
-  when: "맡은 수업·학생의 학습 현황을 보고 다음 수업에서 보완할 점을 물을 때",
+  when: "맡은 수업·학생의 학습 현황을 보고 다음 수업에서 보완할 점을 물을 때(요청 글에 적어 준 수업안·목표·활동을 점검해 달라는 말은 이 절차가 아니라 적힌 내용을 바로 점검한다)",
   tools: ["get_course_evaluations", "get_my_courses", "get_calendar"],
   input: z.object({ question: z.string() }).strict(),
   prompt: [
