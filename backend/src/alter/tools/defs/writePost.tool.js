@@ -91,7 +91,11 @@ const firstLine = (text) => {
   return line.length > 60 ? `${line.slice(0, 60)}…` : line;
 };
 
-const clip = (line) => (line.length > 40 ? `${line.slice(0, 40)}…` : line);
+/** 카드에 보일 한 줄: 마크다운 기호(머리 #, 목록 -, 굵게 **)를 걷고 40자로 자른다. */
+const clip = (line) => {
+  const plain = String(line).replace(/^(?:[#>*\-\s]+|\d+\.\s+)+/, "").replace(/\*\*|__|`/g, "").trim();
+  return plain.length > 40 ? `${plain.slice(0, 40)}…` : plain;
+};
 const bodyLines = (text) => String(text || "").split("\n").map((line) => line.trim()).filter(Boolean);
 
 /** 본문을 바꿀 때 카드에 적을 말: 바뀐 줄 수와 첫 곳. 사용자가 "그곳만" 바뀌는지 눌러 보기 전에 안다. */
