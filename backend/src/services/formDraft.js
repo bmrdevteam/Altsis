@@ -599,9 +599,41 @@ const normalizeBlockDataPatch = (raw, ctx) => {
   return Object.keys(patch).length ? patch : null;
 };
 
+// 새 행·열의 칸 하나. 글이면 문자열, 칸 설정이면 객체({ type, name, text, ... }).
+const addedCellPatch = (raw, ctx) => {
+  if (raw == null || raw === "") return null;
+  if (typeof raw === "string" || typeof raw === "number") {
+    return normalizeCellPatch({ text: String(raw) }, ctx, null);
+  }
+  return normalizeCellPatch(raw, ctx, null);
+};
+
+const blankCell = () => ({ type: "paragraph", data: { text: "" } });
+
+/**
+ * 다듬기 ops를 앞에서부터 차례로 가상으로 적용하며 검사한다. 표의 행·열 수를 따라가므로
+ * addRow 뒤에 새 행을 가리키는 updateCell이 버려지지 않는다(#741: 추가한 행의 라벨이 비어 있음).
+ * addRow·addColumn의 cells는 새 칸에 넣을 내용이며 updateCell로 펼친다(편집기 적용 코드는 그대로).
+ */
 export const normalizeFormDraftOps = (rawOps, ctx) => {
   const currentBlocks = Array.isArray(ctx.currentBlocks) ? ctx.currentBlocks : [];
+  const tables = new Map();
+  const live = new Set(currentBlocks.map((b) => String(b?.id)));
+  const tableOf = (blockId) => {
+    if (tables.has(blockId)) return tables.get(blockId);
+    const block = findBlock(currentBlocks, blockId);
+    if (block?.type !== "table" || !Array.isArray(block.data?.table)) return null;
+    const rows = block.data.table.map((row) => (Array.isArray(row) ? [...row] : []));
+    tables.set(blockId, rows);
+    return rows;
+  };
   const ops = [];
+  const fillCell = (blockId, rows, row, col, rawCell) => {
+    const patch = addedCellPatch(rawCell, ctx);
+    if (!patch || !rows[row]?.[col]) return;
+    rows[row][col] = { ...rows[row][col], ...patch };
+    ops.push({ op: "updateCell", blockId, row, col, patch });
+  };
   for (const raw of (Array.isArray(rawOps) ? rawOps : []).slice(
     0,
     FORM_DRAFT_MAX_OPS
@@ -613,26 +645,20 @@ export const normalizeFormDraftOps = (rawOps, ctx) => {
       if (!block) continue;
       const afterId = raw.afterId ? String(raw.afterId) : "";
       ops.push({ op, ...(afterId ? { afterId } : {}), block });
+      live.add(String(block.id));
+      if (block.type === "table") tables.set(String(block.id), block.data.table.map((row) => [...row]));
       continue;
     }
     const blockId = String(raw?.blockId || "").trim();
-    if (!blockId) continue;
-    const block = findBlock(currentBlocks, blockId);
+    if (!blockId || !live.has(blockId)) continue;
+    const block = findBlock(currentBlocks, blockId) || (tables.has(blockId) ? { type: "table" } : null);
     if (!block) continue;
 
     if (op === "removeBlock") {
       if (block.type === "image") continue;
       ops.push({ op, blockId });
-      continue;
-    }
-    if (op === "addRow" || op === "addColumn") {
-      if (block.type !== "table") continue;
-      const after = Number(raw.afterRow ?? raw.afterCol ?? raw.after ?? -1);
-      ops.push({
-        op,
-        blockId,
-        after: Number.isFinite(after) ? Math.floor(after) : -1,
-      });
+      live.delete(blockId);
+      tables.delete(blockId);
       continue;
     }
     if (op === "updateBlockData") {
@@ -641,12 +667,35 @@ export const normalizeFormDraftOps = (rawOps, ctx) => {
       ops.push({ op, blockId, patch });
       continue;
     }
+    const rows = tableOf(blockId);
+    if (!rows) continue;
+    if (op === "addRow" || op === "addColumn") {
+      const rowCount = rows.length;
+      const colCount = rows[0]?.length || 1;
+      if (op === "addRow" && rowCount >= FORM_DRAFT_MAX_ROWS) continue;
+      if (op === "addColumn" && colCount >= FORM_DRAFT_MAX_COLS) continue;
+      const last = op === "addRow" ? rowCount - 1 : colCount - 1;
+      const given = raw.afterRow ?? raw.afterCol ?? raw.after;
+      const rawAfter = given == null || given === "" ? NaN : Number(given);
+      // 자리를 말하지 않으면 맨 끝에 넣는다(예전엔 맨 위로 들어갔다). 편집기에는 정한 자리를 그대로 넘긴다.
+      const after = Number.isInteger(rawAfter) ? Math.max(-1, Math.min(rawAfter, last)) : last;
+      const at = Math.max(0, after + 1);
+      ops.push({ op, blockId, after });
+      const cells = Array.isArray(raw.cells) ? raw.cells : [];
+      if (op === "addRow") {
+        rows.splice(at, 0, Array.from({ length: colCount }, blankCell));
+        cells.slice(0, colCount).forEach((cell, col) => fillCell(blockId, rows, at, col, cell));
+      } else {
+        for (const row of rows) row.splice(at, 0, blankCell());
+        cells.slice(0, rows.length).forEach((cell, row) => fillCell(blockId, rows, row, at, cell));
+      }
+      continue;
+    }
     if (op === "updateCell" || op === "setDataText") {
-      if (block.type !== "table") continue;
       const row = Number(raw.row);
       const col = Number(raw.col);
       if (!Number.isInteger(row) || !Number.isInteger(col)) continue;
-      const cell = block.data?.table?.[row]?.[col];
+      const cell = rows[row]?.[col];
       if (!cell) continue;
       if (op === "setDataText") {
         const dataText = normalizeDataText(
@@ -654,15 +703,73 @@ export const normalizeFormDraftOps = (rawOps, ctx) => {
           ctx.allowedLocations
         );
         if (!dataText) continue;
+        rows[row][col] = { ...cell, type: "data", dataText };
         ops.push({ op, blockId, row, col, dataText });
         continue;
       }
       const patch = normalizeCellPatch(raw.patch || raw, ctx, cell);
       if (!patch) continue;
+      rows[row][col] = { ...cell, ...patch };
       ops.push({ op, blockId, row, col, patch });
     }
   }
   return ops;
+};
+
+/** 다듬기 결과를 사람 말로. 새로 넣은 행·열이 비어 있으면 그 사실도(#741). */
+export const describeFormRefine = (ops, currentBlocks = []) => {
+  const list = Array.isArray(ops) ? ops : [];
+  const count = (name) => list.filter((o) => o.op === name).length;
+  const added = [];
+  let cellEdits = 0;
+  const tables = new Map();
+  const tableOf = (blockId) => {
+    if (tables.has(blockId)) return tables.get(blockId);
+    const block = findBlock(currentBlocks, blockId);
+    const rows = Array.isArray(block?.data?.table) ? block.data.table.map((row) => row.map(() => null)) : null;
+    tables.set(blockId, rows);
+    return rows;
+  };
+  for (const op of list) {
+    if (op.op === "addBlock" && op.block?.type === "table") {
+      tables.set(String(op.block.id), op.block.data.table.map((row) => row.map(() => null)));
+    }
+    const rows = op.blockId ? tableOf(op.blockId) : null;
+    if (!rows) continue;
+    if (op.op === "addRow") {
+      const at = Math.max(0, op.after + 1);
+      const mark = { kind: "row", filled: false };
+      rows.splice(at, 0, Array.from({ length: rows[0]?.length || 1 }, () => mark));
+      added.push(mark);
+    } else if (op.op === "addColumn") {
+      const at = Math.max(0, op.after + 1);
+      const mark = { kind: "col", filled: false };
+      for (const row of rows) row.splice(at, 0, mark);
+      added.push(mark);
+    } else if ((op.op === "updateCell" || op.op === "setDataText") && op.row >= 0 && op.row < rows.length) {
+      const mark = rows[op.row]?.[op.col];
+      if (!mark) {
+        cellEdits += 1;
+        continue;
+      }
+      const text = op.op === "setDataText" ? "data" : String(op.patch?.data?.text || op.patch?.name || "").trim();
+      const typed = op.op === "updateCell" && op.patch?.type && op.patch.type !== "paragraph";
+      if (text || typed) mark.filled = true;
+    }
+  }
+  const parts = [];
+  const rowsAdded = count("addRow");
+  const colsAdded = count("addColumn");
+  if (cellEdits > 0) parts.push(`칸 ${cellEdits}곳 고침`);
+  if (rowsAdded) parts.push(`행 ${rowsAdded}개 추가`);
+  if (colsAdded) parts.push(`열 ${colsAdded}개 추가`);
+  if (count("addBlock")) parts.push(`블록 ${count("addBlock")}개 추가`);
+  if (count("removeBlock")) parts.push(`블록 ${count("removeBlock")}개 삭제`);
+  if (count("updateBlockData")) parts.push(`블록 설정 ${count("updateBlockData")}곳 바꿈`);
+  const emptyRows = added.filter((m) => m.kind === "row" && !m.filled).length;
+  const emptyCols = added.filter((m) => m.kind === "col" && !m.filled).length;
+  const empty = [emptyRows ? `행 ${emptyRows}개` : "", emptyCols ? `열 ${emptyCols}개` : ""].filter(Boolean).join("·");
+  return { text: parts.join(", "), emptyAdds: emptyRows + emptyCols, emptyNote: empty ? `새로 넣은 ${empty}는 칸이 비어 있습니다. 필요하면 내용을 알려 주세요.` : "" };
 };
 
 export const normalizeFormDraft = (parsed, options = {}) => {
@@ -819,6 +926,7 @@ export const formDraftTypeRules = (formType) => {
 - name은 화면 라벨, required는 필수 여부.
 - 제목·안내 문구는 paragraph 셀. 선택형은 select.
 - 개설배경·학습내용·주차별·평가계획은 한 칸 한 줄이 아니라 문장 단위로 충분히 쓰세요.
+- 과목·강의실·시간·학점·수강정원·개설자·교사는 Altsis가 수업마다 계획서 위에 저절로 보여 줍니다. 양식에는 이 값을 불러오는 칸이 없으니 다시 넣지 마세요.
 ${fillHint}
 - ${styleHint}`;
   }
@@ -966,6 +1074,36 @@ const WHEN_FIELD = /주차|기간|날짜|일자|작성일|\d+\s*월|월\s*일|we
  * - 안내문이 '체크하라'는데 체크 칸이 없음(같은 실측: 안내문과 표가 어긋남).
  * @returns {{ kind: string, text: string }[]}
  */
+// Altsis가 강의계획서 위에 수업 정보로 저절로 보여 주는 항목(과목·강의실·시간·학점·수강정원·개설자·교사).
+const COURSE_INFO_LABEL = /^(과목명?|교과(?:\s*\/\s*과목)?|세부\s*과목|강의실|(?:수업|강의)\s*시간|시간|학점|단위\s*수|학기\s*단위\s*수|수강\s*(?:정원|인원)|정원|개설자|(?:담당\s*)?교사|담당자)$/;
+
+/**
+ * 강의계획서 초안에 수업 정보 칸을 다시 넣은 곳(#742). 양식에는 이 값을 불러오는 연결이 없어
+ * 빈칸으로 남고, 교사가 이미 계획서 위에 나오는 값을 손으로 또 적게 된다.
+ */
+export const courseInfoLabels = (draft) => {
+  if (!draft || draft.writeMode !== "create" || draft.formType !== "syllabus" || !Array.isArray(draft.blocks)) return [];
+  const found = new Set();
+  for (const block of draft.blocks) {
+    const table = block?.type === "table" ? block.data?.table : null;
+    if (!Array.isArray(table)) continue;
+    for (const row of table) {
+      for (const cell of row || []) {
+        if (!isLabelCell(cell)) continue;
+        const label = headerName(cell).replace(/[:：]$/, "").trim();
+        if (COURSE_INFO_LABEL.test(label)) found.add(label);
+      }
+    }
+  }
+  return [...found];
+};
+
+/** 강의계획서에 수업 데이터 연결을 바란 요청이면, 수업 정보는 따로 연결하지 않아도 보인다는 사실을 알린다. */
+export const syllabusCourseInfoNote = (formType, request) =>
+  formType === "syllabus" && /(연결|불러|자동|실제\s*값|데이터)/.test(String(request || ""))
+    ? "강의계획서는 과목·강의실·시간·학점·수강정원·교사를 수업마다 계획서 위에 저절로 보여 주고, 양식 칸에 이 값을 불러오는 연결은 없습니다. 그래서 양식에는 교사가 채울 칸을 넣었습니다."
+    : "";
+
 export const formDraftProblems = (draft) => {
   if (!draft || draft.writeMode !== "create") return [];
   const problems = unlabeledFormCells(draft)
@@ -995,6 +1133,13 @@ export const formDraftProblems = (draft) => {
   if (PERIODIC_FORM.test(text)) {
     if (!hasWhoField(text)) problems.push({ kind: "who", text: "되풀이해 쓰는 양식인데 누가 썼는지 적을 칸(이름·학번 등)이 없습니다. 별칭·기호가 아니라 이름 칸을 두세요." });
     if (!WHEN_FIELD.test(text)) problems.push({ kind: "when", text: "되풀이해 쓰는 양식인데 어느 때 것인지 적을 칸(주차·기간·날짜)이 없습니다." });
+  }
+  const courseInfo = courseInfoLabels(draft);
+  if (courseInfo.length >= 2) {
+    problems.push({
+      kind: "courseInfo",
+      text: `${courseInfo.slice(0, 6).map((l) => `「${l}」`).join(", ")} 칸은 Altsis가 수업마다 계획서 위에 저절로 보여 주는 수업 정보입니다. 양식에는 이 값을 불러오는 칸이 없어 빈칸으로 남으니 빼고, 교사가 채울 내용만 두세요.`,
+    });
   }
   if (/체크\s*(하|해)|표시\s*(하|해)|✓|☑/.test(text) && !hasCellType(draft, "checkbox")) {
     problems.push({ kind: "guide", text: "안내문은 체크하라고 하는데 체크 칸(checkbox)이 없습니다. 칸을 두거나 안내문을 표에 맞게 고치세요." });

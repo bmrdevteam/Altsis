@@ -58,6 +58,7 @@ import useOutsideClick from "hooks/useOutsideClick";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import FormPermissionPopup from "./FormPermissionPopup";
+import { freeImportTitle, readImportedForm } from "utils/formImport";
 
 type Props = {};
 
@@ -139,28 +140,39 @@ const Forms = (props: Props) => {
       const reader = new FileReader();
 
       // 파일 읽기가 완료되었을 때
-      reader.onload = (e:any) => {
+      reader.onload = async (e: any) => {
+        let parsed: unknown;
         try {
-          // 파일 내용을 JSON으로 파싱
-          const data = JSON.parse(e.target.result);
-          setJsonData(data);
-          // 데이터 베이스에 저장하기
-            try {
-              FormAPI.CForm({
-                data: {
-                  title: data.title + "의 사본",
-                  type: data.type,
-                  data: data.data,
-                },
-              });
-              alert(SUCCESS_MESSAGE);
-              getForms();
-            } catch (err) {
-              ALERT_ERROR(err);
-            }
+          parsed = JSON.parse(e.target.result);
+        } catch {
+          alert("JSON 파일을 읽지 못했습니다. 양식 목록의 「다운로드」로 받은 파일을 올려 주세요.");
+          setJsonData(null);
+          return;
+        }
+        // 저장이 끝난 뒤에만 성공을 알린다. 양식이 아닌 파일·이름 겹침도 말없이 넘기지 않는다(#740).
+        const read = readImportedForm(parsed);
+        if (!read.form) {
+          alert(read.error);
+          return;
+        }
+        const forms = (await getForms()) || formList;
+        const title = freeImportTitle(read.form.title, read.form.type, forms);
+        if (
+          title !== read.form.title &&
+          !window.confirm(
+            `같은 이름의 양식 「${read.form.title}」이 이미 있습니다. 기존 양식은 그대로 두고 「${title}」으로 새로 만들까요?`
+          )
+        ) {
+          return;
+        }
+        try {
+          await FormAPI.CForm({
+            data: { title, type: read.form.type, data: read.form.data },
+          });
+          alert(`「${title}」 양식을 만들었습니다.`);
+          getForms();
         } catch (err) {
           ALERT_ERROR(err);
-          setJsonData(null);
         }
       };
 
