@@ -67,6 +67,8 @@ const narrowByResponses = async (ctx, name, pairs) => {
     const hidden = counted.some((row) => row.pair.form?.isDraft);
     return {
       none: `${lead}(${counted.map((row) => label(row.pair)).join(", ")}). 모두 아직 제출된 응답이 없습니다.${hidden ? " 비공개 활동은 학생에게 아직 보이지 않습니다." : ""} 어느 것인지 되묻지 말고 이 사실을 그대로 전하세요.`,
+      // 응답이 없어도 활동 자체(채점 기준 등)는 읽을 수 있다.
+      pairs: counted.map((row) => row.pair),
     };
   }
   return {
