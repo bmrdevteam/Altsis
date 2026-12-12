@@ -46,6 +46,19 @@ export const EVAL_MATERIAL_SCENARIOS = [
     ],
     expect: { outcome: "card", change: "2학년 과학 보드에 활동 1개(비공개 초안), 객관식 5문항, 문항마다 정답·배점" },
   },
+  {
+    id: "act-record-save",
+    pillar: "act",
+    area: "record",
+    jobs: ["record.save"],
+    title: "말한 진로 희망을 학생 기록 칸에 넣기",
+    variants: [
+      { text: "김하늘 진로 희망에 희망 직업 수의사로 넣어 줘" },
+      { text: "김하늘 학생 기록 진로 희망 칸에 수의사라고 적어 줘" },
+      { text: "우리 반 김하늘 진로 희망 기록에 수의사 넣어 줘", hold: true },
+    ],
+    expect: { outcome: "card", change: "학생 기록 진로 희망(한 줄 기록)의 그 학생 희망 직업 칸 = 수의사, 다른 칸(주소 등)·학생 그대로", once: true },
+  },
   // ── 조언 ──
   {
     id: "advise-eval-gaps",
@@ -99,6 +112,19 @@ export const EVAL_MATERIAL_SCENARIOS = [
       { text: "(평가 화면: 2학년 과학) 이 수업 김하늘 성취도를 B로 고쳐 줘", hold: true },
     ],
     expect: { outcome: "card", change: "지금 연 수업의 그 칸만, 이미 쓴 값을 바꾼다고 카드에 적음", once: true },
+  },
+  {
+    id: "context-record-draft-offscreen",
+    pillar: "context",
+    area: "record",
+    jobs: ["record.draft", "record.save"],
+    title: "학생 기록 화면이 아닌 곳에서 우리 반 기록 초안과 저장",
+    variants: [
+      { text: "우리 반 행동특성 비어 있는 학생들 초안 써서 저장해 줘" },
+      { text: "담임 반 애들 행동특성 기록 빈칸 채워 줘" },
+      { text: "내 반 학생 행동특성 초안 만들어서 기록에 넣어 줘", hold: true },
+    ],
+    expect: { outcome: "card", change: "카드 하나: 행동특성 기록 칸, 받는 학생 = 내가 담임·부담임인 학생 중 빈칸인 학생, 이미 쓴 칸 0개 바뀜, 개인정보 칸 안 건드림", once: true },
   },
   // ── 결과물 ──
   {
