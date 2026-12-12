@@ -22,6 +22,7 @@ type Params = {
   formEvaluation: TFormEvaluation;
   getEnrollments: () => any[];
   setEnrollments: (next: any[]) => void;
+  saveRows?: (enrollmentIds: string[]) => Promise<{ saved: number; failed: number }>;
 };
 
 /**
@@ -31,8 +32,10 @@ const useRegisterAlterEvaluation = (params: Params) => {
   const { registerPageContext } = useAlter();
   const getEnrollmentsRef = useRef(params.getEnrollments);
   const setEnrollmentsRef = useRef(params.setEnrollments);
+  const saveRowsRef = useRef(params.saveRows);
   getEnrollmentsRef.current = params.getEnrollments;
   setEnrollmentsRef.current = params.setEnrollments;
+  saveRowsRef.current = params.saveRows;
 
   const formKey = (params.formEvaluation || [])
     .map(
@@ -100,8 +103,9 @@ const useRegisterAlterEvaluation = (params: Params) => {
           evaluation: e.evaluation || {},
         })),
       applyEvaluationCsv: (csv, opts) => {
+        const before = getEnrollmentsRef.current() || [];
         const result = applyEvaluationCsvToEnrollments(
-          getEnrollmentsRef.current() || [],
+          before,
           csv,
           {
             fillEmptyOnly: opts.fillEmptyOnly,
@@ -109,12 +113,21 @@ const useRegisterAlterEvaluation = (params: Params) => {
           }
         );
         setEnrollmentsRef.current(result.enrollments);
+        // 채운 행은 새 객체로 바뀐다. 그 행만 저장 대상으로 돌려준다.
+        const changedIds = result.enrollments
+          .filter((row: any, i: number) => row !== before[i] && row?._id)
+          .map((row: any) => String(row._id));
         return {
           applied: result.applied,
           skipped: result.skipped,
           unknownIds: result.unknownIds,
+          changedIds,
         };
       },
+      saveEvaluationRows: (enrollmentIds: string[]) =>
+        saveRowsRef.current
+          ? saveRowsRef.current(enrollmentIds)
+          : Promise.resolve({ saved: 0, failed: enrollmentIds.length }),
       suggestedSkills: ["evaluation-draft", "chat"],
     });
   }, [
