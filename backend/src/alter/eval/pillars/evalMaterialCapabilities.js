@@ -46,21 +46,26 @@ export const EVAL_MATERIAL_JOBS = [
   { id: "material.rubric", area: "material", job: "수행평가 루브릭", route: "PUT /alt-forms/:id", via: { tool: "set_grading" }, shared: "form.assessment" },
   { id: "material.grade", area: "material", job: "활동 응답 채점(초안)", route: "PUT /alt-sheet-rows/:id/assessment", via: { tool: "grade_responses" }, shared: "review.assess" },
   { id: "material.feedback", area: "material", job: "응답 읽고 오개념·피드백 정리", route: "GET /alt-sheet-rows", via: { tool: "read_form_responses" }, shared: "response.read" },
-  { id: "material.progress", area: "material", job: "지난 수업 기록·진도에 맞춘 자료", route: "GET /enrollments, /syllabuses", reach: "수업 계획안이 지난 수업 기록을 먼저 읽음" },
+  // 이어 쓰는 수업 자료 요청이면 코드가 그 수업의 진도(계획서·수업 보드 최근 활동·글·수업 기록)를 턴 앞 사실로 준다(tools/lib/courseProgress.js).
+  { id: "material.progress", area: "material", job: "지난 수업 기록·진도에 맞춘 자료", route: "GET /syllabuses, /alt-forms, /posts, /enrollments", via: { tool: "write_document", fact: "courseProgress" } },
 ];
 
 /**
  * 끝까지 하는 길이 실제로 있는지 확인하고 영역별로 센다. 없는 도구·스킬을 적어 두면 숫자가 부풀므로 그 줄은 error로 돌려준다.
  * 초안 스킬은 저장 카드까지 낼 때만(saves) 끝까지로 센다. 미리보기만 남기는 스킬은 reach다.
- * @param {{ hasTool: (name: string) => boolean, skillSaves: (id: string) => boolean, skillReads?: (id: string, kind: string) => boolean }} probe
+ * @param {{ hasTool: (name: string) => boolean, skillSaves: (id: string) => boolean, skillReads?: (id: string, kind: string) => boolean, hasFact?: (id: string) => boolean }} probe
  */
-export const evalMaterialCoverage = ({ hasTool, skillSaves, skillReads }, jobs = EVAL_MATERIAL_JOBS) => {
+export const evalMaterialCoverage = ({ hasTool, skillSaves, skillReads, hasFact }, jobs = EVAL_MATERIAL_JOBS) => {
   const errors = [];
   const rows = jobs.map((job) => {
     const via = job.via || null;
     let done = false;
     if (via?.tool) done = hasTool(via.tool) || (errors.push(`${job.id}: 도구 ${via.tool} 없음`), false);
     if (via?.skill) done = skillSaves(via.skill) || (errors.push(`${job.id}: 스킬 ${via.skill}이 저장 카드를 내지 않음`), false);
+    if (done && via?.fact && !(hasFact?.(via.fact))) {
+      errors.push(`${job.id}: 턴 앞 사실 ${via.fact} 없음`);
+      done = false;
+    }
     if (done && via?.evidence && !(skillReads?.(via.skill, via.evidence))) {
       errors.push(`${job.id}: 스킬 ${via.skill} — ${via.evidence} 근거를 읽지 않음`);
       done = false;
