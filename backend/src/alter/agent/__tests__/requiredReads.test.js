@@ -87,4 +87,21 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     expect(requiredReads({ message: "회의를 다음 주로 미뤄 줘", season, toolNames: tools })).toEqual([]);
     expect(requiredReads({ message: "수업 준비가 밀려", season, toolNames: all })).toEqual([]);
   });
+
+  test("학교 행사 기간을 두고 묻는 조언은 일정을 먼저 본다(#826)", () => {
+    const tools = [...all, "get_my_calendar"];
+    const tool = (message) => requiredReads({ message, season, toolNames: tools }).map((r) => r.tool);
+    expect(tool("기말고사 기간에 수업 준비를 어떻게 하면 좋을까")).toContain("get_my_calendar");
+    expect(tool("겨울 방학 전에 뭘 해 두면 좋을까?")).toContain("get_my_calendar");
+    // 일정을 고치라는 말, 글을 써 달라는 말, 행사 없는 조언은 걸지 않는다.
+    expect(tool("기말고사 일정을 12월 17일로 옮겨 줘")).not.toContain("get_my_calendar");
+    expect(tool("기말고사 안내문 써 줘")).not.toContain("get_my_calendar");
+    expect(tool("수업 준비를 어떻게 하면 좋을까")).not.toContain("get_my_calendar");
+    // 따옴표 안 이름은 행사가 아니다.
+    expect(tool("'기말고사 대비' 보드 글을 어떻게 고치면 좋을까")).not.toContain("get_my_calendar");
+    // 도구가 실리지 않으면 걸지 않는다.
+    expect(requiredReads({ message: "기말고사 기간에 수업 준비를 어떻게 하면 좋을까", season, toolNames: all })).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ tool: "get_my_calendar" })])
+    );
+  });
 });

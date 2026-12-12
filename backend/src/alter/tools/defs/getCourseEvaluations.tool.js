@@ -119,6 +119,21 @@ export const rosterLine = (otherGrades) => {
   return `${base}. 가장 많은 학년: ${otherGrades.main}. 학년이 다른 수강생 ${otherGrades.count}명: ${names}${rest}`;
 };
 
+// 수강 명단·학년을 묻는 말. 이때만 학년이 다른 수강생을 답이 꼭 말할 사실로 낸다.
+const ROSTER_ASK_RE = /수강생|수강\s*여부|명단|명부|학년이?\s*(?:다른|달라|섞)/;
+
+/**
+ * 수강 명단을 물은 턴에 학년이 다른 수강생을 답이 빠뜨리지 않게 하는 사실 줄(core/answerFacts).
+ * 요약(rosterLine)에만 적었더니 답 표가 「현재 수강생: 예」만 적고 학년 차이는 빼먹었다(#811 재검증).
+ * 수강 명단과 상관없는 평가 질문에는 내지 않는다(답 끝에 관계없는 줄이 붙지 않게).
+ */
+export const otherGradesFact = (otherGrades, message) => {
+  if (!otherGrades?.count || !ROSTER_ASK_RE.test(String(message || ""))) return "";
+  const names = otherGrades.students.map((one) => `${one.name}(${one.grade})`).join(", ");
+  const rest = otherGrades.count > otherGrades.students.length ? ` 외 ${otherGrades.count - otherGrades.students.length}명` : "";
+  return `학년이 다른 수강생: ${names}${rest}`;
+};
+
 const cell = (value) => String(value ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
 
 /**
@@ -230,6 +245,7 @@ export default defineTool({
       const complete = !read && found.students.length >= found.matchedStudents;
       const items = gapsByItem(found.students, { enrolled: found.studentQuery ? 0 : found.enrolled, complete });
       const roster = rosterLine(found.otherGrades);
+      const gradeFact = otherGradesFact(found.otherGrades, ctx.userMessage ?? ctx.message);
       return {
         summary: `${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${
           found.studentMissingCount ? `, 학생이 쓰는 항목이 빈 학생 ${found.studentMissingCount}명` : ""
@@ -238,6 +254,7 @@ export default defineTool({
             ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
             : ""
         }${roster}${nextStepLine(found)}`,
+        ...(gradeFact ? { answerFacts: [gradeFact] } : {}),
         ...cut,
         courses: found.courses,
         students: found.students,
