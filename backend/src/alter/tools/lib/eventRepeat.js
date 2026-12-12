@@ -79,3 +79,46 @@ export const repeatLabel = (recurrence, start) => {
   const last = allDayDate(seoulParts(new Date(recurrence.endDate)).date);
   return `${head}, ${allDayLabel(last)}까지`;
 };
+
+const OCCURRENCE_DAY_LIMIT = 400;
+const WEEKEND_LABEL_CAP = 4;
+
+// 반복 규칙에 따라 그날에 회차가 있는가. first는 첫 회차 날짜(YYYY-MM-DD).
+const occursOn = (recurrence, first, day) => {
+  if (recurrence.type === "daily") return true;
+  if (recurrence.type === "weekly") {
+    const days = Array.isArray(recurrence.days) && recurrence.days.length ? recurrence.days : [weekdayOf(first)];
+    return days.includes(weekdayOf(day));
+  }
+  if (recurrence.type === "monthly") return day.slice(8) === first.slice(8);
+  return day === first;
+};
+
+/**
+ * 일정이 실제로 걸리는 날 가운데 주말인 날: [{ t, label: "1월 2일(토)" }] (앞에서 네 개까지).
+ * 카드 글에서 날짜를 훑으면 "1월 31일(일)까지" 같은 반복 끝 날짜나 고치기 전 날짜도 주말로 읽혀서(2026-12-12 측정),
+ * 쓰기 도구가 저장할 값으로 회차를 직접 센다. t는 그날 UTC 자정(core/koDates.weekendDates와 같은 꼴).
+ * @param {{ start?: Date|string, end?: Date|string, recurrence?: object|null }} event
+ */
+export const weekendDaysOf = ({ start, end, recurrence } = {}) => {
+  if (!start) return [];
+  const first = seoulParts(new Date(start)).date;
+  if (allDayDate(first) == null) return [];
+  let dates = [];
+  if (!isRecurring({ recurrence })) {
+    const last = end ? seoulParts(new Date(end)).date : first;
+    dates = [...new Set([first, last])];
+  } else {
+    const until = recurrence.endDate ? seoulParts(new Date(recurrence.endDate)).date : addDays(first, 365);
+    for (let i = 0, day = first; i < OCCURRENCE_DAY_LIMIT && day <= until; i += 1, day = addDays(day, 1)) {
+      if (occursOn(recurrence, first, day)) dates.push(day);
+    }
+  }
+  return dates
+    .filter((day) => [0, 6].includes(weekdayOf(day)))
+    .slice(0, WEEKEND_LABEL_CAP)
+    .map((day) => {
+      const at = allDayDate(day);
+      return { t: at.getTime(), label: `${at.getUTCMonth() + 1}월 ${at.getUTCDate()}일(${WEEKDAYS[at.getUTCDay()]})` };
+    });
+};
