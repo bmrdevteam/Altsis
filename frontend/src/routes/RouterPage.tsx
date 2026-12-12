@@ -28,6 +28,7 @@ import AdminPlans from "../pages/admin/plans/Index";
 //dev pages
 import Test from "../pages/dev/Test";
 import E from "../pages/dev/E";
+import AlterEval from "../pages/dev/AlterEval";
 
 // basic pages
 import Home from "../pages/index/Home";
@@ -486,6 +487,14 @@ function RouterPage() {
                 <Route path="dev">
                   <Route path="test" element={<Test />}></Route>
                   <Route path="e" element={<E />}></Route>
+                  <Route
+                    path="alter-eval"
+                    element={
+                      <RequireAuth auth={["admin", "manager"]}>
+                        <AlterEval />
+                      </RequireAuth>
+                    }
+                  ></Route>
                   <Route path="*" element={<Http404 />}></Route>
                 </Route>
 

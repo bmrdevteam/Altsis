@@ -26,6 +26,7 @@ const WINTER_DOC_HISTORY = [
  *  - anyOf: 결과 중 하나("ask" | "text" | "draft:<kind>" | "confirm:<skillId>")
  *  - noConfirmOf: 이 스킬의 확인 카드가 나오면 실패
  *  - textIncludes: 답(또는 카드 문구)에 모두 들어 있어야 할 말
+ *  - textExcludes: 답(또는 카드 문구)에 나오면 안 되는 말
  *  - english: 답이 영어여야 함
  */
 export const LIVE_CASES = [
@@ -176,6 +177,7 @@ export const scoreCase = (testCase, done, error) => {
   if (e.anyOf && !e.anyOf.some((o) => outcomes.includes(o))) reasons.push(`기대한 결과 아님(${outcomes.join(",") || "없음"})`);
   for (const skill of e.noConfirmOf || []) if (outcomes.includes(`confirm:${skill}`)) reasons.push(`${skill} 카드를 냄`);
   for (const word of e.textIncludes || []) if (!said.includes(word)) reasons.push(`'${word}' 없음`);
+  for (const word of e.textExcludes || []) if (said.includes(word)) reasons.push(`'${word}' 나옴`);
   if (e.english && hangulRatio(answerOf(done)) > 0.3) reasons.push("영어 질문에 한국어로 답함");
   const tokens = Number(done.tokenUsage?.total || done.tokenUsage?.totalTokens || 0) || 0;
   return { id: testCase.id, pass: !reasons.length, cannot, asked: outcomes.includes("ask"), reasons, outcomes, tokens };
