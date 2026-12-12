@@ -66,12 +66,37 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(missing.summary).toMatch(/「수행평가」가 들어간 내 글이 없습니다\. 내 글: 「기말고사 범위 안내」/);
   });
 
+  test("제목 없이 고치면 글 화면에서 연 내 글을 고른다", async () => {
+    const other = myPost({ _id: "q".repeat(24), title: "수행평가 안내", updatedAt: new Date("2026-12-12T03:00:00Z") });
+    const two = { loadMyPosts: async () => [other, myPost()] };
+    const guessed = await writePost.propose(ctx({ deps: two }), { action: "edit", board: "기말", title: "새 제목" });
+    expect(guessed.summary).toMatch(/「수행평가 안내」를 고칩니다.*가장 최근에 고친 내 글을 골랐습니다/);
+    const open = await writePost.propose(ctx({ deps: two, pageContext: { boardId: board._id, postId: "p".repeat(24) } }), { action: "edit", title: "새 제목" });
+    expect(open.summary).toMatch(/「기말고사 범위 안내」를 고칩니다/);
+    expect(open.summary).not.toMatch(/가장 최근/);
+  });
+
   test("바꿀 것 없이 고치기를 부르면 지금 본문을 읽기로 돌려준다", async () => {
     const seen = await writePost.propose(ctx(), { action: "edit", board: "기말", post: "범위" });
     expect(seen.read).toBe(true);
     expect(seen.summary).toContain("비공개 초안 「기말고사 범위 안내」 지금 본문입니다(본문 18자)");
     expect(seen.summary).toContain("광합성, 호흡");
     expect(seen.pin).toBeUndefined();
+  });
+
+  test("채팅 턴에서 본문을 고치면 먼저 지금 본문을 보여 주고, 다시 부르면 바뀐 곳을 카드에 적는다", async () => {
+    const turn = ctx({ writeTurn: { issued: false } });
+    const content = "# 기말고사 범위\n\n광합성, 세포 호흡(미토콘드리아)";
+    const first = await writePost.propose(turn, { action: "edit", board: "기말", post: "범위", content });
+    expect(first.read).toBe(true);
+    expect(first.summary).toMatch(/아직 저장하지 않았습니다/);
+    expect(first.summary).toMatch(/그곳만 고친 본문 전체를 content에/);
+    const second = await writePost.propose(turn, { action: "edit", board: "기말", post: "범위", content });
+    expect(second.summary).toBe(
+      '「2학년 과학 기말고사 대비」 보드의 비공개 초안 「기말고사 범위 안내」를 고칩니다: 본문 1줄 빠짐, 1줄 들어감(첫 곳 "광합성, 호흡" → "광합성, 세포 호흡(미토콘드리아)", 18자 → 29자). 공개 상태는 그대로입니다.'
+    );
+    const titleOnly = await writePost.propose(ctx({ writeTurn: { issued: false } }), { action: "edit", board: "기말", title: "새 제목" });
+    expect(titleOnly.read).toBeUndefined();
   });
 
   test("누르면 화면과 같은 컨트롤러를 부르고, 새 글은 언제나 비공개로 보낸다", async () => {
