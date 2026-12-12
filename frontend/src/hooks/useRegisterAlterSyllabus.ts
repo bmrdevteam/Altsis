@@ -92,6 +92,7 @@ const useRegisterAlterSyllabus = (params: Params) => {
       },
       applyInfoDraft: (values) => {
         const fields = extractSyllabusInputFields(params.formSyllabus);
+        const choices = extractSyllabusChoiceFields(params.formSyllabus);
         const current = { ...getCurrentInfoRef.current() };
         let applied = 0;
         let skipped = 0;
@@ -99,6 +100,25 @@ const useRegisterAlterSyllabus = (params: Params) => {
           const value = String(raw ?? "").trim();
           if (!value) {
             skipped += 1;
+            continue;
+          }
+          // 고르는 칸은 선택지 글을 그 선택지의 value로 바꿔 넣는다. 선택지에 없으면 넣지 않는다(#732).
+          const choice = choices.find(
+            (f) => f.name === fieldLabel || f.id === fieldLabel
+          );
+          if (choice) {
+            const option = choice.options.find(
+              (o) => o.text === value || o.value === value
+            );
+            if (!option) {
+              skipped += 1;
+              continue;
+            }
+            current[choice.id] = option.value;
+            if (choice.name !== choice.id && choice.name in current) {
+              delete current[choice.name];
+            }
+            applied += 1;
             continue;
           }
           const meta = fields.find(
