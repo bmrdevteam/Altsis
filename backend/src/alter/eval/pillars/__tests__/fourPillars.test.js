@@ -12,7 +12,7 @@ describe("네 기둥 평가 틀", () => {
     expect(coverage.errors).toEqual([]);
     expect(new Set(BOARD_FORM_JOBS.map((j) => j.id)).size).toBe(BOARD_FORM_JOBS.length);
     // 지금 닿는 일의 수를 기록한다. 이 수는 도구가 생길 때만 바뀐다(바뀌면 여기도 고친다).
-    expect(`${coverage.done}/${coverage.total}`).toBe("21/42");
+    expect(`${coverage.done}/${coverage.total}`).toBe("22/42");
   });
 
   it("시나리오는 네 기둥에 고루 있고, 모양 규칙을 지키며, 일 id는 목록에 있다", () => {

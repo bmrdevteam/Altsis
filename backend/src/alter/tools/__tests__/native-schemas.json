@@ -1267,5 +1267,26 @@
       "action"
     ],
     "additionalProperties": false
+  },
+  "read_board_posts": {
+    "additionalProperties": false,
+    "properties": {
+      "board": {
+        "description": "보드 이름. 비우면 지금 연 보드(없으면 볼 수 있는 모든 보드)",
+        "maxLength": 80,
+        "type": "string"
+      },
+      "post": {
+        "description": "본문과 댓글까지 읽을 글의 제목(일부) 또는 id",
+        "maxLength": 120,
+        "type": "string"
+      },
+      "query": {
+        "description": "제목·본문에서 찾을 말. 비우면 최근 글 목록",
+        "maxLength": 80,
+        "type": "string"
+      }
+    },
+    "type": "object"
   }
 }
