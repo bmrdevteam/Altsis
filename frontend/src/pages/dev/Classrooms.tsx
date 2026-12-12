@@ -97,6 +97,17 @@ const Index = (props: Props) => {
     return result;
   }
 
+  // 새로고침·직접 주소로 열면 학기 정보를 읽기 전에 그려 흰 화면이 됐다(#813). 학기를 읽은 뒤 그린다.
+  if (!currentSeason) {
+    return (
+      <div className={style.section}>
+        <div className={style.title}>강의실 현황</div>
+        <div style={{ height: "12px" }}></div>
+        <div>학기 정보를 불러오는 중입니다. 계속 이 화면이면 학기를 골라 주세요.</div>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className={style.section}>
@@ -106,7 +117,7 @@ const Index = (props: Props) => {
           appearence="flat"
           options={[
             { value: "", text: "" },
-            ...currentSeason?.classrooms.map((val: any) => {
+            ...(currentSeason?.classrooms || []).map((val: any) => {
               return { value: val, text: val };
             }),
           ]}

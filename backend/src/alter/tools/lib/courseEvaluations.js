@@ -17,6 +17,24 @@ import {
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
 
+/**
+ * 수강생 중 학년이 다른 학생. 모델이 "수강생 명단에 있는가"를 학년 명단으로 다시 맞춰 1학년 수강생을 "아니요"로 적었다(#811).
+ * 평가 표의 학생은 그 수업 수강 명부 자체라 학년과 상관없이 수강생이다. 가장 많은 학년과 다른 학생을 코드가 알린다.
+ */
+export const otherGradeStudents = (rows = [], limit = 10) => {
+  const count = new Map();
+  for (const row of rows) {
+    const grade = String(row?.grade ?? "").trim();
+    if (grade) count.set(grade, (count.get(grade) || 0) + 1);
+  }
+  if (count.size < 2) return undefined;
+  const main = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  const others = rows
+    .filter((row) => String(row?.grade ?? "").trim() && String(row.grade).trim() !== main)
+    .map((row) => ({ name: clip(row.name, 30), grade: clip(row.grade, 12) }));
+  return { main, students: others.slice(0, limit), count: others.length };
+};
+
 const COURSE_LIMIT = 10;
 const COURSE_SCAN = 200;
 const DETAIL_SCAN = 500;
@@ -319,6 +337,7 @@ export const loadCourseEvaluations = async ({
   });
   const fitted = fitBudget(students, BUDGET - JSON.stringify(summaries).length);
   return {
+    otherGrades: otherGradeStudents(wanted.map((item) => item.row)),
     courses: summaries,
     students: fitted,
     enrolled,
