@@ -12,6 +12,10 @@ import {
   inventsNumbers,
   isAdviceRequest,
   lacksRecommendation,
+  ensureGivenMaterialReview,
+  givenMaterialNote,
+  givesMaterialToReview,
+  onlyAsksMaterial,
 } from "../adviceContract.js";
 import { pastedInstruction } from "../pastedInstructions.js";
 
@@ -130,5 +134,32 @@ describe("일반 방법을 묻는 말(#760)", () => {
     const asked = "어떤 학생인가요?";
     const bad = jest.fn(async () => ({ text: "- 상담은 30분\n- 둘째" }));
     expect(await ensureGeneralAdvice({ answer: asked, message: "학생 상담 어떻게 하면 좋을까", generate: bad })).toBe(asked);
+  });
+});
+
+describe("점검할 내용을 요청 글에 적어 준 말(#790)", () => {
+  const message = "[Muse 시험] 수학 수업안을 점검해줘. 목표는 분수 덧셈 이해, 활동은 모둠 문제 풀이야";
+
+  test("목표·활동을 적어 준 점검 요청을 알아보고, 내용 없는 점검 요청은 아니다", () => {
+    expect(givesMaterialToReview(message)).toBe(true);
+    expect(givenMaterialNote(message)).toMatch(/적힌 내용으로 먼저 점검/);
+    expect(givesMaterialToReview("2학년 과학 수업 점검해 줘")).toBe(false);
+    expect(givesMaterialToReview("목표는 분수 덧셈, 활동은 모둠 풀이로 수업안 써 줘")).toBe(false);
+  });
+
+  test("자료만 다시 달라고 한 답은 적힌 내용으로 한 번 고쳐 쓴다", async () => {
+    const answer = "맡은 수업에 수학 수업이 없습니다. 점검할 수업안 내용을 붙여넣어 주세요.";
+    expect(onlyAsksMaterial(answer)).toBe(true);
+    const fixed = [
+      "- 잘된 점: 모둠 문제 풀이는 서로 설명하며 분수 덧셈을 익히기 좋습니다.",
+      "- 보완할 점: 목표를 「분모가 다른 분수의 덧셈을 그림으로 설명할 수 있다」처럼 관찰 가능하게 쓰면 좋습니다.",
+      "- 보완할 점: 모둠 풀이 뒤 개별 확인 문제를 두면 이해를 확인할 수 있습니다.",
+      "학년과 차시를 알려 주시면 더 맞춰 보겠습니다.",
+    ].join("\n");
+    const generate = jest.fn(async () => ({ text: fixed }));
+    expect(await ensureGivenMaterialReview({ answer, message, generate })).toBe(fixed);
+    const kept = "- 잘된 점: …\n- 보완할 점: …\n- 고친 예: …";
+    expect(await ensureGivenMaterialReview({ answer: kept, message, generate })).toBe(kept);
+    expect(generate).toHaveBeenCalledTimes(1);
   });
 });

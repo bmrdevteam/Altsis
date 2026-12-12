@@ -1600,6 +1600,12 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const deleteConversation = async (id: string) => {
     if (isWorking && conversationId === id) return;
+    // 메뉴가 항목마다 같은 자리에 있어 한 번 잘못 누르면 대화가 사라졌다(#795). 지우기 전에 한 번 묻는다.
+    const title = conversations.find((c) => c._id === id)?.title?.trim();
+    const confirmed = window.confirm(
+      `${title ? `「${title.slice(0, 40)}」 ` : "이 "}대화를 삭제할까요? 삭제하면 되돌릴 수 없습니다.`
+    );
+    if (!confirmed) return;
     try {
       const res = await fetch(`${alterApiBase()}/alter/conversations/${id}`, {
         method: "DELETE",
@@ -1637,8 +1643,8 @@ const AlterPanel = ({ onClose }: Props) => {
     }
     const confirmed = window.confirm(
       targets.length === 1
-        ? "이 대화를 삭제할까요?"
-        : `선택한 ${targets.length}개 대화를 삭제할까요?`
+        ? "이 대화를 삭제할까요? 삭제하면 되돌릴 수 없습니다."
+        : `선택한 ${targets.length}개 대화를 삭제할까요? 삭제하면 되돌릴 수 없습니다.`
     );
     if (!confirmed) return;
 
