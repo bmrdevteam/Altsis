@@ -19,18 +19,40 @@ import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
-import { loadSchoolSeasons, loadSeasonForms, loadSeasonRoster, pickSeason, seasonAdminPath, seasonLabel, seasonYearText } from "../lib/seasonSetup.js";
+import {
+  EVALUATION_EDIT_BY,
+  EVALUATION_EDIT_LABEL,
+  EVALUATION_KIND,
+  EVALUATION_KIND_LABEL,
+  evaluationItem,
+  loadSchoolSeasons,
+  loadSeasonForms,
+  loadSeasonRoster,
+  pickSeason,
+  plainEvaluationItem,
+  seasonAdminPath,
+  seasonHasEvaluationData,
+  seasonLabel,
+  seasonYearText,
+} from "../lib/seasonSetup.js";
 import { pickTarget } from "../lib/targets.js";
 
 const ITEM_MAX = 60;
 const LIST_MAX = 100;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+const evaluationFields = {
+  kind: z.enum(["text", "number", "select"]).optional().describe("입력 유형: text 글, number 숫자, select 고르기"),
+  options: z.array(z.string().trim().min(1).max(40)).max(20).optional().describe("select일 때 고를 수 있는 값(예: A, B, C)"),
+  combineBy: z.enum(["term", "year"]).optional().describe("term 학기마다 따로(기본), year 학년도 안에서 같이"),
+  editBy: z.enum(["teacher", "student", "teacher_student_view"]).optional().describe("teacher 교사 입력(기본), student 학생 자기 평가, teacher_student_view 교사 입력·학생 열람"),
+};
+
 const input = z
   .object({
     action: z
-      .enum(["create", "add_classrooms", "add_subjects", "set_period", "set_form"])
-      .describe("create 새 학기 만들기(copyFrom이면 그 학기 설정·등록 복사), add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜, set_form 학기 시간표·강의계획서 양식 지정"),
+      .enum(["create", "add_classrooms", "add_subjects", "set_period", "set_form", "set_evaluation"])
+      .describe("create 새 학기 만들기(copyFrom이면 그 학기 설정·등록 복사), add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜, set_form 학기 시간표·강의계획서 양식 지정, set_evaluation 학기 평가 양식(평가 항목) 더하기·고치기·빼기"),
     semester: z.string().trim().max(60).optional().describe("학기 이름, 「다음 학기」, 또는 id. 비우면 지금 학기"),
     classrooms: z.array(z.string().trim().min(1).max(ITEM_MAX)).max(LIST_MAX).optional().describe("add_classrooms: 더할 강의실 이름"),
     subjects: z
@@ -45,6 +67,17 @@ const input = z
     copyFrom: z.string().trim().max(60).optional().describe("create: 설정·등록을 복사할 학기(이름·「지난 학기」·id). 비우면 빈 학기"),
     formType: z.enum(["timetable", "syllabus"]).optional().describe("set_form: timetable 시간표, syllabus 강의계획서"),
     form: z.string().trim().max(80).optional().describe("set_form: 관리자 양식 이름(일부) 또는 id"),
+    evaluationAdd: z
+      .array(z.object({ label: z.string().trim().min(1).max(40), ...evaluationFields }).strict())
+      .max(20)
+      .optional()
+      .describe("set_evaluation: 더할 평가 항목"),
+    evaluationChange: z
+      .array(z.object({ label: z.string().trim().min(1).max(40), newLabel: z.string().trim().min(1).max(40).optional(), ...evaluationFields }).strict())
+      .max(20)
+      .optional()
+      .describe("set_evaluation: 고칠 평가 항목(label은 지금 이름, 바꿀 것만 넣음)"),
+    evaluationRemove: z.array(z.string().trim().min(1).max(40)).max(20).optional().describe("set_evaluation: 뺄 평가 항목 이름"),
   })
   .strict();
 
@@ -131,7 +164,7 @@ const planCreate = async (ctx, data, seasons) => {
 /** 학기 시간표·강의계획서 양식 지정. */
 const planForm = async (ctx, data, season) => {
   const type = data.formType;
-  if (!type) return { error: "formType(timetable 또는 syllabus)을 넣어 다시 부르세요. 평가 항목은 학교 관리 화면 「학기」 탭에서 정합니다." };
+  if (!type) return { error: "formType(timetable 또는 syllabus)을 넣어 다시 부르세요. 평가 항목은 action set_evaluation으로 정합니다." };
   if (!data.form) return { error: `지정할 ${FORM_LABEL[type]} 양식 이름을 form에 넣어 다시 부르세요.` };
   const forms = (await loadSeasonForms(ctx, type)).filter((form) => form.type === type && canManageAdminForm(ctx.user, form));
   const picked = pickTarget(forms, data.form, {
@@ -157,6 +190,94 @@ const planForm = async (ctx, data, season) => {
   };
 };
 
+const itemText = (item) =>
+  `${item.label}(${EVALUATION_KIND_LABEL[item.type] || "텍스트"}${item.type === "select" && item.options.length ? ` ${item.options.join("/")}` : ""}, ${EVALUATION_EDIT_LABEL[item.authOption]}${item.combineBy === "year" ? ", 학년도 단위" : ""})`;
+
+/**
+ * 학기 평가 양식(평가 항목 목록) 더하기·고치기·빼기. 서버는 목록을 통째로 받으므로 있던 항목을 그대로 실어 보낸다.
+ * 입력된 평가가 있는 학기는 서버가 막으므로 카드 전에 알린다.
+ */
+const planEvaluation = async (ctx, data, season) => {
+  const adds = data.evaluationAdd || [];
+  const changes = data.evaluationChange || [];
+  const removes = data.evaluationRemove || [];
+  if (!adds.length && !changes.length && !removes.length) {
+    return { error: "evaluationAdd·evaluationChange·evaluationRemove 중 하나에 평가 항목을 넣어 다시 부르세요." };
+  }
+  const label = seasonLabel(season);
+  if (await seasonHasEvaluationData(ctx, season._id)) {
+    return { error: `${label}에는 이미 입력된 평가가 있어 평가 항목을 바꿀 수 없습니다(서버가 막습니다). 입력 전인 학기에서 바꾸거나, 다음 학기 평가 항목으로 정하세요.` };
+  }
+  const items = (Array.isArray(season.formEvaluation) ? season.formEvaluation : []).map(plainEvaluationItem);
+  const indexOf = (name) => items.findIndex((item) => squash(item.label) === squash(name));
+  const lines = [];
+  const missing = [];
+  for (const name of removes) {
+    const at = indexOf(name);
+    if (at < 0) {
+      missing.push(name);
+      continue;
+    }
+    lines.push(`빼기: ${items[at].label}`);
+    items.splice(at, 1);
+  }
+  for (const change of changes) {
+    const at = indexOf(change.label);
+    if (at < 0) {
+      missing.push(change.label);
+      continue;
+    }
+    const before = items[at];
+    const type = change.kind ? EVALUATION_KIND[change.kind] : before.type;
+    if (type === "select" && !(change.options || before.options).length) {
+      return { error: `${quoteWith(before.label, "을/를")} 고르기 칸으로 바꾸려면 options에 고를 값을 넣어 다시 부르세요.` };
+    }
+    const after = evaluationItem({
+      label: change.newLabel || before.label,
+      type,
+      options: change.options || before.options,
+      combineBy: change.combineBy || before.combineBy,
+      authOption: change.editBy ? EVALUATION_EDIT_BY[change.editBy] : before.authOption,
+    });
+    if (JSON.stringify(after) === JSON.stringify(before)) continue;
+    lines.push(`고치기: ${itemText(before)} → ${itemText(after)}`);
+    items[at] = after;
+  }
+  for (const add of adds) {
+    if (indexOf(add.label) >= 0) {
+      lines.push(`건너뜀(이미 있음): ${add.label}`);
+      continue;
+    }
+    const type = EVALUATION_KIND[add.kind || "text"];
+    if (type === "select" && !(add.options || []).length) {
+      return { error: `${quoteWith(add.label, "은/는")} 고르기 칸이라 options에 고를 값을 넣어 다시 부르세요.` };
+    }
+    const item = evaluationItem({
+      label: add.label,
+      type,
+      options: add.options || [],
+      combineBy: add.combineBy || "term",
+      authOption: EVALUATION_EDIT_BY[add.editBy || "teacher"],
+    });
+    lines.push(`더하기: ${itemText(item)}`);
+    items.push(item);
+  }
+  const names = items.map((item) => squash(item.label));
+  const dup = names.find((name, at) => names.indexOf(name) !== at);
+  if (dup) return { error: "평가 항목 이름이 겹칩니다. 다른 이름으로 다시 부르세요." };
+  if (missing.length) {
+    const now = (season.formEvaluation || []).map((item) => item.label).join(", ") || "없음";
+    return { error: `${label} 평가 항목에 없는 이름: ${missing.join(", ")}. 지금 항목: ${now}.` };
+  }
+  const real = lines.filter((line) => !line.startsWith("건너뜀"));
+  if (!real.length) return { same: true, summary: `${label} 평가 항목이 이미 말한 대로입니다. 카드를 만들지 않았습니다.` };
+  return {
+    season,
+    body: { formEvaluation: items },
+    summary: `${label} 평가 항목을 바꿉니다. ${lines.join("; ")}. 바꾼 뒤 항목 ${items.length}개: ${listText(items.map((item) => item.label), 12)}. 평가 입력이 시작되면 다시 바꿀 수 없습니다.`,
+  };
+};
+
 const plan = async (ctx, data) => {
   if (!canManageSeasons(ctx.user)) return { error: "학기 설정은 학교 관리자만 바꿀 수 있습니다." };
   const seasons = (await loadSchoolSeasons(ctx)).filter((season) => canManageSeason(ctx.user, season));
@@ -166,6 +287,7 @@ const plan = async (ctx, data) => {
   const season = picked.row;
   const label = seasonLabel(season);
   if (data.action === "set_form") return planForm(ctx, data, season);
+  if (data.action === "set_evaluation") return planEvaluation(ctx, data, season);
   if (data.action === "add_classrooms") {
     const existing = (season.classrooms || []).filter(Boolean);
     const adding = newOnly(existing, data.classrooms || []);
@@ -213,7 +335,7 @@ export default defineTool({
   label: "학기 준비",
   activity: "학기 준비 카드 만드는 중",
   description:
-    "학교 관리자의 학기 준비: 새 학기 만들기(앞 학기 설정·등록 복사 가능, 늘 비활성으로), 강의실·교과목 더하기, 학기 시작·끝 날짜, 학기 시간표·강의계획서 양식 지정. 이미 있는 것은 건너뛰고 지우지 않습니다. 확인 카드를 누르면 저장됩니다.",
+    "학교 관리자의 학기 준비: 새 학기 만들기(앞 학기 설정·등록 복사 가능, 늘 비활성으로), 강의실·교과목 더하기, 학기 시작·끝 날짜, 학기 시간표·강의계획서 양식 지정, 학기 평가 양식(평가 항목) 더하기·고치기·빼기(평가 입력 전만). 강의실·교과목은 더하기만 합니다. 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -229,7 +351,7 @@ export default defineTool({
     requiredRoles: ["owner", "admin", "manager"],
     costTier: "low",
   },
-  promptHints: ["새 학기 만들기·복사, 학기 강의실·교과목 더하기, 학기 기간, 학기 시간표·강의계획서 양식 지정: manage_season(더하기만, 지우기는 화면에서)."],
+  promptHints: ["새 학기 만들기·복사, 학기 강의실·교과목 더하기, 학기 기간, 학기 시간표·강의계획서 양식, 학기 평가 항목: manage_season(강의실·교과목 지우기는 화면에서)."],
   include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
@@ -270,9 +392,10 @@ export default defineTool({
       add_subjects: api.updateSubjects,
       set_period: api.updatePeriod,
       set_form: data.formType === "syllabus" ? api.updateFormSyllabus : api.updateFormTimetable,
+      set_evaluation: api.updateFormEvaluation,
     }[data.action];
     await callController(fn, { user: ctx.user, params: { _id: idText(season) }, body: result.body, ...saveError });
-    const done = result.summary.replace(/더합니다\./, "더했습니다.").replace(/정합니다/, "정했습니다").replace(/지정합니다/, "지정했습니다");
+    const done = result.summary.replace(/더합니다\./, "더했습니다.").replace(/정합니다/, "정했습니다").replace(/지정합니다/, "지정했습니다").replace(/평가 항목을 바꿉니다/, "평가 항목을 바꿨습니다");
     return {
       summary: done,
       links: [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(season.school) }],
