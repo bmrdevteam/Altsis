@@ -23,6 +23,7 @@ import { setSeasonActivated, setSeasonPeriod } from "../../../services/seasonLif
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "./wallTime.js";
+import { originalAmongCopies } from "./copyTitles.js";
 
 const ID_RE = /^[a-f0-9]{24}$/;
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
@@ -169,6 +170,12 @@ export const findEditableActivities = async (ctx, target) => {
     const want = activityPart.replace(/\s+/g, "");
     const exact = rows.filter(({ form }) => String(form.title || "").replace(/\s+/g, "") === want);
     if (exact.length === 1) return exact;
+    // 원본과 그 복사본(「… (복사)」)만 맞았으면 원본이다. 복사본이 있다는 것은 함께 알린다.
+    const split = originalAmongCopies(rows, (row) => row.form?.title);
+    if (split) {
+      const names = split.copies.slice(0, 3).map((row) => `「${row.form.title}」`).join(", ");
+      return [{ ...split.original, note: `이름이 맞는 원본 ${quoteWith(split.original.form.title, "을/를")} 골랐습니다(복사본 ${names}도 있음).` }];
+    }
   }
   return rows;
 };

@@ -18,6 +18,8 @@ import { runningText, stepText } from "../alter/core/stepText.js";
 import { calendarLines } from "../alter/core/koDates.js";
 import { pendingClaimNote, pendingDoneClaims } from "../alter/core/pendingClaims.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
+import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
+import { requestLanguage } from "../alter/core/docContracts.js";
 
 /** 인자 순서와 상관없는 비교용 문자열. */
 const stableArgs = (value) => {
@@ -504,13 +506,15 @@ export const runAgentLoop = async ({
   const unread = () =>
     (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
   let claimNudged = false;
+  let factsNudged = false;
   let pendingOffer = null;
   let offerNudged = false;
   let offerBase = null;
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
-  // 도구가 확정한 사실(합계·기준·건수). 답이 빠뜨리면 runAlterAgent가 답 끝에 붙인다(core/answerFacts).
+  // 도구가 확정한 사실(합계·기준·건수). 답이 빠뜨리면 모델에게 한 번 돌려보내 답 안에 넣어 다시 쓰게 한다(core/answerFacts).
+  // 코드가 답 끝에 붙이지 않는다(2026-12-12 재측정: 조언 답 끝에 코드가 붙인 「다가오는 일: …」 줄).
   // 도구마다 마지막 호출의 사실만 남긴다. 같은 도구를 좁혀 다시 부르면(전체 수업 → 한 수업) 앞선 넓은 합계는
   // 답의 범위가 아니다(2026-12-11 하루 평가: 2학년 과학만 물었는데 내 수업 전체 합계 79개가 답 끝에 붙음).
   const factsByTool = new Map();
@@ -838,6 +842,19 @@ export const runAgentLoop = async ({
             emit("step", { message: "빠진 확인 하는 중…" });
             messages.push({ role: "assistant", content: turn.text });
             messages.push({ role: "user", content: wrapToolResult("_read", { note: mustReadNote(missing) }) });
+            continue;
+          }
+          // 도구가 확정한 사실을 답이 빠뜨렸으면 한 번 돌려보내 모델이 답 안에 넣어 다시 쓰게 한다. 카드 턴과 영어 턴은 그대로.
+          const leftOut =
+            !factsNudged && offerBase === null && !draft && !confirmation && requestLanguage(userMessage) !== "en"
+              ? factsLeftOut(action.text, [...factsByTool.values()].filter((rows) => rows.length))
+              : [];
+          if (leftOut.length) {
+            factsNudged = true;
+            emit("step", { message: "빠진 사실 넣는 중…" });
+            messages.push({ role: "assistant", content: turn.text });
+            messages.push({ role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(leftOut) }) });
+            finalOnly = true;
             continue;
           }
           if (pendingOffer && !offerNudged && !draft && !confirmation && !answerOffersNext(action.text)) {

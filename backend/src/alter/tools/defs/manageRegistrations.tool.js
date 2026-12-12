@@ -64,10 +64,18 @@ const resolvePeople = (rows, people, nameOf, idOf) => {
   return { found, missing, many };
 };
 
-const peopleProblem = ({ missing, many }, where) => {
+// 학교 사용자에서 못 찾은 이름은 「그 이름의 계정이 없다」는 사실이다. 「사용자를 찾지 못했다」로 옮기면 교사가 무엇을
+// 먼저 해야 하는지(계정 만들기) 알 수 없었다(2026-12-12 재측정 registration-unknown).
+const peopleProblem = ({ missing, many }, where, { accounts = false } = {}) => {
   const lines = [];
   if (many.length) lines.push(`같은 이름이 여럿입니다: ${many.join("; ")}. 어느 아이디인지 사용자에게 묻고 name에 아이디를 넣어 다시 부르세요.`);
-  if (missing.length) lines.push(`${where}에서 찾지 못한 이름: ${missing.join(", ")}. 이름을 다시 확인하세요(새 계정 만들기는 Alter가 하지 않습니다).`);
+  if (missing.length && accounts) {
+    lines.push(
+      `이 학교에 이 이름·아이디의 계정이 없습니다: ${missing.join(", ")}. 답에 그 이름의 계정이 학교에 없다고 말하고, 등록하려면 먼저 학교 관리자가 계정을 만들어야 한다고 알리세요(새 계정 만들기는 Alter가 하지 않습니다). 이름이 틀렸을 수 있으면 다시 확인해 달라고 하세요.`
+    );
+  } else if (missing.length) {
+    lines.push(`${where}에서 찾지 못한 이름: ${missing.join(", ")}. 이름을 다시 확인하세요(새 계정 만들기는 Alter가 하지 않습니다).`);
+  }
   return lines.join(" ");
 };
 
@@ -131,7 +139,7 @@ const plan = async (ctx, data) => {
   const role = data.registerAs || "student";
   const users = await loadSchoolUsers(ctx, season.school);
   const resolved = resolvePeople(users, people, (row) => row.userName, (row) => row.userId);
-  const problem = peopleProblem(resolved, "이 학교 사용자");
+  const problem = peopleProblem(resolved, "이 학교 사용자", { accounts: true });
   if (problem) return { error: problem };
   const already = new Set(registrations.map((row) => idText(row.user)));
   const adding = [];

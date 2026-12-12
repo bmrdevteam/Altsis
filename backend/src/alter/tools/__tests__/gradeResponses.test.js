@@ -144,3 +144,21 @@ describe("평가 활동 채점", () => {
     expect(none.offer?.tool).toBe("set_grading");
   });
 });
+
+describe("수업 평가 항목을 말한 채점(2026-12-12 재측정 eval-grade-help)", () => {
+  const form2 = { ...form, _id: "e".repeat(24), title: "광합성 퀴즈" };
+  const two = { readableFormPairs: async () => ({ visible: [{ form, board }, { form: form2, board }], hiddenClass: [] }) };
+  const season = { formEvaluation: [{ label: "수행평가" }] };
+
+  test("보드 평가 활동 목록에서 고르라고 하지 않고 수업 평가 현황으로 보낸다", async () => {
+    const out = await gradeResponses.propose(ctx({ userMessage: "수행평가 채점 도와줘", season, deps: two }), {});
+    expect(out.summary).toContain("「수행평가」는 이 학교 수업 평가 항목입니다");
+    expect(out.summary).toContain("get_course_evaluations");
+    expect(out.summary).not.toContain("activity에 활동 이름을 넣어");
+  });
+
+  test("수업 평가 항목을 말하지 않았으면 예전처럼 활동을 고르게 한다", async () => {
+    const out = await gradeResponses.propose(ctx({ userMessage: "채점 도와줘", season, deps: two }), {});
+    expect(out.summary).toContain("채점할 수 있는 평가 활동이 2개입니다");
+  });
+});

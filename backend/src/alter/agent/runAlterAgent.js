@@ -39,7 +39,6 @@ import { boundaryNote } from "../core/boundaries.js";
 import { docNote, pinSchoolName, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../core/docContracts.js";
 import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
-import { keepAnswerFacts } from "../core/answerFacts.js";
 import { notePastedInstruction, pastedInstructionNote } from "../core/pastedInstructions.js";
 import {
   adviceNote,
@@ -568,16 +567,6 @@ export const runAlterAgent = async ({
         student: ctx.skillGate?.actor?.student === true,
       })
     : "확인한 내용이 없습니다.";
-  // 도구가 확정한 합계·기준·건수를 답이 빠뜨렸으면 끝에 붙인다. 카드(초안·확인·질문)가 있는 턴과 영어 턴은 그대로 둔다.
-  if (
-    result.text &&
-    !result.draft &&
-    !result.ask &&
-    !result.confirmation &&
-    requestLanguage(input.message) !== "en"
-  ) {
-    text = keepAnswerFacts(text, result.answerFactGroups || result.answerFacts);
-  }
   // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
   if (result.text && !result.ask && !result.confirmation) {
     text = notePastedInstruction({ answer: text, message: input.message, english: requestLanguage(input.message) === "en" });

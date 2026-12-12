@@ -189,6 +189,8 @@ const useSkill = defineTool({
       draft: result.draft,
       confirmation: result.confirmation,
       readOnly: true,
+      // 스킬 실행기가 쓴 토큰을 이 턴 합계에 더한다(runAgentLoop가 data.usage를 센다).
+      ...(result.usage ? { usage: result.usage } : {}),
     };
   },
 });

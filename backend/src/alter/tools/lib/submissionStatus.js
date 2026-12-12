@@ -96,7 +96,7 @@ const cappedNames = (values) => {
 /**
  * 미제출이 있는 양식의 마감 사실. 미제출 명단만 주고 마감을 주지 않아, 다음 턴 "그 학생들한테 마감 지키라고
  * 보내 줘"에서 Alter가 기한을 모르고 선생님께 되물었다(2026-12-12 하루 평가 day-context-remind).
- * answerFacts로 내면 답이 빠뜨려도 답 끝에 붙어 대화 기록에 남는다.
+ * answerFacts로 내면 답이 빠뜨려도 모델이 답 안에 넣어 다시 써 대화 기록에 남는다.
  */
 export const dueFacts = (rows = []) =>
   rows

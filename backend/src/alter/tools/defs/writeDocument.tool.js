@@ -9,7 +9,8 @@
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
-import { isQuestionWithoutWriting } from "../../skills/intent.js";
+import { isQuestionWithoutWriting, postsToBoard } from "../../skills/intent.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
 import { requestLanguage, writtenIn } from "../../core/docContracts.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
@@ -28,6 +29,17 @@ const CONTENT_MAX = 20000;
 // 한국어로 쓰곤 했다(2026-12-11 측정: 영어 조기 하교 안내가 한국어 문서로 나옴).
 const WRONG_LANGUAGE =
   "The user asked in English (or asked for English). Rewrite this document in English and call write_document again with the English title and content.";
+
+// 「공지를 게시판에 써 줘」는 보드 글쓰기다. 일반 문서 카드로 만들면 어느 게시판에 올릴지 다시 고르고 새 글 화면으로
+// 옮겨 손으로 저장해야 했다(#844 재테스트: 문서 초안 규칙을 막자 모델이 write_document로 같은 문서 카드를 만듦).
+export const BOARD_POST_NOT_DOCUMENT =
+  "문서 카드를 만들지 않았습니다. 게시판에 글을 써 달라는 말이라 write_post(action create)로 그 보드에 비공개 초안 글을 올리는 확인 카드를 내세요. 사용자가 준 제목 표시(예: [Muse 시험])는 제목에 그대로 두세요. 어느 보드인지 모르면 ask_user로 물으세요.";
+
+/** 보드 글쓰기 도구가 이번 턴에 있고, 보드 글 편집 화면(그 글을 채우는 곳)이 아닐 때만 돌려보낸다. */
+const boardPostInstead = (ctx) =>
+  ctx.pageContext?.pageType !== "document" &&
+  wantsBoardWork(ctx.deps || {}, "board") &&
+  postsToBoard(ctx.userMessage ?? ctx.message ?? "");
 
 /** 앞 문서를 고친 본문이 요청과 어긋날 때 한 번 돌려보내는 말. */
 const editRedo = (title, problems) =>
@@ -52,12 +64,16 @@ export default defineTool({
   readOnly: true,
   promptHints: [
     "문서를 만들어 달라면(수업 계획안·안내문·가정통신문·보고서·회의록·계획서·편지 등) write_document에 문서 이름(title)과 마크다운 본문(content)을 한 번에 써서 넘기세요. 사용자가 정한 형식·분량이 먼저입니다. 정하지 않았으면 문서 종류의 필수 항목을 갖춘 완성본으로 씁니다. 모르는 날짜·장소는 '(추후 안내)'로, 모르는 연락처는 쓰지 않습니다. 대화 답은 한두 문장이면 됩니다. 확인을 묻지 않습니다. 고칠 때만 다시 쓰고, 받기·옮기기는 카드 버튼을 안내합니다. 짧은 시·인사말·문장은 답에 바로 쓰세요.",
+    "게시판·보드에 글을 써 달라면 write_document가 아니라 write_post입니다.",
     "양식(form-draft)은 사용자가 '양식'을 설계·만들어 달라고 분명히 말할 때만 씁니다. 문서를 양식으로 만들지 마세요.",
   ],
   include: chatOnly,
   async handler(ctx = {}, rawArgs = {}) {
     if (ctx.priorDraft && isQuestionWithoutWriting(ctx.userMessage ?? ctx.message ?? "")) {
       return { summary: QUESTION_ONLY, display: "앞서 만든 문서를 그대로 둠", readOnly: true };
+    }
+    if (boardPostInstead(ctx)) {
+      return { summary: BOARD_POST_NOT_DOCUMENT, error: BOARD_POST_NOT_DOCUMENT, redo: true, redoWith: "write_post", readOnly: true };
     }
     const filing = filingFirst(ctx);
     if (filing) return filing;
