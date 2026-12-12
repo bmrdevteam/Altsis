@@ -140,7 +140,9 @@ describe("get_my_students 범위", () => {
     for (const hidden of ["남의반학생", "다른학교학생", "지난학기학생", "남의수업학생", "k1", "k6"]) {
       expect(text).not.toContain(hidden);
     }
-    expect(result.summary).toBe("학생 4명");
+    expect(result.summary).toMatch(/^학생 4명(\.|$)/);
+    // 학년별 표는 코드가 만든다(636a4da3).
+    expect(result.table).toBeTruthy();
     // 수업으로만 맡은 학생도 이 학기 등록의 학년·반이 나온다. 등록이 없으면 수강 기록의 학년.
     expect(result.students.find((row) => row.name === "내수업학생")).toMatchObject({ grade: "1학년", group: "3반" });
     expect(result.students.find((row) => row.name === "멘토수업학생")).toMatchObject({ grade: "2학년" });
@@ -161,9 +163,9 @@ describe("get_my_students 범위", () => {
 
   it("다른 교사는 자기 반과 자기 수업만 본다", async () => {
     const result = await run(ctxFor(teacherB));
-    expect(names(result)).toEqual(["남의반학생", "남의수업학생", "멘토수업학생", "부담임학생"].sort());
+    expect(names(result)).toEqual(["남의반학생", "남의수업학생", "부담임학생"].sort());
     expect(result.students.find((row) => row.name === "부담임학생").relations).toEqual(["담임"]);
-    // 나교사가 개설한 토론 수업 수강생은 개설자인 나교사에게도 보인다(위 명단).
+    // 나교사가 개설만 하고 가교사가 가르치는 토론 수업 수강생은 나교사의 학생이 아니다(courseRole.teachesCourse).
   });
 
   it("다른 학교·학기로 열면 그 학교·학기 명단만 나온다", async () => {
@@ -183,7 +185,7 @@ describe("get_my_students 범위", () => {
     const result = await run(ctxFor(teacherA), { limit: 1 });
     expect(result.students).toHaveLength(1);
     expect(result.truncated).toBe(true);
-    expect(result.summary).toBe("학생 4명 중 1명");
+    expect(result.summary).toMatch(/^학생 4명 중 1명(\.|$)/);
     expect(["담임학생", "부담임학생"]).toContain(result.students[0].name);
   });
 

@@ -111,9 +111,8 @@ describe("get_course_evaluations 범위", () => {
       { label: "자기평가", by: "학생", filled: 1, left: 1 },
     ]);
     // 남은 수는 서버가 센다(국어 B는 다학생 자기평가 1칸이 남음).
-    expect(result.summary).toBe(
-      "멘토 수업 2개. 남은 입력: 교사 입력 1개, 학생 입력 2개(항목마다 left). 수업을 하나 고르면 학생별로 봅니다."
-    );
+    expect(result.summary).toMatch(/^멘토 수업 2개\. 남은 입력: 교사 입력 1개, 학생 입력 2개\./);
+    expect(result.summary).toContain("수업을 하나 고르면 학생별로 봅니다.");
     for (const hidden of ["가학생", "수학 B", "과학 C", "다른학교", "비공개메모", "열심히"]) {
       expect(text).not.toContain(hidden);
     }
@@ -122,7 +121,9 @@ describe("get_course_evaluations 범위", () => {
   it("수업 하나를 고르면 학생별 빈 항목을 보여 주고, 평가 글은 요청할 때만 넣는다", async () => {
     const status = await run(ctxFor(teacherA), { course: "국어 A" });
     // 학생이 쓰는 자기평가는 교사의 빈 평가와 따로 센다(2026-12-11 실측: 교사 할 일이 부풀려 보였다).
-    expect(status.summary).toBe("국어 A: 수강생 2명, 빈 평가가 있는 학생 1명, 학생이 쓰는 항목이 빈 학생 1명");
+    expect(status.summary).toMatch(/^국어 A: 수강생 2명, 빈 평가가 있는 학생 1명, 학생이 쓰는 항목이 빈 학생 1명\./);
+    // 항목별 빈 학생 이름은 서버가 적어 준다(868b86de).
+    expect(status.summary).toContain("항목별 빈 학생 — 성취도 1명: 나학생 / 자기평가(학생 입력) 1명: 나학생");
     expect(status.students.find((row) => row.name === "나학생")).toMatchObject({
       missing: ["성취도"],
       studentMissing: ["자기평가"],
@@ -228,7 +229,8 @@ describe("get_course_evaluations 잘림과 알림", () => {
     await enroll(bare, "쓴학생", { 성취도: "A" });
     await enroll(bare, "빈학생", {});
     const result = await run(ctxFor(teacherC, "teacher", school1, season4), { course: "무양식" });
-    expect(result.summary).toBe("무양식: 수강생 2명, 빈 평가가 있는 학생 1명");
+    expect(result.summary).toMatch(/^무양식: 수강생 2명, 빈 평가가 있는 학생 1명\./);
+    expect(result.summary).toContain("성취도 1명: 빈학생");
     expect(result.students[0]).toMatchObject({ name: "빈학생", missing: ["성취도"] });
   });
 
@@ -242,7 +244,8 @@ describe("get_course_evaluations 잘림과 알림", () => {
     await enroll(full, "다쓴학생", { 성취도: "A", 자기평가: "좋음" });
     await enroll(part, "반쓴학생", { 성취도: "A" });
     const result = await run(ctxFor(teacherC, "teacher", school1, season5), { course: "일부" });
-    expect(result.summary).toBe("일부: 수강생 1명, 빈 평가가 있는 학생 1명");
+    expect(result.summary).toMatch(/^일부: 수강생 1명, 빈 평가가 있는 학생 1명\./);
+    expect(result.summary).toContain("자기평가 1명(전원): 반쓴학생");
     expect(result.students[0]).toMatchObject({ name: "반쓴학생", missing: ["자기평가"] });
   });
 
