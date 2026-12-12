@@ -167,9 +167,23 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     const calls = [];
     const boardControllers = { duplicate: ok((req) => (calls.push([req.params, req.body]), { board: { _id: "n".repeat(24) } })) };
     const done = await manageBoard.commit(ctx({ deps: { boardControllers } }), plan.input, { pin: plan.pin });
-    expect(calls[0]).toEqual([{ _id: "b".repeat(24) }, { name: "2학년 과학 (복사)" }]);
-    expect(done.summary).toMatch(/「2학년 과학」을 「2학년 과학 \(복사\)」로 복제했습니다/);
+    expect(calls[0]).toEqual([{ _id: "b".repeat(24) }, { name: "2학년 과학 (복사)", copyForms: true, copyPosts: true }]);
+    expect(done.summary).toMatch(/「2학년 과학」을 「2학년 과학 \(복사\)」로 복제했습니다\. 활동과 글은 비공개로/);
     expect(done.links[0].path).toBe(`/boards/${"n".repeat(24)}`);
+  });
+
+  test("\"글은 빼고 활동만\"이면 bring으로 활동만 옮기고, 옮길 활동이 없으면 카드가 그 사실을 먼저 말한다", async () => {
+    const deps = { countBoardContents: async () => ({ forms: 0, posts: 1 }) };
+    const plan = await manageBoard.propose(ctx({ deps }), { action: "duplicate", board: "과학", bring: ["forms"] });
+    expect(plan.summary).toBe(
+      "「2학년 과학」 보드를 「2학년 과학 (복사)」로 복제합니다: 원본에 옮길 활동이 없어 그 부분은 빈 채로 만들어집니다. 활동 0개만 비공개로 옮겨 담고, 글 1개는 옮기지 않으며, 응답·댓글은 옮기지 않습니다. 나만 관리자이고 따로 넣은 구성원 명단은 옮기지 않아 아직 나만 있습니다."
+    );
+    expect(plan.input.bring).toEqual(["forms"]);
+    const calls = [];
+    const boardControllers = { duplicate: ok((req) => (calls.push(req.body), { board: { _id: "n".repeat(24) } })) };
+    const done = await manageBoard.commit(ctx({ deps: { boardControllers } }), plan.input, { pin: plan.pin });
+    expect(calls[0]).toEqual({ name: "2학년 과학 (복사)", copyForms: true, copyPosts: false });
+    expect(done.summary).toMatch(/활동은 비공개로 담겨 있어, 확인한 뒤 공개하면 됩니다\. 글은 옮기지 않았습니다\./);
   });
 
   test("보드 이름이 없으면 지금 연 보드를 고른다(보드 화면이 보드 id를 알림)", async () => {

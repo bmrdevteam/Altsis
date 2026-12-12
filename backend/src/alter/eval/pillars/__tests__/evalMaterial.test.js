@@ -19,14 +19,16 @@ describe("평가·학습 자료 영역", () => {
     expect(coverage.errors).toEqual([]);
     expect(new Set(EVAL_MATERIAL_JOBS.map((j) => j.id)).size).toBe(EVAL_MATERIAL_JOBS.length);
     // 2026-12-12 시작 11/22(평가 저장·바로 넣기·초안 저장·다시 쓰기 저장 길이 없음). 저장 도구와 초안 저장 카드로 15/22(#677),
-    // 학생 기록 칸 저장 도구와 화면 밖 기록 초안 저장 카드로 17/22.
-    expect(`${coverage.done}/${coverage.total}`).toBe("17/22");
+    // 학생 기록 칸 저장 도구와 화면 밖 기록 초안 저장 카드로 17/22(#680),
+    // 강의계획서 칸 저장 도구와 화면 밖 강의계획서 초안 저장 카드로 19/22.
+    expect(`${coverage.done}/${coverage.total}`).toBe("19/22");
     expect(coverage.byArea.find((a) => a.area === "evaluation").missing).toEqual(["eval.fromActivity", "eval.import"]);
     expect(coverage.byArea.find((a) => a.area === "record").missing).toEqual([]);
+    expect(coverage.byArea.find((a) => a.area === "syllabus").missing).toEqual([]);
   });
 
   it("저장 길이 없으면 초안 스킬은 끝까지로 세지 않는다", () => {
-    const saves = new Set(["save_course_evaluations", "save_student_records"]);
+    const saves = new Set(["save_course_evaluations", "save_student_records", "save_syllabus_info"]);
     const before = evalMaterialCoverage({ hasTool: (n) => !saves.has(n) && probe.hasTool(n), skillSaves: () => false });
     expect(`${before.done}/${before.total}`).toBe("11/22");
   });
