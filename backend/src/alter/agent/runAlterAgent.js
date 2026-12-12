@@ -4,6 +4,7 @@
  * and returns normalized usage.
  */
 
+import { notForNote } from "../core/notFor.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
@@ -362,6 +363,8 @@ export const runAlterAgent = async ({
       adviceNote(input.message),
       generalHowToNote(input.message),
       givenMaterialNote(input.message),
+      // 실린 쓰기 도구가 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798).
+      notForNote(runnable, input.message),
       turnDocNote,
       selfInDocNote(input.message, ctx.user, Boolean(turnDocNote), skillGate?.actor?.student === true),
       editNote(input.message, priorDoc),
