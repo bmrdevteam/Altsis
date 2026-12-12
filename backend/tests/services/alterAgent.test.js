@@ -927,8 +927,10 @@ describe("course todo eval labels", () => {
     // 보드 복제(manage_board duplicate)와 활동 복제(copy_activity, 스키마 약 400)가 약 6580, 20990, 합 27570으로 올렸다(2026-12-12).
     // 수업 평가 저장(save_course_evaluations, 평가 갈래)이 보드 화면에도 실려 약 6665, 21910, 합 28580이 되었다(2026-12-12).
     expect(native.length).toBeLessThan(6700);
-    expect(schema.length).toBeLessThan(22000);
-    expect(native.length + schema.length).toBeLessThan(28700);
+    // 보드 채팅·알림 설정(manage_board chat·notify)이 스키마를 약 22390, 합 29060으로 올렸다(2026-12-12).
+    // 보드 화면은 모든 갈래를 싣는다. 더 늘면 화면에서도 말한 갈래만 싣는 쪽을 먼저 본다.
+    expect(schema.length).toBeLessThan(22500);
+    expect(native.length + schema.length).toBeLessThan(29200);
   });
 
   test("a board-work family turn carries only that family's tools", () => {
