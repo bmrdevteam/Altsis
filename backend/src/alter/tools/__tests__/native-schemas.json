@@ -1340,7 +1340,7 @@
           "addWriters",
           "removeWriters"
         ],
-        "description": "create 새 보드, edit 이름·설명·보기, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"
+        "description": "create 새 보드, edit 이름·설명·보기·채팅·알림, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"
       },
       "board": {
         "description": "다룰 보드 이름. create는 비움",
@@ -1388,6 +1388,32 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 60
+      },
+      "chat": {
+        "description": "edit: 보드 채팅 켜기 true, 끄기 false",
+        "type": "boolean"
+      },
+      "notify": {
+        "description": "edit: 보드 알림 켜기 true·끄기 false. 말한 것만: newPost 새 글, invitation 초대, approvalRequest 승인·회람, approvalResult 승인 결과, deadlineCalendar 마감일 캘린더 등록",
+        "type": "object",
+        "properties": {
+          "newPost": {
+            "type": "boolean"
+          },
+          "invitation": {
+            "type": "boolean"
+          },
+          "approvalRequest": {
+            "type": "boolean"
+          },
+          "approvalResult": {
+            "type": "boolean"
+          },
+          "deadlineCalendar": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "required": [
