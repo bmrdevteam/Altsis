@@ -1672,8 +1672,8 @@ export const describeSkippedStudents = (rows, contextLabels = [], { activities =
   // 수업 활동 결과도 근거로 읽었으면, 그 활동을 하나도 내지 않았다는 것까지 말한다.
   if (activities > 0) {
     const where = contextLabels.length
-      ? `참고할 기록(${contextLabels.join(", ")})이 비어 있고 이 수업 보드 활동도 낸 것이 없어`
-      : "이 수업 보드 활동을 낸 것이 없거나 근거가 모자라";
+      ? `참고할 기록(${contextLabels.join(", ")})이 비어 있고 이 수업 보드 활동에도 점수·코멘트·서술 답이 남은 결과가 없어`
+      : "이 수업 보드 활동에 점수·코멘트·서술 답이 남은 결과가 없어";
     return `${shown}${rest} 학생은 ${where} 초안을 쓰지 않고 비워 두었습니다.`;
   }
   const where = contextLabels.length
