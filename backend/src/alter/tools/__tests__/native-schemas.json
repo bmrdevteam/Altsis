@@ -1633,6 +1633,10 @@
         "description": "제목·본문에서 찾을 말. 비우면 최근 글 목록",
         "maxLength": 80,
         "type": "string"
+      },
+      "withComments": {
+        "description": "댓글이 달린 글만 볼 때 true",
+        "type": "boolean"
       }
     },
     "type": "object"
