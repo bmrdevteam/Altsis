@@ -9,6 +9,7 @@
 import { getFieldRubricIds } from "../../../services/altForms.js";
 import { clipWords } from "../../core/text.js";
 import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
+import { ambiguousCandidates } from "./candidates.js";
 
 const plain = (value) => (value && typeof value.toObject === "function" ? value.toObject() : { ...value });
 const idOf = (value) => String(value?._id ?? value ?? "");
@@ -125,7 +126,7 @@ export const buildPatches = ({ fields, rows, grades }) => {
       return {
         error:
           names.length > 1
-            ? `「${grade.student}」에 맞는 학생이 여럿입니다(${names.join(", ")}). 이름을 정확히 적어 다시 부르세요.`
+            ? ambiguousCandidates(grade.student, names, { ask: "누구인지 사용자에게 묻고 이름을 정확히 적어 다시 부르세요." })
             : `「${grade.student}」 학생의 응답이 ${hits.length}개입니다. 어느 응답인지 사용자에게 물으세요.`,
         patches: [],
       };

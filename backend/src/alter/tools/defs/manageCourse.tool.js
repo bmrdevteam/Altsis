@@ -20,6 +20,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { matchCourse } from "../lib/evaluationDraftTarget.js";
 import { syllabusEditBlock } from "../lib/syllabusWrite.js";
+import { ambiguousCandidates } from "../lib/candidates.js";
 
 const MAX_INVITE = 30;
 const COURSE_SCAN = 300;
@@ -106,8 +107,7 @@ const pickStudents = (students, enrolledIds, said) => {
     const hits = exact.length ? exact : students.filter((row) => squash(row.userName).includes(squash(text)));
     if (!hits.length) return { error: `${quoteWith(text, "은/는")} 이번 학기 학생 명단에 없습니다. 이름을 다시 확인해 달라고 사용자에게 물으세요.` };
     if (hits.length > 1) {
-      const names = hits.slice(0, 6).map((row) => `${row.userName}${row.grade ? `(${row.grade})` : ""}`).join(", ");
-      return { error: `「${text}」에 맞는 학생이 여럿입니다: ${names}. 누구인지 사용자에게 물으세요.` };
+      return { error: ambiguousCandidates(text, hits.map((row) => `${row.userName}${row.grade ? `(${row.grade})` : ""}`)) };
     }
     const [one] = hits;
     if (enrolledIds.includes(idText(one.user))) already.push(one.userName);
