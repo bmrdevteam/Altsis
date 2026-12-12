@@ -78,6 +78,7 @@ import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import useRegisterAlterEvaluation from "hooks/useRegisterAlterEvaluation";
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
+import { TAlterChatSnapshot } from "utils/alterChatSnapshot";
 
 const evalColumnsStorageKey = (syllabusId: string) =>
   `courseEval.columns.${syllabusId}`;
@@ -337,17 +338,18 @@ const CoursePid = (props: Props) => {
     label: syllabus?.classTitle ? `${syllabus.classTitle} · 사용자` : "수업 · 사용자",
     classTitle: syllabus?.classTitle || "",
     syllabusId: syllabus?._id || pid || "",
-    getChatSnapshot: () => {
+    getChatSnapshot: (): TAlterChatSnapshot => {
       const rows = enrollmentListRef.current || [];
       const shown = rows.slice(0, 40);
       return {
         summary: `수업 「${syllabus?.classTitle || "수업"}」 수강생 ${rows.length}명${
           syllabus?.limit ? `(정원 ${syllabus.limit}명)` : ""
         }`,
-        items: shown.map((row: any) => ({
-          title: String(row.studentName || "학생"),
-          fields: row.studentGrade ? { 학년: String(row.studentGrade) } : {},
-        })),
+        items: shown.map((row: any) => {
+          const fields: Record<string, string> = {};
+          if (row.studentGrade) fields["학년"] = String(row.studentGrade);
+          return { title: String(row.studentName || "학생"), fields };
+        }),
         isPartial: rows.length > shown.length,
         totalCount: rows.length,
       };
