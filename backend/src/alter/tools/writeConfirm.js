@@ -14,6 +14,7 @@ import { describeInputIssue } from "./lib/inputIssue.js";
 import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
+import { asksToSeeSaved } from "../core/afterSave.js";
 
 const writeTools = new Map();
 
@@ -37,7 +38,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
   const summaryLimit = items ? batchLimit(items.length) : undefined;
   const academyId = ctx?.academyId;
   const role = ctx?.skillGate?.actor?.role || "";
-  const request = String(ctx?.message || summary || "").trim();
+  const request = String(ctx?.userMessage || ctx?.message || summary || "").trim();
   const card = await issueCard({
     academyId,
     ctx,
@@ -173,10 +174,15 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   if (earlier.some((one) => sameItem(one, item))) {
     return { summary: "같은 내용이 이미 이번 확인 카드에 있습니다. 다시 부르지 마세요.", readOnly: true };
   }
-  const items = [...earlier, item];
+  // 같은 대상(같은 보드의 같은 제목 새 글, 같은 일정 고치기)을 다시 부르면 모델이 앞 초안을 고친 것이다.
+  // 카드에 둘 다 담으면 누를 때 같은 글이 두 번 저장됐다(#788). 앞 항목을 새 항목으로 바꾼다.
+  const replaced = plan.target ? earlier.findIndex((one) => one.toolName === item.toolName && one.target === plan.target) : -1;
+  if (plan.target) item.target = plan.target;
+  const items = replaced >= 0 ? earlier.map((one, i) => (i === replaced ? item : one)) : [...earlier, item];
   // followUp은 카드에 싣지 않고 모델에게만 주는 다음 할 일이다(예: 상대에게 바뀐 시간 알리기).
   const followUp = plan.followUp ? ` ${plan.followUp}` : "";
   if (items.length === 1) {
+    if (replaced >= 0) await retireCard(ctx?.academyId, ctx?.writeTurn?.cardId);
     const confirmation = await issueWriteConfirmation({
       ctx,
       toolName: tool.name,
@@ -188,7 +194,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
     return {
-      summary: `${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}`,
+      summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}`,
       confirmation,
       readOnly: true,
     };
@@ -215,7 +221,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
   Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
   return {
-    summary: `앞 카드와 합쳐 확인 카드 하나에 ${items.length}가지를 담았습니다(${shown
+    summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : "앞 카드와 합쳐 "}확인 카드 하나에 ${items.length}가지를 담았습니다(${shown
       .map((one) => one.summary)
       .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}`,
     confirmation,
@@ -241,7 +247,7 @@ const resolveCommitAccess = async ({ academyId, user, seasonId }, deps) => {
 };
 
 /** 쓰기 하나를 실행한다. 역할·플래그 판정과 입력 검증을 도구마다 다시 본다. */
-const commitOne = async ({ academyId, user, seasonId, access, toolName, input, pin }) => {
+const commitOne = async ({ academyId, user, seasonId, access, toolName, input, pin, request = "" }) => {
   const tool = writeTools.get(toolName);
   if (!tool) return { ok: false, code: "NOT_FOUND", message: "실행할 작업을 찾을 수 없습니다." };
   // 목록을 만들 때와 같은 역할·플래그 판정을 실행 직전에 다시 본다.
@@ -282,7 +288,10 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     const refresh = typeof done?.refresh === "string" && done.refresh ? done.refresh : tool.refresh || "";
     // links: 저장한 것을 바로 여는 화면 바로가기(예: 만든 활동의 편집 화면). 앱 안 경로만 넘긴다.
     const links = appLinks(done?.links);
-    return { ok: true, text: withoutToolNames(done?.summary) || "저장했습니다.", ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
+    // 요청이 저장한 것을 보여 달라고 했으면(“만든 글을 다시 찾아 보여줘”) 도구가 저장 뒤 다시 읽은 값을 결과에 싣는다.
+    // 카드를 누르면 턴이 끝나 남은 단계를 이어 할 모델이 없다(#787). 다시 읽은 값은 코드가 저장소에서 읽은 사실이다.
+    const readBack = typeof done?.readBack === "string" && done.readBack.trim() && asksToSeeSaved(request) ? `\n\n${done.readBack.trim()}` : "";
+    return { ok: true, text: `${withoutToolNames(done?.summary) || "저장했습니다."}${readBack}`, ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -307,11 +316,11 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   if (failed) return failed;
   const base = { academyId, user, seasonId, access };
   if (!items) {
-    return commitOne({ ...base, toolName: record.skillId, input: record.payload?.input, pin: record.payload?.pin });
+    return commitOne({ ...base, request: record.request, toolName: record.skillId, input: record.payload?.input, pin: record.payload?.pin });
   }
   const results = [];
   for (const item of items) {
-    results.push(await commitOne({ ...base, toolName: item?.toolName, input: item?.input, pin: item?.pin }));
+    results.push(await commitOne({ ...base, request: record.request, toolName: item?.toolName, input: item?.input, pin: item?.pin }));
   }
   const lines = results.map((one, i) => `${i + 1}. ${one.ok ? one.text : `저장하지 못했습니다. ${one.message}`}`);
   if (!results.some((one) => one.ok)) {

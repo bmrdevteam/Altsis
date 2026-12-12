@@ -262,6 +262,8 @@ export default defineTool({
       weekendDays,
       span,
       pin: eventPin(event),
+      // 같은 일정을 한 턴에 다시 고치면 카드의 앞 항목을 바꾼다(writeConfirm, #788).
+      target: String(event._id),
       ...(data !== input ? { input: data } : {}),
       ...(followUp ? { followUp } : {}),
     };

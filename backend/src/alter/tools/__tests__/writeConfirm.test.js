@@ -307,6 +307,44 @@ describe("제안 → 확인 → 실행", () => {
     expect(commit.mock.calls.map((call) => call[1])).toEqual([{ title: "a" }, { title: "b" }]);
   });
 
+  it("같은 대상을 다시 고치면 앞 카드에 한 건 더 담지 않고 그 항목을 바꾼다(#788)", async () => {
+    const commit = jest.fn(async (_ctx, data) => ({ summary: `「${data.title}」 저장` }));
+    const tool = defineTool({
+      ...writeSpec(commit),
+      name: "test_write_target",
+      propose: async (_ctx, data) => ({ summary: `「${data.title}」을 저장합니다.`, target: data.title.slice(0, 1) }),
+    });
+    const turn = { ...ctx, writeTurn: { issued: false } };
+    const first = await tool.handler(turn, { title: "a1" });
+    const second = await tool.handler(turn, { title: "a2" });
+    expect(second.confirmation.id).not.toBe(first.confirmation.id);
+    expect(second.confirmation.title).toBe("테스트 쓰기");
+    expect(second.confirmation.summary).toBe("「a2」을 저장합니다.");
+    expect(second.summary).toMatch(/앞 카드의 같은 항목을 이 내용으로 바꿨습니다/);
+    const third = await tool.handler(turn, { title: "b1" });
+    expect(third.confirmation.title).toBe("테스트 쓰기 2건");
+    expect(third.confirmation.summary).toBe("2가지를 함께 저장합니다.\n1. 「a2」을 저장합니다.\n2. 「b1」을 저장합니다.");
+
+    writeDeps.current = { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) };
+    const old = await redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: first.confirmation.id, action: "proceed" });
+    expect(old.ok).toBe(false);
+    const done = await redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: third.confirmation.id, action: "proceed" });
+    expect(done.ok).toBe(true);
+    expect(commit.mock.calls.map((call) => call[1])).toEqual([{ title: "a2" }, { title: "b1" }]);
+  });
+
+  it("저장한 내용을 보여 달라고 한 요청이면 도구가 다시 읽은 저장본을 결과에 붙인다(#787)", async () => {
+    const commit = jest.fn(async () => ({ summary: "글을 만들었습니다.", readBack: "저장된 글\n제목: 안내" }));
+    const tool = defineTool({ ...writeSpec(commit), name: "test_write_readback" });
+    writeDeps.current = { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) };
+    const run = async (userMessage) => {
+      const out = await tool.handler({ ...ctx, userMessage, writeTurn: { issued: false } }, { title: "안내" });
+      return redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: out.confirmation.id, action: "proceed" });
+    };
+    expect((await run("글 올리고 만든 글을 다시 찾아 제목과 본문을 보여줘")).text).toBe("글을 만들었습니다.\n\n저장된 글\n제목: 안내");
+    expect((await run("글 올려 줘. 저장하기 전에는 확인을 받아줘")).text).toBe("글을 만들었습니다.");
+  });
+
   it("사용자가 말한 점수가 카드에 없으면 카드를 만들지 않고 한 번 되돌린다(2026-12-12 햇살중: 4점이 1점으로)", async () => {
     const tool = defineTool({ ...writeSpec(jest.fn()), name: "test_write_stated" });
     const turn = { ...ctx, userMessage: "나머지는 문항당 4점으로", writeTurn: { issued: false } };

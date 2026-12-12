@@ -152,6 +152,18 @@ const bodyChange = (before, after) => {
   return `본문 ${counts}(첫 곳 ${where}, ${chars(before)}자 → ${chars(after)}자)`;
 };
 
+const squashTitle = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
+const postTarget = (input = {}) =>
+  input.action === "create" ? `create:${input.board}:${squashTitle(input.title)}` : `${input.action}:${input.post || ""}`;
+
+const READ_BACK_MAX = 1500;
+/** 저장한 글(제목·본문). 결과에 실을 때 쓴다. */
+const savedPostText = (title, content) => {
+  const body = String(content || "").trim();
+  const shown = body.length > READ_BACK_MAX ? `${body.slice(0, READ_BACK_MAX)}…(뒤는 글에서)` : body || "(본문 없음)";
+  return `저장된 글\n제목: ${String(title || "").trim()}\n본문:\n${shown}`;
+};
+
 const nextContent = (post, data) => {
   const base = data.content !== undefined ? data.content : String(post.content || "");
   return data.append ? `${base.replace(/\s+$/, "")}\n\n${data.append}` : base;
@@ -326,6 +338,8 @@ const writePost = defineTool({
     return {
       summary: result.summary,
       input: result.input,
+      // 같은 대상이면 같은 카드에서 앞 항목을 바꾼다(#788: 같은 제목 새 글 초안이 카드에 두 번 담겨 두 번 저장됨).
+      target: postTarget(result.input),
       ...(result.pin ? { pin: result.pin } : {}),
       ...(result.followUp ? { followUp: result.followUp } : {}),
     };
@@ -346,6 +360,7 @@ const writePost = defineTool({
       const id = idText(body.post);
       return {
         summary: `「${boardLabel(board)}」 보드에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올렸습니다. 읽어 보고 공개하면 구성원에게 보입니다.`,
+        readBack: savedPostText(body.post?.title ?? data.title, body.post?.content ?? data.content),
         links: id ? [{ kind: "page", title: `「${String(data.title).slice(0, 30)}」 열기`, path: postPath(idText(board), id) }] : [],
         refresh: "boards",
       };
@@ -392,8 +407,11 @@ const writePost = defineTool({
       forbidden: "이 글을 고칠 권한이 없습니다.",
     });
     const title = data.title || post.title;
+    // 고친 뒤 저장된 글을 다시 읽는다. 요청이 수정된 본문을 보여 달라고 했으면 결과에 싣는다(#787).
+    const saved = (await loadMyPosts(ctx, board)).find((one) => idText(one) === idText(post));
     return {
       summary: `「${title}」 글을 고쳤습니다.`,
+      readBack: savedPostText(saved?.title ?? title, saved?.content ?? content ?? post.content),
       links: [{ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: postPath(idText(board), idText(post)) }],
       refresh: "boards",
     };
