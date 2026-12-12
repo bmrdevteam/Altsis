@@ -17,6 +17,7 @@ import { questionSchema } from "../lib/activitySpec.js";
 import { activityEditSummary, planActivityEdit, questionLines } from "../lib/activityEdit.js";
 import { findActivities, formStamp as stamp, pickEditableActivity } from "../lib/editableActivity.js";
 import { editPath } from "./createActivity.tool.js";
+import { adminFormElsewhere } from "../lib/adminForms.js";
 
 const questionRef = z
   .union([z.number().int().min(1).max(200), z.string().trim().min(1).max(200)])
@@ -92,7 +93,12 @@ const editActivity = defineTool({
       };
     }
     const picked = await pickActivity(ctx, data);
-    if (picked.error) return { error: "NO_ACTIVITY", summary: picked.error };
+    if (picked.error) {
+      // 활동에 없는 이름이 저장한 관리자 양식이면 그 양식 화면으로 보낸다(#755).
+      const elsewhere = picked.missing ? await adminFormElsewhere(ctx, data.activity) : null;
+      if (elsewhere) return elsewhere;
+      return { error: "NO_ACTIVITY", summary: picked.error };
+    }
     const { form, board } = picked.row;
     const where = `「${board?.name || "보드"}」 보드의 「${form.title}」(${form.isDraft ? "비공개" : "공개"})`;
     if (!hasEdit(data)) {

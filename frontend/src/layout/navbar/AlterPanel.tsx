@@ -25,6 +25,7 @@ import {
   confirmationCardState,
   confirmationDetails,
   confirmationIsDanger,
+  confirmationStallMs,
 } from "./alterUi/confirmationCard";
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import AskCard from "./alterUi/AskCard";
@@ -2853,19 +2854,26 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const redeemConfirmation = async (
     id: string,
-    action: "proceed" | "cancel" | "apply"
+    action: "proceed" | "cancel" | "apply",
+    signal?: AbortSignal
   ) => {
     const res = await fetch(`${alterApiBase()}/alter/confirmations/${id}`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, seasonId: currentSeason?._id }),
+      signal,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const err = new Error(data.message || "확인에 실패했습니다.") as Error & { gateway?: boolean };
+      const err = new Error(data.message || "확인에 실패했습니다.") as Error & {
+        gateway?: boolean;
+        spent?: boolean;
+      };
       // 그림처럼 오래 걸리는 작업은 앞단 게이트웨이가 먼저 끊는다(서버는 끝까지 만든다).
       err.gateway = !data.message && res.status >= 500;
+      // 앞서 누른 요청이 서버에 닿아 이미 쓰인 카드. 그 결과가 대화에 남는다.
+      err.spent = data.code === "CONSUMED";
       throw err;
     }
     return data as {
@@ -2885,8 +2893,8 @@ const AlterPanel = ({ onClose }: Props) => {
    * 연결이 먼저 끊겼을 때 서버가 그 카드를 끝냈는지 대화 기록에서 기다려 본다(최대 2분).
    * 끝났으면 true. 그동안 카드는 "작업 중"으로 남는다.
    */
-  const waitForConfirmationResult = async (convId: string, cardId: string) => {
-    for (let i = 0; i < 24; i += 1) {
+  const waitForConfirmationResult = async (convId: string, cardId: string, tries = 24) => {
+    for (let i = 0; i < tries; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 5000));
       try {
         const res = await fetch(`${alterApiBase()}/alter/conversations/${convId}/messages`, {
@@ -2920,8 +2928,13 @@ const AlterPanel = ({ onClose }: Props) => {
       delete next[card.id];
       return next;
     });
+    // 응답이 끝내 오지 않으면(서버가 다시 켜지는 동안 보낸 요청 등) 카드가 "진행 중"으로 멈춰 다시 누를 수도 없었다(#753).
+    // 한도를 넘기면 요청을 끊고, 서버가 그 카드를 끝냈는지 대화 기록으로 확인한 뒤 결과를 보이거나 다시 누를 수 있게 푼다.
+    const controller = new AbortController();
+    const stallMs = confirmationStallMs(card, action);
+    const stallTimer = window.setTimeout(() => controller.abort(), stallMs);
     try {
-      const data = await redeemConfirmation(card.id, action);
+      const data = await redeemConfirmation(card.id, action, controller.signal);
       redeemed = true;
       // 설정을 바꾼 카드면 열린 화면(일정 등)이 새 값을 다시 읽게 알린다.
       if (data.refresh) notifyAlterRefresh(data.refresh);
@@ -2951,8 +2964,10 @@ const AlterPanel = ({ onClose }: Props) => {
         })
       );
     } catch (err: any) {
-      if (err?.gateway && action === "proceed" && conversationId) {
-        const done = await waitForConfirmationResult(conversationId, card.id);
+      const stalled = controller.signal.aborted;
+      if ((err?.gateway || stalled || err?.spent) && action !== "cancel" && conversationId) {
+        // 끊긴 요청은 몇 번만, 게이트웨이가 끊은 긴 작업은 서버가 끝낼 때까지 기다려 본다.
+        const done = await waitForConfirmationResult(conversationId, card.id, err?.gateway ? 24 : 3);
         if (done) {
           await openConversation(conversationId, undefined, { quiet: true });
           return true;
@@ -2960,9 +2975,12 @@ const AlterPanel = ({ onClose }: Props) => {
       }
       setConfirmErrors((prev) => ({
         ...prev,
-        [card.id]: describeSendFailure(err, {}) || "확인에 실패했습니다. 다시 눌러 주세요.",
+        [card.id]: stalled
+          ? "응답이 오지 않아 멈췄어요. 대화 기록을 확인해 보니 아직 처리되지 않았습니다. 다시 눌러 주세요."
+          : describeSendFailure(err, {}) || "확인에 실패했습니다. 다시 눌러 주세요.",
       }));
     } finally {
+      window.clearTimeout(stallTimer);
       setBusyConfirmIds((prev) => {
         const next = new Set(prev);
         next.delete(card.id);
