@@ -1,0 +1,40 @@
+import useSkill, { BOARD_POST_IS_WRITE_POST } from "../../tools/defs/useSkill.tool.js";
+import { bundlesScheduleWork, matchDispatchIntent, postsToBoard } from "../intent.js";
+
+describe("게시판에 써 달라는 말(#844)", () => {
+  it("규칙으로 문서 초안에 넘기지 않는다", () => {
+    expect(postsToBoard("[Muse 시험] 흐름 공지를 게시판에 써줘")).toBe(true);
+    expect(matchDispatchIntent("[Muse 시험] 흐름 공지를 게시판에 써줘")).toBe(null);
+    expect(matchDispatchIntent("공지 초안 작성해 줘")).toBe("document-draft");
+  });
+
+  it("모델이 문서 초안을 골라도 보드 글쓰기로 돌려보낸다", async () => {
+    const dispatch = jest.fn();
+    const ctx = { message: "[Muse 시험] 흐름 공지를 게시판에 써줘", skillGate: { dispatch }, academyId: "a" };
+    const out = await useSkill.handler(ctx, { skillId: "document-draft", request: "흐름 공지" });
+    expect(out).toMatchObject({ summary: BOARD_POST_IS_WRITE_POST, redo: true, redoWith: "write_post" });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("보드 글 편집 화면에서 그 글을 채우는 것은 그대로 둔다", async () => {
+    const ctx = { message: "이 게시글 공지로 써 줘", skillGate: {}, academyId: "a", pageContext: { pageType: "document" } };
+    const out = await useSkill.handler(ctx, { skillId: "document-draft", request: "공지" }).catch(() => ({}));
+    expect(out.summary).not.toBe(BOARD_POST_IS_WRITE_POST);
+  });
+});
+
+describe("일정 만들기와 글쓰기를 한 번에(#849)", () => {
+  it("시각이 없어도 일정을 만드는 말과 글이 함께 있으면 모델이 나눠 한다", () => {
+    expect(bundlesScheduleWork("내일 점검 일정을 만들고 안내문 초안도 써줘")).toBe(true);
+    expect(matchDispatchIntent("[Muse 시험] 내일 점검 일정을 만들고 게시판에 공지 글을 써줘")).toBe(null);
+    expect(matchDispatchIntent("내일까지 공지 초안 써 줘")).toBe("document-draft");
+  });
+});
+
+describe("앞에서 만든 초안을 다시 알려 달라는 말(#850)", () => {
+  it("새 문서 초안을 만들지 않는다", () => {
+    expect(matchDispatchIntent("아까 만든 문서 초안 두 개의 제목과 본문을 각각 다시 알려줘")).toBe(null);
+    expect(matchDispatchIntent("문서 초안 보여줘")).toBe(null);
+    expect(matchDispatchIntent("문서 초안 만들어 줘")).toBe("document-draft");
+  });
+});
