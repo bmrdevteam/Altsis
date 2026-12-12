@@ -204,7 +204,7 @@ describe("학기 권한", () => {
 
   it("관리자는 교사 평가 권한을 열고, 교사 등록에도 반영되며 학생은 그대로다", async () => {
     const { plan } = await change(manager, { setting: "season.evaluation.teacher", value: "열기" });
-    expect(plan.summary).toBe("2026학년도 4쿼터의 평가 권한(교사): 닫힘 → 열림.");
+    expect(plan.summary).toBe("2026학년도 4쿼터의 평가 권한(교사): 닫힘 → 열림. 이번 학기 모든 교사에게 적용됩니다.");
     const saved = await Season(EVAL_ACADEMY).findById(season._id).lean();
     expect(saved.permissionEvaluationV2.teacher).toBe(true);
     expect(saved.permissionEvaluationV2.student).toBe(false);

@@ -23,6 +23,7 @@ jest.mock("../../src/services/alterConversations.js", () => ({
 jest.mock("../../src/services/alterCarriedAttachments.js", () => ({
   carriedTextAttachments: async (...args) => (await mockCarried(...args)) || [],
   carriedImageAttachments: async () => [],
+  carriedFormDraft: async () => null,
 }));
 jest.mock("../../src/alter/policy/chipScope.js", () => ({ lockedChipRefusal: async () => null }));
 jest.mock("../../src/alter/skills/dispatch.js", () => ({ attachApplyConfirmation: jest.fn() }));

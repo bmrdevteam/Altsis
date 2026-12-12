@@ -98,7 +98,7 @@ describe("쓰기 도구의 실제 저장", () => {
     };
     const card = await add.propose(ctx, args);
     expect(card.summary).toContain("매주 월·수");
-    expect(card.summary).toContain("30분 전 알림");
+    expect(card.summary).toContain("알림: 리마인더 30분 전");
     const done = await add.commit(ctx, card.input || args);
     expect(done.summary).toContain("추가했습니다");
     const saved = await CalendarEvent(EVAL_ACADEMY).findOne({ title: "교과 협의" }).lean();
