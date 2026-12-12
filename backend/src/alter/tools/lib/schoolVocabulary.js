@@ -6,6 +6,7 @@
  * 지나가는 언급으로만 쳤다(2026-12-12 측정: "2학년 과학 수행평가 점수 한꺼번에" → 평가 일괄 입력 안내를 못 씀).
  * 학기 설정에 학교 이름이 다 있다: 평가 양식 항목 이름은 평가 기능이고, 교과·과목 이름은 기능이 아니라 자료다.
  */
+import { quoteWith } from "../../core/particle.js";
 import { searchWords } from "../../core/searchTerms.js";
 
 const words = (text) => searchWords(text).map((word) => word.full);
@@ -105,4 +106,13 @@ export const evaluationTermNote = (message, season) => {
     "학생이 낸 답을 채점하는 보드 평가 활동(grade_responses)과 다릅니다. 사용자가 보드 활동 이름을 말하지 않았으면 수업 평가 현황부터 보고, 답에 입력된 수와 빈 학생 수를 씁니다.",
     "수업 평가에는 학생이 낸 답이 없습니다. 학생 답을 보여 달라고 했으면 grade_responses(grades 없이)로 보드 평가 활동을 확인하고, 자료가 어디 있다고 말할 때는 도구 결과에 나온 곳만 씁니다.",
   ].join(" ");
+};
+
+/** 학교 평가 항목 이름으로 물은 턴은 답하기 전에 수업 평가 현황을 읽어야 한다(실행 고리의 mustRead). */
+export const evaluationTermReads = (message, season) => {
+  const names = evaluationNamesIn(message, season).slice(0, 3);
+  if (!names.length) return [];
+  const head = names.slice(0, -1).map((name) => `「${name}」·`).join("");
+  const last = quoteWith(names[names.length - 1], "이/가");
+  return [{ tool: "get_course_evaluations", why: `말에 수업 평가 항목 ${head}${last} 있어 입력 현황을 봐야 합니다` }];
 };

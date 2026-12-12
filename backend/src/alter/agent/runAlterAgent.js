@@ -12,7 +12,7 @@ import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../too
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
 import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
-import { evaluationTermNote } from "../tools/lib/schoolVocabulary.js";
+import { evaluationTermNote, evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
@@ -279,9 +279,14 @@ export const runAlterAgent = async ({
   const turnFacts = { studentData: false };
   const priorDoc = priorDocFromHistory(input.history);
   const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date());
+  const evaluationReads =
+    !skillGate?.actor?.student && runnable.some((tool) => tool.name === "get_course_evaluations")
+      ? evaluationTermReads(input.message, ctx.season)
+      : [];
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
+    mustRead: evaluationReads,
     serverCtx: {
       ...ctx,
       mode: resolvedMode,

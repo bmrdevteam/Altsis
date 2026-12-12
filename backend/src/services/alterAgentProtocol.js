@@ -357,6 +357,11 @@ export const answerOffersNext = (text) => OFFERS_NEXT.test(String(text || ""));
 export const offerNote = (offer) =>
   `답을 끝내기 전에: 사용자가 원하는 일을 지금은 못 했지만 도구가 다음 길을 줬습니다. ${offer.text} 이 일은 Alter가 확인 카드로 바로 해 드릴 수 있습니다. 앞의 답은 그대로 사용자에게 갑니다. 그 뒤에 이어 붙일, 이 일을 해 드릴지 묻는 한 문장만 쓰세요(예: "이 활동을 평가 활동으로 바꿔 드릴까요?"). 앞의 답을 다시 쓰지 말고 도구도 부르지 마세요.`;
 
+export const mustReadNote = (missing) =>
+  `아직 답하지 마세요. 이번 말에 답하려면 먼저 확인할 것이 남았습니다: ${missing
+    .map((need) => `${need.tool}${need.why ? `(${need.why})` : ""}`)
+    .join(", ")}. 그 도구를 부른 뒤, 앞서 확인한 사실과 함께 답을 쓰세요.`;
+
 const numbersOf = (text) => new Set(String(text || "").match(/\d+/g) || []);
 const OFFER_LINE_CHARS = 220;
 
@@ -416,6 +421,7 @@ export const runAgentLoop = async ({
   maxToolSteps = MAX_AGENT_TOOL_STEPS,
   maxFormatRetries = MAX_FORMAT_RETRIES,
   disabledHints = [],
+  mustRead = [],
 }) => {
   const emit = typeof onEvent === "function" ? onEvent : () => {};
   const byName = new Map((tools || []).map((tool) => [tool.name, tool]));
@@ -451,6 +457,13 @@ export const runAgentLoop = async ({
   // 고쳐서 다시 부르라고 돌려보낸 도구. 그 도구가 성공하면 지운다.
   let pendingRedo = null;
   let redoNudged = false;
+  // 이번 말이 먼저 읽기를 요구하는 도구(턴 앞 사실이 정함). 부르지 않고 답하면 한 번 되돌린다.
+  // 2026-12-12 햇살중 실측: "2학년 과학 수행평가 채점"에 턴 앞 사실이 수업 평가 현황부터 보라고 했지만
+  // 저가 모델이 보드 활동만 찾고 답했다(수업 평가 13/16·빈 학생 3명을 빠뜨림).
+  const toolsCalled = new Set();
+  let mustReadNudged = false;
+  const unread = () =>
+    (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
   let pendingOffer = null;
   let offerNudged = false;
   let offerBase = null;
@@ -513,6 +526,7 @@ export const runAgentLoop = async ({
     done({ text: [askCard.facts, askCard.question].filter(Boolean).join("\n\n"), toolSteps, capped: false, steps });
 
   const runTool = async (action) => {
+    toolsCalled.add(action.name);
     const tool = byName.get(action.name);
     const label = tool?.label || action.name;
     const safeArgs = sanitizeToolArguments(action.arguments || {});
@@ -682,6 +696,14 @@ export const runAgentLoop = async ({
             continue;
           }
           if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });
+          const missing = !mustReadNudged && !draft && !confirmation ? unread() : [];
+          if (missing.length) {
+            mustReadNudged = true;
+            emit("step", { message: "빠진 확인 하는 중…" });
+            messages.push({ role: "assistant", content: turn.text });
+            messages.push({ role: "user", content: wrapToolResult("_read", { note: mustReadNote(missing) }) });
+            continue;
+          }
           if (pendingOffer && !offerNudged && !draft && !confirmation && !answerOffersNext(action.text)) {
             offerNudged = true;
             offerBase = action.text;
