@@ -40,6 +40,7 @@ describe("쓰기 도구 계약", () => {
     const writes = listTools().filter((tool) => tool.meta.kind === "write");
     expect(writes.map((tool) => tool.name).sort()).toEqual([
       "change_setting",
+      "comment_post",
       "create_activity",
       "create_calendar_event",
       "create_google_calendar_event",

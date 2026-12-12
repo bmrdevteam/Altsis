@@ -26,6 +26,7 @@ export const TOOL_LABELS: Record<string, string> = {
   decide_approvals: "결재 처리",
   write_post: "보드 글쓰기",
   read_board_posts: "보드 글 읽기",
+  comment_post: "댓글 달기",
   read_form_responses: "응답 정리",
   create_calendar_event: "개인 일정 추가",
   create_google_calendar_event: "구글 캘린더 일정 추가",
