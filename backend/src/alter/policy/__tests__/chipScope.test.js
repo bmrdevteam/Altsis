@@ -86,4 +86,24 @@ describe("locked chip", () => {
     });
     expect(other?.blocked).toBe("document-draft");
   });
+
+  test("a filing ask under the activity chip points to the response screen, not the activity draft (#829)", async () => {
+    jest.spyOn(logger, "info").mockImplementation(() => {});
+    const refused = await lockedChipRefusal({
+      skillId: "activity-draft",
+      message: "이 활동에 조퇴 기안 써 줘",
+      academyId: "demo",
+      userId: "t1",
+      role: "teacher",
+    });
+    expect(refused.reasonCode).toBe("CHIP_SCOPE");
+    expect(refused.blocked).toBe("form-response-draft");
+    expect(refused.text).toContain("응답 화면");
+  });
+
+  test("the activity chip still drafts activities", async () => {
+    expect(
+      await lockedChipRefusal({ skillId: "activity-draft", message: "결재 연습 활동 만들어 줘", academyId: "demo" })
+    ).toBeNull();
+  });
 });

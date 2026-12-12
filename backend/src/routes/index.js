@@ -52,6 +52,7 @@ import { saveEvaluationDraft } from "../alter/tools/lib/evaluationDraftSave.js";
 import { resolveArchiveDraftContext } from "../alter/tools/lib/archiveDraftTarget.js";
 import { saveArchiveDraft } from "../alter/tools/lib/archiveDraftSave.js";
 import { resolveSyllabusDraftContext } from "../alter/tools/lib/syllabusDraftTarget.js";
+import { resolveFormResponseDraftContext } from "../alter/tools/lib/formResponseDraftTarget.js";
 import { saveSyllabusDraft } from "../alter/tools/lib/syllabusDraftSave.js";
 import { registerAuditPort } from "../alter/skills/auditPort.js";
 import { confirmationMongoPort } from "../services/alterConfirmations.js";
@@ -84,6 +85,8 @@ for (const skillId of [
 registerDispatchContext("evaluation-draft", (args) => resolveEvaluationDraftContext(args));
 registerDispatchContext("archive-draft", (args) => resolveArchiveDraftContext(args));
 registerDispatchContext("syllabus-draft", (args) => resolveSyllabusDraftContext(args));
+// 응답 초안은 응답 화면의 칸으로만 쓴다. 다른 화면이면 응답 화면 바로가기로 잇게 한다(#829 #830).
+registerDispatchContext("form-response-draft", (args) => resolveFormResponseDraftContext(args));
 // 세특·평가 초안 뒤에 "반영"(저장 없음) 카드 대신 평가 표에 저장하는 확인 카드를 낸다(save_course_evaluations).
 registerDispatchSaver("evaluation-draft", (args) => saveEvaluationDraft(args));
 registerDispatchSaver("archive-draft", (args) => saveArchiveDraft(args));

@@ -1,0 +1,57 @@
+/**
+ * 응답 초안(form-response-draft)이 일할 자리를 서버가 정한다(dispatch 문맥 단계).
+ *
+ * 응답 초안은 이미 있는 양식(결재 기안·신청서 등)의 응답 화면이 보낸 칸(fields)과 지금 응답으로 쓴다.
+ * 예전에는 칸이 없는 화면(양식 목록, 활동 편집 화면, 에이전트 대화)에서도 규칙이 이 스킬로 바로 넘겨
+ * 실행기가 "작성할 응답 필드가 없습니다."로 끝났고, 사용자는 내부 오류 문구만 봤다(#830).
+ * 활동 편집 화면에서는 기안 요청이 활동(양식) 초안으로 가서 양식의 칸을 바꾸는 초안이 나왔다(#829).
+ *
+ * 그래서 칸이 있는 응답 화면이면 그대로 쓰고, 아니면 실행하지 않고 "응답은 그 양식의 응답 화면에서 쓴다,
+ * find_my_form으로 바로가기를 준다"는 사실을 모델 고리에 넘긴다(바로가기에 원래 요청이 실려 이어진다).
+ * 응답 화면에 바로가기로 와서 이어 쓴 요청은 앞 말의 사진(영수증 등)을 같이 읽는다.
+ */
+
+import { carriedImagesApply } from "../../core/turnImages.js";
+
+const hasFields = (page) => Array.isArray(page?.fields) && page.fields.length > 0;
+
+const imagesOf = (list) => (Array.isArray(list) ? list : []).filter((one) => one?.kind === "image" && one?.key);
+
+/** 이번 말에 사진이 없으면 앞 말의 사진(서버가 대화에서 다시 찾은 것)을 응답 초안의 자료로 넣는다. */
+const withCarriedImages = (page, message) => {
+  if (imagesOf(page.attachments).length) return page;
+  const carried = imagesOf(page.carriedImages);
+  if (!carried.length || !carriedImagesApply(message)) return page;
+  const attachments = [
+    ...(Array.isArray(page.attachments) ? page.attachments : []),
+    ...carried.map(({ carried: _carried, ...one }) => one),
+  ];
+  return { ...page, attachments };
+};
+
+export const RESPONSE_SCREEN_UNREAD =
+  "이 응답 화면의 양식 칸을 읽지 못해 응답 초안을 만들지 않았습니다. 화면을 새로 고친 뒤 다시 요청해 달라고 안내하세요.";
+
+export const ACTIVITY_EDITOR_FILING =
+  "지금 화면은 활동(양식) 편집 화면입니다. 기안·신청서 같은 응답은 양식의 칸을 바꾸는 일이 아니라 그 활동의 응답 화면에서 씁니다. " +
+  "새 활동이나 양식 초안을 만들지 말고, find_my_form에 지금 활동 이름을 넣어 응답 화면 바로가기를 주세요(바로가기를 누르면 요청이 입력란에 이어지고, 첨부한 사진도 함께 읽습니다).";
+
+export const OFF_SCREEN_FILING =
+  "응답 초안은 그 양식의 응답 화면에서 씁니다. 지금 화면에는 응답할 양식이 열려 있지 않습니다. " +
+  "find_my_form으로 요청에 나온 양식 이름을 찾아 응답 화면 바로가기를 주세요(바로가기를 누르면 요청이 입력란에 이어집니다). 내부 오류처럼 말하지 마세요.";
+
+/**
+ * registerDispatchContext("form-response-draft", ...)로 쓴다.
+ * @returns {null | { ctx: object } | { stop: string }}
+ */
+export const resolveFormResponseDraftContext = ({ ctx = {}, request = "" } = {}) => {
+  const page = ctx.pageContext && typeof ctx.pageContext === "object" ? ctx.pageContext : {};
+  if (page.pageType === "form-response") {
+    if (!hasFields(page)) return { stop: RESPONSE_SCREEN_UNREAD };
+    const message = String(ctx.userMessage ?? ctx.message ?? request ?? "");
+    const next = withCarriedImages(page, message);
+    return next === page ? null : { ctx: { ...ctx, pageContext: next } };
+  }
+  if (page.pageType === "activity" && (page.formId || page.activityEditor)) return { stop: ACTIVITY_EDITOR_FILING };
+  return { stop: OFF_SCREEN_FILING };
+};

@@ -453,6 +453,52 @@ describe("runAgentLoop", () => {
     expect(result.text).toBe("지도안을 작성했습니다. 카드를 누르면 「2학년 과학」 보드에 비공개 초안으로 올라갑니다.");
   });
 
+  test("확인 카드를 낸 턴의 되묻기는 카드로 보이지 않는다(#787 재검증: 승인 뒤에도 남는 선택지)", async () => {
+    const seen = [];
+    let calls = 0;
+    const card = { id: "c2", summary: "「[Muse 시험] 게시판」에 「여러단계-재확인」을 비공개 초안으로 올립니다." };
+    const result = await runAgentLoop({
+      tools: [
+        { name: "write_post", label: "보드 글쓰기", description: "글", execute: async () => ({ summary: "아직 저장하지 않았습니다.", confirmation: card }) },
+        { name: "ask_user", label: "질문하기", description: "묻기", execute: async () => ({ summary: "선택지", ask: { question: "찾은 글 중 어떤 글을 확인할까요?" } }) },
+      ],
+      serverCtx,
+      userMessage: "글을 만들고 다시 찾아 보여줘",
+      generate: async ({ messages }) => {
+        calls += 1;
+        seen.push(messages[messages.length - 1]?.content || "");
+        if (calls === 1) return { text: "", toolCalls: [{ name: "write_post", arguments: {} }] };
+        if (calls === 2) return { text: "", toolCalls: [{ name: "ask_user", arguments: {} }] };
+        return { text: "카드를 누르면 글을 올리고 저장된 제목과 본문을 보여 드립니다." };
+      },
+    });
+    expect(seen[2]).toContain("이미 확인 카드가 있어 되묻지 않았습니다");
+    expect(result.ask).toBeUndefined();
+    expect(result.confirmation).toEqual(card);
+    expect(result.text).toBe("카드를 누르면 글을 올리고 저장된 제목과 본문을 보여 드립니다.");
+  });
+
+  test("같은 묶음에서 되묻기 뒤에 확인 카드가 나오면 카드만 남는다(#787)", async () => {
+    let calls = 0;
+    const card = { id: "c3", summary: "새 글을 올립니다." };
+    const result = await runAgentLoop({
+      tools: [
+        { name: "ask_user", label: "질문하기", description: "묻기", execute: async () => ({ summary: "선택지", ask: { question: "어느 글?" } }) },
+        { name: "write_post", label: "보드 글쓰기", description: "글", execute: async () => ({ summary: "아직 저장하지 않았습니다.", confirmation: card }) },
+      ],
+      serverCtx,
+      userMessage: "글 올려 줘",
+      generate: async () => {
+        calls += 1;
+        if (calls === 1) return { text: "", toolCalls: [{ name: "ask_user", arguments: {} }, { name: "write_post", arguments: {} }] };
+        return { text: "카드를 누르면 올립니다." };
+      },
+    });
+    expect(result.ask).toBeUndefined();
+    expect(result.confirmation).toEqual(card);
+    expect(result.text).toBe("카드를 누르면 올립니다.");
+  });
+
   test("먼저 볼 도구를 이미 불렀거나 한 번 되돌린 뒤의 되묻기 카드는 그대로 보인다", async () => {
     let calls = 0;
     const result = await runAgentLoop({
