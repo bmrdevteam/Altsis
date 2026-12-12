@@ -30,7 +30,18 @@ export const isCourseEvaluationDraft = (message) => {
   return COURSE_EVAL_RE.test(text) && /(초안|작성|써\s*(줘|주))/.test(text) && !/채점/.test(text);
 };
 
+// 학생이 낸 활동 결과를 근거로 수업 평가 글을 쓰라는 말. "활동 결과로 세특 초안 써 줘"가 "활동"+"초안"이라
+// 새 활동 양식 초안(activity-draft)으로 갔다. 평가 초안 실행기가 그 수업 보드 활동 결과를 근거로 읽는다
+// (services/courseActivityEvidence.js).
+const ACTIVITY_EVIDENCE_RE = /(활동|퀴즈|과제|응답|제출)\s*(의\s*)?(결과|기록|점수|성적|내용)|(활동|퀴즈|과제)(을|를)?\s*(바탕|근거|토대|참고)/;
+const SEUTEUK_RE = /(세특|세부\s*능력|특기\s*사항|행특|멘토\s*(평가|의견)|평가\s*(글|의견|문구))/;
+export const isEvaluationFromActivity = (message) => {
+  const text = String(message || "");
+  return ACTIVITY_EVIDENCE_RE.test(text) && SEUTEUK_RE.test(text) && /(초안|작성|써|쓰)/.test(text) && !/채점/.test(text);
+};
+
 const draftIntent = (text) => {
+  if (isEvaluationFromActivity(text)) return "evaluation-draft";
   if (/활동/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
     return "activity-draft";
   }
