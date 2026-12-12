@@ -8,6 +8,7 @@ import { dispatchTurn } from "../../skills/dispatch.js";
 import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, wantsNewImage } from "../../skills/intent.js";
 import { defineTool } from "../defineTool.js";
 import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
+import { priorFormEditContext } from "../lib/priorFormDraft.js";
 
 export const NOT_ASKED_IMAGE =
   "사용자가 이번 말에서 그림을 만들어 달라고 하지 않았습니다. 이미지를 만들지 않았습니다. 첨부한 이미지는 그대로 보고 설명하거나, 무엇을 도와줄지 ask_user로 물어보세요.";
@@ -95,8 +96,14 @@ const useSkill = defineTool({
         readOnly: true,
       };
     }
+    // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안을 바탕으로 고친다(#804). 새 양식 만들기가 아니다.
+    const priorFormEdit =
+      input.skillId === "form-draft"
+        ? priorFormEditContext(ctx.pageContext, `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`)
+        : null;
     // 신청서·설문처럼 답을 받는 양식은 보드 활동이다. 양식 편집 화면에서 다듬는 경우만 form-draft로 둔다(#756).
     if (
+      !priorFormEdit &&
       input.skillId === "form-draft" &&
       ctx.pageContext?.pageType !== "form-editor" &&
       isResponseFormRequest(`${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`)
@@ -111,7 +118,7 @@ const useSkill = defineTool({
     if (input.skillId === "activity-draft" && ctx.pageContext?.pageType !== "activity") {
       return { summary: ACTIVITY_ELSEWHERE, readOnly: true };
     }
-    let runCtx = ctx;
+    let runCtx = priorFormEdit ? { ...ctx, pageContext: priorFormEdit } : ctx;
     let request = input.request || ctx.message;
     // 활동 편집 화면: 화면이 보낸 지금 양식(activityEditor)을 다듬기 초안의 바탕으로 넘긴다(#765).
     // 예전에는 채팅에서 부른 초안이 지금 문항을 못 받아 새 설문을 지어내거나 문항을 "기존 문항" 자리표시로 바꿨다.

@@ -3,6 +3,7 @@ import {
   normalizeClientGuideLinks,
   type TAlterGuideLink,
 } from "./normalizeGuideLinks";
+import { rememberCarriedAsk } from "./carriedAsk";
 import style from "../Alter.module.scss";
 
 type Props = {
@@ -34,7 +35,11 @@ const GuideLinkChips = ({ links }: Props) => {
             className={`${style.guideLinkChip} ${
               link.kind === "guide" ? style.guideLinkChipGuide : ""
             }`}
-            onClick={() => navigate(link.path)}
+            onClick={() => {
+              // 그 화면에서 이어 갈 요청이면 적어 두어, 도착한 화면의 Alter 입력란에 채운다(#808).
+              if (link.ask) rememberCarriedAsk(link.path, link.ask);
+              navigate(link.path);
+            }}
           >
             {link.title}
           </button>
