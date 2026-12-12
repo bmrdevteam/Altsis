@@ -20,6 +20,7 @@ export const AREAS = {
   response: "응답·제출",
   review: "검토·결재·평가",
   app: "앱 기록",
+  adminForm: "관리자 양식",
 };
 
 /** @type {Array<{ id: string, area: keyof AREAS, job: string, route: string, via?: { tool?: string, setting?: string }, reach?: string }>} */
@@ -41,7 +42,9 @@ export const BOARD_FORM_JOBS = [
   { id: "post.search", area: "post", job: "보드 글 찾기·읽기", route: "GET /posts/search", via: { tool: "read_board_posts" } },
   // 읽음 기록은 없다. /readers는 읽기 대상(볼 수 있는 사람)을 준다. 조회수(viewCount)만 남는다.
   { id: "post.readers", area: "post", job: "글을 볼 수 있는 사람·조회수 보기", route: "GET /posts/:id/readers", via: { tool: "read_board_posts" } },
-  { id: "post.comment", area: "post", job: "댓글 달기·고치기", route: "POST|PUT /comments", via: { tool: "comment_post" } },
+  { id: "post.comment", area: "post", job: "댓글 달기·고치기·지우기", route: "POST|PUT|DELETE /comments", via: { tool: "comment_post" } },
+  { id: "post.delete", area: "post", job: "글 하나 지우기(공개 글은 비공개 뒤)", route: "DELETE /posts/:id", via: { tool: "manage_post" } },
+  { id: "post.pin", area: "post", job: "글 고정·해제(학교 관리자)", route: "PUT /posts/:id/pin", via: { tool: "manage_post" } },
   { id: "post.surveyStats", area: "post", job: "설문 결과 보기·내보내기", route: "GET /survey-responses/stats" },
   // 양식·활동 만들기
   { id: "form.create", area: "form", job: "활동(양식) 새로 만들기: 문항·종류·필수·선택지", route: "POST /alt-forms", via: { tool: "create_activity" } },
@@ -74,6 +77,11 @@ export const BOARD_FORM_JOBS = [
   { id: "review.assess", area: "review", job: "응답에 점수·평가 쓰기", route: "PUT /alt-sheet-rows/:id/assessment", via: { tool: "grade_responses" } },
   // 앱 기록
   { id: "app.records", area: "app", job: "앱 기록 보기·더하기·고치기", route: "GET|POST|PATCH /alt-apps/:formId/records" },
+  // 관리자 양식(시간표·강의계획서·출력·문서). 삭제·권한은 화면에서(skills/work form-admin cannot).
+  { id: "adminForm.rename", area: "adminForm", job: "관리자 양식 이름 바꾸기", route: "PUT /forms/:id (title)", via: { tool: "manage_form" } },
+  { id: "adminForm.copy", area: "adminForm", job: "관리자 양식 하나 복사", route: "POST /forms/:id/copy", via: { tool: "manage_form" } },
+  { id: "adminForm.archive", area: "adminForm", job: "관리자 양식 보관·복원", route: "PUT /forms/:id/archive|restore", via: { tool: "manage_form" } },
+  { id: "adminForm.permission", area: "adminForm", job: "관리자 양식 권한", route: "PUT /forms/:id (permissionView)" },
   { id: "app.publicLink", area: "app", job: "공개 링크 만들기·없애기", route: "POST|DELETE /alt-apps/:formId/public-links" },
 ];
 
