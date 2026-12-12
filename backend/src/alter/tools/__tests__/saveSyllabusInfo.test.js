@@ -6,8 +6,11 @@ import {
   nextSyllabusInfo,
   planSyllabusSave,
   syllabusEditBlock,
+  syllabusFieldList,
   syllabusFields,
   syllabusPinOf,
+  syllabusSaveFields,
+  syllabusSaveSummary,
 } from "../lib/syllabusWrite.js";
 
 const formSyllabus = {
@@ -238,5 +241,53 @@ describe("강의계획서 초안: 화면 밖 문맥과 저장 카드", () => {
     expect(proposed).toHaveLength(1);
     const failed = await saveSyllabusDraft({ ctx: { pageContext: page }, draft }, async () => ({ summary: "승인이 끝난 강의계획서" }));
     expect(failed.line).toMatch(/아직 넣지 않았습니다\(승인이 끝난 강의계획서\)/);
+  });
+});
+
+describe("고르는 칸(select) 저장 (#732)", () => {
+  const withChoices = {
+    data: [
+      {
+        type: "table",
+        data: {
+          table: [
+            [{ type: "paragraph", data: { text: "가치분야" } }, { type: "select", id: "value", options: [{ id: "o1", value: "공동체", text: "공동체" }, { id: "o2", value: "샬롬", text: "샬롬" }] }],
+            [{ type: "select", id: "grade", name: "등급기준", options: [{ id: "g1", value: "AF", text: "A – 매우 뛰어남 : 100-90 … F – 59점 이하" }, { id: "g2", value: "PF", text: "P/F" }] }],
+            [{ type: "input", id: "goal", name: "학습 목표" }],
+          ],
+        },
+      },
+    ],
+  };
+  const all = syllabusSaveFields(withChoices);
+
+  test("입력 칸과 고르는 칸을 함께 읽고, 칸 이름이 없으면 왼쪽 제목 칸 글을 쓴다", () => {
+    expect(all.map((one) => one.name)).toEqual(["학습 목표", "가치분야", "등급기준"]);
+    expect(syllabusFieldList(all)).toContain("등급기준(고르기: A – 매우 뛰어남 : 100-90 … F – 59점 이하 / P/F)");
+  });
+
+  test("말한 값을 선택지로 맞춰 value를 저장하고, 이미 고른 값도 덮어쓰기 없이 바꾼다", () => {
+    const plan = planSyllabusSave({
+      fields: all,
+      info: { grade: "AF" },
+      entries: [
+        { field: "등급기준", value: "P/F 기준으로" },
+        { field: "가치분야", value: "샬롬" },
+      ],
+    });
+    expect(plan.problems).toEqual([]);
+    expect(plan.changes).toEqual([
+      expect.objectContaining({ id: "grade", value: "PF", before: "AF", shown: "P/F", choice: true }),
+      // 저장된 값이 없으면 화면은 첫 선택지를 보이지만 저장된 것은 없다.
+      expect.objectContaining({ id: "value", value: "샬롬", before: "", shownBefore: "", choice: true }),
+    ]);
+    expect(nextSyllabusInfo({ grade: "AF" }, plan.changes)).toEqual({ grade: "PF", value: "샬롬" });
+    expect(syllabusSaveSummary({ title: "2학년 과학", changes: plan.changes })).toContain("등급기준: A – 매우 뛰어남");
+  });
+
+  test("선택지에 없는 값은 지어내지 않고 고를 수 있는 값을 돌려준다", () => {
+    const plan = planSyllabusSave({ fields: all, info: {}, entries: [{ field: "가치분야", value: "창의성" }] });
+    expect(plan.changes).toEqual([]);
+    expect(plan.problems[0]).toContain("고를 수 있는 값: 공동체 / 샬롬");
   });
 });
