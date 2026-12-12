@@ -2107,7 +2107,7 @@
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
       },
       "year": {
-        "description": "create: 학년도 숫자(예: 2027)",
+        "description": "create: 학년도 숫자(예: 2027). 「다음 학기」처럼 이름을 말하지 않았으면 year·term을 비우세요: 마지막 학기 다음 이름을 코드가 정해 카드에 보입니다",
         "type": "string",
         "maxLength": 20
       },

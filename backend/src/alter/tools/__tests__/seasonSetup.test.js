@@ -119,6 +119,11 @@ describe("학기 준비 쓰기", () => {
     expect(dup.read).toBe(true);
     const empty = await manageSeason.propose(run, { action: "create", term: "1학기" });
     expect(empty.summary).toMatch(/학년도\(예: 2027\)와 학기 이름/);
+    const guessed = await manageSeason.propose(run, { action: "create", copyFrom: "지금 학기" });
+    expect(guessed.summary).toContain("「2027학년도 2학기」를 새로 만들고");
+    expect(guessed.summary).toContain("학년도·학기 이름은 마지막 학기(2027학년도 1학기) 다음으로 정했습니다");
+    const onlyNow = ctx(manager, { school: { _id: "s1" }, deps: { loadSeasons: async () => [NOW], seasonControllers: { create } } });
+    expect((await manageSeason.propose(onlyNow, { action: "create" })).summary).toContain("「2027학년도 1학기」를 빈 학기로");
   });
 
   test("학기 양식 지정은 그 종류의 관리자 양식 하나만, 다른 학교 양식은 고르지 않는다", async () => {

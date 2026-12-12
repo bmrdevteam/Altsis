@@ -157,6 +157,27 @@ export const seasonYearText = (seasons = [], year = "") => {
   return withSuffix * 2 > seasons.length ? `${digits}학년도` : digits;
 };
 
+/**
+ * 학년도·학기 이름을 말하지 않은 새 학기: 마지막 학기 바로 다음 이름(예: 2026 2학기 → 2027 1학기).
+ * 학교가 쓰는 학기 이름이 둘 이상이고 학년도가 숫자일 때만 정한다. 못 정하면 null(사용자에게 묻기).
+ */
+export const nextSeasonName = (seasons = []) => {
+  const rows = [...seasons].sort((a, b) => order(a).localeCompare(order(b)));
+  const last = rows[rows.length - 1];
+  const year = Number.parseInt(String(last?.year || "").replace(/학년도/g, ""), 10);
+  if (!last || !Number.isFinite(year)) return null;
+  const numberOf = (term) => Number.parseInt((String(term).match(/\d+/) || ["999"])[0], 10);
+  const used = [...new Set(rows.map((row) => String(row.term || "").trim()).filter(Boolean))];
+  // 1학기·2학기만 쓰는 학교는 한쪽만 있어도 두 학기 체계로 본다.
+  const terms = (used.every((term) => /^[12]학기$/.test(term)) ? ["1학기", "2학기"] : used)
+    .sort((a, b) => numberOf(a) - numberOf(b));
+  const at = terms.indexOf(String(last.term || "").trim());
+  if (terms.length < 2 || at < 0) return null;
+  return at < terms.length - 1
+    ? { year: String(year), term: terms[at + 1], after: last }
+    : { year: String(year + 1), term: terms[0], after: last };
+};
+
 /** 이 학교에 속한 사용자(이름·아이디만). 등록 카드에서 이름을 사람으로 바꿀 때 쓴다. */
 export const loadSchoolUsers = async (ctx, schoolId) => {
   if (ctx.deps?.loadSchoolUsers) return ctx.deps.loadSchoolUsers(schoolId);
