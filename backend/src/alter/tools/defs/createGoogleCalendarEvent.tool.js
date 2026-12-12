@@ -42,6 +42,7 @@ const createGoogleCalendarEvent = defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  refresh: "calendar",
   meta: {
     kind: "write",
     channel: "tool",
