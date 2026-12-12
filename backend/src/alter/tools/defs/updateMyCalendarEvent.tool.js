@@ -1,23 +1,29 @@
 /**
- * 본인이 직접 만든 개인 일정 하나를 고친다. 확인 카드를 누른 뒤에만 저장한다.
- * 반복 일정, 동기화된 수업·메모 일정, 학교 일정, 다른 사람 일정은 고치지 않는다.
+ * 일정 하나를 고친다. 확인 카드를 누른 뒤에만 저장한다.
+ * 본인이 직접 만든 개인 일정과, 학교 관리자라면 이 학교의 학교 일정(policy/calendarAccess.js).
+ * 반복 일정은 반복 전체를 고친다(회차 하나만 옮기는 저장 모양이 없다). 동기화된 수업·메모 일정과 남의 일정은 고치지 않는다.
+ * 저장은 캘린더 화면의 수정과 같은 컨트롤러로 한다.
  */
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
-import {
-  findEditablePersonalEvent,
-  updatePersonalCalendarEvent,
-} from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
-import { CHANGED_SINCE_CARD, eventPin, planEventUpdate } from "../lib/personalEventPlan.js";
-import { DATE_RE, MEMO_MAX, memoNote, TIME_RE } from "../lib/wallTime.js";
+import { CHANGED_SINCE_CARD, eventPin, isRecurring, planEventUpdate } from "../lib/personalEventPlan.js";
+import { DATE_RE, MEMO_MAX, memoNote, seoulParts, TIME_RE } from "../lib/wallTime.js";
+import { planRepeat, repeatInput } from "../lib/eventRepeat.js";
+import { controllerUser, findWritableEvent } from "../lib/eventAccess.js";
+import { callController } from "../lib/controllerCall.js";
+import { loadSeasonEnd } from "../lib/remainingClasses.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
+import { logger } from "../../../log/logger.js";
 import { clashNote } from "../lib/timeClash.js";
 import { notifyFollowUp } from "../lib/sharedAppointment.js";
 
 export const EVENT_ID_RE = /^[a-f0-9]{24}$/;
-export const NOT_EDITABLE = "본인이 직접 만든 개인 일정만 고치거나 지울 수 있습니다. get_my_calendar의 id를 쓰세요.";
+export const NOT_EDITABLE =
+  "본인이 직접 만든 개인 일정(학교 관리자는 학교 일정도)만 고치거나 지울 수 있습니다. get_my_calendar의 id를 쓰세요.";
+export const SCOPE_WORD = { personal: "개인", school: "학교" };
 
 const input = z
   .object({
@@ -28,6 +34,7 @@ const input = z
     endTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
     allDay: z.boolean().optional(),
     memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
+    repeat: repeatInput.optional(),
   })
   .strict();
 
@@ -37,12 +44,12 @@ export const NOTHING_CHANGES = "지금 일정과 같아 바꿀 내용이 없습�
  * 카드 문구. 바뀌는 것만 적는다: 제목만 바꾸는데 일시까지 "바꾼다"고 적으면 무엇이 달라지는지 헷갈린다.
  * 바뀌는 것이 없으면 null.
  */
-const describe = (event, next) => {
+const describe = (event, next, scope) => {
   const changes = [];
   if (next.patch.title !== event.title) {
     changes.push(`제목을 「${next.patch.title}」${particle(next.patch.title, "으로/로")}`);
   }
-  if (next.after !== next.before) changes.push(`일시를 ${next.after}${particle(next.after, "으로/로")}`);
+  if (next.after !== next.before) changes.push(`${next.patch.recurrence ? "일시·반복을" : "일시를"} ${next.after}${particle(next.after, "으로/로")}`);
   const memoChanged = next.patch.description !== String(event.description || "");
   if (!changes.length && !memoChanged) return null;
   // 메모는 저장될 내용을 전부 보인다(지우는 것이면 지운다고 적는다).
@@ -52,14 +59,39 @@ const describe = (event, next) => {
       : " 메모는 지웁니다."
     : "";
   const what = changes.length ? `의 ${changes.join(", ")} 바꿉니다.` : "의 메모를 바꿉니다.";
-  return `개인 일정 「${event.title}」 (${next.before})${what}${memo}`;
+  const whole = isRecurring(event) ? " 반복 전체가 바뀝니다." : "";
+  return `${SCOPE_WORD[scope]} 일정 「${event.title}」 (${next.before})${what}${memo}${whole}`;
+};
+
+/**
+ * 반복을 바꾸는데 끝 날짜를 말하지 않았으면 지금 반복의 끝 날짜, 없으면 학기 끝을 입력에 채운다.
+ * 카드와 저장이 같은 값을 쓰게 propose에서 정한다.
+ */
+const fillRepeatEnd = async (ctx, event, data) => {
+  if (!data.repeat || data.repeat.until) return { data };
+  const kept = event.recurrence?.endDate ? seoulParts(new Date(event.recurrence.endDate)).date : "";
+  let until = kept;
+  if (!until) {
+    try {
+      until = String((await (ctx.loadSeasonEnd || loadSeasonEnd)(ctx)) || "").slice(0, 10);
+    } catch (err) {
+      logger.error(`alter update_my_calendar_event season end: ${err.message}`);
+    }
+  }
+  const first = seoulParts(new Date(event.start)).date;
+  const check = planRepeat({ ...data.repeat, ...(until ? { until } : {}) }, first);
+  if (check.error || !until) return { data };
+  return {
+    data: { ...data, repeat: { ...data.repeat, until } },
+    note: `반복 끝 날짜는 사용자가 말하지 않아 ${kept ? "지금 반복의 끝" : "학기 끝"}(${until})으로 두었습니다. 답에서 이것을 말하세요.`,
+  };
 };
 
 export default defineTool({
   name: "update_my_calendar_event",
-  label: "개인 일정 수정",
+  label: "일정 수정",
   description:
-    "본인이 만든 개인 일정 하나를 고칩니다. 확인 카드를 만들고, 누르면 저장합니다.",
+    "내 일정(학교 관리자는 학교 일정도) 하나를 고칩니다. 반복 일정은 반복 전체를 고칩니다. 확인 카드를 만들고, 누르면 저장합니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
@@ -76,37 +108,57 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: [
-    "개인 일정 수정·삭제는 id를 모르면 get_my_calendar로 찾고 update_my_calendar_event(바꿀 값만) 또는 delete_my_calendar_event.",
+    "일정 수정·삭제는 id를 모르면 get_my_calendar로 찾고 update_my_calendar_event(바꿀 값만) 또는 delete_my_calendar_event.",
   ],
-  include: () => true,
-  async propose(ctx, data) {
-    const event = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
-    if (!event) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
+  include: (deps) => wantsBoardWork(deps, "schedule"),
+  async propose(ctx, input) {
+    const found = await findWritableEvent(ctx, input.id);
+    if (!found) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
+    const { event, scope } = found;
+    const filled = await fillRepeatEnd(ctx, event, input);
+    const data = filled.data;
     const next = planEventUpdate(event, data);
     if (next.error) return next;
-    const summary = describe(event, next);
+    const summary = describe(event, next, scope);
     if (!summary) return { error: "INVALID_INPUT", summary: NOTHING_CHANGES };
     // 시간을 옮길 때만 새 시간에 걸린 일을 카드에 적는다(옮기는 그 일정은 뺀다).
     const clash =
       next.after !== next.before
         ? await clashNote(ctx, { start: next.patch.start, end: next.patch.end, isAllDay: next.patch.isAllDay, excludeId: event._id, title: next.patch.title || event.title })
         : "";
-    const followUp = next.after !== next.before ? notifyFollowUp(event.title, "move") : "";
-    return { summary: `${summary}${clash}`, pin: eventPin(event), ...(followUp ? { followUp } : {}) };
+    const followUp = [next.after !== next.before ? notifyFollowUp(event.title, "move") : "", filled.note].filter(Boolean).join(" ");
+    return {
+      summary: `${summary}${clash}`,
+      pin: eventPin(event),
+      ...(data !== input ? { input: data } : {}),
+      ...(followUp ? { followUp } : {}),
+    };
   },
   async commit(ctx, data, { pin } = {}) {
-    const event = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
-    if (!event) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 고칠 수 없는 일정입니다.");
+    const found = await findWritableEvent(ctx, data.id);
+    if (!found) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 고칠 수 없는 일정입니다.");
+    const { event, scope } = found;
     if (pin && pin !== eventPin(event)) throw new AlterError("INVALID_INPUT", 409, CHANGED_SINCE_CARD);
     const next = planEventUpdate(event, data);
     if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
-    const saved = await updatePersonalCalendarEvent({
-      academyId: ctx.academyId,
-      user: ctx.user,
-      eventId: data.id,
-      patch: next.patch,
+    // 캘린더 화면의 일정 수정과 같은 컨트롤러로 저장한다(권한·알림 대기열이 같다). 학교 알림은 끈다.
+    const { update } = await import("../../../controllers/calendarEvents.js");
+    const { patch } = next;
+    await callController(update, {
+      user: controllerUser(ctx),
+      params: { _id: String(event._id) },
+      label: "일정 수정",
+      forbidden: "학교 일정은 학교 관리자만 고칠 수 있습니다.",
+      body: {
+        title: patch.title,
+        description: patch.description,
+        start: patch.start.toISOString(),
+        end: patch.end.toISOString(),
+        isAllDay: patch.isAllDay,
+        ...(patch.recurrence ? { recurrence: patch.recurrence } : {}),
+        notifySchool: false,
+      },
     });
-    if (!saved) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 고칠 수 없는 일정입니다.");
-    return { summary: `개인 일정을 「${next.patch.title}」 (${next.after})${particle(next.after, "으로/로")} 바꿨습니다.` };
+    return { summary: `${SCOPE_WORD[scope]} 일정을 「${patch.title}」 (${next.after})${particle(next.after, "으로/로")} 바꿨습니다.` };
   },
 });

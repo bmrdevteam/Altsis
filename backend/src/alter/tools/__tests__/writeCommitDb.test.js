@@ -1,12 +1,25 @@
 /**
- * 실제 저장 경로: 쓰기 도구의 commit → personalPlannerWrites → Mongo.
- * 저장된 시각(UTC), 종일 여부, 범위, 학교, 소유자를 본다.
+ * 실제 저장 경로: 쓰기 도구의 commit → 화면 API(일정은 controllers/calendarEvents.js, 리마인더는
+ * personalPlannerWrites) → Mongo. 저장된 시각(UTC), 종일 여부, 범위, 학교, 소유자, 반복, 미리 알림을 본다.
+ * 일정 컨트롤러는 Redis 스케줄러 큐를 부르므로 큐는 기록만 하는 가짜로 바꾼다(테스트 환경엔 Redis가 없다).
  */
 import mongoose from "mongoose";
 import { CalendarEvent, Reminder } from "../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { getTool } from "../registry.js";
 import { NO_CLASH } from "../lib/timeClash.js";
+
+const mockQueueCalls = [];
+jest.mock("../../../services/schedulerQueue.js", () => ({
+  getNextRecurringInstance: () => null,
+  registerEventNotification: async (academyId, event) => mockQueueCalls.push(["notification", String(event._id)]),
+  removeEventNotification: async () => {},
+  registerEventReminder: async (academyId, event) => mockQueueCalls.push(["reminder", String(event._id)]),
+  removeEventReminder: async () => {},
+  registerStandaloneReminder: async () => {},
+  removeStandaloneReminder: async () => {},
+  syncAllToRedis: async () => {},
+}));
 
 const user = { _id: new mongoose.Types.ObjectId(), auth: "member", userId: "t1", userName: "김교사" };
 const schoolId = String(new mongoose.Types.ObjectId());
@@ -72,6 +85,43 @@ describe("쓰기 도구의 실제 저장", () => {
     expect(String(saved.user)).toBe(String(user._id));
     expect(saved.userName).toBe("김교사");
     expect(saved.completed).toBe(false);
+  });
+
+  it("반복·미리 알림 일정은 화면과 같은 모양으로 저장하고 알림 큐에 올린다", async () => {
+    const add = getTool("create_calendar_event");
+    const args = {
+      title: "교과 협의",
+      date: "2099-03-02",
+      startTime: "16:00",
+      repeat: { every: "week", days: ["월", "수"], until: "2099-03-31" },
+      remindBefore: 30,
+    };
+    const card = await add.propose(ctx, args);
+    expect(card.summary).toContain("매주 월·수");
+    expect(card.summary).toContain("30분 전 알림");
+    const done = await add.commit(ctx, card.input || args);
+    expect(done.summary).toContain("추가했습니다");
+    const saved = await CalendarEvent(EVAL_ACADEMY).findOne({ title: "교과 협의" }).lean();
+    expect(saved.recurrence.type).toBe("weekly");
+    expect(saved.recurrence.days).toEqual([1, 3]);
+    expect(saved.recurrence.endDate.toISOString()).toBe("2099-03-31T14:59:59.999Z");
+    expect(saved.reminder).toMatchObject({ enabled: true, minutesBefore: 30, useDefault: false });
+    expect(mockQueueCalls).toContainEqual(["reminder", String(saved._id)]);
+  });
+
+  it("학교 일정은 학교 관리자만 만들고, 학교 알림은 켜지 않는다", async () => {
+    const add = getTool("create_calendar_event");
+    const member = await add.propose(ctx, { title: "학부모 총회", date: "2099-03-20", schoolEvent: true });
+    expect(member.error).toBe("FORBIDDEN");
+    const manager = { ...user, schools: [{ school: schoolId, schoolAuth: "manager" }] };
+    const mctx = { ...ctx, user: manager };
+    const card = await add.propose(mctx, { title: "학부모 총회", date: "2099-03-20", schoolEvent: true });
+    expect(card.summary).toContain("학교 일정");
+    await add.commit(mctx, { title: "학부모 총회", date: "2099-03-20", schoolEvent: true });
+    const saved = await CalendarEvent(EVAL_ACADEMY).findOne({ title: "학부모 총회" }).lean();
+    expect(saved.scope).toBe("school");
+    expect(String(saved.school)).toBe(schoolId);
+    expect(saved.notifySchool).toBe(false);
   });
 
   it("학교가 없으면 일정을 만들지 않는다", async () => {
@@ -185,15 +235,45 @@ describe("쓰기 도구의 실제 저장", () => {
       }
     });
 
-    it("반복 일정은 고치지 않고, 지울 때는 반복 전체라고 카드에 적는다", async () => {
-      const event = await make({ title: "매주 회의", recurrence: { type: "weekly", days: [] } });
+    it("반복 일정은 반복 전체를 고치고, 지울 때도 반복 전체라고 카드에 적는다", async () => {
+      const event = await make({
+        title: "매주 회의",
+        recurrence: { type: "weekly", days: [3], endDate: new Date("2099-06-30T14:59:59.999Z") },
+      });
       const id = String(event._id);
       const card = await getTool("update_my_calendar_event").propose(ctx, { id, startTime: "10:00" });
-      expect(card.summary).toContain("반복 일정은 캘린더 화면에서");
+      expect(card.summary).toContain("반복 전체가 바뀝니다");
+      expect(card.summary).toContain("매주 수");
+      await getTool("update_my_calendar_event").commit(ctx, { id, startTime: "10:00" }, { pin: card.pin });
+      const saved = await CalendarEvent(EVAL_ACADEMY).findById(id).lean();
+      expect(saved.start.toISOString()).toBe("2099-04-01T01:00:00.000Z");
+      expect(saved.recurrence.type).toBe("weekly");
+      expect(saved.recurrence.days).toEqual([3]);
+      // 날짜를 주면 한 번만 옮기는 것으로 오해할 수 있어 받지 않는다.
+      const one = await getTool("update_my_calendar_event").propose(ctx, { id, date: "2099-04-08" });
+      expect(one.error).toBe("INVALID_INPUT");
       const del = await getTool("delete_my_calendar_event").propose(ctx, { id });
-      expect(del.summary).toContain("반복 일정 전체");
-      await getTool("delete_my_calendar_event").commit(ctx, { id });
+      expect(del.summary).toContain("개인 반복 일정 전체 「매주 회의」");
+      await getTool("delete_my_calendar_event").commit(ctx, { id }, { pin: del.pin });
       expect(await CalendarEvent(EVAL_ACADEMY).countDocuments({ _id: id })).toBe(0);
+    });
+
+    it("학교 관리자는 이 학교의 학교 일정을 고칠 수 있고, 학교 알림은 켜지 않는다", async () => {
+      const manager = { ...user, schools: [{ school: schoolId, schoolAuth: "manager" }] };
+      const mctx = { ...ctx, user: manager };
+      const event = await make({ title: "학교 체육대회", scope: "school", user: new mongoose.Types.ObjectId() });
+      const id = String(event._id);
+      const card = await getTool("update_my_calendar_event").propose(mctx, { id, title: "봄 체육대회" });
+      expect(card.summary).toContain("학교 일정 「학교 체육대회」");
+      await getTool("update_my_calendar_event").commit(mctx, { id, title: "봄 체육대회" }, { pin: card.pin });
+      const saved = await CalendarEvent(EVAL_ACADEMY).findById(id).lean();
+      expect(saved.title).toBe("봄 체육대회");
+      expect(saved.notifySchool).toBe(false);
+      // 다른 학교의 학교 일정은 관리자라도 다루지 않는다.
+      const elsewhere = await make({ title: "남의 학교 행사", scope: "school", school: String(new mongoose.Types.ObjectId()) });
+      expect((await getTool("update_my_calendar_event").propose(mctx, { id: String(elsewhere._id), title: "x" })).error).toBe(
+        "NOT_FOUND"
+      );
     });
 
     it("바꿀 값이 없거나 끝이 시작보다 이르면 저장하지 않는다", async () => {

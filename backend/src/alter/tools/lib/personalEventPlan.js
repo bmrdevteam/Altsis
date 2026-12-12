@@ -4,10 +4,12 @@
  */
 
 import { allDayDate, allDayLabel, allDayParts, seoulDateTime, seoulLabel, seoulParts } from "./wallTime.js";
+import { isRecurring, planRepeat, repeatLabel } from "./eventRepeat.js";
+
+export { isRecurring };
 
 const HOUR_MS = 60 * 60 * 1000;
 
-export const isRecurring = (event) => !!event?.recurrence?.type && event.recurrence.type !== "none";
 
 export const eventLabel = (event) => {
   const start = new Date(event.start);
@@ -22,13 +24,24 @@ export const eventLabel = (event) => {
   return `${seoulLabel(start)} ~ ${sameDay ? seoulParts(end).time : seoulLabel(end)}`;
 };
 
-const CHANGE_KEYS = ["title", "date", "startTime", "endTime", "allDay", "memo"];
+const CHANGE_KEYS = ["title", "date", "startTime", "endTime", "allDay", "memo", "repeat"];
 
-/** 바꿀 값과 바꾼 뒤 일정. 고칠 수 없으면 { error, summary }. */
+/** 반복 일정은 회차 하나만 따로 둘 수 없다(저장 모양에 예외 회차가 없음). 고치면 반복 전체가 바뀐다. */
+export const ONE_OCCURRENCE =
+  "반복 일정은 한 회차만 옮길 수 없습니다. 반복 전체의 제목·시각·요일·끝 날짜만 바꿀 수 있습니다. 이번 한 번만 다르면 반복은 두고 그날 개인 일정을 따로 넣을지 사용자에게 물으세요.";
+
+/** 일정 글과 반복 글. "2026년 12월 14일 (월) 09:00 ~ 10:00, 매주 월·수, 2027년 2월 26일 (금)까지" */
+export const eventLabelWithRepeat = (event) => {
+  const repeat = repeatLabel(event.recurrence, event.start);
+  return repeat ? `${eventLabel(event)}, ${repeat}` : eventLabel(event);
+};
+
+/**
+ * 바꿀 값과 바꾼 뒤 일정. 고칠 수 없으면 { error, summary }.
+ * 반복 일정은 반복 전체를 고친다. data.repeat가 있으면 반복을 그 값으로 바꾼다(끝 날짜는 propose가 채운다).
+ */
 export const planEventUpdate = (event, data) => {
-  if (isRecurring(event)) {
-    return { error: "INVALID_INPUT", summary: "반복 일정은 캘린더 화면에서 고쳐 주세요." };
-  }
+  if (isRecurring(event) && data.date !== undefined) return { error: "INVALID_INPUT", summary: ONE_OCCURRENCE };
   if (!CHANGE_KEYS.some((key) => data[key] !== undefined)) {
     return { error: "INVALID_INPUT", summary: "바꿀 내용이 없습니다." };
   }
@@ -65,7 +78,19 @@ export const planEventUpdate = (event, data) => {
     isAllDay: allDay,
     description: data.memo ?? event.description ?? "",
   };
-  return { patch, before: eventLabel(event), after: eventLabel(patch) };
+  if (data.repeat) {
+    const rule = planRepeat(data.repeat, date);
+    if (rule.error) return rule;
+    // 요일을 바꾸면 첫 회차가 그 주의 맞는 요일로 옮겨진다. 시각·길이는 그대로 둔다.
+    if (rule.moved) {
+      const shift = allDayDate(rule.first).getTime() - allDayDate(date).getTime();
+      patch.start = new Date(patch.start.getTime() + shift);
+      patch.end = new Date(patch.end.getTime() + shift);
+    }
+    patch.recurrence = rule.recurrence;
+  }
+  const after = { ...patch, recurrence: patch.recurrence || event.recurrence };
+  return { patch, before: eventLabelWithRepeat(event), after: eventLabelWithRepeat(after) };
 };
 
 /** 카드를 만들 때 본 일정 상태. 누를 때 같지 않으면 카드와 다른 값이 저장되므로 멈춘다. */
@@ -76,6 +101,8 @@ export const eventPin = (event) =>
     new Date(event.end).toISOString(),
     event.isAllDay === true,
     String(event.description || ""),
+    // 반복은 반복 일정에만 적는다(반복 아닌 일정의 pin은 예전과 같다).
+    ...(isRecurring(event) ? [repeatLabel(event.recurrence, event.start)] : []),
   ]);
 
 export const CHANGED_SINCE_CARD = "카드를 만든 뒤 일정이 바뀌었습니다. 다시 요청해 주세요.";
