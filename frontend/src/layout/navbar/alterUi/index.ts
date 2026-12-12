@@ -16,6 +16,7 @@ export {
   SKILL_CHIP_HINT,
   SKILL_TONE_KEY,
   alterModeLabel,
+  alterModeTitle,
   applyLabelForDraft,
   applyPolicyForDraft,
   activityFormTypeLabel,

@@ -43,6 +43,23 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(empty.summary).toMatch(/본문\(content\)이 필요합니다/);
   });
 
+  test("같은 제목의 내 글이 있으면 카드에 밝히고, 고칠지 묻는 일은 모델에게만 준다 (#720)", async () => {
+    const plan = await writePost.propose(ctx({ pageContext: { postId: "p".repeat(24) } }), {
+      action: "create",
+      board: "기말고사 대비",
+      title: "기말고사  범위 안내",
+      content: "# 기말고사 범위\n\n광합성,  호흡",
+    });
+    expect(plan.summary).toMatch(
+      /같은 제목으로 쓴 내 글이 이미 있습니다\(비공개 초안, 마지막 수정 12월 12일, 본문도 같습니다\)\. 지금 연 글입니다\. 누르면 같은 제목의 글이 하나 더 생깁니다\.$/
+    );
+    expect(plan.summary).not.toMatch(/write_post/);
+    expect(plan.followUp).toMatch(/write_post edit/);
+    const fresh = await writePost.propose(ctx(), { action: "create", board: "기말", title: "새 공지", content: "내용" });
+    expect(fresh.summary).not.toMatch(/이미 있습니다/);
+    expect(fresh.followUp).toBeUndefined();
+  });
+
   test("보드 이름이 없으면 지금 연 보드, 그것도 없으면 묻게 한다", async () => {
     const open = await writePost.propose(ctx({ pageContext: { boardId: board._id } }), { action: "create", title: "안내", content: "본문" });
     expect(open.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드에/);

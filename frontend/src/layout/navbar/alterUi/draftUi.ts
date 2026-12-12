@@ -271,8 +271,18 @@ export const SKILL_TONE_KEY: Record<TAlterSkillId, SkillToneKey> = {
   "admin-brief": "skillToneAgent",
 };
 
-export const alterModeLabel = (inPrep: boolean): "질문" | "작성·점검" =>
-  inPrep ? "작성·점검" : "질문";
+/**
+ * 패널 위 모드 표시. 예전 "질문"은 읽기 전용으로 읽혔는데, 그 모드의 Alter도 일정 추가처럼 바꾸는 일을
+ * 확인 카드로 준비한다(#716). 무엇이든 맡길 수 있고 바꾸는 일은 카드를 눌러야 저장된다는 뜻으로 "대화"라 부른다.
+ */
+export const alterModeLabel = (inPrep: boolean): "대화" | "작성·점검" =>
+  inPrep ? "작성·점검" : "대화";
+
+/** 모드 표시에 마우스를 올리면 보이는 설명 */
+export const alterModeTitle = (inPrep: boolean) =>
+  inPrep
+    ? "작성·점검: 고른 스킬로 초안을 만들거나 점검합니다. 반영하기 전에는 저장되지 않습니다."
+    : "대화: 묻거나 일을 맡길 수 있습니다. 일정 추가처럼 바꾸는 일은 확인 카드를 눌러야 저장됩니다.";
 
 /** 접힌 prep dock에 보여줄 짧은 요약 조각 */
 export const buildPrepSummaryParts = (input: {
