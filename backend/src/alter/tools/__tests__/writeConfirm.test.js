@@ -318,9 +318,11 @@ describe("제안 → 확인 → 실행", () => {
   it("입력이 틀리면 어느 인자가 왜 틀렸는지 한국어로 답한다", async () => {
     // 등록된 쓰기 도구 전부에 빈 입력과 모르는 인자를 넣어 본다. zod 기본 영문 문구가 나가면 안 된다.
     const writes = listTools().filter((tool) => tool.meta.kind === "write");
+    // 빈 입력으로 내 평가 활동을 찾는 도구(grade_responses)는 볼 수 있는 활동이 없을 때 이유를 말한다.
+    const noPairs = { readableFormPairs: async () => ({ visible: [], hiddenClass: [] }) };
     for (const tool of writes) {
       for (const input of [{}, { notAnArgument: 1 }]) {
-        const out = await runTool(tool, { ...ctx, writeTurn: {} }, input);
+        const out = await runTool(tool, { ...ctx, deps: noPairs, writeTurn: {} }, input);
         expect(out.confirmation).toBeUndefined();
         expect([tool.name, out.error]).toEqual([tool.name, "INVALID_INPUT"]);
         expect(out.summary).toMatch(/[가-힣]/);
