@@ -1,4 +1,4 @@
-import { blockMoveFacts, askedSlots, courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
+import { blockMoveFacts, askedSlots, clashFacts, confirmStatus, courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
 import { blockDay, blockPeriod } from "../lib/timeBlock.js";
 
 describe("내 수업 차례와 시간 한 줄(2026-12-11 측정: 요일 순 아님, 영어 답은 이름만)", () => {
@@ -162,5 +162,45 @@ describe("Altsis가 실제로 저장하는 label 모양 \"화5\"(2026-12-11 하�
     const result = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?" });
     expect(result.summary).toContain("화 5교시: 내 수업 「창의융합 프로젝트」. 5·6교시가 이어진 수업이라");
     expect(result.summary).toContain("목 3교시: 내 수업 없음, 나는 비어 있습니다. 이 시간의 「1학년 국어」는 선생님01 수업이고 내 시간과 겹치지 않습니다. 그날 내 수업: 1교시.");
+  });
+});
+
+describe("#775 개설 수업: 승인 상태, 전체 표, 겹침·정원을 코드로", () => {
+  const t = (day, n) => ({ label: `${day}${n}`, day });
+  const all = [
+    { classTitle: "1학년 과학", teaches: true, time: [t("목", 1)], room: "과학실", enrolled: 14, limit: 20, status: "승인됨" },
+    { classTitle: "2학년 과학", teaches: true, time: [t("월", 3), t("수", 2)], room: "과학실", enrolled: 16, limit: 20, status: "승인됨" },
+    { classTitle: "1학년 국어", teaches: false, teachers: ["선생님01"], time: [t("월", 2), t("목", 3)], room: "1-1 교실", enrolled: 0, limit: 20, status: "미승인" },
+    { classTitle: "2학년 체육", teaches: false, teachers: ["선생님03"], time: [t("월", 3)], room: "과학실", enrolled: 0, limit: 20, status: "미승인" },
+  ];
+
+  test("담당 교사 확인 수로 상태", () => {
+    expect(confirmStatus([{ confirmed: true }, { confirmed: true }])).toBe("승인됨");
+    expect(confirmStatus([{ confirmed: false }])).toBe("미승인");
+    expect(confirmStatus([{ confirmed: true }, {}])).toBe("일부 승인(1/2)");
+    expect(confirmStatus([])).toBeUndefined();
+  });
+
+  test("같은 칸 겹침과 같은 강의실", () => {
+    const lines = clashFacts(all);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("월3교시");
+    expect(lines[0]).toContain("같은 강의실(과학실");
+  });
+
+  test("개설 수업을 물으면 전체를 표로, 승인 완료 이름과 정원을 코드로", () => {
+    const result = myCoursesResult(all, { userMessage: "개설 수업 승인 상태와 정원 50% 미만 수업, 겹침 점검해줘" });
+    expect(result.summary).toContain("합친 4개를 모두 넣으세요");
+    expect(result.summary).toContain("승인 완료 2/4 「2학년 과학」, 「1학년 과학」");
+    expect(result.summary).toContain("「1학년 국어」(미승인)");
+    expect(result.summary).toContain("절반 미만 「1학년 국어」 0/20, 「2학년 체육」 0/20");
+    expect(result.summary).toContain("월3교시");
+    expect(result.openedOnly[0]).toMatchObject({ room: "1-1 교실", enrolled: 0, limit: 20, status: "미승인" });
+  });
+
+  test("개설을 묻지 않으면 예전처럼 가르치는 수업만 표로", () => {
+    const result = myCoursesResult(all, { userMessage: "내 수업 알려줘" });
+    expect(result.summary).toContain("courses 2개만 넣고");
+    expect(result.summary).not.toContain("승인 완료");
   });
 });

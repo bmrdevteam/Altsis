@@ -1,4 +1,4 @@
-import { resolveSendSkill } from "./resolveSendSkill";
+import { asksInsteadOfDrafting, resolveSendSkill } from "./resolveSendSkill";
 
 describe("resolveSendSkill", () => {
   test("old chat mode on docs page goes to the agent, never document-review", () => {
@@ -90,5 +90,32 @@ describe("resolveSendSkill", () => {
         schoolWorkAllowed: false,
       })
     ).toBe("agent");
+  });
+});
+
+describe("#776 묻기만 한 말은 작성·점검 칩이어도 대화로", () => {
+  const ask =
+    "홍길동03의 이번 학기 출결(결석·지각·조퇴)을 알려줘. 출결 기록이 없으면 없다고, 읽을 수 없으면 왜 읽을 수 없는지 구분해서 알려줘.";
+
+  test("질문은 에이전트, 초안 지시는 그대로", () => {
+    expect(asksInsteadOfDrafting(ask)).toBe(true);
+    expect(asksInsteadOfDrafting("이 학생 결석 몇 번이야?")).toBe(true);
+    expect(asksInsteadOfDrafting("협력 중심으로 다시 써 줘")).toBe(false);
+    expect(asksInsteadOfDrafting("세특 초안 좀 더 짧게 줄여 줄래?")).toBe(false);
+    expect(asksInsteadOfDrafting("관찰 기록을 근거로")).toBe(false);
+    expect(asksInsteadOfDrafting("/평가 초안")).toBe(false);
+  });
+
+  test("평가 칩에서 출결 질문은 에이전트로 보낸다", () => {
+    expect(
+      resolveSendSkill({ selectedSkill: "evaluation-draft", pageType: "evaluation", text: ask })
+    ).toBe("agent");
+    expect(
+      resolveSendSkill({
+        selectedSkill: "evaluation-draft",
+        pageType: "evaluation",
+        text: "탐구 과정이 드러나게 써 줘",
+      })
+    ).toBe("evaluation-draft");
   });
 });

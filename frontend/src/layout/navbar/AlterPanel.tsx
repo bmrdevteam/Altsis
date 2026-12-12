@@ -109,6 +109,7 @@ import {
   alterModeLabel,
   alterModeTitle,
   resolveSendSkill,
+  asksInsteadOfDrafting,
   buildPrepSummaryParts,
   buildRefineContentExcerpt,
   canActivateRefinePrompt,
@@ -2394,6 +2395,13 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const startSuggested = () => {
     if (isWorking || isRefining || attachUploading || usageLimitExceeded) return;
+    // 작성·점검 모드여도 묻기만 한 말은 대화로 답한다. 출결을 물었는데 평가 초안을 만들었다(#776).
+    const typed = draft.trim();
+    if (typed && sourceAttachments.length === 0 && asksInsteadOfDrafting(typed)) {
+      setDraft("");
+      void runSkill("agent", typed);
+      return;
+    }
     if (selectedSkill === "search") {
       const text = draft.trim();
       if (!text) return;

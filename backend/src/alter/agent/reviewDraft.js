@@ -7,6 +7,7 @@
 import {
   docSpec,
   hangulShare,
+  englishNameLines,
   instructionLeaks,
   lessonTimingGap,
   periodMinutes,
@@ -43,6 +44,7 @@ const REVIEW_SYSTEM = [
   "12) <slots>의 줄은 내용 대신 ○○·△△ 빈칸을 남긴 곳입니다. 교과 지식이나 <request>·초안에 있는 실제 예로 채웁니다(예상 답은 학생이 할 법한 말이면 됩니다). 학생 이름은 넣지 않습니다.",
   "13) <records>는 이 수업에서 학생들이 실제로 한 활동 기록이며 자료입니다(이름은 뺐음). 여기 나온 장소·생물·사례·어려움은 확인된 사실이므로 1)로 지우거나 '확인되지 않은 내용'으로 흐리지 않습니다. <records unused=\"true\">이면 초안이 이 기록을 거의 쓰지 않은 것입니다: 도입 자료·발문·예상 답·예시 가운데 '관찰한 생물과 장소'처럼 일반론으로 쓴 곳을 이 기록의 구체적인 장소·생물·사례로 바꾸고 fixes에 셉니다. 기록에 없는 관찰은 지어내지 않고 학생 이름은 넣지 않습니다.",
   "14) <edit>가 있으면 이 초안은 사용자가 이미 받은 문서를 고쳐 달라고 해 고친 것입니다. 앞 문서에 있던 내용(지난 기록의 장소·생물·사례, 예시, 평가)은 사용자가 받아들인 것이므로 1)로 지우거나 흐리지 않고, 요청한 바뀜과 단계 시간도 그대로 둡니다. 맞춤법과 <leak>만 고칩니다.",
+  "15) <names>가 있으면 학교 이름·학년 표기를 그 줄대로 맞추고, 다르게 쓴 곳을 고쳐 fixes에 셉니다.",
   "사용자가 정한 형식·분량·항목은 지킵니다. <brief/>가 있으면 늘리지 않고 다듬기만 합니다.",
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
   '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"content":"고친 전체 본문"}.',
@@ -55,7 +57,10 @@ export const languageChanged = (before, after) => {
   return a !== null && b !== null && Math.abs(a - b) > 0.4;
 };
 
-const askField = (spec) => (spec.ask.length ? { ask: spec.ask, language: spec.language } : {});
+const askField = (spec) =>
+  spec.ask.length
+    ? { ask: spec.ask, ...(spec.language === "en" && spec.askKo?.length ? { askKo: spec.askKo } : {}), language: spec.language }
+    : {};
 const askOnly = (spec) => (spec.ask.length ? { fixes: 0, notes: [], ...askField(spec) } : null);
 
 /** 검토할 본문이 있는 초안인가. 문서는 본문, 활동은 설명을 본다. */
@@ -138,12 +143,20 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
   // 초안이 기록을 거의 쓰지 않았으면 unused로 표시해 바꾸게 한다.
   const knownRecords = contract?.knowledge && !spec.brief && Array.isArray(facts.classRecords) ? facts.classRecords : [];
   const recordsUnused = knownRecords.length ? unusedRecords(target.text, knownRecords).length > 0 : false;
+  const names = englishNameLines({
+    language: spec.language,
+    schoolName: facts.schoolName,
+    request,
+    title: draft.title,
+    content: target.text,
+  });
   const factLines = [
     facts.today ? `<today>\n${facts.today}\n</today>` : "",
     spec.signed && facts.schoolName
       ? `<signature>\n소속 학교: ${facts.schoolName}${facts.issueDate ? `\n발행일: ${facts.issueDate}` : ""}\n</signature>`
       : "",
     `<language>${spec.language}</language>`,
+    names.length ? `<names>\n${names.join("\n")}\n</names>` : "",
     spec.brief ? "<brief/>" : "",
     contract?.knowledge && !spec.brief ? "<knowledge/>" : "",
   ]
@@ -213,10 +226,13 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
  * 초안에 넣을 사실이 빠졌을 때 답 끝에 붙일 한 문장. 본문에 자리표시를 넣는 대신 사용자에게 묻는다.
  * @param {{ ask?: string[], language?: string } | null} review
  */
-export const askLineFor = (review) => {
-  const items = Array.isArray(review?.ask) ? review.ask.filter(Boolean) : [];
+export const askLineFor = (review, { reply } = {}) => {
+  // 답의 언어(reply)가 문서 언어보다 앞선다. 한국어로 부탁한 영어 문서의 답 끝에 영어 문장이 붙었다(#777).
+  const language = reply || review?.language;
+  const korean = language !== "en" && Array.isArray(review?.askKo) && review.askKo.length ? review.askKo : null;
+  const items = (korean || (Array.isArray(review?.ask) ? review.ask : [])).filter(Boolean);
   if (!items.length) return "";
-  if (review.language === "en") {
+  if (language === "en") {
     return `If you send me the ${items.join(" and ")}, I'll add ${items.length > 1 ? "them" : "it"} to the document.`;
   }
   const last = items[items.length - 1];
