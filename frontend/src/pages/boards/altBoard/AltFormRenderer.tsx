@@ -386,6 +386,13 @@ const AltFormRenderer = ({
   const [viewMode, setViewMode] = useState<TFormViewMode>("compose");
   const [editingSubmitted, setEditingSubmitted] = useState(false);
   const [composeDirty, setComposeDirty] = useState(false);
+  // 「새로 작성」을 한 번 누르면 켜지고, 5초 안에 한 번 더 누르면 브라우저 초안을 지운다(#860).
+  const [resetArmed, setResetArmed] = useState(false);
+  useEffect(() => {
+    if (!resetArmed) return;
+    const timer = window.setTimeout(() => setResetArmed(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [resetArmed]);
   const [data, setData] = useState<Record<string, any>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
@@ -1544,12 +1551,13 @@ const AltFormRenderer = ({
   const handleWithdraw = async () => {
     if (!form) return;
     if (isComposeMode && isLocalDraftItem) {
-      if (
-        !window.confirm(
-          "브라우저에 저장된 내용을 지우고 새로 작성할까요?"
-        )
-      )
+      // 브라우저에만 있는 초안을 지우는 일이라, 브라우저 확인 창 대신 버튼을 한 번 더 누르게 한다.
+      // 확인 창을 띄우지 못하거나 바로 닫는 환경에서는 「새로 작성」이 아무 일도 하지 않았다(#860).
+      if (!resetArmed) {
+        setResetArmed(true);
         return;
+      }
+      setResetArmed(false);
       if (currentUser?._id) {
         clearFormResponseDraft(
           formResponseDraftStorageKey(currentUser._id, form._id, "new")
@@ -3141,11 +3149,18 @@ const AltFormRenderer = ({
   if (actionsInBanner) {
     if (canShowSaveDraft && composeDirty) railActions.push(saveDraftAction);
     if (!isLocalDraftItem || hasLocalBannerContent) {
+      const armed = isLocalDraftItem && resetArmed;
       railActions.push({
-        ...deleteAction(isLocalDraftItem ? "새로 작성" : "저장본 삭제"),
+        ...deleteAction(
+          isLocalDraftItem
+            ? armed
+              ? "한 번 더 누르면 초안을 지우고 새로 작성"
+              : "새로 작성"
+            : "저장본 삭제"
+        ),
         key: "withdraw",
-        icon: isLocalDraftItem ? "note_add" : "delete",
-        shortLabel: isLocalDraftItem ? "새로 작성" : "삭제",
+        icon: isLocalDraftItem ? (armed ? "delete" : "note_add") : "delete",
+        shortLabel: isLocalDraftItem ? (armed ? "지우기 확인" : "새로 작성") : "삭제",
       });
     } else if (canDeleteSubmitted) {
       railActions.push(deleteAction());
