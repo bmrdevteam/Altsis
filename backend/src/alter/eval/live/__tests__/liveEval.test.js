@@ -42,6 +42,20 @@ describe("실제 모델 평가 채점", () => {
     expect(s).toEqual(expect.objectContaining({ cases: 2, passRate: 50, cannotRate: 50, askRate: 50, tokens: 15 }));
   });
 
+  test("비용·단계·고리 멈춤을 기록하고 상한을 넘으면 실패", () => {
+    const cheap = scoreCase({ id: "t", expect: {} }, { text: "됨", toolSteps: 2, tokenUsage: { total: 12000 } });
+    expect(cheap).toEqual(expect.objectContaining({ pass: true, alt: 1.2, toolSteps: 2, stop: "" }));
+    const pricey = scoreCase({ id: "t", expect: { maxAlt: 1 } }, { text: "됨", tokenUsage: { total: 25000 } });
+    expect(pricey.reasons).toContain("비용 2.5 Alt > 상한 1");
+    expect(scoreCase({ id: "t", expect: {} }, { text: "됨", tokenUsage: { total: 60000 } }).pass).toBe(false);
+    const looped = scoreCase({ id: "t", expect: { maxToolSteps: 3 } }, { text: "됨", toolSteps: 4, stop: { rule: "same_call" } });
+    expect(looped.reasons).toEqual(["도구 단계 4 > 3", "고리 멈춤(same_call)"]);
+    const multi = scoreCase({ id: "t", expect: {} }, { text: "됨" }, "", { tokens: 30000, toolSteps: 5, stop: "step_limit" });
+    expect(multi).toEqual(expect.objectContaining({ pass: true, alt: 3, toolSteps: 5, stop: "step_limit" }));
+    const s = summarize([multi, looped]);
+    expect(s).toEqual(expect.objectContaining({ toolSteps: 9, stops: { step_limit: 1, same_call: 1 } }));
+  });
+
   test("서버 기록과 평가가 같은 '못 한다' 기준을 쓴다", () => {
     for (const text of ["채점이나 제출은 제가 대신할 수 없어요.", "지원하지 않습니다", "초안을 채웠습니다"]) {
       expect(scoreCase({ id: "t", expect: {} }, { text }).cannot).toBe(looksLikeCannot(text));

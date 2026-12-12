@@ -150,20 +150,28 @@ const main = async () => {
         ask: last.done?.ask?.question,
         draft: last.done?.draft ? { kind: last.done.draft.kind, title: last.done.draft.title } : undefined,
         tokens: Number(last.done?.tokenUsage?.total || last.done?.tokenUsage?.totalTokens || 0) || 0,
+        toolSteps: Number(last.done?.toolSteps) || 0,
+        stop: last.done?.stop?.rule || undefined,
         ms: last.ms,
         error: last.error || undefined,
       });
       history.push({ role: "user", content: message }, { role: "assistant", content: answer || last.done?.confirmation?.summary || "" });
       if (last.error) break;
     }
-    const score = scoreCase(testCase, last.done, last.error);
+    const run = {
+      tokens: turns.reduce((sum, t) => sum + (t.tokens || 0), 0),
+      toolSteps: turns.reduce((sum, t) => sum + (t.toolSteps || 0), 0),
+      stop: turns.map((t) => t.stop).filter(Boolean).pop() || "",
+    };
+    const score = scoreCase(testCase, last.done, last.error, run);
     results.push({ ...score, from: testCase.from, check: testCase.check, turns });
-    console.log(`${score.pass ? "✓" : "✗"} ${testCase.id}${score.reasons.length ? ` — ${score.reasons.join(", ")}` : ""}`);
+    const cost = `${score.alt} Alt · 단계 ${score.toolSteps}${score.stop ? ` · 멈춤 ${score.stop}` : ""}`;
+    console.log(`${score.pass ? "✓" : "✗"} ${testCase.id} (${cost})${score.reasons.length ? ` — ${score.reasons.join(", ")}` : ""}`);
   }
 
   const summary = summarize(results);
   fs.writeFileSync(outPath, JSON.stringify({ base, ranAt: new Date().toISOString(), summary, results }, null, 2));
-  console.log(`\n통과 ${summary.passRate}% (${summary.cases}문제) · 토큰 ${summary.tokens}\n결과 파일: ${outPath}`);
+  console.log(`\n통과 ${summary.passRate}% (${summary.cases}문제) · ${summary.alt} Alt · 도구 단계 ${summary.toolSteps}\n결과 파일: ${outPath}`);
 };
 
 main().catch((err) => {
