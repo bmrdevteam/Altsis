@@ -434,6 +434,7 @@ export const MAX_FORMAT_RETRIES = 1;
  */
 const EVIDENCE_CHARS = 6000;
 const EVIDENCE_PER_TOOL = 1500;
+const VERBATIM_LIMIT = 300;
 
 /** 되묻기 카드를 내는 도구. 먼저 볼 도구(mustRead)가 남아 있으면 그 앞에 부를 수 없다. */
 const ASK_TOOL = "ask_user";
@@ -530,6 +531,17 @@ export const runAgentLoop = async ({
     evidenceChars += piece.length;
   };
 
+  // 도구가 「」로 적어 준 이름(글·일정·양식 제목 등) 가운데 숫자가 든 것. 답을 손볼 때 이 이름 안의
+  // 날짜는 건드리지 않는다. 제목의 「12/15 업데이트」에 요일을 끼워 넣으면 없는 제목이 된다(#791).
+  const verbatim = new Set();
+  const noteVerbatim = (data) => {
+    const summary = typeof data?.summary === "string" ? data.summary : "";
+    for (const m of summary.matchAll(/「([^」\n]{3,80})」/g)) {
+      if (verbatim.size >= VERBATIM_LIMIT) return;
+      if (/\d/.test(m[1])) verbatim.add(m[1]);
+    }
+  };
+
   const noteTurn = (names, wrapped, usage, audits, diagnostics) => {
     nestedUsage = addUsage(nestedUsage, usage);
     trace.push(toolTurn(names, wrapped, usage, audits, diagnostics));
@@ -558,6 +570,7 @@ export const runAgentLoop = async ({
         ? { answerFacts: answerFactList(), answerFactGroups: [...factsByTool.values()].filter((rows) => rows.length) }
         : {}),
       ...(evidence.length ? { evidence: [...evidence] } : {}),
+      ...(verbatim.size ? { verbatim: [...verbatim] } : {}),
     };
   };
 
@@ -628,6 +641,7 @@ export const runAgentLoop = async ({
       const summary = stepText(data, tool);
       if (Array.isArray(data?.links)) links.push(...data.links);
       if (!data?.error) noteEvidence(action.name, data);
+      if (!data?.error) noteVerbatim(data);
       const facts = (Array.isArray(data?.answerFacts) ? data.answerFacts : [])
         .filter((fact) => typeof fact === "string" && fact.trim())
         .map((fact) => fact.trim().slice(0, 160));
