@@ -137,7 +137,14 @@ const approvalField = (approverKey, label = "담임 승인", order = 9) => ({
   approvalLine: { steps: [{ order: 0, label, mode: "fixed", approverKey }] },
 });
 
-/** 활동 하나를 수업 보드의 양식으로. 낸 학생은 마감 전날 저녁에 낸 것으로 한다. */
+const PLEDGE = "확인했습니다";
+
+/**
+ * 활동 하나를 수업 보드의 양식으로. 낸 학생은 마감 전날 저녁에 낸 것으로 한다.
+ * 평가에 들어가는 과제는 서술 답을, 그렇지 않은 활동(서약·확인)은 체크 한 칸을 받는다.
+ * 모든 활동이 "<제목> 제출"이라는 서술 답을 받으면 서약만 낸 학생도 근거가 있는 학생처럼 보여
+ * 세특 초안이 "서약을 제출하였습니다"로 쓰였다(2026-12-14 하루 평가 7·8번).
+ */
 const activityForm = (activity, { baseMonday, now }) => {
   const closeAt = kstAt(baseMonday, activity.due.day, activity.due.time);
   return {
@@ -146,7 +153,9 @@ const activityForm = (activity, { baseMonday, now }) => {
     description: activity.graded
       ? "평가에 들어가는 과제입니다. 마감 전에 내 주세요."
       : "마감 전에 내 주세요.",
-    fields: [textField("body", "제출 내용", 0, "textarea")],
+    fields: activity.graded
+      ? [textField("body", "제출 내용", 0, "textarea")]
+      : [{ ...textField("agree", "확인", 0, "checkbox"), options: [PLEDGE] }],
     settings: {
       requiredMode: true,
       allowResubmit: true,
@@ -156,7 +165,9 @@ const activityForm = (activity, { baseMonday, now }) => {
     rows: activity.submitted.map((studentKey, i) => ({
       respondentKey: studentKey,
       submittedAt: pastAt(kstAt(baseMonday, -1, "20:00"), now, 60 + i),
-      data: { body: `${activity.title} 제출` },
+      data: activity.graded
+        ? { body: `${activity.title}: 조사한 내용과 알게 된 점을 정리했습니다(${i + 1}번째 제출).` }
+        : { agree: [PLEDGE] },
     })),
   };
 };
