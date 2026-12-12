@@ -150,7 +150,7 @@ const getMyDay = defineTool({
     if (shiftTo) {
       const next = await getMyDay.handler(ctx, { date: shiftTo, days: 5, shifted: true });
       if (next?.error) return next;
-      const ended = `오늘 ${dayLabel(today)}은 주말이라 ${dayLabel(from)}~${dayLabel(addDays(from, days - 1))} 주의 수업은 모두 끝났습니다. 준비는 다음 주 ${dayLabel(shiftTo)}~${dayLabel(addDays(shiftTo, 4))}를 기준으로 읽었습니다.`;
+      const ended = `오늘(${dayLabel(today)})은 주말이라 ${dayLabel(from)}~${dayLabel(addDays(from, days - 1))} 주의 수업은 모두 끝났습니다. 준비는 다음 주(${dayLabel(shiftTo)}~${dayLabel(addDays(shiftTo, 4))})를 기준으로 읽었습니다.`;
       return {
         ...next,
         weekShift: ended,

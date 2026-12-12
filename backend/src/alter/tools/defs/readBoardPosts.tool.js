@@ -131,8 +131,9 @@ export default defineTool({
     const where = scope.length === 1 ? `「${boardLabel(scope[0].board)}」 보드` : `볼 수 있는 보드 ${scope.length}곳`;
     const what = `${args.query ? `${quoteWith(args.query, "이/가")} 들어간 ` : ""}${args.withComments ? "댓글 달린 " : ""}글`;
     if (!found.length) {
-      if (args.withComments) return { summary: `${where}의 최근 글 ${scanned.length}개 중 ${what}이 없습니다.` };
-      return { summary: args.query ? `${where}에서 ${what}을 찾지 못했습니다.` : `${where}에 글이 없습니다.` };
+      // 조사 고정: what은 늘 "글"로 끝난다.
+      if (args.withComments) return { summary: `${where}의 최근 글 ${scanned.length}개 중 ${what}이 없습니다.` }; // 조사 고정
+      return { summary: args.query ? `${where}에서 ${what}을 찾지 못했습니다.` : `${where}에 글이 없습니다.` }; // 조사 고정
     }
     const head =
       args.query || args.withComments

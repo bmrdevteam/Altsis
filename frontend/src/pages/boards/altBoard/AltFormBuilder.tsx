@@ -37,6 +37,7 @@ import {
 } from "./formAccess";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterActivity from "hooks/useRegisterAlterActivity";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import Svg from "assets/svg/Svg";
 import { MarkdownEditor } from "components/markdown";
@@ -535,6 +536,132 @@ const AltFormBuilder = ({
     if (!formId) setIsDraft(true);
   }, [formId]);
 
+  /**
+   * 서버에서 읽은 활동을 화면 상태로 옮긴다.
+   * keepLocal(#766): Alter가 확인 카드로 공개 여부·마감 같은 설정을 바꾸면 저장은 되지만, 열린 편집 화면은
+   * 새로고침 전까지 옛 값을 보였고 그 값을 다시 저장하면 방금 바꾼 값이 되돌아갈 수 있었다.
+   * 다시 읽을 때 서버에서 바뀐 항목만 옮기고 사용자가 저장하지 않은 편집은 지킨다.
+   */
+  const applyLoadedForm = (
+    form: TAltForm,
+    { keepLocal = false }: { keepLocal?: boolean } = {}
+  ) => {
+    const nextSettings: Settings = {
+      allowResubmit: form.settings.allowResubmit,
+      allowMultipleResponses: form.settings.allowMultipleResponses || false,
+      requiredResponseCount:
+        form.settings.requiredResponseCount &&
+        form.settings.requiredResponseCount >= 1
+          ? Math.floor(form.settings.requiredResponseCount)
+          : 2,
+      requiredMode: form.settings.requiredMode === true,
+      openAt: form.settings.openAt
+        ? toLocalDatetimeString(new Date(form.settings.openAt))
+        : "",
+      closeAt: form.settings.closeAt
+        ? toLocalDatetimeString(new Date(form.settings.closeAt))
+        : "",
+      weekdaySchedule: form.settings.weekdaySchedule?.enabled
+        ? {
+            enabled: true,
+            daysOfWeek: Array.isArray(form.settings.weekdaySchedule.daysOfWeek)
+              ? form.settings.weekdaySchedule.daysOfWeek.map(Number)
+              : defaultWeekdaySchedule().daysOfWeek,
+            startTime:
+              form.settings.weekdaySchedule.startTime ||
+              defaultWeekdaySchedule().startTime,
+            endTime:
+              form.settings.weekdaySchedule.endTime ||
+              defaultWeekdaySchedule().endTime,
+            endDayOffset:
+              Number.isInteger(form.settings.weekdaySchedule.endDayOffset)
+                ? Math.max(
+                    0,
+                    Math.min(
+                      MAX_END_DAY_OFFSET,
+                      form.settings.weekdaySchedule.endDayOffset ?? 0
+                    )
+                  )
+                : 0,
+          }
+        : defaultWeekdaySchedule(),
+      quizMode: form.settings.quizMode || false,
+      quizSettings: form.settings.quizSettings || {
+        scoreReveal: "immediately",
+        answerReveal: "afterDeadline",
+        showWrongMarks: true,
+      },
+      assessmentMode: form.settings.assessmentMode || false,
+      assessmentSettings: defaultAssessmentSettings(),
+      directInputMode: form.settings.directInputMode || false,
+      shareResponses: form.settings.shareResponses || false,
+      showOwnerFields: form.settings.showOwnerFields || false,
+      showOwnResponse: form.settings.showOwnResponse !== false,
+    };
+    const nextRubrics = form.rubrics || [];
+    const nextApprovalGroups = sanitizeApprovalGroups(form.approvalGroups);
+    const migratedFields = liftNestedCirculationFields(form.fields || []);
+    const membersCustom = isAccessListCustom(form.members);
+    const writersCustom = isAccessListCustom(form.writers);
+    const server = {
+      title: form.title.trim(),
+      description: (form.description || "").trim(),
+      fields: migratedFields,
+      settings: nextSettings,
+      rubrics: nextRubrics,
+      approvalGroups: nextApprovalGroups,
+      restrictMembers: membersCustom,
+      restrictWriters: writersCustom,
+      memberGroups: form.members?.groups || emptyFormAccess().groups,
+      writerGroups: form.writers?.groups || emptyFormAccess().groups,
+      memberIds: selectedIdsFromAccess(form.members),
+      writerIds: selectedIdsFromAccess(form.writers),
+    };
+    // keepLocal: 마지막으로 읽은 값과 서버 값이 다른 항목만 옮긴다. 그 밖의 항목은 저장하지 않은 내 편집을 둔다.
+    const before: Partial<Record<keyof typeof server, unknown>> | null =
+      keepLocal && savedSnapshotRef.current
+        ? JSON.parse(savedSnapshotRef.current)
+        : null;
+    const take = (key: keyof typeof server) =>
+      !before || JSON.stringify(before[key]) !== JSON.stringify(server[key]);
+    if (take("title")) setTitle(form.title);
+    if (take("description")) setDescription(form.description);
+    if (take("fields")) setFields(migratedFields);
+    if (take("settings")) setSettings(nextSettings);
+    if (take("rubrics")) {
+      setRubrics(nextRubrics);
+      setExpandedRubricIds(
+        nextRubrics.length === 1
+          ? new Set([nextRubrics[0].id])
+          : new Set()
+      );
+    }
+    if (take("approvalGroups")) setApprovalGroups(nextApprovalGroups);
+    if (take("restrictMembers")) setRestrictMembers(membersCustom);
+    if (take("restrictWriters")) setRestrictWriters(writersCustom);
+    if (take("memberGroups")) setMemberGroups(server.memberGroups);
+    if (take("writerGroups")) setWriterGroups(server.writerGroups);
+    if (take("memberIds")) setMemberIds(server.memberIds);
+    if (take("writerIds")) setWriterIds(server.writerIds);
+    setIsDraft(!!form.isDraft);
+    setCurrentFormId(form._id);
+    savedSnapshotRef.current = JSON.stringify(server);
+    if (!keepLocal) setIsDirty(false);
+  };
+
+  // Alter가 이 활동을 바꾸면(공개 여부·마감·내용) 열린 편집 화면이 서버 값을 다시 읽는다(#766).
+  const alterRefreshRef = useRef<() => void>(() => {});
+  alterRefreshRef.current = () => {
+    if (!currentFormId || isSaving) return;
+    AltFormAPI.RAltForm({ params: { _id: currentFormId } })
+      .then(({ form }) => applyLoadedForm(form, { keepLocal: true }))
+      .catch(() => {});
+  };
+  useEffect(
+    () => onAlterRefresh("boards", () => alterRefreshRef.current()),
+    []
+  );
+
   useEffect(() => {
     if (!formId) {
       // 새 양식: 초기 빈 상태를 기준 스냅샷으로
@@ -551,97 +678,7 @@ const AltFormBuilder = ({
     setIsLoading(true);
     AltFormAPI.RAltForm({ params: { _id: formId } })
       .then(({ form }) => {
-        const nextSettings: Settings = {
-          allowResubmit: form.settings.allowResubmit,
-          allowMultipleResponses: form.settings.allowMultipleResponses || false,
-          requiredResponseCount:
-            form.settings.requiredResponseCount &&
-            form.settings.requiredResponseCount >= 1
-              ? Math.floor(form.settings.requiredResponseCount)
-              : 2,
-          requiredMode: form.settings.requiredMode === true,
-          openAt: form.settings.openAt
-            ? toLocalDatetimeString(new Date(form.settings.openAt))
-            : "",
-          closeAt: form.settings.closeAt
-            ? toLocalDatetimeString(new Date(form.settings.closeAt))
-            : "",
-          weekdaySchedule: form.settings.weekdaySchedule?.enabled
-            ? {
-                enabled: true,
-                daysOfWeek: Array.isArray(form.settings.weekdaySchedule.daysOfWeek)
-                  ? form.settings.weekdaySchedule.daysOfWeek.map(Number)
-                  : defaultWeekdaySchedule().daysOfWeek,
-                startTime:
-                  form.settings.weekdaySchedule.startTime ||
-                  defaultWeekdaySchedule().startTime,
-                endTime:
-                  form.settings.weekdaySchedule.endTime ||
-                  defaultWeekdaySchedule().endTime,
-                endDayOffset:
-                  Number.isInteger(form.settings.weekdaySchedule.endDayOffset)
-                    ? Math.max(
-                        0,
-                        Math.min(
-                          MAX_END_DAY_OFFSET,
-                          form.settings.weekdaySchedule.endDayOffset ?? 0
-                        )
-                      )
-                    : 0,
-              }
-            : defaultWeekdaySchedule(),
-          quizMode: form.settings.quizMode || false,
-          quizSettings: form.settings.quizSettings || {
-            scoreReveal: "immediately",
-            answerReveal: "afterDeadline",
-            showWrongMarks: true,
-          },
-          assessmentMode: form.settings.assessmentMode || false,
-          assessmentSettings: defaultAssessmentSettings(),
-          directInputMode: form.settings.directInputMode || false,
-          shareResponses: form.settings.shareResponses || false,
-          showOwnerFields: form.settings.showOwnerFields || false,
-          showOwnResponse: form.settings.showOwnResponse !== false,
-        };
-        const nextRubrics = form.rubrics || [];
-        const nextApprovalGroups = sanitizeApprovalGroups(form.approvalGroups);
-        const migratedFields = liftNestedCirculationFields(form.fields || []);
-        setTitle(form.title);
-        setDescription(form.description);
-        setFields(migratedFields);
-        setSettings(nextSettings);
-        setRubrics(nextRubrics);
-        setApprovalGroups(nextApprovalGroups);
-        setExpandedRubricIds(
-          nextRubrics.length === 1
-            ? new Set([nextRubrics[0].id])
-            : new Set()
-        );
-        setIsDraft(!!form.isDraft);
-        const membersCustom = isAccessListCustom(form.members);
-        const writersCustom = isAccessListCustom(form.writers);
-        setRestrictMembers(membersCustom);
-        setRestrictWriters(writersCustom);
-        setMemberGroups(form.members?.groups || emptyFormAccess().groups);
-        setWriterGroups(form.writers?.groups || emptyFormAccess().groups);
-        setMemberIds(selectedIdsFromAccess(form.members));
-        setWriterIds(selectedIdsFromAccess(form.writers));
-        setCurrentFormId(form._id);
-        savedSnapshotRef.current = JSON.stringify({
-          title: form.title.trim(),
-          description: (form.description || "").trim(),
-          fields: migratedFields,
-          settings: nextSettings,
-          rubrics: nextRubrics,
-          approvalGroups: nextApprovalGroups,
-          restrictMembers: membersCustom,
-          restrictWriters: writersCustom,
-          memberGroups: form.members?.groups || emptyFormAccess().groups,
-          writerGroups: form.writers?.groups || emptyFormAccess().groups,
-          memberIds: selectedIdsFromAccess(form.members),
-          writerIds: selectedIdsFromAccess(form.writers),
-        });
-        setIsDirty(false);
+        applyLoadedForm(form);
         setIsLoading(false);
       })
       .catch((err) => {

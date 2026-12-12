@@ -6,6 +6,7 @@
  * 관리자 양식은 양식 화면을 열어야 「해당 부분만 수정」 초안이 반영되므로, 찾으면 그 화면 바로가기를 준다.
  */
 
+import { quoteWith } from "../../core/particle.js";
 import { isSafeAppPath } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
 
@@ -61,7 +62,7 @@ export const adminFormElsewhere = async (ctx, name) => {
     .filter((link) => isSafeAppPath(link.path));
   const one = forms.length === 1 ? forms[0] : null;
   const what = one
-    ? `「${one.title}」은(는) 보드 활동이 아니라 관리자 양식(${ADMIN_FORM_TYPE_LABELS[one.type] || "양식"})입니다.`
+    ? `${quoteWith(one.title, "은/는")} 보드 활동 아니라 관리자 양식(${ADMIN_FORM_TYPE_LABELS[one.type] || "양식"})입니다.`
     : `이름이 맞는 관리자 양식이 ${forms.length}개 있습니다(${forms.map((f) => `「${f.title}」`).join(", ")}).`;
   return {
     error: "ADMIN_FORM",
