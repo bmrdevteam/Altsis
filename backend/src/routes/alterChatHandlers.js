@@ -25,6 +25,8 @@ import {
   syncAlterConfirmationMessage,
 } from "../services/alterConversations.js";
 import { receiveAlterAttachment } from "../services/alterAttachmentUpload.js";
+import { copyAlterAttachmentToFormLive } from "../services/alterAttachmentToForm.js";
+import { STORAGE_LIMIT } from "../messages/index.js";
 import { buildSearchScopeOptions } from "../services/alterSearchCatalog.js";
 
 const sendAlterError = (res, err) => {
@@ -50,6 +52,34 @@ export const uploadAlterAttachment = async (req, res) => {
     await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, { allowStudent: true });
     receiveAlterAttachment(req, res, seasonId);
   } catch (err) {
+    return sendAlterError(res, err);
+  }
+};
+
+/**
+ * Alter 대화 첨부를 양식 응답 파일 칸에 넣을 복사본으로 만든다.
+ * @route POST /ai/alter/attachment/form-file  body: { season, key, name? }
+ * 돌려주는 모양은 양식 첨부 올리기(files/form)와 같다: { originalName, key, mimeType, size }.
+ */
+export const copyAlterAttachmentToFormFile = async (req, res) => {
+  try {
+    const seasonId = req.body?.season;
+    if (!seasonId || !req.body?.key) {
+      return res.status(400).send({ code: "INVALID_INPUT", message: "학기와 첨부가 필요합니다." });
+    }
+    await assertSeasonAiAccess(req.user.academyId, req.user, seasonId, { allowStudent: true });
+    const file = await copyAlterAttachmentToFormLive({
+      academyId: req.user.academyId,
+      userId: req.user._id,
+      seasonId: String(seasonId),
+      key: String(req.body.key),
+      name: req.body.name,
+    });
+    return res.status(200).send(file);
+  } catch (err) {
+    if (err?.code === STORAGE_LIMIT) {
+      return res.status(403).send({ code: "LIMIT_REACHED", message: "학원 저장 공간이 가득 차 첨부를 양식에 넣지 못했습니다." });
+    }
     return sendAlterError(res, err);
   }
 };
