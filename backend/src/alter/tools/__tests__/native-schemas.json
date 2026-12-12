@@ -1683,34 +1683,49 @@
     "type": "object"
   },
   "comment_post": {
-    "additionalProperties": false,
+    "type": "object",
     "properties": {
-      "board": {
-        "description": "보드 이름. 비우면 지금 연 보드",
-        "maxLength": 80,
-        "type": "string"
-      },
-      "content": {
-        "description": "댓글 내용(사용자 이름으로 그대로 올라감)",
-        "maxLength": 2000,
-        "minLength": 1,
-        "type": "string"
+      "action": {
+        "default": "create",
+        "description": "create 댓글·답글 달기, edit 있는 댓글 고치기, delete 댓글 하나 지우기(글은 그대로)",
+        "type": "string",
+        "enum": [
+          "create",
+          "edit",
+          "delete"
+        ]
       },
       "post": {
-        "description": "댓글을 달 글의 제목(일부) 또는 id. 비우면 지금 연 글",
-        "maxLength": 120,
-        "type": "string"
+        "description": "글 제목(일부) 또는 id. 비우면 지금 연 글. edit·delete에서 모르면 비우고 comment로 찾음",
+        "type": "string",
+        "maxLength": 120
+      },
+      "board": {
+        "description": "보드 이름. 비우면 지금 연 보드",
+        "type": "string",
+        "maxLength": 80
+      },
+      "content": {
+        "description": "create·edit의 댓글 내용(사용자 이름으로 그대로 올라감)",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
       },
       "replyTo": {
-        "description": "답글이면 그 댓글 쓴 사람 이름이나 댓글 글 일부",
-        "maxLength": 80,
-        "type": "string"
+        "description": "create에서 답글이면 그 댓글 쓴 사람 이름이나 댓글 글 일부",
+        "type": "string",
+        "maxLength": 80
+      },
+      "comment": {
+        "description": "edit·delete할 댓글의 본문 일부, 쓴 사람 이름, 또는 id",
+        "type": "string",
+        "maxLength": 120
       }
     },
     "required": [
-      "content"
+      "action"
     ],
-    "type": "object"
+    "additionalProperties": false
   },
   "copy_activity": {
     "type": "object",
@@ -1968,6 +1983,64 @@
     },
     "required": [
       "course",
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "manage_form": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "rename",
+          "copy",
+          "archive",
+          "restore"
+        ],
+        "description": "rename 이름 바꾸기, copy 양식 하나 복사(「이름의 사본」), archive 보관(목록에서 숨김), restore 보관 풀기"
+      },
+      "form": {
+        "description": "양식 이름(일부) 또는 id. 비우면 지금 연 양식",
+        "type": "string",
+        "maxLength": 80
+      },
+      "name": {
+        "description": "rename의 새 이름, copy에서 사본에 붙일 이름(없으면 「원래 이름의 사본」)",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "manage_post": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "delete",
+          "pin",
+          "unpin"
+        ],
+        "description": "delete 글 하나 지우기, pin 보드 목록 맨 위에 고정, unpin 고정 풀기"
+      },
+      "post": {
+        "description": "글 제목(일부) 또는 id. 비우면 지금 연 글",
+        "type": "string",
+        "maxLength": 120
+      },
+      "board": {
+        "description": "보드 이름. 비우면 지금 연 보드",
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "required": [
       "action"
     ],
     "additionalProperties": false
