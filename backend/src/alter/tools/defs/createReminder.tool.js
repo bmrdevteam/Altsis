@@ -55,8 +55,19 @@ const createReminder = defineTool({
   async propose(_ctx, data) {
     const next = plan(data);
     if (next.error) return next;
+    const memo = String(data.memo || "").trim();
     return {
       summary: `${next.label}에 「${next.title}」 리마인더를 추가합니다.${memoNote(data.memo)}${reminderNotes(_ctx, data.time)}`,
+      // 카드의 표(#706).
+      card: {
+        fields: [
+          { label: "구분", value: "리마인더" },
+          { label: "내용", value: next.title },
+          { label: "알림 시각", value: next.label },
+          ...(memo ? [{ label: "메모", value: memo }] : []),
+        ],
+        note: reminderNotes(_ctx, data.time).trim(),
+      },
     };
   },
   async commit(ctx, data) {

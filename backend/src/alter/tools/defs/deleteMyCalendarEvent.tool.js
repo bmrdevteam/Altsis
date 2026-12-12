@@ -47,7 +47,20 @@ export default defineTool({
     if (!found) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
     const what = target(found.event, found.scope);
     const followUp = notifyFollowUp(found.event.title, "cancel");
-    return { summary: `${what}${particle(what, "을/를")} 지웁니다.`, pin: eventPin(found.event), ...(followUp ? { followUp } : {}) };
+    const { event, scope } = found;
+    const memo = String(event.description || "").trim();
+    // 카드의 표(#706). 지우기는 되돌릴 수 없어 위험 표시를 단다.
+    const card = {
+      danger: true,
+      fields: [
+        { label: "구분", value: `${SCOPE_WORD[scope]} 일정` },
+        { label: "일정명", value: event.title },
+        { label: "일시", value: eventLabelWithRepeat(event) },
+        ...(memo ? [{ label: "메모", value: memo }] : []),
+      ],
+      note: isRecurring(event) ? "반복 일정의 모든 회차가 지워집니다. 지운 일정은 되살릴 수 없습니다." : "지운 일정은 되살릴 수 없습니다.",
+    };
+    return { summary: `${what}${particle(what, "을/를")} 지웁니다.`, card, pin: eventPin(event), ...(followUp ? { followUp } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {
     const found = await findWritableEvent(ctx, data.id);

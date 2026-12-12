@@ -2031,3 +2031,74 @@
   max-height: calc(100vh - 140px);
   object-fit: contain;
 }
+
+/* 확인 카드의 항목 표(#706) */
+.confirmDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.confirmDetailGroup {
+  padding: 6px 8px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+}
+
+.confirmDetailDanger {
+  border-color: var(--status-error);
+  background: var(--status-error-bg);
+}
+
+.confirmDetailTitle {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.confirmDetailDanger .confirmDetailTitle {
+  color: var(--status-error);
+}
+
+.confirmDetailTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th {
+    width: 72px;
+    padding: 2px 8px 2px 0;
+    text-align: left;
+    vertical-align: top;
+    font-weight: 500;
+    color: var(--accent-3);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 2px 0;
+    vertical-align: top;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}
+
+.confirmDetailBefore {
+  color: var(--accent-3);
+}
+
+.confirmDetailAfter {
+  font-weight: 600;
+}
+
+.confirmDetailNote {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--accent-3);
+  white-space: pre-line;
+}
+
+.inlinePrimaryDanger {
+  border-color: var(--status-error);
+  background: var(--status-error);
+}
