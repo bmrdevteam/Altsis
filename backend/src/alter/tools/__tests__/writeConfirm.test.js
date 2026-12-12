@@ -235,6 +235,19 @@ describe("제안 → 확인 → 실행", () => {
     expect(commit.mock.calls.map((call) => call[1])).toEqual([{ title: "a" }, { title: "b" }]);
   });
 
+  it("사용자가 말한 점수가 카드에 없으면 카드를 만들지 않고 한 번 되돌린다(2026-12-12 햇살중: 4점이 1점으로)", async () => {
+    const tool = defineTool({ ...writeSpec(jest.fn()), name: "test_write_stated" });
+    const turn = { ...ctx, userMessage: "나머지는 문항당 4점으로", writeTurn: { issued: false } };
+    const first = await tool.handler(turn, { title: "1점" });
+    expect(first).toMatchObject({ error: "STATED_VALUE_MISSING", redo: true });
+    expect(first.confirmation).toBeUndefined();
+    expect(first.summary).toMatch(/사용자가 말한 점수\(4점\)가 확인 카드에 없어/);
+    const fixed = await tool.handler(turn, { title: "1점" });
+    expect(fixed.confirmation).toBeTruthy();
+    const shown = await tool.handler({ ...ctx, userMessage: "문항당 4점", writeTurn: { issued: false } }, { title: "4점" });
+    expect(shown.confirmation).toBeTruthy();
+  });
+
   it("함께 담은 카드는 한 가지마다 카드 한 장 몫의 글자를 써서 긴 사실도 잘리지 않는다", async () => {
     const tool = defineTool({ ...writeSpec(jest.fn()), name: "test_write_long" });
     const turn = { ...ctx, writeTurn: { issued: false } };

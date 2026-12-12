@@ -11,6 +11,7 @@ import { isSchoolManager } from "../../utils/schoolManager.js";
 import { CARD_SUMMARY_LIMIT } from "../core/confirmation.js";
 import { actorIdOf, issueCard, loadRecord, noteDispatch, spendRecord } from "../skills/confirmationStore.js";
 import { describeInputIssue } from "./lib/inputIssue.js";
+import { missingStatedScores } from "../core/statedAmounts.js";
 
 const writeTools = new Map();
 
@@ -139,6 +140,17 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     const filled = tool.input.safeParse(plan.input);
     if (!filled.success) return { summary: describeInputIssue(filled.error), error: "INVALID_INPUT", readOnly: true };
     input = filled.data;
+  }
+  // 사용자가 말한 점수가 카드에 없으면 카드를 만들기 전에 한 번 되돌린다(빠진 값을 도구가 예전 값으로 채웠을 수 있다).
+  const missing = missingStatedScores(ctx?.userMessage, [plan.summary, ...earlier.map((one) => one.summary)].join("\n"));
+  if (missing.length && ctx?.writeTurn && !ctx.writeTurn.statedChecked) {
+    ctx.writeTurn.statedChecked = true;
+    return {
+      summary: `사용자가 말한 점수(${missing.map((n) => `${n}점`).join("·")})가 확인 카드에 없어 카드를 만들지 않았습니다. 이 변경에 들어갈 값이면 입력(points 등)에 넣어 다시 부르세요. 다른 변경의 값이면 이 입력 그대로 다시 부르고 그 변경을 이어서 부르세요.`,
+      error: "STATED_VALUE_MISSING",
+      readOnly: true,
+      redo: true,
+    };
   }
   const item = {
     toolName: tool.name,
