@@ -19,11 +19,14 @@ export const isResponseFormRequest = (message) => {
   return /양식|신청서|설문지|조사지/.test(text) && COLLECTS_ANSWERS_RE.test(text) && !ADMIN_FORM_WORD_RE.test(text);
 };
 
+// 「결재 시스템 양식을 작성해 줘」처럼 이미 있는 양식에 낼 글을 쓰는 말은 새 양식 설계가 아니다(#829).
+// 양식 설계로 읽으면 활동 편집 화면에서 활동 초안으로 바뀌어 양식의 칸을 바꾸는 초안이 나왔다.
 const formIntent = (text) =>
-  (/(시간표|강의계획서|출력)\s*양식/.test(text) && /(만들|작성|초안|다듬)/.test(text)) ||
-  (/양식\s*(초안|을|를)?\s*(만들|작성|다듬)/.test(text) &&
-    !/활동|미제출|제출/.test(text) &&
-    !isResponseFormRequest(text));
+  !isFilingRequest(text) &&
+  ((/(시간표|강의계획서|출력)\s*양식/.test(text) && /(만들|작성|초안|다듬)/.test(text)) ||
+    (/양식\s*(초안|을|를)?\s*(만들|작성|다듬)/.test(text) &&
+      !/활동|미제출|제출/.test(text) &&
+      !isResponseFormRequest(text)));
 
 // 학교 데이터 차트는 실제 숫자를 먼저 찾아야 한다. 바로 그림으로 넘기면 숫자를 지어낸다.
 const DATA_CHART_RE = /(차트|그래프|도표)/;
@@ -60,6 +63,9 @@ export const isEvaluationFromActivity = (message) => {
 };
 
 const draftIntent = (text) => {
+  // 낼 양식의 응답(기안·신청서)을 쓰는 말. 「이 활동에 기안 써 줘」도 활동 초안이 아니다(#829).
+  // 응답 화면이 아니면 문맥 단계(formResponseDraftTarget)가 그 화면 바로가기로 잇게 한다.
+  if (writesFiling(text)) return "form-response-draft";
   if (isEvaluationFromActivity(text)) return "evaluation-draft";
   if (/활동/.test(text) && /(초안|작성|다듬|양식|만들)/.test(text) && !/(미제출|제출\s*현황)/.test(text)) {
     return "activity-draft";
@@ -70,6 +76,7 @@ const draftIntent = (text) => {
   if (/(공지|회의록|매뉴얼)/.test(text) && /(초안|작성|써)/.test(text)) return "document-draft";
   if (/문서/.test(text) && /(점검|검토|리뷰)/.test(text)) return "document-review";
   if (/문서/.test(text) && /(초안|작성|다듬)/.test(text)) return "document-draft";
+  // 낼 양식의 응답(기안·신청서)을 쓰는 말. 응답 화면이 아니면 문맥 단계가 그 화면 바로가기로 잇게 한다.
   if (/응답/.test(text) && /(초안|작성|다듬)/.test(text)) return "form-response-draft";
   if (/채점\s*(초안|해\s*줘)/.test(text) && !/예약/.test(text)) return "assessment-grade";
   return null;
@@ -80,6 +87,19 @@ export const isFilingRequest = (message) => {
   const text = String(message || "");
   if (/(양식|서식)\s*(을|를)?\s*(새로\s*)?(만들|설계|디자인)/.test(text)) return false;
   return /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서|체험학습|결석계)/.test(text) && /(작성|써|쓰|올려|제출|내\s*(려|고|야|줘|주))/.test(text);
+};
+
+/**
+ * 낼 양식의 글을 지금 써 달라는 말(규칙으로 응답 초안에 넘기는 기준). isFilingRequest보다 좁다:
+ * 「결재 제출 현황」「결석계 안 낸 학생」처럼 결재·결석 낱말과 제출이 함께 나오는 읽기 요청은 넘기지 않는다.
+ */
+export const writesFiling = (message) => {
+  const text = String(message || "");
+  return (
+    isFilingRequest(text) &&
+    /(작성|써|쓰|초안|올려)/.test(text) &&
+    !/(현황|목록|명단|몇\s*(명|건|개)|누가|누구|안\s*(낸|쓴|한)|미제출|승인|반려|알려)/.test(text)
+  );
 };
 
 /**

@@ -3756,7 +3756,8 @@ export const executeFormResponseDraftSkill = async ({
     : [];
 
   if (writableFields.length === 0) {
-    const err = new Error("작성할 응답 필드가 없습니다.");
+    // 응답 화면이 칸을 보내지 않은 요청이다. 내부 낱말 대신 무엇을 하면 되는지 말한다(#830).
+    const err = new Error("이 화면에서 양식의 응답 칸을 읽지 못해 응답 초안을 만들지 않았습니다. 그 양식의 응답 화면을 연 뒤 다시 요청해 주세요.");
     err.status = 400;
     err.code = AI_ERRORS.GENERATION_FAILED;
     throw err;
