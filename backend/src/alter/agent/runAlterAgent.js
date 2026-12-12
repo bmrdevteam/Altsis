@@ -380,7 +380,7 @@ export const runAlterAgent = async ({
       // 실린 쓰기 도구와 업무 스킬(skills/work)이 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).
       notForNote([...runnable, ...(resolvedMode === "chat" ? WORK_SKILLS : [])], input.message),
       // 이번 말이 말한 업무의 흐름(대상 확정 → 카드 → 저장 뒤 확인). 화면만으로 켜진 업무는 싣지 않는다(skills/work).
-      resolvedMode === "chat" ? workFlowNote(deps.work, input.message) : "",
+      resolvedMode === "chat" ? workFlowNote(deps.work, input.message, runnable) : "",
       turnDocNote,
       selfInDocNote(input.message, ctx.user, Boolean(turnDocNote), skillGate?.actor?.student === true),
       editNote(input.message, priorDoc),
