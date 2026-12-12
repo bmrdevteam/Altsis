@@ -126,6 +126,7 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     const made = await writePost.commit(run, { action: "create", board: board._id, title: "안내", content: "본문" });
     expect(calls[0]).toEqual(["create", { board: board._id, title: "안내", content: "본문", isDraft: true }]);
     expect(made.links[0].path).toBe(`/boards/${board._id}/post/${"n".repeat(24)}`);
+    expect(made.readBack).toBe("저장된 글\n제목: 안내\n본문:\n본문");
 
     const plan = await writePost.propose(run, { action: "edit", board: "기말", append: "추가 줄" });
     expect(plan.summary).toMatch(/가장 최근에 고친 내 글을 골랐습니다|본문 끝에/);
@@ -134,6 +135,11 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
 
     const moved = ctx({ deps: { postControllers, loadMyPosts: async () => [myPost({ updatedAt: new Date("2026-12-12T02:00:00Z") })] } });
     await expect(writePost.commit(moved, plan.input, { pin: plan.pin })).rejects.toThrow(/글이 바뀌었습니다/);
+  });
+
+  test("새 글 카드는 보드와 제목으로 대상을 남겨 같은 글을 다시 부르면 카드 항목을 바꾼다(#788)", async () => {
+    const plan = await writePost.propose(ctx(), { action: "create", board: "기말", title: "기말 안내 ", content: "본문" });
+    expect(plan.target).toBe(`create:${board._id}:기말안내`);
   });
 
   describe("#773 공개·비공개 바꾸기와 다른 보드로 옮기기", () => {
