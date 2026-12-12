@@ -51,6 +51,7 @@ describe("쓰기 도구 계약", () => {
       "remember",
       "send_direct_message",
       "update_my_calendar_event",
+      "write_post",
     ]);
     for (const tool of writes) {
       expect(tool.needsConfirm).toBe(true);
@@ -63,6 +64,7 @@ describe("쓰기 도구 계약", () => {
           "edit_activity",
           "manage_board",
           "decide_approvals",
+          "write_post",
           "remember",
           "send_direct_message",
           "create_google_calendar_event",
