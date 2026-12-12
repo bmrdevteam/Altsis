@@ -50,7 +50,7 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     expect(plan.summary).toBe("「2학년 과학」 보드의 이름을 「2학년 과학 탐구」로 바꿉니다.");
     expect(plan.pin).toMatch(/^b+:\d+$/);
     const same = await manageBoard.propose(ctx(), { action: "edit", board: "과학", name: "2학년 과학" });
-    expect(same.summary).toMatch(/바꿀 것이 없습니다/);
+    expect(same.summary).toMatch(/이름이 이미 그 이름입니다\. 바꿀 것이 없어/);
     const fixed = await manageBoard.propose(ctx({ deps: { loadManagedBoards: async () => [boardRow({ isDefault: true })] } }), {
       action: "edit",
       name: "새 이름",
@@ -139,7 +139,7 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
       "「2학년 과학」 보드 설정: 보드 채팅 끔, 새 게시글 알림 켬, 양식 마감 일정 등록 켬. 앞으로 새 글이 올라오면 구성원에게 알림이 갑니다. 양식 마감 일정 등록은 학교 설정에서 꺼져 있어 켜도 알림이 가지 않습니다."
     );
     const same = await manageBoard.propose(ctx({ deps }), { action: "edit", chat: true, notify: { invitation: true } });
-    expect(same.summary).toMatch(/바꿀 것이 없습니다/);
+    expect(same.summary).toBe("「2학년 과학」 보드의 보드 채팅은 이미 켜져 있습니다, 보드 초대 알림은 이미 켜져 있습니다. 바꿀 것이 없어 카드를 만들지 않았습니다.");
 
     const calls = [];
     const boardControllers = { update: ok((req) => (calls.push(req.body), { board: {} })) };
