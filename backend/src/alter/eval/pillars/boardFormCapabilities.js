@@ -39,7 +39,7 @@ export const BOARD_FORM_JOBS = [
   { id: "post.survey", area: "post", job: "글에 설문 달기", route: "POST /posts (surveys)" },
   { id: "post.search", area: "post", job: "보드 글 찾기·읽기", route: "GET /posts/search", via: { tool: "read_board_posts" } },
   { id: "post.readers", area: "post", job: "누가 읽었는지 보기", route: "GET /posts/:id/readers" },
-  { id: "post.comment", area: "post", job: "댓글 달기·고치기", route: "POST|PUT /comments" },
+  { id: "post.comment", area: "post", job: "댓글 달기·고치기", route: "POST|PUT /comments", via: { tool: "comment_post" } },
   { id: "post.surveyStats", area: "post", job: "설문 결과 보기·내보내기", route: "GET /survey-responses/stats" },
   // 양식·활동 만들기
   { id: "form.create", area: "form", job: "활동(양식) 새로 만들기: 문항·종류·필수·선택지", route: "POST /alt-forms", via: { tool: "create_activity" } },

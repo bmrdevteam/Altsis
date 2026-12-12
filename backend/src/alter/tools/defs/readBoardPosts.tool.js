@@ -9,19 +9,30 @@
  */
 
 import { z } from "zod";
-import { canUserSeePost, getUserRoleInSeason, isBoardMember } from "../../../services/boards.js";
 import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
-import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
-import { seoulLabel } from "../lib/wallTime.js";
+import { boardLabel, pickBoard } from "../lib/boardTargets.js";
+import {
+  chars,
+  dayOf,
+  findPosts,
+  ID_RE,
+  idText,
+  listLine,
+  loadComments,
+  loadReadableBoards,
+  oneLine,
+  pickPost,
+  postPath,
+  visiblePosts,
+  escapeRegex,
+} from "../lib/boardPosts.js";
 
 /** 한 글 본문을 보여 주는 길이. */
 const READ_MAX = 6000;
 const LIST_MAX = 10;
-const COMMENT_MAX = 20;
-const ID_RE = /^[a-f0-9]{24}$/i;
 
 const input = z
   .object({
@@ -30,80 +41,6 @@ const input = z
     post: z.string().trim().max(120).optional().describe("본문과 댓글까지 읽을 글의 제목(일부) 또는 id"),
   })
   .strict();
-
-const idText = (value) => String(value?._id ?? value ?? "");
-const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const postPath = (boardId, postId) => `/boards/${encodeURIComponent(String(boardId))}/post/${encodeURIComponent(String(postId))}`;
-const chars = (text) => String(String(text || "").length).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-const dayOf = (value) => (value ? seoulLabel(value).replace(/\s\d{2}:\d{2}$/, "") : "");
-const oneLine = (text, max) => {
-  const line = String(text || "").replace(/[#>*`_]+/g, "").replace(/\s+/g, " ").trim();
-  return line.length > max ? `${line.slice(0, max)}…` : line;
-};
-
-/** 찾은 말 둘레의 짧은 본문 조각. */
-const snippet = (content, query) => {
-  const text = String(content || "").replace(/\s+/g, " ");
-  if (!query) return oneLine(text, 60);
-  const at = text.toLowerCase().indexOf(String(query).toLowerCase());
-  if (at < 0) return oneLine(text, 60);
-  const start = Math.max(0, at - 25);
-  return `${start > 0 ? "…" : ""}${oneLine(text.slice(start, at + query.length + 35), 80)}`;
-};
-
-/** 내가 구성원인 보드와, 보드마다 글 열람 판정에 쓸 이번 학기 역할. */
-const loadReadableBoards = async (ctx) => {
-  if (ctx.deps?.loadReadableBoards) return ctx.deps.loadReadableBoards(ctx);
-  const roles = new Map();
-  const all = await loadManageableBoards(ctx, { check: () => true });
-  const readable = [];
-  for (const board of all) {
-    const key = String(board.schoolId || "");
-    if (!roles.has(key)) roles.set(key, await getUserRoleInSeason(ctx.academyId, board.schoolId, ctx.user));
-    const role = roles.get(key);
-    if (isBoardMember(board, ctx.user, role)) readable.push({ board, role });
-  }
-  return readable;
-};
-
-const findPosts = async (ctx, filter, limit) => {
-  if (ctx.deps?.findPosts) return ctx.deps.findPosts(filter, limit);
-  const { Post } = await import("../../../models/index.js");
-  return Post(ctx.academyId)
-    .find({ ...filter, isActive: true })
-    .select("board title content isDraft isPinned author authorId authorName permissionRead createdAt updatedAt")
-    .sort({ isPinned: -1, createdAt: -1 })
-    .limit(limit)
-    .lean();
-};
-
-const loadComments = async (ctx, post) => {
-  if (ctx.deps?.loadComments) return ctx.deps.loadComments(post);
-  const { Comment } = await import("../../../models/index.js");
-  const query = { post: post._id, isActive: true };
-  const [count, rows] = await Promise.all([
-    Comment(ctx.academyId).countDocuments(query),
-    Comment(ctx.academyId).find(query).select("content authorName createdAt").sort({ createdAt: -1 }).limit(COMMENT_MAX).lean(),
-  ]);
-  return { count, rows: rows.reverse() };
-};
-
-/** 열람 권한을 통과한 글만, 어느 보드의 글인지 붙여 돌려준다. */
-const visiblePosts = (rows, scope, ctx) => {
-  const byId = new Map(scope.map((entry) => [idText(entry.board), entry]));
-  return rows
-    .map((post) => ({ post, entry: byId.get(idText(post.board)) }))
-    .filter(({ post, entry }) => entry && canUserSeePost(post, ctx.user, entry.role));
-};
-
-const listLine = ({ post, entry }, query) => {
-  const bits = [`「${post.title}」`, boardLabel(entry.board), post.authorName || "", dayOf(post.createdAt)];
-  if (post.isDraft) bits.push("비공개 초안");
-  if (post.isPinned) bits.push("고정");
-  const lead = snippet(post.content, query);
-  return `- ${bits.filter(Boolean).join(" · ")}${lead ? `: ${lead}` : ""}`;
-};
 
 const readOne = async (ctx, { post, entry }) => {
   const body = String(post.content || "");
@@ -121,16 +58,6 @@ const readOne = async (ctx, { post, entry }) => {
     summary: `${head}\n---\n${shown || "(본문 없음)"}\n---${tail}`,
     links: [{ kind: "page", title: `「${String(post.title).slice(0, 30)}」 열기`, path: postPath(idText(entry.board), idText(post)) }],
   };
-};
-
-/** 글 하나 고르기: id, 지금 연 글, 제목(정확히 같은 것 먼저, 다음 포함). */
-const pickPost = (found, want) => {
-  const text = squash(want);
-  const exact = found.filter(({ post }) => squash(post.title) === text);
-  const hits = exact.length ? exact : found.filter(({ post }) => squash(post.title).includes(text));
-  if (hits.length === 1) return { hit: hits[0] };
-  if (!hits.length) return { error: `${quoteWith(String(want).slice(0, 40), "이/가")} 제목에 들어간 글을 찾지 못했습니다. query로 본문에서 찾아 보세요.` };
-  return { error: `제목이 비슷한 글이 ${hits.length}개입니다. 어느 글인지 사용자에게 물으세요:\n${hits.slice(0, 6).map((one) => listLine(one)).join("\n")}` };
 };
 
 export default defineTool({
