@@ -1725,6 +1725,31 @@
         "description": "이번 턴에 붙여 넣거나 첨부한 학생 표를 통째로 넣을 때 true. 코드가 열을 평가 항목에, 줄을 수강생에 맞춥니다",
         "type": "boolean"
       },
+      "columns": {
+        "description": "fromTable일 때, 표의 열 이름이 평가 항목 이름과 달라 사용자가 짝을 정했으면 { header: 표의 열, label: 평가 항목 }",
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          },
+          "required": [
+            "header",
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      },
       "overwrite": {
         "description": "이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)",
         "type": "boolean"
