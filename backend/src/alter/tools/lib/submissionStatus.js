@@ -156,20 +156,6 @@ export const titlesMatch = (title, query) => {
 };
 
 /**
- * 띄어 쓴 낱말이 모두 제목에 있는가. "생태계 보고서"로 「학교 주변 생태계 관찰 보고서」를 못 찾아,
- * 늦은 제출 상담에서 원래 마감을 "확인되지 않았다"고 답했다(2026-12-12 하루 평가 day-advise-late-request).
- * titlesMatch로 못 찾았을 때만 쓴다.
- */
-export const titleWordsMatch = (title, query) => {
-  const left = fold(title);
-  const words = String(query || "")
-    .split(/\s+/)
-    .map((word) => fold(word).replace(/(을|를|이|가|은|는|의|도)$/, ""))
-    .filter((word) => word.length >= 2);
-  return left.length >= 2 && words.length >= 2 && words.every((word) => left.includes(word));
-};
-
-/**
  * Pick forms inside an already-authorized set.
  * Exact title, then exact board name, then a unique contains match.
  * Several hits stay candidates and are not loaded.
@@ -200,8 +186,7 @@ export const pickSubmissionMatches = (pairs, query) => {
     };
   }
 
-  const exactHits = list.filter((pair) => titlesMatch(pair.form?.title, query));
-  const formHits = exactHits.length ? exactHits : list.filter((pair) => titleWordsMatch(pair.form?.title, query));
+  const formHits = list.filter((pair) => titlesMatch(pair.form?.title, query));
   const formIds = [...new Set(formHits.map((pair) => idText(pair.form?._id)))].filter(Boolean);
   if (formIds.length === 1) return { kind: "one", pairs: formHits };
   if (formIds.length > 1) return { kind: "many", pairs: formHits };
