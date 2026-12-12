@@ -71,6 +71,21 @@ describe("보드 고르기", () => {
     expect(pickBoard([science, homeroom], "음악").missed).toBe(true);
     expect(pickBoard([], "과학").error).toMatch(/보드를 먼저 만들어야/);
   });
+
+  test("이름 없이 \"○○ 수업 보드에\"라고 하면 연 보드가 아니라 그 수업 보드(햇살중: 기말고사 대비 보드를 연 채 지도안을 수업 보드에 올려 달라고 함)", () => {
+    const course = { _id: "c".repeat(24), name: "2학년 과학", syllabus: "s1" };
+    const exam = { _id: "e".repeat(24), name: "2학년 과학 기말고사 대비" };
+    const boardless = { _id: "course:s2", name: "1학년 과학", course: "s2" };
+    const ask = "다음 2학년 과학 수업 지도안 써서 수업 보드에 올려 줘. 지난 시간에 이어서";
+    expect(pickBoard([course, exam], "", exam._id, { message: ask }).board).toBe(course);
+    expect(pickBoard([course, exam, boardless], "", exam._id, { message: "1학년 과학 수업 보드에 퀴즈 만들어 줘" }).board).toBe(boardless);
+    // "이 보드"·말한 이름이 있으면 그대로, 수업 보드라는 말이 없으면 연 보드.
+    expect(pickBoard([course, exam], "", exam._id, { message: "2학년 과학 수업 지도안 이 보드에 올려 줘" }).board).toBe(exam);
+    expect(pickBoard([course, exam], "", exam._id, { message: "2학년 과학 시험 범위 글 올려 줘" }).board).toBe(exam);
+    expect(pickBoard([course, exam], "2학년 과학 기말고사 대비", exam._id, { message: ask }).board).toBe(exam);
+    // 수업 이름이 말에 없으면 고르지 않는다.
+    expect(pickBoard([course, exam], "", exam._id, { message: "수업 보드에 올려 줘" }).board).toBe(exam);
+  });
 });
 
 describe("create_activity", () => {

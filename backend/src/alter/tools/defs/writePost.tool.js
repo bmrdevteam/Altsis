@@ -48,7 +48,7 @@ const loadBoards = (ctx) =>
 const chooseBoard = async (ctx, name) => {
   const boards = await loadBoards(ctx);
   if (!boards.length) return { error: "글을 쓸 수 있는 보드가 없습니다. 보드 관리자에게 글쓴이 권한을 받아야 합니다." };
-  const picked = pickBoard(boards, name, ctx.pageContext?.boardId);
+  const picked = pickBoard(boards, name, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "" });
   if (picked.board) return { board: picked.board };
   const names = (picked.candidates || []).map((board) => `「${boardLabel(board)}」`).join(", ");
   if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 글을 쓸 수 있는 보드가 없습니다. 쓸 수 있는 보드: ${names}.` };
