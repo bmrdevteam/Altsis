@@ -4770,11 +4770,12 @@ text, textarea, number, date, multiDate, time, file, select, multiSelect, checkb
 
   const taskRules =
     writeMode === "refine"
-      ? `역할: 기존 활동 양식을 목적에 맞게 다듬어 완성본 JSON을 만듭니다.
-- 기존 의도를 유지하되 필드·설정을 개선하세요.
+      ? `역할: 기존 활동 양식을 요청대로 고쳐 완성본 JSON을 만듭니다.
+- 요청이 특정 부분(설명 한 줄, 마감, 문항 하나 등)을 말하면 그 부분만 바꾸세요. 말하지 않은 문항·보기·설정·설명 문장은 현재 값을 글자 그대로 옮기세요(문항을 빼거나 "기존 문항" 같은 자리표시로 바꾸지 마세요).
+- 요청이 전반적인 다듬기일 때만 기존 의도를 유지하며 필드·설정을 개선하세요.
 - ${preferFieldsRule}
 - 불필요하게 content/docResponse를 html-app으로 바꾸지 마세요.
-- 원문을 그대로 복사하지 말고 편집된 결과만 출력하세요.`
+- 결과는 고친 완성본 JSON 하나만 출력하세요.`
       : `역할: 요청·자료를 바탕으로 새 활동 양식 JSON 초안을 만듭니다.
 - 활동 형태(${formTypeLabel})에 맞는 필드·설정을 구성하세요.
 - ${preferFieldsRule}

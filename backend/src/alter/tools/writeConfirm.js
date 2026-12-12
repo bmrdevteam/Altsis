@@ -13,6 +13,7 @@ import { actorIdOf, issueCard, loadRecord, noteDispatch, spendRecord } from "../
 import { describeInputIssue } from "./lib/inputIssue.js";
 import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
+import { withBatchClashes } from "./lib/batchClash.js";
 
 const writeTools = new Map();
 
@@ -166,6 +167,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     ...(plan.card ? { card: plan.card } : {}),
     // 도구가 저장할 값으로 센 주말 날짜. 있으면 답 확인이 카드 글을 훑지 않고 이것을 쓴다(agent/outputCheck weekendNote).
     ...(Array.isArray(plan.weekendDays) ? { weekendDays: plan.weekendDays } : {}),
+    // 저장 뒤 이 쓰기가 차지할 시간. 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
+    ...(plan.span ? { span: plan.span } : {}),
   };
   if (earlier.some((one) => sameItem(one, item))) {
     return { summary: "같은 내용이 이미 이번 확인 카드에 있습니다. 다시 부르지 마세요.", readOnly: true };
@@ -190,7 +193,9 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       readOnly: true,
     };
   }
-  const summary = batchSummary(items);
+  // 카드에 보일 글: 함께 담긴 일정끼리 겹치면 각 항목에 적는다(#763). 원래 항목은 writeTurn에 그대로 둔다.
+  const shown = withBatchClashes(items);
+  const summary = batchSummary(shown);
   if (summary.length > batchLimit(items.length)) {
     return {
       summary: "확인 카드에 함께 담기에는 내용이 깁니다. 지금 카드를 처리한 뒤 나머지를 다시 요청해 달라고 안내하세요.",
@@ -205,12 +210,12 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     summary,
     items: items.map(({ toolName, input: one, pin }) => ({ toolName, input: one, ...(pin ? { pin } : {}) })),
     // 모든 가지에 표가 있을 때만 표로 보인다. 섞이면 한 가지가 표에서 빠진 것처럼 읽힌다.
-    ...(items.every((one) => one.card) ? { details: items.map((one) => ({ title: one.title, ...one.card })) } : {}),
+    ...(shown.every((one) => one.card) ? { details: shown.map((one) => ({ title: one.title, ...one.card })) } : {}),
   });
   await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
   Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
   return {
-    summary: `앞 카드와 합쳐 확인 카드 하나에 ${items.length}가지를 담았습니다(${items
+    summary: `앞 카드와 합쳐 확인 카드 하나에 ${items.length}가지를 담았습니다(${shown
       .map((one) => one.summary)
       .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}`,
     confirmation,
