@@ -4,14 +4,22 @@
  * 2026-12-12 평가·학습 자료 영역 점검: Alter는 강의계획서 초안을 수업 개설·수정 화면에서만 만들었고,
  * 저장은 그 화면의 저장 버튼뿐이었다. "과학 A 강의계획서 평가 방법 칸 채워 줘"는 화면을 열라는 말로 끝났다.
  * 어느 수업·어느 칸에 무엇을 넣을지, 이 사람이 지금 고칠 수 있는지는 모델이 아니라 여기서 정한다.
- *  - 칸: 학기 강의계획서 양식(formSyllabus)의 입력 칸만. 저장 키는 칸 id, 사람이 부르는 이름은 칸 이름.
+ *  - 칸: 학기 강의계획서 양식(formSyllabus)의 입력 칸과 고르는 칸(select). 저장 키는 칸 id, 사람이 부르는 이름은 칸 이름.
+ *    고르는 칸(등급기준·가치분야 등)은 말한 값을 선택지 하나로 맞춰 그 선택지의 value를 저장한다(#732). 맞는 선택지가 없으면
+ *    지어내지 않고 고를 수 있는 값을 돌려준다.
  *  - 이미 쓴 칸은 덮어쓰라고 했을 때만 바꾼다.
  *  - 고칠 수 있는지: 수업 수정 화면과 같은 규칙(controllers/syllabuses updateV2)을 미리 본다.
  *    개설자(멘토 아님)는 승인이 끝났거나 수강생이 있으면 못 고치고, 멘토·학교 관리자는 고칠 수 있다.
  */
 
 import crypto from "node:crypto";
-import { extractSyllabusInputFields, readSyllabusInfoValue } from "../../../services/aiPromptPolicy.js";
+import {
+  extractSyllabusChoiceFields,
+  extractSyllabusInputFields,
+  matchSyllabusChoice,
+  readSyllabusChoice,
+  readSyllabusInfoValue,
+} from "../../../services/aiPromptPolicy.js";
 
 export const SYLLABUS_VALUE_MAX = 6000;
 
@@ -19,8 +27,23 @@ const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
 const idText = (value) => String(value?._id ?? value ?? "");
 const asText = (value) => (value == null ? "" : typeof value === "string" ? value : String(value));
 
-/** 양식의 입력 칸 [{ id, name }]. */
+/** 양식의 입력 칸 [{ id, name }]. 초안(글 쓰기) 대상. */
 export const syllabusFields = (formSyllabus) => extractSyllabusInputFields(formSyllabus);
+
+/** 저장할 수 있는 칸: 입력 칸 + 고르는 칸 [{ id, name, options }]. */
+export const syllabusSaveFields = (formSyllabus) => [
+  ...extractSyllabusInputFields(formSyllabus),
+  ...extractSyllabusChoiceFields(formSyllabus).filter((field) => field.options.length > 0),
+];
+
+const isChoice = (field) => Array.isArray(field?.options);
+
+/** 칸 이름 목록 글. 고르는 칸은 선택지를 붙인다(모델이 선택지에 없는 값을 지어내지 않게). */
+export const syllabusFieldList = (fields = [], max = 12) =>
+  fields
+    .slice(0, max)
+    .map((field) => (isChoice(field) ? `${field.name}(고르기: ${field.options.slice(0, 8).map((o) => o.text).join(" / ")})` : field.name))
+    .join(", ");
 
 /** 말한 칸 이름 → 양식 칸 하나. 이름·id가 같으면 그것, 아니면 앞부분·포함으로 하나만 맞을 때. */
 export const matchSyllabusField = (fields = [], said = "") => {
@@ -78,6 +101,34 @@ export const planSyllabusSave = ({ fields = [], info = {}, entries = [], overwri
     }
     const { field } = picked;
     if (seen.has(field.id)) continue;
+    if (isChoice(field)) {
+      // 고르는 칸은 고르라는 말 자체가 바꾸라는 말이다(덮어쓰기를 따로 묻지 않는다). 확인 카드가 전·후를 보인다.
+      const said = asText(entry.value).trim();
+      if (!said) continue;
+      const chosen = matchSyllabusChoice(field, said);
+      const listed = field.options.slice(0, 8).map((o) => o.text).join(" / ");
+      if (!chosen.option) {
+        problems.push(
+          chosen.ambiguous
+            ? `${field.name}: '${said}'에 맞는 선택지가 여럿입니다(${chosen.ambiguous.map((o) => o.text).join(" / ")})`
+            : `${field.name}: '${said}'는 고를 수 있는 값이 아닙니다(고를 수 있는 값: ${listed}). 양식의 선택지는 학교 관리자가 정합니다`
+        );
+        continue;
+      }
+      const now = readSyllabusChoice(info, field);
+      if (now.value === chosen.option.value) continue;
+      seen.add(field.id);
+      changes.push({
+        id: field.id,
+        name: field.name,
+        value: chosen.option.value,
+        before: now.value,
+        shown: chosen.option.text,
+        shownBefore: now.shownOnly ? "" : now.text,
+        choice: true,
+      });
+      continue;
+    }
     const value = asText(entry.value).trim();
     if (!value) continue;
     const before = asText(readSyllabusInfoValue(info, field)).trim();
@@ -117,7 +168,11 @@ const clip = (text, max) => {
 export const syllabusSaveSummary = ({ title, changes = [], kept = [] }) => {
   const parts =
     changes.length <= 2
-      ? changes.map((one) => `${one.name}(${one.before ? "고쳐 씀" : "새로"}): ${clip(one.value, 60)}`)
+      ? changes.map((one) =>
+          one.choice
+            ? `${one.name}: ${one.shownBefore ? `${clip(one.shownBefore, 30)} → ` : ""}${clip(one.shown, 60)}`
+            : `${one.name}(${one.before ? "고쳐 씀" : "새로"}): ${clip(one.value, 60)}`
+        )
       : [changes.map((one) => one.name).join(", ")];
   const keptLine = kept.length ? ` 이미 쓴 칸 ${kept.length}개(${kept.slice(0, 4).join(", ")})는 그대로 둡니다.` : "";
   return `「${title}」 강의계획서 ${changes.length}칸 저장: ${parts.join(" / ").replace(/[.。]+$/, "")}.${keptLine}`;

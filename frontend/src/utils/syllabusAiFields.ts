@@ -101,11 +101,17 @@ export const extractSyllabusChoiceFields = (
   return fields;
 };
 
-/** 고르는 칸에 저장된 값을 화면에 보이는 글(option text)로 바꾼다. */
+/**
+ * 고르는 칸에 저장된 값을 화면에 보이는 글(option text)로 바꾼다.
+ * 저장된 값이 없으면 화면(select)은 첫 선택지를 보이지만 저장된 것은 없다. 화면과 다르게 "정보 없음"으로 읽던 것(#732 가치분야·역량분야)을
+ * 첫 선택지 글에 그 사실을 붙여 돌려준다.
+ */
 export const readSyllabusChoiceText = (info: any, field: TSyllabusChoiceField): string => {
-  if (!info) return "";
-  const raw = info[field.id] ?? (field.name ? info[field.name] : undefined);
-  if (raw == null || raw === "") return "";
+  const raw = info ? info[field.id] ?? (field.name ? info[field.name] : undefined) : undefined;
+  if (raw == null || raw === "") {
+    const first = field.options[0];
+    return first?.text ? `${first.text} (고른 값이 저장되지 않아 화면에 첫 선택지로 보임)` : "";
+  }
   const value = String(raw);
   return field.options.find((o) => o.value === value)?.text || value;
 };
