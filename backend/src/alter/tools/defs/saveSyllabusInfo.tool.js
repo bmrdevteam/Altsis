@@ -15,6 +15,7 @@ import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
+import { readSyllabusInfoValue } from "../../../services/aiPromptPolicy.js";
 import { callController } from "../lib/controllerCall.js";
 import { matchCourse } from "../lib/evaluationDraftTarget.js";
 import {
@@ -115,8 +116,11 @@ const plan = async (ctx, data) => {
     ? ` 넣지 못하는 것: ${problems.slice(0, 4).join("; ")}${problems.length > 4 ? ` 외 ${problems.length - 4}건` : ""}. 양식 칸: ${target.fields.slice(0, 10).map((one) => one.name).join(", ")}.`
     : "";
   if (!changes.length) {
+    // 빈 칸이 어디인지는 코드가 센다. "빈 칸 채워 줘"에 모델이 이미 쓴 칸으로 저장을 시도하고 덮어쓸지 되묻던 일(2026-12-12 햇살중).
+    const empty = target.fields.filter((field) => !String(readSyllabusInfoValue(syllabus.info || {}, field) ?? "").trim()).map((one) => one.name);
+    const emptyLine = ` 양식 ${target.fields.length}칸 중 빈 칸: ${empty.length ? empty.slice(0, 8).join(", ") : "없음(모두 채워져 있음)"}.`;
     const keptLine = kept.length ? `이미 쓴 칸 ${kept.length}개(${kept.slice(0, 4).join(", ")})는 덮어쓰라고 하지 않아 그대로 둡니다(사용자가 고쳐 쓰라고 했을 때만 overwrite).` : problems.length ? "" : "지금 값과 같아 바꿀 칸이 없습니다.";
-    return { error: `「${syllabus.classTitle}」 강의계획서에 저장할 칸이 없습니다. ${keptLine}${problemLine}`.trim() };
+    return { error: `「${syllabus.classTitle}」 강의계획서에 저장할 칸이 없습니다. ${keptLine}${emptyLine}${problemLine}`.replace(/\s+/g, " ").trim() };
   }
   return {
     summary: `${syllabusSaveSummary({ title: syllabus.classTitle, changes, kept })}${problemLine}`.slice(0, 300),

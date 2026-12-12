@@ -71,6 +71,16 @@ describe("dispatch confirmation", () => {
     expect(dispatchSkillForMessage("시간표 양식을 만들어줘", { id: "syllabus-draft" })).toBeNull();
   });
 
+  test("활동 결과를 근거로 세특을 쓰라는 말은 새 활동 초안이 아니라 평가 초안이다", () => {
+    expect(matchDispatchIntent("활동 결과로 세특 초안 써 줘")).toBe("evaluation-draft");
+    expect(matchDispatchIntent("광합성 퀴즈 결과 바탕으로 2학년 과학 세특 써 줘")).toBe("evaluation-draft");
+    expect(matchDispatchIntent("과제 기록을 근거로 멘토평가 작성해 줘")).toBe("evaluation-draft");
+    // 새 활동을 만들라는 말은 그대로 활동 초안이다.
+    expect(matchDispatchIntent("평가 활동 초안 만들어 줘")).toBe("activity-draft");
+    expect(matchDispatchIntent("퀴즈 활동 초안 작성해 줘")).toBe("activity-draft");
+    expect(matchDispatchIntent("활동 결과 채점해 줘")).toBe("assessment-grade");
+  });
+
   test("칩 없이도 싼 초안은 바로 만들고, 화면에 넣기 전 확인만 받는다(2026-12-11 실측: 미리보기 없는 제안 카드)", async () => {
     const seen = [];
     registerAuditPort((entry) => seen.push(entry));
