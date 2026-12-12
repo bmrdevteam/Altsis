@@ -143,6 +143,8 @@ const proposeOccurrence = async (ctx, event, scope, data) => {
     card,
     pin: eventPin(event),
     weekendDays: moved ? weekendDaysOf({ start: next.patch.start, end: next.patch.end, recurrence: { type: "none" } }) : [],
+    // 이 회차는 원래 일정에서 떨어져 새 일정이 되므로 eventId를 두지 않는다(#763).
+    span: { start: next.patch.start, end: next.patch.end, isAllDay: next.patch.isAllDay === true, title: next.patch.title },
     ...(followUp ? { followUp } : {}),
   };
 };
@@ -238,10 +240,19 @@ export default defineTool({
       ],
       note: `${isRecurring(event) ? "반복 전체가 바뀝니다." : ""}${clash}`.trim(),
     };
+    // 바꾼 뒤 이 일정이 차지할 시간. 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
+    const span = {
+      start: next.patch.start || event.start,
+      end: next.patch.end || event.end,
+      isAllDay: (next.patch.isAllDay ?? event.isAllDay) === true,
+      title: next.patch.title || event.title,
+      eventId: String(event._id || ""),
+    };
     return {
       summary: `${summary}${clash}`,
       card,
       weekendDays,
+      span,
       pin: eventPin(event),
       ...(data !== input ? { input: data } : {}),
       ...(followUp ? { followUp } : {}),
