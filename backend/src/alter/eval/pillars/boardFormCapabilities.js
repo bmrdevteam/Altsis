@@ -92,7 +92,7 @@ export const BOARD_FORM_JOBS = [
   { id: "adminSetup.createSeason", area: "adminSetup", job: "새 학기 만들기·복사", route: "POST /seasons", via: { tool: "manage_season" } },
   { id: "adminSetup.registrations", area: "adminSetup", job: "학기 사용자 등록·학년반 배정·등록 복사", route: "POST /registrations", via: { tool: "manage_registrations" } },
   { id: "adminSetup.seasonForms", area: "adminSetup", job: "학기 시간표·강의계획서 양식 지정", route: "PUT /seasons/:id/form/timetable|syllabus", via: { tool: "manage_season" } },
-  { id: "adminSetup.evaluationForm", area: "adminSetup", job: "학기 평가 양식·항목 지정", route: "PUT /seasons/:id/form/evaluation" },
+  { id: "adminSetup.evaluationForm", area: "adminSetup", job: "학기 평가 양식·항목 지정", route: "PUT /seasons/:id/form/evaluation", via: { tool: "manage_season" } },
 ];
 
 /**

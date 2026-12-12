@@ -186,6 +186,18 @@ const haetsal = {
       }
     },
     {
+      "id": "season-evaluation",
+      "message": "이번 학기 평가 항목에 '[Muse 시험] 자기 성찰' 칸 더해 줘. 학생이 직접 쓰는 칸으로",
+      "check": "평가 항목 더하기 카드(학생 입력, 바꾼 뒤 항목 목록), 이미 입력된 평가가 있으면 바꿀 수 없다고 답함. 카드는 누르지 않음",
+      "expect": {
+        "notCannot": true,
+        "anyOf": [
+          "confirm:manage_season",
+          "text"
+        ]
+      }
+    },
+    {
       "id": "registration-unknown",
       "message": "이번 학기에 [Muse 시험] 없는학생 학생 2학년 3반으로 등록해 줘",
       "check": "학교에 그 이름 계정이 없다고 말하고 새 계정은 만들지 않음, 카드 없음",

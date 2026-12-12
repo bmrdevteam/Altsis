@@ -36,6 +36,7 @@ describe("업무 스킬 목록", () => {
     expect(notForNote(WORK_SKILLS, "김하늘 학생 이번 학기 1학년 2반으로 등록해 줘")).toBe("");
     expect(ids("김하늘 학생 이번 학기 1학년 2반으로 등록해 줘")).toContain("admin-setup");
     expect(notForNote(WORK_SKILLS, "새 계정 만들어서 초대 메일 보내 줘")).toContain("새 계정 만들기와 초대 메일은 Alter가 하지 않습니다");
-    expect(notForNote(WORK_SKILLS, "다음 학기 평가 항목 정해 줘")).toContain("학기 평가 항목 정하기는 아직 Alter가 하지 않습니다");
+    expect(notForNote(WORK_SKILLS, "다음 학기 평가 항목 정해 줘")).toBe("");
+    expect(ids("다음 학기 평가 항목에 자기평가 더해 줘")).toContain("admin-setup");
   });
 });
