@@ -33,6 +33,7 @@ const input = z
     id: z.string().regex(EVENT_ID_RE, "일정 id가 올바르지 않습니다."),
     title: z.string().trim().min(1, "일정 제목이 비었습니다.").max(100, "일정 제목은 100자까지입니다.").optional(),
     date: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다.").optional(),
+    endDate: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다.").optional().describe("여러 날 일정의 마지막 날(종료일만 바꿀 때도 이것만)"),
     startTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
     endTime: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.").optional(),
     allDay: z.boolean().optional(),
@@ -186,7 +187,7 @@ export default defineTool({
   name: "update_my_calendar_event",
   label: "일정 수정",
   description:
-    "내 일정(학교 관리자는 학교 일정도) 하나를 고칩니다. 반복 일정은 반복 전체를, occurrence(회차 날짜)를 주면 그 회차만 고칩니다. 확인 카드를 만들고, 누르면 저장합니다.",
+    "내 일정(학교 관리자는 학교 일정도) 하나를 고칩니다. 여러 날 일정의 종료일은 endDate. 반복 일정은 반복 전체를, occurrence(회차 날짜)를 주면 그 회차만 고칩니다. 확인 카드를 만들고, 누르면 저장합니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,

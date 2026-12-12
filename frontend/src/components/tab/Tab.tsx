@@ -75,6 +75,8 @@ const Tab = (props: {
   dontUsePaths?: boolean;
   defaultTab?: string;
   badges?: Record<string, number>;
+  /** 배지가 무엇을 세는지(마우스를 올리면 보이고 화면 읽기 프로그램이 읽는다). 탭 이름과 다른 것을 셀 때 씀(#783). */
+  badgeTitles?: Record<string, string>;
   onTabChange?: (tabKey: string) => void;
   /** 탭 헤더 왼쪽에 붙는 콘텐츠 (예: 프로필) */
   headerStart?: ReactNode;
@@ -198,7 +200,11 @@ const Tab = (props: {
                 >
                   {value}
                   {props.badges?.[value] != null && props.badges[value] > 0 && (
-                    <span className={style.tab_badge}>
+                    <span
+                      className={style.tab_badge}
+                      title={props.badgeTitles?.[value]}
+                      aria-label={props.badgeTitles?.[value]}
+                    >
                       {props.badges[value] > 99 ? "99+" : props.badges[value]}
                     </span>
                   )}

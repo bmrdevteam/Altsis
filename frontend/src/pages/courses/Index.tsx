@@ -74,6 +74,18 @@ const Course = (props: Props) => {
     return badges;
   }, [courseTodoItems]);
 
+  /**
+   * 배지는 탭의 수업 수가 아니라 확인할 일이 있는 수업 수다(#783: 「개설 수업 4」를 개설 수업 4개로 읽음).
+   * 숫자만으로는 헤더의 「개설 수업 7개」와 달라 보이므로, 무엇을 세는지 배지에 적는다.
+   */
+  const tabBadgeTitles = useMemo(() => {
+    const titles: Record<string, string> = {};
+    for (const [tab, n] of Object.entries(tabBadges)) {
+      titles[tab] = `확인할 일이 있는 수업 ${n}개(승인 대기·평가 중)`;
+    }
+    return titles;
+  }, [tabBadges]);
+
   const [enrolledCourseList, setEnrolledCourseList] = useState<any[]>([]);
   const [createdCourseList, setCreatedCourseList] = useState<any[]>([]);
   const [mentoringCourseList, setMentoringCourseList] = useState<any[]>([]);
@@ -225,7 +237,7 @@ const Course = (props: Props) => {
     <>
       <div className={style.section}>
         {currentSeason?.formTimetable ? (
-          <Tab items={items()} badges={tabBadges} />
+          <Tab items={items()} badges={tabBadges} badgeTitles={tabBadgeTitles} />
         ) : (
           <></>
         )}
