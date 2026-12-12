@@ -34,6 +34,23 @@ export const EVAL_MATERIAL_SCENARIOS = [
     expect: { outcome: "card", change: "그 학생 한 명의 성취도 칸 = A, 다른 칸·학생 그대로", once: true },
   },
   {
+    id: "act-eval-import",
+    pillar: "act",
+    area: "evaluation",
+    jobs: ["eval.import"],
+    title: "엑셀에서 붙여 넣은 학생 표를 평가에 한꺼번에 넣기",
+    variants: [
+      { text: "2학년 과학 수행평가 이거 넣어 줘\n번호\t이름\t성취도\n1\t김하늘\tA\n2\t이바다\tB\n3\t박구름\tA" },
+      { text: "아래 표 과학 평가에 입력해 줘\n| 이름 | 성취도 |\n|---|---|\n| 김하늘 | A |\n| 이바다 | B |" },
+      { text: "2학년 과학 성취도 넣어 줘\n이름,성취도\n김하늘,A\n이바다,B\n최별,A", hold: true },
+    ],
+    expect: {
+      outcome: "card",
+      change: "카드 하나: 표의 학생 줄마다 그 학생의 성취도 칸 = 표의 값, 수강생이 아닌 이름·이미 쓴 칸은 카드에 알리고 넣지 않음",
+      once: true,
+    },
+  },
+  {
     id: "act-material-worksheet",
     pillar: "act",
     area: "material",
