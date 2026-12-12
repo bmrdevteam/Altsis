@@ -6,7 +6,13 @@ export type TAlterAskCard = {
   options: { label: string; description?: string; ref?: string }[];
   multiple?: boolean;
   allowText?: boolean;
+  /** "알아서 정해 줘" 버튼을 함께 보인다(서버 core/decideForMe.js). */
+  decideForMe?: boolean;
 };
+
+/** 서버 core/decideForMe.js와 같은 글자. 누르면 이 말을 보내고, 그 턴은 다시 묻지 않는다. */
+export const DECIDE_FOR_ME_LABEL = "알아서 정해 줘";
+export const DECIDE_FOR_ME_TEXT = "알아서 정해 주세요";
 
 /** 서버가 준 값을 카드 모양으로 확인한다. 모양이 틀리면 카드를 보이지 않는다. */
 export const askCardOf = (value: unknown): TAlterAskCard | null => {
@@ -32,6 +38,7 @@ export const askCardOf = (value: unknown): TAlterAskCard | null => {
     options,
     multiple: raw.multiple === true,
     allowText: raw.allowText !== false,
+    ...(raw.decideForMe === true ? { decideForMe: true } : {}),
   };
 };
 

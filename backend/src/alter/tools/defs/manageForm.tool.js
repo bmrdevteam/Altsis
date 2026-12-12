@@ -16,7 +16,7 @@ import { defineTool } from "../defineTool.js";
 import { ADMIN_FORM_TYPE_LABELS, adminFormPath } from "../lib/adminForms.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
-import { pickTarget } from "../lib/targets.js";
+import { pickTarget, targetError } from "../lib/targets.js";
 
 const NAME_MAX = 80;
 const ACTIONS = ["rename", "copy", "archive", "restore"];
@@ -76,7 +76,7 @@ const sameTitle = (rows, title, exceptId = "") =>
 
 const plan = async (ctx, data) => {
   const picked = await chooseForm(ctx, data);
-  if (picked.error) return { error: picked.error };
+  if (picked.error) return targetError(ctx, picked);
   const form = picked.row;
   const label = `${typeLabel(form)} 양식`;
   if (data.action === "rename") {
@@ -126,7 +126,7 @@ export default defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "formAdmin"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, summary: result.summary };
     return {
       summary: result.summary,

@@ -4,6 +4,7 @@
  * and returns normalized usage.
  */
 
+import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../core/decideForMe.js";
 import { notForNote } from "../core/notFor.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
@@ -350,6 +351,8 @@ export const runAlterAgent = async ({
       turnFacts,
       // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
       userMessage: String(input.message || ""),
+      // 앞 질문을 "알아서 정해 줘"로 맡긴 턴. 묻는 카드를 다시 만들지 않는다(core/decideForMe.js).
+      decideForMe: decidesForMe(input.message),
       // 되묻기 답이면 처음 요청까지 합친 요청. 확인 카드가 "보여 줘" 같은 처음 말을 잊지 않게(#787).
       taskRequest: taskRequest(input.message, input.history),
       // 이번 턴에 붙여 넣거나 첨부한 학생 표(save_course_evaluations fromTable이 읽는다).
@@ -372,6 +375,7 @@ export const runAlterAgent = async ({
       adviceNote(input.message),
       generalHowToNote(input.message),
       givenMaterialNote(input.message),
+      decidesForMe(input.message) ? DECIDE_FOR_ME_NOTE : "",
       // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안이 있다는 사실(#804).
       priorFormNote(input.message, ctx.pageContext),
       // 실린 쓰기 도구와 업무 스킬(skills/work)이 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).

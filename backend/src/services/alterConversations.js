@@ -157,6 +157,7 @@ export const normalizeAskCard = (ask) => {
     options,
     multiple: ask.multiple === true,
     allowText: ask.allowText !== false,
+    ...(ask.decideForMe === true ? { decideForMe: true } : {}),
   };
 };
 

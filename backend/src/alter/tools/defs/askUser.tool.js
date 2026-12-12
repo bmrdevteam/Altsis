@@ -7,6 +7,7 @@
 import crypto from "crypto";
 import { z } from "zod";
 import { GIVEN_MATERIAL_NO_ASK, givesMaterialToReview } from "../../core/adviceContract.js";
+import { DECIDE_FOR_ME_NO_ASK } from "../../core/decideForMe.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { filingFirst } from "../lib/filingGuard.js";
@@ -70,6 +71,8 @@ export default defineTool({
     if (givesMaterialToReview(ctx.userMessage ?? ctx.message ?? "")) {
       return { summary: GIVEN_MATERIAL_NO_ASK, error: GIVEN_MATERIAL_NO_ASK };
     }
+    // 사용자가 "알아서 정해 줘"로 답한 턴은 다시 묻지 않는다(core/decideForMe.js).
+    if (ctx.decideForMe) return { summary: DECIDE_FOR_ME_NO_ASK, error: DECIDE_FOR_ME_NO_ASK };
     const question = clean(rawArgs.question, 200);
     const options = (Array.isArray(rawArgs.options) ? rawArgs.options : [])
       .map((item) => ({
@@ -97,6 +100,8 @@ export default defineTool({
         multiple: rawArgs.multiple === true,
         // 후보가 보기보다 많으면 직접 입력은 꼭 연다.
         allowText: rawArgs.allowText !== false || Boolean(poolLine),
+        // 화면이 "알아서 정해 줘" 버튼을 함께 보인다.
+        decideForMe: true,
       },
     };
   },

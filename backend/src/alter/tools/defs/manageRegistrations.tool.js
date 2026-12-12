@@ -15,6 +15,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadSchoolSeasons, loadSchoolUsers, loadSeasonRegistrations, pickSeason, seasonAdminPath, seasonLabel } from "../lib/seasonSetup.js";
+import { targetError } from "../lib/targets.js";
 
 const PEOPLE_MAX = 60;
 const ROLE_LABEL = { student: "학생", teacher: "교사" };
@@ -78,7 +79,7 @@ const pickManaged = async (ctx, query) => {
 const plan = async (ctx, data) => {
   if (!canManageSeasons(ctx.user)) return { error: "학기 등록은 학교 관리자만 바꿀 수 있습니다." };
   const { seasons, picked } = await pickManaged(ctx, data.semester);
-  if (picked.error) return { error: picked.error };
+  if (picked.error) return targetError(ctx, picked);
   const season = picked.row;
   const label = seasonLabel(season);
   const registrations = await loadSeasonRegistrations(ctx, season._id);
@@ -86,7 +87,7 @@ const plan = async (ctx, data) => {
   if (data.action === "copy") {
     if (!data.fromSemester) return { error: "등록을 가져올 학기를 fromSemester에 넣어 다시 부르세요." };
     const from = pickSeason(seasons, data.fromSemester, idText(ctx.season?._id || ctx.seasonId || ""));
-    if (from.error) return { error: from.error };
+    if (from.error) return targetError(ctx, from);
     if (idText(from.row) === idText(season)) return { error: "가져올 학기와 넣을 학기가 같습니다." };
     if (registrations.length) {
       return { error: `${label}에는 이미 등록이 ${registrations.length}명 있어 통째로 복사하지 않습니다. 사람을 골라 add로 더하세요.` };
@@ -178,7 +179,7 @@ export default defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, summary: result.summary };
     return { summary: result.summary, input: { ...data, semester: idText(result.season) }, pin: result.pin };
   },
