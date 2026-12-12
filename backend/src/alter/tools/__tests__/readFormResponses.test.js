@@ -45,6 +45,26 @@ describe("digestResponses", () => {
     expect(digestResponses({ form, rows, question: 9 }).error).toBeTruthy();
   });
 
+  test("날짜·시각 답은 사람마다 값을 보인다(체험학습 날짜가 시험과 겹치는지 보려면 값이 있어야 한다)", () => {
+    const trip = {
+      fields: [
+        { _id: "d", type: "date", label: "날짜" },
+        { _id: "t", type: "time", label: "출발 시각" },
+        { _id: "ok", type: "approval", label: "담임 승인" },
+      ],
+    };
+    const text = digestResponses({
+      form: trip,
+      rows: [
+        { _respondent: "s1", _respondentName: "고바다", data: { d: "2026-12-17", t: "08:30" } },
+        { _respondent: "s2", _respondentName: "류나무", data: { d: "2026-12-25" } },
+      ],
+    }).lines.join("\n");
+    expect(text).toContain("1. [날짜] 날짜 · 답 2/2\n   - 고바다: 12월 17일(목)\n   - 류나무: 12월 25일(금)");
+    expect(text).toContain("- 고바다: 08:30");
+    expect(text).not.toContain("담임 승인");
+  });
+
   test("여러 번 응답이면 명 대신 개로 센다", () => {
     const again = [...rows, { _respondent: "s1", _respondentName: "가나", data: { a: "소화" } }];
     const text = digestResponses({ form, rows: again }).lines.join("\n");

@@ -13,6 +13,7 @@ import { teachesCourse } from "../lib/courseRole.js";
 import { particle } from "../../core/particle.js";
 import { blockDay, blockPeriod } from "../lib/timeBlock.js";
 import { loadDayEventsByWeekday, loadWeekDays } from "../lib/dateEvents.js";
+import { koWeekday, kstToday } from "../../core/koDates.js";
 import { asksRemaining, loadRemainingClassesLine } from "../lib/remainingClasses.js";
 import { asksCoursePlan, coursePlanText, loadSeasonForCourses, syllabusFields } from "../lib/coursePlan.js";
 
@@ -136,13 +137,25 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
   );
 };
 
-const DAY_RE = /([월화수목금토일])(?:요일)?\s*(\d{1,2})\s*교시/g;
+// 요일 글자가 다른 낱말의 끝("내일", "매일", "휴일")이면 요일이 아니다. "내일 5교시"를 일요일 5교시로 읽어
+// "내 수업 없음, 그대로 쓰세요"를 냈다(2026-12-12 하루 평가 day-advise-swap).
+const DAY_RE = /(?<![가-힣])([월화수목금토일])(?:요일)?\s*(\d{1,2})\s*교시/g;
+const RELATIVE_DAY_RE = /(?<![가-힣])(오늘|내일|모레|글피)(?=\s*\d{1,2}\s*교시)/g;
+const RELATIVE_DAYS = { 오늘: 0, 내일: 1, 모레: 2, 글피: 3 };
 
-/** 요청에 나온 "화요일 5교시", "목 3교시" 같은 칸. 같은 칸은 한 번만. */
-export const askedSlots = (text = "") => {
+/**
+ * 요청에 나온 "화요일 5교시", "목 3교시", "내일 5교시" 같은 칸. 같은 칸은 한 번만.
+ * 오늘·내일·모레·글피는 now(한국 시각)로 요일을 푼다.
+ */
+export const askedSlots = (text = "", now = new Date()) => {
   const out = [];
   const seen = new Set();
-  for (const m of String(text || "").matchAll(DAY_RE)) {
+  const today = kstToday(now);
+  const anchored = String(text || "").replace(
+    RELATIVE_DAY_RE,
+    (word) => `${koWeekday(today + RELATIVE_DAYS[word] * 24 * 60 * 60 * 1000)}요일`
+  );
+  for (const m of anchored.matchAll(DAY_RE)) {
     const key = `${m[1]}${Number(m[2])}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -261,7 +274,10 @@ export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map(), w
 /**
  * 가르치는 수업과 개설만 한 수업을 나눠 낸다. 한 목록에 섞이면 모델이 남의 시간을 내 시간표로 읽는다.
  */
-export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = new Map(), weekDays = [], remaining = "" } = {}) => {
+export const myCoursesResult = (
+  courses = [],
+  { userMessage = "", dayEvents = new Map(), weekDays = [], remaining = "", now = new Date() } = {}
+) => {
   const all = orderCourses(courses || []);
   const items = all.filter((c) => c?.teaches !== false).map(({ teaches, teachers, ...rest }) => rest);
   const openedOnly = all
@@ -277,14 +293,15 @@ export const myCoursesResult = (courses = [], { userMessage = "", dayEvents = ne
       `openedOnly ${openedOnly.length}개는 내가 개설만 하고 다른 선생님(teachers)이 가르치는 수업입니다. 내 시간표·빈 시간·수업 교체를 따질 때는 courses만 보고, openedOnly 시간은 그 선생님의 시간으로 말하세요.`
     );
   }
+  const asked = askedSlots(userMessage, now);
   const slots = slotFacts(
-    askedSlots(userMessage),
+    asked,
     all.filter((c) => c?.teaches !== false),
     all.filter((c) => c?.teaches === false),
     userMessage
   );
   if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤, 그대로 쓰세요): ${slots.join(" / ")}`);
-  const moves = blockMoveFacts(askedSlots(userMessage), all.filter((c) => c?.teaches !== false), dayEvents, weekDays);
+  const moves = blockMoveFacts(asked, all.filter((c) => c?.teaches !== false), dayEvents, weekDays);
   // 답장 초안이 받는 사람에게 "상대 선생님 일정도 확인해 보겠다"고 말했다(2026-12-12 8번). 그 선생님께 묻게 한다.
   if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")} 답장 초안에서는 이 칸이 되는지 받는 선생님께 직접 물으세요.`);
   if (remaining) summaryParts.push(remaining);
@@ -339,12 +356,13 @@ export default defineTool({
       const load = ctx.listMyCourses || listMyCourses;
       const courses = await load(ctx.academyId, schoolId, seasonId, userId, limit);
       const userMessage = ctx.userMessage ?? ctx.message ?? "";
+      const now = ctx.now ? new Date(ctx.now) : new Date();
       // 교시를 묻는 요청에만 그 날짜들의 학교 행사를 읽는다.
-      const dayEvents = askedSlots(userMessage).length
-        ? await loadDayEventsByWeekday(ctx, userMessage, ctx.now ? new Date(ctx.now) : new Date())
+      const dayEvents = askedSlots(userMessage, now).length
+        ? await loadDayEventsByWeekday(ctx, userMessage, now)
         : new Map();
       // 요청한 날에 행사가 있을 때만 그 주의 다른 날을 더 읽는다.
-      const weekDays = dayEvents.size ? await loadWeekDays(ctx, userMessage, ctx.now ? new Date(ctx.now) : new Date()) : [];
+      const weekDays = dayEvents.size ? await loadWeekDays(ctx, userMessage, now) : [];
       // 계획·진도·남은 수업을 물을 때만 학기(기간·수업계획서 양식)를 읽는다.
       const wantsPlan = asksCoursePlan(userMessage);
       const season = wantsPlan || asksRemaining(userMessage) ? await loadSeasonForCourses(ctx).catch(() => null) : null;
@@ -358,10 +376,10 @@ export default defineTool({
         ctx,
         withPlans.filter((c) => c?.teaches !== false),
         userMessage,
-        ctx.now ? new Date(ctx.now) : new Date(),
+        now,
         season
       );
-      return myCoursesResult(withPlans, { userMessage, dayEvents, weekDays, remaining });
+      return myCoursesResult(withPlans, { userMessage, dayEvents, weekDays, remaining, now });
     } catch (err) {
       logger.error(`alter get_my_courses: ${err.message}`);
       return { summary: "수업을 불러오지 못했습니다.", error: "수업을 불러오지 못했습니다.", courses: [] };
