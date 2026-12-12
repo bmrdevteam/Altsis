@@ -30,16 +30,29 @@ export const safeStepLine = (text) => {
 };
 
 /**
+ * 하지 못하고 돌아온 결과의 화면 문구. 읽기 도구가 못 찾은 것을 "하지 않음"이라 쓰면 사용자는 Alter가
+ * 확인을 건너뛴 줄 안다(2026-12-12 햇살중 실측: "제출 현황: 하지 않음"). 읽기는 찾지 못함·읽지 못함,
+ * 쓰기·카드는 하지 않음이다.
+ */
+const NOT_FOUND_RE = /(찾을\s*수\s*없|찾지\s*못|없는\s*(활동|양식|보드|수업|글))/;
+const failedText = (data, tool) => {
+  const reads = tool?.readOnly === true && tool?.kind !== "draft";
+  if (!reads) return "하지 않음";
+  return data.code === "NOT_FOUND" || NOT_FOUND_RE.test(String(data.error)) ? "찾지 못함" : "읽지 못함";
+};
+
+/**
  * @param {{ display?: unknown, summary?: unknown } | null | undefined} data 도구 결과
+ * @param {{ readOnly?: boolean, kind?: string } | null} [tool] 부른 도구(못 한 결과의 문구를 고른다)
  * @returns {string} 화면 문구. 없으면 "".
  */
-export const stepText = (data) => {
+export const stepText = (data, tool = null) => {
   if (!data || typeof data !== "object") return "";
   if (typeof data.display === "string" && data.display.trim()) return data.display.trim().slice(0, 120);
   // 도구가 하지 않고 돌아온 결과(카드 안 만듦, 못 찾음)는 "완료"로 보이면 안 된다
   // (2026-12-11 하루 평가: 전송을 거절당한 네 번이 "1:1 메시지 보내기 완료"로 보임).
   // 거절 summary는 모델에게 주는 말("사용자가 …")이라 화면에 옮기지 않는다. 화면 문구가 필요하면 display로.
-  if (data.error) return "하지 않음";
+  if (data.error) return failedText(data, tool);
   return typeof data.summary === "string" ? safeStepLine(data.summary) : "";
 };
 
