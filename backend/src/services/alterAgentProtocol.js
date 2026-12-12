@@ -3,7 +3,7 @@
  * Identity is never taken from model arguments; callers pass a server context.
  */
 
-import { normalizeAlterGuideLinks } from "./alterGuideLinks.js";
+import { carryAsk, normalizeAlterGuideLinks } from "./alterGuideLinks.js";
 import { MAX_AGENT_TOOL_STEPS } from "../alter/core/limits.js";
 import {
   IDENTITY_ARG_KEYS,
@@ -639,7 +639,7 @@ export const runAgentLoop = async ({
       // 화면(생각 과정) 문구는 core/stepText가 정한다. display가 없으면 summary를 그대로 쓰지 않고,
       // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).
       const summary = stepText(data, tool);
-      if (Array.isArray(data?.links)) links.push(...data.links);
+      if (Array.isArray(data?.links)) links.push(...data.links.map((link) => carryAsk(link, userMessage)));
       if (!data?.error) noteEvidence(action.name, data);
       if (!data?.error) noteVerbatim(data);
       const facts = (Array.isArray(data?.answerFacts) ? data.answerFacts : [])

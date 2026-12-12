@@ -15,6 +15,7 @@ import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
 import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
 import { evaluationTermNote } from "../tools/lib/schoolVocabulary.js";
+import { priorFormNote } from "../tools/lib/priorFormDraft.js";
 import { seasonPeriodNote } from "../tools/lib/seasonFacts.js";
 import { requiredReads } from "./requiredReads.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
@@ -364,6 +365,8 @@ export const runAlterAgent = async ({
       adviceNote(input.message),
       generalHowToNote(input.message),
       givenMaterialNote(input.message),
+      // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안이 있다는 사실(#804).
+      priorFormNote(input.message, ctx.pageContext),
       // 실린 쓰기 도구가 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798).
       notForNote(runnable, input.message),
       turnDocNote,

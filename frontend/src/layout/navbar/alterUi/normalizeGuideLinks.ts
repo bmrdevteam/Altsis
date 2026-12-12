@@ -2,6 +2,8 @@ export type TAlterGuideLink = {
   kind: "page" | "guide" | "web";
   title: string;
   path: string;
+  /** 그 화면에서 이어 갈 원래 요청(#808). 누르면 그 화면 Alter 입력란에 채운다. */
+  ask?: string;
 };
 
 const httpsSource = (path: string) =>
@@ -35,7 +37,11 @@ export const normalizeClientGuideLinks = (
     const id = `${kind}:${path}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    out.push({ kind, title, path });
+    const ask =
+      kind === "page" && typeof row?.ask === "string"
+        ? row.ask.trim().slice(0, 500)
+        : "";
+    out.push(ask ? { kind, title, path, ask } : { kind, title, path });
     app += 1;
   }
   return out;

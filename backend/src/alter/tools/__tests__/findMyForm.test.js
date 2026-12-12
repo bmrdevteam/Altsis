@@ -55,7 +55,7 @@ describe("낼 양식 고르기(2026-12-11 측정: 현장체험학습 신청서�
     expect(ctx.turnFacts.formLookedUp).toBe(true);
     expect(out.forms).toEqual([{ form: "교외 현장체험학습 신청서", board: "교무 결재", approval: true }]);
     expect(out.links).toEqual([
-      { kind: "page", title: "교외 현장체험학습 신청서", path: "/boards/b1?form=f2&mode=respond#활동" },
+      { kind: "page", title: "교외 현장체험학습 신청서", path: "/boards/b1?form=f2&mode=respond#활동", continues: true },
     ]);
     expect(JSON.stringify(out)).not.toContain("앱");
     // 같은 턴에 다시 부르면 같은 결과를 그대로 준다(다시 불러오지 않는다).

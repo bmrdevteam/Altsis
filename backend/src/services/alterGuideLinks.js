@@ -232,6 +232,21 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
  * 저장·응답용 링크 정규화
  * @param {unknown} links
  */
+/**
+ * 도구가 "이 일은 그 화면에서 이어 하라"고 낸 바로가기(continues: true)에 사용자의 원래 요청을 싣는다(#808).
+ * 바로가기를 누르면 그 화면의 Alter 입력란에 요청이 채워져, 다시 쓰지 않고 이어 간다. 도구는 요청 글을 모르니
+ * 이 계약으로 한곳에서 붙인다.
+ */
+export const carryAsk = (link, message) => {
+  if (!link || typeof link !== "object" || !link.continues) return link;
+  const { continues, ...rest } = link;
+  const ask = String(message || "").trim();
+  return ask ? { ...rest, ask } : rest;
+};
+
+/** 바로가기에 실어 보내는 원래 요청 길이 한도. */
+export const MAX_LINK_ASK = 500;
+
 export const normalizeAlterGuideLinks = (links) => {
   const rows = Array.isArray(links) ? links : [];
   const out = [];
@@ -255,7 +270,9 @@ export const normalizeAlterGuideLinks = (links) => {
     const id = `${kind}:${path}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    out.push({ kind, title, path });
+    // 화면을 옮겨 이어 갈 요청(#808): 그 화면의 Alter 입력란에 미리 채울 원래 요청. 화면 바로가기에만 둔다.
+    const ask = kind === "page" && typeof row?.ask === "string" ? row.ask.trim().slice(0, MAX_LINK_ASK) : "";
+    out.push(ask ? { kind, title, path, ask } : { kind, title, path });
     app += 1;
   }
   return out;
