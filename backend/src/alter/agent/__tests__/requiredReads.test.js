@@ -56,4 +56,17 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     expect(requiredReads({ message: msg, season, toolNames: tools }).map((r) => r.tool)).toEqual(["get_form_submission_status"]);
     expect(requiredReads({ message: "보고서 언제까지 내야 돼?", season, toolNames: tools })).toEqual([]);
   });
+
+  test("활동 결과를 쓰라는 말은 응답 도구를 본다(햇살중: 퀴즈 결과로 세특을 채우라는 말에 응답을 안 읽고 보드를 되물음)", () => {
+    const tools = ["read_form_responses"];
+    expect(requiredReads({ message: "광합성 퀴즈 결과 바탕으로 과학 세특 비어 있는 학생 채워 줘", season, toolNames: tools })).toEqual([
+      { tool: "read_form_responses", why: "활동 결과를 쓰라는 말이라 그 활동의 응답을 먼저 봐야 합니다" },
+    ]);
+    expect(requiredReads({ message: "설문 응답 보고 보충 자료 만들어 줘", season, toolNames: tools }).map((r) => r.tool)).toEqual(["read_form_responses"]);
+    expect(requiredReads({ message: "퀴즈 결과 학생에게 안 보이게 해 줘", season, toolNames: tools })).toEqual([]);
+    expect(requiredReads({ message: "과제 제출 현황은 어디서 봐?", season, toolNames: tools })).toEqual([]);
+    expect(requiredReads({ message: "광합성 퀴즈 만들어 줘", season, toolNames: tools })).toEqual([]);
+    expect(requiredReads({ message: "퀴즈 결과로 세특 써 줘", season, toolNames: [] })).toEqual([]);
+    expect(requiredReads({ message: "과제 늦게 제출해도 될까요?", season, toolNames: tools })).toEqual([]);
+  });
 });
