@@ -41,6 +41,7 @@ export const DAY_ADVICE_JOBS = [
   { id: "advise.busyDay", area: "advise", job: "한 주에서 무리한 날 짚기", via: { tool: "get_my_day", section: "busiest" } },
   { id: "advise.examPrep", area: "advise", job: "시험·마감 전 남은 평가 빈칸 잇기", via: { tool: "get_my_day", section: "links" } },
   { id: "advise.meetingPrep", area: "advise", job: "상담 전 그 학생 빈칸 짚기", via: { tool: "get_my_day", section: "links" } },
+  { id: "advise.lessonPrep", area: "advise", job: "수업 준비가 밀릴 때 다가오는 수업부터 차례 잡기", via: { tool: "get_my_day", section: "classPrep" } },
   { id: "advise.decision", area: "advise", job: "결정을 묻는 말에 추천 하나와 근거", via: { contract: "ensureRecommendation" } },
   { id: "advise.deepTalk", area: "advise", job: "교육 철학·수업 설계를 깊게 의논하며 생각 넓히기", reach: "학교 자료(search_school_library)로 근거를 찾을 수 있으나 의논용 절차는 없음" },
   // 조언 뒤 실행

@@ -54,6 +54,7 @@ export const DAY_SECTIONS = Object.freeze([
   "busiest", // 한 주에서 가장 바쁜 날
   "links", // 챙길 것(코드가 고른 차례)
   "firstStep", // 먼저 할 한 가지
+  "classPrep", // 오늘부터 7일 안의 내 수업(준비할 수업, 수업별 횟수)
 ]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -105,6 +106,37 @@ const weekdayOf = (date) => {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 };
 const PREP_RE = /(준비|대비|챙길|챙겨|계획|미리)/;
+// 수업 준비를 말하는 턴. "요즘 수업 준비가 너무 밀려"에 하루 정리가 평가 빈칸만 권했다(2026-12-12 햇살중 측정 advice):
+// 도구가 다가오는 수업을 준비할 일로 주지 않아, 모델이 고를 수 있는 근거가 평가 입력뿐이었다.
+const LESSON_PREP_RE = /(수업\s*(준비|자료|계획|연구)|교재\s*연구|지도안|수업안|학습지|활동지|차시|진도)/;
+const PREP_LIMIT = 4;
+
+/**
+ * 오늘(또는 보는 첫날)부터 until까지 내 수업을 수업 이름별로 묶어 준비할 차례로 준다.
+ * "2학년 과학: 12월 14일(월) 11:25부터 3번" — 가장 가까운 수업이 앞이다. 지난 수업은 넣지 않는다.
+ * @returns {{ lines: string[], nearest: string }}
+ */
+export const classPrepLines = (events = [], fromDay, untilDay, limit = PREP_LIMIT) => {
+  const groups = new Map();
+  for (const item of events) {
+    if (item?.kind !== "class") continue;
+    const span = eventSpan(item);
+    if (!span || span.from < fromDay || span.from > untilDay) continue;
+    const name = String(item.title || "").trim();
+    if (!name) continue;
+    const group = groups.get(name);
+    if (group) group.count += 1;
+    else groups.set(name, { name, first: item, count: 1 });
+  }
+  const ordered = [...groups.values()];
+  const lines = ordered
+    .slice(0, limit)
+    // 조사 고정: "부터"는 앞말 받침과 상관없다.
+    .map(({ name, first, count }) => `${name}: ${spanLabel(first)}${count > 1 ? `부터 ${count}번` : ""}`);
+  if (ordered.length > limit) lines.push(`그 밖의 수업 ${ordered.length - limit}개`);
+  const nearest = ordered.length ? `${spanLabel(ordered[0].first)} 「${ordered[0].name}」` : "";
+  return { lines, nearest };
+};
 
 /**
  * 한 주를 봐 달라는데 그 주의 학교 날(월~금)이 모두 지났고 준비를 묻는 말이면, 준비는 다음 주가 대상이다.
@@ -185,6 +217,10 @@ const getMyDay = defineTool({
         const span = eventSpan(item);
         return span && span.from <= to && span.to >= from;
       });
+      // 수업 준비: 오늘(지난 날을 보면 오늘, 앞날을 보면 그 첫날)부터 7일 뒤까지 내 수업. events는 일정·학교 일정과 같은 순서(시각순).
+      const prepFrom = from < today ? today : from;
+      const prep = classPrepLines(events, prepFrom, addDays(prepFrom, AHEAD_DAYS - 1));
+      const asksLessonPrep = LESSON_PREP_RE.test(String(ctx.userMessage ?? ctx.message ?? ""));
       const ahead = events.filter((item) => {
         const span = eventSpan(item);
         return span && span.from > to && item.kind !== "class";
@@ -194,7 +230,7 @@ const getMyDay = defineTool({
       const orderedBoard = orderSchoolTodos(schoolTodos?.items || []);
       const courseItems = partitionCourseTodos(courseTodos?.items || []).todos.map(projectCourseTodo);
       const lines = todoLines(orderedBoard, courseItems, ctx.now ? new Date(ctx.now) : new Date());
-      const mine = lines.length ? lines.map((line, i) => `${i + 1}. ${line}`).join("\n") : "내가 할 일 없음";
+      const mine = lines.length ? lines.map((line, i) => `${i + 1}. ${line}`).join("\n") : "선생님이 할 일 없음";
       const mineCount = lines.length;
       const waiting = waitingLine(orderedBoard, courseItems);
 
@@ -277,6 +313,12 @@ const getMyDay = defineTool({
 
       // 답의 '챙길 것'은 코드가 고른 줄을 그대로 쓴다. 모델에게 mine·links·평가 빈칸을 섞어 쓰라고 하면
       // 저가 모델은 할 일 목록(수업 이름만 있는 줄)을 옮기고 이음을 버렸다(2026-12-12 하루 평가 2번).
+      // 수업 준비를 말한 턴이면 가장 가까운 수업의 다음 차시 자료가 먼저 할 일이다. 평가 빈칸은 그 뒤로 둔다.
+      const prepStep =
+        asksLessonPrep && prep.nearest
+          ? `수업 준비: ${prep.nearest} 다음 차시 자료(지도안·학습지)부터 준비하기. 수업계획서의 다음 차시로 지도안 초안을 바로 써 드릴 수 있음`
+          : "";
+      if (prepStep) links.unshift(prepStep);
       const checklist = [...links];
       if (!checklist.length) checklist.push(...lines.slice(0, 4));
       if (waiting) checklist.push(waiting);
@@ -307,10 +349,15 @@ const getMyDay = defineTool({
           links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
         }${
           nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""
+        }${
+          prepStep
+            ? " 선생님이 수업 준비를 말했으니 다가오는 수업(classPrep)을 챙길 것보다 먼저 말하고, 평가 입력은 그다음 할 일로 두세요. 끝에 가장 가까운 수업의 다음 차시 지도안을 써 드릴지 한 줄로 물으세요."
+            : ""
         }`,
         display: head,
         schedule,
         ...(nextSchoolDay ? { nextSchoolDay } : {}),
+        ...(prep.lines.length ? { classPrep: prep.lines } : {}),
         ...(checklist.length ? { checklist } : {}),
         mine,
         ...(waiting ? { waiting } : {}),

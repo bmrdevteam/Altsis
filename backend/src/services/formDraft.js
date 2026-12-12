@@ -1245,6 +1245,9 @@ export const syllabusCourseInfoNote = (formType, request) =>
     ? "강의계획서는 과목·강의실·시간·학점·수강정원·교사를 수업마다 계획서 위에 저절로 보여 주고, 양식 칸에 이 값을 불러오는 연결은 없습니다. 그래서 양식에는 교사가 채울 칸을 넣었습니다."
     : "";
 
+/** 강의계획서 양식 안에서 수업 값이 칸에 자동으로 들어간다고 읽히는 말. "계획서 위(쪽)"에 보인다고 밝힌 문장은 맞는 말이라 뺀다. */
+const SYLLABUS_AUTO_CLAIM = /(?<!위(?:쪽)?에\s?[^.\n]{0,20})(자동|저절로)\s*(?:으로)?\s*(표시|불러|채워|입력|연결|들어)/;
+
 export const formDraftProblems = (draft) => {
   if (!draft || draft.writeMode !== "create") return [];
   const problems = unlabeledFormCells(draft)
@@ -1280,6 +1283,13 @@ export const formDraftProblems = (draft) => {
     problems.push({
       kind: "courseInfo",
       text: `${courseInfo.slice(0, 6).map((l) => `「${l}」`).join(", ")} 칸은 Altsis가 수업마다 계획서 위에 저절로 보여 주는 수업 정보입니다. 양식에는 이 값을 불러오는 칸이 없어 빈칸으로 남으니 빼고, 교사가 채울 내용만 두세요.`,
+    });
+  }
+  // 양식 안 안내문이 "수업 데이터에서 자동으로 표시됩니다"라고 적으면, 양식 칸에 값이 들어가는 것으로 읽힌다(#742 재검증).
+  if (draft.formType === "syllabus" && SYLLABUS_AUTO_CLAIM.test(text)) {
+    problems.push({
+      kind: "autoClaim",
+      text: "양식 안 안내문이 수업 정보가 자동으로 표시되거나 불러와진다고 적었습니다. 양식 칸에는 값이 들어가지 않습니다. 그 문장을 빼거나 「과목·강의실·시간·수강 인원은 계획서 위쪽 수업 정보에 따로 보입니다」처럼 어디에 보이는지 적으세요.",
     });
   }
   if (/체크\s*(하|해)|표시\s*(하|해)|✓|☑/.test(text) && !hasCellType(draft, "checkbox")) {

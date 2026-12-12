@@ -80,3 +80,13 @@ describe("저장할 회차로 주말 짚기(2026-12-12 반복 일정 측정)", (
     expect(cardWeekendOf({ items: [{ weekendDays: [] }] }, null)).toEqual({});
   });
 });
+
+describe("오늘은 짚지 않는다(#728)", () => {
+  test("토요일에 쓴 안내문의 발행일(오늘)은 주말 확인 줄을 붙이지 않는다", () => {
+    const now = new Date("2026-12-12T03:00:00Z");
+    const draft = { kind: "document", content: "발행일: 2026년 12월 12일(토)\n기말고사 안내입니다." };
+    expect(weekendNote({ message: "기말고사 안내문 써 줘", answer: "초안을 만들었어요.", draft, now })).toBe("");
+    const later = { kind: "document", content: "발행일: 2026년 12월 12일(토)\n12월 13일(일)에 모입니다." };
+    expect(weekendNote({ message: "안내문 써 줘", answer: "초안을 만들었어요.", draft: later, now })).toMatch(/12월 13일\(일\)/);
+  });
+});

@@ -1606,7 +1606,7 @@
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "create 새 글(비공개 초안), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기",
+        "description": "create 새 글(비공개 초안, 공개하라고 했으면 publish), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기",
         "enum": [
           "create",
           "edit",
@@ -1635,6 +1635,10 @@
         "description": "create 말고: 내 글의 id 또는 제목(일부). 비우면 지금 연 글",
         "maxLength": 120,
         "type": "string"
+      },
+      "publish": {
+        "description": "create: 사용자가 이번 요청에서 공개로 올리라고 분명히 말했을 때만 true(그 밖에는 비공개 초안)",
+        "type": "boolean"
       },
       "title": {
         "description": "create의 제목 또는 edit의 새 제목",

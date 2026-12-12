@@ -22,11 +22,11 @@ describe("하루 정리·조언 일 목록", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test("끝까지 하는 일: 이 PR 전 13/25 → 21/25", () => {
+  test("끝까지 하는 일: 13/26 → 22/26(수업 준비 차례 classPrep 포함)", () => {
     const before = dayAdviceCoverage({ ...probe, sections: BEFORE_SECTIONS });
     const after = dayAdviceCoverage(probe);
-    expect(`${before.done}/${before.total}`).toBe("13/25");
-    expect(`${after.done}/${after.total}`).toBe("21/25");
+    expect(`${before.done}/${before.total}`).toBe("13/26");
+    expect(`${after.done}/${after.total}`).toBe("22/26");
     expect(after.byArea.flatMap((area) => area.missing)).toEqual(["brief.lessonPrep", "brief.google", "brief.student", "advise.deepTalk"]);
   });
 });
