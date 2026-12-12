@@ -22,6 +22,7 @@ import {
   loadReadableBoards,
   oneLine,
   pickPost,
+  titleHitCounts,
   postPath,
   squash,
   visiblePosts,
@@ -62,7 +63,7 @@ const choosePost = async (ctx, data) => {
   const byId = ID_RE.test(String(want));
   const found = visiblePosts(await findPosts(ctx, byId ? { _id: want, board: { $in: boardIds } } : { board: { $in: boardIds } }, byId ? 1 : 200), scope, ctx);
   if (byId) return found.length ? { hit: found[0] } : { error: "그 글을 찾지 못했거나 볼 권한이 없습니다." };
-  return pickPost(found, want);
+  return pickPost(found, want, { openId: idText(ctx.pageContext?.postId), counts: await titleHitCounts(ctx, found, want) });
 };
 
 /** 답글 대상 댓글: 쓴 사람 이름이나 댓글 글 일부로 하나를 고른다. */

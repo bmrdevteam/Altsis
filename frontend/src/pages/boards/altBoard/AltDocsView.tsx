@@ -3,6 +3,7 @@ import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
+import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { isSchoolManager } from "utils/schoolManager";
 
 import style from "./altBoard.module.scss";
@@ -28,6 +29,8 @@ type Props = {
   board: TBoard;
   /** 문서 목록/삭제 등 변경 후 안 읽음 뱃지 갱신 */
   onPostsChanged?: () => void;
+  /** 글 목록·연 글을 Alter 화면 문맥으로 알린다(문서 탭은 보일 때만 그려지므로 기본 켬) */
+  alterActive?: boolean;
 };
 
 type DocsPanel =
@@ -60,7 +63,7 @@ const LIST_COLLAPSED_KEY = "docsListCollapsed";
 const LEAVE_COMPOSE_MESSAGE =
   "저장하지 않은 내용은 사라집니다. 이 문서를 나갈까요?";
 
-const AltDocsView = ({ board, onPostsChanged }: Props) => {
+const AltDocsView = ({ board, onPostsChanged, alterActive = true }: Props) => {
   const { currentUser } = useAuth();
   const { PostAPI } = useAPIv2();
 
@@ -116,6 +119,33 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
     if (isManager) return true;
     return post.author === currentUser?._id;
   };
+
+  // 문서 탭 목록: Alter가 화면의 글을 알게 한다(#772: 글이 보이는데 화면 데이터가 비어 있다고 답함).
+  // 글 하나를 열면 그 글 화면(PostPid)이 본문·댓글과 함께 알린다.
+  useRegisterAlterSnapshot({
+    enabled: alterActive && !!board._id && panel.kind !== "view",
+    pageType: "board",
+    label: board.name ? `보드 · ${board.name} · 문서` : "보드 문서",
+    boardId: board._id,
+    boardName: board.name,
+    getChatSnapshot: () => ({
+      summary: `보드 「${board.name || "보드"}」 문서 탭 글 ${posts.length}개. 글 본문·댓글은 보드 글 읽기로 읽는다.`,
+      items: posts.slice(0, 30).map((one) => ({
+        title: one.title || "글",
+        fields: {
+          상태: one.isDraft ? "비공개" : "공개",
+          작성자: one.authorName || "",
+          날짜: String(one.createdAt || "").slice(0, 10),
+          조회: String(one.viewCount ?? 0),
+          ...(contentViewMode === "blog" && one.content
+            ? { 본문: String(one.content).slice(0, 300) }
+            : {}),
+        },
+      })),
+      isPartial: posts.length > 30,
+      totalCount: posts.length,
+    }),
+  });
 
   /** silent: 나란히 보기에서 목록만 조용히 새로 고칠 때 (화면을 비우지 않음) */
   const loadPosts = async (silent = false) => {
@@ -317,6 +347,7 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
       paneContent = (
         <PostPid
           key={panel.postId}
+          alterContext={alterActive}
           embedded
           variant="split"
           boardId={board._id}
@@ -415,6 +446,7 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
     return (
       <PostPid
         key={panel.postId}
+        alterContext={alterActive}
         embedded
         boardId={board._id}
         postId={panel.postId}

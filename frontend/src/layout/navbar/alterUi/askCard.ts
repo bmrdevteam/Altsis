@@ -2,7 +2,8 @@
 export type TAlterAskCard = {
   id?: string;
   question: string;
-  options: { label: string; description?: string }[];
+  /** ref: 보기가 가리키는 대상 id. 화면에 보이지 않고, 다음 턴 기록에만 남는다(#772). */
+  options: { label: string; description?: string; ref?: string }[];
   multiple?: boolean;
   allowText?: boolean;
 };
@@ -17,9 +18,12 @@ export const askCardOf = (value: unknown): TAlterAskCard | null => {
       const row = (item || {}) as Record<string, unknown>;
       const label = String(row.label || "").trim();
       const description = String(row.description || "").trim();
-      return label ? { label, ...(description ? { description } : {}) } : null;
+      const ref = String(row.ref || "").trim();
+      return label
+        ? { label, ...(description ? { description } : {}), ...(ref ? { ref } : {}) }
+        : null;
     })
-    .filter((item): item is { label: string; description?: string } => !!item)
+    .filter((item): item is { label: string; description?: string; ref?: string } => !!item)
     .slice(0, 6);
   if (!question || options.length < 2) return null;
   return {
@@ -37,4 +41,14 @@ export const askAnswerText = (selected: string[], text: string): string => {
   const extra = text.trim();
   if (!picked.length) return extra;
   return extra ? `${picked.join(", ")} — ${extra}` : picked.join(", ");
+};
+
+/**
+ * 되묻기 카드가 보인 보기를 모델 기록에 남길 한 줄. 사용자가 고른 답은 보기 이름만 오므로, 보기마다 가리킨
+ * 대상(ref)을 함께 적어 둬야 다음 턴이 그 대상을 다시 찾지 않는다(#772: 고른 "댓글이 달린 글"을 제목으로 재검색).
+ */
+export const askHistoryLine = (ask: TAlterAskCard | null | undefined): string => {
+  if (!ask?.options?.length) return "";
+  const items = ask.options.map((o) => (o.ref ? `${o.label}(ref ${o.ref})` : o.label));
+  return `[보인 보기] ${items.join(" / ")}`;
 };

@@ -14,6 +14,12 @@ describe("사용자에게 나가는 글 손질", () => {
     );
     expect(plainWords("remember 해 둘게요", labels)).toBe("remember 해 둘게요");
     expect(plainWords("도구에서 마감일은 확인되지 않아", labels)).toBe("조회한 자료에서 마감일은 확인되지 않아");
+    // #772 조회 결과의 다시 부를 id는 답에서 지운다. 링크 주소 안의 id는 그대로 둔다.
+    const id = "6a1f0c2b9e8d7f6a5b4c3d2e";
+    expect(plainWords(`「기말고사 범위 안내」(댓글 5개) (id ${id})와 「범위 안내」 · id ${id}`)).toBe(
+      "「기말고사 범위 안내」(댓글 5개)와 「범위 안내」"
+    );
+    expect(plainWords(`[열기](/boards/${id}/post/${id})`)).toBe(`[열기](/boards/${id}/post/${id})`);
   });
 
   test("답과 초안 모두 요일을 맞추고 붙인다. 초안만 '내일'에 날짜를 붙인다", () => {
