@@ -16,11 +16,15 @@ import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { evaluationGapLines, notStartedLabels, studentGapNote } from "../lib/evaluationGaps.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { particle } from "../../core/particle.js";
 import { studentOf } from "../lib/sharedAppointment.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { DATE_RE, seoulDateTime, seoulParts, seoulStamp } from "../lib/wallTime.js";
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel } from "../lib/dayAgenda.js";
+import { dayLinks, examClasses, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
+import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/dayModel.js";
+import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
 import {
   orderSchoolTodos,
   todoLines,
@@ -30,7 +34,27 @@ import {
 } from "../lib/todoProjection.js";
 
 // 예전 자리에서 가져다 쓰던 곳(시험)을 위해 그대로 내보낸다.
-export { evaluationGapLines, notStartedLabels, studentGapNote };
+export { dayLinks, evaluationGapLines, examClasses, nextSchoolDayLine, notStartedLabels, studentGapNote };
+
+/**
+ * 하루 정리가 돌려주는 부분. 평가 틀(eval/pillars/dayAdviceCapabilities.js)이 이 목록으로 "닿는 일"을 센다.
+ * 새 원천을 붙이면 여기에 이름을 더하고, 시험이 그 이름의 값이 실제로 나오는지 본다.
+ */
+export const DAY_SECTIONS = Object.freeze([
+  "schedule", // 날짜별 일정(수업·학교·개인)
+  "mine", // 내가 할 일(결재·채점·제출·평가 입력) 차례
+  "waiting", // 남을 기다리는 것
+  "evaluationGaps", // 평가 빈칸
+  "ahead", // 이후 7일 다가오는 일
+  "reminders", // 끝내지 않은 리마인더(지난 것 포함)
+  "inbox", // 안 읽은 1:1·단체 메시지, 확인 안 한 알림
+  "closing", // 내가 받는 활동의 가까운 마감과 안 낸 사람 수
+  "clashes", // 시간이 겹치는 일정
+  "freeTime", // 빈 시간(시간표 양식 기준)
+  "busiest", // 한 주에서 가장 바쁜 날
+  "links", // 챙길 것(코드가 고른 차례)
+  "firstStep", // 먼저 할 한 가지
+]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const AHEAD_DAYS = 7;
@@ -38,6 +62,7 @@ const AHEAD_LIMIT = 6;
 const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
 const EXAM_RE = /시험|고사|평가회|수행\s*평가/;
 const MEETING_RE = /상담|면담/;
+const UNREAD_LABEL = { reminders: "리마인더", chats: "메시지", notices: "알림", closing: "활동 마감" };
 
 const project = (kind) => (event) => ({
   kind: kind === "school" ? "school" : CLASS_SOURCES.has(event?.sourceType) ? "class" : "personal",
@@ -57,66 +82,6 @@ const dedupe = (items) => {
     seen.add(key);
     return true;
   });
-};
-
-/**
- * 코드가 찾은 이음: 상담 학생의 빈칸, 가까운 제출 마감, 시험과 남은 평가 빈칸, 시험 기간에 잡힌 수업, 상담 준비.
- * 작고 날짜가 정해진 일부터 놓는다. 첫 줄이 답의 '먼저 할 한 가지'(firstStep)가 된다.
- * 모델에게 고르라고 하면 저가 모델은 빈칸이 가장 많은 수업 같은 일반론을 골랐다(2026-12-12 하루 평가 1·2번).
- * @param {{ events: object[], gapLines: string[], dueLines: string[], meetingNote?: string }} input
- */
-export const dayLinks = ({ events = [], gapLines = [], dueLines = [], meetingNote = "" }) => {
-  const links = [];
-  const meeting = events.find((item) => MEETING_RE.test(item?.title || ""));
-  const meetingLine = meeting
-    ? `「${meeting.title}」(${spanLabel(meeting)}) 전에 ${meetingNote || "관련 학생 기록을 미리 볼 수 있음"}`
-    : "";
-  // 상담 학생에게 빈칸이 있으면 상담 전에 끝낼 수 있는 가장 구체적인 일이다.
-  if (meetingLine && /빈칸:/.test(meetingNote)) links.push(meetingLine);
-  if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
-  const exam = events.find((item) => EXAM_RE.test(item?.title || "") && item?.kind !== "class");
-  if (exam && gapLines.length) {
-    const first = gapLines[0].replace(/ 비어 있음.*$/, "");
-    const more = gapLines.length > 1 ? ` (다른 수업 ${gapLines.length - 1}개도 남음)` : "";
-    links.push(`「${exam.title}」(${spanLabel(exam)}) 전에 평가 빈칸이 남아 있음: ${first}${more}`);
-  }
-  const during = exam ? examClasses(events, exam) : [];
-  if (during.length) {
-    links.push(
-      `「${exam.title}」 기간에 잡힌 내 수업 ${during.length}회(${during.slice(0, 3).join(", ")}${
-        during.length > 3 ? " 외" : ""
-      }): 시험 시간표에 맞춰 그대로 하는지 확인 필요`
-    );
-  }
-  if (meetingLine && !/빈칸:/.test(meetingNote)) links.push(meetingLine);
-  return links.slice(0, 4);
-};
-
-/** 여러 날 시험 기간에 걸린 내 수업: ["12월 16일(수) 2학년 과학", …]. */
-export const examClasses = (events = [], exam) => {
-  const span = eventSpan(exam);
-  if (!span) return [];
-  return events
-    .filter((item) => item?.kind === "class")
-    .map((item) => ({ item, at: eventSpan(item) }))
-    .filter(({ at }) => at && at.from >= span.from && at.from <= span.to)
-    .map(({ item, at }) => `${dayLabel(at.from)} ${item.title}`);
-};
-
-/** 오늘 수업이 없을 때 다음 수업 있는 날 한 줄("12월 14일(월): …"). 없으면 "". */
-export const nextSchoolDayLine = (events = [], after) => {
-  const next = events
-    .filter((item) => item?.kind === "class")
-    .map((item) => ({ item, span: eventSpan(item) }))
-    .filter(({ span }) => span && span.from > after)
-    .sort((a, b) => (a.span.from < b.span.from ? -1 : 1))[0];
-  if (!next) return "";
-  const day = next.span.from;
-  const sameDay = events.filter((item) => {
-    const span = eventSpan(item);
-    return span && span.from <= day && span.to >= day;
-  });
-  return byDayLines(agendaByDay(sameDay, day, day));
 };
 
 /** 보드 미제출 할 일 중 기간 안에 마감이 있는 것: "「양식」 12월 15일(화)". */
@@ -226,7 +191,45 @@ export default defineTool({
         }).catch(() => null);
         meetingNote = studentGapNote(meetingStudent, found, notStarted);
       }
-      const links = dayLinks({ events: [...inRange, ...ahead], gapLines, dueLines, meetingNote });
+      // 일정·할 일 밖의 원천(리마인더·받은 메시지·내 활동 마감)과 시간 셈(겹침·빈 시간·바쁜 날).
+      const now = ctx.now ? new Date(ctx.now) : new Date();
+      const isToday = from === today;
+      const [extras, workday] = await Promise.all([
+        loadDayExtras(ctx, {
+          rangeStart,
+          rangeEnd: new Date(seoulDateTime(to, "00:00").getTime() + DAY_MS - 1),
+          closingEnd: new Date(seoulDateTime(addDays(to, 1), "00:00").getTime() + DAY_MS - 1),
+          now,
+          inbox: isToday,
+        }),
+        days === 1 ? (ctx.deps?.loadWorkday || loadWorkday)(ctx).catch(() => null) : null,
+      ]);
+      const reminders = reminderLines(extras.reminders, today);
+      const overdueLines = reminderLines(
+        extras.reminders.filter((r) => r.overdue),
+        today
+      );
+      const inbox = [...chatLines(extras.chats, today), ...noticeLines(extras.notices)];
+      const directLines = chatLines(
+        extras.chats.filter((c) => c.kind === "direct"),
+        today
+      );
+      const closing = closingLines(extras.closing, today);
+      const clashes = findClashes(inRange, from, to).map((c) => c.line);
+      const nowMinutes = isToday ? Number(seoulParts(now).time.slice(0, 2)) * 60 + Number(seoulParts(now).time.slice(3, 5)) : null;
+      const blocks = days === 1 ? freeBlocks(inRange, from, { workday, nowMinutes }) : [];
+      const busiest = days > 1 ? busiestDay(dayLoads(agendaByDay(inRange, from, to), inRange)) : null;
+      const links = dayLinks({
+        events: [...inRange, ...ahead],
+        gapLines,
+        dueLines,
+        meetingNote,
+        clashLines: clashes,
+        closingLines: closingLines(urgentClosing(extras.closing, today), today),
+        overdueLines,
+        directLines,
+        free: blocks.length && lines.length ? { blocks, task: lines[0] } : null,
+      });
 
       // 답의 '챙길 것'은 코드가 고른 줄을 그대로 쓴다. 모델에게 mine·links·평가 빈칸을 섞어 쓰라고 하면
       // 저가 모델은 할 일 목록(수업 이름만 있는 줄)을 옮기고 이음을 버렸다(2026-12-12 하루 평가 2번).
@@ -240,15 +243,23 @@ export default defineTool({
       const nextSchoolDay = days === 1 && !classes ? nextSchoolDayLine(events, to) : "";
       const head = `${period}: 수업 ${classes}개, 일정 ${inRange.length - classes}건. 내가 할 일 ${mineCount}가지${
         aheadLines.length ? `, 이후 7일 다가오는 일 ${aheadLines.length}건` : ""
-      }`;
+      }${clashes.length ? `, 시간 겹침 ${clashes.length}건` : ""}`;
+      const freeTime = blocks.length ? `${freeLine(blocks)}${workday?.source ? ` (기준: ${workday.source})` : " (시간표 양식이 없어 그날 첫 일정과 마지막 일정 사이로 셈, 점심시간이 들어 있을 수 있음)"}` : "";
+      // 읽지 못한 원천을 알린다. 없다고 말하지 않게(읽지 못한 것과 없는 것은 다르다).
+      const notRead = extras.unread.map((key) => UNREAD_LABEL[key] || key);
       // 답이 꼭 옮길 사실은 시험 날짜 하나다. links(시험 전 평가 빈칸 등)는 '먼저 할 한 가지'의 근거라
       // 사실로 붙이면 답이 같은 내용을 다른 말로 이미 했어도 숫자 모양이 달라 끝에 되풀이됐다(2026-12-11 하루 평가 2차 1·2번).
       const facts =
         aheadLines.length && EXAM_RE.test(aheadLines.join(" "))
           ? [`다가오는 일: ${aheadLines.find((line) => EXAM_RE.test(line))}`]
           : [];
+      const extrasNote = [
+        reminders.length || inbox.length ? " 리마인더(reminders)·받은 것(inbox)이 있으면 챙길 것 뒤에 한 줄씩." : "",
+        busiest ? " 한 주에서 가장 바쁜 날(busiest)을 한 줄로." : "",
+        notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "",
+      ].join("");
       return {
-        summary: `${head}. 답은 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 하나씩 그대로 쓰세요.${
+        summary: `${head}. 답은 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 하나씩 그대로 쓰세요.${extrasNote}${
           links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
         }${
           nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""
@@ -261,6 +272,13 @@ export default defineTool({
         ...(waiting ? { waiting } : {}),
         ...(gapLines.length ? { evaluationGaps: gapLines } : {}),
         ...(aheadLines.length ? { ahead: aheadLines } : {}),
+        ...(reminders.length ? { reminders } : {}),
+        ...(inbox.length ? { inbox } : {}),
+        ...(closing.length ? { closing } : {}),
+        ...(clashes.length ? { clashes } : {}),
+        ...(freeTime ? { freeTime } : {}),
+        ...(busiest ? { busiest: busiest.line } : {}),
+        ...(notRead.length ? { notRead } : {}),
         ...(links.length ? { firstStep: links[0], links } : {}),
         ...(facts.length ? { answerFacts: facts } : {}),
       };
