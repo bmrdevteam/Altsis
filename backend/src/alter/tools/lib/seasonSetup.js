@@ -181,3 +181,57 @@ export const loadSeasonForms = async (ctx, type) => {
   const { Form } = await import("../../../models/index.js");
   return Form(ctx.academyId).find({ type, archived: { $ne: true } }).select("_id title type school updatedAt").limit(300).lean();
 };
+
+/** 이 학기에 입력된 평가가 있는지(있으면 서버가 평가 항목을 바꾸지 않는다). 모르면 있다고 본다. */
+export const seasonHasEvaluationData = async (ctx, seasonId) => {
+  if (ctx.deps?.hasEvaluationData) return ctx.deps.hasEvaluationData(seasonId);
+  const { hasEvaluationData } = await import("../../../services/seasonFormValidation.js");
+  return hasEvaluationData(ctx.academyId || ctx.user?.academyId, seasonId);
+};
+
+export const EVALUATION_KIND = { text: "input", number: "input-number", select: "select" };
+export const EVALUATION_KIND_LABEL = { input: "텍스트", "input-number": "숫자", select: "선택" };
+export const EVALUATION_EDIT_BY = {
+  teacher: "editByTeacher",
+  student: "editByStudent",
+  teacher_student_view: "editByTeacherAndStudentCanView",
+};
+export const EVALUATION_EDIT_LABEL = {
+  editByTeacher: "교사 입력",
+  editByStudent: "학생 입력",
+  editByTeacherAndStudentCanView: "교사 입력·학생 열람",
+};
+
+/** 학교 관리 화면(EditEvaluationTable)과 같은 규칙으로 평가 항목 한 줄을 만든다(auth는 authOption에서). */
+export const evaluationItem = ({ label, type = "input", options = [], combineBy = "term", authOption = "editByTeacher" }) => {
+  const auth = { edit: { student: false, teacher: false }, view: { student: false, teacher: true } };
+  if (authOption === "editByStudent") {
+    auth.edit.student = true;
+    auth.view.student = true;
+  } else if (authOption === "editByTeacherAndStudentCanView") {
+    auth.edit.teacher = true;
+    auth.view.student = true;
+  } else {
+    auth.edit.teacher = true;
+  }
+  return { label, type, options: type === "select" ? options : [], combineBy, authOption, auth };
+};
+
+/** 저장된 평가 항목을 다시 보낼 모양으로(몽구스 값·빠진 기본값 정리). */
+export const plainEvaluationItem = (item = {}) =>
+  item.auth
+    ? {
+        label: String(item.label || ""),
+        type: item.type || "input",
+        options: Array.isArray(item.options) ? [...item.options] : [],
+        combineBy: item.combineBy || "term",
+        authOption: item.authOption || "editByTeacher",
+        auth: JSON.parse(JSON.stringify(item.auth)),
+      }
+    : evaluationItem({
+        label: String(item.label || ""),
+        type: item.type || "input",
+        options: Array.isArray(item.options) ? [...item.options] : [],
+        combineBy: item.combineBy || "term",
+        authOption: item.authOption || "editByTeacher",
+      });

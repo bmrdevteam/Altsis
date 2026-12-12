@@ -138,3 +138,46 @@ describe("학기 준비 쓰기", () => {
   });
 });
 
+
+describe("학기 평가 항목 지정", () => {
+  const EVAL = { ...NEXT, formEvaluation: [{ label: "세특", type: "input", combineBy: "term", authOption: "editByTeacher", auth: { edit: { student: false, teacher: true }, view: { student: false, teacher: true } } }] };
+  const run = (calls, extra = {}) => ctx(manager, { deps: { loadSeasons: async () => [EVAL, NOW], hasEvaluationData: async () => false, seasonControllers: { updateFormEvaluation: ok(calls, "evaluation") }, ...extra } });
+
+  test("더하기는 관리자 화면과 같은 권한으로, 고치기·빼기는 이름으로 찾는다", async () => {
+    const calls = [];
+    const r = run(calls);
+    const plan = await manageSeason.propose(r, { action: "set_evaluation", semester: "다음 학기",
+      evaluationAdd: [{ label: "자기 성찰", editBy: "student" }, { label: "성취도", kind: "select", options: ["A", "B", "C"] }] });
+    expect(plan.error).toBeUndefined();
+    expect(plan.summary).toContain("2027학년도 1학기 평가 항목을 바꿉니다");
+    expect(plan.summary).toContain("평가 입력이 시작되면 다시 바꿀 수 없습니다");
+    await manageSeason.commit(r, plan.input, { pin: plan.pin });
+    const sent = calls[0][2].formEvaluation;
+    expect(calls[0][1]).toBe(NEXT._id);
+    expect(sent.map((item) => item.label)).toEqual(["세특", "자기 성찰", "성취도"]);
+    expect(sent[1].auth).toEqual({ edit: { student: true, teacher: false }, view: { student: true, teacher: true } });
+    expect(sent[2]).toMatchObject({ type: "select", options: ["A", "B", "C"], auth: { edit: { student: false, teacher: true } } });
+
+    const change = await manageSeason.propose(r, { action: "set_evaluation", semester: "다음 학기",
+      evaluationChange: [{ label: "세특", newLabel: "세부 능력 특기사항", editBy: "teacher_student_view" }], evaluationRemove: [] });
+    await manageSeason.commit(r, change.input, { pin: change.pin });
+    expect(calls[1][2].formEvaluation).toEqual([expect.objectContaining({ label: "세부 능력 특기사항",
+      auth: { edit: { student: false, teacher: true }, view: { student: true, teacher: true } } })]);
+
+    const remove = await manageSeason.propose(r, { action: "set_evaluation", semester: "다음 학기", evaluationRemove: ["세특"] });
+    await manageSeason.commit(r, remove.input, { pin: remove.pin });
+    expect(calls[2][2].formEvaluation).toEqual([]);
+  });
+
+  test("입력된 평가가 있거나, 없는 이름·고를 값 없는 고르기 칸이면 카드를 만들지 않는다", async () => {
+    const locked = await manageSeason.propose(run([], { hasEvaluationData: async () => true }), { action: "set_evaluation", semester: "다음 학기", evaluationAdd: [{ label: "자기 성찰" }] });
+    expect(locked.error).toBe("INVALID_INPUT");
+    expect(locked.summary).toMatch(/이미 입력된 평가가 있어/);
+    const missing = await manageSeason.propose(run([]), { action: "set_evaluation", semester: "다음 학기", evaluationRemove: ["출결"] });
+    expect(missing.summary).toMatch(/없는 이름: 출결.*지금 항목: 세특/);
+    const noOptions = await manageSeason.propose(run([]), { action: "set_evaluation", semester: "다음 학기", evaluationAdd: [{ label: "등급", kind: "select" }] });
+    expect(noOptions.summary).toMatch(/options/);
+    const same = await manageSeason.propose(run([]), { action: "set_evaluation", semester: "다음 학기", evaluationAdd: [{ label: "세특" }] });
+    expect(same.read).toBe(true);
+  });
+});
