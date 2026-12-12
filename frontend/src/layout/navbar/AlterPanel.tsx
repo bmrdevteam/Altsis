@@ -8,6 +8,7 @@ import {
 } from "react";
 import { droppedActivityFieldLabels } from "utils/activityDraft";
 import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { evalDraftPath, stashEvalDraft } from "utils/alterPendingEvalDraft";
@@ -30,6 +31,7 @@ import {
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
+import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
 import { askCardOf, askHistoryLine, TAlterAskCard } from "./alterUi/askCard";
@@ -462,6 +464,13 @@ const AlterPanel = ({ onClose }: Props) => {
   /** 다른 화면으로 옮겨 채우기를 기다리는 초안(보드 새 활동·새 글). */
   const [pendingApply, setPendingApply] = useState<TPendingDraftApply | null>(null);
   const [draft, setDraft] = useState("");
+  const location = useLocation();
+  // 다른 화면의 Alter가 "그 화면에서 이어 하세요"라며 준 바로가기로 왔으면 원래 요청을 입력란에 채운다(#808).
+  // 비어 있을 때만 채워, 쓰던 글을 덮지 않는다.
+  useEffect(() => {
+    const ask = takeCarriedAsk(location.pathname);
+    if (ask) setDraft((prev) => (prev.trim() ? prev : ask));
+  }, [location.pathname]);
   const [error, setError] = useState("");
   const [isWorking, setIsWorking] = useState(false);
   const [isRefining, setIsRefining] = useState(false);
@@ -2536,10 +2545,10 @@ const AlterPanel = ({ onClose }: Props) => {
       const text = combinedSourceText();
       void runSkill(
         "form-draft",
+        // 「해당 부분만 수정」은 고칠 곳이 있어야 한다. 빈 입력을 뜻 없는 기본 문장으로 바꿔 보내면
+        // 고칠 곳을 못 찾고 실패했다(#808). 비워 보내 formDraftSendBlock이 고칠 곳을 적어 달라고 한다.
         text ||
-          (formWriteMode === "refine"
-            ? "요청한 부분만 수정해 주세요."
-            : "양식 문서 초안을 작성해 주세요.")
+          (formWriteMode === "refine" ? "" : "양식 문서 초안을 작성해 주세요.")
       );
       setDraft("");
       return;

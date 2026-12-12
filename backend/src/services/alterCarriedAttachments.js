@@ -116,3 +116,34 @@ export const carriedImageAttachments = async ({ academyId, userId, conversationI
     return [];
   }
 };
+
+/** 앞 양식 초안을 찾을 Alter 답 수. 만들고 두세 번 고치는 흐름을 잇는다. */
+export const CARRY_FORM_DRAFT_TURNS = 6;
+
+/**
+ * 이 대화에서 가장 최근에 만든 관리자 양식 초안(블록 전체). 없으면 null.
+ * 양식 초안은 카드에만 있고 대화 기록 글에는 없어, 채팅에서 "방금 초안에서 … 바꿔"라고 하면
+ * 고칠 바탕을 못 찾았다(#804). 서버가 저장한 초안을 그대로 읽으므로 화면이 보낸 값을 믿지 않는다.
+ */
+export const carriedFormDraft = async ({ academyId, userId, conversationId } = {}) => {
+  if (!academyId || !userId || !isId(conversationId)) return null;
+  try {
+    const owned = await AlterConversation(academyId).exists({ _id: conversationId, user: userId, isDeleted: false });
+    if (!owned) return null;
+    const rows = await AlterMessage(academyId)
+      .find({ conversation: conversationId, role: "assistant", isDeleted: { $ne: true }, "draft.kind": "form" })
+      .sort({ createdAt: -1 })
+      .limit(CARRY_FORM_DRAFT_TURNS)
+      .select("draft")
+      .lean();
+    for (const row of rows) {
+      const draft = row?.draft;
+      if (draft?.writeMode === "refine" || !Array.isArray(draft?.blocks) || !draft.blocks.length) continue;
+      return { title: String(draft.title || ""), formType: String(draft.formType || ""), blocks: draft.blocks };
+    }
+    return null;
+  } catch (err) {
+    logger.warn(`alter carried form draft: ${String(err?.message || err).slice(0, 120)}`);
+    return null;
+  }
+};

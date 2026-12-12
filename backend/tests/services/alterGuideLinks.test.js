@@ -1,5 +1,6 @@
 import {
   buildAlterGuideLinks,
+  carryAsk,
   guideDocPath,
   isSafeAppPath,
   normalizeAlterGuideLinks,
@@ -123,5 +124,31 @@ describe("normalizeAlterGuideLinks", () => {
       { kind: "web", title: "남음", path: "https://example.com/keep" },
     ]);
     expect(out).toEqual([{ kind: "web", title: "남음", path: "https://example.com/keep" }]);
+  });
+});
+
+describe("carryAsk (#808)", () => {
+  test("그 화면에서 이어 하는 바로가기에만 원래 요청을 싣고, continues 표시는 지운다", () => {
+    const msg = "Muse 시험 신청 양식에 연락처 칸을 추가해줘";
+    expect(carryAsk({ kind: "page", title: "양식", path: "/admin/forms/a", continues: true }, msg)).toEqual({
+      kind: "page",
+      title: "양식",
+      path: "/admin/forms/a",
+      ask: msg,
+    });
+    expect(carryAsk({ kind: "page", title: "글", path: "/boards/a" }, msg)).toEqual({
+      kind: "page",
+      title: "글",
+      path: "/boards/a",
+    });
+  });
+
+  test("정규화는 화면 바로가기의 요청만 남기고 길이를 자른다", () => {
+    const out = normalizeAlterGuideLinks([
+      { kind: "page", title: "양식", path: "/admin/forms/a", ask: `  ${"가".repeat(600)}  ` },
+      { kind: "guide", title: "안내", path: "/guide", ask: "버림" },
+    ]);
+    expect(out[0].ask).toHaveLength(500);
+    expect(out[1]).toEqual({ kind: "guide", title: "안내", path: "/guide" });
   });
 });

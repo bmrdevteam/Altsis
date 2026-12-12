@@ -18,7 +18,11 @@ import {
   touchAlterConversationWorking,
 } from "../services/alterConversations.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
-import { carriedImageAttachments, carriedTextAttachments } from "../services/alterCarriedAttachments.js";
+import {
+  carriedFormDraft,
+  carriedImageAttachments,
+  carriedTextAttachments,
+} from "../services/alterCarriedAttachments.js";
 
 /** 스트림이 조용할 때 연결 유지 줄을 보내는 간격. 앞단 프록시의 유휴 끊김(약 60초)보다 짧게. */
 export const SSE_HEARTBEAT_MS = 15_000;
@@ -152,6 +156,13 @@ export const runAlter = async (req, res) => {
       attachments: storedAttachments,
     });
 
+    // 같은 대화에서 만든 관리자 양식 초안. 채팅에서 그 초안을 고칠 바탕이 된다(#804). 화면이 보낸 값은 쓰지 않는다.
+    const priorFormDraft = await carriedFormDraft({
+      academyId: req.user.academyId,
+      userId: req.user._id,
+      conversationId,
+    });
+
     if (persist !== false) {
       try {
         const started = await appendAlterTurnOrStartNew({
@@ -215,6 +226,7 @@ export const runAlter = async (req, res) => {
             attachments: storedAttachments,
             ...(carriedAttachments?.length ? { carriedAttachments } : {}),
             ...(carriedImages?.length ? { carriedImages } : {}),
+            priorFormDraft: priorFormDraft || undefined,
           },
           message,
           history,
