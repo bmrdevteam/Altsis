@@ -2066,9 +2066,10 @@
           "add_classrooms",
           "add_subjects",
           "set_period",
-          "set_form"
+          "set_form",
+          "set_evaluation"
         ],
-        "description": "create 새 학기 만들기(copyFrom이면 그 학기 설정·등록 복사), add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜, set_form 학기 시간표·강의계획서 양식 지정"
+        "description": "create 새 학기 만들기(copyFrom이면 그 학기 설정·등록 복사), add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜, set_form 학기 시간표·강의계획서 양식 지정, set_evaluation 학기 평가 양식(평가 항목) 더하기·고치기·빼기"
       },
       "semester": {
         "description": "학기 이름, 「다음 학기」, 또는 id. 비우면 지금 학기",
@@ -2132,6 +2133,131 @@
         "description": "set_form: 관리자 양식 이름(일부) 또는 id",
         "type": "string",
         "maxLength": 80
+      },
+      "evaluationAdd": {
+        "description": "set_evaluation: 더할 평가 항목",
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "description": "입력 유형: text 글, number 숫자, select 고르기",
+              "type": "string",
+              "enum": [
+                "text",
+                "number",
+                "select"
+              ]
+            },
+            "options": {
+              "description": "select일 때 고를 수 있는 값(예: A, B, C)",
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            },
+            "combineBy": {
+              "description": "term 학기마다 따로(기본), year 학년도 안에서 같이",
+              "type": "string",
+              "enum": [
+                "term",
+                "year"
+              ]
+            },
+            "editBy": {
+              "description": "teacher 교사 입력(기본), student 학생 자기 평가, teacher_student_view 교사 입력·학생 열람",
+              "type": "string",
+              "enum": [
+                "teacher",
+                "student",
+                "teacher_student_view"
+              ]
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "evaluationChange": {
+        "description": "set_evaluation: 고칠 평가 항목(label은 지금 이름, 바꿀 것만 넣음)",
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "newLabel": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "kind": {
+              "description": "입력 유형: text 글, number 숫자, select 고르기",
+              "type": "string",
+              "enum": [
+                "text",
+                "number",
+                "select"
+              ]
+            },
+            "options": {
+              "description": "select일 때 고를 수 있는 값(예: A, B, C)",
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            },
+            "combineBy": {
+              "description": "term 학기마다 따로(기본), year 학년도 안에서 같이",
+              "type": "string",
+              "enum": [
+                "term",
+                "year"
+              ]
+            },
+            "editBy": {
+              "description": "teacher 교사 입력(기본), student 학생 자기 평가, teacher_student_view 교사 입력·학생 열람",
+              "type": "string",
+              "enum": [
+                "teacher",
+                "student",
+                "teacher_student_view"
+              ]
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "evaluationRemove": {
+        "description": "set_evaluation: 뺄 평가 항목 이름",
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
       }
     },
     "required": [
