@@ -1888,5 +1888,27 @@
       "entries"
     ],
     "additionalProperties": false
+  },
+  "remind_responses": {
+    "type": "object",
+    "properties": {
+      "activity": {
+        "description": "양식(활동) 또는 보드 이름. 비우면 지금 연 활동",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "people": {
+        "description": "일부에게만 보낼 때 사람 이름. 비우면 안 낸 사람 모두",
+        "maxItems": 200,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      }
+    },
+    "additionalProperties": false
   }
 }

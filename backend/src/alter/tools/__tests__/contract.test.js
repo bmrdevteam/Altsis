@@ -74,6 +74,7 @@ describe("alter tool contract", () => {
       "edit_activity",
       "manage_board",
       "decide_approvals",
+      "remind_responses",
       "write_post",
       "read_board_posts",
       "comment_post",

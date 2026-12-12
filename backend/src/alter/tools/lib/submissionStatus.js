@@ -60,6 +60,28 @@ const respondentIds = async (academyId, form, board) => {
     .filter((oid) => oid && !writers.has(oid));
 };
 
+/**
+ * 아직 내지 않은 응답자(_id·userId·이름). 제출 현황(projectFormStatus)과 같은 셈이라 카드의 숫자와 표가 맞는다.
+ * 응답 요청 알림(remind_responses)이 카드와 저장에서 같은 명단을 쓴다.
+ */
+export const missingRespondents = async (academyId, form, board) => {
+  const ids = await respondentIds(academyId, form, board);
+  if (!ids.length) return [];
+  const rows = await AltSheetRow(academyId)
+    .find({ form: form._id, ...submittedSheetRowFilter(), _respondent: { $ne: null } })
+    .select("_respondent")
+    .lean();
+  const submitted = new Set((rows || []).map((row) => idText(row._respondent)));
+  const missing = ids.filter((oid) => !submitted.has(oid));
+  if (!missing.length) return [];
+  const users = await User(academyId).find({ _id: { $in: missing } }).select("userId userName").lean();
+  const byId = new Map((users || []).map((user) => [idText(user._id), user]));
+  return missing
+    .map((oid) => byId.get(oid))
+    .filter((user) => user?.userId)
+    .map((user) => ({ _id: idText(user._id), userId: String(user.userId), userName: String(user.userName || "") }));
+};
+
 const cappedNames = (values) => {
   const names = [];
   for (const value of values) {
