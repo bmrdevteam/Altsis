@@ -72,9 +72,28 @@ const groundDates = (text, now, dayWords, relative = true) => {
   return dayWords ? anchorEnglishRelativeDates(ko, { now, dayWords }).text : ko;
 };
 
+/**
+ * 도구가 적어 준 이름(글·일정 제목 등)은 그대로 둔 채 fix를 돌린다. 이름 안의 날짜에 요일을 끼우거나
+ * 고치면 실제와 다른 제목이 된다(2026-12-12 이슈 #791: 「기말고사 최종 점검(12/15 업데이트)」 → 「(12/15(화) 업데이트)」).
+ * 긴 이름부터 자리표로 바꿔 두고, 손본 뒤 되돌린다.
+ */
+export const keepingNames = (text, names, fix) => {
+  const list = [...new Set((names || []).map(String).filter((name) => name.length >= 3))].sort((a, b) => b.length - a.length);
+  let masked = String(text || "");
+  const used = [];
+  for (const name of list) {
+    if (!masked.includes(name)) continue;
+    const mark = `\uE000${used.length}\uE001`;
+    masked = masked.split(name).join(mark);
+    used.push(name);
+  }
+  if (!used.length) return fix(masked);
+  return fix(masked).replace(/\uE000(\d+)\uE001/g, (_m, i) => used[Number(i)] ?? "");
+};
+
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
-export const polishAnswer = (text, { now = new Date(), labels } = {}) =>
-  chatMarkdown(dropRepeatedParagraphs(groundDates(plainWords(text, labels), now, false)));
+export const polishAnswer = (text, { now = new Date(), labels, keep = [] } = {}) =>
+  chatMarkdown(dropRepeatedParagraphs(keepingNames(plainWords(text, labels), keep, (body) => groundDates(body, now, false))));
 
 const echoKey = (text) => String(text || "").replace(/[\s.,!?·…'"“”‘’()「」*_`~:;-]/g, "").toLowerCase();
 const MIN_ECHO = 12;
