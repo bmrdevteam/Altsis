@@ -1094,9 +1094,9 @@ describe("course todo eval labels", () => {
     );
     // 일정 말이 나온 턴: 보통 턴 위에 일정 쓰기 도구 셋(여러 날·반복·미리 알림·캘린더·학교 일정 칸)과 안내 세 줄.
     // 약 5760, 10670(2026-12-12). 회차만 고치기·지우기 칸(occurrence, #762)으로 10870.
-    // 고치기에서 알림 바꾸기 칸(remindBefore, #769)으로 11000.
+    // 고치기에서 알림 바꾸기 칸(remindBefore, #769)으로 11000. 고치기에서 종료일 칸(endDate, #785)으로 11181.
     expect(native.length).toBeLessThan(5850);
-    expect(schema.length).toBeLessThan(11050);
+    expect(schema.length).toBeLessThan(11250);
   });
 
   test("a board-work family turn carries only that family's tools", () => {
