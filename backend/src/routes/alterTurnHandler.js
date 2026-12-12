@@ -19,6 +19,7 @@ import {
 } from "../services/alterConversations.js";
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
+import { carriedTextAttachments } from "../services/alterCarriedAttachments.js";
 
 /** 스트림이 조용할 때 연결 유지 줄을 보내는 간격. 앞단 프록시의 유휴 끊김(약 60초)보다 짧게. */
 export const SSE_HEARTBEAT_MS = 15_000;
@@ -146,6 +147,13 @@ export const runAlter = async (req, res) => {
     openSse();
     if (wantsSse) sendEvent("step", { message: "설정 확인 중..." });
     const storedAttachments = scopeAlterAttachments(context.attachments, req.user.academyId);
+    // 이번 턴에 글 첨부가 없으면 바로 앞 턴의 글 첨부(표 등)를 다시 읽는다. 되물은 뒤 짧은 답이 표를 잃지 않게(이번 말 저장 전에 찾는다).
+    const carriedAttachments = await carriedTextAttachments({
+      academyId: req.user.academyId,
+      userId: req.user._id,
+      conversationId,
+      attachments: storedAttachments,
+    });
 
     if (persist !== false) {
       try {
@@ -206,7 +214,7 @@ export const runAlter = async (req, res) => {
           skillId: chipSkill || undefined,
           customSkillId: customSkillId || undefined,
           seasonId,
-          context,
+          context: carriedAttachments?.length ? { ...context, carriedAttachments } : context,
           message,
           history,
           onEvent: sendEvent,
