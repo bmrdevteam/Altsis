@@ -49,7 +49,7 @@ describe("보드 글에 댓글 달기", () => {
   test("글 제목으로 고르고, 카드에 어느 글에 누구에게 보이는지 적는다", async () => {
     const out = await commentPost.propose(ctx(), { post: "기말고사 범위", content: "질문은 댓글로 남겨 주세요" });
     expect(out.summary).toBe(
-      '「2학년 과학 기말고사 대비」 보드의 「기말고사 범위 안내」에 댓글을 답니다(14자): "질문은 댓글로 남겨 주세요". 올리면 이 글을 볼 수 있는 구성원에게 바로 보입니다.'
+      '「2학년 과학 기말고사 대비」 보드의 「기말고사 범위 안내」에 댓글을 답니다(14자): "질문은 댓글로 남겨 주세요". 달면 이 글을 볼 수 있는 구성원에게 바로 보입니다.'
     );
     expect(out.input).toMatchObject({ post: "1".repeat(24), board: science._id });
   });
@@ -57,7 +57,7 @@ describe("보드 글에 댓글 달기", () => {
   test("지금 연 글에 달고, 내 비공개 초안이면 나만 본다고 알린다", async () => {
     const out = await commentPost.propose(ctx({ pageContext: { boardId: science._id, postId: "3".repeat(24) } }), { content: "메모" });
     expect(out.summary).toContain("「내 초안」에 댓글을 답니다");
-    expect(out.summary).toContain("비공개 초안이라 나만 봅니다.");
+    expect(out.summary).toContain("이 글이 아직 비공개(나만 보는 글)라 이 댓글도 지금은 나만 보고");
   });
 
   test("남의 비공개 초안이나 없는 글에는 달지 않는다", async () => {
