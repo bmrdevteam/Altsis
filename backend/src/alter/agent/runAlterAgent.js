@@ -15,6 +15,7 @@ import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
 import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
 import { evaluationTermNote } from "../tools/lib/schoolVocabulary.js";
+import { seasonPeriodNote } from "../tools/lib/seasonFacts.js";
 import { requiredReads } from "./requiredReads.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
@@ -372,6 +373,8 @@ export const runAlterAgent = async ({
       !skillGate?.actor?.student && runnable.some((tool) => tool.name === "get_course_evaluations")
         ? evaluationTermNote(input.message, ctx.season)
         : "",
+      // 학기 날짜를 물으면 학기 설정의 기간(#801).
+      seasonPeriodNote(input.message, ctx.season),
       relativeDatesNote(input.message, input.now instanceof Date ? input.now : new Date()),
       dateEventsNote,
       senderNote,

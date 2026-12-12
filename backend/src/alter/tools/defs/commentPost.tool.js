@@ -95,7 +95,10 @@ const plan = async (ctx, data) => {
   }
   const where = `「${boardLabel(entry.board)}」 보드의 「${post.title}」`;
   const to = parent ? `, ${parent.authorName || "이름 없음"} 댓글 「${oneLine(parent.content, 30)}」에 답글을` : "에 댓글을";
-  const who = post.isDraft ? "비공개 초안이라 나만 봅니다." : "올리면 이 글을 볼 수 있는 구성원에게 바로 보입니다.";
+  // 댓글은 초안이 아니다. 글이 비공개면 글과 함께 나만 보고, 글을 공개하면 구성원에게도 보인다(#799).
+  const who = post.isDraft
+    ? "이 글이 아직 비공개(나만 보는 글)라 이 댓글도 지금은 나만 보고, 글을 공개하면 구성원에게 함께 보입니다."
+    : "달면 이 글을 볼 수 있는 구성원에게 바로 보입니다.";
   return {
     summary: `${where}${to} 답니다(${chars(data.content)}자): "${oneLine(data.content, 60)}". ${who}`,
     input: { ...data, board: idText(entry.board), post: idText(post), ...(parent ? { replyTo: idText(parent) } : {}) },
