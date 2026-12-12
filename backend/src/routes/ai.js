@@ -91,6 +91,8 @@ router.delete(
 
 // Alter attachment upload (text extract / image key)
 router.post("/alter/attachment", isLoggedIn, alterChat.uploadAlterAttachment);
+// Alter attachment → form response file field (copy into forms/)
+router.post("/alter/attachment/form-file", isLoggedIn, alterChat.copyAlterAttachmentToFormFile);
 
 // Alter request-prompt refine (no persist / no skill run)
 router.post("/alter/refine-prompt", isLoggedIn, ai.refineAlterPrompt);
