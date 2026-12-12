@@ -308,6 +308,37 @@ describe("runAgentLoop", () => {
     expect(result.text).toContain("바꿔 드릴까요?");
   });
 
+  test("읽기 도구를 같은 인자로 다시 부르면 실행하지 않고 앞 결과로 답하게 한다(#705)", async () => {
+    let runs = 0;
+    const seen = [];
+    let calls = 0;
+    const result = await runAgentLoop({
+      tools: [
+        {
+          name: "get_pending_approvals",
+          label: "결재 대기",
+          description: "결재 대기",
+          readOnly: true,
+          execute: async () => {
+            runs += 1;
+            return { summary: "결재 대기 없음", items: [] };
+          },
+        },
+      ],
+      serverCtx,
+      userMessage: "미승인 수업 승인해도 되는지 점검해 줘",
+      generate: async ({ messages }) => {
+        calls += 1;
+        seen.push(messages[messages.length - 1]?.content || "");
+        if (calls <= 2) return { text: "", toolCalls: [{ name: "get_pending_approvals", arguments: { limit: 20 } }] };
+        return { text: "결재 대기는 없습니다." };
+      },
+    });
+    expect(runs).toBe(1);
+    expect(seen[2]).toContain("같은 도구를 같은 인자로 이미 불렀습니다");
+    expect(result.text).toBe("결재 대기는 없습니다.");
+  });
+
   test("제안 한 문장은 원래 답 뒤에 잇고, 다시 쓴 답이 숫자를 빠뜨리면 원래 답을 지킨다", () => {
     const base = "수행평가는 16명 중 13명 입력, 홍길동03이 비어 있어요. 퀴즈엔 제출된 답이 없어요.";
     expect(joinOffer(base, "평가 활동으로 바꿔 드릴까요?")).toBe(`${base}\n\n평가 활동으로 바꿔 드릴까요?`);

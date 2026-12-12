@@ -20,19 +20,24 @@ const normalizeAlterMarkdown = (content: string): string => {
   // 유니코드 불릿 → 마크다운 목록
   text = text.replace(/^(\s*)[•·▪◦]\s+/gm, "$1- ");
 
-  // `3. 짧은 제목` 바로 아래 목록이 오면 제목으로 분리
-  // (그렇지 않으면 ol 항목 lazy continuation으로 •/- 줄이 흡수됨)
+  // `3. 짧은 제목` 바로 아래 불릿 목록이 오면 제목으로 분리
+  // (그렇지 않으면 ol 항목 lazy continuation으로 •/- 줄이 흡수됨).
+  // 다음 줄이 번호 항목이면 번호 목록이 이어지는 것이라 제목으로 바꾸지 않는다
+  // (#710: 보충 지도 계획 1·2·3 중 2번만 제목 크기로 튀어나옴).
   text = text.replace(
-    /^(\d+)\.\s+([^\n]{1,60})\n(?=\s*[-*] |\s*\d+\. )/gm,
+    /^(\d+)\.\s+([^\n]{1,60})\n(?=\s*[-*] )/gm,
     (match, num: string, title: string) => {
       const trimmed = title.trim();
-      // 문장형(끝에 다/요/음 등)은 제목이 아닐 가능성이 높아 그대로 둔다
-      if (/[다요임죠네]\s*$/.test(trimmed) || trimmed.length > 48) {
+      // 문장형(끝에 다/요/음 등, 마침표로 끝남)은 제목이 아닐 가능성이 높아 그대로 둔다
+      if (/(?:[다요임죠네]|[.!?。])\s*$/.test(trimmed) || trimmed.length > 48) {
         return `${num}. ${trimmed}\n\n`;
       }
       return `### ${num}. ${trimmed}\n\n`;
     }
   );
+
+  // 번호 항목 바로 뒤의 `### 2. …`은 모델이 목록 항목 하나만 제목으로 쓴 것이다. 목록 항목으로 되돌린다(#710).
+  text = text.replace(/^([ \t]*\d+\.[ \t][^\n]*\n(?:[ \t]*\n)?)#{1,6}[ \t]+(\d+\.[ \t])/gm, "$1$2");
 
   // 목록이 아닌 줄 바로 아래 목록이 오면 빈 줄로 분리 (항목 사이는 건드리지 않음)
   text = text.replace(

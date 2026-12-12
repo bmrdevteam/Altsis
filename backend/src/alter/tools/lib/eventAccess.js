@@ -55,9 +55,19 @@ export const loadAssignableCalendars = async (ctx, { school = false } = {}) => {
 /**
  * 이름으로 캘린더를 고른다. 같은 이름이 먼저, 없으면 이름을 품은 것 하나. 못 고르면 { error, summary }.
  */
+/**
+ * 캘린더 이름이 아니라 일정 종류를 뜻하는 말("개인 일정", "내 캘린더", "기본"). 같은 이름의 캘린더가 없으면 기본 캘린더로 넣는다(#723).
+ */
+const GENERIC_CALENDAR = /^(?:내|나의|제|저의|본인|개인|기본|개인용)?(?:일정|캘린더|달력|분류)?$/;
+export const isGenericCalendarName = (name) => {
+  const want = norm(name).replace(/(?:캘린더|달력|일정)$/, "");
+  return GENERIC_CALENDAR.test(want);
+};
+
 export const pickCalendar = (calendars, name) => {
   const want = norm(name);
   const exact = calendars.filter((row) => norm(row.name) === want);
+  if (!exact.length && isGenericCalendarName(name)) return null;
   const loose = exact.length ? exact : calendars.filter((row) => norm(row.name).includes(want) || want.includes(norm(row.name)));
   if (loose.length === 1) return loose[0];
   const names = calendars.map((row) => `「${row.name}」`).join(", ");

@@ -414,6 +414,8 @@ export class Calendar {
   /**
    * Merge consecutive recurrence instances into spanning events.
    * Sets duration/sequence so computeSpanningEvents renders them as bars.
+   * Only all-day instances merge. A timed daily/weekday event (08:30–08:50 every weekday) stays one block per day;
+   * merged, the weekly view drew it as one grey bar across five columns with no time (#711).
    */
   mergeConsecutiveRecurrenceInstances() {
     const groups = new Map<
@@ -423,7 +425,7 @@ export class Calendar {
 
     for (const [dateText, events] of Array.from(this._eventMap)) {
       for (const event of events) {
-        if (event.isRecurrenceInstance && event.recurrenceParentId) {
+        if (event.isRecurrenceInstance && event.recurrenceParentId && event.isAllday) {
           if (!groups.has(event.recurrenceParentId)) {
             groups.set(event.recurrenceParentId, []);
           }

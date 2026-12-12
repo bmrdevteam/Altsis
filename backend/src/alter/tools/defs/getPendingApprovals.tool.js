@@ -31,6 +31,31 @@ export const judgementNote = (items = [], userMessage = "") => {
     .join(", ")})로 내용을 읽고, 날짜가 있으면 그날 학교 일정과 맞대 보세요. 승인은 사용자가 결재 화면에서 합니다.`;
 };
 
+const waitingCourses = (courseItems = []) => {
+  const rows = Array.isArray(courseItems) ? courseItems : [];
+  // 내가 담당 교사이기도 해서 내 확인이 남은 수업은 내 결재(approve)로 이미 나온다.
+  const mine = new Set(rows.filter((item) => item?.kind === "approve").map((item) => String(item.syllabusId || "")));
+  return rows
+    .filter((item) => item?.kind === "confirmPending" && !mine.has(String(item.syllabusId || "")))
+    .slice(0, LIMIT)
+    .map((item) => clip(item.syllabusTitle, 80))
+    .filter(Boolean);
+};
+
+/**
+ * 내가 개설한 수업이 담당 교사 확인을 기다리는 경우. 「미승인」은 담당 교사 본인이 확인해야 바뀌고 개설한 사람이 대신 승인할 수 없다
+ * (controllers/syllabuses.js confirm은 담당 교사 본인 칸만 바꾼다). 이를 모르면 Alter가 결재 대기를 몇 번이고 다시 찾았다
+ * (#705: 개설 수업 4개 승인 점검에 결재 대기 3번 조회, 표 없이 「정보가 없습니다」).
+ */
+export const waitingOnTeachersNote = (courseItems = []) => {
+  const titles = waitingCourses(courseItems);
+  if (!titles.length) return "";
+  return ` 내가 개설한 수업 ${titles.length}개(${titles
+    .slice(0, 6)
+    .map((title) => `「${title}」`)
+    .join(", ")})는 내 결재가 아니라 담당 교사 확인을 기다립니다. 개설 수업의 「미승인」은 담당 교사 본인이 수업 확인을 눌러야 바뀌고, 개설한 사람이나 Alter가 대신 승인할 수 없습니다. 시간 겹침·강의실·정원·담당 교사는 화면의 개설 수업 목록(get_current_screen)이나 get_my_courses로 점검해 표로 답하고, 승인은 담당 교사에게 확인을 부탁하는 일이라고 말하세요.`;
+};
+
 const clamp = (value) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return LIMIT;
@@ -93,9 +118,12 @@ export default defineTool({
         .map(project);
       const shown = items.slice(0, limit);
       const note = judgementNote(shown, ctx.userMessage ?? ctx.message ?? "");
+      const others = waitingOnTeachersNote(courseResult?.items);
+      const head = items.length ? `결재 대기 ${items.length}건${note ? `.${note}` : ""}` : "결재 대기 없음";
       return {
-        summary: items.length ? `결재 대기 ${items.length}건${note ? `.${note}` : ""}` : "결재 대기 없음",
-        ...(note ? { display: `결재 대기 ${items.length}건` } : {}),
+        summary: `${head}${others}`,
+        ...(note || others ? { display: items.length ? `결재 대기 ${items.length}건` : "결재 대기 없음" } : {}),
+        ...(others ? { waitingOnTeachers: waitingCourses(courseResult?.items) } : {}),
         count: items.length,
         truncated: items.length > shown.length,
         items: shown,
