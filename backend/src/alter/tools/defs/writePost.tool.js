@@ -66,11 +66,16 @@ const loadMyPosts = async (ctx, board) => {
     .lean();
 };
 
-/** 고칠 글 하나: 제목으로 찾고, 없으면 내가 가장 최근에 고친 글. */
+/** 고칠 글 하나: 제목으로 찾고, 제목이 없으면 지금 연 글, 그것도 아니면 내가 가장 최근에 고친 글. */
 const choosePost = async (ctx, board, query) => {
   const posts = await loadMyPosts(ctx, board);
   if (!posts.length) return { error: `「${boardLabel(board)}」 보드에 내가 쓴 글이 없습니다.` };
-  if (!query) return { post: posts[0], guessed: posts.length > 1 };
+  if (!query) {
+    // 글 화면에서 부르면 지금 연 글(내 글일 때)을 고른다.
+    const open = posts.find((post) => idText(post) === String(ctx.pageContext?.postId || ""));
+    if (open) return { post: open };
+    return { post: posts[0], guessed: posts.length > 1 };
+  }
   const text = squash(query);
   const exact = posts.filter((post) => squash(post.title) === text);
   const hits = exact.length ? exact : posts.filter((post) => squash(post.title).includes(text));

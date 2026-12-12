@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
+import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 import style from "style/pages/enrollment.module.scss";
@@ -174,6 +175,26 @@ const PostPid = ({
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
   };
+
+  // 글 화면(단독 경로): Alter 에이전트가 "이 글"·"이 보드"를 지금 연 글로 고르게 알린다.
+  // 보드 문서 탭 안에 끼워 보일 때는 보드 화면이 자기 문맥을 알린다.
+  useRegisterAlterSnapshot({
+    enabled: !postIdProp && !!post?._id,
+    pageType: "board",
+    label: post?.title ? `보드 글 · ${post.title}` : "보드 글",
+    boardId: boardId || "",
+    boardName: board?.name || "",
+    postId: post?._id || "",
+    getChatSnapshot: () =>
+      post
+        ? {
+            summary: `보드 「${board?.name || "보드"}」의 글 「${post.title || "제목 없음"}」${post.isDraft ? "(비공개 초안)" : ""}`,
+            items: [{ title: post.title || "글", fields: { 본문: String(post.content || "").slice(0, 1500) } }],
+            isPartial: String(post.content || "").length > 1500,
+            totalCount: 1,
+          }
+        : null,
+  });
 
   const isAuthor = currentUser?._id === post?.author;
   const isManager = isSchoolManager(
