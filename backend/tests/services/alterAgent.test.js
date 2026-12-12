@@ -316,6 +316,31 @@ describe("runAgentLoop", () => {
     expect(joinOffer(base, "알겠습니다.")).toBe(base);
   });
 
+  test("먼저 읽어야 할 도구(mustRead)를 부르지 않고 답하면 한 번 되돌린다", async () => {
+    const called = [];
+    let calls = 0;
+    const seen = [];
+    const tool = (name) => ({ name, label: name, description: name, execute: async () => { called.push(name); return { summary: `${name} 결과` }; } });
+    const result = await runAgentLoop({
+      tools: [tool("grade_responses"), tool("get_course_evaluations")],
+      serverCtx,
+      userMessage: "수행평가 채점 도와줘",
+      mustRead: [{ tool: "get_course_evaluations", why: "수업 평가 항목 이름" }, { tool: "not_loaded" }],
+      generate: async ({ messages }) => {
+        calls += 1;
+        seen.push(messages[messages.length - 1]?.content || "");
+        if (calls === 1) return { text: "", toolCalls: [{ name: "grade_responses", arguments: {} }] };
+        if (calls === 2) return { text: "답이 없어요." };
+        if (calls === 3) return { text: "", toolCalls: [{ name: "get_course_evaluations", arguments: {} }] };
+        return { text: "수행평가 13/16, 보드엔 답이 없어요." };
+      },
+    });
+    expect(called).toEqual(["grade_responses", "get_course_evaluations"]);
+    expect(seen[2]).toContain("get_course_evaluations(수업 평가 항목 이름)");
+    expect(seen[2]).not.toContain("not_loaded");
+    expect(result.text).toBe("수행평가 13/16, 보드엔 답이 없어요.");
+  });
+
   test("답이 이미 다음 할 일을 묻거나 그 도구를 불렀으면 되돌리지 않는다", async () => {
     let calls = 0;
     const offerTool = {
