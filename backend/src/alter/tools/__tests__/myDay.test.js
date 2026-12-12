@@ -153,7 +153,7 @@ describe("get_my_day 실행", () => {
     const satCtx = { ...ctx, now: "2026-12-12T08:00:00Z", userMessage: "이번 주 수업 준비 정리해 줘" };
     const out = await getMyDay.handler(satCtx, { date: "2026-12-07", days: 7 });
     expect(out.weekShift).toBe(
-      "오늘 12월 12일(토)은 주말이라 12월 7일(월)~12월 13일(일) 주의 수업은 모두 끝났습니다. 준비는 다음 주 12월 14일(월)~12월 18일(금)를 기준으로 읽었습니다."
+      "오늘(12월 12일(토))은 주말이라 12월 7일(월)~12월 13일(일) 주의 수업은 모두 끝났습니다. 준비는 다음 주(12월 14일(월)~12월 18일(금))를 기준으로 읽었습니다."
     );
     expect(out.schedule.split("\n")[0]).toMatch(/^12월 14일\(월\)/);
     expect(out.answerFacts[0]).toMatch(/준비는 다음 주/);
