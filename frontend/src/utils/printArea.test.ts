@@ -1,4 +1,4 @@
-import { printArea } from "./printArea";
+import { printArea, printFileTitle } from "./printArea";
 
 const flushPrintFrame = () =>
   new Promise<void>((resolve) => {
@@ -47,6 +47,24 @@ describe("printArea", () => {
     expect(root.nextSibling).toBe(after);
     expect(root.hasAttribute("data-print-root")).toBe(false);
     expect(document.body.classList.contains("altsis-printing")).toBe(false);
+  });
+
+  it("uses the document title as the PDF file name while printing (#712)", async () => {
+    document.title = "Alt 학교";
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    let printedTitle = "";
+    printSpy.mockImplementation(() => {
+      printedTitle = document.title;
+    });
+
+    printArea(root, { title: "다음 주 수업 준비안: 형사학/정보" });
+    await flushPrintFrame();
+    window.dispatchEvent(new Event("afterprint"));
+
+    expect(printedTitle).toBe("다음 주 수업 준비안 형사학 정보");
+    expect(document.title).toBe("Alt 학교");
+    expect(printFileTitle("  ")).toBe("");
   });
 
   it("does not move a root that is already a body child", async () => {

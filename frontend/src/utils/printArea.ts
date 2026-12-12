@@ -7,7 +7,20 @@ export const NO_PRINT_CLASS = "altsis-no-print";
 type PrintAreaOptions = {
   /** 인쇄 종료(또는 정리) 후 호출. 일괄 인쇄 DOM 언마운트 등에 사용 */
   onComplete?: () => void;
+  /**
+   * PDF로 저장할 때 브라우저가 파일 이름으로 쓰는 문서 제목. 없으면 탭 제목(학교 이름)이 파일 이름이 됐다(#712).
+   * 인쇄하는 동안만 바꾸고 정리 때 되돌린다.
+   */
+  title?: string;
 };
+
+/** 파일 이름에 못 쓰는 문자를 걷은 제목. 비면 "". */
+export const printFileTitle = (title?: string) =>
+  String(title || "")
+    .replace(/[\\/:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
 
 /**
  * 지정한 루트만 인쇄한다. 나머지는 body.altsis-printing 규칙으로 숨긴다.
@@ -30,6 +43,10 @@ export function printArea(
   const homeNext = root.nextSibling;
   const shouldHoist = homeParent != null && homeParent !== document.body;
 
+  const fileTitle = printFileTitle(options?.title);
+  const pageTitle = document.title;
+  if (fileTitle) document.title = fileTitle;
+
   root.setAttribute("data-print-root", "true");
   document.body.classList.add(PRINT_BODY_CLASS);
   if (shouldHoist) {
@@ -51,6 +68,7 @@ export function printArea(
     restoreHome();
     document.body.classList.remove(PRINT_BODY_CLASS);
     root.removeAttribute("data-print-root");
+    if (fileTitle) document.title = pageTitle;
     window.removeEventListener("afterprint", cleanup);
     options?.onComplete?.();
   };

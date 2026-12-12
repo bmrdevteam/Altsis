@@ -1058,6 +1058,14 @@
   color: var(--accent-3);
 }
 
+/* 취소·만료된 카드에 남기는 내용(#715) */
+.inlineNoteDetail {
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border-default-color, #ddd);
+  white-space: pre-wrap;
+}
+
 /* 사고 과정 한 줄 */
 .thinking {
   margin-bottom: 6px;
