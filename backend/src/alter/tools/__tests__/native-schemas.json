@@ -873,6 +873,11 @@
         "type": "string",
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
       },
+      "endDate": {
+        "description": "여러 날 일정의 마지막 날(종료일만 바꿀 때도 이것만)",
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
       "startTime": {
         "type": "string",
         "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
