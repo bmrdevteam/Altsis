@@ -18,6 +18,9 @@ const TODO_ADD_RE = /(할\s*일|투\s*두|to-?do)[^.?!\n]{0,20}(추가|넣어|�
 const SCHOOL_PERIOD_RE =
   /((?:기말|중간|학기말)\s*(?:고사|시험|평가)|시험\s*기간|정기\s*고사|방학|개학|수련회|체험\s*학습|현장\s*학습|수학\s*여행|축제|체육\s*대회|졸업식|입학식|학기\s*말|학년\s*말)/;
 
+/** 보드 활동·학생 답을 가리키는 말. 이런 말이 있으면 수업 평가 항목 이름이 있어도 보드 채점이다. */
+const BOARD_ANSWERS_RE = /(보드|게시판|퀴즈|활동|설문|과제|학생\s*(?:들의?\s*)?(?:답|응답|답안|제출)|응답|답안|제출물)/;
+
 const RULES = [
   {
     // 할 일을 추가해 달라는 말. 모델이 「할 일 추가 기능이 없다」로 끝내거나 이름의 「채점」을 채점 요청으로 읽었다
@@ -106,11 +109,17 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   if (student) return [];
   const loaded = new Set(toolNames);
   const text = String(message || "");
+  const termReads = loaded.has("get_course_evaluations") ? evaluationTermReads(text, season) : [];
+  // 「수행평가 채점 도와줘」처럼 학교 수업 평가 항목을 말하고 보드 활동·학생 답을 말하지 않았으면 수업 평가 현황이 답의 바탕이다.
+  // 채점 규칙까지 걸면 모델이 보드 평가 활동 목록부터 읽고 그중 고르라고 되물었다(2026-12-12 재측정 eval-grade-help: 퀴즈 3개 나열).
+  // 그래서 채점 규칙은 빼고, 수업 평가 현황을 보기 전에는 보드 채점 도구를 부르지 못하게 한다.
+  const evaluationFirst = termReads.length > 0 && !BOARD_ANSWERS_RE.test(unquoted(text));
+  const rules = RULES.filter((rule) => loaded.has(rule.tool) && rule.test(text)).filter(
+    (rule) => !(evaluationFirst && rule.tool === "grade_responses")
+  );
   const reads = [
-    ...(loaded.has("get_course_evaluations") ? evaluationTermReads(text, season) : []),
-    ...RULES.filter((rule) => loaded.has(rule.tool) && rule.test(text)).map(({ tool, why, before }) =>
-      before ? { tool, why, before } : { tool, why }
-    ),
+    ...termReads.map((read) => (evaluationFirst ? { ...read, before: ["grade_responses"] } : read)),
+    ...rules.map(({ tool, why, before }) => (before ? { tool, why, before } : { tool, why })),
   ];
   return reads.slice(0, 3);
 };

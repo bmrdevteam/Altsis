@@ -118,7 +118,7 @@ const setGrading = defineTool({
     if (!hasChange(data)) {
       return {
         read: true,
-        summary: `「${boardName}」 보드의 「${form.title}」 채점 상태입니다. 번호는 지금 문항 목록 기준입니다.\n${gradingLines(form).join(
+        summary: `${picked.note ? `${picked.note} ` : ""}「${boardName}」 보드의 「${form.title}」 채점 상태입니다. 번호는 지금 문항 목록 기준입니다.\n${gradingLines(form).join(
           "\n"
         )}\n바꾸려면 mode와 바꿀 문항만 담아 set_grading을 다시 부르세요(activity는 「${picked.row.pick}」).`,
       };

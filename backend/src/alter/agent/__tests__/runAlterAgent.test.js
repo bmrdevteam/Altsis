@@ -66,7 +66,7 @@ describe("runAlterAgent", () => {
     expect(mine.text).toBe("선생님이 담임이거나 가르치는 학생은 총 49명입니다.");
   });
 
-  test("도구가 확정한 합계를 답이 빠뜨리면 끝에 붙고, 되풀이된 문단은 하나만 남는다(2026-12-11 7차 측정)", async () => {
+  test("도구가 확정한 합계를 답이 빠뜨리면 코드가 덧붙이지 않고 모델에게 한 번 다시 쓰게 하며, 되풀이된 문단은 하나만 남는다(2026-12-11 7차 측정)", async () => {
     let calls = 0;
     const counts = {
       name: "count_students",
@@ -92,7 +92,9 @@ describe("runAlterAgent", () => {
         },
       },
     });
-    expect(out.text).toBe(`${para}\n\n현재 학기(2026학년도 4쿼터) 기준입니다.\n\n합계 159명`);
+    expect(calls).toBe(3);
+    expect(out.text).toBe(`${para}\n\n현재 학기(2026학년도 4쿼터) 기준입니다.`);
+    expect(out.text).not.toContain("합계 159명");
   });
 
   test("a disabled web search tells the user it is off instead of searching school data", async () => {

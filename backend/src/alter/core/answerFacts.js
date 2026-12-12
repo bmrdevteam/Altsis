@@ -3,7 +3,9 @@
  *
  * 저가 모델은 같은 도구 결과를 받고도 실행마다 합계 행, 기준 문장, 건수를 넣었다 뺐다 한다
  * (2026-12-11 7차 측정: 학년별 인원의 합계 159명과 기준 학기, 채점 대기 건수, 남은 입력 수가 6차에는 있고 7차에는 빠짐).
- * 도구는 확정된 사실을 answerFacts로 함께 내고, 답이 그 숫자를 빠뜨렸으면 코드가 답 끝에 한 줄로 붙인다.
+ * 도구는 확정된 사실을 answerFacts로 함께 내고, 답이 그 숫자를 빠뜨렸으면 모델에게 한 번 돌려보내 답 안에 넣어 다시 쓰게 한다.
+ * 코드가 답 끝에 사실 줄을 붙이지 않는다. 붙인 줄은 답과 따로 놀아 「다가오는 일: …」처럼 답 뒤에 덧붙은 말로 보였다
+ * (2026-12-12 재측정: 조언 2턴째 답 끝에 코드가 붙인 「다가오는 일」 줄).
  * 숫자가 들어 있는 사실만 본다. 숫자 없는 말은 답이 다른 말로 옮겨도 맞는지 코드가 가릴 수 없다.
  * 사실은 요청의 범위여야 한다. 도구는 사용자가 좁혀 물은 범위(한 수업 등)를 알면 그 범위의 사실만 낸다
  * (예: tools/defs/getMyStudents.tool.js requestedCourse). 범위가 다른 합계를 붙이면 답이 틀려 보인다.
@@ -75,10 +77,6 @@ export const missingFacts = (answer, facts = []) => {
   return out.slice(0, MAX_FACTS);
 };
 
-// 답 끝의 되묻는 문단("…할까요?"). 사실은 본문에 속하므로 이 문단 앞에 넣는다
-// (2026-12-11 8차: 남은 입력 줄이 마지막 질문 뒤에 붙어 질문이 본문 중간에 낀 것처럼 읽힘).
-const QUESTION_END = /[?？]\s*$/;
-
 /** 사실 줄의 머리말 끝 낱말("맡은 학생: …" → "학생"). 답이 그 도구의 주제를 다루는지 보는 데 쓴다. */
 const subjectWord = (line) => {
   const head = String(line || "").match(/^([^:：]{1,40})[:：]/);
@@ -114,24 +112,23 @@ export const onTopicFacts = (answer, facts = []) => {
 };
 
 /**
- * 빠진 사실을 답 본문 끝(마지막 되묻는 문단 앞)에 붙인다. 답이 비었거나 빠진 것이 없으면 그대로.
- * 답이 다루지 않은 도구의 사실은 붙이지 않는다(onTopicFacts).
+ * 답이 빠뜨린, 답의 주제인 도구의 사실 줄. 답이 비었거나 빠진 것이 없으면 [].
  * @param {string} answer
  * @param {Array<string|string[]>} facts 사실 줄 목록, 또는 도구별 묶음
  */
-export const keepAnswerFacts = (answer, facts = []) => {
+export const factsLeftOut = (answer, facts = []) => {
   const text = String(answer || "").trim();
-  if (!text) return text;
-  const missing = missingFacts(text, onTopicFacts(text, facts));
-  if (!missing.length) return text;
-  const block = missing.length === 1 ? missing[0] : missing.map((line) => `- ${line}`).join("\n");
-  const paragraphs = text.split(/\n{2,}/);
-  const last = paragraphs[paragraphs.length - 1];
-  if (paragraphs.length > 1 && QUESTION_END.test(last) && !last.includes("\n")) {
-    return [...paragraphs.slice(0, -1), block, last].join("\n\n");
-  }
-  return `${text}\n\n${block}`;
+  if (!text) return [];
+  return missingFacts(text, onTopicFacts(text, facts));
 };
+
+/** 빠진 사실을 답 안에 넣어 다시 쓰라는 말(모델에게 한 번 돌려보낼 때). */
+export const factsLeftOutNote = (lines = []) =>
+  [
+    "답이 도구가 확인한 다음 사실을 빠뜨렸습니다:",
+    ...lines.map((line) => `- ${line}`),
+    "이 사실을 답 본문의 알맞은 자리에 자연스러운 문장으로 넣어 답 전체를 다시 쓰세요. 답 끝에 따로 덧붙이지 말고, 다른 내용과 순서는 그대로 두세요. 도구는 부르지 마세요.",
+  ].join("\n");
 
 const KEY_DROP = /[\s.,!?·…'"“”‘’()（）「」『』*_`~:;-]/g;
 const keyOf = (text) => String(text || "").replace(KEY_DROP, "");
