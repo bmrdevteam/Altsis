@@ -12,6 +12,7 @@ import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../too
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
 import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
+import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
 import { evaluationTermNote } from "../tools/lib/schoolVocabulary.js";
 import { requiredReads } from "./requiredReads.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
@@ -276,8 +277,21 @@ export const runAlterAgent = async ({
       : await loadPastedSenderNote(ctx, input.message);
   const senderNote = sender.note;
   if (sender.step && typeof onEvent === "function") onEvent("step", { message: sender.step });
+  // 다음 차시 자료를 이어 쓰라는 말이면 그 수업의 진도(계획서·수업 보드 최근 활동·글·수업 기록)를 미리 읽어 둔다.
+  const progress =
+    typeof input.courseProgressNote === "string"
+      ? { note: input.courseProgressNote, step: "", records: [] }
+      : skillGate?.actor?.student
+        ? { note: "", step: "", records: [] }
+        : await loadCourseProgressNote(ctx, input.message);
+  if (progress.step && typeof onEvent === "function") onEvent("step", { message: progress.step });
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
   const turnFacts = { studentData: false };
+  if (progress.note) {
+    // 진도를 이미 읽었으니 문서 도구가 기록을 읽으라고 되돌리지 않는다. 초안 검토는 이 기록을 썼는지 본다.
+    turnFacts.courseTextRead = true;
+    if (progress.records?.length) turnFacts.classRecords = progress.records;
+  }
   const priorDoc = priorDocFromHistory(input.history);
   const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date());
   // 답하기 전에 꼭 볼 도구(수업 평가 항목 이름, 채점 요청 등). 빠뜨리면 루프가 한 번 되돌린다.
@@ -324,6 +338,7 @@ export const runAlterAgent = async ({
       relativeDatesNote(input.message, input.now instanceof Date ? input.now : new Date()),
       dateEventsNote,
       senderNote,
+      progress.note,
       pastedInstructionNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
