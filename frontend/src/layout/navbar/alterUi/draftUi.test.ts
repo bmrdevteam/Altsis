@@ -1,6 +1,7 @@
 import {
   adminFormTypeLabel,
   alterModeLabel,
+  alterModeTitle,
   applyLabelForDraft,
   applyPolicyForDraft,
   buildPrepSummaryParts,
@@ -165,7 +166,8 @@ describe("reviewLevelToVariant", () => {
 
 describe("alterModeLabel / prep summary", () => {
   test("mode labels", () => {
-    expect(alterModeLabel(false)).toBe("질문");
+    expect(alterModeLabel(false)).toBe("대화");
+    expect(alterModeTitle(false)).toMatch(/확인 카드를 눌러야 저장/);
     expect(alterModeLabel(true)).toBe("작성·점검");
   });
 

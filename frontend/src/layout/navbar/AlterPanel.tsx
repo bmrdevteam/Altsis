@@ -99,6 +99,7 @@ import {
   SKILL_CHIP_HINT,
   SKILL_TONE_KEY,
   alterModeLabel,
+  alterModeTitle,
   resolveSendSkill,
   buildPrepSummaryParts,
   buildRefineContentExcerpt,
@@ -3506,7 +3507,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const pageDataEmptySubtitle = (() => {
     if (!pageDataHint) {
-      return "Alter에게 질문하세요. 추천 Skill을 고르면 초안·점검 모드로 전환됩니다. 대화는 자동 저장됩니다.";
+      return "Alter에게 묻거나 일을 맡기세요. 일정 추가처럼 바꾸는 일은 확인 카드를 눌러야 저장됩니다. 추천 Skill을 고르면 초안·점검 모드로 전환됩니다.";
     }
     const { included, total, isPartial } = pageDataHint;
     if (isPartial && included < total) {
@@ -3681,6 +3682,7 @@ const AlterPanel = ({ onClose }: Props) => {
   });
 
   const modeLabel = alterModeLabel(inPrep);
+  const modeTitle = alterModeTitle(inPrep);
 
   /** 설정 카드 기록용 현재 설정. 학생은 개수만 넣는다(이름·id 없음). */
   const setupSnapshot = ((): SetupSnapshot => {
@@ -4368,7 +4370,7 @@ const AlterPanel = ({ onClose }: Props) => {
       />
 
       <div className={style.contextBar}>
-        <span className={style.modeBadge} title={modeLabel}>
+        <span className={style.modeBadge} title={modeTitle}>
           {modeLabel}
         </span>
         <span>
