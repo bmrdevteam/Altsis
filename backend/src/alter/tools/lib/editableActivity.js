@@ -36,5 +36,5 @@ export const pickEditableActivity = async (ctx, target, { tool = "" } = {}) => {
         .join(", ")}. 사용자에게 어느 것인지 묻고, activity에 「보드/활동」 꼴로 ${tool ? `${tool} 도구를 ` : ""}다시 부르세요.`,
     };
   }
-  return { row: rows[0] };
+  return rows[0].note ? { row: rows[0], note: rows[0].note } : { row: rows[0] };
 };

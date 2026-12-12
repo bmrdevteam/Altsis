@@ -97,7 +97,7 @@ const CASE_COLUMN = /(건\s*수|횟수)$/;
 /**
  * 답이 꼭 전해야 할 검색 사실: 인원·건수 열의 합계와 기준 학기.
  * 설명 모델과 에이전트 모델을 거치며 합계 행과 기준 문장이 실행마다 빠졌다(2026-12-11 7차 측정, 학년별 인원).
- * 코드가 계산한 값만 내고, 답이 빠뜨렸을 때만 core/answerFacts가 붙인다.
+ * 코드가 계산한 값만 내고, 답이 빠뜨렸을 때만 모델이 답 안에 넣어 다시 쓴다(core/answerFacts).
  */
 export const searchAnswerFacts = ({ aggregates = [], rowCount = 0, truncated = false, season = null, seasonScope = "" } = {}) => {
   if (!rowCount || rowCount < 2 || truncated) return [];

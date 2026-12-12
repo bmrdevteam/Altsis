@@ -81,6 +81,19 @@ describe("dispatch confirmation", () => {
     expect(matchDispatchIntent("활동 결과 채점해 줘")).toBe("assessment-grade");
   });
 
+  test("실행기가 쓴 토큰을 결과에 싣는다(2026-12-12 재측정 eval-seteuk-draft: 토큰 0)", async () => {
+    registerAuditPort(() => {});
+    const tokenUsage = { promptTokens: 100, candidatesTokens: 20, thoughtsTokens: 0, totalTokens: 120 };
+    registerDispatchExecutor("form-draft", async () => ({ text: "만들었습니다.", draft: { kind: "form", title: "시간표" }, tokenUsage }));
+    const result = await dispatchTurn({
+      skillId: "form-draft",
+      request: "시간표 양식을 만들어줘",
+      skillGate: { actor: admin, flags: {}, chip: null },
+      ctx: { user: { _id: "admin-1", auth: "admin" }, academyId: "eval" },
+    });
+    expect(result.usage).toEqual(tokenUsage);
+  });
+
   test("칩 없이도 싼 초안은 바로 만들고, 화면에 넣기 전 확인만 받는다(2026-12-11 실측: 미리보기 없는 제안 카드)", async () => {
     const seen = [];
     registerAuditPort((entry) => seen.push(entry));

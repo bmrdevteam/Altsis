@@ -15,6 +15,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadSchoolSeasons, loadSchoolUsers, loadSeasonRegistrations, pickSeason, seasonAdminPath, seasonLabel } from "../lib/seasonSetup.js";
+import { targetError } from "../lib/targets.js";
 
 const PEOPLE_MAX = 60;
 const ROLE_LABEL = { student: "학생", teacher: "교사" };
@@ -63,10 +64,18 @@ const resolvePeople = (rows, people, nameOf, idOf) => {
   return { found, missing, many };
 };
 
-const peopleProblem = ({ missing, many }, where) => {
+// 학교 사용자에서 못 찾은 이름은 「그 이름의 계정이 없다」는 사실이다. 「사용자를 찾지 못했다」로 옮기면 교사가 무엇을
+// 먼저 해야 하는지(계정 만들기) 알 수 없었다(2026-12-12 재측정 registration-unknown).
+const peopleProblem = ({ missing, many }, where, { accounts = false } = {}) => {
   const lines = [];
   if (many.length) lines.push(`같은 이름이 여럿입니다: ${many.join("; ")}. 어느 아이디인지 사용자에게 묻고 name에 아이디를 넣어 다시 부르세요.`);
-  if (missing.length) lines.push(`${where}에서 찾지 못한 이름: ${missing.join(", ")}. 이름을 다시 확인하세요(새 계정 만들기는 Alter가 하지 않습니다).`);
+  if (missing.length && accounts) {
+    lines.push(
+      `이 학교에 이 이름·아이디의 계정이 없습니다: ${missing.join(", ")}. 답에 그 이름의 계정이 학교에 없다고 말하고, 등록하려면 먼저 학교 관리자가 계정을 만들어야 한다고 알리세요(새 계정 만들기는 Alter가 하지 않습니다). 이름이 틀렸을 수 있으면 다시 확인해 달라고 하세요.`
+    );
+  } else if (missing.length) {
+    lines.push(`${where}에서 찾지 못한 이름: ${missing.join(", ")}. 이름을 다시 확인하세요(새 계정 만들기는 Alter가 하지 않습니다).`);
+  }
   return lines.join(" ");
 };
 
@@ -78,7 +87,7 @@ const pickManaged = async (ctx, query) => {
 const plan = async (ctx, data) => {
   if (!canManageSeasons(ctx.user)) return { error: "학기 등록은 학교 관리자만 바꿀 수 있습니다." };
   const { seasons, picked } = await pickManaged(ctx, data.semester);
-  if (picked.error) return { error: picked.error };
+  if (picked.error) return targetError(ctx, picked);
   const season = picked.row;
   const label = seasonLabel(season);
   const registrations = await loadSeasonRegistrations(ctx, season._id);
@@ -86,7 +95,7 @@ const plan = async (ctx, data) => {
   if (data.action === "copy") {
     if (!data.fromSemester) return { error: "등록을 가져올 학기를 fromSemester에 넣어 다시 부르세요." };
     const from = pickSeason(seasons, data.fromSemester, idText(ctx.season?._id || ctx.seasonId || ""));
-    if (from.error) return { error: from.error };
+    if (from.error) return targetError(ctx, from);
     if (idText(from.row) === idText(season)) return { error: "가져올 학기와 넣을 학기가 같습니다." };
     if (registrations.length) {
       return { error: `${label}에는 이미 등록이 ${registrations.length}명 있어 통째로 복사하지 않습니다. 사람을 골라 add로 더하세요.` };
@@ -130,7 +139,7 @@ const plan = async (ctx, data) => {
   const role = data.registerAs || "student";
   const users = await loadSchoolUsers(ctx, season.school);
   const resolved = resolvePeople(users, people, (row) => row.userName, (row) => row.userId);
-  const problem = peopleProblem(resolved, "이 학교 사용자");
+  const problem = peopleProblem(resolved, "이 학교 사용자", { accounts: true });
   if (problem) return { error: problem };
   const already = new Set(registrations.map((row) => idText(row.user)));
   const adding = [];
@@ -178,7 +187,7 @@ export default defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, summary: result.summary };
     return { summary: result.summary, input: { ...data, semester: idText(result.season) }, pin: result.pin };
   },
