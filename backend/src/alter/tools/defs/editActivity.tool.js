@@ -70,6 +70,7 @@ const editActivity = defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  refresh: "boards",
   meta: {
     kind: "write",
     channel: "tool",

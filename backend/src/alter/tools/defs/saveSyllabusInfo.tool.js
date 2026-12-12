@@ -147,6 +147,7 @@ const saveSyllabusInfo = defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  refresh: "syllabus",
   meta: {
     kind: "write",
     channel: "tool",

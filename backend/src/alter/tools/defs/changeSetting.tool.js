@@ -53,6 +53,7 @@ export default defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  refresh: "",
   meta: {
     kind: "write",
     channel: "tool",

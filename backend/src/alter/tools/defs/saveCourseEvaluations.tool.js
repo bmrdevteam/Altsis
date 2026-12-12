@@ -157,6 +157,7 @@ const saveCourseEvaluations = defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  refresh: "evaluations",
   meta: {
     kind: "write",
     channel: "tool",
