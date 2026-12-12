@@ -16,6 +16,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 import style from "style/pages/enrollment.module.scss";
 import abStyle from "./altBoard/altBoard.module.scss";
@@ -258,6 +259,22 @@ const PostPid = ({
         });
     }
   }, [isLoading, postId]);
+
+  // Alter가 확인 카드로 이 글을 고치거나 댓글을 달면 열린 글과 댓글을 조용히 다시 읽는다(조회수는 올리지 않음).
+  const alterRefreshRef = useRef<() => void>(() => {});
+  alterRefreshRef.current = () => {
+    if (!postId || isLoading) return;
+    PostAPI.RPost({
+      params: { _id: postId },
+      query: { ...buildMergeQuery(mergeKeyword, mergeFilters, mergeDateFilters), skipRead: "true" },
+    })
+      .then(({ post: fresh }) => {
+        setPost(fresh);
+        setIsCommentsLoading(true);
+      })
+      .catch(() => setIsCommentsLoading(true));
+  };
+  useEffect(() => onAlterRefresh("boards", () => alterRefreshRef.current()), []);
 
   // 필터 변경 시 머지 재조회
   const mergeFilterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
