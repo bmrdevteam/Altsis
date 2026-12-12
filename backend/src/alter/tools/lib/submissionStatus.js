@@ -116,12 +116,24 @@ export const projectFormStatus = async (academyId, form, board) => {
 
 const fold = (value) => String(value || "").replace(/\s+/g, "").toLowerCase();
 
-/** Title match in either direction, ignoring case and spaces. */
+const queryWords = (value) =>
+  String(value || "")
+    .split(/[\s/·,()[\]「」『』"']+/)
+    .map(fold)
+    .filter((word) => word.length >= 2);
+
+/**
+ * Title match in either direction, ignoring case and spaces.
+ * 사람은 제목을 줄여 부른다. "광합성 퀴즈"가 「광합성 단원 확인 퀴즈」를 못 찾아 Alter가 "퀴즈를 찾지 못했다"고 했다
+ * (2026-12-12 햇살중 실측). 두 낱말 이상인 말은 낱말이 모두 제목에 들어 있으면 같은 것으로 본다.
+ */
 export const titlesMatch = (title, query) => {
   const left = fold(title);
   const right = fold(query);
   if (left.length < 2 || right.length < 2) return false;
-  return left.includes(right) || right.includes(left);
+  if (left.includes(right) || right.includes(left)) return true;
+  const words = queryWords(query);
+  return words.length >= 2 && words.every((word) => left.includes(word));
 };
 
 /**
