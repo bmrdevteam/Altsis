@@ -11,7 +11,7 @@ import { particle } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { CHANGED_SINCE_CARD, eventPin, isRecurring, planEventUpdate } from "../lib/personalEventPlan.js";
 import { DATE_RE, MEMO_MAX, memoNote, seoulParts, TIME_RE } from "../lib/wallTime.js";
-import { planRepeat, repeatInput } from "../lib/eventRepeat.js";
+import { planRepeat, repeatInput, weekendDaysOf } from "../lib/eventRepeat.js";
 import { controllerUser, findWritableEvent } from "../lib/eventAccess.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadSeasonEnd } from "../lib/remainingClasses.js";
@@ -127,8 +127,18 @@ export default defineTool({
         ? await clashNote(ctx, { start: next.patch.start, end: next.patch.end, isAllDay: next.patch.isAllDay, excludeId: event._id, title: next.patch.title || event.title })
         : "";
     const followUp = [next.after !== next.before ? notifyFollowUp(event.title, "move") : "", filled.note].filter(Boolean).join(" ");
+    // 주말 확인은 바뀐 뒤의 회차로 한다(카드 글에 함께 적힌 바꾸기 전 날짜는 보지 않는다). 시간을 옮기지 않으면 볼 날이 없다.
+    const weekendDays =
+      next.after !== next.before
+        ? weekendDaysOf({
+            start: next.patch.start || event.start,
+            end: next.patch.end || event.end,
+            recurrence: next.patch.recurrence || event.recurrence,
+          })
+        : [];
     return {
       summary: `${summary}${clash}`,
+      weekendDays,
       pin: eventPin(event),
       ...(data !== input ? { input: data } : {}),
       ...(followUp ? { followUp } : {}),
