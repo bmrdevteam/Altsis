@@ -84,6 +84,38 @@ const choosePost = async (ctx, board, query) => {
   return { error: hits.length ? `어느 글인지 사용자에게 물으세요: ${names}.` : `${quoteWith(query, "이/가")} 들어간 내 글이 없습니다. 내 글: ${names}.` };
 };
 
+const monthDay = (value) => {
+  const time = value ? new Date(value) : null;
+  if (!time || Number.isNaN(time.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" }).formatToParts(time);
+  const pick = (type) => parts.find((part) => part.type === type)?.value || "";
+  return `${pick("month")}월 ${pick("day")}일`;
+};
+
+/**
+ * 같은 보드에 같은 제목의 내 글이 있으면 카드에 밝힌다(#720). 같은 요청을 다시 보내면, 그 글 화면에 있으면서도
+ * 같은 글이 하나 더 생겼고 카드 어디에도 그 말이 없었다. 새로 쓸지 그 글을 고칠지는 사용자가 카드를 보고 정한다.
+ */
+const sameTitlePost = async (ctx, board, data) => {
+  let posts = [];
+  try {
+    posts = await loadMyPosts(ctx, board);
+  } catch {
+    return { card: "" };
+  }
+  const title = squash(data.title);
+  const twin = (posts || []).find((post) => squash(post.title) === title);
+  if (!twin) return { card: "" };
+  const state = twin.isDraft ? "비공개 초안" : "공개된 글";
+  const body = squash(twin.content) === squash(data.content) ? "본문도 같습니다" : "본문은 다릅니다";
+  const when = monthDay(twin.updatedAt);
+  const open = idText(twin) === String(ctx.pageContext?.postId || "") ? " 지금 연 글입니다." : "";
+  return {
+    card: ` 이 보드에 같은 제목으로 쓴 내 글이 이미 있습니다(${state}, ${when ? `마지막 수정 ${when}, ` : ""}${body}).${open} 누르면 같은 제목의 글이 하나 더 생깁니다.`,
+    followUp: `같은 제목의 글이 이미 있다는 것을 답에 알리고, 새 글 대신 그 글을 고치길 원하면 write_post edit(post: 「${twin.title}」)로 바꿀 수 있다고 물으세요.`,
+  };
+};
+
 const chars = (text) => String(String(text || "").length).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const lengthNote = (text) => `본문 ${chars(text)}자`;
 const firstLine = (text) => {
@@ -125,8 +157,10 @@ const plan = async (ctx, data) => {
     if (!data.title) return { error: "글 제목(title)이 필요합니다." };
     if (!String(data.content || "").trim()) return { error: "본문(content)이 필요합니다. 글 전체를 마크다운으로 넣으세요." };
     const lead = firstLine(data.content);
+    const twin = await sameTitlePost(ctx, board, data);
     return {
-      summary: `${label}에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올립니다(${lengthNote(data.content)}${lead ? `, 첫 줄 "${lead}"` : ""}). 공개하기 전에는 나만 보고 알림도 가지 않습니다.`,
+      summary: `${label}에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올립니다(${lengthNote(data.content)}${lead ? `, 첫 줄 "${lead}"` : ""}). 공개하기 전에는 나만 보고 알림도 가지 않습니다.${twin.card}`,
+      ...(twin.followUp ? { followUp: twin.followUp } : {}),
       input: { ...data, board: idText(board) },
     };
   }
@@ -192,7 +226,12 @@ const writePost = defineTool({
     const result = await plan(ctx, data);
     if (result.read) return { read: true, summary: result.summary };
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
-    return { summary: result.summary, input: result.input, ...(result.pin ? { pin: result.pin } : {}) };
+    return {
+      summary: result.summary,
+      input: result.input,
+      ...(result.pin ? { pin: result.pin } : {}),
+      ...(result.followUp ? { followUp: result.followUp } : {}),
+    };
   },
   async commit(ctx, data, { pin } = {}) {
     const api = await controllers(ctx);
