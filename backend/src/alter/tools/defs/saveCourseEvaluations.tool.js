@@ -17,6 +17,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { matchCourse } from "../lib/evaluationDraftTarget.js";
+import { tableEntries } from "../lib/evaluationTable.js";
 import { pinOf, planEvaluationSave, saveSummary, VALUE_MAX } from "../lib/evaluationWrite.js";
 
 // 세특 초안 한 수업(수강생 수 × 항목)이 카드 하나에 들어가게. 학생 이름은 카드에 다섯까지만 보인다.
@@ -40,7 +41,13 @@ const input = z
           .strict()
       )
       .min(1)
-      .max(ENTRY_MAX),
+      .max(ENTRY_MAX)
+      .optional()
+      .describe("넣을 칸들. 사용자가 이번 턴에 학생 표를 붙여 넣거나 첨부했으면 쓰지 말고 fromTable을 주세요"),
+    fromTable: z
+      .boolean()
+      .optional()
+      .describe("이번 턴에 붙여 넣거나 첨부한 학생 표를 통째로 넣을 때 true. 코드가 열을 평가 항목에, 줄을 수강생에 맞춥니다"),
     overwrite: z.boolean().optional().describe("이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)"),
   })
   .strict();
@@ -101,14 +108,26 @@ const plan = async (ctx, data) => {
   const { course, form, rows } = target;
   if (!target.allowed) return { error: `이번 학기 평가 입력 권한이 없어 「${course.classTitle}」 평가를 저장할 수 없습니다. 학교 관리자에게 평가 권한을 받아야 합니다.` };
   if (!rows.length) return { error: `「${course.classTitle}」에 수강생이 없습니다.` };
-  const { changes, kept, problems } = planEvaluationSave({ form, rows, entries: data.entries, overwrite: data.overwrite === true });
+  // 붙여 넣은 표는 코드가 칸으로 바꾼다(모델이 줄을 옮겨 적지 않는다). 따로 말한 칸(entries)도 함께 넣는다.
+  const fromTable = data.fromTable === true ? tableEntries({ table: ctx.pastedTable, form, rows }) : null;
+  if (fromTable && !fromTable.entries.length) {
+    return { error: `표를 「${course.classTitle}」 평가에 넣을 수 없습니다: ${fromTable.problems.slice(0, 4).join("; ")}.` };
+  }
+  const entries = [...(fromTable?.entries || []), ...(Array.isArray(data.entries) ? data.entries : [])];
+  if (!entries.length) return { error: "넣을 칸이 없습니다. entries를 주거나, 사용자가 표를 붙여 넣었으면 fromTable: true를 주세요." };
+  const planned = planEvaluationSave({ form, rows, entries, overwrite: data.overwrite === true });
+  const { changes, kept } = planned;
+  const problems = [...(fromTable?.problems || []), ...planned.problems];
+  if (changes.length > ENTRY_MAX) {
+    return { error: `한 번에 ${ENTRY_MAX}칸까지 넣을 수 있는데 ${changes.length}칸입니다. 항목(열)을 나눠 두 번에 넣자고 사용자에게 말하세요.` };
+  }
   const problemLine = problems.length ? ` 넣지 못하는 것: ${problems.slice(0, 5).join("; ")}${problems.length > 5 ? ` 외 ${problems.length - 5}건` : ""}.` : "";
   if (!changes.length) {
     const keptLine = kept.length ? `이미 쓴 칸 ${kept.length}개는 덮어쓰라고 하지 않아 그대로 둡니다(사용자가 고쳐 쓰라고 했을 때만 overwrite).` : "지금 값과 같아 바꿀 칸이 없습니다.";
     return { error: `「${course.classTitle}」 평가에 저장할 칸이 없습니다. ${problems.length ? "" : keptLine}${problemLine}`.trim() };
   }
   return {
-    summary: `${saveSummary({ classTitle: course.classTitle, form, changes, kept })}${problemLine}`.slice(0, 300),
+    summary: `${fromTable ? `${ctx.pastedTable.source}에서 읽음. ` : ""}${saveSummary({ classTitle: course.classTitle, form, changes, kept })}${problemLine}`.slice(0, 300),
     input: {
       course: idText(course),
       entries: changes.map((one) => ({ student: one.enrollment, label: one.label, value: one.value })),

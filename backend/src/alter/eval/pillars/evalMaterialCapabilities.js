@@ -29,7 +29,8 @@ export const EVAL_MATERIAL_JOBS = [
   { id: "eval.rewrite", area: "evaluation", job: "이미 쓴 평가 다듬어 다시 쓰기", route: "PUT /enrollments/:id/evaluation", via: { skill: "evaluation-draft" } },
   // 평가 초안 실행기가 그 수업 보드 활동 결과(퀴즈·평가 점수·교사 코멘트·서술 답)를 학생별 근거로 읽고, 저장 카드까지 낸다.
   { id: "eval.fromActivity", area: "evaluation", job: "활동 응답·채점 결과를 평가 근거로 쓰기", route: "GET /alt-sheet-rows + PUT /enrollments/:id/evaluation", via: { skill: "evaluation-draft", evidence: "courseActivity" } },
-  { id: "eval.import", area: "evaluation", job: "평가 CSV 한꺼번에 넣기", route: "POST /enrollments (evaluationImport)", reach: "초안 미리보기의 CSV 받기" },
+  // 붙여 넣거나 첨부한 학생 표를 코드가 읽고(lib/pastedTable.js), 저장 도구가 열·줄을 평가 항목·수강생에 맞춰 카드 하나로 낸다.
+  { id: "eval.import", area: "evaluation", job: "평가 표(CSV·엑셀 붙여넣기) 한꺼번에 넣기", route: "PUT /enrollments/:id/evaluation", via: { tool: "save_course_evaluations", fact: "pastedTable" } },
   // 학생 기록(School.formArchive)
   { id: "record.read", area: "record", job: "학생 기록 항목 보기", route: "GET /archives", via: { tool: "get_student_records" } },
   { id: "record.draft", area: "record", job: "학생 기록 초안(화면 밖에서도 항목·학생을 찾아)", route: "(AI) archive-draft", via: { skill: "archive-draft" } },
