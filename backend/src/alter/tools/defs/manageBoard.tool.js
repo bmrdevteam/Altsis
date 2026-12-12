@@ -192,7 +192,10 @@ const plan = async (ctx, data) => {
     if (data.view && data.view !== board.contentViewMode) bits.push(`보기 방식을 ${VIEW_LABEL[data.view]}${particle(VIEW_LABEL[data.view], "으로/로")}`);
     const toggles = settingChanges(board, data);
     if (!bits.length && !toggles.length) {
-      return { error: "바꿀 것이 없습니다(이미 그 값이거나 값이 없음). name·description·view·chat·notify 중 바꿀 값을 넣으세요." };
+      // 말한 설정이 이미 그 값이면 지금 값을 사실로 준다. "처리되지 않았다, 이미 꺼져 있을 수도"처럼 짐작하지 않게(2026-12-12 햇살중).
+      const already = currentSettings(board, data);
+      if (already.length) return { error: `${label}의 ${already.join(", ")}. 바꿀 것이 없어 카드를 만들지 않았습니다.` };
+      return { error: "바꿀 것이 없습니다(값이 없음). name·description·view·chat·notify 중 바꿀 값을 넣으세요." };
     }
     const offAtSchool = await schoolOffNotices(ctx, board, toggles);
     const parts = [
@@ -238,6 +241,19 @@ const mergedNotify = (board, notify = {}) =>
   Object.fromEntries(
     NOTIFY.map(([key, stored]) => [stored, typeof notify[key] === "boolean" ? notify[key] : board.notificationEvents?.[stored] === true])
   );
+
+/** 말한 채팅·알림·보기의 지금 값 문장("보드 채팅은 이미 꺼져 있습니다"). */
+const currentSettings = (board, data) => {
+  const out = [];
+  const state = (label, on) => `${label}${particle(label, "은/는")} 이미 ${on ? "켜져" : "꺼져"} 있습니다`;
+  if (typeof data.chat === "boolean") out.push(state("보드 채팅", board.chatEnabled !== false));
+  for (const [key, stored, label] of NOTIFY) {
+    if (typeof data.notify?.[key] === "boolean") out.push(state(label, board.notificationEvents?.[stored] === true));
+  }
+  if (data.view && data.view === board.contentViewMode) out.push(`보기 방식은 이미 ${VIEW_LABEL[data.view]}입니다`);
+  if (data.name && data.name === board.name) out.push("이름이 이미 그 이름입니다");
+  return out;
+};
 
 /** 채팅·알림 가운데 지금 값과 다른 것만. */
 const settingChanges = (board, data) => {
