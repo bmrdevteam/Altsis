@@ -2062,11 +2062,13 @@
       "action": {
         "type": "string",
         "enum": [
+          "create",
           "add_classrooms",
           "add_subjects",
-          "set_period"
+          "set_period",
+          "set_form"
         ],
-        "description": "add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜"
+        "description": "create 새 학기 만들기(copyFrom이면 그 학기 설정·등록 복사), add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜, set_form 학기 시간표·강의계획서 양식 지정"
       },
       "semester": {
         "description": "학기 이름, 「다음 학기」, 또는 id. 비우면 지금 학기",
@@ -2094,14 +2096,108 @@
         }
       },
       "start": {
-        "description": "set_period: 시작 날짜 YYYY-MM-DD",
+        "description": "set_period·create: 시작 날짜 YYYY-MM-DD",
         "type": "string",
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
       },
       "end": {
-        "description": "set_period: 끝 날짜 YYYY-MM-DD",
+        "description": "set_period·create: 끝 날짜 YYYY-MM-DD",
         "type": "string",
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "year": {
+        "description": "create: 학년도 숫자(예: 2027)",
+        "type": "string",
+        "maxLength": 20
+      },
+      "term": {
+        "description": "create: 학기 이름(예: 1학기)",
+        "type": "string",
+        "maxLength": 30
+      },
+      "copyFrom": {
+        "description": "create: 설정·등록을 복사할 학기(이름·「지난 학기」·id). 비우면 빈 학기",
+        "type": "string",
+        "maxLength": 60
+      },
+      "formType": {
+        "description": "set_form: timetable 시간표, syllabus 강의계획서",
+        "type": "string",
+        "enum": [
+          "timetable",
+          "syllabus"
+        ]
+      },
+      "form": {
+        "description": "set_form: 관리자 양식 이름(일부) 또는 id",
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
+  },
+  "manage_registrations": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "add",
+          "assign",
+          "copy"
+        ],
+        "description": "add 학교 사용자를 학기에 등록, assign 등록된 사람의 학년·반 바꾸기, copy 다른 학기 등록을 이 학기로 통째로 복사(이 학기 등록이 비었을 때만)"
+      },
+      "semester": {
+        "description": "등록할 학기 이름, 「다음 학기」, 또는 id. 비우면 지금 학기",
+        "type": "string",
+        "maxLength": 60
+      },
+      "registerAs": {
+        "description": "add: 등록 역할(기본 student)",
+        "type": "string",
+        "enum": [
+          "student",
+          "teacher"
+        ]
+      },
+      "people": {
+        "description": "add·assign: 사람과 학년·반",
+        "maxItems": 60,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "이름 또는 아이디"
+            },
+            "grade": {
+              "description": "학년(예: 1)",
+              "type": "string",
+              "maxLength": 20
+            },
+            "group": {
+              "description": "반·그룹(예: 2)",
+              "type": "string",
+              "maxLength": 20
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "fromSemester": {
+        "description": "copy: 등록을 가져올 학기 이름·「지난 학기」·id",
+        "type": "string",
+        "maxLength": 60
       }
     },
     "required": [

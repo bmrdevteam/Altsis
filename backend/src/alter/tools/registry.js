@@ -45,6 +45,7 @@ import findMyForm from "./defs/findMyForm.tool.js";
 import manageForm from "./defs/manageForm.tool.js";
 import getSeasonSetup from "./defs/getSeasonSetup.tool.js";
 import manageSeason from "./defs/manageSeason.tool.js";
+import manageRegistrations from "./defs/manageRegistrations.tool.js";
 import managePost from "./defs/managePost.tool.js";
 import createActivity from "./defs/createActivity.tool.js";
 import editActivity from "./defs/editActivity.tool.js";
@@ -73,6 +74,7 @@ const TOOLS = [
   changeSetting,
   getSeasonSetup,
   manageSeason,
+  manageRegistrations,
   getCurrentScreen,
   getPendingApprovals,
   findMyForm,
