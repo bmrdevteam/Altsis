@@ -185,7 +185,7 @@ export const dispatchSkillForMessage = (message, chip) => {
  */
 export const BOARD_WORK_FAMILIES = {
   // 보드는 활동이 담기는 그릇이라 "○○ 보드에 …"는 활동 일일 때가 많다. 활동 갈래도 함께 연다.
-  form: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점/,
+  form: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점|미제출|안\s*낸|응답\s*요청/,
   // "내가 쓴 글 중에 안 읽은 거"가 보드 갈래에 안 들어 글 조회 도구 없이 '알 수 없다'고 답했다(2026-12-12 햇살중 측정).
   board: /보드|게시판|구성원|글쓴이|게시글|게시물|공지|안내문|댓글|글\s*(올|써|작성|읽|찾|봐|보여)|올라온|(올린|쓴|작성한|남긴)\s*글|조회\s*수|안\s*읽|읽(은|지\s*않은)\s*(사람|학생|거|글)/,
   approval: /결재|승인|반려/,
@@ -199,12 +199,14 @@ export const BOARD_WORK_FAMILIES = {
     /일정|캘린더|달력|스케줄|약속|회의|미팅|상담|면담|모임|행사|수련회|여행|휴가|출장|연수|방학|예약|생일|생신|기념일|결혼식|병원|치과|진료|반복|매주|매일|매달|격주|리마인더|미리\s*알림|교시|점심|방과\s*후|시간표|오늘|내일|모레|글피|다음\s*(주|달)|이번\s*(주|달)|요일|\d+\s*시|\d+\s*월\s*\d+\s*일|\d+\s*일\s*(에|부터|까지)|오전|오후|저녁|아침|잡아|옮겨|미뤄|당겨/,
   // 강의계획서 세부 항목 저장(save_syllabus_info).
   syllabus: /강의\s*계획서|수업\s*계획서|학습\s*계획서|계획서\s*(에|칸|항목|초안|저장|넣|채)/,
+  // 수업 운영(manage_course): 수강생 초대, 정원·강의실 바꾸기(#781 #782).
+  course: /수강생|수강\s*(정원|인원|신청|등록)|정원|초대|강의실|수업\S*\s*(에|으로|로)\s*\S*\s*(넣|추가|등록)/,
 };
 const BOARD_PAGES = new Set(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
 const BOARD_PAGE_FAMILIES = ["form", "board", "approval"];
 // 수업 개설·수정 화면(syllabus-edit)은 강의계획서 갈래를 싣지 않는다. 그 화면은 고친 내용을 화면이 들고 있다가 저장 버튼으로
 // 통째로 저장하므로, 화면 밖에서 따로 저장하면 화면 저장이 그것을 덮는다. 그 화면에서는 초안을 화면에 반영해 저장한다.
-const PAGE_FAMILIES = { evaluation: ["evaluation"], archive: ["record"], calendar: ["schedule"], syllabus: ["syllabus"] };
+const PAGE_FAMILIES = { evaluation: ["evaluation"], archive: ["record"], calendar: ["schedule"], syllabus: ["syllabus", "course"] };
 
 /** 지금 화면이 가진 갈래(말하지 않아도 싣는다). */
 export const pageWorkFamilies = (pageContext) => {

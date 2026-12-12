@@ -678,8 +678,9 @@ const Calender = (props: Props) => {
     setIsEventPopupActive(false);
 
     // Parse event data into form defaults
-    const startParts = eventItem.startTimeText.split(" ");
-    const endParts = eventItem.endTimeText.split(" ");
+    // 날마다 나뉜 칸이 아니라 일정 전체의 시작·끝으로 채운다. 칸으로 채우면 여러 날 일정이 저장 때 잘렸다(#780).
+    const startParts = (eventItem.eventStartText || eventItem.startTimeText).split(" ");
+    const endParts = (eventItem.eventEndText || eventItem.endTimeText).split(" ");
 
     const defaults: EventFormData = {
       title: eventItem.title.replace(/\(\d+\/\d+\)$/, "").trim(),
@@ -688,7 +689,7 @@ const Calender = (props: Props) => {
       startTime: startParts[1] || "09:00",
       endDate: endParts[0],
       endTime: endParts[1] || "10:00",
-      isAllDay: eventItem.isAllday,
+      isAllDay: eventItem.eventIsAllday ?? eventItem.isAllday,
       scope: eventItem.scope || "personal",
       // 이 날짜만 고치면 반복 없는 일정 한 건이 된다.
       recurrenceType: applyTo === "this" ? "none" : eventItem.recurrenceType || "none",
