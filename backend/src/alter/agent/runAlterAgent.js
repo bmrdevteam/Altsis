@@ -12,6 +12,7 @@ import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../too
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
 import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
+import { evaluationTermNote } from "../tools/lib/schoolVocabulary.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
@@ -307,6 +308,10 @@ export const runAlterAgent = async ({
       turnDocNote,
       selfInDocNote(input.message, ctx.user, Boolean(turnDocNote), skillGate?.actor?.student === true),
       editNote(input.message, priorDoc),
+      // 교사가 학교 평가 항목 이름(수행평가·세특)으로 물으면 수업 평가를 가리킨다는 사실.
+      !skillGate?.actor?.student && runnable.some((tool) => tool.name === "get_course_evaluations")
+        ? evaluationTermNote(input.message, ctx.season)
+        : "",
       relativeDatesNote(input.message, input.now instanceof Date ? input.now : new Date()),
       dateEventsNote,
       senderNote,
