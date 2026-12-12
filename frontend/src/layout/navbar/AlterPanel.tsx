@@ -1322,6 +1322,7 @@ const AlterPanel = ({ onClose }: Props) => {
       boardId: pageContext?.boardId || "",
       boardName: pageContext?.boardName || "",
       formId: pageContext?.formId || "",
+      postId: pageContext?.postId || "",
       subject: pageContext?.subject || [],
       classTitle: pageContext?.classTitle || "",
       currentInfo: pageContext?.getCurrentInfo?.() || {},

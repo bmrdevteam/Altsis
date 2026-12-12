@@ -17,6 +17,7 @@ type Params = {
   boardId?: string;
   boardName?: string;
   formId?: string;
+  postId?: string;
 };
 
 /**
@@ -37,6 +38,7 @@ const useRegisterAlterSnapshot = (params: Params) => {
       boardId: params.boardId,
       boardName: params.boardName,
       formId: params.formId,
+      postId: params.postId,
       getChatSnapshot: (opts) => getChatSnapshotRef.current(opts),
       suggestedSkills: params.suggestedSkills?.length
         ? params.suggestedSkills
@@ -49,6 +51,7 @@ const useRegisterAlterSnapshot = (params: Params) => {
     params.boardId,
     params.boardName,
     params.formId,
+    params.postId,
     params.suggestedSkills,
     registerPageContext,
   ]);

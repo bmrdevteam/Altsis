@@ -66,6 +66,16 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(missing.summary).toMatch(/「수행평가」가 들어간 내 글이 없습니다\. 내 글: 「기말고사 범위 안내」/);
   });
 
+  test("제목 없이 고치면 글 화면에서 연 내 글을 고른다", async () => {
+    const other = myPost({ _id: "q".repeat(24), title: "수행평가 안내", updatedAt: new Date("2026-12-12T03:00:00Z") });
+    const two = { loadMyPosts: async () => [other, myPost()] };
+    const guessed = await writePost.propose(ctx({ deps: two }), { action: "edit", board: "기말", title: "새 제목" });
+    expect(guessed.summary).toMatch(/「수행평가 안내」를 고칩니다.*가장 최근에 고친 내 글을 골랐습니다/);
+    const open = await writePost.propose(ctx({ deps: two, pageContext: { boardId: board._id, postId: "p".repeat(24) } }), { action: "edit", title: "새 제목" });
+    expect(open.summary).toMatch(/「기말고사 범위 안내」를 고칩니다/);
+    expect(open.summary).not.toMatch(/가장 최근/);
+  });
+
   test("바꿀 것 없이 고치기를 부르면 지금 본문을 읽기로 돌려준다", async () => {
     const seen = await writePost.propose(ctx(), { action: "edit", board: "기말", post: "범위" });
     expect(seen.read).toBe(true);
