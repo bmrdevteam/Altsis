@@ -17,6 +17,7 @@ import { boardLabel, pickBoard } from "../lib/boardTargets.js";
 import {
   audienceLine,
   chars,
+  countComments,
   dayOf,
   findPosts,
   ID_RE,
@@ -34,12 +35,15 @@ import {
 /** 한 글 본문을 보여 주는 길이. */
 const READ_MAX = 6000;
 const LIST_MAX = 10;
+// "댓글 달린 글"은 최근 글을 이만큼 보고 댓글 수로 거른다.
+const COMMENT_SCAN = 200;
 
 const input = z
   .object({
     board: z.string().trim().max(80).optional().describe("보드 이름. 비우면 지금 연 보드(없으면 볼 수 있는 모든 보드)"),
     query: z.string().trim().max(80).optional().describe("제목·본문에서 찾을 말. 비우면 최근 글 목록"),
     post: z.string().trim().max(120).optional().describe("본문과 댓글까지 읽을 글의 제목(일부) 또는 id"),
+    withComments: z.boolean().optional().describe("댓글이 달린 글만 볼 때 true"),
   })
   .strict();
 
@@ -67,7 +71,7 @@ export default defineTool({
   label: "보드 글 읽기",
   activity: "보드 글 읽는 중",
   description:
-    "볼 수 있는 보드의 글을 찾고 읽습니다: 최근 글 목록, 제목·본문에서 말 찾기, 글 하나의 본문·댓글·조회수·볼 수 있는 사람. 읽기만 하며 읽음 표시를 남기지 않습니다.",
+    "볼 수 있는 보드의 글을 찾고 읽습니다: 최근 글 목록(글마다 댓글 수·조회수), 댓글 달린 글만 보기, 제목·본문에서 말 찾기, 글 하나의 본문·댓글·조회수·볼 수 있는 사람. 읽기만 하며 읽음 표시를 남기지 않습니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,
@@ -120,12 +124,20 @@ export default defineTool({
       const pattern = new RegExp(escapeRegex(args.query.replace(/\s+/g, " ")), "i");
       filter.$or = [{ title: pattern }, { content: pattern }];
     }
-    const found = visiblePosts(await findPosts(ctx, filter, LIST_MAX * 3), scope, ctx).slice(0, LIST_MAX);
+    const scanned = visiblePosts(await findPosts(ctx, filter, args.withComments ? COMMENT_SCAN : LIST_MAX * 3), scope, ctx);
+    const counted = await countComments(ctx, (args.withComments ? scanned : scanned.slice(0, LIST_MAX)).map((one) => one.post._id));
+    const withCount = scanned.map((one) => ({ ...one, comments: counted.get(idText(one.post)) ?? 0 }));
+    const found = (args.withComments ? withCount.filter((one) => one.comments > 0) : withCount).slice(0, LIST_MAX);
     const where = scope.length === 1 ? `「${boardLabel(scope[0].board)}」 보드` : `볼 수 있는 보드 ${scope.length}곳`;
+    const what = `${args.query ? `${quoteWith(args.query, "이/가")} 들어간 ` : ""}${args.withComments ? "댓글 달린 " : ""}글`;
     if (!found.length) {
-      return { summary: args.query ? `${where}에서 ${quoteWith(args.query, "이/가")} 들어간 글을 찾지 못했습니다.` : `${where}에 글이 없습니다.` };
+      if (args.withComments) return { summary: `${where}의 최근 글 ${scanned.length}개 중 ${what}이 없습니다.` };
+      return { summary: args.query ? `${where}에서 ${what}을 찾지 못했습니다.` : `${where}에 글이 없습니다.` };
     }
-    const head = args.query ? `${where}에서 ${quoteWith(args.query, "이/가")} 들어간 글 ${found.length}개` : `${where}의 최근 글 ${found.length}개`;
+    const head =
+      args.query || args.withComments
+        ? `${where}에서 ${what} ${found.length}개${args.withComments ? `(최근 글 ${scanned.length}개 중)` : ""}`
+        : `${where}의 최근 글 ${found.length}개`;
     return {
       summary: `${head}(본문까지 읽으려면 post에 제목):\n${found.map((one) => listLine(one, args.query)).join("\n")}`,
       ...(found.length === 1
