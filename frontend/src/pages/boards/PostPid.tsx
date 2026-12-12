@@ -29,6 +29,7 @@ import { MarkdownViewer } from "components/markdown";
 import { TPost, TPostAttachment } from "types/post";
 import { TBoard } from "types/board";
 import { TComment } from "types/comment";
+import { replyParentId, threadComments } from "./commentThread";
 import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
 import MergeStyleFilterBar from "components/mergeFilter/MergeStyleFilterBar";
 import { getBoardDocsListPath } from "utils/boardCoursePath";
@@ -108,6 +109,8 @@ const PostPid = ({
   const [comments, setComments] = useState<TComment[]>([]);
   const [isCommentsLoading, setIsCommentsLoading] = useState(false);
   const [newComment, setNewComment] = useState("");
+  // 답글을 달 원 댓글(#799). null이면 글에 다는 댓글.
+  const [replyTarget, setReplyTarget] = useState<{ _id: string; authorName: string } | null>(null);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentContent, setEditingCommentContent] = useState("");
   const [activeSurveyIndex, setActiveSurveyIndex] = useState<number | null>(null);
@@ -451,9 +454,11 @@ const PostPid = ({
         data: {
           post: postId,
           content: newComment.trim(),
+          ...(replyTarget ? { parentComment: replyTarget._id } : {}),
         },
       });
       setNewComment("");
+      setReplyTarget(null);
       setIsCommentsLoading(true);
     } catch (err) {
       ALERT_ERROR(err);
@@ -1031,7 +1036,7 @@ const PostPid = ({
                 첫 번째 댓글을 작성해보세요.
               </p>
             )}
-            {comments.map((comment) => {
+            {threadComments(comments).map((comment) => {
               const isCommentAuthor = currentUser?._id === comment.author;
               const canEditComment = isCommentAuthor || isManager;
 
@@ -1041,8 +1046,14 @@ const PostPid = ({
                   style={{
                     padding: "12px 0",
                     borderBottom: "1px solid var(--border-color)",
+                    ...(comment.depth ? { marginLeft: "28px", paddingLeft: "12px", borderLeft: "2px solid var(--border-color)" } : {}),
                   }}
                 >
+                  {comment.depth === 1 && (
+                    <div style={{ fontSize: "12px", color: "var(--text-color-2)", marginBottom: "4px" }}>
+                      ↳ {comment.replyTo ? `${comment.replyTo}님 댓글에 단 답글` : "지워진 댓글에 단 답글"}
+                    </div>
+                  )}
                   <div
                     style={{
                       display: "flex",
@@ -1097,8 +1108,26 @@ const PostPid = ({
                         </span>
                       </div>
                     </div>
-                    {canEditComment && editingCommentId !== comment._id && (
+                    {editingCommentId !== comment._id && (canEditComment || canComment()) && (
                       <div style={{ display: "flex", gap: "4px" }}>
+                        {canComment() && (
+                          <span
+                            style={{
+                              fontSize: "12px",
+                              color: "var(--text-color-2)",
+                              cursor: "pointer",
+                            }}
+                            onClick={() => {
+                              const parentId = replyParentId(comment, comments);
+                              const parent = comments.find((row) => row._id === parentId);
+                              setReplyTarget({ _id: parentId, authorName: parent?.authorName || comment.authorName });
+                            }}
+                          >
+                            답글
+                          </span>
+                        )}
+                        {canEditComment && (
+                          <>
                         <span
                           style={{
                             fontSize: "12px",
@@ -1119,6 +1148,8 @@ const PostPid = ({
                         >
                           삭제
                         </span>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1166,11 +1197,19 @@ const PostPid = ({
           </div>
 
           {/* 댓글 작성 */}
+          {canComment() && replyTarget && (
+            <div style={{ fontSize: "13px", color: "var(--text-color-2)", marginBottom: "6px" }}>
+              ↳ {replyTarget.authorName}님 댓글에 답글 다는 중 ·{" "}
+              <span style={{ cursor: "pointer", textDecoration: "underline" }} onClick={() => setReplyTarget(null)}>
+                취소
+              </span>
+            </div>
+          )}
           {canComment() && isSplit && (
             <div className={splitStyle.commentForm}>
               <textarea
                 className={splitStyle.commentInput}
-                placeholder="댓글을 입력하세요"
+                placeholder={replyTarget ? "답글을 입력하세요" : "댓글을 입력하세요"}
                 rows={2}
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
@@ -1188,7 +1227,7 @@ const PostPid = ({
           {canComment() && !isSplit && (
             <div>
               <Textarea
-                placeholder="댓글을 입력하세요"
+                placeholder={replyTarget ? "답글을 입력하세요" : "댓글을 입력하세요"}
                 value={newComment}
                 onChange={(e: any) => setNewComment(e.target.value)}
                 style={{ marginBottom: "8px" }}
@@ -1198,7 +1237,7 @@ const PostPid = ({
                 onClick={handleSubmitComment}
                 disabled={!newComment.trim()}
               >
-                댓글 작성
+                {replyTarget ? "답글 작성" : "댓글 작성"}
               </Button>
             </div>
           )}
