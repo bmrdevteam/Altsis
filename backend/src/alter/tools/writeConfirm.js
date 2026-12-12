@@ -31,7 +31,7 @@ export const registerWriteTool = (tool) => {
 /**
  * 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다.
  */
-const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items }) => {
+const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items, details }) => {
   // 함께 담은 카드는 한 가지마다 한 장 몫의 글자 수를 쓴다. 겹침·학교 일정 같은 사실을 잘라 내지 않게.
   const summaryLimit = items ? batchLimit(items.length) : undefined;
   const academyId = ctx?.academyId;
@@ -45,6 +45,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
     request,
     summary,
     title,
+    details,
     ...(summaryLimit ? { summaryLimit } : {}),
     payload: {
       kind: "tool",
@@ -159,6 +160,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     summary: plan.summary,
     input,
     ...(plan.pin ? { pin: plan.pin } : {}),
+    // 카드에 표로 보일 항목(#706). 도구가 저장할 값으로 만든다. 없으면 카드는 요약 글만 보인다.
+    ...(plan.card ? { card: plan.card } : {}),
     // 도구가 저장할 값으로 센 주말 날짜. 있으면 답 확인이 카드 글을 훑지 않고 이것을 쓴다(agent/outputCheck weekendNote).
     ...(Array.isArray(plan.weekendDays) ? { weekendDays: plan.weekendDays } : {}),
   };
@@ -176,6 +179,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       summary: plan.summary,
       input,
       pin: plan.pin,
+      ...(plan.card ? { details: [plan.card] } : {}),
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
     return {
@@ -198,6 +202,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     title: batchTitle(items),
     summary,
     items: items.map(({ toolName, input: one, pin }) => ({ toolName, input: one, ...(pin ? { pin } : {}) })),
+    // 모든 가지에 표가 있을 때만 표로 보인다. 섞이면 한 가지가 표에서 빠진 것처럼 읽힌다.
+    ...(items.every((one) => one.card) ? { details: items.map((one) => ({ title: one.title, ...one.card })) } : {}),
   });
   await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
   Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
