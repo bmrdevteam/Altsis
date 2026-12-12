@@ -66,11 +66,16 @@ const loadMyPosts = async (ctx, board) => {
     .lean();
 };
 
-/** 고칠 글 하나: 제목으로 찾고, 없으면 내가 가장 최근에 고친 글. */
+/** 고칠 글 하나: 제목으로 찾고, 제목이 없으면 지금 연 글, 그것도 아니면 내가 가장 최근에 고친 글. */
 const choosePost = async (ctx, board, query) => {
   const posts = await loadMyPosts(ctx, board);
   if (!posts.length) return { error: `「${boardLabel(board)}」 보드에 내가 쓴 글이 없습니다.` };
-  if (!query) return { post: posts[0], guessed: posts.length > 1 };
+  if (!query) {
+    // 글 화면에서 부르면 지금 연 글(내 글일 때)을 고른다.
+    const open = posts.find((post) => idText(post) === String(ctx.pageContext?.postId || ""));
+    if (open) return { post: open };
+    return { post: posts[0], guessed: posts.length > 1 };
+  }
   const text = squash(query);
   const exact = posts.filter((post) => squash(post.title) === text);
   const hits = exact.length ? exact : posts.filter((post) => squash(post.title).includes(text));
@@ -84,6 +89,21 @@ const lengthNote = (text) => `본문 ${chars(text)}자`;
 const firstLine = (text) => {
   const line = String(text || "").split("\n").map((row) => row.replace(/^[#>*\-\s]+/, "").trim()).find(Boolean) || "";
   return line.length > 60 ? `${line.slice(0, 60)}…` : line;
+};
+
+const clip = (line) => (line.length > 40 ? `${line.slice(0, 40)}…` : line);
+const bodyLines = (text) => String(text || "").split("\n").map((line) => line.trim()).filter(Boolean);
+
+/** 본문을 바꿀 때 카드에 적을 말: 바뀐 줄 수와 첫 곳. 사용자가 "그곳만" 바뀌는지 눌러 보기 전에 안다. */
+const bodyChange = (before, after) => {
+  const was = bodyLines(before);
+  const now = bodyLines(after);
+  const removed = was.filter((line) => !now.includes(line));
+  const added = now.filter((line) => !was.includes(line));
+  if (!removed.length && !added.length) return `본문 줄바꿈만 바뀜(${chars(before)}자 → ${chars(after)}자)`;
+  const where = removed.length && added.length ? `"${clip(removed[0])}" → "${clip(added[0])}"` : removed.length ? `빠지는 줄 "${clip(removed[0])}"` : `새 줄 "${clip(added[0])}"`;
+  const counts = [removed.length ? `${removed.length}줄 빠짐` : "", added.length ? `${added.length}줄 들어감` : ""].filter(Boolean).join(", ");
+  return `본문 ${counts}(첫 곳 ${where}, ${chars(before)}자 → ${chars(after)}자)`;
 };
 
 const nextContent = (post, data) => {
@@ -109,18 +129,24 @@ const plan = async (ctx, data) => {
   const found = await choosePost(ctx, board, data.post);
   if (found.error) return { error: found.error };
   const { post } = found;
-  // 바꿀 것 없이 부르면 지금 본문을 돌려준다. 일부만 고쳐 쓰려면 모델이 본문을 보고 고친 전체를 content로 다시 부른다.
-  if (!data.title && data.content === undefined && !data.append) {
+  // 본문을 건드리는 고치기는 이번 턴에 그 글의 지금 본문을 먼저 보여 준다. 본문을 모르는 모델은 "호흡 설명만 바꿔 줘"를
+  // 끝에 덧붙이기로 바꾸곤 한다(2026-12-12 햇살중 측정). 본문을 본 뒤에는 바꿀 곳을 고친 전체(content)인지 덧붙이기(append)인지 고른다.
+  // 바꿀 것 없이 불러도 본문을 돌려준다. 턴 상태(writeTurn)가 없는 호출(시험·예약)은 그대로 진행한다.
+  if (ctx.writeTurn && !ctx.writeTurn.seenPosts) ctx.writeTurn.seenPosts = new Set();
+  const seen = ctx.writeTurn ? ctx.writeTurn.seenPosts : null;
+  const touchesBody = data.content !== undefined || Boolean(data.append);
+  if ((!data.title && !touchesBody) || (touchesBody && seen && !seen.has(stamp(post)))) {
+    seen?.add(stamp(post));
     const body = String(post.content || "");
     const shown = body.length > READ_MAX ? `${body.slice(0, READ_MAX)}\n…(뒤 ${chars(body.slice(READ_MAX))}자 생략)` : body;
     return {
       read: true,
-      summary: `${label}의 ${post.isDraft ? "비공개 초안" : "공개된 글"} 「${post.title}」 지금 본문입니다(${lengthNote(body)}).\n---\n${shown || "(본문 없음)"}\n---\n고친 본문 전체를 content에, 새 제목은 title에 담아 write_post edit를 다시 부르세요(post는 「${post.title}」).`,
+      summary: `${label}의 ${post.isDraft ? "비공개 초안" : "공개된 글"} 「${post.title}」 지금 본문입니다(${lengthNote(body)}). 아직 저장하지 않았습니다.\n---\n${shown || "(본문 없음)"}\n---\n사용자가 있는 내용을 바꾸라고 했으면 그곳만 고친 본문 전체를 content에, 끝에 더하라고 했으면 append에 담아 write_post edit를 다시 부르세요(post는 「${post.title}」).`,
     };
   }
   const bits = [];
   if (data.title && data.title !== post.title) bits.push(`제목 「${post.title}」 → 「${data.title}」`);
-  if (data.content !== undefined) bits.push(`본문 새로 씀(${chars(post.content)}자 → ${chars(nextContent(post, data))}자)`);
+  if (data.content !== undefined) bits.push(bodyChange(post.content, nextContent(post, data)));
   if (data.append) bits.push(`본문 끝에 ${chars(data.append)}자 덧붙임`);
   if (!bits.length) return { error: "지금 글과 같아 바꿀 것이 없습니다." };
   const state = post.isDraft ? "비공개 초안" : "공개된 글";
