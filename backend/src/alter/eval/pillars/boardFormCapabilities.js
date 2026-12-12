@@ -46,8 +46,8 @@ export const BOARD_FORM_JOBS = [
   { id: "form.editFields", area: "form", job: "문항 더하기·고치기·순서·조건 표시", route: "PUT /alt-forms/:id", via: { tool: "edit_activity" } },
   { id: "form.duplicate", area: "form", job: "활동 복제", route: "POST /alt-forms/:id/duplicate" },
   { id: "form.importExport", area: "form", job: "양식 가져오기·내보내기", route: "POST /alt-forms/import, GET /:id/export" },
-  { id: "form.quiz", area: "form", job: "퀴즈 모드·정답·배점", route: "PUT /alt-forms/:id (quizSettings, correctAnswer, points)" },
-  { id: "form.assessment", area: "form", job: "평가 모드·루브릭·채점 방식", route: "PUT /alt-forms/:id (assessmentSettings, rubrics)" },
+  { id: "form.quiz", area: "form", job: "퀴즈 모드·정답·배점", route: "PUT /alt-forms/:id (quizSettings, correctAnswer, points)", via: { tool: "set_grading" } },
+  { id: "form.assessment", area: "form", job: "평가 모드·루브릭·채점 방식", route: "PUT /alt-forms/:id (assessmentSettings, rubrics)", via: { tool: "set_grading" } },
   { id: "form.approvalLine", area: "form", job: "결재선·회람 설정", route: "PUT /alt-forms/:id (approvalLine, circulation)" },
   { id: "form.find", area: "form", job: "고칠 수 있는 내 활동 찾기", route: "GET /alt-forms", via: { tool: "find_my_form" } },
   // 활동 설정

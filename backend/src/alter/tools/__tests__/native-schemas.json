@@ -427,6 +427,146 @@
     },
     "type": "object"
   },
+  "set_grading": {
+    "additionalProperties": false,
+    "properties": {
+      "activity": {
+        "description": "활동 이름(같은 이름이 여럿이면 「보드/활동」). 비우면 지금 화면의 활동",
+        "maxLength": 120,
+        "type": "string"
+      },
+      "mode": {
+        "description": "quiz 정답 자동 채점, assessment 교사 채점, none 채점 끔. 비우면 읽기",
+        "enum": [
+          "quiz",
+          "assessment",
+          "none"
+        ],
+        "type": "string"
+      },
+      "questions": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "answer": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "maxItems": 20,
+                  "type": "array"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "description": "퀴즈 정답(보기 글자 그대로)"
+            },
+            "method": {
+              "description": "평가: score 점수, rubric 루브릭, completion 냈으면 만점",
+              "enum": [
+                "score",
+                "rubric",
+                "completion",
+                "none"
+              ],
+              "type": "string"
+            },
+            "points": {
+              "description": "배점·만점",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            "question": {
+              "anyOf": [
+                {
+                  "maximum": 200,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              ],
+              "description": "문항 번호(1부터) 또는 문항 글"
+            },
+            "rubric": {
+              "description": "평가: 붙일 루브릭 제목",
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "question"
+          ],
+          "type": "object"
+        },
+        "maxItems": 40,
+        "type": "array"
+      },
+      "rubrics": {
+        "description": "평가: 더하거나 같은 제목을 바꿀 루브릭",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "levels": {
+              "description": "높은 수준부터",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "maxLength": 300,
+                    "type": "string"
+                  },
+                  "label": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "points": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "label",
+                  "points"
+                ],
+                "type": "object"
+              },
+              "maxItems": 8,
+              "minItems": 2,
+              "type": "array"
+            },
+            "title": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "levels"
+          ],
+          "type": "object"
+        },
+        "maxItems": 10,
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
   "get_calendar": {
     "type": "object",
     "properties": {
