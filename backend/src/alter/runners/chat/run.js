@@ -36,8 +36,8 @@ const idleResult = (text, extra = {}) => ({
   scheduleProposal: null,
   toolNames: extra.toolNames || [],
   toolSteps: extra.toolSteps || 0,
-  tokenUsage: null,
-  usage: null,
+  tokenUsage: extra.usage || null,
+  usage: extra.usage || null,
   trace: [],
   draft: extra.draft || null,
   images: extra.images || [],
@@ -76,6 +76,7 @@ export const runChatAgent = (args = {}) =>
         draft: dispatched.draft ? polishDraft(dispatched.draft) : dispatched.draft,
         images: dispatched.images,
         confirmation: dispatched.confirmation,
+        usage: dispatched.usage,
       });
     }
     // 칩·사용자 스킬을 고르지 않은 교사 턴에는 학교 업무 절차를 함께 준다(칩을 에이전트로 합침).

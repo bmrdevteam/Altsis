@@ -1,5 +1,5 @@
 import { creditFacts } from "../defs/lookupCreditRules.tool.js";
-import { keepAnswerFacts } from "../../core/answerFacts.js";
+import { factsLeftOut } from "../../core/answerFacts.js";
 
 test("학점 규정 줄을 답이 꼭 전할 사실로 낸다(2026-12-11 5~8차: 선택 17학점이 빠짐)", () => {
   const hits = [
@@ -14,5 +14,5 @@ test("학점 규정 줄을 답이 꼭 전할 사실로 낸다(2026-12-11 5~8차:
   const facts = creditFacts(hits);
   expect(facts).toEqual(["필수학점: 매 쿼터 6학점을 모두 이수한다.", "선택학점: 쿼터당 최소 17학점 이상 이수한다."]);
   const answer = "졸업 총 학점은 문서에 없습니다. 필수학점은 매 쿼터 6학점입니다.";
-  expect(keepAnswerFacts(answer, facts)).toBe(`${answer}\n\n선택학점: 쿼터당 최소 17학점 이상 이수한다.`);
+  expect(factsLeftOut(answer, facts)).toEqual(["선택학점: 쿼터당 최소 17학점 이상 이수한다."]);
 });

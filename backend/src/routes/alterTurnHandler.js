@@ -53,6 +53,9 @@ export const turnReply = (result, conversationId) => ({
   confirmation: result.confirmation || null,
   customSkill: result.customSkill || null,
   ask: result.ask || null,
+  // 측정용 실행 정보: 도구 단계 수와 멈춘 까닭(규칙 이름·도구 이름만, 사용자 글 없음).
+  ...(Number.isFinite(result.toolSteps) ? { toolSteps: result.toolSteps } : {}),
+  ...(result.stop?.rule ? { stop: { rule: result.stop.rule, tool: result.stop.tool || "", count: result.stop.count || 0 } } : {}),
   conversationId,
 });
 

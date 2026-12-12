@@ -68,7 +68,7 @@ const leftTotals = (courses = []) =>
 
 /**
  * 답이 꼭 전해야 할 남은 입력 합계. 6차에는 첫 문장에 있던 합계가 7차에는 표 아래로 밀리거나
- * 수업별 빈 항목 열과 함께 빠졌다(2026-12-11). 빠지면 core/answerFacts가 답 끝에 붙인다.
+ * 수업별 빈 항목 열과 함께 빠졌다(2026-12-11). 빠지면 core/answerFacts가 모델에게 답 안에 넣어 다시 쓰게 한다.
  */
 export const leftFacts = (courses = []) => {
   const { teacher, student } = leftTotals(courses);

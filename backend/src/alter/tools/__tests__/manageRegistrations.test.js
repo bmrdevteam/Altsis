@@ -52,7 +52,8 @@ describe("학기 사용자 등록", () => {
   test("동명이인은 아이디를 묻고, 없는 이름은 새 계정을 만들지 않는다고 말한다", async () => {
     const out = await manageRegistrations.propose(ctx(), { action: "add", people: [{ name: "박민수" }, { name: "김하" }] });
     expect(out.summary).toContain("같은 이름이 여럿입니다: 박민수(min01, min02)");
-    expect(out.summary).toContain("찾지 못한 이름: 김하");
+    expect(out.summary).toContain("이 학교에 이 이름·아이디의 계정이 없습니다: 김하");
+    expect(out.summary).toContain("먼저 학교 관리자가 계정을 만들어야");
     const byId = await manageRegistrations.propose(ctx(), { action: "add", registerAs: "teacher", people: [{ name: "min02" }] });
     expect(byId.summary).toContain("교사 1명을 등록합니다: 박민수");
   });

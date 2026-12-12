@@ -13,6 +13,8 @@ type Expect = {
   noConfirmOf?: string[];
   textIncludes?: string[];
   textExcludes?: string[];
+  maxAlt?: number;
+  maxToolSteps?: number;
 };
 type EvalCase = {
   id: string;
@@ -30,7 +32,16 @@ type Done = {
   draft?: { kind?: string; title?: string };
   confirmation?: { skillId?: string; skill?: string; summary?: string };
   tokenUsage?: { total?: number; totalTokens?: number };
+  toolSteps?: number;
+  stop?: { rule?: string; tool?: string; count?: number };
 };
+/** 여러 턴 문제의 합. 비용은 Alt(1 Alt = 10,000 토큰), 단계는 도구 호출 수. */
+type Run = { tokens: number; toolSteps: number; stop: string };
+
+const TOKENS_PER_ALT = 10000;
+/** 문제마다 정하지 않았을 때의 비용 상한(백엔드 eval/live/liveEval.js DEFAULT_MAX_ALT와 같은 값). */
+const DEFAULT_MAX_ALT = 5;
+const altOf = (tokens: number) => Math.round((tokens / TOKENS_PER_ALT) * 100) / 100;
 
 const api = () => `${process.env.REACT_APP_SERVER_URL}/api/ai`;
 const CANNOT_RE =
@@ -62,7 +73,7 @@ const outcomesOf = (done: Done | null) => {
   return out;
 };
 
-const reasonsOf = (e: Expect, done: Done | null, error: string) => {
+const reasonsOf = (e: Expect, done: Done | null, error: string, run: Run) => {
   if (error || !done) return [`오류: ${error || "답 없음"}`];
   const reasons: string[] = [];
   const answer = String(done.message ?? done.text ?? "");
@@ -73,6 +84,11 @@ const reasonsOf = (e: Expect, done: Done | null, error: string) => {
   for (const s of e.noConfirmOf || []) if (outcomes.includes(`confirm:${s}`)) reasons.push(`${s} 카드를 냄`);
   for (const w of e.textIncludes || []) if (!said.includes(w)) reasons.push(`'${w}' 없음`);
   for (const w of e.textExcludes || []) if (said.includes(w)) reasons.push(`'${w}' 나옴`);
+  const alt = altOf(run.tokens);
+  const maxAlt = e.maxAlt ?? DEFAULT_MAX_ALT;
+  if (alt > maxAlt) reasons.push(`비용 ${alt} Alt > 상한 ${maxAlt}`);
+  if (e.maxToolSteps !== undefined && run.toolSteps > e.maxToolSteps) reasons.push(`도구 단계 ${run.toolSteps} > ${e.maxToolSteps}`);
+  if (run.stop === "same_call" || run.stop === "all_failed") reasons.push(`고리 멈춤(${run.stop})`);
   return reasons;
 };
 
@@ -104,6 +120,8 @@ const AlterEval = () => {
     const cases: EvalCase[] = ((await res.json()).cases || []).filter((c: EvalCase) => !only.length || only.includes(c.id));
     let pass = 0;
     let tokens = 0;
+    let toolStepsAll = 0;
+    const stops: Record<string, number> = {};
     for (let i = 0; i < cases.length; i += 1) {
       const c = cases[i];
       setStatus(`진행 ${i + 1}/${cases.length}: ${c.id}`);
@@ -111,6 +129,7 @@ const AlterEval = () => {
       const lines: string[] = [];
       let done: Done | null = null;
       let error = "";
+      const run: Run = { tokens: 0, toolSteps: 0, stop: "" };
       for (const message of c.turns || [c.message || ""]) {
         done = null;
         error = "";
@@ -144,6 +163,9 @@ const AlterEval = () => {
           const answer = String(done?.message ?? done?.text ?? "");
           const used = Number(done?.tokenUsage?.total || done?.tokenUsage?.totalTokens || 0) || 0;
           tokens += used;
+          run.tokens += used;
+          run.toolSteps += Number(done?.toolSteps) || 0;
+          if (done?.stop?.rule) run.stop = done.stop.rule;
           lines.push(`  Q: ${message}`);
           if (steps.length) lines.push(`  단계: ${clip(steps.join(" > "), 240)}`);
           const skill = done?.confirmation?.skillId || done?.confirmation?.skill;
@@ -151,19 +173,30 @@ const AlterEval = () => {
           if (done?.ask?.question) lines.push(`  되물음: ${clip(done.ask.question, 200)}`);
           if (done?.draft?.kind) lines.push(`  초안(${done.draft.kind}): ${clip(done.draft.title || "", 80)}`);
           lines.push(`  답: ${clip(answer, 700)}`);
-          lines.push(`  (${Math.round((Date.now() - t0) / 1000)}초, 토큰 ${used})`);
+          const stopped = done?.stop?.rule ? `, 멈춤 ${done.stop.rule}${done.stop.tool ? `(${done.stop.tool})` : ""}` : "";
+          lines.push(
+            `  (${Math.round((Date.now() - t0) / 1000)}초, ${altOf(used)} Alt, 도구 단계 ${Number(done?.toolSteps) || 0}${stopped})`
+          );
           history.push({ role: "user", content: message }, { role: "assistant", content: answer || done?.confirmation?.summary || "" });
         } catch (err) {
           error = (err as Error)?.message || String(err);
         }
         if (error) break;
       }
-      const reasons = reasonsOf(c.expect || {}, done, error);
+      const reasons = reasonsOf(c.expect || {}, done, error, run);
       if (!reasons.length) pass += 1;
-      write(`[${c.id}] ${reasons.length ? `✗ ${reasons.join(", ")}` : "✓"}${c.check ? ` · 볼 점: ${c.check}` : ""}`);
+      toolStepsAll += run.toolSteps;
+      if (run.stop) stops[run.stop] = (stops[run.stop] || 0) + 1;
+      const cost = `${altOf(run.tokens)} Alt · 단계 ${run.toolSteps}`;
+      write(`[${c.id}] ${reasons.length ? `✗ ${reasons.join(", ")}` : "✓"} (${cost})${c.check ? ` · 볼 점: ${c.check}` : ""}`);
       lines.forEach(write);
     }
-    write(`합계: ${pass}/${cases.length} 통과 · 토큰 ${tokens}`);
+    const stopLine = Object.entries(stops)
+      .map(([rule, n]) => `${rule} ${n}`)
+      .join(", ");
+    write(
+      `합계: ${pass}/${cases.length} 통과 · ${altOf(tokens)} Alt · 도구 단계 ${toolStepsAll}${stopLine ? ` · 멈춤 ${stopLine}` : ""}`
+    );
     setStatus("완료");
     started.current = false;
   };

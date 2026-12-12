@@ -8,6 +8,7 @@ import { AltSheetRow } from "../../../models/index.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { quoteWith } from "../../core/particle.js";
 import { pickSubmissionMatches, readableFormPairs } from "./submissionStatus.js";
+import { originalAmongCopies } from "./copyTitles.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -62,6 +63,16 @@ const narrowByResponses = async (ctx, name, pairs) => {
   if (answered.length === 1) {
     const others = counted.length - 1;
     return { pair: answered[0].pair, note: `${lead}. 제출 응답이 있는 것은 ${label(answered[0].pair)} 하나라 그것을 읽었습니다(나머지 ${others}개는 응답 0).` };
+  }
+  // 응답이 하나도 없고 맞은 것이 원본과 그 복사본뿐이면 원본을 고른다. 되묻지 않고 원본의 기준을 읽는다
+  // (2026-12-12 재측정 quiz-grading-setup). 응답이 있는 것이 여럿이면 어느 것을 쓰는지 사용자가 정한다.
+  const split = answered.length ? null : originalAmongCopies(counted, (row) => row.pair.form?.title);
+  if (split) {
+    const copies = split.copies.map((row) => `${label(row.pair)} 응답 ${row.n}개`).join(", ");
+    return {
+      pair: split.original.pair,
+      note: `${lead}. 이름이 맞는 원본을 읽었습니다: ${label(split.original.pair)} 응답 ${split.original.n}개. 복사본: ${copies}.`,
+    };
   }
   if (!answered.length) {
     const hidden = counted.some((row) => row.pair.form?.isDraft);

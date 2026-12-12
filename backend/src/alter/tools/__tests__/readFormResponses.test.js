@@ -137,7 +137,8 @@ describe("read_form_responses", () => {
       findSheetRows: async (req, res) => res.status(200).send({ rows: [] }),
     };
     const many = await readFormResponses.handler(ctx({ deps }), { activity: "광합성 퀴즈" });
-    expect(many.summary).toContain("모두 아직 제출된 응답이 없습니다");
+    // 원본과 그 복사본뿐이면 되묻지 않고 원본을 읽는다(2026-12-12 재측정 quiz-grading-setup).
+    expect(many.summary).toContain("이름이 맞는 원본을 읽었습니다: 「2학년 과학/광합성 단원 확인 퀴즈」(비공개) 응답 0개");
     expect(many.summary).toContain("채점 기준(응답과 상관없이 활동에 정해진 값)");
     expect(many.summary).toContain("정답: 엽록체");
     expect(many.summary).toContain("4점");
@@ -175,12 +176,10 @@ describe("read_form_responses", () => {
     expect(one.summary).toContain("제출 응답 3명");
     const none = await readFormResponses.handler(ctx({ deps: deps({ f1: 0, f2: 0 }) }), { activity: "광합성" });
     expect(none.error).toBeUndefined();
-    expect(none.respondents).toBe(0);
-    expect(none.summary).toContain("모두 아직 제출된 응답이 없습니다. 비공개 활동은 학생에게 아직 보이지 않습니다.");
-    expect(none.summary).toContain("「2학년 과학/광합성 퀴즈 (복사)」(비공개)");
+    expect(none.summary).toContain("이름이 맞는 원본을 읽었습니다: 「2학년 과학/광합성 퀴즈」 응답 0개. 복사본: 「2학년 과학/광합성 퀴즈 (복사)」(비공개) 응답 0개.");
     const two = await readFormResponses.handler(ctx({ deps: deps({ f1: 3, f2: 2 }) }), { activity: "광합성" });
     expect(two.error).toContain("응답이 있는 것: 「2학년 과학/광합성 퀴즈」 3개, 「2학년 과학/광합성 퀴즈 (복사)」(비공개) 2개");
-    expect(reads).toEqual(["f1"]);
+    expect(reads).toEqual(["f1", "f1"]);
   });
 
   test("줄여 부른 이름도 낱말이 모두 들어 있으면 찾고, 못 찾으면 볼 수 있는 활동 이름을 준다", async () => {

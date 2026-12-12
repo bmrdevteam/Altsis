@@ -47,4 +47,12 @@ describe("되묻기 카드", () => {
     expect(done).not.toContain("직접 입력");
     expect(done).toContain("disabled");
   });
+
+  test("알아서 정해 줘 버튼은 서버가 켠 카드에만, 답하기 전에만 보인다", () => {
+    const decide = askCardOf({ ...card, decideForMe: true })!;
+    expect(decide.decideForMe).toBe(true);
+    expect(renderToStaticMarkup(<AskCard card={decide} answered={false} onAnswer={() => {}} />)).toContain("알아서 정해 줘");
+    expect(renderToStaticMarkup(<AskCard card={decide} answered onAnswer={() => {}} />)).not.toContain("알아서 정해 줘");
+    expect(renderToStaticMarkup(<AskCard card={askCardOf(card)!} answered={false} onAnswer={() => {}} />)).not.toContain("알아서 정해 줘");
+  });
 });

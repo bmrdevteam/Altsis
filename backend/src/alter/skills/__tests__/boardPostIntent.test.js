@@ -1,4 +1,5 @@
 import useSkill, { BOARD_POST_IS_WRITE_POST } from "../../tools/defs/useSkill.tool.js";
+import writeDocument, { BOARD_POST_NOT_DOCUMENT } from "../../tools/defs/writeDocument.tool.js";
 import { bundlesScheduleWork, matchDispatchIntent, postsToBoard } from "../intent.js";
 
 describe("게시판에 써 달라는 말(#844)", () => {
@@ -20,6 +21,28 @@ describe("게시판에 써 달라는 말(#844)", () => {
     const ctx = { message: "이 게시글 공지로 써 줘", skillGate: {}, academyId: "a", pageContext: { pageType: "document" } };
     const out = await useSkill.handler(ctx, { skillId: "document-draft", request: "공지" }).catch(() => ({}));
     expect(out.summary).not.toBe(BOARD_POST_IS_WRITE_POST);
+  });
+});
+
+describe("게시판에 써 달라는 말을 일반 문서로 쓰지 않기(#844 재테스트)", () => {
+  const args = { title: "흐름 공지 안내", content: "흐름 공지입니다." };
+  it("보드 글쓰기 도구가 있는 턴에는 write_post로 돌려보낸다", async () => {
+    for (const pageType of ["calendar", "board"]) {
+      const ctx = { userMessage: "[Muse 시험] 흐름 공지를 게시판에 써줘", deps: { boardWork: true, work: ["board"] }, pageContext: { pageType } };
+      const out = await writeDocument.handler(ctx, args);
+      expect(out).toMatchObject({ summary: BOARD_POST_NOT_DOCUMENT, redo: true, redoWith: "write_post" });
+      expect(out.draft).toBeUndefined();
+    }
+  });
+
+  it("보드 글쓰기 도구가 없거나 게시판을 말하지 않으면 문서를 쓴다", async () => {
+    const noBoard = await writeDocument.handler(
+      { userMessage: "흐름 공지를 게시판에 써줘", deps: { boardWork: false } },
+      args
+    );
+    expect(noBoard.draft.kind).toBe("document");
+    const plain = await writeDocument.handler({ userMessage: "흐름 공지 안내문 써줘", deps: { work: ["board"] } }, args);
+    expect(plain.draft.kind).toBe("document");
   });
 });
 
