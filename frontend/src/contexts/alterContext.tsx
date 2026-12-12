@@ -254,6 +254,8 @@ export type TAlterPageContext = {
   boardName?: string;
   /** 지금 연 활동(양식). 에이전트가 "이 활동"을 고를 때 쓴다. */
   formId?: string;
+  /** 지금 연 보드 글. 에이전트가 "이 글"을 고를 때 쓴다. */
+  postId?: string;
   getDocument?: () => TAlterDocumentSnapshot;
   applyDocumentDraft?: (draft: {
     title?: string;
