@@ -416,6 +416,9 @@ export const MAX_FORMAT_RETRIES = 1;
 const EVIDENCE_CHARS = 6000;
 const EVIDENCE_PER_TOOL = 1500;
 
+/** 되묻기 카드를 내는 도구. 먼저 볼 도구(mustRead)가 남아 있으면 그 앞에 부를 수 없다. */
+const ASK_TOOL = "ask_user";
+
 export const runAgentLoop = async ({
   tools,
   serverCtx,
@@ -537,6 +540,25 @@ export const runAgentLoop = async ({
     done({ text: [askCard.facts, askCard.question].filter(Boolean).join("\n\n"), toolSteps, capped: false, steps });
 
   const runTool = async (action) => {
+    // 먼저 읽어야 할 도구가 남았는데 그 도구 앞에 부를 수 없는 도구(before)를 부르면, 실행하지 않고 한 번 되돌린다.
+    // 되묻기(ask_user)는 모든 먼저 볼 도구의 before다. 읽으면 물을 게 사라지는 일이 많다
+    // (2026-12-12 햇살중 실측: "광합성 퀴즈 결과로 세특 채워 줘"에 응답을 읽지 않고 "어느 과학 수업·어느 보드?"를 물음).
+    // 초안을 만드는 턴은 글로 끝나지 않아 아래 답 단계의 되돌림이 걸리지 않았다(2026-12-12 하루 평가 수업 계획안).
+    const blocking = mustReadNudged
+      ? []
+      : unread().filter(
+          (need) => action.name === ASK_TOOL || (Array.isArray(need.before) && need.before.includes(action.name))
+        );
+    if (blocking.length) {
+      mustReadNudged = true;
+      emit("step", { message: "빠진 확인 하는 중…" });
+      return {
+        wrapped: wrapToolResult(action.name, { error: "먼저 확인할 것이 남아 실행하지 않았습니다.", note: mustReadNote(blocking) }),
+        usage: null,
+        audits: [],
+        diagnostics: [],
+      };
+    }
     toolsCalled.add(action.name);
     const tool = byName.get(action.name);
     const label = tool?.label || action.name;
@@ -555,12 +577,7 @@ export const runAgentLoop = async ({
       return finish(wrapToolResult(action.name || "unknown", payload));
     }
     try {
-      // 먼저 볼 도구를 부르지 않고 되묻기 카드를 내면 카드를 보이지 않고 한 번 되돌린다. 읽으면 물을 게 사라지는 일이 많다
-      // (2026-12-12 햇살중 실측: "광합성 퀴즈 결과로 세특 채워 줘"에 활동 응답을 읽지 않고 "어느 과학 수업·어느 보드?"를 물음).
-      const asks = await tool.execute(serverCtx, safeArgs);
-      const missingBeforeAsk = asks?.ask && !askCard && !mustReadNudged ? unread() : [];
-      if (missingBeforeAsk.length) mustReadNudged = true;
-      const data = missingBeforeAsk.length ? { error: mustReadNote(missingBeforeAsk).replace("아직 답하지 마세요.", "아직 묻지 마세요."), display: "먼저 확인한 뒤 묻기" } : asks;
+      const data = await tool.execute(serverCtx, safeArgs);
       const usage = asUsage(data?.usage);
       // 화면(생각 과정) 문구는 core/stepText가 정한다. display가 없으면 summary를 그대로 쓰지 않고,
       // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).

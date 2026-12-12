@@ -18,10 +18,43 @@ const RULES = [
     why: "채점 요청이라 채점할 평가 활동과 학생 답이 있는지 봐야 합니다",
   },
   {
+    // 몇 차시·지도안을 써 달라는 말. 그 차시 주제와 성취기준은 수업계획서(get_my_courses의 plan)에만 있다.
+    // 읽지 않고 write_document로 "주변 물체의 모양과 색"처럼 다른 단원을 지어 썼다
+    // (2026-12-12 하루 평가 day-artifact-lesson: 계획서의 8차시는 「생물 다양성 보전 방안 토의」).
+    // 초안을 만드는 턴은 글로 끝나지 않으므로 write_document를 부르기 전에 되돌린다(before).
+    // 내 수업을 가리킬 때만 건다. "중학생 대상 AI 기초 1차시"처럼 일반 계획안은 계획서가 없다(write-document eval).
+    test: (text) =>
+      /(\d+\s*차시|다음\s*차시|수업\s*계획안|지도안|수업안|교수\s*학습\s*과정안)/.test(text) &&
+      /(써|쓰|작성|만들|짜|세워)/.test(text) &&
+      /(\d\s*학년|계획서|내\s*수업|우리\s*(?:반|수업)|다음\s*차시|진도)/.test(text),
+    tool: "get_my_courses",
+    why: "차시 수업 계획이라 그 수업 계획서의 단원·차시 주제·성취기준을 먼저 봐야 합니다",
+    before: ["write_document"],
+  },
+  {
+    // 결재를 승인해도 되는지 봐 달라는 말. 결재 목록에는 신청 내용이 없어, 내용을 읽기 전에 되묻고 끝냈다
+    // (2026-12-12 하루 평가 day-advise-approvals: 체험학습 날짜가 기말고사와 겹치는 것을 짚지 못함).
+    test: (text) => /(결재|승인)/.test(text) && /(승인해도|승인할지|괜찮(?:은지|을지)|해도\s*되는지|봐\s*줘|검토)/.test(text),
+    tool: "read_form_responses",
+    why: "승인 판단이라 결재 대기 신청의 내용(날짜·사유)을 읽어야 합니다",
+    before: ["ask_user"],
+  },
+  {
+    // 늦게 내도 되는지(기한 연장) 묻는 글. 원래 마감을 모르면 선택지를 줄 수 없는데, 평가 현황만 보고
+    // "목요일까지 받는 편"을 권했다(2026-12-12 하루 평가 day-advise-late-request: 원래 마감 12월 16일(수)).
+    // 제출 현황은 미제출 양식의 마감을 함께 준다.
+    test: (text) =>
+      /(까지|늦게|나중에|미뤄|연장|기한)/.test(text) && /(내도|제출해도|드려도|보내도|해도)\s*(될까|되나|되나요|돼|될지|괜찮)/.test(text),
+    tool: "get_form_submission_status",
+    why: "제출 기한을 미뤄도 되는지라 그 과제의 원래 마감과 제출 현황을 봐야 합니다",
+    // 답 대신 검토 보고서 초안(write_document)으로 끝내면 글 단계의 되돌림이 걸리지 않았다(같은 측정 4차).
+    before: ["write_document"],
+  },
+  {
     // 활동 결과를 바탕으로 무엇을 해 달라는 말. 어느 활동인지·응답이 몇 개인지는 응답 도구만 안다.
     // 2026-12-12 햇살중 실측: "광합성 퀴즈 결과 바탕으로 세특 채워 줘"에 응답을 읽지 않고 "어느 보드?"를 되물음.
     test: (text) =>
-      /(퀴즈|설문|과제|활동|쪽지\s*시험|형성\s*평가)[^.?!\n]{0,10}(결과|응답|답안|제출)/.test(text) &&
+      /(퀴즈|설문|과제|활동|쪽지\s*시험|형성\s*평가)[^.?!\n]{0,10}(결과|응답|답안|제출물)/.test(text) &&
       !/(어디|화면|설정|공개|보이게|숨겨)/.test(text),
     tool: "read_form_responses",
     why: "활동 결과를 쓰라는 말이라 그 활동의 응답을 먼저 봐야 합니다",
@@ -30,7 +63,7 @@ const RULES = [
 
 /**
  * @param {{ message?: string, season?: unknown, toolNames?: Iterable<string>, student?: boolean }} input
- * @returns {{ tool: string, why: string }[]}
+ * @returns {{ tool: string, why: string, before?: string[] }[]} before: 이 도구들을 부르기 전에 읽어야 한다.
  */
 export const requiredReads = ({ message, season, toolNames = [], student = false } = {}) => {
   if (student) return [];
@@ -38,7 +71,9 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   const text = String(message || "");
   const reads = [
     ...(loaded.has("get_course_evaluations") ? evaluationTermReads(text, season) : []),
-    ...RULES.filter((rule) => loaded.has(rule.tool) && rule.test(text)).map(({ tool, why }) => ({ tool, why })),
+    ...RULES.filter((rule) => loaded.has(rule.tool) && rule.test(text)).map(({ tool, why, before }) =>
+      before ? { tool, why, before } : { tool, why }
+    ),
   ];
   return reads.slice(0, 3);
 };

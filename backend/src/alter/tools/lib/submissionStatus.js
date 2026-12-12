@@ -15,6 +15,8 @@ import {
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { clip, compact } from "./compact.js";
+import { seoulStamp } from "./wallTime.js";
+import { koDateLabel, kstToday } from "../../core/koDates.js";
 
 const NAME_CAP = 12;
 const FORM_CAP = 8;
@@ -69,6 +71,22 @@ const cappedNames = (values) => {
   return names;
 };
 
+/**
+ * 미제출이 있는 양식의 마감 사실. 미제출 명단만 주고 마감을 주지 않아, 다음 턴 "그 학생들한테 마감 지키라고
+ * 보내 줘"에서 Alter가 기한을 모르고 선생님께 되물었다(2026-12-12 하루 평가 day-context-remind).
+ * answerFacts로 내면 답이 빠뜨려도 답 끝에 붙어 대화 기록에 남는다.
+ */
+export const dueFacts = (rows = []) =>
+  rows
+    .filter((row) => row?.missingCount > 0 && row?.dueDay)
+    .map((row) => `「${row.form}」 마감: ${row.dueDay}`)
+    .slice(0, 3);
+
+const dueParts = (closeAt) => {
+  const due = seoulStamp(closeAt);
+  return due ? { due, dueDay: koDateLabel(kstToday(new Date(closeAt))) } : {};
+};
+
 export const projectFormStatus = async (academyId, form, board) => {
   const ids = await respondentIds(academyId, form, board);
   const idSet = new Set(ids);
@@ -105,6 +123,7 @@ export const projectFormStatus = async (academyId, form, board) => {
   return compact({
     form: clip(form.title, 80),
     board: clip(board.name, 80),
+    ...dueParts(form.settings?.closeAt),
     total: ids.length,
     submittedCount: submitted.size,
     missingCount: missingIds.length,
@@ -223,9 +242,11 @@ const ambiguous = (pairs) => ({
 const summarizeRows = (rows) => {
   const submitted = rows.reduce((sum, row) => sum + (row.submittedCount || 0), 0);
   const missing = rows.reduce((sum, row) => sum + (row.missingCount || 0), 0);
+  const facts = dueFacts(rows);
   return {
     summary: rows.length ? `제출 ${submitted}명 · 미제출 ${missing}명` : "양식 없음",
     forms: rows,
+    ...(facts.length ? { answerFacts: facts } : {}),
   };
 };
 

@@ -25,6 +25,38 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     expect(requiredReads({ message: "오늘 할 일 알려 줘", season, toolNames: all })).toEqual([]);
   });
 
+  test("차시 수업 계획안을 쓰라면 write_document 전에 수업 계획서를 본다", () => {
+    const tools = [...all, "get_my_courses", "write_document"];
+    expect(requiredReads({ message: "2학년 과학 8차시 수업 계획안 써 줘. 수업 계획서 흐름에 맞춰서", season, toolNames: tools })).toEqual([
+      {
+        tool: "get_my_courses",
+        why: "차시 수업 계획이라 그 수업 계획서의 단원·차시 주제·성취기준을 먼저 봐야 합니다",
+        before: ["write_document"],
+      },
+    ]);
+    expect(requiredReads({ message: "다음 차시 지도안 만들어 줘", season, toolNames: tools }).map((r) => r.tool)).toEqual(["get_my_courses"]);
+    // 차시를 묻기만 하거나 쓰라는 말이 없으면 걸지 않는다.
+    expect(requiredReads({ message: "8차시가 언제야?", season, toolNames: tools })).toEqual([]);
+    expect(requiredReads({ message: "가정통신문 써 줘", season, toolNames: tools })).toEqual([]);
+    // 내 수업이 아닌 일반 계획안은 계획서가 없다.
+    expect(requiredReads({ message: "수업 계획안을 만들고 싶어. 중학생 대상 AI 기초 1차시로 써 줘", season, toolNames: tools })).toEqual([]);
+  });
+
+  test("결재 승인 판단을 물으면 되묻기 전에 신청 내용을 읽는다", () => {
+    const tools = ["get_pending_approvals", "read_form_responses", "ask_user"];
+    expect(requiredReads({ message: "결재 기다리는 거 있지? 승인해도 되는지 봐 줘", season, toolNames: tools })).toEqual([
+      { tool: "read_form_responses", why: "승인 판단이라 결재 대기 신청의 내용(날짜·사유)을 읽어야 합니다", before: ["ask_user"] },
+    ]);
+    expect(requiredReads({ message: "결재 대기 몇 건이야?", season, toolNames: tools })).toEqual([]);
+  });
+
+  test("늦게 내도 되는지 물으면 그 과제의 원래 마감을 본다", () => {
+    const tools = ["get_form_submission_status", "get_course_evaluations"];
+    const msg = '남구름 학생이 이렇게 보냈어. 어떻게 할까?\n"선생님 생태계 보고서 사진을 다 못 찍어서 목요일까지 내도 될까요?"';
+    expect(requiredReads({ message: msg, season, toolNames: tools }).map((r) => r.tool)).toEqual(["get_form_submission_status"]);
+    expect(requiredReads({ message: "보고서 언제까지 내야 돼?", season, toolNames: tools })).toEqual([]);
+  });
+
   test("활동 결과를 쓰라는 말은 응답 도구를 본다(햇살중: 퀴즈 결과로 세특을 채우라는 말에 응답을 안 읽고 보드를 되물음)", () => {
     const tools = ["read_form_responses"];
     expect(requiredReads({ message: "광합성 퀴즈 결과 바탕으로 과학 세특 비어 있는 학생 채워 줘", season, toolNames: tools })).toEqual([
@@ -35,5 +67,6 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     expect(requiredReads({ message: "과제 제출 현황은 어디서 봐?", season, toolNames: tools })).toEqual([]);
     expect(requiredReads({ message: "광합성 퀴즈 만들어 줘", season, toolNames: tools })).toEqual([]);
     expect(requiredReads({ message: "퀴즈 결과로 세특 써 줘", season, toolNames: [] })).toEqual([]);
+    expect(requiredReads({ message: "과제 늦게 제출해도 될까요?", season, toolNames: tools })).toEqual([]);
   });
 });
