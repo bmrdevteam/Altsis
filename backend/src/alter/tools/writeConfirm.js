@@ -131,7 +131,9 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다.
   // offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
   const offer = plan?.offer?.tool && plan?.offer?.text ? { offer: plan.offer } : {};
-  if (plan?.read) return { summary: plan.summary, readOnly: true, ...offer };
+  const links = Array.isArray(plan?.links) && plan.links.length ? { links: plan.links } : {};
+  // 읽기에도 그 화면 바로가기를 줄 수 있다(예: 활동 문항 목록과 편집 화면 열기, #846).
+  if (plan?.read) return { summary: plan.summary, readOnly: true, ...links, ...offer };
   if (plan?.error) {
     // redo는 실행 고리가 모델을 한 번 되돌릴 때 쓰는 표시다(alterAgentProtocol). 쓰기 도구의 돌려보내기에도 그대로 넘긴다.
     return {
@@ -139,8 +141,10 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       error: plan.error,
       readOnly: true,
       ...(plan.redo ? { redo: true } : {}),
+      // 다른 도구로 다시 하라는 돌려보내기(예: 같은 이름 활동은 만들기가 아니라 고치기, #845).
+      ...(plan.redo && plan.redoWith ? { redoWith: String(plan.redoWith) } : {}),
       // 돌려보내며 갈 곳(다른 화면) 바로가기를 줄 수 있다(예: 관리자 양식 화면, #755).
-      ...(Array.isArray(plan.links) && plan.links.length ? { links: plan.links } : {}),
+      ...links,
       // 대상을 고르지 못했을 때 도구가 만든 묻는 카드(targets.js targetAsk). 실행 고리가 카드로 보이고 턴을 멈춘다.
       ...(plan.ask ? { ask: plan.ask } : {}),
       ...offer,

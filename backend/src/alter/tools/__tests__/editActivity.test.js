@@ -116,6 +116,24 @@ describe("edit_activity: 카드와 저장", () => {
     expect(plan.read).toBe(true);
     expect(plan.summary).toMatch(/「2학년 과학」 보드의 「광합성 단원 확인 퀴즈」\(비공개\) 문항입니다/);
     expect(plan.summary).toMatch(/3\. \[객관식\] 광합성 결과 생기는 물질은\?/);
+    // 다시 열어 달라는 말에도 쓴다: 저장 상태와 편집 화면 바로가기(#846).
+    expect(plan.summary).toContain("(저장됨, 마지막 저장 12월 12일 10:00)");
+    expect(plan.links[0].path).toBe(`/boards/${board._id}?form=${"f".repeat(24)}&mode=edit#활동`);
+  });
+
+  test("「보드/활동」까지 같은 활동이 여럿이면 문항 수·저장 시각으로 구분하고 id로 다시 부르게 한다(#846)", async () => {
+    const first = { ...row(quizForm()), id: "f".repeat(24) };
+    const fields = quizForm().fields.slice(0, 2);
+    const second = { ...row(quizForm({ _id: "e".repeat(24), fields, updatedAt: new Date("2026-12-12T13:21:00Z") })), id: "e".repeat(24) };
+    const plan = await editActivity.propose(ctx({ deps: { findEditableActivities: async () => [second, first] } }), { activity: "광합성 단원 확인 퀴즈" });
+    expect(plan.error).toBe("NO_ACTIVITY");
+    expect(plan.summary).toContain(`1) 「2학년 과학/광합성 단원 확인 퀴즈」(비공개, 문항 2개, 마지막 저장 12월 12일 22:21): activity "${"e".repeat(24)}"`);
+    expect(plan.summary).toContain(`2) 「2학년 과학/광합성 단원 확인 퀴즈」(비공개, 문항 3개, 마지막 저장 12월 12일 10:00): activity "${"f".repeat(24)}"`);
+    expect(plan.summary).toContain("고른 활동의 id를 activity에 넣어");
+    // 고른 id로 다시 부르면 그 활동만 읽는다.
+    const byId = await editActivity.propose(ctx({ deps: { findEditableActivities: async (c, target) => [first, second].filter((r) => r.id === target) } }), { activity: "e".repeat(24) });
+    expect(byId.read).toBe(true);
+    expect(byId.summary).toContain(`activity는 "${"e".repeat(24)}"`);
   });
 
   test("카드는 바뀌는 것과 함께 지워질 응답 수를 말하고, 누를 때 쓸 활동 id와 버전을 남긴다", async () => {
