@@ -141,5 +141,6 @@ describe("평가 활동 채점", () => {
     expect(none.summary).toMatch(/set_grading\(mode assessment\)/);
     expect(none.summary).toMatch(/create_activity\(kind assessment\)/);
     expect(none.summary).toMatch(/되묻지 마세요/);
+    expect(none.offer?.tool).toBe("set_grading");
   });
 });
