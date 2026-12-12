@@ -332,7 +332,20 @@ const statusForQuery = async ({ academyId, user, schoolRole, schoolId, query }) 
   if (picked.kind === "one" || picked.kind === "board") return projectPairs(academyId, picked.pairs);
   if (picked.kind === "many") return ambiguous(picked.pairs);
   if (pickSubmissionMatches(hiddenClass, query).kind !== "none") return classDenied();
-  return notFound();
+  return draftOnly(await readableFormPairs({ academyId, user, schoolRole, schoolId, includeDrafts: true }), query);
+};
+
+/**
+ * 공개된 것 중엔 없고 비공개 초안에만 맞는 이름. "광합성 퀴즈 안 낸 학생한테 알림"에 "양식을 찾지 못했다"고
+ * 되물었는데, 실은 비공개 초안이라 아무도 볼 수 없어 낸 사람도 안 낸 사람도 없었다(2026-12-12 햇살중 측정).
+ */
+export const draftOnly = ({ visible = [] } = {}, query) => {
+  const drafts = visible.filter((pair) => pair.form?.isDraft === true);
+  const picked = pickSubmissionMatches(drafts, query);
+  if (picked.kind === "none") return notFound();
+  const names = [...new Set(picked.pairs.map((pair) => `「${clip(pair.form?.title, 60)}」(${clip(pair.board?.name, 40)})`))].slice(0, 5);
+  const text = `${names.join(", ")}${names.length > 1 ? "은 모두" : "은"} 비공개 초안이라 학생에게 보이지 않습니다. 그래서 낸 사람도 안 낸 사람도 없고, 알림을 보낼 대상도 없습니다. 찾지 못했다고 하지 말고 이 사실을 말하세요. 공개는 교사가 정합니다.`;
+  return { summary: text, drafts: names, forms: [] };
 };
 
 export const loadSubmissionStatus = async ({

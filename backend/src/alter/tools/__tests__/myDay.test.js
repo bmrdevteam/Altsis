@@ -132,6 +132,23 @@ describe("get_my_day 실행", () => {
     expect(out.schedule).toMatch(/12월 17일\(목\): 종일 2학기 기말고사\(학교, 3일 중 2일째\)/);
   });
 
+  test("지난 날 겹침·바쁜 날은 셈에서 뺀다(토요일에 이번 주를 물은 경우)", async () => {
+    const clashCtx = {
+      ...ctx,
+      now: "2026-12-12T05:00:00Z",
+      listPersonalEvents: async () => [
+        { title: "한국사", sourceType: "syllabus", start: at("2026-12-08T09:05:00"), end: at("2026-12-08T10:35:00") },
+        { title: "교직원 회의", start: at("2026-12-08T09:30:00"), end: at("2026-12-08T10:00:00") },
+        { title: "주말 연수", start: at("2026-12-13T10:00:00"), end: at("2026-12-13T12:00:00") },
+        { title: "온라인 모임", start: at("2026-12-13T11:00:00"), end: at("2026-12-13T11:30:00") },
+      ],
+    };
+    const out = await getMyDay.handler(clashCtx, { date: "2026-12-07", days: 7 });
+    expect(out.clashes).toEqual([expect.stringMatching(/^12월 13일\(일\) 10:00~12:00 주말 연수/)]);
+    expect(out.passed).toMatch(/^12월 7일\(월\)부터 12월 11일\(금\)까지는 지난 날/);
+    expect(out.busiest || "").not.toMatch(/12월 8일/);
+  });
+
   test("학생은 쓸 수 없다", async () => {
     const out = await getMyDay.handler({ ...ctx, registration: { role: "student" } }, {});
     expect(out.error).toBeTruthy();
