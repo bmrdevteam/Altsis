@@ -73,15 +73,19 @@ export const runChatAgent = (args = {}) =>
     }
     // 칩·사용자 스킬을 고르지 않은 교사 턴에는 학교 업무 절차를 함께 준다(칩을 에이전트로 합침).
     const plain = !args.skillId && !customSkill && turned.skillGate?.actor?.student !== true;
+    // 초안 단계가 멈춘 이유(어느 수업인지 모름, 칸이 모두 채워짐 등)는 코드가 확인한 사실이다. 모델 고리로 넘길 때 버리면
+    // 모델이 같은 일을 처음부터 다시 짐작했다(2026-12-12 햇살중: 빈 칸 없는 강의계획서에 "덮어써도 될까요?").
+    const dispatchNote = dispatched?.reasonCode === "NEED_CONTEXT" && dispatched.text ? `초안 단계가 먼저 확인한 사실: ${dispatched.text}` : "";
+    const withNote = dispatchNote ? { ...turned.prepared, input: { ...turned.prepared.input, dispatchNote } } : turned.prepared;
     const prepared = plain
       ? {
-          ...turned.prepared,
+          ...withNote,
           input: {
-            ...turned.prepared.input,
-            guidelines: [turned.prepared.input.guidelines, workProcedureNote()].filter(Boolean).join("\n\n"),
+            ...withNote.input,
+            guidelines: [withNote.input.guidelines, workProcedureNote()].filter(Boolean).join("\n\n"),
           },
         }
-      : turned.prepared;
+      : withNote;
     const result = await runAlterAgent({ ...prepared, skillGate: turned.skillGate });
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
     return customSkill
