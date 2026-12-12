@@ -9,7 +9,9 @@ export type FormDraftSendArgs = {
 
 /**
  * Off the form editor the message still goes to the server.
- * The editor keeps the existing empty-draft checks.
+ * On the form pages a new draft never needs an open document: without the
+ * editor, applying it saves a new form (formApplyPlan → target "create").
+ * Only refine needs an open form, because it edits that form's blocks (#733).
  */
 export const formDraftSendBlock = ({
   pageType,
@@ -20,7 +22,9 @@ export const formDraftSendBlock = ({
   hasBlocks = false,
 }: FormDraftSendArgs): string | null => {
   if (pageType !== "form-editor") return null;
-  if (!hasEditorApply) return "양식 문서를 연 뒤 초안을 작성할 수 있습니다.";
+  if (!hasEditorApply && writeMode === "refine") {
+    return "다듬을 양식을 먼저 열어 주세요. 새 양식을 만들려면 「새로 작성」을 고르세요.";
+  }
   if (writeMode === "create" && !hasText && !hasAttachments) {
     return "초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.";
   }
