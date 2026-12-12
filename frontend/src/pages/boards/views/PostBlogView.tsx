@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TPost, TPostAttachment } from "types/post";
 import { TBoard } from "types/board";
 import { TComment } from "types/comment";
+import { replyParentId, threadComments } from "../commentThread";
 import { MarkdownViewer } from "components/markdown";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
@@ -94,6 +95,8 @@ const PostStreamCard = ({
   const [comments, setComments] = useState<TComment[]>([]);
   const [isCommentsLoading, setIsCommentsLoading] = useState(false);
   const [newComment, setNewComment] = useState("");
+  // 답글을 달 원 댓글(#799). null이면 글에 다는 댓글.
+  const [replyTarget, setReplyTarget] = useState<{ _id: string; authorName: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // 팝업
@@ -149,10 +152,11 @@ const PostStreamCard = ({
     setIsSubmitting(true);
     try {
       const { comment } = await CommentAPI.CComment({
-        data: { post: post._id, content: newComment.trim() },
+        data: { post: post._id, content: newComment.trim(), ...(replyTarget ? { parentComment: replyTarget._id } : {}) },
       });
       setComments((prev) => [...prev, comment]);
       setNewComment("");
+      setReplyTarget(null);
       onCommentCountChange(post._id, 1);
       if (!showComments) setShowComments(true);
     } catch (err) {
@@ -160,7 +164,7 @@ const PostStreamCard = ({
     } finally {
       setIsSubmitting(false);
     }
-  }, [newComment, isSubmitting, post._id, showComments]);
+  }, [newComment, isSubmitting, post._id, showComments, replyTarget]);
 
   const hasAttachments =
     (post.attachments && post.attachments.length > 0) ||
@@ -402,8 +406,12 @@ const PostStreamCard = ({
                   첫 번째 댓글을 작성해보세요.
                 </div>
               )}
-              {comments.map((comment) => (
-                <div key={comment._id} className={style.commentItem}>
+              {threadComments(comments).map((comment) => (
+                <div
+                  key={comment._id}
+                  className={style.commentItem}
+                  style={comment.depth ? { marginLeft: "28px", paddingLeft: "10px", borderLeft: "2px solid var(--border-color)" } : undefined}
+                >
                   <div
                     className={style.commentAvatar}
                     style={
@@ -425,13 +433,39 @@ const PostStreamCard = ({
                         {formatDate(comment.createdAt)}
                       </span>
                     </div>
+                    {comment.depth === 1 && (
+                      <div className={style.commentDate}>
+                        ↳ {comment.replyTo ? `${comment.replyTo}님 댓글에 단 답글` : "지워진 댓글에 단 답글"}
+                      </div>
+                    )}
                     <div className={style.commentText}>{comment.content}</div>
+                    {currentUser && (
+                      <span
+                        className={style.commentDate}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => {
+                          const parentId = replyParentId(comment, comments);
+                          const parent = comments.find((row) => row._id === parentId);
+                          setReplyTarget({ _id: parentId, authorName: parent?.authorName || comment.authorName });
+                        }}
+                      >
+                        답글
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
 
             {/* 댓글 입력 */}
+            {currentUser && replyTarget && (
+              <div className={style.commentDate}>
+                ↳ {replyTarget.authorName}님 댓글에 답글 다는 중 ·{" "}
+                <span style={{ cursor: "pointer", textDecoration: "underline" }} onClick={() => setReplyTarget(null)}>
+                  취소
+                </span>
+              </div>
+            )}
             {currentUser && (
               <div className={style.commentInputRow}>
                 <div
@@ -446,7 +480,7 @@ const PostStreamCard = ({
                 </div>
                 <input
                   className={style.commentInput}
-                  placeholder="댓글을 입력하세요..."
+                  placeholder={replyTarget ? "답글을 입력하세요..." : "댓글을 입력하세요..."}
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   onKeyDown={(e) => {
