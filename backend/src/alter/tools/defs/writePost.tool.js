@@ -19,6 +19,8 @@ import { callController } from "../lib/controllerCall.js";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 20000;
+/** 고치려고 보여 주는 본문 길이. 넘으면 앞만 보이고 덧붙이기(append)를 쓰게 한다. */
+const READ_MAX = 6000;
 
 const input = z
   .object({
@@ -104,10 +106,18 @@ const plan = async (ctx, data) => {
       input: { ...data, board: idText(board) },
     };
   }
-  if (!data.title && data.content === undefined && !data.append) return { error: "바꿀 것이 없습니다. title·content·append 중 하나를 넣으세요." };
   const found = await choosePost(ctx, board, data.post);
   if (found.error) return { error: found.error };
   const { post } = found;
+  // 바꿀 것 없이 부르면 지금 본문을 돌려준다. 일부만 고쳐 쓰려면 모델이 본문을 보고 고친 전체를 content로 다시 부른다.
+  if (!data.title && data.content === undefined && !data.append) {
+    const body = String(post.content || "");
+    const shown = body.length > READ_MAX ? `${body.slice(0, READ_MAX)}\n…(뒤 ${chars(body.slice(READ_MAX))}자 생략)` : body;
+    return {
+      read: true,
+      summary: `${label}의 ${post.isDraft ? "비공개 초안" : "공개된 글"} 「${post.title}」 지금 본문입니다(${lengthNote(body)}).\n---\n${shown || "(본문 없음)"}\n---\n고친 본문 전체를 content에, 새 제목은 title에 담아 write_post edit를 다시 부르세요(post는 「${post.title}」).`,
+    };
+  }
   const bits = [];
   if (data.title && data.title !== post.title) bits.push(`제목 「${post.title}」 → 「${data.title}」`);
   if (data.content !== undefined) bits.push(`본문 새로 씀(${chars(post.content)}자 → ${chars(nextContent(post, data))}자)`);
@@ -143,10 +153,13 @@ const writePost = defineTool({
     requiredRoles: ["owner", "admin", "manager", "teacher"],
     costTier: "low",
   },
-  promptHints: ["보드에 글 올리기·내 글 고치기: write_post(새 글은 비공개 초안)."],
+  promptHints: [
+    "보드에 글 올리기·내 글 고치기: write_post(새 글은 비공개 초안). 내 글 일부를 바꿔 쓰려면 edit를 바꿀 것 없이 불러 본문을 먼저 보세요.",
+  ],
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
+    if (result.read) return { read: true, summary: result.summary };
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
     return { summary: result.summary, input: result.input, ...(result.pin ? { pin: result.pin } : {}) };
   },

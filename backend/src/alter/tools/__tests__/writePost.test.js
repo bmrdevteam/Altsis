@@ -66,6 +66,14 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(missing.summary).toMatch(/「수행평가」가 들어간 내 글이 없습니다\. 내 글: 「기말고사 범위 안내」/);
   });
 
+  test("바꿀 것 없이 고치기를 부르면 지금 본문을 읽기로 돌려준다", async () => {
+    const seen = await writePost.propose(ctx(), { action: "edit", board: "기말", post: "범위" });
+    expect(seen.read).toBe(true);
+    expect(seen.summary).toContain("비공개 초안 「기말고사 범위 안내」 지금 본문입니다(본문 18자)");
+    expect(seen.summary).toContain("광합성, 호흡");
+    expect(seen.pin).toBeUndefined();
+  });
+
   test("누르면 화면과 같은 컨트롤러를 부르고, 새 글은 언제나 비공개로 보낸다", async () => {
     const calls = [];
     const postControllers = {
