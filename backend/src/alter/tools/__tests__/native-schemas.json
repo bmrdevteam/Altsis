@@ -1437,7 +1437,7 @@
           "addWriters",
           "removeWriters"
         ],
-        "description": "create 새 보드, edit 이름·설명·보기·채팅·알림, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"
+        "description": "create 새 보드, edit 이름·설명·보기·채팅·알림, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음, bring으로 하나만), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"
       },
       "board": {
         "description": "다룰 보드 이름. create는 비움",
@@ -1449,6 +1449,19 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 60
+      },
+      "bring": {
+        "description": "duplicate: 옮겨 담을 것. forms 활동, posts 글. 비우면 둘 다. \"글은 빼고\", \"활동만\"처럼 말하면 그것만",
+        "minItems": 1,
+        "maxItems": 2,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "forms",
+            "posts"
+          ]
+        }
       },
       "description": {
         "type": "string",
@@ -1767,6 +1780,52 @@
     },
     "required": [
       "item",
+      "entries"
+    ],
+    "additionalProperties": false
+  },
+  "save_syllabus_info": {
+    "type": "object",
+    "properties": {
+      "course": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "수업 이름(사용자가 말한 그대로) 또는 수업 id"
+      },
+      "entries": {
+        "minItems": 1,
+        "maxItems": 40,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "강의계획서 양식의 칸 이름(예: 학습 목표, 평가 방법)"
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 6000,
+              "description": "그 칸에 넣을 전체 글"
+            }
+          },
+          "required": [
+            "field",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "overwrite": {
+        "description": "이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "course",
       "entries"
     ],
     "additionalProperties": false

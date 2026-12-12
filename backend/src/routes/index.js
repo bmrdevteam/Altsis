@@ -51,6 +51,8 @@ import { resolveEvaluationDraftContext } from "../alter/tools/lib/evaluationDraf
 import { saveEvaluationDraft } from "../alter/tools/lib/evaluationDraftSave.js";
 import { resolveArchiveDraftContext } from "../alter/tools/lib/archiveDraftTarget.js";
 import { saveArchiveDraft } from "../alter/tools/lib/archiveDraftSave.js";
+import { resolveSyllabusDraftContext } from "../alter/tools/lib/syllabusDraftTarget.js";
+import { saveSyllabusDraft } from "../alter/tools/lib/syllabusDraftSave.js";
 import { registerAuditPort } from "../alter/skills/auditPort.js";
 import { confirmationMongoPort } from "../services/alterConfirmations.js";
 import { recordAlterAudit, startAuditPurge } from "../services/alterAudit.js";
@@ -81,9 +83,11 @@ for (const skillId of [
 // 화면 밖 수업 평가 초안: 어느 수업·항목인지 서버가 찾는다. 규칙 분기와 use_skill이 같은 길을 탄다.
 registerDispatchContext("evaluation-draft", (args) => resolveEvaluationDraftContext(args));
 registerDispatchContext("archive-draft", (args) => resolveArchiveDraftContext(args));
+registerDispatchContext("syllabus-draft", (args) => resolveSyllabusDraftContext(args));
 // 세특·평가 초안 뒤에 "반영"(저장 없음) 카드 대신 평가 표에 저장하는 확인 카드를 낸다(save_course_evaluations).
 registerDispatchSaver("evaluation-draft", (args) => saveEvaluationDraft(args));
 registerDispatchSaver("archive-draft", (args) => saveArchiveDraft(args));
+registerDispatchSaver("syllabus-draft", (args) => saveSyllabusDraft(args));
 registerDispatchExecutor("generate_image", async ({ academyId, user, message, seasonId, academy }) => {
   const loaded = academy || (seasonId ? (await assertSeasonAiAccess(academyId, user, seasonId)).academy : null);
   if (!loaded) {

@@ -35,8 +35,8 @@ export const EVAL_MATERIAL_JOBS = [
   { id: "record.save", area: "record", job: "학생 기록 칸 저장·여러 줄 기록 덧붙이기", route: "PUT /archives/:id", via: { tool: "save_student_records" } },
   // 강의계획서(Syllabus)
   { id: "syllabus.read", area: "syllabus", job: "내 수업 시간·강의실·인원 보기", route: "GET /syllabuses", via: { tool: "get_my_courses" } },
-  { id: "syllabus.draft", area: "syllabus", job: "강의계획서 항목 초안", route: "(AI) syllabus-draft", reach: "강의계획서 편집 화면에서만" },
-  { id: "syllabus.save", area: "syllabus", job: "강의계획서 내용 저장", route: "PUT /syllabuses/:id" },
+  { id: "syllabus.draft", area: "syllabus", job: "강의계획서 항목 초안", route: "(AI) syllabus-draft", via: { skill: "syllabus-draft" } },
+  { id: "syllabus.save", area: "syllabus", job: "강의계획서 내용 저장", route: "PUT /syllabuses/:id", via: { tool: "save_syllabus_info" } },
   // 학습 자료
   { id: "material.lessonPlan", area: "material", job: "수업 지도안·계획안 문서", route: "(AI) write_document", via: { tool: "write_document" } },
   { id: "material.place", area: "material", job: "지도안·학습지 글을 그 수업 보드에 올리기(비공개 초안)", route: "POST /posts", via: { tool: "write_post" } },

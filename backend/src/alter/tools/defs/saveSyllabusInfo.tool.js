@@ -1,0 +1,209 @@
+/**
+ * 강의계획서 세부 항목(학습 목표·평가 방법·주차별 계획 같은 양식 칸)에 값을 넣는다. 확인 카드를 누른 뒤에만 저장한다.
+ *
+ * 2026-12-12 평가·학습 자료 영역 점검: 강의계획서는 수업 개설·수정 화면에서 초안을 채우고 그 화면에서 저장해야만
+ * 끝났다. 화면 밖에서는 초안도 저장도 길이 없었다. 저장은 수업 수정 화면과 같은 controllers/syllabuses.updateV2를
+ * 같은 사용자로 부른다. 수업명·시간·강의실·교과·멘토·정원은 지금 값 그대로 넘기고 세부 항목(info)만 바꾼다.
+ * 그래서 권한(강의계획서 권한, 개설자·멘토·관리자 규칙)과 수강생이 있을 때 수강 기록에 같이 옮기는 일이 화면과 같다.
+ * 어느 칸·값인지, 지금 고칠 수 있는지는 lib/syllabusWrite.js가 정한다.
+ */
+
+import { z } from "zod";
+import { isSchoolManager } from "../../../utils/schoolManager.js";
+import { AlterError } from "../../core/errors.js";
+import { quoteWith } from "../../core/particle.js";
+import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
+import { chatOnly } from "../lib/chatOnly.js";
+import { callController } from "../lib/controllerCall.js";
+import { matchCourse } from "../lib/evaluationDraftTarget.js";
+import {
+  SYLLABUS_VALUE_MAX,
+  nextSyllabusInfo,
+  planSyllabusSave,
+  syllabusEditBlock,
+  syllabusFields,
+  syllabusPinOf,
+  syllabusSaveSummary,
+} from "../lib/syllabusWrite.js";
+
+const ENTRY_MAX = 40;
+const COURSE_SCAN = 300;
+const COURSE_FIELDS = "classTitle user teachers count school season";
+// 수업 수정 화면이 보내는 필수 칸. 세부 항목(info) 말고는 지금 값을 그대로 넘긴다.
+const KEEP_FIELDS = ["classTitle", "time", "point", "classroom", "subject", "teachers", "limit"];
+
+const input = z
+  .object({
+    course: z.string().trim().min(1).max(80).describe("수업 이름(사용자가 말한 그대로) 또는 수업 id"),
+    entries: z
+      .array(
+        z
+          .object({
+            field: z.string().trim().min(1).max(60).describe("강의계획서 양식의 칸 이름(예: 학습 목표, 평가 방법)"),
+            value: z.string().max(SYLLABUS_VALUE_MAX).describe("그 칸에 넣을 전체 글"),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(ENTRY_MAX),
+    overwrite: z.boolean().optional().describe("이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)"),
+  })
+  .strict();
+
+const idText = (value) => String(value?._id ?? value ?? "");
+
+/** 이번 학기 내가 개설했거나 멘토인 수업(관리자는 학교 수업 전체)과 학기 양식. 시험에서는 ctx.deps.loadSyllabusTarget. */
+const loadTarget = async (ctx) => {
+  if (ctx.deps?.loadSyllabusTarget) return ctx.deps.loadSyllabusTarget();
+  const { Registration, Season, Syllabus } = await import("../../../models/index.js");
+  const academyId = ctx.academyId;
+  const seasonId = String(ctx.seasonId || ctx.season?._id || "");
+  const userId = ctx.user?._id;
+  const schoolId = ctx.school?._id;
+  if (!academyId || !seasonId || !userId || !schoolId) return { error: "이번 학기 이 학교의 강의계획서를 찾지 못했습니다." };
+  const manager = isSchoolManager(ctx.user, schoolId);
+  const filter = manager
+    ? { season: seasonId, school: schoolId }
+    : { season: seasonId, school: schoolId, $or: [{ user: userId }, { "teachers._id": userId }] };
+  const [season, registration, courses] = await Promise.all([
+    Season(academyId).findById(seasonId).select("formSyllabus").lean(),
+    Registration(academyId).findOne({ season: seasonId, user: userId }).select("permissionSyllabusV2").lean(),
+    Syllabus(academyId).find(filter).select(COURSE_FIELDS).sort({ classTitle: 1, _id: 1 }).limit(COURSE_SCAN).lean(),
+  ]);
+  return {
+    fields: syllabusFields(season?.formSyllabus),
+    permitted: Boolean(registration?.permissionSyllabusV2),
+    manager,
+    courses,
+  };
+};
+
+/** 그 수업의 지금 강의계획서(세부 항목과 화면이 다시 보내는 칸). 시험에서는 ctx.deps.loadSyllabus. */
+const loadSyllabus = async (ctx, id) => {
+  if (ctx.deps?.loadSyllabus) return ctx.deps.loadSyllabus(id);
+  const { Syllabus } = await import("../../../models/index.js");
+  return Syllabus(ctx.academyId).findById(id).lean();
+};
+
+const pickCourse = (courses, said) => {
+  const byId = courses.find((row) => idText(row) === String(said));
+  if (byId) return { course: byId };
+  return matchCourse(courses, "", said);
+};
+
+const plan = async (ctx, data) => {
+  const target = await loadTarget(ctx);
+  if (target.error) return { error: target.error };
+  if (!target.fields.length) return { error: "이번 학기 강의계획서 양식에 입력 칸이 없습니다. 양식은 학교 관리자가 정합니다." };
+  if (!target.courses.length) return { error: "이번 학기에 내가 개설했거나 멘토인 수업이 없습니다." };
+  const picked = pickCourse(target.courses, data.course);
+  const listed = target.courses.slice(0, 8).map((row) => row.classTitle).join(", ");
+  if (picked.ambiguous) return { error: `이름이 맞는 수업이 여럿입니다: ${picked.ambiguous.slice(0, 8).map((row) => row.classTitle).join(", ")}. 어느 수업인지 사용자에게 물으세요.` };
+  if (!picked.course) return { error: `「${data.course}」 이름의 내 수업을 찾지 못했습니다. 내 수업: ${listed}.` };
+  const blocked = syllabusEditBlock({ syllabus: picked.course, userId: ctx.user?._id, manager: target.manager, permitted: target.permitted });
+  if (blocked) return { error: `${quoteWith(picked.course.classTitle, "은/는")} ${blocked}` };
+  const syllabus = await loadSyllabus(ctx, picked.course._id);
+  if (!syllabus) return { error: "그 수업의 강의계획서를 찾지 못했습니다." };
+  const { changes, kept, problems } = planSyllabusSave({
+    fields: target.fields,
+    info: syllabus.info || {},
+    entries: data.entries,
+    overwrite: data.overwrite === true,
+  });
+  const problemLine = problems.length
+    ? ` 넣지 못하는 것: ${problems.slice(0, 4).join("; ")}${problems.length > 4 ? ` 외 ${problems.length - 4}건` : ""}. 양식 칸: ${target.fields.slice(0, 10).map((one) => one.name).join(", ")}.`
+    : "";
+  if (!changes.length) {
+    const keptLine = kept.length ? `이미 쓴 칸 ${kept.length}개(${kept.slice(0, 4).join(", ")})는 덮어쓰라고 하지 않아 그대로 둡니다(사용자가 고쳐 쓰라고 했을 때만 overwrite).` : problems.length ? "" : "지금 값과 같아 바꿀 칸이 없습니다.";
+    return { error: `「${syllabus.classTitle}」 강의계획서에 저장할 칸이 없습니다. ${keptLine}${problemLine}`.trim() };
+  }
+  return {
+    summary: `${syllabusSaveSummary({ title: syllabus.classTitle, changes, kept })}${problemLine}`.slice(0, 300),
+    input: {
+      course: idText(syllabus),
+      entries: changes.map((one) => ({ field: one.id, value: one.value })),
+      overwrite: true,
+    },
+    pin: syllabusPinOf(syllabus._id, changes),
+  };
+};
+
+const controllers = async (ctx) => ctx.deps?.syllabusControllers || (await import("../../../controllers/syllabuses.js"));
+
+const saveSyllabusInfo = defineTool({
+  name: "save_syllabus_info",
+  label: "강의계획서 저장",
+  activity: "강의계획서에 넣는 중",
+  description:
+    "이번 학기 내 수업(개설했거나 멘토인 수업) 강의계획서의 세부 항목 칸(학습 목표·평가 방법·주차별 계획 등 학교 양식 칸)에 글을 저장합니다. 확인 카드를 누르면 수업 수정 화면과 같은 권한으로 저장되고, 수업명·시간·강의실·정원은 바뀌지 않습니다. 이미 쓴 칸은 overwrite일 때만 바꿉니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    costTier: "low",
+  },
+  promptHints: ["강의계획서 세부 항목 칸에 글 넣기·강의계획서 초안 저장: save_syllabus_info."],
+  // 강의계획서 이야기를 할 때(또는 수업 개설·수정 화면에서)만 싣는다. 쓰기라 사람이 보는 채팅에서만.
+  include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "syllabus"),
+  async propose(ctx, data) {
+    // 수업 개설·수정 화면은 고친 내용을 화면이 들고 있다가 통째로 저장한다. 여기서 따로 저장하면 화면 저장이 덮는다.
+    if (ctx.pageContext?.pageType === "syllabus-edit") {
+      return {
+        error: "INVALID_INPUT",
+        summary: "수업 개설·수정 화면이 열려 있어 따로 저장하지 않습니다. 초안을 화면에 반영(「전체에 반영」)한 뒤 화면의 저장 버튼으로 저장하라고 안내하세요.",
+      };
+    }
+    const result = await plan(ctx, data);
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    return { summary: result.summary, input: result.input, pin: result.pin };
+  },
+  async commit(ctx, data, { pin } = {}) {
+    const target = await loadTarget(ctx);
+    const course = target.error ? null : target.courses.find((row) => idText(row) === String(data.course));
+    if (!course) throw new AlterError("FORBIDDEN", 403, "이 수업의 강의계획서를 고칠 권한이 없어졌거나 수업을 찾지 못했습니다.");
+    const blocked = syllabusEditBlock({ syllabus: course, userId: ctx.user?._id, manager: target.manager, permitted: target.permitted });
+    if (blocked) throw new AlterError("FORBIDDEN", 403, blocked);
+    const syllabus = await loadSyllabus(ctx, course._id);
+    if (!syllabus) throw new AlterError("NOT_FOUND", 404, "그 수업의 강의계획서를 찾지 못했습니다.");
+    const byId = new Map(target.fields.map((one) => [one.id, one]));
+    const changes = data.entries.map((one) => {
+      const field = byId.get(String(one.field));
+      if (!field) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 강의계획서 양식이 바뀌었습니다. 다시 요청해 주세요.");
+      const info = syllabus.info || {};
+      const before = String(info[field.id] ?? info[field.name] ?? "").trim();
+      return { id: field.id, name: field.name, value: one.value, before };
+    });
+    if (pin && syllabusPinOf(syllabus._id, changes) !== pin) {
+      throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 그 강의계획서가 바뀌었습니다. 지금 내용을 다시 보고 요청해 주세요.");
+    }
+    const body = Object.fromEntries(KEEP_FIELDS.map((key) => [key, syllabus[key]]));
+    body.info = nextSyllabusInfo(syllabus.info, changes);
+    const api = await controllers(ctx);
+    await callController(api.updateV2, {
+      user: ctx.user,
+      params: { _id: idText(syllabus) },
+      body,
+      label: "강의계획서 저장",
+      forbidden: "이 강의계획서를 고칠 권한이 없습니다. 강의계획서 권한은 학교 관리자가 정합니다.",
+    });
+    // 멘토·관리자는 멘토 수업 화면, 개설자는 개설 수업 화면에서 강의계획서를 본다.
+    const mentor = (syllabus.teachers || []).some((one) => idText(one) === idText(ctx.user?._id));
+    const tab = mentor || target.manager ? "mentoring" : "created";
+    return {
+      summary: `「${syllabus.classTitle}」 강의계획서에 ${changes.length}칸을 저장했습니다: ${changes.map((one) => one.name).join(", ")}.`,
+      links: [{ kind: "page", title: `「${String(syllabus.classTitle).slice(0, 30)}」 강의계획서 열기`, path: `/courses/${tab}/${idText(syllabus)}` }],
+      refresh: "syllabus",
+    };
+  },
+});
+
+export default saveSyllabusInfo;

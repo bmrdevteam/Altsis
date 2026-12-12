@@ -35,7 +35,7 @@ export const personalEventsDigest = async ({ academyId, userId } = {}) => {
 };
 
 /**
- * @param {{ academyId: string, userId: object, schoolId?: object, seasonId?: object, memories?: { owner?: "self"|"other", content: string, kind?: string }[], students?: string[], roster?: { name: string, teacher?: "self"|"sub"|"other", grade?: string }[], courses?: { title: string, mentor?: "self"|"other", students?: { name: string, evaluation?: object }[] }[], records?: { formArchive: object[], students: { name: string, teacher?: "self"|"other", data?: object }[] } }} input
+ * @param {{ academyId: string, userId: object, schoolId?: object, seasonId?: object, memories?: { owner?: "self"|"other", content: string, kind?: string }[], students?: string[], roster?: { name: string, teacher?: "self"|"sub"|"other", grade?: string }[], courses?: { title: string, mentor?: "self"|"other", info?: object, students?: { name: string, evaluation?: object }[] }[], syllabusForm?: object, records?: { formArchive: object[], students: { name: string, teacher?: "self"|"other", data?: object }[] } }} input
  */
 export const seedScenarioFacts = async ({
   academyId,
@@ -47,6 +47,7 @@ export const seedScenarioFacts = async ({
   roster = [],
   courses = [],
   records = null,
+  syllabusForm = null,
   customSkill = null,
   personalEvents = [],
   externalMcp = [],
@@ -161,6 +162,7 @@ export const seedScenarioFacts = async ({
       userName: "관리자",
       classTitle: row.title,
       teachers: [{ _id: mentor, userId: "eval-mentor", userName: "멘토", confirmed: true }],
+      ...(row.info ? { info: row.info } : {}),
     });
     for (const kid of row.students || []) {
       await new (Enrollment(academyId))({
@@ -202,6 +204,24 @@ export const seedScenarioFacts = async ({
       });
       await new (Archive(academyId))({ school: schoolId, user, userName: kid.name, data: kid.data || {} }).save();
     }
+  }
+  // 학기 강의계획서 양식과 시나리오 교사의 강의계획서 권한(save_syllabus_info). 기록 시나리오가 학기를 넣었을 수 있어 upsert.
+  if (syllabusForm) {
+    await Season(academyId).collection.updateOne(
+      { _id: seasonId },
+      { $set: { school: schoolId, schoolId: "eval", formSyllabus: syllabusForm } },
+      { upsert: true }
+    );
+    await Registration(academyId).create({
+      user: userId,
+      userId: "teacher1",
+      userName: "김교사",
+      role: "teacher",
+      school: schoolId,
+      schoolId: "eval",
+      season: seasonId,
+      permissionSyllabusV2: true,
+    });
   }
   // 개인 일정. id를 정해 두면 스크립트 계획이 그 id로 수정·삭제를 부를 수 있다.
   for (const row of personalEvents) {

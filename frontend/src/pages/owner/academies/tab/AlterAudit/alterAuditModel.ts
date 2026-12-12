@@ -40,6 +40,7 @@ export const TOOL_LABELS: Record<string, string> = {
   get_course_evaluations: "평가 현황",
   save_course_evaluations: "수업 평가 저장",
   save_student_records: "학생 기록 저장",
+  save_syllabus_info: "강의계획서 저장",
   get_current_screen: "현재 화면",
   get_form_submission_status: "제출 현황",
   get_google_calendar: "내 구글 캘린더",
