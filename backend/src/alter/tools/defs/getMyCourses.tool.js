@@ -95,6 +95,52 @@ export const orderCourses = (courses = []) =>
     .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start) || a.index - b.index)
     .map(({ course }) => course);
 
+/** 담당 교사 확인 수로 화면 「상태」 열과 같은 말: 승인됨 / 미승인 / 일부 승인(n/m). */
+export const confirmStatus = (teachers = []) => {
+  const list = Array.isArray(teachers) ? teachers : [];
+  if (!list.length) return undefined;
+  const done = list.filter((t) => t?.confirmed).length;
+  if (done === 0) return "미승인";
+  if (done === list.length) return "승인됨";
+  return `일부 승인(${done}/${list.length})`;
+};
+
+const OPENED_RE = /개설/;
+
+/**
+ * 같은 요일·교시에 걸친 수업 짝을 코드로 센다. 강의실이 같으면 따로 적는다. 모델이 표를 눈으로 맞대다
+ * 빠진 수업을 「겹침 없음」으로 확정했다(#775).
+ */
+export const clashFacts = (courses = []) => {
+  const bySlot = new Map();
+  for (const course of courses || []) {
+    for (const block of course?.time || []) {
+      const day = blockDay(block);
+      const period = blockPeriod(block);
+      if (!day || period == null) continue;
+      const key = `${day}${period}`;
+      if (!bySlot.has(key)) bySlot.set(key, []);
+      const list = bySlot.get(key);
+      if (!list.includes(course)) list.push(course);
+    }
+  }
+  const lines = [];
+  for (const [slot, list] of bySlot) {
+    if (list.length < 2) continue;
+    const rooms = new Map();
+    for (const c of list) {
+      const room = String(c?.room || "").trim();
+      if (!room) continue;
+      rooms.set(room, [...(rooms.get(room) || []), c.classTitle]);
+    }
+    const sameRoom = [...rooms].filter(([, titles]) => titles.length > 1).map(([room, titles]) => `${room}: ${titles.map((t) => `「${t}」`).join("·")}`);
+    lines.push(
+      `${slot}교시 ${list.map((c) => `「${c.classTitle}」`).join("·")}${sameRoom.length ? ` — 같은 강의실(${sameRoom.join(", ")})` : " — 강의실은 다름"}`
+    );
+  }
+  return lines.slice(0, 12);
+};
+
 export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit) => {
   const rows = await Syllabus(academyId)
     .find({
@@ -102,7 +148,7 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
       school: schoolId,
       $or: [{ user: userId }, { "teachers._id": userId }],
     })
-    .select("classTitle classroom time user teachers info")
+    .select("classTitle classroom time user teachers info limit")
     .limit(limit)
     .lean();
   const ids = (rows || []).map((row) => row._id);
@@ -130,6 +176,10 @@ export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit
         room: clip(row.classroom, 40),
         time,
         enrolled: counts.get(String(row._id)) || 0,
+        limit: Number(row.limit) > 0 ? Number(row.limit) : undefined,
+        // 개설 수업 표의 「상태」 열과 같은 셈(structureCourseRows). 없으면 Alter가 승인됨을 「정보 없음」으로 답하고
+        // 결재 대기를 다시 찾았다(#775).
+        status: confirmStatus(row.teachers),
         // 수업계획서 원본. 도구 결과로 나가기 전에 plan 글로 바꾸거나 지운다.
         info: row.info && typeof row.info === "object" ? row.info : undefined,
       });
@@ -282,7 +332,20 @@ export const myCoursesResult = (
   const items = all.filter((c) => c?.teaches !== false).map(({ teaches, teachers, ...rest }) => rest);
   const openedOnly = all
     .filter((c) => c?.teaches === false)
-    .map((c) => compact({ classTitle: c.classTitle, teachers: c.teachers, when: c.when }));
+    .map((c) =>
+      compact({
+        classTitle: c.classTitle,
+        teachers: c.teachers,
+        when: c.when,
+        room: c.room,
+        enrolled: c.enrolled,
+        limit: c.limit,
+        status: c.status,
+      })
+    );
+  // 「개설 수업」을 물으면 가르치는 수업과 개설만 한 수업을 합친 전체가 답의 대상이다. 가르치는 수업만 보이고
+  // 개설만 한 수업을 빼 4건만 정리했다(#775).
+  const asksOpened = OPENED_RE.test(String(userMessage || ""));
   const summaryParts = [
     items.length
       ? `내가 가르치는 수업 ${items.length}개(courses, 요일 차례). 수업마다 when·room·enrolled를 함께 보이세요.`
@@ -294,7 +357,34 @@ export const myCoursesResult = (
     );
     // 사용자는 진행 줄에서 「개설만 N개」를 본다. 답의 표가 courses만 보이면 빠진 수업이 왜 없는지 답이 말해야 숫자가 맞는다(#748).
     summaryParts.push(
-      `답에서 수업을 표·목록으로 보이면 courses ${items.length}개만 넣고, 개설만 한 ${openedOnly.length}개는 다른 선생님이 가르쳐 넣지 않았다고 한 문장으로 밝히세요(사용자가 그 수업도 물었으면 따로 나눠 보이세요).`
+      asksOpened
+        ? `개설 수업을 물었으므로 표에는 courses ${items.length}개와 openedOnly ${openedOnly.length}개를 합친 ${all.length}개를 모두 넣으세요(시간·강의실·수강/정원·상태가 줄마다 있음).`
+        : `답에서 수업을 표·목록으로 보이면 courses ${items.length}개만 넣고, 개설만 한 ${openedOnly.length}개는 다른 선생님이 가르쳐 넣지 않았다고 한 문장으로 밝히세요(사용자가 그 수업도 물었으면 따로 나눠 보이세요).`
+    );
+  }
+  if (asksOpened && all.length) {
+    const withStatus = all.filter((c) => c?.status);
+    if (withStatus.length) {
+      const approved = withStatus.filter((c) => c.status === "승인됨").map((c) => `「${c.classTitle}」`);
+      const waiting = withStatus.filter((c) => c.status !== "승인됨").map((c) => `「${c.classTitle}」(${c.status})`);
+      summaryParts.push(
+        `승인 상태(화면 「상태」 열과 같은 셈, 코드로 셈): 승인 완료 ${approved.length}/${withStatus.length}${approved.length ? ` ${approved.join(", ")}` : ""}${waiting.length ? `; 승인 전 ${waiting.join(", ")}` : ""}. 승인 상태는 이 값으로 답하고 결재 대기를 따로 찾지 마세요.`
+      );
+    }
+    // 정원 점검도 코드로 센다(정원 초과, 정원의 절반 미만).
+    if (/정원/.test(String(userMessage || ""))) {
+      const sized = all.filter((c) => Number(c?.limit) > 0);
+      const over = sized.filter((c) => (c.enrolled || 0) > c.limit).map((c) => `「${c.classTitle}」 ${c.enrolled}/${c.limit}`);
+      const low = sized.filter((c) => (c.enrolled || 0) * 2 < c.limit).map((c) => `「${c.classTitle}」 ${c.enrolled || 0}/${c.limit}`);
+      summaryParts.push(
+        `정원(코드로 셈): 초과 ${over.length ? over.join(", ") : "없음"}; 절반 미만 ${low.length ? low.join(", ") : "없음"}.`
+      );
+    }
+    const clashes = clashFacts(all);
+    summaryParts.push(
+      clashes.length
+        ? `같은 요일·교시에 걸친 수업(코드로 맞춤, 전체 ${all.length}개 기준): ${clashes.join(" / ")}.`
+        : `같은 요일·교시에 걸친 수업 없음(코드로 맞춤, 전체 ${all.length}개 기준).`
     );
   }
   const asked = askedSlots(userMessage, now);
@@ -334,7 +424,7 @@ export const myCoursesResult = (
 export default defineTool({
   name: "get_my_courses",
   label: "내 수업",
-  description: "내가 맡거나 개설한 수업의 시간, 강의실, 수강 인원. 수강생 이름은 포함하지 않습니다.",
+  description: "내가 맡거나 개설한 수업의 시간, 강의실, 수강 인원, 승인 상태. 수강생 이름은 포함하지 않습니다.",
   input: z
     .object({
       limit: z.number().int().min(1).max(20).optional(),

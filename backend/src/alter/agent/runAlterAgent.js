@@ -32,7 +32,7 @@ import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
 import { looksLikeCannot } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
-import { docNote, requestLanguage, withMeetingDate, withSelfName, withSender } from "../core/docContracts.js";
+import { docNote, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../core/docContracts.js";
 import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { keepAnswerFacts } from "../core/answerFacts.js";
@@ -440,7 +440,7 @@ export const runAlterAgent = async ({
     result.draft = reviewed.draft;
     draftReview = reviewed.review;
     // 초안에 넣을 사실(문의처·신청 방법)이 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다.
-    const askLine = askLineFor(draftReview);
+    const askLine = askLineFor(draftReview, { reply: replyLanguage(input.message) });
     if (askLine && !String(result.text || "").includes(askLine)) {
       result.text = `${String(result.text || "").trim()}\n\n${askLine}`.trim();
     }
