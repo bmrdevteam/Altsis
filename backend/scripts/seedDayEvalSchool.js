@@ -88,6 +88,8 @@ if (target.local) {
 }
 
 const models = await import("../src/models/index.js");
+// 등록의 권한은 앱(services/registrations.js)과 같이 학기 권한에서 계산한다.
+const { hasPermission } = await import("../src/services/seasons.js");
 const {
   Academy,
   AiLibraryItem,
@@ -249,7 +251,11 @@ for (const row of plan.users) {
     ...memberRow(user),
     role: row.role,
     isActivated: true,
-    ...(row.role === "teacher" ? { permissionSyllabusV2: true } : {}),
+    // 전에는 교사에게 수업 권한만 직접 넣어, 학기가 평가 권한을 줘도 등록에는 없었다.
+    // 그래서 평가 초안 요청이 "권한이 없습니다"로 끝났다(2026-12-12 하루 평가 day-artifact-evaluation).
+    permissionSyllabusV2: hasPermission("syllabus", season, user.userId, row.role),
+    permissionEnrollmentV2: hasPermission("enrollment", season, user.userId, row.role),
+    permissionEvaluationV2: hasPermission("evaluation", season, user.userId, row.role),
     ...(row.grade ? { grade: row.grade, group: row.group } : {}),
     ...(homeroom
       ? {

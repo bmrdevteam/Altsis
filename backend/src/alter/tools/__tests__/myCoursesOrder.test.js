@@ -67,6 +67,27 @@ describe("요청에 나온 교시를 코드로 맞춤(2026-12-11 하루 평가 2
     expect(askedSlots("오늘 할 일")).toEqual([]);
   });
 
+  test("오늘·내일은 한국 시각 요일로 풀고, 낱말 끝 글자는 요일로 읽지 않는다", () => {
+    // 2026-12-14(월) 08:30 KST. "내일 5교시"의 "일"을 일요일로 읽었다(2026-12-12 하루 평가).
+    const monday = new Date("2026-12-14T08:30:00+09:00");
+    expect(askedSlots("내일 5교시랑 목요일 3교시 수업 바꿔 주실 수 있을까요?", monday)).toEqual([
+      { day: "화", period: 5 },
+      { day: "목", period: 3 },
+    ]);
+    // 토요일 밤 11시 KST는 UTC로 토요일 14시지만, 내일은 일요일이다.
+    expect(askedSlots("내일 1교시", new Date("2026-12-12T23:00:00+09:00"))).toEqual([{ day: "일", period: 1 }]);
+    expect(askedSlots("매일 3교시 자습")).toEqual([]);
+    expect(askedSlots("오늘 2교시", monday)).toEqual([{ day: "월", period: 2 }]);
+  });
+
+  test("내일 교시도 내 연강으로 맞춘다", () => {
+    const result = myCoursesResult(courses, {
+      userMessage: "내일 5교시랑 목요일 3교시 바꿔 줄 수 있어?",
+      now: new Date("2026-12-14T08:30:00+09:00"),
+    });
+    expect(result.summary).toContain("화 5교시: 내 수업 「창의융합 프로젝트」. 5·6교시가 이어진 수업이라");
+  });
+
   test("연강과 빈 시간, 남의 수업을 한 줄씩", () => {
     const result = myCoursesResult(courses, { userMessage: "화요일 5교시랑 목요일 3교시 바꿔 줄 수 있어?" });
     expect(result.summary).toContain("화 5교시: 내 수업 「창의융합 프로젝트」. 5·6교시가 이어진 수업이라");

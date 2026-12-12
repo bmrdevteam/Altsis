@@ -7,11 +7,12 @@
  *  2. 상담 학생의 평가 빈칸(상담 전에 끝낼 수 있음)
  *  3. 내가 받는 활동이 오늘·내일 마감인데 안 낸 사람이 있음(마감 전에만 알릴 수 있음)
  *  4. 내가 낼 것의 가까운 마감
+ *  4-1. 나를 기다리는 결재(내가 처리해야 신청한 사람이 다음으로 감)
  *  5. 시각이 지났는데 끝내지 않은 리마인더
  *  6. 시험 전 평가 빈칸, 시험 기간에 잡힌 수업
  *  7. 안 읽은 1:1 메시지
  *  8. 상담 준비(빈칸 없음)
- *  9. 가장 긴 빈 시간에 할 수 있는 첫 할 일
+ *  9. 가장 긴 빈 시간에 할 수 있는 할 일(위 줄과 겹치지 않는 첫 할 일)
  */
 
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel } from "./dayAgenda.js";
@@ -54,11 +55,18 @@ export const urgentClosing = (closing = [], today = "") => {
   return (closing || []).filter((row) => row.missing > 0 && (row.closeDay === today || row.closeDay === tomorrow));
 };
 
+// 할 일 줄의 마지막 「제목」. 이미 챙길 것에 오른 일인지 볼 때 쓴다.
+const lastTitle = (line = "") => {
+  const titles = String(line).match(/「[^」]+」/g);
+  return titles ? titles[titles.length - 1] : "";
+};
+
 /**
  * @param {{
  *   events?: object[], gapLines?: string[], dueLines?: string[], meetingNote?: string,
  *   clashLines?: string[], closingLines?: string[], overdueLines?: string[], directLines?: string[],
- *   free?: { blocks: Array<{from:string,to:string,minutes:number}>, task: string } | null,
+ *   approvalLines?: string[],
+ *   free?: { blocks: Array<{from:string,to:string,minutes:number}>, tasks: string[] } | null,
  * }} input
  */
 export const dayLinks = ({
@@ -70,6 +78,7 @@ export const dayLinks = ({
   closingLines = [],
   overdueLines = [],
   directLines = [],
+  approvalLines = [],
   free = null,
 }) => {
   const links = [];
@@ -82,6 +91,11 @@ export const dayLinks = ({
   if (meetingLine && /빈칸:/.test(meetingNote)) links.push(meetingLine);
   if (closingLines.length) links.push(`마감 전 확인: ${closingLines[0]}`);
   if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
+  // 결재는 할 일 목록에만 있으면 빈 시간 줄 하나에 밀려 답에서 빠졌다(2026-12-14 하루 평가 5번).
+  if (approvalLines.length) {
+    const first = String(approvalLines[0]).replace(/^\d+\.\s*/, "").replace(/^결재:\s*/, "");
+    links.push(`결재 대기 ${approvalLines.length}건: ${first}${approvalLines.length > 1 ? ` 외 ${approvalLines.length - 1}건` : ""}`);
+  }
   if (overdueLines.length) links.push(`끝내지 않은 리마인더: ${overdueLines[0]}`);
   const exam = events.find((item) => EXAM_RE.test(item?.title || "") && item?.kind !== "class");
   if (exam && gapLines.length) {
@@ -99,9 +113,15 @@ export const dayLinks = ({
   }
   if (directLines.length) links.push(`답을 기다릴 수 있는 메시지: ${directLines[0]}`);
   if (meetingLine && !/빈칸:/.test(meetingNote)) links.push(meetingLine);
-  if (free?.task && free.blocks?.length) {
+  // 빈 시간 줄은 위에 이미 오른 일을 되풀이하지 않는다(같은 마감이 '곧 마감'과 '빈 시간'에 두 번 나왔다).
+  const listed = links.join(" ");
+  const task = (free?.tasks || []).find((line) => {
+    const title = lastTitle(line);
+    return !(title && listed.includes(title)) && !/^(\d+\.\s*)?결재:/.test(line);
+  });
+  if (task && free.blocks?.length) {
     const longest = [...free.blocks].sort((a, b) => b.minutes - a.minutes)[0];
-    links.push(`빈 시간 ${freeLine([longest])}에 할 수 있는 일: ${String(free.task).replace(/^\d+\.\s*/, "")}`);
+    links.push(`빈 시간 ${freeLine([longest])}에 할 수 있는 일: ${String(task).replace(/^\d+\.\s*/, "")}`);
   }
   return links.slice(0, LINK_CAP);
 };

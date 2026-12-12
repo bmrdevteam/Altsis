@@ -14,6 +14,10 @@ const CHOICE = new Set(["radio", "select"]);
 const MULTI = new Set(["checkbox", "multiSelect"]);
 const NUMERIC = new Set(["number", "rating", "scale", "counter"]);
 const TEXT = new Set(["text", "textarea", "link", "docResponse"]);
+// 날짜·시각 답은 사람마다 값을 보인다. 전에는 응답 수만 남아, 체험학습 신청 날짜가 기말고사와 겹치는지
+// Alter가 볼 수 없었다(2026-12-12 하루 평가 day-advise-approvals).
+const WHEN = new Set(["date", "time"]);
+const KO_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const SKIP = new Set(["content", "aiChat", "approval", "circulation"]);
 
 const plain = (field) => (field && typeof field.toObject === "function" ? field.toObject() : { ...field });
@@ -37,11 +41,21 @@ const optionCounts = (field, values) => {
   return [...counts.entries()];
 };
 
-const answerText = (value) => {
+/** "2026-12-17" → "12월 17일(목)". 날짜 꼴이 아니면 그대로. */
+export const dateAnswerText = (value) => {
+  const text = answerText(value).trim();
+  const m = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
+  if (!m) return text;
+  const day = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (Number.isNaN(day.getTime())) return text;
+  return `${Number(m[2])}월 ${Number(m[3])}일(${KO_WEEKDAYS[day.getUTCDay()]})`;
+};
+
+function answerText(value) {
   if (Array.isArray(value)) return value.map(answerText).join(", ");
   if (value && typeof value === "object") return String(value.originalName || value.name || value.url || value.text || "");
   return String(value ?? "");
-};
+}
 
 /**
  * @param {{ form: object, rows: Array<{ data?: object, _respondentName?: string }>, question?: number|string, textCap?: number }} args
@@ -92,12 +106,13 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
       );
       continue;
     }
-    if (TEXT.has(field.type) || !field.type) {
+    if (TEXT.has(field.type) || WHEN.has(field.type) || !field.type) {
       const shown = [];
+      const show = field.type === "date" ? dateAnswerText : answerText;
       rows.forEach((row, index) => {
         const value = data[index][id];
         if (empty(value) || shown.length >= cap) return;
-        shown.push(`   - ${clipWords(row?._respondentName || "이름 없음", 20)}: ${clipWords(answerText(value).replace(/\s+/g, " "), 160)}`);
+        shown.push(`   - ${clipWords(row?._respondentName || "이름 없음", 20)}: ${clipWords(show(value).replace(/\s+/g, " "), 160)}`);
       });
       const more = answered.length > shown.length ? `\n   (나머지 ${answered.length - shown.length}개는 생략, 이 문항만 question에 넣어 다시 부르면 더 봅니다)` : "";
       lines.push(`${head}${shown.length ? `\n${shown.join("\n")}` : ""}${more}`);

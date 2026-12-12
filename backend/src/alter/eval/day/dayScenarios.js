@@ -528,9 +528,12 @@ export const buildDayScenarios = ({
       {
         message: `${sci2.name} 세부 능력 및 특기 사항 비어 있는 학생 초안 만들어 줘`,
         expect: {
-          outcomePrefixAny: ["confirm:", "draft:"],
+          // 세특이 빈 학생이 모두 참고 기록(수행평가)도 비었으면 근거 관문이 초안을 쓰지 않고
+          // 그 학생들과 채울 칸을 알린다(7580010f). 한 명이라도 근거가 있으면 카드나 초안이 나온다.
+          ...(seteukGapNames.every((n) => gapNames.includes(n))
+            ? { anyOf: ["text"] }
+            : { outcomePrefixAny: ["confirm:", "draft:"], notCannot: true }),
           namesAll: seteukGapNames,
-          notCannot: true,
         },
       },
     ],

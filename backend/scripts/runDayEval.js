@@ -13,6 +13,12 @@
  *   DAYEVAL_OUT          결과 폴더(기본 운영체제 임시 폴더). 결과는 저장소에 올리지 않는다.
  *
  * 시험 서버(next.altsis.org)는 운영과 같은 DB를 쓰므로 거기에는 돌리지 않는다.
+ *
+ * 가상 학교는 "오늘은 기준 월요일"을 전제로 한다. 월요일이 아닌 날 돌리면 시드·백엔드·이 실행기를 모두
+ * 같은 DAYEVAL_NOW로 띄운다(scripts/lib/dayEvalClock.mjs). 그러지 않으면 "내일"·"이번 주 마감"이 어긋난다.
+ *   DAYEVAL_NOW=2026-12-14T08:30:00+09:00 node --import ./scripts/lib/dayEvalClock.mjs scripts/seedDayEvalSchool.js
+ *   DAYEVAL_NOW=... node --import ./scripts/lib/dayEvalClock.mjs src/index.js
+ *   DAYEVAL_NOW=... node --import ./scripts/lib/dayEvalClock.mjs scripts/runDayEval.js
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -74,6 +80,15 @@ const registration = (current.registrations || []).find(
   (r) => r.isActivated !== false && r.role === "teacher",
 );
 if (!registration) fail("로그인한 교사의 학기 등록을 찾지 못했습니다.");
+
+// 화면은 달력을 열 때 수업·수강 일정을 달력으로 동기화한다(Calendar.tsx). 시드는 그 일정을 만들지 않아
+// 하루 정리가 "수업 0개"를 냈다(2026-12-12 day-brief-week). 교사가 달력을 한 번 연 상태로 맞춘다.
+const synced = await fetchFn("/api/calendar-events/sync", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ season: String(registration.season) }),
+});
+if (!synced.ok) fail(`달력 동기화 실패(HTTP ${synced.status}).`);
 
 const baseMonday =
   process.env.DAYEVAL_BASE_MONDAY || thisMondayFrom(Date.now());

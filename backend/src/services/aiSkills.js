@@ -1977,9 +1977,12 @@ export const executeEvaluationDraftSkill = async ({
       const err = new Error(
         // 어디를 채우는지 말해야 한다. 말하지 않으면 Alter가 근거 자리를 지어냈다
         // ("보드 → 활동 기록에서 확인", 2026-12-12 햇살중 실측. 그 보드에는 활동이 없었다).
-        contextLabels.length
-          ? `참고할 기록(${contextLabels.join(", ")})${activity.activities > 0 ? "이나 이 수업 보드 활동 결과" : ""}가 있는 학생이 없어 초안을 쓰지 않았습니다. 그 수업 평가 화면의 같은 평가 표에서 ${contextLabels.join(", ")} 칸을 먼저 채워 주세요.`
-          : `초안을 쓸 학생 중 이 수업 보드 활동(${activity.activities}개)을 낸 학생이 없어 초안을 쓰지 않았습니다. 활동 결과가 쌓이거나 평가 표에 참고할 내용을 적은 뒤 다시 요청해 주세요.`
+        // 누가 비었는지도 말한다. 이름이 없으면 선생님이 평가 표를 다시 열어 찾아야 했다(2026-12-12 하루 평가).
+        `${describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities })} ${
+          contextLabels.length
+            ? `그 수업 평가 화면의 같은 평가 표에서 ${contextLabels.join(", ")} 칸을 먼저 채워 주세요.`
+            : "활동 결과가 쌓이거나 평가 표에 참고할 내용을 적은 뒤 다시 요청해 주세요."
+        }`
       );
       err.status = 400;
       err.code = AI_ERRORS.GENERATION_FAILED;

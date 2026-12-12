@@ -537,6 +537,21 @@ export const runAgentLoop = async ({
     done({ text: [askCard.facts, askCard.question].filter(Boolean).join("\n\n"), toolSteps, capped: false, steps });
 
   const runTool = async (action) => {
+    // 먼저 읽어야 할 도구가 남았는데 그 도구 앞에 부를 수 없는 도구(before)를 부르면, 실행하지 않고 한 번 되돌린다.
+    // 초안을 만드는 턴은 글로 끝나지 않아 아래 답 단계의 되돌림이 걸리지 않았다(2026-12-12 하루 평가 수업 계획안).
+    const blocking = mustReadNudged
+      ? []
+      : unread().filter((need) => Array.isArray(need.before) && need.before.includes(action.name));
+    if (blocking.length) {
+      mustReadNudged = true;
+      emit("step", { message: "빠진 확인 하는 중…" });
+      return {
+        wrapped: wrapToolResult(action.name, { error: "먼저 확인할 것이 남아 실행하지 않았습니다.", note: mustReadNote(blocking) }),
+        usage: null,
+        audits: [],
+        diagnostics: [],
+      };
+    }
     toolsCalled.add(action.name);
     const tool = byName.get(action.name);
     const label = tool?.label || action.name;

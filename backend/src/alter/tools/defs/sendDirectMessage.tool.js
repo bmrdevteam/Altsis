@@ -130,6 +130,24 @@ export const missingDeadline = (message) => {
   return ASK_DO_RE.test(body) && !WHEN_RE.test(body);
 };
 
+/**
+ * 앞 답이 말한 마감 날짜("12월 16일(수) 23:59"). 사용자가 본 Alter의 답에 마감이 있으면 그 날짜를 글에 넣게 한다.
+ * 앞 답에 "제출 마감은 12월 16일(수) 23:59"가 있는데도 되돌림 문구가 "기한은 선생님께 물으세요"라고만 해서
+ * 마감을 다시 물었다(2026-12-12 하루 평가 day-context-remind 2턴).
+ */
+const PRIOR_DATE_RE = /(\d{1,2}\s*월\s*\d{1,2}\s*일(?:\s*\([월화수목금토일]\))?(?:\s*\d{1,2}:\d{2})?)/;
+export const priorDeadline = (priorAnswer = "") => {
+  for (const sentence of String(priorAnswer || "").replace(/\*\*/g, "").split(/(?<=[.!?。])\s+|\n+/)) {
+    if (!DEADLINE_WORD_RE.test(sentence)) continue;
+    const m = sentence.match(PRIOR_DATE_RE);
+    if (m) return m[1].replace(/\s+/g, " ").trim();
+  }
+  return "";
+};
+
+const deadlineHint = (deadline) =>
+  deadline ? ` 앞 답에 마감이 나와 있습니다: ${deadline}. 기한은 이 날짜로 글에 넣으세요(선생님께 다시 묻지 마세요).` : "";
+
 export const NO_DEADLINE_FOLLOW_UP =
   "보낼 글에 언제까지인지가 없습니다. 답 끝에 선생님께 기한을 넣을지 한 줄로 물으세요(날짜를 알려 주시면 글을 고쳐 카드를 다시 만듭니다). 기한을 지어내지는 마세요.";
 
@@ -182,13 +200,31 @@ const sendDirectMessage = defineTool({
       };
     }
     // 지어 쓴 한 줄 글은 한 턴에 한 번 돌려보낸다. 두 번째는 그대로 카드로 보여 사용자가 고른다.
+    const knownDeadline = priorDeadline(ctx.priorAnswer);
     if (ctx.turnFacts && !ctx.turnFacts.dmBodyRetried && thinComposedMessage(userMessage, data.message)) {
       ctx.turnFacts.dmBodyRetried = true;
-      return { error: "THIN_MESSAGE", summary: THIN_MESSAGE, redo: true, display: "메시지 글 다듬는 중" };
+      return { error: "THIN_MESSAGE", summary: `${THIN_MESSAGE}${deadlineHint(knownDeadline)}`, redo: true, display: "메시지 글 다듬는 중" };
     }
     if (ctx.turnFacts && !ctx.turnFacts.dmNoteRetried && authorNoteInMessage(userMessage, data.message)) {
       ctx.turnFacts.dmNoteRetried = true;
-      return { error: "AUTHOR_NOTE", summary: AUTHOR_NOTE_MESSAGE, redo: true, display: "메시지 글 다듬는 중" };
+      return {
+        error: "AUTHOR_NOTE",
+        summary: knownDeadline
+          ? `${AUTHOR_NOTE_MESSAGE.replace(/ 빠진 것\(예: 기한\)은 답에서 선생님께 물으세요\.$/, "")}${deadlineHint(knownDeadline)}`
+          : AUTHOR_NOTE_MESSAGE,
+        redo: true,
+        display: "메시지 글 다듬는 중",
+      };
+    }
+    // 할 일을 시키는데 기한이 없고, 앞 답에 마감이 있으면 카드 전에 한 번 그 날짜를 넣게 한다.
+    if (ctx.turnFacts && !ctx.turnFacts.dmDeadlineRetried && knownDeadline && missingDeadline(data.message)) {
+      ctx.turnFacts.dmDeadlineRetried = true;
+      return {
+        error: "KNOWN_DEADLINE",
+        summary: `보낼 글에 언제까지인지가 없습니다.${deadlineHint(knownDeadline)} 고친 글로 send_direct_message를 다시 부르세요.`,
+        redo: true,
+        display: "메시지 글 다듬는 중",
+      };
     }
     const matches = [];
     for (const name of names) {
