@@ -15,6 +15,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { gradingLines, gradingMode } from "../lib/gradingPlan.js";
 import { digestResponses } from "../lib/responseDigest.js";
 import { pickReadableForm } from "../lib/readableForm.js";
 
@@ -31,6 +32,13 @@ const input = z
   .strict();
 
 const fail = (summary) => ({ summary, error: summary });
+
+/**
+ * 채점 기준은 응답과 상관없이 활동에 정해져 있다. 응답이 없다고 "채점 기준을 알 수 없다"고 답하지 않게 함께 준다
+ * (2026-12-12 햇살중 측정: "광합성 퀴즈 채점 기준 알려 줘" → 응답이 없어 기준을 확인할 수 없다고 답함).
+ */
+const gradingNote = (form, name = "") =>
+  gradingMode(form) === "none" ? "" : `\n${name}채점 기준(응답과 상관없이 활동에 정해진 값):\n${gradingLines(form).join("\n")}`;
 
 export default defineTool({
   name: "read_form_responses",
@@ -51,7 +59,10 @@ export default defineTool({
     try {
       const chosen = await pickReadableForm(ctx, rawArgs.activity);
       if (chosen.error) return { ...fail(chosen.error), ...(chosen.code ? { code: chosen.code } : {}) };
-      if (chosen.none) return { summary: chosen.none, respondents: 0 };
+      if (chosen.none) {
+        const grading = (chosen.pairs || []).slice(0, 3).map((pair) => gradingNote(pair.form, `「${pair.form?.title}」 `)).join("");
+        return { summary: `${chosen.none}${grading}`, respondents: 0 };
+      }
       const lead = chosen.note ? `${chosen.note}\n` : "";
       const { form, board } = chosen.pair;
       const find = ctx.deps?.findSheetRows || (await import("../../../controllers/altSheetRows.js")).find;
@@ -66,7 +77,7 @@ export default defineTool({
       if (!rows.length) {
         // 응답이 없는 까닭이 비공개면 그 사실을 함께 준다(측정: "응답 없음"만 답해 다음 할 일이 빠졌다).
         const why = form.isDraft ? " 비공개 활동이라 학생에게 아직 보이지 않습니다. 공개는 사용자가 원할 때 change_setting(activity.visibility)으로 합니다." : "";
-        return { summary: `${lead}${where}에 아직 제출된 응답이 없습니다.${why}`, respondents: 0 };
+        return { summary: `${lead}${where}에 아직 제출된 응답이 없습니다.${why}${gradingNote(form)}`, respondents: 0 };
       }
       const digest = digestResponses({ form, rows, question: rawArgs.question });
       if (digest.error) return fail(digest.error);
