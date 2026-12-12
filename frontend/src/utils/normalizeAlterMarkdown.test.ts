@@ -30,4 +30,24 @@ describe("normalizeAlterMarkdown", () => {
     expect(normalizeAlterMarkdown("첫 문단\n\n둘째 문단")).toBe("첫 문단\n\n둘째 문단");
     expect(normalizeAlterMarkdown("## 제목\n본문")).toBe("## 제목\n본문");
   });
+
+  test("번호 목록이 이어지면 항목을 제목으로 바꾸지 않는다 (#710)", () => {
+    const src = [
+      "1. 사랑04 학생에게 과학·수학·국어의 기초 개념을 짧은 단위로 나누어 다시 지도하고, 이해도를 확인합니다.",
+      "2. 수학은 오답을 함께 분석한 뒤 유사 문제를 단계적으로 풀게 합니다.",
+      "3. 출석률이 낮은 학생은 결석한 차시를 따로 챙깁니다.",
+    ].join("\n");
+    expect(normalizeAlterMarkdown(src)).not.toContain("###");
+  });
+
+  test("번호 항목 사이의 `### 2.`은 목록 항목으로 되돌린다 (#710)", () => {
+    const out = normalizeAlterMarkdown("1. 첫째 계획입니다.\n### 2. 둘째 계획입니다.\n3. 셋째 계획입니다.");
+    expect(out).not.toContain("###");
+    expect(out).toContain("2. 둘째 계획입니다.");
+  });
+
+  test("짧은 제목 아래 불릿이 오면 여전히 제목으로 나눈다", () => {
+    expect(normalizeAlterMarkdown("1. 과목별 평균\n- 국어 80점")).toContain("### 1. 과목별 평균");
+  });
 });
+

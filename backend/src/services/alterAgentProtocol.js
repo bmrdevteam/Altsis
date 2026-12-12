@@ -18,6 +18,21 @@ import { runningText, stepText } from "../alter/core/stepText.js";
 import { calendarLines } from "../alter/core/koDates.js";
 import { pendingClaimNote, pendingDoneClaims } from "../alter/core/pendingClaims.js";
 
+/** 인자 순서와 상관없는 비교용 문자열. */
+const stableArgs = (value) => {
+  if (Array.isArray(value)) return `[${value.map(stableArgs).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${key}:${stableArgs(value[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value ?? null);
+};
+
+export const REPEAT_READ_NOTE =
+  "같은 도구를 같은 인자로 이미 불렀습니다. 결과는 앞의 것과 같습니다. 다시 부르지 말고, 앞의 결과와 화면 자료로 답하세요. 그래도 판단할 수 없으면 무엇이 없어 판단할 수 없는지와 무엇을 확인하면 되는지를 말하세요.";
+
 export {
   MAX_AGENT_TOOL_STEPS,
   IDENTITY_ARG_KEYS,
@@ -490,6 +505,8 @@ export const runAgentLoop = async ({
   // 도구마다 마지막 호출의 사실만 남긴다. 같은 도구를 좁혀 다시 부르면(전체 수업 → 한 수업) 앞선 넓은 합계는
   // 답의 범위가 아니다(2026-12-11 하루 평가: 2학년 과학만 물었는데 내 수업 전체 합계 79개가 답 끝에 붙음).
   const factsByTool = new Map();
+  // 이번 턴에 이미 부른 읽기 도구와 인자(runTool의 되풀이 막기).
+  const readCalls = new Set();
   const answerFactList = () => [...factsByTool.values()].flat();
   // 도구가 돌려준 사실의 짧은 사본. 답을 다시 손보는 단계(추천 고쳐 쓰기)가 답에 없던 확인된 사실
   // (예: 화요일 5·6교시가 연속 수업)을 근거로 쓸 수 있게 한다. 화면이나 응답으로는 내보내지 않는다.
@@ -532,7 +549,9 @@ export const runAgentLoop = async ({
       ...(draft ? { draft } : {}),
       ...(confirmation ? { confirmation } : {}),
       ...(askCard ? { ask: askCard } : {}),
-      ...(answerFactList().length ? { answerFacts: answerFactList() } : {}),
+      ...(answerFactList().length
+        ? { answerFacts: answerFactList(), answerFactGroups: [...factsByTool.values()].filter((rows) => rows.length) }
+        : {}),
       ...(evidence.length ? { evidence: [...evidence] } : {}),
     };
   };
@@ -565,6 +584,20 @@ export const runAgentLoop = async ({
     const tool = byName.get(action.name);
     const label = tool?.label || action.name;
     const safeArgs = sanitizeToolArguments(action.arguments || {});
+    // 읽기 도구를 같은 인자로 다시 부르면 실행하지 않는다. 한 턴 안에서는 읽은 값이 바뀌지 않는다(쓰기는 카드만 만든다).
+    // 저가 모델이 답할 거리를 못 찾으면 같은 조회를 되풀이했다(#705: 결재 대기 3번, 내 수업 2번 → 19단계·10 Alt).
+    const readKey = tool?.readOnly === true ? `${action.name}:${stableArgs(safeArgs)}` : "";
+    if (readKey && readCalls.has(readKey)) {
+      emit("tool", { name: action.name, status: "done", label, summary: "이미 확인함" });
+      steps.push({ name: action.name, status: "done" });
+      return {
+        wrapped: wrapToolResult(action.name, { note: REPEAT_READ_NOTE }),
+        usage: null,
+        audits: [],
+        diagnostics: [],
+      };
+    }
+    if (readKey) readCalls.add(readKey);
     emit("tool", { name: action.name, status: "running", label, activity: runningText(tool || { label }) });
     const finish = (wrapped, usage, audits, data) => ({
       wrapped,

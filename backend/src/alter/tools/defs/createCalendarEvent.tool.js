@@ -15,7 +15,7 @@ import { logger } from "../../../log/logger.js";
 import { allDayDate, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulParts, TIME_RE } from "../lib/wallTime.js";
 import { eventLabel } from "../lib/personalEventPlan.js";
 import { planRepeat, repeatInput, repeatLabel, weekendDaysOf } from "../lib/eventRepeat.js";
-import { controllerUser, loadAssignableCalendars, pickCalendar, schoolIdOf } from "../lib/eventAccess.js";
+import { controllerUser, isGenericCalendarName, loadAssignableCalendars, pickCalendar, schoolIdOf } from "../lib/eventAccess.js";
 import { canWriteSchoolCalendar } from "../../policy/calendarAccess.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadSeasonEnd } from "../lib/remainingClasses.js";
@@ -138,8 +138,16 @@ const SCHOOL_NOTE = " 학교 일정이라 이 학교 사람 모두의 캘린더�
 const resolveCalendar = async (ctx, data) => {
   if (!data.calendar) return null;
   const calendars = await loadAssignableCalendars(ctx, { school: data.schoolEvent === true });
+  // 만든 분류가 하나도 없으면 고를 것이 없다. 실패로 끝내지 않고 기본 캘린더에 넣는다(카드가 그렇게 말한다).
+  if (!calendars.length) return null;
   return pickCalendar(calendars, data.calendar);
 };
+
+/** calendar를 말했지만 기본 캘린더에 넣을 때 카드에 붙일 말. */
+const defaultCalendarNote = (data, calendar) =>
+  data.calendar && !calendar && !isGenericCalendarName(data.calendar)
+    ? ` 「${data.calendar}」 분류가 없어 분류 없이 넣습니다.`
+    : "";
 
 /** 반복의 끝 날짜(말하지 않으면 학기 끝)와 요일에 맞춘 첫 날짜를 입력에 채운다. 카드와 저장이 같은 값을 쓴다. */
 const fillRepeat = async (ctx, data) => {
@@ -218,7 +226,7 @@ const createCalendarEvent = defineTool({
     const duplicate = !school && !next.recurrence && (await hasSameEvent(ctx, next)) ? DUPLICATE_NOTE : "";
     // 같은 일정을 또 넣는 경우는 중복 문장이 이미 말하므로 겹침은 적지 않는다. 반복 일정은 첫 회차를 본다.
     const clash = duplicate ? "" : await clashNote(ctx, { start: next.start, end: next.end, isAllDay: next.isAllDay, title: next.title });
-    const where = calendar ? ` 「${calendar.name}」 캘린더에 넣습니다.` : "";
+    const where = calendar ? ` 「${calendar.name}」 캘린더에 넣습니다.` : defaultCalendarNote(data, calendar);
     const summary = `${school ? "학교" : "개인"} 일정 「${next.title}」 (${next.label})을 추가합니다.${next.extras}${where}${after ? after.card : ""}${memoNote(data.memo)}${school ? SCHOOL_NOTE : ""}${duplicate}${clash}`;
     const notes = [after?.summary, repeated.note, guessedEnd(ctx, next, after, data)].filter(Boolean).join(" ");
     // 코드가 채운 값(학교 시간표 시각, 반복 끝 날짜·첫 회차)이 있으면 카드와 저장이 그 값을 쓴다.
