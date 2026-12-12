@@ -1,4 +1,4 @@
-import { answerAfter, waitForTurnAnswer } from "./turnRecovery";
+import { answerAfter, cutTurnNext, waitForTurnAnswer } from "./turnRecovery";
 
 const user = (content: string) => ({ role: "user" as const, content });
 const bot = (content: string) => ({ role: "assistant" as const, content });
@@ -39,5 +39,35 @@ describe("끊긴 턴의 답 찾기(2026-12-11 5차 측정)", () => {
     );
     expect(out).toEqual({ row: null, failed: false });
     expect(calls).toBe(3);
+  });
+
+  test("중단 버튼을 누르면 기다리기를 멈춘다 (#736)", async () => {
+    let calls = 0;
+    const out = await waitForTurnAnswer(
+      async () => {
+        calls += 1;
+        return { messages: [user("표")], status: "working" };
+      },
+      "표",
+      { sleep: async () => {}, shouldStop: () => calls >= 2 }
+    );
+    expect(out).toEqual({ row: null, failed: false, stopped: true });
+    expect(calls).toBe(2);
+  });
+});
+
+describe("끊긴 턴 다음 할 일 (#736)", () => {
+  const none = { row: null, failed: true };
+  test("서버가 답 없이 끝낸 초안은 한 번만 다시 보낸다", () => {
+    expect(cutTurnNext({ recovered: none, sideEffectFree: true, alreadyResent: false })).toBe("resend");
+    expect(cutTurnNext({ recovered: none, sideEffectFree: true, alreadyResent: true })).toBe("fail");
+  });
+  test("무언가를 바꿀 수 있는 요청과 확인하지 못한 턴은 다시 보내지 않는다", () => {
+    expect(cutTurnNext({ recovered: none, sideEffectFree: false, alreadyResent: false })).toBe("fail");
+    expect(cutTurnNext({ recovered: { row: null, failed: false }, sideEffectFree: true, alreadyResent: false })).toBe("fail");
+    expect(cutTurnNext({ recovered: { ...none, stopped: true }, sideEffectFree: true, alreadyResent: false })).toBe("fail");
+  });
+  test("저장된 답이 있으면 그 답을 쓴다", () => {
+    expect(cutTurnNext({ recovered: { row: bot("답"), failed: false }, sideEffectFree: true, alreadyResent: false })).toBe("answer");
   });
 });
