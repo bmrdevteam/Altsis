@@ -30,6 +30,7 @@ import { conn } from "../_database/mongodb/index.js";
  * @prop {Object} recurrence - 반복 설정
  * @prop {string} recurrence.type - "none" | "daily" | "weekly" | "monthly"
  * @prop {Date} recurrence.endDate - 반복 종료일
+ * @prop {string[]} recurrence.exdates - 빼낸 회차의 한국 날짜("YYYY-MM-DD")
  * @prop {string} color - 일정 색상
  * @prop {Object} reminder - 리마인더 설정 {enabled, minutesBefore, useDefault}
  * @prop {Object} scheduleStart - 일정 시작 알림 {enabled} (기본 OFF)
@@ -61,6 +62,8 @@ const calendarEventSchema = mongoose.Schema(
           },
           endDate: { type: Date },
           days: { type: [Number] },
+          // 빼낸 회차의 한국 날짜("YYYY-MM-DD"). 하루만 옮기거나 지운 회차(#762).
+          exdates: { type: [String], default: undefined },
         },
         { _id: false }
       ),
