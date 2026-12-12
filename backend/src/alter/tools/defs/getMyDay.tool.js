@@ -99,7 +99,31 @@ const input = z
   })
   .strict();
 
-export default defineTool({
+/** YYYY-MM-DD의 요일(0=일). 날짜만 셈하므로 시간대와 상관없다. */
+const weekdayOf = (date) => {
+  const [y, m, d] = String(date).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+};
+const PREP_RE = /(준비|대비|챙길|챙겨|계획|미리)/;
+
+/**
+ * 한 주를 봐 달라는데 그 주의 학교 날(월~금)이 모두 지났고 준비를 묻는 말이면, 준비는 다음 주가 대상이다.
+ * 토요일에 "이번 주 수업 준비"를 물었더니 이미 끝난 월~금 수업을 준비 목록으로 냈다(#757).
+ * 다음 주 월요일을 돌려준다. 바꿀 일이 아니면 "".
+ */
+export const prepWeekShift = ({ from, days, today, message }) => {
+  if (days < 5 || from > today || !PREP_RE.test(String(message || ""))) return "";
+  const to = addDays(from, days - 1);
+  for (let day = today; day <= to; day = addDays(day, 1)) {
+    const w = weekdayOf(day);
+    if (w >= 1 && w <= 5) return "";
+  }
+  let next = addDays(today, 1);
+  while (weekdayOf(next) !== 1) next = addDays(next, 1);
+  return next;
+};
+
+const getMyDay = defineTool({
   name: "get_my_day",
   label: "하루 정리",
   description:
@@ -122,6 +146,19 @@ export default defineTool({
     const today = seoulParts(ctx.now ? new Date(ctx.now) : new Date()).date;
     const from = rawArgs.date && seoulDateTime(rawArgs.date, "00:00") ? rawArgs.date : today;
     const days = Number.isInteger(rawArgs.days) ? Math.min(7, Math.max(1, rawArgs.days)) : 1;
+    const shiftTo = rawArgs.shifted ? "" : prepWeekShift({ from, days, today, message: ctx.userMessage ?? ctx.message ?? "" });
+    if (shiftTo) {
+      const next = await getMyDay.handler(ctx, { date: shiftTo, days: 5, shifted: true });
+      if (next?.error) return next;
+      const ended = `오늘 ${dayLabel(today)}은 주말이라 ${dayLabel(from)}~${dayLabel(addDays(from, days - 1))} 주의 수업은 모두 끝났습니다. 준비는 다음 주 ${dayLabel(shiftTo)}~${dayLabel(addDays(shiftTo, 4))}를 기준으로 읽었습니다.`;
+      return {
+        ...next,
+        weekShift: ended,
+        summary: `${ended} 답 첫 줄에서 이 점을 말하고, 끝난 수업을 준비할 것으로 나열하지 마세요. 지난 수업에 남은 일(평가 입력 등)은 checklist에 있는 것만 '남은 일'로 따로 말하세요. ${next.summary}`,
+        display: `다음 주 준비로 봄 · ${next.display || ""}`.trim(),
+        answerFacts: [`이번 주 수업은 끝남, 준비는 다음 주(${dayLabel(shiftTo)}~) 기준`, ...(next.answerFacts || [])],
+      };
+    }
     const to = addDays(from, days - 1);
     const until = addDays(to, AHEAD_DAYS);
     const rangeStart = seoulDateTime(from, "00:00");
@@ -296,3 +333,5 @@ export default defineTool({
     }
   },
 });
+
+export default getMyDay;

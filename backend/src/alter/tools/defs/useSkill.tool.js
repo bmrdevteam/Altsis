@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
-import { isCourseEvaluationDraft, isFilingRequest, wantsNewImage } from "../../skills/intent.js";
+import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, wantsNewImage } from "../../skills/intent.js";
 import { defineTool } from "../defineTool.js";
 import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
 
@@ -14,6 +14,10 @@ export const NOT_ASKED_IMAGE =
 
 export const FILING_GUIDE =
   "새 양식을 만들지 않았습니다. 신청서나 기안은 학교에 이미 있는 양식에 내용을 써서 냅니다. 해당 양식(예: 조퇴신청서)을 열면 그 화면에서 응답 초안을 써 드릴 수 있습니다. 새 양식을 만들려면 \"양식을 새로 만들어 줘\"라고 말씀해 주세요.";
+
+/** 답을 받는 신청서·설문을 관리자 양식(form-draft)으로 만들려 할 때 돌려보내는 말(#756). */
+export const RESPONSE_FORM_IS_ACTIVITY =
+  "관리자 양식(form-draft)을 만들지 않았습니다. 이 스킬은 시간표·강의계획서·출력 양식 설계용이라, 정하지 않으면 시간표 양식이 되어 요청에 없는 시간표 선택 칸이 붙습니다. 이름·날짜처럼 사람에게 답을 받는 신청서·설문은 보드 활동입니다. create_activity로 사용자가 말한 문항만 담아 비공개로 만드세요(어느 보드인지 모르면 ask_user로 물으세요). 요청에 없는 문항·안내 문구를 덧붙이지 마세요.";
 
 export const ACTIVITY_ELSEWHERE =
   "활동 초안을 만들지 않았습니다. 지금 화면은 활동 편집 화면이 아니라 초안을 반영할 곳이 없습니다. 활동·퀴즈·설문은 create_activity로 문항까지 채워 보드에 비공개로 만드세요.";
@@ -62,6 +66,14 @@ const useSkill = defineTool({
         summary: FILING_GUIDE,
         readOnly: true,
       };
+    }
+    // 신청서·설문처럼 답을 받는 양식은 보드 활동이다. 양식 편집 화면에서 다듬는 경우만 form-draft로 둔다(#756).
+    if (
+      input.skillId === "form-draft" &&
+      ctx.pageContext?.pageType !== "form-editor" &&
+      isResponseFormRequest(`${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`)
+    ) {
+      return { summary: RESPONSE_FORM_IS_ACTIVITY, error: RESPONSE_FORM_IS_ACTIVITY, redo: true, redoWith: "create_activity", readOnly: true };
     }
     // 사진만 올렸거나 그림을 말하지 않았는데 이미지 생성을 부르는 일을 막는다(앞 턴이 그림이었어도).
     if (input.skillId === "generate_image" && !wantsNewImage(ctx.userMessage ?? ctx.message ?? "")) {
