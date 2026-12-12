@@ -272,7 +272,7 @@ const SearchResultCard = ({ draft }: { draft: TAlterSearchDraftResult }) => {
             Boolean(snapshotUrlRef.current || snapshotFailedRef.current)
           );
         }
-        printArea(root);
+        printArea(root, { title: "검색 결과" });
       }}
       fullscreenAriaLabel="검색 결과 전체 화면"
     >

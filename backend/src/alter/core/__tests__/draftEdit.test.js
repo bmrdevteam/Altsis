@@ -1,4 +1,4 @@
-import { changeLine, editCheck, isDocEdit, priorDocFromHistory } from "../draftEdit.js";
+import { changeLine, editCheck, hedgeSentences, isDocEdit, priorDocFromHistory } from "../draftEdit.js";
 import { lessonTimingGap } from "../docContracts.js";
 
 const plan = ({ intro = 5, b1 = 8, b2 = 10, b3 = 15, close = 7, extra = "" } = {}) =>
@@ -78,5 +78,47 @@ describe("고치기가 아닌 말", () => {
     const prior = { title: "안내문", content: "# 안내\n내용" };
     expect(isDocEdit("이거 보드 공지로 넣어 줘", prior)).toBe(false);
     expect(isDocEdit("둘째 문단 말투를 부드럽게 바꿔 줘", prior)).toBe(true);
+  });
+});
+
+describe("고치기에서 확인되지 않은 점을 알리던 문장 (#714)", () => {
+  const prior = {
+    title: "다음 주 형사학·정보 A반 수업 준비안",
+    content: [
+      "# 다음 주 형사학·정보 A반 수업 준비안",
+      "## 형사학 토론 수업",
+      "- 모둠별 토론 30분",
+      "(수업 준비를 위한 제안이며, 학교 지정 준비물 정보는 확인되지 않았습니다.)",
+      "## 정보 A반 코딩 실습",
+      "(구체적인 언어·프로그램 및 학교 장비 정보는 확인되지 않았으므로 사전 점검이 필요합니다.)",
+      "시간 배분은 두 수업의 실제 교시 길이에 맞춘 초안입니다.",
+    ].join("\n"),
+  };
+  const request = "방금 만든 준비안에서 모둠별 토론을 20분으로 줄이고, 남는 10분에 '배심원 역할극'을 넣어서 다시 문서로 만들어줘.";
+
+  test("세 문장을 찾는다", () => {
+    expect(hedgeSentences(prior.content)).toHaveLength(3);
+  });
+
+  test("말없이 빠지면 문제로 센다", () => {
+    const content = prior.content
+      .split("\n")
+      .filter((line) => !/확인되지|초안입니다/.test(line))
+      .join("\n")
+      .replace("모둠별 토론 30분", "모둠별 토론 20분\n- 배심원 역할극 10분");
+    const { problems } = editCheck({ prior, content, request });
+    expect(problems.filter((p) => p.includes("확인되지 않은 점을 알리던 문장"))).toHaveLength(3);
+  });
+
+  test("그대로 두면 문제가 없다", () => {
+    const content = prior.content.replace("모둠별 토론 30분", "모둠별 토론 20분\n- 배심원 역할극 10분");
+    const { problems } = editCheck({ prior, content, request });
+    expect(problems.some((p) => p.includes("확인되지 않은 점"))).toBe(false);
+  });
+
+  test("그 문구를 빼 달라고 했으면 문제가 아니다", () => {
+    const content = prior.content.split("\n").filter((line) => !/확인되지|초안입니다/.test(line)).join("\n");
+    const { problems } = editCheck({ prior, content, request: "확인되지 않았다는 안내 문구는 빼 줘" });
+    expect(problems.some((p) => p.includes("확인되지 않은 점"))).toBe(false);
   });
 });

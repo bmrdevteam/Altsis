@@ -3003,6 +3003,13 @@ const AlterPanel = ({ onClose }: Props) => {
   }, [pendingApply]);
 
   /** 이 답 바로 앞의 사용자 질문. 보드 이름을 찾는 데 쓴다. */
+  // 카드 내용 중 답 본문에 아직 없는 것. 누르기 전에도, 취소·만료 뒤에도 같은 기준으로 보인다(#715).
+  const unshownCardSummary = (msg: { content?: string; confirmation?: { summary?: string } | null }) => {
+    const summary = msg.confirmation?.summary;
+    if (!summary) return "";
+    return String(msg.content || "").includes(summary.split("\n")[0]) ? "" : summary;
+  };
+
   const requestBefore = (msgId: string) => {
     const index = messages.findIndex((m) => m.id === msgId);
     for (let i = index - 1; i >= 0; i -= 1) {
@@ -4362,9 +4369,8 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmationCardState(msg.confirmation) === "pending" ? (
               // 상자 카드 대신 대화 안의 짧은 줄과 작은 버튼(피클 방식). 답 본문과 같은 문구는 다시 쓰지 않는다.
               <div className={style.inlineActions}>
-                {msg.confirmation.summary &&
-                !String(msg.content || "").includes(msg.confirmation.summary.split("\n")[0]) ? (
-                  <div className={style.inlineActionsText}>{msg.confirmation.summary}</div>
+                {unshownCardSummary(msg) ? (
+                  <div className={style.inlineActionsText}>{unshownCardSummary(msg)}</div>
                 ) : null}
                 {busyConfirmIds.has(msg.confirmation.id) ? (
                   <div className={style.confirmBusy} role="status" aria-live="polite">
@@ -4450,12 +4456,23 @@ const AlterPanel = ({ onClose }: Props) => {
             {msg.role === "assistant" &&
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "cancelled" ? (
-              <div className={style.inlineNote}>취소했어요.</div>
+              // 취소해도 무엇을 취소했는지는 남긴다(#715). 답 본문에 이미 있는 내용이면 다시 쓰지 않는다.
+              <div className={style.inlineNote}>
+                {unshownCardSummary(msg) ? "취소해서 아래 내용은 반영되지 않았어요." : "취소했어요."}
+                {unshownCardSummary(msg) ? (
+                  <div className={style.inlineNoteDetail}>{unshownCardSummary(msg)}</div>
+                ) : null}
+              </div>
             ) : null}
             {msg.role === "assistant" &&
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "expired" ? (
-              <div className={style.inlineNote}>확인 시간이 지났어요. 다시 요청해 주세요.</div>
+              <div className={style.inlineNote}>
+                확인 시간이 지나 아래 내용은 반영되지 않았어요. 다시 요청해 주세요.
+                {unshownCardSummary(msg) ? (
+                  <div className={style.inlineNoteDetail}>{unshownCardSummary(msg)}</div>
+                ) : null}
+              </div>
             ) : null}
             {msg.role === "assistant" &&
             msg.scheduleProposal &&
@@ -4868,8 +4885,9 @@ const AlterPanel = ({ onClose }: Props) => {
   return (
     <ChatPanelShell
       variant="expanded"
-      showOverlay={isOpen}
-      onOverlayClick={onClose}
+      // 옆 패널은 화면을 덮지 않는다. Alter에게 물으면서 그 화면을 직접 눌러 볼 수 있어야 한다(#715).
+      // 닫기는 패널의 닫기 버튼으로.
+      showOverlay={false}
     >
       {panelBody}
     </ChatPanelShell>
