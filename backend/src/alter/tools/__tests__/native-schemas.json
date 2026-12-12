@@ -1888,5 +1888,73 @@
       "entries"
     ],
     "additionalProperties": false
+  },
+  "remind_responses": {
+    "type": "object",
+    "properties": {
+      "activity": {
+        "description": "양식(활동) 또는 보드 이름. 비우면 지금 연 활동",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "people": {
+        "description": "일부에게만 보낼 때 사람 이름. 비우면 안 낸 사람 모두",
+        "maxItems": 200,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      }
+    },
+    "additionalProperties": false
+  },
+  "manage_course": {
+    "type": "object",
+    "properties": {
+      "course": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "수업 이름(사용자가 말한 그대로)"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "invite",
+          "limit",
+          "classroom"
+        ],
+        "description": "invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기"
+      },
+      "students": {
+        "description": "invite: 초대할 학생 이름",
+        "maxItems": 30,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "limit": {
+        "description": "limit: 새 수강정원(0은 제한 없음)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999
+      },
+      "classroom": {
+        "description": "classroom: 새 강의실 이름(빈 글은 강의실 없음)",
+        "type": "string",
+        "maxLength": 40
+      }
+    },
+    "required": [
+      "course",
+      "action"
+    ],
+    "additionalProperties": false
   }
 }

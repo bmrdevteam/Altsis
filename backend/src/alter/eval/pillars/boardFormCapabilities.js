@@ -66,7 +66,7 @@ export const BOARD_FORM_JOBS = [
   { id: "response.fill", area: "response", job: "내 응답 쓰기·임시 저장·제출", route: "POST /alt-sheet-rows, /draft" },
   { id: "response.bulk", area: "response", job: "여러 학생 응답 한꺼번에 넣기(CSV 포함)", route: "POST /alt-sheet-rows/bulk, /import-csv" },
   { id: "response.status", area: "response", job: "누가 냈는지·안 냈는지", route: "GET /alt-sheet-rows/submission-status", via: { tool: "get_form_submission_status" } },
-  { id: "response.remind", area: "response", job: "안 낸 사람에게 알림 보내기", route: "POST /alt-sheet-rows/send-reminder" },
+  { id: "response.remind", area: "response", job: "안 낸 사람에게 알림 보내기", route: "POST /alt-sheet-rows/send-reminder", via: { tool: "remind_responses" } },
   { id: "response.read", area: "response", job: "응답 내용 읽고 정리", route: "GET /alt-sheet-rows", via: { tool: "read_form_responses" } },
   // 검토·결재·평가
   { id: "review.pending", area: "review", job: "내가 결재할 것 보기", route: "GET /alt-sheet-rows/pending-approvals", via: { tool: "get_pending_approvals" } },

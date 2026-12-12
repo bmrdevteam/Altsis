@@ -1,0 +1,183 @@
+/**
+ * 양식(활동)을 아직 내지 않은 사람에게 응답 요청 알림을 보낸다. 확인 카드를 누른 뒤에만 보낸다.
+ *
+ * 화면에는 제출 현황 표의 "미제출자에게 알림"이 있는데 Alter에는 닿는 도구가 없어,
+ * "광합성 퀴즈 안 낸 학생한테 알림 보내 줘"에 제출 현황만 읽고 "직접 보내 주세요"로 끝났다
+ * (2026-12-12 네 기둥 평가 response.remind 닿지 않음). 저장은 화면과 같은 altSheetRows.sendReminder를
+ * 같은 사용자로 불러, 권한(canViewAllRows)·알림 설정 거르기·알림 문구가 화면과 같다.
+ *
+ * 대상은 제출 현황과 같은 셈(missingRespondents)에서만 고른다. 모델이 이름을 지어내도 그 명단에 없으면
+ * 카드에 오르지 않고, 카드와 보내기 사이에 누가 냈으면 빼고, 새 대상이 생기면 멈춘다.
+ */
+
+import { createHash } from "crypto";
+import { z } from "zod";
+import { logger } from "../../../log/logger.js";
+import { AlterError } from "../../core/errors.js";
+import { particle, quoteWith } from "../../core/particle.js";
+import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
+import { callController } from "../lib/controllerCall.js";
+import { gateTeacher } from "../lib/readGate.js";
+import { draftOnly, missingRespondents, pickSubmissionMatches, readableFormPairs } from "../lib/submissionStatus.js";
+
+const MAX = 200;
+
+const input = z
+  .object({
+    activity: z.string().trim().min(1).max(120).optional().describe("양식(활동) 또는 보드 이름. 비우면 지금 연 활동"),
+    people: z.array(z.string().trim().min(1).max(40)).max(MAX).optional().describe("일부에게만 보낼 때 사람 이름. 비우면 안 낸 사람 모두"),
+  })
+  .strict();
+
+const idText = (value) => String(value?._id ?? value ?? "");
+const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
+const sheetPath = (boardId, formId) =>
+  `/boards/${encodeURIComponent(String(boardId))}?form=${encodeURIComponent(String(formId))}#활동`;
+
+const pinOf = (formId, people) => {
+  const keys = people.map((person) => person._id).sort().join(",");
+  return `${people.length}:${createHash("sha1").update(`${formId}|${keys}`).digest("hex").slice(0, 12)}`;
+};
+
+const names = (people) => {
+  const shown = people.slice(0, 10).map((person) => person.userName || "이름 없음");
+  return `${shown.join(", ")}${people.length > shown.length ? ` 외 ${people.length - shown.length}명` : ""}`;
+};
+
+const formLabel = (pair) => `「${String(pair.form?.title || "").slice(0, 60)}」(${String(pair.board?.name || "").slice(0, 40)})`;
+
+/** 보낼 양식 하나. 이름이 없으면 지금 연 활동. 카드와 보내기가 같은 함수로 고른다. */
+const pickForm = async (ctx, data) => {
+  const loadPairs = ctx.deps?.readableFormPairs || readableFormPairs;
+  const scope = {
+    academyId: ctx.academyId,
+    user: ctx.user,
+    schoolRole: ctx.registration?.role || null,
+    schoolId: ctx.school?._id,
+  };
+  const { visible = [], hiddenClass = [] } = await loadPairs(scope);
+  if (!data.activity) {
+    const openId = String(ctx.pageContext?.formId || "");
+    const open = openId ? visible.find((pair) => idText(pair.form?._id) === openId) : null;
+    if (open) return { pair: open };
+    return { error: "어느 양식(활동)의 미제출자에게 보낼지 사용자에게 물으세요." };
+  }
+  const picked = pickSubmissionMatches(visible, data.activity);
+  if (picked.kind === "one") return { pair: picked.pairs[0] };
+  if (picked.kind === "board" && picked.pairs.length === 1) return { pair: picked.pairs[0] };
+  if (picked.kind === "board" || picked.kind === "many") {
+    const list = [...new Set(picked.pairs.map(formLabel))].slice(0, 6).join(", ");
+    return { error: `맞는 양식이 여러 개입니다: ${list}. 어느 것인지 사용자에게 물으세요.` };
+  }
+  if (pickSubmissionMatches(hiddenClass, data.activity).kind !== "none") {
+    return { error: "다른 교사의 수업 양식이라 알림을 보낼 수 없습니다." };
+  }
+  const drafts = draftOnly(await loadPairs({ ...scope, includeDrafts: true }), data.activity);
+  return { error: drafts.drafts ? drafts.summary : `「${data.activity}」에 맞는 양식을 찾지 못했습니다.` };
+};
+
+/** 안 낸 사람 중 이번에 보낼 사람. people이 있으면 그 사람만(명단에 없는 이름은 막음). */
+const pickPeople = (missing, people) => {
+  if (!people?.length) return { people: missing };
+  const chosen = [];
+  for (const query of people) {
+    const text = String(query).trim();
+    const exact = missing.filter((person) => person.userName === text || person.userId === text);
+    const hits = exact.length ? exact : missing.filter((person) => squash(person.userName).includes(squash(text)));
+    if (!hits.length) {
+      return { error: `${quoteWith(text, "은/는")} 안 낸 사람 명단에 없습니다. 안 낸 사람: ${names(missing)}.` };
+    }
+    if (hits.length > 1 && !exact.length) {
+      return { error: `${quoteWith(text, "이/가")} 들어간 사람이 여럿입니다: ${names(hits)}. 누구인지 사용자에게 물으세요.` };
+    }
+    for (const hit of hits) if (!chosen.some((one) => one._id === hit._id)) chosen.push(hit);
+  }
+  return { people: chosen };
+};
+
+const plan = async (ctx, data) => {
+  const found = await pickForm(ctx, data);
+  if (found.error) return { error: found.error };
+  const { form, board } = found.pair;
+  const loadMissing = ctx.deps?.missingRespondents || missingRespondents;
+  const missing = await loadMissing(ctx.academyId, form, board);
+  if (!missing.length) return { error: `${formLabel(found.pair)}${particle(found.pair.form?.title, "은/는")} 모두 냈습니다. 알림을 보낼 사람이 없습니다.`, done: true };
+  const chosen = pickPeople(missing, data.people);
+  if (chosen.error) return { error: chosen.error };
+  if (chosen.people.length > MAX) return { error: `한 번에 ${MAX}명까지 보냅니다. 지금 ${chosen.people.length}명입니다.` };
+  return { pair: found.pair, people: chosen.people, missing };
+};
+
+const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await import("../../../controllers/altSheetRows.js"));
+
+const remindResponses = defineTool({
+  name: "remind_responses",
+  label: "응답 요청 알림",
+  activity: "응답 요청 알림 준비하는 중",
+  description: "양식(활동)을 아직 내지 않은 사람에게 응답 요청 알림을 보냅니다. 대상은 제출 현황의 미제출 명단에서 코드가 고릅니다. 확인 카드를 누르면 보냅니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  refresh: "boards",
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    costTier: "low",
+  },
+  promptHints: ["안 낸 사람에게 알림: remind_responses(activity에 양식 이름). 명단은 도구가 고르니 이름을 미리 찾지 마세요."],
+  include: (deps = {}) => wantsBoardWork(deps, "form"),
+  async propose(ctx, data) {
+    if (!data.activity && !ctx.pageContext?.formId) {
+      return { error: "INVALID_INPUT", summary: "어느 양식(활동)의 미제출자에게 보낼지 사용자에게 물으세요(activity)." };
+    }
+    const gate = await (ctx.deps?.gateTeacher || gateTeacher)(ctx);
+    if (!gate.ok) return { error: "FORBIDDEN", summary: gate.error.summary };
+    const result = await plan(ctx, data);
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    const { pair, people, missing } = result;
+    const part = people.length < missing.length ? ` (안 낸 ${missing.length}명 중)` : "";
+    return {
+      summary:
+        `${formLabel(pair)}${particle(pair.form?.title, "을/를")} 아직 내지 않은 ${people.length}명${part}에게 응답 요청 알림을 보냅니다: ${names(people)}. ` +
+        `알림 제목은 「${String(pair.form.title).slice(0, 60)} - 응답 요청」입니다. ` +
+        "앱 알림으로 가고, 학원 설정에 따라 푸시·메일로도 갈 수 있습니다. 알림을 끈 사람에게는 가지 않습니다.",
+      input: { ...data, activity: data.activity || String(pair.form.title) },
+      pin: pinOf(idText(pair.form._id), people),
+    };
+  },
+  async commit(ctx, data, { pin } = {}) {
+    const result = await plan(ctx, data);
+    if (result.error) {
+      if (result.done) return { summary: result.error, refresh: "boards" };
+      throw new AlterError("CHANGED_SINCE_CARD", 409, `카드를 만든 뒤 명단이 바뀌었습니다. ${result.error}`);
+    }
+    const formId = idText(result.pair.form._id);
+    // 카드에 보인 명단과 다르면(그사이 누가 냈거나 새로 대상이 됐으면) 보내지 않고 다시 묻게 한다.
+    if (pin && pinOf(formId, result.people) !== pin) {
+      throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 미제출 명단이 바뀌었습니다. 다시 요청해 주세요.");
+    }
+    const api = await controllers(ctx);
+    const body = await callController(api.sendReminder, {
+      user: ctx.user,
+      body: { form: formId, userIds: result.people.map((person) => person.userId) },
+      label: "응답 요청 알림",
+      forbidden: "이 양식의 미제출자에게 알림을 보낼 권한이 없습니다.",
+    });
+    const sent = Number(body?.sent ?? result.people.length) || 0;
+    logger.info(`alter remind_responses form=${formId} sent=${sent}`);
+    return {
+      summary: `${formLabel(result.pair)} 미제출 ${sent}명에게 응답 요청 알림을 보냈습니다. 알림을 끈 사람은 받지 않습니다.`,
+      links: [{ kind: "page", title: `「${String(result.pair.form.title).slice(0, 30)}」 응답 보기`, path: sheetPath(idText(result.pair.board._id), formId) }],
+      refresh: "boards",
+    };
+  },
+});
+
+export default remindResponses;

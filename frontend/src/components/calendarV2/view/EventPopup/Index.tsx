@@ -194,14 +194,14 @@ const Index = (props: Props) => {
                 label="시작"
                 type="text"
                 appearence="flat"
-                defaultValue={`${props.event.startTimeText}`}
+                defaultValue={`${props.event.eventStartText || props.event.startTimeText}`}
                 disabled
               />
               <Input
                 label="종료"
                 type="text"
                 appearence="flat"
-                defaultValue={`${props.event.endTimeText}`}
+                defaultValue={`${props.event.eventEndText || props.event.endTimeText}`}
                 disabled
               />
             </div>
