@@ -17,6 +17,13 @@ describe("active alter conversation", () => {
     expect(readActiveConversation("user-2", "school-1")).toBeNull();
   });
 
+  test("each school keeps its own conversation (#707)", () => {
+    writeActiveConversation("user-1", "school-1", "conv-a");
+    writeActiveConversation("user-1", "school-2", "conv-b");
+    expect(readActiveConversation("user-1", "school-1")?.conversationId).toBe("conv-a");
+    expect(readActiveConversation("user-1", "school-2")?.conversationId).toBe("conv-b");
+  });
+
   test("an explicit new chat is not replaced by the server id", () => {
     writeActiveConversation("user-1", "school-1", null);
     const stored = readActiveConversation("user-1", "school-1");
