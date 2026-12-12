@@ -7,7 +7,7 @@
 export const AGENT_GRADE_MAX_ROWS = 30;
 
 export const GRADE_WHERE =
-  "채점은 평가 채점 화면에서 할 수 있습니다. 보드 → 활동 → 해당 양식의 기록(채점) 화면을 연 뒤 다시 요청해 주세요. 채점한 결과는 초안으로 채워지고, 저장·확정은 선생님이 합니다.";
+  "채점 화면이 열려 있지 않아 화면에 초안을 채우지 못합니다. 평가 활동 응답은 grade_responses로 채점하세요: grades 없이 불러 기준과 학생 답을 읽고, 학생·문항별 점수(루브릭이면 수준)·코멘트를 넣어 다시 부르면 확인 카드로 저장합니다. 확정은 선생님이 채점 화면에서 합니다.";
 
 const compact = (text) => String(text || "").replace(/\s+/g, "");
 
