@@ -555,7 +555,12 @@ export const runAgentLoop = async ({
       return finish(wrapToolResult(action.name || "unknown", payload));
     }
     try {
-      const data = await tool.execute(serverCtx, safeArgs);
+      // 먼저 볼 도구를 부르지 않고 되묻기 카드를 내면 카드를 보이지 않고 한 번 되돌린다. 읽으면 물을 게 사라지는 일이 많다
+      // (2026-12-12 햇살중 실측: "광합성 퀴즈 결과로 세특 채워 줘"에 활동 응답을 읽지 않고 "어느 과학 수업·어느 보드?"를 물음).
+      const asks = await tool.execute(serverCtx, safeArgs);
+      const missingBeforeAsk = asks?.ask && !askCard && !mustReadNudged ? unread() : [];
+      if (missingBeforeAsk.length) mustReadNudged = true;
+      const data = missingBeforeAsk.length ? { error: mustReadNote(missingBeforeAsk).replace("아직 답하지 마세요.", "아직 묻지 마세요."), display: "먼저 확인한 뒤 묻기" } : asks;
       const usage = asUsage(data?.usage);
       // 화면(생각 과정) 문구는 core/stepText가 정한다. display가 없으면 summary를 그대로 쓰지 않고,
       // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).

@@ -352,6 +352,53 @@ describe("runAgentLoop", () => {
     expect(result.text).toBe("수행평가 13/16, 보드엔 답이 없어요.");
   });
 
+  test("먼저 볼 도구를 부르지 않고 되묻기 카드를 내면 카드를 보이지 않고 한 번 되돌린다", async () => {
+    const called = [];
+    let calls = 0;
+    const seen = [];
+    const result = await runAgentLoop({
+      tools: [
+        { name: "ask_user", label: "질문하기", description: "묻기", execute: async () => { called.push("ask_user"); return { summary: "선택지", ask: { question: "어느 보드인가요?" } }; } },
+        { name: "read_form_responses", label: "응답 정리", description: "응답", execute: async () => { called.push("read_form_responses"); return { summary: "응답 0개" }; } },
+      ],
+      serverCtx,
+      userMessage: "광합성 퀴즈 결과로 세특 채워 줘",
+      mustRead: [{ tool: "read_form_responses", why: "활동 결과" }],
+      generate: async ({ messages }) => {
+        calls += 1;
+        seen.push(messages[messages.length - 1]?.content || "");
+        if (calls === 1) return { text: "", toolCalls: [{ name: "ask_user", arguments: {} }] };
+        if (calls === 2) return { text: "", toolCalls: [{ name: "read_form_responses", arguments: {} }] };
+        return { text: "퀴즈엔 아직 응답이 없어요." };
+      },
+    });
+    expect(called).toEqual(["ask_user", "read_form_responses"]);
+    expect(seen[1]).toContain("아직 묻지 마세요");
+    expect(seen[1]).toContain("read_form_responses(활동 결과)");
+    expect(result.ask).toBeUndefined();
+    expect(result.text).toBe("퀴즈엔 아직 응답이 없어요.");
+  });
+
+  test("먼저 볼 도구를 이미 불렀거나 한 번 되돌린 뒤의 되묻기 카드는 그대로 보인다", async () => {
+    let calls = 0;
+    const result = await runAgentLoop({
+      tools: [
+        { name: "ask_user", label: "질문하기", description: "묻기", execute: async () => ({ summary: "선택지", ask: { question: "어느 수업인가요?" } }) },
+        { name: "read_form_responses", label: "응답 정리", description: "응답", execute: async () => ({ summary: "응답 3개" }) },
+      ],
+      serverCtx,
+      userMessage: "퀴즈 결과로 세특 채워 줘",
+      mustRead: [{ tool: "read_form_responses" }],
+      generate: async () => {
+        calls += 1;
+        if (calls === 1) return { text: "", toolCalls: [{ name: "read_form_responses", arguments: {} }] };
+        return { text: "", toolCalls: [{ name: "ask_user", arguments: {} }] };
+      },
+    });
+    expect(result.ask).toEqual({ question: "어느 수업인가요?" });
+    expect(result.text).toBe("어느 수업인가요?");
+  });
+
   test("답이 이미 다음 할 일을 묻거나 그 도구를 불렀으면 되돌리지 않는다", async () => {
     let calls = 0;
     const offerTool = {
