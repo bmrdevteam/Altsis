@@ -21,6 +21,7 @@ import getFormSubmissionStatus from "./defs/getFormSubmissionStatus.tool.js";
 import readFormResponses from "./defs/readFormResponses.tool.js";
 import gradeResponses from "./defs/gradeResponses.tool.js";
 import setGrading from "./defs/setGrading.tool.js";
+import copyActivity from "./defs/copyActivity.tool.js";
 import getCalendar from "./defs/getCalendar.tool.js";
 import getMyCourses from "./defs/getMyCourses.tool.js";
 import getMyStudents from "./defs/getMyStudents.tool.js";
@@ -48,6 +49,7 @@ import decideApprovals from "./defs/decideApprovals.tool.js";
 import writePost from "./defs/writePost.tool.js";
 import readBoardPosts from "./defs/readBoardPosts.tool.js";
 import commentPost from "./defs/commentPost.tool.js";
+import saveCourseEvaluations from "./defs/saveCourseEvaluations.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -68,12 +70,14 @@ const TOOLS = [
   readFormResponses,
   gradeResponses,
   setGrading,
+  copyActivity,
   getCalendar,
   getMyCalendar,
   getMyDay,
   getMyCourses,
   getMyStudents,
   getCourseEvaluations,
+  saveCourseEvaluations,
   getStudentRecords,
   webSearch,
   generateImage,

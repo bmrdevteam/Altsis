@@ -8,6 +8,7 @@ import {
   missingContext,
   registerDispatchContext,
   registerDispatchExecutor,
+  registerDispatchSaver,
   resetDispatchState,
 } from "../dispatch.js";
 import { getCapability } from "../catalog.js";
@@ -349,6 +350,41 @@ describe("dispatch 문맥 단계", () => {
     expect(seen.syllabusId).toBe("s1");
     expect(result.executed).toBe(true);
     expect(result.text).toBe("3명 초안을 만들었습니다. 「2학년 과학」 평가 표에는 아직 넣지 않았습니다.");
+  });
+
+  /**
+   * 2026-12-12: 세특 초안 뒤 카드는 "반영"이었고 누르면 아무것도 저장하지 않았다. 저장 단계가 있으면 그 쓰기 카드를 쓴다.
+   */
+  test("저장 단계가 있으면 반영 카드 대신 저장 카드를 쓰고, 안내는 수업 줄 뒤에 붙인다", async () => {
+    registerDispatchExecutor("evaluation-draft", async () => ({ text: "3명 초안을 만들었습니다.", draft: { kind: "evaluation", csv: "x" } }));
+    registerDispatchContext("evaluation-draft", async ({ ctx: given }) => ({
+      ctx: { ...given, pageContext: { syllabusId: "s1" } },
+      note: " 수업은 「2학년 과학」으로 골랐습니다.",
+    }));
+    let seen = null;
+    registerDispatchSaver("evaluation-draft", async ({ ctx: given, draft }) => {
+      seen = { academyId: given.academyId, draft };
+      return { confirmation: { id: "save-card", stage: "before_execute" }, line: " 확인 카드를 누르면 저장됩니다." };
+    });
+    const result = await dispatchTurn({ skillId: "evaluation-draft", request: ctx.userMessage, skillGate: gate, ctx });
+    expect(seen).toEqual({ academyId: "eval", draft: { kind: "evaluation", csv: "x" } });
+    expect(result.confirmation.id).toBe("save-card");
+    expect(result.draft.confirmationId).toBe("save-card");
+    expect(result.text).toBe("3명 초안을 만들었습니다. 수업은 「2학년 과학」으로 골랐습니다. 확인 카드를 누르면 저장됩니다.");
+  });
+
+  test("저장 단계가 카드를 못 만들거나 실패하면 예전 반영 카드로 남는다", async () => {
+    registerDispatchExecutor("evaluation-draft", async () => ({ text: "초안", draft: { kind: "evaluation", csv: "x" } }));
+    registerDispatchContext("evaluation-draft", async ({ ctx: given }) => ({ ctx: { ...given, pageContext: { syllabusId: "s1" } } }));
+    registerDispatchSaver("evaluation-draft", async () => {
+      throw new Error("boom");
+    });
+    const failed = await dispatchTurn({ skillId: "evaluation-draft", request: ctx.userMessage, skillGate: gate, ctx });
+    expect(failed.confirmation.stage).toBe("before_apply");
+    registerDispatchSaver("evaluation-draft", async () => ({ line: " 평가 표에는 아직 넣지 않았습니다(권한 없음)." }));
+    const refused = await dispatchTurn({ skillId: "evaluation-draft", request: ctx.userMessage, skillGate: gate, ctx });
+    expect(refused.confirmation.stage).toBe("before_apply");
+    expect(refused.text).toBe("초안 평가 표에는 아직 넣지 않았습니다(권한 없음).");
   });
 
   test("문맥 단계가 멈추면 실행기를 부르지 않고 그 말을 돌려준다", async () => {

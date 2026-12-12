@@ -5,10 +5,11 @@
  * 2026-12-11 하루 평가에서 "2학년 과학 세특 비어 있는 학생 초안 만들어 줘"가 화면이 없다며 거절되고,
  * 엉뚱한 길(보드 → 활동 → 채점)을 안내했다. Alter의 일은 그 일이 있어야 할 곳을 스스로 찾는 것이므로,
  * 요청 문장과 내 수업 목록에서 수업과 항목을 고르고 평가 화면과 같은 기준으로 문맥을 채운다.
- * 결과는 초안이고, 반영은 그 수업의 평가 화면에서 교사가 확인·저장한다.
+ * 결과는 초안이고, 저장은 초안 뒤의 확인 카드(save_course_evaluations)를 교사가 눌러야 한다.
  */
 
 import { Enrollment, Registration, Season, Syllabus } from "../../../models/index.js";
+import { quoteWith } from "../../core/particle.js";
 import { buildEvaluationCsv } from "../../../utils/evaluationCsv.js";
 import {
   isStudentViewField,
@@ -205,6 +206,7 @@ export const resolveEvaluationDraftContext = async ({ ctx = {}, request = "", hi
   const title = loaded.pageContext.classTitle;
   return {
     ctx: { ...ctx, pageContext: { ...(ctx.pageContext || {}), ...loaded.pageContext } },
-    note: ` 「${title}」 평가 표에는 아직 넣지 않았습니다. 초안 카드의 「평가 표에 넣기」를 누르면 그 수업 평가 화면이 열리며 채워지고, 저장은 선생님이 확인한 뒤 합니다.`,
+    // 저장 안내는 dispatch 저장 단계(evaluationDraftSave)가 붙인다. 여기서는 어느 수업을 골랐는지만.
+    note: ` 수업은 ${quoteWith(title, "으로/로")} 골랐습니다.`,
   };
 };

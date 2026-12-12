@@ -41,6 +41,7 @@ describe("쓰기 도구 계약", () => {
     expect(writes.map((tool) => tool.name).sort()).toEqual([
       "change_setting",
       "comment_post",
+      "copy_activity",
       "create_activity",
       "create_calendar_event",
       "create_google_calendar_event",
@@ -51,6 +52,7 @@ describe("쓰기 도구 계약", () => {
       "grade_responses",
       "manage_board",
       "remember",
+      "save_course_evaluations",
       "send_direct_message",
       "set_grading",
       "update_my_calendar_event",
@@ -64,12 +66,14 @@ describe("쓰기 도구 계약", () => {
       expect(tool.meta.studentAllowed).toBe(
         ![
           "create_activity",
+          "copy_activity",
           "edit_activity",
           "grade_responses",
           "set_grading",
           "manage_board",
           "decide_approvals",
           "write_post",
+          "save_course_evaluations",
           "remember",
           "send_direct_message",
           "create_google_calendar_event",
