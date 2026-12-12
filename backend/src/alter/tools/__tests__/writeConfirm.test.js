@@ -155,6 +155,47 @@ describe("제안 → 확인 → 실행", () => {
     expect(JSON.stringify(out.confirmation)).not.toContain("상대에게 알릴지");
   });
 
+  it("도구가 준 표 항목은 카드에 다듬어 실리고, 묶음 카드는 가지마다 한 덩이다 (#706)", async () => {
+    const commit = jest.fn(async () => ({ summary: "x" }));
+    const tool = defineTool({
+      ...writeSpec(commit),
+      name: "test_write_card_fields",
+      propose: async (_ctx, data) => ({
+        summary: `「${data.title}」을 저장합니다.`,
+        card: {
+          danger: data.title === "지우기",
+          fields: [
+            { label: "일정명", value: data.title },
+            { label: "일시", value: "12월 16일 16:00", before: "12월 15일 16:00" },
+            { label: "메모", value: "" },
+            { label: "같음", value: "a", before: "a" },
+          ],
+          note: "겹치는 일정은 없습니다.",
+        },
+      }),
+    });
+    const turn = { ...ctx, writeTurn: {} };
+    const one = await tool.handler(turn, { title: "회의" });
+    expect(one.confirmation.details).toEqual([
+      {
+        fields: [
+          { label: "일정명", value: "회의" },
+          { label: "일시", value: "12월 16일 16:00", before: "12월 15일 16:00" },
+          { label: "같음", value: "a" },
+        ],
+        note: "겹치는 일정은 없습니다.",
+      },
+    ]);
+    const two = await tool.handler(turn, { title: "지우기" });
+    expect(two.confirmation.details.map((group) => [group.title, Boolean(group.danger)])).toEqual([
+      ["테스트 쓰기", false],
+      ["테스트 쓰기", true],
+    ]);
+    const plain = defineTool({ ...writeSpec(commit), name: "test_write_card_plain" });
+    const mixed = await plain.handler(turn, { title: "보통" });
+    expect(mixed.confirmation.details).toBeUndefined();
+  });
+
   it("돌려보내는 propose의 redo는 모델 결과로 넘어가고 카드는 없다", async () => {
     const commit = jest.fn(async () => ({ summary: "x" }));
     const tool = defineTool({

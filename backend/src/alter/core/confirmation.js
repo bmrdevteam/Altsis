@@ -94,8 +94,41 @@ export const redeemConfirmation = (record, { actorId = "", action = "", now = Da
 export const CARD_SUMMARY_LIMIT = 300;
 
 /** Fields the browser may keep. The request body stays on the server. */
-export const publicConfirmation = (record, { title = "", summary = "", summaryLimit = CARD_SUMMARY_LIMIT } = {}) => {
+const clip = (value, limit) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, limit);
+
+/**
+ * 카드에 표로 보일 항목(#706). 글 한 문단보다 누르기 전에 값을 훑어보기 쉽다.
+ * 묶음 카드는 한 가지마다 한 덩이다. 화면이 믿고 그릴 수 있게 크기와 모양을 여기서 정한다.
+ * 덩이: { title?, danger?, note?, fields: [{ label, value, before? }] }. before가 있으면 바뀌는 항목이다.
+ */
+export const cardDetails = (details) => {
+  if (!Array.isArray(details)) return null;
+  const groups = details
+    .slice(0, 3)
+    .map((group) => {
+      const fields = (Array.isArray(group?.fields) ? group.fields : [])
+        .map((field) => {
+          const label = clip(field?.label, 20);
+          const value = clip(field?.value, 200);
+          const hasBefore = field?.before !== undefined && field?.before !== null;
+          const before = hasBefore ? clip(field.before, 200) : undefined;
+          if (!label || (!value && !before)) return null;
+          return { label, value, ...(hasBefore && before !== value ? { before } : {}) };
+        })
+        .filter(Boolean)
+        .slice(0, 12);
+      if (!fields.length) return null;
+      const title = clip(group?.title, 40);
+      const note = clip(group?.note, 400);
+      return { ...(title ? { title } : {}), ...(group?.danger ? { danger: true } : {}), fields, ...(note ? { note } : {}) };
+    })
+    .filter(Boolean);
+  return groups.length ? groups : null;
+};
+
+export const publicConfirmation = (record, { title = "", summary = "", summaryLimit = CARD_SUMMARY_LIMIT, details } = {}) => {
   if (!record) return null;
+  const table = cardDetails(details);
   return {
     id: record.id,
     stage: record.stage,
@@ -104,5 +137,6 @@ export const publicConfirmation = (record, { title = "", summary = "", summaryLi
     status: record.status,
     expiresAt: record.expiresAt,
     summary: String(summary || "").slice(0, summaryLimit),
+    ...(table ? { details: table } : {}),
   };
 };
