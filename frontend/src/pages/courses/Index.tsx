@@ -159,9 +159,19 @@ const Course = (props: Props) => {
           ? "수강 현황"
           : "시간표·수강 수업";
 
+  // 시간표 탭은 내가 수강생으로 등록한 수업만 그린다. 담당(멘토) 수업과 섞으면
+  // "배정 1개"와 "5개 모두 미배정"이 한 답에 같이 나온다(이슈 #704).
+  const alterScopeNote =
+    activeTab === "담당 수업"
+      ? "내가 담당 교사(멘토)로 맡은 수업입니다."
+      : activeTab === "개설 수업"
+        ? "내가 개설(작성)한 수업입니다. 담당 교사는 줄마다 따로 적혀 있습니다."
+        : "내가 수강생으로 등록한 수업만입니다. 시간표 탭도 이 수업만 그리므로, 내가 담당하는 수업은 이 시간표에 나오지 않을 수 있습니다(담당 수업 탭에 있음). 담당 수업의 요일·교시는 담당 수업 목록의 시간으로 답하세요.";
+
   useRegisterAlterCourseList({
     enabled: !!currentRegistration && !!currentSeason?.formTimetable,
     label: alterLabel,
+    scopeNote: alterScopeNote,
     seasonLabel,
     getCourses: () => coursesForAlter,
     getEnrolledIds: () =>

@@ -19,6 +19,7 @@ const writeSpec = (commit) => ({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  refresh: "",
   meta: { kind: "write", channel: "tool", confirmation: "both", studentAllowed: false },
   promptHints: ["테스트"],
   propose: async (_ctx, data) => ({ summary: `「${data.title}」을 저장합니다.` }),
@@ -34,6 +35,24 @@ describe("쓰기 도구 계약", () => {
       defineTool({ ...writeSpec(commit), name: "w_handler", handler: async () => ({ summary: "x" }) })
     ).toThrow();
     expect(() => defineTool({ ...writeSpec(commit), name: "w_unattended", chatOnly: false })).toThrow();
+    expect(() => defineTool({ ...writeSpec(commit), name: "w_no_refresh", refresh: undefined })).toThrow(/refresh/);
+  });
+
+  it("일정 쓰기 도구는 저장 뒤 캘린더를 다시 읽게 한다(2026-12-12 이슈 #703: 승인 뒤 캘린더 그대로)", () => {
+    const byName = Object.fromEntries(listTools().map((tool) => [tool.name, tool]));
+    for (const name of ["create_calendar_event", "update_my_calendar_event", "delete_my_calendar_event"]) {
+      expect(byName[name].refresh).toBe("calendar");
+    }
+  });
+
+  it("도구가 결과에 범위를 주지 않으면 도구에 적힌 기본 범위로 화면을 다시 읽게 한다", async () => {
+    const commit = jest.fn(async () => ({ summary: "저장" }));
+    defineTool({ ...writeSpec(commit), name: "test_write_default_refresh", refresh: "calendar" });
+    const out = await commitWrite(
+      { academyId: "acad", user, record: { skillId: "test_write_default_refresh", payload: { input: { title: "회의" } } } },
+      { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) }
+    );
+    expect(out).toMatchObject({ ok: true, refresh: "calendar" });
   });
 
   it("등록된 쓰기 도구는 모두 확인 카드를 거친다", () => {

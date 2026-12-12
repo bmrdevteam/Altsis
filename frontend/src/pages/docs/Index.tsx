@@ -50,7 +50,9 @@ function Docs({}: Props) {
   const [selectedStudentLabel, setSelectedStudentLabel] = useState<string>("");
 
   useRegisterAlterDocsReview({
-    enabled: !isStudent && !!formData && !!DBData,
+    // 학생을 고르기 전에도 등록한다(학생이 없으면 훅이 '아직 고르지 않음'을 알린다).
+    enabled: !isStudent && !!formData,
+    studentCount: users.length,
     label: formData?.title || "문서 점검",
     formTitle: formData?.title,
     studentLabel: selectedStudentLabel,

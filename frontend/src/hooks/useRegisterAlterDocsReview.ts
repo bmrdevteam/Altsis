@@ -18,6 +18,8 @@ type Params = {
   /** 현재 선택된 인쇄 양식 템플릿 (화면 표시 필드 기준 직렬화에 필요) */
   getFormData?: () => any;
   getDbData: () => any;
+  /** 학생을 고르기 전 화면에서 고를 수 있는 학생 수 */
+  studentCount?: number;
 };
 
 /**
@@ -38,6 +40,20 @@ const useRegisterAlterDocsReview = (params: Params) => {
       pageType: "docs",
       label: params.label || params.formTitle || "문서 점검",
       getChatSnapshot: (opts) => {
+        // 학생을 고르기 전에도 문서 화면임을 알린다. 없으면 Alter가 '일반' 화면으로 본다(이슈 #708).
+        if (!getDbDataRef.current()) {
+          const count = params.studentCount || 0;
+          return finalizeChatSnapshot(
+            {
+              summary: `문서함 — ${params.formTitle || "문서"}. 학생을 아직 고르지 않아 이 화면에 문서 내용이 없습니다${
+                count ? `(고를 수 있는 학생 ${count}명)` : ""
+              }. 학생을 고르면 그 학생의 이 양식 문서가 보입니다. 이 화면은 미리보기·인쇄용이며, 세특 같은 내용은 수업 평가나 학생 기록에서 씁니다.`,
+              items: [],
+              totalCount: 0,
+            },
+            { dataExpand: opts?.dataExpand }
+          );
+        }
         const doc = serializeDocsForReview({
           formTitle: params.formTitle,
           studentLabel: params.studentLabel,
@@ -81,6 +97,7 @@ const useRegisterAlterDocsReview = (params: Params) => {
     params.label,
     params.formTitle,
     params.studentLabel,
+    params.studentCount,
     registerPageContext,
   ]);
 };
