@@ -46,6 +46,10 @@ export const pickReadableForm = async (ctx, activity) => {
   if (pickSubmissionMatches(hiddenClass, name).kind !== "none") {
     return { error: "그 활동은 다른 선생님 수업에 있어 응답을 볼 수 없습니다. 담당 선생님께 부탁하도록 안내하세요." };
   }
-  return { error: `${quoteWith(name.slice(0, 40), "이/가")} 들어간, 내가 응답을 볼 수 있는 활동이 없습니다. 맡거나 관리하는 수업 보드와 기록 전체를 보는 교사 보드의 활동만 볼 수 있습니다.` };
+  return {
+    code: "NOT_FOUND",
+    visible,
+    error: `${quoteWith(name.slice(0, 40), "이/가")} 들어간, 내가 응답을 볼 수 있는 활동이 없습니다. 맡거나 관리하는 수업 보드와 기록 전체를 보는 교사 보드의 활동만 볼 수 있습니다.`,
+  };
 };
 
