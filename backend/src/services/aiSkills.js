@@ -31,6 +31,7 @@ import {
   normalizeExamples,
   normalizeUserInputs,
   extractSyllabusInputFields,
+  pickSyllabusChoiceRequests,
   examplesFromSyllabusInfo,
   buildStyleRubricFromExamples,
   formatCurrentInfoForPrompt,
@@ -1303,6 +1304,38 @@ export const executeSyllabusDraftSkill = async ({
   emit("step", { message: "작성 자료 확인 중..." });
 
   const fields = extractSyllabusInputFields(context?.formSyllabus);
+  // 고르는 칸(등급기준·가치분야 등)은 글 초안이 아니라 선택지 하나다. 코드가 말에서 읽어 선택지로 맞춘다(#732).
+  // 말이 고르는 칸만 가리키면 글 초안 모델을 부르지 않는다(다른 칸을 새로 쓰지 않게).
+  const choice = pickSyllabusChoiceRequests(context?.formSyllabus, message);
+  const squashed = String(message || "").replace(/\s+/g, "");
+  const namesTextField =
+    /초안|\d+\s*주\s*차|주차/.test(String(message || "")) ||
+    fields.some((f) => String(f.name || "").replace(/\s+/g, "").length >= 2 && squashed.includes(String(f.name).replace(/\s+/g, "")));
+  if ((choice.items.length || choice.problems.length) && !namesTextField) {
+    if (!choice.items.length) {
+      const err = new Error(`고를 수 있는 값이 아닙니다. ${choice.problems.join(" ")}`);
+      err.code = AI_ERRORS.GENERATION_FAILED;
+      err.status = 400;
+      throw err;
+    }
+    emit("step", { message: "고르는 칸 값을 맞추는 중..." });
+    const choiceDraft = {
+      kind: "syllabus",
+      summary: `고르는 칸 ${choice.items.length}개: ${choice.items.map((it) => `${it.field} → ${it.value}`).join(", ")}${
+        choice.problems.length ? ` (못 맞춘 것: ${choice.problems.join(" ")})` : ""
+      }`,
+      items: choice.items,
+    };
+    const choiceProvider = resolveProvider(academy?.aiProvider);
+    return {
+      draft: choiceDraft,
+      text: formatSyllabusDraftAsChatText(choiceDraft, { fromServer: Boolean(context?.fromServer) }),
+      provider: choiceProvider,
+      modelName: resolveModel(choiceProvider, academy?.aiModel),
+      tokenUsage: null,
+      skill: SKILL_IDS.SYLLABUS_DRAFT,
+    };
+  }
   if (fields.length === 0) {
     const err = new Error("작성할 강의계획서 입력 항목이 없습니다.");
     err.code = AI_ERRORS.GENERATION_FAILED;
@@ -1492,8 +1525,8 @@ export const executeSyllabusDraftSkill = async ({
 
   const draft = {
     kind: "syllabus",
-    summary: merged.summary,
-    items: merged.items,
+    summary: choice.problems.length ? `${merged.summary} (고르는 칸 못 맞춘 것: ${choice.problems.join(" ")})`.trim() : merged.summary,
+    items: [...merged.items, ...choice.items],
   };
 
   return {

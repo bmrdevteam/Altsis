@@ -452,6 +452,125 @@ export const extractSyllabusInputFields = (formSyllabus) => {
   return fields;
 };
 
+const choiceCellText = (cell) =>
+  String(cell?.data?.text ?? cell?.text ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * formSyllabus의 고르는 칸(select). 값은 칸 id에 고른 option의 value로 저장된다(화면 ParsedTableBlock).
+ * 입력 칸만 읽어 등급기준·가치분야·역량분야를 Alter가 "양식에 없는 칸"으로 봤다(#732).
+ * 칸 이름은 셀 name, 없으면 같은 행 왼쪽 제목 칸의 글(화면 utils/syllabusAiFields와 같은 규칙).
+ * @returns {{ id: string, name: string, options: { value: string, text: string }[] }[]}
+ */
+export const extractSyllabusChoiceFields = (formSyllabus) => {
+  const fields = [];
+  const seen = new Set();
+  for (const block of formSyllabus?.data || []) {
+    if (block?.type !== "table" || !Array.isArray(block.data?.table)) continue;
+    for (const row of block.data.table) {
+      if (!Array.isArray(row)) continue;
+      row.forEach((cell, col) => {
+        if (cell?.type !== "select") return;
+        const id = String(cell.id || cell.name || "");
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        let name = String(cell.name || "").trim();
+        for (let left = col - 1; !name && left >= 0; left -= 1) {
+          const prev = row[left];
+          if (prev && (!prev.type || prev.type === "paragraph")) name = choiceCellText(prev);
+        }
+        fields.push({
+          id,
+          name: name || id,
+          options: (Array.isArray(cell.options) ? cell.options : []).map((o) => ({
+            value: String(o?.value ?? ""),
+            text: String(o?.text ?? o?.value ?? ""),
+          })),
+        });
+      });
+    }
+  }
+  return fields;
+};
+
+const squashChoice = (value) => String(value ?? "").replace(/[\s·.,:;'"「」『』()\[\]-]+/g, "").toLowerCase();
+
+/**
+ * 말한 값 → 고르는 칸의 선택지 하나. 값·글이 같으면 그것, 아니면 한쪽이 다른 쪽을 품는 선택지가 하나뿐일 때.
+ * ("P/F 기준으로" → 선택지 "P/F", "공동체" → "공동체(Community)")
+ * @returns {{ option?: {value:string,text:string}, ambiguous?: object[], none?: true }}
+ */
+export const matchSyllabusChoice = (field, said) => {
+  const options = Array.isArray(field?.options) ? field.options : [];
+  let text = squashChoice(said);
+  for (let prev = ""; prev !== text && text.length > 1; ) {
+    prev = text;
+    const cut = text.replace(/(으로|로|을|를|은|는|이|가|기준|값|선택)$/u, "");
+    if (cut) text = cut;
+  }
+  if (!text) return { none: true };
+  const exact = options.filter((o) => squashChoice(o.value) === text || squashChoice(o.text) === text);
+  if (exact.length === 1) return { option: exact[0] };
+  if (exact.length > 1) return { ambiguous: exact };
+  const near = options.filter((o) => {
+    const t = squashChoice(o.text);
+    return t.length >= 1 && (t.includes(text) || text.includes(t));
+  });
+  if (near.length === 1) return { option: near[0] };
+  return near.length ? { ambiguous: near } : { none: true };
+};
+
+/**
+ * 고르는 칸의 지금 값. 저장된 값이 없으면 화면은 첫 선택지를 보이지만 저장된 것은 없다(select의 기본 표시).
+ * @returns {{ value: string, text: string, shownOnly: boolean }}
+ */
+export const readSyllabusChoice = (info, field) => {
+  const raw = readSyllabusInfoValue(info, field);
+  const options = Array.isArray(field?.options) ? field.options : [];
+  if (raw == null || raw === "") {
+    const first = options[0];
+    return { value: "", text: first ? first.text : "", shownOnly: Boolean(first) };
+  }
+  const value = String(raw);
+  return { value, text: options.find((o) => o.value === value)?.text || value, shownOnly: false };
+};
+
+const escapeChoiceName = (name) =>
+  [...String(name || "").replace(/\s+/g, "")].map((ch) => ch.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("\\s*");
+const CHOICE_VALUE_RE =
+  /^\s*(?:을|를|은|는|이|가|에|의)?\s*(.+?)(?:\s*(?:으로|로)(?=\s*(?:[,.]|바꿔|바꾸|변경|고쳐|고치|선택|골라|정해|해|설정|지정|수정|반영|$))|[,.]|$)/u;
+const CHOICE_CHANGE_RE = /바꿔|바꾸|변경|고쳐|고치|선택|골라|정해|설정|지정|수정|반영/;
+
+/**
+ * 말에서 고르는 칸을 바꾸라는 부분을 읽는다("등급기준을 P/F 기준으로 바꿔", "가치분야를 '샬롬'으로").
+ * 글 초안(모델)이 아니라 코드가 선택지 하나로 맞춘다. 맞는 선택지가 없으면 고를 수 있는 값을 문제로 돌려준다.
+ * @returns {{ items: { field: string, value: string }[], problems: string[] }} value는 선택지 글
+ */
+export const pickSyllabusChoiceRequests = (formSyllabus, message = "") => {
+  const text = String(message || "");
+  const items = [];
+  const problems = [];
+  if (!CHOICE_CHANGE_RE.test(text)) return { items, problems };
+  for (const field of extractSyllabusChoiceFields(formSyllabus)) {
+    if (!field.options.length || String(field.name).replace(/\s+/g, "").length < 2) continue;
+    const found = new RegExp(escapeChoiceName(field.name), "u").exec(text);
+    if (!found) continue;
+    const said = CHOICE_VALUE_RE.exec(text.slice(found.index + found[0].length))?.[1]?.trim() || "";
+    const chosen = said ? matchSyllabusChoice(field, said) : { none: true };
+    if (chosen.option) items.push({ field: field.name, value: chosen.option.text });
+    else
+      problems.push(
+        `${field.name}: ${said ? `'${said}'에 맞는 선택지가 ${chosen.ambiguous ? "여럿입니다" : "없습니다"}` : "고를 값을 찾지 못했습니다"}(고를 수 있는 값: ${field.options
+          .slice(0, 8)
+          .map((o) => o.text)
+          .join(" / ")})`
+      );
+  }
+  return { items, problems };
+};
+
 /**
  * info에서 필드 값 읽기 (id 우선, name 하위 호환)
  * @param {Object} info

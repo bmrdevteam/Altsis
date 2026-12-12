@@ -1833,12 +1833,12 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 60,
-              "description": "강의계획서 양식의 칸 이름(예: 학습 목표, 평가 방법)"
+              "description": "강의계획서 양식의 칸 이름(예: 학습 목표, 평가 방법, 등급기준)"
             },
             "value": {
               "type": "string",
               "maxLength": 6000,
-              "description": "그 칸에 넣을 전체 글"
+              "description": "그 칸에 넣을 전체 글. 고르는 칸(등급기준·가치분야 등)은 고를 선택지의 이름"
             }
           },
           "required": [
