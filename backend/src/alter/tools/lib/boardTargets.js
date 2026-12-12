@@ -130,6 +130,20 @@ export const pickBoard = (boards, query, openBoardId = "", { message = "" } = {}
   return picked.error ? picked : { board: named };
 };
 
+/** 보드 이름 뒤에 붙는 흔한 말("보드", "수업 게시판", 조사). 이것만 남으면 그 보드를 말한 것으로 본다. */
+const GENERIC_REST = /^(?:의|에|에서|으로|로|보드|게시판|board|수업|방)*$/;
+
+/**
+ * 요청한 이름 안에 보드 이름이 들어 있고, 나머지가 흔한 말뿐일 때만 그 보드다. "2학년 과학 Alt Board"를
+ * 「2학년 과학」 보드로 조용히 고르면 카드는 다른 보드에 만들고 답은 말한 보드 이름을 적었다(#773).
+ */
+const nameWithGenericRest = (query, label) => {
+  const said = squash(query);
+  const name = squash(label);
+  if (!name || !said.includes(name)) return false;
+  return GENERIC_REST.test(said.replace(name, ""));
+};
+
 const pickBoardBy = (boards, query, openBoardId = "", { message = "" } = {}) => {
   const list = Array.isArray(boards) ? boards : [];
   if (!list.length) {
@@ -154,7 +168,7 @@ const pickBoardBy = (boards, query, openBoardId = "", { message = "" } = {}) => 
   const exact = list.filter((board) => squash(boardLabel(board)) === squash(text));
   if (exact.length === 1) return { board: exact[0] };
   const pattern = titlePattern(text);
-  const partial = list.filter((board) => pattern?.test(boardLabel(board)) || squash(text).includes(squash(boardLabel(board))));
+  const partial = list.filter((board) => pattern?.test(boardLabel(board)) || nameWithGenericRest(text, boardLabel(board)));
   if (partial.length === 1) return { board: partial[0] };
   if (partial.length > 1) return { candidates: partial.slice(0, 6) };
   return { candidates: list.slice(0, 6), missed: true };

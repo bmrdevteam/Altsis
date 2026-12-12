@@ -141,7 +141,11 @@ export const normalizeAskCard = (ask) => {
   const text = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
   const question = text(ask.question, 200);
   const options = (Array.isArray(ask.options) ? ask.options : [])
-    .map((item) => ({ label: text(item?.label, 60), description: text(item?.description, 120) || undefined }))
+    .map((item) => ({
+      label: text(item?.label, 60),
+      description: text(item?.description, 120) || undefined,
+      ref: text(item?.ref, 40) || undefined,
+    }))
     .filter((item) => item.label)
     .slice(0, 6);
   if (!question || options.length < 2) return null;

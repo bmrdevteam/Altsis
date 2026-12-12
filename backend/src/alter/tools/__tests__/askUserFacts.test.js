@@ -20,3 +20,14 @@ test("질문이 이미 지금 값을 말하거나 읽은 값이 없으면 붙이
   const result = await askUser.handler({ turnFacts: {} }, { question: "어느 쪽을 열까요?", options });
   expect(result.ask.facts).toBeUndefined();
 });
+
+test("#772 보기가 가리킨 대상 id(ref)를 카드에 함께 싣는다", async () => {
+  const result = await askUser.handler(
+    { turnFacts: {} },
+    { question: "어느 글인가요?", options: [{ label: "댓글이 달린 글", ref: "6a1f0c2b9e8d7f6a5b4c3d2e" }, { label: "조회 14회 글" }] }
+  );
+  expect(result.ask.options).toEqual([
+    { label: "댓글이 달린 글", description: undefined, ref: "6a1f0c2b9e8d7f6a5b4c3d2e" },
+    { label: "조회 14회 글", description: undefined, ref: undefined },
+  ]);
+});

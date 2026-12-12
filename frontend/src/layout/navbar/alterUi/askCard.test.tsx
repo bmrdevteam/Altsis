@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import AskCard from "./AskCard";
-import { askAnswerText, askCardOf } from "./askCard";
+import { askAnswerText, askCardOf, askHistoryLine } from "./askCard";
 
 const card = {
   question: "어떤 내용의 가정통신문인가요?",
@@ -13,6 +13,23 @@ describe("되묻기 카드", () => {
     expect(askCardOf(card)).toEqual({ ...card, multiple: false, allowText: true });
     expect(askCardOf({ question: "q", options: [{ label: "하나" }] })).toBeNull();
     expect(askCardOf(null)).toBeNull();
+  });
+
+  test("#772 보기가 가리킨 대상(ref)은 화면에 보이지 않고 기록 한 줄에만 남는다", () => {
+    const withRef = askCardOf({
+      question: "어느 글인가요?",
+      options: [
+        { label: "댓글이 달린 글", ref: "6a1f00000000000000000001" },
+        { label: "조회 14회 글", ref: "6a1f00000000000000000002" },
+      ],
+    })!;
+    expect(withRef.options[0].ref).toBe("6a1f00000000000000000001");
+    expect(askHistoryLine(withRef)).toBe(
+      "[보인 보기] 댓글이 달린 글(ref 6a1f00000000000000000001) / 조회 14회 글(ref 6a1f00000000000000000002)"
+    );
+    expect(askHistoryLine(null)).toBe("");
+    const html = renderToStaticMarkup(<AskCard card={withRef} answered={false} onAnswer={() => {}} />);
+    expect(html).not.toContain("6a1f");
   });
 
   test("고른 답과 직접 입력을 한 줄로 만든다", () => {

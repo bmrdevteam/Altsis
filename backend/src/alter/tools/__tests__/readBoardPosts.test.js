@@ -78,7 +78,7 @@ describe("보드 글 읽기", () => {
     expect(out.summary).toContain("박선생 · 2026년 12월 10일 (목) · 본문 33자 · 댓글 1개 · 조회 0회");
     expect(out.summary).toContain("볼 수 있는 사람: 보드 구성원 전체. 누가 읽었는지는 기록이 없습니다.");
     expect(out.summary).toContain("광합성, 호흡, 소화. 12월 18일(금) 2교시");
-    expect(out.summary).toContain("- 학생1(2026년 12월 11일 (금)): 범위에 유전도 들어가나요?");
+    expect(out.summary).toContain("- 학생1(2026년 12월 11일 (금) 10:00): 범위에 유전도 들어가나요?");
     expect(out.links[0].path).toBe(`/boards/${science._id}/post/${"1".repeat(24)}`);
   });
 
@@ -120,5 +120,60 @@ describe("보드 글 목록의 댓글 수", () => {
     expect(only.summary).not.toContain("실험 보고서 양식");
     const none = await readBoardPosts.handler(ctx(), { board: "2학년 1반", withComments: true });
     expect(none.summary).toBe("「2학년 1반」 보드의 최근 글 1개 중 댓글 달린 글이 없습니다.");
+  });
+
+  describe("#772 비슷한 제목의 글 고르기", () => {
+    const twins = [
+      post({ _id: "a".repeat(24), board: science._id, title: "2학년 과학 기말고사 범위 안내", content: "범위", viewCount: 14 }),
+      post({ _id: "d".repeat(24), board: science._id, title: "2학년 과학 기말고사 범위 안내", content: "범위(수정)", viewCount: 2 }),
+      post({ _id: "e".repeat(24), board: science._id, title: "기말고사 범위 안내 (지난 학기)", content: "지난 범위" }),
+    ];
+    const twinCtx = (extra = {}) =>
+      ctx({
+        ...extra,
+        deps: {
+          findPosts: async () => twins,
+          countComments: async (ids) => new Map(ids.map(String).map((id) => [id, id === "d".repeat(24) ? 5 : 0])),
+          loadComments: async (one) => ({
+            count: 2,
+            rows: [
+              { authorName: "학생1", content: "3단원 유전 단원에서 계산 문제도 나오나요?", createdAt: new Date("2026-12-12T09:00:00Z") },
+              { authorName: "학생2", content: "계산기는요?", createdAt: new Date("2026-12-12T09:05:00Z"), parentComment: "x" },
+            ],
+            post: one,
+          }),
+          ...(extra.deps || {}),
+        },
+      });
+
+    test("후보가 여럿이면 댓글 수와 id를 적어 되묻게 한다", async () => {
+      const out = await readBoardPosts.handler(twinCtx(), { post: "기말고사 범위 안내" });
+      expect(out.summary).toMatch(/^제목이 비슷한 글이 3개입니다\. 사용자에게 물어 고른 글의 id를 post에/);
+      expect(out.summary).toContain(`댓글 5개 · 조회 2회: 범위(수정) (id ${"d".repeat(24)})`);
+      expect(out.summary).toContain(`(id ${"a".repeat(24)})`);
+    });
+
+    test("댓글 달린 글을 찾는 중이면 댓글 있는 글로 좁혀 바로 읽고, 댓글은 시각·답글 표시와 함께 준다", async () => {
+      const out = await readBoardPosts.handler(twinCtx(), { post: "기말고사 범위 안내", withComments: true });
+      expect(out.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드의 글 「2학년 과학 기말고사 범위 안내」/);
+      expect(out.summary).toContain("- 학생1(2026년 12월 12일 (토) 18:00): 3단원 유전 단원에서 계산 문제도 나오나요?");
+      expect(out.summary).toContain("- ↳ 학생2(2026년 12월 12일 (토) 18:05): 계산기는요?");
+    });
+
+    test("되묻기 답을 제목으로 넘겨도(맞는 제목 없음) 댓글 있는 글이 하나면 그 글을 읽는다", async () => {
+      const out = await readBoardPosts.handler(twinCtx(), { post: "댓글이 달린 글", withComments: true });
+      expect(out.summary).toMatch(/보드의 글 「2학년 과학 기말고사 범위 안내」/);
+      const miss = await readBoardPosts.handler(twinCtx(), { post: "댓글이 달린 글" });
+      expect(miss.summary).toMatch(/제목에 들어간 글을 찾지 못했습니다\. 고를 글의 id를 post에/);
+      expect(miss.summary).toContain(`(id ${"e".repeat(24)})`);
+    });
+
+    test("지금 연 글이 후보 안에 있으면 그 글을 읽는다", async () => {
+      const out = await readBoardPosts.handler(twinCtx({ pageContext: { boardId: science._id, postId: "a".repeat(24) } }), {
+        post: "기말고사 범위 안내",
+      });
+      expect(out.summary).toMatch(/보드의 글 「2학년 과학 기말고사 범위 안내」/);
+      expect(out.links[0].path).toBe(`/boards/${science._id}/post/${"a".repeat(24)}`);
+    });
   });
 });
