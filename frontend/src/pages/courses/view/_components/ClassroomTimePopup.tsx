@@ -135,7 +135,7 @@ const Index = (props: Props) => {
 
   function getAvailableClassrooms() {
     Promise.all(
-      currentSeason?.classrooms.map(async (value) => {
+      (currentSeason?.classrooms || []).map(async (value) => {
         const { syllabuses } = await SyllabusAPI.RSyllabuses({
           query: {
             season: currentSeason._id,
@@ -212,7 +212,7 @@ const Index = (props: Props) => {
           appearence="flat"
           options={[
             { value: "", text: "" },
-            ...currentSeason?.classrooms.map((val: any) => {
+            ...(currentSeason?.classrooms || []).map((val: any) => {
               return { value: val, text: val };
             }),
           ]}

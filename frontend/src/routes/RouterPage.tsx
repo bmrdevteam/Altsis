@@ -9,6 +9,8 @@ import {
   useParams,
 } from "react-router-dom";
 
+import RouteErrorBoundary from "components/errorBoundary/RouteErrorBoundary";
+
 //owner pages
 import Owner from "../pages/owner/Index";
 import Academies from "../pages/owner/academies/Index";
@@ -251,6 +253,7 @@ function RouterPage() {
               <Navbar />
             </HideOnPublicApp>
           )}
+          <RouteErrorBoundary>
           <Routes>
             {/* ----------------------------------------------------- */}
 
@@ -819,6 +822,7 @@ function RouterPage() {
 
             {/* ----------------------------------------------------- */}
           </Routes>
+          </RouteErrorBoundary>
           </AlterProvider>
         </div>
       </BrowserRouter>

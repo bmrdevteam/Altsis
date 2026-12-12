@@ -107,6 +107,18 @@ export const gapsByItem = (students = [], { enrolled = 0, complete = true } = {}
   return lines;
 };
 
+/**
+ * 학생 목록이 수강 명부라는 것과 학년이 다른 수강생을 적는다(#811). 학년 명단으로 수강 여부를 다시 맞추면
+ * 다른 학년 수강생을 "수강생 아님"으로 적었다.
+ */
+export const rosterLine = (otherGrades) => {
+  const base = ". 이 학생들은 이 수업 수강 명부 그대로라 모두 수강생입니다(학년 명단으로 수강 여부를 다시 맞추지 마세요)";
+  if (!otherGrades?.count) return base;
+  const names = otherGrades.students.map((one) => `${one.name}(${one.grade})`).join(", ");
+  const rest = otherGrades.count > otherGrades.students.length ? ` 외 ${otherGrades.count - otherGrades.students.length}명` : "";
+  return `${base}. 가장 많은 학년: ${otherGrades.main}. 학년이 다른 수강생 ${otherGrades.count}명: ${names}${rest}`;
+};
+
 const cell = (value) => String(value ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
 
 /**
@@ -217,6 +229,7 @@ export default defineTool({
           : "";
       const complete = !read && found.students.length >= found.matchedStudents;
       const items = gapsByItem(found.students, { enrolled: found.studentQuery ? 0 : found.enrolled, complete });
+      const roster = rosterLine(found.otherGrades);
       return {
         summary: `${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${
           found.studentMissingCount ? `, 학생이 쓰는 항목이 빈 학생 ${found.studentMissingCount}명` : ""
@@ -224,7 +237,7 @@ export default defineTool({
           items.length
             ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
             : ""
-        }${nextStepLine(found)}`,
+        }${roster}${nextStepLine(found)}`,
         ...cut,
         courses: found.courses,
         students: found.students,

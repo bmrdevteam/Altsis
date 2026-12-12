@@ -3151,13 +3151,29 @@ const AlterPanel = ({ onClose }: Props) => {
     navigate(destinationPath(kind, board._id));
   };
 
+  // 반영 버튼이 넣을 곳이 없으면 아무 반응이 없었다(#814). 실패 까닭을 패널 아래와 대화에 함께 남긴다.
+  const failApply = (text: string) => {
+    setError(text);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `a-apply-fail-${Date.now()}`,
+        role: "assistant",
+        content: text,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+  };
+  const NO_PLACE_HERE =
+    "지금 화면에는 이 초안을 넣을 곳이 없어 반영하지 않았습니다. 초안을 만든 화면을 연 뒤 다시 눌러 주세요.";
+
   const applyDraft = async (
     msgId: string,
     draftResult: TAlterDraftResult,
     opts: { save?: boolean } = {}
   ) => {
     if (isSyllabusDraft(draftResult)) {
-      if (!pageContext?.applyInfoDraft) return;
+      if (!pageContext?.applyInfoDraft) return failApply(NO_PLACE_HERE);
       const values: Record<string, string> = {};
       for (const item of draftResult.items || []) {
         if (item?.field && item?.value) values[item.field] = item.value;
@@ -3183,7 +3199,7 @@ const AlterPanel = ({ onClose }: Props) => {
     }
 
     if (isArchiveDraft(draftResult)) {
-      if (!pageContext?.applyArchiveDraft) return;
+      if (!pageContext?.applyArchiveDraft) return failApply(NO_PLACE_HERE);
       const result = pageContext.applyArchiveDraft(draftResult, {
         fillEmptyOnly: draftResult.fillEmptyOnly !== false,
       });
@@ -3207,7 +3223,7 @@ const AlterPanel = ({ onClose }: Props) => {
     }
 
     if (isDocumentDraft(draftResult)) {
-      if (!pageContext?.applyDocumentDraft) return;
+      if (!pageContext?.applyDocumentDraft) return failApply(NO_PLACE_HERE);
       const result = pageContext.applyDocumentDraft({
         title: draftResult.title,
         content: draftResult.content,
@@ -3233,7 +3249,7 @@ const AlterPanel = ({ onClose }: Props) => {
     }
 
     if (isFormResponseDraft(draftResult)) {
-      if (!pageContext?.applyFormResponseDraft) return;
+      if (!pageContext?.applyFormResponseDraft) return failApply(NO_PLACE_HERE);
       const result = pageContext.applyFormResponseDraft({
         byField: draftResult.byField || {},
         fillEmptyOnly:
@@ -3265,7 +3281,7 @@ const AlterPanel = ({ onClose }: Props) => {
     }
 
     if (isActivityDraft(draftResult)) {
-      if (!pageContext?.applyActivityDraft) return;
+      if (!pageContext?.applyActivityDraft) return failApply(NO_PLACE_HERE);
       // 반영하면 지금 양식의 문항이 사라지는 경우 한 번 더 묻는다(#765).
       const dropped = droppedActivityFieldLabels(
         pageContext.getActivity?.()?.fields || [],
@@ -3311,6 +3327,12 @@ const AlterPanel = ({ onClose }: Props) => {
     }
 
     if (isFormDraft(draftResult)) {
+      // 활동 편집 화면에서 양식 초안을 반영하면 학원 전체에 보이는 관리자 양식이 따로 생길 수 있다. 막고 까닭을 알린다.
+      if (pageContext?.pageType === "activity" && !pageContext?.applyFormDraft) {
+        return failApply(
+          "이 초안은 관리자 양식 초안이라 지금 연 활동에는 넣지 않았습니다. 같은 요청을 다시 보내면 이 활동의 초안으로 만듭니다."
+        );
+      }
       const confirmationId = (draftResult as { confirmationId?: string }).confirmationId;
       const plan = formApplyPlan(
         {
@@ -3328,16 +3350,14 @@ const AlterPanel = ({ onClose }: Props) => {
           : false
       );
       if (!plan.ok || !confirmationId) {
-        setError(
+        return failApply(
           plan.ok ? "확인 없이 양식에 반영할 수 없습니다." : plan.message
         );
-        return;
       }
       try {
         await redeemConfirmation(confirmationId, "apply");
       } catch (err: any) {
-        setError(err.message || "확인 없이 양식에 반영할 수 없습니다.");
-        return;
+        return failApply(err.message || "확인 없이 양식에 반영할 수 없습니다.");
       }
       setMessages((prev) =>
         prev.map((msg) =>
@@ -3348,8 +3368,7 @@ const AlterPanel = ({ onClose }: Props) => {
       );
       if (plan.target === "editor") {
         if (!pageContext?.applyFormDraft) {
-          setError("양식 문서를 연 뒤 초안을 반영할 수 있습니다.");
-          return;
+          return failApply("양식 문서를 연 뒤 초안을 반영할 수 있습니다.");
         }
         const result = pageContext.applyFormDraft({
           title: draftResult.title,
@@ -3404,7 +3423,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (isAssessmentGradeDraft(draftResult)) {
       const applyGrade = pageContext?.applyGradeDraft;
-      if (!applyGrade) return;
+      if (!applyGrade) return failApply(NO_PLACE_HERE);
       void (async () => {
         const result = await Promise.resolve(
           applyGrade(
