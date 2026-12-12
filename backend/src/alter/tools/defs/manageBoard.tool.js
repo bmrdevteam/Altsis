@@ -19,6 +19,7 @@ import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets
 import { callController } from "../lib/controllerCall.js";
 import { loadCourseRoster } from "../lib/courseRoster.js";
 import { describeRecipient, findRecipient } from "../lib/directRecipients.js";
+import { ambiguousCandidates } from "../lib/candidates.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
 const VIEW_LABEL = { table: "표", blog: "글 목록" };
@@ -104,7 +105,7 @@ const resolveAdds = async (ctx, board, data, listKey) => {
     const hit = await find({ academyId: ctx.academyId, seasonId: seasonOf(ctx), senderId: ctx.user?._id, query });
     if (!hit.match) {
       if (hit.candidates?.length) {
-        return { error: `${quoteWith(query, "은/는")} 여러 명입니다: ${hit.candidates.map((row) => row.label).join(", ")}. 사용자에게 누구인지 묻고 아이디로 다시 부르세요.` };
+        return { error: ambiguousCandidates(query, hit.candidates.map((row) => row.label), { who: "사람", ask: "사용자에게 누구인지 묻고 아이디로 다시 부르세요.", more: hit.more }) };
       }
       return { error: `${quoteWith(query, "을/를")} 이번 학기 등록자에서 찾지 못했습니다. 이름을 확인해 달라고 하세요.` };
     }
@@ -126,7 +127,7 @@ const resolveRemoves = (board, people, listKey) => {
       const where = listKey === "writers" ? "글쓴이" : "구성원";
       return {
         error: pool.length
-          ? `${quoteWith(text, "은/는")} 이 보드 ${where} 중 여러 명입니다: ${pool.slice(0, 6).map((row) => `${row.userName}(${row.userId})`).join(", ")}. 아이디로 다시 부르세요.`
+          ? `이 보드 ${where} 중 ${ambiguousCandidates(text, pool.map((row) => `${row.userName}(${row.userId})`), { who: "사람", ask: "누구인지 사용자에게 묻고 아이디로 다시 부르세요." })}`
           : `${quoteWith(text, "은/는")} 이 보드 ${where}에 없습니다.`,
       };
     }
