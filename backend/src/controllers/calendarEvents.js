@@ -25,6 +25,7 @@ import {
   canManageSchoolCalendar,
   personalEventVisibilityFilter,
 } from "../utils/calendarAuth.js";
+import { recurrenceSpans } from "../utils/calendarRecurrence.js";
 
 /**
  * 학교 캘린더 calendarId를 비관리자가 쓰지 못하게 하고,
@@ -688,19 +689,10 @@ function getFirstOccurrence(startDate, targetDay) {
 }
 
 /**
- * Expand a recurring event into individual instances within a date range
+ * Expand a recurring event into individual instances within a date range.
+ * 회차 계산은 utils/calendarRecurrence.js 하나를 Alter 일정 도구와 함께 쓴다.
  */
 function expandRecurringEvent(event, queryStart, queryEnd) {
-  const instances = [];
-  const eventStart = new Date(event.start);
-  const eventEnd = new Date(event.end);
-  const duration = eventEnd.getTime() - eventStart.getTime();
-  const recurrenceEnd = event.recurrence.endDate
-    ? new Date(event.recurrence.endDate)
-    : queryEnd;
-
-  const effectiveEnd = recurrenceEnd < queryEnd ? recurrenceEnd : queryEnd;
-
   // Pre-compute shared fields once (avoid per-instance object spread)
   const sharedFields = {
     _id: event._id,
@@ -721,79 +713,9 @@ function expandRecurringEvent(event, queryStart, queryEnd) {
     recurrenceParentId: event._id,
     isRecurrenceInstance: true,
   };
-
-  // Weekly with specific days: iterate week-by-week instead of day-by-day
-  if (event.recurrence.type === "weekly" && event.recurrence.days?.length > 0) {
-    const days = event.recurrence.days;
-
-    // Compare dates without time for start boundary
-    const eventStartDateOnly = new Date(eventStart);
-    eventStartDateOnly.setHours(0, 0, 0, 0);
-
-    // Start from the beginning of the week containing max(eventStart, queryStart)
-    let weekStart = new Date(Math.max(eventStartDateOnly.getTime(), queryStart.getTime()));
-    weekStart.setDate(weekStart.getDate() - weekStart.getDay());
-    weekStart.setHours(0, 0, 0, 0);
-
-    while (weekStart <= effectiveEnd) {
-      for (const dayOfWeek of days) {
-        const instanceDate = new Date(weekStart);
-        instanceDate.setDate(instanceDate.getDate() + dayOfWeek);
-
-        if (instanceDate < eventStartDateOnly || instanceDate > effectiveEnd) continue;
-
-        const instanceStart = new Date(instanceDate);
-        instanceStart.setHours(
-          eventStart.getHours(),
-          eventStart.getMinutes(),
-          eventStart.getSeconds(),
-          eventStart.getMilliseconds()
-        );
-        const instanceEnd = new Date(instanceStart.getTime() + duration);
-
-        if (instanceEnd >= queryStart && instanceStart <= queryEnd) {
-          instances.push({
-            ...sharedFields,
-            start: instanceStart,
-            end: instanceEnd,
-          });
-        }
-      }
-      weekStart.setDate(weekStart.getDate() + 7);
-    }
-
-    return instances;
-  }
-
-  // Default logic for daily, monthly, and weekly without specific days
-  let current = new Date(eventStart);
-
-  while (current <= effectiveEnd) {
-    const instanceEnd = new Date(current.getTime() + duration);
-
-    if (instanceEnd >= queryStart && current <= queryEnd) {
-      instances.push({
-        ...sharedFields,
-        start: new Date(current),
-        end: new Date(instanceEnd),
-      });
-    }
-
-    // Advance to next occurrence
-    switch (event.recurrence.type) {
-      case "daily":
-        current.setDate(current.getDate() + 1);
-        break;
-      case "weekly":
-        current.setDate(current.getDate() + 7);
-        break;
-      case "monthly":
-        current.setMonth(current.getMonth() + 1);
-        break;
-      default:
-        return instances;
-    }
-  }
-
-  return instances;
+  return recurrenceSpans(event, queryStart, queryEnd).map(({ start, end }) => ({
+    ...sharedFields,
+    start,
+    end,
+  }));
 }

@@ -630,6 +630,11 @@
         "type": "string",
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
       },
+      "endDate": {
+        "description": "여러 날 일정의 마지막 날",
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
       "startTime": {
         "type": "string",
         "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
@@ -646,6 +651,60 @@
         "description": "시각 대신 말한 학교 시간(점심시간·방과 후·5교시)",
         "type": "string",
         "maxLength": 20
+      },
+      "repeat": {
+        "type": "object",
+        "properties": {
+          "every": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ]
+          },
+          "days": {
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "월",
+                "화",
+                "수",
+                "목",
+                "금",
+                "토",
+                "일"
+              ]
+            }
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "every"
+        ],
+        "additionalProperties": false,
+        "description": "반복(days는 매주 요일, until 없으면 학기 끝)"
+      },
+      "remindBefore": {
+        "description": "미리 알림(분 전)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10080
+      },
+      "calendar": {
+        "description": "넣을 내 캘린더(분류) 이름",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "schoolEvent": {
+        "description": "학교 일정으로(학교 관리자만)",
+        "type": "boolean"
       }
     },
     "required": [
@@ -824,6 +883,44 @@
       "memo": {
         "type": "string",
         "maxLength": 120
+      },
+      "repeat": {
+        "type": "object",
+        "properties": {
+          "every": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ]
+          },
+          "days": {
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "월",
+                "화",
+                "수",
+                "목",
+                "금",
+                "토",
+                "일"
+              ]
+            }
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "every"
+        ],
+        "additionalProperties": false,
+        "description": "반복(days는 매주 요일, until 없으면 학기 끝)"
       }
     },
     "required": [
