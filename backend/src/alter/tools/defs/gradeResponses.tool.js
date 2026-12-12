@@ -58,6 +58,12 @@ const loadRows = async (ctx, form) => {
 const NO_GRADABLE =
   "내가 응답을 볼 수 있는 보드에 채점 방식(점수·루브릭)을 정한 평가 모드 활동이 없습니다. 보드에는 채점할 학생 답이 없습니다. 학생 답을 받아 채점하려면 있는 활동을 set_grading(mode assessment)으로 평가 활동으로 바꾸거나 create_activity(kind assessment)로 새로 만들 수 있습니다. 사용자에게 어느 쪽인지 제안하고, 화면 위치는 지어내지 마세요.";
 
+// 채점할 평가 활동이 없을 때 사용자의 목표(채점)로 가는 다음 할 일. 실행 고리가 답에 제안이 빠지면 한 번 되돌린다.
+const SETUP_OFFER = {
+  tool: "set_grading",
+  text: "있는 활동을 점수·루브릭으로 채점하는 평가 활동으로 바꾸거나(set_grading), 평가 활동을 새로 만들 수 있습니다(create_activity).",
+};
+
 const gradableList = (gradable) =>
   gradable.slice(0, 6).map((pair) => `「${pair.board?.name || "보드"}/${pair.form?.title}」`).join(", ");
 
@@ -70,27 +76,35 @@ const pickAssessment = async (ctx, activity) => {
     // "수행평가"처럼 수업 평가 이름을 활동으로 넘기면 모델이 없는 이름을 계속 되물었다(2026-12-12 햇살중 실측).
     const gradable = picked.visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
     const lead = `${picked.error} 학교 평가 항목(수업 평가) 이름이면 get_course_evaluations로 봅니다.`;
-    if (!gradable.length) return { error: `${lead} ${NO_GRADABLE} 없는 활동 이름을 사용자에게 되묻지 마세요.` };
+    if (!gradable.length) return { error: `${lead} ${NO_GRADABLE} 없는 활동 이름을 사용자에게 되묻지 마세요.`, offer: SETUP_OFFER };
     return { error: `${lead} 채점할 수 있는 평가 활동은 ${gradable.length}개입니다: ${gradableList(gradable)}. 이 중 하나인지 사용자에게 확인하세요.` };
   }
   const { visible } = await loadReadablePairs(ctx);
   const gradable = visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
   if (gradable.length === 1) return { pair: gradable[0] };
-  if (!gradable.length) return { error: NO_GRADABLE };
+  if (!gradable.length) return { error: NO_GRADABLE, offer: SETUP_OFFER };
   return { error: `채점할 수 있는 평가 활동이 ${gradable.length}개입니다: ${gradableList(gradable)}. activity에 활동 이름을 넣어 다시 부르세요.` };
 };
 
 /** 활동·문항·응답을 고른다. */
 const loadSheet = async (ctx, activity) => {
   const chosen = await pickAssessment(ctx, activity);
-  if (chosen.error) return { error: chosen.error };
+  if (chosen.error) return { error: chosen.error, ...(chosen.offer ? { offer: chosen.offer } : {}) };
   const { form, board } = chosen.pair;
   const where = `「${board?.name || "보드"}」 보드의 「${form.title}」`;
   if (!form.settings?.assessmentMode) {
-    return { error: `${where} 활동은 평가 모드가 아니라 문항별 채점이 없습니다. 퀴즈 점수는 read_form_responses로 봅니다. 이 활동을 교사가 채점하게 하려면 set_grading(mode assessment)으로 바꿀 수 있습니다.` };
+    return {
+      error: `${where} 활동은 평가 모드가 아니라 문항별 채점이 없습니다. 퀴즈 점수는 read_form_responses로 봅니다. 이 활동을 교사가 채점하게 하려면 set_grading(mode assessment)으로 바꿀 수 있습니다.`,
+      offer: { tool: "set_grading", text: `${where} 활동을 교사가 점수·루브릭으로 채점하는 평가 활동으로 바꿀 수 있습니다(set_grading).` },
+    };
   }
   const fields = gradableFields(form);
-  if (!fields.length) return { error: `${where}에 채점 방식(점수·루브릭)이 정해진 문항이 없습니다. set_grading으로 문항 채점 방식(점수·루브릭)을 먼저 정해야 합니다.` };
+  if (!fields.length) {
+    return {
+      error: `${where}에 채점 방식(점수·루브릭)이 정해진 문항이 없습니다. set_grading으로 문항 채점 방식(점수·루브릭)을 먼저 정해야 합니다.`,
+      offer: { tool: "set_grading", text: `${where} 문항의 채점 방식(점수·루브릭)을 정할 수 있습니다(set_grading).` },
+    };
+  }
   const rows = await loadRows(ctx, form);
   if (!rows.length) return { error: `${where}에 아직 제출된 응답이 없습니다.` };
   return { form, board, where, fields, rows };
@@ -98,7 +112,7 @@ const loadSheet = async (ctx, activity) => {
 
 const plan = async (ctx, data) => {
   const sheet = await loadSheet(ctx, data.activity);
-  if (sheet.error) return { error: sheet.error };
+  if (sheet.error) return { error: sheet.error, ...(sheet.offer ? { offer: sheet.offer } : {}) };
   const { form, where, fields, rows } = sheet;
   if (!data.grades?.length) {
     const read = sheetLines({ fields, rows, students: data.students || [] });
@@ -153,7 +167,7 @@ export default defineTool({
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.read) return { read: true, summary: result.summary };
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.offer ? { offer: result.offer } : {}) };
     return { summary: result.summary, input: result.input };
   },
   async commit(ctx, data) {
