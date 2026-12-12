@@ -1671,8 +1671,8 @@ export const describeSkippedStudents = (rows, contextLabels = [], { activities =
   // 수업 활동 결과도 근거로 읽었으면, 그 활동을 하나도 내지 않았다는 것까지 말한다.
   if (activities > 0) {
     const where = contextLabels.length
-      ? `참고할 기록(${contextLabels.join(", ")})이 비어 있고 이 수업 보드 활동도 낸 것이 없어`
-      : "이 수업 보드 활동을 낸 것이 없거나 근거가 모자라";
+      ? `참고할 기록(${contextLabels.join(", ")})이 비어 있고 이 수업 보드 활동에도 점수·코멘트·서술 답이 남은 결과가 없어`
+      : "이 수업 보드 활동에 점수·코멘트·서술 답이 남은 결과가 없어";
     return `${shown}${rest} 학생은 ${where} 초안을 쓰지 않고 비워 두었습니다.`;
   }
   const where = contextLabels.length
@@ -1976,9 +1976,12 @@ export const executeEvaluationDraftSkill = async ({
       const err = new Error(
         // 어디를 채우는지 말해야 한다. 말하지 않으면 Alter가 근거 자리를 지어냈다
         // ("보드 → 활동 기록에서 확인", 2026-12-12 햇살중 실측. 그 보드에는 활동이 없었다).
-        contextLabels.length
-          ? `참고할 기록(${contextLabels.join(", ")})${activity.activities > 0 ? "이나 이 수업 보드 활동 결과" : ""}가 있는 학생이 없어 초안을 쓰지 않았습니다. 그 수업 평가 화면의 같은 평가 표에서 ${contextLabels.join(", ")} 칸을 먼저 채워 주세요.`
-          : `초안을 쓸 학생 중 이 수업 보드 활동(${activity.activities}개)을 낸 학생이 없어 초안을 쓰지 않았습니다. 활동 결과가 쌓이거나 평가 표에 참고할 내용을 적은 뒤 다시 요청해 주세요.`
+        // 누가 비었는지도 말한다. 이름이 없으면 선생님이 평가 표를 다시 열어 찾아야 했다(2026-12-12 하루 평가).
+        `${describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities })} ${
+          contextLabels.length
+            ? `그 수업 평가 화면의 같은 평가 표에서 ${contextLabels.join(", ")} 칸을 먼저 채워 주세요.`
+            : "활동 결과가 쌓이거나 평가 표에 참고할 내용을 적은 뒤 다시 요청해 주세요."
+        }`
       );
       err.status = 400;
       err.code = AI_ERRORS.GENERATION_FAILED;

@@ -14,6 +14,23 @@ import { seoulStamp } from "../lib/wallTime.js";
 
 const LIMIT = 20;
 
+/** 승인해도 되는지 판단을 묻는 말. 목록만으로는 판단할 수 없어 신청 내용을 읽어야 한다. */
+export const ASKS_JUDGEMENT_RE = /(승인해도|승인할지|승인할\s*만|승인\s*(?:여부|판단)|괜찮(?:은지|을지)|해도\s*되는지|봐\s*줘|검토)/;
+
+/**
+ * 판단을 물었으면 신청 내용을 읽을 길을 알린다. 목록에는 본문이 없어 Alter가 "어떤 신청을 볼까요?"라고
+ * 되묻고 끝냈다(2026-12-12 하루 평가 day-advise-approvals). 본문은 여기 싣지 않고 읽는 도구로 보낸다.
+ */
+export const judgementNote = (items = [], userMessage = "") => {
+  if (!ASKS_JUDGEMENT_RE.test(String(userMessage || ""))) return "";
+  const forms = [...new Set(items.filter((item) => item?.source === "board" && item?.form).map((item) => item.form))];
+  if (!forms.length) return "";
+  return ` 승인해도 되는지는 신청 내용(날짜·사유)을 봐야 합니다. 되묻기 전에 read_form_responses(activity: ${forms
+    .slice(0, 4)
+    .map((form) => `「${form}」`)
+    .join(", ")})로 내용을 읽고, 날짜가 있으면 그날 학교 일정과 맞대 보세요. 승인은 사용자가 결재 화면에서 합니다.`;
+};
+
 const clamp = (value) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return LIMIT;
@@ -75,8 +92,10 @@ export default defineTool({
         .concat((courseResult?.items || []).filter((item) => item?.kind === "approve"))
         .map(project);
       const shown = items.slice(0, limit);
+      const note = judgementNote(shown, ctx.userMessage ?? ctx.message ?? "");
       return {
-        summary: items.length ? `결재 대기 ${items.length}건` : "결재 대기 없음",
+        summary: items.length ? `결재 대기 ${items.length}건${note ? `.${note}` : ""}` : "결재 대기 없음",
+        ...(note ? { display: `결재 대기 ${items.length}건` } : {}),
         count: items.length,
         truncated: items.length > shown.length,
         items: shown,
