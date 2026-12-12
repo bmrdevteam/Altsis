@@ -78,6 +78,32 @@ describe("표 → 평가 칸(lib/evaluationTable)", () => {
   });
 });
 
+describe("이름이 다른 열(햇살중 실측: 「성취도」 열인데 양식엔 「수행평가」뿐)", () => {
+  const school = [
+    { label: "수행평가", type: "select", options: ["A", "B", "C"], authOption: "editByTeacher" },
+    { label: SETEUK, type: "input", authOption: "editByTeacher" },
+  ];
+  const table = studentTableFrom({ message: "이름\t성취도\n김하늘\tA\n박구름\tC" });
+
+  test("맞는 열이 없으면 넣을 수 있는 항목과 값이 맞는 항목을 사실로 알린다(넣지는 않는다)", () => {
+    const out = tableEntries({ table, form: school, rows });
+    expect(out.entries).toEqual([]);
+    expect(out.problems[0]).toMatch(/「성취도」 열: .*넣지 않습니다\(값은 모두 「수행평가」 항목 선택지에 듭니다\)/);
+    expect(out.problems[1]).toMatch(/교사 입력 항목은 「수행평가」, 「세부 능력 및 특기 사항」입니다\. .*columns/);
+  });
+
+  test("사용자가 정한 짝(columns)이 있으면 그 항목에 넣고, 없는 열·항목은 알린다", () => {
+    const out = tableEntries({ table, form: school, rows, columns: [{ header: "성취도", label: "수행평가" }] });
+    expect(out.used).toEqual([{ header: "성취도", label: "수행평가" }]);
+    expect(out.entries).toEqual([
+      { student: "김하늘", label: "수행평가", value: "A" },
+      { student: "박구름", label: "수행평가", value: "C" },
+    ]);
+    const bad = tableEntries({ table, form: school, rows, columns: [{ header: "성취도", label: "출석" }, { header: "점수", label: "수행평가" }] });
+    expect(bad.problems).toEqual(expect.arrayContaining(["짝지은 「점수」 열이 표에 없습니다", "표의 「성취도」 열: 짝지은 「출석」은 이 학기 평가 양식의 교사 항목이 아닙니다"]));
+  });
+});
+
 describe("save_course_evaluations fromTable", () => {
   const ctx = (pastedTable) => ({
     user: { _id: "t1" },
