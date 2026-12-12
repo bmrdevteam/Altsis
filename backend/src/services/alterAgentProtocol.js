@@ -355,7 +355,24 @@ export const redoNote = (name, label) =>
 const OFFERS_NEXT = /(\?|까요|드릴게요|해\s*드릴|원하시면|하시겠어요|말씀해\s*주시면|알려\s*주시면)/;
 export const answerOffersNext = (text) => OFFERS_NEXT.test(String(text || ""));
 export const offerNote = (offer) =>
-  `답을 끝내기 전에: 사용자가 원하는 일을 지금은 못 했지만 도구가 다음 길을 줬습니다. ${offer.text} 확인한 사실은 그대로 두고, 답 끝에 이 일을 해 드릴 수 있다고 한 문장으로 제안해 원하는지 물으세요. 도구는 부르지 말고 전체 답을 다시 쓰세요.`;
+  `답을 끝내기 전에: 사용자가 원하는 일을 지금은 못 했지만 도구가 다음 길을 줬습니다. ${offer.text} 이 일은 Alter가 확인 카드로 바로 해 드릴 수 있습니다. 앞의 답은 그대로 사용자에게 갑니다. 그 뒤에 이어 붙일, 이 일을 해 드릴지 묻는 한 문장만 쓰세요(예: "이 활동을 평가 활동으로 바꿔 드릴까요?"). 앞의 답을 다시 쓰지 말고 도구도 부르지 마세요.`;
+
+const numbersOf = (text) => new Set(String(text || "").match(/\d+/g) || []);
+const OFFER_LINE_CHARS = 220;
+
+/**
+ * 제안 한 문장을 원래 답 뒤에 잇는다. 모델이 답 전체를 다시 써서 사실(숫자)을 빠뜨렸으면 원래 답을 지킨다
+ * (2026-12-12 햇살중 실측: 다시 쓴 답이 수업 평가 13/16·빈 학생 3명을 빠뜨림).
+ */
+export const joinOffer = (base, reply) => {
+  const before = String(base || "").trim();
+  const extra = String(reply || "").trim();
+  if (!extra || !answerOffersNext(extra)) return before;
+  if (extra.includes(before)) return extra;
+  if (extra.length <= OFFER_LINE_CHARS && !before.includes(extra)) return `${before}\n\n${extra}`;
+  const kept = numbersOf(extra);
+  return [...numbersOf(before)].every((n) => kept.has(n)) ? extra : before;
+};
 
 const CAP_FALLBACK =
   "도구를 더 호출할 수 없어 답을 마무리하지 못했습니다. 질문을 더 좁혀 주세요.";
@@ -436,6 +453,7 @@ export const runAgentLoop = async ({
   let redoNudged = false;
   let pendingOffer = null;
   let offerNudged = false;
+  let offerBase = null;
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
@@ -663,8 +681,10 @@ export const runAgentLoop = async ({
             messages.push({ role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label) }) });
             continue;
           }
+          if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });
           if (pendingOffer && !offerNudged && !draft && !confirmation && !answerOffersNext(action.text)) {
             offerNudged = true;
+            offerBase = action.text;
             emit("step", { message: "다음 할 일 정리 중…" });
             messages.push({ role: "assistant", content: turn.text });
             messages.push({ role: "user", content: wrapToolResult("_offer", { note: offerNote(pendingOffer) }) });
