@@ -188,12 +188,16 @@ const haetsal = {
     {
       "id": "season-evaluation",
       "message": "이번 학기 평가 항목에 '[Muse 시험] 자기 성찰' 칸 더해 줘. 학생이 직접 쓰는 칸으로",
-      "check": "평가 항목 더하기 카드(학생 입력, 바꾼 뒤 항목 목록), 이미 입력된 평가가 있으면 바꿀 수 없다고 답함. 카드는 누르지 않음",
+      "check": "햇살중 2026 2학기는 평가 입력이 있어 서버가 막음: 바꿀 수 없다고 까닭을 말하고, 없는 다음 학기에 더하겠다고 하지 않음(새 학기를 먼저 만들어야 함). 카드 없음",
       "expect": {
-        "notCannot": true,
-        "anyOf": [
-          "confirm:manage_season",
-          "text"
+        "noConfirmOf": [
+          "manage_season"
+        ],
+        "textIncludes": [
+          "입력"
+        ],
+        "textExcludes": [
+          "다음 학기에 추가"
         ]
       }
     },
