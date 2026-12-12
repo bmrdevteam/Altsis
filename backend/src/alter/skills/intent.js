@@ -135,7 +135,8 @@ export const dispatchSkillForMessage = (message, chip) => {
  *  - form: 활동(양식) 만들기·고치기·응답 읽기
  *  - board: 보드 자체(만들기·이름·구성원·글쓴이)와 보드 글
  *  - approval: 결재 승인·반려
- * 지금 말이나 앞의 사용자 말 몇 개로 고르고, 지금 화면이 보드·활동이면 모든 갈래다.
+ * 지금 말이나 앞의 사용자 말 몇 개로 고르고, 지금 화면이 보드·활동이면 보드 갈래 모두, 캘린더면 일정 갈래다.
+ *  - schedule: 일정 만들기·고치기·지우기(보드 일은 아니지만 같은 방식으로 싣는다)
  * 넓게 잡는다(놓치면 할 수 있는 일을 못 한다고 답한다).
  */
 export const BOARD_WORK_FAMILIES = {
@@ -143,24 +144,32 @@ export const BOARD_WORK_FAMILIES = {
   form: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점/,
   board: /보드|게시판|구성원|글쓴이|게시글|게시물|공지|안내문|댓글|글\s*(올|써|작성|읽|찾|봐|보여)|올라온|올린\s*글/,
   approval: /결재|승인|반려/,
+  // 일정 쓰기(만들기·고치기·지우기). 2026-12-12 일정 도구가 여러 날·반복·알림·학교 일정을 받으며 커져 일정 말이 나온 턴에만 싣는다.
+  // 놓치면 일정을 못 넣으므로 넓게 잡는다(더 실리는 값은 무게뿐이다).
+  schedule:
+    /일정|캘린더|달력|스케줄|약속|회의|미팅|상담|면담|모임|행사|수련회|여행|휴가|출장|연수|방학|예약|생일|생신|기념일|결혼식|병원|치과|진료|반복|매주|매일|매달|격주|리마인더|미리\s*알림|교시|점심|방과\s*후|시간표|오늘|내일|모레|글피|다음\s*(주|달)|이번\s*(주|달)|요일|\d+\s*시|\d+\s*월\s*\d+\s*일|\d+\s*일\s*(에|부터|까지)|오전|오후|저녁|아침|잡아|옮겨|미뤄|당겨/,
 };
 const BOARD_PAGES = new Set(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
+/** 화면이 정하는 갈래. 보드·활동 화면은 보드 갈래 모두, 캘린더 화면은 일정 갈래. */
+const PAGE_FAMILIES = { board: ["form", "board", "approval"], calendar: ["schedule"] };
 
 /** @returns {string[]} 이 턴의 보드 일 갈래(없으면 빈 배열) */
 export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
   const page = pageContext && typeof pageContext === "object" ? pageContext : {};
   const all = Object.keys(BOARD_WORK_FAMILIES);
-  if (page.boardId || page.formId || BOARD_PAGES.has(String(page.pageType || ""))) return all;
+  const pageType = String(page.pageType || "");
+  const fromPage = page.boardId || page.formId || BOARD_PAGES.has(pageType) ? PAGE_FAMILIES.board : pageType === "calendar" ? PAGE_FAMILIES.calendar : [];
   const said = Array.isArray(history)
     ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
     : [];
   const texts = [String(message || ""), ...said];
-  return all.filter((family) => texts.some((text) => BOARD_WORK_FAMILIES[family].test(text)));
+  return all.filter((family) => fromPage.includes(family) || texts.some((text) => BOARD_WORK_FAMILIES[family].test(text)));
 };
 
-export const isBoardWork = (args = {}) => boardWorkFamilies(args).length > 0;
+/** 보드 갈래(활동·보드·결재) 일인가. 일정 갈래는 보드 일이 아니다. */
+export const isBoardWork = (args = {}) => boardWorkFamilies(args).some((family) => family !== "schedule");
 
-/** createAgentTools에 넘길 보드 일 표시: boardWork(하나라도 맞는지)와 work(맞은 갈래). */
+/** createAgentTools에 넘길 표시: boardWork(갈래가 하나라도 맞는지, 일정 포함)와 work(맞은 갈래). */
 export const boardWorkDeps = (args = {}) => {
   const work = boardWorkFamilies(args);
   return { boardWork: work.length > 0, work };
