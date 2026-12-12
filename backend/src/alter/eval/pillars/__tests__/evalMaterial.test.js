@@ -3,6 +3,7 @@ import { getCapability } from "../../../skills/catalog.js";
 import { EVAL_MATERIAL_JOBS, evalMaterialCoverage } from "../evalMaterialCapabilities.js";
 import { FOUR_PILLARS, checkScenarioShape } from "../fourPillars.js";
 import { EVAL_MATERIAL_SCENARIOS } from "../evalMaterialScenarios.js";
+import { asksCourseProgress, loadCourseProgressNote } from "../../../tools/lib/courseProgress.js";
 
 /** 초안 스킬은 저장 도구(saveTool)가 있고 그 도구가 실제로 있을 때만 끝까지 간다. */
 const probe = {
@@ -12,6 +13,11 @@ const probe = {
     return Boolean(saveTool && getTool(saveTool));
   },
   skillReads: (id, kind) => (getCapability(id)?.evidence || []).includes(kind),
+  // 턴 앞 사실: 그 사실을 읽는 함수가 있고 시나리오 말을 실제로 고르는가.
+  hasFact: (id) =>
+    id === "courseProgress" &&
+    typeof loadCourseProgressNote === "function" &&
+    asksCourseProgress("다음 2학년 과학 수업 지도안 써서 수업 보드에 올려 줘. 지난 시간에 이어서"),
 };
 
 describe("평가·학습 자료 영역", () => {
@@ -22,16 +28,17 @@ describe("평가·학습 자료 영역", () => {
     // 2026-12-12 시작 11/22(평가 저장·바로 넣기·초안 저장·다시 쓰기 저장 길이 없음). 저장 도구와 초안 저장 카드로 15/22(#677),
     // 학생 기록 칸 저장 도구와 화면 밖 기록 초안 저장 카드로 17/22(#680),
     // 강의계획서 칸 저장 도구와 화면 밖 강의계획서 초안 저장 카드로 19/22,
-    // 평가 초안이 그 수업 보드 활동 결과를 근거로 읽어 20/22.
-    expect(`${coverage.done}/${coverage.total}`).toBe("20/22");
+    // 평가 초안이 그 수업 보드 활동 결과를 근거로 읽어 20/22, 이어 쓰는 수업 자료가 진도를 턴 앞에 받아 21/22.
+    expect(`${coverage.done}/${coverage.total}`).toBe("21/22");
     expect(coverage.byArea.find((a) => a.area === "evaluation").missing).toEqual(["eval.import"]);
     expect(coverage.byArea.find((a) => a.area === "record").missing).toEqual([]);
     expect(coverage.byArea.find((a) => a.area === "syllabus").missing).toEqual([]);
+    expect(coverage.byArea.find((a) => a.area === "material").missing).toEqual([]);
   });
 
   it("활동 근거를 읽지 않는 평가 초안은 활동 결과로 평가 쓰기로 세지 않는다", () => {
     const blind = evalMaterialCoverage({ ...probe, skillReads: () => false });
-    expect(`${blind.done}/${blind.total}`).toBe("19/22");
+    expect(`${blind.done}/${blind.total}`).toBe("20/22");
     expect(blind.errors).toEqual(["eval.fromActivity: 스킬 evaluation-draft — courseActivity 근거를 읽지 않음"]);
   });
 
