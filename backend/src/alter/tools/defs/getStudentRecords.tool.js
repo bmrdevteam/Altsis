@@ -12,6 +12,12 @@ import { gateTeacher } from "../lib/readGate.js";
 
 const empty = (summary, extra = {}) => ({ summary, items: [], ...extra });
 
+/** 학생 이름 자리에 들어온 "전체", "모든 학생" 같은 말. */
+const NOT_A_NAME = /^(?:전체|모두|모든|전원|학생|학생들|전체\s*학생|모든\s*학생|전교생|우리\s*반|반\s*전체|all)(?:\s*학생)?$/i;
+export const isNotAName = (text) => NOT_A_NAME.test(String(text || "").trim());
+export const ONE_STUDENT_ONLY =
+  "학생 기록은 학생 한 명씩만 봅니다. 여러 학생을 한꺼번에 볼 수 없으니, 볼 학생의 이름을 받아 student에 넣어 부르세요. 명단이 필요하면 수업 수강생이나 학급 명단을 먼저 읽으세요.";
+
 export default defineTool({
   name: "get_student_records",
   label: "학생 기록",
@@ -43,6 +49,8 @@ export default defineTool({
     if (!String(rawArgs.student || "").trim()) {
       return empty("학생 이름이 필요합니다. student에 이름을 넣어 다시 부르세요.");
     }
+    // "전체", "학생들"처럼 이름이 아닌 말을 넣으면 "그 이름의 학생이 없다"가 돌아와 한 단계를 버렸다(#768).
+    if (isNotAName(rawArgs.student)) return empty(ONE_STUDENT_ONLY);
     try {
       const load = ctx.loadStudentRecords || loadStudentRecords;
       const found = await load({

@@ -16,6 +16,21 @@ import { clip } from "../lib/compact.js";
 
 const SAFE_FAILURE = "검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.";
 
+/** 학사 검색이 읽는 자료. 이 밖의 자료(예: 출결)를 물으면 실패가 아니라 "없는 자료"라고 알린다(#768). */
+export const SEARCH_SCOPE = "학생·교사 명단(학년·반·담임), 수업, 수강, 수강 평가, 양식, 일정, 보드·글";
+
+/**
+ * 출결(출석·결석·지각·조퇴)은 Altsis 학사 자료에 없다. 학교가 학생 기록 양식에 출결 칸을 두었을 때만 학생별로 있다.
+ * 2026-12-12 #768: 출결 요청마다 "질문을 조금 더 구체적으로"만 돌아와 Alter가 권한·자료 없음·오류를 가르지 못했다.
+ */
+const ATTENDANCE = /출결|결석|지각|조퇴|결과(?=\s*(?:처리|일수|현황))|출석\s*(?:률|율|현황|일수|부|기록|상황)/;
+export const isAttendanceQuestion = (text) => ATTENDANCE.test(String(text || ""));
+export const ATTENDANCE_NOT_IN_SEARCH = `학사 검색이 읽는 자료(${SEARCH_SCOPE})에는 출결(출석·결석·지각·조퇴) 기록이 없습니다. 권한 문제나 오류가 아니라 없는 자료입니다. 학교가 학생 기록 양식에 출결 항목을 두었다면 학생 한 명씩 get_student_records(item: "출결")로 볼 수 있습니다. 출결 숫자를 지어내지 마세요.`;
+/** 검색 모델이 질문에 맞는 표를 고르지 못했을 때. 권한 거부·오류와 가른다. */
+export const NOT_IN_SEARCH = `학사 검색이 읽는 자료(${SEARCH_SCOPE})에서 이 질문에 맞는 표를 찾지 못했습니다. 권한 문제나 오류가 아닙니다. 이 범위의 자료를 묻는 질문이면 대상(수업·학년·학생 이름)과 기간을 넣어 다시 부르고, 범위 밖이면 그 자료가 학사 검색에 없다고 답하세요.`;
+/** 검색 도중 모델 호출·조회가 실패했을 때. */
+export const SEARCH_ERROR = "검색 도중 오류가 나서 읽지 못했습니다(권한·자료 문제는 아님). 같은 질문을 한 번 더 부를 수 있고, 또 실패하면 지금은 읽을 수 없다고 답하세요.";
+
 const publicSummary = (text, { table = false } = {}) => {
   const raw = String(text || "").trim();
   if (!raw) return "조건에 맞는 행이 없습니다.";
@@ -42,7 +57,8 @@ const failed = () => ({
 export default defineTool({
   name: "search_school_data",
   label: "학사 검색",
-  description: "권한 있는 학사 데이터를 읽기 전용으로 찾습니다. SQL은 사용자에게 보이지 않습니다.",
+  // 모든 턴에 실리는 글이라 짧게 둔다. 범위 전체는 실패·빈 결과 문장이 알린다.
+  description: "권한 있는 학사 데이터(명단·수업·수강·평가·양식·일정·보드 글)를 읽기 전용으로 찾습니다. 출결 기록은 없습니다.",
   input: z.object({
     question: z.string(),
   }).strict(),
@@ -50,7 +66,7 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: [
-    "출석·인원·성적 같은 학사 데이터는 search_school_data만 사용하세요. 제출·미제출은 get_form_submission_status, 결재는 get_pending_approvals, 일정은 get_my_calendar·get_calendar, 담당 수업은 get_my_courses입니다.",
+    "인원·수강·성적 같은 학사 데이터는 search_school_data만 사용하세요(출결 기록은 학사 데이터에 없습니다). 제출·미제출은 get_form_submission_status, 결재는 get_pending_approvals, 일정은 get_my_calendar·get_calendar, 담당 수업은 get_my_courses입니다.",
   ],
   include: notInEvent,
   async handler(ctx, rawArgs = {}) {
@@ -65,6 +81,16 @@ export default defineTool({
     }
     const question = clip(rawArgs.question, 500);
     if (!question) return failed();
+    // 출결을 물었는데 검색이 실패하거나 행이 없으면 실패 문장 대신 출결 자료가 없다는 사실을 준다(#768).
+    // 학교가 양식·글로 출결을 남겼을 수 있으니 검색은 먼저 해 본다.
+    const attendance = isAttendanceQuestion(question);
+    const noAttendance = (usage) => ({
+      summary: ATTENDANCE_NOT_IN_SEARCH,
+      rowCount: 0,
+      readOnly: true,
+      noData: true,
+      ...(usage ? { usage } : {}),
+    });
     const injected = ctx.runReadOnlySearch || ctx.deps?.runReadOnlySearch;
     if (ctx.scriptedDemo && typeof injected !== "function") {
       return { summary: "조건에 맞는 행이 없습니다.", rowCount: 0, readOnly: true };
@@ -87,6 +113,7 @@ export default defineTool({
       });
       const rowCount = Number(result?.draft?.rowCount);
       const usage = asUsage(result?.tokenUsage);
+      if (attendance && !(rowCount > 0)) return noAttendance(usage);
       return {
         summary: publicSummary(result?.text, { table: result?.resultTable === true }),
         rowCount: Number.isFinite(rowCount) ? rowCount : 0,
@@ -97,7 +124,13 @@ export default defineTool({
     } catch (err) {
       logger.error(`alter search_school_data: ${err.message}`);
       const usage = asUsage(err?.tokenUsage);
-      return usage ? { ...failed(), usage } : failed();
+      // 검색 모델이 맞는 표를 고르지 못한 것(400)과 호출·조회 오류를 가른다. 모델이 원인을 말할 수 있게(#768).
+      if (attendance) return noAttendance(usage);
+      const notFound = Number(err?.status) === 400;
+      const out = notFound
+        ? { summary: NOT_IN_SEARCH, rowCount: 0, readOnly: true, noData: true }
+        : { summary: SEARCH_ERROR, error: SEARCH_ERROR, rowCount: 0, readOnly: true };
+      return usage ? { ...out, usage } : out;
     }
   },
 });
