@@ -77,10 +77,29 @@ export const visiblePosts = (rows, scope, ctx) => {
     .filter(({ post, entry }) => entry && canUserSeePost(post, ctx.user, entry.role));
 };
 
-export const listLine = ({ post, entry }, query) => {
+/**
+ * 글마다 살아 있는 댓글 수(한 번에 센다). 목록에 댓글 수가 없어 "댓글 달린 글"을 물으면 모델이 0으로 답하거나
+ * 글마다 열어 봤다(2026-12-12 햇살중 측정: 목록 댓글 0). 시험에서는 ctx.deps.countComments.
+ * @returns {Promise<Map<string, number>>}
+ */
+export const countComments = async (ctx, postIds = []) => {
+  if (!postIds.length) return new Map();
+  if (ctx.deps?.countComments) return ctx.deps.countComments(postIds);
+  const { Comment } = await import("../../../models/index.js");
+  const rows = await Comment(ctx.academyId).aggregate([
+    { $match: { post: { $in: postIds }, isActive: true } },
+    { $group: { _id: "$post", n: { $sum: 1 } } },
+  ]);
+  return new Map(rows.map((row) => [idText(row._id), Number(row.n) || 0]));
+};
+
+export const listLine = ({ post, entry, comments }, query) => {
   const bits = [`「${post.title}」`, boardLabel(entry.board), post.authorName || "", dayOf(post.createdAt)];
   if (post.isDraft) bits.push("비공개 초안");
   if (post.isPinned) bits.push("고정");
+  // 센 경우에만 적는다(0개도 적어 "댓글 없음"이 사실로 남게).
+  if (Number.isFinite(comments)) bits.push(`댓글 ${comments}개`);
+  if (Number(post.viewCount) > 0) bits.push(`조회 ${Number(post.viewCount)}회`);
   const lead = snippet(post.content, query);
   return `- ${bits.filter(Boolean).join(" · ")}${lead ? `: ${lead}` : ""}`;
 };
