@@ -45,6 +45,15 @@ describe("붙여 넣은 학생 표 읽기(lib/pastedTable)", () => {
     expect(studentTableFrom({ message: "2학년 과학이요", history }).source).toBe("바로 앞 말에 붙여 넣은 표");
   });
 
+  test("앞 턴에 첨부한 파일(서버가 다시 읽은 carried)을 되물은 뒤 짧은 답(\"수행평가\")에서 쓴다", () => {
+    const carried = [{ kind: "text", name: "성취도.csv", text: "이름,성취도\n김하늘,A\n박구름,B", carried: true }];
+    const table = studentTableFrom({ message: "수행평가", history: [{ role: "user", content: "이거 2학년 과학 수업에 넣어 줘" }], carried });
+    expect(table.source).toBe("앞서 첨부한 「성취도.csv」");
+    expect(table.students.map((one) => one.name)).toEqual(["김하늘", "박구름"]);
+    // 이번 턴에 새로 첨부하거나 붙여 넣은 표가 앞 턴 첨부보다 먼저다.
+    expect(studentTableFrom({ message: "이름,세특\n김하늘,탐구", carried }).source).toBe("이번 말에 붙여 넣은 표");
+  });
+
   test("칸이 머리줄보다 많은 줄은 읽지 않고 그 수를 알린다", () => {
     expect(splitRecords('a,"b,c"\nd,e', ",")).toEqual([["a", "b,c"], ["d", "e"]]);
     const table = studentTableFrom({ message: "이름,세특\n김하늘,탐구 보고서, 발표 우수\n박구름,성실함" });

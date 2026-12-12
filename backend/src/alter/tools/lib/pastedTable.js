@@ -125,11 +125,12 @@ export const studentTableIn = (text) => {
 };
 
 /**
- * 이번 턴의 학생 표. 첨부한 글 파일 → 이번 말 → 바로 앞 사용자 말 순서(첨부는 앞 턴 것이 다시 오지 않는다).
+ * 이번 턴의 학생 표. 첨부한 글 파일 → 이번 말 → 바로 앞 사용자 말 → 앞 턴에 첨부한 글 파일 순서.
+ * 앞 턴 첨부(carried)는 서버가 다시 읽어 넘긴다(services/alterCarriedAttachments.js). 되물은 뒤 "수행평가"처럼 짧게 답해도 표가 남는다.
  * @returns {null | { source: string, header: string[], who: { name: number, id: number }, rows: string[][], badRows: number,
  *   columns: Array<{ index: number, header: string }>, students: Array<{ name: string, id: string, cells: string[] }> }}
  */
-export const studentTableFrom = ({ message, attachments, history } = {}) => {
+export const studentTableFrom = ({ message, attachments, history, carried } = {}) => {
   const sources = [];
   for (const one of Array.isArray(attachments) ? attachments : []) {
     if (one?.kind === "text" && typeof one.text === "string") sources.push({ source: `첨부 「${clean(one.name).slice(0, 60) || "파일"}」`, text: one.text });
@@ -137,6 +138,9 @@ export const studentTableFrom = ({ message, attachments, history } = {}) => {
   sources.push({ source: "이번 말에 붙여 넣은 표", text: message });
   const lastUser = (Array.isArray(history) ? history : []).filter((row) => row?.role === "user").slice(-1)[0];
   if (lastUser) sources.push({ source: "바로 앞 말에 붙여 넣은 표", text: lastUser.content });
+  for (const one of Array.isArray(carried) ? carried : []) {
+    if (one?.kind === "text" && typeof one.text === "string") sources.push({ source: `앞서 첨부한 「${clean(one.name).slice(0, 60) || "파일"}」`, text: one.text });
+  }
   for (const { source, text } of sources) {
     const table = studentTableIn(typeof text === "string" ? text : "");
     if (!table) continue;
