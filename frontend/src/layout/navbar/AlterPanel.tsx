@@ -55,6 +55,8 @@ import {
   messageLengthError,
   messageLengthNote,
   statusFailureText,
+  isGatewayRestart,
+  GATEWAY_RETRY_MS,
 } from "./alterUi/sendFailure";
 import useAPIv2 from "hooks/useAPIv2";
 import { isEmptyEval } from "utils/evaluationCsv";
@@ -2122,7 +2124,7 @@ const AlterPanel = ({ onClose }: Props) => {
         : "");
 
     try {
-      const response = await fetch(`${alterApiBase()}/alter`, {
+      const sendTurn = () => fetch(`${alterApiBase()}/alter`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -2154,6 +2156,13 @@ const AlterPanel = ({ onClose }: Props) => {
           ...customSkillRequestFields(skill, pickedCustomSkill),
         }),
       });
+      let response = await sendTurn();
+      // 앞단이 본문 없이 502·503·504를 주면 서버가 다시 시작되는 중이라 턴이 시작되지 않은 것이다
+      // (#722: 시험 서버 반영 중 두 번 연속 「서버 오류」). 잠깐 기다려 한 번만 다시 보낸다.
+      if (isGatewayRestart(response.status, response.headers.get("content-type"))) {
+        await new Promise((resolve) => window.setTimeout(resolve, GATEWAY_RETRY_MS));
+        response = await sendTurn();
+      }
 
       resetInactivityTimeout();
       const contentType = response.headers.get("content-type") || "";

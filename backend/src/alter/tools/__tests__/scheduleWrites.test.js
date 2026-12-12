@@ -167,6 +167,37 @@ describe("캘린더 이름 고르기", () => {
     expect(pickCalendar(rows, "협의")._id).toBe("2");
     expect(pickCalendar([...rows, { _id: "3", name: "업무협의방" }], "협의").error).toBe("AMBIGUOUS");
   });
+
+  it("「개인 일정」·「내 캘린더」는 일정 종류라 같은 이름이 없으면 기본 캘린더로 (#723)", () => {
+    expect(pickCalendar(rows, "개인 일정")).toBeNull();
+    expect(pickCalendar(rows, "내 캘린더")).toBeNull();
+    expect(pickCalendar(rows, "개인")).toBeNull();
+    expect(pickCalendar([...rows, { _id: "9", name: "개인" }], "개인")._id).toBe("9");
+    expect(pickCalendar(rows, "학원").error).toBe("NOT_FOUND");
+  });
+
+  it("개인 일정이라고 말해도 실패 없이 카드가 나온다 (#723)", async () => {
+    const card = await propose(baseCtx(teacher), {
+      title: "갱신 테스트 A",
+      date: "2099-03-02",
+      startTime: "20:00",
+      endTime: "21:00",
+      calendar: "개인",
+    });
+    expect(card.error).toBeUndefined();
+    expect(card.summary).toMatch(/^개인 일정 「갱신 테스트 A」/);
+    expect(card.summary).not.toMatch(/분류 없이/);
+  });
+
+  it("분류를 하나도 만들지 않았으면 말한 분류 대신 분류 없이 넣는다고 카드에 적는다", async () => {
+    const card = await propose(baseCtx(teacher, { listUserCalendars: async () => [] }), {
+      title: "회의",
+      date: "2099-03-02",
+      calendar: "업무",
+    });
+    expect(card.error).toBeUndefined();
+    expect(card.summary).toContain("「업무」 분류가 없어 분류 없이 넣습니다.");
+  });
 });
 
 describe("고칠 수 있는 일정", () => {

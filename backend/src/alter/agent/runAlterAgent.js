@@ -533,7 +533,7 @@ export const runAlterAgent = async ({
     !result.confirmation &&
     requestLanguage(input.message) !== "en"
   ) {
-    text = keepAnswerFacts(text, result.answerFacts);
+    text = keepAnswerFacts(text, result.answerFactGroups || result.answerFacts);
   }
   // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
   if (result.text && !result.ask && !result.confirmation) {
