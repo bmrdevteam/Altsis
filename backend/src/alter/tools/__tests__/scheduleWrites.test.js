@@ -404,3 +404,30 @@ describe("반복 일정의 한 회차만(#762)", () => {
     expect(out.summary).toContain("캘린더 화면도");
   });
 });
+
+describe("여러 날 일정의 종료일 바꾸기(#785)", () => {
+  const exam = {
+    title: "2학기 기말고사 주간",
+    start: new Date("2026-12-21T00:00:00Z"),
+    end: new Date("2026-12-23T00:00:00Z"),
+    isAllDay: true,
+    description: "",
+    recurrence: { type: "none" },
+  };
+
+  it("종일 일정은 endDate만 주면 첫날은 그대로, 마지막 날만 바뀐다", () => {
+    const next = planEventUpdate(exam, { endDate: "2026-12-24" });
+    expect(next.patch.start.toISOString()).toBe("2026-12-21T00:00:00.000Z");
+    expect(next.patch.end.toISOString()).toBe("2026-12-24T00:00:00.000Z");
+    expect(next.patch.isAllDay).toBe(true);
+    expect(next.after).toBe("2026년 12월 21일 (월) ~ 2026년 12월 24일 (목) 종일");
+    expect(planEventUpdate(exam, { endDate: "2026-12-20" }).summary).toBe("마지막 날이 첫날보다 이릅니다.");
+  });
+
+  it("시각이 있는 일정은 마지막 날의 같은 끝 시각으로, 반복 일정은 여러 날로 만들지 않는다", () => {
+    const camp = { ...exam, isAllDay: false, start: new Date("2026-12-21T00:00:00Z"), end: new Date("2026-12-22T08:00:00Z") };
+    expect(planEventUpdate(camp, { endDate: "2026-12-23" }).patch.end.toISOString()).toBe("2026-12-23T08:00:00.000Z");
+    const weekly = { ...exam, recurrence: { type: "weekly", days: [1] } };
+    expect(planEventUpdate(weekly, { endDate: "2026-12-24" }).summary).toMatch(/반복 일정은 하루 안의 일정만/);
+  });
+});
