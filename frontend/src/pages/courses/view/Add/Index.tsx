@@ -97,6 +97,13 @@ const CourseAdd = (props: Props) => {
       courseMoreInfo.current = next;
       setInfoRevision((n) => n + 1);
     },
+    getBasics: () => ({
+      수업명: courseTitle,
+      학점: coursePoint,
+      "강의실": courseClassroom,
+      "수업 시간": courseTime.map((t) => t.label).join(", "),
+      수강정원: courseLimit,
+    }),
     formSyllabus: currentSeason?.formSyllabus,
   });
 

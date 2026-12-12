@@ -52,7 +52,7 @@ import { dropGuideSourceLabel } from "../core/answerFormat.js";
 import { quoteWith } from "../core/particle.js";
 import { boardWorkDeps } from "../skills/intent.js";
 import { pastedTableNote, studentTableFrom } from "../tools/lib/pastedTable.js";
-import { userTurnContent } from "../core/turnImages.js";
+import { carriedImagesApply, userTurnContent } from "../core/turnImages.js";
 
 
 const UNATTENDED = new Set(["schedule", "event"]);
@@ -330,7 +330,10 @@ export const runAlterAgent = async ({
   // 이번 턴의 확인 카드에 담긴 쓰기(writeConfirm이 채운다). 답 확인이 카드의 주말 날짜를 여기서 읽는다.
   const writeTurn = { issued: false };
   // 화면 쪽이 사진 읽기를 약속으로 넘긴다(services/alterAgent.js). 실패하면 사진 없이 돈다.
-  const turnImages = await Promise.resolve(input.images || []).catch(() => []);
+  // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
+  const turnImages = (await Promise.resolve(input.images || []).catch(() => [])).filter(
+    (one) => !one?.carried || carriedImagesApply(input.message)
+  );
   if (turnImages.length && typeof onEvent === "function") onEvent("step", { message: `첨부 사진 ${turnImages.length}장을 보고 있습니다...` });
   const result = await runAgentLoop({
     tools: runnable,

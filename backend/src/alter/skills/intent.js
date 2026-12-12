@@ -40,7 +40,8 @@ const imageIntent = (text) =>
   !isDataChartRequest(text);
 
 // 수업 평가 글(세특·멘토평가 등) 초안. "세특 초안 만들어 줘"에 "평가"가 없어 채점 스킬로 갔다(2026-12-11 하루 평가).
-const COURSE_EVAL_RE = /(평가|세특|세부\s*능력|특기\s*사항)/;
+// "평가계획·평가 방법·평가 기준"은 강의계획서 항목이라 평가 글 초안이 아니다(#807).
+const COURSE_EVAL_RE = /(평가(?!\s*(계획|방법|기준|비율|요소|일정))|세특|세부\s*능력|특기\s*사항)/;
 export const isCourseEvaluationDraft = (message) => {
   const text = String(message || "");
   return COURSE_EVAL_RE.test(text) && /(초안|작성|써\s*(줘|주))/.test(text) && !/채점/.test(text);
