@@ -4,6 +4,8 @@
  * read_form_responses·grade_responses가 함께 쓴다.
  */
 
+import { AltSheetRow } from "../../../models/index.js";
+import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { quoteWith } from "../../core/particle.js";
 import { pickSubmissionMatches, readableFormPairs } from "./submissionStatus.js";
 
@@ -19,6 +21,57 @@ export const loadReadablePairs = (ctx) => {
     schoolId: ctx.school?._id,
     includeDrafts: true,
   });
+};
+
+const COUNT_SCAN = 8;
+const label = (pair) => `「${pair.board?.name || "보드"}/${pair.form?.title}」${pair.form?.isDraft ? "(비공개)" : ""}`;
+
+/** 활동마다 제출된 응답 수를 센다. 못 세면 null. */
+const countSubmitted = async (ctx, pairs) => {
+  const count =
+    ctx.deps?.countSubmittedRows ||
+    ((form) => AltSheetRow(ctx.academyId).countDocuments({ form: form._id, ...submittedSheetRowFilter() }));
+  try {
+    return await Promise.all(pairs.map(async (pair) => ({ pair, n: Number(await count(pair.form)) || 0 })));
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * 이름이 맞는 활동이 여럿일 때, 응답 수로 좁힌다.
+ * 복사본처럼 이름이 비슷한 활동이 있으면 "어느 것인지 물으세요"만 돌려줘 모델이 "활동이 없다"고 지어냈다
+ * (2026-12-12 햇살중 실측: 「광합성 퀴즈」와 「광합성 퀴즈 (복사)」 둘 다 비공개·응답 0).
+ * 응답이 있는 것이 하나면 그것을 고르고, 하나도 없으면 그 사실을 준다. 여럿이면 응답 수를 붙여 묻게 한다.
+ */
+const narrowByResponses = async (ctx, name, pairs) => {
+  const seen = new Set();
+  const unique = pairs.filter((pair) => {
+    const id = idText(pair.form?._id);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  const lead = `${quoteWith(name.slice(0, 40), "이/가")} 들어간 활동이 ${unique.length}개입니다`;
+  const counted = unique.length <= COUNT_SCAN ? await countSubmitted(ctx, unique) : null;
+  if (!counted) {
+    const names = unique.slice(0, 6).map((pair) => `「${pair.board?.name}/${pair.form?.title}」`);
+    return { error: `${lead}: ${names.join(", ")}. 사용자에게 어느 것인지 물으세요.` };
+  }
+  const answered = counted.filter((row) => row.n > 0);
+  if (answered.length === 1) {
+    const others = counted.length - 1;
+    return { pair: answered[0].pair, note: `${lead}. 제출 응답이 있는 것은 ${label(answered[0].pair)} 하나라 그것을 읽었습니다(나머지 ${others}개는 응답 0).` };
+  }
+  if (!answered.length) {
+    const hidden = counted.some((row) => row.pair.form?.isDraft);
+    return {
+      none: `${lead}(${counted.map((row) => label(row.pair)).join(", ")}). 모두 아직 제출된 응답이 없습니다.${hidden ? " 비공개 활동은 학생에게 아직 보이지 않습니다." : ""} 어느 것인지 되묻지 말고 이 사실을 그대로 전하세요.`,
+    };
+  }
+  return {
+    error: `${lead}. 응답이 있는 것: ${answered.map((row) => `${label(row.pair)} ${row.n}개`).join(", ")}. 사용자에게 어느 것인지 물으세요.`,
+  };
 };
 
 const NO_ACTIVITY = "어느 활동의 응답인지 activity에 활동 이름을 넣어 다시 부르세요.";
@@ -39,10 +92,7 @@ export const pickReadableForm = async (ctx, activity) => {
   }
   const picked = pickSubmissionMatches(visible, name);
   if (picked.kind === "one" || (picked.kind === "board" && picked.pairs.length === 1)) return { pair: picked.pairs[0] };
-  if (picked.kind === "many" || picked.kind === "board") {
-    const names = picked.pairs.slice(0, 6).map((pair) => `「${pair.board?.name}/${pair.form?.title}」`);
-    return { error: `${quoteWith(name.slice(0, 40), "이/가")} 들어간 활동이 여럿입니다: ${names.join(", ")}. 사용자에게 어느 것인지 물으세요.` };
-  }
+  if (picked.kind === "many" || picked.kind === "board") return narrowByResponses(ctx, name, picked.pairs);
   if (pickSubmissionMatches(hiddenClass, name).kind !== "none") {
     return { error: "그 활동은 다른 선생님 수업에 있어 응답을 볼 수 없습니다. 담당 선생님께 부탁하도록 안내하세요." };
   }
