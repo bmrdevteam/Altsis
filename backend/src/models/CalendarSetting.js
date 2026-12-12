@@ -42,6 +42,7 @@ const categoryColorsSchema = mongoose.Schema(
  * @prop {Number[]} visibleDays - 주간 뷰에 표시할 요일 (0=일요일 ~ 6=토요일)
  * @prop {string} referenceTime - 기준 시간 (HH:MM 형식, null이면 현재 시간으로 스크롤)
  * @prop {TCategoryColors} categoryColors - 기본 캘린더 카테고리별 색상 오버라이드
+ * @prop {string[]} hiddenCalendars - 일정 화면에서 숨긴 캘린더(기본 종류 키 또는 custom_<id>). 저장한 적 없으면 없음
  */
 const calendarSettingSchema = mongoose.Schema(
   {
@@ -61,6 +62,11 @@ const calendarSettingSchema = mongoose.Schema(
     categoryColors: {
       type: categoryColorsSchema,
       default: {},
+    },
+    // 예전에는 브라우저(localStorage calendarVisibility)에만 있어 Alter가 읽거나 바꿀 수 없었다(#770).
+    hiddenCalendars: {
+      type: [String],
+      default: undefined,
     },
   },
   { timestamps: true }

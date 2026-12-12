@@ -17,6 +17,10 @@ const VALID_CATEGORY_KEYS = [
   "memos",
 ];
 
+/** 일정 화면에서 숨긴 캘린더 키(기본 캘린더 종류 또는 custom_<사용자 캘린더 id>). */
+const HIDDEN_KEY_REGEX = /^(schoolCalendar|personalCalendar|enrollments|mentorings|memos|custom_[a-f0-9]{24})$/;
+const HIDDEN_MAX = 200;
+
 /**
  * @memberof APIs.CalendarSettingsAPI
  * @function RCalendarSettings API
@@ -44,6 +48,8 @@ export const getSettings = async (req, res) => {
       visibleDays: setting.visibleDays,
       referenceTime: setting.referenceTime,
       categoryColors: setting.categoryColors,
+      // 한 번도 저장하지 않았으면 null(화면은 이 브라우저에 남은 값을 쓰고 서버에 올린다).
+      hiddenCalendars: Array.isArray(setting.hiddenCalendars) ? setting.hiddenCalendars : null,
     });
   } catch (err) {
     logger.error(err.message);
@@ -137,12 +143,29 @@ export const updateSettings = async (req, res) => {
       setting.markModified("categoryColors");
     }
 
+    // Update hiddenCalendars (일정 화면에서 숨길 캘린더 종류)
+    if (req.body.hiddenCalendars !== undefined) {
+      const hidden = req.body.hiddenCalendars;
+      if (
+        !Array.isArray(hidden) ||
+        hidden.length > HIDDEN_MAX ||
+        !hidden.every((k) => typeof k === "string" && HIDDEN_KEY_REGEX.test(k))
+      ) {
+        return res
+          .status(400)
+          .send({ message: "유효하지 않은 캘린더 숨김 값입니다." });
+      }
+      setting.hiddenCalendars = [...new Set(hidden)];
+    }
+
     await setting.save();
 
     return res.status(200).send({
       visibleDays: setting.visibleDays,
       referenceTime: setting.referenceTime,
       categoryColors: setting.categoryColors,
+      // 한 번도 저장하지 않았으면 null(화면은 이 브라우저에 남은 값을 쓰고 서버에 올린다).
+      hiddenCalendars: Array.isArray(setting.hiddenCalendars) ? setting.hiddenCalendars : null,
     });
   } catch (err) {
     logger.error(err.message);
