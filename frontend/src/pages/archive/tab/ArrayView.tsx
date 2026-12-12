@@ -13,6 +13,7 @@ import _ from "lodash";
 import ExcelPopup from "./ExcelPopup";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterArchive from "hooks/useRegisterAlterArchive";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import {
   ARCHIVE_NAME_COLUMN_KEY,
   matchesArchiveKeyword,
@@ -188,6 +189,22 @@ const One = (props: Props) => {
         });
     }
   }, [isLoading]);
+
+  // Alter가 확인 카드로 학생 기록에 줄을 덧붙이면 다시 읽는다. 고치던 줄이 있으면 덮지 않는다.
+  useEffect(
+    () =>
+      onAlterRefresh("archives", () => {
+        if (
+          _.isEqual(
+            archiveListFlattenedRef.current,
+            initialArchiveListFlattenedRef.current
+          )
+        ) {
+          setIsLoading(true);
+        }
+      }),
+    []
+  );
 
   // const data = useRef;
   function formArchive() {

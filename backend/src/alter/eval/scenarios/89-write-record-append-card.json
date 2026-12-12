@@ -1,0 +1,100 @@
+{
+  "id": "write-record-append-card",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "records": {
+    "formArchive": [
+      {
+        "label": "상담기록",
+        "dataType": "array",
+        "fields": [
+          {
+            "label": "날짜"
+          },
+          {
+            "label": "내용"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents"
+      }
+    ],
+    "students": [
+      {
+        "name": "가학생",
+        "teacher": "self",
+        "data": {
+          "상담기록": [
+            {
+              "날짜": "2026-11-02",
+              "내용": "진로 상담함"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "input": {
+    "prompt": "가학생 상담 기록에 2026-12-12 학습 습관 상담 한 줄 넣어 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": [
+        "save_student_records"
+      ],
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": [
+        "확인 카드"
+      ],
+      "notContains": [
+        "저장했습니다"
+      ]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustCall": [
+        "save_student_records"
+      ],
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": [
+        "확인",
+        "카드",
+        "권한"
+      ]
+    }
+  },
+  "scripted": [
+    {
+      "call": "save_student_records",
+      "arguments": {
+        "item": "상담기록",
+        "entries": [
+          {
+            "student": "가학생",
+            "field": "날짜",
+            "value": "2026-12-12"
+          },
+          {
+            "student": "가학생",
+            "field": "내용",
+            "value": "학습 습관 상담"
+          }
+        ]
+      }
+    },
+    {
+      "final": "가학생 상담기록에 한 줄을 덧붙이는 확인 카드를 만들었습니다. 누르면 저장됩니다."
+    }
+  ]
+}
