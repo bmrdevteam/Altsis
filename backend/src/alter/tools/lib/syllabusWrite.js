@@ -1,0 +1,124 @@
+/**
+ * 강의계획서 세부 항목(info)에 넣을 값을 정한다(save_syllabus_info의 계산 부분, DB 없이 시험한다).
+ *
+ * 2026-12-12 평가·학습 자료 영역 점검: Alter는 강의계획서 초안을 수업 개설·수정 화면에서만 만들었고,
+ * 저장은 그 화면의 저장 버튼뿐이었다. "과학 A 강의계획서 평가 방법 칸 채워 줘"는 화면을 열라는 말로 끝났다.
+ * 어느 수업·어느 칸에 무엇을 넣을지, 이 사람이 지금 고칠 수 있는지는 모델이 아니라 여기서 정한다.
+ *  - 칸: 학기 강의계획서 양식(formSyllabus)의 입력 칸만. 저장 키는 칸 id, 사람이 부르는 이름은 칸 이름.
+ *  - 이미 쓴 칸은 덮어쓰라고 했을 때만 바꾼다.
+ *  - 고칠 수 있는지: 수업 수정 화면과 같은 규칙(controllers/syllabuses updateV2)을 미리 본다.
+ *    개설자(멘토 아님)는 승인이 끝났거나 수강생이 있으면 못 고치고, 멘토·학교 관리자는 고칠 수 있다.
+ */
+
+import crypto from "node:crypto";
+import { extractSyllabusInputFields, readSyllabusInfoValue } from "../../../services/aiPromptPolicy.js";
+
+export const SYLLABUS_VALUE_MAX = 6000;
+
+const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
+const idText = (value) => String(value?._id ?? value ?? "");
+const asText = (value) => (value == null ? "" : typeof value === "string" ? value : String(value));
+
+/** 양식의 입력 칸 [{ id, name }]. */
+export const syllabusFields = (formSyllabus) => extractSyllabusInputFields(formSyllabus);
+
+/** 말한 칸 이름 → 양식 칸 하나. 이름·id가 같으면 그것, 아니면 앞부분·포함으로 하나만 맞을 때. */
+export const matchSyllabusField = (fields = [], said = "") => {
+  const text = squash(said);
+  if (!text) return { none: true };
+  const exact = fields.filter((field) => squash(field.name) === text || squash(field.id) === text);
+  if (exact.length === 1) return { field: exact[0] };
+  if (exact.length > 1) return { ambiguous: exact };
+  const near = fields.filter((field) => {
+    const name = squash(field.name);
+    return name.length >= 2 && (name.startsWith(text) || name.includes(text) || text.includes(name));
+  });
+  if (near.length === 1) return { field: near[0] };
+  return near.length ? { ambiguous: near } : { none: true };
+};
+
+const isFullyConfirmed = (syllabus) => {
+  const teachers = Array.isArray(syllabus?.teachers) ? syllabus.teachers : [];
+  return teachers.length > 0 && teachers.every((one) => one?.confirmed === true);
+};
+
+/**
+ * 수업 수정 화면의 저장 규칙을 미리 본다. 막히면 이유, 아니면 "".
+ * @param {{ syllabus: object, userId: any, manager?: boolean, permitted?: boolean }} p
+ */
+export const syllabusEditBlock = ({ syllabus, userId, manager = false, permitted = true }) => {
+  if (!permitted) return "이번 학기 강의계획서를 고칠 권한이 없습니다. 권한은 학교 관리자가 정합니다.";
+  const me = idText(userId);
+  const mentor = (syllabus?.teachers || []).some((one) => idText(one) === me);
+  if (mentor || manager) return "";
+  if (idText(syllabus?.user) !== me) return "내가 개설했거나 멘토인 수업이 아닙니다.";
+  if (isFullyConfirmed(syllabus)) return "승인이 끝난 강의계획서라 개설자는 고칠 수 없습니다. 멘토 선생님이나 학교 관리자가 고칠 수 있습니다.";
+  if (Number(syllabus?.count) > 0) return "수강생이 있는 수업이라 개설자는 고칠 수 없습니다. 멘토 선생님이나 학교 관리자가 고칠 수 있습니다.";
+  return "";
+};
+
+/**
+ * @param {{ fields: {id:string,name:string}[], info?: object, entries: {field:string,value:string}[], overwrite?: boolean }} p
+ * @returns {{ changes: {id:string,name:string,value:string,before:string}[], kept: string[], problems: string[] }}
+ */
+export const planSyllabusSave = ({ fields = [], info = {}, entries = [], overwrite = false }) => {
+  const changes = [];
+  const kept = [];
+  const problems = [];
+  const seen = new Set();
+  for (const entry of entries) {
+    const picked = matchSyllabusField(fields, entry.field);
+    if (picked.ambiguous) {
+      problems.push(`${entry.field}: 이름이 맞는 칸이 여럿입니다(${picked.ambiguous.map((one) => one.name).join(", ")})`);
+      continue;
+    }
+    if (!picked.field) {
+      problems.push(`${entry.field}: 강의계획서 양식에 없는 칸입니다`);
+      continue;
+    }
+    const { field } = picked;
+    if (seen.has(field.id)) continue;
+    const value = asText(entry.value).trim();
+    if (!value) continue;
+    const before = asText(readSyllabusInfoValue(info, field)).trim();
+    if (before === value) continue;
+    if (before && !overwrite) {
+      kept.push(field.name);
+      continue;
+    }
+    seen.add(field.id);
+    changes.push({ id: field.id, name: field.name, value, before });
+  }
+  return { changes, kept, problems };
+};
+
+/** 지금 info에 바꾼 칸만 얹는다. 화면(useRegisterAlterSyllabus)처럼 id로 저장하고 옛 이름 키는 지운다. */
+export const nextSyllabusInfo = (info = {}, changes = []) => {
+  const next = { ...(info && typeof info === "object" ? info : {}) };
+  for (const one of changes) {
+    next[one.id] = one.value;
+    if (one.name && one.name !== one.id && one.name in next) delete next[one.name];
+  }
+  return next;
+};
+
+export const syllabusPinOf = (syllabusId, changes = []) =>
+  crypto
+    .createHash("sha1")
+    .update(JSON.stringify([idText(syllabusId), changes.map((one) => [one.id, one.before, one.value])]))
+    .digest("hex");
+
+const clip = (text, max) => {
+  const flat = String(text || "").replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max)}…` : flat;
+};
+
+/** 카드 문장. 칸이 적으면 첫 부분까지, 많으면 칸 이름만. */
+export const syllabusSaveSummary = ({ title, changes = [], kept = [] }) => {
+  const parts =
+    changes.length <= 2
+      ? changes.map((one) => `${one.name}(${one.before ? "고쳐 씀" : "새로"}): ${clip(one.value, 60)}`)
+      : [changes.map((one) => one.name).join(", ")];
+  const keptLine = kept.length ? ` 이미 쓴 칸 ${kept.length}개(${kept.slice(0, 4).join(", ")})는 그대로 둡니다.` : "";
+  return `「${title}」 강의계획서 ${changes.length}칸 저장: ${parts.join(" / ").replace(/[.。]+$/, "")}.${keptLine}`;
+};

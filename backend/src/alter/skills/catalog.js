@@ -47,6 +47,11 @@ export const DISPATCH_SKILLS = [
     title: "수업",
     description: "강의계획서 항목 초안",
     screens: ["syllabus-edit"],
+    // 수업 개설·수정 화면이 아니어도 dispatch 문맥 단계가 수업과 양식을 찾아 채운다(syllabusDraftTarget).
+    // 화면 밖 초안만 저장 카드를 낸다. 화면 안 초안은 화면에 반영해 화면에서 저장한다(syllabusDraftSave).
+    needs: ["formSyllabus"],
+    needsWhere: "수업 개설·수정 화면",
+    saveTool: "save_syllabus_info",
   }),
   draft({
     id: "evaluation-draft",

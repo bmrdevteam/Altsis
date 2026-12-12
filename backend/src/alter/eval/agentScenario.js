@@ -74,6 +74,7 @@ const runAgent = async (scenario, people, academy, options) => {
     roster: scenario.roster || [],
     courses: scenario.courses || [],
     records: scenario.records || null,
+    syllabusForm: scenario.syllabusForm || null,
     customSkill: scenario.customSkill || null,
     personalEvents: scenario.personalEvents || [],
     externalMcp: scenario.externalMcp || [],

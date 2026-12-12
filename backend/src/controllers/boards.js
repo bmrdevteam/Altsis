@@ -273,6 +273,7 @@ export const create = async (req, res) => {
  * @memberof APIs.BoardAPI
  * @function DuplicateBoard API
  * @description 보드 복제 (설정 + 양식 구조 + 빈 시트 + 문서). 응답·채팅·수업 연결 비복사.
+ * body.copyForms / body.copyPosts가 false면 활동 / 문서를 옮기지 않는다(기본은 둘 다 옮김).
  */
 export const duplicate = async (req, res) => {
   try {
@@ -350,9 +351,14 @@ export const duplicate = async (req, res) => {
       writers: copyGroups(source.writers),
     });
 
-    const forms = await AltForm(req.user.academyId)
-      .find({ board: source._id, isActive: true })
-      .sort({ createdAt: 1 });
+    const copyForms = req.body?.copyForms !== false;
+    const copyPosts = req.body?.copyPosts !== false;
+
+    const forms = copyForms
+      ? await AltForm(req.user.academyId)
+          .find({ board: source._id, isActive: true })
+          .sort({ createdAt: 1 })
+      : [];
     for (const form of forms) {
       await cloneAltFormToBoard(req.user.academyId, form, board, req.user, {
         keepTitle: true,
@@ -360,10 +366,12 @@ export const duplicate = async (req, res) => {
       });
     }
 
-    const posts = await Post(req.user.academyId)
-      .find({ board: source._id, isActive: true })
-      .sort({ isPinned: -1, createdAt: 1 })
-      .lean();
+    const posts = copyPosts
+      ? await Post(req.user.academyId)
+          .find({ board: source._id, isActive: true })
+          .sort({ isPinned: -1, createdAt: 1 })
+          .lean()
+      : [];
 
     let postCount = 0;
     for (const post of posts) {

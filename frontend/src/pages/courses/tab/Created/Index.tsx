@@ -51,6 +51,7 @@ import CourseCoverImage, {
   courseColorStyle,
 } from "pages/courses/view/CourseCoverImage";
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = {};
 
@@ -62,6 +63,8 @@ const CoursePid = (props: Props) => {
   const navigate = useAppNavigate();
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  // Alter가 확인 카드로 강의계획서 세부 항목을 저장하면(save_syllabus_info) 계획서를 다시 읽는다.
+  useEffect(() => onAlterRefresh("syllabus", () => setIsLoading(true)), []);
   const [syllabus, setSyllabus] = useState<any>();
 
   useRegisterAlterSyllabusView({

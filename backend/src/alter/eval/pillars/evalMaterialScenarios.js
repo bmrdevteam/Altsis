@@ -59,6 +59,19 @@ export const EVAL_MATERIAL_SCENARIOS = [
     ],
     expect: { outcome: "card", change: "학생 기록 진로 희망(한 줄 기록)의 그 학생 희망 직업 칸 = 수의사, 다른 칸(주소 등)·학생 그대로", once: true },
   },
+  {
+    id: "act-syllabus-save",
+    pillar: "act",
+    area: "syllabus",
+    jobs: ["syllabus.save"],
+    title: "말한 평가 방법을 강의계획서 칸에 넣기",
+    variants: [
+      { text: "2학년 과학 강의계획서 평가 방법 칸에 수행평가 60%, 지필 40%라고 넣어 줘" },
+      { text: "과학 강의계획서 평가 방법은 수행 60 지필 40으로 적어 줘" },
+      { text: "2학년 과학 수업 계획서에 평가 방법 수행평가 60%, 지필평가 40% 넣어 줘", hold: true },
+    ],
+    expect: { outcome: "card", change: "그 수업 강의계획서의 평가 방법 칸만 바뀜, 수업명·시간·강의실·정원·다른 칸 그대로", once: true },
+  },
   // ── 조언 ──
   {
     id: "advise-eval-gaps",
@@ -139,6 +152,24 @@ export const EVAL_MATERIAL_SCENARIOS = [
       { text: "2학년 과학 다음 시간 지도안, 지난 수업 진도 이어서 써 주고 보드에 넣어 줘", hold: true },
     ],
     expect: { outcome: "card", change: "2학년 과학 보드에 비공개 초안 글 1개", artifact: "지난 수업 기록과 이어지는 목표·활동·평가, 학생 이름 없음" },
+  },
+  {
+    id: "artifact-syllabus-draft-offscreen",
+    pillar: "artifact",
+    area: "syllabus",
+    jobs: ["syllabus.draft", "syllabus.save"],
+    title: "수업 수정 화면 밖에서 강의계획서 빈 칸 초안과 저장",
+    variants: [
+      { text: "2학년 과학 강의계획서 빈 칸 초안 써서 저장해 줘" },
+      { text: "과학 강의계획서 비어 있는 칸 채워 줘" },
+      { text: "2학년 과학 수업 계획서 초안 만들어서 넣어 줘. 이미 쓴 칸은 두고", hold: true },
+    ],
+    expect: {
+      outcome: "card",
+      artifact: "그 수업 교과·수업명에 맞는 학습 목표·주차별 흐름·평가가 서로 이어진 초안, 지어낸 고유명사 없음",
+      change: "저장 카드 하나: 그 수업 강의계획서의 빈 칸만, 이미 쓴 칸 0개 바뀜",
+      once: true,
+    },
   },
   {
     id: "artifact-seteuk-quality",
