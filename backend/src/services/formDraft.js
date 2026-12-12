@@ -206,6 +206,79 @@ const compactCell = (cell) => {
   return out;
 };
 
+/**
+ * 다듬기(refine)용 양식 스냅샷. 큰 양식(블록 수십 개·표 수백 칸)은 앞 20블록만 보이거나 JSON이 잘려
+ * 고칠 블록(아래쪽 서명 줄, 6번 표 등)이 모델에게 아예 보이지 않았다(#725: "생성 가능한 양식 블록이 없습니다" 반복).
+ * 다 들어가면 그대로 주고, 넘치면 모든 블록의 목차(id·종류·크기·첫 글)를 주고 요청 말과 맞는 블록부터
+ * 자세히(셀 전체) 채운다. 그래서 모델은 어느 블록이든 id를 알고, 고칠 블록은 셀 단위로 본다.
+ */
+const blockText = (block) => {
+  const data = block?.data || {};
+  if (block?.type !== "table") return String(data.text || "");
+  const cells = [];
+  for (const row of Array.isArray(data.table) ? data.table : []) {
+    for (const cell of Array.isArray(row) ? row : []) {
+      const text = cell?.data?.text ?? cell?.text;
+      if (text) cells.push(String(text));
+      if (cell?.name) cells.push(String(cell.name));
+    }
+  }
+  return cells.join(" ");
+};
+const squashText = (text) => String(text || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, "").toLowerCase();
+/** 요청 말의 낱말(조사 떼고 2자 이상)과 블록 글이 겹치는 정도. */
+const requestTerms = (request) => {
+  const words = String(request || "")
+    .replace(/[`'"「」『』()\[\]{}<>~→:,.!?·•\-]/g, " ")
+    .split(/\s+/)
+    .map((w) => w.replace(/(을|를|이|가|은|는|의|에|에서|으로|로|과|와|도|만|까지|부터)$/, ""))
+    .filter((w) => w.length >= 2);
+  return [...new Set(words.map((w) => w.toLowerCase()))];
+};
+const outlineBlock = (block, index) => {
+  const compact = { id: String(block?.id || ""), type: String(block?.type || "paragraph"), index };
+  if (block?.type === "table") {
+    const table = Array.isArray(block?.data?.table) ? block.data.table : [];
+    compact.rows = table.length;
+    compact.cols = table[0]?.length || 0;
+  }
+  const head = blockText(block).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (head) compact.head = clip(head, 80);
+  compact.detail = "생략";
+  return compact;
+};
+
+export const refineFormSnapshot = (blocks, request, budget = 18000) => {
+  const list = Array.isArray(blocks) ? blocks : [];
+  const whole = compactFormSnapshot(list);
+  if (list.length <= FORM_DRAFT_MAX_BLOCKS && JSON.stringify(whole).length <= budget) {
+    return JSON.stringify(whole);
+  }
+  const terms = requestTerms(request);
+  const said = squashText(request);
+  const score = (block) => {
+    const text = squashText(blockText(block));
+    const hits = terms.reduce((sum, term) => (text.includes(squashText(term)) ? sum + 1 : sum), 0);
+    // "별 무 리 학 교 장"처럼 띄어 쓴 짧은 글을 그대로 옮겨 적은 요청도 그 블록을 가리킨다.
+    const quoted = text.length >= 3 && text.length <= 60 && said.includes(text) ? 2 : 0;
+    return hits + quoted;
+  };
+  const ranked = list
+    .map((block, index) => ({ index, hits: score(block) }))
+    .filter((row) => row.hits > 0)
+    .sort((a, b) => b.hits - a.hits || a.index - b.index);
+  const entries = list.map((block, index) => outlineBlock(block, index));
+  let size = JSON.stringify(entries).length;
+  for (const { index } of ranked) {
+    const full = { ...compactFormSnapshot([list[index]])[0], index };
+    const grow = JSON.stringify(full).length - JSON.stringify(entries[index]).length;
+    if (size + grow > budget) continue;
+    entries[index] = full;
+    size += grow;
+  }
+  return JSON.stringify(entries);
+};
+
 export const compactFormSnapshot = (blocks) => {
   if (!Array.isArray(blocks)) return [];
   return blocks.slice(0, FORM_DRAFT_MAX_BLOCKS).map((block) => {
@@ -607,7 +680,9 @@ export const normalizeFormDraft = (parsed, options = {}) => {
   };
 
   const hasOps = Array.isArray(parsed?.ops) && parsed.ops.length > 0;
-  if (requestedMode === "refine" && hasOps) {
+  // 교사가 「해당 부분만 수정」을 고른 다듬기는 ops가 비어도 새 양식으로 바꾸지 않는다. 새 양식으로 바꾸면
+  // 블록 없는 새 양식이 되어 "생성 가능한 양식 블록이 없습니다"로 끝났다(#725). 빈 ops로 돌려 다시 묻게 한다.
+  if (requestedMode === "refine" && (hasOps || options.writeMode === "refine")) {
     const ops = normalizeFormDraftOps(parsed.ops, ctx);
     return {
       writeMode: "refine",
