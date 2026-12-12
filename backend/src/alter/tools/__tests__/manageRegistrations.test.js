@@ -1,0 +1,81 @@
+import manageRegistrations from "../defs/manageRegistrations.tool.js";
+
+// 학기 사용자 등록: 학교에 있는 계정을 정확한 이름으로만 등록하고, 학년·반을 바꿀 때 담임·역할은 그대로 보낸다.
+const manager = { _id: "u1", academyId: "acad", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] };
+const member = { ...manager, schools: [{ school: "s1", schoolAuth: "member" }] };
+const NOW = { _id: "n".repeat(24), school: "s1", year: "2026학년도", term: "2학기", period: { start: "2026-08-20" }, isActivated: true };
+const NEXT = { _id: "x".repeat(24), school: "s1", year: "2027학년도", term: "1학기", period: { start: "2027-03-02" }, isActivated: false };
+const USERS = [
+  { _id: "a".repeat(24), userId: "sky01", userName: "김하늘" },
+  { _id: "b".repeat(24), userId: "sea01", userName: "이바다" },
+  { _id: "c".repeat(24), userId: "min01", userName: "박민수" },
+  { _id: "d".repeat(24), userId: "min02", userName: "박민수" },
+];
+const REGS = {
+  [NOW._id]: [
+    { _id: "r1".padEnd(24, "0"), user: "a".repeat(24), userId: "sky01", userName: "김하늘", role: "student", grade: "1", group: "1", teacher: "t".repeat(24), updatedAt: new Date("2026-12-01T00:00:00Z") },
+    { _id: "r2".padEnd(24, "0"), user: "e".repeat(24), userId: "teach", userName: "정선생", role: "teacher" },
+  ],
+  [NEXT._id]: [],
+};
+const ok = (calls, name) => async (req, res) => (calls.push([name, req.params?._id, req.body]), res.status(200).send({}));
+
+const ctx = (user = manager, extra = {}) => ({
+  user,
+  academyId: "acad",
+  season: { _id: NOW._id },
+  ...extra,
+  deps: {
+    loadSeasons: async () => [NOW, NEXT],
+    loadSchoolUsers: async () => USERS,
+    loadSeasonRegistrations: async (id) => REGS[String(id)] || [],
+    ...(extra.deps || {}),
+  },
+});
+
+describe("학기 사용자 등록", () => {
+  test("등록은 정확히 같은 이름만, 이미 등록된 사람은 건너뛰고 메일은 보내지 않는다고 말한다", async () => {
+    const calls = [];
+    const run = ctx(manager, { deps: { registrationControllers: { create: ok(calls, "create") } } });
+    const plan = await manageRegistrations.propose(run, {
+      action: "add",
+      people: [{ name: "이바다", grade: "1", group: "2" }, { name: "김하늘" }],
+    });
+    expect(plan.summary).toBe(
+      "2026학년도 2학기에 학생 1명을 등록합니다: 이바다(1학년 2반). 이미 등록된 1명(김하늘)은 건너뜁니다. 활성 학기라 바로 이 학기 화면이 보입니다. 새 계정을 만들거나 메일을 보내지는 않습니다."
+    );
+    const done = await manageRegistrations.commit(run, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([["create", undefined, { season: NOW._id, user: "b".repeat(24), role: "student", grade: "1", group: "2" }]]);
+    expect(done.summary).toBe("2026학년도 2학기에서 1명을 등록했습니다: 이바다.");
+  });
+
+  test("동명이인은 아이디를 묻고, 없는 이름은 새 계정을 만들지 않는다고 말한다", async () => {
+    const out = await manageRegistrations.propose(ctx(), { action: "add", people: [{ name: "박민수" }, { name: "김하" }] });
+    expect(out.summary).toContain("같은 이름이 여럿입니다: 박민수(min01, min02)");
+    expect(out.summary).toContain("찾지 못한 이름: 김하");
+    const byId = await manageRegistrations.propose(ctx(), { action: "add", registerAs: "teacher", people: [{ name: "min02" }] });
+    expect(byId.summary).toContain("교사 1명을 등록합니다: 박민수");
+  });
+
+  test("학년·반 바꾸기는 담임·역할을 그대로 함께 보낸다", async () => {
+    const calls = [];
+    const run = ctx(manager, { deps: { registrationControllers: { update: ok(calls, "update") } } });
+    const plan = await manageRegistrations.propose(run, { action: "assign", people: [{ name: "김하늘", group: "3" }] });
+    expect(plan.summary).toBe("2026학년도 2학기 등록 1명의 학년·반을 바꿉니다: 김하늘 1학년 1반 → 1학년 3반. 역할·담임은 그대로입니다.");
+    await manageRegistrations.commit(run, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([["update", "r1".padEnd(24, "0"), { role: "student", grade: "1", group: "3", teacher: "t".repeat(24) }]]);
+  });
+
+  test("등록 복사는 빈 학기에만, 관리자가 아니면 카드를 만들지 않는다", async () => {
+    const calls = [];
+    const run = ctx(manager, { deps: { registrationControllers: { copyFromSeason: ok(calls, "copy") } } });
+    const plan = await manageRegistrations.propose(run, { action: "copy", semester: "다음 학기", fromSemester: "지금 학기" });
+    expect(plan.summary).toBe("2026학년도 2학기의 등록 2명(교사 1명, 학생 1명)을 학년·반·담임 그대로 2027학년도 1학기에 복사합니다.");
+    await manageRegistrations.commit(run, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([["copy", undefined, { fromSeason: NOW._id, toSeason: NEXT._id }]]);
+    const full = await manageRegistrations.propose(run, { action: "copy", fromSemester: "다음 학기" });
+    expect(full.summary).toMatch(/이미 등록이 2명 있어 통째로 복사하지 않습니다/);
+    const denied = await manageRegistrations.propose(ctx(member), { action: "add", people: [{ name: "이바다" }] });
+    expect(denied.summary).toMatch(/학교 관리자만/);
+  });
+});
