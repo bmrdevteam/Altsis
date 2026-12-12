@@ -52,7 +52,7 @@ export const findPosts = async (ctx, filter, limit) => {
   const { Post } = await import("../../../models/index.js");
   return Post(ctx.academyId)
     .find({ ...filter, isActive: true })
-    .select("board title content isDraft isPinned author authorId authorName permissionRead createdAt updatedAt")
+    .select("board title content isDraft isPinned author authorId authorName permissionRead viewCount createdAt updatedAt")
     .sort({ isPinned: -1, createdAt: -1 })
     .limit(limit)
     .lean();
@@ -95,3 +95,15 @@ export const pickPost = (found, want) => {
   return { error: `제목이 비슷한 글이 ${hits.length}개입니다. 어느 글인지 사용자에게 물으세요:\n${hits.slice(0, 6).map((one) => listLine(one)).join("\n")}` };
 };
 
+
+/**
+ * 이 글을 볼 수 있는 사람(화면의 읽기 대상). 읽음 기록은 없어서 "누가 읽었는지"는 알 수 없고 조회수만 있다.
+ * permissionRead.users가 있으면 그 사람들만, 없으면 보드 구성원 전체(getPostReaders와 같은 규칙).
+ */
+export const audienceLine = (post) => {
+  if (post.isDraft) return "볼 수 있는 사람: 작성자만(비공개 초안)";
+  const users = Array.isArray(post.permissionRead?.users) ? post.permissionRead.users : [];
+  if (!users.length) return "볼 수 있는 사람: 보드 구성원 전체";
+  const names = users.map((one) => one?.userName || one?.userId).filter(Boolean);
+  return `볼 수 있는 사람: ${users.length}명만(${names.slice(0, 8).join(", ")}${names.length > 8 ? ` 외 ${names.length - 8}명` : ""})`;
+};

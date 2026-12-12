@@ -30,7 +30,8 @@ export const BOARD_FORM_JOBS = [
   { id: "board.duplicate", area: "board", job: "보드 복제(새 학기용)", route: "POST /boards/:id/duplicate", via: { tool: "manage_board" } },
   { id: "board.members", area: "board", job: "보드 구성원 넣고 빼기", route: "POST|DELETE /boards/:id/members/users", via: { tool: "manage_board" } },
   { id: "board.writers", area: "board", job: "글쓴이 권한 주고 빼기", route: "POST|DELETE /boards/:id/writers/users", via: { tool: "manage_board" } },
-  { id: "board.permissions", area: "board", job: "읽기·쓰기·댓글 권한(역할별·예외)", route: "PUT /boards/:id" },
+  // 예전 역할별 읽기·쓰기·댓글 권한(permissionRead 등)은 화면에서 없어졌고, 접근은 구성원·글쓴이로 다룬다(BoardManage.tsx).
+  { id: "board.permissions", area: "board", job: "보드 채팅·알림 켜고 끄기(보드 관리 화면의 설정)", route: "PUT /boards/:id (chatEnabled·notificationEvents)", via: { tool: "manage_board" } },
   { id: "board.cover", area: "board", job: "커버 이미지 바꾸기", route: "PUT /boards/:id/cover-image" },
   { id: "board.find", area: "board", job: "내 보드 찾기·목록", route: "GET /boards", reach: "findMyForm이 보드 이름으로 활동을 찾음(보드 자체 목록은 아님)" },
   // 게시글·댓글
@@ -38,7 +39,8 @@ export const BOARD_FORM_JOBS = [
   { id: "post.edit", area: "post", job: "내 글 고치기", route: "PUT /posts/:id", via: { tool: "write_post" } },
   { id: "post.survey", area: "post", job: "글에 설문 달기", route: "POST /posts (surveys)" },
   { id: "post.search", area: "post", job: "보드 글 찾기·읽기", route: "GET /posts/search", via: { tool: "read_board_posts" } },
-  { id: "post.readers", area: "post", job: "누가 읽었는지 보기", route: "GET /posts/:id/readers" },
+  // 읽음 기록은 없다. /readers는 읽기 대상(볼 수 있는 사람)을 준다. 조회수(viewCount)만 남는다.
+  { id: "post.readers", area: "post", job: "글을 볼 수 있는 사람·조회수 보기", route: "GET /posts/:id/readers", via: { tool: "read_board_posts" } },
   { id: "post.comment", area: "post", job: "댓글 달기·고치기", route: "POST|PUT /comments", via: { tool: "comment_post" } },
   { id: "post.surveyStats", area: "post", job: "설문 결과 보기·내보내기", route: "GET /survey-responses/stats" },
   // 양식·활동 만들기

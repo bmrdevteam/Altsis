@@ -135,8 +135,10 @@ export const dispatchSkillForMessage = (message, chip) => {
  *  - form: 활동(양식) 만들기·고치기·응답 읽기
  *  - board: 보드 자체(만들기·이름·구성원·글쓴이)와 보드 글
  *  - approval: 결재 승인·반려
- * 지금 말이나 앞의 사용자 말 몇 개로 고르고, 지금 화면이 보드·활동이면 모든 갈래다.
+ * 지금 말이나 앞의 사용자 말 몇 개로 고르고, 지금 화면이 가진 갈래를 더한다.
  * 넓게 잡는다(놓치면 할 수 있는 일을 못 한다고 답한다).
+ * 화면이 가진 갈래는 그 화면의 일만이다(2026-12-12): 보드 화면이 평가·학생 기록 저장까지 늘 실으면
+ * 쓰기 도구가 하나 늘 때마다 모든 보드 턴이 무거워진다. 다른 갈래는 말에 나올 때 연다.
  */
 export const BOARD_WORK_FAMILIES = {
   // 보드는 활동이 담기는 그릇이라 "○○ 보드에 …"는 활동 일일 때가 많다. 활동 갈래도 함께 연다.
@@ -149,19 +151,26 @@ export const BOARD_WORK_FAMILIES = {
   record: /학생\s*기록|생활\s*기록|생기부|행동\s*특성|행특|종합\s*의견|진로\s*(희망|기록)|상담\s*기록|봉사\s*(활동|기록)|기록\s*(에|칸|항목|초안|저장|넣)/,
 };
 const BOARD_PAGES = new Set(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
+const BOARD_PAGE_FAMILIES = ["form", "board", "approval"];
+const PAGE_FAMILIES = { evaluation: ["evaluation"], archive: ["record"] };
+
+/** 지금 화면이 가진 갈래(말하지 않아도 싣는다). */
+export const pageWorkFamilies = (pageContext) => {
+  const page = pageContext && typeof pageContext === "object" ? pageContext : {};
+  if (page.boardId || page.formId || BOARD_PAGES.has(String(page.pageType || ""))) return BOARD_PAGE_FAMILIES;
+  return PAGE_FAMILIES[String(page.pageType || "")] || [];
+};
 
 /** @returns {string[]} 이 턴의 보드 일 갈래(없으면 빈 배열) */
 export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
-  const page = pageContext && typeof pageContext === "object" ? pageContext : {};
   const all = Object.keys(BOARD_WORK_FAMILIES);
-  if (page.boardId || page.formId || BOARD_PAGES.has(String(page.pageType || ""))) return all;
-  const onEvaluation = page.pageType === "evaluation" ? ["evaluation"] : page.pageType === "archive" ? ["record"] : [];
+  const onPage = pageWorkFamilies(pageContext);
   const said = Array.isArray(history)
     ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
     : [];
   const texts = [String(message || ""), ...said];
   const matched = all.filter((family) => texts.some((text) => BOARD_WORK_FAMILIES[family].test(text)));
-  return [...new Set([...matched, ...onEvaluation])];
+  return [...new Set([...onPage, ...matched])];
 };
 
 export const isBoardWork = (args = {}) => boardWorkFamilies(args).length > 0;

@@ -180,6 +180,10 @@ const saveStudentRecords = defineTool({
     const found = target.error ? null : target.items.find((one) => one.item.label === data.item);
     if (!found) throw new AlterError("FORBIDDEN", 403, "이 학생 기록 항목을 고칠 권한이 없어졌거나 항목을 찾지 못했습니다.");
     const { item, scope } = found;
+    // 카드에 담긴 칸도 누를 때 다시 본다: 파일·개인정보 칸이나 양식에서 빠진 칸에는 쓰지 않는다.
+    const writable = new Set(writableArchiveFields(item).map((field) => field.label));
+    const offField = data.entries.find((one) => !writable.has(String(one.field)));
+    if (offField) throw new AlterError("CHANGED_SINCE_CARD", 409, `「${offField.field}」 칸은 Alter가 쓸 수 없거나 기록 양식에서 바뀌었습니다. 다시 요청해 주세요.`);
     const regById = new Map(target.regs.filter((reg) => inScope(scope, reg, ctx.user?._id)).map((reg) => [idText(reg), reg]));
     const regs = [...new Set(data.entries.map((one) => String(one.student)))].map((id) => {
       const reg = regById.get(id);

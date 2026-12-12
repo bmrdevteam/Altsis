@@ -1340,7 +1340,7 @@
           "addWriters",
           "removeWriters"
         ],
-        "description": "create 새 보드, edit 이름·설명·보기, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"
+        "description": "create 새 보드, edit 이름·설명·보기·채팅·알림, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"
       },
       "board": {
         "description": "다룰 보드 이름. create는 비움",
@@ -1388,6 +1388,32 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 60
+      },
+      "chat": {
+        "description": "edit: 보드 채팅 켜기 true, 끄기 false",
+        "type": "boolean"
+      },
+      "notify": {
+        "description": "edit: 보드 알림 켜기 true·끄기 false. 말한 것만: newPost 새 글, invitation 초대, approvalRequest 승인·회람, approvalResult 승인 결과, deadlineCalendar 마감일 캘린더 등록",
+        "type": "object",
+        "properties": {
+          "newPost": {
+            "type": "boolean"
+          },
+          "invitation": {
+            "type": "boolean"
+          },
+          "approvalRequest": {
+            "type": "boolean"
+          },
+          "approvalResult": {
+            "type": "boolean"
+          },
+          "deadlineCalendar": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "required": [
@@ -1596,28 +1622,37 @@
     "additionalProperties": false
   },
   "save_student_records": {
-    "additionalProperties": false,
+    "type": "object",
     "properties": {
+      "item": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "description": "학생 기록 항목 이름(학교 기록 양식, 예: 행동특성, 진로 희망, 상담 기록)"
+      },
       "entries": {
+        "minItems": 1,
+        "maxItems": 150,
+        "type": "array",
         "items": {
-          "additionalProperties": false,
+          "type": "object",
           "properties": {
-            "field": {
-              "description": "그 기록의 칸 이름",
-              "maxLength": 60,
-              "minLength": 1,
-              "type": "string"
-            },
             "student": {
-              "description": "학생 이름 또는 학생 아이디(사용자가 말한 그대로)",
-              "maxLength": 40,
+              "type": "string",
               "minLength": 1,
-              "type": "string"
+              "maxLength": 40,
+              "description": "학생 이름 또는 학생 아이디(사용자가 말한 그대로)"
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "그 기록의 칸 이름"
             },
             "value": {
-              "description": "넣을 값. 선택 칸은 선택지 그대로, 글 칸은 고친 전체 글",
+              "type": "string",
               "maxLength": 3000,
-              "type": "string"
+              "description": "넣을 값. 선택 칸은 선택지 그대로, 글 칸은 고친 전체 글"
             }
           },
           "required": [
@@ -1625,17 +1660,8 @@
             "field",
             "value"
           ],
-          "type": "object"
-        },
-        "maxItems": 150,
-        "minItems": 1,
-        "type": "array"
-      },
-      "item": {
-        "description": "학생 기록 항목 이름(학교 기록 양식, 예: 행동특성, 진로 희망, 상담 기록)",
-        "maxLength": 60,
-        "minLength": 1,
-        "type": "string"
+          "additionalProperties": false
+        }
       },
       "overwrite": {
         "description": "이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)",
@@ -1646,6 +1672,6 @@
       "item",
       "entries"
     ],
-    "type": "object"
+    "additionalProperties": false
   }
 }

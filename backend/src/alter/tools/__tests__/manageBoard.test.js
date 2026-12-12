@@ -127,6 +127,30 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     );
   });
 
+  test("채팅·알림은 지금 값과 다른 것만 카드에 적고, 학교에서 꺼진 알림은 알리고, 저장은 나머지 알림을 그대로 둔다", async () => {
+    const board = boardRow({ chatEnabled: true, notificationEvents: { newPost: false, boardInvitation: true, formDeadlineCalendar: false } });
+    const deps = { loadManagedBoards: async () => [board], loadSchoolBoardNotify: async () => ({ newPost: true, formDeadlineCalendar: false }) };
+    const plan = await manageBoard.propose(ctx({ deps }), {
+      action: "edit",
+      chat: false,
+      notify: { newPost: true, invitation: true, deadlineCalendar: true },
+    });
+    expect(plan.summary).toBe(
+      "「2학년 과학」 보드 설정: 보드 채팅 끔, 새 게시글 알림 켬, 양식 마감 일정 등록 켬. 앞으로 새 글이 올라오면 구성원에게 알림이 갑니다. 양식 마감 일정 등록은 학교 설정에서 꺼져 있어 켜도 알림이 가지 않습니다."
+    );
+    const same = await manageBoard.propose(ctx({ deps }), { action: "edit", chat: true, notify: { invitation: true } });
+    expect(same.summary).toMatch(/바꿀 것이 없습니다/);
+
+    const calls = [];
+    const boardControllers = { update: ok((req) => (calls.push(req.body), { board: {} })) };
+    const done = await manageBoard.commit(ctx({ deps: { ...deps, boardControllers } }), plan.input, { pin: plan.pin });
+    expect(calls[0]).toEqual({
+      chatEnabled: false,
+      notificationEvents: { newPost: true, boardInvitation: true, altFormApprovalRequest: false, altFormApprovalResult: false, formDeadlineCalendar: true },
+    });
+    expect(done.summary).toBe("「2학년 과학」 보드를 고쳤습니다(보드 채팅 끔, 새 게시글 알림 켬, 양식 마감 일정 등록 켬).");
+  });
+
   test("복제 카드는 옮겨 담을 활동·글 수와 비공개, 구성원 그룹을 적고, 누르면 화면 복제 API를 부른다", async () => {
     const deps = { countBoardContents: async () => ({ forms: 3, posts: 2 }) };
     const plan = await manageBoard.propose(ctx({ deps }), { action: "duplicate", board: "과학" });

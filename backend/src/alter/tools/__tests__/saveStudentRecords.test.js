@@ -205,6 +205,12 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
     });
     await expect(saveStudentRecords.commit(later, plan.input, { pin: plan.pin })).rejects.toMatchObject({ status: 409 });
   });
+  test("누를 때 카드의 칸이 개인정보·파일 칸이거나 양식에 없으면 열지도 않고 막는다", async () => {
+    const run = ctx({ deps: { archiveControllers: { findByRegistration: async () => { throw new Error("불리면 안 됨"); } } } });
+    await expect(
+      saveStudentRecords.commit(run, { item: "진로 희망", entries: [{ student: regs[0]._id, field: "집 주소", value: "x" }], overwrite: true }, {})
+    ).rejects.toMatchObject({ status: 409 });
+  });
 });
 
 describe("학생 기록 초안: 화면 밖 문맥과 저장 카드", () => {
