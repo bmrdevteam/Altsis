@@ -39,6 +39,13 @@ export const toFenceTranscript = (messages) =>
         : message.toolCalls.map((call) => fenceToolText(call)).join("\n");
       return { role: "assistant", content: translate(content) };
     }
+    // 사진을 함께 보낸 사용자 말(글 + 사진 parts)은 parts 그대로 둔다. 글로 바꾸면 사진이 사라진다(#731).
+    if (message?.role !== "assistant" && Array.isArray(message?.content)) {
+      return {
+        role: "user",
+        content: message.content.map((part) => (part?.type === "text" ? { ...part, text: translate(part.text) } : part)),
+      };
+    }
     const content = typeof message?.content === "string" ? message.content : "";
     return {
       role: message?.role === "assistant" ? "assistant" : "user",

@@ -9,6 +9,7 @@ import { maskSensitiveText } from "../alter/core/safety.js";
 import { logAIUsage } from "./aiUsage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { runAlterAgent } from "../alter/agent/runAlterAgent.js";
+import { loadAlterImageParts, scopeAlterAttachments } from "./alterAttachments.js";
 import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES } from "../alter/core/limits.js";
 
 const mapProviderError = (err) => {
@@ -66,6 +67,7 @@ const resolveMode = ({ mode, allowScheduleTool, triggerEvents }) => {
  * @param {object} params
  */
 export const prepareAlterAgentCall = ({
+  loadImages = loadAlterImageParts,
   academyId,
   user,
   academy,
@@ -94,6 +96,19 @@ export const prepareAlterAgentCall = ({
     err.code = AI_ERRORS.GENERATION_FAILED;
     throw err;
   }
+
+  // 첨부 사진(이번 말에 없으면 바로 앞 말의 사진)을 읽어 모델에 함께 보낸다(#731). 이 학원 첨부 경로만.
+  const turnImages = scopeAlterAttachments(
+    (context.attachments || []).some((one) => one?.kind === "image") ? context.attachments : context.carriedImages,
+    academyId
+  ).filter((one) => one?.kind === "image" && one?.key);
+  // 이 함수는 동기라 읽기는 약속으로 넘기고 runAlterAgent가 기다린다. 읽지 못한 사진은 빠진다.
+  const carried = turnImages.length > 0 && turnImages.every((one) => one?.carried);
+  const images = turnImages.length
+    ? loadImages(turnImages)
+        .then((parts) => parts.map((part) => ({ ...part, carried })))
+        .catch(() => [])
+    : [];
 
   const recent = [];
   const rows = (history || []).slice(-AGENT_HISTORY_MESSAGES);
@@ -145,6 +160,7 @@ export const prepareAlterAgentCall = ({
       guidelines: truncateText(guidelines || "", 4000),
       attachments: context.attachments,
       carriedAttachments: context.carriedAttachments,
+      images,
     },
     mode: resolvedMode,
     onEvent,

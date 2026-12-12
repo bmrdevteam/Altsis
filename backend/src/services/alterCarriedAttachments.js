@@ -73,3 +73,46 @@ export const carriedTextAttachments = async ({ academyId, userId, conversationId
     return [];
   }
 };
+
+/** 앞 사진을 다시 볼 사용자 말 수. "위에 첨부한 사진에서 5번만"처럼 한두 번 더 묻는 일이 흔하다. */
+export const CARRY_IMAGE_TURNS = 4;
+
+/**
+ * 이번 턴에 사진이 없으면 바로 앞 사용자 말들 가운데 가장 최근 사진(열쇠만)을 돌려준다.
+ * 사진은 첨부한 그 턴에만 모델에 가서 "위쪽에 첨부한 이미지에서 5번만"이 "못 읽습니다"가 됐다(#731).
+ * 이 학원 Alter 첨부 경로의 사진만 준다. 내용은 부르는 쪽이 읽는다.
+ */
+export const carriedImageAttachments = async ({ academyId, userId, conversationId, attachments } = {}) => {
+  if (!academyId || !userId || !isId(conversationId)) return [];
+  if ((Array.isArray(attachments) ? attachments : []).some((one) => one?.kind === "image")) return [];
+  try {
+    const owned = await AlterConversation(academyId).exists({ _id: conversationId, user: userId, isDeleted: false });
+    if (!owned) return [];
+    const rows = await AlterMessage(academyId)
+      .find({ conversation: conversationId, role: "user", isDeleted: { $ne: true } })
+      .sort({ createdAt: -1 })
+      .limit(CARRY_IMAGE_TURNS)
+      .select("attachments")
+      .lean();
+    const prefix = `${academyId}/alter/`;
+    for (const row of rows) {
+      const images = (row?.attachments || []).filter((one) => {
+        const key = String(one?.key || "");
+        return one?.kind === "image" && key.startsWith(prefix) && !key.includes("..");
+      });
+      if (images.length) {
+        return images.slice(0, MAX_FILES).map((one) => ({
+          kind: "image",
+          name: String(one.name || "사진"),
+          key: String(one.key),
+          mimeType: String(one.mimeType || "image/jpeg"),
+          carried: true,
+        }));
+      }
+    }
+    return [];
+  } catch (err) {
+    logger.warn(`alter carried images: ${String(err?.message || err).slice(0, 120)}`);
+    return [];
+  }
+};

@@ -421,6 +421,7 @@ export const MAX_FORMAT_RETRIES = 1;
  * @param {Array<{ name: string, label?: string, description: string, arguments?: string, execute: Function }>} params.tools
  * @param {object} params.serverCtx
  * @param {string} params.userMessage
+ * @param {object[]} [params.userContent] 이번 말을 사진과 함께 보낼 때의 parts(글 + 사진)
  * @param {Array<{ role: string, content: string }>} [params.history]
  * @param {string} [params.guidelines]
  * @param {string} [params.pageNote]
@@ -439,6 +440,7 @@ export const runAgentLoop = async ({
   tools,
   serverCtx,
   userMessage,
+  userContent,
   history = [],
   guidelines = "",
   turnNotes = "",
@@ -472,7 +474,8 @@ export const runAgentLoop = async ({
       role: row.role === "assistant" ? "assistant" : "user",
       content: String(row.content || ""),
     })),
-    { role: "user", content: String(userMessage || "") },
+    // 사진을 함께 보낸 말은 글 + 사진 parts다(#731). 없으면 글 그대로.
+    { role: "user", content: Array.isArray(userContent) && userContent.length ? userContent : String(userMessage || "") },
   ];
   const steps = [];
   const links = [];
