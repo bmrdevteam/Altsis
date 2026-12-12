@@ -105,6 +105,20 @@ describe("일정 추가 카드", () => {
     expect(saved.start.toISOString()).toBe("2026-12-15T06:00:00.000Z");
   });
 
+  it("카드는 저장할 회차 중 주말만 알려 준다(반복 끝나는 날은 회차가 아니다)", async () => {
+    const card = await propose(baseCtx(teacher), {
+      title: "과학실 정리",
+      date: "2026-12-14",
+      startTime: "16:00",
+      endTime: "16:30",
+      repeat: { every: "week", days: ["월"], until: "2027-01-31" },
+    });
+    expect(card.summary).toContain("2027년 1월 31일 (일)까지");
+    expect(card.weekendDays).toEqual([]);
+    const sat = await propose(baseCtx(teacher), { title: "체험학습", date: "2026-12-19" });
+    expect(sat.weekendDays.map((d) => d.label)).toEqual(["12월 19일(토)"]);
+  });
+
   it("반복과 여러 날을 함께 주면 받지 않는다", async () => {
     const card = await propose(baseCtx(teacher), { title: "x", date: "2026-12-14", endDate: "2026-12-15", repeat: { every: "week" } });
     expect(card.error).toBe("INVALID_INPUT");

@@ -14,7 +14,7 @@ import { lengthWords, saidEndTime } from "../../core/endWords.js";
 import { logger } from "../../../log/logger.js";
 import { allDayDate, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulParts, TIME_RE } from "../lib/wallTime.js";
 import { eventLabel } from "../lib/personalEventPlan.js";
-import { planRepeat, repeatInput, repeatLabel } from "../lib/eventRepeat.js";
+import { planRepeat, repeatInput, repeatLabel, weekendDaysOf } from "../lib/eventRepeat.js";
 import { controllerUser, loadAssignableCalendars, pickCalendar, schoolIdOf } from "../lib/eventAccess.js";
 import { canWriteSchoolCalendar } from "../../policy/calendarAccess.js";
 import { callController } from "../lib/controllerCall.js";
@@ -222,7 +222,9 @@ const createCalendarEvent = defineTool({
     const notes = [after?.summary, repeated.note, guessedEnd(ctx, next, after, data)].filter(Boolean).join(" ");
     // 코드가 채운 값(학교 시간표 시각, 반복 끝 날짜·첫 회차)이 있으면 카드와 저장이 그 값을 쓴다.
     const changed = Boolean(after || data.repeat);
-    return { summary, ...(changed ? { input: data } : {}), ...(notes ? { followUp: notes } : {}) };
+    // 주말 확인은 카드 글이 아니라 저장할 회차로 한다(반복 끝 날짜는 회차가 아니다).
+    const weekendDays = weekendDaysOf({ start: next.start, end: next.end, recurrence: next.recurrence });
+    return { summary, weekendDays, ...(changed ? { input: data } : {}), ...(notes ? { followUp: notes } : {}) };
   },
   async commit(ctx, data) {
     const next = plan(data);
