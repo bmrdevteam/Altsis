@@ -8,6 +8,7 @@ import {
   sanitizeToolArguments,
   stripUnmatchedLinks,
   wrapToolResult,
+  joinOffer,
 } from "../../src/services/alterAgentProtocol.js";
 import {
   createAgentTools,
@@ -294,14 +295,25 @@ describe("runAgentLoop", () => {
         seen.push({ last: messages[messages.length - 1]?.content || "", toolChoice });
         if (calls === 1) return { text: "", toolCalls: [{ name: "grade_responses", arguments: {} }] };
         if (calls === 2) return { text: "평가 활동이 없어 채점할 수 없어요." };
-        return { text: "평가 활동이 없어 채점할 수 없어요. 퀴즈를 평가 활동으로 바꿔 드릴까요?" };
+        return { text: "퀴즈를 평가 활동으로 바꿔 드릴까요?" };
       },
     });
     expect(calls).toBe(3);
+    expect(result.text).toBe("평가 활동이 없어 채점할 수 없어요.\n\n퀴즈를 평가 활동으로 바꿔 드릴까요?");
     expect(seen[1].last).not.toContain('"offer"');
     expect(seen[2].last).toContain("바꿀 수 있습니다(set_grading)");
     expect(seen[2].toolChoice).toBe("none");
     expect(result.text).toContain("바꿔 드릴까요?");
+  });
+
+  test("제안 한 문장은 원래 답 뒤에 잇고, 다시 쓴 답이 숫자를 빠뜨리면 원래 답을 지킨다", () => {
+    const base = "수행평가는 16명 중 13명 입력, 홍길동03이 비어 있어요. 퀴즈엔 제출된 답이 없어요.";
+    expect(joinOffer(base, "평가 활동으로 바꿔 드릴까요?")).toBe(`${base}\n\n평가 활동으로 바꿔 드릴까요?`);
+    expect(joinOffer(base, `${base} 평가 활동으로 바꿔 드릴까요?`)).toBe(`${base} 평가 활동으로 바꿔 드릴까요?`);
+    const dropped = `퀴즈엔 제출된 답이 없어요. ${"이 활동을 교사가 채점하는 평가 활동으로 바꾸면 이제부터 내는 답을 점수나 루브릭으로 채점할 수 있어요. ".repeat(5)}바꿔 드릴까요?`;
+    expect(joinOffer(base, dropped)).toBe(base);
+    expect(joinOffer(base, "")).toBe(base);
+    expect(joinOffer(base, "알겠습니다.")).toBe(base);
   });
 
   test("답이 이미 다음 할 일을 묻거나 그 도구를 불렀으면 되돌리지 않는다", async () => {
