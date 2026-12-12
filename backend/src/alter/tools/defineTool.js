@@ -3,6 +3,7 @@
  * Native parameters and the Gemini argument line are generated from it.
  */
 
+import { normalizeNotFor } from "../core/notFor.js";
 import { expandActorRoles, resolveSkillMeta } from "../core/skillMeta.js";
 import { fenceArguments, jsonSchemaFromZod } from "./schema.js";
 import { proposeWrite, registerWriteTool } from "./writeConfirm.js";
@@ -102,6 +103,8 @@ export const defineTool = (spec) => {
     untrustedOutput: spec.untrustedOutput === true,
     chatOnly: spec.chatOnly === true,
     promptHints,
+    // 이 도구가 하지 않는 일(core/notFor.js). 대안 카드로 바꿔 치우지 않게 턴 앞 사실과 카드 만들기가 본다.
+    notFor: normalizeNotFor(spec.name, spec.notFor),
     disabledHint: spec.disabledHint,
     include: typeof spec.include === "function" ? spec.include : () => true,
     needsConfirm: writes,

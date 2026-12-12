@@ -15,6 +15,7 @@ import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
 import { asksToSeeSaved } from "../core/afterSave.js";
+import { notForSummary, unsupportedAsks } from "../core/notFor.js";
 
 const writeTools = new Map();
 
@@ -123,6 +124,9 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       readOnly: true,
     };
   }
+  // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, core/notFor.js).
+  const unsupported = unsupportedAsks(tool, ctx?.userMessage ?? ctx?.message ?? "");
+  if (unsupported.length) return { summary: notForSummary(tool, unsupported), error: "NOT_THIS_TOOL", readOnly: true };
   const plan = await tool.propose(ctx, parsed.data);
   // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다.
   // offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
