@@ -209,6 +209,7 @@ export type TAlterPageContext = {
     | "form-editor"
     | "assessment-grade"
     | "course-list"
+    | "course"
     | "calendar"
     | "sheet"
     | "board-chat"

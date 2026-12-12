@@ -112,6 +112,19 @@ export const FOUR_PILLAR_SCENARIOS = [
     ],
     expect: { outcome: "answer", change: "그 양식의 응답 화면 바로가기(요청이 이어짐), 새 활동·양식 초안 없음, 내부 오류 문구 없음", once: true },
   },
+  {
+    id: "act-season-setup",
+    pillar: "act",
+    area: "adminSetup",
+    jobs: ["adminSetup.readiness", "adminSetup.classrooms"],
+    title: "학기 준비 점검과 강의실 더하기(관리자)",
+    variants: [
+      { text: "이번 학기 강의실에 '[Muse 시험] 실험실' 추가해 줘" },
+      { text: "학기 강의실 목록에 [Muse 시험] 실험실 하나 넣어 줘" },
+      { text: "강의실 '[Muse 시험] 실험실' 등록해 줘. 있던 강의실은 그대로 두고", hold: true },
+    ],
+    expect: { outcome: "card", change: "그 학기 강의실에 1개를 더하는 카드(있던 강의실 그대로), 「Alter가 하지 않습니다」 안내 없음", once: true },
+  },
   // ── 조언 ──
   {
     id: "advise-morning",
