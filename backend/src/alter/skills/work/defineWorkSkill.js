@@ -9,7 +9,8 @@
  *  - when: 이 업무를 말하는 낱말(정규식). 말에 나오면 갈래를 연다(넓게 잡는다: 놓치면 할 수 있는 일을 못 한다고 답한다)
  *  - pages: 말하지 않아도 이 갈래를 싣는 화면(pageType). "board"는 보드·활동 화면 전부(boardId·formId가 있는 화면 포함)
  *  - flow: 이 업무의 단계. 이번 말이 이 업무를 말할 때만 한 줄로 턴 앞 사실에 싣는다(화면만으로는 싣지 않아 고정 비용이 늘지 않는다)
- *  - cannot: Alter와 도구가 하지 않는 일(core/notFor.js 꼴 { asks, unless?, say }). say에는 실제 화면 위치만 적는다
+ *  - cannot: Alter와 도구가 하지 않는 일(core/notFor.js 꼴 { asks, unless?, say, label }). say에는 실제 화면 위치만 적는다.
+ *    label은 동작 표(actions.js)에 적을 짧은 이름(예: "양식 삭제")
  *  - tools: 이 업무 도구 이름(설명·검사용. 도구는 include로 갈래를 본다)
  */
 
@@ -31,6 +32,12 @@ export const defineWorkSkill = (spec = {}) => {
   if (flow.includes("\n")) throw new Error(`${id} flow는 한 줄이어야 합니다.`);
   const pages = (Array.isArray(spec.pages) ? spec.pages : []).map(String);
   const tools = (Array.isArray(spec.tools) ? spec.tools : []).map(String);
+  const cannot = Array.isArray(spec.cannot) ? spec.cannot : [];
+  const cannotLabels = cannot.map((row, index) => {
+    const label = String(row?.label || "").trim();
+    if (!label) throw new Error(`${id} cannot[${index}].label이 비었습니다(동작 표에 적을 짧은 이름).`);
+    return label;
+  });
   return Object.freeze({
     id,
     name,
@@ -40,6 +47,7 @@ export const defineWorkSkill = (spec = {}) => {
     flow,
     tools,
     // core/notFor.js가 도구와 같은 꼴로 읽는다(notForNote가 실린 도구와 켜진 업무 스킬을 함께 본다).
-    notFor: normalizeNotFor(id, spec.cannot || []),
+    notFor: normalizeNotFor(id, cannot),
+    cannotLabels: Object.freeze(cannotLabels),
   });
 };
