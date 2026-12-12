@@ -229,7 +229,7 @@ const manageCourse = defineTool({
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
-    return { summary: result.summary, input: result.input, pin: result.pin, card: result.card };
+    return { summary: result.summary, input: result.input, pin: result.pin, card: result.card, ...(result.input.action === "invite" ? {} : { target: `${result.input.course}:${result.input.action}` }) };
   },
   async commit(ctx, data, { pin } = {}) {
     const target = await loadTarget(ctx);
