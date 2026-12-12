@@ -25,7 +25,7 @@ export const eventLabel = (event) => {
   return `${seoulLabel(start)} ~ ${sameDay ? seoulParts(end).time : seoulLabel(end)}`;
 };
 
-const CHANGE_KEYS = ["title", "date", "startTime", "endTime", "allDay", "memo", "repeat", "remindBefore"];
+const CHANGE_KEYS = ["title", "date", "endDate", "startTime", "endTime", "allDay", "memo", "repeat", "remindBefore"];
 
 /**
  * 반복 일정에 date를 주면 반복 전체를 그날로 옮기는지, 한 회차만 옮기는지 갈라지지 않는다.
@@ -46,6 +46,10 @@ export const eventLabelWithRepeat = (event) => {
  */
 export const planEventUpdate = (event, data) => {
   if (isRecurring(event) && data.date !== undefined) return { error: "INVALID_INPUT", summary: ONE_OCCURRENCE };
+  // 여러 날 일정의 마지막 날(#785). 없으면 고치기에서 종료일을 바꿀 길이 없어, 만든 여러 날 일정을 늘리거나 줄이지 못했다.
+  if (data.endDate !== undefined && (isRecurring(event) || data.repeat)) {
+    return { error: "INVALID_INPUT", summary: "반복 일정은 하루 안의 일정만 됩니다(캘린더 화면도 같습니다). 여러 날로 바꾸려면 반복을 없앤 일정이어야 합니다." };
+  }
   if (!CHANGE_KEYS.some((key) => data[key] !== undefined)) {
     return { error: "INVALID_INPUT", summary: "바꿀 내용이 없습니다." };
   }
@@ -62,15 +66,23 @@ export const planEventUpdate = (event, data) => {
     }
     start = allDayDate(date);
     if (!start) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
-    const span = wasAllDay ? Math.max(0, oldEnd - oldStart) : 0;
-    end = new Date(start.getTime() + span);
+    if (data.endDate !== undefined) {
+      // 종일 일정의 끝은 마지막 날 0시로 저장한다(만들기·캘린더 화면과 같다).
+      end = allDayDate(data.endDate);
+      if (!end) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
+      if (end < start) return { error: "INVALID_INPUT", summary: "마지막 날이 첫날보다 이릅니다." };
+    } else {
+      const span = wasAllDay ? Math.max(0, oldEnd - oldStart) : 0;
+      end = new Date(start.getTime() + span);
+    }
   } else {
     const startTime = data.startTime ?? (wasAllDay ? null : seoulParts(oldStart).time);
     if (!startTime) return { error: "INVALID_INPUT", summary: "시각이 있는 일정으로 바꾸려면 시작 시각이 필요합니다." };
     start = seoulDateTime(date, startTime);
     if (!start) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
     // 끝 시각을 주지 않으면 원래 길이를 지킨다. 여러 날·자정을 넘는 일정도 그대로 옮겨진다.
-    if (data.endTime) end = seoulDateTime(date, data.endTime);
+    if (data.endDate !== undefined) end = seoulDateTime(data.endDate, data.endTime ?? (wasAllDay ? startTime : seoulParts(oldEnd).time));
+    else if (data.endTime) end = seoulDateTime(date, data.endTime);
     else if (!wasAllDay) end = new Date(start.getTime() + Math.max(0, oldEnd - oldStart));
     else end = new Date(start.getTime() + HOUR_MS);
     if (!end || end <= start) return { error: "INVALID_INPUT", summary: "끝 시각이 시작 시각보다 늦어야 합니다." };
