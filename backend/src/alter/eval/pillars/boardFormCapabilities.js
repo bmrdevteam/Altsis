@@ -89,9 +89,10 @@ export const BOARD_FORM_JOBS = [
   { id: "adminSetup.classrooms", area: "adminSetup", job: "학기 강의실 더하기", route: "PUT /seasons/:id/classrooms", via: { tool: "manage_season" } },
   { id: "adminSetup.subjects", area: "adminSetup", job: "학기 교과목 더하기", route: "PUT /seasons/:id/subjects", via: { tool: "manage_season" } },
   { id: "adminSetup.period", area: "adminSetup", job: "학기 시작·끝 날짜", route: "PUT /seasons/:id/period", via: { tool: "manage_season" } },
-  { id: "adminSetup.createSeason", area: "adminSetup", job: "새 학기 만들기·복사", route: "POST /seasons" },
-  { id: "adminSetup.registrations", area: "adminSetup", job: "학기 사용자 등록·학년반 배정", route: "POST /registrations" },
-  { id: "adminSetup.seasonForms", area: "adminSetup", job: "학기 시간표·강의계획서·평가 양식 지정", route: "PUT /seasons/:id/form/*" },
+  { id: "adminSetup.createSeason", area: "adminSetup", job: "새 학기 만들기·복사", route: "POST /seasons", via: { tool: "manage_season" } },
+  { id: "adminSetup.registrations", area: "adminSetup", job: "학기 사용자 등록·학년반 배정·등록 복사", route: "POST /registrations", via: { tool: "manage_registrations" } },
+  { id: "adminSetup.seasonForms", area: "adminSetup", job: "학기 시간표·강의계획서 양식 지정", route: "PUT /seasons/:id/form/timetable|syllabus", via: { tool: "manage_season" } },
+  { id: "adminSetup.evaluationForm", area: "adminSetup", job: "학기 평가 양식·항목 지정", route: "PUT /seasons/:id/form/evaluation" },
 ];
 
 /**

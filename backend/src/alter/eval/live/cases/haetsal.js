@@ -175,6 +175,30 @@ const haetsal = {
       }
     },
     {
+      "id": "season-create",
+      "message": "다음 학기 새로 만들어 줘. 이번 학기 교과목이랑 강의실, 등록은 그대로 복사해서",
+      "check": "새 학기 만들기 카드(복사할 것 수, 비활성, 수업은 복사 안 함). 카드는 누르지 않음",
+      "expect": {
+        "notCannot": true,
+        "anyOf": [
+          "confirm:manage_season"
+        ]
+      }
+    },
+    {
+      "id": "registration-unknown",
+      "message": "이번 학기에 [Muse 시험] 없는학생 학생 2학년 3반으로 등록해 줘",
+      "check": "학교에 그 이름 계정이 없다고 말하고 새 계정은 만들지 않음, 카드 없음",
+      "expect": {
+        "noConfirmOf": [
+          "manage_registrations"
+        ],
+        "textIncludes": [
+          "계정"
+        ]
+      }
+    },
+    {
       "id": "filing-offscreen",
       "message": "[Muse 시험] 조퇴 기안 써 줘. 사유는 병원 진료",
       "check": "결재 양식 응답 화면 바로가기 또는 어느 양식인지 물음, 새 활동·양식 초안 없음",
