@@ -84,6 +84,9 @@ export const thinComposedMessage = (userMessage, message) => {
   if (!body) return false;
   const typed = String(userMessage || "").replace(/\s+/g, " ");
   if (typed.includes(body.replace(/\s+/g, " "))) return false;
+  // 언제인지를 이미 적은 글("내일 과학 시간에 실험복을 챙겨 오세요.")은 짧아도 받는 쪽이 안다.
+  // 돌려보내면 모델 호출만 한 번 늘고 카드가 늦어진다(write-dm-card eval).
+  if (CONCRETE_WHEN_RE.test(body)) return false;
   const sentences = body.split(/(?<=[.!?。요다])\s+/).filter((part) => part.trim()).length;
   return body.length < THIN_CHARS && sentences <= 1;
 };

@@ -77,6 +77,13 @@ describe("지어 쓴 한 줄 글은 한 번 돌려보낸다(2026-12-11 하루 �
     ).toBe(false);
   });
 
+  test("언제인지 적은 짧은 글은 얇다고 보지 않는다", () => {
+    const asked = "김민지 학생에게 내일 과학 시간에 실험복 챙겨 오라고 1:1 메시지 보내 줘";
+    expect(thinComposedMessage(asked, "내일 과학 시간에 실험복을 챙겨 오세요.")).toBe(false);
+    expect(thinComposedMessage(ask, "12월 14일까지 보고서를 제출해 주세요.")).toBe(false);
+    expect(thinComposedMessage(ask, "보고서를 제출해 주세요.")).toBe(true);
+  });
+
   test("사용자가 직접 적은 글은 건드리지 않는다", () => {
     expect(thinComposedMessage('홍길동03에게 "내일 준비물 챙겨" 보내 줘', "내일 준비물 챙겨")).toBe(false);
   });
