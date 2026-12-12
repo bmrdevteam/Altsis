@@ -14,6 +14,7 @@ import _ from "lodash";
 import ExcelPopup from "./ExcelPopup";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterArchive from "hooks/useRegisterAlterArchive";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import {
   ARCHIVE_NAME_COLUMN_KEY,
   matchesArchiveKeyword,
@@ -122,6 +123,17 @@ const ObjectView = (props: Props) => {
         });
     }
   }, [isLoading]);
+
+  // Alter가 확인 카드로 학생 기록을 저장하면 다시 읽는다. 고치던 칸이 있으면 덮지 않는다(저장할 때 다시 읽힌다).
+  useEffect(
+    () =>
+      onAlterRefresh("archives", () => {
+        if (_.isEqual(archiveListRef.current, initialArchiveListRef.current)) {
+          setIsLoading(true);
+        }
+      }),
+    []
+  );
 
   const checkForChanges = () => {
     let count = 0;

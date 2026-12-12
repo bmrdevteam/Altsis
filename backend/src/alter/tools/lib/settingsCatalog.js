@@ -21,7 +21,7 @@ import {
 } from "../../../services/seasonPermissions.js";
 import { setSeasonActivated, setSeasonPeriod } from "../../../services/seasonLifecycle.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
-import { particle } from "../../core/particle.js";
+import { particle, quoteWith } from "../../core/particle.js";
 import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "./wallTime.js";
 
 const ID_RE = /^[a-f0-9]{24}$/;
@@ -596,6 +596,37 @@ export const getSetting = (id) => SETTINGS.find((s) => s.id === id) || null;
  * 요청 말로 설정을 고른다. 이름·별칭이 말에 들어 있는 만큼 점수를 준다.
  * 아무것도 맞지 않으면 빈 배열(그러면 도구가 전체 목록을 보여 준다).
  */
+/**
+ * 학교 설정 중 보드마다 따로 있는 것(보드 채팅·보드 알림). 보드 쪽은 manage_board edit가 바꾼다.
+ * 2026-12-12 햇살중 측정: 보드 화면에서 "이 보드 채팅은 안 쓰니까 꺼 줘"가 학교 채팅 기능(학교 전체)을 끄는 카드가 됐다.
+ * 이름이 같은 두 설정 중 어느 쪽인지는 모델이 아니라 여기서 정한다: 말에 "학교"가 없고 보드를 말했거나 보드 화면이면 보드 쪽이다.
+ */
+const BOARD_TWINS = {
+  "school.chatEnabled": { label: "보드 채팅", arg: "chat" },
+  "school.boardNotify.newPost": { label: "새 게시글 알림", arg: "notify.newPost" },
+  "school.boardNotify.boardInvitation": { label: "보드 초대 알림", arg: "notify.invitation" },
+  "school.boardNotify.approvalRequest": { label: "승인·회람 알림", arg: "notify.approvalRequest" },
+  "school.boardNotify.approvalResult": { label: "승인 결과 알림", arg: "notify.approvalResult" },
+  "school.boardNotify.formDeadlineCalendar": { label: "양식 마감 일정 등록", arg: "notify.deadlineCalendar" },
+};
+const SAYS_SCHOOL = /학교\s*(전체|전부|모든|채팅|알림|설정|기능|에서|의)|전체\s*학교|모든\s*보드|보드\s*전체|전교/;
+
+export const boardTwinOf = (id) => BOARD_TWINS[id] || null;
+
+/** 이번 말이 한 보드의 설정을 뜻하는가(학교 전체가 아니라). */
+export const boardScoped = (ctx = {}) => {
+  const text = String(ctx.userMessage || "");
+  if (SAYS_SCHOOL.test(text)) return false;
+  return /보드/.test(text) || Boolean(ctx.pageContext?.boardId);
+};
+
+/** 보드 쪽으로 돌리는 한 줄(도구 결과에 싣는 사실). */
+export const boardTwinLine = (setting) => {
+  const twin = boardTwinOf(setting?.id);
+  if (!twin) return "";
+  return `${quoteWith(twin.label, "은/는")} 보드마다 따로 있는 설정이라 학교 설정(${setting.label}, 학교 전체)이 아니라 manage_board edit에서 ${twin.arg} 값을 바꿉니다. 학교 전체를 바꾸는 것은 사용자가 학교 설정이라고 말했을 때만입니다.`;
+};
+
 export const matchSettings = (query, limit = 6) => {
   const compact = String(query || "").replace(/\s+/g, "");
   if (!compact) return [];

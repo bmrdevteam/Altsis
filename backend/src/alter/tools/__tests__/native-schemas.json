@@ -1717,5 +1717,58 @@
       "entries"
     ],
     "additionalProperties": false
+  },
+  "save_student_records": {
+    "type": "object",
+    "properties": {
+      "item": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "description": "학생 기록 항목 이름(학교 기록 양식, 예: 행동특성, 진로 희망, 상담 기록)"
+      },
+      "entries": {
+        "minItems": 1,
+        "maxItems": 150,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "student": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "학생 이름 또는 학생 아이디(사용자가 말한 그대로)"
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "그 기록의 칸 이름"
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 3000,
+              "description": "넣을 값. 선택 칸은 선택지 그대로, 글 칸은 고친 전체 글"
+            }
+          },
+          "required": [
+            "student",
+            "field",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "overwrite": {
+        "description": "이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "item",
+      "entries"
+    ],
+    "additionalProperties": false
   }
 }

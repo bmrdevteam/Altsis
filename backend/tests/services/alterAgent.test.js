@@ -16,6 +16,7 @@ import {
   projectCourseTodo,
   projectSchoolTodo,
 } from "../../src/services/alterAgentTools.js";
+import { boardWorkFamilies } from "../../src/alter/skills/intent.js";
 
 const serverCtx = {
   academyId: "ac-real",
@@ -917,8 +918,8 @@ describe("course todo eval labels", () => {
   });
 
   test("board turns carry the board write tools within their own budget", () => {
-    // 보드·활동 화면은 보드 갈래 셋을 싣는다(skills/intent.js PAGE_FAMILIES). 일정 갈래는 일정 말이 나올 때만.
-    const tools = createAgentTools({ boardWork: true, work: ["form", "board", "approval"] });
+    // 보드 화면에서 아무 갈래도 말하지 않은 턴: 화면이 가진 갈래(활동·보드·결재)만 싣는다.
+    const tools = createAgentTools({ boardWork: true, work: boardWorkFamilies({ message: "정리해 줘", pageContext: { pageType: "board", boardId: "b1" } }) });
     const native = buildAgentSystemPrompt({ tools, protocol: "native" });
     const schema = JSON.stringify(
       tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
@@ -931,7 +932,8 @@ describe("course todo eval labels", () => {
     // 수업 평가 저장(save_course_evaluations, 평가 갈래)이 보드 화면에도 실려 약 6665, 21910, 합 28580이 되었다(2026-12-12).
     expect(native.length).toBeLessThan(6700);
     // 보드 채팅·알림 설정(manage_board chat·notify)이 스키마를 약 22390, 합 29060으로 올렸다(2026-12-12).
-    // 보드 화면은 모든 갈래를 싣는다. 더 늘면 화면에서도 말한 갈래만 싣는 쪽을 먼저 본다.
+    // 학생 기록 저장(save_student_records)이 더해지며 약 6760, 23370으로 넘었다. 보드 화면은 평가·학생 기록 갈래를
+    // 말할 때만 싣게 바꿔(skills/intent.js pageWorkFamilies) 활동·보드·결재 도구만 남겼다(2026-12-12).
     expect(schema.length).toBeLessThan(22500);
     expect(native.length + schema.length).toBeLessThan(29200);
   });

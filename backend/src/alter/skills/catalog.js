@@ -63,9 +63,11 @@ export const DISPATCH_SKILLS = [
     title: "기록",
     description: "학생 기록 초안",
     screens: ["archive"],
+    // 학생 기록 화면이 아니어도 dispatch 문맥 단계가 항목과 학생을 찾아 채운다(archiveDraftTarget).
     needs: ["archiveLabel|label"],
     needsWhere: "학생 기록 화면에서 기록 항목을 연 상태",
     piiSensitive: true,
+    saveTool: "save_student_records",
   }),
   draft({
     id: "document-draft",

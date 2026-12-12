@@ -39,7 +39,8 @@ export const BOARD_FORM_JOBS = [
   { id: "post.edit", area: "post", job: "내 글 고치기", route: "PUT /posts/:id", via: { tool: "write_post" } },
   { id: "post.survey", area: "post", job: "글에 설문 달기", route: "POST /posts (surveys)" },
   { id: "post.search", area: "post", job: "보드 글 찾기·읽기", route: "GET /posts/search", via: { tool: "read_board_posts" } },
-  { id: "post.readers", area: "post", job: "누가 읽었는지 보기", route: "GET /posts/:id/readers" },
+  // 읽음 기록은 없다. /readers는 읽기 대상(볼 수 있는 사람)을 준다. 조회수(viewCount)만 남는다.
+  { id: "post.readers", area: "post", job: "글을 볼 수 있는 사람·조회수 보기", route: "GET /posts/:id/readers", via: { tool: "read_board_posts" } },
   { id: "post.comment", area: "post", job: "댓글 달기·고치기", route: "POST|PUT /comments", via: { tool: "comment_post" } },
   { id: "post.surveyStats", area: "post", job: "설문 결과 보기·내보내기", route: "GET /survey-responses/stats" },
   // 양식·활동 만들기
