@@ -62,6 +62,17 @@ export const isEvaluationFromActivity = (message) => {
   return ACTIVITY_EVIDENCE_RE.test(text) && SEUTEUK_RE.test(text) && /(초안|작성|써|쓰)/.test(text) && !/채점/.test(text);
 };
 
+// 「공지를 게시판에 써 줘」는 보드 글쓰기다. 문서 초안으로 넘기면 게시판을 다시 고르고 새 글 화면으로 옮겨
+// 손으로 저장해야 했다(#844). 모델이 보드 글 도구(확인 카드)로 하게 규칙으로 넘기지 않는다.
+const BOARD_POST_RE = /(게시판|보드|게시글|게시물)|게시\s*(해|하|할)/;
+const POST_VERB_RE = /(써|쓰|작성|올려|올리|게시|공지)/;
+
+/** 보드(게시판)에 글을 써 달라는 말. 문서 초안이 아니라 보드 글쓰기(write_post)다(#844 #849). */
+export const postsToBoard = (message) => {
+  const text = String(message || "");
+  return BOARD_POST_RE.test(text) && POST_VERB_RE.test(text);
+};
+
 const draftIntent = (text) => {
   // 낼 양식의 응답(기안·신청서)을 쓰는 말. 「이 활동에 기안 써 줘」도 활동 초안이 아니다(#829).
   // 응답 화면이 아니면 문맥 단계(formResponseDraftTarget)가 그 화면 바로가기로 잇게 한다.
@@ -73,6 +84,7 @@ const draftIntent = (text) => {
   if (/강의계획서/.test(text) && /(초안|작성)/.test(text)) return "syllabus-draft";
   if (isCourseEvaluationDraft(text)) return "evaluation-draft";
   if (/기록/.test(text) && /(초안|작성)/.test(text)) return "archive-draft";
+  if (BOARD_POST_RE.test(text)) return null;
   if (/(공지|회의록|매뉴얼)/.test(text) && /(초안|작성|써)/.test(text)) return "document-draft";
   if (/문서/.test(text) && /(점검|검토|리뷰)/.test(text)) return "document-review";
   if (/문서/.test(text) && /(초안|작성|다듬)/.test(text)) return "document-draft";
@@ -123,8 +135,9 @@ const WRITING_RE = /(시|동시|글|에세이|편지|소설|문장|가사|축사
  * "위 내용을 이미지로 그려 줘"처럼 앞 대화를 가리키는 말. 규칙으로 바로 넘기면 그 한 문장만 그림 설명이 되어
  * 앞 문서와 상관없는 그림이 나온다(2026-12-10 사용 테스트). 대화 기록을 보는 모델에 넘긴다.
  */
+// 「아까 만든 문서 초안 두 개」처럼 사이에 만든·쓴이 끼어도 앞의 것을 가리킨다(#850).
 const PRIOR_REF_RE =
-  /((위|앞|방금|이전|아까|그|이|해당)\s*(의\s*)?(내용|문서|글|자료|결과|것|거|걸|초안|계획|안내문|통신문))|이걸|그걸|이것을|그것을|위에서|앞에서/;
+  /((위|앞|방금|이전|아까|그|이|해당)\s*(의\s*)?((만든|쓴|작성한|받은|올린|준|보낸)\s*)?(내용|문서|글|자료|결과|것|거|걸|초안|계획|안내문|통신문))|((아까|방금|앞서|이전에|전에|먼저)\s*(만든|쓴|작성한|받은))|이걸|그걸|이것을|그것을|위에서|앞에서/;
 
 export const refersToPriorContent = (message) => PRIOR_REF_RE.test(String(message || ""));
 
@@ -168,8 +181,21 @@ const TIME_SLOT_RE = /\d{1,2}\s*[:：]\s*\d{2}|\d{1,2}\s*시(\s*\d{1,2}\s*분|\s
 const SCHEDULE_WORK_RE = /(일정|캘린더|달력|상담|면담|회의|미팅|약속|모임|행사)\s*(을|를|도|으로|로|에)?\s*(잡|추가|넣|등록|만들|생성)|(잡아|추가해|넣어|등록해)\s*(줘|주세요|주고|주십|줄래)/;
 export const bundlesScheduleWork = (message) => {
   const text = String(message || "");
+  // 「내일 점검 일정을 만들고 게시판에 공지를 써 줘」처럼 일정을 만드는 말이 있으면 시각이 없어도 일이 둘이다(#849).
+  if (SCHEDULE_WORK_RE.test(text) && namesDocumentKind(text)) return true;
   if (!TIME_SLOT_RE.test(text)) return false;
   return SCHEDULE_WORK_RE.test(text) || /(일정|상담|면담|회의|미팅|약속)/.test(text) && /(\n|그리고|또|및|함께|같이|도\s)/.test(text);
+};
+
+/**
+ * 이미 있는 것을 알려 달라·보여 달라는 말. 「문서 초안 두 개의 제목과 본문을 다시 알려줘」의 「초안」만 보고
+ * 문서 초안을 새로 만들면 자리표시 초안이 생기고 앞 초안은 없다고 답했다(#850).
+ */
+const SHOW_RE = /(알려|보여|읽어|말해|찾아)\s*(줘|주|달|줄)/;
+const MAKE_VERB_RE = /(만들|만들어|작성해|작성하|써\s*(줘|주)|써줘|다듬|고쳐|새로)/;
+export const asksToShowOnly = (message) => {
+  const text = String(message || "");
+  return SHOW_RE.test(text) && !MAKE_VERB_RE.test(text);
 };
 
 export const matchDispatchIntent = (message) => {
@@ -177,6 +203,7 @@ export const matchDispatchIntent = (message) => {
   if (!text) return null;
   if (isQuestionOrComplaint(text)) return null;
   if (refersToPriorContent(text)) return null;
+  if (asksToShowOnly(text)) return null;
   if (bundlesScheduleWork(text)) return null;
   if (formIntent(text)) return "form-draft";
   if (imageIntent(text)) return "generate_image";
