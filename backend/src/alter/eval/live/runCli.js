@@ -4,7 +4,7 @@
  *
  *   cd backend
  *   node src/alter/eval/live/runCli.js --base https://next.altsis.org --academy alt --school 햇살 \
- *     --cases src/alter/eval/live/cases/haetsal.json --out ~/alter-eval.json
+ *     --out ~/alter-eval.json   (문제: cases/haetsal.js, 다른 JSON은 --cases 파일)
  *
  * 아이디와 비밀번호는 터미널에서 묻는다(비밀번호는 화면에 보이지 않음). 파일이나 기록에 남기지 않는다.
  * 대화는 저장하지 않고(persist: false), 확인 카드는 만들어져도 누르지 않으므로 아무것도 바뀌지 않는다.
@@ -14,6 +14,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
+import { EVAL_CASE_SETS } from "./cases/index.js";
 import { parseSse, scoreCase, summarize } from "./liveEval.js";
 
 const argOf = (name, fallback = "") => {
@@ -66,10 +67,11 @@ const main = async () => {
   const base = argOf("base", "https://next.altsis.org").replace(/\/$/, "");
   const academyId = argOf("academy") || (await ask("학원 아이디: "));
   const schoolWord = argOf("school", "");
-  const casesPath = expandHome(argOf("cases", path.join(path.dirname(new URL(import.meta.url).pathname), "cases", "haetsal.json")));
+  const casesPath = argOf("cases") ? expandHome(argOf("cases")) : "";
   const outPath = expandHome(argOf("out", path.join(os.homedir(), `alter-eval-${Date.now()}.json`)));
   const only = argOf("only", "");
-  const file = JSON.parse(fs.readFileSync(casesPath, "utf8"));
+  const file = casesPath ? JSON.parse(fs.readFileSync(casesPath, "utf8")) : EVAL_CASE_SETS[argOf("set", "haetsal")];
+  if (!file) throw new Error("문제 묶음을 찾지 못함");
   const cases = (file.cases || file).filter((c) => !only || only.split(",").includes(c.id));
 
   const userId = await ask("아이디: ");

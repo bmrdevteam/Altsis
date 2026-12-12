@@ -13,6 +13,7 @@ import * as alterSchedule from "./alterScheduleHandlers.js";
 import * as alterAccessToken from "./alterAccessTokenHandlers.js";
 import * as alterConnection from "./alterConnectionHandlers.js";
 import { mcpMethodNotAllowed, runMcp } from "./alterMcpHandler.js";
+import { listEvalCases } from "./alterEvalCasesHandler.js";
 
 //=================================
 //             AI / Alter
@@ -51,6 +52,7 @@ router.get("/skills", isLoggedIn, ai.listAiSkills);
 
 // Alter prep settings (school library / season fallback)
 router.get("/alter/skill-settings", isLoggedIn, alterChat.getAlterSkillSettings);
+router.get("/alter/eval/cases", isLoggedIn, listEvalCases);
 
 // Alter library (school official + teacher personal/shared)
 router.get("/library", isLoggedIn, aiLibrary.list);
