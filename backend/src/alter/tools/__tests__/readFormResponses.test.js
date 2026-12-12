@@ -1,5 +1,6 @@
 import { digestResponses } from "../lib/responseDigest.js";
 import readFormResponses from "../defs/readFormResponses.tool.js";
+import { titlesMatch } from "../lib/submissionStatus.js";
 
 const form = {
   _id: "f1",
@@ -132,6 +133,19 @@ describe("read_form_responses", () => {
     const two = await readFormResponses.handler(ctx({ deps: deps({ f1: 3, f2: 2 }) }), { activity: "광합성" });
     expect(two.error).toContain("응답이 있는 것: 「2학년 과학/광합성 퀴즈」 3개, 「2학년 과학/광합성 퀴즈 (복사)」(비공개) 2개");
     expect(reads).toEqual(["f1"]);
+  });
+
+  test("줄여 부른 이름도 낱말이 모두 들어 있으면 찾고, 못 찾으면 볼 수 있는 활동 이름을 준다", async () => {
+    expect(titlesMatch("광합성 단원 확인 퀴즈", "광합성 퀴즈")).toBe(true);
+    expect(titlesMatch("광합성 단원 확인 퀴즈", "호흡 퀴즈")).toBe(false);
+    expect(titlesMatch("광합성 단원 확인 퀴즈", "퀴즈")).toBe(true);
+    const long = { visible: [{ form: { ...form, title: "광합성 단원 확인 퀴즈" }, board: { _id: "b1", name: "2학년 과학" } }], hiddenClass: [] };
+    const deps = { readableFormPairs: async () => long, findSheetRows: async (req, res) => res.status(200).send({ rows }) };
+    const found = await readFormResponses.handler(ctx({ deps }), { activity: "광합성 퀴즈" });
+    expect(found.summary).toContain("「광합성 단원 확인 퀴즈」 제출 응답 3명");
+    const missing = await readFormResponses.handler(ctx({ deps }), { activity: "호흡 실험" });
+    expect(missing.code).toBe("NOT_FOUND");
+    expect(missing.error).toContain("볼 수 있는 활동: 「2학년 과학/광합성 단원 확인 퀴즈」");
   });
 
   test("이벤트 실행과 보드 일이 아닌 턴에는 내놓지 않는다", () => {

@@ -50,7 +50,7 @@ export default defineTool({
     if (!gate.ok) return gate.error;
     try {
       const chosen = await pickReadableForm(ctx, rawArgs.activity);
-      if (chosen.error) return fail(chosen.error);
+      if (chosen.error) return { ...fail(chosen.error), ...(chosen.code ? { code: chosen.code } : {}) };
       if (chosen.none) return { summary: chosen.none, respondents: 0 };
       const lead = chosen.note ? `${chosen.note}\n` : "";
       const { form, board } = chosen.pair;

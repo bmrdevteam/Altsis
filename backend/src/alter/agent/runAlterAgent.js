@@ -41,6 +41,7 @@ import { adviceNote, ensureRecommendation } from "../core/adviceContract.js";
 import { dropGuideSourceLabel } from "../core/answerFormat.js";
 import { quoteWith } from "../core/particle.js";
 import { boardWorkDeps } from "../skills/intent.js";
+import { pastedTableNote, studentTableFrom } from "../tools/lib/pastedTable.js";
 
 
 const UNATTENDED = new Set(["schedule", "event"]);
@@ -185,10 +186,17 @@ export const runAlterAgent = async ({
         skillGate?.actor?.student !== true
       ? await loadExternalToolCatalog(ctx)
       : [];
+  // 이번 턴에 붙여 넣거나 첨부한 학생 표(교사 채팅만). 표는 코드가 읽어 쓰기 도구에 넘긴다(lib/pastedTable.js).
+  const pastedTable =
+    resolvedMode === "chat" && skillGate?.actor?.student !== true
+      ? studentTableFrom({ message: input.message, attachments: input.attachments, history: input.history })
+      : null;
+  // 첨부 표의 머리줄(성취도·세특)도 이번 턴의 말로 보고 갈래를 연다. 말에는 "이거 넣어 줘"만 있을 수 있다.
+  const intentMessage = pastedTable ? `${input.message || ""}\n${pastedTable.header.join(" ")}` : input.message;
   const deps = {
     ...depsForMode(resolvedMode, { ...ctx, externalTools }),
     // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(skills/intent.js boardWorkFamilies).
-    ...(resolvedMode === "chat" ? boardWorkDeps({ message: input.message, history: input.history, pageContext: ctx.pageContext }) : {}),
+    ...(resolvedMode === "chat" ? boardWorkDeps({ message: intentMessage, history: input.history, pageContext: ctx.pageContext }) : {}),
   };
   const catalog = ownedTools
     ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch")
@@ -314,6 +322,8 @@ export const runAlterAgent = async ({
       turnFacts,
       // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
       userMessage: String(input.message || ""),
+      // 이번 턴에 붙여 넣거나 첨부한 학생 표(save_course_evaluations fromTable이 읽는다).
+      pastedTable,
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
       priorDraft: hasPriorDraft(input.history),
       // 가장 최근에 만든 문서(제목·본문). 고치기 요청에서 문서 도구가 바뀐 곳을 견준다.
@@ -340,6 +350,7 @@ export const runAlterAgent = async ({
       senderNote,
       progress.note,
       pastedInstructionNote(input.message),
+      pastedTableNote(pastedTable, { evaluationTool: runnable.some((tool) => tool.name === "save_course_evaluations") }),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
       // 초안 단계(규칙 분기)가 멈추며 확인한 사실(runners/chat/run.js).
