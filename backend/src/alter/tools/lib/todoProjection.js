@@ -162,7 +162,8 @@ export const waitingLine = (boardItems = [], courseItems = []) => {
     outgoing ? `내가 올린 결재 진행 중 ${outgoing}건` : "",
     confirm ? `담당 선생님 확인을 기다리는 수업 ${confirm}개` : "",
   ].filter(Boolean);
-  return parts.length ? `다른 사람을 기다리는 것(내가 할 일 아님): ${parts.join(", ")}` : "";
+  // 도구 말의 "나"를 모델이 자기("제가 처리할 일이 아닙니다")로 옮겼다(2026-12-12 측정). 사용자를 선생님으로 적는다.
+  return parts.length ? `다른 사람을 기다리는 것(선생님 차례 아님): ${parts.join(", ")}` : "";
 };
 
 export const projectCourseTodo = (item) =>
