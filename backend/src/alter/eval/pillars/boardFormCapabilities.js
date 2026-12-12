@@ -57,6 +57,7 @@ export const BOARD_FORM_JOBS = [
   { id: "setting.resubmit", area: "formSetting", job: "제출 뒤 수정 허용", route: "PUT /alt-forms/:id", via: { setting: "activity.allowResubmit" } },
   { id: "setting.multiple", area: "formSetting", job: "여러 번 응답 허용", route: "PUT /alt-forms/:id", via: { setting: "activity.allowMultipleResponses" } },
   { id: "setting.share", area: "formSetting", job: "응답 서로 보기", route: "PUT /alt-forms/:id", via: { setting: "activity.shareResponses" } },
+  { id: "setting.quizReveal", area: "formSetting", job: "퀴즈 정답·점수 공개 시점, 틀린 문항 표시", route: "PUT /alt-forms/:id (quizSettings)", via: { setting: "activity.answerReveal" } },
   { id: "setting.ownResponse", area: "formSetting", job: "제출한 본인 응답 보기", route: "PUT /alt-forms/:id", via: { setting: "activity.showOwnResponse" } },
   { id: "setting.required", area: "formSetting", job: "필수 응답 수·요일별 일정", route: "PUT /alt-forms/:id (requiredResponseCount, weekdaySchedule)" },
   // 응답·제출

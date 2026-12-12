@@ -21,6 +21,7 @@ import {
 } from "../../../services/seasonPermissions.js";
 import { setSeasonActivated, setSeasonPeriod } from "../../../services/seasonLifecycle.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
+import { particle } from "../../core/particle.js";
 import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "./wallTime.js";
 
 const ID_RE = /^[a-f0-9]{24}$/;
@@ -253,6 +254,36 @@ const booleanValue = {
     return v === null ? { error: "켜기 또는 끄기로 알려 주세요." } : { value: v };
   },
   show: onOff,
+};
+
+// 퀴즈 공개 설정은 settings.quizSettings 안에 있고, 퀴즈 모드인 활동에만 뜻이 있다(활동 화면과 같은 기본값).
+const QUIZ_DEFAULTS = { scoreReveal: "immediately", answerReveal: "afterDeadline", showWrongMarks: true };
+const quizSetting = (key, extra) => ({
+  target: "activity",
+  area: "활동",
+  read: (ctx, t) => t.form.settings?.quizSettings?.[key] ?? QUIZ_DEFAULTS[key],
+  check: (ctx, t) =>
+    t.form.settings?.quizMode ? "" : `${t.label}${particle(t.label, "은/는")} 퀴즈 모드인 활동이 아니라서 정답·점수 공개 설정이 쓰이지 않습니다.`,
+  apply: (ctx, t, value) =>
+    saveActivity(ctx, t, (form) => {
+      if (!form.settings) form.settings = {};
+      form.settings.quizSettings = { ...QUIZ_DEFAULTS, ...(form.settings.quizSettings || {}), [key]: value };
+    }),
+  refresh: "boards",
+  ...extra,
+});
+
+const REVEAL_LABELS = { immediately: "제출하면 바로 공개", afterDeadline: "마감 뒤 공개", never: "공개 안 함" };
+const revealValue = {
+  valueHint: "바로, 마감 뒤, 공개 안 함 중 하나",
+  parse: (text) => {
+    const t = String(text).replace(/\s+/g, "");
+    if (/^(immediately|바로|즉시|제출하면바로|제출즉시|제출하자마자|바로공개|즉시공개|항상)/.test(t)) return { value: "immediately" };
+    if (/^(afterDeadline|마감)/i.test(t)) return { value: "afterDeadline" };
+    if (/^(never|안|공개안|비공개|숨김|숨기|보이지않|끄기|꺼|없음)/i.test(t)) return { value: "never" };
+    return { error: "바로, 마감 뒤, 공개 안 함 중 하나로 알려 주세요." };
+  },
+  show: (value) => REVEAL_LABELS[value] || "알 수 없음",
 };
 
 const seasonPermissionSetting = (type, role) => ({
@@ -533,6 +564,24 @@ export const SETTINGS = [
     id: "activity.showOwnResponse",
     label: "제출한 본인 응답 보기",
     aliases: ["내응답보기", "본인응답", "제출내용보기"],
+    ...booleanValue,
+  }),
+  quizSetting("answerReveal", {
+    id: "activity.answerReveal",
+    label: "퀴즈 정답 공개",
+    aliases: ["정답공개", "정답보기", "답공개", "정답보여", "정답을보여", "정답", "퀴즈"],
+    ...revealValue,
+  }),
+  quizSetting("scoreReveal", {
+    id: "activity.scoreReveal",
+    label: "퀴즈 점수 공개",
+    aliases: ["점수공개", "점수보기", "점수보여", "점수를보여", "점수", "퀴즈"],
+    ...revealValue,
+  }),
+  quizSetting("showWrongMarks", {
+    id: "activity.showWrongMarks",
+    label: "퀴즈 틀린 문항 표시",
+    aliases: ["틀린표시", "오답표시", "틀린문항", "틀린문제", "채점표시", "퀴즈"],
     ...booleanValue,
   }),
   ...["evaluation", "syllabus", "enrollment"].flatMap((type) =>
