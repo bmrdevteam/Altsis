@@ -1,3 +1,4 @@
+import { userTurnContent } from "../../src/alter/core/turnImages.js";
 import {
   MAX_AGENT_TOOL_STEPS,
   MAX_FORMAT_RETRIES,
@@ -337,6 +338,25 @@ describe("runAgentLoop", () => {
     expect(runs).toBe(1);
     expect(seen[2]).toContain("같은 도구를 같은 인자로 이미 불렀습니다");
     expect(result.text).toBe("결재 대기는 없습니다.");
+  });
+
+  test("첨부 사진은 이번 사용자 말과 함께 모델에 간다(#731)", async () => {
+    let first = null;
+    await runAgentLoop({
+      tools: [],
+      serverCtx,
+      userMessage: "안내문에서 날짜 있는 일정만 뽑아 줘",
+      userContent: userTurnContent("안내문에서 날짜 있는 일정만 뽑아 줘", [
+        { mimeType: "image/png", data: "AAAA", name: "안내문.png" },
+      ]),
+      generate: async ({ messages }) => {
+        if (!first) first = messages[messages.length - 1].content;
+        return { text: "12월 22일 겨울 학기 시작입니다." };
+      },
+    });
+    expect(Array.isArray(first)).toBe(true);
+    expect(first[0].text).toContain("이번 말에 첨부한 사진 1장: 「안내문.png」");
+    expect(first[1]).toEqual({ type: "image", mimeType: "image/png", data: "AAAA" });
   });
 
   test("제안 한 문장은 원래 답 뒤에 잇고, 다시 쓴 답이 숫자를 빠뜨리면 원래 답을 지킨다", () => {
