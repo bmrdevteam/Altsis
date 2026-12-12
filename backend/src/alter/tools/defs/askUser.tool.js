@@ -21,6 +21,18 @@ const option = z
 
 const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
 
+/**
+ * 이 턴 도구가 남긴 후보 수(candidatePool)가 보기보다 많으면 보기 위에 붙일 줄. 아니면 "".
+ * 보기 버튼 6개만 보여 몇 명 중 몇 명인지 알 수 없었다(#796 재검증: 홍길동 17명에 버튼 6개).
+ */
+export const candidatePoolLine = (pool, optionCount) => {
+  const total = Number(pool?.total) || 0;
+  if (!pool || (total <= optionCount && !pool.more)) return "";
+  const who = pool.query ? `「${clean(pool.query, 30)}」 후보` : "후보";
+  const count = pool.more ? `${total}명이 넘어` : `${total}명이라`;
+  return `${who}가 ${count} ${optionCount}명만 보기로 보입니다. 다른 사람은 이름과 번호를 직접 입력해 주세요.`; // 조사 고정: 「후보」 뒤
+};
+
 /** 질문이 이미 지금 값을 말하면 붙이지 않는다. */
 export const decisionFactsLine = (facts, question) => {
   const list = (Array.isArray(facts) ? facts : []).filter((f) => f?.text);
@@ -66,7 +78,8 @@ export default defineTool({
       return { summary: "질문과 선택지 두 개 이상이 필요합니다.", error: "질문과 선택지 두 개 이상이 필요합니다." };
     }
     // 이 턴에 읽은 지금 값(설정의 현재 상태)은 고르는 데 필요한 사실이다. 질문에 없으면 카드에 붙인다.
-    const facts = decisionFactsLine(ctx.turnFacts?.decisionFacts, question);
+    const poolLine = candidatePoolLine(ctx.turnFacts?.candidatePool, options.length);
+    const facts = [poolLine, decisionFactsLine(ctx.turnFacts?.decisionFacts, question)].filter(Boolean).join(" ");
     return {
       summary: "사용자에게 선택지 카드를 보였습니다. 답을 기다립니다.",
       display: "선택지를 보여 드림",
@@ -76,7 +89,8 @@ export default defineTool({
         ...(facts ? { facts } : {}),
         options,
         multiple: rawArgs.multiple === true,
-        allowText: rawArgs.allowText !== false,
+        // 후보가 보기보다 많으면 직접 입력은 꼭 연다.
+        allowText: rawArgs.allowText !== false || Boolean(poolLine),
       },
     };
   },

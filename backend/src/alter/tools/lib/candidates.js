@@ -13,6 +13,18 @@ export const CANDIDATE_LIST_LIMIT = 30;
  * @param {{ who?: string, ask?: string, more?: boolean }} [opts]
  *   who: "학생"처럼 후보를 이르는 말, ask: 6명 이하일 때 할 일, more: 찾다가 끊어 후보가 labels보다 더 있음
  */
+/**
+ * 후보가 버튼 수보다 많을 때 되묻기 카드가 쓸 사실. 도구 결과의 candidatePool로 돌려주면 registry가 이 턴 사실로 옮기고,
+ * ask_user가 보기 위에 "후보 N명 중 M명만 보기로 보임"을 붙이고 직접 입력을 연다(#796 재검증: 모델이 지침을 어기고
+ * 6명만 버튼으로 냈다. 지침 대신 카드가 사실을 갖게 한다). 버튼으로 다 고를 수 있으면 undefined.
+ * @returns {{ query: string, total: number, more: boolean }|undefined}
+ */
+export const candidatePool = (query, labels, { more = false } = {}) => {
+  const total = new Set((labels || []).filter(Boolean)).size;
+  if (total <= ASK_BUTTON_LIMIT && !more) return undefined;
+  return { query: String(query || ""), total, more: more === true };
+};
+
 export const ambiguousCandidates = (query, labels, { who = "학생", ask = "누구인지 사용자에게 물으세요.", more = false } = {}) => {
   const list = [...new Set(labels.filter(Boolean))];
   const shown = list.slice(0, CANDIDATE_LIST_LIMIT);

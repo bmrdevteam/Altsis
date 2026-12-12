@@ -19,7 +19,7 @@ import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets
 import { callController } from "../lib/controllerCall.js";
 import { loadCourseRoster } from "../lib/courseRoster.js";
 import { describeRecipient, findRecipient } from "../lib/directRecipients.js";
-import { ambiguousCandidates } from "../lib/candidates.js";
+import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
 const VIEW_LABEL = { table: "표", blog: "글 목록" };
@@ -105,7 +105,11 @@ const resolveAdds = async (ctx, board, data, listKey) => {
     const hit = await find({ academyId: ctx.academyId, seasonId: seasonOf(ctx), senderId: ctx.user?._id, query });
     if (!hit.match) {
       if (hit.candidates?.length) {
-        return { error: ambiguousCandidates(query, hit.candidates.map((row) => row.label), { who: "사람", ask: "사용자에게 누구인지 묻고 아이디로 다시 부르세요.", more: hit.more }) };
+        const labels = hit.candidates.map((row) => row.label);
+        return {
+          error: ambiguousCandidates(query, labels, { who: "사람", ask: "사용자에게 누구인지 묻고 아이디로 다시 부르세요.", more: hit.more }),
+          candidatePool: candidatePool(query, labels, { more: hit.more }),
+        };
       }
       return { error: `${quoteWith(query, "을/를")} 이번 학기 등록자에서 찾지 못했습니다. 이름을 확인해 달라고 하세요.` };
     }
