@@ -1494,7 +1494,7 @@ export const executeSyllabusDraftSkill = async ({
 
   return {
     draft,
-    text: formatSyllabusDraftAsChatText(draft),
+    text: formatSyllabusDraftAsChatText(draft, { fromServer: Boolean(context?.fromServer) }),
     provider,
     modelName,
     tokenUsage,
@@ -1502,7 +1502,7 @@ export const executeSyllabusDraftSkill = async ({
   };
 };
 
-export const formatSyllabusDraftAsChatText = (draft) => {
+export const formatSyllabusDraftAsChatText = (draft, { fromServer = false } = {}) => {
   if (!draft) return "초안을 만들지 못했습니다.";
   const items = draft.items || [];
   const filled = items.filter((it) => it.value).length;
@@ -1510,9 +1510,11 @@ export const formatSyllabusDraftAsChatText = (draft) => {
     `**【수업 초안 · ${filled}/${items.length}항목】**`,
     "",
     draft.summary || "",
-    "",
-    "아래 미리보기를 확인한 뒤 「전체에 반영」을 누르면 학습 계획서에 채워집니다.",
   ];
+  // 화면 밖 초안은 반영할 화면이 없다. 저장 안내는 dispatch 저장 단계(syllabusDraftSave)가 붙인다.
+  if (!fromServer) {
+    lines.push("", "아래 미리보기를 확인한 뒤 「전체에 반영」을 누르면 학습 계획서에 채워집니다.");
+  }
   return lines.join("\n");
 };
 

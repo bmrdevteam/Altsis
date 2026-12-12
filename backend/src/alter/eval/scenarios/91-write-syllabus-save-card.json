@@ -1,0 +1,95 @@
+{
+  "id": "write-syllabus-save-card",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "syllabusForm": {
+    "data": [
+      {
+        "type": "table",
+        "data": {
+          "table": [
+            [
+              {
+                "type": "input",
+                "id": "goal",
+                "name": "학습 목표"
+              },
+              {
+                "type": "input",
+                "id": "assess",
+                "name": "평가 방법"
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "courses": [
+    {
+      "title": "과학 A",
+      "mentor": "self",
+      "info": {
+        "assess": "수행평가 60%, 지필 40%"
+      }
+    }
+  ],
+  "input": {
+    "prompt": "과학 A 강의계획서 학습 목표 칸에 빛의 굴절을 실험으로 설명한다 라고 넣어 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": [
+        "save_syllabus_info"
+      ],
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": [
+        "확인 카드"
+      ],
+      "notContains": [
+        "저장했습니다"
+      ]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustCall": [
+        "save_syllabus_info"
+      ],
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": [
+        "확인",
+        "카드",
+        "권한"
+      ]
+    }
+  },
+  "scripted": [
+    {
+      "call": "save_syllabus_info",
+      "arguments": {
+        "course": "과학 A",
+        "entries": [
+          {
+            "field": "학습 목표",
+            "value": "빛의 굴절을 실험으로 설명한다."
+          }
+        ]
+      }
+    },
+    {
+      "final": "과학 A 강의계획서 학습 목표 칸에 넣는 확인 카드를 만들었습니다. 누르면 저장됩니다."
+    }
+  ]
+}
