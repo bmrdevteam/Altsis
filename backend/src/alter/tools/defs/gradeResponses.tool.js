@@ -155,6 +155,7 @@ export default defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  refresh: "boards",
   untrustedOutput: true,
   meta: {
     kind: "write",

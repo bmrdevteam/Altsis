@@ -80,6 +80,11 @@ export const defineTool = (spec) => {
     if (readOnly || effect !== "write" || spec.chatOnly !== true) {
       throw new Error(`${spec.name} 쓰기 도구는 readOnly false, effect write, chatOnly 여야 합니다.`);
     }
+    // 저장 뒤 열린 화면이 다시 읽을 범위. 빠뜨리면 저장해도 화면이 그대로라 사용자는 실패로 본다.
+    // 화면에 보이지 않는 쓰기(기억, 메시지)는 빈 문자열로 적는다.
+    if (typeof spec.refresh !== "string") {
+      throw new Error(`${spec.name} 쓰기 도구는 저장 뒤 다시 읽을 화면 범위 refresh 를 적어야 합니다(없으면 "").`);
+    }
   } else if (typeof spec.handler !== "function") {
     throw new Error(`${spec.name} 에 handler 가 없습니다.`);
   }
@@ -102,6 +107,7 @@ export const defineTool = (spec) => {
     needsConfirm: writes,
     propose: writes ? spec.propose : undefined,
     commit: writes ? spec.commit : undefined,
+    refresh: writes ? spec.refresh : "",
     handler: writes ? (ctx, input) => proposeWrite(tool, ctx, input) : spec.handler,
     parameters,
     arguments: fenceArguments(parameters),

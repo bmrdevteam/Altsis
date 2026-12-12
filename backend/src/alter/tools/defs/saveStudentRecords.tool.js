@@ -158,6 +158,7 @@ const saveStudentRecords = defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  refresh: "archives",
   meta: {
     kind: "write",
     channel: "tool",
