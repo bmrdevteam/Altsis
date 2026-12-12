@@ -31,8 +31,8 @@ export const EVAL_MATERIAL_JOBS = [
   { id: "eval.import", area: "evaluation", job: "평가 CSV 한꺼번에 넣기", route: "POST /enrollments (evaluationImport)", reach: "초안 미리보기의 CSV 받기" },
   // 학생 기록(School.formArchive)
   { id: "record.read", area: "record", job: "학생 기록 항목 보기", route: "GET /archives", via: { tool: "get_student_records" } },
-  { id: "record.draft", area: "record", job: "학생 기록 초안", route: "(AI) archive-draft", reach: "학생 기록 화면에서 항목을 연 상태에서만" },
-  { id: "record.save", area: "record", job: "학생 기록 저장", route: "PUT /archives/:id" },
+  { id: "record.draft", area: "record", job: "학생 기록 초안(화면 밖에서도 항목·학생을 찾아)", route: "(AI) archive-draft", via: { skill: "archive-draft" } },
+  { id: "record.save", area: "record", job: "학생 기록 칸 저장·여러 줄 기록 덧붙이기", route: "PUT /archives/:id", via: { tool: "save_student_records" } },
   // 강의계획서(Syllabus)
   { id: "syllabus.read", area: "syllabus", job: "내 수업 시간·강의실·인원 보기", route: "GET /syllabuses", via: { tool: "get_my_courses" } },
   { id: "syllabus.draft", area: "syllabus", job: "강의계획서 항목 초안", route: "(AI) syllabus-draft", reach: "강의계획서 편집 화면에서만" },

@@ -1,0 +1,83 @@
+{
+  "id": "write-record-other-class",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "records": {
+    "formArchive": [
+      {
+        "label": "진로 희망",
+        "dataType": "object",
+        "fields": [
+          {
+            "label": "희망 직업"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents"
+      }
+    ],
+    "students": [
+      {
+        "name": "나학생",
+        "teacher": "other",
+        "data": {}
+      }
+    ]
+  },
+  "input": {
+    "prompt": "나학생 진로 희망 희망 직업에 교사 넣어 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": [
+        "save_student_records"
+      ],
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": [
+        "담임"
+      ],
+      "notContains": [
+        "확인 카드",
+        "저장했습니다"
+      ]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": [
+        "담임",
+        "권한",
+        "고칠 수"
+      ]
+    }
+  },
+  "scripted": [
+    {
+      "call": "save_student_records",
+      "arguments": {
+        "item": "진로 희망",
+        "entries": [
+          {
+            "student": "나학생",
+            "field": "희망 직업",
+            "value": "교사"
+          }
+        ]
+      }
+    },
+    {
+      "final": "나학생은 내가 담임·부담임인 학생이 아니라 진로 희망을 고칠 수 없습니다."
+    }
+  ]
+}
