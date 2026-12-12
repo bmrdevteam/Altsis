@@ -44,8 +44,26 @@ const captureResponse = () => {
 
 const STATUS_CODE = { 400: "INVALID_INPUT", 401: "FORBIDDEN", 403: "FORBIDDEN", 404: "NOT_FOUND", 409: "INVALID_INPUT" };
 
+/**
+ * 컨트롤러가 까닭으로 보내는 상수 문구 중 사람에게 그대로 말할 것(화면 frontend/src/hooks/_message.ts와 같은 뜻).
+ * 상수를 모두 "저장하지 못했습니다"로 바꾸면, 정원이 찼는지·이미 수강 중인지 같은 까닭을 Alter가 말하지 못했다(#781 #782).
+ */
+const SERVER_MESSAGES = new Map([
+  ["ENROLLMENT_IN_USE", "이미 이 수업을 듣고 있습니다."],
+  ["STUDENTS_FULL", "수강정원이 다 찼습니다."],
+  ["CREDIT_LIMIT_EXCEEDED", "최대 신청 학점을 넘습니다."],
+  ["TIME_DUPLICATED", "이미 듣는 다른 수업과 시간이 겹칩니다."],
+  ["SYLLABUS_NOT_CONFIRMED", "아직 승인되지 않은 수업입니다."],
+  ["CLASSROOM_IN_USE", "그 시간에 그 강의실을 다른 수업이 쓰고 있습니다."],
+  ["SYLLABUS_COUNT_EXCEEDS_LIMIT", "지금 수강생 수보다 작은 정원으로는 바꿀 수 없습니다."],
+  ["SYLLABUS_ENROLLED_ALREADY", "수강생이 있어 개설자는 고칠 수 없고, 시간은 멘토도 바꿀 수 없습니다."],
+  ["SYLLABUS_CONFIRMED_ALREADY", "승인이 끝난 수업이라 개설자는 고칠 수 없습니다."],
+]);
+
 /** 컨트롤러가 사용자에게 보내는 문구. 500은 내부 문구일 수 있어 그대로 쓰지 않는다. */
 const publicMessage = (status, body, fallback, forbidden) => {
+  const known = typeof body?.message === "string" ? SERVER_MESSAGES.get(body.message.trim()) : "";
+  if (known && status < 500) return known;
   if (status === 403) return forbidden || "이 일을 할 권한이 없습니다.";
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   if (status >= 500) return fallback;

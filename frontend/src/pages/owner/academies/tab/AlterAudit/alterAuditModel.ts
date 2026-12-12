@@ -24,6 +24,8 @@ export const TOOL_LABELS: Record<string, string> = {
   edit_activity: "활동 고치기",
   manage_board: "보드 관리",
   decide_approvals: "결재 처리",
+  remind_responses: "응답 요청 알림",
+  manage_course: "수업 운영",
   write_post: "보드 글쓰기",
   read_board_posts: "보드 글 읽기",
   comment_post: "댓글 달기",
