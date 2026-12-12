@@ -4,6 +4,7 @@
  * 서버는 답을 저장해 둠. 화면이 저장된 답을 찾으려면 대화 id를 먼저 알아야 한다.
  */
 const mockRun = jest.fn();
+const mockTouch = jest.fn(async () => ({}));
 
 jest.mock("../../src/services/aiSkills.js", () => ({
   SKILL_IDS: { AGENT: "agent", CHAT: "chat", SEARCH: "school-search" },
@@ -16,6 +17,7 @@ jest.mock("../../src/services/alterConversations.js", () => ({
   appendAlterTurnOrStartNew: async () => ({ conversation: { _id: "c9" } }),
   appendAlterTurn: async () => ({ conversation: { _id: "c9" } }),
   setAlterConversationStatus: jest.fn(),
+  touchAlterConversationWorking: (...args) => mockTouch(...args),
 }));
 jest.mock("../../src/alter/policy/chipScope.js", () => ({ lockedChipRefusal: async () => null }));
 jest.mock("../../src/alter/skills/dispatch.js", () => ({ attachApplyConfirmation: jest.fn() }));
@@ -60,9 +62,13 @@ test("조용한 동안 연결 유지 줄을 보내고, 대화 id를 먼저 알�
   expect(res.writes.some((w) => w.startsWith("event: conversation") && w.includes('"c9"'))).toBe(true);
   finish({ skill: "agent", text: "만들었습니다.", links: [] });
   await turn;
+  // 도는 동안 대화가 살아 있다고 찍고(60초에 2번), 끝나면 멈춘다(core/workingLease.js).
+  expect(mockTouch).toHaveBeenCalledTimes(2);
+  expect(mockTouch).toHaveBeenCalledWith({ academyId: "a1", userId: "u1", conversationId: "c9" });
   const after = res.writes.length;
-  await jest.advanceTimersByTimeAsync(SSE_HEARTBEAT_MS * 2);
+  await jest.advanceTimersByTimeAsync(SSE_HEARTBEAT_MS * 4);
   expect(res.writes.length).toBe(after);
+  expect(mockTouch).toHaveBeenCalledTimes(2);
   expect(res.ended).toBe(true);
   jest.useRealTimers();
 });
