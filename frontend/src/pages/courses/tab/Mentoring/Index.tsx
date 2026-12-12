@@ -345,6 +345,7 @@ const CoursePid = (props: Props) => {
       enrollmentListRef.current = next;
       setEnrollmentList([...next]);
     },
+    saveRows: saveEvaluationRows,
   });
 
   // Alter가 평가 화면 밖에서 만든 초안을 맡겨 두고 이 화면을 열었으면 한 번 채운다(저장은 교사가).
@@ -400,6 +401,30 @@ const CoursePid = (props: Props) => {
     link.click();
     URL.revokeObjectURL(url);
   };
+
+  /** 고른 행의 평가를 행별 「저장」과 같은 API로 저장한다. Alter 확인 카드 「반영」이 채운 행에 쓴다(#729). */
+  async function saveEvaluationRows(enrollmentIds: string[]) {
+    const ids = new Set(enrollmentIds.map(String));
+    const rows = enrollmentListRef.current.filter(
+      (row: any) => ids.has(String(row?._id)) && row?.isModified === true
+    );
+    let saved = 0;
+    let failed = 0;
+    for (const row of rows) {
+      const evaluation: any = {};
+      for (const obj of fieldEvaluationList) {
+        evaluation[obj.text] = row[obj.key];
+      }
+      try {
+        await EnrollmentAPI.UEvaluation({ params: { _id: row._id }, data: { evaluation } });
+        markEnrollmentSaved(row._id);
+        saved += 1;
+      } catch (_) {
+        failed += 1;
+      }
+    }
+    return { saved, failed };
+  }
 
   const evaluationAction = (e: any) => {
     const evaluation: any = {};

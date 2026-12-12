@@ -907,7 +907,13 @@ const SkillDraftResult = ({
             draft={draft}
             applied={applied}
             visible
-            label={pageContext?.applyFormDraft ? undefined : "양식으로 저장"}
+            label={
+              !pageContext?.applyFormDraft
+                ? "양식으로 저장"
+                : !isRefine && current?.formId && (current?.blocks || []).length > 0
+                  ? "새 양식으로 저장"
+                  : undefined
+            }
             onClick={() => onApply(msgId, draft)}
           />
         }
