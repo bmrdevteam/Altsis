@@ -1734,30 +1734,52 @@ const normalizeDraftValue = (text) => {
   return value;
 };
 
+/** 라벨 비교용: 띄어쓰기·꾸밈 글자를 빼고 비교한다(「세부능력 및 특기사항」 = 「세부 능력 및 특기 사항」). */
+const squashDraftKey = (text) =>
+  String(text || "")
+    .replace(/[\s*_`"'「」『』[\]()<>:：]/g, "")
+    .toLowerCase();
+
+/** 줄 앞 목록 표시(-, *, •, 1.)와 표의 양끝 세로줄을 떼어 낸다. */
+const stripDraftLinePrefix = (line) =>
+  String(line || "")
+    .replace(/^\s*(?:[-*•]\s+|\d{1,3}[.)]\s+)/, "")
+    .replace(/^\|(?!\|)\s*/, "")
+    .replace(/\s*(?<!\|)\|$/, "");
+
 /**
  * 레코드 시작 줄인지 판별 (validIds/validLabels와 일치할 때만)
  * 우선순위: ||| → 탭 → " | "
+ * 학생 ID는 괄호·따옴표·「ID:」를 떼고, 라벨은 띄어쓰기를 빼고 맞춘다(2026-12-12 이슈 #793:
+ * 저가 모델이 라벨 띄어쓰기를 바꿔 쓰면 묶음 전체를 못 읽고 「AI 응답 형식이 올바르지 않습니다」로 끝났다).
  */
 const matchDraftRecordStart = (line, validIds, validLabels) => {
+  const labelByKey = new Map([...validLabels].map((label) => [squashDraftKey(label), label]));
+  const cleanId = (text) =>
+    String(text || "")
+      .trim()
+      .replace(/^(?:학생\s*)?id\s*[:：=]\s*/i, "")
+      .replace(/^[\s"'「『[(<]+|[\s"'」』\])>]+$/g, "");
+  const body = stripDraftLinePrefix(line);
   const attempts = [
     {
-      parts: line.split(EVAL_DRAFT_SEP),
+      parts: body.split(EVAL_DRAFT_SEP),
       joinRest: (rest) => rest.join(EVAL_DRAFT_SEP),
     },
     {
-      parts: line.split("\t"),
+      parts: body.split("\t"),
       joinRest: (rest) => rest.join(" "),
     },
     {
-      parts: line.split(/\s*\|\s*/),
+      parts: body.split(/\s*\|\s*/),
       joinRest: (rest) => rest.join(" "),
     },
   ];
   for (const attempt of attempts) {
     if (attempt.parts.length < 3) continue;
-    const studentId = String(attempt.parts[0] || "").trim();
-    const label = String(attempt.parts[1] || "").trim();
-    if (!validIds.has(studentId) || !validLabels.has(label)) continue;
+    const studentId = cleanId(attempt.parts[0]);
+    const label = labelByKey.get(squashDraftKey(attempt.parts[1]));
+    if (!validIds.has(studentId) || !label) continue;
     return {
       studentId,
       label,
@@ -1772,8 +1794,9 @@ const matchDraftRecordStart = (line, validIds, validLabels) => {
  * 형식: 학생ID|||항목라벨|||초안내용 (탭/" | "도 허용), 마지막 줄 END
  * - 내용에 줄바꿈이 섞여도 이어붙임
  * - END 없이 잘리면 마지막 미완성 레코드만 버림
+ * recognized: 알아본 레코드 줄 수(값이 빈 줄 포함). 0이면 형식을 못 읽은 것이다.
  */
-export const parseEvaluationDraftLines = (text, { validIds, validLabels }) => {
+export const parseEvaluationDraftResponse = (text, { validIds, validLabels }) => {
   const raw = String(text || "")
     .replace(/```[a-z]*\r?\n?/gi, "")
     .replace(/```/g, "");
@@ -1782,16 +1805,18 @@ export const parseEvaluationDraftLines = (text, { validIds, validLabels }) => {
     .map((l) => l.trim())
     .filter(Boolean);
 
-  const hasEndMark = lines[lines.length - 1] === "END";
+  const hasEndMark = /^END\.?$/i.test(lines[lines.length - 1] || "");
   const dataLines = hasEndMark ? lines.slice(0, -1) : lines;
 
   const entries = [];
   let current = null;
+  let recognized = 0;
 
   for (const line of dataLines) {
     if (line === "END") continue;
     const start = matchDraftRecordStart(line, validIds, validLabels);
     if (start) {
+      recognized += 1;
       if (current?.value) entries.push(current);
       current = start;
       continue;
@@ -1820,14 +1845,88 @@ export const parseEvaluationDraftLines = (text, { validIds, validLabels }) => {
     const values = byStudent.get(studentId);
     if (values[label] == null) values[label] = value;
   }
-  return [...byStudent.entries()].map(([studentId, values]) => ({
-    studentId,
-    values,
-  }));
+  return {
+    rows: [...byStudent.entries()].map(([studentId, values]) => ({
+      studentId,
+      values,
+    })),
+    recognized,
+  };
+};
+
+export const parseEvaluationDraftLines = (text, opts) =>
+  parseEvaluationDraftResponse(text, opts).rows;
+
+/** 형식이 어긋난 묶음을 다시 부를 때 붙이는 말: 무엇을 어떻게 적어야 하는지 그 묶음 값으로 보여 준다. */
+const draftRetryNote = (chunkRows, targetLabels) => {
+  const id = chunkRows[0]?.studentId || "학생ID";
+  const label = targetLabels[0] || "항목";
+  return [
+    "앞 응답은 정해진 형식이 아니라서 한 줄도 읽지 못했습니다. 설명·표·마크다운 없이 데이터 줄만 다시 출력하세요.",
+    `한 줄 형식: 학생ID${EVAL_DRAFT_SEP}항목라벨${EVAL_DRAFT_SEP}초안내용 (예: ${id}${EVAL_DRAFT_SEP}${label}${EVAL_DRAFT_SEP}…)`,
+    `학생ID는 이 중에서 그대로: ${chunkRows.map((r) => r.studentId).join(", ")}`,
+    `항목라벨은 이 중에서 글자 그대로: ${targetLabels.join(", ")}`,
+    `근거가 모자란 칸은 학생ID${EVAL_DRAFT_SEP}항목라벨${EVAL_DRAFT_SEP}근거 없음 으로 적으세요.`,
+    "마지막 줄에 END만 출력하세요.",
+  ].join("\n");
+};
+
+/**
+ * 한 묶음 생성 → 읽기. 한 줄도 못 알아보면(형식이 어긋남) 무엇이 틀렸는지 적어 한 번만 다시 부른다.
+ * 한 묶음이 어긋났다고 묶음 전체를, 나아가 초안 전체를 버리지 않게 한다(#793).
+ */
+export const generateDraftChunk = async ({ generate, messages, parseOpts, chunkLabel, emit, retryNote }) => {
+  const first = await generate(messages, "");
+  const parsed = parseEvaluationDraftResponse(first.text || "", parseOpts);
+  if (parsed.recognized > 0 || !String(first.text || "").trim()) {
+    return { ...parsed, tokenUsage: first.tokenUsage };
+  }
+  logger.warn(
+    `draft chunk unreadable (${chunkLabel}): ${maskSensitiveText(String(first.text || "").slice(0, 200)).text.replace(/\s+/g, " ")}`
+  );
+  emit("step", { message: `${chunkLabel} 응답 형식이 어긋나 한 번 다시 씁니다.` });
+  const second = await generate(
+    [
+      ...messages,
+      { role: "assistant", content: String(first.text || "").slice(0, 1500) },
+      { role: "user", content: retryNote },
+    ],
+    " (다시 쓰기)"
+  );
+  const again = parseEvaluationDraftResponse(second.text || "", parseOpts);
+  return { ...again, tokenUsage: mergeTokenUsage(first.tokenUsage, second.tokenUsage) };
 };
 
 const resolveEvaluationFieldMeta = (formEvaluation, label) =>
   (formEvaluation || []).find((f) => f && f.label === label) || null;
+
+/**
+ * 요청 글이 「이 학생만」이라고 이름을 들어 좁혔으면 그 학생들. 아니면 빈 배열.
+ * 평가 초안 패널은 처음에 학생 8명을 골라 두는데, 입력칸에 「홍길동03만」이라고 적어도 8명분을 썼다(#794).
+ * 이름이 나오고 「만·다른 학생은·나머지는」처럼 좁히는 말이 있을 때만 좁힌다. 이름만 나오면 참고 말로 둔다.
+ * 「홍길동1」이 「홍길동17」 안에 걸리지 않게, 더 긴 이름과 겹치는 짧은 이름은 버린다.
+ */
+export const namedStudentsOnly = (message, rows) => {
+  const text = String(message || "");
+  if (!text.trim() || !Array.isArray(rows)) return [];
+  const narrows = /만(?=\s|$|[.,!?)」]|\s*(?:초안|써|작성|해|채워|부탁))|다른\s*학생|나머지\s*학생|\bonly\b/i;
+  if (!narrows.test(text)) return [];
+  const spans = [];
+  for (const row of rows) {
+    const name = String(row?.studentName || "").trim();
+    if (name.length < 2) continue;
+    let at = text.indexOf(name);
+    while (at >= 0) {
+      const next = text[at + name.length] || "";
+      if (!/[0-9A-Za-z]/.test(next)) spans.push({ row, from: at, to: at + name.length });
+      at = text.indexOf(name, at + 1);
+    }
+  }
+  const kept = spans.filter(
+    (one) => !spans.some((other) => other !== one && other.to - other.from > one.to - one.from && other.from <= one.from && other.to >= one.to)
+  );
+  return [...new Set(kept.map((one) => one.row))];
+};
 
 /**
  * evaluation-draft Skill 실행
@@ -1963,7 +2062,19 @@ export const executeEvaluationDraftSkill = async ({
     : null;
 
   let workRows = parsedRows;
-  if (studentIdFilter && studentIdFilter.size > 0) {
+  // 요청 글이 이름을 들어 「이 학생만」이라고 했으면 패널 선택보다 그 말을 따른다(#794).
+  const namedOnly = namedStudentsOnly(message, parsedRows);
+  let namedNote = "";
+  if (namedOnly.length > 0) {
+    workRows = namedOnly;
+    const names = namedOnly.map((r) => r.studentName).join(", ");
+    const picked = studentIdFilter?.size || 0;
+    const same = picked === namedOnly.length && namedOnly.every((r) => studentIdFilter.has(r.studentId));
+    namedNote = same
+      ? ""
+      : `요청에 적은 ${names} 학생만 대상으로 했습니다${picked ? `(패널에서 고른 ${picked}명 대신)` : ""}.`;
+    if (namedNote) emit("step", { message: namedNote });
+  } else if (studentIdFilter && studentIdFilter.size > 0) {
     workRows = workRows.filter((r) => studentIdFilter.has(r.studentId));
   }
 
@@ -2195,21 +2306,26 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
 이번에 출력할 학생 ID: ${chunkRows.map((r) => r.studentId).join(", ")}
 작성할 항목 라벨: ${targetLabels.join(", ")}`;
 
-    const generated = await runEvaluationGeneration({
-      provider,
-      apiKey: academy.aiApiKey,
-      modelName,
-      profile,
-      systemInstruction,
+    const generated = await generateDraftChunk({
+      generate: (messages, suffix) =>
+        runEvaluationGeneration({
+          provider,
+          apiKey: academy.aiApiKey,
+          modelName,
+          profile,
+          systemInstruction,
+          messages,
+          onEvent: emit,
+          progressLabel: `평가 초안 작성 중 (${idx + 1}/${chunks.length}묶음${suffix})`,
+        }),
       messages: [{ role: "user", content: prompt }],
-      onEvent: emit,
-      progressLabel: `평가 초안 작성 중 (${idx + 1}/${chunks.length}묶음)`,
+      parseOpts: { validIds, validLabels },
+      chunkLabel: `${idx + 1}묶음`,
+      emit,
+      retryNote: draftRetryNote(chunkRows, targetLabels),
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
-    return parseEvaluationDraftLines(generated.text || "", {
-      validIds,
-      validLabels,
-    });
+    return generated.rows;
   };
 
   let nextChunk = 0;
@@ -2349,9 +2465,14 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
   }
 
   if (draftRows.length === 0) {
-    const err = new Error("생성 가능한 초안이 없습니다. 다시 시도해 주세요.");
-    err.status = 502;
-    err.code = AI_ERRORS.EMPTY_RESPONSE;
+    // 모두 근거가 모자라 비웠으면 형식 오류가 아니다. 누가 왜 비었는지 말한다(#793).
+    const err = new Error(
+      skippedRows.length > 0
+        ? describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities })
+        : "생성 가능한 초안이 없습니다. 다시 시도해 주세요."
+    );
+    err.status = skippedRows.length > 0 ? 400 : 502;
+    err.code = skippedRows.length > 0 ? AI_ERRORS.GENERATION_FAILED : AI_ERRORS.EMPTY_RESPONSE;
     logAIUsage(academyId, {
       user,
       provider,
@@ -2373,6 +2494,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
 
   const csv = buildEvaluationCsv(draftRows, targetLabels);
   const summary = [
+    namedNote,
     `${draftRows.length}명 · ${targetLabels.join(", ")} 초안을 만들었습니다.`,
     activity.activities > 0
       ? `이 수업 보드 활동 ${activity.activities}개의 결과를 근거로 읽었습니다.`
@@ -2847,21 +2969,26 @@ ${studentBlocks}
 작성할 항목 라벨: ${targetLabels.join(", ")}
 참고할 항목 라벨: ${contextLabels.join(", ")}`;
 
-      const generated = await runEvaluationGeneration({
-        provider,
-        apiKey: academy.aiApiKey,
-        modelName,
-        profile,
-        systemInstruction: `You are Alter, a school archive drafting assistant. Synthesize selected reference archive fields into NEW per-student drafts. Never copy reference sentences verbatim. Output studentId${EVAL_DRAFT_SEP}label${EVAL_DRAFT_SEP}draft lines then END.`,
+      const generated = await generateDraftChunk({
+        generate: (messages, suffix) =>
+          runEvaluationGeneration({
+            provider,
+            apiKey: academy.aiApiKey,
+            modelName,
+            profile,
+            systemInstruction: `You are Alter, a school archive drafting assistant. Synthesize selected reference archive fields into NEW per-student drafts. Never copy reference sentences verbatim. Output studentId${EVAL_DRAFT_SEP}label${EVAL_DRAFT_SEP}draft lines then END.`,
+            messages,
+            onEvent: emit,
+            progressLabel: `기록 초안 작성 중 (${idx + 1}/${chunks.length}묶음${suffix})`,
+          }),
         messages: [{ role: "user", content: prompt }],
-        onEvent: emit,
-        progressLabel: `기록 초안 작성 중 (${idx + 1}/${chunks.length}묶음)`,
+        parseOpts: { validIds, validLabels },
+        chunkLabel: `${idx + 1}묶음`,
+        emit,
+        retryNote: draftRetryNote(chunkRows, targetLabels),
       });
       tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
-      return parseEvaluationDraftLines(generated.text || "", {
-        validIds,
-        validLabels,
-      });
+      return generated.rows;
     };
 
     let nextChunk = 0;

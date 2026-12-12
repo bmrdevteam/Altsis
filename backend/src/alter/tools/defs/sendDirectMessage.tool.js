@@ -13,6 +13,7 @@ import { particle } from "../../core/particle.js";
 import { sendDirectText } from "../../../services/directMessages.js";
 import { defineTool } from "../defineTool.js";
 import { describeRecipient, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
+import { ambiguousCandidates } from "../lib/candidates.js";
 
 const MESSAGE_LIMIT = 200;
 const RECIPIENT_LIMIT = 20;
@@ -247,10 +248,13 @@ const sendDirectMessage = defineTool({
         return { error: "NOT_FOUND", summary: `이번 학기에 등록된 사람 중 「${name}」${particle(name, "을/를")} 찾지 못했습니다.` };
       }
       // 오류 결과는 summary만 모델에 간다. 후보는 글로 넣는다.
-      const list = found.candidates.map((row) => row.label).join(", ");
       return {
         error: "AMBIGUOUS",
-        summary: `「${name}」에 맞는 사람이 여럿입니다: ${list}${found.more ? " 외" : ""}. 아이디로 한 명을 골라 달라고 하세요.`,
+        summary: ambiguousCandidates(name, found.candidates.map((row) => row.label), {
+          who: "사람",
+          ask: "아이디로 한 명을 골라 달라고 하세요.",
+          more: found.more,
+        }),
       };
     }
     const unique = [...new Map(matches.map((row) => [String(row.user), row])).values()];
