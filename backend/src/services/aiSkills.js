@@ -3478,6 +3478,22 @@ ${currentContent || "(없음)"}
 };
 
 /**
+ * 교사 요청에 따옴표로 준 점검할 문장 가운데 문서에 없는 것(#821).
+ * "'수업에 적극적으로 참여함' 문장을 점검해 줘"에 "요청하신 문장은 이 문서에 포함되어 있지 않아 평가하지 않았습니다"로 끝냈다.
+ * 띄어쓰기 없는 한 낱말(보드·양식 이름)은 문장이 아니라 뺀다.
+ */
+export const givenReviewSentences = (hint, documentText = "") => {
+  const out = [];
+  const doc = String(documentText || "");
+  for (const m of String(hint || "").matchAll(/['"‘“「『]([^'"’”」』\n]{6,400})['"’”」』]/g)) {
+    const sentence = m[1].trim();
+    if (!/\s/.test(sentence) || doc.includes(sentence) || out.includes(sentence)) continue;
+    out.push(sentence);
+  }
+  return out.slice(0, 5);
+};
+
+/**
  * document-review Skill — 문서함·보드 문서를 지침 기준으로 점검
  */
 export const executeDocumentReviewSkill = async ({
@@ -3522,7 +3538,9 @@ export const executeDocumentReviewSkill = async ({
     .filter(Boolean)
     .slice(0, PROMPT_LIMITS.DOCUMENT_REVIEW_FIELD_COUNT || 40);
 
-  if (!documentText.trim() && !sourceText && !hasImageAttachments(context)) {
+  const givenSentences = givenReviewSentences(userHint, documentText);
+
+  if (!documentText.trim() && !sourceText && !hasImageAttachments(context) && !givenSentences.length) {
     const err = new Error(
       "점검할 문서 내용이 없습니다. 문서함에서 학생·양식을 선택하거나 보드 문서를 열어 주세요."
     );
@@ -3584,7 +3602,15 @@ ${learningBlock}
 
 ## 교사 요청
 ${userHint || "(전체 점검)"}
-
+${
+    givenSentences.length
+      ? `
+## 교사가 준 점검할 문장
+문서에 없어도 아래 문장을 점검 대상에 넣으세요. 문장마다 items 하나(field는 "교사가 준 문장 · 앞 10자")로 구체성·근거·표현을 판단하고, needs_work·fair면 quote에 그 문장, exampleAfter에 고친 예시를 넣으세요. 근거가 될 활동이 문장에 없으면 무엇을 더 적어야 하는지 suggestion에 적으세요.
+${givenSentences.map((one) => `- ${one}`).join("\n")}
+`
+      : ""
+  }
 ## 첨부·참고 자료
 ${sourceText || "(없음)"}
 

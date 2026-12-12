@@ -267,6 +267,7 @@ export const PAGE_TYPE_LABELS = {
   "form-editor": "관리자 양식",
   "assessment-grade": "평가 채점",
   "course-list": "수업 목록",
+  course: "수업",
   calendar: "캘린더",
   sheet: "응답 기록",
   "board-chat": "보드 채팅",

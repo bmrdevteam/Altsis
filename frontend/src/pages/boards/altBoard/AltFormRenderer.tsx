@@ -12,6 +12,7 @@ import { TAltSheetRow } from "types/altSheet";
 import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
+import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
 import useScrollSpy from "hooks/useScrollSpy";
@@ -1244,6 +1245,31 @@ const AltFormRenderer = ({
     data,
     setValue,
     userCandidates: alterUserCandidates,
+  });
+
+  // 응답 보기(제출 뒤 화면, ?mode=responses)처럼 응답을 쓰지 않는 때에도 이 활동을 연 화면임을 알린다.
+  // 없으면 Alter가 「일반」 화면으로 보고 「이 설문」을 찾지 못했다(#708).
+  useRegisterAlterSnapshot({
+    enabled: !isLoading && !!form && !alterEnabled,
+    pageType: "form-response",
+    label: form
+      ? `${board.name ? `${board.name} · ` : ""}${form.title || "활동"} · ${
+          isReviewMode ? "응답 보기" : "활동"
+        }`
+      : board.name || "활동",
+    boardId: board._id,
+    boardName: board.name,
+    formId: form?._id || formId,
+    getChatSnapshot: () =>
+      form
+        ? {
+            summary: `활동 「${form.title || "활동"}」 ${
+              isReviewMode ? "내 응답 보기" : "보기"
+            } — 내가 제출한 응답 ${submittedRows.length}건. 이 화면에서는 응답을 쓰지 않습니다.`,
+            items: [],
+            totalCount: submittedRows.length,
+          }
+        : null,
   });
 
   const validate = (): boolean => {
