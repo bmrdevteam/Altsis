@@ -8,6 +8,7 @@ import {
   sanitizeToolArguments,
   stripUnmatchedLinks,
   wrapToolResult,
+  answerOffersNext,
   joinOffer,
 } from "../../src/services/alterAgentProtocol.js";
 import {
@@ -314,6 +315,15 @@ describe("runAgentLoop", () => {
     expect(joinOffer(base, dropped)).toBe(base);
     expect(joinOffer(base, "")).toBe(base);
     expect(joinOffer(base, "알겠습니다.")).toBe(base);
+  });
+
+  test("이름을 되묻는 문장은 제안으로 세지 않고, 제안을 이을 때 그 문장을 뺀다", () => {
+    const asked = "수행평가는 13/16이에요. 퀴즈는 평가 활동이 아니에요. 활동 이름을 알려 주시면 채점을 도와드릴게요.";
+    expect(answerOffersNext(asked)).toBe(false);
+    expect(answerOffersNext("퀴즈를 평가 활동으로 바꿔 드릴까요?")).toBe(true);
+    expect(joinOffer(asked, "퀴즈를 평가 활동으로 바꿔 드릴까요?")).toBe(
+      "수행평가는 13/16이에요. 퀴즈는 평가 활동이 아니에요.\n\n퀴즈를 평가 활동으로 바꿔 드릴까요?",
+    );
   });
 
   test("먼저 읽어야 할 도구(mustRead)를 부르지 않고 답하면 한 번 되돌린다", async () => {
