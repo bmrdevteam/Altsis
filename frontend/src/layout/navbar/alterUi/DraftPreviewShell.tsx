@@ -110,7 +110,7 @@ const DraftPreviewShell = ({
         await onPrint(printRef.current);
         return;
       }
-      printArea(printRef.current);
+      printArea(printRef.current, { title: printTitle || title });
     })();
   };
 
