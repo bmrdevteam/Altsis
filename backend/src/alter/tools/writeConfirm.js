@@ -120,7 +120,9 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   }
   const plan = await tool.propose(ctx, parsed.data);
   // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다.
-  if (plan?.read) return { summary: plan.summary, readOnly: true };
+  // offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
+  const offer = plan?.offer?.tool && plan?.offer?.text ? { offer: plan.offer } : {};
+  if (plan?.read) return { summary: plan.summary, readOnly: true, ...offer };
   if (plan?.error) {
     // redo는 실행 고리가 모델을 한 번 되돌릴 때 쓰는 표시다(alterAgentProtocol). 쓰기 도구의 돌려보내기에도 그대로 넘긴다.
     return {
@@ -128,6 +130,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       error: plan.error,
       readOnly: true,
       ...(plan.redo ? { redo: true } : {}),
+      ...offer,
     };
   }
   // propose가 코드로 정한 값(예: 학교 시간표의 방과 후 시작 시각)을 채운 input을 주면, 카드는 그 값을 보여 주고 그대로 저장한다.

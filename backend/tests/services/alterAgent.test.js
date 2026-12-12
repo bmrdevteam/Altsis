@@ -271,6 +271,75 @@ describe("runAgentLoop", () => {
     expect(result.draft).toBeUndefined();
   });
 
+  test("도구가 다음 길(offer)을 줬는데 답이 제안 없이 끝나면 한 번 도구 없이 다시 쓰게 한다", async () => {
+    const seen = [];
+    let calls = 0;
+    const result = await runAgentLoop({
+      tools: [
+        {
+          name: "grade_responses",
+          label: "채점",
+          description: "채점",
+          execute: async () => ({
+            summary: "평가 활동이 없습니다.",
+            error: "INVALID_INPUT",
+            offer: { tool: "set_grading", text: "있는 활동을 평가 활동으로 바꿀 수 있습니다(set_grading)." },
+          }),
+        },
+      ],
+      serverCtx,
+      userMessage: "채점 도와줘",
+      generate: async ({ messages, toolChoice }) => {
+        calls += 1;
+        seen.push({ last: messages[messages.length - 1]?.content || "", toolChoice });
+        if (calls === 1) return { text: "", toolCalls: [{ name: "grade_responses", arguments: {} }] };
+        if (calls === 2) return { text: "평가 활동이 없어 채점할 수 없어요." };
+        return { text: "평가 활동이 없어 채점할 수 없어요. 퀴즈를 평가 활동으로 바꿔 드릴까요?" };
+      },
+    });
+    expect(calls).toBe(3);
+    expect(seen[1].last).not.toContain('"offer"');
+    expect(seen[2].last).toContain("바꿀 수 있습니다(set_grading)");
+    expect(seen[2].toolChoice).toBe("none");
+    expect(result.text).toContain("바꿔 드릴까요?");
+  });
+
+  test("답이 이미 다음 할 일을 묻거나 그 도구를 불렀으면 되돌리지 않는다", async () => {
+    let calls = 0;
+    const offerTool = {
+      name: "grade_responses",
+      label: "채점",
+      description: "채점",
+      execute: async () => ({ summary: "없음", error: "X", offer: { tool: "set_grading", text: "바꿀 수 있습니다." } }),
+    };
+    const asked = await runAgentLoop({
+      tools: [offerTool],
+      serverCtx,
+      userMessage: "채점 도와줘",
+      generate: async () => {
+        calls += 1;
+        if (calls === 1) return { text: "", toolCalls: [{ name: "grade_responses", arguments: {} }] };
+        return { text: "평가 활동으로 바꿔 드릴까요?" };
+      },
+    });
+    expect(calls).toBe(2);
+    expect(asked.text).toBe("평가 활동으로 바꿔 드릴까요?");
+    calls = 0;
+    const followed = await runAgentLoop({
+      tools: [offerTool, { name: "set_grading", label: "채점 방식", description: "채점 방식", execute: async () => ({ summary: "카드" }) }],
+      serverCtx,
+      userMessage: "채점 도와줘",
+      generate: async () => {
+        calls += 1;
+        if (calls === 1) return { text: "", toolCalls: [{ name: "grade_responses", arguments: {} }] };
+        if (calls === 2) return { text: "", toolCalls: [{ name: "set_grading", arguments: {} }] };
+        return { text: "카드를 눌러 주세요." };
+      },
+    });
+    expect(calls).toBe(3);
+    expect(followed.text).toBe("카드를 눌러 주세요.");
+  });
+
   test("re-prompts a promise-only reply once without spending a tool step", async () => {
     expect(MAX_FORMAT_RETRIES).toBe(1);
     const executed = [];
