@@ -119,11 +119,26 @@ const DOC_KIND_RE =
   /(문서|안내문|안내\s*글|가정\s*통신|통신문|공지|회의록|협의록|계획안|계획서|지도안|보고서|신청서|공문|notice|letter|newsletter|report|minutes|lesson\s*plan|handout)/i;
 export const namesDocumentKind = (message) => DOC_KIND_RE.test(String(message || ""));
 
+/**
+ * 초안 하나 말고 실행할 일(일정 넣기 등)이 함께 들어 있는 요청. 규칙으로 초안 스킬에 넘기면 초안 하나만 만들고
+ * 나머지 일은 사라진다(#730: 상담 일정 3건 + 공지 초안 → 문서 카드 하나만 나오고 일정은 없음).
+ * 이런 말은 모델이 할 일을 나눠 일정은 일정 도구로, 글은 글 도구로 하게 넘긴다.
+ * 일정은 시각·날짜와 일정 말이 함께 있을 때만 본다("내일까지 공지 초안"처럼 기한만 말한 요청은 그대로 초안이다).
+ */
+const TIME_SLOT_RE = /\d{1,2}\s*[:：]\s*\d{2}|\d{1,2}\s*시(\s*\d{1,2}\s*분|\s*반)?\s*(부터|~|-|에|까지)|\d{1,2}\s*월\s*\d{1,2}\s*일\s*\(?[월화수목금토일]?\)?\s*(오전|오후)?\s*\d/;
+const SCHEDULE_WORK_RE = /(일정|캘린더|달력|상담|면담|회의|미팅|약속|모임|행사)\s*(을|를|도|으로|로|에)?\s*(잡|추가|넣|등록|만들|생성)|(잡아|추가해|넣어|등록해)\s*(줘|주세요|주고|주십|줄래)/;
+export const bundlesScheduleWork = (message) => {
+  const text = String(message || "");
+  if (!TIME_SLOT_RE.test(text)) return false;
+  return SCHEDULE_WORK_RE.test(text) || /(일정|상담|면담|회의|미팅|약속)/.test(text) && /(\n|그리고|또|및|함께|같이|도\s)/.test(text);
+};
+
 export const matchDispatchIntent = (message) => {
   const text = String(message || "").trim();
   if (!text) return null;
   if (isQuestionOrComplaint(text)) return null;
   if (refersToPriorContent(text)) return null;
+  if (bundlesScheduleWork(text)) return null;
   if (formIntent(text)) return "form-draft";
   if (imageIntent(text)) return "generate_image";
   return draftIntent(text);

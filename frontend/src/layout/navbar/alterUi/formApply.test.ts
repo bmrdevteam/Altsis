@@ -24,6 +24,7 @@ describe("form apply", () => {
       ok: true,
       target: "create",
       body: formCreateBody(draft),
+      keptOpen: false,
     });
     expect(saved.ok && saved.body).toEqual({
       type: "timetable",
@@ -31,5 +32,17 @@ describe("form apply", () => {
       data: blocks,
     });
     expect(formApplyPlan(draft, true)).toEqual({ ok: true, target: "editor" });
+  });
+
+  test("저장된 양식이 열려 있으면 새로 쓴 초안은 덮어쓰지 않고 새 양식으로 만든다 (#726)", () => {
+    const draft = { confirmationId: "card-2", title: "결과 통지표", formType: "print", blocks, writeMode: "create" };
+    const plan = formApplyPlan(draft, { formId: "form-1", blockCount: 12 });
+    expect(plan).toEqual({ ok: true, target: "create", body: formCreateBody(draft), keptOpen: true });
+    // 새 양식 편집기(저장 전, 빈 양식)와 부분 수정은 편집기에 넣는다.
+    expect(formApplyPlan(draft, { formId: "", blockCount: 0 })).toEqual({ ok: true, target: "editor" });
+    expect(formApplyPlan({ ...draft, writeMode: "refine" }, { formId: "form-1", blockCount: 12 })).toEqual({
+      ok: true,
+      target: "editor",
+    });
   });
 });
