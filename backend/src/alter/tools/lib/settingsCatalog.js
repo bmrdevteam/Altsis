@@ -317,9 +317,18 @@ const seasonPermissionSetting = (type, role) => ({
   },
   show: (v) => (v ? "열림" : "닫힘"),
   read: (ctx, t) => Boolean(t.season[getSeasonPermissionField(type)]?.[role]),
+  // 2026-12-12 #781: "학생 한 명 수업에 추가해 줘"가 학기 전체 학생 수강신청 권한을 여는 카드가 됐다.
+  // 카드가 범위(이번 학기 그 역할 전원)를 스스로 말하고, 한 수업에 넣는 일은 수업 초대라는 것을 적는다.
   note: (ctx, t) => {
     const n = (t.season[getSeasonPermissionField(type)]?.exceptions || []).length;
-    return n ? `예외로 따로 지정한 ${n}명은 그대로 둡니다.` : "";
+    const scope = `이번 학기 모든 ${role === "teacher" ? "교사" : "학생"}에게 적용됩니다.`;
+    const hint =
+      type === "enrollment"
+        ? role === "student"
+          ? " 학생이 스스로 수강신청하게 하는 설정이라, 한 학생을 한 수업에 넣는 일은 수업의 수강생 초대로 합니다."
+          : " 교사가 자기 수업에 수강생을 초대하려면 이 권한이 열려 있어야 합니다."
+        : "";
+    return `${scope}${hint}${n ? ` 예외로 따로 지정한 ${n}명은 그대로 둡니다.` : ""}`;
   },
   apply: (ctx, t, value) =>
     applySeasonPermission(ctx.academyId, t.season, getSeasonPermissionField(type), { [role]: value }),
