@@ -48,6 +48,22 @@ const input = z
  * 저장할 값. 카드를 만들 때와 누를 때 같은 계산을 한다. 날짜가 틀리면 사용자에게 보일 문구를 돌려준다.
  * 반복의 끝 날짜(학기 끝 기본값)와 요일에 맞춘 첫 날짜는 propose가 입력에 채워 두므로, 여기서는 기본값을 쓰지 않는다.
  */
+/** 학교 일정(학교 캘린더)을 말한 요청. */
+const SCHOOL_EVENT_RE = /(학교\s*(?:일정|캘린더|달력|행사|전체)|학사|전교|전체\s*일정|학년\s*일정|공식\s*일정|모든\s*학생)/;
+
+/**
+ * 학교 일정은 요청이 학교 일정을 말했을 때만 둔다. 같은 대화에서 반복 일정을 다시 부탁했더니 모델이 요청에
+ * 없던 schoolEvent를 켜 학교 일정 카드를 냈다(2026-12-12 측정, 카드 취소). 요청 글이 없으면(시험·카드 재생성) 그대로 둔다.
+ */
+export const keepSchoolEventAsked = (input, userMessage) => {
+  if (!input?.schoolEvent || typeof userMessage !== "string" || !userMessage.trim()) return input;
+  const text = userMessage;
+  const namedCalendar = input.calendar && text.includes(String(input.calendar).trim());
+  if (SCHOOL_EVENT_RE.test(text) || namedCalendar) return input;
+  const { schoolEvent: _school, ...rest } = input;
+  return rest;
+};
+
 export const plan = ({ title, date, endDate, startTime, endTime, memo, repeat, remindBefore, schoolEvent }) => {
   if (endDate && endDate < date) return { error: "INVALID_INPUT", summary: "마지막 날이 첫날보다 이릅니다." };
   const lastDate = endDate || date;
@@ -204,7 +220,7 @@ const createCalendarEvent = defineTool({
   // 일정 쓰기 도구는 일정 말이 나온 턴에만 싣는다(skills/intent.js boardWorkFamilies의 schedule 갈래).
   include: (deps) => wantsBoardWork(deps, "schedule"),
   async propose(ctx, input) {
-    let data = input;
+    let data = keepSchoolEventAsked(input, ctx.userMessage ?? ctx.message);
     const first = plan(data);
     if (first.error) return first;
     if (data.schoolEvent && !canWriteSchoolCalendar(ctx.user, schoolIdOf(ctx))) {

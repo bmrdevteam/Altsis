@@ -150,6 +150,15 @@ describe("일정 추가 카드", () => {
     expect(card.summary).toContain("「학사 일정」 캘린더");
   });
 
+  it("요청이 학교 일정을 말하지 않았으면 학교 일정으로 넣지 않는다", async () => {
+    const asked = { ...baseCtx(manager), userMessage: "매주 화요일 4시에 과학실 정리 일정 넣어 줘" };
+    const card = await propose(asked, { title: "과학실 정리", date: "2027-03-02", schoolEvent: true });
+    expect(card.summary).toMatch(/^개인 일정/);
+    const school = { ...baseCtx(manager), userMessage: "3월 2일 개교기념일을 학교 일정으로 넣어 줘" };
+    const ok = await propose(school, { title: "개교기념일", date: "2027-03-02", schoolEvent: true, calendar: "학사" });
+    expect(ok.summary).toMatch(/^학교 일정/);
+  });
+
   it("카드는 일정명·일시·메모를 표 항목으로 따로 보이고 겹침 같은 사실은 표 아래에 둔다 (#706)", async () => {
     const card = await propose(baseCtx(teacher), {
       title: "Alter 자동화 테스트 일정",

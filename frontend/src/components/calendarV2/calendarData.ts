@@ -160,6 +160,12 @@ export class EventItem {
   endTimeText: string = "";
   duration?: number = 1;
   sequence: number = 1;
+  // 일정 전체의 시작·끝(종일은 "YYYY-MM-DD", 시간 일정은 "YYYY-MM-DD HH:mm")과 종일 여부.
+  // 여러 날 일정은 날마다 칸(startTimeText·endTimeText)으로 나뉘는데, 팝업과 수정 폼이 그 칸을 일정 전체로 읽어
+  // 3일 종일 일정을 첫날에서 열면 "12-21 ~ 12-22"로 보였고, 그대로 저장하면 마지막 날이 잘렸다(#780).
+  eventStartText?: string;
+  eventEndText?: string;
+  eventIsAllday?: boolean;
 
   // custom event fields
   description?: string;
@@ -327,6 +333,15 @@ export class Calendar {
 
       const startDate = new Date(event.start);
       const endDate = new Date(event.end);
+      const startText = new DateItem({ date: startDate }).text;
+      const endText = new DateItem({ date: endDate }).text;
+      const whole = event.isAllDay
+        ? { eventStartText: startText, eventEndText: endText, eventIsAllday: true }
+        : {
+            eventStartText: `${startText} ${getHHMM(event.start)}`,
+            eventEndText: `${endText} ${getHHMM(event.end)}`,
+            eventIsAllday: false,
+          };
 
       if (event.isAllDay) {
         const startDateItem = new DateItem({ date: startDate });
@@ -351,6 +366,7 @@ export class Calendar {
             duration: dateItems.length,
             description: event.description,
             ...commonFields,
+            ...whole,
           });
         }
       } else {
@@ -378,6 +394,7 @@ export class Calendar {
               ? event.description?.replace("강의실: ", "")
               : undefined,
             ...commonFields,
+            ...whole,
           });
         } else {
           for (let i = 0; i < dateItems.length; i++) {
@@ -409,6 +426,7 @@ export class Calendar {
               duration: dateItems.length,
               description: event.description,
               ...commonFields,
+            ...whole,
             });
           }
         }
