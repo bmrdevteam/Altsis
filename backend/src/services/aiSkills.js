@@ -93,6 +93,8 @@ import {
   parseFormDraftResponse,
   formRepairRequest,
   formDraftProblems,
+  describeFormRefine,
+  syllabusCourseInfoNote,
   resolveFormDraftType,
   inferFormDraftType,
 } from "./formDraft.js";
@@ -4944,7 +4946,9 @@ ${currentSnapshot}
     const summary =
       writeMode === "refine"
         ? `「${draft.title}」 활동 양식을 다듬었습니다.`
-        : `「${draft.title}」 ${formTypeLabel} 초안을 만들었습니다.`;
+        : [`「${draft.title}」 ${formTypeLabel} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message)]
+            .filter(Boolean)
+            .join(" ");
 
     logAIUsage(academyId, {
       user,
@@ -5125,7 +5129,7 @@ export const executeFormDraftSkill = async ({
       ? `역할: 기존 양식에서 요청된 부분만 고칩니다.
 - 출력은 ops 배열만. 요청하지 않은 블록·셀·id는 건드리지 마세요.
 - 스타일은 요청한 칸만 패치하세요. 요청이 없으면 기존 스타일을 유지하세요.
-- 없는 blockId/row/col은 넣지 마세요.
+- 없는 blockId/row/col은 넣지 마세요. 새 행·열의 칸 내용은 addRow·addColumn의 cells에 왼쪽(위)부터 넣고, 비워 둘 칸은 ""로 두세요. after를 빼면 맨 끝에 붙습니다.
 - 강의계획서 input 셀의 기존 id는 변경하지 마세요.
 - image 블록은 삭제하지 마세요.`
       : `역할: 요청·자료를 바탕으로 새 양식 문서 JSON을 만듭니다.
@@ -5147,8 +5151,8 @@ export const executeFormDraftSkill = async ({
     { "op": "updateCell", "blockId": "기존id", "row": 0, "col": 1, "patch": { "data": { "text": "새 문구" }, "backgroundColor": "#eef2ff", "fontWeight": 600 } },
     { "op": "setDataText", "blockId": "기존id", "row": 0, "col": 2, "dataText": [{ "tag": "DATA", "location": "학교ID//archive//기록//필드" }] },
     { "op": "updateBlockData", "blockId": "기존id", "patch": { "dataRepeat": { "by": "학교ID//evaluation", "index": 1, "max": 20 } } },
-    { "op": "addRow", "blockId": "기존id", "after": 3 },
-    { "op": "addColumn", "blockId": "기존id", "after": 2 },
+    { "op": "addRow", "blockId": "기존id", "after": 3, "cells": ["새 행 첫 칸 글", { "type": "input", "name": "입력 칸 이름" }] },
+    { "op": "addColumn", "blockId": "기존id", "after": 2, "cells": ["새 열 머리글", ""] },
     { "op": "addBlock", "afterId": "기존id", "block": { "type": "paragraph", "data": { "text": "안내" } } },
     { "op": "removeBlock", "blockId": "기존id" }
   ]
@@ -5320,6 +5324,48 @@ ${outputFormat}`;
         // 다시 쓰기가 실패하면 아래에서 원인을 알린다.
       }
     }
+    // 새로 넣은 행·열이 통째로 비었으면 한 번만 칸 내용을 채워 다시 내게 한다(#741). 빈 행을 바란 요청은 그대로 둔다.
+    if (
+      draft.writeMode === "refine" &&
+      draft.ops.length &&
+      describeFormRefine(draft.ops, currentBlocks).emptyAdds > 0 &&
+      !/빈\s*(행|줄|칸|열)/.test(String(message || ""))
+    ) {
+      try {
+        emit("step", { message: "새로 넣은 칸의 내용을 채우고 있습니다..." });
+        const retry = await runEvaluationGeneration({
+          provider,
+          apiKey: academy.aiApiKey,
+          modelName,
+          profile,
+          systemInstruction: `You are Alter, a school admin form-document drafting assistant. Output only <<<JSON>>> / <<<END>>> with valid JSON. For refine mode output ops only; never rewrite untouched cells. Use DATA locations only from the catalog. Do not create image blocks.`,
+          messages: [
+            { role: "user", content: userContent },
+            { role: "assistant", content: generated.text || "" },
+            {
+              role: "user",
+              content:
+                "새로 넣은 행·열의 칸이 모두 비어 있습니다. 요청한 라벨·머리글이 들어가도록 addRow·addColumn의 cells에 왼쪽(위)부터 칸 내용을 넣어 같은 ops 배열을 다시 내세요. 비워 둘 칸은 \"\"입니다. writeMode는 \"refine\"입니다.",
+            },
+          ],
+          onEvent: emit,
+          progressLabel: "새 칸 채우기",
+        });
+        tokenUsage = mergeTokenUsage(tokenUsage, retry.tokenUsage);
+        const retryParsed = parseFormDraftResponse(retry.text || "");
+        const retryDraft = retryParsed ? normalizeFormDraft(retryParsed, normalizeOptions) : null;
+        if (
+          retryDraft?.writeMode === "refine" &&
+          retryDraft.ops.length &&
+          describeFormRefine(retryDraft.ops, currentBlocks).emptyAdds <
+            describeFormRefine(draft.ops, currentBlocks).emptyAdds
+        ) {
+          draft = retryDraft;
+        }
+      } catch {
+        // 다시 쓰기가 실패하면 아래 요약이 빈 칸을 알린다.
+      }
+    }
     if (draft.writeMode === "create" && !draft.blocks.length) {
       const err = new Error(
         "생성 가능한 양식 블록이 없습니다. 다시 시도해 주세요."
@@ -5342,8 +5388,14 @@ ${outputFormat}`;
 
     const summary =
       draft.writeMode === "refine"
-        ? `「${draft.title}」 양식에서 ${draft.ops.length}곳을 다듬었습니다.`
-        : `「${draft.title}」 ${formTypeLabel} 초안을 만들었습니다.`;
+        ? (() => {
+            // 실제로 바꾼 것을 센다. 새 행이 비었으면 숨기지 않는다(#741: "2곳"이라 했지만 행은 비어 있었다).
+            const refine = describeFormRefine(draft.ops, currentBlocks);
+            return `「${draft.title}」 양식을 다듬었습니다(${refine.text || `${draft.ops.length}곳`}).${refine.emptyNote ? ` ${refine.emptyNote}` : ""}`;
+          })()
+        : [`「${draft.title}」 ${formTypeLabel} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message)]
+            .filter(Boolean)
+            .join(" ");
 
     logAIUsage(academyId, {
       user,
