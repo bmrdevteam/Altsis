@@ -12,7 +12,8 @@ import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../too
 import { loadMemoryNote } from "../tools/lib/memoryNote.js";
 import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
-import { evaluationTermNote, evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
+import { evaluationTermNote } from "../tools/lib/schoolVocabulary.js";
+import { requiredReads } from "./requiredReads.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
@@ -279,14 +280,17 @@ export const runAlterAgent = async ({
   const turnFacts = { studentData: false };
   const priorDoc = priorDocFromHistory(input.history);
   const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date());
-  const evaluationReads =
-    !skillGate?.actor?.student && runnable.some((tool) => tool.name === "get_course_evaluations")
-      ? evaluationTermReads(input.message, ctx.season)
-      : [];
+  // 답하기 전에 꼭 볼 도구(수업 평가 항목 이름, 채점 요청 등). 빠뜨리면 루프가 한 번 되돌린다.
+  const mustRead = requiredReads({
+    message: input.message,
+    season: ctx.season,
+    toolNames: runnable.map((tool) => tool.name),
+    student: Boolean(skillGate?.actor?.student),
+  });
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
-    mustRead: evaluationReads,
+    mustRead,
     serverCtx: {
       ...ctx,
       mode: resolvedMode,

@@ -22,6 +22,15 @@ describe("stepText (2026-12-11 측정: 생각 과정에 내부 문구 노출 7�
     expect(safeStepLine("가".repeat(61))).toBe("");
   });
 
+  test("못 한 결과: 읽기는 찾지 못함·읽지 못함, 쓰기는 하지 않음(2026-12-12 실측 '제출 현황: 하지 않음')", () => {
+    const read = { readOnly: true, kind: "read" };
+    expect(stepText({ error: "양식을 찾을 수 없습니다." }, read)).toBe("찾지 못함");
+    expect(stepText({ error: "x", code: "NOT_FOUND" }, read)).toBe("찾지 못함");
+    expect(stepText({ error: "제출 현황을 불러오지 못했습니다." }, read)).toBe("읽지 못함");
+    expect(stepText({ error: "양식을 찾을 수 없습니다." }, { readOnly: false })).toBe("하지 않음");
+    expect(stepText({ error: "NOT_ASKED" })).toBe("하지 않음");
+  });
+
   test("결과가 없거나 이상하면 빈 문구", () => {
     expect(stepText(null)).toBe("");
     expect(stepText({})).toBe("");
