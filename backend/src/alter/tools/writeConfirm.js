@@ -159,6 +159,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     summary: plan.summary,
     input,
     ...(plan.pin ? { pin: plan.pin } : {}),
+    // 도구가 저장할 값으로 센 주말 날짜. 있으면 답 확인이 카드 글을 훑지 않고 이것을 쓴다(agent/outputCheck weekendNote).
+    ...(Array.isArray(plan.weekendDays) ? { weekendDays: plan.weekendDays } : {}),
   };
   if (earlier.some((one) => sameItem(one, item))) {
     return { summary: "같은 내용이 이미 이번 확인 카드에 있습니다. 다시 부르지 마세요.", readOnly: true };

@@ -40,3 +40,43 @@ describe("주말 날짜 짚기(2026-12-11 5차 측정)", () => {
     expect(weekendNote({ message: "내일 오후 3시에 상담 넣어 줘", confirmation, now: sat })).toMatch(/12월 13일\(일\)/);
   });
 });
+
+describe("저장할 회차로 주말 짚기(2026-12-12 반복 일정 측정)", () => {
+  const { weekendDaysOf } = require("../../tools/lib/eventRepeat.js");
+  const { cardWeekendOf } = require("../runAlterAgent.js");
+
+  test("매주 월요일 반복은 끝나는 날이 일요일이어도 주말 회차가 없다", () => {
+    const recurrence = { type: "weekly", days: [1], endDate: new Date("2027-01-31T00:00:00Z") };
+    expect(weekendDaysOf({ start: new Date("2026-12-14T07:00:00Z"), recurrence })).toEqual([]);
+  });
+
+  test("매일 반복은 주말 회차를 앞에서부터 짚고, 하루 일정은 그날을 짚는다", () => {
+    const daily = weekendDaysOf({
+      start: new Date("2026-12-14T07:00:00Z"),
+      recurrence: { type: "daily", endDate: new Date("2026-12-21T00:00:00Z") },
+    });
+    expect(daily.map((d) => d.label)).toEqual(["12월 19일(토)", "12월 20일(일)"]);
+    expect(weekendDaysOf({ start: new Date("2026-12-19T06:00:00Z"), end: new Date("2026-12-19T07:00:00Z") }).map((d) => d.label)).toEqual([
+      "12월 19일(토)",
+    ]);
+    expect(weekendDaysOf({})).toEqual([]);
+  });
+
+  test("카드가 회차를 알려 주면 카드 글을 훑지 않는다", () => {
+    const confirmation = { summary: "개인 일정 「과학실 정리」 (2026년 12월 14일 (월) 16:00 ~ 16:30, 매주 월, 2027년 1월 31일 (일)까지)" };
+    expect(weekendNote({ message: "매주 월요일에 넣어 줘", confirmation, now })).toMatch(/1월 31일\(일\)/);
+    expect(weekendNote({ message: "매주 월요일에 넣어 줘", confirmation, cardWeekend: [], now })).toBe("");
+    const sat = [{ t: Date.UTC(2026, 11, 19), label: "12월 19일(토)" }];
+    expect(weekendNote({ message: "넣어 줘", confirmation, cardWeekend: sat, now })).toMatch(/12월 19일\(토\)/);
+  });
+
+  test("모든 쓰기 항목이 회차를 알려 줄 때만 카드 회차를 쓴다", () => {
+    const confirmation = { summary: "x" };
+    expect(cardWeekendOf({ items: [{ weekendDays: [] }, { weekendDays: [{ t: 1, label: "a" }] }] }, confirmation)).toEqual({
+      cardWeekend: [{ t: 1, label: "a" }],
+    });
+    expect(cardWeekendOf({ items: [{ weekendDays: [] }, {}] }, confirmation)).toEqual({});
+    expect(cardWeekendOf({ items: [] }, confirmation)).toEqual({});
+    expect(cardWeekendOf({ items: [{ weekendDays: [] }] }, null)).toEqual({});
+  });
+});
