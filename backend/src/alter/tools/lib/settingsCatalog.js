@@ -108,10 +108,23 @@ const onOff = (value) => (value ? "켜짐" : "꺼짐");
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** "성경 통독" → 띄어쓰기와 상관없이 그 말이 들어 있는 제목을 찾는 정규식 */
+const spaced = (word) => [...word].map(escapeRegex).join("\\s*");
+
+/**
+ * 이름 찾기 정규식. 띄어쓰기는 무시하고, 두 낱말 이상이면 낱말이 모두 들어 있으면 맞는다(차례 무관).
+ * 사람은 제목을 줄여 부른다: "광합성 퀴즈"가 「광합성 단원 확인 퀴즈」를 못 찾아 채점 기준을 "찾지 못했다"고 했다
+ * (2026-12-12 햇살중 측정). 제출 현황의 titlesMatch와 같은 규칙이다.
+ */
 export const titlePattern = (query) => {
   const compact = String(query || "").replace(/\s+/g, "");
   if (!compact) return null;
-  return new RegExp([...compact].map(escapeRegex).join("\\s*"), "i");
+  const words = String(query)
+    .split(/[\s/·,()[\]「」『』"']+/)
+    .map((word) => word.trim())
+    .filter((word) => word.length >= 2);
+  const whole = spaced(compact);
+  if (words.length < 2) return new RegExp(whole, "i");
+  return new RegExp(`${whole}|^${words.map((word) => `(?=.*${spaced(word)})`).join("")}`, "i");
 };
 
 const boardName = (board) => String(board?.name || board?.title || "보드");
