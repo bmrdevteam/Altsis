@@ -67,6 +67,19 @@ export const statusFailureText = (status: number) => {
   if (status === 403) return "권한이 없습니다.";
   if (status === 404) return "요청한 기능을 찾을 수 없습니다.";
   if (status === 429) return "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+  if (status === 502 || status === 503 || status === 504)
+    return "서버가 잠시 다시 시작되는 중이라 요청을 받지 못했습니다. 잠시 후 다시 시도해 주세요.";
   if (status >= 500) return "서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
   return "AI 요청에 실패했습니다.";
 };
+
+/** 다시 보내기 전에 기다리는 시간. 서버가 다시 뜨는 데 보통 몇 초 걸린다. */
+export const GATEWAY_RETRY_MS = 4000;
+
+/**
+ * 앞단(로드밸런서)이 서버 대신 답한 실패인가. 본문이 JSON이면 서버가 직접 답한 오류라 다시 보내지 않는다.
+ * 이 경우 턴은 서버에 닿지 않았으므로 한 번 다시 보내도 같은 일이 두 번 실행되지 않는다.
+ */
+export const isGatewayRestart = (status: number, contentType?: string | null) =>
+  (status === 502 || status === 503 || status === 504) &&
+  !String(contentType || "").includes("application/json");

@@ -4,6 +4,7 @@ import {
   messageLengthError,
   messageLengthNote,
   statusFailureText,
+  isGatewayRestart,
 } from "./sendFailure";
 
 describe("describeSendFailure", () => {
@@ -41,5 +42,14 @@ describe("message length", () => {
     expect(messageLengthNote(6500)).toEqual({ text: "6,500 / 8,000자", over: false });
     expect(messageLengthNote(MAX_ALTER_MESSAGE_CHARS + 1)?.over).toBe(true);
     expect(messageLengthError("가".repeat(MAX_ALTER_MESSAGE_CHARS + 1))).toContain("8,001자");
+  });
+});
+
+describe("isGatewayRestart (#722)", () => {
+  it("본문 없는 502·503·504만 다시 보낸다", () => {
+    expect(isGatewayRestart(502, "text/html")).toBe(true);
+    expect(isGatewayRestart(504, null)).toBe(true);
+    expect(isGatewayRestart(502, "application/json; charset=utf-8")).toBe(false);
+    expect(isGatewayRestart(500, "text/html")).toBe(false);
   });
 });

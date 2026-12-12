@@ -121,6 +121,34 @@ describe("read_form_responses", () => {
     expect(none.error).toContain("activity에 활동 이름");
   });
 
+  test("응답이 없어도 퀴즈의 채점 기준(정답·배점)은 준다(2026-12-12 햇살중: 기준을 알 수 없다고 답함)", async () => {
+    const quiz = {
+      ...form,
+      _id: "fq",
+      title: "광합성 단원 확인 퀴즈",
+      isDraft: true,
+      settings: { quizMode: true },
+      fields: [{ key: "a", type: "radio", label: "광합성이 일어나는 곳", options: ["엽록체", "미토콘드리아"], correctAnswer: "엽록체", points: 4 }],
+    };
+    const copy = { ...quiz, _id: "fq2", title: "광합성 단원 확인 퀴즈 (복사)" };
+    const deps = {
+      readableFormPairs: async () => ({ visible: [{ form: quiz, board: { _id: "b1", name: "2학년 과학" } }, { form: copy, board: { _id: "b1", name: "2학년 과학" } }], hiddenClass: [] }),
+      countSubmittedRows: async () => 0,
+      findSheetRows: async (req, res) => res.status(200).send({ rows: [] }),
+    };
+    const many = await readFormResponses.handler(ctx({ deps }), { activity: "광합성 퀴즈" });
+    expect(many.summary).toContain("모두 아직 제출된 응답이 없습니다");
+    expect(many.summary).toContain("채점 기준(응답과 상관없이 활동에 정해진 값)");
+    expect(many.summary).toContain("정답: 엽록체");
+    expect(many.summary).toContain("4점");
+    const one = await readFormResponses.handler(ctx({ deps: { ...deps, readableFormPairs: async () => ({ visible: [{ form: quiz, board: { _id: "b1", name: "2학년 과학" } }], hiddenClass: [] }) } }), { activity: "광합성 퀴즈" });
+    expect(one.summary).toContain("정답: 엽록체");
+    // 채점이 없는 활동에는 붙이지 않는다.
+    const survey = { visible: [{ form: { ...form, settings: {} }, board: { _id: "b1", name: "2학년 과학" } }], hiddenClass: [] };
+    const plain = await readFormResponses.handler(ctx({ deps: { ...deps, readableFormPairs: async () => survey } }), { activity: "광합성" });
+    expect(plain.summary).not.toContain("채점 기준");
+  });
+
   test("다른 선생님 수업의 활동은 볼 수 없다고 말한다", async () => {
     const deps = {
       readableFormPairs: async () => ({ visible: [], hiddenClass: pairs.visible }),

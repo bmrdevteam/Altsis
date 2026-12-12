@@ -327,7 +327,8 @@ export const readableFormPairs = async ({ academyId, user, schoolRole, schoolId,
 
 const statusForQuery = async ({ academyId, user, schoolRole, schoolId, query }) => {
   const { visible, hiddenClass } = await readableFormPairs({ academyId, user, schoolRole, schoolId });
-  if (!visible.length && !hiddenClass.length) return notFound();
+  // 공개 양식이 하나도 없어도 비공개 초안은 있을 수 있다. 바로 "못 찾음"으로 끝내지 않는다
+  // (2026-12-12 재측정: 초안 고침 뒤에도 "광합성 퀴즈 양식을 찾지 못했어요").
   const picked = pickSubmissionMatches(visible, query);
   if (picked.kind === "one" || picked.kind === "board") return projectPairs(academyId, picked.pairs);
   if (picked.kind === "many") return ambiguous(picked.pairs);

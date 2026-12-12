@@ -80,4 +80,16 @@ describe("답의 줄인 날짜", () => {
     const answer = "다가오는 일: 12/16~18 2학기 기말고사";
     expect(keepAnswerFacts(answer, ["다가오는 일: 12월 16일(수)~18일(금) 2학기 기말고사(학교)"])).toBe(answer);
   });
+
+  test("도구별 묶음이면 답이 다루지 않은 도구의 사실은 붙이지 않는다(#705)", () => {
+    const answer = "| 수업 | 시간 | 수강/정원 |\n|---|---|---|\n| 1학년 국어 | 월2, 목3 | 0/20 |\n\n네 수업 모두 요일·교시가 겹치지 않습니다.";
+    const groups = [["맡은 학생: 모두 30명", "기준: 2026 2학기"]];
+    expect(keepAnswerFacts(answer, groups)).toBe(answer);
+  });
+
+  test("답이 그 도구의 주제를 다루면 빠진 사실은 붙인다", () => {
+    const answer = "맡은 학생은 1학년 14명, 2학년 16명입니다.";
+    const out = keepAnswerFacts(answer, [["맡은 학생: 모두 30명", "기준: 2026 2학기"], ["남은 일: 3건"]]);
+    expect(out).toBe(`${answer}\n\n- 맡은 학생: 모두 30명\n- 기준: 2026 2학기`);
+  });
 });
