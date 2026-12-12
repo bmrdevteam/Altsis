@@ -61,4 +61,29 @@ describe("locked chip", () => {
       })
     ).toBeNull();
   });
+
+  test("수업 칩은 학습내용·평가계획 초안을 칩 일로 읽는다(#807)", async () => {
+    jest.spyOn(logger, "info").mockImplementation(() => {});
+    expect(
+      await lockedChipRefusal({
+        skillId: "syllabus-draft",
+        message: "2학년 대상 환경 과학 2학점 수업의 주차별 학습내용과 평가계획 초안을 만들어 줘.",
+        role: "admin",
+      })
+    ).toBeNull();
+    // 칩 일의 말이 있어도 웹 검색은 막는다.
+    const web = await lockedChipRefusal({
+      skillId: "syllabus-draft",
+      message: "오늘 서울 날씨 검색해서 교재 소개에 넣어 줘",
+      role: "admin",
+    });
+    expect(web?.blocked).toBe("web_search");
+    // 칩 일의 말이 없고 다른 스킬 일이면 여전히 막는다.
+    const other = await lockedChipRefusal({
+      skillId: "syllabus-draft",
+      message: "다음 주 학부모 공지 초안 써 줘",
+      role: "admin",
+    });
+    expect(other?.blocked).toBe("document-draft");
+  });
 });

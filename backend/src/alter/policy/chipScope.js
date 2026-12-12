@@ -33,6 +33,9 @@ export const lockedChipRefusal = async ({
   const text = String(message || "");
   const intent = matchDispatchIntent(text);
   if (intent === id) return null;
+  // 칩이 맡는 일의 말이 있으면 그 칩이 읽는다. 사용자가 칩을 고르고 「초안 작성」을 누른 것이 가장 센 신호다(#807).
+  // 웹 검색·그림처럼 칩이 할 수 없는 일만 막는다.
+  if (capability.covers && new RegExp(capability.covers).test(text) && !asksPublicWeb(text) && intent !== "generate_image") return null;
   let blocked = "";
   if (asksPublicWeb(text)) blocked = "web_search";
   else if (intent === "generate_image") blocked = "generate_image";

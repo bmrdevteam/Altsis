@@ -18,7 +18,21 @@ export const turnImageNote = (images = []) => {
   if (!list.length) return "";
   const carried = list.every((one) => one?.carried);
   const where = carried ? "앞서 이 대화에 첨부한" : "이번 말에 첨부한";
-  return `[${where} 사진 ${list.length}장: ${nameList(list)}. 아래 사진을 직접 보고 답하세요. 사진에 없는 내용은 지어내지 마세요.]`;
+  // 앞 사진은 지금 화면이 아니다(#812). 화면이라 부르지 않게 적는다.
+  const notScreen = carried ? " 이 사진은 지금 화면이 아니니 화면이라고 부르지 마세요." : "";
+  return `[${where} 사진 ${list.length}장: ${nameList(list)}. 아래 사진을 직접 보고 답하세요. 사진에 없는 내용은 지어내지 마세요.${notScreen}]`;
+};
+
+const SCREEN_RE = /(화면|지금\s*보이는|여기\s*(?:보이는|있는)|이\s*표|이\s*목록)/;
+const PHOTO_RE = /(사진|이미지|캡처|캡쳐|스크린샷|첨부|그림|png|jpe?g)/i;
+
+/**
+ * 앞 말의 사진을 이번 말에도 볼 것인가. "이 화면 시간표에서"처럼 지금 화면을 묻고 사진을 말하지 않으면
+ * 앞 사진을 싣지 않는다. 실으면 모델이 그 사진을 "화면에 첨부된 이미지"로 삼아 답했다(#812).
+ */
+export const carriedImagesApply = (text) => {
+  const message = String(text || "");
+  return PHOTO_RE.test(message) || !SCREEN_RE.test(message);
 };
 
 /**
@@ -27,8 +41,11 @@ export const turnImageNote = (images = []) => {
  * @returns {string | object[]} 사진이 없으면 글 그대로, 있으면 글 + 사진 parts
  */
 export const userTurnContent = (text, images = []) => {
-  const list = (Array.isArray(images) ? images : []).filter((one) => one?.data).slice(0, TURN_IMAGE_MAX);
   const message = String(text || "");
+  const list = (Array.isArray(images) ? images : [])
+    .filter((one) => one?.data)
+    .filter((one) => !one?.carried || carriedImagesApply(message))
+    .slice(0, TURN_IMAGE_MAX);
   if (!list.length) return message;
   return [
     { type: "text", text: `${message}\n\n${turnImageNote(list)}` },

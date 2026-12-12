@@ -21,7 +21,7 @@ const Navbar = (props: Props) => {
     typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent);
 
   return (
-    <div className={style.navbar_container}>
+    <div className={style.navbar_container} data-alter-skip>
       {props.title && <div className={style.title}>{props.title}</div>}
 
       <div className={style.search_trigger} onClick={open}>
