@@ -158,7 +158,7 @@ export const PAST_SEASON_GUIDELINE =
 /**
  * @param {object} params
  * @param {object} params.ctx
- * @param {{ message?: string, history?: object[], pageNote?: string, guidelines?: string, attachments?: object[], dispatchNote?: string }} params.input
+ * @param {{ message?: string, history?: object[], pageNote?: string, guidelines?: string, attachments?: object[], carriedAttachments?: object[], dispatchNote?: string }} params.input
  * @param {"chat"|"schedule"|"event"} [params.mode]
  * @param {object[]} [params.tools] caller-supplied tools. Unattended modes still drop writes.
  * @param {object} [params.provider]
@@ -189,7 +189,7 @@ export const runAlterAgent = async ({
   // 이번 턴에 붙여 넣거나 첨부한 학생 표(교사 채팅만). 표는 코드가 읽어 쓰기 도구에 넘긴다(lib/pastedTable.js).
   const pastedTable =
     resolvedMode === "chat" && skillGate?.actor?.student !== true
-      ? studentTableFrom({ message: input.message, attachments: input.attachments, history: input.history })
+      ? studentTableFrom({ message: input.message, attachments: input.attachments, history: input.history, carried: input.carriedAttachments })
       : null;
   // 첨부 표의 머리줄(성취도·세특)도 이번 턴의 말로 보고 갈래를 연다. 말에는 "이거 넣어 줘"만 있을 수 있다.
   const intentMessage = pastedTable ? `${input.message || ""}\n${pastedTable.header.join(" ")}` : input.message;

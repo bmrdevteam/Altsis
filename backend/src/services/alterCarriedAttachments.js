@@ -1,0 +1,75 @@
+/**
+ * 앞 턴에 첨부한 글 파일을 이번 턴에도 읽게 한다.
+ *
+ * 글 첨부의 내용은 첨부한 그 턴에만 모델·도구에 간다(대화에는 이름과 열쇠만 남는다).
+ * 그래서 Alter가 "어느 항목에 넣을까요?"라고 되물은 뒤 사용자가 "수행평가"라고만 답하면 표가 사라졌다.
+ * 이번 턴에 글 첨부가 없으면, 이 대화의 바로 앞 사용자 말 두 개 가운데 가장 최근에 글 파일을 첨부한 말의 파일을 다시 읽는다.
+ */
+import { logger } from "../log/logger.js";
+import { AlterConversation } from "../models/AlterConversation.js";
+import { AlterMessage } from "../models/AlterMessage.js";
+import { processAlterUpload } from "./alterAttachments.js";
+
+const isId = (value) => /^[a-f0-9]{24}$/i.test(String(value || ""));
+
+/** 다시 읽을 앞 사용자 말 수. 되묻고 답하는 한두 턴만 잇고, 오래된 표가 다른 일에 끼지 않게 짧게 둔다. */
+export const CARRY_USER_TURNS = 2;
+const MAX_FILES = 3;
+
+/** 이 사용자의 대화에서 바로 앞 사용자 말들 가운데 가장 최근 글 첨부(열쇠). 이번 턴 말을 저장하기 전에 부른다. */
+export const recentTextAttachmentKeys = async ({ academyId, userId, conversationId, turns = CARRY_USER_TURNS }) => {
+  if (!academyId || !userId || !isId(conversationId)) return [];
+  const owned = await AlterConversation(academyId).exists({ _id: conversationId, user: userId, isDeleted: false });
+  if (!owned) return [];
+  const rows = await AlterMessage(academyId)
+    .find({ conversation: conversationId, role: "user", isDeleted: { $ne: true } })
+    .sort({ createdAt: -1 })
+    .limit(turns)
+    .select("attachments")
+    .lean();
+  for (const row of rows) {
+    const texts = (row?.attachments || []).filter((one) => one?.kind === "text" && one?.key);
+    if (texts.length) return texts.slice(0, MAX_FILES);
+  }
+  return [];
+};
+
+/** 이 학원 Alter 첨부 경로의 글 파일만 S3에서 다시 읽는다. 읽지 못한 파일은 뺀다. */
+export const readTextAttachments = async (attachments, academyId, { getObject } = {}) => {
+  const prefix = `${academyId}/alter/`;
+  const out = [];
+  let read = getObject;
+  for (const one of (Array.isArray(attachments) ? attachments : []).slice(0, MAX_FILES)) {
+    const key = String(one?.key || "");
+    if (one?.kind !== "text" || !academyId || !key.startsWith(prefix) || key.includes("..")) continue;
+    try {
+      if (!read) {
+        const { fileBucket, fileS3 } = await import("../_s3/fileBucket.js");
+        read = (Key) => fileS3.getObject({ Bucket: fileBucket, Key }).promise();
+      }
+      const obj = await read(key);
+      const buffer = Buffer.isBuffer(obj?.Body) ? obj.Body : Buffer.from(obj?.Body || "");
+      const file = await processAlterUpload({ buffer, mimeType: one.mimeType, originalName: one.name, fileKey: key });
+      if (file?.kind === "text" && file.text) out.push({ kind: "text", name: file.name, text: file.text, carried: true });
+    } catch (err) {
+      logger.warn(`alter carried attachment skipped: ${String(err?.message || err).slice(0, 120)}`);
+    }
+  }
+  return out;
+};
+
+/**
+ * 이번 턴에 글 첨부가 없을 때만 앞 턴의 글 첨부를 다시 읽어 돌려준다. 실패해도 턴은 그대로 돈다.
+ * @returns {Promise<Array<{ kind: "text", name: string, text: string, carried: true }>>}
+ */
+export const carriedTextAttachments = async ({ academyId, userId, conversationId, attachments, getObject } = {}) => {
+  if (!conversationId) return [];
+  if ((Array.isArray(attachments) ? attachments : []).some((one) => one?.kind === "text")) return [];
+  try {
+    const keys = await recentTextAttachmentKeys({ academyId, userId, conversationId });
+    return keys.length ? await readTextAttachments(keys, academyId, { getObject }) : [];
+  } catch (err) {
+    logger.warn(`alter carried attachments: ${String(err?.message || err).slice(0, 120)}`);
+    return [];
+  }
+};
