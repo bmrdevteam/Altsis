@@ -662,11 +662,21 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     </Popup>
   ) : null;
 
+  // 문서 탭이 보이는 중인지: 누른 탭, 또는 주소의 #문서로 바로 연 때(탭을 누르지 않으면 visibleTab이 비어 있다).
+  const docsShown =
+    visibleTab === "문서" ||
+    (!embedded && !visibleTab && decodeURIComponent(location.hash.replace("#", "")) === "문서");
+
   // 보드 목록 화면: Alter 에이전트가 "이 보드"를 지금 연 보드로 고르게 알린다.
-  // 활동 작성·응답·기록·채팅은 그 화면이 자기 문맥(보드 id 포함)을 따로 알린다.
+  // 활동 작성·응답·기록·채팅·문서 탭은 그 화면이 자기 문맥(보드 id 포함)을 따로 알린다.
   useRegisterAlterSnapshot({
     enabled:
-      !!board._id && visibleTab !== "채팅" && !builderFormId && !rendererFormId && !activeSheetFormId,
+      !!board._id &&
+      visibleTab !== "채팅" &&
+      !docsShown &&
+      !builderFormId &&
+      !rendererFormId &&
+      !activeSheetFormId,
     pageType: "board",
     label: board.name ? `보드 · ${board.name}` : "보드",
     boardId: board._id,

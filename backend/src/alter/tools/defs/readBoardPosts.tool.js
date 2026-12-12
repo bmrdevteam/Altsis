@@ -14,6 +14,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { boardLabel, pickBoard } from "../lib/boardTargets.js";
+import { seoulLabel } from "../lib/wallTime.js";
 import {
   audienceLine,
   chars,
@@ -28,6 +29,7 @@ import {
   oneLine,
   pickPost,
   postPath,
+  titleHitCounts,
   visiblePosts,
   escapeRegex,
 } from "../lib/boardPosts.js";
@@ -42,7 +44,7 @@ const input = z
   .object({
     board: z.string().trim().max(80).optional().describe("보드 이름. 비우면 지금 연 보드(없으면 볼 수 있는 모든 보드)"),
     query: z.string().trim().max(80).optional().describe("제목·본문에서 찾을 말. 비우면 최근 글 목록"),
-    post: z.string().trim().max(120).optional().describe("본문과 댓글까지 읽을 글의 제목(일부) 또는 id"),
+    post: z.string().trim().max(120).optional().describe("본문과 댓글까지 읽을 글의 id(목록에 있음) 또는 제목(일부)"),
     withComments: z.boolean().optional().describe("댓글이 달린 글만 볼 때 true"),
   })
   .strict();
@@ -51,7 +53,10 @@ const readOne = async (ctx, { post, entry }) => {
   const body = String(post.content || "");
   const shown = body.length > READ_MAX ? `${body.slice(0, READ_MAX)}\n…(뒤 ${chars(body.slice(READ_MAX))}자 생략)` : body;
   const { count, rows } = await loadComments(ctx, post);
-  const comments = rows.map((row) => `- ${row.authorName || "이름 없음"}(${dayOf(row.createdAt)}): ${oneLine(row.content, 300)}`);
+  // 댓글은 쓴 사람·시각과 함께 그대로 준다(질문 모으기·답 공지 초안의 근거, #772). 답글은 ↳로 표시.
+  const comments = rows.map(
+    (row) => `- ${row.parentComment ? "↳ " : ""}${row.authorName || "이름 없음"}(${seoulLabel(row.createdAt)}): ${oneLine(row.content, 300)}`
+  );
   const head = [
     `「${boardLabel(entry.board)}」 보드의 ${post.isDraft ? "비공개 초안" : "글"} 「${post.title}」`,
     `${post.authorName || "작성자 모름"} · ${dayOf(post.createdAt)} · 본문 ${chars(body)}자 · 댓글 ${count}개 · 조회 ${Number(post.viewCount) || 0}회`,
@@ -114,9 +119,18 @@ export default defineTool({
         if (!found.length) return { summary: "그 글을 찾지 못했거나 볼 권한이 없습니다." };
         return readOne(ctx, found[0]);
       }
-      const picked = pickPost(found, want);
-      if (picked.error) return { summary: picked.error };
-      return readOne(ctx, picked.hit);
+      // 댓글 달린 글을 찾는 중이면 후보 전체의 댓글 수를 세어 댓글 있는 글로 좁힌다. 제목에 맞는 글이 없으면
+      // (되묻기 답 "댓글이 달린 글"을 제목으로 넘긴 때) 댓글 있는 글이 하나뿐일 때 그 글을 읽는다.
+      const counts = args.withComments
+        ? await countComments(ctx, found.map((one) => one.post._id))
+        : await titleHitCounts(ctx, found, want);
+      const picked = pickPost(found, want, { openId: idText(ctx.pageContext?.postId), counts, withComments: args.withComments === true });
+      if (picked.hit) return readOne(ctx, picked.hit);
+      if (args.withComments && counts) {
+        const commented = found.filter((one) => (counts.get(idText(one.post)) ?? 0) > 0);
+        if (commented.length === 1) return readOne(ctx, commented[0]);
+      }
+      return { summary: picked.error };
     }
 
     const filter = { board: { $in: boardIds } };
@@ -140,7 +154,7 @@ export default defineTool({
         ? `${where}에서 ${what} ${found.length}개${args.withComments ? `(최근 글 ${scanned.length}개 중)` : ""}`
         : `${where}의 최근 글 ${found.length}개`;
     return {
-      summary: `${head}(본문까지 읽으려면 post에 제목):\n${found.map((one) => listLine(one, args.query)).join("\n")}`,
+      summary: `${head}(본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query)).join("\n")}`,
       ...(found.length === 1
         ? { links: [{ kind: "page", title: `「${String(found[0].post.title).slice(0, 30)}」 열기`, path: postPath(idText(found[0].entry.board), idText(found[0].post)) }] }
         : {}),

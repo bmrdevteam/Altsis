@@ -219,6 +219,10 @@
               "maxLength": 60,
               "minLength": 1,
               "type": "string"
+            },
+            "ref": {
+              "maxLength": 40,
+              "type": "string"
             }
           },
           "required": [
@@ -1588,47 +1592,55 @@
     "additionalProperties": false
   },
   "write_post": {
-    "type": "object",
+    "additionalProperties": false,
     "properties": {
       "action": {
-        "type": "string",
+        "description": "create 새 글(비공개 초안), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기",
         "enum": [
           "create",
-          "edit"
+          "edit",
+          "publish",
+          "unpublish",
+          "move"
         ],
-        "description": "create 새 글(비공개 초안), edit 내가 쓴 글 고치기"
-      },
-      "board": {
-        "description": "보드 이름. 비우면 지금 연 보드",
-        "type": "string",
-        "maxLength": 80
-      },
-      "post": {
-        "description": "edit: 고칠 내 글의 제목(일부)",
-        "type": "string",
-        "maxLength": 120
-      },
-      "title": {
-        "description": "create의 제목 또는 edit의 새 제목",
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 120
-      },
-      "content": {
-        "description": "본문(마크다운). edit에서는 본문 전체를 바꿈",
-        "type": "string",
-        "maxLength": 20000
+        "type": "string"
       },
       "append": {
         "description": "edit: 본문 끝에 덧붙일 글",
-        "type": "string",
-        "maxLength": 20000
+        "maxLength": 20000,
+        "type": "string"
+      },
+      "board": {
+        "description": "보드 이름. 비우면 지금 연 보드",
+        "maxLength": 80,
+        "type": "string"
+      },
+      "content": {
+        "description": "본문(마크다운). edit에서는 본문 전체를 바꿈",
+        "maxLength": 20000,
+        "type": "string"
+      },
+      "post": {
+        "description": "create 말고: 내 글의 id 또는 제목(일부). 비우면 지금 연 글",
+        "maxLength": 120,
+        "type": "string"
+      },
+      "title": {
+        "description": "create의 제목 또는 edit의 새 제목",
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+      },
+      "to": {
+        "description": "move: 옮길 보드 이름",
+        "maxLength": 80,
+        "type": "string"
       }
     },
     "required": [
       "action"
     ],
-    "additionalProperties": false
+    "type": "object"
   },
   "read_board_posts": {
     "additionalProperties": false,
@@ -1639,7 +1651,7 @@
         "type": "string"
       },
       "post": {
-        "description": "본문과 댓글까지 읽을 글의 제목(일부) 또는 id",
+        "description": "본문과 댓글까지 읽을 글의 id(목록에 있음) 또는 제목(일부)",
         "maxLength": 120,
         "type": "string"
       },
