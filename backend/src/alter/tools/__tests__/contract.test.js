@@ -5,6 +5,7 @@ import { toAnthropicTools, toOpenAITools } from "../../../services/aiProvider.js
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { IDENTITY_ARG_KEYS } from "../../core/safety.js";
 import { sanitizeWebQuery } from "../defs/webSearch.tool.js";
+import { ATTENDANCE_NOT_IN_SEARCH, NOT_IN_SEARCH, SEARCH_ERROR, isAttendanceQuestion } from "../defs/searchSchoolData.tool.js";
 import {
   createAgentTools,
   finalizeToolResult,
@@ -276,7 +277,7 @@ describe("alter tool contract", () => {
     const hidden = await search.execute(teacher, { question: "출석 인원" });
     expect(JSON.stringify(hidden)).not.toContain("SQL이 비어 있습니다");
     expect(hidden.readOnly).toBe(true);
-    expect(hidden.summary).toBe("검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.");
+    expect(hidden.summary).toBe(SEARCH_ERROR);
 
     const counted = await search.execute(
       {
@@ -292,7 +293,7 @@ describe("alter tool contract", () => {
           },
         }),
       },
-      { question: "오늘 결석" }
+      { question: "오늘 수강 인원" }
     );
     expect(counted.usage).toEqual({
       promptTokens: 4000,
@@ -321,7 +322,7 @@ describe("alter tool contract", () => {
       { question: "10학년 정보 A반 양식 제출 현황" }
     );
     expect(omitted).toBe(true);
-    expect(failedSearch.summary).toBe("검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.");
+    expect(failedSearch.summary).toBe(SEARCH_ERROR);
     expect(failedSearch.usage).toEqual({
       promptTokens: 3000,
       candidatesTokens: 200,
@@ -559,5 +560,59 @@ describe("alter tool contract", () => {
     for (const tool of tools) {
       expect(model).toContain(`  ${tool.name}: ${JSON.stringify(tool.label)},`);
     }
+  });
+});
+
+describe("학사 검색 실패 원인(#768)", () => {
+  const teacher = {
+    academyId: "acad",
+    user: { _id: "teacher", auth: "member" },
+    registration: { role: "teacher" },
+    academy: { aiEnabled: true, aiApiKey: "real-key" },
+    season: { _id: "season" },
+    seasonId: "season",
+    school: { _id: "school" },
+  };
+  const search = () => createAgentTools().find((tool) => tool.name === "search_school_data");
+  const notFound = () => {
+    const err = new Error("검색 SQL을 만들지 못했습니다.");
+    err.status = 400;
+    throw err;
+  };
+
+  it("출결을 물으면 실패 문장 대신 출결 자료가 없다고 알린다", async () => {
+    expect(isAttendanceQuestion("이번 학기 결석·지각·조퇴 요약")).toBe(true);
+    expect(isAttendanceQuestion("2학년 과학 수강 인원")).toBe(false);
+    const failed = await search().execute({ ...teacher, runReadOnlySearch: async () => notFound() }, { question: "학생 출결 요약" });
+    expect(failed).toMatchObject({ summary: ATTENDANCE_NOT_IN_SEARCH, noData: true });
+    expect(failed.error).toBeUndefined();
+    const empty = await search().execute(
+      { ...teacher, runReadOnlySearch: async () => ({ text: "조회되지 않았습니다.", draft: { rowCount: 0 } }) },
+      { question: "홍길동01 지각 횟수" }
+    );
+    expect(empty.summary).toBe(ATTENDANCE_NOT_IN_SEARCH);
+    const found = await search().execute(
+      { ...teacher, runReadOnlySearch: async () => ({ text: "| 이름 | 결석 |", resultTable: true, draft: { rowCount: 1 } }) },
+      { question: "결석 기록" }
+    );
+    expect(found.summary).toBe("| 이름 | 결석 |");
+  });
+
+  it("맞는 표를 못 고른 것과 오류를 가른다", async () => {
+    const missing = await search().execute({ ...teacher, runReadOnlySearch: async () => notFound() }, { question: "급식 메뉴" });
+    expect(missing).toMatchObject({ summary: NOT_IN_SEARCH, noData: true });
+    const broken = await search().execute(
+      { ...teacher, runReadOnlySearch: async () => { throw new Error("timeout"); } },
+      { question: "급식 메뉴" }
+    );
+    expect(broken).toMatchObject({ summary: SEARCH_ERROR, error: SEARCH_ERROR });
+  });
+});
+
+describe("학생 기록에 이름 아닌 말(#768)", () => {
+  it("'전체', '모든 학생'은 이름으로 찾지 않는다", async () => {
+    const { isNotAName } = await import("../defs/getStudentRecords.tool.js");
+    for (const word of ["전체", "모든 학생", "전체 학생", "학생들", "전교생"]) expect(isNotAName(word)).toBe(true);
+    for (const name of ["홍길동01", "전지현", "모세", "김학생"]) expect(isNotAName(name)).toBe(false);
   });
 });
