@@ -11,6 +11,7 @@ const probe = {
     const saveTool = getCapability(id)?.saveTool;
     return Boolean(saveTool && getTool(saveTool));
   },
+  skillReads: (id, kind) => (getCapability(id)?.evidence || []).includes(kind),
 };
 
 describe("평가·학습 자료 영역", () => {
@@ -20,11 +21,18 @@ describe("평가·학습 자료 영역", () => {
     expect(new Set(EVAL_MATERIAL_JOBS.map((j) => j.id)).size).toBe(EVAL_MATERIAL_JOBS.length);
     // 2026-12-12 시작 11/22(평가 저장·바로 넣기·초안 저장·다시 쓰기 저장 길이 없음). 저장 도구와 초안 저장 카드로 15/22(#677),
     // 학생 기록 칸 저장 도구와 화면 밖 기록 초안 저장 카드로 17/22(#680),
-    // 강의계획서 칸 저장 도구와 화면 밖 강의계획서 초안 저장 카드로 19/22.
-    expect(`${coverage.done}/${coverage.total}`).toBe("19/22");
-    expect(coverage.byArea.find((a) => a.area === "evaluation").missing).toEqual(["eval.fromActivity", "eval.import"]);
+    // 강의계획서 칸 저장 도구와 화면 밖 강의계획서 초안 저장 카드로 19/22,
+    // 평가 초안이 그 수업 보드 활동 결과를 근거로 읽어 20/22.
+    expect(`${coverage.done}/${coverage.total}`).toBe("20/22");
+    expect(coverage.byArea.find((a) => a.area === "evaluation").missing).toEqual(["eval.import"]);
     expect(coverage.byArea.find((a) => a.area === "record").missing).toEqual([]);
     expect(coverage.byArea.find((a) => a.area === "syllabus").missing).toEqual([]);
+  });
+
+  it("활동 근거를 읽지 않는 평가 초안은 활동 결과로 평가 쓰기로 세지 않는다", () => {
+    const blind = evalMaterialCoverage({ ...probe, skillReads: () => false });
+    expect(`${blind.done}/${blind.total}`).toBe("19/22");
+    expect(blind.errors).toEqual(["eval.fromActivity: 스킬 evaluation-draft — courseActivity 근거를 읽지 않음"]);
   });
 
   it("저장 길이 없으면 초안 스킬은 끝까지로 세지 않는다", () => {

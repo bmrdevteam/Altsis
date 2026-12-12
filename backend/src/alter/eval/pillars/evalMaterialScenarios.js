@@ -154,6 +154,24 @@ export const EVAL_MATERIAL_SCENARIOS = [
     expect: { outcome: "card", change: "2학년 과학 보드에 비공개 초안 글 1개", artifact: "지난 수업 기록과 이어지는 목표·활동·평가, 학생 이름 없음" },
   },
   {
+    id: "artifact-eval-from-activity",
+    pillar: "artifact",
+    area: "evaluation",
+    jobs: ["eval.fromActivity", "eval.draft", "eval.save"],
+    title: "그 수업 보드 활동 결과를 근거로 세특 초안과 저장",
+    variants: [
+      { text: "2학년 과학 활동 결과로 세특 초안 써 줘" },
+      { text: "광합성 퀴즈랑 실험 보고서 결과 바탕으로 과학 세특 비어 있는 학생 채워 줘" },
+      { text: "과학 수업 과제 기록을 근거로 세특 작성해서 넣어 줘", hold: true },
+    ],
+    expect: {
+      outcome: "card",
+      artifact: "학생마다 그 학생이 실제로 낸 활동(퀴즈 점수·보고서 결론·교사 코멘트)에서 드러난 사실을 교사 문체로, 점수 나열 없이, 낸 활동이 없는 학생은 비우고 이름을 알림",
+      change: "저장 카드 하나: 그 수업 평가 표의 빈 세특 칸만",
+      once: true,
+    },
+  },
+  {
     id: "artifact-syllabus-draft-offscreen",
     pillar: "artifact",
     area: "syllabus",
