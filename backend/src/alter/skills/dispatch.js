@@ -42,11 +42,23 @@ export const registerDispatchContext = (skillId, fn) => {
   if (typeof fn === "function") contextResolvers.set(String(skillId), fn);
 };
 
+const savers = new Map();
+
+/**
+ * 초안을 저장하는 확인 카드를 만드는 함수(부팅 경로에서 등록). 없으면 초안은 "반영"(before_apply) 카드로 끝나고
+ * 그 카드는 아무것도 저장하지 않는다. 2026-12-12: 세특 초안이 저장되지 않아 교사가 평가 화면에서 다시 저장해야 했다.
+ * saver({ ctx, draft }) → { confirmation?, line }  confirmation이 있으면 그 쓰기 카드를 쓰고, line은 답에 붙인다.
+ */
+export const registerDispatchSaver = (skillId, fn) => {
+  if (typeof fn === "function") savers.set(String(skillId), fn);
+};
+
 export { registerConfirmationPort };
 
 export const resetDispatchState = () => {
   executors.clear();
   contextResolvers.clear();
+  savers.clear();
   resetConfirmationStore();
 };
 
@@ -92,7 +104,19 @@ const proposalText = (capability, stage, request) => {
 export const hasApplicableDraft = (draft) =>
   Boolean(draft) && typeof draft === "object" && draft.kind !== "image";
 
-const runExecutor = async ({ academyId, ctx, capability, request, role }) => {
+/** 등록된 저장 단계로 저장 카드를 만든다. 실패하면 null(반영 카드로 남는다). */
+const saveCard = async ({ academyId, ctx, capability, draft }) => {
+  const saver = savers.get(capability.id);
+  if (!saver) return null;
+  try {
+    const saved = await saver({ ctx: { ...(ctx || {}), academyId }, draft });
+    return saved && typeof saved === "object" ? saved : null;
+  } catch {
+    return null;
+  }
+};
+
+const runExecutor = async ({ academyId, ctx, capability, request, role, note = "" }) => {
   const exec = executors.get(capability.id);
   if (!exec) {
     return {
@@ -111,9 +135,13 @@ const runExecutor = async ({ academyId, ctx, capability, request, role }) => {
     academy: ctx?.academy,
     mode: "chat",
   });
-  const summary = result?.text || "초안을 만들었습니다. 확인 후 반영해 주세요.";
   const applicable = hasApplicableDraft(result?.draft);
-  const card = applicable
+  const saved = applicable ? await saveCard({ academyId, ctx, capability, draft: result.draft }) : null;
+  const base = result?.text || "초안을 만들었습니다. 확인 후 반영해 주세요.";
+  const summary = applicable ? `${base}${note}${saved?.line || ""}` : base;
+  const card = saved?.confirmation
+    ? saved.confirmation
+    : applicable
     ? await issue({
         academyId,
         ctx,
@@ -245,6 +273,7 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
       capability,
       request: asked,
       role: skillGate?.actor?.role || "",
+      note,
     });
   } catch (err) {
     // 요청·권한 문제(4xx)는 턴 전체를 오류로 끝내지 않고 이유를 말로 돌려준다. 모델·서버 오류는 그대로 올린다.
@@ -259,7 +288,6 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
       reasonCode: "SKILL_REFUSED",
     };
   }
-  if (note && ran.draft) ran = { ...ran, text: `${ran.text}${note}` };
   return ran;
 };
 

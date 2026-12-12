@@ -143,6 +143,8 @@ export const BOARD_WORK_FAMILIES = {
   form: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점/,
   board: /보드|게시판|구성원|글쓴이|게시글|게시물|공지|안내문|댓글|글\s*(올|써|작성|읽|찾|봐|보여)|올라온|올린\s*글/,
   approval: /결재|승인|반려/,
+  // 수업 평가 칸 저장(save_course_evaluations). 이름은 보드 일이지만 "이 턴에 실을 쓰기 도구 갈래"라 함께 둔다.
+  evaluation: /평가|세특|세부\s*능력|특기\s*사항|성취\s*(도|수준)|행특|멘토\s*의견/,
 };
 const BOARD_PAGES = new Set(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
 
@@ -151,11 +153,13 @@ export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
   const page = pageContext && typeof pageContext === "object" ? pageContext : {};
   const all = Object.keys(BOARD_WORK_FAMILIES);
   if (page.boardId || page.formId || BOARD_PAGES.has(String(page.pageType || ""))) return all;
+  const onEvaluation = page.pageType === "evaluation" ? ["evaluation"] : [];
   const said = Array.isArray(history)
     ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
     : [];
   const texts = [String(message || ""), ...said];
-  return all.filter((family) => texts.some((text) => BOARD_WORK_FAMILIES[family].test(text)));
+  const matched = all.filter((family) => texts.some((text) => BOARD_WORK_FAMILIES[family].test(text)));
+  return [...new Set([...matched, ...onEvaluation])];
 };
 
 export const isBoardWork = (args = {}) => boardWorkFamilies(args).length > 0;

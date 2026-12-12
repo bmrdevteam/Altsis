@@ -27,7 +27,7 @@ export const BOARD_FORM_JOBS = [
   // 보드
   { id: "board.create", area: "board", job: "새 보드 만들기(이름·설명·범위)", route: "POST /boards", via: { tool: "manage_board" } },
   { id: "board.edit", area: "board", job: "보드 이름·설명·보기 방식 바꾸기", route: "PUT /boards/:id", via: { tool: "manage_board" } },
-  { id: "board.duplicate", area: "board", job: "보드 복제(새 학기용)", route: "POST /boards/:id/duplicate" },
+  { id: "board.duplicate", area: "board", job: "보드 복제(새 학기용)", route: "POST /boards/:id/duplicate", via: { tool: "manage_board" } },
   { id: "board.members", area: "board", job: "보드 구성원 넣고 빼기", route: "POST|DELETE /boards/:id/members/users", via: { tool: "manage_board" } },
   { id: "board.writers", area: "board", job: "글쓴이 권한 주고 빼기", route: "POST|DELETE /boards/:id/writers/users", via: { tool: "manage_board" } },
   { id: "board.permissions", area: "board", job: "읽기·쓰기·댓글 권한(역할별·예외)", route: "PUT /boards/:id" },
@@ -44,7 +44,7 @@ export const BOARD_FORM_JOBS = [
   // 양식·활동 만들기
   { id: "form.create", area: "form", job: "활동(양식) 새로 만들기: 문항·종류·필수·선택지", route: "POST /alt-forms", via: { tool: "create_activity" } },
   { id: "form.editFields", area: "form", job: "문항 더하기·고치기·순서·조건 표시", route: "PUT /alt-forms/:id", via: { tool: "edit_activity" } },
-  { id: "form.duplicate", area: "form", job: "활동 복제", route: "POST /alt-forms/:id/duplicate" },
+  { id: "form.duplicate", area: "form", job: "활동 복제", route: "POST /alt-forms/:id/duplicate", via: { tool: "copy_activity" } },
   { id: "form.importExport", area: "form", job: "양식 가져오기·내보내기", route: "POST /alt-forms/import, GET /:id/export" },
   { id: "form.quiz", area: "form", job: "퀴즈 모드·정답·배점", route: "PUT /alt-forms/:id (quizSettings, correctAnswer, points)", via: { tool: "set_grading" } },
   { id: "form.assessment", area: "form", job: "평가 모드·루브릭·채점 방식", route: "PUT /alt-forms/:id (assessmentSettings, rubrics)", via: { tool: "set_grading" } },

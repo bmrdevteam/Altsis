@@ -15,8 +15,10 @@ const FORM_ROLES = ["owner", "admin", "manager"];
  * needs: 실행기가 화면 문맥(pageContext)에서 꼭 읽는 값. "a|b"는 둘 중 하나면 된다.
  * needsWhere: 그 값이 없을 때 사용자에게 알려 줄, 이 일을 할 수 있는 화면.
  * 규칙 분기가 문맥 없이 실행기를 부르면 4xx 코드만 돌아와 "입력값을 확인해 주세요."로 끝났다(2026-12-11).
+ * saveTool: 초안을 저장하는 쓰기 도구. 있으면 초안 뒤 카드가 "반영"(저장 없음)이 아니라 그 도구의 저장 카드다
+ *   (부팅 경로의 registerDispatchSaver가 잇는다. 2026-12-12 세특 초안이 저장되지 않던 빈칸).
  */
-const draft = ({ needs = [], needsWhere = "", applyOn = "", ...partial }) => ({
+const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", ...partial }) => ({
   ...resolveSkillMeta({
     kind: "draft",
     channel: "dispatch",
@@ -31,6 +33,7 @@ const draft = ({ needs = [], needsWhere = "", applyOn = "", ...partial }) => ({
   needs,
   needsWhere,
   applyOn,
+  ...(saveTool ? { saveTool } : {}),
 });
 
 /**
@@ -53,6 +56,7 @@ export const DISPATCH_SKILLS = [
     // 평가 탭이 아니어도 dispatch 문맥 단계가 수업을 찾아 채운다(evaluationDraftTarget).
     needs: ["syllabusId"],
     needsWhere: "그 수업의 평가 화면",
+    saveTool: "save_course_evaluations",
   }),
   draft({
     id: "archive-draft",

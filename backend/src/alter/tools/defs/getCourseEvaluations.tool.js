@@ -16,7 +16,7 @@ import { gateTeacher } from "../lib/readGate.js";
  */
 export const nextStepLine = (found = {}) =>
   !found.studentQuery && Number(found.missingCount) > 0
-    ? ". 답 끝에, 빈 칸 평가 초안을 만들어 드릴지 한 줄로 물으세요(초안만 만들고 평가 표에는 사용자가 넣습니다)"
+    ? ". 답 끝에, 빈 칸 평가 초안을 만들어 드릴지 한 줄로 물으세요(초안을 만들고, 사용자가 확인 카드를 누르면 평가 표에 저장됩니다)"
     : "";
 
 const empty = (summary) => ({ summary, courses: [], students: [] });

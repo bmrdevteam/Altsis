@@ -1334,12 +1334,13 @@
         "enum": [
           "create",
           "edit",
+          "duplicate",
           "addMembers",
           "removeMembers",
           "addWriters",
           "removeWriters"
         ],
-        "description": "create 새 보드, edit 이름·설명·보기, addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"
+        "description": "create 새 보드, edit 이름·설명·보기, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"
       },
       "board": {
         "description": "다룰 보드 이름. create는 비움",
@@ -1347,7 +1348,7 @@
         "maxLength": 80
       },
       "name": {
-        "description": "create의 보드 이름 또는 edit의 새 이름",
+        "description": "create의 보드 이름, edit의 새 이름, duplicate의 복제본 이름(비우면 「원본 (복사)」)",
         "type": "string",
         "minLength": 1,
         "maxLength": 60
@@ -1529,5 +1530,69 @@
       "content"
     ],
     "type": "object"
+  },
+  "copy_activity": {
+    "type": "object",
+    "properties": {
+      "activity": {
+        "description": "복제할 활동 이름(같은 이름이 여럿이면 「보드/활동」). 비우면 지금 화면의 활동",
+        "type": "string",
+        "maxLength": 120
+      }
+    },
+    "additionalProperties": false
+  },
+  "save_course_evaluations": {
+    "type": "object",
+    "properties": {
+      "course": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "수업 이름(내가 멘토인 이번 학기 수업)"
+      },
+      "entries": {
+        "minItems": 1,
+        "maxItems": 150,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "student": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "학생 이름 또는 학생 아이디(사용자가 말한 그대로)"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "평가 항목 이름(예: 세부 능력 및 특기 사항, 성취도)"
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 3000,
+              "description": "넣을 값. 선택 항목은 선택지 그대로, 글 항목은 고친 전체 글"
+            }
+          },
+          "required": [
+            "student",
+            "label",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "overwrite": {
+        "description": "이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "course",
+      "entries"
+    ],
+    "additionalProperties": false
   }
 }
