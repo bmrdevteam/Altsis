@@ -26,6 +26,11 @@ jest.mock("contexts/themeContext", () => ({
 }));
 
 jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "/a/s" }));
+// 화면 문맥 등록은 AlterProvider가 필요하다. 뒤로 가기 시험과 무관해 비운다.
+jest.mock("hooks/useRegisterAlterSnapshot", () => ({
+  __esModule: true,
+  default: () => undefined,
+}));
 
 jest.mock("hooks/useAPIv2", () => {
   const ok = (v: any) => () => Promise.resolve(v);
