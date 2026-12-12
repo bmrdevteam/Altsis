@@ -35,6 +35,8 @@ export const alterGuideLinkSchema = mongoose.Schema(
     kind: { type: String, enum: ALTER_MESSAGE_LINK_KINDS },
     title: { type: String, default: "" },
     path: { type: String, default: "" },
+    // 바로가기 화면에서 이어 갈 원래 요청(#808). 그 화면의 Alter 입력란에 미리 채운다.
+    ask: { type: String, default: undefined },
   },
   { _id: false }
 );

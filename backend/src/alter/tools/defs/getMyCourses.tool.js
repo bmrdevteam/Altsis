@@ -141,6 +141,40 @@ export const clashFacts = (courses = []) => {
   return lines.slice(0, 12);
 };
 
+const RATE_RE = /(\d{1,3})\s*%\s*(미만|이하|이상|초과|넘)/;
+const rateOf = (c) => Math.round(((c.enrolled || 0) / c.limit) * 100);
+const RATE_TEST = {
+  미만: (r, n) => r < n,
+  이하: (r, n) => r <= n,
+  이상: (r, n) => r >= n,
+  초과: (r, n) => r > n,
+  넘: (r, n) => r > n,
+};
+
+/**
+ * 정원 대비 수강 사실(코드로 셈). 요청에 "50% 미만"처럼 기준이 있으면 그 기준으로, 없으면 절반 미만으로 나눈다.
+ * 걸러 낸 수는 늘 "전체 N개 중 M개"로 적어, 조건에 맞는 수를 전체 수처럼 말하지 않게 한다(#809).
+ */
+export const capacityFacts = (courses, message = "") => {
+  const all = Array.isArray(courses) ? courses : [];
+  const sized = all.filter((c) => Number(c?.limit) > 0);
+  const line = (c) => `「${c.classTitle}」 ${c.enrolled || 0}/${c.limit} ${rateOf(c)}%`;
+  const m = String(message || "").match(RATE_RE);
+  const n = m ? Number(m[1]) : 50;
+  const word = m ? (m[2] === "넘" ? "초과" : m[2]) : "미만";
+  const hit = sized.filter((c) => RATE_TEST[word](rateOf(c), n));
+  const rest = sized.filter((c) => !hit.includes(c));
+  const over = sized.filter((c) => (c.enrolled || 0) > c.limit);
+  const noLimit = all.length - sized.length;
+  return [
+    `정원 대비 수강(코드로 셈, 전체 ${all.length}개 기준${noLimit ? `, 정원 없는 ${noLimit}개 제외` : ""}):`,
+    `충원율 ${n}% ${word} ${hit.length}개(전체 ${all.length}개 중)${hit.length ? ` ${hit.map(line).join(", ")}` : ""};`,
+    `나머지 ${rest.length}개${rest.length ? ` ${rest.map(line).join(", ")}` : ""};`,
+    `정원 초과 ${over.length ? over.map(line).join(", ") : "없음"}.`,
+    `조건에 맞는 수를 말할 때는 "전체 ${all.length}개 중 ${hit.length}개"처럼 전체와 나눠 말하세요.`,
+  ].join(" ");
+};
+
 export const listMyCourses = async (academyId, schoolId, seasonId, userId, limit) => {
   const rows = await Syllabus(academyId)
     .find({
@@ -371,14 +405,10 @@ export const myCoursesResult = (
         `승인 상태(화면 「상태」 열과 같은 셈, 코드로 셈): 승인 완료 ${approved.length}/${withStatus.length}${approved.length ? ` ${approved.join(", ")}` : ""}${waiting.length ? `; 승인 전 ${waiting.join(", ")}` : ""}. 승인 상태는 이 값으로 답하고 결재 대기를 따로 찾지 마세요.`
       );
     }
-    // 정원 점검도 코드로 센다(정원 초과, 정원의 절반 미만).
-    if (/정원/.test(String(userMessage || ""))) {
-      const sized = all.filter((c) => Number(c?.limit) > 0);
-      const over = sized.filter((c) => (c.enrolled || 0) > c.limit).map((c) => `「${c.classTitle}」 ${c.enrolled}/${c.limit}`);
-      const low = sized.filter((c) => (c.enrolled || 0) * 2 < c.limit).map((c) => `「${c.classTitle}」 ${c.enrolled || 0}/${c.limit}`);
-      summaryParts.push(
-        `정원(코드로 셈): 초과 ${over.length ? over.join(", ") : "없음"}; 절반 미만 ${low.length ? low.join(", ") : "없음"}.`
-      );
+    // 정원 점검도 코드로 센다. 걸러 낸 수는 전체 수와 함께 적는다(#809: "개설 수업 4개 모두 50% 미만"이라 답해
+    // 전체 7개 가운데 4개인 것을 학교에 4개뿐인 것처럼 읽혔다).
+    if (/정원|충원|수강\s*률|수강생\s*비율/.test(String(userMessage || ""))) {
+      summaryParts.push(capacityFacts(all, userMessage));
     }
     const clashes = clashFacts(all);
     summaryParts.push(

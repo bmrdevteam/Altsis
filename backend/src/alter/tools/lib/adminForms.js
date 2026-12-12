@@ -58,7 +58,8 @@ export const adminFormElsewhere = async (ctx, name) => {
   if (!forms.length) return null;
   const links = forms
     .slice(0, 3)
-    .map((form) => ({ kind: "page", title: form.title.slice(0, 40), path: adminFormPath(form.id) }))
+    // continues: 그 양식 화면에서 이 요청을 이어 하므로, 바로가기에 원래 요청을 실어 입력란에 채운다(#808).
+    .map((form) => ({ kind: "page", title: form.title.slice(0, 40), path: adminFormPath(form.id), continues: true }))
     .filter((link) => isSafeAppPath(link.path));
   const one = forms.length === 1 ? forms[0] : null;
   const what = one
@@ -66,7 +67,7 @@ export const adminFormElsewhere = async (ctx, name) => {
     : `이름이 맞는 관리자 양식이 ${forms.length}개 있습니다(${forms.map((f) => `「${f.title}」`).join(", ")}).`;
   return {
     error: "ADMIN_FORM",
-    summary: `${what} 관리자 양식은 채팅에서 바로 고치지 않고, 바로가기로 양식 화면을 연 뒤 그 화면에서 Alter에게 고칠 곳을 말하면 「해당 부분만 수정」 초안을 양식에 반영합니다. 찾지 못했다고 하지 말고 이 길을 안내하세요.`,
+    summary: `${what} 관리자 양식은 채팅에서 바로 고치지 않고, 바로가기로 양식 화면을 연 뒤 그 화면 Alter 입력란에 지금 요청이 채워져 있어 「초안 작성」만 누르면 「해당 부분만 수정」 초안을 양식에 반영합니다. 찾지 못했다고 하지 말고 이 길을 안내하세요.`,
     links,
   };
 };

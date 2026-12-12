@@ -36,4 +36,15 @@ describe("form draft send", () => {
       })
     ).toMatch(/다듬을 양식을 먼저 열어/);
   });
+
+  test("refine with nothing written asks where to change instead of sending a vague request (#808)", () => {
+    expect(
+      formDraftSendBlock({
+        pageType: "form-editor",
+        hasEditorApply: true,
+        writeMode: "refine",
+        hasBlocks: true,
+      })
+    ).toMatch(/어느 부분을 어떻게 고칠지/);
+  });
 });

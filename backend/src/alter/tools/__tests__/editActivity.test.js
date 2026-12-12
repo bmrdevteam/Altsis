@@ -100,7 +100,7 @@ describe("edit_activity: 카드와 저장", () => {
     );
     expect(plan.error).toBe("ADMIN_FORM");
     expect(plan.summary).toMatch(/관리자 양식\(시간표\)/);
-    expect(plan.links).toEqual([{ kind: "page", title: "Muse 시험 신청 양식", path: "/admin/forms/form1" }]);
+    expect(plan.links).toEqual([{ kind: "page", title: "Muse 시험 신청 양식", path: "/admin/forms/form1", continues: true }]);
   });
 
   test("관리자가 아니면 관리자 양식을 찾지 않고 활동이 없다고 한다", async () => {
