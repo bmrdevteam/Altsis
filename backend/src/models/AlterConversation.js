@@ -43,6 +43,8 @@ const alterConversationSchema = mongoose.Schema(
       enum: ["idle", "working", "error"],
       default: "idle",
     },
+    /** 작업 중인 턴이 살아 있다고 마지막으로 찍은 시각(core/workingLease.js) */
+    workingAt: { type: Date },
     /** 이 사용자·학교에서 마지막으로 연 대화 */
     active: { type: Boolean, default: false },
     lastOpenedAt: { type: Date },

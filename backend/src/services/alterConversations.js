@@ -1,6 +1,7 @@
 /**
  * Navbar Alter 대화 저장 서비스
  */
+import { liveStatus, notLiveWorkingFilter } from "../alter/core/workingLease.js";
 import mongoose from "mongoose";
 import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterMessage } from "../models/AlterMessage.js";
@@ -244,6 +245,7 @@ export const listAlterConversations = async ({
   return {
     conversations: page.map((row) => ({
       ...row,
+      status: liveStatus(row),
       school: row.school ? String(row.school) : school,
       season: row.season ? String(row.season) : "",
       seasonLabel: labelById.get(String(row.season)) || "",
@@ -380,7 +382,7 @@ export const listAlterMessages = async ({
     .lean();
   const messages = await withPreviewUrls(rows.reverse(), academyId);
   // status: 답을 만드는 중이면 "working". 연결이 끊긴 화면이 서버가 끝냈는지 볼 때 쓴다.
-  return { messages, status: conversation.status || "idle" };
+  return { messages, status: liveStatus(conversation) };
 };
 
 export const renameAlterConversation = async ({
@@ -416,7 +418,7 @@ export const deleteAlterConversation = async ({
     userId,
     conversationId,
   });
-  if (doc.status === "working") {
+  if (liveStatus(doc) === "working") {
     const err = new Error("진행 중인 대화는 삭제할 수 없습니다.");
     err.status = 409;
     throw err;
@@ -470,7 +472,7 @@ export const bulkDeleteAlterConversations = async ({
             user: userId,
             isDeleted: false,
           })
-          .select("_id status")
+          .select("_id status workingAt updatedAt")
           .lean()
       : [];
 
@@ -483,7 +485,7 @@ export const bulkDeleteAlterConversations = async ({
       skipped.push({ id, reason: "not_found" });
       continue;
     }
-    if (row.status === "working") {
+    if (liveStatus(row) === "working") {
       skipped.push({ id, reason: "working" });
       continue;
     }
@@ -496,7 +498,7 @@ export const bulkDeleteAlterConversations = async ({
         _id: { $in: deleted },
         user: userId,
         isDeleted: false,
-        status: { $ne: "working" },
+        ...notLiveWorkingFilter(),
       },
       { $set: { isDeleted: true, status: "idle" } }
     );
@@ -504,6 +506,13 @@ export const bulkDeleteAlterConversations = async ({
 
   return { deleted, skipped };
 };
+
+/** 도는 턴이 살아 있다고 찍는다(core/workingLease.js). 이미 끝난 대화는 건드리지 않는다. */
+export const touchAlterConversationWorking = async ({ academyId, userId, conversationId }) =>
+  AlterConversation(academyId).updateOne(
+    { _id: conversationId, user: userId, status: "working" },
+    { $set: { workingAt: new Date() } }
+  );
 
 export const setAlterConversationStatus = async ({
   academyId,
@@ -672,6 +681,7 @@ export const appendAlterTurn = async ({
       lastSkill: skill,
       lastMessageAt: new Date(),
       status: markWorking ? "working" : "idle",
+      ...(markWorking ? { workingAt: new Date() } : {}),
     });
   }
 
@@ -725,6 +735,7 @@ export const appendAlterTurn = async ({
   conversation.lastSkill = skill || conversation.lastSkill || "chat";
   conversation.messageCount = (conversation.messageCount || 0) + created.length;
   conversation.status = markWorking ? "working" : "idle";
+  if (markWorking) conversation.workingAt = new Date();
   if (pageType) conversation.pageType = normalizePageType(pageType);
   if (contextLabel != null) {
     conversation.contextLabel = contextLabel;
