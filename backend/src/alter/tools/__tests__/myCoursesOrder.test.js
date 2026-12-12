@@ -1,4 +1,4 @@
-import { blockMoveFacts, askedSlots, clashFacts, confirmStatus, courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
+import { blockMoveFacts, capacityFacts, askedSlots, clashFacts, confirmStatus, courseWhen, myCoursesResult, orderCourses, teachesCourse } from "../defs/getMyCourses.tool.js";
 import { blockDay, blockPeriod } from "../lib/timeBlock.js";
 
 describe("내 수업 차례와 시간 한 줄(2026-12-11 측정: 요일 순 아님, 영어 답은 이름만)", () => {
@@ -193,7 +193,11 @@ describe("#775 개설 수업: 승인 상태, 전체 표, 겹침·정원을 코�
     expect(result.summary).toContain("합친 4개를 모두 넣으세요");
     expect(result.summary).toContain("승인 완료 2/4 「2학년 과학」, 「1학년 과학」");
     expect(result.summary).toContain("「1학년 국어」(미승인)");
-    expect(result.summary).toContain("절반 미만 「1학년 국어」 0/20, 「2학년 체육」 0/20");
+    expect(result.summary).toMatch(/충원율 50% 미만 2개\(전체 4개 중\)/);
+    expect(result.summary).toContain("「1학년 국어」 0/20 0%");
+    expect(result.summary).toContain("「2학년 체육」 0/20 0%");
+    expect(result.summary).toContain("나머지 2개");
+    expect(result.summary).toContain('"전체 4개 중 2개"처럼');
     expect(result.summary).toContain("월3교시");
     expect(result.openedOnly[0]).toMatchObject({ room: "1-1 교실", enrolled: 0, limit: 20, status: "미승인" });
   });
@@ -204,3 +208,18 @@ describe("#775 개설 수업: 승인 상태, 전체 표, 겹침·정원을 코�
     expect(result.summary).not.toContain("승인 완료");
   });
 });
+
+describe("정원 기준을 요청 말에서 읽고 전체 수와 나눠 적는다(#809)", () => {
+  const rows = [
+    { classTitle: "가", enrolled: 14, limit: 20 },
+    { classTitle: "나", enrolled: 5, limit: 20 },
+    { classTitle: "다", enrolled: 3 },
+  ];
+  test("70% 이상", () => {
+    const line = capacityFacts(rows, "충원율 70% 이상인 수업만");
+    expect(line).toContain("정원 없는 1개 제외");
+    expect(line).toContain("충원율 70% 이상 1개(전체 3개 중) 「가」 14/20 70%");
+    expect(line).toContain("나머지 1개 「나」 5/20 25%");
+  });
+});
+

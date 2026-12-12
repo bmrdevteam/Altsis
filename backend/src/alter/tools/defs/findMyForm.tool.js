@@ -14,13 +14,14 @@ import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { pickFilingForms, respondPath } from "../lib/formFinder.js";
 import { isFilingRequest } from "../../skills/intent.js";
+import { adminFormElsewhere } from "../lib/adminForms.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
 export default defineTool({
   name: "find_my_form",
   label: "양식 찾기",
-  description: "내가 낼 수 있는 보드 양식(신청서·기안·결석계)을 찾아 쓰는 화면 바로가기를 줍니다.",
+  description: "내가 낼 보드 양식(신청서·기안·결석계)이나 관리자가 저장한 양식을 찾아 그 화면 바로가기를 줍니다.",
   input: z.object({ query: z.string().min(1).max(120) }).strict(),
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
@@ -62,6 +63,10 @@ export default defineTool({
         });
       }
       if (picked.kind === "none") {
+        // 보드에 없는 이름이 관리자가 저장한 관리자 양식이면 그 양식 화면으로 보낸다(#804: 채팅에서 저장한
+        // 양식을 "다시 찾아 열어"라고 하면 문서함만 보고 없다고 답했다).
+        const elsewhere = await adminFormElsewhere(ctx, query);
+        if (elsewhere) return remember({ ...elsewhere, display: "관리자 양식", forms: [] });
         // 학부모·학생에게 안내하는 답을 쓰는 중이면 "담당 선생님께 보드를 열어 달라" 같은 사용자용 길을
         // 그 답장에 섞었다(2026-12-11 하루 평가 2차 5번, 사용자가 담임인데 학부모에게 하듯). 사용자가 직접 내는 요청일 때만 두 길을 준다.
         if (!isFilingRequest(ctx.userMessage ?? ctx.message ?? "")) {
@@ -94,6 +99,8 @@ export default defineTool({
           kind: "page",
           title: clip(pair.form.title, 40),
           path: respondPath(idText(pair.board), idText(pair.form)),
+          // 그 화면에서 응답 초안을 이어 쓰므로 원래 요청을 바로가기에 싣는다(#808).
+          continues: true,
         }))
         .filter((link) => isSafeAppPath(link.path))
         .slice(0, 3);
@@ -102,7 +109,7 @@ export default defineTool({
           ? `「${forms[0].form}」(${forms[0].board}) 양식입니다. ${
               forms[0].closed
                 ? `지금은 낼 수 없습니다: ${forms[0].closed}`
-                : "아래 바로가기로 열어 내용을 채우고 제출하면 됩니다. 그 화면에서 Alter를 열면 응답 초안을 써 드립니다."
+                : "아래 바로가기로 열어 내용을 채우고 제출하면 됩니다. 그 화면 Alter 입력란에 지금 요청이 채워져 있어 바로 응답 초안을 써 드립니다."
             }`
           : `맞는 양식이 ${forms.length}개입니다. 어느 것인지 고르게 하세요.`;
       return remember({

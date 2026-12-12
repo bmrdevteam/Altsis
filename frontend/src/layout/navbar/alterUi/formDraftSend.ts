@@ -31,5 +31,9 @@ export const formDraftSendBlock = ({
   if (writeMode === "refine" && !hasBlocks && !hasText && !hasAttachments) {
     return "다듬을 양식이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요.";
   }
+  // 「해당 부분만 수정」은 어디를 어떻게 고칠지가 있어야 한다(#808).
+  if (writeMode === "refine" && !hasText && !hasAttachments) {
+    return "어느 부분을 어떻게 고칠지 적어 주세요(예: 연락처 칸 추가).";
+  }
   return null;
 };

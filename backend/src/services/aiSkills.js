@@ -3,6 +3,7 @@
  * @description 범용 Alter 대화 + 특화 Skill(강의계획서 초안·평가 초안 등)
  */
 
+import { wholeDraftFromBase } from "./formDraftApply.js";
 import {
   AiLibraryItem,
   Season,
@@ -5576,6 +5577,23 @@ ${outputFormat}`;
       success: true,
       tokenUsage,
     });
+
+    // 채팅에서 같은 대화의 앞 초안을 고친 경우(#804): 열린 양식이 없으니 고친 곳을 앞 초안에 적용해
+    // 블록 전체의 새 초안으로 돌려준다. 카드의 「양식으로 저장」이 고친 양식을 새로 저장한다.
+    if (draft.writeMode === "refine" && context.wholeDraftFromBase) {
+      const whole = wholeDraftFromBase(
+        { title: currentTitle, blocks: currentBlocks },
+        { ...draft, formType: draft.formType || formType }
+      );
+      return {
+        skill: SKILL_IDS.FORM_DRAFT,
+        provider,
+        modelName,
+        tokenUsage,
+        text: whole.draft ? `${whole.text} ${summary}` : whole.text,
+        draft: whole.draft,
+      };
+    }
 
     return {
       skill: SKILL_IDS.FORM_DRAFT,
