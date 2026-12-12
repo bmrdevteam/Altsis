@@ -6,13 +6,92 @@
  * 새 도구는 이 함수 하나로 고른다: id → 지금 연 화면(가리키는 말이 있거나 이름이 없을 때) → 정확히 같은 이름 →
  * 이름이 들어간 것(titlesMatch: 줄여 부른 이름도) 순서. 여럿이면 후보와 id를, 없으면 고를 수 있는 이름을 돌려준다.
  * 모델은 후보를 보고 사용자에게 물은 뒤 id로 다시 부른다.
+ *
+ * 고르지 못하면 글 말고 필드도 돌려준다(choice). 후보가 보기 버튼에 들어갈 만큼이면 도구가 targetAsk로
+ * 묻는 카드를 바로 만든다. 모델이 후보 글을 옮겨 적어 ask_user를 부르는 한 턴이 빠지고, 보기마다 id(ref)가
+ * 코드로 붙는다(2026-12-12 이음오피스 아이디어 1).
  */
 
+import crypto from "crypto";
 import { particle, quoteWith } from "../../core/particle.js";
 import { titlesMatch } from "./submissionStatus.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
+/** 묻는 카드 보기 버튼 수(ask_user와 같음). 더 많으면 카드를 만들지 않고 글 후보만 돌려준다. */
+export const TARGET_ASK_LIMIT = 6;
+const CANDIDATE_LIMIT = 8;
+const DID_YOU_MEAN_LIMIT = 3;
 const fold = (value) => String(value || "").replace(/[\s「」『』'"]+/g, "").toLowerCase();
+
+/**
+ * @typedef {{ reason: "ambiguous"|"target_not_found", what: string, query: string,
+ *   candidates: { id: string, label: string }[], didYouMean?: string[] }} TargetChoice
+ */
+
+const pairs = (value) => {
+  const text = fold(value);
+  const out = new Set();
+  for (let i = 0; i < text.length - 1; i += 1) out.add(text.slice(i, i + 2));
+  return out;
+};
+
+/** 말한 이름과 글자 두 개씩 겹치는 정도로 가까운 이름 몇 개. 하나도 안 겹치면 넣지 않는다. */
+export const nearNames = (names, query, limit = DID_YOU_MEAN_LIMIT) => {
+  const want = pairs(query);
+  if (!want.size) return [];
+  const scored = [...new Set(names.map((name) => String(name || "").trim()).filter(Boolean))]
+    .map((name) => {
+      const have = pairs(name);
+      let shared = 0;
+      for (const one of want) if (have.has(one)) shared += 1;
+      return { name, score: shared / Math.max(want.size, have.size) };
+    })
+    .filter((one) => one.score > 0)
+    .sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit).map((one) => one.name);
+};
+
+/**
+ * 고르지 못한 결과로 묻는 카드(ask_user와 같은 모양)를 만든다. 사람이 보는 채팅이고 후보가 2~6개일 때만.
+ * 보기 글자가 같으면(같은 이름 양식 둘) 구별되게 id 끝을 붙인다.
+ * @param {{ mode?: string }} ctx
+ * @param {{ choice?: TargetChoice }} picked pickTarget 결과
+ * @returns {object|null}
+ */
+export const targetAsk = (ctx, picked) => {
+  const choice = picked?.choice;
+  if (!choice || choice.reason !== "ambiguous") return null;
+  if (ctx?.mode && ctx.mode !== "chat") return null;
+  // "알아서 정해 줘"로 답한 턴은 카드 대신 후보 글만 넘겨 모델이 고르게 한다(core/decideForMe.js).
+  if (ctx?.decideForMe) return null;
+  const list = choice.candidates || [];
+  if (list.length < 2 || list.length > TARGET_ASK_LIMIT) return null;
+  const counts = new Map();
+  for (const one of list) counts.set(one.label, (counts.get(one.label) || 0) + 1);
+  const options = list.map((one) => ({
+    label: (counts.get(one.label) > 1 ? `${one.label.slice(0, 50)} · ${one.id.slice(-4)}` : one.label).slice(0, 60),
+    ref: one.id,
+  }));
+  const said = choice.query ? `「${choice.query.slice(0, 30)}」에 맞는 ` : "";
+  return {
+    id: crypto.randomBytes(8).toString("hex"),
+    question: `어느 ${choice.what}인지 골라 주세요.`,
+    facts: `${said}${choice.what}${particle(choice.what, "이/가")} ${list.length}개입니다.`,
+    options,
+    multiple: false,
+    allowText: true,
+    decideForMe: true,
+  };
+};
+
+/**
+ * 쓰기 도구 propose가 돌려줄 실패: 오류 글과, 고를 수 있으면 묻는 카드.
+ * @returns {{ error: string, ask?: object }}
+ */
+export const targetError = (ctx, picked) => {
+  const ask = targetAsk(ctx, picked);
+  return { error: picked.error, ...(ask ? { ask } : {}) };
+};
 
 /**
  * @template T
@@ -22,21 +101,30 @@ const fold = (value) => String(value || "").replace(/[\s「」『』'"]+/g, "").
  *   openId?: string, pointsAtOpen?: boolean, again?: string }} options
  *   what: "양식"처럼 대상을 이르는 말, openId: 지금 연 화면의 대상 id, pointsAtOpen: 말이 "이 ○○"처럼 연 것을 가리킴,
  *   again: 여럿일 때 다시 부를 방법(예: "manage_form target에 그 양식 id")
- * @returns {{ row: T } | { error: string, many?: boolean, missing?: boolean }}
+ * @returns {{ row: T } | { error: string, many?: boolean, missing?: boolean, choice?: TargetChoice }}
  */
 export const pickTarget = (rows, query, { what, nameOf, idOf, lineOf, openId = "", pointsAtOpen = false, again = "" }) => {
   const list = Array.isArray(rows) ? rows : [];
   const text = String(query || "").trim();
   const line = (row) => (lineOf ? lineOf(row) : `「${nameOf(row)}」`) + ` (id ${idOf(row)})`;
+  const choice = (reason, from, extra = {}) => ({
+    reason,
+    what,
+    query: text,
+    candidates: from.slice(0, CANDIDATE_LIMIT).map((row) => ({ id: String(idOf(row)), label: String(lineOf ? lineOf(row) : nameOf(row)).replace(/[「」]/g, "") })),
+    ...extra,
+  });
   if (ID_RE.test(text)) {
     const byId = list.find((row) => idOf(row) === text);
-    return byId ? { row: byId } : { missing: true, error: `그 ${what}${particle(what, "을/를")} 찾지 못했거나 다룰 권한이 없습니다.` };
+    return byId
+      ? { row: byId }
+      : { missing: true, choice: choice("target_not_found", []), error: `그 ${what}${particle(what, "을/를")} 찾지 못했거나 다룰 권한이 없습니다.` };
   }
   const open = openId ? list.find((row) => idOf(row) === String(openId)) : null;
   if (open && (pointsAtOpen || !text)) return { row: open };
   if (!text) {
     const near = list.slice(0, 8).map(line).join(", ");
-    return { many: true, error: `어느 ${what}인지 사용자에게 물으세요${near ? `: ${near}` : ""}.` };
+    return { many: true, choice: choice("ambiguous", list), error: `어느 ${what}인지 사용자에게 물으세요${near ? `: ${near}` : ""}.` };
   }
   const exact = list.filter((row) => fold(nameOf(row)) === fold(text));
   const hits = exact.length ? exact : list.filter((row) => titlesMatch(nameOf(row), text));
@@ -44,13 +132,16 @@ export const pickTarget = (rows, query, { what, nameOf, idOf, lineOf, openId = "
   if (hits.length > 1 && open && hits.includes(open)) return { row: open };
   if (!hits.length) {
     const near = list.slice(0, 12).map((row) => `「${nameOf(row)}」`).join(", ");
+    const didYouMean = nearNames(list.map(nameOf), text);
     return {
       missing: true,
+      choice: choice("target_not_found", [], { didYouMean }),
       error: `${quoteWith(text.slice(0, 40), "이/가")} 들어간 ${what}${particle(what, "이/가")} 없습니다.${near ? ` 다룰 수 있는 ${what}: ${near}.` : ""} 비슷한 다른 대상으로 바꾸지 말고 사용자에게 알리세요.`,
     };
   }
   return {
     many: true,
+    choice: choice("ambiguous", hits),
     error: `이름이 맞는 ${what}${particle(what, "이/가")} ${hits.length}개입니다. 사용자에게 어느 것인지 물은 뒤 ${again || "그 id로"} 다시 부르세요:\n${hits
       .slice(0, 8)
       .map((row) => `- ${line(row)}`)

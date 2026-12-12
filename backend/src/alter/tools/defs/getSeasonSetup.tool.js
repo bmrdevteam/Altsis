@@ -8,6 +8,7 @@ import { canManageSeason, canManageSeasons } from "../../policy/seasonAccess.js"
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { loadSchoolSeasons, loadSeasonRoster, pickSeason, seasonAdminPath, seasonLabel, seasonSetupFacts } from "../lib/seasonSetup.js";
+import { targetAsk } from "../lib/targets.js";
 
 const NOT_MANAGER = "학기 설정은 학교 관리자만 볼 수 있습니다. 이 계정으로는 학기 준비 상태를 읽지 않았습니다.";
 
@@ -31,7 +32,10 @@ export default defineTool({
     const seasons = (await loadSchoolSeasons(ctx)).filter((season) => canManageSeason(ctx.user, season));
     if (!seasons.length) return { summary: "이 학교에서 볼 수 있는 학기가 없습니다.", seasons: [] };
     const picked = pickSeason(seasons, args.semester || "", String(ctx.season?._id || ctx.seasonId || ""));
-    if (picked.error) return { summary: picked.error, seasons: seasons.map(seasonLabel) };
+    if (picked.error) {
+      const ask = targetAsk(ctx, picked);
+      return { summary: picked.error, seasons: seasons.map(seasonLabel), ...(ask ? { ask } : {}) };
+    }
     const season = picked.row;
     const roster = await loadSeasonRoster(ctx, season._id);
     const setup = seasonSetupFacts(season, roster);

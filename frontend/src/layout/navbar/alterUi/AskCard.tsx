@@ -1,6 +1,6 @@
 import { useState } from "react";
 import style from "../Alter.module.scss";
-import { askAnswerText, TAlterAskCard } from "./askCard";
+import { askAnswerText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT, TAlterAskCard } from "./askCard";
 
 type Props = {
   card: TAlterAskCard;
@@ -58,6 +58,16 @@ const AskCard = ({ card, answered, disabled, onAnswer }: Props) => {
             </button>
           );
         })}
+        {card.decideForMe && !answered ? (
+          <button
+            type="button"
+            className={style.askOption}
+            disabled={locked}
+            onClick={() => !locked && onAnswer(DECIDE_FOR_ME_TEXT)}
+          >
+            <span className={style.askOptionLabel}>{DECIDE_FOR_ME_LABEL}</span>
+          </button>
+        ) : null}
       </div>
       {!answered && (card.allowText || card.multiple) ? (
         <div className={style.askTextRow}>

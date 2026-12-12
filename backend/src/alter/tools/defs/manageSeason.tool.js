@@ -36,7 +36,7 @@ import {
   seasonLabel,
   seasonYearText,
 } from "../lib/seasonSetup.js";
-import { pickTarget } from "../lib/targets.js";
+import { pickTarget, targetError } from "../lib/targets.js";
 
 const ITEM_MAX = 60;
 const LIST_MAX = 100;
@@ -149,7 +149,7 @@ const planCreate = async (ctx, data, seasons) => {
     return { create: true, body, pin, summary: `${quoteWith(label, "을/를")} 빈 학기로 새로 만듭니다(비활성이라 교사·학생에게는 아직 보이지 않음).${nameNote}${periodLine} 교과목·강의실·학기 양식·등록은 비어 있습니다.` };
   }
   const source = pickSeason(seasons, data.copyFrom, idText(ctx.season?._id || ctx.seasonId || ""));
-  if (source.error) return { error: source.error };
+  if (source.error) return targetError(ctx, source);
   const from = source.row;
   const { registrations = [] } = await loadSeasonRoster(ctx, from._id);
   const teachers = registrations.filter((row) => row.role === "teacher").length;
@@ -177,7 +177,7 @@ const planForm = async (ctx, data, season) => {
     lineOf: (form) => form.title,
     again: "form에 그 양식 id를 넣어",
   });
-  if (picked.error) return { error: picked.error };
+  if (picked.error) return targetError(ctx, picked);
   const form = picked.row;
   const now = season[FORM_FIELD[type]];
   const label = seasonLabel(season);
@@ -290,7 +290,7 @@ const plan = async (ctx, data) => {
   const seasons = (await loadSchoolSeasons(ctx)).filter((season) => canManageSeason(ctx.user, season));
   if (data.action === "create") return planCreate(ctx, data, seasons);
   const picked = pickSeason(seasons, data.semester || "", String(ctx.season?._id || ctx.seasonId || ""));
-  if (picked.error) return { error: picked.error };
+  if (picked.error) return targetError(ctx, picked);
   const season = picked.row;
   const label = seasonLabel(season);
   if (data.action === "set_form") return planForm(ctx, data, season);
@@ -362,7 +362,7 @@ export default defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, summary: result.summary };
     if (result.create) {
       const { copyFrom } = result.body;
