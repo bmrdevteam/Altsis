@@ -2,7 +2,12 @@
  * 남의 부탁에 어떻게 할지 묻는 턴(2026-12-11 하루 평가 7·8번: 사실만 늘어놓고 "결정하세요").
  */
 import {
+  ensureGeneralAdvice,
   ensureRecommendation,
+  GENERAL_HOWTO_GUIDELINE,
+  generalHowToNote,
+  isGeneralHowTo,
+  onlyAsksTarget,
   handsBackDecision,
   inventsNumbers,
   isAdviceRequest,
@@ -98,5 +103,32 @@ describe("첫머리 추천 (2026-12-11 하루 평가 2차 8번)", () => {
       /^6교시까지 함께 바꾸는 쪽을 권해요/
     );
     expect(prompt).toContain("<facts>");
+  });
+});
+
+describe("일반 방법을 묻는 말(#760)", () => {
+  test("특정 사람 없이 방법을 물으면 알아본다", () => {
+    expect(isGeneralHowTo("학생 상담 어떻게 하면 좋을까")).toBe(true);
+    expect(isGeneralHowTo("수업 시작할 때 집중시키는 방법 있을까?")).toBe(true);
+    expect(isGeneralHowTo("민준이랑 상담 어떻게 하면 좋을까")).toBe(false);
+    expect(isGeneralHowTo("이 학생 상담 어떻게 할까")).toBe(false);
+    expect(isGeneralHowTo("일정 어떻게 추가해?")).toBe(false);
+    expect(generalHowToNote("학생 상담 어떻게 하면 좋을까")).toBe(GENERAL_HOWTO_GUIDELINE);
+  });
+
+  test("대상만 되물은 답을 일반 조언으로 한 번 고쳐 쓴다", async () => {
+    const asked = "어떤 학생을 상담하시려는 건가요? 학생 이름을 알려주시면, 그 학생의 학교 기록을 바탕으로 상담 방향을 조언해 드리겠습니다.";
+    expect(onlyAsksTarget(asked)).toBe(true);
+    const fixed = "- 먼저 들어 주세요.\n- 비밀 보장 범위를 알려 주세요.\n- 안전이 걱정되면 바로 연계하세요.\n특정 학생을 알려 주시면 기록을 보고 더 맞춰 드릴게요.";
+    const generate = jest.fn(async () => ({ text: fixed }));
+    expect(await ensureGeneralAdvice({ answer: asked, message: "학생 상담 어떻게 하면 좋을까", generate })).toBe(fixed);
+    expect(await ensureGeneralAdvice({ answer: "- 이미 조언함\n- 둘째", message: "학생 상담 어떻게 하면 좋을까", generate })).toBe("- 이미 조언함\n- 둘째");
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  test("숫자를 지어내거나 목록이 없으면 원래 답", async () => {
+    const asked = "어떤 학생인가요?";
+    const bad = jest.fn(async () => ({ text: "- 상담은 30분\n- 둘째" }));
+    expect(await ensureGeneralAdvice({ answer: asked, message: "학생 상담 어떻게 하면 좋을까", generate: bad })).toBe(asked);
   });
 });

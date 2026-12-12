@@ -301,6 +301,10 @@ const Calender = (props: Props) => {
 
   const [isEventFormPopupActive, setIsEventFormPopupActive] =
     useState<boolean>(false);
+  // 반복 회차에서 수정을 누르면 적용 범위와 그 회차(#762).
+  const [editingOccurrence, setEditingOccurrence] = useState<
+    { applyTo: "this" | "series"; occurrence: string } | undefined
+  >(undefined);
   const [eventFormMode, setEventFormMode] = useState<"create" | "edit">(
     "create"
   );
@@ -552,10 +556,30 @@ const Calender = (props: Props) => {
         ? new Date(formData.endDate).toISOString()
         : new Date(`${formData.endDate}T${formData.endTime}`).toISOString();
 
-      if (eventFormMode === "edit" && editingEventId) {
+      if (eventFormMode === "edit" && editingEventId && editingOccurrence?.applyTo === "this") {
+        // 반복 일정의 이 날짜만: 서버가 그 회차를 반복에서 빼고 일정 한 건으로 둔다(#762).
         await CalendarEventAPI.UCalendarEvent({
           params: { _id: editingEventId },
           data: {
+            applyTo: "this",
+            occurrence: editingOccurrence.occurrence,
+            title: formData.title,
+            description: formData.description,
+            start: startDateTime,
+            end: endDateTime,
+            isAllDay: formData.isAllDay,
+            color: formData.color,
+            calendarId: formData.calendarId,
+            reminder: formData.reminder,
+          },
+        });
+      } else if (eventFormMode === "edit" && editingEventId) {
+        await CalendarEventAPI.UCalendarEvent({
+          params: { _id: editingEventId },
+          data: {
+            ...(editingOccurrence
+              ? { applyTo: "series" as const, occurrence: editingOccurrence.occurrence }
+              : {}),
             title: formData.title,
             description: formData.description,
             start: startDateTime,
@@ -611,6 +635,7 @@ const Calender = (props: Props) => {
 
       setIsEventFormPopupActive(false);
       setEditingEventId(undefined);
+      setEditingOccurrence(undefined);
       setEventFormDefaults(undefined);
       updateCalendar(dateItem, mode, true);
     } catch (err) {
@@ -618,7 +643,7 @@ const Calender = (props: Props) => {
     }
   };
 
-  const handleEventEdit = (eventItem: EventItem) => {
+  const handleEventEdit = (eventItem: EventItem, applyTo?: "this" | "series") => {
     setIsEventPopupActive(false);
 
     // Parse event data into form defaults
@@ -634,7 +659,8 @@ const Calender = (props: Props) => {
       endTime: endParts[1] || "10:00",
       isAllDay: eventItem.isAllday,
       scope: eventItem.scope || "personal",
-      recurrenceType: eventItem.recurrenceType || "none",
+      // 이 날짜만 고치면 반복 없는 일정 한 건이 된다.
+      recurrenceType: applyTo === "this" ? "none" : eventItem.recurrenceType || "none",
       recurrenceEndDate: eventItem.recurrenceEndDate || "",
       color: eventItem.color || "#4285f4",
       calendarId: eventItem.calendarId,
@@ -646,14 +672,22 @@ const Calender = (props: Props) => {
 
     const eventId = eventItem.recurrenceParentId || eventItem.eventId;
     setEditingEventId(eventId);
+    setEditingOccurrence(
+      applyTo && eventItem.occurrenceStart
+        ? { applyTo, occurrence: eventItem.occurrenceStart }
+        : undefined
+    );
     setEventFormMode("edit");
     setEventFormDefaults(defaults);
     setIsEventFormPopupActive(true);
   };
 
-  const handleEventDelete = async (eventId: string) => {
+  const handleEventDelete = async (eventId: string, occurrence?: string) => {
     try {
-      await CalendarEventAPI.DCalendarEvent({ params: { _id: eventId } });
+      await CalendarEventAPI.DCalendarEvent({
+        params: { _id: eventId },
+        ...(occurrence ? { query: { occurrence } } : {}),
+      });
       setIsEventPopupActive(false);
       updateCalendar(dateItem, mode, true);
     } catch (err) {
@@ -668,6 +702,7 @@ const Calender = (props: Props) => {
 
     setEventFormMode("create");
     setEditingEventId(undefined);
+    setEditingOccurrence(undefined);
     setEventFormDefaults({
       title: "",
       description: "",
@@ -911,6 +946,7 @@ const Calender = (props: Props) => {
                     onClick={() => {
                       setEventFormMode("create");
                       setEditingEventId(undefined);
+                      setEditingOccurrence(undefined);
                       setEventFormDefaults(undefined);
                       setIsEventFormPopupActive(true);
                     }}
@@ -1079,11 +1115,13 @@ const Calender = (props: Props) => {
             setIsEventFormPopupActive(active);
             if (!active) {
               setEditingEventId(undefined);
+              setEditingOccurrence(undefined);
               setEventFormDefaults(undefined);
             }
           }}
           onSave={handleEventFormSave}
           mode={eventFormMode}
+          occurrenceScope={eventFormMode === "edit" ? editingOccurrence?.applyTo : undefined}
           defaultValues={eventFormDefaults}
           seasonPeriodEnd={currentSeason?.period?.end}
         />

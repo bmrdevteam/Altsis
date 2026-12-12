@@ -169,6 +169,8 @@ export class EventItem {
   userId?: string;
   isRecurrenceInstance?: boolean;
   recurrenceParentId?: string;
+  // 반복 회차의 시작 시각(ISO). '이 날짜만' 수정·삭제에 쓴다(#762).
+  occurrenceStart?: string;
 
   // source tracking for synced events
   sourceType?: "manual" | "enrollment" | "syllabus" | "memo";
@@ -305,6 +307,9 @@ export class Calendar {
         isRecurrenceInstance: event.isRecurrenceInstance,
         recurrenceParentId: event.recurrenceParentId
           ? String(event.recurrenceParentId)
+          : undefined,
+        occurrenceStart: event.isRecurrenceInstance
+          ? new Date(event.start).toISOString()
           : undefined,
         sourceType: event.sourceType || "manual",
         sourceId: event.sourceId,

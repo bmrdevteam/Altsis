@@ -1176,7 +1176,7 @@ const PostPid = ({
             <div>
               <Textarea
                 placeholder="댓글을 입력하세요"
-                defaultValue={newComment}
+                value={newComment}
                 onChange={(e: any) => setNewComment(e.target.value)}
                 style={{ marginBottom: "8px" }}
               />

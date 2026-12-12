@@ -15,6 +15,7 @@ import {
 } from "../models/index.js";
 import { conn } from "../_database/mongodb/index.js";
 import { logger } from "../log/logger.js";
+import { occurrenceDateKey } from "../utils/calendarRecurrence.js";
 
 const NOTIFICATIONS_KEY = "scheduler:notifications";
 const REMINDERS_KEY = "scheduler:reminders";
@@ -29,6 +30,16 @@ const REVERSE_INDEX_TTL = 7 * 24 * 60 * 60; // 7일
  * @returns {Date|null} 다음 인스턴스 시작 시각, 없으면 null
  */
 export function getNextRecurringInstance(event, fromTime) {
+  // 빼낸 회차(recurrence.exdates, #762)는 건너뛴다. 알림이 지운 회차에 울리면 안 된다.
+  const excluded = new Set(event.recurrence?.exdates || []);
+  let next = nextRawInstance(event, fromTime);
+  for (let guard = 0; next && excluded.size && excluded.has(occurrenceDateKey(next)) && guard < 400; guard += 1) {
+    next = nextRawInstance(event, next);
+  }
+  return next;
+}
+
+function nextRawInstance(event, fromTime) {
   const eventStart = new Date(event.start);
   const recurrenceEnd = event.recurrence?.endDate
     ? new Date(event.recurrence.endDate)

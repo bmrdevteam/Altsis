@@ -9,11 +9,11 @@ import { canWriteSchoolCalendar, writableEventScope } from "../../policy/calenda
 
 /**
  * 고치기·지우기 도구가 실제로 다루는 범위(eval/pillars/scheduleCapabilities.js가 센다).
- * repeat: 반복 일정(반복 전체), school: 학교 일정(학교 관리자).
+ * repeat: 반복 일정(반복 전체), occurrence: 반복 일정의 한 회차만(#762), school: 학교 일정(학교 관리자).
  */
 export const EVENT_WRITE_REACH = {
-  update_my_calendar_event: ["repeat", "school"],
-  delete_my_calendar_event: ["repeat", "school"],
+  update_my_calendar_event: ["repeat", "occurrence", "school"],
+  delete_my_calendar_event: ["repeat", "occurrence", "school"],
 };
 
 export const schoolIdOf = (ctx) => String(ctx?.schoolId || ctx?.school?._id || "");
@@ -33,6 +33,22 @@ export const findWritableEvent = async (ctx, eventId) => {
   const event = await load(eventId);
   const scope = writableEventScope(event, ctx?.user, schoolIdOf(ctx));
   return scope ? { event, scope } : null;
+};
+
+/** 수업 시간표·메모에서 온 일정. 캘린더 화면에서도 읽기 전용이다(#762). */
+export const SYNCED_EVENT =
+  "수업 시간표(또는 시간표 메모)에서 온 일정이라 Alter도 캘린더 화면도 고치거나 지울 수 없습니다(화면에서도 읽기 전용). '캘린더에서 고치라'고 안내하지 마세요. 보강·변경을 알리려면 그날 개인 일정을 따로 넣을지 물으세요. 그때 원래 수업 회차는 시간표에 그대로 남는다고 말하세요.";
+
+/** 고칠 수 없는 일정이면 그 까닭(수업·메모 일정만 따로 말한다). 아니면 "". */
+export const notWritableReason = async (ctx, eventId) => {
+  if (!mongoose.isValidObjectId(eventId)) return "";
+  const load = ctx?.loadCalendarEvent || ((id) => CalendarEvent(ctx.academyId).findById(id));
+  try {
+    const event = await load(eventId);
+    return event && event.sourceType && event.sourceType !== "manual" ? SYNCED_EVENT : "";
+  } catch {
+    return "";
+  }
 };
 
 const norm = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
