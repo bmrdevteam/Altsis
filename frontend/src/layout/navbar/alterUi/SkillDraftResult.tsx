@@ -550,7 +550,12 @@ const SkillDraftResult = ({
           label: draft.writeMode === "refine" ? "다듬기" : "새 작성",
           variant: "neutral",
         }}
-        summary={[typeLabel || "문서", `${content.length.toLocaleString("ko-KR")}자`].join(" · ")}
+        summary={[
+          typeLabel || "문서",
+          `${content.length.toLocaleString("ko-KR")}자`,
+          // 일반 문서는 Altsis 어디에도 저장되지 않는다. 받기로 보관한다는 것을 카드가 직접 보인다(#750).
+          ...(pageContext?.applyDocumentDraft ? [] : ["저장 안 됨 · 받기로 보관"]),
+        ].join(" · ")}
         download={{ filename: draft.title || "문서 초안", text: `# ${draft.title || "문서 초안"}\n\n${content}\n` }}
         source={<pre>{content}</pre>}
         actions={
