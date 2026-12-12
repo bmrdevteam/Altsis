@@ -1,4 +1,4 @@
-import { runningText, safeStepLine, stepText } from "../stepText.js";
+import { runningText, safeStepLine, stepText, withoutToolNames } from "../stepText.js";
 
 describe("stepText (2026-12-11 측정: 생각 과정에 내부 문구 노출 7문항)", () => {
   test("display가 있으면 그것을 쓴다", () => {
@@ -51,5 +51,13 @@ describe("stepText (2026-12-11 측정: 생각 과정에 내부 문구 노출 7�
     expect(safeStepLine("- 수업: 문학")).toBe("");
     expect(safeStepLine("**3건** 남음")).toBe("");
     expect(safeStepLine("학교 일정 5건")).toBe("학교 일정 5건");
+  });
+
+  test("저장 뒤 글에서 도구 이름이 든 문장만 뺀다(2026-12-12 실측: 'grade_responses로 채점합니다')", () => {
+    expect(withoutToolNames("「퀴즈」를 평가 활동으로 정했습니다(만점 20점). 학생 답은 grade_responses로 채점합니다.")).toBe(
+      "「퀴즈」를 평가 활동으로 정했습니다(만점 20점)."
+    );
+    expect(withoutToolNames("1. 「a」 저장\n2. 「b」 저장")).toBe("1. 「a」 저장\n2. 「b」 저장");
+    expect(withoutToolNames("")).toBe("");
   });
 });
