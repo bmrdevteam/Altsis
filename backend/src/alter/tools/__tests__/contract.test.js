@@ -48,6 +48,8 @@ describe("alter tool contract", () => {
       "ask_user",
       "find_settings",
       "change_setting",
+      "get_season_setup",
+      "manage_season",
       "get_current_screen",
       "get_pending_approvals",
       "find_my_form",

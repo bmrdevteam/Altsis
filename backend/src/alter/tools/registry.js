@@ -43,6 +43,8 @@ import callExternalTool from "./defs/callExternalTool.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
 import findMyForm from "./defs/findMyForm.tool.js";
 import manageForm from "./defs/manageForm.tool.js";
+import getSeasonSetup from "./defs/getSeasonSetup.tool.js";
+import manageSeason from "./defs/manageSeason.tool.js";
 import managePost from "./defs/managePost.tool.js";
 import createActivity from "./defs/createActivity.tool.js";
 import editActivity from "./defs/editActivity.tool.js";
@@ -69,6 +71,8 @@ const TOOLS = [
   askUser,
   findSettings,
   changeSetting,
+  getSeasonSetup,
+  manageSeason,
   getCurrentScreen,
   getPendingApprovals,
   findMyForm,

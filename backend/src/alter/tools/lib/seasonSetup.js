@@ -1,0 +1,150 @@
+/**
+ * 학기 준비 상태를 읽어 빠진 것을 사실로 낸다(관리자 설정: 학기 준비 스킬).
+ *
+ * 전에는 "다음 학기 준비 다 됐어?"에 Alter가 읽을 도구가 없어 설정 스위치 목록(find_settings)만 보여 주거나
+ * 짐작으로 답했다. 학기 하나(기간·교과목·강의실·사용자 등록·학기 양식·권한·개설 수업)를 한 번에 읽고,
+ * 빠진 것은 코드가 셈해 gaps로 낸다. 모델은 이 목록을 옮기기만 한다(없는 것을 있다고 하지 않게).
+ */
+
+import { pickTarget } from "./targets.js";
+
+const idText = (value) => String(value?._id ?? value ?? "");
+export const seasonLabel = (season) => `${String(season?.year || "").trim()} ${String(season?.term || "").trim()}`.trim();
+export const seasonAdminPath = (schoolId) => `/admin/schools/${encodeURIComponent(String(schoolId))}#학기`;
+
+const squash = (text) => String(text || "").replace(/\s+/g, "").replace(/학년도/g, "").toLowerCase();
+const NEXT_RE = /다음\s*학기|새\s*학기|next/i;
+const PREV_RE = /지난\s*학기|이전\s*학기|전\s*학기/;
+const THIS_RE = /(이번|지금|현재)\s*학기/;
+
+const order = (season) => {
+  const start = String(season?.period?.start || "");
+  return `${start || "9999"}|${String(season?.year || "")}|${String(season?.term || "")}`;
+};
+
+/**
+ * 말(이름·id·"다음 학기")로 학기 하나를 고른다. 비우면 지금 학기.
+ * @returns {{ row?: object, error?: string }}
+ */
+export const pickSeason = (seasons = [], query = "", currentId = "") => {
+  const rows = [...seasons].sort((a, b) => order(a).localeCompare(order(b)));
+  const text = String(query || "").trim();
+  const current = rows.find((season) => idText(season) === String(currentId)) || null;
+  if (!text || THIS_RE.test(text)) {
+    return current ? { row: current } : { error: "지금 학기를 알 수 없습니다. 어느 학기인지 semester에 넣어 다시 부르세요." };
+  }
+  if (NEXT_RE.test(text) || PREV_RE.test(text)) {
+    if (!current) return { error: "지금 학기를 알 수 없어 다음·지난 학기를 고르지 못했습니다. 학기 이름을 넣어 다시 부르세요." };
+    const at = rows.indexOf(current);
+    const row = NEXT_RE.test(text) ? rows[at + 1] : rows[at - 1];
+    if (!row) {
+      return {
+        error: NEXT_RE.test(text)
+          ? `${seasonLabel(current)} 다음 학기가 아직 없습니다. 학기는 학교 관리 화면 「학기」 탭의 「+ 새로운 학기 추가」에서 만듭니다.`
+          : `${seasonLabel(current)} 앞 학기가 없습니다.`,
+      };
+    }
+    return { row };
+  }
+  const exact = rows.filter((season) => idText(season) === text || squash(seasonLabel(season)) === squash(text));
+  if (exact.length === 1) return { row: exact[0] };
+  return pickTarget(rows, text.replace(/학년도/g, ""), {
+    what: "학기",
+    nameOf: (season) => seasonLabel(season).replace(/학년도/g, ""),
+    idOf: idText,
+    lineOf: (season) => `${seasonLabel(season)}${season.isActivated ? "(활성)" : ""}`,
+    again: "semester에 그 학기 id를 넣어",
+  });
+};
+
+const hasForm = (form) => Boolean(form && (String(form.title || "").trim() || (Array.isArray(form.data) && form.data.length)));
+const permissionLine = (name, permission = {}) => {
+  const who = [permission.teacher ? "교사" : "", permission.student ? "학생" : ""].filter(Boolean);
+  const exceptions = Array.isArray(permission.exceptions) ? permission.exceptions.length : 0;
+  return `${name}: ${who.length ? who.join("·") : "아무도 안 됨"}${exceptions ? `(예외 ${exceptions}명)` : ""}`;
+};
+
+/**
+ * @param {object} season 학기 문서(lean)
+ * @param {{ registrations?: object[], courses?: object[] }} data
+ */
+export const seasonSetupFacts = (season = {}, { registrations = [], courses = [] } = {}) => {
+  const students = registrations.filter((row) => row.role === "student");
+  const teachers = registrations.filter((row) => row.role === "teacher");
+  const noGrade = students.filter((row) => !String(row.grade || "").trim()).length;
+  const noGroup = students.filter((row) => !String(row.group || "").trim()).length;
+  const subjects = Array.isArray(season.subjects?.data) ? season.subjects.data : [];
+  const classrooms = Array.isArray(season.classrooms) ? season.classrooms.filter((room) => String(room || "").trim()) : [];
+  const evaluation = Array.isArray(season.formEvaluation) ? season.formEvaluation : [];
+  const approved = courses.filter((course) => Array.isArray(course.teachers) && course.teachers.length && course.teachers.every((one) => one?.confirmed)).length;
+  const start = String(season.period?.start || "").trim();
+  const end = String(season.period?.end || "").trim();
+
+  const gaps = [];
+  if (!start || !end) gaps.push("학기 기간(시작·끝 날짜)이 비어 있습니다.");
+  if (!subjects.length) gaps.push("교과목이 하나도 없습니다(수업 개설 때 교과를 고를 수 없음).");
+  if (!classrooms.length) gaps.push("강의실이 하나도 없습니다(수업 개설 때 강의실을 고를 수 없음).");
+  if (!teachers.length) gaps.push("이 학기에 등록된 교사가 없습니다.");
+  if (!students.length) gaps.push("이 학기에 등록된 학생이 없습니다.");
+  if (noGrade) gaps.push(`학년이 비어 있는 학생 ${noGrade}명이 있습니다.`);
+  if (noGroup) gaps.push(`반이 비어 있는 학생 ${noGroup}명이 있습니다.`);
+  if (!hasForm(season.formTimetable)) gaps.push("시간표 양식이 지정되지 않았습니다.");
+  if (!hasForm(season.formSyllabus)) gaps.push("강의계획서 양식이 지정되지 않았습니다.");
+  if (!evaluation.length) gaps.push("평가 항목이 없습니다.");
+  if (!season.isActivated) gaps.push("학기가 활성화되지 않아 교사·학생에게 보이지 않습니다.");
+
+  const facts = [
+    `학기: ${seasonLabel(season)}${season.isActivated ? "(활성)" : "(비활성)"}, 기간 ${start || "비어 있음"} ~ ${end || "비어 있음"}`,
+    `교과목 ${subjects.length}개, 강의실 ${classrooms.length}개`,
+    `등록: 교사 ${teachers.length}명, 학생 ${students.length}명`,
+    `학기 양식: 시간표 ${hasForm(season.formTimetable) ? `「${season.formTimetable.title || "제목 없음"}」` : "없음"}, 강의계획서 ${hasForm(season.formSyllabus) ? `「${season.formSyllabus.title || "제목 없음"}」` : "없음"}, 평가 항목 ${evaluation.length}개`,
+    `권한 ${[
+      permissionLine("수업 개설", season.permissionSyllabusV2),
+      permissionLine("수강 신청", season.permissionEnrollmentV2),
+      permissionLine("평가", season.permissionEvaluationV2),
+    ].join(", ")}`,
+    `개설 수업 ${courses.length}개(승인 완료 ${approved}개)`,
+  ];
+  return {
+    season: { id: idText(season), label: seasonLabel(season), activated: Boolean(season.isActivated), start, end },
+    counts: {
+      subjects: subjects.length,
+      classrooms: classrooms.length,
+      teachers: teachers.length,
+      students: students.length,
+      studentsWithoutGrade: noGrade,
+      studentsWithoutGroup: noGroup,
+      evaluationItems: evaluation.length,
+      courses: courses.length,
+      approvedCourses: approved,
+    },
+    classrooms: classrooms.slice(0, 40),
+    subjectLabels: Array.isArray(season.subjects?.label) ? season.subjects.label : [],
+    subjects: subjects.slice(0, 40).map((row) => (Array.isArray(row) ? row.join(" / ") : String(row))),
+    facts,
+    gaps,
+  };
+};
+
+const SEASON_FIELDS =
+  "school year term period isActivated classrooms subjects formTimetable formSyllabus formEvaluation permissionSyllabusV2 permissionEnrollmentV2 permissionEvaluationV2 updatedAt";
+
+/** 이 학교의 학기 목록(설정 읽기용 필드만). */
+export const loadSchoolSeasons = async (ctx) => {
+  if (ctx.deps?.loadSeasons) return ctx.deps.loadSeasons(ctx);
+  const schoolId = ctx.school?._id || ctx.season?.school;
+  if (!ctx.academyId || !schoolId) return [];
+  const { Season } = await import("../../../models/index.js");
+  return Season(ctx.academyId).find({ school: schoolId }).select(SEASON_FIELDS).lean();
+};
+
+/** 학기 하나의 등록·개설 수업(셈에 쓰는 필드만). */
+export const loadSeasonRoster = async (ctx, seasonId) => {
+  if (ctx.deps?.loadSeasonRoster) return ctx.deps.loadSeasonRoster(seasonId);
+  const { Registration, Syllabus } = await import("../../../models/index.js");
+  const [registrations, courses] = await Promise.all([
+    Registration(ctx.academyId).find({ season: seasonId }).select("role grade group").limit(5000).lean(),
+    Syllabus(ctx.academyId).find({ season: seasonId }).select("teachers.confirmed").limit(2000).lean(),
+  ]);
+  return { registrations, courses };
+};
