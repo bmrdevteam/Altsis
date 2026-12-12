@@ -1,0 +1,149 @@
+/**
+ * 평가 모드 활동의 응답 채점: 문항별 점수·루브릭 수준·코멘트를 확인 카드로 저장한다. 확정은 하지 않는다.
+ *
+ * 채점은 채점 화면을 열어야만 할 수 있었고, 화면 밖에서 "채점해 줘"는 화면 위치 안내로 끝났다
+ * (2026-12-12 네 기둥 평가: review.assess 닿지 않음). 이 도구는 grades 없이 부르면 채점 기준과
+ * 학생 답을 읽어 주고(read), grades를 주면 카드를 만든다. 저장은 화면과 같은 updateAssessment를
+ * 같은 사용자로 불러 권한(기록 전체를 보는 교사)과 범위 처리가 화면과 같다.
+ * 확정된 평가는 고르지 않는다: 화면 패치는 확정을 풀어 버리므로 확정 해제는 교사가 화면에서 한다.
+ */
+
+import { z } from "zod";
+import { AlterError } from "../../core/errors.js";
+import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
+import { callController } from "../lib/controllerCall.js";
+import { buildPatches, criteriaLines, gradableFields, sheetLines } from "../lib/gradeSheet.js";
+import { pickReadableForm } from "../lib/readableForm.js";
+
+const GRADE_MAX = 60;
+const idText = (value) => String(value?._id ?? value ?? "");
+
+const grade = z
+  .object({
+    student: z.string().trim().min(1).max(40).describe("학생 이름"),
+    question: z
+      .union([z.number().int().min(1).max(200), z.string().trim().min(1).max(80)])
+      .optional()
+      .describe("문항 번호. 비우면 comment가 종합 코멘트"),
+    score: z.number().min(0).max(1000).optional().describe("점수 문항의 점수"),
+    level: z.string().trim().max(60).optional().describe("루브릭 문항의 수준 이름(루브릭이 여럿이면 '루브릭:수준')"),
+    comment: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+const input = z
+  .object({
+    activity: z.string().trim().max(120).optional().describe("평가 활동 이름. 비우면 지금 화면의 활동"),
+    students: z.array(z.string().trim().min(1).max(40)).max(30).optional().describe("읽을 때: 답을 볼 학생(비우면 채점이 남은 학생)"),
+    grades: z.array(grade).max(GRADE_MAX).optional().describe("저장할 채점. 비우면 기준과 학생 답을 읽음"),
+  })
+  .strict();
+
+const loadRows = async (ctx, form) => {
+  const find = ctx.deps?.findSheetRows || (await import("../../../controllers/altSheetRows.js")).find;
+  const body = await callController(find, {
+    user: ctx.user,
+    query: { form: idText(form) },
+    label: "응답 불러오기",
+    forbidden: "이 활동의 응답을 볼 권한이 없습니다.",
+  });
+  return (Array.isArray(body.rows) ? body.rows : []).filter((row) => !row.isDraft);
+};
+
+/** 활동·문항·응답을 고른다. */
+const loadSheet = async (ctx, activity) => {
+  const chosen = await pickReadableForm(ctx, activity);
+  if (chosen.error) return { error: chosen.error };
+  const { form, board } = chosen.pair;
+  const where = `「${board?.name || "보드"}」 보드의 「${form.title}」`;
+  if (!form.settings?.assessmentMode) {
+    return { error: `${where} 활동은 평가 모드가 아니라 문항별 채점이 없습니다. 퀴즈 점수는 read_form_responses로 봅니다.` };
+  }
+  const fields = gradableFields(form);
+  if (!fields.length) return { error: `${where}에 채점 방식(점수·루브릭)이 정해진 문항이 없습니다. 활동 고치기에서 문항 채점 방식을 먼저 정해야 합니다.` };
+  const rows = await loadRows(ctx, form);
+  if (!rows.length) return { error: `${where}에 아직 제출된 응답이 없습니다.` };
+  return { form, board, where, fields, rows };
+};
+
+const plan = async (ctx, data) => {
+  const sheet = await loadSheet(ctx, data.activity);
+  if (sheet.error) return { error: sheet.error };
+  const { form, where, fields, rows } = sheet;
+  if (!data.grades?.length) {
+    const read = sheetLines({ fields, rows, students: data.students || [] });
+    const who = data.students?.length ? "고른 학생" : "채점이 남은 학생";
+    const more = read.total > read.shown ? ` 앞 ${read.shown}명만 보입니다. 나머지는 students에 이름을 넣어 다시 읽으세요.` : "";
+    return {
+      read: true,
+      summary: [
+        `${where} 채점 기준(제출 ${rows.length}명):`,
+        ...criteriaLines(fields),
+        read.lines.length ? `${who} ${read.total}명의 답:${more}` : `${data.students?.length ? "고른 학생 중 채점할 학생이" : "채점이 남은 학생이"} 없습니다(모두 채점했거나 확정됨).`,
+        ...read.lines,
+        "채점하려면 grades에 학생·문항 번호·점수(루브릭이면 수준)·코멘트를 넣어 다시 부르세요. 확정은 교사가 화면에서 합니다.",
+      ].join("\n"),
+    };
+  }
+  const built = buildPatches({ fields, rows, grades: data.grades });
+  if (built.error) return { error: built.error };
+  const lines = built.patches.map((patch) => `- ${patch.name}: ${patch.lines.join(" · ")}`);
+  return {
+    summary: `${where} 응답 ${built.patches.length}명을 채점합니다(초안, 확정은 하지 않음):\n${lines.join("\n")}`,
+    input: { ...data, activity: idText(form), students: undefined },
+    patches: built.patches,
+  };
+};
+
+const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await import("../../../controllers/altSheetRows.js"));
+
+export default defineTool({
+  name: "grade_responses",
+  label: "채점",
+  activity: "채점하는 중",
+  description:
+    "평가 활동 응답을 채점합니다. grades 없이 부르면 기준과 학생 답을 읽고, grades를 주면 점수·루브릭 수준·코멘트를 확인 카드로 저장합니다(확정은 교사).",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  untrustedOutput: true,
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    costTier: "low",
+  },
+  promptHints: ["채점 화면 밖 채점은 grade_responses(먼저 grades 없이 읽고 채점)."],
+  include: (deps = {}) => wantsBoardWork(deps, "form"),
+  async propose(ctx, data) {
+    const result = await plan(ctx, data);
+    if (result.read) return { read: true, summary: result.summary };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    return { summary: result.summary, input: result.input };
+  },
+  async commit(ctx, data) {
+    // 카드를 만든 뒤 누가 확정했거나 응답이 바뀌었으면 지금 응답으로 다시 맞춰 본다.
+    const result = await plan(ctx, data);
+    if (result.error || result.read) throw new AlterError("CHANGED_SINCE_CARD", 409, result.summary || result.error || "채점할 응답이 바뀌었습니다.");
+    const api = await controllers(ctx);
+    for (const patch of result.patches) {
+      await callController(api.updateAssessment, {
+        user: ctx.user,
+        params: { _id: idText(patch.row) },
+        body: { byField: patch.byField, ...(patch.final ? { final: patch.final } : {}) },
+        label: "채점 저장",
+        forbidden: "이 활동을 채점할 권한이 없습니다(기록 전체를 보는 교사만 채점합니다).",
+      });
+    }
+    return {
+      summary: `${result.patches.length}명의 채점을 저장했습니다. 확정은 채점 화면에서 선생님이 합니다.`,
+      refresh: "boards",
+    };
+  },
+});

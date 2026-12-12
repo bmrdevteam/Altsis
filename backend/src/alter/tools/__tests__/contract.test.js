@@ -52,6 +52,7 @@ describe("alter tool contract", () => {
       "find_my_form",
       "get_form_submission_status",
       "read_form_responses",
+      "grade_responses",
       "get_calendar",
       "get_my_calendar",
       "get_my_day",

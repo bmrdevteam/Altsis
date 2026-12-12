@@ -19,6 +19,7 @@ import getCurrentScreen from "./defs/getCurrentScreen.tool.js";
 import getPendingApprovals from "./defs/getPendingApprovals.tool.js";
 import getFormSubmissionStatus from "./defs/getFormSubmissionStatus.tool.js";
 import readFormResponses from "./defs/readFormResponses.tool.js";
+import gradeResponses from "./defs/gradeResponses.tool.js";
 import getCalendar from "./defs/getCalendar.tool.js";
 import getMyCourses from "./defs/getMyCourses.tool.js";
 import getMyStudents from "./defs/getMyStudents.tool.js";
@@ -64,6 +65,7 @@ const TOOLS = [
   findMyForm,
   getFormSubmissionStatus,
   readFormResponses,
+  gradeResponses,
   getCalendar,
   getMyCalendar,
   getMyDay,

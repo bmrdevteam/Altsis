@@ -1,0 +1,124 @@
+import gradeResponses from "../defs/gradeResponses.tool.js";
+
+const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생", auth: "member" };
+const formId = "f".repeat(24);
+const form = {
+  _id: formId,
+  title: "광합성 탐구 보고서",
+  settings: { assessmentMode: true },
+  fields: [
+    { _id: "q1", type: "textarea", label: "광합성이 일어나는 곳을 설명하세요", gradingMethod: "manual_score", points: 10, description: "엽록체와 빛을 모두 쓰면 만점" },
+    { _id: "q2", type: "textarea", label: "실험 결과를 해석하세요", gradingMethod: "rubric", rubricIds: ["r1"] },
+    { _id: "q3", type: "radio", label: "실험이 재미있었나요?", options: ["예", "아니오"] },
+  ],
+  rubrics: [
+    { id: "r1", title: "논리", levels: [{ id: "l1", label: "상", points: 5 }, { id: "l2", label: "중", points: 3 }, { id: "l3", label: "하", points: 1 }] },
+  ],
+};
+const board = { _id: "b".repeat(24), name: "2학년 과학" };
+const row = (id, name, data = {}, extra = {}) => ({ _id: id, _respondentName: name, data, ...extra });
+const ROWS = () => [
+  row("r1".padEnd(24, "0"), "엄다은", { q1: "엽록체에서 빛을 받아 일어난다", q2: "빛이 많을수록 기포가 많았다" }),
+  row("r2".padEnd(24, "0"), "김하준", { q1: "잎", q2: "잘 모르겠다", _assessment: { byField: { q1: { score: 4 } }, final: { status: "draft" } } }),
+  row("r3".padEnd(24, "0"), "박서연", { q1: "엽록체", q2: "빛", _assessment: { byField: {}, final: { status: "finalized" } } }),
+  row("r4".padEnd(24, "0"), "최지우", { q1: "쓰는 중" }, { isDraft: true }),
+];
+
+const ctx = (extra = {}) => ({
+  user,
+  academyId: "acad",
+  pageContext: {},
+  writeTurn: { issued: false },
+  ...extra,
+  deps: {
+    readableFormPairs: async () => ({ visible: [{ form, board }], hiddenClass: [] }),
+    findSheetRows: async (req, res) => res.status(200).send({ rows: ROWS() }),
+    ...(extra.deps || {}),
+  },
+});
+
+describe("평가 활동 채점", () => {
+  test("grades 없이 부르면 기준과 채점이 남은 학생 답을 읽어 준다(확정·저장본은 빠짐)", async () => {
+    const out = await gradeResponses.propose(ctx(), { activity: "광합성 탐구" });
+    expect(out.read).toBe(true);
+    expect(out.summary).toContain("「2학년 과학」 보드의 「광합성 탐구 보고서」 채점 기준(제출 3명):");
+    expect(out.summary).toContain("1번 [서술] 광합성이 일어나는 곳을 설명하세요 · 직접 점수 10점 만점");
+    expect(out.summary).toContain("안내: 엽록체와 빛을 모두 쓰면 만점");
+    expect(out.summary).toContain("루브릭 「논리」: 상 5점 / 중 3점 / 하 1점");
+    expect(out.summary).toContain("- 엄다은 · 채점 0/2\n   1번: 엽록체에서 빛을 받아 일어난다\n   2번: 빛이 많을수록 기포가 많았다");
+    expect(out.summary).toContain("- 김하준 · 채점 1/2");
+    expect(out.summary).not.toContain("박서연");
+    expect(out.summary).not.toContain("최지우");
+    expect(out.summary).not.toContain("재미있었나요");
+  });
+
+  test("점수·수준·코멘트를 카드에 학생별로 적고 활동 id로 고정한다", async () => {
+    const out = await gradeResponses.propose(ctx(), {
+      activity: "광합성 탐구",
+      grades: [
+        { student: "엄다은", question: 1, score: 10, comment: "엽록체와 빛을 정확히 씀" },
+        { student: "엄다은", question: 2, level: "상" },
+        { student: "김하준", question: "실험 결과", level: "하" },
+        { student: "김하준", comment: "결과를 근거로 다시 써 보자" },
+      ],
+    });
+    expect(out.summary).toBe(
+      '「2학년 과학」 보드의 「광합성 탐구 보고서」 응답 2명을 채점합니다(초안, 확정은 하지 않음):\n- 엄다은: 1번 10/10점, 코멘트 "엽록체와 빛을 정확히 씀" · 2번 논리 상(5점)\n- 김하준: 2번 논리 하(1점) · 종합 코멘트 "결과를 근거로 다시 써 보자"'
+    );
+    expect(out.input.activity).toBe(formId);
+  });
+
+  test("배점 밖 점수, 루브릭에 점수, 없는 수준, 확정된 학생, 없는 학생은 고칠 말을 돌려준다", async () => {
+    const cases = [
+      [{ student: "엄다은", question: 1, score: 12 }, /1번은 0~10점입니다/],
+      [{ student: "엄다은", question: 2, score: 3 }, /루브릭 문항이라 점수 대신 level/],
+      [{ student: "엄다은", question: 2, level: "최상" }, /「최상」 수준이 없습니다. 수준: 상, 중, 하/],
+      [{ student: "박서연", question: 1, score: 5 }, /이미 확정되어 고칠 수 없습니다/],
+      [{ student: "이도윤", question: 1, score: 5 }, /제출 응답이 없습니다/],
+      [{ student: "엄다은", question: 3, score: 1 }, /3번 문항이 없습니다|채점하는 문항: 1번, 2번/],
+    ];
+    for (const [one, message] of cases) {
+      const out = await gradeResponses.propose(ctx(), { activity: "광합성 탐구", grades: [one] });
+      expect(out.error).toBe("INVALID_INPUT");
+      expect(out.summary).toMatch(message);
+    }
+  });
+
+  test("평가 모드가 아닌 활동은 채점하지 않는다", async () => {
+    const quiz = { ...form, settings: { quizMode: true } };
+    const out = await gradeResponses.propose(ctx({ deps: { readableFormPairs: async () => ({ visible: [{ form: quiz, board }], hiddenClass: [] }) } }), {
+      activity: "광합성",
+    });
+    expect(out.summary).toMatch(/활동은 평가 모드가 아니라/);
+  });
+
+  test("누르면 학생마다 화면과 같은 채점 저장을 부르고, 그사이 확정되면 저장하지 않는다", async () => {
+    const calls = [];
+    const sheetRowControllers = {
+      updateAssessment: async (req, res) => (calls.push([req.params._id, req.body]), res.status(200).send({})),
+    };
+    const run = ctx({ deps: { sheetRowControllers } });
+    const plan = await gradeResponses.propose(run, {
+      activity: "광합성 탐구",
+      grades: [
+        { student: "엄다은", question: 1, score: 9 },
+        { student: "엄다은", question: 2, level: "중", comment: "근거 한 가지 더" },
+      ],
+    });
+    const done = await gradeResponses.commit(run, plan.input);
+    expect(calls).toEqual([
+      ["r1".padEnd(24, "0"), { byField: { q1: { score: 9 }, q2: { byRubric: { r1: { levelId: "l2" } }, comment: "근거 한 가지 더" } } }],
+    ]);
+    expect(done.summary).toBe("1명의 채점을 저장했습니다. 확정은 채점 화면에서 선생님이 합니다.");
+
+    const finalized = ctx({
+      deps: {
+        sheetRowControllers,
+        findSheetRows: async (req, res) =>
+          res.status(200).send({ rows: ROWS().map((one) => (one._respondentName === "엄다은" ? { ...one, data: { ...one.data, _assessment: { final: { status: "finalized" } } } } : one)) }),
+      },
+    });
+    await expect(gradeResponses.commit(finalized, plan.input)).rejects.toThrow(/이미 확정되어/);
+    expect(calls).toHaveLength(1);
+  });
+});
