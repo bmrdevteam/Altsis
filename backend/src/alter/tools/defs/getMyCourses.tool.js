@@ -292,6 +292,10 @@ export const myCoursesResult = (
     summaryParts.push(
       `openedOnly ${openedOnly.length}개는 내가 개설만 하고 다른 선생님(teachers)이 가르치는 수업입니다. 내 시간표·빈 시간·수업 교체를 따질 때는 courses만 보고, openedOnly 시간은 그 선생님의 시간으로 말하세요.`
     );
+    // 사용자는 진행 줄에서 「개설만 N개」를 본다. 답의 표가 courses만 보이면 빠진 수업이 왜 없는지 답이 말해야 숫자가 맞는다(#748).
+    summaryParts.push(
+      `답에서 수업을 표·목록으로 보이면 courses ${items.length}개만 넣고, 개설만 한 ${openedOnly.length}개는 다른 선생님이 가르쳐 넣지 않았다고 한 문장으로 밝히세요(사용자가 그 수업도 물었으면 따로 나눠 보이세요).`
+    );
   }
   const asked = askedSlots(userMessage, now);
   const slots = slotFacts(
@@ -316,7 +320,7 @@ export const myCoursesResult = (
   const out = compact({
     summary: summaryParts.join(" "),
     display: openedOnly.length
-      ? `담당 수업 ${items.length}개 · 개설만 ${openedOnly.length}개`
+      ? `내가 가르치는 수업 ${items.length}개 · 개설만 한 수업 ${openedOnly.length}개(다른 선생님 수업)`
       : items.length
         ? `수업 ${items.length}개`
         : "수업 없음",
