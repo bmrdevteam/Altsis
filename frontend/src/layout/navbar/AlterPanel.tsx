@@ -544,6 +544,11 @@ const AlterPanel = ({ onClose }: Props) => {
   const [historySkillFilter, setHistorySkillFilter] = useState<
     "all" | TAlterSkillId
   >("all");
+  // 대화 목록 검색(#746). 입력은 바로 보이고, 서버 검색은 잠깐 멈췄을 때 한 번 한다.
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [historySearch, setHistorySearch] = useState("");
+  const historySearchRef = useRef("");
+  const historyRequestRef = useRef(0);
   const [historySelectMode, setHistorySelectMode] = useState(false);
   const [selectedHistoryIds, setSelectedHistoryIds] = useState<Set<string>>(
     () => new Set()
@@ -1354,10 +1359,12 @@ const AlterPanel = ({ onClose }: Props) => {
   const loadConversations = async (opts?: { append?: boolean }) => {
     if (!schoolIdForAlter) return;
     const append = Boolean(opts?.append);
+    const request = ++historyRequestRef.current;
     if (append) setHistoryLoadingMore(true);
     else setHistoryLoading(true);
     try {
       const params = new URLSearchParams({ school: schoolIdForAlter });
+      if (historySearchRef.current) params.set("q", historySearchRef.current);
       if (append && conversations.length > 0) {
         const last = conversations[conversations.length - 1];
         const before = last.lastMessageAt || last.updatedAt;
@@ -1370,6 +1377,8 @@ const AlterPanel = ({ onClose }: Props) => {
       );
       if (!res.ok) throw new Error("대화 목록을 불러오지 못했습니다.");
       const data = await res.json();
+      // 검색어를 바꾸는 사이 늦게 온 앞 답은 버린다.
+      if (request !== historyRequestRef.current) return;
       const next = (data.conversations || []) as TAlterConversation[];
       setHistoryHasMore(Boolean(data.hasMore));
       setConversations((prev) => {
@@ -1444,8 +1453,24 @@ const AlterPanel = ({ onClose }: Props) => {
     setExpandedGuidelineId(null);
   };
 
+  useEffect(() => {
+    const next = historyQuery.trim();
+    const timer = window.setTimeout(() => setHistorySearch(next), 300);
+    return () => window.clearTimeout(timer);
+  }, [historyQuery]);
+
+  useEffect(() => {
+    if (historySearchRef.current === historySearch) return;
+    historySearchRef.current = historySearch;
+    if (showHistory) void loadConversations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historySearch]);
+
   const openHistoryList = () => {
     setShowHistory(true);
+    setHistoryQuery("");
+    setHistorySearch("");
+    historySearchRef.current = "";
     setHistorySkillFilter("all");
     exitHistorySelectMode();
     void loadConversations();
@@ -3928,6 +3953,18 @@ const AlterPanel = ({ onClose }: Props) => {
         closeTitle="창만 닫기 (진행 중 작업은 계속됩니다)"
       />
       <div className={chatUiStyle.listShell}>
+        {conversations.length > 0 || historyQuery ? (
+          <div className={style.historySearchRow}>
+            <input
+              type="search"
+              className={style.historySearchInput}
+              value={historyQuery}
+              onChange={(e) => setHistoryQuery(e.target.value)}
+              placeholder="대화 찾기 (제목·내용)"
+              aria-label="대화 찾기"
+            />
+          </div>
+        ) : null}
         {conversations.length > 0 && historySkillChips.length > 0 ? (
           <div
             className={style.historyFilterRow}
@@ -4003,8 +4040,12 @@ const AlterPanel = ({ onClose }: Props) => {
                   aria-hidden
                 />
               }
-              title="저장된 대화가 없습니다"
-              subtitle="새 대화를 시작해 Alter와 이야기해 보세요."
+              title={historySearch ? `「${historySearch}」와 맞는 대화가 없습니다` : "저장된 대화가 없습니다"}
+              subtitle={
+                historySearch
+                  ? "다른 말로 찾아보세요. 제목·화면 이름·대화 내용에서 찾습니다."
+                  : "새 대화를 시작해 Alter와 이야기해 보세요."
+              }
               action={
                 <Button
                   type="ghost"
@@ -4039,18 +4080,18 @@ const AlterPanel = ({ onClose }: Props) => {
                   count={c.messageCount}
                   time={`${c.status === "working" ? "진행 중 · " : ""}${formatAlterListTime(c.lastMessageAt)}`}
                   preview={
-                    c.lastMessagePreview || c.seasonLabel || listScreenTag(c) ? (
+                    c.matchPreview || c.lastMessagePreview || c.seasonLabel || listScreenTag(c) ? (
                       <>
                         {listScreenTag(c) ? (
                           <span className={style.listSeasonTag}>{listScreenTag(c)}</span>
                         ) : null}
-                        {listScreenTag(c) && (c.lastMessagePreview || c.seasonLabel) ? " · " : null}
-                        {c.lastMessagePreview ? (
+                        {listScreenTag(c) && (c.matchPreview || c.lastMessagePreview || c.seasonLabel) ? " · " : null}
+                        {c.matchPreview || c.lastMessagePreview ? (
                           <span className={style.listPreviewText}>
-                            {c.lastMessagePreview}
+                            {c.matchPreview || c.lastMessagePreview}
                           </span>
                         ) : null}
-                        {c.lastMessagePreview && c.seasonLabel ? " · " : null}
+                        {(c.matchPreview || c.lastMessagePreview) && c.seasonLabel ? " · " : null}
                         {c.seasonLabel ? (
                           <span className={style.listSeasonTag}>
                             {c.seasonLabel}

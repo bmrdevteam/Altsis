@@ -2102,3 +2102,20 @@
   border-color: var(--status-error);
   background: var(--status-error);
 }
+
+/* 대화 목록 검색(#746) */
+.historySearchRow {
+  padding: 10px 12px 0;
+  flex-shrink: 0;
+}
+
+.historySearchInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-color);
+  font-size: 13px;
+}

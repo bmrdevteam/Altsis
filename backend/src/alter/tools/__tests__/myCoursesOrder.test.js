@@ -40,7 +40,9 @@ describe("가르치는 수업과 개설만 한 수업(2026-12-11 하루 평가 2
     expect(result.openedOnly).toEqual([{ classTitle: "1학년 국어", teachers: ["선생님01"], when: "목 3교시 10:50–11:35" }]);
     expect(result.count).toBe(1);
     expect(result.summary).toContain("courses만");
-    expect(result.display).toBe("담당 수업 1개 · 개설만 1개");
+    expect(result.display).toBe("내가 가르치는 수업 1개 · 개설만 한 수업 1개(다른 선생님 수업)");
+    // 답의 표가 courses만 보여도 진행 줄의 숫자와 어긋나지 않게 빠진 까닭을 말하게 한다(#748).
+    expect(result.summary).toContain("개설만 한 1개는 다른 선생님이 가르쳐 넣지 않았다고");
   });
 
   test("개설만 한 수업이 없으면 예전 모양 그대로", () => {
