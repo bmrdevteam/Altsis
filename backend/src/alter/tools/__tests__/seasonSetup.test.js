@@ -173,6 +173,9 @@ describe("학기 평가 항목 지정", () => {
     const locked = await manageSeason.propose(run([], { hasEvaluationData: async () => true }), { action: "set_evaluation", semester: "다음 학기", evaluationAdd: [{ label: "자기 성찰" }] });
     expect(locked.error).toBe("INVALID_INPUT");
     expect(locked.summary).toMatch(/이미 입력된 평가가 있어/);
+    expect(locked.summary).toMatch(/다음 학기는 아직 없습니다.*새 학기를 만들어야/);
+    const lockedNow = await manageSeason.propose(run([], { hasEvaluationData: async () => true }), { action: "set_evaluation", evaluationAdd: [{ label: "자기 성찰" }] });
+    expect(lockedNow.summary).toMatch(/다음 학기\(2027학년도 1학기\)라면 semester에 넣어/);
     const missing = await manageSeason.propose(run([]), { action: "set_evaluation", semester: "다음 학기", evaluationRemove: ["출결"] });
     expect(missing.summary).toMatch(/없는 이름: 출결.*지금 항목: 세특/);
     const noOptions = await manageSeason.propose(run([]), { action: "set_evaluation", semester: "다음 학기", evaluationAdd: [{ label: "등급", kind: "select" }] });
