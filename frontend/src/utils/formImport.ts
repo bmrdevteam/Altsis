@@ -3,9 +3,11 @@
  * 예전에는 아무 파일이나 그대로 보냈고, 저장이 끝나기 전에 성공 알림을 띄웠으며,
  * 같은 이름이 있어 거절돼도 알리지 않았다. 제목 뒤에는 늘 「의 사본」을 붙였다.
  */
-export type ImportedForm = { title: string; type: string; data: unknown[] };
+export type ImportedFormType = "timetable" | "syllabus" | "print";
+export type ImportedForm = { title: string; type: ImportedFormType; data: object[] };
 
-const FORM_TYPES = new Set(["timetable", "syllabus", "print"]);
+const FORM_TYPES: readonly string[] = ["timetable", "syllabus", "print"];
+const isFormType = (value: string): value is ImportedFormType => FORM_TYPES.includes(value);
 
 const hasId = (value: unknown): value is { id: unknown; type?: unknown } =>
   !!value && typeof value === "object" && "id" in (value as object);
@@ -19,10 +21,10 @@ export const readImportedForm = (
   }
   const obj = raw as Record<string, unknown>;
   const type = String(obj.type || "");
-  if (!FORM_TYPES.has(type)) {
+  if (!isFormType(type)) {
     return { error: "양식 종류(시간표·강의계획서·출력)를 알 수 없는 파일입니다. 양식 목록의 「다운로드」로 받은 파일인지 확인해 주세요." };
   }
-  const data = Array.isArray(obj.data) ? obj.data.filter(hasId) : [];
+  const data: object[] = Array.isArray(obj.data) ? obj.data.filter(hasId) : [];
   if (!data.length) {
     return { error: "파일에 양식 내용(블록)이 없습니다. 빈 양식은 만들지 않았습니다." };
   }

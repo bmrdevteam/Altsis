@@ -137,8 +137,22 @@ export default defineTool({
             recurrence: next.patch.recurrence || event.recurrence,
           })
         : [];
+    // 카드의 표(#706): 바뀌는 항목은 바꾸기 전과 뒤를 함께 보인다. 안 바뀌는 항목은 어떤 일정인지 알아보게 둔다.
+    const oldMemo = String(event.description || "").trim();
+    const newMemo = String(next.patch.description || "").trim();
+    const changed = (before, after) => (before === after ? { value: after } : { value: after || "(비움)", before: before || "(없음)" });
+    const card = {
+      fields: [
+        { label: "구분", value: `${SCOPE_WORD[scope]} 일정` },
+        { label: "일정명", ...changed(event.title, next.patch.title) },
+        { label: "일시", ...changed(next.before, next.after) },
+        ...(oldMemo || newMemo ? [{ label: "메모", ...changed(oldMemo, newMemo) }] : []),
+      ],
+      note: `${isRecurring(event) ? "반복 전체가 바뀝니다." : ""}${clash}`.trim(),
+    };
     return {
       summary: `${summary}${clash}`,
+      card,
       weekendDays,
       pin: eventPin(event),
       ...(data !== input ? { input: data } : {}),

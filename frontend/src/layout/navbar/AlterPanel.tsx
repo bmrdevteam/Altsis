@@ -20,7 +20,13 @@ import {
   shouldForgetStoredConversation,
   writeActiveConversation,
 } from "./alterUi/activeConversation";
-import { confirmationCardState } from "./alterUi/confirmationCard";
+import {
+  AlterConfirmationCard,
+  confirmationCardState,
+  confirmationDetails,
+  confirmationIsDanger,
+} from "./alterUi/confirmationCard";
+import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
@@ -198,15 +204,7 @@ type ChatMessage = {
   images?: { url: string; alt?: string }[];
   scheduleProposal?: TScheduleProposal | null;
   scheduleSaved?: boolean;
-  confirmation?: {
-    id: string;
-    stage: string;
-    skillId?: string;
-    title?: string;
-    status?: string;
-    expiresAt?: string;
-    summary?: string;
-  } | null;
+  confirmation?: AlterConfirmationCard | null;
   scheduleDismissed?: boolean;
   /** 에이전트가 되묻는 선택지(ask_user). 뒤에 사용자 메시지가 오면 답한 것으로 본다. */
   ask?: TAlterAskCard | null;
@@ -260,12 +258,19 @@ const conversationListTitle = (c: {
   lastSkill?: string;
   title?: string;
   titleCustom?: boolean;
-}) =>
-  (c.titleCustom && c.title?.trim()) ||
-  c.contextLabel?.trim() ||
-  skillLabel(c.lastSkill) ||
-  c.title ||
-  "대화";
+}) => {
+  // 제목은 첫 요청으로 지은 것을 먼저 쓴다. 화면 이름은 목록 줄의 작은 표시로 따로 보인다(#707).
+  const title = c.title?.trim();
+  if (c.titleCustom && title) return title;
+  if (title && title !== "새 대화") return title;
+  return c.contextLabel?.trim() || skillLabel(c.lastSkill) || "대화";
+};
+
+/** 목록 줄에 붙일 화면 이름. 제목과 같으면 두 번 쓰지 않는다. */
+const listScreenTag = (c: { contextLabel?: string; title?: string; titleCustom?: boolean }) => {
+  const label = c.contextLabel?.trim() || "";
+  return label && label !== conversationListTitle(c) ? label : "";
+};
 
 /** 서버에 저장된 메시지 한 줄. 대화를 열 때와 끊긴 턴의 답을 찾을 때 같은 모양으로 바꾼다. */
 type StoredAlterRow = {
@@ -3514,7 +3519,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const pageDataEmptySubtitle = (() => {
     if (!pageDataHint) {
-      return "Alter에게 묻거나 일을 맡기세요. 일정 추가처럼 바꾸는 일은 확인 카드를 눌러야 저장됩니다. 추천 Skill을 고르면 초안·점검 모드로 전환됩니다.";
+      return "Alter에게 묻거나 일을 맡기세요. 일정 추가처럼 바꾸는 일은 확인 카드를 눌러야 저장됩니다.";
     }
     const { included, total, isPartial } = pageDataHint;
     if (isPartial && included < total) {
@@ -3527,7 +3532,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (isPartial) {
       return `지금 연 페이지 데이터를 기준으로 답합니다. 긴 내용은 일부만 포함될 수 있습니다.`;
     }
-    return `지금 연 페이지에 불러온 데이터(${total}건)를 기준으로 답합니다. 아래 Skill로 작성·점검 모드로 전환할 수 있습니다.`;
+    return `지금 연 페이지에 불러온 데이터(${total}건)를 기준으로 답합니다.`;
   })();
 
   const contextLabel =
@@ -4211,8 +4216,12 @@ const AlterPanel = ({ onClose }: Props) => {
                   count={c.messageCount}
                   time={`${c.status === "working" ? "진행 중 · " : ""}${formatAlterListTime(c.lastMessageAt)}`}
                   preview={
-                    c.lastMessagePreview || c.seasonLabel ? (
+                    c.lastMessagePreview || c.seasonLabel || listScreenTag(c) ? (
                       <>
+                        {listScreenTag(c) ? (
+                          <span className={style.listSeasonTag}>{listScreenTag(c)}</span>
+                        ) : null}
+                        {listScreenTag(c) && (c.lastMessagePreview || c.seasonLabel) ? " · " : null}
                         {c.lastMessagePreview ? (
                           <span className={style.listPreviewText}>
                             {c.lastMessagePreview}
@@ -4420,7 +4429,12 @@ const AlterPanel = ({ onClose }: Props) => {
               />
             }
             title="질문해 보세요"
-            subtitle={pageDataEmptySubtitle}
+            // Skill 안내는 실제로 고를 Skill 칩이 보일 때만 붙인다(#707: 칩이 없는데 "아래 Skill로"라고 했다).
+            subtitle={`${pageDataEmptySubtitle}${
+              skillChips.some((skill) => unifySkill(skill) !== "agent")
+                ? " 아래 Skill을 고르면 초안·점검 모드로 바뀝니다."
+                : ""
+            }`}
           />
         )}
         {messages.map((msg) => (
@@ -4531,7 +4545,10 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmationCardState(msg.confirmation) === "pending" ? (
               // 상자 카드 대신 대화 안의 짧은 줄과 작은 버튼(피클 방식). 답 본문과 같은 문구는 다시 쓰지 않는다.
               <div className={style.inlineActions}>
-                {unshownCardSummary(msg) ? (
+                {confirmationDetails(msg.confirmation).length ? (
+                  // 항목 표가 있으면 글 요약 대신 표를 보인다(#706). 겹침 같은 사실은 표 아래 문단에 있다.
+                  <ConfirmationDetails details={confirmationDetails(msg.confirmation)} shownText={msg.content || ""} />
+                ) : unshownCardSummary(msg) ? (
                   <div className={style.inlineActionsText}>{unshownCardSummary(msg)}</div>
                 ) : null}
                 {busyConfirmIds.has(msg.confirmation.id) ? (
@@ -4548,7 +4565,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 <div className={style.inlineButtons}>
                   <button
                     type="button"
-                    className={style.inlinePrimary}
+                    className={`${style.inlinePrimary} ${confirmationIsDanger(msg.confirmation) ? style.inlinePrimaryDanger : ""}`}
                     disabled={busyConfirmIds.has(msg.confirmation.id)}
                     aria-busy={busyConfirmIds.has(msg.confirmation.id)}
                     onClick={() =>
