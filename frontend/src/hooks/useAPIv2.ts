@@ -3687,10 +3687,13 @@ export default function useAPIv2() {
    * @auth user
    */
   async function RCalendarSettings() {
-    const { visibleDays, referenceTime, categoryColors } = await database.R({
-      location: "calendar-settings/settings",
-    });
+    const { visibleDays, referenceTime, categoryColors, hiddenCalendars } =
+      await database.R({
+        location: "calendar-settings/settings",
+      });
     return {
+      // 일정 화면에서 숨긴 캘린더 키. 한 번도 저장하지 않았으면 null.
+      hiddenCalendars: (hiddenCalendars ?? null) as string[] | null,
       visibleDays: visibleDays as number[],
       referenceTime: referenceTime as string | null,
       categoryColors: categoryColors as Partial<{
@@ -3712,6 +3715,7 @@ export default function useAPIv2() {
   async function UCalendarSettings(props: {
     data: {
       visibleDays?: number[];
+      hiddenCalendars?: string[];
       referenceTime?: string | null;
       categoryColors?: Partial<{
         schoolCalendar: string | null;
