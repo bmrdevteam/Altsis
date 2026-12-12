@@ -50,6 +50,7 @@ import writePost from "./defs/writePost.tool.js";
 import readBoardPosts from "./defs/readBoardPosts.tool.js";
 import commentPost from "./defs/commentPost.tool.js";
 import saveCourseEvaluations from "./defs/saveCourseEvaluations.tool.js";
+import saveStudentRecords from "./defs/saveStudentRecords.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -79,6 +80,7 @@ const TOOLS = [
   getCourseEvaluations,
   saveCourseEvaluations,
   getStudentRecords,
+  saveStudentRecords,
   webSearch,
   generateImage,
   createCalendarEvent,

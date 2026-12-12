@@ -1,0 +1,287 @@
+import saveStudentRecords from "../defs/saveStudentRecords.tool.js";
+import { archiveDraftToInput, saveArchiveDraft } from "../lib/archiveDraftSave.js";
+import { archiveDraftRows, pickArchiveDraftTarget, resolveArchiveDraftContext } from "../lib/archiveDraftTarget.js";
+import {
+  archiveEditScope,
+  archivePinOf,
+  matchArchiveItem,
+  nextArchiveData,
+  planArchiveSave,
+  writableArchiveFields,
+} from "../lib/archiveWrite.js";
+
+const career = {
+  label: "진로 희망",
+  dataType: "object",
+  fields: [
+    { label: "희망 직업", type: "input" },
+    { label: "희망 계열", type: "select", options: ["인문", "자연", "예체능"] },
+    { label: "집 주소", type: "input" },
+    { label: "증빙", type: "file" },
+  ],
+  authTeacher: "viewAndEditMyStudents",
+  authStudent: "view",
+};
+const counsel = {
+  label: "상담기록",
+  dataType: "array",
+  fields: [
+    { label: "날짜", type: "input" },
+    { label: "내용", type: "input" },
+  ],
+  authTeacher: "viewAndEditStudents",
+};
+const managerOnly = { label: "학적 메모", dataType: "object", fields: [{ label: "메모" }], authManager: "viewAndEdit" };
+
+const reg = (id, name, teacher = "t1", userId = `s${id}`) => ({
+  _id: `r${id}`.padEnd(24, "0"),
+  user: `u${id}`.padEnd(24, "0"),
+  userId,
+  userName: name,
+  grade: "2",
+  teacher,
+});
+const regs = [reg("1", "김하늘"), reg("2", "이바다"), reg("3", "박구름", "t9"), reg("4", "최별", "t1"), reg("5", "최별", "t9", "s5x")];
+const asRow = (one, data) => ({ _id: one._id, user: one.user, studentId: one.userId, studentName: one.userName, data });
+
+describe("학생 기록 칸 값 정하기(lib/archiveWrite)", () => {
+  test("권한 범위는 학생 기록 화면의 저장 규칙과 같다", () => {
+    expect(archiveEditScope(career, { teacher: true })).toBe("mine");
+    expect(archiveEditScope(counsel, { teacher: true })).toBe("all");
+    expect(archiveEditScope(managerOnly, { teacher: true })).toBe("");
+    expect(archiveEditScope(managerOnly, { manager: true })).toBe("all");
+    expect(archiveEditScope(career, { manager: true })).toBe("");
+  });
+
+  test("파일·개인정보 칸은 쓰지 않고, 항목은 이름 일부로 찾는다", () => {
+    expect(writableArchiveFields(career).map((field) => field.label)).toEqual(["희망 직업", "희망 계열"]);
+    expect(matchArchiveItem([career, counsel], "진로").item.label).toBe("진로 희망");
+    expect(matchArchiveItem([career, counsel], "상담 기록").item.label).toBe("상담기록");
+    expect(matchArchiveItem([career, counsel], "봉사").none).toBe(true);
+  });
+
+  test("한 줄 기록: 선택지 검사, 덮어쓰기는 overwrite일 때만, 막힌 칸·동명이인·범위 밖 학생은 이유와 함께", () => {
+    const rows = [asRow(regs[0], { "희망 직업": "" }), asRow(regs[1], { "희망 직업": "교사" }), asRow(regs[3], {}), asRow(regs[4], {})];
+    const plan = planArchiveSave({
+      item: career,
+      rows,
+      entries: [
+        { student: "김하늘", field: "희망 직업", value: "수의사" },
+        { student: "김하늘", field: "계열", value: "자연" },
+        { student: "이바다", field: "희망 직업", value: "의사" },
+        { student: "김하늘", field: "집 주소", value: "행복로" },
+        { student: "최별", field: "희망 직업", value: "작가" },
+        { student: "박구름", field: "희망 직업", value: "요리사" },
+        { student: "김하늘", field: "희망 계열", value: "공학" },
+      ],
+    });
+    expect(plan.append).toBe(false);
+    expect(plan.changes).toEqual([
+      { registration: regs[0]._id, studentName: "김하늘", label: "희망 직업", value: "수의사", before: "" },
+      { registration: regs[0]._id, studentName: "김하늘", label: "희망 계열", value: "자연", before: "" },
+    ]);
+    expect(plan.kept).toEqual([{ studentName: "이바다", label: "희망 직업" }]);
+    expect(plan.problems).toEqual([
+      "집 주소: 파일·개인정보 칸이라 Alter가 쓰지 않습니다",
+      "최별: 같은 이름의 학생이 2명이라 학생 아이디로 골라야 합니다",
+      "박구름: 이 기록을 고칠 수 있는 이번 학기 학생이 아닙니다",
+      "김하늘 희망 계열: 선택지(인문·자연·예체능)에 없는 값",
+    ]);
+    const again = planArchiveSave({ item: career, rows, entries: [{ student: "이바다", field: "희망 직업", value: "의사" }], overwrite: true });
+    expect(again.changes[0]).toMatchObject({ value: "의사", before: "교사" });
+  });
+
+  test("초안 행처럼 사용자 _id로 적은 학생도 찾는다", () => {
+    const plan = planArchiveSave({ item: career, rows: [asRow(regs[0], {})], entries: [{ student: regs[0].user, field: "희망 직업", value: "수의사" }] });
+    expect(plan.changes).toHaveLength(1);
+  });
+
+  test("여러 줄 기록은 학생마다 한 줄을 덧붙이고, 핀은 지금 줄 수로 정한다", () => {
+    const rows = [asRow(regs[0], [{ 날짜: "2026-11-02", 내용: "진로 상담" }])];
+    const plan = planArchiveSave({
+      item: counsel,
+      rows,
+      entries: [
+        { student: "김하늘", field: "날짜", value: "2026-12-12" },
+        { student: "김하늘", field: "내용", value: "학습 습관 상담" },
+      ],
+    });
+    expect(plan.append).toBe(true);
+    expect(plan.changes.map((one) => one.before)).toEqual(["#1", "#1"]);
+    expect(nextArchiveData(counsel, rows[0].data, { 날짜: "2026-12-12", 내용: "학습 습관 상담" })).toEqual([
+      { 날짜: "2026-11-02", 내용: "진로 상담" },
+      { 날짜: "2026-12-12", 내용: "학습 습관 상담" },
+    ]);
+    expect(nextArchiveData(career, { "희망 직업": "교사", "집 주소": "행복로" }, { "희망 직업": "의사" })).toEqual({
+      "희망 직업": "의사",
+      "집 주소": "행복로",
+    });
+  });
+});
+
+const ctx = (extra = {}) => ({
+  academyId: "eval",
+  user: { _id: "t1", academyId: "eval" },
+  school: { _id: "school1" },
+  seasonId: "season1",
+  ...extra,
+  deps: {
+    loadArchiveTarget: async () => ({ items: [{ item: career, scope: "mine" }, { item: counsel, scope: "all" }], regs }),
+    loadArchiveData: async (list, label) =>
+      new Map(list.map((one) => [one._id, label === "상담기록" ? [{ 날짜: "2026-11-02", 내용: "진로 상담" }] : one.userName === "이바다" ? { "희망 직업": "교사" } : {}])),
+    ...(extra.deps || {}),
+  },
+});
+
+describe("save_student_records: 확인 카드를 누르면 학생 기록 화면과 같은 API로 저장", () => {
+  test("카드 글과 등록 id로 고정한 입력, 지금 값 핀을 만든다", async () => {
+    const plan = await saveStudentRecords.propose(ctx(), { item: "진로", entries: [{ student: "김하늘", field: "희망 직업", value: "수의사" }] });
+    expect(plan.summary).toBe("학생 기록 「진로 희망」 희망 직업 칸에 1명 저장: 김하늘 수의사. 「진로 희망」은 학생도 보는 기록입니다.");
+    expect(plan.input).toEqual({ item: "진로 희망", entries: [{ student: regs[0]._id, field: "희망 직업", value: "수의사" }], overwrite: true });
+    expect(plan.pin).toBe(archivePinOf([{ registration: regs[0]._id, label: "희망 직업", before: "" }]));
+  });
+
+  test("내 반이 아닌 학생, 고칠 수 없는 항목은 이유를 돌려준다", async () => {
+    const outside = await saveStudentRecords.propose(ctx(), { item: "진로 희망", entries: [{ student: "박구름", field: "희망 직업", value: "요리사" }] });
+    expect(outside.error).toBe("INVALID_INPUT");
+    expect(outside.summary).toMatch(/박구름: 이 기록을 고칠 수 있는 이번 학기 학생이 아닙니다\. 이 항목은 내가 담임·부담임인 학생만/);
+    const unknown = await saveStudentRecords.propose(ctx(), { item: "학적 메모", entries: [{ student: "김하늘", field: "메모", value: "x" }] });
+    expect(unknown.summary).toMatch(/고칠 수 있는 항목: 진로 희망, 상담기록/);
+    const none = await saveStudentRecords.propose(ctx({ deps: { loadArchiveTarget: async () => ({ items: [], regs }) } }), {
+      item: "진로",
+      entries: [{ student: "김하늘", field: "희망 직업", value: "x" }],
+    });
+    expect(none.summary).toMatch(/고칠 수 있는 학생 기록 항목이 없습니다/);
+  });
+
+  test("누르면 학생 기록을 열고(없으면 화면처럼 만든다) 바꾼 칸만 얹어 같은 사용자로 저장한다", async () => {
+    const calls = [];
+    const archiveControllers = {
+      findByRegistration: async (req, res) => {
+        calls.push({ step: "open", query: req.query, user: req.user._id });
+        res.status(200).send({ archive: { _id: "a1".padEnd(24, "0"), data: { "진로 희망": { "집 주소": "행복로" } } } });
+      },
+      updateByRegistration: async (req, res) => {
+        calls.push({ step: "save", id: req.params._id, body: req.body });
+        res.status(200).send({});
+      },
+    };
+    const run = ctx({ deps: { archiveControllers } });
+    const plan = await saveStudentRecords.propose(run, {
+      item: "진로 희망",
+      entries: [
+        { student: "김하늘", field: "희망 직업", value: "수의사" },
+        { student: "김하늘", field: "희망 계열", value: "자연" },
+      ],
+    });
+    const done = await saveStudentRecords.commit(run, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([
+      { step: "open", query: { registration: regs[0]._id, label: "진로 희망" }, user: "t1" },
+      {
+        step: "save",
+        id: "a1".padEnd(24, "0"),
+        body: { registration: regs[0]._id, label: "진로 희망", data: { "집 주소": "행복로", "희망 직업": "수의사", "희망 계열": "자연" } },
+      },
+    ]);
+    expect(done.summary).toBe("학생 기록 「진로 희망」 희망 직업·희망 계열 칸에 1명 저장했습니다.");
+    expect(done.links[0].path).toBe(`/archive/${encodeURIComponent("진로 희망")}`);
+    expect(done.refresh).toBe("archives");
+  });
+
+  test("여러 줄 기록은 한 줄을 덧붙이고, 카드를 만든 뒤 줄이 늘었으면 저장하지 않는다", async () => {
+    const plan = await saveStudentRecords.propose(ctx(), {
+      item: "상담",
+      entries: [
+        { student: "박구름", field: "날짜", value: "2026-12-12" },
+        { student: "박구름", field: "내용", value: "학습 습관 상담" },
+      ],
+    });
+    expect(plan.summary).toMatch(/^학생 기록 「상담기록」에 1명 한 줄씩 덧붙임\(날짜·내용\): 박구름\./);
+    const later = ctx({
+      deps: {
+        loadArchiveData: async (list) => new Map(list.map((one) => [one._id, [{ 날짜: "1" }, { 날짜: "2" }]])),
+        archiveControllers: { findByRegistration: async () => { throw new Error("불리면 안 됨"); } },
+      },
+    });
+    await expect(saveStudentRecords.commit(later, plan.input, { pin: plan.pin })).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe("학생 기록 초안: 화면 밖 문맥과 저장 카드", () => {
+  const items = [{ item: career, scope: "mine" }, { item: counsel, scope: "all" }];
+
+  test("한 줄 기록만 초안 대상이고, 학생은 말한 이름이 먼저, 없으면 내 반", () => {
+    const named = pickArchiveDraftTarget({ items, regs, userId: "t1", text: "김하늘 진로 희망 초안 써 줘" });
+    expect(named.item.label).toBe("진로 희망");
+    expect(named.students.map((one) => one.userName)).toEqual(["김하늘"]);
+    const homeroom = pickArchiveDraftTarget({ items, regs, userId: "t1", text: "우리 반 기록 초안 써 줘" });
+    expect(homeroom.item.label).toBe("진로 희망");
+    expect(homeroom.students.map((one) => one.userName)).toEqual(["김하늘", "이바다", "최별"]);
+    const outside = pickArchiveDraftTarget({ items, regs, userId: "t1", text: "박구름 진로 희망 초안" });
+    expect(outside.stop).toMatch(/내가 고칠 수 있는 학생이 아닙니다/);
+    const onlyArray = pickArchiveDraftTarget({ items: [{ item: counsel, scope: "all" }], regs, userId: "t1", text: "상담 기록 초안" });
+    expect(onlyArray.stop).toMatch(/한 줄 학생 기록 항목이 없어/);
+  });
+
+  test("실행기가 읽는 행은 화면과 같은 꼴(학생은 사용자 _id, 값은 지금 칸)", () => {
+    const rows = archiveDraftRows(career, [regs[0]], new Map([[regs[0].user, { "희망 직업": "교사" }]]));
+    expect(rows).toEqual([
+      {
+        studentId: regs[0].user,
+        studentName: "김하늘",
+        studentGrade: "2",
+        registrationId: regs[0]._id,
+        values: { "희망 직업": "교사", "희망 계열": "" },
+      },
+    ]);
+  });
+
+  test("학생 기록 화면이 행을 넘겼으면 그대로, 아니면 서버가 문맥을 만들고 고른 것을 알린다", async () => {
+    const screen = { pageType: "archive", archiveLabel: "진로 희망", rows: [] };
+    expect(await resolveArchiveDraftContext({ ctx: { pageContext: screen } }, async () => { throw new Error("불리면 안 됨"); })).toBeNull();
+    const found = await resolveArchiveDraftContext({ ctx: { message: "우리 반 진로 희망 초안" } }, async ({ text }) => {
+      expect(text).toBe("우리 반 진로 희망 초안");
+      return { pageContext: { pageType: "archive", archiveLabel: "진로 희망", rows: [{}, {}] } };
+    });
+    expect(found.ctx.pageContext.archiveLabel).toBe("진로 희망");
+    expect(found.note).toBe(" 학생 기록은 「진로 희망」으로, 학생은 2명으로 골랐습니다.");
+    const stop = await resolveArchiveDraftContext({ ctx: { message: "기록 초안" } }, async () => ({ summary: "어느 항목인지 물어보세요." }));
+    expect(stop.stop).toBe("어느 항목인지 물어보세요.");
+  });
+
+  test("초안 행을 저장 입력으로 바꾸고 저장 카드를 낸다", async () => {
+    const draft = {
+      kind: "archive",
+      fillEmptyOnly: true,
+      rows: [
+        { studentId: regs[0].user, studentName: "김하늘", values: { "희망 직업": "수의사를 꿈꾸며 동물 관련 탐구를 이어 감." } },
+        { studentId: regs[1].user, studentName: "이바다", values: { "희망 직업": " " } },
+      ],
+    };
+    expect(archiveDraftToInput(draft, "진로 희망")).toEqual({
+      item: "진로 희망",
+      entries: [{ student: regs[0].user, field: "희망 직업", value: "수의사를 꿈꾸며 동물 관련 탐구를 이어 감." }],
+    });
+    const card = { id: "c1" };
+    const ok = await saveArchiveDraft({ ctx: { pageContext: { archiveLabel: "진로 희망" } }, draft }, async (tool, _ctx, input) => {
+      expect(tool.name).toBe("save_student_records");
+      expect(input.entries).toHaveLength(1);
+      return { confirmation: card };
+    });
+    expect(ok.confirmation).toBe(card);
+    expect(ok.line).toBe(" 아직 저장하지 않았습니다. 초안을 읽어 보고 확인 카드를 누르면 학생 기록 「진로 희망」에 저장됩니다.");
+    const no = await saveArchiveDraft({ ctx: { pageContext: { archiveLabel: "진로 희망" } }, draft }, async () => ({ summary: "권한이 없습니다." }));
+    expect(no.line).toContain("학생 기록 「진로 희망」에는 아직 넣지 않았습니다(권한이 없습니다.)");
+  });
+
+  test("학생 기록 이야기나 학생 기록 화면일 때만 저장 도구를 싣는다", () => {
+    const { boardWorkDeps } = jest.requireActual("../../skills/intent.js");
+    const on = (args) => saveStudentRecords.include({ mode: "chat", ...boardWorkDeps(args) });
+    expect(on({ message: "김하늘 진로 희망에 수의사 넣어 줘" })).toBe(true);
+    expect(on({ message: "가학생 상담 기록에 한 줄 넣어 줘" })).toBe(true);
+    expect(on({ message: "행동특성 초안 저장해 줘" })).toBe(true);
+    expect(on({ message: "이거 저장해 줘", pageContext: { pageType: "archive" } })).toBe(true);
+    expect(on({ message: "보드에 공지 올려 줘" })).toBe(false);
+    expect(on({ message: "내일 회의 기록해 줘" })).toBe(false);
+  });
+});

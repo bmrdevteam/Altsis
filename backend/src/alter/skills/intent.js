@@ -145,6 +145,8 @@ export const BOARD_WORK_FAMILIES = {
   approval: /결재|승인|반려/,
   // 수업 평가 칸 저장(save_course_evaluations). 이름은 보드 일이지만 "이 턴에 실을 쓰기 도구 갈래"라 함께 둔다.
   evaluation: /평가|세특|세부\s*능력|특기\s*사항|성취\s*(도|수준)|행특|멘토\s*의견/,
+  // 학생 기록 칸 저장(save_student_records). 학교 기록 양식 항목 이름은 학교마다 달라 흔한 말만 본다.
+  record: /학생\s*기록|생활\s*기록|생기부|행동\s*특성|행특|종합\s*의견|진로\s*(희망|기록)|상담\s*기록|봉사\s*(활동|기록)|기록\s*(에|칸|항목|초안|저장|넣)/,
 };
 const BOARD_PAGES = new Set(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
 
@@ -153,7 +155,7 @@ export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
   const page = pageContext && typeof pageContext === "object" ? pageContext : {};
   const all = Object.keys(BOARD_WORK_FAMILIES);
   if (page.boardId || page.formId || BOARD_PAGES.has(String(page.pageType || ""))) return all;
-  const onEvaluation = page.pageType === "evaluation" ? ["evaluation"] : [];
+  const onEvaluation = page.pageType === "evaluation" ? ["evaluation"] : page.pageType === "archive" ? ["record"] : [];
   const said = Array.isArray(history)
     ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
     : [];
