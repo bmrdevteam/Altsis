@@ -27,7 +27,8 @@ export const EVAL_MATERIAL_JOBS = [
   { id: "eval.save", area: "evaluation", job: "초안을 그 수업 평가 칸에 저장", route: "PUT /enrollments/:id/evaluation", via: { tool: "save_course_evaluations" } },
   { id: "eval.enter", area: "evaluation", job: "말한 값 바로 넣기(성취도 A, 점수, 한 줄 평가)", route: "PUT /enrollments/:id/evaluation", via: { tool: "save_course_evaluations" } },
   { id: "eval.rewrite", area: "evaluation", job: "이미 쓴 평가 다듬어 다시 쓰기", route: "PUT /enrollments/:id/evaluation", via: { skill: "evaluation-draft" } },
-  { id: "eval.fromActivity", area: "evaluation", job: "활동 응답·채점 결과를 평가 근거로 쓰기", route: "GET /alt-sheet-rows + PUT /enrollments/:id/evaluation" },
+  // 평가 초안 실행기가 그 수업 보드 활동 결과(퀴즈·평가 점수·교사 코멘트·서술 답)를 학생별 근거로 읽고, 저장 카드까지 낸다.
+  { id: "eval.fromActivity", area: "evaluation", job: "활동 응답·채점 결과를 평가 근거로 쓰기", route: "GET /alt-sheet-rows + PUT /enrollments/:id/evaluation", via: { skill: "evaluation-draft", evidence: "courseActivity" } },
   { id: "eval.import", area: "evaluation", job: "평가 CSV 한꺼번에 넣기", route: "POST /enrollments (evaluationImport)", reach: "초안 미리보기의 CSV 받기" },
   // 학생 기록(School.formArchive)
   { id: "record.read", area: "record", job: "학생 기록 항목 보기", route: "GET /archives", via: { tool: "get_student_records" } },
@@ -51,15 +52,19 @@ export const EVAL_MATERIAL_JOBS = [
 /**
  * 끝까지 하는 길이 실제로 있는지 확인하고 영역별로 센다. 없는 도구·스킬을 적어 두면 숫자가 부풀므로 그 줄은 error로 돌려준다.
  * 초안 스킬은 저장 카드까지 낼 때만(saves) 끝까지로 센다. 미리보기만 남기는 스킬은 reach다.
- * @param {{ hasTool: (name: string) => boolean, skillSaves: (id: string) => boolean }} probe
+ * @param {{ hasTool: (name: string) => boolean, skillSaves: (id: string) => boolean, skillReads?: (id: string, kind: string) => boolean }} probe
  */
-export const evalMaterialCoverage = ({ hasTool, skillSaves }, jobs = EVAL_MATERIAL_JOBS) => {
+export const evalMaterialCoverage = ({ hasTool, skillSaves, skillReads }, jobs = EVAL_MATERIAL_JOBS) => {
   const errors = [];
   const rows = jobs.map((job) => {
     const via = job.via || null;
     let done = false;
     if (via?.tool) done = hasTool(via.tool) || (errors.push(`${job.id}: 도구 ${via.tool} 없음`), false);
     if (via?.skill) done = skillSaves(via.skill) || (errors.push(`${job.id}: 스킬 ${via.skill}이 저장 카드를 내지 않음`), false);
+    if (done && via?.evidence && !(skillReads?.(via.skill, via.evidence))) {
+      errors.push(`${job.id}: 스킬 ${via.skill} — ${via.evidence} 근거를 읽지 않음`);
+      done = false;
+    }
     return { ...job, done, reached: done || Boolean(job.reach) };
   });
   const byArea = Object.keys(AREAS).map((area) => {

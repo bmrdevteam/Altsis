@@ -156,7 +156,7 @@ export const PAST_SEASON_GUIDELINE =
 /**
  * @param {object} params
  * @param {object} params.ctx
- * @param {{ message?: string, history?: object[], pageNote?: string, guidelines?: string, attachments?: object[] }} params.input
+ * @param {{ message?: string, history?: object[], pageNote?: string, guidelines?: string, attachments?: object[], dispatchNote?: string }} params.input
  * @param {"chat"|"schedule"|"event"} [params.mode]
  * @param {object[]} [params.tools] caller-supplied tools. Unattended modes still drop writes.
  * @param {object} [params.provider]
@@ -327,6 +327,8 @@ export const runAlterAgent = async ({
       pastedInstructionNote(input.message),
       skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
       deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
+      // 초안 단계(규칙 분기)가 멈추며 확인한 사실(runners/chat/run.js).
+      String(input.dispatchNote || "").slice(0, 400),
     ]
       .filter(Boolean)
       .join("\n"),

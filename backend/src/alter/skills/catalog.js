@@ -18,7 +18,7 @@ const FORM_ROLES = ["owner", "admin", "manager"];
  * saveTool: 초안을 저장하는 쓰기 도구. 있으면 초안 뒤 카드가 "반영"(저장 없음)이 아니라 그 도구의 저장 카드다
  *   (부팅 경로의 registerDispatchSaver가 잇는다. 2026-12-12 세특 초안이 저장되지 않던 빈칸).
  */
-const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", ...partial }) => ({
+const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", evidence = [], ...partial }) => ({
   ...resolveSkillMeta({
     kind: "draft",
     channel: "dispatch",
@@ -34,6 +34,8 @@ const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", ...pa
   needsWhere,
   applyOn,
   ...(saveTool ? { saveTool } : {}),
+  // 실행기가 초안 근거로 스스로 읽는 자료. courseActivity: 그 수업 보드 활동 결과(services/courseActivityEvidence.js).
+  ...(evidence.length ? { evidence } : {}),
 });
 
 /**
@@ -56,12 +58,13 @@ export const DISPATCH_SKILLS = [
   draft({
     id: "evaluation-draft",
     title: "평가",
-    description: "평가 항목 초안",
+    description: "평가 항목 초안(그 수업 보드 활동 결과를 근거로 읽음)",
     screens: ["evaluation"],
     // 평가 탭이 아니어도 dispatch 문맥 단계가 수업을 찾아 채운다(evaluationDraftTarget).
     needs: ["syllabusId"],
     needsWhere: "그 수업의 평가 화면",
     saveTool: "save_course_evaluations",
+    evidence: ["courseActivity"],
   }),
   draft({
     id: "archive-draft",
