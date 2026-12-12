@@ -42,6 +42,8 @@ import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js"
 import callExternalTool from "./defs/callExternalTool.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
 import findMyForm from "./defs/findMyForm.tool.js";
+import manageForm from "./defs/manageForm.tool.js";
+import managePost from "./defs/managePost.tool.js";
 import createActivity from "./defs/createActivity.tool.js";
 import editActivity from "./defs/editActivity.tool.js";
 import manageBoard from "./defs/manageBoard.tool.js";
@@ -70,6 +72,7 @@ const TOOLS = [
   getCurrentScreen,
   getPendingApprovals,
   findMyForm,
+  manageForm,
   getFormSubmissionStatus,
   readFormResponses,
   gradeResponses,
@@ -98,6 +101,7 @@ const TOOLS = [
   writePost,
   readBoardPosts,
   commentPost,
+  managePost,
   updateMyCalendarEvent,
   deleteMyCalendarEvent,
   remember,

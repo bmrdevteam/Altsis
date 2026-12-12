@@ -1,0 +1,174 @@
+/**
+ * 관리자 양식(시간표·강의계획서·출력·문서 양식) 자체를 다룬다: 이름 바꾸기, 하나 복사, 보관(목록에서 숨김), 복원.
+ *
+ * 전에는 양식 자체를 다루는 도구가 없어 "양식 이름 바꿔 줘"가 본문 고치기 초안(「해당 부분만 수정」)으로 가서
+ * "고칠 블록을 찾지 못했습니다"로 끝났고(#828), "이 양식 복사해 줘"는 게시판 전체 복제 카드가 됐다(#825).
+ * 저장은 화면과 같은 컨트롤러(controllers/forms.js update·copy·archive·restore)를 같은 사용자로 부르고,
+ * 라우트 미들웨어가 하던 권한 검사는 policy/formAdminAccess.js로 카드 전과 저장 전에 다시 본다.
+ * 대상은 tools/lib/targets.js 하나로 고른다(이름·id·지금 연 양식 화면).
+ */
+
+import { z } from "zod";
+import { AlterError } from "../../core/errors.js";
+import { quoteWith } from "../../core/particle.js";
+import { canManageAdminForm, canManageAdminForms } from "../../policy/formAdminAccess.js";
+import { defineTool } from "../defineTool.js";
+import { ADMIN_FORM_TYPE_LABELS, adminFormPath } from "../lib/adminForms.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
+import { callController } from "../lib/controllerCall.js";
+import { pickTarget } from "../lib/targets.js";
+
+const NAME_MAX = 80;
+const ACTIONS = ["rename", "copy", "archive", "restore"];
+
+const input = z
+  .object({
+    action: z.enum(ACTIONS).describe("rename 이름 바꾸기, copy 양식 하나 복사(「이름의 사본」), archive 보관(목록에서 숨김), restore 보관 풀기"),
+    form: z.string().trim().max(NAME_MAX).optional().describe("양식 이름(일부) 또는 id. 비우면 지금 연 양식"),
+    name: z.string().trim().min(1).max(NAME_MAX).optional().describe("rename의 새 이름, copy에서 사본에 붙일 이름(없으면 「원래 이름의 사본」)"),
+  })
+  .strict();
+
+const idText = (value) => String(value?._id ?? value ?? "");
+const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
+const typeLabel = (form) => ADMIN_FORM_TYPE_LABELS[form?.type] || "양식";
+const stamp = (form) => {
+  const time = form?.updatedAt ? new Date(form.updatedAt).getTime() : 0;
+  return `${idText(form)}:${Number.isFinite(time) ? time : 0}`;
+};
+const THIS_FORM_RE = /(?:^|[\s"'「(])(?:이|현재|지금\s*(?:연|열어\s*둔|보는|열린)|열어\s*둔)\s*(?:양식|서식)/;
+
+const loadForms = async (ctx) => {
+  if (ctx.deps?.loadAdminForms) return ctx.deps.loadAdminForms(ctx);
+  const { Form } = await import("../../../models/index.js");
+  return Form(ctx.academyId).find({}).select("_id title type archived school updatedAt").sort({ updatedAt: -1 }).limit(300).lean();
+};
+
+const loadFull = async (ctx, id) => {
+  if (ctx.deps?.loadAdminForm) return ctx.deps.loadAdminForm(id);
+  const { Form } = await import("../../../models/index.js");
+  return Form(ctx.academyId).findById(id).lean();
+};
+
+const formsApi = async (ctx) => ctx.deps?.formControllers || (await import("../../../controllers/forms.js"));
+
+/** 이번 요청의 대상 양식 하나(권한을 통과한 것 중에서). */
+const chooseForm = async (ctx, data) => {
+  if (!canManageAdminForms(ctx.user)) {
+    return { error: "관리자 양식은 학교 관리자만 다룹니다. 이 계정은 관리자 양식을 바꿀 수 없습니다." };
+  }
+  const rows = (await loadForms(ctx)).filter((form) => canManageAdminForm(ctx.user, form));
+  const scope = data.action === "restore" ? rows.filter((form) => form.archived) : data.action === "archive" ? rows.filter((form) => !form.archived) : rows;
+  const picked = pickTarget(scope.length ? scope : rows, data.form || "", {
+    what: "양식",
+    nameOf: (form) => form.title,
+    idOf: idText,
+    lineOf: (form) => `「${form.title}」(${typeLabel(form)}${form.archived ? ", 보관됨" : ""})`,
+    openId: idText(ctx.pageContext?.formId),
+    pointsAtOpen: THIS_FORM_RE.test(String(ctx.userMessage ?? "")),
+    again: "manage_form form에 그 양식 id를 넣어",
+  });
+  return picked;
+};
+
+const sameTitle = (rows, title, exceptId = "") =>
+  rows.find((form) => squash(form.title) === squash(title) && idText(form) !== String(exceptId));
+
+const plan = async (ctx, data) => {
+  const picked = await chooseForm(ctx, data);
+  if (picked.error) return { error: picked.error };
+  const form = picked.row;
+  const label = `${typeLabel(form)} 양식`;
+  if (data.action === "rename") {
+    const next = String(data.name || "").trim();
+    if (!next) return { error: "새 이름을 name에 넣어 다시 부르세요." };
+    if (squash(next) === squash(form.title)) return { same: true, summary: `${quoteWith(form.title, "은/는")} 이미 그 이름입니다. 카드를 만들지 않았습니다.` };
+    const twin = sameTitle(await loadForms(ctx), next, idText(form));
+    if (twin) return { error: `같은 이름의 양식 ${quoteWith(twin.title, "이/가")} 이미 있습니다. 다른 이름을 사용자에게 물으세요.` };
+    return { form, summary: `${label} 「${form.title}」의 이름을 ${quoteWith(next, "으로/로")} 바꿉니다. 본문·권한은 그대로입니다.` };
+  }
+  if (data.action === "copy") {
+    const copyName = String(data.name || "").trim() || `${form.title}의 사본`;
+    const twin = sameTitle(await loadForms(ctx), copyName);
+    if (twin) return { error: `사본 이름 ${quoteWith(copyName, "과/와")} 같은 양식이 이미 있습니다. 사본 이름을 name에 다르게 넣거나 사용자에게 물으세요.` };
+    return { form, summary: `${label} ${quoteWith(form.title, "을/를")} 하나만 복사해 「${copyName}」 양식을 만듭니다. 원본은 그대로이고, 보드나 다른 양식은 건드리지 않습니다.` };
+  }
+  if (data.action === "archive") {
+    if (form.archived) return { same: true, summary: `${quoteWith(form.title, "은/는")} 이미 보관된 양식입니다. 카드를 만들지 않았습니다.` };
+    return { form, summary: `${label} ${quoteWith(form.title, "을/를")} 보관합니다. 목록의 「보관됨」으로 옮겨지고 지워지지 않으며 다시 복원할 수 있습니다.` };
+  }
+  if (!form.archived) return { same: true, summary: `${quoteWith(form.title, "은/는")} 보관된 양식이 아닙니다. 카드를 만들지 않았습니다.` };
+  return { form, summary: `보관된 ${label} ${quoteWith(form.title, "을/를")} 다시 목록으로 복원합니다.` };
+};
+
+export default defineTool({
+  name: "manage_form",
+  label: "관리자 양식",
+  activity: "관리자 양식 다루는 중",
+  description:
+    "관리자 양식(시간표·강의계획서·출력·문서 양식) 하나의 이름 바꾸기, 하나만 복사, 보관, 복원. 양식 본문(칸·블록) 고치기는 하지 않습니다. 확인 카드를 누르면 저장됩니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  refresh: "forms",
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager"],
+    costTier: "low",
+  },
+  promptHints: ["관리자 양식 이름 바꾸기·복사·보관·복원: manage_form."],
+  include: (deps = {}) => wantsBoardWork(deps, "formAdmin"),
+  async propose(ctx, data) {
+    const result = await plan(ctx, data);
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.same) return { read: true, summary: result.summary };
+    return {
+      summary: result.summary,
+      input: { ...data, form: idText(result.form) },
+      pin: stamp(result.form),
+    };
+  },
+  async commit(ctx, data, { pin } = {}) {
+    const full = await loadFull(ctx, data.form);
+    if (!full || !canManageAdminForm(ctx.user, full)) {
+      throw new AlterError("FORBIDDEN", 403, "이 양식을 다룰 권한이 없어졌거나 양식을 찾지 못했습니다.");
+    }
+    if (pin && stamp(full) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 양식이 바뀌었습니다. 다시 요청해 주세요.");
+    const api = await formsApi(ctx);
+    const call = (fn, body, label) =>
+      callController(fn, { user: ctx.user, params: { _id: idText(full) }, body, label, forbidden: "관리자 양식은 학교 관리자만 바꿀 수 있습니다." });
+    const open = (form) => [{ kind: "page", title: `「${String(form.title).slice(0, 30)}」 열기`, path: adminFormPath(idText(form)) }];
+    if (data.action === "rename") {
+      const out = await call(api.update, { title: data.name, data: full.data || [] }, "양식 이름 바꾸기");
+      const form = out?.form || { ...full, title: data.name };
+      return { summary: `양식 이름을 ${quoteWith(form.title, "으로/로")} 바꿨습니다.`, links: open(form), refresh: "forms" };
+    }
+    if (data.action === "copy") {
+      const out = await call(api.copy, {}, "양식 복사");
+      let copy = out?.form || {};
+      if (data.name && copy._id) {
+        const renamed = await callController(api.update, {
+          user: ctx.user,
+          params: { _id: idText(copy) },
+          body: { title: data.name, data: copy.data || full.data || [] },
+          label: "사본 이름 붙이기",
+          forbidden: "관리자 양식은 학교 관리자만 바꿀 수 있습니다.",
+        });
+        copy = renamed?.form || { ...copy, title: data.name };
+      }
+      return { summary: `${quoteWith(full.title, "을/를")} 복사해 「${copy.title || `${full.title}의 사본`}」 양식을 만들었습니다.`, links: copy._id ? open(copy) : [], refresh: "forms" };
+    }
+    if (data.action === "archive") {
+      await call(api.archive, {}, "양식 보관");
+      return { summary: `${quoteWith(full.title, "을/를")} 보관했습니다. 목록의 「보관됨」에서 다시 복원할 수 있습니다.`, refresh: "forms" };
+    }
+    await call(api.restore, {}, "양식 복원");
+    return { summary: `${quoteWith(full.title, "을/를")} 복원했습니다.`, links: open(full), refresh: "forms" };
+  },
+});
