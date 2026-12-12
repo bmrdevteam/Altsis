@@ -48,6 +48,7 @@ import decideApprovals from "./defs/decideApprovals.tool.js";
 import writePost from "./defs/writePost.tool.js";
 import readBoardPosts from "./defs/readBoardPosts.tool.js";
 import commentPost from "./defs/commentPost.tool.js";
+import saveCourseEvaluations from "./defs/saveCourseEvaluations.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -74,6 +75,7 @@ const TOOLS = [
   getMyCourses,
   getMyStudents,
   getCourseEvaluations,
+  saveCourseEvaluations,
   getStudentRecords,
   webSearch,
   generateImage,
