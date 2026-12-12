@@ -19,6 +19,7 @@ import { calendarLines } from "../alter/core/koDates.js";
 import { pendingClaimNote, pendingDoneClaims } from "../alter/core/pendingClaims.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
+import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
 
 /** 인자 순서와 상관없는 비교용 문자열. */
@@ -507,6 +508,8 @@ export const runAgentLoop = async ({
     (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
   let claimNudged = false;
   let factsNudged = false;
+  // 사용자가 정한 정답 배치(정답 위치 서로 다르게)를 어긴 답은 한 번 다시 쓰게 한다(#893).
+  let keysNudged = false;
   let pendingOffer = null;
   let offerNudged = false;
   let offerBase = null;
@@ -854,6 +857,15 @@ export const runAgentLoop = async ({
             emit("step", { message: "빠진 사실 넣는 중…" });
             messages.push({ role: "assistant", content: turn.text });
             messages.push({ role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(leftOut) }) });
+            finalOnly = true;
+            continue;
+          }
+          const clash = !keysNudged && !confirmation ? keyClash(userMessage, action.text) : null;
+          if (clash) {
+            keysNudged = true;
+            emit("step", { message: "정답 위치 맞추는 중…" });
+            messages.push({ role: "assistant", content: turn.text });
+            messages.push({ role: "user", content: wrapToolResult("_keys", { note: keyClashNote(clash) }) });
             finalOnly = true;
             continue;
           }
