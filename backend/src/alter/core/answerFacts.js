@@ -79,15 +79,50 @@ export const missingFacts = (answer, facts = []) => {
 // (2026-12-11 8차: 남은 입력 줄이 마지막 질문 뒤에 붙어 질문이 본문 중간에 낀 것처럼 읽힘).
 const QUESTION_END = /[?？]\s*$/;
 
+/** 사실 줄의 머리말 끝 낱말("맡은 학생: …" → "학생"). 답이 그 도구의 주제를 다루는지 보는 데 쓴다. */
+const subjectWord = (line) => {
+  const head = String(line || "").match(/^([^:：]{1,40})[:：]/);
+  const word = head ? head[1].trim().split(/\s+/).pop() : "";
+  return word && word.length >= 2 ? word : "";
+};
+
+/**
+ * 한 도구의 사실 묶음이 이 답의 주제인가. 답이 그 묶음의 숫자 하나라도 말했거나 첫 줄의 주제 낱말을 썼으면 주제다.
+ * 모델이 곁가지로 불러 놓고 답에 쓰지 않은 도구의 사실은 붙이지 않는다
+ * (#705: 개설 수업 승인 점검 답 끝에 「맡은 학생: 모두 30명」「기준: 2026 2학기」가 붙음).
+ */
+const groupOnTopic = (answer, lines) => {
+  if (lines.some((line) => factTokens(line).some((token) => mentions(answer, token)))) return true;
+  const word = subjectWord(lines[0]);
+  return Boolean(word) && String(answer || "").includes(word);
+};
+
+/**
+ * 답의 주제인 도구의 사실만. 묶음(배열의 배열)이면 묶음마다 보고, 평평한 줄 목록은 그대로 둔다.
+ * @param {string} answer
+ * @param {Array<string|string[]>} facts
+ */
+export const onTopicFacts = (answer, facts = []) => {
+  const list = Array.isArray(facts) ? facts : [];
+  // 평평한 목록은 한 흐름(검색 스킬 등)이 답 전체를 위해 낸 사실이라 그대로 본다.
+  if (!list.some(Array.isArray)) return list;
+  return list
+    .map((row) => (Array.isArray(row) ? row : [row]))
+    .map((rows) => rows.map((row) => String(row || "").trim()).filter(Boolean))
+    .filter((rows) => rows.length && groupOnTopic(answer, rows))
+    .flat();
+};
+
 /**
  * 빠진 사실을 답 본문 끝(마지막 되묻는 문단 앞)에 붙인다. 답이 비었거나 빠진 것이 없으면 그대로.
+ * 답이 다루지 않은 도구의 사실은 붙이지 않는다(onTopicFacts).
  * @param {string} answer
- * @param {string[]} facts
+ * @param {Array<string|string[]>} facts 사실 줄 목록, 또는 도구별 묶음
  */
 export const keepAnswerFacts = (answer, facts = []) => {
   const text = String(answer || "").trim();
   if (!text) return text;
-  const missing = missingFacts(text, facts);
+  const missing = missingFacts(text, onTopicFacts(text, facts));
   if (!missing.length) return text;
   const block = missing.length === 1 ? missing[0] : missing.map((line) => `- ${line}`).join("\n");
   const paragraphs = text.split(/\n{2,}/);
