@@ -143,6 +143,7 @@ import {
   type TAlterDocumentReviewResult,
 } from "./alterUi";
 import { particle } from "utils/koParticle";
+import { formSaveErrorText } from "./alterUi/formSaveError";
 import type { TSearchSeasonScope } from "./alterUi/types";
 import { ALTER_CHAT_SNAPSHOT_PROFILES } from "utils/alterChatSnapshot";
 import AlterStarIcon from "./AlterStarIcon";
@@ -3379,8 +3380,7 @@ const AlterPanel = ({ onClose }: Props) => {
       try {
         await FormAPI.CForm({ data: plan.body });
       } catch (err: any) {
-        setError(err.message || "양식을 저장하지 못했습니다.");
-        return;
+        return failApply(formSaveErrorText(err, plan.body.title));
       }
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
       setError("");

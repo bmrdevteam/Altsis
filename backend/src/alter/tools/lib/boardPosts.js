@@ -5,7 +5,7 @@
 
 import { canUserSeePost, getUserRoleInSeason, isBoardMember } from "../../../services/boards.js";
 import { quoteWith } from "../../core/particle.js";
-import { boardLabel, loadManageableBoards } from "./boardTargets.js";
+import { boardLabel, loadManageableBoards, pickBoard } from "./boardTargets.js";
 import { seoulLabel } from "./wallTime.js";
 
 const COMMENT_MAX = 20;
@@ -64,7 +64,7 @@ export const loadComments = async (ctx, post) => {
   const query = { post: post._id, isActive: true };
   const [count, rows] = await Promise.all([
     Comment(ctx.academyId).countDocuments(query),
-    Comment(ctx.academyId).find(query).select("content authorName createdAt parentComment").sort({ createdAt: -1 }).limit(COMMENT_MAX).lean(),
+    Comment(ctx.academyId).find(query).select("content author authorName createdAt parentComment").sort({ createdAt: -1 }).limit(COMMENT_MAX).lean(),
   ]);
   return { count, rows: rows.reverse() };
 };
@@ -158,4 +158,34 @@ export const audienceLine = (post) => {
   if (!users.length) return "볼 수 있는 사람: 보드 구성원 전체";
   const names = users.map((one) => one?.userName || one?.userId).filter(Boolean);
   return `볼 수 있는 사람: ${users.length}명만(${names.slice(0, 8).join(", ")}${names.length > 8 ? ` 외 ${names.length - 8}명` : ""})`;
+};
+
+/**
+ * 이번 요청의 글 하나: id, 제목, 또는 지금 연 글. 보드 이름을 주면 그 보드 안에서, 없으면 지금 연 보드를 먼저 본다.
+ * 댓글 달기·고치기·지우기와 글 삭제·고정이 같은 규칙으로 글을 고르게 한 곳에 둔다.
+ * @returns {Promise<{hit?: {post, entry}, error?: string}>}
+ */
+export const chooseReadablePost = async (ctx, { post: wanted, board }, { what = "어느 글인지", empty = "볼 수 있는 보드가 없습니다." } = {}) => {
+  const scopeAll = await loadReadableBoards(ctx);
+  if (!scopeAll.length) return { error: empty };
+  let scope = scopeAll;
+  const pageBoard = idText(ctx.pageContext?.boardId);
+  if (board) {
+    const picked = pickBoard(scopeAll.map((entry) => entry.board), board, null);
+    if (!picked.board) {
+      const names = scopeAll.slice(0, 12).map((entry) => `「${boardLabel(entry.board)}」`).join(", ");
+      return { error: `${quoteWith(String(board).slice(0, 40), "이/가")} 맞는 보드를 고르지 못했습니다. 볼 수 있는 보드: ${names}.` };
+    }
+    scope = scopeAll.filter((entry) => idText(entry.board) === idText(picked.board));
+  } else if (pageBoard) {
+    const here = scopeAll.filter((entry) => idText(entry.board) === pageBoard);
+    if (here.length) scope = here;
+  }
+  const want = wanted || idText(ctx.pageContext?.postId);
+  if (!want) return { error: `${what} post에 글 제목을 넣어 다시 부르세요.` };
+  const boardIds = scope.map((entry) => entry.board._id);
+  const byId = ID_RE.test(String(want));
+  const found = visiblePosts(await findPosts(ctx, byId ? { _id: want, board: { $in: boardIds } } : { board: { $in: boardIds } }, byId ? 1 : 200), scope, ctx);
+  if (byId) return found.length ? { hit: found[0] } : { error: "그 글을 찾지 못했거나 볼 권한이 없습니다." };
+  return pickPost(found, want, { openId: idText(ctx.pageContext?.postId), counts: await titleHitCounts(ctx, found, want) });
 };

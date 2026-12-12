@@ -1,0 +1,159 @@
+/**
+ * 업무 스킬 목록. 갈래 정규식은 skills/intent.js에서 옮겨 왔다(같은 값). 새 업무는 여기에 하나 더한다.
+ * cannot의 say는 화면에서 확인한 위치만 적는다(모르는 메뉴를 적으면 #831처럼 없는 길을 안내하게 된다).
+ */
+
+import { defineWorkSkill } from "./defineWorkSkill.js";
+
+// 보드·활동 화면 전부(boardId·formId가 있는 화면과 이 pageType들). pages에 "board"로 적는다.
+export const BOARD_PAGE_TYPES = Object.freeze(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
+
+const activity = defineWorkSkill({
+  id: "activity",
+  name: "활동(보드 양식)",
+  family: "form",
+  // 보드는 활동이 담기는 그릇이라 "○○ 보드에 …"는 활동 일일 때가 많다. 활동 갈래도 함께 연다.
+  when: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점|미제출|안\s*낸|응답\s*요청/,
+  pages: ["board"],
+  tools: ["create_activity", "edit_activity", "copy_activity", "set_grading", "grade_responses", "read_form_responses", "remind_responses"],
+  cannot: [
+    {
+      asks: /(활동|퀴즈|설문|과제|신청서|투표)\S*\s*(을|를)?\s*(삭제|지워|지우|없애)/,
+      unless: /(응답|문항|댓글|게시글|글\s)/,
+      say: "활동 삭제는 Alter가 하지 않습니다. 보드의 활동 목록에서 그 활동 줄 메뉴의 「삭제」로 지웁니다.",
+    },
+  ],
+});
+
+const boardPosts = defineWorkSkill({
+  id: "board-posts",
+  name: "보드 글·댓글·보드 운영",
+  family: "board",
+  // "내가 쓴 글 중에 안 읽은 거"가 보드 갈래에 안 들어 글 조회 도구 없이 '알 수 없다'고 답했다(2026-12-12 햇살중 측정).
+  when: /보드|게시판|구성원|글쓴이|게시글|게시물|공지|안내문|댓글|글\s*(올|써|작성|읽|찾|봐|보여|지워|삭제|고정)|올라온|(올린|쓴|작성한|남긴)\s*글|조회\s*수|안\s*읽|읽(은|지\s*않은)\s*(사람|학생|거|글)|고정/,
+  pages: ["board"],
+  tools: ["write_post", "manage_post", "comment_post", "read_board_posts", "manage_board"],
+  flow: "보드 글·댓글: 요청한 대상(보드·글·댓글) 하나를 이름·글·연 화면으로 확정하고, 요청한 그 동작의 카드만 만드세요. 댓글 일을 글 삭제로, 글 일을 보드 복제로처럼 더 큰 대상으로 바꾸지 않습니다.",
+  cannot: [
+    {
+      asks: /(보드|게시판)\s*(을|를|자체)?\s*(삭제|지워|지우|없애)/,
+      unless: /(글|댓글|게시글|게시물|공지|활동)/,
+      say: "보드 삭제는 Alter가 하지 않습니다. 보드 화면 위 더보기 메뉴의 「게시판 삭제」에서 지웁니다.",
+    },
+    {
+      asks: /액세스\s*권한|(보드|게시판)\S*\s*(읽기|열람)\s*권한/,
+      say: "보드 액세스 권한(누가 이 보드를 볼 수 있는지)은 Alter가 바꾸지 않습니다. 보드 화면 위 더보기 메뉴의 「액세스 권한」에서 바꿉니다.",
+    },
+  ],
+});
+
+const approval = defineWorkSkill({
+  id: "approval",
+  name: "결재",
+  family: "approval",
+  when: /결재|승인|반려/,
+  pages: ["board"],
+  tools: ["get_pending_approvals", "decide_approvals", "read_form_responses"],
+});
+
+const formAdmin = defineWorkSkill({
+  id: "form-admin",
+  name: "관리자 양식",
+  family: "formAdmin",
+  // 관리자 양식(시간표·강의계획서·출력·문서 양식) 자체를 다루는 말: 이름·복사·보관·복원.
+  when: /(양식|서식)[^.\n?]{0,40}(이름|제목|복사|사본|복제|보관|복원|되살|숨겨)|(이름|제목)[^.\n?]{0,30}(양식|서식)|(시간표|강의\s*계획서|출력|문서)\s*양식/,
+  pages: ["form-editor"],
+  tools: ["manage_form", "find_my_form"],
+  flow: "관리자 양식: manage_form으로 대상 양식 하나를 이름으로 확정해 이름 바꾸기·하나 복사·보관·복원 카드를 만드세요. 이름 바꾸기를 본문 고치기 초안으로, 양식 복사를 보드 복제로 바꾸지 않습니다.",
+  cannot: [
+    {
+      asks: /(양식|서식)\s*(을|를|자체)?\s*(삭제|지워|지우|없애)/,
+      unless: /(활동|응답|문항|칸|항목|블록)/,
+      say: "관리자 양식 삭제는 Alter가 하지 않습니다(되돌릴 수 없음). 목록에서 숨기려면 보관할 수 있고(manage_form archive), 지우기는 관리자 양식 목록에서 그 양식의 「삭제」로 합니다.",
+    },
+    {
+      asks: /(양식|서식)\S*\s*(사용|작성|열람)?\s*권한/,
+      say: "관리자 양식 권한(누가 이 양식을 쓰는지)은 Alter가 바꾸지 않습니다. 관리자 양식 목록에서 그 양식의 「권한」으로 바꿉니다.",
+    },
+  ],
+});
+
+const adminSetup = defineWorkSkill({
+  id: "admin-setup",
+  name: "학기 준비(관리자 설정)",
+  family: "adminSetup",
+  when: /학기\s*(을|를)?\s*(만들|추가|복사|준비|새로|생성)|새\s*학기|교과목|과목\s*(을|를)?\s*(등록|추가|일괄|넣)|강의실\s*(을|를)?\s*(등록|추가|일괄|넣)|(학생|교사|선생님|사용자)\S*\s*(을|를)?\s*(학기|학년|반)?\S*\s*(등록|배정|일괄)|학년\s*반\s*(배정|편성)|반\s*편성|학기\s*양식/,
+  pages: [],
+  tools: ["find_settings", "change_setting"],
+  cannot: [
+    {
+      asks: /학기\s*(을|를)?\s*(만들|추가|복사|새로|생성)|새\s*학기\s*(만들|추가|열|준비)/,
+      say: "학기 만들기·복사는 아직 Alter가 하지 않습니다. 학교 관리 화면 「학기」 탭의 「+ 새로운 학기 추가」에서 만듭니다.",
+    },
+    {
+      asks: /(교과목|과목)\s*(을|를)?\s*(등록|추가|일괄|넣)|강의실\s*(을|를)?\s*(등록|추가|일괄|넣)/,
+      unless: /(수업|강좌)\S*\s*강의실/,
+      say: "교과목·강의실 등록은 아직 Alter가 하지 않습니다. 학교 관리 화면 「학기」 탭에서 학기를 열어 「교과목」·「강의실」 탭에서 합니다(일괄 올리기 있음).",
+    },
+    {
+      asks: /(학생|교사|선생님|사용자)\S*\s*(을|를)?\s*(학기|학년|반)?\S*\s*(등록|배정|일괄)|학년\s*반\s*(배정|편성)|반\s*편성/,
+      unless: /(수업|강좌|보드|게시판)\S*\s*(에|으로|로)/,
+      say: "학기 사용자 등록과 학년·반 배정은 아직 Alter가 하지 않습니다. 학교 관리 화면 「학기」 탭에서 학기를 열어 「사용자」 탭에서 합니다.",
+    },
+    {
+      asks: /학기\s*양식|학기\S*\s*(시간표|강의\s*계획서|평가)\s*양식\s*(지정|바꿔|설정)/,
+      say: "학기에 쓸 양식(시간표·강의계획서·평가) 지정은 아직 Alter가 하지 않습니다. 학교 관리 화면 「학기」 탭에서 학기를 열어 「양식」 탭에서 합니다.",
+    },
+  ],
+});
+
+const evaluation = defineWorkSkill({
+  id: "evaluation",
+  name: "수업 평가",
+  family: "evaluation",
+  when: /평가|세특|세부\s*능력|특기\s*사항|성취\s*(도|수준)|행특|멘토\s*의견/,
+  pages: ["evaluation"],
+  tools: ["save_course_evaluations", "get_course_evaluations"],
+});
+
+const record = defineWorkSkill({
+  id: "record",
+  name: "학생 기록",
+  family: "record",
+  // 학교 기록 양식 항목 이름은 학교마다 달라 흔한 말만 본다.
+  when: /학생\s*기록|생활\s*기록|생기부|행동\s*특성|행특|종합\s*의견|진로\s*(희망|기록)|상담\s*기록|봉사\s*(활동|기록)|기록\s*(에|칸|항목|초안|저장|넣)/,
+  pages: ["archive"],
+  tools: ["save_student_records", "get_student_records"],
+});
+
+const schedule = defineWorkSkill({
+  id: "schedule",
+  name: "일정",
+  family: "schedule",
+  // 놓치면 일정을 못 넣으므로 넓게 잡는다(더 실리는 값은 무게뿐이다).
+  when: /일정|캘린더|달력|스케줄|약속|회의|미팅|상담|면담|모임|행사|수련회|여행|휴가|출장|연수|방학|예약|생일|생신|기념일|결혼식|병원|치과|진료|반복|매주|매일|매달|격주|리마인더|미리\s*알림|교시|점심|방과\s*후|시간표|오늘|내일|모레|글피|다음\s*(주|달)|이번\s*(주|달)|요일|\d+\s*시|\d+\s*월\s*\d+\s*일|\d+\s*일\s*(에|부터|까지)|오전|오후|저녁|아침|잡아|옮겨|미뤄|당겨/,
+  pages: ["calendar"],
+  tools: ["create_calendar_event", "update_my_calendar_event", "delete_my_calendar_event"],
+});
+
+const syllabus = defineWorkSkill({
+  id: "syllabus",
+  name: "강의계획서",
+  family: "syllabus",
+  when: /강의\s*계획서|수업\s*계획서|학습\s*계획서|계획서\s*(에|칸|항목|초안|저장|넣|채)/,
+  // 수업 개설·수정 화면(syllabus-edit)은 싣지 않는다: 그 화면은 고친 내용을 들고 있다가 저장 버튼으로 통째로 저장해 화면 밖 저장을 덮는다.
+  pages: ["syllabus"],
+  tools: ["save_syllabus_info"],
+});
+
+const course = defineWorkSkill({
+  id: "course",
+  name: "수업 운영",
+  family: "course",
+  // 폐강·새 수업 개설은 manage_course가 하지 않지만, 실어야 그 까닭과 갈 곳(notFor)이 턴 앞 사실로 붙는다(#797 #798).
+  when: /수강생|수강\s*(정원|인원|신청|등록)|정원|초대|강의실|수업\S*\s*(에|으로|로)\s*\S*\s*(넣|추가|등록)|폐강|(수업|강좌)\S*\s*(삭제|개설)/,
+  pages: ["syllabus"],
+  tools: ["manage_course"],
+});
+
+export const WORK_SKILLS = Object.freeze([activity, boardPosts, approval, formAdmin, adminSetup, evaluation, record, schedule, syllabus, course]);

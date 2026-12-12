@@ -1,0 +1,108 @@
+/**
+ * 보드 글 하나를 지우거나(delete) 목록 맨 위에 고정·해제한다(pin·unpin). 확인 카드를 누른 뒤에만 한다.
+ *
+ * 전에는 글 삭제·고정 도구가 없어 비공개 글 삭제를 "공개된 글만 지울 수 있다"며 거절하거나(#827),
+ * 화면에 없는 「고정」 메뉴를 안내했다(#831). 저장은 화면과 같은 posts.remove·pin을 같은 사용자로 부른다.
+ * 라우트 미들웨어가 하던 고정 권한(보드 학교 관리자)과 삭제 권한(작성자 또는 관리자)은 policy/postManageAccess.js로
+ * 카드 전과 저장 전에 다시 본다. 화면은 공개 중인 글을 바로 지우지 않으므로(먼저 비공개), 공개 글이면 카드가 그 두 단계를 말한다.
+ */
+
+import { z } from "zod";
+import { AlterError } from "../../core/errors.js";
+import { quoteWith } from "../../core/particle.js";
+import { canDeletePost, canPinPost } from "../../policy/postManageAccess.js";
+import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
+import { boardLabel } from "../lib/boardTargets.js";
+import { chooseReadablePost, idText, postPath } from "../lib/boardPosts.js";
+import { callController } from "../lib/controllerCall.js";
+
+const input = z
+  .object({
+    action: z.enum(["delete", "pin", "unpin"]).describe("delete 글 하나 지우기, pin 보드 목록 맨 위에 고정, unpin 고정 풀기"),
+    post: z.string().trim().max(120).optional().describe("글 제목(일부) 또는 id. 비우면 지금 연 글"),
+    board: z.string().trim().max(80).optional().describe("보드 이름. 비우면 지금 연 보드"),
+  })
+  .strict();
+
+const stamp = (post) => `${idText(post)}:${post.isDraft ? "d" : "p"}:${post.isPinned ? 1 : 0}`;
+
+const plan = async (ctx, data) => {
+  const picked = await chooseReadablePost(ctx, data, { what: "어느 글인지" });
+  if (picked.error) return { error: picked.error };
+  const { post, entry } = picked.hit;
+  const where = `「${boardLabel(entry.board)}」 보드의 ${quoteWith(post.title, "을/를")}`;
+  if (data.action === "delete") {
+    if (!canDeletePost(ctx.user, post, entry.board)) return { error: "글을 쓴 사람과 학교 관리자만 글을 지울 수 있습니다. 이 글은 지울 수 없습니다." };
+    const steps = post.isDraft
+      ? "비공개 글이라 바로 지웁니다."
+      : "공개 중인 글이라 화면처럼 먼저 비공개로 바꾼 뒤 지웁니다(구성원에게 더 보이지 않음).";
+    return { post, entry, summary: `${where} 지웁니다. ${steps} 같은 보드의 다른 글과 활동은 그대로입니다.` };
+  }
+  if (!canPinPost(ctx.user, entry.board)) return { error: "글 고정은 그 학교 관리자만 할 수 있습니다. 이 계정은 고정할 수 없습니다." };
+  const pin = data.action === "pin";
+  if (Boolean(post.isPinned) === pin) return { same: true, summary: `${quoteWith(post.title, "은/는")} 이미 ${pin ? "고정된" : "고정되지 않은"} 글입니다. 카드를 만들지 않았습니다.` };
+  return {
+    post,
+    entry,
+    summary: pin ? `${where} 보드 글 목록 맨 위에 고정합니다.` : `${where} 고정에서 풉니다(목록 맨 위에서 내려감).`,
+  };
+};
+
+const postsApi = async (ctx) => ctx.deps?.postControllers || (await import("../../../controllers/posts.js"));
+
+export default defineTool({
+  name: "manage_post",
+  label: "보드 글 관리",
+  activity: "보드 글 다루는 중",
+  description: "볼 수 있는 보드 글 하나를 지우거나(delete), 보드 목록 맨 위에 고정·해제합니다(pin·unpin, 학교 관리자). 확인 카드를 누르면 실행됩니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  refresh: "boards",
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    costTier: "low",
+  },
+  promptHints: ["보드 글 삭제·고정·고정 해제: manage_post."],
+  include: (deps = {}) => wantsBoardWork(deps, "board"),
+  async propose(ctx, data) {
+    const result = await plan(ctx, data);
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.same) return { read: true, summary: result.summary };
+    return {
+      summary: result.summary,
+      input: { ...data, post: idText(result.post), board: idText(result.entry.board) },
+      pin: stamp(result.post),
+    };
+  },
+  async commit(ctx, data, { pin } = {}) {
+    const picked = await chooseReadablePost(ctx, { post: data.post, board: data.board });
+    if (picked.error) throw new AlterError("FORBIDDEN", 403, picked.error);
+    const { post, entry } = picked.hit;
+    if (pin && stamp(post) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 글이 바뀌었습니다. 다시 요청해 주세요.");
+    const api = await postsApi(ctx);
+    const call = (fn, body, label, forbidden) => callController(fn, { user: ctx.user, params: { _id: idText(post) }, body, label, forbidden });
+    if (data.action === "delete") {
+      if (!canDeletePost(ctx.user, post, entry.board)) throw new AlterError("FORBIDDEN", 403, "이 글을 지울 권한이 없어졌습니다.");
+      if (!post.isDraft) await call(api.update, { isDraft: true }, "글 비공개로 바꾸기", "글을 쓴 사람과 학교 관리자만 바꿀 수 있습니다.");
+      await call(api.remove, {}, "글 지우기", "글을 쓴 사람과 학교 관리자만 글을 지울 수 있습니다.");
+      return { summary: `${quoteWith(post.title, "을/를")} 지웠습니다.`, refresh: "boards" };
+    }
+    if (!canPinPost(ctx.user, entry.board)) throw new AlterError("FORBIDDEN", 403, "글 고정은 그 학교 관리자만 할 수 있습니다.");
+    const pinOn = data.action === "pin";
+    await call(api.pin, { isPinned: pinOn }, pinOn ? "글 고정" : "글 고정 풀기", "글 고정은 그 학교 관리자만 할 수 있습니다.");
+    return {
+      summary: pinOn ? `${quoteWith(post.title, "을/를")} 보드 목록 맨 위에 고정했습니다.` : `${quoteWith(post.title, "을/를")} 고정에서 풀었습니다.`,
+      links: [{ kind: "page", title: `「${String(post.title).slice(0, 30)}」 열기`, path: postPath(idText(entry.board), idText(post)) }],
+      refresh: "boards",
+    };
+  },
+});
