@@ -126,6 +126,12 @@ describe("save_syllabus_info: 확인 카드를 누르면 수업 수정 화면과
     expect(plan.pin).toBe(syllabusPinOf(science._id, [{ id: "goal", before: "", value: "빛의 굴절을 실험으로 설명한다." }]));
   });
 
+  test("저장할 칸이 없으면 양식의 빈 칸을 코드가 세어 준다(빈 칸 채워 달라는 말에 쓴 칸으로 시도한 경우)", async () => {
+    const kept = await saveSyllabusInfo.propose(ctx(), { course: "과학 A", entries: [{ field: "평가 방법", value: "수행평가 100%" }] });
+    expect(kept.summary).toMatch(/이미 쓴 칸 1개\(평가 방법\)는 덮어쓰라고 하지 않아 그대로 둡니다/);
+    expect(kept.summary).toMatch(/양식 \d+칸 중 빈 칸: 학습 목표/);
+  });
+
   test("고칠 수 없는 수업, 없는 수업, 수업 수정 화면이 열려 있을 때는 이유를 돌려준다", async () => {
     const blocked = await saveSyllabusInfo.propose(ctx(), { course: "역사 탐구", entries: [{ field: "학습 목표", value: "x" }] });
     expect(blocked.summary).toMatch(/^「역사 탐구」는 승인이 끝난 강의계획서라/);
