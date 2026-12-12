@@ -52,6 +52,7 @@ describe("쓰기 도구 계약", () => {
       "manage_board",
       "remember",
       "send_direct_message",
+      "set_grading",
       "update_my_calendar_event",
       "write_post",
     ]);
@@ -65,6 +66,7 @@ describe("쓰기 도구 계약", () => {
           "create_activity",
           "edit_activity",
           "grade_responses",
+          "set_grading",
           "manage_board",
           "decide_approvals",
           "write_post",
