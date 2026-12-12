@@ -1734,6 +1734,9 @@ export default function useAPIv2() {
         enabled: boolean;
       };
       notifySchool?: boolean;
+      // 반복 일정: "this"면 occurrence 회차만, "series"면 그 회차에서 옮긴 만큼 반복 전체(#762)
+      applyTo?: "this" | "series";
+      occurrence?: string;
     };
   }) {
     const { calendarEvent } = await database.U({
@@ -1749,9 +1752,16 @@ export default function useAPIv2() {
    * @version 1.0.0
    * @auth user
    */
-  async function DCalendarEvent(props: { params: { _id: string } }) {
+  async function DCalendarEvent(props: {
+    params: { _id: string };
+    // 반복 일정의 그 회차만 지우기(회차 시작 시각 ISO 또는 YYYY-MM-DD)
+    query?: { occurrence?: string };
+  }) {
+    const occurrence = props.query?.occurrence;
     return await database.D({
-      location: `calendar-events/${props.params._id}`,
+      location:
+        `calendar-events/${props.params._id}` +
+        (occurrence ? `?occurrence=${encodeURIComponent(occurrence)}` : ""),
     });
   }
 

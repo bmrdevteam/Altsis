@@ -39,9 +39,11 @@ export const SCHEDULE_JOBS = [
   { id: "write.schoolNotify", area: "write", job: "학교 일정 알림을 학교 전체에 보내기", route: "POST /calendar-events (notifySchool)" },
   { id: "write.edit", area: "write", job: "내 일정 고치기(제목·날짜·시각·메모)", route: "PUT /calendar-events/:id", via: { tool: "update_my_calendar_event" } },
   { id: "write.editRepeat", area: "write", job: "반복 일정 고치기(시각·요일·끝 날짜)", route: "PUT /calendar-events/:id (recurrence)", via: { tool: "update_my_calendar_event", reach: "repeat" } },
+  { id: "write.editOccurrence", area: "write", job: "반복 일정의 한 회차만 옮기기(이번 주만 보강·시간 변경)", route: "PUT /calendar-events/:id (applyTo this)", via: { tool: "update_my_calendar_event", reach: "occurrence" } },
   { id: "write.editSchool", area: "write", job: "학교 일정 고치기(학교 관리자)", route: "PUT /calendar-events/:id", via: { tool: "update_my_calendar_event", reach: "school" } },
   { id: "write.delete", area: "write", job: "내 일정 지우기", route: "DELETE /calendar-events/:id", via: { tool: "delete_my_calendar_event" } },
   { id: "write.deleteRepeat", area: "write", job: "반복 일정 지우기", route: "DELETE /calendar-events/:id", via: { tool: "delete_my_calendar_event", reach: "repeat" } },
+  { id: "write.deleteOccurrence", area: "write", job: "반복 일정의 한 회차만 지우기(이번 주만 휴강)", route: "DELETE /calendar-events/:id?occurrence=", via: { tool: "delete_my_calendar_event", reach: "occurrence" } },
   { id: "write.deleteSchool", area: "write", job: "학교 일정 지우기(학교 관리자)", route: "DELETE /calendar-events/:id", via: { tool: "delete_my_calendar_event", reach: "school" } },
   { id: "write.clash", area: "write", job: "넣거나 옮길 때 겹치는 일정 확인", route: "GET /calendar-events", via: { tool: "create_calendar_event" } },
   // 시간표·교시

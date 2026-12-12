@@ -16,6 +16,8 @@ type Props = {
   defaultValues?: EventFormData;
   mode?: "create" | "edit";
   seasonPeriodEnd?: string;
+  /** 반복 일정에서 고른 범위(#762). "this"면 그 날짜만이라 반복 칸을 숨긴다. */
+  occurrenceScope?: "this" | "series";
 };
 
 export type EventFormData = {
@@ -264,7 +266,15 @@ const Index = (props: Props) => {
       }}
       closeBtn
       contentScroll
-      title={props.mode === "edit" ? "일정 수정" : "일정 추가"}
+      title={
+        props.mode !== "edit"
+          ? "일정 추가"
+          : props.occurrenceScope === "this"
+          ? "일정 수정 (이 날짜만)"
+          : props.occurrenceScope === "series"
+          ? "일정 수정 (반복 전체)"
+          : "일정 수정"
+      }
       footer={
         <div className={style.footer}>
           <Button
@@ -319,6 +329,11 @@ const Index = (props: Props) => {
           </label>
         </div>
 
+        {props.occurrenceScope === "this" ? (
+          <div className={style.row} style={{ fontSize: "13px", color: "#666" }}>
+            반복 일정에서 이 날짜의 회차만 바꿉니다. 다른 회차는 그대로입니다.
+          </div>
+        ) : (
         <div className={style.row}>
           <Select
             label="반복"
@@ -332,6 +347,7 @@ const Index = (props: Props) => {
             onChange={(e: any) => setRecurrenceType(e)}
           />
         </div>
+        )}
 
         {recurrenceType === "weekly" ? (
           <div className={style.dateGroup}>
