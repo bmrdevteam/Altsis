@@ -11,6 +11,7 @@ import { TBoard } from "types/board";
 import { TAltForm } from "types/altForm";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { isSchoolManager } from "utils/schoolManager";
 import { useAppPrefix } from "hooks/useAppPrefix";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -173,8 +174,9 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const urlEdit = !embedded && searchParams.get("edit") === "1";
   const activeSheetFormId = embedded ? embeddedSheetFormId : urlSheetId;
 
-  const loadForms = () => {
-    setIsLoading(true);
+  /** silent: Alter가 저장한 뒤처럼 목록을 비우지 않고 조용히 다시 읽을 때 */
+  const loadForms = (silent = false) => {
+    if (!silent) setIsLoading(true);
     AltFormAPI.RAltForms({ query: { board: board._id } })
       .then(({ forms: loaded }) => {
         const hiddenIds = new Set(
@@ -206,6 +208,15 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       .then(({ count }) => setPendingApprovalCount(count))
       .catch(() => setPendingApprovalCount(0));
   }, [board._id]);
+
+  // Alter가 확인 카드로 활동을 만들거나 고치고, 결재를 처리하면 활동 목록과 결재 수를 다시 읽는다.
+  const alterRefreshRef = useRef<() => void>(() => {});
+  alterRefreshRef.current = () => {
+    loadForms(true);
+    loadPendingApprovals();
+    loadDocsUnread();
+  };
+  useEffect(() => onAlterRefresh("boards", () => alterRefreshRef.current()), []);
 
   // surface 모드: 해당 탭에 필요한 데이터만 1회 로드 (중복 RAltForms 방지)
   useEffect(() => {

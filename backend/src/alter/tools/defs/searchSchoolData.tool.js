@@ -1,6 +1,8 @@
 /**
  * Read-only school search. SQL guards stay in executeSearchSkill.
- * The model only sees a Korean summary, never the SQL or an internal error.
+ * The model sees the result table the code built (explain:false), never the SQL or an internal error.
+ * 2026-12-12: 전에는 검색 안의 설명 모델이 결과를 글로 줄이고 에이전트가 그 글을 다시 설명했다(모델 두 번).
+ * 이제 설명 호출 없이 표를 넘기고 답은 에이전트가 한 번 쓴다.
  */
 
 import { z } from "zod";
@@ -14,9 +16,11 @@ import { clip } from "../lib/compact.js";
 
 const SAFE_FAILURE = "검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.";
 
-const publicSummary = (text) => {
+const publicSummary = (text, { table = false } = {}) => {
   const raw = String(text || "").trim();
   if (!raw) return "조건에 맞는 행이 없습니다.";
+  // 코드가 만든 결과 표에는 SQL이 없다. 칸 값(글 제목 등)에 update 같은 낱말이 있어도 결과를 버리지 않는다.
+  if (table) return raw;
   if (/sql|select\b|insert\b|update\b|delete\b|drop\b/i.test(raw)) return SAFE_FAILURE;
   return raw;
 };
@@ -79,11 +83,12 @@ export default defineTool({
         history: [],
         guidelines: "",
         omitSubmissionTables: true,
+        explain: false,
       });
       const rowCount = Number(result?.draft?.rowCount);
       const usage = asUsage(result?.tokenUsage);
       return {
-        summary: publicSummary(result?.text),
+        summary: publicSummary(result?.text, { table: result?.resultTable === true }),
         rowCount: Number.isFinite(rowCount) ? rowCount : 0,
         readOnly: true,
         ...(Array.isArray(result?.facts) && result.facts.length ? { answerFacts: result.facts } : {}),
