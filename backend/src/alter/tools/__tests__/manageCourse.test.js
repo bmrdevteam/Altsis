@@ -57,7 +57,7 @@ describe("manage_course: 한 수업에 학생 초대·정원·강의실 (#781 #7
     const two = await manageCourse.propose(ctx(), { course: "과학 탐구", action: "invite", students: ["김하늘"] });
     expect(two.input).toEqual({ course: science._id, action: "invite", students: ["r1"] });
     const many = await manageCourse.propose(ctx(), { course: "과학 탐구", action: "invite", students: ["하늘"] });
-    expect(many.summary).toMatch(/「하늘」에 맞는 학생이 여럿입니다: 김하늘\(1\), 김하늘별\(2\)/);
+    expect(many.summary).toMatch(/「하늘」에 맞는 학생이 2명입니다: 김하늘\(1\), 김하늘별\(2\)\. 누구인지 사용자에게 물으세요/);
     const none = await manageCourse.propose(ctx(), { course: "과학 탐구", action: "invite", students: ["최구름"] });
     expect(none.summary).toMatch(/「최구름」은 이번 학기 학생 명단에 없습니다/);
     const notYet = await manageCourse.propose(ctx(), { course: "미술", action: "invite", students: ["이바다"] });
