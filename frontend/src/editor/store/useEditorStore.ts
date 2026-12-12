@@ -179,6 +179,11 @@ const useEditorStore = create<EditorStore>()(
         set((state) => {
           state.isLoading = false;
         });
+        // 서버 오류가 아니면(내용을 펼치다 난 오류) 「알 수 없는 에러」 대신 실제 까닭을 보인다(#740).
+        if (!(err as { response?: unknown })?.response && err instanceof Error) {
+          alert(`양식 내용을 여는 중 오류가 났습니다: ${err.message}`);
+          return;
+        }
         ALERT_ERROR(err);
       }
     },
