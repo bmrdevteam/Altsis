@@ -47,16 +47,23 @@ export const loadReadableBoards = async (ctx) => {
   return readable;
 };
 
-export const findPosts = async (ctx, filter, limit) => {
-  if (ctx.deps?.findPosts) return ctx.deps.findPosts(filter, limit);
+/**
+ * 글 찾기. 기본은 보드 화면처럼 고정 글 먼저다. 목록(최근 글)은 newest로 고정 글도 날짜순에 섞는다:
+ * 고정 글이 앞에 오면 「최신순 5개」에 오늘 글이 빠지고 예전 고정 글이 들어갔다(#888).
+ */
+export const findPosts = async (ctx, filter, limit, { newest = false } = {}) => {
+  if (ctx.deps?.findPosts) return ctx.deps.findPosts(filter, limit, { newest });
   const { Post } = await import("../../../models/index.js");
   return Post(ctx.academyId)
     .find({ ...filter, isActive: true })
     .select("board title content isDraft isPinned author authorId authorName permissionRead viewCount createdAt updatedAt")
-    .sort({ isPinned: -1, createdAt: -1 })
+    .sort(newest ? { createdAt: -1 } : { isPinned: -1, createdAt: -1 })
     .limit(limit)
     .lean();
 };
+
+/** 글이 올라온 한국 시각 "2026년 12월 13일 (일) 07:20". 같은 날 같은 제목 글을 시각으로 가른다(#888). */
+export const postedAt = (value) => (value ? seoulLabel(value) : "");
 
 export const loadComments = async (ctx, post) => {
   if (ctx.deps?.loadComments) return ctx.deps.loadComments(post);
@@ -94,7 +101,7 @@ export const countComments = async (ctx, postIds = []) => {
 };
 
 export const listLine = ({ post, entry, comments }, query) => {
-  const bits = [`「${post.title}」`, boardLabel(entry.board), post.authorName || "", dayOf(post.createdAt)];
+  const bits = [`「${post.title}」`, boardLabel(entry.board), post.authorName || "", postedAt(post.createdAt)];
   if (post.isDraft) bits.push("비공개 초안");
   if (post.isPinned) bits.push("고정");
   // 센 경우에만 적는다(0개도 적어 "댓글 없음"이 사실로 남게).

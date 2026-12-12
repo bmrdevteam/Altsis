@@ -34,6 +34,10 @@ import {
   escapeRegex,
 } from "../lib/boardPosts.js";
 
+const REACTION_RE = /(반응|좋아요|공감|리액션|이모지|reaction|like)/i;
+export const NO_REACTIONS =
+  "보드 글에는 반응(좋아요·공감) 기능이 없습니다. 반응 수를 물었으면 표에 「정보 없음」으로 두지 말고 보드 글에는 반응 기능이 없다고 한 줄로 말하세요.";
+
 /** 한 글 본문을 보여 주는 길이. */
 const READ_MAX = 6000;
 const LIST_MAX = 10;
@@ -76,7 +80,7 @@ export default defineTool({
   label: "보드 글 읽기",
   activity: "보드 글 읽는 중",
   description:
-    "볼 수 있는 보드의 글을 찾고 읽습니다: 최근 글 목록(글마다 댓글 수·조회수), 댓글 달린 글만 보기, 제목·본문에서 말 찾기, 글 하나의 본문·댓글·조회수·볼 수 있는 사람. 읽기만 하며 읽음 표시를 남기지 않습니다.",
+    "볼 수 있는 보드의 글을 찾고 읽습니다: 최근 글 목록(올린 시각 최신순, 글마다 댓글 수·조회수), 댓글 달린 글만 보기, 제목·본문에서 말 찾기, 글 하나의 본문·댓글·조회수·볼 수 있는 사람. 읽기만 하며 읽음 표시를 남기지 않습니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,
@@ -138,7 +142,7 @@ export default defineTool({
       const pattern = new RegExp(escapeRegex(args.query.replace(/\s+/g, " ")), "i");
       filter.$or = [{ title: pattern }, { content: pattern }];
     }
-    const scanned = visiblePosts(await findPosts(ctx, filter, args.withComments ? COMMENT_SCAN : LIST_MAX * 3), scope, ctx);
+    const scanned = visiblePosts(await findPosts(ctx, filter, args.withComments ? COMMENT_SCAN : LIST_MAX * 3, { newest: true }), scope, ctx);
     const counted = await countComments(ctx, (args.withComments ? scanned : scanned.slice(0, LIST_MAX)).map((one) => one.post._id));
     const withCount = scanned.map((one) => ({ ...one, comments: counted.get(idText(one.post)) ?? 0 }));
     const found = (args.withComments ? withCount.filter((one) => one.comments > 0) : withCount).slice(0, LIST_MAX);
@@ -153,8 +157,10 @@ export default defineTool({
       args.query || args.withComments
         ? `${where}에서 ${what} ${found.length}개${args.withComments ? `(최근 글 ${scanned.length}개 중)` : ""}`
         : `${where}의 최근 글 ${found.length}개`;
+    // 보드 글에는 반응(좋아요·공감) 기능이 없다. 물었으면 「정보 없음」이 아니라 기능이 없다고 말하게 한다(#888).
+    const reactions = REACTION_RE.test(String(ctx.userMessage ?? ctx.message ?? "")) ? `\n${NO_REACTIONS}` : "";
     return {
-      summary: `${head}(본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query)).join("\n")}`,
+      summary: `${head}, 올린 시각 최신순(고정 글도 날짜순에 섞음, 본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query)).join("\n")}${reactions}`,
       ...(found.length === 1
         ? { links: [{ kind: "page", title: `「${String(found[0].post.title).slice(0, 30)}」 열기`, path: postPath(idText(found[0].entry.board), idText(found[0].post)) }] }
         : {}),
