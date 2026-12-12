@@ -48,6 +48,11 @@ const input = z
       .boolean()
       .optional()
       .describe("이번 턴에 붙여 넣거나 첨부한 학생 표를 통째로 넣을 때 true. 코드가 열을 평가 항목에, 줄을 수강생에 맞춥니다"),
+    columns: z
+      .array(z.object({ header: z.string().trim().min(1).max(60), label: z.string().trim().min(1).max(60) }).strict())
+      .max(20)
+      .optional()
+      .describe("fromTable일 때, 표의 열 이름이 평가 항목 이름과 달라 사용자가 짝을 정했으면 { header: 표의 열, label: 평가 항목 }"),
     overwrite: z.boolean().optional().describe("이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)"),
   })
   .strict();
@@ -109,9 +114,9 @@ const plan = async (ctx, data) => {
   if (!target.allowed) return { error: `이번 학기 평가 입력 권한이 없어 「${course.classTitle}」 평가를 저장할 수 없습니다. 학교 관리자에게 평가 권한을 받아야 합니다.` };
   if (!rows.length) return { error: `「${course.classTitle}」에 수강생이 없습니다.` };
   // 붙여 넣은 표는 코드가 칸으로 바꾼다(모델이 줄을 옮겨 적지 않는다). 따로 말한 칸(entries)도 함께 넣는다.
-  const fromTable = data.fromTable === true ? tableEntries({ table: ctx.pastedTable, form, rows }) : null;
+  const fromTable = data.fromTable === true ? tableEntries({ table: ctx.pastedTable, form, rows, columns: data.columns }) : null;
   if (fromTable && !fromTable.entries.length) {
-    return { error: `표를 「${course.classTitle}」 평가에 넣을 수 없습니다: ${fromTable.problems.slice(0, 4).join("; ")}.` };
+    return { error: `표를 「${course.classTitle}」 평가에 넣을 수 없습니다: ${fromTable.problems.slice(-5).join("; ")}.` };
   }
   const entries = [...(fromTable?.entries || []), ...(Array.isArray(data.entries) ? data.entries : [])];
   if (!entries.length) return { error: "넣을 칸이 없습니다. entries를 주거나, 사용자가 표를 붙여 넣었으면 fromTable: true를 주세요." };
