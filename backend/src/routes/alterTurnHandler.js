@@ -15,7 +15,9 @@ import {
   appendAlterTurn,
   appendAlterTurnOrStartNew,
   setAlterConversationStatus,
+  touchAlterConversationWorking,
 } from "../services/alterConversations.js";
+import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 
 /** 스트림이 조용할 때 연결 유지 줄을 보내는 간격. 앞단 프록시의 유휴 끊김(약 60초)보다 짧게. */
 export const SSE_HEARTBEAT_MS = 15_000;
@@ -90,6 +92,8 @@ export const runAlter = async (req, res) => {
     runAs === SKILL_IDS.AGENT;
 
   let heartbeat = null;
+  // 턴이 살아 있는 동안 대화의 workingAt을 찍는다. 프로세스가 죽으면 찍히지 않아 끊긴 턴으로 보인다(core/workingLease.js).
+  let lease = null;
   // SSE는 학기·권한 확인을 통과한 뒤에 연다. 그 전 오류(없는 학기, 권한 없음)는 HTTP 상태로 돌려준다.
   const openSse = () => {
     if (!wantsSse || res.headersSent) return;
@@ -154,6 +158,14 @@ export const runAlter = async (req, res) => {
         req._alterUserMessageSaved = true;
         // 화면이 연결을 잃어도 이 대화에서 저장된 답을 찾을 수 있게 먼저 알린다.
         sendEvent("conversation", { conversationId });
+        const leased = { academyId: req.user.academyId, userId: req.user._id, conversationId };
+        lease = setInterval(() => {
+          // 찍기 실패가 턴이나 프로세스를 멈추지 않게 한다.
+          Promise.resolve()
+            .then(() => touchAlterConversationWorking(leased))
+            .catch(() => {});
+        }, WORKING_TOUCH_MS);
+        lease.unref?.();
       } catch (persistErr) {
         logger.error(`alter persist start: ${persistErr.message}`);
       }
@@ -258,6 +270,7 @@ export const runAlter = async (req, res) => {
       }
     }
 
+    clearInterval(lease);
     if (wantsSse) {
       clearInterval(heartbeat);
       sendEvent("done", {
@@ -269,6 +282,7 @@ export const runAlter = async (req, res) => {
 
     return res.status(200).send(turnReply(result, savedConversationId));
   } catch (err) {
+    clearInterval(lease);
     logger.error(err.message);
     if (persist !== false && conversationId) {
       try {

@@ -73,6 +73,14 @@ describe("bulkDeleteAlterConversations", () => {
     );
   });
 
+  test("배포 등으로 끊겨 오래 찍히지 않은 working 대화는 지울 수 있다", async () => {
+    const staleId = "507f1f77bcf86cd799439014";
+    mockLean.mockResolvedValue([{ _id: staleId, status: "working", workingAt: new Date(Date.now() - 10 * 60_000) }]);
+    const result = await bulkDeleteAlterConversations({ academyId: "academy1", userId: "user1", conversationIds: [staleId] });
+    expect(result.deleted).toEqual([staleId]);
+    expect(mockUpdateMany.mock.calls[0][0].$or).toHaveLength(3);
+  });
+
   test("ids가 비면 400", async () => {
     await expect(
       bulkDeleteAlterConversations({
