@@ -3,6 +3,7 @@
  * The handler does not run a draft until the confirmation plan says so.
  */
 
+import { screenDraftSkill } from "../../skills/screenDraft.js";
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, wantsNewImage } from "../../skills/intent.js";
@@ -85,10 +86,13 @@ const useSkill = defineTool({
     "학교 데이터(학생 수, 성적, 출석 등)로 차트를 그려 달라면 먼저 읽기 도구로 실제 숫자를 찾고, generate_image의 request에 그 숫자와 항목 이름을 함께 적으세요. 숫자를 찾지 못했으면 그림을 만들지 말고 그렇다고 답하세요. 숫자를 지어내지 마세요.",
   ],
   include: () => true,
-  async handler(ctx, input) {
+  async handler(ctx, rawInput) {
     if (!ctx?.skillGate) {
       return { summary: "이 대화에서는 스킬을 호출할 수 없습니다.", readOnly: true };
     }
+    // 열린 편집기가 초안 종류를 정한다. 활동 편집 화면에서 "설문에 문항 추가"를 양식(form-draft)으로 만들면
+    // 카드의 「양식에 반영」이 넣을 곳이 없어 아무 일도 하지 않았다(#814). 그 화면의 활동 초안으로 바꾼다.
+    const input = screenDraftSkill(rawInput, ctx.pageContext);
     // 모델이 신청서·기안 작성 요청을 새 양식 설계로 잘못 고르는 일을 막는다.
     if (input.skillId === "form-draft" && isFilingRequest(ctx.message || input.request)) {
       return {
