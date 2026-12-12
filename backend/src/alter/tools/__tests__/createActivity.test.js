@@ -82,7 +82,12 @@ describe("보드 고르기", () => {
     // "이 보드"·말한 이름이 있으면 그대로, 수업 보드라는 말이 없으면 연 보드.
     expect(pickBoard([course, exam], "", exam._id, { message: "2학년 과학 수업 지도안 이 보드에 올려 줘" }).board).toBe(exam);
     expect(pickBoard([course, exam], "", exam._id, { message: "2학년 과학 시험 범위 글 올려 줘" }).board).toBe(exam);
-    expect(pickBoard([course, exam], "2학년 과학 기말고사 대비", exam._id, { message: ask }).board).toBe(exam);
+    // 모델이 연 보드 이름·id를 board에 넣어도 사용자가 짚은 수업 보드가 이긴다(#694 뒤 재측정).
+    expect(pickBoard([course, exam], "2학년 과학 기말고사 대비", exam._id, { message: ask }).board).toBe(course);
+    expect(pickBoard([course, exam], exam._id, exam._id, { message: ask }).board).toBe(course);
+    // 사용자가 그 보드 이름까지 말했으면 그 보드.
+    const both = "2학년 과학 수업 보드 말고 2학년 과학 기말고사 대비에 올려 줘";
+    expect(pickBoard([course, exam], "2학년 과학 기말고사 대비", exam._id, { message: both }).board).toBe(exam);
     // 수업 이름이 말에 없으면 고르지 않는다.
     expect(pickBoard([course, exam], "", exam._id, { message: "수업 보드에 올려 줘" }).board).toBe(exam);
   });
