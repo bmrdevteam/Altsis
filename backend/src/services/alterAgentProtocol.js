@@ -351,9 +351,19 @@ export const redoNote = (name, label) =>
  * 2026-12-12 햇살중 실측: "채점 도와줘"에 평가 활동이 없다는 결과와 set_grading 길을 받고도 저가 모델이
  * 못 한다는 말로만 끝냈다. 답 뒤에 코드가 문장을 붙이지 않고, 모델이 제안을 넣어 답을 다시 쓰게 한다.
  */
-// 답에 다음 할 일을 제안하거나 묻는 말이 있는가.
-const OFFERS_NEXT = /(\?|까요|드릴게요|해\s*드릴|원하시면|하시겠어요|말씀해\s*주시면|알려\s*주시면)/;
-export const answerOffersNext = (text) => OFFERS_NEXT.test(String(text || ""));
+// 답에 다음 할 일을 제안하는 말이 있는가. 사용자에게 이름·정보를 되묻는 문장은 제안이 아니다
+// (2026-12-12 햇살중 재기 8: "활동 이름을 알려 주시면 … 도와드릴게요"를 제안으로 세어 되돌리지 않음).
+const OFFERS_NEXT = /(\?|까요|드릴게요|해\s*드릴|원하시면|하시겠어요)/;
+const ASKS_BACK = /(알려\s*주시면|말씀해\s*주시면|알려\s*주세요|말씀해\s*주세요|알려\s*주실\s*수|정확한[^.?!]{0,20}(이름|제목))/;
+const sentencesOf = (text) => String(text || "").split(/(?<=[.!?。])\s+/).filter(Boolean);
+export const answerOffersNext = (text) => sentencesOf(text).some((one) => OFFERS_NEXT.test(one) && !ASKS_BACK.test(one));
+/** 되묻는 문장을 뺀 답. 도구가 다음 길을 줬는데 없는 이름을 되물은 문장은 제안으로 바꾼다. */
+export const withoutAskBack = (text) =>
+  String(text || "")
+    .split(/\n{2,}/)
+    .map((para) => sentencesOf(para).filter((one) => !ASKS_BACK.test(one)).join(" "))
+    .filter((para) => para.trim())
+    .join("\n\n");
 export const offerNote = (offer) =>
   `답을 끝내기 전에: 사용자가 원하는 일을 지금은 못 했지만 도구가 다음 길을 줬습니다. ${offer.text} 이 일은 Alter가 확인 카드로 바로 해 드릴 수 있습니다. 앞의 답은 그대로 사용자에게 갑니다. 그 뒤에 이어 붙일, 이 일을 해 드릴지 묻는 한 문장만 쓰세요(예: "이 활동을 평가 활동으로 바꿔 드릴까요?"). 앞의 답을 다시 쓰지 말고 도구도 부르지 마세요.`;
 
@@ -370,13 +380,14 @@ const OFFER_LINE_CHARS = 220;
  * (2026-12-12 햇살중 실측: 다시 쓴 답이 수업 평가 13/16·빈 학생 3명을 빠뜨림).
  */
 export const joinOffer = (base, reply) => {
-  const before = String(base || "").trim();
+  const original = String(base || "").trim();
   const extra = String(reply || "").trim();
-  if (!extra || !answerOffersNext(extra)) return before;
-  if (extra.includes(before)) return extra;
+  if (!extra || !answerOffersNext(extra)) return original;
+  const before = withoutAskBack(original) || original;
+  if (extra.includes(before) || extra.includes(original)) return extra;
   if (extra.length <= OFFER_LINE_CHARS && !before.includes(extra)) return `${before}\n\n${extra}`;
   const kept = numbersOf(extra);
-  return [...numbersOf(before)].every((n) => kept.has(n)) ? extra : before;
+  return [...numbersOf(before)].every((n) => kept.has(n)) ? extra : original;
 };
 
 const CAP_FALLBACK =
