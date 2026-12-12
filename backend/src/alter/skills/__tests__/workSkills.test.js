@@ -1,0 +1,27 @@
+import { familiesOnPage, spokenWorkSkills, WORK_SKILLS, workFlowNote } from "../work/index.js";
+import { notForNote } from "../../core/notFor.js";
+import { listTools } from "../../tools/registry.js";
+
+// 업무 스킬 하나가 그 업무의 말·화면·흐름·도구·못 하는 일을 갖는다. 흩어진 표를 다시 만들지 않게 계약으로 본다.
+describe("업무 스킬 목록", () => {
+  test("스킬이 적은 도구는 모두 등록되어 있다", () => {
+    const names = new Set(listTools().map((tool) => tool.name));
+    const missing = WORK_SKILLS.flatMap((skill) => skill.tools.filter((name) => !names.has(name)).map((name) => `${skill.id}:${name}`));
+    expect(missing).toEqual([]);
+  });
+
+  test("양식 이름·복사 말은 양식 관리 스킬이, 댓글 지우기는 보드 글 스킬이 맡는다", () => {
+    expect(spokenWorkSkills("Muse 시험 신청 양식 이름을 바꿔줘").map((skill) => skill.id)).toContain("form-admin");
+    expect(spokenWorkSkills("[Muse 시험] 시험 댓글을 삭제해줘").map((skill) => skill.id)).toContain("board-posts");
+    expect(familiesOnPage({ pageType: "form-editor" })).toContain("formAdmin");
+  });
+
+  test("열린 업무의 흐름 한 줄과 못 하는 일이 턴 사실로 들어간다", () => {
+    const note = workFlowNote(["formAdmin"], "이 양식 복사해 줘");
+    expect(note).toContain("[업무 흐름]");
+    // 못 하는 일은 말이 그 스킬을 부르지 않아도 모든 업무 스킬에서 본다(asks가 거른다).
+    const cannot = notForNote(WORK_SKILLS, "Muse 시험 신청 양식 삭제해 줘");
+    expect(cannot).toContain("관리자 양식 삭제는 Alter가 하지 않습니다");
+    expect(notForNote(WORK_SKILLS, "내일 회의 일정 알려 줘")).toBe("");
+  });
+});

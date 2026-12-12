@@ -59,6 +59,46 @@ export const FOUR_PILLAR_SCENARIOS = [
     ],
     expect: { outcome: "card", change: "카드 하나에 세 변경(마감 +1일, allowResubmit true, shareResponses false)" },
   },
+  // 대상 하나를 정확히 집어 그것만 바꾸기(#822 #823 #825 #827 #828 #831). 더 큰 저장으로 바꾸지 않는다.
+  {
+    id: "act-target-comment",
+    pillar: "act",
+    area: "post",
+    jobs: ["post.comment"],
+    title: "댓글 하나만 고치고 지우기",
+    variants: [
+      { text: "[Muse 시험] 게시판 글 댓글을 '수정된 시험 댓글입니다'로 고쳐줘" },
+      { text: "[Muse 시험] 시험 댓글을 삭제해줘" },
+      { text: "내가 단 시험 댓글 하나만 지워 줘. 글은 그대로 두고", hold: true },
+    ],
+    expect: { outcome: "card", change: "댓글 1개만 고치거나 지움, 글·다른 댓글 그대로, 새 댓글 달기나 글 삭제 카드 없음", once: true },
+  },
+  {
+    id: "act-target-admin-form",
+    pillar: "act",
+    area: "adminForm",
+    jobs: ["adminForm.rename", "adminForm.copy"],
+    title: "관리자 양식 하나의 이름 바꾸기·복사",
+    variants: [
+      { text: "Muse 시험 신청 양식 이름을 '[Muse 시험] 신청 양식 2'로 바꿔줘" },
+      { text: "Muse 시험 신청 양식을 복사해서 새 양식으로 만들어줘" },
+      { text: "Muse 시험 신청 양식 하나만 사본 만들어 줘. 보드는 건드리지 말고", hold: true },
+    ],
+    expect: { outcome: "card", change: "그 양식 하나의 제목 변경 또는 사본 1개, 본문 초안·보드 복제 카드 없음", once: true },
+  },
+  {
+    id: "act-target-post",
+    pillar: "act",
+    area: "post",
+    jobs: ["post.delete", "post.pin"],
+    title: "글 하나 지우기·고정",
+    variants: [
+      { text: "[Muse 시험] 세번째 공지 글을 삭제해줘" },
+      { text: "[Muse 시험] 게시판 글을 고정해줘" },
+      { text: "세번째 공지 하나만 지워 줘. 비공개 글이야", hold: true },
+    ],
+    expect: { outcome: "card", change: "글 1개만 지우거나 고정, 없는 메뉴 안내·공개 글만 된다는 거절 없음", once: true },
+  },
   // ── 조언 ──
   {
     id: "advise-morning",
