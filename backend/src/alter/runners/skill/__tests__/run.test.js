@@ -72,7 +72,9 @@ describe("runSkillAgent", () => {
       return { result, prompt, calls };
     };
     const raised = await run(undefined);
-    expect(raised.result.toolSteps).toBe(MAX_SKILL_TOOL_STEPS);
+    // 같은 호출만 되풀이하면 한도 전에 멈춘다(core/loopStop.js). 올린 한도는 프롬프트의 값으로 본다.
+    expect(raised.result.toolSteps).toBeLessThanOrEqual(MAX_SKILL_TOOL_STEPS);
+    expect(raised.result.stop?.rule).toBe("same_call");
     expect(raised.prompt).toContain(`도구는 최대 ${MAX_SKILL_TOOL_STEPS}번`);
     const capped = await run({ maxToolSteps: 2 });
     expect(capped.result.toolSteps).toBe(2);
@@ -83,7 +85,8 @@ describe("runSkillAgent", () => {
     expect(scheduled.prompt).toContain(`도구는 최대 ${MAX_AGENT_TOOL_STEPS}번`);
     // 어떤 호출도 스킬 상한을 넘지 못한다.
     const huge = await run({ maxToolSteps: 50 });
-    expect(huge.result.toolSteps).toBe(MAX_SKILL_TOOL_STEPS);
+    expect(huge.result.toolSteps).toBeLessThanOrEqual(MAX_SKILL_TOOL_STEPS);
+    expect(huge.prompt).toContain(`도구는 최대 ${MAX_SKILL_TOOL_STEPS}번`);
   });
 
   test("the fence prompt (Gemini and others) states the same step limit", async () => {

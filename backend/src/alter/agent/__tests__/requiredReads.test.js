@@ -4,8 +4,17 @@ const season = { formEvaluation: [{ label: "수행평가" }], subjects: { data: 
 const all = ["get_course_evaluations", "grade_responses"];
 
 describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에 채점 도구를 안 부르고 끝남)", () => {
-  test("수업 평가 항목과 채점 요청이 함께면 둘 다 본다", () => {
+  test("수업 평가 항목으로 채점을 말하면 수업 평가 현황을 먼저 본다(2026-12-12 재측정 eval-grade-help: 퀴즈 3개 나열)", () => {
+    const reads = requiredReads({ message: "수행평가 채점 도와줘", season, toolNames: all });
+    expect(reads.map((r) => r.tool)).toEqual(["get_course_evaluations"]);
+    expect(reads[0].before).toEqual(["grade_responses"]);
     expect(requiredReads({ message: "2학년 과학 수행평가 채점 좀 도와줘", season, toolNames: all }).map((r) => r.tool)).toEqual([
+      "get_course_evaluations",
+    ]);
+  });
+
+  test("수업 평가 항목과 함께 보드 활동·학생 답을 말하면 둘 다 본다", () => {
+    expect(requiredReads({ message: "수행평가 퀴즈 학생 답 채점해 줘", season, toolNames: all }).map((r) => r.tool)).toEqual([
       "get_course_evaluations",
       "grade_responses",
     ]);

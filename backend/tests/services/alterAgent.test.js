@@ -172,7 +172,8 @@ describe("runAgentLoop", () => {
       generate: async ({ forceFinal }) => {
         calls += 1;
         if (forceFinal) return { text: toolCall({ userId: "after-cap" }) };
-        return { text: toolCall({ scope: "all", userId: "attacker", academyId: "other" }) };
+        // 같은 인자를 되풀이하면 고리 멈춤 규칙(same_call)이 먼저 멈추므로, 한도를 재려고 매번 인자를 바꾼다.
+        return { text: toolCall({ scope: "all", page: calls, userId: "attacker", academyId: "other" }) };
       },
     });
 
@@ -184,7 +185,7 @@ describe("runAgentLoop", () => {
     for (const call of executed) {
       expect(call.academyId).toBe("ac-real");
       expect(call.userId).toBe("user-real");
-      expect(call.args).toEqual({ scope: "all" });
+      expect(call.args).toEqual({ scope: "all", page: expect.any(Number) });
       expect(call.args.userId).toBeUndefined();
       expect(call.args.academyId).toBeUndefined();
     }
@@ -633,7 +634,7 @@ describe("runAgentLoop", () => {
         calls += 1;
         if (calls === 1) return { text: "```alter\nnot-json\n```" };
         if (forceFinal) return { text: '```alter\n{"type":"final","text":"더 좁혀 주세요."}\n```' };
-        return { text: toolCall({ scope: "all" }) };
+        return { text: toolCall({ scope: "all", page: calls }) };
       },
     });
     expect(executed).toHaveLength(MAX_AGENT_TOOL_STEPS);

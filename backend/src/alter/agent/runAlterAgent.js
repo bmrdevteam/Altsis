@@ -4,6 +4,7 @@
  * and returns normalized usage.
  */
 
+import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../core/decideForMe.js";
 import { notForNote } from "../core/notFor.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
@@ -38,7 +39,6 @@ import { boundaryNote } from "../core/boundaries.js";
 import { docNote, pinSchoolName, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../core/docContracts.js";
 import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
-import { keepAnswerFacts } from "../core/answerFacts.js";
 import { notePastedInstruction, pastedInstructionNote } from "../core/pastedInstructions.js";
 import {
   adviceNote,
@@ -350,6 +350,8 @@ export const runAlterAgent = async ({
       turnFacts,
       // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
       userMessage: String(input.message || ""),
+      // 앞 질문을 "알아서 정해 줘"로 맡긴 턴. 묻는 카드를 다시 만들지 않는다(core/decideForMe.js).
+      decideForMe: decidesForMe(input.message),
       // 되묻기 답이면 처음 요청까지 합친 요청. 확인 카드가 "보여 줘" 같은 처음 말을 잊지 않게(#787).
       taskRequest: taskRequest(input.message, input.history),
       // 이번 턴에 붙여 넣거나 첨부한 학생 표(save_course_evaluations fromTable이 읽는다).
@@ -372,6 +374,7 @@ export const runAlterAgent = async ({
       adviceNote(input.message),
       generalHowToNote(input.message),
       givenMaterialNote(input.message),
+      decidesForMe(input.message) ? DECIDE_FOR_ME_NOTE : "",
       // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안이 있다는 사실(#804).
       priorFormNote(input.message, ctx.pageContext),
       // 실린 쓰기 도구와 업무 스킬(skills/work)이 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).
@@ -564,16 +567,6 @@ export const runAlterAgent = async ({
         student: ctx.skillGate?.actor?.student === true,
       })
     : "확인한 내용이 없습니다.";
-  // 도구가 확정한 합계·기준·건수를 답이 빠뜨렸으면 끝에 붙인다. 카드(초안·확인·질문)가 있는 턴과 영어 턴은 그대로 둔다.
-  if (
-    result.text &&
-    !result.draft &&
-    !result.ask &&
-    !result.confirmation &&
-    requestLanguage(input.message) !== "en"
-  ) {
-    text = keepAnswerFacts(text, result.answerFactGroups || result.answerFacts);
-  }
   // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
   if (result.text && !result.ask && !result.confirmation) {
     text = notePastedInstruction({ answer: text, message: input.message, english: requestLanguage(input.message) === "en" });
@@ -590,6 +583,8 @@ export const runAlterAgent = async ({
     ask: result.ask || null,
     toolNames,
     toolSteps: result.toolSteps,
+    // 고리가 멈춘 까닭(core/loopStop.js). 측정 화면과 감사가 "왜 끝까지 못 갔는지"를 센다.
+    stop: result.stop || null,
     tokenUsage: reportedUsage,
     usage: reportedUsage,
     trace: result.trace || [],

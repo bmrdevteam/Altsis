@@ -6,6 +6,7 @@
 import { redeemConfirmation, spentConfirmation } from "../core/confirmation.js";
 import { toPublicAlterError } from "../core/errors.js";
 import { particle } from "../core/particle.js";
+import { asUsage } from "../core/usage.js";
 
 import { planDispatch } from "../policy/dispatchPlan.js";
 import { redeemWrite } from "../tools/writeConfirm.js";
@@ -167,6 +168,8 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
     costEstimate: capability.costTier === "high" ? 1 : 0,
     query: request,
   });
+  // 실행기가 쓴 토큰. 규칙으로 바로 넘긴 턴은 모델 고리를 거치지 않아 토큰이 0으로 남았다(2026-12-12 재측정 eval-seteuk-draft).
+  const usage = asUsage(result?.tokenUsage || result?.usage);
   return {
     text: summary,
     draft,
@@ -174,6 +177,7 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
     images: Array.isArray(result?.images) ? result.images : [],
     confirmation: card,
     executed: true,
+    ...(usage ? { usage } : {}),
   };
 };
 

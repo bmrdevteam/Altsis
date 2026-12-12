@@ -160,14 +160,32 @@ const hangulRatio = (text) => {
   return (letters.match(/[가-힣]/g) || []).length / letters.length;
 };
 
+/** 1 Alt = 10,000 토큰(플랜 화면과 같은 단위). */
+export const TOKENS_PER_ALT = 10000;
+/** 문제마다 따로 정하지 않았을 때의 비용 상한. 넘으면 고리가 헛돈 것으로 보고 실패로 센다(#705: 19단계·10 Alt). */
+export const DEFAULT_MAX_ALT = 5;
+
+export const altOf = (tokens) => Math.round(((Number(tokens) || 0) / TOKENS_PER_ALT) * 100) / 100;
+
 /**
- * 한 문제 채점.
- * @returns {{ id: string, pass: boolean, cannot: boolean, asked: boolean, reasons: string[], outcomes: string[], tokens: number }}
+ * 한 문제 채점. run에는 여러 턴 문제의 합(토큰·도구 단계)을 준다. 없으면 마지막 done 값을 쓴다.
+ * @returns {{ id: string, pass: boolean, cannot: boolean, asked: boolean, reasons: string[], outcomes: string[], tokens: number, alt: number, toolSteps: number, stop: string }}
  */
-export const scoreCase = (testCase, done, error) => {
+export const scoreCase = (testCase, done, error, run = {}) => {
   const reasons = [];
   if (error || !done) {
-    return { id: testCase.id, pass: false, cannot: false, asked: false, reasons: [`오류: ${error || "done 없음"}`], outcomes: [], tokens: 0 };
+    return {
+      id: testCase.id,
+      pass: false,
+      cannot: false,
+      asked: false,
+      reasons: [`오류: ${error || "done 없음"}`],
+      outcomes: [],
+      tokens: 0,
+      alt: 0,
+      toolSteps: 0,
+      stop: "",
+    };
   }
   const e = testCase.expect || {};
   const outcomes = outcomesOf(done);
@@ -179,8 +197,16 @@ export const scoreCase = (testCase, done, error) => {
   for (const word of e.textIncludes || []) if (!said.includes(word)) reasons.push(`'${word}' 없음`);
   for (const word of e.textExcludes || []) if (said.includes(word)) reasons.push(`'${word}' 나옴`);
   if (e.english && hangulRatio(answerOf(done)) > 0.3) reasons.push("영어 질문에 한국어로 답함");
-  const tokens = Number(done.tokenUsage?.total || done.tokenUsage?.totalTokens || 0) || 0;
-  return { id: testCase.id, pass: !reasons.length, cannot, asked: outcomes.includes("ask"), reasons, outcomes, tokens };
+  const tokens = Number.isFinite(run.tokens) ? run.tokens : Number(done.tokenUsage?.total || done.tokenUsage?.totalTokens || 0) || 0;
+  const toolSteps = Number.isFinite(run.toolSteps) ? run.toolSteps : Number(done.toolSteps) || 0;
+  const stop = String(run.stop ?? done.stop?.rule ?? "");
+  const alt = altOf(tokens);
+  const maxAlt = Number.isFinite(e.maxAlt) ? e.maxAlt : DEFAULT_MAX_ALT;
+  if (alt > maxAlt) reasons.push(`비용 ${alt} Alt > 상한 ${maxAlt}`);
+  if (Number.isFinite(e.maxToolSteps) && toolSteps > e.maxToolSteps) reasons.push(`도구 단계 ${toolSteps} > ${e.maxToolSteps}`);
+  // 같은 호출 되풀이·이어진 실패로 멈춘 턴은 끝까지 가지 못한 것이다(core/loopStop.js).
+  if (stop === "same_call" || stop === "all_failed") reasons.push(`고리 멈춤(${stop})`);
+  return { id: testCase.id, pass: !reasons.length, cannot, asked: outcomes.includes("ask"), reasons, outcomes, tokens, alt, toolSteps, stop };
 };
 
 /** 결과 모음 → 수치. */
@@ -193,6 +219,9 @@ export const summarize = (results) => {
     cannotRate: pct((r) => r.cannot),
     askRate: pct((r) => r.asked),
     tokens: results.reduce((sum, r) => sum + (r.tokens || 0), 0),
+    alt: altOf(results.reduce((sum, r) => sum + (r.tokens || 0), 0)),
+    toolSteps: results.reduce((sum, r) => sum + (r.toolSteps || 0), 0),
+    stops: results.filter((r) => r.stop).reduce((acc, r) => ({ ...acc, [r.stop]: (acc[r.stop] || 0) + 1 }), {}),
     failed: results.filter((r) => !r.pass).map((r) => `${r.id}: ${r.reasons.join(", ")}`),
   };
 };

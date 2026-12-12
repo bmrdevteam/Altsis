@@ -15,6 +15,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { buildPatches, criteriaLines, gradableFields, sheetLines } from "../lib/gradeSheet.js";
 import { loadReadablePairs, pickReadableForm } from "../lib/readableForm.js";
+import { evaluationNamesIn } from "../lib/schoolVocabulary.js";
 
 const GRADE_MAX = 60;
 const idText = (value) => String(value?._id ?? value ?? "");
@@ -83,6 +84,14 @@ const pickAssessment = async (ctx, activity) => {
   const gradable = visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
   if (gradable.length === 1) return { pair: gradable[0] };
   if (!gradable.length) return { error: NO_GRADABLE, offer: SETUP_OFFER };
+  // 「수행평가 채점 도와줘」처럼 학교 수업 평가 항목을 말했으면 보드 활동 목록은 답이 아니다. 이 목록에서 고르라고 되물어
+  // 수업 평가 현황(빈 학생)을 놓쳤다(2026-12-12 재측정 eval-grade-help).
+  const terms = evaluationNamesIn(ctx.userMessage ?? ctx.message ?? "", ctx.season);
+  if (terms.length) {
+    return {
+      error: `사용자가 말한 ${terms.map((name) => `「${name}」`).join("·")}는 이 학교 수업 평가 항목입니다. 보드 평가 활동을 고르라고 되묻지 말고, get_course_evaluations로 수업 평가 입력 현황(입력된 수·빈 학생)을 보고 답하세요. 보드에서 학생 답을 채점할 수 있는 평가 활동 ${gradable.length}개(${gradableList(gradable)})는 답 끝에 다음에 할 수 있는 일로 한 줄만 알리세요.`,
+    };
+  }
   return { error: `채점할 수 있는 평가 활동이 ${gradable.length}개입니다: ${gradableList(gradable)}. activity에 활동 이름을 넣어 다시 부르세요.` };
 };
 
