@@ -14,7 +14,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { buildPatches, criteriaLines, gradableFields, sheetLines } from "../lib/gradeSheet.js";
-import { pickReadableForm } from "../lib/readableForm.js";
+import { loadReadablePairs, pickReadableForm } from "../lib/readableForm.js";
 
 const GRADE_MAX = 60;
 const idText = (value) => String(value?._id ?? value ?? "");
@@ -51,9 +51,25 @@ const loadRows = async (ctx, form) => {
   return (Array.isArray(body.rows) ? body.rows : []).filter((row) => !row.isDraft);
 };
 
+/**
+ * 채점할 활동을 고른다. 이름도 화면 활동도 없으면 내가 볼 수 있는 평가 활동을 직접 찾는다.
+ * "학생 답 보여 줘"에 활동 이름이 없으면 되묻기만 했고, 모델은 답이 어디 있는지 지어냈다(2026-12-12 햇살중 실측).
+ */
+const pickAssessment = async (ctx, activity) => {
+  if (String(activity || "").trim() || idText(ctx.pageContext?.formId)) return pickReadableForm(ctx, activity);
+  const { visible } = await loadReadablePairs(ctx);
+  const gradable = visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
+  if (gradable.length === 1) return { pair: gradable[0] };
+  if (!gradable.length) {
+    return { error: "내가 응답을 볼 수 있는 보드에 채점 방식(점수·루브릭)을 정한 평가 모드 활동이 없습니다. 보드에는 채점할 학생 답이 없습니다." };
+  }
+  const names = gradable.slice(0, 6).map((pair) => `「${pair.board?.name || "보드"}/${pair.form?.title}」`);
+  return { error: `채점할 수 있는 평가 활동이 ${gradable.length}개입니다: ${names.join(", ")}. activity에 활동 이름을 넣어 다시 부르세요.` };
+};
+
 /** 활동·문항·응답을 고른다. */
 const loadSheet = async (ctx, activity) => {
-  const chosen = await pickReadableForm(ctx, activity);
+  const chosen = await pickAssessment(ctx, activity);
   if (chosen.error) return { error: chosen.error };
   const { form, board } = chosen.pair;
   const where = `「${board?.name || "보드"}」 보드의 「${form.title}」`;

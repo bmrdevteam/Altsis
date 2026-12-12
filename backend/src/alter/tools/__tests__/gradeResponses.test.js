@@ -121,4 +121,13 @@ describe("평가 활동 채점", () => {
     await expect(gradeResponses.commit(finalized, plan.input)).rejects.toThrow(/이미 확정되어/);
     expect(calls).toHaveLength(1);
   });
+
+  test("활동 이름이 없으면 볼 수 있는 평가 활동을 찾고, 없으면 보드에 채점할 답이 없다고 말한다", async () => {
+    const none = await gradeResponses.propose(ctx({ deps: { readableFormPairs: async () => ({ visible: [], hiddenClass: [] }) } }), {});
+    expect(none.error).toBe("INVALID_INPUT");
+    expect(none.summary).toMatch(/평가 모드 활동이 없습니다/);
+    const one = await gradeResponses.propose(ctx(), {});
+    expect(one.read).toBe(true);
+    expect(one.summary).toMatch(/채점 기준/);
+  });
 });
