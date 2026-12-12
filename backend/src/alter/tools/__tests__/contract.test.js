@@ -54,6 +54,7 @@ describe("alter tool contract", () => {
       "read_form_responses",
       "grade_responses",
       "set_grading",
+      "copy_activity",
       "get_calendar",
       "get_my_calendar",
       "get_my_day",

@@ -20,15 +20,15 @@ import { callController } from "../lib/controllerCall.js";
 import { loadCourseRoster } from "../lib/courseRoster.js";
 import { describeRecipient, findRecipient } from "../lib/directRecipients.js";
 
-const ACTIONS = ["create", "edit", "addMembers", "removeMembers", "addWriters", "removeWriters"];
+const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
 const VIEW_LABEL = { table: "표", blog: "글 목록" };
 const ADDS = new Set(["addMembers", "addWriters"]);
 
 const input = z
   .object({
-    action: z.enum(ACTIONS).describe("create 새 보드, edit 이름·설명·보기, addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"),
+    action: z.enum(ACTIONS).describe("create 새 보드, edit 이름·설명·보기, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"),
     board: z.string().trim().max(80).optional().describe("다룰 보드 이름. create는 비움"),
-    name: z.string().trim().min(1).max(60).optional().describe("create의 보드 이름 또는 edit의 새 이름"),
+    name: z.string().trim().min(1).max(60).optional().describe("create의 보드 이름, edit의 새 이름, duplicate의 복제본 이름(비우면 「원본 (복사)」)"),
     description: z.string().max(500).optional(),
     view: z.enum(["table", "blog"]).optional().describe("보기 방식: table 표, blog 글 목록"),
     scope: z.enum(["school", "season"]).optional().describe("create 범위: school 학교 전체(기본), season 이번 학기만"),
@@ -153,6 +153,20 @@ const plan = async (ctx, data) => {
   if (String(board._id).startsWith("course:")) return { error: "그 수업은 아직 수업 보드가 없습니다. 수업 화면에서 보드를 먼저 만들어야 합니다." };
   const base = { ...data, board: idText(board) };
 
+  if (data.action === "duplicate") {
+    const name = data.name || `${boardLabel(board)} (복사)`;
+    const counts = await countContents(ctx, board);
+    const groups = GROUP_LABELS.filter(([key]) => board.members?.groups?.[key]).map(([, word]) => word);
+    const who = groups.length
+      ? `구성원은 원본처럼 ${groups.join("·")} 전체이고, 따로 넣은 사람 명단은 옮기지 않습니다.`
+      : "따로 넣은 구성원 명단은 옮기지 않아 아직 나만 있습니다.";
+    return {
+      summary: `「${boardLabel(board)}」 보드를 ${quoteWith(name, "으로/로")} 복제합니다: 활동 ${counts.forms}개와 글 ${counts.posts}개를 모두 비공개로 옮겨 담고, 응답·댓글은 옮기지 않습니다. 나만 관리자이고 ${who}`,
+      input: { ...base, name },
+      pin: stamp(board),
+    };
+  }
+
   if (data.action === "edit") {
     const bits = [];
     if (data.name && data.name !== board.name) {
@@ -195,13 +209,23 @@ const plan = async (ctx, data) => {
   };
 };
 
+/** 복제하면 옮겨 담길 활동·글 수(화면 복제와 같이 지운 것은 뺀다). */
+const countContents = async (ctx, board) => {
+  if (ctx.deps?.countBoardContents) return ctx.deps.countBoardContents(board);
+  const { AltForm, Post } = await import("../../../models/index.js");
+  const where = { board: board._id, isActive: true };
+  const [forms, posts] = await Promise.all([AltForm(ctx.academyId).countDocuments(where), Post(ctx.academyId).countDocuments(where)]);
+  return { forms, posts };
+};
+const GROUP_LABELS = [["manager", "관리자"], ["teacher", "교사"], ["student", "학생"]];
+
 const controllers = async (ctx) => ctx.deps?.boardControllers || (await import("../../../controllers/boards.js"));
 
 const manageBoard = defineTool({
   name: "manage_board",
   label: "보드 관리",
   activity: "보드 정리하는 중",
-  description: "보드를 새로 만들거나 이름·설명·보기 방식을 바꾸고, 구성원·글쓴이를 넣고 뺍니다. 확인 카드를 누르면 저장됩니다.",
+  description: "보드를 새로 만들거나 복제(새 학기용)하고, 이름·설명·보기 방식을 바꾸고, 구성원·글쓴이를 넣고 뺍니다. 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -216,7 +240,7 @@ const manageBoard = defineTool({
     requiredRoles: ["owner", "admin", "manager", "teacher"],
     costTier: "low",
   },
-  promptHints: ["보드 만들기·고치기·사람 넣고 빼기: manage_board."],
+  promptHints: ["보드 만들기·복제·고치기·사람 넣고 빼기: manage_board."],
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
@@ -254,6 +278,21 @@ const manageBoard = defineTool({
     }
     const params = { _id: idText(board) };
     const link = [{ kind: "page", title: `「${boardLabel(board).slice(0, 30)}」 열기`, path: boardPath(idText(board)) }];
+    if (data.action === "duplicate") {
+      const body = await callController(api.duplicate, {
+        user: ctx.user,
+        params,
+        body: { name: data.name },
+        label: "보드 복제",
+        forbidden,
+      });
+      const id = idText(body.board);
+      return {
+        summary: `${quoteWith(boardLabel(board), "을/를")} ${quoteWith(data.name, "으로/로")} 복제했습니다. 활동과 글은 비공개로 담겨 있어, 확인한 뒤 공개하면 됩니다.`,
+        links: id ? [{ kind: "page", title: `「${String(data.name).slice(0, 30)}」 열기`, path: boardPath(id) }] : link,
+        refresh: "boards",
+      };
+    }
     if (data.action === "edit") {
       await callController(api.update, {
         user: ctx.user,

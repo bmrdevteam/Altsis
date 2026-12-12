@@ -924,9 +924,10 @@ describe("course todo eval labels", () => {
     // manage_board(약 1500), decide_approvals(약 1100), write_post(약 750), read_board_posts(약 470), comment_post(약 550),
     // grade_responses(약 1060), set_grading(약 1850)과 안내 열 줄. 보드 화면에서만 이만큼 싣는다. 약 6530, 20550, 합 27080(2026-12-12).
     // 화면 밖 턴은 갈래(skills/intent.js boardWorkFamilies)에 맞는 도구만 싣는다.
-    expect(native.length).toBeLessThan(6580);
-    expect(schema.length).toBeLessThan(20600);
-    expect(native.length + schema.length).toBeLessThan(27150);
+    // 보드 복제(manage_board duplicate)와 활동 복제(copy_activity, 스키마 약 400)가 약 6580, 20990, 합 27570으로 올렸다(2026-12-12).
+    expect(native.length).toBeLessThan(6620);
+    expect(schema.length).toBeLessThan(21050);
+    expect(native.length + schema.length).toBeLessThan(27650);
   });
 
   test("a board-work family turn carries only that family's tools", () => {
