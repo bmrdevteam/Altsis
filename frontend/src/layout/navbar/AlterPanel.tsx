@@ -36,7 +36,7 @@ import {
   unifySkill,
 } from "./alterUi/visibleSkillChips";
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
-import { waitForTurnAnswer } from "./alterUi/turnRecovery";
+import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine from "./alterUi/ThinkingLine";
 import {
@@ -1728,31 +1728,43 @@ const AlterPanel = ({ onClose }: Props) => {
     return n > 0 ? `${a.name} (${n.toLocaleString()}자)` : a.name;
   };
 
-  const runSkill = async (skill: TAlterSkillId, userText: string) => {
+  // A request that is stopped before it is sent keeps what the user typed,
+  // so the message is not lost with the error (#733).
+  const blockSend = (message: string) => {
+    setError(message);
+    const typed = draft;
+    if (!typed.trim()) return;
+    window.setTimeout(() => setDraft((cur) => (cur.trim() ? cur : typed)), 0);
+  };
+  const runSkill = async (
+    skill: TAlterSkillId,
+    userText: string,
+    opts: { resentAfterCut?: boolean } = {}
+  ) => {
     if (!currentSeason?._id) {
-      setError("학기 정보가 없어 Alter를 사용할 수 없습니다.");
+      blockSend("학기 정보가 없어 Alter를 사용할 수 없습니다.");
       return;
     }
     const tooLong = messageLengthError(userText);
     if (tooLong) {
-      setError(tooLong);
+      blockSend(tooLong);
       return;
     }
 
     if (skill === "syllabus-draft") {
       if (pageContext?.pageType !== "syllabus-edit") {
-        setError("강의계획서 작성/수정 화면에서 초안을 작성할 수 있습니다.");
+        blockSend("강의계획서 작성/수정 화면에서 초안을 작성할 수 있습니다.");
         return;
       }
       if (!userText.trim() && sourceAttachments.length === 0) {
-        setError("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
+        blockSend("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
         return;
       }
     }
 
     if (skill === "document-draft") {
       if (pageContext?.pageType !== "document") {
-        setError("문서 작성/수정 화면에서 초안을 작성할 수 있습니다.");
+        blockSend("문서 작성/수정 화면에서 초안을 작성할 수 있습니다.");
         return;
       }
       const current = pageContext?.getDocument?.() || {
@@ -1764,7 +1776,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim() &&
         sourceAttachments.length === 0
       ) {
-        setError("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
+        blockSend("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
         return;
       }
       if (
@@ -1773,7 +1785,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim() &&
         sourceAttachments.length === 0
       ) {
-        setError(
+        blockSend(
           "다듬을 본문이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요."
         );
         return;
@@ -1783,7 +1795,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (skill === "document-review") {
       const pageType = pageContext?.pageType;
       if (pageType !== "docs" && pageType !== "document") {
-        setError("문서함 또는 보드 문서 화면에서 점검을 실행할 수 있습니다.");
+        blockSend("문서함 또는 보드 문서 화면에서 점검을 실행할 수 있습니다.");
         return;
       }
       const reviewDoc =
@@ -1794,7 +1806,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !(reviewDoc.content || "").trim() &&
         sourceAttachments.length === 0
       ) {
-        setError(
+        blockSend(
           pageType === "docs"
             ? "점검할 문서가 없습니다. 학생과 양식을 선택한 뒤 다시 시도해 주세요."
             : "점검할 문서 본문이 없습니다. 에디터에 내용을 쓰거나 파일을 첨부해 주세요."
@@ -1805,7 +1817,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (skill === "form-response-draft") {
       if (pageContext?.pageType !== "form-response") {
-        setError("양식 응답 화면에서만 응답 초안을 사용할 수 있습니다.");
+        blockSend("양식 응답 화면에서만 응답 초안을 사용할 수 있습니다.");
         return;
       }
       const current = pageContext?.getFormResponse?.();
@@ -1813,7 +1825,7 @@ const AlterPanel = ({ onClose }: Props) => {
         FORM_RESPONSE_WRITABLE_TYPES.has(String(f.type))
       );
       if (writable.length === 0) {
-        setError("작성 가능한 응답 필드가 없습니다.");
+        blockSend("작성 가능한 응답 필드가 없습니다.");
         return;
       }
       const hasAttach = sourceAttachments.some((a) => !a.uploading);
@@ -1822,7 +1834,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim() &&
         !hasAttach
       ) {
-        setError("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
+        blockSend("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
         return;
       }
       const hasCurrent = writable.some((f) => {
@@ -1844,7 +1856,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !hasTpl &&
         !userText.trim()
       ) {
-        setError(
+        blockSend(
           "다듬을 응답이 없습니다. 필드에 내용을 쓰거나 요청을 입력해 주세요."
         );
         return;
@@ -1853,7 +1865,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (skill === "activity-draft") {
       if (pageContext?.pageType !== "activity") {
-        setError("활동 양식 작성/수정 화면에서 초안을 작성할 수 있습니다.");
+        blockSend("활동 양식 작성/수정 화면에서 초안을 작성할 수 있습니다.");
         return;
       }
       const current = pageContext?.getActivity?.() || {
@@ -1869,7 +1881,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim() &&
         sourceAttachments.length === 0
       ) {
-        setError("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
+        blockSend("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
         return;
       }
       if (
@@ -1879,7 +1891,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim() &&
         sourceAttachments.length === 0
       ) {
-        setError(
+        blockSend(
           "다듬을 양식이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요."
         );
         return;
@@ -1898,44 +1910,44 @@ const AlterPanel = ({ onClose }: Props) => {
         hasBlocks: !!(current?.blocks || []).length,
       });
       if (blocked) {
-        setError(blocked);
+        blockSend(blocked);
         return;
       }
     }
 
     if (skill === "assessment-grade") {
       if (pageContext?.pageType !== "assessment-grade") {
-        setError("평가 기록에서 채점할 수 있습니다.");
+        blockSend("평가 기록에서 채점할 수 있습니다.");
         return;
       }
       const gradeCtx = pageContext?.getAssessmentGradeContext?.();
       if (!gradeCtx?.formId) {
-        setError("채점할 양식을 열어 주세요.");
+        blockSend("채점할 양식을 열어 주세요.");
         return;
       }
       if (gradeSelectedIds.length === 0) {
-        setError("채점할 응답을 선택해 주세요.");
+        blockSend("채점할 응답을 선택해 주세요.");
         return;
       }
       if (!(gradeCtx.fields || []).length) {
-        setError("채점 대상 항목이 없습니다.");
+        blockSend("채점 대상 항목이 없습니다.");
         return;
       }
     }
 
     if (skill === "evaluation-draft") {
       if (pageContext?.pageType !== "evaluation") {
-        setError("수업 평가 화면에서 초안을 작성할 수 있습니다.");
+        blockSend("수업 평가 화면에서 초안을 작성할 수 있습니다.");
         return;
       }
       const targets =
         evalTargetLabels.length > 0 ? evalTargetLabels : defaultTargetLabels;
       if (targets.length === 0) {
-        setError("작성할 평가 항목을 선택해 주세요.");
+        blockSend("작성할 평가 항목을 선택해 주세요.");
         return;
       }
       if (evalCandidateStudents.length === 0) {
-        setError(
+        blockSend(
           evalScope === "empty"
             ? "채울 빈 칸이 있는 학생이 없습니다."
             : "초안을 작성할 학생이 없습니다."
@@ -1943,14 +1955,14 @@ const AlterPanel = ({ onClose }: Props) => {
         return;
       }
       if (evalSelectedIds.length === 0) {
-        setError("초안을 작성할 학생을 선택해 주세요.");
+        blockSend("초안을 작성할 학생을 선택해 주세요.");
         return;
       }
     }
 
     if (skill === "archive-draft") {
       if (pageContext?.pageType !== "archive") {
-        setError("기록 화면에서 초안을 작성할 수 있습니다.");
+        blockSend("기록 화면에서 초안을 작성할 수 있습니다.");
         return;
       }
       const targets =
@@ -1958,11 +1970,11 @@ const AlterPanel = ({ onClose }: Props) => {
           ? archiveTargetLabels
           : defaultArchiveTargetLabels;
       if (targets.length === 0) {
-        setError("작성할 기록 항목을 선택해 주세요.");
+        blockSend("작성할 기록 항목을 선택해 주세요.");
         return;
       }
       if (archiveCandidateStudents.length === 0) {
-        setError(
+        blockSend(
           archiveScope === "empty"
             ? "채울 빈 칸이 있는 학생이 없습니다."
             : "초안을 작성할 학생이 없습니다."
@@ -1970,13 +1982,13 @@ const AlterPanel = ({ onClose }: Props) => {
         return;
       }
       if (archiveSelectedIds.length === 0) {
-        setError("초안을 작성할 학생을 선택해 주세요.");
+        blockSend("초안을 작성할 학생을 선택해 주세요.");
         return;
       }
     }
 
     if (attachUploading || sourceAttachments.some((a) => a.uploading)) {
-      setError("첨부 업로드가 끝난 뒤 보내 주세요.");
+      blockSend("첨부 업로드가 끝난 뒤 보내 주세요.");
       return;
     }
 
@@ -1999,7 +2011,11 @@ const AlterPanel = ({ onClose }: Props) => {
 
     setIsWorking(true);
     setError("");
-    setSteps([]);
+    setSteps(
+      opts.resentAfterCut
+        ? ["서버가 앞 요청을 끝내지 못해 같은 요청을 한 번 다시 보냈습니다."]
+        : []
+    );
     setJustAnswered(false);
     if (!followUpFromCard) {
       setSelectedSkill(skill);
@@ -2069,14 +2085,18 @@ const AlterPanel = ({ onClose }: Props) => {
       timedOut = true;
       abort.abort();
     }, firstResponseMs);
+    // SSE가 열리면 서버가 15초마다 연결 유지 줄을 보내므로 더 짧게 끊긴 연결을 알아챈다(#736).
+    let silenceMs = inactivityTimeoutMs;
+    let streamOpened = false;
     const resetInactivityTimeout = () => {
       window.clearTimeout(timeoutId);
-      activeTimeoutMs = inactivityTimeoutMs;
+      activeTimeoutMs = silenceMs;
       timeoutId = window.setTimeout(() => {
         timedOut = true;
         abort.abort();
-      }, inactivityTimeoutMs);
+      }, silenceMs);
     };
+    let resendAfterCut = false;
 
     /** 서버가 정리한 setup으로 요약 카드를 맞춘다 (응답에 없으면 화면 값 유지) */
     const syncUserSetup = (response: { setup?: TAlterSetup | null }) => {
@@ -2136,8 +2156,12 @@ const AlterPanel = ({ onClose }: Props) => {
         response = await sendTurn();
       }
 
-      resetInactivityTimeout();
       const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("text/event-stream")) {
+        streamOpened = true;
+        silenceMs = Math.min(inactivityTimeoutMs, SSE_SILENCE_MS);
+      }
+      resetInactivityTimeout();
       if (contentType.includes("text/event-stream")) {
         const thinking: string[] = [];
         const result = await parseSse(
@@ -2234,16 +2258,37 @@ const AlterPanel = ({ onClose }: Props) => {
       if (cutConversationId) {
         setConversationId(cutConversationId);
         rememberActiveConversation(cutConversationId);
-        setSteps((prev) => [...prev, "연결이 끊겨 저장된 답을 확인하는 중…"]);
-        const recovered = await waitForTurnAnswer(async () => {
-          const res = await fetch(
-            `${alterApiBase()}/alter/conversations/${cutConversationId}/messages`,
-            { credentials: "include" }
-          );
-          if (!res.ok) return null;
-          const data = await res.json();
-          return { messages: data.messages || [], status: data.status };
-        }, sentMessage);
+        setSteps((prev) => [
+          ...prev,
+          "서버와의 연결이 끊겼습니다. 서버가 이 요청을 끝냈는지 확인하는 중…(최대 2분, 중단 가능)",
+        ]);
+        const recovered = await waitForTurnAnswer(
+          async () => {
+            const res = await fetch(
+              `${alterApiBase()}/alter/conversations/${cutConversationId}/messages`,
+              { credentials: "include" }
+            );
+            if (!res.ok) return null;
+            const data = await res.json();
+            return { messages: data.messages || [], status: data.status };
+          },
+          sentMessage,
+          { shouldStop: () => cancelledByUserRef.current }
+        );
+        if (recovered.stopped) {
+          setError("생성을 중단했습니다.");
+          return;
+        }
+        const next = cutTurnNext({
+          recovered,
+          sideEffectFree: isDraftPrepSkill(skill),
+          alreadyResent: !!opts.resentAfterCut,
+        });
+        if (next === "resend") {
+          resendAfterCut = true;
+          setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+          return;
+        }
         if (recovered.row) {
           setMessages((prev) => [...prev, storedRowToMessage(recovered.row as unknown as StoredAlterRow)]);
           if (!isOpenRef.current) setHasBackgroundResult(true);
@@ -2261,7 +2306,11 @@ const AlterPanel = ({ onClose }: Props) => {
         {
           id: `f-${Date.now()}`,
           role: "assistant",
-          content: describeSendFailure(err, { timedOut, timeoutMs: activeTimeoutMs }),
+          content: describeSendFailure(err, {
+            timedOut,
+            timeoutMs: activeTimeoutMs,
+            streamCut: streamOpened && (timedOut || !!cutConversationId),
+          }),
           skill,
           createdAt: new Date().toISOString(),
           failure: { skill, text: userText, userMsgId: userMsg.id },
@@ -2272,6 +2321,9 @@ const AlterPanel = ({ onClose }: Props) => {
       setIsWorking(false);
       abortRef.current = null;
       cancelledByUserRef.current = false;
+      if (resendAfterCut) {
+        window.setTimeout(() => void runSkill(skill, userText, { resentAfterCut: true }), 0);
+      }
     }
   };
 

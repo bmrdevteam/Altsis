@@ -45,8 +45,12 @@ export const messageLengthError = (text: string) =>
  */
 export const describeSendFailure = (
   err: { name?: string; message?: string } | null | undefined,
-  opts: { timedOut?: boolean; timeoutMs?: number } = {}
+  opts: { timedOut?: boolean; timeoutMs?: number; streamCut?: boolean } = {}
 ) => {
+  // 연결이 열린 뒤 끊겼으면 모델이 느린 것이 아니다. 서버는 연결 유지 줄을 계속 보낸다(#736).
+  if (opts.streamCut) {
+    return "서버와의 연결이 끊겨 답을 받지 못했습니다. 서버가 다시 시작되는 중이었을 수 있습니다. 잠시 후 다시 시도해 주세요.";
+  }
   if (opts.timedOut) {
     const seconds = Math.round((opts.timeoutMs || FIRST_RESPONSE_TIMEOUT_MS) / 1000);
     return `${seconds}초 동안 응답이 없어 요청을 중단했습니다. 잠시 후 다시 시도해 주세요.`;

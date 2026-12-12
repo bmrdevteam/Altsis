@@ -10,13 +10,30 @@ describe("form draft send", () => {
     ).toBeNull();
   });
 
-  test("the form editor still requires an open document", () => {
+  test("a new draft from the form list is sent and saved as a new form (#733)", () => {
     expect(
       formDraftSendBlock({
         pageType: "form-editor",
         hasEditorApply: false,
         hasText: true,
       })
-    ).toBe("양식 문서를 연 뒤 초안을 작성할 수 있습니다.");
+    ).toBeNull();
+  });
+
+  test("a new draft from the form list still needs some input", () => {
+    expect(
+      formDraftSendBlock({ pageType: "form-editor", hasEditorApply: false })
+    ).toBe("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
+  });
+
+  test("refine without an open form asks to open one", () => {
+    expect(
+      formDraftSendBlock({
+        pageType: "form-editor",
+        hasEditorApply: false,
+        writeMode: "refine",
+        hasText: true,
+      })
+    ).toMatch(/다듬을 양식을 먼저 열어/);
   });
 });
