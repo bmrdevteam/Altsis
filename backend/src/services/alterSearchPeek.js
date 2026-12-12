@@ -150,9 +150,29 @@ export const filterPushdownByDict = (filtersByTable, dict) => {
   return out;
 };
 
-export const formatSearchSchemaHint = (schema, seasonScope = "current") => {
+/**
+ * compact: 등록 값(학년·학기·역할)만 낸다. 평가·활동 열의 선택지는 DDL 열 주석에 이미 있고,
+ * 아래 규칙 문장은 SQL 프롬프트 규칙과 같다. 전에는 같은 내용이 매 호출 두 번씩 들어갔고,
+ * 활동 표는 고른 표와 상관없이 모두 실렸다(2026-12-12 검색 토큰 줄이기).
+ */
+export const formatSearchSchemaHint = (schema, seasonScope = "current", { compact = false } = {}) => {
   if (!schema) return "";
   const scope = normalizeSeasonScope(seasonScope);
+  if (compact) {
+    const lines = [
+      "## 실제 컬럼 값 (추측 금지)",
+      `registrations 행 ${schema.count ?? 0}건`,
+      `grade: ${(schema.grades || []).join(", ") || "(없음)"}`,
+      `student_grade: ${(schema.studentGrades || []).join(", ") || "(없음)"}`,
+      `year: ${(schema.years || []).join(", ") || "(없음)"}`,
+      `term: ${(schema.terms || []).join(", ") || "(없음)"}`,
+      `role: ${(schema.roles || []).join(", ") || "(없음)"}`,
+    ];
+    if ((schema.overflowFormTitles || []).length) {
+      lines.push(`양식 표 한도 초과 제목(forms에서 찾으세요): ${schema.overflowFormTitles.join(", ")}`);
+    }
+    return lines.join("\n");
+  }
   const evalLines = (schema.evalColumns || []).map((c) => {
     const opts = (c.options || []).length ? ` 값: ${c.options.join(", ")}` : "";
     return `- "${c.name}"${opts}`;
