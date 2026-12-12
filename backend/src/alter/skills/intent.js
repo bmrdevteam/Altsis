@@ -200,7 +200,8 @@ export const BOARD_WORK_FAMILIES = {
   // 강의계획서 세부 항목 저장(save_syllabus_info).
   syllabus: /강의\s*계획서|수업\s*계획서|학습\s*계획서|계획서\s*(에|칸|항목|초안|저장|넣|채)/,
   // 수업 운영(manage_course): 수강생 초대, 정원·강의실 바꾸기(#781 #782).
-  course: /수강생|수강\s*(정원|인원|신청|등록)|정원|초대|강의실|수업\S*\s*(에|으로|로)\s*\S*\s*(넣|추가|등록)/,
+  // 폐강·새 수업 개설은 이 도구가 하지 않지만, 실어야 그 까닭과 갈 곳(notFor)이 턴 앞 사실로 붙는다(#797 #798).
+  course: /수강생|수강\s*(정원|인원|신청|등록)|정원|초대|강의실|수업\S*\s*(에|으로|로)\s*\S*\s*(넣|추가|등록)|폐강|(수업|강좌)\S*\s*(삭제|개설)/,
 };
 const BOARD_PAGES = new Set(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
 const BOARD_PAGE_FAMILIES = ["form", "board", "approval"];
