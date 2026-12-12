@@ -1,0 +1,106 @@
+import getSeasonSetup from "../defs/getSeasonSetup.tool.js";
+import manageSeason from "../defs/manageSeason.tool.js";
+import { pickSeason } from "../lib/seasonSetup.js";
+
+// 관리자 설정: 학기 준비 상태를 읽고(빠진 것은 코드가 셈) 강의실·교과목·기간을 확인 카드로 저장한다.
+const manager = { _id: "u1", academyId: "acad", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] };
+const member = { ...manager, schools: [{ school: "s1", schoolAuth: "member" }] };
+const NOW = { _id: "n".repeat(24), school: "s1", year: "2026학년도", term: "2학기", period: { start: "2026-08-20", end: "2027-01-10" }, isActivated: true,
+  classrooms: ["301호"], subjects: { label: ["교과", "과목"], data: [["국어", "공통국어"]] },
+  formTimetable: { title: "기본 시간표", data: [1] }, formSyllabus: { title: "", data: [] }, formEvaluation: [{ text: "세특" }], updatedAt: new Date("2026-12-01T00:00:00Z") };
+const NEXT = { _id: "x".repeat(24), school: "s1", year: "2027학년도", term: "1학기", period: { start: "2027-03-02", end: "" }, isActivated: false,
+  classrooms: [], subjects: { label: ["교과", "과목"], data: [] }, formEvaluation: [], updatedAt: new Date("2026-12-10T00:00:00Z") };
+const OTHER = { ...NEXT, _id: "o".repeat(24), school: "s9", year: "2027학년도", term: "1학기" };
+const ROSTER = { registrations: [{ role: "teacher" }, { role: "student", grade: "1", group: "" }, { role: "student", grade: "1", group: "2" }], courses: [{ teachers: [{ confirmed: true }] }] };
+const ok = (calls, name) => async (req, res) => (calls.push([name, req.params?._id, req.body]), res.status(200).send({}));
+
+const ctx = (user = manager, extra = {}) => ({
+  user,
+  academyId: "acad",
+  season: { _id: NOW._id },
+  userMessage: "",
+  pageContext: {},
+  ...extra,
+  deps: { loadSeasons: async () => [NEXT, NOW, OTHER], loadSeasonRoster: async () => ROSTER, ...(extra.deps || {}) },
+});
+
+describe("학기 고르기", () => {
+  test("비우면 지금 학기, 「다음 학기」는 기간 순서로 다음", () => {
+    expect(pickSeason([NEXT, NOW], "", NOW._id).row).toBe(NOW);
+    expect(pickSeason([NEXT, NOW], "다음 학기", NOW._id).row).toBe(NEXT);
+    expect(pickSeason([NEXT, NOW], "2027 1학기", NOW._id).row).toBe(NEXT);
+    expect(pickSeason([NOW], "다음 학기", NOW._id).error).toMatch(/다음 학기가 아직 없습니다.*새로운 학기 추가/);
+  });
+});
+
+describe("학기 준비 상태 읽기", () => {
+  test("빠진 것은 코드가 셈한 것만 낸다", async () => {
+    const out = await getSeasonSetup.handler(ctx(), { semester: "다음 학기" });
+    expect(out.season.label).toBe("2027학년도 1학기");
+    expect(out.gaps).toEqual(expect.arrayContaining([
+      "학기 기간(시작·끝 날짜)이 비어 있습니다.",
+      "교과목이 하나도 없습니다(수업 개설 때 교과를 고를 수 없음).",
+      "강의실이 하나도 없습니다(수업 개설 때 강의실을 고를 수 없음).",
+      "반이 비어 있는 학생 1명이 있습니다.",
+      "시간표 양식이 지정되지 않았습니다.",
+    ]));
+    expect(out.answerFacts).toEqual(out.gaps);
+    expect(out.links[0].path).toBe("/admin/schools/s1#학기");
+    const now = await getSeasonSetup.handler(ctx(), {});
+    expect(now.gaps).toContain("강의계획서 양식이 지정되지 않았습니다.");
+    expect(now.gaps).not.toContain("교과목이 하나도 없습니다(수업 개설 때 교과를 고를 수 없음).");
+  });
+
+  test("학교 관리자가 아니면 읽지 않고, 다른 학교 학기는 고르지 않는다", async () => {
+    const out = await getSeasonSetup.handler(ctx(member), {});
+    expect(out.error).toMatch(/학교 관리자만/);
+    const other = await getSeasonSetup.handler(ctx(), { semester: "o".repeat(24) });
+    expect(other.season).toBeUndefined();
+  });
+});
+
+describe("학기 준비 쓰기", () => {
+  test("강의실 더하기는 있던 것을 남기고 겹친 것은 건너뛴다", async () => {
+    const calls = [];
+    const run = ctx(manager, { deps: { seasonControllers: { updateClassrooms: ok(calls, "classrooms") } } });
+    const plan = await manageSeason.propose(run, { action: "add_classrooms", classrooms: ["301호", "302호", "302 호", "과학실"] });
+    expect(plan.summary).toBe("2026학년도 2학기 강의실에 2개(302호, 과학실)를 더합니다. 이미 있는 2개는 건너뜁니다. 있던 강의실 1개는 그대로입니다.");
+    const done = await manageSeason.commit(run, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([["classrooms", NOW._id, { classrooms: ["301호", "302호", "과학실"] }]]);
+    expect(done.summary).toContain("더했습니다.");
+  });
+
+  test("교과목은 학기 열 모양대로 나누고, 칸 수가 다르면 저장하지 않는다", async () => {
+    const calls = [];
+    const run = ctx(manager, { deps: { seasonControllers: { updateSubjects: ok(calls, "subjects") } } });
+    const plan = await manageSeason.propose(run, { action: "add_subjects", semester: "다음 학기", subjects: ["국어 / 공통국어", "수학/공통수학"] });
+    await manageSeason.commit(run, plan.input, { pin: plan.pin });
+    expect(calls[0][2]).toEqual({ label: ["교과", "과목"], data: [["국어", "공통국어"], ["수학", "공통수학"]] });
+    const bad = await manageSeason.propose(run, { action: "add_subjects", subjects: ["공통국어"] });
+    expect(bad.summary).toMatch(/칸 수가 학기 교과목 열\(교과 \/ 과목\)과 맞지 않습니다/);
+    const same = await manageSeason.propose(run, { action: "add_subjects", subjects: ["국어/공통국어"] });
+    expect(same.read).toBe(true);
+  });
+
+  test("기간은 시작이 끝보다 늦으면 막고, 한쪽만 줘도 다른 쪽을 채워 보낸다", async () => {
+    const calls = [];
+    const run = ctx(manager, { deps: { seasonControllers: { updatePeriod: ok(calls, "period") } } });
+    const late = await manageSeason.propose(run, { action: "set_period", start: "2027-02-01" });
+    expect(late.summary).toMatch(/시작 날짜가 끝 날짜보다 늦습니다\(시작 2027-02-01, 끝 2027-01-10\)/);
+    const plan = await manageSeason.propose(run, { action: "set_period", semester: "다음 학기", end: "2027-07-20" });
+    expect(plan.summary).toContain("2027-03-02 ~ 2027-07-20");
+    await manageSeason.commit(run, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([["period", NEXT._id, { start: "2027-03-02", end: "2027-07-20" }]]);
+  });
+
+  test("카드 뒤 학기가 바뀌었거나 관리자가 아니면 저장하지 않는다", async () => {
+    const calls = [];
+    const run = ctx(manager, { deps: { seasonControllers: { updateClassrooms: ok(calls, "classrooms") } } });
+    const plan = await manageSeason.propose(run, { action: "add_classrooms", classrooms: ["303호"] });
+    const changed = ctx(manager, { deps: { loadSeasons: async () => [{ ...NOW, updatedAt: new Date() }], seasonControllers: { updateClassrooms: ok(calls, "classrooms") } } });
+    await expect(manageSeason.commit(changed, plan.input, { pin: plan.pin })).rejects.toThrow(/카드를 만든 뒤 학기 설정이 바뀌었습니다/);
+    const denied = await manageSeason.propose(ctx(member), { action: "add_classrooms", classrooms: ["303호"] });
+    expect(denied.summary).toMatch(/학교 관리자만/);
+    expect(calls).toEqual([]);
+  });
+});

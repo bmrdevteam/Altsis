@@ -2044,5 +2044,69 @@
       "action"
     ],
     "additionalProperties": false
+  },
+  "get_season_setup": {
+    "type": "object",
+    "properties": {
+      "semester": {
+        "description": "학기 이름(예: 2027학년도 1학기), 「다음 학기」, 또는 id. 비우면 지금 학기",
+        "type": "string",
+        "maxLength": 60
+      }
+    },
+    "additionalProperties": false
+  },
+  "manage_season": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "add_classrooms",
+          "add_subjects",
+          "set_period"
+        ],
+        "description": "add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜"
+      },
+      "semester": {
+        "description": "학기 이름, 「다음 학기」, 또는 id. 비우면 지금 학기",
+        "type": "string",
+        "maxLength": 60
+      },
+      "classrooms": {
+        "description": "add_classrooms: 더할 강의실 이름",
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        }
+      },
+      "subjects": {
+        "description": "add_subjects: 더할 교과목 한 줄씩. 학기 교과목 열이 둘 이상이면 「교과 / 과목」처럼 / 로 나눔",
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "start": {
+        "description": "set_period: 시작 날짜 YYYY-MM-DD",
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "end": {
+        "description": "set_period: 끝 날짜 YYYY-MM-DD",
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
   }
 }

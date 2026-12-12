@@ -1,0 +1,182 @@
+/**
+ * 학기 준비 쓰기(관리자): 강의실 더하기, 교과목 더하기, 학기 기간 정하기. 확인 카드를 누르면 저장한다.
+ *
+ * 전에는 "강의실 301호·302호 넣어 줘"에 쓸 도구가 없어 학교 관리 화면을 안내만 했다.
+ * 저장은 화면과 같은 컨트롤러(controllers/seasons.js updateClassrooms·updateSubjects·updatePeriod)를 같은 사용자로 부르고,
+ * 라우트 미들웨어(학기 학교 관리자)는 policy/seasonAccess.js로 카드 전과 저장 전에 다시 본다.
+ * 더하기만 한다: 이미 있는 강의실·교과목은 건너뛰고, 지우기는 하지 않는다(쓰는 수업이 있을 수 있어 화면에서 한다).
+ */
+
+import { z } from "zod";
+import { AlterError } from "../../core/errors.js";
+import { canManageSeason, canManageSeasons } from "../../policy/seasonAccess.js";
+import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
+import { callController } from "../lib/controllerCall.js";
+import { loadSchoolSeasons, pickSeason, seasonAdminPath, seasonLabel } from "../lib/seasonSetup.js";
+
+const ITEM_MAX = 60;
+const LIST_MAX = 100;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const input = z
+  .object({
+    action: z.enum(["add_classrooms", "add_subjects", "set_period"]).describe("add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜"),
+    semester: z.string().trim().max(60).optional().describe("학기 이름, 「다음 학기」, 또는 id. 비우면 지금 학기"),
+    classrooms: z.array(z.string().trim().min(1).max(ITEM_MAX)).max(LIST_MAX).optional().describe("add_classrooms: 더할 강의실 이름"),
+    subjects: z
+      .array(z.string().trim().min(1).max(ITEM_MAX * 2))
+      .max(LIST_MAX)
+      .optional()
+      .describe("add_subjects: 더할 교과목 한 줄씩. 학기 교과목 열이 둘 이상이면 「교과 / 과목」처럼 / 로 나눔"),
+    start: z.string().trim().regex(DATE_RE).optional().describe("set_period: 시작 날짜 YYYY-MM-DD"),
+    end: z.string().trim().regex(DATE_RE).optional().describe("set_period: 끝 날짜 YYYY-MM-DD"),
+  })
+  .strict();
+
+const idText = (value) => String(value?._id ?? value ?? "");
+const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
+const stamp = (season) => {
+  const time = season?.updatedAt ? new Date(season.updatedAt).getTime() : 0;
+  return `${idText(season)}:${Number.isFinite(time) ? time : 0}`;
+};
+const seasonsApi = async (ctx) => ctx.deps?.seasonControllers || (await import("../../../controllers/seasons.js"));
+const listText = (items, max = 8) => (items.length > max ? `${items.slice(0, max).join(", ")} 외 ${items.length - max}개` : items.join(", "));
+
+/** 이미 있는 것과 이번 말 안의 겹침을 빼고 새로 더할 것만. */
+const newOnly = (existing, wanted, keyOf = squash) => {
+  const seen = new Set(existing.map(keyOf));
+  const out = [];
+  for (const item of wanted) {
+    const key = keyOf(item);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+};
+
+const subjectRows = (season, lines) => {
+  const labels = (Array.isArray(season.subjects?.label) ? season.subjects.label : []).filter((one) => String(one || "").trim());
+  if (!labels.length) {
+    return { error: "이 학기에는 교과목 열(예: 교과 / 과목)이 아직 정해지지 않았습니다. 학교 관리 「학기」 탭의 교과목에서 열을 먼저 정해야 합니다. 열은 학교마다 달라 Alter가 정하지 않습니다." };
+  }
+  const columns = labels.length;
+  const rows = [];
+  for (const line of lines) {
+    const parts = String(line).split(/\s*[/>|]\s*/).map((part) => part.trim()).filter(Boolean);
+    if (parts.length !== columns) {
+      const shape = labels.join(" / ");
+      return { error: `「${line}」의 칸 수가 학기 교과목 열(${shape})과 맞지 않습니다. 「${shape}」 모양으로 나눠 다시 부르세요.` };
+    }
+    rows.push(parts);
+  }
+  return { rows, labels };
+};
+
+const plan = async (ctx, data) => {
+  if (!canManageSeasons(ctx.user)) return { error: "학기 설정은 학교 관리자만 바꿀 수 있습니다." };
+  const seasons = (await loadSchoolSeasons(ctx)).filter((season) => canManageSeason(ctx.user, season));
+  const picked = pickSeason(seasons, data.semester || "", String(ctx.season?._id || ctx.seasonId || ""));
+  if (picked.error) return { error: picked.error };
+  const season = picked.row;
+  const label = seasonLabel(season);
+  if (data.action === "add_classrooms") {
+    const existing = (season.classrooms || []).filter(Boolean);
+    const adding = newOnly(existing, data.classrooms || []);
+    if (!(data.classrooms || []).length) return { error: "더할 강의실 이름을 classrooms에 넣어 다시 부르세요." };
+    if (!adding.length) return { same: true, summary: `${label}에 그 강의실이 모두 이미 있습니다. 카드를 만들지 않았습니다.` };
+    const skipped = (data.classrooms || []).length - adding.length;
+    return {
+      season,
+      body: { classrooms: [...existing, ...adding] },
+      summary: `${label} 강의실에 ${adding.length}개(${listText(adding)})를 더합니다.${skipped ? ` 이미 있는 ${skipped}개는 건너뜁니다.` : ""} 있던 강의실 ${existing.length}개는 그대로입니다.`,
+    };
+  }
+  if (data.action === "add_subjects") {
+    if (!(data.subjects || []).length) return { error: "더할 교과목을 subjects에 넣어 다시 부르세요." };
+    const shaped = subjectRows(season, data.subjects);
+    if (shaped.error) return { error: shaped.error };
+    const existing = Array.isArray(season.subjects?.data) ? season.subjects.data : [];
+    const keyOf = (row) => squash(Array.isArray(row) ? row.join("/") : row);
+    const adding = newOnly(existing, shaped.rows, keyOf);
+    if (!adding.length) return { same: true, summary: `${label}에 그 교과목이 모두 이미 있습니다. 카드를 만들지 않았습니다.` };
+    const skipped = shaped.rows.length - adding.length;
+    return {
+      season,
+      body: { label: shaped.labels, data: [...existing, ...adding] },
+      summary: `${label} 교과목에 ${adding.length}개(${listText(adding.map((row) => row.join(" / ")))})를 더합니다.${skipped ? ` 이미 있는 ${skipped}개는 건너뜁니다.` : ""} 있던 교과목 ${existing.length}개는 그대로입니다.`,
+    };
+  }
+  const start = data.start || String(season.period?.start || "");
+  const end = data.end || String(season.period?.end || "");
+  if (!data.start && !data.end) return { error: "start나 end 날짜(YYYY-MM-DD)를 넣어 다시 부르세요." };
+  if (!start || !end) return { error: "시작과 끝 날짜가 둘 다 있어야 합니다. 비어 있는 쪽 날짜를 사용자에게 물으세요." };
+  if (start > end) return { error: `시작 날짜가 끝 날짜보다 늦습니다(시작 ${start}, 끝 ${end}). 날짜를 확인하세요.` };
+  if (start === season.period?.start && end === season.period?.end) {
+    return { same: true, summary: `${label} 기간이 이미 ${start} ~ ${end}입니다. 카드를 만들지 않았습니다.` };
+  }
+  return {
+    season,
+    body: { start, end },
+    summary: `${label} 기간을 정합니다: ${start} ~ ${end}(지금 ${season.period?.start || "비어 있음"} ~ ${season.period?.end || "비어 있음"}).`,
+  };
+};
+
+export default defineTool({
+  name: "manage_season",
+  label: "학기 준비",
+  activity: "학기 준비 카드 만드는 중",
+  description:
+    "학기 하나에 강의실 더하기, 교과목 더하기, 학기 시작·끝 날짜 정하기(학교 관리자). 이미 있는 것은 건너뛰고 지우지 않습니다. 확인 카드를 누르면 저장됩니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  refresh: "season",
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager"],
+    costTier: "low",
+  },
+  promptHints: ["학기 강의실·교과목 더하기, 학기 기간 정하기: manage_season(더하기만, 지우기는 화면에서)."],
+  include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
+  async propose(ctx, data) {
+    const result = await plan(ctx, data);
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.same) return { read: true, summary: result.summary };
+    return {
+      summary: result.summary,
+      input: { ...data, semester: idText(result.season) },
+      pin: stamp(result.season),
+    };
+  },
+  async commit(ctx, data, { pin } = {}) {
+    const result = await plan(ctx, data);
+    if (result.error) throw new AlterError("INVALID_INPUT", 400, result.error);
+    if (result.same) return { summary: result.summary };
+    const season = result.season;
+    if (!canManageSeason(ctx.user, season)) throw new AlterError("FORBIDDEN", 403, "이 학기를 바꿀 권한이 없어졌습니다.");
+    if (pin && stamp(season) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 학기 설정이 바뀌었습니다. 다시 요청해 주세요.");
+    const api = await seasonsApi(ctx);
+    const fn = data.action === "add_classrooms" ? api.updateClassrooms : data.action === "add_subjects" ? api.updateSubjects : api.updatePeriod;
+    await callController(fn, {
+      user: ctx.user,
+      params: { _id: idText(season) },
+      body: result.body,
+      label: "학기 설정 저장",
+      forbidden: "학기 설정은 학교 관리자만 바꿀 수 있습니다.",
+    });
+    const done = result.summary.replace(/더합니다\./, "더했습니다.").replace(/정합니다/, "정했습니다");
+    return {
+      summary: done,
+      links: [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(season.school) }],
+      refresh: "season",
+    };
+  },
+});
