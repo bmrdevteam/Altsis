@@ -116,7 +116,21 @@ export const courseBoardNamedIn = (boards, message) => {
   return longest.length === 1 ? longest[0] : null;
 };
 
+/**
+ * 보드 하나 고르기. 사용자가 이번 말에 수업 보드를 이름으로 짚었으면(courseBoardNamedIn) 모델이 다른 보드를 넣어도
+ * 사용자 말이 이긴다. 모델은 화면 메모에 있는 연 보드 이름·id를 board에 넣곤 한다(2026-12-12 #694 뒤 햇살중 재측정:
+ * 빈 board일 때만 고쳐서 카드가 여전히 「2학년 과학 기말고사 대비」를 가리킴). 사용자가 그 보드 이름도 말했으면 그대로 둔다.
+ */
 export const pickBoard = (boards, query, openBoardId = "", { message = "" } = {}) => {
+  const picked = pickBoardBy(boards, query, openBoardId, { message });
+  const named = courseBoardNamedIn(boards, message);
+  if (!named || picked.board === named) return picked;
+  const said = squash(message);
+  if (picked.board && said.includes(squash(boardLabel(picked.board)))) return picked;
+  return picked.error ? picked : { board: named };
+};
+
+const pickBoardBy = (boards, query, openBoardId = "", { message = "" } = {}) => {
   const list = Array.isArray(boards) ? boards : [];
   if (!list.length) {
     return {
