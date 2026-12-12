@@ -135,6 +135,16 @@ export const editCheck = ({ prior, content, request }) => {
     problems.push(`앞 문서의 「${h.text}」 부분이 없어졌습니다.`);
   }
 
+  // 확인되지 않은 점을 알리던 문장이 말없이 빠졌는가(#714). 고친 문서가 앞 문서보다 확정된 것처럼 읽힌다.
+  if (!(DROP_RE.test(text) && /(확인|유보|단서|문구|안내)/.test(text))) {
+    const next = squash(content);
+    for (const sentence of hedgeSentences(prior?.content)) {
+      const key = squash(sentence);
+      if (next.includes(key.slice(0, 14)) || next.includes(key.slice(-14))) continue;
+      problems.push(`앞 문서에서 확인되지 않은 점을 알리던 문장이 빠졌습니다("${clipSentence(sentence)}"). 요청하지 않았고 이번에 확인된 것도 아니면 그대로 두세요.`);
+    }
+  }
+
   const a = String(prior?.content || "").length;
   const b = String(content || "").length;
   if (a >= 800 && b < a * 0.8 && !SHORTEN_RE.test(text) && !DROP_RE.test(text)) {
@@ -142,6 +152,20 @@ export const editCheck = ({ prior, content, request }) => {
   }
   return { changes, problems: problems.slice(0, 6) };
 };
+
+// 확인하지 못한 점·초안이라는 점을 알리는 말.
+const HEDGE_RE = /(확인되지\s*않|확인하지\s*못|확인이\s*필요|확인\s*필요|점검이\s*필요|확인해\s*(?:주세요|보세요)|초안입니다|초안이며|제안이며|제안입니다|추정|가정(?:했|한|하고)|알\s*수\s*없|미정|정해지지\s*않)/;
+
+/** 앞 문서에서 확인되지 않은 점을 알리는 문장들(한 줄 안에서 문장 단위). */
+export const hedgeSentences = (content) =>
+  String(content || "")
+    .split("\n")
+    .flatMap((line) => line.replace(/^[#>*\-\s\d.]+/, "").split(/(?<=[.!?。])\s+(?=\S)/))
+    .map((one) => one.trim())
+    .filter((one) => one.length >= 8 && HEDGE_RE.test(one))
+    .slice(0, 8);
+
+const clipSentence = (text) => (text.length > 40 ? `${text.slice(0, 40)}…` : text);
 
 /** 바뀐 단계 시간을 한 줄로. 없으면 빈 문자열. */
 export const changeLine = (changes) =>
