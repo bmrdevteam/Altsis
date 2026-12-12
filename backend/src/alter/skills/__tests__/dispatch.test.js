@@ -449,3 +449,22 @@ describe("dispatch 문맥 단계", () => {
     ).rejects.toThrow("AI_TIMEOUT");
   });
 });
+
+describe("일정 넣기와 초안이 함께 든 요청은 모델에 넘긴다 (#730)", () => {
+  test("상담 일정 3건 + 공지 초안은 문서 초안 스킬로 바로 가지 않는다", () => {
+    const text = [
+      "12월 17일(목) 14:00~14:30 사랑01 학부모 상담",
+      "14:30~15:00 사랑02 학부모 상담",
+      "15:00~15:30 사랑03 학부모 상담",
+      "장소는 모두 2-1 교실",
+      "그리고 학부모 상담 안내 공지 초안도 보드에 써줘",
+    ].join("\n");
+    expect(matchDispatchIntent(text)).toBeNull();
+    expect(matchDispatchIntent("내일 3시에 회의 잡아 주고 회의록 초안도 써 줘")).toBeNull();
+  });
+
+  test("기한만 말한 초안 요청은 그대로 초안 스킬이다", () => {
+    expect(matchDispatchIntent("학부모 상담 안내 공지 초안 써 줘")).toBe("document-draft");
+    expect(matchDispatchIntent("12월 17일 학부모 상담 주간 공지 초안 써 줘")).toBe("document-draft");
+  });
+});
