@@ -1,4 +1,7 @@
 import {
+  replyLanguage,
+  englishNameLines,
+  docSpec,
   contractFor,
   lessonTimingGap,
   missingParts,
@@ -141,5 +144,33 @@ describe("지난 수업 기록 사용", () => {
     const generic = "식물은 초식동물의 먹이가 되고 곤충은 꽃가루받이에 관여한다. 생산자·소비자·분해자의 역할";
     expect(unusedRecords(generic, field)).toEqual(field);
     expect(unusedRecords("운동장 가장자리 풀밭과 연못 수생 식물", field)).toEqual([]);
+  });
+});
+
+describe("#777 영어 문서의 학교·학년 표기와 답 언어", () => {
+  test("답 언어는 사용자가 쓴 말", () => {
+    expect(replyLanguage("학부모 안내문을 영어로 작성해줘")).toBe("ko");
+    expect(replyLanguage("Write a notice for parents please")).toBe("en");
+  });
+
+  test("영어 문서면 학교 이름 그대로, 학년은 한국 학년 숫자로", () => {
+    const lines = englishNameLines({
+      language: "en",
+      schoolName: "시험용 햇살중학교",
+      request: "2학년 과학 기말고사 안내문을 영어로",
+    });
+    expect(lines[0]).toContain("「시험용 햇살중학교」를 그대로");
+    expect(lines[1]).toContain("2학년 → Grade 2");
+    expect(englishNameLines({ language: "ko", schoolName: "햇살중", request: "2학년" })).toEqual([]);
+  });
+
+  test("영어 문서는 묻는 항목의 한국어 이름도 남긴다", () => {
+    const spec = docSpec({
+      title: "Final Exam Notice",
+      request: "학부모에게 보낼 기말고사 안내문을 영어로 작성해줘",
+      content: "Dear parents, the final exam is on December 18.",
+      schoolName: "햇살중",
+    });
+    if (spec.ask.length) expect(spec.askKo.length).toBe(spec.ask.length);
   });
 });

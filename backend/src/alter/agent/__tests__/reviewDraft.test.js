@@ -199,6 +199,14 @@ describe("문서 사양을 따르는 검토", () => {
     );
   });
 
+  test("#777 한국어로 부탁한 영어 문서는 답을 한국어로 묻는다", () => {
+    const review = { ask: ["contact details"], askKo: ["문의처"], language: "en" };
+    expect(askLineFor(review, { reply: "ko" })).toBe("문의처를 알려 주시면 문서에 넣어 드릴게요.");
+    expect(askLineFor(review, { reply: "en" })).toBe(
+      "If you send me the contact details, I'll add it to the document."
+    );
+  });
+
   test("대화 에이전트는 물을 사실을 답 끝에 붙인다", async () => {
     let calls = 0;
     const result = await runAlterAgent({
