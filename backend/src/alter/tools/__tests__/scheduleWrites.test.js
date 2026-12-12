@@ -132,9 +132,9 @@ describe("일정 추가 카드", () => {
       remindBefore: 30,
       calendar: "업무",
     });
-    expect(card.summary).toContain("30분 전 알림.");
+    expect(card.summary).toContain("알림: 리마인더 30분 전.");
     expect(card.summary).toContain("「업무」 캘린더에 넣습니다.");
-    expect(plan({ title: "a", date: "2026-12-15", startTime: "15:00", remindBefore: 1440 }).extras).toBe(" 1일 전 알림.");
+    expect(plan({ title: "a", date: "2026-12-15", startTime: "15:00", remindBefore: 1440 }).extras).toBe(" 알림: 리마인더 1일 전.");
     const missing = await propose(baseCtx(teacher), { title: "a", date: "2026-12-15", calendar: "동아리" });
     expect(missing.error).toBe("NOT_FOUND");
     expect(missing.summary).toContain("「업무」, 「개인 약속」");
@@ -164,7 +164,7 @@ describe("일정 추가 카드", () => {
       { label: "구분", value: "개인 일정" },
       { label: "일정명", value: "Alter 자동화 테스트 일정" },
       { label: "일시", value: "2099년 12월 16일 (수) 16:00 ~ 17:00" },
-      { label: "알림", value: "30분 전 알림" },
+      { label: "알림", value: "리마인더 30분 전" },
       { label: "캘린더", value: "업무" },
       { label: "메모", value: "장소: 교무실" },
     ]);
@@ -175,6 +175,50 @@ describe("일정 추가 카드", () => {
     const card = await propose(baseCtx(teacher), { title: "학부모 상담", date: "2099-03-02", startTime: "15:00", endTime: "16:00" });
     expect(card.summary).toMatch(/^개인 일정 「학부모 상담」 \(2099년 3월 2일 \(월\) 15:00 ~ 16:00\)을 추가합니다\./);
     expect(card.input).toBeUndefined();
+  });
+});
+
+describe("일정 알림은 화면의 두 알림과 같은 값으로 저장한다(#769)", () => {
+  const at = { title: "교무 회의", date: "2099-12-22", startTime: "15:00", endTime: "16:00" };
+
+  it("시작 알림(0)은 일정 시작 알림을 켜고 리마인더는 켜지 않는다", async () => {
+    const next = plan({ ...at, remindBefore: 0 });
+    expect(next.scheduleStart).toEqual({ enabled: true });
+    expect(next.reminder).toEqual({ enabled: false });
+    const card = await propose(baseCtx(teacher), { ...at, remindBefore: 0 });
+    expect(card.card.fields).toContainEqual({ label: "알림", value: "일정 시작 알림(시작 시각)" });
+  });
+
+  it("리마인더는 화면 선택지(15·30·60·1440분)만 받고, 다른 분은 고를 수 있는 값을 돌려준다", () => {
+    expect(plan({ ...at, remindBefore: 60 }).reminder).toEqual({ enabled: true, minutesBefore: 60, useDefault: false });
+    expect(plan({ ...at, remindBefore: 60 }).scheduleStart).toEqual({ enabled: false });
+    const odd = plan({ ...at, remindBefore: 20 });
+    expect(odd.error).toBe("INVALID_INPUT");
+    expect(odd.summary).toContain("15분·30분·1시간(60)·1일(1440)");
+  });
+
+  it("종일 일정에는 알림이 울리지 않으므로 받지 않는다", () => {
+    const allDay = plan({ title: "체험학습", date: "2099-12-22", remindBefore: 0 });
+    expect(allDay.error).toBe("INVALID_INPUT");
+    expect(allDay.summary).toContain("종일 일정");
+  });
+
+  it("고치기에서도 알림을 바꾸고, 카드는 바꾸기 전 알림과 함께 보인다", () => {
+    const event = {
+      title: "회의 B",
+      start: new Date("2099-12-22T06:00:00Z"),
+      end: new Date("2099-12-22T07:00:00Z"),
+      isAllDay: false,
+      reminder: { enabled: true, useDefault: true },
+    };
+    const next = planEventUpdate(event, { remindBefore: 30 });
+    expect(next.patch.reminder).toEqual({ enabled: true, minutesBefore: 30, useDefault: false });
+    expect(next.alertBefore).toBe("리마인더 기본 설정(15분 전)");
+    expect(next.alertAfter).toBe("리마인더 30분 전");
+    const off = planEventUpdate(event, { remindBefore: -1 });
+    expect(off.patch.reminder).toEqual({ enabled: false });
+    expect(off.patch.scheduleStart).toEqual({ enabled: false });
+    expect(planEventUpdate(event, { title: "회의 C" }).patch.reminder).toBeUndefined();
   });
 });
 

@@ -116,6 +116,12 @@ const CalendarTab = (props: Props) => {
     setVisibility(newVis);
     saveVisibility(newVis);
     props.onVisibilityChange?.();
+    // 계정에도 저장한다(다른 기기와 Alter가 같은 값을 본다, #770).
+    CalendarSettingAPI.UCalendarSettings({
+      data: {
+        hiddenCalendars: Object.keys(newVis).filter((k) => newVis[k] === false),
+      },
+    }).catch(() => {});
   };
 
   const emitSettingsChange = (updates: Partial<CalendarSettings>) => {
