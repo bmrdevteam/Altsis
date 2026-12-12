@@ -35,9 +35,15 @@ const notifyShape = Object.fromEntries(NOTIFY.map(([key]) => [key, z.boolean().o
 
 const input = z
   .object({
-    action: z.enum(ACTIONS).describe("create 새 보드, edit 이름·설명·보기·채팅·알림, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"),
+    action: z.enum(ACTIONS).describe("create 새 보드, edit 이름·설명·보기·채팅·알림, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음, bring으로 하나만), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"),
     board: z.string().trim().max(80).optional().describe("다룰 보드 이름. create는 비움"),
     name: z.string().trim().min(1).max(60).optional().describe("create의 보드 이름, edit의 새 이름, duplicate의 복제본 이름(비우면 「원본 (복사)」)"),
+    bring: z
+      .array(z.enum(["forms", "posts"]))
+      .min(1)
+      .max(2)
+      .optional()
+      .describe("duplicate: 옮겨 담을 것. forms 활동, posts 글. 비우면 둘 다. \"글은 빼고\", \"활동만\"처럼 말하면 그것만"),
     description: z.string().max(500).optional(),
     view: z.enum(["table", "blog"]).optional().describe("보기 방식: table 표, blog 글 목록"),
     scope: z.enum(["school", "season"]).optional().describe("create 범위: school 학교 전체(기본), season 이번 학기만"),
@@ -175,9 +181,10 @@ const plan = async (ctx, data) => {
     const who = groups.length
       ? `구성원은 원본처럼 ${groups.join("·")} 전체이고, 따로 넣은 사람 명단은 옮기지 않습니다.`
       : "따로 넣은 구성원 명단은 옮기지 않아 아직 나만 있습니다.";
+    const bring = bringing(data);
     return {
-      summary: `「${boardLabel(board)}」 보드를 ${quoteWith(name, "으로/로")} 복제합니다: 활동 ${counts.forms}개와 글 ${counts.posts}개를 모두 비공개로 옮겨 담고, 응답·댓글은 옮기지 않습니다. 나만 관리자이고 ${who}`,
-      input: { ...base, name },
+      summary: `「${boardLabel(board)}」 보드를 ${quoteWith(name, "으로/로")} 복제합니다: ${bringLine(bring, counts)} 나만 관리자이고 ${who}`,
+      input: { ...base, name, bring: [...bring] },
       pin: stamp(board),
     };
   }
@@ -296,6 +303,26 @@ const countContents = async (ctx, board) => {
 };
 const GROUP_LABELS = [["manager", "관리자"], ["teacher", "교사"], ["student", "학생"]];
 
+/** 복제에 옮겨 담을 것(말이 없으면 화면 복제처럼 활동·글 둘 다). */
+const broughtLine = (bring) => {
+  const words = BRING_WORDS.filter(([key]) => bring.has(key)).map(([, word]) => word);
+  const left = BRING_WORDS.filter(([key]) => !bring.has(key)).map(([, word]) => word);
+  return `${words.join("과 ")}${particle(words[words.length - 1], "은/는")} 비공개로 담겨 있어, 확인한 뒤 공개하면 됩니다.${left.length ? ` ${left.join("·")}${particle(left[left.length - 1], "은/는")} 옮기지 않았습니다.` : ""}`;
+};
+const bringing = (data) => new Set(data.bring?.length ? data.bring : ["forms", "posts"]);
+const quoteless = (words, pair) => `${words.join("·")}${particle(words[words.length - 1], pair)}`;
+const BRING_WORDS = [["forms", "활동"], ["posts", "글"]];
+/** 카드 문장: 옮기는 것과 빼는 것을 개수로. 옮길 것이 0개면 그 사실을 먼저 말한다(활동만 가져가려는데 활동이 없는 경우, 2026-12-12 햇살중). */
+const bringLine = (bring, counts) => {
+  const taken = BRING_WORDS.filter(([key]) => bring.has(key)).map(([key, word]) => `${word} ${counts[key]}개`);
+  const left = BRING_WORDS.filter(([key]) => !bring.has(key)).map(([key, word]) => `${word} ${counts[key]}개`);
+  const empty = BRING_WORDS.filter(([key]) => bring.has(key) && !counts[key]).map(([, word]) => word);
+  const head = empty.length ? `원본에 옮길 ${quoteless(empty, "이/가")} 없어 그 부분은 빈 채로 만들어집니다. ` : "";
+  const keep = `${taken.join("와 ")}${left.length ? "만" : "를 모두"} 비공개로 옮겨 담고`;
+  const drop = left.length ? `, ${quoteless(left, "은/는")} 옮기지 않으며` : "";
+  return `${head}${keep}${drop}, 응답·댓글은 옮기지 않습니다.`;
+};
+
 const controllers = async (ctx) => ctx.deps?.boardControllers || (await import("../../../controllers/boards.js"));
 
 const manageBoard = defineTool({
@@ -359,13 +386,13 @@ const manageBoard = defineTool({
       const body = await callController(api.duplicate, {
         user: ctx.user,
         params,
-        body: { name: data.name },
+        body: { name: data.name, copyForms: bringing(data).has("forms"), copyPosts: bringing(data).has("posts") },
         label: "보드 복제",
         forbidden,
       });
       const id = idText(body.board);
       return {
-        summary: `${quoteWith(boardLabel(board), "을/를")} ${quoteWith(data.name, "으로/로")} 복제했습니다. 활동과 글은 비공개로 담겨 있어, 확인한 뒤 공개하면 됩니다.`,
+        summary: `${quoteWith(boardLabel(board), "을/를")} ${quoteWith(data.name, "으로/로")} 복제했습니다. ${broughtLine(bringing(data))}`,
         links: id ? [{ kind: "page", title: `「${String(data.name).slice(0, 30)}」 열기`, path: boardPath(id) }] : link,
         refresh: "boards",
       };
