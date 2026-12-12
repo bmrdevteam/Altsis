@@ -51,6 +51,8 @@ export default defineTool({
     try {
       const chosen = await pickReadableForm(ctx, rawArgs.activity);
       if (chosen.error) return fail(chosen.error);
+      if (chosen.none) return { summary: chosen.none, respondents: 0 };
+      const lead = chosen.note ? `${chosen.note}\n` : "";
       const { form, board } = chosen.pair;
       const find = ctx.deps?.findSheetRows || (await import("../../../controllers/altSheetRows.js")).find;
       const body = await callController(find, {
@@ -64,13 +66,13 @@ export default defineTool({
       if (!rows.length) {
         // 응답이 없는 까닭이 비공개면 그 사실을 함께 준다(측정: "응답 없음"만 답해 다음 할 일이 빠졌다).
         const why = form.isDraft ? " 비공개 활동이라 학생에게 아직 보이지 않습니다. 공개는 사용자가 원할 때 change_setting(activity.visibility)으로 합니다." : "";
-        return { summary: `${where}에 아직 제출된 응답이 없습니다.${why}`, respondents: 0 };
+        return { summary: `${lead}${where}에 아직 제출된 응답이 없습니다.${why}`, respondents: 0 };
       }
       const digest = digestResponses({ form, rows, question: rawArgs.question });
       if (digest.error) return fail(digest.error);
       const count = digest.people === rows.length ? `${rows.length}명` : `${rows.length}개(${digest.people}명)`;
       return {
-        summary: `${where} 제출 응답 ${count}${body.rows.length > ROW_CAP ? `(앞 ${ROW_CAP}개만 셈)` : ""}입니다. 수는 코드가 센 값이니 그대로 쓰고, 서술 답은 비슷한 것끼리 묶어 요약하세요.\n${digest.lines.join("\n")}`,
+        summary: `${lead}${where} 제출 응답 ${count}${body.rows.length > ROW_CAP ? `(앞 ${ROW_CAP}개만 셈)` : ""}입니다. 수는 코드가 센 값이니 그대로 쓰고, 서술 답은 비슷한 것끼리 묶어 요약하세요.\n${digest.lines.join("\n")}`,
         respondents: rows.length,
         ...(digest.quiz ? { quiz: digest.quiz } : {}),
       };
