@@ -10,6 +10,8 @@ type Params = {
   getCourses: () => any[];
   /** 이미 수강 중인 syllabus id (선택) */
   getEnrolledIds?: () => string[];
+  /** 이 목록이 어떤 수업인지 한 줄(예: 수강생으로 등록한 수업만). */
+  scopeNote?: string;
 };
 
 /**
@@ -36,6 +38,7 @@ const useRegisterAlterCourseList = (params: Params) => {
           seasonLabel: params.seasonLabel,
           enrolledIds,
           dataExpand: opts?.dataExpand,
+          scopeNote: params.scopeNote,
         });
       },
       suggestedSkills: ["chat"],
@@ -44,6 +47,7 @@ const useRegisterAlterCourseList = (params: Params) => {
     params.enabled,
     params.label,
     params.seasonLabel,
+    params.scopeNote,
     registerPageContext,
   ]);
 };

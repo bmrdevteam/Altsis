@@ -265,7 +265,8 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
   try {
     const done = await tool.commit(ctx, parsed.data, { pin });
     // refresh: 저장 뒤 화면이 다시 읽어야 할 범위(예: "calendarSettings"). 열린 화면이 새 값을 보이게 한다.
-    const refresh = typeof done?.refresh === "string" ? done.refresh : "";
+    // 도구가 결과에 범위를 따로 주지 않으면 도구에 적힌 기본 범위를 쓴다.
+    const refresh = typeof done?.refresh === "string" && done.refresh ? done.refresh : tool.refresh || "";
     // links: 저장한 것을 바로 여는 화면 바로가기(예: 만든 활동의 편집 화면). 앱 안 경로만 넘긴다.
     const links = appLinks(done?.links);
     return { ok: true, text: withoutToolNames(done?.summary) || "저장했습니다.", ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };

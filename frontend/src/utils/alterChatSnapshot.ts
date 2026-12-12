@@ -214,6 +214,8 @@ export const buildCourseListChatSnapshot = (
     seasonLabel?: string;
     enrolledIds?: Set<string> | string[];
     dataExpand?: boolean;
+    /** 이 목록이 어떤 수업인지(수강생으로 들은 수업인지, 담당하는 수업인지). 모델이 다른 목록과 섞지 않게 한다. */
+    scopeNote?: string;
   }
 ): TAlterChatSnapshot => {
   const list = Array.isArray(courses) ? courses : [];
@@ -228,7 +230,7 @@ export const buildCourseListChatSnapshot = (
   const seasonBit = opts.seasonLabel ? ` (${opts.seasonLabel})` : "";
   return finalizeChatSnapshot(
     {
-      summary: `${opts.label}${seasonBit} — 불러온 수업 ${list.length}건`,
+      summary: `${opts.label}${seasonBit} — 불러온 수업 ${list.length}건${opts.scopeNote ? `. ${opts.scopeNote}` : ""}`,
       items,
       totalCount: list.length,
     },

@@ -790,6 +790,18 @@ const Calender = (props: Props) => {
     return () => {};
   }, []);
 
+  // Alter가 확인 카드로 일정을 넣거나 고치거나 지우면 보고 있는 범위를 다시 읽는다(이슈 #703).
+  // 학교가 늦게 정해질 수 있어 매 렌더의 updateCalendar를 ref로 잡아 둔다.
+  const alterRefreshRef = useRef<() => void>(() => {});
+  alterRefreshRef.current = () => {
+    updateCalendar(currentDateRef.current, currentModeRef.current, true);
+  };
+  useEffect(
+    () => onAlterRefresh("calendar", () => alterRefreshRef.current()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
   // Alter가 확인 카드로 주간 표시 요일 등을 바꾸면 서버 설정을 다시 읽는다.
   useEffect(
     () =>
