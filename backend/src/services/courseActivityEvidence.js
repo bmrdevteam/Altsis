@@ -63,7 +63,10 @@ const dateOf = (row) => {
   return `${kst.getUTCMonth() + 1}/${kst.getUTCDate()}`;
 };
 
-/** 한 학생이 한 활동에 낸 응답(여러 번이면 모두)을 한 줄로. */
+/**
+ * 한 학생이 한 활동에 낸 응답(여러 번이면 모두)을 한 줄로.
+ * substantive: 제출 말고 점수·교사 코멘트·학생 서술 답 가운데 하나라도 있는지.
+ */
 const activityLine = ({ form, board, rows }) => {
   const name = `「${board?.name ? `${clip(board.name, 30)}/` : ""}${clip(form.title, 40)}」`;
   const sorted = [...rows].sort((a, b) => new Date(a._submittedAt || a.createdAt || 0) - new Date(b._submittedAt || b.createdAt || 0));
@@ -108,7 +111,7 @@ const activityLine = ({ form, board, rows }) => {
     .filter(Boolean);
   if (said.length) parts.push(`학생 답: ${clip(said.join(" / "), TEXT_CHARS)}`);
 
-  return `${name} ${parts.join(" · ")}`;
+  return { text: `${name} ${parts.join(" · ")}`, substantive: parts.length > 1 };
 };
 
 /**
@@ -148,7 +151,10 @@ export const buildActivityEvidence = ({ forms = [], boards = [], rows = [], stud
       if (mine?.length) done.push(activityLine({ form, board: boardById.get(idOf(form.board)), rows: mine }));
       else missed.push(clip(form.title, 30));
     }
-    const lines = done.slice(0, PER_STUDENT);
+    // 낸 것이 '제출'뿐이면(서약 체크·확인 버튼처럼 점수·코멘트·서술 답이 없음) 평가 근거가 아니다.
+    // 그것만으로 초안을 쓰면 "실험실 안전 서약을 제출하였습니다" 같은 세특이 나왔다(2026-12-14 하루 평가 7번).
+    if (!done.some((one) => one.substantive)) continue;
+    const lines = done.slice(0, PER_STUDENT).map((one) => one.text);
     if (done.length > PER_STUDENT) lines.push(`그 밖에 낸 활동 ${done.length - PER_STUDENT}개`);
     // 낸 활동이 하나라도 있을 때만 안 낸 활동을 적는다. 아무것도 안 냈으면 근거가 없는 학생이다.
     if (lines.length && missed.length) {

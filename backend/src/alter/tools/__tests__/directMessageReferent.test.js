@@ -8,6 +8,7 @@ import sendDirectMessage, {
   authorNoteInMessage,
   missingDeadline,
   splitRecipients,
+  priorDeadline,
   thinComposedMessage,
   THIN_MESSAGE,
   vagueDeadlineSentence,
@@ -134,5 +135,31 @@ describe("날짜 없이 기한을 말하는 문장", () => {
   test("날짜가 있는 기한 문장은 그대로 둔다", () => {
     expect(vagueDeadlineSentence("보고서를 12월 16일(수)까지 제출해 주세요. 기한은 12월 16일입니다.")).toBe(false);
     expect(vagueDeadlineSentence("보고서는 다음 주 월요일 마감입니다.")).toBe(false);
+  });
+});
+
+describe("앞 답의 마감을 글에 넣게 한다(2026-12-12 하루 평가: 앞 답에 마감이 있는데 다시 물음)", () => {
+  const priorWithDue = "미제출 학생은 **남구름, 문새벽, 서들꽃**입니다. 제출 마감은 **12월 16일(수) 23:59**입니다.";
+
+  test("앞 답에서 마감 날짜를 찾는다", () => {
+    expect(priorDeadline(priorWithDue)).toBe("12월 16일(수) 23:59");
+    expect(priorDeadline("「보고서」 마감: 12월 16일(수)")).toBe("12월 16일(수)");
+    expect(priorDeadline("12월 16일에 상담이 있습니다.")).toBe("");
+    expect(priorDeadline("")).toBe("");
+  });
+
+  test("기한 없이 할 일을 시키면 카드 전에 한 번 앞 답의 마감을 넣게 한다", async () => {
+    const ctx = {
+      userMessage: "그 학생들한테 마감 지키라고 메시지 보내 줘",
+      priorAnswer: priorWithDue,
+      turnFacts: {},
+    };
+    const first = await (sendDirectMessage.propose || sendDirectMessage.handler)(ctx, {
+      to: "남구름",
+      message: "2학년 과학 「학교 주변 생태계 관찰 보고서」를 아직 제출하지 않았어요. 꼭 제출해 주세요.",
+    });
+    expect(first).toMatchObject({ error: "KNOWN_DEADLINE", redo: true });
+    expect(first.summary).toContain("12월 16일(수) 23:59");
+    expect(first.summary).not.toContain("선생님께 물으세요");
   });
 });

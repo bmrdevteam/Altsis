@@ -64,6 +64,27 @@ describe("수업 활동 결과를 평가 근거로", () => {
     expect(byStudent.has("s3")).toBe(false);
   });
 
+  it("제출만 남은 활동(체크 서약 등)뿐인 학생은 근거가 없다. 근거가 있는 학생에게는 맥락으로 붙인다", () => {
+    const pledge = {
+      _id: "f4",
+      board: "b1",
+      title: "실험실 안전 서약",
+      fields: [{ _id: "k1", label: "서약합니다", type: "checkbox", options: ["예"] }],
+    };
+    const both = [
+      row("f4", "s5", { k1: ["예"] }),
+      row("f4", "s6", { k1: ["예"] }),
+      row("f1", "s6", { q1: "엽록체", q2: "생성" }, "2026-12-09T01:00:00Z"),
+    ];
+    const { byStudent, activities } = buildActivityEvidence({ forms: [quiz, pledge], boards: [board], rows: both });
+    expect(activities).toBe(2);
+    expect(byStudent.has("s5")).toBe(false);
+    expect(byStudent.get("s6")).toEqual([
+      "「2학년 과학/실험실 안전 서약」 제출 12/10",
+      "「2학년 과학/광합성 퀴즈」 제출 12/9 · 퀴즈 10/10점",
+    ]);
+  });
+
   it("고른 학생만 보고, 여러 번 낸 활동은 횟수와 평균으로 줄인다", () => {
     const again = [
       row("f1", "s1", { q1: "엽록체", q2: "생성" }, "2026-12-01T01:00:00Z"),
@@ -77,10 +98,10 @@ describe("수업 활동 결과를 평가 근거로", () => {
 
   it("활동을 근거로 읽었으면 건너뛴 학생에게 활동을 낸 것이 없다고 말한다", () => {
     expect(describeSkippedStudents([{ studentName: "홍길동03" }], [], { activities: 2 })).toBe(
-      "홍길동03 학생은 이 수업 보드 활동을 낸 것이 없거나 근거가 모자라 초안을 쓰지 않고 비워 두었습니다."
+      "홍길동03 학생은 이 수업 보드 활동에 점수·코멘트·서술 답이 남은 결과가 없어 초안을 쓰지 않고 비워 두었습니다."
     );
     expect(describeSkippedStudents([{ studentName: "홍길동03" }], ["자기평가"], { activities: 2 })).toBe(
-      "홍길동03 학생은 참고할 기록(자기평가)이 비어 있고 이 수업 보드 활동도 낸 것이 없어 초안을 쓰지 않고 비워 두었습니다."
+      "홍길동03 학생은 참고할 기록(자기평가)이 비어 있고 이 수업 보드 활동에도 점수·코멘트·서술 답이 남은 결과가 없어 초안을 쓰지 않고 비워 두었습니다."
     );
   });
 });

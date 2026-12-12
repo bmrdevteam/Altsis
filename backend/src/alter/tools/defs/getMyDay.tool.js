@@ -229,7 +229,8 @@ export default defineTool({
         closingLines: closingLines(urgentClosing(extras.closing, today), today),
         overdueLines,
         directLines,
-        free: blocks.length && lines.length ? { blocks, task: lines[0] } : null,
+        approvalLines: lines.filter((line) => /^결재:/.test(line)),
+        free: blocks.length && lines.length ? { blocks, tasks: lines } : null,
       });
 
       // 답의 '챙길 것'은 코드가 고른 줄을 그대로 쓴다. 모델에게 mine·links·평가 빈칸을 섞어 쓰라고 하면
