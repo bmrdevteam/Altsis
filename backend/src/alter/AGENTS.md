@@ -63,6 +63,7 @@
 3. 네이티브 도구가 없으면 `withFenceTools`로 감싼다. 펜스 파싱은 그 래퍼가 하고, 루프는 `toolCalls`만 본다.
 4. `providers/llm.js`의 `createLlm`에 등록한다. 에이전트는 `llm.generate`만 부른다. `aiProvider.js`와 `fetch`를 도구·스킬·루프에서 직접 부르지 않는다.
 5. 스크립트 대역은 `id: "scripted"`다. 계획은 `scriptedPlan` 인자로만 넘긴다. 전역에 넣지 않는다. 계약 테스트 `providers/__tests__/contract.test.js`에 같은 정규화 픽스처를 추가한다.
+6. 새 모델은 관문 `eval/models/gate.js`를 거친다. `quick`은 도구 하나를 한 번 부르고 한국어로 답하는지 공급자 API만으로 보고, `record`는 햇살중 15문제(`eval/live/runCli.js` 결과 파일)의 통과율과 문제당 Alt를 본다. 떨어진 모델은 날짜·단계·까닭과 함께 `eval/models/rejectedModels.json`에 남고 `--again` 없이는 다시 시험하지 않는다. 키·망 오류는 탈락으로 남기지 않는다.
 
 ## 러너를 추가하는 법
 
