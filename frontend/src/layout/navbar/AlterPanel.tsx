@@ -1102,6 +1102,50 @@ const AlterPanel = ({ onClose }: Props) => {
     };
   };
 
+  /**
+   * 응답 화면이 가진 양식 칸·지금 응답. 응답 초안 칩과 에이전트 턴이 같은 값을 보낸다.
+   * 에이전트 턴에 이 값이 없어 서버의 응답 초안이 "작성할 응답 필드가 없습니다."로 끝났다(#829 #830).
+   */
+  const formResponseFields = () => {
+    const current = pageContext?.getFormResponse?.() || {
+      formId: "",
+      formTitle: "",
+      fields: [],
+      responses: {},
+      userCandidates: [],
+    };
+    const writable = (current.fields || []).filter((f) =>
+      FORM_RESPONSE_WRITABLE_TYPES.has(String(f.type))
+    );
+    const targets =
+      formResponseTargetFieldIds.length > 0
+        ? formResponseTargetFieldIds
+        : writable.map((f) => f.fieldId);
+    return {
+      pageType: "form-response",
+      label: pageContext?.label || "",
+      boardId: pageContext?.boardId || "",
+      boardName: pageContext?.boardName || current.boardName || "",
+      formId: current.formId,
+      formTitle: current.formTitle,
+      writeMode: formResponseWriteMode,
+      fillEmptyOnly: formResponseFillEmptyOnly,
+      targetFieldIds: targets,
+      guidelineItemIds: formResponseSelectedGuidelineIds,
+      fields: (current.fields || []).map((f) => ({
+        fieldId: f.fieldId,
+        label: f.label,
+        type: f.type,
+        options: f.options,
+        template: f.template,
+        validation: f.validation,
+        content: f.template,
+      })),
+      currentResponses: current.responses || {},
+      userCandidates: current.userCandidates || [],
+    };
+  };
+
   // 화면 문맥을 등록하지 않은 화면(학교 관리·강의실 현황 등)은 보이는 글자를 읽어 보낸다(#806 #812).
   const screenFallback = () => (pageContext ? null : readScreenSnapshot());
 
@@ -1125,6 +1169,9 @@ const AlterPanel = ({ onClose }: Props) => {
           pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
         ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
         ...activityEditorContext(),
+        ...(pageContext?.pageType === "form-response" && pageContext?.getFormResponse
+          ? formResponseFields()
+          : {}),
       };
     }
     if (skill === "search") {
@@ -1238,45 +1285,7 @@ const AlterPanel = ({ onClose }: Props) => {
       };
     }
     if (skill === "form-response-draft") {
-      const current = pageContext?.getFormResponse?.() || {
-        formId: "",
-        formTitle: "",
-        fields: [],
-        responses: {},
-        userCandidates: [],
-      };
-      const writable = (current.fields || []).filter((f) =>
-        FORM_RESPONSE_WRITABLE_TYPES.has(String(f.type))
-      );
-      const targets =
-        formResponseTargetFieldIds.length > 0
-          ? formResponseTargetFieldIds
-          : writable.map((f) => f.fieldId);
-      return {
-        pageType: "form-response",
-        label: pageContext?.label || "",
-        boardId: pageContext?.boardId || "",
-        boardName: pageContext?.boardName || current.boardName || "",
-        formId: current.formId,
-        formTitle: current.formTitle,
-        writeMode: formResponseWriteMode,
-        fillEmptyOnly: formResponseFillEmptyOnly,
-        targetFieldIds: targets,
-        guidelineItemIds: formResponseSelectedGuidelineIds,
-        fields: (current.fields || []).map((f) => ({
-          fieldId: f.fieldId,
-          label: f.label,
-          type: f.type,
-          options: f.options,
-          template: f.template,
-          validation: f.validation,
-          content: f.template,
-        })),
-        currentResponses: current.responses || {},
-        userCandidates: current.userCandidates || [],
-        sourceText: attachmentText,
-        attachments,
-      };
+      return { ...formResponseFields(), sourceText: attachmentText, attachments };
     }
     if (skill === "activity-draft") {
       const current = pageContext?.getActivity?.() || {
