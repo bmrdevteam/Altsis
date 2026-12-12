@@ -6,6 +6,7 @@
 
 import crypto from "crypto";
 import { z } from "zod";
+import { GIVEN_MATERIAL_NO_ASK, givesMaterialToReview } from "../../core/adviceContract.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { filingFirst } from "../lib/filingGuard.js";
@@ -64,6 +65,11 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     const filing = filingFirst(ctx);
     if (filing) return filing;
+    // 점검할 문장·내용을 요청 글에 적어 주었으면 수업·학생을 되묻지 않는다(#821). 답 단계의 고쳐 쓰기
+    // (ensureGivenMaterialReview)는 글 답만 보므로, 카드로 되묻으면 그대로 빠져나갔다.
+    if (givesMaterialToReview(ctx.userMessage ?? ctx.message ?? "")) {
+      return { summary: GIVEN_MATERIAL_NO_ASK, error: GIVEN_MATERIAL_NO_ASK };
+    }
     const question = clean(rawArgs.question, 200);
     const options = (Array.isArray(rawArgs.options) ? rawArgs.options : [])
       .map((item) => ({

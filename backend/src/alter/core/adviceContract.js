@@ -29,6 +29,10 @@ export const ADVICE_GUIDELINE = [
   "선생님께 드리는 설명에서는 선생님의 수업·일정을 \"선생님의 ○○\"로 말합니다(Alter는 수업을 맡지 않습니다). 답장 초안은 선생님이 그 사람에게 쓰는 말이라 목소리가 바뀝니다: 선생님 자신의 수업·일정은 \"제 ○○\", 받는 사람 것은 \"선생님의 ○○\"(학생이면 \"네 ○○\")로 씁니다. 받는 사람이 동료 선생님일 때 초안에 \"선생님의 수업\"이라고 쓰면 받는 사람의 수업으로 읽힙니다.",
 ].join("\n");
 
+/** 점검할 내용을 적어 준 턴에 되묻기 카드를 막을 때 도구가 모델에 돌려줄 말(tools/defs/askUser). */
+export const GIVEN_MATERIAL_NO_ASK =
+  "요청 글에 점검할 내용이 이미 있어 되묻지 않았습니다. 수업·학생을 고르지 말고 적힌 내용으로 바로 점검 결과를 답하세요. 더 알면 좋은 것은 답 끝에 한 줄로 물으세요.";
+
 /** 지침 한 덩어리. 해당 턴이 아니면 "". */
 export const adviceNote = (message) => (isAdviceRequest(message) ? ADVICE_GUIDELINE : "");
 
@@ -187,12 +191,19 @@ export const ensureGeneralAdvice = async ({ answer, message, generate = null }) 
 const ASKS_REVIEW = /(점검|검토|피드백|봐\s*(줘|주세요|줄래)|평가해\s*(줘|주세요)|고칠\s*(점|곳)|보완할\s*(점|곳)|괜찮은지|어떤지)/;
 const GIVEN_FIELDS =
   /(목표|목적|활동|주제|내용|흐름|도입|전개|정리|평가\s*방법|준비물|질문|발문|과제|단계)\s*(은|는|이|가|:|：)\s*\S/g;
-const ASKS_FOR_MATERIAL = /(붙여\s*넣|붙여\s*주|보내\s*주|올려\s*주|알려\s*주|공유해\s*주|적어\s*주)/;
+// 따옴표로 준 점검할 문장(#821: "생활기록부 문장을 점검해줘. 문장은 '수업에 적극적으로 참여함'이야"에 문장을
+// 점검하지 않고 "어느 수업의 생활기록부 문장을 점검할까요?"를 되물은 뒤 초안 쓰기로 바뀜). 띄어 쓴 말만 문장으로 본다
+// (「2학년과학」 같은 한 낱말 이름은 아님).
+const SENTENCE_WORD = /(문장|문구|표현|글귀|평어|세특|특기\s*사항|멘트)/;
+const QUOTED_SENTENCE = /['"‘“「『]([^'"’”」』\n]*\S\s+\S[^'"’”」』\n]*)['"’”」』]/;
+const ASKS_FOR_MATERIAL = /(입력해\s*주|붙여\s*넣|붙여\s*주|보내\s*주|올려\s*주|알려\s*주|공유해\s*주|적어\s*주)/;
 
 /** 점검해 달라며 점검할 내용(목표·활동 등)을 요청 글 안에 적어 주었는가. */
 export const givesMaterialToReview = (message) => {
   const text = String(message || "");
   if (!ASKS_REVIEW.test(text)) return false;
+  const quoted = text.match(QUOTED_SENTENCE);
+  if (quoted && quoted[1].trim().length >= 6 && SENTENCE_WORD.test(text)) return true;
   const fields = text.match(GIVEN_FIELDS) || [];
   return fields.length >= 2 || (fields.length >= 1 && text.length >= 120) || text.split("\n").filter((line) => line.trim()).length >= 4;
 };

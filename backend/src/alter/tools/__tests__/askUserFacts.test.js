@@ -42,3 +42,13 @@ test("후보가 보기보다 많으면 카드가 후보 수를 알리고 직접 
   const fits = await askUser.handler({ turnFacts: { candidatePool: { query: "하늘", total: 2 } } }, { question: "누구?", options });
   expect(fits.ask.facts).toBeUndefined();
 });
+
+// #821: 점검할 문장을 적어 주었는데 "어느 수업의 생활기록부 문장을 점검할까요?"를 되물었다.
+test("점검할 문장을 요청 글에 적어 준 턴에는 되묻기 카드를 내지 않는다", async () => {
+  const ctx = { userMessage: "생활기록부 문장을 점검해줘. 문장은 '수업에 적극적으로 참여함'이야", turnFacts: {} };
+  const result = await askUser.handler(ctx, { question: "어느 수업의 생활기록부 문장을 점검할까요?", options });
+  expect(result.ask).toBeUndefined();
+  expect(result.error).toContain("되묻지 않았습니다");
+  const plain = await askUser.handler({ userMessage: "생활기록부 점검해 줘", turnFacts: {} }, { question: "어느 수업?", options });
+  expect(plain.ask).toBeDefined();
+});
