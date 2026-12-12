@@ -305,8 +305,10 @@ export const postAlterConfirmation = async (req, res) => {
           userId: req.user._id,
           confirmationId: req.params.id,
           content: outcome.text || "",
-          draft: outcome.draft || null,
-          review: outcome.review || null,
+          // 카드가 초안을 새로 내지 않았으면(일정 저장 등) 같은 답에 있던 초안(문서 등)은 그대로 둔다.
+          // null로 덮어 다시 열면 같은 턴에 만든 문서 카드가 사라졌다(#750). 화면도 data.draft || msg.draft로 둔다.
+          ...(outcome.draft ? { draft: outcome.draft } : {}),
+          ...(outcome.review ? { review: outcome.review } : {}),
           ...(outcome.confirmation
             ? { confirmation: outcome.confirmation }
             : { status: "consumed" }),
