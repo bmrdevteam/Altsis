@@ -61,7 +61,7 @@ const pickAssessment = async (ctx, activity) => {
   const gradable = visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
   if (gradable.length === 1) return { pair: gradable[0] };
   if (!gradable.length) {
-    return { error: "내가 응답을 볼 수 있는 보드에 채점 방식(점수·루브릭)을 정한 평가 모드 활동이 없습니다. 보드에는 채점할 학생 답이 없습니다." };
+    return { error: "내가 응답을 볼 수 있는 보드에 채점 방식(점수·루브릭)을 정한 평가 모드 활동이 없습니다. 보드에는 채점할 학생 답이 없습니다. 학생 답을 받아 채점하려면 있는 활동을 set_grading(mode assessment)으로 평가 활동으로 바꾸거나 create_activity(kind assessment)로 새로 만들 수 있습니다. 사용자에게 어느 쪽인지 제안하고, 화면 위치는 지어내지 마세요." };
   }
   const names = gradable.slice(0, 6).map((pair) => `「${pair.board?.name || "보드"}/${pair.form?.title}」`);
   return { error: `채점할 수 있는 평가 활동이 ${gradable.length}개입니다: ${names.join(", ")}. activity에 활동 이름을 넣어 다시 부르세요.` };
@@ -74,10 +74,10 @@ const loadSheet = async (ctx, activity) => {
   const { form, board } = chosen.pair;
   const where = `「${board?.name || "보드"}」 보드의 「${form.title}」`;
   if (!form.settings?.assessmentMode) {
-    return { error: `${where} 활동은 평가 모드가 아니라 문항별 채점이 없습니다. 퀴즈 점수는 read_form_responses로 봅니다.` };
+    return { error: `${where} 활동은 평가 모드가 아니라 문항별 채점이 없습니다. 퀴즈 점수는 read_form_responses로 봅니다. 이 활동을 교사가 채점하게 하려면 set_grading(mode assessment)으로 바꿀 수 있습니다.` };
   }
   const fields = gradableFields(form);
-  if (!fields.length) return { error: `${where}에 채점 방식(점수·루브릭)이 정해진 문항이 없습니다. 활동 고치기에서 문항 채점 방식을 먼저 정해야 합니다.` };
+  if (!fields.length) return { error: `${where}에 채점 방식(점수·루브릭)이 정해진 문항이 없습니다. set_grading으로 문항 채점 방식(점수·루브릭)을 먼저 정해야 합니다.` };
   const rows = await loadRows(ctx, form);
   if (!rows.length) return { error: `${where}에 아직 제출된 응답이 없습니다.` };
   return { form, board, where, fields, rows };
