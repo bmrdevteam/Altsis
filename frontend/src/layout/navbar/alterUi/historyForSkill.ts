@@ -2,6 +2,7 @@ import { TAlterSkillId } from "contexts/alterContext";
 import { isDraftPrepSkill, SKILL_LABEL } from "./draftUi";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
 import { draftBodyForHistory } from "./draftHistory";
+import { agentHistoryWindow, cardOutcomeLine } from "./historyWindow";
 
 /** history를 만들 때 읽는 메시지 필드. `setup` 등 다른 필드는 쓰지 않는다. */
 export type HistoryMessageLike = {
@@ -14,6 +15,8 @@ export type HistoryMessageLike = {
   id?: string;
   /** 보내기 실패 말풍선. 실패 말풍선과 그 질문은 history에 넣지 않는다. */
   failure?: { userMsgId: string } | null;
+  /** 이 답에 붙었던 확인 카드. 눌렀는지·취소했는지를 기록에 적는다(#718). */
+  confirmation?: { id: string; stage: string; status?: string; expiresAt?: string } | null;
 };
 
 export type AlterHistoryRow = { role: string; content: string };
@@ -72,6 +75,9 @@ export const buildHistoryForSkill = (
         const body = draftBodyForHistory(m.draft);
         if (body) content = `${content}\n\n${clip(body, m === lastDraft ? 12000 : 1500)}`.trim();
       }
+      // 확인 카드를 눌렀는지·취소했는지는 화면에만 있었다. 앞에 적어 줄여도 남게 한다(#718).
+      const outcome = m.role === "assistant" ? cardOutcomeLine(m.confirmation) : "";
+      if (outcome) content = `${outcome} ${content}`.trim();
       return { role: m.role, content, skill: msgSkill };
     });
 
@@ -83,5 +89,7 @@ export const buildHistoryForSkill = (
   const filtered = rows.filter(
     (m) => m.skill === skill || m.skill === "chat" || !m.skill
   );
+  // 에이전트는 여러 턴에 걸친 일을 이어 가고 되돌아본다. 오래된 말은 줄이되 빠뜨리지 않는다(#718).
+  if (skill === "agent") return agentHistoryWindow(filtered);
   return filtered.slice(-8).map(({ role, content }) => ({ role, content }));
 };
