@@ -1541,5 +1541,58 @@
       }
     },
     "additionalProperties": false
+  },
+  "save_course_evaluations": {
+    "type": "object",
+    "properties": {
+      "course": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "수업 이름(내가 멘토인 이번 학기 수업)"
+      },
+      "entries": {
+        "minItems": 1,
+        "maxItems": 150,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "student": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "학생 이름 또는 학생 아이디(사용자가 말한 그대로)"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "평가 항목 이름(예: 세부 능력 및 특기 사항, 성취도)"
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 3000,
+              "description": "넣을 값. 선택 항목은 선택지 그대로, 글 항목은 고친 전체 글"
+            }
+          },
+          "required": [
+            "student",
+            "label",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "overwrite": {
+        "description": "이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "course",
+      "entries"
+    ],
+    "additionalProperties": false
   }
 }
