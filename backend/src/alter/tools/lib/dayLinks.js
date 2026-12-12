@@ -1,0 +1,107 @@
+/**
+ * 하루 정리의 '챙길 것'과 '먼저 할 한 가지'를 코드가 고른다(get_my_day에서 옮김).
+ *
+ * 모델에게 고르라고 하면 저가 모델은 빈칸이 가장 많은 수업 같은 일반론을 골랐다(2026-12-12 하루 평가 1·2번).
+ * 차례는 "지금 손대지 않으면 틀어지는 것 → 날짜가 정해진 작은 일 → 시험 준비 → 알아 두면 되는 것 → 빈 시간 활용"이다.
+ *  1. 겹친 일정(둘 중 하나는 옮기거나 빠져야 함)
+ *  2. 상담 학생의 평가 빈칸(상담 전에 끝낼 수 있음)
+ *  3. 내가 받는 활동이 오늘·내일 마감인데 안 낸 사람이 있음(마감 전에만 알릴 수 있음)
+ *  4. 내가 낼 것의 가까운 마감
+ *  5. 시각이 지났는데 끝내지 않은 리마인더
+ *  6. 시험 전 평가 빈칸, 시험 기간에 잡힌 수업
+ *  7. 안 읽은 1:1 메시지
+ *  8. 상담 준비(빈칸 없음)
+ *  9. 가장 긴 빈 시간에 할 수 있는 첫 할 일
+ */
+
+import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel } from "./dayAgenda.js";
+import { freeLine } from "./dayModel.js";
+
+const EXAM_RE = /시험|고사|평가회|수행\s*평가/;
+const MEETING_RE = /상담|면담/;
+const LINK_CAP = 6;
+
+/** 여러 날 시험 기간에 걸린 내 수업: ["12월 16일(수) 2학년 과학", …]. */
+export const examClasses = (events = [], exam) => {
+  const span = eventSpan(exam);
+  if (!span) return [];
+  return events
+    .filter((item) => item?.kind === "class")
+    .map((item) => ({ item, at: eventSpan(item) }))
+    .filter(({ at }) => at && at.from >= span.from && at.from <= span.to)
+    .map(({ item, at }) => `${dayLabel(at.from)} ${item.title}`);
+};
+
+/** 오늘 수업이 없을 때 다음 수업 있는 날 한 줄("12월 14일(월): …"). 없으면 "". */
+export const nextSchoolDayLine = (events = [], after) => {
+  const next = events
+    .filter((item) => item?.kind === "class")
+    .map((item) => ({ item, span: eventSpan(item) }))
+    .filter(({ span }) => span && span.from > after)
+    .sort((a, b) => (a.span.from < b.span.from ? -1 : 1))[0];
+  if (!next) return "";
+  const day = next.span.from;
+  const sameDay = events.filter((item) => {
+    const span = eventSpan(item);
+    return span && span.from <= day && span.to >= day;
+  });
+  return byDayLines(agendaByDay(sameDay, day, day));
+};
+
+/** 내가 받는 활동 가운데 오늘·내일 마감이고 안 낸 사람이 있는 것. */
+export const urgentClosing = (closing = [], today = "") => {
+  const tomorrow = today ? addDays(today, 1) : "";
+  return (closing || []).filter((row) => row.missing > 0 && (row.closeDay === today || row.closeDay === tomorrow));
+};
+
+/**
+ * @param {{
+ *   events?: object[], gapLines?: string[], dueLines?: string[], meetingNote?: string,
+ *   clashLines?: string[], closingLines?: string[], overdueLines?: string[], directLines?: string[],
+ *   free?: { blocks: Array<{from:string,to:string,minutes:number}>, task: string } | null,
+ * }} input
+ */
+export const dayLinks = ({
+  events = [],
+  gapLines = [],
+  dueLines = [],
+  meetingNote = "",
+  clashLines = [],
+  closingLines = [],
+  overdueLines = [],
+  directLines = [],
+  free = null,
+}) => {
+  const links = [];
+  if (clashLines.length) links.push(`시간 겹침: ${clashLines[0]}${clashLines.length > 1 ? ` (겹침 ${clashLines.length - 1}건 더)` : ""}`);
+  const meeting = events.find((item) => MEETING_RE.test(item?.title || ""));
+  const meetingLine = meeting
+    ? `「${meeting.title}」(${spanLabel(meeting)}) 전에 ${meetingNote || "관련 학생 기록을 미리 볼 수 있음"}`
+    : "";
+  // 상담 학생에게 빈칸이 있으면 상담 전에 끝낼 수 있는 가장 구체적인 일이다.
+  if (meetingLine && /빈칸:/.test(meetingNote)) links.push(meetingLine);
+  if (closingLines.length) links.push(`마감 전 확인: ${closingLines[0]}`);
+  if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
+  if (overdueLines.length) links.push(`끝내지 않은 리마인더: ${overdueLines[0]}`);
+  const exam = events.find((item) => EXAM_RE.test(item?.title || "") && item?.kind !== "class");
+  if (exam && gapLines.length) {
+    const first = gapLines[0].replace(/ 비어 있음.*$/, "");
+    const more = gapLines.length > 1 ? ` (다른 수업 ${gapLines.length - 1}개도 남음)` : "";
+    links.push(`「${exam.title}」(${spanLabel(exam)}) 전에 평가 빈칸이 남아 있음: ${first}${more}`);
+  }
+  const during = exam ? examClasses(events, exam) : [];
+  if (during.length) {
+    links.push(
+      `「${exam.title}」 기간에 잡힌 내 수업 ${during.length}회(${during.slice(0, 3).join(", ")}${
+        during.length > 3 ? " 외" : ""
+      }): 시험 시간표에 맞춰 그대로 하는지 확인 필요`
+    );
+  }
+  if (directLines.length) links.push(`답을 기다릴 수 있는 메시지: ${directLines[0]}`);
+  if (meetingLine && !/빈칸:/.test(meetingNote)) links.push(meetingLine);
+  if (free?.task && free.blocks?.length) {
+    const longest = [...free.blocks].sort((a, b) => b.minutes - a.minutes)[0];
+    links.push(`빈 시간 ${freeLine([longest])}에 할 수 있는 일: ${String(free.task).replace(/^\d+\.\s*/, "")}`);
+  }
+  return links.slice(0, LINK_CAP);
+};

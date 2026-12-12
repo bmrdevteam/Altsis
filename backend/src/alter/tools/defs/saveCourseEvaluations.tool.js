@@ -33,9 +33,9 @@ const input = z
       .array(
         z
           .object({
-            student: z.string().trim().min(1).max(40).describe("학생 이름 또는 학생 아이디"),
+            student: z.string().trim().min(1).max(40).describe("학생 이름 또는 학생 아이디(사용자가 말한 그대로)"),
             label: z.string().trim().min(1).max(60).describe("평가 항목 이름(예: 세부 능력 및 특기 사항, 성취도)"),
-            value: z.string().max(VALUE_MAX).describe("넣을 값. 선택 항목은 선택지 그대로"),
+            value: z.string().max(VALUE_MAX).describe("넣을 값. 선택 항목은 선택지 그대로, 글 항목은 고친 전체 글"),
           })
           .strict()
       )
@@ -142,7 +142,7 @@ const saveCourseEvaluations = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "수업 평가 칸에 값을 넣으라면(\"성취도 A로 넣어 줘\", \"이 세특 저장해 줘\") save_course_evaluations. 학생 이름과 항목 이름은 사용자가 말한 그대로, 글은 고친 전체를 value에 넣으세요.",
+    "수업 평가 칸에 값 넣기·세특 저장: save_course_evaluations.",
   ],
   // 평가 이야기를 할 때(또는 평가 화면에서)만 싣는다. 쓰기라 사람이 보는 채팅에서만.
   include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "evaluation"),
