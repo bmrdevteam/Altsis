@@ -346,6 +346,17 @@ ${hintLines.join("\n")}
 export const redoNote = (name, label) =>
   `아직 ${label || name}을(를) 끝내지 않았습니다. 사용자는 결과를 받지 못했습니다. 바로 앞 ${name} 결과의 지시를 따라 ${name}을(를) 다시 부르세요. 다시 부를 수 없으면 무엇을 못 끝냈는지 사용자에게 그대로 말하세요.`;
 
+/**
+ * 도구가 사용자의 목표로 가는 다음 할 일(offer)을 줬는데 답이 "할 수 없었습니다"로 끝나면 한 번 되돌린다.
+ * 2026-12-12 햇살중 실측: "채점 도와줘"에 평가 활동이 없다는 결과와 set_grading 길을 받고도 저가 모델이
+ * 못 한다는 말로만 끝냈다. 답 뒤에 코드가 문장을 붙이지 않고, 모델이 제안을 넣어 답을 다시 쓰게 한다.
+ */
+// 답에 다음 할 일을 제안하거나 묻는 말이 있는가.
+const OFFERS_NEXT = /(\?|까요|드릴게요|해\s*드릴|원하시면|하시겠어요|말씀해\s*주시면|알려\s*주시면)/;
+export const answerOffersNext = (text) => OFFERS_NEXT.test(String(text || ""));
+export const offerNote = (offer) =>
+  `답을 끝내기 전에: 사용자가 원하는 일을 지금은 못 했지만 도구가 다음 길을 줬습니다. ${offer.text} 확인한 사실은 그대로 두고, 답 끝에 이 일을 해 드릴 수 있다고 한 문장으로 제안해 원하는지 물으세요. 도구는 부르지 말고 전체 답을 다시 쓰세요.`;
+
 const CAP_FALLBACK =
   "도구를 더 호출할 수 없어 답을 마무리하지 못했습니다. 질문을 더 좁혀 주세요.";
 
@@ -423,6 +434,8 @@ export const runAgentLoop = async ({
   // 고쳐서 다시 부르라고 돌려보낸 도구. 그 도구가 성공하면 지운다.
   let pendingRedo = null;
   let redoNudged = false;
+  let pendingOffer = null;
+  let offerNudged = false;
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
@@ -537,6 +550,8 @@ export const runAgentLoop = async ({
       if (data?.redo && data?.error) pendingRedo = { name: action.name, label };
       else if (pendingRedo?.name === action.name && !data?.error) pendingRedo = null;
       if (data?.ask && !askCard) askCard = data.ask;
+      if (data?.offer?.tool && data?.offer?.text) pendingOffer = { tool: String(data.offer.tool), text: String(data.offer.text).slice(0, 400) };
+      else if (pendingOffer && action.name === pendingOffer.tool) pendingOffer = null;
       emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}) });
       steps.push({ name: action.name, status: "done" });
       const forModel =
@@ -554,6 +569,7 @@ export const runAgentLoop = async ({
         delete forModel.ask;
         delete forModel.display;
         delete forModel.redo;
+        delete forModel.offer;
         if (Array.isArray(forModel.images)) {
           forModel.images = forModel.images.slice(0, 1).map((image) => ({
             url: String(image?.url || "").slice(0, 2000),
@@ -595,13 +611,13 @@ export const runAgentLoop = async ({
               : {},
         }))
         .filter((call) => call.name);
-    const ask = async (forceFinal) => {
+    const ask = async (forceFinal, noTools = false) => {
       const generated = await generate({
         systemInstruction: forceFinal ? `${systemBase}\n\n${NATIVE_FORCE_FINAL_NOTE}` : systemBase,
         messages,
         tools: toolDefs.length ? toolDefs : undefined,
         catalog: tools,
-        toolChoice: forceFinal ? "none" : "auto",
+        toolChoice: forceFinal || noTools ? "none" : "auto",
         forceFinal,
         pageNote,
         guidelines,
@@ -632,8 +648,11 @@ export const runAgentLoop = async ({
       steps.push({ name: "_parse", status: "error" });
     };
 
+    // 제안 되돌리기 뒤에는 도구 없이 답만 다시 쓰게 한다(카드가 사용자 말 없이 생기지 않게).
+    let finalOnly = false;
     while (toolSteps < limit) {
-      const turn = await ask(false);
+      const turn = await ask(false, finalOnly);
+      finalOnly = false;
       if (!turn.toolCalls.length) {
         const action = parseAgentAction(turn.text);
         if (action.type === "final") {
@@ -642,6 +661,14 @@ export const runAgentLoop = async ({
             emit("step", { message: `${pendingRedo.label} 다시 하는 중…` });
             messages.push({ role: "assistant", content: turn.text });
             messages.push({ role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label) }) });
+            continue;
+          }
+          if (pendingOffer && !offerNudged && !draft && !confirmation && !answerOffersNext(action.text)) {
+            offerNudged = true;
+            emit("step", { message: "다음 할 일 정리 중…" });
+            messages.push({ role: "assistant", content: turn.text });
+            messages.push({ role: "user", content: wrapToolResult("_offer", { note: offerNote(pendingOffer) }) });
+            finalOnly = true;
             continue;
           }
           return done({ text: action.text, toolSteps, capped: false, steps });
