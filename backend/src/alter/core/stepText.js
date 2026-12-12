@@ -62,3 +62,25 @@ export const runningText = (tool) => {
   if (typeof tool?.activity === "string" && tool.activity.trim()) return tool.activity.trim();
   return tool?.readOnly === true && tool?.kind !== "draft" ? `${label} 확인 중` : `${label} 준비 중`;
 };
+
+/**
+ * 저장 뒤 사용자에게 보이는 글에서 도구 이름(grade_responses 같은)이 든 문장을 뺀다.
+ * 저장 결과 summary는 화면에 그대로 보이는데, 모델에게 주던 다음 할 일 문장이 섞여 "학생 답은 grade_responses로
+ * 채점합니다"가 보였다(2026-12-12 햇살중 실측). 새 도구가 같은 실수를 해도 화면에는 새지 않게 하는 기본값이다.
+ */
+const TOOL_NAME = /\b[a-z]+_[a-z_]+\b/;
+export const withoutToolNames = (text) => {
+  const raw = String(text || "");
+  if (!TOOL_NAME.test(raw)) return raw;
+  return raw
+    .split("\n")
+    .map((line) =>
+      line
+        .split(/(?<=[.!?])\s+/)
+        .filter((sentence) => !TOOL_NAME.test(sentence))
+        .join(" ")
+    )
+    .filter((line, i, all) => line.trim() || !all[i].trim())
+    .join("\n")
+    .trim();
+};
