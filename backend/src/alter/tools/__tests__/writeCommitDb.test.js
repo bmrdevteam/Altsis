@@ -132,6 +132,12 @@ describe("쓰기 도구의 실제 저장", () => {
   });
 
   describe("개인 일정 수정·삭제", () => {
+    // 테스트마다 빈 개인 달력에서 시작한다. 앞 테스트가 옮겨 둔 일정이 남으면
+    // 수정 카드의 일정 겹침 검사가 그 일정을 겹침으로 잡는다.
+    beforeEach(async () => {
+      await CalendarEvent(EVAL_ACADEMY).deleteMany({ scope: "personal", user: user._id });
+    });
+
     const make = (extra = {}) =>
       CalendarEvent(EVAL_ACADEMY).create({
         title: "상담",

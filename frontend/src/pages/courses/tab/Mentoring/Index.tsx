@@ -74,6 +74,7 @@ import {
   buildEvaluationCsv,
 } from "utils/evaluationCsv";
 import { takeEvalDraft } from "utils/alterPendingEvalDraft";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import useRegisterAlterEvaluation from "hooks/useRegisterAlterEvaluation";
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 
@@ -612,6 +613,17 @@ const CoursePid = (props: Props) => {
       cancelled = true;
     };
   }, [isEnrollmentsLoading, pid, isMentor]);
+
+  // Alter가 확인 카드로 평가 칸을 저장하면(save_course_evaluations) 열린 평가 표를 다시 읽는다.
+  // 화면에서 고치고 아직 저장하지 않은 줄이 있으면 덮지 않게 다시 읽지 않는다.
+  useEffect(
+    () =>
+      onAlterRefresh("evaluations", () => {
+        if (enrollmentListRef.current.some((row: any) => row?.isModified === true)) return;
+        setIsEnrollmentsLoading(true);
+      }),
+    []
+  );
 
   const studentListHeader = (): TTableHeader[] => {
     const header: TTableHeader[] = [];

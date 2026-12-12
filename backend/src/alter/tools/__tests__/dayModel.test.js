@@ -1,0 +1,220 @@
+import getMyDay, { DAY_SECTIONS, dayLinks } from "../defs/getMyDay.tool.js";
+import { agendaByDay } from "../lib/dayAgenda.js";
+import { urgentClosing } from "../lib/dayLinks.js";
+import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine, workdayFromRows } from "../lib/dayModel.js";
+import { chatLines, closingLines, loadDayExtras, noticeLines, reminderLines } from "../lib/daySources.js";
+
+// 2026-12-12 하루 정리 영역 점검: 아침 정리에 리마인더·받은 메시지·내 활동 마감·시간 겹침·빈 시간이 없었다.
+const rows = [
+  { label: "아침묵상", start: "07:00", end: "07:30" },
+  { label: "1교시", start: "09:05", end: "09:50" },
+  { label: "2교시", start: "09:50", end: "10:35" },
+  { label: "점심식사", start: "12:10", end: "13:10" },
+  { label: "7교시", start: "14:50", end: "15:35" },
+  { label: "방과후 1교시", start: "16:00", end: "16:45" },
+];
+const monday = [
+  { kind: "class", title: "2학년 과학", start: "2026-12-14 09:50", end: "2026-12-14 10:35" },
+  { kind: "class", title: "창의융합", start: "2026-12-14 13:10", end: "2026-12-14 14:00" },
+  { kind: "personal", title: "학부모 상담", start: "2026-12-14 16:20", end: "2026-12-14 17:00" },
+  { kind: "school", title: "교직원 회의", start: "2026-12-14 16:30", end: "2026-12-14 17:30" },
+];
+const exam = { kind: "school", title: "기말고사", start: "2026-12-16", end: "2026-12-18", allDay: true };
+
+describe("시간 셈(겹침·빈 시간·바쁜 날)", () => {
+  test("겹친 일정을 날짜·시각·제목으로", () => {
+    const [clash] = findClashes(monday, "2026-12-14", "2026-12-20");
+    expect(clash.line).toBe("12월 14일(월) 16:20~17:00 학부모 상담과 16:30~17:30 교직원 회의 시간이 겹침");
+    expect(findClashes([monday[0], monday[1]], "2026-12-14", "2026-12-14")).toEqual([]);
+  });
+
+  test("여러 날 시각 일정은 걸친 날마다 시간을 차지한다", () => {
+    const camp = { kind: "personal", title: "수련회", start: "2026-12-14 09:00", end: "2026-12-15 15:00" };
+    const science = { kind: "class", title: "과학", start: "2026-12-15 13:10", end: "2026-12-15 14:00" };
+    expect(findClashes([camp, science], "2026-12-14", "2026-12-15")[0].line).toBe(
+      "12월 15일(화) 00:00~15:00 수련회와 13:10~14:00 과학 시간이 겹침"
+    );
+  });
+
+  test("시간표 양식의 교시로 근무 시간을 잡고 점심은 뺀다(방과후 교시는 넣지 않음)", () => {
+    const workday = workdayFromRows(rows);
+    expect(workday).toEqual({ start: 545, end: 935, blocked: [{ from: 730, to: 790, label: "점심식사" }], source: "시간표 양식" });
+    expect(workdayFromRows([{ label: "점심", start: "12:00", end: "13:00" }])).toBeNull();
+  });
+
+  test("빈 시간: 수업·일정·점심을 빼고 30분 이상만, 지금 이후만", () => {
+    const workday = workdayFromRows(rows);
+    expect(freeLine(freeBlocks(monday, "2026-12-14", { workday }))).toBe("09:05~09:50(45분), 10:35~12:10(95분), 14:00~15:35(95분)");
+    expect(freeLine(freeBlocks(monday, "2026-12-14", { workday, nowMinutes: 11 * 60 }))).toBe("11:00~12:10(70분), 14:00~15:35(95분)");
+    expect(freeBlocks([exam], "2026-12-16", { workday })).toEqual([]);
+    // 시간표 양식이 없으면 첫 일정과 마지막 일정 사이만
+    expect(freeLine(freeBlocks(monday, "2026-12-14"))).toBe("10:35~13:10(155분), 14:00~16:20(140분)");
+  });
+
+  test("한 주에서 가장 바쁜 날, 같으면 고르지 않는다", () => {
+    const items = [...monday, exam, { kind: "class", title: "2학년 과학", start: "2026-12-16 11:25", end: "2026-12-16 12:10" }];
+    expect(busiestDay(dayLoads(agendaByDay(items, "2026-12-14", "2026-12-18"), items)).line).toBe(
+      "가장 바쁜 날은 12월 14일(월): 수업 2개, 다른 일정 2건"
+    );
+    const even = [monday[0], { ...monday[0], start: "2026-12-15 09:50", end: "2026-12-15 10:35" }];
+    expect(busiestDay(dayLoads(agendaByDay(even, "2026-12-14", "2026-12-15"), even))).toBeNull();
+  });
+});
+
+describe("챙길 것 차례", () => {
+  test("겹침 → 마감 전 → 리마인더 → 시험 → 메시지, 여섯 줄까지", () => {
+    const links = dayLinks({
+      events: [...monday, exam, { kind: "class", title: "2학년 과학", start: "2026-12-16 11:25", end: "2026-12-16 12:10" }],
+      clashLines: ["겹침"],
+      closingLines: ["마감"],
+      overdueLines: ["리마인더"],
+      directLines: ["메시지"],
+      dueLines: ["결재"],
+    });
+    expect(links.map((l) => l.split(":")[0])).toEqual([
+      "시간 겹침",
+      "마감 전 확인",
+      "곧 마감",
+      "끝내지 않은 리마인더",
+      "「기말고사」 기간에 잡힌 내 수업 1회(12월 16일(수) 2학년 과학)",
+      "답을 기다릴 수 있는 메시지",
+    ]);
+  });
+
+  test("빈 시간 줄은 가장 긴 빈 시간에 할 일 하나(번호 없이)", () => {
+    const blocks = [
+      { from: "09:05", to: "09:50", minutes: 45 },
+      { from: "10:35", to: "12:10", minutes: 95 },
+    ];
+    expect(dayLinks({ events: [], free: { blocks, task: "1. 채점 6건" } })).toEqual(["빈 시간 10:35~12:10(95분)에 할 수 있는 일: 채점 6건"]);
+  });
+
+  test("곧 마감은 오늘·내일 마감이면서 안 낸 사람이 있는 것만", () => {
+    const rowsIn = [
+      { closeDay: "2026-12-14", missing: 3 },
+      { closeDay: "2026-12-16", missing: 3 },
+      { closeDay: "2026-12-15", missing: 0 },
+    ];
+    expect(urgentClosing(rowsIn, "2026-12-14")).toEqual([{ closeDay: "2026-12-14", missing: 3 }]);
+  });
+});
+
+describe("원천 줄(본문 없이 누가·몇 건·언제)", () => {
+  test("리마인더·메시지·알림·마감", () => {
+    expect(reminderLines([{ title: "성적표 출력", at: "2026-12-14 08:30", overdue: true }], "2026-12-14")).toEqual([
+      "오늘 08:30 성적표 출력(시각 지남, 아직 안 끝냄)",
+    ]);
+    expect(chatLines([{ from: "김민수", kind: "direct", count: 2, lastAt: "2026-12-14 07:50" }], "2026-12-14")).toEqual([
+      "김민수 안 읽은 메시지 2건(마지막 오늘 07:50)",
+    ]);
+    expect(noticeLines([{ label: "새 글", count: 3, latest: "학년 회의 안내" }])).toEqual(["확인 안 한 새 글 3건(최근: 「학년 회의 안내」)"]);
+    expect(
+      closingLines([{ title: "광합성 퀴즈", board: "2학년 과학", closeDay: "2026-12-15", closeTime: "17:00", total: 16, missing: 5 }], "2026-12-14")
+    ).toEqual(["「광합성 퀴즈」(2학년 과학) 12월 15일(화) 17:00 마감: 16명 중 5명 아직 안 냄"]);
+  });
+
+  test("한 원천이 실패해도 나머지는 쓰고 읽지 못한 이름을 남긴다", async () => {
+    const out = await loadDayExtras(
+      {
+        deps: {
+          loadReminders: async () => [{ title: "a" }],
+          loadUnreadChats: async () => {
+            throw new Error("down");
+          },
+          loadUncheckedNotices: async () => [],
+          loadClosingActivities: async () => [],
+        },
+      },
+      { rangeStart: new Date(), rangeEnd: new Date(), closingEnd: new Date(), now: new Date() }
+    );
+    expect(out.reminders).toEqual([{ title: "a" }]);
+    expect(out.chats).toEqual([]);
+    expect(out.unread).toEqual(["chats"]);
+  });
+});
+
+describe("get_my_day: 월요일 아침 정리", () => {
+  const at = (stamp) => new Date(`${stamp}+09:00`);
+  const ctx = {
+    academyId: "a1",
+    user: { _id: "u1", auth: "member" },
+    registration: { role: "teacher" },
+    school: { _id: "s1" },
+    seasonId: "season1",
+    now: "2026-12-14T00:30:00Z", // 09:30
+    listPersonalEvents: async () => [
+      { title: "2학년 과학", sourceType: "syllabus", start: at("2026-12-14T09:50:00"), end: at("2026-12-14T10:35:00") },
+      { title: "창의융합", sourceType: "syllabus", start: at("2026-12-14T13:10:00"), end: at("2026-12-14T14:00:00") },
+      { title: "학부모 상담", start: at("2026-12-14T16:20:00"), end: at("2026-12-14T17:00:00") },
+    ],
+    listSchoolEvents: async () => [{ title: "교직원 회의", start: at("2026-12-14T16:30:00"), end: at("2026-12-14T17:30:00") }],
+    deps: {
+      getSchoolTodosForUser: async () => ({ items: [] }),
+      getCourseTodosForUser: async () => ({ items: [{ kind: "evaluation", syllabusTitle: "2학년 과학", evalStatus: "평가중", missingEvalLabels: ["세특"] }] }),
+      loadReminders: async () => [{ title: "성적표 출력", at: "2026-12-14 08:30", day: "2026-12-14", overdue: true }],
+      loadUnreadChats: async () => [{ from: "김민수", kind: "direct", count: 2, lastAt: "2026-12-14 07:50" }],
+      loadUncheckedNotices: async () => [{ kind: "newPost", label: "새 글", count: 3, latest: "학년 회의 안내" }],
+      loadClosingActivities: async () => [
+        { title: "광합성 퀴즈", board: "2학년 과학", closeDay: "2026-12-15", closeTime: "17:00", total: 16, missing: 5 },
+      ],
+      loadWorkday: async () => workdayFromRows(rows),
+    },
+    loadCourseEvaluations: async () => ({ courses: [] }),
+  };
+
+  test("겹침이 먼저, 마감 전 확인·리마인더·메시지·빈 시간까지 코드가 고른다", async () => {
+    const out = await getMyDay.handler(ctx, {});
+    expect(out.error).toBeUndefined();
+    expect(out.display).toMatch(/^오늘 12월 14일\(월\): 수업 2개, 일정 2건\. .*시간 겹침 1건$/);
+    expect(out.clashes).toEqual(["12월 14일(월) 16:20~17:00 학부모 상담과 16:30~17:30 교직원 회의 시간이 겹침"]);
+    expect(out.firstStep).toBe(`시간 겹침: ${out.clashes[0]}`);
+    expect(out.links).toEqual(
+      expect.arrayContaining([
+        "마감 전 확인: 「광합성 퀴즈」(2학년 과학) 12월 15일(화) 17:00 마감: 16명 중 5명 아직 안 냄",
+        "끝내지 않은 리마인더: 오늘 08:30 성적표 출력(시각 지남, 아직 안 끝냄)",
+        "답을 기다릴 수 있는 메시지: 김민수 안 읽은 메시지 2건(마지막 오늘 07:50)",
+      ])
+    );
+    expect(out.reminders).toEqual(["오늘 08:30 성적표 출력(시각 지남, 아직 안 끝냄)"]);
+    expect(out.inbox).toEqual(["김민수 안 읽은 메시지 2건(마지막 오늘 07:50)", "확인 안 한 새 글 3건(최근: 「학년 회의 안내」)"]);
+    // 09:30 지금 이후, 09:30~09:50은 30분이 안 되어 빠짐
+    expect(out.freeTime).toBe("10:35~12:10(95분), 14:00~15:35(95분) (기준: 시간표 양식)");
+    expect(out.notRead).toBeUndefined();
+    expect(out.summary).not.toMatch(/읽지 못했으니/);
+  });
+
+  test("한 주를 볼 때는 받은 것(채팅·알림)을 읽지 않고 가장 바쁜 날을 준다", async () => {
+    const asked = [];
+    const out = await getMyDay.handler(
+      { ...ctx, deps: { ...ctx.deps, loadUnreadChats: async () => (asked.push("chats"), []) } },
+      { date: "2026-12-14", days: 5 }
+    );
+    expect(asked).toEqual([]);
+    expect(out.inbox).toBeUndefined();
+    expect(out.freeTime).toBeUndefined();
+    expect(out.busiest).toBe("가장 바쁜 날은 12월 14일(월): 수업 2개, 다른 일정 2건");
+  });
+
+  test("읽지 못한 원천은 없다고 말하지 않게 알린다", async () => {
+    const out = await getMyDay.handler(
+      {
+        ...ctx,
+        deps: {
+          ...ctx.deps,
+          loadReminders: async () => {
+            throw new Error("down");
+          },
+        },
+      },
+      {}
+    );
+    expect(out.notRead).toHaveLength(1);
+    expect(out.summary).toMatch(/읽지 못했으니 없다고 말하지 마세요/);
+  });
+
+  test("하루 정리 부분 목록은 실제 출력 키와 맞는다", async () => {
+    const out = await getMyDay.handler(ctx, {});
+    const produced = Object.keys(out).filter((key) => DAY_SECTIONS.includes(key));
+    expect(produced).toEqual(expect.arrayContaining(["schedule", "mine", "reminders", "inbox", "closing", "clashes", "freeTime", "links", "firstStep"]));
+  });
+});

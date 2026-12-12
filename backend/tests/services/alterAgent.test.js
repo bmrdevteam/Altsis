@@ -927,9 +927,13 @@ describe("course todo eval labels", () => {
     // manage_board(약 1500), decide_approvals(약 1100), write_post(약 750), read_board_posts(약 470), comment_post(약 550),
     // grade_responses(약 1060), set_grading(약 1850)과 안내 열 줄. 보드 화면에서만 이만큼 싣는다. 약 6530, 20550, 합 27080(2026-12-12).
     // 화면 밖 턴은 갈래(skills/intent.js boardWorkFamilies)에 맞는 도구만 싣는다.
-    expect(native.length).toBeLessThan(6580);
-    expect(schema.length).toBeLessThan(20600);
-    expect(native.length + schema.length).toBeLessThan(27150);
+    // 보드 복제(manage_board duplicate)와 활동 복제(copy_activity, 스키마 약 400)가 약 6580, 20990, 합 27570으로 올렸다(2026-12-12).
+    // 수업 평가 저장(save_course_evaluations, 평가 갈래)이 보드 화면에도 실려 약 6665, 21910, 합 28580이 되었다(2026-12-12).
+    expect(native.length).toBeLessThan(6700);
+    // 보드 채팅·알림 설정(manage_board chat·notify)이 스키마를 약 22390, 합 29060으로 올렸다(2026-12-12).
+    // 보드 화면은 모든 갈래를 싣는다. 더 늘면 화면에서도 말한 갈래만 싣는 쪽을 먼저 본다.
+    expect(schema.length).toBeLessThan(22500);
+    expect(native.length + schema.length).toBeLessThan(29200);
   });
 
   test("a schedule turn carries the calendar write tools within its own budget", () => {

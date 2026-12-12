@@ -97,7 +97,7 @@ describe("평가 초안 문맥 단계", () => {
     expect(args.course).toBe("2학년 과학");
     expect(args.seasonId).toBe("season-1");
     expect(out.ctx.pageContext.syllabusId).toBe("s1");
-    expect(out.note).toContain("「2학년 과학」 평가 표");
+    expect(out.note).toBe(" 수업은 「2학년 과학」으로 골랐습니다.");
   });
 
   test("규칙 분기처럼 요청이 사용자 말과 같으면 한 번만 넘긴다", async () => {

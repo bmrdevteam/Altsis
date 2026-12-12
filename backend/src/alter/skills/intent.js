@@ -144,21 +144,32 @@ export const BOARD_WORK_FAMILIES = {
   form: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점/,
   board: /보드|게시판|구성원|글쓴이|게시글|게시물|공지|안내문|댓글|글\s*(올|써|작성|읽|찾|봐|보여)|올라온|올린\s*글/,
   approval: /결재|승인|반려/,
+  // 수업 평가 칸 저장(save_course_evaluations). 이름은 보드 일이지만 "이 턴에 실을 쓰기 도구 갈래"라 함께 둔다.
+  evaluation: /평가|세특|세부\s*능력|특기\s*사항|성취\s*(도|수준)|행특|멘토\s*의견/,
   // 일정 쓰기(만들기·고치기·지우기). 2026-12-12 일정 도구가 여러 날·반복·알림·학교 일정을 받으며 커져 일정 말이 나온 턴에만 싣는다.
   // 놓치면 일정을 못 넣으므로 넓게 잡는다(더 실리는 값은 무게뿐이다).
   schedule:
     /일정|캘린더|달력|스케줄|약속|회의|미팅|상담|면담|모임|행사|수련회|여행|휴가|출장|연수|방학|예약|생일|생신|기념일|결혼식|병원|치과|진료|반복|매주|매일|매달|격주|리마인더|미리\s*알림|교시|점심|방과\s*후|시간표|오늘|내일|모레|글피|다음\s*(주|달)|이번\s*(주|달)|요일|\d+\s*시|\d+\s*월\s*\d+\s*일|\d+\s*일\s*(에|부터|까지)|오전|오후|저녁|아침|잡아|옮겨|미뤄|당겨/,
 };
 const BOARD_PAGES = new Set(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
-/** 화면이 정하는 갈래. 보드·활동 화면은 보드 갈래 모두, 캘린더 화면은 일정 갈래. */
-const PAGE_FAMILIES = { board: ["form", "board", "approval"], calendar: ["schedule"] };
+/** 화면이 정하는 갈래. 보드·활동 화면은 일정 밖 갈래 모두, 평가 화면은 평가, 캘린더 화면은 일정 갈래. */
+const PAGE_FAMILIES = {
+  board: ["form", "board", "approval", "evaluation"],
+  evaluation: ["evaluation"],
+  calendar: ["schedule"],
+};
 
 /** @returns {string[]} 이 턴의 보드 일 갈래(없으면 빈 배열) */
 export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
   const page = pageContext && typeof pageContext === "object" ? pageContext : {};
   const all = Object.keys(BOARD_WORK_FAMILIES);
   const pageType = String(page.pageType || "");
-  const fromPage = page.boardId || page.formId || BOARD_PAGES.has(pageType) ? PAGE_FAMILIES.board : pageType === "calendar" ? PAGE_FAMILIES.calendar : [];
+  const fromPage =
+    page.boardId || page.formId || BOARD_PAGES.has(pageType)
+      ? PAGE_FAMILIES.board
+      : Object.hasOwn(PAGE_FAMILIES, pageType)
+        ? PAGE_FAMILIES[pageType]
+        : [];
   const said = Array.isArray(history)
     ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
     : [];
