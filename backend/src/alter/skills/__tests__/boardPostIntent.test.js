@@ -1,6 +1,6 @@
 import useSkill, { BOARD_POST_IS_WRITE_POST } from "../../tools/defs/useSkill.tool.js";
 import writeDocument, { BOARD_POST_NOT_DOCUMENT } from "../../tools/defs/writeDocument.tool.js";
-import { bundlesScheduleWork, matchDispatchIntent, postsToBoard } from "../intent.js";
+import { bundlesScheduleWork, matchDispatchIntent, postsToBoard, requestPart } from "../intent.js";
 
 describe("게시판에 써 달라는 말(#844)", () => {
   it("규칙으로 문서 초안에 넘기지 않는다", () => {
@@ -59,5 +59,20 @@ describe("앞에서 만든 초안을 다시 알려 달라는 말(#850)", () => {
     expect(matchDispatchIntent("아까 만든 문서 초안 두 개의 제목과 본문을 각각 다시 알려줘")).toBe(null);
     expect(matchDispatchIntent("문서 초안 보여줘")).toBe(null);
     expect(matchDispatchIntent("문서 초안 만들어 줘")).toBe("document-draft");
+  });
+});
+
+describe("불러 준 제목·본문 값으로 할 일을 고르지 않기(#858)", () => {
+  test("제목·본문에 「점검」이 있어도 문서 초안이다", () => {
+    const message = "[Muse 시험] 문서 초안 만들어줘. 제목은 [Muse 시험] 내일 점검 일정 안내, 본문은 내일 오후 2시 점검 예정입니다";
+    expect(requestPart(message)).not.toContain("점검");
+    expect(matchDispatchIntent(message)).toBe("document-draft");
+    expect(matchDispatchIntent("제목: 시설 점검\n본문: 2시 점검\n문서 초안 만들어 줘")).toBe("document-draft");
+    expect(matchDispatchIntent('본문은 "점검 결과"라고 해서 회의록 작성해줘')).toBe("document-draft");
+  });
+
+  test("요청 자체가 점검이면 그대로 문서 점검이다", () => {
+    expect(matchDispatchIntent("문서 검토해 줘")).toBe("document-review");
+    expect(matchDispatchIntent("이번 공문 문서 점검해 줘")).toBe("document-review");
   });
 });

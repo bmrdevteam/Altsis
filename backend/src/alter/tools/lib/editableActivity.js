@@ -8,6 +8,23 @@ import { findEditableActivities } from "./settingsCatalog.js";
 
 export const findActivities = (ctx, target) => (ctx.deps?.findEditableActivities || findEditableActivities)(ctx, target);
 
+const ID_RE = /^[a-f0-9]{24}$/i;
+
+const askedCount = (form) => (form?.fields || []).filter((field) => field?.type !== "content").length;
+
+/** 마지막 저장 시각을 서울 시각 「12월 12일 22:21」 꼴로. 없으면 "". */
+export const savedAt = (form) => {
+  const time = form?.updatedAt || form?.createdAt;
+  const date = time ? new Date(time) : null;
+  if (!date || Number.isNaN(date.getTime())) return "";
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value])
+  );
+  return `${parts.month}월 ${parts.day}일 ${parts.hour}:${parts.minute}`;
+};
+
 /** 활동 id와 마지막 저장 시각. 카드를 만든 뒤 활동이 바뀌었으면 저장하지 않는다. */
 export const formStamp = (form) => {
   const time = form?.updatedAt ? new Date(form.updatedAt).getTime() : 0;
@@ -29,12 +46,21 @@ export const pickEditableActivity = async (ctx, target, { tool = "" } = {}) => {
     };
   }
   if (rows.length > 1) {
+    // 「보드/활동」이 똑같은 활동이 둘 이상이면 이름으로는 다시 골라도 또 여럿이다. 문항 수·저장 시각으로 구분해 보여 주고
+    // 고른 것은 활동 id로 다시 부르게 한다(#846: 같은 이름 양식 둘에서 「두 번째」를 고르자 찾지 못함).
+    const picks = rows.map((row) => row.pick);
+    const twins = picks.some((pick, index) => picks.indexOf(pick) !== index);
+    const lines = rows.slice(0, 5).map((row, index) => {
+      const facts = [row.state, `문항 ${askedCount(row.form)}개`, savedAt(row.form) ? `마지막 저장 ${savedAt(row.form)}` : ""].filter(Boolean);
+      return `${index + 1}) 「${row.pick}」(${facts.join(", ")})${twins ? `: activity "${row.id}"` : ""}`;
+    });
     return {
-      error: `같은 이름의 활동이 ${rows.length}개입니다: ${rows
-        .slice(0, 5)
-        .map((row) => `「${row.pick}」(${row.state})`)
-        .join(", ")}. 사용자에게 어느 것인지 묻고, activity에 「보드/활동」 꼴로 ${tool ? `${tool} 도구를 ` : ""}다시 부르세요.`,
+      error: `같은 이름의 활동이 ${rows.length}개입니다:\n${lines.join("\n")}\n사용자에게 문항 수·저장 시각을 함께 보여 주며 어느 것인지 묻고, ${
+        twins ? "고른 활동의 id를 activity에 넣어" : "activity에 「보드/활동」 꼴로"
+      } ${tool ? `${tool} 도구를 ` : ""}다시 부르세요.`,
     };
   }
-  return rows[0].note ? { row: rows[0], note: rows[0].note } : { row: rows[0] };
+  // 이름이 같은 활동이 또 있을 수 있으면, 다시 부를 때 그 활동 id로 부르게 한다.
+  const row = { ...rows[0], again: ID_RE.test(text) ? `"${text}"` : rows[0].again };
+  return row.note ? { row, note: row.note } : { row };
 };

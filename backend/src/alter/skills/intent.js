@@ -198,8 +198,25 @@ export const asksToShowOnly = (message) => {
   return SHOW_RE.test(text) && !MAKE_VERB_RE.test(text);
 };
 
+/**
+ * 요청에서 사용자가 불러 준 글(제목·본문 값, 따옴표 안)을 뺀 부분. 무엇을 해 달라는지는 이 부분으로만 고른다.
+ * 「문서 초안 만들어줘. 제목은 내일 점검 일정 안내, 본문은 …점검 예정입니다」가 값 속 「점검」 때문에
+ * 문서 점검으로 넘어가 초안을 만들지 못했다(#858).
+ * 제목 값은 쉼표·마침표·줄바꿈·「(이)라고」·「(으)로」 앞까지, 본문·내용 값은 줄바꿈·「(이)라고」·「(으)로 (해|써|…)」 앞이나 끝까지 뺀다.
+ */
+const QUOTED_RE = /'[^'\n]{1,200}'|"[^"\n]{1,200}"|‘[^’\n]{1,200}’|“[^”\n]{1,200}”|「[^」\n]{1,200}」|『[^』\n]{1,200}』/g;
+const TITLE_VALUE_RE = /(제목|이름)\s*(?:은|는|을|를|:|：)\s*.*?(?=\s*(?:[,，.。\n]|(?:이)?라고|(?:으)?로\s|$))/g;
+const BODY_VALUE_RE = /(본문|내용|문구)\s*(?:은|는|을|를|:|：)\s*[\s\S]*?(?=\s*(?:\n|(?:이)?라고|(?:으)?로\s*(?:해|써|작성|만들|넣)|$))/g;
+export const requestPart = (message) =>
+  String(message || "")
+    .replace(QUOTED_RE, " ")
+    .replace(BODY_VALUE_RE, "$1")
+    .replace(TITLE_VALUE_RE, "$1")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+
 export const matchDispatchIntent = (message) => {
-  const text = String(message || "").trim();
+  const text = requestPart(String(message || "").trim()) || String(message || "").trim();
   if (!text) return null;
   if (isQuestionOrComplaint(text)) return null;
   if (refersToPriorContent(text)) return null;
