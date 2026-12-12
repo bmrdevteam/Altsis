@@ -3,6 +3,7 @@ import { useAlter, TAlterActivityDraft } from "contexts/alterContext";
 import { TAltFormField, TFormRubric } from "types/altForm";
 import {
   normalizeActivityDraftBundle,
+  keepActivityFieldIds,
   toActivityAccessSnapshot,
   toActivitySettingsSnapshot,
   TActivityAccessGroups,
@@ -130,10 +131,15 @@ const useRegisterAlterActivity = (params: Params) => {
         if (fields.length === 0) {
           return { applied: false };
         }
+        // 이름·형식이 같은 문항은 지금 id를 이어 써 이미 받은 응답이 끊기지 않게 한다(#765).
+        const keptFields = keepActivityFieldIds(
+          (getActivityRef.current().fields || []) as any[],
+          fields
+        );
         const title = String(draft?.title ?? "").trim();
         if (title) setTitleRef.current(title);
         setDescriptionRef.current(String(draft?.description ?? ""));
-        setFieldsRef.current(fields);
+        setFieldsRef.current(keptFields);
         setSettingsRef.current(settings);
         setRubricsRef.current(rubrics);
         if (access) applyAccessRef.current?.(access);

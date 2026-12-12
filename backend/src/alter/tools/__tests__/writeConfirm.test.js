@@ -475,3 +475,27 @@ describe("개인 일정·리마인더 입력", () => {
     expect(noDay.summary).toBe("없는 날짜입니다.");
   });
 });
+
+describe("함께 담은 카드의 항목끼리 겹침(#763)", () => {
+  it("겹치는 일정 둘을 담으면 카드 글에 서로를 적는다", async () => {
+    const spanSpec = {
+      ...writeSpec(jest.fn(async () => ({ summary: "ok" }))),
+      name: "test_write_span",
+      input: z.object({ title: z.string(), from: z.string(), to: z.string() }).strict(),
+      propose: async (_ctx, data) => ({
+        summary: `「${data.title}」을 넣습니다. 이 시간에 겹치는 다른 일정은 없습니다.`,
+        span: { start: `2026-12-24T${data.from}:00+09:00`, end: `2026-12-24T${data.to}:00+09:00`, title: data.title },
+      }),
+    };
+    const tool = defineTool(spanSpec);
+    const turn = { ...ctx, writeTurn: { issued: false } };
+    await tool.handler(turn, { title: "회의 A", from: "10:00", to: "11:00" });
+    const second = await tool.handler(turn, { title: "회의 B", from: "10:30", to: "11:30" });
+    expect(second.confirmation.summary).toBe(
+      "2가지를 함께 저장합니다.\n1. 「회의 A」을 넣습니다. 이 카드에 함께 담긴 일정과 시간이 겹칩니다: 「회의 B」(10:30~11:30).\n2. 「회의 B」을 넣습니다. 이 카드에 함께 담긴 일정과 시간이 겹칩니다: 「회의 A」(10:00~11:00)."
+    );
+    expect(second.summary).toContain("「회의 B」(10:30~11:30)");
+    // 원래 항목은 그대로 둔다(셋째 쓰기를 합칠 때 다시 센다).
+    expect(turn.writeTurn.items[0].summary).toContain("겹치는 다른 일정은 없습니다");
+  });
+});
