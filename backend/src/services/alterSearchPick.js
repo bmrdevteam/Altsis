@@ -4,7 +4,7 @@
  * 100건 테스트에서 검색 1건이 평균 약 5만 토큰이었다. 기록·활동 양식 표가 많은 학교는
  * 매 호출마다 모든 표의 DDL이 프롬프트에 들어간다. 기본 표(등록·수업·수강)는 늘 넣고,
  * 나머지는 질문의 낱말이 표의 주제나 제목과 맞을 때만 넣는다.
- * 고른 표로 SQL을 못 만들면 호출부가 전체 스키마로 다시 시도한다.
+ * 고르지 않은 표는 이름만 알리고, 모델이 쓰면 그 표의 DDL만 더해 다시 묻는다.
  */
 
 /** 어떤 질문에도 넣는 표. 작고, 대부분의 질문이 여기서 끝난다. */
@@ -12,7 +12,7 @@ const CORE_TABLES = new Set(["registrations", "syllabi", "enrollments"]);
 
 /** 고정 표 → 질문에 이 낱말이 있으면 넣는다. */
 const TOPIC_WORDS = {
-  enrollment_evaluations: /평가|점수|성적|등급|평균|이수|학점|채점/,
+  enrollment_evaluations: /평가|점수|성적|등급|평균|이수|학점|채점|성취/,
   forms: /활동|양식|응답|제출|설문|신청/,
   form_rows: /활동|양식|응답|제출|설문|신청/,
   calendar_events: /일정|행사|휴일|방학|캘린더|달력|날짜/,
@@ -37,25 +37,143 @@ const titleTokens = (description) => {
 const mentionsTitle = (question, spec) =>
   titleTokens(spec.description).some((token) => question.includes(token));
 
+/** 활동 표가 이보다 적으면 모두 넣는다. 많으면 제목·항목 낱말이 맞는 표만(나머지는 이름 목록으로). */
+const FORM_ALL_LIMIT = 6;
+const FORM_PICK_CAP = 6;
+
+const FIXED_FORM_COLUMNS = new Set([
+  "id",
+  "form_id",
+  "form_title",
+  "respondent_id",
+  "respondent_login",
+  "respondent_name",
+  "submitted_at",
+  "answers_json",
+]);
+
+/** 활동 표의 낱말: 제목 낱말 + 항목 열 이름. */
+const formTokens = (spec) => {
+  const tokens = new Set(titleTokens(spec.description));
+  for (const col of spec.columns || []) {
+    const name = String(col?.name || "").trim();
+    if (!name || FIXED_FORM_COLUMNS.has(name)) continue;
+    for (const token of name.split(/[\s_/·,()[\]-]+/)) {
+      if (token.length >= 2) tokens.add(token);
+    }
+  }
+  return [...tokens];
+};
+
+/**
+ * 질문 낱말과 맞는 활동 표를 점수순으로. 흔한 낱말(신청·제출 등 여러 표에 있는 낱말)은 가볍게 센다.
+ * 2026-12-12: 전에는 "신청" 한 낱말에 활동 표 전부(최대 80개)의 DDL이 프롬프트에 들어갔다.
+ */
+const rankFormTables = (question, formSpecs) => {
+  const tokensBySpec = formSpecs.map((spec) => formTokens(spec));
+  const df = new Map();
+  for (const tokens of tokensBySpec) {
+    for (const token of tokens) df.set(token, (df.get(token) || 0) + 1);
+  }
+  const scored = formSpecs
+    .map((spec, i) => ({
+      spec,
+      score: tokensBySpec[i]
+        .filter((token) => question.includes(token))
+        .reduce((sum, token) => sum + 1 / df.get(token), 0),
+    }))
+    .filter((row) => row.score > 0)
+    .sort((a, b) => b.score - a.score);
+  if (!scored.length) return [];
+  const best = scored[0].score;
+  return scored
+    .filter((row) => row.score >= best / 2)
+    .slice(0, FORM_PICK_CAP)
+    .map((row) => row.spec);
+};
+
+/**
+ * 질문이 이 표의 한글 열 이름(평가 항목·기록 항목)을 말하는가. 예: "성취도 분포" → enrollment_evaluations.
+ * 전에는 값 힌트가 평가 열을 늘 실어 모델이 표를 몰라도 썼다. 값 힌트를 줄였으니 열 이름으로 표를 고른다.
+ */
+const mentionsColumn = (question, spec) =>
+  (spec.columns || []).some((col) => {
+    const name = String(col?.name || "").trim();
+    return /[가-힣]/.test(name) && name.length >= 2 && question.includes(name);
+  });
+
+const GENDER_WORDS = /성별|남녀|남학생|여학생/;
+
+const questionWords = (question) =>
+  String(question || "")
+    .split(/[\s,.?!·()「」"']+/)
+    .map((w) => w.replace(/(의|은|는|이|가|을|를|에|도|만|별)$/, ""))
+    .filter((w) => w.length >= 2);
+
+/**
+ * 학생 기록 표 고르기. 제목이 맞는 기록(「봉사활동」 ← "봉사")이 있으면 그것만, 성별 질문은 성별 열이 있는 기록만,
+ * 주제 낱말만 있으면 모두. 2026-12-12: 전에는 "봉사" 한 낱말에 기록 표 전부가 실렸다.
+ */
+const pickArchiveTables = (question, archiveSpecs) => {
+  const words = questionWords(question);
+  const byTitle = archiveSpecs.filter(
+    (spec) =>
+      mentionsTitle(question, spec) ||
+      titleTokens(spec.description).some((token) => words.some((w) => token.includes(w)))
+  );
+  const byColumn = archiveSpecs.filter((spec) => mentionsColumn(question, spec));
+  const byGender = GENDER_WORDS.test(question)
+    ? archiveSpecs.filter((spec) => (spec.columns || []).some((c) => /성별/.test(String(c?.name || ""))))
+    : [];
+  const specific = new Set([...byTitle, ...byGender]);
+  if (specific.size) return [...specific];
+  if (byColumn.length) return byColumn;
+  return ARCHIVE_WORDS.test(question) ? archiveSpecs : [];
+};
+
 /** 질문이 이 표를 필요로 하는가. 알 수 없는 표는 넣는다(빠뜨리는 쪽보다 비용이 낫다). */
 const wantsTable = (question, spec) => {
   const name = String(spec?.name || "");
   if (CORE_TABLES.has(name)) return true;
+  if (name === "enrollment_evaluations") return TOPIC_WORDS[name].test(question) || mentionsColumn(question, spec);
   if (TOPIC_WORDS[name]) return TOPIC_WORDS[name].test(question);
-  if (name.startsWith("archive_")) return ARCHIVE_WORDS.test(question) || mentionsTitle(question, spec);
-  if (name.startsWith("form_")) return FORM_WORDS.test(question) || mentionsTitle(question, spec);
+  if (name.startsWith("archive_")) return false;
+  if (name.startsWith("form_")) return false;
   return true;
 };
 
 /**
  * 질문에 필요한 표만 고른다. 표 이름을 질문이 직접 말하면 그 표도 넣는다.
- * @param {Array<{ name: string, description?: string }>} specs
+ * 고르지 않은 표는 hidden으로 돌려준다. 호출부는 이름·제목 한 줄씩만 알리고,
+ * 모델이 그 표를 쓰면 그 표의 DDL만 더해 다시 묻는다.
+ * @param {Array<{ name: string, description?: string, columns?: object[] }>} specs
  * @param {string} message
- * @returns {{ specs: object[], narrowed: boolean }}
+ * @returns {{ specs: object[], narrowed: boolean, hidden: object[] }}
  */
 export const pickSearchSpecs = (specs, message) => {
   const question = String(message || "");
   const all = Array.isArray(specs) ? specs : [];
-  const picked = all.filter((spec) => wantsTable(question, spec) || question.includes(spec.name));
-  return { specs: picked, narrowed: picked.length < all.length };
+  const formSpecs = all.filter((spec) => String(spec?.name || "").startsWith("form_"));
+  const archiveSpecs = all.filter((spec) => String(spec?.name || "").startsWith("archive_"));
+  const pickedArchives = new Set(pickArchiveTables(question, archiveSpecs));
+  const pickedForms = new Set(
+    formSpecs.length <= FORM_ALL_LIMIT
+      ? FORM_WORDS.test(question)
+        ? formSpecs
+        : formSpecs.filter((spec) => mentionsTitle(question, spec))
+      : rankFormTables(question, formSpecs)
+  );
+  const picked = all.filter(
+    (spec) =>
+      wantsTable(question, spec) ||
+      pickedForms.has(spec) ||
+      pickedArchives.has(spec) ||
+      question.includes(spec.name)
+  );
+  const pickedSet = new Set(picked);
+  return {
+    specs: picked,
+    narrowed: picked.length < all.length,
+    hidden: all.filter((spec) => !pickedSet.has(spec)),
+  };
 };

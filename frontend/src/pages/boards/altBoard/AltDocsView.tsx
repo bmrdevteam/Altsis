@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { isSchoolManager } from "utils/schoolManager";
 
 import style from "./altBoard.module.scss";
@@ -160,6 +161,13 @@ const AltDocsView = ({ board, onPostsChanged }: Props) => {
   useEffect(() => {
     loadPosts();
   }, [board._id, contentViewMode]);
+
+  // Alter가 확인 카드로 글을 올리거나 고치면 목록을 조용히 다시 읽는다.
+  const alterRefreshRef = useRef<() => void>(() => {});
+  alterRefreshRef.current = () => {
+    loadPosts(true);
+  };
+  useEffect(() => onAlterRefresh("boards", () => alterRefreshRef.current()), []);
 
   const hasDocFilters = !!docKeyword.trim() || !!docsFilter;
 
