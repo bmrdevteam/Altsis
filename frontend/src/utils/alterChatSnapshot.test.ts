@@ -178,6 +178,22 @@ describe("alterChatSnapshot", () => {
     expect(snap.items?.[1].fields?.수강상태).toBe("수강중");
   });
 
+  test("buildCourseListChatSnapshot shows approval status like the 상태 column (#775)", () => {
+    const snap = buildCourseListChatSnapshot(
+      [
+        { _id: "a", classTitle: "1학년 과학", userName: "관리자", teachers: [{ userName: "김", confirmed: true }] },
+        { _id: "b", classTitle: "1학년 국어", teachers: [{ userName: "이", confirmed: false }] },
+        { _id: "c", classTitle: "공동", teachers: [{ confirmed: true }, { confirmed: false }] },
+      ],
+      { label: "개설 수업" }
+    );
+    expect(snap.summary).toContain("승인 완료 1/3");
+    expect(snap.items?.[0].fields?.상태).toBe("승인됨");
+    expect(snap.items?.[0].fields?.개설자).toBe("관리자");
+    expect(snap.items?.[1].fields?.상태).toBe("미승인");
+    expect(snap.items?.[2].fields?.상태).toBe("일부 승인(1/2)");
+  });
+
   test("buildCalendarEventsChatSnapshot keeps class events in visible week", () => {
     const lunch: any[] = [];
     // ~76 daily lunch instances ahead of class events (naive slice would drop classes)
