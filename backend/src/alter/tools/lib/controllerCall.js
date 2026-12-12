@@ -58,6 +58,10 @@ const SERVER_MESSAGES = new Map([
   ["SYLLABUS_COUNT_EXCEEDS_LIMIT", "지금 수강생 수보다 작은 정원으로는 바꿀 수 없습니다."],
   ["SYLLABUS_ENROLLED_ALREADY", "수강생이 있어 개설자는 고칠 수 없고, 시간은 멘토도 바꿀 수 없습니다."],
   ["SYLLABUS_CONFIRMED_ALREADY", "승인이 끝난 수업이라 개설자는 고칠 수 없습니다."],
+  ["YEAR_TERM_IN_USE", "같은 학년도에 같은 이름의 학기가 이미 있습니다."],
+  ["SEASON_FORM_HAS_DATA", "이 학기에 이미 입력된 내용이 있어 그 양식을 바꿀 수 없습니다."],
+  ["REGISTRATION_IN_USE", "이미 이 학기에 등록된 사람입니다(또는 이미 등록이 있는 학기라 복사하지 않았습니다)."],
+  ["SEASON_SEAT_LIMIT", "활성 학기 등록 인원이 ALT 좌석 한도에 닿았습니다. 소유자에게 한도 상향을 요청해야 합니다."],
 ]);
 
 /** 컨트롤러가 사용자에게 보내는 문구. 500은 내부 문구일 수 있어 그대로 쓰지 않는다. */

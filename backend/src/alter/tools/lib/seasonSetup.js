@@ -148,3 +148,36 @@ export const loadSeasonRoster = async (ctx, seasonId) => {
   ]);
   return { registrations, courses };
 };
+
+/** 학기 연도 표기: 이 학교 학기들이 「2026학년도」처럼 쓰면 따라 붙이고, 「2026」처럼 쓰면 숫자만. */
+export const seasonYearText = (seasons = [], year = "") => {
+  const digits = String(year || "").replace(/학년도/g, "").trim();
+  if (!digits) return "";
+  const withSuffix = seasons.filter((season) => /학년도$/.test(String(season?.year || "").trim())).length;
+  return withSuffix * 2 > seasons.length ? `${digits}학년도` : digits;
+};
+
+/** 이 학교에 속한 사용자(이름·아이디만). 등록 카드에서 이름을 사람으로 바꿀 때 쓴다. */
+export const loadSchoolUsers = async (ctx, schoolId) => {
+  if (ctx.deps?.loadSchoolUsers) return ctx.deps.loadSchoolUsers(schoolId);
+  const { User } = await import("../../../models/index.js");
+  return User(ctx.academyId).find({ "schools.school": schoolId }).select("_id userId userName").limit(3000).lean();
+};
+
+/** 학기 하나의 등록(학년·반·담임까지). */
+export const loadSeasonRegistrations = async (ctx, seasonId) => {
+  if (ctx.deps?.loadSeasonRegistrations) return ctx.deps.loadSeasonRegistrations(seasonId);
+  const { Registration } = await import("../../../models/index.js");
+  return Registration(ctx.academyId)
+    .find({ season: seasonId })
+    .select("_id user userId userName role grade group teacher subTeacher school updatedAt")
+    .limit(5000)
+    .lean();
+};
+
+/** 학기에 지정할 수 있는 관리자 양식(시간표·강의계획서). */
+export const loadSeasonForms = async (ctx, type) => {
+  if (ctx.deps?.loadSeasonForms) return ctx.deps.loadSeasonForms(type);
+  const { Form } = await import("../../../models/index.js");
+  return Form(ctx.academyId).find({ type, archived: { $ne: true } }).select("_id title type school updatedAt").limit(300).lean();
+};
