@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { createPersonalReminder } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
+import { reminderNotes } from "../lib/reminderNotes.js";
 import { DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
 
 const input = z
@@ -54,7 +55,9 @@ const createReminder = defineTool({
   async propose(_ctx, data) {
     const next = plan(data);
     if (next.error) return next;
-    return { summary: `${next.label}에 「${next.title}」 리마인더를 추가합니다.${memoNote(data.memo)}` };
+    return {
+      summary: `${next.label}에 「${next.title}」 리마인더를 추가합니다.${memoNote(data.memo)}${reminderNotes(_ctx, data.time)}`,
+    };
   },
   async commit(ctx, data) {
     const next = plan(data);
@@ -66,7 +69,8 @@ const createReminder = defineTool({
       reminderTime: next.reminderTime,
       memo: next.memo,
     });
-    return { summary: `${next.label}에 「${next.title}」 리마인더를 추가했습니다.` };
+    const where = reminderNotes(ctx, data.time) ? " 캘린더의 리마인더 목록과 알림 화면에서 볼 수 있습니다." : "";
+    return { summary: `${next.label}에 「${next.title}」 리마인더를 추가했습니다.${where}` };
   },
 });
 
