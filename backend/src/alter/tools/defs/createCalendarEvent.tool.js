@@ -20,10 +20,10 @@ import { canWriteSchoolCalendar } from "../../policy/calendarAccess.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadSeasonEnd } from "../lib/remainingClasses.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
+import { planAlert, REMIND_CHOICES } from "../lib/eventAlerts.js";
 
 const DATE = z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다.");
 const TIME = z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.");
-const REMIND_MAX = 7 * 24 * 60;
 
 const input = z
   .object({
@@ -36,15 +36,13 @@ const input = z
     // 시각은 코드가 학교 시간표 양식에서 채운다(lib/afterSchool.js schoolTimeFill).
     timeWord: z.string().trim().max(20).optional().describe("시각 대신 말한 학교 시간(점심시간·방과 후·5교시)"),
     repeat: repeatInput.optional(),
-    remindBefore: z.number().int().min(0).max(REMIND_MAX).optional().describe("미리 알림(분 전)"),
+    // 0은 일정 시작 알림, 그 밖은 리마인더(화면 선택지만, lib/eventAlerts.js).
+    remindBefore: z.number().int().min(0).max(REMIND_CHOICES[REMIND_CHOICES.length - 1]).optional().describe("알림 0시작·15·30·60·1440분 전"),
     calendar: z.string().trim().min(1).max(40).optional().describe("넣을 내 캘린더(분류) 이름"),
     // "school"은 신원 인자라 모델 인자에서 지워진다(core/safety.js IDENTITY_ARG_KEYS). 그래서 schoolEvent.
     schoolEvent: z.boolean().optional().describe("학교 일정으로(학교 관리자만)"),
   })
   .strict();
-
-const remindWords = (minutes) =>
-  minutes === 0 ? "시작할 때 알림" : minutes % 1440 === 0 ? `${minutes / 1440}일 전 알림` : `${lengthWords(minutes)} 전 알림`;
 
 /**
  * 저장할 값. 카드를 만들 때와 누를 때 같은 계산을 한다. 날짜가 틀리면 사용자에게 보일 문구를 돌려준다.
@@ -79,6 +77,8 @@ export const plan = ({ title, date, endDate, startTime, endTime, memo, repeat, r
     if (rule.error) return rule;
     recurrence = rule.recurrence;
   }
+  const alert = planAlert(remindBefore, isAllDay);
+  if (alert?.error) return alert;
   const label = eventLabel({ start, end, isAllDay });
   const repeatText = recurrence ? repeatLabel(recurrence, start) : "";
   return {
@@ -88,13 +88,15 @@ export const plan = ({ title, date, endDate, startTime, endTime, memo, repeat, r
     isAllDay,
     description: memo || "",
     recurrence,
-    reminder: remindBefore === undefined ? null : { enabled: true, minutesBefore: remindBefore, useDefault: false },
+    // 카드의 "알림" 칸과 저장이 같은 값을 쓴다(#769: 시작 알림은 scheduleStart, 리마인더는 reminder).
+    reminder: alert ? alert.reminder : null,
+    scheduleStart: alert ? alert.scheduleStart : null,
     scope: schoolEvent ? "school" : "personal",
     label: repeatText ? `${label}, ${repeatText}` : label,
     when: label,
     repeatText,
-    remindText: remindBefore === undefined ? "" : remindWords(remindBefore),
-    extras: remindBefore === undefined ? "" : ` ${remindWords(remindBefore)}.`,
+    remindText: alert ? alert.text : "",
+    extras: alert ? ` 알림: ${alert.text}.` : "",
   };
 };
 
@@ -276,6 +278,7 @@ const createCalendarEvent = defineTool({
         school: schoolId,
         ...(next.recurrence ? { recurrence: next.recurrence } : {}),
         ...(next.reminder ? { reminder: next.reminder } : {}),
+        ...(next.scheduleStart ? { scheduleStart: next.scheduleStart } : {}),
         ...(calendar ? { calendarId: calendar._id } : {}),
         notifySchool: false,
       },

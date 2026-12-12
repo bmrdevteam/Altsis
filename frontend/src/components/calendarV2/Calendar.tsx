@@ -52,6 +52,37 @@ const getVisibility = (): Record<string, boolean> => {
   return {};
 };
 
+/**
+ * 계정에 저장된 숨김 캘린더를 이 브라우저의 표시 설정에 맞춘다(#770). 바뀌었으면 true.
+ * 계정에 아직 없으면(null) 이 브라우저의 숨김을 계정에 올린다.
+ */
+const syncHiddenCalendars = (
+  hidden: string[] | null,
+  upload: (hidden: string[]) => Promise<unknown>
+): boolean => {
+  const before = getVisibility();
+  if (!Array.isArray(hidden)) {
+    const local = Object.keys(before).filter((k) => before[k] === false);
+    if (local.length) upload(local).catch(() => {});
+    return false;
+  }
+  const next: Record<string, boolean> = Object.fromEntries(
+    hidden.map((k) => [k, false])
+  );
+  const sameKeys = (a: Record<string, boolean>, b: Record<string, boolean>) =>
+    Object.keys(a)
+      .filter((k) => a[k] === false)
+      .sort()
+      .join() ===
+    Object.keys(b)
+      .filter((k) => b[k] === false)
+      .sort()
+      .join();
+  if (sameKeys(before, next)) return false;
+  window.localStorage.setItem(VISIBILITY_KEY, JSON.stringify(next));
+  return true;
+};
+
 const formatPeriod = (period?: { start?: string; end?: string }): string => {
   if (!period?.start || !period?.end) return "";
   const fmt = (d: string) => {
@@ -796,6 +827,26 @@ const Calender = (props: Props) => {
     currentModeRef.current = mode;
   }, [mode]);
 
+  // 표시/숨김이 바뀌면 이미 읽은 일정을 다시 거른다(읽은 것이 없으면 다시 읽는다).
+  const reapplyVisibilityRef = useRef<() => void>(() => {});
+  reapplyVisibilityRef.current = () => {
+    if (rawEventsRef.current.length > 0 && cachedRangeRef.current) {
+      setCalendar(
+        buildCalendarFromEvents(
+          rawEventsRef.current,
+          cachedRangeRef.current.start,
+          cachedRangeRef.current.end
+        )
+      );
+    } else {
+      updateCalendar(currentDateRef.current, currentModeRef.current, true);
+    }
+  };
+  const applyHiddenCalendars = (hidden: string[] | null) =>
+    syncHiddenCalendars(hidden, (keys) =>
+      CalendarSettingAPI.UCalendarSettings({ data: { hiddenCalendars: keys } })
+    );
+
   useEffect(() => {
     const _mode = window.localStorage.getItem("calendarMode");
     let initialMode: Mode = "week";
@@ -819,6 +870,7 @@ const Calender = (props: Props) => {
         };
         setCalendarSettings(newSettings);
         saveCalendarSettings(newSettings);
+        if (applyHiddenCalendars(settings.hiddenCalendars)) reapplyVisibilityRef.current();
       })
       .catch(() => {});
 
@@ -850,6 +902,8 @@ const Calender = (props: Props) => {
             };
             setCalendarSettings(newSettings);
             saveCalendarSettings(newSettings);
+            // Alter가 보일 캘린더 종류를 바꾸면 그 값으로 다시 거른다(#770).
+            if (applyHiddenCalendars(settings.hiddenCalendars)) reapplyVisibilityRef.current();
           })
           .catch(() => {});
       }),
@@ -1080,18 +1134,7 @@ const Calender = (props: Props) => {
       {isSettingPopupActive && (
         <SettingPopup
           setPopupActive={setIsSettingPopupActive}
-          onVisibilityChange={() => {
-            if (rawEventsRef.current.length > 0 && cachedRangeRef.current) {
-              const cal = buildCalendarFromEvents(
-                rawEventsRef.current,
-                cachedRangeRef.current.start,
-                cachedRangeRef.current.end
-              );
-              setCalendar(cal);
-            } else {
-              updateCalendar(dateItem, mode, true);
-            }
-          }}
+          onVisibilityChange={() => reapplyVisibilityRef.current()}
           onSettingsChange={(newSettings) => {
             setCalendarSettings(newSettings);
             saveCalendarSettings(newSettings);
