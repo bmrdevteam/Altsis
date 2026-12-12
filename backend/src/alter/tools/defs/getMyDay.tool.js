@@ -193,6 +193,7 @@ export default defineTool({
       }
       // 일정·할 일 밖의 원천(리마인더·받은 메시지·내 활동 마감)과 시간 셈(겹침·빈 시간·바쁜 날).
       const now = ctx.now ? new Date(ctx.now) : new Date();
+      // 받은 것(채팅·알림)은 오늘 하루를 볼 때만 읽는다. 한 주 미리 보기는 일정과 할 일로 충분하다.
       const isToday = from === today;
       const [extras, workday] = await Promise.all([
         loadDayExtras(ctx, {
@@ -200,7 +201,7 @@ export default defineTool({
           rangeEnd: new Date(seoulDateTime(to, "00:00").getTime() + DAY_MS - 1),
           closingEnd: new Date(seoulDateTime(addDays(to, 1), "00:00").getTime() + DAY_MS - 1),
           now,
-          inbox: isToday,
+          inbox: isToday && days === 1,
         }),
         days === 1 ? (ctx.deps?.loadWorkday || loadWorkday)(ctx).catch(() => null) : null,
       ]);

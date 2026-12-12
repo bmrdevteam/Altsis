@@ -155,6 +155,7 @@ export const dayLoads = (days = [], items = []) =>
 export const busiestDay = (loads = []) => {
   const ranked = (loads || []).filter((l) => l.total > 0).sort((a, b) => b.total - a.total || (a.date < b.date ? -1 : 1));
   const top = ranked[0];
-  if (!top || ranked.length < 2 || top.total === ranked[1].total) return null;
+  // 일정 있는 날이 하루뿐이어도 그날이 가장 바쁜 날이다. 같은 수로 겨루면 고르지 않는다.
+  if (!top || (ranked[1] && top.total === ranked[1].total)) return null;
   return { ...top, line: `가장 바쁜 날은 ${top.label}: 수업 ${top.classes}개, 다른 일정 ${top.others}건` };
 };
