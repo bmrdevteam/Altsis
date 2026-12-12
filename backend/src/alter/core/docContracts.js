@@ -498,7 +498,44 @@ export const docSpec = ({ contract, title = "", request = "", content = "", scho
     signed: Boolean(chosen.signed),
     missing: [...new Set(missing)],
     ask: [...new Set(absent.filter((part) => part.fact).map(label))],
+    // 답(채팅)은 사용자가 쓴 말로 묻는다. 문서가 영어여도 한국어 요청의 답 끝에 영어 문장이 붙었다(#777).
+    askKo: [...new Set(absent.filter((part) => part.fact).map((part) => part.label))],
   };
+};
+
+/**
+ * 답(채팅)의 언어. 문서 언어(requestLanguage)와 다르다: "영어로 써 줘"는 문서는 영어, 답은 한국어다(#777).
+ */
+export const replyLanguage = (text) => {
+  const value = String(text || "");
+  if (/[가-힣]/.test(value)) return "ko";
+  return (value.match(/[A-Za-z]{2,}/g) || []).length >= 3 ? "en" : "ko";
+};
+
+/**
+ * 영어 문서에서 학교·학년을 어떻게 적을지 코드가 정한다. 같은 「2학년 과학」을 문서마다 Grade 2 / Grade 8로,
+ * 「시험용 햇살중학교」를 Haetsal / Test Haetsal Middle School로 지어 적었다(#777). 학교에 공식 영문명이 없으니
+ * 한국어 이름을 그대로 쓰고, 학년은 한국 학교 학년 숫자 그대로 Grade N으로 쓴다.
+ * @returns {string[]} 검토에 넘길 줄. 영어 문서가 아니면 빈 배열.
+ */
+export const englishNameLines = ({ language, schoolName = "", request = "", title = "", content = "" } = {}) => {
+  if (language !== "en") return [];
+  const lines = [];
+  const school = String(schoolName || "").trim();
+  if (school && /[가-힣]/.test(school)) {
+    lines.push(
+      `학교 이름: 공식 영문명이 없습니다. 영어 문서에도 「${school}」${particle(school, "을/를")} 그대로 쓰고, 영어로 옮긴 이름(괄호 병기 포함)이나 '시험용' 같은 관리용 낱말의 번역(Test 등)을 쓰지 않습니다. 본문에 다른 표기가 있으면 이 이름으로 바꿉니다.`
+    );
+  }
+  const grades = [...new Set([...`${request}\n${title}`.matchAll(/(\d{1,2})\s*학년/g)].map((m) => Number(m[1])))];
+  if (grades.length) {
+    lines.push(
+      `학년: 한국 학교 학년 숫자 그대로 ${grades.map((g) => `${g}학년 → Grade ${g}`).join(", ")}로 씁니다. 미국식 학년(예: 중학교 2학년 → Grade 8)으로 바꾸지 않고, 문서 안에서 한 가지로만 씁니다.`
+    );
+  } else if (/Grade\s*\d/i.test(String(content || ""))) {
+    lines.push("학년: 문서 안에서 같은 학년을 한 가지 표기로만 씁니다.");
+  }
+  return lines;
 };
 
 /**

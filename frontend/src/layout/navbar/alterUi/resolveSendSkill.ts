@@ -101,6 +101,24 @@ const explicitDraftSkill = (
   return null;
 };
 
+/** 초안을 쓰거나 고치라는 말. 이런 말이 있으면 물음 꼴이어도 초안 지시로 본다. */
+const DRAFT_VERB_RE =
+  /(써|쓰|작성|초안|다듬|고쳐|고치|바꿔|바꾸|채워|채우|만들|점검|검토|반영|저장|추가|넣어|넣|지워|빼|줄여|늘려|요약해|정리해)/;
+/** 묻는 말: 「알려줘」「뭐야」「있어?」, 물음표. */
+const QUESTION_RE =
+  /(\?|？|알려\s*(?:줘|주세요|주실래요|줄래)|뭐(?:야|예요|에요|지|니)|무엇인가요|있(?:어|나요|니|는지|을까)|없(?:어|나요|니|는지)|어때|어떤가요|몇\s*(?:명|번|개|회|일|시)|누구|언제|어디|왜)/;
+
+/**
+ * 작성·점검 칩이 골라져 있어도, 초안을 쓰라는 말 없이 묻기만 하면 대화(에이전트)로 답한다. 평가 화면에서
+ * 출결을 물었더니 평가 초안 5명을 만들고 질문에는 답하지 않았다(#776). 칩은 그대로 두어 다음 지시는 초안으로 간다.
+ */
+export const asksInsteadOfDrafting = (text: string): boolean => {
+  const t = String(text || "").trim();
+  if (!t || t.startsWith("/")) return false;
+  if (DRAFT_VERB_RE.test(t)) return false;
+  return QUESTION_RE.test(t);
+};
+
 /**
  * 전송 시 실행할 Alter 스킬.
  * 챗봇 칩에서는 메시지·화면과 관계없이 승격하지 않는다.
@@ -114,7 +132,8 @@ export const resolveSendSkill = ({
   // 챗봇·검색·학교 업무 모드는 에이전트로 합쳤다. 예전 대화에서 되살린 값도 에이전트로 보낸다.
   if (selectedSkill === "agent" || MERGED_INTO_AGENT.includes(selectedSkill)) return "agent";
   // A chosen draft chip stays on that skill even when the page does not match.
-  if (isLockedChip(selectedSkill)) return selectedSkill;
+  if (isLockedChip(selectedSkill))
+    return asksInsteadOfDrafting(text) ? "agent" : selectedSkill;
 
   const upgraded = explicitDraftSkill(text, pageType, hasSourceAttachments);
   if (upgraded) return upgraded;

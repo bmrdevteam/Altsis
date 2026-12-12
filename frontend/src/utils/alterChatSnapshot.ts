@@ -160,6 +160,15 @@ const formatTime = (time: unknown): string => {
     .join(", ");
 };
 
+/** 담당 교사 확인 수: 승인됨 / 미승인 / 일부 승인(n/m). 교사가 없으면 빈 문자열. */
+export const courseConfirmStatus = (teachers: unknown): string => {
+  if (!Array.isArray(teachers) || !teachers.length) return "";
+  const done = teachers.filter((t: any) => t?.confirmed).length;
+  if (done === 0) return "미승인";
+  if (done === teachers.length) return "승인됨";
+  return `일부 승인(${done}/${teachers.length})`;
+};
+
 const courseToSnapshotItem = (
   c: any,
   enrolled: Set<string> | null
@@ -179,6 +188,10 @@ const courseToSnapshotItem = (
   if (c?.point != null && c?.point !== "") fields["학점"] = String(c.point);
   if (limit > 0) fields["정원"] = `${count}/${limit}`;
   else if (count > 0) fields["수강"] = String(count);
+  if (c?.userName) fields["개설자"] = String(c.userName);
+  // 개설 수업 표의 「상태」 열과 같은 셈(structureCourseRows). 없으면 Alter가 승인됨을 「정보 없음」으로 답했다(#775).
+  const status = courseConfirmStatus(c?.teachers);
+  if (status) fields["상태"] = status;
   if (enrolled?.has(id) || enrollType === "enrolled") {
     fields["수강상태"] = "수강중";
   } else if (enrollType && enrollType !== "enroll") {
@@ -232,9 +245,14 @@ export const buildCourseListChatSnapshot = (
   const items = list.map((c) => courseToSnapshotItem(c, enrolled));
 
   const seasonBit = opts.seasonLabel ? ` (${opts.seasonLabel})` : "";
+  const statuses = list.map((c) => courseConfirmStatus(c?.teachers)).filter(Boolean);
+  const approved = statuses.filter((st) => st === "승인됨").length;
+  const statusBit = statuses.length
+    ? `. 승인 완료 ${approved}/${statuses.length}(줄마다 상태)`
+    : "";
   return finalizeChatSnapshot(
     {
-      summary: `${opts.label}${seasonBit} — 불러온 수업 ${list.length}건${opts.scopeNote ? `. ${opts.scopeNote}` : ""}`,
+      summary: `${opts.label}${seasonBit} — 불러온 수업 ${list.length}건${statusBit}${opts.scopeNote ? `. ${opts.scopeNote}` : ""}`,
       items,
       totalCount: list.length,
     },
