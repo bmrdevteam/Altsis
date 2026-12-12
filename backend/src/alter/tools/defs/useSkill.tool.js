@@ -22,6 +22,34 @@ export const RESPONSE_FORM_IS_ACTIVITY =
 export const ACTIVITY_ELSEWHERE =
   "활동 초안을 만들지 않았습니다. 지금 화면은 활동 편집 화면이 아니라 초안을 반영할 곳이 없습니다. 활동·퀴즈·설문은 create_activity로 문항까지 채워 보드에 비공개로 만드세요.";
 
+export const ACTIVITY_EDITOR_UNREAD =
+  "열린 활동의 지금 문항을 화면에서 받지 못해 초안을 만들지 않았습니다(만들면 문항이 바뀌거나 사라질 수 있음). 화면을 새로 고친 뒤 다시 요청해 달라고 하세요.";
+
+/**
+ * 활동 초안 스킬에 넘길 화면 문맥. 화면이 보낸 지금 양식이 있으면 다듬기(refine)로, 지금 양식이 비어 있으면 새 작성으로.
+ * 저장된 활동(formId)이 열려 있는데 지금 양식을 받지 못했으면 만들지 않는다.
+ */
+export const activityDraftContext = (pageContext = {}) => {
+  const page = pageContext && typeof pageContext === "object" ? pageContext : {};
+  const editor = page.activityEditor && typeof page.activityEditor === "object" ? page.activityEditor : null;
+  if (!editor) return page.formId ? { error: ACTIVITY_EDITOR_UNREAD } : { pageContext: page };
+  const fields = Array.isArray(editor.fields) ? editor.fields : [];
+  const title = String(editor.title || "");
+  const hasCurrent = Boolean(title.trim()) || fields.length > 0;
+  return {
+    pageContext: {
+      ...page,
+      writeMode: hasCurrent ? "refine" : "create",
+      currentTitle: title,
+      currentDescription: String(editor.description || ""),
+      currentFields: fields,
+      currentSettings: editor.settings || {},
+      currentRubrics: Array.isArray(editor.rubrics) ? editor.rubrics : [],
+      ...(editor.access ? { currentAccess: editor.access } : {}),
+    },
+  };
+};
+
 const useSkill = defineTool({
   name: "use_skill",
   label: "만들기",
@@ -85,6 +113,13 @@ const useSkill = defineTool({
     }
     let runCtx = ctx;
     let request = input.request || ctx.message;
+    // 활동 편집 화면: 화면이 보낸 지금 양식(activityEditor)을 다듬기 초안의 바탕으로 넘긴다(#765).
+    // 예전에는 채팅에서 부른 초안이 지금 문항을 못 받아 새 설문을 지어내거나 문항을 "기존 문항" 자리표시로 바꿨다.
+    if (input.skillId === "activity-draft") {
+      const prepared = activityDraftContext(ctx.pageContext);
+      if (prepared.error) return { summary: prepared.error, readOnly: true };
+      runCtx = { ...ctx, pageContext: prepared.pageContext };
+    }
     let skillId = input.skillId;
     const said = `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`;
     // 세특·멘토평가 초안을 채점으로 잘못 고르면 엉뚱한 채점 화면 길을 안내했다(2026-12-11 하루 평가).

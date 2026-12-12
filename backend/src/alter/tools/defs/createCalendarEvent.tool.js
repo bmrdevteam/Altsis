@@ -249,7 +249,9 @@ const createCalendarEvent = defineTool({
     const changed = Boolean(after || data.repeat);
     // 주말 확인은 카드 글이 아니라 저장할 회차로 한다(반복 끝 날짜는 회차가 아니다).
     const weekendDays = weekendDaysOf({ start: next.start, end: next.end, recurrence: next.recurrence });
-    return { summary, card, weekendDays, ...(changed ? { input: data } : {}), ...(notes ? { followUp: notes } : {}) };
+    // 저장 뒤 차지할 시간(반복 일정은 첫 회차). 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
+    const span = { start: next.start, end: next.end, isAllDay: next.isAllDay === true, title: next.title };
+    return { summary, card, weekendDays, span, ...(changed ? { input: data } : {}), ...(notes ? { followUp: notes } : {}) };
   },
   async commit(ctx, data) {
     const next = plan(data);
