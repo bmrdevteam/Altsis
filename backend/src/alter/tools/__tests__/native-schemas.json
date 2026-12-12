@@ -1688,6 +1688,7 @@
         "description": "수업 이름(내가 멘토인 이번 학기 수업)"
       },
       "entries": {
+        "description": "넣을 칸들. 사용자가 이번 턴에 학생 표를 붙여 넣거나 첨부했으면 쓰지 말고 fromTable을 주세요",
         "minItems": 1,
         "maxItems": 150,
         "type": "array",
@@ -1720,14 +1721,17 @@
           "additionalProperties": false
         }
       },
+      "fromTable": {
+        "description": "이번 턴에 붙여 넣거나 첨부한 학생 표를 통째로 넣을 때 true. 코드가 열을 평가 항목에, 줄을 수강생에 맞춥니다",
+        "type": "boolean"
+      },
       "overwrite": {
         "description": "이미 쓴 칸도 바꿀 때만 true(사용자가 고쳐 쓰라고 했을 때)",
         "type": "boolean"
       }
     },
     "required": [
-      "course",
-      "entries"
+      "course"
     ],
     "additionalProperties": false
   },
