@@ -44,6 +44,7 @@ import editActivity from "./defs/editActivity.tool.js";
 import manageBoard from "./defs/manageBoard.tool.js";
 import decideApprovals from "./defs/decideApprovals.tool.js";
 import writePost from "./defs/writePost.tool.js";
+import readBoardPosts from "./defs/readBoardPosts.tool.js";
 
 const TOOLS = [
   getMyTodos,
@@ -78,6 +79,7 @@ const TOOLS = [
   manageBoard,
   decideApprovals,
   writePost,
+  readBoardPosts,
   updateMyCalendarEvent,
   deleteMyCalendarEvent,
   remember,
