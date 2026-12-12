@@ -30,7 +30,8 @@ export const BOARD_FORM_JOBS = [
   { id: "board.duplicate", area: "board", job: "보드 복제(새 학기용)", route: "POST /boards/:id/duplicate", via: { tool: "manage_board" } },
   { id: "board.members", area: "board", job: "보드 구성원 넣고 빼기", route: "POST|DELETE /boards/:id/members/users", via: { tool: "manage_board" } },
   { id: "board.writers", area: "board", job: "글쓴이 권한 주고 빼기", route: "POST|DELETE /boards/:id/writers/users", via: { tool: "manage_board" } },
-  { id: "board.permissions", area: "board", job: "읽기·쓰기·댓글 권한(역할별·예외)", route: "PUT /boards/:id" },
+  // 예전 역할별 읽기·쓰기·댓글 권한(permissionRead 등)은 화면에서 없어졌고, 접근은 구성원·글쓴이로 다룬다(BoardManage.tsx).
+  { id: "board.permissions", area: "board", job: "보드 채팅·알림 켜고 끄기(보드 관리 화면의 설정)", route: "PUT /boards/:id (chatEnabled·notificationEvents)", via: { tool: "manage_board" } },
   { id: "board.cover", area: "board", job: "커버 이미지 바꾸기", route: "PUT /boards/:id/cover-image" },
   { id: "board.find", area: "board", job: "내 보드 찾기·목록", route: "GET /boards", reach: "findMyForm이 보드 이름으로 활동을 찾음(보드 자체 목록은 아님)" },
   // 게시글·댓글
