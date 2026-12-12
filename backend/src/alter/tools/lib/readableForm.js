@@ -9,6 +9,18 @@ import { pickSubmissionMatches, readableFormPairs } from "./submissionStatus.js"
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
+/** 내가 응답을 볼 수 있는 활동(visible)과 다른 선생님 수업이라 못 보는 활동(hiddenClass). */
+export const loadReadablePairs = (ctx) => {
+  const load = ctx.deps?.readableFormPairs || readableFormPairs;
+  return load({
+    academyId: ctx.academyId,
+    user: ctx.user,
+    schoolRole: ctx.registration?.role || null,
+    schoolId: ctx.school?._id,
+    includeDrafts: true,
+  });
+};
+
 const NO_ACTIVITY = "어느 활동의 응답인지 activity에 활동 이름을 넣어 다시 부르세요.";
 
 export const pickReadableForm = async (ctx, activity) => {
@@ -16,14 +28,7 @@ export const pickReadableForm = async (ctx, activity) => {
   const pageForm = idText(ctx.pageContext?.formId);
   // 이름도 화면 활동도 없으면 모든 보드를 읽기 전에 되묻는다.
   if (!name && !pageForm) return { error: NO_ACTIVITY };
-  const load = ctx.deps?.readableFormPairs || readableFormPairs;
-  const { visible, hiddenClass } = await load({
-    academyId: ctx.academyId,
-    user: ctx.user,
-    schoolRole: ctx.registration?.role || null,
-    schoolId: ctx.school?._id,
-    includeDrafts: true,
-  });
+  const { visible, hiddenClass } = await loadReadablePairs(ctx);
   if (!name) {
     const hit = visible.find((pair) => idText(pair.form._id) === pageForm);
     return hit ? { pair: hit } : { error: NO_ACTIVITY };

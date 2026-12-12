@@ -103,5 +103,6 @@ export const evaluationTermNote = (message, season) => {
     `이 학교 수업 평가 항목 이름이 말에 있습니다: ${list}.`,
     "수업 평가는 선생님이 수업마다 학생별로 쓰는 점수·글이고, 입력 현황은 get_course_evaluations, 글 초안은 use_skill evaluation-draft(저장은 그 수업 평가 화면)입니다.",
     "학생이 낸 답을 채점하는 보드 평가 활동(grade_responses)과 다릅니다. 사용자가 보드 활동 이름을 말하지 않았으면 수업 평가 현황부터 보고, 답에 입력된 수와 빈 학생 수를 씁니다.",
+    "수업 평가에는 학생이 낸 답이 없습니다. 학생 답을 보여 달라고 했으면 grade_responses(grades 없이)로 보드 평가 활동을 확인하고, 자료가 어디 있다고 말할 때는 도구 결과에 나온 곳만 씁니다.",
   ].join(" ");
 };
