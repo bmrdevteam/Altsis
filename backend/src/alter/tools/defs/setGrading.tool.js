@@ -155,7 +155,7 @@ const setGrading = defineTool({
       plan.mode === "quiz"
         ? `퀴즈로 정했습니다(자동 채점 ${plan.count}문항, 총 ${plan.total}점)`
         : plan.mode === "assessment"
-          ? `평가 활동으로 정했습니다(채점 ${plan.count}문항, 만점 ${plan.total}점). 학생 답은 grade_responses로 채점합니다`
+          ? `평가 활동으로 정했습니다(채점 ${plan.count}문항, 만점 ${plan.total}점). 학생 답이 들어오면 Alter에게 채점을 맡길 수 있습니다`
           : "채점을 껐습니다";
     return {
       summary: `${quoteWith(row.form.title, "을/를")} ${done}.`,
