@@ -24,7 +24,8 @@ describe("일정·시간표 일 목록", () => {
     expect(new Set(SCHEDULE_JOBS.map((j) => j.id)).size).toBe(SCHEDULE_JOBS.length);
     // 이 수는 도구가 실제로 일을 할 수 있게 될 때만 바뀐다(바뀌면 여기도 고친다).
     // 2026-12-12 시작 14/35 → 일정 쓰기를 화면 폼만큼 넓혀(여러 날·반복·알림·캘린더·학교 일정, 반복·학교 일정 고치기·지우기) 23/35.
-    expect(`${coverage.done}/${coverage.total}`).toBe("23/35");
+    // 2026-12-12 #762: 반복 일정의 한 회차만 고치기·지우기(occurrence)를 더해 25/37.
+    expect(`${coverage.done}/${coverage.total}`).toBe("25/37");
     const write = coverage.byArea.find((a) => a.area === "write");
     // 학교 전체 알림은 사람에게 닿는 전송이라 Alter가 열지 않는다(카드에 보내지 않는다고 적는다).
     expect(write.missing).toEqual(["write.schoolNotify"]);
