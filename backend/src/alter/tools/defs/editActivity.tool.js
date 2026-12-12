@@ -15,7 +15,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { questionSchema } from "../lib/activitySpec.js";
 import { activityEditSummary, planActivityEdit, questionLines } from "../lib/activityEdit.js";
-import { findEditableActivities } from "../lib/settingsCatalog.js";
+import { findActivities, formStamp as stamp, pickEditableActivity } from "../lib/editableActivity.js";
 import { editPath } from "./createActivity.tool.js";
 
 const questionRef = z
@@ -44,8 +44,6 @@ const hasEdit = (data) =>
   data.description !== undefined ||
   !!(data.change?.length || data.remove?.length || data.add?.length);
 
-const findActivities = (ctx, target) => (ctx.deps?.findEditableActivities || findEditableActivities)(ctx, target);
-
 /** 지울 문항마다 이미 받은 응답 수. 지우면 화면 저장과 같이 그 칸이 시트에서 빠진다. */
 const countAnswers = async (ctx, formId, fieldIds) => {
   if (!fieldIds.length) return {};
@@ -57,30 +55,8 @@ const countAnswers = async (ctx, formId, fieldIds) => {
   return Object.fromEntries(fieldIds.map((id, index) => [id, counts[index]]));
 };
 
-const stamp = (form) => {
-  const time = form?.updatedAt ? new Date(form.updatedAt).getTime() : 0;
-  return `${String(form?._id || "")}:${Number.isFinite(time) ? time : 0}`;
-};
-
 /** 활동 하나를 고른다. 여럿이면 고를 말을, 없으면 이유를 돌려준다. */
-const pickActivity = async (ctx, data) => {
-  const target = String(data.activity || "").trim();
-  const rows = await findActivities(ctx, target);
-  if (!rows.length) {
-    return {
-      error: `${quoteWith(target.slice(0, 40), "이/가")} 들어간, 내가 고칠 수 있는 활동이 없습니다. 활동은 작성자·보드 관리자·학교 관리자가 고칠 수 있고, 비공개 활동은 작성자만 고칠 수 있습니다.`,
-    };
-  }
-  if (rows.length > 1) {
-    return {
-      error: `같은 이름의 활동이 ${rows.length}개입니다: ${rows
-        .slice(0, 5)
-        .map((row) => `「${row.pick}」(${row.state})`)
-        .join(", ")}. 사용자에게 어느 것인지 묻고, activity에 「보드/활동」 꼴로 다시 부르세요.`,
-    };
-  }
-  return { row: rows[0] };
-};
+const pickActivity = (ctx, data) => pickEditableActivity(ctx, data.activity);
 
 const editActivity = defineTool({
   name: "edit_activity",
