@@ -17,6 +17,8 @@ import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { gateSelf, isStudentCtx } from "../lib/readGate.js";
 import { notInEvent } from "../lib/chatOnly.js";
+import { isRecurring, repeatLabel } from "../lib/eventRepeat.js";
+import { writableEventScope } from "../../policy/calendarAccess.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_SPAN_MS = 92 * DAY_MS;
@@ -24,7 +26,7 @@ const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
 
 /** 개인 일정 한 건. 수업에서 동기화된 일정은 kind=class. */
 const projectPersonal = (user) => (event) => {
-  const recurring = !!event?.recurrence?.type && event.recurrence.type !== "none";
+  const recurring = isRecurring(event);
   return compact({
     id: String(event?._id || ""),
     kind: CLASS_SOURCES.has(event?.sourceType) ? "class" : "personal",
@@ -33,20 +35,23 @@ const projectPersonal = (user) => (event) => {
     end: seoulStamp(event?.end, event?.isAllDay === true),
     allDay: event?.isAllDay === true ? true : undefined,
     memo: clip(event?.description, 120) || undefined,
-    recurring: recurring ? event.recurrence.type : undefined,
+    // "매주 월·수, 2027년 2월 26일 (금)까지": 반복을 고칠 때 지금 값을 모델이 셈하지 않고 읽는다.
+    recurring: recurring ? repeatLabel(event.recurrence, event.start) || event.recurrence.type : undefined,
     synced: isEditablePersonalEvent(event, user) ? undefined : true,
     sortKey: new Date(event?.start).getTime(),
   });
 };
 
-/** 학교 일정 한 건. 본인 것이 아니므로 id를 주지 않는다. */
-const projectSchool = (event) =>
+/** 학교 일정 한 건. 학교 관리자에게만 고치기·지우기용 id를 준다(policy/calendarAccess.js와 같은 판정). */
+const projectSchool = (user, schoolId) => (event) =>
   compact({
+    id: writableEventScope(event, user, schoolId) === "school" ? String(event?._id || "") : undefined,
     kind: "school",
     title: clip(event?.title, 80),
     start: seoulStamp(event?.start, event?.isAllDay === true),
     end: seoulStamp(event?.end, event?.isAllDay === true),
     allDay: event?.isAllDay === true ? true : undefined,
+    recurring: isRecurring(event) ? repeatLabel(event.recurrence, event.start) || undefined : undefined,
     sortKey: new Date(event?.start).getTime(),
   });
 
@@ -84,7 +89,7 @@ export const calendarByDay = (items, from, to) => {
 export default defineTool({
   name: "get_my_calendar",
   label: "내 일정",
-  description: "본인 일정(개인·수업, 교사는 학교 일정도)을 기간으로 시간순으로 읽습니다. 개인 일정에 수정·삭제용 id가 붙습니다.",
+  description: "본인 일정(개인·수업, 교사는 학교 일정도)을 기간으로 시간순으로 읽습니다. 고칠 수 있는 일정에 수정·삭제용 id가 붙습니다.",
   input: z.object({ start: z.string(), end: z.string() }).strict(),
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,
@@ -121,7 +126,7 @@ export default defineTool({
       ]);
       const items = mergeAgenda(
         (personal || []).map(projectPersonal(ctx.user)),
-        (school || []).map(projectSchool)
+        (school || []).map(projectSchool(ctx.user, schoolId))
       );
       const byDay = calendarByDay(items, seoulParts(start).date, seoulParts(end).date);
       return {

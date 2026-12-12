@@ -1,0 +1,81 @@
+/**
+ * 반복 일정: 모델이 준 반복(매일·매주 요일·매달, 끝 날짜)을 캘린더 화면 폼과 같은 저장 값(recurrence)으로 바꾸고,
+ * 카드와 읽기 결과에 같은 말로 적는다. 날짜 셈은 코드가 한다(모델은 요일을 셈하지 않는다).
+ *
+ * 화면 폼과 같게 하는 것:
+ *  - 매주인데 요일을 고르지 않으면 시작 날짜의 요일 하나(화면이 자동으로 고르는 값).
+ *  - 끝 날짜를 말하지 않으면 학기 끝(화면 기본값). 학기 끝이 시작보다 이르면 끝 없이 둔다.
+ * 다른 것: 끝 날짜는 그날 한국 시간 마지막 순간으로 둔다. 화면은 UTC 자정(한국 9시)으로 두어, 매일·매달 반복에서
+ * 9시 뒤 일정은 끝 날짜 당일 회차가 빠진다. "12월 20일까지"는 그날을 넣는다는 말이므로 그날 끝까지로 저장한다.
+ */
+
+import { z } from "zod";
+import { allDayDate, allDayLabel, DATE_RE, seoulParts, seoulRangeEdge } from "./wallTime.js";
+
+export const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+export const isRecurring = (event) => !!event?.recurrence?.type && event.recurrence.type !== "none";
+
+const TYPE = { day: "daily", week: "weekly", month: "monthly" };
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const repeatInput = z
+  .object({
+    every: z.enum(["day", "week", "month"]),
+    days: z.array(z.enum(["월", "화", "수", "목", "금", "토", "일"])).max(7).optional(),
+    until: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다.").optional(),
+  })
+  .strict()
+  .describe("반복(days는 매주 요일, until 없으면 학기 끝)");
+
+const weekdayOf = (date) => allDayDate(date)?.getUTCDay();
+const addDays = (date, n) => new Date(allDayDate(date).getTime() + n * DAY_MS).toISOString().slice(0, 10);
+
+/**
+ * @param {{ every: "day"|"week"|"month", days?: string[], until?: string }} repeat
+ * @param {string} first 첫 날짜(YYYY-MM-DD)
+ * @param {string} [seasonEnd] 학기 끝(YYYY-MM-DD…). 끝 날짜를 말하지 않았을 때 쓴다.
+ * @returns {{ first: string, until: string, moved: boolean, recurrence: { type: string, days: number[], endDate?: Date } } | { error: string, summary: string }}
+ *   first: 요일이 맞지 않으면 그 뒤 첫 맞는 날로 옮긴 첫 날짜. until: 저장한 끝 날짜(없으면 "").
+ */
+export const planRepeat = (repeat, first, seasonEnd = "") => {
+  const type = TYPE[repeat?.every];
+  if (!type || allDayDate(first) == null) return { error: "INVALID_INPUT", summary: "반복을 읽지 못했습니다." };
+  let days = [];
+  let start = first;
+  if (type === "weekly") {
+    days = [...new Set((repeat.days || []).map((day) => WEEKDAYS.indexOf(day)).filter((n) => n >= 0))].sort();
+    if (!days.length) days = [weekdayOf(first)];
+    // 첫 날짜의 요일이 반복 요일이 아니면 그 뒤 첫 맞는 날이 첫 회차다(카드와 저장이 같게 코드가 옮긴다).
+    for (let i = 0; i < 7 && !days.includes(weekdayOf(start)); i += 1) start = addDays(start, 1);
+  }
+  const season = String(seasonEnd || "").slice(0, 10);
+  const until = repeat.until || (DATE_RE.test(season) && season >= start ? season : "");
+  if (until && until < start) {
+    return { error: "INVALID_INPUT", summary: "반복 끝 날짜가 첫 날짜보다 이릅니다." };
+  }
+  const endDate = until ? seoulRangeEdge(until, "end") : null;
+  if (until && !endDate) return { error: "INVALID_INPUT", summary: "반복 끝 날짜가 없는 날짜입니다." };
+  return {
+    first: start,
+    until,
+    moved: start !== first,
+    recurrence: { type, days, ...(endDate ? { endDate } : {}) },
+  };
+};
+
+/** "매주 월·수, 2027년 2월 26일 (금)까지". 저장된 recurrence(또는 planRepeat 결과)를 같은 말로 적는다. */
+export const repeatLabel = (recurrence, start) => {
+  if (!isRecurring({ recurrence })) return "";
+  const days = Array.isArray(recurrence.days) ? recurrence.days.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6) : [];
+  let head = "";
+  if (recurrence.type === "daily") head = "매일";
+  else if (recurrence.type === "weekly") {
+    const named = days.length ? days : start ? [new Date(new Date(start).getTime() + 9 * 60 * 60 * 1000).getUTCDay()] : [];
+    head = named.length ? `매주 ${[...named].sort().map((n) => WEEKDAYS[n]).join("·")}` : "매주";
+  } else if (recurrence.type === "monthly") {
+    head = start ? `매달 ${Number(seoulParts(new Date(start)).date.slice(8))}일` : "매달";
+  } else return "";
+  if (!recurrence.endDate) return `${head}, 끝 날짜 없음`;
+  const last = allDayDate(seoulParts(new Date(recurrence.endDate)).date);
+  return `${head}, ${allDayLabel(last)}까지`;
+};

@@ -1,0 +1,65 @@
+import { recurrenceSpans } from "../../src/utils/calendarRecurrence.js";
+
+const kst = (iso) => new Date(`${iso}+09:00`);
+const stamps = (spans) => spans.map((s) => s.start.toISOString());
+
+describe("recurrenceSpans (화면 API와 Alter가 함께 쓰는 반복 펼치기)", () => {
+  const withZone = (zone, fn) => {
+    const before = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      return fn();
+    } finally {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    }
+  };
+
+  test("매주 월·수 반복은 두 요일 모두 펼친다", () => {
+    // 2026-12-07(월) 16:00~17:00 한국 시간 시작, 매주 월(1)·수(3), 12월 31일까지
+    const event = {
+      start: kst("2026-12-07T16:00:00"),
+      end: kst("2026-12-07T17:00:00"),
+      recurrence: { type: "weekly", days: [1, 3], endDate: new Date("2026-12-31T00:00:00Z") },
+    };
+    const spans = recurrenceSpans(event, kst("2026-12-07T00:00:00"), kst("2026-12-20T23:59:59"));
+    expect(stamps(spans)).toEqual(
+      ["2026-12-07", "2026-12-09", "2026-12-14", "2026-12-16"].map((d) => kst(`${d}T16:00:00`).toISOString())
+    );
+    expect(spans.every((s) => s.end - s.start === 60 * 60 * 1000)).toBe(true);
+  });
+
+  test("서버 시간대와 무관하게 같은 회차를 낸다(아침 8시 일정은 UTC로 전날)", () => {
+    const event = {
+      start: kst("2026-12-08T08:00:00"),
+      end: kst("2026-12-08T08:50:00"),
+      recurrence: { type: "weekly", days: [2, 4], endDate: null },
+    };
+    const range = [kst("2026-12-08T00:00:00"), kst("2026-12-18T23:59:59")];
+    const seoul = withZone("Asia/Seoul", () => stamps(recurrenceSpans(event, ...range)));
+    const utc = withZone("UTC", () => stamps(recurrenceSpans(event, ...range)));
+    expect(utc).toEqual(seoul);
+    expect(seoul).toEqual(
+      ["2026-12-08", "2026-12-10", "2026-12-15", "2026-12-17"].map((d) => kst(`${d}T08:00:00`).toISOString())
+    );
+  });
+
+  test("반복이 아니면 기간과 겹칠 때 그 일정 하나", () => {
+    const event = { start: new Date("2026-12-16T00:00:00Z"), end: new Date("2026-12-18T00:00:00Z"), recurrence: { type: "none" } };
+    expect(recurrenceSpans(event, kst("2026-12-17T00:00:00"), kst("2026-12-17T23:59:59"))).toHaveLength(1);
+    expect(recurrenceSpans(event, kst("2026-12-19T00:00:00"), kst("2026-12-19T23:59:59"))).toHaveLength(0);
+  });
+
+  test("매달 반복과 상한", () => {
+    const event = {
+      start: kst("2026-09-15T15:00:00"),
+      end: kst("2026-09-15T16:00:00"),
+      recurrence: { type: "monthly", endDate: null },
+    };
+    const spans = recurrenceSpans(event, kst("2026-09-01T00:00:00"), kst("2026-12-31T23:59:59"));
+    expect(stamps(spans)).toEqual(
+      ["2026-09-15", "2026-10-15", "2026-11-15", "2026-12-15"].map((d) => kst(`${d}T15:00:00`).toISOString())
+    );
+    expect(recurrenceSpans(event, kst("2026-09-01T00:00:00"), kst("2026-12-31T23:59:59"), { max: 2 })).toHaveLength(2);
+  });
+});
