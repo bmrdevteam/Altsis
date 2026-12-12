@@ -379,6 +379,29 @@ describe("runAgentLoop", () => {
     expect(result.text).toBe("퀴즈엔 아직 응답이 없어요.");
   });
 
+  test("확인 카드를 아직 누르지 않았는데 답이 올렸다고 하면 한 번 되돌린다(햇살중 지도안 실측)", async () => {
+    let calls = 0;
+    const seen = [];
+    const card = { id: "c1", summary: "「2학년 과학」 보드에 지도안을 비공개 초안으로 올립니다." };
+    const result = await runAgentLoop({
+      tools: [{ name: "write_post", label: "보드 글쓰기", description: "글", execute: async () => ({ summary: "아직 저장하지 않았습니다.", confirmation: card }) }],
+      serverCtx,
+      userMessage: "지도안 써서 수업 보드에 올려 줘",
+      generate: async ({ messages }) => {
+        calls += 1;
+        seen.push(messages[messages.length - 1]?.content || "");
+        if (calls === 1) return { text: "", toolCalls: [{ name: "write_post", arguments: {} }] };
+        if (calls === 2) return { text: "지도안을 작성해 「2학년 과학」 보드에 비공개 초안으로 올렸습니다." };
+        return { text: "지도안을 작성했습니다. 카드를 누르면 「2학년 과학」 보드에 비공개 초안으로 올라갑니다." };
+      },
+    });
+    expect(calls).toBe(3);
+    expect(seen[2]).toContain("확인 카드는 아직 누르지 않아 저장되지 않았습니다");
+    expect(seen[2]).toContain("비공개 초안으로 올렸습니다");
+    expect(result.confirmation).toEqual(card);
+    expect(result.text).toBe("지도안을 작성했습니다. 카드를 누르면 「2학년 과학」 보드에 비공개 초안으로 올라갑니다.");
+  });
+
   test("먼저 볼 도구를 이미 불렀거나 한 번 되돌린 뒤의 되묻기 카드는 그대로 보인다", async () => {
     let calls = 0;
     const result = await runAgentLoop({
