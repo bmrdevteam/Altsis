@@ -438,6 +438,8 @@ const VERBATIM_LIMIT = 300;
 
 /** 되묻기 카드를 내는 도구. 먼저 볼 도구(mustRead)가 남아 있으면 그 앞에 부를 수 없다. */
 const ASK_TOOL = "ask_user";
+export const CARD_THEN_ASK_NOTE =
+  "이번 턴에 이미 확인 카드가 있어 되묻지 않았습니다. 카드를 누르면 저장하고 저장본을 보여 줍니다. 묻지 말고 카드에서 무엇이 저장되는지만 말하고 답을 끝내세요.";
 
 export const runAgentLoop = async ({
   tools,
@@ -598,6 +600,16 @@ export const runAgentLoop = async ({
         diagnostics: [],
       };
     }
+    // 확인 카드를 낸 턴에는 되묻지 않는다. 카드가 저장을 맡고, 누르면 저장본을 보여 준다. 같은 턴의 선택지는
+    // 카드를 누른 뒤에도 남아 엉뚱한 글을 고르게 했다(#787 재검증: 새 글 카드와 함께 "찾은 글 중 어떤 글을 확인할까요?").
+    if (action.name === ASK_TOOL && confirmation) {
+      return {
+        wrapped: wrapToolResult(action.name, { error: CARD_THEN_ASK_NOTE }),
+        usage: null,
+        audits: [],
+        diagnostics: [],
+      };
+    }
     toolsCalled.add(action.name);
     const tool = byName.get(action.name);
     const label = tool?.label || action.name;
@@ -669,11 +681,15 @@ export const runAgentLoop = async ({
         scheduleProposal = data.proposal;
       }
       if (data?.draft) draft = data.draft;
-      if (data?.confirmation) confirmation = data.confirmation;
+      if (data?.confirmation) {
+        confirmation = data.confirmation;
+        // 같은 묶음에서 먼저 나온 되묻기는 카드에 자리를 내준다(위 CARD_THEN_ASK_NOTE와 같은 까닭).
+        askCard = null;
+      }
       // redoWith: 같은 도구가 아니라 다른 도구로 가라고 돌려보낸 경우(강의계획서 칸 고치기를 설정·문서 도구가 받았을 때).
       if (data?.redo && data?.error) pendingRedo = { name: action.name, label, next: String(data.redoWith || "") };
       else if (pendingRedo && (pendingRedo.name === action.name || pendingRedo.next === action.name) && !data?.error) pendingRedo = null;
-      if (data?.ask && !askCard) askCard = data.ask;
+      if (data?.ask && !askCard && !confirmation) askCard = data.ask;
       if (data?.offer?.tool && data?.offer?.text) pendingOffer = { tool: String(data.offer.tool), text: String(data.offer.text).slice(0, 400) };
       else if (pendingOffer && action.name === pendingOffer.tool) pendingOffer = null;
       emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}) });

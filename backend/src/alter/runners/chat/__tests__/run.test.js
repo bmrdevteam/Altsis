@@ -191,3 +191,20 @@ describe("runChatAgent with a custom skill", () => {
     expect(customSkillSteps(lots)).toBe(MAX_SKILL_TOOL_STEPS);
   });
 });
+
+describe("runChatAgent when the rule guesses a skill the role lacks", () => {
+  test("a student's 결석계 request goes to the agent instead of a role refusal", async () => {
+    let called = 0;
+    const result = await runChatAgent({
+      ...teacher,
+      registration: { role: "student" },
+      message: "내일 결석계 써 줘",
+      generate: async () => {
+        called += 1;
+        return { text: "결석계 양식을 찾아볼게요.", toolCalls: [], usage: usage(1) };
+      },
+    });
+    expect(called).toBeGreaterThan(0);
+    expect(result.text).toContain("결석계 양식");
+  });
+});

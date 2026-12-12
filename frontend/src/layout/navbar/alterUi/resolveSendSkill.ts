@@ -43,7 +43,17 @@ const wantsDocumentReviewText = (text: string) =>
   /\/(문서[-_]?점검|document[-_]?review|점검|검토|review)/i.test(text);
 
 /** 응답「초안 작성」의도만. 「작성한 응답에 대해…」피드백은 제외 */
+/**
+ * 「조퇴 기안 써 줘」「이 영수증으로 결재 양식 작성해 줘」처럼 이미 있는 양식에 낼 글을 쓰는 말.
+ * 서버 skills/intent.js isFilingRequest와 같은 기준이다(#829: 응답 화면에서 이 말이 양식 설계로 갔다).
+ */
+const wantsFilingText = (text: string) =>
+  !/(양식|서식)\s*(을|를)?\s*(새로\s*)?(만들|설계|디자인)/.test(text) &&
+  /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서|체험학습|결석계)/.test(text) &&
+  /(작성|써|쓰|올려|제출|내\s*(려|고|야|줘|주))/.test(text);
+
 const wantsFormResponseDraftText = (text: string) =>
+  wantsFilingText(text) ||
   /\/(응답|form[-_]?response[-_]?draft)/i.test(text) ||
   /기안문.*(초안|작성|다듬)/.test(text) ||
   /응답\s*(을|를)?\s*(초안|작성|다듬|채우|채워)/.test(text) ||
