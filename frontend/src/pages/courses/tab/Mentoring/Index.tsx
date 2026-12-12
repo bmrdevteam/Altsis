@@ -614,6 +614,9 @@ const CoursePid = (props: Props) => {
     };
   }, [isEnrollmentsLoading, pid, isMentor]);
 
+  // Alter가 확인 카드로 강의계획서 세부 항목을 저장하면(save_syllabus_info) 계획서를 다시 읽는다.
+  useEffect(() => onAlterRefresh("syllabus", () => setIsLoadingSyllabus(true)), []);
+
   // Alter가 확인 카드로 평가 칸을 저장하면(save_course_evaluations) 열린 평가 표를 다시 읽는다.
   // 화면에서 고치고 아직 저장하지 않은 줄이 있으면 덮지 않게 다시 읽지 않는다.
   useEffect(

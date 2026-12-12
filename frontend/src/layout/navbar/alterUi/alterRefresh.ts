@@ -1,6 +1,6 @@
 /**
  * Alter가 확인 카드로 설정을 바꾼 뒤, 열려 있는 화면이 새 값을 다시 읽게 하는 알림.
- * 범위 예: "calendarSettings"(주간 표시 요일), "boards"(보드 정보·활동 목록·글·댓글: BoardPid·AltBoardView·AltDocsView·PostPid가 듣는다), "season"(학기 권한), "evaluations"(수업 평가 표: 멘토 수업 평가 탭이 듣는다), "archives"(학생 기록 표: 기록 화면의 한 줄·여러 줄 보기가 듣는다).
+ * 범위 예: "calendarSettings"(주간 표시 요일), "boards"(보드 정보·활동 목록·글·댓글: BoardPid·AltBoardView·AltDocsView·PostPid가 듣는다), "season"(학기 권한), "evaluations"(수업 평가 표: 멘토 수업 평가 탭이 듣는다), "archives"(학생 기록 표: 기록 화면의 한 줄·여러 줄 보기가 듣는다), "syllabus"(강의계획서: 개설·멘토 수업 보기가 듣는다).
  */
 export const ALTER_REFRESH_EVENT = "altsis:alter-refresh";
 
