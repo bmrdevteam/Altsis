@@ -26,6 +26,12 @@ import {
   personalEventVisibilityFilter,
 } from "../utils/calendarAuth.js";
 import { recurrenceSpans } from "../utils/calendarRecurrence.js";
+import {
+  OCCURRENCE_ERRORS,
+  detachedEventData,
+  excludeOccurrence,
+  shiftSeriesFromOccurrence,
+} from "../services/calendarOccurrence.js";
 
 /**
  * 학교 캘린더 calendarId를 비관리자가 쓰지 못하게 하고,
@@ -297,6 +303,19 @@ export const update = async (req, res) => {
       }
     }
 
+    // 반복 일정의 누른 회차만(applyTo "this"): 반복에서 그 회차를 빼고 반복 없는 일정 한 건으로 둔다(#762).
+    if (req.body.applyTo === "this" && req.body.occurrence) {
+      return await updateOneOccurrence(req, res, event);
+    }
+    // 반복 전체(applyTo "series"): 누른 회차에서 옮긴 만큼만 반복 시작을 옮긴다.
+    if (req.body.applyTo === "series" && req.body.occurrence && req.body.start && req.body.end) {
+      const shifted = shiftSeriesFromOccurrence(event, req.body.occurrence, req.body.start, req.body.end);
+      if (shifted) {
+        req.body.start = shifted.start.toISOString();
+        req.body.end = shifted.end.toISOString();
+      }
+    }
+
     const allowedFields = [
       "title",
       "description",
@@ -321,6 +340,10 @@ export const update = async (req, res) => {
               ? new Date(req.body.recurrence.endDate)
               : undefined,
             days: req.body.recurrence.days || [],
+            // 빼낸 회차는 반복을 고쳐도 남긴다(반복을 끄면 필요 없다).
+            ...(req.body.recurrence.type && req.body.recurrence.type !== "none" && event.recurrence?.exdates?.length
+              ? { exdates: [...event.recurrence.exdates] }
+              : {}),
           };
         } else if (field === "reminder") {
           event.reminder = {
@@ -392,6 +415,17 @@ export const remove = async (req, res) => {
       }
     } else if (String(event.user) !== String(req.user._id)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    // 반복 일정의 그 회차만 지우기(?occurrence=): 반복에서 그 회차를 뺀다(#762).
+    if (req.query?.occurrence) {
+      const skipped = excludeOccurrence(event, req.query.occurrence);
+      if (skipped.error) {
+        return res.status(400).send({ message: OCCURRENCE_ERRORS[skipped.error] });
+      }
+      await event.save();
+      await refreshEventQueue(req.user.academyId, event);
+      return res.status(200).send({ calendarEvent: event, skippedOccurrence: skipped.key });
     }
 
     // 스케줄러 큐에서 제거
@@ -686,6 +720,44 @@ function getFirstOccurrence(startDate, targetDay) {
   const diff = (targetDay - currentDay + 7) % 7;
   date.setDate(date.getDate() + diff);
   return date;
+}
+
+/** 일정을 고친 뒤 알림 대기열을 다시 건다(제거를 끝낸 뒤 등록해야 reverse index 레이스가 없다). */
+async function refreshEventQueue(academyId, event) {
+  const eventId = String(event._id);
+  try {
+    await removeEventNotification(academyId, eventId);
+    await removeEventReminder(academyId, eventId);
+    if (event.scheduleStart?.enabled) await registerEventNotification(academyId, event);
+    if (event.reminder?.enabled) await registerEventReminder(academyId, event);
+  } catch (err) {
+    logger.error(`Failed to refresh event scheduler queue: ${err.message}`);
+  }
+}
+
+/**
+ * 반복 일정의 한 회차만 고친다: 반복에서 그 회차를 빼고(recurrence.exdates), 고친 값으로 반복 없는 일정 한 건을 만든다.
+ * 응답의 calendarEvent는 새 일정, series는 회차를 뺀 반복 일정.
+ */
+async function updateOneOccurrence(req, res, event) {
+  const skipped = excludeOccurrence(event, req.body.occurrence);
+  if (skipped.error) {
+    return res.status(400).send({ message: OCCURRENCE_ERRORS[skipped.error] });
+  }
+  const data = detachedEventData(event, skipped.span, req.body);
+  if (!(data.end >= data.start)) {
+    return res.status(400).send({ message: "끝 시각이 시작 시각보다 늦어야 합니다." });
+  }
+  const academyId = req.user.academyId;
+  const single = await CalendarEvent(academyId).create(data);
+  await event.save();
+  await refreshEventQueue(academyId, event);
+  if (single.reminder?.enabled) {
+    registerEventReminder(academyId, single).catch((err) =>
+      logger.error(`Failed to register event reminder: ${err.message}`)
+    );
+  }
+  return res.status(200).send({ calendarEvent: single, series: event, skippedOccurrence: skipped.key });
 }
 
 /**

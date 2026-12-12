@@ -252,8 +252,8 @@ describe("반복 일정 고치기", () => {
     expect(next.after).toContain("매주 월, 2027년 2월 26일 (금)까지");
   });
 
-  it("회차 하나의 날짜만 옮기지는 않는다", () => {
-    expect(planEventUpdate(series, { date: "2026-12-21" }).summary).toContain("한 회차만 옮길 수 없습니다");
+  it("반복 일정에 date만 주면 반복 전체인지 한 회차인지 갈라지지 않아 occurrence를 쓰라고 돌려보낸다", () => {
+    expect(planEventUpdate(series, { date: "2026-12-21" }).summary).toContain("occurrence");
   });
 
   it("요일을 바꾸면 첫 회차를 그 요일로 옮긴다", () => {
@@ -278,5 +278,76 @@ describe("일정 갈래", () => {
     expect(boardWorkFamilies({ message: "이거 고쳐 줘", pageContext: { pageType: "calendar" } })).toEqual(["schedule"]);
     expect(boardWorkFamilies({ message: "문항 하나 더", pageContext: { pageType: "board" } })).not.toContain("schedule");
     expect(boardWorkFamilies({ message: "광합성 퀴즈 만들어 줘" })).not.toContain("schedule");
+  });
+});
+
+describe("반복 일정의 한 회차만(#762)", () => {
+  const EVENT_ID = "64b0000000000000000000e1";
+  const series = {
+    _id: EVENT_ID,
+    title: "주간 회의",
+    scope: "personal",
+    user: teacher._id,
+    school: SCHOOL,
+    sourceType: "manual",
+    start: new Date("2026-12-09T00:00:00Z"), // 한국 12월 9일(수) 9시
+    end: new Date("2026-12-09T00:30:00Z"),
+    isAllDay: false,
+    description: "",
+    recurrence: { type: "weekly", days: [3], endDate: new Date("2027-02-26T00:00:00Z") },
+  };
+  const ctx = (event = series) =>
+    baseCtx(teacher, { loadCalendarEvent: async (id) => (String(id) === EVENT_ID ? event : null) });
+
+  it("그 회차만 옮기는 카드: 원래 회차는 빠지고 다른 회차는 그대로라고 적는다", async () => {
+    const out = await getTool("update_my_calendar_event").propose(ctx(), {
+      id: EVENT_ID,
+      occurrence: "2026-12-23",
+      startTime: "10:00",
+      endTime: "10:30",
+    });
+    expect(out.error).toBeUndefined();
+    expect(out.summary).toContain("12월 23일");
+    expect(out.summary).toContain("회차만");
+    expect(out.summary).toContain("다른 회차는 그대로");
+    const when = out.card.fields.find((f) => f.label === "일시");
+    expect(when.before).toContain("09:00");
+    expect(when.value).toContain("10:00 ~ 10:30");
+    expect(out.card.note).toContain("이 회차는 빠지고");
+  });
+
+  it("그날 회차가 없으면 돌려보낸다", async () => {
+    const out = await getTool("update_my_calendar_event").propose(ctx(), { id: EVENT_ID, occurrence: "2026-12-22", startTime: "10:00" });
+    expect(out.error).toBe("INVALID_INPUT");
+    expect(out.summary).toContain("회차가 없습니다");
+  });
+
+  it("반복이 아닌 일정에는 occurrence를 쓰지 않는다", async () => {
+    const single = { ...series, recurrence: { type: "none" } };
+    const out = await getTool("update_my_calendar_event").propose(ctx(single), { id: EVENT_ID, occurrence: "2026-12-09", startTime: "10:00" });
+    expect(out.summary).toContain("반복 일정이 아니어서");
+  });
+
+  it("그 회차만 지우는 카드", async () => {
+    const out = await getTool("delete_my_calendar_event").propose(ctx(), { id: EVENT_ID, occurrence: "2026-12-23" });
+    expect(out.summary).toContain("회차만 지웁니다");
+    expect(out.card.danger).toBe(true);
+    expect(out.card.fields.find((f) => f.label === "지울 회차").value).toContain("12월 23일");
+  });
+
+  it("빼낸 회차는 펼칠 때 건너뛴다", () => {
+    const spans = recurrenceSpans(
+      { ...series, recurrence: { ...series.recurrence, exdates: ["2026-12-23"] } },
+      new Date("2026-12-15T00:00:00Z"),
+      new Date("2027-01-01T00:00:00Z")
+    );
+    expect(spans.map((s) => s.start.toISOString())).toEqual(["2026-12-16T00:00:00.000Z", "2026-12-30T00:00:00.000Z"]);
+  });
+
+  it("수업 일정은 화면에서도 못 고친다고 알려 '캘린더에서 고치라'는 안내를 막는다", async () => {
+    const lesson = { ...series, sourceType: "syllabus" };
+    const out = await getTool("update_my_calendar_event").propose(ctx(lesson), { id: EVENT_ID, startTime: "10:00" });
+    expect(out.error).toBe("NOT_FOUND");
+    expect(out.summary).toContain("캘린더 화면도");
   });
 });

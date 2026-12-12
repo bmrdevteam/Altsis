@@ -26,9 +26,12 @@ export const eventLabel = (event) => {
 
 const CHANGE_KEYS = ["title", "date", "startTime", "endTime", "allDay", "memo", "repeat"];
 
-/** 반복 일정은 회차 하나만 따로 둘 수 없다(저장 모양에 예외 회차가 없음). 고치면 반복 전체가 바뀐다. */
+/**
+ * 반복 일정에 date를 주면 반복 전체를 그날로 옮기는지, 한 회차만 옮기는지 갈라지지 않는다.
+ * 한 회차만이면 occurrence(그 회차 날짜)를 쓴다(#762: 반복에서 그 회차를 빼고 일정 한 건으로 둔다).
+ */
 export const ONE_OCCURRENCE =
-  "반복 일정은 한 회차만 옮길 수 없습니다. 반복 전체의 제목·시각·요일·끝 날짜만 바꿀 수 있습니다. 이번 한 번만 다르면 반복은 두고 그날 개인 일정을 따로 넣을지 사용자에게 물으세요.";
+  "반복 일정에는 date를 쓸 수 없습니다. 한 회차만 옮기거나 바꾸려면 occurrence에 그 회차의 원래 날짜(YYYY-MM-DD)를 넣고, 옮길 날짜가 다르면 date도 함께 넣으세요(다른 회차는 그대로). 반복 전체를 바꾸려면 date 없이 시각·repeat만 바꾸세요.";
 
 /** 일정 글과 반복 글. "2026년 12월 14일 (월) 09:00 ~ 10:00, 매주 월·수, 2027년 2월 26일 (금)까지" */
 export const eventLabelWithRepeat = (event) => {
