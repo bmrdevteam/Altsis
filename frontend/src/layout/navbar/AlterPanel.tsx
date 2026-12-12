@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { droppedActivityFieldLabels } from "utils/activityDraft";
 import { createPortal } from "react-dom";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -1015,6 +1016,17 @@ const AlterPanel = ({ onClose }: Props) => {
       .slice(0, EVAL_DRAFT_MAX);
   }, [gradeSelectedRowIds, gradeCandidateStudents]);
 
+  // 활동 편집 화면이면 지금 양식(문항·설정)을 함께 보낸다. 채팅에서 부른 활동 초안이 이것을 바탕으로 고친다(#765).
+  const activityEditorContext = () => {
+    if (pageContext?.pageType !== "activity" || !pageContext?.getActivity) return {};
+    return {
+      formId: pageContext?.formId || "",
+      boardId: pageContext?.boardId || "",
+      boardName: pageContext?.boardName || "",
+      activityEditor: pageContext.getActivity(),
+    };
+  };
+
   const buildContext = (skill: TAlterSkillId) => {
     if (skill === "agent" || isSchoolWorkChip(skill)) {
       // 챗봇을 에이전트로 합치면서 화면 데이터도 보낸다. 에이전트는 필요할 때 get_current_screen으로 읽는다.
@@ -1032,6 +1044,7 @@ const AlterPanel = ({ onClose }: Props) => {
         classTitle: pageContext?.classTitle || "",
         chatSnapshot: pageContext?.getChatSnapshot?.({ dataExpand }) || null,
         ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
+        ...activityEditorContext(),
       };
     }
     if (skill === "search") {
@@ -1288,6 +1301,7 @@ const AlterPanel = ({ onClose }: Props) => {
       formSyllabus: pageContext?.formSyllabus || currentSeason?.formSyllabus,
       chatSnapshot,
       dataExpand,
+      ...activityEditorContext(),
       suggestedSkills: pageContext?.suggestedSkills?.length
         ? pageContext.suggestedSkills
         : ["chat"],
@@ -3197,6 +3211,22 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (isActivityDraft(draftResult)) {
       if (!pageContext?.applyActivityDraft) return;
+      // 반영하면 지금 양식의 문항이 사라지는 경우 한 번 더 묻는다(#765).
+      const dropped = droppedActivityFieldLabels(
+        pageContext.getActivity?.()?.fields || [],
+        (draftResult.fields || []) as any
+      );
+      if (
+        dropped.length > 0 &&
+        !window.confirm(
+          `초안을 반영하면 지금 양식의 문항 ${dropped.length}개가 사라집니다: ${dropped
+            .slice(0, 5)
+            .map((label) => `「${label}」`)
+            .join(", ")}${dropped.length > 5 ? " 등" : ""}. 저장하면 그 문항의 응답도 볼 수 없게 됩니다. 반영할까요?`
+        )
+      ) {
+        return;
+      }
       const result = pageContext.applyActivityDraft({
         title: draftResult.title,
         description: draftResult.description,
