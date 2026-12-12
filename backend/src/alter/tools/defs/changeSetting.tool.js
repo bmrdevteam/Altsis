@@ -29,6 +29,9 @@ const plan = async (ctx, data) => {
   }
   if (!resolved.target) return { error: "FORBIDDEN", summary: resolved.error || "바꿀 수 없습니다." };
   const target = resolved.target;
+  // 그 대상에서 뜻이 없는 설정(퀴즈가 아닌 활동의 정답 공개 등)은 카드를 만들지 않는다.
+  const blocked = typeof setting.check === "function" ? setting.check(ctx, target) : "";
+  if (blocked) return { error: "INVALID_INPUT", summary: blocked };
   const current = await setting.read(ctx, target);
   return { setting, target, current, next: parsed.value };
 };
