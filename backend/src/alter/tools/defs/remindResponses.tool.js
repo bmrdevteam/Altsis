@@ -20,7 +20,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { draftOnly, missingRespondents, pickSubmissionMatches, readableFormPairs } from "../lib/submissionStatus.js";
-import { ambiguousCandidates } from "../lib/candidates.js";
+import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 
 const MAX = 200;
 
@@ -90,7 +90,8 @@ const pickPeople = (missing, people) => {
       return { error: `${quoteWith(text, "은/는")} 안 낸 사람 명단에 없습니다. 안 낸 사람: ${names(missing)}.` };
     }
     if (hits.length > 1 && !exact.length) {
-      return { error: ambiguousCandidates(text, hits.map((person) => person.userName || "이름 없음"), { who: "사람" }) };
+      const labels = hits.map((person) => person.userName || "이름 없음");
+      return { error: ambiguousCandidates(text, labels, { who: "사람" }), candidatePool: candidatePool(text, labels) };
     }
     for (const hit of hits) if (!chosen.some((one) => one._id === hit._id)) chosen.push(hit);
   }

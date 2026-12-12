@@ -13,7 +13,7 @@ import { particle } from "../../core/particle.js";
 import { sendDirectText } from "../../../services/directMessages.js";
 import { defineTool } from "../defineTool.js";
 import { describeRecipient, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
-import { ambiguousCandidates } from "../lib/candidates.js";
+import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 
 const MESSAGE_LIMIT = 200;
 const RECIPIENT_LIMIT = 20;
@@ -255,6 +255,7 @@ const sendDirectMessage = defineTool({
           ask: "아이디로 한 명을 골라 달라고 하세요.",
           more: found.more,
         }),
+        candidatePool: candidatePool(name, found.candidates.map((row) => row.label), { more: found.more }),
       };
     }
     const unique = [...new Map(matches.map((row) => [String(row.user), row])).values()];

@@ -478,10 +478,11 @@ export const fixRelativeDateMismatch = (text, now = new Date()) => {
 };
 
 /**
- * 오늘 쓰는 안내문의 발행일. 주말이면 다음 월요일(학교가 글을 내보내는 날).
- * 2026-12-12(토) 실측: 모델이 발행일을 그날 토요일로 적고, 코드의 주말 날짜 점검이 그 발행일을 다시 짚었다.
+ * 오늘 쓰는 안내문의 발행일: 쓰는 날(오늘) 그대로.
+ * 2026-12-12(토)에는 주말이면 다음 월요일로 정했으나, 시험(#728)에서 문서마다 만든 날과 다른 날(12월 14일(월))이
+ * 찍혀 오류로 읽혔다. 언제 내보낼지는 선생님이 정하고, 주말 날짜 점검은 오늘을 짚지 않는다(outputCheck weekendNote).
  * 모델이 날짜를 셈하지 않도록 코드가 정해 넘긴다.
- * @returns {string} "2026년 12월 14일(월)"
+ * @returns {string} "2026년 12월 12일(토)"
  */
 // 요청이 회의 날을 '오늘·어제'로 말한 경우("오늘 2학년 협의회 메모야"). 다른 상대 말은 회의 날이 아니라 안건의 날일 때가 많다.
 const MEETING_DAY = /(?<![가-힣])(오늘|어제|그저께|그제)(?:\s*(?:있었던|한|열린|진행한|가진))?\s*(?:[^\s/,.]{1,12}\s*){0,2}?(?:회의|협의회?|모임|간담회|메모|회의록)/;
@@ -495,7 +496,6 @@ export const meetingDateLabel = (request, now = new Date()) => {
 };
 
 export const issueDateLabel = (now = new Date()) => {
-  let t = kstToday(now);
-  while ([0, 6].includes(new Date(t).getUTCDay())) t += DAY_MS;
+  const t = kstToday(now);
   return `${new Date(t).getUTCFullYear()}년 ${koDateLabel(t)}`;
 };

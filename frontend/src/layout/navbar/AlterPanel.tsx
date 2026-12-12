@@ -2094,11 +2094,12 @@ const AlterPanel = ({ onClose }: Props) => {
     setAttachMenuOpen(false);
 
     const displayContent = userText.trim();
+    // 머리 제목은 목록 제목과 같이 첫 요청으로 짓는다. 화면 이름은 요청 글이 없을 때만(#707 재검증: 머리만 화면 이름).
     const titleFallback =
-      pageContext?.label?.trim() ||
-      skillLabel(skill) ||
       displayContent ||
       pendingAttachments.map((a) => a.name).join(", ") ||
+      pageContext?.label?.trim() ||
+      skillLabel(skill) ||
       "대화";
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -2127,7 +2128,9 @@ const AlterPanel = ({ onClose }: Props) => {
 
     setMessages((prev) => [...prev, userMsg]);
     if (!conversationId || conversationTitle === "새 대화") {
-      setConversationTitle(titleFallback.replace(/\s+/g, " ").trim().slice(0, 40));
+      // 서버 목록 제목(titleFromMessage)과 같게: 40자 넘으면 줄임표.
+      const flat = titleFallback.replace(/\s+/g, " ").trim();
+      setConversationTitle(flat.length > 40 ? `${flat.slice(0, 40)}…` : flat);
     }
 
     const abort = new AbortController();

@@ -1,4 +1,4 @@
-import getMyDay, { DAY_SECTIONS, dayLinks } from "../defs/getMyDay.tool.js";
+import getMyDay, { DAY_SECTIONS, classPrepLines, dayLinks } from "../defs/getMyDay.tool.js";
 import { agendaByDay } from "../lib/dayAgenda.js";
 import { urgentClosing } from "../lib/dayLinks.js";
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine, workdayFromRows } from "../lib/dayModel.js";
@@ -58,6 +58,22 @@ describe("시간 셈(겹침·빈 시간·바쁜 날)", () => {
     );
     const even = [monday[0], { ...monday[0], start: "2026-12-15 09:50", end: "2026-12-15 10:35" }];
     expect(busiestDay(dayLoads(agendaByDay(even, "2026-12-14", "2026-12-15"), even))).toBeNull();
+  });
+});
+
+describe("수업 준비 차례", () => {
+  test("수업 이름별로 묶어 가까운 수업부터, 지난 수업과 기간 밖은 뺀다", () => {
+    const items = [
+      { kind: "class", title: "2학년 과학", start: "2026-12-11 09:50", end: "2026-12-11 10:35" },
+      ...monday,
+      { kind: "class", title: "2학년 과학", start: "2026-12-16 11:25", end: "2026-12-16 12:10" },
+      { kind: "class", title: "생태 탐구", start: "2026-12-22 11:25", end: "2026-12-22 12:10" },
+    ];
+    expect(classPrepLines(items, "2026-12-12", "2026-12-18")).toEqual({
+      lines: ["2학년 과학: 12월 14일(월) 09:50부터 2번", "창의융합: 12월 14일(월) 13:10"],
+      nearest: "12월 14일(월) 09:50 「2학년 과학」",
+    });
+    expect(classPrepLines([monday[2]], "2026-12-12", "2026-12-18")).toEqual({ lines: [], nearest: "" });
   });
 });
 
@@ -236,6 +252,21 @@ describe("get_my_day: 월요일 아침 정리", () => {
   test("하루 정리 부분 목록은 실제 출력 키와 맞는다", async () => {
     const out = await getMyDay.handler(ctx, {});
     const produced = Object.keys(out).filter((key) => DAY_SECTIONS.includes(key));
-    expect(produced).toEqual(expect.arrayContaining(["schedule", "mine", "reminders", "inbox", "closing", "clashes", "freeTime", "links", "firstStep"]));
+    expect(produced).toEqual(
+      expect.arrayContaining(["schedule", "mine", "reminders", "inbox", "closing", "clashes", "freeTime", "links", "firstStep", "classPrep"])
+    );
+  });
+
+  // 2026-12-12 햇살중 측정 advice: "요즘 수업 준비가 너무 밀려"에 평가 입력만 권했다.
+  test("수업 준비를 말하면 가장 가까운 수업의 다음 차시 자료가 먼저 할 일이다", async () => {
+    const plain = await getMyDay.handler(ctx, {});
+    expect(plain.classPrep).toEqual(["2학년 과학: 12월 14일(월) 09:50", "창의융합: 12월 14일(월) 13:10"]);
+    expect(plain.firstStep).not.toMatch(/^수업 준비/);
+    const out = await getMyDay.handler({ ...ctx, userMessage: "요즘 수업 준비가 너무 밀려" }, {});
+    expect(out.firstStep).toBe(
+      "수업 준비: 12월 14일(월) 09:50 「2학년 과학」 다음 차시 자료(지도안·학습지)부터 준비하기. 수업계획서의 다음 차시로 지도안 초안을 바로 써 드릴 수 있음"
+    );
+    expect(out.checklist[0]).toBe(out.firstStep);
+    expect(out.summary).toMatch(/classPrep/);
   });
 });
