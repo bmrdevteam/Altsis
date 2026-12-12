@@ -103,4 +103,38 @@ describe("학기 준비 쓰기", () => {
     expect(denied.summary).toMatch(/학교 관리자만/);
     expect(calls).toEqual([]);
   });
+
+  test("새 학기는 비활성으로 만들고, 앞 학기에서 설정·등록을 복사한다고 숫자로 말한다", async () => {
+    const calls = [];
+    const create = async (req, res) => (calls.push(req.body), res.status(200).send({ season: { _id: "z".repeat(24), school: "s1" } }));
+    const run = ctx(manager, { school: { _id: "s1" }, deps: { seasonControllers: { create } } });
+    const plan = await manageSeason.propose(run, { action: "create", year: "2027", term: "2학기", start: "2027-08-20", copyFrom: "지금 학기" });
+    expect(plan.summary).toContain("「2027학년도 2학기」를 새로 만들고 2026학년도 2학기에서 복사합니다");
+    expect(plan.summary).toContain("등록 3명(교사 1명, 학생 2명");
+    expect(plan.summary).toContain("수업·반복 일정은 복사하지 않습니다");
+    const done = await manageSeason.commit(run, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([{ school: "s1", year: "2027학년도", term: "2학기", period: { start: "2027-08-20" }, copyFrom: NOW._id }]);
+    expect(done.summary).toContain("새로 만들고 2026학년도 2학기에서 복사했습니다");
+    const dup = await manageSeason.propose(run, { action: "create", year: "2027", term: "1학기" });
+    expect(dup.read).toBe(true);
+    const empty = await manageSeason.propose(run, { action: "create", term: "1학기" });
+    expect(empty.summary).toMatch(/학년도\(예: 2027\)와 학기 이름/);
+  });
+
+  test("학기 양식 지정은 그 종류의 관리자 양식 하나만, 다른 학교 양식은 고르지 않는다", async () => {
+    const calls = [];
+    const FORMS = [
+      { _id: "f".repeat(24), title: "2027 기본 시간표", type: "timetable" },
+      { _id: "g".repeat(24), title: "다른 학교 시간표", type: "timetable", school: "s9" },
+    ];
+    const run = ctx(manager, { deps: { loadSeasonForms: async (type) => FORMS.filter((f) => f.type === type), seasonControllers: { updateFormTimetable: ok(calls, "timetable") } } });
+    const plan = await manageSeason.propose(run, { action: "set_form", semester: "다음 학기", formType: "timetable", form: "2027 기본 시간표" });
+    expect(plan.summary).toBe("2027학년도 1학기 시간표 양식을 「2027 기본 시간표」로 지정합니다(지금 없음). 이 학기에 이미 입력된 내용이 있으면 서버가 바꾸지 않습니다.");
+    const done = await manageSeason.commit(run, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([["timetable", NEXT._id, { form: "f".repeat(24) }]]);
+    expect(done.summary).toContain("지정했습니다");
+    const other = await manageSeason.propose(run, { action: "set_form", formType: "timetable", form: "g".repeat(24) });
+    expect(other.error).toBe("INVALID_INPUT");
+  });
 });
+
