@@ -458,6 +458,45 @@ const SCHOOL_SETTINGS = [
   },
 ];
 
+/* ---------- 일정 화면의 캘린더 종류(#770) ---------- */
+
+/** 일정 화면 ⚙ → 캘린더 탭의 기본 캘린더(frontend CalendarTab systemCategories와 같은 키). */
+export const CALENDAR_CATEGORIES = [
+  { key: "schoolCalendar", label: "학교 캘린더", word: /학교/ },
+  { key: "personalCalendar", label: "개인 캘린더", word: /개인/ },
+  { key: "enrollments", label: "수강 수업", word: /수강/ },
+  { key: "mentorings", label: "담당 수업", word: /담당|가르치/ },
+  { key: "memos", label: "메모", word: /메모/ },
+];
+
+const ALL_CATEGORIES_RE = /^(모두|전부|전체|다|모든\s*캘린더|모든\s*종류)(\s*보이기|\s*보이게)?$/;
+const EXCEPT_RE = /빼고|제외|말고|숨기|숨겨|끄|꺼|안\s*보/;
+
+/** "수강,담당" "수업만" "메모 빼고" "모두" → 보일 종류 키 목록. */
+export function parseShownCategories(text) {
+  const raw = String(text || "").trim();
+  if (ALL_CATEGORIES_RE.test(raw.replace(/\s+/g, " "))) return { value: CALENDAR_CATEGORIES.map((c) => c.key) };
+  const named = new Set(CALENDAR_CATEGORIES.filter((c) => c.word.test(raw)).map((c) => c.key));
+  // "수업"만 말하면 수강 수업과 담당 수업 둘 다(어느 쪽인지 말하지 않았다).
+  if (/수업/.test(raw) && !named.has("enrollments") && !named.has("mentorings")) {
+    named.add("enrollments");
+    named.add("mentorings");
+  }
+  if (!named.size) return { error: "보일 캘린더 종류를 알아듣지 못했습니다. 예: 수강,담당 / 학교,개인 / 모두 / 메모 빼고" };
+  const value = EXCEPT_RE.test(raw)
+    ? CALENDAR_CATEGORIES.map((c) => c.key).filter((k) => !named.has(k))
+    : CALENDAR_CATEGORIES.map((c) => c.key).filter((k) => named.has(k));
+  if (!value.length) return { error: "모든 종류를 숨길 수는 없습니다. 하나 이상은 보이게 해 주세요." };
+  return { value };
+}
+
+export const showCategories = (v) => {
+  const shown = CALENDAR_CATEGORIES.filter((c) => (v || []).includes(c.key));
+  if (shown.length === CALENDAR_CATEGORIES.length) return "모두 보임";
+  const hidden = CALENDAR_CATEGORIES.filter((c) => !(v || []).includes(c.key));
+  return `${shown.map((c) => c.label).join(", ")}만 보임(숨김: ${hidden.map((c) => c.label).join(", ")})`;
+};
+
 /* ---------- 카탈로그 ---------- */
 
 export const SETTINGS = [
@@ -504,6 +543,31 @@ export const SETTINGS = [
       setting.referenceTime = value;
       await setting.save();
     },
+    refresh: "calendarSettings",
+  },
+  {
+    // 일정 화면 ⚙ → 캘린더 탭의 기본 캘린더 체크(#770). 예전에는 브라우저에만 있어 Alter가 "찾지 못했다"고 했다.
+    id: "calendar.shownCategories",
+    label: "일정 화면에 보일 캘린더 종류(학교·개인·수강 수업·담당 수업·메모)",
+    area: "일정",
+    target: "self",
+    aliases: ["캘린더필터", "일정필터", "캘린더종류", "일정종류", "보일캘린더", "보이는캘린더", "수업만", "수업일정만", "학교일정만", "개인일정만", "메모숨기", "메모안보", "학교캘린더", "개인캘린더", "수강수업", "담당수업"],
+    valueHint: "보일 종류 목록(학교·개인·수강·담당·메모, 예: 수강,담당 / 모두 / 메모 빼고)",
+    parse: parseShownCategories,
+    show: showCategories,
+    same: (a, b) => [...(a || [])].sort().join() === [...(b || [])].sort().join(),
+    read: async (ctx) => {
+      const hidden = (await getOrCreateCalendarSetting(ctx.academyId, ctx.user)).hiddenCalendars || [];
+      return CALENDAR_CATEGORIES.map((c) => c.key).filter((k) => !hidden.includes(k));
+    },
+    apply: async (ctx, t, value) => {
+      const setting = await getOrCreateCalendarSetting(ctx.academyId, ctx.user);
+      // 직접 만든 캘린더(custom_)의 숨김은 그대로 둔다.
+      const custom = (setting.hiddenCalendars || []).filter((k) => k.startsWith("custom_"));
+      setting.hiddenCalendars = [...CALENDAR_CATEGORIES.map((c) => c.key).filter((k) => !value.includes(k)), ...custom];
+      await setting.save();
+    },
+    note: () => "직접 만든 캘린더의 보이기는 그대로 둡니다. 일정 화면 ⚙ → 캘린더 탭에서도 바꿀 수 있습니다.",
     refresh: "calendarSettings",
   },
   {

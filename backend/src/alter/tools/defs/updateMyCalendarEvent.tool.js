@@ -39,10 +39,14 @@ const input = z
     memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
     repeat: repeatInput.optional(),
     occurrence: z.string().regex(DATE_RE, "회차 날짜는 YYYY-MM-DD 형식입니다.").optional(),
+    // 0은 일정 시작 알림, 그 밖은 리마인더(화면 선택지만), -1은 알림 끄기(lib/eventAlerts.js, #769).
+    // null 대신 -1: 모델 공급자마다 anyOf(null) 스키마를 다르게 다룬다.
+    remindBefore: z.number().int().min(-1).max(1440).optional().describe("알림 0시작·15·30·60·1440분 전·-1끄기"),
   })
   .strict();
 
 const NOT_RECURRING_OCCURRENCE = "반복 일정이 아니어서 occurrence를 쓸 수 없습니다. occurrence 없이 바꿀 값만 넣으세요.";
+const ONE_OCCURRENCE_ALERT = "알림은 반복 전체에만 바꿀 수 있습니다(캘린더 화면도 같습니다). 알림을 바꾸려면 occurrence를 빼세요.";
 const NO_OCCURRENCE = "그 날짜에는 이 반복 일정의 회차가 없습니다. get_my_calendar로 회차 날짜를 확인하세요.";
 
 /**
@@ -52,6 +56,7 @@ const NO_OCCURRENCE = "그 날짜에는 이 반복 일정의 회차가 없습니
 const planOccurrence = (event, data) => {
   if (!isRecurring(event)) return { error: "INVALID_INPUT", summary: NOT_RECURRING_OCCURRENCE };
   if (data.repeat) return { error: "INVALID_INPUT", summary: "한 회차만 바꿀 때는 반복(repeat)을 바꿀 수 없습니다. 반복 전체를 바꾸려면 occurrence를 빼세요." };
+  if (data.remindBefore !== undefined) return { error: "INVALID_INPUT", summary: ONE_OCCURRENCE_ALERT };
   const span = occurrenceOn(event, data.occurrence);
   if (!span) return { error: "INVALID_INPUT", summary: NO_OCCURRENCE };
   const single = { title: event.title, description: event.description, isAllDay: event.isAllDay, start: span.start, end: span.end, recurrence: { type: "none" } };
@@ -73,6 +78,7 @@ const describe = (event, next, scope) => {
     changes.push(`제목을 「${next.patch.title}」${particle(next.patch.title, "으로/로")}`);
   }
   if (next.after !== next.before) changes.push(`${next.patch.recurrence ? "일시·반복을" : "일시를"} ${next.after}${particle(next.after, "으로/로")}`);
+  if (next.alertAfter !== undefined && next.alertAfter !== next.alertBefore) changes.push(`알림을 ${next.alertAfter}${particle(next.alertAfter, "으로/로")}`);
   const memoChanged = next.patch.description !== String(event.description || "");
   if (!changes.length && !memoChanged) return null;
   // 메모는 저장될 내용을 전부 보인다(지우는 것이면 지운다고 적는다).
@@ -237,6 +243,7 @@ export default defineTool({
         { label: "일정명", ...changed(event.title, next.patch.title) },
         { label: "일시", ...changed(next.before, next.after) },
         ...(oldMemo || newMemo ? [{ label: "메모", ...changed(oldMemo, newMemo) }] : []),
+        ...(next.alertAfter !== undefined ? [{ label: "알림", ...changed(next.alertBefore, next.alertAfter) }] : []),
       ],
       note: `${isRecurring(event) ? "반복 전체가 바뀝니다." : ""}${clash}`.trim(),
     };
@@ -281,6 +288,8 @@ export default defineTool({
         end: patch.end.toISOString(),
         isAllDay: patch.isAllDay,
         ...(patch.recurrence ? { recurrence: patch.recurrence } : {}),
+        ...(patch.reminder ? { reminder: patch.reminder } : {}),
+        ...(patch.scheduleStart ? { scheduleStart: patch.scheduleStart } : {}),
         notifySchool: false,
       },
     });

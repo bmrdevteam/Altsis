@@ -3,6 +3,7 @@
  * 카드를 만들 때와 누를 때 같은 계산을 한다.
  */
 
+import { eventAlertWords, planAlert } from "./eventAlerts.js";
 import { allDayDate, allDayLabel, allDayParts, seoulDateTime, seoulLabel, seoulParts } from "./wallTime.js";
 import { isRecurring, planRepeat, repeatLabel } from "./eventRepeat.js";
 
@@ -24,7 +25,7 @@ export const eventLabel = (event) => {
   return `${seoulLabel(start)} ~ ${sameDay ? seoulParts(end).time : seoulLabel(end)}`;
 };
 
-const CHANGE_KEYS = ["title", "date", "startTime", "endTime", "allDay", "memo", "repeat"];
+const CHANGE_KEYS = ["title", "date", "startTime", "endTime", "allDay", "memo", "repeat", "remindBefore"];
 
 /**
  * 반복 일정에 date를 주면 반복 전체를 그날로 옮기는지, 한 회차만 옮기는지 갈라지지 않는다.
@@ -92,8 +93,20 @@ export const planEventUpdate = (event, data) => {
     }
     patch.recurrence = rule.recurrence;
   }
+  // 알림(#769): 일정 시작 알림과 리마인더를 화면 선택지대로 바꾼다. 바꾸지 않으면 건드리지 않는다.
+  const alert = planAlert(data.remindBefore, allDay);
+  if (alert?.error) return alert;
+  if (alert) {
+    patch.reminder = alert.reminder;
+    patch.scheduleStart = alert.scheduleStart;
+  }
   const after = { ...patch, recurrence: patch.recurrence || event.recurrence };
-  return { patch, before: eventLabelWithRepeat(event), after: eventLabelWithRepeat(after) };
+  return {
+    patch,
+    ...(alert ? { alertBefore: eventAlertWords(event), alertAfter: alert.text } : {}),
+    before: eventLabelWithRepeat(event),
+    after: eventLabelWithRepeat(after),
+  };
 };
 
 /** 카드를 만들 때 본 일정 상태. 누를 때 같지 않으면 카드와 다른 값이 저장되므로 멈춘다. */
