@@ -3,7 +3,11 @@
  * @description 페이지에 이미 로드된 데이터만 요약·길이 제한해 서버로 보낸다.
  */
 import { summarizeFileCellValue } from "editor/functions/fileCell";
-import { extractSyllabusInputFields } from "./syllabusAiFields";
+import {
+  extractSyllabusChoiceFields,
+  extractSyllabusInputFields,
+  readSyllabusChoiceText,
+} from "./syllabusAiFields";
 
 export type TAlterChatSnapshotItem = {
   title: string;
@@ -439,6 +443,12 @@ export const buildSyllabusViewChatSnapshot = (
       const clipped = clipText(summarizeFileCellValue(v) ?? v, 500);
       if (clipped) fields[k] = clipped;
     }
+  }
+  // 고르는 칸(가치분야·수준·등급기준 등)은 화면에 보이는 글로 넣는다(#728).
+  for (const f of extractSyllabusChoiceFields(formSyllabus)) {
+    const text = clipText(readSyllabusChoiceText(info, f), 500);
+    if (text && fields[f.name] == null) fields[f.name] = text;
+    if (text && fields[f.id] != null && f.id !== f.name) delete fields[f.id];
   }
 
   return finalizeChatSnapshot(
