@@ -590,6 +590,8 @@ export const runAlterAgent = async ({
     ask: result.ask || null,
     toolNames,
     toolSteps: result.toolSteps,
+    // 고리가 멈춘 까닭(core/loopStop.js). 측정 화면과 감사가 "왜 끝까지 못 갔는지"를 센다.
+    stop: result.stop || null,
     tokenUsage: reportedUsage,
     usage: reportedUsage,
     trace: result.trace || [],

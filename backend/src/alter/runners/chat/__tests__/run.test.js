@@ -67,7 +67,9 @@ describe("runChatAgent with a screen chip skill", () => {
         };
       },
     });
-    expect(result.toolSteps).toBe(MAX_SKILL_TOOL_STEPS);
+    // 같은 호출만 되풀이하면 한도 전에 멈춘다(core/loopStop.js). 한도는 프롬프트의 값으로 본다.
+    expect(result.toolSteps).toBeLessThanOrEqual(MAX_SKILL_TOOL_STEPS);
+    expect(result.stop?.rule).toBe("same_call");
     expect(prompt).toContain(`도구는 최대 ${MAX_SKILL_TOOL_STEPS}번`);
   });
 });

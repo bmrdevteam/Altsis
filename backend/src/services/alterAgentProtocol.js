@@ -17,6 +17,7 @@ import { addUsage, asUsage } from "../alter/core/usage.js";
 import { runningText, stepText } from "../alter/core/stepText.js";
 import { calendarLines } from "../alter/core/koDates.js";
 import { pendingClaimNote, pendingDoneClaims } from "../alter/core/pendingClaims.js";
+import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 
 /** 인자 순서와 상관없는 비교용 문자열. */
 const stableArgs = (value) => {
@@ -515,6 +516,8 @@ export const runAgentLoop = async ({
   const factsByTool = new Map();
   // 이번 턴에 이미 부른 읽기 도구와 인자(runTool의 되풀이 막기).
   const readCalls = new Set();
+  // 같은 호출 되풀이·이어진 실패를 일찍 끊고 까닭을 남긴다(core/loopStop.js).
+  const guard = createLoopGuard(stableArgs);
   const answerFactList = () => [...factsByTool.values()].flat();
   // 도구가 돌려준 사실의 짧은 사본. 답을 다시 손보는 단계(추천 고쳐 쓰기)가 답에 없던 확인된 사실
   // (예: 화요일 5·6교시가 연속 수업)을 근거로 쓸 수 있게 한다. 화면이나 응답으로는 내보내지 않는다.
@@ -559,6 +562,7 @@ export const runAgentLoop = async ({
     }
     return {
       ...extra,
+      ...(guard.stop ? { stop: { ...guard.stop } } : {}),
       text,
       links: normalized,
       trace,
@@ -617,6 +621,17 @@ export const runAgentLoop = async ({
     // 읽기 도구를 같은 인자로 다시 부르면 실행하지 않는다. 한 턴 안에서는 읽은 값이 바뀌지 않는다(쓰기는 카드만 만든다).
     // 저가 모델이 답할 거리를 못 찾으면 같은 조회를 되풀이했다(#705: 결재 대기 3번, 내 수업 2번 → 19단계·10 Alt).
     const readKey = tool?.readOnly === true ? `${action.name}:${stableArgs(safeArgs)}` : "";
+    if (guard.beforeCall(action.name, safeArgs)) {
+      emit("step", { message: "같은 확인을 되풀이해 멈추는 중…" });
+      steps.push({ name: action.name, status: "error" });
+      return {
+        wrapped: wrapToolResult(action.name, { error: "같은 호출을 되풀이해 실행하지 않았습니다." }),
+        usage: null,
+        audits: [],
+        diagnostics: [],
+        failed: true,
+      };
+    }
     if (readKey && readCalls.has(readKey)) {
       emit("tool", { name: action.name, status: "done", label, summary: "이미 확인함" });
       steps.push({ name: action.name, status: "done" });
@@ -631,6 +646,7 @@ export const runAgentLoop = async ({
     emit("tool", { name: action.name, status: "running", label, activity: runningText(tool || { label }) });
     const finish = (wrapped, usage, audits, data) => ({
       wrapped,
+      failed: !data || Boolean(data?.error),
       usage: asUsage(usage),
       audits: audits || [],
       diagnostics: [toolDiagnostic(action.name, data)].filter(Boolean),
@@ -753,8 +769,9 @@ export const runAgentLoop = async ({
         }))
         .filter((call) => call.name);
     const ask = async (forceFinal, noTools = false) => {
+      const why = forceFinal ? stopNote(guard.stop) : "";
       const generated = await generate({
-        systemInstruction: forceFinal ? `${systemBase}\n\n${NATIVE_FORCE_FINAL_NOTE}` : systemBase,
+        systemInstruction: forceFinal ? `${systemBase}\n\n${why || NATIVE_FORCE_FINAL_NOTE}` : systemBase,
         messages,
         tools: toolDefs.length ? toolDefs : undefined,
         catalog: tools,
@@ -841,6 +858,7 @@ export const runAgentLoop = async ({
           noteTurn([action.name], [ran.wrapped], ran.usage, ran.audits, ran.diagnostics);
           messages.push({ role: "user", content: ran.wrapped });
           if (askCard) return askedDone();
+          if (guard.afterTurn([{ name: action.name, failed: ran.failed }])) break;
           continue;
         }
         const error =
@@ -869,6 +887,7 @@ export const runAgentLoop = async ({
       const turnAudits = [];
       const turnDiagnostics = [];
       let turnUsage = null;
+      const turnResults = [];
       for (const call of accepted) {
         toolSteps += 1;
         const ran = await runTool(call);
@@ -877,6 +896,7 @@ export const runAgentLoop = async ({
         turnAudits.push(...(ran.audits || []));
         turnDiagnostics.push(...(ran.diagnostics || []));
         turnUsage = addUsage(turnUsage, ran.usage);
+        turnResults.push({ name: call.name, failed: ran.failed });
         messages.push({
           role: "tool",
           toolCallId: call.id,
@@ -898,14 +918,19 @@ export const runAgentLoop = async ({
       }
       noteTurn(turnNames, turnWrapped, turnUsage, turnAudits, turnDiagnostics);
       if (askCard) return askedDone();
+      if (guard.afterTurn(turnResults)) break;
       if (toolSteps >= limit) break;
     }
+
+    // 한도에 닿아서가 아니라 멈춤 규칙으로 나왔으면 capped가 아니다. 어느 쪽이든 stop에 까닭이 남는다.
+    const ruled = Boolean(guard.stop);
+    if (!ruled) guard.capped(toolSteps);
 
     const closing = await ask(true);
     const parsed = parseAgentAction(closing.text);
     if (closing.toolCalls.length || parsed.type !== "final" || !parsed.text) {
-      return done({ text: CAP_FALLBACK, toolSteps, capped: true, steps });
+      return done({ text: CAP_FALLBACK, toolSteps, capped: !ruled, steps });
     }
-    return done({ text: parsed.text, toolSteps, capped: true, steps });
+    return done({ text: parsed.text, toolSteps, capped: !ruled, steps });
   }
 };
