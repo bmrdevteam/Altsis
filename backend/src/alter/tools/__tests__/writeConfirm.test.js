@@ -217,6 +217,13 @@ describe("제안 → 확인 → 실행", () => {
     });
     const out = await tool.handler(ctx, { title: "상담" });
     expect(out).toMatchObject({ error: "THIN", redo: true });
+    // 다른 도구로 가라는 redoWith도 넘긴다(#845: 같은 이름 활동은 edit_activity로).
+    const other = defineTool({
+      ...writeSpec(commit),
+      name: "test_write_redo_with",
+      propose: async () => ({ error: "SAME", summary: "고치기로.", redo: true, redoWith: "edit_activity" }),
+    });
+    expect(await other.handler(ctx, { title: "상담" })).toMatchObject({ error: "SAME", redo: true, redoWith: "edit_activity" });
     expect(out.confirmation).toBeUndefined();
   });
 

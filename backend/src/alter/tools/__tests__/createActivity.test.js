@@ -99,8 +99,24 @@ describe("create_activity", () => {
     user,
     school: { _id: "s1" },
     seasonId: "d".repeat(24),
-    deps: { loadActivityTargets: async () => [science, homeroom] },
+    deps: { loadActivityTargets: async () => [science, homeroom], findEditableActivities: async () => [] },
     ...extra,
+  });
+
+  test("같은 보드에 이름이 같은 활동이 있으면 새로 만들지 않고 고치기로 돌린다(#845)", async () => {
+    const made = { _id: "f".repeat(24), title: "흐름 신청", isDraft: true, fields: [{ type: "input" }, { type: "input" }, { type: "radio" }] };
+    const row = { form: made, board: science, state: "비공개", pick: "2학년 과학/흐름 신청" };
+    const deps = { loadActivityTargets: async () => [science, homeroom], findEditableActivities: async () => [row] };
+    const spec = { title: "흐름 신청", kind: "application", questions: [{ label: "이름", type: "text" }, { label: "연락처", type: "text" }] };
+    const plan = await createActivity.propose(ctx({ deps }), { ...spec, board: "2학년 과학" });
+    expect(plan).toMatchObject({ error: "SAME_TITLE", redo: true, redoWith: "edit_activity" });
+    expect(plan.summary).toContain("「2학년 과학」 보드에 이름이 같은 활동 「흐름 신청」(비공개, 문항 3개)이 이미 있어 새로 만들지 않았습니다");
+    expect(plan.summary).toContain('edit_activity(activity "2학년 과학/흐름 신청")');
+    // 다른 보드의 같은 이름이나 다른 이름은 그대로 만든다.
+    const elsewhere = await createActivity.propose(ctx({ deps }), { ...spec, board: "3반 담임" });
+    expect(elsewhere.error).toBeUndefined();
+    const other = await createActivity.propose(ctx({ deps }), { ...spec, title: "흐름 신청 2차", board: "2학년 과학" });
+    expect(other.error).toBeUndefined();
   });
 
   test("카드에는 고른 보드 id를 담아 누를 때 같은 보드에 만든다", async () => {
