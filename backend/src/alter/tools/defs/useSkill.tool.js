@@ -6,7 +6,7 @@
 import { screenDraftSkill } from "../../skills/screenDraft.js";
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
-import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, wantsNewImage } from "../../skills/intent.js";
+import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, postsToBoard, wantsNewImage } from "../../skills/intent.js";
 import { defineTool } from "../defineTool.js";
 import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
 import { priorFormEditContext } from "../lib/priorFormDraft.js";
@@ -20,6 +20,9 @@ export const FILING_GUIDE =
 /** 답을 받는 신청서·설문을 관리자 양식(form-draft)으로 만들려 할 때 돌려보내는 말(#756). */
 export const RESPONSE_FORM_IS_ACTIVITY =
   "관리자 양식(form-draft)을 만들지 않았습니다. 이 스킬은 시간표·강의계획서·출력 양식 설계용이라, 정하지 않으면 시간표 양식이 되어 요청에 없는 시간표 선택 칸이 붙습니다. 이름·날짜처럼 사람에게 답을 받는 신청서·설문은 보드 활동입니다. create_activity로 사용자가 말한 문항만 담아 비공개로 만드세요(어느 보드인지 모르면 ask_user로 물으세요). 요청에 없는 문항·안내 문구를 덧붙이지 마세요.";
+
+export const BOARD_POST_IS_WRITE_POST =
+  "문서 초안(document-draft)을 만들지 않았습니다. 게시판에 글을 써 달라는 말이라 write_post로 그 보드에 비공개 초안 글을 올리는 확인 카드를 내세요. 사용자가 준 제목 표시(예: [Muse 시험])는 제목에 그대로 두세요. 어느 보드인지 모르면 ask_user로 물으세요.";
 
 export const ACTIVITY_ELSEWHERE =
   "활동 초안을 만들지 않았습니다. 지금 화면은 활동 편집 화면이 아니라 초안을 반영할 곳이 없습니다. 활동·퀴즈·설문은 create_activity로 문항까지 채워 보드에 비공개로 만드세요.";
@@ -81,7 +84,7 @@ const useSkill = defineTool({
     "request에는 사용자의 요청 문장을 그대로 적으세요. 확인 카드가 돌아오면 같은 스킬을 다시 호출하지 마세요.",
     "채점 요청: use_skill skillId assessment-grade(request에 학생 이름). 채점 화면에 초안을 넣고 확정은 교사가 합니다.",
     "수업 평가 글(세특·멘토평가 등) 초안은 어느 화면에서든 use_skill skillId evaluation-draft, course에 수업 이름. 서버가 그 수업 평가 표를 읽어 초안을 만들고, 선생님이 그 수업 평가 화면에서 확인·저장합니다.",
-    "사용자가 앞선 결과를 묻거나(어디에 넣었나요?) 불만을 말하면 use_skill을 부르지 말고 대화 기록으로 답하세요. 시·에세이·편지·인사말 같은 글은 답에 바로 쓰고, document-draft는 공지·문서를 보드에 올리겠다고 할 때만 씁니다. form-draft는 시간표·출력 양식 설계에만 씁니다.",
+    "사용자가 앞선 결과를 묻거나(어디에 넣었나요?) 불만을 말하면 use_skill을 부르지 말고 대화 기록으로 답하세요. 시·에세이·편지·인사말 같은 글은 답에 바로 쓰고, document-draft는 보드 글 편집 화면에서 그 글을 채울 때만 씁니다. 게시판에 글을 써 달라면 write_post입니다. form-draft는 시간표·출력 양식 설계에만 씁니다.",
     "앞 문서·대화 내용을 그림으로 그려 달라면 generate_image의 request에 그 내용의 제목과 핵심을 요약해 적으세요. '위 내용' 같은 말만 넘기지 마세요.",
     "학교 데이터(학생 수, 성적, 출석 등)로 차트를 그려 달라면 먼저 읽기 도구로 실제 숫자를 찾고, generate_image의 request에 그 숫자와 항목 이름을 함께 적으세요. 숫자를 찾지 못했으면 그림을 만들지 말고 그렇다고 답하세요. 숫자를 지어내지 마세요.",
   ],
@@ -113,6 +116,15 @@ const useSkill = defineTool({
       isResponseFormRequest(`${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`)
     ) {
       return { summary: RESPONSE_FORM_IS_ACTIVITY, error: RESPONSE_FORM_IS_ACTIVITY, redo: true, redoWith: "create_activity", readOnly: true };
+    }
+    // 「공지를 게시판에 써 줘」는 보드 글쓰기다. 문서 초안을 만들면 게시판을 다시 고르고 새 글 화면으로 옮겨 손으로
+    // 저장해야 했다(#844). 보드 글 편집 화면에서 그 글을 채우는 때만 문서 초안으로 둔다.
+    if (
+      input.skillId === "document-draft" &&
+      ctx.pageContext?.pageType !== "document" &&
+      postsToBoard(`${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`)
+    ) {
+      return { summary: BOARD_POST_IS_WRITE_POST, error: BOARD_POST_IS_WRITE_POST, redo: true, redoWith: "write_post", readOnly: true };
     }
     // 사진만 올렸거나 그림을 말하지 않았는데 이미지 생성을 부르는 일을 막는다(앞 턴이 그림이었어도).
     if (input.skillId === "generate_image" && !wantsNewImage(ctx.userMessage ?? ctx.message ?? "")) {
