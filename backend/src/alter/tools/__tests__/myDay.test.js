@@ -149,6 +149,23 @@ describe("get_my_day 실행", () => {
     expect(out.busiest || "").not.toMatch(/12월 8일/);
   });
 
+  test("토요일에 이번 주 수업 준비를 물으면 다음 주를 읽고 그 사실을 준다(#757)", async () => {
+    const satCtx = { ...ctx, now: "2026-12-12T08:00:00Z", userMessage: "이번 주 수업 준비 정리해 줘" };
+    const out = await getMyDay.handler(satCtx, { date: "2026-12-07", days: 7 });
+    expect(out.weekShift).toBe(
+      "오늘 12월 12일(토)은 주말이라 12월 7일(월)~12월 13일(일) 주의 수업은 모두 끝났습니다. 준비는 다음 주 12월 14일(월)~12월 18일(금)를 기준으로 읽었습니다."
+    );
+    expect(out.schedule.split("\n")[0]).toMatch(/^12월 14일\(월\)/);
+    expect(out.answerFacts[0]).toMatch(/준비는 다음 주/);
+  });
+
+  test("준비가 아닌 정리이거나 학교 날이 남았으면 그대로 본다", async () => {
+    const sat = await getMyDay.handler({ ...ctx, now: "2026-12-12T08:00:00Z", userMessage: "이번 주 어땠는지 정리해 줘" }, { date: "2026-12-07", days: 7 });
+    expect(sat.weekShift).toBeUndefined();
+    const thu = await getMyDay.handler({ ...ctx, now: "2026-12-10T08:00:00Z", userMessage: "이번 주 수업 준비" }, { date: "2026-12-07", days: 7 });
+    expect(thu.weekShift).toBeUndefined();
+  });
+
   test("학생은 쓸 수 없다", async () => {
     const out = await getMyDay.handler({ ...ctx, registration: { role: "student" } }, {});
     expect(out.error).toBeTruthy();

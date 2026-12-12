@@ -133,6 +133,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       error: plan.error,
       readOnly: true,
       ...(plan.redo ? { redo: true } : {}),
+      // 돌려보내며 갈 곳(다른 화면) 바로가기를 줄 수 있다(예: 관리자 양식 화면, #755).
+      ...(Array.isArray(plan.links) && plan.links.length ? { links: plan.links } : {}),
       ...offer,
     };
   }

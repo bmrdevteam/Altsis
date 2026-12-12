@@ -47,3 +47,16 @@ export const confirmationCardState = (
   if (card.stage === "before_apply") return "apply";
   return "pending";
 };
+
+/**
+ * 확인을 누른 뒤 응답을 기다릴 한도(ms). 넘기면 요청을 끊고 대화 기록으로 결과를 확인한다(#753).
+ * 쓰기 도구 카드(일정 지우기 등, 이름이 밑줄)는 몇 초면 끝나고, 스킬 초안은 수십 초 걸린다.
+ */
+export const confirmationStallMs = (
+  card: AlterConfirmationCard | null | undefined,
+  action: "proceed" | "cancel" | "apply"
+) => {
+  if (action !== "proceed") return 20_000;
+  const id = String(card?.skillId || "");
+  return /_/.test(id) ? 45_000 : 150_000;
+};
