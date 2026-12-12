@@ -359,8 +359,10 @@ ${hintLines.join("\n")}
  * 저가 모델은 돌려보낸 결과를 받고 "카드에서 확인하세요"라며 끝내곤 했다(2026-12-11 하루 평가 9번:
  * 지난 수업 기록을 받은 뒤 수업안을 다시 쓰지 않고 4단계로 끝남). 가드마다 막지 않고 루프가 한 곳에서 본다.
  */
-export const redoNote = (name, label) =>
-  `아직 ${label || name}을(를) 끝내지 않았습니다. 사용자는 결과를 받지 못했습니다. 바로 앞 ${name} 결과의 지시를 따라 ${name}을(를) 다시 부르세요. 다시 부를 수 없으면 무엇을 못 끝냈는지 사용자에게 그대로 말하세요.`;
+export const redoNote = (name, label, next = "") =>
+  next && next !== name
+    ? `아직 ${label || name}을(를) 끝내지 않았습니다. 사용자는 결과를 받지 못했습니다. 바로 앞 ${name} 결과의 지시를 따라 ${next}을(를) 부르세요. 부를 수 없으면 무엇을 못 끝냈는지 사용자에게 그대로 말하세요.`
+    : `아직 ${label || name}을(를) 끝내지 않았습니다. 사용자는 결과를 받지 못했습니다. 바로 앞 ${name} 결과의 지시를 따라 ${name}을(를) 다시 부르세요. 다시 부를 수 없으면 무엇을 못 끝냈는지 사용자에게 그대로 말하세요.`;
 
 /**
  * 도구가 사용자의 목표로 가는 다음 할 일(offer)을 줬는데 답이 "할 수 없었습니다"로 끝나면 한 번 되돌린다.
@@ -650,8 +652,9 @@ export const runAgentLoop = async ({
       }
       if (data?.draft) draft = data.draft;
       if (data?.confirmation) confirmation = data.confirmation;
-      if (data?.redo && data?.error) pendingRedo = { name: action.name, label };
-      else if (pendingRedo?.name === action.name && !data?.error) pendingRedo = null;
+      // redoWith: 같은 도구가 아니라 다른 도구로 가라고 돌려보낸 경우(강의계획서 칸 고치기를 설정·문서 도구가 받았을 때).
+      if (data?.redo && data?.error) pendingRedo = { name: action.name, label, next: String(data.redoWith || "") };
+      else if (pendingRedo && (pendingRedo.name === action.name || pendingRedo.next === action.name) && !data?.error) pendingRedo = null;
       if (data?.ask && !askCard) askCard = data.ask;
       if (data?.offer?.tool && data?.offer?.text) pendingOffer = { tool: String(data.offer.tool), text: String(data.offer.text).slice(0, 400) };
       else if (pendingOffer && action.name === pendingOffer.tool) pendingOffer = null;
@@ -672,6 +675,7 @@ export const runAgentLoop = async ({
         delete forModel.ask;
         delete forModel.display;
         delete forModel.redo;
+        delete forModel.redoWith;
         delete forModel.offer;
         if (Array.isArray(forModel.images)) {
           forModel.images = forModel.images.slice(0, 1).map((image) => ({
@@ -763,7 +767,7 @@ export const runAgentLoop = async ({
             redoNudged = true;
             emit("step", { message: `${pendingRedo.label} 다시 하는 중…` });
             messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label) }) });
+            messages.push({ role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label, pendingRedo.next) }) });
             continue;
           }
           if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });

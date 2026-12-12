@@ -9,6 +9,7 @@ import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { boardScoped, boardTwinLine, boardTwinOf, matchSettings, resolveTarget, SETTINGS } from "../lib/settingsCatalog.js";
 import { boundaryFor, insteadText } from "../../core/boundaries.js";
+import { syllabusFieldNotSetting } from "../lib/pageRecordGuard.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
@@ -63,6 +64,8 @@ export default defineTool({
   ],
   include: chatOnly,
   async handler(ctx, args = {}) {
+    const syllabusField = syllabusFieldNotSetting(ctx);
+    if (syllabusField) return syllabusField;
     // 모델이 줄여 쓴 query만 보면 "주말은 안 보이게 하고 8시부터"의 한쪽만 찾는다. 사용자 말로도 찾아 합친다.
     // query가 무언가를 찾았으면 같은 영역(일정·활동·학기…)의 설정만 더한다. "금요일로 마감"의 '요일' 같은 곁말이 딴 영역을 끌어오지 않게.
     const fromQuery = matchSettings(args.query);

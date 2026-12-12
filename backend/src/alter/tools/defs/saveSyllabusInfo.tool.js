@@ -23,7 +23,8 @@ import {
   nextSyllabusInfo,
   planSyllabusSave,
   syllabusEditBlock,
-  syllabusFields,
+  syllabusFieldList,
+  syllabusSaveFields,
   syllabusPinOf,
   syllabusSaveSummary,
 } from "../lib/syllabusWrite.js";
@@ -41,8 +42,8 @@ const input = z
       .array(
         z
           .object({
-            field: z.string().trim().min(1).max(60).describe("강의계획서 양식의 칸 이름(예: 학습 목표, 평가 방법)"),
-            value: z.string().max(SYLLABUS_VALUE_MAX).describe("그 칸에 넣을 전체 글"),
+            field: z.string().trim().min(1).max(60).describe("강의계획서 양식의 칸 이름(예: 학습 목표, 평가 방법, 등급기준)"),
+            value: z.string().max(SYLLABUS_VALUE_MAX).describe("그 칸에 넣을 전체 글. 고르는 칸(등급기준·가치분야 등)은 고를 선택지의 이름"),
           })
           .strict()
       )
@@ -73,7 +74,7 @@ const loadTarget = async (ctx) => {
     Syllabus(academyId).find(filter).select(COURSE_FIELDS).sort({ classTitle: 1, _id: 1 }).limit(COURSE_SCAN).lean(),
   ]);
   return {
-    fields: syllabusFields(season?.formSyllabus),
+    fields: syllabusSaveFields(season?.formSyllabus),
     permitted: Boolean(registration?.permissionSyllabusV2),
     manager,
     courses,
@@ -113,11 +114,13 @@ const plan = async (ctx, data) => {
     overwrite: data.overwrite === true,
   });
   const problemLine = problems.length
-    ? ` 넣지 못하는 것: ${problems.slice(0, 4).join("; ")}${problems.length > 4 ? ` 외 ${problems.length - 4}건` : ""}. 양식 칸: ${target.fields.slice(0, 10).map((one) => one.name).join(", ")}.`
+    ? ` 넣지 못하는 것: ${problems.slice(0, 4).join("; ")}${problems.length > 4 ? ` 외 ${problems.length - 4}건` : ""}. 양식 칸: ${syllabusFieldList(target.fields)}.`
     : "";
   if (!changes.length) {
     // 빈 칸이 어디인지는 코드가 센다. "빈 칸 채워 줘"에 모델이 이미 쓴 칸으로 저장을 시도하고 덮어쓸지 되묻던 일(2026-12-12 햇살중).
-    const empty = target.fields.filter((field) => !String(readSyllabusInfoValue(syllabus.info || {}, field) ?? "").trim()).map((one) => one.name);
+    const empty = target.fields
+      .filter((field) => !Array.isArray(field.options) && !String(readSyllabusInfoValue(syllabus.info || {}, field) ?? "").trim())
+      .map((one) => one.name);
     const emptyLine = ` 양식 ${target.fields.length}칸 중 빈 칸: ${empty.length ? empty.slice(0, 8).join(", ") : "없음(모두 채워져 있음)"}.`;
     const keptLine = kept.length ? `이미 쓴 칸 ${kept.length}개(${kept.slice(0, 4).join(", ")})는 덮어쓰라고 하지 않아 그대로 둡니다(사용자가 고쳐 쓰라고 했을 때만 overwrite).` : problems.length ? "" : "지금 값과 같아 바꿀 칸이 없습니다.";
     return { error: `「${syllabus.classTitle}」 강의계획서에 저장할 칸이 없습니다. ${keptLine}${emptyLine}${problemLine}`.replace(/\s+/g, " ").trim() };
@@ -130,6 +133,15 @@ const plan = async (ctx, data) => {
       overwrite: true,
     },
     pin: syllabusPinOf(syllabus._id, changes),
+    // 카드는 칸마다 전·후를 보인다(고르는 칸은 선택지 글로).
+    card: {
+      fields: changes.map((one) => ({
+        label: one.name,
+        value: one.choice ? one.shown : one.value,
+        before: one.choice ? one.shownBefore : one.before,
+      })),
+      note: kept.length ? `이미 쓴 칸 ${kept.length}개(${kept.slice(0, 4).join(", ")})는 그대로 둡니다.` : "",
+    },
   };
 };
 
@@ -140,7 +152,7 @@ const saveSyllabusInfo = defineTool({
   label: "강의계획서 저장",
   activity: "강의계획서에 넣는 중",
   description:
-    "이번 학기 내 수업(개설했거나 멘토인 수업) 강의계획서의 세부 항목 칸(학습 목표·평가 방법·주차별 계획 등 학교 양식 칸)에 글을 저장합니다. 확인 카드를 누르면 수업 수정 화면과 같은 권한으로 저장되고, 수업명·시간·강의실·정원은 바뀌지 않습니다. 이미 쓴 칸은 overwrite일 때만 바꿉니다.",
+    "이번 학기 내 수업(개설했거나 멘토인 수업) 강의계획서의 세부 항목 칸(학습 목표·평가 방법·주차별 계획 등 학교 양식 칸)에 글을 저장하고, 고르는 칸(등급기준·가치분야·역량분야 등)은 선택지 하나로 바꿉니다. 확인 카드를 누르면 수업 수정 화면과 같은 권한으로 저장되고, 수업명·시간·강의실·정원은 바뀌지 않습니다. 이미 쓴 칸은 overwrite일 때만 바꿉니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -164,12 +176,13 @@ const saveSyllabusInfo = defineTool({
     if (ctx.pageContext?.pageType === "syllabus-edit") {
       return {
         error: "INVALID_INPUT",
-        summary: "수업 개설·수정 화면이 열려 있어 따로 저장하지 않습니다. 초안을 화면에 반영(「전체에 반영」)한 뒤 화면의 저장 버튼으로 저장하라고 안내하세요.",
+        summary:
+          "수업 개설·수정 화면이 열려 있어 따로 저장하지 않습니다(화면 저장이 덮습니다). use_skill로 syllabus-draft를 불러 그 칸의 새 값(고르는 칸은 선택지)을 만드세요. 결과 카드의 반영 버튼이 화면 칸에 넣고, 사용자가 화면의 저장 버튼으로 저장합니다.",
       };
     }
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
-    return { summary: result.summary, input: result.input, pin: result.pin };
+    return { summary: result.summary, input: result.input, pin: result.pin, card: result.card };
   },
   async commit(ctx, data, { pin } = {}) {
     const target = await loadTarget(ctx);
@@ -184,6 +197,13 @@ const saveSyllabusInfo = defineTool({
       const field = byId.get(String(one.field));
       if (!field) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 강의계획서 양식이 바뀌었습니다. 다시 요청해 주세요.");
       const info = syllabus.info || {};
+      if (Array.isArray(field.options)) {
+        // 고르는 칸은 카드에 실린 선택지 value 그대로. 그사이 선택지가 바뀌었으면 저장하지 않는다.
+        if (!field.options.some((option) => option.value === String(one.value))) {
+          throw new AlterError("CHANGED_SINCE_CARD", 409, `카드를 만든 뒤 「${field.name}」 선택지가 바뀌었습니다. 다시 요청해 주세요.`);
+        }
+        return { id: field.id, name: field.name, value: String(one.value), before: String(info[field.id] ?? info[field.name] ?? "") };
+      }
       const before = String(info[field.id] ?? info[field.name] ?? "").trim();
       return { id: field.id, name: field.name, value: one.value, before };
     });
