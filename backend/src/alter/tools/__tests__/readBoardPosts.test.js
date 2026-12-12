@@ -45,6 +45,7 @@ const ctx = (extra = {}) => ({
       { board: homeroom, role: "teacher" },
     ],
     findPosts,
+    countComments: async (ids) => new Map(ids.map(String).filter((id) => id === "1".repeat(24)).map((id) => [id, 2])),
     loadComments: async () => ({
       count: 1,
       rows: [{ authorName: "학생1", content: "범위에 유전도 들어가나요?", createdAt: new Date("2026-12-11T01:00:00Z") }],
@@ -106,5 +107,18 @@ describe("볼 수 있는 사람", () => {
     expect(audienceLine({ permissionRead: { users: [{ userName: "김하늘" }, { userId: "lee01" }] } })).toBe("볼 수 있는 사람: 2명만(김하늘, lee01)");
     expect(audienceLine({ isDraft: true })).toBe("볼 수 있는 사람: 작성자만(비공개 초안)");
     expect(audienceLine({ permissionRead: { users: [] } })).toBe("볼 수 있는 사람: 보드 구성원 전체");
+  });
+});
+
+describe("보드 글 목록의 댓글 수", () => {
+  test("목록 줄마다 댓글 수를 적고, 댓글 달린 글만 고를 수 있다", async () => {
+    const list = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id } }), {});
+    expect(list.summary).toContain("「기말고사 범위 안내」 · 2학년 과학 기말고사 대비 · 박선생 · 2026년 12월 10일 (목) · 댓글 2개");
+    expect(list.summary).toContain("「실험 보고서 양식」 · 2학년 과학 기말고사 대비 · 박선생 · 2026년 12월 10일 (목) · 댓글 0개");
+    const only = await readBoardPosts.handler(ctx(), { board: "과학", withComments: true });
+    expect(only.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드에서 댓글 달린 글 1개\(최근 글 3개 중\)/);
+    expect(only.summary).not.toContain("실험 보고서 양식");
+    const none = await readBoardPosts.handler(ctx(), { board: "2학년 1반", withComments: true });
+    expect(none.summary).toBe("「2학년 1반」 보드의 최근 글 1개 중 댓글 달린 글이 없습니다.");
   });
 });
