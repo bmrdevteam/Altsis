@@ -18,7 +18,7 @@ import {
   touchAlterConversationWorking,
 } from "../services/alterConversations.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
-import { carriedTextAttachments } from "../services/alterCarriedAttachments.js";
+import { carriedImageAttachments, carriedTextAttachments } from "../services/alterCarriedAttachments.js";
 
 /** 스트림이 조용할 때 연결 유지 줄을 보내는 간격. 앞단 프록시의 유휴 끊김(약 60초)보다 짧게. */
 export const SSE_HEARTBEAT_MS = 15_000;
@@ -144,6 +144,13 @@ export const runAlter = async (req, res) => {
       conversationId,
       attachments: storedAttachments,
     });
+    // 이번 턴에 사진이 없으면 바로 앞 말들의 사진을 다시 보게 한다(#731).
+    const carriedImages = await carriedImageAttachments({
+      academyId: req.user.academyId,
+      userId: req.user._id,
+      conversationId,
+      attachments: storedAttachments,
+    });
 
     if (persist !== false) {
       try {
@@ -203,7 +210,12 @@ export const runAlter = async (req, res) => {
           skillId: chipSkill || undefined,
           customSkillId: customSkillId || undefined,
           seasonId,
-          context: carriedAttachments?.length ? { ...context, carriedAttachments } : context,
+          context: {
+            ...context,
+            attachments: storedAttachments,
+            ...(carriedAttachments?.length ? { carriedAttachments } : {}),
+            ...(carriedImages?.length ? { carriedImages } : {}),
+          },
           message,
           history,
           onEvent: sendEvent,

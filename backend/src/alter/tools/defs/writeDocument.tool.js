@@ -12,6 +12,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { isQuestionWithoutWriting } from "../../skills/intent.js";
 import { requestLanguage, writtenIn } from "../../core/docContracts.js";
 import { filingFirst } from "../lib/filingGuard.js";
+import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit } from "../../core/draftEdit.js";
 import { quoteWith } from "../../core/particle.js";
@@ -60,6 +61,8 @@ export default defineTool({
     }
     const filing = filingFirst(ctx);
     if (filing) return filing;
+    const record = pageRecordFirst(ctx);
+    if (record) return record;
     const title = String(rawArgs.title || "").trim().slice(0, TITLE_MAX);
     const content = String(rawArgs.content || "").trim().slice(0, CONTENT_MAX);
     const records = await classRecordFirst(ctx, { title });
