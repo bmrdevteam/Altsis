@@ -90,10 +90,33 @@ export const loadActivityTargets = async (ctx) => {
 };
 
 /**
- * 말한 보드 이름으로 고른다. 이름이 없으면 지금 연 보드, 그것도 없고 만들 수 있는 보드가 하나뿐이면 그 보드.
+ * 말한 보드 이름으로 고른다. 이름이 없으면 사용자가 "○○ 수업 보드"라고 한 그 수업 보드, 아니면 지금 연 보드,
+ * 그것도 없고 만들 수 있는 보드가 하나뿐이면 그 보드.
  * @returns {{ board?: object, candidates?: object[], error?: string }}
  */
-export const pickBoard = (boards, query, openBoardId = "") => {
+/**
+ * 이름 없이 "수업 보드에"라고 한 말에서 그 수업의 보드를 찾는다. 말에 이름이 든 수업 보드(또는 보드 없는 수업)가
+ * 하나일 때만 고른다. "이 보드·여기"라고 했으면 지금 연 보드를 뜻하므로 고르지 않는다.
+ * 2026-12-12 햇살중 실측: 「2학년 과학 기말고사 대비」 보드를 연 채 "다음 2학년 과학 수업 지도안 써서 수업 보드에 올려 줘"에
+ * 확인 카드가 연 보드에 올리겠다고 함(초안 줄은 「2학년 과학」 수업 보드를 고름).
+ */
+export const courseBoardNamedIn = (boards, message) => {
+  const text = String(message || "");
+  if (!/수업\s*보드/.test(text) || /(이|이번|지금|현재)\s*보드|여기에?\s/.test(text)) return null;
+  const said = squash(text);
+  const named = (Array.isArray(boards) ? boards : []).filter((board) => {
+    const isCourse = Boolean(board?.syllabus) || String(board?._id || "").startsWith(COURSE_TARGET_PREFIX);
+    const label = squash(boardLabel(board));
+    return isCourse && label.length >= 2 && said.includes(label);
+  });
+  // 「2학년 과학」과 「2학년 과학 심화」가 모두 들어 있으면 긴 이름만 남긴다.
+  const longest = named.filter(
+    (board) => !named.some((other) => other !== board && squash(boardLabel(other)).includes(squash(boardLabel(board))))
+  );
+  return longest.length === 1 ? longest[0] : null;
+};
+
+export const pickBoard = (boards, query, openBoardId = "", { message = "" } = {}) => {
   const list = Array.isArray(boards) ? boards : [];
   if (!list.length) {
     return {
@@ -103,6 +126,8 @@ export const pickBoard = (boards, query, openBoardId = "") => {
   }
   const text = String(query || "").trim();
   if (!text) {
+    const named = courseBoardNamedIn(list, message);
+    if (named) return { board: named };
     const open = list.find((board) => String(board._id) === String(openBoardId || ""));
     if (open) return { board: open };
     if (list.length === 1) return { board: list[0] };
