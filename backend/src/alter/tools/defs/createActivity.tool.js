@@ -15,6 +15,7 @@ import { callController } from "../lib/controllerCall.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { activityBody, activityCardSummary, activitySpecShape, specIssue } from "../lib/activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
+import { findActivities } from "../lib/editableActivity.js";
 
 const input = z
   .object({
@@ -34,6 +35,25 @@ const courseBoardNote = (target) =>
   target?.course
     ? `「${boardLabel(target)}」 수업 보드가 아직 없어 먼저 만듭니다(수업 담당 교사는 관리자, 수강생 ${Number(target.students) || 0}명은 응답자). `
     : "";
+
+const squash = (text) => String(text || "").replace(/\s+/g, "");
+
+/**
+ * 고를 보드에 이름이 똑같은 활동이 이미 있으면 그 활동. 「방금 만든 양식에 연락처 칸 추가해 줘」가 새 활동을
+ * 또 만들어 같은 이름 양식이 둘이 됐다(#845). 같은 보드의 같은 이름은 새로 만들지 않고 고치기로 돌린다.
+ */
+const sameTitleOnBoard = async (ctx, board, title) => {
+  if (!board?._id || board.course || !squash(title)) return null;
+  const rows = await findActivities(ctx, String(title).slice(0, 80));
+  return rows.find((row) => String(row.board?._id) === String(board._id) && squash(row.form?.title) === squash(title)) || null;
+};
+
+const boardName = (row) => `「${row.board?.name || row.board?.title || "보드"}」 보드`;
+
+export const sameTitleNote = (row) => {
+  const asked = (row.form?.fields || []).filter((field) => field?.type !== "content").length;
+  return `${boardName(row)}에 이름이 같은 활동 「${row.form.title}」(${row.state}, 문항 ${asked}개)이 이미 있어 새로 만들지 않았습니다. 그 활동에 칸·문항을 더하거나 바꾸려는 말이면 edit_activity(activity "${row.pick}")로 고치세요. 정말 하나 더 만들려는 말이면 다른 이름을 정해 다시 만드세요.`;
+};
 
 const createActivity = defineTool({
   name: "create_activity",
@@ -58,6 +78,7 @@ const createActivity = defineTool({
   },
   promptHints: [
     "보드에 활동·퀴즈·설문·신청을 새로 만들어 달라면 create_activity로 문항까지 모두 채워 만드세요.",
+    "방금 만든(또는 이미 있는) 활동에 칸·문항을 더하거나 고쳐 달라면 create_activity가 아니라 edit_activity입니다.",
   ],
   // 보드·활동 이야기이거나 보드 화면일 때만 싣는다(문항 스키마가 커서 매 턴 실으면 다른 일에 쓸 자리가 준다).
   include: (deps = {}) => wantsBoardWork(deps, "form"),
@@ -73,6 +94,8 @@ const createActivity = defineTool({
         summary: boardChoiceNote(picked.candidates, { missed: picked.missed, query: data.board }),
       };
     }
+    const twin = await sameTitleOnBoard(ctx, picked.board, data.title);
+    if (twin) return { error: "SAME_TITLE", summary: sameTitleNote(twin), redo: true, redoWith: "edit_activity", readOnly: true };
     const body = activityBody(data);
     const summary =
       courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body });

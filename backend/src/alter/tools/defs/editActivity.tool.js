@@ -15,7 +15,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { questionSchema } from "../lib/activitySpec.js";
 import { activityEditSummary, planActivityEdit, questionLines } from "../lib/activityEdit.js";
-import { findActivities, formStamp as stamp, pickEditableActivity } from "../lib/editableActivity.js";
+import { findActivities, formStamp as stamp, pickEditableActivity, savedAt } from "../lib/editableActivity.js";
 import { editPath } from "./createActivity.tool.js";
 import { adminFormElsewhere } from "../lib/adminForms.js";
 
@@ -82,6 +82,7 @@ const editActivity = defineTool({
   },
   promptHints: [
     "있는 활동의 문항·제목을 고쳐 달라면 edit_activity로 문항 목록을 먼저 보고, 바꿀 것만 담아 다시 부르세요.",
+    "이미 있는 활동을 다시 열어 달라면 edit_activity를 바꿀 것 없이 불러 편집 화면 바로가기를 주세요.",
   ],
   include: (deps = {}) => wantsBoardWork(deps, "form"),
   async propose(ctx, data) {
@@ -102,9 +103,12 @@ const editActivity = defineTool({
     const { form, board } = picked.row;
     const where = `「${board?.name || "보드"}」 보드의 「${form.title}」(${form.isDraft ? "비공개" : "공개"})`;
     if (!hasEdit(data)) {
+      // 저장된 활동이다(Alter가 만든 활동도 카드를 누를 때 저장됨). 다시 열어 달라는 말에 쓰게 편집 화면 바로가기를 준다(#846).
+      const saved = savedAt(form);
       return {
         read: true,
-        summary: `${where} 문항입니다. 번호는 지금 목록 기준입니다.\n${questionLines(form).join("\n")}\n바꿀 것만 change·remove·add에 담아 edit_activity를 다시 부르세요(activity는 「${picked.row.pick}」).`,
+        summary: `${where} 문항입니다${saved ? `(저장됨, 마지막 저장 ${saved})` : "(저장됨)"}. 편집 화면 바로가기를 함께 줍니다. 번호는 지금 목록 기준입니다.\n${questionLines(form).join("\n")}\n바꿀 것만 change·remove·add에 담아 edit_activity를 다시 부르세요(activity는 ${picked.row.again || `「${picked.row.pick}」`}).`,
+        links: [{ kind: "page", title: `「${String(form.title).slice(0, 30)}」 열기`, path: editPath(board?._id || form.board, form._id) }],
       };
     }
     const plan = planActivityEdit({ form, edit: data });
