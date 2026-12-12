@@ -9,11 +9,23 @@
 
 import { evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
 
+/** 따옴표 안은 이름(할 일·글 제목)이지 시킨 일이 아니다. "'기말고사 시험지 채점' 할 일 추가"는 채점 요청이 아니다(#719). */
+const unquoted = (text) => text.replace(/'[^'\n]{1,60}'|"[^"\n]{1,60}"|‘[^’\n]{1,60}’|“[^”\n]{1,60}”|「[^」\n]{1,60}」/g, " ");
+/** 할 일을 더해 달라는 말. Altsis에는 적어 넣는 할 일 목록이 없어 리마인더가 그 자리다(reminderNotes가 카드에 밝힌다). */
+const TODO_ADD_RE = /(할\s*일|투\s*두|to-?do)[^.?!\n]{0,20}(추가|넣어|넣고|등록|만들어|적어|남겨)/i;
+
 const RULES = [
+  {
+    // 할 일을 추가해 달라는 말. 모델이 「할 일 추가 기능이 없다」로 끝내거나 이름의 「채점」을 채점 요청으로 읽었다
+    // (#719 재검증: "내일 오후 3시까지 '기말고사 시험지 채점' 할 일 추가해줘"에 채점 활동 후보를 되물음).
+    test: (text) => TODO_ADD_RE.test(text),
+    tool: "create_reminder",
+    why: "할 일 추가 요청이라 리마인더 카드로 넣어야 합니다(Altsis에는 따로 적는 할 일 목록이 없고, 카드가 그 사실을 밝힙니다)",
+  },
   {
     // 채점해 달라는 말. 채점할 평가 활동이 있는지, 학생 답이 있는지는 채점 도구만 안다.
     // 도구가 없다고 답하면서 할 수 있는 다음 일(평가 활동으로 바꾸기)을 함께 준다.
-    test: (text) => /채점/.test(text) && !/(예약|어디|화면)/.test(text),
+    test: (text) => /채점/.test(unquoted(text)) && !/(예약|어디|화면)/.test(text) && !TODO_ADD_RE.test(text),
     tool: "grade_responses",
     why: "채점 요청이라 채점할 평가 활동과 학생 답이 있는지 봐야 합니다",
   },

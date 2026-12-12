@@ -1,4 +1,4 @@
-import { printArea, printFileTitle } from "./printArea";
+import { TITLE_SETTLE_MS, printArea, printFileTitle } from "./printArea";
 
 const flushPrintFrame = () =>
   new Promise<void>((resolve) => {
@@ -59,6 +59,11 @@ describe("printArea", () => {
     });
 
     printArea(root, { title: "다음 주 수업 준비안: 형사학/정보" });
+    // 탭 제목이 따라올 틈을 둔 뒤에 인쇄한다(#712 재검증).
+    await flushPrintFrame();
+    expect(printSpy).not.toHaveBeenCalled();
+    expect(document.title).toBe("다음 주 수업 준비안 형사학 정보");
+    await new Promise((resolve) => setTimeout(resolve, TITLE_SETTLE_MS + 20));
     await flushPrintFrame();
     window.dispatchEvent(new Event("afterprint"));
 

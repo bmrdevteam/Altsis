@@ -36,3 +36,23 @@ describe("강의계획서의 수업 정보 칸 (#742)", () => {
     expect(syllabusCourseInfoNote("print", "데이터 연결")).toBe("");
   });
 });
+
+describe("강의계획서 안내문의 자동 표시 말 (#742 재검증)", () => {
+  const withIntro = (text) => ({
+    writeMode: "create",
+    formType: "syllabus",
+    title: "2학년 과학 강의계획서",
+    blocks: [{ id: "i1", type: "paragraph", data: { text } }],
+  });
+
+  test("양식 안에서 수업 값이 자동으로 표시된다고 하면 고치게 한다", () => {
+    const wrong = withIntro("과목명·담당 교사·강의실·수업 시간·수강 인원은 수업 데이터에서 자동으로 표시됩니다.");
+    expect(formDraftProblems(wrong).some((x) => x.kind === "autoClaim")).toBe(true);
+  });
+
+  test("계획서 위쪽에 보인다고 밝히면 맞는 말이다", () => {
+    const right = withIntro("과목·강의실·시간·수강 인원은 계획서 위쪽에 자동으로 표시됩니다. 아래 칸은 교사가 채웁니다.");
+    expect(formDraftProblems(right).some((x) => x.kind === "autoClaim")).toBe(false);
+    expect(formDraftProblems({ ...withIntro("자동으로 표시됩니다"), formType: "print" }).some((x) => x.kind === "autoClaim")).toBe(false);
+  });
+});

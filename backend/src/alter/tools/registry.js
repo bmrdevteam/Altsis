@@ -165,6 +165,12 @@ export const runTool = async (tool, ctx, rawArgs) => {
   const result = await tool.handler(ctx, input);
   // 학생 정보를 읽은 턴은 표시해 둔다(외부 도구가 이 턴에 학생 정보를 내보내지 않게).
   if (STUDENT_DATA_TOOLS.has(tool.name) && ctx?.turnFacts && !result?.error) ctx.turnFacts.studentData = true;
+  // 후보가 버튼보다 많다는 사실은 모델이 아니라 되묻기 카드가 쓴다(lib/candidates.js candidatePool).
+  if (result && typeof result === "object" && "candidatePool" in result) {
+    const { candidatePool, ...rest } = result;
+    if (candidatePool && ctx?.turnFacts) ctx.turnFacts.candidatePool = candidatePool;
+    return finalizeToolResult(tool, rest);
+  }
   return finalizeToolResult(tool, result);
 };
 

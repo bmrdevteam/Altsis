@@ -31,3 +31,14 @@ test("#772 보기가 가리킨 대상 id(ref)를 카드에 함께 싣는다", as
     { label: "조회 14회 글", description: undefined, ref: undefined },
   ]);
 });
+
+// #796 재검증: 홍길동 17명에 보기 버튼 6개만 보여 몇 명 중 몇 명인지 알 수 없었다.
+test("후보가 보기보다 많으면 카드가 후보 수를 알리고 직접 입력을 연다", async () => {
+  const six = Array.from({ length: 6 }, (_, i) => ({ label: `홍길동0${i + 1} 2학년` }));
+  const ctx = { turnFacts: { candidatePool: { query: "홍길동", total: 17, more: false } } };
+  const result = await askUser.handler(ctx, { question: "누구를 초대할까요?", options: six, allowText: false });
+  expect(result.ask.facts).toBe("「홍길동」 후보가 17명이라 6명만 보기로 보입니다. 다른 사람은 이름과 번호를 직접 입력해 주세요.");
+  expect(result.ask.allowText).toBe(true);
+  const fits = await askUser.handler({ turnFacts: { candidatePool: { query: "하늘", total: 2 } } }, { question: "누구?", options });
+  expect(fits.ask.facts).toBeUndefined();
+});

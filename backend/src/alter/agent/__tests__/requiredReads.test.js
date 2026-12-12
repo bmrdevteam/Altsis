@@ -11,6 +11,15 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     ]);
   });
 
+  test("할 일 추가는 리마인더 카드로, 따옴표 안의 「채점」은 채점 요청이 아니다(#719)", () => {
+    const tools = [...all, "create_reminder"];
+    expect(requiredReads({ message: "내일 오후 3시까지 '기말고사 시험지 채점' 할 일 추가해줘.", season, toolNames: tools }).map((r) => r.tool)).toEqual([
+      "create_reminder",
+    ]);
+    expect(requiredReads({ message: "할 일 목록에 시험지 채점 넣어 줘", season, toolNames: tools }).map((r) => r.tool)).toEqual(["create_reminder"]);
+    expect(requiredReads({ message: "오늘 할 일 알려 줘", season, toolNames: tools })).toEqual([]);
+  });
+
   test("채점 요청은 채점 도구를 본다", () => {
     expect(requiredReads({ message: "광합성 퀴즈 채점해 줘", season, toolNames: all })).toEqual([
       { tool: "grade_responses", why: "채점 요청이라 채점할 평가 활동과 학생 답이 있는지 봐야 합니다" },
