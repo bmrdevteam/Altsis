@@ -114,6 +114,13 @@ const stepLimit = (value) => {
 
 const isWriteTool = (tool) => tool?.readOnly === false || tool?.effect === "write";
 
+/** 카드에 담긴 모든 쓰기가 저장할 값으로 주말 날짜를 셌으면 { cardWeekend }, 아니면 {}. */
+export const cardWeekendOf = (writeTurn, confirmation) => {
+  const items = Array.isArray(writeTurn?.items) ? writeTurn.items : [];
+  if (!confirmation || !items.length || !items.every((item) => Array.isArray(item.weekendDays))) return {};
+  return { cardWeekend: items.flatMap((item) => item.weekendDays) };
+};
+
 /** academy를 싣지 않은 호출(테스트 등)은 예전처럼 둔다. */
 const schedulesOn = (ctx) => !ctx.academy || ctx.academy.alterSchedulesEnabled === true;
 
@@ -309,6 +316,8 @@ export const runAlterAgent = async ({
     toolNames: runnable.map((tool) => tool.name),
     student: Boolean(skillGate?.actor?.student),
   });
+  // 이번 턴의 확인 카드에 담긴 쓰기(writeConfirm이 채운다). 답 확인이 카드의 주말 날짜를 여기서 읽는다.
+  const writeTurn = { issued: false };
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
@@ -317,7 +326,7 @@ export const runAlterAgent = async ({
       ...ctx,
       mode: resolvedMode,
       skillGate,
-      writeTurn: { issued: false },
+      writeTurn,
       // 이번 턴에 학생 정보를 읽었는가(외부 도구가 본다).
       turnFacts,
       // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
@@ -474,6 +483,8 @@ export const runAlterAgent = async ({
     answer: result.text,
     draft: result.draft,
     confirmation: result.confirmation,
+    // 카드의 모든 쓰기가 주말 날짜를 셌으면 그 값을 쓴다. 하나라도 세지 않았으면 예전처럼 카드 글을 훑는다.
+    ...(cardWeekendOf(writeTurn, result.confirmation)),
     now,
   });
   if (weekend) result.text = `${String(result.text || "").trim()}\n\n${weekend}`.trim();
