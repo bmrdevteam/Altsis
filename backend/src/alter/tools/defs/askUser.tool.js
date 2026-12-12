@@ -14,6 +14,8 @@ const option = z
   .object({
     label: z.string().min(1).max(60),
     description: z.string().max(120).optional(),
+    // 보기가 가리키는 대상 id. 설명은 싣지 않는다(매 턴 실리는 도구라 글자 수를 아낌). 쓰는 곳은 조회 결과가 알려 준다.
+    ref: z.string().max(40).optional(),
   })
   .strict();
 
@@ -52,7 +54,12 @@ export default defineTool({
     if (filing) return filing;
     const question = clean(rawArgs.question, 200);
     const options = (Array.isArray(rawArgs.options) ? rawArgs.options : [])
-      .map((item) => ({ label: clean(item?.label, 60), description: clean(item?.description, 120) || undefined }))
+      .map((item) => ({
+        label: clean(item?.label, 60),
+        description: clean(item?.description, 120) || undefined,
+        // 보기가 가리키는 대상(글·활동 id). 다음 턴 기록에 "고른 보기 → ref"로 남아 고른 대상을 다시 찾지 않는다(#772).
+        ref: clean(item?.ref, 40) || undefined,
+      }))
       .filter((item) => item.label)
       .slice(0, 6);
     if (!question || options.length < 2) {

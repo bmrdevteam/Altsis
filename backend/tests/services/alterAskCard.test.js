@@ -11,10 +11,19 @@ describe("되묻기 카드 저장 모양", () => {
     expect(card).toEqual({
       id: "abc",
       question: "어떤 내용인가요?",
-      options: [{ label: "행사", description: undefined }, { label: "방학", description: "여름" }],
+      options: [{ label: "행사", description: undefined, ref: undefined }, { label: "방학", description: "여름", ref: undefined }],
       multiple: true,
       allowText: true,
     });
+  });
+
+  test("#772 보기가 가리킨 대상(ref)을 함께 저장한다(다시 연 대화에서도 고른 글을 안다)", () => {
+    const card = normalizeAskCard({
+      question: "어느 글인가요?",
+      options: [{ label: "댓글이 달린 글", ref: "6a1f0c2b9e8d7f6a5b4c3d2e" }, { label: "조회 14회 글" }],
+    });
+    expect(card.options[0].ref).toBe("6a1f0c2b9e8d7f6a5b4c3d2e");
+    expect(card.options[1].ref).toBeUndefined();
   });
 
   test("선택지가 모자라거나 모양이 틀리면 저장하지 않는다", () => {

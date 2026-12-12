@@ -64,7 +64,7 @@ export const loadComments = async (ctx, post) => {
   const query = { post: post._id, isActive: true };
   const [count, rows] = await Promise.all([
     Comment(ctx.academyId).countDocuments(query),
-    Comment(ctx.academyId).find(query).select("content authorName createdAt").sort({ createdAt: -1 }).limit(COMMENT_MAX).lean(),
+    Comment(ctx.academyId).find(query).select("content authorName createdAt parentComment").sort({ createdAt: -1 }).limit(COMMENT_MAX).lean(),
   ]);
   return { count, rows: rows.reverse() };
 };
@@ -101,19 +101,52 @@ export const listLine = ({ post, entry, comments }, query) => {
   if (Number.isFinite(comments)) bits.push(`댓글 ${comments}개`);
   if (Number(post.viewCount) > 0) bits.push(`조회 ${Number(post.viewCount)}회`);
   const lead = snippet(post.content, query);
-  return `- ${bits.filter(Boolean).join(" · ")}${lead ? `: ${lead}` : ""}`;
+  // id는 다시 부를 때 쓰는 값이다(사용자에게 보이지 않게 답에서 지운다: agent/outputCheck.js). 목록에서 고른 글을
+  // 제목으로 다시 찾다가 같은 제목 글끼리 맴돌았다(#772: 13단계).
+  return `- ${bits.filter(Boolean).join(" · ")}${lead ? `: ${lead}` : ""} (id ${idText(post)})`;
 };
 
-/** 글 하나 고르기: id, 지금 연 글, 제목(정확히 같은 것 먼저, 다음 포함). */
-export const pickPost = (found, want) => {
+/**
+ * 글 하나 고르기(제목). 정확히 같은 제목 먼저, 다음은 제목에 들어간 것.
+ * 여럿이면 지금 연 글, 그다음 댓글이 달린 글만 볼 때(withComments) 댓글 있는 글로 좁힌다.
+ * 그래도 여럿이거나 없으면 후보마다 댓글 수와 id를 적어 돌려준다. 모델은 사용자에게 물은 뒤 고른 글의 id로
+ * 다시 부른다. 전에는 후보에 id가 없어 되묻기 답("댓글이 달린 글")을 다시 제목으로 찾으며 맴돌았다(#772).
+ * @param {Array} found visiblePosts 결과
+ * @param {string} want 제목(일부)
+ * @param {{ openId?: string, counts?: Map<string, number>, withComments?: boolean }} [options]
+ */
+export const pickPost = (found, want, { openId = "", counts = null, withComments = false } = {}) => {
   const text = squash(want);
   const exact = found.filter(({ post }) => squash(post.title) === text);
-  const hits = exact.length ? exact : found.filter(({ post }) => squash(post.title).includes(text));
+  let hits = exact.length ? exact : found.filter(({ post }) => squash(post.title).includes(text));
+  const withCount = (one) => (counts ? { ...one, comments: counts.get(idText(one.post)) ?? 0 } : one);
+  if (hits.length > 1 && openId) {
+    const open = hits.filter(({ post }) => idText(post) === String(openId));
+    if (open.length === 1) hits = open;
+  }
+  if (hits.length > 1 && withComments && counts) {
+    const commented = hits.filter(({ post }) => (counts.get(idText(post)) ?? 0) > 0);
+    if (commented.length) hits = commented;
+  }
   if (hits.length === 1) return { hit: hits[0] };
-  if (!hits.length) return { error: `${quoteWith(String(want).slice(0, 40), "이/가")} 제목에 들어간 글을 찾지 못했습니다. query로 본문에서 찾아 보세요.` };
-  return { error: `제목이 비슷한 글이 ${hits.length}개입니다. 어느 글인지 사용자에게 물으세요:\n${hits.slice(0, 6).map((one) => listLine(one)).join("\n")}` };
+  if (!hits.length) {
+    const near = found.slice(0, 6).map((one) => listLine(withCount(one))).join("\n");
+    return {
+      error: `${quoteWith(String(want).slice(0, 40), "이/가")} 제목에 들어간 글을 찾지 못했습니다. 고를 글의 id를 post에 넣거나 query로 본문에서 찾아 보세요.${near ? `\n최근 글:\n${near}` : ""}`,
+    };
+  }
+  return {
+    error: `제목이 비슷한 글이 ${hits.length}개입니다. 사용자에게 물어 고른 글의 id를 post에 넣어 다시 부르세요(ask_user 보기마다 ref에 그 글의 id):\n${hits.slice(0, 6).map((one) => listLine(withCount(one))).join("\n")}`,
+  };
 };
 
+/** 제목 후보들의 댓글 수: 후보가 여럿일 때만 센다(하나면 바로 읽는다). */
+export const titleHitCounts = async (ctx, found, want) => {
+  const text = squash(want);
+  const hits = found.filter(({ post }) => squash(post.title).includes(text));
+  if (hits.length < 2) return null;
+  return countComments(ctx, hits.slice(0, 20).map(({ post }) => post._id));
+};
 
 /**
  * 이 글을 볼 수 있는 사람(화면의 읽기 대상). 읽음 기록은 없어서 "누가 읽었는지"는 알 수 없고 조회수만 있다.

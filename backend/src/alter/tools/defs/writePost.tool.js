@@ -5,7 +5,10 @@
  * (2026-12-12 네 기둥 평가: post.write·post.edit 닿지 않음). 저장은 화면과 같은 posts.create·update를
  * 같은 사용자로 불러 작성 권한(isBoardWriter)·열람 범위 검증이 화면과 같다.
  * 새 글은 언제나 비공개 초안으로 만든다(화면 기본과 같음). 비공개는 작성자만 보고 알림도 가지 않으며,
- * 공개는 교사가 글을 읽어 본 뒤 직접 한다. 고치기는 내가 쓴 글만, 제목·본문만 바꾸고 공개 상태는 건드리지 않는다.
+ * 공개는 교사가 글을 읽어 본 뒤 한다. 고치기는 내가 쓴 글만, 제목·본문만 바꾸고 공개 상태는 건드리지 않는다.
+ * 공개·비공개 바꾸기(publish·unpublish)와 다른 보드로 옮기기(move)는 내가 쓴 글만, 카드를 누른 뒤에 한다.
+ * "초안으로 올리고 읽어 본 뒤 공개"의 마지막 단계를 Alter가 못 해 화면의 「공개」·「비공개로」 버튼을 두고도
+ * "안내에 없다"고 답했다(#773). 공개는 화면과 같은 posts.update라 보드 알림 설정대로 새 글 알림이 간다.
  */
 
 import { z } from "zod";
@@ -24,9 +27,12 @@ const READ_MAX = 6000;
 
 const input = z
   .object({
-    action: z.enum(["create", "edit"]).describe("create 새 글(비공개 초안), edit 내가 쓴 글 고치기"),
+    action: z
+      .enum(["create", "edit", "publish", "unpublish", "move"])
+      .describe("create 새 글(비공개 초안), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기"),
     board: z.string().trim().max(80).optional().describe("보드 이름. 비우면 지금 연 보드"),
-    post: z.string().trim().max(TITLE_MAX).optional().describe("edit: 고칠 내 글의 제목(일부)"),
+    post: z.string().trim().max(TITLE_MAX).optional().describe("create 말고: 내 글의 id 또는 제목(일부). 비우면 지금 연 글"),
+    to: z.string().trim().max(80).optional().describe("move: 옮길 보드 이름"),
     title: z.string().trim().min(1).max(TITLE_MAX).optional().describe("create의 제목 또는 edit의 새 제목"),
     content: z.string().max(CONTENT_MAX).optional().describe("본문(마크다운). edit에서는 본문 전체를 바꿈"),
     append: z.string().max(CONTENT_MAX).optional().describe("edit: 본문 끝에 덧붙일 글"),
@@ -60,7 +66,7 @@ const loadMyPosts = async (ctx, board) => {
   const { Post } = await import("../../../models/index.js");
   return Post(ctx.academyId)
     .find({ board: board._id, author: ctx.user._id, isActive: { $ne: false } })
-    .select("title content isDraft updatedAt")
+    .select("title content isDraft isPinned category permissionRead updatedAt")
     .sort({ updatedAt: -1 })
     .limit(30)
     .lean();
@@ -75,6 +81,10 @@ const choosePost = async (ctx, board, query) => {
     const open = posts.find((post) => idText(post) === String(ctx.pageContext?.postId || ""));
     if (open) return { post: open };
     return { post: posts[0], guessed: posts.length > 1 };
+  }
+  if (/^[a-f0-9]{24}$/i.test(query)) {
+    const byId = posts.find((post) => idText(post) === query);
+    return byId ? { post: byId } : { error: `「${boardLabel(board)}」 보드에서 그 글을 찾지 못했습니다. 내가 쓴 글만 다룰 수 있습니다.` };
   }
   const text = squash(query);
   const exact = posts.filter((post) => squash(post.title) === text);
@@ -147,6 +157,89 @@ const nextContent = (post, data) => {
   return data.append ? `${base.replace(/\s+$/, "")}\n\n${data.append}` : base;
 };
 
+/** 공개하면 볼 사람: 읽을 사람을 정한 글은 그 사람들, 아니면 보드 구성원 전체. */
+const audience = (post) => {
+  const users = Array.isArray(post.permissionRead?.users) ? post.permissionRead.users : [];
+  return users.length ? `지정한 ${users.length}명` : "보드 구성원 전체";
+};
+
+/** 새 글 알림이 켜져 있는지(화면 공개와 같은 판단). 모르면 null. */
+const newPostAlerts = async (ctx, board) => {
+  try {
+    if (ctx.deps?.newPostAlerts) return await ctx.deps.newPostAlerts(board);
+    const { isBoardNotificationEnabled } = await import("../../../services/notifications.js");
+    return Boolean(await isBoardNotificationEnabled(ctx.academyId, board.school || board.schoolId, board, "newPost"));
+  } catch {
+    return null;
+  }
+};
+
+/** 공개·비공개 바꾸기와 옮기기의 카드. 모두 내 글만(choosePost가 내 글에서 고른다). */
+const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
+  const title = `「${post.title}」`;
+  const guess = guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
+  const input = { ...data, board: idText(board), post: idText(post) };
+  if (data.action === "publish") {
+    if (!post.isDraft) return { error: `${quoteWith(post.title, "은/는")} 이미 공개된 글입니다.` };
+    const alerts = await newPostAlerts(ctx, board);
+    const alertWords =
+      alerts === true
+        ? " 이 보드는 새 글 알림이 켜져 있어 볼 수 있는 사람에게 알림이 갑니다."
+        : alerts === false
+          ? " 이 보드는 새 글 알림이 꺼져 있어 알림은 가지 않습니다."
+          : " 보드 알림 설정에 따라 새 글 알림이 갈 수 있습니다.";
+    return {
+      summary: `${label}의 비공개 초안 ${title}${particle(post.title, "을/를")} 공개합니다. 공개하면 ${audience(post)}${particle(audience(post), "이/가")} 볼 수 있습니다.${alertWords}${guess}`,
+      input,
+      pin: stamp(post),
+    };
+  }
+  if (data.action === "unpublish") {
+    if (post.isDraft) return { error: `${quoteWith(post.title, "은/는")} 이미 비공개 초안입니다.` };
+    return {
+      summary: `${label}의 공개된 글 ${title}${particle(post.title, "을/를")} 비공개로 바꿉니다. 나만 보게 되고, 읽음 기록이 지워져 다시 공개하면 모두에게 안 읽은 글로 보입니다. 댓글은 남습니다.${guess}`,
+      input,
+      pin: stamp(post),
+    };
+  }
+  if (!data.to) return { error: "옮길 보드 이름(to)이 필요합니다." };
+  const target = await chooseBoard(ctx, data.to);
+  if (target.error) return { error: target.error.replace("어느 보드에 쓸지", "어느 보드로 옮길지") };
+  const to = target.board;
+  if (idText(to) === idText(board)) return { error: `${quoteWith(post.title, "은/는")} 이미 「${boardLabel(to)}」 보드에 있습니다.` };
+  if (String(to._id).startsWith("course:")) return { error: "그 수업은 아직 수업 보드가 없습니다. 수업 화면에서 보드를 먼저 만들어야 합니다." };
+  if (post.permissionRead?.users?.length) {
+    return { error: `${quoteWith(post.title, "은/는")} 읽을 사람을 지정한 글이라 옮기지 않습니다(옮길 보드에 그 사람들이 없을 수 있음). 읽을 사람을 보드 전체로 바꾼 뒤 옮기거나 새 보드에 다시 쓰세요.` };
+  }
+  const state = post.isDraft ? "비공개 초안" : "공개된 글";
+  const extra = [
+    post.isDraft ? "" : `옮기면 「${boardLabel(to)}」 보드 구성원이 보며 새 글 알림은 가지 않습니다`,
+    post.isPinned ? "공지 고정은 풀립니다" : "",
+    post.category ? "분류는 비워집니다" : "",
+  ].filter(Boolean);
+  return {
+    summary: `${label}의 ${state} ${title}${particle(post.title, "을/를")} 「${boardLabel(to)}」 보드로 옮깁니다. 댓글·조회수는 함께 옮겨지고 원래 보드에서는 사라집니다.${extra.length ? ` ${extra.join(", ")}.` : ""}${guess}`,
+    input: { ...input, to: idText(to) },
+    pin: stamp(post),
+  };
+};
+
+/** 글을 다른 보드로 옮긴다: 내 글이고 두 보드 모두 내가 쓸 수 있을 때만. 공개 글이면 두 보드의 글 수도 고친다. */
+const movePost = async (ctx, { post, from, to }) => {
+  if (ctx.deps?.movePost) return ctx.deps.movePost({ post, from, to });
+  const { Board, Post } = await import("../../../models/index.js");
+  const moved = await Post(ctx.academyId).updateOne(
+    { _id: post._id, author: ctx.user._id, board: from._id, isActive: { $ne: false } },
+    { $set: { board: to._id, isPinned: false }, $unset: { category: "" } }
+  );
+  if (!moved.matchedCount) return false;
+  if (!post.isDraft) {
+    await Board(ctx.academyId).updateOne({ _id: from._id, postCount: { $gt: 0 } }, { $inc: { postCount: -1 } });
+    await Board(ctx.academyId).updateOne({ _id: to._id }, { $inc: { postCount: 1 } });
+  }
+  return true;
+};
+
 const plan = async (ctx, data) => {
   const chosen = await chooseBoard(ctx, data.board);
   if (chosen.error) return { error: chosen.error };
@@ -167,6 +260,9 @@ const plan = async (ctx, data) => {
   const found = await choosePost(ctx, board, data.post);
   if (found.error) return { error: found.error };
   const { post } = found;
+  if (data.action === "publish" || data.action === "unpublish" || data.action === "move") {
+    return planStateChange(ctx, data, { board, post, label, guessed: found.guessed });
+  }
   // 본문을 건드리는 고치기는 이번 턴에 그 글의 지금 본문을 먼저 보여 준다. 본문을 모르는 모델은 "호흡 설명만 바꿔 줘"를
   // 끝에 덧붙이기로 바꾸곤 한다(2026-12-12 햇살중 측정). 본문을 본 뒤에는 바꿀 곳을 고친 전체(content)인지 덧붙이기(append)인지 고른다.
   // 바꿀 것 없이 불러도 본문을 돌려준다. 턴 상태(writeTurn)가 없는 호출(시험·예약)은 그대로 진행한다.
@@ -202,7 +298,8 @@ const writePost = defineTool({
   name: "write_post",
   label: "보드 글쓰기",
   activity: "보드에 글 올리는 중",
-  description: "보드에 글(안내문·자료)을 비공개 초안으로 올리거나 내가 쓴 글의 제목·본문을 고칩니다. 확인 카드를 누르면 저장됩니다. 공개는 사용자가 합니다.",
+  description:
+    "보드에 글(안내문·자료)을 비공개 초안으로 올리거나, 내가 쓴 글의 제목·본문 고치기·공개·비공개로 바꾸기·다른 보드로 옮기기를 합니다. 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -219,7 +316,7 @@ const writePost = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "보드에 글 올리기·내 글 고치기: write_post(새 글은 비공개 초안). 내 글 일부를 바꿔 쓰려면 edit를 바꿀 것 없이 불러 본문을 먼저 보세요.",
+    "보드에 글 올리기·내 글 고치기·공개·비공개·옮기기: write_post(새 글은 비공개 초안). 내 글 일부를 바꿔 쓰려면 edit를 바꿀 것 없이 불러 본문을 먼저 보세요.",
   ],
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
@@ -257,6 +354,35 @@ const writePost = defineTool({
     const post = posts.find((one) => idText(one) === String(data.post));
     if (!post) throw new AlterError("FORBIDDEN", 403, "고칠 글을 찾지 못했습니다. 지워졌거나 내 글이 아닙니다.");
     if (pin && stamp(post) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 글이 바뀌었습니다. 다시 요청해 주세요.");
+    const open = (where, title = post.title) => [
+      { kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: postPath(idText(where), idText(post)) },
+    ];
+    if (data.action === "publish" || data.action === "unpublish") {
+      const toDraft = data.action === "unpublish";
+      await callController(api.update, {
+        user: ctx.user,
+        params: { _id: idText(post) },
+        body: { isDraft: toDraft },
+        label: toDraft ? "보드 글 비공개로" : "보드 글 공개",
+        forbidden: "이 글의 공개 상태를 바꿀 권한이 없습니다.",
+      });
+      return {
+        summary: toDraft ? `「${post.title}」 글을 비공개로 바꿨습니다.` : `「${post.title}」 글을 공개했습니다.`,
+        links: open(board),
+        refresh: "boards",
+      };
+    }
+    if (data.action === "move") {
+      const to = boards.find((one) => idText(one) === String(data.to));
+      if (!to) throw new AlterError("FORBIDDEN", 403, "옮길 보드에 글을 쓸 권한이 없어졌거나 보드를 찾지 못했습니다.");
+      const done = await movePost(ctx, { post, from: board, to });
+      if (!done) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 글이 옮겨졌거나 지워졌습니다. 다시 요청해 주세요.");
+      return {
+        summary: `「${post.title}」 글을 「${boardLabel(to)}」 보드로 옮겼습니다.`,
+        links: open(to),
+        refresh: "boards",
+      };
+    }
     const content = data.content !== undefined || data.append ? nextContent(post, data) : undefined;
     await callController(api.update, {
       user: ctx.user,
