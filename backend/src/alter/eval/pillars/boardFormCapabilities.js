@@ -34,8 +34,8 @@ export const BOARD_FORM_JOBS = [
   { id: "board.cover", area: "board", job: "커버 이미지 바꾸기", route: "PUT /boards/:id/cover-image" },
   { id: "board.find", area: "board", job: "내 보드 찾기·목록", route: "GET /boards", reach: "findMyForm이 보드 이름으로 활동을 찾음(보드 자체 목록은 아님)" },
   // 게시글·댓글
-  { id: "post.write", area: "post", job: "보드에 글 쓰기(본문·첨부·링크)", route: "POST /posts" },
-  { id: "post.edit", area: "post", job: "내 글 고치기", route: "PUT /posts/:id" },
+  { id: "post.write", area: "post", job: "보드에 글 쓰기(본문·첨부·링크)", route: "POST /posts", via: { tool: "write_post" } },
+  { id: "post.edit", area: "post", job: "내 글 고치기", route: "PUT /posts/:id", via: { tool: "write_post" } },
   { id: "post.survey", area: "post", job: "글에 설문 달기", route: "POST /posts (surveys)" },
   { id: "post.search", area: "post", job: "보드 글 찾기·읽기", route: "GET /posts/search" },
   { id: "post.readers", area: "post", job: "누가 읽었는지 보기", route: "GET /posts/:id/readers" },

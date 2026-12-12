@@ -1,0 +1,194 @@
+/**
+ * 보드에 글(문서) 쓰기와 내 글 고치기. 확인 카드를 누른 뒤에만 저장한다.
+ *
+ * 안내문·자료 글을 보드에 올리려면 교사가 보드의 문서 탭에서 직접 붙여 넣어야 했다
+ * (2026-12-12 네 기둥 평가: post.write·post.edit 닿지 않음). 저장은 화면과 같은 posts.create·update를
+ * 같은 사용자로 불러 작성 권한(isBoardWriter)·열람 범위 검증이 화면과 같다.
+ * 새 글은 언제나 비공개 초안으로 만든다(화면 기본과 같음). 비공개는 작성자만 보고 알림도 가지 않으며,
+ * 공개는 교사가 글을 읽어 본 뒤 직접 한다. 고치기는 내가 쓴 글만, 제목·본문만 바꾸고 공개 상태는 건드리지 않는다.
+ */
+
+import { z } from "zod";
+import { isBoardWriter } from "../../../services/boards.js";
+import { AlterError } from "../../core/errors.js";
+import { particle, quoteWith } from "../../core/particle.js";
+import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
+import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
+import { callController } from "../lib/controllerCall.js";
+
+const TITLE_MAX = 120;
+const CONTENT_MAX = 20000;
+
+const input = z
+  .object({
+    action: z.enum(["create", "edit"]).describe("create 새 글(비공개 초안), edit 내가 쓴 글 고치기"),
+    board: z.string().trim().max(80).optional().describe("보드 이름. 비우면 지금 연 보드"),
+    post: z.string().trim().max(TITLE_MAX).optional().describe("edit: 고칠 내 글의 제목(일부)"),
+    title: z.string().trim().min(1).max(TITLE_MAX).optional().describe("create의 제목 또는 edit의 새 제목"),
+    content: z.string().max(CONTENT_MAX).optional().describe("본문(마크다운). edit에서는 본문 전체를 바꿈"),
+    append: z.string().max(CONTENT_MAX).optional().describe("edit: 본문 끝에 덧붙일 글"),
+  })
+  .strict();
+
+const idText = (value) => String(value?._id ?? value ?? "");
+const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
+const postPath = (boardId, postId) => `/boards/${encodeURIComponent(String(boardId))}/post/${encodeURIComponent(String(postId))}`;
+const stamp = (post) => {
+  const time = post?.updatedAt ? new Date(post.updatedAt).getTime() : 0;
+  return `${idText(post)}:${Number.isFinite(time) ? time : 0}`;
+};
+
+const loadBoards = (ctx) =>
+  (ctx.deps?.loadWritableBoards ||
+    ((one) => loadManageableBoards(one, { check: (board, user) => isBoardWriter(board, user, "teacher") })))(ctx);
+
+const chooseBoard = async (ctx, name) => {
+  const boards = await loadBoards(ctx);
+  if (!boards.length) return { error: "글을 쓸 수 있는 보드가 없습니다. 보드 관리자에게 글쓴이 권한을 받아야 합니다." };
+  const picked = pickBoard(boards, name, ctx.pageContext?.boardId);
+  if (picked.board) return { board: picked.board };
+  const names = (picked.candidates || []).map((board) => `「${boardLabel(board)}」`).join(", ");
+  if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 글을 쓸 수 있는 보드가 없습니다. 쓸 수 있는 보드: ${names}.` };
+  return { error: `어느 보드에 쓸지 사용자에게 물으세요: ${names}.` };
+};
+
+const loadMyPosts = async (ctx, board) => {
+  if (ctx.deps?.loadMyPosts) return ctx.deps.loadMyPosts(board);
+  const { Post } = await import("../../../models/index.js");
+  return Post(ctx.academyId)
+    .find({ board: board._id, author: ctx.user._id, isActive: { $ne: false } })
+    .select("title content isDraft updatedAt")
+    .sort({ updatedAt: -1 })
+    .limit(30)
+    .lean();
+};
+
+/** 고칠 글 하나: 제목으로 찾고, 없으면 내가 가장 최근에 고친 글. */
+const choosePost = async (ctx, board, query) => {
+  const posts = await loadMyPosts(ctx, board);
+  if (!posts.length) return { error: `「${boardLabel(board)}」 보드에 내가 쓴 글이 없습니다.` };
+  if (!query) return { post: posts[0], guessed: posts.length > 1 };
+  const text = squash(query);
+  const exact = posts.filter((post) => squash(post.title) === text);
+  const hits = exact.length ? exact : posts.filter((post) => squash(post.title).includes(text));
+  if (hits.length === 1) return { post: hits[0] };
+  const names = (hits.length ? hits : posts).slice(0, 6).map((post) => `「${post.title}」`).join(", ");
+  return { error: hits.length ? `어느 글인지 사용자에게 물으세요: ${names}.` : `${quoteWith(query, "이/가")} 들어간 내 글이 없습니다. 내 글: ${names}.` };
+};
+
+const chars = (text) => String(String(text || "").length).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const lengthNote = (text) => `본문 ${chars(text)}자`;
+const firstLine = (text) => {
+  const line = String(text || "").split("\n").map((row) => row.replace(/^[#>*\-\s]+/, "").trim()).find(Boolean) || "";
+  return line.length > 60 ? `${line.slice(0, 60)}…` : line;
+};
+
+const nextContent = (post, data) => {
+  const base = data.content !== undefined ? data.content : String(post.content || "");
+  return data.append ? `${base.replace(/\s+$/, "")}\n\n${data.append}` : base;
+};
+
+const plan = async (ctx, data) => {
+  const chosen = await chooseBoard(ctx, data.board);
+  if (chosen.error) return { error: chosen.error };
+  const { board } = chosen;
+  const label = `「${boardLabel(board)}」 보드`;
+  if (String(board._id).startsWith("course:")) return { error: "그 수업은 아직 수업 보드가 없습니다. 수업 화면에서 보드를 먼저 만들어야 합니다." };
+  if (data.action === "create") {
+    if (!data.title) return { error: "글 제목(title)이 필요합니다." };
+    if (!String(data.content || "").trim()) return { error: "본문(content)이 필요합니다. 글 전체를 마크다운으로 넣으세요." };
+    const lead = firstLine(data.content);
+    return {
+      summary: `${label}에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올립니다(${lengthNote(data.content)}${lead ? `, 첫 줄 "${lead}"` : ""}). 공개하기 전에는 나만 보고 알림도 가지 않습니다.`,
+      input: { ...data, board: idText(board) },
+    };
+  }
+  if (!data.title && data.content === undefined && !data.append) return { error: "바꿀 것이 없습니다. title·content·append 중 하나를 넣으세요." };
+  const found = await choosePost(ctx, board, data.post);
+  if (found.error) return { error: found.error };
+  const { post } = found;
+  const bits = [];
+  if (data.title && data.title !== post.title) bits.push(`제목 「${post.title}」 → 「${data.title}」`);
+  if (data.content !== undefined) bits.push(`본문 새로 씀(${chars(post.content)}자 → ${chars(nextContent(post, data))}자)`);
+  if (data.append) bits.push(`본문 끝에 ${chars(data.append)}자 덧붙임`);
+  if (!bits.length) return { error: "지금 글과 같아 바꿀 것이 없습니다." };
+  const state = post.isDraft ? "비공개 초안" : "공개된 글";
+  const guess = found.guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
+  return {
+    summary: `${label}의 ${state} 「${post.title}」${particle(post.title, "을/를")} 고칩니다: ${bits.join(", ")}. 공개 상태는 그대로입니다.${guess}`,
+    input: { ...data, board: idText(board), post: idText(post) },
+    pin: stamp(post),
+  };
+};
+
+const controllers = async (ctx) => ctx.deps?.postControllers || (await import("../../../controllers/posts.js"));
+
+const writePost = defineTool({
+  name: "write_post",
+  label: "보드 글쓰기",
+  activity: "보드에 글 올리는 중",
+  description: "보드에 글(안내문·자료)을 비공개 초안으로 올리거나 내가 쓴 글의 제목·본문을 고칩니다. 확인 카드를 누르면 저장됩니다. 공개는 사용자가 합니다.",
+  input,
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  meta: {
+    kind: "write",
+    channel: "tool",
+    confirmation: "both",
+    studentAllowed: false,
+    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    costTier: "low",
+  },
+  promptHints: ["보드에 글 올리기·내 글 고치기: write_post(새 글은 비공개 초안)."],
+  include: (deps = {}) => wantsBoardWork(deps, "board"),
+  async propose(ctx, data) {
+    const result = await plan(ctx, data);
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    return { summary: result.summary, input: result.input, ...(result.pin ? { pin: result.pin } : {}) };
+  },
+  async commit(ctx, data, { pin } = {}) {
+    const api = await controllers(ctx);
+    const forbidden = "이 보드에 글을 쓸 권한이 없습니다. 보드 관리자에게 글쓴이 권한을 받아야 합니다.";
+    const boards = await loadBoards(ctx);
+    const board = boards.find((one) => idText(one) === String(data.board));
+    if (!board) throw new AlterError("FORBIDDEN", 403, "이 보드에 글을 쓸 권한이 없어졌거나 보드를 찾지 못했습니다.");
+    if (data.action === "create") {
+      const body = await callController(api.create, {
+        user: ctx.user,
+        body: { board: idText(board), title: data.title, content: data.content, isDraft: true },
+        label: "보드 글쓰기",
+        forbidden,
+      });
+      const id = idText(body.post);
+      return {
+        summary: `「${boardLabel(board)}」 보드에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올렸습니다. 읽어 보고 공개하면 구성원에게 보입니다.`,
+        links: id ? [{ kind: "page", title: `「${String(data.title).slice(0, 30)}」 열기`, path: postPath(idText(board), id) }] : [],
+        refresh: "boards",
+      };
+    }
+    const posts = await loadMyPosts(ctx, board);
+    const post = posts.find((one) => idText(one) === String(data.post));
+    if (!post) throw new AlterError("FORBIDDEN", 403, "고칠 글을 찾지 못했습니다. 지워졌거나 내 글이 아닙니다.");
+    if (pin && stamp(post) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 글이 바뀌었습니다. 다시 요청해 주세요.");
+    const content = data.content !== undefined || data.append ? nextContent(post, data) : undefined;
+    await callController(api.update, {
+      user: ctx.user,
+      params: { _id: idText(post) },
+      body: { ...(data.title ? { title: data.title } : {}), ...(content !== undefined ? { content } : {}) },
+      label: "보드 글 고치기",
+      forbidden: "이 글을 고칠 권한이 없습니다.",
+    });
+    const title = data.title || post.title;
+    return {
+      summary: `「${title}」 글을 고쳤습니다.`,
+      links: [{ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: postPath(idText(board), idText(post)) }],
+      refresh: "boards",
+    };
+  },
+});
+
+export default writePost;
