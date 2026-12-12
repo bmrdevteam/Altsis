@@ -1288,5 +1288,35 @@
       }
     },
     "type": "object"
+  },
+  "comment_post": {
+    "additionalProperties": false,
+    "properties": {
+      "board": {
+        "description": "보드 이름. 비우면 지금 연 보드",
+        "maxLength": 80,
+        "type": "string"
+      },
+      "content": {
+        "description": "댓글 내용(사용자 이름으로 그대로 올라감)",
+        "maxLength": 2000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "post": {
+        "description": "댓글을 달 글의 제목(일부) 또는 id. 비우면 지금 연 글",
+        "maxLength": 120,
+        "type": "string"
+      },
+      "replyTo": {
+        "description": "답글이면 그 댓글 쓴 사람 이름이나 댓글 글 일부",
+        "maxLength": 80,
+        "type": "string"
+      }
+    },
+    "required": [
+      "content"
+    ],
+    "type": "object"
   }
 }

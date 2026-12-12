@@ -805,12 +805,12 @@ describe("course todo eval labels", () => {
       tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
     );
     // 보드·활동 화면(모든 갈래): create_activity(약 1600)·edit_activity(약 2500)의 문항 스키마, read_form_responses(약 510),
-    // manage_board(약 1500), decide_approvals(약 1100), write_post(약 750), read_board_posts(약 470)와 안내 일곱 줄.
-    // 보드 화면에서만 이만큼 싣는다. 약 6300, 17150, 합 23450(2026-12-12).
+    // manage_board(약 1500), decide_approvals(약 1100), write_post(약 750), read_board_posts(약 470), comment_post(약 550)와 안내 여덟 줄.
+    // 보드 화면에서만 이만큼 싣는다. 약 6350, 17700, 합 24050(2026-12-12).
     // 화면 밖 턴은 갈래(skills/intent.js boardWorkFamilies)에 맞는 도구만 싣는다.
-    expect(native.length).toBeLessThan(6350);
-    expect(schema.length).toBeLessThan(17600);
-    expect(native.length + schema.length).toBeLessThan(23700);
+    expect(native.length).toBeLessThan(6400);
+    expect(schema.length).toBeLessThan(17750);
+    expect(native.length + schema.length).toBeLessThan(24150);
   });
 
   test("a board-work family turn carries only that family's tools", () => {
