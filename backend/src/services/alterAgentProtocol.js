@@ -16,6 +16,7 @@ import { toolDiagnostic, toolTurn } from "../alter/core/trace.js";
 import { addUsage, asUsage } from "../alter/core/usage.js";
 import { runningText, stepText } from "../alter/core/stepText.js";
 import { calendarLines } from "../alter/core/koDates.js";
+import { pendingClaimNote, pendingDoneClaims } from "../alter/core/pendingClaims.js";
 
 export {
   MAX_AGENT_TOOL_STEPS,
@@ -478,6 +479,7 @@ export const runAgentLoop = async ({
   let mustReadNudged = false;
   const unread = () =>
     (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
+  let claimNudged = false;
   let pendingOffer = null;
   let offerNudged = false;
   let offerBase = null;
@@ -729,6 +731,16 @@ export const runAgentLoop = async ({
             continue;
           }
           if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });
+          // 카드를 아직 누르지 않았는데 저장·게시를 마친 것처럼 말하면 한 번 되돌린다(core/pendingClaims.js).
+          const claims = confirmation && !claimNudged ? pendingDoneClaims(action.text) : [];
+          if (claims.length) {
+            claimNudged = true;
+            emit("step", { message: "답을 카드에 맞추는 중…" });
+            messages.push({ role: "assistant", content: turn.text });
+            messages.push({ role: "user", content: wrapToolResult("_card", { note: pendingClaimNote(claims, confirmation.summary) }) });
+            finalOnly = true;
+            continue;
+          }
           const missing = !mustReadNudged && !draft && !confirmation ? unread() : [];
           if (missing.length) {
             mustReadNudged = true;
