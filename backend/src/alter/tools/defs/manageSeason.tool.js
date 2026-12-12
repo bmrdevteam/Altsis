@@ -28,6 +28,7 @@ import {
   loadSchoolSeasons,
   loadSeasonForms,
   loadSeasonRoster,
+  nextSeasonName,
   pickSeason,
   plainEvaluationItem,
   seasonAdminPath,
@@ -62,7 +63,7 @@ const input = z
       .describe("add_subjects: 더할 교과목 한 줄씩. 학기 교과목 열이 둘 이상이면 「교과 / 과목」처럼 / 로 나눔"),
     start: z.string().trim().regex(DATE_RE).optional().describe("set_period·create: 시작 날짜 YYYY-MM-DD"),
     end: z.string().trim().regex(DATE_RE).optional().describe("set_period·create: 끝 날짜 YYYY-MM-DD"),
-    year: z.string().trim().max(20).optional().describe("create: 학년도 숫자(예: 2027)"),
+    year: z.string().trim().max(20).optional().describe("create: 학년도 숫자(예: 2027). 「다음 학기」처럼 이름을 말하지 않았으면 year·term을 비우세요: 마지막 학기 다음 이름을 코드가 정해 카드에 보입니다"),
     term: z.string().trim().max(30).optional().describe("create: 학기 이름(예: 1학기)"),
     copyFrom: z.string().trim().max(60).optional().describe("create: 설정·등록을 복사할 학기(이름·「지난 학기」·id). 비우면 빈 학기"),
     formType: z.enum(["timetable", "syllabus"]).optional().describe("set_form: timetable 시간표, syllabus 강의계획서"),
@@ -128,8 +129,10 @@ const FORM_FIELD = { timetable: "formTimetable", syllabus: "formSyllabus" };
 const planCreate = async (ctx, data, seasons) => {
   const schoolId = idText(ctx.school?._id || ctx.season?.school || seasons[0]?.school);
   if (!schoolId || !isSchoolManager(ctx.user, schoolId)) return { error: "이 학교의 학기를 만들 권한이 없습니다." };
-  const term = String(data.term || "").trim();
-  const year = seasonYearText(seasons, data.year);
+  const guessed = !data.year && !data.term ? nextSeasonName(seasons) : null;
+  const term = String(data.term || guessed?.term || "").trim();
+  const year = seasonYearText(seasons, data.year || guessed?.year);
+  const nameNote = guessed ? ` 학년도·학기 이름은 마지막 학기(${seasonLabel(guessed.after)}) 다음으로 정했습니다.` : "";
   if (!/^\d{4}/.test(year.replace(/학년도/, "")) || !term) {
     return { error: "새 학기의 학년도(예: 2027)와 학기 이름(예: 1학기)을 year·term에 넣어 다시 부르세요. 모르면 사용자에게 물으세요." };
   }
@@ -143,7 +146,7 @@ const planCreate = async (ctx, data, seasons) => {
   const periodLine = period ? ` 기간 ${period.start || "비어 있음"} ~ ${period.end || "비어 있음"}.` : " 기간은 비워 둡니다.";
   const pin = `new:${schoolId}:${seasons.length}`;
   if (!data.copyFrom) {
-    return { create: true, body, pin, summary: `${quoteWith(label, "을/를")} 빈 학기로 새로 만듭니다(비활성이라 교사·학생에게는 아직 보이지 않음).${periodLine} 교과목·강의실·학기 양식·등록은 비어 있습니다.` };
+    return { create: true, body, pin, summary: `${quoteWith(label, "을/를")} 빈 학기로 새로 만듭니다(비활성이라 교사·학생에게는 아직 보이지 않음).${nameNote}${periodLine} 교과목·강의실·학기 양식·등록은 비어 있습니다.` };
   }
   const source = pickSeason(seasons, data.copyFrom, idText(ctx.season?._id || ctx.seasonId || ""));
   if (source.error) return { error: source.error };
@@ -157,7 +160,7 @@ const planCreate = async (ctx, data, seasons) => {
     create: true,
     body: { ...body, copyFrom: idText(from) },
     pin: `${pin}:${stamp(from)}`,
-    summary: `${quoteWith(label, "을/를")} 새로 만들고 ${seasonLabel(from)}에서 복사합니다(비활성이라 교사·학생에게는 아직 보이지 않음).${periodLine} 복사하는 것: 교과목 ${subjects}개, 강의실 ${rooms}개, 학기 양식·평가 항목·권한, 등록 ${registrations.length}명(교사 ${teachers}명, 학생 ${students}명, 학년·반 그대로). 수업·반복 일정은 복사하지 않습니다.`,
+    summary: `${quoteWith(label, "을/를")} 새로 만들고 ${seasonLabel(from)}에서 복사합니다(비활성이라 교사·학생에게는 아직 보이지 않음).${nameNote}${periodLine} 복사하는 것: 교과목 ${subjects}개, 강의실 ${rooms}개, 학기 양식·평가 항목·권한, 등록 ${registrations.length}명(교사 ${teachers}명, 학생 ${students}명, 학년·반 그대로). 수업·반복 일정은 복사하지 않습니다.`,
   };
 };
 
