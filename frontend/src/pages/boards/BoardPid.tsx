@@ -15,6 +15,7 @@ import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 import style from "style/pages/enrollment.module.scss";
 import bStyle from "./boards.module.scss";
@@ -106,6 +107,16 @@ const BoardPid = () => {
         navigate("/boards", { replace: true });
       });
   }, [boardId, academyId, urlSchoolId]);
+
+  // Alter가 확인 카드로 보드 이름·보기·구성원을 바꾸면 보드 정보를 조용히 다시 읽는다.
+  const alterRefreshRef = useRef<() => void>(() => {});
+  alterRefreshRef.current = () => {
+    if (!boardId) return;
+    BoardAPI.RBoard({ params: { _id: boardId } })
+      .then(({ board: fresh }) => setBoard(fresh))
+      .catch(() => {});
+  };
+  useEffect(() => onAlterRefresh("boards", () => alterRefreshRef.current()), []);
 
   // 수업 연결 보드의 정식 화면은 수업 상세 — query(boardChatRoom 등)·해시 보존
   // boardChatRoom이 있어도 보드 UI를 띄우지 않고 바로 수업으로 보낸다(채팅→계획서 경합 방지).
