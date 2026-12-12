@@ -55,16 +55,29 @@ const loadRows = async (ctx, form) => {
  * 채점할 활동을 고른다. 이름도 화면 활동도 없으면 내가 볼 수 있는 평가 활동을 직접 찾는다.
  * "학생 답 보여 줘"에 활동 이름이 없으면 되묻기만 했고, 모델은 답이 어디 있는지 지어냈다(2026-12-12 햇살중 실측).
  */
+const NO_GRADABLE =
+  "내가 응답을 볼 수 있는 보드에 채점 방식(점수·루브릭)을 정한 평가 모드 활동이 없습니다. 보드에는 채점할 학생 답이 없습니다. 학생 답을 받아 채점하려면 있는 활동을 set_grading(mode assessment)으로 평가 활동으로 바꾸거나 create_activity(kind assessment)로 새로 만들 수 있습니다. 사용자에게 어느 쪽인지 제안하고, 화면 위치는 지어내지 마세요.";
+
+const gradableList = (gradable) =>
+  gradable.slice(0, 6).map((pair) => `「${pair.board?.name || "보드"}/${pair.form?.title}」`).join(", ");
+
 const pickAssessment = async (ctx, activity) => {
-  if (String(activity || "").trim() || idText(ctx.pageContext?.formId)) return pickReadableForm(ctx, activity);
+  const named = String(activity || "").trim() || idText(ctx.pageContext?.formId);
+  if (named) {
+    const picked = await pickReadableForm(ctx, activity);
+    if (picked.code !== "NOT_FOUND") return picked;
+    // 이름으로 못 찾으면 되묻기 전에 실제로 있는 평가 활동을 알려 준다.
+    // "수행평가"처럼 수업 평가 이름을 활동으로 넘기면 모델이 없는 이름을 계속 되물었다(2026-12-12 햇살중 실측).
+    const gradable = picked.visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
+    const lead = `${picked.error} 학교 평가 항목(수업 평가) 이름이면 get_course_evaluations로 봅니다.`;
+    if (!gradable.length) return { error: `${lead} ${NO_GRADABLE} 없는 활동 이름을 사용자에게 되묻지 마세요.` };
+    return { error: `${lead} 채점할 수 있는 평가 활동은 ${gradable.length}개입니다: ${gradableList(gradable)}. 이 중 하나인지 사용자에게 확인하세요.` };
+  }
   const { visible } = await loadReadablePairs(ctx);
   const gradable = visible.filter((pair) => pair.form?.settings?.assessmentMode && gradableFields(pair.form).length);
   if (gradable.length === 1) return { pair: gradable[0] };
-  if (!gradable.length) {
-    return { error: "내가 응답을 볼 수 있는 보드에 채점 방식(점수·루브릭)을 정한 평가 모드 활동이 없습니다. 보드에는 채점할 학생 답이 없습니다. 학생 답을 받아 채점하려면 있는 활동을 set_grading(mode assessment)으로 평가 활동으로 바꾸거나 create_activity(kind assessment)로 새로 만들 수 있습니다. 사용자에게 어느 쪽인지 제안하고, 화면 위치는 지어내지 마세요." };
-  }
-  const names = gradable.slice(0, 6).map((pair) => `「${pair.board?.name || "보드"}/${pair.form?.title}」`);
-  return { error: `채점할 수 있는 평가 활동이 ${gradable.length}개입니다: ${names.join(", ")}. activity에 활동 이름을 넣어 다시 부르세요.` };
+  if (!gradable.length) return { error: NO_GRADABLE };
+  return { error: `채점할 수 있는 평가 활동이 ${gradable.length}개입니다: ${gradableList(gradable)}. activity에 활동 이름을 넣어 다시 부르세요.` };
 };
 
 /** 활동·문항·응답을 고른다. */

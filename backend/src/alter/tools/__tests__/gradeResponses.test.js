@@ -130,4 +130,16 @@ describe("평가 활동 채점", () => {
     expect(one.read).toBe(true);
     expect(one.summary).toMatch(/채점 기준/);
   });
+
+  test("이름으로 못 찾으면 실제 평가 활동을 알려 주고, 없으면 바꾸거나 새로 만드는 길을 준다", async () => {
+    const some = await gradeResponses.propose(ctx(), { activity: "국어 수행평가" });
+    expect(some.summary).toMatch(/「국어 수행평가」가 들어간, 내가 응답을 볼 수 있는 활동이 없습니다/);
+    expect(some.summary).toMatch(/get_course_evaluations/);
+    expect(some.summary).toContain("채점할 수 있는 평가 활동은 1개입니다: 「2학년 과학/광합성 탐구 보고서」");
+    const quiz = { ...form, title: "광합성 퀴즈", settings: { quizMode: true } };
+    const none = await gradeResponses.propose(ctx({ deps: { readableFormPairs: async () => ({ visible: [{ form: quiz, board }], hiddenClass: [] }) } }), { activity: "수행평가" });
+    expect(none.summary).toMatch(/set_grading\(mode assessment\)/);
+    expect(none.summary).toMatch(/create_activity\(kind assessment\)/);
+    expect(none.summary).toMatch(/되묻지 마세요/);
+  });
 });
