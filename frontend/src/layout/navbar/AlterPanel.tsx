@@ -36,6 +36,7 @@ import {
 } from "./alterUi/visibleSkillChips";
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
+import { agentHistoryWindow, cardOutcomeLine } from "./alterUi/historyWindow";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import { draftBodyForHistory } from "./alterUi/draftHistory";
 import ThinkingLine from "./alterUi/ThinkingLine";
@@ -381,6 +382,9 @@ const buildHistoryForSkill = (
         const body = draftBodyForHistory(m.draft);
         if (body) content = `${content}\n\n${clip(body, m.id === lastDraftId ? 12000 : 1500)}`.trim();
       }
+      // 확인 카드를 눌렀는지·취소했는지는 화면에만 있었다. 앞에 적어 줄여도 남게 한다(#718).
+      const outcome = m.role === "assistant" ? cardOutcomeLine(m.confirmation) : "";
+      if (outcome) content = `${outcome} ${content}`.trim();
       return { role: m.role, content, skill: msgSkill };
     });
 
@@ -392,6 +396,8 @@ const buildHistoryForSkill = (
   const filtered = rows.filter(
     (m) => m.skill === skill || m.skill === "chat" || !m.skill
   );
+  // 에이전트는 여러 턴에 걸친 일을 이어 가고 되돌아본다. 오래된 말은 줄이되 빠뜨리지 않는다(#718).
+  if (skill === "agent") return agentHistoryWindow(filtered);
   return filtered.slice(-8).map(({ role, content }) => ({ role, content }));
 };
 
