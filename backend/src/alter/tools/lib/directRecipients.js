@@ -4,9 +4,11 @@
  */
 
 import { Registration, User } from "../../../models/index.js";
+import { CANDIDATE_LIST_LIMIT } from "./candidates.js";
 import { clip } from "./compact.js";
 
-const CANDIDATE_LIMIT = 8;
+// 후보를 다 보여야 고를 수 있다(#796). 많으면 버튼 대신 이름을 적어 달라고 묻는다(lib/candidates.js).
+const CANDIDATE_LIMIT = CANDIDATE_LIST_LIMIT;
 
 const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
