@@ -20,6 +20,22 @@ const fromWall = (wall) => new Date(wall.getTime() - SEOUL_OFFSET_MS);
 const wallMidnight = (wall) => new Date(Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate()));
 
 /**
+ * 회차의 한국 날짜 열쇠("YYYY-MM-DD"). 반복 일정의 예외 회차(recurrence.exdates)는 이 열쇠로 저장한다.
+ * 2026-12-12 #762: 반복 일정의 하루만 옮기거나 지울 수단이 없어, Alter의 '대체 일정' 카드가 원래 회차를 남겨 같은 날 두 건이 됐다.
+ * @param {Date|string} value Date, ISO 문자열, 또는 이미 "YYYY-MM-DD"
+ * @returns {string|null}
+ */
+export const occurrenceDateKey = (value) => {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return toWall(date).toISOString().slice(0, 10);
+};
+
+/** 예외 회차 열쇠 집합(없으면 빈 집합). */
+const exdateSet = (event) => new Set((event?.recurrence?.exdates || []).map((d) => occurrenceDateKey(d)).filter(Boolean));
+
+/**
  * @param {{ start: Date|string, end: Date|string, recurrence?: { type?: string, endDate?: Date|string|null, days?: number[] } }} event
  * @param {Date} queryStart
  * @param {Date} queryEnd
@@ -27,6 +43,28 @@ const wallMidnight = (wall) => new Date(Date.UTC(wall.getUTCFullYear(), wall.get
  * @returns {Array<{ start: Date, end: Date }>} 기간과 겹치는 회차. 반복이 아니면 그 일정 하나(겹칠 때).
  */
 export const recurrenceSpans = (event, queryStart, queryEnd, { max = Infinity } = {}) => {
+  const excluded = exdateSet(event);
+  if (excluded.size === 0) return expandSpans(event, queryStart, queryEnd, { max });
+  return expandSpans(event, queryStart, queryEnd)
+    .filter((span) => !excluded.has(occurrenceDateKey(span.start)))
+    .slice(0, max);
+};
+
+/**
+ * 그 날짜에 이 반복 일정의 회차가 있으면 그 회차(예외로 뺀 회차는 없음으로 본다).
+ * @param {object} event
+ * @param {Date|string} occurrence 회차 시작 시각 또는 "YYYY-MM-DD"
+ * @returns {{ start: Date, end: Date } | null}
+ */
+export const occurrenceOn = (event, occurrence) => {
+  const key = occurrenceDateKey(occurrence);
+  if (!key) return null;
+  const dayStart = fromWall(new Date(`${key}T00:00:00.000Z`));
+  const dayEnd = new Date(dayStart.getTime() + DAY_MS - 1);
+  return recurrenceSpans(event, dayStart, dayEnd).find((span) => occurrenceDateKey(span.start) === key) || null;
+};
+
+const expandSpans = (event, queryStart, queryEnd, { max = Infinity } = {}) => {
   const eventStart = new Date(event?.start);
   const eventEnd = new Date(event?.end);
   if (Number.isNaN(eventStart.getTime()) || Number.isNaN(eventEnd.getTime())) return [];

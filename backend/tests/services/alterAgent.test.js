@@ -1093,9 +1093,9 @@ describe("course todo eval labels", () => {
       tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
     );
     // 일정 말이 나온 턴: 보통 턴 위에 일정 쓰기 도구 셋(여러 날·반복·미리 알림·캘린더·학교 일정 칸)과 안내 세 줄.
-    // 약 5760, 10670(2026-12-12).
+    // 약 5760, 10670(2026-12-12). 회차만 고치기·지우기 칸(occurrence, #762)으로 10870.
     expect(native.length).toBeLessThan(5850);
-    expect(schema.length).toBeLessThan(10800);
+    expect(schema.length).toBeLessThan(10900);
   });
 
   test("a board-work family turn carries only that family's tools", () => {

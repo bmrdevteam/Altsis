@@ -1,7 +1,8 @@
 /**
  * 일정 하나를 고친다. 확인 카드를 누른 뒤에만 저장한다.
  * 본인이 직접 만든 개인 일정과, 학교 관리자라면 이 학교의 학교 일정(policy/calendarAccess.js).
- * 반복 일정은 반복 전체를 고친다(회차 하나만 옮기는 저장 모양이 없다). 동기화된 수업·메모 일정과 남의 일정은 고치지 않는다.
+ * 반복 일정은 반복 전체를 고친다. occurrence(회차 날짜)를 주면 그 회차만: 반복에서 그 회차를 빼고 고친 값으로 일정 한 건을 둔다(#762).
+ * 동기화된 수업·메모 일정과 남의 일정은 고치지 않는다.
  * 저장은 캘린더 화면의 수정과 같은 컨트롤러로 한다.
  */
 
@@ -9,10 +10,12 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
-import { CHANGED_SINCE_CARD, eventPin, isRecurring, planEventUpdate } from "../lib/personalEventPlan.js";
+import { CHANGED_SINCE_CARD, eventLabelWithRepeat, eventPin, isRecurring, planEventUpdate } from "../lib/personalEventPlan.js";
 import { DATE_RE, MEMO_MAX, memoNote, seoulParts, TIME_RE } from "../lib/wallTime.js";
 import { planRepeat, repeatInput, weekendDaysOf } from "../lib/eventRepeat.js";
-import { controllerUser, findWritableEvent } from "../lib/eventAccess.js";
+import { controllerUser, findWritableEvent, notWritableReason } from "../lib/eventAccess.js";
+import { occurrenceOn } from "../../../utils/calendarRecurrence.js";
+import { eventLabel } from "../lib/personalEventPlan.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadSeasonEnd } from "../lib/remainingClasses.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -35,8 +38,28 @@ const input = z
     allDay: z.boolean().optional(),
     memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
     repeat: repeatInput.optional(),
+    occurrence: z.string().regex(DATE_RE, "회차 날짜는 YYYY-MM-DD 형식입니다.").optional(),
   })
   .strict();
+
+const NOT_RECURRING_OCCURRENCE = "반복 일정이 아니어서 occurrence를 쓸 수 없습니다. occurrence 없이 바꿀 값만 넣으세요.";
+const NO_OCCURRENCE = "그 날짜에는 이 반복 일정의 회차가 없습니다. get_my_calendar로 회차 날짜를 확인하세요.";
+
+/**
+ * 반복 일정의 한 회차만 바꿀 때의 계획. 그 회차를 반복 없는 일정처럼 놓고 planEventUpdate로 바꾼다.
+ * @returns {{ span, single, next } | { error, summary }}
+ */
+const planOccurrence = (event, data) => {
+  if (!isRecurring(event)) return { error: "INVALID_INPUT", summary: NOT_RECURRING_OCCURRENCE };
+  if (data.repeat) return { error: "INVALID_INPUT", summary: "한 회차만 바꿀 때는 반복(repeat)을 바꿀 수 없습니다. 반복 전체를 바꾸려면 occurrence를 빼세요." };
+  const span = occurrenceOn(event, data.occurrence);
+  if (!span) return { error: "INVALID_INPUT", summary: NO_OCCURRENCE };
+  const single = { title: event.title, description: event.description, isAllDay: event.isAllDay, start: span.start, end: span.end, recurrence: { type: "none" } };
+  const { id, occurrence, ...change } = data;
+  const next = planEventUpdate(single, { ...change, date: change.date ?? data.occurrence });
+  if (next.error) return next;
+  return { span, single, next };
+};
 
 export const NOTHING_CHANGES = "지금 일정과 같아 바꿀 내용이 없습니다.";
 
@@ -87,11 +110,75 @@ const fillRepeatEnd = async (ctx, event, data) => {
   };
 };
 
+/** 한 회차만 바꾸는 카드. 원래 회차는 반복에서 빠진다는 것과 다른 회차는 그대로라는 것을 적는다. */
+const proposeOccurrence = async (ctx, event, scope, data) => {
+  const plan = planOccurrence(event, data);
+  if (plan.error) return plan;
+  const { single, next } = plan;
+  const day = next.before;
+  const changes = [];
+  if (next.patch.title !== event.title) changes.push(`제목을 「${next.patch.title}」${particle(next.patch.title, "으로/로")}`);
+  if (next.after !== next.before) changes.push(`일시를 ${next.after}${particle(next.after, "으로/로")}`);
+  const memoChanged = next.patch.description !== String(event.description || "");
+  if (!changes.length && !memoChanged) return { error: "INVALID_INPUT", summary: NOTHING_CHANGES };
+  const what = changes.length ? `${changes.join(", ")} 바꿉니다.` : "메모를 바꿉니다.";
+  const moved = next.after !== next.before;
+  const clash = moved
+    ? await clashNote(ctx, { start: next.patch.start, end: next.patch.end, isAllDay: next.patch.isAllDay, excludeId: event._id, title: next.patch.title })
+    : "";
+  const keep = "반복 일정에서 이 회차는 빠지고, 바뀐 값으로 일정 한 건이 됩니다. 다른 회차는 그대로입니다.";
+  const changed = (before, after) => (before === after ? { value: after } : { value: after || "(비움)", before: before || "(없음)" });
+  const card = {
+    fields: [
+      { label: "구분", value: `${SCOPE_WORD[scope]} 일정, 이 회차만` },
+      { label: "일정명", ...changed(event.title, next.patch.title) },
+      { label: "일시", ...changed(eventLabel(single), next.after) },
+      { label: "반복", value: eventLabelWithRepeat(event) },
+    ],
+    note: `${keep}${clash}`.trim(),
+  };
+  const followUp = moved ? notifyFollowUp(event.title, "move") : "";
+  return {
+    summary: `${SCOPE_WORD[scope]} 반복 일정 「${event.title}」의 ${day} 회차만 ${what} ${keep}${clash}`,
+    card,
+    pin: eventPin(event),
+    weekendDays: moved ? weekendDaysOf({ start: next.patch.start, end: next.patch.end, recurrence: { type: "none" } }) : [],
+    ...(followUp ? { followUp } : {}),
+  };
+};
+
+const commitOccurrence = async (ctx, event, scope, data) => {
+  const plan = planOccurrence(event, data);
+  if (plan.error) throw new AlterError("INVALID_INPUT", 400, plan.summary);
+  const { next } = plan;
+  // 화면의 '이 날짜만' 수정과 같은 컨트롤러 길(applyTo "this")로 저장한다.
+  const { update } = await import("../../../controllers/calendarEvents.js");
+  const { patch } = next;
+  await callController(update, {
+    user: controllerUser(ctx),
+    params: { _id: String(event._id) },
+    label: "일정 수정",
+    forbidden: "학교 일정은 학교 관리자만 고칠 수 있습니다.",
+    body: {
+      applyTo: "this",
+      occurrence: data.occurrence,
+      title: patch.title,
+      description: patch.description,
+      start: patch.start.toISOString(),
+      end: patch.end.toISOString(),
+      isAllDay: patch.isAllDay,
+    },
+  });
+  return {
+    summary: `${SCOPE_WORD[scope]} 반복 일정 「${event.title}」의 ${next.before} 회차를 ${next.after}${particle(next.after, "으로/로")} 바꿨습니다. 원래 회차는 반복에서 빠졌고, 다른 회차는 그대로입니다.`,
+  };
+};
+
 export default defineTool({
   name: "update_my_calendar_event",
   label: "일정 수정",
   description:
-    "내 일정(학교 관리자는 학교 일정도) 하나를 고칩니다. 반복 일정은 반복 전체를 고칩니다. 확인 카드를 만들고, 누르면 저장합니다.",
+    "내 일정(학교 관리자는 학교 일정도) 하나를 고칩니다. 반복 일정은 반복 전체를, occurrence(회차 날짜)를 주면 그 회차만 고칩니다. 확인 카드를 만들고, 누르면 저장합니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
@@ -114,8 +201,9 @@ export default defineTool({
   include: (deps) => wantsBoardWork(deps, "schedule"),
   async propose(ctx, input) {
     const found = await findWritableEvent(ctx, input.id);
-    if (!found) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
+    if (!found) return { error: "NOT_FOUND", summary: (await notWritableReason(ctx, input.id)) || NOT_EDITABLE };
     const { event, scope } = found;
+    if (input.occurrence) return proposeOccurrence(ctx, event, scope, input);
     const filled = await fillRepeatEnd(ctx, event, input);
     const data = filled.data;
     const next = planEventUpdate(event, data);
@@ -164,6 +252,7 @@ export default defineTool({
     if (!found) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 고칠 수 없는 일정입니다.");
     const { event, scope } = found;
     if (pin && pin !== eventPin(event)) throw new AlterError("INVALID_INPUT", 409, CHANGED_SINCE_CARD);
+    if (data.occurrence) return commitOccurrence(ctx, event, scope, data);
     const next = planEventUpdate(event, data);
     if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
     // 캘린더 화면의 일정 수정과 같은 컨트롤러로 저장한다(권한·알림 대기열이 같다). 학교 알림은 끈다.

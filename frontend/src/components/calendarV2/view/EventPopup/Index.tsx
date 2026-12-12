@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   DateItem,
   EventItem,
@@ -19,8 +20,8 @@ import { canManageSchoolCalendar } from "components/calendarV2/calendarAuth";
 type Props = {
   setPopupActive: any;
   event: EventItem;
-  onDelete?: (eventId: string) => void;
-  onEdit?: (event: EventItem) => void;
+  onDelete?: (eventId: string, occurrence?: string) => void;
+  onEdit?: (event: EventItem, applyTo?: "this" | "series") => void;
   readOnly?: boolean;
   customCategoryColors?: Record<string, string>;
 };
@@ -128,6 +129,32 @@ const Index = (props: Props) => {
     (props.event.scope === "school"
       ? canManageSchoolCalendar(currentUser, currentSchool?._id)
       : isOwner);
+
+  // 직접 만든 반복 일정의 한 회차. 수정·삭제 때 '이 날짜만'과 '반복 전체'를 고른다(#762).
+  const isOccurrence =
+    props.event.isRecurrenceInstance === true &&
+    !!props.event.occurrenceStart &&
+    (props.event.sourceType || "manual") === "manual" &&
+    (props.event.recurrenceType || "none") !== "none";
+  const [pendingScope, setPendingScope] = useState<"edit" | "delete" | null>(null);
+  const applyScope = (applyTo: "this" | "series") => {
+    const action = pendingScope;
+    setPendingScope(null);
+    if (action === "edit") {
+      props.onEdit?.(props.event, applyTo);
+      return;
+    }
+    if (action !== "delete" || !props.event.eventId || !props.onDelete) return;
+    const message =
+      applyTo === "this"
+        ? "이 날짜의 회차만 삭제할까요? 다른 회차는 그대로 남습니다."
+        : "반복 일정의 모든 회차를 삭제할까요?";
+    if (!window.confirm(message)) return;
+    props.onDelete(
+      props.event.eventId,
+      applyTo === "this" ? props.event.occurrenceStart : undefined
+    );
+  };
 
   const eventColor = resolveEventColor(props.event, props.customCategoryColors);
 
@@ -250,7 +277,26 @@ const Index = (props: Props) => {
         <Divider />
         <Description event={props.event} readOnly={props.readOnly} />
 
-        {canModify && (
+        {canModify && pendingScope && (
+          <div className={style.row} style={{ flexDirection: "column", alignItems: "stretch", gap: "8px", marginTop: "4px" }}>
+            <div style={{ fontSize: "14px" }}>
+              반복 일정입니다. 어디에 {pendingScope === "edit" ? "수정을" : "삭제를"} 적용할까요?
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" }}>
+              <Button type="ghost" onClick={() => setPendingScope(null)}>
+                취소
+              </Button>
+              <Button type="ghost" onClick={() => applyScope("series")}>
+                반복 전체
+              </Button>
+              <Button type="ghost" onClick={() => applyScope("this")}>
+                이 날짜만
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {canModify && !pendingScope && (
           <div
             style={{
               display: "flex",
@@ -262,9 +308,10 @@ const Index = (props: Props) => {
             <Button
               type="ghost"
               onClick={() => {
-                if (props.onEdit) {
-                  props.onEdit(props.event);
-                }
+                if (!props.onEdit) return;
+                // 반복 회차는 '이 날짜만'과 '반복 전체' 중 고른다(#762).
+                if (isOccurrence) setPendingScope("edit");
+                else props.onEdit(props.event);
               }}
             >
               수정
@@ -272,11 +319,12 @@ const Index = (props: Props) => {
             <Button
               type="ghost"
               onClick={() => {
-                if (
-                  props.event.eventId &&
-                  props.onDelete &&
-                  window.confirm("이 일정을 삭제하시겠습니까?")
-                ) {
+                if (!props.event.eventId || !props.onDelete) return;
+                if (isOccurrence) {
+                  setPendingScope("delete");
+                  return;
+                }
+                if (window.confirm("이 일정을 삭제하시겠습니까?")) {
                   props.onDelete(props.event.eventId);
                 }
               }}
