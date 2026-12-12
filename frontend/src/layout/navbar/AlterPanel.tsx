@@ -3693,6 +3693,8 @@ const AlterPanel = ({ onClose }: Props) => {
                       ? "채점"
                       : pageContext?.pageType === "course-list"
                         ? "수업 목록"
+                        : pageContext?.pageType === "course"
+                        ? "수업"
                         : pageContext?.pageType === "calendar"
                           ? "캘린더"
                           : pageContext?.pageType === "sheet"

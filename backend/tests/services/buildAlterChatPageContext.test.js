@@ -131,3 +131,15 @@ describe("SKILL_CATALOG descriptions", () => {
     expect(desc).not.toMatch(/기안/);
   });
 });
+
+describe("수업 화면(사용자 탭) 문맥 (#708)", () => {
+  it("수업 유형과 관련 수업 이름을 실어 「이 수업」을 고를 수 있게 한다", () => {
+    const text = buildAlterChatPageContext({
+      pageType: "course",
+      label: "2학년 과학 · 사용자",
+      classTitle: "2학년 과학",
+    });
+    expect(text).toContain("- 유형: 수업");
+    expect(text).toContain("- 관련 수업: 2학년 과학");
+  });
+});
