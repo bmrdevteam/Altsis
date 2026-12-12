@@ -18,6 +18,9 @@ type Params = {
   boardName?: string;
   formId?: string;
   postId?: string;
+  /** 화면의 수업 이름. Alter가 「이 수업」을 이 수업으로 고른다. */
+  classTitle?: string;
+  syllabusId?: string;
 };
 
 /**
@@ -39,6 +42,8 @@ const useRegisterAlterSnapshot = (params: Params) => {
       boardName: params.boardName,
       formId: params.formId,
       postId: params.postId,
+      classTitle: params.classTitle,
+      syllabusId: params.syllabusId,
       getChatSnapshot: (opts) => getChatSnapshotRef.current(opts),
       suggestedSkills: params.suggestedSkills?.length
         ? params.suggestedSkills
@@ -52,6 +57,8 @@ const useRegisterAlterSnapshot = (params: Params) => {
     params.boardName,
     params.formId,
     params.postId,
+    params.classTitle,
+    params.syllabusId,
     params.suggestedSkills,
     registerPageContext,
   ]);

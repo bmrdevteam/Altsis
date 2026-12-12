@@ -669,16 +669,25 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
 
   // 보드 목록 화면: Alter 에이전트가 "이 보드"를 지금 연 보드로 고르게 알린다.
   // 활동 작성·응답·기록·채팅·문서 탭은 그 화면이 자기 문맥(보드 id 포함)을 따로 알린다.
+  // 수업 화면에 끼운 탭(surface)은 그 탭이 보이는 탭이다. 문서·채팅 탭에서 보드 문맥이
+  // 문서함·채팅 문맥을 덮어 「보드」로 보였다(#708). 활동 탭은 「수업명 · 활동」으로 보인다.
+  const shownTab = surface || visibleTab;
   useRegisterAlterSnapshot({
     enabled:
       !!board._id &&
-      visibleTab !== "채팅" &&
+      shownTab !== "채팅" &&
+      shownTab !== "문서" &&
       !docsShown &&
       !builderFormId &&
       !rendererFormId &&
       !activeSheetFormId,
     pageType: "board",
-    label: board.name ? `보드 · ${board.name}` : "보드",
+    label:
+      surface === "활동"
+        ? `${board.name ? `${board.name} · ` : ""}활동`
+        : board.name
+          ? `보드 · ${board.name}`
+          : "보드",
     boardId: board._id,
     boardName: board.name,
     getChatSnapshot: () => ({

@@ -163,3 +163,17 @@ describe("점검할 내용을 요청 글에 적어 준 말(#790)", () => {
     expect(generate).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("따옴표로 준 점검할 문장(#821)", () => {
+  test("문장·세특 낱말과 띄어 쓴 따옴표 문장이 있으면 적어 준 내용이다", () => {
+    expect(givesMaterialToReview("[Muse 시험] 생활기록부 문장을 점검해줘. 문장은 '수업에 적극적으로 참여함'이야")).toBe(true);
+    expect(givesMaterialToReview("세특 \"실험 보고서를 성실히 작성함\" 이거 괜찮은지 봐 줘")).toBe(true);
+    // 이름만 따옴표에 있거나 점검을 묻지 않으면 아니다.
+    expect(givesMaterialToReview("「2학년과학」 문장 점검해 줘")).toBe(false);
+    expect(givesMaterialToReview("'수업에 적극적으로 참여함' 문장으로 세특 써 줘")).toBe(false);
+  });
+  test("기록을 먼저 입력해 달라고만 한 답은 자료만 달라는 답이다", () => {
+    expect(onlyAsksMaterial("근거로 쓸 기록이 충분하지 않아 초안을 만들 수 없습니다. 수업 기록이나 평가 기록을 먼저 입력해 주세요.")).toBe(true);
+  });
+});
+

@@ -24,4 +24,14 @@ describe("업무 스킬 목록", () => {
     expect(cannot).toContain("관리자 양식 삭제는 Alter가 하지 않습니다");
     expect(notForNote(WORK_SKILLS, "내일 회의 일정 알려 줘")).toBe("");
   });
+
+  test("학기 준비: 강의실·교과목 더하기와 점검은 도구로, 학기 만들기·지우기는 못 한다고 말한다", () => {
+    const ids = (text) => spokenWorkSkills(text).map((skill) => skill.id);
+    expect(ids("이번 학기 강의실에 '[Muse 시험] 실험실' 추가해 줘")).toContain("admin-setup");
+    expect(ids("다음 학기 준비 다 됐는지 점검해 줘")).toContain("admin-setup");
+    expect(workFlowNote([], "교과목에 국어/공통국어 넣어 줘")).toContain("manage_season");
+    expect(notForNote(WORK_SKILLS, "강의실 302호 넣어 줘")).toBe("");
+    expect(notForNote(WORK_SKILLS, "강의실 302호 지워 줘")).toContain("교과목·강의실 지우기는 Alter가 하지 않습니다");
+    expect(notForNote(WORK_SKILLS, "새 학기 만들어 줘")).toContain("학기 만들기·복사는 아직 Alter가 하지 않습니다");
+  });
 });
