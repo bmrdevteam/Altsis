@@ -13,6 +13,8 @@ export type TAlterConversation = {
   lastSkill?: string;
   lastMessageAt?: string;
   lastMessagePreview?: string;
+  /** 목록 검색에서 본문이 걸렸으면 그 줄(#746) */
+  matchPreview?: string;
   messageCount?: number;
   status?: "idle" | "working" | "error";
   createdAt?: string;
