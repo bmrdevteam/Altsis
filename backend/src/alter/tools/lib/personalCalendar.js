@@ -3,14 +3,20 @@
  */
 
 import { CalendarEvent } from "../../../models/index.js";
-import { expandSchoolEvent } from "./schoolCalendar.js";
+import { expandSchoolEvent, markTruncated, titleFilter } from "./schoolCalendar.js";
 
 const MAX_EVENTS = 40;
+const SCAN = 80;
 
-export const listPersonalCalendarEvents = async (academyId, userId, queryStart, queryEnd) => {
+/**
+ * title을 주면 그 제목(띄어쓰기·대소문자 무시, 일부도 됨)의 일정만 읽는다.
+ * 앞 40건에서 끊기면 돌려준 배열에 truncated=true를 단다(#802: 12월 일정이 많아 13일 일정이 잘렸는데 "목록에 없다"고 답함).
+ */
+export const listPersonalCalendarEvents = async (academyId, userId, queryStart, queryEnd, { title } = {}) => {
   if (!academyId || !userId) return [];
   const events = await CalendarEvent(academyId)
     .find({
+      ...titleFilter(title),
       scope: "personal",
       user: userId,
       dismissed: { $ne: true },
@@ -22,12 +28,13 @@ export const listPersonalCalendarEvents = async (academyId, userId, queryStart, 
       ],
     })
     .sort({ start: 1 })
-    .limit(80)
+    .limit(SCAN)
     .lean();
   const expanded = [];
   for (const event of events || []) {
     expanded.push(...expandSchoolEvent(event, queryStart, queryEnd));
-    if (expanded.length >= MAX_EVENTS) break;
+    if (expanded.length > MAX_EVENTS) break;
   }
-  return expanded.sort((a, b) => a.start - b.start).slice(0, MAX_EVENTS);
+  const sorted = expanded.sort((a, b) => a.start - b.start);
+  return markTruncated(sorted.slice(0, MAX_EVENTS), sorted.length > MAX_EVENTS || (events || []).length >= SCAN);
 };

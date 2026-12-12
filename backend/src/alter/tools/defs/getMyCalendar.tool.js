@@ -89,8 +89,15 @@ export const calendarByDay = (items, from, to) => {
 export default defineTool({
   name: "get_my_calendar",
   label: "내 일정",
-  description: "본인 일정(개인·수업, 교사는 학교 일정도)을 기간으로 시간순으로 읽습니다. 고칠 수 있는 일정에 수정·삭제용 id가 붙습니다.",
-  input: z.object({ start: z.string(), end: z.string() }).strict(),
+  description:
+    "본인 일정(개인·수업, 교사는 학교 일정도)을 기간으로 시간순으로 읽습니다. title을 주면 그 제목의 일정만 찾습니다. 고칠 수 있는 일정에 수정·삭제용 id가 붙습니다.",
+  input: z
+    .object({
+      start: z.string(),
+      end: z.string(),
+      title: z.string().trim().min(1).max(80).optional().describe("제목으로 찾기(사용자가 말한 제목, 일부도 됨). 고치거나 지울 일정을 제목으로 말하면 이것으로 찾기"),
+    })
+    .strict(),
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,
   untrustedOutput: true,
@@ -120,19 +127,29 @@ export default defineTool({
       const schoolId = ctx.school?._id;
       // 학교 일정은 get_calendar와 같은 교사 범위만 본다. gateSelf가 교사면 gateTeacher를 이미 통과시켰다.
       const withSchool = !isStudentCtx(ctx) && !!schoolId;
+      const title = typeof rawArgs.title === "string" ? rawArgs.title.trim() : "";
+      const options = title ? { title } : {};
       const [personal, school] = await Promise.all([
-        loadPersonal(ctx.academyId, ctx.user._id, start, end),
-        withSchool ? loadSchool(ctx.academyId, schoolId, start, end) : [],
+        loadPersonal(ctx.academyId, ctx.user._id, start, end, options),
+        withSchool ? loadSchool(ctx.academyId, schoolId, start, end, options) : [],
       ]);
+      // 상한에서 끊겼으면 그 사실을 적는다. 끊긴 목록에서 찾는 일정이 안 보인다고 "없다"고 답하지 않게(#802).
+      const cut = [personal?.truncated && "개인·수업", school?.truncated && "학교"].filter(Boolean);
       const items = mergeAgenda(
         (personal || []).map(projectPersonal(ctx.user)),
         (school || []).map(projectSchool(ctx.user, schoolId))
       );
       const byDay = calendarByDay(items, seoulParts(start).date, seoulParts(end).date);
+      const titleLine = title ? `「${title}」 제목으로 찾은 ` : "";
+      const cutLine = cut.length
+        ? `. 이 기간 ${cut.join("·")} 일정이 많아 앞쪽 일부만 읽었습니다(뒤쪽 날짜가 빠졌을 수 있음). 찾는 일정이 안 보이면 없다고 하지 말고 기간을 좁히거나 title로 다시 찾으세요`
+        : "";
+      const noHit = title && !items.length ? `. ${seoulParts(start).date}~${seoulParts(end).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀 다시 찾으세요` : "";
       return {
-        summary: `${countLine(items)}${byDay ? ". 날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)" : ""}`,
+        summary: `${titleLine}${countLine(items)}${cutLine}${noHit}${byDay ? ". 날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)" : ""}`,
         display: countLine(items),
         count: items.length,
+        ...(cut.length ? { truncated: true } : {}),
         ...(byDay ? { byDay } : {}),
         events: items,
       };
