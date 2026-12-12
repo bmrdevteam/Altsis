@@ -90,6 +90,7 @@ const pickAssessment = async (ctx, activity) => {
 const loadSheet = async (ctx, activity) => {
   const chosen = await pickAssessment(ctx, activity);
   if (chosen.error) return { error: chosen.error, ...(chosen.offer ? { offer: chosen.offer } : {}) };
+  if (chosen.none) return { error: chosen.none };
   const { form, board } = chosen.pair;
   const where = `「${board?.name || "보드"}」 보드의 「${form.title}」`;
   if (!form.settings?.assessmentMode) {
@@ -107,13 +108,13 @@ const loadSheet = async (ctx, activity) => {
   }
   const rows = await loadRows(ctx, form);
   if (!rows.length) return { error: `${where}에 아직 제출된 응답이 없습니다.` };
-  return { form, board, where, fields, rows };
+  return { form, board, where, fields, rows, note: chosen.note || "" };
 };
 
 const plan = async (ctx, data) => {
   const sheet = await loadSheet(ctx, data.activity);
   if (sheet.error) return { error: sheet.error, ...(sheet.offer ? { offer: sheet.offer } : {}) };
-  const { form, where, fields, rows } = sheet;
+  const { form, where, fields, rows, note } = sheet;
   if (!data.grades?.length) {
     const read = sheetLines({ fields, rows, students: data.students || [] });
     const who = data.students?.length ? "고른 학생" : "채점이 남은 학생";
@@ -121,6 +122,7 @@ const plan = async (ctx, data) => {
     return {
       read: true,
       summary: [
+        ...(note ? [note] : []),
         `${where} 채점 기준(제출 ${rows.length}명):`,
         ...criteriaLines(fields),
         read.lines.length ? `${who} ${read.total}명의 답:${more}` : `${data.students?.length ? "고른 학생 중 채점할 학생이" : "채점이 남은 학생이"} 없습니다(모두 채점했거나 확정됨).`,

@@ -111,6 +111,29 @@ describe("read_form_responses", () => {
     expect(out.error).toContain("다른 선생님 수업");
   });
 
+  test("이름이 비슷한 활동이 여럿이면 응답 수로 좁힌다", async () => {
+    const copy = { ...form, _id: "f2", title: "광합성 퀴즈 (복사)", isDraft: true };
+    const both = { visible: [pairs.visible[0], { form: copy, board: { _id: "b1", name: "2학년 과학" } }], hiddenClass: [] };
+    const reads = [];
+    const deps = (counts) => ({
+      readableFormPairs: async () => both,
+      countSubmittedRows: async (f) => counts[f._id],
+      findSheetRows: async (req, res) => (reads.push(req.query.form), res.status(200).send({ rows })),
+    });
+    const one = await readFormResponses.handler(ctx({ deps: deps({ f1: 3, f2: 0 }) }), { activity: "광합성" });
+    expect(reads).toEqual(["f1"]);
+    expect(one.summary).toContain("제출 응답이 있는 것은 「2학년 과학/광합성 퀴즈」 하나라 그것을 읽었습니다");
+    expect(one.summary).toContain("제출 응답 3명");
+    const none = await readFormResponses.handler(ctx({ deps: deps({ f1: 0, f2: 0 }) }), { activity: "광합성" });
+    expect(none.error).toBeUndefined();
+    expect(none.respondents).toBe(0);
+    expect(none.summary).toContain("모두 아직 제출된 응답이 없습니다. 비공개 활동은 학생에게 아직 보이지 않습니다.");
+    expect(none.summary).toContain("「2학년 과학/광합성 퀴즈 (복사)」(비공개)");
+    const two = await readFormResponses.handler(ctx({ deps: deps({ f1: 3, f2: 2 }) }), { activity: "광합성" });
+    expect(two.error).toContain("응답이 있는 것: 「2학년 과학/광합성 퀴즈」 3개, 「2학년 과학/광합성 퀴즈 (복사)」(비공개) 2개");
+    expect(reads).toEqual(["f1"]);
+  });
+
   test("이벤트 실행과 보드 일이 아닌 턴에는 내놓지 않는다", () => {
     expect(readFormResponses.include({})).toBe(true);
     expect(readFormResponses.include({ boardWork: false })).toBe(false);
