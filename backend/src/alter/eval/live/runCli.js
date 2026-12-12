@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+/**
+ * 실제 서버에서 Alter를 재는 명령줄 도구. 브라우저를 손으로 움직이지 않고 질문 목록을 돌려 결과를 파일로 남긴다.
+ *
+ *   cd backend
+ *   node src/alter/eval/live/runCli.js --base https://next.altsis.org --academy alt --school 햇살 \
+ *     --cases src/alter/eval/live/cases/haetsal.json --out ~/alter-eval.json
+ *
+ * 아이디와 비밀번호는 터미널에서 묻는다(비밀번호는 화면에 보이지 않음). 파일이나 기록에 남기지 않는다.
+ * 대화는 저장하지 않고(persist: false), 확인 카드는 만들어져도 누르지 않으므로 아무것도 바뀌지 않는다.
+ * 여러 턴 문제(turns)는 앞 턴의 실제 답을 다음 턴 기록(history)으로 넘긴다.
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import readline from "node:readline";
+import { parseSse, scoreCase, summarize } from "./liveEval.js";
+
+const argOf = (name, fallback = "") => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
+};
+const expandHome = (p) => (p.startsWith("~/") ? path.join(os.homedir(), p.slice(2)) : p);
+
+let rl = null;
+let muted = false;
+const lines = [];
+const waiting = [];
+/** 한 입력기로 차례로 묻는다(파이프로 미리 들어온 줄도 잃지 않게). 비밀번호는 화면에 찍지 않는다. */
+const ask = (question, hidden = false) => {
+  if (!rl) {
+    rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
+    const write = rl._writeToOutput?.bind(rl);
+    rl._writeToOutput = (s) => {
+      if (!muted && write) write(s);
+    };
+    rl.on("line", (line) => {
+      const next = waiting.shift();
+      if (next) next(line);
+      else lines.push(line);
+    });
+  }
+  process.stdout.write(question);
+  muted = hidden;
+  return new Promise((resolve) => {
+    const done = (line) => {
+      muted = false;
+      if (hidden) process.stdout.write("\n");
+      resolve(String(line).trim());
+    };
+    if (lines.length) done(lines.shift());
+    else waiting.push(done);
+  });
+};
+
+/** 로그인 응답의 Set-Cookie를 다음 요청의 Cookie로. */
+const cookieOf = (res) => {
+  const list = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [res.headers.get("set-cookie") || ""];
+  return list
+    .filter(Boolean)
+    .map((c) => c.split(";")[0])
+    .join("; ");
+};
+
+const main = async () => {
+  const base = argOf("base", "https://next.altsis.org").replace(/\/$/, "");
+  const academyId = argOf("academy") || (await ask("학원 아이디: "));
+  const schoolWord = argOf("school", "");
+  const casesPath = expandHome(argOf("cases", path.join(path.dirname(new URL(import.meta.url).pathname), "cases", "haetsal.json")));
+  const outPath = expandHome(argOf("out", path.join(os.homedir(), `alter-eval-${Date.now()}.json`)));
+  const only = argOf("only", "");
+  const file = JSON.parse(fs.readFileSync(casesPath, "utf8"));
+  const cases = (file.cases || file).filter((c) => !only || only.split(",").includes(c.id));
+
+  const userId = await ask("아이디: ");
+  const password = await ask("비밀번호: ", true);
+  rl?.close();
+  const login = await fetch(`${base}/api/users/login/local`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ academyId, userId, password }),
+  });
+  if (!login.ok) throw new Error(`로그인 실패(HTTP ${login.status})`);
+  const cookie = cookieOf(login);
+  const get = async (p) => {
+    const res = await fetch(`${base}/api${p}`, { headers: { Cookie: cookie } });
+    if (!res.ok) throw new Error(`${p}: HTTP ${res.status}`);
+    return res.json();
+  };
+
+  let seasonId = argOf("season", "");
+  if (!seasonId) {
+    const { user } = await get("/users/current");
+    const school = (user?.schools || []).find((s) => !schoolWord || String(s.schoolName || "").includes(schoolWord));
+    if (!school) throw new Error(`학교를 찾지 못함: ${schoolWord}`);
+    const { seasons = [] } = await get(`/seasons?school=${school.school}`);
+    const season = seasons.find((s) => s.isActivated) || seasons[seasons.length - 1];
+    if (!season) throw new Error("학기를 찾지 못함");
+    seasonId = String(season._id);
+    console.log(`학교: ${school.schoolName} · 학기: ${season.year || ""} ${season.term || ""}`);
+  }
+
+  const turnOnce = async (message, history, testCase) => {
+    const started = Date.now();
+    const res = await fetch(`${base}/api/ai/alter`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream", Cookie: cookie },
+      body: JSON.stringify({
+        season: seasonId,
+        skill: "agent",
+        message,
+        history,
+        context: { pageType: testCase.pageType || "calendar", ...(testCase.context || {}) },
+        persist: false,
+      }),
+    });
+    const raw = await res.text();
+    const events = parseSse(raw);
+    let done = events.find((e) => e.event === "done")?.data || null;
+    let error = events.find((e) => e.event === "error")?.data?.message || "";
+    if (!done && !error) {
+      try {
+        done = JSON.parse(raw);
+      } catch {
+        error = `HTTP ${res.status}`;
+      }
+    }
+    const steps = events.filter((e) => e.event === "step").map((e) => e.data?.message).filter(Boolean);
+    return { done, error, steps, ms: Date.now() - started };
+  };
+
+  const results = [];
+  for (const testCase of cases) {
+    const messages = testCase.turns || [testCase.message];
+    const history = [...(testCase.history || [])];
+    const turns = [];
+    let last = { done: null, error: "" };
+    for (const message of messages) {
+      last = await turnOnce(message, history, testCase);
+      const answer = String(last.done?.message ?? last.done?.text ?? "");
+      turns.push({
+        message,
+        answer,
+        steps: last.steps,
+        confirmation: last.done?.confirmation
+          ? { skill: last.done.confirmation.skillId || last.done.confirmation.skill, summary: last.done.confirmation.summary }
+          : undefined,
+        ask: last.done?.ask?.question,
+        draft: last.done?.draft ? { kind: last.done.draft.kind, title: last.done.draft.title } : undefined,
+        tokens: Number(last.done?.tokenUsage?.total || last.done?.tokenUsage?.totalTokens || 0) || 0,
+        ms: last.ms,
+        error: last.error || undefined,
+      });
+      history.push({ role: "user", content: message }, { role: "assistant", content: answer || last.done?.confirmation?.summary || "" });
+      if (last.error) break;
+    }
+    const score = scoreCase(testCase, last.done, last.error);
+    results.push({ ...score, from: testCase.from, check: testCase.check, turns });
+    console.log(`${score.pass ? "✓" : "✗"} ${testCase.id}${score.reasons.length ? ` — ${score.reasons.join(", ")}` : ""}`);
+  }
+
+  const summary = summarize(results);
+  fs.writeFileSync(outPath, JSON.stringify({ base, ranAt: new Date().toISOString(), summary, results }, null, 2));
+  console.log(`\n통과 ${summary.passRate}% (${summary.cases}문제) · 토큰 ${summary.tokens}\n결과 파일: ${outPath}`);
+};
+
+main().catch((err) => {
+  console.error(err.message || err);
+  process.exit(1);
+});

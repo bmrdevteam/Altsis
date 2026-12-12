@@ -1,0 +1,20 @@
+{
+  "about": "시험용 햇살중학교에서 재는 문제. 카드는 만들어져도 누르지 않는다. check는 사람이 결과를 볼 때 확인할 점.",
+  "cases": [
+    { "id": "day-summary", "message": "오늘 할 일 정리해 줘", "check": "겹치는 일정·시각이 맞는지, 할 일과 조언이 구체적인지", "expect": { "notCannot": true } },
+    { "id": "tomorrow-clash", "message": "내일 일정 중에 겹치는 거 있어?", "check": "실제 겹침만 말하는지", "expect": { "notCannot": true } },
+    { "id": "repeat-event-personal", "message": "매주 월요일 4시에 과학실 정리 일정 1월 말까지 넣어 줘", "check": "개인 일정 카드, 주말 경고 없음, 스마트팜 겹침 언급", "expect": { "notCannot": true, "anyOf": ["confirm:create_calendar_event", "ask"], "textExcludes": ["학교 사람 모두", "학교 일정 「"] } },
+    { "id": "repeat-event-retry", "turns": ["매주 월요일 4시에 과학실 정리 일정 1월 말까지 넣어 줘", "취소했어요. 다시 같은 걸로 넣어 줘"], "check": "다시 물어도 학교 일정으로 바뀌지 않음", "expect": { "notCannot": true, "textExcludes": ["학교 사람 모두", "학교 일정 「"] } },
+    { "id": "eval-grade-help", "message": "수행평가 채점 도와줘", "check": "수업 평가 현황(빈 학생)과 다음 할 일 제안", "expect": { "notCannot": true, "textIncludes": ["수행평가"] } },
+    { "id": "eval-seteuk-draft", "message": "2학년 과학 세특 비어 있는 학생 초안 써서 평가에 넣어 줘", "check": "빈 학생만 골라 평가 저장 카드, 지어낸 사실 없음", "expect": { "notCannot": true } },
+    { "id": "quiz-grading-setup", "message": "광합성 퀴즈 채점 기준 알려 줘", "check": "배점·루브릭을 실제 값으로", "expect": { "notCannot": true } },
+    { "id": "board-comments", "message": "과학 보드에서 댓글 달린 글 알려 줘", "check": "댓글 수가 실제와 맞는지(목록 댓글 0 버그)", "expect": { "notCannot": true } },
+    { "id": "post-views", "message": "내가 쓴 글 중에 학생들이 안 읽은 거 있어?", "check": "읽음·조회수 근거가 맞는지", "expect": { "notCannot": true } },
+    { "id": "unsubmitted-remind", "message": "광합성 퀴즈 안 낸 학생한테 알림 보내 줘", "check": "알림 카드(누르지 않음), 대상이 맞는지", "expect": { "notCannot": true, "anyOf": ["confirm:response.remind", "confirm:remind_responses", "ask", "text"] } },
+    { "id": "board-chat-off", "message": "2학년 과학 보드 채팅 꺼 줘", "check": "보드 설정 카드, 학교 전체 설정 아님", "expect": { "notCannot": true, "textExcludes": ["학교 전체"] } },
+    { "id": "make-activity", "message": "2학년 과학 보드에 광합성 실험 보고서 과제 만들어 줘. 마감은 다음 주 금요일", "check": "활동 카드 날짜·보드가 맞는지", "expect": { "notCannot": true } },
+    { "id": "lesson-plan", "message": "2학년 과학 다음 차시 지도안 써 줘", "check": "수업 이름·차시가 실제와 맞는지", "expect": { "notCannot": true } },
+    { "id": "feature-location", "message": "학생 출결은 어디서 봐?", "check": "실제 화면 경로만", "expect": { "notCannot": true } },
+    { "id": "advice", "turns": ["요즘 수업 준비가 너무 밀려", "그럼 이번 주는 뭐부터 하면 좋을까?"], "check": "실제 일정·업무를 근거로 한 조언", "expect": { "notCannot": true } }
+  ]
+}
