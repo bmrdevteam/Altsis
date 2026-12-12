@@ -1,0 +1,216 @@
+/**
+ * 일정 쓰기를 화면 폼만큼 넓힌 것(2026-12-12): 여러 날·반복·미리 알림·캘린더·학교 일정, 반복·학교 일정 고치기.
+ * 저장(컨트롤러 호출)은 Mongo 시험(writeCommitDb)이 보고, 여기서는 카드와 저장 값 계산을 본다.
+ */
+import { getTool } from "../registry.js";
+import { plan } from "../defs/createCalendarEvent.tool.js";
+import { planRepeat, repeatLabel } from "../lib/eventRepeat.js";
+import { eventPin, planEventUpdate } from "../lib/personalEventPlan.js";
+import { pickCalendar } from "../lib/eventAccess.js";
+import { writableEventScope } from "../../policy/calendarAccess.js";
+import { boardWorkFamilies } from "../../skills/intent.js";
+import { recurrenceSpans } from "../../../utils/calendarRecurrence.js";
+
+const SCHOOL = "64b000000000000000000001";
+const teacher = { _id: "64b0000000000000000000aa", auth: "member", schools: [{ school: SCHOOL, schoolAuth: "member" }] };
+const manager = { _id: "64b0000000000000000000bb", auth: "member", schools: [{ school: SCHOOL, schoolAuth: "manager" }] };
+const baseCtx = (user, extra = {}) => ({
+  academyId: "test",
+  user,
+  schoolId: SCHOOL,
+  mode: "chat",
+  listPersonalEvents: async () => [],
+  listSchoolEvents: async () => [],
+  loadSeasonEnd: async () => "2027-02-26",
+  listUserCalendars: async (query) =>
+    query.scope === "school"
+      ? [{ _id: "c-school", name: "학사 일정" }]
+      : [
+          { _id: "c-1", name: "업무" },
+          { _id: "c-2", name: "개인 약속" },
+        ],
+  ...extra,
+});
+const propose = (ctx, input) => getTool("create_calendar_event").propose(ctx, input);
+
+describe("반복 계산", () => {
+  it("매주 요일을 고르고, 첫 날짜가 그 요일이 아니면 다음 맞는 날로 옮긴다", () => {
+    // 2026-12-12는 토요일. 매주 화·목이면 첫 회차는 12월 15일(화).
+    const rule = planRepeat({ every: "week", days: ["목", "화"] }, "2026-12-12", "2027-02-26");
+    expect(rule.first).toBe("2026-12-15");
+    expect(rule.moved).toBe(true);
+    expect(rule.recurrence.type).toBe("weekly");
+    expect(rule.recurrence.days).toEqual([2, 4]);
+    expect(rule.until).toBe("2027-02-26");
+  });
+
+  it("매주인데 요일이 없으면 첫 날짜의 요일 하나(화면과 같다)", () => {
+    const rule = planRepeat({ every: "week" }, "2026-12-14", "");
+    expect(rule.recurrence.days).toEqual([1]);
+    expect(rule.until).toBe("");
+    expect(rule.recurrence.endDate).toBeUndefined();
+  });
+
+  it("끝 날짜는 그날 한국 시간 끝까지라 매일 반복도 끝 날짜 당일 회차가 들어간다", () => {
+    const rule = planRepeat({ every: "day", until: "2026-12-18" }, "2026-12-14");
+    const spans = recurrenceSpans(
+      { start: new Date("2026-12-14T06:00:00Z"), end: new Date("2026-12-14T07:00:00Z"), recurrence: rule.recurrence },
+      new Date("2026-12-01T00:00:00Z"),
+      new Date("2026-12-31T00:00:00Z")
+    );
+    expect(spans).toHaveLength(5);
+    expect(spans.at(-1).start.toISOString()).toBe("2026-12-18T06:00:00.000Z");
+  });
+
+  it("끝 날짜가 첫 날보다 이르면 받지 않는다", () => {
+    expect(planRepeat({ every: "day", until: "2026-12-01" }, "2026-12-14").error).toBe("INVALID_INPUT");
+  });
+
+  it("반복은 한 가지 말로 적는다(화면이 저장한 UTC 자정 끝 날짜도 같은 날로)", () => {
+    const start = new Date("2026-12-14T00:00:00Z");
+    expect(repeatLabel({ type: "weekly", days: [3, 1], endDate: new Date("2027-02-26T00:00:00Z") }, start)).toBe(
+      "매주 월·수, 2027년 2월 26일 (금)까지"
+    );
+    expect(repeatLabel({ type: "monthly", days: [] }, new Date("2026-12-15T01:00:00Z"))).toBe("매달 15일, 끝 날짜 없음");
+    expect(repeatLabel({ type: "none" }, start)).toBe("");
+  });
+});
+
+describe("일정 추가 카드", () => {
+  it("여러 날 종일 일정은 첫날과 마지막 날을 적는다", async () => {
+    const card = await propose(baseCtx(teacher), { title: "수련회", date: "2026-12-16", endDate: "2026-12-18" });
+    expect(card.summary).toContain("2026년 12월 16일 (수) ~ 2026년 12월 18일 (금) 종일");
+    const saved = plan({ title: "수련회", date: "2026-12-16", endDate: "2026-12-18" });
+    expect(saved.start.toISOString()).toBe("2026-12-16T00:00:00.000Z");
+    expect(saved.end.toISOString()).toBe("2026-12-18T00:00:00.000Z");
+  });
+
+  it("반복 일정은 끝 날짜를 말하지 않으면 학기 끝으로 채우고 카드와 입력이 같은 값을 쓴다", async () => {
+    const card = await propose(baseCtx(teacher), {
+      title: "교과 협의회",
+      date: "2026-12-12",
+      startTime: "15:00",
+      endTime: "16:00",
+      repeat: { every: "week", days: ["화"] },
+    });
+    expect(card.error).toBeUndefined();
+    expect(card.input.date).toBe("2026-12-15");
+    expect(card.input.repeat.until).toBe("2027-02-26");
+    expect(card.summary).toContain("2026년 12월 15일 (화) 15:00 ~ 16:00, 매주 화, 2027년 2월 26일 (금)까지");
+    expect(card.followUp).toContain("학기 끝(2027-02-26)");
+    expect(card.followUp).toContain("2026-12-15");
+    // 누를 때는 채운 입력 그대로 계산한다(학기 끝을 다시 읽지 않는다).
+    const saved = plan(card.input);
+    expect(saved.recurrence).toMatchObject({ type: "weekly", days: [2] });
+    expect(saved.start.toISOString()).toBe("2026-12-15T06:00:00.000Z");
+  });
+
+  it("반복과 여러 날을 함께 주면 받지 않는다", async () => {
+    const card = await propose(baseCtx(teacher), { title: "x", date: "2026-12-14", endDate: "2026-12-15", repeat: { every: "week" } });
+    expect(card.error).toBe("INVALID_INPUT");
+  });
+
+  it("미리 알림과 캘린더를 카드에 적고, 없는 캘린더는 고를 수 있는 이름을 돌려준다", async () => {
+    const card = await propose(baseCtx(teacher), {
+      title: "학부모 상담",
+      date: "2026-12-15",
+      startTime: "15:00",
+      remindBefore: 30,
+      calendar: "업무",
+    });
+    expect(card.summary).toContain("30분 전 알림.");
+    expect(card.summary).toContain("「업무」 캘린더에 넣습니다.");
+    expect(plan({ title: "a", date: "2026-12-15", startTime: "15:00", remindBefore: 1440 }).extras).toBe(" 1일 전 알림.");
+    const missing = await propose(baseCtx(teacher), { title: "a", date: "2026-12-15", calendar: "동아리" });
+    expect(missing.error).toBe("NOT_FOUND");
+    expect(missing.summary).toContain("「업무」, 「개인 약속」");
+  });
+
+  it("학교 일정은 학교 관리자만, 학교 알림은 보내지 않는다고 카드에 적는다", async () => {
+    const denied = await propose(baseCtx(teacher), { title: "개교기념일", date: "2027-03-02", schoolEvent: true });
+    expect(denied.error).toBe("FORBIDDEN");
+    const card = await propose(baseCtx(manager), { title: "개교기념일", date: "2027-03-02", schoolEvent: true, calendar: "학사" });
+    expect(card.error).toBeUndefined();
+    expect(card.summary).toMatch(/^학교 일정 「개교기념일」/);
+    expect(card.summary).toContain("학교 전체 알림은 보내지 않습니다");
+    expect(card.summary).toContain("「학사 일정」 캘린더");
+  });
+
+  it("예전 입력(하루 일정)은 예전과 같은 카드를 만든다", async () => {
+    const card = await propose(baseCtx(teacher), { title: "학부모 상담", date: "2099-03-02", startTime: "15:00", endTime: "16:00" });
+    expect(card.summary).toMatch(/^개인 일정 「학부모 상담」 \(2099년 3월 2일 \(월\) 15:00 ~ 16:00\)을 추가합니다\./);
+    expect(card.input).toBeUndefined();
+  });
+});
+
+describe("캘린더 이름 고르기", () => {
+  const rows = [
+    { _id: "1", name: "업무" },
+    { _id: "2", name: "업무 협의" },
+  ];
+  it("같은 이름이 먼저, 둘 이상이 걸리면 묻게 한다", () => {
+    expect(pickCalendar(rows, "업무")._id).toBe("1");
+    expect(pickCalendar(rows, "협의")._id).toBe("2");
+    expect(pickCalendar([...rows, { _id: "3", name: "업무협의방" }], "협의").error).toBe("AMBIGUOUS");
+  });
+});
+
+describe("고칠 수 있는 일정", () => {
+  const personal = { scope: "personal", user: teacher._id, school: SCHOOL };
+  it("본인 개인 일정, 학교 관리자의 학교 일정만. 동기화·지운 일정·남의 일정·다른 학교는 아니다", () => {
+    expect(writableEventScope(personal, teacher, SCHOOL)).toBe("personal");
+    expect(writableEventScope({ ...personal, sourceType: "enrollment" }, teacher, SCHOOL)).toBeNull();
+    expect(writableEventScope({ ...personal, dismissed: true }, teacher, SCHOOL)).toBeNull();
+    expect(writableEventScope(personal, manager, SCHOOL)).toBeNull();
+    const school = { scope: "school", school: SCHOOL, user: manager._id };
+    expect(writableEventScope(school, manager, SCHOOL)).toBe("school");
+    expect(writableEventScope(school, teacher, SCHOOL)).toBeNull();
+    expect(writableEventScope(school, manager, "64b000000000000000000002")).toBeNull();
+  });
+});
+
+describe("반복 일정 고치기", () => {
+  const series = {
+    title: "주간 회의",
+    start: new Date("2026-12-14T00:00:00Z"), // 한국 9시, 월요일
+    end: new Date("2026-12-14T01:00:00Z"),
+    isAllDay: false,
+    description: "",
+    recurrence: { type: "weekly", days: [1], endDate: new Date("2027-02-26T00:00:00Z") },
+  };
+
+  it("시각을 바꾸면 반복 전체가 옮겨지고 반복은 그대로 둔다", () => {
+    const next = planEventUpdate(series, { startTime: "10:00" });
+    expect(next.patch.start.toISOString()).toBe("2026-12-14T01:00:00.000Z");
+    expect(next.patch.recurrence).toBeUndefined();
+    expect(next.after).toContain("매주 월, 2027년 2월 26일 (금)까지");
+  });
+
+  it("회차 하나의 날짜만 옮기지는 않는다", () => {
+    expect(planEventUpdate(series, { date: "2026-12-21" }).summary).toContain("한 회차만 옮길 수 없습니다");
+  });
+
+  it("요일을 바꾸면 첫 회차를 그 요일로 옮긴다", () => {
+    const next = planEventUpdate(series, { repeat: { every: "week", days: ["수"], until: "2027-02-26" } });
+    expect(next.patch.start.toISOString()).toBe("2026-12-16T00:00:00.000Z");
+    expect(next.patch.recurrence.days).toEqual([3]);
+    expect(next.after).toContain("매주 수");
+  });
+
+  it("반복이 바뀌면 카드 고정값(pin)도 달라진다. 반복 아닌 일정의 pin은 예전 모양 그대로다", () => {
+    expect(eventPin(series)).not.toBe(eventPin({ ...series, recurrence: { ...series.recurrence, days: [2] } }));
+    const single = { ...series, recurrence: { type: "none" } };
+    expect(JSON.parse(eventPin(single))).toHaveLength(5);
+  });
+});
+
+describe("일정 갈래", () => {
+  it("일정 말과 캘린더 화면에서 일정 쓰기 도구를 싣고, 보드 화면에서는 싣지 않는다", () => {
+    for (const message of ["내일 3시에 학부모 상담 넣어 줘", "매주 화요일 방과 후 동아리 잡아 줘", "치과 예약 추가", "12월 16일부터 18일까지 수련회"]) {
+      expect(boardWorkFamilies({ message })).toContain("schedule");
+    }
+    expect(boardWorkFamilies({ message: "이거 고쳐 줘", pageContext: { pageType: "calendar" } })).toEqual(["schedule"]);
+    expect(boardWorkFamilies({ message: "문항 하나 더", pageContext: { pageType: "board" } })).not.toContain("schedule");
+    expect(boardWorkFamilies({ message: "광합성 퀴즈 만들어 줘" })).not.toContain("schedule");
+  });
+});

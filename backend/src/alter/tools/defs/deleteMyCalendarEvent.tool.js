@@ -1,29 +1,29 @@
 /**
- * 본인이 직접 만든 개인 일정 하나를 지운다. 확인 카드를 누른 뒤에만 지운다.
+ * 일정 하나를 지운다. 확인 카드를 누른 뒤에만 지운다. 본인이 직접 만든 개인 일정과,
+ * 학교 관리자라면 이 학교의 학교 일정(policy/calendarAccess.js). 반복 일정은 반복 전체가 지워진다(카드에 적는다).
+ * 캘린더 화면의 삭제와 같은 컨트롤러로 지운다.
  */
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
-
-import {
-  deletePersonalCalendarEvent,
-  findEditablePersonalEvent,
-} from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
-import { CHANGED_SINCE_CARD, eventLabel, eventPin, isRecurring } from "../lib/personalEventPlan.js";
-import { EVENT_ID_RE, NOT_EDITABLE } from "./updateMyCalendarEvent.tool.js";
+import { CHANGED_SINCE_CARD, eventLabelWithRepeat, eventPin, isRecurring } from "../lib/personalEventPlan.js";
+import { controllerUser, findWritableEvent } from "../lib/eventAccess.js";
+import { callController } from "../lib/controllerCall.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
+import { EVENT_ID_RE, NOT_EDITABLE, SCOPE_WORD } from "./updateMyCalendarEvent.tool.js";
 import { notifyFollowUp } from "../lib/sharedAppointment.js";
 
 const input = z.object({ id: z.string().regex(EVENT_ID_RE, "일정 id가 올바르지 않습니다.") }).strict();
 
-const target = (event) =>
-  `${isRecurring(event) ? "반복 일정 전체 " : ""}「${event.title}」 (${eventLabel(event)})`;
+const target = (event, scope) =>
+  `${SCOPE_WORD[scope]} ${isRecurring(event) ? "반복 일정 전체 " : "일정 "}「${event.title}」 (${eventLabelWithRepeat(event)})`;
 
 export default defineTool({
   name: "delete_my_calendar_event",
-  label: "개인 일정 삭제",
-  description: "본인이 만든 개인 일정 하나를 지웁니다. 확인 카드를 만들고, 누르면 지웁니다.",
+  label: "일정 삭제",
+  description: "내 일정(학교 관리자는 학교 일정도) 하나를 지웁니다. 반복 일정은 반복 전체를 지웁니다. 확인 카드를 만들고, 누르면 지웁니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
@@ -40,20 +40,26 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: ["이름이 같은 일정이 여럿이면 어느 것인지 먼저 물으세요."],
-  include: () => true,
+  include: (deps) => wantsBoardWork(deps, "schedule"),
   async propose(ctx, data) {
-    const event = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
-    if (!event) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
-    const followUp = notifyFollowUp(event.title, "cancel");
-    return { summary: `개인 일정 ${target(event)}${particle(target(event), "을/를")} 지웁니다.`, pin: eventPin(event), ...(followUp ? { followUp } : {}) };
+    const found = await findWritableEvent(ctx, data.id);
+    if (!found) return { error: "NOT_FOUND", summary: NOT_EDITABLE };
+    const what = target(found.event, found.scope);
+    const followUp = notifyFollowUp(found.event.title, "cancel");
+    return { summary: `${what}${particle(what, "을/를")} 지웁니다.`, pin: eventPin(found.event), ...(followUp ? { followUp } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {
-    if (pin) {
-      const current = await findEditablePersonalEvent(ctx.academyId, ctx.user, data.id);
-      if (current && pin !== eventPin(current)) throw new AlterError("INVALID_INPUT", 409, CHANGED_SINCE_CARD);
-    }
-    const removed = await deletePersonalCalendarEvent({ academyId: ctx.academyId, user: ctx.user, eventId: data.id });
-    if (!removed) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 지울 수 없는 일정입니다.");
-    return { summary: `개인 일정 ${target(removed)}${particle(target(removed), "을/를")} 지웠습니다.` };
+    const found = await findWritableEvent(ctx, data.id);
+    if (!found) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 지울 수 없는 일정입니다.");
+    if (pin && pin !== eventPin(found.event)) throw new AlterError("INVALID_INPUT", 409, CHANGED_SINCE_CARD);
+    const what = target(found.event, found.scope);
+    const { remove } = await import("../../../controllers/calendarEvents.js");
+    await callController(remove, {
+      user: controllerUser(ctx),
+      params: { _id: String(found.event._id) },
+      label: "일정 삭제",
+      forbidden: "학교 일정은 학교 관리자만 지울 수 있습니다.",
+    });
+    return { summary: `${what}${particle(what, "을/를")} 지웠습니다.` };
   },
 });
