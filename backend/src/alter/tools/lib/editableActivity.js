@@ -24,6 +24,7 @@ export const pickEditableActivity = async (ctx, target, { tool = "" } = {}) => {
   const rows = await findActivities(ctx, text);
   if (!rows.length) {
     return {
+      missing: true,
       error: `${quoteWith(text.slice(0, 40), "이/가")} 들어간, 내가 고칠 수 있는 활동이 없습니다. 활동은 작성자·보드 관리자·학교 관리자가 고칠 수 있고, 비공개 활동은 작성자만 고칠 수 있습니다.`,
     };
   }

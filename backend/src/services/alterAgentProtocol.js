@@ -618,6 +618,10 @@ export const runAgentLoop = async ({
     }
     try {
       const data = await tool.execute(serverCtx, safeArgs);
+      // 도구가 "다시 불러라"(redo)로 돌려보낸 호출은 읽은 것으로 치지 않는다. 같은 인자로 다시 부르면 실행해야
+      // 도구가 이번엔 그대로 받고 다른 점을 사실로 적는다. 막으면 문서 고치기가 "이미 확인함"만 두 번 찍고
+      // 아무것도 고치지 못했다(#754: write_document가 앞 문서와 견줘 한 번 돌려보낸 뒤 같은 본문으로 다시 부름).
+      if (readKey && data?.redo) readCalls.delete(readKey);
       const usage = asUsage(data?.usage);
       // 화면(생각 과정) 문구는 core/stepText가 정한다. display가 없으면 summary를 그대로 쓰지 않고,
       // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).

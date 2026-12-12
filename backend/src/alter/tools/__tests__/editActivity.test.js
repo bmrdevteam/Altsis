@@ -87,6 +87,30 @@ describe("edit_activity: 카드와 저장", () => {
     deps: { findEditableActivities: async () => [row()], countFieldAnswers: async () => ({ q3: 4 }), ...(extra.deps || {}) },
   });
 
+  test("활동에 없는 이름이 저장한 관리자 양식이면 양식 화면 바로가기를 준다(#755)", async () => {
+    const plan = await editActivity.propose(
+      ctx({
+        user: { ...user, auth: "admin" },
+        deps: {
+          findEditableActivities: async () => [],
+          findAdminForms: async () => [{ _id: "form1", title: "Muse 시험 신청 양식", type: "timetable" }],
+        },
+      }),
+      { activity: "Muse 시험 신청 양식", add: [{ type: "short", question: "비고" }] }
+    );
+    expect(plan.error).toBe("ADMIN_FORM");
+    expect(plan.summary).toMatch(/관리자 양식\(시간표\)/);
+    expect(plan.links).toEqual([{ kind: "page", title: "Muse 시험 신청 양식", path: "/admin/forms/form1" }]);
+  });
+
+  test("관리자가 아니면 관리자 양식을 찾지 않고 활동이 없다고 한다", async () => {
+    const plan = await editActivity.propose(
+      ctx({ deps: { findEditableActivities: async () => [], findAdminForms: async () => [{ _id: "f", title: "x", type: "print" }] } }),
+      { activity: "x", add: [{ type: "short", question: "비고" }] }
+    );
+    expect(plan.error).toBe("NO_ACTIVITY");
+  });
+
   test("바꿀 것 없이 부르면 문항 목록을 읽기로 돌려준다(카드 없음)", async () => {
     const plan = await editActivity.propose(ctx(), { activity: "광합성" });
     expect(plan.read).toBe(true);
