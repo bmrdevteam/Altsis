@@ -356,6 +356,77 @@
     },
     "additionalProperties": false
   },
+  "grade_responses": {
+    "additionalProperties": false,
+    "properties": {
+      "activity": {
+        "description": "평가 활동 이름. 비우면 지금 화면의 활동",
+        "maxLength": 120,
+        "type": "string"
+      },
+      "grades": {
+        "description": "저장할 채점. 비우면 기준과 학생 답을 읽음",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "comment": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "level": {
+              "description": "루브릭 문항의 수준 이름(루브릭이 여럿이면 '루브릭:수준')",
+              "maxLength": 60,
+              "type": "string"
+            },
+            "question": {
+              "anyOf": [
+                {
+                  "maximum": 200,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              ],
+              "description": "문항 번호. 비우면 comment가 종합 코멘트"
+            },
+            "score": {
+              "description": "점수 문항의 점수",
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "number"
+            },
+            "student": {
+              "description": "학생 이름",
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "student"
+          ],
+          "type": "object"
+        },
+        "maxItems": 60,
+        "type": "array"
+      },
+      "students": {
+        "description": "읽을 때: 답을 볼 학생(비우면 채점이 남은 학생)",
+        "items": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "maxItems": 30,
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
   "get_calendar": {
     "type": "object",
     "properties": {

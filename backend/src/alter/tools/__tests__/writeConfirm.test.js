@@ -48,6 +48,7 @@ describe("쓰기 도구 계약", () => {
       "decide_approvals",
       "delete_my_calendar_event",
       "edit_activity",
+      "grade_responses",
       "manage_board",
       "remember",
       "send_direct_message",
@@ -63,6 +64,7 @@ describe("쓰기 도구 계약", () => {
         ![
           "create_activity",
           "edit_activity",
+          "grade_responses",
           "manage_board",
           "decide_approvals",
           "write_post",

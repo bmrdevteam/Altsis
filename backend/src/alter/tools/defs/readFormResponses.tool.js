@@ -10,17 +10,15 @@
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { AlterError } from "../../core/errors.js";
-import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { digestResponses } from "../lib/responseDigest.js";
-import { pickSubmissionMatches, readableFormPairs } from "../lib/submissionStatus.js";
+import { pickReadableForm } from "../lib/readableForm.js";
 
 const ROW_CAP = 500;
-const idText = (value) => String(value?._id ?? value ?? "");
 
 const input = z
   .object({
@@ -33,34 +31,6 @@ const input = z
   .strict();
 
 const fail = (summary) => ({ summary, error: summary });
-
-/** 이름 또는 지금 화면으로 활동 하나를 고른다. */
-export const pickReadableForm = async (ctx, activity) => {
-  const load = ctx.deps?.readableFormPairs || readableFormPairs;
-  const { visible, hiddenClass } = await load({
-    academyId: ctx.academyId,
-    user: ctx.user,
-    schoolRole: ctx.registration?.role || null,
-    schoolId: ctx.school?._id,
-    includeDrafts: true,
-  });
-  const name = String(activity || "").trim();
-  if (!name) {
-    const pageForm = idText(ctx.pageContext?.formId);
-    const hit = pageForm && visible.find((pair) => idText(pair.form._id) === pageForm);
-    return hit ? { pair: hit } : { error: "어느 활동의 응답인지 activity에 활동 이름을 넣어 다시 부르세요." };
-  }
-  const picked = pickSubmissionMatches(visible, name);
-  if (picked.kind === "one" || (picked.kind === "board" && picked.pairs.length === 1)) return { pair: picked.pairs[0] };
-  if (picked.kind === "many" || picked.kind === "board") {
-    const names = picked.pairs.slice(0, 6).map((pair) => `「${pair.board?.name}/${pair.form?.title}」`);
-    return { error: `${quoteWith(name.slice(0, 40), "이/가")} 들어간 활동이 여럿입니다: ${names.join(", ")}. 사용자에게 어느 것인지 물으세요.` };
-  }
-  if (pickSubmissionMatches(hiddenClass, name).kind !== "none") {
-    return { error: "그 활동은 다른 선생님 수업에 있어 응답을 볼 수 없습니다. 담당 선생님께 부탁하도록 안내하세요." };
-  }
-  return { error: `${quoteWith(name.slice(0, 40), "이/가")} 들어간, 내가 응답을 볼 수 있는 활동이 없습니다. 맡거나 관리하는 수업 보드와 기록 전체를 보는 교사 보드의 활동만 볼 수 있습니다.` };
-};
 
 export default defineTool({
   name: "read_form_responses",
