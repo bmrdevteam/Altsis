@@ -119,7 +119,7 @@ const useRegisterAlterFormResponse = (params: Params) => {
                 | undefined,
             })
           );
-        return applyFormResponseByField({
+        const result = applyFormResponseByField({
           byField: (draft?.byField || {}) as Record<string, unknown>,
           fields,
           current: dataRef.current || {},
@@ -127,6 +127,25 @@ const useRegisterAlterFormResponse = (params: Params) => {
           fillEmptyOnly: !!draft?.fillEmptyOnly,
           setValue: setValueRef.current,
         });
+        // 파일 칸은 덮어쓰지 않고 덧붙인다(이미 올린 파일을 지우지 않게).
+        const fileFieldIds = new Set(
+          (fieldsRef.current || [])
+            .filter((f) => f.type === "file")
+            .map((f) => f._id)
+        );
+        let filesApplied = 0;
+        for (const [fieldId, items] of Object.entries(draft?.files || {})) {
+          if (!fileFieldIds.has(fieldId) || !items?.length) continue;
+          const before = Array.isArray(dataRef.current?.[fieldId])
+            ? (dataRef.current[fieldId] as Array<{ key?: string }>)
+            : [];
+          const keys = new Set(before.map((item) => item?.key));
+          const added = items.filter((item) => !keys.has(item.key));
+          if (!added.length) continue;
+          setValueRef.current(fieldId, [...before, ...added]);
+          filesApplied += 1;
+        }
+        return { ...result, applied: result.applied + filesApplied };
       },
       suggestedSkills: ["form-response-draft", "chat"],
     });

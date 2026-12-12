@@ -13,7 +13,7 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { evalDraftPath, stashEvalDraft } from "utils/alterPendingEvalDraft";
-import { TAlterSkillId, useAlter } from "contexts/alterContext";
+import { TAlterSkillId, TFormFileItem, useAlter } from "contexts/alterContext";
 import {
   ConversationOpenResult,
   chooseConversationToRestore,
@@ -144,6 +144,7 @@ import {
 } from "./alterUi";
 import { particle } from "utils/koParticle";
 import { formSaveErrorText } from "./alterUi/formSaveError";
+import { planFormFileAttach } from "./alterUi/formFileAttach";
 import type { TSearchSeasonScope } from "./alterUi/types";
 import { ALTER_CHAT_SNAPSHOT_PROFILES } from "utils/alterChatSnapshot";
 import AlterStarIcon from "./AlterStarIcon";
@@ -3238,17 +3239,57 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (isFormResponseDraft(draftResult)) {
       if (!pageContext?.applyFormResponseDraft) return failApply(NO_PLACE_HERE);
+      // 같은 요청에 첨부한 영수증·증빙은 양식의 파일 칸에도 넣는다(Alter 첨부를 양식 첨부로 복사).
+      const fileNotes: string[] = [];
+      const files: Record<string, TFormFileItem[]> = {};
+      const draftIndex = messages.findIndex((m) => m.id === msgId);
+      const askMsg = [...messages.slice(0, Math.max(0, draftIndex))]
+        .reverse()
+        .find((m) => m.role === "user");
+      const filePlan = planFormFileAttach({
+        fields: pageContext.getFormResponse?.()?.fields || [],
+        attachments: (askMsg?.attachments || []).filter(
+          (a) => !a.uploading && !!a.key
+        ) as { kind: "text" | "image"; name: string; key?: string }[],
+        userText: askMsg?.content,
+      });
+      if ("note" in filePlan && filePlan.note) fileNotes.push(filePlan.note);
+      if ("fieldId" in filePlan && currentSeason?._id) {
+        for (const att of filePlan.attach) {
+          try {
+            const res = await fetch(`${alterApiBase()}/alter/attachment/form-file`, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ season: currentSeason._id, key: att.key, name: att.name }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.key) {
+              fileNotes.push(`「${att.name}」 첨부를 넣지 못했습니다: ${data?.message || "다시 올려 주세요."}`);
+              continue;
+            }
+            (files[filePlan.fieldId] = files[filePlan.fieldId] || []).push(data as TFormFileItem);
+          } catch {
+            fileNotes.push(`「${att.name}」 첨부를 넣지 못했습니다. 파일 칸에 직접 올려 주세요.`);
+          }
+        }
+        const put = files[filePlan.fieldId]?.length || 0;
+        if (put) fileNotes.unshift(`첨부 ${put}개를 「${filePlan.fieldLabel}」 칸에 넣었습니다.`);
+      }
       const result = pageContext.applyFormResponseDraft({
         byField: draftResult.byField || {},
         fillEmptyOnly:
           draftResult.fillEmptyOnly ?? formResponseFillEmptyOnly,
+        files,
       });
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
       if (!result.applied) {
         setError(
-          result.skipped
-            ? "변경된 내용이 없습니다. 이미 같은 값이거나 초안이 비어 있습니다."
-            : "반영할 응답 초안이 없었습니다."
+          `${
+            result.skipped
+              ? "변경된 내용이 없습니다. 이미 같은 값이거나 초안이 비어 있습니다."
+              : "반영할 응답 초안이 없었습니다."
+          }${fileNotes.length ? ` ${fileNotes.join(" ")}` : ""}`
         );
       } else {
         setError("");
@@ -3259,7 +3300,7 @@ const AlterPanel = ({ onClose }: Props) => {
             role: "assistant",
             content: `응답 초안 ${result.applied}개 필드를 반영했습니다${
               result.skipped ? ` (${result.skipped}개 변경 없음/건너뜀)` : ""
-            }. 확인 후 제출해 주세요.`,
+            }. ${fileNotes.length ? `${fileNotes.join(" ")} ` : ""}확인 후 제출해 주세요.`,
             skill: "form-response-draft",
             createdAt: new Date().toISOString(),
           },

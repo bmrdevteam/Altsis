@@ -175,10 +175,20 @@ export type TAlterFormResponseSnapshot = {
   }>;
 };
 
+/** 양식 파일 칸 한 개 값(양식 첨부 올리기와 같은 모양) */
+export type TFormFileItem = {
+  originalName: string;
+  key: string;
+  mimeType?: string;
+  size?: number;
+};
+
 export type TAlterFormResponseDraft = {
   byField?: Record<string, unknown>;
   fillEmptyOnly?: boolean;
   writeMode?: "create" | "refine";
+  /** 파일 칸 id → 덧붙일 첨부(이미 있는 파일은 그대로 둔다) */
+  files?: Record<string, TFormFileItem[]>;
 };
 
 export type TAlterFormDraft = {
