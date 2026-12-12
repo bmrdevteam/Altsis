@@ -1224,5 +1224,48 @@
       "decision"
     ],
     "additionalProperties": false
+  },
+  "write_post": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "create",
+          "edit"
+        ],
+        "description": "create 새 글(비공개 초안), edit 내가 쓴 글 고치기"
+      },
+      "board": {
+        "description": "보드 이름. 비우면 지금 연 보드",
+        "type": "string",
+        "maxLength": 80
+      },
+      "post": {
+        "description": "edit: 고칠 내 글의 제목(일부)",
+        "type": "string",
+        "maxLength": 120
+      },
+      "title": {
+        "description": "create의 제목 또는 edit의 새 제목",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "content": {
+        "description": "본문(마크다운). edit에서는 본문 전체를 바꿈",
+        "type": "string",
+        "maxLength": 20000
+      },
+      "append": {
+        "description": "edit: 본문 끝에 덧붙일 글",
+        "type": "string",
+        "maxLength": 20000
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "additionalProperties": false
   }
 }

@@ -67,6 +67,7 @@ describe("alter tool contract", () => {
       "edit_activity",
       "manage_board",
       "decide_approvals",
+      "write_post",
       "update_my_calendar_event",
       "delete_my_calendar_event",
       "remember",
