@@ -216,10 +216,15 @@ export default defineTool({
         today
       );
       const closing = closingLines(extras.closing, today);
-      const clashes = findClashes(inRange, from, to).map((c) => c.line);
+      // 지난 날의 겹침·바쁜 날은 할 일이 아니다. 토요일에 "이번 주"를 물었더니 화·목 겹침을 '먼저 확인할 것'으로 권했다
+      // (2026-12-12 햇살중 측정). 셈은 오늘부터만 하고, 지난 날을 뺐다는 사실을 준다.
+      const aheadFrom = from < today ? today : from;
+      const clashes = aheadFrom <= to ? findClashes(inRange, aheadFrom, to).map((c) => c.line) : [];
+      const passed = from < today ? `${dayLabel(from)}부터 ${dayLabel(addDays(today, -1) < to ? addDays(today, -1) : to)}까지는 지난 날이라 겹침·바쁜 날 셈에서 뺐습니다. 지난 일정을 할 일로 권하지 마세요.` : "";
       const nowMinutes = isToday ? Number(seoulParts(now).time.slice(0, 2)) * 60 + Number(seoulParts(now).time.slice(3, 5)) : null;
       const blocks = days === 1 ? freeBlocks(inRange, from, { workday, nowMinutes }) : [];
-      const busiest = days > 1 ? busiestDay(dayLoads(agendaByDay(inRange, from, to), inRange)) : null;
+      const busiest =
+        days > 1 && aheadFrom <= to ? busiestDay(dayLoads(agendaByDay(inRange, aheadFrom, to), inRange)) : null;
       const links = dayLinks({
         events: [...inRange, ...ahead],
         gapLines,
@@ -278,6 +283,7 @@ export default defineTool({
         ...(inbox.length ? { inbox } : {}),
         ...(closing.length ? { closing } : {}),
         ...(clashes.length ? { clashes } : {}),
+        ...(passed ? { passed } : {}),
         ...(freeTime ? { freeTime } : {}),
         ...(busiest ? { busiest: busiest.line } : {}),
         ...(notRead.length ? { notRead } : {}),
