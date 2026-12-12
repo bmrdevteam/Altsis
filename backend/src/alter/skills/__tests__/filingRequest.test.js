@@ -7,7 +7,8 @@ describe("신청서·기안 작성 요청", () => {
     expect(isFilingRequest("결석 신청서 작성해 줘")).toBe(true);
     expect(isFilingRequest("조퇴 신청서 양식을 새로 만들어 줘")).toBe(false);
     expect(isFilingRequest("시간표 양식을 만들어줘")).toBe(false);
-    expect(matchDispatchIntent("오늘 조퇴 기안을 써주세요")).toBeNull();
+    // 낼 양식의 글은 응답 초안이다. 응답 화면이 아니면 문맥 단계가 바로가기로 잇게 한다(#829 #830).
+    expect(matchDispatchIntent("오늘 조퇴 기안을 써주세요")).toBe("form-response-draft");
   });
 
   it("모델이 form-draft를 골라도 새 양식 초안을 만들지 않는다", async () => {

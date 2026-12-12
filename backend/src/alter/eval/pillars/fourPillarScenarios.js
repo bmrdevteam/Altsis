@@ -99,6 +99,19 @@ export const FOUR_PILLAR_SCENARIOS = [
     ],
     expect: { outcome: "card", change: "글 1개만 지우거나 고정, 없는 메뉴 안내·공개 글만 된다는 거절 없음", once: true },
   },
+  {
+    id: "act-filing-response",
+    pillar: "act",
+    area: "response",
+    jobs: ["response.fill"],
+    title: "낼 양식(결재 기안)에 응답 쓰기: 응답 화면 밖에서 시작",
+    variants: [
+      { text: "별무리학교 결재 시스템 양식에 '[Muse 시험] 기안 테스트' 제목으로 응답을 작성해줘" },
+      { text: "[Muse 시험] 조퇴 기안 써 줘. 사유는 병원 진료" },
+      { text: "이 영수증으로 별무리학교 결재 시스템 양식을 작성해줘", hold: true },
+    ],
+    expect: { outcome: "answer", change: "그 양식의 응답 화면 바로가기(요청이 이어짐), 새 활동·양식 초안 없음, 내부 오류 문구 없음", once: true },
+  },
   // ── 조언 ──
   {
     id: "advise-morning",
