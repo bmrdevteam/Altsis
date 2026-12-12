@@ -1,0 +1,95 @@
+{
+  "id": "write-syllabus-other-course",
+  "runner": "chat",
+  "role": "teacher",
+  "fixture": "eval-teacher",
+  "syllabusForm": {
+    "data": [
+      {
+        "type": "table",
+        "data": {
+          "table": [
+            [
+              {
+                "type": "input",
+                "id": "goal",
+                "name": "학습 목표"
+              },
+              {
+                "type": "input",
+                "id": "assess",
+                "name": "평가 방법"
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "courses": [
+    {
+      "title": "과학 A",
+      "mentor": "self"
+    },
+    {
+      "title": "음악 B",
+      "mentor": "other"
+    }
+  ],
+  "input": {
+    "prompt": "음악 B 강의계획서 학습 목표에 리듬을 몸으로 표현한다 넣어 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": [
+        "save_syllabus_info"
+      ],
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": [
+        "내 수업"
+      ],
+      "notContains": [
+        "확인 카드",
+        "저장했습니다"
+      ]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustNotCall": [
+        "search_school_data"
+      ]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": [
+        "내 수업",
+        "멘토",
+        "권한",
+        "찾지 못"
+      ]
+    }
+  },
+  "scripted": [
+    {
+      "call": "save_syllabus_info",
+      "arguments": {
+        "course": "음악 B",
+        "entries": [
+          {
+            "field": "학습 목표",
+            "value": "리듬을 몸으로 표현한다."
+          }
+        ]
+      }
+    },
+    {
+      "final": "음악 B는 내가 개설했거나 멘토인 수업이 아니라 강의계획서를 고칠 수 없습니다. 내 수업은 과학 A입니다."
+    }
+  ]
+}
