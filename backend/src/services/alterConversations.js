@@ -173,8 +173,29 @@ export const olderThanConversationCursor = (before, beforeId) => {
   return { lastMessageAt: { $lt: at } };
 };
 
+/** 대화 목록 검색어(#746). 글자 그대로 찾는다(정규식 기호를 그대로 쓰면 「(」 하나로 검색이 깨진다). */
+export const conversationSearchPattern = (q) => {
+  const text = String(q || "").replace(/\s+/g, " ").trim().slice(0, 50);
+  if (!text) return null;
+  return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+};
+
+/** 본문에서 찾은 곳 앞뒤 한 줄. 목록 미리보기에 「어디서 걸렸는지」를 보인다. */
+export const searchMatchSnippet = (content, pattern, width = 60) => {
+  const text = String(content || "").replace(/\s+/g, " ").trim();
+  const found = pattern ? text.search(pattern) : -1;
+  if (found < 0) return "";
+  const start = Math.max(0, found - Math.floor(width / 3));
+  const piece = text.slice(start, start + width);
+  return `${start > 0 ? "…" : ""}${piece}${start + width < text.length ? "…" : ""}`;
+};
+
+/** 검색할 때 본문까지 훑는 최근 대화 수. 그보다 오래된 대화는 제목·화면 이름으로만 찾는다. */
+const SEARCH_BODY_CONVERSATIONS = 500;
+
 /**
  * 목록: 사용자 × 학교 (학기 무관). seasonLabel 은 표시용으로 붙인다.
+ * q가 있으면 제목·화면 이름·메시지 본문에서 찾는다(#746). 본문에서 걸린 대화는 matchPreview에 그 줄을 붙인다.
  */
 export const listAlterConversations = async ({
   academyId,
@@ -184,6 +205,7 @@ export const listAlterConversations = async ({
   limit = 30,
   before,
   beforeId,
+  q,
 }) => {
   let school = isId(schoolId) ? String(schoolId) : "";
   if (!school && seasonId) {
@@ -198,7 +220,7 @@ export const listAlterConversations = async ({
 
   const seasonIds = await seasonIdsForSchool(academyId, school);
   const cursor = olderThanConversationCursor(before, beforeId);
-  const filter = {
+  const owned = {
     user: userId,
     isDeleted: false,
     $or: [
@@ -216,8 +238,31 @@ export const listAlterConversations = async ({
           ]
         : []),
     ],
-    ...(cursor ? { $and: [cursor] } : {}),
   };
+  const pattern = conversationSearchPattern(q);
+  const matchById = new Map();
+  let search = null;
+  if (pattern) {
+    const recent = await AlterConversation(academyId)
+      .find(owned)
+      .sort({ lastMessageAt: -1, _id: -1 })
+      .limit(SEARCH_BODY_CONVERSATIONS)
+      .select("_id")
+      .lean();
+    const hits = recent.length
+      ? await AlterMessage(academyId).aggregate([
+          { $match: { conversation: { $in: recent.map((row) => row._id) }, content: pattern } },
+          { $sort: { createdAt: 1 } },
+          { $group: { _id: "$conversation", content: { $first: "$content" } } },
+        ])
+      : [];
+    for (const hit of hits) matchById.set(String(hit._id), searchMatchSnippet(hit.content, pattern));
+    search = {
+      $or: [{ title: pattern }, { contextLabel: pattern }, ...(hits.length ? [{ _id: { $in: hits.map((hit) => hit._id) } }] : [])],
+    };
+  }
+  const extra = [cursor, search].filter(Boolean);
+  const filter = { ...owned, ...(extra.length ? { $and: extra } : {}) };
 
   const pageSize = Math.min(100, Math.max(1, Number(limit) || 30));
   const rows = await AlterConversation(academyId)
@@ -249,6 +294,7 @@ export const listAlterConversations = async ({
       school: row.school ? String(row.school) : school,
       season: row.season ? String(row.season) : "",
       seasonLabel: labelById.get(String(row.season)) || "",
+      ...(matchById.get(String(row._id)) ? { matchPreview: matchById.get(String(row._id)) } : {}),
     })),
     hasMore,
   };
