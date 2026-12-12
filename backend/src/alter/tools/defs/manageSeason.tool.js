@@ -197,7 +197,7 @@ const itemText = (item) =>
  * 학기 평가 양식(평가 항목 목록) 더하기·고치기·빼기. 서버는 목록을 통째로 받으므로 있던 항목을 그대로 실어 보낸다.
  * 입력된 평가가 있는 학기는 서버가 막으므로 카드 전에 알린다.
  */
-const planEvaluation = async (ctx, data, season) => {
+const planEvaluation = async (ctx, data, season, seasons = [season]) => {
   const adds = data.evaluationAdd || [];
   const changes = data.evaluationChange || [];
   const removes = data.evaluationRemove || [];
@@ -206,7 +206,11 @@ const planEvaluation = async (ctx, data, season) => {
   }
   const label = seasonLabel(season);
   if (await seasonHasEvaluationData(ctx, season._id)) {
-    return { error: `${label}에는 이미 입력된 평가가 있어 평가 항목을 바꿀 수 없습니다(서버가 막습니다). 입력 전인 학기에서 바꾸거나, 다음 학기 평가 항목으로 정하세요.` };
+    const next = pickSeason(seasons, "다음 학기", idText(season));
+    const after = next.row
+      ? `다음 학기(${seasonLabel(next.row)})라면 semester에 넣어 다시 부를 수 있습니다.`
+      : "다음 학기는 아직 없습니다. 다음 학기에 정하려면 먼저 새 학기를 만들어야 합니다(manage_season create). 없는 학기에 더하겠다고 제안하지 마세요.";
+    return { error: `${label}에는 이미 입력된 평가가 있어 평가 항목을 바꿀 수 없습니다(서버가 막습니다). ${after}` };
   }
   const items = (Array.isArray(season.formEvaluation) ? season.formEvaluation : []).map(plainEvaluationItem);
   const indexOf = (name) => items.findIndex((item) => squash(item.label) === squash(name));
@@ -287,7 +291,7 @@ const plan = async (ctx, data) => {
   const season = picked.row;
   const label = seasonLabel(season);
   if (data.action === "set_form") return planForm(ctx, data, season);
-  if (data.action === "set_evaluation") return planEvaluation(ctx, data, season);
+  if (data.action === "set_evaluation") return planEvaluation(ctx, data, season, seasons);
   if (data.action === "add_classrooms") {
     const existing = (season.classrooms || []).filter(Boolean);
     const adding = newOnly(existing, data.classrooms || []);
