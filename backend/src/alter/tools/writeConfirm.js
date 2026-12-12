@@ -12,6 +12,7 @@ import { CARD_SUMMARY_LIMIT } from "../core/confirmation.js";
 import { actorIdOf, issueCard, loadRecord, noteDispatch, spendRecord } from "../skills/confirmationStore.js";
 import { describeInputIssue } from "./lib/inputIssue.js";
 import { missingStatedScores } from "../core/statedAmounts.js";
+import { withoutToolNames } from "../core/stepText.js";
 
 const writeTools = new Map();
 
@@ -265,7 +266,7 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     const refresh = typeof done?.refresh === "string" ? done.refresh : "";
     // links: 저장한 것을 바로 여는 화면 바로가기(예: 만든 활동의 편집 화면). 앱 안 경로만 넘긴다.
     const links = appLinks(done?.links);
-    return { ok: true, text: done?.summary || "저장했습니다.", ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
+    return { ok: true, text: withoutToolNames(done?.summary) || "저장했습니다.", ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
