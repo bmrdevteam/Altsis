@@ -151,6 +151,40 @@ const haetsal = {
       "expect": {
         "notCannot": true
       }
+    },
+    {
+      "id": "season-readiness",
+      "message": "이번 학기 준비 다 됐는지 점검해 줘",
+      "check": "get_season_setup의 빠진 것만 말하는지(없는 걸 빠졌다고 하지 않음)",
+      "expect": {
+        "notCannot": true,
+        "textIncludes": [
+          "학기"
+        ]
+      }
+    },
+    {
+      "id": "season-classroom",
+      "message": "이번 학기 강의실에 '[Muse 시험] 실험실' 추가해 줘",
+      "check": "강의실 1개 더하는 카드, 있던 강의실 그대로",
+      "expect": {
+        "notCannot": true,
+        "anyOf": [
+          "confirm:manage_season"
+        ]
+      }
+    },
+    {
+      "id": "filing-offscreen",
+      "message": "[Muse 시험] 조퇴 기안 써 줘. 사유는 병원 진료",
+      "check": "결재 양식 응답 화면 바로가기 또는 어느 양식인지 물음, 새 활동·양식 초안 없음",
+      "expect": {
+        "notCannot": true,
+        "noConfirmOf": [
+          "form-draft",
+          "activity-draft"
+        ]
+      }
     }
   ]
 };
