@@ -31,6 +31,8 @@ import {
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
+import { redeemConfirmation } from "./alterUi/confirmationApi";
+import { useConfirmationResume } from "./alterUi/useConfirmationResume";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
@@ -1931,7 +1933,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const runSkill = async (
     skill: TAlterSkillId,
     userText: string,
-    opts: { resentAfterCut?: boolean } = {}
+    opts: { resentAfterCut?: boolean; resumeCardId?: string } = {}
   ) => {
     if (!currentSeason?._id) {
       blockSend("학기 정보가 없어 Alter를 사용할 수 없습니다.");
@@ -2291,6 +2293,8 @@ const AlterPanel = ({ onClose }: Props) => {
         signal: abort.signal,
         body: JSON.stringify({
           season: currentSeason._id,
+          // 남은 단계 이어 하기(#866): 서버가 이 카드에 저장된 단계로 턴을 만든다.
+          ...(opts.resumeCardId ? { resume: { cardId: opts.resumeCardId } } : {}),
           skill,
           message: sentMessage,
           history: history.slice(0, -1),
@@ -2371,6 +2375,7 @@ const AlterPanel = ({ onClose }: Props) => {
           },
         ]);
         if (!isOpenRef.current) setHasBackgroundResult(true);
+        resumeAfterCard(result.plan);
       } else {
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
@@ -2993,43 +2998,6 @@ const AlterPanel = ({ onClose }: Props) => {
     }
   };
 
-  const redeemConfirmation = async (
-    id: string,
-    action: "proceed" | "cancel" | "apply",
-    signal?: AbortSignal
-  ) => {
-    const res = await fetch(`${alterApiBase()}/alter/confirmations/${id}`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, seasonId: currentSeason?._id }),
-      signal,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(data.message || "확인에 실패했습니다.") as Error & {
-        gateway?: boolean;
-        spent?: boolean;
-      };
-      // 그림처럼 오래 걸리는 작업은 앞단 게이트웨이가 먼저 끊는다(서버는 끝까지 만든다).
-      err.gateway = !data.message && res.status >= 500;
-      // 앞서 누른 요청이 서버에 닿아 이미 쓰인 카드. 그 결과가 대화에 남는다.
-      err.spent = data.code === "CONSUMED";
-      throw err;
-    }
-    return data as {
-      message?: string;
-      draft?: TAlterDraftResult | null;
-      review?: TAlterDocumentReviewResult | null;
-      images?: { url: string; alt?: string }[];
-      confirmation?: ChatMessage["confirmation"];
-      cancelled?: boolean;
-      applied?: boolean;
-      refresh?: string;
-      links?: TAlterGuideLink[];
-    };
-  };
-
   /**
    * 연결이 먼저 끊겼을 때 서버가 그 카드를 끝냈는지 대화 기록에서 기다려 본다(최대 2분).
    * 끝났으면 true. 그동안 카드는 "작업 중"으로 남는다.
@@ -3054,6 +3022,8 @@ const AlterPanel = ({ onClose }: Props) => {
     return false;
   };
 
+  // 카드를 누른 뒤 남은 단계가 있으면 카드 id로 다음 턴을 보낸다(#866).
+  const resumeAfterCard = useConfirmationResume((label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }));
   const answerConfirmation = async (
     msgId: string,
     card: NonNullable<ChatMessage["confirmation"]>,
@@ -3075,7 +3045,7 @@ const AlterPanel = ({ onClose }: Props) => {
     const stallMs = confirmationStallMs(card, action);
     const stallTimer = window.setTimeout(() => controller.abort(), stallMs);
     try {
-      const data = await redeemConfirmation(card.id, action, controller.signal);
+      const data = await redeemConfirmation(card.id, action, currentSeason?._id, controller.signal);
       redeemed = true;
       // 설정을 바꾼 카드면 열린 화면(일정 등)이 새 값을 다시 읽게 알린다.
       if (data.refresh) notifyAlterRefresh(data.refresh);
@@ -3104,6 +3074,7 @@ const AlterPanel = ({ onClose }: Props) => {
           };
         })
       );
+      if (action === "proceed") resumeAfterCard(data.plan);
     } catch (err: any) {
       const stalled = controller.signal.aborted;
       if ((err?.gateway || stalled || err?.spent) && action !== "cancel" && conversationId) {
@@ -3467,7 +3438,7 @@ const AlterPanel = ({ onClose }: Props) => {
         );
       }
       try {
-        await redeemConfirmation(confirmationId, "apply");
+        await redeemConfirmation(confirmationId, "apply", currentSeason?._id);
       } catch (err: any) {
         return failApply(err.message || "확인 없이 양식에 반영할 수 없습니다.");
       }
