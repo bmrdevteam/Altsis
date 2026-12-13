@@ -37,5 +37,6 @@ export const llm = createLlm({
       maxTokens: req.maxTokens,
       tools: req.tools,
       toolChoice: req.toolChoice,
+      geminiNativeTools: req.geminiNativeTools === true,
     }),
 });

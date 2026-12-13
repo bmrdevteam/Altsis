@@ -60,5 +60,7 @@ export const normalizeToolCalls = (calls) =>
       id: String(call?.id || `call_${index}`),
       name: String(call?.name || call?.function?.name || "").trim(),
       arguments: parseArguments(call?.arguments ?? call?.function?.arguments ?? call?.input),
+      // Gemini 3 함수 호출의 thoughtSignature. 다음 요청에 그대로 돌려줘야 한다.
+      ...(call?.signature ? { signature: String(call.signature) } : {}),
     }))
     .filter((call) => call.name);

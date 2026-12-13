@@ -64,6 +64,7 @@
 4. `providers/llm.js`의 `createLlm`에 등록한다. 에이전트는 `llm.generate`만 부른다. `aiProvider.js`와 `fetch`를 도구·스킬·루프에서 직접 부르지 않는다.
 5. 스크립트 대역은 `id: "scripted"`다. 계획은 `scriptedPlan` 인자로만 넘긴다. 전역에 넣지 않는다. 계약 테스트 `providers/__tests__/contract.test.js`에 같은 정규화 픽스처를 추가한다.
 6. 새 모델은 관문 `eval/models/gate.js`를 거친다. `quick`은 도구 하나를 한 번 부르고 한국어로 답하는지 공급자 API만으로 보고, `record`는 햇살중 15문제(`eval/live/runCli.js` 결과 파일)의 통과율과 문제당 Alt를 본다. 떨어진 모델은 날짜·단계·까닭과 함께 `eval/models/rejectedModels.json`에 남고 `--again` 없이는 다시 시험하지 않는다. 키·망 오류는 탈락으로 남기지 않는다.
+7. Gemini는 기본이 펜스다. `ALTER_GEMINI_TOOLS=native`면 `llm.js`가 함수 호출 어댑터(`createGeminiAdapter({ native: true })`)를 고르고, `aiProvider.js`가 함수 선언(`parametersJsonSchema`)과 `functionCall`·`functionResponse`로 바꾼다. Gemini 3은 함수 호출의 `thoughtSignature`를 다음 요청에 돌려받아야 하므로 도구 호출의 `signature`로 루프 기록까지 지킨다. 두 방식을 측정(관문 `quick`, 15문제)으로 비교한 뒤 기본을 정한다(이음오피스 아이디어 6).
 
 ## 러너를 추가하는 법
 
