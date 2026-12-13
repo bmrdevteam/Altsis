@@ -10,9 +10,12 @@ Altsis를 처음 접하는 사용자를 위한 설치 및 초기 설정 가이�
 |:----:|------|------|
 | 1 | [시스템 요구사항](requirements.md) | 서버 및 클라이언트 실행에 필요한 소프트웨어, 외부 서비스, 운영체제 환경 |
 | 2 | [설치 가이드](installation.md) | Git 클론부터 백엔드/프론트엔드 실행까지 상세한 단계별 설명 |
-| 3 | [초기 설정](initial-setup.md) | 아카데미 생성, 관리자 계정 설정, 첫 로그인까지의 과정 |
+| 3 | [초기 설정](initial-setup.md) | `yarn create-owner`로 첫 소유자 계정을 만들고 로그인 |
 | 4 | [빠른 시작](quick-start.md) | 10분 안에 시스템을 구동하는 요약 가이드 |
 | 5 | [로컬 실행 (Alter 에이전트)](local-dev.md) | MongoDB·Redis와 스크립트 응답으로 에이전트 스킬을 확인 |
+
+> [!TIP]
+> 목적에 맞는 빠른 시작을 고르세요. 코드 작업은 [개발자 빠른 시작](../developer-guide/quick-start.md), 학교 운영 준비는 [관리자 빠른 시작](../admin-guide/quick-start.md)입니다.
 
 ---
 

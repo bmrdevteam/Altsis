@@ -1,4 +1,4 @@
-import { useEffect, useId, useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { useAuth } from "contexts/authContext";
 import { useAlter } from "contexts/alterContext";
 import { canShowAlter } from "pages/boards/altBoard/formAiPermission";
@@ -124,7 +124,6 @@ const Alter = () => {
     hasBackgroundResult,
     toggle,
     close,
-    setAvailable,
   } = useAlter();
 
   const aiEnabled = canShowAlter(currentSchool, currentSeason, {
@@ -134,12 +133,6 @@ const Alter = () => {
     user: currentUser,
     schoolId: currentSchool?._id,
   });
-
-  // 팝업이 화면을 덮어도 Alter를 열 수 있게, 열 수 있는지를 알린다(#965).
-  useEffect(() => {
-    setAvailable(!!aiEnabled);
-    return () => setAvailable(false);
-  }, [aiEnabled, setAvailable]);
 
   if (!aiEnabled) return null;
 
