@@ -226,7 +226,7 @@ const manageCourse = defineTool({
     costTier: "low",
   },
   promptHints: ["한 수업에 학생 넣기(초대)·수강정원·강의실 바꾸기: manage_course. 학기 수강신청 권한(change_setting)으로 대신하지 마세요."],
-  // 이 도구가 하지 않는 수업 일(core/notFor.js). 폐강을 정원 「제한 없음」 카드로, 새 수업 개설을 있는 수업 설정으로 바꿔 치웠다(#797 #798).
+  // 이 도구가 하지 않는 수업 일(routing/rules/notFor.js). 폐강을 정원 「제한 없음」 카드로, 새 수업 개설을 있는 수업 설정으로 바꿔 치웠다(#797 #798).
   notFor: [
     {
       asks: /폐강|폐지|(?:수업|강좌|과목)(?:을|를)?\s*(?:삭제|지워|지우|없애|닫아|닫고|문\s*닫)/,

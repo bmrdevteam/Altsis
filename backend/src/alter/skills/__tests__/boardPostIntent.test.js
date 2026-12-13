@@ -1,6 +1,6 @@
 import useSkill, { BOARD_POST_IS_WRITE_POST } from "../../tools/defs/useSkill.tool.js";
 import writeDocument, { BOARD_POST_NOT_DOCUMENT } from "../../tools/defs/writeDocument.tool.js";
-import { bundlesScheduleWork, matchDispatchIntent, postsToBoard, requestPart } from "../intent.js";
+import { bundlesScheduleWork, matchDispatchIntent, postsToBoard, requestPart } from "../../routing/rules/intent.js";
 
 describe("게시판에 써 달라는 말(#844)", () => {
   it("규칙으로 문서 초안에 넘기지 않는다", () => {

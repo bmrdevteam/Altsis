@@ -22,7 +22,7 @@ export const countLines = (text) => {
  * hint는 실패 메시지에 붙는 안내다.
  */
 export const PINNED = Object.freeze({
-  "backend/src/alter/skills/intent.js": { hint: "규칙을 더하지 말고 라우팅 골든 케이스(#862)를 추가하세요. 세트는 backend/src/alter/eval/routing에 있습니다." },
+  "backend/src/alter/routing/rules/intent.js": { hint: "규칙을 더하지 말고 라우팅 골든 케이스(#862)를 추가하세요. 세트는 backend/src/alter/eval/routing에 있습니다." },
   "backend/src/alter/skills/work/skills.js": { hint: "갈래 정규식을 늘리지 말고 라우팅 골든 케이스(#862)를 추가하세요." },
   "backend/src/services/aiSkills.js": { hint: "새 코드는 alter/ 아래 새 파일에 두세요." },
   "frontend/src/layout/navbar/AlterPanel.tsx": { hint: "새 기능은 훅·컴포넌트 파일로 나누고 AlterPanel에서는 호출만 더하세요." },

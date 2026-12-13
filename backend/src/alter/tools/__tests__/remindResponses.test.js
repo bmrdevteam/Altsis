@@ -1,5 +1,5 @@
 import remindResponses from "../defs/remindResponses.tool.js";
-import { BOARD_WORK_FAMILIES } from "../../skills/intent.js";
+import { BOARD_WORK_FAMILIES } from "../../routing/rules/intent.js";
 
 const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
 const board = { _id: "b1", name: "2학년 과학" };

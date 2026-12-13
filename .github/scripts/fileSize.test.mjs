@@ -35,7 +35,7 @@ test("기준선 파일에 한 줄만 더해도 실패하고, 상한 파일은 �
 });
 
 test("규칙 동결 파일은 골든 케이스를 안내한다", () => {
-  const out = checkSizes({ "backend/src/alter/skills/intent.js": 501 }, base(), none);
+  const out = checkSizes({ "backend/src/alter/routing/rules/intent.js": 501 }, base(), none);
   assert.match(out.errors[0], /골든 케이스\(#862\)/);
 });
 
@@ -44,9 +44,9 @@ test("줄어든 파일은 경고만 하고, --update는 낮추기만 한다", ()
   const out = checkSizes({ [file]: 450 }, base({ [file]: 480 }), none);
   assert.deepEqual(out.errors, []);
   assert.equal(out.shrunk.length, 1);
-  const lowered = lowerBaseline({ [file]: 450, "backend/src/alter/skills/intent.js": 900 }, base({ [file]: 480, "backend/src/gone.js": 600 }));
+  const lowered = lowerBaseline({ [file]: 450, "backend/src/alter/routing/rules/intent.js": 900 }, base({ [file]: 480, "backend/src/gone.js": 600 }));
   assert.equal(lowered.files[file], 450);
-  assert.equal(lowered.files["backend/src/alter/skills/intent.js"], 500);
+  assert.equal(lowered.files["backend/src/alter/routing/rules/intent.js"], 500);
   assert.equal(lowered.files["backend/src/gone.js"], undefined);
 });
 

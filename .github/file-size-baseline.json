@@ -11,7 +11,7 @@
     "backend/src/alter/eval/live/qualityCases.js": 402,
     "backend/src/alter/policy/access.js": 472,
     "backend/src/alter/providers/scripted.js": 423,
-    "backend/src/alter/skills/intent.js": 277,
+    "backend/src/alter/routing/rules/intent.js": 277,
     "backend/src/alter/skills/work/skills.js": 181,
     "backend/src/alter/tools/defs/getMyCourses.tool.js": 540,
     "backend/src/alter/tools/defs/getMyDay.tool.js": 410,
