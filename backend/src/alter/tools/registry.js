@@ -24,6 +24,7 @@ import setGrading from "./defs/setGrading.tool.js";
 import copyActivity from "./defs/copyActivity.tool.js";
 import getCalendar from "./defs/getCalendar.tool.js";
 import getMyCourses from "./defs/getMyCourses.tool.js";
+import getClassroomUsage from "./defs/getClassroomUsage.tool.js";
 import getMyStudents from "./defs/getMyStudents.tool.js";
 import getCourseEvaluations from "./defs/getCourseEvaluations.tool.js";
 import getStudentRecords from "./defs/getStudentRecords.tool.js";
@@ -88,6 +89,7 @@ const TOOLS = [
   getMyCalendar,
   getMyDay,
   getMyCourses,
+  getClassroomUsage,
   getMyStudents,
   getCourseEvaluations,
   saveCourseEvaluations,

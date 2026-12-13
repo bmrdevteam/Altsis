@@ -162,4 +162,14 @@ const course = defineWorkSkill({
   tools: ["manage_course"],
 });
 
-export const WORK_SKILLS = Object.freeze([activity, boardPosts, approval, formAdmin, adminSetup, evaluation, record, schedule, syllabus, course]);
+// #905: 빈 강의실·강의실별 시간. 강의실 현황 화면은 고른 강의실 하나만 보여 주므로 학기 전체를 읽는 도구를 싣는다.
+const classroom = defineWorkSkill({
+  id: "classroom",
+  name: "강의실 사용",
+  family: "classroom",
+  when: /강의실|교실|과학실|실험실|음악실|미술실|체육관|빈\s*(방|실)/,
+  pages: [],
+  tools: ["get_classroom_usage"],
+});
+
+export const WORK_SKILLS = Object.freeze([activity, boardPosts, approval, formAdmin, adminSetup, evaluation, record, schedule, syllabus, course, classroom]);

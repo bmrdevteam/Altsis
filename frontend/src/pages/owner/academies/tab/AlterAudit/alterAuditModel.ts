@@ -54,6 +54,7 @@ export const TOOL_LABELS: Record<string, string> = {
   get_my_calendar: "내 일정",
   get_my_day: "하루 정리",
   get_my_courses: "내 수업",
+  get_classroom_usage: "강의실 사용",
   get_my_students: "내 학생",
   get_my_todos: "내 할 일",
   get_pending_approvals: "결재 대기",
