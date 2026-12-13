@@ -267,4 +267,30 @@ describe("provider adapter contract", () => {
     expect(turn.toolCalls).toEqual([]);
     expect(turn.usage).toEqual(USAGE);
   });
+
+  test("Gemini는 ALTER_GEMINI_TOOLS=native일 때만 함수 호출 어댑터를 쓴다(이음오피스 6)", async () => {
+    const seen = [];
+    const llm = createLlm({
+      complete: async (provider, req) => {
+        seen.push({ provider, tools: req.tools, native: req.geminiNativeTools });
+        return { text: "", toolCalls: [{ id: "gemini_0", name: "get_my_day", arguments: {}, signature: "sig" }] };
+      },
+      renderFenceSystem: () => "fence",
+    });
+    const before = process.env.ALTER_GEMINI_TOOLS;
+    try {
+      delete process.env.ALTER_GEMINI_TOOLS;
+      expect(llm.resolve({ provider: "gemini", apiKey: "k" }).capabilities.nativeTools).toBe(false);
+      process.env.ALTER_GEMINI_TOOLS = "native";
+      const adapter = llm.resolve({ provider: "gemini", apiKey: "k" });
+      expect(adapter.capabilities.nativeTools).toBe(true);
+      const turn = await llm.generate({ provider: "gemini", apiKey: "k", messages: [], tools: [{ name: "get_my_day" }] });
+      expect(seen[0]).toEqual({ provider: "gemini", tools: [{ name: "get_my_day" }], native: true });
+      expect(turn.toolCalls).toEqual([{ id: "gemini_0", name: "get_my_day", arguments: {}, signature: "sig" }]);
+      expect(turn.finish).toBe("tool_calls");
+    } finally {
+      if (before === undefined) delete process.env.ALTER_GEMINI_TOOLS;
+      else process.env.ALTER_GEMINI_TOOLS = before;
+    }
+  });
 });

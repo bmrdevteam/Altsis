@@ -4,7 +4,7 @@
  */
 
 import { createAnthropicAdapter } from "./anthropic.js";
-import { createGeminiAdapter } from "./gemini.js";
+import { createGeminiAdapter, geminiToolMode } from "./gemini.js";
 import { withFenceTools } from "./fence.js";
 import { createOpenAIAdapter } from "./openai.js";
 import { createScriptedAdapter, isScriptedDemoKey } from "./scripted.js";
@@ -28,8 +28,9 @@ export const createLlm = ({ complete, renderFenceSystem } = {}) => {
   const gemini = withFenceTools(createGeminiAdapter({ complete: call("gemini") }), {
     renderSystem: renderFenceSystem,
   });
+  const geminiNative = createGeminiAdapter({ complete: call("gemini"), native: true });
   const scripted = createScriptedAdapter();
-  const adapters = { openai, anthropic, gemini, scripted };
+  const adapters = { openai, anthropic, gemini, geminiNative, scripted };
 
   const resolve = ({ provider, apiKey } = {}) => {
     const name = String(provider || "").trim();
@@ -37,7 +38,7 @@ export const createLlm = ({ complete, renderFenceSystem } = {}) => {
     if (!isProduction() && (name === "scripted" || isScriptedDemoKey(apiKey))) return scripted;
     if (name === "anthropic") return anthropic;
     if (name === "openai") return openai;
-    return gemini;
+    return geminiToolMode() === "native" ? geminiNative : gemini;
   };
 
   return {
