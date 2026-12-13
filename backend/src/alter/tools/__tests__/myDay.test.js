@@ -1,6 +1,6 @@
 import { agendaByDay, byDayLines, spanLabel } from "../lib/dayAgenda.js";
 import { calendarByDay } from "../defs/getMyCalendar.tool.js";
-import getMyDay, { dayLinks, evaluationGapLines, nextSchoolDayLine, notStartedLabels, studentGapNote } from "../defs/getMyDay.tool.js";
+import getMyDay, { calendarWeekShift, dayLinks, evaluationGapLines, nextSchoolDayLine, notStartedLabels, studentGapNote } from "../defs/getMyDay.tool.js";
 import { todoSummary } from "../defs/getMyTodos.tool.js";
 import { orderedTodoList, projectCourseTodo } from "../lib/todoProjection.js";
 
@@ -164,6 +164,23 @@ describe("get_my_day 실행", () => {
     expect(sat.weekShift).toBeUndefined();
     const thu = await getMyDay.handler({ ...ctx, now: "2026-12-10T08:00:00Z", userMessage: "이번 주 수업 준비" }, { date: "2026-12-07", days: 7 });
     expect(thu.weekShift).toBeUndefined();
+  });
+
+  test("일요일에 이번 주를 물으면 캘린더처럼 오늘(일)~토요일을 읽고 그 기간을 준다(#901)", async () => {
+    const sunCtx = { ...ctx, now: "2026-12-13T00:00:00Z", userMessage: "이번 주 내 일정 알려줘" };
+    const out = await getMyDay.handler(sunCtx, { date: "2026-12-07", days: 7 });
+    expect(out.weekShift).toBe("오늘이 일요일이라 이번 주는 캘린더 화면과 같은 기간(12월 13일(일)~12월 19일(토))으로 읽었습니다.");
+    expect(out.answerFacts[0]).toMatch(/12월 13일\(일\)~12월 19일\(토\)/);
+    expect(out.summary).toMatch(/첫 줄/);
+  });
+
+  test("일요일이 아니거나 이번 주가 아니거나 이미 오늘부터 읽으면 그대로 둔다", () => {
+    const base = { from: "2026-12-07", days: 7, today: "2026-12-13", message: "이번 주 일정" };
+    expect(calendarWeekShift(base)).toBe("2026-12-13");
+    expect(calendarWeekShift({ ...base, today: "2026-12-12" })).toBe("");
+    expect(calendarWeekShift({ ...base, message: "지난주 일정" })).toBe("");
+    expect(calendarWeekShift({ ...base, from: "2026-12-13" })).toBe("");
+    expect(calendarWeekShift({ ...base, from: "2026-12-14" })).toBe("");
   });
 
   test("학생은 쓸 수 없다", async () => {
