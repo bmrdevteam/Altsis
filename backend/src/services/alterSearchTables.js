@@ -107,15 +107,35 @@ export const tableDdl = (name, columns) =>
     .map((c) => `${sqlIdent(c.name)} ${c.type || "TEXT"} -- ${c.comment || ""}`)
     .join(",\n  ")}\n);`;
 
-/** 표 하나: 이름·설명·열·DDL과 (있으면) 적재·세기 함수. */
-export const searchTableSpec = (name, description, columns, load, count) => ({
+/**
+ * 표 하나: 이름·설명·열·DDL과 (있으면) 적재·세기 함수.
+ * scope: 이 사용자에게 표의 일부 행만 보일 때 그 범위(예: 담당 수업의 수강만). 결과마다 알린다(#900).
+ */
+export const searchTableSpec = (name, description, columns, load, count, { scope = "" } = {}) => ({
   name,
-  description,
+  description: scope ? `${description} ${scopeDescription(scope)}` : description,
   columns,
   ddl: tableDdl(name, columns),
   load,
   count,
+  ...(scope ? { scope } : {}),
 });
+
+/**
+ * 수강 표가 보여 주는 범위. 관리자는 학기 전체라 없음.
+ * 2026-12-13 #900: 교사가 다른 교사 수업의 수강생 수를 수강 표로 세어 「0명」이라 답했다. 수업 표의 수강 인원은 17이었다.
+ */
+export const enrollmentScope = ({ staff = false, role = "" } = {}) => {
+  if (staff) return "";
+  return role === "teacher" ? "내가 개설했거나 멘토인 수업의 수강만 있음" : "내 수강만 있음";
+};
+
+const scopeDescription = (scope) =>
+  `이 사용자에게 보이는 범위: ${scope}(학기 전체 아님). 수업별 수강생 수는 syllabi.student_count(그 수업 전체 인원)를 쓰세요.`;
+
+/** 결과가 범위가 좁은 표를 읽었을 때 답에 붙일 사실. */
+export const scopeNote = (spec) =>
+  `${spec.name} 표 범위: ${spec.scope}(학기 전체 아님). 이 결과를 학교 전체 수치로 말하지 말고 이 범위를 밝히세요.`;
 
 export const REGISTRATIONS_TABLE = {
   name: "registrations",
@@ -139,7 +159,7 @@ export const REGISTRATIONS_TABLE = {
 
 export const SYLLABI_TABLE = {
   name: "syllabi",
-  description: "수업(강의계획서) 목록. 본문 info는 포함하지 않습니다.",
+  description: "수업(강의계획서) 목록. 본문 info는 포함하지 않습니다. 수업별 수강생 수는 student_count입니다.",
   columns: [
     { name: "id", type: "TEXT", comment: "수업 id" },
     { name: "class_title", type: "TEXT", comment: "수업명" },
@@ -147,7 +167,7 @@ export const SYLLABI_TABLE = {
     { name: "classroom", type: "TEXT", comment: "강의실" },
     { name: "point", type: "REAL", comment: "학점" },
     { name: "student_limit", type: "REAL", comment: "정원" },
-    { name: "student_count", type: "REAL", comment: "수강 인원" },
+    { name: "student_count", type: "REAL", comment: "수강 인원(그 수업 전체, 권한과 무관)" },
     { name: "creator_name", type: "TEXT", comment: "개설자" },
     { name: "teachers", type: "TEXT", comment: "멘토(쉼표 구분)" },
     { name: "is_mine", type: "INTEGER", comment: "내가 개설했거나 멘토인 수업이면 1" },

@@ -55,6 +55,7 @@ import {
   isPiiArchiveLabel,
   isSubmissionSearchTable,
   searchTableSpec,
+  enrollmentScope,
 } from "./alterSearchTables.js";
 
 export {
@@ -965,6 +966,8 @@ export const buildSearchCatalog = async ({
   const seasonEvalForms = await loadSeasonEvalForms(academyId, seasonIds);
   const evalColumns = collectEvalColumns(seasonEvalForms, user, registration, school);
 
+  // 관리자가 아니면 수강·수강 평가 표는 일부만 보인다. 결과마다 그 범위를 알린다(#900).
+  const enrollScope = enrollmentScope({ staff: isStaff(user, school), role: registration?.role });
   const specs = [
     spec(
       REGISTRATIONS_TABLE.name,
@@ -1032,7 +1035,8 @@ export const buildSearchCatalog = async ({
           ...loadCtx(ctx),
           })
         );
-      }
+      },
+      { scope: enrollScope }
     ),
     spec(
       EVALUATIONS_TABLE.name,
@@ -1064,7 +1068,8 @@ export const buildSearchCatalog = async ({
           ...loadCtx(ctx),
           })
         );
-      }
+      },
+      { scope: enrollScope }
     ),
   ];
 
