@@ -246,6 +246,49 @@
     ],
     "type": "object"
   },
+  "defer_steps": {
+    "additionalProperties": false,
+    "properties": {
+      "steps": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "purpose": {
+              "description": "할 일 한 줄",
+              "maxLength": 80,
+              "minLength": 2,
+              "type": "string"
+            },
+            "quote": {
+              "description": "이 단계를 시킨 사용자 말 그대로",
+              "maxLength": 80,
+              "minLength": 2,
+              "type": "string"
+            },
+            "tool": {
+              "description": "쓸 도구",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "tool",
+            "purpose",
+            "quote"
+          ],
+          "type": "object"
+        },
+        "maxItems": 5,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "steps"
+    ],
+    "type": "object"
+  },
   "find_settings": {
     "type": "object",
     "properties": {

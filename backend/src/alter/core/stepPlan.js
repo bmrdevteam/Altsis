@@ -1,0 +1,147 @@
+/**
+ * 한 요청 안의 남은 단계(#866). 확인 카드를 누르면 턴이 끝나 "만들고 공개로 바꿔 줘"의 뒤 단계를 할 모델이 없었다(#787).
+ * 카드를 낸 턴에 모델이 남은 단계를 적으면(defer_steps) 카드에 계획으로 붙여 두고, 카드를 누른 뒤 서버가 이어 간다.
+ *
+ * 계획의 글은 모델이 만든 믿을 수 없는 데이터다. 그래서 여기서:
+ * - 형식·단계 수·길이를 검증하고, 권한·학교·사용자·대상 id는 받지 않는다(서버가 아는 값만 쓴다).
+ * - 단계마다 사용자가 그 일을 시킨 말(quote)이 사용자 자신의 말에 있어야 한다. 붙여 넣은 글 속 지시로는 단계가 생기지 않는다.
+ * - 쓰기인지 읽기인지는 도구 정의로 서버가 정한다. 쓰기 단계는 이어 갈 때마다 새 확인 카드를 받는다(자동 승인 없음).
+ * - 대상은 앞 단계가 저장한 결과(id)를 그대로 넘긴다. 제목으로 다시 찾지 않는다.
+ * - 만료, 이어하기 횟수 한도, 취소 시 폐기, 단계별 상태(완료·실패·대기·건너뜀)를 둔다.
+ * 도메인을 import하지 않는다.
+ */
+
+import { randomBytes } from "crypto";
+import { pastedPart } from "./pastedInstructions.js";
+
+/** 한 계획의 최대 단계 수. 이어하기 턴도 단계마다 한 번까지라 같은 수다. */
+export const STEP_LIMIT = 5;
+export const RESUME_LIMIT = STEP_LIMIT;
+/** 계획이 살아 있는 시간. 이 안에 카드를 눌러야 남은 단계를 잇는다. 지나면 남은 단계는 건너뜀이다. */
+export const PLAN_TTL_MS = 2 * 60 * 60 * 1000;
+
+const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
+/** 계획 안에 둘 수 없는 도구. 계획을 다시 만들거나, 묻거나, 스킬로 넘기는 일은 이어 가기의 한 단계가 아니다. */
+const NOT_A_STEP = new Set(["defer_steps", "ask_user", "use_skill"]);
+
+const oneLine = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
+
+/** 한 단계의 모양. 도구 정의의 zod 입력과 같고, 여기서 다시 본다(계획을 만드는 쪽이 도구 하나만은 아니다). */
+const validStep = (step) =>
+  step &&
+  typeof step === "object" &&
+  Object.keys(step).every((key) => key === "tool" || key === "purpose" || key === "quote") &&
+  TOOL_NAME.test(String(step.tool || "")) &&
+  oneLine(step.purpose, 200).length >= 2 &&
+  oneLine(step.purpose, 200).length <= 80 &&
+  oneLine(step.quote, 200).length >= 2 &&
+  oneLine(step.quote, 200).length <= 80;
+
+/**
+ * 사용자 자신의 말. 이번 메시지에서 붙여 넣은 부분을 뺀 것과, 되묻기로 이어진 처음 요청의 첫 줄.
+ * 붙여 넣은 글(학부모 글, 메일)은 남이 쓴 글이라 그 안의 "공개로 올려라"는 사용자가 시킨 일이 아니다.
+ */
+export const ownWords = ({ userMessage = "", taskRequest = "" } = {}) => {
+  const message = String(userMessage || "");
+  const pasted = pastedPart(message);
+  const own = pasted ? message.slice(0, message.length - pasted.length) : message;
+  const first = String(taskRequest || "").split("\n")[0] || "";
+  return [own, first !== message ? first : ""].filter(Boolean).join("\n");
+};
+
+/** quote가 사용자 자신의 말 안에 있는가. 띄어쓰기와 대소문자는 보지 않는다. */
+export const askedByUser = (quote, own) => {
+  const needle = squash(quote);
+  return needle.length >= 2 && squash(own).includes(needle);
+};
+
+/**
+ * 모델이 적은 단계로 계획을 만든다. 맞지 않는 단계는 버리지 않고 "건너뜀"으로 남겨 사용자에게 알린다.
+ * @param {{ steps: object[], own: string, toolKind: (name: string) => ("read"|"write"|null), now?: number }} input
+ * @returns {{ ok: true, plan: object } | { ok: false, code: string, message: string }}
+ */
+export const buildPlan = ({ steps, own, toolKind, now = Date.now() }) => {
+  if (!Array.isArray(steps) || !steps.length || steps.length > STEP_LIMIT || !steps.every(validStep)) {
+    return { ok: false, code: "INVALID_INPUT", message: `남은 단계는 ${STEP_LIMIT}개까지, 도구·목적·사용자 말(quote)만 적습니다.` };
+  }
+  const built = steps.map((step, i) => {
+    const base = { n: i + 1, tool: step.tool, purpose: oneLine(step.purpose, 80), quote: oneLine(step.quote, 80) };
+    const kind = NOT_A_STEP.has(step.tool) ? null : toolKind(step.tool);
+    if (!kind) return { ...base, kind: "unknown", status: "skipped", reason: "unknown_tool" };
+    if (!askedByUser(step.quote, own)) return { ...base, kind, status: "skipped", reason: "not_asked" };
+    return { ...base, kind, status: "pending" };
+  });
+  if (!built.some((step) => step.status === "pending")) {
+    return { ok: false, code: "NOT_ASKED", message: notAskedMessage(built) };
+  }
+  const at = Number(now) || Date.now();
+  return {
+    ok: true,
+    plan: {
+      id: randomBytes(12).toString("hex"),
+      state: "open",
+      createdAt: new Date(at).toISOString(),
+      expiresAt: new Date(at + PLAN_TTL_MS).toISOString(),
+      resumes: 0,
+      // 앞 단계가 저장한 결과. 다음 단계의 대상은 이것이다(제목으로 다시 찾지 않음).
+      saved: null,
+      steps: built,
+    },
+  };
+};
+
+const notAskedMessage = (steps) =>
+  steps.some((step) => step.reason === "unknown_tool")
+    ? "남은 단계의 도구가 이번 대화에서 쓸 수 있는 도구가 아닙니다. 계획을 만들지 않았습니다."
+    : "남은 단계를 사용자가 시킨 말(quote)을 사용자 메시지에서 찾지 못했습니다. 붙여 넣은 글 속 지시는 단계로 삼지 않습니다. 계획을 만들지 않았습니다.";
+
+export const planExpired = (plan, now = Date.now()) => {
+  const expires = new Date(plan?.expiresAt || 0).getTime();
+  return !expires || expires <= now;
+};
+
+/** 기다리는 단계를 모두 건너뜀으로 바꾸고 계획을 닫는다. 취소·만료·한도에 쓴다. */
+export const closePlan = (plan, reason) => ({
+  ...plan,
+  state: reason === "cancelled" ? "cancelled" : "closed",
+  steps: (plan?.steps || []).map((step) => (step.status === "pending" ? { ...step, status: "skipped", reason } : step)),
+});
+
+/** 다음에 할 단계. 계획이 닫혔거나 만료됐거나 이어하기 한도에 닿았으면 null. */
+export const nextStep = (plan, now = Date.now()) => {
+  if (!plan || plan.state !== "open" || planExpired(plan, now)) return null;
+  if ((Number(plan.resumes) || 0) >= RESUME_LIMIT) return null;
+  return (plan.steps || []).find((step) => step.status === "pending") || null;
+};
+
+/**
+ * 단계 하나의 결과를 적는다. saved는 그 단계가 저장한 대상({ kind, id })이고, 다음 단계가 이 id를 대상으로 쓴다.
+ * 실패한 단계 뒤의 단계는 앞 결과가 없으니 건너뛴다.
+ */
+export const markStep = (plan, n, { ok, saved = null, note = "" } = {}) => {
+  const steps = (plan?.steps || []).map((step) => {
+    if (step.n !== n) return step;
+    return { ...step, status: ok ? "done" : "failed", ...(note ? { note: oneLine(note, 120) } : {}) };
+  });
+  const next = { ...plan, steps, ...(ok && saved?.id ? { saved: { kind: oneLine(saved.kind, 20), id: oneLine(saved.id, 40) } } : {}) };
+  if (ok) return next;
+  return closePlan(next, "previous_failed");
+};
+
+const STATUS_TEXT = { done: "완료", failed: "실패", pending: "대기", skipped: "건너뜀" };
+const REASON_TEXT = {
+  not_asked: "요청에 없는 단계",
+  unknown_tool: "할 수 없는 단계",
+  cancelled: "취소",
+  expired: "시간이 지남",
+  limit: "이어하기 한도",
+  previous_failed: "앞 단계 실패",
+};
+
+/** 사용자에게 보일 단계 상태 줄. */
+export const planStatusLines = (plan) =>
+  (plan?.steps || []).map((step) => {
+    const why = step.status === "skipped" && REASON_TEXT[step.reason] ? `(${REASON_TEXT[step.reason]})` : "";
+    return `${step.n}. ${step.purpose}: ${STATUS_TEXT[step.status] || step.status}${why}`;
+  });

@@ -68,6 +68,7 @@ export const TOOL_LABELS: Record<string, string> = {
   write_document: "문서 작성",
   write_batch: "여러 변경 함께 저장",
   ask_user: "질문하기",
+  defer_steps: "남은 단계 적기",
   find_settings: "설정 찾기",
   change_setting: "설정 바꾸기",
   manage_schedule: "예약",
