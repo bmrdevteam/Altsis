@@ -54,6 +54,14 @@ jobs:
           yarn install --frozen-lockfile --non-interactive
       - name: Test (경계 검사 포함)
         run: npm test
+      # 라우팅 골든 세트(#862): dev 세트만 규칙 라우터로 채점한다. 보류 세트 채점은 routing-heldout 수동 잡에서만 돈다.
+      - name: 라우팅 골든 세트 채점(dev)
+        run: npm run -s eval:routing -- --split=dev --check-baseline --verbose
+      - name: 보류 세트 누출 검사
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git diff --name-only "origin/$BASE_REF...HEAD" | npm run -s eval:routing -- --leak-guard
       # sweep 대상 PR은 라우팅 경로(의도·스킬·정책·러너·턴 처리)가 바뀐 경우에만 시나리오 평가를 돌린다.
       # 다른 대상(v20·dev·main)과 workflow_dispatch는 늘 돌린다.
       - name: 라우팅 경로 변경 확인
