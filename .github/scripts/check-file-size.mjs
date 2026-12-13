@@ -26,7 +26,31 @@ if (process.argv.includes("--update")) {
   process.exit(0);
 }
 
-const { errors, shrunk, gone } = checkSizes(sizes, baseline, exceptions);
+// PR이면 대상 브랜치(BASE_REF)와 PR 쪽(시험용 합친 커밋의 둘째 부모)에서의 줄 수를 본다.
+const gitSize = (ref, file) => {
+  try {
+    const text = execFileSync("git", ["show", `${ref}:${file}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
+    return countLines(text);
+  } catch {
+    return null;
+  }
+};
+const hasRef = (ref) => {
+  try {
+    execFileSync("git", ["rev-parse", "-q", "--verify", `${ref}^{commit}`], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+};
+const targetRef = process.env.BASE_REF && hasRef(`origin/${process.env.BASE_REF}`) ? `origin/${process.env.BASE_REF}` : "";
+const sourceRef = targetRef && hasRef("HEAD^2") ? "HEAD^2" : "";
+const sides = {
+  targetSizeOf: (file) => (targetRef ? gitSize(targetRef, file) : null),
+  sourceSizeOf: (file) => (sourceRef ? gitSize(sourceRef, file) : null),
+};
+
+const { errors, shrunk, gone } = checkSizes(sizes, baseline, exceptions, sides);
 for (const line of shrunk) console.log(`::notice::줄어든 파일(기준선을 --update로 낮출 수 있음) ${line}`);
 for (const file of gone) console.log(`::notice::없어진 파일(--update로 기준선에서 뺄 수 있음) ${file}`);
 if (errors.length) {

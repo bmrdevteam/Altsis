@@ -68,3 +68,26 @@ test("이름을 박은 상한이 기준선에서 빠지면 실패한다", () => 
   const out = checkSizes({}, { files: {} }, none);
   assert.equal(out.errors.length, Object.keys(PINNED).length);
 });
+
+test("대상 브랜치에 이미 그만큼 큰 파일은 그 크기까지 통과하고, 더 늘면 실패한다", () => {
+  const big = "frontend/src/pages/owner/platform/Index.tsx";
+  const old = "frontend/src/layout/navbar/AlterPanel.tsx";
+  const targetSizeOf = (file) => ({ [big]: 520, [old]: 5300 })[file] ?? null;
+  const baseline = base({ [old]: 5171 });
+  assert.deepEqual(checkSizes({ [big]: 520, [old]: 5300 }, baseline, none, { targetSizeOf }).errors, []);
+  assert.equal(checkSizes({ [big]: 521, [old]: 5301 }, baseline, none, { targetSizeOf }).errors.length, 2);
+  // 대상 브랜치 크기를 모르면 예전처럼 기준선으로만 본다.
+  assert.equal(checkSizes({ [big]: 520 }, baseline, none).errors.length, 1);
+});
+
+test("반영 PR: PR 쪽 파일이 기준선 안이면, 합친 결과가 커도 대상 브랜치의 몫이라 통과한다", () => {
+  const file = "frontend/src/layout/navbar/AlterPanel.tsx";
+  const baseline = base({ [file]: 5171 });
+  const targetSizeOf = () => 5100;
+  assert.deepEqual(checkSizes({ [file]: 5197 }, baseline, none, { targetSizeOf, sourceSizeOf: () => 5171 }).errors, []);
+  // PR 쪽에서 이미 기준선을 넘겼으면 실패한다.
+  assert.equal(checkSizes({ [file]: 5197 }, baseline, none, { targetSizeOf, sourceSizeOf: () => 5172 }).errors.length, 1);
+  // PR 쪽에서만 생긴 400줄 넘는 새 파일은 실패한다.
+  const fresh = "backend/src/alter/new.js";
+  assert.equal(checkSizes({ [fresh]: 401 }, base(), none, { targetSizeOf: () => null, sourceSizeOf: () => 401 }).errors.length, 1);
+});
