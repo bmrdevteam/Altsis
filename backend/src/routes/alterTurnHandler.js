@@ -53,6 +53,8 @@ export const turnReply = (result, conversationId) => ({
   confirmation: result.confirmation || null,
   customSkill: result.customSkill || null,
   ask: result.ask || null,
+  // 남은 단계를 이어 한 턴이면 계획 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다.
+  ...(result.plan ? { plan: result.plan } : {}),
   // 측정용 실행 정보: 도구 단계 수와 멈춘 까닭(규칙 이름·도구 이름만, 사용자 글 없음).
   ...(Number.isFinite(result.toolSteps) ? { toolSteps: result.toolSteps } : {}),
   ...(result.stop?.rule ? { stop: { rule: result.stop.rule, tool: result.stop.tool || "", count: result.stop.count || 0 } } : {}),
@@ -240,7 +242,8 @@ export const runAlter = async (req, res) => {
         });
     if (chipSkill && result) result.skill = chipSkill;
     if (req._alterResume) {
-      await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
+      const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
+      if (plan && result) result.plan = plan;
     }
 
     const confirmOnApply = new Set([
@@ -294,6 +297,8 @@ export const runAlter = async (req, res) => {
           customSkill: result.customSkill || null,
           scheduleProposal: result.scheduleProposal || null,
           ask: result.ask || null,
+  // 남은 단계를 이어 한 턴이면 계획 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다.
+  ...(result.plan ? { plan: result.plan } : {}),
           links: result.links || [],
           assistantAttachments: (result.images || [])
             .filter((image) => image?.key)

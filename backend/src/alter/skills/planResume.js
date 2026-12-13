@@ -8,6 +8,7 @@
 import { AlterError } from "../core/errors.js";
 import { planStatusLines } from "../core/stepPlan.js";
 import { claimNext, finishTurn, inProgress, resumeMessage, serverWriteTurn } from "../core/stepResume.js";
+import { publicPlan } from "../tools/lib/planRedeem.js";
 import { loadRecord, setPlan, swapPlan } from "./confirmationStore.js";
 
 const CARD_ID_RE = /^[a-f0-9]{32}$/;
@@ -53,12 +54,15 @@ export const prepareResume = async ({ academyId, userId, cardId, seasonId, conve
   };
 };
 
-/** 이어 한 턴이 끝난 뒤 단계 상태를 적는다. 카드를 냈으면 그 카드를 누를 때 적는다. */
+/**
+ * 이어 한 턴이 끝난 뒤 단계 상태를 적는다. 카드를 냈으면 그 카드를 누를 때 적는다.
+ * 화면에 보일 계획을 돌려준다. 기다리는 단계가 남았으면 화면이 같은 카드 id로 다음 단계를 잇는다.
+ */
 export const finishResume = async ({ academyId, resume, ok }) => {
   const record = await loadRecord(academyId, resume.cardId);
   const plan = record?.payload?.plan;
   if (!plan || plan.current !== resume.n) return null;
   const next = finishTurn(plan, resume.n, { issued: !!resume.writeTurn?.issued, ok });
   if (next !== plan) await setPlan(academyId, resume.cardId, next);
-  return next;
+  return publicPlan({ plan: next, cardId: resume.cardId });
 };

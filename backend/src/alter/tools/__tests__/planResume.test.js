@@ -118,7 +118,8 @@ describe("남은 단계를 카드 id로 잇는다(#866 2차)", () => {
 
     const two = await resumeOf(cardId);
     expect(two.n).toBe(2);
-    await finishResume({ academyId: "acad", resume: two, ok: true });
+    const shown = await finishResume({ academyId: "acad", resume: two, ok: true });
+    expect(shown).toMatchObject({ cardId, state: "open", steps: [{ status: "done" }, { status: "done" }] });
     const plan = (await loadRecord("acad", cardId)).payload.plan;
     expect(plan.steps.map((step) => step.status)).toEqual(["done", "done"]);
     await expect(resumeOf(cardId)).rejects.toMatchObject({ code: "PLAN_DONE" });
