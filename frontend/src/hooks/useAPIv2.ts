@@ -5396,6 +5396,18 @@ export default function useAPIv2() {
     return { skill: skill as TAlterCustomSkill };
   }
 
+  /** 이전 판으로 되돌린다. 되돌리기 전 내용도 판으로 남는다. */
+  async function CAlterSkillRevert(props: {
+    params: { id: string };
+    data: { season: string; version: string };
+  }) {
+    const { skill } = await database.C({
+      location: `ai/alter/skills/${props.params.id}/revert`,
+      data: props.data,
+    });
+    return { skill: skill as TAlterCustomSkill };
+  }
+
   /** Alter 기억. 본인 것만 다룬다. */
   async function RAlterMemories() {
     const data = await database.R({ location: "ai/alter/memories" });
@@ -6724,6 +6736,7 @@ export default function useAPIv2() {
       UAlterSkill,
       DAlterSkill,
       CAlterSkillPromote,
+      CAlterSkillRevert,
     },
     AlterAuditAPI: {
       RAlterAudits,
