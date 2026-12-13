@@ -1,0 +1,238 @@
+/**
+ * 루프 뒤 후처리 단계 목록(#875). runAlterAgent.js에 이어 있던 손질을 순서 그대로 옮겼다.
+ * 단계마다 { name, needsModel, applies?, run }:
+ * - needsModel: 모델을 다시 부를 수 있는 단계(자체 검토·다시 쓰기). 기록에서 단계별 호출 수를 센다.
+ * - applies(state, env): 먼저 보는 조건. 없으면 늘 run.
+ * - run(state, env): state를 고쳐 돌려준다. state = { result, draftReview, text }
+ *
+ * env: { input, ctx, skillGate, mode, reviewGenerate, onEvent, now, schoolName, labels, turnFacts, writeTurn }
+ */
+import { recordSkillAudit } from "../../skills/auditPort.js";
+import { seoulNowLabel } from "../../../services/alterAgentProtocol.js";
+import { calendarLines, issueDateLabel } from "../../core/koDates.js";
+import { pinSchoolName, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../../core/docContracts.js";
+import { ensureGeneralAdvice, ensureGivenMaterialReview, ensureRecommendation } from "../../core/adviceContract.js";
+import { dropGuideSourceLabel } from "../../core/answerFormat.js";
+import { notePastedInstruction } from "../../core/pastedInstructions.js";
+import { askLineFor, reviewDraft } from "../reviewDraft.js";
+import { fixStrayScript } from "../strayScript.js";
+import { inlineShortDraft, isMessageBodyAnswer } from "../inlineDraft.js";
+import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, userAsSubject, weekendNote } from "../outputCheck.js";
+import { answerOutcome } from "../cannotAnswer.js";
+
+/** 카드에 담긴 모든 쓰기가 저장할 값으로 주말 날짜를 셌으면 { cardWeekend }, 아니면 {}. */
+export const cardWeekendOf = (writeTurn, confirmation) => {
+  const items = Array.isArray(writeTurn?.items) ? writeTurn.items : [];
+  if (!confirmation || !items.length || !items.every((item) => Array.isArray(item.weekendDays))) return {};
+  return { cardWeekend: items.flatMap((item) => item.weekendDays) };
+};
+
+const noCard = (result) => !result.draft && !result.ask && !result.confirmation;
+const appendLine = (text, line) => `${String(text || "").trim()}\n\n${line}`.trim();
+
+/** @type {{ name: string, needsModel: boolean, applies?: Function, run: Function }[]} */
+export const POST_STEPS = [
+  {
+    // 짧은 꼴을 정한 요청(문자 한 줄, 3줄로)의 짧은 문서는 카드 대신 답으로 준다.
+    name: "inline-draft",
+    needsModel: false,
+    run: (state, env) => {
+      const { result } = state;
+      const inline = inlineShortDraft(result.draft, env.input.message);
+      if (inline) {
+        result.text = withSender({ text: inline, title: result.draft.title, request: env.input.message, schoolName: env.schoolName, inline: true });
+        result.draft = null;
+      } else if (noCard(result) && isMessageBodyAnswer(result.text, env.input.message)) {
+        // 문서 도구 없이 답으로 바로 준 짧은 글도 같은 발신 손질을 받는다.
+        result.text = withSender({ text: result.text, request: env.input.message, schoolName: env.schoolName, inline: true });
+      }
+      return state;
+    },
+  },
+  {
+    // 대화에서 만든 문서·활동 초안은 한 번 더 읽고 고쳐 쓴다(자체 검토). 비용은 이 턴의 사용량에 더한다.
+    name: "review-draft",
+    needsModel: true,
+    applies: (state, env) => Boolean(state.result.draft && env.mode === "chat" && env.reviewGenerate && env.input.reviewDrafts !== false),
+    run: async (state, env) => {
+      const { result } = state;
+      const { input, now, onEvent, turnFacts } = env;
+      const reviewed = await reviewDraft({
+        draft: result.draft,
+        request: input.message,
+        generate: env.reviewGenerate,
+        emit: typeof onEvent === "function" ? onEvent : undefined,
+        facts: {
+          today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
+          schoolName: env.schoolName,
+          // 안내문의 발행일(쓰는 날). 모델이 셈하지 않게 코드가 정한다.
+          issueDate: issueDateLabel(now),
+          classRecords: turnFacts.classRecords,
+          // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
+          evidence: result.evidence || [],
+          // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
+          edit: turnFacts.docEdit || null,
+        },
+      });
+      result.draft = reviewed.draft;
+      state.draftReview = reviewed.review;
+      // 초안에 넣을 사실(문의처·신청 방법)이 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다.
+      const askLine = askLineFor(state.draftReview, { reply: replyLanguage(input.message) });
+      if (askLine && !String(result.text || "").includes(askLine)) result.text = appendLine(result.text, askLine);
+      return state;
+    },
+  },
+  {
+    // 한국어 글에 다른 문자 낱말이 섞였으면 그 낱말만 바로잡는다(드물 때만 모델을 한 번 더 부른다).
+    name: "stray-script",
+    needsModel: true,
+    applies: (state, env) => Boolean(env.mode === "chat" && env.reviewGenerate),
+    run: async (state, env) => {
+      const { result } = state;
+      const { message } = env.input;
+      if (result.text) result.text = await fixStrayScript({ text: result.text, message, generate: env.reviewGenerate });
+      const field = result.draft?.kind === "document" ? "content" : result.draft?.kind === "activity" ? "description" : null;
+      if (field && typeof result.draft[field] === "string") {
+        const fixed = await fixStrayScript({ text: result.draft[field], message, generate: env.reviewGenerate });
+        if (fixed !== result.draft[field]) result.draft = { ...result.draft, [field]: fixed };
+      }
+      return state;
+    },
+  },
+  {
+    // 남의 부탁에 어떻게 할지 물었는데 첫머리에 권하는 말이 없으면 도구로 확인한 사실로 한 번 고쳐 쓴다.
+    // 일반 방법을 물었는데 대상만 되물었으면 일반 조언으로(#760), 적어 준 내용을 점검하지 않았으면 그 내용으로(#790).
+    name: "advice-contract",
+    needsModel: true,
+    applies: (state, env) => Boolean(env.mode === "chat" && env.reviewGenerate && state.result.text && noCard(state.result)),
+    run: async (state, env) => {
+      const { result } = state;
+      const { message } = env.input;
+      const generate = env.reviewGenerate;
+      result.text = await ensureRecommendation({ answer: result.text, message, generate, evidence: (result.evidence || []).join("\n") });
+      result.text = await ensureGeneralAdvice({ answer: result.text, message, generate });
+      result.text = await ensureGivenMaterialReview({ answer: result.text, message, generate });
+      return state;
+    },
+  },
+  {
+    // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
+    name: "polish-draft",
+    needsModel: false,
+    applies: (state) => Boolean(state.result.draft),
+    run: (state, env) => {
+      state.result.draft = polishDraft(state.result.draft, { now: env.now, labels: env.labels });
+      return state;
+    },
+  },
+  {
+    // 받는 사람에게 나가는 문서는 보낸 학교를 코드가 남긴다(검토가 빼먹거나 짧은 요청이라 건너뛴 경우).
+    name: "document-sender",
+    needsModel: false,
+    applies: (state) => state.result.draft?.kind === "document" && typeof state.result.draft.content === "string",
+    run: (state, env) => {
+      const { result } = state;
+      const { input, now, schoolName } = env;
+      const dated = withMeetingDate({ text: result.draft.content, title: result.draft.title, request: input.message, now });
+      const named = withSelfName({
+        text: dated,
+        title: result.draft.title,
+        request: input.message,
+        name: env.ctx.user?.userName,
+        student: env.skillGate?.actor?.student === true,
+      });
+      // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
+      const content = pinSchoolName(withSender({ text: named, title: result.draft.title, request: input.message, schoolName }), schoolName);
+      const title = typeof result.draft.title === "string" ? pinSchoolName(result.draft.title, schoolName) : result.draft.title;
+      if (content !== result.draft.content || title !== result.draft.title) result.draft = { ...result.draft, content, title };
+      return state;
+    },
+  },
+  {
+    // 카드가 이미 본문을 보여 주므로 말풍선이 본문을 다시 적었으면 지운다.
+    name: "drop-draft-echo",
+    needsModel: false,
+    run: (state) => {
+      const { result } = state;
+      const draftBody = result.draft?.content ?? result.draft?.description;
+      if (result.text && typeof draftBody === "string") result.text = dropDraftEcho(result.text, draftBody);
+      return state;
+    },
+  },
+  {
+    // 초안·확인 카드의 날짜가 주말이면 답에서 짚는다. 요일을 맞춘 뒤의 글로 본다.
+    name: "weekend-note",
+    needsModel: false,
+    run: (state, env) => {
+      const { result } = state;
+      const weekend = weekendNote({
+        message: env.input.message,
+        answer: result.text,
+        draft: result.draft,
+        confirmation: result.confirmation,
+        // 카드의 모든 쓰기가 주말 날짜를 셌으면 그 값을 쓴다. 하나라도 세지 않았으면 예전처럼 카드 글을 훑는다.
+        ...cardWeekendOf(env.writeTurn, result.confirmation),
+        now: env.now,
+      });
+      if (weekend) result.text = appendLine(result.text, weekend);
+      return state;
+    },
+  },
+  {
+    name: "assumed-end-note",
+    needsModel: false,
+    run: (state, env) => {
+      const { result } = state;
+      const assumedEnd = assumedEndNote({ message: env.input.message, answer: result.text, confirmation: result.confirmation });
+      if (assumedEnd) result.text = appendLine(result.text, assumedEnd);
+      return state;
+    },
+  },
+  {
+    // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
+    // 내용을 건네며 일부만 확인할 수 없다고 짚은 답은 "일부만 답함"으로 따로 남긴다(#964).
+    name: "outcome-audit",
+    needsModel: false,
+    run: (state, env) => {
+      const { result } = state;
+      const { ctx, input } = env;
+      const outcome = env.mode === "chat" && noCard(result) ? answerOutcome(result.text) : "answered";
+      if (outcome !== "answered") {
+        recordSkillAudit({
+          academyId: ctx.academyId,
+          userId: String(ctx.user?._id || ""),
+          role: ctx.skillGate?.actor?.role || "",
+          skillId: "agent",
+          kind: "answer",
+          decision: outcome === "cannot" ? "cannot" : "partial",
+          reasonCode: outcome === "cannot" ? "capability_gap" : "partial_answer",
+          query: String(input.message || "").slice(0, 500),
+        });
+      }
+      return state;
+    },
+  },
+];
+
+/** 사용량을 알린 뒤 마지막으로 다듬는 답 글. 모델을 부르지 않는다. */
+export const FINAL_TEXT_STEP = {
+  name: "final-text",
+  needsModel: false,
+  run: (state, env) => {
+    const { result } = state;
+    const { input, ctx } = env;
+    // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
+    let text = result.text
+      ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now: env.now, labels: env.labels, keep: result.verbatim }), input.message), {
+          message: input.message,
+          student: ctx.skillGate?.actor?.student === true,
+        })
+      : "확인한 내용이 없습니다.";
+    // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
+    if (result.text && !result.ask && !result.confirmation) {
+      text = notePastedInstruction({ answer: text, message: input.message, english: requestLanguage(input.message) === "en" });
+    }
+    state.text = text;
+    return state;
+  },
+};

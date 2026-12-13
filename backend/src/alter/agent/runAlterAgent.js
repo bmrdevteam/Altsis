@@ -4,8 +4,7 @@
  * and returns normalized usage.
  */
 
-import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../core/decideForMe.js";
-import { notForNote } from "../routing/rules/notFor.js";
+import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
@@ -15,48 +14,21 @@ import { loadMemoryNote } from "../tools/lib/memoryNote.js";
 import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
 import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
-import { evaluationTermNote } from "../tools/lib/schoolVocabulary.js";
-import { priorFormNote } from "../tools/lib/priorFormDraft.js";
-import { seasonPeriodNote } from "../tools/lib/seasonFacts.js";
-import { schoolInfoNote } from "../tools/lib/schoolFacts.js";
 import { requiredReads } from "./requiredReads.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
+import { FINAL_TEXT_STEP, POST_STEPS, cardWeekendOf, createStageTrace, runSteps } from "./postProcess/index.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
 import { UNATTENDED, runsInMode } from "./modeTools.js";
-import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
+import { loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
-import {
-  MAX_AGENT_TOOL_STEPS,
-  MAX_FORMAT_RETRIES,
-  runAgentLoop,
-  seoulNowLabel,
-} from "../../services/alterAgentProtocol.js";
+import { MAX_AGENT_TOOL_STEPS, MAX_FORMAT_RETRIES, runAgentLoop } from "../../services/alterAgentProtocol.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
-import { calendarLines, issueDateLabel, relativeDatesNote } from "../core/koDates.js";
-import { askLineFor, reviewDraft } from "./reviewDraft.js";
-import { fixStrayScript } from "./strayScript.js";
-import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
-import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
-import { answerOutcome } from "./cannotAnswer.js";
-import { boundaryNote } from "../core/boundaries.js";
-import { docNote, pinSchoolName, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../core/docContracts.js";
-import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
-import { recordSkillAudit } from "../skills/auditPort.js";
-import { notePastedInstruction, pastedInstructionNote } from "../core/pastedInstructions.js";
-import {
-  adviceNote,
-  ensureGeneralAdvice,
-  ensureGivenMaterialReview,
-  ensureRecommendation,
-  generalHowToNote,
-  givenMaterialNote,
-} from "../core/adviceContract.js";
-import { dropGuideSourceLabel } from "../core/answerFormat.js";
-import { quoteWith } from "../core/particle.js";
+import { toolLabelMap } from "./outputCheck.js";
+import { docNote } from "../core/docContracts.js";
+import { priorDocFromHistory } from "../core/draftEdit.js";
 import { routeTurn, workDepsOf } from "../routing/routeTurn.js";
-import { WORK_SKILLS, workFlowNote } from "../skills/work/index.js";
-import { pastedTableNote, studentTableFrom } from "../tools/lib/pastedTable.js";
+import { studentTableFrom } from "../tools/lib/pastedTable.js";
 import { carriedImagesApply, userTurnContent } from "../core/turnImages.js";
 
 
@@ -92,14 +64,6 @@ const stepLimit = (value) => {
   const n = Number(value);
   if (value == null || !Number.isFinite(n)) return MAX_AGENT_TOOL_STEPS;
   return Math.max(0, Math.min(Math.floor(n), MAX_SKILL_TOOL_STEPS));
-};
-
-
-/** 카드에 담긴 모든 쓰기가 저장할 값으로 주말 날짜를 셌으면 { cardWeekend }, 아니면 {}. */
-export const cardWeekendOf = (writeTurn, confirmation) => {
-  const items = Array.isArray(writeTurn?.items) ? writeTurn.items : [];
-  if (!confirmation || !items.length || !items.every((item) => Array.isArray(item.weekendDays))) return {};
-  return { cardWeekend: items.flatMap((item) => item.weekendDays) };
 };
 
 /** academy를 싣지 않은 호출(테스트 등)은 예전처럼 둔다. */
@@ -140,6 +104,8 @@ const depsForMode = (mode, ctx = {}) => {
 export { STUDENT_GUIDELINE };
 /** 턴 노트 문구는 turnNotes/로 옮겼다. 기존 import 경로를 위해 다시 내보낸다. */
 export { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote };
+/** 후처리 단계는 postProcess/로 옮겼다. */
+export { cardWeekendOf };
 
 
 /**
@@ -197,7 +163,11 @@ export const runAlterAgent = async ({
     .map((tool) => guardToolExecute(tool, skillGate));
 
   let tokenUsage = null;
+  // 이번 턴의 모델 호출 수. 단계 기록(postProcess/index.js)이 단계별로 나눠 센다.
+  let modelCalls = 0;
+  const stageTrace = createStageTrace(() => modelCalls);
   const generate = async (turn) => {
+    modelCalls += 1;
     if (typeof provider.generate === "function") {
       const result = await provider.generate({
         systemInstruction: turn.systemInstruction,
@@ -318,7 +288,7 @@ export const runAlterAgent = async ({
     senderNote,
     progressNote: progress.note,
   });
-  const result = await runAgentLoop({
+  const result = await stageTrace.run("loop", () => runAgentLoop({
     tools: runnable,
     disabledHints,
     mustRead,
@@ -359,7 +329,7 @@ export const runAlterAgent = async ({
     onEvent,
     maxToolSteps: stepLimit(limits.maxToolSteps),
     maxFormatRetries: limits.maxFormatRetries ?? MAX_FORMAT_RETRIES,
-  });
+  }), { needsModel: true });
 
   // 대화에서 만든 문서·활동 초안은 한 번 더 읽고 고쳐 쓴다(자체 검토). 비용은 이 턴의 사용량에 더한다.
   // 검토는 에이전트 프롬프트 없이 검토 지시만으로 부른다(펜스 방식은 시스템 프롬프트를 다시 그리므로 거치지 않는다).
@@ -368,6 +338,7 @@ export const runAlterAgent = async ({
       ? generate
       : !provider.adapter && !provider.scriptedPlan && provider.apiKey
         ? async (turn) => {
+            modelCalls += 1;
             const out = await llm.plain({
               provider: provider.id,
               apiKey: provider.apiKey,
@@ -383,118 +354,22 @@ export const runAlterAgent = async ({
           }
         : null;
   const now = input.now instanceof Date ? input.now : new Date();
-  // 짧은 꼴을 정한 요청(문자 한 줄, 3줄로)의 짧은 문서는 카드 대신 답으로 준다.
-  const inline = inlineShortDraft(result.draft, input.message);
-  const schoolName = typeof ctx.school?.schoolName === "string" ? ctx.school.schoolName.trim() : "";
-  if (inline) {
-    result.text = withSender({ text: inline, title: result.draft.title, request: input.message, schoolName, inline: true });
-    result.draft = null;
-  } else if (!result.draft && !result.ask && !result.confirmation && isMessageBodyAnswer(result.text, input.message)) {
-    // 문서 도구 없이 답으로 바로 준 짧은 글도 같은 발신 손질을 받는다.
-    result.text = withSender({ text: result.text, request: input.message, schoolName, inline: true });
-  }
-  let draftReview = null;
-  if (result.draft && resolvedMode === "chat" && reviewGenerate && input.reviewDrafts !== false) {
-    const reviewed = await reviewDraft({
-      draft: result.draft,
-      request: input.message,
-      generate: reviewGenerate,
-      emit: typeof onEvent === "function" ? onEvent : undefined,
-      facts: {
-        today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
-        schoolName,
-        // 안내문의 발행일(쓰는 날). 모델이 셈하지 않게 코드가 정한다.
-        issueDate: issueDateLabel(now),
-        classRecords: turnFacts.classRecords,
-        // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
-        evidence: result.evidence || [],
-        // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
-        edit: turnFacts.docEdit || null,
-      },
-    });
-    result.draft = reviewed.draft;
-    draftReview = reviewed.review;
-    // 초안에 넣을 사실(문의처·신청 방법)이 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다.
-    const askLine = askLineFor(draftReview, { reply: replyLanguage(input.message) });
-    if (askLine && !String(result.text || "").includes(askLine)) {
-      result.text = `${String(result.text || "").trim()}\n\n${askLine}`.trim();
-    }
-  }
-  // 한국어 글에 다른 문자 낱말이 섞였으면 그 낱말만 바로잡는다(드물 때만 모델을 한 번 더 부른다).
-  if (resolvedMode === "chat" && reviewGenerate) {
-    if (result.text) {
-      result.text = await fixStrayScript({ text: result.text, message: input.message, generate: reviewGenerate });
-    }
-    const field = result.draft?.kind === "document" ? "content" : result.draft?.kind === "activity" ? "description" : null;
-    if (field && typeof result.draft[field] === "string") {
-      const fixed = await fixStrayScript({ text: result.draft[field], message: input.message, generate: reviewGenerate });
-      if (fixed !== result.draft[field]) result.draft = { ...result.draft, [field]: fixed };
-    }
-  }
-  // 남의 부탁에 어떻게 할지 물었는데 첫머리에 권하는 말이 없으면 도구로 확인한 사실로 한 번 고쳐 쓴다.
-  if (resolvedMode === "chat" && reviewGenerate && result.text && !result.draft && !result.ask && !result.confirmation) {
-    result.text = await ensureRecommendation({
-      answer: result.text,
-      message: input.message,
-      generate: reviewGenerate,
-      evidence: (result.evidence || []).join("\n"),
-    });
-    // 일반 방법을 물었는데 대상만 되물었으면 일반 조언으로 한 번 고쳐 쓴다(#760).
-    result.text = await ensureGeneralAdvice({ answer: result.text, message: input.message, generate: reviewGenerate });
-    // 점검할 내용을 적어 주었는데 점검 없이 자료만 다시 달라고 했으면 적힌 내용으로 한 번 고쳐 쓴다(#790).
-    result.text = await ensureGivenMaterialReview({ answer: result.text, message: input.message, generate: reviewGenerate });
-  }
-  // 사용자에게 나가는 글은 코드가 마지막으로 손본다: 틀린 요일, 도구 이름 같은 내부 말.
-  const labels = toolLabelMap(runnable);
-  if (result.draft) result.draft = polishDraft(result.draft, { now, labels });
-  // 받는 사람에게 나가는 문서는 보낸 학교를 코드가 남긴다(검토가 빼먹거나 짧은 요청이라 건너뛴 경우).
-  if (result.draft?.kind === "document" && typeof result.draft.content === "string") {
-    const dated = withMeetingDate({ text: result.draft.content, title: result.draft.title, request: input.message, now });
-    const named = withSelfName({
-      text: dated,
-      title: result.draft.title,
-      request: input.message,
-      name: ctx.user?.userName,
-      student: skillGate?.actor?.student === true,
-    });
-    // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
-    const content = pinSchoolName(withSender({ text: named, title: result.draft.title, request: input.message, schoolName }), schoolName);
-    const title = typeof result.draft.title === "string" ? pinSchoolName(result.draft.title, schoolName) : result.draft.title;
-    if (content !== result.draft.content || title !== result.draft.title) result.draft = { ...result.draft, content, title };
-  }
-  // 카드가 이미 본문을 보여 주므로 말풍선이 본문을 다시 적었으면 지운다.
-  const draftBody = result.draft?.content ?? result.draft?.description;
-  if (result.text && typeof draftBody === "string") result.text = dropDraftEcho(result.text, draftBody);
-  // 초안·확인 카드의 날짜가 주말이면 답에서 짚는다. 요일을 맞춘 뒤의 글로 본다.
-  const weekend = weekendNote({
-    message: input.message,
-    answer: result.text,
-    draft: result.draft,
-    confirmation: result.confirmation,
-    // 카드의 모든 쓰기가 주말 날짜를 셌으면 그 값을 쓴다. 하나라도 세지 않았으면 예전처럼 카드 글을 훑는다.
-    ...(cardWeekendOf(writeTurn, result.confirmation)),
+  const env = {
+    input,
+    ctx,
+    skillGate,
+    mode: resolvedMode,
+    reviewGenerate,
+    onEvent,
     now,
-  });
-  if (weekend) result.text = `${String(result.text || "").trim()}\n\n${weekend}`.trim();
-  const assumedEnd = assumedEndNote({ message: input.message, answer: result.text, confirmation: result.confirmation });
-  if (assumedEnd) result.text = `${String(result.text || "").trim()}\n\n${assumedEnd}`.trim();
-
-  // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
-  // 내용을 건네며 일부만 확인할 수 없다고 짚은 답은 "일부만 답함"으로 따로 남긴다(#964).
-  const outcome =
-    resolvedMode === "chat" && !result.draft && !result.ask && !result.confirmation ? answerOutcome(result.text) : "answered";
-  if (outcome !== "answered") {
-    recordSkillAudit({
-      academyId: ctx.academyId,
-      userId: String(ctx.user?._id || ""),
-      role: ctx.skillGate?.actor?.role || "",
-      skillId: "agent",
-      kind: "answer",
-      decision: outcome === "cannot" ? "cannot" : "partial",
-      reasonCode: outcome === "cannot" ? "capability_gap" : "partial_answer",
-      query: String(input.message || "").slice(0, 500),
-    });
-  }
+    schoolName: typeof ctx.school?.schoolName === "string" ? ctx.school.schoolName.trim() : "",
+    labels: toolLabelMap(runnable),
+    turnFacts,
+    writeTurn,
+  };
+  // 루프 뒤 손질은 postProcess/steps.js의 단계 목록 순서대로 돈다.
+  const state = await runSteps(POST_STEPS, { result, draftReview: null, text: "" }, env, stageTrace);
+  const { draftReview } = state;
 
   if (typeof provider.onComplete === "function") provider.onComplete(tokenUsage);
   const reportedUsage = addUsage(tokenUsage, result.nestedUsage);
@@ -503,17 +378,7 @@ export const runAlterAgent = async ({
     .filter((step) => step?.status === "done" && step.name && step.name !== "_parse")
     .map((step) => String(step.name));
   const scheduleProposal = result.scheduleProposal || null;
-  // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
-  let text = result.text
-    ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now, labels, keep: result.verbatim }), input.message), {
-        message: input.message,
-        student: ctx.skillGate?.actor?.student === true,
-      })
-    : "확인한 내용이 없습니다.";
-  // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
-  if (result.text && !result.ask && !result.confirmation) {
-    text = notePastedInstruction({ answer: text, message: input.message, english: requestLanguage(input.message) === "en" });
-  }
+  const { text } = await runSteps([FINAL_TEXT_STEP], state, env, stageTrace);
   return {
     text,
     links: result.links || [],
@@ -532,6 +397,8 @@ export const runAlterAgent = async ({
     usage: reportedUsage,
     trace: result.trace || [],
     memoryNote: memory,
+    // 단계 기록: 이름·시작(턴 기준 ms)·소요·모델 호출 수·오류(사용자 글 없음).
+    stages: stageTrace.stages,
     // 이번 턴에 붙은 노트 id(사용자 글 없음). 조건은 turnNotes/notes.js의 when.
     turnNoteIds: turnNotes.applied.map((note) => note.id),
   };
