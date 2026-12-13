@@ -81,8 +81,8 @@ export const WRITE_TOOL_ACCESS = {
       "boards.removeWriterUser",
     ],
     checks: { "defs/manageBoard.tool.js": ["canManageBoard"] },
-    // isBoardEnabled(학원·학교 보드 기능 스위치, Shift 요금제)를 도구가 다시 보지 않는다. 따로 고친다.
-    gaps: { isBoardEnabled: "#865에서 찾음: 보드 기능을 끈 학원·학교에서도 Alter가 보드를 만들고 고칠 수 있다" },
+    // isBoardEnabled는 공통 게이트의 학원 스위치(meta.requiredFlags boardUsable)가 맡는다(#865에서 찾아 고침).
+    mirrors: { isBoardEnabled: "boardUsable" },
   },
   manage_course: {
     who: "수업 개설자·멘토, 학교 관리자(컨트롤러 판정)",

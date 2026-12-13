@@ -99,9 +99,9 @@ describe("쓰기 도구 권한 위치 표(#865)", () => {
     expect(problems).toEqual([]);
   });
 
-  it("라우트 미들웨어를 도구가 다시 보지 않는 빈틈은 이것뿐이다(고치면 이 목록에서 뺀다)", () => {
+  it("라우트 미들웨어를 도구가 다시 보지 않는 빈틈이 없다(새 빈틈은 이슈와 함께 적는다)", () => {
     const gaps = Object.entries(WRITE_TOOL_ACCESS).flatMap(([name, row]) => Object.keys(row.gaps || {}).map((guard) => `${name}:${guard}`));
-    expect(gaps).toEqual(["manage_board:isBoardEnabled"]);
+    expect(gaps).toEqual([]);
   });
 
   it("도구 안 판정으로 적은 함수가 그 파일에 있다", () => {
@@ -128,6 +128,8 @@ const ALL_FLAGS = {
   alterGoogleCalendarEnabled: true,
   alterExternalMcpEnabled: true,
   alterGoogleDriveEnabled: true,
+  boardUsable: true,
+  boardEnabled: true,
   plans: { ctrl: { enabled: true }, shift: { enabled: true } },
 };
 
@@ -329,5 +331,48 @@ describe("컨트롤러 거절 문구(#865)", () => {
     );
     const plain = async (req, res) => res.status(403).send({ message: `${SECRET_SCHOOL}` });
     await expect(callController(plain, { user: { _id: "u", academyId: "acad" } })).rejects.not.toThrow(SECRET_SCHOOL);
+  });
+});
+
+describe("보드 기능 스위치(#865에서 찾은 빈틈)", () => {
+  const manager = { _id: "m-1", auth: "member", schools: [{ school: "school-a", schoolAuth: "manager" }] };
+  const boardAccess = (academy, school) => async () => ({
+    academy: { ...ALL_FLAGS, ...academy },
+    season: { _id: "season-a", isActivated: true, school: "school-a" },
+    school: { _id: "school-a", ...school },
+    registration: { role: "teacher" },
+  });
+  const run = (academy, school) =>
+    withCommitSpy("manage_board", () =>
+      commitWrite(
+        { academyId: "acad", user: manager, record: { skillId: "manage_board", payload: { kind: "tool", input: { action: "create", name: "새 보드" }, seasonId: "season-a" } } },
+        { resolveAccess: boardAccess(academy, school) }
+      )
+    );
+
+  it("학원 보드 기능, Shift 요금제, 학교 보드 기능 중 하나라도 꺼져 있으면 카드를 눌러도 보드를 바꾸지 않는다", async () => {
+    for (const [academy, school] of [
+      [{ boardEnabled: false }, {}],
+      [{ plans: { ctrl: { enabled: true }, shift: { enabled: false } } }, {}],
+      [{}, { boardEnabled: false }],
+    ]) {
+      const { out, spy } = await run(academy, school);
+      expect(out).toMatchObject({ ok: false, code: "FORBIDDEN" });
+      expect(out.message).toMatch(/보드 기능/);
+      expect(spy.mock.calls).toHaveLength(0);
+    }
+  });
+
+  it("모두 켜져 있으면 같은 판정을 지나 도구까지 간다", async () => {
+    const { out, spy } = await run({}, {});
+    expect(out).toMatchObject({ ok: true });
+    expect(spy.mock.calls).toHaveLength(1);
+  });
+
+  it("목록에서도 보드 기능이 꺼진 학교에는 보드 도구를 내놓지 않는다", () => {
+    const meta = getTool("manage_board").meta;
+    const actor = { role: "manager", schoolManager: true };
+    expect(evaluateSkillAccess({ actor, flags: { boardUsable: false }, capability: meta, phase: "list" }).decision).toBe("deny");
+    expect(evaluateSkillAccess({ actor, flags: { boardUsable: true }, capability: meta, phase: "list" }).decision).toBe("allow");
   });
 });
