@@ -18,6 +18,7 @@ import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
 import { evaluationTermNote } from "../tools/lib/schoolVocabulary.js";
 import { priorFormNote } from "../tools/lib/priorFormDraft.js";
 import { seasonPeriodNote } from "../tools/lib/seasonFacts.js";
+import { schoolInfoNote } from "../tools/lib/schoolFacts.js";
 import { requiredReads } from "./requiredReads.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
@@ -390,6 +391,8 @@ export const runAlterAgent = async ({
         : "",
       // 학기 날짜를 물으면 학기 설정의 기간(#801).
       seasonPeriodNote(input.message, ctx.season),
+      // 학교 이름·학교 ID를 물으면 학교 설정 값(#913).
+      schoolInfoNote(input.message, ctx.school),
       relativeDatesNote(input.message, input.now instanceof Date ? input.now : new Date()),
       dateEventsNote,
       senderNote,
