@@ -7,7 +7,7 @@ import {
   resolveEvaluationDraftContext,
   wantsRewrite,
 } from "../lib/evaluationDraftTarget.js";
-import { isCourseEvaluationDraft } from "../../skills/intent.js";
+import { isCourseEvaluationDraft } from "../../routing/rules/intent.js";
 
 const courses = [
   { _id: "a", classTitle: "과학" },

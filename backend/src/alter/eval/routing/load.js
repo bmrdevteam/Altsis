@@ -2,7 +2,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { BOARD_WORK_FAMILIES } from "../../skills/intent.js";
+import { BOARD_WORK_FAMILIES } from "../../routing/rules/intent.js";
 import { validateSplit } from "./schema.js";
 
 export const ROUTING_DIR = path.join(process.cwd(), "src/alter/eval/routing");

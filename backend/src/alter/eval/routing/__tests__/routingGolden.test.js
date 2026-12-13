@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { BOARD_WORK_FAMILIES } from "../../../skills/intent.js";
+import { BOARD_WORK_FAMILIES } from "../../../routing/rules/intent.js";
 import { BASELINE_FILE, loadSplit, readSplitFile } from "../load.js";
 import { checkChangedFiles, HELDOUT_FILE } from "../leakGuard.js";
 import { rulesRouter } from "../rulesRouter.js";
@@ -78,12 +78,13 @@ describe("채점(#862)", () => {
 
 describe("보류 세트 누출 검사(#862)", () => {
   test("보류 파일과 라우터 코드를 함께 고치면 실패한다", () => {
-    expect(checkChangedFiles([HELDOUT_FILE, "backend/src/alter/skills/intent.js"]).ok).toBe(false);
+    expect(checkChangedFiles([HELDOUT_FILE, "backend/src/alter/routing/rules/intent.js"]).ok).toBe(false);
+    expect(checkChangedFiles([HELDOUT_FILE, "backend/src/alter/routing/routeTurn.js"]).ok).toBe(false);
     expect(checkChangedFiles([HELDOUT_FILE, "backend/src/services/aiSkills.js"]).ok).toBe(false);
   });
 
   test("보류 파일만, 또는 라우터만 고치면 통과한다", () => {
     expect(checkChangedFiles([HELDOUT_FILE, "backend/src/alter/eval/routing/README.md"]).ok).toBe(true);
-    expect(checkChangedFiles(["backend/src/alter/skills/intent.js", "backend/src/alter/eval/routing/golden.dev.json"]).ok).toBe(true);
+    expect(checkChangedFiles(["backend/src/alter/routing/rules/intent.js", "backend/src/alter/eval/routing/golden.dev.json"]).ok).toBe(true);
   });
 });

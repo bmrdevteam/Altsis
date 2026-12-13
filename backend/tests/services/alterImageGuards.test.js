@@ -1,4 +1,4 @@
-import { matchDispatchIntent, refersToPriorContent, wantsNewImage } from "../../src/alter/skills/intent.js";
+import { matchDispatchIntent, refersToPriorContent, wantsNewImage } from "../../src/alter/routing/rules/intent.js";
 import useSkill, { NOT_ASKED_IMAGE } from "../../src/alter/tools/defs/useSkill.tool.js";
 
 describe("그림 요청 판단 (2026-12-10 사용 테스트)", () => {

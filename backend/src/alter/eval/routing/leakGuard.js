@@ -7,7 +7,7 @@ export const HELDOUT_FILE = "backend/src/alter/eval/routing/golden.heldout.json"
 
 /** 라우터 코드: 의도·스킬·정책·러너·턴 처리(pr-checks.yml의 라우팅 경로와 같은 범위, eval 제외). */
 export const ROUTER_CODE_RE =
-  /^backend\/src\/alter\/(skills|policy)\/|^backend\/src\/alter\/runners\/(chat|skill)\/|^backend\/src\/alter\/agent\/|^backend\/src\/alter\/core\/(taskRequest|notFor|afterSave)\.js$|^backend\/src\/routes\/alterTurn(Skill|Handler|Input)\.js$|^backend\/src\/services\/aiSkills\.js$/;
+  /^backend\/src\/alter\/(skills|policy)\/|^backend\/src\/alter\/runners\/(chat|skill)\/|^backend\/src\/alter\/agent\/|^backend\/src\/alter\/routing\/|^backend\/src\/routes\/alterTurn(Skill|Handler|Input)\.js$|^backend\/src\/services\/aiSkills\.js$/;
 
 export const checkChangedFiles = (files = []) => {
   const list = files.map((file) => String(file || "").trim()).filter(Boolean);

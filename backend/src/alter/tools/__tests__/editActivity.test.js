@@ -1,6 +1,6 @@
 import editActivity from "../defs/editActivity.tool.js";
 import { findQuestion, planActivityEdit, questionLines } from "../lib/activityEdit.js";
-import { isBoardWork } from "../../skills/intent.js";
+import { isBoardWork } from "../../routing/rules/intent.js";
 import { createAgentTools } from "../registry.js";
 
 const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };

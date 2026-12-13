@@ -17,7 +17,7 @@ import {
   projectCourseTodo,
   projectSchoolTodo,
 } from "../../src/services/alterAgentTools.js";
-import { boardWorkFamilies } from "../../src/alter/skills/intent.js";
+import { boardWorkFamilies } from "../../src/alter/routing/rules/intent.js";
 
 /** 프롬프트 크기 상한은 평일 기준으로 잰다. 일요일 달력 줄(#901)이 조금 길어 실행 요일에 따라 흔들리지 않게. */
 const BUDGET_NOW = new Date("2026-12-11T00:30:00Z");

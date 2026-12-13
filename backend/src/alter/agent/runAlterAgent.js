@@ -5,7 +5,7 @@
  */
 
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../core/decideForMe.js";
-import { notForNote } from "../core/notFor.js";
+import { notForNote } from "../routing/rules/notFor.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
@@ -52,11 +52,10 @@ import {
 } from "../core/adviceContract.js";
 import { dropGuideSourceLabel } from "../core/answerFormat.js";
 import { quoteWith } from "../core/particle.js";
-import { boardWorkDeps } from "../skills/intent.js";
+import { routeTurn, workDepsOf } from "../routing/routeTurn.js";
 import { WORK_SKILLS, workFlowNote } from "../skills/work/index.js";
 import { pastedTableNote, studentTableFrom } from "../tools/lib/pastedTable.js";
 import { carriedImagesApply, userTurnContent } from "../core/turnImages.js";
-import { taskRequest } from "../core/taskRequest.js";
 
 
 
@@ -212,11 +211,11 @@ export const runAlterAgent = async ({
       ? studentTableFrom({ message: input.message, attachments: input.attachments, history: input.history, carried: input.carriedAttachments })
       : null;
   // 첨부 표의 머리줄(성취도·세특)도 이번 턴의 말로 보고 갈래를 연다. 말에는 "이거 넣어 줘"만 있을 수 있다.
-  const intentMessage = pastedTable ? `${input.message || ""}\n${pastedTable.header.join(" ")}` : input.message;
+  const route = routeTurn({ message: input.message, history: input.history, pageContext: ctx.pageContext, alsoSays: pastedTable ? pastedTable.header.join(" ") : "" });
   const deps = {
     ...depsForMode(resolvedMode, { ...ctx, externalTools }),
-    // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(skills/intent.js boardWorkFamilies).
-    ...(resolvedMode === "chat" ? boardWorkDeps({ message: intentMessage, history: input.history, pageContext: ctx.pageContext }) : {}),
+    // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(routing/routeTurn.js families).
+    ...(resolvedMode === "chat" ? workDepsOf(route) : {}),
   };
   const catalog = ownedTools
     ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch")
@@ -349,7 +348,7 @@ export const runAlterAgent = async ({
       // 앞 질문을 "알아서 정해 줘"로 맡긴 턴. 묻는 카드를 다시 만들지 않는다(core/decideForMe.js).
       decideForMe: decidesForMe(input.message),
       // 되묻기 답이면 처음 요청까지 합친 요청. 확인 카드가 "보여 줘" 같은 처음 말을 잊지 않게(#787).
-      taskRequest: taskRequest(input.message, input.history),
+      taskRequest: route.request,
       // 이번 턴에 붙여 넣거나 첨부한 학생 표(save_course_evaluations fromTable이 읽는다).
       pastedTable,
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.

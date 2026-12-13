@@ -14,8 +14,8 @@ import { describeInputIssue } from "./lib/inputIssue.js";
 import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
-import { asksToSeeSaved } from "../core/afterSave.js";
-import { notForSummary, unsupportedAsks } from "../core/notFor.js";
+import { asksToSeeSaved } from "../routing/rules/afterSave.js";
+import { notForSummary, unsupportedAsks } from "../routing/rules/notFor.js";
 import { publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
 
@@ -130,7 +130,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       readOnly: true,
     };
   }
-  // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, core/notFor.js).
+  // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, routing/rules/notFor.js).
   const unsupported = unsupportedAsks(tool, ctx?.userMessage ?? ctx?.message ?? "");
   if (unsupported.length) return { summary: notForSummary(tool, unsupported), error: "NOT_THIS_TOOL", readOnly: true };
   const plan = await tool.propose(ctx, parsed.data);

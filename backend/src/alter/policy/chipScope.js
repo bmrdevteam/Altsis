@@ -7,7 +7,7 @@ import { logger } from "../../log/logger.js";
 import { asksPublicWeb } from "../../services/alterChatWeb.js";
 import { getCapability } from "../skills/catalog.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
-import { matchDispatchIntent, writesFiling } from "../skills/intent.js";
+import { routeTurn } from "../routing/routeTurn.js";
 
 const OPEN_CHIPS = new Set(["", "chat", "agent", "search"]);
 
@@ -40,9 +40,10 @@ export const lockedChipRefusal = async ({
   const capability = getCapability(id);
   if (!capability || capability.channel !== "dispatch") return null;
   const text = String(message || "");
-  const intent = matchDispatchIntent(text);
+  const route = routeTurn({ message: text });
+  const intent = route.intent;
   if (intent === id) return null;
-  const filing = intent === "form-response-draft" && writesFiling(text);
+  const filing = route.flags.writesFiling;
   // 칩이 맡는 일의 말이 있으면 그 칩이 읽는다. 사용자가 칩을 고르고 「초안 작성」을 누른 것이 가장 센 신호다(#807).
   // 웹 검색·그림처럼 칩이 할 수 없는 일만 막는다.
   if (!filing && capability.covers && new RegExp(capability.covers).test(text) && !asksPublicWeb(text) && intent !== "generate_image") return null;
