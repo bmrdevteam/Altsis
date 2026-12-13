@@ -64,6 +64,35 @@ module.exports = {
       },
       to: { path: "^src/(alter/|services/alter)" },
     },
+    {
+      name: "draft-kernel-stays-independent",
+      comment:
+        "초안 스킬 커널(services/aiDrafts/kernel)은 aiSkills.js, 레지스트리, 스킬 파일을 부르지 않는다. 그래야 커널만 따로 시험할 수 있다(#874).",
+      severity: "error",
+      from: { path: "^src/services/aiDrafts/kernel/" },
+      to: { path: "^src/services/(aiSkills\\.js$|aiDrafts/(registry\\.js$|skills/))" },
+    },
+    {
+      name: "draft-registry-depends-on-nothing",
+      comment: "초안 스킬 레지스트리는 다른 소스 모듈을 부르지 않는다(#874).",
+      severity: "error",
+      from: { path: "^src/services/aiDrafts/registry\\.js$" },
+      to: { path: "^src/" },
+    },
+    {
+      name: "draft-skills-share-only-kernel",
+      comment:
+        "초안 스킬 파일끼리는 import하지 않고, 함께 쓸 코드는 커널에 둔다. aiSkills.js와 routes·controllers도 부르지 않는다(#874, 보류 D11).",
+      severity: "error",
+      from: {
+        path: "^src/services/aiDrafts/skills/([^/]+)",
+        pathNot: "^src/services/aiDrafts/skills/index\\.js$",
+      },
+      to: {
+        path: "^src/(services/aiSkills\\.js$|services/aiDrafts/skills/|routes/|controllers/)",
+        pathNot: "^src/services/aiDrafts/skills/$1(/|$)",
+      },
+    },
   ],
   options: {
     doNotFollow: { path: "node_modules" },
