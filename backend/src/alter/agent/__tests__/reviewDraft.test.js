@@ -320,7 +320,7 @@ describe("수업 계획안 검토(2026-12-11 하루 평가 9번)", () => {
   test("이번 턴에 조회한 자료를 <source>로 넘긴다", async () => {
     let sent = "";
     await reviewDraft({
-      draft: { kind: "document", title: "학부모 상담 안내", content: "12월 14일(월) 16시 50분에 상담이 있습니다. ".repeat(4) },
+      draft: { kind: "document", title: "학부모 상담 안내", content: `${"12월 14일(월) 16시 50분에 상담이 있습니다. ".repeat(4)}상담 장소는 추후 안내드립니다.` },
       request: "상담 안내문 써 줘",
       facts: { evidence: ['get_calendar: {"summary":"12월 14일 16:50 학부모 상담"}'] },
       generate: async (turn) => {
@@ -382,5 +382,43 @@ describe("수업 계획안 검토(2026-12-11 하루 평가 9번)", () => {
       },
     });
     expect(sent).toContain("'수업 시간: (추후 안내)'를 45분으로");
+  });
+});
+
+describe("정적 검사를 통과한 초안(이음오피스 7)", () => {
+  test("코드가 볼 것이 모두 깨끗하면 검토 모델을 부르지 않는다", async () => {
+    let called = 0;
+    const steps = [];
+    const draft = {
+      kind: "document",
+      title: "체육대회 준비물 안내",
+      content: "체육대회 날에는 운동화와 물병을 챙겨 주세요. 모자와 선크림도 함께 준비하면 좋습니다. ".repeat(2),
+    };
+    const out = await reviewDraft({
+      draft,
+      request: "체육대회 준비물 안내 써 줘",
+      emit: (type, data) => steps.push(data.message),
+      generate: async () => {
+        called += 1;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(called).toBe(0);
+    expect(out.draft).toBe(draft);
+    expect(out.review).toMatchObject({ fixes: 0, notes: [], checked: "static" });
+    expect(steps).toEqual(["검토 · 규칙 검사 통과"]);
+  });
+
+  test("자료에 없는 날짜가 있으면 검토 모델에 그 값을 알린다", async () => {
+    let sent = "";
+    await reviewDraft({
+      draft: { kind: "document", title: "체육대회 준비물 안내", content: "5월 14일 체육대회에는 운동화와 물병을 챙겨 주세요. ".repeat(3) },
+      request: "체육대회 준비물 안내 써 줘",
+      generate: async (turn) => {
+        sent = turn.messages[0].content;
+        return { text: '{"fixes":0}' };
+      },
+    });
+    expect(sent).toContain("<unsourced>\n요청·자료에서 찾지 못한 값: 5월 14일\n</unsourced>");
   });
 });
