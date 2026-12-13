@@ -1,0 +1,66 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "add",
+        "assign",
+        "copy"
+      ],
+      "description": "add 학교 사용자를 학기에 등록, assign 등록된 사람의 학년·반 바꾸기, copy 다른 학기 등록을 이 학기로 통째로 복사(이 학기 등록이 비었을 때만)"
+    },
+    "semester": {
+      "description": "등록할 학기 이름, 「다음 학기」, 또는 id. 비우면 지금 학기",
+      "type": "string",
+      "maxLength": 60
+    },
+    "registerAs": {
+      "description": "add: 등록 역할(기본 student)",
+      "type": "string",
+      "enum": [
+        "student",
+        "teacher"
+      ]
+    },
+    "people": {
+      "description": "add·assign: 사람과 학년·반",
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "이름 또는 아이디"
+          },
+          "grade": {
+            "description": "학년(예: 1)",
+            "type": "string",
+            "maxLength": 20
+          },
+          "group": {
+            "description": "반·그룹(예: 2)",
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fromSemester": {
+      "description": "copy: 등록을 가져올 학기 이름·「지난 학기」·id",
+      "type": "string",
+      "maxLength": 60
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}

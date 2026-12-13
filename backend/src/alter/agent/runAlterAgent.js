@@ -20,6 +20,7 @@ import { priorFormNote } from "../tools/lib/priorFormDraft.js";
 import { seasonPeriodNote } from "../tools/lib/seasonFacts.js";
 import { schoolInfoNote } from "../tools/lib/schoolFacts.js";
 import { requiredReads } from "./requiredReads.js";
+import { UNATTENDED, runsInMode } from "./modeTools.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
@@ -58,7 +59,6 @@ import { carriedImagesApply, userTurnContent } from "../core/turnImages.js";
 import { taskRequest } from "../core/taskRequest.js";
 
 
-const UNATTENDED = new Set(["schedule", "event"]);
 
 
 /** 화면이 보낸 기록 줄에 초안 카드 흔적이 있는가(draftHistory·historyForSkill이 쓰는 꼴). */
@@ -126,7 +126,6 @@ const stepLimit = (value) => {
   return Math.max(0, Math.min(Math.floor(n), MAX_SKILL_TOOL_STEPS));
 };
 
-const isWriteTool = (tool) => tool?.readOnly === false || tool?.effect === "write";
 
 /** 카드에 담긴 모든 쓰기가 저장할 값으로 주말 날짜를 셌으면 { cardWeekend }, 아니면 {}. */
 export const cardWeekendOf = (writeTurn, confirmation) => {
@@ -227,11 +226,7 @@ export const runAlterAgent = async ({
   const selected = withDispatch.filter((tool) => allowListedTool(tool, skillGate));
   const disabledHints = ownedTools ? disabledCapabilityHints(deps) : [];
   const runnable = selected
-    .filter((tool) => {
-      if (tool?.chatOnly === true && resolvedMode !== "chat") return false;
-      if (UNATTENDED.has(resolvedMode) && isWriteTool(tool)) return false;
-      return true;
-    })
+    .filter((tool) => runsInMode(tool, resolvedMode))
     .map((tool) => guardToolExecute(tool, skillGate));
 
   let tokenUsage = null;

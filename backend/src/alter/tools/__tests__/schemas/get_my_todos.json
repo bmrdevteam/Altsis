@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "scope": {
+      "type": "string",
+      "enum": [
+        "all",
+        "school",
+        "course"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40
+    }
+  },
+  "additionalProperties": false
+}

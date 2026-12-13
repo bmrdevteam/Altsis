@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "file": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "additionalProperties": false
+}
