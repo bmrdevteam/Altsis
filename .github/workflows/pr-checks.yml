@@ -45,6 +45,8 @@ jobs:
       # 큰 파일 성장 방지(#864): 기준선 파일은 늘 수 없고, 400줄 넘는 새 파일은 근거 있는 예외와 사람 리뷰가 있어야 한다.
       - name: 큰 파일 성장 검사
         working-directory: .
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           node --test .github/scripts/fileSize.test.mjs
           node .github/scripts/check-file-size.mjs

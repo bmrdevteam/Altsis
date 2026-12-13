@@ -35,14 +35,26 @@ const MIN_REASON = 20;
  * @param {Record<string, number>} sizes 대상 파일 → 지금 줄 수
  * @param {{ files: Record<string, number> }} baseline
  * @param {{ files: Record<string, { maxLines: number, reason: string }> }} exceptions
+ * @param {{ targetSizeOf?: (file: string) => number | null, sourceSizeOf?: (file: string) => number | null }} [sides]
+ *   PR이 합쳐질 브랜치(target)와 PR 쪽 브랜치(source)에서의 줄 수. 모르면 null.
+ *   래칫은 "이 PR이 파일을 키우지 않기"다. 합친 결과가 기준선보다 커도, 대상 브랜치에 이미 그만큼 있었거나
+ *   PR 쪽 브랜치의 파일이 기준선 안이면 이 PR이 키운 것이 아니다(남은 차이는 대상 브랜치에 먼저 들어간 내용).
+ *   작업 브랜치(sweep)의 기준선만 보면, 다른 기능이 먼저 들어간 시험 서버 브랜치로 가는 반영 PR이 실패했다.
  */
-export const checkSizes = (sizes, baseline, exceptions) => {
+export const checkSizes = (sizes, baseline, exceptions, { targetSizeOf = () => null, sourceSizeOf = () => null } = {}) => {
   const errors = [];
   const shrunk = [];
   const base = baseline?.files || {};
   const allowed = exceptions?.files || {};
   for (const [file, lines] of Object.entries(sizes)) {
     const pinned = PINNED[file];
+    const limit = Object.prototype.hasOwnProperty.call(base, file) ? base[file] : NEW_FILE_LIMIT;
+    if (lines > limit) {
+      const onTarget = targetSizeOf(file);
+      const onSource = sourceSizeOf(file);
+      if (Number.isInteger(onTarget) && lines <= onTarget) continue;
+      if (Number.isInteger(onSource) && onSource <= limit) continue;
+    }
     if (Object.prototype.hasOwnProperty.call(base, file)) {
       if (lines > base[file]) {
         errors.push(`${file}: ${lines}줄로 기준선 ${base[file]}줄보다 늘었습니다.${pinned ? ` ${pinned.hint}` : " 늘린 책임을 새 파일로 나누세요."}`);
