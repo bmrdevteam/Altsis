@@ -4,6 +4,12 @@ name: routing-heldout
 # 결과를 보고 라우터를 고치면 그 보류 세트는 소모된 것이다(backend/src/alter/eval/routing/README.md).
 on:
   workflow_dispatch:
+    inputs:
+      router:
+        description: "채점할 라우터(model은 실제 모델을 부르고 규칙과 비교한다, #871)"
+        type: choice
+        options: [rules, model]
+        default: rules
 
 permissions:
   contents: read
@@ -30,4 +36,15 @@ jobs:
           yarn install --frozen-lockfile --non-interactive
       # 숫자만 낸다(--verbose 없이). 어떤 문장이 틀렸는지는 보지 않는다.
       - name: 보류 세트 채점(규칙 라우터)
+        if: inputs.router != 'model'
         run: npm run -s eval:routing -- --split=heldout
+      # 모델 라우터 채점(#871 3차). 저장소 변수 ALTER_ROUTER_EVAL_PROVIDER·ALTER_ROUTER_EVAL_MODEL과
+      # 비밀값 ALTER_ROUTER_EVAL_API_KEY가 있어야 돈다. 규칙 점수와 완료 조건 비교를 숫자로만 낸다.
+      - name: 보류 세트 채점(모델 라우터)
+        if: inputs.router == 'model'
+        env:
+          NODE_ENV: test
+          ALTER_ROUTER_EVAL_PROVIDER: ${{ vars.ALTER_ROUTER_EVAL_PROVIDER }}
+          ALTER_ROUTER_EVAL_MODEL: ${{ vars.ALTER_ROUTER_EVAL_MODEL }}
+          ALTER_ROUTER_EVAL_API_KEY: ${{ secrets.ALTER_ROUTER_EVAL_API_KEY }}
+        run: npm run -s eval:routing -- --split=heldout --router=model
