@@ -56,6 +56,7 @@ import { TSchool } from "types/schools";
 import Loading from "components/loading/Loading";
 import { TSeason } from "types/seasons";
 import { isSchoolManager } from "utils/schoolManager";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = {};
 
@@ -126,6 +127,17 @@ const School = (props: Props) => {
         });
     }
   }, [isLoading, pid, currentSchool]);
+
+  // Alter가 확인 카드로 학기를 만들거나 바꾸면(refresh "season") 학기 목록을 다시 읽는다(#904).
+  const schoolId = schoolData?._id;
+  useEffect(() => {
+    if (!schoolId) return;
+    return onAlterRefresh("season", () => {
+      SeasonAPI.RSeasons({ query: { school: schoolId } })
+        .then(({ seasons }) => setSeasonList(seasons))
+        .catch(() => {});
+    });
+  }, [schoolId]);
 
   if (!isSchool) {
     return <CannotFindSchool />;
