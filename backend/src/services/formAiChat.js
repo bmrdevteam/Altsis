@@ -38,6 +38,9 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { hasSchoolSkillConfig } from "./aiDrafts/kernel/promptPack.js";
+
+export { hasSchoolSkillConfig };
 
 export const FORM_AI_CHAT_TYPE = "aiChat";
 export const FORM_AI_CHAT_FEATURE = "form-ai-chat";
@@ -49,13 +52,6 @@ const GUIDELINE_CHARS = 8000;
 const LINK_LIST_LIMIT = 10;
 
 export const isAiChatFieldType = (type) => String(type || "") === FORM_AI_CHAT_TYPE;
-
-export const hasSchoolSkillConfig = (school) =>
-  !!(
-    school?.aiConfig?.skills &&
-    typeof school.aiConfig.skills === "object" &&
-    Object.keys(school.aiConfig.skills).length > 0
-  );
 
 const findAiPermissionException = (exceptions, userId) => {
   const id = String(userId || "").trim();

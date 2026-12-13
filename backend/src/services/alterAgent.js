@@ -7,20 +7,12 @@ import { resolveModel, resolveProvider } from "./aiProvider.js";
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { logAIUsage } from "./aiUsage.js";
+import { mapProviderError } from "./aiDrafts/kernel/generation.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { runAlterAgent } from "../alter/agent/runAlterAgent.js";
 import { isServerWriteTurn } from "../alter/core/stepResume.js";
 import { loadAlterImageParts, scopeAlterAttachments } from "./alterAttachments.js";
 import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES } from "../alter/core/limits.js";
-
-const mapProviderError = (err) => {
-  if (err?.code === "AI_TIMEOUT" || err?.status === 504) {
-    return AI_ERRORS.GENERATION_FAILED;
-  }
-  if (err?.status === 404) return AI_ERRORS.MODEL_NOT_FOUND;
-  if (err?.status === 401 || err?.status === 403) return AI_ERRORS.INVALID_API_KEY;
-  return AI_ERRORS.GENERATION_FAILED;
-};
 
 const PAGE_SOURCE_CHARS = 2000;
 
