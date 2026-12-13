@@ -1,5 +1,5 @@
 import { asksSchoolInfo, schoolInfoNote } from "../lib/schoolFacts.js";
-import { notForNote } from "../../core/notFor.js";
+import { notForNote } from "../../routing/rules/notFor.js";
 import { WORK_SKILLS } from "../../skills/work/skills.js";
 
 const school = { schoolName: "시험용 햇살중학교", schoolId: "dayeval" };

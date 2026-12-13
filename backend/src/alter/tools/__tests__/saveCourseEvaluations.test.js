@@ -190,7 +190,7 @@ describe("세특 초안 → 저장 카드(lib/evaluationDraftSave)", () => {
 });
 
 describe("평가 저장 도구를 싣는 턴", () => {
-  const { boardWorkDeps } = jest.requireActual("../../skills/intent.js");
+  const { boardWorkDeps } = jest.requireActual("../../routing/rules/intent.js");
   test("평가 이야기나 평가 화면일 때만 싣는다", () => {
     const on = (args) => saveCourseEvaluations.include({ mode: "chat", ...boardWorkDeps(args) });
     expect(on({ message: "2학년 과학 김하늘 성취도 A로 넣어 줘" })).toBe(true);

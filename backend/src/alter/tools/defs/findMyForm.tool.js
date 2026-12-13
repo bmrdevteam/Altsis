@@ -13,7 +13,7 @@ import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { pickFilingForms, respondPath } from "../lib/formFinder.js";
-import { isFilingRequest } from "../../skills/intent.js";
+import { isFilingRequest } from "../../routing/rules/intent.js";
 import { adminFormElsewhere } from "../lib/adminForms.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");

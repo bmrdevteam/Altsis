@@ -4,7 +4,7 @@
  * 한 턴에 한 번만 돌려보내므로 find_my_form이 없는 대화에서도 막히지 않는다.
  */
 
-import { isFilingRequest } from "../../skills/intent.js";
+import { isFilingRequest } from "../../routing/rules/intent.js";
 
 export const FILING_FIRST =
   "신청서·기안은 학교에 이미 있는 양식에 내는 글입니다. 먼저 find_my_form으로 사용자가 낼 수 있는 양식을 찾으세요. 맞는 양식이 없을 때만 문서로 쓰거나 필요한 내용을 물으세요.";

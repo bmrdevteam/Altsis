@@ -13,6 +13,7 @@ import lookupCreditRules from "./defs/lookupCreditRules.tool.js";
 import searchSchoolLibrary from "./defs/searchSchoolLibrary.tool.js";
 import writeDocument from "./defs/writeDocument.tool.js";
 import askUser from "./defs/askUser.tool.js";
+import deferSteps from "./defs/deferSteps.tool.js";
 import findSettings from "./defs/findSettings.tool.js";
 import changeSetting from "./defs/changeSetting.tool.js";
 import getCurrentScreen from "./defs/getCurrentScreen.tool.js";
@@ -71,6 +72,7 @@ const TOOLS = [
   searchSchoolLibrary,
   writeDocument,
   askUser,
+  deferSteps,
   findSettings,
   changeSetting,
   getSeasonSetup,

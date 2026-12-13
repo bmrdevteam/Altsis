@@ -178,6 +178,9 @@ const academySchema = mongoose.Schema(
     alterGoogleCalendarEnabled: { type: Boolean, default: false },
     // 소유자가 허용한 외부 MCP 서버의 허용 도구를 Alter가 부른다. 소유자만 켠다.
     alterExternalMcpEnabled: { type: Boolean, default: false },
+    // 모델 라우터 그림자 호출(#871). 기본 꺼짐. 켜도 응답은 규칙 라우터 그대로이고, 비교만 감사 로그에 남는다.
+    // { enabled, sampleRate(0~1), perSchoolDaily, academyDailyTokens, model } 읽기는 alter/routing/shadowBudget.js
+    alterRouterShadow: { type: mongoose.Schema.Types.Mixed, default: undefined },
     // 사용자가 본인 구글 드라이브에서 고른 파일만 Alter가 읽는다. 소유자만 켠다.
     alterGoogleDriveEnabled: { type: Boolean, default: false },
     webSearchEnabled: { type: Boolean, default: false },

@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -324,6 +325,9 @@ type AlterContextValue = {
   registerPageContext: (ctx: TAlterPageContext) => () => void;
 };
 
+/** 옆 패널이 열려 있는 동안 body에 다는 이름. 본문과 팝업이 패널 자리를 비운다(global.scss, #965). */
+export const ALTER_DOCKED_CLASS = "alter-docked";
+
 const AlterContext = createContext<AlterContextValue | null>(null);
 
 export const AlterProvider = ({ children }: { children: ReactNode }) => {
@@ -338,6 +342,14 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
     string | null
   >(null);
   const pageContextOwnerRef = useRef(0);
+
+  // 옆 패널이 열리면 본문과 팝업이 패널 자리를 비운다. 패널이 화면의 '자세히' 버튼이나 팝업을 덮었다(#965).
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const docked = isOpen && !isFullscreen;
+    document.body.classList.toggle(ALTER_DOCKED_CLASS, docked);
+    return () => document.body.classList.remove(ALTER_DOCKED_CLASS);
+  }, [isOpen, isFullscreen]);
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -412,6 +424,9 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
     <AlterContext.Provider value={value}>{children}</AlterContext.Provider>
   );
 };
+
+/** Provider 밖(사이드바 등)에서도 부를 수 있는 판. 없으면 null. */
+export const useAlterOptional = () => useContext(AlterContext);
 
 export const useAlter = () => {
   const ctx = useContext(AlterContext);

@@ -14,7 +14,7 @@ import {
 import { getCapability } from "../catalog.js";
 import { registerAuditPort } from "../auditPort.js";
 import { issueCard } from "../confirmationStore.js";
-import { dispatchSkillForMessage, matchDispatchIntent } from "../intent.js";
+import { dispatchSkillForMessage, matchDispatchIntent } from "../../routing/rules/intent.js";
 
 const admin = actorFromAlterCtx({ user: { _id: "admin-1", auth: "admin" }, registration: { role: "teacher" } });
 const teacher = actorFromAlterCtx({ user: { _id: "teacher-1", auth: "member" }, registration: { role: "teacher" } });

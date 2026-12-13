@@ -9,7 +9,7 @@
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
-import { isQuestionWithoutWriting, postsToBoard } from "../../skills/intent.js";
+import { isQuestionWithoutWriting, postsToBoard } from "../../routing/rules/intent.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { requestLanguage, writtenIn } from "../../core/docContracts.js";
 import { filingFirst } from "../lib/filingGuard.js";

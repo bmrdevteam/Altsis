@@ -1,0 +1,25 @@
+# Alter 권한 규칙과 쓰기 도구를 바꾸는 PR은 사람이 한 번 보고 합친다(#863).
+#
+# 이 파일만으로는 리뷰가 강제되지 않는다. 저장소 설정에서 브랜치 보호, 필수 체크,
+# "Require review from Code Owners"를 켜야 효력이 생긴다(alter-feature-sweep·dev 각각).
+# PR 작성자와 소유자가 같은 계정이면 본인 승인이 인정되지 않으므로, 두 번째 리뷰어를 정해 아래 줄마다 더한다.
+# 지금은 소유자 한 명만 적혀 있다(두 번째 리뷰어 미정).
+#
+# backend/src/alter/tools/__tests__/codeowners.test.js가 effect: "write"인 도구 파일이 모두 아래 범위 안에 있는지 검사한다.
+
+# 권한 판단
+/backend/src/alter/policy/ @devgoodway
+
+# 도구 정의 전체(쓰기 도구를 이름으로 나열하면 빠지기 쉬워 폴더 단위로 묶는다)
+/backend/src/alter/tools/defs/ @devgoodway
+
+# 쓰기 확인 카드·컨트롤러 호출·확인 기록
+/backend/src/alter/tools/writeConfirm.js @devgoodway
+/backend/src/alter/tools/lib/controllerCall.js @devgoodway
+/backend/src/alter/skills/confirmationStore.js @devgoodway
+
+# CI와 큰 파일 기준선·예외(#864)
+/.github/workflows/ @devgoodway
+/.github/CODEOWNERS @devgoodway
+/.github/file-size-baseline.json @devgoodway
+/.github/file-size-exceptions.json @devgoodway

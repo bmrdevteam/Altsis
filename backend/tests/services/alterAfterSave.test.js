@@ -1,4 +1,4 @@
-import { asksToSeeSaved } from "../../src/alter/core/afterSave.js";
+import { asksToSeeSaved } from "../../src/alter/routing/rules/afterSave.js";
 import { leadingTagNote } from "../../src/services/aiSkills.js";
 
 describe("저장 뒤 보여 달라는 요청(#787)", () => {

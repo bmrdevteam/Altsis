@@ -1,6 +1,6 @@
 import { classroomUsage, slotInMessage } from "../defs/getClassroomUsage.tool.js";
 import { createAgentTools } from "../registry.js";
-import { boardWorkDeps } from "../../skills/intent.js";
+import { boardWorkDeps } from "../../routing/rules/intent.js";
 
 const rooms = ["과학실", "2-1", "1-1", "2-2", "체육관"];
 const courses = [

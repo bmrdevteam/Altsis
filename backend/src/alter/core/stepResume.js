@@ -1,0 +1,98 @@
+/**
+ * 남은 단계 이어 하기(#866 2차). 계획(core/stepPlan.js)은 처음 카드 한 곳에만 있고, 이어 하는 턴이 낸 새 카드는
+ * 그 계획을 가리키는 표시(planRef: { cardId, n })만 가진다. 상태가 한 곳에만 있어 두 카드가 엇갈려 고치지 않는다.
+ *
+ * 이어 하는 턴의 메시지는 사용자가 보낸 글이 아니라 서버가 아는 값으로만 만든다:
+ * 카드의 원래 요청, 사용자 말에서 확인한 단계의 quote, 앞 단계가 저장한 대상 id.
+ * 쓰기 단계는 이어 가도 새 확인 카드를 받는다(자동 승인 없음). 도메인을 import하지 않는다.
+ */
+
+import { markStep, nextStep } from "./stepPlan.js";
+
+/** 이어 하는 턴이 끝나지 않고 멈췄을 때, 이 시간이 지나면 같은 단계를 다시 이어 할 수 있다. */
+export const CLAIM_STALE_MS = 10 * 60 * 1000;
+
+const oneLine = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** 저장 결과에서 다음 단계가 대상으로 쓸 값. 종류와 id만 받는다. */
+export const savedTarget = (saved) => {
+  const kind = oneLine(saved?.kind, 20);
+  const id = oneLine(saved?.id, 40);
+  return /^[a-z_]{2,20}$/.test(kind) && /^[A-Za-z0-9_-]{1,40}$/.test(id) ? { kind, id } : null;
+};
+
+/** 다른 턴이 이 계획의 단계를 하고 있는가(맡은 지 CLAIM_STALE_MS가 지나지 않음). */
+export const inProgress = (plan, now = Date.now()) => {
+  if (!Number.isInteger(plan?.current)) return false;
+  const at = new Date(plan.currentAt || 0).getTime();
+  return !!at && now - at < CLAIM_STALE_MS;
+};
+
+/**
+ * 다음 단계를 맡는다. 맡을 수 없으면 null.
+ * expected는 저장소가 "읽은 뒤 바뀌지 않았을 때만" 바꾸는 데 쓴다(겹친 이어하기 요청 가운데 하나만 통과).
+ */
+export const claimNext = (plan, now = Date.now()) => {
+  if (inProgress(plan, now)) return null;
+  const step = nextStep(plan, now);
+  if (!step) return null;
+  const resumes = Number(plan.resumes) || 0;
+  return {
+    step,
+    expected: { planId: plan.id, resumes },
+    plan: { ...plan, resumes: resumes + 1, current: step.n, currentAt: new Date(now).toISOString() },
+  };
+};
+
+const withoutCurrent = ({ current, currentAt, ...rest }) => rest;
+
+/**
+ * 카드 하나를 누른 결과를 계획에 적는다. 이어 하는 턴이 낸 카드면 n이 그 단계다.
+ * 처음 카드(n 없음)가 저장에 성공하면 저장한 대상만 남긴다. 실패·취소는 settlePlan이 닫는다.
+ */
+export const recordCard = (plan, { n = null, ok, saved = null, note = "" } = {}) => {
+  const target = savedTarget(saved);
+  if (Number.isInteger(n)) return withoutCurrent(markStep(plan, n, { ok, saved: target, note }));
+  return ok && target ? { ...plan, saved: target } : plan;
+};
+
+/**
+ * 이어 한 턴이 끝난 뒤. 카드를 냈으면 카드를 누를 때 적는다.
+ * 카드 없이 끝난 읽기 단계는 완료, 카드를 내지 못한 쓰기 단계는 실패로 적고 뒤 단계는 하지 않는다.
+ */
+export const finishTurn = (plan, n, { issued, ok }) => {
+  if (issued) return plan;
+  const step = (plan?.steps || []).find((one) => one.n === n);
+  if (!step || step.status !== "pending") return withoutCurrent(plan);
+  const done = ok && step.kind === "read";
+  return withoutCurrent(markStep(plan, n, { ok: done, note: done ? "" : "확인 카드를 만들지 못함" }));
+};
+
+/**
+ * 이어 하는 턴에 모델이 받을 메시지. 모두 서버가 저장해 둔 값이다.
+ * quote는 계획을 만들 때 사용자 자신의 말에서 찾은 구절이라 사용자가 시킨 일이다.
+ */
+export const resumeMessage = ({ request, plan, step }) => {
+  const total = (plan?.steps || []).length;
+  const target = plan?.saved ? `앞 단계에서 저장한 대상: ${plan.saved.kind} id ${plan.saved.id}. 대상은 이 id로 정하고 제목으로 다시 찾지 마세요.` : "";
+  return [
+    `[남은 단계 이어 하기 ${step.n}/${total}] 사용자가 앞 확인 카드를 눌렀습니다. 이번에는 이 단계 하나만 하세요: "${oneLine(step.quote, 80)}"(${step.tool}).`,
+    target,
+    step.kind === "write" ? "저장은 새 확인 카드로만 합니다." : "",
+    `원래 요청: ${oneLine(String(request || "").split("\n")[0], 200)}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+};
+
+// 이어 하는 턴의 쓰기 상태는 서버가 만든 객체만 쓴다. 화면이 보낸 JSON은 여기 들어오지 않아 흉내 낼 수 없다.
+const serverTurns = new WeakSet();
+
+/** 이어 하는 턴의 쓰기 상태(runAlterAgent writeTurn). 새 카드는 planRef로 계획을 가리킨다. */
+export const serverWriteTurn = (planRef) => {
+  const turn = { issued: false, planRef: { cardId: String(planRef.cardId), n: planRef.n } };
+  serverTurns.add(turn);
+  return turn;
+};
+
+export const isServerWriteTurn = (turn) => !!turn && typeof turn === "object" && serverTurns.has(turn);

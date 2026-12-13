@@ -1,3 +1,5 @@
+import type { TAlterPlanStatus } from "./confirmationApi";
+
 export type AlterSseDone = {
   /** 고른 사용자 정의 스킬로 만든 답이면 그 스킬 id와 이름 */
   customSkill?: { id: string; name: string } | null;
@@ -13,6 +15,8 @@ export type AlterSseDone = {
   scheduleProposal?: any;
   /** 되묻기 선택지(ask_user) */
   ask?: unknown;
+  /** 남은 단계를 이어 한 턴이면 그 계획의 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다. */
+  plan?: TAlterPlanStatus | null;
   confirmation?: {
     id: string;
     stage: string;

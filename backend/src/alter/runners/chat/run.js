@@ -6,7 +6,7 @@
 import { screenDraftSkill } from "../../skills/screenDraft.js";
 import { guardAlterAgent } from "../../../services/alterAgent.js";
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
-import { dispatchSkillForMessage } from "../../skills/intent.js";
+import { routeTurn } from "../../routing/routeTurn.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { draftAppliesHere } from "../../skills/catalog.js";
 import { polishDraft } from "../../agent/outputCheck.js";
@@ -14,6 +14,7 @@ import { workProcedureNote } from "../../skills/registry.js";
 import { prepareGatedTurn } from "../skill/run.js";
 import { toRuntimeCustomSkill } from "../../skills/customSkill.js";
 import { loadCustomSkillForTurn } from "../../../services/alterCustomSkills.js";
+import { startShadowRoute } from "./shadowRoute.js";
 
 /** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
 const loadCustomSkill = async (args) => {
@@ -52,8 +53,15 @@ export const runChatAgent = (args = {}) =>
     const customSkill = await loadCustomSkill(args);
     const turned = prepareGatedTurn({ ...args, mode: "chat", customSkill });
     const message = turned.prepared.input.message;
+    // 모델 라우터 그림자 호출(#871): 켜진 학원에서만 응답과 따로 돌고, 결과는 감사 로그에만 남는다. 기다리지 않는다.
+    startShadowRoute({
+      prepared: turned.prepared,
+      chip: turned.skillGate.chip || (args.skillId ? { id: args.skillId } : null),
+      customSkill,
+      deps: args.shadowDeps,
+    });
     // 화면 칩이나 사용자 정의 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
-    const matched = args.skillId || customSkill ? null : dispatchSkillForMessage(message, turned.skillGate.chip);
+    const matched = args.skillId || customSkill ? null : routeTurn({ message, chip: turned.skillGate.chip }).skill;
     const ruled = matched ? screenDraftSkill({ skillId: matched }, turned.prepared.ctx?.pageContext).skillId : null;
     // 지금 화면에 반영할 수 없는 초안(화면 밖 활동 초안)은 규칙으로 넘기지 않고 모델이 저장 도구로 하게 한다.
     const intent = ruled && draftAppliesHere(ruled, turned.prepared.ctx?.pageContext) ? ruled : null;

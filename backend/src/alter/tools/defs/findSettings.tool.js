@@ -60,7 +60,7 @@ export default defineTool({
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,
   promptHints: [
-    "설정을 바꿔 달라면 find_settings로 설정 id와 지금 값을 찾고 change_setting으로 확인 카드를 만듭니다. 목록에 없는 설정은 할 수 없다고 말하고 화면 위치를 안내합니다.",
+    "설정을 바꿔 달라면 find_settings로 설정 id와 지금 값을 찾고 change_setting으로 확인 카드를 만듭니다. 목록에 없는 설정은 할 수 없다고 말하고, 위치는 확인한 이름만 씁니다.",
   ],
   include: chatOnly,
   async handler(ctx, args = {}) {
@@ -82,7 +82,8 @@ export default defineTool({
       const boundary = boundaryFor(args.query) || boundaryFor(ctx.userMessage);
       const outside = boundary ? `${boundary.reason} 대신: ${insteadText(boundary)}. ` : "";
       return {
-        summary: `${outside}맞는 설정을 찾지 못했습니다. Alter가 바꿀 수 있는 설정: ${SETTINGS.map((s) => s.label).join(", ")}`,
+        // 없는 화면 이름("AI 사용량 관리")을 짓지 않게, 위치는 제품 안내에서 확인한 이름만 쓰라고 결과가 말한다(#966).
+        summary: `${outside}맞는 설정을 찾지 못했습니다. 화면 위치는 search_product_guide로 확인한 메뉴·탭 이름만 안내하고, 찾지 못하면 위치를 모른다고 말합니다. Alter가 바꿀 수 있는 설정: ${SETTINGS.map((s) => s.label).join(", ")}`,
         settings: SETTINGS.map(brief),
       };
     }
@@ -91,6 +92,8 @@ export default defineTool({
     let pickRows = null;
     for (const setting of found) {
       const row = { id: setting.id, label: setting.label, value: setting.valueHint };
+      // 화면 위치를 아는 설정은 그 이름을 그대로 준다. 모델이 없는 화면 이름을 짓지 않게(#966).
+      if (setting.where) row.where = setting.where;
       const resolved = await resolveTarget(setting, ctx, args.target);
       if (resolved.target) {
         row.target = resolved.target.label;

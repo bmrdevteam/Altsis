@@ -3,7 +3,7 @@
  * Submission and activity wording stay on the read tools.
  */
 
-import { familiesOnPage, familyPatterns } from "./work/index.js";
+import { familiesOnPage, familyPatterns } from "../../skills/work/index.js";
 
 // Altsis의 "양식"(form-draft)은 관리자가 설계하는 시간표·강의계획서·출력 양식이다.
 // 사람에게 이름·날짜 같은 답을 받는 신청서·설문은 보드 활동이다. "이름과 희망 날짜를 묻는 신청 양식"을
@@ -271,7 +271,5 @@ export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
 export const isBoardWork = (args = {}) => boardWorkFamilies(args).some((family) => family !== "schedule");
 
 /** createAgentTools에 넘길 표시: boardWork(갈래가 하나라도 맞는지, 일정 포함)와 work(맞은 갈래). */
-export const boardWorkDeps = (args = {}) => {
-  const work = boardWorkFamilies(args);
-  return { boardWork: work.length > 0, work };
-};
+export const workDeps = (work = []) => ({ boardWork: work.length > 0, work });
+export const boardWorkDeps = (args = {}) => workDeps(boardWorkFamilies(args));

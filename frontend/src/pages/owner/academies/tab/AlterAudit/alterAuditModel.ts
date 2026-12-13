@@ -11,6 +11,10 @@ export const DECISION_LABELS: Record<string, string> = {
   view: "열람",
   // 에이전트가 "할 수 없다"고 답한 대화. 빠진 기능 후보로 모은다.
   cannot: "못 한다고 답함",
+  // 내용을 건네면서 일부만 확인할 수 없다고 짚은 답(#964).
+  partial: "일부만 답함",
+  // 모델 라우터 그림자 호출의 규칙 결과 비교(#871). 사용자 응답에는 쓰지 않았다.
+  shadow: "라우터 비교",
 };
 
 export const decisionLabel = (decision?: string) =>
@@ -18,6 +22,7 @@ export const decisionLabel = (decision?: string) =>
 
 /** Alter 도구 id → 화면 이름(백엔드 도구 정의의 label과 같게 둔다). 모르는 id는 그대로 보인다. */
 export const TOOL_LABELS: Record<string, string> = {
+  "model-router": "모델 라우터",
   call_external_tool: "외부 도구",
   get_google_drive_file: "내 구글 드라이브",
   create_activity: "활동 만들기",
@@ -66,6 +71,7 @@ export const TOOL_LABELS: Record<string, string> = {
   write_document: "문서 작성",
   write_batch: "여러 변경 함께 저장",
   ask_user: "질문하기",
+  defer_steps: "남은 단계 적기",
   find_settings: "설정 찾기",
   change_setting: "설정 바꾸기",
   manage_schedule: "예약",
@@ -111,13 +117,13 @@ export const dayInput = (daysAgo: number, now = new Date()) => {
 
 export type TAuditFilter = { decision: string; text: string };
 
-/** 판정과 글자(사람·스킬·사유·질문)로 거른다. 열람 기록은 판정을 「열람」으로 고를 때만 보인다. */
+/** 판정과 글자(사람·스킬·사유·질문)로 거른다. 열람·라우터 비교 기록은 그 판정을 고를 때만 보인다. */
 export const filterAudits = (records: TAlterAuditRecord[], filter: TAuditFilter) => {
   const text = filter.text.trim().toLowerCase();
   return records.filter((row) => {
     if (filter.decision) {
       if (row.decision !== filter.decision) return false;
-    } else if (row.decision === "view") {
+    } else if (row.decision === "view" || row.decision === "shadow") {
       return false;
     }
     if (!text) return true;

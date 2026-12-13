@@ -6,3 +6,34 @@ const CANNOT_RE =
   /(대신\s*할\s*수\s*없|할\s*수\s*없(어요|습니다|는\s*기능)|하실\s*수\s*없|지원하지\s*않|기능이\s*없|기능은\s*없|불가능합니다|못\s*해요|못\s*합니다|도와드릴\s*수\s*없)/;
 
 export const looksLikeCannot = (text) => CANNOT_RE.test(String(text || ""));
+
+/** 답이 실제로 내용을 건넸는가: 표 두 줄 이상이나 목록 두 줄 이상. */
+const deliveredContent = (text) => {
+  const lines = String(text || "").split("\n").map((line) => line.trim());
+  const tableRows = lines.filter((line) => /^\|.*\|$/.test(line) && !/^\|[\s:|-]+\|$/.test(line)).length;
+  const listRows = lines.filter((line) => /^([-*•]|\d+[.)])\s+\S/.test(line)).length;
+  return tableRows >= 3 || listRows >= 2;
+};
+
+/** 답의 첫 문장(빈 줄·머리표 기호를 뺀 첫 줄의 첫 문장). */
+const leadSentence = (text) => {
+  const first = String(text || "")
+    .split("\n")
+    .map((line) => line.replace(/^([-*•#>]|\d+[.)])+\s*/, "").trim())
+    .find(Boolean);
+  return (first || "").split(/(?<=[.!?。])\s+/)[0] || "";
+};
+
+/**
+ * 감사 기록에 남길 답의 결과(#964).
+ * - "cannot": 첫 문장이 못 한다고 하거나, 못 한다는 말만 있고 건넨 내용이 없다.
+ * - "partial": 내용(표·목록)을 건넸고, 일부만 확인할 수 없다고 짚었다.
+ * - "answered": 못 한다는 말이 없다.
+ * 첫 문장이 못 한다고 해도 표·목록을 건넸으면 일부만 답한 것으로 본다.
+ */
+export const answerOutcome = (text) => {
+  if (!looksLikeCannot(text)) return "answered";
+  if (deliveredContent(text)) return "partial";
+  if (looksLikeCannot(leadSentence(text))) return "cannot";
+  return "partial";
+};

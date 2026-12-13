@@ -15,8 +15,10 @@
     "pretest": "node scripts/syncGuideDocs.js",
     "lint:deps": "depcruise --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json src",
     "test": "npm run lint:deps && jest -c ./jest.config.json --detectOpenHandles --forceExit",
+    "tool-schemas": "node scripts/updateToolSchemas.js",
     "alter:eval": "node src/alter/eval/cli.js",
     "eval:scripted": "node src/alter/eval/cli.js",
+    "eval:routing": "node src/alter/eval/routing/cli.js",
     "eval:real": "node src/alter/eval/cli.js --real",
     "jsdoc": "jsdoc -c jsdoc.config.json",
     "check:imports": "node scripts/checkImports.mjs"

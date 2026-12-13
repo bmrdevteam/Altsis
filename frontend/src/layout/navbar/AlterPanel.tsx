@@ -32,6 +32,8 @@ import {
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
+import { redeemConfirmation } from "./alterUi/confirmationApi";
+import { useConfirmationResume } from "./alterUi/useConfirmationResume";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
@@ -163,7 +165,13 @@ import {
   scheduleProposalState,
 } from "./alterUi/scheduleProposal";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
-import { navScreenName, readScreenSnapshot, screenHeading } from "utils/alterScreenText";
+import {
+  navScreenName,
+  readOpenPopupSnapshot,
+  readScreenSnapshot,
+  screenHeading,
+  withOpenPopup,
+} from "utils/alterScreenText";
 import { SidebarData } from "layout/sidebar/SidebarData";
 
 /** 기본 스냅샷 한도(50)를 넘길 때만 「데이터 확대」뱃지를 노출 */
@@ -403,12 +411,22 @@ const AlterPanel = ({ onClose }: Props) => {
   useEffect(() => {
     setHeadingName("");
     if (navName) return;
-    // 본문이 그려진 뒤에 제목을 읽는다.
-    const timer = window.setTimeout(() => {
+    // 본문이 그려진 뒤에 제목을 읽는다. 필터를 누르면 다시 읽어 배지가 낡지 않게 한다(#963).
+    const read = () => {
       const root = document.getElementById("content");
       setHeadingName(root ? screenHeading(root, location.hash) : "");
-    }, 400);
-    return () => window.clearTimeout(timer);
+    };
+    let timer = window.setTimeout(read, 400);
+    const onClick = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(read, 400);
+    };
+    const content = document.getElementById("content");
+    content?.addEventListener("click", onClick);
+    return () => {
+      window.clearTimeout(timer);
+      content?.removeEventListener("click", onClick);
+    };
   }, [location.pathname, location.hash, navName]);
   const screenName = navName || headingName;
   // 다른 화면의 Alter가 "그 화면에서 이어 하세요"라며 준 바로가기로 왔으면 원래 요청을 입력란에 채운다(#808).
@@ -1103,6 +1121,11 @@ const AlterPanel = ({ onClose }: Props) => {
 
   // 화면 문맥을 등록하지 않은 화면(학교 관리·강의실 현황 등)은 보이는 글자를 읽어 보낸다(#806 #812).
   const screenFallback = () => (pageContext ? null : readScreenSnapshot());
+  /** 보낼 때 읽은 본문 제목으로 배지를 맞춘다(#963). 메뉴 이름이 있는 화면은 그대로 둔다. */
+  const refreshHeading = (label?: string) => {
+    if (navName || !label || label === headingName) return;
+    setHeadingName(label);
+  };
 
   const buildContext = (skill: TAlterSkillId) => {
     if (skill === "agent" || isSchoolWorkChip(skill)) {
@@ -1115,13 +1138,20 @@ const AlterPanel = ({ onClose }: Props) => {
               pageContext.getAssessmentGradeRows?.()
             )
           : null;
-      const screen = screenFallback();
+      // 열린 팝업(학기·사용자 자세히)이 있으면 그 글자를 먼저 읽는다(#965).
+      const popup = readOpenPopupSnapshot();
+      const screen = popup ? null : screenFallback();
+      refreshHeading(screen?.label);
+      const baseLabel = pageContext?.label || navName || screen?.label || screenName || "";
       return {
         pageType: pageContext?.pageType || "general",
-        label: pageContext?.label || screenName || screen?.label || "",
+        // 본문 제목은 보낼 때 다시 읽은 것을 쓴다. 화면을 연 때 읽어 둔 제목은 필터를 바꾼 뒤 낡는다(#963).
+        label: [baseLabel, popup?.label].filter(Boolean).join(" > "),
         classTitle: pageContext?.classTitle || "",
-        chatSnapshot:
+        chatSnapshot: withOpenPopup(
           pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
+          popup?.snapshot || null
+        ),
         ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
         ...activityEditorContext(),
         ...(pageContext?.pageType === "form-response" && pageContext?.getFormResponse
@@ -1329,12 +1359,16 @@ const AlterPanel = ({ onClose }: Props) => {
         attachments,
       };
     }
-    const screen = screenFallback();
-    const chatSnapshot =
-      pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null;
+    const popup = readOpenPopupSnapshot();
+    const screen = popup ? null : screenFallback();
+    refreshHeading(screen?.label);
+    const chatSnapshot = withOpenPopup(
+      pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
+      popup?.snapshot || null
+    );
     return {
       pageType: pageContext?.pageType || "general",
-      label: pageContext?.label || screen?.label || "",
+      label: [pageContext?.label || screen?.label || "", popup?.label].filter(Boolean).join(" > "),
       // 에이전트가 "이 보드"·"이 활동"을 지금 연 화면으로 고르게 id를 함께 보낸다(권한은 서버가 다시 본다).
       boardId: pageContext?.boardId || "",
       boardName: pageContext?.boardName || "",
@@ -1836,7 +1870,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const runSkill = async (
     skill: TAlterSkillId,
     userText: string,
-    opts: { resentAfterCut?: boolean } = {}
+    opts: { resentAfterCut?: boolean; resumeCardId?: string } = {}
   ) => {
     if (!currentSeason?._id) {
       blockSend("학기 정보가 없어 Alter를 사용할 수 없습니다.");
@@ -2222,6 +2256,8 @@ const AlterPanel = ({ onClose }: Props) => {
         signal: abort.signal,
         body: JSON.stringify({
           season: currentSeason._id,
+          // 남은 단계 이어 하기(#866): 서버가 이 카드에 저장된 단계로 턴을 만든다.
+          ...(opts.resumeCardId ? { resume: { cardId: opts.resumeCardId } } : {}),
           skill,
           message: sentMessage,
           history: history.slice(0, -1),
@@ -2304,6 +2340,7 @@ const AlterPanel = ({ onClose }: Props) => {
           },
         ]);
         if (!isOpenRef.current) setHasBackgroundResult(true);
+        resumeAfterCard(result.plan);
       } else {
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
@@ -2936,43 +2973,6 @@ const AlterPanel = ({ onClose }: Props) => {
     }
   };
 
-  const redeemConfirmation = async (
-    id: string,
-    action: "proceed" | "cancel" | "apply",
-    signal?: AbortSignal
-  ) => {
-    const res = await fetch(`${alterApiBase()}/alter/confirmations/${id}`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, seasonId: currentSeason?._id }),
-      signal,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(data.message || "확인에 실패했습니다.") as Error & {
-        gateway?: boolean;
-        spent?: boolean;
-      };
-      // 그림처럼 오래 걸리는 작업은 앞단 게이트웨이가 먼저 끊는다(서버는 끝까지 만든다).
-      err.gateway = !data.message && res.status >= 500;
-      // 앞서 누른 요청이 서버에 닿아 이미 쓰인 카드. 그 결과가 대화에 남는다.
-      err.spent = data.code === "CONSUMED";
-      throw err;
-    }
-    return data as {
-      message?: string;
-      draft?: TAlterDraftResult | null;
-      review?: TAlterDocumentReviewResult | null;
-      images?: { url: string; alt?: string }[];
-      confirmation?: ChatMessage["confirmation"];
-      cancelled?: boolean;
-      applied?: boolean;
-      refresh?: string;
-      links?: TAlterGuideLink[];
-    };
-  };
-
   /**
    * 연결이 먼저 끊겼을 때 서버가 그 카드를 끝냈는지 대화 기록에서 기다려 본다(최대 2분).
    * 끝났으면 true. 그동안 카드는 "작업 중"으로 남는다.
@@ -2997,6 +2997,8 @@ const AlterPanel = ({ onClose }: Props) => {
     return false;
   };
 
+  // 카드를 누른 뒤 남은 단계가 있으면 카드 id로 다음 턴을 보낸다(#866).
+  const resumeAfterCard = useConfirmationResume((label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }));
   const answerConfirmation = async (
     msgId: string,
     card: NonNullable<ChatMessage["confirmation"]>,
@@ -3018,7 +3020,7 @@ const AlterPanel = ({ onClose }: Props) => {
     const stallMs = confirmationStallMs(card, action);
     const stallTimer = window.setTimeout(() => controller.abort(), stallMs);
     try {
-      const data = await redeemConfirmation(card.id, action, controller.signal);
+      const data = await redeemConfirmation(card.id, action, currentSeason?._id, controller.signal);
       redeemed = true;
       // 설정을 바꾼 카드면 열린 화면(일정 등)이 새 값을 다시 읽게 알린다.
       if (data.refresh) notifyAlterRefresh(data.refresh);
@@ -3047,6 +3049,7 @@ const AlterPanel = ({ onClose }: Props) => {
           };
         })
       );
+      if (action === "proceed") resumeAfterCard(data.plan);
     } catch (err: any) {
       const stalled = controller.signal.aborted;
       if ((err?.gateway || stalled || err?.spent) && action !== "cancel" && conversationId) {
@@ -3410,7 +3413,7 @@ const AlterPanel = ({ onClose }: Props) => {
         );
       }
       try {
-        await redeemConfirmation(confirmationId, "apply");
+        await redeemConfirmation(confirmationId, "apply", currentSeason?._id);
       } catch (err: any) {
         return failApply(err.message || "확인 없이 양식에 반영할 수 없습니다.");
       }
@@ -5154,6 +5157,8 @@ const AlterPanel = ({ onClose }: Props) => {
       // 옆 패널은 화면을 덮지 않는다. Alter에게 물으면서 그 화면을 직접 눌러 볼 수 있어야 한다(#715).
       // 닫기는 패널의 닫기 버튼으로.
       showOverlay={false}
+      // 팝업(학기·사용자 자세히)이 열려 있어도 패널이 그 위에 보이고 눌린다(#965).
+      className={chatUiStyle.panelAboveDialogs}
     >
       {panelBody}
     </ChatPanelShell>

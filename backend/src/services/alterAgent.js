@@ -9,6 +9,7 @@ import { maskSensitiveText } from "../alter/core/safety.js";
 import { logAIUsage } from "./aiUsage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { runAlterAgent } from "../alter/agent/runAlterAgent.js";
+import { isServerWriteTurn } from "../alter/core/stepResume.js";
 import { loadAlterImageParts, scopeAlterAttachments } from "./alterAttachments.js";
 import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES } from "../alter/core/limits.js";
 
@@ -161,6 +162,8 @@ export const prepareAlterAgentCall = ({
       attachments: context.attachments,
       carriedAttachments: context.carriedAttachments,
       images,
+      // 남은 단계를 이어 하는 턴(#866 2차). 서버가 만든 것만 받는다(화면이 보낸 context 값은 버린다).
+      ...(isServerWriteTurn(context.resumeTurn) ? { writeTurn: context.resumeTurn } : {}),
     },
     mode: resolvedMode,
     onEvent,

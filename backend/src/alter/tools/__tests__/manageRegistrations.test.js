@@ -79,4 +79,15 @@ describe("학기 사용자 등록", () => {
     const denied = await manageRegistrations.propose(ctx(member), { action: "add", people: [{ name: "이바다" }] });
     expect(denied.summary).toMatch(/학교 관리자만/);
   });
+
+  test("카드를 만든 뒤 관리자가 아니게 되면, 누를 때 등록하지 않는다(#865)", async () => {
+    const calls = [];
+    const controllers = { registrationControllers: { create: ok(calls, "create"), update: ok(calls, "update"), copyFromSeason: ok(calls, "copy") } };
+    const plan = await manageRegistrations.propose(ctx(manager, { deps: controllers }), { action: "assign", people: [{ name: "김하늘", group: "3" }] });
+    expect(plan.error).toBeUndefined();
+    await expect(
+      manageRegistrations.commit(ctx(member, { deps: controllers }), { action: "assign", people: [{ name: "김하늘", group: "3" }] }, { pin: plan.pin })
+    ).rejects.toThrow(/관리자/);
+    expect(calls).toEqual([]);
+  });
 });
