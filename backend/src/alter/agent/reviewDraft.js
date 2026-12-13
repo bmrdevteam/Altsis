@@ -16,6 +16,7 @@ import {
   unusedRecords,
   writtenIn,
 } from "../core/docContracts.js";
+import { draftFlags, hasDraftFlags } from "../core/draftChecks.js";
 import { particle } from "../core/particle.js";
 import { changeLine } from "../core/draftEdit.js";
 
@@ -23,6 +24,10 @@ const MIN_REVIEW_CHARS = 80;
 const SOURCE_CHARS = 4000;
 
 /** 이번 턴에 도구로 읽은 자료(조각 목록)를 검토에 넘길 만큼만 자른다. */
+// 초안을 만든 도구의 결과에는 초안 자신이 들어 있어 근거가 되지 못한다.
+const draftFreeEvidence = (evidence) =>
+  (Array.isArray(evidence) ? evidence : []).filter((piece) => !String(piece || "").includes('"draft":'));
+
 export const sourceBlock = (evidence) => {
   const pieces = (Array.isArray(evidence) ? evidence : []).map((piece) => String(piece || "").trim()).filter(Boolean);
   if (!pieces.length) return "";
@@ -162,6 +167,26 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
   ]
     .filter(Boolean)
     .join("\n");
+  // 코드가 볼 수 있는 것이 모두 깨끗하면 검토 모델을 부르지 않는다(이음오피스 아이디어 7: 비용).
+  // 교과 내용 문서(knowledge)는 일반론 채우기가 검토의 몫이라 늘 검토한다. 발신·발행일은 검토 뒤 코드(withSender)가 넣는다.
+  const flags = draftFlags({
+    text: target.text,
+    sources: [request, draft.title, facts.today, facts.issueDate, facts.schoolName, ...draftFreeEvidence(facts.evidence), ...knownRecords],
+  });
+  const needsModel =
+    missing.length ||
+    leaks.length ||
+    timing ||
+    period ||
+    slots.length ||
+    recordsUnused ||
+    names.length ||
+    (contract?.knowledge && !spec.brief) ||
+    hasDraftFlags(flags);
+  if (!needsModel && facts.staticGate !== false) {
+    emit("step", { message: "검토 · 규칙 검사 통과" });
+    return { draft, review: { fixes: 0, notes: [], checked: "static", ...askField(spec) } };
+  }
   emit("step", { message: "초안을 검토하는 중..." });
   let raw = "";
   try {
@@ -176,6 +201,9 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
             missing.length ? `<missing>\n${contract.name}에 빠진 항목: ${missing.join(", ")}\n</missing>` : "",
             sourceBlock(facts.evidence),
             leaks.length ? `<leak>\n${leaks.join("\n")}\n</leak>` : "",
+            // 코드가 찾은 의심 값. 1)·5) 판단을 돕는다(자료에 있으면 그대로 둔다).
+            flags.unsourced.length ? `<unsourced>\n요청·자료에서 찾지 못한 값: ${flags.unsourced.join(", ")}\n</unsourced>` : "",
+            flags.empty.length ? `<empty>\n내용이 빈 칸: ${flags.empty.join(", ")}\n</empty>` : "",
             knownRecords.length
               ? `<records${recordsUnused ? ' unused="true"' : ""}>\n${knownRecords.join("\n")}\n</records>`
               : "",

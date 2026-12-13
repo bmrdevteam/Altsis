@@ -15,6 +15,16 @@ describe("측정 문제 목록", () => {
     expect(res.body.cases.length).toBeGreaterThan(5);
     expect(res.body.cases.every((c) => c.id && (c.message || c.turns))).toBe(true);
   });
+  test("문제마다 id가 겹치지 않고 비용 상한(Alt·도구 단계)이 있다", () => {
+    const { cases } = call({ auth: "manager" }).body;
+    expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
+    for (const c of cases) {
+      expect([c.id, Number.isFinite(c.expect?.maxAlt), Number.isFinite(c.expect?.maxToolSteps)]).toEqual([c.id, true, true]);
+    }
+    // 결재·게시판·양식·학기 흐름이 모두 들어 있다(인계서 8번).
+    const ids = cases.map((c) => c.id).join(" ");
+    for (const family of ["approval-", "board-", "form-", "season-"]) expect(ids).toContain(family);
+  });
   test("일반 사용자는 못 받는다", () => {
     expect(call({ auth: "member" }).code).toBe(403);
   });
