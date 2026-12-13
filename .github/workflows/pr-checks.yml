@@ -42,6 +42,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # 큰 파일 성장 방지(#864): 기준선 파일은 늘 수 없고, 400줄 넘는 새 파일은 근거 있는 예외와 사람 리뷰가 있어야 한다.
+      - name: 큰 파일 성장 검사
+        working-directory: .
+        run: |
+          node --test .github/scripts/fileSize.test.mjs
+          node .github/scripts/check-file-size.mjs
       # lockfile은 Yarn classic(v1) 형식이다. Dockerfile과 같이 packageManager 필드를 빼고 설치한다.
       # setup-node의 yarn 캐시는 packageManager 필드(yarn 3) 때문에 쓸 수 없어, Yarn classic 캐시 폴더를 직접 둔다.
       - uses: actions/cache@v4
