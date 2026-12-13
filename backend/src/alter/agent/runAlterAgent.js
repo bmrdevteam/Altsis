@@ -20,6 +20,8 @@ import { priorFormNote } from "../tools/lib/priorFormDraft.js";
 import { seasonPeriodNote } from "../tools/lib/seasonFacts.js";
 import { schoolInfoNote } from "../tools/lib/schoolFacts.js";
 import { requiredReads } from "./requiredReads.js";
+import { buildTurnNotes } from "./turnNotes/index.js";
+import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
 import { UNATTENDED, runsInMode } from "./modeTools.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
@@ -62,21 +64,6 @@ import { carriedImagesApply, userTurnContent } from "../core/turnImages.js";
 
 /** 화면이 보낸 기록 줄에 초안 카드 흔적이 있는가(draftHistory·historyForSkill이 쓰는 꼴). */
 const PRIOR_DRAFT_RE = /\[(작성한 (문서|활동)「|이전 [^\]]+ 결과\])/;
-/**
- * 이번 턴의 언어. 프롬프트가 한국어라 저가 모델은 영어 요청에도 한국어로 답하곤 했다.
- * 영어 턴에만 한 줄을 붙인다(한국어 턴의 프롬프트는 그대로).
- */
-// 학교 자료의 이름(수업·강의실·보드·사람)은 Altsis에서 찾는 열쇠라 옮기면 못 찾는다
-// (2026-12-11 실측: 강의실 "만나1"을 "Meeting Room 1"로 옮김). 영어 턴에는 이름을 그대로 두라고 함께 알린다.
-const KEEP_NAMES_EN =
-  " Keep names that come from Altsis data (classes, rooms, boards, forms, people) exactly as written, in Korean; add an English gloss in parentheses only if it helps.";
-
-export const languageNote = (message) => {
-  if (requestLanguage(message) !== "en") return "";
-  return /[가-힣]/.test(String(message || ""))
-    ? "이번 요청은 결과물을 영어로 원합니다. 문서·초안 본문은 영어로 쓰고, 대화 답은 한국어로 씁니다."
-    : `This request is in English. Write your reply and any document or draft in English.${KEEP_NAMES_EN}`;
-};
 
 /** 대화 기록에서 마지막 Alter 답(앞부분 4000자). */
 export const lastAssistantText = (history) => {
@@ -92,14 +79,6 @@ export const hasPriorDraft = (history) =>
   Array.isArray(history) &&
   history.some((row) => row?.role === "assistant" && PRIOR_DRAFT_RE.test(String(row?.content || "")));
 /**
- * 앞 문서를 고쳐 달라는 턴의 앞 사실. 저가 모델은 "전개 3은 10분으로"에 문서 전체를 새로 쓰며 다른 단계 시간과
- * 지난 기록 예시를 바꿨다(2026-12-12). 고치기는 앞 문서에서 요청한 곳만 바꾸는 일임을 턴 앞에 둔다.
- */
-export const editNote = (message, prior) =>
-  prior && isDocEdit(message, prior)
-    ? `이번 말은 앞서 만든 문서${quoteWith(prior.title, "을/를")} 고쳐 달라는 요청입니다. 대화 기록에 있는 그 본문을 바탕으로 요청한 곳만 바꾸고, 나머지 문단·표·예시·평가는 글자 그대로 두어 write_document에 같은 제목과 전체 본문을 넘기세요. 시간을 옮기라고 하면 말한 단계만 바꾸고 다른 단계 시간은 그대로 둡니다. 답에는 실제로 바꾼 곳만 한두 문장으로 씁니다.`
-    : "";
-/**
  * 이 대화의 사용자가 누구인가. 저가 모델은 사용자 이름을 몰라 회의록 참석자에 "나"를 적었다(2026-12-12 실측).
  * 사람 이름은 지어낼 수 없으니 시스템 프롬프트의 "지금:" 옆에 사용자 줄을 둔다.
  */
@@ -107,16 +86,6 @@ export const userLabelFor = (user, student = false) => {
   const name = String(user?.userName || "").trim();
   if (!name) return "";
   return `${name} ${student ? "학생" : "선생님"} (문서나 메시지에서 사용자가 '나'·'저'라고 한 사람은 이 이름으로 씁니다)`;
-};
-/**
- * 문서를 쓰는 턴에서 사용자가 자신을 '나'로 적었으면 그 자리에 쓸 이름을 턴 앞에 둔다.
- * 시스템 프롬프트의 사용자 줄만으로는 저가 모델이 붙여 넣은 메모의 "참석 나"를 그대로 옮겼다(2026-12-12 실측).
- */
-const SELF_WORD = /(^|[\s,·/(:])(나|내가|제가|저)(?=$|[\s,·/)])/;
-export const selfInDocNote = (message, user, writingDoc, student = false) => {
-  const name = String(user?.userName || "").trim();
-  if (!writingDoc || !name || !SELF_WORD.test(String(message || ""))) return "";
-  return `사용자가 '나'·'저'로 적은 사람은 ${name} ${student ? "학생" : "선생님"}입니다. 문서의 참석자·담당·작성자 자리에는 '나' 대신 이 이름을 씁니다.`;
 };
 /** 도구 단계 한도. 숫자가 아니면 기본값, 어떤 호출도 스킬 상한(MAX_SKILL_TOOL_STEPS)을 넘지 않는다. */
 const stepLimit = (value) => {
@@ -169,10 +138,9 @@ const depsForMode = (mode, ctx = {}) => {
 
 /** 학생 모드 대화에만 붙는 안내(문구는 core에 둔다. 스크립트 데모도 같은 문구로 학생 대화를 알아본다). */
 export { STUDENT_GUIDELINE };
+/** 턴 노트 문구는 turnNotes/로 옮겼다. 기존 import 경로를 위해 다시 내보낸다. */
+export { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote };
 
-/** 활성화되지 않은 학기 대화에만 붙는 안내. 쓰기 도구는 게이트가 이미 뺐다. */
-export const PAST_SEASON_GUIDELINE =
-  "지금 고른 학기는 활성화되지 않은 학기(지난 학기나 아직 열지 않은 학기)라 조회만 할 수 있습니다. 일정·리마인더·기억 저장을 부탁받으면 활성화된 학기를 고른 뒤 다시 요청하라고 안내하세요.";
 
 /**
  * @param {object} params
@@ -332,6 +300,24 @@ export const runAlterAgent = async ({
     (one) => !one?.carried || carriedImagesApply(input.message)
   );
   if (turnImages.length && typeof onEvent === "function") onEvent("step", { message: `첨부 사진 ${turnImages.length}장을 보고 있습니다...` });
+  // 이번 턴 안내(turnNotes/notes.js의 순서 있는 목록). 붙은 노트 id는 결과에 남긴다.
+  const turnNotes = buildTurnNotes({
+    message: input.message,
+    input,
+    ctx,
+    skillGate,
+    mode: resolvedMode,
+    runnable,
+    deps,
+    externalTools,
+    pastedTable,
+    priorDoc,
+    turnDocNote,
+    now: input.now instanceof Date ? input.now : new Date(),
+    dateEventsNote,
+    senderNote,
+    progressNote: progress.note,
+  });
   const result = await runAgentLoop({
     tools: runnable,
     disabledHints,
@@ -362,44 +348,7 @@ export const runAlterAgent = async ({
     // 첨부 사진은 이번 사용자 말과 함께 모델에 보낸다(#731).
     userContent: turnImages.length ? userTurnContent(input.message, turnImages) : undefined,
     history: input.history || [],
-    turnNotes: [
-      skillGate?.actor?.student ? STUDENT_GUIDELINE : "",
-      languageNote(input.message),
-      boundaryNote(input.message),
-      adviceNote(input.message),
-      generalHowToNote(input.message),
-      givenMaterialNote(input.message),
-      decidesForMe(input.message) ? DECIDE_FOR_ME_NOTE : "",
-      // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안이 있다는 사실(#804).
-      priorFormNote(input.message, ctx.pageContext),
-      // 실린 쓰기 도구와 업무 스킬(skills/work)이 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).
-      notForNote([...runnable, ...(resolvedMode === "chat" ? WORK_SKILLS : [])], input.message),
-      // 이번 말이 말한 업무의 흐름(대상 확정 → 카드 → 저장 뒤 확인). 화면만으로 켜진 업무는 싣지 않는다(skills/work).
-      resolvedMode === "chat" ? workFlowNote(deps.work, input.message, runnable) : "",
-      turnDocNote,
-      selfInDocNote(input.message, ctx.user, Boolean(turnDocNote), skillGate?.actor?.student === true),
-      editNote(input.message, priorDoc),
-      // 교사가 학교 평가 항목 이름(수행평가·세특)으로 물으면 수업 평가를 가리킨다는 사실.
-      !skillGate?.actor?.student && runnable.some((tool) => tool.name === "get_course_evaluations")
-        ? evaluationTermNote(input.message, ctx.season)
-        : "",
-      // 학기 날짜를 물으면 학기 설정의 기간(#801).
-      seasonPeriodNote(input.message, ctx.season),
-      // 학교 이름·학교 ID를 물으면 학교 설정 값(#913).
-      schoolInfoNote(input.message, ctx.school),
-      relativeDatesNote(input.message, input.now instanceof Date ? input.now : new Date()),
-      dateEventsNote,
-      senderNote,
-      progress.note,
-      pastedInstructionNote(input.message),
-      pastedTableNote(pastedTable, { evaluationTool: runnable.some((tool) => tool.name === "save_course_evaluations") }),
-      skillGate?.flags?.seasonActive === false ? PAST_SEASON_GUIDELINE : "",
-      deps.externalToolCount > 0 ? externalCatalogNote(externalTools) : "",
-      // 초안 단계(규칙 분기)가 멈추며 확인한 사실(runners/chat/run.js).
-      String(input.dispatchNote || "").slice(0, 400),
-    ]
-      .filter(Boolean)
-      .join("\n"),
+    turnNotes: turnNotes.text,
     // 학교·스킬이 정한 지침만 "학교 지침"으로 둔다. 위 줄들은 Alter 코드가 이번 요청을 보고 정한 사실·기준이다.
     guidelines: input.guidelines || "",
     userLabel: userLabelFor(ctx.user, skillGate?.actor?.student === true),
@@ -583,5 +532,7 @@ export const runAlterAgent = async ({
     usage: reportedUsage,
     trace: result.trace || [],
     memoryNote: memory,
+    // 이번 턴에 붙은 노트 id(사용자 글 없음). 조건은 turnNotes/notes.js의 when.
+    turnNoteIds: turnNotes.applied.map((note) => note.id),
   };
 };
