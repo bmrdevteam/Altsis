@@ -31,6 +31,8 @@ export const shadowSettings = (academy = {}) => {
     sampleRate: clampRate(raw.sampleRate ?? SHADOW_DEFAULTS.sampleRate),
     perSchoolDaily: positive(raw.perSchoolDaily, SHADOW_DEFAULTS.perSchoolDaily),
     academyDailyTokens: positive(raw.academyDailyTokens, SHADOW_DEFAULTS.academyDailyTokens),
+    // 그림자에 쓸 작은 모델. 비면 학원 모델을 쓴다.
+    model: typeof raw.model === "string" ? raw.model.trim().slice(0, 80) : "",
   };
 };
 

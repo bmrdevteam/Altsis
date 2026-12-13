@@ -45,6 +45,16 @@ describe("alter audit model", () => {
     expect(skillRows({ b: { calls: 1, denies: 0, denyRate: 0 }, a: { calls: 3, denies: 1, denyRate: 0.3 } })[0].id).toBe("a");
   });
 
+  test("router shadow rows stay out of the default list (#871)", () => {
+    const rows = [
+      { createdAt: "1", decision: "execute", skillId: "web_search" },
+      { createdAt: "2", decision: "shadow", skillId: "model-router", reasonCode: "SKILL_DIFF" },
+    ];
+    expect(filterAudits(rows, { decision: "", text: "" })).toHaveLength(1);
+    expect(filterAudits(rows, { decision: "shadow", text: "" })).toHaveLength(1);
+    expect(decisionLabel("shadow")).toBe("라우터 비교");
+  });
+
   test("groups consecutive rows by local day and keeps order", () => {
     const at = (d: number, h: number) => new Date(2026, 11, d, h).toISOString();
     const groups = groupAuditsByDay([

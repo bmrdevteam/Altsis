@@ -6,7 +6,7 @@ const turn = { mode: "chat", academyId: "a1", schoolId: "s1" };
 
 describe("router shadow budget", () => {
   test("is off unless the academy turns it on, with bounded defaults", () => {
-    expect(shadowSettings({})).toEqual({ enabled: false, ...SHADOW_DEFAULTS });
+    expect(shadowSettings({})).toEqual({ enabled: false, ...SHADOW_DEFAULTS, model: "" });
     expect(shadowSettings({ alterRouterShadow: { enabled: true, sampleRate: 7, perSchoolDaily: -3 } })).toEqual(
       expect.objectContaining({ enabled: true, sampleRate: 1, perSchoolDaily: SHADOW_DEFAULTS.perSchoolDaily })
     );

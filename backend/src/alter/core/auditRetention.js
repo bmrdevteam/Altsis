@@ -126,9 +126,9 @@ export const projectAudit = (record, role) => {
   return projected;
 };
 
-/** Skill calls and denials. A log view is not a skill call. */
+/** Skill calls and denials. A log view and a router shadow comparison (#871) are not skill calls. */
 export const summarizeAudits = (records, { includeCost = false } = {}) => {
-  const rows = (records || []).filter((row) => row && row.decision !== "view");
+  const rows = (records || []).filter((row) => row && row.decision !== "view" && row.decision !== "shadow");
   const calls = rows.length;
   const denies = rows.filter((row) => row.decision === "deny").length;
   const bySkill = {};
