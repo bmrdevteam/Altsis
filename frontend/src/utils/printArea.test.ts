@@ -1,4 +1,4 @@
-import { TITLE_SETTLE_MS, printArea, printFileTitle } from "./printArea";
+import { TITLE_SETTLE_MS, printArea, printFileTitle, printPage } from "./printArea";
 
 const flushPrintFrame = () =>
   new Promise<void>((resolve) => {
@@ -95,5 +95,22 @@ describe("printArea", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(printSpy).not.toHaveBeenCalled();
     alertSpy.mockRestore();
+  });
+});
+
+describe("printPage (#727)", () => {
+  it("prints the whole page under the course title, then restores the tab title", async () => {
+    document.title = "시험용 햇살중학교";
+    let printedTitle = "";
+    const printSpy = jest.spyOn(window, "print").mockImplementation(() => {
+      printedTitle = document.title;
+    });
+    printPage("1학년 과학 계획서");
+    expect(printSpy).not.toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, TITLE_SETTLE_MS + 20));
+    expect(printedTitle).toBe("1학년 과학 계획서");
+    window.dispatchEvent(new Event("afterprint"));
+    expect(document.title).toBe("시험용 햇살중학교");
+    printSpy.mockRestore();
   });
 });
