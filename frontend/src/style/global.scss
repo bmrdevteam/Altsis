@@ -90,6 +90,21 @@ svg {
   display: none;
 }
 
+/*
+ * Alter 옆 패널(chatUi .panelExpanded, 오른쪽 min(720px, 100vw))이 열려 있으면 본문과 팝업이 그 자리를 비운다.
+ * 패널이 목록 오른쪽 '자세히' 버튼과 팝업을 덮어 함께 쓸 수 없었다(#965). 좁은 화면에서는 패널이 본문을 덮는다.
+ */
+@media (min-width: 1100px) {
+  body.alter-docked {
+    --alter-dock-width: min(720px, 100vw);
+  }
+
+  body.alter-docked .content {
+    padding-right: var(--alter-dock-width);
+    box-sizing: border-box;
+  }
+}
+
 @media print {
   /*
    * 인쇄물에는 고른 값만 글자로 남긴다(#727: 계획서 인쇄에 셀렉트 화살표 ▾가 찍히고 등급기준 값이 칸 폭에서 잘렸다).

@@ -291,3 +291,52 @@ export const navScreenName = (pathname: string, items: TNavItem[] = []): string 
   }
   return best;
 };
+
+/** 열린 팝업(components/popup) 중 맨 위 것. 없으면 null. */
+export const openPopupRoot = (
+  scope: ParentNode | null = typeof document !== "undefined" ? document : null
+): Element | null => {
+  if (!scope) return null;
+  const open = Array.from(scope.querySelectorAll("[data-editor-popup]")).filter((el) => !el.closest(SKIP));
+  return open[open.length - 1] || null;
+};
+
+/**
+ * 열린 팝업의 글자(#965). 학기·사용자 「자세히」 팝업이 열려 있으면 사용자는 그 팝업을 보고 묻는다.
+ * 화면 전체를 읽으면 팝업 뒤 목록과 섞이고, 등록한 화면 데이터만 보내면 팝업 값이 빠졌다.
+ */
+export const readOpenPopupSnapshot = (
+  root: Element | null = openPopupRoot()
+): { label: string; snapshot: TAlterChatSnapshot } | null => {
+  if (!root) return null;
+  const titleEl = root.querySelector("[data-popup-title]");
+  const title = (titleEl ? visibleText(titleEl) : "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const read = readScreenSnapshot(root, "");
+  if (!read) return null;
+  const name = title || read.label || "팝업";
+  return {
+    label: name,
+    snapshot: {
+      ...read.snapshot,
+      summary: `지금 「${name}」 팝업이 열려 있어 그 안의 글자를 읽었습니다. ${read.snapshot.summary}`,
+      items: [{ title: `열린 팝업: ${name}`, fields: read.snapshot.items?.[0]?.fields || {} }],
+    },
+  };
+};
+
+/** 화면 데이터 앞에 열린 팝업 항목을 붙인다. 화면 데이터가 없으면 팝업만. */
+export const withOpenPopup = (
+  snapshot: TAlterChatSnapshot | null,
+  popup: TAlterChatSnapshot | null
+): TAlterChatSnapshot | null => {
+  if (!popup) return snapshot;
+  if (!snapshot) return popup;
+  const items = [...(popup.items || []), ...(snapshot.items || [])];
+  return {
+    ...snapshot,
+    summary: `열린 팝업이 첫 항목이고, 나머지는 팝업 뒤 화면입니다. ${snapshot.summary}`,
+    items,
+    totalCount: (snapshot.totalCount ?? snapshot.items?.length ?? 0) + 1,
+    isPartial: Boolean(snapshot.isPartial || popup.isPartial),
+  };
+};
