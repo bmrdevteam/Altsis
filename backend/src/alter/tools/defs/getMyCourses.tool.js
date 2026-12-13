@@ -451,6 +451,29 @@ export const myCoursesResult = (
   return { ...out, courses: items };
 };
 
+const NOT_A_NAME = new Set(["내", "제", "나", "저", "우리", "본인", "자기", "이번", "다음", "지금", "오늘", "내일", "그", "이", "어느", "무슨", "모든", "전체"]);
+const OTHER_TEACHER_RE =
+  /([가-힣A-Za-z][가-힣A-Za-z0-9]{0,19}?)\s*(선생님|교사|쌤)?\s*(이|가|께서|의)\s*(?:맡은|맡고|맡는|담당|가르치|하는\s*수업|수업)/;
+
+/**
+ * 요청이 다른 선생님의 수업을 묻는가. 그 이름, 아니면 "".
+ * #906: 「선생님02가 맡은 수업 알려줘」를 「담당 수업은 get_my_courses」 안내대로 내 수업으로 읽어 "볼 수 없습니다"라고 답했다.
+ * @param {string} message
+ * @param {{ userName?: string, userId?: string }} user
+ */
+export const otherTeacherAsked = (message = "", user = {}) => {
+  const m = String(message || "").match(OTHER_TEACHER_RE);
+  if (!m) return "";
+  const name = m[1].trim();
+  if (!name || NOT_A_NAME.has(name)) return "";
+  // 「선생님이 맡은 수업」처럼 호칭만 있으면 말하는 사람(나)일 수 있다.
+  if (!m[2] && /^(선생님|교사|쌤)$/.test(name)) return "";
+  const self = [user?.userName, user?.userId].map((v) => String(v || "").trim().toLowerCase()).filter(Boolean);
+  // 「김교사가」처럼 호칭이 이름의 일부일 수도 있어 붙인 꼴도 본다.
+  const forms = [name, `${name}${m[2] || ""}`].map((v) => v.toLowerCase());
+  return forms.some((form) => self.includes(form)) ? "" : name;
+};
+
 export default defineTool({
   name: "get_my_courses",
   label: "내 수업",
@@ -476,6 +499,11 @@ export default defineTool({
       return { summary: "수업 없음", count: 0, courses: [] };
     }
     const limit = clamp(rawArgs.limit);
+    const other = otherTeacherAsked(ctx.userMessage ?? ctx.message ?? "", ctx.user);
+    if (other) {
+      const note = `요청은 다른 선생님(${other}) 수업입니다. get_my_courses는 내 수업만 읽으니 search_school_data로 그 선생님 수업을 찾으세요.`;
+      return { summary: note, note, count: 0, courses: [] };
+    }
     try {
       const load = ctx.listMyCourses || listMyCourses;
       const courses = await load(ctx.academyId, schoolId, seasonId, userId, limit);

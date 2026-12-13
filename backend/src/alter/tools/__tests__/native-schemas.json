@@ -2330,5 +2330,27 @@
       "action"
     ],
     "additionalProperties": false
+  },
+  "get_classroom_usage": {
+    "type": "object",
+    "properties": {
+      "day": {
+        "type": "string",
+        "maxLength": 4,
+        "description": "요일 한 글자(월~일)"
+      },
+      "period": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 15,
+        "description": "교시 번호"
+      },
+      "classroom": {
+        "type": "string",
+        "maxLength": 40,
+        "description": "강의실 하나만 볼 때 이름"
+      }
+    },
+    "additionalProperties": false
   }
 }
