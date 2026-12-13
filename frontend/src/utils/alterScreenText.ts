@@ -33,6 +33,67 @@ const visibleText = (el: Element) => {
   return tidy(raw);
 };
 
+const cellText = (cell: Element) => visibleText(cell).replace(/\s+/g, " ").slice(0, 80);
+const spanOf = (cell: Element, name: "rowspan" | "colspan") => {
+  const n = parseInt(cell.getAttribute(name) || "1", 10);
+  return Number.isFinite(n) && n > 1 ? Math.min(n, 50) : 1;
+};
+
+/**
+ * 표를 칸 자리(행·열)대로 읽는다. 병합 칸(rowspan·colspan)은 덮는 자리마다 같은 값을 둔다.
+ * 2026-12-13 #812: 강의실 시간표의 「구분」 칸이 두 줄을 묶은 행은 칸이 하나 적어, 글자 차례로 읽으면 뒤 요일이 한 칸씩 당겨졌다
+ * (월 3교시 → 화). 첫 행을 머리글로 보고 「머리글: 값」으로 적어 값이 제 열에 붙게 한다.
+ */
+export const tableText = (table: Element): string => {
+  const rows = Array.from(table.querySelectorAll("tr")).filter((tr) => tr.closest("table") === table);
+  const grid: string[][] = [];
+  rows.forEach((tr, r) => {
+    grid[r] = grid[r] || [];
+    let c = 0;
+    for (const cell of Array.from(tr.children).filter((el) => /^(TD|TH)$/.test(el.tagName))) {
+      while (grid[r][c] !== undefined) c += 1;
+      const text = cellText(cell);
+      const rs = spanOf(cell, "rowspan");
+      const cs = spanOf(cell, "colspan");
+      for (let dr = 0; dr < rs && r + dr < rows.length; dr += 1) {
+        grid[r + dr] = grid[r + dr] || [];
+        for (let dc = 0; dc < cs; dc += 1) grid[r + dr][c + dc] = text;
+      }
+      c += cs;
+    }
+  });
+  const width = Math.max(0, ...grid.map((row) => row.length));
+  const filled = grid.map((row) => Array.from({ length: width }, (_v, i) => row[i] ?? ""));
+  if (filled.length < 2 || width < 2) return filled.map((row) => row.filter(Boolean).join("\t")).filter(Boolean).join("\n");
+  const [head, ...body] = filled;
+  return [
+    `(표 머리글: ${head.map((h, i) => h || `${i + 1}열`).join(" | ")})`,
+    ...body
+      .map((row) =>
+        row
+          .map((value, i) => (value ? `${head[i] || `${i + 1}열`}: ${value}` : ""))
+          .filter(Boolean)
+          .join(" · ")
+      )
+      .filter(Boolean),
+  ].join("\n");
+};
+
+/**
+ * 그림으로 그린 차트(role="img"). 막대 위 값과 아래 날짜를 글자 차례로 읽으면 값이 앞 날짜에 붙었다(#903).
+ * 막대마다 단 설명(title, aria-label)이 「날짜: 값」을 함께 담으니 그것을 줄마다 읽는다. 없으면 보이는 글자.
+ */
+export const chartText = (chart: Element): string => {
+  const name = chart.getAttribute("aria-label") || "";
+  const marks = Array.from(chart.querySelectorAll("[title], [aria-label]"))
+    .map((el) => (el.getAttribute("title") || el.getAttribute("aria-label") || "").trim())
+    .filter(Boolean);
+  if (!marks.length) return [name, visibleText(chart)].filter(Boolean).join("\n");
+  return [name ? `${name}(막대마다 날짜: 값)` : "", ...marks].filter(Boolean).join("\n");
+};
+
+const STRUCTURED = "table, [role='img']";
+
 const labelOf = (el: Element) => {
   const input = el as HTMLInputElement;
   const aria = el.getAttribute("aria-label");
@@ -113,7 +174,18 @@ export const readScreenSnapshot = (
       if (node.nodeType !== 1) continue;
       const child = node as Element;
       if (child.matches(SKIP)) continue;
-      if (child.querySelector("[data-alter-skip]")) {
+      if (child.matches("table")) {
+        const text = tableText(child);
+        if (text) parts.push(text);
+        continue;
+      }
+      if (child.matches("[role='img']")) {
+        const text = chartText(child);
+        if (text) parts.push(text);
+        continue;
+      }
+      // 뺄 요소나 표·차트를 품은 감싸개는 안으로 들어가 자리대로 읽는다.
+      if (child.querySelector(`[data-alter-skip], ${STRUCTURED}`)) {
         walk(child);
         continue;
       }
@@ -133,10 +205,44 @@ export const readScreenSnapshot = (
     label,
     snapshot: {
       summary:
-        "이 화면은 따로 정리한 데이터가 없어 지금 보이는 글자를 그대로 읽었습니다(표는 한 줄이 한 행, 칸은 탭으로 나뉨). 여기 있는 값으로 답하세요.",
+        "이 화면은 따로 정리한 데이터가 없어 지금 보이는 글자를 그대로 읽었습니다. 표는 한 줄이 한 행이고 값마다 그 열의 머리글이 붙어 있습니다(「머리글: 값」). 차트는 막대마다 「날짜: 값」입니다. 여기 있는 값으로 답하세요.",
       items: [{ title: label || "현재 화면", fields }],
       totalCount: 1,
       isPartial: all.length > SCREEN_TEXT_CHARS,
     },
   };
+};
+
+type TNavItem = { name?: string; path?: string; subLink?: TNavItem[] };
+
+/**
+ * 메뉴(사이드바)에서 지금 주소에 맞는 화면 이름. 화면 문맥을 등록하지 않은 화면의 배지가 「일반」으로 남았다(#806 #812).
+ * 주소 앞의 /학원/학교 두 마디는 떼고, 가장 길게 맞는 메뉴 주소를 고른다. 「/」(일정)는 똑같을 때만.
+ */
+export const navScreenName = (pathname: string, items: TNavItem[] = []): string => {
+  const flat: TNavItem[] = [];
+  const add = (list: TNavItem[] = []) =>
+    list.forEach((item) => {
+      if (!item) return;
+      flat.push(item);
+      add(item.subLink);
+    });
+  add(items);
+  const clean = (path: string) => `/${String(path || "").split(/[?#]/)[0].split("/").filter(Boolean).join("/")}`;
+  const full = clean(pathname);
+  const inner = `/${full.split("/").filter(Boolean).slice(2).join("/")}`;
+  let best = "";
+  let bestLength = -1;
+  for (const item of flat) {
+    if (!item.path || !item.name) continue;
+    const path = clean(item.path);
+    for (const here of [full, inner]) {
+      const hit = path === "/" ? here === "/" : here === path || here.startsWith(`${path}/`);
+      if (hit && path.length > bestLength) {
+        best = item.name;
+        bestLength = path.length;
+      }
+    }
+  }
+  return best;
 };
