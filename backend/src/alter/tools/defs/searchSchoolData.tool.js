@@ -66,7 +66,7 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: [
-    "인원·수강·성적 같은 학사 데이터는 search_school_data만 사용하세요(출결 기록은 학사 데이터에 없습니다). 제출·미제출은 get_form_submission_status, 결재는 get_pending_approvals, 일정은 get_my_calendar·get_calendar, 담당 수업은 get_my_courses입니다.",
+    "인원·수강·성적 같은 학사 데이터는 search_school_data만 사용하세요(출결 기록은 학사 데이터에 없습니다). 제출·미제출은 get_form_submission_status, 결재는 get_pending_approvals, 일정은 get_my_calendar·get_calendar, 내 수업은 get_my_courses입니다.",
   ],
   include: notInEvent,
   async handler(ctx, rawArgs = {}) {
