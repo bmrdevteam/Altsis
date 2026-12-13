@@ -51,8 +51,10 @@ export const seoulLabel = (value) => {
 };
 
 /** 종일 일정의 날짜(UTC 자정 Date) → "2026년 12월 16일 (수)". 시각이 있는 일정과 같은 모양으로 적는다. */
-export const allDayLabel = (value) =>
-  koreanDay(value.getUTCFullYear(), value.getUTCMonth() + 1, value.getUTCDate());
+export const allDayLabel = (value) => {
+  const [y, m, d] = allDayParts(value).split("-").map(Number);
+  return koreanDay(y, m, d);
+};
 
 /**
  * 카드에 저장될 메모를 전부 보여 준다. 보이지 않는 내용이 저장되지 않게 한다.
@@ -65,8 +67,6 @@ export const memoNote = (memo) => {
   // 메모 뒤에 다른 문장(겹침·학교 일정)이 이어지므로 문장을 닫아 둔다. 안 닫으면 "메모: 방과 후 이 시간에…"처럼 이어 읽힌다.
   return text ? ` 메모: ${text}${/[.!?。]$/.test(text) ? "" : "."}` : "";
 };
-
-const pad = (n) => String(n).padStart(2, "0");
 
 /** 저장된 Date → 한국 시간 날짜("YYYY-MM-DD")와 시각("HH:mm"). */
 export const seoulParts = (value) => {
@@ -86,9 +86,12 @@ export const seoulParts = (value) => {
   return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
 };
 
-/** 종일 일정은 UTC 자정에 두므로 날짜도 UTC로 읽는다. */
-export const allDayParts = (value) =>
-  `${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`;
+/**
+ * 종일 일정의 날짜. 캘린더 화면(calendarV2 DateItem)이 한국 시간 날짜로 칸을 그리므로 Alter도 한국 시간 날짜로 읽는다.
+ * 캘린더·Alter가 만드는 종일 일정은 UTC 자정이라 어느 쪽으로 읽어도 같은 날이다. 다른 경로로 저장돼 끝이 UTC 15시 뒤인
+ * 일정(예: 그날 23:59:59Z)은 UTC로 읽으면 화면보다 하루 앞서 끝났다(#901: 화면은 기말고사 12/16~12/19, Alter는 12/16~12/18).
+ */
+export const allDayParts = (value) => seoulParts(value).date;
 
 /** 기간을 읽지 못했을 때 모델에게 돌려줄 말. 다시 부를 때 맞는 모양을 알려 준다. */
 export const RANGE_ERROR =
