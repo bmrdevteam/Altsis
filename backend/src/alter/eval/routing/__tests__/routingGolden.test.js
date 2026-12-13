@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { BOARD_WORK_FAMILIES } from "../../../routing/rules/intent.js";
 import { BASELINE_FILE, loadSplit, readSplitFile } from "../load.js";
-import { checkChangedFiles, HELDOUT_FILE } from "../leakGuard.js";
+import { checkChangedFiles, checkUnits, HELDOUT_FILE, parseUnits } from "../leakGuard.js";
 import { rulesRouter } from "../rulesRouter.js";
 import { leakBetween, MIN_PER_TAG, REQUIRED_TAGS, similarity, validateSplit } from "../schema.js";
 import { judgeCase, scoreCases } from "../score.js";
@@ -86,5 +86,26 @@ describe("보류 세트 누출 검사(#862)", () => {
   test("보류 파일만, 또는 라우터만 고치면 통과한다", () => {
     expect(checkChangedFiles([HELDOUT_FILE, "backend/src/alter/eval/routing/README.md"]).ok).toBe(true);
     expect(checkChangedFiles(["backend/src/alter/routing/rules/intent.js", "backend/src/alter/eval/routing/golden.dev.json"]).ok).toBe(true);
+  });
+
+  test("반영 PR은 합친 PR마다 따로 본다: 서로 다른 PR의 보류 파일과 라우터 코드는 통과한다", () => {
+    const text = ["### #973", HELDOUT_FILE, "backend/src/alter/eval/routing/cli.js", "### #989", "backend/src/alter/routing/routeTurn.js", ""].join("\n");
+    expect(parseUnits(text)).toEqual([
+      { label: "#973", files: [HELDOUT_FILE, "backend/src/alter/eval/routing/cli.js"] },
+      { label: "#989", files: ["backend/src/alter/routing/routeTurn.js"] },
+    ]);
+    expect(checkUnits(parseUnits(text)).ok).toBe(true);
+  });
+
+  test("반영 PR이라도 한 PR(또는 직접 커밋 묶음)이 둘을 함께 고쳤으면 실패하고 그 단위를 밝힌다", () => {
+    const text = ["### #973", HELDOUT_FILE, "### 직접 커밋", HELDOUT_FILE, "backend/src/alter/routing/routeTurn.js"].join("\n");
+    const result = checkUnits(parseUnits(text));
+    expect(result.ok).toBe(false);
+    expect(result.failed.map((unit) => unit.label)).toEqual(["직접 커밋"]);
+    expect(result.message).toContain("직접 커밋");
+  });
+
+  test("단위 줄이 없으면 전체를 한 단위로 본다", () => {
+    expect(checkUnits(parseUnits([HELDOUT_FILE, "backend/src/alter/routing/routeTurn.js"].join("\n"))).ok).toBe(false);
   });
 });

@@ -17,3 +17,30 @@ export const checkChangedFiles = (files = []) => {
     ? { ok: false, router, message: `보류 세트와 라우터 코드를 한 PR에서 함께 고쳤습니다: ${router.join(", ")}. 보류 세트 교체는 따로 PR로 올립니다(README.md).` }
     : { ok: true, router: [] };
 };
+
+/**
+ * 반영 PR(작업 브랜치 → v20·dev·main)은 이미 이 검사를 통과한 작업 PR 여럿을 합친 것이다.
+ * 전체 차이로 보면 서로 다른 PR의 보류 파일과 라우터 코드가 한데 섞여 늘 실패하므로, 합친 단위마다 따로 본다.
+ * 입력은 "### 이름" 줄로 단위를 나눈 바뀐 파일 목록이다. 첫 "###" 앞의 줄은 이름 없는 단위 하나로 본다.
+ */
+export const parseUnits = (text = "") => {
+  const units = [];
+  let current = { label: "", files: [] };
+  for (const line of String(text).split("\n")) {
+    if (line.startsWith("### ")) {
+      if (current.label || current.files.length) units.push(current);
+      current = { label: line.slice(4).trim(), files: [] };
+    } else if (line.trim()) current.files.push(line.trim());
+  }
+  if (current.label || current.files.length) units.push(current);
+  return units;
+};
+
+export const checkUnits = (units = []) => {
+  const failed = units
+    .map((unit) => ({ label: unit.label, ...checkChangedFiles(unit.files) }))
+    .filter((result) => !result.ok);
+  return failed.length
+    ? { ok: false, failed, message: failed.map((result) => `${result.label || "(이름 없음)"}: ${result.message}`).join("\n") }
+    : { ok: true, failed: [] };
+};
