@@ -1,4 +1,4 @@
-import { chartText, navScreenName, readScreenInputs, readScreenSnapshot, screenHeading, tableText } from "./alterScreenText";
+import { chartText, navScreenName, readScreenInputs, readScreenSelections, readScreenSnapshot, screenHeading, tableText } from "./alterScreenText";
 
 const mount = (html: string) => {
   const root = document.createElement("div");
@@ -81,5 +81,45 @@ describe("화면 이름 배지(#806 #812)", () => {
     expect(navScreenName("/alt/dayeval/courses/mentoring/abc", items)).toBe("수업");
     expect(navScreenName("/alt/dayeval/", items)).toBe("일정");
     expect(navScreenName("/alt/dayeval/goals", items)).toBe("");
+  });
+});
+
+describe("눌린 필터를 선택 상태로 읽는다(#963)", () => {
+  const dashboard = (period: string, scope: string) =>
+    mount(`
+      <div role="toolbar" aria-label="대시보드 필터">
+        <span>기간</span>
+        <div role="group" aria-label="기간 선택">
+          ${["7일", "14일", "30일"].map((p) => `<button aria-pressed="${p === period}">${p}</button>`).join("")}
+        </div>
+        <span>범위</span>
+        <div role="group" aria-label="집계 범위">
+          ${["이 학교", "아카데미"].map((p) => `<button aria-pressed="${p === scope}">${p}</button>`).join("")}
+        </div>
+      </div>
+      <section aria-label="API 트래픽"><h3>API 트래픽<span>아카데미 전체 · 최근 30일</span></h3><div>총 요청 33,251</div></section>`);
+
+  test("대시보드 기간·범위는 눌린 버튼 값이고, 카드 제목은 화면 이름이 되지 않는다", () => {
+    const out = readScreenSnapshot(dashboard("30일", "이 학교"), "#대시보드");
+    const fields = out?.snapshot.items?.[0].fields || {};
+    expect(Object.keys(fields)[0]).toBe("선택 상태");
+    expect(fields["선택 상태"]).toBe("기간 선택: 30일\n집계 범위: 이 학교");
+    expect(out?.label).toBe("대시보드");
+    expect(out?.snapshot.summary).toContain("선택 상태");
+  });
+
+  test("감사 로그 기간 7일이 눌려 있으면 오늘이 아니라 7일이다", () => {
+    const root = mount(`
+      <h3>Alter 감사 로그</h3>
+      <div role="group" aria-label="기간">
+        <button aria-pressed="false">오늘</button><button aria-pressed="true">7일</button><button aria-pressed="false">30일</button>
+        <button aria-pressed="false">직접</button>
+      </div><div>호출 199</div>`);
+    expect(readScreenSelections(root)).toEqual(["기간: 7일"]);
+  });
+
+  test("눌린 것이 없으면 선택 상태를 넣지 않는다", () => {
+    const out = readScreenSnapshot(mount(`<div><h2>학교 관리</h2><button>저장</button></div>`), "");
+    expect(Object.keys(out?.snapshot.items?.[0].fields || {})).toEqual(["화면 글자"]);
   });
 });

@@ -51,7 +51,7 @@ import {
   pickPreferredModel,
 } from "../services/aiProvider.js";
 import { applyAcademyAiFlags } from "../services/academyAiFlags.js";
-import { TOKENS_PER_ALT } from "../services/aiUsageQuota.js";
+import { normalizeAiUsageLimits } from "../services/aiUsageLimits.js";
 import {
   countActiveSeats,
   listActiveSeasonWarnings,
@@ -1091,25 +1091,14 @@ export const updateAiUsageLimits = async (req, res) => {
     if (!academy)
       return res.status(404).send({ message: __NOT_FOUND("academy") });
 
-    const enabled = !!req.body.enabled;
-    const rawAlts =
-      req.body.dailyUserAlts ??
-      (req.body.monthlyUserTokens != null
-        ? Number(req.body.monthlyUserTokens) / TOKENS_PER_ALT
-        : 0);
-    const dailyUserAlts = Math.round(Math.max(0, Number(rawAlts) || 0) * 10000) / 10000;
-
-    if (enabled && dailyUserAlts <= 0) {
+    const limits = normalizeAiUsageLimits(req.body);
+    if (limits.error) {
       return res.status(400).send({
         message: FIELD_REQUIRED("dailyUserAlts"),
       });
     }
 
-    academy.aiUsageLimits = {
-      enabled,
-      dailyUserAlts: enabled ? dailyUserAlts : dailyUserAlts || 0,
-      monthlyUserTokens: 0,
-    };
+    academy.aiUsageLimits = limits.value;
     await academy.save();
 
     return res.status(200).send({

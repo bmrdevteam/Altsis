@@ -135,17 +135,55 @@ export const readScreenInputs = (root: Element): string[] => {
   return out;
 };
 
-/** 화면 제목: 본문의 첫 제목과 주소의 탭(#학기). */
+const GROUP =
+  "[role='group'], [role='radiogroup'], [role='tablist'], [role='toolbar']";
+const CHOSEN =
+  "[aria-pressed='true'], [aria-selected='true'], [role='radio'][aria-checked='true'], [role='tab'][aria-checked='true']";
+
+/**
+ * 지금 눌린 필터·탭(aria-pressed·aria-selected). 화면 글자에는 「7일 14일 30일」처럼 고를 수 있는 값만 보여,
+ * 어느 것이 눌렸는지 모른 채 첫 값이나 카드 제목(「아카데미 전체 · 최근 7일」)을 선택 상태로 읽었다(#963).
+ * 「묶음 이름: 눌린 값」으로 적는다. 묶음 이름은 그 묶음의 aria-label, 없으면 바로 앞 글자.
+ */
+export const readScreenSelections = (root: Element): string[] => {
+  const out: string[] = [];
+  for (const el of Array.from(root.querySelectorAll(CHOSEN))) {
+    if (el.closest(SKIP)) continue;
+    const value = (el.getAttribute("aria-label") || visibleText(el)).replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!value) continue;
+    const group = el.closest(GROUP);
+    const prev = (group || el).previousElementSibling;
+    const name = (
+      group?.getAttribute("aria-label") ||
+      (prev ? visibleText(prev) : "") ||
+      ""
+    )
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 40);
+    const line = `${name || "선택"}: ${value}`;
+    if (!out.includes(line)) out.push(line);
+    if (out.length >= MAX_INPUTS) break;
+  }
+  return out;
+};
+
+/**
+ * 화면 제목: 본문의 가장 높은 제목과 주소의 탭(#학기).
+ * h3 같은 카드 제목은 「API 트래픽 아카데미 전체 · 최근 7일」처럼 그 카드의 범위·기간을 품어
+ * 화면 이름으로 쓰면 낡은 선택 상태처럼 읽혔다(#963). h1·h2를 쓰고, h3는 탭 이름도 없을 때만 쓴다.
+ */
 export const screenHeading = (root: Element, hash = "") => {
-  const head = Array.from(root.querySelectorAll("h1, h2, h3")).find(
-    (el) => !el.closest(SKIP) && visibleText(el)
-  );
+  const shown = (selector: string) =>
+    Array.from(root.querySelectorAll(selector)).find((el) => !el.closest(SKIP) && visibleText(el));
   let tab = "";
   try {
     tab = decodeURIComponent(String(hash || "").replace(/^#/, "")).trim();
   } catch {
     tab = "";
   }
+  // 탭 이름이 있으면 카드 제목(h3)은 화면 이름으로 쓰지 않는다.
+  const head = shown("h1") || shown("h2") || (tab ? null : shown("h3"));
   return [head ? visibleText(head).slice(0, 40) : "", tab.slice(0, 20)]
     .filter(Boolean)
     .join(" · ");
@@ -196,16 +234,23 @@ export const readScreenSnapshot = (
   walk(root);
   const all = parts.join("\n\n");
   const inputs = readScreenInputs(root);
+  const selections = readScreenSelections(root);
   if (!all && !inputs.length) return null;
   const text = all.slice(0, SCREEN_TEXT_CHARS);
   const label = screenHeading(root, hash);
-  const fields: Record<string, string> = { "화면 글자": text };
+  const fields: Record<string, string> = {};
+  // 눌린 필터를 먼저 둔다. 화면 글자와 카드 제목보다 이것이 지금의 기간·범위다(#963).
+  if (selections.length) fields["선택 상태"] = selections.join("\n");
+  fields["화면 글자"] = text;
   if (inputs.length) fields["입력 칸"] = inputs.join("\n");
   return {
     label,
     snapshot: {
       summary:
-        "이 화면은 따로 정리한 데이터가 없어 지금 보이는 글자를 그대로 읽었습니다. 표는 한 줄이 한 행이고 값마다 그 열의 머리글이 붙어 있습니다(「머리글: 값」). 차트는 막대마다 「날짜: 값」입니다. 여기 있는 값으로 답하세요.",
+        "이 화면은 따로 정리한 데이터가 없어 지금 보이는 글자를 그대로 읽었습니다. 표는 한 줄이 한 행이고 값마다 그 열의 머리글이 붙어 있습니다(「머리글: 값」). 차트는 막대마다 「날짜: 값」입니다. 여기 있는 값으로 답하세요." +
+        (selections.length
+          ? " 「선택 상태」는 지금 눌린 필터·탭입니다. 기간·범위를 물으면 이 값으로 답하고, 카드 제목에 적힌 범위(예: 아카데미 전체)는 그 카드 숫자의 범위입니다."
+          : ""),
       items: [{ title: label || "현재 화면", fields }],
       totalCount: 1,
       isPartial: all.length > SCREEN_TEXT_CHARS,

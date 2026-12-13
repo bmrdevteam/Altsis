@@ -477,12 +477,22 @@ const AlterPanel = ({ onClose }: Props) => {
   useEffect(() => {
     setHeadingName("");
     if (navName) return;
-    // 본문이 그려진 뒤에 제목을 읽는다.
-    const timer = window.setTimeout(() => {
+    // 본문이 그려진 뒤에 제목을 읽는다. 필터를 누르면 다시 읽어 배지가 낡지 않게 한다(#963).
+    const read = () => {
       const root = document.getElementById("content");
       setHeadingName(root ? screenHeading(root, location.hash) : "");
-    }, 400);
-    return () => window.clearTimeout(timer);
+    };
+    let timer = window.setTimeout(read, 400);
+    const onClick = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(read, 400);
+    };
+    const content = document.getElementById("content");
+    content?.addEventListener("click", onClick);
+    return () => {
+      window.clearTimeout(timer);
+      content?.removeEventListener("click", onClick);
+    };
   }, [location.pathname, location.hash, navName]);
   const screenName = navName || headingName;
   // 다른 화면의 Alter가 "그 화면에서 이어 하세요"라며 준 바로가기로 왔으면 원래 요청을 입력란에 채운다(#808).
@@ -1166,6 +1176,11 @@ const AlterPanel = ({ onClose }: Props) => {
 
   // 화면 문맥을 등록하지 않은 화면(학교 관리·강의실 현황 등)은 보이는 글자를 읽어 보낸다(#806 #812).
   const screenFallback = () => (pageContext ? null : readScreenSnapshot());
+  /** 보낼 때 읽은 본문 제목으로 배지를 맞춘다(#963). 메뉴 이름이 있는 화면은 그대로 둔다. */
+  const refreshHeading = (label?: string) => {
+    if (navName || !label || label === headingName) return;
+    setHeadingName(label);
+  };
 
   const buildContext = (skill: TAlterSkillId) => {
     if (skill === "agent" || isSchoolWorkChip(skill)) {
@@ -1179,9 +1194,11 @@ const AlterPanel = ({ onClose }: Props) => {
             )
           : null;
       const screen = screenFallback();
+      refreshHeading(screen?.label);
       return {
         pageType: pageContext?.pageType || "general",
-        label: pageContext?.label || screenName || screen?.label || "",
+        // 본문 제목은 보낼 때 다시 읽은 것을 쓴다. 화면을 연 때 읽어 둔 제목은 필터를 바꾼 뒤 낡는다(#963).
+        label: pageContext?.label || navName || screen?.label || screenName || "",
         classTitle: pageContext?.classTitle || "",
         chatSnapshot:
           pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
@@ -1393,6 +1410,7 @@ const AlterPanel = ({ onClose }: Props) => {
       };
     }
     const screen = screenFallback();
+    refreshHeading(screen?.label);
     const chatSnapshot =
       pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null;
     return {
