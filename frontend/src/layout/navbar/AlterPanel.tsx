@@ -133,7 +133,6 @@ import { planFormFileAttach } from "./alterUi/formFileAttach";
 import type { TSearchSeasonScope } from "./alterUi/types";
 import { ALTER_CHAT_SNAPSHOT_PROFILES } from "utils/alterChatSnapshot";
 import style from "./Alter.module.scss";
-import chatUiStyle from "./chatUi/chatUi.module.scss";
 import {
   customSkillLabel,
   customSkillRequestFields,
