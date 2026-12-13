@@ -1,4 +1,4 @@
-import { WORKING_LEASE_MS, liveStatus, notLiveWorkingFilter } from "../workingLease.js";
+import { WORKING_LEASE_MS, WORKING_TOUCH_MS, liveStatus, notLiveWorkingFilter } from "../workingLease.js";
 
 describe("작업 중 lease(core/workingLease)", () => {
   const now = Date.parse("2026-12-12T05:00:00Z");
@@ -19,5 +19,10 @@ describe("작업 중 lease(core/workingLease)", () => {
     const filter = notLiveWorkingFilter(now);
     expect(filter.$or).toHaveLength(3);
     expect(filter.$or[1].workingAt.$lt.getTime()).toBe(now - WORKING_LEASE_MS);
+  });
+
+  test("lease는 찍기 두 번을 놓칠 만큼만 길다 (#902)", () => {
+    expect(WORKING_LEASE_MS).toBeGreaterThanOrEqual(2 * WORKING_TOUCH_MS + 10_000);
+    expect(WORKING_LEASE_MS).toBeLessThanOrEqual(90_000);
   });
 });
