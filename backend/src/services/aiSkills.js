@@ -108,6 +108,8 @@ import {
   isBrokenDocResponseImageDump,
   looksLikeFullDocRewrite,
   mergeDocResponseTemplate,
+  hasDocResponseMarkers,
+  pickDocResponseBase,
   parseDocResponseSlotFills,
   redactImagesForPrompt,
   resolveDocResponseSlots,
@@ -3880,7 +3882,9 @@ export const executeFormResponseDraftSkill = async ({
             : cur == null
               ? ""
               : JSON.stringify(cur);
-        const baseDocument = currentStr.trim() || template || "";
+        // 「새로 작성」은 양식 원본(빈 기안문 표)에서 시작한다. 전에 채운 응답을 바탕으로 쓰면 작성 칸이 이미 채워져
+        // 빈 칸이 공개 행 같은 엉뚱한 칸뿐이라, 표 안 제목·본문은 옛 값으로 남고 새 글이 공개 행에 들어갔다(#851).
+        const baseDocument = pickDocResponseBase({ writeMode, template, current: currentStr });
         docResponseBases[String(f.fieldId)] = baseDocument;
         const slotDesc = describeDocResponseSlotsForPrompt(baseDocument);
         if (slotDesc.list) {
@@ -4064,6 +4068,8 @@ ${currentJson || "{}"}
               continue;
             }
             if (!isAcceptableMergedDocResponse(base, merged)) continue;
+            // 내부 표시가 남은 병합본은 반영하지 않는다(빠진 칸으로 알린다, #851).
+            if (hasDocResponseMarkers(merged, base)) continue;
             byField[fid] = merged;
           } else {
             const cleaned = sanitizeAiDocResponseFill(aiFill);
