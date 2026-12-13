@@ -1,6 +1,7 @@
 import { TAltFormFieldType } from "types/altForm";
 import { normalizeDocumentDraftContent } from "utils/documentDraftMarkdown";
 import {
+  hasInternalDraftMarkers,
   isAcceptableMergedDocResponse,
   isBrokenDocResponseImageDump,
 } from "utils/formResponseSlots";
@@ -272,6 +273,14 @@ export const applyFormResponseByField = (params: {
     // 병합은 백엔드에서 끝남. 검증된 병합본만 그대로 반영한다.
     const next = coerceFormResponseValue(meta, raw, userCandidates);
     if (next == null) {
+      skipped += 1;
+      continue;
+    }
+    // 내부 표시(SLOT·(추론))가 남은 값은 화면에 넣지 않는다(#868).
+    if (
+      typeof next === "string" &&
+      hasInternalDraftMarkers(next, String(current[fieldId] ?? meta.template ?? ""))
+    ) {
       skipped += 1;
       continue;
     }
