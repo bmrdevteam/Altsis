@@ -11,7 +11,7 @@ import {
   wrapToolResult,
 } from "../alter/core/safety.js";
 import { viewableFileUrl } from "../_s3/fileBucket.js";
-import { finishSourceNote, stripUnmatchedLinks } from "../alter/core/text.js";
+import { finishSourceNote, screenAppUrls, stripUnmatchedLinks } from "../alter/core/text.js";
 import { toolDiagnostic, toolTurn } from "../alter/core/trace.js";
 import { addUsage, asUsage } from "../alter/core/usage.js";
 import { runningText, stepText } from "../alter/core/stepText.js";
@@ -561,7 +561,8 @@ export const runAgentLoop = async ({
 
   const done = (extra) => {
     const normalized = normalizeAlterGuideLinks(links);
-    let text = finishSourceNote(stripUnmatchedLinks(extra?.text, normalized, sourceUrls), normalized);
+    // 화면에 그대로 보이는 이 앱의 주소(공개 웹사이트 주소 등)는 답에 남긴다(#968).
+    let text = finishSourceNote(stripUnmatchedLinks(extra?.text, normalized, sourceUrls, screenAppUrls(pageNote)), normalized);
     const image = images[0];
     if (image?.url && !text.includes(image.url)) {
       const alt = image.alt || "생성된 이미지";

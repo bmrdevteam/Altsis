@@ -35,7 +35,7 @@ import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { fixStrayScript } from "./strayScript.js";
 import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
-import { looksLikeCannot } from "./cannotAnswer.js";
+import { answerOutcome } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
 import { docNote, pinSchoolName, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../core/docContracts.js";
 import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
@@ -537,21 +537,18 @@ export const runAlterAgent = async ({
   if (assumedEnd) result.text = `${String(result.text || "").trim()}\n\n${assumedEnd}`.trim();
 
   // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
-  if (
-    resolvedMode === "chat" &&
-    !result.draft &&
-    !result.ask &&
-    !result.confirmation &&
-    looksLikeCannot(result.text)
-  ) {
+  // 내용을 건네며 일부만 확인할 수 없다고 짚은 답은 "일부만 답함"으로 따로 남긴다(#964).
+  const outcome =
+    resolvedMode === "chat" && !result.draft && !result.ask && !result.confirmation ? answerOutcome(result.text) : "answered";
+  if (outcome !== "answered") {
     recordSkillAudit({
       academyId: ctx.academyId,
       userId: String(ctx.user?._id || ""),
       role: ctx.skillGate?.actor?.role || "",
       skillId: "agent",
       kind: "answer",
-      decision: "cannot",
-      reasonCode: "capability_gap",
+      decision: outcome === "cannot" ? "cannot" : "partial",
+      reasonCode: outcome === "cannot" ? "capability_gap" : "partial_answer",
       query: String(input.message || "").slice(0, 500),
     });
   }
