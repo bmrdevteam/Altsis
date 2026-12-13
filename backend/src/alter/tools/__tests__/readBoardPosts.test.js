@@ -113,8 +113,8 @@ describe("볼 수 있는 사람", () => {
 describe("보드 글 목록의 댓글 수", () => {
   test("목록 줄마다 댓글 수를 적고, 댓글 달린 글만 고를 수 있다", async () => {
     const list = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id } }), {});
-    expect(list.summary).toContain("「기말고사 범위 안내」 · 2학년 과학 기말고사 대비 · 박선생 · 2026년 12월 10일 (목) · 댓글 2개");
-    expect(list.summary).toContain("「실험 보고서 양식」 · 2학년 과학 기말고사 대비 · 박선생 · 2026년 12월 10일 (목) · 댓글 0개");
+    expect(list.summary).toContain("「기말고사 범위 안내」 · 2학년 과학 기말고사 대비 · 박선생 · 2026년 12월 10일 (목) 10:00 · 댓글 2개");
+    expect(list.summary).toContain("「실험 보고서 양식」 · 2학년 과학 기말고사 대비 · 박선생 · 2026년 12월 10일 (목) 10:00 · 댓글 0개");
     const only = await readBoardPosts.handler(ctx(), { board: "과학", withComments: true });
     expect(only.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드에서 댓글 달린 글 1개\(최근 글 3개 중\)/);
     expect(only.summary).not.toContain("실험 보고서 양식");
@@ -175,5 +175,31 @@ describe("보드 글 목록의 댓글 수", () => {
       expect(out.summary).toMatch(/보드의 글 「2학년 과학 기말고사 범위 안내」/);
       expect(out.links[0].path).toBe(`/boards/${science._id}/post/${"a".repeat(24)}`);
     });
+  });
+});
+
+describe("최신순 글 목록과 반응 수(#888)", () => {
+  test("목록은 고정 글도 올린 시각 최신순에 섞고, 같은 날 글을 시각으로 가른다", async () => {
+    const asked = [];
+    const rows = [
+      post({ _id: "6".repeat(24), board: science._id, title: "[Muse 시험] 점검 안내", createdAt: new Date("2026-12-11T03:00:00Z"), isPinned: true }),
+      post({ _id: "7".repeat(24), board: science._id, title: "[Muse 시험] 여러단계 재확인 0720", createdAt: new Date("2026-12-12T22:20:00Z") }),
+    ];
+    const out = await readBoardPosts.handler(
+      ctx({ deps: { ...ctx().deps, findPosts: async (filter, limit, options) => (asked.push(options), options?.newest ? [rows[1], rows[0]] : rows) } }),
+      { board: "과학", query: "[Muse 시험]" }
+    );
+    expect(asked[0]).toEqual({ newest: true });
+    expect(out.summary).toContain("올린 시각 최신순(고정 글도 날짜순에 섞음");
+    const lines = out.summary.split("\n").filter((line) => line.startsWith("- "));
+    expect(lines[0]).toContain("「[Muse 시험] 여러단계 재확인 0720」 · 2학년 과학 기말고사 대비 · 박선생 · 2026년 12월 13일 (일) 07:20");
+    expect(lines[1]).toContain("2026년 12월 11일 (금) 12:00 · 고정");
+  });
+
+  test("반응 수를 물으면 보드 글에는 반응 기능이 없다고 알린다", async () => {
+    const asked = await readBoardPosts.handler(ctx({ userMessage: "최신 글 5개의 댓글 수, 반응 수를 표로", pageContext: { boardId: science._id } }), {});
+    expect(asked.summary).toContain("보드 글에는 반응(좋아요·공감) 기능이 없습니다");
+    const plain = await readBoardPosts.handler(ctx({ userMessage: "최신 글 보여줘", pageContext: { boardId: science._id } }), {});
+    expect(plain.summary).not.toContain("반응");
   });
 });

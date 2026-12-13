@@ -2,6 +2,7 @@
  * 업무 스킬 레지스트리. 갈래(이번 턴에 실을 도구)와 업무 흐름·못 하는 일(턴 앞 사실)이 여기서 나온다.
  */
 
+import { actionTableLine } from "./actions.js";
 import { WORK_SKILLS, BOARD_PAGE_TYPES } from "./skills.js";
 
 export { WORK_SKILLS, BOARD_PAGE_TYPES };
@@ -34,11 +35,17 @@ export const spokenWorkSkills = (message = "") => {
   return WORK_SKILLS.filter((skill) => skill.when.test(text));
 };
 
-/** 이번 턴에 켜진 갈래 가운데 말한 업무 스킬의 흐름 줄. 없으면 "". */
-export const workFlowNote = (work = [], message = "") => {
+/**
+ * 이번 턴에 켜진 갈래 가운데 말한 업무 스킬의 흐름 줄과 동작 표 한 줄. 없으면 "".
+ * tools를 주면 그 도구 정의(zod action)에서 할 수 있는 동작을 적는다(actions.js).
+ */
+export const workFlowNote = (work = [], message = "", tools = []) => {
   const open = new Set(Array.isArray(work) ? work : []);
-  const lines = spokenWorkSkills(message)
-    .filter((skill) => skill.flow && (open.size === 0 || open.has(skill.family)))
-    .map((skill) => `- ${skill.flow}`);
+  const lines = [];
+  for (const skill of spokenWorkSkills(message).filter((one) => open.size === 0 || open.has(one.family))) {
+    if (skill.flow) lines.push(`- ${skill.flow}`);
+    const table = actionTableLine(skill, tools);
+    if (table) lines.push(table);
+  }
   return lines.length ? ["[업무 흐름]", ...lines].join("\n") : "";
 };
