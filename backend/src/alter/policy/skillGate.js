@@ -14,6 +14,7 @@ const FLAG_LABEL = {
   imageGenEnabled: "이미지 생성",
   alterEventTriggersEnabled: "이벤트 예약",
   alterDmEnabled: "Alter 1:1 메시지",
+  boardUsable: "보드 기능",
   alterGoogleCalendarEnabled: "구글 캘린더 연결",
   alterExternalMcpEnabled: "외부 MCP 서버 연결",
   alterGoogleDriveEnabled: "구글 드라이브 연결",
@@ -96,12 +97,23 @@ export const directMessageUsable = (academy = {}, school = null) =>
   normalizePlans(academy).shift.enabled === true &&
   school?.chatEnabled !== false;
 
+/**
+ * 보드를 만들고 고치는 Alter 도구는 보드 화면 API와 같은 스위치를 따른다(#865).
+ * 보드 라우트(middleware/board.js isBoardEnabled)는 학원 보드 기능, Shift 요금제, 보드 학교의 보드 기능을 본다.
+ * Alter는 컨트롤러를 직접 불러 그 미들웨어를 거치지 않으므로, 보드 기능을 끈 학원·학교에서도 보드를 만들고 고칠 수 있었다.
+ * Alter가 다루는 보드는 지금 학교의 보드뿐이라(lib/boardTargets.js loadManageableBoards) 지금 학교의 스위치를 본다.
+ * 학원 문서의 boardEnabled는 기본이 켜짐이라 값이 없으면 켜진 것으로 본다. 학교를 모르면 학교 스위치는 막지 않는다.
+ */
+export const boardUsable = (academy = {}, school = null) =>
+  academy?.boardEnabled !== false && normalizePlans(academy).shift.enabled === true && school?.boardEnabled !== false;
+
 export const flagsFromAcademy = (academy = {}, school = null) => ({
   webSearchEnabled: academy?.webSearchEnabled === true,
   imageGenEnabled: academy?.imageGenEnabled === true,
   alterEventTriggersEnabled: academy?.alterEventTriggersEnabled === true,
   alterStudentModeEnabled: academy?.alterStudentModeEnabled === true,
   alterDmEnabled: directMessageUsable(academy, school),
+  boardUsable: boardUsable(academy, school),
   alterGoogleCalendarEnabled: academy?.alterGoogleCalendarEnabled === true,
   alterExternalMcpEnabled: academy?.alterExternalMcpEnabled === true,
   alterGoogleDriveEnabled: academy?.alterGoogleDriveEnabled === true,
@@ -129,7 +141,15 @@ export const buildSkillGate = (ctx = {}, skill = null) => ({
     : null,
 });
 
+/** 학원 AI 설정이 아닌 곳에서 켜는 스위치. 어디서 켜는지 바로 말한다. */
+const FLAG_MESSAGE = {
+  boardUsable:
+    "이 학교에서는 보드 기능을 쓸 수 없어(학원·학교의 보드 기능이 꺼져 있거나 요금제에 없음) 보드를 만들거나 고치지 않았습니다. 학원 소유자나 학교 관리자가 설정에서 보드 기능을 켤 수 있습니다.",
+};
+
 const flagMessage = (meta, actor) => {
+  const own = meta.requiredFlags.map((flag) => FLAG_MESSAGE[flag]).find(Boolean);
+  if (own) return own;
   const label = flagLabel(meta.requiredFlags);
   const off = `이 학원은 ${label}${particle(label, "이/가")} 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.`;
   if (actor?.role === "owner") return off;

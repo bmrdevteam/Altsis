@@ -11,6 +11,8 @@ export const DECISION_LABELS: Record<string, string> = {
   view: "열람",
   // 에이전트가 "할 수 없다"고 답한 대화. 빠진 기능 후보로 모은다.
   cannot: "못 한다고 답함",
+  // 내용을 건네면서 일부만 확인할 수 없다고 짚은 답(#964).
+  partial: "일부만 답함",
 };
 
 export const decisionLabel = (decision?: string) =>

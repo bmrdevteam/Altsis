@@ -197,4 +197,15 @@ describe("학기 평가 항목 지정", () => {
     const same = await manageSeason.propose(run([]), { action: "set_evaluation", semester: "다음 학기", evaluationAdd: [{ label: "세특" }] });
     expect(same.read).toBe(true);
   });
+
+  test("카드를 만든 뒤 관리자가 아니게 되면, 누를 때 학기를 바꾸지 않는다(#865)", async () => {
+    const calls = [];
+    const controllers = { seasonControllers: { updateClassrooms: ok(calls, "classrooms") } };
+    const plan = await manageSeason.propose(ctx(manager, { deps: controllers }), { action: "add_classrooms", classrooms: ["303호"] });
+    expect(plan.error).toBeUndefined();
+    await expect(
+      manageSeason.commit(ctx(member, { deps: controllers }), { action: "add_classrooms", classrooms: ["303호"] }, { pin: plan.pin })
+    ).rejects.toThrow(/관리자/);
+    expect(calls).toEqual([]);
+  });
 });

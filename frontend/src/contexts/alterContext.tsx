@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -322,7 +323,13 @@ type AlterContextValue = {
    * (다른 화면/StrictMode cleanup이 최신 등록을 지우지 않도록).
    */
   registerPageContext: (ctx: TAlterPageContext) => () => void;
+  /** 이 사용자·학교에서 Alter를 열 수 있는가(상단바 Alter 버튼이 알린다). 팝업 머리의 열기 버튼이 본다(#965). */
+  available: boolean;
+  setAvailable: (v: boolean) => void;
 };
+
+/** 옆 패널이 열려 있는 동안 body에 다는 이름. 본문과 팝업이 패널 자리를 비운다(global.scss, #965). */
+export const ALTER_DOCKED_CLASS = "alter-docked";
 
 const AlterContext = createContext<AlterContextValue | null>(null);
 
@@ -338,6 +345,15 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
     string | null
   >(null);
   const pageContextOwnerRef = useRef(0);
+  const [available, setAvailable] = useState(false);
+
+  // 옆 패널이 열리면 본문과 팝업이 패널 자리를 비운다. 패널이 화면의 '자세히' 버튼이나 팝업을 덮었다(#965).
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const docked = isOpen && !isFullscreen;
+    document.body.classList.toggle(ALTER_DOCKED_CLASS, docked);
+    return () => document.body.classList.remove(ALTER_DOCKED_CLASS);
+  }, [isOpen, isFullscreen]);
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -391,6 +407,8 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
       setHasBackgroundResult,
       pageContext,
       registerPageContext,
+      available,
+      setAvailable,
     }),
     [
       isOpen,
@@ -405,6 +423,7 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
       clearPendingConversation,
       pageContext,
       registerPageContext,
+      available,
     ]
   );
 
@@ -412,6 +431,9 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
     <AlterContext.Provider value={value}>{children}</AlterContext.Provider>
   );
 };
+
+/** Provider 밖(사이드바 등)에서도 부를 수 있는 판. 없으면 null. */
+export const useAlterOptional = () => useContext(AlterContext);
 
 export const useAlter = () => {
   const ctx = useContext(AlterContext);

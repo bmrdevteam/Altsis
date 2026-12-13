@@ -13,6 +13,7 @@ import {
 describe("alter audit model", () => {
   test("labels", () => {
     expect(decisionLabel("deny")).toBe("거절");
+    expect(decisionLabel("partial")).toBe("일부만 답함");
     expect(decisionLabel("weird")).toBe("weird");
     expect(decisionLabel()).toBe("-");
     expect(skillLabel("mcp:get_my_todos")).toBe("외부 AI · 내 할 일");

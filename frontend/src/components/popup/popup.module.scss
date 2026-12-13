@@ -31,6 +31,22 @@
       cursor: pointer;
       fill: var(--accent-1);
     }
+
+    .alterBtn {
+      margin-right: 12px;
+      padding: 2px 10px;
+      border: var(--border-default);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--accent-1);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--component-hover-color);
+      }
+    }
   }
 
   .content {
@@ -59,7 +75,8 @@
   position: fixed;
   top: 0;
   left: 0;
-  width: 100vw;
+  /* Alter 옆 패널이 열려 있으면 그 자리는 덮지 않는다(#965). */
+  width: calc(100vw - var(--alter-dock-width, 0px));
   height: 100vh;
   z-index: 2025;
   background-color: var(--overlay-bg);

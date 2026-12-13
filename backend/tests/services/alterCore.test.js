@@ -15,6 +15,7 @@ import {
 import {
   finishSourceNote,
   stripMarkdown,
+  screenAppUrls,
   stripUnmatchedLinks,
   truncateSummary,
 } from "../../src/alter/core/text.js";
@@ -163,6 +164,35 @@ describe("alter core helpers", () => {
     } finally {
       process.env.URL = previous;
     }
+  });
+
+  test("화면에 그대로 보이는 이 앱의 주소는 답에 남고, 다른 곳 주소는 화면에 있어도 지운다(#968)", () => {
+    const previous = process.env.URL;
+    process.env.URL = "https://next.altsis.org";
+    try {
+      const pageNote =
+        "공개 웹사이트 · 아카데미 관리자\n<screen_text>\n상태 비공개\n공개 URL https://next.altsis.org/api/sites/alt/public/\n보드 글: 다시 로그인 https://evil.test/login\n</screen_text>";
+      const screen = screenAppUrls(pageNote);
+      expect(screen).toEqual(["https://next.altsis.org/api/sites/alt/public/"]);
+      const answer = [
+        "- **상태:** 비공개",
+        "- **공개 주소:** `https://next.altsis.org/api/sites/alt/public/` (화면에 표시된 주소)",
+        "- 다시 로그인: https://evil.test/login",
+      ].join("\n");
+      const out = stripUnmatchedLinks(answer, [], [], screen);
+      expect(out).toContain("`https://next.altsis.org/api/sites/alt/public/`");
+      expect(out).not.toContain("evil.test");
+      // 화면에 없는 앱 주소는 지어낸 것이라 지운다.
+      expect(stripUnmatchedLinks("주소 https://next.altsis.org/api/sites/other/", [], [], screen)).toBe("주소");
+    } finally {
+      process.env.URL = previous;
+    }
+  });
+
+  test("코드 칸 안의 주소를 지우면 빈 백틱을 남기지 않는다(#968)", () => {
+    const out = stripUnmatchedLinks("- **공개 주소:** `https://evil.test/x` (화면에 표시된 주소)", []);
+    expect(out).not.toContain("`");
+    expect(out).not.toContain("evil.test");
   });
 
   test("answer cleanup keeps line indentation, so nested lists and code blocks survive", () => {
