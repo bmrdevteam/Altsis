@@ -1,4 +1,15 @@
-import { chartText, navScreenName, readScreenInputs, readScreenSnapshot, screenHeading, tableText } from "./alterScreenText";
+import {
+  chartText,
+  navScreenName,
+  openPopupRoot,
+  readOpenPopupSnapshot,
+  readScreenInputs,
+  readScreenSelections,
+  readScreenSnapshot,
+  screenHeading,
+  tableText,
+  withOpenPopup,
+} from "./alterScreenText";
 
 const mount = (html: string) => {
   const root = document.createElement("div");
@@ -81,5 +92,93 @@ describe("화면 이름 배지(#806 #812)", () => {
     expect(navScreenName("/alt/dayeval/courses/mentoring/abc", items)).toBe("수업");
     expect(navScreenName("/alt/dayeval/", items)).toBe("일정");
     expect(navScreenName("/alt/dayeval/goals", items)).toBe("");
+  });
+});
+
+describe("눌린 필터를 선택 상태로 읽는다(#963)", () => {
+  const dashboard = (period: string, scope: string) =>
+    mount(`
+      <div role="toolbar" aria-label="대시보드 필터">
+        <span>기간</span>
+        <div role="group" aria-label="기간 선택">
+          ${["7일", "14일", "30일"].map((p) => `<button aria-pressed="${p === period}">${p}</button>`).join("")}
+        </div>
+        <span>범위</span>
+        <div role="group" aria-label="집계 범위">
+          ${["이 학교", "아카데미"].map((p) => `<button aria-pressed="${p === scope}">${p}</button>`).join("")}
+        </div>
+      </div>
+      <section aria-label="API 트래픽"><h3>API 트래픽<span>아카데미 전체 · 최근 30일</span></h3><div>총 요청 33,251</div></section>`);
+
+  test("대시보드 기간·범위는 눌린 버튼 값이고, 카드 제목은 화면 이름이 되지 않는다", () => {
+    const out = readScreenSnapshot(dashboard("30일", "이 학교"), "#대시보드");
+    const fields = out?.snapshot.items?.[0].fields || {};
+    expect(Object.keys(fields)[0]).toBe("선택 상태");
+    expect(fields["선택 상태"]).toBe("기간 선택: 30일\n집계 범위: 이 학교");
+    expect(out?.label).toBe("대시보드");
+    expect(out?.snapshot.summary).toContain("선택 상태");
+  });
+
+  test("감사 로그 기간 7일이 눌려 있으면 오늘이 아니라 7일이다", () => {
+    const root = mount(`
+      <h3>Alter 감사 로그</h3>
+      <div role="group" aria-label="기간">
+        <button aria-pressed="false">오늘</button><button aria-pressed="true">7일</button><button aria-pressed="false">30일</button>
+        <button aria-pressed="false">직접</button>
+      </div><div>호출 199</div>`);
+    expect(readScreenSelections(root)).toEqual(["기간: 7일"]);
+  });
+
+  test("눌린 것이 없으면 선택 상태를 넣지 않는다", () => {
+    const out = readScreenSnapshot(mount(`<div><h2>학교 관리</h2><button>저장</button></div>`), "");
+    expect(Object.keys(out?.snapshot.items?.[0].fields || {})).toEqual(["화면 글자"]);
+  });
+});
+
+describe("열린 팝업을 먼저 읽는다(#965)", () => {
+  const page = () => {
+    const doc = document.createElement("div");
+    doc.innerHTML = `
+      <div id="content"><h2>학교 관리</h2><table><tr><td>2026</td><td>1학기</td></tr><tr><td>2026</td><td>2학기</td></tr></table></div>
+      <div data-editor-popup>
+        <div data-popup-title>2026 2학기 자세히</div>
+        <button data-alter-skip>Alter</button>
+        <div>기간 2026-09-01 ~ 2027-02-12</div><div>상태 활성화됨</div>
+      </div>`;
+    return doc;
+  };
+
+  test("팝업 제목과 팝업 안 글자만 읽고, Alter 버튼 글자는 뺀다", () => {
+    const doc = page();
+    const root = openPopupRoot(doc);
+    const out = readOpenPopupSnapshot(root);
+    expect(out?.label).toBe("2026 2학기 자세히");
+    expect(out?.snapshot.summary).toContain("「2026 2학기 자세히」 팝업이 열려 있어");
+    const item = out?.snapshot.items?.[0];
+    expect(item?.title).toBe("열린 팝업: 2026 2학기 자세히");
+    const text = item?.fields?.["화면 글자"] || "";
+    expect(text).toContain("2026-09-01 ~ 2027-02-12");
+    expect(text).not.toContain("1학기");
+    expect(text).not.toMatch(/(^|\n)Alter(\n|$)/);
+  });
+
+  test("팝업이 없으면 null이고 화면 데이터는 그대로다", () => {
+    const doc = document.createElement("div");
+    doc.innerHTML = `<div id="content"><h2>학교 관리</h2></div>`;
+    expect(openPopupRoot(doc)).toBeNull();
+    expect(readOpenPopupSnapshot(null)).toBeNull();
+    const base = { summary: "학기 목록", items: [{ title: "학기", fields: { a: "1" } }] };
+    expect(withOpenPopup(base as any, null)).toBe(base);
+  });
+
+  test("팝업 항목이 화면 데이터 앞에 오고 개수가 하나 는다", () => {
+    const popup = readOpenPopupSnapshot(openPopupRoot(page()))?.snapshot || null;
+    const base = { summary: "학기 목록 2건", items: [{ title: "2026 1학기", fields: {} }, { title: "2026 2학기", fields: {} }], totalCount: 2 };
+    const out = withOpenPopup(base as any, popup);
+    expect(out?.items?.[0].title).toBe("열린 팝업: 2026 2학기 자세히");
+    expect(out?.items).toHaveLength(3);
+    expect(out?.totalCount).toBe(3);
+    expect(out?.summary).toMatch(/^열린 팝업이 첫 항목/);
+    expect(withOpenPopup(null, popup)).toBe(popup);
   });
 });

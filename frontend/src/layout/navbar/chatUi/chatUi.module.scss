@@ -30,6 +30,11 @@
   overflow: hidden;
 }
 
+/* Alter 옆 패널은 팝업(z-index 2024~2026) 위에 둔다. 팝업을 연 채로 Alter에게 물을 수 있게(#965). */
+.panel.panelAboveDialogs {
+  z-index: 2030;
+}
+
 .panelExpanded {
   position: fixed;
   top: 56px;

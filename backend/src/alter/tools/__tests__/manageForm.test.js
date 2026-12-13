@@ -57,4 +57,13 @@ describe("관리자 양식 다루기", () => {
     const other = await manageForm.propose(ctx(), { action: "copy", form: "c".repeat(24) });
     expect(other.error).toBe("INVALID_INPUT");
   });
+
+  test("카드를 만든 뒤 관리자가 아니게 되었거나 다른 학교 양식이면, 누를 때 저장하지 않는다(#865)", async () => {
+    const calls = [];
+    const controllers = { formControllers: { update: ok(calls, "update"), copy: ok(calls, "copy") } };
+    const plan = await manageForm.propose(ctx(manager, { deps: controllers }), { action: "copy", form: "Muse 시험 신청" });
+    await expect(manageForm.commit(ctx(member, { deps: controllers }), plan.input, { pin: plan.pin })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(manageForm.commit(ctx(manager, { deps: controllers }), { ...plan.input, form: "c".repeat(24) }, {})).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(calls).toEqual([]);
+  });
 });

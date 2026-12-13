@@ -13,6 +13,7 @@ import {
 describe("alter audit model", () => {
   test("labels", () => {
     expect(decisionLabel("deny")).toBe("거절");
+    expect(decisionLabel("partial")).toBe("일부만 답함");
     expect(decisionLabel("weird")).toBe("weird");
     expect(decisionLabel()).toBe("-");
     expect(skillLabel("mcp:get_my_todos")).toBe("외부 AI · 내 할 일");
@@ -42,6 +43,16 @@ describe("alter audit model", () => {
     expect(filterAudits(rows, { decision: "", text: "김" })).toHaveLength(1);
     expect(filterAudits(rows, { decision: "", text: "flag" })).toHaveLength(1);
     expect(skillRows({ b: { calls: 1, denies: 0, denyRate: 0 }, a: { calls: 3, denies: 1, denyRate: 0.3 } })[0].id).toBe("a");
+  });
+
+  test("router shadow rows stay out of the default list (#871)", () => {
+    const rows = [
+      { createdAt: "1", decision: "execute", skillId: "web_search" },
+      { createdAt: "2", decision: "shadow", skillId: "model-router", reasonCode: "SKILL_DIFF" },
+    ];
+    expect(filterAudits(rows, { decision: "", text: "" })).toHaveLength(1);
+    expect(filterAudits(rows, { decision: "shadow", text: "" })).toHaveLength(1);
+    expect(decisionLabel("shadow")).toBe("라우터 비교");
   });
 
   test("groups consecutive rows by local day and keeps order", () => {

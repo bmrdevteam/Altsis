@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "options": {
+      "minItems": 2,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "multiple": {
+      "type": "boolean"
+    },
+    "allowText": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "question",
+    "options"
+  ],
+  "additionalProperties": false
+}

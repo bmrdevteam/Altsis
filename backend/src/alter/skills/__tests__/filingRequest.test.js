@@ -1,5 +1,5 @@
 import useSkill, { FILING_GUIDE, RESPONSE_FORM_IS_ACTIVITY } from "../../tools/defs/useSkill.tool.js";
-import { isFilingRequest, isResponseFormRequest, matchDispatchIntent } from "../intent.js";
+import { isFilingRequest, isResponseFormRequest, matchDispatchIntent } from "../../routing/rules/intent.js";
 
 describe("신청서·기안 작성 요청", () => {
   it("이미 있는 양식에 낼 글을 쓰는 요청을 알아본다", () => {

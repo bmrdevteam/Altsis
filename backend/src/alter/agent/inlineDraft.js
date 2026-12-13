@@ -5,7 +5,7 @@
  */
 
 import { isBriefRequest } from "../core/docContracts.js";
-import { namesDocumentKind } from "../skills/intent.js";
+import { namesDocumentKind } from "../routing/rules/intent.js";
 
 export const INLINE_DRAFT_MAX = 300;
 

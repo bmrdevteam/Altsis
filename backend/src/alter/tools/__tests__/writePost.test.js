@@ -127,10 +127,13 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(calls[0]).toEqual(["create", { board: board._id, title: "안내", content: "본문", isDraft: true }]);
     expect(made.links[0].path).toBe(`/boards/${board._id}/post/${"n".repeat(24)}`);
     expect(made.readBack).toBe("저장된 글\n제목: 안내\n본문:\n본문");
+    // 남은 단계(#866)는 제목이 아니라 이 id로 이어 간다.
+    expect(made.saved).toEqual({ kind: "post", id: "n".repeat(24) });
 
     const plan = await writePost.propose(run, { action: "edit", board: "기말", append: "추가 줄" });
     expect(plan.summary).toMatch(/가장 최근에 고친 내 글을 골랐습니다|본문 끝에/);
-    await writePost.commit(run, plan.input, { pin: plan.pin });
+    const edited = await writePost.commit(run, plan.input, { pin: plan.pin });
+    expect(edited.saved).toEqual({ kind: "post", id: "p".repeat(24) });
     expect(calls[1]).toEqual(["update", { _id: "p".repeat(24) }, { content: "# 기말고사 범위\n\n광합성, 호흡\n\n추가 줄" }]);
 
     const moved = ctx({ deps: { postControllers, loadMyPosts: async () => [myPost({ updatedAt: new Date("2026-12-12T02:00:00Z") })] } });

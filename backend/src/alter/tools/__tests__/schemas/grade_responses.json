@@ -1,0 +1,71 @@
+{
+  "type": "object",
+  "properties": {
+    "activity": {
+      "description": "평가 활동 이름. 비우면 지금 화면의 활동",
+      "type": "string",
+      "maxLength": 120
+    },
+    "students": {
+      "description": "읽을 때: 답을 볼 학생(비우면 채점이 남은 학생)",
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "grades": {
+      "description": "저장할 채점. 비우면 기준과 학생 답을 읽음",
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "student": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "학생 이름"
+          },
+          "question": {
+            "description": "문항 번호. 비우면 comment가 종합 코멘트",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            ]
+          },
+          "score": {
+            "description": "점수 문항의 점수",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "level": {
+            "description": "루브릭 문항의 수준 이름(루브릭이 여럿이면 '루브릭:수준')",
+            "type": "string",
+            "maxLength": 60
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "student"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

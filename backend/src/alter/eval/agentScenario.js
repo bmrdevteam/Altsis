@@ -21,6 +21,8 @@ const academyFor = (override) => ({
   imageGenEnabled: override?.imageGenEnabled === true,
   // 예약 제안 시나리오가 있어 평가에서는 기본으로 켠다. 끈 경우는 단위 테스트가 본다.
   alterSchedulesEnabled: override?.alterSchedulesEnabled !== false,
+  // 학원 문서의 기본값처럼 보드 기능은 켠다(보드 도구가 학원·학교 보드 스위치를 따른다, #865).
+  boardEnabled: override?.boardEnabled !== false,
 });
 
 const cast = (scenario) => {

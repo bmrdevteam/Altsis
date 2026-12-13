@@ -14,8 +14,10 @@ import { describeInputIssue } from "./lib/inputIssue.js";
 import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
-import { asksToSeeSaved } from "../core/afterSave.js";
-import { notForSummary, unsupportedAsks } from "../core/notFor.js";
+import { asksToSeeSaved } from "../routing/rules/afterSave.js";
+import { notForSummary, unsupportedAsks } from "../routing/rules/notFor.js";
+import { publicPlan, settlePlan } from "./lib/planRedeem.js";
+import { savedTarget } from "../core/stepResume.js";
 
 const writeTools = new Map();
 
@@ -57,6 +59,10 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
       seasonId: ctx?.seasonId || "",
       // 카드를 만들 때 본 대상의 상태. 누를 때 달라졌으면 도구가 저장하지 않는다.
       ...(pin ? { pin } : {}),
+      // 같은 턴에 적은 남은 단계(defer_steps, #866). 함께 담기로 카드를 다시 만들어도 계획이 따라온다.
+      ...(ctx?.writeTurn?.plan ? { plan: ctx.writeTurn.plan } : {}),
+      // 남은 단계를 이어 하는 턴의 카드는 계획이 있는 카드와 단계 번호만 가리킨다(#866 2차).
+      ...(ctx?.writeTurn?.planRef ? { planRef: ctx.writeTurn.planRef } : {}),
     },
   });
   await noteDispatch({
@@ -124,7 +130,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       readOnly: true,
     };
   }
-  // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, core/notFor.js).
+  // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, routing/rules/notFor.js).
   const unsupported = unsupportedAsks(tool, ctx?.userMessage ?? ctx?.message ?? "");
   if (unsupported.length) return { summary: notForSummary(tool, unsupported), error: "NOT_THIS_TOOL", readOnly: true };
   const plan = await tool.propose(ctx, parsed.data);
@@ -301,7 +307,9 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     // 요청이 저장한 것을 보여 달라고 했으면(“만든 글을 다시 찾아 보여줘”) 도구가 저장 뒤 다시 읽은 값을 결과에 싣는다.
     // 카드를 누르면 턴이 끝나 남은 단계를 이어 할 모델이 없다(#787). 다시 읽은 값은 코드가 저장소에서 읽은 사실이다.
     const readBack = typeof done?.readBack === "string" && done.readBack.trim() && asksToSeeSaved(request) ? `\n\n${done.readBack.trim()}` : "";
-    return { ok: true, text: `${withoutToolNames(done?.summary) || "저장했습니다."}${readBack}`, ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
+    // saved: 저장한 대상(종류·id). 남은 단계가 이 대상으로 이어 간다(#866).
+    const saved = savedTarget(done?.saved);
+    return { ok: true, text: `${withoutToolNames(done?.summary) || "저장했습니다."}${readBack}`, ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -338,7 +346,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   }
   const refresh = [...new Set(results.map((one) => one.refresh).filter(Boolean))].join(",");
   const links = appLinks(results.flatMap((one) => one.links || []));
-  return { ok: true, text: lines.join("\n"), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
+  const saved = results.filter((one) => one.ok && one.saved).pop()?.saved;
+  return { ok: true, text: lines.join("\n"), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
 };
 
 /**
@@ -360,17 +369,21 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
     });
   if (action === "cancel") {
     await audit("cancel", "CANCEL");
-    return { ok: true, cancelled: true, skillId: record.skillId };
+    const plan = publicPlan(await settlePlan({ academyId, record, action }));
+    return { ok: true, cancelled: true, skillId: record.skillId, ...(plan ? { plan } : {}) };
   }
   const done = await commitWrite({ academyId, user, record }, writeDeps.current || deps);
   await audit(done.ok ? "execute" : "deny", done.ok ? "ALLOW" : done.code || "FAILED");
+  // 카드에 붙은 남은 단계(#866). 실패면 닫고, 살아 있으면 이어하기가 계획 id로 연다.
+  const plan = publicPlan(await settlePlan({ academyId, record, action, done }));
   // 카드는 이미 썼다. 화면 기록도 쓴 카드로 바꾸도록 알린다.
-  if (!done.ok) return { ...done, spent: true };
+  if (!done.ok) return { ...done, spent: true, ...(plan ? { plan } : {}) };
   return {
     ok: true,
     text: done.text || "",
     skillId: record.skillId,
     applied: true,
+    ...(plan ? { plan } : {}),
     ...(done.refresh ? { refresh: done.refresh } : {}),
     ...(done.links?.length ? { links: done.links } : {}),
   };

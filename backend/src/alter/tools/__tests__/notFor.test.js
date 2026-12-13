@@ -1,6 +1,6 @@
 import manageCourse from "../defs/manageCourse.tool.js";
 import { proposeWrite } from "../writeConfirm.js";
-import { normalizeNotFor, notForNote, unsupportedAsks } from "../../core/notFor.js";
+import { normalizeNotFor, notForNote, unsupportedAsks } from "../../routing/rules/notFor.js";
 
 describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
   test("폐강·새 수업 개설·수업 시간 바꾸기는 manage_course 일이 아니라고 알아본다", () => {

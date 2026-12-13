@@ -100,7 +100,7 @@ describe("결재 처리: 내 차례 결재를 승인·반려", () => {
 
 describe("보드 일 갈래", () => {
   test("결재 말은 결재 도구만, 보드 화면은 모든 갈래를 싣는다", async () => {
-    const { boardWorkDeps } = await import("../../skills/intent.js");
+    const { boardWorkDeps } = await import("../../routing/rules/intent.js");
     const { createAgentTools } = await import("../registry.js");
     const names = (args) => createAgentTools(boardWorkDeps(args)).map((tool) => tool.name);
     const approval = names({ message: "내 결재 대기 다 승인해 줘" });

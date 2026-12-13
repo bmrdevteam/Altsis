@@ -1,4 +1,4 @@
-import { taskRequest } from "../taskRequest.js";
+import { taskRequest } from "../rules/taskRequest.js";
 
 describe("되묻기 답의 처음 요청(#787)", () => {
   test("앞 Alter 말이 되묻기였으면 그 앞 사용자 요청을 함께 본다", () => {
