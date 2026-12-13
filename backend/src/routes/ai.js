@@ -9,6 +9,7 @@ import * as alterMemory from "./alterMemoryHandlers.js";
 import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
 import * as alterTurn from "./alterTurnHandler.js";
+import { resumeTurn } from "./alterTurnResume.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
 import * as alterAccessToken from "./alterAccessTokenHandlers.js";
 import * as alterConnection from "./alterConnectionHandlers.js";
@@ -132,7 +133,8 @@ router.post("/alter/connections/google/start", isLoggedIn, alterConnection.start
 router.post("/alter/connections/google-drive/start", isLoggedIn, alterConnection.startGoogleDrive);
 router.post("/alter/connections/google-drive/picker", isLoggedIn, alterConnection.openDrivePicker);
 router.post("/alter/connections/google-drive/files", isLoggedIn, alterConnection.addDriveFiles);
-router.post("/alter", isLoggedIn, alterTurn.runAlter);
+// 본문에 resume이 있으면 남은 단계 하나를 서버가 만든 메시지로 잇는다(#866).
+router.post("/alter", isLoggedIn, resumeTurn, alterTurn.runAlter);
 
 // Syllabus draft skill (SSE — legacy path alias)
 router.post("/syllabus/review", isLoggedIn, ai.reviewSyllabusContent);

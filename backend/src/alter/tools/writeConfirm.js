@@ -17,6 +17,7 @@ import { withBatchClashes } from "./lib/batchClash.js";
 import { asksToSeeSaved } from "../core/afterSave.js";
 import { notForSummary, unsupportedAsks } from "../core/notFor.js";
 import { publicPlan, settlePlan } from "./lib/planRedeem.js";
+import { savedTarget } from "../core/stepResume.js";
 
 const writeTools = new Map();
 
@@ -60,6 +61,8 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
       ...(pin ? { pin } : {}),
       // 같은 턴에 적은 남은 단계(defer_steps, #866). 함께 담기로 카드를 다시 만들어도 계획이 따라온다.
       ...(ctx?.writeTurn?.plan ? { plan: ctx.writeTurn.plan } : {}),
+      // 남은 단계를 이어 하는 턴의 카드는 계획이 있는 카드와 단계 번호만 가리킨다(#866 2차).
+      ...(ctx?.writeTurn?.planRef ? { planRef: ctx.writeTurn.planRef } : {}),
     },
   });
   await noteDispatch({
@@ -304,7 +307,9 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     // 요청이 저장한 것을 보여 달라고 했으면(“만든 글을 다시 찾아 보여줘”) 도구가 저장 뒤 다시 읽은 값을 결과에 싣는다.
     // 카드를 누르면 턴이 끝나 남은 단계를 이어 할 모델이 없다(#787). 다시 읽은 값은 코드가 저장소에서 읽은 사실이다.
     const readBack = typeof done?.readBack === "string" && done.readBack.trim() && asksToSeeSaved(request) ? `\n\n${done.readBack.trim()}` : "";
-    return { ok: true, text: `${withoutToolNames(done?.summary) || "저장했습니다."}${readBack}`, ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
+    // saved: 저장한 대상(종류·id). 남은 단계가 이 대상으로 이어 간다(#866).
+    const saved = savedTarget(done?.saved);
+    return { ok: true, text: `${withoutToolNames(done?.summary) || "저장했습니다."}${readBack}`, ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -341,7 +346,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   }
   const refresh = [...new Set(results.map((one) => one.refresh).filter(Boolean))].join(",");
   const links = appLinks(results.flatMap((one) => one.links || []));
-  return { ok: true, text: lines.join("\n"), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}) };
+  const saved = results.filter((one) => one.ok && one.saved).pop()?.saved;
+  return { ok: true, text: lines.join("\n"), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
 };
 
 /**

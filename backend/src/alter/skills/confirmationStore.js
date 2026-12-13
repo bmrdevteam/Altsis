@@ -68,6 +68,22 @@ export const setPlan = async (academyId, id, plan) => {
   return true;
 };
 
+/**
+ * 계획을 읽은 뒤 바뀌지 않았을 때만 바꾼다(이어하기 맡기, core/stepResume.js). 바꿨으면 true.
+ * expected: { planId, resumes }. 같은 계획을 두 요청이 동시에 이어 해도 하나만 통과한다.
+ */
+export const swapPlan = async (academyId, id, expected, plan) => {
+  if (port) {
+    if (typeof port.swapPlan === "function") return port.swapPlan(academyId, id, expected, plan);
+    return false;
+  }
+  const record = memory.get(memoryKey(academyId, id));
+  const current = record?.payload?.plan;
+  if (!current || current.id !== expected?.planId || (Number(current.resumes) || 0) !== expected?.resumes) return false;
+  record.payload = { ...record.payload, plan };
+  return true;
+};
+
 export const actorIdOf = (ctx) => String(ctx?.user?._id || ctx?.user?.id || "");
 const schoolIdOf = (ctx) => String(ctx?.school?._id || ctx?.schoolId || "");
 

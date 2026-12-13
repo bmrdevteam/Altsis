@@ -17,7 +17,7 @@
     "backend/src/alter/tools/defs/getMyDay.tool.js": 410,
     "backend/src/alter/tools/defs/manageBoard.tool.js": 479,
     "backend/src/alter/tools/defs/manageSeason.tool.js": 412,
-    "backend/src/alter/tools/defs/writePost.tool.js": 489,
+    "backend/src/alter/tools/defs/writePost.tool.js": 452,
     "backend/src/alter/tools/lib/settingsCatalog.js": 803,
     "backend/src/alter/tools/lib/submissionStatus.js": 417,
     "backend/src/controllers/academies.js": 1783,

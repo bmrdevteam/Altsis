@@ -57,6 +57,14 @@ export const confirmationMongoPort = {
     const result = await AlterConfirmation(academyId).updateOne({ confirmationId: id }, { $set: { "payload.plan": plan } });
     return result.matchedCount === 1;
   },
+  /** 계획을 읽은 뒤 바뀌지 않았을 때만 바꾼다(confirmationStore swapPlan). 조건과 바꾸기가 한 번의 갱신이다. */
+  async swapPlan(academyId, id, expected, plan) {
+    const result = await AlterConfirmation(academyId).updateOne(
+      { confirmationId: id, "payload.plan.id": expected?.planId, "payload.plan.resumes": expected?.resumes },
+      { $set: { "payload.plan": plan } }
+    );
+    return result.modifiedCount === 1;
+  },
   /**
    * 아직 쓰이지 않은 카드만 쓴 것으로 바꾼다. 바꿨으면 true.
    * 조건과 바꾸기가 한 번의 갱신이라, 겹쳐 들어온 요청 가운데 하나만 통과한다.

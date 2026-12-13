@@ -54,6 +54,10 @@ export default defineTool({
   // 보드 글 갈래 턴에만 싣는다. 저장 뒤 이어 할 일(보여 주기·고치기·공개)이 생기는 곳이 거기다(#787).
   include: (deps = {}) => chatOnly(deps) && Array.isArray(deps.work) && deps.work.includes("board"),
   async handler(ctx, raw = {}) {
+    // 남은 단계를 이어 하는 턴은 이미 계획 안의 한 단계다. 그 안에서 새 계획을 만들지 않는다(#866 2차).
+    if (ctx?.writeTurn?.planRef) {
+      return { summary: "남은 단계를 이어 하는 중입니다. 이 단계 하나만 하고 새 계획은 적지 않습니다.", error: "IN_RESUME", readOnly: true };
+    }
     const cardId = ctx?.writeTurn?.cardId;
     if (!ctx?.writeTurn?.issued || !cardId) {
       return {
