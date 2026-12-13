@@ -10,8 +10,11 @@
 
 /** 턴이 workingAt을 새로 찍는 간격 */
 export const WORKING_TOUCH_MS = 30_000;
-/** 이보다 오래 찍히지 않은 working은 끊긴 턴 */
-export const WORKING_LEASE_MS = 2 * 60_000;
+/**
+ * 이보다 오래 찍히지 않은 working은 끊긴 턴. 찍기 두 번을 놓칠 여유만 둔다.
+ * 2분이던 때(#902) 배포 재시작으로 끊긴 화면은 2분 넘게 기다린 뒤에야 실패를 보이고 다시 보냈다.
+ */
+export const WORKING_LEASE_MS = 75_000;
 
 const stampOf = (row) => {
   const value = row?.workingAt || row?.updatedAt;

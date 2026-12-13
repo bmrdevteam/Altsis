@@ -5,6 +5,8 @@ import {
   messageLengthNote,
   statusFailureText,
   isGatewayRestart,
+  GATEWAY_RETRY_DELAYS_MS,
+  gatewayRetryStep,
 } from "./sendFailure";
 
 describe("describeSendFailure", () => {
@@ -51,5 +53,19 @@ describe("isGatewayRestart (#722)", () => {
     expect(isGatewayRestart(504, null)).toBe(true);
     expect(isGatewayRestart(502, "application/json; charset=utf-8")).toBe(false);
     expect(isGatewayRestart(500, "text/html")).toBe(false);
+  });
+});
+
+describe("앞단 실패 다시 보내기 (#902)", () => {
+  it("간격을 늘려 가며 약 1분 동안 다시 보낸다", () => {
+    const total = GATEWAY_RETRY_DELAYS_MS.reduce((sum, ms) => sum + ms, 0);
+    expect(GATEWAY_RETRY_DELAYS_MS.length).toBeGreaterThan(1);
+    expect(total).toBeGreaterThanOrEqual(50_000);
+    expect(total).toBeLessThanOrEqual(70_000);
+    expect([...GATEWAY_RETRY_DELAYS_MS].sort((a, b) => a - b)).toEqual(GATEWAY_RETRY_DELAYS_MS);
+  });
+
+  it("몇 초 뒤 몇 번째로 다시 보내는지 알린다", () => {
+    expect(gatewayRetryStep(2, 8000)).toBe(`서버가 다시 시작되는 중이라 8초 뒤 다시 보냅니다(2/${GATEWAY_RETRY_DELAYS_MS.length}).`);
   });
 });

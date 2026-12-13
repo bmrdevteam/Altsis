@@ -81,6 +81,17 @@ export const statusFailureText = (status: number) => {
 export const GATEWAY_RETRY_MS = 4000;
 
 /**
+ * 앞단 실패 뒤 다시 보내기 전에 기다리는 시간들(모두 약 1분).
+ * #722는 4초 뒤 한 번만 다시 보냈는데, 2026-12-13 #902에서는 배포 재시작이 길어 2분 가까이 504가 이어졌다.
+ * 앞단 실패는 턴이 서버에 닿지 않은 것이라 여러 번 다시 보내도 같은 일이 두 번 실행되지 않는다.
+ */
+export const GATEWAY_RETRY_DELAYS_MS = [GATEWAY_RETRY_MS, 8000, 16000, 30000];
+
+/** 다시 보내기 전 진행 단계 문구. attempt는 1부터. */
+export const gatewayRetryStep = (attempt: number, delayMs: number) =>
+  `서버가 다시 시작되는 중이라 ${Math.round(delayMs / 1000)}초 뒤 다시 보냅니다(${attempt}/${GATEWAY_RETRY_DELAYS_MS.length}).`;
+
+/**
  * 앞단(로드밸런서)이 서버 대신 답한 실패인가. 본문이 JSON이면 서버가 직접 답한 오류라 다시 보내지 않는다.
  * 이 경우 턴은 서버에 닿지 않았으므로 한 번 다시 보내도 같은 일이 두 번 실행되지 않는다.
  */
