@@ -2,9 +2,11 @@ name: pr-checks
 
 # 사람 리뷰 없이 AI로 개발하므로, PR마다 테스트·경계 검사·시나리오 평가·타입 검사를 자동으로 돌린다.
 # 배포 워크플로와 달리 비밀값을 쓰지 않는다.
+# alter-feature-sweep으로 가는 PR에도 돈다(#861). 그 브랜치는 빠른 검사만 하고, 시나리오 평가는 라우팅 경로가 바뀐 PR에서만 돌린다.
 on:
   pull_request:
-    branches: [dev, main, "399-feature-altsis-next-project-update-to-v20"]
+    branches: [dev, main, "399-feature-altsis-next-project-update-to-v20", alter-feature-sweep]
+    paths-ignore: ["**/*.md", "docs/**"]
   workflow_dispatch:
 
 permissions:
@@ -35,9 +37,13 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: yarn
+          cache-dependency-path: backend/yarn.lock
       # lockfile은 Yarn classic(v1) 형식이다. Dockerfile과 같이 packageManager 필드를 빼고 설치한다.
       - name: Install
         run: |
@@ -45,7 +51,23 @@ jobs:
           yarn install --frozen-lockfile --non-interactive
       - name: Test (경계 검사 포함)
         run: npm test
+      # sweep 대상 PR은 라우팅 경로(의도·스킬·정책·러너·턴 처리)가 바뀐 경우에만 시나리오 평가를 돌린다.
+      # 다른 대상(v20·dev·main)과 workflow_dispatch는 늘 돌린다.
+      - name: 라우팅 경로 변경 확인
+        id: routing
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$BASE_REF" != "alter-feature-sweep" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
+          echo "$changed"
+          if echo "$changed" | grep -Eq '^backend/src/alter/(skills|policy|eval|routing)/|^backend/src/alter/runners/(chat|skill)/|^backend/src/alter/agent/(runAlterAgent|requiredReads)\.js$|^backend/src/alter/core/(taskRequest|notFor)\.js$|^backend/src/routes/alterTurn(Skill|Handler)\.js$|^backend/src/services/aiSkills\.js$'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Alter 시나리오 평가
+        if: steps.routing.outputs.run == 'true'
         run: npm run eval:scripted
 
   frontend:
@@ -60,6 +82,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
       - name: Install
         run: yarn install --frozen-lockfile --non-interactive
       # 안내 문서 묶음은 커밋하지 않고 만들어 쓴다.
@@ -70,7 +94,9 @@ jobs:
       - name: Test
         run: CI=true yarn test --watchAll=false
       # 배포 파이프라인과 같은 조건(CI=false)으로 빌드한다. 타입 검사와 테스트는 통과해도 빌드만 깨지는 변경을 잡는다.
+      # 빌드는 느리므로 sweep 대상 PR에서는 건너뛴다. v20·dev·main으로 반영할 때 돈다.
       - name: Build
+        if: github.base_ref != 'alter-feature-sweep'
         run: yarn build
         env:
           CI: false
