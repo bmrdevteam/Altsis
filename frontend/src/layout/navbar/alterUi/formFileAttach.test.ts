@@ -32,4 +32,12 @@ describe("응답 초안과 함께 첨부를 파일 칸에 넣기", () => {
     expect(plan.attach).toEqual([]);
     expect((plan as { note?: string }).note).toContain("「첨부 1」, 「첨부 2」");
   });
+
+  test("응답자가 올릴 수 없는 칸과 서버에 올라가지 않은 첨부는 건너뛴다(#867)", () => {
+    const ownerOnly = [{ fieldId: "f1", label: "영수증", type: "file", permission: "owner" }];
+    expect(planFormFileAttach({ fields: ownerOnly, attachments: [receipt] })).toEqual({ attach: [] });
+    const fields = [{ fieldId: "f1", label: "영수증", type: "file" }];
+    const notUploaded = { kind: "image" as const, name: "영수증.jpg" };
+    expect(planFormFileAttach({ fields, attachments: [notUploaded] })).toEqual({ attach: [] });
+  });
 });

@@ -104,4 +104,24 @@ describe("applyFormResponseByField", () => {
     expect(String(current.doc1)).toContain("data:image/png;base64,AAA");
     expect(String(current.doc1)).toContain("본문입니다.");
   });
+
+  it("skips values that still carry internal draft markers (#868)", () => {
+    const template = "| 제목 | (작성) |\n| --- | --- |\n";
+    const current: Record<string, unknown> = { doc1: template, title1: "" };
+    const setCalls: Array<[string, unknown]> = [];
+    const result = applyFormResponseByField({
+      byField: {
+        doc1: "| 제목 | 새 제목 (추론) |\n| --- | --- |\n",
+        title1: "<<<SLOT (작성)>>> 새 제목",
+      },
+      fields: [
+        { fieldId: "doc1", type: "docResponse", label: "기안문", template },
+        { fieldId: "title1", type: "text", label: "제목" },
+      ],
+      current,
+      setValue: (id, v) => setCalls.push([id, v]),
+    });
+    expect(result).toEqual({ applied: 0, skipped: 2 });
+    expect(setCalls).toHaveLength(0);
+  });
 });
