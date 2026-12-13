@@ -169,6 +169,8 @@ import {
   resolveSyllabusGuidelines,
   runEvaluationGeneration,
 } from "./aiDrafts/kernel/index.js";
+import { getDraftSkill, registerDraftSkill, toSkillTurnResult } from "./aiDrafts/registry.js";
+import "./aiDrafts/skills/index.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
   SKILL_IDS,
@@ -5507,20 +5509,16 @@ ${outputFormat}`;
   }
 };
 
-/**
- * Alter 한 턴 실행 (Skill 라우팅)
- */
-const DISPATCH_EXECUTORS = {
-  "syllabus-draft": executeSyllabusDraftSkill,
-  "evaluation-draft": executeEvaluationDraftSkill,
-  "archive-draft": executeArchiveDraftSkill,
-  "document-draft": executeDocumentDraftSkill,
-  "document-review": executeDocumentReviewSkill,
-  "form-response-draft": executeFormResponseDraftSkill,
-  "activity-draft": executeActivityDraftSkill,
-  "form-draft": executeFormDraftSkill,
-  "assessment-grade": executeAssessmentGradeSkill,
-};
+/** 기존 초안 실행기 등록. 새 스킬은 aiDrafts/skills/ 아래에 둔다. */
+registerDraftSkill(SKILL_IDS.SYLLABUS_DRAFT, { execute: executeSyllabusDraftSkill });
+registerDraftSkill(SKILL_IDS.EVALUATION_DRAFT, { execute: executeEvaluationDraftSkill });
+registerDraftSkill(SKILL_IDS.ARCHIVE_DRAFT, { execute: executeArchiveDraftSkill });
+registerDraftSkill(SKILL_IDS.DOCUMENT_DRAFT, { execute: executeDocumentDraftSkill });
+registerDraftSkill(SKILL_IDS.DOCUMENT_REVIEW, { execute: executeDocumentReviewSkill, result: "review" });
+registerDraftSkill(SKILL_IDS.FORM_RESPONSE_DRAFT, { execute: executeFormResponseDraftSkill });
+registerDraftSkill(SKILL_IDS.ACTIVITY_DRAFT, { execute: executeActivityDraftSkill });
+registerDraftSkill(SKILL_IDS.FORM_DRAFT, { execute: executeFormDraftSkill });
+registerDraftSkill(SKILL_IDS.ASSESSMENT_GRADE, { execute: executeAssessmentGradeSkill });
 
 /** Shared by the chip route and the dispatch confirmation. */
 export const executeDispatchSkill = async ({
@@ -5531,14 +5529,14 @@ export const executeDispatchSkill = async ({
   context,
   message,
 }) => {
-  const fn = DISPATCH_EXECUTORS[skillId];
-  if (!fn) {
+  const entry = getDraftSkill(skillId);
+  if (!entry) {
     const err = new Error("이 스킬 실행기가 아직 연결되지 않았습니다.");
     err.status = 501;
     throw err;
   }
   const loaded = await assertSeasonAiAccess(academyId, user, seasonId);
-  return fn({
+  return entry.execute({
     academyId,
     user,
     academy: loaded.academy,
@@ -5550,6 +5548,9 @@ export const executeDispatchSkill = async ({
   });
 };
 
+/**
+ * Alter 한 턴 실행 (Skill 라우팅). 초안 스킬은 레지스트리에서 찾고, 에이전트·검색·대화는 아래에서 처리한다.
+ */
 export const runAlterSkill = async ({
   academyId,
   user,
@@ -5574,28 +5575,9 @@ export const runAlterSkill = async ({
     { allowStudent: studentModeTurn({ skill, customSkillId }) }
   );
 
-  if (skill === SKILL_IDS.SYLLABUS_DRAFT) {
-    const result = await executeSyllabusDraftSkill({
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      context,
-      message,
-      onEvent,
-    });
-    return {
-      skill,
-      text: result.text,
-      review: null,
-      draft: result.draft,
-      tokenUsage: result.tokenUsage,
-    };
-  }
-
-  if (skill === SKILL_IDS.EVALUATION_DRAFT) {
-    const result = await executeEvaluationDraftSkill({
+  const draftSkill = getDraftSkill(skill);
+  if (draftSkill) {
+    const result = await draftSkill.execute({
       academyId,
       user,
       academy,
@@ -5606,154 +5588,7 @@ export const runAlterSkill = async ({
       message,
       onEvent,
     });
-    return {
-      skill,
-      text: result.text,
-      review: null,
-      draft: result.draft,
-      tokenUsage: result.tokenUsage,
-    };
-  }
-
-  if (skill === SKILL_IDS.ARCHIVE_DRAFT) {
-    const result = await executeArchiveDraftSkill({
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      registration,
-      context,
-      message,
-      onEvent,
-    });
-    return {
-      skill,
-      text: result.text,
-      review: null,
-      draft: result.draft,
-      tokenUsage: result.tokenUsage,
-    };
-  }
-
-  if (skill === SKILL_IDS.DOCUMENT_DRAFT) {
-    const result = await executeDocumentDraftSkill({
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      context,
-      message,
-      onEvent,
-    });
-    return {
-      skill,
-      text: result.text,
-      review: null,
-      draft: result.draft,
-      tokenUsage: result.tokenUsage,
-    };
-  }
-
-  if (skill === SKILL_IDS.DOCUMENT_REVIEW) {
-    const result = await executeDocumentReviewSkill({
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      context,
-      message,
-      onEvent,
-    });
-    return {
-      skill,
-      text: result.text,
-      review: result.review,
-      draft: null,
-      tokenUsage: result.tokenUsage,
-    };
-  }
-
-  if (skill === SKILL_IDS.FORM_RESPONSE_DRAFT) {
-    const result = await executeFormResponseDraftSkill({
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      context,
-      message,
-      onEvent,
-    });
-    return {
-      skill,
-      text: result.text,
-      review: null,
-      draft: result.draft,
-      tokenUsage: result.tokenUsage,
-    };
-  }
-
-  if (skill === SKILL_IDS.ACTIVITY_DRAFT) {
-    const result = await executeActivityDraftSkill({
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      context,
-      message,
-      onEvent,
-    });
-    return {
-      skill,
-      text: result.text,
-      review: null,
-      draft: result.draft,
-      tokenUsage: result.tokenUsage,
-    };
-  }
-
-  if (skill === SKILL_IDS.FORM_DRAFT) {
-    const result = await executeFormDraftSkill({
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      context,
-      message,
-      onEvent,
-    });
-    return {
-      skill,
-      text: result.text,
-      review: null,
-      draft: result.draft,
-      tokenUsage: result.tokenUsage,
-    };
-  }
-
-  if (skill === SKILL_IDS.ASSESSMENT_GRADE) {
-    const result = await executeAssessmentGradeSkill({
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      context,
-      message,
-      onEvent,
-    });
-    return {
-      skill,
-      text: result.text,
-      review: null,
-      draft: result.draft,
-      tokenUsage: result.tokenUsage,
-    };
+    return toSkillTurnResult(skill, draftSkill, result);
   }
 
   if (skill === SKILL_IDS.AGENT) {
