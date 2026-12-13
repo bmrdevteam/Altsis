@@ -6,7 +6,7 @@ const textFromCandidate = (data) =>
     .map((part) => part.text)
     .join("");
 
-/** Gemini generateContent JSON → normalized turn. Tool calls stay in the fence wrapper. */
+/** Gemini generateContent JSON → normalized turn. Fence mode reads tool calls from text; native mode passes functionCall parts through. */
 export const fromGeminiPayload = (raw = {}) => {
   if (Array.isArray(raw.candidates)) {
     const reason = raw.candidates[0]?.finishReason;
@@ -17,20 +17,28 @@ export const fromGeminiPayload = (raw = {}) => {
       finish: normalizeFinish(reason, []),
     };
   }
+  const toolCalls = Array.isArray(raw.toolCalls) ? raw.toolCalls : [];
   return {
     text: String(raw.text || ""),
-    toolCalls: [],
+    toolCalls,
     usage: normalizeUsage(raw.tokenUsage || raw.usage || raw.usageMetadata),
-    finish: normalizeFinish(raw.finish || raw.finishReason, []),
+    finish: normalizeFinish(raw.finish || raw.finishReason, toolCalls),
   };
 };
 
-/** @param {{ complete: (req: object) => Promise<object> }} deps */
-export const createGeminiAdapter = ({ complete }) => ({
+/**
+ * Gemini 도구 방식(이음오피스 아이디어 6). 기본은 펜스(글 속 호출 + 형식 재시도).
+ * ALTER_GEMINI_TOOLS=native면 함수 호출을 쓴다. 측정으로 형식 재시도·Alt를 비교한 뒤 기본을 정한다.
+ */
+export const geminiToolMode = (env = process.env) =>
+  String(env?.ALTER_GEMINI_TOOLS || "").trim().toLowerCase() === "native" ? "native" : "fence";
+
+/** @param {{ complete: (req: object) => Promise<object>, native?: boolean }} deps */
+export const createGeminiAdapter = ({ complete, native = false }) => ({
   id: "gemini",
-  capabilities: { nativeTools: false, streaming: true, images: true },
+  capabilities: { nativeTools: native, streaming: true, images: true },
   async generate(req) {
-    const raw = await complete(req);
+    const raw = await complete(native ? { ...req, geminiNativeTools: true } : req);
     return fromGeminiPayload(raw);
   },
 });

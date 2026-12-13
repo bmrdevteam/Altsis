@@ -901,19 +901,84 @@ const anthropicListModels = async ({ apiKey }) => {
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 
+/**
+ * 이음오피스 아이디어 6(2026-12-13): Gemini 네이티브 함수 호출 시험. 기본은 펜스(글 속 호출)이고,
+ * ALTER_GEMINI_TOOLS=native일 때만 alter/providers/llm.js가 도구를 넘긴다. 펜스 경로는 tools를 넘기지 않아 그대로다.
+ * 도구 결과(role "tool")는 functionResponse, 도구를 부른 모델 말은 functionCall로 바꾼다.
+ * Gemini 3은 함수 호출 파트의 thoughtSignature를 다음 요청에 그대로 돌려받아야 하므로 호출에 붙여 둔다.
+ */
+export const toGeminiContents = (messages = []) => {
+  const contents = [];
+  for (const m of messages) {
+    if (m?.role === "tool") {
+      const part = {
+        functionResponse: {
+          name: String(m.name || ""),
+          ...(m.toolCallId && !String(m.toolCallId).startsWith("call_") ? { id: String(m.toolCallId) } : {}),
+          response: { content: String(m.content ?? "") },
+        },
+      };
+      const last = contents[contents.length - 1];
+      // 한 차례에 부른 여러 도구의 결과는 한 user 말에 모은다.
+      if (last?.role === "user" && last.parts.every((one) => one.functionResponse)) last.parts.push(part);
+      else contents.push({ role: "user", parts: [part] });
+      continue;
+    }
+    if (m?.role === "assistant" && Array.isArray(m.toolCalls) && m.toolCalls.length) {
+      const text = typeof m.content === "string" ? m.content : "";
+      contents.push({
+        role: "model",
+        parts: [
+          ...(text ? [{ text }] : []),
+          ...m.toolCalls.map((call) => ({
+            functionCall: {
+              name: String(call.name || ""),
+              args: call.arguments && typeof call.arguments === "object" ? call.arguments : {},
+              ...(call.id && !String(call.id).startsWith("call_") ? { id: String(call.id) } : {}),
+            },
+            ...(call.signature ? { thoughtSignature: String(call.signature) } : {}),
+          })),
+        ],
+      });
+      continue;
+    }
+    contents.push({
+      role: m?.role === "assistant" ? "model" : "user",
+      parts: toGeminiParts(m?.content),
+    });
+  }
+  return contents;
+};
+
+const GEMINI_TOOL_MODES = { auto: "AUTO", none: "NONE", required: "ANY", any: "ANY" };
+
 export const geminiBuildBody = ({
   systemInstruction,
   messages,
   temperature,
   maxTokens,
+  tools,
+  toolChoice,
 }) => ({
   ...(systemInstruction
     ? { systemInstruction: { parts: [{ text: systemInstruction }] } }
     : {}),
-  contents: messages.map((m) => ({
-    role: m.role === "assistant" ? "model" : "user",
-    parts: toGeminiParts(m.content),
-  })),
+  contents: toGeminiContents(messages),
+  ...(Array.isArray(tools) && tools.length
+    ? {
+        // parametersJsonSchema는 JSON Schema를 그대로 받는다(OpenAPI 부분집합으로 바꾸지 않아도 된다).
+        tools: [
+          {
+            functionDeclarations: tools.map((tool) => ({
+              name: tool.name,
+              description: tool.description || "",
+              parametersJsonSchema: tool.parameters || { type: "object", properties: {} },
+            })),
+          },
+        ],
+        toolConfig: { functionCallingConfig: { mode: GEMINI_TOOL_MODES[String(toolChoice || "auto")] || "AUTO" } },
+      }
+    : {}),
   // 강의계획서 등 구조화 생성에서는 thinking 토큰을 최소화
   generationConfig: {
     thinkingConfig: {
@@ -923,6 +988,17 @@ export const geminiBuildBody = ({
     ...(typeof maxTokens === "number" ? { maxOutputTokens: maxTokens } : {}),
   },
 });
+
+/** 응답의 functionCall 파트 → 중립 toolCalls(thoughtSignature는 signature로 붙여 둔다). */
+export const geminiToolCalls = (data) =>
+  (data?.candidates?.[0]?.content?.parts || [])
+    .filter((part) => part?.functionCall?.name)
+    .map((part, index) => ({
+      id: String(part.functionCall.id || `gemini_${index}`),
+      name: String(part.functionCall.name).trim(),
+      arguments: part.functionCall.args && typeof part.functionCall.args === "object" ? part.functionCall.args : {},
+      ...(part.thoughtSignature ? { signature: String(part.thoughtSignature) } : {}),
+    }));
 
 const geminiUsage = (usageMetadata) => {
   if (!usageMetadata) return null;
@@ -951,6 +1027,8 @@ const geminiGenerate = async ({
   messages,
   temperature,
   maxTokens,
+  tools,
+  toolChoice,
 }) => {
   const modelId = geminiNormalizeModel(model);
   let body = geminiBuildBody({
@@ -958,6 +1036,8 @@ const geminiGenerate = async ({
     messages,
     temperature,
     maxTokens,
+    tools,
+    toolChoice,
   });
   const geminiHeaders = {
     "Content-Type": "application/json",
@@ -994,9 +1074,12 @@ const geminiGenerate = async ({
   if (!response.ok) await throwHttpError(response, "gemini");
 
   const data = await response.json();
+  const toolCalls = geminiToolCalls(data);
   return {
     text: geminiExtractText(data),
     tokenUsage: geminiUsage(data.usageMetadata),
+    ...(toolCalls.length ? { toolCalls } : {}),
+    finishReason: data.candidates?.[0]?.finishReason,
   };
 };
 
@@ -1143,11 +1226,16 @@ export const generateText = async ({
   maxTokens,
   tools,
   toolChoice,
+  geminiNativeTools = false,
 }) => {
   const blocked = demoKeyWithoutAgent(apiKey);
   if (blocked) return blocked;
   const resolvedProvider = resolveProvider(provider);
-  const nativeTools = providerSupportsNativeTools(resolvedProvider) ? tools : undefined;
+  // Gemini는 펜스(글 속 호출)가 기본이다. 네이티브 함수 호출은 Alter 시험 경로가 geminiNativeTools로 켤 때만(ALTER_GEMINI_TOOLS=native).
+  const nativeTools =
+    providerSupportsNativeTools(resolvedProvider) || (resolvedProvider === "gemini" && geminiNativeTools === true)
+      ? tools
+      : undefined;
   return getAdapter(resolvedProvider).generate({
     apiKey,
     model: resolveModel(resolvedProvider, model),
