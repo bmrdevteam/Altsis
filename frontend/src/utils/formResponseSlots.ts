@@ -367,3 +367,11 @@ export const isAcceptableMergedDocResponse = (
 
   return true;
 };
+
+/** 초안을 만들 때만 쓰는 내부 표시. 화면과 저장본에 남으면 안 된다(#851·#868). */
+const INTERNAL_DRAFT_MARKER_RE = /<<<|>>>|\bEND_SLOT\b|\bSLOT\s*\(|\(추론\)/;
+
+/** 값에 내부 표시가 남았는가(바탕 문서에 원래 있던 것은 빼고 본다). */
+export const hasInternalDraftMarkers = (value: string, base = "") =>
+  INTERNAL_DRAFT_MARKER_RE.test(String(value || "")) &&
+  !INTERNAL_DRAFT_MARKER_RE.test(String(base || ""));

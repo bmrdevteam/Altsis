@@ -103,6 +103,7 @@ import {
   inferFormDraftType,
 } from "./formDraft.js";
 import { activityDraftProblems, activityRepairRequest } from "./activityDraftCheck.js";
+import { describeRefineSlots, docResponseGapsNote, docResponseRefinePlan, keepCurrentSlotValues, readDocResponseSlotValues, unfilledDocResponseSlots } from "./docResponseRefine.js";
 import {
   describeDocResponseSlotsForPrompt,
   isAcceptableMergedDocResponse,
@@ -110,6 +111,7 @@ import {
   looksLikeFullDocRewrite,
   mergeDocResponseTemplate,
   hasDocResponseMarkers,
+  scrubDocResponseMarkers,
   pickDocResponseBase,
   parseDocResponseSlotFills,
   redactImagesForPrompt,
@@ -3912,6 +3914,8 @@ export const executeFormResponseDraftSkill = async ({
 
   /** @type {Record<string, string>} fieldId → baseDocument for merge */
   const docResponseBases = {};
+  /** @type {Record<string, string[]>} fieldId → 칸별로 지킬 값(다듬기의 지금 값, 재시도 때는 앞서 채운 값, #868) */
+  const docResponseKeep = {};
   let anyDocSlots = false;
   let anyInferredSlots = false;
 
@@ -3930,9 +3934,13 @@ export const executeFormResponseDraftSkill = async ({
               : JSON.stringify(cur);
         // 「새로 작성」은 양식 원본(빈 기안문 표)에서 시작한다. 전에 채운 응답을 바탕으로 쓰면 작성 칸이 이미 채워져
         // 빈 칸이 공개 행 같은 엉뚱한 칸뿐이라, 표 안 제목·본문은 옛 값으로 남고 새 글이 공개 행에 들어갔다(#851).
-        const baseDocument = pickDocResponseBase({ writeMode, template, current: currentStr });
+        // 다듬기는 지금 응답을 양식의 작성 칸에 맞춰 칸별 값으로 읽고, 양식 원본에 칸별로 다시 넣는다(#868).
+        const refine = docResponseRefinePlan({ writeMode, template, current: currentStr });
+        const baseDocument = refine ? refine.base : pickDocResponseBase({ writeMode, template, current: currentStr });
         docResponseBases[String(f.fieldId)] = baseDocument;
+        if (refine) docResponseKeep[String(f.fieldId)] = refine.currentValues;
         const slotDesc = describeDocResponseSlotsForPrompt(baseDocument);
+        if (refine) slotDesc.list = describeRefineSlots(baseDocument, refine.currentValues);
         if (slotDesc.list) {
           anyDocSlots = true;
           if (slotDesc.inferred) anyInferredSlots = true;
@@ -4004,7 +4012,7 @@ ${slotDesc.list || "(작성 칸 없음 — 골격 유지하며 빈칸만 채우�
 채운 본문 마크다운
 <<<END_SLOT>>>
 - writeSlots에 적힌 칸을 빠짐없이, 양식에 나온 순서·표기(또는 라벨) 그대로 사용하세요.
-${inferredSlotNote}- <<KEEP_IMAGE_n>>·로고·기존 이미지를 data:image/base64로 출력하지 마세요. 첨부 사진은 참고만 하고 본문에 붙이지 마세요.
+${inferredSlotNote}${Object.keys(docResponseKeep).length ? "- `지금 값`이 붙은 칸은 바꿀 칸만 SLOT으로 쓰세요. 쓰지 않은 칸은 지금 값이 그대로 남습니다.\n" : ""}- <<KEEP_IMAGE_n>>·로고·기존 이미지를 data:image/base64로 출력하지 마세요. 첨부 사진은 참고만 하고 본문에 붙이지 마세요.
 - 첨부 이미지·요청은 칸에 넣을 글의 근거로만 사용하세요.`
       : "";
 
@@ -4086,6 +4094,7 @@ ${currentJson || "{}"}
   const applyParsedFields = (parsedByField) => {
     const byField = {};
     const slotViolations = [];
+    const gaps = {};
     for (const [fid, val] of Object.entries(parsedByField || {})) {
       if (typeof val === "string") {
         const aiFill = truncateText(
@@ -4116,7 +4125,10 @@ ${currentJson || "{}"}
             if (!isAcceptableMergedDocResponse(base, merged)) continue;
             // 내부 표시가 남은 병합본은 반영하지 않는다(빠진 칸으로 알린다, #851).
             if (hasDocResponseMarkers(merged, base)) continue;
-            byField[fid] = merged;
+            // 모델이 쓰지 않은 칸은 지킬 값으로 채우고, 그래도 빈 작성 칸은 다시 묻는다(#868).
+            byField[fid] = keepCurrentSlotValues(base, merged, docResponseKeep[fid]);
+            const left = unfilledDocResponseSlots(byField[fid]);
+            if (left.length) gaps[fid] = left;
           } else {
             const cleaned = sanitizeAiDocResponseFill(aiFill);
             if (!cleaned.trim() || isBrokenDocResponseImageDump(cleaned)) {
@@ -4124,15 +4136,16 @@ ${currentJson || "{}"}
             }
             byField[fid] = cleaned;
           }
-        } else if (aiFill.trim()) {
-          byField[fid] = aiFill;
+        } else if (scrubDocResponseMarkers(aiFill).trim()) {
+          // 글 칸에도 내부 표시(SLOT·(추론))가 남지 않게 지운다(#868).
+          byField[fid] = scrubDocResponseMarkers(aiFill);
         }
       } else if (val != null) {
         byField[fid] = val;
       }
     }
     const missing = targetFieldIds.filter((id) => !(id in byField));
-    return { byField, slotViolations, missing };
+    return { byField, slotViolations, missing, gaps };
   };
 
   const systemInstruction = `You are Alter, a school form-response drafting assistant. Output ONLY <<<FIELD <fieldId> type=...>>> / <<<END_FIELD>>> blocks — no preamble. Put the exact field id from the prompt right after FIELD (e.g. <<<FIELD 19cf85ff-... type=text>>>). Do NOT write id= before the field id. Do not use Korean labels as ids. Follow field types and options strictly. For docResponse with writeSlots, you MUST use <<<SLOT …>>> fills inside the FIELD and MUST NOT rewrite the whole template or emit <table>/full HTML. Never output data:image or base64. Never drop logos/tables/수신·경유.`;
@@ -4163,18 +4176,24 @@ ${currentJson || "{}"}
       userCandidates
     );
 
-    let { byField, slotViolations, missing } = applyParsedFields(
+    let { byField, slotViolations, missing, gaps } = applyParsedFields(
       parsed.byField
     );
+    const gapIds = Object.keys(gaps);
+    // 재시도는 빈 칸만 쓰므로, 앞서 채운 칸을 지킬 값으로 넘긴다.
+    for (const fid of gapIds) {
+      docResponseKeep[fid] = readDocResponseSlotValues(docResponseBases[fid], byField[fid]) || docResponseKeep[fid];
+    }
 
-    if (missing.length > 0 || slotViolations.length > 0) {
+    if (missing.length > 0 || slotViolations.length > 0 || gapIds.length > 0) {
       emit("step", { message: "누락·형식 오류 필드를 다시 작성하는 중..." });
-      const retryIds = [...new Set([...missing, ...slotViolations])];
+      const retryIds = [...new Set([...missing, ...slotViolations, ...gapIds])];
       const retryPrompt = `이전 출력이 불완전합니다. 아래 필드만 <<<FIELD <fieldId> type=...>>> / <<<END_FIELD>>> 블록으로 다시 출력하세요 (id= 접두사 금지). 다른 설명은 금지합니다.
 - 누락 필드 id: ${missing.length ? missing.join(", ") : "(없음)"}
 - 슬롯 위반 필드 id (표·양식 전체 재작성 금지, <<<SLOT …>>>/<<<END_SLOT>>> 만): ${
         slotViolations.length ? slotViolations.join(", ") : "(없음)"
       }
+- 빈 작성 칸이 남은 필드: ${gapIds.length ? gapIds.map((id) => `${id} ${gaps[id].join(", ")}`).join(" / ") : "(없음)"} (이 칸만 SLOT 블록으로)
 - 대상: ${retryIds.join(", ")}
 - writeSlots가 있는 docResponse는 SLOT 블록만 넣으세요.`;
       const retried = await runEvaluationGeneration({
@@ -4218,10 +4237,15 @@ ${currentJson || "{}"}
 
     const filledCount = Object.keys(byField).length;
     const totalCount = targetFieldIds.length;
+    const gapsNote = docResponseGapsNote(
+      writableFields
+        .filter((f) => String(f.fieldId) in docResponseBases && typeof byField[String(f.fieldId)] === "string")
+        .map((f) => ({ label: f.label, slots: unfilledDocResponseSlots(byField[String(f.fieldId)]) }))
+    );
     const partialNote =
-      filledCount < totalCount
+      (filledCount < totalCount
         ? ` (${filledCount}/${totalCount}개 필드만 반영)`
-        : "";
+        : "") + gapsNote;
     const summary =
       writeMode === "refine"
         ? hasDocTemplate || anyDocSlots

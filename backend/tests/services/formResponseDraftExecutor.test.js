@@ -1,7 +1,7 @@
 /**
  * 응답 초안 실행기(executeFormResponseDraftSkill) 특성 시험(#867).
  * #868이 이 실행기와 칸 병합을 고치기 전의 동작을 고정한다.
- * 알려진 결함은 test.failing으로 바라는 결과를 적어 둔다. #868이 고치면 통과하게 되어 failing 표시를 떼야 한다.
+ * #867에서 test.failing으로 적어 둔 결함 2건은 #868에서 고쳐 일반 시험으로 바꿨다.
  */
 jest.mock("../../src/services/aiProvider.js", () =>
   require("../helpers/fakeProvider.js").mockAiProviderModule()
@@ -173,6 +173,15 @@ describe("③ 잘못된 응답·빈 응답·오류", () => {
   });
 });
 
+test("글 칸에 남은 내부 표시도 지운다(#868)", async () => {
+  fakeProvider.reply(`<<<FIELD f-title type=text>>>
+<<<SLOT (작성)>>>교재 구입 결재 (추론)<<<END_SLOT>>>
+<<<END_FIELD>>>`);
+  const out = await run(approvalContext({ targetFieldIds: ["f-title"] }));
+  expect(out.draft.byField["f-title"]).not.toMatch(MARKERS);
+  expect(out.draft.byField["f-title"]).toContain("교재 구입 결재");
+});
+
 describe("④ 사용량 합산", () => {
   test("다시 물은 호출까지 사용량을 더해 돌려주고 성공 기록에 남긴다", async () => {
     fakeProvider
@@ -189,10 +198,10 @@ describe("④ 사용량 합산", () => {
   });
 });
 
-describe("알려진 결함(#868에서 고침)", () => {
-  // 다듬기에서 현재 값이 채워진 기안문은 작성 칸이 남지 않아 빈칸 추론이 「교감」「옛 제목」 같은 기존 값을 칸으로 잡는다.
-  // 모델이 (작성) 칸으로 채우면 맞는 칸이 없어 새 글이 표 줄 끝에 붙고(표가 깨짐) 옛 제목·본문은 그대로 남는다.
-  test.failing("다듬기: 표 안 제목·본문이 새 값으로 바뀌고 표 줄이 깨지지 않는다", async () => {
+describe("기안문 칸별 채우기(#868)", () => {
+  // 고치기 전: 다듬기에서 지금 응답을 바탕으로 빈칸을 추론해 「교감」「옛 제목」을 칸으로 잡았고,
+  // 새 글이 표 줄 끝에 붙고 옛 제목·본문이 남았다.
+  test("다듬기: 표 안 제목·본문이 새 값으로 바뀌고, 쓰지 않은 칸은 지금 값을 지킨다", async () => {
     fakeProvider.reply(`<<<FIELD f-doc type=docResponse>>>
 <<<SLOT (작성)>>>
 새 제목
@@ -208,21 +217,36 @@ describe("알려진 결함(#868에서 고침)", () => {
     const doc = out.draft.byField["f-doc"] || "";
     expect(doc).toContain("| 제목 | 새 제목 |");
     expect(doc).toContain("| 새 본문 |");
+    expect(doc).toContain("금액: 1,000원");
     expect(doc).not.toContain("옛 제목");
     expect(doc).not.toMatch(/\|[^|\n]*\|[^|\n]+$/m); // 표 줄 뒤에 글이 붙지 않는다
+    expect(fakeProvider.calls).toHaveLength(1);
+    expect(out.text).toBe("1개 필드에 양식 내용을 채웠습니다.");
   });
 
-  test("현재 동작(다듬기): 칸 추론이 기존 값을 칸으로 잡는다", async () => {
+  test("다듬기 프롬프트는 양식 원본의 작성 칸에 지금 값을 붙여 보여 준다", async () => {
     fakeProvider.reply("<<<FIELD f-doc type=docResponse>>>\n<<<SLOT (작성)>>>\n새 제목\n<<<END_SLOT>>>\n<<<END_FIELD>>>");
     await run(
       approvalContext({ writeMode: "refine", targetFieldIds: ["f-doc"], currentResponses: { "f-doc": filledOldDoc() } }),
       "제목을 새 제목으로"
     );
-    expect(fakeProvider.userText(0)).toMatch(/writeSlots=\n1\. \(교감\) \(추론\)\n2\. \(옛 제목\) \(추론\)\n3\. \(옛 본문\) \(추론\)/);
+    const prompt = fakeProvider.userText(0);
+    expect(prompt).toContain("writeSlots=\n1. (작성) — 지금 값: 옛 제목\n2. (본문 작성) — 지금 값: 옛 본문\n3. (금액 작성) — 지금 값: 1,000원");
+    expect(prompt).not.toContain("(추론)");
+    expect(prompt).toContain("쓰지 않은 칸은 지금 값이 그대로 남습니다.");
   });
 
-  // 일부 작성 칸만 채우면 나머지 칸이 「(본문 작성)」 그대로 남는데, 다시 묻지도 않고 「다 만들었다」고 말한다.
-  test.failing("일부 칸만 채우면 빈 칸을 다시 묻거나 빠진 칸을 알린다", async () => {
+  test("양식과 골격이 다른 지금 응답은 예전처럼 지금 응답을 바탕으로 한다", async () => {
+    fakeProvider.reply("<<<FIELD f-doc type=docResponse>>>\n<<<SLOT 1>>>\n새 글\n<<<END_SLOT>>>\n<<<END_FIELD>>>").reply("");
+    await run(
+      approvalContext({ writeMode: "refine", targetFieldIds: ["f-doc"], currentResponses: { "f-doc": "# 전혀 다른 문서\n\n| 항목 | 값 |\n| --- | --- |\n| 이름 | |" } }),
+      "다듬어 줘"
+    );
+    expect(fakeProvider.userText(0)).toContain("(추론)");
+  });
+
+  // 고치기 전: 일부 칸만 채우면 「(본문 작성)」이 그대로 남았는데 다시 묻지 않고 다 만들었다고 했다.
+  test("일부 칸만 채우면 빈 칸만 다시 묻고, 앞서 채운 칸은 지킨다", async () => {
     fakeProvider
       .reply(`<<<FIELD f-title type=text>>>
 교재 구입 결재
@@ -232,24 +256,38 @@ describe("알려진 결함(#868에서 고침)", () => {
 교재 구입 결재
 <<<END_SLOT>>>
 <<<END_FIELD>>>`)
-      .reply("");
+      .reply(`<<<FIELD f-doc type=docResponse>>>
+<<<SLOT (본문 작성)>>>
+수업용 교재를 구입하고자 합니다.
+<<<END_SLOT>>>
+<<<SLOT (금액 작성)>>>
+24,300원
+<<<END_SLOT>>>
+<<<END_FIELD>>>`);
     const out = await run(approvalContext({ targetFieldIds: ["f-title", "f-doc"] }));
-    const doc = out.draft.byField["f-doc"] || "";
-    const retried = fakeProvider.calls.length > 1;
-    const told = /본문 작성|금액 작성|빈 칸|비어/.test(out.text);
-    expect(retried || told).toBe(true);
-    if (doc) expect(doc).not.toMatch(EMPTY_SLOTS);
+    expect(fakeProvider.calls).toHaveLength(2);
+    expect(fakeProvider.userText(1)).toContain("빈 작성 칸이 남은 필드: f-doc (본문 작성), (금액 작성)");
+    const doc = out.draft.byField["f-doc"];
+    expect(doc).toContain("| 제목 | 교재 구입 결재 |");
+    expect(doc).toContain("| 수업용 교재를 구입하고자 합니다. |");
+    expect(doc).toContain("금액: 24,300원");
+    expect(doc).not.toMatch(EMPTY_SLOTS);
+    expect(out.text).toBe("2개 필드 응답 초안을 만들었습니다.");
   });
 
-  test("현재 동작(일부 칸): 남은 작성 칸을 그대로 두고 다 만들었다고 말한다", async () => {
-    fakeProvider.reply(`<<<FIELD f-doc type=docResponse>>>
+  test("다시 물어도 빈 칸이 남으면 답에 채우지 못한 칸을 적는다", async () => {
+    fakeProvider
+      .reply(`<<<FIELD f-doc type=docResponse>>>
 <<<SLOT (작성)>>>
 교재 구입 결재
 <<<END_SLOT>>>
-<<<END_FIELD>>>`);
+<<<END_FIELD>>>`)
+      .reply("");
     const out = await run(approvalContext({ targetFieldIds: ["f-doc"] }));
-    expect(fakeProvider.calls).toHaveLength(1);
-    expect(out.draft.byField["f-doc"]).toContain("| (본문 작성) |");
-    expect(out.text).toBe("1개 필드 응답 초안을 만들었습니다.");
+    expect(fakeProvider.calls).toHaveLength(2);
+    expect(out.draft.byField["f-doc"]).toContain("| 제목 | 교재 구입 결재 |");
+    expect(out.text).toBe(
+      "1개 필드 응답 초안을 만들었습니다. 채우지 못한 칸: 「기안문」 (본문 작성), (금액 작성). 직접 채우거나 내용을 더 알려 주세요."
+    );
   });
 });
