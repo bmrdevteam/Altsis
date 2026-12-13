@@ -65,11 +65,30 @@ jobs:
       # 라우팅 골든 세트(#862): dev 세트만 규칙 라우터로 채점한다. 보류 세트 채점은 routing-heldout 수동 잡에서만 돈다.
       - name: 라우팅 골든 세트 채점(dev)
         run: npm run -s eval:routing -- --split=dev --check-baseline --verbose
+      # 작업 PR(→ alter-feature-sweep)은 PR 전체 차이로 본다.
+      # 반영 PR(→ v20·dev·main)은 이미 검사를 통과한 작업 PR 여럿을 합친 것이라, 합친 PR(첫 부모 줄의 병합 커밋)마다 따로 보고
+      # 병합 없이 바로 올린 커밋은 한 묶음으로 본다. 전체로 보면 서로 다른 PR의 보류 파일과 라우터 코드가 섞여 늘 실패한다(#983).
       - name: 보류 세트 누출 검사
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: git diff --name-only "origin/$BASE_REF...HEAD" | npm run -s eval:routing -- --leak-guard
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$BASE_REF" = "alter-feature-sweep" ]; then
+            git diff --name-only "origin/$BASE_REF...HEAD" | npm run -s eval:routing -- --leak-guard
+            exit 0
+          fi
+          base=$(git merge-base "origin/$BASE_REF" "$HEAD_SHA")
+          {
+            for m in $(git rev-list --first-parent --merges "$base..$HEAD_SHA"); do
+              echo "### $(git log -1 --format=%s "$m")"
+              git diff --name-only "$m^1" "$m"
+            done
+            echo "### 병합 없이 올린 커밋"
+            for c in $(git rev-list --first-parent --no-merges "$base..$HEAD_SHA"); do
+              git diff --name-only "$c^" "$c"
+            done
+          } | npm run -s eval:routing -- --leak-guard --units
       # sweep 대상 PR은 라우팅 경로(의도·스킬·정책·러너·턴 처리)가 바뀐 경우에만 시나리오 평가를 돌린다.
       # 다른 대상(v20·dev·main)과 workflow_dispatch는 늘 돌린다.
       - name: 라우팅 경로 변경 확인

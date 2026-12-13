@@ -64,6 +64,7 @@
 - PR마다: 두 분할의 형식과 누출(변형·group 겹침) 검사, dev 세트 규칙 라우터 채점, 잘못된 쓰기가 `baseline.dev.json`보다 늘면 실패.
 - 보류 세트 채점은 PR에서 돌리지 않는다. `routing-heldout` 워크플로를 지정된 사람이 수동으로 돌리고 숫자만 공유한다.
 - 보류 파일과 라우터 코드(`leakGuard.js ROUTER_CODE_RE`)를 한 PR에서 함께 고치면 실패한다.
+  작업 브랜치를 v20·dev·main으로 반영하는 PR은 합친 작업 PR마다 따로 본다(`--leak-guard --units`). 병합 없이 바로 올린 커밋은 한 묶음으로 본다.
 
 ## 누출 방지 절차
 

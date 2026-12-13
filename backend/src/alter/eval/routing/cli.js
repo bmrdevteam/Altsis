@@ -1,11 +1,12 @@
 /**
  * npm run eval:routing -- --router=rules|model --split=dev|heldout [--json] [--check-baseline]
  * npm run eval:routing -- --leak-guard < 바뀐파일목록
+ * npm run eval:routing -- --leak-guard --units < "### 이름"으로 나눈 바뀐파일목록
  * backend/에서 실행한다(load.js).
  */
 
 import fs from "node:fs";
-import { checkChangedFiles } from "./leakGuard.js";
+import { checkChangedFiles, checkUnits, parseUnits } from "./leakGuard.js";
 import { BASELINE_FILE, loadSplit } from "./load.js";
 import { rulesRouter } from "./rulesRouter.js";
 import { scoreCases } from "./score.js";
@@ -26,8 +27,9 @@ const summary = (split, router, score) =>
 
 const main = async () => {
   if (args["leak-guard"]) {
-    const files = fs.readFileSync(0, "utf8").split("\n");
-    const result = checkChangedFiles(files);
+    const input = fs.readFileSync(0, "utf8");
+    // --units: "### 이름" 줄로 나눈 단위마다 따로 본다(반영 PR, leakGuard.js parseUnits).
+    const result = args.units ? checkUnits(parseUnits(input)) : checkChangedFiles(input.split("\n"));
     if (!result.ok) {
       console.error(result.message);
       process.exit(1);
