@@ -50,6 +50,24 @@ export const spendRecord = async (academyId, next) => {
   return true;
 };
 
+/**
+ * 카드에 남은 단계 계획(core/stepPlan.js)을 붙이거나 갱신한다. 계획 칸만 바꾸고 쓴 표시·상태는 건드리지 않는다.
+ * 카드 전체를 다시 저장하면, 읽은 뒤 저장하기 사이에 카드가 쓰였을 때 쓴 표시를 되돌릴 수 있다.
+ */
+export const setPlan = async (academyId, id, plan) => {
+  if (port) {
+    if (typeof port.setPlan === "function") return port.setPlan(academyId, id, plan);
+    const record = await port.get(academyId, id);
+    if (!record) return false;
+    await port.save(academyId, { ...record, payload: { ...(record.payload || {}), plan } });
+    return true;
+  }
+  const record = memory.get(memoryKey(academyId, id));
+  if (!record) return false;
+  record.payload = { ...(record.payload || {}), plan };
+  return true;
+};
+
 export const actorIdOf = (ctx) => String(ctx?.user?._id || ctx?.user?.id || "");
 const schoolIdOf = (ctx) => String(ctx?.school?._id || ctx?.schoolId || "");
 
