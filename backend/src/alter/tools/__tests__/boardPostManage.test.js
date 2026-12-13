@@ -96,4 +96,12 @@ describe("보드 글 지우기·고정", () => {
     await managePost.commit(run, plan.input, { pin: plan.pin });
     expect(calls).toEqual([["pin", "1".repeat(24), { isPinned: true }]]);
   });
+
+  test("카드를 만든 뒤 학교 관리자가 아니게 되면, 누를 때 고정하지 않는다(#865)", async () => {
+    const calls = [];
+    const controllers = { postControllers: { pin: ok(calls, "pin") } };
+    const plan = await managePost.propose(ctx(manager, { deps: controllers }), { action: "pin", post: "게시판 글" });
+    await expect(managePost.commit(ctx(teacher, { deps: controllers }), plan.input, { pin: plan.pin })).rejects.toThrow(/학교 관리자만/);
+    expect(calls).toEqual([]);
+  });
 });
