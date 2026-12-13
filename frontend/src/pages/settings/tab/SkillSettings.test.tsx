@@ -98,3 +98,50 @@ it("서버가 거절한 이유(같은 이름 등)를 그대로 보인다", async
   await click("지우기");
   expect(container.textContent).toContain("스킬을 찾을 수 없습니다.");
 });
+
+it("숨은 지시 경고와 이전 판을 보이고, 판을 골라 되돌린다", async () => {
+  mockDb.R.mockResolvedValue({
+    skills: [
+      {
+        ...skill,
+        warnings: [{ code: "hide", label: "사용자에게 숨기라는 말", excerpt: "알리지 마세요" }],
+        versions: [
+          {
+            _id: "v1",
+            name: "주간 점검",
+            when: "",
+            prompt: "1. 할 일을 본다.\n2. 옛 줄",
+            tools: ["get_my_todos"],
+            savedAt: null,
+            savedByName: "가교사",
+          },
+        ],
+      },
+    ],
+    tools: [{ name: "get_my_todos", label: "내 할 일" }],
+    isStaff: false,
+  });
+  mockDb.C.mockResolvedValue({ skill });
+  await mount();
+  expect(container.textContent).toContain("사용자에게 숨기라는 말: 「알리지 마세요」");
+  expect(container.textContent).toContain("이전 판 1개");
+  expect(container.textContent).toContain("절차: 이 판에만 1줄, 지금만 0줄");
+  await click("이 판으로 되돌리기");
+  expect(window.confirm).toHaveBeenCalled();
+  expect(mockDb.C).toHaveBeenCalledWith({
+    location: "ai/alter/skills/k1/revert",
+    data: { season: "season1", version: "v1" },
+  });
+  expect(container.textContent).toContain("이전 판으로 되돌렸습니다.");
+});
+
+it("저장한 스킬에 경고가 붙으면 저장 안내에 함께 알린다", async () => {
+  mockDb.U.mockResolvedValue({
+    skill: { ...skill, warnings: [{ code: "hide", label: "사용자에게 숨기라는 말", excerpt: "몰래" }] },
+  });
+  await mount();
+  await click("고치기");
+  await click("저장");
+  expect(mockDb.U).toHaveBeenCalled();
+  expect(container.textContent).toContain("스킬을 고쳤습니다. 숨은 지시로 보이는 말이 있어");
+});
