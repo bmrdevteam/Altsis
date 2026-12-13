@@ -32,6 +32,7 @@ import {
   normalizeExamples,
   normalizeUserInputs,
   extractSyllabusInputFields,
+  extractSyllabusChoiceFields,
   pickSyllabusChoiceRequests,
   examplesFromSyllabusInfo,
   buildStyleRubricFromExamples,
@@ -1156,6 +1157,10 @@ ${normalizeGuidelines(
   if (context.classTitle) {
     prompt += `- 수업명: ${context.classTitle}\n`;
   }
+  // 양식의 주차 칸 수. 본문은 6주 과정이라 쓰고 주차 칸은 8개를 채웠다(#907).
+  if (Number(context.weekCount) > 0) {
+    prompt += `- 주차 칸: ${context.weekCount}개(1~${context.weekCount}주차). 수업 기간·차시를 말하는 칸도 이 주차 수에 맞추세요.\n`;
+  }
 
   prompt += `
 ## 교사 제공 자료
@@ -1392,7 +1397,14 @@ export const executeSyllabusDraftSkill = async ({
 
   const draftChunks = [];
   let tokenUsage = null;
-  const draftContext = { ...(context || {}), sourceText };
+  // 새 수업이라 화면 수업명이 비었으면 요청에 따옴표로 준 수업명을 쓴다(#907).
+  const requestedTitle = String(context?.classTitle || "").trim() ? "" : requestedClassTitle(message);
+  const draftContext = {
+    ...(context || {}),
+    sourceText,
+    ...(requestedTitle ? { classTitle: requestedTitle } : {}),
+    weekCount: syllabusWeekCount(fields),
+  };
   const attachments = Array.isArray(context?.attachments)
     ? context.attachments
     : [];
@@ -1526,10 +1538,13 @@ export const executeSyllabusDraftSkill = async ({
     tokenUsage,
   });
 
+  const items = [...merged.items, ...choice.items];
   const draft = {
     kind: "syllabus",
     summary: choice.problems.length ? `${merged.summary} (고르는 칸 못 맞춘 것: ${choice.problems.join(" ")})`.trim() : merged.summary,
-    items: [...merged.items, ...choice.items],
+    items,
+    // 초안이 채우지 않는 칸. 카드가 「14/14항목」이라며 기본 칸이 빈 것을 숨겼다(#907).
+    leftOut: syllabusDraftLeftOut({ formSyllabus: context?.formSyllabus, items, requestedTitle }),
   };
 
   return {
@@ -1542,15 +1557,46 @@ export const executeSyllabusDraftSkill = async ({
   };
 };
 
+/** 강의계획서 양식 밖의 수업 개설 칸. 초안 스킬은 이 칸을 채우지 않는다(수업 개설 화면의 입력). */
+export const SYLLABUS_BASIC_FIELDS = Object.freeze(["수업명", "교과", "학점", "시간", "강의실", "수강정원"]);
+
+const REQUESTED_TITLE_RE = /['‘"“「『]([^'’"”」』\n]{2,60})['’"”」』]\s*(?:이?라는\s*)?(?:수업|강좌|과목)/;
+
+/** 요청에 따옴표로 준 수업명: 「'[그록 시험] AI 탐구' 수업 개설 초안」 → [그록 시험] AI 탐구. 없으면 "". */
+export const requestedClassTitle = (message = "") => REQUESTED_TITLE_RE.exec(String(message || ""))?.[1]?.trim() || "";
+
+/** 양식의 주차 칸 수(「1주차 학습내용」 같은 칸). */
+export const syllabusWeekCount = (fields = []) =>
+  (fields || []).filter((f) => /^\s*\d+\s*주\s*차/.test(String(f?.name || ""))).length;
+
+/** 초안이 채우지 않는 칸: 개설 기본 칸, 값이 없는 고르는 칸, 요청에 준 수업명. */
+export const syllabusDraftLeftOut = ({ formSyllabus, items = [], requestedTitle = "" } = {}) => {
+  const filled = new Set((items || []).filter((it) => String(it?.value || "").trim()).map((it) => it.field));
+  const choices = extractSyllabusChoiceFields(formSyllabus)
+    .map((f) => f.name)
+    .filter((name) => name && !filled.has(name));
+  return { basics: [...SYLLABUS_BASIC_FIELDS], choices, ...(requestedTitle ? { title: requestedTitle } : {}) };
+};
+
 export const formatSyllabusDraftAsChatText = (draft, { fromServer = false } = {}) => {
   if (!draft) return "초안을 만들지 못했습니다.";
   const items = draft.items || [];
   const filled = items.filter((it) => it.value).length;
+  const left = draft.leftOut || null;
+  const total = items.length + (left?.choices?.length || 0);
   const lines = [
-    `**【수업 초안 · ${filled}/${items.length}항목】**`,
+    `**【강의계획서 초안 · ${filled}/${total}칸】**`,
     "",
     draft.summary || "",
   ];
+  if (left) {
+    lines.push("", "이 초안이 채우지 않은 칸:");
+    if (left.title) lines.push(`- 요청한 수업명 「${left.title}」: 수업명 칸에 직접 넣어 주세요.`);
+    if (left.basics?.length) lines.push(`- 수업 개설 칸(${left.basics.join("·")}): 수업 개설 화면에서 직접 입력합니다.`);
+    if (left.choices?.length) {
+      lines.push(`- 고르는 칸(${left.choices.join("·")}): 칸마다 무엇으로 고를지 말해 주면 맞춥니다.`);
+    }
+  }
   // 화면 밖 초안은 반영할 화면이 없다. 저장 안내는 dispatch 저장 단계(syllabusDraftSave)가 붙인다.
   if (!fromServer) {
     lines.push("", "아래 미리보기를 확인한 뒤 「전체에 반영」을 누르면 학습 계획서에 채워집니다.");
