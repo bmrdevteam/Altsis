@@ -91,6 +91,21 @@ svg {
 }
 
 @media print {
+  /*
+   * 인쇄물에는 고른 값만 글자로 남긴다(#727: 계획서 인쇄에 셀렉트 화살표 ▾가 찍히고 등급기준 값이 칸 폭에서 잘렸다).
+   */
+  select {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    padding-right: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    text-overflow: clip !important;
+  }
+
   .content {
     max-width: 100% !important;
     height: auto !important;

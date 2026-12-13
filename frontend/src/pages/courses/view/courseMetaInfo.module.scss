@@ -103,6 +103,11 @@
   .meta_item {
     border-radius: 0;
   }
+
+  /* 승인 상태 배지는 화면용이다(#727). */
+  .meta_item_status {
+    display: none !important;
+  }
 }
 
 /* ─── 새 디자인 스타일(베타): 칸 대신 띠 안의 한 줄 정보 ─── */
