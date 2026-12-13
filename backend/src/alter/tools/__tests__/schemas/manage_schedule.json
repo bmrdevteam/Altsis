@@ -1,0 +1,109 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "list",
+        "propose_create",
+        "propose_delete"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string"
+    },
+    "scheduleId": {
+      "type": "string"
+    },
+    "timezone": {
+      "type": "string"
+    },
+    "trigger": {
+      "type": "string",
+      "enum": [
+        "time",
+        "event"
+      ]
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "debounceMs": {
+          "type": "integer"
+        },
+        "dmOptIn": {
+          "type": "boolean"
+        },
+        "filters": {
+          "type": "object",
+          "properties": {
+            "boardIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "formIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "senderUserIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "calendarScope": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "schedule": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "once",
+            "daily",
+            "weekly"
+          ]
+        },
+        "time": {
+          "type": "string"
+        },
+        "weekdays": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          }
+        },
+        "onceAt": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}

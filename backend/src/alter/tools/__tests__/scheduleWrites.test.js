@@ -8,7 +8,7 @@ import { planRepeat, repeatLabel } from "../lib/eventRepeat.js";
 import { eventPin, planEventUpdate } from "../lib/personalEventPlan.js";
 import { pickCalendar } from "../lib/eventAccess.js";
 import { writableEventScope } from "../../policy/calendarAccess.js";
-import { boardWorkFamilies } from "../../skills/intent.js";
+import { boardWorkFamilies } from "../../routing/rules/intent.js";
 import { recurrenceSpans } from "../../../utils/calendarRecurrence.js";
 
 const SCHOOL = "64b000000000000000000001";

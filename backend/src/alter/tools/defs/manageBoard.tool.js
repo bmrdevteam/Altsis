@@ -348,6 +348,8 @@ const manageBoard = defineTool({
     confirmation: "both",
     studentAllowed: false,
     requiredRoles: ["owner", "admin", "manager", "teacher"],
+    // 보드 라우트의 isBoardEnabled와 같은 스위치(policy/skillGate.js boardUsable). 목록과 카드를 누를 때 모두 본다.
+    requiredFlags: ["boardUsable"],
     costTier: "low",
   },
   promptHints: ["보드 만들기·복제·고치기·사람 넣고 빼기: manage_board."],

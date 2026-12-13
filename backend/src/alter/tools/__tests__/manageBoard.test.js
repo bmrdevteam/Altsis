@@ -1,6 +1,6 @@
 import manageBoard from "../defs/manageBoard.tool.js";
 import { createAgentTools } from "../registry.js";
-import { isBoardWork } from "../../skills/intent.js";
+import { isBoardWork } from "../../routing/rules/intent.js";
 
 const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
 const boardRow = (extra = {}) => ({

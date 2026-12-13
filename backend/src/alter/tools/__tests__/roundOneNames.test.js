@@ -1,5 +1,5 @@
 import { titlePattern } from "../lib/settingsCatalog.js";
-import { boardWorkFamilies } from "../../skills/intent.js";
+import { boardWorkFamilies } from "../../routing/rules/intent.js";
 
 describe("줄여 부른 이름 찾기(2026-12-12 햇살중 측정: '광합성 퀴즈'가 「광합성 단원 확인 퀴즈」를 못 찾음)", () => {
   const re = titlePattern("광합성 퀴즈");

@@ -6,7 +6,7 @@
 import { screenDraftSkill } from "../../skills/screenDraft.js";
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
-import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, postsToBoard, wantsNewImage } from "../../skills/intent.js";
+import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, postsToBoard, wantsNewImage } from "../../routing/rules/intent.js";
 import { defineTool } from "../defineTool.js";
 import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
 import { priorFormEditContext } from "../lib/priorFormDraft.js";

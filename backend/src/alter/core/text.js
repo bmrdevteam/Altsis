@@ -31,7 +31,10 @@ export const clipWords = (text, max) => {
 };
 
 const MARKDOWN_LINK_RE = /!?\[([^\]]*)\]\(([^)\s]+)\)/g;
-const BARE_URL_RE = /(?<!\()https?:\/\/[^\s<>"'\\\])]+/gi;
+// 백틱은 주소에 넣지 않는다. 코드 칸 안의 주소를 지울 때 닫는 백틱까지 먹어 빈 코드(`)만 남았다(#968).
+const BARE_URL_RE = /(?<!\()https?:\/\/[^\s<>"'`\\\])]+/gi;
+/** 코드 칸 하나가 주소 하나뿐인 것(`https://…`). 주소를 지우면 칸도 함께 지운다. */
+const CODE_URL_RE = /`(https?:\/\/[^\s`]+)`/gi;
 const BULLET_RE = /^(\s*)(?:[-*•]|\d+[.)])\s+(.*)$/;
 const POINTER_TAIL_RE =
   /\s*(?:자세한\s*내용은\s*)?(?:아래|다음|관련)\s*링크[^\n]{0,40}$/;
@@ -177,16 +180,52 @@ export const finishSourceNote = (text, links) => {
   return cleaned ? `${cleaned}\n\n${note}` : note;
 };
 
-export const stripUnmatchedLinks = (text, links, sourceUrls = []) => {
+/** 주소 끝에 붙은 문장 부호. 「주소입니다.」의 마침표는 주소가 아니다. */
+const trimUrlTail = (url) => String(url || "").replace(/[.,!?;:]+$/g, "");
+
+/**
+ * 사용자가 지금 보고 있는 화면 글에 그대로 있는 이 앱의 주소(#968: 공개 웹사이트 화면의 공개 주소).
+ * 화면에 이미 보이는 앱 주소를 그대로 옮기는 것은 지어낸 링크가 아니다.
+ * 다른 곳의 주소는 화면에 있어도 넣지 않는다. 화면 글에는 다른 사람이 쓴 글(보드 글 등)도 섞여,
+ * 그 안의 바깥 링크를 Alter가 다시 내밀면 안 된다.
+ */
+export const screenAppUrls = (pageNote) => {
+  const origin = appOrigin();
+  if (!origin) return [];
+  const out = new Set();
+  for (const match of String(pageNote || "").matchAll(BARE_URL_RE)) {
+    const url = trimUrlTail(match[0]);
+    try {
+      if (new URL(url).origin === origin) out.add(url);
+    } catch (_) {
+      // 주소 모양이 아니면 넣지 않는다.
+    }
+  }
+  return [...out];
+};
+
+export const stripUnmatchedLinks = (text, links, sourceUrls = [], screenUrls = []) => {
   const paths = linkPathsFrom(links);
   const sources = new Set(
     (Array.isArray(sourceUrls) ? sourceUrls : [])
       .map((url) => String(url || "").trim())
       .filter((url) => /^https:\/\/[^\s]+$/i.test(url))
   );
+  const origin = appOrigin();
+  const onScreen = new Set(
+    (Array.isArray(screenUrls) ? screenUrls : [])
+      .map((url) => trimUrlTail(String(url || "").trim()))
+      .filter((url) => {
+        try {
+          return Boolean(origin) && new URL(url).origin === origin;
+        } catch (_) {
+          return false;
+        }
+      })
+  );
   const keepHref = (href) => {
     const raw = String(href || "").trim();
-    return hrefMatchesLinkPath(raw, paths) || sources.has(raw);
+    return hrefMatchesLinkPath(raw, paths) || sources.has(raw) || onScreen.has(raw);
   };
   const strippedLabels = [];
   let out = String(text || "").replace(MARKDOWN_LINK_RE, (full, label, href) => {
@@ -195,8 +234,9 @@ export const stripUnmatchedLinks = (text, links, sourceUrls = []) => {
     strippedLabels.push(kept);
     return kept;
   });
+  out = out.replace(CODE_URL_RE, (full, url) => (keepHref(trimUrlTail(url)) ? full : ""));
   out = out.replace(BARE_URL_RE, (url) => {
-    const core = url.replace(/[.,!?;:]+$/g, "");
+    const core = trimUrlTail(url);
     const tail = url.slice(core.length);
     if (keepHref(core)) return url;
     return tail;

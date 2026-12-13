@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "properties": {
+    "steps": {
+      "minItems": 1,
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "쓸 도구"
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "할 일 한 줄"
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "이 단계를 시킨 사용자 말 그대로"
+          }
+        },
+        "required": [
+          "tool",
+          "purpose",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "steps"
+  ],
+  "additionalProperties": false
+}

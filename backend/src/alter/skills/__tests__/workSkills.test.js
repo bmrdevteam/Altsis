@@ -1,5 +1,5 @@
 import { familiesOnPage, spokenWorkSkills, WORK_SKILLS, workFlowNote } from "../work/index.js";
-import { notForNote } from "../../core/notFor.js";
+import { notForNote } from "../../routing/rules/notFor.js";
 import { listTools } from "../../tools/registry.js";
 
 // 업무 스킬 하나가 그 업무의 말·화면·흐름·도구·못 하는 일을 갖는다. 흩어진 표를 다시 만들지 않게 계약으로 본다.

@@ -50,6 +50,40 @@ export const spendRecord = async (academyId, next) => {
   return true;
 };
 
+/**
+ * 카드에 남은 단계 계획(core/stepPlan.js)을 붙이거나 갱신한다. 계획 칸만 바꾸고 쓴 표시·상태는 건드리지 않는다.
+ * 카드 전체를 다시 저장하면, 읽은 뒤 저장하기 사이에 카드가 쓰였을 때 쓴 표시를 되돌릴 수 있다.
+ */
+export const setPlan = async (academyId, id, plan) => {
+  if (port) {
+    if (typeof port.setPlan === "function") return port.setPlan(academyId, id, plan);
+    const record = await port.get(academyId, id);
+    if (!record) return false;
+    await port.save(academyId, { ...record, payload: { ...(record.payload || {}), plan } });
+    return true;
+  }
+  const record = memory.get(memoryKey(academyId, id));
+  if (!record) return false;
+  record.payload = { ...(record.payload || {}), plan };
+  return true;
+};
+
+/**
+ * 계획을 읽은 뒤 바뀌지 않았을 때만 바꾼다(이어하기 맡기, core/stepResume.js). 바꿨으면 true.
+ * expected: { planId, resumes }. 같은 계획을 두 요청이 동시에 이어 해도 하나만 통과한다.
+ */
+export const swapPlan = async (academyId, id, expected, plan) => {
+  if (port) {
+    if (typeof port.swapPlan === "function") return port.swapPlan(academyId, id, expected, plan);
+    return false;
+  }
+  const record = memory.get(memoryKey(academyId, id));
+  const current = record?.payload?.plan;
+  if (!current || current.id !== expected?.planId || (Number(current.resumes) || 0) !== expected?.resumes) return false;
+  record.payload = { ...record.payload, plan };
+  return true;
+};
+
 export const actorIdOf = (ctx) => String(ctx?.user?._id || ctx?.user?.id || "");
 const schoolIdOf = (ctx) => String(ctx?.school?._id || ctx?.schoolId || "");
 

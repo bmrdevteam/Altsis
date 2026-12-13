@@ -13,7 +13,7 @@ for (const skill of WORK_SKILLS) {
   families.add(skill.family);
 }
 
-/** 갈래 이름 → 그 업무를 말하는 낱말(skills/intent.js BOARD_WORK_FAMILIES). */
+/** 갈래 이름 → 그 업무를 말하는 낱말(routing/rules/intent.js BOARD_WORK_FAMILIES). */
 export const familyPatterns = () => Object.fromEntries(WORK_SKILLS.map((skill) => [skill.family, skill.when]));
 
 const BOARD_PAGES = new Set(BOARD_PAGE_TYPES);

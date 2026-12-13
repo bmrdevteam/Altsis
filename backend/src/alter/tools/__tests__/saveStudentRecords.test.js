@@ -281,7 +281,7 @@ describe("학생 기록 초안: 화면 밖 문맥과 저장 카드", () => {
   });
 
   test("학생 기록 이야기나 학생 기록 화면일 때만 저장 도구를 싣는다", () => {
-    const { boardWorkDeps } = jest.requireActual("../../skills/intent.js");
+    const { boardWorkDeps } = jest.requireActual("../../routing/rules/intent.js");
     const on = (args) => saveStudentRecords.include({ mode: "chat", ...boardWorkDeps(args) });
     expect(on({ message: "김하늘 진로 희망에 수의사 넣어 줘" })).toBe(true);
     expect(on({ message: "가학생 상담 기록에 한 줄 넣어 줘" })).toBe(true);

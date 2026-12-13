@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "start": {
+      "type": "string"
+    },
+    "end": {
+      "type": "string"
+    },
+    "title": {
+      "description": "제목으로 찾기(사용자가 말한 제목, 일부도 됨). 고치거나 지울 일정을 제목으로 말하면 이것으로 찾기",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    }
+  },
+  "required": [
+    "start",
+    "end"
+  ],
+  "additionalProperties": false
+}

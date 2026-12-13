@@ -1,7 +1,7 @@
 import findMyForm from "../defs/findMyForm.tool.js";
 import { pickFilingForms, respondPath } from "../lib/formFinder.js";
 import { filingFirst } from "../lib/filingGuard.js";
-import { isFilingRequest } from "../../skills/intent.js";
+import { isFilingRequest } from "../../routing/rules/intent.js";
 import writeDocument from "../defs/writeDocument.tool.js";
 import askUser from "../defs/askUser.tool.js";
 

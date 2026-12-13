@@ -5,7 +5,7 @@
  */
 
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../core/decideForMe.js";
-import { notForNote } from "../core/notFor.js";
+import { notForNote } from "../routing/rules/notFor.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
@@ -20,6 +20,7 @@ import { priorFormNote } from "../tools/lib/priorFormDraft.js";
 import { seasonPeriodNote } from "../tools/lib/seasonFacts.js";
 import { schoolInfoNote } from "../tools/lib/schoolFacts.js";
 import { requiredReads } from "./requiredReads.js";
+import { UNATTENDED, runsInMode } from "./modeTools.js";
 import { externalCatalogNote, loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
@@ -35,7 +36,7 @@ import { askLineFor, reviewDraft } from "./reviewDraft.js";
 import { fixStrayScript } from "./strayScript.js";
 import { inlineShortDraft, isMessageBodyAnswer } from "./inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, toolLabelMap, userAsSubject, weekendNote } from "./outputCheck.js";
-import { looksLikeCannot } from "./cannotAnswer.js";
+import { answerOutcome } from "./cannotAnswer.js";
 import { boundaryNote } from "../core/boundaries.js";
 import { docNote, pinSchoolName, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../core/docContracts.js";
 import { isDocEdit, priorDocFromHistory } from "../core/draftEdit.js";
@@ -51,14 +52,12 @@ import {
 } from "../core/adviceContract.js";
 import { dropGuideSourceLabel } from "../core/answerFormat.js";
 import { quoteWith } from "../core/particle.js";
-import { boardWorkDeps } from "../skills/intent.js";
+import { routeTurn, workDepsOf } from "../routing/routeTurn.js";
 import { WORK_SKILLS, workFlowNote } from "../skills/work/index.js";
 import { pastedTableNote, studentTableFrom } from "../tools/lib/pastedTable.js";
 import { carriedImagesApply, userTurnContent } from "../core/turnImages.js";
-import { taskRequest } from "../core/taskRequest.js";
 
 
-const UNATTENDED = new Set(["schedule", "event"]);
 
 
 /** 화면이 보낸 기록 줄에 초안 카드 흔적이 있는가(draftHistory·historyForSkill이 쓰는 꼴). */
@@ -126,7 +125,6 @@ const stepLimit = (value) => {
   return Math.max(0, Math.min(Math.floor(n), MAX_SKILL_TOOL_STEPS));
 };
 
-const isWriteTool = (tool) => tool?.readOnly === false || tool?.effect === "write";
 
 /** 카드에 담긴 모든 쓰기가 저장할 값으로 주말 날짜를 셌으면 { cardWeekend }, 아니면 {}. */
 export const cardWeekendOf = (writeTurn, confirmation) => {
@@ -213,11 +211,11 @@ export const runAlterAgent = async ({
       ? studentTableFrom({ message: input.message, attachments: input.attachments, history: input.history, carried: input.carriedAttachments })
       : null;
   // 첨부 표의 머리줄(성취도·세특)도 이번 턴의 말로 보고 갈래를 연다. 말에는 "이거 넣어 줘"만 있을 수 있다.
-  const intentMessage = pastedTable ? `${input.message || ""}\n${pastedTable.header.join(" ")}` : input.message;
+  const route = routeTurn({ message: input.message, history: input.history, pageContext: ctx.pageContext, alsoSays: pastedTable ? pastedTable.header.join(" ") : "" });
   const deps = {
     ...depsForMode(resolvedMode, { ...ctx, externalTools }),
-    // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(skills/intent.js boardWorkFamilies).
-    ...(resolvedMode === "chat" ? boardWorkDeps({ message: intentMessage, history: input.history, pageContext: ctx.pageContext }) : {}),
+    // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(routing/routeTurn.js families).
+    ...(resolvedMode === "chat" ? workDepsOf(route) : {}),
   };
   const catalog = ownedTools
     ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch")
@@ -227,11 +225,7 @@ export const runAlterAgent = async ({
   const selected = withDispatch.filter((tool) => allowListedTool(tool, skillGate));
   const disabledHints = ownedTools ? disabledCapabilityHints(deps) : [];
   const runnable = selected
-    .filter((tool) => {
-      if (tool?.chatOnly === true && resolvedMode !== "chat") return false;
-      if (UNATTENDED.has(resolvedMode) && isWriteTool(tool)) return false;
-      return true;
-    })
+    .filter((tool) => runsInMode(tool, resolvedMode))
     .map((tool) => guardToolExecute(tool, skillGate));
 
   let tokenUsage = null;
@@ -331,7 +325,7 @@ export const runAlterAgent = async ({
     student: Boolean(skillGate?.actor?.student),
   });
   // 이번 턴의 확인 카드에 담긴 쓰기(writeConfirm이 채운다). 답 확인이 카드의 주말 날짜를 여기서 읽는다.
-  const writeTurn = { issued: false };
+  const writeTurn = input.writeTurn && typeof input.writeTurn === "object" ? input.writeTurn : { issued: false };
   // 화면 쪽이 사진 읽기를 약속으로 넘긴다(services/alterAgent.js). 실패하면 사진 없이 돈다.
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (await Promise.resolve(input.images || []).catch(() => [])).filter(
@@ -354,7 +348,7 @@ export const runAlterAgent = async ({
       // 앞 질문을 "알아서 정해 줘"로 맡긴 턴. 묻는 카드를 다시 만들지 않는다(core/decideForMe.js).
       decideForMe: decidesForMe(input.message),
       // 되묻기 답이면 처음 요청까지 합친 요청. 확인 카드가 "보여 줘" 같은 처음 말을 잊지 않게(#787).
-      taskRequest: taskRequest(input.message, input.history),
+      taskRequest: route.request,
       // 이번 턴에 붙여 넣거나 첨부한 학생 표(save_course_evaluations fromTable이 읽는다).
       pastedTable,
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
@@ -537,21 +531,18 @@ export const runAlterAgent = async ({
   if (assumedEnd) result.text = `${String(result.text || "").trim()}\n\n${assumedEnd}`.trim();
 
   // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
-  if (
-    resolvedMode === "chat" &&
-    !result.draft &&
-    !result.ask &&
-    !result.confirmation &&
-    looksLikeCannot(result.text)
-  ) {
+  // 내용을 건네며 일부만 확인할 수 없다고 짚은 답은 "일부만 답함"으로 따로 남긴다(#964).
+  const outcome =
+    resolvedMode === "chat" && !result.draft && !result.ask && !result.confirmation ? answerOutcome(result.text) : "answered";
+  if (outcome !== "answered") {
     recordSkillAudit({
       academyId: ctx.academyId,
       userId: String(ctx.user?._id || ""),
       role: ctx.skillGate?.actor?.role || "",
       skillId: "agent",
       kind: "answer",
-      decision: "cannot",
-      reasonCode: "capability_gap",
+      decision: outcome === "cannot" ? "cannot" : "partial",
+      reasonCode: outcome === "cannot" ? "capability_gap" : "partial_answer",
       query: String(input.message || "").slice(0, 500),
     });
   }

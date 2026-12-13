@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "rename",
+        "copy",
+        "archive",
+        "restore"
+      ],
+      "description": "rename 이름 바꾸기, copy 양식 하나 복사(「이름의 사본」), archive 보관(목록에서 숨김), restore 보관 풀기"
+    },
+    "form": {
+      "description": "양식 이름(일부) 또는 id. 비우면 지금 연 양식",
+      "type": "string",
+      "maxLength": 80
+    },
+    "name": {
+      "description": "rename의 새 이름, copy에서 사본에 붙일 이름(없으면 「원래 이름의 사본」)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}

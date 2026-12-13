@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "query"
+  ],
+  "additionalProperties": false
+}

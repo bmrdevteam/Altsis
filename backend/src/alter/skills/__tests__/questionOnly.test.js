@@ -1,4 +1,4 @@
-import { asksToWrite, isQuestionWithoutWriting, namesDocumentKind } from "../intent.js";
+import { asksToWrite, isQuestionWithoutWriting, namesDocumentKind } from "../../routing/rules/intent.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
 
 describe("묻기만 한 말과 쓰라는 말", () => {
