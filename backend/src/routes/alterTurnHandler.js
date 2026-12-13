@@ -9,6 +9,7 @@ import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { isKnownTurnSkill, resolveTurnSkill } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
+import { finishResume } from "../alter/skills/planResume.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import {
@@ -230,12 +231,17 @@ export const runAlter = async (req, res) => {
             ...(carriedAttachments?.length ? { carriedAttachments } : {}),
             ...(carriedImages?.length ? { carriedImages } : {}),
             priorFormDraft: priorFormDraft || undefined,
+            // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
+            resumeTurn: req._alterResume?.writeTurn,
           },
           message,
           history,
           onEvent: sendEvent,
         });
     if (chipSkill && result) result.skill = chipSkill;
+    if (req._alterResume) {
+      await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
+    }
 
     const confirmOnApply = new Set([
       SKILL_IDS.SYLLABUS_DRAFT,

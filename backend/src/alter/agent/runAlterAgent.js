@@ -331,7 +331,7 @@ export const runAlterAgent = async ({
     student: Boolean(skillGate?.actor?.student),
   });
   // 이번 턴의 확인 카드에 담긴 쓰기(writeConfirm이 채운다). 답 확인이 카드의 주말 날짜를 여기서 읽는다.
-  const writeTurn = { issued: false };
+  const writeTurn = input.writeTurn && typeof input.writeTurn === "object" ? input.writeTurn : { issued: false };
   // 화면 쪽이 사진 읽기를 약속으로 넘긴다(services/alterAgent.js). 실패하면 사진 없이 돈다.
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (await Promise.resolve(input.images || []).catch(() => [])).filter(

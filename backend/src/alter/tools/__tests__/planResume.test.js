@@ -1,0 +1,145 @@
+import { z } from "zod";
+import { registerAuditPort } from "../../skills/auditPort.js";
+import { loadRecord } from "../../skills/confirmationStore.js";
+import { redeemDispatch, resetDispatchState } from "../../skills/dispatch.js";
+import { finishResume, prepareResume, resumeCardId } from "../../skills/planResume.js";
+import { CLAIM_STALE_MS } from "../../core/stepResume.js";
+import { defineTool } from "../defineTool.js";
+import { getTool } from "../registry.js";
+import { writeDeps } from "../writeConfirm.js";
+
+const user = { _id: "teacher-1", auth: "member", userId: "t1", userName: "교사" };
+const message = "공지 글 써서 올리고 공개로 바꿔 줘. 끝나면 내 수업 목록 보여 줘";
+
+let nextId = 0;
+const commit = jest.fn();
+const writeTool = defineTool({
+  name: "test_resume_write",
+  label: "테스트 쓰기",
+  description: "테스트",
+  input: z.object({ title: z.string().min(1) }).strict(),
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  refresh: "",
+  meta: { kind: "write", channel: "tool", confirmation: "both", studentAllowed: false },
+  promptHints: ["테스트"],
+  propose: async (_ctx, data) => ({ summary: `「${data.title}」을 저장합니다.` }),
+  commit,
+});
+
+const turnCtx = (extra = {}) => ({
+  academyId: "acad",
+  user,
+  seasonId: "season-1",
+  mode: "chat",
+  userMessage: message,
+  taskRequest: message,
+  writeTurn: { issued: false },
+  ...extra,
+});
+const steps = [
+  { tool: "write_post", purpose: "공개로 바꾸기", quote: "공개로 바꿔 줘" },
+  { tool: "get_my_courses", purpose: "수업 목록 보여 주기", quote: "내 수업 목록 보여 줘" },
+];
+const redeem = (id, action = "proceed") => redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: id, action });
+const resumeOf = (cardId, extra = {}) =>
+  prepareResume({ academyId: "acad", userId: "teacher-1", cardId, seasonId: "season-1", conversationId: "", ...extra });
+
+/** 처음 카드를 내고 남은 단계를 붙인 뒤 누른다. */
+const firstCard = async () => {
+  const ctx = turnCtx();
+  const card = await writeTool.handler(ctx, { title: "공지" });
+  await getTool("defer_steps").handler(ctx, { steps });
+  const done = await redeem(card.confirmation.id);
+  return { cardId: card.confirmation.id, done };
+};
+
+describe("남은 단계를 카드 id로 잇는다(#866 2차)", () => {
+  beforeEach(() => {
+    resetDispatchState();
+    registerAuditPort(() => {});
+    nextId = 0;
+    commit.mockImplementation(async () => ({ summary: "글을 저장했습니다.", saved: { kind: "post", id: `post${++nextId}` } }));
+    writeDeps.current = { resolveAccess: async () => ({ school: { _id: "school-1" }, registration: { role: "teacher" }, academy: {} }) };
+  });
+  afterAll(() => {
+    writeDeps.current = null;
+  });
+
+  it("본문의 resume 값은 카드 id 모양만 받는다", () => {
+    expect(resumeCardId({})).toBeNull();
+    expect(resumeCardId({ resume: { cardId: "a".repeat(32) } })).toBe("a".repeat(32));
+    expect(() => resumeCardId({ resume: { cardId: "../x" } })).toThrow(/올바르지/);
+    expect(() => resumeCardId({ resume: "a".repeat(32) })).toThrow(/올바르지/);
+  });
+
+  it("저장한 글 id를 계획에 남기고, 화면에는 이어 할 카드 id만 준다", async () => {
+    const { cardId, done } = await firstCard();
+    expect(done.plan).toMatchObject({ cardId, state: "open" });
+    expect(JSON.stringify(done.plan)).not.toContain("post1");
+    const record = await loadRecord("acad", cardId);
+    expect(record.payload.plan.saved).toEqual({ kind: "post", id: "post1" });
+  });
+
+  it("다른 사용자·다른 학기·다른 대화의 카드는 잇지 않는다", async () => {
+    const { cardId } = await firstCard();
+    await expect(resumeOf(cardId, { userId: "teacher-2" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(resumeOf(cardId, { seasonId: "season-2" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const record = await loadRecord("acad", cardId);
+    record.conversationId = "conv-1";
+    await expect(resumeOf(cardId, { conversationId: "conv-2" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("쓰기 단계는 새 카드를 받고, 그 카드를 누르면 처음 카드의 계획에 적힌다. 읽기 단계는 턴이 끝나면 완료다", async () => {
+    const { cardId } = await firstCard();
+    const one = await resumeOf(cardId);
+    expect(one.n).toBe(1);
+    expect(one.message).toContain('"공개로 바꿔 줘"(write_post)');
+    expect(one.message).toContain("post id post1");
+    // 같은 단계를 겹쳐 이으면 하나만 통과한다.
+    await expect(resumeOf(cardId)).rejects.toMatchObject({ code: "PLAN_BUSY" });
+
+    // 이어 한 턴: 새 계획은 만들지 않고, 새 카드는 처음 카드를 가리킨다.
+    const ctx = turnCtx({ writeTurn: one.writeTurn });
+    expect((await getTool("defer_steps").handler(ctx, { steps })).error).toBe("IN_RESUME");
+    const card = await writeTool.handler(ctx, { title: "공지 공개" });
+    const second = await loadRecord("acad", card.confirmation.id);
+    expect(second.payload.planRef).toEqual({ cardId, n: 1 });
+    expect(second.payload.plan).toBeUndefined();
+    await finishResume({ academyId: "acad", resume: one, ok: true });
+    expect((await loadRecord("acad", cardId)).payload.plan.steps[0].status).toBe("pending");
+
+    const pressed = await redeem(card.confirmation.id);
+    expect(pressed.plan).toMatchObject({ cardId, steps: [{ n: 1, status: "done" }, { n: 2, status: "pending" }] });
+    expect((await loadRecord("acad", cardId)).payload.plan.saved).toEqual({ kind: "post", id: "post2" });
+
+    const two = await resumeOf(cardId);
+    expect(two.n).toBe(2);
+    await finishResume({ academyId: "acad", resume: two, ok: true });
+    const plan = (await loadRecord("acad", cardId)).payload.plan;
+    expect(plan.steps.map((step) => step.status)).toEqual(["done", "done"]);
+    await expect(resumeOf(cardId)).rejects.toMatchObject({ code: "PLAN_DONE" });
+  });
+
+  it("이어 한 턴의 카드를 취소하면 남은 단계를 모두 버린다", async () => {
+    const { cardId } = await firstCard();
+    const one = await resumeOf(cardId);
+    const card = await writeTool.handler(turnCtx({ writeTurn: one.writeTurn }), { title: "공지 공개" });
+    const cancelled = await redeem(card.confirmation.id, "cancel");
+    expect(cancelled.plan).toMatchObject({ cardId, state: "cancelled" });
+    expect(commit).toHaveBeenCalledTimes(1);
+    await expect(resumeOf(cardId, { now: Date.now() + CLAIM_STALE_MS + 1 })).rejects.toMatchObject({ code: "PLAN_DONE" });
+  });
+
+  it("다른 사람의 카드를 가리키는 표시는 무시한다", async () => {
+    const { cardId } = await firstCard();
+    const one = await resumeOf(cardId);
+    const card = await writeTool.handler(turnCtx({ user: { ...user, _id: "teacher-2" }, writeTurn: one.writeTurn }), { title: "남의 카드" });
+    const pressed = await redeemDispatch({ academyId: "acad", actorId: "teacher-2", user: { ...user, _id: "teacher-2" }, confirmationId: card.confirmation.id, action: "proceed" });
+    expect(pressed.plan).toBeUndefined();
+    expect((await loadRecord("acad", cardId)).payload.plan.steps[0].status).toBe("pending");
+  });
+});
