@@ -106,6 +106,12 @@ const adminSetup = defineWorkSkill({
       say: "학기 지우기와 학기 등록 빼기는 Alter가 하지 않습니다(그 학기 수업·평가 기록이 함께 걸려 있어서). 학교 관리 화면 「학기」 탭에서 합니다.",
     },
     {
+      // #913: 없는 「기본 정보」 탭을 안내했다. 학교 이름·ID를 바꾸는 화면과 API가 없다(routes/schools.js).
+      asks: /학교\s*(?:의\s*)?(?:이름|명|ID|아이디|코드|기본\s*정보|정보)[^.?!\n]{0,25}?(?:바꾸|바꿔|변경|수정|고치|고쳐)/i,
+      label: "학교 이름·ID 바꾸기",
+      say: "학교 이름과 학교 ID는 Alter가 바꾸지 않고, Altsis 화면에도 바꾸는 곳이 없습니다(「설정 > 등록된 학교」와 학교 목록은 읽기만 합니다). 바꿔야 하면 Altsis 운영 담당자에게 요청하세요. 「기본 정보」 탭처럼 화면에 없는 메뉴를 안내하지 마세요.",
+    },
+    {
       asks: /(계정|아이디)\S*\s*(을|를)?\s*(만들|생성|새로)|새\s*(계정|사용자)|초대\s*메일/,
       label: "계정 만들기·초대 메일",
       say: "새 계정 만들기와 초대 메일은 Alter가 하지 않습니다. 학교 관리 화면 「사용자」에서 만들고, 만든 뒤에는 Alter가 학기에 등록할 수 있습니다.",
@@ -162,4 +168,14 @@ const course = defineWorkSkill({
   tools: ["manage_course"],
 });
 
-export const WORK_SKILLS = Object.freeze([activity, boardPosts, approval, formAdmin, adminSetup, evaluation, record, schedule, syllabus, course]);
+// #905: 빈 강의실·강의실별 시간. 강의실 현황 화면은 고른 강의실 하나만 보여 주므로 학기 전체를 읽는 도구를 싣는다.
+const classroom = defineWorkSkill({
+  id: "classroom",
+  name: "강의실 사용",
+  family: "classroom",
+  when: /강의실|교실|과학실|실험실|음악실|미술실|체육관|빈\s*(방|실)/,
+  pages: [],
+  tools: ["get_classroom_usage"],
+});
+
+export const WORK_SKILLS = Object.freeze([activity, boardPosts, approval, formAdmin, adminSetup, evaluation, record, schedule, syllabus, course, classroom]);
