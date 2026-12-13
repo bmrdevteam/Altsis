@@ -15,6 +15,33 @@ const LEGACY_SLOT_RE = /\(이곳에\s*입력하세요\.?\)/g;
 
 const SLOT_FILL_RE =
   /<<<SLOT\s*([^\n>]*?)\s*>>>\s*([\s\S]*?)\s*<<<END_SLOT>>>/gi;
+/** 칸 하나: 여는 표시부터 닫는 표시, 다음 칸의 여는 표시, 필드 끝 중 먼저 오는 곳까지(닫는 표시를 빠뜨린 경우, #851) */
+const SLOT_OPEN_RE = /<<<\s*SLOT\b\s*([^\n>]*?)\s*>>>/gi;
+const SLOT_CLOSE_RE = /<<<\s*END_SLOT\s*>>>/i;
+/**
+ * 사용자 화면·저장본에 남으면 안 되는 내부 표시(#851: 공개 행에 「(추론)」 「SLOT」 「END_SLOT」이 보였다).
+ * 프롬프트가 칸 목록에 붙이는 「(추론)」, 여닫는 SLOT 표시, 짝 잃은 <<< >>> 조각.
+ */
+const MARKER_SCRUB_RES = [
+  /<{2,3}\s*\/?\s*(?:END_)?SLOT\b[^<>\n]{0,80}>{2,3}/gi,
+  /<{2,3}\s*>{2,3}/g,
+  /\s*\(추론\)/g,
+  /<{3}|>{3}/g,
+  /\bEND_SLOT\b/g,
+];
+
+/** 내부 표시를 지운다. AI가 쓴 값에만 쓴다(양식 원본에는 이런 표시가 없다). */
+export const scrubDocResponseMarkers = (text) => {
+  let t = String(text || "");
+  for (const re of MARKER_SCRUB_RES) t = t.replace(re, "");
+  return t;
+};
+
+/** 내부 표시가 남았는가(병합 결과 검사용, 양식 원본에 이미 있던 것은 빼고 본다). */
+export const hasDocResponseMarkers = (text, base = "") => {
+  const leftover = (value) => /<<<|>>>|\bEND_SLOT\b|<<<?\s*SLOT\b|\(추론\)/.test(String(value || ""));
+  return leftover(text) && !leftover(base);
+};
 
 const MAX_INFERRED_SLOTS = 20;
 
@@ -36,7 +63,7 @@ export const redactImagesForPrompt = (markdown) => {
  * 양식 원본의 이미지는 merge 시 base에서 유지되므로 fill 값에 data URI가 있으면 버린다.
  */
 export const sanitizeAiDocResponseFill = (text) => {
-  let t = String(text || "");
+  let t = scrubDocResponseMarkers(text);
   // `![] (url)` → `![](url)`
   t = t.replace(/!\[([^\]]*)\]\s+\(/g, "![$1](");
   // AI가 따라 쓴 data URI / KEEP 자리표시 이미지 제거
@@ -369,21 +396,29 @@ export const fillDocResponseSlotsInOrder = (template, values, slots) => {
  */
 export const parseDocResponseSlotFills = (aiText) => {
   const raw = String(aiText || "");
+  const opens = [...raw.matchAll(SLOT_OPEN_RE)];
   const fills = [];
-  SLOT_FILL_RE.lastIndex = 0;
-  let m;
-  while ((m = SLOT_FILL_RE.exec(raw)) !== null) {
-    const key = String(m[1] || "")
+  opens.forEach((open, index) => {
+    const start = open.index + open[0].length;
+    const nextOpen = index + 1 < opens.length ? opens[index + 1].index : raw.length;
+    let body = raw.slice(start, nextOpen);
+    const close = body.match(SLOT_CLOSE_RE);
+    if (close) body = body.slice(0, close.index);
+    const key = String(open[1] || "")
       .trim()
       .replace(/^label\s*=\s*/i, "");
-    const value = String(m[2] || "").trim();
+    const value = body.trim();
     if (value) fills.push({ key, value });
-  }
+  });
   return fills;
 };
 
+/** 칸 이름 비교용: 「1. (제목) (추론)」처럼 프롬프트 목록을 그대로 따라 쓴 이름도 「제목」으로 본다. */
 const normalizeSlotKey = (key) =>
   String(key || "")
+    .trim()
+    .replace(/\s*\(추론\)\s*$/, "")
+    .replace(/^\d+\s*[.)]\s*/, "")
     .trim()
     .replace(/^\(/, "")
     .replace(/\)$/, "")
@@ -609,4 +644,15 @@ export const describeDocResponseSlotsForPrompt = (baseDocument) => {
     })
     .join("\n");
   return { list, inferred, slots };
+};
+
+/**
+ * 기안문 칸의 병합 바탕. 다듬기는 지금 응답을, 새로 작성은 양식 원본을 쓴다(원본이 없으면 지금 응답).
+ * @param {{ writeMode?: string, template?: string, current?: string }} args
+ */
+export const pickDocResponseBase = ({ writeMode = "create", template = "", current = "" } = {}) => {
+  const tpl = String(template || "").trim();
+  const cur = String(current || "").trim();
+  if (writeMode !== "refine" && tpl) return tpl;
+  return cur || tpl || "";
 };
