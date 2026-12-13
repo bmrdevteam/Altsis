@@ -22,6 +22,12 @@ import { writableEventScope } from "../../policy/calendarAccess.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_SPAN_MS = 92 * DAY_MS;
+// 제목으로 찾을 때는 DB가 제목으로 거르므로 넓게 본다. 「'Alter 수정 테스트' 일정 삭제해 줘」처럼 날짜 없이 이름만 주면
+// 모델이 넓은 기간으로 찾다가 92일 제한에 걸려 삭제를 못 했다(#912).
+export const TITLE_MAX_SPAN_DAYS = 366;
+const TITLE_MAX_SPAN_MS = TITLE_MAX_SPAN_DAYS * DAY_MS;
+const SPAN_ERROR = `기간은 92일 이내여야 합니다. 날짜를 모르는 일정을 제목으로 찾을 때는 title을 넣으면 ${TITLE_MAX_SPAN_DAYS}일까지 한 번에 찾습니다.`;
+const TITLE_SPAN_ERROR = `제목으로 찾는 기간은 ${TITLE_MAX_SPAN_DAYS}일 이내여야 합니다. 오늘 앞뒤로 기간을 좁혀 다시 찾으세요.`;
 const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
 
 /** 개인 일정 한 건. 수업에서 동기화된 일정은 kind=class. */
@@ -115,8 +121,10 @@ export default defineTool({
     if (!start || !end || end < start) {
       return { summary: "날짜가 올바르지 않습니다.", error: RANGE_ERROR, events: [] };
     }
-    if (end.getTime() - start.getTime() > MAX_SPAN_MS) {
-      return { summary: "기간은 92일 이내여야 합니다.", error: "기간은 92일 이내여야 합니다.", events: [] };
+    const titled = typeof rawArgs.title === "string" && rawArgs.title.trim() !== "";
+    if (end.getTime() - start.getTime() > (titled ? TITLE_MAX_SPAN_MS : MAX_SPAN_MS)) {
+      const message = titled ? TITLE_SPAN_ERROR : SPAN_ERROR;
+      return { summary: message, error: message, events: [] };
     }
     if (!ctx.academyId || !ctx.user?._id) {
       return { summary: "사용자 정보가 없습니다.", error: "사용자 정보가 없습니다.", events: [] };
@@ -144,7 +152,7 @@ export default defineTool({
       const cutLine = cut.length
         ? `. 이 기간 ${cut.join("·")} 일정이 많아 앞쪽 일부만 읽었습니다(뒤쪽 날짜가 빠졌을 수 있음). 찾는 일정이 안 보이면 없다고 하지 말고 기간을 좁히거나 title로 다시 찾으세요`
         : "";
-      const noHit = title && !items.length ? `. ${seoulParts(start).date}~${seoulParts(end).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀 다시 찾으세요` : "";
+      const noHit = title && !items.length ? `. ${seoulParts(start).date}~${seoulParts(end).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀(제목으로는 ${TITLE_MAX_SPAN_DAYS}일까지) 다시 찾으세요` : "";
       return {
         summary: `${titleLine}${countLine(items)}${cutLine}${noHit}${byDay ? ". 날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)" : ""}`,
         display: countLine(items),

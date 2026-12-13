@@ -36,3 +36,37 @@ describe("제목으로 일정 찾기와 잘린 목록(#802)", () => {
     expect(found.events[0].id).toBe("e1");
   });
 });
+
+describe("#912 이름만 준 일정은 넓은 기간을 제목으로 찾는다", () => {
+  const ctx = (seen) => ({
+    academyId: "a",
+    user: { _id: "u1", auth: "owner" },
+    school: { _id: "s1" },
+    role: "teacher",
+    listPersonalEvents: async (_a, _u, s, e, options) => {
+      seen.push({ s, e, options });
+      return [event("e9", "Alter 수정 테스트", "15")];
+    },
+    listSchoolEvents: async () => [],
+  });
+
+  test("title이 있으면 92일을 넘는 기간도 찾는다", async () => {
+    const seen = [];
+    const out = await getMyCalendar.handler(ctx(seen), { start: "2026-06-13", end: "2027-06-13", title: "Alter 수정 테스트" });
+    expect(out.error).toBeUndefined();
+    expect(out.events[0].id).toBe("e9");
+    expect(seen[0].options).toEqual({ title: "Alter 수정 테스트" });
+  });
+
+  test("title 없이 92일을 넘기면 제목으로 찾으라고 알려 준다", async () => {
+    const seen = [];
+    const out = await getMyCalendar.handler(ctx(seen), { start: "2026-06-13", end: "2027-06-13" });
+    expect(out.error).toMatch(/title을 넣으면 366일까지/);
+    expect(seen).toHaveLength(0);
+  });
+
+  test("제목으로도 1년을 넘기면 좁히라고 한다", async () => {
+    const out = await getMyCalendar.handler(ctx([]), { start: "2025-01-01", end: "2027-06-13", title: "Alter" });
+    expect(out.error).toMatch(/366일 이내/);
+  });
+});
