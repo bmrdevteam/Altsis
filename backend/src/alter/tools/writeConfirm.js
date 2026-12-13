@@ -16,6 +16,7 @@ import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
 import { asksToSeeSaved } from "../core/afterSave.js";
 import { notForSummary, unsupportedAsks } from "../core/notFor.js";
+import { publicPlan, settlePlan } from "./lib/planRedeem.js";
 
 const writeTools = new Map();
 
@@ -57,6 +58,8 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
       seasonId: ctx?.seasonId || "",
       // 카드를 만들 때 본 대상의 상태. 누를 때 달라졌으면 도구가 저장하지 않는다.
       ...(pin ? { pin } : {}),
+      // 같은 턴에 적은 남은 단계(defer_steps, #866). 함께 담기로 카드를 다시 만들어도 계획이 따라온다.
+      ...(ctx?.writeTurn?.plan ? { plan: ctx.writeTurn.plan } : {}),
     },
   });
   await noteDispatch({
@@ -360,17 +363,21 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
     });
   if (action === "cancel") {
     await audit("cancel", "CANCEL");
-    return { ok: true, cancelled: true, skillId: record.skillId };
+    const plan = publicPlan(await settlePlan({ academyId, record, action }));
+    return { ok: true, cancelled: true, skillId: record.skillId, ...(plan ? { plan } : {}) };
   }
   const done = await commitWrite({ academyId, user, record }, writeDeps.current || deps);
   await audit(done.ok ? "execute" : "deny", done.ok ? "ALLOW" : done.code || "FAILED");
+  // 카드에 붙은 남은 단계(#866). 실패면 닫고, 살아 있으면 이어하기가 계획 id로 연다.
+  const plan = publicPlan(await settlePlan({ academyId, record, action, done }));
   // 카드는 이미 썼다. 화면 기록도 쓴 카드로 바꾸도록 알린다.
-  if (!done.ok) return { ...done, spent: true };
+  if (!done.ok) return { ...done, spent: true, ...(plan ? { plan } : {}) };
   return {
     ok: true,
     text: done.text || "",
     skillId: record.skillId,
     applied: true,
+    ...(plan ? { plan } : {}),
     ...(done.refresh ? { refresh: done.refresh } : {}),
     ...(done.links?.length ? { links: done.links } : {}),
   };

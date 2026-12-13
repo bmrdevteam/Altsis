@@ -52,6 +52,11 @@ export const confirmationMongoPort = {
     const doc = await AlterConfirmation(academyId).findOne({ confirmationId: id }).lean();
     return toRecord(doc);
   },
+  /** 남은 단계 계획만 바꾼다(skills/confirmationStore.js setPlan). */
+  async setPlan(academyId, id, plan) {
+    const result = await AlterConfirmation(academyId).updateOne({ confirmationId: id }, { $set: { "payload.plan": plan } });
+    return result.matchedCount === 1;
+  },
   /**
    * 아직 쓰이지 않은 카드만 쓴 것으로 바꾼다. 바꿨으면 true.
    * 조건과 바꾸기가 한 번의 갱신이라, 겹쳐 들어온 요청 가운데 하나만 통과한다.
