@@ -57,6 +57,15 @@ describe("학기 준비 상태 읽기", () => {
     const other = await getSeasonSetup.handler(ctx(), { semester: "o".repeat(24) });
     expect(other.season).toBeUndefined();
   });
+
+  test("저장된 학기 목록(비활성 포함)을 함께 내어, 방금 만든 학기가 있는지 화면 표 대신 저장된 값으로 답한다 (#904)", async () => {
+    const out = await getSeasonSetup.handler(ctx(), { semester: "2027학년도 1학기" });
+    expect(out.seasons).toEqual(["2026학년도 2학기(활성, 2026-08-20~2027-01-10)", "2027학년도 1학기(비활성, 2027-03-02~?)"]);
+    expect(out.summary).toContain("이 학교에 저장된 학기 2개: 2026학년도 2학기(활성");
+    const missing = await getSeasonSetup.handler(ctx(), { semester: "2028학년도 1학기" });
+    expect(missing.season).toBeUndefined();
+    expect(missing.summary).toContain("이 학교에 저장된 학기 2개");
+  });
 });
 
 describe("학기 준비 쓰기", () => {

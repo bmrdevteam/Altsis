@@ -38,5 +38,9 @@ describe("업무 스킬 목록", () => {
     expect(notForNote(WORK_SKILLS, "새 계정 만들어서 초대 메일 보내 줘")).toContain("새 계정 만들기와 초대 메일은 Alter가 하지 않습니다");
     expect(notForNote(WORK_SKILLS, "다음 학기 평가 항목 정해 줘")).toBe("");
     expect(ids("다음 학기 평가 항목에 자기평가 더해 줘")).toContain("admin-setup");
+    // #904: 방금 만든 학기가 있는지 물어도 학기 도구를 싣는다. 학기 수업·시간표를 묻는 말에는 싣지 않는다.
+    expect(ids("방금 만든 학기 잘 들어갔어?")).toContain("admin-setup");
+    expect(ids("2027 1학기 만들어졌어?")).toContain("admin-setup");
+    expect(ids("이번 학기 수업 있어?")).not.toContain("admin-setup");
   });
 });
