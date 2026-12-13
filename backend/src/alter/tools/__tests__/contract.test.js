@@ -64,6 +64,7 @@ describe("alter tool contract", () => {
       "get_my_calendar",
       "get_my_day",
       "get_my_courses",
+      "get_classroom_usage",
       "get_my_students",
       "get_course_evaluations",
       "save_course_evaluations",
