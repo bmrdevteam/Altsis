@@ -333,4 +333,54 @@ describe("native tool calling", () => {
     expect(result.toolCalls).toBeUndefined();
     expect(result.text).toBe("펜스로 답합니다.");
   });
+
+  test("Gemini 네이티브 시험 경로: 함수 선언을 싣고 functionCall·thoughtSignature를 돌려준다", async () => {
+    const bodies = [];
+    global.fetch = jest.fn(async (_url, options) => {
+      bodies.push(JSON.parse(options.body));
+      return jsonResponse({
+        candidates: [
+          {
+            finishReason: "STOP",
+            content: {
+              parts: [
+                { functionCall: { name: "get_my_todos", args: { scope: "today" } }, thoughtSignature: "sig-1" },
+                { functionCall: { name: "get_my_day", args: {} } },
+              ],
+            },
+          },
+        ],
+      });
+    });
+
+    const result = await generateText({
+      provider: "gemini",
+      apiKey: "gem-test",
+      model: "gemini-3.6-flash",
+      messages: [
+        { role: "user", content: "할 일" },
+        { role: "assistant", content: "", toolCalls: [{ id: "gemini_0", name: "get_my_todos", arguments: {}, signature: "sig-0" }] },
+        { role: "tool", toolCallId: "gemini_0", name: "get_my_todos", content: "<result>없음</result>" },
+      ],
+      tools: TOOLS,
+      toolChoice: "auto",
+      geminiNativeTools: true,
+    });
+    const body = bodies[0];
+    expect(body.tools[0].functionDeclarations.map((one) => one.name)).toEqual(TOOL_NAMES);
+    expect(body.tools[0].functionDeclarations[0].parametersJsonSchema).toEqual(TOOLS[0].parameters);
+    expect(body.toolConfig).toEqual({ functionCallingConfig: { mode: "AUTO" } });
+    expect(body.contents[1]).toEqual({
+      role: "model",
+      parts: [{ functionCall: { name: "get_my_todos", args: {}, id: "gemini_0" }, thoughtSignature: "sig-0" }],
+    });
+    expect(body.contents[2]).toEqual({
+      role: "user",
+      parts: [{ functionResponse: { name: "get_my_todos", id: "gemini_0", response: { content: "<result>없음</result>" } } }],
+    });
+    expect(result.toolCalls).toEqual([
+      { id: "gemini_0", name: "get_my_todos", arguments: { scope: "today" }, signature: "sig-1" },
+      { id: "gemini_1", name: "get_my_day", arguments: {} },
+    ]);
+  });
 });

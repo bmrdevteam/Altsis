@@ -773,6 +773,8 @@ export const runAgentLoop = async ({
             call?.arguments && typeof call.arguments === "object" && !Array.isArray(call.arguments)
               ? call.arguments
               : {},
+          // Gemini 3 함수 호출의 thoughtSignature(providers/gemini.js). 다음 요청에 그대로 돌려준다.
+          ...(call?.signature ? { signature: String(call.signature) } : {}),
         }))
         .filter((call) => call.name);
     const ask = async (forceFinal, noTools = false) => {

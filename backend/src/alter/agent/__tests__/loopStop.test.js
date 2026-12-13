@@ -97,3 +97,19 @@ describe("runAgentLoop의 멈춤", () => {
     expect(capped.stop).toEqual({ rule: "step_limit", tool: "", count: 2 });
   });
 });
+
+describe("Gemini 함수 호출 서명(이음오피스 6)", () => {
+  test("모델이 준 호출 서명을 다음 요청의 도구 호출 기록에 그대로 남긴다", async () => {
+    const seen = [];
+    let turn = 0;
+    const generate = async ({ messages }) => {
+      seen.push(messages.map((m) => ({ ...m })));
+      turn += 1;
+      if (turn === 1) return { text: "", toolCalls: [{ id: "g0", name: "look", arguments: {}, signature: "sig-0" }] };
+      return { text: "끝", toolCalls: [] };
+    };
+    await runAgentLoop({ tools: [tool("look", async () => ({ summary: "봄" }))], serverCtx: {}, userMessage: "봐 줘", generate });
+    const assistant = seen[1].find((m) => m.role === "assistant");
+    expect(assistant.toolCalls).toEqual([{ id: "g0", name: "look", arguments: {}, signature: "sig-0" }]);
+  });
+});
