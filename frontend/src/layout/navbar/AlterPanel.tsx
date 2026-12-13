@@ -145,7 +145,8 @@ import {
   scheduleProposalState,
 } from "./alterUi/scheduleProposal";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
-import { readScreenSnapshot } from "utils/alterScreenText";
+import { navScreenName, readScreenSnapshot, screenHeading } from "utils/alterScreenText";
+import { SidebarData } from "layout/sidebar/SidebarData";
 
 /** 기본 스냅샷 한도(50)를 넘길 때만 「데이터 확대」뱃지를 노출 */
 const DATA_EXPAND_BADGE_MIN_TOTAL =
@@ -468,6 +469,21 @@ const AlterPanel = ({ onClose }: Props) => {
   const [pendingApply, setPendingApply] = useState<TPendingDraftApply | null>(null);
   const [draft, setDraft] = useState("");
   const location = useLocation();
+  // 화면 문맥을 등록하지 않은 화면의 이름(메뉴 이름, 없으면 본문 제목). 배지와 서버에 보내는 화면 이름에 쓴다(#806 #812).
+  const navItems = SidebarData(currentUser?.auth, currentRegistration?.role) || [];
+  const navName = navScreenName(location.pathname, navItems);
+  const [headingName, setHeadingName] = useState("");
+  useEffect(() => {
+    setHeadingName("");
+    if (navName) return;
+    // 본문이 그려진 뒤에 제목을 읽는다.
+    const timer = window.setTimeout(() => {
+      const root = document.getElementById("content");
+      setHeadingName(root ? screenHeading(root, location.hash) : "");
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname, location.hash, navName]);
+  const screenName = navName || headingName;
   // 다른 화면의 Alter가 "그 화면에서 이어 하세요"라며 준 바로가기로 왔으면 원래 요청을 입력란에 채운다(#808).
   // 비어 있을 때만 채워, 쓰던 글을 덮지 않는다.
   useEffect(() => {
@@ -1164,7 +1180,7 @@ const AlterPanel = ({ onClose }: Props) => {
       const screen = screenFallback();
       return {
         pageType: pageContext?.pageType || "general",
-        label: pageContext?.label || screen?.label || "",
+        label: pageContext?.label || screenName || screen?.label || "",
         classTitle: pageContext?.classTitle || "",
         chatSnapshot:
           pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
@@ -3767,7 +3783,9 @@ const AlterPanel = ({ onClose }: Props) => {
                             ? "응답 기록"
                             : pageContext?.pageType === "guide"
                               ? "Altsis 안내"
-                              : "일반");
+                              : !pageContext && screenName
+                                ? screenName
+                                : "일반");
 
   const inSyllabusPrep = showPrep && selectedSkill === "syllabus-draft";
   const inEvalPrep = showPrep && selectedSkill === "evaluation-draft";
