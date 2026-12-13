@@ -11,6 +11,9 @@ import {
   redactImagesForPrompt,
   resolveDocResponseSlots,
   sanitizeAiDocResponseFill,
+  scrubDocResponseMarkers,
+  hasDocResponseMarkers,
+  pickDocResponseBase,
 } from "../../src/services/formResponseSlots.js";
 import { truncateText } from "../../src/services/aiPromptPolicy.js";
 
@@ -257,5 +260,51 @@ describe("formResponseSlots", () => {
     expect(out.trim()).not.toBe(base.trim());
     expect(out).toContain("구입 계획");
     expect(out).toContain("보고합니다.");
+  });
+});
+
+describe("기안문 내부 표시와 새로 작성 바탕 (#851)", () => {
+  const tpl = `| 구분 | 내용 |
+| :--- | :--- |
+| 제목 | (제목 작성) |
+| 본문 | (본문 작성) |
+| 공개 |  |`;
+
+  test("닫는 표시를 빠뜨린 칸은 다음 칸 앞에서 끊고, 목록 번호·(추론)을 따라 쓴 이름도 칸 이름으로 맞춘다", () => {
+    const fills = parseDocResponseSlotFills(
+      "<<<SLOT 1. (제목 작성) (추론)>>>\n새 제목\n<<<SLOT 2. (본문 작성)>>>\n새 본문입니다.\n<<<END_SLOT>>>"
+    );
+    expect(fills).toEqual([
+      { key: "1. (제목 작성) (추론)", value: "새 제목" },
+      { key: "2. (본문 작성)", value: "새 본문입니다." },
+    ]);
+    const merged = mergeDocResponseTemplate(
+      tpl,
+      "<<<SLOT 2. (본문 작성)>>>\n새 본문입니다.\n<<<SLOT 1. (제목 작성) (추론)>>>\n새 제목"
+    );
+    expect(merged).toContain("| 제목 | 새 제목 |");
+    expect(merged).toContain("| 본문 | 새 본문입니다. |");
+    expect(merged).not.toMatch(/SLOT|추론|<<<|>>>/);
+  });
+
+  test("AI 값에 섞인 내부 표시는 지우고, 병합본에 남았는지 따로 잰다", () => {
+    expect(sanitizeAiDocResponseFill("문구류 구입 <<>> (추론)>>> END_SLOT 영수증").replace(/\s+/g, " ")).toBe("문구류 구입 영수증");
+    expect(scrubDocResponseMarkers("<<<SLOT 3 (추론)>>>값<<<END_SLOT>>>")).toBe("값");
+    expect(hasDocResponseMarkers("| 공개 | 값 <<<END_SLOT>>> |", tpl)).toBe(true);
+    expect(hasDocResponseMarkers("| 공개 | 값 |", tpl)).toBe(false);
+  });
+
+  test("새로 작성은 양식 원본에서, 다듬기는 지금 응답에서 시작한다", () => {
+    const filled = tpl.replace("(제목 작성)", "옛 제목").replace("(본문 작성)", "옛 본문");
+    expect(pickDocResponseBase({ writeMode: "create", template: tpl, current: filled })).toBe(tpl);
+    expect(pickDocResponseBase({ writeMode: "refine", template: tpl, current: filled })).toBe(filled);
+    expect(pickDocResponseBase({ writeMode: "create", template: "", current: filled })).toBe(filled);
+    const merged = mergeDocResponseTemplate(
+      pickDocResponseBase({ writeMode: "create", template: tpl, current: filled }),
+      "<<<SLOT (제목 작성)>>>[시험] 결재 초안<<<END_SLOT>>>\n<<<SLOT (본문 작성)>>>문구류 구입 결재입니다.<<<END_SLOT>>>"
+    );
+    expect(merged).toContain("| 제목 | [시험] 결재 초안 |");
+    expect(merged).toContain("| 본문 | 문구류 구입 결재입니다. |");
+    expect(merged).not.toContain("옛 제목");
   });
 });
