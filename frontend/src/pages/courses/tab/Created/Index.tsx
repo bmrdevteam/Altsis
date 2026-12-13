@@ -34,6 +34,7 @@ import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
+import { printPage } from "utils/printArea";
 import style from "style/pages/courses/course.module.scss";
 
 import _ from "lodash";
@@ -232,7 +233,7 @@ const CoursePid = (props: Props) => {
             <div
               className={`btn ${style.print_btn}`}
               onClick={() => {
-                window.print();
+                printPage(syllabus?.classTitle);
               }}
               title="인쇄"
             >

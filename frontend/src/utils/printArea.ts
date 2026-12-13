@@ -92,3 +92,32 @@ export function printArea(
   if (fileTitle && fileTitle !== pageTitle) window.setTimeout(print, TITLE_SETTLE_MS);
   else print();
 }
+
+/**
+ * 화면 전체를 인쇄하되, PDF 파일 이름은 문서 제목으로(#727: 수업 인쇄가 「시험용 햇살중학교.pdf」로 저장됐다).
+ * 인쇄하는 동안만 제목을 바꾸고 afterprint(또는 2초 뒤)에 되돌린다.
+ */
+export function printPage(title?: string): void {
+  const fileTitle = printFileTitle(title);
+  const pageTitle = document.title;
+  if (!fileTitle || fileTitle === pageTitle) {
+    window.print();
+    return;
+  }
+  document.title = fileTitle;
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    document.title = pageTitle;
+    window.removeEventListener("afterprint", restore);
+  };
+  window.addEventListener("afterprint", restore);
+  window.setTimeout(() => {
+    try {
+      window.print();
+    } finally {
+      window.setTimeout(restore, 2000);
+    }
+  }, TITLE_SETTLE_MS);
+}
