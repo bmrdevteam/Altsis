@@ -13,6 +13,7 @@ import {
   listCustomSkills,
   loadCustomSkillAccess,
   promoteCustomSkill,
+  revertCustomSkill,
   updateCustomSkill,
 } from "../services/alterCustomSkills.js";
 
@@ -83,6 +84,22 @@ export const promote = async (req, res) => {
   try {
     const access = await accessFor(req);
     const skill = await promoteCustomSkill(req.user.academyId, access, req.params.id);
+    return res.status(200).send({ skill });
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+/** @route POST /ai/alter/skills/:id/revert  body: { season, version } */
+export const revert = async (req, res) => {
+  try {
+    const access = await accessFor(req);
+    const skill = await revertCustomSkill(
+      req.user.academyId,
+      access,
+      req.params.id,
+      String(req.body?.version || "")
+    );
     return res.status(200).send({ skill });
   } catch (err) {
     return sendError(res, err);

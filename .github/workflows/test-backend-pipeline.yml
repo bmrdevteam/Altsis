@@ -63,6 +63,8 @@ jobs:
           echo "VAPID_PUBLIC_KEY=${{secrets.VAPID_PUBLIC_KEY}}" >> .env
           echo "VAPID_PRIVATE_KEY=${{secrets.VAPID_PRIVATE_KEY}}" >> .env
           echo "VAPID_SUBJECT=${{secrets.VAPID_SUBJECT}}" >> .env
+          # 시험 서버에서만 Alter의 Gemini 함수 호출 경로를 켠다(이음오피스 6). 운영 파이프라인은 그대로 펜스.
+          echo "ALTER_GEMINI_TOOLS=native" >> .env
 
       # 빌드 후 푸쉬
       - name: Build and push

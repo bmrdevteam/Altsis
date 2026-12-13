@@ -1,6 +1,7 @@
 import {
   TAlterCustomSkill,
   TAlterCustomSkillInput,
+  TAlterCustomSkillVersion,
   TAlterCustomSkillVisibility,
 } from "types/alterSkills";
 
@@ -132,4 +133,76 @@ export const parseSkillImport = (
   const droppedTools = Array.from(new Set(raw.map((tool) => JSON.stringify(tool)))).length - tools.length;
   const tooLong = name.length > limits.name || when.length > limits.when || prompt.length > limits.prompt;
   return { ok: true, form: { name, when, prompt, tools }, droppedTools, tooLong };
+};
+
+export type SkillDiffLine = { kind: "same" | "old" | "now"; text: string };
+
+/**
+ * 두 절차문을 줄 단위로 견준다(가장 긴 공통 줄 기준). old는 그 판에만 있는 줄, now는 지금에만 있는 줄.
+ * 절차는 2000자까지라 줄 수가 적어 표 계산으로 충분하다.
+ */
+export const skillLineDiff = (before: string, after: string): SkillDiffLine[] => {
+  const a = before ? before.split("\n") : [];
+  const b = after ? after.split("\n") : [];
+  const table: number[][] = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+    }
+  }
+  const out: SkillDiffLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      out.push({ kind: "same", text: a[i] });
+      i += 1;
+      j += 1;
+    } else if (table[i + 1][j] >= table[i][j + 1]) {
+      out.push({ kind: "old", text: a[i] });
+      i += 1;
+    } else {
+      out.push({ kind: "now", text: b[j] });
+      j += 1;
+    }
+  }
+  while (i < a.length) out.push({ kind: "old", text: a[i++] });
+  while (j < b.length) out.push({ kind: "now", text: b[j++] });
+  return out;
+};
+
+/** 판과 지금 내용의 차이를 한 줄씩. 같으면 빈 목록. */
+export const skillVersionChanges = (
+  version: TAlterCustomSkillInput,
+  current: TAlterCustomSkillInput,
+  toolLabel: (name: string) => string = (name) => name
+) => {
+  const lines: string[] = [];
+  if (version.name !== current.name) lines.push(`이름: ${version.name} → 지금 ${current.name}`);
+  if ((version.when || "") !== (current.when || "")) {
+    lines.push(`쓰는 때: ${version.when || "(없음)"} → 지금 ${current.when || "(없음)"}`);
+  }
+  const onlyOld = version.tools.filter((tool) => !current.tools.includes(tool));
+  const onlyNow = current.tools.filter((tool) => !version.tools.includes(tool));
+  if (onlyOld.length) lines.push(`이 판에만 있는 도구: ${onlyOld.map(toolLabel).join(", ")}`);
+  if (onlyNow.length) lines.push(`지금만 있는 도구: ${onlyNow.map(toolLabel).join(", ")}`);
+  if (version.prompt !== current.prompt) {
+    const diff = skillLineDiff(version.prompt, current.prompt);
+    const old = diff.filter((line) => line.kind === "old").length;
+    const now = diff.filter((line) => line.kind === "now").length;
+    lines.push(`절차: 이 판에만 ${old}줄, 지금만 ${now}줄`);
+  }
+  return lines;
+};
+
+/** 판을 저장한 때와 사람. 날짜를 모르면 사람만. */
+export const skillVersionTitle = (version: TAlterCustomSkillVersion, now: Date = new Date()) => {
+  const by = version.savedByName ? `${version.savedByName} 저장` : "";
+  if (!version.savedAt) return by || "이전 판";
+  const at = new Date(version.savedAt);
+  if (Number.isNaN(at.getTime())) return by || "이전 판";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const time = `${at.getHours()}:${pad(at.getMinutes())}`;
+  const day = at.getFullYear() === now.getFullYear() ? `${at.getMonth() + 1}월 ${at.getDate()}일` : `${at.getFullYear()}년 ${at.getMonth() + 1}월 ${at.getDate()}일`;
+  return [`${day} ${time}`, by].filter(Boolean).join(" · ");
 };

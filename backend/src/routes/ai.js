@@ -120,6 +120,7 @@ router.post("/alter/skills", isLoggedIn, alterCustomSkill.create);
 router.put("/alter/skills/:id", isLoggedIn, alterCustomSkill.update);
 router.delete("/alter/skills/:id", isLoggedIn, alterCustomSkill.remove);
 router.post("/alter/skills/:id/promote", isLoggedIn, alterCustomSkill.promote);
+router.post("/alter/skills/:id/revert", isLoggedIn, alterCustomSkill.revert);
 
 // 외부 AI 연결(MCP)용 개인 접근 토큰
 router.get("/alter/access-tokens", isLoggedIn, alterAccessToken.list);
