@@ -146,7 +146,13 @@ import {
   scheduleProposalState,
 } from "./alterUi/scheduleProposal";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
-import { navScreenName, readScreenSnapshot, screenHeading } from "utils/alterScreenText";
+import {
+  navScreenName,
+  readOpenPopupSnapshot,
+  readScreenSnapshot,
+  screenHeading,
+  withOpenPopup,
+} from "utils/alterScreenText";
 import { SidebarData } from "layout/sidebar/SidebarData";
 
 /** 기본 스냅샷 한도(50)를 넘길 때만 「데이터 확대」뱃지를 노출 */
@@ -1193,15 +1199,20 @@ const AlterPanel = ({ onClose }: Props) => {
               pageContext.getAssessmentGradeRows?.()
             )
           : null;
-      const screen = screenFallback();
+      // 열린 팝업(학기·사용자 자세히)이 있으면 그 글자를 먼저 읽는다(#965).
+      const popup = readOpenPopupSnapshot();
+      const screen = popup ? null : screenFallback();
       refreshHeading(screen?.label);
+      const baseLabel = pageContext?.label || navName || screen?.label || screenName || "";
       return {
         pageType: pageContext?.pageType || "general",
         // 본문 제목은 보낼 때 다시 읽은 것을 쓴다. 화면을 연 때 읽어 둔 제목은 필터를 바꾼 뒤 낡는다(#963).
-        label: pageContext?.label || navName || screen?.label || screenName || "",
+        label: [baseLabel, popup?.label].filter(Boolean).join(" > "),
         classTitle: pageContext?.classTitle || "",
-        chatSnapshot:
+        chatSnapshot: withOpenPopup(
           pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
+          popup?.snapshot || null
+        ),
         ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
         ...activityEditorContext(),
         ...(pageContext?.pageType === "form-response" && pageContext?.getFormResponse
@@ -1409,13 +1420,16 @@ const AlterPanel = ({ onClose }: Props) => {
         attachments,
       };
     }
-    const screen = screenFallback();
+    const popup = readOpenPopupSnapshot();
+    const screen = popup ? null : screenFallback();
     refreshHeading(screen?.label);
-    const chatSnapshot =
-      pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null;
+    const chatSnapshot = withOpenPopup(
+      pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
+      popup?.snapshot || null
+    );
     return {
       pageType: pageContext?.pageType || "general",
-      label: pageContext?.label || screen?.label || "",
+      label: [pageContext?.label || screen?.label || "", popup?.label].filter(Boolean).join(" > "),
       // 에이전트가 "이 보드"·"이 활동"을 지금 연 화면으로 고르게 id를 함께 보낸다(권한은 서버가 다시 본다).
       boardId: pageContext?.boardId || "",
       boardName: pageContext?.boardName || "",
@@ -5146,6 +5160,8 @@ const AlterPanel = ({ onClose }: Props) => {
       // 옆 패널은 화면을 덮지 않는다. Alter에게 물으면서 그 화면을 직접 눌러 볼 수 있어야 한다(#715).
       // 닫기는 패널의 닫기 버튼으로.
       showOverlay={false}
+      // 팝업(학기·사용자 자세히)이 열려 있어도 패널이 그 위에 보이고 눌린다(#965).
+      className={chatUiStyle.panelAboveDialogs}
     >
       {panelBody}
     </ChatPanelShell>
