@@ -281,6 +281,7 @@ const DAY_WORDS = { 그저께: -2, 그제: -2, 어제: -1, 오늘: 0, 내일: 1,
 const WEEKDAY_INDEX = { 월: 0, 화: 1, 수: 2, 목: 3, 금: 4, 토: 5, 일: 6 };
 
 const mondayOf = (today) => today - ((new Date(today).getUTCDay() + 6) % 7) * DAY_MS;
+const isSunday = (today) => new Date(today).getUTCDay() === 0;
 const koDay = (t) => `${new Date(t).getUTCMonth() + 1}월 ${new Date(t).getUTCDate()}일`;
 const shortDay = (t) => `${new Date(t).getUTCMonth() + 1}/${new Date(t).getUTCDate()}(${koWeekday(t)})`;
 
@@ -340,6 +341,18 @@ export const calendarLines = (now = new Date(), { laterMondays = 4 } = {}) => {
     const t = monday + (i + 2) * 7 * DAY_MS;
     return `${new Date(t).getUTCMonth() + 1}/${new Date(t).getUTCDate()}`;
   });
+  // 일요일에는 캘린더 화면(일~토)이 오늘부터 토요일을 이번 주로 보여 준다. 「이번 주 일정」은 그 주로 본다(#901).
+  // 「다음 주 월요일」 같은 요일 말은 그대로 월요일 시작 주로 읽는다(일요일의 「다음 주 월요일」은 내일).
+  if (isSunday(today)) {
+    return [
+      `어제 ${shortDay(today - DAY_MS)}, 내일 ${shortDay(today + DAY_MS)}, 모레 ${shortDay(today + 2 * DAY_MS)}`,
+      `이번 주(캘린더 일~토): ${week(today)}`,
+      `다음 주 요일(월~일): ${week(monday + 7 * DAY_MS)}`,
+      later.length ? `그다음 월요일: ${later.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
   return [
     `어제 ${shortDay(today - DAY_MS)}, 내일 ${shortDay(today + DAY_MS)}, 모레 ${shortDay(today + 2 * DAY_MS)}`,
     `이번 주: ${week(monday)}`,

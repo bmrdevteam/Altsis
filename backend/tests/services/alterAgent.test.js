@@ -19,6 +19,9 @@ import {
 } from "../../src/services/alterAgentTools.js";
 import { boardWorkFamilies } from "../../src/alter/skills/intent.js";
 
+/** 프롬프트 크기 상한은 평일 기준으로 잰다. 일요일 달력 줄(#901)이 조금 길어 실행 요일에 따라 흔들리지 않게. */
+const BUDGET_NOW = new Date("2026-12-11T00:30:00Z");
+
 const serverCtx = {
   academyId: "ac-real",
   seasonId: "season-real",
@@ -1036,7 +1039,7 @@ describe("course todo eval labels", () => {
     const tools = createAgentTools();
     const guide = tools.find((tool) => tool.name === "search_product_guide");
     const todos = tools.find((tool) => tool.name === "get_my_todos");
-    const prompt = buildAgentSystemPrompt({ tools, protocol: "native" });
+    const prompt = buildAgentSystemPrompt({ tools, protocol: "native", now: BUDGET_NOW });
     const fence = buildAgentSystemPrompt({ tools, protocol: "fence" });
     for (const text of [prompt, fence, guide.description, todos.description]) {
       expect(text).toMatch(/어디서/);
@@ -1056,7 +1059,7 @@ describe("course todo eval labels", () => {
   test("native prompt and tool schema are smaller than before the trim", () => {
     // 보통 턴의 크기. 보드 쓰기 도구(활동 만들기·고치기)는 보드·활동 턴에만 실으므로 빼고 잰다(아래 보드 턴 시험).
     const tools = createAgentTools({ boardWork: false });
-    const native = buildAgentSystemPrompt({ tools, protocol: "native" });
+    const native = buildAgentSystemPrompt({ tools, protocol: "native", now: BUDGET_NOW });
     const schema = JSON.stringify(
       tools.map((tool) => ({
         name: tool.name,
@@ -1112,7 +1115,7 @@ describe("course todo eval labels", () => {
   test("board turns carry the board write tools within their own budget", () => {
     // 보드 화면에서 아무 갈래도 말하지 않은 턴: 화면이 가진 갈래(활동·보드·결재)만 싣는다.
     const tools = createAgentTools({ boardWork: true, work: boardWorkFamilies({ message: "정리해 줘", pageContext: { pageType: "board", boardId: "b1" } }) });
-    const native = buildAgentSystemPrompt({ tools, protocol: "native" });
+    const native = buildAgentSystemPrompt({ tools, protocol: "native", now: BUDGET_NOW });
     const schema = JSON.stringify(
       tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
     );
@@ -1135,7 +1138,7 @@ describe("course todo eval labels", () => {
     const names = tools.map((tool) => tool.name);
     expect(names).toEqual(expect.arrayContaining(["create_calendar_event", "update_my_calendar_event", "delete_my_calendar_event"]));
     expect(createAgentTools({ boardWork: false }).map((tool) => tool.name)).not.toContain("create_calendar_event");
-    const native = buildAgentSystemPrompt({ tools, protocol: "native" });
+    const native = buildAgentSystemPrompt({ tools, protocol: "native", now: BUDGET_NOW });
     const schema = JSON.stringify(
       tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
     );
@@ -1149,7 +1152,7 @@ describe("course todo eval labels", () => {
 
   test("a board-work family turn carries only that family's tools", () => {
     const tools = createAgentTools({ boardWork: true, work: ["approval"] });
-    const native = buildAgentSystemPrompt({ tools, protocol: "native" });
+    const native = buildAgentSystemPrompt({ tools, protocol: "native", now: BUDGET_NOW });
     const schema = JSON.stringify(
       tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
     );
