@@ -7,7 +7,11 @@ import { ChangeEvent, useEffect, useRef, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
-import { TAlterCustomSkill, TAlterCustomSkillVisibility } from "types/alterSkills";
+import {
+  TAlterCustomSkill,
+  TAlterCustomSkillVersion,
+  TAlterCustomSkillVisibility,
+} from "types/alterSkills";
 import {
   creatableVisibilities,
   DEFAULT_SKILL_LIMITS,
@@ -19,6 +23,9 @@ import {
   skillExportFilename,
   SkillLimits,
   skillFormError,
+  skillLineDiff,
+  skillVersionChanges,
+  skillVersionTitle,
   skillVisibilityLabel,
   sortSkills,
   toggleSkillTool,
@@ -26,6 +33,8 @@ import {
 
 const errorMessage = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.message || fallback;
+
+const warningNotice = "숨은 지시로 보이는 말이 있어 목록에 표시했습니다. 읽어 보고 필요하면 고치세요.";
 
 const SkillSettings = () => {
   const { currentUser, currentRegistration, currentSeason } = useAuth();
@@ -96,18 +105,23 @@ const SkillSettings = () => {
   };
 
   // 저장은 됐는데 목록을 다시 못 읽은 경우를 저장 실패로 보이지 않게 나눈다.
-  const run = async (action: () => Promise<unknown>, done: string, fallback: string) => {
+  const run = async <T,>(
+    action: () => Promise<T>,
+    done: string | ((result: T) => string),
+    fallback: string
+  ) => {
     setBusy(true);
     setError("");
     setNotice("");
+    let result: T;
     try {
-      await action();
+      result = await action();
     } catch (err) {
       setError(errorMessage(err, fallback));
       setBusy(false);
       return;
     }
-    setNotice(done);
+    setNotice(typeof done === "function" ? done(result) : done);
     try {
       await load();
     } catch {
@@ -123,19 +137,19 @@ const SkillSettings = () => {
       fail(problem);
       return;
     }
+    const saved = editing ? "스킬을 고쳤습니다." : "스킬을 만들었습니다.";
     void run(
       async () => {
-        if (editing) {
-          await AlterSkillAPI.UAlterSkill({
-            params: { id: editing },
-            data: { ...form, season: seasonId },
-          });
-        } else {
-          await AlterSkillAPI.CAlterSkill({ data: { ...form, season: seasonId, visibility } });
-        }
+        const { skill } = editing
+          ? await AlterSkillAPI.UAlterSkill({
+              params: { id: editing },
+              data: { ...form, season: seasonId },
+            })
+          : await AlterSkillAPI.CAlterSkill({ data: { ...form, season: seasonId, visibility } });
         reset();
+        return skill;
       },
-      editing ? "스킬을 고쳤습니다." : "스킬을 만들었습니다.",
+      (skill) => (skill?.warnings?.length ? `${saved} ${warningNotice}` : saved),
       "저장하지 못했습니다."
     );
   };
@@ -158,6 +172,24 @@ const SkillSettings = () => {
       () => AlterSkillAPI.CAlterSkillPromote({ params: { id: skill._id }, data: { season: seasonId } }),
       "학교 공식 스킬로 올렸습니다.",
       "올리지 못했습니다."
+    );
+  };
+
+  const revert = (skill: TAlterCustomSkill, version: TAlterCustomSkillVersion) => {
+    if (!window.confirm(`'${skill.name}' 스킬을 이 판으로 되돌릴까요? 지금 내용은 이전 판으로 남습니다.`)) {
+      return;
+    }
+    void run(
+      async () => {
+        const { skill: back } = await AlterSkillAPI.CAlterSkillRevert({
+          params: { id: skill._id },
+          data: { season: seasonId, version: version._id },
+        });
+        if (editing === skill._id) reset();
+        return back;
+      },
+      (back) => (back?.warnings?.length ? `이전 판으로 되돌렸습니다. ${warningNotice}` : "이전 판으로 되돌렸습니다."),
+      "되돌리지 못했습니다."
     );
   };
 
@@ -383,6 +415,56 @@ const SkillSettings = () => {
                   <li key={name}>{toolLabel(name)}</li>
                 ))}
               </ul>
+            ) : null}
+            {skill.warnings?.length ? (
+              <div className={style.routine_notice} role="note" aria-label={`${skill.name} 확인해 볼 말`}>
+                <strong>확인해 볼 말</strong>
+                <ul>
+                  {skill.warnings.map((warning) => (
+                    <li key={warning.code}>
+                      {warning.label}: 「{warning.excerpt}」
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {skill.canEdit && skill.versions?.length ? (
+              <details className={style.alter_meta}>
+                <summary>이전 판 {skill.versions.length}개</summary>
+                <ul aria-label={`${skill.name} 이전 판`}>
+                  {skill.versions.map((version) => (
+                    <li key={version._id}>
+                      <div>{skillVersionTitle(version)}</div>
+                      <ul>
+                        {skillVersionChanges(version, skill, toolLabel).map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                      {version.prompt !== skill.prompt ? (
+                        <details>
+                          <summary>절차 비교</summary>
+                          <pre aria-label="절차 비교">
+                            {skillLineDiff(version.prompt, skill.prompt)
+                              .map(
+                                (line) =>
+                                  `${line.kind === "old" ? "− 이 판" : line.kind === "now" ? "+ 지금" : "  같음"} │ ${line.text}`
+                              )
+                              .join("\n")}
+                          </pre>
+                        </details>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => revert(skill, version)}
+                        disabled={busy}
+                        aria-label={`이 판으로 되돌리기: ${skillVersionTitle(version)}`}
+                      >
+                        이 판으로 되돌리기
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ) : null}
             <div className={style.routine_actions}>
               {skill.canEdit ? (
