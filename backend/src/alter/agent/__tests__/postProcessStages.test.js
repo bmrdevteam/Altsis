@@ -75,8 +75,8 @@ describe("후처리 단계 목록(#875)", () => {
       provider: { async generate() { return { text: "오늘은 일정이 없습니다.", toolCalls: [], usage }; } },
     });
     const names = result.stages.map((stage) => stage.name);
-    expect(names).toEqual(["loop", ...POST_STEPS.map((step) => step.name), "final-text"]);
-    const loop = result.stages[0];
+    expect(names).toEqual(["preload", "loop", ...POST_STEPS.map((step) => step.name), "final-text"]);
+    const loop = result.stages[1];
     expect(loop).toMatchObject({ needsModel: true, modelCalls: 1 });
     // 사용자 글은 단계 기록에 들어가지 않는다.
     expect(JSON.stringify(result.stages)).not.toContain("일정");

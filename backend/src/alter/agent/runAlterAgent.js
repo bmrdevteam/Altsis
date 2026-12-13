@@ -10,11 +10,8 @@ import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
-import { loadMemoryNote } from "../tools/lib/memoryNote.js";
-import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
-import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
-import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
 import { requiredReads } from "./requiredReads.js";
+import { preloadTurn } from "./preload.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
 import { FINAL_TEXT_STEP, POST_STEPS, cardWeekendOf, createStageTrace, runSteps } from "./postProcess/index.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
@@ -29,7 +26,7 @@ import { docNote } from "../core/docContracts.js";
 import { priorDocFromHistory } from "../core/draftEdit.js";
 import { routeTurn, workDepsOf } from "../routing/routeTurn.js";
 import { studentTableFrom } from "../tools/lib/pastedTable.js";
-import { carriedImagesApply, userTurnContent } from "../core/turnImages.js";
+import { userTurnContent } from "../core/turnImages.js";
 
 
 
@@ -223,29 +220,12 @@ export const runAlterAgent = async ({
     }
   };
 
-  // 본인 기억. 호출자가 넘기면 그 값을 쓰고(평가·테스트), 아니면 로그인 사용자의 기억을 읽는다.
-  const memory =
-    typeof input.memory === "string" ? input.memory : await loadMemoryNote(ctx);
-  // 요청에 날짜가 나오면 그날 학교 행사를 미리 찾아 둔다(시험 기간과 겹치는 체험학습 같은 판단의 바탕).
-  const dateEventsNote =
-    typeof input.dateEventsNote === "string"
-      ? input.dateEventsNote
-      : await loadDateEventsNote(ctx, input.message, input.now instanceof Date ? input.now : new Date());
-  // 학생·학부모가 보낸 글을 붙여 넣었으면 그 학생이 듣는 내 수업의 평가 상태를 미리 읽어 둔다(부탁을 판단할 근거).
-  const sender =
-    typeof input.senderNote === "string"
-      ? { note: input.senderNote, step: "" }
-      : await loadPastedSenderNote(ctx, input.message);
+  // 미리 읽기(agent/preload.js). 기억·날짜 행사·보낸 사람·진도·사진을 한꺼번에 읽는다.
+  const preloaded = await stageTrace.run("preload", () =>
+    preloadTurn({ ctx, input, student: Boolean(skillGate?.actor?.student) })
+  );
+  const { memory, dateEventsNote, sender, progress, turnImages } = preloaded;
   const senderNote = sender.note;
-  if (sender.step && typeof onEvent === "function") onEvent("step", { message: sender.step });
-  // 다음 차시 자료를 이어 쓰라는 말이면 그 수업의 진도(계획서·수업 보드 최근 활동·글·수업 기록)를 미리 읽어 둔다.
-  const progress =
-    typeof input.courseProgressNote === "string"
-      ? { note: input.courseProgressNote, step: "", records: [] }
-      : skillGate?.actor?.student
-        ? { note: "", step: "", records: [] }
-        : await loadCourseProgressNote(ctx, input.message);
-  if (progress.step && typeof onEvent === "function") onEvent("step", { message: progress.step });
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
   const turnFacts = { studentData: false };
   if (progress.note) {
@@ -264,12 +244,7 @@ export const runAlterAgent = async ({
   });
   // 이번 턴의 확인 카드에 담긴 쓰기(writeConfirm이 채운다). 답 확인이 카드의 주말 날짜를 여기서 읽는다.
   const writeTurn = input.writeTurn && typeof input.writeTurn === "object" ? input.writeTurn : { issued: false };
-  // 화면 쪽이 사진 읽기를 약속으로 넘긴다(services/alterAgent.js). 실패하면 사진 없이 돈다.
-  // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
-  const turnImages = (await Promise.resolve(input.images || []).catch(() => [])).filter(
-    (one) => !one?.carried || carriedImagesApply(input.message)
-  );
-  if (turnImages.length && typeof onEvent === "function") onEvent("step", { message: `첨부 사진 ${turnImages.length}장을 보고 있습니다...` });
+  if (typeof onEvent === "function") for (const message of preloaded.steps) onEvent("step", { message });
   // 이번 턴 안내(turnNotes/notes.js의 순서 있는 목록). 붙은 노트 id는 결과에 남긴다.
   const turnNotes = buildTurnNotes({
     message: input.message,
