@@ -3,6 +3,7 @@ import { runAlterAgent } from "../runAlterAgent.js";
 import { WEB_SEARCH_MAX_OUTPUT } from "../../core/limits.js";
 import { createAgentTools } from "../../tools/registry.js";
 import { toolsForSkill, getSkill } from "../../skills/registry.js";
+import { registerAuditPort, resetAuditPort } from "../../skills/auditPort.js";
 
 const usage = (n) => ({
   promptTokens: n,
@@ -48,6 +49,32 @@ const scripted = () => {
 };
 
 describe("runAlterAgent", () => {
+  test("감사 기록은 표를 건넨 답을 '일부만 답함'으로, 내용 없이 못 한다는 답만 '못 한다고 답함'으로 남긴다(#964)", async () => {
+    const recorded = [];
+    registerAuditPort((entry) => recorded.push(entry));
+    try {
+      const answer = (text) =>
+        runAlterAgent({
+          ctx: { academyId: "acad", academy: {}, school: { schoolName: "햇살중학교" }, user: { _id: "u1" } },
+          input: { message: "이 학교 AI 설정을 요약해 줘", now: new Date("2026-12-13T10:14:00Z") },
+          mode: "chat",
+          tools: [],
+          provider: { async generate() { return { text, toolCalls: [], usage: usage(1) }; } },
+        });
+      await answer(
+        "| 항목 | 값 |\n| --- | --- |\n| AI 기능 | 활성화됨 |\n| 역할별 권한 | 학생 역할은 목록에 없어 확인할 수 없습니다. |\n| 일일 Alt 한도 | 10,000 Alt/일 |"
+      );
+      await answer("2학기 상세 설정은 지금 화면에서 확인할 수 없습니다.");
+      await answer("AI 기능은 켜져 있습니다.");
+      expect(recorded.map((entry) => [entry.decision, entry.reasonCode])).toEqual([
+        ["partial", "partial_answer"],
+        ["cannot", "capability_gap"],
+      ]);
+    } finally {
+      resetAuditPort();
+    }
+  });
+
   test("짧은 글을 답으로 바로 줘도 보낸 학교가 붙고, 사용자를 가리킨 '제가'는 사용자로 돌아온다", async () => {
     const answer = async (message, text) =>
       runAlterAgent({

@@ -1,4 +1,4 @@
-import { looksLikeCannot } from "../cannotAnswer.js";
+import { answerOutcome, looksLikeCannot } from "../cannotAnswer.js";
 
 describe("못 한다는 답 알아보기", () => {
   test("기능·대행을 못 한다는 답은 빠진 기능 후보로 본다", () => {
@@ -9,5 +9,44 @@ describe("못 한다는 답 알아보기", () => {
 
   test("일을 해낸 답은 아니다", () => {
     expect(looksLikeCannot("채점 초안을 채웠습니다. 확인 후 저장해 주세요.")).toBe(false);
+  });
+});
+
+describe("감사 기록에 남길 답의 결과(#964)", () => {
+  test("표로 답하면서 한 칸만 확인할 수 없다고 짚은 답은 일부만 답한 것이다", () => {
+    const text = [
+      "이 학교 AI 설정을 요약했습니다.",
+      "",
+      "| 항목 | 값 |",
+      "| --- | --- |",
+      "| AI 기능 | 활성화됨 |",
+      "| 역할별 권한 | 선생님: 허용(Y). 학생 역할은 목록에 표시되지 않아 권한 상태를 확인할 수 없습니다. |",
+      "| 일일 Alt 한도 | 10,000 Alt/일 |",
+      "| 적용 범위 | 아카데미 전체 사용자 |",
+      "| 예외 | 0명 |",
+      "",
+      "근거: 안내",
+    ].join("\n");
+    expect(looksLikeCannot(text)).toBe(true);
+    expect(answerOutcome(text)).toBe("partial");
+  });
+
+  test("목록을 건넨 답도 일부만 답한 것이다", () => {
+    const text = "- 시작일: 3월 2일\n- 종료일: 7월 20일\n- 수강 신청 기간은 이 화면에서 확인할 수 없습니다.";
+    expect(answerOutcome(text)).toBe("partial");
+  });
+
+  test("첫 문장부터 못 한다고 하고 건넨 내용이 없으면 못 한다고 답한 것이다", () => {
+    expect(answerOutcome("2026 2학기 상세 설정은 지금 화면에서 확인할 수 없습니다. 학기 관리 화면을 열어 주세요.")).toBe("cannot");
+    expect(answerOutcome("채점이나 제출은 제가 대신할 수 없어요.")).toBe("cannot");
+  });
+
+  test("한 문단 답의 뒤쪽에만 유보가 있으면 일부만 답한 것이다", () => {
+    expect(answerOutcome("이번 학기 등록 학생은 152명입니다. 휴학생 수는 이 화면에서 확인할 수 없습니다.")).toBe("partial");
+  });
+
+  test("못 한다는 말이 없으면 답한 것이다", () => {
+    expect(answerOutcome("채점 초안을 채웠습니다. 확인 후 저장해 주세요.")).toBe("answered");
+    expect(answerOutcome("")).toBe("answered");
   });
 });
