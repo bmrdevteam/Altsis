@@ -160,6 +160,53 @@ POST /api/ai/alter
 | `history` | `object[]` | X | 직전 대화 이력 |
 | `conversationId` | `string` | X | 기존 대화에 이어서 저장 |
 | `persist` | `boolean` | X | 대화 저장 여부 (기본 `true`) |
+| `setup` | `object` | X | 설정 카드로 시작한 요청의 설정 요약(표시·기록용). 아래 [설정 카드 요약](#설정-카드-요약-setup) 참고 |
+
+### 설정 카드 요약 (`setup`)
+
+설정 카드 Skill(`syllabus-draft`, `evaluation-draft`, `archive-draft`, `document-draft`, `document-review`, `form-response-draft`, `activity-draft`, `form-draft`, `assessment-grade`, `search`)에서만 받습니다. 이 Skill들은 SSE로 응답하는 Skill과 같습니다.
+
+```json
+{
+  "skill": "evaluation-draft",
+  "prepKind": "evaluation",
+  "title": "평가 초안",
+  "parts": ["항목 3", "학생 8", "빈 칸만"],
+  "options": [
+    { "key": "targetFields", "label": "작성 항목", "value": "성취도, 총평, 태도" },
+    { "key": "studentCount", "label": "학생", "value": "8" }
+  ],
+  "guidelineIds": ["6575a1b2c3d4e5f6a7b8c9d0"]
+}
+```
+
+| 필드 | 규칙 |
+|------|------|
+| `skill` | 요청의 `skill`과 같아야 함 |
+| `prepKind` | Skill과 짝이 맞아야 함: `syllabus`, `evaluation`, `archive`, `document`, `document-review`, `form-response`, `activity`, `form`, `assessment-grade`, `search` (Skill 이름에서 `-draft`를 뺀 값, `assessment-grade`·`document-review`·`search`는 그대로) |
+| `title` | 앞뒤 공백 제거, 40자까지 |
+| `parts` | 문자열만, 각 40자·최대 8개 |
+| `options` | 최대 12개. `key`는 `seasonScope`, `writeMode`, `docType`, `formType`, `scope`, `fillEmptyOnly`, `targetFields`, `contextFields`, `targetFieldCount`, `studentCount`, `guidelineCount`, `learningCount`만 허용(그 외 버림). `label` 30자, `value` 80자. 숫자·불리언 값은 문자열로 바뀜. `*Count` 키의 `value`는 숫자 문자열만 허용. 선택지형 키는 아래 표시값만 허용. 허용 밖 값이면 그 항목만 버림(`label`은 자유 문구) |
+| `guidelineIds` | 24자리 ObjectId 문자열만, 최대 30개 (제목은 저장하지 않음) |
+
+선택지형 option `value` 허용값 (앞뒤 공백을 지운 뒤 비교):
+
+| `key` | 허용 `value` |
+|-------|--------------|
+| `seasonScope` | `현재 학기`, `활성 학기 전부` |
+| `writeMode` | `새 작성`, `다듬기`, `선택 학생 동일 문구`, `학생별 차별 작성` |
+| `scope` | `미작성 행만`, `전체` |
+| `fillEmptyOnly` | `예`, `아니요 · 종합 재작성`, `아니요 · 덮어쓰기 가능`, `아니요 · 덮어쓰기` |
+| `docType` | `매뉴얼·안내`, `매뉴얼·안내문`, `공지`, `회의록`, `체크리스트`, `표 중심 안내`, `학습 자료`, `일반 문서` |
+| `formType` | `설문·조사`, `퀴즈`, `신청·접수`, `체크리스트`, `인터랙티브(학습 도구)`, `평가 활동`, `일반 활동`, `강의계획서`, `출력`, `시간표`, `기타 양식` |
+
+`targetFields`·`contextFields`는 자유 문구(80자), `*Count` 키는 숫자 문자열입니다.
+
+- 학생 이름·id는 받지 않습니다. 학생 선택은 `studentCount`로만 기록합니다. 허용하지 않는 필드(예: `studentNames`)는 버립니다.
+- 정리한 결과가 4KB(UTF-8 JSON)를 넘으면 `options`를 비웁니다. 그래도 넘으면 `null`입니다.
+- 규칙에 맞지 않으면(객체가 아님, Skill 불일치, `prepKind` 불일치 등) 서버가 `null`로 버리고 **실행은 계속**합니다. 새 에러 키는 없습니다(서버 로그만 남김).
+- 정리된 값은 `persist !== false`일 때 **사용자 메시지의 `setup`** 에 저장되고, 응답에도 되돌려줍니다(`persist: false`여도 응답에는 포함).
+- `setup`은 LLM 프롬프트·history에 들어가지 않습니다.
 
 ### 요청 예시 (챗봇)
 
@@ -180,9 +227,13 @@ POST /api/ai/alter
   "message": "평가 일정을 잡을 때…",
   "review": null,
   "draft": null,
-  "conversationId": "507f1f77bcf86cd799439201"
+  "links": [],
+  "conversationId": "507f1f77bcf86cd799439201",
+  "setup": null
 }
 ```
+
+`setup`은 정리된 [설정 카드 요약](#설정-카드-요약-setup) 또는 `null`입니다.
 
 ### 페이지 스냅샷 · 데이터 확대
 
@@ -212,7 +263,7 @@ POST /api/ai/alter
 | 이벤트 | 설명 |
 |--------|------|
 | `step` | 진행 단계 안내 |
-| `done` | 완료. `skill`, `message`, `draft`, `review`, `conversationId` |
+| `done` | 완료. `skill`, `message`, `draft`, `review`, `links`, `conversationId`, `setup`(정리된 설정 요약 또는 `null`) |
 | `error` | 오류. `message`, 선택적 `conversationId` |
 
 ```
@@ -220,7 +271,7 @@ event: step
 data: {"message":"설정 확인 중..."}
 
 event: done
-data: {"skill":"syllabus-draft","message":"…","draft":{…},"review":null,"conversationId":"…"}
+data: {"skill":"syllabus-draft","message":"…","draft":{…},"review":null,"links":[],"conversationId":"…","setup":{"skill":"syllabus-draft","prepKind":"syllabus","title":"…","parts":[…],"options":[…],"guidelineIds":[…]}}
 ```
 
 ---
@@ -266,6 +317,8 @@ POST   /api/ai/alter/conversations/bulk-delete
 ```
 
 진행 중인(`status=working`) 대화는 단건·일괄 모두 삭제되지 않습니다.
+
+메시지 목록의 `role: "user"` 행에는 `setup`(설정 카드로 시작한 요청이면 정리된 설정 요약, 아니면 `null`)이 붙습니다. 이 필드가 생기기 전에 저장된 메시지에는 필드가 없을 수 있습니다. `assistant` 행에는 저장하지 않습니다.
 
 ---
 

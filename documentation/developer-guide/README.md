@@ -8,6 +8,7 @@ Altsis 학교 정보 시스템(School Information System)의 개발자를 위한
 
 | 문서 | 설명 |
 | --- | --- |
+| [개발자 빠른 시작](./quick-start.md) | **처음이라면 여기부터.** 로컬 실행, 첫 소유자 계정, 코드 지도, 테스트·PR |
 | [개발 환경 설정](./dev-environment.md) | 필수 도구 설치, 저장소 클론, 환경 변수 설정, 로컬 서버 실행 |
 | [프로젝트 구조](./project-structure.md) | 전체 디렉토리 트리, 백엔드/프론트엔드 구조 상세 설명 |
 | [프론트엔드 개발 가이드](./frontend.md) | React + TypeScript 기반 프론트엔드 아키텍처, 라우팅, 상태 관리, API 호출, 테마 시스템 |
