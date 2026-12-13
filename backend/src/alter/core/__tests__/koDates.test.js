@@ -100,6 +100,13 @@ describe("모델에게 주는 달력", () => {
     expect(lines[3]).toBe("그다음 월요일: 12/21, 12/28, 1/4, 1/11");
   });
 
+  test("일요일에는 이번 주를 캘린더 화면과 같은 일~토로, 요일 말은 월요일 시작 주로 준다(#901)", () => {
+    const lines = calendarLines(new Date("2026-12-13T00:30:00Z")).split("\n");
+    expect(lines[1]).toBe("이번 주(캘린더 일~토): 12/13(일) 12/14(월) 12/15(화) 12/16(수) 12/17(목) 12/18(금) 12/19(토)");
+    expect(lines[2]).toMatch(/^다음 주 요일\(월~일\): 12\/14\(월\)/);
+    expect(anchorRelativeDates("다음 주 월요일", { now: new Date("2026-12-13T00:30:00Z") }).text).toBe("다음 주 월요일(12월 14일)");
+  });
+
   test("월요일 0시 한국 시간이면 새 주다", () => {
     const lines = calendarLines(new Date("2026-12-13T15:00:00Z")).split("\n");
     expect(lines[1]).toMatch(/^이번 주: 12\/14\(월\)/);

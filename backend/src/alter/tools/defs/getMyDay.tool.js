@@ -155,6 +155,19 @@ export const prepWeekShift = ({ from, days, today, message }) => {
   return next;
 };
 
+const THIS_WEEK_RE = /이번\s?주|금주/;
+
+/**
+ * 일요일에 「이번 주」를 물었는데 지난 월~오늘(일)을 읽으려 하면, 캘린더 화면처럼 오늘(일)~토요일로 읽는다.
+ * 2026-12-13(일) #901: 캘린더는 12/13~12/19를 이번 주로 보여 주는데 Alter는 12/7~12/13 일정을 이번 주로 답했다.
+ * 바꿀 첫날을 돌려준다. 바꿀 일이 아니면 "".
+ */
+export const calendarWeekShift = ({ from, days, today, message }) => {
+  if (weekdayOf(today) !== 0 || !THIS_WEEK_RE.test(String(message || ""))) return "";
+  if (days < 5 || from >= today || addDays(from, days - 1) > today) return "";
+  return today;
+};
+
 const getMyDay = defineTool({
   name: "get_my_day",
   label: "하루 정리",
@@ -166,7 +179,7 @@ const getMyDay = defineTool({
   untrustedOutput: true,
   include: notInEvent,
   promptHints: [
-    "오늘·내일·이번 주·다음 주를 정리해 달라면 get_my_day 하나로 보세요(일정·할 일을 따로 부르지 않음). 한 주는 그 주 월요일을 date로, days 7.",
+    "오늘·내일·이번 주·다음 주를 정리해 달라면 get_my_day 하나로 보세요(일정·할 일을 따로 부르지 않음). 한 주는 달력 줄의 그 주 첫날을 date로, days 7.",
     "get_my_day 답 순서: 일정(schedule 날짜·제목 그대로) → 챙길 것(checklist 줄 그대로) → 다가오는 일(ahead) → firstStep을 먼저 하라고 권하는 한 줄.",
   ],
   async handler(ctx, rawArgs = {}) {
@@ -178,7 +191,20 @@ const getMyDay = defineTool({
     const today = seoulParts(ctx.now ? new Date(ctx.now) : new Date()).date;
     const from = rawArgs.date && seoulDateTime(rawArgs.date, "00:00") ? rawArgs.date : today;
     const days = Number.isInteger(rawArgs.days) ? Math.min(7, Math.max(1, rawArgs.days)) : 1;
-    const shiftTo = rawArgs.shifted ? "" : prepWeekShift({ from, days, today, message: ctx.userMessage ?? ctx.message ?? "" });
+    const message = ctx.userMessage ?? ctx.message ?? "";
+    const calendarStart = rawArgs.shifted ? "" : calendarWeekShift({ from, days, today, message });
+    if (calendarStart) {
+      const week = await getMyDay.handler(ctx, { date: calendarStart, days: 7, shifted: true });
+      if (week?.error) return week;
+      const basis = `오늘이 일요일이라 이번 주는 캘린더 화면과 같은 기간(${dayLabel(today)}~${dayLabel(addDays(today, 6))})으로 읽었습니다.`;
+      return {
+        ...week,
+        weekShift: basis,
+        summary: `${basis} 답 첫 줄에서 이 기간을 밝히세요. ${week.summary}`,
+        answerFacts: [`이번 주 기준: ${dayLabel(today)}~${dayLabel(addDays(today, 6))}(캘린더 화면과 같은 일~토)`, ...(week.answerFacts || [])],
+      };
+    }
+    const shiftTo = rawArgs.shifted ? "" : prepWeekShift({ from, days, today, message });
     if (shiftTo) {
       const next = await getMyDay.handler(ctx, { date: shiftTo, days: 5, shifted: true });
       if (next?.error) return next;

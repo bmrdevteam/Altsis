@@ -16,7 +16,7 @@
 
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
-import { formatCatalogDdl } from "./alterSearchTables.js";
+import { formatCatalogDdl, scopeNote as tableScopeNote } from "./alterSearchTables.js";
 import { filterPushdownByDict, formatSearchSchemaHint, samePushdown } from "./alterSearchPeek.js";
 import {
   canCountInMongo,
@@ -51,6 +51,16 @@ const AGENT_TABLE_CHARS = 5000;
 const EXEC_RETRY = /no such (column|table)|ambiguous column|syntax error|near "|misuse of aggregate|no such function/i;
 
 const AMBIGUOUS_AVG = /평균|합계|총점|점수/;
+/** 사람 수를 묻는 질문. 범위가 좁은 표에서 0이 나오면 수업 표로 다시 묻는다(#900). */
+const ASKS_HEADCOUNT = /몇\s*명|인원|수강생|학생\s*수|명수/;
+
+/** 행이 없거나, 한 칸짜리 집계가 0인 결과. */
+export const isZeroResult = (result) => {
+  if (!result?.rowCount) return true;
+  const columns = result.columns || [];
+  const rows = result.rows || [];
+  return rows.length === 1 && columns.length === 1 && Number(rows[0]?.[columns[0]]) === 0;
+};
 
 const mapProviderError = (err) => {
   if (err?.code === "AI_TIMEOUT" || err?.status === 504) return AI_ERRORS.GENERATION_FAILED;
@@ -242,8 +252,9 @@ export const buildResultText = ({
   aggregateNote = "",
   scopeLabel = "",
   question = "",
+  notes = [],
 }) => {
-  if (!rowCount) return `조건에 맞는 행이 없습니다. (범위: ${scopeLabel})`;
+  if (!rowCount) return [`조건에 맞는 행이 없습니다. (범위: ${scopeLabel})`, ...notes].join("\n");
   const table = formatRowsTable(columns || [], rows || [], {
     maxRows: AGENT_TABLE_ROWS,
     maxChars: AGENT_TABLE_CHARS,
@@ -252,6 +263,7 @@ export const buildResultText = ({
   const partial = table.shown < rowCount || truncated;
   const lines = [
     `검색 결과 ${rowCount}행${partial ? ` (아래는 ${table.shown}행만)` : ""}. 범위: ${scopeLabel}, 권한 있는 행만.`,
+    ...notes,
     table.text,
   ];
   // 한 행짜리 결과의 합·평균은 표 숫자와 같아 되풀이일 뿐이다.
@@ -464,6 +476,12 @@ export const runSearch = async (
     return tables;
   };
 
+  /** SQL이 읽는 표 가운데 이 사용자에게 일부 행만 보이는 표. */
+  const scopedSpecs = (sqlText) => {
+    const tables = resolveTables(sqlText);
+    return specs.filter((spec) => spec.scope && tables.includes(spec.name));
+  };
+
   const runLoadedSelect = async (sqlText) => {
     const tables = resolveTables(sqlText);
     const rawFilters = extractPushdownFilters(sqlText);
@@ -520,6 +538,21 @@ export const runSearch = async (
         ran = retried;
       }
     }
+    // 범위가 좁은 표(교사의 수강 표 등)에서 사람 수가 0이면 그 범위 때문일 수 있다. 수업 표로 한 번 다시 묻는다(#900).
+    const narrow = scopedSpecs(sql);
+    if (
+      narrow.length &&
+      sqlCalls < MAX_SQL_CALLS &&
+      isZeroResult(ran.queryResult) &&
+      (ASKS_HEADCOUNT.test(userQuestion) || ran.queryResult.rowCount === 1)
+    ) {
+      emit("step", { message: "보이는 범위가 좁아 검색 SQL을 다시 작성하는 중..." });
+      const retrySql = await writeSql(
+        `\n직전 SQL의 결과는 0이었습니다. ${narrow.map((spec) => `${spec.name} 표 범위: ${spec.scope}`).join("; ")}(학기 전체 아님). 범위 밖 수업은 0으로 나옵니다. 수업별 수강생 수를 물었으면 syllabi.student_count로 SELECT를 다시 작성하세요. 이 범위 안의 수를 물은 것이면 같은 SELECT를 다시 써도 됩니다.\n직전 SQL:\n${sql}`
+      );
+      ran = await runLoadedSelect(retrySql);
+      sql = retrySql;
+    }
   } catch (err) {
     if (err.searchLogged) throw err;
     if (err.code === "SEARCH_SQL_INVALID") err.code = AI_ERRORS.GENERATION_FAILED;
@@ -529,6 +562,7 @@ export const runSearch = async (
   }
 
   const queryResult = blankGroupsLast(ran.queryResult);
+  const scopeNotes = scopedSpecs(sql).map(tableScopeNote);
   const tableTruncated = ran.tableTruncated;
   emit("step", { message: "검색 결과를 정리하는 중..." });
   const wantViz = explain && wantsViz(userQuestion);
@@ -555,7 +589,7 @@ export const runSearch = async (
           truncated,
           wantViz,
           aggregateNote,
-          scopeNote: `${scopeLabel}, 이 학교, 권한 있는 행만`,
+          scopeNote: [`${scopeLabel}, 이 학교, 권한 있는 행만`, ...scopeNotes].join(" "),
         }),
         { withHistory: false }
       );
@@ -573,6 +607,7 @@ export const runSearch = async (
       aggregateNote,
       scopeLabel: scopeText,
       question: userQuestion,
+      notes: scopeNotes,
     });
   }
   if (!summary) summary = fallbackSummary;
