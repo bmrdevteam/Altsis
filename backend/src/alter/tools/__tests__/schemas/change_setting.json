@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "setting": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "value": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "target": {
+      "type": "string",
+      "maxLength": 120
+    }
+  },
+  "required": [
+    "setting",
+    "value"
+  ],
+  "additionalProperties": false
+}

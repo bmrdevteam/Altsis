@@ -1,0 +1,140 @@
+{
+  "type": "object",
+  "properties": {
+    "activity": {
+      "description": "활동 이름(같은 이름이 여럿이면 「보드/활동」). 비우면 지금 화면의 활동",
+      "type": "string",
+      "maxLength": 120
+    },
+    "mode": {
+      "description": "quiz 정답 자동 채점, assessment 교사 채점, none 채점 끔. 비우면 읽기",
+      "type": "string",
+      "enum": [
+        "quiz",
+        "assessment",
+        "none"
+      ]
+    },
+    "questions": {
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            ],
+            "description": "문항 번호(1부터) 또는 문항 글"
+          },
+          "answer": {
+            "description": "퀴즈 정답(보기 글자 그대로)",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "points": {
+            "description": "배점·만점",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "method": {
+            "description": "평가: score 점수, rubric 루브릭, completion 냈으면 만점",
+            "type": "string",
+            "enum": [
+              "score",
+              "rubric",
+              "completion",
+              "none"
+            ]
+          },
+          "rubric": {
+            "description": "평가: 붙일 루브릭 제목",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rubrics": {
+      "description": "평가: 더하거나 같은 제목을 바꿀 루브릭",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "levels": {
+            "minItems": 2,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "points": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "label",
+                "points"
+              ],
+              "additionalProperties": false
+            },
+            "description": "높은 수준부터"
+          }
+        },
+        "required": [
+          "title",
+          "levels"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

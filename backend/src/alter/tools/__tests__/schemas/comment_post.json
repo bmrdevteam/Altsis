@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "default": "create",
+      "description": "create 댓글·답글 달기, edit 있는 댓글 고치기, delete 댓글 하나 지우기(글은 그대로)",
+      "type": "string",
+      "enum": [
+        "create",
+        "edit",
+        "delete"
+      ]
+    },
+    "post": {
+      "description": "글 제목(일부) 또는 id. 비우면 지금 연 글. edit·delete에서 모르면 비우고 comment로 찾음",
+      "type": "string",
+      "maxLength": 120
+    },
+    "board": {
+      "description": "보드 이름. 비우면 지금 연 보드",
+      "type": "string",
+      "maxLength": 80
+    },
+    "content": {
+      "description": "create·edit의 댓글 내용(사용자 이름으로 그대로 올라감)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "replyTo": {
+      "description": "create에서 답글이면 그 댓글 쓴 사람 이름이나 댓글 글 일부",
+      "type": "string",
+      "maxLength": 80
+    },
+    "comment": {
+      "description": "edit·delete할 댓글의 본문 일부, 쓴 사람 이름, 또는 id",
+      "type": "string",
+      "maxLength": 120
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}

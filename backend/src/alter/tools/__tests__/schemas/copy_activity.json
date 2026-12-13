@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "activity": {
+      "description": "복제할 활동 이름(같은 이름이 여럿이면 「보드/활동」). 비우면 지금 화면의 활동",
+      "type": "string",
+      "maxLength": 120
+    }
+  },
+  "additionalProperties": false
+}

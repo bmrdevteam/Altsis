@@ -1,4 +1,4 @@
-import { readFileSync } from "fs";
+import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import { logger } from "../../../log/logger.js";
 import { toAnthropicTools, toOpenAITools } from "../../../services/aiProvider.js";
@@ -14,9 +14,9 @@ import {
   toNativeTools,
 } from "../registry.js";
 
-const snapshot = JSON.parse(
-  readFileSync(join(process.cwd(), "src/alter/tools/__tests__/native-schemas.json"), "utf8")
-);
+/** 도구마다 기준 스키마 파일 하나. 바꿀 때는 `npm run tool-schemas -- <도구>`로 다시 쓴다(#869). */
+const SCHEMA_DIR = join(process.cwd(), "src/alter/tools/__tests__/schemas");
+const savedSchema = (name) => JSON.parse(readFileSync(join(SCHEMA_DIR, `${name}.json`), "utf8"));
 
 const propertyNames = (schema, found = []) => {
   if (!schema || typeof schema !== "object") return found;
@@ -32,6 +32,11 @@ const propertyNames = (schema, found = []) => {
 
 describe("alter tool contract", () => {
   const tools = listTools();
+
+  test("schema files match the registered tools one to one", () => {
+    const files = readdirSync(SCHEMA_DIR).filter((file) => file.endsWith(".json")).map((file) => file.slice(0, -5));
+    expect(files.sort()).toEqual(tools.map((tool) => tool.name).sort());
+  });
 
   test("every registered tool has one schema, a role, and readOnly", () => {
     const names = tools.map((tool) => tool.name);
@@ -102,7 +107,7 @@ describe("alter tool contract", () => {
       expect(tool.parameters.additionalProperties).toBe(false);
       expect(tool.parameters.$schema).toBeUndefined();
       expect(JSON.stringify(tool.parameters)).not.toContain("9007199254740991");
-      expect(tool.parameters).toEqual(snapshot[tool.name]);
+      expect({ tool: tool.name, parameters: tool.parameters }).toEqual({ tool: tool.name, parameters: savedSchema(tool.name) });
       expect(Array.isArray(tool.permission.roles)).toBe(true);
       expect(tool.permission.roles.length).toBeGreaterThan(0);
       expect(tool.permission.access.length).toBeGreaterThan(0);

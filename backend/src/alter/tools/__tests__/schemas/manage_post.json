@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "delete",
+        "pin",
+        "unpin"
+      ],
+      "description": "delete 글 하나 지우기, pin 보드 목록 맨 위에 고정, unpin 고정 풀기"
+    },
+    "post": {
+      "description": "글 제목(일부) 또는 id. 비우면 지금 연 글",
+      "type": "string",
+      "maxLength": 120
+    },
+    "board": {
+      "description": "보드 이름. 비우면 지금 연 보드",
+      "type": "string",
+      "maxLength": 80
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}
