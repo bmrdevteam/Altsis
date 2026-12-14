@@ -219,6 +219,14 @@ const saveCourseEvaluations = defineTool({
       refresh: "evaluations",
     };
   },
+  // 저장 뒤 다시 읽기(#879): 수강생 평가를 같은 길로 다시 읽어 칸마다 저장한 값인지 본다.
+  async verify(ctx, data) {
+    const target = await loadTarget(ctx, data.course);
+    if (target.error) return null;
+    const byId = new Map(target.rows.map((row) => [idText(row), row]));
+    const off = data.entries.filter((one) => String(byId.get(String(one.student))?.evaluation?.[one.label] ?? "") !== String(one.value));
+    return off.length ? { ok: false, note: `평가 ${off.length}칸이 저장한 값과 다릅니다.` } : { ok: true };
+  },
 });
 
 export default saveCourseEvaluations;
