@@ -46,11 +46,12 @@ const spanOf = (cell: Element, name: "rowspan" | "colspan") => {
  */
 export const tableText = (table: Element): string => {
   const rows = Array.from(table.querySelectorAll("tr")).filter((tr) => tr.closest("table") === table);
+  const cellsOf = (tr: Element) => Array.from(tr.children).filter((el) => /^(TD|TH)$/.test(el.tagName));
   const grid: string[][] = [];
   rows.forEach((tr, r) => {
     grid[r] = grid[r] || [];
     let c = 0;
-    for (const cell of Array.from(tr.children).filter((el) => /^(TD|TH)$/.test(el.tagName))) {
+    for (const cell of cellsOf(tr)) {
       while (grid[r][c] !== undefined) c += 1;
       const text = cellText(cell);
       const rs = spanOf(cell, "rowspan");
@@ -64,11 +65,20 @@ export const tableText = (table: Element): string => {
   });
   const width = Math.max(0, ...grid.map((row) => row.length));
   const filled = grid.map((row) => Array.from({ length: width }, (_v, i) => row[i] ?? ""));
-  if (filled.length < 2 || width < 2) return filled.map((row) => row.filter(Boolean).join("\t")).filter(Boolean).join("\n");
-  const [head, ...body] = filled;
-  if (body.length > COMPACT_ROWS) return compactTable(head, body);
+  const thAt = rows.findIndex((tr) => cellsOf(tr).length > 1 && cellsOf(tr).every((el) => el.tagName === "TH"));
+  if ((filled.length < 2 && thAt < 0) || width < 2) return filled.map((row) => row.filter(Boolean).join("\t")).filter(Boolean).join("\n");
+  // 머리글은 칸이 모두 th인 첫 행이다. 그 위의 검색·보기 설정 줄과 한 칸짜리 줄(「데이터 없음」)은 글자로만 적는다(#1025:
+  // 0행 수강 현황에서 검색 줄을 머리글로 읽어 12열 중 취소·No를 놓쳤다).
+  const headAt = Math.max(0, thAt);
+  const single = (r: number) => cellsOf(rows[r]).length === 1;
+  const notes = filled.map((row, r) => (r < headAt || (r > headAt && single(r)) ? row[0] : "")).filter(Boolean);
+  const head = filled[headAt];
+  const body = filled.filter((_row, r) => r > headAt && !single(r));
+  if (body.length > COMPACT_ROWS) return [...notes, compactTable(head, body)].join("\n");
   return [
+    ...notes,
     `(표 머리글: ${head.map((h, i) => h || `${i + 1}열`).join(" | ")})`,
+    ...(body.length ? [] : ["(행 0개)"]),
     ...body
       .map((row) =>
         row

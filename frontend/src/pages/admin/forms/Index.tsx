@@ -98,7 +98,7 @@ const Forms = (props: Props) => {
       formId: "",
       title: "",
       formType: listFormType,
-      blocks: [],
+      blocks: [], list: formList,
     }),
   });
 
