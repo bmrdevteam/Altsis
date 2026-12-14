@@ -16,6 +16,7 @@
 
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
+import { mapProviderError, mergeTokenUsage } from "./aiDrafts/kernel/generation.js";
 import { formatCatalogDdl, scopeNote as tableScopeNote } from "./alterSearchTables.js";
 import { filterPushdownByDict, formatSearchSchemaHint, samePushdown } from "./alterSearchPeek.js";
 import {
@@ -35,6 +36,8 @@ import {
   parseNeededTables,
   unseenTables,
 } from "./alterSearchCheck.js";
+
+export { mergeTokenUsage };
 
 const SQL_FENCE = /```sql\s*([\s\S]*?)```/i;
 const JS_FENCE = /```(?:javascript|js)\s*([\s\S]*?)```/i;
@@ -60,24 +63,6 @@ export const isZeroResult = (result) => {
   const columns = result.columns || [];
   const rows = result.rows || [];
   return rows.length === 1 && columns.length === 1 && Number(rows[0]?.[columns[0]]) === 0;
-};
-
-const mapProviderError = (err) => {
-  if (err?.code === "AI_TIMEOUT" || err?.status === 504) return AI_ERRORS.GENERATION_FAILED;
-  if (err?.status === 404) return AI_ERRORS.MODEL_NOT_FOUND;
-  if (err?.status === 401 || err?.status === 403) return AI_ERRORS.INVALID_API_KEY;
-  return AI_ERRORS.GENERATION_FAILED;
-};
-
-export const mergeTokenUsage = (a, b) => {
-  if (!b) return a || null;
-  if (!a) return { ...b };
-  return {
-    promptTokens: (a.promptTokens || 0) + (b.promptTokens || 0),
-    candidatesTokens: (a.candidatesTokens || 0) + (b.candidatesTokens || 0),
-    thoughtsTokens: (a.thoughtsTokens || 0) + (b.thoughtsTokens || 0),
-    totalTokens: (a.totalTokens || 0) + (b.totalTokens || 0),
-  };
 };
 
 const extractFence = (text, re) => {

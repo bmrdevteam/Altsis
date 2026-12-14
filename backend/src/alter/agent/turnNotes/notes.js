@@ -1,0 +1,108 @@
+/**
+ * 이번 턴 안내(turnNotes)의 순서 있는 목록(#875).
+ * 노트마다 { id, when, applies?, text }:
+ * - id: 기록에 남는 이름(사용자 글 없음)
+ * - when: 붙는 조건을 사람이 읽는 말로
+ * - applies(turn): 먼저 보는 조건. 없으면 늘 text를 부른다.
+ * - text(turn): 붙일 문구. ""이면 붙지 않는다.
+ * 순서가 곧 프롬프트 안 순서다. 옮기기 전 runAlterAgent.js의 배열과 같은 순서·같은 문구다.
+ *
+ * turn: { message, input, ctx, skillGate, mode, runnable, deps, externalTools, pastedTable,
+ *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote }
+ */
+import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
+import { notForNote } from "../../routing/rules/notFor.js";
+import { STUDENT_GUIDELINE } from "../../core/studentMode.js";
+import { boundaryNote } from "../../core/boundaries.js";
+import { adviceNote, generalHowToNote, givenMaterialNote } from "../../core/adviceContract.js";
+import { relativeDatesNote } from "../../core/koDates.js";
+import { pastedInstructionNote } from "../../core/pastedInstructions.js";
+import { priorFormNote } from "../../tools/lib/priorFormDraft.js";
+import { evaluationTermNote } from "../../tools/lib/schoolVocabulary.js";
+import { seasonPeriodNote } from "../../tools/lib/seasonFacts.js";
+import { schoolInfoNote } from "../../tools/lib/schoolFacts.js";
+import { pastedTableNote } from "../../tools/lib/pastedTable.js";
+import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
+import { WORK_SKILLS, workFlowNote } from "../../skills/work/index.js";
+import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./local.js";
+
+const isStudent = (t) => t.skillGate?.actor?.student === true;
+const hasTool = (t, name) => t.runnable.some((tool) => tool.name === name);
+
+/** @type {{ id: string, when: string, applies?: (turn: object) => boolean, text: (turn: object) => string }[]} */
+export const TURN_NOTES = [
+  {
+    id: "student",
+    when: "학생 모드 대화",
+    applies: (t) => Boolean(t.skillGate?.actor?.student),
+    text: () => STUDENT_GUIDELINE,
+  },
+  { id: "language", when: "영어 요청이거나 결과물을 영어로 원함", text: (t) => languageNote(t.message) },
+  { id: "boundary", when: "Alter가 하지 않는 일(개인정보 등)을 요청", text: (t) => boundaryNote(t.message) },
+  { id: "advice", when: "남의 부탁·문의에 어떻게 할지 물음", text: (t) => adviceNote(t.message) },
+  { id: "general-howto", when: "특정 대상 없이 일하는 방법을 물음", text: (t) => generalHowToNote(t.message) },
+  { id: "given-material", when: "점검할 내용을 요청 글에 적어 줌", text: (t) => givenMaterialNote(t.message) },
+  {
+    id: "decide-for-me",
+    when: "앞 질문을 알아서 정하라고 맡김",
+    applies: (t) => decidesForMe(t.message),
+    text: () => DECIDE_FOR_ME_NOTE,
+  },
+  // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안이 있다는 사실(#804).
+  { id: "prior-form", when: "이 대화의 앞 양식 초안을 고치라는 말", text: (t) => priorFormNote(t.message, t.ctx.pageContext) },
+  // 실린 쓰기 도구와 업무 스킬(skills/work)이 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).
+  {
+    id: "not-for",
+    when: "실린 도구·업무 스킬이 하지 않는 일을 시킴",
+    text: (t) => notForNote([...t.runnable, ...(t.mode === "chat" ? WORK_SKILLS : [])], t.message),
+  },
+  // 이번 말이 말한 업무의 흐름(대상 확정 → 카드 → 저장 뒤 확인). 화면만으로 켜진 업무는 싣지 않는다(skills/work).
+  {
+    id: "work-flow",
+    when: "채팅에서 이번 말이 업무(활동·보드·결재 등)를 말함",
+    applies: (t) => t.mode === "chat",
+    text: (t) => workFlowNote(t.deps.work, t.message, t.runnable),
+  },
+  { id: "doc", when: "문서(회의록·가정통신문 등)를 쓰는 턴", text: (t) => t.turnDocNote },
+  {
+    id: "self-in-doc",
+    when: "문서를 쓰는 턴에서 사용자가 자신을 '나'로 적음",
+    text: (t) => selfInDocNote(t.message, t.ctx.user, Boolean(t.turnDocNote), isStudent(t)),
+  },
+  { id: "edit", when: "앞서 만든 문서를 고쳐 달라는 말", text: (t) => editNote(t.message, t.priorDoc) },
+  // 교사가 학교 평가 항목 이름(수행평가·세특)으로 물으면 수업 평가를 가리킨다는 사실.
+  {
+    id: "evaluation-term",
+    when: "교사가 학교 평가 항목 이름으로 물음(수업 평가 도구가 실렸을 때)",
+    applies: (t) => !t.skillGate?.actor?.student && hasTool(t, "get_course_evaluations"),
+    text: (t) => evaluationTermNote(t.message, t.ctx.season),
+  },
+  // 학기 날짜를 물으면 학기 설정의 기간(#801).
+  { id: "season-period", when: "학기 날짜를 물음", text: (t) => seasonPeriodNote(t.message, t.ctx.season) },
+  // 학교 이름·학교 ID를 물으면 학교 설정 값(#913).
+  { id: "school-info", when: "학교 이름·ID를 물음", text: (t) => schoolInfoNote(t.message, t.ctx.school) },
+  { id: "relative-dates", when: "요청에 '다음 주 화요일' 같은 날짜 말이 있음", text: (t) => relativeDatesNote(t.message, t.now) },
+  { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },
+  { id: "sender", when: "학생·학부모가 보낸 글을 붙여 넣음(미리 읽음)", text: (t) => t.senderNote },
+  { id: "course-progress", when: "다음 차시 자료를 이어 쓰라는 말(진도 미리 읽음)", text: (t) => t.progressNote },
+  { id: "pasted-instruction", when: "붙여 넣은 글 안에 Alter에게 시키는 문장이 있음", text: (t) => pastedInstructionNote(t.message) },
+  {
+    id: "pasted-table",
+    when: "이번 말에 학생 표를 붙여 넣거나 첨부함",
+    text: (t) => pastedTableNote(t.pastedTable, { evaluationTool: hasTool(t, "save_course_evaluations") }),
+  },
+  {
+    id: "past-season",
+    when: "활성화되지 않은 학기의 대화",
+    applies: (t) => t.skillGate?.flags?.seasonActive === false,
+    text: () => PAST_SEASON_GUIDELINE,
+  },
+  {
+    id: "external-catalog",
+    when: "학원이 허용한 외부 도구가 있음",
+    applies: (t) => t.deps.externalToolCount > 0,
+    text: (t) => externalCatalogNote(t.externalTools),
+  },
+  // 초안 단계(규칙 분기)가 멈추며 확인한 사실(runners/chat/run.js).
+  { id: "dispatch", when: "초안 단계가 멈추며 사실을 넘김", text: (t) => String(t.input.dispatchNote || "").slice(0, 400) },
+];
