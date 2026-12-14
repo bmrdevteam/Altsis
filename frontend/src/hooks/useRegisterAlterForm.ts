@@ -54,6 +54,8 @@ const useRegisterAlterForm = (params: Params) => {
       getChatSnapshot: (opts) => {
         const cur = getFormRef.current();
         const blocks = cur.blocks || [];
+        // 양식 목록 화면은 빈 양식 하나를 보내 "1개·제목 없음"으로 답했다(#1025). 열린 양식이 없으면 보이는 표를 읽게 비운다.
+        if (!cur.formId && !cur.title && !blocks.length) return null;
         const cap = opts?.dataExpand ? 20 : 8;
         const lines = blocks.slice(0, cap).map((b, i) => {
           if (b.type === "table") {

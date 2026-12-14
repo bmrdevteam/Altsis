@@ -10,6 +10,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { boardScoped, boardTwinLine, boardTwinOf, matchSettings, resolveTarget, SETTINGS } from "../lib/settingsCatalog.js";
 import { boundaryFor, insteadText } from "../../core/boundaries.js";
 import { syllabusFieldNotSetting } from "../lib/pageRecordGuard.js";
+import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
@@ -75,7 +76,9 @@ export default defineTool({
     // 한 보드의 채팅·알림을 말하면 같은 이름의 학교 설정(학교 전체)은 빼고 manage_board로 돌린다(settingsCatalog BOARD_TWINS).
     const onBoard = boardScoped(ctx);
     const twinLines = onBoard ? matched.filter((s) => boardTwinOf(s.id)).map(boardTwinLine) : [];
-    const found = onBoard ? matched.filter((s) => !boardTwinOf(s.id)) : matched;
+    // '이미지 생성'처럼 학원 기능 스위치를 말하면 학교·학기 AI 전체 설정은 빼고 바꿀 수 없다고 알린다(#1027).
+    if (matched.some((s) => wrongWholeAi(s, ctx))) twinLines.push(aiFeatureLine(ctx));
+    const found = matched.filter((s) => !(onBoard && boardTwinOf(s.id)) && !wrongWholeAi(s, ctx));
     if (!found.length && twinLines.length) return { summary: twinLines.join(" "), settings: [] };
     if (!found.length) {
       // Altsis 밖에서 할 수 있는 일(글자 크기 등)은 그 방법을 함께 준다. 모델이 없는 설정을 지어내지 않게.

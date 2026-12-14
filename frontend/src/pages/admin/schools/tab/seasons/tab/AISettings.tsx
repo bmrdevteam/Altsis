@@ -6,6 +6,7 @@ import Button from "components/button/Button";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TAiSettings } from "types/seasons";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import style from "./AISettings.module.scss";
 
 const SUCCESS_MESSAGE = "저장되었습니다.";
@@ -28,6 +29,9 @@ const AISettings = (props: Props) => {
   const { currentSeason, patchCurrentSeason } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [aiSettings, setAiSettings] = useState<TAiSettings>(defaultAiSettings);
+
+  // Alter 확인 카드로 학기 설정을 바꾸면(refresh "season") 열린 팝업의 값을 다시 읽는다(#1026).
+  useEffect(() => onAlterRefresh("season", () => setIsLoading(true)), []);
 
   useEffect(() => {
     if (!isLoading) return;
