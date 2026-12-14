@@ -22,6 +22,7 @@ import {
   shouldForgetStoredConversation,
   writeActiveConversation,
 } from "./alterUi/activeConversation";
+import { failedTurnConversationId } from "./alterUi/failedTurn";
 import {
   AlterConfirmationCard,
   confirmationCardState,
@@ -2448,6 +2449,8 @@ const AlterPanel = ({ onClose }: Props) => {
       // 연결만 끊겼으면 서버는 답을 끝내 저장한다. 실패로 보이기 전에 기록에서 기다려 본다
       // (2026-12-11 5차 측정: 서버는 답을 저장했는데 화면은 network error, 다시 보내 같은 일이 두 번 실행됨).
       const cutConversationId: string | null = err?.serverError ? null : err?.conversationId || null;
+      const failedId = failedTurnConversationId(err); // 다시 시도가 새 대화를 또 만들지 않게(#746)
+      if (failedId) { setConversationId(failedId); rememberActiveConversation(failedId); }
       if (cutConversationId) {
         setConversationId(cutConversationId);
         rememberActiveConversation(cutConversationId);
