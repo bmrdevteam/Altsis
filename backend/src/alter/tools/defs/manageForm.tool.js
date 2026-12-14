@@ -147,7 +147,7 @@ export default defineTool({
     if (data.action === "rename") {
       const out = await call(api.update, { title: data.name, data: full.data || [] }, "양식 이름 바꾸기");
       const form = out?.form || { ...full, title: data.name };
-      return { summary: `양식 이름을 ${quoteWith(form.title, "으로/로")} 바꿨습니다.`, links: open(form), refresh: "forms" };
+      return { summary: `양식 이름을 ${quoteWith(form.title, "으로/로")} 바꿨습니다.`, links: open(form), refresh: "forms", expect: { id: idText(full), title: data.name } };
     }
     if (data.action === "copy") {
       const out = await call(api.copy, {}, "양식 복사");
@@ -162,13 +162,28 @@ export default defineTool({
         });
         copy = renamed?.form || { ...copy, title: data.name };
       }
-      return { summary: `${quoteWith(full.title, "을/를")} 복사해 「${copy.title || `${full.title}의 사본`}」 양식을 만들었습니다.`, links: copy._id ? open(copy) : [], refresh: "forms" };
+      return {
+        summary: `${quoteWith(full.title, "을/를")} 복사해 「${copy.title || `${full.title}의 사본`}」 양식을 만들었습니다.`,
+        links: copy._id ? open(copy) : [],
+        refresh: "forms",
+        ...(copy._id ? { expect: { id: idText(copy), ...(data.name ? { title: data.name } : {}) } } : {}),
+      };
     }
     if (data.action === "archive") {
       await call(api.archive, {}, "양식 보관");
-      return { summary: `${quoteWith(full.title, "을/를")} 보관했습니다. 목록의 「보관됨」에서 다시 복원할 수 있습니다.`, refresh: "forms" };
+      return { summary: `${quoteWith(full.title, "을/를")} 보관했습니다. 목록의 「보관됨」에서 다시 복원할 수 있습니다.`, refresh: "forms", expect: { id: idText(full), archived: true } };
     }
     await call(api.restore, {}, "양식 복원");
-    return { summary: `${quoteWith(full.title, "을/를")} 복원했습니다.`, links: open(full), refresh: "forms" };
+    return { summary: `${quoteWith(full.title, "을/를")} 복원했습니다.`, links: open(full), refresh: "forms", expect: { id: idText(full), archived: false } };
+  },
+  // 저장 뒤 다시 읽기(#879): 양식을 다시 읽어 이름·보관 상태·사본이 요청대로인지 본다.
+  async verify(ctx, data, done) {
+    const expect = done?.expect;
+    if (!expect?.id) return null;
+    const form = await loadFull(ctx, expect.id);
+    if (!form) return { ok: false, note: "양식을 다시 찾지 못했습니다." };
+    if (expect.title !== undefined && form.title !== expect.title) return { ok: false, note: "양식 이름이 요청과 다릅니다." };
+    if (expect.archived !== undefined && Boolean(form.archived) !== expect.archived) return { ok: false, note: "양식 보관 상태가 요청과 다릅니다." };
+    return { ok: true };
   },
 });
