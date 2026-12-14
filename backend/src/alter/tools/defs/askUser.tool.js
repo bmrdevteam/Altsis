@@ -11,6 +11,7 @@ import { DECIDE_FOR_ME_NO_ASK } from "../../core/decideForMe.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { filingFirst } from "../lib/filingGuard.js";
+import { candidatePoolLine } from "../lib/candidates.js";
 
 const option = z
   .object({
@@ -23,17 +24,8 @@ const option = z
 
 const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/**
- * 이 턴 도구가 남긴 후보 수(candidatePool)가 보기보다 많으면 보기 위에 붙일 줄. 아니면 "".
- * 보기 버튼 6개만 보여 몇 명 중 몇 명인지 알 수 없었다(#796 재검증: 홍길동 17명에 버튼 6개).
- */
-export const candidatePoolLine = (pool, optionCount) => {
-  const total = Number(pool?.total) || 0;
-  if (!pool || (total <= optionCount && !pool.more)) return "";
-  const who = pool.query ? `「${clean(pool.query, 30)}」 후보` : "후보";
-  const count = pool.more ? `${total}명이 넘어` : `${total}명이라`;
-  return `${who}가 ${count} ${optionCount}명만 보기로 보입니다. 다른 사람은 이름과 번호를 직접 입력해 주세요.`; // 조사 고정: 「후보」 뒤
-};
+// 후보 수 줄은 후보 사실과 같은 곳(lib/candidates.js)에 둔다. 후처리 candidate-card도 같은 줄을 쓴다.
+export { candidatePoolLine };
 
 /** 질문이 이미 지금 값을 말하면 붙이지 않는다. */
 export const decisionFactsLine = (facts, question) => {

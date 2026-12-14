@@ -19,6 +19,7 @@ import { fixStrayScript } from "../strayScript.js";
 import { inlineShortDraft, isMessageBodyAnswer } from "../inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, userAsSubject, weekendNote } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
+import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
 
 const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
@@ -38,6 +39,8 @@ const appendLine = (text, line) => `${String(text || "").trim()}\n\n${line}`.tri
 
 /** @type {{ name: string, needsModel: boolean, applies?: Function, run: Function }[]} */
 export const POST_STEPS = [
+  // 이름이 여럿 맞았는데 글로만 되물었으면 후보 카드를 붙인다(#796). 카드가 생기면 아래 글 고쳐 쓰기는 건너뛴다.
+  CANDIDATE_CARD_STEP,
   {
     // 짧은 꼴을 정한 요청(문자 한 줄, 3줄로)의 짧은 문서는 카드 대신 답으로 준다.
     name: "inline-draft",
