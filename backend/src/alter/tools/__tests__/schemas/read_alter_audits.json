@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "properties": {
+    "day": {
+      "description": "시작 날짜 YYYY-MM-DD(한국 시각). 비우면 오늘",
+      "type": "string",
+      "maxLength": 10
+    },
+    "days": {
+      "description": "며칠 치(기본 1)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 31
+    },
+    "filter": {
+      "description": "all 전부, write 쓰기(제안·실행), deny 거절, unconfirmed 저장 확인 안 됨",
+      "type": "string",
+      "enum": [
+        "all",
+        "write",
+        "deny",
+        "unconfirmed"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
