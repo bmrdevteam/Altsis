@@ -17,6 +17,7 @@ import { callController } from "../lib/controllerCall.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { EVENT_ID_RE, NOT_EDITABLE, SCOPE_WORD } from "./updateMyCalendarEvent.tool.js";
 import { notifyFollowUp } from "../lib/sharedAppointment.js";
+import { readCalendarEvent } from "../lib/savedRead.js";
 
 const input = z
   .object({
@@ -127,5 +128,11 @@ export default defineTool({
       forbidden: "학교 일정은 학교 관리자만 지울 수 있습니다.",
     });
     return { summary: `${what}${particle(what, "을/를")} 지웠습니다.` };
+  },
+  // 저장 뒤 다시 읽기(#879): 지운 일정이 더는 없는지. 한 회차만 지운 반복 일정은 원본이 남으니 보지 않는다.
+  async verify(ctx, data) {
+    if (data.occurrence) return null;
+    const event = await readCalendarEvent(ctx.academyId, data.id);
+    return event ? { ok: false, note: "지운 일정이 아직 캘린더에 있습니다." } : { ok: true };
   },
 });
