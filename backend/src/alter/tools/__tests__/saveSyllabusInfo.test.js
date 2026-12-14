@@ -291,3 +291,15 @@ describe("고르는 칸(select) 저장 (#732)", () => {
     expect(plan.problems[0]).toContain("고를 수 있는 값: 공동체 / 샬롬");
   });
 });
+
+describe("save_syllabus_info: 저장 뒤 다시 읽기(#879)", () => {
+  const input = { course: science._id, entries: [{ field: "goal", value: "실험 설계" }] };
+
+  test("다시 읽은 칸이 저장한 값이면 확인되고, 다르면 몇 칸인지 알린다", async () => {
+    const saved = ctx({ deps: { loadSyllabus: async () => ({ ...full, info: { ...full.info, goal: "실험 설계" } }) } });
+    expect(await saveSyllabusInfo.verify(saved, input)).toEqual({ ok: true });
+    expect(await saveSyllabusInfo.verify(ctx(), input)).toEqual({ ok: false, note: "강의계획서 1칸이 저장한 값과 다릅니다." });
+    const gone = ctx({ deps: { loadSyllabus: async () => null } });
+    expect((await saveSyllabusInfo.verify(gone, input)).ok).toBe(false);
+  });
+});
