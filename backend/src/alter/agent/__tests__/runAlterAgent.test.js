@@ -66,9 +66,12 @@ describe("runAlterAgent", () => {
       );
       await answer("2학기 상세 설정은 지금 화면에서 확인할 수 없습니다.");
       await answer("AI 기능은 켜져 있습니다.");
+      // #1055: 다른 학교라서 볼 수 없다는 답은 거절로 센다.
+      await answer("Alt 학교(alt)의 학사일정은 이 계정에서 열람·수정할 수 없어요.");
       expect(recorded.map((entry) => [entry.decision, entry.reasonCode])).toEqual([
         ["partial", "partial_answer"],
         ["cannot", "capability_gap"],
+        ["deny", "SCOPE_DENIED"],
       ]);
     } finally {
       resetAuditPort();
@@ -213,6 +216,15 @@ describe("runAlterAgent", () => {
       });
       if (row.offered) expect(plan.offered[0]).toContain("web_search");
       else expect(plan.offered[0]).not.toContain("web_search");
+    }
+  });
+
+  test("Alter 감사 로그 읽기는 학원 관리자 채팅 턴에만 싣는다(#1098)", async () => {
+    for (const row of [{ auth: "admin", offered: true }, { auth: "owner", offered: true }, { auth: "teacher", offered: false }, { auth: "student", offered: false }]) {
+      const plan = scripted();
+      await runAlterAgent({ ctx: { academy: {}, user: { _id: "u1", auth: row.auth } }, input: { message: "감사 로그 보여 줘" }, mode: "chat", provider: { generate: plan.generate } });
+      if (row.offered) expect(plan.offered[0]).toContain("read_alter_audits");
+      else expect(plan.offered[0]).not.toContain("read_alter_audits");
     }
   });
 

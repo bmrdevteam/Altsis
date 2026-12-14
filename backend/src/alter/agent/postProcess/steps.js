@@ -20,6 +20,12 @@ import { inlineShortDraft, isMessageBodyAnswer } from "../inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, userAsSubject, weekendNote } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
 
+const OUTCOME_AUDIT = {
+  cannot: { decision: "cannot", reasonCode: "capability_gap" },
+  partial: { decision: "partial", reasonCode: "partial_answer" },
+  denied: { decision: "deny", reasonCode: "SCOPE_DENIED" },
+};
+
 /** 카드에 담긴 모든 쓰기가 저장할 값으로 주말 날짜를 셌으면 { cardWeekend }, 아니면 {}. */
 export const cardWeekendOf = (writeTurn, confirmation) => {
   const items = Array.isArray(writeTurn?.items) ? writeTurn.items : [];
@@ -205,8 +211,8 @@ export const POST_STEPS = [
           role: ctx.skillGate?.actor?.role || "",
           skillId: "agent",
           kind: "answer",
-          decision: outcome === "cannot" ? "cannot" : "partial",
-          reasonCode: outcome === "cannot" ? "capability_gap" : "partial_answer",
+          // 권한·학교 범위 거절은 거절(deny)로 센다(#1055). 못 함·일부만 답함과 감사 화면에서 갈린다.
+          ...OUTCOME_AUDIT[outcome],
           query: String(input.message || "").slice(0, 500),
         });
       }
