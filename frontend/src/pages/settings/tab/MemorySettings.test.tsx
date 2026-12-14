@@ -69,7 +69,7 @@ it("저장된 기억을 보여 주고, 새 기억은 내용과 종류만 보낸�
   expect(container.textContent).toContain("답은 표로");
   const item = container.querySelector('[aria-label="저장된 기억"] li');
   expect(item?.textContent).toContain("선호");
-  expect(item?.textContent).toContain("대화에서 확인해 저장");
+  expect(item?.textContent).toContain("대화에서 확인");
   await typeContent("2학년 국어 담당");
   await click("저장");
   expect(mockDb.C).toHaveBeenCalledWith({

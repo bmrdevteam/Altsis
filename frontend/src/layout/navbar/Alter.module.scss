@@ -2159,3 +2159,13 @@
   font-size: 12px;
   color: var(--accent-3);
 }
+
+/* 학교 맥락을 실은 답(#878): 말풍선 머리의 작은 표시 */
+.schoolMark {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--accent-3);
+  border: 1px solid var(--border-default-color);
+}

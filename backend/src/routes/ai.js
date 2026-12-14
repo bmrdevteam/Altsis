@@ -7,6 +7,7 @@ import * as ai from "../controllers/ai.js";
 import * as aiLibrary from "../controllers/aiLibrary.js";
 import * as alterMemory from "./alterMemoryHandlers.js";
 import * as alterTask from "./alterTaskHandlers.js";
+import * as alterSchoolMemory from "./alterSchoolMemoryHandlers.js";
 import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
 import * as alterTurn from "./alterTurnHandler.js";
@@ -119,6 +120,11 @@ router.post("/alter/memories", isLoggedIn, alterMemory.create);
 router.put("/alter/memories/:id", isLoggedIn, alterMemory.update);
 router.delete("/alter/memories/:id", isLoggedIn, alterMemory.remove);
 router.delete("/alter/memories", isLoggedIn, alterMemory.removeAll);
+// 학교 맥락(#878): 학교 관리자가 쓰고 그 학교 사용자가 읽는다
+router.get("/alter/school-memories", isLoggedIn, alterSchoolMemory.list);
+router.post("/alter/school-memories", isLoggedIn, alterSchoolMemory.create);
+router.put("/alter/school-memories/:id", isLoggedIn, alterSchoolMemory.update);
+router.delete("/alter/school-memories/:id", isLoggedIn, alterSchoolMemory.remove);
 // 사용자 정의 Alter 스킬: 학기로 학교를 정한다
 router.get("/alter/skills", isLoggedIn, alterCustomSkill.list);
 router.post("/alter/skills", isLoggedIn, alterCustomSkill.create);

@@ -216,6 +216,8 @@ type ChatMessage = {
   ask?: TAlterAskCard | null;
   /** 고른 사용자 정의 스킬로 만든 답이면 말풍선에 「에이전트」 대신 그 이름을 보인다. */
   customSkill?: TAlterCustomSkillLabel | null;
+  /** 학교 관리자가 정한 학교 맥락을 실은 답(#878). 말풍선에 짧은 표시를 단다. */
+  schoolContext?: boolean;
   createdAt?: string;
   /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
   attachments?: TAlterAttachment[];
@@ -315,6 +317,7 @@ type StoredAlterRow = {
   draft?: any;
   confirmation?: ChatMessage["confirmation"];
   customSkill?: unknown;
+  schoolContext?: boolean;
   scheduleProposal?: unknown;
   ask?: unknown;
   links?: TAlterGuideLink[];
@@ -355,6 +358,7 @@ const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     confirmation: m.confirmation || null,
     ask: askCardOf(m.ask),
     customSkill: customSkillLabel(m.customSkill),
+    schoolContext: m.schoolContext === true,
     ...scheduleProposalState(m.scheduleProposal),
     createdAt: m.createdAt,
     attachments: attachments.length > 0 ? attachments : undefined,
@@ -2375,6 +2379,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: result.confirmation || null,
             ask: askCardOf(result.ask),
             customSkill: customSkillLabel(result.customSkill),
+            schoolContext: result.schoolContext === true,
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -2414,6 +2419,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: data.confirmation || null,
             ask: askCardOf(data.ask),
             customSkill: customSkillLabel(data.customSkill),
+            schoolContext: data.schoolContext === true,
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -4531,6 +4537,7 @@ const AlterPanel = ({ onClose }: Props) => {
                     {msg.customSkill ? `내 스킬 · ${msg.customSkill.name}` : skillLabel(msg.skill)}
                   </span>
                 ) : null}
+                {msg.schoolContext ? <span className={style.schoolMark} title="학교 관리자가 정한 학교 맥락을 참고한 답">학교 맥락</span> : null}
               </>
             }
           >

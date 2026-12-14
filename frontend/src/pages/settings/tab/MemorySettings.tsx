@@ -9,10 +9,12 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import {
   AlterMemory,
+  memoryExpiryLabel,
   memoryKindLabel,
   MemoryKind,
   memorySourceLabel,
 } from "./memorySettingsModel";
+import SchoolMemorySection from "./SchoolMemorySection";
 
 const errorMessage = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.message || fallback;
@@ -20,7 +22,7 @@ const errorMessage = (err: any, fallback: string) =>
 const MAX_CONTENT = 500;
 
 const MemorySettings = () => {
-  const { currentRegistration } = useAuth();
+  const { currentRegistration, currentSchool } = useAuth();
   const { AlterMemoryAPI } = useAPIv2();
   const [rows, setRows] = useState<AlterMemory[]>([]);
   const [limit, setLimit] = useState(50);
@@ -223,7 +225,9 @@ const MemorySettings = () => {
           >
             <div className={style.alter_item_head}>
               <span className={style.alter_badge}>{memoryKindLabel(row.kind)}</span>
-              <span className={style.alter_meta}>{memorySourceLabel(row.source)}</span>
+              <span className={style.alter_meta}>
+                {[memorySourceLabel(row.source), memoryExpiryLabel(row.expiresAt)].filter(Boolean).join(" · ")}
+              </span>
             </div>
             <p className={style.alter_item_body}>{row.content}</p>
             <div className={style.routine_actions}>
@@ -248,6 +252,7 @@ const MemorySettings = () => {
           </li>
         ))}
       </ul>
+      <SchoolMemorySection schoolId={currentSchool?.school} schoolName={currentSchool?.schoolName} />
     </div>
   );
 };
