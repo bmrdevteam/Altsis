@@ -12,6 +12,7 @@ import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
+import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { activityBody, activityCardSummary, activitySpecShape, specIssue } from "../lib/activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
@@ -139,9 +140,12 @@ const createActivity = defineTool({
     return {
       summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}${quoteWith(body.title, "을/를")} 비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`,
       ...(formId ? { links: [{ kind: "page", title: `「${body.title.slice(0, 30)}」 열기`, path: editPath(boardId, formId) }] } : {}),
+      ...(formId ? { expect: { id: formId, title: body.title, fieldCount: body.fields.length } } : {}),
       refresh: "boards",
     };
   },
+  // 저장 뒤 다시 읽기(#879): 활동을 id로 다시 읽어 expect와 견준다.
+  verify: (ctx, data, done) => verifySavedForm(ctx.academyId, done?.expect),
 });
 
 export default createActivity;

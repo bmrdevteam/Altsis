@@ -11,6 +11,7 @@ jest.mock("../lib/savedRead.js", () => ({
   readReminder: async () => null,
   readMemory: async () => null,
   verifySavedPost: async () => null,
+  verifySavedForm: async () => null,
   isLive: (doc) => !!doc && doc.isActive !== false,
   sameInstant: () => true,
 }));
@@ -78,5 +79,27 @@ describe("댓글·메시지 다시 읽기", () => {
     expect((await tool.verify(ctx, {}, { expect: { messageIds: ["m1"] } })).ok).toBe(false);
     mockRead.message = null;
     expect((await tool.verify(ctx, {}, { expect: { messageIds: ["m1"] } })).ok).toBe(false);
+  });
+});
+
+describe("활동 다시 읽기", () => {
+  const { verifySavedForm } = jest.requireActual("../lib/savedRead.js");
+  const form = { title: "단원 퀴즈", fields: [{}, {}], settings: { quizMode: true } };
+  const verify = (expect, saved = form) => verifySavedForm("acad", expect, async () => saved);
+
+  it("제목·문항 수·채점 방식을 저장한 대로인지 본다", async () => {
+    expect(await verify({ id: "f1", title: "단원 퀴즈", fieldCount: 2, mode: "quiz" })).toEqual({ ok: true });
+    expect((await verify({ id: "f1", title: "다른 이름" })).ok).toBe(false);
+    expect((await verify({ id: "f1", fieldCount: 3 })).ok).toBe(false);
+    expect((await verify({ id: "f1", mode: "assessment" })).ok).toBe(false);
+    expect((await verify({ id: "f1" }, { ...form, isActive: false })).ok).toBe(false);
+    expect((await verify({ id: "f1" }, null)).ok).toBe(false);
+    expect(await verify(undefined)).toBeNull();
+  });
+
+  it("활동 도구 넷이 모두 다시 읽기를 갖췄다", () => {
+    for (const name of ["create_activity", "edit_activity", "copy_activity", "set_grading"]) {
+      expect(typeof getTool(name).verify).toBe("function");
+    }
   });
 });

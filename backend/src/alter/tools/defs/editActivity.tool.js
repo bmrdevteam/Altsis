@@ -13,6 +13,7 @@ import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
+import { verifySavedForm } from "../lib/savedRead.js";
 import { questionSchema } from "../lib/activitySpec.js";
 import { activityEditSummary, planActivityEdit, questionLines } from "../lib/activityEdit.js";
 import { findActivities, formStamp as stamp, pickEditableActivity, savedAt } from "../lib/editableActivity.js";
@@ -153,9 +154,12 @@ const editActivity = defineTool({
     return {
       summary: `${quoteWith(title, "을/를")} 고쳤습니다${bits.length ? `(문항 ${bits.join(", ")})` : ""}.`,
       links: [{ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: editPath(row.board?._id || row.form.board, row.form._id) }],
+      expect: { id: String(row.form._id), title, ...(plan.fields ? { fieldCount: plan.fields.length } : {}) },
       refresh: "boards",
     };
   },
+  // 저장 뒤 다시 읽기(#879): 활동을 id로 다시 읽어 expect와 견준다.
+  verify: (ctx, data, done) => verifySavedForm(ctx.academyId, done?.expect),
 });
 
 export default editActivity;
