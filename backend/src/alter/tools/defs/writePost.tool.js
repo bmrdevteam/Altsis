@@ -19,6 +19,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
+import { isLive, readPost } from "../lib/savedRead.js";
 import { bodyChange, chars, firstLine, lengthNote, nextContent, postTarget, savedPostText } from "../lib/postText.js";
 
 const TITLE_MAX = 120;
@@ -391,6 +392,7 @@ const writePost = defineTool({
         refresh: "boards",
         // 남은 단계(#866)가 이 글을 대상으로 이어 간다. 제목으로 다시 찾지 않는다.
         ...(id ? { saved: { kind: "post", id } } : {}),
+        expect: { title: data.title, isDraft: !data.publish },
       };
     }
     const posts = await loadMyPosts(ctx, board);
@@ -414,6 +416,7 @@ const writePost = defineTool({
         links: open(board),
         refresh: "boards",
         saved: { kind: "post", id: idText(post) },
+        expect: { isDraft: toDraft },
       };
     }
     if (data.action === "move") {
@@ -426,6 +429,7 @@ const writePost = defineTool({
         links: open(to),
         refresh: "boards",
         saved: { kind: "post", id: idText(post) },
+        expect: { board: idText(to) },
       };
     }
     const content = data.content !== undefined || data.append ? nextContent(post, data) : undefined;
@@ -445,7 +449,19 @@ const writePost = defineTool({
       links: [{ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: postPath(idText(board), idText(post)) }],
       refresh: "boards",
       saved: { kind: "post", id: idText(post) },
+      expect: { title },
     };
+  },
+  // 저장 뒤 다시 읽기(#879): 글이 남아 있고 제목·공개 상태·보드가 바꾼 대로인지.
+  async verify(ctx, data, done) {
+    if (!done?.expect) return null;
+    const post = await readPost(ctx.academyId, done?.saved?.id);
+    if (!isLive(post)) return { ok: false, note: "저장한 글을 보드에서 찾지 못했습니다." };
+    const { title, isDraft, board } = done.expect;
+    if (title !== undefined && post.title !== title) return { ok: false, note: "저장된 글 제목이 요청과 다릅니다." };
+    if (isDraft !== undefined && Boolean(post.isDraft) !== isDraft) return { ok: false, note: "글의 공개 상태가 요청과 다릅니다." };
+    if (board !== undefined && String(post.board) !== board) return { ok: false, note: "글이 옮길 보드에 없습니다." };
+    return { ok: true };
   },
 });
 
