@@ -29,7 +29,7 @@ const DraftResultCard = ({
   wrapList = true,
 }: Props) => {
   const card = (
-    <div className={style.reviewItem}>
+    <div className={`${style.reviewItem} ${style.draftResultCard}`}>
       <div className={style.reviewHeader}>
         <span>{title}</span>
         {meta ? (

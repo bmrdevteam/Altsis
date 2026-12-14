@@ -43,6 +43,11 @@ router.put(
   academies.updateEmailSmtp
 );
 router.put(
+  "/:academyId/email-smtp/source",
+  isOwAdmin,
+  academies.updateEmailSmtpSource
+);
+router.put(
   "/:academyId/email-notify-types",
   isOwAdmin,
   academies.updateEmailNotifyTypes
@@ -57,6 +62,7 @@ router.post(
 router.put("/:academyId/ai", isOwAdmin, academies.updateAiEnabled);
 router.put("/:academyId/ai/apikey", isOwAdmin, academies.updateAiApiKey);
 router.get("/:academyId/ai/apikey", isOwAdmin, academies.checkAiApiKey);
+router.put("/:academyId/ai/source", isOwAdmin, academies.updateAiKeySource);
 router.put("/:academyId/ai/model", isOwAdmin, academies.updateAiModel);
 router.put(
   "/:academyId/ai/usage-limits",
