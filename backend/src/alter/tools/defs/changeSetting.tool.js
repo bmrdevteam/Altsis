@@ -105,4 +105,11 @@ export default defineTool({
       refresh: setting.refresh || "",
     };
   },
+  // 저장 뒤 다시 읽기(#879): 같은 길로 지금 값을 다시 읽어 바꾼 값과 같은지 본다.
+  async verify(ctx, data) {
+    const p = await plan(ctx, data);
+    if (p.error) return null;
+    if (sameValue(p.setting, p.current, p.next)) return { ok: true };
+    return { ok: false, note: `${p.setting.label}${particle(p.setting.label, "이/가")} 아직 ${p.setting.show(p.current)}입니다.` };
+  },
 });
