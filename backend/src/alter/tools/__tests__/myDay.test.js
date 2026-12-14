@@ -174,6 +174,19 @@ describe("get_my_day 실행", () => {
     expect(out.summary).toMatch(/첫 줄/);
   });
 
+  test("한 주를 물으면 바꿈이 없어도 답 첫 줄에 읽은 기간을 넣게 한다(#901 재시험)", async () => {
+    const sunCtx = { ...ctx, now: "2026-12-13T00:00:00Z", userMessage: "이번 주 내 일정 알려줘" };
+    const out = await getMyDay.handler(sunCtx, { date: "2026-12-13", days: 7 });
+    expect(out.weekShift).toBeUndefined();
+    expect(out.summary).toMatch(/^답 첫 줄은 「이번 주\(12월 13일\(일\)~12월 19일\(토\)\) 일정입니다」/);
+    const next = await getMyDay.handler({ ...ctx, now: "2026-12-10T00:00:00Z", userMessage: "다음주 일정 정리" }, { date: "2026-12-14", days: 7 });
+    expect(next.summary).toMatch(/^답 첫 줄은 「다음 주\(12월 14일\(월\)~12월 20일\(일\)\) 일정입니다」/);
+    const day = await getMyDay.handler({ ...ctx, now: "2026-12-10T00:00:00Z", userMessage: "이번 주 목요일 일정" }, { date: "2026-12-10", days: 1 });
+    expect(day.summary).not.toMatch(/답 첫 줄은/);
+    const shifted = await getMyDay.handler(sunCtx, { date: "2026-12-07", days: 7 });
+    expect(shifted.summary.match(/첫 줄/g)).toHaveLength(1);
+  });
+
   test("일요일이 아니거나 이번 주가 아니거나 이미 오늘부터 읽으면 그대로 둔다", () => {
     const base = { from: "2026-12-07", days: 7, today: "2026-12-13", message: "이번 주 일정" };
     expect(calendarWeekShift(base)).toBe("2026-12-13");
