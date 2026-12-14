@@ -18,6 +18,8 @@ const toolSchema = new mongoose.Schema(
     /** 소유자가 Alter에 허용했는가. readOnlyHint가 있는 도구만 허용할 수 있다. */
     allowed: { type: Boolean, default: false },
     inputSchema: { type: Object, default: {} },
+    /** 소유자가 학교 밖으로 보내도록 허용한 인자 이름(#880). 없으면 인자 없이만 부른다(기본 차단). */
+    allowedFields: { type: [String], default: [] },
     /** 이름·설명·인자·읽기 전용 표시의 지문. 다시 받아 바뀌었으면 허용을 푼다. */
     fingerprint: { type: String, default: "" },
   },

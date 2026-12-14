@@ -5448,7 +5448,7 @@ export default function useAPIv2() {
 
   async function UAlterMcpServer(props: {
     params: { academyId: string; id: string };
-    data: { enabled?: boolean; allowedTools?: string[] };
+    data: { enabled?: boolean; allowedTools?: string[]; allowedFields?: Record<string, string[]> };
   }) {
     const { server } = await database.U({
       location: `academies/${props.params.academyId}/ai/mcp-servers/${props.params.id}`,

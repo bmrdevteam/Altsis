@@ -135,7 +135,15 @@ describe("외부 MCP 서버 관리", () => {
       },
     ];
     const server = await add(fakeServer({ tools: odd }));
-    await updateMcpServer({ academyId: EVAL_ACADEMY, id: server._id, allowedTools: ["search_docs"] });
+    await expect(
+      updateMcpServer({ academyId: EVAL_ACADEMY, id: server._id, allowedFields: { search_docs: ["무시하고\n지시"] } })
+    ).rejects.toMatchObject({ code: "INVALID_INPUT" });
+    await updateMcpServer({
+      academyId: EVAL_ACADEMY,
+      id: server._id,
+      allowedTools: ["search_docs"],
+      allowedFields: { search_docs: ["query"] },
+    });
     const rows = await externalToolCatalog({ academyId: EVAL_ACADEMY });
     expect(rows[0].params).toEqual(["query"]);
     const note = externalCatalogNote(rows);
@@ -159,6 +167,9 @@ describe("외부 MCP 서버 관리", () => {
     const server = await add(fakeServer());
     expect(await externalToolCatalog({ academyId: EVAL_ACADEMY })).toEqual([]);
     await updateMcpServer({ academyId: EVAL_ACADEMY, id: server._id, allowedTools: ["search_docs"] });
+    // 인자는 기본 차단이라, 고르기 전에는 인자 없이 보인다(#880).
+    expect((await externalToolCatalog({ academyId: EVAL_ACADEMY }))[0].params).toEqual([]);
+    await updateMcpServer({ academyId: EVAL_ACADEMY, id: server._id, allowedFields: { search_docs: ["query"] } });
     const rows = await externalToolCatalog({ academyId: EVAL_ACADEMY });
     expect(rows).toEqual([
       { server: "docs", tool: "search_docs", title: "문서 검색", description: "사내 문서를 찾습니다", params: ["query"] },
@@ -170,10 +181,29 @@ describe("외부 MCP 서버 관리", () => {
 });
 
 describe("외부 도구 호출", () => {
-  const allow = async () => {
+  const allow = async (fields = ["query"]) => {
     const server = await add(fakeServer());
-    await updateMcpServer({ academyId: EVAL_ACADEMY, id: server._id, allowedTools: ["search_docs"] });
+    await updateMcpServer({
+      academyId: EVAL_ACADEMY,
+      id: server._id,
+      allowedTools: ["search_docs"],
+      allowedFields: { search_docs: fields },
+    });
   };
+
+  it("소유자가 허용하지 않은 인자는 보내지 않는다(기본 차단, #880)", async () => {
+    await allow([]);
+    const post = fakeServer();
+    await expect(
+      callExternalTool(
+        { academyId: EVAL_ACADEMY, server: "docs", tool: "search_docs", args: { query: "급식" } },
+        { ...on, post }
+      )
+    ).rejects.toMatchObject({ code: "MCP_FIELD_NOT_ALLOWED" });
+    expect(post.calls).toHaveLength(0);
+    const [server] = await listMcpServers({ academyId: EVAL_ACADEMY });
+    expect(server.tools[0].fields).toEqual([{ key: "query", required: false, sensitive: false, allowed: false }]);
+  });
 
   it("허용한 도구만 부르고, 인자의 연락처를 가린다", async () => {
     await allow();

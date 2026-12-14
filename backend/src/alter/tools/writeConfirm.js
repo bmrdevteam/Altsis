@@ -19,6 +19,7 @@ import { auditStep, publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
+import { externalOnlyWrite } from "./lib/externalGuard.js";
 
 const writeTools = new Map();
 
@@ -129,6 +130,9 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, routing/rules/notFor.js).
   const unsupported = unsupportedAsks(tool, ctx?.userMessage ?? ctx?.message ?? "");
   if (unsupported.length) return { summary: notForSummary(tool, unsupported), error: "NOT_THIS_TOOL", readOnly: true };
+  // 학교 밖 글만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
+  const external = externalOnlyWrite(ctx);
+  if (external) return external;
   const plan = await tool.propose(ctx, parsed.data);
   // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다.
   // offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
