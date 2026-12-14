@@ -152,6 +152,7 @@ const VERIFIED = [
   "decide_approvals",
   "edit_activity",
   "grade_responses",
+  "manage_board",
   "manage_course",
   "manage_form",
   "manage_post",
