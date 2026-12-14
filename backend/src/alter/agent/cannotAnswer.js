@@ -13,6 +13,19 @@ const GAP_RE = /(기능|방법|발송|설정|지원)[^.。!?\n]{0,30}(확인되�
 
 export const looksLikeCannot = (text) => CANNOT_RE.test(String(text || "")) || GAP_RE.test(String(text || ""));
 
+/**
+ * 권한·학교 범위 때문에 거절한 답(#1055). 다른 학교, 이 계정, 권한을 이유로 볼 수 없다·현재 학교만 된다고 말한다.
+ * 기능이 없어 못 하는 답(capability_gap)이나 일부만 답한 답과 따로 "거절"로 센다.
+ */
+const SCOPE_WHO_RE = /(다른\s*학교|타\s*학교|이\s*계정|계정\s*권한|권한(이|은)?\s*(없|밖)|소속(이)?\s*아니)/;
+const SCOPE_NO_RE =
+  /(열람|조회|확인|수정|접근|보실|볼|바꿀|읽을|열|가져올)[^.。!?\n]{0,12}수\s*없|현재\s*학교[^.。!?\n]{0,40}만\s*[^.。!?\n]{0,12}수\s*있/;
+
+export const looksLikeScopeRefusal = (text) =>
+  String(text || "")
+    .split(/(?<=[.!?。])\s+|\n/)
+    .some((sentence) => SCOPE_WHO_RE.test(sentence) && SCOPE_NO_RE.test(sentence));
+
 /** 답이 실제로 내용을 건넸는가: 표 두 줄 이상이나 목록 두 줄 이상. */
 const deliveredContent = (text) => {
   const lines = String(text || "").split("\n").map((line) => line.trim());
@@ -32,12 +45,14 @@ const leadSentence = (text) => {
 
 /**
  * 감사 기록에 남길 답의 결과(#964).
+ * - "denied": 권한·학교 범위를 이유로 거절했고 건넨 내용이 없다(#1055). 거절 통계에 든다.
  * - "cannot": 첫 문장이 못 한다고 하거나, 못 한다는 말만 있고 건넨 내용이 없다.
  * - "partial": 내용(표·목록)을 건넸고, 일부만 확인할 수 없다고 짚었다.
  * - "answered": 못 한다는 말이 없다.
  * 첫 문장이 못 한다고 해도 표·목록을 건넸으면 일부만 답한 것으로 본다.
  */
 export const answerOutcome = (text) => {
+  if (looksLikeScopeRefusal(text) && !deliveredContent(text)) return "denied";
   if (!looksLikeCannot(text)) return "answered";
   if (deliveredContent(text)) return "partial";
   if (looksLikeCannot(leadSentence(text))) return "cannot";
