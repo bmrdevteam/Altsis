@@ -1,4 +1,8 @@
-import { nextFieldLabel, FIELD_TYPE_LABELS } from "./formFieldLabel";
+import {
+  nextCanvasLabel,
+  nextFieldLabel,
+  FIELD_TYPE_LABELS,
+} from "./formFieldLabel";
 
 describe("nextFieldLabel", () => {
   test("uses the type label when unused", () => {
@@ -23,5 +27,15 @@ describe("nextFieldLabel", () => {
     expect(FIELD_TYPE_LABELS.aiChat).toBe("AI 챗봇");
     expect(FIELD_TYPE_LABELS.multiSelect).toBe("체크박스");
     expect(FIELD_TYPE_LABELS.checkbox).toBe("체크박스");
+    expect(FIELD_TYPE_LABELS.signature).toBe("서명");
+    expect(FIELD_TYPE_LABELS.drawing).toBe("손그림");
+    expect(FIELD_TYPE_LABELS.location).toBe("위치");
+  });
+});
+
+describe("nextCanvasLabel", () => {
+  test("numbers canvas items like other fields", () => {
+    expect(nextCanvasLabel([])).toBe("캔버스");
+    expect(nextCanvasLabel(["캔버스"])).toBe("캔버스 2");
   });
 });

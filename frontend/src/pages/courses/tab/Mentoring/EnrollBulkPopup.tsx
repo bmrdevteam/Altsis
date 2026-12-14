@@ -42,6 +42,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import { MESSAGE } from "hooks/_message";
 import Progress from "components/progress/Progress";
 import Callout from "components/callout/Callout";
+import { selectableUsers } from "components/userActivation/userActivation";
 type Props = {
   setPopupActive: any;
   courseData: any;
@@ -107,7 +108,10 @@ const EnrollBulkPopup = (props: Props) => {
         }
       >
         <Table
-          data={currentSeason?.registrations || []}
+          data={selectableUsers(
+            currentSeason?.registrations || [],
+            (reg) => reg.user
+          )}
           type="object-array"
           control
           defaultPageBy={50}
