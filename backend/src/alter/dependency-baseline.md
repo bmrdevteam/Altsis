@@ -8,6 +8,8 @@ N2가 뺀 간선은 구현 파일을 다른 이름으로 바꾼 것이 아니다
 
 규칙은 `backend/.dependency-cruiser.cjs`다. `core`는 다른 소스를 부르지 않는다. 도메인 `services`·`models`·`controllers`는 `tools`와 `policy`만 부른다. `tools`·`skills`·`providers`는 `agent`·`runners`를 부르지 않고, `tools`와 `providers`는 서로를 부르지 않는다. `controllers`와 Alter 밖 `services`는 `src/alter/**`와 `src/services/alter*`를 부르지 않는다. `await import()`도 포함한다.
 
+#874에서 초안 스킬 규칙 3개를 더했다. 커널 `services/aiDrafts/kernel/`은 `aiSkills.js`·레지스트리·스킬 파일을 부르지 않는다(`draft-kernel-stays-independent`). 레지스트리 `services/aiDrafts/registry.js`는 다른 소스를 부르지 않는다(`draft-registry-depends-on-nothing`). `services/aiDrafts/skills/` 아래 스킬 파일은 다른 스킬 파일, `aiSkills.js`, `routes`·`controllers`를 부르지 않고 함께 쓸 코드는 커널에 둔다(`draft-skills-share-only-kernel`, 목록 파일 `skills/index.js`는 제외). 커널 위치가 `services/alter*`가 아닌 것은 `aiSkills.js`가 `domain-not-to-alter`에 걸리지 않게 하려는 것이다. 이 세 규칙으로 늘어난 위반은 없다.
+
 | 파일 | 부르는 곳 | 규칙 | 제거 |
 |---|---|---|---|
 | (없음) | | | N2에서 0건 |
