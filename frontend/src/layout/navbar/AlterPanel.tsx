@@ -27,8 +27,10 @@ import {
   confirmationDetails,
   confirmationIsDanger,
   confirmationStallMs,
+  saveUnconfirmed,
 } from "./alterUi/confirmationCard";
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
+import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation } from "./alterUi/confirmationApi";
@@ -3069,7 +3071,8 @@ const AlterPanel = ({ onClose }: Props) => {
             images: data.images?.length ? data.images : msg.images,
             // 확인 카드로 저장한 것(만든 활동 등)을 바로 여는 링크.
             links: data.links?.length ? data.links : msg.links,
-            confirmation: data.confirmation || null,
+            // 저장했지만 다시 읽어 확인되지 않았으면 쓴 카드를 남겨 "확인 안 됨"과 다시 확인을 보인다(#879).
+            confirmation: data.confirmation || (saveUnconfirmed(data.check) ? { ...card, status: "consumed", saveCheck: data.check } : null),
             skill: data.draft ? card.skillId || msg.skill : msg.skill,
           };
         })
@@ -4706,6 +4709,9 @@ const AlterPanel = ({ onClose }: Props) => {
                   <div className={style.inlineNoteDetail}>{unshownCardSummary(msg)}</div>
                 ) : null}
               </div>
+            ) : null}
+            {msg.role === "assistant" && msg.confirmation && confirmationCardState(msg.confirmation) === "consumed" ? (
+              <SaveCheckRow card={msg.confirmation} seasonId={currentSeason?._id} disabled={isWorking} onUndo={answerAsk} />
             ) : null}
             {msg.role === "assistant" &&
             msg.confirmation &&

@@ -6,10 +6,7 @@ import mongoose from "mongoose";
 import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterMessage } from "../models/AlterMessage.js";
 import { Season } from "../models/index.js";
-import {
-  FIELD_REQUIRED,
-  __NOT_FOUND,
-} from "../messages/index.js";
+import { FIELD_REQUIRED, __NOT_FOUND } from "../messages/index.js";
 import { signUrlForView } from "../_s3/fileBucket.js";
 import { normalizeAlterGuideLinks } from "./alterGuideLinks.js";
 
@@ -839,6 +836,7 @@ export const syncAlterConfirmationMessage = async ({
   confirmation,
   attachments,
   links,
+  saveCheck,
 }) => {
   if (!confirmationId) return null;
   const Message = AlterMessage(academyId);
@@ -869,7 +867,8 @@ export const syncAlterConfirmationMessage = async ({
       typeof msg.confirmation.toObject === "function"
         ? msg.confirmation.toObject()
         : { ...msg.confirmation };
-    msg.confirmation = { ...current, status };
+    // saveCheck: 저장 뒤 다시 읽은 결과(#879). 다시 열어도 "확인 안 됨"과 다시 확인 버튼이 남는다.
+    msg.confirmation = { ...current, status, ...(saveCheck ? { saveCheck } : {}) };
   }
   if (typeof msg.markModified === "function") msg.markModified("confirmation");
   if (attachments) {
