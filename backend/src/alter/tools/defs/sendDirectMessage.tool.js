@@ -14,6 +14,7 @@ import { sendDirectText } from "../../../services/directMessages.js";
 import { defineTool } from "../defineTool.js";
 import { describeRecipient, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
+import { readChatMessage } from "../lib/savedRead.js";
 
 const MESSAGE_LIMIT = 200;
 const RECIPIENT_LIMIT = 20;
@@ -277,6 +278,7 @@ const sendDirectMessage = defineTool({
   async commit(ctx, data, { pin } = {}) {
     const ids = String(pin || "").split(",").filter(Boolean);
     const sent = [];
+    const messageIds = [];
     const missing = [];
     for (const id of ids) {
       const recipient = await reloadRecipient({
@@ -289,14 +291,25 @@ const sendDirectMessage = defineTool({
         missing.push(id);
         continue;
       }
-      await sendDirectText({ academyId: ctx.academyId, sender: ctx.user, recipient, content: data.message });
+      const out = await sendDirectText({ academyId: ctx.academyId, sender: ctx.user, recipient, content: data.message });
+      if (out?.messageId) messageIds.push(out.messageId);
       sent.push(`${recipient.userName}(${recipient.userId})`);
     }
     if (!sent.length) {
       throw new AlterError("NOT_FOUND", 404, "받는 사람이 이번 학기에 없어 보내지 않았습니다.");
     }
     const skipped = missing.length ? ` ${missing.length}명은 이번 학기에 없어 보내지 않았습니다.` : "";
-    return { summary: `${sent.join(", ")}에게 1:1 메시지를 보냈습니다.${skipped} 채팅에서 이어서 볼 수 있습니다.` };
+    return { summary: `${sent.join(", ")}에게 1:1 메시지를 보냈습니다.${skipped} 채팅에서 이어서 볼 수 있습니다.`, expect: { messageIds } };
+  },
+  // 저장 뒤 다시 읽기(#879): 보낸 메시지가 모두 채팅방에 남았는지.
+  async verify(ctx, data, done) {
+    const ids = done?.expect?.messageIds || [];
+    if (!ids.length) return null;
+    for (const id of ids) {
+      const message = await readChatMessage(ctx.academyId, id);
+      if (!message || message.isDeleted) return { ok: false, note: "보낸 메시지를 채팅방에서 찾지 못했습니다." };
+    }
+    return { ok: true };
   },
 });
 
