@@ -981,10 +981,7 @@ const Calender = (props: Props) => {
 
   return (
     <>
-      {/* 너비 판단은 화면(뷰포트)이 아니라 이 영역의 실제 너비로 한다. Alter 옆 패널이 붙으면 같은 화면에서도 본문이 좁아진다. */}
-      <div
-        className={`${style.layout} ${agendaVisible ? style.agendaLayout : ""}`}
-      >
+      <div className={`${style.layout} ${agendaVisible ? style.agendaLayout : ""}`}>
         <div
           className={style.calender_container}
           style={{ maxWidth: mode === "month" ? "100%" : "100%" }}
