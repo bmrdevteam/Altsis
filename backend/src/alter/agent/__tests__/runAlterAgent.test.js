@@ -216,6 +216,15 @@ describe("runAlterAgent", () => {
     }
   });
 
+  test("Alter 감사 로그 읽기는 학원 관리자 채팅 턴에만 싣는다(#1098)", async () => {
+    for (const row of [{ auth: "admin", offered: true }, { auth: "owner", offered: true }, { auth: "teacher", offered: false }, { auth: "student", offered: false }]) {
+      const plan = scripted();
+      await runAlterAgent({ ctx: { academy: {}, user: { _id: "u1", auth: row.auth } }, input: { message: "감사 로그 보여 줘" }, mode: "chat", provider: { generate: plan.generate } });
+      if (row.offered) expect(plan.offered[0]).toContain("read_alter_audits");
+      else expect(plan.offered[0]).not.toContain("read_alter_audits");
+    }
+  });
+
   test("image generation stays off outside chat even when the academy flag is on", async () => {
     for (const mode of ["schedule", "event"]) {
       const plan = scripted();

@@ -2,7 +2,6 @@
  * Alter 감사 로그 읽기(#1098): 학원 관리자만, 지금 학원만, 한국 날짜 하루 단위, 질문 원문 없이.
  */
 import tool, { auditRange } from "../defs/readAlterAudits.tool.js";
-import { boardWorkFamilies } from "../../routing/rules/intent.js";
 
 const rows = [
   { createdAt: "2026-12-14T13:20:00Z", userName: "관리자뮤즈", role: "admin", skillId: "manage_form", decision: "execute", reasonCode: "ALLOW", maskedQuery: "양식 만들어 줘", check: "ok" },
@@ -52,9 +51,10 @@ describe("read_alter_audits(#1098)", () => {
     expect(range.from.toISOString()).toBe("2026-12-14T15:00:00.000Z");
   });
 
-  test("감사 로그를 물으면 이 도구 갈래가 열린다", () => {
-    expect(boardWorkFamilies({ message: "오늘 관리자 작업 감사 로그를 확인해줘" })).toContain("audit");
-    expect(boardWorkFamilies({ message: "Alter 작업 감사 로그에서 최근 관리자 작업 기록을 조회해줘" })).toContain("audit");
-    expect(boardWorkFamilies({ message: "내일 일정 알려 줘" })).not.toContain("audit");
+  test("학원 관리자 채팅 턴에만 싣는다", () => {
+    expect(tool.include({ mode: "chat", auditReader: true })).toBe(true);
+    expect(tool.include({ mode: "chat" })).toBe(false);
+    expect(tool.include({ mode: "schedule", auditReader: true })).toBe(false);
+    expect(tool.include({ includeTriggerTool: true, auditReader: true })).toBe(false);
   });
 });

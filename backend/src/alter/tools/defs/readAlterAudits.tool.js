@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { viewAlterAudits } from "../../../services/alterAudit.js";
 import { defineTool } from "../defineTool.js";
-import { wantsBoardWork } from "../lib/boardWork.js";
+import { chatOnly } from "../lib/chatOnly.js";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const KST_MS = 9 * 60 * 60 * 1000;
@@ -78,7 +78,8 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   promptHints: ["Alter 감사 로그·작업 기록은 read_alter_audits로 읽고 counts와 rows로만 답하세요(학원 관리자만)."],
-  include: (deps = {}) => wantsBoardWork(deps, "audit"),
+  // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 학원 관리자 채팅 턴에만 싣는다(runAlterAgent auditReader).
+  include: (deps = {}) => deps.auditReader === true && chatOnly(deps),
   async handler(ctx, args = {}) {
     if (!["owner", "admin"].includes(String(ctx.user?.auth || ""))) {
       return { error: "Alter 감사 로그는 학원 관리자만 볼 수 있습니다.", summary: "Alter 감사 로그는 학원 관리자만 볼 수 있습니다." };
