@@ -1,12 +1,13 @@
 /**
  * 학원 소유자: Alter가 부를 외부 MCP 서버(원격, https)와 허용 도구를 관리한다.
  * 서버를 등록하면 도구 목록을 받아 오고, 도구는 모두 꺼진 채로 온다. 소유자가 고른 도구만 Alter가 부른다.
+ * 도구마다 학교 밖으로 보낼 인자도 소유자가 고른다(기본 차단, #880).
  */
 import { useEffect, useState } from "react";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import { TAlterMcpServer } from "types/alterMcpServers";
-import { serverDetail } from "./externalMcpModel";
+import { TAlterMcpServer, TAlterMcpServerTool } from "types/alterMcpServers";
+import { fieldNote, missingRequired, nextAllowedFields, serverDetail } from "./externalMcpModel";
 import style from "./Index.module.scss";
 
 type Props = { academyId: string };
@@ -61,6 +62,14 @@ const ExternalMcpServers = ({ academyId }: Props) => {
     );
   };
 
+  const toggleField = (server: TAlterMcpServer, tool: TAlterMcpServerTool, key: string, on: boolean) =>
+    run(() =>
+      AlterMcpServerAPI.UAlterMcpServer({
+        params: { academyId, id: server._id },
+        data: { allowedFields: { [tool.name]: nextAllowedFields(tool, key, on) } },
+      }),
+    );
+
   const remove = (server: TAlterMcpServer) => {
     if (!window.confirm(`'${server.name}' 서버를 지울까요? 저장한 토큰도 함께 지웁니다.`)) return;
     return run(() => AlterMcpServerAPI.DAlterMcpServer({ params: { academyId, id: server._id } }));
@@ -72,8 +81,10 @@ const ExternalMcpServers = ({ academyId }: Props) => {
       <p className={style.sectionDesc}>
         https 공개 주소의 원격 MCP 서버만 등록합니다. 도구는 모두 꺼진 채로 오며, 서버가 읽기 전용이라고
         밝힌 도구 가운데 여기서 허용한 것만 교사 채팅에서 Alter가 부릅니다. 도구 설명이나 인자가 바뀌면
-        허용이 풀립니다. 결과는 외부 글로 다루고, 학생 정보를 읽은 요청이나 학생 이름이 든 인자는 보내지
-        않습니다. 토큰은 암호화해 저장합니다.
+        허용이 풀립니다. 인자도 기본으로 막혀 있어, 도구마다 여기서 고른 인자만 학교 밖으로 보냅니다.
+        학생 이름·연락처·평가처럼 보이는 인자는 고를 수 없습니다. 결과는 외부 글로 다루고, 외부 글만 보고는
+        저장하거나 보내지 않습니다. 학생 정보를 읽은 요청이나 학생 이름이 든 인자도 보내지 않습니다. 메일
+        보내기처럼 밖으로 쓰는 도구는 아직 허용하지 않습니다. 토큰은 암호화해 저장하고 다시 보여 주지 않습니다.
       </p>
       <div className={style.badges}>
         <input aria-label="서버 이름" placeholder="이름(예: docs)" value={name} onChange={(e) => setName(e.target.value)} />
@@ -153,6 +164,25 @@ const ExternalMcpServers = ({ academyId }: Props) => {
                   {tool.readOnlyHint ? " · 읽기 전용" : " · 읽기 전용 표시가 없어 허용할 수 없음"}
                   {tool.description ? ` — ${tool.description}` : ""}
                 </label>
+                {tool.allowed && tool.fields?.length ? (
+                  <ul aria-label={`${tool.name} 보낼 인자`}>
+                    {tool.fields.map((field) => (
+                      <li key={field.key}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={field.allowed}
+                            disabled={busy || field.sensitive}
+                            onChange={(e) => void toggleField(server, tool, field.key, e.target.checked)}
+                          />{" "}
+                          {field.key}
+                          {fieldNote(field) ? ` · ${fieldNote(field)}` : ""}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {missingRequired(tool) ? <p className={style.sectionDesc}>{missingRequired(tool)}</p> : null}
               </li>
             ))}
           </ul>
