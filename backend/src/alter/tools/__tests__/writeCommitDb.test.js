@@ -51,6 +51,8 @@ describe("쓰기 도구의 실제 저장", () => {
     expect(String(saved.user)).toBe(String(user._id));
     expect(String(saved.school)).toBe(schoolId);
     expect(saved.description).toBe("3층");
+    // 남은 단계(옮기기)가 이 id로 고친다(#866).
+    expect(done.saved).toEqual({ kind: "calendar_event", id: String(saved._id) });
   });
 
   it("같은 시각·같은 이름의 본인 일정이 있으면 카드에 알리고, 다른 시각이나 남의 일정은 알리지 않는다", async () => {
