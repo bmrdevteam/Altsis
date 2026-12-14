@@ -33,6 +33,7 @@ import {
   pickEvalColumnValues,
 } from "./alterSearchPeek.js";
 import { SEARCH_TABLE_ROW_CAP } from "./alterSearchSql.js";
+import { withAccountGrade } from "./alterSearchAccountGrade.js";
 import {
   BOARDS_TABLE,
   CALENDAR_TABLE,
@@ -178,13 +179,7 @@ const loadRegistrations = async ({
   grade,
   mongoFilter,
 }) => {
-  const query = registrationQuery({
-    user,
-    registration,
-    seasonIds,
-    grade,
-    mongoFilter,
-  });
+  const query = registrationQuery({ user, registration, seasonIds, grade, mongoFilter });
   const rows = await Registration(academyId)
     .find(query)
     .select(
@@ -973,14 +968,10 @@ export const buildSearchCatalog = async ({
       REGISTRATIONS_TABLE.name,
       REGISTRATIONS_TABLE.description,
       REGISTRATIONS_TABLE.columns,
+      // 관리자에게는 계정 등급(관리자·매니저·멤버)도 붙인다(#967).
       (ctx) =>
-        loadRegistrations({
-          academyId,
-          user,
-          registration,
-          seasonIds,
-          school,
-          ...loadCtx(ctx),
+        withAccountGrade(academyId, loadRegistrations({ academyId, user, registration, seasonIds, school, ...loadCtx(ctx) }), {
+          staff: isStaff(user, school),
         }),
       (ctx) =>
         Registration(academyId).countDocuments(
