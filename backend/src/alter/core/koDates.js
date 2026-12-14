@@ -355,8 +355,8 @@ export const calendarLines = (now = new Date(), { laterMondays = 4 } = {}) => {
   }
   return [
     `어제 ${shortDay(today - DAY_MS)}, 내일 ${shortDay(today + DAY_MS)}, 모레 ${shortDay(today + 2 * DAY_MS)}`,
-    `이번 주: ${week(monday)}`,
-    `다음 주: ${week(monday + 7 * DAY_MS)}`,
+    `이번 주(일~토): ${week(monday - DAY_MS)}`, // 캘린더 주간 보기와 같은 일요일 시작(#901 12/15 재검증)
+    `다음 주(일~토): ${week(monday + 6 * DAY_MS)}`,
     later.length ? `그다음 월요일: ${later.join(", ")}` : "",
   ]
     .filter(Boolean)

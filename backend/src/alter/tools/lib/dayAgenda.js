@@ -136,8 +136,9 @@ export const spanLabel = (item) => {
  */
 const WEEK_WORD_RE = /이번\s?주|다음\s?주|금주|차주/;
 
-export const weekLeadNote = ({ message, days, shifted, period }) => {
-  const word = !shifted && days >= 5 ? String(message || "").match(WEEK_WORD_RE)?.[0] : "";
-  if (!word) return "";
+export const weekLeadNote = ({ message, days, shifted, period, turnFacts }) => {
+  const word = days >= 5 ? String(message || "").match(WEEK_WORD_RE)?.[0] : "";
+  if (word && turnFacts) turnFacts.weekLead = { word, period }; // 모델이 지시를 빼먹으면 후처리가 넣는다(agent/weekLead.js).
+  if (!word || shifted) return "";
   return `답 첫 줄은 「${word.replace(/(이번|다음)\s?주/, "$1 주")}(${period}) 일정입니다」처럼 이 기간을 넣어 시작하세요. `;
 };
