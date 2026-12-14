@@ -189,6 +189,7 @@ const decideApprovals = defineTool({
     }
     const api = await controllers(ctx);
     let done = 0;
+    const decided = [];
     const failed = [];
     const links = [];
     for (const group of groupByForm(chosen.items)) {
@@ -205,6 +206,10 @@ const decideApprovals = defineTool({
         forbidden: "이 결재를 처리할 권한이 없습니다.",
       });
       done += (body?.succeeded || []).length;
+      for (const hit of body?.succeeded || []) {
+        const item = byKey.get(String(hit?.rowId));
+        if (item) decided.push(keyOf(item));
+      }
       for (const miss of body?.failed || []) {
         failed.push(`${byKey.get(String(miss.rowId))?.respondentName || "한 건"}(${miss.message})`);
       }
@@ -216,7 +221,16 @@ const decideApprovals = defineTool({
       summary: `결재 ${done}건을 ${verb}했습니다.${failed.length ? ` 처리하지 못한 건: ${failed.join(", ")}.` : ""}`,
       links,
       refresh: "boards",
+      expect: { keys: decided },
     };
+  },
+  // 저장 뒤 다시 읽기(#879): 처리한 결재가 내 결재 목록에서 빠졌는지 본다.
+  async verify(ctx, data, done) {
+    const keys = done?.expect?.keys || [];
+    if (!keys.length) return null;
+    const pending = new Set((await loadPending(ctx)).map(keyOf));
+    const left = keys.filter((key) => pending.has(key)).length;
+    return left ? { ok: false, note: `처리한 결재 ${left}건이 아직 목록에 있습니다.` } : { ok: true };
   },
 });
 
