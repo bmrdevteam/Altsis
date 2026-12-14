@@ -55,4 +55,13 @@ describe("되묻기 카드", () => {
     expect(renderToStaticMarkup(<AskCard card={decide} answered onAnswer={() => {}} />)).not.toContain("알아서 정해 줘");
     expect(renderToStaticMarkup(<AskCard card={askCardOf(card)!} answered={false} onAnswer={() => {}} />)).not.toContain("알아서 정해 줘");
   });
+
+  test("#796 고르는 데 필요한 사실(후보 수)은 보기 위에 보인다", () => {
+    const facts = "「홍길동」 후보가 17명이라 6명만 보기로 보입니다. 다른 사람은 이름과 번호를 직접 입력해 주세요.";
+    const withFacts = askCardOf({ ...card, facts })!;
+    expect(withFacts.facts).toBe(facts);
+    const html = renderToStaticMarkup(<AskCard card={withFacts} answered={false} onAnswer={() => {}} />);
+    expect(html).toContain("17명이라 6명만 보기로");
+    expect(askCardOf({ ...card, facts: "  " })!.facts).toBeUndefined();
+  });
 });

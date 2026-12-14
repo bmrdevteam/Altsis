@@ -20,6 +20,7 @@ describe("후처리 단계 목록(#875)", () => {
       "drop-draft-echo",
       "weekend-note",
       "assumed-end-note",
+      "week-lead",
       "outcome-audit",
     ]);
     expect(POST_STEPS.filter((step) => step.needsModel).map((step) => step.name)).toEqual([

@@ -92,8 +92,9 @@ export default defineTool({
         multiple: rawArgs.multiple === true,
         // 후보가 보기보다 많으면 직접 입력은 꼭 연다.
         allowText: rawArgs.allowText !== false || Boolean(poolLine),
-        // 화면이 "알아서 정해 줘" 버튼을 함께 보인다.
-        decideForMe: true,
+        // 화면이 "알아서 정해 줘" 버튼을 함께 보인다. 이름이 여럿 맞아 사람을 고르는 카드에서는 뺀다(#796):
+        // 누구를 넣을지 Alter가 아무나 고르면 안 된다.
+        decideForMe: !ctx.turnFacts?.candidatePool,
       },
     };
   },

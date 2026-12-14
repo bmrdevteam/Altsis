@@ -10,12 +10,18 @@ const rows = [
   { createdAt: "2026-12-14T13:00:00Z", userName: "관리자뮤즈", decision: "view", reasonCode: "AUDIT_VIEW" },
 ];
 
-const run = (user, args = {}) => {
+const confirmRows = [
+  { createdAt: "2026-12-14T13:30:00Z", userName: "관리자뮤즈", skillId: "manage_form", stage: "write", state: "pending" },
+  { createdAt: "2026-12-14T12:30:00Z", userName: "관리자피클", skillId: "manage_course", stage: "write", state: "consumed" },
+  { createdAt: "2026-12-14T11:30:00Z", userName: "관리자피클", skillId: "manage_course", stage: "write", state: "expired" },
+];
+
+const run = (user, args = {}, confirmations = async () => ({ records: confirmRows, all: confirmRows, pending: confirmRows.slice(0, 1) })) => {
   const calls = [];
   const ctx = {
     user,
     academyId: "acad1",
-    deps: { viewAlterAudits: async (input) => (calls.push(input), { records: rows }) },
+    deps: { viewAlterAudits: async (input) => (calls.push(input), { records: rows }), viewAlterConfirmations: confirmations },
   };
   return tool.handler(ctx, args).then((out) => ({ out, calls }));
 };
@@ -29,6 +35,21 @@ describe("read_alter_audits(#1098)", () => {
     expect(out.rows[0]).toBe("12-14 22:20 · 관리자뮤즈 · admin · manage_form · 실행 · ALLOW · 저장 확인 ok");
     expect(JSON.stringify(out)).not.toContain("양식 만들어 줘");
     expect(out.summary).toContain("Alter 감사 기록 3건");
+  });
+
+  test("확인 요청(확인 카드)을 상태별 건수·지금 대기 중·최근 목록으로 함께 받는다(#1098 재검증)", async () => {
+    const { out } = await run({ auth: "admin" }, { day: "2026-12-14" });
+    expect(out.confirmations).toMatchObject({ total: 3, counts: { "대기 중": 1, 승인: 1, "기한 지남": 1 }, pendingNow: 1 });
+    expect(out.confirmations.pendingRows[0]).toBe("12-14 22:30 · 관리자뮤즈 · manage_form · write · 대기 중");
+    expect(out.summary).toContain("확인 요청(확인 카드) 2026-12-14: 3건(대기 중 1, 승인 1, 기한 지남 1), 지금 대기 중 1건.");
+  });
+
+  test("확인 요청을 못 읽으면 없다고 하지 않는다", async () => {
+    const { out } = await run({ auth: "admin" }, {}, async () => {
+      throw new Error("db");
+    });
+    expect(out.confirmations).toEqual({ unread: true });
+    expect(out.summary).toContain("확인 요청 기록은 읽지 못했습니다");
   });
 
   test("거르기: 거절, 쓰기, 저장 확인 안 됨", async () => {
@@ -56,5 +77,16 @@ describe("read_alter_audits(#1098)", () => {
     expect(tool.include({ mode: "chat" })).toBe(false);
     expect(tool.include({ mode: "schedule", auditReader: true })).toBe(false);
     expect(tool.include({ includeTriggerTool: true, auditReader: true })).toBe(false);
+  });
+});
+
+describe("확인 카드 상태(#1098)", () => {
+  const now = new Date("2026-12-14T13:00:00Z");
+  test("취소·승인·기한 지남·대기 중", async () => {
+    const { confirmationState } = await import("../../../services/alterConfirmations.js");
+    expect(confirmationState({ status: "cancelled" }, now)).toBe("cancelled");
+    expect(confirmationState({ consumed: true, status: "pending" }, now)).toBe("consumed");
+    expect(confirmationState({ status: "pending", expiresAt: "2026-12-14T12:00:00Z" }, now)).toBe("expired");
+    expect(confirmationState({ status: "pending", expiresAt: "2026-12-14T14:00:00Z" }, now)).toBe("pending");
   });
 });

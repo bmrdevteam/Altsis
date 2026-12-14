@@ -7,6 +7,8 @@
 
 import { z } from "zod";
 import { viewAlterAudits } from "../../../services/alterAudit.js";
+import { viewAlterConfirmations } from "../../../services/alterConfirmations.js";
+import { confirmationSummary } from "../lib/confirmationLines.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 
@@ -67,7 +69,7 @@ export default defineTool({
   label: "Alter 감사 로그",
   activity: "Alter 감사 로그 읽는 중",
   description:
-    "이 학원의 Alter 감사 로그(누가 언제 어떤 작업을 했고 허용·실행·거절됐는지)를 하루 단위로 읽습니다. 학원 관리자만. 질문 원문은 주지 않습니다.",
+    "이 학원의 Alter 감사 로그(누가 언제 어떤 작업을 했고 허용·실행·거절됐는지)와 확인 요청(확인 카드 대기·승인·취소·기한 지남)을 하루 단위로 읽습니다. 학원 관리자만. 질문 원문은 주지 않습니다.",
   input: z
     .object({
       day: z.string().trim().max(10).optional().describe("시작 날짜 YYYY-MM-DD(한국 시각). 비우면 오늘"),
@@ -77,7 +79,7 @@ export default defineTool({
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
-  promptHints: ["Alter 감사 로그·작업 기록은 read_alter_audits로 읽고 counts와 rows로만 답하세요(학원 관리자만)."],
+  promptHints: ["Alter 감사 로그·작업 기록·확인 요청은 read_alter_audits로 읽고 counts·rows·confirmations로만 답하세요(학원 관리자만)."],
   // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 학원 관리자 채팅 턴에만 싣는다(runAlterAgent auditReader).
   include: (deps = {}) => deps.auditReader === true && chatOnly(deps),
   async handler(ctx, args = {}) {
@@ -92,6 +94,10 @@ export default defineTool({
       from: range.from.toISOString(),
       to: range.to.toISOString(),
     });
+    // 확인 요청은 감사 로그가 아니라 확인 카드 저장소에서 읽는다(#1098 재검증). 못 읽어도 감사 로그는 답한다.
+    const confirm = await (ctx.deps?.viewAlterConfirmations || viewAlterConfirmations)({ academyId: ctx.academyId, from: range.from, to: range.to })
+      .then((view) => confirmationSummary(view, range.label))
+      .catch(() => ({ confirmations: { unread: true }, line: "확인 요청 기록은 읽지 못했습니다(없다고 말하지 마세요)." }));
     // 이 도구가 남긴 열람 기록은 세지 않는다.
     const rows = (view.records || []).filter((row) => row.decision !== "view").filter(FILTERS[args.filter || "all"]);
     const counts = {};
@@ -105,9 +111,12 @@ export default defineTool({
       rows: rows.slice(0, ROW_CAP).map(auditLine),
       ...(rows.length > ROW_CAP ? { more: rows.length - ROW_CAP } : {}),
       ...(view.truncated ? { truncated: true } : {}),
-      summary: rows.length
-        ? `${range.label} Alter 감사 기록 ${rows.length}건(${countText}), 사용자 ${people.size}명. 최근 ${Math.min(rows.length, ROW_CAP)}건은 rows에 있습니다.`
-        : `${range.label}에는 Alter 감사 기록이 없습니다.`,
+      confirmations: confirm.confirmations,
+      summary: `${
+        rows.length
+          ? `${range.label} Alter 감사 기록 ${rows.length}건(${countText}), 사용자 ${people.size}명. 최근 ${Math.min(rows.length, ROW_CAP)}건은 rows에 있습니다.`
+          : `${range.label}에는 Alter 감사 기록이 없습니다.`
+      } ${confirm.line}`,
     };
   },
 });
