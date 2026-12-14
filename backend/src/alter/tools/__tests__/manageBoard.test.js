@@ -40,7 +40,11 @@ const ctx = (extra = {}) => ({
 describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
   test("만들기 카드는 범위·보기·관리자를 적고, 사람은 만든 뒤에 넣게 한다", async () => {
     const plan = await manageBoard.propose(ctx(), { action: "create", name: "3학년 국어", scope: "season" });
-    expect(plan.summary).toBe("「3학년 국어」를 새 보드로 만듭니다(이번 학기만, 보기 표). 나만 관리자이고 구성원은 아직 없습니다.");
+    expect(plan.summary).toBe("「3학년 국어」를 새 보드로 만듭니다(이번 학기만, 보기 표). 구성원이 없어 나와 학교 관리자만 볼 수 있습니다(비공개).");
+    // #1099: 기간(학교·학기)을 보는 사람으로 읽지 않게, 기본은 학기 구분 없음이고 늘 비공개라고 적는다.
+    const plain = await manageBoard.propose(ctx(), { action: "create", name: "검증 보드" });
+    expect(plain.summary).toMatch(/학기 구분 없음.*나와 학교 관리자만 볼 수 있습니다\(비공개\)/);
+    expect(plain.summary).not.toMatch(/학교 전체/);
     const mixed = await manageBoard.propose(ctx(), { action: "create", name: "국어", people: ["김하늘"] });
     expect(mixed.summary).toMatch(/만든 뒤에 사람을/);
   });

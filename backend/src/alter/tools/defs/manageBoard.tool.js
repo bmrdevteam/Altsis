@@ -39,7 +39,7 @@ const input = z
       .describe("duplicate: 옮겨 담을 것. forms 활동, posts 글. 비우면 둘 다. \"글은 빼고\", \"활동만\"처럼 말하면 그것만"),
     description: z.string().max(500).optional(),
     view: z.enum(["table", "blog"]).optional().describe("보기 방식: table 표, blog 글 목록"),
-    scope: z.enum(["school", "season"]).optional().describe("create 범위: school 학교 전체(기본), season 이번 학기만"),
+    scope: z.enum(["school", "season"]).optional().describe("create 기간: school 학기 구분 없음(기본), season 이번 학기만. 누가 보는지가 아니다. 새 보드는 구성원을 넣기 전까지 나와 학교 관리자만 본다(비공개)"),
     people: z.array(z.string().trim().min(1).max(40)).max(30).optional().describe("넣거나 뺄 사람 이름 또는 아이디"),
     course: z.string().trim().min(1).max(60).optional().describe("addMembers/addWriters: 이 내 수업의 수강생 전원(이름을 옮겨 적지 않음)"),
     chat: z.boolean().optional().describe("edit: 보드 채팅 켜기 true, 끄기 false"),
@@ -160,7 +160,7 @@ const plan = async (ctx, data) => {
     const season = data.scope === "season";
     if (season && !seasonOf(ctx)) return { error: "이번 학기를 찾지 못해 학기 범위 보드를 만들 수 없습니다." };
     return {
-      summary: `${quoteWith(data.name, "을/를")} 새 보드로 만듭니다(${season ? "이번 학기만" : "학교 전체"}, 보기 ${VIEW_LABEL[data.view || "table"]}). 나만 관리자이고 구성원은 아직 없습니다.`,
+      summary: `${quoteWith(data.name, "을/를")} 새 보드로 만듭니다(${season ? "이번 학기만" : "학기 구분 없음"}, 보기 ${VIEW_LABEL[data.view || "table"]}). 구성원이 없어 나와 학교 관리자만 볼 수 있습니다(비공개).`,
       input: data,
     };
   }

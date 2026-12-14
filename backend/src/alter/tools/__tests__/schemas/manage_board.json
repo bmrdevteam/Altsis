@@ -51,7 +51,7 @@
       ]
     },
     "scope": {
-      "description": "create 범위: school 학교 전체(기본), season 이번 학기만",
+      "description": "create 기간: school 학기 구분 없음(기본), season 이번 학기만. 누가 보는지가 아니다. 새 보드는 구성원을 넣기 전까지 나와 학교 관리자만 본다(비공개)",
       "type": "string",
       "enum": [
         "school",
