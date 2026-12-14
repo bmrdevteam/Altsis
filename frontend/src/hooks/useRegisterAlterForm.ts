@@ -19,7 +19,10 @@ type Params = {
     formType: string;
     blocks: EditorBlock[];
     /** 양식 목록 화면: 저장된 양식들(종류별 개수, #1025) */
-    list?: Array<{ title?: string; type?: string; archived?: boolean }>;
+    list?: Array<{ title?: string; type?: string; archived?: boolean; userName?: string }>;
+    /** 지금 탭(전체·보관됨 포함)과 검색으로 걸러 표에 보이는 양식 */
+    tab?: string;
+    shown?: Array<{ title?: string; type?: string; archived?: boolean; userName?: string }>;
   };
   applyFormDraft?: (next: {
     title: string;
@@ -60,7 +63,7 @@ const useRegisterAlterForm = (params: Params) => {
         // 양식 목록 화면은 빈 양식 하나를 보내 "1개·제목 없음"으로 답했다(#1025). 열린 양식이 없으면 저장된 목록(종류 포함)을 보내고, 목록도 없으면 보이는 표를 읽게 비운다.
         if (!cur.formId && !cur.title && !blocks.length) {
           if (!cur.list) return null;
-          const snap = buildFormListSnapshot(cur.list, formTypeLabel(cur.formType));
+          const snap = buildFormListSnapshot(cur.list, cur.tab || formTypeLabel(cur.formType), cur.shown);
           return finalizeChatSnapshot(snap, { dataExpand: opts?.dataExpand });
         }
         const cap = opts?.dataExpand ? 20 : 8;
