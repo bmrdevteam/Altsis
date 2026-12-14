@@ -39,8 +39,13 @@ test("후보가 보기보다 많으면 카드가 후보 수를 알리고 직접 
   const result = await askUser.handler(ctx, { question: "누구를 초대할까요?", options: six, allowText: false });
   expect(result.ask.facts).toBe("「홍길동」 후보가 17명이라 6명만 보기로 보입니다. 다른 사람은 이름과 번호를 직접 입력해 주세요.");
   expect(result.ask.allowText).toBe(true);
+  // 사람을 고르는 카드에는 "알아서 정해 줘"가 없다(#796 그록 12/15).
+  expect(result.ask.decideForMe).toBe(false);
   const fits = await askUser.handler({ turnFacts: { candidatePool: { query: "하늘", total: 2 } } }, { question: "누구?", options });
   expect(fits.ask.facts).toBeUndefined();
+  expect(fits.ask.decideForMe).toBe(false);
+  const plain = await askUser.handler({ turnFacts: {} }, { question: "어떤 글?", options });
+  expect(plain.ask.decideForMe).toBe(true);
 });
 
 // #821: 점검할 문장을 적어 주었는데 "어느 수업의 생활기록부 문장을 점검할까요?"를 되물었다.
