@@ -226,7 +226,7 @@ export const runAlterAgent = async ({
   const preloaded = await stageTrace.run("preload", () =>
     preloadTurn({ ctx, input, student: Boolean(skillGate?.actor?.student) })
   );
-  const { memory, dateEventsNote, sender, progress, turnImages } = preloaded;
+  const { memory, schoolContext, dateEventsNote, sender, progress, turnImages } = preloaded;
   const senderNote = sender.note;
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
   const turnFacts = { studentData: false };
@@ -374,6 +374,8 @@ export const runAlterAgent = async ({
     usage: reportedUsage,
     trace: result.trace || [],
     memoryNote: memory,
+    // 학교 맥락을 실었으면 말풍선에 짧은 표시를 단다(#878).
+    ...(schoolContext ? { schoolContext: true } : {}),
     // 단계 기록: 이름·시작(턴 기준 ms)·소요·모델 호출 수·오류(사용자 글 없음).
     stages: stageTrace.stages,
     // 이번 턴에 붙은 노트 id(사용자 글 없음). 조건은 turnNotes/notes.js의 when.
