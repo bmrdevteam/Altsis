@@ -1,14 +1,31 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme, ThemeMode } from "../../../contexts/themeContext";
 import { DesignStyle, isDesignStyle } from "../../../utils/designStyle";
+import { generateThemeColors } from "../../../utils/themeGenerator";
 import {
-  CustomThemeColors,
-  generateColorsFromPrimary,
-} from "../../../utils/themeGenerator";
-import ColorPicker from "../../../components/colorPicker/ColorPicker";
-import useAPIv2, { ALERT_ERROR } from "../../../hooks/useAPIv2";
+  CustomTheme,
+  MAX_CUSTOM_THEMES,
+  STARTER_PALETTES,
+  StarterPalette,
+  canAddTheme,
+  duplicateTheme,
+  normalizeCustomThemes,
+  removeTheme,
+  replaceTheme,
+  themeFromStarter,
+} from "../../../utils/themeLibrary";
+import useAPIv2 from "../../../hooks/useAPIv2";
 import style from "../../../style/pages/settings/settings.module.scss";
 import themeStyle from "./themeSettings.module.scss";
+import CustomThemeEditor from "./theme/CustomThemeEditor";
+import ThemeMockup from "./theme/ThemeMockup";
+import { useThemeAutoSave } from "./theme/useThemeAutoSave";
+
+type ThemeSavePayload = {
+  selectedTheme?: string;
+  customThemes?: CustomTheme[];
+  activeCustomThemeId?: string;
+};
 
 const presetOptions: {
   mode: Exclude<ThemeMode, "custom">;
@@ -64,198 +81,115 @@ const styleOptions: {
   },
 ];
 
-const colorFields: {
-  key: keyof CustomThemeColors;
-  label: string;
-  hint: string;
-}[] = [
-  {
-    key: "primaryColor",
-    label: "주 색상",
-    hint: "브랜드·포커스·일부 강조 UI",
-  },
-  {
-    key: "backgroundColor",
-    label: "배경색",
-    hint: "페이지 전체 배경",
-  },
-  {
-    key: "componentColor",
-    label: "컴포넌트 배경",
-    hint: "카드·패널·입력 영역",
-  },
-  {
-    key: "textColor",
-    label: "글자/아이콘 색",
-    hint: "사이드바·제목·본문 등 대부분의 UI 글자",
-  },
-  {
-    key: "accentColor",
-    label: "하이라이트",
-    hint: "링크·선택·체크·프로그레스",
-  },
-  {
-    key: "successColor",
-    label: "성공 색상",
-    hint: "완료·성공 상태",
-  },
-  {
-    key: "errorColor",
-    label: "오류 색상",
-    hint: "오류·경고성 강조",
-  },
-];
-
-function CustomThemeMockup({ colors }: { colors: CustomThemeColors }) {
-  return (
-    <div
-      className={themeStyle.mockup}
-      style={{ backgroundColor: colors.backgroundColor }}
-      aria-hidden
-    >
-      <aside
-        className={themeStyle.mockupSidebar}
-        style={{ backgroundColor: colors.componentColor }}
-      >
-        <div
-          className={themeStyle.mockupNavItem}
-          style={{ backgroundColor: colors.textColor }}
-        />
-        <div
-          className={`${themeStyle.mockupNavItem} ${themeStyle.mockupNavActive}`}
-          style={{ backgroundColor: colors.accentColor }}
-        />
-        <div
-          className={themeStyle.mockupNavItem}
-          style={{ backgroundColor: colors.textColor }}
-        />
-      </aside>
-      <div className={themeStyle.mockupMain}>
-        <div
-          className={themeStyle.mockupCard}
-          style={{ backgroundColor: colors.componentColor }}
-        >
-          <div
-            className={themeStyle.mockupTitle}
-            style={{ backgroundColor: colors.textColor }}
-          />
-          <div
-            className={themeStyle.mockupBody}
-            style={{ backgroundColor: colors.textColor, opacity: 0.35 }}
-          />
-          <div className={themeStyle.mockupRow}>
-            <span
-              className={themeStyle.mockupLink}
-              style={{ color: colors.accentColor }}
-            >
-              링크
-            </span>
-            <span
-              className={themeStyle.mockupChip}
-              style={{
-                backgroundColor: colors.primaryColor,
-                color: "#ffffff",
-              }}
-            >
-              주 색상
-            </span>
-            <span
-              className={themeStyle.mockupDot}
-              style={{ backgroundColor: colors.successColor }}
-              title="성공"
-            />
-            <span
-              className={themeStyle.mockupDot}
-              style={{ backgroundColor: colors.errorColor }}
-              title="오류"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const ThemeSettings = () => {
   const {
     theme,
     setTheme,
-    customColors,
-    setCustomColors,
+    customThemes,
+    activeCustomThemeId,
+    setCustomThemes,
     designStyle,
     setDesignStyle,
   } = useTheme();
   const { ThemeSettingsAPI } = useAPIv2();
   const [loaded, setLoaded] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [autoGenerate, setAutoGenerate] = useState(true);
+  const [showStarters, setShowStarters] = useState(false);
+
+  const saveThemes = useCallback(
+    (data: ThemeSavePayload) => ThemeSettingsAPI.UThemeSettings({ data }),
+    [ThemeSettingsAPI]
+  );
+  const autoSave = useThemeAutoSave<ThemeSavePayload>(saveThemes);
 
   // Load theme settings from backend on mount
   useEffect(() => {
     ThemeSettingsAPI.RThemeSettings()
-      .then(({ selectedTheme, colors, designStyle: savedStyle }) => {
-        if (selectedTheme) {
-          setTheme(selectedTheme as ThemeMode);
+      .then((saved) => {
+        if (saved.selectedTheme) {
+          setTheme(saved.selectedTheme as ThemeMode);
         }
-        if (isDesignStyle(savedStyle)) {
-          setDesignStyle(savedStyle);
+        if (isDesignStyle(saved.designStyle)) {
+          setDesignStyle(saved.designStyle);
         }
-        if (colors) {
-          setCustomColors(colors);
-        }
-        setLoaded(true);
+        // 예전 서버는 customThemes 없이 colors만 준다 → 「내 테마」 하나로
+        setCustomThemes(
+          normalizeCustomThemes(saved.customThemes, saved.colors),
+          saved.activeCustomThemeId
+        );
       })
-      .catch(() => {
-        // Backend unavailable - use localStorage values
-        setLoaded(true);
-      });
+      .catch((err) => {
+        // 서버에 닿지 못하면 이 기기에 저장된 값으로 보여 준다
+        console.warn("[theme] 서버 테마 설정을 불러오지 못했습니다", err);
+      })
+      .finally(() => setLoaded(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handlePresetSelect = async (mode: Exclude<ThemeMode, "custom">) => {
+  const activeTheme =
+    customThemes.find((t) => t.id === activeCustomThemeId) ?? customThemes[0];
+
+  const starterPreviews = useMemo(
+    () =>
+      STARTER_PALETTES.map((starter) => ({
+        starter,
+        colors: generateThemeColors(starter.primary, starter.recipe),
+      })),
+    []
+  );
+
+  /** 목록·선택을 바꾸고 화면에 바로 적용한 뒤 서버에 저장 */
+  const commitThemes = (themes: CustomTheme[], activeId: string) => {
+    setCustomThemes(themes, activeId);
+    if (theme !== "custom") setTheme("custom");
+    autoSave.schedule({
+      selectedTheme: "custom",
+      customThemes: themes,
+      activeCustomThemeId: activeId,
+    });
+  };
+
+  const handlePresetSelect = (mode: Exclude<ThemeMode, "custom">) => {
     setTheme(mode);
-    try {
-      await ThemeSettingsAPI.UThemeSettings({
-        data: { selectedTheme: mode },
-      });
-    } catch {
-      // Silent fail - localStorage already updated
-    }
+    autoSave.schedule({ selectedTheme: mode });
   };
 
   const handleStyleSelect = (value: DesignStyle) => {
     setDesignStyle(value);
     ThemeSettingsAPI.UThemeSettings({
       data: { designStyle: value },
-    }).catch(() => {
-      // Silent fail - localStorage already updated
+    }).catch((err) => {
+      // 이 기기에는 이미 저장됨(localStorage)
+      console.warn("[theme] 화면 모양을 서버에 저장하지 못했습니다", err);
     });
   };
 
-  const handleCustomSelect = () => {
-    setTheme("custom");
-    ThemeSettingsAPI.UThemeSettings({
-      data: { selectedTheme: "custom" },
-    }).catch(() => {});
+  const handleSelectCustom = (id: string) => {
+    setShowStarters(false);
+    commitThemes(customThemes, id);
   };
 
-  const handleColorChange = (key: keyof CustomThemeColors, value: string) => {
-    if (autoGenerate && key === "primaryColor") {
-      setCustomColors(generateColorsFromPrimary(value));
-    } else {
-      setCustomColors({ ...customColors, [key]: value });
-    }
+  const handleCreateFromStarter = (starter: StarterPalette) => {
+    if (!canAddTheme(customThemes)) return;
+    const created = themeFromStarter(starter, customThemes);
+    setShowStarters(false);
+    commitThemes([...customThemes, created], created.id);
   };
 
-  const handleSaveCustom = async () => {
-    setSaving(true);
-    try {
-      await ThemeSettingsAPI.UThemeSettings({
-        data: { selectedTheme: "custom", colors: customColors },
-      });
-    } catch (err: any) {
-      ALERT_ERROR(err);
-    }
-    setSaving(false);
+  const handleChangeActive = (patch: Partial<Omit<CustomTheme, "id">>) =>
+    commitThemes(
+      replaceTheme(customThemes, activeTheme.id, patch),
+      activeTheme.id
+    );
+
+  const handleDuplicate = () => {
+    if (!canAddTheme(customThemes)) return;
+    const copy = duplicateTheme(activeTheme, customThemes);
+    commitThemes([...customThemes, copy], copy.id);
+  };
+
+  const handleDelete = () => {
+    if (!window.confirm(`「${activeTheme.name}」 테마를 삭제할까요?`)) return;
+    const next = removeTheme(customThemes, activeTheme.id, activeTheme.id);
+    commitThemes(next.themes, next.activeId);
   };
 
   if (!loaded) return null;
@@ -327,108 +261,105 @@ const ThemeSettings = () => {
             </div>
           </button>
         ))}
+      </div>
 
-        {/* Custom theme card */}
+      <div className={style.container_title} style={{ marginTop: 28 }}>
+        내 테마
+      </div>
+      <p className={themeStyle.sectionHint}>
+        직접 만든 색 테마입니다. 여러 개 만들어 두고 골라 쓸 수 있어요. (최대{" "}
+        {MAX_CUSTOM_THEMES}개)
+      </p>
+      <div className={themeStyle.themeGrid}>
+        {customThemes.map((t) => {
+          const selected = theme === "custom" && t.id === activeTheme.id;
+          return (
+            <button
+              key={t.id}
+              className={`${themeStyle.themeCard} ${
+                selected ? themeStyle.active : ""
+              }`}
+              onClick={() => handleSelectCustom(t.id)}
+              type="button"
+              aria-pressed={selected}
+            >
+              <ThemeMockup colors={t.colors} compact />
+              <div className={themeStyle.cardInfo}>
+                <span className={themeStyle.cardLabel}>{t.name}</span>
+                <span className={themeStyle.cardDesc}>
+                  {selected ? "사용 중 · 아래에서 고치기" : "눌러서 사용"}
+                </span>
+              </div>
+            </button>
+          );
+        })}
         <button
-          className={`${themeStyle.themeCard} ${
-            theme === "custom" ? themeStyle.active : ""
+          className={`${themeStyle.themeCard} ${themeStyle.addCard} ${
+            showStarters ? themeStyle.active : ""
           }`}
-          onClick={handleCustomSelect}
+          onClick={() => setShowStarters((v) => !v)}
           type="button"
+          disabled={!canAddTheme(customThemes)}
+          aria-expanded={showStarters}
         >
-          <div className={`${themeStyle.preview} ${themeStyle.preview_custom}`}>
-            <div className={themeStyle.previewBar} />
-            <div className={themeStyle.previewContent}>
-              <div className={themeStyle.previewLine} />
-              <div className={themeStyle.previewLineShort} />
-            </div>
-          </div>
-          <div className={themeStyle.cardInfo}>
-            <span className={themeStyle.cardLabel}>사용자 정의</span>
-            <span className={themeStyle.cardDesc}>
-              직접 색상을 선택합니다
-            </span>
-          </div>
+          <span className={themeStyle.addIcon} aria-hidden>
+            +
+          </span>
+          <span className={themeStyle.cardLabel}>새 테마</span>
+          <span className={themeStyle.cardDesc}>
+            {canAddTheme(customThemes)
+              ? "추천 색에서 시작"
+              : `최대 ${MAX_CUSTOM_THEMES}개까지`}
+          </span>
         </button>
       </div>
 
-      {/* Custom theme editor */}
-      {theme === "custom" && (
-        <div className={themeStyle.customEditor}>
-          <div className={themeStyle.editorHeader}>
-            <div className={themeStyle.editorTitle}>색상 설정</div>
-            <label className={themeStyle.autoToggle}>
-              <input
-                type="checkbox"
-                checked={autoGenerate}
-                onChange={(e) => setAutoGenerate(e.target.checked)}
-              />
-              <span>주 색상으로 자동 생성</span>
-            </label>
+      {showStarters && (
+        <section
+          className={themeStyle.starterPanel}
+          aria-label="새 테마 시작점"
+        >
+          <div className={themeStyle.editorTitle}>
+            어떤 느낌으로 시작할까요?
           </div>
-
           <p className={themeStyle.roleHint}>
-            대부분의 UI 글자·아이콘은 「글자/아이콘 색」을 따릅니다. 「하이라이트」는
-            링크·선택·체크 등에 쓰입니다.
+            하나를 고르면 바로 만들어집니다. 색은 나중에 얼마든지 바꿀 수
+            있어요.
           </p>
-
-          <CustomThemeMockup colors={customColors} />
-
-          {autoGenerate ? (
-            <div className={themeStyle.primaryOnly}>
-              <div className={themeStyle.primaryPicker}>
-                <ColorPicker
-                  label="주 색상을 선택하면 나머지가 자동으로 생성됩니다"
-                  value={customColors.primaryColor}
-                  onChange={(color) =>
-                    handleColorChange("primaryColor", color)
-                  }
-                />
-              </div>
-              <div className={themeStyle.generatedPreview}>
-                {colorFields.slice(1).map((field) => (
-                  <div key={field.key} className={themeStyle.generatedItem}>
-                    <div
-                      className={themeStyle.generatedSwatch}
-                      style={{ backgroundColor: customColors[field.key] }}
-                    />
-                    <div className={themeStyle.generatedMeta}>
-                      <span className={themeStyle.generatedLabel}>
-                        {field.label}
-                      </span>
-                      <span className={themeStyle.generatedHint}>
-                        {field.hint}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className={themeStyle.colorGrid}>
-              {colorFields.map((field) => (
-                <div key={field.key} className={themeStyle.colorField}>
-                  <ColorPicker
-                    label={`${field.label} — ${field.hint}`}
-                    value={customColors[field.key]}
-                    onChange={(color) => handleColorChange(field.key, color)}
-                  />
+          <div className={themeStyle.themeGrid}>
+            {starterPreviews.map(({ starter, colors }) => (
+              <button
+                key={starter.name}
+                type="button"
+                className={themeStyle.themeCard}
+                onClick={() => handleCreateFromStarter(starter)}
+              >
+                <ThemeMockup colors={colors} compact />
+                <div className={themeStyle.cardInfo}>
+                  <span className={themeStyle.cardLabel}>{starter.name}</span>
+                  <span className={themeStyle.cardDesc}>
+                    {starter.recipe.base === "dark"
+                      ? "어두운 바탕"
+                      : "밝은 바탕"}
+                  </span>
                 </div>
-              ))}
-            </div>
-          )}
-
-          <div className={themeStyle.editorActions}>
-            <button
-              className={themeStyle.saveBtn}
-              onClick={handleSaveCustom}
-              disabled={saving}
-              type="button"
-            >
-              {saving ? "저장 중..." : "저장"}
-            </button>
+              </button>
+            ))}
           </div>
-        </div>
+        </section>
+      )}
+
+      {theme === "custom" && !showStarters && (
+        <CustomThemeEditor
+          theme={activeTheme}
+          canDelete={customThemes.length > 1}
+          canDuplicate={canAddTheme(customThemes)}
+          saveStatus={autoSave.status}
+          onChange={handleChangeActive}
+          onDuplicate={handleDuplicate}
+          onDelete={handleDelete}
+          onRetrySave={autoSave.retry}
+        />
       )}
     </div>
   );
