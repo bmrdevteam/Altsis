@@ -66,6 +66,8 @@ const alterMessageSchema = mongoose.Schema(
       type: mongoose.Schema({ id: String, name: String }, { _id: false }),
       default: null,
     },
+    /** 학교 관리자가 정한 학교 맥락을 실은 답이면 true(#878). 말풍선에 짧은 표시를 단다. */
+    schoolContext: { type: Boolean, default: undefined },
     /** 제품 안내 답 아래 화면/가이드 바로가기 */
     links: { type: [alterGuideLinkSchema], default: [] },
     tokenUsage: tokenUsageSchema,

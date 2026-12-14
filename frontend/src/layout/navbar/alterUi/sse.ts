@@ -3,6 +3,8 @@ import type { TAlterPlanStatus } from "./confirmationApi";
 export type AlterSseDone = {
   /** 고른 사용자 정의 스킬로 만든 답이면 그 스킬 id와 이름 */
   customSkill?: { id: string; name: string } | null;
+  /** 학교 맥락을 실은 답(#878) */
+  schoolContext?: boolean;
   draft?: any;
   review?: any;
   message?: string;
