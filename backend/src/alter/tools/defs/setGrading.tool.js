@@ -14,6 +14,7 @@ import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
+import { verifySavedForm } from "../lib/savedRead.js";
 import { formStamp, findActivities, pickEditableActivity } from "../lib/editableActivity.js";
 import { gradingLines, gradingSummary, planGrading } from "../lib/gradingPlan.js";
 import { editPath } from "./createActivity.tool.js";
@@ -161,9 +162,12 @@ const setGrading = defineTool({
     return {
       summary: `${quoteWith(row.form.title, "을/를")} ${done}.`,
       links: [{ kind: "page", title: `「${String(row.form.title).slice(0, 30)}」 열기`, path: editPath(row.board?._id || row.form.board, row.form._id) }],
+      expect: { id: String(row.form._id), mode: plan.mode },
       refresh: "boards",
     };
   },
+  // 저장 뒤 다시 읽기(#879): 활동을 id로 다시 읽어 expect와 견준다.
+  verify: (ctx, data, done) => verifySavedForm(ctx.academyId, done?.expect),
 });
 
 export default setGrading;
