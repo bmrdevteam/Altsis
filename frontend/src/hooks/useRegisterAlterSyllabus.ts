@@ -10,6 +10,7 @@ import {
   clipText,
   finalizeChatSnapshot,
 } from "utils/alterChatSnapshot";
+import { COURSE_BASIC_KEYS } from "utils/courseBasicsDraft";
 
 type Params = {
   label: string;
@@ -20,6 +21,8 @@ type Params = {
   formSyllabus: any;
   /** 강의계획서 밖의 개설 칸(수업명·학점·시간·강의실·정원). 화면 값 그대로 Alter에 보인다(#807). */
   getBasics?: () => Record<string, string>;
+  /** 초안의 수업 개설 칸(수업명·교과·수강정원)을 화면 입력에 넣는다(#907). 없으면 그 칸은 건너뛴다. */
+  onApplyBasics?: (basics: Record<string, string>) => { applied: number; skipped: number };
 };
 
 /**
@@ -31,6 +34,8 @@ const useRegisterAlterSyllabus = (params: Params) => {
   const getCurrentInfoRef = useRef(params.getCurrentInfo);
   const onApplyInfoRef = useRef(params.onApplyInfo);
   const getBasicsRef = useRef(params.getBasics);
+  const onApplyBasicsRef = useRef(params.onApplyBasics);
+  onApplyBasicsRef.current = params.onApplyBasics;
   getCurrentInfoRef.current = params.getCurrentInfo;
   getBasicsRef.current = params.getBasics;
   onApplyInfoRef.current = params.onApplyInfo;
@@ -120,10 +125,16 @@ const useRegisterAlterSyllabus = (params: Params) => {
         const current = { ...getCurrentInfoRef.current() };
         let applied = 0;
         let skipped = 0;
+        const basics: Record<string, string> = {};
         for (const [fieldLabel, raw] of Object.entries(values || {})) {
           const value = String(raw ?? "").trim();
           if (!value) {
             skipped += 1;
+            continue;
+          }
+          // 수업 개설 칸은 강의계획서 info가 아니라 화면 입력이다. info에 넣지 않는다.
+          if ((COURSE_BASIC_KEYS as readonly string[]).includes(fieldLabel)) {
+            basics[fieldLabel] = value;
             continue;
           }
           // 고르는 칸은 선택지 글을 그 선택지의 value로 바꿔 넣는다. 선택지에 없으면 넣지 않는다(#732).
@@ -156,6 +167,11 @@ const useRegisterAlterSyllabus = (params: Params) => {
           applied += 1;
         }
         if (applied > 0) onApplyInfoRef.current(current);
+        if (Object.keys(basics).length) {
+          const done = onApplyBasicsRef.current?.(basics);
+          applied += done?.applied ?? 0;
+          skipped += done ? done.skipped : Object.keys(basics).length;
+        }
         return { applied, skipped };
       },
       suggestedSkills: ["syllabus-draft", "chat"],

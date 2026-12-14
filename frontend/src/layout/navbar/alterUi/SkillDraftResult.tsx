@@ -346,7 +346,7 @@ const SkillDraftResult = ({
         }
         source={
           <pre>
-            {filled.map((it) => `${it.field}\n${it.value}`).join("\n\n")}
+            {[...Object.entries(draft.basics || {}).map(([k, v]) => `${k} (수업 개설 칸)\n${v}`), ...filled.map((it) => `${it.field}\n${it.value}`)].join("\n\n")}
           </pre>
         }
         actions={
