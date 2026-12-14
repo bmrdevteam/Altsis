@@ -5,6 +5,7 @@
 import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { redeemDispatch } from "../alter/skills/dispatch.js";
+import { confirmationReply } from "../alter/skills/confirmationReply.js";
 import { viewAlterAudits } from "../services/alterAudit.js";
 import {
   SKILL_IDS,
@@ -349,19 +350,7 @@ export const postAlterConfirmation = async (req, res) => {
     } catch (persistErr) {
       logger.error(`alter confirmation persist: ${persistErr.message}`);
     }
-    return res.status(200).send({
-      ok: true,
-      applied: outcome.applied === true,
-      cancelled: outcome.cancelled === true,
-      ...(outcome.refresh ? { refresh: outcome.refresh } : {}),
-      ...(outcome.links?.length ? { links: outcome.links } : {}),
-      skill: outcome.skillId || null,
-      message: outcome.text || "",
-      draft: outcome.draft || null,
-      review: outcome.review || null,
-      images: outcome.images || [],
-      confirmation: outcome.confirmation || null,
-    });
+    return res.status(200).send(confirmationReply(outcome));
   } catch (err) {
     return sendAlterError(res, err);
   }
