@@ -15,6 +15,7 @@ import { evalDraftPath, stashEvalDraft } from "utils/alterPendingEvalDraft";
 import { TAlterSkillId, TFormFileItem, useAlter } from "contexts/alterContext";
 import {
   ConversationOpenResult,
+  conversationPicks,
   chooseConversationToRestore,
   conversationOpenError,
   readActiveConversation,
@@ -597,6 +598,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversationTitle, setConversationTitle] = useState("새 대화");
+  const picksRef = useRef(conversationPicks());
   const [conversations, setConversations] = useState<TAlterConversation[]>([]);
   const [historyHasMore, setHistoryHasMore] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -836,6 +838,7 @@ const AlterPanel = ({ onClose }: Props) => {
         setError("작업이 끝난 뒤 새 대화를 시작할 수 있습니다.");
         return;
       }
+      picksRef.current.take(); // 불러오던 지난 대화가 이 새 대화를 덮지 않게(#707)
       setConversationId(null);
       rememberActiveConversation(null);
       setConversationTitle("새 대화");
@@ -1594,6 +1597,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setError("작업이 끝난 뒤 다른 대화를 열 수 있습니다.");
       return "failed";
     }
+    const ticket = picksRef.current.take();
     setHistoryLoading(true);
     setError("");
     let missing = false;
@@ -1607,6 +1611,7 @@ const AlterPanel = ({ onClose }: Props) => {
         throw new Error(conversationOpenError(res.status));
       }
       const data = await res.json();
+      if (!picksRef.current.isLatest(ticket)) return "superseded";
       const rows = (data.messages || []) as StoredAlterRow[];
       setConversationId(id);
       const meta =
@@ -1630,6 +1635,7 @@ const AlterPanel = ({ onClose }: Props) => {
       rememberActiveConversation(id);
       return "opened";
     } catch (err: any) {
+      if (!picksRef.current.isLatest(ticket)) return "superseded";
       if (!options.quiet) setError(err.message || "대화를 불러오지 못했습니다.");
       return missing ? "missing" : "failed";
     } finally {
@@ -1670,15 +1676,16 @@ const AlterPanel = ({ onClose }: Props) => {
       }
     };
     void (async () => {
+      const pick = picksRef.current.latest(); // 그 사이 사람이 대화를 고르면 되살리지 않는다(#707)
       const id = stored
         ? chooseConversationToRestore(stored, null)
         : chooseConversationToRestore(null, await loadServerId());
-      if (!id) return;
+      if (!id || picksRef.current.latest() !== pick) return;
       const first = await openConversation(id, undefined, { quiet: true });
-      if (first === "opened" || !stored?.conversationId) return;
+      if (first === "opened" || first === "superseded" || !stored?.conversationId) return;
       const serverId = await loadServerId();
       const fallback =
-        serverId && serverId !== id
+        serverId && serverId !== id && picksRef.current.latest() === pick + 1
           ? await openConversation(serverId, undefined, { quiet: true })
           : null;
       // 지워진 대화를 열 때마다 다시 찾지 않도록, 새 대화로 기억해 둔다.
