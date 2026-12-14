@@ -32,6 +32,9 @@ export const FORM_SKIP_FIELD_TYPES = new Set([
   "userSelect",
   "approval",
   "circulation",
+  "signature",
+  "drawing",
+  "location",
 ]);
 
 export const FORM_RESERVED_COLUMNS = new Set([

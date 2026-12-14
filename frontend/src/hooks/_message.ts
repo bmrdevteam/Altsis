@@ -11,6 +11,10 @@ export const MESSAGE = new Map<string, string>([
   ["ACADEMY_INACTIVATED", "이 아카데미에 로그인 할 수 없습니다."],
   ["USER_NOT_FOUND", "사용자를 찾을 수 없습니다."],
   ["PASSWORD_INCORRECT", "비밀번호가 틀렸습니다."],
+  [
+    "USER_INACTIVATED",
+    "비활성화된 계정입니다. 학교 관리자에게 문의하세요.",
+  ],
   ["EMAIL_CONNECTED_ALREADY", "이메일이 이미 연결되어있습니다."],
   ["EMAIL_IN_USE", "사용 중인 이메일입니다."],
   ["SCHOOL_CONNECTED_ALREADY", "이미 등록된 학교입니다."],
@@ -66,8 +70,8 @@ export const MESSAGE = new Map<string, string>([
   ["PLAN_SHIFT_REQUIRED", "SHIFT 플랜이 꺼져 있어 이 기능을 사용할 수 없습니다."],
   ["PLAN_CTRL_REQUIRED", "CTRL 플랜이 꺼져 있어 AI를 사용할 수 없습니다."],
   [
-    "SEASON_SEAT_LIMIT",
-    "활성 학기 등록 인원이 ALT 좌석 한도에 도달했습니다. 소유자에게 한도 상향을 요청하세요.",
+    "ACTIVE_USER_LIMIT",
+    "활성 사용자 수가 ALT 한도에 도달했습니다. 졸업·퇴직한 사용자를 비활성화하거나 소유자에게 한도 상향을 요청하세요.",
   ],
   [
     "STORAGE_LIMIT",

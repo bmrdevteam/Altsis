@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { FormImageAnswerView } from "./FormImageAnswer";
+import { formatSpecialAnswer } from "./formSpecialAnswer";
+import { FormLocationAnswerView } from "./FormLocationAnswer";
 import { useNavigate } from "react-router-dom";
 import style from "./altBoard.module.scss";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -148,6 +151,9 @@ const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
   if (field?.type === "link" && typeof value === "object" && value?.url) {
     return value.title || value.ogTitle || value.url;
   }
+
+  const special = formatSpecialAnswer(field?.type, value);
+  if (special !== null) return special || "-";
 
   if (field?.type === "file" && Array.isArray(value)) {
     return (
@@ -373,6 +379,14 @@ const PendingApprovalsPanel = ({
           —
         </span>
       );
+    }
+
+    if (f.type === "signature" || f.type === "drawing") {
+      return <FormImageAnswerView mode={f.type} value={val} />;
+    }
+
+    if (f.type === "location") {
+      return <FormLocationAnswerView value={val} />;
     }
 
     if (f.type === "content") {
