@@ -129,3 +129,15 @@ export const spanLabel = (item) => {
   const time = item?.allDay ? "" : timeOf(item?.start);
   return `${dayLabel(span.from)}${time ? ` ${time}` : ""}`;
 };
+
+/**
+ * 한 주를 물었으면 답 첫 줄에 어느 기간으로 봤는지 적게 하는 지시(#901 재시험: 기간은 맞았지만
+ * 첫 줄이 「이번 주 일정입니다.」뿐이라 어느 주인지 알 수 없었다). 일요일 바꿈(shifted)은 따로 알린다.
+ */
+const WEEK_WORD_RE = /이번\s?주|다음\s?주|금주|차주/;
+
+export const weekLeadNote = ({ message, days, shifted, period }) => {
+  const word = !shifted && days >= 5 ? String(message || "").match(WEEK_WORD_RE)?.[0] : "";
+  if (!word) return "";
+  return `답 첫 줄은 「${word.replace(/(이번|다음)\s?주/, "$1 주")}(${period}) 일정입니다」처럼 이 기간을 넣어 시작하세요. `;
+};
