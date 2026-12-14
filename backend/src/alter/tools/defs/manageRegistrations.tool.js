@@ -204,9 +204,10 @@ export default defineTool({
     const links = [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(season.school) }];
     if (data.action === "copy") {
       await call(api.copyFromSeason, { body: result.body });
-      return { summary: result.summary.replace(/복사합니다\./, "복사했습니다."), links, refresh: "season" };
+      return { summary: result.summary.replace(/복사합니다\./, "복사했습니다."), links, refresh: "season", expect: { season: idText(season) } };
     }
     const done = [];
+    const saved = [];
     const failed = [];
     if (data.action === "assign") {
       for (const { row, grade, group } of result.changes) {
@@ -222,6 +223,7 @@ export default defineTool({
             },
           });
           done.push(row.userName);
+          saved.push({ id: idText(row), grade: String(grade), group: String(group) });
         } catch (err) {
           failed.push(`${row.userName}(${err.message})`);
         }
@@ -233,6 +235,7 @@ export default defineTool({
             body: { season: idText(season), user: idText(user), role: result.role, ...(grade ? { grade } : {}), ...(group ? { group } : {}) },
           });
           done.push(user.userName);
+          saved.push({ user: idText(user) });
         } catch (err) {
           failed.push(`${user.userName}(${err.message})`);
         }
@@ -244,6 +247,22 @@ export default defineTool({
       summary: `${seasonLabel(season)}에서 ${verb}: ${listText(done)}.${failed.length ? ` 못 한 ${failed.length}명: ${failed.join(", ")}.` : ""}`,
       links,
       refresh: "season",
+      expect: { season: idText(season), saved },
     };
+  },
+  // 저장 뒤 다시 읽기(#879): 학기 등록을 다시 읽어 복사·등록·학년반이 들어갔는지 본다.
+  async verify(ctx, data, done) {
+    const expect = done?.expect;
+    if (!expect?.season) return null;
+    const rows = await loadSeasonRegistrations(ctx, expect.season);
+    if (data.action === "copy") return rows.length ? { ok: true } : { ok: false, note: "복사한 등록이 학기에 없습니다." };
+    const byId = new Map(rows.map((row) => [idText(row), row]));
+    const users = new Set(rows.map((row) => idText(row.user)));
+    const miss = (expect.saved || []).filter((one) => {
+      if (one.user) return !users.has(one.user);
+      const row = byId.get(one.id);
+      return !row || String(row.grade ?? "") !== one.grade || String(row.group ?? "") !== one.group;
+    }).length;
+    return miss ? { ok: false, note: `학기 등록 ${miss}명이 저장한 내용과 다릅니다.` } : { ok: true };
   },
 });
