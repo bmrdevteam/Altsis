@@ -98,7 +98,7 @@ const Forms = (props: Props) => {
       formId: "",
       title: "",
       formType: listFormType,
-      blocks: [], list: formList,
+      blocks: [], list: formList, tab: hashLabel || "시간표", shown: search.result(),
     }),
   });
 
