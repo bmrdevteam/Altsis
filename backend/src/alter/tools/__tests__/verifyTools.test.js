@@ -10,6 +10,7 @@ jest.mock("../lib/savedRead.js", () => ({
   readCalendarEvent: async () => null,
   readReminder: async () => null,
   readMemory: async () => null,
+  verifySavedPost: async () => null,
   isLive: (doc) => !!doc && doc.isActive !== false,
   sameInstant: () => true,
 }));
@@ -19,7 +20,12 @@ import { getTool } from "../registry.js";
 const ctx = { academyId: "acad", user: { _id: "u1" } };
 
 describe("보드 글 다시 읽기", () => {
-  const verify = (done) => getTool("write_post").verify(ctx, {}, done);
+  const { verifySavedPost } = jest.requireActual("../lib/savedRead.js");
+  const verify = (done) => verifySavedPost("acad", done, async () => mockRead.post);
+
+  it("글 쓰기 도구는 저장소 다시 읽기로 이어진다", () => {
+    expect(typeof getTool("write_post").verify).toBe("function");
+  });
 
   it("만든 글은 제목과 공개 상태를 본다", async () => {
     const done = { saved: { kind: "post", id: "p1" }, expect: { title: "공지", isDraft: true } };

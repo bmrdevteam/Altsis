@@ -25,6 +25,18 @@ export const readChatMessage = (academyId, id) => byId(ChatMessage, academyId, i
 /** 지워지지 않고 남아 있는 글·댓글인가(지우기는 isActive를 끈다). */
 export const isLive = (doc) => !!doc && doc.isActive !== false;
 
+/** 보드 글 쓰기 도구의 다시 읽기: 글이 남아 있고 제목·공개 상태·보드가 바꾼 대로인지(done.expect). */
+export const verifySavedPost = async (academyId, done, read = readPost) => {
+  if (!done?.expect) return null;
+  const post = await read(academyId, done?.saved?.id);
+  if (!isLive(post)) return { ok: false, note: "저장한 글을 보드에서 찾지 못했습니다." };
+  const { title, isDraft, board } = done.expect;
+  if (title !== undefined && post.title !== title) return { ok: false, note: "저장된 글 제목이 요청과 다릅니다." };
+  if (isDraft !== undefined && Boolean(post.isDraft) !== isDraft) return { ok: false, note: "글의 공개 상태가 요청과 다릅니다." };
+  if (board !== undefined && String(post.board) !== board) return { ok: false, note: "글이 옮길 보드에 없습니다." };
+  return { ok: true };
+};
+
 /** 두 시각이 같은지(밀리초). Date와 ISO 문자열을 함께 받는다. */
 export const sameInstant = (a, b) => {
   const left = new Date(a).getTime();
