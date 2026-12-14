@@ -4,7 +4,6 @@
  */
 
 import { wholeDraftFromBase } from "./formDraftApply.js";
-import { Academy } from "../models/Academy.js";
 import {
   AiLibraryItem,
   Season,
@@ -3522,6 +3521,9 @@ const ACTIVITY_FIELD_TYPES = new Set([
   "content",
   "docResponse",
   "aiChat",
+  "signature",
+  "drawing",
+  "location",
 ]);
 
 const ACTIVITY_FORM_TYPES = {
@@ -4184,8 +4186,9 @@ export const executeActivityDraftSkill = async ({
   assertVisionIfNeeded(modelName, context);
 
   const fieldCatalog = `허용 필드 type (정확히 이 값만):
-text, textarea, number, date, multiDate, time, file, select, multiSelect, checkbox, radio, userSelect, rating, scale, counter, approval, circulation, link, content, docResponse, aiChat
+text, textarea, number, date, multiDate, time, file, select, multiSelect, checkbox, radio, userSelect, rating, scale, counter, approval, circulation, link, content, docResponse, aiChat, signature, drawing, location
 - select/multiSelect/radio 는 options: string[] 필수
+- signature: 응답자 손글씨 서명(동의서·확인서). drawing: 응답자가 펜으로 그려 내는 그림. location: 응답자가 지도에서 고르는 위치. 세 유형은 설정값 없이 label만 둔다.
 - content: 읽기 전용 안내 마크다운(제목·목록·표 등). 기본은 일반 마크다운.
 - docResponse: 학생이 마크다운 에디터에서 편집하는 응답 템플릿. 기본은 일반 마크다운 초안(빈칸·소제목·안내 문구).
 - aiChat: 학생용 학습 챗봇. content에 지침, links에 참고 URL. 교사가 AI 권한이 있을 때만 사용.
@@ -4582,7 +4585,21 @@ export const executeFormDraftSkill = async ({
   const modelName = resolveModel(provider, academy.aiModel);
   assertVisionIfNeeded(modelName, context);
 
-  const schemaHint = `허용 블록 type: paragraph, table, divider. image는 만들지 마세요.
+  const chartHint =
+    formType === "print"
+      ? `
+- chart(그래프, 출력 양식만): data = { chartType, title, source, categoryField, series, aggregate, filters, sort, palette, height, valueLabels, showLegend, showGrid, smooth, showTable, unit, min, max, width }
+  - chartType: bar(세로 막대)|barHorizontal(가로 막대)|barStacked(누적 막대)|line(꺾은선)|area(영역)|pie(원)|donut(도넛)|radar(방사형, 항목 3개 이상)
+  - source: 카탈로그 반복 값(예: 학교ID//evaluation). categoryField: 항목이 될 필드(예: 교과, 학년도). series: [{ "field": "1쿼터/점수", "label": "1쿼터" }] 최대 4개, pie·donut은 1개
+  - 필드는 source 아래 location의 끝 이름만 쓰세요. 점수처럼 숫자인 필드를 series로, 등급 분포는 aggregate=count.
+  - aggregate: avg|sum|max|min|count, sort: original|label|valueDesc|valueAsc, filters: [{ "by": "학년도", "operator": "===", "value": "2025" }]
+  - palette: default(여러 색)|blue(파랑 계열)|gray(흑백), height: small|medium|large, valueLabels: none|auto|all, unit(예: 점), min/max(예: 0, 100), width(25|30|40|50|60|70|75|100, %)
+  - 그래프는 학생 한 명의 데이터로 그려집니다. 수정할 때는 updateBlockData의 patch에 바꿀 값만 넣으세요.`
+      : "";
+
+  const schemaHint = `허용 블록 type: paragraph, table, divider${
+    formType === "print" ? ", chart" : ""
+  }. image는 만들지 마세요.${chartHint}
 표 셀 type: paragraph, data, time, timeRange, checkbox, input, select
 - timeRange: timeRangeStart, timeRangeEnd (HH:mm), timeRangeDisplayText(교시명)
 - checkbox: name이 저장 키

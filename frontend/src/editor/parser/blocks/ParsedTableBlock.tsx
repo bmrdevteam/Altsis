@@ -5,6 +5,7 @@ import style from "../../editor.module.scss";
 import { matchesDataFilter } from "../../functions/dataConnFilters";
 import { isArchiveFileValue } from "../../functions/archiveImage";
 import ArchiveImage from "./ArchiveImage";
+import ParsedFileCell from "./ParsedFileCell";
 
 type Props = {
   blockData: any;
@@ -423,6 +424,31 @@ const ParsedTableBlock = (props: Props) => {
               />
             )}
           </div>
+        );
+      }
+      case "file": {
+        const editable = props.auth === "edit" && !props.strictMode;
+        return (
+          <ParsedFileCell
+            value={readByCellKey(
+              editable ? props.returnData : props.defaultValues,
+              data
+            )}
+            accept={data.fileAccept}
+            maxFiles={data.maxFiles}
+            align={data.align}
+            onChange={
+              editable
+                ? (items) => {
+                    if (items.length) {
+                      writeByCellId(props.returnData, data, items);
+                    } else {
+                      deleteByCellId(props.returnData, data);
+                    }
+                  }
+                : undefined
+            }
+          />
         );
       }
       case "timeRange":
