@@ -322,7 +322,7 @@ const manageCourse = defineTool({
       return miss ? { ok: false, note: `초대한 학생 ${miss}명이 수강생 명단에 없습니다.` } : { ok: true };
     }
     const same = data.action === "limit" ? Number(syllabus.limit) === Number(data.limit) : String(syllabus.classroom || "") === String(data.classroom || "");
-    return same ? { ok: true } : { ok: false, note: `수업의 ${data.action === "limit" ? "수강정원" : "강의실"}이 요청과 다릅니다.` };
+    return same ? { ok: true } : { ok: false, note: data.action === "limit" ? "수업의 수강정원이 요청과 다릅니다." : "수업의 강의실이 요청과 다릅니다." };
   },
 });
 
