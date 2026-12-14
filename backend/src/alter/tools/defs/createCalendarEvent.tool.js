@@ -264,7 +264,8 @@ const createCalendarEvent = defineTool({
     };
     const notes = [after?.summary, repeated.note, guessedEnd(ctx, next, after, data)].filter(Boolean).join(" ");
     // 코드가 채운 값(학교 시간표 시각, 반복 끝 날짜·첫 회차)이 있으면 카드와 저장이 그 값을 쓴다.
-    const changed = Boolean(after || data.repeat);
+    // 요청에 없던 학교 일정을 뺐을 때도 그렇다. 빼지 않으면 카드는 「개인 일정」인데 모델 입력대로 학교 일정에 저장됐다(#866 재검증).
+    const changed = Boolean(after || data.repeat || input.schoolEvent !== data.schoolEvent);
     // 주말 확인은 카드 글이 아니라 저장할 회차로 한다(반복 끝 날짜는 회차가 아니다).
     const weekendDays = weekendDaysOf({ start: next.start, end: next.end, recurrence: next.recurrence });
     // 저장 뒤 차지할 시간(반복 일정은 첫 회차). 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
@@ -280,7 +281,7 @@ const createCalendarEvent = defineTool({
     if (calendar?.error) throw new AlterError("INVALID_INPUT", 409, "고른 캘린더를 다시 찾지 못했습니다. 다시 요청해 주세요.");
     // 화면의 일정 추가와 같은 컨트롤러로 저장한다(권한·알림 대기열·이벤트 발행이 같다). 학교 알림은 끈다.
     const { create } = await import("../../../controllers/calendarEvents.js");
-    await callController(create, {
+    const out = await callController(create, {
       user: controllerUser(ctx),
       label: "일정 추가",
       forbidden: "학교 일정은 학교 관리자만 넣을 수 있습니다.",
@@ -299,7 +300,12 @@ const createCalendarEvent = defineTool({
         notifySchool: false,
       },
     });
-    return { summary: `${next.scope === "school" ? "학교" : "개인"} 일정 「${next.title}」 (${next.label})을 추가했습니다.` };
+    // saved: 만든 일정. "추가하고 30일로 옮겨 줘"의 남은 단계가 제목으로 다시 찾지 않고 이 id로 고친다(#866).
+    const id = String(out?.calendarEvent?._id || "");
+    return {
+      summary: `${next.scope === "school" ? "학교" : "개인"} 일정 「${next.title}」 (${next.label})을 추가했습니다.`,
+      ...(id ? { saved: { kind: "calendar_event", id } } : {}),
+    };
   },
 });
 

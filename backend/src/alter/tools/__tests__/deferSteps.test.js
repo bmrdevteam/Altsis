@@ -51,9 +51,11 @@ describe("defer_steps: 확인 카드에 남은 단계를 붙인다(#866)", () =>
     writeDeps.current = null;
   });
 
-  it("보드 일 채팅 턴에만 싣는다", () => {
+  it("보드 글·일정 채팅 턴에만 싣는다", () => {
     expect(deferSteps.include({ mode: "chat", boardWork: true, work: ["board"] })).toBe(true);
-    expect(deferSteps.include({ mode: "chat", boardWork: true, work: ["schedule"] })).toBe(false);
+    // 일정 추가 뒤 옮기기(#866 재검증: 12/29 추가 후 12/30으로 이동이 두 번째 단계로 이어지지 않음).
+    expect(deferSteps.include({ mode: "chat", boardWork: true, work: ["schedule"] })).toBe(true);
+    expect(deferSteps.include({ mode: "chat", boardWork: true, work: ["approval"] })).toBe(false);
     expect(deferSteps.include({ mode: "schedule", boardWork: true, work: ["board"] })).toBe(false);
     expect(deferSteps.readOnly).toBe(true);
   });
@@ -78,6 +80,21 @@ describe("defer_steps: 확인 카드에 남은 단계를 붙인다(#866)", () =>
     expect(done.plan).toMatchObject({ state: "open", steps: [{ n: 1, purpose: "공개로 바꾸기", status: "pending" }] });
     expect(done.plan.steps[0].quote).toBeUndefined();
     expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("일정을 추가한 뒤 옮기는 단계는 만든 일정 id로 이어 간다(#866 재검증)", async () => {
+    const said = "12월 29일에 회의 일정 추가하고 30일로 옮겨 줘";
+    const ctx = turnCtx({ userMessage: said, taskRequest: said });
+    commit.mockImplementationOnce(async () => ({ summary: "일정을 추가했습니다.", saved: { kind: "calendar_event", id: "ev1" } }));
+    const card = await writeTool.handler(ctx, { title: "회의" });
+    const move = { tool: "update_my_calendar_event", purpose: "30일로 옮기기", quote: "30일로 옮겨 줘" };
+    const out = await deferSteps.handler(ctx, { steps: [move] });
+    expect(out.error).toBeUndefined();
+    const done = await redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: card.confirmation.id, action: "proceed" });
+    expect(done.plan).toMatchObject({ state: "open", steps: [{ n: 1, purpose: "30일로 옮기기", status: "pending" }] });
+    const record = await loadRecord("acad", card.confirmation.id);
+    expect(record.payload.plan.steps[0]).toMatchObject({ tool: "update_my_calendar_event", kind: "write" });
+    expect(record.payload.plan.saved).toEqual({ kind: "calendar_event", id: "ev1" });
   });
 
   it("함께 담기로 카드를 다시 만들어도 계획이 새 카드로 따라간다", async () => {
