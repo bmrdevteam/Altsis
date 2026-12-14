@@ -66,6 +66,19 @@ const useRegisterAlterForm = (params: Params) => {
               80
             )}`;
           }
+          if (b.type === "chart") {
+            const c = b.data as {
+              title?: string;
+              chartType?: string;
+              categoryField?: string;
+              series?: { field?: string }[];
+            };
+            const values = (c.series || []).map((v) => v.field).join(", ");
+            return `${i + 1}. 그래프 ${c.chartType || ""} ${clipText(
+              c.title || "",
+              40
+            )} (항목 ${c.categoryField || "-"} / 값 ${values || "-"})`;
+          }
           return `${i + 1}. ${b.type}`;
         });
         return finalizeChatSnapshot(

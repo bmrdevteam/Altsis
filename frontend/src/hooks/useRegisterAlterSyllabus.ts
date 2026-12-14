@@ -1,3 +1,4 @@
+import { summarizeFileCellValue } from "editor/functions/fileCell";
 import { useEffect, useRef } from "react";
 import { useAlter } from "contexts/alterContext";
 import {
@@ -82,7 +83,7 @@ const useRegisterAlterSyllabus = (params: Params) => {
         }
         for (const [k, v] of Object.entries(info)) {
           if (itemFields[k] != null || choiceIds.has(k)) continue;
-          const clipped = clipText(v, 500);
+          const clipped = clipText(summarizeFileCellValue(v) ?? v, 500);
           if (clipped) itemFields[k] = clipped;
         }
         return finalizeChatSnapshot(
