@@ -156,6 +156,7 @@ export const prepWeekShift = ({ from, days, today, message }) => {
 };
 
 const THIS_WEEK_RE = /이번\s?주|금주/;
+const WEEK_WORD_RE = /이번\s?주|다음\s?주|금주|차주/;
 
 /**
  * 일요일에 「이번 주」를 물었는데 지난 월~오늘(일)을 읽으려 하면, 캘린더 화면처럼 오늘(일)~토요일로 읽는다.
@@ -370,8 +371,12 @@ const getMyDay = defineTool({
         busiest ? " 한 주에서 가장 바쁜 날(busiest)을 한 줄로." : "",
         notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "",
       ].join("");
+      // 한 주를 물었으면 답 첫 줄에 어느 기간으로 봤는지 적게 한다. 일요일 바꿈이 없을 때도 같다(#901 재시험:
+      // 기간은 맞았지만 첫 줄이 「이번 주 일정입니다.」뿐이라 어느 주인지 알 수 없었다).
+      const weekWord = !rawArgs.shifted && days >= 5 ? String(message).match(WEEK_WORD_RE)?.[0] : "";
+      const weekLead = weekWord ? `답 첫 줄은 「${weekWord.replace(/(이번|다음)\s?주/, "$1 주")}(${period}) 일정입니다」처럼 이 기간을 넣어 시작하세요. ` : "";
       return {
-        summary: `${head}. 답은 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 하나씩 그대로 쓰세요.${extrasNote}${
+        summary: `${weekLead}${head}. 답은 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 하나씩 그대로 쓰세요.${extrasNote}${
           links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
         }${
           nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""
