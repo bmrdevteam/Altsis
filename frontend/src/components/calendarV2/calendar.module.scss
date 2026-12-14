@@ -172,15 +172,25 @@
 /* ─── 새 디자인 스타일(베타): 한 장짜리 둥근 카드 + 오른쪽 오늘·다가오는 일정 ─── */
 :global(:root[data-style="modern"]) {
   .agendaLayout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
+    display: flex;
     gap: 20px;
-    align-items: start;
+    align-items: flex-start;
 
-    /* 달력 600px + 패널 300px이 안 들어가면 패널을 숨긴다(전에는 뷰포트 1200px 기준). */
+    > :first-child {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    > aside {
+      flex: 0 0 300px;
+    }
+
+    /*
+     * 달력 600px + 패널 300px이 안 들어가면 패널을 숨기고 달력이 남은 너비를 다 쓴다(전에는 뷰포트 1200px 기준).
+     * 이 요소가 컨테이너(calendarLayout) 자신이라 자기 열 나누기는 질의로 못 바꾼다(질의는 조상에만 걸림).
+     * 그래서 격자 대신 flex로 두고 자식인 패널만 숨긴다. 격자였을 때는 휴대폰에서 300px 빈 열이 남아 달력이 40px로 줄었다.
+     */
     @container calendarLayout (max-width: 920px) {
-      grid-template-columns: minmax(0, 1fr);
-
       > aside {
         display: none;
       }
