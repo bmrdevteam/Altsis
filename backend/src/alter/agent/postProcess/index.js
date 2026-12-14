@@ -1,0 +1,60 @@
+/**
+ * 단계 실행과 기록(#875). 단계마다 이름·소요 시간·모델 호출 수·오류를 남긴다(사용자 글 없음).
+ */
+import { logger } from "../../../log/logger.js";
+
+export { POST_STEPS, FINAL_TEXT_STEP, cardWeekendOf } from "./steps.js";
+
+/**
+ * 이번 턴의 단계 기록. 줄마다 { name, needsModel, at(턴 시작부터 ms), ms, modelCalls, error?, skipped? }.
+ * modelCalls()는 지금까지 이 턴에서 부른 모델 호출 수를 돌려준다.
+ * @param {() => number} modelCalls
+ */
+export const createStageTrace = (modelCalls = () => 0) => {
+  const turnStarted = Date.now();
+  const stages = [];
+  /**
+   * @template T
+   * @param {string} name
+   * @param {() => Promise<T> | T} fn
+   * @param {{ needsModel?: boolean }} [meta]
+   * @returns {Promise<T>}
+   */
+  const run = async (name, fn, { needsModel = false } = {}) => {
+    const started = Date.now();
+    const callsBefore = modelCalls();
+    const row = { name, needsModel, at: started - turnStarted, ms: 0, modelCalls: 0 };
+    stages.push(row);
+    try {
+      return await fn();
+    } catch (err) {
+      row.error = String(err?.code || err?.name || "Error");
+      logger.error(`alter agent stage ${name} failed: ${row.error}`);
+      throw err;
+    } finally {
+      row.ms = Date.now() - started;
+      row.modelCalls = modelCalls() - callsBefore;
+    }
+  };
+  /** 붙지 않은 단계도 이름을 남겨 순서를 볼 수 있게 한다. */
+  const skip = (name, { needsModel = false } = {}) => {
+    stages.push({ name, needsModel, at: Date.now() - turnStarted, ms: 0, modelCalls: 0, skipped: true });
+  };
+  return { stages, run, skip };
+};
+
+/**
+ * 단계 목록을 차례로 돌린다. 각 단계는 (state, env) => state.
+ * @param {{ name: string, needsModel: boolean, applies?: Function, run: Function }[]} steps
+ */
+export const runSteps = async (steps, state, env, trace) => {
+  let current = state;
+  for (const step of steps) {
+    if (step.applies && !step.applies(current, env)) {
+      trace.skip(step.name, { needsModel: step.needsModel });
+      continue;
+    }
+    current = await trace.run(step.name, () => step.run(current, env), { needsModel: step.needsModel });
+  }
+  return current;
+};
