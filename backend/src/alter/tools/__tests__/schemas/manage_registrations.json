@@ -37,12 +37,12 @@
             "description": "이름 또는 아이디"
           },
           "grade": {
-            "description": "학년(예: 1)",
+            "description": "학년(예: 1). 저장은 이 학기 표기(예: 1학년)에 맞춘다",
             "type": "string",
             "maxLength": 20
           },
           "group": {
-            "description": "반·그룹(예: 2)",
+            "description": "반·그룹(예: 2). 저장은 이 학기 표기(예: 2반)에 맞춘다",
             "type": "string",
             "maxLength": 20
           }

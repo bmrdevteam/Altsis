@@ -67,6 +67,35 @@ describe("학기 사용자 등록", () => {
     expect(calls).toEqual([["update", "r1".padEnd(24, "0"), { role: "student", grade: "1", group: "3", teacher: "t".repeat(24) }]]);
   });
 
+  test("#1093: 학기 표기가 「1학년」·「1반」이면 숫자만 말해도 단위를 붙여 저장하고, 카드에 단위를 한 번만 적는다", async () => {
+    const unitRegs = [
+      { ...REGS[NOW._id][0], grade: "1학년", group: "1반" },
+      { _id: "r4".padEnd(24, "0"), user: "f".repeat(24), userId: "f1", userName: "최별", role: "student", grade: "2학년", group: "3반" },
+    ];
+    const calls = [];
+    const run = ctx(manager, {
+      deps: { loadSeasonRegistrations: async () => unitRegs, registrationControllers: { update: ok(calls, "update"), create: ok(calls, "create") } },
+    });
+    const plan = await manageRegistrations.propose(run, { action: "assign", people: [{ name: "김하늘", grade: "3", group: "2" }] });
+    expect(plan.summary).toContain("김하늘 1학년 1반 → 3학년 2반");
+    await manageRegistrations.commit(run, plan.input, { pin: plan.pin });
+    expect(calls[0][2]).toMatchObject({ grade: "3학년", group: "2반" });
+    // 이미 같은 값을 단위 없이 말해도 같은 것으로 본다.
+    const same = await manageRegistrations.propose(run, { action: "assign", people: [{ name: "김하늘", grade: "1", group: "1반" }] });
+    expect(same.summary).toContain("지금과 같아");
+    // 망가진 값(「3」)을 「원래대로 1학년 1반」으로 되돌리면 화면 표기로 돌아온다.
+    const brokenRegs = [{ ...unitRegs[0], grade: "3", group: "2" }, unitRegs[1], { ...unitRegs[1], _id: "r5".padEnd(24, "0"), userName: "한솔", userId: "h1" }];
+    const broken = ctx(manager, { deps: { loadSeasonRegistrations: async () => brokenRegs, registrationControllers: { update: ok(calls, "update") } } });
+    const back = await manageRegistrations.propose(broken, { action: "assign", people: [{ name: "김하늘", grade: "1", group: "1" }] });
+    expect(back.summary).toContain("김하늘 3학년 2반 → 1학년 1반");
+    await manageRegistrations.commit(broken, back.input, { pin: back.pin });
+    expect(calls[1][2]).toMatchObject({ grade: "1학년", group: "1반" });
+    const added = await manageRegistrations.propose(run, { action: "add", people: [{ name: "이바다", grade: "1", group: "2" }] });
+    expect(added.summary).toContain("이바다(1학년 2반)");
+    await manageRegistrations.commit(run, added.input, { pin: added.pin });
+    expect(calls[2][2]).toMatchObject({ grade: "1학년", group: "2반" });
+  });
+
   test("저장 뒤 다시 읽기(#879): 등록·학년반·복사가 학기에 들어갔는지 본다", async () => {
     const run = ctx(manager, { deps: { registrationControllers: { create: ok([], "create"), update: ok([], "update"), copyFromSeason: ok([], "copy") } } });
     const added = await manageRegistrations.commit(run, { action: "add", semester: NOW._id, people: [{ name: "이바다" }] });

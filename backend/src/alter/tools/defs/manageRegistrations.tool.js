@@ -15,6 +15,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadSchoolSeasons, loadSchoolUsers, loadSeasonRegistrations, pickSeason, seasonAdminPath, seasonLabel } from "../lib/seasonSetup.js";
+import { fitUnit, unitText, usesUnit } from "../lib/gradeFormat.js";
 import { targetError } from "../lib/targets.js";
 
 const PEOPLE_MAX = 60;
@@ -23,8 +24,8 @@ const ROLE_LABEL = { student: "학생", teacher: "교사" };
 const person = z
   .object({
     name: z.string().trim().min(1).max(40).describe("이름 또는 아이디"),
-    grade: z.string().trim().max(20).optional().describe("학년(예: 1)"),
-    group: z.string().trim().max(20).optional().describe("반·그룹(예: 2)"),
+    grade: z.string().trim().max(20).optional().describe("학년(예: 1). 저장은 이 학기 표기(예: 1학년)에 맞춘다"),
+    group: z.string().trim().max(20).optional().describe("반·그룹(예: 2). 저장은 이 학기 표기(예: 2반)에 맞춘다"),
   })
   .strict();
 
@@ -45,7 +46,12 @@ const timeOf = (row) => {
   return Number.isFinite(time) ? time : 0;
 };
 const listText = (items, max = 8) => (items.length > max ? `${items.slice(0, max).join(", ")} 외 ${items.length - max}명` : items.join(", "));
-const placeText = (row) => [row.grade ? `${row.grade}학년` : "", row.group ? `${row.group}반` : ""].filter(Boolean).join(" ");
+const placeText = (row) => [unitText(row.grade, "학년"), unitText(row.group, "반")].filter(Boolean).join(" ");
+/** 이 학기 등록의 학년·반 표기에 맞추는 함수(#1093). */
+const fitterOf = (rows) => {
+  const [gradeUnit, groupUnit] = [usesUnit(rows.map((row) => row.grade), "학년"), usesUnit(rows.map((row) => row.group), "반")];
+  return { grade: (value) => fitUnit(value, "학년", gradeUnit), group: (value) => fitUnit(value, "반", groupUnit) };
+};
 const registrationsApi = async (ctx) => ctx.deps?.registrationControllers || (await import("../../../controllers/registrations.js"));
 
 /** 이름·아이디를 사람 하나로. 정확히 같은 것만 받는다. */
@@ -119,10 +125,11 @@ const plan = async (ctx, data) => {
     const problem = peopleProblem(resolved, `${label} 등록`);
     if (problem) return { error: problem };
     const changes = [];
+    const fit = fitterOf(registrations);
     for (const { row, ask } of resolved.found) {
       if (ask.grade === undefined && ask.group === undefined) return { error: `${ask.name}의 학년(grade)이나 반(group)을 넣어 다시 부르세요.` };
-      const grade = ask.grade ?? row.grade ?? "";
-      const group = ask.group ?? row.group ?? "";
+      const grade = ask.grade !== undefined ? fit.grade(ask.grade) : row.grade ?? "";
+      const group = ask.group !== undefined ? fit.group(ask.group) : row.group ?? "";
       if (String(grade) === String(row.grade ?? "") && String(group) === String(row.group ?? "")) continue;
       changes.push({ row, grade, group });
     }
@@ -142,6 +149,7 @@ const plan = async (ctx, data) => {
   const problem = peopleProblem(resolved, "이 학교 사용자", { accounts: true });
   if (problem) return { error: problem };
   const already = new Set(registrations.map((row) => idText(row.user)));
+  const fit = fitterOf(registrations.filter((row) => row.role === "student"));
   const adding = [];
   const skipped = [];
   const seen = new Set();
@@ -149,7 +157,7 @@ const plan = async (ctx, data) => {
     if (seen.has(idText(row))) continue;
     seen.add(idText(row));
     if (already.has(idText(row))) skipped.push(row.userName);
-    else adding.push({ user: row, grade: role === "student" ? ask.grade || "" : "", group: role === "student" ? ask.group || "" : "" });
+    else adding.push({ user: row, grade: role === "student" ? fit.grade(ask.grade) : "", group: role === "student" ? fit.group(ask.group) : "" });
   }
   if (!adding.length) return { same: true, summary: `말한 사람이 모두 ${label}에 이미 등록되어 있습니다. 학년·반을 바꾸려면 assign을 쓰세요.` };
   const lines = adding.map(({ user, grade, group }) => `${user.userName}${placeText({ grade, group }) ? `(${placeText({ grade, group })})` : ""}`);
