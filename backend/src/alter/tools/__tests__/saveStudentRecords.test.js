@@ -205,6 +205,25 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
     });
     await expect(saveStudentRecords.commit(later, plan.input, { pin: plan.pin })).rejects.toMatchObject({ status: 409 });
   });
+
+  test("저장 뒤 다시 읽기(#879): 한 줄 기록은 칸 값, 여러 줄 기록은 늘어난 줄을 본다", async () => {
+    const archiveControllers = {
+      findByRegistration: async (req, res) => res.status(200).send({ archive: { _id: "a1".padEnd(24, "0"), data: {} } }),
+      updateByRegistration: async (req, res) => res.status(200).send({}),
+    };
+    const run = ctx({ deps: { archiveControllers } });
+    const one = await saveStudentRecords.propose(run, { item: "진로 희망", entries: [{ student: "김하늘", field: "희망 직업", value: "수의사" }] });
+    const saved = await saveStudentRecords.commit(run, one.input, { pin: one.pin });
+    expect(await saveStudentRecords.verify(run, one.input, saved)).toEqual({ ok: false, note: "학생 기록 1명이 저장한 값과 다릅니다." });
+    const read = ctx({ deps: { loadArchiveData: async (list) => new Map(list.map((reg) => [reg._id, { "희망 직업": "수의사" }])) } });
+    expect(await saveStudentRecords.verify(read, one.input, saved)).toEqual({ ok: true });
+
+    const many = await saveStudentRecords.propose(run, { item: "상담", entries: [{ student: "박구름", field: "내용", value: "학습 습관 상담" }] });
+    const added = await saveStudentRecords.commit(run, many.input, { pin: many.pin });
+    expect(await saveStudentRecords.verify(run, many.input, added)).toEqual({ ok: false, note: "학생 기록 1명이 저장한 값과 다릅니다." });
+    const grown = ctx({ deps: { loadArchiveData: async (list) => new Map(list.map((reg) => [reg._id, [{}, {}]])) } });
+    expect(await saveStudentRecords.verify(grown, many.input, added)).toEqual({ ok: true });
+  });
   test("누를 때 카드의 칸이 개인정보·파일 칸이거나 양식에 없으면 열지도 않고 막는다", async () => {
     const run = ctx({ deps: { archiveControllers: { findByRegistration: async () => { throw new Error("불리면 안 됨"); } } } });
     await expect(
