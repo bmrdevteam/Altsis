@@ -5,6 +5,7 @@
 
 import { issueConfirmation, publicConfirmation } from "../core/confirmation.js";
 import { recordSkillAudit, resetAuditPort } from "./auditPort.js";
+import { resetTaskStore, syncTask } from "./taskStore.js";
 
 const memory = new Map();
 let port = null;
@@ -19,6 +20,7 @@ export const resetConfirmationStore = () => {
   memory.clear();
   port = null;
   resetAuditPort();
+  resetTaskStore();
 };
 
 const saveRecord = async (academyId, record) => {
@@ -55,6 +57,12 @@ export const spendRecord = async (academyId, next) => {
  * 카드 전체를 다시 저장하면, 읽은 뒤 저장하기 사이에 카드가 쓰였을 때 쓴 표시를 되돌릴 수 있다.
  */
 export const setPlan = async (academyId, id, plan) => {
+  const changed = await writePlan(academyId, id, plan);
+  if (changed) await syncTask(academyId, await loadRecord(academyId, id), plan);
+  return changed;
+};
+
+const writePlan = async (academyId, id, plan) => {
   if (port) {
     if (typeof port.setPlan === "function") return port.setPlan(academyId, id, plan);
     const record = await port.get(academyId, id);
@@ -89,6 +97,12 @@ export const setRecheck = async (academyId, id, recheck) => {
  * expected: { planId, resumes }. 같은 계획을 두 요청이 동시에 이어 해도 하나만 통과한다.
  */
 export const swapPlan = async (academyId, id, expected, plan) => {
+  const changed = await exchangePlan(academyId, id, expected, plan);
+  if (changed) await syncTask(academyId, await loadRecord(academyId, id), plan);
+  return changed;
+};
+
+const exchangePlan = async (academyId, id, expected, plan) => {
   if (port) {
     if (typeof port.swapPlan === "function") return port.swapPlan(academyId, id, expected, plan);
     return false;
@@ -118,5 +132,7 @@ export const issueCard = async ({ academyId, ctx, skillId, stage, request, summa
   });
   record.payload = payload || null;
   await saveRecord(academyId, record);
+  // 계획을 건 카드면 "진행 중 작업" 사본을 만든다(#877).
+  if (record.payload?.plan) await syncTask(academyId, record, record.payload.plan);
   return publicConfirmation(record, { title, summary, details, ...(summaryLimit ? { summaryLimit } : {}) });
 };

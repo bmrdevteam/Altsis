@@ -14,11 +14,14 @@
 import { randomBytes } from "crypto";
 import { pastedPart } from "./pastedInstructions.js";
 
-/** 한 계획의 최대 단계 수. 이어하기 턴도 단계마다 한 번까지라 같은 수다. */
-export const STEP_LIMIT = 5;
+/** 한 계획의 최대 단계 수(#877 Q4: 8단계). 이어하기 턴도 단계마다 한 번까지라 같은 수다. */
+export const STEP_LIMIT = 8;
 export const RESUME_LIMIT = STEP_LIMIT;
-/** 계획이 살아 있는 시간. 이 안에 카드를 눌러야 남은 단계를 잇는다. 지나면 남은 단계는 건너뜀이다. */
-export const PLAN_TTL_MS = 2 * 60 * 60 * 1000;
+/**
+ * 계획이 살아 있는 시간. 이 안에 이어 해야 남은 단계를 잇는다. 지나면 남은 단계는 건너뜀이다.
+ * 대화가 끊기거나 다른 일을 한 뒤에도 "진행 중 작업"에서 이어 하도록 7일로 둔다(#877). 작업 기록은 30일 보관한다.
+ */
+export const PLAN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 /** 계획 안에 둘 수 없는 도구. 계획을 다시 만들거나, 묻거나, 스킬로 넘기는 일은 이어 가기의 한 단계가 아니다. */
