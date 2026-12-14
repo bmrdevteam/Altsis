@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { buildAlterChatPageContext, buildAlterChatPageData } from "../../../services/alterCorePrompt.js";
+import { screenAppUrls } from "../../core/text.js";
 
 /** 결과 상한 안에 들도록 페이지 데이터를 줄인다. 넘으면 레지스트리가 JSON을 잘라 구조가 깨진다. */
 const PAGE_DATA_CHARS = 12000;
@@ -28,7 +29,11 @@ export default defineTool({
     const page = ctx?.pageContext && typeof ctx.pageContext === "object" ? ctx.pageContext : {};
     const summary = buildAlterChatPageContext({ ...screen, sourceText: page.sourceText });
     const data = buildAlterChatPageData(page.chatSnapshot);
+    // 화면에 보이는 이 앱의 주소(공개 웹사이트의 공개 URL 등)는 답에 남긴다(#968). 화면 글은
+    // pageNote가 아니라 이 도구 결과로 오므로, 여기서 출처 주소로 넘겨야 답을 다듬을 때 지워지지 않는다.
+    const screenUrls = screenAppUrls(`${summary}\n${data}`).filter((url) => url.startsWith("https://"));
     return {
+      sourceUrls: screenUrls.length ? screenUrls : undefined,
       summary: summary || "현재 화면 정보가 없습니다.",
       // summary는 모델용 마크다운이라 화면 단계에는 짧은 말을 따로 준다.
       display: summary ? `${String(screen.label || screen.boardName || "현재 화면").slice(0, 40)} 읽음` : "화면 정보 없음",
