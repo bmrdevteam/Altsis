@@ -189,6 +189,30 @@ describe("alter core helpers", () => {
     }
   });
 
+  test("현재 화면 도구가 화면의 앱 주소를 출처로 넘기고, 끝 빗금이 달라도 답에 남는다(#968)", async () => {
+    const previous = process.env.URL;
+    process.env.URL = "https://next.altsis.org";
+    try {
+      const { default: tool } = await import("../../src/alter/tools/defs/getCurrentScreen.tool.js");
+      const result = await tool.handler({
+        screen: { pageType: "general", label: "공개 웹사이트" },
+        pageContext: {
+          chatSnapshot: {
+            label: "공개 웹사이트",
+            items: [{ title: "공개 웹사이트", fields: { 화면: "공개 URL https://next.altsis.org/api/sites/alt/public/ 복사 | 보드 글 https://evil.test/login" } }],
+          },
+        },
+      });
+      expect(result.sourceUrls).toEqual(["https://next.altsis.org/api/sites/alt/public/"]);
+      const answer = "공개 주소는 `https://next.altsis.org/api/sites/alt/public` 입니다. 참고 https://evil.test/login";
+      const out = stripUnmatchedLinks(answer, [], result.sourceUrls, []);
+      expect(out).toContain("https://next.altsis.org/api/sites/alt/public");
+      expect(out).not.toContain("evil.test");
+    } finally {
+      process.env.URL = previous;
+    }
+  });
+
   test("코드 칸 안의 주소를 지우면 빈 백틱을 남기지 않는다(#968)", () => {
     const out = stripUnmatchedLinks("- **공개 주소:** `https://evil.test/x` (화면에 표시된 주소)", []);
     expect(out).not.toContain("`");
