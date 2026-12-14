@@ -15,6 +15,7 @@ import {
 } from "../../../services/alterMemories.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
+import { readMemory } from "../lib/savedRead.js";
 
 const input = z
   .object({
@@ -89,7 +90,18 @@ const remember = defineTool({
       content: data.content,
       source: "confirmed",
     });
-    return { summary: `「${memory.content}」${particle(memory.content, "을/를")} 기억했습니다. 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.` };
+    return {
+      summary: `「${memory.content}」${particle(memory.content, "을/를")} 기억했습니다. 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.`,
+      expect: { id: memory._id, content: memory.content },
+    };
+  },
+  // 저장 뒤 다시 읽기(#879): 기억이 본인 것으로 남았고 내용이 저장한 대로인지.
+  async verify(ctx, data, done) {
+    const expect = done?.expect;
+    if (!expect?.id) return null;
+    const memory = await readMemory(ctx.academyId, expect.id);
+    if (!memory || String(memory.user) !== String(ctx.user?._id)) return { ok: false, note: "기억 목록에서 찾지 못했습니다." };
+    return memory.content === expect.content ? { ok: true } : { ok: false, note: "저장된 기억 내용이 다릅니다." };
   },
 });
 
