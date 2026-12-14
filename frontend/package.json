@@ -87,12 +87,16 @@
         ]
     },
     "devDependencies": {
+        "@testing-library/jest-dom": "^6.6.3",
+        "@testing-library/react": "^14.3.1",
+        "@testing-library/user-event": "^14.6.1",
         "@types/lodash": "^4.17.23"
     },
     "jest": {
         "moduleNameMapper": {
             "^@tiptap/pm/(.*)$": "<rootDir>/node_modules/@tiptap/pm/dist/$1/index.cjs",
-            "^@tiptap/core/jsx-runtime$": "<rootDir>/node_modules/@tiptap/core/dist/jsx-runtime/jsx-runtime.cjs"
+            "^@tiptap/core/jsx-runtime$": "<rootDir>/node_modules/@tiptap/core/dist/jsx-runtime/jsx-runtime.cjs",
+            "^@tiptap/react/menus$": "<rootDir>/node_modules/@tiptap/react/dist/menus/index.cjs"
         }
     }
 }
