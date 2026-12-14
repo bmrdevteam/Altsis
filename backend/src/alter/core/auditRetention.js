@@ -42,7 +42,8 @@ export const AUDIT_VIEW = Object.freeze({
   owner: Object.freeze({ scope: "all-academies", fields: "full" }),
   admin: Object.freeze({
     scope: "own-academy",
-    fields: Object.freeze(["createdAt", "userId", "role", "skillId", "decision", "reasonCode", "maskedQuery", "check"]),
+    // kind·taskId·stepId: 감사 화면의 읽기/쓰기 거르기와 작업별 묶기(#879 Q3). 질문 원문이 아니라 id다.
+    fields: Object.freeze(["createdAt", "userId", "role", "skillId", "kind", "decision", "reasonCode", "maskedQuery", "taskId", "stepId", "check"]),
   }),
   manager: Object.freeze({ scope: "none", fields: Object.freeze([]) }),
 });

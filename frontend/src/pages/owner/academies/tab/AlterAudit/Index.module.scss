@@ -394,6 +394,13 @@
   font-weight: 600;
 }
 
+/* 작업별 목록의 단계 번호(#879 Q3) */
+.recordStep {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
 .recordSkill {
   min-width: 0;
   overflow: hidden;

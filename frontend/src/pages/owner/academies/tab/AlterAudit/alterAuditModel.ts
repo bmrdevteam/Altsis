@@ -15,7 +15,29 @@ export const DECISION_LABELS: Record<string, string> = {
   partial: "일부만 답함",
   // 모델 라우터 그림자 호출의 규칙 결과 비교(#871). 사용자 응답에는 쓰지 않았다.
   shadow: "라우터 비교",
+  // 저장 뒤 확인되지 않은 쓰기를 사용자가 다시 확인한 기록(#879).
+  recheck: "다시 확인",
 };
+
+/** 기록 종류로 거르기(#879 Q3). 거절과 확인 안 됨은 종류와 상관없이 판정·확인 결과로 고른다. */
+export const KIND_FILTERS = [
+  { value: "", label: "전체 종류" },
+  { value: "read", label: "읽기" },
+  { value: "write", label: "쓰기" },
+  { value: "deny", label: "거절" },
+  { value: "unconfirmed", label: "확인 안 됨" },
+] as const;
+
+const matchesKind = (row: TAlterAuditRecord, kind: string) => {
+  if (kind === "deny") return row.decision === "deny";
+  if (kind === "unconfirmed") return row.check === "failed" || row.check === "error";
+  if (kind === "read" || kind === "write") return row.kind === kind;
+  return true;
+};
+
+/** 저장 뒤 다시 읽은 결과를 화면 말로. 확인할 방법이 없던 저장(none)과 빈 값은 보이지 않는다. */
+export const checkLabel = (check?: string) =>
+  check === "failed" ? "확인 안 됨" : check === "error" ? "확인 못 함" : check === "ok" ? "확인됨" : "";
 
 export const decisionLabel = (decision?: string) =>
   (decision && DECISION_LABELS[decision]) || decision || "-";
@@ -115,7 +137,7 @@ export const dayInput = (daysAgo: number, now = new Date()) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-export type TAuditFilter = { decision: string; text: string };
+export type TAuditFilter = { decision: string; text: string; kind?: string };
 
 /** 판정과 글자(사람·스킬·사유·질문)로 거른다. 열람·라우터 비교 기록은 그 판정을 고를 때만 보인다. */
 export const filterAudits = (records: TAlterAuditRecord[], filter: TAuditFilter) => {
@@ -126,6 +148,7 @@ export const filterAudits = (records: TAlterAuditRecord[], filter: TAuditFilter)
     } else if (row.decision === "view" || row.decision === "shadow") {
       return false;
     }
+    if (filter.kind && !matchesKind(row, filter.kind)) return false;
     if (!text) return true;
     return [row.userName, row.userId, row.skillId, skillLabel(row.skillId), row.reasonCode, row.maskedQuery]
       .some((value) => String(value || "").toLowerCase().includes(text));
@@ -199,4 +222,23 @@ export const formatAuditDay = (day: string) => {
   if (!match) return day;
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   return date.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" });
+};
+
+/**
+ * 단계 계획이 있는 기록을 작업(taskId)별로 묶는다(#879 Q3). 최근에 움직인 작업이 먼저고,
+ * 한 작업 안에서는 단계를 한 순서(오래된 것부터)로 보인다. 작업이 없는 기록은 빠진다.
+ */
+export const groupAuditsByTask = (records: TAlterAuditRecord[]) => {
+  const groups = new Map<string, TAlterAuditRecord[]>();
+  records.forEach((row) => {
+    const task = String(row.taskId || "");
+    if (!task) return;
+    if (!groups.has(task)) groups.set(task, []);
+    groups.get(task)!.push(row);
+  });
+  const time = (row: TAlterAuditRecord) => new Date(row.createdAt).getTime() || 0;
+  return Array.from(groups.entries()).map(([taskId, rows]) => ({
+    taskId,
+    rows: [...rows].sort((a, b) => time(a) - time(b)),
+  }));
 };
