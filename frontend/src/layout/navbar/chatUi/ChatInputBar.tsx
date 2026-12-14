@@ -80,16 +80,37 @@ const ChatInputBar = ({
 }: Props) => {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
+  // 비어 있으면 안내 글(placeholder)이 들어갈 높이로 잡는다. scrollHeight는 안내 글을 세지 않아,
+  // 좁은 패널에서 안내 글 둘째 줄이 잘렸다. 패널 너비가 바뀌면 줄 수도 바뀌므로 너비도 지켜본다.
   const adjustHeight = () => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, TEXTAREA_MAX_HEIGHT_PX)}px`;
+    let height = el.scrollHeight;
+    if (!el.value && el.placeholder) {
+      el.value = el.placeholder;
+      height = el.scrollHeight;
+      el.value = "";
+    }
+    el.style.height = `${Math.min(height, TEXTAREA_MAX_HEIGHT_PX)}px`;
   };
 
   useEffect(() => {
     adjustHeight();
-  }, [value, showTextarea]);
+  }, [value, showTextarea, placeholder]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      adjustHeight();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [showTextarea]);
 
   useEffect(() => {
     if (!focusNonce) return;

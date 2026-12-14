@@ -8,6 +8,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { boardScoped, boardTwinLine, boardTwinOf, getSetting, resolveTarget, sameValue } from "../lib/settingsCatalog.js";
+import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
 
 const CHANGED = "카드를 만든 뒤 설정이 바뀌었습니다. 다시 요청해 주세요.";
 
@@ -71,6 +72,8 @@ export default defineTool({
     // "이 보드 채팅 꺼 줘"로 학교 전체 설정 카드를 만들지 않는다(누를 때가 아니라 카드를 만들 때 본다).
     const asked = getSetting(data.setting);
     if (asked && boardTwinOf(asked.id) && boardScoped(ctx)) return { error: "INVALID_INPUT", summary: boardTwinLine(asked) };
+    // "이미지 생성만 꺼 줘"로 학교 AI 전체를 끄는 카드를 만들지 않는다(#1027).
+    if (wrongWholeAi(asked, ctx)) return { error: "INVALID_INPUT", summary: aiFeatureLine(ctx) };
     const p = await plan(ctx, data);
     if (p.error) return p;
     const { setting, target, current, next } = p;
