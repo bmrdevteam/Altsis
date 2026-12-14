@@ -685,6 +685,7 @@ export const appendAlterTurn = async ({
   draft,
   confirmation,
   customSkill,
+  schoolContext,
   scheduleProposal,
   ask,
   links,
@@ -711,11 +712,7 @@ export const appendAlterTurn = async ({
     });
     // 학기 전환 후에도 이어서 사용 — 최근 학기/학교 메타만 갱신
     conversation.season = seasonId;
-    if (schoolId && !conversation.school) {
-      conversation.school = schoolId;
-    } else if (schoolId) {
-      conversation.school = schoolId;
-    }
+    if (schoolId) conversation.school = schoolId;
     // 한 대화에서 여러 Skill 허용 — lastSkill은 최근 실행 스킬 메타로만 갱신
   } else {
     conversation = await AlterConversation(academyId).create({
@@ -761,6 +758,7 @@ export const appendAlterTurn = async ({
       draft: draft || null,
       confirmation: confirmation || null,
       customSkill: normalizeCustomSkillLabel(customSkill),
+      ...(schoolContext === true ? { schoolContext: true } : {}),
       scheduleProposal: normalizeScheduleProposal(scheduleProposal),
       ask: normalizeAskCard(ask),
       links: normalizeAlterGuideLinks(links),

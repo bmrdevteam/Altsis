@@ -132,8 +132,11 @@ const validId = (id) => {
   return id;
 };
 
+/** 개인 기억만. 학교 맥락(kind school, #878)은 쓴 사람의 것이 아니라 학교 것이라 여기서 다루지 않는다. */
+const PERSONAL = { kind: { $ne: "school" } };
+
 // 보존 기한이 지난 기억은 TTL 인덱스가 곧 지운다. 그 사이에도 목록·개수에 넣지 않는다.
-const liveOf = (userId) => ({ user: userId, expiresAt: { $gt: new Date() } });
+const liveOf = (userId) => ({ user: userId, ...PERSONAL, expiresAt: { $gt: new Date() } });
 
 export const listMemories = async ({ academyId, userId }) => {
   const docs = await AlterMemory(academyId).find(liveOf(userId)).sort({ createdAt: -1 }).lean();
@@ -199,7 +202,7 @@ export const updateMemory = async ({ academyId, userId, id, content, kind }, dep
   const set = { content: text, source: "user" };
   if (MEMORY_KINDS.includes(kind)) set.kind = kind;
   const doc = await AlterMemory(academyId).findOneAndUpdate(
-    { _id: id, user: userId },
+    { _id: id, user: userId, ...PERSONAL },
     { $set: set },
     { new: true }
   );
@@ -208,12 +211,12 @@ export const updateMemory = async ({ academyId, userId, id, content, kind }, dep
 };
 
 export const deleteMemory = async ({ academyId, userId, id }) => {
-  const result = await AlterMemory(academyId).deleteOne({ _id: validId(id), user: userId });
+  const result = await AlterMemory(academyId).deleteOne({ _id: validId(id), user: userId, ...PERSONAL });
   if (result.deletedCount !== 1) throw new AlterError("NOT_FOUND", 404, "기억을 찾을 수 없습니다.");
 };
 
 export const deleteAllMemories = async ({ academyId, userId }) => {
-  const result = await AlterMemory(academyId).deleteMany({ user: userId });
+  const result = await AlterMemory(academyId).deleteMany({ user: userId, ...PERSONAL });
   return result.deletedCount || 0;
 };
 
@@ -223,7 +226,7 @@ export const deleteAllMemories = async ({ academyId, userId }) => {
  */
 export const memoryPromptNote = async ({ academyId, userId }) => {
   const docs = await AlterMemory(academyId)
-    .find({ user: userId, expiresAt: { $gt: new Date() } })
+    .find(liveOf(userId))
     .sort({ createdAt: -1 })
     .limit(MEMORY_LIMITS.perUser)
     .lean();
