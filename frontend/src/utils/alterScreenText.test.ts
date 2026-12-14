@@ -182,3 +182,37 @@ describe("열린 팝업을 먼저 읽는다(#965)", () => {
     expect(withOpenPopup(null, popup)).toBe(popup);
   });
 });
+
+describe("큰 표와 잘린 화면(#967)", () => {
+  const userRows = (n: number) =>
+    Array.from({ length: n }, (_v, i) => {
+      const auth = i === 1 ? "매니저" : i === 0 ? "멤버" : "관리자";
+      const name = i < 2 ? "매니저" : `사용자${i}`;
+      return `<tr><td><input type="checkbox" /></td><td>${auth}</td><td>${name}</td><td>user${i}</td><td>자세히</td></tr>`;
+    }).join("");
+
+  test("행이 많은 표는 머리글을 한 번만 적고, 빈 열을 빼고, 행 수를 적는다", () => {
+    const root = mount(`<table><tr><th></th><th>등급</th><th>이름</th><th>ID</th><th>자세히</th></tr>${userRows(50)}</table>`);
+    const lines = tableText(root.querySelector("table") as Element).split("\n");
+    expect(lines[0]).toBe("(표 머리글: 등급 | 이름 | ID | 자세히)");
+    expect(lines[1]).toBe("(행 50개. 한 줄이 한 행이고 값은 머리글 차례, 빈 값은 -)");
+    expect(lines[2]).toBe("멤버 | 매니저 | user0 | 자세히");
+    expect(lines[3]).toBe("매니저 | 매니저 | user1 | 자세히");
+    expect(lines).toHaveLength(52);
+    expect(lines.join("\n").length).toBeLessThan(2000);
+  });
+
+  test("작은 표는 예전처럼 값마다 머리글을 붙인다", () => {
+    const root = mount(`<table><tr><th>등급</th><th>이름</th></tr>${"<tr><td>멤버</td><td>가</td></tr>".repeat(12)}</table>`);
+    expect(tableText(root.querySelector("table") as Element).split("\n")[1]).toBe("등급: 멤버 · 이름: 가");
+  });
+
+  test("화면 글자가 한도를 넘으면 잘렸다고 맨 앞에 알린다", () => {
+    const long = mount(`<p>${"가".repeat(12000)}</p>`);
+    const fields = readScreenSnapshot(long, "")?.snapshot.items?.[0].fields || {};
+    expect(Object.keys(fields)[0]).toBe("읽은 범위");
+    expect(fields["읽은 범위"]).toMatch(/^화면 글자 12,000자 중 앞 9,000자만 실었습니다/);
+    const short = readScreenSnapshot(mount("<p>짧은 화면</p>"), "")?.snapshot.items?.[0].fields || {};
+    expect(short["읽은 범위"]).toBeUndefined();
+  });
+});
