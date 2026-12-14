@@ -35,6 +35,8 @@ import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
+import { useTaskResume } from "./alterUi/useTaskResume";
+import OpenTasksChip from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
@@ -3026,6 +3028,8 @@ const AlterPanel = ({ onClose }: Props) => {
 
   // 카드를 누른 뒤 남은 단계가 있으면 카드 id로 다음 턴을 보낸다(#866).
   const resumeAfterCard = useConfirmationResume((label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }));
+  // 진행 중 작업 이어 하기(#877). 다른 대화의 작업이면 그 대화를 연 뒤 잇는다.
+  const resumeTask = useTaskResume({ conversationId, isWorking, openConversation: (id) => openConversation(id), run: (label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }) });
   const answerConfirmation = async (
     msgId: string,
     card: NonNullable<ChatMessage["confirmation"]>,
@@ -4948,6 +4952,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
       <div className={style.composerWrap}>
         <AiUsageBar usage={myUsage} />
+        <OpenTasksChip seasonId={currentSeason?._id} refreshKey={messages.length} disabled={isWorking} onResume={resumeTask} />
         {attachmentChips}
         {(() => {
           const note = messageLengthNote(draft.length);
