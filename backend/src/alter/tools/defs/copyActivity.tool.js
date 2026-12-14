@@ -13,6 +13,7 @@ import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
+import { verifySavedForm } from "../lib/savedRead.js";
 import { findActivities, formStamp, pickEditableActivity } from "../lib/editableActivity.js";
 import { editPath } from "./createActivity.tool.js";
 
@@ -82,9 +83,12 @@ const copyActivity = defineTool({
     return {
       summary: `${quoteWith(title, "을/를")} 만들었습니다(${copy.isDraft === false ? "공개" : "비공개"}).`,
       links: copy._id ? [{ kind: "page", title: `「${title.slice(0, 30)}」 열기`, path: editPath(boardId, copy._id) }] : [],
+      ...(copy._id ? { expect: { id: String(copy._id) } } : {}),
       refresh: "boards",
     };
   },
+  // 저장 뒤 다시 읽기(#879): 활동을 id로 다시 읽어 expect와 견준다.
+  verify: (ctx, data, done) => verifySavedForm(ctx.academyId, done?.expect),
 });
 
 export default copyActivity;
