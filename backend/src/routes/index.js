@@ -55,6 +55,8 @@ import { resolveFormResponseDraftContext } from "../alter/tools/lib/formResponse
 import { saveSyllabusDraft } from "../alter/tools/lib/syllabusDraftSave.js";
 import { registerAuditPort } from "../alter/skills/auditPort.js";
 import { confirmationMongoPort } from "../services/alterConfirmations.js";
+import { registerTaskPort } from "../alter/skills/taskStore.js";
+import { taskMongoPort } from "../services/alterTasks.js";
 import { recordAlterAudit, startAuditPurge } from "../services/alterAudit.js";
 import { runChatWeb } from "../services/alterChatWeb.js";
 import generateImageTool from "../alter/tools/defs/generateImage.tool.js";
@@ -65,6 +67,7 @@ import { executeSearchSkill } from "../services/alterSearch.js";
 registerAlterAgentRunner(runChatAgent);
 registerChatWeb(runChatWeb);
 registerConfirmationPort(confirmationMongoPort);
+registerTaskPort(taskMongoPort);
 registerAuditPort(recordAlterAudit);
 startAuditPurge();
 for (const skillId of [
