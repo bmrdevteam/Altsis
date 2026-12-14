@@ -20,6 +20,7 @@ import { inlineShortDraft, isMessageBodyAnswer } from "../inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, userAsSubject, weekendNote } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
+import { WEEK_LEAD_STEP } from "../weekLead.js";
 
 const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
@@ -197,6 +198,8 @@ export const POST_STEPS = [
       return state;
     },
   },
+  // 한 주를 정리한 답 첫 줄에 기간이 없으면 넣는다(#901).
+  WEEK_LEAD_STEP,
   {
     // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
     // 내용을 건네며 일부만 확인할 수 없다고 짚은 답은 "일부만 답함"으로 따로 남긴다(#964).

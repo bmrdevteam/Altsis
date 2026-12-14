@@ -159,9 +159,10 @@ describe("get_my_day 실행", () => {
     expect(out.answerFacts[0]).toMatch(/준비는 다음 주/);
   });
 
-  test("준비가 아닌 정리이거나 학교 날이 남았으면 그대로 본다", async () => {
+  test("준비가 아닌 정리이거나 학교 날이 남았으면 준비 바꿈은 없다", async () => {
     const sat = await getMyDay.handler({ ...ctx, now: "2026-12-12T08:00:00Z", userMessage: "이번 주 어땠는지 정리해 줘" }, { date: "2026-12-07", days: 7 });
-    expect(sat.weekShift).toBeUndefined();
+    // 정리는 다음 주로 넘기지 않고, 캘린더와 같은 그 주(일~토)로 본다(#901).
+    expect(sat.weekShift).toBe("이번 주는 캘린더 화면과 같은 일~토 기간(12월 6일(일)~12월 12일(토))으로 읽었습니다.");
     const thu = await getMyDay.handler({ ...ctx, now: "2026-12-10T08:00:00Z", userMessage: "이번 주 수업 준비" }, { date: "2026-12-07", days: 7 });
     expect(thu.weekShift).toBeUndefined();
   });
@@ -169,7 +170,10 @@ describe("get_my_day 실행", () => {
   test("일요일에 이번 주를 물으면 캘린더처럼 오늘(일)~토요일을 읽고 그 기간을 준다(#901)", async () => {
     const sunCtx = { ...ctx, now: "2026-12-13T00:00:00Z", userMessage: "이번 주 내 일정 알려줘" };
     const out = await getMyDay.handler(sunCtx, { date: "2026-12-07", days: 7 });
-    expect(out.weekShift).toBe("오늘이 일요일이라 이번 주는 캘린더 화면과 같은 기간(12월 13일(일)~12월 19일(토))으로 읽었습니다.");
+    expect(out.weekShift).toBe("이번 주는 캘린더 화면과 같은 일~토 기간(12월 13일(일)~12월 19일(토))으로 읽었습니다.");
+    // 화요일에도 월~일(12/14~12/20)이 아니라 캘린더와 같은 12/13~12/19로 읽는다(#901 12/15 재검증).
+    const tue = await getMyDay.handler({ ...sunCtx, now: "2026-12-15T00:00:00Z" }, { date: "2026-12-14", days: 7 });
+    expect(tue.answerFacts[0]).toMatch(/12월 13일\(일\)~12월 19일\(토\)/);
     expect(out.answerFacts[0]).toMatch(/12월 13일\(일\)~12월 19일\(토\)/);
     expect(out.summary).toMatch(/첫 줄/);
   });
@@ -190,10 +194,13 @@ describe("get_my_day 실행", () => {
   test("일요일이 아니거나 이번 주가 아니거나 이미 오늘부터 읽으면 그대로 둔다", () => {
     const base = { from: "2026-12-07", days: 7, today: "2026-12-13", message: "이번 주 일정" };
     expect(calendarWeekShift(base)).toBe("2026-12-13");
-    expect(calendarWeekShift({ ...base, today: "2026-12-12" })).toBe("");
+    expect(calendarWeekShift({ ...base, today: "2026-12-12" })).toBe("2026-12-06");
+    expect(calendarWeekShift({ ...base, today: "2026-12-15", from: "2026-12-14" })).toBe("2026-12-13");
+    expect(calendarWeekShift({ ...base, today: "2026-12-12", message: "이번 주 수업 준비" })).toBe("");
     expect(calendarWeekShift({ ...base, message: "지난주 일정" })).toBe("");
     expect(calendarWeekShift({ ...base, from: "2026-12-13" })).toBe("");
     expect(calendarWeekShift({ ...base, from: "2026-12-14" })).toBe("");
+    expect(calendarWeekShift({ ...base, days: 1 })).toBe("");
   });
 
   test("학생은 쓸 수 없다", async () => {
