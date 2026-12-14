@@ -3,13 +3,12 @@
  * 실행 직전에 접근을 다시 보고 입력을 다시 검증한다. 카드는 한 번만 쓰인다(dispatch의 spend).
  */
 
-import { AlterError, toPublicAlterError } from "../core/errors.js";
-import { resolveAlterContext } from "../policy/access.js";
+import { AlterError } from "../core/errors.js";
 import { actorFromAlterCtx, evaluateSkillAccess, flagsForTurn } from "../policy/skillGate.js";
 import { logger } from "../../log/logger.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
 import { CARD_SUMMARY_LIMIT } from "../core/confirmation.js";
-import { actorIdOf, issueCard, loadRecord, noteDispatch, spendRecord } from "../skills/confirmationStore.js";
+import { actorIdOf, issueCard, loadRecord, noteDispatch, setRecheck, spendRecord } from "../skills/confirmationStore.js";
 import { describeInputIssue } from "./lib/inputIssue.js";
 import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
@@ -19,20 +18,16 @@ import { notForSummary, unsupportedAsks } from "../routing/rules/notFor.js";
 import { auditStep, publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
+import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 
 const writeTools = new Map();
-
-/** 저장 결과의 바로가기. 앱 안 경로("/"로 시작)만, 네 개까지. 링크 칩과 같은 모양({ kind, title, path })이다. */
-const appLinks = (links) =>
-  (Array.isArray(links) ? links : [])
-    .filter((link) => link && typeof link.path === "string" && link.path.startsWith("/") && !link.path.startsWith("//"))
-    .filter((link) => !link.path.includes("://") && !link.path.includes("\\"))
-    .map((link) => ({ kind: "page", title: String(link.title || "열기").slice(0, 40), path: link.path.slice(0, 300) }))
-    .slice(0, 4);
 
 export const registerWriteTool = (tool) => {
   writeTools.set(tool.name, tool);
 };
+
+/** 이름으로 등록된 쓰기 도구를 찾는다(writeRecheck). */
+export const writeToolOf = (name) => writeTools.get(name) || null;
 
 /**
  * 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다.
@@ -246,23 +241,6 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   };
 };
 
-/** 실행 직전 접근 판정. 카드 하나에 여러 쓰기가 담겨도 한 번만 읽는다. */
-const resolveCommitAccess = async ({ academyId, user, seasonId }, deps) => {
-  try {
-    const access = await (deps.resolveAccess || resolveAlterContext)(academyId, user, seasonId, {
-      runner: "chat",
-      skipQuota: true,
-      // 학생 모드의 쓰기는 아래 게이트가 studentAllowed로 다시 거른다.
-      allowStudent: true,
-    });
-    return { access };
-  } catch (err) {
-    const status = Number(err?.status) || 500;
-    const code = status === 404 ? "NOT_FOUND" : status === 403 ? "FORBIDDEN" : "INVALID";
-    return { failed: { ok: false, code, message: toPublicAlterError(err).message } };
-  }
-};
-
 /** 쓰기 하나를 실행한다. 역할·플래그 판정과 입력 검증을 도구마다 다시 본다. */
 const commitOne = async ({ academyId, user, seasonId, access, toolName, input, pin, request = "" }) => {
   const tool = writeTools.get(toolName);
@@ -313,7 +291,10 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     // 저장 뒤 다시 읽기(#879). 맞지 않거나 읽지 못하면 답에 붙인다.
     const verified = await checkSaved(tool, ctx, parsed.data, done);
     const text = `${withoutToolNames(done?.summary) || "저장했습니다."}${readBack}${checkText(verified)}`;
-    return { ok: true, text, check: verified.check, ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+    // 확인되지 않은 저장은 "다시 확인"이 같은 확인을 다시 돌릴 수 있게 입력과 저장 결과를 남긴다(#879 Q1 B).
+    const unsure = verified.check === "failed" || verified.check === "error";
+    const recheck = unsure ? [{ toolName, input: parsed.data, done: { expect: done?.expect ?? null, saved: done?.saved ?? null } }] : null;
+    return { ok: true, text, check: verified.check, ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -352,7 +333,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   const links = appLinks(results.flatMap((one) => one.links || []));
   const saved = results.filter((one) => one.ok && one.saved).pop()?.saved;
   const check = mergeChecks(results.filter((one) => one.ok).map((one) => one.check));
-  return { ok: true, text: lines.join("\n"), ...(check ? { check } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+  const recheck = results.flatMap((one) => (one.ok && one.recheck) || []);
+  return { ok: true, text: lines.join("\n"), ...(check ? { check } : {}), ...(recheck.length ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
 };
 
 /**
@@ -383,6 +365,7 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
   const settled = await settlePlan({ academyId, record, action, done });
   await audit(done.ok ? "execute" : "deny", done.ok ? "ALLOW" : done.code || "FAILED", { settled, check: done.ok ? done.check || "" : "" });
   const plan = publicPlan(settled);
+  if (done.ok && done.recheck?.length) await setRecheck(academyId, record.id, done.recheck);
   // 카드는 이미 썼다. 화면 기록도 쓴 카드로 바꾸도록 알린다.
   if (!done.ok) return { ...done, spent: true, ...(plan ? { plan } : {}) };
   return {
@@ -390,6 +373,8 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
     text: done.text || "",
     skillId: record.skillId,
     applied: true,
+    // 저장 뒤 다시 읽은 결과(#879). 화면은 failed·error면 "확인 안 됨"과 다시 확인·되돌리기를 보인다.
+    ...(done.check ? { check: done.check } : {}),
     ...(plan ? { plan } : {}),
     ...(done.refresh ? { refresh: done.refresh } : {}),
     ...(done.links?.length ? { links: done.links } : {}),

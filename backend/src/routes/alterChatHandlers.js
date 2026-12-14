@@ -330,6 +330,15 @@ export const postAlterConfirmation = async (req, res) => {
           confirmationId: req.params.id,
           status: "consumed",
         });
+      } else if (action === "recheck") {
+        // 다시 확인은 저장하지 않는다. 카드에 남은 확인 결과만 바꾼다(#879).
+        await syncAlterConfirmationMessage({
+          academyId: req.user.academyId,
+          userId: req.user._id,
+          confirmationId: req.params.id,
+          status: "consumed",
+          saveCheck: outcome.check,
+        });
       } else if (action === "proceed") {
         await syncAlterConfirmationMessage({
           academyId: req.user.academyId,
@@ -342,7 +351,7 @@ export const postAlterConfirmation = async (req, res) => {
           ...(outcome.review ? { review: outcome.review } : {}),
           ...(outcome.confirmation
             ? { confirmation: outcome.confirmation }
-            : { status: "consumed" }),
+            : { status: "consumed", ...(outcome.check ? { saveCheck: outcome.check } : {}) }),
           attachments: imageAttachments,
           ...(outcome.links?.length ? { links: outcome.links } : {}),
         });

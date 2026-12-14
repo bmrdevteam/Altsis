@@ -57,6 +57,11 @@ export const confirmationMongoPort = {
     const result = await AlterConfirmation(academyId).updateOne({ confirmationId: id }, { $set: { "payload.plan": plan } });
     return result.matchedCount === 1;
   },
+  /** 저장 뒤 확인되지 않은 쓰기만 바꾼다(confirmationStore setRecheck, #879). */
+  async setRecheck(academyId, id, recheck) {
+    const result = await AlterConfirmation(academyId).updateOne({ confirmationId: id }, { $set: { "payload.recheck": recheck } });
+    return result.matchedCount === 1;
+  },
   /** 계획을 읽은 뒤 바뀌지 않았을 때만 바꾼다(confirmationStore swapPlan). 조건과 바꾸기가 한 번의 갱신이다. */
   async swapPlan(academyId, id, expected, plan) {
     const result = await AlterConfirmation(academyId).updateOne(

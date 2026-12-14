@@ -10,6 +10,7 @@ import { asUsage } from "../core/usage.js";
 
 import { planDispatch } from "../policy/dispatchPlan.js";
 import { redeemWrite } from "../tools/writeConfirm.js";
+import { recheckWrite } from "../tools/writeRecheck.js";
 import { getCapability } from "./catalog.js";
 import {
   actorIdOf,
@@ -305,6 +306,8 @@ export const redeemDispatch = async ({
   confirmationId,
   action,
 } = {}) => {
+  // 이미 쓴 카드의 저장을 다시 읽어 본다(#879). 저장하지 않는다.
+  if (action === "recheck") return recheckWrite({ academyId, actorId, user, confirmationId });
   const record = await loadRecord(academyId, confirmationId);
   const redeemed = redeemConfirmation(record, { actorId, action });
   if (!redeemed.ok) return redeemed;

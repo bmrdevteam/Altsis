@@ -10,6 +10,9 @@ export const confirmationReply = (outcome = {}) => ({
   ...(outcome.refresh ? { refresh: outcome.refresh } : {}),
   ...(outcome.links?.length ? { links: outcome.links } : {}),
   ...(outcome.plan ? { plan: outcome.plan } : {}),
+  // 저장 뒤 다시 읽은 결과(#879): ok | failed | error | none. 다시 확인 응답이면 recheck가 true다.
+  ...(outcome.check ? { check: outcome.check } : {}),
+  ...(outcome.recheck ? { recheck: true } : {}),
   skill: outcome.skillId || null,
   message: outcome.text || "",
   draft: outcome.draft || null,

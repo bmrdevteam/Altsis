@@ -17,6 +17,11 @@ export type TAlterAuditRecord = {
   viewAcademyId?: string;
   viewFrom?: string;
   viewTo?: string;
+  /** 단계 계획(#866)의 작업 id와 단계 번호. 작업별로 묶을 때 쓴다(#879). */
+  taskId?: string;
+  stepId?: string;
+  /** 저장 뒤 다시 읽은 결과(#879): ok | failed | error | none */
+  check?: string;
 };
 
 export type TAlterAuditMetrics = {
