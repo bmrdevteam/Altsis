@@ -4,7 +4,8 @@
  */
 
 import mongoose from "mongoose";
-import { AlterMemory, CalendarEvent, ChatMessage, Comment, Post, Reminder } from "../../../models/index.js";
+import { AlterMemory, AltForm, CalendarEvent, ChatMessage, Comment, Post, Reminder } from "../../../models/index.js";
+import { gradingMode } from "./gradingPlan.js";
 
 const byId = (model, academyId, id, fields) =>
   mongoose.isValidObjectId(String(id || "")) ? model(academyId).findById(String(id)).select(fields).lean() : null;
@@ -34,6 +35,24 @@ export const verifySavedPost = async (academyId, done, read = readPost) => {
   if (title !== undefined && post.title !== title) return { ok: false, note: "저장된 글 제목이 요청과 다릅니다." };
   if (isDraft !== undefined && Boolean(post.isDraft) !== isDraft) return { ok: false, note: "글의 공개 상태가 요청과 다릅니다." };
   if (board !== undefined && String(post.board) !== board) return { ok: false, note: "글이 옮길 보드에 없습니다." };
+  return { ok: true };
+};
+
+export const readForm = (academyId, id) => byId(AltForm, academyId, id, "title fields settings isActive");
+
+/**
+ * 활동 도구의 다시 읽기: 활동이 남아 있고 제목·문항 수·채점 방식이 저장한 대로인지(expect).
+ * expect: { id, title?, fieldCount?, mode? }
+ */
+export const verifySavedForm = async (academyId, expect, read = readForm) => {
+  if (!expect?.id) return null;
+  const form = await read(academyId, expect.id);
+  if (!isLive(form)) return { ok: false, note: "저장한 활동을 찾지 못했습니다." };
+  if (expect.title !== undefined && form.title !== expect.title) return { ok: false, note: "저장된 활동 제목이 요청과 다릅니다." };
+  if (expect.fieldCount !== undefined && (form.fields || []).length !== expect.fieldCount) {
+    return { ok: false, note: "저장된 활동의 문항 수가 요청과 다릅니다." };
+  }
+  if (expect.mode !== undefined && gradingMode(form) !== expect.mode) return { ok: false, note: "활동의 채점 방식이 요청과 다릅니다." };
   return { ok: true };
 };
 
