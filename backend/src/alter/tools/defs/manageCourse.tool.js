@@ -265,6 +265,7 @@ const manageCourse = defineTool({
       const byId = new Map((students || []).map((row) => [idText(row._id), row]));
       const api = await enrollmentApi(ctx);
       const done = [];
+      const users = [];
       const failed = [];
       for (const id of ids) {
         const one = byId.get(id);
@@ -280,6 +281,7 @@ const manageCourse = defineTool({
             forbidden: "수강생을 초대할 권한이 없습니다. 교사 수강신청 권한은 학교 관리자가 정합니다.",
           });
           done.push(one.userName);
+          users.push(idText(one.user));
         } catch (err) {
           failed.push(`${one.userName}(${err?.message || "초대하지 못함"})`);
         }
@@ -289,6 +291,7 @@ const manageCourse = defineTool({
         summary: `「${syllabus.classTitle}」에 ${done.join(", ")} 학생을 수강생으로 초대했습니다.${failed.length ? ` 넣지 못한 학생: ${failed.join(", ")}.` : ""}`,
         links: [link],
         refresh: "syllabus",
+        expect: { syllabus: idText(syllabus), users },
       };
     }
     const before = data.action === "limit" ? [idText(syllabus), "limit", Number(syllabus.limit) || 0, Number(syllabus.count) || 0] : [idText(syllabus), "classroom", String(syllabus.classroom || "")];
@@ -305,7 +308,21 @@ const manageCourse = defineTool({
       forbidden: "이 수업 정보를 고칠 권한이 없습니다. 강의계획서 권한은 학교 관리자가 정합니다.",
     });
     const what = data.action === "limit" ? `수강정원을 ${limitText(data.limit)}${particle(limitText(data.limit), "으로/로")}` : `강의실을 ${data.classroom || "없음"}${particle(data.classroom || "없음", "으로/로")}`;
-    return { summary: `「${syllabus.classTitle}」의 ${what} 바꿨습니다.`, links: [link], refresh: "syllabus" };
+    return { summary: `「${syllabus.classTitle}」의 ${what} 바꿨습니다.`, links: [link], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
+  },
+  // 저장 뒤 다시 읽기(#879): 수업을 다시 읽어 수강생·정원·강의실이 요청대로인지 본다.
+  async verify(ctx, data, done) {
+    const id = done?.expect?.syllabus;
+    if (!id) return null;
+    const syllabus = await loadSyllabus(ctx, id);
+    if (!syllabus) return { ok: false, note: "수업을 다시 찾지 못했습니다." };
+    if (data.action === "invite") {
+      const { enrolledIds } = await loadRoster(ctx, syllabus);
+      const miss = (done.expect.users || []).filter((user) => !(enrolledIds || []).includes(user)).length;
+      return miss ? { ok: false, note: `초대한 학생 ${miss}명이 수강생 명단에 없습니다.` } : { ok: true };
+    }
+    const same = data.action === "limit" ? Number(syllabus.limit) === Number(data.limit) : String(syllabus.classroom || "") === String(data.classroom || "");
+    return same ? { ok: true } : { ok: false, note: data.action === "limit" ? "수업의 수강정원이 요청과 다릅니다." : "수업의 강의실이 요청과 다릅니다." };
   },
 });
 

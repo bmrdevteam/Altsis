@@ -13,7 +13,7 @@ import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
-import { buildPatches, criteriaLines, gradableFields, sheetLines } from "../lib/gradeSheet.js";
+import { buildPatches, criteriaLines, gradableFields, gradeSaved, sheetLines } from "../lib/gradeSheet.js";
 import { loadReadablePairs, pickReadableForm } from "../lib/readableForm.js";
 import { evaluationNamesIn } from "../lib/schoolVocabulary.js";
 
@@ -199,6 +199,17 @@ export default defineTool({
     return {
       summary: `${result.patches.length}명의 채점을 저장했습니다. 확정은 채점 화면에서 선생님이 합니다.`,
       refresh: "boards",
+      expect: { rows: result.patches.map((patch) => ({ id: idText(patch.row), byField: patch.byField })) },
     };
+  },
+  // 저장 뒤 다시 읽기(#879): 응답을 다시 읽어 채점한 점수·수준·코멘트가 그대로 있는지 본다.
+  async verify(ctx, data, done) {
+    const want = done?.expect?.rows || [];
+    if (!want.length) return null;
+    const sheet = await loadSheet(ctx, data.activity);
+    if (sheet.error) return null;
+    const byId = new Map(sheet.rows.map((row) => [idText(row), row]));
+    const miss = want.filter((one) => !byId.has(one.id) || !gradeSaved(byId.get(one.id), one.byField)).length;
+    return miss ? { ok: false, note: `채점 ${miss}명이 저장한 값과 다릅니다.` } : { ok: true };
   },
 });

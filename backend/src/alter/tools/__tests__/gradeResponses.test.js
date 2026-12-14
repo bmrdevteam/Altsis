@@ -122,6 +122,26 @@ describe("평가 활동 채점", () => {
     expect(calls).toHaveLength(1);
   });
 
+  test("저장 뒤 다시 읽기(#879): 응답을 다시 읽어 점수·수준·코멘트를 비교한다", async () => {
+    const sheetRowControllers = { updateAssessment: async (req, res) => res.status(200).send({}) };
+    const run = ctx({ deps: { sheetRowControllers } });
+    const plan = await gradeResponses.propose(run, {
+      activity: "광합성 탐구",
+      grades: [{ student: "엄다은", question: 1, score: 9 }, { student: "엄다은", question: 2, level: "중", comment: "근거" }],
+    });
+    const done = await gradeResponses.commit(run, plan.input);
+    expect(done.expect.rows).toEqual([{ id: "r1".padEnd(24, "0"), byField: { q1: { score: 9 }, q2: { byRubric: { r1: { levelId: "l2" } }, comment: "근거" } } }]);
+    expect(await gradeResponses.verify(run, plan.input, done)).toEqual({ ok: false, note: "채점 1명이 저장한 값과 다릅니다." });
+    const graded = { q1: { score: 9 }, q2: { byRubric: { r1: { levelId: "l2", points: 3 } }, comment: "근거" } };
+    const after = ctx({
+      deps: {
+        findSheetRows: async (req, res) =>
+          res.status(200).send({ rows: ROWS().map((one) => (one._respondentName === "엄다은" ? { ...one, data: { ...one.data, _assessment: { byField: graded } } } : one)) }),
+      },
+    });
+    expect(await gradeResponses.verify(after, plan.input, done)).toEqual({ ok: true });
+  });
+
   test("활동 이름이 없으면 볼 수 있는 평가 활동을 찾고, 없으면 보드에 채점할 답이 없다고 말한다", async () => {
     const none = await gradeResponses.propose(ctx({ deps: { readableFormPairs: async () => ({ visible: [], hiddenClass: [] }) } }), {});
     expect(none.error).toBe("INVALID_INPUT");
