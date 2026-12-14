@@ -33,6 +33,14 @@ export const checkSaved = async (tool, ctx, data, done) => {
   }
 };
 
+/** 다시 계획해 보면 "바꿀 것 없음(same)"이 나와야 하는 도구의 verify. skip(data)면 확인하지 않는다. */
+export const replanCheck = (plan, note, skip = () => false) => async (ctx, data) => {
+  if (skip(data)) return null;
+  const again = await plan(ctx, data);
+  if (again?.same) return { ok: true };
+  return again?.error ? null : { ok: false, note };
+};
+
 /** 다시 읽은 결과를 답에 붙일 문장. 확인되면 덧붙이지 않는다. */
 export const checkText = ({ check, note } = {}) => {
   if (check === "failed") return `\n\n${note ? `${note} ` : ""}${UNCONFIRMED_TEXT}`;

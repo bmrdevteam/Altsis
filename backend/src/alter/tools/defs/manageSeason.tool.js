@@ -1,12 +1,10 @@
 /**
- * 학기 준비 쓰기(관리자): 새 학기 만들기(앞 학기 복사 가능), 강의실·교과목 더하기, 학기 기간, 학기 시간표·강의계획서 양식 지정.
- * 확인 카드를 누르면 저장한다.
+ * 학기 준비 쓰기(관리자): 새 학기 만들기(앞 학기 복사 가능), 강의실·교과목 더하기, 학기 기간, 학기 시간표·강의계획서 양식 지정. 확인 카드를 누르면 저장한다.
  *
  * 전에는 "강의실 301호·302호 넣어 줘"에 쓸 도구가 없어 학교 관리 화면을 안내만 했다.
  * 저장은 화면과 같은 컨트롤러(controllers/seasons.js create·updateClassrooms·updateSubjects·updatePeriod·updateFormTimetable·updateFormSyllabus)를
- * 같은 사용자로 부르고,
- * 라우트 미들웨어(학기 학교 관리자)는 policy/seasonAccess.js로 카드 전과 저장 전에 다시 본다.
- * 더하기만 한다: 이미 있는 강의실·교과목은 건너뛰고, 지우기는 하지 않는다(쓰는 수업이 있을 수 있어 화면에서 한다).
+ * 같은 사용자로 부르고, 라우트 미들웨어(학기 학교 관리자)는 policy/seasonAccess.js로 카드 전과 저장 전에 다시 본다.
+ * 저장 뒤에는 다시 계획해 "이미 그 값"인지 본다(#879, 새 학기 만들기는 빼고). 더하기만 한다: 이미 있는 강의실·교과목은 건너뛰고, 지우기는 하지 않는다(쓰는 수업이 있을 수 있어 화면에서 한다).
  * 새 학기는 늘 비활성으로 만든다(교사·학생에게 보이지 않음). 반복 일정·학교 일정 복사는 학교 사람 모두에게 보이므로 하지 않는다.
  */
 
@@ -19,6 +17,7 @@ import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
+import { replanCheck } from "../lib/verifySaved.js";
 import {
   EVALUATION_EDIT_BY,
   EVALUATION_EDIT_LABEL,
@@ -360,6 +359,7 @@ export default defineTool({
   },
   promptHints: ["새 학기 만들기·복사, 학기 강의실·교과목 더하기, 학기 기간, 학기 시간표·강의계획서 양식, 학기 평가 항목: manage_season(강의실·교과목 지우기는 화면에서)."],
   include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
+  verify: replanCheck(plan, "학기 설정이 요청대로 바뀌지 않았습니다.", (data) => data.action === "create"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };

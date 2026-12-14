@@ -47,6 +47,17 @@ const assessmentOf = (row) => {
 
 export const isFinalized = (row) => assessmentOf(row)?.final?.status === "finalized";
 
+/** 저장 뒤 다시 읽기(#879): 이 행의 채점에 패치한 점수·수준·코멘트가 그대로 있는지. */
+export const gradeSaved = (row, byField = {}) => {
+  const saved = assessmentOf(row)?.byField || {};
+  return Object.entries(byField).every(([id, want]) => {
+    const got = saved[id] || {};
+    if (want.score !== undefined && got.score !== want.score) return false;
+    if (want.comment !== undefined && got.comment !== want.comment) return false;
+    return Object.entries(want.byRubric || {}).every(([rubric, level]) => got.byRubric?.[rubric]?.levelId === level.levelId);
+  });
+};
+
 /** 이미 채점한 문항 수(점수나 수준이 있는 것). */
 const gradedCount = (row, fields) => {
   const byField = assessmentOf(row)?.byField || {};
