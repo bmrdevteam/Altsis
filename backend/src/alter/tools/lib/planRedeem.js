@@ -47,3 +47,14 @@ export const publicPlan = (settled) => {
       }
     : null;
 };
+
+/**
+ * 감사 기록의 작업·단계(#879). 작업은 카드에 걸린 남은 단계 계획, 단계는 그 안의 번호다.
+ * 계획을 처음 건 카드는 계획의 단계보다 앞선 쓰기라 0이다. check는 저장 뒤 다시 읽은 결과다.
+ */
+export const auditStep = (record, settled, check = "") => {
+  const result = check ? { check } : {};
+  if (!settled?.plan?.id) return result;
+  const n = record?.payload?.planRef?.n;
+  return { ...result, taskId: String(settled.plan.id), stepId: String(Number.isInteger(n) ? n : 0) };
+};
