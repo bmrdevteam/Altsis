@@ -71,6 +71,7 @@ describe("alter tool contract", () => {
       "get_my_day",
       "get_my_courses",
       "get_classroom_usage",
+      "read_alter_audits",
       "get_my_students",
       "get_course_evaluations",
       "save_course_evaluations",

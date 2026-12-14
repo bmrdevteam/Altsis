@@ -81,6 +81,8 @@ const depsForMode = (mode, ctx = {}) => {
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
     alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
     externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0,
+    // Alter 감사 로그 읽기(#1098)는 학원 관리자 턴에만 싣는다. 다른 사람 턴의 도구 크기는 그대로다.
+    auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")),
   };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };
