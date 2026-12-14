@@ -16,6 +16,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel } from "../lib/boardTargets.js";
 import { chooseReadablePost, idText, postPath } from "../lib/boardPosts.js";
 import { callController } from "../lib/controllerCall.js";
+import { isLive, readPost } from "../lib/savedRead.js";
 
 const input = z
   .object({
@@ -94,7 +95,7 @@ export default defineTool({
       if (!canDeletePost(ctx.user, post, entry.board)) throw new AlterError("FORBIDDEN", 403, "이 글을 지울 권한이 없어졌습니다.");
       if (!post.isDraft) await call(api.update, { isDraft: true }, "글 비공개로 바꾸기", "글을 쓴 사람과 학교 관리자만 바꿀 수 있습니다.");
       await call(api.remove, {}, "글 지우기", "글을 쓴 사람과 학교 관리자만 글을 지울 수 있습니다.");
-      return { summary: `${quoteWith(post.title, "을/를")} 지웠습니다.`, refresh: "boards" };
+      return { summary: `${quoteWith(post.title, "을/를")} 지웠습니다.`, refresh: "boards", expect: { id: idText(post), gone: true } };
     }
     if (!canPinPost(ctx.user, entry.board)) throw new AlterError("FORBIDDEN", 403, "글 고정은 그 학교 관리자만 할 수 있습니다.");
     const pinOn = data.action === "pin";
@@ -103,6 +104,16 @@ export default defineTool({
       summary: pinOn ? `${quoteWith(post.title, "을/를")} 보드 목록 맨 위에 고정했습니다.` : `${quoteWith(post.title, "을/를")} 고정에서 풀었습니다.`,
       links: [{ kind: "page", title: `「${String(post.title).slice(0, 30)}」 열기`, path: postPath(idText(entry.board), idText(post)) }],
       refresh: "boards",
+      expect: { id: idText(post), isPinned: pinOn },
     };
+  },
+  // 저장 뒤 다시 읽기(#879): 지운 글은 더 보이지 않고, 고정한 글은 고정 상태가 바뀐 대로인지.
+  async verify(ctx, data, done) {
+    const expect = done?.expect;
+    if (!expect?.id) return null;
+    const post = await readPost(ctx.academyId, expect.id);
+    if (expect.gone) return isLive(post) ? { ok: false, note: "지운 글이 아직 보드에 있습니다." } : { ok: true };
+    if (!isLive(post)) return { ok: false, note: "글을 보드에서 찾지 못했습니다." };
+    return Boolean(post.isPinned) === expect.isPinned ? { ok: true } : { ok: false, note: "글 고정 상태가 요청과 다릅니다." };
   },
 });

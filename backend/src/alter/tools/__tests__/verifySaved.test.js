@@ -132,10 +132,21 @@ describe("다시 읽기 도우미", () => {
  * 다시 읽기를 갖춘 쓰기 도구. 나머지는 #879 다음 단계에서 하나씩 더한다.
  * 이 목록이 줄어들면 안 된다(다시 읽기를 뺀 도구가 생김).
  */
-const VERIFIED = ["create_calendar_event", "create_reminder", "delete_my_calendar_event", "remember", "update_my_calendar_event"];
+const VERIFIED = [
+  "change_setting",
+  "comment_post",
+  "create_calendar_event",
+  "create_reminder",
+  "delete_my_calendar_event",
+  "manage_post",
+  "remember",
+  "send_direct_message",
+  "update_my_calendar_event",
+  "write_post",
+];
 
 describe("다시 읽기를 갖춘 쓰기 도구", () => {
-  it("일정·리마인더·기억 도구는 저장 뒤 다시 읽는다", () => {
+  it("일정·리마인더·기억·설정·보드 글·댓글·메시지 도구는 저장 뒤 다시 읽는다", () => {
     const byName = Object.fromEntries(listTools().map((tool) => [tool.name, tool]));
     for (const name of VERIFIED) expect(typeof byName[name]?.verify).toBe("function");
   });
