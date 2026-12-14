@@ -1,13 +1,19 @@
 import { messageFromError } from "./_message";
 
 describe("messageFromError", () => {
-  test("maps axios response codes such as SEASON_SEAT_LIMIT", () => {
+  test("maps axios response codes such as ACTIVE_USER_LIMIT", () => {
     const err = {
-      response: { data: { message: "SEASON_SEAT_LIMIT" } },
+      response: { data: { message: "ACTIVE_USER_LIMIT" } },
     };
     expect(messageFromError(err)).toBe(
-      "활성 학기 등록 인원이 ALT 좌석 한도에 도달했습니다. 소유자에게 한도 상향을 요청하세요."
+      "활성 사용자 수가 ALT 한도에 도달했습니다. 졸업·퇴직한 사용자를 비활성화하거나 소유자에게 한도 상향을 요청하세요."
     );
+  });
+
+  test("maps USER_INACTIVATED for deactivated accounts", () => {
+    expect(
+      messageFromError({ response: { data: { message: "USER_INACTIVATED" } } })
+    ).toBe("비활성화된 계정입니다. 학교 관리자에게 문의하세요.");
   });
 
   test("does not treat the error object itself as a message key", () => {

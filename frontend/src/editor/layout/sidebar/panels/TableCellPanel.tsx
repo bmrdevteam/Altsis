@@ -8,6 +8,10 @@ import style from "../../../editor.module.scss";
 import useEditorStore from "../../../store/useEditorStore";
 import useGenerateId from "../../../../hooks/useGenerateId";
 import { CellType, TableBlockData, TextAlign } from "../../../types";
+import {
+  FILE_CELL_MAX_LIMIT,
+  resolveFileCellMax,
+} from "../../../functions/fileCell";
 import Menu from "../Menu";
 import SubSection from "../SubSection";
 import DataConnPopup from "../DataConnPopup";
@@ -840,6 +844,7 @@ const TableCellPanel = () => {
                 <option value="checkbox">체크박스셀</option>
                 <option value="input">입력셀</option>
                 <option value="select">선택셀</option>
+                <option value="file">파일셀</option>
               </select>
             </div>
 
@@ -956,6 +961,58 @@ const TableCellPanel = () => {
                   <ToggleSwitch
                     defaultChecked={cell.required}
                     onChange={(e: boolean) => updateCellProp({ required: e })}
+                  />
+                </div>
+              </>
+            )}
+
+            {/* File type settings */}
+            {cell.type === "file" && (
+              <>
+                <div className={style.grid_item}>
+                  <label>표시 이름</label>
+                  <input
+                    type="text"
+                    value={cell.name ?? ""}
+                    placeholder="선택 사항"
+                    onChange={(e) => updateCellProp({ name: e.target.value })}
+                  />
+                </div>
+                <div className={style.grid_item}>
+                  <label>허용 형식</label>
+                  <select
+                    value={cell.fileAccept ?? "any"}
+                    style={{
+                      height: "28px",
+                      fontSize: "12px",
+                      backgroundColor: "var(--background-color)",
+                      border: "none",
+                      borderRadius: "6px",
+                      padding: "0 8px",
+                      color: "var(--accent-1)",
+                    }}
+                    onChange={(e) =>
+                      updateCellProp({
+                        fileAccept: e.target.value as "any" | "image",
+                      })
+                    }
+                  >
+                    <option value="any">모든 파일</option>
+                    <option value="image">이미지만</option>
+                  </select>
+                </div>
+                <div className={style.grid_item}>
+                  <label>최대 개수</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={FILE_CELL_MAX_LIMIT}
+                    value={resolveFileCellMax(cell.maxFiles)}
+                    onChange={(e) =>
+                      updateCellProp({
+                        maxFiles: resolveFileCellMax(e.target.value),
+                      })
+                    }
                   />
                 </div>
               </>

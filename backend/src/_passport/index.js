@@ -13,6 +13,8 @@ const config = () => {
     User(academyId).findOne({ _id }, (err, user) => {
       if (err) return done(err);
       if (!user) return done(null, false);
+      // 비활성화된 계정은 남아 있던 세션도 바로 끊는다.
+      if (user.isActive === false) return done(null, false);
       user.academyId = academyId;
       return done(null, user);
     });

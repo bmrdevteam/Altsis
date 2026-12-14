@@ -1,135 +1,161 @@
 @media print {
-    .tab_menu_container {
-        display: none !important;
-    }
+  .tab_menu_container {
+    display: none !important;
+  }
 }
 
 .tab {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    width: 100%;
-    flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  flex: 1 1 auto;
 }
 
 .tab_body {
-    min-width: 0;
-    flex: 1 1 auto;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .tab_menu_container {
-    flex-shrink: 0;
+  flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+  width: 100%;
+  background-color: var(--background-color);
+  -ms-overflow-style: none;
+  /* IE and Edge */
+  scrollbar-width: none;
+
+  border-bottom: var(--border-default);
+
+  &.tab_menu_container_with_start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 16px;
     overflow-x: auto;
-    overflow-y: hidden;
-    position: relative;
-    width: 100%;
-    background-color: var(--background-color);
-    -ms-overflow-style: none;
-    /* IE and Edge */
-    scrollbar-width: none;
+    padding-top: 4px;
 
-    border-bottom: var(--border-default);
-
-    &.tab_menu_container_with_start {
-        display: flex;
-        align-items: flex-end;
-        gap: 8px 16px;
-        overflow-x: auto;
-        padding-top: 4px;
-
-        .tab_header_start {
-            flex-shrink: 0;
-            min-width: 0;
-            padding-bottom: 8px;
-        }
-
-        .tab_menu {
-            flex: 1 1 auto;
-            width: auto;
-            min-width: 0;
-            justify-content: flex-end;
-
-            .tab_menu_item {
-                height: 40px;
-                padding: 0 12px;
-            }
-        }
+    .tab_header_start {
+      flex-shrink: 0;
+      min-width: 0;
+      /* 아바타 링(box-shadow)이 overflow에 잘리지 않도록 여백 확보 */
+      padding: 6px 0 8px 6px;
     }
+
+    .tab_menu {
+      flex: 1 1 auto;
+      width: auto;
+      /* 공간이 모자라면 겹치지 않고 다음 줄로 내려감 */
+      min-width: max-content;
+
+      .tab_menu_item {
+        height: 40px;
+        padding: 0 12px;
+      }
+    }
+
+    /* 모바일: 사용자 정보 위, 탭 메뉴 아래로 쌓아 겹치지 않게 함.
+           탭이 넘치면 왼쪽 정렬 상태에서 가로 스크롤 */
+    @media (max-width: 768px) {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      overflow-x: visible;
+
+      .tab_header_start {
+        padding-bottom: 4px;
+      }
+
+      .tab_menu {
+        justify-content: flex-start;
+        width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+
+        .tab_menu_item {
+          flex-shrink: 0;
+        }
+      }
+    }
+  }
 }
 
 .tab_menu_container::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
 
 .tab_menu {
-    width: 100%;
+  width: 100%;
+  display: flex;
+  justify-content: var(--tab-menu-justify, center);
+  align-items: center;
+
+  .tab_menu_item {
+    cursor: pointer;
+    white-space: nowrap;
+    color: var(--accent-3);
+    border-radius: 4px;
     display: flex;
+    font-size: 14px;
+    height: 48px;
+    padding: 0 14px;
     justify-content: center;
     align-items: center;
+    position: relative;
+    font-family: "Pretendard";
+    font-weight: 600;
+  }
 
-    .tab_menu_item {
-        cursor: pointer;
-        white-space: nowrap;
-        color: var(--accent-3);
-        border-radius: 4px;
-        display: flex;
-        font-size: 14px;
-        height: 48px;
-        padding: 0 14px;
-        justify-content: center;
-        align-items: center;
-        position: relative;
-        font-family: 'Pretendard';
-        font-weight: 600;
+  .tab_menu_item.active {
+    color: var(--primary-text-color);
+  }
 
-    }
+  .tab_menu_item.active::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    bottom: 0px;
+    border-radius: 1px 1px 0 0;
+    border-bottom: var(--border-default);
+    border-color: var(--primary-text-color);
+  }
 
-    .tab_menu_item.active {
-        color: var(--primary-text-color);
-
-
-    }
-
-    .tab_menu_item.active::after {
-        content: "";
-        position: absolute;
-        width: 100%;
-        bottom:0px;
-        border-radius: 1px 1px 0 0;
-        border-bottom: var(--border-default);
-        border-color:var(--primary-text-color) ;
-
-    }
-
-    .tab_badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 18px;
-        height: 18px;
-        padding: 0 5px;
-        margin-left: 6px;
-        border-radius: 9px;
-        /* 할 일·미확인 — soft 빨강 (테마 status-error) */
-        background-color: var(--status-error-bg, #fff2f0);
-        color: var(--status-error, #ff4d4f);
-        border: 1px solid var(--status-error-border, #ffccc7);
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 1;
-        box-sizing: border-box;
-    }
-
+  .tab_badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    margin-left: 6px;
+    border-radius: 9px;
+    /* 할 일·미확인 — soft 빨강 (테마 status-error) */
+    background-color: var(--status-error-bg, #fff2f0);
+    color: var(--status-error, #ff4d4f);
+    border: 1px solid var(--status-error-border, #ffccc7);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    box-sizing: border-box;
+  }
 }
 
 /* ─── 새 디자인 스타일(베타): 굵은 밑줄 (왼쪽 정렬은 Tab.tsx에서) ─── */
 :global(:root[data-style="modern"]) {
-    .tab_menu .tab_menu_item {
-        height: 44px;
-    }
+  .tab_menu .tab_menu_item {
+    height: 44px;
+  }
 
-    .tab_menu .tab_menu_item.active::after {
-        border-bottom-width: 2px;
-        border-radius: 2px 2px 0 0;
-    }
+  .tab_menu .tab_menu_item.active::after {
+    border-bottom-width: 2px;
+    border-radius: 2px 2px 0 0;
+  }
 }
