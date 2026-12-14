@@ -2,11 +2,11 @@
  * 학원 소유자가 허용한 외부 MCP 서버(Streamable HTTP)를 Alter가 부른다.
  * - 서버 등록·도구 목록 받기·허용 도구 고르기·지우기는 소유자만(routes/academies.js).
  * - Alter는 허용한 서버의 허용한 도구만 부른다. 결과는 외부 글이라 untrusted로 다룬다.
+ * - 도구마다 소유자가 허용한 인자만 보낸다(기본 차단). 학생 이름·연락처·평가 같은 인자는 허용하지 못한다(alterExternalTools.js, #880).
  * - 연결은 utils/safeHttp.js(https, 공개 주소만, 리다이렉트 없음, 크기·시간 제한)로 한다.
  * - 토큰은 ENCKEY_S로 감싸 저장하고 응답에 넣지 않는다. 키가 없으면 토큰 있는 서버는 저장하지 않는다.
  * - 학원 스위치(alterExternalMcpEnabled, 기본 꺼짐)가 꺼져 있으면 부르지 않는다.
  */
-import crypto from "crypto";
 import { AlterError } from "../alter/core/errors.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { conn } from "../_database/mongodb/index.js";
@@ -15,6 +15,7 @@ import { getDayWindowUTC } from "./aiUsageQuota.js";
 import { findStudentNames, normalizeMemoryText } from "./alterMemories.js";
 import { checkPublicHttpsUrl, safeHttpsPost } from "../utils/safeHttp.js";
 import { openSecret, sealSecret, secretKey } from "../utils/secretBox.js";
+import { applyToolChoices, catalogParams, publicTool, toolsFromList as listTools, unsentFields } from "./alterExternalTools.js";
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
 export const EXTERNAL_MCP_LIMITS = Object.freeze({
@@ -33,7 +34,6 @@ export const EXTERNAL_MCP_FEATURE = "alter-external-mcp";
 
 const NAME_RE = /^[a-z][a-z0-9-]{1,29}$/;
 const ACADEMY_RE = /^[a-zA-Z0-9]{2,20}$/;
-const TOOL_NAME_RE = /^[a-zA-Z0-9_.\-/]{1,64}$/;
 
 const fail = (code, status, message) => new AlterError(code, status, message);
 
@@ -161,43 +161,11 @@ const publicServer = (doc) => ({
   serverName: doc.serverName || "",
   lastSyncedAt: doc.lastSyncedAt || null,
   lastError: doc.lastError || "",
-  tools: (doc.tools || []).map((tool) => ({
-    name: tool.name,
-    title: tool.title || "",
-    description: tool.description || "",
-    readOnlyHint: tool.readOnlyHint === true,
-    allowed: tool.allowed === true,
-  })),
+  tools: (doc.tools || []).map(publicTool),
 });
 
-/** 설명과 인자 모양의 지문. 바뀌면 소유자가 다시 허용해야 한다. */
-const fingerprintOf = (tool) =>
-  crypto
-    .createHash("sha256")
-    .update(JSON.stringify([tool.title || "", tool.description || "", tool.inputSchema || {}, tool.readOnlyHint === true]))
-    .digest("hex");
-
-const toolsFromList = (result, previous = []) => {
-  const allowedBefore = new Map(previous.filter((tool) => tool.allowed).map((tool) => [tool.name, tool.fingerprint]));
-  const list = Array.isArray(result?.tools) ? result.tools : [];
-  return list
-    .filter((tool) => TOOL_NAME_RE.test(String(tool?.name || "")))
-    .slice(0, EXTERNAL_MCP_LIMITS.toolsPerServer)
-    .map((tool) => {
-      const row = {
-        name: String(tool.name),
-        title: oneLine(tool.title || tool.annotations?.title, 80),
-        description: oneLine(tool.description, 300),
-        readOnlyHint: tool.annotations?.readOnlyHint === true,
-        inputSchema: tool.inputSchema && typeof tool.inputSchema === "object" ? tool.inputSchema : {},
-      };
-      row.fingerprint = fingerprintOf(row);
-      // 다시 받아도 이름·설명·인자·읽기 전용 표시가 그대로인 도구만 허용을 유지한다.
-      // 바뀐 도구와 새 도구는 꺼진 채로 온다.
-      row.allowed = row.readOnlyHint && allowedBefore.get(row.name) === row.fingerprint;
-      return row;
-    });
-};
+// 도구 목록 모양·허용 인자는 alterExternalTools.js(#880).
+const toolsFromList = (result, previous = []) => listTools(result, previous, EXTERNAL_MCP_LIMITS.toolsPerServer);
 
 export const listMcpServers = async ({ academyId }) => {
   requireAcademy(academyId);
@@ -269,24 +237,14 @@ export const syncMcpServer = async ({ academyId, id }, deps = {}) => {
   return publicServer(await loadServer(academyId, id));
 };
 
-/** 켜고 끄기, 허용 도구 고르기. */
-export const updateMcpServer = async ({ academyId, id, enabled, allowedTools }) => {
+/** 켜고 끄기, 허용 도구와 도구마다 보낼 인자 고르기. */
+export const updateMcpServer = async ({ academyId, id, enabled, allowedTools, allowedFields }) => {
   requireAcademy(academyId);
   const doc = await loadServer(academyId, id);
   const set = {};
   if (typeof enabled === "boolean") set.enabled = enabled;
-  if (Array.isArray(allowedTools)) {
-    const allow = new Set(allowedTools.map(String));
-    // 서버가 읽기 전용(readOnlyHint)이라고 밝힌 도구만 허용한다. Alter는 확인 카드 없이 부르기 때문이다.
-    const refused = (doc.tools || []).filter((tool) => allow.has(tool.name) && tool.readOnlyHint !== true);
-    if (refused.length) {
-      throw fail(
-        "INVALID_INPUT",
-        400,
-        `읽기 전용이라고 밝히지 않은 도구는 허용할 수 없습니다: ${refused.map((tool) => tool.name).join(", ")}`
-      );
-    }
-    set.tools = (doc.tools || []).map((tool) => ({ ...tool, allowed: allow.has(tool.name) }));
+  if (Array.isArray(allowedTools) || (allowedFields && typeof allowedFields === "object")) {
+    set.tools = applyToolChoices(doc.tools || [], { allowedTools, allowedFields });
   }
   if (Object.keys(set).length) await AlterMcpServer(academyId).updateOne({ _id: doc._id }, { $set: set });
   return publicServer(await loadServer(academyId, id));
@@ -324,10 +282,8 @@ export const externalToolCatalog = async ({ academyId }) => {
         tool: tool.name,
         title: oneLine(tool.title, 60),
         description: oneLine(tool.description, 120),
-        // 인자 이름만 알려 준다(스키마 전체는 넣지 않는다).
-        params: Object.keys(tool.inputSchema?.properties || {})
-          .filter((key) => /^[a-zA-Z0-9_]{1,32}$/.test(key))
-          .slice(0, 8),
+        // 소유자가 보내도록 허용한 인자 이름만 알려 준다(스키마 전체는 넣지 않는다, #880).
+        params: catalogParams(tool),
       });
     }
   }
@@ -391,7 +347,11 @@ export const callExternalTool = async ({ academyId, user, server, tool, args }, 
   if (!doc || !entry) {
     throw fail("MCP_NOT_ALLOWED", 403, "학원 소유자가 허용하지 않은 외부 도구입니다. 허용된 목록에서 골라 주세요.");
   }
-  const masked = maskArguments(args && typeof args === "object" && !Array.isArray(args) ? args : {});
+  const plainArgs = args && typeof args === "object" && !Array.isArray(args) ? args : {};
+  // 소유자가 허용하지 않은 인자는 학교 밖으로 보내지 않는다(기본 차단, #880 Q1).
+  const unsent = unsentFields(entry, plainArgs);
+  if (unsent) throw unsent;
+  const masked = maskArguments(plainArgs);
   const sent = JSON.stringify(masked);
   if (sent.length > EXTERNAL_MCP_LIMITS.argsChars) {
     throw fail("INVALID_INPUT", 400, `외부 도구 인자는 ${EXTERNAL_MCP_LIMITS.argsChars}자까지입니다.`);

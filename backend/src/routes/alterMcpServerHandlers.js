@@ -55,7 +55,7 @@ export const sync = async (req, res) => {
   }
 };
 
-/** @route PUT /academies/:academyId/ai/mcp-servers/:id  body: { enabled?, allowedTools? } */
+/** @route PUT /academies/:academyId/ai/mcp-servers/:id  body: { enabled?, allowedTools?, allowedFields?: { [tool]: string[] } } */
 export const update = async (req, res) => {
   try {
     const server = await updateMcpServer({
@@ -63,6 +63,7 @@ export const update = async (req, res) => {
       id: req.params.id,
       enabled: req.body?.enabled,
       allowedTools: req.body?.allowedTools,
+      allowedFields: req.body?.allowedFields,
     });
     return res.status(200).send({ server });
   } catch (err) {
