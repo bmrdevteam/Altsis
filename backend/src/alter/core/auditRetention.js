@@ -26,6 +26,9 @@ export const AUDIT_LOG_FIELDS = Object.freeze([
   "viewAcademyId",
   "viewFrom",
   "viewTo",
+  "taskId",
+  "stepId",
+  "check",
 ]);
 
 export const AUDIT_OMITTED = Object.freeze([
@@ -39,7 +42,7 @@ export const AUDIT_VIEW = Object.freeze({
   owner: Object.freeze({ scope: "all-academies", fields: "full" }),
   admin: Object.freeze({
     scope: "own-academy",
-    fields: Object.freeze(["createdAt", "userId", "role", "skillId", "decision", "reasonCode", "maskedQuery"]),
+    fields: Object.freeze(["createdAt", "userId", "role", "skillId", "decision", "reasonCode", "maskedQuery", "check"]),
   }),
   manager: Object.freeze({ scope: "none", fields: Object.freeze([]) }),
 });
@@ -84,6 +87,9 @@ export const auditIsExpired = (record, now = new Date()) => {
   return expires.getTime() <= at.getTime();
 };
 
+/** 저장 뒤 다시 읽은 결과의 값(#879, tools/lib/verifySaved.js). */
+export const SAVE_CHECKS = Object.freeze(["ok", "failed", "error", "none"]);
+
 const textOf = (value, max = 160) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** Stored row. Prompt, model text, and student fields are dropped. */
@@ -105,6 +111,11 @@ export const toAuditRecord = (input = {}, now = new Date()) => {
     viewAcademyId: textOf(input.viewAcademyId, 80),
     viewFrom: textOf(input.viewFrom, 40),
     viewTo: textOf(input.viewTo, 40),
+    // 쓰기의 작업·단계(#879). 남은 단계 계획의 id와 그 안의 단계 번호. 계획 없는 쓰기는 빈 값.
+    taskId: textOf(input.taskId, 80),
+    stepId: textOf(input.stepId, 16),
+    // 저장 뒤 다시 읽은 결과(#879): ok, failed(다시 읽으니 다름), error(읽지 못함), none(읽는 법이 없는 도구).
+    check: SAVE_CHECKS.includes(input.check) ? input.check : "",
   };
   if (Number.isFinite(Number(input.costEstimate))) {
     record.costEstimate = Number(input.costEstimate);

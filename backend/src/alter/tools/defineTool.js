@@ -26,6 +26,7 @@ const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   needsConfirm?: boolean,
  *   propose?: (ctx: object, input: object) => Promise<{ summary: string, error?: string }>,
  *   commit?: (ctx: object, input: object) => Promise<{ summary: string }>,
+ *   verify?: (ctx: object, input: object, done: object) => Promise<{ ok: boolean, note?: string }>,
  * }} spec
  *
  * 저장하는 도구(meta.kind "write")는 handler를 직접 두지 않는다. propose는 카드 문구만 만들고,
@@ -110,6 +111,8 @@ export const defineTool = (spec) => {
     needsConfirm: writes,
     propose: writes ? spec.propose : undefined,
     commit: writes ? spec.commit : undefined,
+    // 저장 뒤 다시 읽기(#879, lib/verifySaved.js). 저장소에서 다시 읽어 저장한 대로인지 본다. 없으면 "none"으로 남는다.
+    verify: writes && typeof spec.verify === "function" ? spec.verify : undefined,
     refresh: writes ? spec.refresh : "",
     handler: writes ? (ctx, input) => proposeWrite(tool, ctx, input) : spec.handler,
     parameters,

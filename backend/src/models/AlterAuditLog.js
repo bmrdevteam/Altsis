@@ -23,6 +23,9 @@ const alterAuditLogSchema = mongoose.Schema(
     viewAcademyId: { type: String, default: "" },
     viewFrom: { type: String, default: "" },
     viewTo: { type: String, default: "" },
+    taskId: { type: String, default: "" },
+    stepId: { type: String, default: "" },
+    check: { type: String, default: "" },
   },
   { timestamps: false }
 );

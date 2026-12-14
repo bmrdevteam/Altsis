@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { createPersonalReminder } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
+import { readReminder, sameInstant } from "../lib/savedRead.js";
 import { reminderNotes } from "../lib/reminderNotes.js";
 import { DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
 
@@ -73,7 +74,7 @@ const createReminder = defineTool({
   async commit(ctx, data) {
     const next = plan(data);
     if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
-    await createPersonalReminder({
+    const reminder = await createPersonalReminder({
       academyId: ctx.academyId,
       user: ctx.user,
       title: next.title,
@@ -81,7 +82,19 @@ const createReminder = defineTool({
       memo: next.memo,
     });
     const where = reminderNotes(ctx, data.time) ? " 캘린더의 리마인더 목록과 알림 화면에서 볼 수 있습니다." : "";
-    return { summary: `${next.label}에 「${next.title}」 리마인더를 추가했습니다.${where}` };
+    const id = String(reminder?._id || "");
+    return { summary: `${next.label}에 「${next.title}」 리마인더를 추가했습니다.${where}`, ...(id ? { saved: { kind: "reminder", id } } : {}) };
+  },
+  // 저장 뒤 다시 읽기(#879): 만든 리마인더가 있고 제목과 시각이 요청대로인지.
+  async verify(ctx, data, done) {
+    const reminder = await readReminder(ctx.academyId, done?.saved?.id);
+    if (!reminder) return { ok: false, note: "만든 리마인더가 목록에 없습니다." };
+    const next = plan(data);
+    if (next.error) return null;
+    if (reminder.title !== next.title || !sameInstant(reminder.reminderTime, next.reminderTime)) {
+      return { ok: false, note: "저장된 리마인더가 요청과 다릅니다." };
+    }
+    return { ok: true };
   },
 });
 

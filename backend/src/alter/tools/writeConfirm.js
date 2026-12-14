@@ -18,6 +18,7 @@ import { asksToSeeSaved } from "../routing/rules/afterSave.js";
 import { notForSummary, unsupportedAsks } from "../routing/rules/notFor.js";
 import { publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
+import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 
 const writeTools = new Map();
 
@@ -309,7 +310,10 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     const readBack = typeof done?.readBack === "string" && done.readBack.trim() && asksToSeeSaved(request) ? `\n\n${done.readBack.trim()}` : "";
     // saved: 저장한 대상(종류·id). 남은 단계가 이 대상으로 이어 간다(#866).
     const saved = savedTarget(done?.saved);
-    return { ok: true, text: `${withoutToolNames(done?.summary) || "저장했습니다."}${readBack}`, ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+    // 저장 뒤 다시 읽기(#879). 맞지 않거나 읽지 못하면 답에 붙여 사용자가 그대로 믿지 않게 한다.
+    const verified = await checkSaved(tool, ctx, parsed.data, done);
+    const text = `${withoutToolNames(done?.summary) || "저장했습니다."}${readBack}${checkText(verified)}`;
+    return { ok: true, text, check: verified.check, ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -347,7 +351,18 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   const refresh = [...new Set(results.map((one) => one.refresh).filter(Boolean))].join(",");
   const links = appLinks(results.flatMap((one) => one.links || []));
   const saved = results.filter((one) => one.ok && one.saved).pop()?.saved;
-  return { ok: true, text: lines.join("\n"), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+  const check = mergeChecks(results.filter((one) => one.ok).map((one) => one.check));
+  return { ok: true, text: lines.join("\n"), ...(check ? { check } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+};
+
+/**
+ * 감사 기록의 작업·단계(#879). 작업은 카드에 걸린 남은 단계 계획, 단계는 그 안의 번호다.
+ * 계획을 처음 건 카드는 계획의 단계보다 앞선 쓰기라 0이다.
+ */
+const auditStep = (record, settled) => {
+  if (!settled?.plan?.id) return {};
+  const n = record?.payload?.planRef?.n;
+  return { taskId: String(settled.plan.id), stepId: String(Number.isInteger(n) ? n : 0) };
 };
 
 /**
@@ -355,7 +370,7 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
  * 접근 확인은 테스트에서 writeDeps.current로 바꿔 끼울 수 있다.
  */
 export const redeemWrite = async ({ academyId, actorId, user, record, action }, deps = {}) => {
-  const audit = (decision, reasonCode) =>
+  const audit = (decision, reasonCode, { settled = null, check = "" } = {}) =>
     noteDispatch({
       academyId,
       userId: actorId,
@@ -366,16 +381,20 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
       reasonCode,
       confirmationId: record.id,
       query: record.request,
+      ...auditStep(record, settled),
+      ...(check ? { check } : {}),
     });
   if (action === "cancel") {
-    await audit("cancel", "CANCEL");
-    const plan = publicPlan(await settlePlan({ academyId, record, action }));
+    const settled = await settlePlan({ academyId, record, action });
+    await audit("cancel", "CANCEL", { settled });
+    const plan = publicPlan(settled);
     return { ok: true, cancelled: true, skillId: record.skillId, ...(plan ? { plan } : {}) };
   }
   const done = await commitWrite({ academyId, user, record }, writeDeps.current || deps);
-  await audit(done.ok ? "execute" : "deny", done.ok ? "ALLOW" : done.code || "FAILED");
   // 카드에 붙은 남은 단계(#866). 실패면 닫고, 살아 있으면 이어하기가 계획 id로 연다.
-  const plan = publicPlan(await settlePlan({ academyId, record, action, done }));
+  const settled = await settlePlan({ academyId, record, action, done });
+  await audit(done.ok ? "execute" : "deny", done.ok ? "ALLOW" : done.code || "FAILED", { settled, check: done.ok ? done.check || "" : "" });
+  const plan = publicPlan(settled);
   // 카드는 이미 썼다. 화면 기록도 쓴 카드로 바꾸도록 알린다.
   if (!done.ok) return { ...done, spent: true, ...(plan ? { plan } : {}) };
   return {
