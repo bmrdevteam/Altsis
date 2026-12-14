@@ -28,6 +28,7 @@
  */
 
 import { useState, useRef, useEffect } from "react";
+import { isSelectableUser } from "components/userActivation/userActivation";
 import _ from "lodash";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -148,8 +149,13 @@ function Basic(props: Props) {
   useEffect(() => {
     UserAPI.RUsers({ query: { sid: props.seasonData.school } }).then(
       ({ users }) => {
+        // 비활성(졸업·퇴직) 계정은 학기에 등록할 수 없으므로 후보에서 뺀다.
         setUserList(
-          _.differenceBy(users, props.seasonData.registrations, "userId")
+          _.differenceBy(
+            users.filter(isSelectableUser),
+            props.seasonData.registrations,
+            "userId"
+          )
         );
       }
     );

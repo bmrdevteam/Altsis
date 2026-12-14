@@ -18,6 +18,7 @@ import {
   setAlterConversationStatus,
   touchAlterConversationWorking,
 } from "../services/alterConversations.js";
+import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import {
   carriedFormDraft,
@@ -72,6 +73,7 @@ export const runAlter = async (req, res) => {
     conversationId: rawConversationId,
     persist = true,
     customSkillId: rawCustomSkillId,
+    setup: rawSetup = null,
   } = req.body || {};
 
   // 모델·SSE 전에 입력을 본다. 잘못된 요청은 4xx JSON { code, message }로 끝낸다.
@@ -101,6 +103,14 @@ export const runAlter = async (req, res) => {
     skill === SKILL_IDS.ASSESSMENT_GRADE ||
     skill === SKILL_IDS.SEARCH ||
     runAs === SKILL_IDS.AGENT;
+
+  // 설정 카드 요약: 잘못된 값은 null로 버리고 실행은 계속한다 (기록용이라 실패해도 실행을 막지 않음)
+  let setup = null;
+  try {
+    setup = normalizeAlterSetup(rawSetup, { skill });
+  } catch (setupErr) {
+    logger.warn(`alter setup dropped: normalize failed: ${toLogValue(setupErr?.message)}`);
+  }
 
   let heartbeat = null;
   // 턴이 살아 있는 동안 대화의 workingAt을 찍는다. 프로세스가 죽으면 찍히지 않아 끊긴 턴으로 보인다(core/workingLease.js).
@@ -183,6 +193,7 @@ export const runAlter = async (req, res) => {
           contextLabel: context.classTitle || context.label,
           syllabusId: context.syllabusId,
           attachments: storedAttachments,
+          setup,
           markWorking: true,
         });
         conversationId = String(started.conversation._id);
@@ -290,6 +301,7 @@ export const runAlter = async (req, res) => {
           contextLabel: context.classTitle || context.label,
           syllabusId: context.syllabusId,
           attachments: req._alterUserMessageSaved ? undefined : storedAttachments,
+          setup: req._alterUserMessageSaved ? null : setup,
           tokenUsage: result.tokenUsage,
           review: result.review || null,
           draft: result.draft || null,
@@ -321,12 +333,13 @@ export const runAlter = async (req, res) => {
       clearInterval(heartbeat);
       sendEvent("done", {
         ...turnReply(result, savedConversationId),
+        setup,
         ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}),
       });
       return res.end();
     }
 
-    return res.status(200).send(turnReply(result, savedConversationId));
+    return res.status(200).send({ ...turnReply(result, savedConversationId), setup });
   } catch (err) {
     clearInterval(lease);
     logger.error(err.message);

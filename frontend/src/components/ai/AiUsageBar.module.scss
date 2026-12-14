@@ -15,6 +15,11 @@
   min-width: 0;
 }
 
+/* 「남은 N%」는 새 디자인 전용 */
+.usageBarRemain {
+  display: none;
+}
+
 .usageBarLabel {
   flex-shrink: 0;
   font-size: 11px;
@@ -74,5 +79,58 @@
 
   .usageBarValue {
     color: var(--color-r4, #d9534f);
+  }
+}
+
+/* ─── 새 디자인 스타일(베타): 테두리 상자 없이 입력창 위 메타 ───
+ * Alter 패널과 보드 양식 AI 입력칸(FormAiChatField)에 같이 적용된다.
+ * 왼쪽에 「남은 N%」를 크게, 오른쪽에 「오늘 N / M Alt」를 작게, 아래 4px 트랙(쓴 양).
+ * 경고·초과 색은 그대로 두고, 초과일 때만 옅은 배경을 깐다. */
+:global(:root[data-style="modern"]) {
+  .usageBar {
+    gap: 4px;
+    padding: 2px 2px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .usageBarMeta {
+    align-items: baseline;
+  }
+
+  .usageBarRemain {
+    display: inline;
+    margin-right: auto;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-1);
+  }
+
+  .usageBarValue {
+    flex: none;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent-3);
+  }
+
+  .usageBarWarn .usageBarRemain {
+    color: var(--color-y4);
+  }
+
+  .usageBarExceeded .usageBarRemain {
+    color: var(--color-r4);
+  }
+
+  .usageTrack {
+    // 카드 위에서도 보이도록 글자색을 옅게 깐 트랙
+    background: color-mix(in srgb, var(--accent-1) 8%, transparent);
+  }
+
+  .usageBarExceeded {
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-r4) 10%, transparent);
   }
 }

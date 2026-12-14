@@ -4,6 +4,7 @@ import { Academy, User } from "../models/index.js";
 import {
   ACADEMY_INACTIVATED,
   PASSWORD_INCORRECT,
+  USER_INACTIVATED,
   __NOT_FOUND,
 } from "../messages/index.js";
 
@@ -35,6 +36,12 @@ const local2 = () => {
       const isMatch = await user.comparePassword(password);
       if (!isMatch) {
         const err = new Error(PASSWORD_INCORRECT);
+        return done(err, null, null);
+      }
+
+      // 비밀번호가 맞을 때만 알려 준다 (계정 상태를 추측할 수 없도록).
+      if (user.isActive === false) {
+        const err = new Error(USER_INACTIVATED);
         return done(err, null, null);
       }
 

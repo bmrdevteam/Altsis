@@ -35,6 +35,7 @@ import {
 } from "../services/evaluationImport.js";
 import { getCourseTodosForUser } from "../services/schoolCourseTodos.js";
 import { buildSyllabusListQuery } from "../utils/syllabusListQuery.js";
+import { buildSyllabusTeachers } from "../utils/syllabusTeachers.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { resolveFormEvaluation } from "../utils/evaluationForm.js";
 import _ from "lodash";
@@ -118,6 +119,8 @@ const isClassroomAvailable = async (
  * @throws {}
  * | status | message          | description                       |
  * | :----- | :--------------- | :-------------------------------- |
+ * | 400    | TEACHERS_REQUIRED | if teachers is empty or not an array |
+ * | 400    | TEACHERS_INVALID | if a teacher lacks _id, userId or userName |
  * | 409    | CLASSROOM_IN_USE | if classroom is in use  |
  *
  *
@@ -138,6 +141,12 @@ export const create = async (req, res) => {
       if (!(field in req.body)) {
         return res.status(400).send({ message: FIELD_REQUIRED(field) });
       }
+    }
+
+    /* 새 강의계획서의 교사는 모두 승인 전으로 시작한다(요청의 confirmed는 받지 않는다). */
+    const teachersResult = buildSyllabusTeachers([], req.body.teachers);
+    if (!teachersResult.ok) {
+      return res.status(400).send({ message: teachersResult.message });
     }
 
     const user = req.user;
@@ -175,7 +184,7 @@ export const create = async (req, res) => {
       point: req.body.point,
       limit: req.body.limit,
       info: req.body.info,
-      teachers: req.body.teachers,
+      teachers: teachersResult.teachers,
       temp: req.body.temp,
       ...(req.body.coverImage && { coverImage: req.body.coverImage }),
       ...(req.body.coverColor && { coverColor: req.body.coverColor }),
@@ -526,6 +535,7 @@ export const cancelConfirm = async (req, res) => {
  * @memberof APIs.SyllabusAPI
  * @function USyllabus API
  * @description 강의계획서 수정 API; 멘토가 이미 수강생이 있는 강의계획서를 수정하는 경우 시간은 변경되지 않는다. 교과목 변경은 USyllabusSubject API 별도 요청 필요.
+ * 교사 목록(teachers)은 누가 교사인지만 바꾼다. 남아 있는 교사의 승인(confirmed)과 캘린더 숨김 설정은 그대로 유지되고, 새로 추가된 교사만 승인 전으로 시작한다. 요청의 confirmed 값은 쓰지 않는다.
  * @version 2.0.0
  *
  * @param {Object} req
@@ -551,6 +561,8 @@ export const cancelConfirm = async (req, res) => {
  * @throws {}
  * | status | message          | description                       |
  * | :----- | :--------------- | :-------------------------------- |
+ * | 400    | TEACHERS_REQUIRED | if teachers is empty or not an array |
+ * | 400    | TEACHERS_INVALID | if a teacher lacks _id, userId or userName |
  * | 403    | SYLLABUS_CONFIRMED_ALREADY | if syllabus is fully confirmed |
  * | 403    | SYLLABUS_ENROLLED_ALREADY | if syllabus has at least one enrollment |
  * | 409    | SYLLABUS_COUNT_EXCEEDS_LIMIT | if number of enrollments exeeds limit |
@@ -593,6 +605,22 @@ export const updateV2 = async (req, res) => {
     if (!registration?.permissionSyllabusV2) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
+
+    /*
+     * 교사 목록: 요청에서는 누가 교사인지만 받고, 승인(confirmed)·캘린더 숨김은
+     * 저장된 같은 교사의 값을 이어받는다. 새로 추가된 교사만 승인 전으로 시작한다.
+     */
+    const teachersResult = buildSyllabusTeachers(
+      syllabus.teachers,
+      req.body.teachers
+    );
+    if (!teachersResult.ok) {
+      return res.status(400).send({ message: teachersResult.message });
+    }
+    const nextValues = {
+      ..._.pick(req.body, fields),
+      teachers: teachersResult.teachers,
+    };
 
     /* 별도 확인이 필요한 수정 사항 확인 */
     const isUpdated = {
@@ -648,7 +676,7 @@ export const updateV2 = async (req, res) => {
 
       /* 수정 */
       for (let field of fields) {
-        syllabus[field] = req.body[field];
+        syllabus[field] = nextValues[field];
       }
       await syllabus.save();
 
@@ -674,7 +702,7 @@ export const updateV2 = async (req, res) => {
         }
         /* 수정 */
         for (let field of fields) {
-          syllabus[field] = req.body[field];
+          syllabus[field] = nextValues[field];
         }
         await syllabus.save();
 
@@ -715,7 +743,7 @@ export const updateV2 = async (req, res) => {
       /* 수정 (subject 제외) */
       for (let field of fields) {
         if (field === "subject") continue;
-        syllabus[field] = req.body[field];
+        syllabus[field] = nextValues[field];
       }
 
       await Promise.all(

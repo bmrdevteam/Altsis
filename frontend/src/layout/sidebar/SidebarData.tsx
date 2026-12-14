@@ -35,6 +35,12 @@ export const SidebarData = (auth: string, role?: string): any => {
         icon: <Svg type="school" />,
       },
       {
+        title: "platform",
+        name: "플랫폼 설정",
+        path: "/owner/platform",
+        icon: <Svg type="gear" />,
+      },
+      {
         title: "guide",
         name: "안내",
         path: "/guide",
