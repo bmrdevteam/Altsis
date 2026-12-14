@@ -132,6 +132,9 @@ export type TAlterSyllabusDraftResult = {
   kind: "syllabus";
   summary?: string;
   items: Array<{ field: string; value: string }>;
+  /** 수업 개설 칸 값(수업명·교과·수강정원). 강의계획서 칸이 아니라 화면 입력에 들어간다(#907). */
+  basics?: Record<string, string>;
+  baseCourse?: string;
 };
 
 export type TAlterSearchColumn = { key: string; label: string };
