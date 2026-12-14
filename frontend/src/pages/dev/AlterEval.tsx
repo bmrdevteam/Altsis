@@ -6,6 +6,7 @@
 import { useAuth } from "contexts/authContext";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import RoutingEval from "./RoutingEval";
 
 type Expect = {
   notCannot?: boolean;
@@ -217,6 +218,7 @@ const AlterEval = () => {
       <pre aria-label="측정 결과" style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>
         {log.join("\n")}
       </pre>
+      <RoutingEval />
     </div>
   );
 };

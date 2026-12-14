@@ -17,6 +17,7 @@ import * as alterAccessToken from "./alterAccessTokenHandlers.js";
 import * as alterConnection from "./alterConnectionHandlers.js";
 import { mcpMethodNotAllowed, runMcp } from "./alterMcpHandler.js";
 import { listEvalCases } from "./alterEvalCasesHandler.js";
+import { getRoutingRun, startRoutingRun } from "./alterEvalRoutingHandler.js";
 
 //=================================
 //             AI / Alter
@@ -56,6 +57,9 @@ router.get("/skills", isLoggedIn, ai.listAiSkills);
 // Alter prep settings (school library / season fallback)
 router.get("/alter/skill-settings", isLoggedIn, alterChat.getAlterSkillSettings);
 router.get("/alter/eval/cases", isLoggedIn, listEvalCases);
+// 라우터 채점(#872): 학원 키로 서버 안에서 돌리고 숫자만 준다. 관리자만.
+router.get("/alter/eval/routing", isLoggedIn, getRoutingRun);
+router.post("/alter/eval/routing", isLoggedIn, startRoutingRun);
 
 // Alter library (school official + teacher personal/shared)
 router.get("/library", isLoggedIn, aiLibrary.list);
