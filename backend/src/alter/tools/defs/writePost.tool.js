@@ -19,6 +19,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
+import { verifySavedPost } from "../lib/savedRead.js";
 import { bodyChange, chars, firstLine, lengthNote, nextContent, postTarget, savedPostText } from "../lib/postText.js";
 
 const TITLE_MAX = 120;
@@ -299,9 +300,7 @@ const plan = async (ctx, data) => {
   if (data.action === "publish" || data.action === "unpublish" || data.action === "move") {
     return planStateChange(ctx, data, { board, post, label, guessed: found.guessed });
   }
-  // 본문을 건드리는 고치기는 이번 턴에 그 글의 지금 본문을 먼저 보여 준다. 본문을 모르는 모델은 "호흡 설명만 바꿔 줘"를
-  // 끝에 덧붙이기로 바꾸곤 한다(2026-12-12 햇살중 측정). 본문을 본 뒤에는 바꿀 곳을 고친 전체(content)인지 덧붙이기(append)인지 고른다.
-  // 바꿀 것 없이 불러도 본문을 돌려준다. 턴 상태(writeTurn)가 없는 호출(시험·예약)은 그대로 진행한다.
+  // 본문 고치기는 이번 턴에 지금 본문을 먼저 보여 준다(모르면 고치기를 덧붙이기로 바꿈, 2026-12-12). 본 뒤 content·append를 고르고, writeTurn 없는 호출은 그대로.
   if (ctx.writeTurn && !ctx.writeTurn.seenPosts) ctx.writeTurn.seenPosts = new Set();
   const seen = ctx.writeTurn ? ctx.writeTurn.seenPosts : null;
   const touchesBody = data.content !== undefined || Boolean(data.append);
@@ -389,8 +388,8 @@ const writePost = defineTool({
         readBack: savedPostText(body.post?.title ?? data.title, body.post?.content ?? data.content),
         links: id ? [{ kind: "page", title: `「${String(data.title).slice(0, 30)}」 열기`, path: postPath(idText(board), id) }] : [],
         refresh: "boards",
-        // 남은 단계(#866)가 이 글을 대상으로 이어 간다. 제목으로 다시 찾지 않는다.
-        ...(id ? { saved: { kind: "post", id } } : {}),
+        // 남은 단계(#866)는 이 id로 잇는다. expect는 다시 읽기(#879)가 견줄 값.
+        ...(id ? { saved: { kind: "post", id } } : {}), expect: { title: data.title, isDraft: !data.publish },
       };
     }
     const posts = await loadMyPosts(ctx, board);
@@ -413,7 +412,7 @@ const writePost = defineTool({
         summary: toDraft ? `「${post.title}」 글을 비공개로 바꿨습니다.` : `「${post.title}」 글을 공개했습니다.`,
         links: open(board),
         refresh: "boards",
-        saved: { kind: "post", id: idText(post) },
+        saved: { kind: "post", id: idText(post) }, expect: { isDraft: toDraft },
       };
     }
     if (data.action === "move") {
@@ -425,7 +424,7 @@ const writePost = defineTool({
         summary: `「${post.title}」 글을 「${boardLabel(to)}」 보드로 옮겼습니다.`,
         links: open(to),
         refresh: "boards",
-        saved: { kind: "post", id: idText(post) },
+        saved: { kind: "post", id: idText(post) }, expect: { board: idText(to) },
       };
     }
     const content = data.content !== undefined || data.append ? nextContent(post, data) : undefined;
@@ -444,9 +443,10 @@ const writePost = defineTool({
       readBack: savedPostText(saved?.title ?? title, saved?.content ?? content ?? post.content),
       links: [{ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: postPath(idText(board), idText(post)) }],
       refresh: "boards",
-      saved: { kind: "post", id: idText(post) },
+      saved: { kind: "post", id: idText(post) }, expect: { title },
     };
   },
+  verify: (ctx, data, done) => verifySavedPost(ctx.academyId, done), // 저장 뒤 다시 읽기(#879)
 });
 
 export default writePost;

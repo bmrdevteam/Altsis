@@ -17,6 +17,7 @@ import { boardLabel } from "../lib/boardTargets.js";
 import { chooseChangeableComment } from "../lib/boardComments.js";
 import { chars, chooseReadablePost, ID_RE, idText, loadComments, oneLine, postPath, squash } from "../lib/boardPosts.js";
 import { callController } from "../lib/controllerCall.js";
+import { isLive, readComment } from "../lib/savedRead.js";
 
 const CONTENT_MAX = 2000;
 
@@ -151,14 +152,34 @@ export default defineTool({
         label: edit ? "댓글 고치기" : "댓글 지우기",
         forbidden: "댓글 작성자와 학교 관리자만 댓글을 고치거나 지울 수 있습니다.",
       });
-      return { summary: `「${post.title}」의 댓글 하나를 ${edit ? "고쳤습니다" : "지웠습니다"}.`, links, refresh: "boards" };
+      return {
+        summary: `「${post.title}」의 댓글 하나를 ${edit ? "고쳤습니다" : "지웠습니다"}.`,
+        links,
+        refresh: "boards",
+        expect: edit ? { id: idText(comment), content: data.content } : { id: idText(comment), gone: true },
+      };
     }
-    await callController(api.create, {
+    const made = await callController(api.create, {
       user: ctx.user,
       body: { post: idText(post), content: data.content, ...(data.replyTo && ID_RE.test(data.replyTo) ? { parentComment: data.replyTo } : {}) },
       label: "댓글 달기",
       forbidden: "이 글에 댓글을 달 권한이 없습니다(보드 구성원만 댓글을 답니다).",
     });
-    return { summary: `「${post.title}」에 ${data.replyTo ? "답글을" : "댓글을"} 달았습니다.`, links, refresh: "boards" };
+    const id = idText(made?.comment);
+    return {
+      summary: `「${post.title}」에 ${data.replyTo ? "답글을" : "댓글을"} 달았습니다.`,
+      links,
+      refresh: "boards",
+      ...(id ? { expect: { id, content: data.content } } : {}),
+    };
+  },
+  // 저장 뒤 다시 읽기(#879): 단 댓글·고친 댓글은 내용이 저장한 대로, 지운 댓글은 더 보이지 않는지.
+  async verify(ctx, data, done) {
+    const expect = done?.expect;
+    if (!expect?.id) return null;
+    const comment = await readComment(ctx.academyId, expect.id);
+    if (expect.gone) return isLive(comment) ? { ok: false, note: "지운 댓글이 아직 있습니다." } : { ok: true };
+    if (!isLive(comment)) return { ok: false, note: "댓글을 글에서 찾지 못했습니다." };
+    return comment.content === expect.content ? { ok: true } : { ok: false, note: "저장된 댓글 내용이 요청과 다릅니다." };
   },
 });
