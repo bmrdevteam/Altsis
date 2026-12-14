@@ -14,5 +14,6 @@
   "moduleNameMapper": {
     "@models/(.*)$": "<rootDir>/src/models/$1",
     "@controllers/(.*)$": "<rootDir>/src/controllers/$1"
-  }
+  },
+  "workerIdleMemoryLimit": "1GB"
 }
