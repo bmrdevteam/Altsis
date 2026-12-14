@@ -50,6 +50,8 @@ import { validate } from "../utils/validate.js";
  * @prop {string} academyId
  * @prop {string} academyName
  * @prop {string?} calendar - 개인 캘린더 공유 ID
+ * @prop {boolean} isActive=true - 계정 활성 여부. false면 로그인할 수 없고 활성 사용자(과금) 수에서 빠진다
+ * @prop {Date?} deactivatedAt - 마지막으로 비활성화한 시각
  *
  */
 const userSchema = mongoose.Schema(
@@ -97,6 +99,8 @@ const userSchema = mongoose.Schema(
       ),
     ],
     profile: String,
+    isActive: { type: Boolean, default: true },
+    deactivatedAt: { type: Date, default: null },
     academyId: String,
     academyName: String,
     // deprecated

@@ -4,6 +4,7 @@
  */
 
 import { Academy } from "../../models/Academy.js";
+import { loadAcademyForAi } from "../../services/aiCredentials.js";
 import { Registration, School, Season } from "../../models/index.js";
 import { assertCtrlEnabled } from "../../services/entitlement.js";
 import { assertAiUserQuota } from "../../services/aiUsageQuota.js";
@@ -148,7 +149,7 @@ const resolveChatContext = async (academyId, user, seasonId, deps = {}) => {
 
   const academy = deps.findAcademy
     ? await deps.findAcademy(academyId)
-    : await Academy.findOne({ academyId }, "+aiApiKey");
+    : await loadAcademyForAi(academyId);
   if (!academy) {
     throw new AlterError("NOT_FOUND", 404, "아카데미를 찾을 수 없습니다.");
   }
@@ -338,9 +339,8 @@ const resolveLoadedEventContext = (user, seasonId, options) => {
  * does not import models. The key stays out of logs in the caller.
  */
 export const loadAcademyProviderSettings = async (academyId) => {
-  const row = await Academy.findOne({ academyId })
-    .select("+aiApiKey aiProvider aiModel")
-    .lean();
+  // 소유자 기본 모델/자체 키 중 실제로 쓰는 값을 돌려준다.
+  const row = await loadAcademyForAi(academyId);
   if (!row) return null;
   return {
     aiApiKey: String(row.aiApiKey || ""),
@@ -429,7 +429,7 @@ export const loadGuidelinesTemplateContext = async (academyId, user, rawSeasonId
   if (!seasonId) {
     return { error: { status: 400, message: FIELD_REQUIRED("season") } };
   }
-  const academy = await Academy.findOne({ academyId }, "+aiApiKey");
+  const academy = await loadAcademyForAi(academyId);
   if (!academy) {
     return { error: { status: 404, message: __NOT_FOUND("academy") } };
   }
