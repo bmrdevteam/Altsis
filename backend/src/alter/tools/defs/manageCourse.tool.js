@@ -108,7 +108,13 @@ const pickStudents = (students, enrolledIds, said) => {
     if (!hits.length) return { error: `${quoteWith(text, "은/는")} 이번 학기 학생 명단에 없습니다. 이름을 다시 확인해 달라고 사용자에게 물으세요.` };
     if (hits.length > 1) {
       const labels = hits.map((row) => `${row.userName}${row.grade ? `(${row.grade})` : ""}`);
-      return { error: ambiguousCandidates(text, labels), candidatePool: candidatePool(text, labels) };
+      // 버튼 글은 이름 그대로 둔다(고른 이름이 다음 턴에 정확히 맞게). 학년은 설명으로, 같은 이름이면 아이디를 붙인다.
+      const sameName = (row) => hits.filter((one) => one.userName === row.userName).length > 1;
+      const options = hits.map((row) => ({
+        label: sameName(row) ? `${row.userName} ${row.userId}` : row.userName,
+        description: row.grade ? String(row.grade) : undefined,
+      }));
+      return { error: ambiguousCandidates(text, labels), candidatePool: candidatePool(text, labels, { options }) };
     }
     const [one] = hits;
     if (enrolledIds.includes(idText(one.user))) already.push(one.userName);
