@@ -21,6 +21,7 @@ import { callController } from "../lib/controllerCall.js";
 import { loadSeasonEnd } from "../lib/remainingClasses.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { planAlert, REMIND_CHOICES } from "../lib/eventAlerts.js";
+import { readCalendarEvent, sameInstant } from "../lib/savedRead.js";
 
 const DATE = z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다.");
 const TIME = z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.");
@@ -306,6 +307,16 @@ const createCalendarEvent = defineTool({
       summary: `${next.scope === "school" ? "학교" : "개인"} 일정 「${next.title}」 (${next.label})을 추가했습니다.`,
       ...(id ? { saved: { kind: "calendar_event", id } } : {}),
     };
+  },
+  // 저장 뒤 다시 읽기(#879): 만든 일정이 캘린더에 있고 제목과 시작 시각이 요청대로인지.
+  async verify(ctx, data, done) {
+    const event = await readCalendarEvent(ctx.academyId, done?.saved?.id);
+    if (!event) return { ok: false, note: "만든 일정이 캘린더에 없습니다." };
+    const next = plan(data);
+    if (next.error) return null;
+    if (event.title !== next.title) return { ok: false, note: "저장된 일정 제목이 요청과 다릅니다." };
+    if (!sameInstant(event.start, next.start)) return { ok: false, note: "저장된 일정 시각이 요청과 다릅니다." };
+    return { ok: true };
   },
 });
 

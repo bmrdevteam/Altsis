@@ -22,6 +22,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { logger } from "../../../log/logger.js";
 import { clashNote } from "../lib/timeClash.js";
 import { notifyFollowUp } from "../lib/sharedAppointment.js";
+import { readCalendarEvent, sameInstant } from "../lib/savedRead.js";
 
 export const EVENT_ID_RE = /^[a-f0-9]{24}$/;
 export const NOT_EDITABLE =
@@ -296,6 +297,20 @@ export default defineTool({
         notifySchool: false,
       },
     });
-    return { summary: `${SCOPE_WORD[scope]} 일정을 「${patch.title}」 (${next.after})${particle(next.after, "으로/로")} 바꿨습니다.` };
+    return {
+      summary: `${SCOPE_WORD[scope]} 일정을 「${patch.title}」 (${next.after})${particle(next.after, "으로/로")} 바꿨습니다.`,
+      // 저장 뒤 다시 읽기(#879)가 견줄 값. 고친 뒤 일정의 제목과 시작 시각.
+      expect: { id: String(event._id), title: patch.title, start: patch.start.toISOString() },
+    };
+  },
+  // 저장 뒤 다시 읽기(#879). 한 회차만 고친 반복 일정은 원본이 그대로라 보지 않는다.
+  async verify(ctx, data, done) {
+    const expect = done?.expect;
+    if (!expect?.id) return null;
+    const event = await readCalendarEvent(ctx.academyId, expect.id);
+    if (!event) return { ok: false, note: "고친 일정이 캘린더에 없습니다." };
+    if (event.title !== expect.title) return { ok: false, note: "저장된 일정 제목이 요청과 다릅니다." };
+    if (!sameInstant(event.start, expect.start)) return { ok: false, note: "저장된 일정 시각이 요청과 다릅니다." };
+    return { ok: true };
   },
 });
