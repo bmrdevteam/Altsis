@@ -1147,8 +1147,9 @@ describe("course todo eval labels", () => {
     // 약 5760, 10670(2026-12-12). 회차만 고치기·지우기 칸(occurrence, #762)으로 10870.
     // 고치기에서 알림 바꾸기 칸(remindBefore, #769)으로 11000. 고치기에서 종료일 칸(endDate, #785)으로 11181.
     // 읽기에서 제목으로 찾는 칸(title, #802)으로 11335.
-    expect(native.length).toBeLessThan(5850);
-    expect(schema.length).toBeLessThan(11400);
+    // 일정 추가 뒤 옮기기를 잇는 남은 단계 적기(defer_steps, #866 재검증)로 약 5964, 11939.
+    expect(native.length).toBeLessThan(6000);
+    expect(schema.length).toBeLessThan(12000);
   });
 
   test("a board-work family turn carries only that family's tools", () => {
