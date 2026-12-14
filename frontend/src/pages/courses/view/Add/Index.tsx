@@ -50,6 +50,7 @@ import SubjectSelect from "pages/courses/view/_components/SubjectSelect";
 import CourseCoverImagePopup from "pages/courses/view/CourseCoverImagePopup";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterSyllabus from "hooks/useRegisterAlterSyllabus";
+import { applyCourseBasics } from "utils/courseBasicsDraft";
 
 type Props = {};
 
@@ -87,7 +88,6 @@ const CourseAdd = (props: Props) => {
     useState<boolean>(false);
 
   const [pastePopupActive, setPastePopupActive] = useState<boolean>(false);
-
   useRegisterAlterSyllabus({
     label: courseTitle ? `수업 개설 · ${courseTitle}` : "수업 개설",
     subject: courseSubject,
@@ -105,6 +105,7 @@ const CourseAdd = (props: Props) => {
       수강정원: courseLimit,
     }),
     formSyllabus: currentSeason?.formSyllabus,
+    onApplyBasics: (b) => applyCourseBasics(b, { subjects: currentSeason?.subjects?.data, setTitle: setCourseTitle, setSubject: setCourseSubject, setLimit: setCourseLimit }),
   });
 
   const pasteSyllabus = (syllabus: string) => {
@@ -130,7 +131,6 @@ const CourseAdd = (props: Props) => {
 
   useEffect(() => {
     setCoursePoint(`${Object.keys(courseTime).length}`);
-    return () => {};
   }, [courseTime]);
 
   async function submit() {

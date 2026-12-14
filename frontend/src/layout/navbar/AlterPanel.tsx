@@ -3217,7 +3217,7 @@ const AlterPanel = ({ onClose }: Props) => {
   ) => {
     if (isSyllabusDraft(draftResult)) {
       if (!pageContext?.applyInfoDraft) return failApply(NO_PLACE_HERE);
-      const values: Record<string, string> = {};
+      const values: Record<string, string> = { ...(draftResult.basics || {}) };
       for (const item of draftResult.items || []) {
         if (item?.field && item?.value) values[item.field] = item.value;
       }
