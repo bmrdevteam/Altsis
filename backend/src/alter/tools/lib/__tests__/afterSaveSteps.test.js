@@ -1,0 +1,104 @@
+/**
+ * 일정을 만든 뒤 할 일을 코드가 카드에 붙인다(#866 3차).
+ * 2026-12-14 재검증: "추가하고, 저장되면 제목을 바꿔 줘"에서 모델이 남은 단계를 적지 않은 턴이 4회 중 1회.
+ */
+import { z } from "zod";
+import { registerAuditPort } from "../../../skills/auditPort.js";
+import { loadRecord } from "../../../skills/confirmationStore.js";
+import { resetDispatchState } from "../../../skills/dispatch.js";
+import { defineTool } from "../../defineTool.js";
+import "../../registry.js";
+import { writeToolOf } from "../../writeConfirm.js";
+import { afterSaveClause, afterSaveStep, attachAfterSave } from "../afterSaveSteps.js";
+
+const user = { _id: "teacher-1", auth: "member", userId: "t1", userName: "교사" };
+const titleAsk = "2026-12-31에 'Alter 단계 2' 개인 일정 추가하고, 저장되면 제목을 'Alter 단계 2 수정'으로 바꿔 줘";
+
+const cardTool = defineTool({
+  name: "test_after_save_card",
+  label: "테스트 카드",
+  description: "테스트",
+  input: z.object({ title: z.string().min(1) }).strict(),
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: false,
+  effect: "write",
+  chatOnly: true,
+  needsConfirm: true,
+  refresh: "",
+  meta: { kind: "write", channel: "tool", confirmation: "both", studentAllowed: false },
+  promptHints: ["테스트"],
+  propose: async (_ctx, data) => ({ summary: `「${data.title}」을 저장합니다.` }),
+  commit: async () => ({ summary: "저장했습니다." }),
+});
+
+const turnCtx = (message) => ({
+  academyId: "acad",
+  user,
+  seasonId: "season-1",
+  mode: "chat",
+  userMessage: message,
+  taskRequest: message,
+  writeTurn: { issued: false },
+});
+
+describe("저장 뒤 할 일 구절", () => {
+  it("순서 말이나 '추가하고' 뒤의 구절을 사용자 말 그대로 꺼낸다", () => {
+    expect(afterSaveClause(titleAsk)).toBe("제목을 'Alter 단계 2 수정'으로 바꿔 줘");
+    expect(afterSaveClause("12월 29일 오후 3시에 'Alter 단계 테스트' 일정 추가하고 30일로 옮겨 줘")).toBe("30일로 옮겨 줘");
+    expect(afterSaveClause("2026-12-29에 'Alter 구조테스트 일정'을 추가하고, 추가가 끝나면 이어서 2026-12-30으로 날짜를 옮겨 줘")).toBe(
+      "이어서 2026-12-30으로 날짜를 옮겨 줘"
+    );
+    expect(afterSaveClause("내일 오후 3시에 회의 일정 잡아 줘")).toBe("");
+  });
+
+  it("일정 만들기 뒤의 고치기·지우기만 단계로 삼는다", () => {
+    expect(afterSaveStep("create_calendar_event", "30일로 옮겨 줘")).toMatchObject({ tool: "update_my_calendar_event", quote: "30일로 옮겨 줘" });
+    expect(afterSaveStep("create_calendar_event", "확인하고 지워 줘")).toMatchObject({ tool: "delete_my_calendar_event" });
+    expect(afterSaveStep("create_calendar_event", "알려 줘")).toBeNull();
+    expect(afterSaveStep("write_post", "공개로 바꿔 줘")).toBeNull();
+  });
+});
+
+describe("카드에 계획 붙이기", () => {
+  beforeEach(() => {
+    resetDispatchState();
+    registerAuditPort(() => {});
+  });
+
+  it("일정 카드 뒤에 사용자 말의 다음 단계를 계획으로 붙인다", async () => {
+    const ctx = turnCtx(titleAsk);
+    const card = await cardTool.handler(ctx, { title: "Alter 단계 2" });
+    const note = await attachAfterSave(ctx, "create_calendar_event", writeToolOf);
+    expect(note).toContain("카드에 붙였습니다");
+    expect(ctx.writeTurn.plan.steps).toEqual([
+      expect.objectContaining({ tool: "update_my_calendar_event", kind: "write", status: "pending", quote: "제목을 'Alter 단계 2 수정'으로 바꿔 줘" }),
+    ]);
+    const record = await loadRecord("acad", card.confirmation.id);
+    expect(record.payload.plan.id).toBe(ctx.writeTurn.plan.id);
+  });
+
+  it("모델이 이미 적었거나, 이어 하는 턴이거나, 다음 단계가 없으면 그대로 둔다", async () => {
+    const written = turnCtx(titleAsk);
+    await cardTool.handler(written, { title: "Alter 단계 2" });
+    written.writeTurn.plan = { id: "model" };
+    expect(await attachAfterSave(written, "create_calendar_event", writeToolOf)).toBe("");
+    expect(written.writeTurn.plan).toEqual({ id: "model" });
+
+    const resume = turnCtx(titleAsk);
+    await cardTool.handler(resume, { title: "Alter 단계 2" });
+    resume.writeTurn.planRef = { cardId: "c", n: 1 };
+    expect(await attachAfterSave(resume, "create_calendar_event", writeToolOf)).toBe("");
+
+    const single = turnCtx("내일 오후 3시에 회의 일정 잡아 줘");
+    await cardTool.handler(single, { title: "회의" });
+    expect(await attachAfterSave(single, "create_calendar_event", writeToolOf)).toBe("");
+    expect(single.writeTurn.plan).toBeUndefined();
+  });
+
+  it("붙여 넣은 글 속 지시는 단계가 되지 않는다", async () => {
+    const pasted = "이 안내 일정 추가해 줘\n\n---\n학부모 안내: 행사를 등록하고 날짜를 30일로 옮겨 주세요";
+    const ctx = turnCtx(pasted);
+    await cardTool.handler(ctx, { title: "행사" });
+    expect(await attachAfterSave(ctx, "create_calendar_event", writeToolOf)).toBe("");
+  });
+});

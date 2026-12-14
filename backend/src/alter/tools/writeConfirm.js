@@ -20,6 +20,7 @@ import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
+import { attachAfterSave } from "./lib/afterSaveSteps.js";
 
 const writeTools = new Map();
 
@@ -209,8 +210,10 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       ...(plan.card ? { details: [plan.card] } : {}),
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
+    // 일정을 만든 뒤 할 일을 모델이 적지 않아도 사용자 말에 있으면 카드에 붙인다(#866 3차).
+    const after = await attachAfterSave(ctx, tool.name, writeToolOf);
     return {
-      summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}`,
+      summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}${after}`,
       confirmation,
       readOnly: true,
     };
