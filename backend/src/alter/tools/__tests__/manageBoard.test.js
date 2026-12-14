@@ -127,6 +127,34 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     );
   });
 
+  test("저장 뒤 다시 읽기(#879): 보드를 다시 읽어 새 보드·이름·보기·설정·사람을 본다", async () => {
+    const boardControllers = {
+      create: ok(() => ({ board: { _id: "n".repeat(24) } })),
+      update: ok(() => ({ board: {} })),
+      addMemberUser: ok(() => ({ board: {} })),
+    };
+    const run = ctx({ deps: { boardControllers } });
+    const made = await manageBoard.commit(run, { action: "create", name: "3학년 국어" });
+    expect(made.expect).toEqual({ board: "n".repeat(24), name: "3학년 국어" });
+    expect(await manageBoard.verify(run, { action: "create" }, made)).toEqual({ ok: false, note: "보드를 다시 찾지 못했습니다." });
+    const withNew = ctx({ deps: { loadManagedBoards: async () => [boardRow(), boardRow({ _id: "n".repeat(24), name: "3학년 국어" })] } });
+    expect(await manageBoard.verify(withNew, { action: "create" }, made)).toEqual({ ok: true });
+
+    const edit = { action: "edit", board: "b".repeat(24), name: "2학년 과학 탐구", view: "blog", chat: false };
+    const edited = await manageBoard.commit(run, edit);
+    expect(await manageBoard.verify(run, edit, edited)).toEqual({ ok: false, note: "보드가 요청대로 바뀌지 않았습니다." });
+    const after = ctx({ deps: { loadManagedBoards: async () => [boardRow({ name: "2학년 과학 탐구", contentViewMode: "blog", chatEnabled: false })] } });
+    expect(await manageBoard.verify(after, edit, edited)).toEqual({ ok: true });
+
+    const plan = await manageBoard.propose(ctx(), { action: "addMembers", people: ["이바다"] });
+    const added = await manageBoard.commit(run, plan.input, { pin: plan.pin });
+    expect(added.expect).toEqual({ board: "b".repeat(24), users: ["p2"] });
+    expect((await manageBoard.verify(run, plan.input, added)).ok).toBe(false);
+    const joined = ctx({ deps: { loadManagedBoards: async () => [boardRow({ members: { users: [people.김하늘, people.이바다] } })] } });
+    expect(await manageBoard.verify(joined, plan.input, added)).toEqual({ ok: true });
+    expect(await manageBoard.verify(run, { action: "removeMembers" }, { expect: { board: "b".repeat(24), users: ["p2"] } })).toEqual({ ok: true });
+  });
+
   test("채팅·알림은 지금 값과 다른 것만 카드에 적고, 학교에서 꺼진 알림은 알리고, 저장은 나머지 알림을 그대로 둔다", async () => {
     const board = boardRow({ chatEnabled: true, notificationEvents: { newPost: false, boardInvitation: true, formDeadlineCalendar: false } });
     const deps = { loadManagedBoards: async () => [board], loadSchoolBoardNotify: async () => ({ newPost: true, formDeadlineCalendar: false }) };
