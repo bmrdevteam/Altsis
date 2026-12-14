@@ -1,0 +1,59 @@
+// Chart colors for the form editor's chart block.
+// Validated with the data-viz palette checks (lightness band, chroma,
+// color-blind separation of neighbours, contrast vs surface):
+// - default: 8 hues, fixed order (never cycled)
+// - blue / gray: one hue, light -> dark (ordinal), max 4 steps
+// In light mode default slots 2–5 are under 3:1 on white, so charts offer
+// value labels and a table of numbers as the relief.
+
+@mixin chart-palette-light {
+    --chart-default-1: #257de0;
+    --chart-default-2: #f47230;
+    --chart-default-3: #00b894;
+    --chart-default-4: #f2a600;
+    --chart-default-5: #ee7fac;
+    --chart-default-6: #008a17;
+    --chart-default-7: #6a4ce2;
+    --chart-default-8: #ec4647;
+
+    --chart-blue-1: #84b9f3;
+    --chart-blue-2: #338ced;
+    --chart-blue-3: #1b64be;
+    --chart-blue-4: #0e3d7e;
+
+    --chart-gray-1: #adadad;
+    --chart-gray-2: #808080;
+    --chart-gray-3: #555555;
+    --chart-gray-4: #2b2b2b;
+
+    --chart-grid: #e7e7e7;
+    --chart-axis: #c2c2c2;
+    --chart-ink-light: #ffffff;
+    --chart-ink-dark: #0b0b0b;
+}
+
+@mixin chart-palette-dark {
+    --chart-default-1: #338ced;
+    --chart-default-2: #e76624;
+    --chart-default-3: #00a888;
+    --chart-default-4: #d28e05;
+    --chart-default-5: #e24d8b;
+    --chart-default-6: #0aac23;
+    --chart-default-7: #9887ef;
+    --chart-default-8: #eb6263;
+
+    --chart-blue-1: #cce3fd;
+    --chart-blue-2: #84b9f3;
+    --chart-blue-3: #338ced;
+    --chart-blue-4: #1757ac;
+
+    --chart-gray-1: #e6e6e6;
+    --chart-gray-2: #b3b3b3;
+    --chart-gray-3: #808080;
+    --chart-gray-4: #5a5a5a;
+
+    --chart-grid: #303030;
+    --chart-axis: #474747;
+    --chart-ink-light: #ffffff;
+    --chart-ink-dark: #0b0b0b;
+}
