@@ -5,6 +5,7 @@
 
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { Academy } from "../models/Academy.js";
+import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
 import {
   AiLibraryItem,
   Season,
@@ -611,9 +612,17 @@ export const executeSyllabusDraftSkill = async ({
   let tokenUsage = null;
   // 새 수업이라 화면 수업명이 비었으면 요청에 따옴표로 준 수업명을 쓴다(#907).
   const requestedTitle = String(context?.classTitle || "").trim() ? "" : requestedClassTitle(message);
+  // 「창의융합 프로젝트처럼」: 기준 수업의 개설 칸·고르는 칸을 베끼고 글 칸은 참고 글로만 건넨다(#907).
+  const base = context?.fromServer
+    ? null
+    : await loadBaseCourse({ academyId, schoolId: school?._id, seasonId: season?._id, message }).catch((err) => {
+        logger.warn(`syllabus base course: ${err?.message || err}`);
+        return null;
+      });
+  const baseRef = baseCourseDraft({ base, formSyllabus: context?.formSyllabus }).reference;
   const draftContext = {
     ...(context || {}),
-    sourceText,
+    sourceText: [sourceText, baseRef].filter(Boolean).join("\n\n"),
     ...(requestedTitle ? { classTitle: requestedTitle } : {}),
     weekCount: syllabusWeekCount(fields),
   };
@@ -751,12 +760,16 @@ export const executeSyllabusDraftSkill = async ({
   });
 
   const items = [...merged.items, ...choice.items];
+  const basics = syllabusDraftBasics({ requestedTitle, base, formSyllabus: context?.formSyllabus, items });
+  items.push(...basics.choices);
   const draft = {
     kind: "syllabus",
     summary: choice.problems.length ? `${merged.summary} (고르는 칸 못 맞춘 것: ${choice.problems.join(" ")})`.trim() : merged.summary,
     items,
     // 초안이 채우지 않는 칸. 카드가 「14/14항목」이라며 기본 칸이 빈 것을 숨겼다(#907).
-    leftOut: syllabusDraftLeftOut({ formSyllabus: context?.formSyllabus, items, requestedTitle }),
+    ...(Object.keys(basics.values).length ? { basics: basics.values } : {}),
+    ...(base ? { baseCourse: base.classTitle } : {}),
+    leftOut: syllabusDraftLeftOut({ formSyllabus: context?.formSyllabus, items, basics: basics.values }),
   };
 
   return {
@@ -781,13 +794,24 @@ export const requestedClassTitle = (message = "") => REQUESTED_TITLE_RE.exec(Str
 export const syllabusWeekCount = (fields = []) =>
   (fields || []).filter((f) => /^\s*\d+\s*주\s*차/.test(String(f?.name || ""))).length;
 
-/** 초안이 채우지 않는 칸: 개설 기본 칸, 값이 없는 고르는 칸, 요청에 준 수업명. */
-export const syllabusDraftLeftOut = ({ formSyllabus, items = [], requestedTitle = "" } = {}) => {
+/** 수업 개설 칸에 넣을 값(요청한 수업명, 기준 수업의 교과·수강정원)과 기준 수업에서 베낀 고르는 칸. */
+export const syllabusDraftBasics = ({ requestedTitle = "", base = null, formSyllabus, items = [] } = {}) => {
+  const values = requestedTitle ? { 수업명: requestedTitle } : {};
+  const choices = [];
+  for (const it of baseCourseDraft({ base, formSyllabus, items }).items) {
+    if (SYLLABUS_BASIC_FIELDS.includes(it.field)) values[it.field] = it.value;
+    else choices.push(it);
+  }
+  return { values, choices };
+};
+
+/** 초안이 채우지 않는 칸: 채우지 않은 개설 칸, 값이 없는 고르는 칸. */
+export const syllabusDraftLeftOut = ({ formSyllabus, items = [], basics = {} } = {}) => {
   const filled = new Set((items || []).filter((it) => String(it?.value || "").trim()).map((it) => it.field));
   const choices = extractSyllabusChoiceFields(formSyllabus)
     .map((f) => f.name)
     .filter((name) => name && !filled.has(name));
-  return { basics: [...SYLLABUS_BASIC_FIELDS], choices, ...(requestedTitle ? { title: requestedTitle } : {}) };
+  return { basics: SYLLABUS_BASIC_FIELDS.filter((name) => !basics?.[name]), choices };
 };
 
 export const formatSyllabusDraftAsChatText = (draft, { fromServer = false } = {}) => {
@@ -801,10 +825,16 @@ export const formatSyllabusDraftAsChatText = (draft, { fromServer = false } = {}
     "",
     draft.summary || "",
   ];
-  if (left) {
+  const basics = Object.entries(draft.basics || {});
+  if (basics.length) {
+    lines.push("", `수업 개설 칸에 넣을 값${draft.baseCourse ? `(기준 수업 「${draft.baseCourse}」)` : ""}: ${basics.map(([k, v]) => `${k} ${v}`).join(", ")}`);
+  }
+  if (left && (left.basics?.length || left.choices?.length)) {
     lines.push("", "이 초안이 채우지 않은 칸:");
-    if (left.title) lines.push(`- 요청한 수업명 「${left.title}」: 수업명 칸에 직접 넣어 주세요.`);
-    if (left.basics?.length) lines.push(`- 수업 개설 칸(${left.basics.join("·")}): 수업 개설 화면에서 직접 입력합니다.`);
+    if (left.basics?.length) {
+      const note = draft.baseCourse ? " 시간·강의실은 기준 수업과 겹치므로 베끼지 않았고, 학점은 시간 수로 정해집니다." : "";
+      lines.push(`- 수업 개설 칸(${left.basics.join("·")}): 수업 개설 화면에서 직접 입력합니다.${note}`);
+    }
     if (left.choices?.length) {
       lines.push(`- 고르는 칸(${left.choices.join("·")}): 칸마다 무엇으로 고를지 말해 주면 맞춥니다.`);
     }
