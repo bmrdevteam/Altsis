@@ -15,6 +15,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
+import { boardSaved, currentSettings, mergedNotify, NOTIFY, settingChanges, VIEW_LABEL } from "../lib/boardSettings.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadCourseRoster } from "../lib/courseRoster.js";
@@ -22,16 +23,7 @@ import { describeRecipient, findRecipient } from "../lib/directRecipients.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
-const VIEW_LABEL = { table: "표", blog: "글 목록" };
 const ADDS = new Set(["addMembers", "addWriters"]);
-/** 보드 관리 화면의 알림 스위치(BoardManage.tsx NOTIF_LABELS)와 같은 이름. 입력 키 → 저장 키·이름. */
-const NOTIFY = [
-  ["newPost", "newPost", "새 게시글 알림"],
-  ["invitation", "boardInvitation", "보드 초대 알림"],
-  ["approvalRequest", "altFormApprovalRequest", "승인·회람 알림"],
-  ["approvalResult", "altFormApprovalResult", "승인 결과 알림"],
-  ["deadlineCalendar", "formDeadlineCalendar", "양식 마감 일정 등록"],
-];
 const notifyShape = Object.fromEntries(NOTIFY.map(([key]) => [key, z.boolean().optional()]));
 
 const input = z
@@ -249,39 +241,6 @@ const plan = async (ctx, data) => {
   };
 };
 
-const mergedNotify = (board, notify = {}) =>
-  Object.fromEntries(
-    NOTIFY.map(([key, stored]) => [stored, typeof notify[key] === "boolean" ? notify[key] : board.notificationEvents?.[stored] === true])
-  );
-
-/** 말한 채팅·알림·보기의 지금 값 문장("보드 채팅은 이미 꺼져 있습니다"). */
-const currentSettings = (board, data) => {
-  const out = [];
-  const state = (label, on) => `${label}${particle(label, "은/는")} 이미 ${on ? "켜져" : "꺼져"} 있습니다`;
-  if (typeof data.chat === "boolean") out.push(state("보드 채팅", board.chatEnabled !== false));
-  for (const [key, stored, label] of NOTIFY) {
-    if (typeof data.notify?.[key] === "boolean") out.push(state(label, board.notificationEvents?.[stored] === true));
-  }
-  if (data.view && data.view === board.contentViewMode) out.push(`보기 방식은 이미 ${VIEW_LABEL[data.view]}입니다`);
-  if (data.name && data.name === board.name) out.push("이름이 이미 그 이름입니다");
-  return out;
-};
-
-/** 채팅·알림 가운데 지금 값과 다른 것만. */
-const settingChanges = (board, data) => {
-  const out = [];
-  if (typeof data.chat === "boolean" && data.chat !== (board.chatEnabled !== false)) {
-    out.push({ key: "chat", label: "보드 채팅", on: data.chat });
-  }
-  for (const [key, stored, label] of NOTIFY) {
-    const want = data.notify?.[key];
-    if (typeof want === "boolean" && want !== (board.notificationEvents?.[stored] === true)) {
-      out.push({ key, stored, label, on: want });
-    }
-  }
-  return out;
-};
-
 /** 켜려는 알림 가운데 학교 설정에서 꺼진 것의 이름(학교와 보드 둘 다 켜져야 알림이 간다). */
 const schoolOffNotices = async (ctx, board, toggles) => {
   const turningOn = toggles.filter((one) => one.stored && one.on);
@@ -380,6 +339,7 @@ const manageBoard = defineTool({
         summary: `${quoteWith(data.name, "을/를")} 새 보드로 만들었습니다.`,
         links: id ? [{ kind: "page", title: `「${String(data.name).slice(0, 30)}」 열기`, path: boardPath(id) }] : [],
         refresh: "boards",
+        ...(id ? { expect: { board: id, name: data.name } } : {}),
       };
     }
     const boards = await loadBoards(ctx);
@@ -403,6 +363,7 @@ const manageBoard = defineTool({
         summary: `${quoteWith(boardLabel(board), "을/를")} ${quoteWith(data.name, "으로/로")} 복제했습니다. ${broughtLine(bringing(data))}`,
         links: id ? [{ kind: "page", title: `「${String(data.name).slice(0, 30)}」 열기`, path: boardPath(id) }] : link,
         refresh: "boards",
+        ...(id ? { expect: { board: id, name: data.name } } : {}),
       };
     }
     if (data.action === "edit") {
@@ -433,6 +394,7 @@ const manageBoard = defineTool({
         summary: renamed,
         links: [{ kind: "page", title: `「${now.slice(0, 30)}」 열기`, path: boardPath(idText(board)) }],
         refresh: "boards",
+        expect: { board: idText(board) },
       };
     }
     // 카드와 같은 방법으로 사람을 다시 고르고, 고른 사람이 카드와 다르면(그사이 누가 들어오거나 빠짐) 멈춘다.
@@ -449,6 +411,7 @@ const manageBoard = defineTool({
       removeWriters: api.removeWriterUser,
     }[data.action];
     const done = [];
+    const users = [];
     const failed = [];
     for (const row of people.found) {
       try {
@@ -462,6 +425,7 @@ const manageBoard = defineTool({
           forbidden,
         });
         done.push(row.userName);
+        users.push(idText(row.user));
       } catch (err) {
         failed.push(`${row.userName}(${err.message})`);
       }
@@ -472,7 +436,16 @@ const manageBoard = defineTool({
       summary: `「${boardLabel(board)}」 보드에서 ${done.length}명을 ${verb}.${failed.length ? ` 처리하지 못한 사람: ${failed.join(", ")}.` : ""}`,
       links: link,
       refresh: "boards",
+      expect: { board: idText(board), users },
     };
+  },
+  // 저장 뒤 다시 읽기(#879): 보드를 다시 읽어 새 보드·이름·보기·설정·사람이 요청대로인지 본다.
+  async verify(ctx, data, done) {
+    const id = done?.expect?.board;
+    if (!id) return null;
+    const board = (await loadBoards(ctx)).find((one) => idText(one) === id);
+    if (!board) return { ok: false, note: "보드를 다시 찾지 못했습니다." };
+    return boardSaved(board, data, done.expect) ? { ok: true } : { ok: false, note: "보드가 요청대로 바뀌지 않았습니다." };
   },
 });
 
