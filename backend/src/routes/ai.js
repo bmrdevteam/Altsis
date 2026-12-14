@@ -6,6 +6,7 @@ import { requireSeasonSchoolManagerFromBody } from "../middleware/schoolManagerA
 import * as ai from "../controllers/ai.js";
 import * as aiLibrary from "../controllers/aiLibrary.js";
 import * as alterMemory from "./alterMemoryHandlers.js";
+import * as alterTask from "./alterTaskHandlers.js";
 import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
 import * as alterTurn from "./alterTurnHandler.js";
@@ -109,6 +110,9 @@ router.post("/alter/schedules/:id/run", isLoggedIn, alterSchedule.runNow);
 
 // Alter unified turn (skill router)
 router.post("/alter/confirmations/:id", isLoggedIn, alterChat.postAlterConfirmation);
+// Alter 진행 중 작업(#877): 본인 것만. 이어 하기는 POST /alter 본문 resume로 한다.
+router.get("/alter/tasks", isLoggedIn, alterTask.list);
+router.post("/alter/tasks/:id/cancel", isLoggedIn, alterTask.cancel);
 // Alter 기억: 본인 것만
 router.get("/alter/memories", isLoggedIn, alterMemory.list);
 router.post("/alter/memories", isLoggedIn, alterMemory.create);
