@@ -245,3 +245,24 @@ describe("등록한 화면 데이터가 0건이면 보이는 글자를 덧붙인
     expect(withScreenText(null, screen)).toBe(screen?.snapshot);
   });
 });
+
+describe("tableText header row (#1025)", () => {
+  it("uses the th row as headers, not the search row above it, and says 0 rows", () => {
+    document.body.innerHTML = `<table><thead>
+      <tr><td colspan="3">검색</td></tr>
+      <tr><td colspan="3"></td></tr>
+      <tr><th>취소</th><th>No</th><th>수업명</th></tr>
+      </thead><tbody><tr><td colspan="3">수강 신청한 수업이 없습니다</td></tr></tbody></table>`;
+    expect(tableText(document.querySelector("table") as Element).split("\n")).toEqual([
+      "검색",
+      "수강 신청한 수업이 없습니다",
+      "(표 머리글: 취소 | No | 수업명)",
+      "(행 0개)",
+    ]);
+  });
+
+  it("reads a header-only table as headers", () => {
+    document.body.innerHTML = `<table><tr><th>취소</th><th>No</th></tr></table>`;
+    expect(tableText(document.querySelector("table") as Element)).toBe("(표 머리글: 취소 | No)\n(행 0개)");
+  });
+});
