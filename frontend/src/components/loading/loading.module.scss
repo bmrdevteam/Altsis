@@ -1,45 +1,66 @@
-@keyframes spin {
-
-    from {
-        rotate: 0deg;
-        -webkit-transform: rotate(Odeg);
-        -o-transform: rotate (Odeg);
-        transform: rotate (Odeg);
-    }
-
-    to {
-        rotate: 360deg;
-        -webkit-transform: rotate (360deg);
-        -o-transform: rotate (360deg);
-        transform: rotate (360deg);
-    }
-
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
 }
 
-.cover_screen{
-    width: 100vw;
-    position: fixed;
-    height: 100vh;
+.cover_screen {
+  width: 100vw;
+  position: fixed;
+  height: 100vh;
 }
+
 .loading {
-    flex: 1 1 0;
-    top: 0;
-    left: 0;
-    background-color: var(--background-color);
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    fill: var(--accent-4);
-    justify-content: center;
-    align-items: center;
+  flex: 1 1 0;
+  top: 0;
+  left: 0;
+  background-color: var(--background-color);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  justify-content: center;
+  align-items: center;
 
-    .text {
-        color: var(--accent-3);
-        font-weight: 600;
-    }
+  .text {
+    color: var(--accent-3);
+    font-weight: 500;
+  }
+}
 
-    .icon {
-        animation: spin 3s infinite linear;
+.stars {
+  overflow: visible;
+}
 
-    }
+.star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 1.4s ease-in-out infinite;
+}
+
+.starMain {
+  fill: #a99cf0;
+}
+
+.starTop {
+  fill: var(--alter-brand-2, #60a5fa);
+  animation-delay: 0.45s;
+}
+
+.starBottom {
+  fill: var(--alter-brand-2, #60a5fa);
+  animation-delay: 0.9s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
