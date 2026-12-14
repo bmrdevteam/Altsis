@@ -2,6 +2,11 @@
 export type TAlterAskCard = {
   id?: string;
   question: string;
+  /**
+   * 고르는 데 필요한 사실 한 줄(서버 ask_user가 붙임: 후보 수, 지금 설정 값). 보기 위에 보인다.
+   * 전에는 이 값을 버려 "후보가 17명이라 6명만 보기로 보입니다"가 화면에 나오지 않았다(#796).
+   */
+  facts?: string;
   /** ref: 보기가 가리키는 대상 id. 화면에 보이지 않고, 다음 턴 기록에만 남는다(#772). */
   options: { label: string; description?: string; ref?: string }[];
   multiple?: boolean;
@@ -32,9 +37,11 @@ export const askCardOf = (value: unknown): TAlterAskCard | null => {
     .filter((item): item is { label: string; description?: string; ref?: string } => !!item)
     .slice(0, 6);
   if (!question || options.length < 2) return null;
+  const facts = String(raw.facts || "").replace(/\s+/g, " ").trim().slice(0, 300);
   return {
     ...(raw.id ? { id: String(raw.id) } : {}),
     question,
+    ...(facts ? { facts } : {}),
     options,
     multiple: raw.multiple === true,
     allowText: raw.allowText !== false,

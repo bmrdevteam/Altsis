@@ -40,6 +40,7 @@ const AskCard = ({ card, answered, disabled, onAnswer }: Props) => {
 
   return (
     <div className={style.askCard} role="group" aria-label={card.question}>
+      {card.facts ? <div className={style.inlineNote}>{card.facts}</div> : null}
       {card.multiple && !answered ? <div className={style.inlineNote}>여러 개 고를 수 있어요</div> : null}
       <div className={style.askOptions}>
         {card.options.map((option) => {
