@@ -1,9 +1,11 @@
 import {
   auditQuery,
+  checkLabel,
   dayInput,
   decisionLabel,
   filterAudits,
   groupAuditsByDay,
+  groupAuditsByTask,
   matchesPreset,
   percent,
   skillLabel,
@@ -76,5 +78,41 @@ describe("alter audit model", () => {
     expect(matchesPreset("2026-12-04", "2026-12-10", 7, now)).toBe(true);
     expect(matchesPreset("2026-12-10", "2026-12-10", 1, now)).toBe(true);
     expect(matchesPreset("2026-12-04", "2026-12-09", 7, now)).toBe(false);
+  });
+
+  test("filters by read, write, deny and unconfirmed saves (#879)", () => {
+    const rows = [
+      { createdAt: "1", decision: "allow", kind: "read", skillId: "get_calendar" },
+      { createdAt: "2", decision: "execute", kind: "write", skillId: "write_post", check: "failed" },
+      { createdAt: "3", decision: "deny", kind: "write", skillId: "manage_board" },
+      { createdAt: "4", decision: "execute", kind: "write", skillId: "create_activity", check: "ok" },
+    ];
+    const pick = (kind: string) => filterAudits(rows, { decision: "", text: "", kind }).map((row) => row.createdAt);
+    expect(pick("")).toEqual(["1", "2", "3", "4"]);
+    expect(pick("read")).toEqual(["1"]);
+    expect(pick("write")).toEqual(["2", "3", "4"]);
+    expect(pick("deny")).toEqual(["3"]);
+    expect(pick("unconfirmed")).toEqual(["2"]);
+    expect(checkLabel("failed")).toBe("확인 안 됨");
+    expect(checkLabel("error")).toBe("확인 못 함");
+    expect(checkLabel("ok")).toBe("확인됨");
+    expect(checkLabel("none")).toBe("");
+    expect(decisionLabel("recheck")).toBe("다시 확인");
+  });
+
+  test("groups planned steps by task, newest task first, steps in order (#879)", () => {
+    const at = (h: number) => new Date(2026, 11, 14, h).toISOString();
+    const tasks = groupAuditsByTask([
+      { createdAt: at(15), taskId: "b", stepId: "1" },
+      { createdAt: at(14), taskId: "a", stepId: "2" },
+      { createdAt: at(13), taskId: "b", stepId: "0" },
+      { createdAt: at(12) },
+      { createdAt: at(11), taskId: "a", stepId: "0" },
+    ]);
+    expect(tasks.map((task) => [task.taskId, task.rows.map((row) => row.stepId)])).toEqual([
+      ["b", ["0", "1"]],
+      ["a", ["0", "2"]],
+    ]);
+    expect(groupAuditsByTask([{ createdAt: at(1) }])).toEqual([]);
   });
 });

@@ -28,11 +28,14 @@ export type TConfirmationResult = {
   refresh?: string;
   links?: TAlterGuideLink[];
   plan?: TAlterPlanStatus | null;
+  /** 저장 뒤 다시 읽은 결과(#879). recheck는 "다시 확인" 응답이다. */
+  check?: "ok" | "failed" | "error" | "none";
+  recheck?: boolean;
 };
 
 export const redeemConfirmation = async (
   id: string,
-  action: "proceed" | "cancel" | "apply",
+  action: "proceed" | "cancel" | "apply" | "recheck",
   seasonId: string | undefined,
   signal?: AbortSignal
 ): Promise<TConfirmationResult> => {

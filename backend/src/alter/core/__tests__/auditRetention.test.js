@@ -29,6 +29,9 @@ describe("audit retention", () => {
     expect(row.maskedQuery).not.toContain("010-");
     expect(projectAudit(row, "admin").costEstimate).toBeUndefined();
     expect(projectAudit(row, "admin").skillId).toBe("web_search");
+    // 관리자도 읽기·쓰기 종류와 작업 묶음, 저장 확인 결과는 본다(#879 Q3).
+    const step = toAuditRecord({ academyId: "academy-a", kind: "write", decision: "execute", taskId: "plan-1", stepId: "2", check: "failed" });
+    expect(projectAudit(step, "admin")).toMatchObject({ kind: "write", taskId: "plan-1", stepId: "2", check: "failed" });
     expect(projectAudit(row, "owner").costEstimate).toBe(1);
     expect(projectAudit(row, "manager")).toBeNull();
     expect(AUDIT_VIEW.owner.scope).toBe("all-academies");
