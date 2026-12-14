@@ -187,9 +187,11 @@ export const runTool = async (tool, ctx, rawArgs) => {
   // 후보가 버튼보다 많다는 사실은 모델이 아니라 되묻기 카드가 쓴다(lib/candidates.js candidatePool).
   if (result && typeof result === "object" && "candidatePool" in result) {
     const { candidatePool, ...rest } = result;
-    if (candidatePool && ctx?.turnFacts) ctx.turnFacts.candidatePool = candidatePool;
+    if (candidatePool && ctx?.turnFacts) ctx.turnFacts.candidatePool = { ...candidatePool, tool: tool.name };
     return finalizeToolResult(tool, rest);
   }
+  // 같은 도구를 정확한 이름으로 다시 불러 해냈으면 앞의 후보 사실은 끝났다(후처리가 되묻기 카드를 만들지 않게).
+  if (ctx?.turnFacts?.candidatePool?.tool === tool.name && result && !result.error) delete ctx.turnFacts.candidatePool;
   return finalizeToolResult(tool, result);
 };
 

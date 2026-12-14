@@ -10,6 +10,7 @@ describe("후처리 단계 목록(#875)", () => {
     const names = POST_STEPS.map((step) => step.name);
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual([
+      "candidate-card",
       "inline-draft",
       "review-draft",
       "stray-script",
