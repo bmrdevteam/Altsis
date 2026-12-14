@@ -178,4 +178,15 @@ const classroom = defineWorkSkill({
   tools: ["get_classroom_usage"],
 });
 
-export const WORK_SKILLS = Object.freeze([activity, boardPosts, approval, formAdmin, adminSetup, evaluation, record, schedule, syllabus, course, classroom]);
+// #1098: 「오늘 감사 로그 확인해 줘」에 읽을 도구가 없어 못 한다고 답했다. 관리자만 자기 학원 기록을 읽는다.
+const audit = defineWorkSkill({
+  id: "audit-log",
+  name: "Alter 감사 로그",
+  family: "audit",
+  when: /감사\s*(로그|기록|내역)|audit|Alter\s*(작업|실행|사용)\s*(기록|내역|로그)|(관리자|AI)\s*작업\s*(기록|내역|로그)/i,
+  pages: [],
+  tools: ["read_alter_audits"],
+  flow: "Alter 감사 로그는 read_alter_audits로 읽어 실행자·시각·작업·판정을 답합니다(학원 관리자만). 화면은 관리자 › AI 설정 › Alter 감사 로그입니다.",
+});
+
+export const WORK_SKILLS = Object.freeze([activity, boardPosts, approval, formAdmin, adminSetup, evaluation, record, schedule, syllabus, course, classroom, audit]);
