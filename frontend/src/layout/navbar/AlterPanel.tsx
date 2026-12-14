@@ -171,6 +171,7 @@ import {
   readScreenSnapshot,
   screenHeading,
   withOpenPopup,
+  withScreenText,
 } from "utils/alterScreenText";
 import { SidebarData } from "layout/sidebar/SidebarData";
 
@@ -1120,7 +1121,12 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   // 화면 문맥을 등록하지 않은 화면(학교 관리·강의실 현황 등)은 보이는 글자를 읽어 보낸다(#806 #812).
-  const screenFallback = () => (pageContext ? null : readScreenSnapshot());
+  // 등록한 데이터가 0건인 목록도 표 머리글·탭을 읽게 화면 글자를 덧붙인다(#1025). screen은 등록 없는 화면의 제목용.
+  const screenRead = (popup: unknown) => {
+    const registered = pageContext?.getChatSnapshot?.({ dataExpand }) || null;
+    const read = popup || (registered?.items?.length ?? 0) > 0 ? null : readScreenSnapshot();
+    return { screen: pageContext ? null : read, base: withScreenText(registered, read) };
+  };
   /** 보낼 때 읽은 본문 제목으로 배지를 맞춘다(#963). 메뉴 이름이 있는 화면은 그대로 둔다. */
   const refreshHeading = (label?: string) => {
     if (navName || !label || label === headingName) return;
@@ -1140,7 +1146,7 @@ const AlterPanel = ({ onClose }: Props) => {
           : null;
       // 열린 팝업(학기·사용자 자세히)이 있으면 그 글자를 먼저 읽는다(#965).
       const popup = readOpenPopupSnapshot();
-      const screen = popup ? null : screenFallback();
+      const { screen, base } = screenRead(popup);
       refreshHeading(screen?.label);
       const baseLabel = pageContext?.label || navName || screen?.label || screenName || "";
       return {
@@ -1148,10 +1154,7 @@ const AlterPanel = ({ onClose }: Props) => {
         // 본문 제목은 보낼 때 다시 읽은 것을 쓴다. 화면을 연 때 읽어 둔 제목은 필터를 바꾼 뒤 낡는다(#963).
         label: [baseLabel, popup?.label].filter(Boolean).join(" > "),
         classTitle: pageContext?.classTitle || "",
-        chatSnapshot: withOpenPopup(
-          pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
-          popup?.snapshot || null
-        ),
+        chatSnapshot: withOpenPopup(base, popup?.snapshot || null),
         ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
         ...activityEditorContext(),
         ...(pageContext?.pageType === "form-response" && pageContext?.getFormResponse
@@ -1360,12 +1363,9 @@ const AlterPanel = ({ onClose }: Props) => {
       };
     }
     const popup = readOpenPopupSnapshot();
-    const screen = popup ? null : screenFallback();
+    const { screen, base } = screenRead(popup);
     refreshHeading(screen?.label);
-    const chatSnapshot = withOpenPopup(
-      pageContext?.getChatSnapshot?.({ dataExpand }) || screen?.snapshot || null,
-      popup?.snapshot || null
-    );
+    const chatSnapshot = withOpenPopup(base, popup?.snapshot || null);
     return {
       pageType: pageContext?.pageType || "general",
       label: [pageContext?.label || screen?.label || "", popup?.label].filter(Boolean).join(" > "),
