@@ -8,6 +8,7 @@ import DataTableBlock from "./dataTable/DataTableBlock";
 import TimeTableBlock from "./timeTable/TimeTableBlock";
 import DividerBlock from "./DividerBlock";
 import ImageBlock from "./ImageBlock";
+import ChartBlock from "./ChartBlock";
 import BlockAddMenu from "../layout/BlockAddMenu";
 import BlockDragHandle from "../layout/BlockDragHandle";
 import { BLOCK_DRAG_TYPE, dropPositionFor } from "../functions/blockDrag";
@@ -44,6 +45,8 @@ const Block = (props: Props) => {
         return <TimeTableBlock index={props.index} />;
       case "input":
         return <InputBlock blockId={block.id} index={props.index} />;
+      case "chart":
+        return <ChartBlock blockId={block.id} index={props.index} />;
       case "image":
         return <ImageBlock blockId={block.id} index={props.index} />;
       default:

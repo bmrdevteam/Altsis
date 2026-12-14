@@ -1,0 +1,216 @@
+/**
+ * 강의계획서 교사 목록 수정이 기존 교사의 승인(confirmed)을 풀지 않는지 확인한다.
+ * (2026-12 버그: 교사 선택 화면이 confirmed를 빼고 보내면 서버가 그대로 저장해
+ *  모든 교사의 승인이 false가 되었다.)
+ */
+import httpMocks from "node-mocks-http";
+import mongoose from "mongoose";
+
+const mock_syllabusFindById = jest.fn();
+const mock_syllabusFindOne = jest.fn();
+const mock_syllabusCreate = jest.fn();
+const mock_registrationFindOne = jest.fn();
+const mock_enrollmentFind = jest.fn();
+
+jest.mock("../../src/log/logger.js", () => ({
+  logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
+}));
+jest.mock("../../src/_s3/courseMulter.js", () => ({
+  courseMulter: { single: jest.fn() },
+}));
+jest.mock("../../src/services/academyStorage.js", () => ({
+  tryCommitUpload: jest.fn(),
+}));
+jest.mock("../../src/services/notifications.js", () => ({
+  sendAutoNotification: jest.fn(),
+}));
+jest.mock("../../src/services/boardChat.js", () => ({
+  syncBoardChatParticipants: jest.fn(),
+}));
+jest.mock("../../src/services/boards.js", () => ({
+  canManageBoard: jest.fn(),
+}));
+jest.mock("../../src/services/evaluationImport.js", () => ({
+  importEvaluationFromBoardForm: jest.fn(),
+  importEvaluationFromCsv: jest.fn(),
+}));
+jest.mock("../../src/services/schoolCourseTodos.js", () => ({
+  getCourseTodosForUser: jest.fn(),
+}));
+// 모델 팩토리는 jest.fn이 아닌 함수로 둔다(resetMocks가 구현을 지우지 않도록).
+jest.mock("../../src/models/index.js", () => ({
+  Board: () => ({}),
+  School: () => ({}),
+  Season: () => ({}),
+  Syllabus: () => ({
+    findById: (...args) => mock_syllabusFindById(...args),
+    findOne: (...args) => mock_syllabusFindOne(...args),
+    create: (...args) => mock_syllabusCreate(...args),
+  }),
+  Registration: () => ({
+    findOne: (...args) => mock_registrationFindOne(...args),
+  }),
+  Enrollment: () => ({
+    find: (...args) => mock_enrollmentFind(...args),
+  }),
+}));
+
+import { create, updateV2 } from "../../src/controllers/syllabuses.js";
+
+const kooId = new mongoose.Types.ObjectId();
+const choId = new mongoose.Types.ObjectId();
+const authorId = new mongoose.Types.ObjectId();
+
+const baseBody = {
+  classTitle: "공통국어로 하나가 되자",
+  time: [{ label: "월2", day: "월", start: "09:00", end: "09:50" }],
+  point: 2,
+  classroom: "104호",
+  subject: ["국어", "공통국어"],
+  info: {},
+  limit: 0,
+};
+
+const makeSyllabus = (overrides = {}) => ({
+  _id: new mongoose.Types.ObjectId(),
+  user: authorId,
+  season: "season-1",
+  school: "school-1",
+  count: 0,
+  limit: 0,
+  ...baseBody,
+  teachers: [
+    {
+      _id: kooId,
+      userId: "koo",
+      userName: "구본길",
+      confirmed: true,
+      isHiddenFromCalendar: false,
+    },
+  ],
+  save: jest.fn().mockResolvedValue(undefined),
+  ...overrides,
+});
+
+const runUpdate = async (user, syllabus, teachers) => {
+  mock_syllabusFindById.mockResolvedValue(syllabus);
+  mock_syllabusFindOne.mockResolvedValue(null);
+  mock_registrationFindOne.mockResolvedValue({ permissionSyllabusV2: true });
+  mock_enrollmentFind.mockResolvedValue([]);
+  const req = httpMocks.createRequest({
+    method: "PUT",
+    params: { _id: String(syllabus._id) },
+    user: { academyId: "academy-1", auth: "teacher", ...user },
+    body: { ...baseBody, teachers },
+  });
+  const res = httpMocks.createResponse();
+  await updateV2(req, res);
+  return res;
+};
+
+// 교사 선택 화면이 보내던 모양: confirmed 없이, 문자열 _id
+const pickedKoo = { _id: String(kooId), userId: "koo", userName: "구본길" };
+const pickedCho = { _id: String(choId), userId: "cho", userName: "조은길" };
+
+describe("updateV2 teachers", () => {
+  test("mentor adds a teacher: the existing teacher stays approved", async () => {
+    const syllabus = makeSyllabus();
+    const res = await runUpdate({ _id: kooId }, syllabus, [
+      pickedKoo,
+      pickedCho,
+    ]);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(syllabus.save).toHaveBeenCalled();
+    expect(syllabus.teachers.map((t) => [t.userId, t.confirmed])).toEqual([
+      ["koo", true],
+      ["cho", false],
+    ]);
+  });
+
+  test("enrolled course: enrollments get the preserved approvals too", async () => {
+    const enrollment = { save: jest.fn().mockResolvedValue(undefined) };
+    mock_enrollmentFind.mockResolvedValue([enrollment]);
+    const syllabus = makeSyllabus({ count: 3 });
+
+    mock_syllabusFindById.mockResolvedValue(syllabus);
+    mock_syllabusFindOne.mockResolvedValue(null);
+    mock_registrationFindOne.mockResolvedValue({ permissionSyllabusV2: true });
+    const req = httpMocks.createRequest({
+      method: "PUT",
+      params: { _id: String(syllabus._id) },
+      user: { academyId: "academy-1", auth: "teacher", _id: kooId },
+      body: { ...baseBody, teachers: [pickedKoo, pickedCho] },
+    });
+    const res = httpMocks.createResponse();
+    await updateV2(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(enrollment.teachers.map((t) => t.confirmed)).toEqual([true, false]);
+  });
+
+  test("a client cannot approve on another teacher's behalf", async () => {
+    const syllabus = makeSyllabus();
+    await runUpdate({ _id: kooId }, syllabus, [
+      { ...pickedKoo, confirmed: true },
+      { ...pickedCho, confirmed: true },
+    ]);
+
+    expect(syllabus.teachers.find((t) => t.userId === "cho").confirmed).toBe(
+      false
+    );
+  });
+
+  test("author who is not a mentor keeps the mentor's approval", async () => {
+    const syllabus = makeSyllabus({
+      teachers: [
+        { _id: kooId, userId: "koo", userName: "구본길", confirmed: true },
+        { _id: choId, userId: "cho", userName: "조은길", confirmed: false },
+      ],
+    });
+    const res = await runUpdate({ _id: authorId }, syllabus, [
+      pickedKoo,
+      pickedCho,
+    ]);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(syllabus.teachers.map((t) => t.confirmed)).toEqual([true, false]);
+  });
+
+  test("rejects an empty teacher list before saving", async () => {
+    const syllabus = makeSyllabus();
+    const res = await runUpdate({ _id: kooId }, syllabus, []);
+
+    expect(res._getStatusCode()).toBe(400);
+    expect(res._getData().message).toBe("TEACHERS_REQUIRED");
+    expect(syllabus.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("create teachers", () => {
+  test("new syllabus ignores confirmed from the client", async () => {
+    mock_registrationFindOne.mockResolvedValue({
+      permissionSyllabusV2: true,
+      getSubdocument: () => ({ season: "season-1", user: authorId }),
+    });
+    mock_syllabusFindOne.mockResolvedValue(null);
+    mock_syllabusCreate.mockImplementation(async (doc) => doc);
+
+    const req = httpMocks.createRequest({
+      method: "POST",
+      user: { academyId: "academy-1", auth: "teacher", _id: kooId },
+      body: {
+        ...baseBody,
+        season: "season-1",
+        teachers: [{ ...pickedKoo, confirmed: true }],
+      },
+    });
+    const res = httpMocks.createResponse();
+    await create(req, res);
+
+    expect(res._getStatusCode()).toBe(200);
+    expect(mock_syllabusCreate.mock.calls[0][0].teachers[0].confirmed).toBe(
+      false
+    );
+  });
+});
