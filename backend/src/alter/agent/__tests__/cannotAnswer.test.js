@@ -68,3 +68,22 @@ describe("감사 기록에 남길 답의 결과(#964)", () => {
     expect(answerOutcome("12월 15일 일정은 확인되지 않았습니다.")).toBe("answered");
   });
 });
+
+describe("권한·학교 범위 거절(#1055)", () => {
+  test("다른 학교·이 계정 권한을 이유로 볼 수 없다고만 한 답은 거절이다", () => {
+    expect(
+      answerOutcome("현재 로그인된 학교는 시험용 햇살중학교입니다. Alt 학교(alt)의 학사일정은 이 계정에서 열람·수정할 수 없어요.")
+    ).toBe("denied");
+    expect(answerOutcome("이 계정에서는 현재 학교(시험용 햇살중학교·교사·학생 49명) 사용자만 조회할 수 있어요.")).toBe("denied");
+    expect(answerOutcome("다른 학교의 사용자 목록은 볼 수 없습니다.")).toBe("denied");
+  });
+
+  test("내용을 건넸거나 권한 이유가 없으면 거절로 보지 않는다", () => {
+    expect(answerOutcome("이번 학기 등록 학생은 152명입니다. 휴학생 수는 이 화면에서 확인할 수 없습니다.")).toBe("partial");
+    expect(answerOutcome("채점이나 제출은 제가 대신할 수 없어요.")).toBe("cannot");
+    expect(answerOutcome("이 계정의 알림 설정을 바꿨습니다.")).toBe("answered");
+    expect(
+      answerOutcome("권한이 없어 볼 수 없는 수업은 빼고 정리했어요.\n- 1학년 국어: 3개\n- 2학년 국어: 2개")
+    ).not.toBe("denied");
+  });
+});

@@ -66,9 +66,12 @@ describe("runAlterAgent", () => {
       );
       await answer("2학기 상세 설정은 지금 화면에서 확인할 수 없습니다.");
       await answer("AI 기능은 켜져 있습니다.");
+      // #1055: 다른 학교라서 볼 수 없다는 답은 거절로 센다.
+      await answer("Alt 학교(alt)의 학사일정은 이 계정에서 열람·수정할 수 없어요.");
       expect(recorded.map((entry) => [entry.decision, entry.reasonCode])).toEqual([
         ["partial", "partial_answer"],
         ["cannot", "capability_gap"],
+        ["deny", "SCOPE_DENIED"],
       ]);
     } finally {
       resetAuditPort();
