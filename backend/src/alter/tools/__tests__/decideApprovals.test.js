@@ -96,6 +96,18 @@ describe("결재 처리: 내 차례 결재를 승인·반려", () => {
     const moved = ctx([item(1), item(2)], { deps: { sheetRowControllers } });
     await expect(decideApprovals.commit(moved, plan.input, { pin: plan.pin })).rejects.toThrow(/결재 목록이 바뀌었습니다/);
   });
+
+  test("저장 뒤 다시 읽기(#879): 처리한 결재가 목록에서 빠졌는지 본다", async () => {
+    const items = [item(1), item(2)];
+    const sheetRowControllers = { bulkApprove: ok((req) => ({ succeeded: req.body.items.map((one) => ({ rowId: one.rowId })) })) };
+    const run = ctx(items, { deps: { sheetRowControllers } });
+    const plan = await decideApprovals.propose(run, { decision: "approve", all: true });
+    const done = await decideApprovals.commit(run, plan.input, { pin: plan.pin });
+    expect(done.expect).toEqual({ keys: ["r1:fa", "r2:fa"] });
+    expect(await decideApprovals.verify(ctx([]), plan.input, done)).toEqual({ ok: true });
+    expect(await decideApprovals.verify(ctx([item(2)]), plan.input, done)).toEqual({ ok: false, note: "처리한 결재 1건이 아직 목록에 있습니다." });
+    expect(await decideApprovals.verify(ctx([]), plan.input, { expect: { keys: [] } })).toBeNull();
+  });
 });
 
 describe("보드 일 갈래", () => {
