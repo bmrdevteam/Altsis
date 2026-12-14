@@ -336,13 +336,35 @@ export const readOpenPopupSnapshot = (
   const read = readScreenSnapshot(root, "");
   if (!read) return null;
   const name = title || read.label || "팝업";
+  const fields = read.snapshot.items?.[0]?.fields || {};
   return {
     label: name,
     snapshot: {
       ...read.snapshot,
-      summary: `지금 「${name}」 팝업이 열려 있어 그 안의 글자를 읽었습니다. ${read.snapshot.summary}`,
-      items: [{ title: `열린 팝업: ${name}`, fields: read.snapshot.items?.[0]?.fields || {} }],
+      // 팝업 제목(「관리자피클(adminPickle)」)의 값을 "정보 없음"이라 하고, 다른 탭 값을 없다고 단정했다(#1025).
+      summary: `지금 「${name}」 팝업이 열려 있어 그 안의 글자를 읽었습니다. 「팝업 제목」도 화면 값이니(괄호 안은 보통 아이디) 답에 쓰세요. 지금 탭에 없는 값은 없다고 하지 말고 다른 탭을 열면 보인다고 안내하세요. ${read.snapshot.summary}`,
+      items: [{ title: `열린 팝업: ${name}`, fields: title ? { "팝업 제목": title, ...fields } : fields }],
     },
+  };
+};
+
+/**
+ * 등록한 화면 데이터가 0건이면 보이는 글자를 뒤에 붙인다(#1025). 수강 현황 0건 목록이 표 머리글을 보내지 않아
+ * "컬럼 정보 없음"으로 답했다. 등록한 데이터가 없으면 화면 글자만.
+ */
+export const withScreenText = (
+  snapshot: TAlterChatSnapshot | null,
+  screen: { snapshot: TAlterChatSnapshot } | null
+): TAlterChatSnapshot | null => {
+  if (!screen) return snapshot;
+  if (!snapshot) return screen.snapshot;
+  if ((snapshot.items?.length ?? 0) > 0) return snapshot;
+  return {
+    ...snapshot,
+    summary: `${snapshot.summary} 정리한 데이터에 항목이 없어 지금 보이는 화면 글자(표 머리글·탭 포함)를 함께 실었습니다. 머리글·탭 이름은 그 글자로 답하세요.`,
+    items: [{ title: "지금 보이는 화면 글자", fields: screen.snapshot.items?.[0]?.fields || {} }],
+    totalCount: snapshot.totalCount ?? 0,
+    isPartial: Boolean(snapshot.isPartial || screen.snapshot.isPartial),
   };
 };
 

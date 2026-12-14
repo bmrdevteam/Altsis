@@ -9,6 +9,7 @@ import {
   screenHeading,
   tableText,
   withOpenPopup,
+  withScreenText,
 } from "./alterScreenText";
 
 const mount = (html: string) => {
@@ -156,6 +157,9 @@ describe("열린 팝업을 먼저 읽는다(#965)", () => {
     expect(out?.snapshot.summary).toContain("「2026 2학기 자세히」 팝업이 열려 있어");
     const item = out?.snapshot.items?.[0];
     expect(item?.title).toBe("열린 팝업: 2026 2학기 자세히");
+    expect(Object.keys(item?.fields || {})[0]).toBe("팝업 제목");
+    expect(item?.fields?.["팝업 제목"]).toBe("2026 2학기 자세히");
+    expect(out?.snapshot.summary).toContain("다른 탭을 열면 보인다고");
     const text = item?.fields?.["화면 글자"] || "";
     expect(text).toContain("2026-09-01 ~ 2027-02-12");
     expect(text).not.toContain("1학기");
@@ -214,5 +218,30 @@ describe("큰 표와 잘린 화면(#967)", () => {
     expect(fields["읽은 범위"]).toMatch(/^화면 글자 12,000자 중 앞 9,000자만 실었습니다/);
     const short = readScreenSnapshot(mount("<p>짧은 화면</p>"), "")?.snapshot.items?.[0].fields || {};
     expect(short["읽은 범위"]).toBeUndefined();
+  });
+});
+
+// #1025: 수강 현황 0건 목록이 표 머리글을 보내지 않아 "컬럼 정보 없음"으로 답했다.
+describe("등록한 화면 데이터가 0건이면 보이는 글자를 덧붙인다", () => {
+  const screen = readScreenSnapshot(
+    mount("<table><tr><th>No</th><th>교과</th><th>수업명</th></tr></table>"),
+    ""
+  );
+
+  test("0건이면 화면 글자를 싣고, 개수는 그대로 둔다", () => {
+    const base = { summary: "수강 현황 — 불러온 수업 0건", items: [], totalCount: 0 };
+    const out = withScreenText(base as any, screen);
+    expect(out?.items).toHaveLength(1);
+    expect(out?.items?.[0].title).toBe("지금 보이는 화면 글자");
+    expect(out?.items?.[0].fields?.["화면 글자"]).toContain("교과");
+    expect(out?.totalCount).toBe(0);
+    expect(out?.summary).toContain("머리글·탭 이름은 그 글자로 답하세요");
+  });
+
+  test("항목이 있으면 그대로, 등록이 없으면 화면 글자만", () => {
+    const base = { summary: "목록", items: [{ title: "가", fields: {} }], totalCount: 1 };
+    expect(withScreenText(base as any, screen)).toBe(base);
+    expect(withScreenText(base as any, null)).toBe(base);
+    expect(withScreenText(null, screen)).toBe(screen?.snapshot);
   });
 });

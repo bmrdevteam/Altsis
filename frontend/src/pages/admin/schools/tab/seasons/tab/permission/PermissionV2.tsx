@@ -34,6 +34,7 @@ import Table from "components/tableV2/Table";
 import Edit from "./tab/Edit";
 import { TPermission } from "types/seasons";
 import useAPIv2 from "hooks/useAPIv2";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = {
   _id: string;
@@ -59,6 +60,9 @@ const Index = (props: Props) => {
   const [type, setType] = useState<"syllabus" | "enrollment" | "evaluation">(
     "syllabus"
   );
+
+  // Alter 확인 카드로 학기 설정을 바꾸면(refresh "season") 열린 팝업의 표를 다시 읽는다(#1026).
+  useEffect(() => onAlterRefresh("season", () => setIsLoading(true)), []);
 
   useEffect(() => {
     if (isLoading) {

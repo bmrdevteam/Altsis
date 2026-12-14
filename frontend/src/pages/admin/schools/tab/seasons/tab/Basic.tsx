@@ -33,6 +33,7 @@ import style from "style/pages/admin/schools.module.scss";
 
 import _ from "lodash";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = {
   _id: string;
@@ -43,6 +44,9 @@ type Props = {
 function Basic(props: Props) {
   const { SeasonAPI } = useAPIv2();
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  // Alter 확인 카드로 학기 설정을 바꾸면(refresh "season") 열린 팝업의 값을 다시 읽는다(#1026).
+  useEffect(() => onAlterRefresh("season", () => setIsLoading(true)), []);
 
   /* document fields */
   const [isActivated, setIsActivated] = useState<boolean>();
