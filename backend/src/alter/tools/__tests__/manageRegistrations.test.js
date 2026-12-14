@@ -67,6 +67,24 @@ describe("학기 사용자 등록", () => {
     expect(calls).toEqual([["update", "r1".padEnd(24, "0"), { role: "student", grade: "1", group: "3", teacher: "t".repeat(24) }]]);
   });
 
+  test("저장 뒤 다시 읽기(#879): 등록·학년반·복사가 학기에 들어갔는지 본다", async () => {
+    const run = ctx(manager, { deps: { registrationControllers: { create: ok([], "create"), update: ok([], "update"), copyFromSeason: ok([], "copy") } } });
+    const added = await manageRegistrations.commit(run, { action: "add", semester: NOW._id, people: [{ name: "이바다" }] });
+    expect(added.expect).toEqual({ season: NOW._id, saved: [{ user: "b".repeat(24) }] });
+    expect(await manageRegistrations.verify(run, { action: "add" }, added)).toEqual({ ok: false, note: "학기 등록 1명이 저장한 내용과 다릅니다." });
+    const seen = ctx(manager, { deps: { loadSeasonRegistrations: async () => [...REGS[NOW._id], { _id: "r3", user: "b".repeat(24) }] } });
+    expect(await manageRegistrations.verify(seen, { action: "add" }, added)).toEqual({ ok: true });
+
+    const moved = await manageRegistrations.commit(run, { action: "assign", semester: NOW._id, people: [{ name: "김하늘", group: "3" }] });
+    expect(moved.expect.saved).toEqual([{ id: "r1".padEnd(24, "0"), grade: "1", group: "3" }]);
+    expect((await manageRegistrations.verify(run, { action: "assign" }, moved)).ok).toBe(false);
+
+    const copied = await manageRegistrations.commit(run, { action: "copy", semester: NEXT._id, fromSemester: NOW._id });
+    expect(copied.expect).toEqual({ season: NEXT._id });
+    expect(await manageRegistrations.verify(run, { action: "copy" }, copied)).toEqual({ ok: false, note: "복사한 등록이 학기에 없습니다." });
+    expect(await manageRegistrations.verify(run, { action: "copy" }, { expect: { season: NOW._id } })).toEqual({ ok: true });
+  });
+
   test("등록 복사는 빈 학기에만, 관리자가 아니면 카드를 만들지 않는다", async () => {
     const calls = [];
     const run = ctx(manager, { deps: { registrationControllers: { copyFromSeason: ok(calls, "copy") } } });
