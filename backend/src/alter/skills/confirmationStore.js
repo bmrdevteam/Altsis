@@ -69,6 +69,22 @@ export const setPlan = async (academyId, id, plan) => {
 };
 
 /**
+ * 저장 뒤 확인되지 않은 쓰기(#879)를 카드에 남긴다. "다시 확인"이 같은 확인을 다시 돌린다.
+ * 다시 확인 칸만 바꾸고 쓴 표시·상태는 건드리지 않는다. 빈 목록이면 지운다.
+ */
+export const setRecheck = async (academyId, id, recheck) => {
+  const next = Array.isArray(recheck) && recheck.length ? recheck : null;
+  if (port) {
+    if (typeof port.setRecheck === "function") return port.setRecheck(academyId, id, next);
+    return false;
+  }
+  const record = memory.get(memoryKey(academyId, id));
+  if (!record) return false;
+  record.payload = { ...(record.payload || {}), recheck: next };
+  return true;
+};
+
+/**
  * 계획을 읽은 뒤 바뀌지 않았을 때만 바꾼다(이어하기 맡기, core/stepResume.js). 바꿨으면 true.
  * expected: { planId, resumes }. 같은 계획을 두 요청이 동시에 이어 해도 하나만 통과한다.
  */
