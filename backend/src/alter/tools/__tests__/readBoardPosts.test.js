@@ -202,4 +202,31 @@ describe("최신순 글 목록과 반응 수(#888)", () => {
     const plain = await readBoardPosts.handler(ctx({ userMessage: "최신 글 보여줘", pageContext: { boardId: science._id } }), {});
     expect(plain.summary).not.toContain("반응");
   });
+  test("「이 보드」라고 하면 모델이 다른 보드 이름을 넘겨도 지금 연 보드를 본다", async () => {
+    const out = await readBoardPosts.handler(
+      ctx({ userMessage: "이 보드에 오늘 올라온 글을 최신순으로 정리해줘", pageContext: { boardId: homeroom._id } }),
+      { board: "과학" }
+    );
+    expect(out.summary).toMatch(/^「2학년 1반」 보드의 최근 글 1개/);
+    expect(out.summary).toContain("「현장학습 안내」");
+    expect(out.summary).not.toContain("기말고사 범위 안내");
+  });
+
+  test("「이 보드」라고 하며 찾을 말을 줘도 지금 연 보드에서만 찾는다", async () => {
+    const out = await readBoardPosts.handler(
+      ctx({ userMessage: "이 게시판에서 기말고사 들어간 글 찾아줘", pageContext: { boardId: homeroom._id } }),
+      { query: "기말고사" }
+    );
+    expect(out.summary).toMatch(/^「2학년 1반」 보드에서 「기말고사」가 들어간 글 1개/);
+  });
+
+  test("보드를 가리키지 않는 말(학급이 게시판에…)이나 연 보드가 없으면 넘긴 보드 이름을 따른다", async () => {
+    const named = await readBoardPosts.handler(
+      ctx({ userMessage: "우리 학급이 게시판에 올린 글 중 과학 보드 것", pageContext: { boardId: homeroom._id } }),
+      { board: "과학" }
+    );
+    expect(named.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드의 최근 글/);
+    const noPage = await readBoardPosts.handler(ctx({ userMessage: "이 보드 글 보여줘" }), { board: "과학" });
+    expect(noPage.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드의 최근 글/);
+  });
 });
