@@ -225,7 +225,10 @@ export const stripUnmatchedLinks = (text, links, sourceUrls = [], screenUrls = [
   );
   const keepHref = (href) => {
     const raw = String(href || "").trim();
-    return hrefMatchesLinkPath(raw, paths) || sources.has(raw) || onScreen.has(raw);
+    // 끝 빗금만 다르게 적은 주소는 같은 주소다(#968: …/public 과 …/public/).
+    const slashless = raw.replace(/\/+$/, "");
+    const known = (set) => set.has(raw) || set.has(slashless) || set.has(`${slashless}/`);
+    return hrefMatchesLinkPath(raw, paths) || known(sources) || known(onScreen);
   };
   const strippedLabels = [];
   let out = String(text || "").replace(MARKDOWN_LINK_RE, (full, label, href) => {

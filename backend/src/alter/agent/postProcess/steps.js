@@ -196,7 +196,8 @@ export const POST_STEPS = [
     run: (state, env) => {
       const { result } = state;
       const { ctx, input } = env;
-      const outcome = env.mode === "chat" && noCard(result) ? answerOutcome(result.text) : "answered";
+      // 되묻기 카드만 붙은 답은 못 한다는 말일 수 있어 본다(#964: LMS 발송). 초안·확인 카드는 해낸 답이다.
+      const outcome = env.mode === "chat" && !result.draft && !result.confirmation ? answerOutcome(result.text) : "answered";
       if (outcome !== "answered") {
         recordSkillAudit({
           academyId: ctx.academyId,
