@@ -4,6 +4,7 @@
 
 import { evaluateSkillAccess } from "../policy/skillGate.js";
 import { finalizeToolResult } from "./finalize.js";
+import { noteExternalRead } from "./lib/externalGuard.js";
 import getMyTodos from "./defs/getMyTodos.tool.js";
 import searchProductGuide from "./defs/searchProductGuide.tool.js";
 import manageSchedule from "./defs/manageSchedule.tool.js";
@@ -181,6 +182,8 @@ export const runTool = async (tool, ctx, rawArgs) => {
   const result = await tool.handler(ctx, input);
   // 학생 정보를 읽은 턴은 표시해 둔다(외부 도구가 이 턴에 학생 정보를 내보내지 않게).
   if (STUDENT_DATA_TOOLS.has(tool.name) && ctx?.turnFacts && !result?.error) ctx.turnFacts.studentData = true;
+  // 학교 밖 글을 읽은 턴도 표시한다(외부 글만으로 쓰기 카드를 만들지 않게, #880).
+  noteExternalRead(tool, ctx, result);
   // 후보가 버튼보다 많다는 사실은 모델이 아니라 되묻기 카드가 쓴다(lib/candidates.js candidatePool).
   if (result && typeof result === "object" && "candidatePool" in result) {
     const { candidatePool, ...rest } = result;
