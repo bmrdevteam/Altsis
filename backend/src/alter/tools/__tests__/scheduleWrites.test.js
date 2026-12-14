@@ -154,6 +154,10 @@ describe("일정 추가 카드", () => {
     const asked = { ...baseCtx(manager), userMessage: "매주 화요일 4시에 과학실 정리 일정 넣어 줘" };
     const card = await propose(asked, { title: "과학실 정리", date: "2027-03-02", schoolEvent: true });
     expect(card.summary).toMatch(/^개인 일정/);
+    // 카드가 개인 일정이면 저장도 개인 일정이다(#866 재검증: 카드 「개인 일정」, 저장은 학교 일정).
+    expect(card.input).toEqual({ title: "과학실 정리", date: "2027-03-02" });
+    const plain = await propose(baseCtx(manager), { title: "과학실 정리", date: "2027-03-02" });
+    expect(plain.input).toBeUndefined();
     const school = { ...baseCtx(manager), userMessage: "3월 2일 개교기념일을 학교 일정으로 넣어 줘" };
     const ok = await propose(school, { title: "개교기념일", date: "2027-03-02", schoolEvent: true, calendar: "학사" });
     expect(ok.summary).toMatch(/^학교 일정/);
