@@ -172,7 +172,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               }`}
               onClick={() => setScope("school")}
             >
-              학교 전체
+              학기 구분 없음
             </button>
             <button
               type="button"
@@ -195,7 +195,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
           >
             {scope === "season"
               ? `${seasonLabel}에 등록된 구성원만 사용할 수 있습니다. 생성 후 범위를 바꿀 수 없습니다.`
-              : "모든 시즌에서 보이며, 학교 구성원이 계속 사용할 수 있습니다."}
+              : "학기가 바뀌어도 계속 쓰는 보드입니다. 누가 볼 수 있는지는 구성원으로 정합니다."}
           </p>
         </div>
         <div style={{ marginBottom: "16px" }}>

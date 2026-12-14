@@ -4,6 +4,7 @@
  */
 
 import { AlterConfirmation } from "../models/AlterConfirmation.js";
+import { User } from "../models/User.js";
 
 const toRecord = (doc) => {
   if (!doc) return null;
@@ -85,4 +86,41 @@ export const confirmationMongoPort = {
     );
     return result.modifiedCount === 1;
   },
+};
+
+/** 확인 카드 상태(#1098). 쓰이지 않았고 기한이 지나지 않았으면 대기. */
+export const confirmationState = (doc, now = new Date()) => {
+  if (doc?.status === "cancelled") return "cancelled";
+  if (doc?.consumed === true || doc?.status === "consumed") return "consumed";
+  if (doc?.expiresAt && new Date(doc.expiresAt).getTime() <= now.getTime()) return "expired";
+  return "pending";
+};
+
+/**
+ * 학원 관리자가 Alter로 보는 확인 요청 기록(#1098). 기간 안에 만든 카드와, 지금 대기 중인 카드 수.
+ * 요청 원문(request)과 저장할 값(payload)은 싣지 않는다. 화면 감사 로그처럼 이름·시각·작업·상태만.
+ */
+export const viewAlterConfirmations = async ({ academyId, from, to, now = new Date(), limit = 40 }) => {
+  const model = AlterConfirmation(academyId);
+  const fields = "user skillId stage status consumed expiresAt createdAt";
+  const [docs, open] = await Promise.all([
+    model.find({ createdAt: { $gte: from, $lte: to } }).select(fields).sort({ createdAt: -1 }).limit(500).lean(),
+    model
+      .find({ consumed: { $ne: true }, status: { $nin: ["consumed", "cancelled"] }, $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] })
+      .select(fields)
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean(),
+  ]);
+  const ids = [...new Set([...docs, ...open].map((doc) => String(doc.user || "")).filter(Boolean))];
+  const users = ids.length ? await User(academyId).find({ _id: { $in: ids } }).select("userName").lean() : [];
+  const names = new Map(users.map((row) => [String(row._id), row.userName]));
+  const shape = (doc) => ({
+    createdAt: doc.createdAt,
+    userName: names.get(String(doc.user || "")) || "",
+    skillId: doc.skillId || "",
+    stage: doc.stage || "",
+    state: confirmationState(doc, now),
+  });
+  return { records: docs.slice(0, limit).map(shape), total: docs.length, all: docs.map(shape), pending: open.map(shape) };
 };

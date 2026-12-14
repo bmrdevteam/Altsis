@@ -1,5 +1,6 @@
 import {
   chooseConversationToRestore,
+  conversationPicks,
   conversationOpenError,
   readActiveConversation,
   shouldForgetStoredConversation,
@@ -60,5 +61,22 @@ describe("shouldForgetStoredConversation", () => {
     expect(shouldForgetStoredConversation("failed", null)).toBe(false);
     expect(shouldForgetStoredConversation("failed", "failed")).toBe(false);
     expect(shouldForgetStoredConversation("missing", "opened")).toBe(false);
+  });
+});
+
+describe("conversationPicks(#707)", () => {
+  test("지난 대화를 불러오는 사이 「새 대화」를 누르면 불러온 대화를 버린다", () => {
+    const picks = conversationPicks();
+    const restoring = picks.take();
+    picks.take(); // 새 대화
+    expect(picks.isLatest(restoring)).toBe(false);
+  });
+
+  test("다른 선택이 없으면 불러온 대화를 그대로 연다", () => {
+    const picks = conversationPicks();
+    const before = picks.latest();
+    const ticket = picks.take();
+    expect(picks.isLatest(ticket)).toBe(true);
+    expect(picks.latest()).toBe(before + 1);
   });
 });

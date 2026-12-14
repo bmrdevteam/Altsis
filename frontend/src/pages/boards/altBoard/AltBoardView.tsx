@@ -804,7 +804,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     활동: renderActivityPanel(),
     문서: (
       <div style={{ paddingTop: 20 }}>
-        <AltDocsView board={board} onPostsChanged={loadDocsUnread} />
+        <AltDocsView board={board} onPostsChanged={loadDocsUnread} inCourse={!!surface} />
       </div>
     ),
   };
