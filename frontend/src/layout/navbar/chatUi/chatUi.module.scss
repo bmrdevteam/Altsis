@@ -923,7 +923,8 @@
  * Alter 옆 패널 너비는 alterContext가 본문 너비로 정한다(--alter-panel-width, utils/alterDockLayout).
  * 본문이 비키는 너비(--alter-dock-width)와 같은 값이라 패널과 본문이 겹치거나 틈이 나지 않는다.
  * 모던 스타일의 넓은 채팅 창(1040px, 목록과 대화를 나란히)은 Alter에 쓰지 않는다.
+ * 다른 스타일 규칙(모던 .panelExpanded 너비 등)보다 앞서도록 :root를 붙인다.
  */
-.panel.panelExpanded.panelAboveDialogs.panelAlterSide {
+:global(:root) .panel.panelExpanded.panelAboveDialogs.panelAlterSide {
   width: var(--alter-panel-width, min(720px, 100vw));
 }
