@@ -5158,7 +5158,8 @@ const AlterPanel = ({ onClose }: Props) => {
       // 닫기는 패널의 닫기 버튼으로.
       showOverlay={false}
       // 팝업(학기·사용자 자세히)이 열려 있어도 패널이 그 위에 보이고 눌린다(#965).
-      className={chatUiStyle.panelAboveDialogs}
+      // 너비는 본문 너비에 맞춰 alterContext가 정한다(utils/alterDockLayout).
+      className={`${chatUiStyle.panelAboveDialogs} ${chatUiStyle.panelAlterSide}`}
     >
       {panelBody}
     </ChatPanelShell>
