@@ -66,6 +66,7 @@ export const tableText = (table: Element): string => {
   const filled = grid.map((row) => Array.from({ length: width }, (_v, i) => row[i] ?? ""));
   if (filled.length < 2 || width < 2) return filled.map((row) => row.filter(Boolean).join("\t")).filter(Boolean).join("\n");
   const [head, ...body] = filled;
+  if (body.length > COMPACT_ROWS) return compactTable(head, body);
   return [
     `(표 머리글: ${head.map((h, i) => h || `${i + 1}열`).join(" | ")})`,
     ...body
@@ -76,6 +77,22 @@ export const tableText = (table: Element): string => {
           .join(" · ")
       )
       .filter(Boolean),
+  ].join("\n");
+};
+
+/** 행이 이보다 많은 표는 머리글을 한 번만 적고 값만 차례로 적는다. */
+const COMPACT_ROWS = 12;
+
+/**
+ * 큰 표(사용자 50명 등)는 값마다 머리글을 붙이면 화면 글자 한도에 앞 행만 들어갔다(#967: 50행 중 일부만 읽고
+ * 이름이 같은 계정 2개를 1개로 셌다). 머리글은 한 번, 행은 값을 「 | 」로 잇고, 모든 행이 빈 열은 뺀다.
+ */
+const compactTable = (head: string[], body: string[][]) => {
+  const keep = head.map((_h, i) => i).filter((i) => body.some((row) => row[i]));
+  return [
+    `(표 머리글: ${keep.map((i) => head[i] || `${i + 1}열`).join(" | ")})`,
+    `(행 ${body.length}개. 한 줄이 한 행이고 값은 머리글 차례, 빈 값은 -)`,
+    ...body.map((row) => keep.map((i) => row[i] || "-").join(" | ")),
   ].join("\n");
 };
 
@@ -193,6 +210,9 @@ export const screenHeading = (root: Element, hash = "") => {
  * 등록한 화면 문맥이 없을 때 보낼 화면 스냅샷. 읽을 것이 없으면 null.
  * @param root 본문 영역(기본 #content)
  */
+const cutNote = (length: number) =>
+  `화면 글자 ${length.toLocaleString("ko-KR")}자 중 앞 ${SCREEN_TEXT_CHARS.toLocaleString("ko-KR")}자만 실었습니다. 표의 뒤쪽 행은 들어오지 않았을 수 있으니, 개수는 들어온 행만 세어 「읽은 행 기준」이라고 밝히고 들어오지 않은 행은 없다고 단정하지 마세요.`;
+
 export const readScreenSnapshot = (
   root: Element | null = typeof document !== "undefined"
     ? document.getElementById("content")
@@ -239,6 +259,8 @@ export const readScreenSnapshot = (
   const text = all.slice(0, SCREEN_TEXT_CHARS);
   const label = screenHeading(root, hash);
   const fields: Record<string, string> = {};
+  // 글자가 잘렸으면 맨 앞에 알린다. 들어오지 않은 행의 개수를 단정하지 않게(#967).
+  if (all.length > SCREEN_TEXT_CHARS) fields["읽은 범위"] = cutNote(all.length);
   // 눌린 필터를 먼저 둔다. 화면 글자와 카드 제목보다 이것이 지금의 기간·범위다(#963).
   if (selections.length) fields["선택 상태"] = selections.join("\n");
   fields["화면 글자"] = text;
@@ -247,7 +269,7 @@ export const readScreenSnapshot = (
     label,
     snapshot: {
       summary:
-        "이 화면은 따로 정리한 데이터가 없어 지금 보이는 글자를 그대로 읽었습니다. 표는 한 줄이 한 행이고 값마다 그 열의 머리글이 붙어 있습니다(「머리글: 값」). 차트는 막대마다 「날짜: 값」입니다. 여기 있는 값으로 답하세요." +
+        "이 화면은 따로 정리한 데이터가 없어 지금 보이는 글자를 그대로 읽었습니다. 표는 한 줄이 한 행이고 값마다 그 열의 머리글이 붙어 있습니다(「머리글: 값」, 큰 표는 머리글 한 번 뒤 값만 「 | 」로). 차트는 막대마다 「날짜: 값」입니다. 여기 있는 값으로 답하세요." +
         (selections.length
           ? " 「선택 상태」는 지금 눌린 필터·탭입니다. 기간·범위를 물으면 이 값으로 답하고, 카드 제목에 적힌 범위(예: 아카데미 전체)는 그 카드 숫자의 범위입니다."
           : ""),
