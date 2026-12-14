@@ -21,6 +21,7 @@ import type {
 } from "utils/alterChatSnapshot";
 import type { TActivityDraftAccess } from "utils/activityDraft";
 import type { TFormDraftOp } from "utils/formDraftApply";
+import { alterDockLayout } from "utils/alterDockLayout";
 
 export type { TAlterChatSnapshot, TAlterChatSnapshotItem };
 
@@ -325,8 +326,13 @@ type AlterContextValue = {
   registerPageContext: (ctx: TAlterPageContext) => () => void;
 };
 
-/** 옆 패널이 열려 있는 동안 body에 다는 이름. 본문과 팝업이 패널 자리를 비운다(global.scss, #965). */
+/**
+ * 옆 패널이 본문 옆에 붙어 있는 동안 body에 다는 이름. 본문과 팝업이 패널 자리(--alter-dock-width)를 비운다(global.scss, #965).
+ * 붙을지와 패널 너비(--alter-panel-width)는 utils/alterDockLayout이 본문 너비로 정한다.
+ */
 export const ALTER_DOCKED_CLASS = "alter-docked";
+export const ALTER_PANEL_WIDTH_VAR = "--alter-panel-width";
+export const ALTER_DOCK_WIDTH_VAR = "--alter-dock-width";
 
 const AlterContext = createContext<AlterContextValue | null>(null);
 
@@ -344,11 +350,48 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
   const pageContextOwnerRef = useRef(0);
 
   // 옆 패널이 열리면 본문과 팝업이 패널 자리를 비운다. 패널이 화면의 '자세히' 버튼이나 팝업을 덮었다(#965).
+  // 다만 본문이 최소 너비를 지킬 수 있을 때만 붙고, 패널 너비도 본문 너비에 맞춘다(alterDockLayout).
+  // 본문 너비는 사이드바를 접고 펴거나 창 크기를 바꾸면 달라지므로 지켜본다.
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    const docked = isOpen && !isFullscreen;
-    document.body.classList.toggle(ALTER_DOCKED_CLASS, docked);
-    return () => document.body.classList.remove(ALTER_DOCKED_CLASS);
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    const body = document.body;
+    const clear = () => {
+      body.classList.remove(ALTER_DOCKED_CLASS);
+      body.style.removeProperty(ALTER_PANEL_WIDTH_VAR);
+      body.style.removeProperty(ALTER_DOCK_WIDTH_VAR);
+    };
+    if (!isOpen || isFullscreen) {
+      clear();
+      return;
+    }
+    const apply = () => {
+      // #content는 border-box라 본문이 비켜 앉아도(padding-right) 너비가 그대로다 → 되먹임이 없다.
+      const content = document.getElementById("content");
+      const layout = alterDockLayout(
+        content ? content.offsetWidth : window.innerWidth,
+        window.innerWidth
+      );
+      body.style.setProperty(ALTER_PANEL_WIDTH_VAR, `${layout.panelWidth}px`);
+      if (layout.docked) {
+        body.style.setProperty(ALTER_DOCK_WIDTH_VAR, `${layout.panelWidth}px`);
+      } else {
+        body.style.removeProperty(ALTER_DOCK_WIDTH_VAR);
+      }
+      body.classList.toggle(ALTER_DOCKED_CLASS, layout.docked);
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    const content = document.getElementById("content");
+    const observer =
+      content && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => apply())
+        : null;
+    if (content) observer?.observe(content, { box: "border-box" });
+    return () => {
+      window.removeEventListener("resize", apply);
+      observer?.disconnect();
+      clear();
+    };
   }, [isOpen, isFullscreen]);
 
   const close = useCallback(() => {
