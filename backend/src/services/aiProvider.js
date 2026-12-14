@@ -113,7 +113,7 @@ const DEFAULT_MAX_TOKENS = 8192;
 export const AI_PROVIDERS = {
   openai: {
     label: "OpenAI",
-    defaultModel: "gpt-4o-mini",
+    defaultModel: "gpt-6-luna",
   },
   anthropic: {
     label: "Anthropic",
@@ -140,7 +140,7 @@ export const resolveModel = (provider, model) =>
 
 /**
  * 제공자 ListModels 결과에서 실제 사용 가능한 모델을 고른다.
- * preferred가 목록에 있으면 그대로 쓰고, 없으면 저렴·빠른 계열을 우선한다.
+ * preferred가 목록에 있으면 그대로 쓰고, 없으면 OpenAI 기본 모델(gpt-6-luna), 그다음 저렴·빠른 계열을 우선한다.
  * @param {Array<{name: string, displayName?: string}>} models
  * @param {string} [preferred]
  * @returns {string|null}
@@ -157,6 +157,7 @@ export const pickPreferredModel = (models, preferred) => {
   const pool = usable.length ? usable : models;
 
   const patterns = [
+    /^gpt-6-luna$/i,
     /^gpt-4o-mini$/i,
     /^gpt-4o-mini/i,
     /^gpt-4\.1-mini/i,

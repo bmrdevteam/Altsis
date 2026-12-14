@@ -49,6 +49,34 @@ const colorsDefault = {
 
 /**
  * @memberof Models.ThemeSetting
+ * @typedef TCustomTheme
+ *
+ * @prop {string} id - 테마 id (사용자 안에서만 겹치지 않음)
+ * @prop {string} name - 테마 이름 (최대 30자)
+ * @prop {TThemeColors} colors - 색 7개
+ * @prop {Object?} recipe - 간단 설정 값 { base: "light"|"dark", tint: "soft"|"normal"|"strong" }. 세부 조정한 테마는 null
+ */
+const customThemeSchema = mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    name: { type: String, required: true },
+    colors: { type: colorsSchema, required: true },
+    recipe: {
+      type: new mongoose.Schema(
+        {
+          base: { type: String, enum: ["light", "dark"] },
+          tint: { type: String, enum: ["soft", "normal", "strong"] },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
+  },
+  { _id: false }
+);
+
+/**
+ * @memberof Models.ThemeSetting
  * @typedef TThemeSetting
  *
  * @prop {ObjectId} _id
@@ -56,7 +84,9 @@ const colorsDefault = {
  * @prop {string} userId - user.userId
  * @prop {string} userName - user.userName
  * @prop {string} selectedTheme - 선택된 테마 ("light" | "dark" | "high-contrast" | "sepia" | "warm" | "system" | "custom")
- * @prop {TThemeColors} colors - 사용자 정의 색상
+ * @prop {TThemeColors} colors - 지금 쓰는 사용자 정의 테마의 색 (예전 화면 호환용 사본)
+ * @prop {TCustomTheme[]} customThemes - 사용자 정의 테마 목록 (최대 12개). 비어 있으면 colors를 「내 테마」로 본다
+ * @prop {string?} activeCustomThemeId - 지금 쓰는 사용자 정의 테마 id
  * @prop {string?} designStyle - 화면 모양 ("classic" | "modern"). 색 테마와 따로 고름. 없으면 화면이 정함
  */
 const themeSettingSchema = mongoose.Schema(
@@ -81,6 +111,13 @@ const themeSettingSchema = mongoose.Schema(
     colors: {
       type: colorsSchema,
       default: colorsDefault,
+    },
+    customThemes: {
+      type: [customThemeSchema],
+      default: [],
+    },
+    activeCustomThemeId: {
+      type: String,
     },
     // 기본값을 두지 않는다: 고른 적 없는 사용자는 화면이 정한다 (예전 warm 사용자 → modern)
     designStyle: {

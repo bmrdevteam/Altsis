@@ -418,7 +418,7 @@ POST /api/ai/test
 {
   "apiKey": "sk-…",
   "provider": "openai",
-  "aiModel": "gpt-4o-mini"
+  "aiModel": "gpt-6-luna"
 }
 ```
 
@@ -427,8 +427,8 @@ POST /api/ai/test
 ```json
 {
   "valid": true,
-  "models": ["gpt-4o-mini", "gpt-4o"],
-  "suggestedModel": "gpt-4o-mini"
+  "models": ["gpt-6-luna", "gpt-4o-mini"],
+  "suggestedModel": "gpt-6-luna"
 }
 ```
 
@@ -453,7 +453,7 @@ POST /api/ai/models
 ### 응답 (200)
 
 ```json
-{ "models": ["gpt-4o-mini", "gpt-4o"] }
+{ "models": ["gpt-6-luna", "gpt-4o-mini"] }
 ```
 
 ---
