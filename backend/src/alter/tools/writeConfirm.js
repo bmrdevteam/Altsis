@@ -16,7 +16,7 @@ import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
 import { asksToSeeSaved } from "../routing/rules/afterSave.js";
 import { notForSummary, unsupportedAsks } from "../routing/rules/notFor.js";
-import { publicPlan, settlePlan } from "./lib/planRedeem.js";
+import { auditStep, publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 
@@ -310,7 +310,7 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     const readBack = typeof done?.readBack === "string" && done.readBack.trim() && asksToSeeSaved(request) ? `\n\n${done.readBack.trim()}` : "";
     // saved: 저장한 대상(종류·id). 남은 단계가 이 대상으로 이어 간다(#866).
     const saved = savedTarget(done?.saved);
-    // 저장 뒤 다시 읽기(#879). 맞지 않거나 읽지 못하면 답에 붙여 사용자가 그대로 믿지 않게 한다.
+    // 저장 뒤 다시 읽기(#879). 맞지 않거나 읽지 못하면 답에 붙인다.
     const verified = await checkSaved(tool, ctx, parsed.data, done);
     const text = `${withoutToolNames(done?.summary) || "저장했습니다."}${readBack}${checkText(verified)}`;
     return { ok: true, text, check: verified.check, ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
@@ -356,16 +356,6 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
 };
 
 /**
- * 감사 기록의 작업·단계(#879). 작업은 카드에 걸린 남은 단계 계획, 단계는 그 안의 번호다.
- * 계획을 처음 건 카드는 계획의 단계보다 앞선 쓰기라 0이다.
- */
-const auditStep = (record, settled) => {
-  if (!settled?.plan?.id) return {};
-  const n = record?.payload?.planRef?.n;
-  return { taskId: String(settled.plan.id), stepId: String(Number.isInteger(n) ? n : 0) };
-};
-
-/**
  * dispatch가 카드를 쓴 것으로 바꾼 뒤 부른다. 취소면 저장하지 않는다.
  * 접근 확인은 테스트에서 writeDeps.current로 바꿔 끼울 수 있다.
  */
@@ -381,14 +371,12 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
       reasonCode,
       confirmationId: record.id,
       query: record.request,
-      ...auditStep(record, settled),
-      ...(check ? { check } : {}),
+      ...auditStep(record, settled, check),
     });
   if (action === "cancel") {
     const settled = await settlePlan({ academyId, record, action });
     await audit("cancel", "CANCEL", { settled });
-    const plan = publicPlan(settled);
-    return { ok: true, cancelled: true, skillId: record.skillId, ...(plan ? { plan } : {}) };
+    return { ok: true, cancelled: true, skillId: record.skillId, ...(settled ? { plan: publicPlan(settled) } : {}) };
   }
   const done = await commitWrite({ academyId, user, record }, writeDeps.current || deps);
   // 카드에 붙은 남은 단계(#866). 실패면 닫고, 살아 있으면 이어하기가 계획 id로 연다.
