@@ -158,14 +158,14 @@ export const prepWeekShift = ({ from, days, today, message }) => {
 const THIS_WEEK_RE = /이번\s?주|금주/;
 
 /**
- * 일요일에 「이번 주」를 물었는데 지난 월~오늘(일)을 읽으려 하면, 캘린더 화면처럼 오늘(일)~토요일로 읽는다.
- * 2026-12-13(일) #901: 캘린더는 12/13~12/19를 이번 주로 보여 주는데 Alter는 12/7~12/13 일정을 이번 주로 답했다.
- * 바꿀 첫날을 돌려준다. 바꿀 일이 아니면 "".
+ * 「이번 주」를 월~일로 읽으려 하면 캘린더 화면(주간 보기 일~토)과 같은 오늘이 든 일~토로 읽는다(#901).
+ * 12/13(일) 지난 월~일, 12/15(화) 12/14~12/20으로 읽어 캘린더의 12/13~12/19와 어긋나고 12/13 일정이 빠졌다.
+ * 바꿀 첫날(일요일)을 돌려준다. 바꿀 일이 아니면 "". 준비를 묻는 말은 prepWeekShift가 다음 주로 본다.
  */
 export const calendarWeekShift = ({ from, days, today, message }) => {
-  if (weekdayOf(today) !== 0 || !THIS_WEEK_RE.test(String(message || ""))) return "";
-  if (days < 5 || from >= today || addDays(from, days - 1) > today) return "";
-  return today;
+  const start = addDays(today, -weekdayOf(today)), said = String(message || "");
+  if (days < 5 || from === start || !THIS_WEEK_RE.test(said) || PREP_RE.test(said)) return "";
+  return from <= today && addDays(from, days - 1) >= today ? start : "";
 };
 
 const getMyDay = defineTool({
@@ -196,12 +196,12 @@ const getMyDay = defineTool({
     if (calendarStart) {
       const week = await getMyDay.handler(ctx, { date: calendarStart, days: 7, shifted: true });
       if (week?.error) return week;
-      const basis = `오늘이 일요일이라 이번 주는 캘린더 화면과 같은 기간(${dayLabel(today)}~${dayLabel(addDays(today, 6))})으로 읽었습니다.`;
+      const basis = `이번 주는 캘린더 화면과 같은 일~토 기간(${dayLabel(calendarStart)}~${dayLabel(addDays(calendarStart, 6))})으로 읽었습니다.`;
       return {
         ...week,
         weekShift: basis,
         summary: `${basis} 답 첫 줄에서 이 기간을 밝히세요. ${week.summary}`,
-        answerFacts: [`이번 주 기준: ${dayLabel(today)}~${dayLabel(addDays(today, 6))}(캘린더 화면과 같은 일~토)`, ...(week.answerFacts || [])],
+        answerFacts: [`이번 주 기준: ${dayLabel(calendarStart)}~${dayLabel(addDays(calendarStart, 6))}(캘린더 화면과 같은 일~토)`, ...(week.answerFacts || [])],
       };
     }
     const shiftTo = rawArgs.shifted ? "" : prepWeekShift({ from, days, today, message });
@@ -371,7 +371,7 @@ const getMyDay = defineTool({
         notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "",
       ].join("");
       return {
-        summary: `${weekLeadNote({ message, days, shifted: rawArgs.shifted, period })}${head}. 답은 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 하나씩 그대로 쓰세요.${extrasNote}${
+        summary: `${weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts })}${head}. 답은 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 하나씩 그대로 쓰세요.${extrasNote}${
           links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
         }${
           nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""

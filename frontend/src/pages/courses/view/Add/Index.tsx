@@ -105,7 +105,7 @@ const CourseAdd = (props: Props) => {
       수강정원: courseLimit,
     }),
     formSyllabus: currentSeason?.formSyllabus,
-    onApplyBasics: (b) => applyCourseBasics(b, { subjects: currentSeason?.subjects?.data, setTitle: setCourseTitle, setSubject: setCourseSubject, setLimit: setCourseLimit }),
+    onApplyBasics: (b) => { const done = applyCourseBasics(b, { subjects: currentSeason?.subjects?.data, setTitle: setCourseTitle, setSubject: setCourseSubject, setLimit: setCourseLimit }); setInfoRevision((n) => n + 1); return done; }, // 칸들은 defaultValue라 key를 바꿔 새 값으로 다시 그린다(#907)
   });
 
   const pasteSyllabus = (syllabus: string) => {
@@ -226,16 +226,16 @@ const CourseAdd = (props: Props) => {
               <Svg type="paste" width="20px" height="20px" />
             </div>
           </div>
-          <div key="subject-select-wrapper">
+          <div key={`subject-select-wrapper-${infoRevision}`}>
             <SubjectSelect
               subjectLabelList={currentSeason?.subjects?.label ?? []}
               subjectDataList={currentSeason?.subjects?.data ?? []}
-              setSubject={setCourseSubject}
+              setSubject={setCourseSubject} defaultSubject={courseSubject}
             />
           </div>
           <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
             <Input
-              appearence="flat"
+              key={`title-${infoRevision}`} appearence="flat"
               label="수업명"
               required={true}
               onChange={(e: any) => {
@@ -346,7 +346,7 @@ const CourseAdd = (props: Props) => {
                 onChange={(e: any) => {
                   setCourseLimit(e.target.value);
                 }}
-                defaultValue={"0"}
+                key={`limit-${infoRevision}`} defaultValue={courseLimit || "0"}
               />
             </div>
           </div>

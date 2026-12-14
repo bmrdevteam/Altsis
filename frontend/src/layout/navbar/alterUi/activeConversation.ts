@@ -69,8 +69,25 @@ export const chooseConversationToRestore = (
   return id || null;
 };
 
-/** 대화를 연 결과. missing은 지워졌거나 내 것이 아닌 대화(404), failed는 그 밖의 실패. */
-export type ConversationOpenResult = "opened" | "missing" | "failed";
+/**
+ * 대화를 연 결과. missing은 지워졌거나 내 것이 아닌 대화(404), failed는 그 밖의 실패,
+ * superseded는 불러오는 사이 사람이 새 대화나 다른 대화를 골라 버린 것(화면에 넣지 않음).
+ */
+export type ConversationOpenResult = "opened" | "missing" | "failed" | "superseded";
+
+/**
+ * 가장 나중에 고른 대화만 화면에 남긴다(#707 그록 12/13: 「새 대화」를 눌러도 가끔 이전 대화가 그대로였다).
+ * 패널을 열면 지난 대화를 불러오는데, 그 응답이 「새 대화」를 누른 뒤에 오면 새 대화를 덮었다.
+ * 고를 때마다 take()로 번호를 받고, 불러온 뒤 isLatest()가 아니면 버린다.
+ */
+export const conversationPicks = () => {
+  let latest = 0;
+  return {
+    take: () => ++latest,
+    latest: () => latest,
+    isLatest: (ticket: number) => ticket === latest,
+  };
+};
 
 /**
  * 패널을 열 때 기억해 둔 대화를 되살리지 못한 뒤, 그 기억을 지울지 정한다.
