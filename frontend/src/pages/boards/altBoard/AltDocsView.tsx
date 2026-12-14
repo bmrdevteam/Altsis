@@ -31,7 +31,6 @@ type Props = {
   onPostsChanged?: () => void;
   /** 글 목록·연 글을 Alter 화면 문맥으로 알린다(문서 탭은 보일 때만 그려지므로 기본 켬) */
   alterActive?: boolean;
-  inCourse?: boolean;
 };
 
 type DocsPanel =
@@ -64,7 +63,7 @@ const LIST_COLLAPSED_KEY = "docsListCollapsed";
 const LEAVE_COMPOSE_MESSAGE =
   "저장하지 않은 내용은 사라집니다. 이 문서를 나갈까요?";
 
-const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Props) => {
+const AltDocsView = ({ board, onPostsChanged, alterActive = true }: Props) => {
   const { currentUser } = useAuth();
   const { PostAPI } = useAPIv2();
 
@@ -121,11 +120,12 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     return post.author === currentUser?._id;
   };
 
-  // 문서 탭 목록을 Alter에 알린다(#772). 연 글은 PostPid가 알린다. 수업 문서 탭(inCourse)은 「수업명 · 문서」(#708).
+  // 문서 탭 목록: Alter가 화면의 글을 알게 한다(#772: 글이 보이는데 화면 데이터가 비어 있다고 답함).
+  // 글 하나를 열면 그 글 화면(PostPid)이 본문·댓글과 함께 알린다.
   useRegisterAlterSnapshot({
     enabled: alterActive && !!board._id && panel.kind !== "view",
     pageType: "board",
-    label: board.name ? `${inCourse ? "" : "보드 · "}${board.name} · 문서` : "보드 문서",
+    label: board.name ? `보드 · ${board.name} · 문서` : "보드 문서",
     boardId: board._id,
     boardName: board.name,
     getChatSnapshot: () => ({
