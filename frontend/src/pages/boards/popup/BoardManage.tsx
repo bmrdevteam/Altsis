@@ -843,7 +843,7 @@ const BoardManagePopup = ({
                 ? board.seasonYear && board.seasonTerm
                   ? `시즌 (${board.seasonYear} ${board.seasonTerm})`
                   : "시즌"
-                : "학교 전체"}
+                : "학기 구분 없음"}
             </p>
             <p
               style={{
@@ -853,7 +853,7 @@ const BoardManagePopup = ({
                 marginBottom: 0,
               }}
             >
-              생성 후 범위는 변경할 수 없습니다.
+              생성 후 범위는 변경할 수 없습니다. 범위는 쓰는 기간이고, 누가 볼 수 있는지는 구성원이 정합니다.
               {board.scope === "season"
                 ? " 해당 시즌 등록자만 초대·접근할 수 있습니다."
                 : ""}
