@@ -17,16 +17,18 @@ import {
   SKILL_PREVIEW_COUNT,
   auditQuery,
   dayInput,
-  decisionLabel,
+  KIND_FILTERS,
   filterAudits,
-  formatAuditClock,
   formatAuditDay,
+  formatAuditTime,
   groupAuditsByDay,
+  groupAuditsByTask,
   matchesPreset,
   percent,
   skillLabel,
   skillRows,
 } from "./alterAuditModel";
+import AuditRecordRow from "./AuditRecordRow";
 import style from "./Index.module.scss";
 
 type Props = {
@@ -48,6 +50,9 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
   const [loading, setLoading] = useState(false);
   const [denied, setDenied] = useState(false);
   const [decision, setDecision] = useState("");
+  const [kind, setKind] = useState("");
+  // 날짜별 또는 단계 계획이 있는 작업별로 묶어 보기(#879 Q3).
+  const [byTask, setByTask] = useState(false);
   const [text, setText] = useState("");
   const [visibleCount, setVisibleCount] = useState(AUDIT_PAGE_SIZE);
   const [showAllSkills, setShowAllSkills] = useState(false);
@@ -78,6 +83,7 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
   useEffect(() => {
     setView(null);
     setDecision("");
+    setKind("");
     setText("");
     setShowAllSkills(false);
     // 학원이 바뀌면 처음 범위로 다시 읽는다. 직접 고른 날짜는 「조회」를 눌러 읽는다.
@@ -91,16 +97,17 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
   // 거르는 조건이 바뀌면 처음 한 쪽부터 다시 보인다.
   useEffect(() => {
     setVisibleCount(AUDIT_PAGE_SIZE);
-  }, [decision, text]);
+  }, [decision, kind, text, byTask]);
 
   const rows = useMemo(
-    () => (view ? filterAudits(view.records, { decision, text }) : []),
-    [view, decision, text],
+    () => (view ? filterAudits(view.records, { decision, kind, text }) : []),
+    [view, decision, kind, text],
   );
   const groups = useMemo(
     () => groupAuditsByDay(rows.slice(0, visibleCount)),
     [rows, visibleCount],
   );
+  const tasks = useMemo(() => groupAuditsByTask(rows), [rows]);
   const skills = useMemo(
     () => (view ? skillRows(view.metrics.bySkill) : []),
     [view],
@@ -108,7 +115,7 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
   const shownSkills = showAllSkills
     ? skills
     : skills.slice(0, SKILL_PREVIEW_COUNT);
-  const remaining = rows.length - visibleCount;
+  const remaining = byTask ? tasks.length - visibleCount : rows.length - visibleCount;
 
   const applyPreset = (days: number) => {
     const range = { fromDay: dayInput(days - 1), toDay: dayInput(0) };
@@ -296,6 +303,17 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
                   </option>
                 ))}
               </select>
+              <select aria-label="종류" value={kind} onChange={(e) => setKind(e.target.value)}>
+                {KIND_FILTERS.map((one) => (
+                  <option key={one.value} value={one.value}>
+                    {one.label}
+                  </option>
+                ))}
+              </select>
+              <select aria-label="묶기" value={byTask ? "task" : "day"} onChange={(e) => setByTask(e.target.value === "task")}>
+                <option value="day">날짜별</option>
+                <option value="task">작업별</option>
+              </select>
               <div className={style.search}>
                 <Svg type="search" width="14px" height="14px" />
                 <input
@@ -308,7 +326,22 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
               </div>
             </div>
 
-            {rows.length === 0 ? (
+            {byTask && rows.length > 0 && tasks.length === 0 ? (
+              <p className={style.empty}>여러 단계로 나눈 작업 기록이 없습니다.</p>
+            ) : byTask ? (
+              tasks.slice(0, visibleCount).map((task) => (
+                <div key={task.taskId} className={style.dayGroup}>
+                  <div className={style.dayLabel}>
+                    작업 · {formatAuditTime(task.rows[0].createdAt)} 시작 · 기록 {task.rows.length}건
+                  </div>
+                  <ul className={style.recordList}>
+                    {task.rows.map((row, index) => (
+                      <AuditRecordRow key={`${row.createdAt}-${index}`} row={row} isOwner={isOwner} showStep />
+                    ))}
+                  </ul>
+                </div>
+              ))
+            ) : rows.length === 0 ? (
               <p className={style.empty}>기록이 없습니다.</p>
             ) : (
               <>
@@ -319,69 +352,19 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
                     </div>
                     <ul className={style.recordList}>
                       {group.rows.map((row, index) => (
-                        <li
-                          key={`${row.createdAt}-${index}`}
-                          className={style.record}
-                        >
-                          <span className={style.recordTime}>
-                            {formatAuditClock(row.createdAt)}
-                          </span>
-                          <div className={style.recordBody}>
-                            <div className={style.recordLine}>
-                              <span className={style.recordWho}>
-                                {row.userName || row.userId || "-"}
-                              </span>
-                              <span className={style.recordSkill}>
-                                {skillLabel(row.skillId)}
-                              </span>
-                              <span
-                                className={`${style.decision} ${
-                                  row.decision === "deny"
-                                    ? style.decisionDeny
-                                    : ""
-                                }`}
-                              >
-                                {decisionLabel(row.decision)}
-                              </span>
-                            </div>
-                            {(row.maskedQuery || row.reasonCode) && (
-                              <div className={style.recordSub}>
-                                {row.reasonCode && (
-                                  <code className={style.reason}>
-                                    {row.reasonCode}
-                                  </code>
-                                )}
-                                {row.maskedQuery && (
-                                  <span className={style.query}>
-                                    {row.maskedQuery}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                          {isOwner && typeof row.costEstimate === "number" && (
-                            <span className={style.recordCost}>
-                              {row.costEstimate}
-                            </span>
-                          )}
-                        </li>
+                        <AuditRecordRow key={`${row.createdAt}-${index}`} row={row} isOwner={isOwner} />
                       ))}
                     </ul>
                   </div>
                 ))}
-                {remaining > 0 && (
-                  <button
-                    type="button"
-                    className={style.moreBtn}
-                    onClick={() =>
-                      setVisibleCount((count) => count + AUDIT_PAGE_SIZE)
-                    }
-                  >
-                    {Math.min(remaining, AUDIT_PAGE_SIZE)}건 더 보기 (남은{" "}
-                    {remaining.toLocaleString()}건)
-                  </button>
-                )}
               </>
+            )}
+            {remaining > 0 && (
+              <button type="button" className={style.moreBtn} onClick={() => setVisibleCount((count) => count + AUDIT_PAGE_SIZE)}>
+                {Math.min(remaining, AUDIT_PAGE_SIZE)}
+                {byTask ? "개" : "건"} 더 보기 (남은 {remaining.toLocaleString()}
+                {byTask ? "개" : "건"})
+              </button>
             )}
           </section>
         </>
