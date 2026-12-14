@@ -143,6 +143,8 @@ const VERIFIED = [
   "edit_activity",
   "manage_post",
   "remember",
+  "save_course_evaluations",
+  "save_syllabus_info",
   "send_direct_message",
   "set_grading",
   "update_my_calendar_event",
@@ -150,7 +152,7 @@ const VERIFIED = [
 ];
 
 describe("다시 읽기를 갖춘 쓰기 도구", () => {
-  it("일정·리마인더·기억·설정·보드 글·댓글·메시지·활동 도구는 저장 뒤 다시 읽는다", () => {
+  it("일정·리마인더·기억·설정·보드 글·댓글·메시지·활동·평가·강의계획서 도구는 저장 뒤 다시 읽는다", () => {
     const byName = Object.fromEntries(listTools().map((tool) => [tool.name, tool]));
     for (const name of VERIFIED) expect(typeof byName[name]?.verify).toBe("function");
   });
