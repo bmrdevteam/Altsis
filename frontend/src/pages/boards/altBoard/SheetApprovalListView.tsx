@@ -1,4 +1,6 @@
 import { Ref, useEffect, useMemo, useRef, useState } from "react";
+import { FormImageAnswerView } from "./FormImageAnswer";
+import { FormLocationAnswerView } from "./FormLocationAnswer";
 import style from "./altBoard.module.scss";
 import bStyle from "../boards.module.scss";
 import { TAltForm, TAltFormField } from "types/altForm";
@@ -409,6 +411,14 @@ const SheetApprovalView = ({
         </span>
       );
     }
+    if (field.type === "signature" || field.type === "drawing") {
+      return <FormImageAnswerView mode={field.type} value={val} />;
+    }
+
+    if (field.type === "location") {
+      return <FormLocationAnswerView value={val} />;
+    }
+
     if (field.type === "content") {
       const md = field.content || val;
       if (!md) {
@@ -575,7 +585,10 @@ const SheetApprovalView = ({
           </div>
         ) : (
           <div className={style.sheetTableWrap}>
-            <table className={style.sheetTable} aria-label="결재 목록">
+            <table
+              className={`${style.sheetTable} ${style.sheetApprovalTable}`}
+              aria-label="결재 목록"
+            >
               <thead>
                 <tr>
                   <th className={`${style.sheetApprovalCheckCol} ${style.noPrint} ${NO_PRINT_CLASS}`}>
@@ -637,24 +650,26 @@ const SheetApprovalView = ({
                         </span>
                       </td>
                       <td className={style.sheetApprovalTitleCell}>
-                        <span className={style.sheetApprovalTitleText}>
-                          {item.title}
-                        </span>
-                        {item.attachmentCount > 0 ? (
-                          <span
-                            className={style.sheetApprovalAttachMark}
-                            title={`첨부 ${item.attachmentCount}개`}
-                            aria-label={`첨부 ${item.attachmentCount}개`}
-                            role="img"
-                          >
-                            <span aria-hidden>
-                              <Svg type="paperclip" width="14px" height="14px" />
-                            </span>
-                            {item.attachmentCount >= 2
-                              ? item.attachmentCount
-                              : null}
+                        <div className={style.sheetApprovalTitleInner}>
+                          <span className={style.sheetApprovalTitleText}>
+                            {item.title}
                           </span>
-                        ) : null}
+                          {item.attachmentCount > 0 ? (
+                            <span
+                              className={style.sheetApprovalAttachMark}
+                              title={`첨부 ${item.attachmentCount}개`}
+                              aria-label={`첨부 ${item.attachmentCount}개`}
+                              role="img"
+                            >
+                              <span aria-hidden>
+                                <Svg type="paperclip" width="14px" height="14px" />
+                              </span>
+                              {item.attachmentCount >= 2
+                                ? item.attachmentCount
+                                : null}
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td>
                         {item.respondentName || "—"}

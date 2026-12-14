@@ -52,6 +52,14 @@ import RemoveBulkPopup from "./popup/RemoveBulkPopup/Index";
 import _ from "lodash";
 import Svg from "assets/svg/Svg";
 import Popup from "components/popup/Popup";
+import UserActiveControls from "components/userActivation/UserActiveControls";
+import {
+  ACTIVE_STATUS_COLUMN,
+  applyActiveState,
+  filterUsersByActive,
+  TActiveFilter,
+  withActiveStatus,
+} from "components/userActivation/userActivation";
 
 type Props = {};
 
@@ -76,6 +84,7 @@ const Users = (props: Props) => {
     useState<boolean>(false);
 
   const userSelectRef = useRef<any[]>([]);
+  const [activeFilter, setActiveFilter] = useState<TActiveFilter>("all");
 
   const addUserList = (users: any[]) => {
     setUserList([...userList, ...users]);
@@ -163,13 +172,30 @@ const Users = (props: Props) => {
         </div>
 
         {!isLoading && (
+          <UserActiveControls
+            users={userList}
+            filter={activeFilter}
+            onFilterChange={(next) => {
+              userSelectRef.current = [];
+              setActiveFilter(next);
+            }}
+            getSelected={() => userSelectRef.current}
+            onUpdated={(updatedIds, isActive) =>
+              setUserList((prev) =>
+                applyActiveState(prev, updatedIds, isActive)
+              )
+            }
+          />
+        )}
+
+        {!isLoading && (
           <Table
             type="object-array"
             control
             data={
-              userList.map((user: any) => {
+              filterUsersByActive(userList, activeFilter).map((user: any) => {
                 return {
-                  ...user,
+                  ...withActiveStatus(user),
                   schoolsText:
                     user.schools.length > 0
                       ? _.join(
@@ -207,6 +233,7 @@ const Users = (props: Props) => {
                 },
                 width: "100px",
               },
+              ACTIVE_STATUS_COLUMN,
               {
                 text: "이름",
                 key: "userName",
@@ -242,7 +269,10 @@ const Users = (props: Props) => {
                 text: "자세히",
                 type: "button",
                 onClick: (e: any) => {
-                  setSelectedUser(userList[e.tableRowIndex - 1]);
+                  // 필터로 행 순서가 바뀌므로 _id로 찾는다.
+                  setSelectedUser(
+                    userList.find((user: any) => user._id === e._id) || {}
+                  );
                   setEditPopupActive(true);
                 },
 

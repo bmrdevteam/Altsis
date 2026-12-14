@@ -1,0 +1,100 @@
+import { TAlterSkillId } from "contexts/alterContext";
+import { isDraftPrepSkill, SKILL_LABEL } from "./draftUi";
+import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
+import { draftBodyForHistory } from "./draftHistory";
+import { agentHistoryWindow, cardOutcomeLine } from "./historyWindow";
+import { askHistoryLine, TAlterAskCard } from "./askCard";
+
+/** history를 만들 때 읽는 메시지 필드. `setup` 등 다른 필드는 쓰지 않는다. */
+export type HistoryMessageLike = {
+  role: "user" | "assistant";
+  content: string;
+  skill?: string;
+  draft?: TAlterDraftResult | null;
+  review?: TAlterDocumentReviewResult | null;
+  attachments?: Array<{ name: string }>;
+  id?: string;
+  /** 보내기 실패 말풍선. 실패 말풍선과 그 질문은 history에 넣지 않는다. */
+  failure?: { userMsgId: string } | null;
+  /** 이 답에 붙었던 확인 카드. 눌렀는지·취소했는지를 기록에 적는다(#718). */
+  confirmation?: { id: string; stage: string; status?: string; expiresAt?: string } | null;
+  /** 이 답의 되묻기 카드. 보인 보기와 그 대상(ref)을 기록에 남긴다(#772). */
+  ask?: TAlterAskCard | null;
+};
+
+export type AlterHistoryRow = { role: string; content: string };
+
+/** 초안 기록 줄은 draftHistory 한 곳에서 만든다(카드 버튼 안내 포함). */
+export { draftBodyForHistory };
+
+/**
+ * 요청 Skill에 맞게 history를 줄여 문맥 오염을 막는다.
+ * - chat: 최근 20개(답 깊이를 위해 580c909d에서 올린 한도). 이전 초안·점검 결과는 `[이전 ○○ 결과] 요약 200자`로 줄인다.
+ * - 그 외: 같은 skill과 chat 메시지만 최근 8개.
+ * 결과는 `{ role, content }`뿐이라 설정 카드(`setup`)는 LLM 문맥에 들어가지 않는다.
+ */
+export const buildHistoryForSkill = (
+  msgs: HistoryMessageLike[],
+  skill: TAlterSkillId
+): AlterHistoryRow[] => {
+  const clip = (s: string, max: number) =>
+    s.length <= max ? s : `${s.slice(0, Math.max(0, max - 1))}…`;
+
+  // 실패한 질문과 실패 말풍선은 모델에 보내는 기록에서 뺀다(다시 시도하면 같은 질문이 새로 들어간다).
+  const failedUserIds = new Set(
+    msgs.map((m) => m.failure?.userMsgId).filter((id): id is string => !!id)
+  );
+  const kept = msgs.filter(
+    (m) =>
+      (m.role === "user" || m.role === "assistant") &&
+      !m.failure &&
+      !(m.id && failedUserIds.has(m.id))
+  );
+  // 가장 최근 초안만 본문 전체를 넘긴다. "전개 3은 10분으로" 같은 고치기 요청은 앞 문서 전체를 바탕으로
+  // 요청한 곳만 바꿔야 하는데, 2,500자에서 잘리면 뒷부분(평가·예시)을 모른 채 새로 썼다(2026-12-12 실측).
+  const lastDraft = [...kept].reverse().find((m) => m.role === "assistant" && draftBodyForHistory(m.draft));
+  const rows = kept
+    .map((m) => {
+      let content =
+        m.content ||
+        (m.attachments?.length
+          ? m.attachments.map((a) => `[첨부: ${a.name}]`).join(" ")
+          : "");
+      const msgSkill = (m.skill || "chat") as TAlterSkillId;
+      if (
+        skill === "chat" &&
+        m.role === "assistant" &&
+        (m.draft || m.review || (msgSkill !== "chat" && isDraftPrepSkill(msgSkill)))
+      ) {
+        const label = SKILL_LABEL[msgSkill] || msgSkill;
+        const brief = content ? clip(content, 200) : "";
+        content = brief
+          ? `[이전 ${label} 결과] ${brief}`
+          : `[이전 ${label} 결과]`;
+      }
+      // 에이전트가 만든 문서·활동 초안은 본문까지 기록에 넣는다. "위 내용을 그림으로" 같은 다음 요청이
+      // 짧은 요약 한 줄만 보고 엉뚱한 결과를 내지 않게 한다.
+      if (m.role === "assistant" && skill !== "chat") {
+        const body = draftBodyForHistory(m.draft);
+        if (body) content = `${content}\n\n${clip(body, m === lastDraft ? 12000 : 1500)}`.trim();
+      }
+      // 확인 카드를 눌렀는지·취소했는지는 화면에만 있었다. 앞에 적어 줄여도 남게 한다(#718).
+      const outcome = m.role === "assistant" ? cardOutcomeLine(m.confirmation) : "";
+      if (outcome) content = `${outcome} ${content}`.trim();
+      const shownOptions = m.role === "assistant" ? askHistoryLine(m.ask) : "";
+      if (shownOptions) content = `${content}\n${shownOptions}`.trim();
+      return { role: m.role, content, skill: msgSkill };
+    });
+
+  if (skill === "chat") {
+    return rows.slice(-20).map(({ role, content }) => ({ role, content }));
+  }
+
+  // draft/채점: 동일 skill + chat 위주, 짧게
+  const filtered = rows.filter(
+    (m) => m.skill === skill || m.skill === "chat" || !m.skill
+  );
+  // 에이전트는 여러 턴에 걸친 일을 이어 가고 되돌아본다. 오래된 말은 줄이되 빠뜨리지 않는다(#718).
+  if (skill === "agent") return agentHistoryWindow(filtered);
+  return filtered.slice(-8).map(({ role, content }) => ({ role, content }));
+};

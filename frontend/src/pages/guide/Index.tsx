@@ -162,7 +162,7 @@ const Guide = () => {
       </nav>
       <div ref={bodyRef} className={style.body} onClick={onBodyClick}>
         {docKey ? (
-          <MarkdownViewer content={markdown} />
+          <MarkdownViewer content={markdown} className={style.doc} />
         ) : (
           <div className={style.missing}>
             <p>문서를 찾을 수 없습니다.</p>

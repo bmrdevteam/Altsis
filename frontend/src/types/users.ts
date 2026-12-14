@@ -14,6 +14,9 @@ export type TUser = {
   snsId?: { google: string };
   profile?: string;
   calendar?: string;
+  /** false면 비활성 계정 (로그인 불가, 활성 사용자 수에서 제외). 없으면 활성 */
+  isActive?: boolean;
+  deactivatedAt?: string | null;
   academyId: string;
   academyName: string;
 };
