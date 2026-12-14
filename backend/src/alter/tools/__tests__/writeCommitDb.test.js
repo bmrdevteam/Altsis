@@ -362,3 +362,36 @@ describe("쓰기 도구의 실제 저장", () => {
     });
   });
 });
+
+describe("저장 뒤 다시 읽기(#879)", () => {
+  it("일정을 만들고 고치고 지운 뒤 저장소에서 다시 읽어 요청대로인지 본다", async () => {
+    const add = getTool("create_calendar_event");
+    const input = { title: "다시 읽기 확인", date: "2099-09-01", startTime: "14:00" };
+    const made = await add.commit(ctx, input);
+    expect(await add.verify(ctx, input, made)).toEqual({ ok: true });
+    const id = made.saved.id;
+    // 저장 뒤 누가 바꿨으면 요청과 다르다고 본다.
+    await CalendarEvent(EVAL_ACADEMY).updateOne({ _id: id }, { $set: { title: "다른 제목" } });
+    expect((await add.verify(ctx, input, made)).ok).toBe(false);
+    await CalendarEvent(EVAL_ACADEMY).updateOne({ _id: id }, { $set: { title: "다시 읽기 확인" } });
+
+    const edit = getTool("update_my_calendar_event");
+    const changed = await edit.commit(ctx, { id, startTime: "15:00" });
+    expect(await edit.verify(ctx, { id, startTime: "15:00" }, changed)).toEqual({ ok: true });
+
+    const remove = getTool("delete_my_calendar_event");
+    await remove.commit(ctx, { id });
+    expect(await remove.verify(ctx, { id })).toEqual({ ok: true });
+    expect((await add.verify(ctx, input, made)).ok).toBe(false);
+  });
+
+  it("리마인더는 만든 id로 다시 읽어 제목과 시각을 본다", async () => {
+    const tool = getTool("create_reminder");
+    const input = { title: "다시 읽기 리마인더", date: "2099-09-02", time: "08:00" };
+    const done = await tool.commit(ctx, input);
+    expect(done.saved.kind).toBe("reminder");
+    expect(await tool.verify(ctx, input, done)).toEqual({ ok: true });
+    await Reminder(EVAL_ACADEMY).deleteOne({ _id: done.saved.id });
+    expect((await tool.verify(ctx, input, done)).ok).toBe(false);
+  });
+});
