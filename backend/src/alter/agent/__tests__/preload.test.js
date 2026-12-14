@@ -11,7 +11,11 @@ const mockDeferred = (name, value) => () => {
   });
 };
 
-jest.mock("../../tools/lib/memoryNote.js", () => ({ loadMemoryNote: (...args) => mockDeferred("memory", "기억")(...args) }));
+jest.mock("../../tools/lib/memoryNote.js", () => ({
+  loadMemoryNote: (...args) => mockDeferred("memory", "기억")(...args),
+  loadSchoolNote: (...args) => mockDeferred("school", "")(...args),
+  joinSchoolNote: (memory, school) => (school ? `${memory}|${school}` : memory),
+}));
 jest.mock("../../tools/lib/dateEvents.js", () => ({ loadDateEventsNote: (...args) => mockDeferred("dates", "행사")(...args) }));
 jest.mock("../../tools/lib/pastedSender.js", () => ({
   loadPastedSenderNote: (...args) => mockDeferred("sender", { note: "보낸 사람", step: "보낸 학생의 평가를 보고 있습니다..." })(...args),
@@ -28,8 +32,8 @@ describe("미리 읽기(#875)", () => {
   test("네 가지를 하나가 끝나기 전에 모두 시작하고, 진행 문구는 예전 순서로 돌려준다", async () => {
     const pending = preloadTurn({ ctx: {}, input: { message: "내일 수업 이어서", images: Promise.resolve([{ id: 1 }]) } });
     await new Promise((resolve) => setImmediate(resolve));
-    expect(mockStarted.sort()).toEqual(["dates", "memory", "progress", "sender"]);
-    for (const name of ["progress", "sender", "dates", "memory"]) mockGates[name]();
+    expect(mockStarted.sort()).toEqual(["dates", "memory", "progress", "school", "sender"]);
+    for (const name of ["progress", "sender", "dates", "memory", "school"]) mockGates[name]();
     const out = await pending;
     expect(out).toMatchObject({ memory: "기억", dateEventsNote: "행사", sender: { note: "보낸 사람" }, progress: { note: "진도" } });
     expect(out.turnImages).toEqual([{ id: 1 }]);
