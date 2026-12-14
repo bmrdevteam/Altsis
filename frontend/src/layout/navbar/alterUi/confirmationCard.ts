@@ -16,7 +16,12 @@ export type AlterConfirmationCard = {
   expiresAt?: string;
   summary?: string;
   details?: AlterConfirmationDetail[];
+  /** 저장 뒤 다시 읽은 결과(#879). failed·error면 "확인 안 됨"과 다시 확인·되돌리기를 보인다. */
+  saveCheck?: "ok" | "failed" | "error" | "none";
 };
+
+/** 저장했지만 다시 읽어 확인되지 않은 카드인지. */
+export const saveUnconfirmed = (check: string | null | undefined) => check === "failed" || check === "error";
 
 /** 서버가 준 표 항목 중 그릴 수 있는 것만. 예전 대화의 카드나 모양이 어긋난 값은 글 요약으로 돌아간다. */
 export const confirmationDetails = (card: AlterConfirmationCard | null | undefined): AlterConfirmationDetail[] => {
