@@ -229,6 +229,14 @@ const saveSyllabusInfo = defineTool({
       refresh: "syllabus",
     };
   },
+  // 저장 뒤 다시 읽기(#879): 강의계획서를 다시 읽어 칸마다 저장한 값인지 본다.
+  async verify(ctx, data) {
+    const syllabus = await loadSyllabus(ctx, data.course);
+    if (!syllabus) return { ok: false, note: "강의계획서를 찾지 못했습니다." };
+    const info = syllabus.info || {};
+    const off = data.entries.filter((one) => String(info[one.field] ?? "") !== String(one.value));
+    return off.length ? { ok: false, note: `강의계획서 ${off.length}칸이 저장한 값과 다릅니다.` } : { ok: true };
+  },
 });
 
 export default saveSyllabusInfo;

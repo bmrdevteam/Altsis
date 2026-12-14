@@ -200,3 +200,18 @@ describe("평가 저장 도구를 싣는 턴", () => {
     expect(saveCourseEvaluations.include({ mode: "schedule", boardWork: true, work: ["evaluation"] })).toBe(false);
   });
 });
+
+describe("save_course_evaluations: 저장 뒤 다시 읽기(#879)", () => {
+  const input = { course: course._id, entries: [{ student: rows[0]._id, label: "성취도", value: "A" }] };
+
+  test("다시 읽은 평가 칸이 저장한 값이면 확인된다", async () => {
+    const saved = [row("a1", "김하늘", { 성취도: "A" }), ...rows.slice(1)];
+    const run = ctx({ deps: { loadEvaluationTarget: async () => ({ course, form, rows: saved, allowed: true }) } });
+    expect(await saveCourseEvaluations.verify(run, input)).toEqual({ ok: true });
+  });
+
+  test("값이 다르면 몇 칸이 다른지 알린다", async () => {
+    const out = await saveCourseEvaluations.verify(ctx(), input);
+    expect(out).toEqual({ ok: false, note: "평가 1칸이 저장한 값과 다릅니다." });
+  });
+});
