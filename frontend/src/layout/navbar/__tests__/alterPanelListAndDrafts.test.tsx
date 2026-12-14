@@ -1,0 +1,280 @@
+/**
+ * AlterPanel 대화 목록·첨부·초안 반영 흐름 시험(#876 2차). 화면을 그리고 사용자가 하는 대로 눌러 본다.
+ */
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  FakeFetch,
+  flush,
+  jsonResponse,
+  renderAlterPanel,
+  sendMessage,
+  sse,
+  sseResponse,
+  turnRequests,
+} from "../alterUi/testing/alterPanelHarness";
+
+const conversations = [
+  { _id: "conv-a", title: "주간 보고", lastSkill: "agent", lastMessageAt: "2026-12-13T01:00:00.000Z" },
+  { _id: "conv-b", title: "출결 정리", lastSkill: "agent", lastMessageAt: "2026-12-12T01:00:00.000Z" },
+];
+
+const storedMessages: Record<string, { role: string; content: string }[]> = {
+  "conv-a": [
+    { role: "user", content: "주간 보고 써 줘" },
+    { role: "assistant", content: "이번 주 보고 초안입니다." },
+  ],
+  "conv-b": [
+    { role: "user", content: "출결 정리해 줘" },
+    { role: "assistant", content: "결석 2명, 지각 1명입니다." },
+  ],
+};
+
+const serveHistory = (fetch: FakeFetch) => {
+  fetch.on("GET", "/alter/conversations", () => jsonResponse({ conversations, hasMore: false }));
+  fetch.on("GET", /^\/alter\/conversations\/conv-[ab]\/messages/, ({ path }) =>
+    jsonResponse({ messages: storedMessages[path.split("/")[3]] })
+  );
+};
+
+const openList = async () => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "목록으로" }));
+  });
+  await screen.findByText("주간 보고");
+};
+
+const openRow = async (title: string) => {
+  await act(async () => {
+    fireEvent.click(screen.getByText(title));
+  });
+};
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe("AlterPanel 대화 목록", () => {
+  test("목록에서 대화를 열면 저장된 말이 보이고 그 대화를 기억한다", async () => {
+    const { fetch } = renderAlterPanel();
+    await flush();
+    serveHistory(fetch);
+    await openList();
+    expect(screen.getByText("출결 정리")).toBeInTheDocument();
+    await openRow("주간 보고");
+    expect(await screen.findByText("이번 주 보고 초안입니다.")).toBeInTheDocument();
+    expect(screen.getByText("주간 보고 써 줘")).toBeInTheDocument();
+    expect(fetch.calls).toContainEqual(
+      expect.objectContaining({ method: "PUT", path: "/alter/conversations/active", body: expect.objectContaining({ conversationId: "conv-a" }) })
+    );
+  });
+
+  test("다른 대화로 옮기면 앞 대화의 말은 사라지고 새 대화에서 이어 보낸다", async () => {
+    const { fetch } = renderAlterPanel();
+    await flush();
+    serveHistory(fetch);
+    fetch.on("POST", "/alter", () => sseResponse(sse("done", { message: "지각생 명단입니다.", conversationId: "conv-b" })));
+    await openList();
+    await openRow("주간 보고");
+    await screen.findByText("이번 주 보고 초안입니다.");
+    await openList();
+    await openRow("출결 정리");
+    expect(await screen.findByText("결석 2명, 지각 1명입니다.")).toBeInTheDocument();
+    expect(screen.queryByText("이번 주 보고 초안입니다.")).not.toBeInTheDocument();
+
+    await sendMessage("지각한 학생만 보여 줘");
+    expect(await screen.findByText("지각생 명단입니다.")).toBeInTheDocument();
+    const [turn] = turnRequests(fetch);
+    expect(turn.body.history.map((h: { content: string }) => h.content)).toEqual(["출결 정리해 줘", "결석 2명, 지각 1명입니다."]);
+  });
+
+  test("삭제는 한 번 묻고, 확인하면 서버에서 지우고 목록에서 뺀다", async () => {
+    const { fetch } = renderAlterPanel();
+    await flush();
+    serveHistory(fetch);
+    fetch.on("DELETE", "/alter/conversations/conv-a", () => jsonResponse({ ok: true }));
+    const confirm = jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    await openList();
+
+    const pressDelete = async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "메뉴" })[0]);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+      });
+    };
+    await pressDelete();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("「주간 보고」 대화를 삭제할까요?"));
+    expect(fetch.calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
+    expect(screen.getByText("주간 보고")).toBeInTheDocument();
+
+    await pressDelete();
+    await waitFor(() => expect(screen.queryByText("주간 보고")).not.toBeInTheDocument());
+    expect(fetch.calls.filter((c) => c.method === "DELETE").map((c) => c.path)).toEqual(["/alter/conversations/conv-a"]);
+    expect(screen.getByText("출결 정리")).toBeInTheDocument();
+  });
+
+  test("이름 변경은 새 이름을 서버에 보내고 목록에 바로 보인다", async () => {
+    const { fetch } = renderAlterPanel();
+    await flush();
+    serveHistory(fetch);
+    fetch.on("PATCH", "/alter/conversations/conv-a", ({ body }) =>
+      jsonResponse({ conversation: { ...conversations[0], title: body.title } })
+    );
+    await openList();
+    fireEvent.click(screen.getAllByRole("button", { name: "메뉴" })[0]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "이름 변경" }));
+    });
+    const input = screen.getByRole("textbox", { name: "대화 이름" });
+    fireEvent.change(input, { target: { value: "  12월 둘째 주   보고 " } });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: "Enter" });
+    });
+    expect(await screen.findByText("12월 둘째 주 보고")).toBeInTheDocument();
+    expect(fetch.calls).toContainEqual(
+      expect.objectContaining({ method: "PATCH", path: "/alter/conversations/conv-a", body: { title: "12월 둘째 주 보고" } })
+    );
+    expect(screen.queryByText("주간 보고")).not.toBeInTheDocument();
+  });
+});
+
+const attachFile = async (container: HTMLElement, file: File) => {
+  const input = container.querySelector('input[type="file"][accept*=".pdf"]') as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [file] } });
+  });
+};
+
+describe("AlterPanel 첨부", () => {
+  test("올린 파일은 입력창에 보이고 보낼 때 문맥에 실린다", async () => {
+    const { fetch, container } = renderAlterPanel();
+    await flush();
+    fetch.on("POST", "/alter/attachment", () =>
+      jsonResponse({ attachment: { kind: "text", name: "회의록.txt", key: "att-key-1", text: "회의 내용" } })
+    );
+    fetch.on("POST", "/alter", () => sseResponse(sse("done", { message: "회의록을 요약했습니다." })));
+    await attachFile(container, new File(["회의 내용"], "회의록.txt", { type: "text/plain" }));
+    expect(await screen.findByRole("button", { name: "회의록.txt 제거" })).toBeInTheDocument();
+    const upload = fetch.calls.find((c) => c.path.startsWith("/alter/attachment"));
+    expect(upload?.path).toBe("/alter/attachment?season=season-1");
+
+    await sendMessage("이 회의록 요약해 줘");
+    expect(await screen.findByText("회의록을 요약했습니다.")).toBeInTheDocument();
+    const [turn] = turnRequests(fetch);
+    expect(turn.body.context.attachments).toEqual([
+      expect.objectContaining({ kind: "text", name: "회의록.txt", key: "att-key-1" }),
+    ]);
+    expect(turn.body.context.sourceText).toContain("회의 내용");
+  });
+
+  test("올리기에 실패하면 이유를 보이고 첨부를 빼고 보낸다", async () => {
+    const { fetch, container } = renderAlterPanel();
+    await flush();
+    fetch.on("POST", "/alter/attachment", () => jsonResponse({ message: "이 형식은 첨부할 수 없습니다." }, 400));
+    fetch.on("POST", "/alter", () => sseResponse(sse("done", { message: "첨부 없이 답했습니다." })));
+    await attachFile(container, new File(["x"], "표.pdf", { type: "application/pdf" }));
+    expect(await screen.findByText(/이 형식은 첨부할 수 없습니다/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "표.pdf 제거" })).not.toBeInTheDocument();
+    await sendMessage("그냥 알려 줘");
+    await screen.findByText("첨부 없이 답했습니다.");
+    expect(turnRequests(fetch)[0].body.context.attachments).toEqual([]);
+  });
+});
+
+const formPage = (applyResult: { applied: number; skipped?: number }) => ({
+  pageType: "formResponse",
+  label: "출장 결재",
+  getFormResponse: () => ({
+    fields: [
+      { fieldId: "title", label: "제목", type: "input" },
+      { fieldId: "body", label: "기안문", type: "textarea" },
+    ],
+    responses: {},
+  }),
+  applyFormResponseDraft: jest.fn(() => applyResult),
+});
+
+const formDraftTurn = () =>
+  sseResponse(
+    sse("done", {
+      message: "응답 초안을 만들었습니다.",
+      skill: "form-response-draft",
+      draft: { kind: "form-response", writeMode: "refine", byField: { title: "출장 결재", body: "12월 15일 교육청 출장" } },
+    })
+  );
+
+describe("AlterPanel 응답 초안 반영(#868)", () => {
+  test("응답에 반영을 누르면 칸별 값이 화면에 들어가고 반영했다고 알린다", async () => {
+    const pageContext = formPage({ applied: 2 });
+    const { fetch } = renderAlterPanel({ pageContext });
+    await flush();
+    fetch.on("POST", "/alter", () => formDraftTurn());
+    await sendMessage("출장 결재 채워 줘");
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "응답에 반영" }));
+    });
+    expect(pageContext.applyFormResponseDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ byField: { title: "출장 결재", body: "12월 15일 교육청 출장" }, files: {} })
+    );
+    expect(await screen.findByText(/응답 초안 2개 필드를 반영했습니다\. 확인 후 제출해 주세요\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "다시 반영" })).toBeInTheDocument();
+  });
+
+  test("함께 올린 영수증 사진은 양식의 파일 칸에도 넣는다", async () => {
+    const pageContext = {
+      ...formPage({ applied: 3 }),
+      getFormResponse: () => ({
+        fields: [
+          { fieldId: "title", label: "제목", type: "input" },
+          { fieldId: "receipt", label: "영수증", type: "file" },
+        ],
+        responses: {},
+      }),
+    };
+    const { fetch, container } = renderAlterPanel({ pageContext });
+    await flush();
+    fetch.on("POST", "/alter/attachment", () =>
+      jsonResponse({ attachment: { kind: "image", name: "영수증.jpg", key: "img-key-1", mimeType: "image/jpeg" } })
+    );
+    fetch.on("POST", "/alter/attachment/form-file", ({ body }) =>
+      jsonResponse({ key: "form-file-1", originalName: body.name })
+    );
+    fetch.on("POST", "/alter", () => formDraftTurn());
+    const imageInput = container.querySelector('input[type="file"][accept^="image/"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(imageInput, { target: { files: [new File(["jpg"], "영수증.jpg", { type: "image/jpeg" })] } });
+    });
+    await screen.findByRole("button", { name: "영수증.jpg 제거" });
+    await sendMessage("이 영수증으로 출장 결재 채워 줘");
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "응답에 반영" }));
+    });
+    expect(await screen.findByText(/첨부 1개를 「영수증」 칸에 넣었습니다/)).toBeInTheDocument();
+    expect(fetch.calls).toContainEqual(
+      expect.objectContaining({
+        method: "POST",
+        path: "/alter/attachment/form-file",
+        body: { season: "season-1", key: "img-key-1", name: "영수증.jpg" },
+      })
+    );
+    expect(pageContext.applyFormResponseDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ files: { receipt: [expect.objectContaining({ key: "form-file-1" })] } })
+    );
+  });
+
+  test("바뀐 칸이 없으면 반영했다고 하지 않고 까닭을 보인다", async () => {
+    const pageContext = formPage({ applied: 0, skipped: 2 });
+    const { fetch } = renderAlterPanel({ pageContext });
+    await flush();
+    fetch.on("POST", "/alter", () => formDraftTurn());
+    await sendMessage("출장 결재 채워 줘");
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "응답에 반영" }));
+    });
+    expect(await screen.findByText(/변경된 내용이 없습니다/)).toBeInTheDocument();
+    expect(screen.queryByText(/필드를 반영했습니다/)).not.toBeInTheDocument();
+  });
+});
