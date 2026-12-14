@@ -115,6 +115,21 @@ describe("manage_course: 한 수업에 학생 초대·정원·강의실 (#781 #7
     expect(free.summary).toMatch(/3명 → 제한 없음으로/);
   });
 
+  test("저장 뒤 다시 읽기(#879): 수강생 명단·정원·강의실을 다시 읽어 본다", async () => {
+    const enrollmentControllers = { enroll: async (req, res) => res.status(200).send({ enrollment: {} }) };
+    const run = ctx({ deps: { enrollmentControllers } });
+    const invited = await manageCourse.commit(run, { course: science._id, action: "invite", students: ["r1", "r2"] });
+    expect(invited.expect).toEqual({ syllabus: science._id, users: ["u1", "u2"] });
+    expect(await manageCourse.verify(run, { action: "invite" }, invited)).toEqual({ ok: false, note: "초대한 학생 2명이 수강생 명단에 없습니다." });
+    const enrolled = ctx({ deps: { loadRoster: async () => ({ students, enrolledIds: ["u1", "u2", "u3"] }) } });
+    expect(await manageCourse.verify(enrolled, { action: "invite" }, invited)).toEqual({ ok: true });
+    const done = { expect: { syllabus: science._id } };
+    expect(await manageCourse.verify(run, { action: "limit", limit: 25 }, done)).toEqual({ ok: false, note: "수업의 수강정원이 요청과 다릅니다." });
+    expect(await manageCourse.verify(run, { action: "limit", limit: 3 }, done)).toEqual({ ok: true });
+    expect(await manageCourse.verify(run, { action: "classroom", classroom: "과학실" }, done)).toEqual({ ok: true });
+    expect(await manageCourse.verify(run, { action: "limit" }, { expect: { syllabus: "x" } })).toEqual({ ok: false, note: "수업을 다시 찾지 못했습니다." });
+  });
+
   test("카드 뒤에 정원이나 수강생이 바뀌면 저장하지 않는다", async () => {
     const plan = await manageCourse.propose(ctx(), { course: "과학 탐구", action: "limit", limit: 25 });
     const later = ctx({ deps: { loadSyllabus: async () => ({ ...full, count: 3 }) } });

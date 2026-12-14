@@ -44,6 +44,18 @@ describe("관리자 양식 다루기", () => {
     expect(calls).toEqual([["copy", "a".repeat(24), {}]]);
   });
 
+  test("저장 뒤 다시 읽기(#879): 이름·보관 상태·사본을 다시 읽어 본다", async () => {
+    const run = ctx(manager, { deps: { formControllers: { update: ok([], "update"), archive: ok([], "archive") } } });
+    const renamed = await manageForm.commit(run, { action: "rename", form: "a".repeat(24), name: "새 이름" });
+    expect(renamed.expect).toEqual({ id: "a".repeat(24), title: "새 이름" });
+    expect(await manageForm.verify(run, {}, renamed)).toEqual({ ok: false, note: "양식 이름이 요청과 다릅니다." });
+    expect(await manageForm.verify(run, {}, { expect: { id: "a".repeat(24), title: "Muse 시험 신청 양식" } })).toEqual({ ok: true });
+    const archived = await manageForm.commit(run, { action: "archive", form: "b".repeat(24) });
+    expect(await manageForm.verify(run, {}, archived)).toEqual({ ok: false, note: "양식 보관 상태가 요청과 다릅니다." });
+    expect(await manageForm.verify(run, {}, { expect: { id: "d".repeat(24) } })).toEqual({ ok: false, note: "양식을 다시 찾지 못했습니다." });
+    expect(await manageForm.verify(run, {}, {})).toBeNull();
+  });
+
   test("같은 이름이 있으면 카드를 만들지 않고, 지금 연 양식을 '이 양식'으로 집는다", async () => {
     const dup = await manageForm.propose(ctx(), { action: "rename", form: "Muse", name: "2학기 강의계획서" });
     expect(dup.summary).toMatch(/같은 이름의 양식 「2학기 강의계획서」가 이미 있습니다/);

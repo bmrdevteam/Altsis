@@ -242,7 +242,24 @@ const saveStudentRecords = defineTool({
         : `학생 기록 「${item.label}」 ${labels} 칸에 ${saved}명 저장했습니다.`,
       links: [{ kind: "page", title: `학생 기록 「${String(item.label).slice(0, 30)}」 열기`, path: archivePath(item.label) }],
       refresh: "archives",
+      expect: { label: item.label, append, changes: changes.map(({ registration, label, value, before }) => ({ registration, label, value, before })) },
     };
+  },
+  // 저장 뒤 다시 읽기(#879): 그 학생들 기록을 다시 읽어 칸 값(여러 줄이면 늘어난 줄)을 본다.
+  async verify(ctx, data, done) {
+    const expect = done?.expect;
+    if (!expect?.changes?.length) return null;
+    const target = await loadTarget(ctx);
+    if (target.error) return null;
+    const ids = new Set(expect.changes.map((one) => one.registration));
+    const values = await loadData(ctx, target.regs.filter((reg) => ids.has(idText(reg))), expect.label);
+    const miss = expect.changes.filter((one) => {
+      const current = values.get(one.registration);
+      if (expect.append) return !(Array.isArray(current) && current.length > Number(String(one.before).slice(1)));
+      return !current || typeof current !== "object" || String(current[one.label] ?? "") !== String(one.value);
+    });
+    const people = new Set(miss.map((one) => one.registration)).size;
+    return people ? { ok: false, note: `학생 기록 ${people}명이 저장한 값과 다릅니다.` } : { ok: true };
   },
 });
 

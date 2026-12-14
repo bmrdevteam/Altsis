@@ -5,7 +5,7 @@ import { toAuditRecord } from "../../core/auditRetention.js";
 import { defineTool } from "../defineTool.js";
 import { listTools } from "../registry.js";
 import { commitWrite, writeDeps } from "../writeConfirm.js";
-import { checkSaved, checkText, mergeChecks, UNCHECKED_TEXT, UNCONFIRMED_TEXT } from "../lib/verifySaved.js";
+import { checkSaved, checkText, mergeChecks, replanCheck, UNCHECKED_TEXT, UNCONFIRMED_TEXT } from "../lib/verifySaved.js";
 
 const user = { _id: "teacher-1", auth: "member", userId: "t1", userName: "교사" };
 const ctx = { academyId: "acad", user, seasonId: "season-1", message: "회의 메모 저장해 줘", mode: "chat" };
@@ -122,6 +122,15 @@ describe("다시 읽기 도우미", () => {
     expect(mergeChecks([])).toBe("");
   });
 
+  it("다시 계획해 '이미 그 값'이면 확인, 아직 바꿀 것이 있으면 실패, 못 읽으면 판단하지 않는다", async () => {
+    const answers = { a: { same: true }, b: { summary: "바꿉니다" }, c: { error: "못 찾음" } };
+    const verify = replanCheck(async (ctx, data) => answers[data.k], "아직 다릅니다.", (data) => data.k === "skip");
+    expect(await verify({}, { k: "a" })).toEqual({ ok: true });
+    expect(await verify({}, { k: "b" })).toEqual({ ok: false, note: "아직 다릅니다." });
+    expect(await verify({}, { k: "c" })).toBeNull();
+    expect(await verify({}, { k: "skip" })).toBeNull();
+  });
+
   it("감사 기록은 정해지지 않은 결과 값을 버리고 작업·단계를 남긴다", () => {
     expect(toAuditRecord({ academyId: "a", check: "maybe" }).check).toBe("");
     expect(toAuditRecord({ academyId: "a", check: "ok", taskId: "plan-1", stepId: "2" })).toMatchObject({ check: "ok", taskId: "plan-1", stepId: "2" });
@@ -142,9 +151,14 @@ const VERIFIED = [
   "delete_my_calendar_event",
   "decide_approvals",
   "edit_activity",
+  "grade_responses",
+  "manage_course",
+  "manage_form",
   "manage_post",
   "manage_registrations",
+  "manage_season",
   "remember",
+  "save_student_records",
   "save_course_evaluations",
   "save_syllabus_info",
   "send_direct_message",
