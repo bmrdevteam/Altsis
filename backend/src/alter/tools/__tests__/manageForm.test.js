@@ -78,4 +78,35 @@ describe("관리자 양식 다루기", () => {
     await expect(manageForm.commit(ctx(manager, { deps: controllers }), { ...plan.input, form: "c".repeat(24) }, {})).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(calls).toEqual([]);
   });
+  test("#1183 이번 카드에서 복사하는 원본은 이름을 바꾸지 않고, 사본 이름은 copy를 다시 불러 바꾼다", async () => {
+    const copyItem = { toolName: "manage_form", input: { action: "copy", form: "a".repeat(24), name: "[Muse 시험] 12월15일 양식" } };
+    const run = ctx(manager, { writeTurn: { issued: true, items: [copyItem] } });
+    const rename = await manageForm.propose(run, { action: "rename", form: "Muse 시험 신청 양식", name: "[Muse 시험] 12월15일 양식" });
+    expect(rename.error).toBe("INVALID_INPUT");
+    expect(rename.summary).toMatch(/^「Muse 시험 신청 양식」은 이번 카드에서 복사하는 원본입니다\. 원본은 그대로 둡니다\./);
+    expect(rename.summary).toContain("사본의 설명·본문은 manage_form이 바꾸지 못하니");
+    // 다른 양식 이름 바꾸기는 막지 않는다.
+    const other = await manageForm.propose(run, { action: "rename", form: "2학기 강의계획서", name: "2학기 강의계획서(새)" });
+    expect(other.error).toBeUndefined();
+    // 같은 양식 복사를 다시 부르면 앞 복사 항목을 바꾸도록 대상을 준다.
+    const again = await manageForm.propose(run, { action: "copy", form: "Muse 시험 신청 양식", name: "[Muse 시험] 새 사본" });
+    expect(again.target).toBe(`copy:${"a".repeat(24)}`);
+  });
+
+  test("#1177 복사 결과에 사본 제목을 싣고 사본 id를 남기며, 이어 하는 턴에서 그 사본 이름이면 다시 복사하지 않는다", async () => {
+    const calls = [];
+    const copy = { _id: "d".repeat(24), title: "[Muse 시험] 복사 검증" };
+    const run = ctx(manager, { deps: { formControllers: { copy: ok(calls, "copy", { form: { ...copy, title: "Muse 시험 신청 양식의 사본" } }), update: ok(calls, "update", { form: copy }) } } });
+    const done = await manageForm.commit(run, { action: "copy", form: "a".repeat(24), name: copy.title });
+    expect(done.readBack).toBe("사본 제목: 「[Muse 시험] 복사 검증」");
+    expect(done.saved).toEqual({ kind: "form", id: "d".repeat(24) });
+    expect(done.summary).toContain("원본 「Muse 시험 신청 양식」은 그대로입니다.");
+    const withCopy = [...FORMS, { ...copy, type: "timetable", archived: false }];
+    const resume = ctx(manager, { writeTurn: { planRef: { cardId: "x", n: 1 }, planSaved: { kind: "form", id: "d".repeat(24) } }, deps: { loadAdminForms: async () => withCopy } });
+    const plan = await manageForm.propose(resume, { action: "copy", form: "Muse 시험 신청 양식", name: copy.title });
+    expect(plan).toEqual({ read: true, same: true, summary: "「[Muse 시험] 복사 검증」 사본은 앞 확인 카드에서 이미 만들었습니다. 다시 복사하지 않았습니다." });
+    // 이어 하는 턴이 아니면 같은 이름 오류 그대로다.
+    const fresh = await manageForm.propose(ctx(manager, { deps: { loadAdminForms: async () => withCopy } }), { action: "copy", form: "Muse 시험 신청 양식", name: copy.title });
+    expect(fresh.error).toBe("INVALID_INPUT");
+  });
 });

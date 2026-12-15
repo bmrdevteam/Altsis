@@ -188,7 +188,7 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
   const guess = guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
   const input = { ...data, board: idText(board), post: idText(post) };
   if (data.action === "publish") {
-    if (!post.isDraft) return { error: `${quoteWith(post.title, "은/는")} 이미 공개된 글입니다.` };
+    if (!post.isDraft) return { read: true, same: true, summary: `${quoteWith(post.title, "은/는")} 이미 공개된 글입니다. 카드를 만들지 않았습니다.` };
     const alertWords = await alertWordsFor(ctx, board);
     return {
       summary: `${label}의 비공개 초안 ${title}${particle(post.title, "을/를")} 공개합니다. 공개하면 ${audience(post)}${particle(audience(post), "이/가")} 볼 수 있습니다.${alertWords}${guess}`,
@@ -197,7 +197,7 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
     };
   }
   if (data.action === "unpublish") {
-    if (post.isDraft) return { error: `${quoteWith(post.title, "은/는")} 이미 비공개 초안입니다.` };
+    if (post.isDraft) return { read: true, same: true, summary: `${quoteWith(post.title, "은/는")} 이미 비공개 초안입니다. 카드를 만들지 않았습니다.` };
     return {
       summary: `${label}의 공개된 글 ${title}${particle(post.title, "을/를")} 비공개로 바꿉니다. 나만 보게 되고, 읽음 기록이 지워져 다시 공개하면 모두에게 안 읽은 글로 보입니다. 댓글은 남습니다.${guess}`,
       input,
@@ -243,17 +243,17 @@ const movePost = async (ctx, { post, from, to }) => {
 };
 
 /**
- * 보드를 말하지 않고 글 제목만 준 고치기·공개 바꾸기는 내 글이 있는 보드에서 찾는다(#773: 연 보드 목록에 있는
- * 글인데 어느 보드냐고 되물음). 제목이 한 보드에서만 맞으면 그 보드.
+ * 보드를 말하지 않은 고치기·공개 바꾸기는 내 글이 있는 보드에서 찾는다: 제목이 한 보드에서만 맞으면 그 보드(#773).
+ * 글 id는 보드 이름보다 앞서 그 글이 있는 보드다(#1176: 남은 단계가 저장한 글 id로 공개하려다 게시판을 되물음).
  */
 const boardOfMyPost = async (ctx, query) => {
-  const text = squash(query);
-  if (!text || /^[a-f0-9]{24}$/i.test(query)) return undefined;
+  const [text, byId] = [squash(query), /^[a-f0-9]{24}$/i.test(query)];
+  if (!text) return undefined;
   const boards = (await loadBoards(ctx)).filter((one) => !String(one._id).startsWith("course:")).slice(0, 20);
   const found = [];
   for (const one of boards) {
     const posts = await loadMyPosts(ctx, one);
-    if (posts.some((post) => squash(post.title).includes(text))) found.push(one);
+    if (posts.some((post) => (byId ? idText(post) === query : squash(post.title).includes(text)))) found.push(one);
   }
   return found.length === 1 ? found[0] : undefined;
 };
@@ -262,7 +262,7 @@ const plan = async (ctx, data) => {
   // "이 글"이면 연 글의 보드(모델이 앞 대화의 보드 이름을 넣어도).
   const openPost = data.action !== "create" && ctx.pageContext?.postId && ctx.pageContext?.boardId && pointsAtOpenPost(ctx.userMessage ?? ctx.message);
   let chosen = await chooseBoard(ctx, openPost ? undefined : data.board);
-  if (chosen.error && !data.board && data.action !== "create" && data.post) {
+  if (data.action !== "create" && data.post && ((chosen.error && !data.board) || /^[a-f0-9]{24}$/i.test(data.post))) {
     const home = await boardOfMyPost(ctx, data.post);
     if (home) chosen = { board: home };
   }
@@ -316,7 +316,7 @@ const plan = async (ctx, data) => {
   if (data.title && data.title !== post.title) bits.push(`제목 「${post.title}」 → 「${data.title}」`);
   if (data.content !== undefined) bits.push(bodyChange(post.content, nextContent(post, data)));
   if (data.append) bits.push(`본문 끝에 ${chars(data.append)}자 덧붙임`);
-  if (!bits.length) return { error: "지금 글과 같아 바꿀 것이 없습니다." };
+  if (!bits.length) return { read: true, same: true, summary: "지금 글과 같아 바꿀 것이 없습니다. 카드를 만들지 않았습니다." };
   const state = post.isDraft ? "비공개 초안" : "공개된 글";
   const guess = found.guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
   return {
@@ -355,7 +355,7 @@ const writePost = defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.read) return { read: true, summary: result.summary };
+    if (result.read) return { read: true, summary: result.summary, ...(result.same ? { same: true } : {}) };
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
     return {
       summary: result.summary,
