@@ -113,6 +113,17 @@ const missingFields = (data) => {
   return `${says.join(" ")} 그래서 카드를 만들지 않았고 양식 제목은 그대로입니다.${rename}`;
 };
 
+/**
+ * 복사는 설명·마감과 함께 와도 한다(#1183 재검증: 설명 때문에 복사까지 막으면 사용자가 바란 사본이 없다).
+ * 대신 하지 않는 부분을 카드 문구와 저장 뒤 결과에 같이 적어, 모델이 "설명도 바꿀 수 있다"고 말하지 않게 한다.
+ */
+const skippedOnCopy = (data, done = false) => {
+  const bits = [];
+  if (data.description) bits.push(`사본 설명 ${quoteWith(data.description, "은/는")} ${done ? "넣지 않았습니다" : "넣지 않습니다"}(관리자 양식에는 설명 칸이 없음)`);
+  if (data.deadline) bits.push(`마감${done ? "은 정하지 않았습니다" : "은 정하지 않습니다"}(관리자 양식에는 마감이 없음)`);
+  return bits.length ? `${bits.join(", ")}.` : "";
+};
+
 const plan = async (ctx, data) => {
   const picked = await chooseForm(ctx, data);
   if (picked.error) return targetError(ctx, picked);
@@ -168,13 +179,14 @@ export default defineTool({
   promptHints: ["관리자 양식 이름 바꾸기·복사·보관·복원: manage_form. 설명·마감은 이름(name)이 아닙니다."],
   include: (deps = {}) => wantsBoardWork(deps, "formAdmin"),
   async propose(ctx, data) {
-    const missing = missingFields(data);
+    const missing = data.action === "copy" ? "" : missingFields(data);
     if (missing) return { read: true, summary: missing };
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, same: true, summary: result.summary };
+    const skipped = data.action === "copy" ? skippedOnCopy(data) : "";
     return {
-      summary: result.summary,
+      summary: skipped ? `${result.summary} ${skipped}` : result.summary,
       input: { ...data, form: idText(result.form) },
       pin: stamp(result.form),
       // 같은 양식 복사를 다시 부르면(사본 이름을 고쳐) 카드의 앞 복사 항목을 바꾼다(#1183).
@@ -213,7 +225,7 @@ export default defineTool({
       return {
         summary: `${quoteWith(full.title, "을/를")} 복사해 「${copyTitle}」 양식을 만들었습니다. 원본 ${quoteWith(full.title, "은/는")} 그대로입니다.`,
         // 요청이 사본 제목을 보여 달라고 했으면 결과에 싣는다(#1177). 관리자 양식에는 따로 설명 칸이 없다.
-        readBack: `사본 제목: 「${copyTitle}」`,
+        readBack: `사본 제목: 「${copyTitle}」${skippedOnCopy(data, true) ? `\n${skippedOnCopy(data, true)}` : ""}`,
         links: copy._id ? open(copy) : [],
         refresh: "forms",
         // 남은 단계(#866)는 이 사본 id로 잇는다.

@@ -351,7 +351,7 @@ export const BOARDS_TABLE = {
   name: "boards",
   description: "보드 목록 화면과 같은 보드만(이번 학기, 내가 구성원).",
   columns: [
-    { name: "id", type: "TEXT", comment: "보드 id(보드 주소 /boards/<id>)" },
+    { name: "id", type: "TEXT", comment: "보드 id(주소 /boards/<id>, 주소를 물으면 고름)" },
     { name: "name", type: "TEXT", comment: "이름" },
     { name: "description", type: "TEXT", comment: "설명" },
     { name: "scope", type: "TEXT", comment: "school|season" },

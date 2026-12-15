@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useAlter, TAlterFormDraft } from "contexts/alterContext";
 import { finalizeChatSnapshot } from "utils/alterChatSnapshot";
-import { FORM_BLOCKS_LEGEND, formBlocksReadText } from "utils/alterFormBlocks";
+import { FORM_BLOCKS_LEGEND, formAnswerFields, formBlocksReadText } from "utils/alterFormBlocks";
 import { applyFormDraftToBlocks } from "utils/formDraftApply";
 import { EditorBlock } from "editor/types";
 import { buildFormListSnapshot } from "utils/alterFormList";
@@ -66,6 +66,7 @@ const useRegisterAlterForm = (params: Params) => {
         }
         // 표를 크기로만, 글을 80자로만 보내 칸 이름·입력칸·안내 문구를 "정보 없음"이라 답했다(#1230). 보이는 대로 싣고, 넘치면 자른 곳을 알린다.
         const read = formBlocksReadText(blocks, opts?.dataExpand ? 30000 : 9000);
+        const questions = formAnswerFields(blocks);
         return finalizeChatSnapshot(
           {
             summary: `관리자 양식 — ${cur.title || params.label || "양식"}. ${FORM_BLOCKS_LEGEND}`,
@@ -76,6 +77,9 @@ const useRegisterAlterForm = (params: Params) => {
                   유형: formTypeLabel(cur.formType),
                   // 관리자 양식은 틀이라 응답을 받지 않는다(#1184 #1195). 응답 제출·현황은 보드 활동에서 한다.
                   응답: "받지 않음(관리자 양식은 시간표·강의계획서·출력 틀, 답을 받는 신청서·설문은 보드 활동)",
+                  질문: questions.length
+                    ? `${questions.length}개 — ${questions.map((q, i) => `${i + 1}. ${q}`).join(" / ")}`
+                    : "답하는 칸 없음",
                   블록: read.text || "(없음)",
                   블록수: String(blocks.length),
                   ...(read.cut ? { 잘림: read.cut } : {}),
