@@ -272,6 +272,16 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       expect(plain.input.to).toBe("c".repeat(24));
     });
 
+    test("#1261 옮길 보드를 말하지 않은 옮기기는 카드 없이 옮길 수 있는 보드만 돌려준다", async () => {
+      const plan = await writePost.propose(three(), { action: "move", board: "기말", post: "범위" });
+      expect(plan.read).toBe(true);
+      expect(plan.pin).toBeUndefined();
+      expect(plan.input).toBeUndefined();
+      expect(plan.summary).toContain("「2학년 과학 Alt Board」");
+      expect(plan.summary).not.toContain("「2학년 과학 기말고사 대비」,");
+      expect(plan.summary).toContain("아직 옮기지 않았고 카드도 만들지 않았습니다");
+    });
+
     test("공개 글을 옮기면 새 보드 구성원이 본다고 적고, 읽을 사람을 지정한 글은 옮기지 않는다", async () => {
       const shown = three({ deps: { loadMyPosts: async () => [myPost({ isDraft: false, isPinned: true })] } });
       const plan = await writePost.propose(shown, { action: "move", board: "기말", post: "범위", to: "Alt Board" });
