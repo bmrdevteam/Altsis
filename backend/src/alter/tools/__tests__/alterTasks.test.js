@@ -132,4 +132,23 @@ describe("진행 중 작업(#877)", () => {
     expect(resumableTask(task, now + 2000)).toBe(false);
     expect(resumableTask({ ...task, steps: [{ n: 1, purpose: "가", status: "done" }] }, now)).toBe(false);
   });
+
+  it("쓰기 단계가 카드를 내면 작업은 승인 필요로 목록에 남고, 카드 id는 싣지 않는다", async () => {
+    const { cardId, taskId } = await startTask();
+    const one = await prepareResume({ academyId: "acad", userId: "teacher-1", cardId, seasonId: "season-1", conversationId: "conv-1" });
+    const card = await writeTool.handler({ ...turnCtx(), writeTurn: one.writeTurn }, { title: "공지 공개" });
+    await finishResume({ academyId: "acad", resume: one, ok: true });
+
+    const [listed] = await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-1" });
+    expect(listed).toMatchObject({ id: taskId, steps: [{ n: 1, status: "awaiting" }, { n: 2, status: "pending" }] });
+    expect(listed.lines[0]).toContain("승인 필요");
+    expect(JSON.stringify(listed)).not.toContain(card.confirmation.id);
+    expect((await loadTask("acad", taskId)).steps[0]).not.toHaveProperty("cardId");
+
+    // 카드를 누르면 다음 단계가 대기가 된다.
+    await redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: card.confirmation.id, action: "proceed" });
+    const [after] = await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-1" });
+    expect(after.steps.map((step) => step.status)).toEqual(["done", "pending"]);
+  });
 });
+

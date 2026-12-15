@@ -6,7 +6,7 @@
  */
 
 import { AlterError } from "../core/errors.js";
-import { planStatusLines } from "../core/stepPlan.js";
+import { planHead, planStatusLines } from "../core/stepPlan.js";
 import { claimNext, finishTurn, inProgress, resumeMessage, serverWriteTurn } from "../core/stepResume.js";
 import { publicPlan } from "../tools/lib/planRedeem.js";
 import { loadRecord, setPlan, swapPlan } from "./confirmationStore.js";
@@ -40,6 +40,14 @@ export const prepareResume = async ({ academyId, userId, cardId, seasonId, conve
   }
   if (inProgress(plan, now)) throw new AlterError("PLAN_BUSY", 409, "이 단계를 이미 이어 하고 있습니다.");
   const claimed = claimNext(plan, now);
+  const awaiting = !claimed && plan.state === "open" ? planHead(plan, now).awaiting : null;
+  if (awaiting) {
+    throw new AlterError(
+      "PLAN_AWAITING",
+      409,
+      `${awaiting.n}단계(${awaiting.purpose})는 확인 카드를 기다리고 있습니다. 그 대화에서 카드를 누르면 다음 단계로 이어집니다.`,
+    );
+  }
   if (!claimed) {
     throw new AlterError("PLAN_DONE", 409, ["이어 할 단계가 없습니다.", ...planStatusLines(plan)].join("\n"));
   }
@@ -62,7 +70,9 @@ export const finishResume = async ({ academyId, resume, ok }) => {
   const record = await loadRecord(academyId, resume.cardId);
   const plan = record?.payload?.plan;
   if (!plan || plan.current !== resume.n) return null;
-  const next = finishTurn(plan, resume.n, { issued: !!resume.writeTurn?.issued, ok });
+  const issued = !!resume.writeTurn?.issued;
+  const card = issued && resume.writeTurn.cardId ? await loadRecord(academyId, String(resume.writeTurn.cardId)) : null;
+  const next = finishTurn(plan, resume.n, { issued, ok, card });
   if (next !== plan) await setPlan(academyId, resume.cardId, next);
   return publicPlan({ plan: next, cardId: resume.cardId });
 };
