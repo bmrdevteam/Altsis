@@ -31,7 +31,9 @@ describe("업무 스킬 목록", () => {
     expect(ids("다음 학기 준비 다 됐는지 점검해 줘")).toContain("admin-setup");
     expect(workFlowNote([], "교과목에 국어/공통국어 넣어 줘")).toContain("manage_season");
     expect(notForNote(WORK_SKILLS, "강의실 302호 넣어 줘")).toBe("");
-    expect(notForNote(WORK_SKILLS, "강의실 302호 지워 줘")).toContain("교과목·강의실 지우기는 Alter가 하지 않습니다");
+    // #1159 P1 10: 강의실·교과목 지우기는 manage_season이 쓰는 수업 수를 카드에 적고 한다.
+    expect(notForNote(WORK_SKILLS, "강의실 302호 지워 줘")).not.toContain("지우기는 Alter가 하지 않습니다");
+    expect(ids("강의실 302호 지워 줘")).toContain("admin-setup");
     expect(notForNote(WORK_SKILLS, "새 학기 만들어 줘")).toBe("");
     expect(notForNote(WORK_SKILLS, "김하늘 학생 이번 학기 1학년 2반으로 등록해 줘")).toBe("");
     expect(ids("김하늘 학생 이번 학기 1학년 2반으로 등록해 줘")).toContain("admin-setup");
