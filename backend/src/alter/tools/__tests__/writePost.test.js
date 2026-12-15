@@ -80,7 +80,7 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     );
     expect(plan.pin).toMatch(/^p+:\d+$/);
     const missing = await writePost.propose(ctx(), { action: "edit", board: "기말", post: "수행평가", title: "x" });
-    expect(missing.summary).toMatch(/「수행평가」가 들어간 내 글이 없습니다\. 내 글: 「기말고사 범위 안내」/);
+    expect(missing.summary).toMatch(/「수행평가」가 들어간 고칠 수 있는 글이 없습니다\. 고칠 수 있는 글: 「기말고사 범위 안내」/);
   });
 
   test("제목 없이 고치면 글 화면에서 연 내 글을 고른다", async () => {
@@ -177,7 +177,7 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       ctx({ deps, pageContext: { boardId: board._id, postId: "e".repeat(24) }, userMessage: "지금 연 글 공개해 줘" }),
       { action: "publish" }
     );
-    expect(others.summary).toMatch(/내가 쓴 글이 아니라/);
+    expect(others.summary).toMatch(/지금 연 글은 고칠 수 없는 글입니다/);
   });
 
   test("보드 없이 제목만 주면 그 글이 있는 보드를 찾는다(#773)", async () => {
@@ -294,5 +294,16 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       const same = await writePost.propose(three(), { action: "move", board: "기말", post: "범위", to: "기말고사 대비" });
       expect(same.summary).toMatch(/이미 「2학년 과학 기말고사 대비」 보드에 있습니다/);
     });
+  });
+
+  test("학교 관리자는 남의 공개 글 제목을 고치고, 공개 바꾸기·옮기기는 글쓴이만(#1311)", async () => {
+    const theirs = myPost({ _id: "a".repeat(24), title: "흐름 공지", isDraft: false, author: "other1", authorName: "관리자" });
+    const deps = { loadMyPosts: async () => [theirs] };
+    const edit = await writePost.propose(ctx({ deps }), { action: "edit", board: "기말고사 대비", post: "흐름 공지", title: "흐름 공지 - 확인" });
+    expect(edit.summary).toMatch(/제목 「흐름 공지」 → 「흐름 공지 - 확인」/);
+    expect(edit.summary).toMatch(/관리자 선생님이 쓴 글이라 학교 관리자로 고칩니다/);
+    const hide = await writePost.propose(ctx({ deps }), { action: "unpublish", board: "기말고사 대비", post: "흐름 공지" });
+    expect(hide.summary).toMatch(/글쓴이만 할 수 있습니다/);
+    expect(hide.input).toBeUndefined();
   });
 });

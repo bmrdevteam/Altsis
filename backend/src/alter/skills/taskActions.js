@@ -10,7 +10,7 @@ import { closePlan } from "../core/stepPlan.js";
 import { inProgress } from "../core/stepResume.js";
 import { publicPlan } from "../tools/lib/planRedeem.js";
 import { loadRecord, noteDispatch, setPlan } from "./confirmationStore.js";
-import { listOpenTasks, loadTask } from "./taskStore.js";
+import { closeTask, listOpenTasks, loadTask } from "./taskStore.js";
 
 const TASK_ID_RE = /^[a-f0-9]{24}$/;
 
@@ -24,7 +24,9 @@ export const cancelMyTask = async ({ academyId, userId, taskId, now = Date.now()
   const home = await loadRecord(academyId, task.cardId);
   const plan = home?.payload?.plan;
   if (!plan || plan.id !== id || String(home.actorId) !== String(userId)) {
-    throw new AlterError("NOT_FOUND", 404, "작업을 찾지 못했습니다.");
+    // 카드가 지워졌거나 다른 계획으로 바뀐 옛 사본이다. 그만두기는 그 사본을 닫는다(#1306: 지워지지 않던 사본).
+    await closeTask(academyId, id, "replaced");
+    return { id, cardId: String(task.cardId || ""), state: "replaced", steps: [], lines: [] };
   }
   if (inProgress(plan, now)) throw new AlterError("PLAN_BUSY", 409, "이 작업의 단계를 지금 하고 있습니다. 끝난 뒤 그만둘 수 있습니다.");
   const next = plan.state === "open" ? closePlan(plan, "cancelled") : plan;
