@@ -1,0 +1,76 @@
+/**
+ * 「방금 만든 활동」「지금 열어 둔 이 활동」처럼 이름 없이 가리킨 활동을 활동 id로 바꾼다(#1317).
+ *
+ * 활동 설정(공개·마감 등)과 활동 고치기는 활동 이름으로 찾는데, 가리키는 말에는 이름이 없어 아무것도
+ * 찾지 못했고 모델은 「지원하지 않는 기능」이라고 답했다. 이름 대신 가리키는 말이면
+ * ① 지금 연 화면의 활동(pageContext.formId) ② 없으면 이 학교에서 내가 가장 최근에 만든 활동을 쓴다.
+ * 어느 쪽으로 정했는지 note로 돌려주어 카드와 답이 그 활동을 밝히게 한다.
+ */
+
+import { AltForm } from "../../../models/index.js";
+import { seoulLabel } from "./wallTime.js";
+
+const ID_RE = /^[a-f0-9]{24}$/i;
+
+/** 가리키는 말(이름이 아닌 말). 이 낱말과 활동 종류 낱말만으로 된 target은 이름이 없는 것이다. */
+const POINT_WORDS = ["이", "그", "저", "지금", "방금", "아까", "최근", "마지막", "가장", "새로", "막", "이번", "열어", "열어둔", "열린", "연", "둔", "보고", "있는", "만든", "만들었던", "생성한", "올린", "이거", "이것", "그거", "그것"];
+const KIND_WORDS = ["활동", "퀴즈", "설문", "과제", "신청서", "투표", "양식", "폼"];
+/** 화면이 아니라 「최근에 만든 것」을 가리키는 말. */
+const RECENT_WORDS = ["방금", "아까", "최근", "마지막", "새로", "막"];
+const PARTICLES = ["에서", "으로", "을", "를", "은", "는", "이", "가", "의", "로", "도", "에"];
+
+const bare = (token) => {
+  for (const tail of PARTICLES) {
+    if (token.length > tail.length && token.endsWith(tail)) {
+      const stem = token.slice(0, -tail.length);
+      if (POINT_WORDS.includes(stem) || KIND_WORDS.includes(stem)) return stem;
+    }
+  }
+  return token;
+};
+
+const tokensOf = (text) =>
+  String(text || "")
+    .replace(/[「」『』"'.,!?]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(bare);
+
+/** target이 이름 없이 가리키기만 하는지(빈 값 포함). */
+export const isPointingTarget = (text) => {
+  const tokens = tokensOf(text);
+  return tokens.every((token) => POINT_WORDS.includes(token) || KIND_WORDS.includes(token));
+};
+
+const saysRecent = (text) => tokensOf(text).some((token) => RECENT_WORDS.includes(token));
+
+const newestMine = async (ctx) => {
+  if (ctx.deps?.newestMyActivity) return ctx.deps.newestMyActivity(ctx);
+  const schoolId = ctx.school?._id || ctx.schoolId;
+  if (!schoolId || !ctx.user?._id || !ctx.academyId) return null;
+  const boardId = String(ctx.pageContext?.boardId || "");
+  return AltForm(ctx.academyId)
+    .findOne({ school: schoolId, creator: ctx.user._id, isActive: { $ne: false }, ...(ID_RE.test(boardId) ? { board: boardId } : {}) })
+    .sort({ createdAt: -1 })
+    .select("_id title createdAt")
+    .lean();
+};
+
+/**
+ * 가리키는 target을 활동 id로. 이름이 있으면 그대로 둔다.
+ * @returns {Promise<{ text: string, note?: string }>}
+ */
+export const pointedActivity = async (ctx, target) => {
+  const text = String(target || "").trim();
+  if (!isPointingTarget(text)) return { text };
+  // 빈 target이면 사용자 말에서 「방금 만든」을 본다(모델이 가리키는 말을 target에 옮기지 않을 때).
+  const recent = saysRecent(text) || (!text && saysRecent(ctx.userMessage || ctx.message));
+  const screenId = String(ctx.pageContext?.formId || "").trim();
+  if (ID_RE.test(screenId)) return { text: screenId, note: "지금 연 화면의 활동입니다." };
+  // 가리키기만 하고 정할 곳이 없으면 이름으로 찾지 않는다(「이 활동」의 「활동」으로 아무 활동이나 맞지 않게).
+  if (!recent) return { text: "" };
+  const form = await newestMine(ctx).catch(() => null);
+  if (!form?._id) return { text: "" };
+  const made = form.createdAt ? seoulLabel(form.createdAt) : "";
+  return { text: String(form._id), note: `내가 가장 최근에 만든 활동 「${String(form.title || "").slice(0, 40)}」입니다${made ? `(${made} 만듦)` : ""}.` };
+};
