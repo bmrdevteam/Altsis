@@ -168,6 +168,30 @@ describe("실행기", () => {
     expect(out.draft.byField["f-circ"].circulation).toEqual([MUSE]);
     expect(out.text).not.toContain("찾지 못한");
   });
+
+  test("#1313 에이전트가 고쳐 쓴 요청이어도 사용자 말(userAsk)로 결재·회람 칸만 쓴다", async () => {
+    const agentAsk = "결재자와 회람자를 관리자뮤즈로 지정하고 응답 초안을 작성해 주세요";
+    expect(peopleOnlyFields(fields(), agentAsk)).toBeNull();
+    fakeProvider.reply(`<<<FIELD f-appr type=approval>>>
+{"steps":{"1":"adminMuse"}}
+<<<END_FIELD>>>
+<<<FIELD f-circ type=circulation>>>
+["관리자뮤즈"]
+<<<END_FIELD>>>`);
+    const out = await executeFormResponseDraftSkill({
+      academyId: "test",
+      user: { _id: "u1", userId: "teacher01" },
+      academy: academy(),
+      season: null,
+      school: null,
+      context: approvalContext({ fields: fields(), userAsk: "결재자와 회람은 관리자뮤즈로 지정해 줘" }),
+      message: agentAsk,
+    });
+    const prompt = fakeProvider.userText(0);
+    expect(prompt).not.toContain("f-title");
+    expect(prompt).not.toContain("f-doc");
+    expect(Object.keys(out.draft.byField).sort()).toEqual(["f-appr", "f-circ"]);
+  });
 });
 
 describe("#1313 깨진 이름과 결재·회람만 부탁한 요청", () => {
