@@ -31,8 +31,13 @@ export const useTaskResume = ({ conversationId, isWorking, openConversation, run
 
   return useCallback(
     (task: TAlterTask) => {
-      const { next, total } = taskProgress(task);
-      if (!next || isWorking) return;
+      const { next, total, awaiting } = taskProgress(task);
+      if (isWorking) return;
+      // 확인 카드를 기다리는 작업은 그 카드가 있는 대화만 연다. 카드를 누르면 다음 단계로 이어진다(#877).
+      if (!next) {
+        if (awaiting && task.conversationId && task.conversationId !== conversationId) void openConversation(task.conversationId);
+        return;
+      }
       const label = resumeLabel(next.purpose, next.n, total);
       if (!task.conversationId || task.conversationId === conversationId) {
         runRef.current(label, task.cardId);
