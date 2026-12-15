@@ -22,6 +22,8 @@
   top: 64px;
   width: min(400px, calc(100vw - 16px));
   max-height: min(700px, calc(100vh - 80px));
+  /* 휴대폰 주소창·화면 키보드를 뺀 실제 보이는 높이(dvh). 100vh는 그 아래까지 잡아 입력창이 가려졌다. */
+  max-height: min(700px, calc(100dvh - 80px));
   border-radius: 8px;
   background-color: var(--background-color);
   border: var(--border-default);
@@ -42,6 +44,7 @@
   left: auto;
   width: min(720px, 100vw);
   height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
   max-height: none;
   border-radius: 0;
   border-right: none;
@@ -869,6 +872,8 @@
     padding: 9px 13px;
     border-radius: 16px;
     line-height: 1.5;
+    /* 베타 테마는 글자를 조금 키워 읽기 쉽게 한다 */
+    font-size: 15px;
   }
 
   .bubbleOwn {

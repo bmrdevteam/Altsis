@@ -32,6 +32,8 @@ type Props = {
   selected?: boolean;
   onToggleSelect?: () => void;
   selectDisabled?: boolean;
+  /** 줄에 덧붙일 클래스(사이드바의 한 줄짜리 촘촘한 줄 등) */
+  className?: string;
 };
 
 const ChatListRow = ({
@@ -48,6 +50,7 @@ const ChatListRow = ({
   selected = false,
   onToggleSelect,
   selectDisabled = false,
+  className,
 }: Props) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -91,7 +94,7 @@ const ChatListRow = ({
     <div
       className={`${style.listRow} ${active ? style.listRowActive : ""} ${
         selectable && selected ? style.listRowSelected : ""
-      }`}
+      } ${className || ""}`}
       onClick={handleRowClick}
       role={selectable ? "option" : undefined}
       aria-selected={selectable ? selected : undefined}

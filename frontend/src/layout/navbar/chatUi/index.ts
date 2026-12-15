@@ -12,3 +12,4 @@ export { default as ChatReactionBar } from "./ChatReactionBar";
 export { default as ChatMessageActions } from "./ChatMessageActions";
 export { default as ChatEmojiPicker } from "./ChatEmojiPicker";
 export { default as chatUiStyle } from "./chatUi.module.scss";
+export { default as ChatPortal } from "./ChatPortal";
