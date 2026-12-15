@@ -91,6 +91,7 @@ describe("alter tool contract", () => {
       "decide_approvals",
       "remind_responses",
       "manage_course",
+      "confirm_course",
       "write_post",
       "read_board_posts",
       "comment_post",

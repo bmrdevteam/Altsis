@@ -79,6 +79,8 @@ describe("manage_school_user(#1159 P0-3)", () => {
     const calls = [];
     const run = ctx(admin, { users, calls });
     const plan = await tool.propose(run, { level: "member", people: ["lee"] });
+    // 해제 카드 단추가 「학교 관리자 지정 진행」으로 보였다(#1159 피클 재확인).
+    expect(plan.title).toBe("학교 관리자 해제");
     expect(plan.summary).toBe(
       "1명을 이 학교의 구성원으로 바꿉니다(학교 관리자 해제): 이관리(lee). 이 학교 관리 화면(학기·등록·양식·보드 관리)을 더 쓰지 못합니다. 학기 등록과 수업은 그대로입니다."
     );

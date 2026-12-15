@@ -60,6 +60,7 @@ describe("쓰기 도구 계약", () => {
     expect(writes.map((tool) => tool.name).sort()).toEqual([
       "change_setting",
       "comment_post",
+      "confirm_course",
       "copy_activity",
       "create_activity",
       "create_calendar_event",
@@ -109,6 +110,7 @@ describe("쓰기 도구 계약", () => {
           "manage_season",
           "manage_registrations",
           "manage_school_user",
+          "confirm_course",
           "manage_record_form",
           "write_post",
           "save_course_evaluations",
@@ -207,6 +209,13 @@ describe("제안 → 확인 → 실행", () => {
       ["테스트 쓰기", false],
       ["테스트 쓰기", true],
     ]);
+    // 한 도구가 반대 일도 하면(지정·해제) 이번 일의 이름이 카드 제목·단추 글이 된다(#1159 피클 재확인).
+    const named = defineTool({
+      ...writeSpec(commit),
+      name: "test_write_card_title",
+      propose: async () => ({ summary: "해제합니다.", title: "학교 관리자 해제", card: { fields: [{ label: "사람", value: "이관리" }] } }),
+    });
+    expect((await named.handler({ ...ctx, writeTurn: {} }, { title: "x" })).confirmation.title).toBe("학교 관리자 해제");
     const plain = defineTool({ ...writeSpec(commit), name: "test_write_card_plain" });
     const mixed = await plain.handler(turn, { title: "보통" });
     expect(mixed.confirmation.details).toBeUndefined();

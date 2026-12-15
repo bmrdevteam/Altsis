@@ -58,7 +58,7 @@ const approval = defineWorkSkill({
   pages: ["board"],
   tools: ["get_pending_approvals", "decide_approvals", "read_form_responses", "find_my_form"],
   // 결재 낱말이 든 말에는 「기안을 써 달라」(낼 글)와 「결재해 달라」(승인·반려)가 섞인다. 둘을 가른다(#829 #830).
-  flow: "결재: 받은 결재는 get_pending_approvals로 보고 decide_approvals 카드로 승인·반려합니다. 기안·신청서처럼 낼 글을 쓰는 요청은 그 양식의 응답 화면에서 씁니다. 응답 화면이 아니면 find_my_form으로 그 양식의 응답 화면 바로가기를 주고, 새 활동·양식 초안을 만들지 않습니다.",
+  flow: "결재: 받은 결재는 get_pending_approvals로 보고 decide_approvals 카드로 승인·반려합니다. 내가 담당 교사인 수업의 승인(수업 확인)은 confirm_course 카드입니다. 기안·신청서처럼 낼 글을 쓰는 요청은 그 양식의 응답 화면에서 씁니다. 응답 화면이 아니면 find_my_form으로 그 양식의 응답 화면 바로가기를 주고, 새 활동·양식 초안을 만들지 않습니다.",
 });
 
 const formAdmin = defineWorkSkill({
@@ -163,9 +163,9 @@ const course = defineWorkSkill({
   name: "수업 운영",
   family: "course",
   // 폐강·새 수업 개설은 manage_course가 하지 않지만, 실어야 그 까닭과 갈 곳(notFor)이 턴 앞 사실로 붙는다(#797 #798).
-  when: /수강생|수강\s*(정원|인원|신청|등록)|정원|초대|강의실|수업\S*\s*(에|으로|로)\s*\S*\s*(넣|추가|등록)|폐강|(수업|강좌)\S*\s*(삭제|개설)/,
+  when: /수강생|수강\s*(정원|인원|신청|등록)|정원|초대|강의실|수업\S*\s*(에|으로|로)\s*\S*\s*(넣|추가|등록)|폐강|(수업|강좌)\S*\s*(삭제|개설|승인)/,
   pages: ["syllabus"],
-  tools: ["manage_course"],
+  tools: ["manage_course", "confirm_course"],
 });
 
 // #905: 빈 강의실·강의실별 시간. 강의실 현황 화면은 고른 강의실 하나만 보여 주므로 학기 전체를 읽는 도구를 싣는다.

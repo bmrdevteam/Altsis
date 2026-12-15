@@ -124,7 +124,8 @@ export default defineTool({
     const result = await plan(ctx, data);
     if (result.error) return { error: result.error === NOT_ADMIN ? "FORBIDDEN" : "INVALID_INPUT", summary: result.error };
     if (result.same) return { read: true, summary: result.summary };
-    return { summary: result.summary, input: data, pin: result.pin };
+    // 해제 카드의 단추가 「학교 관리자 지정 진행」으로 보였다(#1159 피클 재확인). 이번 일의 이름을 준다.
+    return { summary: result.summary, title: data.level === "manager" ? "학교 관리자 지정" : "학교 관리자 해제", input: data, pin: result.pin };
   },
   async commit(ctx, data, { pin } = {}) {
     if (!canChangeSchoolLevel(ctx.user)) throw new AlterError("FORBIDDEN", 403, NOT_ADMIN);

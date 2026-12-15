@@ -119,10 +119,13 @@ export default defineTool({
       const shown = items.slice(0, limit);
       const note = judgementNote(shown, ctx.userMessage ?? ctx.message ?? "");
       const others = waitingOnTeachersNote(courseResult?.items);
-      const head = items.length ? `결재 대기 ${items.length}건${note ? `.${note}` : ""}` : "결재 대기 없음";
+      // 내 수업 확인은 내가 담당 교사라 confirm_course 카드로 승인할 수 있다(#1159 P0-4). 결재 카드(decide_approvals)로 보내지 않는다.
+      const mineCourses = items.filter((item) => item.source === "course").length;
+      const courseNote = mineCourses ? ` 수업 확인 ${mineCourses}건은 내가 담당 교사인 수업이라 confirm_course 카드로 승인할 수 있습니다.` : "";
+      const head = items.length ? `결재 대기 ${items.length}건${note ? `.${note}` : ""}${courseNote}` : "결재 대기 없음";
       return {
         summary: `${head}${others}`,
-        ...(note || others ? { display: items.length ? `결재 대기 ${items.length}건` : "결재 대기 없음" } : {}),
+        ...(note || others || courseNote ? { display: items.length ? `결재 대기 ${items.length}건` : "결재 대기 없음" } : {}),
         ...(others ? { waitingOnTeachers: waitingCourses(courseResult?.items) } : {}),
         count: items.length,
         truncated: items.length > shown.length,

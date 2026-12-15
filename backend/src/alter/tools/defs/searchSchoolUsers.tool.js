@@ -83,8 +83,8 @@ export default defineTool({
         role: args.seasonRole,
       });
       const where = season.label ? `${season.label} 기준` : season.id ? "지금 학기 기준" : "학기 정보 없음";
+      const filtered = Boolean(args.query || args.level || args.seasonRole);
       if (!rows.length) {
-        const filtered = Boolean(args.query || args.level || args.seasonRole);
         return {
           summary: filtered ? `조건에 맞는 학교 사용자가 없습니다(${where}).` : "이 학교에 소속된 사용자가 없습니다.",
           season: season.label || null,
@@ -97,8 +97,11 @@ export default defineTool({
       const counts = userCounts(rows);
       const twins = sameNames(rows);
       const cut = rows.length > shown.length;
+      // 조건으로 거른 수를 「학교 사용자 N명」이라 적어 학교 전체 인원처럼 읽혔다(#1159 피클 재확인).
+      const all = filtered ? schoolUserRows(users, registrations || [], { schoolId, otherSchools: seesOtherSchools(ctx.user) }).length : rows.length;
+      const head = filtered ? `조건에 맞는 사용자 ${rows.length}명 / 학교 전체 ${all}명` : `학교 사용자 ${rows.length}명`;
       const facts = [
-        `학교 사용자 ${rows.length}명${partial ? " 이상" : ""}(${where}): ${countText(counts.level)}`,
+        `${head}${partial ? " 이상" : ""}(${where}): ${countText(counts.level)}`,
         ...(season.id ? [`학기 역할: ${countText(counts.role)}`] : []),
         ...(twins.length ? [`같은 이름이 여럿: ${twins.join("; ")}. 아이디로 구분하세요.`] : []),
       ];
