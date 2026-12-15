@@ -97,6 +97,18 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     expect(removing.summary).toMatch(/빼기는 사람 이름/);
   });
 
+  test("#1159 학년·반 학생 전원은 코드가 학기 등록에서 읽는다(수업이 없어도)", async () => {
+    const rows = [1, 2].map((n) => ({ user: `g${n}`, userId: `love0${n}`, userName: `사랑0${n}`, role: "student", grade: "2" }));
+    const loadGradeRoster = async (one, said) => ({ rows, more: false, label: `${said}학년` });
+    const plan = await manageBoard.propose(ctx({ deps: { loadGradeRoster } }), { action: "addMembers", grade: "2" });
+    expect(plan.summary).toMatch(/「2학년 과학」 보드에 2학년 학생 2명을 구성원으로 넣습니다: 사랑01, 사랑02\(모두 학생 2학년\)\./);
+    expect(plan.input.grade).toBe("2");
+    const missing = await manageBoard.propose(ctx({ deps: { loadGradeRoster: async () => ({ error: "이번 학기 3학년 학생이 없습니다." }) } }), { action: "addMembers", grade: "3" });
+    expect(missing.summary).toMatch(/3학년 학생이 없습니다/);
+    const removing = await manageBoard.propose(ctx(), { action: "removeMembers", grade: "2" });
+    expect(removing.summary).toMatch(/빼기는 사람 이름/);
+  });
+
   test("빼기는 그 보드 명단에서 찾고 글쓴이 권한도 빠진다고 적는다", async () => {
     const plan = await manageBoard.propose(ctx(), { action: "removeMembers", people: ["하늘"] });
     expect(plan.summary).toBe("「2학년 과학」 보드에서 1명을 뺍니다: 김하늘. 글쓴이 권한도 함께 빠지고, 이미 낸 응답은 남습니다.");
