@@ -19,6 +19,7 @@ import { calendarLines } from "../alter/core/koDates.js";
 import { pendingClaimNote, pendingDoneClaims } from "../alter/core/pendingClaims.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
+import { unbackedLookup } from "../alter/core/unbackedLookup.js";
 import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
 import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
@@ -500,8 +501,7 @@ export const runAgentLoop = async ({
   let mustReadNudged = false;
   const unread = () =>
     (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
-  let claimNudged = false;
-  let factsNudged = false;
+  let claimNudged = false, factsNudged = false;
   // 사용자가 정한 정답 배치(정답 위치 서로 다르게)를 어긴 답은 한 번 다시 쓰게 한다(#893).
   let keysNudged = false;
   let pendingOffer = null;
@@ -832,7 +832,7 @@ export const runAgentLoop = async ({
             finalOnly = true;
             continue;
           }
-          const missing = !mustReadNudged && !draft && !confirmation ? unread() : [];
+          const missing = !mustReadNudged && !draft && !confirmation ? [...unread(), ...unbackedLookup({ text: action.text, called: toolsCalled, byName })] : []; // #1189: 찾지 않고 없다고 한 답
           if (missing.length) {
             mustReadNudged = true;
             emit("step", { message: "빠진 확인 하는 중…" });
