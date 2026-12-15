@@ -1,5 +1,5 @@
 /**
- * 본인 리마인더 읽기·고치기·완료·지우기. 화면 API(controllers/reminders.js)와 Alter 도구(manage_reminder)가 같은 길로 저장한다(#1224).
+ * 본인 리마인더 읽기·고치기·완료·완료 되돌리기·지우기. 화면 API(controllers/reminders.js)와 Alter 도구(manage_reminder)가 같은 길로 저장한다(#1224).
  * 만들기는 personalPlannerWrites.createPersonalReminder.
  * 본인 것만 다룬다(user가 다르면 없는 것과 같다).
  */
@@ -21,6 +21,17 @@ export const listOpenReminders = async (academyId, user, { limit = OPEN_REMINDER
   Reminder(academyId)
     .find({ user: user._id, completed: false })
     .sort({ reminderTime: 1 })
+    .limit(Math.max(1, Math.min(OPEN_REMINDER_LIMIT, Number(limit) || OPEN_REMINDER_LIMIT)))
+    .lean();
+
+/**
+ * 완료 표시한 본인 리마인더(최근 알림 시각 먼저). 완료 뒤에는 되돌리거나 지울 길이 없어 시험·잘못 만든 리마인더가 남았다(#1224 13라운드).
+ * @returns {Promise<object[]>}
+ */
+export const listDoneReminders = async (academyId, user, { limit = OPEN_REMINDER_LIMIT } = {}) =>
+  Reminder(academyId)
+    .find({ user: user._id, completed: true })
+    .sort({ reminderTime: -1 })
     .limit(Math.max(1, Math.min(OPEN_REMINDER_LIMIT, Number(limit) || OPEN_REMINDER_LIMIT)))
     .lean();
 
@@ -64,6 +75,18 @@ export const completePersonalReminder = async ({ academyId, user, id }) => {
   reminder.completed = true;
   await reminder.save();
   dequeue(academyId, reminder);
+  return reminder;
+};
+
+/** 완료 되돌리기. 알림 시각이 아직 오지 않았으면 다시 알리도록 큐에 넣는다. @returns {Promise<object|null>} */
+export const reopenPersonalReminder = async ({ academyId, user, id, now = new Date() }) => {
+  const reminder = await findOwnReminder(academyId, user, id);
+  if (!reminder) return null;
+  reminder.completed = false;
+  const ahead = new Date(reminder.reminderTime).getTime() > now.getTime();
+  if (ahead) reminder.notified = false;
+  await reminder.save();
+  if (ahead) requeue(academyId, reminder);
   return reminder;
 };
 

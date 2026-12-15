@@ -18,6 +18,7 @@ const makeCtx = (store = rows(), calls = []) => ({
   now: "2026-12-15T13:00:00Z",
   deps: {
     listOpenReminders: async () => store.filter((row) => !row.completed),
+    listDoneReminders: async () => store.filter((row) => row.completed),
     findOwnReminder: async (_a, _u, id) => store.find((row) => row._id === id) || null,
     updatePersonalReminder: async ({ id, patch }) => {
       calls.push(["update", id, patch]);
@@ -28,6 +29,10 @@ const makeCtx = (store = rows(), calls = []) => ({
     completePersonalReminder: async ({ id }) => {
       calls.push(["complete", id]);
       store.find((one) => one._id === id).completed = true;
+    },
+    reopenPersonalReminder: async ({ id }) => {
+      calls.push(["reopen", id]);
+      store.find((one) => one._id === id).completed = false;
     },
     deletePersonalReminder: async ({ id }) => {
       calls.push(["delete", id]);
@@ -112,5 +117,30 @@ describe("있는 리마인더 고치기·완료·지우기(#1223 #1224)", () => 
     expect(out.summary).toContain("내 리마인더 3건");
     expect(out.reminders.map((one) => one.id)).toEqual([A, B, C]);
     expect(out.reminders[2].memo).toBe("1교시 전");
+  });
+
+  test("완료한 리마인더도 되돌리거나 지울 수 있다(#1224 13라운드)", async () => {
+    const store = rows();
+    store[2].completed = true;
+    const calls = [];
+    const ctx = makeCtx(store, calls);
+    const notOpen = await manageReminder.propose(ctx, { action: "complete", reminder: "출석 확인" });
+    expect(notOpen.summary).toContain("끝내지 않은 리마인더 가운데");
+    const back = await manageReminder.propose(ctx, { action: "reopen", reminder: "출석 확인" });
+    expect(back.summary).toContain("되돌립니다");
+    expect(back.card.fields[0].value).toBe("리마인더 완료 되돌리기");
+    const gone = await manageReminder.propose(ctx, { action: "delete", reminder: "출석 확인" });
+    expect(gone.summary).toContain("(완료)");
+    await manageReminder.commit(ctx, back.input, { pin: back.pin });
+    expect(calls).toEqual([["reopen", C]]);
+    expect(store[2].completed).toBe(false);
+  });
+
+  test("고친 결과 문구에 리마인더 이름과 시각이 들어간다(#1224 13라운드)", async () => {
+    const ctx = makeCtx();
+    const card = await manageReminder.propose(ctx, { action: "update", reminder: C, time: "11:00" });
+    expect(card.summary).toMatch(/알림 시각을 \S/);
+    const done = await manageReminder.commit(ctx, card.input, { pin: card.pin });
+    expect(done.summary.startsWith("리마인더를 「출석 확인」")).toBe(true);
   });
 });
