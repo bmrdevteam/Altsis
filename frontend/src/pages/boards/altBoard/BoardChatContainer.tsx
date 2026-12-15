@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, ReactNode } from "react";
 import { useSearchParams, useLocation } from "react-router-dom";
 import { io, Socket } from "socket.io-client";
 import { TBoard, TMemberUser } from "types/board";
@@ -9,7 +9,9 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import BoardChatTab from "./BoardChatTab";
 import BoardChatMemberSidebar from "./BoardChatMemberSidebar";
 import BoardDMPanel from "./BoardDMPanel";
-import MemberInvitePicker from "./MemberInvitePicker";
+import BoardTeamRoomCreateModal from "./BoardTeamRoomCreateModal";
+import { openChatPanel } from "utils/chatPanelEvents";
+import { FullscreenIcon } from "layout/navbar/chatUi/PanelIcons";
 import { getMyAltBoardRole } from "./formAccess";
 import { isSchoolManager } from "utils/schoolManager";
 import { useTheme } from "contexts/themeContext";
@@ -18,12 +20,17 @@ import style from "./boardChatContainer.module.scss";
 type Props = {
   board: TBoard;
   onNewMessage?: () => void;
+  /** 처음 열 방(상단바 메시지 창에서 고른 방). 바뀌면 그 방으로 옮긴다. */
+  initialRoomId?: string;
+  /** 상단바 메시지 창 안에 그릴 때: 전체 화면 버튼은 창 머리글에 있다 */
+  inPanel?: boolean;
+  headerActions?: ReactNode;
 };
 
 /** 이 너비 이상이면 목록을 서랍 대신 왼쪽 열로 */
 const DOCK_MIN_WIDTH = 900;
 
-const BoardChatContainer = ({ board, onNewMessage }: Props) => {
+const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, headerActions }: Props) => {
   const { currentUser, currentRegistration, currentSeason } = useAuth();
   const { BoardAPI, BoardChatAPI } = useAPIv2();
   const [searchParams] = useSearchParams();
@@ -39,10 +46,6 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [chatMode, setChatMode] = useState<"group" | "dm">("group");
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newRoomName, setNewRoomName] = useState("");
-  const [newRoomDescription, setNewRoomDescription] = useState("");
-  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
-  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
 
   // DM state
   const [dmRoomId, setDmRoomId] = useState<string | null>(null);
@@ -103,6 +106,7 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
       setRooms(next);
       setSelectedRoomId((prev) => {
         if (prev && next.some((r) => r._id === prev)) return prev;
+        if (initialRoomId && next.some((r) => r._id === initialRoomId)) return initialRoomId;
         const general = next.find((r) => r.isGeneral);
         return general?._id || next[0]?._id || null;
       });
@@ -231,46 +235,47 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
     setDmPartner(null);
   };
 
+  // 상단바 메시지 창에서 같은 보드의 다른 방을 고르면 그 방으로 옮긴다
+  useEffect(() => {
+    if (initialRoomId && rooms.some((r) => r._id === initialRoomId)) {
+      handleSelectRoom(initialRoomId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 방을 고를 때만
+  }, [initialRoomId]);
+
   const openCreateModal = () => {
-    setNewRoomName("");
-    setNewRoomDescription("");
-    setSelectedMemberIds([]);
     setNavOpen(false);
     setShowCreateModal(true);
   };
 
-  const handleCreateRoom = async () => {
-    const name = newRoomName.trim();
-    if (!name || isCreatingRoom) return;
-    setIsCreatingRoom(true);
-    try {
-      const { room } = await BoardChatAPI.CBoardChatRoom({
-        params: { boardId: board._id },
-        data: {
-          name,
-          description: newRoomDescription.trim() || undefined,
-          memberIds: selectedMemberIds,
-        },
+  const handleRoomCreated = (room: TChatRoom) => {
+    setRooms((prev) => {
+      const without = prev.filter((r) => r._id !== room._id);
+      return [...without, room].sort((a, b) => {
+        if (a.isGeneral && !b.isGeneral) return -1;
+        if (!a.isGeneral && b.isGeneral) return 1;
+        return (a.name || "").localeCompare(b.name || "", "ko");
       });
-      setRooms((prev) => {
-        const without = prev.filter((r) => r._id !== room._id);
-        return [...without, room].sort((a, b) => {
-          if (a.isGeneral && !b.isGeneral) return -1;
-          if (!a.isGeneral && b.isGeneral) return 1;
-          return (a.name || "").localeCompare(b.name || "", "ko");
-        });
-      });
-      setSelectedRoomId(room._id);
-      setChatMode("group");
-      setShowCreateModal(false);
-      setNewRoomName("");
-      setNewRoomDescription("");
-      setSelectedMemberIds([]);
-    } catch {
-      // error handled by useAPIv2
-    }
-    setIsCreatingRoom(false);
+    });
+    setSelectedRoomId(room._id);
+    setChatMode("group");
+    setShowCreateModal(false);
   };
+
+  // 보드 화면의 채팅 탭: 상단바 메시지 창을 화면 전체로 열어 이 방을 보여 준다
+  const fullscreenButton = inPanel ? null : (
+    <button
+      type="button"
+      className={style.fullscreen_btn}
+      onClick={() =>
+        openChatPanel({ boardId: board._id, boardRoomId: selectedRoomId || undefined, fullscreen: true })
+      }
+      aria-label="전체 화면으로 보기"
+      title="전체 화면으로 보기"
+    >
+      <FullscreenIcon />
+    </button>
+  );
 
   const handleRoomUpdated = (room: TChatRoom) => {
     setRooms((prev) => prev.map((r) => (r._id === room._id ? room : r)));
@@ -327,6 +332,7 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
             canManageMembers={canManageRooms}
             socket={socket}
             onOpenNav={openNav}
+            headerActions={<>{headerActions}{fullscreenButton}</>}
             onNewMessage={onNewMessage}
             onRoomUpdated={handleRoomUpdated}
             onRoomRead={() =>
@@ -362,72 +368,12 @@ const BoardChatContainer = ({ board, onNewMessage }: Props) => {
       )}
 
       {showCreateModal && (
-        <div
-          className={style.modal_backdrop}
-          onClick={() => !isCreatingRoom && setShowCreateModal(false)}
-        >
-          <div
-            className={style.modal}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-labelledby="create-team-room-title"
-          >
-            <h3 id="create-team-room-title" className={style.modal_title}>
-              팀방 만들기
-            </h3>
-            <p className={style.modal_hint}>
-              초대된 멤버만 볼 수 있는 비공개 팀방입니다.
-            </p>
-            <label className={style.modal_label}>
-              이름
-              <input
-                className={style.modal_input}
-                value={newRoomName}
-                onChange={(e) => setNewRoomName(e.target.value)}
-                placeholder="예: 기획팀"
-                autoFocus
-                maxLength={40}
-              />
-            </label>
-            <label className={style.modal_label}>
-              설명 (선택)
-              <input
-                className={style.modal_input}
-                value={newRoomDescription}
-                onChange={(e) => setNewRoomDescription(e.target.value)}
-                placeholder="이 방의 목적"
-                maxLength={120}
-              />
-            </label>
-            <div className={style.modal_label}>
-              초대할 멤버
-              <MemberInvitePicker
-                members={inviteCandidates}
-                selectedIds={selectedMemberIds}
-                onChange={setSelectedMemberIds}
-                emptyText="초대할 다른 멤버가 없습니다. (나만 있는 방으로 만들어집니다)"
-              />
-            </div>
-            <div className={style.modal_actions}>
-              <button
-                type="button"
-                className={style.modal_btn_secondary}
-                disabled={isCreatingRoom}
-                onClick={() => setShowCreateModal(false)}
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                className={style.modal_btn_primary}
-                disabled={!newRoomName.trim() || isCreatingRoom}
-                onClick={handleCreateRoom}
-              >
-                {isCreatingRoom ? "만드는 중..." : "만들기"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <BoardTeamRoomCreateModal
+          board={board}
+          candidates={inviteCandidates}
+          onClose={() => setShowCreateModal(false)}
+          onCreated={handleRoomCreated}
+        />
       )}
     </div>
   );

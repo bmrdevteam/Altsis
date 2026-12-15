@@ -32,7 +32,10 @@ import {
   removeBoardTeamParticipant,
 } from "../services/boardChat.js";
 import { getIoChat } from "../utils/webSocket.js";
-import { sendChatWebPushes } from "../services/webPush.js";
+import {
+  buildRoomMessageQuery,
+  sendBoardChatPushes,
+} from "../services/boardChatWorkspace.js";
 import {
   emitChatEvent,
   serializeReactions,
@@ -392,13 +395,10 @@ export const removeBoardChatRoomParticipant = async (req, res) => {
  * 메시지 목록 (room 문서 기준)
  */
 const listMessagesForRoom = async (academyId, room, queryParams) => {
-  const { limit: rawLimit = 50, before } = queryParams;
+  const { limit: rawLimit = 50 } = queryParams;
   const limit = Math.min(Math.max(parseInt(rawLimit) || 50, 1), 100);
-
-  const query = { room: room._id };
-  if (before) {
-    query.createdAt = { $lt: new Date(before) };
-  }
+  // before: 이전 메시지 더 보기, q: 방 안에서 찾기
+  const query = buildRoomMessageQuery(room._id, queryParams);
 
   const messages = await ChatMessage(academyId)
     .find(query)
@@ -566,22 +566,15 @@ const createMessageInRoom = async (req, board, room) => {
     });
   });
 
-  if (pushRecipients.length > 0) {
-    const roomLabel = room.isGeneral
-      ? board.name || "보드 채팅"
-      : `${board.name || "보드"} · ${room.name || "팀방"}`;
-    sendChatWebPushes({
-      academyId: req.user.academyId,
-      recipients: pushRecipients,
-      title: roomLabel,
-      body: lastMessageContent,
-      roomId: String(room._id),
-      boardId: String(board._id),
-      schoolId: board.schoolId ? String(board.schoolId) : undefined,
-    }).catch((err) => {
-      logger.warn(`Board chat Web Push failed: ${err.message}`);
-    });
-  }
+  sendBoardChatPushes({
+    academyId: req.user.academyId,
+    board,
+    room,
+    sender: req.user,
+    recipients: pushRecipients,
+    content: messageType && messageType !== "text" ? "" : content,
+    body: lastMessageContent,
+  });
 
   return { message: messageObj };
 };

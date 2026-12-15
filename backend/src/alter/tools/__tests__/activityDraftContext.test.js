@@ -1,4 +1,4 @@
-import { ACTIVITY_EDITOR_UNREAD, activityDraftContext } from "../defs/useSkill.tool.js";
+import { ACTIVITY_EDITOR_UNREAD, activityDraftContext, withUserAsk } from "../defs/useSkill.tool.js";
 
 // #765: 활동 편집 화면에서 채팅으로 부른 초안이 지금 문항을 못 받아 새 설문을 지어냈다.
 describe("활동 초안 문맥(#765)", () => {
@@ -33,5 +33,17 @@ describe("활동 초안 문맥(#765)", () => {
     const out = activityDraftContext({ pageType: "activity", activityEditor: { title: "", fields: [] } });
     expect(out.pageContext.writeMode).toBe("create");
     expect(activityDraftContext({ pageType: "activity" }).pageContext).toEqual({ pageType: "activity" });
+  });
+});
+
+describe("withUserAsk (#1313)", () => {
+  test("응답 초안에만 사용자 말을 화면 문맥에 싣는다", () => {
+    const run = { pageContext: { formId: "f1" } };
+    expect(withUserAsk("form-response-draft", { userMessage: "결재자는 김부장" }, run).pageContext).toEqual({
+      formId: "f1",
+      userAsk: "결재자는 김부장",
+    });
+    expect(withUserAsk("activity-draft", { userMessage: "x" }, run)).toBe(run);
+    expect(withUserAsk("form-response-draft", {}, run)).toBe(run);
   });
 });
