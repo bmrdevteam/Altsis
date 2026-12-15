@@ -29,6 +29,9 @@ export const AUDIT_LOG_FIELDS = Object.freeze([
   "taskId",
   "stepId",
   "check",
+  // 턴 기록(#875, decision "trace"): 단계 줄과 붙은 턴 노트 id. 소유자만 본다.
+  "stages",
+  "noteIds",
 ]);
 
 export const AUDIT_OMITTED = Object.freeze([
@@ -93,6 +96,27 @@ export const SAVE_CHECKS = Object.freeze(["ok", "failed", "error", "none"]);
 
 const textOf = (value, max = 160) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
 
+/** 턴 기록에 남기는 단계·노트 수의 한도. 한 턴은 보통 단계 15개, 노트 10개 안팎이다. */
+export const TRACE_ROW_LIMIT = 40;
+const count = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Math.round(Number(value))) : 0);
+
+/** 단계 줄: 이름·시작(턴 기준 ms)·소요·모델 호출 수·오류 코드·건너뜀만 남긴다(agent/turnTrace.js). */
+const traceStages = (stages) =>
+  (Array.isArray(stages) ? stages : [])
+    .slice(0, TRACE_ROW_LIMIT)
+    .map((row) => ({
+      name: textOf(row?.name, 40),
+      at: count(row?.at),
+      ms: count(row?.ms),
+      modelCalls: count(row?.modelCalls),
+      ...(row?.error ? { error: textOf(row.error, 40) } : {}),
+      ...(row?.skipped ? { skipped: true } : {}),
+    }))
+    .filter((row) => row.name);
+
+const traceNoteIds = (ids) =>
+  (Array.isArray(ids) ? ids : []).map((id) => textOf(id, 40)).filter(Boolean).slice(0, TRACE_ROW_LIMIT);
+
 /** Stored row. Prompt, model text, and student fields are dropped. */
 export const toAuditRecord = (input = {}, now = new Date()) => {
   const createdAt = asDate(input.createdAt) || now;
@@ -121,6 +145,10 @@ export const toAuditRecord = (input = {}, now = new Date()) => {
   if (Number.isFinite(Number(input.costEstimate))) {
     record.costEstimate = Number(input.costEstimate);
   }
+  const stages = traceStages(input.stages);
+  if (stages.length) record.stages = stages;
+  const noteIds = traceNoteIds(input.noteIds);
+  if (noteIds.length) record.noteIds = noteIds;
   return record;
 };
 
@@ -132,15 +160,18 @@ export const projectAudit = (record, role) => {
   const projected = {};
   for (const field of fields) {
     const value = record?.[field];
-    if (value == null || value === "") continue;
+    if (value == null || value === "" || (Array.isArray(value) && !value.length)) continue;
     projected[field] = value;
   }
   return projected;
 };
 
-/** Skill calls and denials. A log view and a router shadow comparison (#871) are not skill calls. */
+/** 호출·거절로 세지 않는 판정: 열람, 라우터 그림자 비교(#871), 턴 기록(#875). */
+export const NOT_CALLS = Object.freeze(["view", "shadow", "trace"]);
+
+/** Skill calls and denials. */
 export const summarizeAudits = (records, { includeCost = false } = {}) => {
-  const rows = (records || []).filter((row) => row && row.decision !== "view" && row.decision !== "shadow");
+  const rows = (records || []).filter((row) => row && !NOT_CALLS.includes(row.decision));
   const calls = rows.length;
   const denies = rows.filter((row) => row.decision === "deny").length;
   const bySkill = {};

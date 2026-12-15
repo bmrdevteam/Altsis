@@ -49,6 +49,18 @@ describe("audit view on a real store", () => {
     expect(all.records[0].skillId).not.toBe("old");
   });
 
+  test("턴 기록은 따로 읽어 보통 기록의 최신 한도를 채우지 않는다(#875)", async () => {
+    await recordAlterAudit({ academyId, userId: "x", skillId: "web_search", decision: "execute", createdAt: days(2) });
+    for (let i = 0; i < AUDIT_PAGE_LIMIT; i += 1) {
+      await recordAlterAudit({ academyId, userId: "x", skillId: "agent", kind: "chat", decision: "trace", stages: [{ name: "loop", ms: 10, modelCalls: 1 }], createdAt: days(1 - i / 10000) });
+    }
+    const plain = await viewAlterAudits({ user: owner, academyId, queryAcademyId: academyId });
+    expect(plain.records.map((row) => row.skillId)).toEqual(["web_search"]);
+    const traces = await viewAlterAudits({ user: owner, academyId, queryAcademyId: academyId, traces: true });
+    expect(traces.records).toHaveLength(AUDIT_PAGE_LIMIT);
+    expect(traces.records[0].stages[0]).toMatchObject({ name: "loop", modelCalls: 1 });
+  });
+
   test("an unreadable date is refused", async () => {
     await expect(
       viewAlterAudits({ user: owner, academyId, queryAcademyId: academyId, from: "not-a-date" })
