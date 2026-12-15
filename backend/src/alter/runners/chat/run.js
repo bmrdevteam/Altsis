@@ -15,6 +15,7 @@ import { prepareGatedTurn } from "../skill/run.js";
 import { toRuntimeCustomSkill } from "../../skills/customSkill.js";
 import { loadCustomSkillForTurn } from "../../../services/alterCustomSkills.js";
 import { startShadowRoute } from "./shadowRoute.js";
+import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 
 /** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
 const loadCustomSkill = async (args) => {
@@ -30,7 +31,7 @@ const loadCustomSkill = async (args) => {
 };
 
 const idleResult = (text, extra = {}) => ({
-  text: text || "확인한 내용이 없습니다.",
+  text: text || EMPTY_ANSWER_FALLBACK,
   links: [],
   images: [],
   proposals: [],

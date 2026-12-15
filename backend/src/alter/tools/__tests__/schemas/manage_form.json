@@ -21,6 +21,16 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 80
+    },
+    "description": {
+      "description": "설명을 바꾸라면 그 글(저장 안 함, 갈 곳만 알려 줌). name에 넣지 마세요",
+      "type": "string",
+      "maxLength": 400
+    },
+    "deadline": {
+      "description": "마감을 정하라면 그 값(관리자 양식엔 마감이 없어 알려 주기만)",
+      "type": "string",
+      "maxLength": 40
     }
   },
   "required": [

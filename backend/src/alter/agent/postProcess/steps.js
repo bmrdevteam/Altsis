@@ -22,6 +22,7 @@ import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
 import { WEEK_LEAD_STEP } from "../weekLead.js";
 import { PENDING_CARD_STEP } from "../pendingCard.js";
+import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 
 const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
@@ -243,7 +244,7 @@ export const FINAL_TEXT_STEP = {
           message: input.message,
           student: ctx.skillGate?.actor?.student === true,
         })
-      : "확인한 내용이 없습니다.";
+      : EMPTY_ANSWER_FALLBACK;
     // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
     if (result.text && !result.ask && !result.confirmation) {
       text = notePastedInstruction({ answer: text, message: input.message, english: requestLanguage(input.message) === "en" });

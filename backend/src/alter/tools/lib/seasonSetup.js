@@ -191,7 +191,7 @@ export const loadSeasonRegistrations = async (ctx, seasonId) => {
   const { Registration } = await import("../../../models/index.js");
   return Registration(ctx.academyId)
     .find({ season: seasonId })
-    .select("_id user userId userName role grade group teacher subTeacher school updatedAt")
+    .select("_id user userId userName role grade group teacher teacherName subTeacher subTeacherName school updatedAt")
     .limit(5000)
     .lean();
 };
