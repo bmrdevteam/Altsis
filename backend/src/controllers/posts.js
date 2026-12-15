@@ -48,6 +48,7 @@ import { postMulter, isImageFile } from "../_s3/postMulter.js";
 import { signUrl, signUrlForView, fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { canEditPost } from "../services/postEditAccess.js";
 
 const isPostSchoolManager = async (academyId, user, post) => {
   const board = await Board(academyId)
@@ -627,19 +628,12 @@ export const update = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("post") });
     }
 
-    // 작성자 또는 관리자만 수정 가능 (비공개는 작성자만)
-    const isAuthor = post.author.equals(req.user._id);
-    const isManager = await isPostSchoolManager(
-      req.user.academyId,
-      req.user,
-      post
-    );
-
-    if (post.isDraft && !isAuthor) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-
-    if (!isAuthor && !isManager) {
+    // 작성자 또는 학교 관리자만 수정 가능 (비공개는 작성자만). Alter write_post와 같은 규칙(#1311).
+    const postBoard = await Board(req.user.academyId)
+      .findById(post.board)
+      .select("school schoolId")
+      .lean();
+    if (!canEditPost(req.user, post, postBoard)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 

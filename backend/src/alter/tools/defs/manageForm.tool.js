@@ -78,6 +78,9 @@ const chooseForm = async (ctx, data) => {
     openId: idText(ctx.pageContext?.formId),
     pointsAtOpen: THIS_FORM_RE.test(String(ctx.userMessage ?? "")),
     again: "manage_form form에 그 양식 id를 넣어",
+    // 사용자가 이름을 말하지 않고 여러 양식에 맞는 말만 했으면 모델이 고른 양식 대신 후보를 묻는다(#1312).
+    said: ctx.decideForMe ? "" : `${ctx.userMessage ?? ""} ${ctx.taskRequest ?? ""}`.trim(),
+    seen: ctx.priorAnswer || "",
   });
   return picked;
 };
