@@ -11,6 +11,12 @@ import {
   TFormResponseUserCandidate,
 } from "utils/formResponseDraft";
 import {
+  applyPeopleDraft,
+  describeFormResponsePeople,
+  isPeopleDraft,
+  TPeopleContext,
+} from "utils/formResponsePeople";
+import {
   clipText,
   finalizeChatSnapshot,
 } from "utils/alterChatSnapshot";
@@ -26,6 +32,8 @@ type Params = {
   data: Record<string, unknown>;
   setValue: (fieldId: string, value: unknown) => void;
   userCandidates?: TFormResponseUserCandidate[];
+  /** 결재·회람 후보와 회람 위치(결재 칸 안인지) */
+  getPeopleContext?: () => TPeopleContext;
 };
 
 /**
@@ -37,6 +45,8 @@ const useRegisterAlterFormResponse = (params: Params) => {
   const dataRef = useRef(params.data);
   const setValueRef = useRef(params.setValue);
   const candidatesRef = useRef(params.userCandidates || []);
+  const peopleRef = useRef(params.getPeopleContext);
+  peopleRef.current = params.getPeopleContext;
   fieldsRef.current = params.fields;
   dataRef.current = params.data;
   setValueRef.current = params.setValue;
@@ -99,6 +109,7 @@ const useRegisterAlterFormResponse = (params: Params) => {
               | { min?: number; max?: number }
               | undefined,
             currentValue: data[f._id],
+            people: describeFormResponsePeople(f, data[f._id], peopleRef.current?.()),
           })),
           responses: { ...data },
           userCandidates: candidatesRef.current,
@@ -119,8 +130,22 @@ const useRegisterAlterFormResponse = (params: Params) => {
                 | undefined,
             })
           );
+        // 결재·회람은 결재선에 맞춰 화면 함수로 값을 짓는다(#868 #829).
+        const byField = { ...((draft?.byField || {}) as Record<string, unknown>) };
+        const people = peopleRef.current?.();
+        let peopleApplied = 0;
+        for (const [fieldId, raw] of Object.entries(byField)) {
+          if (!isPeopleDraft(raw)) continue;
+          delete byField[fieldId];
+          const field = (fieldsRef.current || []).find((f) => f._id === fieldId);
+          if (!field || !people) continue;
+          const next = applyPeopleDraft(field, dataRef.current?.[fieldId], raw, people, !!draft?.fillEmptyOnly);
+          if (next == null) continue;
+          setValueRef.current(fieldId, next);
+          peopleApplied += 1;
+        }
         const result = applyFormResponseByField({
-          byField: (draft?.byField || {}) as Record<string, unknown>,
+          byField,
           fields,
           current: dataRef.current || {},
           userCandidates: candidatesRef.current,
@@ -145,7 +170,7 @@ const useRegisterAlterFormResponse = (params: Params) => {
           setValueRef.current(fieldId, [...before, ...added]);
           filesApplied += 1;
         }
-        return { ...result, applied: result.applied + filesApplied };
+        return { ...result, applied: result.applied + filesApplied + peopleApplied };
       },
       suggestedSkills: ["form-response-draft", "chat"],
     });
