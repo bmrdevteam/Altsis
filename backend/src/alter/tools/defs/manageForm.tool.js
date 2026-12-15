@@ -74,11 +74,23 @@ const chooseForm = async (ctx, data) => {
 const sameTitle = (rows, title, exceptId = "") =>
   rows.find((form) => squash(form.title) === squash(title) && idText(form) !== String(exceptId));
 
+/**
+ * 이번 카드에서 복사하는 원본은 다른 일로 건드리지 않는다(#1183: "복사본 이름을 바꿔 줘, 원본은 그대로"가
+ * 복사와 원본 이름 바꾸기를 한 카드에 담음). 사본은 카드를 누르기 전에는 없어서, 사본 이름은 copy의 name으로만 정한다.
+ */
+const copySourceClash = (ctx, form, data) => {
+  const sameForm = (ctx.writeTurn?.items || []).filter((one) => one.toolName === "manage_form" && String(one.input?.form) === idText(form));
+  if (data.action === "copy" || !sameForm.some((one) => one.input?.action === "copy")) return "";
+  return `${quoteWith(form.title, "은/는")} 이번 카드에서 복사하는 원본입니다. 원본은 그대로 둡니다. 사본 이름은 copy의 name에 넣어 copy를 다시 부르세요(앞 복사 항목이 바뀝니다). 사본의 설명·본문은 manage_form이 바꾸지 못하니 그 부분은 할 수 없다고 사용자에게 알리세요.`;
+};
+
 const plan = async (ctx, data) => {
   const picked = await chooseForm(ctx, data);
   if (picked.error) return targetError(ctx, picked);
   const form = picked.row;
   const label = `${typeLabel(form)} 양식`;
+  const clash = copySourceClash(ctx, form, data);
+  if (clash) return { error: clash };
   if (data.action === "rename") {
     const next = String(data.name || "").trim();
     if (!next) return { error: "새 이름을 name에 넣어 다시 부르세요." };
@@ -90,6 +102,8 @@ const plan = async (ctx, data) => {
   if (data.action === "copy") {
     const copyName = String(data.name || "").trim() || `${form.title}의 사본`;
     const twin = sameTitle(await loadForms(ctx), copyName);
+    // 남은 단계를 이어 하는 턴에서 그 이름의 양식이 앞 카드가 만든 사본이면 이미 된 일이다(#1177: 복사를 다시 해 같은 이름 오류).
+    if (twin && idText(twin) === String(ctx.writeTurn?.planSaved?.id || "")) return { same: true, summary: `「${twin.title}」 사본은 앞 확인 카드에서 이미 만들었습니다. 다시 복사하지 않았습니다.` };
     if (twin) return { error: `사본 이름 ${quoteWith(copyName, "과/와")} 같은 양식이 이미 있습니다. 사본 이름을 name에 다르게 넣거나 사용자에게 물으세요.` };
     return { form, summary: `${label} ${quoteWith(form.title, "을/를")} 하나만 복사해 「${copyName}」 양식을 만듭니다. 원본은 그대로이고, 보드나 다른 양식은 건드리지 않습니다.` };
   }
@@ -127,11 +141,13 @@ export default defineTool({
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
-    if (result.same) return { read: true, summary: result.summary };
+    if (result.same) return { read: true, same: true, summary: result.summary };
     return {
       summary: result.summary,
       input: { ...data, form: idText(result.form) },
       pin: stamp(result.form),
+      // 같은 양식 복사를 다시 부르면(사본 이름을 고쳐) 카드의 앞 복사 항목을 바꾼다(#1183).
+      ...(data.action === "copy" ? { target: `copy:${idText(result.form)}` } : {}),
     };
   },
   async commit(ctx, data, { pin } = {}) {
@@ -162,10 +178,15 @@ export default defineTool({
         });
         copy = renamed?.form || { ...copy, title: data.name };
       }
+      const copyTitle = copy.title || `${full.title}의 사본`;
       return {
-        summary: `${quoteWith(full.title, "을/를")} 복사해 「${copy.title || `${full.title}의 사본`}」 양식을 만들었습니다.`,
+        summary: `${quoteWith(full.title, "을/를")} 복사해 「${copyTitle}」 양식을 만들었습니다. 원본 ${quoteWith(full.title, "은/는")} 그대로입니다.`,
+        // 요청이 사본 제목을 보여 달라고 했으면 결과에 싣는다(#1177). 관리자 양식에는 따로 설명 칸이 없다.
+        readBack: `사본 제목: 「${copyTitle}」`,
         links: copy._id ? open(copy) : [],
         refresh: "forms",
+        // 남은 단계(#866)는 이 사본 id로 잇는다.
+        ...(copy._id ? { saved: { kind: "form", id: idText(copy) } } : {}),
         ...(copy._id ? { expect: { id: idText(copy), ...(data.name ? { title: data.name } : {}) } } : {}),
       };
     }
