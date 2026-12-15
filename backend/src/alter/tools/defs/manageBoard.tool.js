@@ -18,9 +18,8 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardSaved, currentSettings, mergedNotify, NOTIFY, settingChanges, VIEW_LABEL } from "../lib/boardSettings.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
-import { loadCourseRoster } from "../lib/courseRoster.js";
-import { describeRecipient, findRecipient } from "../lib/directRecipients.js";
-import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
+import { describeRecipient } from "../lib/directRecipients.js";
+import { resolveAdds, resolveRemoves } from "../lib/boardPeople.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
 const ADDS = new Set(["addMembers", "addWriters"]);
@@ -30,7 +29,7 @@ const input = z
   .object({
     action: z.enum(ACTIONS).describe("create 새 보드, edit 이름·설명·보기·채팅·알림, duplicate 보드 복제(새 학기용, 활동·글을 비공개로 옮겨 담음, bring으로 하나만), addMembers/removeMembers 구성원, addWriters/removeWriters 글쓴이(활동 만들기·관리)"),
     board: z.string().trim().max(80).optional().describe("다룰 보드 이름. create는 비움"),
-    name: z.string().trim().min(1).max(60).optional().describe("create의 보드 이름, edit의 새 이름, duplicate의 복제본 이름(비우면 「원본 (복사)」)"),
+    name: z.string().trim().min(1).max(60).optional().describe("create 보드 이름, edit 새 이름, duplicate 복제본 이름(비우면 「원본 (복사)」)"),
     bring: z
       .array(z.enum(["forms", "posts"]))
       .min(1)
@@ -41,7 +40,8 @@ const input = z
     view: z.enum(["table", "blog"]).optional().describe("보기 방식: table 표, blog 글 목록"),
     scope: z.enum(["school", "season"]).optional().describe("create 기간: school 학기 구분 없음(기본), season 이번 학기만. 누가 보는지가 아니다. 새 보드는 구성원을 넣기 전까지 나와 학교 관리자만 본다(비공개)"),
     people: z.array(z.string().trim().min(1).max(40)).max(30).optional().describe("넣거나 뺄 사람 이름 또는 아이디"),
-    course: z.string().trim().min(1).max(60).optional().describe("addMembers/addWriters: 이 내 수업의 수강생 전원(이름을 옮겨 적지 않음)"),
+    course: z.string().trim().min(1).max(60).optional().describe("addMembers/addWriters: 이 내 수업 수강생 전원"),
+    grade: z.string().trim().min(1).max(12).optional().describe("addMembers: 이번 학기 학년(·반) 학생 전원, 예 2·2학년 1반"),
     chat: z.boolean().optional().describe("edit: 보드 채팅 켜기 true, 끄기 false"),
     notify: z
       .object(notifyShape)
@@ -74,64 +74,6 @@ const chooseBoard = async (ctx, name) => {
   return { error: `어느 보드인지 사용자에게 물으세요: ${names}.` };
 };
 
-/** 넣을 사람: 수업 수강생 전원(course)과 이번 학기 등록자 이름. 이미 있는 사람은 건너뛴다. */
-const resolveAdds = async (ctx, board, data, listKey) => {
-  const find = ctx.deps?.findRecipient || findRecipient;
-  const already = new Set((board?.[listKey]?.users || []).map((row) => String(row.userId)));
-  const found = [];
-  const skipped = [];
-  let course = null;
-  let more = false;
-  if (data.course) {
-    const roster = await (ctx.deps?.loadCourseRoster || loadCourseRoster)(ctx, data.course);
-    if (roster.error) return { error: roster.error };
-    course = roster.course;
-    more = roster.more;
-    for (const row of roster.rows) {
-      if (String(row.user) === String(ctx.user?._id)) continue;
-      if (already.has(String(row.userId))) skipped.push(row.userName);
-      else found.push(row);
-    }
-  }
-  for (const query of data.people || []) {
-    const hit = await find({ academyId: ctx.academyId, seasonId: seasonOf(ctx), senderId: ctx.user?._id, query });
-    if (!hit.match) {
-      if (hit.candidates?.length) {
-        const labels = hit.candidates.map((row) => row.label);
-        return {
-          error: ambiguousCandidates(query, labels, { who: "사람", ask: "사용자에게 누구인지 묻고 아이디로 다시 부르세요.", more: hit.more }),
-          candidatePool: candidatePool(query, labels, { more: hit.more }),
-        };
-      }
-      return { error: `${quoteWith(query, "을/를")} 이번 학기 등록자에서 찾지 못했습니다. 이름을 확인해 달라고 하세요.` };
-    }
-    if (already.has(String(hit.match.userId))) skipped.push(hit.match.userName);
-    else if (!found.some((row) => row.userId === hit.match.userId)) found.push(hit.match);
-  }
-  return { found, skipped, course, more };
-};
-
-/** 뺄 사람: 그 보드 명단에 있는 사람. */
-const resolveRemoves = (board, people, listKey) => {
-  const rows = board?.[listKey]?.users || [];
-  const found = [];
-  for (const query of people) {
-    const text = String(query).trim();
-    const exact = rows.filter((row) => row.userId === text || row.userName === text);
-    const pool = exact.length ? exact : rows.filter((row) => String(row.userName || "").includes(text));
-    if (pool.length !== 1) {
-      const where = listKey === "writers" ? "글쓴이" : "구성원";
-      return {
-        error: pool.length
-          ? `이 보드 ${where} 중 ${ambiguousCandidates(text, pool.map((row) => `${row.userName}(${row.userId})`), { who: "사람", ask: "누구인지 사용자에게 묻고 아이디로 다시 부르세요." })}`
-          : `${quoteWith(text, "은/는")} 이 보드 ${where}에 없습니다.`,
-      };
-    }
-    if (!found.some((row) => row.userId === pool[0].userId)) found.push(pool[0]);
-  }
-  return { found, skipped: [] };
-};
-
 /** 카드와 저장이 같은 사람을 다루는지: 보드가 그대로이고 고른 사람도 같아야 한다. */
 const peoplePin = (board, rows) => {
   const ids = rows.map((row) => String(row.userId)).sort().join(",");
@@ -141,7 +83,7 @@ const peoplePin = (board, rows) => {
 const peopleFor = (ctx, board, data) => {
   const listKey = data.action.endsWith("Writers") ? "writers" : "members";
   if (ADDS.has(data.action)) return resolveAdds(ctx, board, data, listKey);
-  if (data.course) return { error: "빼기는 사람 이름(people)으로만 합니다." };
+  if (data.course || data.grade) return { error: "빼기는 사람 이름(people)으로만 합니다." };
   return resolveRemoves(board, data.people || [], listKey);
 };
 
@@ -211,15 +153,15 @@ const plan = async (ctx, data) => {
     return { summary: parts.filter(Boolean).join(" "), input: base, pin: stamp(board) };
   }
 
-  if (!data.people?.length && !data.course) return { error: "넣거나 뺄 사람(people)이나 수업(course)이 필요합니다." };
+  if (!data.people?.length && !data.course && !data.grade) return { error: "넣거나 뺄 사람(people)이나 수업(course)·학년(grade)이 필요합니다." };
   const add = ADDS.has(data.action);
   const people = await peopleFor(ctx, board, data);
   if (people.error) return { error: people.error };
   const rows = people.found.map((row) => ({ ...row, label: add ? describeRecipient(row).replace(/\s*\([^)]*\)/, "") : row.userName }));
   const skippedText = people.skipped.length > 5 ? `${people.skipped.slice(0, 3).join(", ")} 외 ${people.skipped.length - 3}명` : people.skipped.join(", ");
   const skippedNote = people.skipped.length ? ` ${skippedText}${particle(skippedText, "은/는")} 이미 있어 건너뜁니다.` : "";
-  const from = people.course ? `「${people.course.classTitle}」 수강생 ` : "";
-  const moreNote = people.more ? " 수강생이 많아 앞 80명만 담았습니다." : "";
+  const from = [people.course ? `「${people.course.classTitle}」 수강생` : "", people.group ? `${people.group} 학생` : ""].filter(Boolean).map((one) => `${one} `).join("");
+  const moreNote = people.more ? " 사람이 많아 앞 80명만 담았습니다." : "";
   if (!rows.length) return { error: `넣을 사람이 모두 이미 있습니다.${skippedNote}` };
   let summary;
   if (data.action === "addMembers") {
