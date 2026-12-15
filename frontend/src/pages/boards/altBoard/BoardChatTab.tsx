@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
+import { useState, useEffect, useRef, ReactNode } from "react";
 import { Socket } from "socket.io-client";
 import { TBoard } from "types/board";
 import { TChatMessage, TChatRoom, TChatParticipant } from "types/chat";
@@ -24,12 +24,16 @@ import {
 import Svg from "assets/svg/Svg";
 import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChat.module.scss";
-import containerStyle from "./boardChatContainer.module.scss";
-import MemberInvitePicker from "./MemberInvitePicker";
+import BoardTeamRoomMembersModal from "./BoardTeamRoomMembersModal";
 import { formatDate, formatFileSize, formatTime, isGroupStart, isSameDay, mergeMessages } from "./boardChatFormat";
 import { markChatRoomOpen } from "utils/activeChatRoom";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "layout/navbar/chatUi/useSocketReconnect";
+import BoardChatSearchPanel from "./BoardChatSearchPanel";
+import BoardChatMentionSuggest, { TMentionCandidate } from "./BoardChatMentionSuggest";
+import { useBoardChatScroll } from "./useBoardChatScroll";
+import { activeMentionQuery, boardChatMessageDomId, firstUnreadMessageId, insertMention, mentionsName } from "./boardChatWorkspace";
+import ws from "./boardChatWorkspace.module.scss";
 
 type BoardMember = {
   user: string;
@@ -82,8 +86,9 @@ const BoardChatTab = ({
   const [isSending, setIsSending] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [showMembersModal, setShowMembersModal] = useState(false);
-  const [addMemberIds, setAddMemberIds] = useState<string[]>([]);
-  const [isUpdatingMembers, setIsUpdatingMembers] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  /** 방을 열 때 안 읽은 첫 메시지 ("여기서부터 안 읽음") */
+  const [firstUnreadId, setFirstUnreadId] = useState<string | null>(null);
 
   // Typing
   const [typingUsers, setTypingUsers] = useState<
@@ -130,12 +135,15 @@ const BoardChatTab = ({
         dataExpand: opts?.dataExpand,
       }),
   });
-  const isInitialLoadRef = useRef(true);
-
-  // Auto-scroll to bottom
-  const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
-    messagesEndRef.current?.scrollIntoView({ behavior });
-  }, []);
+  const { newBelow, handleScroll: trackScroll, jumpToLatest, flashMessage } =
+    useBoardChatScroll({
+      areaRef: messagesAreaRef,
+      endRef: messagesEndRef,
+      messages,
+      myObjectId: currentUser?._id,
+      firstUnreadId,
+      resetKey: roomId,
+    });
 
   // Load messages for selected room
   useEffect(() => {
@@ -147,6 +155,11 @@ const BoardChatTab = ({
     setPendingFile(null);
     setTypingUsers([]);
     setHasMore(true);
+    setShowSearch(false);
+    setFirstUnreadId(null);
+    const myLastReadAt = room?.participants?.find(
+      (p) => p.user === currentUser?._id
+    )?.lastReadAt;
 
     BoardChatAPI.RBoardChatMessages({
       params: { boardId: board._id, roomId },
@@ -154,9 +167,11 @@ const BoardChatTab = ({
     })
       .then(({ messages: loadedMessages }) => {
         setMessages(loadedMessages);
+        setFirstUnreadId(
+          firstUnreadMessageId(loadedMessages, currentUser?._id, myLastReadAt)
+        );
         setHasMore(loadedMessages.length >= 50);
         setIsLoading(false);
-        isInitialLoadRef.current = true;
       })
       .catch(() => {
         setIsLoading(false);
@@ -317,16 +332,6 @@ const BoardChatTab = ({
     setActiveDeleteId(null);
   };
 
-  // Scroll to bottom on new messages
-  useEffect(() => {
-    if (messages.length === 0) return;
-    if (isInitialLoadRef.current) {
-      scrollToBottom("instant" as ScrollBehavior);
-      isInitialLoadRef.current = false;
-    } else {
-      scrollToBottom();
-    }
-  }, [messages.length, scrollToBottom]);
 
   // Mark as read when room opens
   useEffect(() => {
@@ -364,11 +369,32 @@ const BoardChatTab = ({
 
   // Handle scroll (load more at top)
   const handleScroll = () => {
-    const area = messagesAreaRef.current;
-    if (area && area.scrollTop === 0 && hasMore) {
-      loadMoreMessages();
-    }
+    if (trackScroll() && hasMore) loadMoreMessages();
   };
+
+  // 찾기 결과로 옮겨 간다. 아직 안 불러온 옛 메시지면 거기까지 더 불러온다(최대 600개).
+  const handleJumpToMessage = async (target: TChatMessage) => {
+    if (flashMessage(target._id)) return true;
+    let loaded = messages;
+    for (let round = 0; round < 6 && loaded.length > 0; round += 1) {
+      if (loaded.some((m) => m._id === target._id)) break;
+      if (new Date(loaded[0].createdAt) < new Date(target.createdAt)) break;
+      const { messages: older } = await BoardChatAPI.RBoardChatMessages({
+        params: { boardId: board._id, roomId },
+        query: { limit: 100, before: loaded[0].createdAt },
+      });
+      if (older.length === 0) break;
+      loaded = [...older, ...loaded];
+    }
+    if (!loaded.some((m) => m._id === target._id)) return false;
+    setMessages(loaded);
+    await new Promise((resolve) => window.setTimeout(resolve, 60));
+    return flashMessage(target._id);
+  };
+
+  const mentionQuery = activeMentionQuery(newMessage);
+  const mentionPool: TMentionCandidate[] = isGeneral ? boardMembers : room?.participants || [];
+  const mentionCandidates = mentionPool.filter((m) => m.user !== currentUser?._id);
 
   // Send message
   const handleSend = async () => {
@@ -545,49 +571,6 @@ const BoardChatTab = ({
   };
 
   const participants: TChatParticipant[] = room?.participants || [];
-  const participantIds = new Set(participants.map((p) => p.user));
-  const addableMembers = boardMembers.filter(
-    (m) => m.user !== currentUser?._id && !participantIds.has(m.user)
-  );
-
-  const handleAddMembers = async () => {
-    if (!addMemberIds.length || isUpdatingMembers) return;
-    setIsUpdatingMembers(true);
-    try {
-      const { room: updated } = await BoardChatAPI.CBoardChatRoomParticipants({
-        params: { boardId: board._id, roomId },
-        data: { memberIds: addMemberIds },
-      });
-      onRoomUpdated?.(updated);
-      setAddMemberIds([]);
-    } catch {
-      // handled by useAPIv2
-    }
-    setIsUpdatingMembers(false);
-  };
-
-  const handleRemoveParticipant = async (userId: string) => {
-    const isSelf = userId === currentUser?._id;
-    const ok = window.confirm(
-      isSelf ? "팀방에서 나가시겠습니까?" : "이 멤버를 팀방에서 제거할까요?"
-    );
-    if (!ok) return;
-    setIsUpdatingMembers(true);
-    try {
-      const { room: updated } = await BoardChatAPI.DBoardChatRoomParticipant({
-        params: { boardId: board._id, roomId, userId },
-      });
-      if (isSelf) {
-        setShowMembersModal(false);
-        onLeftRoom?.();
-      } else {
-        onRoomUpdated?.(updated);
-      }
-    } catch {
-      // handled by useAPIv2
-    }
-    setIsUpdatingMembers(false);
-  };
 
   if (isLoading) {
     return (
@@ -622,14 +605,20 @@ const BoardChatTab = ({
             <button
               type="button"
               className={style.room_header_btn}
-              onClick={() => {
-                setAddMemberIds([]);
-                setShowMembersModal(true);
-              }}
+              onClick={() => setShowMembersModal(true)}
             >
               멤버 {participants.length}
             </button>
           )}
+          <button
+            type="button"
+            className={style.nav_btn}
+            onClick={() => setShowSearch((v) => !v)}
+            aria-label="이 방에서 찾기"
+            title="이 방에서 찾기"
+          >
+            <Svg type="search" width="18px" height="18px" />
+          </button>
           {headerActions}
           {onOpenNav && (
             <button
@@ -645,6 +634,15 @@ const BoardChatTab = ({
         </div>
       </div>
 
+      {showSearch && (
+        <BoardChatSearchPanel
+          boardId={board._id}
+          roomId={roomId}
+          onJump={handleJumpToMessage}
+          onClose={() => setShowSearch(false)}
+        />
+      )}
+
       {isDragging && (
         <div className={style.drag_overlay}>
           <span>파일을 여기에 놓으세요</span>
@@ -652,6 +650,7 @@ const BoardChatTab = ({
       )}
 
       {/* Messages */}
+      <div className={ws.messages_wrap}>
       <div
         className={style.messages_area}
         ref={messagesAreaRef}
@@ -690,11 +689,14 @@ const BoardChatTab = ({
             );
 
             return (
-              <div key={msg._id}>
+              <div key={msg._id} id={boardChatMessageDomId(msg._id)}>
                 {showDate && (
                   <div className={style.date_divider}>
                     <span>{formatDate(msg.createdAt)}</span>
                   </div>
+                )}
+                {msg._id === firstUnreadId && (
+                  <div className={ws.unread_divider}>여기서부터 안 읽음</div>
                 )}
 
                 {msg.messageType === "system" ? (
@@ -727,7 +729,13 @@ const BoardChatTab = ({
                       ) : (
                         <div className={style.avatar_space} />
                       ))}
-                    <div className={style.message_content}>
+                    <div
+                      className={`${style.message_content} ${
+                        !isMine && !msg.isDeleted && mentionsName(msg.content, currentUser?.userName)
+                          ? ws.mentioned_me
+                          : ""
+                      }`}
+                    >
                       {groupStart && !isMine && (
                         <div className={style.sender_name}>
                           {msg.senderName}
@@ -818,6 +826,12 @@ const BoardChatTab = ({
         )}
         <div ref={messagesEndRef} />
       </div>
+      {newBelow > 0 && (
+        <button type="button" className={ws.new_below_btn} onClick={jumpToLatest}>
+          새 메시지 {newBelow}개 ↓
+        </button>
+      )}
+      </div>
 
       {/* Typing indicator */}
       {typingUsers.length > 0 && (
@@ -866,7 +880,17 @@ const BoardChatTab = ({
       )}
 
       {/* Input */}
-      <div className={style.input_area}>
+      <div className={`${style.input_area} ${ws.composer_wrap}`}>
+        {mentionQuery !== null && (
+          <BoardChatMentionSuggest
+            query={mentionQuery}
+            candidates={mentionCandidates}
+            onPick={(c) => {
+              setNewMessage((prev) => insertMention(prev, c.userName));
+              setInputFocusNonce((n) => n + 1);
+            }}
+          />
+        )}
         <input
           ref={fileInputRef}
           type="file"
@@ -920,80 +944,16 @@ const BoardChatTab = ({
       )}
 
       {!isGeneral && showMembersModal && (
-        <div
-          className={containerStyle.modal_backdrop}
-          onClick={() => !isUpdatingMembers && setShowMembersModal(false)}
-        >
-          <div
-            className={containerStyle.modal}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-labelledby="team-room-members-title"
-          >
-            <h3
-              id="team-room-members-title"
-              className={containerStyle.modal_title}
-            >
-              팀방 멤버
-            </h3>
-            <div className={containerStyle.member_checklist}>
-              {participants.map((p) => {
-                const isSelf = p.user === currentUser?._id;
-                const canRemove =
-                  isSelf ||
-                  canManageMembers ||
-                  room?.creator === currentUser?._id;
-                return (
-                  <div key={p.user} className={containerStyle.member_row}>
-                    <span>{p.userName}</span>
-                    {canRemove && (
-                      <button
-                        type="button"
-                        className={containerStyle.member_row_action}
-                        disabled={isUpdatingMembers}
-                        onClick={() => handleRemoveParticipant(p.user)}
-                      >
-                        {isSelf ? "나가기" : "제거"}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {canManageMembers && addableMembers.length > 0 && (
-              <div className={containerStyle.modal_label}>
-                멤버 추가
-                <MemberInvitePicker
-                  members={addableMembers}
-                  selectedIds={addMemberIds}
-                  onChange={setAddMemberIds}
-                />
-              </div>
-            )}
-
-            <div className={containerStyle.modal_actions}>
-              <button
-                type="button"
-                className={containerStyle.modal_btn_secondary}
-                disabled={isUpdatingMembers}
-                onClick={() => setShowMembersModal(false)}
-              >
-                닫기
-              </button>
-              {canManageMembers && addableMembers.length > 0 && (
-                <button
-                  type="button"
-                  className={containerStyle.modal_btn_primary}
-                  disabled={!addMemberIds.length || isUpdatingMembers}
-                  onClick={handleAddMembers}
-                >
-                  추가
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <BoardTeamRoomMembersModal
+          board={board}
+          roomId={roomId}
+          room={room}
+          boardMembers={boardMembers}
+          canManageMembers={canManageMembers}
+          onClose={() => setShowMembersModal(false)}
+          onRoomUpdated={onRoomUpdated}
+          onLeftRoom={onLeftRoom}
+        />
       )}
     </div>
   );

@@ -1,0 +1,49 @@
+/**
+ * 보드 채팅 워크스페이스 기능 도우미: @멘션 입력, 안 읽은 첫 메시지.
+ * 멘션 규칙은 backend/src/services/boardChatWorkspace.js(mentionsName)와 같다.
+ */
+import { TChatMessage } from "types/chat";
+
+const escapeRegex = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** 입력 끝에서 쓰는 중인 "@검색어" (없으면 null). "@"만 쳤으면 "" */
+export function activeMentionQuery(text: string): string | null {
+  const match = /(?:^|\s)@([^\s@]{0,20})$/.exec(text);
+  return match ? match[1] : null;
+}
+
+/** 입력 끝의 "@검색어"를 "@이름 "으로 바꾼다 */
+export function insertMention(text: string, name: string): string {
+  return text.replace(/@([^\s@]{0,20})$/, `@${name} `);
+}
+
+/** 본문이 그 이름을 멘션하는지 ("@이름" 다음이 끝·공백·문장부호·"님") */
+export function mentionsName(content: string | undefined, name?: string) {
+  if (!content || !name) return false;
+  return new RegExp(`@${escapeRegex(name)}(?=$|[\\s.,!?)\\]}:;~]|님)`).test(
+    content
+  );
+}
+
+/** 이 방을 열기 전 마지막으로 읽은 때 뒤에 다른 사람이 보낸 첫 메시지 */
+export function firstUnreadMessageId(
+  messages: TChatMessage[],
+  myObjectId: string | undefined,
+  lastReadAt: string | Date | undefined | null
+): string | null {
+  if (!myObjectId || !lastReadAt) return null;
+  const since = new Date(lastReadAt).getTime();
+  if (Number.isNaN(since)) return null;
+  const first = messages.find(
+    (m) =>
+      m.sender !== myObjectId &&
+      m.messageType !== "system" &&
+      new Date(m.createdAt).getTime() > since
+  );
+  return first ? first._id : null;
+}
+
+/** 메시지 묶음 DOM id (찾기 결과·안 읽음 위치로 이동할 때 씀) */
+export const boardChatMessageDomId = (messageId: string) =>
+  `board-chat-msg-${messageId}`;

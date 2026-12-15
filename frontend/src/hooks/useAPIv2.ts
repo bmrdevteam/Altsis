@@ -4938,7 +4938,7 @@ export default function useAPIv2() {
    */
   async function RBoardChatMessages(props: {
     params: { boardId: string; roomId: string };
-    query?: { limit?: number; before?: string };
+    query?: { limit?: number; before?: string; q?: string };
   }) {
     const { messages } = await database.R({
       location:
