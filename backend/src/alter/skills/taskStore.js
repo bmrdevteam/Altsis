@@ -7,7 +7,7 @@
  * 부팅 경로가 Mongo 저장소를 등록하고, 등록 전에는 메모리에 둔다. 도메인을 import하지 않는다.
  */
 
-import { planExpired, planStatusLines } from "../core/stepPlan.js";
+import { planExpired, planHead, planStatusLines, publicSteps } from "../core/stepPlan.js";
 
 /** 작업 사본을 남겨 두는 기간(#877 Q1 A). */
 export const TASK_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
@@ -40,7 +40,14 @@ export const taskFromPlan = (record, plan, now = Date.now()) => ({
   title: oneLine(String(record.request || "").split("\n")[0], 80),
   state: plan.state || "open",
   planExpiresAt: plan.expiresAt || "",
-  steps: (plan.steps || []).map(({ n, purpose, status, reason }) => ({ n, purpose, status, ...(reason ? { reason } : {}) })),
+  // 승인 필요 단계는 카드가 언제까지 살아 있는지만 싣는다(카드 id는 싣지 않음). 지나면 대기로 보인다.
+  steps: (plan.steps || []).map(({ n, purpose, status, reason, cardExpiresAt }) => ({
+    n,
+    purpose,
+    status,
+    ...(reason ? { reason } : {}),
+    ...(status === "awaiting" && cardExpiresAt ? { cardExpiresAt } : {}),
+  })),
   updatedAt: new Date(now).toISOString(),
   expiresAt: new Date(now + TASK_KEEP_MS).toISOString(),
 });
@@ -59,11 +66,12 @@ export const loadTask = async (academyId, taskId) => {
   return memory.get(memoryKey(academyId, taskId)) || null;
 };
 
-/** 이어 할 수 있는 작업: 열려 있고, 계획 시간이 남았고, 기다리는 단계가 있다. */
-export const resumableTask = (task, now = Date.now()) =>
-  task?.state === "open" &&
-  !planExpired({ expiresAt: task.planExpiresAt }, now) &&
-  (task.steps || []).some((step) => step.status === "pending");
+/** 진행 중인 작업: 열려 있고, 계획 시간이 남았고, 다음에 할 단계나 카드를 기다리는 단계가 있다. */
+export const resumableTask = (task, now = Date.now()) => {
+  if (task?.state !== "open" || planExpired({ expiresAt: task.planExpiresAt }, now)) return false;
+  const head = planHead(task, now);
+  return !!(head.step || head.awaiting);
+};
 
 /** 화면에 보일 작업. 이어 하기는 cardId로, 대화는 conversationId로 연다. */
 export const publicTask = (task) => ({
@@ -73,7 +81,7 @@ export const publicTask = (task) => ({
   title: task.title || "",
   state: task.state,
   updatedAt: task.updatedAt ? new Date(task.updatedAt).toISOString() : "",
-  steps: task.steps || [],
+  steps: publicSteps(task),
   lines: planStatusLines(task),
 });
 

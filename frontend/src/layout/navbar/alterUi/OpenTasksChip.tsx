@@ -50,24 +50,26 @@ const OpenTasksChip = ({ seasonId, refreshKey, disabled, onResume }: Props) => {
       {open ? (
         <ul className={style.taskList}>
           {tasks.map((task) => {
-            const { done, total, next } = taskProgress(task);
+            const { done, total, next, awaiting } = taskProgress(task);
             return (
               <li key={task.id} className={style.taskItem}>
                 <div className={style.taskTitle}>{task.title || "여러 단계 작업"}</div>
                 <div className={style.taskMeta}>
-                  {done}/{total} 완료{next ? ` · 다음: ${next.purpose}` : ""}
+                  {done}/{total} 완료
+                  {next ? ` · 다음: ${next.purpose}` : ""}
+                  {awaiting ? ` · 승인 필요: ${awaiting.purpose}(확인 카드를 누르면 이어져요)` : ""}
                 </div>
                 <div className={style.inlineButtons}>
                   <button
                     type="button"
                     className={style.inlinePrimary}
-                    disabled={disabled || !next}
+                    disabled={disabled || (!next && !awaiting)}
                     onClick={() => {
                       setOpen(false);
                       onResume(task);
                     }}
                   >
-                    이어 하기
+                    {awaiting ? "카드 보기" : "이어 하기"}
                   </button>
                   <button type="button" className={style.inlineSecondary} disabled={disabled} onClick={() => void stop(task)}>
                     그만두기

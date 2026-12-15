@@ -7,7 +7,9 @@
  * - 단계마다 사용자가 그 일을 시킨 말(quote)이 사용자 자신의 말에 있어야 한다. 붙여 넣은 글 속 지시로는 단계가 생기지 않는다.
  * - 쓰기인지 읽기인지는 도구 정의로 서버가 정한다. 쓰기 단계는 이어 갈 때마다 새 확인 카드를 받는다(자동 승인 없음).
  * - 대상은 앞 단계가 저장한 결과(id)를 그대로 넘긴다. 제목으로 다시 찾지 않는다.
- * - 만료, 이어하기 횟수 한도, 취소 시 폐기, 단계별 상태(완료·실패·대기·건너뜀)를 둔다.
+ * - 만료, 이어하기 횟수 한도, 취소 시 폐기, 단계별 상태(완료·실패·대기·승인 필요·건너뜀)를 둔다.
+ *   승인 필요(awaiting)는 이어 한 턴이 쓰기 확인 카드를 냈고 사용자가 아직 누르지 않은 단계다(#877).
+ *   그 카드가 살아 있는 동안 뒤 단계는 하지 않고 같은 단계 카드를 다시 내지 않는다. 카드가 만료되면 다시 대기로 본다.
  * 도메인을 import하지 않는다.
  */
 
@@ -104,19 +106,57 @@ export const planExpired = (plan, now = Date.now()) => {
   return !expires || expires <= now;
 };
 
+/** 아직 끝나지 않은 단계(대기·승인 필요). 닫을 때 건너뜀으로 바꾼다. */
+const unfinished = (step) => step.status === "pending" || step.status === "awaiting";
+
 /** 기다리는 단계를 모두 건너뜀으로 바꾸고 계획을 닫는다. 취소·만료·한도에 쓴다. */
 export const closePlan = (plan, reason) => ({
   ...plan,
   state: reason === "cancelled" ? "cancelled" : "closed",
-  steps: (plan?.steps || []).map((step) => (step.status === "pending" ? { ...step, status: "skipped", reason } : step)),
+  steps: (plan?.steps || []).map((step) => {
+    if (!unfinished(step)) return step;
+    const { cardId, cardExpiresAt, ...rest } = step;
+    return { ...rest, status: "skipped", reason };
+  }),
 });
 
-/** 다음에 할 단계. 계획이 닫혔거나 만료됐거나 이어하기 한도에 닿았으면 null. */
+/** 승인 필요 단계의 카드가 아직 살아 있는가. 카드가 만료됐으면 그 단계는 다시 대기다. */
+export const awaitingLive = (step, now = Date.now()) => {
+  if (step?.status !== "awaiting") return false;
+  const until = new Date(step.cardExpiresAt || 0).getTime();
+  return !!until && until > now;
+};
+
+/** 화면·작업 목록에 보일 상태. 카드가 만료된 승인 필요 단계는 대기로 보인다. */
+export const stepStatus = (step, now = Date.now()) =>
+  step?.status === "awaiting" && !awaitingLive(step, now) ? "pending" : step?.status;
+
+/**
+ * 계획이 지금 무엇을 기다리는가. step은 다음에 할 단계, awaiting은 카드를 누르기를 기다리는 단계.
+ * 단계는 차례대로 한다. 살아 있는 카드가 기다리는 단계가 있으면 그 뒤 단계는 하지 않는다.
+ */
+export const planHead = (plan, now = Date.now()) => {
+  for (const step of plan?.steps || []) {
+    if (awaitingLive(step, now)) return { step: null, awaiting: step };
+    if (step.status === "pending" || step.status === "awaiting") return { step, awaiting: null };
+  }
+  return { step: null, awaiting: null };
+};
+
+/** 다음에 할 단계. 계획이 닫혔거나 만료됐거나 이어하기 한도에 닿았거나 카드를 기다리면 null. */
 export const nextStep = (plan, now = Date.now()) => {
   if (!plan || plan.state !== "open" || planExpired(plan, now)) return null;
   if ((Number(plan.resumes) || 0) >= RESUME_LIMIT) return null;
-  return (plan.steps || []).find((step) => step.status === "pending") || null;
+  return planHead(plan, now).step;
 };
+
+/** 이어 한 턴이 쓰기 확인 카드를 냈다. 사용자가 누를 때까지 그 단계는 승인 필요다. */
+export const awaitStep = (plan, n, { cardId, expiresAt }) => ({
+  ...plan,
+  steps: (plan?.steps || []).map((step) =>
+    step.n === n ? { ...step, status: "awaiting", cardId: oneLine(cardId, 40), cardExpiresAt: String(expiresAt || "") } : step,
+  ),
+});
 
 /**
  * 단계 하나의 결과를 적는다. saved는 그 단계가 저장한 대상({ kind, id })이고, 다음 단계가 이 id를 대상으로 쓴다.
@@ -125,14 +165,15 @@ export const nextStep = (plan, now = Date.now()) => {
 export const markStep = (plan, n, { ok, saved = null, note = "" } = {}) => {
   const steps = (plan?.steps || []).map((step) => {
     if (step.n !== n) return step;
-    return { ...step, status: ok ? "done" : "failed", ...(note ? { note: oneLine(note, 120) } : {}) };
+    const { cardId, cardExpiresAt, ...rest } = step;
+    return { ...rest, status: ok ? "done" : "failed", ...(note ? { note: oneLine(note, 120) } : {}) };
   });
   const next = { ...plan, steps, ...(ok && saved?.id ? { saved: { kind: oneLine(saved.kind, 20), id: oneLine(saved.id, 40) } } : {}) };
   if (ok) return next;
   return closePlan(next, "previous_failed");
 };
 
-const STATUS_TEXT = { done: "완료", failed: "실패", pending: "대기", skipped: "건너뜀" };
+const STATUS_TEXT = { done: "완료", failed: "실패", pending: "대기", awaiting: "승인 필요(확인 카드를 누르면 이어짐)", skipped: "건너뜀" };
 const REASON_TEXT = {
   not_asked: "요청에 없는 단계",
   unknown_tool: "할 수 없는 단계",
@@ -143,8 +184,18 @@ const REASON_TEXT = {
 };
 
 /** 사용자에게 보일 단계 상태 줄. */
-export const planStatusLines = (plan) =>
+export const planStatusLines = (plan, now = Date.now()) =>
   (plan?.steps || []).map((step) => {
     const why = step.status === "skipped" && REASON_TEXT[step.reason] ? `(${REASON_TEXT[step.reason]})` : "";
-    return `${step.n}. ${step.purpose}: ${STATUS_TEXT[step.status] || step.status}${why}`;
+    const status = stepStatus(step, now);
+    return `${step.n}. ${step.purpose}: ${STATUS_TEXT[status] || status}${why}`;
   });
+
+/** 화면에 보일 단계. 모델이 적은 quote와 도구 이름, 카드 id는 싣지 않는다. */
+export const publicSteps = (plan, now = Date.now()) =>
+  (plan?.steps || []).map((step) => ({
+    n: step.n,
+    purpose: step.purpose,
+    status: stepStatus(step, now),
+    ...(step.reason ? { reason: step.reason } : {}),
+  }));
