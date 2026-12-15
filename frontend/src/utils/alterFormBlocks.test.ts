@@ -1,0 +1,42 @@
+import { cellReadText, formBlocksReadText, tableReadLines } from "utils/alterFormBlocks";
+import type { CellData, EditorBlock } from "editor/types";
+
+const p = (text: string, extra: Partial<CellData> = {}): CellData => ({ id: text, type: "paragraph", data: { text }, ...extra });
+
+describe("alterFormBlocks (#1230)", () => {
+  it("reads labels, data cells and input cells as the screen shows them", () => {
+    const row: CellData[] = [
+      p("성명", { isHeader: true }),
+      { id: "a", type: "input", name: "성명" },
+      p("학년/반"),
+      { id: "b", type: "data", dataText: [{ tag: "DATA", location: "학생/학년" }, "학년 ", { tag: "DATA", location: "반" }] },
+    ];
+    expect(tableReadLines([row])).toEqual(["   1행: 성명(머리) | [입력: 성명] | 학년/반 | {학년}학년 {반}"]);
+    expect(cellReadText({ id: "s", type: "select", options: [{ id: "1", text: "상", value: "상" }, { id: "2", text: "하", value: "하" }] })).toBe("[선택 (상/하)]");
+    expect(cellReadText(p(""))).toBe("(빈칸)");
+  });
+
+  it("skips cells covered by a merge, like the rendered table", () => {
+    const table: CellData[][] = [
+      [p("항목", { colSpan: 2 }), p("숨김"), p("성취도")],
+      [p("수행평가"), { id: "x", type: "input" }, { id: "y", type: "input" }],
+    ];
+    expect(tableReadLines(table)).toEqual(["   1행: 항목 | 성취도", "   2행: 수행평가 | [입력] | [입력]"]);
+  });
+
+  it("keeps whole notes and says where it cut when over budget", () => {
+    const note = "※ 배점·획득 점수·성취도는 제공된 평가 데이터 카탈로그에 해당 항목이 없어 담당 교사가 확인 후 작성합니다.";
+    const blocks: EditorBlock[] = [
+      { id: "1", type: "paragraph", data: { text: `<b>${note}</b>` } },
+      { id: "2", type: "table", data: { columns: [1, 1], table: [[p("a"), p("b")]] } },
+      { id: "3", type: "paragraph", data: { text: "x".repeat(500) } },
+    ];
+    const all = formBlocksReadText(blocks, 9000);
+    expect(all.text).toContain(`1. 글: ${note}`);
+    expect(all.text).toContain("2. 표 1행 × 2열\n   1행: a | b");
+    expect(all.cut).toBe("");
+    const cut = formBlocksReadText(blocks, 200);
+    expect(cut.shown).toBe(2);
+    expect(cut.cut).toContain("3~3번 블록");
+  });
+});

@@ -26,6 +26,8 @@ const input = z
     action: z.enum(ACTIONS).describe("rename 이름 바꾸기, copy 양식 하나 복사(「이름의 사본」), archive 보관(목록에서 숨김), restore 보관 풀기"),
     form: z.string().trim().max(NAME_MAX).optional().describe("양식 이름(일부) 또는 id. 비우면 지금 연 양식"),
     name: z.string().trim().min(1).max(NAME_MAX).optional().describe("rename의 새 이름, copy에서 사본에 붙일 이름(없으면 「원래 이름의 사본」)"),
+    description: z.string().trim().max(400).optional().describe("설명을 바꾸라면 그 글(저장 안 함, 갈 곳만 알려 줌). name에 넣지 마세요"),
+    deadline: z.string().trim().max(40).optional().describe("마감을 정하라면 그 값(관리자 양식엔 마감이 없어 알려 주기만)"),
   })
   .strict();
 
@@ -93,6 +95,24 @@ const copySourceClash = (ctx, form, data) => {
   return `${quoteWith(form.title, "은/는")} 이번 카드에서 복사하는 원본입니다. 원본은 그대로 둡니다. 사본 이름은 copy의 name에 넣어 copy를 다시 부르세요(앞 복사 항목이 바뀝니다). 사본의 설명·본문은 manage_form이 바꾸지 못하니 그 부분은 할 수 없다고 사용자에게 알리세요.`;
 };
 
+/**
+ * 관리자 양식에는 설명·마감 칸이 없다(models/Form.js: 제목·종류·본문 블록·권한뿐). 칸이 없으니 모델이 "설명만 바꿔 줘"의
+ * 새 설명을 rename의 name에 넣어 제목을 바꾸는 카드를 냈고 마감은 빠뜨렸다(#1222). 그 값을 받을 자리를 두고, 받으면
+ * 카드 없이 갈 곳만 돌려준다. 같이 온 rename도 만들지 않는다(사용자가 제목은 그대로 두라고 했을 수 있다).
+ */
+const missingFields = (data) => {
+  const says = [];
+  if (data.description) {
+    says.push("관리자 양식에는 따로 설명 칸이 없습니다. 양식 위쪽의 설명 문장은 본문의 글 블록입니다. 그 글만 바꾸려면 양식 화면에서 use_skill로 form-draft를 열어 그 글 블록만 고치는 초안을 만드세요(제목·표는 그대로, 사용자가 초안을 반영해 저장).");
+  }
+  if (data.deadline) {
+    says.push("관리자 양식(시간표·강의계획서·출력 틀)에는 마감이 없어 정할 수 없습니다. 마감은 답을 받는 보드 활동에만 있습니다.");
+  }
+  if (!says.length) return "";
+  const rename = data.action === "rename" ? " 이름 바꾸기 카드도 만들지 않았습니다. 사용자가 제목도 바꾸라고 했을 때만 description·deadline 없이 rename을 다시 부르세요." : "";
+  return `${says.join(" ")} 그래서 카드를 만들지 않았고 양식 제목은 그대로입니다.${rename}`;
+};
+
 const plan = async (ctx, data) => {
   const picked = await chooseForm(ctx, data);
   if (picked.error) return targetError(ctx, picked);
@@ -145,9 +165,11 @@ export default defineTool({
     requiredRoles: ["owner", "admin", "manager"],
     costTier: "low",
   },
-  promptHints: ["관리자 양식 이름 바꾸기·복사·보관·복원: manage_form."],
+  promptHints: ["관리자 양식 이름 바꾸기·복사·보관·복원: manage_form. 설명·마감은 이름(name)이 아닙니다."],
   include: (deps = {}) => wantsBoardWork(deps, "formAdmin"),
   async propose(ctx, data) {
+    const missing = missingFields(data);
+    if (missing) return { read: true, summary: missing };
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, same: true, summary: result.summary };
