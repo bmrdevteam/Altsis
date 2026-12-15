@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
-import { SCHOOL_COURSES_MAX, loadCourseRows, readsSchoolCourses, schoolCoursesResult } from "../lib/courseReach.js";
+import { SCHOOL_COURSES_MAX, loadCourseRows, readsSchoolCourses, schoolCoursesResult, withNamedSchoolCourses } from "../lib/courseReach.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
@@ -460,7 +460,7 @@ export const otherTeacherAsked = (message = "", user = {}) => {
 export default defineTool({
   name: "get_my_courses",
   label: "내 수업",
-  description: "내가 맡거나 개설한 수업(scope school: 관리자가 학교 전체)의 시간·강의실·수강 인원·승인 상태. 수강생 이름 없음.",
+  description: "내가 맡거나 개설한 수업(scope school: 학교 전체 수업 목록)의 시간·강의실·수강 인원·승인 상태. 수강생 이름 없음.",
   input: z
     .object({
       limit: z.number().int().min(1).max(20).optional(),
@@ -484,7 +484,6 @@ export default defineTool({
     }
     const limit = clamp(rawArgs.limit);
     const manager = readsSchoolCourses(ctx.user, schoolId);
-    if (rawArgs.scope === "school" && !manager) return { summary: "학교 전체 수업은 학교 관리자만 봅니다. 내 수업만 볼 수 있습니다.", count: 0, courses: [] };
     const other = otherTeacherAsked(ctx.userMessage ?? ctx.message ?? "", ctx.user);
     if (other && rawArgs.scope !== "school") {
       const note = `요청은 다른 선생님(${other}) 수업입니다. get_my_courses는 내 수업만 읽으니 search_school_data로 그 선생님 수업을 찾으세요.`;
@@ -492,8 +491,8 @@ export default defineTool({
     }
     try {
       const load = ctx.listMyCourses || listMyCourses;
-      // 학교 전체 수업(#1179): 화면처럼 학교 관리자만. 내 수업과 나누지 않고 그대로 보인다.
-      if (rawArgs.scope === "school") return schoolCoursesResult(await load(ctx.academyId, schoolId, seasonId, userId, SCHOOL_COURSES_MAX, { school: true }));
+      const loadSchool = () => load(ctx.academyId, schoolId, seasonId, userId, SCHOOL_COURSES_MAX, { school: true }); // 수업 > 전체 목록과 같음(#1179·#900)
+      if (rawArgs.scope === "school") return schoolCoursesResult(await loadSchool());
       const courses = await load(ctx.academyId, schoolId, seasonId, userId, limit);
       const userMessage = ctx.userMessage ?? ctx.message ?? "";
       const now = ctx.now ? new Date(ctx.now) : new Date();
@@ -521,7 +520,8 @@ export default defineTool({
       );
       const result = myCoursesResult(withPlans, { userMessage, dayEvents, weekDays, remaining, now });
       const reach = manager && !withPlans.length ? ' 내가 맡거나 개설한 수업이 없습니다. 이 계정은 학교 관리자라 학교 전체 수업은 scope "school"로 봅니다.' : "";
-      return reach ? { ...result, summary: `${result.summary}${reach}` } : result;
+      const named = await withNamedSchoolCourses({ result, mine: withPlans, userMessage, loadSchool });
+      return reach ? { ...named, summary: `${named.summary}${reach}` } : named;
     } catch (err) {
       logger.error(`alter get_my_courses: ${err.message}`);
       return { summary: "수업을 불러오지 못했습니다.", error: "수업을 불러오지 못했습니다.", courses: [] };
