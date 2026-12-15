@@ -39,7 +39,8 @@ export const buildFormListSnapshot = (
   const rows = shown.filter((f) => inTab(f, tab));
   return {
     summary:
-      `관리자 양식 목록. 지금 탭: ${tab}(표 ${rows.length}행). 종류별 개수(보관 제외): ${countByType(active)}. ` +
+      // 관리자 양식은 응답을 받지 않는다(#1194 #1195). 요약은 400자에서 잘리므로 앞에 둔다.
+      `관리자 양식 목록(응답을 받지 않는 시간표·강의계획서·출력 틀. 답을 받는 신청서·설문은 보드 활동). 지금 탭: ${tab}(표 ${rows.length}행). 종류별 개수(보관 제외): ${countByType(active)}. ` +
       `보관됨 ${archived.length}(${countByType(archived)}). ` +
       `항목은 지금 탭 표에 보이는 행이고 차례도 표와 같습니다. 종류는 「종류」 값으로 세고 제목으로 짐작하지 마세요. 다른 탭의 양식은 위 개수로만 답하세요.`,
     items: rows.map((f) => ({
