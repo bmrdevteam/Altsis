@@ -1,7 +1,7 @@
 {
   "about": "400줄 이상인 기존 파일과 이름을 박은 상한 파일의 줄 수(#864). 이 값보다 늘면 PR 검사가 실패한다. 줄었으면 node .github/scripts/check-file-size.mjs --update로 낮춘다(올리지 않는다).",
   "files": {
-    "backend/src/alter/agent/runAlterAgent.js": 389,
+    "backend/src/alter/agent/runAlterAgent.js": 382,
     "backend/src/alter/core/docContracts.js": 651,
     "backend/src/alter/core/koDates.js": 514,
     "backend/src/alter/eval/assertions.js": 407,
@@ -52,7 +52,7 @@
     "backend/src/services/aiSkills.js": 6000,
     "backend/src/services/altApps.js": 681,
     "backend/src/services/altForms.js": 1322,
-    "backend/src/services/alterAgentProtocol.js": 968,
+    "backend/src/services/alterAgentProtocol.js": 955,
     "backend/src/services/alterConversations.js": 884,
     "backend/src/services/alterCorePrompt.js": 552,
     "backend/src/services/alterExternalMcp.js": 397,
