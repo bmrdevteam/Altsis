@@ -177,7 +177,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   }
   const item = {
     toolName: tool.name,
-    title: tool.label || tool.name,
+    // 카드 단추 글(「제목 진행」). 한 도구가 반대 일도 하면(지정·해제, 승인·승인 취소) 도구가 이번 일의 이름을 준다.
+    title: String(plan.title || "").trim().slice(0, 30) || tool.label || tool.name,
     summary: plan.summary,
     input,
     ...(plan.pin ? { pin: plan.pin } : {}),

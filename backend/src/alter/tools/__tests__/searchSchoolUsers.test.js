@@ -94,6 +94,10 @@ describe("search_school_users(#1159)", () => {
     expect((await run(manager, { level: "manager" })).users.map((row) => row.id)).toEqual(["lee", "legacy"]);
     expect((await run(manager, { level: "admin" })).users.map((row) => row.id)).toEqual(["boss"]);
     expect((await run(manager, { seasonRole: "none" })).users.map((row) => row.id)).toEqual(["boss", "legacy", "new"]);
+    // 거른 수를 학교 전체 인원으로 읽지 않게 둘을 함께 적는다(#1159 피클 재확인).
+    expect((await run(manager, { level: "manager" })).answerFacts[0]).toBe(
+      "조건에 맞는 사용자 2명 / 학교 전체 7명(2026학년도 2학기 기준): 학교 관리자 2명"
+    );
     const none = await run(manager, { query: "없는사람" });
     expect(none.total).toBe(0);
     expect(none.summary).toBe("조건에 맞는 학교 사용자가 없습니다(2026학년도 2학기 기준).");

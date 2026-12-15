@@ -5,7 +5,7 @@
  * (2026-12-12 네 기둥 평가: review.approve 닿지 않음). 저장은 화면의 일괄 결재와 같은
  * altSheetRows.bulkApprove를 같은 사용자로 불러, 지금 결재자 확인·저장본 거르기·다음 단계 넘기기·
  * 결재 알림이 화면과 같다. 대상은 할 일 목록(getSchoolTodosForUser)의 결재 항목에서만 고르므로
- * 내 차례가 아닌 응답은 카드에 오르지 않는다. 수업 확인(수강 승인)은 다루지 않는다.
+ * 내 차례가 아닌 응답은 카드에 오르지 않는다. 수업 확인(내 담당 수업 승인)은 confirm_course가 맡는다.
  */
 
 import { createHash } from "crypto";
@@ -155,7 +155,7 @@ const decideApprovals = defineTool({
   name: "decide_approvals",
   label: "결재 처리",
   activity: "결재 처리하는 중",
-  description: "내 차례인 양식 결재를 승인하거나 반려합니다(여러 건 한꺼번에). 수업 확인은 다루지 않습니다. 확인 카드를 누르면 저장됩니다.",
+  description: "내 차례인 양식 결재를 승인하거나 반려합니다(여러 건 한꺼번에). 수업 확인(내 담당 수업 승인)은 confirm_course입니다. 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
