@@ -22,6 +22,19 @@ export type TAlterAuditRecord = {
   stepId?: string;
   /** 저장 뒤 다시 읽은 결과(#879): ok | failed | error | none */
   check?: string;
+  /** 턴 기록(#875, 소유자만): 단계마다 시작 시각·걸린 시간·모델 호출, 적용된 턴 노트 id. */
+  stages?: TAlterAuditStage[];
+  noteIds?: string[];
+};
+
+/** 턴 기록의 단계 한 줄. at은 턴 시작부터, ms는 그 단계가 걸린 밀리초. */
+export type TAlterAuditStage = {
+  name: string;
+  at: number;
+  ms: number;
+  modelCalls: number;
+  error?: string;
+  skipped?: boolean;
 };
 
 export type TAlterAuditMetrics = {
@@ -38,4 +51,6 @@ export type TAlterAuditView = {
   metrics: TAlterAuditMetrics;
   truncated: boolean;
   limit: number;
+  /** 턴 기록을 읽을 때만: 노트 id → 붙는 조건(#875). */
+  noteWhen?: Record<string, string>;
 };

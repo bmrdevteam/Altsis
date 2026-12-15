@@ -17,8 +17,8 @@ const memoryStore = () => {
       rows.push({ ...record, academyId });
       return record;
     },
-    async list(academyId) {
-      return rows.filter((row) => row.academyId === academyId);
+    async list(academyId, { traces = false } = {}) {
+      return rows.filter((row) => row.academyId === academyId && (row.decision === "trace") === traces);
     },
     async purge(academyId, now) {
       const before = rows.length;
@@ -125,6 +125,31 @@ describe("alter audit view", () => {
     });
     expect(after.metrics.purged).toBe(1);
     expect(after.records.some((row) => row.academyId === "academy-b")).toBe(false);
+  });
+
+  test("턴 기록(#875)은 소유자가 따로 읽고, 노트 조건을 함께 받으며, 보통 목록에는 섞이지 않는다", async () => {
+    await recordAlterAudit({ academyId: "academy-a", skillId: "web_search", decision: "execute", reasonCode: "ALLOW" });
+    await recordAlterAudit({
+      academyId: "academy-a",
+      skillId: "agent",
+      kind: "chat",
+      decision: "trace",
+      reasonCode: "TURN_OK",
+      stages: [{ name: "loop", at: 5, ms: 900, modelCalls: 2 }],
+      noteIds: ["language"],
+    });
+    const plain = await viewAlterAudits({ user: { _id: "owner-1", auth: "owner" }, queryAcademyId: "academy-a" });
+    expect(plain.records.map((row) => row.decision)).toEqual(["execute"]);
+    expect(plain.noteWhen).toBeUndefined();
+    const traces = await viewAlterAudits({ user: { _id: "owner-1", auth: "owner" }, queryAcademyId: "academy-a", traces: true });
+    expect(traces.records).toHaveLength(1);
+    expect(traces.records[0].stages[0]).toMatchObject({ name: "loop", modelCalls: 2 });
+    expect(traces.metrics.calls).toBe(0);
+    expect(typeof traces.noteWhen.language).toBe("string");
+    expect(store.rows.some((row) => row.reasonCode === "AUDIT_VIEW_TRACE")).toBe(true);
+    await expect(
+      viewAlterAudits({ user: { _id: "admin-1", auth: "admin" }, academyId: "academy-a", traces: true })
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   test("manager cannot view and there is no export helper", async () => {

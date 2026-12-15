@@ -60,12 +60,14 @@ const mongoStore = {
     await AlterAuditLog(academyId).create(record);
     return record;
   },
-  async list(academyId, { from = null, to = null, limit = AUDIT_PAGE_LIMIT } = {}) {
+  async list(academyId, { from = null, to = null, limit = AUDIT_PAGE_LIMIT, traces = false } = {}) {
     if (!academyId || !connReady(academyId)) return [];
     const createdAt = {};
     if (from) createdAt.$gte = from;
     if (to) createdAt.$lte = to;
-    const filter = Object.keys(createdAt).length ? { createdAt } : {};
+    // 턴 기록은 턴마다 한 줄이라 따로 읽는다. 섞으면 최신 한도 안을 턴 기록이 채운다.
+    const filter = { decision: traces ? "trace" : { $ne: "trace" } };
+    if (Object.keys(createdAt).length) filter.createdAt = createdAt;
     return AlterAuditLog(academyId).find(filter).sort({ createdAt: -1 }).limit(limit).lean();
   },
   /** 기록의 userId(사용자 _id) → 이름. 지운 계정은 빠진다. */
@@ -137,10 +139,21 @@ export const startAuditPurge = () => {
   cron.schedule("15 3 * * *", () => runAuditPurge());
 };
 
+/** 턴 노트 id → 붙는 조건(turnNotes/notes.js의 when). 턴 기록을 볼 때만 불러온다. */
+const turnNoteConditions = async () => {
+  try {
+    const { TURN_NOTES } = await import("../alter/agent/turnNotes/notes.js");
+    return Object.fromEntries(TURN_NOTES.map((note) => [note.id, note.when || ""]));
+  } catch {
+    return {};
+  }
+};
+
 /**
  * owner: every academy and every field.
  * admin: own academy, summary fields.
  * manager and below: forbidden.
+ * traces: 턴 기록(#875)만 읽는다. 소유자만, 노트 조건(noteWhen)을 함께 준다.
  * The view itself is stored and is not part of this response.
  */
 export const viewAlterAudits = async ({
@@ -149,11 +162,12 @@ export const viewAlterAudits = async ({
   queryAcademyId,
   from,
   to,
+  traces = false,
 } = {}) => {
   const role = roleOf(user);
   const view = AUDIT_VIEW[role] || AUDIT_VIEW.manager;
-  if (view.scope === "none") {
-    throw new AlterError("FORBIDDEN", 403, "감사 로그를 볼 권한이 없습니다.");
+  if (view.scope === "none" || (traces && role !== "owner")) {
+    throw new AlterError("FORBIDDEN", 403, traces ? "턴 기록은 소유자만 볼 수 있습니다." : "감사 로그를 볼 권한이 없습니다.");
   }
   const own = String(academyId || "");
   if (view.scope === "own-academy" && !own) {
@@ -173,7 +187,7 @@ export const viewAlterAudits = async ({
   const names = {};
   let truncated = false;
   for (const id of academies) {
-    const rows = await store.list(id, { from: fromDate, to: toDate, limit: AUDIT_PAGE_LIMIT });
+    const rows = await store.list(id, { from: fromDate, to: toDate, limit: AUDIT_PAGE_LIMIT, traces });
     if (rows.length >= AUDIT_PAGE_LIMIT) truncated = true;
     const kept = rows.filter((row) => inRange(row, fromDate, toDate, now));
     raw.push(...kept);
@@ -188,7 +202,7 @@ export const viewAlterAudits = async ({
     userId: String(user?._id || ""),
     role,
     decision: "view",
-    reasonCode: "AUDIT_VIEW",
+    reasonCode: traces ? "AUDIT_VIEW_TRACE" : "AUDIT_VIEW",
     kind: "audit",
     viewAcademyId: view.scope === "own-academy" ? own : requested || "*",
     viewFrom: from || "",
@@ -204,5 +218,6 @@ export const viewAlterAudits = async ({
     if (name) projected.userName = name;
     records.push(projected);
   }
+  if (traces) return { records, metrics, truncated, limit: AUDIT_PAGE_LIMIT, noteWhen: await turnNoteConditions() };
   return { records, metrics, truncated, limit: AUDIT_PAGE_LIMIT };
 };
