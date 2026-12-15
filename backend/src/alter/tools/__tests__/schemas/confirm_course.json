@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "confirm",
+        "cancel"
+      ],
+      "description": "confirm 승인, cancel 승인 취소"
+    },
+    "courses": {
+      "description": "수업 이름(사용자가 말한 그대로). confirm에서 비우면 내 승인이 남은 수업 모두",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}
