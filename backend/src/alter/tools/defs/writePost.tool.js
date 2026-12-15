@@ -19,7 +19,7 @@ import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { publishesAfterSave } from "../lib/afterSaveSteps.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
-import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
+import { boardLabel, loadManageableBoards, moveChoices, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
 import { verifySavedPost } from "../lib/savedRead.js";
 import { bodyChange, chars, firstLine, lengthNote, nextContent, postTarget, savedPostText } from "../lib/postText.js";
@@ -36,7 +36,7 @@ const input = z
       .describe("create 새 글(비공개 초안, 공개하라고 했으면 publish), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기"),
     board: z.string().trim().max(80).optional().describe("보드 이름. 비우면 지금 연 보드"),
     post: z.string().trim().max(TITLE_MAX).optional().describe("create 말고: 내 글의 id 또는 제목(일부). 비우면 지금 연 글"),
-    to: z.string().trim().max(80).optional().describe("move: 옮길 보드 이름"),
+    to: z.string().trim().max(80).optional().describe("move: 옮길 보드 이름(비우면 옮길 수 있는 보드만 보여 줌)"),
     title: z.string().trim().min(1).max(TITLE_MAX).optional().describe("create의 제목 또는 edit의 새 제목"),
     content: z.string().max(CONTENT_MAX).optional().describe("본문(마크다운). edit에서는 본문 전체를 바꿈"),
     append: z.string().max(CONTENT_MAX).optional().describe("edit: 본문 끝에 덧붙일 글"),
@@ -204,7 +204,7 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
       pin: stamp(post),
     };
   }
-  if (!data.to) return { error: "옮길 보드 이름(to)이 필요합니다." };
+  if (!data.to) return moveChoices(await loadBoards(ctx), board, post);
   const target = await chooseBoard(ctx, data.to);
   if (target.error) return { error: target.error.replace("어느 보드에 쓸지", "어느 보드로 옮길지") };
   const to = target.board;
