@@ -230,7 +230,8 @@ export const boardChoiceNote = (candidates, { missed = false, query = "" } = {})
  */
 export const moveChoices = (boards, from, post) => {
   const names = (boards || [])
-    .filter((board) => String(board?._id) !== String(from?._id) && !String(board?._id).startsWith(COURSE_TARGET_PREFIX))
+    // 보드 목록 화면에 없는 보드(관리자가 주소로만 여는 보드)는 후보가 아니다. 화면에 1개인데 7곳을 셌다(#1261 19라운드).
+    .filter((board) => String(board?._id) !== String(from?._id) && !String(board?._id).startsWith(COURSE_TARGET_PREFIX) && !isOffList(board))
     .map((board) => `「${boardLabel(board)}」`);
   const title = quoteWith(post?.title || "글", "을/를");
   return {
