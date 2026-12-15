@@ -75,7 +75,9 @@ export const resolveRemoves = (board, people, listKey) => {
           : `${quoteWith(text, "은/는")} 이 보드 ${where}에 없습니다.`,
       };
     }
-    if (!found.some((row) => row.userId === pool[0].userId)) found.push(pool[0]);
+    // 명단 줄은 몽구스 하위 문서라 펼치면({...row}) userId·userName이 빠진다. 카드와 저장이 같은 값을 보게 평범한 값으로 옮긴다(#1317).
+    const hit = pool[0];
+    if (!found.some((row) => row.userId === hit.userId)) found.push({ user: hit.user, userId: hit.userId, userName: hit.userName });
   }
   return { found, skipped: [] };
 };

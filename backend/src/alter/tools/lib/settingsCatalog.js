@@ -24,6 +24,7 @@ import { setSeasonActivated, setSeasonPeriod } from "../../../services/seasonLif
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "./wallTime.js";
+import { pointedActivity } from "./activityTarget.js";
 import { originalAmongCopies } from "./copyTitles.js";
 
 const ID_RE = /^[a-f0-9]{24}$/;
@@ -224,16 +225,15 @@ export const resolveTarget = async (setting, ctx, targetText) => {
     return { target: { kind: "academy", id: String(academy.academyId), label: "아카데미 전체", academy } };
   }
   if (setting.target === "activity") {
-    if (!String(targetText || "").trim()) return { error: "어느 활동인지 target에 활동 이름을 넣어 주세요." };
-    const rows = await findEditableActivities(ctx, targetText);
+    // 「방금 만든 활동」「이 활동」은 화면의 활동이나 내가 최근에 만든 활동으로 정한다(#1317).
+    const pointed = await pointedActivity(ctx, targetText);
+    if (!pointed.text) return { error: "어느 활동인지 target에 활동 이름을 넣어 주세요(화면에 연 활동도, 최근에 만든 활동도 없음)." };
+    const rows = await findEditableActivities(ctx, pointed.text);
     if (!rows.length) {
-      return {
-        error:
-          "고칠 수 있는 활동을 찾지 못했습니다. 활동은 작성자·보드 관리자·학교 관리자만 바꿀 수 있고, 비공개 활동은 작성자만 바꿀 수 있습니다.",
-      };
+      return { error: "고칠 수 있는 활동을 찾지 못했습니다. 활동은 작성자·보드 관리자·학교 관리자만 바꿀 수 있고, 비공개 활동은 작성자만 바꿀 수 있습니다." };
     }
     if (rows.length > 1) return { candidates: rows.slice(0, 5) };
-    return { target: rows[0] };
+    return { target: pointed.note ? { ...rows[0], note: [pointed.note, rows[0].note].filter(Boolean).join(" ") } : rows[0] };
   }
   return { error: "대상을 알 수 없는 설정입니다." };
 };
