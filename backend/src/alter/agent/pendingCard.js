@@ -21,11 +21,8 @@ export const dropCardTags = (text) => {
   return out.replace(/\n{3,}/g, "\n\n").trim();
 };
 
-// 저장을 끝낸 말 → 카드를 누르면 할 말. 쓰기 도구들이 쓰는 동사만 둔다(읽기 "확인했습니다"는 건드리지 않는다).
-const NOUN_VERBS = [
-  "수정", "변경", "추가", "삭제", "저장", "등록", "보관", "복원", "생성", "작성", "공개", "반영", "설정", "게시",
-  "이동", "복사", "승인", "전환", "해제", "적용", "예약", "초대", "발송", "전송", "기록", "입력", "배정", "개설",
-];
+// 저장을 끝낸 말 → 카드를 누르면 할 말. 「보관했습니다」만 고치고 「완료 처리했습니다」를 놓친 것처럼(#1238 13라운드)
+// 쓰기 동사 목록은 늘 모자라므로, 「(한글 낱말)했습니다·되었습니다」는 모두 바꾸고 읽기·부정 낱말만 그대로 둔다.
 const NOUN_ENDINGS = [
   ["했습니다", "합니다"],
   ["되었습니다", "됩니다"],
@@ -34,6 +31,11 @@ const NOUN_ENDINGS = [
   ["되었어요", "돼요"],
   ["됐어요", "돼요"],
 ];
+// 카드와 상관없이 이번 턴에 이미 한 읽기·말하기, 그리고 「못했습니다」 같은 부정은 사실이라 바꾸지 않는다.
+const KEEP_STEMS = new Set([
+  "확인", "조회", "검색", "정리", "요약", "파악", "분석", "비교", "계산", "집계", "검토", "점검", "안내", "참고", "발견",
+  "질문", "판단", "생각", "말", "못", "안", "필요", "가능", "실패", "성공",
+]);
 const IRREGULAR = [
   ["바꿨습니다", "바꿉니다"], ["바꾸었습니다", "바꿉니다"], ["바꿨어요", "바꿔요"],
   ["만들었습니다", "만듭니다"], ["만들었어요", "만들어요"],
@@ -42,11 +44,34 @@ const IRREGULAR = [
   ["지웠습니다", "지웁니다"], ["올렸습니다", "올립니다"], ["옮겼습니다", "옮깁니다"],
   ["넣었습니다", "넣습니다"], ["붙였습니다", "붙입니다"], ["남겼습니다", "남깁니다"],
   ["보냈습니다", "보냅니다"], ["보냈어요", "보내요"], ["맞췄습니다", "맞춥니다"], ["담았습니다", "담습니다"],
+  ["끝냈습니다", "끝냅니다"], ["없앴습니다", "없앱니다"], ["되돌렸습니다", "되돌립니다"],
 ];
-const PAIRS = [
-  ...NOUN_VERBS.flatMap((noun) => NOUN_ENDINGS.flatMap(([done, will]) => [[`${noun}${done}`, `${noun}${will}`], [`${noun} ${done}`, `${noun} ${will}`]])),
-  ...IRREGULAR,
-];
+const isHangul = (ch) => ch >= "\uac00" && ch <= "\ud7a3";
+// 낱말 끝의 따옴표·괄호·문장 부호를 떼어 낸 몸통과 꼬리.
+const TRAIL = ".,!?)」』\"'";
+const splitTrail = (word) => {
+  let cut = word.length;
+  while (cut > 0 && TRAIL.includes(word[cut - 1])) cut -= 1;
+  return [word.slice(0, cut), word.slice(cut)];
+};
+// 낱말 하나: 「처리했습니다」→「처리합니다」, 「보관」+띄운 「했습니다」는 앞 낱말을 줄기로 본다.
+const pendingWord = (word, prev) => {
+  const [body, tail] = splitTrail(word);
+  for (const [done, will] of IRREGULAR) if (body.endsWith(done)) return `${body.slice(0, -done.length)}${will}${tail}`;
+  for (const [done, will] of NOUN_ENDINGS) {
+    if (!body.endsWith(done)) continue;
+    const own = body.slice(0, -done.length);
+    const stem = own || splitTrail(prev || "")[0];
+    const last = [...stem].filter(isHangul).join("");
+    if (!last || [...KEEP_STEMS].some((keep) => (keep.length === 1 ? last === keep : last.endsWith(keep)))) return word;
+    return `${own}${will}${tail}`;
+  }
+  return word;
+};
+const pendingWords = (sentence) => {
+  const words = sentence.split(" ");
+  return words.map((word, i) => pendingWord(word, words[i - 1])).join(" ");
+};
 // 앞 카드가 이미 한 일을 말하는 문장(이어 하는 턴)은 사실이라 바꾸지 않는다.
 const EARLIER = ["앞 단계", "앞 카드", "앞에서", "이미", "방금", "지난번", "아까"];
 const PENDING_LINE = "아래 확인 카드를 누르면 반영됩니다.";
@@ -54,9 +79,7 @@ const MENTIONS_CARD = ["확인 카드", "카드를 누르", "카드를 눌러"];
 
 const pendingSentence = (sentence) => {
   if (EARLIER.some((word) => sentence.includes(word))) return sentence;
-  let out = sentence;
-  for (const [done, will] of PAIRS) if (out.includes(done)) out = out.split(done).join(will);
-  return out;
+  return pendingWords(sentence);
 };
 
 /**

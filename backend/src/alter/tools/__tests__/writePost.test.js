@@ -1,4 +1,5 @@
 import writePost from "../defs/writePost.tool.js";
+import { moveChoices } from "../lib/boardTargets.js";
 
 const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
 const board = { _id: "b".repeat(24), name: "2학년 과학 기말고사 대비", school: "s1" };
@@ -280,6 +281,14 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       expect(plan.summary).toContain("「2학년 과학 Alt Board」");
       expect(plan.summary).not.toContain("「2학년 과학 기말고사 대비」,");
       expect(plan.summary).toContain("아직 옮기지 않았고 카드도 만들지 않았습니다");
+    });
+
+    test("#1261 13라운드 옮길 다른 보드가 없으면 지금 보드를 후보로 적지 않는다", () => {
+      const from = { _id: "b".repeat(24), title: "Altsis 개발팀" };
+      const none = moveChoices([from], from, { title: "결과" });
+      expect(none.choices).toEqual([]);
+      expect(none.summary).toContain("0곳");
+      expect(none.summary).toContain("후보가 아니니 권하지 말고");
     });
 
     test("공개 글을 옮기면 새 보드 구성원이 본다고 적고, 읽을 사람을 지정한 글은 옮기지 않는다", async () => {

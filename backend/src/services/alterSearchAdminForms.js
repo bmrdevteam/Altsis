@@ -13,7 +13,7 @@ import { ADMIN_FORM_TYPE_LABELS } from "../alter/tools/lib/adminForms.js";
 export const ADMIN_FORMS_TABLE = {
   name: "admin_forms",
   description:
-    "관리자 양식(시간표·강의계획서·출력 틀, 양식 목록 화면). 답을 받지 않아 질문이 없습니다. 답 받는 신청서·설문은 forms 표. 학교 관리자만 보입니다.",
+    "관리자 양식(시간표·강의계획서·출력 틀, 양식 목록 화면). 답을 받지 않아 질문이 없습니다. 답 받는 신청서·설문은 forms 표. 종류 없이 「양식」만 물으면 forms 표도 함께 찾아 두 종류를 나눠 답하세요. 학교 관리자만 보입니다.",
   columns: [
     { name: "id", type: "TEXT", comment: "양식 id(주소를 물으면 고름)" },
     { name: "title", type: "TEXT", comment: "제목" },
