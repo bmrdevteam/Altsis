@@ -4,6 +4,7 @@ import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
+import { alterBoardPlace } from "utils/alterBoardPlace";
 import { isSchoolManager } from "utils/schoolManager";
 
 import style from "./altBoard.module.scss";
@@ -61,8 +62,7 @@ const useWideEnough = () => {
 
 const LIST_COLLAPSED_KEY = "docsListCollapsed";
 
-const LEAVE_COMPOSE_MESSAGE =
-  "저장하지 않은 내용은 사라집니다. 이 문서를 나갈까요?";
+const LEAVE_COMPOSE_MESSAGE = "저장하지 않은 내용은 사라집니다. 이 문서를 나갈까요?";
 
 const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Props) => {
   const { currentUser } = useAuth();
@@ -129,7 +129,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     boardId: board._id,
     boardName: board.name,
     getChatSnapshot: () => ({
-      summary: `보드 「${board.name || "보드"}」 문서 탭 글 ${posts.length}개. 글 본문·댓글은 보드 글 읽기로 읽는다.`,
+      summary: `${alterBoardPlace(board.name, !!inCourse).place} 문서 탭 글 ${posts.length}개. 글 본문·댓글은 보드 글 읽기로 읽는다.${inCourse ? ` ${alterBoardPlace(board.name, true).note}` : ""}`,
       items: posts.slice(0, 30).map((one) => ({
         title: one.title || "글",
         fields: {

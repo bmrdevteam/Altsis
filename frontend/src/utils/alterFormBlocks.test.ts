@@ -61,14 +61,14 @@ describe("질문(답하는 칸) 목록(#1271)", () => {
         data: {
           table: [
             [{ type: "paragraph", data: { text: "이름" } }, { type: "input", name: "" }],
-            [{ type: "paragraph", data: { text: "희망 날짜" } }, { type: "time", name: "" }],
+            [{ type: "paragraph", data: { text: "희망 날짜" } }, { type: "input", name: "" }],
             [{ type: "paragraph", data: { text: "연락처" } }, { type: "input", name: "전화" }],
           ],
         },
       },
       { id: "tt", type: "timetable", data: {} },
     ] as any;
-    expect(formAnswerFields(blocks)).toEqual(["이름(입력)", "희망 날짜(시간)", "전화(입력)", "시간표에서 고르기(시간표)"]);
+    expect(formAnswerFields(blocks)).toEqual(["이름(입력)", "희망 날짜(입력)", "전화(입력)", "시간표에서 고르기(시간표)"]);
   });
 
   it("왼쪽 글이 없으면 첫 행 같은 열 글을 쓴다", () => {
@@ -80,5 +80,31 @@ describe("질문(답하는 칸) 목록(#1271)", () => {
       },
     ] as any;
     expect(formAnswerFields(blocks)).toEqual(["비고(입력)"]);
+  });
+
+  it("시간 칸은 행 머리일 뿐 질문이 아니고, 격자는 「행 · 열」에 표 제목을 붙인다(#1271 재검증)", () => {
+    const head = (text: string) => ({ type: "paragraph", data: { text } });
+    const box = () => ({ type: "checkbox", name: "" });
+    const blocks = [
+      {
+        id: "t",
+        type: "table",
+        data: {
+          table: [
+            [{ ...head("가능한 일정 선택"), colSpan: 3 }, null, null],
+            [head("시간"), head("월"), head("화")],
+            [{ type: "time", data: { text: "09:00" } }, box(), box()],
+            [{ type: "timeRange", timeRangeDisplayText: "오후1" }, box(), box()],
+          ],
+        },
+      },
+    ] as any;
+    expect(formAnswerFields(blocks)).toEqual([
+      "가능한 일정 선택 — 09:00 · 월(체크)",
+      "가능한 일정 선택 — 09:00 · 화(체크)",
+      "가능한 일정 선택 — 오후1 · 월(체크)",
+      "가능한 일정 선택 — 오후1 · 화(체크)",
+    ]);
+    expect(cellReadText({ type: "time", data: { text: "09:00" } } as any)).toBe("[시간: 09:00]");
   });
 });
