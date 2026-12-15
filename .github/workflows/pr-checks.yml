@@ -50,6 +50,14 @@ jobs:
         run: |
           node --test .github/scripts/fileSize.test.mjs
           node .github/scripts/check-file-size.mjs
+      # 말 판정 정규식이 routing/rules 밖에서 다시 생기지 않게 센다(#870·#872, #1122에서 생긴 afterSaveSteps 같은 일).
+      - name: 한국어 정규식 래칫
+        working-directory: .
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          node --test .github/scripts/koreanRegex.test.mjs
+          node .github/scripts/check-korean-regex.mjs
       # lockfile은 Yarn classic(v1) 형식이다. Dockerfile과 같이 packageManager 필드를 빼고 설치한다.
       # setup-node의 yarn 캐시는 packageManager 필드(yarn 3) 때문에 쓸 수 없어, Yarn classic 캐시 폴더를 직접 둔다.
       - uses: actions/cache@v4

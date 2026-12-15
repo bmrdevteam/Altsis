@@ -45,9 +45,12 @@ const hasRef = (ref) => {
 };
 const targetRef = process.env.BASE_REF && hasRef(`origin/${process.env.BASE_REF}`) ? `origin/${process.env.BASE_REF}` : "";
 const sourceRef = targetRef && hasRef("HEAD^2") ? "HEAD^2" : "";
+// 작업 브랜치(alter-feature-sweep)로 가는 PR만 대상 브랜치 줄 수로 조인다. 반영 PR(→ v20·test)은 이미 작업 PR에서 본 변경을 합친 것이다.
+const RATCHET_BRANCHES = new Set(["alter-feature-sweep"]);
 const sides = {
   targetSizeOf: (file) => (targetRef ? gitSize(targetRef, file) : null),
   sourceSizeOf: (file) => (sourceRef ? gitSize(sourceRef, file) : null),
+  ratchetOnTarget: Boolean(targetRef) && RATCHET_BRANCHES.has(process.env.BASE_REF),
 };
 
 const { errors, shrunk, gone } = checkSizes(sizes, baseline, exceptions, sides);

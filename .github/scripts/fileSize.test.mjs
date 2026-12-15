@@ -91,3 +91,25 @@ test("반영 PR: PR 쪽 파일이 기준선 안이면, 합친 결과가 커도 �
   const fresh = "backend/src/alter/new.js";
   assert.equal(checkSizes({ [fresh]: 401 }, base(), none, { targetSizeOf: () => null, sourceSizeOf: () => 401 }).errors.length, 1);
 });
+
+test("작업 PR: 대상 브랜치에서 줄어든 파일은 기준선 안이어도 다시 늘 수 없다", () => {
+  const file = "frontend/src/layout/navbar/AlterPanel.tsx";
+  const sides = { targetSizeOf: () => 480, ratchetOnTarget: true };
+  const grew = checkSizes({ [file]: 481 }, base(), none, sides);
+  assert.equal(grew.errors.length, 1);
+  assert.match(grew.errors[0], /대상 브랜치의 480줄에서 481줄로 늘었습니다/);
+  assert.deepEqual(checkSizes({ [file]: 480 }, base(), none, sides).errors, []);
+  assert.deepEqual(checkSizes({ [file]: 470 }, base(), none, sides).errors, []);
+});
+
+test("작업 PR: 기준선보다 큰 파일은 대상 브랜치에 그만큼 있어도 실패한다", () => {
+  const file = "frontend/src/layout/navbar/AlterPanel.tsx";
+  const out = checkSizes({ [file]: 520 }, base(), none, { targetSizeOf: () => 520, ratchetOnTarget: true });
+  assert.equal(out.errors.length, 1);
+  assert.match(out.errors[0], /기준선 500줄보다 늘었습니다/);
+});
+
+test("반영 PR: 대상 브랜치 줄 수로 조이지 않는다(기존 판정)", () => {
+  const file = "frontend/src/layout/navbar/AlterPanel.tsx";
+  assert.deepEqual(checkSizes({ [file]: 490 }, base(), none, { targetSizeOf: () => 480 }).errors, []);
+});
