@@ -128,6 +128,14 @@ const School = (props: Props) => {
     }
   }, [isLoading, pid, currentSchool]);
 
+  // Alter가 학교 기능 켜고 끄기 카드를 반영하면(refresh "school") 학교 정보를 다시 읽는다(#1260).
+  useEffect(() => onAlterRefresh("school", () => {
+    if (!pid) return;
+    SchoolAPI.RSchool({ params: { _id: pid } })
+      .then(({ school, academyFeatures }) => setSchoolData({ ...school, academyFeatures }))
+      .catch(() => {});
+  }), [pid]);
+
   // Alter가 확인 카드로 학기를 만들거나 바꾸면(refresh "season") 학기 목록을 다시 읽는다(#904).
   const schoolId = schoolData?._id;
   useEffect(() => {
