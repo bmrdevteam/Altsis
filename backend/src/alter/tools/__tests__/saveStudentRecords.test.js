@@ -90,7 +90,7 @@ describe("학생 기록 칸 값 정하기(lib/archiveWrite)", () => {
       "박구름: 이 기록을 고칠 수 있는 내 범위 밖의 학생입니다",
       "김하늘 희망 계열: 선택지(인문·자연·예체능)에 없는 값",
       "한솔: 이번 학기 이 학교 학생 중 맞는 학생이 없습니다",
-      "특기: 「진로 희망」 기록에 없는 칸입니다(칸: 희망 직업, 희망 계열)",
+      "특기: 「진로 희망」 기록에 없는 칸입니다. 이 기록에 있는 칸은 「희망 직업」, 「희망 계열」입니다",
     ]);
     // 까닭마다 코드가 다르다(#1149): 칸 이름이 틀린 것·범위 밖 학생을 같은 "권한 없음"으로 뭉치지 않는다.
     expect(plan.issues.map((one) => one.code)).toEqual([
@@ -162,13 +162,18 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
     const typo = await saveStudentRecords.propose(ctx(), { item: "진로 희망", entries: [{ student: "김하늘", field: "특기", value: "수영" }] });
     expect(typo.error).toBe("NO_SUCH_FIELD");
     expect(typo.summary).not.toMatch(/권한/);
+    expect(typo.summary).toMatch(/이 기록에 있는 칸은 「희망 직업」, 「희망 계열」입니다/);
     const unknown = await saveStudentRecords.propose(ctx(), { item: "학적 메모", entries: [{ student: "김하늘", field: "메모", value: "x" }] });
     expect(unknown.summary).toMatch(/고칠 수 있는 항목: 진로 희망, 상담기록/);
-    const none = await saveStudentRecords.propose(ctx({ deps: { loadArchiveTarget: async () => ({ items: [], regs }) } }), {
-      item: "진로",
-      entries: [{ student: "김하늘", field: "희망 직업", value: "x" }],
-    });
+    const asked = { item: "진로", entries: [{ student: "김하늘", field: "희망 직업", value: "x" }] };
+    // 양식에 항목은 있는데 내 길이 하나도 없으면 권한 문제다.
+    const none = await saveStudentRecords.propose(ctx({ deps: { loadArchiveTarget: async () => ({ items: [], allItems: [{ label: "학적 메모" }], regs }) } }), asked);
+    expect(none.error).toBe("NO_PERMISSION_PATH");
     expect(none.summary).toMatch(/고칠 수 있는 학생 기록 항목이 없습니다/);
+    // 양식에 항목이 하나도 없으면 권한 탓으로 말하지 않는다(#1149 재검증).
+    const empty = await saveStudentRecords.propose(ctx({ deps: { loadArchiveTarget: async () => ({ items: [], allItems: [], regs }) } }), asked);
+    expect(empty.error).toBe("NO_SUCH_ITEM");
+    expect(empty.summary).toMatch(/항목이 하나도 없습니다\. 권한 문제가 아니라/);
   });
 
   test("누르면 학생 기록을 열고(없으면 화면처럼 만든다) 바꾼 칸만 얹어 같은 사용자로 저장한다", async () => {
