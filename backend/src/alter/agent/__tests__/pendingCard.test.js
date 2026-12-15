@@ -34,4 +34,14 @@ describe("확인 카드를 누르기 전의 답(#1238 #1260)", () => {
   test("카드가 없는 턴은 카드 결과 줄만 뺀다", () => {
     expect(run({ text: "「시간표」를 보관했습니다. [확인 카드: 사용자가 눌러 반영함]" })).toBe("「시간표」를 보관했습니다.");
   });
+
+  test("목록에 없는 쓰기 낱말도 고치고, 읽기·부정은 둔다(#1238 13라운드)", () => {
+    expect(pendingTense("리마인더 「13R 리마인더」를 완료 처리했습니다.").text).toBe("리마인더 「13R 리마인더」를 완료 처리합니다.");
+    expect(pendingTense("「13R 사본」을 보관 했습니다.").text).toBe("「13R 사본」을 보관 합니다.");
+    expect(pendingTense("일정을 취소했어요.").text).toBe("일정을 취소해요.");
+    expect(pendingTense("그 양식을 찾지 못했습니다.").changed).toBe(false);
+    expect(pendingTense("목록을 다시 확인했습니다.").changed).toBe(false);
+    expect(pendingTense("두 가지를 비교 분석했습니다.").changed).toBe(false);
+    expect(pendingTense("「끝」을 되돌렸습니다.").text).toBe("「끝」을 되돌립니다.");
+  });
 });

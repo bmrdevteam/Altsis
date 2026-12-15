@@ -12,7 +12,7 @@
 import { Board, Enrollment, Syllabus } from "../../../models/index.js";
 import { canManageForm } from "../../../services/altForms.js";
 import { listBoardsOnScreen } from "../../../services/boardList.js";
-import { quoteWith } from "../../core/particle.js";
+import { particle, quoteWith } from "../../core/particle.js";
 import { teachesCourse } from "./courseRole.js";
 import { titlePattern } from "./settingsCatalog.js";
 
@@ -237,6 +237,8 @@ export const moveChoices = (boards, from, post) => {
     read: true,
     summary: names.length
       ? `${title} 옮길 수 있는 보드(내가 글을 쓸 수 있는 보드, 지금 「${boardLabel(from)}」 빼고) ${names.length}곳: ${names.join(", ")}. 아직 옮기지 않았고 카드도 만들지 않았습니다. 사용자가 보드를 고르면 to에 그 이름을 넣어 다시 부르세요.`
-      : `${title} 옮길 수 있는 다른 보드가 없습니다(글을 쓸 수 있는 보드가 지금 「${boardLabel(from)}」뿐입니다). 카드를 만들지 않았습니다.`,
+      : // 지금 보드 이름을 후보처럼 적으면 모델이 그 보드를 후보로 내놓았다(#1261 13라운드). 0곳이라고 먼저 말한다.
+        `${title} 옮길 수 있는 보드는 0곳입니다. 이 글은 이미 「${boardLabel(from)}」에 있고, 내가 글을 쓸 수 있는 다른 보드가 없습니다. 「${boardLabel(from)}」${particle(boardLabel(from), "은/는")} 후보가 아니니 권하지 말고, 옮길 곳이 없다고 답하세요. 카드를 만들지 않았습니다.`,
+    choices: names,
   };
 };
