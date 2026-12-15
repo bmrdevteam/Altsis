@@ -4,6 +4,7 @@
  */
 
 import { quoteWith } from "../../core/particle.js";
+import { pointedActivity } from "./activityTarget.js";
 import { findEditableActivities } from "./settingsCatalog.js";
 
 export const findActivities = (ctx, target) => (ctx.deps?.findEditableActivities || findEditableActivities)(ctx, target);
@@ -37,8 +38,11 @@ export const formStamp = (form) => {
  * @returns {Promise<{ row?: object, error?: string }>}
  */
 export const pickEditableActivity = async (ctx, target, { tool = "" } = {}) => {
-  const text = String(target || "").trim();
-  const rows = await findActivities(ctx, text);
+  // 「방금 만든 활동」「이 활동」은 화면의 활동이나 내가 최근에 만든 활동으로 정한다(#1317).
+  const pointed = await pointedActivity(ctx, target);
+  if (!pointed.text) return { error: "어느 활동인지 활동 이름이 필요합니다. 지금 연 활동 화면도, 최근에 만든 활동도 없습니다." };
+  const text = pointed.text;
+  const rows = (await findActivities(ctx, text)).map((row) => (pointed.note ? { ...row, note: [pointed.note, row.note].filter(Boolean).join(" ") } : row));
   if (!rows.length) {
     return {
       missing: true,
