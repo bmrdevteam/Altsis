@@ -351,7 +351,7 @@ export const postAlterConfirmation = async (req, res) => {
           ...(outcome.review ? { review: outcome.review } : {}),
           ...(outcome.confirmation
             ? { confirmation: outcome.confirmation }
-            : { status: "consumed", ...(outcome.check ? { saveCheck: outcome.check } : {}) }),
+            : { status: "consumed", ...(outcome.check ? { saveCheck: outcome.check } : {}), ...(outcome.refresh ? { refresh: outcome.refresh } : {}) }),
           attachments: imageAttachments,
           ...(outcome.links?.length ? { links: outcome.links } : {}),
         });
