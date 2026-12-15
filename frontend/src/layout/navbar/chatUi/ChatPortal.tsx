@@ -7,6 +7,10 @@ import { createPortal } from "react-dom";
  * 높여도 휴대폰 화면 왼쪽 위 메뉴 버튼(z-index 2000)보다 아래에 깔려 그 버튼만 밝게 남았다.
  */
 const ChatPortal = ({ children }: { children: ReactNode }) =>
-  typeof document === "undefined" ? <>{children}</> : createPortal(children, document.body);
+  typeof document === "undefined" ? (
+    <>{children}</>
+  ) : (
+    createPortal(children, document.body)
+  );
 
 export default ChatPortal;

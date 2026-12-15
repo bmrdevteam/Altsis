@@ -3,6 +3,7 @@ import { useTheme } from "contexts/themeContext";
 import Svg from "assets/svg/Svg";
 import { ChatListRow } from "./chatUi";
 import style from "./chat.module.scss";
+import listStyle from "./chatWindow/chatRoomList.module.scss";
 import defaultProfilePic from "assets/img/default_profile.png";
 
 type Props = {
@@ -12,6 +13,8 @@ type Props = {
   currentUserObjId: string;
   isArchived?: boolean;
   hideMenu?: boolean;
+  /** 사이드바용 한 줄짜리 줄: 작은 아이콘, 이름, 안 읽은 수만 보인다 */
+  dense?: boolean;
   onClick: (room: TChatRoom) => void;
   onPin?: (room: TChatRoom) => void;
   onShowStorage?: (room: TChatRoom) => void;
@@ -25,6 +28,7 @@ const ChatRoomListItem = ({
   currentUserId,
   isArchived = false,
   hideMenu = false,
+  dense = false,
   onClick,
   onPin,
   onShowStorage,
@@ -53,7 +57,7 @@ const ChatRoomListItem = ({
     const date = new Date(dateString);
     const now = new Date();
     const diffDays = Math.floor(
-      (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24)
+      (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24),
     );
 
     if (diffDays === 0) {
@@ -115,6 +119,32 @@ const ChatRoomListItem = ({
     );
   };
 
+  const renderDenseLeading = () => {
+    if (room.type === "direct") {
+      const other = room.participants.find((p) => p.userId !== currentUserId);
+      return (
+        <img
+          src={other?.profile || defaultProfilePic}
+          alt=""
+          className={listStyle.denseAvatar}
+        />
+      );
+    }
+    const icon = room.type === "board" && room.isGeneral ? "forum" : "users";
+    return (
+      <span className={listStyle.denseIcon} aria-hidden>
+        <Svg type={icon} width="14px" height="14px" />
+      </span>
+    );
+  };
+
+  const unreadBadge =
+    unreadCount > 0 ? (
+      <span className={style.unread_badge}>
+        {unreadCount > 99 ? "99+" : unreadCount}
+      </span>
+    ) : undefined;
+
   const preview = room.lastMessage ? (
     <div className={style.chat_list_preview}>
       <span className={style.preview_text}>
@@ -123,33 +153,38 @@ const ChatRoomListItem = ({
           : ""}
         {room.lastMessage.content}
       </span>
-      {unreadCount > 0 && (
-        <span className={style.unread_badge}>
-          {unreadCount > 99 ? "99+" : unreadCount}
-        </span>
-      )}
+      {unreadBadge}
     </div>
   ) : undefined;
 
   return (
     <ChatListRow
       title={displayName}
-      count={hideCount ? undefined : room.participants.length}
-      time={
-        <>
-          {room.isPinned && (
-            <Svg
-              type="pin"
-              width="12px"
-              height="12px"
-              style={{ fill: "var(--accent-3)", marginRight: 4 }}
-            />
-          )}
-          {formatTime(room.lastMessage?.sentAt)}
-        </>
+      count={hideCount || dense ? undefined : room.participants.length}
+      className={
+        dense
+          ? `${listStyle.denseRow} ${unreadCount > 0 ? listStyle.denseUnread : ""}`
+          : undefined
       }
-      preview={preview}
-      leading={renderAvatar()}
+      time={
+        dense ? (
+          <span className={style.chat_list_preview}>{unreadBadge}</span>
+        ) : (
+          <>
+            {room.isPinned && (
+              <Svg
+                type="pin"
+                width="12px"
+                height="12px"
+                style={{ fill: "var(--accent-3)", marginRight: 4 }}
+              />
+            )}
+            {formatTime(room.lastMessage?.sentAt)}
+          </>
+        )
+      }
+      preview={dense ? undefined : preview}
+      leading={dense ? renderDenseLeading() : renderAvatar()}
       active={isActive}
       onClick={() => onClick(room)}
       menuItems={

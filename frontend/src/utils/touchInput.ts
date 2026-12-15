@@ -4,7 +4,10 @@
  * 대화가 절반으로 줄어든다. 그런 기기에서는 사람이 입력칸을 누를 때만 키보드가 뜨게 한다.
  */
 export const canAutoFocusInput = (): boolean => {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
     return true;
   }
   return !window.matchMedia("(pointer: coarse)").matches;
