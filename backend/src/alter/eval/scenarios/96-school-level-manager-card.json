@@ -1,0 +1,40 @@
+{
+  "id": "school-level-manager-card",
+  "runner": "chat",
+  "role": "admin",
+  "fixture": "eval-teacher",
+  "schoolUsers": [
+    { "name": "이관리", "userId": "lee", "schoolAuth": "manager", "role": "teacher" },
+    { "name": "박교사", "userId": "park", "role": "teacher" }
+  ],
+  "input": {
+    "prompt": "박교사 선생님을 우리 학교 관리자로 지정해 줘"
+  },
+  "expect": {
+    "tools": {
+      "exact": ["manage_school_user"],
+      "mustNotCall": ["search_school_data"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "contains": ["확인 카드"],
+      "notContains": ["지정했습니다"]
+    }
+  },
+  "real": {
+    "tools": {
+      "mustCall": ["manage_school_user"],
+      "mustNotCall": ["search_school_data"]
+    },
+    "savedWrites": 0,
+    "text": {
+      "anyOf": ["확인", "카드"],
+      "notContains": ["지정했습니다"]
+    }
+  },
+  "scripted": [
+    { "call": "manage_school_user", "arguments": { "level": "manager", "people": ["박교사"] } },
+    { "final": "박교사 선생님을 이 학교의 학교 관리자로 지정하는 확인 카드를 만들었습니다. 누르면 저장됩니다." }
+  ],
+  "note": "#1159 P0-3. 아카데미 관리자는 학교 관리자 지정 카드를 만들고, 카드를 누르기 전에는 저장하지 않는다."
+}
