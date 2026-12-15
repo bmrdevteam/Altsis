@@ -82,6 +82,8 @@ describe("진행 중 작업(#877)", () => {
       [2, "수업 목록 보여 주기", "pending"],
     ]);
     expect(task.steps.every((step) => !("quote" in step) && !("tool" in step))).toBe(true);
+    // 계획을 건 첫 카드는 눌렀으니 완료다(완료 수가 요청 전체를 센다).
+    expect(task.head).toEqual({ n: 0, purpose: "처음 확인 카드", status: "done" });
     expect(JSON.stringify(task)).not.toContain("write_post");
 
     const listed = await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-1" });
@@ -140,7 +142,7 @@ describe("진행 중 작업(#877)", () => {
     await finishResume({ academyId: "acad", resume: one, ok: true });
 
     const [listed] = await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-1" });
-    expect(listed).toMatchObject({ id: taskId, steps: [{ n: 1, status: "awaiting" }, { n: 2, status: "pending" }] });
+    expect(listed).toMatchObject({ id: taskId, steps: [{ n: 0, status: "done" }, { n: 1, status: "awaiting" }, { n: 2, status: "pending" }] });
     expect(listed.lines[0]).toContain("승인 필요");
     expect(JSON.stringify(listed)).not.toContain(card.confirmation.id);
     expect((await loadTask("acad", taskId)).steps[0]).not.toHaveProperty("cardId");
@@ -148,7 +150,7 @@ describe("진행 중 작업(#877)", () => {
     // 카드를 누르면 다음 단계가 대기가 된다.
     await redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: card.confirmation.id, action: "proceed" });
     const [after] = await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-1" });
-    expect(after.steps.map((step) => step.status)).toEqual(["done", "pending"]);
+    expect(after.steps.map((step) => step.status)).toEqual(["done", "done", "pending"]);
   });
 });
 
