@@ -19,6 +19,7 @@ import { loadSchoolUserRows } from "../lib/schoolUsers.js";
 const PEOPLE_MAX = 20;
 const NOT_ADMIN = "학교 관리자 지정·해제는 아카데미 관리자만 할 수 있습니다(관리자 메뉴 「사용자」와 같은 기준). 이 계정으로는 카드를 만들지 않았습니다.";
 const LEVEL_TEXT = { manager: "학교 관리자", member: "구성원" };
+const ALREADY_TEXT = { manager: "이미 학교 관리자라", member: "이미 구성원이라" };
 
 const input = z
   .object({
@@ -75,8 +76,8 @@ const plan = async (ctx, data) => {
     else changes.push({ row, from: now });
   }
   const notes = [
-    ...(academyWide.length ? [`${listText(academyWide)}은 아카데미 관리자라 모든 학교를 관리하므로 학교 등급을 바꾸지 않습니다.`] : []),
-    ...(same.length ? [`${listText(same)}은 이미 ${LEVEL_TEXT[data.level]}입니다.`] : []),
+    ...(academyWide.length ? [`아카데미 관리자는 모든 학교를 관리하므로 학교 등급을 바꾸지 않습니다: ${listText(academyWide)}.`] : []),
+    ...(same.length ? [`${ALREADY_TEXT[data.level]} 건너뜁니다: ${listText(same)}.`] : []),
   ];
   if (!changes.length) return { same: true, summary: `바꿀 사람이 없어 카드를 만들지 않았습니다. ${notes.join(" ")}`.trim() };
   const names = listText(changes.map(({ row }) => who(row)));
@@ -104,6 +105,8 @@ export default defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  // 저장 뒤 열린 학교 관리 「사용자」 탭이 목록을 다시 읽는다(pages/admin/schools/tab/users/User.tsx).
+  refresh: "schoolUsers",
   meta: {
     kind: "write",
     channel: "tool",
@@ -152,6 +155,7 @@ export default defineTool({
     return {
       summary: `${done.length}명을 이 학교의 ${LEVEL_TEXT[data.level]}${data.level === "manager" ? "로 지정했습니다" : "으로 바꿨습니다"}: ${listText(done)}.${failed.length ? ` 못 한 ${failed.length}명: ${failed.join(", ")}.` : ""}`,
       links: [{ kind: "page", title: "학교 관리 「사용자」 탭", path: usersPath(result.schoolId) }],
+      refresh: "schoolUsers",
       expect: { schoolId: result.schoolId, level: data.level, saved },
     };
   },

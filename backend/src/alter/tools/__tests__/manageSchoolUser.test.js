@@ -68,6 +68,7 @@ describe("manage_school_user(#1159 P0-3)", () => {
     const done = await tool.commit(run, plan.input, { pin: plan.pin });
     expect(calls).toEqual([["a0", "u1", { sid: S1, schoolAuth: "manager" }]]);
     expect(done.summary).toBe("1명을 이 학교의 학교 관리자로 지정했습니다: 김교사(kim).");
+    expect(done.refresh).toBe("schoolUsers");
     expect(done.links).toEqual([{ kind: "page", title: "학교 관리 「사용자」 탭", path: "/admin/schools/s1#사용자" }]);
     expect(await tool.verify(run, plan.input, done)).toEqual({ ok: true });
     expect(await tool.verify(ctx(admin), plan.input, done)).toEqual({ ok: false, note: "1명의 학교 등급이 저장한 내용과 다릅니다." });
@@ -97,8 +98,8 @@ describe("manage_school_user(#1159 P0-3)", () => {
   test("아카데미 관리자와 이미 같은 등급인 사람은 건너뛰고, 바꿀 사람이 없으면 카드를 만들지 않는다", async () => {
     const mixed = await tool.propose(ctx(), { level: "manager", people: ["김교사", "이관리", "박원장"] });
     expect(mixed.summary).toContain("1명을 이 학교의 학교 관리자로 지정합니다: 김교사(kim).");
-    expect(mixed.summary).toContain("박원장(boss)은 아카데미 관리자라");
-    expect(mixed.summary).toContain("이관리(lee)은 이미 학교 관리자입니다.");
+    expect(mixed.summary).toContain("아카데미 관리자는 모든 학교를 관리하므로 학교 등급을 바꾸지 않습니다: 박원장(boss).");
+    expect(mixed.summary).toContain("이미 학교 관리자라 건너뜁니다: 이관리(lee).");
     const none = await tool.propose(ctx(), { level: "manager", people: ["이관리"] });
     expect(none.read).toBe(true);
     expect(none.summary).toContain("바꿀 사람이 없어 카드를 만들지 않았습니다.");
