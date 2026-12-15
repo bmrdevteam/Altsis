@@ -41,7 +41,12 @@ const MIN_REASON = 20;
  *   PR 쪽 브랜치의 파일이 기준선 안이면 이 PR이 키운 것이 아니다(남은 차이는 대상 브랜치에 먼저 들어간 내용).
  *   작업 브랜치(sweep)의 기준선만 보면, 다른 기능이 먼저 들어간 시험 서버 브랜치로 가는 반영 PR이 실패했다.
  */
-export const checkSizes = (sizes, baseline, exceptions, { targetSizeOf = () => null, sourceSizeOf = () => null } = {}) => {
+export const checkSizes = (
+  sizes,
+  baseline,
+  exceptions,
+  { targetSizeOf = () => null, sourceSizeOf = () => null, ratchetOnTarget = false } = {}
+) => {
   const errors = [];
   const shrunk = [];
   const base = baseline?.files || {};
@@ -49,7 +54,18 @@ export const checkSizes = (sizes, baseline, exceptions, { targetSizeOf = () => n
   for (const [file, lines] of Object.entries(sizes)) {
     const pinned = PINNED[file];
     const limit = Object.prototype.hasOwnProperty.call(base, file) ? base[file] : NEW_FILE_LIMIT;
-    if (lines > limit) {
+    // 작업 PR(→ alter-feature-sweep)은 대상 브랜치에서의 줄 수가 상한이다. 기준선 JSON을 손으로 낮추지 않아도
+    // 한 번 줄어든 파일은 다시 늘 수 없다(래칫이 저절로 조인다). 기준선은 그보다 클 때도 상한으로 남는다.
+    if (ratchetOnTarget && Object.prototype.hasOwnProperty.call(base, file)) {
+      const onTarget = targetSizeOf(file);
+      if (Number.isInteger(onTarget) && onTarget < base[file] && lines > onTarget) {
+        errors.push(
+          `${file}: 대상 브랜치의 ${onTarget}줄에서 ${lines}줄로 늘었습니다(기준선 ${base[file]}줄 안이어도 줄어든 파일은 다시 늘 수 없습니다).${pinned ? ` ${pinned.hint}` : " 늘린 책임을 새 파일로 나누세요."}`
+        );
+        continue;
+      }
+    }
+    if (!ratchetOnTarget && lines > limit) {
       const onTarget = targetSizeOf(file);
       const onSource = sourceSizeOf(file);
       if (Number.isInteger(onTarget) && lines <= onTarget) continue;
