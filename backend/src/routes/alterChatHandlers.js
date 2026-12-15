@@ -366,8 +366,7 @@ export const postAlterConfirmation = async (req, res) => {
 };
 
 /**
- * Audit log view. Owner sees every academy. Admin sees one academy summary.
- * There is no download route.
+ * Audit log view. Owner sees every academy (and turn traces with ?traces=1). Admin sees one academy summary.
  * @route GET /ai/alter/audits
  */
 export const getAlterAudits = async (req, res) => {
@@ -378,6 +377,7 @@ export const getAlterAudits = async (req, res) => {
       queryAcademyId: req.query?.academyId,
       from: req.query?.from,
       to: req.query?.to,
+      traces: req.query?.traces === "1",
     });
     return res.status(200).send(result);
   } catch (err) {

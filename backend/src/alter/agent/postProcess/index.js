@@ -8,9 +8,11 @@ export { POST_STEPS, FINAL_TEXT_STEP, cardWeekendOf } from "./steps.js";
 /**
  * 이번 턴의 단계 기록. 줄마다 { name, needsModel, at(턴 시작부터 ms), ms, modelCalls, error?, skipped? }.
  * modelCalls()는 지금까지 이 턴에서 부른 모델 호출 수를 돌려준다.
+ * onError(name)는 단계가 실패해 기록을 마친 뒤 부른다(턴 기록이 실패한 턴도 남기게, agent/turnTrace.js).
  * @param {() => number} modelCalls
+ * @param {{ onError?: (name: string) => void }} [hooks]
  */
-export const createStageTrace = (modelCalls = () => 0) => {
+export const createStageTrace = (modelCalls = () => 0, { onError } = {}) => {
   const turnStarted = Date.now();
   const stages = [];
   /**
@@ -34,6 +36,7 @@ export const createStageTrace = (modelCalls = () => 0) => {
     } finally {
       row.ms = Date.now() - started;
       row.modelCalls = modelCalls() - callsBefore;
+      if (row.error && typeof onError === "function") onError(name);
     }
   };
   /** 붙지 않은 단계도 이름을 남겨 순서를 볼 수 있게 한다. */

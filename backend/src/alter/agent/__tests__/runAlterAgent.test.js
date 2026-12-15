@@ -68,11 +68,17 @@ describe("runAlterAgent", () => {
       await answer("AI 기능은 켜져 있습니다.");
       // #1055: 다른 학교라서 볼 수 없다는 답은 거절로 센다.
       await answer("Alt 학교(alt)의 학사일정은 이 계정에서 열람·수정할 수 없어요.");
-      expect(recorded.map((entry) => [entry.decision, entry.reasonCode])).toEqual([
+      const answers = recorded.filter((entry) => entry.decision !== "trace");
+      expect(answers.map((entry) => [entry.decision, entry.reasonCode])).toEqual([
         ["partial", "partial_answer"],
         ["cannot", "capability_gap"],
         ["deny", "SCOPE_DENIED"],
       ]);
+      // 턴마다 턴 기록이 한 줄씩 남는다(#875). 사용자 글은 싣지 않는다.
+      const traces = recorded.filter((entry) => entry.decision === "trace");
+      expect(traces).toHaveLength(4);
+      expect(traces[0].stages.map((row) => row.name)).toEqual(expect.arrayContaining(["preload", "loop", "outcome-audit", "final-text"]));
+      expect(JSON.stringify(traces)).not.toContain("AI 설정을 요약");
     } finally {
       resetAuditPort();
     }
