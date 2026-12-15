@@ -1,4 +1,4 @@
-import { draftOnly, dueFacts, titlesMatch } from "../submissionStatus.js";
+import { draftOnly, dueFacts, targetFacts, titlesMatch } from "../submissionStatus.js";
 
 describe("제출 현황의 마감 사실(2026-12-12 하루 평가: 마감을 몰라 되물음)", () => {
   test("미제출이 있고 마감이 있는 양식만 마감을 사실로 낸다", () => {
@@ -29,5 +29,14 @@ describe("비공개 초안에만 맞는 이름(2026-12-12 햇살중: 안 낸 학
   });
   test("초안에도 없으면 찾을 수 없음", () => {
     expect(draftOnly({ visible: [pair("실험 보고서", true)] }, "광합성 퀴즈").error).toBe("양식을 찾을 수 없습니다.");
+  });
+});
+
+describe("응답 대상 밖의 사실(#1246 Muse 재검증)", () => {
+  test("대상이 0명이면 미응답자가 없다고, 대상 밖에서 낸 사람은 이름으로 준다", () => {
+    expect(targetFacts({ noTargets: true })).toContain("미응답자는 없습니다");
+    expect(targetFacts({ noTargets: true, outsideCount: 1, outsideNames: ["관리자뮤즈"] })).toContain("관리자뮤즈");
+    expect(targetFacts({ total: 3, outsideCount: 1, outsideNames: ["김선생"] })).toBe("응답 대상이 아닌 1명(작성자·관리자)이 직접 냈습니다: 김선생.");
+    expect(targetFacts({ total: 3 })).toBe("");
   });
 });

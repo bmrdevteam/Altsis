@@ -18,7 +18,7 @@ import { gateTeacher } from "../lib/readGate.js";
 import { gradingLines, gradingMode } from "../lib/gradingPlan.js";
 import { digestResponses } from "../lib/responseDigest.js";
 import { pickReadableForm } from "../lib/readableForm.js";
-import { projectFormStatus } from "../lib/submissionStatus.js";
+import { projectFormStatus, targetFacts } from "../lib/submissionStatus.js";
 
 const ROW_CAP = 500;
 
@@ -41,11 +41,12 @@ const fail = (summary) => ({ summary, error: summary });
 const statusLine = async (ctx, form, board) => {
   try {
     const status = await (ctx.deps?.formStatus || projectFormStatus)(ctx.academyId, form, board);
-    if (!status?.total) return "";
+    const extra = targetFacts(status || {});
+    if (!status?.total) return extra ? `\n제출 현황: ${extra} 미응답자를 물었으면 이 사실을 그대로 답하세요.` : "";
     const missing = status.missingCount
       ? ` · 미제출 ${status.missingCount}명${status.missingNames?.length ? `: ${status.missingNames.join(", ")}${status.truncated ? " 외" : ""}` : ""}`
       : " · 미제출 없음";
-    return `\n제출 현황(대상 ${status.total}명): 제출 ${status.submittedCount}명${missing}. 미응답자를 물었으면 이 명단을 그대로 답하세요.`;
+    return `\n제출 현황(대상 ${status.total}명): 제출 ${status.submittedCount}명${missing}.${extra ? ` ${extra}` : ""} 미응답자를 물었으면 이 명단을 그대로 답하세요.`;
   } catch (err) {
     logger.error(`alter read_form_responses status: ${err.message}`);
     return "";
