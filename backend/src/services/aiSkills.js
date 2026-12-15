@@ -5649,11 +5649,12 @@ export const runAlterSkill = async ({
       // 사용자 정의 스킬. 러너가 이 학교·이 사용자 기준으로 다시 읽는다.
       ...(customSkillId ? { customSkillId } : {}),
     });
+    // 결과를 통째로 넘긴다(고르면 schoolContext 같은 새 필드가 빠짐, #878). 나갈 필드는 alterTurnHandler turnReply가 고른다.
     return {
+      ...result,
       skill,
       text: result.text,
       review: null,
-      draft: null,
       tokenUsage: result.tokenUsage,
       links: result.links || [],
       images: result.images || [],
@@ -5661,7 +5662,6 @@ export const runAlterSkill = async ({
       draft: result.draft || null,
       confirmation: result.confirmation || null,
       ask: result.ask || null,
-      customSkill: result.customSkill || null,
     };
   }
 
