@@ -13,6 +13,7 @@
  */
 
 import crypto from "node:crypto";
+import { archiveEditScope, isHomeroomOf } from "../../../services/archiveAuthority.js";
 import { isPiiArchiveLabel } from "../../../services/alterSearchCatalog.js";
 import { quoteWith } from "../../core/particle.js";
 import { pickTargetLabels } from "./evaluationDraftTarget.js";
@@ -32,24 +33,16 @@ export const writableArchiveFields = (item) =>
   );
 
 /**
- * 이 기록 항목을 내가 고칠 수 있는 범위. 화면의 저장 규칙(archives.updateByRegistration)과 같다.
- * @returns {"all" | "mine" | ""} all: 이 학교 학생 전부, mine: 담임·부담임인 학생만, "": 고칠 수 없음
+ * 이 기록 항목을 내가 고칠 수 있는 범위: "all" 이 학교 학생 전부, "mine" 담임·부담임 학생, "self" 자기 기록, "" 없음.
+ * 판정은 학생 기록 화면(archives.updateByRegistration)과 같은 services/archiveAuthority.js가 한다(#1149).
  */
-export const archiveEditScope = (item, { manager = false, teacher = false } = {}) => {
-  if (!item) return "";
-  if (manager && item.authManager === "viewAndEdit") return "all";
-  if (!teacher) return "";
-  if (item.authTeacher === "viewAndEditStudents") return "all";
-  if (item.authTeacher === "viewAndEditMyStudents") return "mine";
-  return "";
-};
+export { archiveEditScope };
 
-/** 그 학생 등록이 내 범위 안인지(mine이면 담임·부담임). */
+/** 그 학생 등록이 내 범위 안인지(mine이면 담임·부담임, self면 내 등록). */
 export const inScope = (scope, studentReg, userId) => {
   if (scope === "all") return true;
-  if (scope !== "mine") return false;
-  const me = idText(userId);
-  return Boolean(me) && (idText(studentReg?.teacher) === me || idText(studentReg?.subTeacher) === me);
+  if (scope === "mine") return isHomeroomOf(studentReg, userId);
+  return scope === "self" && Boolean(idText(userId)) && idText(studentReg?.user) === idText(userId);
 };
 
 /** 말한 기록 항목 이름 → 고칠 수 있는 항목 하나. */
@@ -77,44 +70,49 @@ export const matchArchiveStudent = (rows = [], said = "") => {
 };
 
 /**
- * @param {{ item: object, rows: Array<{ _id, user, studentId, studentName, data }>, entries: Array<{ student: string, field: string, value: string }>, overwrite?: boolean }} args
+ * @param {{ item: object, rows: Array<{ _id, user, studentId, studentName, data }>, entries: Array<{ student: string, field: string, value: string }>, overwrite?: boolean, others?: Array<object>, selfOnly?: boolean }} args
  *   rows[].data: 그 학생 기록의 이 항목 값(object면 칸 값 객체, array면 줄 배열)
- * @returns {{ changes: Array<{ registration: string, studentName: string, label: string, value: string, before: string }>, kept: Array<{ studentName: string, label: string }>, problems: string[], append: boolean }}
+ *   others: 이 학교 학생이지만 내 범위 밖인 등록(이름이 거기 맞으면 "없는 학생"이 아니라 "범위 밖"), selfOnly: 자기 기록만 고칠 수 있음
+ * @returns {{ changes: Array<{ registration: string, studentName: string, label: string, value: string, before: string }>, kept: Array<{ studentName: string, label: string }>, problems: string[], issues: Array<{ code: string, text: string }>, append: boolean }}
+ *   issues[].code: 왜 못 넣는지(#1149). 칸 이름이 틀린 것과 권한이 없는 것을 같은 말로 하지 않는다.
  */
-export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = false }) => {
+export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = false, others = [], selfOnly = false }) => {
   const fields = writableArchiveFields(item);
   const allLabels = (Array.isArray(item?.fields) ? item.fields : []).map((field) => field?.label).filter(Boolean);
   const append = isArrayItem(item);
   const changes = [];
   const kept = [];
   const problems = [];
+  const issues = [];
+  const problem = (code, text) => {
+    problems.push(text);
+    issues.push({ code, text });
+  };
   const seen = new Set();
   for (const entry of entries) {
     const who = matchArchiveStudent(rows, entry.student);
     if (who.ambiguous) {
-      problems.push(`${entry.student}: 같은 이름의 학생이 ${who.ambiguous.length}명이라 학생 아이디로 골라야 합니다`);
+      problem("AMBIGUOUS_STUDENT", `${entry.student}: 같은 이름의 학생이 ${who.ambiguous.length}명이라 학생 아이디로 골라야 합니다`);
       continue;
     }
     if (!who.row) {
-      problems.push(`${entry.student}: 이 기록을 고칠 수 있는 이번 학기 학생이 아닙니다`);
+      const outside = selfOnly || Boolean(matchArchiveStudent(others, entry.student).row || matchArchiveStudent(others, entry.student).ambiguous);
+      if (outside) problem("STUDENT_OUT_OF_SCOPE", `${entry.student}: ${selfOnly ? "자기 기록만 고칠 수 있습니다" : "이 기록을 고칠 수 있는 내 범위 밖의 학생입니다"}`);
+      else problem("NO_SUCH_STUDENT", `${entry.student}: 이번 학기 이 학교 학생 중 맞는 학생이 없습니다`);
       continue;
     }
     const which = matchField(fields, entry.field);
     if (!which.field) {
       const blocked = allLabels.find((label) => squash(label) === squash(entry.field));
-      problems.push(
-        which.ambiguous
-          ? `${entry.field}: 맞는 칸이 여럿입니다(${which.ambiguous.map((field) => field.label).join(", ")})`
-          : blocked
-            ? `${blocked}: 파일·개인정보 칸이라 Alter가 쓰지 않습니다`
-            : `${entry.field}: 「${item?.label}」 기록에 없는 칸입니다(칸: ${fields.map((field) => field.label).join(", ") || "없음"})`
-      );
+      if (which.ambiguous) problem("AMBIGUOUS_FIELD", `${entry.field}: 맞는 칸이 여럿입니다(${which.ambiguous.map((field) => field.label).join(", ")})`);
+      else if (blocked) problem("FIELD_NOT_WRITABLE", `${blocked}: 파일·개인정보 칸이라 Alter가 쓰지 않습니다(권한 문제 아님, 화면에서 직접 입력)`);
+      else problem("NO_SUCH_FIELD", `${entry.field}: 「${item?.label}」 기록에 없는 칸입니다(칸: ${fields.map((field) => field.label).join(", ") || "없음"})`);
       continue;
     }
     const { field } = which;
     const checked = normalizeValue(field, entry.value);
     if (checked.bad) {
-      problems.push(`${who.row.studentName} ${field.label}: ${checked.bad}`);
+      problem("VALUE_INVALID", `${who.row.studentName} ${field.label}: ${checked.bad}`);
       continue;
     }
     const key = `${idText(who.row)}|${field.label}`;
@@ -135,7 +133,7 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
     }
     changes.push({ registration: idText(who.row), studentName: who.row.studentName, label: field.label, value: checked.value, before });
   }
-  return { changes, kept, problems, append };
+  return { changes, kept, problems, issues, append };
 };
 
 /** 저장할 데이터: 한 줄 기록은 지금 값에 바꾼 칸만 얹고, 여러 줄 기록은 학생마다 새 줄 하나를 덧붙인다. */

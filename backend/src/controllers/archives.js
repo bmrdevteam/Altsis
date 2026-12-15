@@ -9,6 +9,7 @@ import { Archive } from "../models/Archive.js";
 import { School } from "../models/School.js";
 import { Registration } from "../models/Registration.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { decideArchiveEdit } from "../services/archiveAuthority.js";
 import mongoose from "mongoose";
 const ObjectId = mongoose.Types.ObjectId;
 import _ from "lodash";
@@ -278,52 +279,34 @@ export const updateByRegistration = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("formArchive_Item") });
     }
 
-    /* check permission: manager with authManager permission can edit */
-    if (
-      isSchoolManager(user, archive.school) &&
-      formArchiveItem?.authManager === "viewAndEdit"
-    ) {
-      /* manager: allowed */
-    } else if (
-      /* check if student is editing their own archive */
-      formArchiveItem.authStudent === "viewAndEdit" &&
-      archive.user.equals(user._id)
-    ) {
-      /* student self-edit: allowed */
-    } else if (formArchiveItem.authTeacher === "viewAndEditStudents") {
-      const studentRegistration = await Registration(user.academyId).findById(
-        req.body.registration
-      );
-
-      if (!studentRegistration) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
+    /* check permission: 화면과 Alter가 같은 판정(services/archiveAuthority.js, #1149) */
+    const facts = {
+      manager: isSchoolManager(user, archive.school),
+      self:
+        formArchiveItem.authStudent === "viewAndEdit" &&
+        archive.user.equals(user._id),
+      userId: user._id,
+    };
+    let decision = decideArchiveEdit(formArchiveItem, facts);
+    if (decision.pending) {
+      facts.studentReg =
+        (await Registration(user.academyId).findById(req.body.registration)) ||
+        null;
+      if (facts.studentReg && decision.pending === "all") {
+        facts.teacher = Boolean(
+          await Registration(user.academyId).findOne({
+            season: facts.studentReg.season,
+            user: user._id,
+            role: "teacher",
+          })
+        );
       }
-
-      const teacherRegistration = await Registration(user.academyId).findOne({
-        season: studentRegistration.season,
-        user: user._id,
-        role: "teacher",
-      });
-      if (!teacherRegistration) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-    } else if (formArchiveItem.authTeacher === "viewAndEditMyStudents") {
-      const studentRegistration = await Registration(user.academyId).findById(
-        req.body.registration
-      );
-
-      if (!studentRegistration) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-
-      if (
-        !studentRegistration.teacher?.equals(user._id) &&
-        !studentRegistration.subTeacher?.equals(user._id)
-      ) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-    } else {
-      return res.status(400).send({});
+      decision = decideArchiveEdit(formArchiveItem, facts);
+    }
+    if (!decision.ok) {
+      return decision.status === 403
+        ? res.status(403).send({ message: PERMISSION_DENIED })
+        : res.status(400).send({});
     }
 
     let bulkLock = null;
