@@ -100,8 +100,9 @@ export default defineTool({
       const resolved = await resolveTarget(setting, ctx, args.target);
       if (resolved.target) {
         row.target = resolved.target.label;
+        if (resolved.target.note) row.note = resolved.target.note;
         const blocked = typeof setting.check === "function" ? setting.check(ctx, resolved.target) : "";
-        if (blocked) row.note = blocked;
+        if (blocked) row.note = [row.note, blocked].filter(Boolean).join(" ");
         try {
           row.current = setting.show(await setting.read(ctx, resolved.target));
         } catch {
