@@ -80,6 +80,7 @@ describe("alter tool contract", () => {
       "save_course_evaluations",
       "get_student_records",
       "save_student_records",
+      "remove_student_records",
       "save_syllabus_info",
       "web_search",
       "generate_image",

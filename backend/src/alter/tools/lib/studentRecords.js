@@ -69,11 +69,13 @@ export const projectArchiveItem = (item, raw) => {
   const moreFields = Math.max(0, fields.length - FIELD_LIMIT);
   if (item.dataType === "array") {
     const list = Array.isArray(raw) ? raw : [];
-    const recent = list.slice(-ENTRY_LIMIT).reverse();
+    const start = Math.max(0, list.length - ENTRY_LIMIT);
+    // 줄 번호(1부터, 저장 순서)를 붙인다: 지우기(remove_student_records rows)가 이 번호로 줄을 고른다(#1252).
+    const recent = list.slice(start).map((entry, index) => ({ no: start + index + 1, entry })).reverse();
     return compact({
       label: clip(item.label, 40),
       total: list.length,
-      entries: recent.map((entry) => projectEntry(fields, entry)).filter((row) => Object.keys(row).length),
+      entries: recent.map(({ no, entry }) => ({ 줄: no, ...projectEntry(fields, entry) })).filter((row) => Object.keys(row).length > 1),
       moreEntries: list.length > recent.length ? list.length - recent.length : undefined,
       moreFields: moreFields || undefined,
     });
