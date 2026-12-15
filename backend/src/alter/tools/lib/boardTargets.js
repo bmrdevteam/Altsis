@@ -11,6 +11,7 @@
 
 import { Board, Enrollment, Syllabus } from "../../../models/index.js";
 import { canManageForm } from "../../../services/altForms.js";
+import { listBoardsOnScreen } from "../../../services/boardList.js";
 import { teachesCourse } from "./courseRole.js";
 import { titlePattern } from "./settingsCatalog.js";
 
@@ -42,11 +43,50 @@ export const loadManageableBoards = async (ctx, { check = canManageForm } = {}) 
     ],
   });
   // 수업 보드는 학교 범위로 저장되지만 목록은 그 수업의 학기에서만 보인다(지난 학기 같은 이름 수업 보드 제외).
-  return boards.filter(
+  const usable = boards.filter(
     (board) =>
       check(board, ctx.user) &&
       (!board.syllabus || !seasonId || String(board.season || "") === seasonId)
   );
+  return orderLikeScreen(ctx, usable, check);
+};
+
+/** 보드 목록 화면에 없는 보드(관리자가 주소로만 여는 보드). 고르라고 내미는 후보에서는 뺀다(#1189). */
+const OFF_LIST = new WeakSet();
+export const isOffList = (board) => Boolean(board && typeof board === "object" && OFF_LIST.has(board));
+
+/**
+ * 지금 연 보드를 맨 앞에, 다음은 보드 목록 화면에 보이는 보드, 그 뒤에 목록에 없는 보드.
+ * 2026-12-15 #1189: 관리자 계정의 보드 고르기 카드가 화면 목록에 없는 보드 6곳을 내밀고, 지금 연 새 보드는 빠졌다.
+ * 연 보드가 학기·범위 조건에 걸려 위 조회에 없더라도 사용자가 화면에서 연 보드이므로 넣는다(#1185 연 글을 못 찾음).
+ */
+const orderLikeScreen = async (ctx, boards, check) => {
+  const openId = String(ctx.pageContext?.boardId || "");
+  let open = boards.find((board) => String(board._id) === openId) || null;
+  if (!open && ID_RE.test(openId)) {
+    const row = await Board(ctx.academyId).findOne({ _id: openId, school: ctx.school?._id || ctx.schoolId, isActive: true });
+    if (row && check(row, ctx.user)) open = row;
+  }
+  const school = ctx.school?._id ? ctx.school : null;
+  const seasonId = String(ctx.seasonId || ctx.season?._id || "");
+  const listed = school
+    ? new Set(
+        (await listBoardsOnScreen({ academyId: ctx.academyId, school, user: ctx.user, seasonId: ID_RE.test(seasonId) ? seasonId : null, lean: true })).map(
+          (board) => String(board._id)
+        )
+      )
+    : null;
+  const rest = boards.filter((board) => board !== open);
+  const on = listed ? rest.filter((board) => listed.has(String(board._id))) : rest;
+  const off = listed ? rest.filter((board) => !listed.has(String(board._id))) : [];
+  off.forEach((board) => OFF_LIST.add(board));
+  return [...(open ? [open] : []), ...on, ...off];
+};
+
+/** 고르라고 내밀 후보: 화면 목록에 있는 보드(없으면 전체) 앞 6곳. 이름으로 짚으면 목록 밖 보드도 고를 수 있다. */
+const shortlist = (list) => {
+  const shown = list.filter((board) => !isOffList(board));
+  return (shown.length ? shown : list).slice(0, 6);
 };
 
 /** 이번 학기 내가 가르치는 수업 중 활성 수업 보드가 없는 것. 수업 화면의 「보드 만들기」와 같은 대상. */
@@ -159,19 +199,19 @@ const pickBoardBy = (boards, query, openBoardId = "", { message = "" } = {}) => 
     const open = list.find((board) => String(board._id) === String(openBoardId || ""));
     if (open) return { board: open };
     if (list.length === 1) return { board: list[0] };
-    return { candidates: list.slice(0, 6) };
+    return { candidates: shortlist(list) };
   }
   if (ID_RE.test(text) || text.startsWith(COURSE_TARGET_PREFIX)) {
     const byId = list.find((board) => String(board._id) === text);
-    return byId ? { board: byId } : { candidates: list.slice(0, 6) };
+    return byId ? { board: byId } : { candidates: shortlist(list) };
   }
   const exact = list.filter((board) => squash(boardLabel(board)) === squash(text));
   if (exact.length === 1) return { board: exact[0] };
   const pattern = titlePattern(text);
   const partial = list.filter((board) => pattern?.test(boardLabel(board)) || nameWithGenericRest(text, boardLabel(board)));
   if (partial.length === 1) return { board: partial[0] };
-  if (partial.length > 1) return { candidates: partial.slice(0, 6) };
-  return { candidates: list.slice(0, 6), missed: true };
+  if (partial.length > 1) return { candidates: shortlist(partial) };
+  return { candidates: shortlist(list), missed: true };
 };
 
 /** 고를 보드가 여럿일 때 모델에게 주는 말. 목록은 이름만(보드 안의 글·명단은 넣지 않는다). */

@@ -17,6 +17,7 @@ import { boardLabel, pickBoard } from "../lib/boardTargets.js";
 import { seoulLabel } from "../lib/wallTime.js";
 import {
   audienceLine,
+  boardNames,
   chars,
   countComments,
   dayOf,
@@ -108,7 +109,7 @@ export default defineTool({
         null
       );
       if (!picked.board) {
-        const names = scopeAll.slice(0, 12).map((entry) => `「${boardLabel(entry.board)}」`).join(", ");
+        const names = boardNames(scopeAll);
         const why = picked.missed ? `${quoteWith(args.board.slice(0, 40), "이/가")} 들어간 보드가 없습니다.` : "어느 보드인지 사용자에게 물으세요.";
         return { summary: `${why} 볼 수 있는 보드: ${names}.` };
       }
