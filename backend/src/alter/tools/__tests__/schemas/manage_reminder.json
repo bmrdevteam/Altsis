@@ -6,9 +6,10 @@
       "enum": [
         "update",
         "complete",
+        "reopen",
         "delete"
       ],
-      "description": "update 고치기, complete 완료, delete 지우기"
+      "description": "update 고치기, complete 완료, reopen 완료 되돌리기, delete 지우기"
     },
     "reminder": {
       "type": "string",

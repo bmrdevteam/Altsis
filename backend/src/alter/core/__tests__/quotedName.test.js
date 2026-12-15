@@ -1,4 +1,4 @@
-import { keepQuotedName, quotedNames } from "../quotedName.js";
+import { keepQuotedName, quotedNames, withQuotedNames } from "../quotedName.js";
 
 describe("따옴표로 준 이름 그대로 쓰기(#1194)", () => {
   it("따옴표 안의 글을 꺼낸다", () => {
@@ -18,5 +18,18 @@ describe("따옴표로 준 이름 그대로 쓰기(#1194)", () => {
     expect(keepQuotedName("점검", message)).toBe("점검");
     expect(keepQuotedName("신청 양식", "'가 신청 양식'과 '나 신청 양식' 둘 다")).toBe("신청 양식");
     expect(keepQuotedName("밤 점검", "따옴표 없는 말")).toBe("밤 점검");
+  });
+});
+
+describe("withQuotedNames (#1242)", () => {
+  test("질문이 따옴표 글자를 잃으면 그대로 붙인다", () => {
+    const out = withQuotedNames("Muse 시험이 들어간 양식", "'[Muse 시험]'이 들어간 양식 다 찾아 줘");
+    expect(out).toContain("'[Muse 시험]'");
+  });
+  test("질문에 이미 있으면 그대로 둔다", () => {
+    expect(withQuotedNames("[Muse 시험] 양식", "'[Muse 시험]' 양식 찾아")).toBe("[Muse 시험] 양식");
+  });
+  test("따옴표가 없으면 그대로", () => {
+    expect(withQuotedNames("양식 목록", "양식 보여 줘")).toBe("양식 목록");
   });
 });
