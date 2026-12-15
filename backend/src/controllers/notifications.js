@@ -5,7 +5,10 @@
  */
 import { logger } from "../log/logger.js";
 import { Notification, User } from "../models/index.js";
-import { getOrCreateNotificationSetting } from "../services/notifications.js";
+import {
+  getOrCreateNotificationSetting,
+  notifyNotificationsChecked,
+} from "../services/notifications.js";
 import {
   getVapidPublicKey,
   upsertPushSubscription,
@@ -132,8 +135,6 @@ export const find = async (req, res) => {
  * @param {Object} req.user
  *
  * @param {Object} res
- *
- *
  */
 export const check = async (req, res) => {
   try {
@@ -155,7 +156,7 @@ export const check = async (req, res) => {
       notification.checked = true;
       await notification.save();
     }
-
+    notifyNotificationsChecked(req.user);
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
@@ -177,8 +178,6 @@ export const check = async (req, res) => {
  * @param {Object} req.user
  *
  * @param {Object} res
- *
- *
  */
 export const remove = async (req, res) => {
   try {
@@ -239,7 +238,7 @@ export const bulkCheck = async (req, res) => {
       },
       { checked: true }
     );
-
+    notifyNotificationsChecked(req.user);
     return res.status(200).send({
       deletedCount: deleteResult.deletedCount || 0,
       checkedCount: updateResult.modifiedCount || 0,

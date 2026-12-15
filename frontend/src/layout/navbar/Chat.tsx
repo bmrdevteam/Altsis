@@ -11,6 +11,25 @@ import ChatWindow from "./ChatWindow";
 import audioURL from "assets/audio/notification-a.mp3";
 import { updateChatAppBadge } from "utils/appBadge";
 import { subscribeChatRoomsReload } from "utils/chatRoomsReload";
+import { isChatRoomOpen } from "utils/activeChatRoom";
+import { subscribeOpenChatPanel, TOpenChatPanel } from "utils/chatPanelEvents";
+import { closeReadChatTray } from "utils/pushTray";
+import { useResumeRefresh } from "utils/resumeRefresh";
+import { useSocketReconnect } from "./chatUi/useSocketReconnect";
+
+/** 목록에 아직 없는 보드 채팅방 (보드 화면이 알려 준 id만으로 연다) */
+const boardRoomStub = (roomId: string, boardId: string): TChatRoom => {
+  const now = new Date().toISOString();
+  return {
+    _id: roomId,
+    type: "board",
+    board: boardId,
+    participants: [],
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+};
 
 const Chat = () => {
   const { currentUser, currentSchool, currentSeason } = useAuth();
@@ -23,6 +42,12 @@ const Chat = () => {
   const [archivedRooms, setArchivedRooms] = useState<TChatRoom[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [selectedRoom, setSelectedRoom] = useState<TChatRoom | null>(null);
+  /** 메시지 창 안에서 보고 있는 보드 채팅방 */
+  const [selectedBoardRoom, setSelectedBoardRoom] = useState<TChatRoom | null>(
+    null
+  );
+  /** 보드 채팅 탭의 전체 화면 버튼으로 열 때: 창을 새로 띄워 전체 화면으로 시작 */
+  const [panelOpen, setPanelOpen] = useState({ key: 0, fullscreen: false });
   const [chatWindowActive, setChatWindowActive] = useState(false);
   const [chatEnabled, setChatEnabled] = useState<boolean | null>(null);
 
@@ -85,6 +110,8 @@ const Chat = () => {
       });
       if (epoch !== loadRoomsEpochRef.current) return;
       setArchivedRooms(archived);
+      // 앱에서 다 읽은 방의 잠금화면 알림을 닫아 휴대폰 아이콘 뱃지도 지운다
+      void closeReadChatTray([...dmRooms, ...board, ...archived]);
     } catch (err: any) {
       if (epoch !== loadRoomsEpochRef.current) return;
       // Chat may not be enabled
@@ -111,7 +138,10 @@ const Chat = () => {
       });
     });
 
-    newSocket.on("new_message", () => {
+    newSocket.on("new_message", (data?: { room?: string }) => {
+      // 지금 열어 둔 방이면 그 화면이 읽음 처리 후 목록을 다시 부른다.
+      // 여기서 먼저 부르면 읽기 전 값으로 뱃지가 다시 올라간다.
+      if (isChatRoomOpen(data?.room)) return;
       loadRooms();
       // 포그라운드에서만 재생 (백그라운드 play는 Chrome 빈 미디어 알림 유발)
       if (
@@ -131,6 +161,11 @@ const Chat = () => {
     });
 
     newSocket.on("participant_removed", () => {
+      loadRooms();
+    });
+
+    // 다른 기기(휴대폰·PC)에서 읽었을 때도 뱃지를 지운다
+    newSocket.on("room_read_self", () => {
       loadRooms();
     });
 
@@ -154,6 +189,40 @@ const Chat = () => {
     });
   }, [currentUser?._id, currentSeason?._id, currentSchool?._id]);
 
+  // 끊겼다 다시 붙거나 앱으로 돌아오면 놓친 메시지·읽음을 서버 값으로 맞춘다
+  const loadRoomsRef = useRef(loadRooms);
+  loadRoomsRef.current = loadRooms;
+  useSocketReconnect(socket, () => void loadRoomsRef.current());
+  useResumeRefresh(() => void loadRoomsRef.current());
+
+  // 보드 채팅 탭의 전체 화면 버튼 → 메시지 창에서 그 방을 크게 연다
+  const openBoardRoomInPanel = (detail: TOpenChatPanel) => {
+    const list = boardRoomsRef.current;
+    const target =
+      list.find((r) => r._id === detail.boardRoomId) ||
+      (detail.boardId
+        ? list.find((r) => r.board === detail.boardId && r.isGeneral) ||
+          list.find((r) => r.board === detail.boardId)
+        : undefined) ||
+      (detail.boardRoomId && detail.boardId
+        ? boardRoomStub(detail.boardRoomId, detail.boardId)
+        : null);
+    if (!target) return;
+    setSelectedRoom(null);
+    setSelectedBoardRoom(target);
+    setPanelOpen((prev) => ({
+      key: prev.key + 1,
+      fullscreen: !!detail.fullscreen,
+    }));
+    setChatWindowActive(true);
+  };
+  const openBoardRoomRef = useRef(openBoardRoomInPanel);
+  openBoardRoomRef.current = openBoardRoomInPanel;
+  useEffect(
+    () => subscribeOpenChatPanel((detail) => openBoardRoomRef.current(detail)),
+    []
+  );
+
   // Web Push 클릭 → ?chatRoom= 딥링크
   useEffect(() => {
     const chatRoomId = searchParams.get("chatRoom");
@@ -172,6 +241,7 @@ const Chat = () => {
 
     if (target) {
       setSelectedRoom(target);
+      setSelectedBoardRoom(null);
       setChatWindowActive(true);
     }
   }, [searchParams, rooms, archivedRooms, chatEnabled]);
@@ -186,6 +256,7 @@ const Chat = () => {
   };
 
   const handleChatIconClick = () => {
+    setPanelOpen((prev) => ({ ...prev, fullscreen: false }));
     setChatWindowActive((prev) => !prev);
   };
 
@@ -214,6 +285,10 @@ const Chat = () => {
 
       {chatWindowActive && (
         <ChatWindow
+          key={panelOpen.key}
+          initialFullscreen={panelOpen.fullscreen}
+          boardRoom={selectedBoardRoom}
+          onBoardRoomSelect={setSelectedBoardRoom}
           room={selectedRoom}
           rooms={rooms}
           boardRooms={boardRooms}
