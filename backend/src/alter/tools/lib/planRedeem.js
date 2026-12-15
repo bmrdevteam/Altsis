@@ -29,7 +29,7 @@ export const settlePlan = async ({ academyId, record, action, done, now = Date.n
   if (action === "cancel") next = closePlan(plan, "cancelled");
   else if (!done?.ok) next = closePlan(recordCard(plan, { n: found.n, ok: false, note: done?.message }), "previous_failed");
   else if (planExpired(plan, now)) next = closePlan(plan, "expired");
-  else next = recordCard(plan, { n: found.n, ok: true, saved: done.saved });
+  else next = recordCard(plan, { n: found.n, ok: true, saved: done.saved, shown: done.shown || [] });
   if (next !== plan) await setPlan(academyId, found.home.id, next);
   return { plan: next, cardId: found.home.id };
 };

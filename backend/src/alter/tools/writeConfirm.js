@@ -21,6 +21,7 @@ import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
 import { attachAfterSave } from "./lib/afterSaveSteps.js";
+import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
 
 const writeTools = new Map();
 
@@ -116,6 +117,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   if (ctx?.mode && ctx.mode !== "chat") {
     return { summary: "예약·이벤트 실행에서는 저장하지 않습니다.", error: "FORBIDDEN", readOnly: true };
   }
+  if (readStepRefusal(ctx)) return readStepRefusal(ctx); // 이어 하는 턴의 보여 주기 단계(#1177, lib/resumeGuard.js)
   const parsed = tool.input.safeParse(rawInput || {});
   if (!parsed.success) {
     return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
@@ -135,6 +137,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   const external = externalOnlyWrite(ctx);
   if (external) return external;
   const plan = await tool.propose(ctx, parsed.data);
+  noteSame(ctx, plan);
   // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다.
   // offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
   const offer = plan?.offer?.tool && plan?.offer?.text ? { offer: plan.offer } : {};
@@ -189,6 +192,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     // 저장 뒤 이 쓰기가 차지할 시간. 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
     ...(plan.span ? { span: plan.span } : {}),
   };
+  const covered = coveredByHome(ctx, item);
+  if (covered) return covered;
   if (earlier.some((one) => sameItem(one, item))) {
     return { summary: "같은 내용이 이미 이번 확인 카드에 있습니다. 다시 부르지 마세요.", readOnly: true };
   }
@@ -302,7 +307,7 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     // 확인되지 않은 저장은 "다시 확인"이 같은 확인을 다시 돌릴 수 있게 입력과 저장 결과를 남긴다(#879 Q1 B).
     const unsure = verified.check === "failed" || verified.check === "error";
     const recheck = unsure ? [{ toolName, input: parsed.data, done: { expect: done?.expect ?? null, saved: done?.saved ?? null } }] : null;
-    return { ok: true, text, check: verified.check, ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+    return { ok: true, text, check: verified.check, ...(readBack ? { shown: [toolName] } : {}), ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -340,9 +345,10 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   const refresh = [...new Set(results.map((one) => one.refresh).filter(Boolean))].join(",");
   const links = appLinks(results.flatMap((one) => one.links || []));
   const saved = results.filter((one) => one.ok && one.saved).pop()?.saved;
+  const shown = results.flatMap((one) => (one.ok && one.shown) || []);
   const check = mergeChecks(results.filter((one) => one.ok).map((one) => one.check));
   const recheck = results.flatMap((one) => (one.ok && one.recheck) || []);
-  return { ok: true, text: lines.join("\n"), ...(check ? { check } : {}), ...(recheck.length ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+  return { ok: true, text: lines.join("\n"), ...(shown.length ? { shown } : {}), ...(check ? { check } : {}), ...(recheck.length ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
 };
 
 /**

@@ -5,9 +5,10 @@
  * "글을 만들고 … 만든 글을 다시 찾아 제목과 본문을 보여줘", "셋째 줄을 추가하고 수정된 본문 전체를 보여줘"(#787).
  * 확인 카드를 누르면 턴이 끝나므로, 이 단계는 저장한 도구가 다시 읽은 값으로 결과에 함께 싣는다(writeConfirm).
  * "저장하기 전에 확인을 받아줘"처럼 확인 카드를 달라는 말은 보여 달라는 말이 아니다.
+ * "수정된 본문을 그대로 보여주고, 그다음 공개로 바꿔 줘"처럼 뒤에 할 일이 이어지는 「보여주고」도 보여 달라는 말이다(#1176).
  */
 
-const SHOW = /(보여\s*(줘|주세요|달라|줄래)|다시\s*(찾아|읽어|열어)|알려\s*(줘|주세요)|어떻게\s*(됐|되었)는지|확인해\s*(줘|주세요))/;
+const SHOW = /(보여\s*(줘|주세요|달라|줄래|주고|준\s*(?:뒤|후|다음))|다시\s*(찾아|읽어|열어)|알려\s*(줘|주세요)|어떻게\s*(됐|되었)는지|확인해\s*(줘|주세요))/;
 
 export const asksToSeeSaved = (request = "") => SHOW.test(String(request || ""));
 
@@ -55,4 +56,25 @@ export const afterSaveActions = (clause = "") => {
 export const afterSaveRequest = (own = "") => {
   const clause = afterSaveClause(own);
   return clause ? { clause, actions: afterSaveActions(clause) } : null;
+};
+
+/**
+ * 3) 남은 단계 하나가 보여 주기만 시키는가(#1176 #1177). "복사본의 제목을 보여줘", "수정된 본문을 그대로 보여주고".
+ * 이런 단계는 저장이 아니라 읽기다. 모델이 그 단계에 쓰기 도구(manage_form)를 적어도 읽기로 보고,
+ * 저장한 도구가 다시 읽은 값을 카드 결과에 실었으면 그 자리에서 끝난 단계로 적는다(core/stepPlan.js).
+ * 고치는 말이 "수정된·변경한·공개된"처럼 뒤 낱말을 꾸미기만 하면 시키는 말이 아니다(새 정규식 없이 글자로 본다).
+ */
+const MODIFIER_ENDS = ["된", "한", "던", "될", "할"];
+const asks = (rule, text) => {
+  const all = new RegExp(rule.source, rule.flags.includes("g") ? rule.flags : `${rule.flags}g`);
+  for (let hit = all.exec(text); hit; hit = all.exec(text)) {
+    if (!MODIFIER_ENDS.includes(text.charAt(hit.index + hit[0].length))) return true;
+    if (!hit[0].length) all.lastIndex += 1;
+  }
+  return false;
+};
+
+export const showsOnly = (quote = "") => {
+  const text = String(quote || "");
+  return asksToSeeSaved(text) && !asks(CHANGE, text) && !asks(REMOVE, text) && !asks(PUBLISH, text);
 };
