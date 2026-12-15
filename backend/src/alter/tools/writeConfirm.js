@@ -21,6 +21,7 @@ import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
 import { attachAfterSave } from "./lib/afterSaveSteps.js";
+import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
 
 const writeTools = new Map();
@@ -335,9 +336,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
     return commitOne({ ...base, request: record.request, toolName: record.skillId, input: record.payload?.input, pin: record.payload?.pin });
   }
   const results = [];
-  for (const item of items) {
-    results.push(await commitOne({ ...base, request: record.request, toolName: item?.toolName, input: item?.input, pin: item?.pin }));
-  }
+  const pins = chainedPins(); // 같은 대상을 바꾸는 뒤 항목이 앞 항목의 저장에 걸려 멈추지 않게(#1196).
+  for (const item of items) results.push(pins.after(item, await commitOne({ ...base, request: record.request, toolName: item?.toolName, input: item?.input, pin: pins.of(item) })));
   const lines = results.map((one, i) => `${i + 1}. ${one.ok ? one.text : `저장하지 못했습니다. ${one.message}`}`);
   if (!results.some((one) => one.ok)) {
     return { ok: false, code: results[0]?.code || "INVALID", message: lines.join("\n") };
