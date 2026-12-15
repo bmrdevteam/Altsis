@@ -35,7 +35,7 @@ import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
-import { redeemConfirmation } from "./alterUi/confirmationApi";
+import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
 import { useTaskResume } from "./alterUi/useTaskResume";
 import OpenTasksChip from "./alterUi/OpenTasksChip";
@@ -3018,29 +3018,6 @@ const AlterPanel = ({ onClose }: Props) => {
     }
   };
 
-  /**
-   * 연결이 먼저 끊겼을 때 서버가 그 카드를 끝냈는지 대화 기록에서 기다려 본다(최대 2분).
-   * 끝났으면 true. 그동안 카드는 "작업 중"으로 남는다.
-   */
-  const waitForConfirmationResult = async (convId: string, cardId: string, tries = 24) => {
-    for (let i = 0; i < tries; i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 5000));
-      try {
-        const res = await fetch(`${alterApiBase()}/alter/conversations/${convId}/messages`, {
-          credentials: "include",
-        });
-        if (!res.ok) continue;
-        const data = await res.json();
-        const row = (data.messages || []).find(
-          (m: { confirmation?: { id?: string } }) => m.confirmation?.id === cardId
-        );
-        if (row && row.confirmation?.status && row.confirmation.status !== "pending") return true;
-      } catch {
-        // 다음 번에 다시 본다.
-      }
-    }
-    return false;
-  };
 
   // 카드를 누른 뒤 남은 단계가 있으면 카드 id로 다음 턴을 보낸다(#866).
   const resumeAfterCard = useConfirmationResume((label, cardId) => void runSkill("agent", label, { resumeCardId: cardId }));
@@ -3104,6 +3081,8 @@ const AlterPanel = ({ onClose }: Props) => {
         // 끊긴 요청은 몇 번만, 게이트웨이가 끊은 긴 작업은 서버가 끝낼 때까지 기다려 본다.
         const done = await waitForConfirmationResult(conversationId, card.id, err?.gateway ? 24 : 3);
         if (done) {
+          // 응답은 끊겼어도 저장은 됐다. 열린 화면(보드 글 목록 등)도 새 값을 다시 읽게 한다.
+          if (done.refresh) notifyAlterRefresh(done.refresh);
           await openConversation(conversationId, undefined, { quiet: true });
           return true;
         }
