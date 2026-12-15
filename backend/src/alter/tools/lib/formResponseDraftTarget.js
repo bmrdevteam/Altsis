@@ -55,3 +55,19 @@ export const resolveFormResponseDraftContext = ({ ctx = {}, request = "" } = {})
   if (page.pageType === "activity" && (page.formId || page.activityEditor)) return { stop: ACTIVITY_EDITOR_FILING };
   return { stop: OFF_SCREEN_FILING };
 };
+
+/**
+ * 응답 작성 화면의 에이전트 턴 안내(#868 재검증). 응답 초안 모드에서는 「결재자와 회람은 ○○ 선생님으로 지정해 줘」를
+ * 해냈지만, 에이전트 모드에서는 같은 말에 「지정할 수 있는 도구가 없다」고 답했다. 그 말에 기안·작성 같은 낱말이 없어
+ * 규칙이 응답 초안으로 넘기지 않았고, use_skill 설명에도 결재자·회람이 없었다. 화면이 응답 화면이고 칸이 왔으면
+ * 그 응답의 칸을 채우거나 바꾸는 일은 응답 초안이라는 사실을 말로 주지 않고 화면으로 준다.
+ */
+export const formResponseScreenNote = (pageContext) => {
+  const page = pageContext && typeof pageContext === "object" ? pageContext : {};
+  if (page.pageType !== "form-response" || !hasFields(page)) return "";
+  const title = String(page.formTitle || page.title || page.label || "").trim().slice(0, 60);
+  return (
+    `지금 화면은 양식${title ? ` 「${title}」` : ""}의 응답 작성 화면입니다. 이 응답의 칸(제목·본문·결재자·회람·첨부 등)을 채우거나 바꾸라는 요청은 ` +
+    "use_skill skillId form-response-draft(request에 사용자 말 그대로)로 화면에 넣을 응답 초안을 만드세요. 할 도구가 없다고 답하지 마세요. 제출은 선생님이 화면에서 합니다."
+  );
+};
