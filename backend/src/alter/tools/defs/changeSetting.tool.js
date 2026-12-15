@@ -83,8 +83,10 @@ export default defineTool({
     const note = typeof setting.note === "function" ? setting.note(ctx, target, next) : "";
     const where = target.kind === "self" ? "" : `${target.label}의 `;
     return {
-      summary: `${where}${setting.label}: ${setting.show(current)} → ${setting.show(next)}.${note ? ` ${note}` : ""}`,
+      summary: `${where}${setting.label}: ${setting.show(current)} → ${setting.show(next)}.${target.note ? ` ${target.note}` : ""}${note ? ` ${note}` : ""}`,
       pin: pinOf(setting, target, current),
+      // 「방금 만든 활동」으로 정한 활동은 누를 때 다시 정하지 않게 id로 적는다(#1317).
+      ...(target.kind === "activity" && data.target !== target.id ? { input: { ...data, target: target.id } } : {}),
     };
   },
   async commit(ctx, data, { pin } = {}) {
