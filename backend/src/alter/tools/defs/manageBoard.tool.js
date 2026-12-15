@@ -179,7 +179,7 @@ const plan = async (ctx, data) => {
   return {
     summary: `${summary}${skippedNote}${moreNote}`,
     input: base,
-    pin: peoplePin(board, rows),
+    pin: peoplePin(board, people.found), // 저장 때와 같은 줄로 센다(#1317)
   };
 };
 
