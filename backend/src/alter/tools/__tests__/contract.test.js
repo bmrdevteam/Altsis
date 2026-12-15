@@ -55,6 +55,7 @@ describe("alter tool contract", () => {
       "find_settings",
       "change_setting",
       "get_season_setup",
+      "get_school_dashboard",
       "manage_season",
       "manage_permission_exceptions",
       "manage_registrations",

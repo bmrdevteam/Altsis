@@ -47,5 +47,7 @@ describe("업무 스킬 목록", () => {
     expect(ids("김하늘 학생 수강신청 권한 예외로 허용해 줘")).toContain("admin-setup");
     expect(ids("수강신청 권한 예외 누구야?")).toContain("admin-setup");
     expect(workFlowNote([], "2학년 1반만 수업 개설 가능하게 해 줘")).toContain("manage_permission_exceptions");
+    expect(ids("이번 주 AI 사용량 알려 줘")).toContain("admin-setup");
+    expect(ids("학교 대시보드 요약해 줘")).toContain("admin-setup");
   });
 });

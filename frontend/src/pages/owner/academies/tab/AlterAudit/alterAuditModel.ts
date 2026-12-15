@@ -59,6 +59,7 @@ export const TOOL_LABELS: Record<string, string> = {
   manage_post: "보드 글 관리",
   manage_form: "관리자 양식",
   get_season_setup: "학기 준비 상태",
+  get_school_dashboard: "학교 대시보드",
   manage_season: "학기 준비",
   manage_permission_exceptions: "학기 권한 예외",
   manage_registrations: "학기 등록",

@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "properties": {
+    "period": {
+      "description": "접속·AI 수치 기간(일): 7, 14, 30. 기본 7",
+      "anyOf": [
+        {
+          "type": "number",
+          "const": 7
+        },
+        {
+          "type": "number",
+          "const": 14
+        },
+        {
+          "type": "number",
+          "const": 30
+        }
+      ]
+    },
+    "scope": {
+      "description": "학생·교사·수업 수 범위: school 이 학교(기본), academy 아카데미 전체",
+      "type": "string",
+      "enum": [
+        "school",
+        "academy"
+      ]
+    },
+    "parts": {
+      "description": "summary 학생·교사·수업, seasons 학기별, traffic 접속, ai AI 사용량, storage 저장 공간(느림, 물을 때만)",
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "summary",
+          "seasons",
+          "traffic",
+          "ai",
+          "storage"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}
