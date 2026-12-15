@@ -53,6 +53,9 @@ export const schoolUserRows = (users = [], registrations = [], { schoolId, other
       role: reg?.role === "teacher" || reg?.role === "student" ? reg.role : "none",
       grade: reg?.role === "student" ? String(reg.grade ?? "") : "",
       group: reg?.role === "student" ? String(reg.group ?? "") : "",
+      // 학생 선택 표의 담임·부담임 열과 같은 값(#1245). 이름이 등록에 적혀 있다.
+      homeroom: reg?.role === "student" ? String(reg.teacherName ?? "") : "",
+      subHomeroom: reg?.role === "student" ? String(reg.subTeacherName ?? "") : "",
     };
     if (key && !squash(one.name).includes(key) && !squash(one.id).includes(key)) continue;
     if (!levelMatches(one.level, level) || (role && one.role !== role)) continue;
@@ -79,6 +82,8 @@ export const userLine = (row) => ({
   role: ROLE_LABEL[row.role],
   ...(row.grade ? { grade: row.grade } : {}),
   ...(row.group ? { group: row.group } : {}),
+  ...(row.homeroom ? { homeroom: row.homeroom } : {}),
+  ...(row.subHomeroom ? { subHomeroom: row.subHomeroom } : {}),
   ...(row.otherSchools ? { otherSchools: row.otherSchools } : {}),
 });
 

@@ -1,0 +1,65 @@
+{
+  "type": "object",
+  "properties": {
+    "item": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "학생 기록 항목 이름(학교 기록 양식)"
+    },
+    "entries": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "student": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "학생 이름 또는 학생 아이디"
+          },
+          "rows": {
+            "description": "여러 줄 기록: 지울 줄 번호(get_student_records의 「줄」, 학사 검색의 entry_index)",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          "last": {
+            "description": "여러 줄 기록: 마지막 줄(방금 넣은 줄)을 지울 때 true",
+            "type": "boolean"
+          },
+          "match": {
+            "description": "여러 줄 기록: 지울 줄에 든 글 일부(한 줄만 맞아야 함)",
+            "type": "string",
+            "maxLength": 60
+          },
+          "fields": {
+            "description": "한 줄 기록: 비울 칸 이름(없으면 그 학생 이 항목의 모든 칸)",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        },
+        "required": [
+          "student"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "item",
+    "entries"
+  ],
+  "additionalProperties": false
+}
