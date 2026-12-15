@@ -62,6 +62,19 @@ describe("particles after values that change", () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  // 2026-12-16 #1224: particle()는 조사만 돌려주는데 낱말 없이 써서 「리마인더를 으로 고쳤습니다」가 나갔다.
+  // `${particle(` 바로 앞은 그 낱말(값·」·괄호)이어야 한다. 띄어쓰기나 글 머리 뒤면 낱말이 빠진 것이다.
+  test("particle() always follows the word it attaches to", () => {
+    const bare = /(^|[\s`(])\$\{particle\(/;
+    const offenders = sourceFiles(alterRoot).flatMap((path) =>
+      readFileSync(path, "utf8")
+        .split("\n")
+        .map((line, index) => (bare.test(line) ? `${path.slice(alterRoot.length + 1)}:${index + 1}` : null))
+        .filter(Boolean),
+    );
+    expect(offenders).toEqual([]);
+  });
 });
 
 describe("clipWords", () => {
