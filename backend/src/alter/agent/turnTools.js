@@ -82,3 +82,17 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
   });
   return toRuntimeTool(def, deps);
 };
+
+/**
+ * 이번 턴 사실 묶음(turnFacts). hasTool은 이번 턴에 실린 도구인지 본다: 되묻기 카드가 답을 받아 부를
+ * 도구가 없으면 묻지 않게 한다(ask_user nextTool, #1197). runnable은 open_work가 갈래를 열면 도구가
+ * 더해지므로 부를 때마다 본다. 열거되지 않게 두어 턴 사실을 펼쳐 쓰는 곳에 섞이지 않는다.
+ */
+export const newTurnFacts = (runnable) => {
+  const facts = { studentData: false };
+  Object.defineProperty(facts, "hasTool", {
+    value: (name) => runnable.some((tool) => tool.name === name),
+    enumerable: false,
+  });
+  return facts;
+};

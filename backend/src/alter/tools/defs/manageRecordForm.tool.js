@@ -64,7 +64,7 @@ const input = z
       .describe(
         "list 항목·칸·권한·휴지통 보기, add_item 새 항목, rename_item 항목 이름 바꾸기, set_access 권한 정하기, add_fields 칸 더하기, change_field 칸 하나 바꾸기, remove_fields 칸 빼기, archive 항목을 휴지통으로, restore 휴지통에서 복원"
       ),
-    item: label.optional().describe("기록 항목 이름. add_item에서는 새 항목 이름. list에서는 비워 둠"),
+    item: label.optional().describe("기록 항목 이름. add_item에서는 새 항목 이름. list에서는 이름 조건(이름에 이 말이 든 항목만, 맞는 수·전체 수를 셈)이고 전체를 볼 때는 비워 둠"),
     name: label.optional().describe("rename_item의 새 항목 이름"),
     dataType: z.enum(["array", "object"]).optional().describe("add_item에서만: array 누적(여러 줄, 기본), object 단일(한 줄)"),
     fields: z.array(fieldInput).min(1).max(FIELDS_MAX).optional().describe("add_item·add_fields로 더할 칸"),
@@ -92,7 +92,7 @@ export default defineTool({
   label: "기록 양식 관리",
   activity: "기록 양식 카드 만드는 중",
   description:
-    "학교 기록 양식(학교 상세 「기록」 탭) 관리, 이 학교의 학교 관리자만: 항목·칸·권한 보기(list), 항목 추가, 항목 이름 바꾸기(기록이 없을 때만), 관리자·교사·학생 권한 정하기, 칸 더하기·바꾸기·빼기, 휴지통으로 보내기, 복원. 학생 기록 값 입력은 save_student_records. 휴지통 완전 삭제는 하지 않습니다. 바꾸는 일은 확인 카드를 누르면 저장됩니다.",
+    "학교 기록 양식(학교 상세 「기록」 탭) 관리, 이 학교의 학교 관리자만: 항목·칸·권한 보기(list, 항목 이름 조건은 item), 항목 추가, 항목 이름 바꾸기(기록이 없을 때만), 관리자·교사·학생 권한 정하기, 칸 더하기·바꾸기·빼기, 휴지통으로 보내기, 복원. 학생 기록 값 입력은 save_student_records. 휴지통 완전 삭제는 하지 않습니다. 바꾸는 일은 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -110,7 +110,7 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: [
-    "학교 기록 양식(학생 기록 항목·칸·권한 정의) 보기·만들기·고치기·휴지통·복원: manage_record_form(이 학교 학교 관리자만, 먼저 list로 지금 항목을 본다). 학생 기록 값 넣기는 save_student_records. " + NO_HARD_DELETE,
+    "학교 기록 양식(학생 기록 항목·칸·권한 정의) 보기·만들기·고치기·휴지통·복원: manage_record_form(이 학교 학교 관리자만, 먼저 list로 지금 항목을 본다). 어떤 기록 항목·칸·권한이 있는지 물으면(이름 조건이 있으면 item에 넣어) list로 답하고, 학사 검색 결과의 열 이름을 칸 이름으로 말하지 않는다. 학생 기록 값 넣기는 save_student_records. " + NO_HARD_DELETE,
   ],
   // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 이 학교 학교 관리자의 채팅 턴에만 싣는다. 학교 명단 읽기와 기준이 같아(isSchoolManager) depsForMode의 schoolUserReader를 쓴다.
   include: (deps = {}) => deps.schoolUserReader === true && chatOnly(deps),
