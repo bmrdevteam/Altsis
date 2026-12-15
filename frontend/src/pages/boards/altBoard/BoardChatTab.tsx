@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, ReactNode } from "react";
+import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
 import { Socket } from "socket.io-client";
 import { TBoard } from "types/board";
 import { TChatMessage, TChatRoom, TChatParticipant } from "types/chat";
