@@ -1934,6 +1934,11 @@
 
     .message_stack {
       max-width: 82%;
+
+      /* 휴대폰: 시간이 옆에 붙어도 글이 좁게 접히지 않게 넓힌다 */
+      @media (max-width: 600px) {
+        max-width: 94%;
+      }
     }
   }
 

@@ -7,6 +7,7 @@ import {
   ClipboardEvent,
 } from "react";
 import Svg from "assets/svg/Svg";
+import { canAutoFocusInput } from "utils/touchInput";
 import style from "./chatUi.module.scss";
 
 type Props = {
@@ -28,7 +29,7 @@ type Props = {
   bare?: boolean;
   /** 값이 바뀌면 textarea에 포커스하고 인용 다음으로 커서를 둔다 */
   focusNonce?: number;
-  /** 마운트될 때 메시지 입력칸에 포커스한다 */
+  /** 마운트될 때 메시지 입력칸에 포커스한다(손가락으로 쓰는 기기에서는 키보드가 가려서 하지 않는다) */
   autoFocus?: boolean;
   onRefine?: () => void;
   refineDisabled?: boolean;
@@ -148,7 +149,7 @@ const ChatInputBar = ({
           className={style.textarea}
           value={value}
           disabled={disabled}
-          autoFocus={autoFocus}
+          autoFocus={autoFocus && canAutoFocusInput()}
           placeholder={placeholder}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
