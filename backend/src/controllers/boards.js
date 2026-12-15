@@ -23,15 +23,11 @@ import {
 import {
   canManageBoard,
   isBoardMember,
-  isBoardMemberAsUser,
   getUserRoleInSeason,
   getBoardMembers,
   getBoardWorkflowCandidates,
   isSeasonScopedBoard,
   canAccessSeasonBoard,
-  canAccessSeasonBoardFromRoles,
-  loadUserSeasonRoles,
-  resolveBoardSeasonRole,
   hasActiveSeasonRegistration,
   lookupAltBoardRole,
   nextAltRoleOnAddWriter,
@@ -53,6 +49,7 @@ import {
   INVALID_FILE_TYPE,
 } from "../messages/index.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
+import { listBoardsOnScreen } from "../services/boardList.js";
 import { boardMulter } from "../_s3/boardMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 
@@ -470,56 +467,32 @@ export const find = async (req, res) => {
     const currentSeasonId = req.query.season || null;
     const isManageMode = req.query.mode === "manage";
 
-    const { roleBySeason, registeredSeasonIds, currentRole } = await loadUserSeasonRoles(
-      req.user.academyId,
-      school.schoolId,
-      req.user
-    );
-    const role = currentSeasonId
-      ? roleBySeason.get(String(currentSeasonId)) || null
-      : currentRole;
-
-    const listFilter = {
-      school: school._id,
-      isActive: true,
-      $or: [
-        { scope: "school" },
-        { scope: { $exists: false } },
-        { scope: null },
-      ],
-    };
-    if (isManageMode) {
-      // 관리 모드: 모든 시즌 보드 포함
-      listFilter.$or.push({ scope: "season" });
-    } else if (currentSeasonId) {
-      listFilter.$or.push({ scope: "season", season: currentSeasonId });
-    }
-
-    const boards = await Board(req.user.academyId)
-      .find(listFilter)
-      .sort({ isDefault: -1, boardType: 1, order: 1, createdAt: 1 });
-
-    // 멤버인 게시판만 필터링
     if (isManageMode && !canManageBoard({ creator: null }, req.user)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const accessibleBoards = [];
-    for (const board of boards) {
-      if (isManageMode) {
-        if (canManageBoard(board, req.user)) accessibleBoards.push(board);
-        continue;
-      }
-      if (
-        !canAccessSeasonBoardFromRoles(board, req.user, registeredSeasonIds)
-      ) {
-        continue;
-      }
-      const boardRole = resolveBoardSeasonRole(board, roleBySeason, role);
-      if (isBoardMemberAsUser(board, req.user, boardRole)) {
-        accessibleBoards.push(board);
-      }
-    }
+    // 목록 화면의 보드는 Alter와 같은 규칙(services/boardList.js). 관리 모드는 모든 시즌 보드 중 관리할 수 있는 것.
+    const accessibleBoards = isManageMode
+      ? (
+          await Board(req.user.academyId)
+            .find({
+              school: school._id,
+              isActive: true,
+              $or: [
+                { scope: "school" },
+                { scope: { $exists: false } },
+                { scope: null },
+                { scope: "season" },
+              ],
+            })
+            .sort({ isDefault: -1, boardType: 1, order: 1, createdAt: 1 })
+        ).filter((board) => canManageBoard(board, req.user))
+      : await listBoardsOnScreen({
+          academyId: req.user.academyId,
+          school,
+          user: req.user,
+          seasonId: currentSeasonId,
+        });
 
     // 즐겨찾기 정보 조회
     const favorites = await BoardFavorite(req.user.academyId).find({
@@ -535,25 +508,11 @@ export const find = async (req, res) => {
       return boardObj;
     });
 
-    let boardsWithMeta = await attachSyllabusMeta(
+    const boardsWithMeta = await attachSyllabusMeta(
       req.user.academyId,
       boardsWithFavorites,
       req.user
     );
-
-    // 수업 연결 보드는 school scope라도 학습계획서 시즌 기준으로 한정
-    // (시즌 보드의 scope=season 필터와 별개로, 과거 쿼터 수업 보드가 섞여 보이지 않게)
-    if (currentSeasonId && !isManageMode) {
-      const seasonKey = String(currentSeasonId);
-      boardsWithMeta = boardsWithMeta.filter((b) => {
-        if (!b.syllabus) return true;
-        const syllabusSeason =
-          b.syllabusMeta?.season?.toString?.() ||
-          b.season?.toString?.() ||
-          null;
-        return syllabusSeason === seasonKey;
-      });
-    }
 
     return res.status(200).send({ boards: boardsWithMeta });
   } catch (err) {
