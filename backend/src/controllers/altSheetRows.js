@@ -62,11 +62,12 @@ import {
 import { validateBulkApproveRequest } from "../utils/bulkApproveGuard.js";
 import {
   APPROVAL_LIST_MAX_LIMIT,
-  approvalListDataFieldIds,
   buildApprovalListPage,
   hasFieldFilters,
   parseApprovalListQuery,
 } from "../utils/sheetApprovalList.js";
+import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } from "../utils/approvalListSearch.js";
+import { anyPendingApprovalCondition, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
 import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
 import { authorizeSheetRowFieldUpdate } from "../utils/sheetRowUpdate.js";
 import {
@@ -1346,30 +1347,20 @@ export const findApprovalList = async (req, res) => {
     }
     const opts = parseApprovalListQuery(req.query);
     const fields = access.form.fields || [];
-    const needsFullData = !!opts.q.trim() || hasFieldFilters(opts.textFilters, opts.dateFilters);
-
-    // 검색이 없으면 목록에 쓰는 칸만 DB에서 꺼낸다 (기안문 본문 등 제외)
-    const projection = needsFullData
-      ? undefined
-      : {
-          _respondent: 1,
-          _respondentId: 1,
-          _respondentName: 1,
-          _submittedAt: 1,
-          createdAt: 1,
-          isDraft: 1,
-          ...Object.fromEntries(
-            approvalListDataFieldIds(fields).map((id) => [`data.${id}`, 1])
-          ),
-        };
-
-    const rows = await AltSheetRow(req.user.academyId)
-      .find(access.query, projection)
-      .sort({ createdAt: -1 })
-      .lean();
+    const searching = !!opts.q.trim() || hasFieldFilters(opts.textFilters, opts.dateFilters);
+    // 검색이 없으면 목록 칸만, 있으면 긴 글 칸(기안문 본문 등)만 빼고 받는다.
+    // 긴 글 칸은 보는 사람에게 보이는 칸만 DB 정규식으로 찾아 행 id만 받는다.
+    const visible = access.viewAll ? fields : getVisibleRowFields(access.form, access.viewerRole, false);
+    const longIds = searching ? dbSearchedLongTextIds(visible.filter((f) => f.type !== "content"), fields) : [];
+    const Rows = AltSheetRow(req.user.academyId);
+    const [rows, longTextHits] = await Promise.all([
+      Rows.find(access.query, approvalListProjection(fields, { searching })).sort({ createdAt: -1 }).lean(),
+      matchLongTextRowIds((query) => Rows.find(query, { _id: 1 }).lean(), access.query, opts, longIds),
+    ]);
 
     const page = buildApprovalListPage(filterRowsForViewer(rows, access), fields, {
       ...opts,
+      longTextHits,
       userId: req.user.userId,
       userOid: req.user._id,
     });
@@ -2465,7 +2456,8 @@ export const findPendingApprovals = async (req, res) => {
       ctx.approvalFields.flatMap((field) => {
         const fid = String(field._id);
         return [
-          { [`data.${fid}.currentApproverUserId`]: req.user.userId },
+          // 진행 중인 결재만 (최종 결재자에게 끝난 결재가 본문째 딸려 오지 않게)
+          { [`data.${fid}.currentApproverUserId`]: req.user.userId, ...pendingApprovalCondition(fid) },
           {
             [`data.${fid}.approver.userId`]: req.user.userId,
             [`data.${fid}.version`]: { $ne: 2 },
@@ -2492,6 +2484,7 @@ export const findPendingApprovals = async (req, res) => {
           form: { $in: formIds },
           ...submittedSheetRowFilter(),
           _respondent: req.user._id,
+          ...anyPendingApprovalCondition(formContexts.flatMap((ctx) => ctx.approvalFields.map((f) => String(f._id)))),
         })
         .sort({ _submittedAt: -1 })
         .limit(500)
