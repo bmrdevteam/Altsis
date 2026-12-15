@@ -47,6 +47,7 @@ import Registrations from "./tab/Regiatrations";
 import _ from "lodash";
 
 import useAPIv2 from "hooks/useAPIv2";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = { schoolData: any };
 
@@ -63,6 +64,9 @@ const Users = (props: Props) => {
 
   const [viewPopupActive, setViewPopupActive] = useState<boolean>(false);
   const userSelectRef = useRef<any[]>([]);
+
+  // Alter가 학교 관리자를 지정·해제하면(manage_school_user) 열린 목록을 다시 읽는다.
+  useEffect(() => onAlterRefresh("schoolUsers", () => setIsUserListLoading(true)), []);
 
   useEffect(() => {
     if (isUserListLoading) {
