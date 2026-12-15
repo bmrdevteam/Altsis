@@ -8,7 +8,7 @@ import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
-import { canReadSchoolUsers } from "../policy/schoolUserAccess.js";
+import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { requiredReads } from "./requiredReads.js";
@@ -86,6 +86,8 @@ const depsForMode = (mode, ctx = {}) => {
     auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")),
     // 학교 사용자 명단(#1159)은 이 학교 관리자 턴에만 싣는다.
     schoolUserReader: canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school),
+    // 학교 관리자 지정·해제(#1159 P0-3)는 아카데미 관리자 턴에만 싣는다(화면 isAdmin).
+    schoolLevelWriter: canChangeSchoolLevel(ctx.user),
   };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };

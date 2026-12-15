@@ -245,6 +245,22 @@ describe("runAlterAgent", () => {
     }
   });
 
+  test("학교 관리자 지정·해제는 아카데미 관리자 채팅 턴에만 싣는다(#1159 P0-3)", async () => {
+    const school = { _id: "s1" };
+    const cases = [
+      { user: { _id: "u1", auth: "admin", schools: [] }, mode: "chat", offered: true },
+      { user: { _id: "u1", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] }, mode: "chat", offered: false },
+      { user: { _id: "u1", auth: "owner", schools: [] }, mode: "chat", offered: false },
+      { user: { _id: "u1", auth: "admin", schools: [] }, mode: "schedule", offered: false },
+    ];
+    for (const row of cases) {
+      const plan = scripted();
+      await runAlterAgent({ ctx: { academy: {}, school, user: row.user }, input: { message: "김교사를 학교 관리자로 바꿔 줘" }, mode: row.mode, provider: { generate: plan.generate } });
+      if (row.offered) expect(plan.offered[0]).toContain("manage_school_user");
+      else expect(plan.offered[0]).not.toContain("manage_school_user");
+    }
+  });
+
   test("image generation stays off outside chat even when the academy flag is on", async () => {
     for (const mode of ["schedule", "event"]) {
       const plan = scripted();
