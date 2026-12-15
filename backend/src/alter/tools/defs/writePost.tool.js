@@ -321,7 +321,7 @@ const writePost = defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.read) return { read: true, summary: result.summary, ...(result.same ? { same: true } : {}) };
+    if (result.read) return { read: true, summary: result.summary, ...(result.same ? { same: true } : {}), ...(result.answerFacts ? { answerFacts: result.answerFacts } : {}) };
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
     return {
       summary: result.summary,

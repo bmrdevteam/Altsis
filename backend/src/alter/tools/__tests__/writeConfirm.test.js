@@ -248,6 +248,17 @@ describe("제안 → 확인 → 실행", () => {
     expect(out.confirmation).toBeUndefined();
   });
 
+  it("읽기로 끝난 propose의 answerFacts는 모델 결과로 넘어간다(#1261 17라운드)", async () => {
+    const tool = defineTool({
+      ...writeSpec(jest.fn(async () => ({ summary: "x" }))),
+      name: "test_write_read_facts",
+      propose: async () => ({ read: true, summary: "옮길 수 있는 보드는 0곳입니다.", answerFacts: ["옮길 수 있는 보드: 0곳"] }),
+    });
+    const out = await tool.handler(ctx, { title: "상담" });
+    expect(out).toMatchObject({ readOnly: true, answerFacts: ["옮길 수 있는 보드: 0곳"] });
+    expect(out.confirmation).toBeUndefined();
+  });
+
   it("다른 계정은 누를 수 없고, 취소하면 저장하지 않는다", async () => {
     const commit = jest.fn(async () => ({ summary: "x" }));
     const tool = defineTool({ ...writeSpec(commit), name: "test_write_cancel" });
