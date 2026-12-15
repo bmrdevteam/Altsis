@@ -5,6 +5,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import containerStyle from "./boardChatContainer.module.scss";
 import MemberInvitePicker from "./MemberInvitePicker";
+import ChatPortal from "layout/navbar/chatUi/ChatPortal";
 
 type BoardMember = {
   user: string;
@@ -87,75 +88,77 @@ const BoardTeamRoomMembersModal = ({
   };
 
   return (
-    <div
-      className={containerStyle.modal_backdrop}
-      onClick={() => !isUpdating && onClose()}
-    >
+    <ChatPortal>
       <div
-        className={containerStyle.modal}
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-labelledby="team-room-members-title"
+        className={containerStyle.modal_backdrop}
+        onClick={() => !isUpdating && onClose()}
       >
-        <h3 id="team-room-members-title" className={containerStyle.modal_title}>
-          팀방 멤버
-        </h3>
-        <div className={containerStyle.member_checklist}>
-          {participants.map((p) => {
-            const isSelf = p.user === currentUser?._id;
-            const canRemove =
-              isSelf || canManageMembers || room?.creator === currentUser?._id;
-            return (
-              <div key={p.user} className={containerStyle.member_row}>
-                <span>{p.userName}</span>
-                {canRemove && (
-                  <button
-                    type="button"
-                    className={containerStyle.member_row_action}
-                    disabled={isUpdating}
-                    onClick={() => handleRemoveParticipant(p.user)}
-                  >
-                    {isSelf ? "나가기" : "제거"}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {canAdd && (
-          <div className={containerStyle.modal_label}>
-            멤버 추가
-            <MemberInvitePicker
-              members={addableMembers}
-              selectedIds={addMemberIds}
-              onChange={setAddMemberIds}
-            />
+        <div
+          className={containerStyle.modal}
+          onClick={(e) => e.stopPropagation()}
+          role="dialog"
+          aria-labelledby="team-room-members-title"
+        >
+          <h3 id="team-room-members-title" className={containerStyle.modal_title}>
+            팀방 멤버
+          </h3>
+          <div className={containerStyle.member_checklist}>
+            {participants.map((p) => {
+              const isSelf = p.user === currentUser?._id;
+              const canRemove =
+                isSelf || canManageMembers || room?.creator === currentUser?._id;
+              return (
+                <div key={p.user} className={containerStyle.member_row}>
+                  <span>{p.userName}</span>
+                  {canRemove && (
+                    <button
+                      type="button"
+                      className={containerStyle.member_row_action}
+                      disabled={isUpdating}
+                      onClick={() => handleRemoveParticipant(p.user)}
+                    >
+                      {isSelf ? "나가기" : "제거"}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        )}
 
-        <div className={containerStyle.modal_actions}>
-          <button
-            type="button"
-            className={containerStyle.modal_btn_secondary}
-            disabled={isUpdating}
-            onClick={onClose}
-          >
-            닫기
-          </button>
           {canAdd && (
+            <div className={containerStyle.modal_label}>
+              멤버 추가
+              <MemberInvitePicker
+                members={addableMembers}
+                selectedIds={addMemberIds}
+                onChange={setAddMemberIds}
+              />
+            </div>
+          )}
+
+          <div className={containerStyle.modal_actions}>
             <button
               type="button"
-              className={containerStyle.modal_btn_primary}
-              disabled={!addMemberIds.length || isUpdating}
-              onClick={handleAddMembers}
+              className={containerStyle.modal_btn_secondary}
+              disabled={isUpdating}
+              onClick={onClose}
             >
-              추가
+              닫기
             </button>
-          )}
+            {canAdd && (
+              <button
+                type="button"
+                className={containerStyle.modal_btn_primary}
+                disabled={!addMemberIds.length || isUpdating}
+                onClick={handleAddMembers}
+              >
+                추가
+              </button>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </ChatPortal>
   );
 };
 
