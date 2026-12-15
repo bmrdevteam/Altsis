@@ -99,7 +99,7 @@ export const DISPATCH_SKILLS = [
     id: "form-response-draft",
     covers: "응답|신청서|기안|사유",
     title: "응답",
-    description: "이미 있는 양식(신청서·기안 등)에 낼 응답 초안. 그 양식 화면에서만 쓸 수 있음",
+    description: "이미 있는 양식(신청서·기안 등)에 낼 응답 초안(제목·본문·결재자·회람 칸 채우기). 그 양식 응답 화면에서만 쓸 수 있음",
     screens: ["form-response"],
   }),
   draft({
