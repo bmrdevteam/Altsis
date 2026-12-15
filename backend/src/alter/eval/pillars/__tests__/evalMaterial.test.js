@@ -34,8 +34,8 @@ describe("평가·학습 자료 영역", () => {
     // 학생 기록 칸 저장 도구와 화면 밖 기록 초안 저장 카드로 17/22(#680),
     // 강의계획서 칸 저장 도구와 화면 밖 강의계획서 초안 저장 카드로 19/22,
     // 평가 초안이 그 수업 보드 활동 결과를 근거로 읽어 20/22, 이어 쓰는 수업 자료가 진도를 턴 앞에 받아 21/22,
-    // 붙여 넣은·첨부한 평가 표를 코드가 읽어 저장 카드 하나로 내 22/22.
-    expect(`${coverage.done}/${coverage.total}`).toBe("22/22");
+    // 붙여 넣은·첨부한 평가 표를 코드가 읽어 저장 카드 하나로 내 22/22. 학생 기록 줄 지우기(#1252)가 더해져 23/23.
+    expect(`${coverage.done}/${coverage.total}`).toBe("23/23");
     expect(coverage.byArea.find((a) => a.area === "evaluation").missing).toEqual([]);
     expect(coverage.byArea.find((a) => a.area === "record").missing).toEqual([]);
     expect(coverage.byArea.find((a) => a.area === "syllabus").missing).toEqual([]);
@@ -44,20 +44,20 @@ describe("평가·학습 자료 영역", () => {
 
   it("활동 근거를 읽지 않는 평가 초안은 활동 결과로 평가 쓰기로 세지 않는다", () => {
     const blind = evalMaterialCoverage({ ...probe, skillReads: () => false });
-    expect(`${blind.done}/${blind.total}`).toBe("21/22");
+    expect(`${blind.done}/${blind.total}`).toBe("22/23");
     expect(blind.errors).toEqual(["eval.fromActivity: 스킬 evaluation-draft — courseActivity 근거를 읽지 않음"]);
   });
 
   it("표를 코드가 읽지 않으면 평가 표 한꺼번에 넣기로 세지 않는다", () => {
     const noTable = evalMaterialCoverage({ ...probe, hasFact: (id) => id !== "pastedTable" && probe.hasFact(id) });
-    expect(`${noTable.done}/${noTable.total}`).toBe("21/22");
+    expect(`${noTable.done}/${noTable.total}`).toBe("22/23");
     expect(noTable.errors).toEqual(["eval.import: 턴 앞 사실 pastedTable 없음"]);
   });
 
   it("저장 길이 없으면 초안 스킬은 끝까지로 세지 않는다", () => {
     const saves = new Set(["save_course_evaluations", "save_student_records", "save_syllabus_info"]);
     const before = evalMaterialCoverage({ hasTool: (n) => !saves.has(n) && probe.hasTool(n), skillSaves: () => false });
-    expect(`${before.done}/${before.total}`).toBe("11/22");
+    expect(`${before.done}/${before.total}`).toBe("12/23");
   });
 
   it("시나리오는 네 기둥에 고루 있고 모양 규칙을 지키며 일 id는 목록에 있다", () => {

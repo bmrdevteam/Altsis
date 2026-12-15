@@ -58,7 +58,7 @@ export default defineTool({
   name: "search_school_data",
   label: "학사 검색",
   // 모든 턴에 실리는 글이라 짧게 둔다. 범위 전체는 실패·빈 결과 문장이 알린다.
-  description: "권한 있는 학사 데이터(명단·수업·수강·평가·양식·일정·보드 글)를 읽기 전용으로 찾습니다. 출결 기록은 없습니다.",
+  description: "권한 있는 학사 데이터(학교·명단·수업·수강·평가·양식·일정·보드 글)를 읽기 전용으로 찾습니다. 출결 기록은 없습니다.",
   input: z.object({
     question: z.string(),
   }).strict(),

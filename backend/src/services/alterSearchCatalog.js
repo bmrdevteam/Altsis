@@ -19,6 +19,7 @@ import {
   getVisibleFields,
   isFormMember,
 } from "./altForms.js";
+import { academyTableSpecs } from "./alterSearchAcademyTables.js";
 import { listBoardsOnScreen } from "./boardList.js";
 import { isBoardMember } from "./boards.js";
 import { loadBoards, loadPosts } from "./alterSearchBoards.js";
@@ -689,6 +690,7 @@ const mapFormRows = (forms, boards) => {
     board_id: idStr(f.board),
     board_name: boardName.get(idStr(f.board)) || "",
     title: f.title || "",
+    question_count: (f.fields || []).filter((field) => field?.type !== "content").length, // 안내 글은 질문이 아니다(#1242)
     is_draft: f.isDraft ? 1 : 0,
     quiz_mode: f.settings?.quizMode ? 1 : 0,
     assessment_mode: f.settings?.assessmentMode ? 1 : 0,
@@ -1108,10 +1110,7 @@ export const buildSearchCatalog = async ({
   });
 
   specs.push(
-    spec(
-      FORMS_TABLE.name,
-      FORMS_TABLE.description,
-      FORMS_TABLE.columns,
+    spec(FORMS_TABLE.name, FORMS_TABLE.description, FORMS_TABLE.columns,
       async (ctx) => {
         const forms = await loadForms({
           academyId,
@@ -1124,6 +1123,7 @@ export const buildSearchCatalog = async ({
         return mapFormRows(forms, boards);
       }
     ),
+    ...academyTableSpecs(spec, { academyId, user, school }), // 관리자 양식·학원의 학교 표(#1242 #1220)
     spec(
       FORM_ROWS_TABLE.name,
       FORM_ROWS_TABLE.description,

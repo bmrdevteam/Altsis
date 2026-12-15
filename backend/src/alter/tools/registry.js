@@ -67,6 +67,7 @@ import readBoardPosts from "./defs/readBoardPosts.tool.js";
 import commentPost from "./defs/commentPost.tool.js";
 import saveCourseEvaluations from "./defs/saveCourseEvaluations.tool.js";
 import saveStudentRecords from "./defs/saveStudentRecords.tool.js";
+import removeStudentRecords from "./defs/removeStudentRecords.tool.js";
 import saveSyllabusInfo from "./defs/saveSyllabusInfo.tool.js";
 
 const TOOLS = [
@@ -108,6 +109,7 @@ const TOOLS = [
   saveCourseEvaluations,
   getStudentRecords,
   saveStudentRecords,
+  removeStudentRecords,
   saveSyllabusInfo,
   webSearch,
   generateImage,
