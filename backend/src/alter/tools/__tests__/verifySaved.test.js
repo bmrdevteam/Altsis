@@ -158,6 +158,7 @@ const VERIFIED = [
   "manage_post",
   "manage_registrations",
   "manage_school_user",
+  "manage_record_form",
   "manage_season",
   "remember",
   "save_student_records",

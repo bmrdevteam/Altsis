@@ -1,0 +1,182 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "list",
+        "add_item",
+        "rename_item",
+        "set_access",
+        "add_fields",
+        "change_field",
+        "remove_fields",
+        "archive",
+        "restore"
+      ],
+      "description": "list 항목·칸·권한·휴지통 보기, add_item 새 항목, rename_item 항목 이름 바꾸기, set_access 권한 정하기, add_fields 칸 더하기, change_field 칸 하나 바꾸기, remove_fields 칸 빼기, archive 항목을 휴지통으로, restore 휴지통에서 복원"
+    },
+    "item": {
+      "description": "기록 항목 이름. add_item에서는 새 항목 이름. list에서는 비워 둠",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^.$]+$"
+    },
+    "name": {
+      "description": "rename_item의 새 항목 이름",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^.$]+$"
+    },
+    "dataType": {
+      "description": "add_item에서만: array 누적(여러 줄, 기본), object 단일(한 줄)",
+      "type": "string",
+      "enum": [
+        "array",
+        "object"
+      ]
+    },
+    "fields": {
+      "description": "add_item·add_fields로 더할 칸",
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^.$]+$",
+            "description": "칸 이름"
+          },
+          "type": {
+            "description": "칸 종류: input 글(기본), input-number 숫자, select 선택(options 필요), file 파일, file-image 사진. 누적 항목은 글·숫자·선택, 단일 항목은 글·파일·사진",
+            "type": "string",
+            "enum": [
+              "input",
+              "input-number",
+              "select",
+              "file",
+              "file-image"
+            ]
+          },
+          "options": {
+            "description": "select 칸의 선택지",
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "total": {
+            "description": "누적 항목에서 합산 표시",
+            "type": "boolean"
+          },
+          "runningTotal": {
+            "description": "누적 항목에서 누계합산 표시",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "field": {
+      "description": "change_field에서 바꿀 칸 이름(지금 이름)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^.$]+$"
+    },
+    "change": {
+      "description": "change_field에서 바꿀 것",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "칸의 새 이름",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[^.$]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "input",
+            "input-number",
+            "select",
+            "file",
+            "file-image"
+          ]
+        },
+        "options": {
+          "description": "select 선택지 전체(바꾸면 이 목록으로 바뀜)",
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "total": {
+          "type": "boolean"
+        },
+        "runningTotal": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "fieldNames": {
+      "description": "remove_fields로 뺄 칸 이름",
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40,
+        "pattern": "^[^.$]+$"
+      }
+    },
+    "teacherAccess": {
+      "description": "교사 권한: undefined 없음, viewAndEditStudents 모든 학생 조회·수정, viewAndEditMyStudents 담당(담임·부담임) 학생 조회·수정",
+      "type": "string",
+      "enum": [
+        "undefined",
+        "viewAndEditStudents",
+        "viewAndEditMyStudents"
+      ]
+    },
+    "studentAccess": {
+      "description": "학생 권한: undefined 없음, view 자기 기록 조회, viewAndEdit 자기 기록 조회·수정",
+      "type": "string",
+      "enum": [
+        "undefined",
+        "view",
+        "viewAndEdit"
+      ]
+    },
+    "managerAccess": {
+      "description": "학교 관리자 권한: undefined 없음, viewAndEdit 조회·수정",
+      "type": "string",
+      "enum": [
+        "undefined",
+        "viewAndEdit"
+      ]
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}
