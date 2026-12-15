@@ -61,3 +61,10 @@ describe("stepText (2026-12-11 측정: 생각 과정에 내부 문구 노출 7�
     expect(withoutToolNames("")).toBe("");
   });
 });
+
+describe("확인 카드를 띄운 단계(#1238)", () => {
+  test("카드를 누르기 전에는 완료라고 쓰지 않는다", () => {
+    expect(stepText({ confirmation: { title: "양식 보관" }, summary: "「시간표」를 보관했습니다." })).toBe("확인 카드 준비");
+    expect(stepText({ confirmation: { title: "x" }, error: "권한이 없습니다." }, { readOnly: false })).toBe("하지 않음");
+  });
+});
