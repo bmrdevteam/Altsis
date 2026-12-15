@@ -5573,9 +5573,10 @@ export default function useAPIv2() {
    * RUpcomingReminders API
    * @description 다가오는 리마인더 조회 (24시간 이내). all이면 끝내지 않은 내 리마인더 전부(#1224).
    */
-  async function RUpcomingReminders(props?: { all?: boolean }) {
+  async function RUpcomingReminders(props?: { all?: boolean; done?: boolean }) {
+    const range = props?.done ? "?range=done" : props?.all ? "?range=all" : "";
     const { reminders } = await database.R({
-      location: `reminders/upcoming${props?.all ? "?range=all" : ""}`,
+      location: `reminders/upcoming${range}`,
     });
     return { reminders: reminders as any[] };
   }
@@ -5599,27 +5600,16 @@ export default function useAPIv2() {
     return { reminder };
   }
 
-  /**
-   * UCompleteReminder API
-   * @description 리마인더 완료 처리 API
-   */
-  async function UCompleteReminder(props: { params: { _id: string } }) {
-    const { reminder } = await database.U({
-      location: `reminders/${props.params._id}/complete`,
-      data: {},
-    });
-    return { reminder };
-  }
+  /** 리마인더 완료 처리 */
+  const UCompleteReminder = async (props: { params: { _id: string } }) =>
+    ({ reminder: (await database.U({ location: `reminders/${props.params._id}/complete`, data: {} })).reminder });
 
-  /**
-   * DReminder API
-   * @description 리마인더 삭제 API
-   */
-  async function DReminder(props: { params: { _id: string } }) {
-    return await database.D({
-      location: `reminders/${props.params._id}`,
-    });
-  }
+  /** 리마인더 완료 되돌리기(#1224) */
+  const UReopenReminder = async (props: { params: { _id: string } }) =>
+    ({ reminder: (await database.U({ location: `reminders/${props.params._id}/reopen`, data: {} })).reminder });
+
+  /** 리마인더 삭제 */
+  const DReminder = async (props: { params: { _id: string } }) => await database.D({ location: `reminders/${props.params._id}` });
 
   /**
    * ##########################################################################
@@ -6444,6 +6434,7 @@ export default function useAPIv2() {
       RUpcomingReminders,
       UReminder,
       UCompleteReminder,
+      UReopenReminder,
       DReminder,
     },
     CalendarSettingAPI: {
