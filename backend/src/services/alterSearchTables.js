@@ -299,12 +299,13 @@ export const formTableColumns = (fieldColumns = []) => [
 
 export const FORMS_TABLE = {
   name: "forms",
-  description: "멤버인 보드의 활동 양식 목록. 항목별 집계는 form_* 표를 쓰세요.",
+  description: "멤버인 보드의 활동 양식(답 받는 신청서·설문) 목록. 관리자 양식은 admin_forms 표. 항목별 집계는 form_* 표를 쓰세요.",
   columns: [
     { name: "id", type: "TEXT", comment: "양식 id" },
     { name: "board_id", type: "TEXT", comment: "보드 id" },
     { name: "board_name", type: "TEXT", comment: "보드 이름" },
     { name: "title", type: "TEXT", comment: "제목" },
+    { name: "question_count", type: "INTEGER", comment: "질문 수(안내 글 제외)" },
     { name: "is_draft", type: "INTEGER", comment: "비공개 1/0" },
     { name: "quiz_mode", type: "INTEGER", comment: "퀴즈 1/0" },
     { name: "assessment_mode", type: "INTEGER", comment: "평가 모드 1/0" },

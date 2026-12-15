@@ -19,6 +19,7 @@ import {
   getVisibleFields,
   isFormMember,
 } from "./altForms.js";
+import { ADMIN_FORMS_TABLE, loadAdminFormRows } from "./alterSearchAdminForms.js";
 import { listBoardsOnScreen } from "./boardList.js";
 import { isBoardMember } from "./boards.js";
 import { loadBoards, loadPosts } from "./alterSearchBoards.js";
@@ -689,6 +690,8 @@ const mapFormRows = (forms, boards) => {
     board_id: idStr(f.board),
     board_name: boardName.get(idStr(f.board)) || "",
     title: f.title || "",
+    // 질문 수(#1242): 안내 글(content)은 질문이 아니다(활동 편집과 같은 셈).
+    question_count: (f.fields || []).filter((field) => field?.type !== "content").length,
     is_draft: f.isDraft ? 1 : 0,
     quiz_mode: f.settings?.quizMode ? 1 : 0,
     assessment_mode: f.settings?.assessmentMode ? 1 : 0,
@@ -1124,6 +1127,8 @@ export const buildSearchCatalog = async ({
         return mapFormRows(forms, boards);
       }
     ),
+    // 관리자 양식 표(#1242): 양식 목록 화면의 시간표·강의계획서·출력 틀. 학교 관리자만 행이 있다.
+    spec(ADMIN_FORMS_TABLE.name, ADMIN_FORMS_TABLE.description, ADMIN_FORMS_TABLE.columns, () => loadAdminFormRows({ academyId, user })),
     spec(
       FORM_ROWS_TABLE.name,
       FORM_ROWS_TABLE.description,
