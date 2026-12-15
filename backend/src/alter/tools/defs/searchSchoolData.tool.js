@@ -15,6 +15,7 @@ import { notInEvent } from "../lib/chatOnly.js";
 import { clip } from "../lib/compact.js";
 import { withQuotedNames } from "../../core/quotedName.js";
 import { searchResultLinks } from "../../../services/alterSearchLinks.js";
+import { namedBoardAddresses } from "../lib/namedBoards.js";
 
 const SAFE_FAILURE = "검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.";
 
@@ -58,6 +59,13 @@ const failed = () => ({
 
 const linksOf = (links) => (links.length ? { links } : {});
 
+/** 말한 보드의 주소(#1189)를 검색 결과에 더한다. 검색이 보드 행을 못 잡거나 실패해도 주소는 남는다. */
+const withNamed = (out, named) => {
+  if (!named) return out;
+  const links = [...named.links, ...(out.links || [])].filter((link, i, all) => all.findIndex((one) => one.path === link.path) === i);
+  return { ...out, links, answerFacts: [...named.facts, ...(out.answerFacts || [])] };
+};
+
 export default defineTool({
   name: "search_school_data",
   label: "학사 검색",
@@ -100,6 +108,7 @@ export default defineTool({
       return { summary: "조건에 맞는 행이 없습니다.", rowCount: 0, readOnly: true };
     }
     const run = typeof injected === "function" ? injected : executeSearchSkill;
+    const named = await namedBoardAddresses(ctx, ctx?.userMessage ?? question);
     try {
       const result = await run({
         academyId: ctx.academyId,
@@ -118,14 +127,14 @@ export default defineTool({
       const rowCount = Number(result?.draft?.rowCount);
       const usage = asUsage(result?.tokenUsage);
       if (attendance && !(rowCount > 0)) return noAttendance(usage);
-      return {
+      return withNamed({
         summary: publicSummary(result?.text, { table: result?.resultTable === true }),
         rowCount: Number.isFinite(rowCount) ? rowCount : 0,
         readOnly: true,
         ...(Array.isArray(result?.facts) && result.facts.length ? { answerFacts: result.facts } : {}),
         ...linksOf(searchResultLinks(result?.draft || {})), // 보드·관리자 양식 바로가기(#1189)
         ...(usage ? { usage } : {}),
-      };
+      }, named);
     } catch (err) {
       logger.error(`alter search_school_data: ${err.message}`);
       const usage = asUsage(err?.tokenUsage);
@@ -135,7 +144,7 @@ export default defineTool({
       const out = notFound
         ? { summary: NOT_IN_SEARCH, rowCount: 0, readOnly: true, noData: true }
         : { summary: SEARCH_ERROR, error: SEARCH_ERROR, rowCount: 0, readOnly: true };
-      return usage ? { ...out, usage } : out;
+      return withNamed(usage ? { ...out, usage } : out, named);
     }
   },
 });

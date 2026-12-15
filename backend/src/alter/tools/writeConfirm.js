@@ -145,7 +145,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   const offer = plan?.offer?.tool && plan?.offer?.text ? { offer: plan.offer } : {};
   const links = Array.isArray(plan?.links) && plan.links.length ? { links: plan.links } : {};
   // 읽기에도 그 화면 바로가기를 줄 수 있다(예: 활동 문항 목록과 편집 화면 열기, #846).
-  if (plan?.read) return { summary: plan.summary, readOnly: true, ...links, ...offer };
+  if (plan?.read) return { summary: plan.summary, readOnly: true, ...links, ...offer, ...(Array.isArray(plan.answerFacts) ? { answerFacts: plan.answerFacts } : {}) };
   if (plan?.error) {
     // redo는 실행 고리가 모델을 한 번 되돌릴 때 쓰는 표시다(alterAgentProtocol). 쓰기 도구의 돌려보내기에도 그대로 넘긴다.
     return {

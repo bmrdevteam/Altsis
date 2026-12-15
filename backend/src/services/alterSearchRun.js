@@ -599,7 +599,7 @@ export const runSearch = async (
 
   const draft = toDraft({ sql, columns: queryResult.columns, rows: queryResult.rows, vizCode, tableTruncated });
   logUsage(true);
-  const facts = searchAnswerFacts({ aggregates, rowCount: storedRows.length, truncated, season, seasonScope });
+  const facts = [...searchAnswerFacts({ aggregates, rowCount: storedRows.length, truncated, season, seasonScope }), ...((await deps.quotedTitleFacts?.({ question: userQuestion, specs, tables: resolveTables(sql), grade, load: deps.loadCatalogTables })) || [])];
   return {
     text: summary,
     draft,

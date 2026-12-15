@@ -13,6 +13,7 @@ import {
 } from "./alterSearchCatalog.js";
 import { runSelect } from "./alterSearchSql.js";
 import { runSearch } from "./alterSearchRun.js";
+import { quotedTitleFacts } from "./alterSearchLiteral.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 
 const isSearchStaff = (user, school) => isSchoolManager(user, school?._id || school?.school || school || undefined);
@@ -28,6 +29,7 @@ const SEARCH_DEPS = {
   countCatalogTable,
   runSelect,
   isSearchStaff,
+  quotedTitleFacts, // 따옴표 글자는 코드가 센다(#1242)
 };
 
 /**
