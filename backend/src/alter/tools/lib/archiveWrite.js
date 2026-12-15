@@ -106,7 +106,7 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
       const blocked = allLabels.find((label) => squash(label) === squash(entry.field));
       if (which.ambiguous) problem("AMBIGUOUS_FIELD", `${entry.field}: 맞는 칸이 여럿입니다(${which.ambiguous.map((field) => field.label).join(", ")})`);
       else if (blocked) problem("FIELD_NOT_WRITABLE", `${blocked}: 파일·개인정보 칸이라 Alter가 쓰지 않습니다(권한 문제 아님, 화면에서 직접 입력)`);
-      else problem("NO_SUCH_FIELD", `${entry.field}: 「${item?.label}」 기록에 없는 칸입니다(칸: ${fields.map((field) => field.label).join(", ") || "없음"})`);
+      else problem("NO_SUCH_FIELD", `${entry.field}: 「${item?.label}」 기록에 없는 칸입니다. ${fields.length ? `이 기록에 있는 칸은 ${fields.map((field) => `「${field.label}」`).join(", ")}입니다` : "이 기록에는 Alter가 쓰는 칸이 없습니다"}`);
       continue;
     }
     const { field } = which;
