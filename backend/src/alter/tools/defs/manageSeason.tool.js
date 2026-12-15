@@ -35,6 +35,7 @@ import {
   seasonLabel,
   seasonYearText,
 } from "../lib/seasonSetup.js";
+import { listText, planSeasonList } from "../lib/seasonLists.js";
 import { pickTarget, targetError } from "../lib/targets.js";
 
 const ITEM_MAX = 60;
@@ -51,15 +52,16 @@ const evaluationFields = {
 const input = z
   .object({
     action: z
-      .enum(["create", "add_classrooms", "add_subjects", "set_period", "set_form", "set_evaluation"])
-      .describe("create 새 학기 만들기(copyFrom이면 그 학기 설정·등록 복사), add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜, set_form 학기 시간표·강의계획서 양식 지정, set_evaluation 학기 평가 양식(평가 항목) 더하기·고치기·빼기"),
+      .enum(["create", "add_classrooms", "remove_classrooms", "rename_classrooms", "add_subjects", "remove_subjects", "rename_subjects", "set_period", "set_form", "set_evaluation"])
+      .describe("create 새 학기 만들기(copyFrom이면 그 학기 설정·등록 복사), add_classrooms 강의실 더하기, remove_classrooms 강의실 지우기, rename_classrooms 강의실 이름 바꾸기, add_subjects 교과목 더하기, remove_subjects 교과목 지우기, rename_subjects 교과목 이름 바꾸기, set_period 학기 시작·끝 날짜, set_form 학기 시간표·강의계획서 양식 지정, set_evaluation 학기 평가 양식(평가 항목) 더하기·고치기·빼기"),
     semester: z.string().trim().max(60).optional().describe("학기 이름, 「다음 학기」, 또는 id. 비우면 지금 학기"),
-    classrooms: z.array(z.string().trim().min(1).max(ITEM_MAX)).max(LIST_MAX).optional().describe("add_classrooms: 더할 강의실 이름"),
+    classrooms: z.array(z.string().trim().min(1).max(ITEM_MAX)).max(LIST_MAX).optional().describe("add·remove_classrooms: 강의실 이름"),
     subjects: z
       .array(z.string().trim().min(1).max(ITEM_MAX * 2))
       .max(LIST_MAX)
       .optional()
-      .describe("add_subjects: 더할 교과목 한 줄씩. 학기 교과목 열이 둘 이상이면 「교과 / 과목」처럼 / 로 나눔"),
+      .describe("add·remove_subjects: 교과목 한 줄씩. 열이 둘 이상이면 「교과 / 과목」처럼 / 로 나눔"),
+    renames: z.array(z.object({ from: z.string().trim().min(1).max(ITEM_MAX * 2), to: z.string().trim().min(1).max(ITEM_MAX * 2) }).strict()).max(LIST_MAX).optional().describe("rename_*: 지금 이름 → 새 이름"),
     start: z.string().trim().regex(DATE_RE).optional().describe("set_period·create: 시작 날짜 YYYY-MM-DD"),
     end: z.string().trim().regex(DATE_RE).optional().describe("set_period·create: 끝 날짜 YYYY-MM-DD"),
     year: z.string().trim().max(20).optional().describe("create: 학년도 숫자(예: 2027). 「다음 학기」처럼 이름을 말하지 않았으면 year·term을 비우세요: 마지막 학기 다음 이름을 코드가 정해 카드에 보입니다"),
@@ -88,38 +90,6 @@ const stamp = (season) => {
   return `${idText(season)}:${Number.isFinite(time) ? time : 0}`;
 };
 const seasonsApi = async (ctx) => ctx.deps?.seasonControllers || (await import("../../../controllers/seasons.js"));
-const listText = (items, max = 8) => (items.length > max ? `${items.slice(0, max).join(", ")} 외 ${items.length - max}개` : items.join(", "));
-
-/** 이미 있는 것과 이번 말 안의 겹침을 빼고 새로 더할 것만. */
-const newOnly = (existing, wanted, keyOf = squash) => {
-  const seen = new Set(existing.map(keyOf));
-  const out = [];
-  for (const item of wanted) {
-    const key = keyOf(item);
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    out.push(item);
-  }
-  return out;
-};
-
-const subjectRows = (season, lines) => {
-  const labels = (Array.isArray(season.subjects?.label) ? season.subjects.label : []).filter((one) => String(one || "").trim());
-  if (!labels.length) {
-    return { error: "이 학기에는 교과목 열(예: 교과 / 과목)이 아직 정해지지 않았습니다. 학교 관리 「학기」 탭의 교과목에서 열을 먼저 정해야 합니다. 열은 학교마다 달라 Alter가 정하지 않습니다." };
-  }
-  const columns = labels.length;
-  const rows = [];
-  for (const line of lines) {
-    const parts = String(line).split(/\s*[/>|]\s*/).map((part) => part.trim()).filter(Boolean);
-    if (parts.length !== columns) {
-      const shape = labels.join(" / ");
-      return { error: `「${line}」의 칸 수가 학기 교과목 열(${shape})과 맞지 않습니다. 「${shape}」 모양으로 나눠 다시 부르세요.` };
-    }
-    rows.push(parts);
-  }
-  return { rows, labels };
-};
 
 const FORM_LABEL = { timetable: "시간표", syllabus: "강의계획서" };
 const FORM_FIELD = { timetable: "formTimetable", syllabus: "formSyllabus" };
@@ -294,33 +264,7 @@ const plan = async (ctx, data) => {
   const label = seasonLabel(season);
   if (data.action === "set_form") return planForm(ctx, data, season);
   if (data.action === "set_evaluation") return planEvaluation(ctx, data, season, seasons);
-  if (data.action === "add_classrooms") {
-    const existing = (season.classrooms || []).filter(Boolean);
-    const adding = newOnly(existing, data.classrooms || []);
-    if (!(data.classrooms || []).length) return { error: "더할 강의실 이름을 classrooms에 넣어 다시 부르세요." };
-    if (!adding.length) return { same: true, summary: `${label}에 그 강의실이 모두 이미 있습니다. 카드를 만들지 않았습니다.` };
-    const skipped = (data.classrooms || []).length - adding.length;
-    return {
-      season,
-      body: { classrooms: [...existing, ...adding] },
-      summary: `${label} 강의실에 ${adding.length}개(${listText(adding)})를 더합니다.${skipped ? ` 이미 있는 ${skipped}개는 건너뜁니다.` : ""} 있던 강의실 ${existing.length}개는 그대로입니다.`,
-    };
-  }
-  if (data.action === "add_subjects") {
-    if (!(data.subjects || []).length) return { error: "더할 교과목을 subjects에 넣어 다시 부르세요." };
-    const shaped = subjectRows(season, data.subjects);
-    if (shaped.error) return { error: shaped.error };
-    const existing = Array.isArray(season.subjects?.data) ? season.subjects.data : [];
-    const keyOf = (row) => squash(Array.isArray(row) ? row.join("/") : row);
-    const adding = newOnly(existing, shaped.rows, keyOf);
-    if (!adding.length) return { same: true, summary: `${label}에 그 교과목이 모두 이미 있습니다. 카드를 만들지 않았습니다.` };
-    const skipped = shaped.rows.length - adding.length;
-    return {
-      season,
-      body: { label: shaped.labels, data: [...existing, ...adding] },
-      summary: `${label} 교과목에 ${adding.length}개(${listText(adding.map((row) => row.join(" / ")))})를 더합니다.${skipped ? ` 이미 있는 ${skipped}개는 건너뜁니다.` : ""} 있던 교과목 ${existing.length}개는 그대로입니다.`,
-    };
-  }
+  if (/_(classrooms|subjects)$/.test(data.action)) return planSeasonList(ctx, data, season, label);
   const start = data.start || String(season.period?.start || "");
   const end = data.end || String(season.period?.end || "");
   if (!data.start && !data.end) return { error: "start나 end 날짜(YYYY-MM-DD)를 넣어 다시 부르세요." };
@@ -341,7 +285,7 @@ export default defineTool({
   label: "학기 준비",
   activity: "학기 준비 카드 만드는 중",
   description:
-    "학교 관리자의 학기 준비: 새 학기 만들기(앞 학기 설정·등록 복사 가능, 늘 비활성으로), 강의실·교과목 더하기, 학기 시작·끝 날짜, 학기 시간표·강의계획서 양식 지정, 학기 평가 양식(평가 항목) 더하기·고치기·빼기(평가 입력 전만). 강의실·교과목은 더하기만 합니다. 확인 카드를 누르면 저장됩니다.",
+    "학교 관리자의 학기 준비: 새 학기 만들기(앞 학기 설정·등록 복사 가능, 늘 비활성으로), 강의실·교과목 더하기·지우기·이름 바꾸기, 학기 시작·끝 날짜, 학기 시간표·강의계획서 양식 지정, 학기 평가 양식(평가 항목) 더하기·고치기·빼기(평가 입력 전만). 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -357,7 +301,7 @@ export default defineTool({
     requiredRoles: ["owner", "admin", "manager"],
     costTier: "low",
   },
-  promptHints: ["새 학기 만들기·복사, 학기 강의실·교과목 더하기, 학기 기간, 학기 시간표·강의계획서 양식, 학기 평가 항목: manage_season(강의실·교과목 지우기는 화면에서)."],
+  promptHints: ["새 학기 만들기·복사, 학기 강의실·교과목(더하기·지우기·이름 바꾸기), 학기 기간, 학기 시간표·강의계획서 양식, 학기 평가 항목: manage_season."],
   include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
   verify: replanCheck(plan, "학기 설정이 요청대로 바뀌지 않았습니다.", (data) => data.action === "create"),
   async propose(ctx, data) {
@@ -395,14 +339,14 @@ export default defineTool({
     const nowPin = `${stamp(season)}${result.formPin ? `:${result.formPin}` : ""}`;
     if (pin && nowPin !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 학기 설정이 바뀌었습니다. 다시 요청해 주세요.");
     const fn = {
-      add_classrooms: api.updateClassrooms,
-      add_subjects: api.updateSubjects,
+      classrooms: api.updateClassrooms,
+      subjects: api.updateSubjects,
       set_period: api.updatePeriod,
       set_form: data.formType === "syllabus" ? api.updateFormSyllabus : api.updateFormTimetable,
       set_evaluation: api.updateFormEvaluation,
-    }[data.action];
+    }[data.action.replace(/^(add|remove|rename)_/, "")];
     await callController(fn, { user: ctx.user, params: { _id: idText(season) }, body: result.body, ...saveError });
-    const done = result.summary.replace(/더합니다\./, "더했습니다.").replace(/정합니다/, "정했습니다").replace(/지정합니다/, "지정했습니다").replace(/평가 항목을 바꿉니다/, "평가 항목을 바꿨습니다");
+    const done = result.did || result.summary.replace(/더합니다\./, "더했습니다.").replace(/정합니다/, "정했습니다").replace(/지정합니다/, "지정했습니다").replace(/평가 항목을 바꿉니다/, "평가 항목을 바꿨습니다");
     return {
       summary: done,
       links: [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(season.school) }],
