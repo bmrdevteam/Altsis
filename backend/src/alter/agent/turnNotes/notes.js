@@ -8,7 +8,7 @@
  * 순서가 곧 프롬프트 안 순서다. 옮기기 전 runAlterAgent.js의 배열과 같은 순서·같은 문구다.
  *
  * turn: { message, input, ctx, skillGate, mode, runnable, deps, externalTools, pastedTable,
- *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote }
+ *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote }
  */
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
 import { notForNote } from "../../routing/rules/notFor.js";
@@ -93,6 +93,7 @@ export const TURN_NOTES = [
   { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },
   { id: "sender", when: "학생·학부모가 보낸 글을 붙여 넣음(미리 읽음)", text: (t) => t.senderNote },
   { id: "course-progress", when: "다음 차시 자료를 이어 쓰라는 말(진도 미리 읽음)", text: (t) => t.progressNote },
+  { id: "board-address", when: "이름을 말한 보드의 주소를 물음(미리 읽음, #1189)", text: (t) => t.boardAddressNote || "" },
   { id: "pasted-instruction", when: "붙여 넣은 글 안에 Alter에게 시키는 문장이 있음", text: (t) => pastedInstructionNote(t.message) },
   {
     id: "pasted-table",
