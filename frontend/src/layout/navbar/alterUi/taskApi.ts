@@ -35,9 +35,13 @@ export const cancelTask = async (id: string) => {
   return data;
 };
 
-/** 다음에 할 단계와 진행 정도. 기다리는 단계가 없으면 next는 null. */
+/**
+ * 다음에 할 단계와 진행 정도. 단계는 차례대로 한다.
+ * 앞 단계가 확인 카드를 기다리면(awaiting, #877) next는 null이고 awaiting이 그 단계다. 그 카드를 누르면 이어진다.
+ */
 export const taskProgress = (task: TAlterTask) => {
   const done = task.steps.filter((step) => step.status === "done").length;
-  const next = task.steps.find((step) => step.status === "pending") || null;
-  return { done, total: task.steps.length, next };
+  const head = task.steps.find((step) => step.status === "pending" || step.status === "awaiting") || null;
+  const awaiting = head?.status === "awaiting" ? head : null;
+  return { done, total: task.steps.length, next: awaiting ? null : head, awaiting };
 };
