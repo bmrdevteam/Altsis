@@ -97,7 +97,7 @@ import {
   inferFormDraftType,
 } from "./formDraft.js";
 import { activityDraftProblems, activityRepairRequest } from "./activityDraftCheck.js";
-import { describePeopleForPrompt, isPeopleField, PEOPLE_TYPE_RULES, settlePeopleDrafts } from "./formResponsePeople.js";
+import { describePeopleForPrompt, isPeopleField, PEOPLE_TYPE_RULES, peopleOnlyFields, settlePeopleDrafts } from "./formResponsePeople.js";
 import { describeRefineSlots, docResponseGapsNote, docResponseRefinePlan, keepCurrentSlotValues, readDocResponseSlotValues, unfilledDocResponseSlots } from "./docResponseRefine.js";
 import {
   describeDocResponseSlotsForPrompt,
@@ -3061,12 +3061,9 @@ export const executeFormResponseDraftSkill = async ({
     ? context.targetFieldIds.map(String).filter(Boolean)
     : [];
   const targetSet = new Set(targetIds);
-  const writableFields = allFields.filter(
-    (f) =>
-      f &&
-      isFormResponseWritableType(f.type) &&
-      (targetSet.size === 0 || targetSet.has(String(f.fieldId)))
-  );
+  const openFields = allFields.filter((f) => f && isFormResponseWritableType(f.type) && (targetSet.size === 0 || targetSet.has(String(f.fieldId))));
+  // 결재·회람만 부탁하면 그 칸만 쓴다: 다른 칸까지 쓰라고 하면 모델이 묻지 않은 제목을 지어냈다(#1313).
+  const writableFields = (targetSet.size === 0 && peopleOnlyFields(openFields, message)) || openFields;
   const userCandidates = Array.isArray(context.userCandidates) ? context.userCandidates : [];
 
   if (writableFields.length === 0) {

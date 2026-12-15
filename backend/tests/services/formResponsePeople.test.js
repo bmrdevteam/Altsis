@@ -10,6 +10,7 @@ import {
   describePeopleForPrompt,
   findPerson,
   isPeopleField,
+  peopleOnlyFields,
   resolvePeopleDraft,
   settlePeopleDrafts,
 } from "../../src/services/formResponsePeople.js";
@@ -148,6 +149,49 @@ describe("실행기", () => {
     expect(out.text).toContain("지정하지 않은 결재·회람 칸: 「회람」.");
     const prompt = fakeProvider.userText(0);
     expect(prompt).toContain("결재 후보: 관리자뮤즈(adminMuse)");
-    expect(prompt).toContain('{"steps":{"1":"이름"}');
+    expect(prompt).toContain('{"steps":{"1":"아이디"}');
+  });
+
+  test("#1313 결재·회람만 부탁하면 그 칸만 쓰고, 다른 칸을 지어내지 않는다", async () => {
+    fakeProvider.reply(`<<<FIELD f-appr type=approval>>>
+{"steps":{"1":"adminMuse"}}
+<<<END_FIELD>>>
+<<<FIELD f-circ type=circulation>>>
+["관리er"]
+<<<END_FIELD>>>`);
+    const out = await run("결재자와 회람은 관리자뮤즈로 지정해 줘");
+    expect(fakeProvider.calls).toHaveLength(1);
+    const prompt = fakeProvider.userText(0);
+    expect(prompt).not.toContain("f-title");
+    expect(prompt).not.toContain("f-doc");
+    expect(Object.keys(out.draft.byField).sort()).toEqual(["f-appr", "f-circ"]);
+    expect(out.draft.byField["f-circ"].circulation).toEqual([MUSE]);
+    expect(out.text).not.toContain("찾지 못한");
+  });
+});
+
+describe("#1313 깨진 이름과 결재·회람만 부탁한 요청", () => {
+  test("한글 이름에 영문·숫자가 섞여도 한 사람이면 찾는다", () => {
+    expect(findPerson([MUSE, KIM], "관리er")).toEqual(MUSE);
+    expect(findPerson([MUSE, KIM], "관리5자")).toEqual(MUSE);
+    expect(findPerson([MUSE, KIM], "adminMuse")).toEqual(MUSE);
+    expect(findPerson([KIM, KIM2], "김부x")).toBeNull();
+    expect(findPerson([MUSE, KIM], "김x")).toBeNull();
+  });
+
+  test("결재·회람과 사람만 말한 요청일 때만 그 칸으로 좁힌다", () => {
+    const fields = [
+      { fieldId: "f-title", type: "text", label: "제목" },
+      { fieldId: "f-doc", type: "docResponse", label: "기안문" },
+      apprField(),
+      circField(),
+    ];
+    const ids = (message) => peopleOnlyFields(fields, message)?.map((f) => f.fieldId) ?? null;
+    expect(ids("결재자와 회람은 관리자뮤즈로 지정해 줘")).toEqual(["f-appr", "f-circ"]);
+    expect(ids("결재는 '김부장'으로 해 주세요")).toEqual(["f-appr", "f-circ"]);
+    expect(ids("제목은 교재 구입, 결재자는 관리자뮤즈로")).toBeNull();
+    expect(ids("결재자는 관리자뮤즈로 하고 지출결의 내용도 알아서 써 줘")).toBeNull();
+    expect(ids("결재 올려 줘")).toBeNull();
+    expect(ids("결재자는 관리자뮤즈, 사유는 '교재 구입'")).toBeNull();
   });
 });

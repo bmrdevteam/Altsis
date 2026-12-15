@@ -44,6 +44,27 @@ const clean = (u) => ({
   userName: String(u.userName || u.userId || ""),
 });
 
+const isHangul = (ch) => {
+  const code = ch.charCodeAt(0);
+  return code >= 0xac00 && code <= 0xd7a3;
+};
+const hangulOnly = (text) => [...String(text || "")].filter(isHangul).join("");
+
+/**
+ * 모델이 한글 이름 사이에 다른 글자를 섞어 쓴 경우(「관리er」「관리5자」, #1313).
+ * 한글 이름에 영문·숫자가 섞였을 때만, 한글만 남긴 이름과 같거나 그것으로 시작하는 후보가 한 명이면 그 사람이다.
+ */
+const garbledMatch = (list, name) => {
+  const chars = [...name].filter((ch) => ch.trim());
+  if (!chars.some(isHangul) || chars.every(isHangul)) return null;
+  const core = hangulOnly(name);
+  if (core.length < 2) return null;
+  const same = list.filter((c) => hangulOnly(c.userName) === core);
+  if (same.length) return same.length === 1 ? same[0] : null;
+  const starts = list.filter((c) => hangulOnly(c.userName).startsWith(core));
+  return starts.length === 1 ? starts[0] : null;
+};
+
 /**
  * 이름·아이디로 후보 한 명을 찾는다. 같은 이름이 여럿이거나 없으면 null.
  * 「관리자뮤즈 선생님」처럼 호칭이 붙어도 찾는다.
@@ -66,7 +87,10 @@ export const findPerson = (candidates, raw) => {
     const n = String(c.userName || "").trim();
     return n && (n.includes(name) || name.includes(n));
   });
-  return partial.length === 1 ? clean(partial[0]) : null;
+  if (partial.length === 1) return clean(partial[0]);
+  if (partial.length > 1) return null;
+  const garbled = garbledMatch(list, name);
+  return garbled ? clean(garbled) : null;
 };
 
 const pickableSteps = (people) => (Array.isArray(people?.steps) ? people.steps : []);
@@ -109,7 +133,8 @@ export const describePeopleForPrompt = (field) => {
   return `\n${lines.join("\n")}`;
 };
 
-export const PEOPLE_TYPE_RULES = `- approval: JSON {"steps":{"1":"이름"},"circulation":["이름"]} — 숫자는 「지정 단계」 번호, 이름은 결재·회람 후보의 이름 그대로. circulation: JSON ["이름", ...] (회람 후보에서)
+// 사람은 후보 줄 「이름(아이디)」의 아이디로 쓰게 한다: 한글 이름은 저가 모델이 「관리er」처럼 깨뜨려 쓴다(#1313).
+export const PEOPLE_TYPE_RULES = `- approval: JSON {"steps":{"1":"아이디"},"circulation":["아이디"]} — 숫자는 「지정 단계」 번호, 아이디는 결재·회람 후보 「이름(아이디)」의 괄호 안 아이디 그대로. circulation: JSON ["아이디", ...] (회람 후보에서)
 - approval·circulation은 응답자 요청·자료에 나온 사람만 쓰세요. 단계를 말하지 않고 결재자 한 명만 말하면 1번에 넣으세요. 사람을 말하지 않았으면 그 필드는 출력하지 마세요.`;
 
 const asList = (raw) =>
@@ -203,4 +228,42 @@ export const settlePeopleDrafts = (fields, byField) => {
   }
   if (untouched.length) parts.push(` 지정하지 않은 결재·회람 칸: ${untouched.join(", ")}.`);
   return parts.join("");
+};
+
+const PEOPLE_WORDS = ["결재", "회람"];
+const squashText = (value) => String(value || "").replace(/\s+/g, "").toLowerCase();
+const QUOTED = /[「『"'“‘]([^」』"'”’]+)[」』"'”’]/g;
+
+/**
+ * 요청이 결재·회람 칸만 말하는가(#1313). 「결재자와 회람은 관리자로 지정해 줘」에 다른 칸까지 쓰라고 하면
+ * 모델이 묻지 않은 제목·본문을 지어냈다. 결재·회람(또는 그 칸 이름)과 후보 한 사람을 말하고, 다른 칸 이름이나
+ * 후보 이름이 아닌 따옴표 글, 그 밖의 내용이 없으면 결재·회람 칸만 돌려준다. 애매하면 null(예전처럼 전체).
+ */
+export const peopleOnlyFields = (fields, message) => {
+  const text = squashText(message);
+  const list = Array.isArray(fields) ? fields : [];
+  const people = list.filter(isPeopleField);
+  if (!text || !people.length) return null;
+  const others = list.filter((f) => !isPeopleField(f));
+  const saysPeople =
+    PEOPLE_WORDS.some((word) => text.includes(word)) ||
+    people.some((f) => squashText(f.label).length >= 2 && text.includes(squashText(f.label)));
+  if (!saysPeople) return null;
+  if (others.some((f) => squashText(f.label).length >= 2 && text.includes(squashText(f.label)))) return null;
+  const names = people.flatMap((f) =>
+    [...(f.people.approvalCandidates || []), ...(f.people.circulationCandidates || [])].flatMap((c) => [
+      squashText(c.userName),
+      squashText(c.userId),
+    ])
+  );
+  const quoted = [...String(message).matchAll(QUOTED)].map((m) => squashText(stripHonorific(m[1])));
+  if (quoted.some((q) => q && !names.includes(q))) return null;
+  // 사람을 실제로 말했고, 결재·회람·사람 이름이 든 말을 빼면 남는 말이 「지정해 줘」 정도일 때만.
+  // 「결재자는 관리자로 하고 지출결의 써 줘」처럼 다른 내용을 같이 부탁하면 예전처럼 전체를 쓴다.
+  const isPeopleWord = (word) =>
+    PEOPLE_WORDS.some((w) => word.includes(w)) || names.some((n) => n.length >= 2 && word.includes(n));
+  const words = String(message).split(/[\s,.!?]+/).map(squashText).filter(Boolean);
+  if (!words.some((word) => names.some((n) => n.length >= 2 && word.includes(n)))) return null;
+  if (words.filter((word) => !isPeopleWord(word)).length > 3) return null;
+  return people;
 };
