@@ -12,7 +12,6 @@ import {
   AltForm,
   AltSheetRow,
   Board,
-  Post,
   CalendarEvent,
 } from "../models/index.js";
 import {
@@ -20,7 +19,9 @@ import {
   getVisibleFields,
   isFormMember,
 } from "./altForms.js";
+import { listBoardsOnScreen } from "./boardList.js";
 import { isBoardMember } from "./boards.js";
+import { loadBoards, loadPosts } from "./alterSearchBoards.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
   mergeQueryAnd,
@@ -863,53 +864,6 @@ const loadCalendar = async ({ academyId, user, school, mongoFilter }) => {
   }));
 };
 
-const loadBoards = async ({ boards, mongoFilter }) => {
-  let list = boards;
-  if (mongoFilter?.name != null) {
-    const names = mongoFilter.name.$in || [mongoFilter.name];
-    list = boards.filter((b) => names.includes(b.name));
-  }
-  return capRows(list).map((b) => ({
-    id: idStr(b._id),
-    name: b.name || "",
-    slug: b.slug || "",
-    description: clip(b.description || "", 200),
-    scope: b.scope || "",
-    is_default: b.isDefault ? 1 : 0,
-    post_count: b.postCount ?? 0,
-  }));
-};
-
-const loadPosts = async ({ academyId, boards, mongoFilter }) => {
-  if (!boards.length) return [];
-  const posts = await Post(academyId)
-    .find(
-      mergeQueryAnd(
-        {
-          board: { $in: boards.map((b) => b._id) },
-          isActive: { $ne: false },
-        },
-        mongoFilter
-      )
-    )
-    .select("board title authorName content createdAt isPinned postType")
-    .sort({ createdAt: -1 })
-    .limit(SEARCH_TABLE_ROW_CAP)
-    .lean();
-  const boardName = new Map(boards.map((b) => [idStr(b._id), b.name || ""]));
-  return capRows(posts).map((p) => ({
-    id: idStr(p._id),
-    board_id: idStr(p.board),
-    board_name: boardName.get(idStr(p.board)) || "",
-    title: p.title || "",
-    author_name: p.authorName || "",
-    content: clip(p.content || "", CLIP),
-    created_at: p.createdAt ? String(p.createdAt) : "",
-    is_pinned: p.isPinned ? 1 : 0,
-    post_type: p.postType || "general",
-  }));
-};
-
 /**
  * @returns {Promise<{ seasonIds: unknown[], specs: object[] }>}
  */
@@ -958,6 +912,8 @@ export const buildSearchCatalog = async ({
     school,
     registration,
   });
+  // 보드·글 표는 보드 목록 화면과 같은 보드만(#1189). 양식 표는 관리자가 주소로 여는 보드의 활동도 본다(memberBoards).
+  const listedPromise = listBoardsOnScreen({ academyId, school, user, seasonId: season?._id || null, lean: true });
   const seasonEvalForms = await loadSeasonEvalForms(academyId, seasonIds);
   const evalColumns = collectEvalColumns(seasonEvalForms, user, registration, school);
 
@@ -1090,6 +1046,7 @@ export const buildSearchCatalog = async ({
   }
 
   const boards = await boardsPromise;
+  const listed = await listedPromise;
   const memberForms = await loadForms({
     academyId,
     user,
@@ -1199,13 +1156,13 @@ export const buildSearchCatalog = async ({
       BOARDS_TABLE.name,
       BOARDS_TABLE.description,
       BOARDS_TABLE.columns,
-      (ctx) => loadBoards({ boards, ...loadCtx(ctx) })
+      (ctx) => loadBoards({ boards: listed, ...loadCtx(ctx) })
     ),
     spec(
       POSTS_TABLE.name,
       POSTS_TABLE.description,
       POSTS_TABLE.columns,
-      (ctx) => loadPosts({ academyId, boards, ...loadCtx(ctx) })
+      (ctx) => loadPosts({ academyId, boards: listed, user, role: schoolRole(registration, user, school), ...loadCtx(ctx) })
     )
   );
 

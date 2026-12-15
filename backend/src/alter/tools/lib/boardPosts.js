@@ -5,7 +5,7 @@
 
 import { canUserSeePost, getUserRoleInSeason, isBoardMember } from "../../../services/boards.js";
 import { quoteWith } from "../../core/particle.js";
-import { boardLabel, loadManageableBoards, pickBoard } from "./boardTargets.js";
+import { boardLabel, isOffList, loadManageableBoards, pickBoard } from "./boardTargets.js";
 import { seoulLabel } from "./wallTime.js";
 
 const COMMENT_MAX = 20;
@@ -30,6 +30,12 @@ export const snippet = (content, query) => {
   if (at < 0) return oneLine(text, 60);
   const start = Math.max(0, at - 25);
   return `${start > 0 ? "…" : ""}${oneLine(text.slice(start, at + query.length + 35), 80)}`;
+};
+
+/** 고를 보드 이름 목록: 보드 목록 화면에 있는 보드만(관리자가 주소로만 여는 보드는 이름도 내밀지 않음, #1189). */
+export const boardNames = (scopeAll) => {
+  const shown = scopeAll.filter((entry) => !isOffList(entry.board));
+  return (shown.length ? shown : scopeAll).slice(0, 12).map((entry) => `「${boardLabel(entry.board)}」`).join(", ");
 };
 
 /** 내가 구성원인 보드와, 보드마다 글 열람 판정에 쓸 이번 학기 역할. */
@@ -180,7 +186,7 @@ export const chooseReadablePost = async (ctx, { post: wanted, board }, { what = 
   if (board) {
     const picked = pickBoard(scopeAll.map((entry) => entry.board), board, null);
     if (!picked.board) {
-      const names = scopeAll.slice(0, 12).map((entry) => `「${boardLabel(entry.board)}」`).join(", ");
+      const names = boardNames(scopeAll);
       return { error: `${quoteWith(String(board).slice(0, 40), "이/가")} 맞는 보드를 고르지 못했습니다. 볼 수 있는 보드: ${names}.` };
     }
     scope = scopeAll.filter((entry) => idText(entry.board) === idText(picked.board));
