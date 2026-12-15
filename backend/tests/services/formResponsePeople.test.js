@@ -192,6 +192,44 @@ describe("실행기", () => {
     expect(prompt).not.toContain("f-doc");
     expect(Object.keys(out.draft.byField).sort()).toEqual(["f-appr", "f-circ"]);
   });
+
+  const runWithTargets = (targetFieldIds, message) =>
+    executeFormResponseDraftSkill({
+      academyId: "test",
+      user: { _id: "u1", userId: "teacher01" },
+      academy: academy(),
+      season: null,
+      school: null,
+      context: approvalContext({ fields: fields(), targetFieldIds, userAsk: message }),
+      message,
+    });
+
+  test("#1313 18R 화면이 칸을 안 골라 쓸 수 있는 칸 전부를 보내도 결재·회람만 부탁하면 그 칸만 쓴다", async () => {
+    fakeProvider.reply(`<<<FIELD f-appr type=approval>>>
+{"steps":{"1":"adminMuse"}}
+<<<END_FIELD>>>
+<<<FIELD f-circ type=circulation>>>
+["adminMuse"]
+<<<END_FIELD>>>`);
+    const all = fields().map((f) => f.fieldId);
+    const out = await runWithTargets(all, "결재자와 회람은 관리자뮤즈로 지정해 줘.");
+    const prompt = fakeProvider.userText(0);
+    expect(prompt).not.toContain("f-title");
+    expect(prompt).not.toContain("f-doc");
+    expect(Object.keys(out.draft.byField).sort()).toEqual(["f-appr", "f-circ"]);
+  });
+
+  test("#1313 사용자가 실제로 칸을 골랐으면 그 칸을 그대로 쓴다", async () => {
+    fakeProvider.reply(`<<<FIELD f-title type=text>>>
+교재 구입 기안
+<<<END_FIELD>>>
+<<<FIELD f-appr type=approval>>>
+{"steps":{"1":"adminMuse"}}
+<<<END_FIELD>>>`);
+    const out = await runWithTargets(["f-title", "f-appr"], "결재자는 관리자뮤즈로 지정해 줘");
+    expect(fakeProvider.userText(0)).toContain("f-title");
+    expect(out.draft.byField["f-title"]).toBeTruthy();
+  });
 });
 
 describe("#1313 깨진 이름과 결재·회람만 부탁한 요청", () => {
