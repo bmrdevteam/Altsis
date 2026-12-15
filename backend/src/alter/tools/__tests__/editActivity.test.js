@@ -159,6 +159,23 @@ describe("edit_activity: 카드와 저장", () => {
     expect(plan.error).toBe("EDITOR_OPEN");
   });
 
+  test("편집 화면에서 「이 양식 다시 열어줘」는 같은 이름 양식이 둘이어도 화면의 활동을 연다(#846 재검증)", async () => {
+    const twin = row(quizForm({ _id: "e".repeat(24), fields: [{ _id: "x1", label: "이름", type: "text" }] }));
+    const both = [row(), twin];
+    const find = async (_ctx, target) => (target === twin.form._id ? [twin] : target === "이 양식" ? [] : both);
+    const screen = { pageType: "activity", boardId: board._id, formId: twin.form._id };
+    for (const activity of ["이 양식", "광합성 단원 확인 퀴즈"]) {
+      const plan = await editActivity.propose(ctx({ pageContext: screen, deps: { findEditableActivities: find } }), { activity });
+      expect(plan.read).toBe(true);
+      expect(plan.summary).toContain("지금 화면에 연 활동");
+      expect(plan.summary).toMatch(/\n1\. .*이름/);
+      expect(plan.links[0].path).toContain(twin.form._id);
+    }
+    // 바꿀 것이 있으면 여전히 화면 초안으로 돌린다.
+    const edit = await editActivity.propose(ctx({ pageContext: screen, deps: { findEditableActivities: find } }), { activity: "이 양식", title: "새 제목" });
+    expect(edit.error).toBe("EDITOR_OPEN");
+  });
+
   test("같은 이름이 여럿이면 보드/활동으로 다시 부르게 한다", async () => {
     const other = row(quizForm({ _id: "e".repeat(24) }));
     const plan = await editActivity.propose(ctx({ deps: { findEditableActivities: async () => [row(), { ...other, pick: "3반/광합성 단원 확인 퀴즈" }] } }), {

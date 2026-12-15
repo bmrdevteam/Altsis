@@ -16,7 +16,7 @@ import { setPlan } from "../../skills/confirmationStore.js";
 import { afterSaveActions, afterSaveClause, afterSaveRequest } from "../../routing/rules/afterSave.js";
 
 /**
- * 처음 카드의 도구 → 저장 뒤 할 일을 맡는 도구. 일정과 보드 글 공개·옮기기(#866 #1221).
+ * 처음 카드의 도구 → 저장 뒤 할 일을 맡는 도구. 일정과 보드 글 공개·옮기기(#866 #1221), 지운 뒤 다시 읽기(#787).
  * 어떤 말이 지우기·고치기·공개인지는 routing/rules/afterSave.js가 정한다. 여기는 판정 결과를 도구로 바꾸기만 한다.
  */
 const FOLLOW = {
@@ -31,6 +31,10 @@ const FOLLOW = {
     { action: "publish", tool: "write_post", purpose: "저장한 글 공개" },
     { action: "move", tool: "write_post", purpose: "저장한 글 다른 보드로 옮기기" },
   ],
+  // 지운 것은 다시 읽어 보여 줄 수 없다(카드 결과의 readBack이 없다). "그 글을 삭제하고 게시글 수를 다시 읽어서 알려 줘"의
+  // 다시 읽기는 그 글이 있던 곳을 읽는 단계다. 모델이 단계를 적지 않고 "아직 확인되지 않았습니다"로 끝냈다(#787 4R).
+  manage_post: [{ action: "show", tool: "read_board_posts", purpose: "보드 다시 읽기" }],
+  delete_my_calendar_event: [{ action: "show", tool: "get_my_calendar", purpose: "일정 다시 읽기" }],
 };
 
 /** 사용자 말의 공개가 만든 뒤 단계인가("만들고 공개로 바꿔 줘"). 그러면 새 글은 비공개 초안으로 만든다. */
@@ -72,7 +76,10 @@ export const attachAfterSave = async (ctx, firstTool, findTool) => {
   const clause = afterSaveClause(ownWords(ctx));
   const step = clause ? afterSaveStep(firstTool, clause) : null;
   if (!step) return "";
-  const built = buildPlan({ steps: [step], own: ownWords(ctx), toolKind: kindWith(ctx, findTool) });
+  // findTool은 쓰기 도구만 안다. 다시 읽기 단계의 읽기 도구는 등록부에서 찾는다(도구 정의가 다 읽힌 뒤라 순환 없음).
+  const stepTool = findTool(step.tool) || (await import("../registry.js")).getTool(step.tool);
+  const lookup = (name) => (name === step.tool ? stepTool : findTool(name));
+  const built = buildPlan({ steps: [step], own: ownWords(ctx), toolKind: kindWith(ctx, lookup) });
   if (!built.ok || built.plan.steps[0].status !== "pending") return "";
   await setPlan(ctx.academyId, turn.cardId, built.plan);
   turn.plan = built.plan;

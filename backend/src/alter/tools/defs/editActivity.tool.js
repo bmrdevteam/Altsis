@@ -60,6 +60,19 @@ const countAnswers = async (ctx, formId, fieldIds) => {
 /** 활동 하나를 고른다. 여럿이면 고를 말을, 없으면 이유를 돌려준다. */
 const pickActivity = (ctx, data) => pickEditableActivity(ctx, data.activity);
 
+/**
+ * 편집 화면에서 「이 양식 저장하고 다시 열어줘」(#846 재검증). 같은 이름 양식이 둘이면 이름으로는 또 여럿이라
+ * 화면에 연 활동을 두고 물었고, 고칠 것이 없는데도 편집 화면이라며 바로가기를 주지 않았다.
+ * 이름이 아무것도 찾지 못하거나 찾은 것에 화면의 활동이 있으면 화면의 활동이다. 다른 활동 이름이면 그것을 고른다.
+ */
+const pickOnScreen = async (ctx, data, screenId) => {
+  const named = await findActivities(ctx, data.activity);
+  const onScreen = !named.length || named.some((row) => String(row.form?._id || row.id || "") === screenId);
+  return onScreen ? pickEditableActivity(ctx, screenId) : pickActivity(ctx, data);
+};
+const SCREEN_NOTE =
+  " 지금 화면에 연 활동입니다. 화면에서 아직 저장하지 않은 고침은 Alter가 저장하지 않으니, 저장하려면 화면의 「저장」을 누르라고 알리세요.";
+
 const editActivity = defineTool({
   name: "edit_activity",
   label: "활동 고치기",
@@ -87,14 +100,17 @@ const editActivity = defineTool({
   ],
   include: (deps = {}) => wantsBoardWork(deps, "form"),
   async propose(ctx, data) {
-    if (EDITOR_PAGES.has(String(ctx.pageContext?.pageType || ""))) {
+    const onEditor = EDITOR_PAGES.has(String(ctx.pageContext?.pageType || ""));
+    // 바꿀 것 없이 부르면(문항 보기·다시 열기) 화면과 엇갈릴 것이 없다. 화면의 활동으로 읽는다.
+    if (onEditor && hasEdit(data)) {
       return {
         error: "EDITOR_OPEN",
         summary:
           "지금 활동 편집 화면이 열려 있습니다. 저장된 활동을 바로 고치면 화면의 저장 안 한 내용과 엇갈리므로, 화면에 반영하는 활동 초안(use_skill activity-draft)으로 고치세요.",
       };
     }
-    const picked = await pickActivity(ctx, data);
+    const screenId = onEditor ? String(ctx.pageContext?.formId || "").trim() : "";
+    const picked = screenId ? await pickOnScreen(ctx, data, screenId) : await pickActivity(ctx, data);
     if (picked.error) {
       // 활동에 없는 이름이 저장한 관리자 양식이면 그 양식 화면으로 보낸다(#755).
       const elsewhere = picked.missing ? await adminFormElsewhere(ctx, data.activity) : null;
@@ -108,7 +124,7 @@ const editActivity = defineTool({
       const saved = savedAt(form);
       return {
         read: true,
-        summary: `${where} 문항입니다${saved ? `(저장됨, 마지막 저장 ${saved})` : "(저장됨)"}. 편집 화면 바로가기를 함께 줍니다. 번호는 지금 목록 기준입니다.\n${questionLines(form).join("\n")}\n바꿀 것만 change·remove·add에 담아 edit_activity를 다시 부르세요(activity는 ${picked.row.again || `「${picked.row.pick}」`}).`,
+        summary: `${where} 문항입니다${saved ? `(저장됨, 마지막 저장 ${saved})` : "(저장됨)"}.${String(form._id) === screenId ? SCREEN_NOTE : ""} 편집 화면 바로가기를 함께 줍니다. 번호는 지금 목록 기준입니다.\n${questionLines(form).join("\n")}\n바꿀 것만 change·remove·add에 담아 edit_activity를 다시 부르세요(activity는 ${picked.row.again || `「${picked.row.pick}」`}).`,
         links: [{ kind: "page", title: `「${String(form.title).slice(0, 30)}」 열기`, path: editPath(board?._id || form.board, form._id) }],
       };
     }
