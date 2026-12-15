@@ -8,6 +8,7 @@ import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { asObjectId, loadSubmissionStatus } from "../lib/submissionStatus.js";
+import { adminFormNoResponses } from "../lib/adminForms.js";
 
 export default defineTool({
   name: "get_form_submission_status",
@@ -37,9 +38,14 @@ export default defineTool({
     if ((rawArgs.formId || rawArgs.boardId) && !formId && !boardId && !query) {
       return { summary: "양식을 찾을 수 없습니다.", error: "양식을 찾을 수 없습니다.", forms: [] };
     }
+    // 관리자 양식(시간표·강의계획서·출력 틀)은 응답을 받지 않는다. 이름 없이 그 양식 화면에서 물으면 바로 그 사실을 준다(#1184).
+    if (!formId && !boardId && !query) {
+      const admin = await adminFormNoResponses(ctx, "");
+      if (admin) return { ...admin, forms: [] };
+    }
     try {
       const load = ctx.loadSubmissionStatus || loadSubmissionStatus;
-      return await load({
+      const result = await load({
         academyId: ctx.academyId,
         user: ctx.user,
         school: ctx.school,
@@ -48,6 +54,12 @@ export default defineTool({
         boardId,
         query,
       });
+      // 활동에서 찾지 못한 이름이 관리자 양식이면 "찾을 수 없다" 대신 응답 기능이 없는 양식이라고 준다(#1184).
+      if (result?.error && !(result.forms || []).length && !formId && !boardId) {
+        const admin = await adminFormNoResponses(ctx, query);
+        if (admin) return { ...admin, forms: [] };
+      }
+      return result;
     } catch (err) {
       logger.error(`alter get_form_submission_status: ${err.message}`);
       return {
