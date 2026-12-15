@@ -128,6 +128,8 @@ export const prepareAlterAgentCall = ({
       school,
       season,
       seasonId: String(season?._id || context.seasonId || ""),
+      // 서버가 정한 대화 id(routes/alterTurnHandler). 카드·작업 사본이 대화에 묶인다(#1306).
+      conversationId: /^[a-f0-9]{24}$/i.test(String(context.conversationId || "")) ? String(context.conversationId) : "",
       registration,
       isSchoolManager: isSchoolManager(user, school?._id),
       message: userQuestion,
