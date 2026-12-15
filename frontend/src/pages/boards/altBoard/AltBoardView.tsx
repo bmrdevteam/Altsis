@@ -27,6 +27,7 @@ import AltSheetView from "./AltSheetView";
 import AltDocsView from "./AltDocsView";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import BoardChatContainer from "./BoardChatContainer";
+import BoardChatFrame from "./BoardChatFrame";
 import {
   isBoardAppActivity,
   withoutBoardAppActivities,
@@ -800,15 +801,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
 
   if (isChatEnabled) {
     tabItems["채팅"] = (
-      <div
-        style={{
-          paddingTop: 20,
-          height: "calc(100dvh - 200px)",
-          minHeight: 0,
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
+      <BoardChatFrame>
         <BoardChatContainer
           board={board}
           onNewMessage={() => {
@@ -817,7 +810,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
             }
           }}
         />
-      </div>
+      </BoardChatFrame>
     );
   }
 
