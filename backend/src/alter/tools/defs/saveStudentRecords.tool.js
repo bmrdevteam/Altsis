@@ -129,6 +129,8 @@ const plan = async (ctx, data) => {
   if (target.error) return { error: target.error, code: "NOT_FOUND" };
   const listed = target.items.map((one) => one.item.label).slice(0, 8).join(", ");
   if (!target.items.length) {
+    // 양식에 항목이 하나도 없으면 권한 문제가 아니다(#1149 재검증: "권한 때문에"로 뭉뚱그림).
+    if (!target.allItems?.length) return { error: "이 학교 기록 양식에 항목이 하나도 없습니다. 권한 문제가 아니라, 학교 관리자가 학교 설정의 기록에서 항목과 칸을 먼저 만들어야 합니다.", code: "NO_SUCH_ITEM" };
     const named = missingItem(target, data.item, listed);
     return { error: named.code === "NO_SUCH_ITEM" ? "이번 학기에 내가 고칠 수 있는 학생 기록 항목이 없습니다. 학교 기록 양식의 권한은 학교 관리자가 정합니다." : named.text, code: named.code === "NO_SUCH_ITEM" ? "NO_PERMISSION_PATH" : named.code };
   }
@@ -181,7 +183,7 @@ const saveStudentRecords = defineTool({
   label: "학생 기록 저장",
   activity: "학생 기록에 넣는 중",
   description:
-    "이번 학기 이 학교 학생의 학교 기록(행동특성·진로 희망·상담 기록 같은 기록 양식 항목) 칸에 값을 저장합니다. 확인 카드를 누르면 학생 기록 화면과 같은 권한으로 저장됩니다(학생은 양식이 허용한 자기 기록). 못 넣으면 error 코드로 까닭(칸 이름·칸 종류·학생 범위·양식 권한·잠김·값)을 구분해 그대로 말하세요. 한 줄 기록은 칸을 바꾸고(이미 쓴 칸은 overwrite일 때만), 여러 줄 기록(상담·봉사 등)은 학생마다 한 줄을 덧붙입니다.",
+    "이번 학기 이 학교 학생의 학교 기록(행동특성·진로 희망·상담 기록 같은 기록 양식 항목) 칸에 값을 저장합니다. 확인 카드를 누르면 학생 기록 화면과 같은 권한으로 저장됩니다(학생은 양식이 허용한 자기 기록). 못 넣으면 error 코드로 까닭(칸 이름·칸 종류·학생 범위·양식 권한·잠김·값)을 구분해 그대로 말하고, 오류에 있는 칸·항목 이름 목록도 빼지 말고 전하세요. 한 줄 기록은 칸을 바꾸고(이미 쓴 칸은 overwrite일 때만), 여러 줄 기록(상담·봉사 등)은 학생마다 한 줄을 덧붙입니다.",
   input,
   // 역할로 막지 않는다: 학생도 양식이 허용한 자기 기록은 쓴다. 실제 범위는 propose·commit이 화면과 같은 판정으로 정한다(#1149).
   permission: { roles: ["teacher", "student"], access: "self" },
