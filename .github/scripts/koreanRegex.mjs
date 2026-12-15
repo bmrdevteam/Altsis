@@ -59,10 +59,19 @@ export const splitCounts = (counts) => {
  * @param {Record<string, number>} counts 대상 파일 → 지금 한국어 정규식 수(0이면 빼도 된다)
  * @param {{ files: Record<string, number>, home?: Record<string, number> }} baseline
  * @param {{ files: Record<string, { max: number, reason: string }> }} exceptions
- * @param {{ targetCountOf?: (file: string) => number | null, ratchetOnTarget?: boolean }} [sides]
+ * @param {{ targetCountOf?: (file: string) => number | null, sourceCountOf?: (file: string) => number | null, ratchetOnTarget?: boolean }} [sides]
  *   ratchetOnTarget: 작업 PR이면 대상 브랜치의 수가 상한이다(줄어든 파일은 다시 늘 수 없다).
+ *   반영 PR(→ v20·test)은 큰 파일 검사와 같이, 대상 브랜치에 이미 있던 수이거나 PR 쪽(작업 브랜치)에서는 상한 안이면
+ *   이 PR 탓이 아니므로 넘어간다(반영 브랜치에만 있는 다른 사람 변경, 예: chartGeometry.ts).
  */
-export const checkKoreanRegex = (counts, baseline, exceptions, { targetCountOf = () => null, ratchetOnTarget = false } = {}) => {
+export const checkKoreanRegex = (
+  counts,
+  baseline,
+  exceptions,
+  { targetCountOf = () => null, sourceCountOf = () => null, ratchetOnTarget = false } = {}
+) => {
+  const notThisPr = (now, limit, onTarget, onSource) =>
+    !ratchetOnTarget && ((Number.isInteger(onTarget) && now <= onTarget) || (Number.isInteger(onSource) && onSource <= limit));
   const errors = [];
   const shrunk = [];
   const base = baseline?.files || {};
@@ -86,6 +95,7 @@ export const checkKoreanRegex = (counts, baseline, exceptions, { targetCountOf =
       }
       if (Number.isInteger(exception.max)) limit = Math.max(limit, exception.max);
     }
+    if (count > limit && notThisPr(count, limit, targetCountOf(file), sourceCountOf(file))) continue;
     if (count > limit) {
       errors.push(`${file}: 한국어 정규식이 ${limit}개에서 ${count}개로 늘었습니다. ${HINT}`);
     } else if (known && count < base[file]) shrunk.push(`${file}: ${base[file]} → ${count}`);
@@ -93,7 +103,14 @@ export const checkKoreanRegex = (counts, baseline, exceptions, { targetCountOf =
   // 집(routing/rules/)은 바깥 파일에서 줄어든 만큼까지 늘 수 있다. 옮기기는 되고 새로 더하기는 안 된다.
   const homeBase = sum(Object.values(baseHome));
   const homeNow = sum(Object.values(home));
-  if (homeNow > homeBase + freed) {
+  const homeFiles = Object.keys(counts).filter((file) => homeOf(file));
+  const homeSide = (countOf) => {
+    const values = homeFiles.map((file) => countOf(file));
+    return values.every((value) => Number.isInteger(value) || value === null) && values.some(Number.isInteger)
+      ? sum(values.map((value) => value || 0))
+      : null;
+  };
+  if (homeNow > homeBase + freed && !notThisPr(homeNow, homeBase + freed, homeSide(targetCountOf), homeSide(sourceCountOf))) {
     errors.push(
       `${RULE_HOMES.join(", ")}: 한국어 정규식이 ${homeBase}개(+ 바깥에서 줄어든 ${freed}개)에서 ${homeNow}개로 늘었습니다. ` +
         "말 판정 규칙을 새로 더하지 말고 라우팅 골든 케이스(#862)와 모델 판정에 맡기세요."

@@ -45,19 +45,23 @@ const hasRef = (ref) => {
   }
 };
 const targetRef = process.env.BASE_REF && hasRef(`origin/${process.env.BASE_REF}`) ? `origin/${process.env.BASE_REF}` : "";
-const targetCountOf = (file) => {
-  if (!targetRef) return null;
+// PR 쪽은 시험용 합친 커밋의 둘째 부모다(check-file-size.mjs와 같음).
+const sourceRef = targetRef && hasRef("HEAD^2") ? "HEAD^2" : "";
+const countAt = (ref, file) => {
+  if (!ref) return null;
   try {
-    const text = execFileSync("git", ["show", `${targetRef}:${file}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
+    const text = execFileSync("git", ["show", `${ref}:${file}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
     return countKoreanRegex(text);
   } catch {
     return null;
   }
 };
+const targetCountOf = (file) => countAt(targetRef, file);
+const sourceCountOf = (file) => countAt(sourceRef, file);
 // 작업 브랜치로 가는 PR만 대상 브랜치 수로 조인다. 반영 PR(→ v20·test)은 작업 PR에서 이미 본 변경을 합친 것이다.
 const ratchetOnTarget = Boolean(targetRef) && process.env.BASE_REF === "alter-feature-sweep";
 
-const { errors, shrunk, gone } = checkKoreanRegex(counts, baseline, exceptions, { targetCountOf, ratchetOnTarget });
+const { errors, shrunk, gone } = checkKoreanRegex(counts, baseline, exceptions, { targetCountOf, sourceCountOf, ratchetOnTarget });
 for (const line of shrunk) console.log(`::notice::한국어 정규식이 줄었습니다(--update로 기준선을 낮출 수 있음) ${line}`);
 for (const file of gone) console.log(`::notice::한국어 정규식이 없어졌습니다(--update로 기준선에서 뺄 수 있음) ${file}`);
 if (errors.length) {

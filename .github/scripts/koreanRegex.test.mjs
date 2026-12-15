@@ -52,3 +52,14 @@ test("기준선 갱신은 낮추기만 하고, 옮겨 온 만큼 규칙 집을 �
   assert.deepEqual(next.files, { "backend/src/b.js": 2 });
   assert.equal(next.home["backend/src/alter/routing/rules/"], 7);
 });
+
+test("반영 PR은 반영 브랜치에만 있던 정규식이나 작업 브랜치에서 상한 안인 파일을 탓하지 않는다", () => {
+  const baseline = { home: {}, files: {} };
+  const onlyOnRelease = { targetCountOf: () => 1, sourceCountOf: () => null };
+  assert.deepEqual(checkKoreanRegex({ [TOOL]: 1 }, baseline, { files: {} }, onlyOnRelease).errors, []);
+  const cleanOnWork = { targetCountOf: () => null, sourceCountOf: () => 0 };
+  assert.deepEqual(checkKoreanRegex({ [TOOL]: 1 }, baseline, { files: {} }, cleanOnWork).errors, []);
+  const grewOnWork = { targetCountOf: () => 0, sourceCountOf: () => 1 };
+  assert.equal(checkKoreanRegex({ [TOOL]: 1 }, baseline, { files: {} }, grewOnWork).errors.length, 1);
+  assert.equal(checkKoreanRegex({ [TOOL]: 1 }, baseline, { files: {} }, { ...onlyOnRelease, ratchetOnTarget: true }).errors.length, 1);
+});
