@@ -5,6 +5,7 @@ import Loading from "components/loading/Loading";
 
 import { unflattenObject } from "functions/functions";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 import EditItemPopup from "./EditItemPopup";
 
@@ -153,6 +154,9 @@ function Archive(props: Props) {
       ALERT_ERROR(err);
     }
   };
+
+  // Alter가 기록 양식을 고치면(manage_record_form) 목록과 휴지통을 다시 읽는다.
+  useEffect(() => onAlterRefresh("recordForm", () => setIsLoading(true)), []);
 
   useEffect(() => {
     if (isLoading && props.school) {

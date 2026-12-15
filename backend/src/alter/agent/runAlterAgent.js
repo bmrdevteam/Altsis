@@ -9,6 +9,7 @@ import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
 import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
+import { canManageRecordForm } from "../policy/recordFormAccess.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { requiredReads } from "./requiredReads.js";
@@ -88,6 +89,8 @@ const depsForMode = (mode, ctx = {}) => {
     schoolUserReader: canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school),
     // 학교 관리자 지정·해제(#1159 P0-3)는 아카데미 관리자 턴에만 싣는다(화면 isAdmin).
     schoolLevelWriter: canChangeSchoolLevel(ctx.user),
+    // 학교 기록 양식 관리(#1159 P0-1)는 이 학교 학교 관리자 턴에만 싣는다(학교 상세 「기록」 탭과 같은 기준).
+    recordFormWriter: canManageRecordForm(ctx.user, ctx.school?._id || ctx.season?.school),
   };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };
