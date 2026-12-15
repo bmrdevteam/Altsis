@@ -116,6 +116,29 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     expect(missing.summary).toMatch(/이 보드 글쓴이에 없습니다/);
   });
 
+  test("#1317 명단 줄이 몽구스 하위 문서처럼 값을 프로토타입에 두어도 빼기 카드를 누르면 저장된다", async () => {
+    // 몽구스 문서는 값을 게터로 두어 펼치면({...row}) userId가 빠진다. 카드와 저장이 같은 사람으로 셈해야 한다.
+    class Row {
+      constructor(data) {
+        Object.defineProperty(this, "_doc", { value: data });
+      }
+      get user() { return this._doc.user; }
+      get userId() { return this._doc.userId; }
+      get userName() { return this._doc.userName; }
+    }
+    const rows = [new Row({ user: "p1", userId: "kim01", userName: "김하늘" }), new Row({ user: "p2", userId: "lee01", userName: "이바다" })];
+    const calls = [];
+    const deps = {
+      loadManagedBoards: async () => [boardRow({ members: { users: rows } })],
+      boardControllers: { removeMemberUser: ok((req) => (calls.push(req.query), { board: {} })) },
+    };
+    const plan = await manageBoard.propose(ctx({ deps }), { action: "removeMembers", people: ["김하늘", "이바다"] });
+    expect(plan.summary).toMatch(/2명을 뺍니다: 김하늘, 이바다/);
+    const done = await manageBoard.commit(ctx({ deps }), plan.input, { pin: plan.pin });
+    expect(calls).toEqual([{ userId: "kim01" }, { userId: "lee01" }]);
+    expect(done.summary).toMatch(/2명을 구성원에서 뺐습니다/);
+  });
+
   test("누르면 화면과 같은 컨트롤러를 같은 사용자로 부르고, 카드 뒤 보드가 바뀌면 멈춘다", async () => {
     const calls = [];
     const boardControllers = {
