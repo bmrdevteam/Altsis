@@ -47,6 +47,7 @@ import callExternalTool from "./defs/callExternalTool.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
 import findMyForm from "./defs/findMyForm.tool.js";
 import manageForm from "./defs/manageForm.tool.js";
+import manageReminder from "./defs/manageReminder.tool.js";
 import getSeasonSetup from "./defs/getSeasonSetup.tool.js";
 import manageSeason from "./defs/manageSeason.tool.js";
 import manageRegistrations from "./defs/manageRegistrations.tool.js";
@@ -112,6 +113,7 @@ const TOOLS = [
   generateImage,
   createCalendarEvent,
   createReminder,
+  manageReminder,
   createActivity,
   editActivity,
   manageBoard,
