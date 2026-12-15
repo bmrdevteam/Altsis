@@ -11,7 +11,7 @@ import NewChat from "./NewChat";
 import ChatMessageContent from "./ChatMessageContent";
 import ImageLightbox from "./ImageLightbox";
 import ChatFileStorage from "./ChatFileStorage";
-import ChatRoomListPanel, { TChatListTab } from "./chatWindow/ChatRoomListPanel";
+import ChatRoomListPanel from "./chatWindow/ChatRoomListPanel";
 import ChatRoomMenu from "./chatWindow/ChatRoomMenu";
 import BoardChatInline from "./chatWindow/BoardChatInline";
 import { useChatSplitLayout } from "./chatWindow/useChatSplitLayout";
@@ -95,7 +95,6 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   const [showStorage, setShowStorage] = useState(false);
   const [isExpanded, setIsExpanded] = useState(!!initialFullscreen);
   const [isFullscreen, setIsFullscreen] = useState(!!initialFullscreen);
-  const [listTab, setListTab] = useState<TChatListTab>(boardRoom ? "board" : "direct");
   const { listCollapsed, toggleListCollapsed, narrow } = useChatSplitLayout();
   // File upload states
   const [isDragging, setIsDragging] = useState(false);
@@ -649,8 +648,6 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   // 1:1·보드 채팅 목록
   const chatListContent = (
     <ChatRoomListPanel
-      listTab={listTab}
-      onListTabChange={setListTab}
       rooms={rooms}
       boardRooms={boardRooms}
       archivedRooms={archivedRooms}
