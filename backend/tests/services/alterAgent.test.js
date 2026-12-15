@@ -1148,6 +1148,7 @@ describe("course todo eval labels", () => {
     // 고치기에서 알림 바꾸기 칸(remindBefore, #769)으로 11000. 고치기에서 종료일 칸(endDate, #785)으로 11181.
     // 읽기에서 제목으로 찾는 칸(title, #802)으로 11335.
     // 일정 추가 뒤 옮기기를 잇는 남은 단계 적기(defer_steps, #866 재검증)로 약 5964, 11939.
+    // 되묻기의 답을 쓸 도구 칸(ask_user nextTool, #1197)은 기억·설정 찾기·학생 기록 설명을 줄여 한도 안에 둠.
     expect(native.length).toBeLessThan(6000);
     expect(schema.length).toBeLessThan(12000);
   });

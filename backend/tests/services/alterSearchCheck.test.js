@@ -1,6 +1,7 @@
 /**
  * 다시 묻기 전에 코드가 따지는 검사(2026-12-12 검색 토큰 줄이기).
  */
+import { archiveTableColumns, resultHeader } from "../../src/services/alterSearchTables.js";
 import {
   extractLiteralConditions,
   findMissingLiterals,
@@ -61,4 +62,28 @@ test("결과를 탭 표로, 글자 한도 안에서", () => {
   expect(t.text).toBe("a\tb\n1\tx y\n2\t");
   const many = formatRowsTable(["a"], Array.from({ length: 100 }, (_, i) => ({ a: "가".repeat(50) + i })), { maxRows: 100, maxChars: 500 });
   expect(many.shown).toBeLessThan(10);
+});
+
+describe("resultHeader(#1180): 결과 표 머리는 화면 이름으로", () => {
+  const archive = { name: "archive_종합의견", columns: archiveTableColumns({ fields: [{ label: "종합의견" }, { label: "메모" }] }) };
+
+  test("학생 기록 표의 영문 열은 열 설명으로, 한글 칸 이름과 SQL 별칭은 그대로", () => {
+    const cols = ["user_id", "user_login", "user_name", "grade", "종합의견", "메모", "n"];
+    const header = resultHeader([archive], cols);
+    expect(cols.map(header)).toEqual(["학생 id", "로그인 아이디", "이름", "학년", "종합의견", "메모", "n"]);
+    const t = formatRowsTable(cols, [{ user_login: "hong01", 종합의견: "성실" }], { header });
+    expect(t.text.split("\n")[0]).not.toMatch(/user_/);
+  });
+
+  test("선택지 목록·괄호는 머리에서 빼고, 같은 머리가 둘 생기면 영문 이름으로 둔다", () => {
+    const spec = {
+      columns: [
+        { name: "account_grade", comment: "계정 등급 관리자|매니저|멤버(관리자에게만 채움)" },
+        { name: "grade", comment: "학년(이 뷰에 있는 값 그대로)" },
+        { name: "student_grade", comment: "학년" },
+      ],
+    };
+    const header = resultHeader([spec], ["account_grade", "grade", "student_grade"]);
+    expect(["account_grade", "grade", "student_grade"].map(header)).toEqual(["계정 등급", "grade", "student_grade"]);
+  });
 });

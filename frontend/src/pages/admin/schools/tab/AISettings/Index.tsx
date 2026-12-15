@@ -19,6 +19,7 @@ import {
   TSchoolAiSkillConfig,
 } from "types/schools";
 import style from "./AISettings.module.scss";
+import { useSeasonMembers } from "./useSeasonMembers";
 
 const SUCCESS_MESSAGE = "저장되었습니다.";
 
@@ -101,7 +102,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   const { currentUser, currentSchool, currentSeason, patchCurrentSchool } =
     useAuth();
   const navigate = useAppNavigate();
-  const { SchoolAPI, AcademyAPI, RegistrationAPI } = useAPIv2();
+  const { SchoolAPI, AcademyAPI } = useAPIv2();
   const canEditUsageLimits =
     isSchoolManager(currentUser, schoolData?._id || currentSchool?._id) ||
     currentUser?.auth === "owner";
@@ -112,9 +113,6 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   const [limitEnabled, setLimitEnabled] = useState(false);
   const [dailyUserAlts, setDailyUserAlts] = useState("1");
   const [showCompliance, setShowCompliance] = useState(false);
-  const [teachers, setTeachers] = useState<
-    Array<{ user: string; userId: string; userName: string }>
-  >([]);
   const exceptionDraft = useRef<TSchoolAiPermissionException>(emptyException());
   const seasonId = currentSeason?._id || seasonList?.[0]?._id || "";
 
@@ -198,33 +196,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schoolData._id, currentUser?.academyId]);
 
-  useEffect(() => {
-    if (!schoolData._id || !seasonId) {
-      setTeachers([]);
-      return;
-    }
-    let cancelled = false;
-    RegistrationAPI.RRegistrations({
-      query: { school: schoolData._id, season: seasonId, role: "teacher" },
-    })
-      .then(({ registrations }) => {
-        if (cancelled) return;
-        setTeachers(
-          (registrations || []).map((reg: any) => ({
-            user: String(reg.user || ""),
-            userId: String(reg.userId || ""),
-            userName: String(reg.userName || ""),
-          }))
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setTeachers([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolData._id, seasonId]);
+  const { options: memberOptions } = useSeasonMembers(schoolData._id, seasonId);
 
   const skillConfig = aiConfig.skills?.[activeSkill] || emptySkill();
 
@@ -292,7 +264,10 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
 
   const addException = () => {
     const draft = exceptionDraft.current;
-    if (!draft.user && !draft.userId) return;
+    if (!draft.user && !draft.userId) {
+      alert("목록에서 사용자를 골라 주세요. 이름만 입력하면 저장되지 않습니다.");
+      return;
+    }
     const rest = (aiConfig.permission.exceptions || []).filter(
       (item) =>
         String(item.user) !== String(draft.user) &&
@@ -354,7 +329,8 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
         <section className={style.section}>
           <h4 className={style.sectionTitle}>역할 권한</h4>
           <p className={style.sectionHint}>
-            AI 기능을 사용할 수 있는 역할을 설정합니다.
+            AI 기능을 사용할 수 있는 역할을 설정합니다. 학생은 아카데미
+            플랜에서 학생 모드를 켰을 때만 Alter 대화를 쓸 수 있습니다.
           </p>
           <Table
             type="object-array"
@@ -363,6 +339,11 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
                 role: "teacher",
                 label: "선생님",
                 enabled: aiConfig.permission.teacher,
+              },
+              {
+                role: "student",
+                label: "학생",
+                enabled: aiConfig.permission.student,
               },
             ]}
             header={[
@@ -401,13 +382,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
             <Autofill
               placeholder="이름(ID)"
               style={{ minHeight: "30px", flex: 1 }}
-              options={[
-                { text: "", value: "" },
-                ...teachers.map((teacher) => ({
-                  text: `${teacher.userName}(${teacher.userId})`,
-                  value: JSON.stringify(teacher),
-                })),
-              ]}
+              options={memberOptions}
               onChange={(value: string | number) => {
                 if (!value) {
                   exceptionDraft.current = {
