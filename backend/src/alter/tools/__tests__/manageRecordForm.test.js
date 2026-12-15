@@ -114,6 +114,19 @@ describe("manage_record_form(#1159 P0-1)", () => {
     });
   });
 
+  test("list의 이름 조건은 코드가 거르고, 맞는 것이 없으면 전체 이름만 적고 표를 그리지 말라고 한다(#1180)", async () => {
+    const { ctx } = setup();
+    const none = await tool.propose(ctx, { action: "list", item: "피클 시험" });
+    expect(none.read).toBe(true);
+    expect(none.summary).toContain("이름에 「피클 시험」이 들어간 기록 항목은 없습니다(전체 2개: 「진로 희망」, 「봉사 활동」)");
+    expect(none.summary).toContain("표로 그리지 말고");
+    expect(none.summary).not.toContain("희망 직업");
+    const hit = await tool.propose(ctx, { action: "list", item: "봉사활동" });
+    expect(hit.summary).toContain("이름에 「봉사활동」이 들어간 기록 항목 1개 / 전체 2개: 「봉사 활동」.");
+    expect(hit.summary).toContain("날짜(글), 시간(숫자)");
+    expect(hit.summary).not.toContain("진로 희망");
+  });
+
   test("새 항목 카드는 형식·칸·권한을 적고, 저장은 목록 전체를 화면과 같은 모양으로 보낸 뒤 다시 읽어 확인한다", async () => {
     const { ctx, calls, school } = setup();
     const data = { action: "add_item", item: "상담 기록", fields: [{ label: "날짜" }, { label: "내용" }], teacherAccess: "viewAndEditMyStudents" };

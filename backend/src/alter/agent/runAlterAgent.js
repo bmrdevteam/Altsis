@@ -9,7 +9,7 @@ import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
 import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
-import { buildTurnTools, createWorkOpener } from "./turnTools.js";
+import { buildTurnTools, createWorkOpener, newTurnFacts } from "./turnTools.js";
 import { requiredReads } from "./requiredReads.js";
 import { preloadTurn } from "./preload.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
@@ -228,7 +228,7 @@ export const runAlterAgent = async ({
   const { memory, schoolContext, dateEventsNote, sender, progress, turnImages } = preloaded;
   const senderNote = sender.note;
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
-  const turnFacts = { studentData: false };
+  const turnFacts = newTurnFacts(runnable);
   if (progress.note) {
     // 진도를 이미 읽었으니 문서 도구가 기록을 읽으라고 되돌리지 않는다. 초안 검토는 이 기록을 썼는지 본다.
     turnFacts.courseTextRead = true;

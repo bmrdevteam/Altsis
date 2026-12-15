@@ -222,6 +222,45 @@ export const evaluationTableColumns = (evalColumns = []) => [
   { name: "term", type: "TEXT", comment: "학기" },
 ];
 
+const ASCII_COLUMN = /^[a-z][a-z0-9_]*$/;
+
+/** 열 설명에서 머리 이름으로 쓸 앞부분. 괄호·마침표 앞까지, 선택지 목록(a|b) 낱말은 빼고, 짧을 때만. */
+const shortComment = (comment) => {
+  const head = String(comment || "")
+    .split(/[(.]/)[0]
+    .replace(/\s*\S*\|.*$/, "")
+    .trim();
+  return head && head.length <= 16 ? head : "";
+};
+
+/**
+ * 에이전트에 넘기는 검색 결과 표의 머리 이름(#1180).
+ * 2026-12-15 #1180: 학생 기록 표의 user_id·user_login이 결과 표 머리로 넘어가 Alter가 기록 항목의 「칸 이름」이라고 답했다.
+ * 영문 열 이름은 검색 SQL용 이름일 뿐이라, 쓰인 표의 열 설명(한글)으로 바꿔 보인다. 한글 열(학생 기록의 칸 등)과 SQL 별칭은 그대로.
+ * 한 결과 안에서 같은 머리가 둘 생기면 둘 다 영문 이름으로 둔다(어느 열인지 흐려지지 않게).
+ */
+export const resultHeader = (specs = [], columns = []) => {
+  const known = new Map();
+  for (const spec of specs || []) {
+    for (const col of spec?.columns || []) {
+      const name = String(col?.name || "");
+      if (!ASCII_COLUMN.test(name) || known.has(name)) continue;
+      const label = shortComment(col.comment);
+      if (label) known.set(name, label);
+    }
+  }
+  const picked = (columns || []).map((c) => known.get(String(c)) || "");
+  const seen = new Map();
+  for (const label of picked) if (label) seen.set(label, (seen.get(label) || 0) + 1);
+  const taken = new Set((columns || []).map(String));
+  const header = new Map();
+  (columns || []).forEach((c, i) => {
+    const label = picked[i];
+    if (label && seen.get(label) === 1 && !taken.has(label)) header.set(String(c), label);
+  });
+  return (c) => header.get(String(c)) || c;
+};
+
 export const archiveTableDescription = (label) =>
   `학생 기록 「${label}」. 주민번호·주소·연락처 필드는 제외.`;
 
