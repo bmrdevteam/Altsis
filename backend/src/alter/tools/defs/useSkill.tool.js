@@ -10,6 +10,7 @@ import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, postsT
 import { defineTool } from "../defineTool.js";
 import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
 import { priorFormEditContext } from "../lib/priorFormDraft.js";
+import { adminFormNoResponsesText, screenAdminForm } from "../lib/adminForms.js";
 
 export const NOT_ASKED_IMAGE =
   "사용자가 이번 말에서 그림을 만들어 달라고 하지 않았습니다. 이미지를 만들지 않았습니다. 첨부한 이미지는 그대로 보고 설명하거나, 무엇을 도와줄지 ask_user로 물어보세요.";
@@ -97,9 +98,11 @@ const useSkill = defineTool({
     // 카드의 「양식에 반영」이 넣을 곳이 없어 아무 일도 하지 않았다(#814). 그 화면의 활동 초안으로 바꾼다.
     const input = screenDraftSkill(rawInput, ctx.pageContext);
     // 모델이 신청서·기안 작성 요청을 새 양식 설계로 잘못 고르는 일을 막는다.
+    const openAdminForm = screenAdminForm(ctx.pageContext);
     if (input.skillId === "form-draft" && isFilingRequest(ctx.message || input.request)) {
+      // 지금 연 관리자 양식에 응답을 내라는 말이면 그 양식은 응답을 받지 않는다(#1195: 응답 제출이 양식 초안 카드가 됨).
       return {
-        summary: FILING_GUIDE,
+        summary: openAdminForm ? adminFormNoResponsesText(openAdminForm) : FILING_GUIDE,
         readOnly: true,
       };
     }
@@ -108,11 +111,12 @@ const useSkill = defineTool({
       input.skillId === "form-draft"
         ? priorFormEditContext(ctx.pageContext, `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`)
         : null;
-    // 신청서·설문처럼 답을 받는 양식은 보드 활동이다. 양식 편집 화면에서 다듬는 경우만 form-draft로 둔다(#756).
+    // 신청서·설문처럼 답을 받는 양식은 보드 활동이다. 열린 관리자 양식을 다듬는 경우만 form-draft로 둔다(#756).
+    // 양식 목록 화면도 form-editor라 새 신청 양식이 시간표 초안이 됐다(#1194). 열린 양식이 있을 때만 빼 준다.
     if (
       !priorFormEdit &&
       input.skillId === "form-draft" &&
-      ctx.pageContext?.pageType !== "form-editor" &&
+      !openAdminForm &&
       isResponseFormRequest(`${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`)
     ) {
       return { summary: RESPONSE_FORM_IS_ACTIVITY, error: RESPONSE_FORM_IS_ACTIVITY, redo: true, redoWith: "create_activity", readOnly: true };

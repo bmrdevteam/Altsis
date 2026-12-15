@@ -88,6 +88,8 @@ const useRegisterAlterForm = (params: Params) => {
                 title: String(cur.title || "(제목 없음)"),
                 fields: {
                   유형: formTypeLabel(cur.formType),
+                  // 관리자 양식은 틀이라 응답을 받지 않는다(#1184 #1195). 응답 제출·현황은 보드 활동에서 한다.
+                  응답: "받지 않음(관리자 양식은 시간표·강의계획서·출력 틀, 답을 받는 신청서·설문은 보드 활동)",
                   블록: lines.join("\n") || "(없음)",
                   블록수: String(blocks.length),
                 },
