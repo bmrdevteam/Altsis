@@ -89,6 +89,7 @@ describe("쓰기 도구 계약", () => {
       expect(tool.needsConfirm).toBe(true);
       expect(tool.meta.confirmation).toBe("both");
       // 본인 일정·리마인더·설정 바꾸기만 학생 모드에서 열린다(설정은 권한 검사로 본인 설정만).
+      // 학생 기록은 양식이 학생에게 연 자기 기록만 판정으로 걸러 연다(#1149, services/archiveAuthority.js).
       // 기억, 1:1 메시지, 구글 캘린더, 보드에 활동 만들기는 학생에게 열지 않는다.
       expect(tool.meta.studentAllowed).toBe(
         ![
@@ -107,7 +108,6 @@ describe("쓰기 도구 계약", () => {
           "manage_registrations",
           "write_post",
           "save_course_evaluations",
-          "save_student_records",
           "save_syllabus_info",
           "remember",
           "send_direct_message",

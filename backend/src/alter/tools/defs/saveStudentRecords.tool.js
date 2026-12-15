@@ -4,11 +4,15 @@
  * 2026-12-12 평가·학습 자료 영역 점검: Alter는 학생 기록을 읽기만 했다. 기록 초안은 학생 기록 화면에서만 나왔고,
  * 그 카드도 화면 칸을 채울 뿐 저장하지 않았다. "김하늘 진로 희망에 수의사 넣어 줘" 같은 한 칸 입력은 길이 없었다.
  * 저장은 학생 기록 화면과 같은 controllers/archives(findByRegistration → updateByRegistration)를 같은 사용자로 부른다.
- * 그래서 항목 권한(관리자·전체 학생·내 학생), 다른 사람이 엑셀로 잠근 동안 막히는 규칙이 화면과 같다.
+ * 그래서 항목 권한(관리자·전체 학생·내 학생·학생 본인), 다른 사람이 엑셀로 잠근 동안 막히는 규칙이 화면과 같다.
+ * 카드를 만들 때의 범위 판정도 화면과 같은 services/archiveAuthority.js로 한다(#1149). 역할을 도구에 박지 않는다.
+ * 못 넣는 까닭은 코드로 나눈다: NO_SUCH_ITEM·NO_SUCH_FIELD·FIELD_NOT_WRITABLE·NO_SUCH_STUDENT·STUDENT_OUT_OF_SCOPE·
+ * NO_PERMISSION_PATH·LOCKED·VALUE_INVALID. 칸 이름이 틀린 것을 "권한이 없다"고 말하지 않게.
  * 어느 항목·학생·칸·값인지는 lib/archiveWrite.js가 정한다.
  */
 
 import { z } from "zod";
+import { archiveEditorsText } from "../../../services/archiveAuthority.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
@@ -65,24 +69,43 @@ const loadTarget = async (ctx) => {
   const userId = ctx.user?._id;
   const schoolId = ctx.school?._id;
   if (!academyId || !seasonId || !userId || !schoolId) return { error: "이번 학기 이 학교의 학생 기록을 찾지 못했습니다." };
-  const [school, teacherReg] = await Promise.all([
+  // 이번 학기 이 학교의 내 등록 하나(학기마다 한 사람은 등록 하나). 교사면 교사 경로, 학생이면 자기 기록 경로.
+  const [school, myReg] = await Promise.all([
     School(academyId).findById(schoolId).select("formArchive").lean(),
-    Registration(academyId).findOne({ season: seasonId, user: userId, role: "teacher" }).select("_id").lean(),
+    Registration(academyId).findOne({ season: seasonId, school: schoolId, user: userId }).select(`role ${REG_FIELDS}`).lean(),
   ]);
   const manager = isSchoolManager(ctx.user, schoolId);
-  const items = (school?.formArchive || [])
-    .map((item) => ({ item, scope: archiveEditScope(item, { manager, teacher: Boolean(teacherReg) }) }))
+  const who = { manager, teacher: myReg?.role === "teacher", student: myReg?.role === "student" };
+  const allItems = (school?.formArchive || []).filter((item) => item?.label);
+  const items = allItems
+    .map((item) => ({ item, scope: archiveEditScope(item, who) }))
     .filter((one) => one.scope && writableArchiveFields(one.item).length);
-  const regs = items.length
-    ? await Registration(academyId)
-        .find({ season: seasonId, school: schoolId, role: "student" })
-        .select(REG_FIELDS)
-        .sort({ userName: 1, _id: 1 })
-        .limit(STUDENT_SCAN)
-        .lean()
-    : [];
-  return { items, regs };
+  const staff = items.some((one) => one.scope !== "self");
+  const regs = !items.length
+    ? []
+    : staff
+      ? await Registration(academyId)
+          .find({ season: seasonId, school: schoolId, role: "student" })
+          .select(REG_FIELDS)
+          .sort({ userName: 1, _id: 1 })
+          .limit(STUDENT_SCAN)
+          .lean()
+      : [myReg];
+  return { items, regs, allItems };
 };
+
+/** 고칠 수 있는 항목에 없는 이름: 양식에 있는데 내 길이 없으면 NO_PERMISSION_PATH, 양식에도 없으면 NO_SUCH_ITEM. */
+const missingItem = (target, said, listed) => {
+  const known = matchArchiveItem(target.allItems || [], said).item;
+  if (known && !target.items.some((one) => one.item.label === known.label)) {
+    const why = writableArchiveFields(known).length ? `학교 기록 양식에서 이 항목을 고칠 수 있는 사람은 ${archiveEditorsText(known)}입니다` : "Alter가 쓰는 칸(글·숫자·선택)이 없는 항목입니다";
+    return { code: writableArchiveFields(known).length ? "NO_PERMISSION_PATH" : "FIELD_NOT_WRITABLE", text: `「${known.label}」: ${why}. 권한은 학교 관리자가 학교 설정의 기록 양식에서 정합니다.` };
+  }
+  return { code: "NO_SUCH_ITEM", text: `「${said}」 이름의 기록 항목이 없습니다. 고칠 수 있는 항목: ${listed || "없음"}.` };
+};
+
+/** 못 넣은 까닭이 한 가지면 그 코드, 여럿이면 처음 것. */
+const issueCode = (issues, fallback) => (issues.length ? issues[0].code : fallback);
 
 /** 그 학생들의 이 항목 기록 값. 기록은 암호화돼 있어 lean 없이 읽는다. */
 const loadData = async (ctx, regs, label) => {
@@ -103,19 +126,25 @@ const toRow = (reg, data) => ({
 
 const plan = async (ctx, data) => {
   const target = await loadTarget(ctx);
-  if (target.error) return { error: target.error };
-  if (!target.items.length) return { error: "이번 학기에 내가 고칠 수 있는 학생 기록 항목이 없습니다. 학교 기록 양식의 권한은 학교 관리자가 정합니다." };
+  if (target.error) return { error: target.error, code: "NOT_FOUND" };
+  const listed = target.items.map((one) => one.item.label).slice(0, 8).join(", ");
+  if (!target.items.length) {
+    const named = missingItem(target, data.item, listed);
+    return { error: named.code === "NO_SUCH_ITEM" ? "이번 학기에 내가 고칠 수 있는 학생 기록 항목이 없습니다. 학교 기록 양식의 권한은 학교 관리자가 정합니다." : named.text, code: named.code === "NO_SUCH_ITEM" ? "NO_PERMISSION_PATH" : named.code };
+  }
   const picked = matchArchiveItem(
     target.items.map((one) => one.item),
     data.item
   );
-  const listed = target.items.map((one) => one.item.label).slice(0, 8).join(", ");
-  if (picked.ambiguous) return { error: `이름이 맞는 기록 항목이 여럿입니다: ${picked.ambiguous.map((item) => item.label).join(", ")}. 어느 항목인지 사용자에게 물으세요.` };
-  if (!picked.item) return { error: `「${data.item}」 이름의 고칠 수 있는 기록 항목이 없습니다. 고칠 수 있는 항목: ${listed}.` };
+  if (picked.ambiguous) return { error: `이름이 맞는 기록 항목이 여럿입니다: ${picked.ambiguous.map((item) => item.label).join(", ")}. 어느 항목인지 사용자에게 물으세요.`, code: "AMBIGUOUS_ITEM" };
+  if (!picked.item) {
+    const named = missingItem(target, data.item, listed);
+    return { error: named.text, code: named.code };
+  }
   const { item } = picked;
   const scope = target.items.find((one) => one.item.label === item.label)?.scope;
   const mine = target.regs.filter((reg) => inScope(scope, reg, ctx.user?._id));
-  if (!mine.length) return { error: scope === "mine" ? `${quoteWith(item.label, "은/는")} 담임·부담임인 학생만 고칠 수 있는데, 이번 학기 내 반 학생이 없습니다.` : "이번 학기 학생이 없습니다." };
+  if (!mine.length) return { error: scope === "mine" ? `${quoteWith(item.label, "은/는")} 담임·부담임인 학생만 고칠 수 있는데, 이번 학기 내 반 학생이 없습니다.` : "이번 학기 학생이 없습니다.", code: "STUDENT_OUT_OF_SCOPE" };
   const bare = mine.map((reg) => toRow(reg, undefined));
   const needed = new Map();
   for (const entry of data.entries) {
@@ -124,14 +153,15 @@ const plan = async (ctx, data) => {
   }
   const values = needed.size ? await loadData(ctx, [...needed.values()], item.label) : new Map();
   const rows = mine.map((reg) => toRow(reg, values.get(idText(reg))));
-  const { changes, kept, problems, append } = planArchiveSave({ item, rows, entries: data.entries, overwrite: data.overwrite === true });
+  const others = target.regs.filter((reg) => !inScope(scope, reg, ctx.user?._id)).map((reg) => toRow(reg, undefined));
+  const { changes, kept, problems, issues, append } = planArchiveSave({ item, rows, entries: data.entries, overwrite: data.overwrite === true, others, selfOnly: scope === "self" });
   const outsideMine = scope === "mine" ? " 이 항목은 내가 담임·부담임인 학생만 고칠 수 있습니다." : "";
   const problemLine = problems.length
-    ? ` 넣지 못하는 것: ${problems.slice(0, 5).join("; ")}${problems.length > 5 ? ` 외 ${problems.length - 5}건` : ""}.${problems.some((one) => one.includes("학생이 아닙니다")) ? outsideMine : ""}`
+    ? ` 넣지 못하는 것: ${problems.slice(0, 5).join("; ")}${problems.length > 5 ? ` 외 ${problems.length - 5}건` : ""}.${issues.some((one) => one.code === "STUDENT_OUT_OF_SCOPE") ? outsideMine : ""}`
     : "";
   if (!changes.length) {
     const keptLine = kept.length ? `이미 쓴 칸 ${kept.length}개는 덮어쓰라고 하지 않아 그대로 둡니다(사용자가 고쳐 쓰라고 했을 때만 overwrite).` : problems.length ? "" : "지금 값과 같아 바꿀 칸이 없습니다.";
-    return { error: `학생 기록 「${item.label}」에 저장할 칸이 없습니다. ${keptLine}${problemLine}`.trim() };
+    return { error: `학생 기록 「${item.label}」에 저장할 칸이 없습니다. ${keptLine}${problemLine}`.trim(), code: issueCode(issues, kept.length ? "ALREADY_FILLED" : "NO_CHANGE") };
   }
   return {
     summary: `${archiveSaveSummary({ item, changes, kept, append })}${problemLine}`.slice(0, 300),
@@ -151,9 +181,10 @@ const saveStudentRecords = defineTool({
   label: "학생 기록 저장",
   activity: "학생 기록에 넣는 중",
   description:
-    "이번 학기 이 학교 학생의 학교 기록(행동특성·진로 희망·상담 기록 같은 기록 양식 항목) 칸에 값을 저장합니다. 확인 카드를 누르면 학생 기록 화면과 같은 권한으로 저장됩니다. 한 줄 기록은 칸을 바꾸고(이미 쓴 칸은 overwrite일 때만), 여러 줄 기록(상담·봉사 등)은 학생마다 한 줄을 덧붙입니다.",
+    "이번 학기 이 학교 학생의 학교 기록(행동특성·진로 희망·상담 기록 같은 기록 양식 항목) 칸에 값을 저장합니다. 확인 카드를 누르면 학생 기록 화면과 같은 권한으로 저장됩니다(학생은 양식이 허용한 자기 기록). 못 넣으면 error 코드로 까닭(칸 이름·칸 종류·학생 범위·양식 권한·잠김·값)을 구분해 그대로 말하세요. 한 줄 기록은 칸을 바꾸고(이미 쓴 칸은 overwrite일 때만), 여러 줄 기록(상담·봉사 등)은 학생마다 한 줄을 덧붙입니다.",
   input,
-  permission: { roles: ["teacher"], access: "self" },
+  // 역할로 막지 않는다: 학생도 양식이 허용한 자기 기록은 쓴다. 실제 범위는 propose·commit이 화면과 같은 판정으로 정한다(#1149).
+  permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
   effect: "write",
   chatOnly: true,
@@ -163,8 +194,8 @@ const saveStudentRecords = defineTool({
     kind: "write",
     channel: "tool",
     confirmation: "both",
-    studentAllowed: false,
-    requiredRoles: ["owner", "admin", "manager", "teacher"],
+    studentAllowed: true,
+    requiredRoles: ["owner", "admin", "manager", "teacher", "student"],
     costTier: "low",
     piiSensitive: true,
   },
@@ -173,13 +204,13 @@ const saveStudentRecords = defineTool({
   include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "record"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error };
     return { summary: result.summary, input: result.input, pin: result.pin };
   },
   async commit(ctx, data, { pin } = {}) {
     const target = await loadTarget(ctx);
     const found = target.error ? null : target.items.find((one) => one.item.label === data.item);
-    if (!found) throw new AlterError("FORBIDDEN", 403, "이 학생 기록 항목을 고칠 권한이 없어졌거나 항목을 찾지 못했습니다.");
+    if (!found) throw new AlterError("NO_PERMISSION_PATH", 403, "이 학생 기록 항목을 고칠 권한이 없어졌거나 항목을 찾지 못했습니다.");
     const { item, scope } = found;
     // 카드에 담긴 칸도 누를 때 다시 본다: 파일·개인정보 칸이나 양식에서 빠진 칸에는 쓰지 않는다.
     const writable = new Set(writableArchiveFields(item).map((field) => field.label));
@@ -230,7 +261,9 @@ const saveStudentRecords = defineTool({
           forbidden,
         });
         saved += 1;
-      } catch (err) {
+      } catch (caught) {
+        // 화면이 403이면 양식 권한 길이 없는 것이다(이 학생·이 항목). 칸·값 문제와 섞지 않는다.
+        const err = caught?.status === 403 ? new AlterError("NO_PERMISSION_PATH", 403, caught.message) : caught;
         if (!saved) throw err;
         throw new AlterError(err.code || "PARTIAL", err.status || 500, `${grouped.size}명 중 ${saved}명만 저장했습니다. 나머지는 학생 기록 화면에서 확인해 주세요.`);
       }
