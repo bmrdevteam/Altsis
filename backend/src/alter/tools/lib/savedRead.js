@@ -13,7 +13,7 @@ const byId = (model, academyId, id, fields) =>
 export const readCalendarEvent = (academyId, id) =>
   byId(CalendarEvent, academyId, id, "title description start end isAllDay user scope recurrence");
 
-export const readReminder = (academyId, id) => byId(Reminder, academyId, id, "title reminderTime user");
+export const readReminder = (academyId, id) => byId(Reminder, academyId, id, "title reminderTime user completed");
 
 export const readMemory = (academyId, id) => byId(AlterMemory, academyId, id, "content user");
 

@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { createPersonalReminder } from "../../../services/personalPlannerWrites.js";
+import { listOpenReminders } from "../../../services/personalReminders.js";
 import { defineTool } from "../defineTool.js";
 import { readReminder, sameInstant } from "../lib/savedRead.js";
 import { reminderNotes } from "../lib/reminderNotes.js";
@@ -28,6 +29,22 @@ const plan = ({ title, date, time, memo }, now = new Date()) => {
   return { title, reminderTime: at, memo: memo || "", label: seoulLabel(at) };
 };
 
+/**
+ * 같은 내용의 끝내지 않은 리마인더가 있으면 그 사실. "시각을 바꿔 줘"가 같은 제목 새 리마인더로 쌓였다(#1224).
+ * 새로 만들지 막지는 않는다(같은 일을 두 번 알리고 싶을 수 있다). 카드와 모델이 둘 다 본다.
+ */
+const sameTitleNote = async (ctx, title) => {
+  try {
+    const open = await (ctx.deps?.listOpenReminders || listOpenReminders)(ctx.academyId, ctx.user);
+    const twins = (open || []).filter((row) => String(row.title).trim() === title);
+    if (!twins.length) return null;
+    const have = `같은 내용의 리마인더가 이미 있습니다(${twins.slice(0, 3).map((row) => seoulLabel(row.reminderTime)).join(", ")}).`;
+    return { model: `${have} 그 시각을 바꾸려는 것이면 새로 만들지 말고 manage_reminder로 고치세요.`, card: `${have} 그 시각을 바꾸려면 카드를 취소하고 "그 리마인더 시각을 바꿔 줘"라고 말해 주세요.` };
+  } catch {
+    return null;
+  }
+};
+
 const createReminder = defineTool({
   name: "create_reminder",
   label: "리마인더 추가",
@@ -39,7 +56,7 @@ const createReminder = defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
-  refresh: "",
+  refresh: "reminders",
   meta: {
     kind: "write",
     channel: "tool",
@@ -49,16 +66,17 @@ const createReminder = defineTool({
     requiredRoles: ["owner", "admin", "manager", "teacher", "student"],
     costTier: "low",
   },
-  promptHints: [
-    "알려 달라는 요청(예: 내일 8시에 출석 확인 알려 줘)은 create_reminder입니다.",
-  ],
+  promptHints: ["새로 알려 달라면 create_reminder."],
   include: () => true,
   async propose(_ctx, data) {
     const next = plan(data);
     if (next.error) return next;
     const memo = String(data.memo || "").trim();
+    const twin = await sameTitleNote(_ctx, next.title);
     return {
       summary: `${next.label}에 「${next.title}」 리마인더를 추가합니다.${memoNote(data.memo)}${reminderNotes(_ctx, data.time)}`,
+      // followUp은 모델에게만 간다(카드에는 사람 말인 twin.card를 싣는다).
+      ...(twin ? { followUp: twin.model } : {}),
       // 카드의 표(#706).
       card: {
         fields: [
@@ -67,7 +85,7 @@ const createReminder = defineTool({
           { label: "알림 시각", value: next.label },
           ...(memo ? [{ label: "메모", value: memo }] : []),
         ],
-        note: reminderNotes(_ctx, data.time).trim(),
+        note: [reminderNotes(_ctx, data.time).trim(), twin?.card].filter(Boolean).join(" "),
       },
     };
   },
