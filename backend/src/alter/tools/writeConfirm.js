@@ -23,6 +23,7 @@ import { externalOnlyWrite } from "./lib/externalGuard.js";
 import { attachAfterSave } from "./lib/afterSaveSteps.js";
 import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
+import { normalizeModelArgs } from "./lib/modelText.js";
 
 const writeTools = new Map();
 
@@ -119,7 +120,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     return { summary: "예약·이벤트 실행에서는 저장하지 않습니다.", error: "FORBIDDEN", readOnly: true };
   }
   if (readStepRefusal(ctx)) return readStepRefusal(ctx); // 이어 하는 턴의 보여 주기 단계(#1177, lib/resumeGuard.js)
-  const parsed = tool.input.safeParse(rawInput || {});
+  const parsed = tool.input.safeParse(normalizeModelArgs(rawInput || {})); // #1270
   if (!parsed.success) {
     return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
   }
@@ -278,7 +279,7 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
   if (!access?.school?._id) {
     return { ok: false, code: "NOT_FOUND", message: "학교를 찾을 수 없어 저장하지 못했습니다." };
   }
-  const parsed = tool.input.safeParse(input || {});
+  const parsed = tool.input.safeParse(normalizeModelArgs(input || {})); // #1270
   if (!parsed.success) {
     return { ok: false, code: "INVALID", message: describeInputIssue(parsed.error) };
   }

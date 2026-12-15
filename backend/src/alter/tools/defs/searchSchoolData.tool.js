@@ -13,6 +13,7 @@ import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { clip } from "../lib/compact.js";
+import { searchResultLinks } from "../../../services/alterSearchLinks.js";
 
 const SAFE_FAILURE = "검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.";
 
@@ -53,6 +54,8 @@ const failed = () => ({
   rowCount: 0,
   readOnly: true,
 });
+
+const linksOf = (links) => (links.length ? { links } : {});
 
 export default defineTool({
   name: "search_school_data",
@@ -119,6 +122,7 @@ export default defineTool({
         rowCount: Number.isFinite(rowCount) ? rowCount : 0,
         readOnly: true,
         ...(Array.isArray(result?.facts) && result.facts.length ? { answerFacts: result.facts } : {}),
+        ...linksOf(searchResultLinks(result?.draft || {})), // 보드·관리자 양식 바로가기(#1189)
         ...(usage ? { usage } : {}),
       };
     } catch (err) {
