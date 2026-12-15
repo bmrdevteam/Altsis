@@ -22,6 +22,7 @@ import { evaluationTermNote } from "../../tools/lib/schoolVocabulary.js";
 import { seasonPeriodNote } from "../../tools/lib/seasonFacts.js";
 import { schoolInfoNote } from "../../tools/lib/schoolFacts.js";
 import { pastedTableNote } from "../../tools/lib/pastedTable.js";
+import { formResponseScreenNote } from "../../tools/lib/formResponseDraftTarget.js";
 import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
 import { WORK_SKILLS, workFlowNote } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./local.js";
@@ -47,6 +48,13 @@ export const TURN_NOTES = [
     when: "앞 질문을 알아서 정하라고 맡김",
     applies: (t) => decidesForMe(t.message),
     text: () => DECIDE_FOR_ME_NOTE,
+  },
+  // 응답 작성 화면에서 응답 칸을 채우거나 바꾸는 말은 응답 초안이다(#868 재검증: 결재자·회람 지정).
+  {
+    id: "form-response-screen",
+    when: "양식 응답 작성 화면에서 대화",
+    applies: (t) => t.mode === "chat" && hasTool(t, "use_skill"),
+    text: (t) => formResponseScreenNote(t.ctx.pageContext),
   },
   // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안이 있다는 사실(#804).
   { id: "prior-form", when: "이 대화의 앞 양식 초안을 고치라는 말", text: (t) => priorFormNote(t.message, t.ctx.pageContext) },

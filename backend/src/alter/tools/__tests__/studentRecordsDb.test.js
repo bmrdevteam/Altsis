@@ -149,7 +149,9 @@ describe("get_student_records 범위", () => {
 
   it("담임은 상담·활동 기록을 보고, 개인정보·파일 필드와 관리자 항목은 빠진다", async () => {
     const result = await run(ctxFor(teacherA), { student: "가학생" });
-    expect(result.summary).toBe("가학생: 볼 수 있는 기록 항목 2개, 권한 없는 항목 1개 제외");
+    expect(result.summary).toBe(
+      "가학생: 볼 수 있는 기록 항목 2개. 이 계정에 열람 권한이 없어 뺀 항목 1개: 「관리자메모」. 볼 권한은 학교 관리자가 기록 양식 항목의 권한에서 정합니다."
+    );
     expect(result.items.map((row) => row.label)).toEqual(["상담기록", "활동기록"]);
     expect(result.items[0].entries).toEqual([{ 줄: 1, 날짜: "2026-11-02", 내용: "진로 상담함" }]);
     const text = JSON.stringify(result);
@@ -163,7 +165,10 @@ describe("get_student_records 범위", () => {
     expect(result.items.map((row) => row.label)).toEqual(["활동기록"]);
     expect(JSON.stringify(result)).not.toContain("나학생상담비밀");
     const only = await run(ctxFor(teacherA), { student: "나학생", item: "상담" });
-    expect(only.summary).toBe("나학생 학생의 기록 중 볼 권한이 있는 항목이 없습니다.");
+    // 빈 기록인지 권한 문제인지 첫 답에서 가르도록 뺀 항목 이름을 밝힌다(#1149).
+    expect(only.summary).toBe(
+      "나학생 학생 기록: 이 계정에 열람 권한이 없어 뺀 항목 1개: 「상담기록」. 볼 권한은 학교 관리자가 기록 양식 항목의 권한에서 정합니다. 빈 기록이 아니라 권한 문제입니다."
+    );
     expect(JSON.stringify(only)).not.toContain("나학생상담비밀");
   });
 
