@@ -44,6 +44,18 @@ describe("관리자 양식 다루기", () => {
     expect(calls).toEqual([["copy", "a".repeat(24), {}]]);
   });
 
+  test("복사에 설명·마감이 같이 오면 복사는 하고, 넣지 않는 부분을 카드와 결과에 적는다(#1183)", async () => {
+    const calls = [];
+    const run = ctx(manager, { deps: { formControllers: { copy: ok(calls, "copy", { form: { _id: "d".repeat(24), title: "Muse 시험 신청 양식의 사본" } }) } } });
+    const plan = await manageForm.propose(run, { action: "copy", form: "Muse 시험 신청", description: "12월15일 저녁 점검용", deadline: "12월 20일" });
+    expect(plan.summary).toContain("하나만 복사해");
+    expect(plan.summary).toContain("사본 설명 「12월15일 저녁 점검용」은 넣지 않습니다(관리자 양식에는 설명 칸이 없음)");
+    expect(plan.summary).toContain("마감은 정하지 않습니다");
+    const done = await manageForm.commit(run, plan.input, { pin: plan.pin });
+    expect(done.readBack).toContain("사본 설명 「12월15일 저녁 점검용」은 넣지 않았습니다");
+    expect(calls).toEqual([["copy", "a".repeat(24), {}]]);
+  });
+
   test("저장 뒤 다시 읽기(#879): 이름·보관 상태·사본을 다시 읽어 본다", async () => {
     const run = ctx(manager, { deps: { formControllers: { update: ok([], "update"), archive: ok([], "archive") } } });
     const renamed = await manageForm.commit(run, { action: "rename", form: "a".repeat(24), name: "새 이름" });
