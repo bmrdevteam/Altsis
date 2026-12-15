@@ -5880,7 +5880,7 @@ export default function useAPIv2() {
 
   /** ids를 주면 그 행만 (본문 포함) 돌려준다 */
   async function RAltSheetRows(props: {
-    query: { form: string; ids?: string };
+    query: { form: string; ids?: string; fields?: string };
   }) {
     const { rows } = await database.R({
       location: "alt-sheet-rows" + QUERY_BUILDER(props.query),

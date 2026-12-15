@@ -9,6 +9,8 @@ import {
   TSheetViewMode,
   writeStoredViewMode,
 } from "./sheetViewMode";
+import { wantedRowFields } from "./sheetRowFields";
+import { useSheetRows } from "./useSheetRows";
 import { TAltSheetRow, TApprovalListStats } from "types/altSheet";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
@@ -237,8 +239,6 @@ const AltSheetView = ({
   const [selectedFormId, setSelectedFormId] = useState<string>(
     initialFormId || ""
   );
-  const [rows, setRows] = useState<TAltSheetRow[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const markedOpenRef = useRef<string | null>(null);
 
   // 시트 상세 진입 시 열람 시각 기록 (unread 기준점)
@@ -397,9 +397,7 @@ const AltSheetView = ({
       setApprovalReloadKey((k) => k + 1);
       return;
     }
-    AltSheetRowAPI.RAltSheetRows({ query: { form: selectedFormId } })
-      .then(({ rows: loadedRows }) => setRows(loadedRows))
-      .catch((err) => ALERT_ERROR(err));
+    reloadRows();
   };
 
   const previewSessionId =
@@ -554,33 +552,29 @@ const AltSheetView = ({
     );
   }, [hiddenColumns, selectedFormId]);
 
-  // 결재 보기는 목록이 쪽 단위로 직접 받으므로 전체 행(본문 포함)을 받지 않는다
+  // 결재 보기는 목록이 쪽 단위로 직접 받으므로 전체 행(본문 포함)을 받지 않는다.
+  // 표 보기는 보이는 칸(과 필터·정렬 칸)만 받는다.
   const needsFullRows = viewMode !== "approval";
-
-  useEffect(() => {
-    if (!selectedFormId) return;
-    if (!needsFullRows) {
-      setRows([]);
-      setIsLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setIsLoading(true);
-    AltSheetRowAPI.RAltSheetRows({ query: { form: selectedFormId } })
-      .then(({ rows: loadedRows }) => {
-        if (!cancelled) setRows(loadedRows);
-      })
-      .catch((err) => {
-        if (!cancelled) ALERT_ERROR(err);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- useAPIv2 refs unstable
-  }, [selectedFormId, needsFullRows]);
+  const {
+    rows,
+    setRows,
+    isLoading,
+    reload: reloadRows,
+  } = useSheetRows({
+    formId: selectedFormId,
+    enabled: needsFullRows,
+    wanted: wantedRowFields({
+      viewMode,
+      visibleFieldIds: visibleFields.map((f) => f._id),
+      keyword: docKeyword,
+      textFilters,
+      dateFilters,
+      sortFieldId: sortConfig?.fieldId,
+    }),
+    fetchRows: (query) =>
+      AltSheetRowAPI.RAltSheetRows({ query }).then((res) => res.rows),
+    onError: ALERT_ERROR,
+  });
 
   useEffect(() => {
     setApprovalStats(null);

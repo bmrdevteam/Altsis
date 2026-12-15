@@ -68,6 +68,7 @@ import {
 } from "../utils/sheetApprovalList.js";
 import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } from "../utils/approvalListSearch.js";
 import { anyPendingApprovalCondition, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
+import { sheetRowFieldsProjection } from "../utils/sheetRowFields.js";
 import { authorizeSheetRowFieldUpdate } from "../utils/sheetRowUpdate.js";
 import {
   FIELD_REQUIRED,
@@ -1275,7 +1276,7 @@ const parseRowIdsParam = (raw) =>
  * @memberof APIs.AltSheetRowAPI
  * @function RAltSheetRows API
  * @description Sheet 행 조회 (교사: 전체, 학생: 본인만)
- * `ids=a,b,c`를 주면 그 행만 돌려준다 (권한 범위 안에서).
+ * `ids=a,b,c`면 그 행만, `fields=a,b`면 그 칸만(표 보기) 돌려준다 (권한 범위 안에서).
  * @version 1.1.0
  */
 export const find = async (req, res) => {
@@ -1290,9 +1291,8 @@ export const find = async (req, res) => {
       // 결재 보기: 인쇄·상세용으로 고른 행만 전체 내용으로 가져온다
       query._id = { $in: parseRowIdsParam(req.query.ids) };
     }
-
     const rows = await AltSheetRow(req.user.academyId)
-      .find(query)
+      .find(query, sheetRowFieldsProjection(access.form.fields, req.query.fields))
       .sort({ createdAt: -1 })
       .lean();
 
