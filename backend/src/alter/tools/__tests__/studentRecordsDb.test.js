@@ -241,7 +241,13 @@ describe("get_student_records 범위", () => {
     expect(none.items.map((row) => row.label)).toEqual(["상담기록", "활동기록"]);
     expect(none.items.every((row) => row.total === 0)).toBe(true);
     const missing = await run(ctxFor(teacherA), { student: "가학생", item: "없는항목" });
-    expect(missing.summary).toBe("그 이름의 기록 항목이 없습니다.");
+    // 이름 조건이 비면 볼 수 있는 항목 이름을 함께 적고 표를 그리지 말라고 한다(#1180).
+    expect(missing.summary).toContain("이름에 「없는항목」이 들어간 기록 항목은 없습니다(가학생 학생에서 볼 수 있는 항목");
+    expect(missing.summary).toContain("「상담기록」");
+    expect(missing.items).toEqual([]);
+    // 띄어쓰기가 달라도 같은 항목으로 찾는다.
+    const spaced = await run(ctxFor(teacherA), { student: "기록없음", item: "상담 기록" });
+    expect(spaced.items.map((row) => row.label)).toEqual(["상담기록"]);
   });
 
   it("학생 계정은 거절한다", async () => {

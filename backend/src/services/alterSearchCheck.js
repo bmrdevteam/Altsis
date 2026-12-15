@@ -155,9 +155,9 @@ const cell = (value) => {
  * @param {object[]} rows
  * @param {{ maxRows?: number, maxChars?: number, mask?: (s: string) => string }} opts
  */
-export const formatRowsTable = (columns, rows, { maxRows = 24, maxChars = 6000, mask = (s) => s } = {}) => {
+export const formatRowsTable = (columns, rows, { maxRows = 24, maxChars = 6000, mask = (s) => s, header = (c) => c } = {}) => {
   const cols = (columns || []).map(String);
-  const lines = [cols.map((c) => mask(cell(c))).join("\t")];
+  const lines = [cols.map((c) => mask(cell(header(c)))).join("\t")];
   let used = lines[0].length;
   let shown = 0;
   for (const row of (rows || []).slice(0, maxRows)) {
