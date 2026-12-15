@@ -13,11 +13,13 @@ import {
   FIELD_REQUIRED,
   __NOT_FOUND,
 } from "../messages/index.js";
-import {
-  registerStandaloneReminder,
-  removeStandaloneReminder,
-} from "../services/schedulerQueue.js";
 import { createPersonalReminder } from "../services/personalPlannerWrites.js";
+import {
+  completePersonalReminder,
+  deletePersonalReminder,
+  listOpenReminders,
+  updatePersonalReminder,
+} from "../services/personalReminders.js";
 
 /**
  * 반복 일정의 인스턴스 생성 (24시간 이내)
@@ -173,8 +175,11 @@ export const findUpcoming = async (req, res) => {
     const now = new Date();
     const next24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
-    // 1. 독립 리마인더 조회 (미완료: 과거 미통보 포함 + 24시간 이내)
-    const standaloneReminders = await Reminder(req.user.academyId)
+    // 1. 독립 리마인더 조회 (미완료: 과거 미통보 포함 + 24시간 이내).
+    // range=all이면 끝내지 않은 것 전부: 24시간 밖에 만든 리마인더를 보고 지울 길이 없었다(#1224).
+    const standaloneReminders = req.query?.range === "all"
+      ? await listOpenReminders(req.user.academyId, req.user)
+      : await Reminder(req.user.academyId)
       .find({
         user: req.user._id,
         completed: false,
@@ -334,26 +339,10 @@ export const findUpcoming = async (req, res) => {
  */
 export const complete = async (req, res) => {
   try {
-    const reminder = await Reminder(req.user.academyId).findOne({
-      _id: req.params._id,
-      user: req.user._id,
-    });
-
+    const reminder = await completePersonalReminder({ academyId: req.user.academyId, user: req.user, id: req.params._id });
     if (!reminder) {
       return res.status(404).send({ message: __NOT_FOUND("reminder") });
     }
-
-    reminder.completed = true;
-    await reminder.save();
-
-    // 스케줄러 큐에서 제거
-    removeStandaloneReminder(req.user.academyId, String(reminder._id)).catch(
-      (err) =>
-        logger.error(
-          `Failed to remove completed reminder from queue: ${err.message}`
-        )
-    );
-
     return res.status(200).send({ reminder });
   } catch (err) {
     logger.error(err.message);
@@ -368,37 +357,12 @@ export const complete = async (req, res) => {
  */
 export const update = async (req, res) => {
   try {
-    const reminder = await Reminder(req.user.academyId).findOne({
-      _id: req.params._id,
-      user: req.user._id,
-    });
-
+    const patch = {};
+    for (const key of ["title", "memo", "reminderTime"]) if (req.body[key] !== undefined) patch[key] = req.body[key];
+    const reminder = await updatePersonalReminder({ academyId: req.user.academyId, user: req.user, id: req.params._id, patch });
     if (!reminder) {
       return res.status(404).send({ message: __NOT_FOUND("reminder") });
     }
-
-    if (req.body.title !== undefined) reminder.title = req.body.title;
-    if (req.body.memo !== undefined) reminder.memo = req.body.memo;
-    if (req.body.reminderTime !== undefined) {
-      reminder.reminderTime = new Date(req.body.reminderTime);
-      reminder.notified = false;
-    }
-
-    await reminder.save();
-
-    // reminderTime이 변경된 경우 스케줄러 큐 재등록
-    if (req.body.reminderTime !== undefined) {
-      removeStandaloneReminder(
-        req.user.academyId,
-        String(reminder._id)
-      ).catch((err) =>
-        logger.error(`Failed to remove old reminder from queue: ${err.message}`)
-      );
-      registerStandaloneReminder(req.user.academyId, reminder).catch((err) =>
-        logger.error(`Failed to re-register reminder: ${err.message}`)
-      );
-    }
-
     return res.status(200).send({ reminder });
   } catch (err) {
     logger.error(err.message);
@@ -413,23 +377,10 @@ export const update = async (req, res) => {
  */
 export const remove = async (req, res) => {
   try {
-    const reminder = await Reminder(req.user.academyId).findOne({
-      _id: req.params._id,
-      user: req.user._id,
-    });
-
-    if (!reminder) {
+    const removed = await deletePersonalReminder({ academyId: req.user.academyId, user: req.user, id: req.params._id });
+    if (!removed) {
       return res.status(404).send({ message: __NOT_FOUND("reminder") });
     }
-
-    // 스케줄러 큐에서 제거
-    removeStandaloneReminder(req.user.academyId, String(reminder._id)).catch(
-      (err) =>
-        logger.error(`Failed to remove reminder from queue: ${err.message}`)
-    );
-
-    await reminder.deleteOne();
-
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);

@@ -72,6 +72,7 @@ export const TOOL_LABELS: Record<string, string> = {
   create_calendar_event: "일정 추가",
   create_google_calendar_event: "구글 캘린더 일정 추가",
   create_reminder: "리마인더 추가",
+  manage_reminder: "리마인더 관리",
   delete_my_calendar_event: "일정 삭제",
   generate_image: "이미지 생성",
   get_calendar: "학교 일정",

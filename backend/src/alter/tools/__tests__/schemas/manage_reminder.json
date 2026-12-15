@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "update",
+        "complete",
+        "delete"
+      ],
+      "description": "update 고치기, complete 완료, delete 지우기"
+    },
+    "reminder": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "리마인더 id(get_my_todos reminders) 또는 이름 일부"
+    },
+    "all": {
+      "description": "이름이 맞는 것이 여럿일 때 모두(사용자가 모두라고 했을 때만)",
+      "type": "boolean"
+    },
+    "date": {
+      "description": "update: 새 날짜",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "time": {
+      "description": "update: 새 시각",
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "title": {
+      "description": "update: 새 내용",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "memo": {
+      "description": "update: 새 메모(빈 글자면 지움)",
+      "type": "string",
+      "maxLength": 120
+    }
+  },
+  "required": [
+    "action",
+    "reminder"
+  ],
+  "additionalProperties": false
+}
