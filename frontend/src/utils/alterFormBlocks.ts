@@ -8,7 +8,7 @@ import type { CellData, EditorBlock } from "editor/types";
 
 /** 모델에게 읽는 법을 알리는 한 줄(요약에 붙인다). */
 export const FORM_BLOCKS_LEGEND =
-  "표 칸 표기: {이름}=데이터에서 채우는 칸, [입력: 이름]=비워 두고 쓰는 칸, [체크]·[선택: …]·[시간] 칸, (빈칸)=글 없는 칸.";
+  "표 칸 표기: {이름}=데이터에서 채우는 칸, [입력: 이름]=비워 두고 쓰는 칸, [체크]·[선택: …]·[시간] 칸, (빈칸)=글 없는 칸. 질문(답하는 칸)을 물으면 「질문」 칸을 그대로 쓰세요. 안내 글·표는 질문이 아닙니다.";
 
 const plain = (value: unknown) =>
   String(value ?? "")
@@ -132,6 +132,50 @@ const blockLines = (block: EditorBlock, index: number): string[] => {
       return [`${head} ${block.type}${title ? `: ${title}` : ""}`];
     }
   }
+};
+
+const ANSWER_KIND: Record<string, string> = {
+  input: "입력",
+  checkbox: "체크",
+  select: "선택",
+  time: "시간",
+  timeRange: "시간 범위",
+};
+
+/**
+ * 답을 적는 칸(질문)을 화면 순서대로 모은다(#1271).
+ * 블록 줄만 보내면 "질문을 나열해" 요청에 안내문·표를 질문으로 세었다. 표 안 입력 칸은 칸 이름, 없으면 같은 행 왼쪽 글, 그것도 없으면 첫 행 같은 열 글을 질문 문구로 쓴다.
+ */
+export const formAnswerFields = (blocks: EditorBlock[]): string[] => {
+  const out: string[] = [];
+  blocks.forEach((block) => {
+    const data = (block.data || {}) as Record<string, any>;
+    if (block.type === "input") {
+      out.push(`${plain(data.label || data.name) || "(이름 없는 칸)"}(입력)`);
+      return;
+    }
+    if (String(block.type) === "timetable") {
+      out.push("시간표에서 고르기(시간표)");
+      return;
+    }
+    if (block.type !== "table" || !Array.isArray(data.table)) return;
+    const table: CellData[][] = data.table;
+    table.forEach((row, r) => {
+      (row || []).forEach((cell, c) => {
+        const kind = cell ? ANSWER_KIND[String(cell.type)] : "";
+        if (!kind) return;
+        let label = plain(cell.name);
+        for (let j = c - 1; !label && j >= 0; j -= 1) {
+          const left = row[j];
+          if (left && !ANSWER_KIND[String(left.type)]) label = plain(cellReadText(left)).replace("(빈칸)", "");
+        }
+        const top = r > 0 ? table[0]?.[c] : undefined;
+        if (!label && top && !ANSWER_KIND[String(top.type)]) label = plain(cellReadText(top)).replace("(빈칸)", "");
+        out.push(`${label || "(이름 없는 칸)"}(${kind})`);
+      });
+    });
+  });
+  return out;
 };
 
 /**
