@@ -48,6 +48,9 @@ describe("업무 스킬 목록", () => {
     expect(ids("수강신청 권한 예외 누구야?")).toContain("admin-setup");
     expect(workFlowNote([], "2학년 1반만 수업 개설 가능하게 해 줘")).toContain("manage_permission_exceptions");
     expect(ids("이번 주 AI 사용량 알려 줘")).toContain("admin-setup");
+    expect(ids("학교 링크에 학교 홈페이지 추가해 줘")).toContain("admin-setup");
+    expect(ids("사이드바 목표에서 학생 기록 섹션 숨겨 줘")).toContain("admin-setup");
+    expect(ids("목표 표시에서 교사 총 학점 목표 20으로")).toContain("admin-setup");
     expect(ids("학교 대시보드 요약해 줘")).toContain("admin-setup");
   });
 });
