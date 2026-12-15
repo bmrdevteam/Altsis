@@ -19,8 +19,7 @@ import {
   getVisibleFields,
   isFormMember,
 } from "./altForms.js";
-import { ADMIN_FORMS_TABLE, loadAdminFormRows } from "./alterSearchAdminForms.js";
-import { SCHOOLS_TABLE, loadSchoolRows } from "./alterSearchSchools.js";
+import { academyTableSpecs } from "./alterSearchAcademyTables.js";
 import { listBoardsOnScreen } from "./boardList.js";
 import { isBoardMember } from "./boards.js";
 import { loadBoards, loadPosts } from "./alterSearchBoards.js";
@@ -691,8 +690,7 @@ const mapFormRows = (forms, boards) => {
     board_id: idStr(f.board),
     board_name: boardName.get(idStr(f.board)) || "",
     title: f.title || "",
-    // 질문 수(#1242): 안내 글(content)은 질문이 아니다(활동 편집과 같은 셈).
-    question_count: (f.fields || []).filter((field) => field?.type !== "content").length,
+    question_count: (f.fields || []).filter((field) => field?.type !== "content").length, // 안내 글은 질문이 아니다(#1242)
     is_draft: f.isDraft ? 1 : 0,
     quiz_mode: f.settings?.quizMode ? 1 : 0,
     assessment_mode: f.settings?.assessmentMode ? 1 : 0,
@@ -1112,10 +1110,7 @@ export const buildSearchCatalog = async ({
   });
 
   specs.push(
-    spec(
-      FORMS_TABLE.name,
-      FORMS_TABLE.description,
-      FORMS_TABLE.columns,
+    spec(FORMS_TABLE.name, FORMS_TABLE.description, FORMS_TABLE.columns,
       async (ctx) => {
         const forms = await loadForms({
           academyId,
@@ -1128,10 +1123,7 @@ export const buildSearchCatalog = async ({
         return mapFormRows(forms, boards);
       }
     ),
-    // 관리자 양식 표(#1242): 양식 목록 화면의 시간표·강의계획서·출력 틀. 학교 관리자만 행이 있다.
-    spec(ADMIN_FORMS_TABLE.name, ADMIN_FORMS_TABLE.description, ADMIN_FORMS_TABLE.columns, () => loadAdminFormRows({ academyId, user })),
-    // 학원의 학교 목록(#1220): 학교 목록 화면 API처럼 누구나 이름·아이디를 본다.
-    spec(SCHOOLS_TABLE.name, SCHOOLS_TABLE.description, SCHOOLS_TABLE.columns, () => loadSchoolRows({ academyId, user, school })),
+    ...academyTableSpecs(spec, { academyId, user, school }), // 관리자 양식·학원의 학교 표(#1242 #1220)
     spec(
       FORM_ROWS_TABLE.name,
       FORM_ROWS_TABLE.description,
