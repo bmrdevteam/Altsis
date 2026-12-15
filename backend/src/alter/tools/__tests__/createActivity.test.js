@@ -126,6 +126,17 @@ describe("create_activity", () => {
     expect(plan.summary).toMatch(/「2학년 과학」 보드/);
   });
 
+  test("사용자가 따옴표로 준 이름을 모델이 잘라 내면 그 이름으로 되돌린다(#1194)", async () => {
+    const message = "'[Muse 시험] 밤 점검 신청 양식'이라는 양식을 새로 만들어줘. 질문은 3개야";
+    const spec = { title: "밤 점검 신청 양식", kind: "application", questions: [{ label: "이름", type: "text" }, { label: "희망 시간대", type: "radio", options: ["오전", "오후"] }], board: "2학년 과학" };
+    const plan = await createActivity.propose(ctx({ userMessage: message }), spec);
+    expect(plan.input.title).toBe("[Muse 시험] 밤 점검 신청 양식");
+    expect(plan.summary).toContain("「[Muse 시험] 밤 점검 신청 양식」");
+    // 따옴표 이름과 겹치지 않는 제목은 그대로 둔다.
+    const other = await createActivity.propose(ctx({ userMessage: message }), { ...spec, title: "야간 점검 신청" });
+    expect(other.input.title).toBe("야간 점검 신청");
+  });
+
   test("보드가 여럿이고 말하지 않았으면 묻게 한다", async () => {
     const plan = await createActivity.propose(ctx(), quiz);
     expect(plan.error).toBe("NEEDS_BOARD");
