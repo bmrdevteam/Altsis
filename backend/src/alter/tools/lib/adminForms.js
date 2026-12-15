@@ -71,3 +71,54 @@ export const adminFormElsewhere = async (ctx, name) => {
     links,
   };
 };
+
+/**
+ * 양식 편집 화면이 지금 연 관리자 양식. 화면 스냅샷(useRegisterAlterForm: 「관리자 양식 — 제목」 한 항목)에서 읽는다.
+ * 양식 목록 화면이나 다른 화면이면 null.
+ */
+export const ADMIN_FORM_SNAPSHOT_HEAD = "관리자 양식 —";
+export const screenAdminForm = (pageContext) => {
+  const page = pageContext && typeof pageContext === "object" ? pageContext : {};
+  if (page.pageType !== "form-editor") return null;
+  const snap = page.chatSnapshot && typeof page.chatSnapshot === "object" ? page.chatSnapshot : {};
+  if (!String(snap.summary || "").startsWith(ADMIN_FORM_SNAPSHOT_HEAD)) return null;
+  const item = Array.isArray(snap.items) ? snap.items[0] : null;
+  const title = String(item?.title || "").trim();
+  if (!title || title === "(제목 없음)") return null;
+  const label = String(item?.fields?.유형 || "");
+  const type = Object.keys(ADMIN_FORM_TYPE_LABELS).find((key) => ADMIN_FORM_TYPE_LABELS[key] === label) || "";
+  return { title, type };
+};
+
+/**
+ * 관리자 양식은 시간표·강의계획서·출력의 틀이라 응답을 받지 않는다(Form 모델에 응답이 없다).
+ * 이 사실이 없어 지금 연 관리자 양식의 응답 현황을 "양식을 찾을 수 없다"고 하고(#1184), 응답 제출을 양식 초안 카드로
+ * 바꿨다(#1195). 응답을 읽거나 내려는 도구가 관리자 양식을 만나면 이 말을 돌려준다.
+ */
+export const adminFormNoResponsesText = (form) => {
+  const kind = ADMIN_FORM_TYPE_LABELS[form?.type];
+  return (
+    `${quoteWith(String(form?.title || "").slice(0, 60), "은/는")} 관리자 양식${kind ? `(${kind} 틀)` : ""}입니다. ` +
+    "관리자 양식은 시간표·강의계획서·출력에 쓰는 틀이라 응답을 받거나 제출할 수 없고 응답 목록도 없습니다. " +
+    "응답 0건이 아니라 응답 기능이 없는 양식이니, 찾지 못했다거나 0건이라고 하지 말고 이 사실을 전하세요. " +
+    "양식 원본을 바꾸거나 새 양식을 만드는 카드로 대신하지 마세요. 이름·날짜 같은 답을 받으려면 보드에 활동으로 만들어야 합니다(create_activity, 어느 보드인지 정해야 함)."
+  );
+};
+
+const noResponses = (form) => {
+  const text = adminFormNoResponsesText(form);
+  return { error: text, code: "ADMIN_FORM_NO_RESPONSES", summary: text, display: "관리자 양식은 응답을 받지 않음" };
+};
+
+/**
+ * 응답을 묻거나 내려는 양식이 관리자 양식이면 그 사실을, 아니면 null.
+ * 이름이 없거나 지금 연 관리자 양식의 이름이면 그 양식, 아니면 이름이 똑같은 관리자 양식만 본다(활동과 이름이 겹치면 활동이 먼저다: 부르는 쪽이 활동에서 못 찾았을 때만 부른다).
+ */
+export const adminFormNoResponses = async (ctx, name) => {
+  const asked = String(name || "").replace(/[「」'"]/g, "").trim();
+  const screen = screenAdminForm(ctx?.pageContext);
+  if (screen && (!asked || squash(asked) === squash(screen.title))) return noResponses(screen);
+  if (!asked) return null;
+  const same = (await findAdminForms(ctx, asked)).filter((form) => squash(form.title) === squash(asked));
+  return same.length ? noResponses(same[0]) : null;
+};
