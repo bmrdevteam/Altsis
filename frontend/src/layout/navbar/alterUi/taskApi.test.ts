@@ -18,6 +18,7 @@ describe("진행 중 작업(#877)", () => {
       done: 1,
       total: 3,
       next: expect.objectContaining({ n: 2, purpose: "단계 2" }),
+      awaiting: null,
     });
     expect(taskProgress(task(["done", "skipped"])).next).toBeNull();
   });
@@ -26,4 +27,12 @@ describe("진행 중 작업(#877)", () => {
     const { next, total } = taskProgress(task(["done", "pending"]));
     expect(resumeLabel(next!.purpose, next!.n, total)).toBe("남은 단계 이어 하기 2/2: 단계 2");
   });
+
+  test("앞 단계가 확인 카드를 기다리면 다음 단계를 잇지 않고 그 단계를 알린다", () => {
+    const { next, awaiting, done } = taskProgress(task(["done", "awaiting", "pending"]));
+    expect(next).toBeNull();
+    expect(awaiting).toMatchObject({ n: 2 });
+    expect(done).toBe(1);
+  });
 });
+
