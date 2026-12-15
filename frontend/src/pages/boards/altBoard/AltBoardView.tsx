@@ -39,17 +39,14 @@ import {
   isFormRespondent,
 } from "./formAccess";
 import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
+import { alterBoardPlace } from "utils/alterBoardPlace";
 import {
   getActivityBackNav,
   getActivityOpenNav,
   isActivityListUrl,
   removeHiddenActivityParams,
 } from "./activityHistory";
-import {
-  TFormViewMode,
-  urlModeToViewMode,
-  viewModeToUrlMode,
-} from "./reuseResponseDraft";
+import { TFormViewMode, urlModeToViewMode, viewModeToUrlMode } from "./reuseResponseDraft";
 
 export type TAltBoardSurface = "활동" | "문서" | "채팅";
 
@@ -691,7 +688,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     boardId: board._id,
     boardName: board.name,
     getChatSnapshot: () => ({
-      summary: `보드 「${board.name || "보드"}」 활동 ${forms.length}개`,
+      summary: `${alterBoardPlace(board.name, !!surface).place} 활동 ${forms.length}개${surface ? `. ${alterBoardPlace(board.name, true).note}` : ""}`,
       items: forms.slice(0, 20).map((form) => ({
         title: form.title || "활동",
         fields: { 상태: form.isDraft ? "비공개" : "공개" },
