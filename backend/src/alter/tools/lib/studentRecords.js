@@ -10,6 +10,7 @@
 import { Archive, Registration, School, Season } from "../../../models/index.js";
 import { canReadArchiveItem, isPiiArchiveLabel } from "../../../services/alterSearchCatalog.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
+import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
 import { clip, compact } from "./compact.js";
 
 const MATCH_LIMIT = 8;
@@ -161,7 +162,7 @@ export const loadStudentRecords = async ({
   const all = (Array.isArray(school?.formArchive) ? school.formArchive : []).filter(
     (row) => row?.label && !isPiiArchiveLabel(row.label)
   );
-  const named = itemQuery ? all.filter((row) => String(row.label).includes(itemQuery)) : all;
+  const named = itemQuery ? all.filter((row) => nameHas(row.label, itemQuery)) : all;
   const readable = named.filter((row) => canReadArchiveItem(row, user, registration, studentReg, schoolRef));
   const base = {
     student: compact({ name: studentReg.userName, grade: studentReg.grade, group: studentReg.group }),
@@ -169,6 +170,10 @@ export const loadStudentRecords = async ({
     itemQuery,
     namedItems: named.length,
     hiddenItems: named.length - readable.length,
+    // 이름 조건에 맞는 항목이 없을 때 볼 수 있는 항목 이름 전체(#1180). 다른 항목을 맞는 것처럼 그리지 않게 결과 문장이 쓴다.
+    ...(itemQuery && !named.length
+      ? { readableLabels: all.filter((row) => canReadArchiveItem(row, user, registration, studentReg, schoolRef)).map((row) => row.label) }
+      : {}),
   };
   if (!readable.length) return { ...base, items: [] };
 

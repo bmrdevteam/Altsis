@@ -8,6 +8,8 @@ import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { loadStudentRecords } from "../lib/studentRecords.js";
+import { nameFilterFact } from "../../core/nameFilter.js";
+import { quoteWith } from "../../core/particle.js";
 import { gateTeacher } from "../lib/readGate.js";
 
 const empty = (summary, extra = {}) => ({ summary, items: [], ...extra });
@@ -22,7 +24,7 @@ export default defineTool({
   name: "get_student_records",
   label: "학생 기록",
   description:
-    "학생 한 명의 학교 기록(기록 양식 항목) 중 내가 볼 수 있는 것. 이번 학기 이 학교 학생만. 주소·연락처 항목은 뺌.",
+    "학생 한 명의 학교 기록 중 내가 볼 수 있는 항목(이번 학기 이 학교, 주소·연락처 제외).",
   input: z
     .object({
       student: z.string().min(1).max(30).describe("학생 이름"),
@@ -75,9 +77,11 @@ export default defineTool({
       const who = found.student.name;
       if (!found.items.length) {
         if (!found.namedItems) {
-          return empty(found.itemQuery ? "그 이름의 기록 항목이 없습니다." : "학교 기록 양식이 없습니다.", {
-            student: found.student,
-          });
+          // 이름 조건이 비면 볼 수 있는 항목 이름을 함께 적는다. 거르지 않은 항목을 맞는 것처럼 그리지 않게(#1180).
+          const summary = found.itemQuery
+            ? nameFilterFact({ noun: "기록 항목", query: found.itemQuery, all: found.readableLabels || [], allLabel: `${who} 학생에서 볼 수 있는 항목` })
+            : "학교 기록 양식이 없습니다.";
+          return empty(summary, { student: found.student });
         }
         return empty(`${who} 학생의 기록 중 볼 권한이 있는 항목이 없습니다.`, { student: found.student });
       }
@@ -87,7 +91,7 @@ export default defineTool({
           ? `볼 수 있는 기록 항목 ${found.readableItems}개 중 ${found.items.length}개`
           : `볼 수 있는 기록 항목 ${found.items.length}개`;
       return {
-        summary: `${who}: ${shown}${hidden}${found.partial ? "(일부만)" : ""}`,
+        summary: `${who}: ${found.itemQuery ? `이름에 ${quoteWith(found.itemQuery, "이/가")} 든 ` : ""}${shown}${hidden}${found.partial ? "(일부만)" : ""}`,
         ...(found.partial ? { truncated: true } : {}),
         student: found.student,
         items: found.items,

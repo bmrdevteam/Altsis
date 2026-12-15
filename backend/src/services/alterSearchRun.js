@@ -17,7 +17,7 @@
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { mapProviderError, mergeTokenUsage } from "./aiDrafts/kernel/generation.js";
-import { formatCatalogDdl, scopeNote as tableScopeNote } from "./alterSearchTables.js";
+import { formatCatalogDdl, resultHeader, scopeNote as tableScopeNote } from "./alterSearchTables.js";
 import { filterPushdownByDict, formatSearchSchemaHint, samePushdown } from "./alterSearchPeek.js";
 import {
   canCountInMongo,
@@ -238,13 +238,11 @@ export const buildResultText = ({
   scopeLabel = "",
   question = "",
   notes = [],
+  header = (c) => c,
 }) => {
   if (!rowCount) return [`조건에 맞는 행이 없습니다. (범위: ${scopeLabel})`, ...notes].join("\n");
-  const table = formatRowsTable(columns || [], rows || [], {
-    maxRows: AGENT_TABLE_ROWS,
-    maxChars: AGENT_TABLE_CHARS,
-    mask: maskCell,
-  });
+  const tableOpts = { maxRows: AGENT_TABLE_ROWS, maxChars: AGENT_TABLE_CHARS, mask: maskCell, header };
+  const table = formatRowsTable(columns || [], rows || [], tableOpts);
   const partial = table.shown < rowCount || truncated;
   const lines = [
     `검색 결과 ${rowCount}행${partial ? ` (아래는 ${table.shown}행만)` : ""}. 범위: ${scopeLabel}, 권한 있는 행만.`,
@@ -593,6 +591,8 @@ export const runSearch = async (
       scopeLabel: scopeText,
       question: userQuestion,
       notes: scopeNotes,
+      // 영문 열 이름(user_login 등)은 SQL용이다. 에이전트가 화면 이름처럼 말하지 않게 열 설명으로 보인다(#1180).
+      header: resultHeader(specs.filter((spec) => resolveTables(sql).includes(spec.name)), queryResult.columns),
     });
   }
   if (!summary) summary = fallbackSummary;
