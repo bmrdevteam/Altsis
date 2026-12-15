@@ -76,6 +76,7 @@ describe("쓰기 도구 계약", () => {
       "manage_post",
       "manage_record_form",
       "manage_registrations",
+      "manage_reminder",
       "manage_school_user",
       "manage_season",
       "remember",
