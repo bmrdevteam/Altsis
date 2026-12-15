@@ -26,11 +26,15 @@ const alterAuditLogSchema = mongoose.Schema(
     taskId: { type: String, default: "" },
     stepId: { type: String, default: "" },
     check: { type: String, default: "" },
+    // 턴 기록(#875, decision "trace"): 단계 줄 { name, at, ms, modelCalls, error?, skipped? }과 붙은 턴 노트 id.
+    stages: { type: [mongoose.Schema.Types.Mixed], default: undefined },
+    noteIds: { type: [String], default: undefined },
   },
   { timestamps: false }
 );
 
 alterAuditLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 alterAuditLogSchema.index({ createdAt: -1 });
+alterAuditLogSchema.index({ decision: 1, createdAt: -1 });
 
 export const AlterAuditLog = (dbName) => conn[dbName].model("AlterAuditLog", alterAuditLogSchema);
