@@ -54,4 +54,18 @@ describe("audit retention", () => {
     expect(metrics.bySkill["form-draft"].calls).toBe(2);
     expect(metrics.costEstimate).toBe(1);
   });
+
+  test("턴 기록(#875)은 단계 줄과 노트 id만 줄여 남기고, 소유자만 보며, 호출로 세지 않는다", () => {
+    const stages = Array.from({ length: 45 }, (_, i) => ({ name: `step-${i}`, at: 1.6, ms: -3, modelCalls: "2", text: "사용자 글", error: i === 1 ? "PROVIDER_TIMEOUT" : undefined, skipped: i === 2 }));
+    const row = toAuditRecord({ academyId: "academy-a", skillId: "agent", kind: "chat", decision: "trace", reasonCode: "TURN_OK", stages, noteIds: ["language", "", "past-season"] });
+    expect(row.stages).toHaveLength(40);
+    expect(row.stages[0]).toEqual({ name: "step-0", at: 2, ms: 0, modelCalls: 2 });
+    expect(row.stages[1].error).toBe("PROVIDER_TIMEOUT");
+    expect(row.stages[2].skipped).toBe(true);
+    expect(row.noteIds).toEqual(["language", "past-season"]);
+    expect(projectAudit(row, "owner").stages).toHaveLength(40);
+    expect(projectAudit(row, "admin").stages).toBeUndefined();
+    expect(toAuditRecord({ academyId: "academy-a", decision: "execute" }).stages).toBeUndefined();
+    expect(summarizeAudits([row, { skillId: "web_search", decision: "execute" }]).calls).toBe(1);
+  });
 });

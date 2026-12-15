@@ -5585,7 +5585,7 @@ export default function useAPIv2() {
   }
 
   /** Alter 감사 로그. 소유자는 academyId로 학원을 고르고, 관리자는 자기 학원만 본다. */
-  async function RAlterAudits(props: { query: { academyId?: string; from?: string; to?: string } }) {
+  async function RAlterAudits(props: { query: { academyId?: string; from?: string; to?: string; traces?: "1" } }) {
     const data = await database.R({ location: "ai/alter/audits" + QUERY_BUILDER(props.query) });
     return data as TAlterAuditView;
   }

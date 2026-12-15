@@ -13,7 +13,8 @@ import { buildTurnTools, createWorkOpener } from "./turnTools.js";
 import { requiredReads } from "./requiredReads.js";
 import { preloadTurn } from "./preload.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
-import { FINAL_TEXT_STEP, POST_STEPS, cardWeekendOf, createStageTrace, runSteps } from "./postProcess/index.js";
+import { FINAL_TEXT_STEP, POST_STEPS, cardWeekendOf, runSteps } from "./postProcess/index.js";
+import { createTurnTracer } from "./turnTrace.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
 import { UNATTENDED } from "./modeTools.js";
 import { loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
@@ -160,9 +161,9 @@ export const runAlterAgent = async ({
   if (opener && allowListedTool(opener, skillGate)) runnable.push(guardToolExecute(opener, skillGate));
 
   let tokenUsage = null;
-  // 이번 턴의 모델 호출 수. 단계 기록(postProcess/index.js)이 단계별로 나눠 센다.
+  // 이번 턴의 모델 호출 수. 단계 기록이 단계별로 나눠 세고, 턴 기록이 감사 로그에 남긴다(agent/turnTrace.js).
   let modelCalls = 0;
-  const stageTrace = createStageTrace(() => modelCalls);
+  const { stages: stageTrace, notes: traceNotes, record: recordTrace } = createTurnTracer({ ctx, skillGate, mode: resolvedMode, modelCalls: () => modelCalls, tokens: () => tokenUsage });
   const generate = async (turn) => {
     modelCalls += 1;
     if (typeof provider.generate === "function") {
@@ -263,6 +264,7 @@ export const runAlterAgent = async ({
     senderNote,
     progressNote: progress.note,
   });
+  traceNotes(turnNotes.applied);
   const result = await stageTrace.run("loop", () => runAgentLoop({
     tools: runnable,
     disabledHints,
@@ -272,7 +274,6 @@ export const runAlterAgent = async ({
       mode: resolvedMode,
       skillGate,
       writeTurn,
-      // 이번 턴에 학생 정보를 읽었는가(외부 도구가 본다).
       turnFacts,
       // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
       userMessage: String(input.message || ""),
@@ -306,8 +307,7 @@ export const runAlterAgent = async ({
     maxFormatRetries: limits.maxFormatRetries ?? MAX_FORMAT_RETRIES,
   }), { needsModel: true });
 
-  // 대화에서 만든 문서·활동 초안은 한 번 더 읽고 고쳐 쓴다(자체 검토). 비용은 이 턴의 사용량에 더한다.
-  // 검토는 에이전트 프롬프트 없이 검토 지시만으로 부른다(펜스 방식은 시스템 프롬프트를 다시 그리므로 거치지 않는다).
+  // 초안 자체 검토는 에이전트 프롬프트 없이 검토 지시만으로 부르고(펜스 방식은 시스템 프롬프트를 다시 그린다), 비용은 이 턴에 더한다.
   const reviewGenerate =
     typeof provider.generate === "function"
       ? generate
@@ -354,6 +354,7 @@ export const runAlterAgent = async ({
     .map((step) => String(step.name));
   const scheduleProposal = result.scheduleProposal || null;
   const { text } = await runSteps([FINAL_TEXT_STEP], state, env, stageTrace);
+  recordTrace({ stop: result.stop, tokens: reportedUsage });
   return {
     text,
     links: result.links || [],
@@ -374,9 +375,8 @@ export const runAlterAgent = async ({
     memoryNote: memory,
     // 학교 맥락을 실었으면 말풍선에 짧은 표시를 단다(#878).
     ...(schoolContext ? { schoolContext: true } : {}),
-    // 단계 기록: 이름·시작(턴 기준 ms)·소요·모델 호출 수·오류(사용자 글 없음).
+    // 단계 기록과 붙은 노트 id(사용자 글 없음). 감사 로그에도 턴 기록으로 남는다(agent/turnTrace.js).
     stages: stageTrace.stages,
-    // 이번 턴에 붙은 노트 id(사용자 글 없음). 조건은 turnNotes/notes.js의 when.
     turnNoteIds: turnNotes.applied.map((note) => note.id),
   };
 };
