@@ -20,6 +20,7 @@ import {
   isFormMember,
 } from "./altForms.js";
 import { ADMIN_FORMS_TABLE, loadAdminFormRows } from "./alterSearchAdminForms.js";
+import { SCHOOLS_TABLE, loadSchoolRows } from "./alterSearchSchools.js";
 import { listBoardsOnScreen } from "./boardList.js";
 import { isBoardMember } from "./boards.js";
 import { loadBoards, loadPosts } from "./alterSearchBoards.js";
@@ -1129,6 +1130,8 @@ export const buildSearchCatalog = async ({
     ),
     // 관리자 양식 표(#1242): 양식 목록 화면의 시간표·강의계획서·출력 틀. 학교 관리자만 행이 있다.
     spec(ADMIN_FORMS_TABLE.name, ADMIN_FORMS_TABLE.description, ADMIN_FORMS_TABLE.columns, () => loadAdminFormRows({ academyId, user })),
+    // 학원의 학교 목록(#1220): 학교 목록 화면 API처럼 누구나 이름·아이디를 본다.
+    spec(SCHOOLS_TABLE.name, SCHOOLS_TABLE.description, SCHOOLS_TABLE.columns, () => loadSchoolRows({ academyId, user, school })),
     spec(
       FORM_ROWS_TABLE.name,
       FORM_ROWS_TABLE.description,

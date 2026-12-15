@@ -46,7 +46,7 @@ export default defineTool({
   label: "학교 사용자",
   activity: "학교 사용자 명단 읽는 중",
   description:
-    "이 학교 소속 사용자의 이름·아이디·등급(아카데미 관리자/학교 관리자/구성원)과 한 학기의 역할(교사·학생·미등록)·학년·반을 읽습니다. 이름·등급·역할로 거를 수 있습니다. 학교 관리자만. 연락처·이메일·비밀번호는 없습니다.",
+    "이 학교 소속 사용자의 이름·아이디·등급(아카데미 관리자/학교 관리자/구성원)과 한 학기의 역할(교사·학생·미등록)·학년·반·담임·부담임(학생, homeroom·subHomeroom)을 읽습니다. 이름·등급·역할로 거를 수 있습니다. 학교 관리자만. 연락처·이메일·비밀번호는 없습니다.",
   input: z
     .object({
       query: z.string().trim().max(40).optional().describe("이름 또는 아이디 일부. 비우면 학교 사용자 전체"),
@@ -60,7 +60,7 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: [
-    "학교 사용자 명단·등급(아카데미 관리자/학교 관리자/구성원)·누가 학교 관리자인지·학기 미등록 사용자: search_school_users(학교 관리자만). counts와 users에 있는 것만 말하고, 연락처·비밀번호는 이 도구에 없으니 지어내지 마세요. 등급·소속 학교·비밀번호 바꾸기는 Alter가 하지 않습니다(관리자 메뉴 「사용자」).",
+    "학교 사용자 명단·등급(아카데미 관리자/학교 관리자/구성원)·누가 학교 관리자인지·학기 미등록 사용자: search_school_users(학교 관리자만). counts와 users에 있는 것만 말하고, 연락처·비밀번호는 이 도구에 없으니 지어내지 마세요. 등급·소속 학교·비밀번호 바꾸기는 Alter가 하지 않습니다(관리자 메뉴 「사용자」). 이 도구는 지금 학교 하나의 명단이라, 학원에 속한 학교 목록은 search_school_data(학교 표)로 보세요.",
   ],
   // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 이 학교 관리자의 채팅 턴에만 싣는다(runAlterAgent schoolUserReader).
   // 학기 역할 인자는 seasonRole이다. "role"은 신원 인자라 모델 인자에서 지워진다(core/safety.js IDENTITY_ARG_KEYS).
