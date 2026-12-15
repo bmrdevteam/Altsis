@@ -491,8 +491,7 @@ export default defineTool({
     }
     try {
       const load = ctx.listMyCourses || listMyCourses;
-      // 학교 전체 수업 목록(#1179·#900): 수업 > 전체 목록처럼 이 학기 사람이면 본다. 내 수업과 나누지 않는다.
-      const loadSchool = () => load(ctx.academyId, schoolId, seasonId, userId, SCHOOL_COURSES_MAX, { school: true });
+      const loadSchool = () => load(ctx.academyId, schoolId, seasonId, userId, SCHOOL_COURSES_MAX, { school: true }); // 수업 > 전체 목록과 같음(#1179·#900)
       if (rawArgs.scope === "school") return schoolCoursesResult(await loadSchool());
       const courses = await load(ctx.academyId, schoolId, seasonId, userId, limit);
       const userMessage = ctx.userMessage ?? ctx.message ?? "";
