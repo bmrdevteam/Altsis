@@ -288,7 +288,15 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       const none = moveChoices([from], from, { title: "결과" });
       expect(none.choices).toEqual([]);
       expect(none.summary).toContain("0곳");
-      expect(none.summary).toContain("후보가 아니니 권하지 말고");
+      expect(none.summary).toContain("후보가 아니니");
+      // 17라운드: 이름을 적으면 모델이 그 이름을 후보로 답했다. 이름 없이, 답이 지킬 사실로 0곳.
+      expect(none.summary).not.toContain("Altsis 개발팀");
+      expect(none.answerFacts).toEqual(["옮길 수 있는 보드: 0곳"]);
+    });
+
+    test("#1261 17라운드 후보 수는 도구 결과의 answerFacts로 답까지 간다", async () => {
+      const plan = await writePost.propose(three(), { action: "move", board: "기말", post: "범위" });
+      expect(plan.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳$/)]);
     });
 
     test("공개 글을 옮기면 새 보드 구성원이 본다고 적고, 읽을 사람을 지정한 글은 옮기지 않는다", async () => {

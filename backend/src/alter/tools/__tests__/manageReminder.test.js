@@ -119,6 +119,22 @@ describe("있는 리마인더 고치기·완료·지우기(#1223 #1224)", () => 
     expect(out.reminders[2].memo).toBe("1교시 전");
   });
 
+  test("완료한 리마인더도 알림 시각과 상관없이 할 일과 따로 알린다(#1224 17라운드)", async () => {
+    const store = rows();
+    store[1].completed = true; // 알림 시각이 사흘 뒤(24시간 밖)
+    const ctx = makeCtx(store);
+    ctx.school = { _id: "s1" };
+    ctx.deps.getSchoolTodosForUser = async () => ({ items: [] });
+    ctx.deps.getCourseTodosForUser = async () => ({ items: [] });
+    const all = await getMyTodos.handler(ctx, {});
+    expect(all.reminders.map((one) => one.id)).toEqual([A, C]);
+    expect(all.doneReminders).toEqual([expect.objectContaining({ id: B, done: true })]);
+    expect(all.summary).toContain("완료한 리마인더 1건(할 일 아님, doneReminders), 지우기·되돌리기는 manage_reminder");
+    // 이어서 지우기는 완료한 것도 이름으로 찾는다.
+    const del = await manageReminder.propose(ctx, { action: "delete", reminder: B });
+    expect(del.error).toBeUndefined();
+  });
+
   test("완료한 리마인더도 되돌리거나 지울 수 있다(#1224 13라운드)", async () => {
     const store = rows();
     store[2].completed = true;
