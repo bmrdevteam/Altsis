@@ -5,7 +5,7 @@
 
 import { issueConfirmation, publicConfirmation } from "../core/confirmation.js";
 import { recordSkillAudit, resetAuditPort } from "./auditPort.js";
-import { resetTaskStore, syncTask } from "./taskStore.js";
+import { closeTask, resetTaskStore, syncTask } from "./taskStore.js";
 
 const memory = new Map();
 let port = null;
@@ -64,8 +64,12 @@ const spendOnce = async (academyId, next) => {
  * 카드 전체를 다시 저장하면, 읽은 뒤 저장하기 사이에 카드가 쓰였을 때 쓴 표시를 되돌릴 수 있다.
  */
 export const setPlan = async (academyId, id, plan) => {
+  const before = (await loadRecord(academyId, id))?.payload?.plan?.id;
   const changed = await writePlan(academyId, id, plan);
-  if (changed) await syncTask(academyId, await loadRecord(academyId, id), plan);
+  if (!changed) return changed;
+  // 카드에 다른 계획을 다시 걸면 예전 계획의 사본을 닫는다(#1306: 한 요청에 작업 두 줄).
+  if (before && plan?.id && String(before) !== String(plan.id)) await closeTask(academyId, before, "replaced");
+  await syncTask(academyId, await loadRecord(academyId, id), plan);
   return changed;
 };
 

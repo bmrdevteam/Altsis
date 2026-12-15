@@ -47,6 +47,10 @@ const OpenTasksChip = ({ seasonId, refreshKey, disabled, onResume }: Props) => {
     try {
       await cancelTask(task.id);
       setTasks((rows) => rows.filter((row) => row.id !== task.id));
+      // 서버가 정리한 다른 줄(같은 요청의 옛 사본 등)도 반영한다(#1306).
+      listOpenTasks(seasonId)
+        .then((rows) => setTasks(rows))
+        .catch(() => undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "작업을 그만두지 못했어요.");
     }

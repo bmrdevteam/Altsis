@@ -71,6 +71,39 @@ export const syncTask = async (academyId, record, plan, now = Date.now()) => {
   return true;
 };
 
+/**
+ * 사본 하나를 닫는다(목록에서 빠진다). 계획이 다른 계획으로 바뀌었거나(replaced) 대화를 지웠을 때(dropped).
+ * 카드에 계획을 다시 걸면 계획 id가 바뀌어, 예전 사본이 「0/2 완료」로 남고 그만두기도 「작업을 찾지 못했습니다」였다(#1306).
+ */
+export const closeTask = async (academyId, taskId, state = "replaced") => {
+  const id = String(taskId || "");
+  if (!id) return false;
+  if (port) {
+    if (typeof port.close === "function") return port.close(academyId, id, state);
+    return false;
+  }
+  const task = memory.get(memoryKey(academyId, id));
+  if (!task) return false;
+  memory.set(memoryKey(academyId, id), { ...task, state });
+  return true;
+};
+
+/** 지운 대화의 열린 사본을 닫는다(#1306: 대화를 지워도 작업이 남음). */
+export const closeConversationTasks = async (academyId, userId, conversationIds) => {
+  const user = String(userId || "");
+  const ids = (Array.isArray(conversationIds) ? conversationIds : [conversationIds]).map(String).filter(Boolean);
+  if (!user || !ids.length) return 0;
+  if (port) return typeof port.closeConversations === "function" ? port.closeConversations(academyId, user, ids) : 0;
+  let closed = 0;
+  for (const [key, task] of memory.entries()) {
+    if (!key.startsWith(`${academyId || "local"}:`) || task.userId !== user || task.state !== "open") continue;
+    if (!ids.includes(String(task.conversationId))) continue;
+    memory.set(key, { ...task, state: "dropped" });
+    closed += 1;
+  }
+  return closed;
+};
+
 export const loadTask = async (academyId, taskId) => {
   if (port) return port.get(academyId, taskId);
   return memory.get(memoryKey(academyId, taskId)) || null;
@@ -106,8 +139,16 @@ export const listOpenTasks = async (academyId, userId, { seasonId = "", now = Da
         .filter(([key, task]) => key.startsWith(`${academyId || "local"}:`) && task.userId === user && task.state === "open")
         .map(([, task]) => task)
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  // 한 카드의 계획은 하나다. 예전에 남은 사본(계획을 다시 건 카드)은 최근 것 하나만 보인다(#1306).
+  const seenCards = new Set();
   return rows
     .filter((task) => resumableTask(task, now) && (!seasonId || task.seasonId === String(seasonId)))
+    .filter((task) => {
+      if (!task.cardId) return true;
+      if (seenCards.has(task.cardId)) return false;
+      seenCards.add(task.cardId);
+      return true;
+    })
     .slice(0, OPEN_TASK_LIMIT)
     .map(publicTask);
 };
