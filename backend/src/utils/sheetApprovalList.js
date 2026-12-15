@@ -22,6 +22,11 @@ export const SUBMITTED_AT_FILTER_KEY = "_submittedAt";
 const KST = "Asia/Seoul";
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const TITLE_FIELD_TYPES = new Set(["text", "textarea", "select"]);
+// toLocale*String은 부를 때마다 형식기를 새로 만들어 행마다 부르면 느리다. 같은 옵션의 형식기를 한 번만 만든다.
+const DAY = { year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" };
+const KO_DATE = new Intl.DateTimeFormat("ko-KR", { ...DAY, timeZone: "UTC" });
+const KO_SUBMITTED = new Intl.DateTimeFormat("ko-KR", { ...DAY, hour: "2-digit", minute: "2-digit", timeZone: KST });
+const KST_YMD = new Intl.DateTimeFormat("en-CA", { timeZone: KST });
 
 const idOf = (field) => String(field?._id ?? "");
 
@@ -164,13 +169,7 @@ function koDate(ymd) {
   if (typeof ymd !== "string" || !YMD.test(ymd)) return "";
   const d = new Date(`${ymd}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    timeZone: "UTC",
-  });
+  return KO_DATE.format(d);
 }
 
 /** 셀 값을 검색용 글자로. 화면 표시(formatCellValue)를 포함하도록 넉넉하게 만든다. */
@@ -231,21 +230,13 @@ function kstYmd(value) {
     const prefix = String(value).slice(0, 10);
     return YMD.test(prefix) ? prefix : null;
   }
-  return d.toLocaleDateString("en-CA", { timeZone: KST });
+  return KST_YMD.format(d);
 }
 
 function submittedLabel(value) {
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: KST,
-  });
+  return KO_SUBMITTED.format(d);
 }
 
 /** 상단 키워드 검색: 응답자·제출일·보이는 칸 */
@@ -365,8 +356,13 @@ export function parseApprovalListQuery(query = {}) {
  * @param {object} opts - parseApprovalListQuery 결과 + userId/userOid
  */
 export function buildApprovalListPage(rows, fields, opts) {
-  const { inbox, sort, skip, limit, q, textFilters, dateFilters, userId, userOid } = opts;
+  const { inbox, sort, skip, limit, q, textFilters, dateFilters, userId, userOid, longTextHits } = opts;
   const searchFields = fields.filter((f) => f.type !== "content");
+  // 긴 글 칸은 DB에서 찾은 행 id(longTextHits)로 맞춘다 (approvalListSearch.js)
+  const hitFields = longTextHits?.fields || {};
+  const shortTextFilters = Object.fromEntries(Object.entries(textFilters || {}).filter(([k]) => !hitFields[k]));
+  const inHits = (row) => Object.values(hitFields).every((ids) => ids.has(String(row._id)));
+  const keywordHit = (row) => !!longTextHits?.keyword?.has(String(row._id));
   const approvalFields = fields.filter((f) => f.type === "approval");
 
   const uniqueRespondents = (list) =>
@@ -379,8 +375,9 @@ export function buildApprovalListPage(rows, fields, opts) {
     q || hasFieldFilters(textFilters, dateFilters)
       ? rows.filter(
           (row) =>
-            rowMatchesKeyword(row, q, searchFields) &&
-            rowMatchesFieldFilters(row, textFilters, dateFilters, searchFields)
+            (rowMatchesKeyword(row, q, searchFields) || keywordHit(row)) &&
+            rowMatchesFieldFilters(row, shortTextFilters, dateFilters, searchFields) &&
+            inHits(row)
         )
       : rows;
 
