@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
-import { io } from "socket.io-client";
 import style from "./navbar.module.scss";
 import _ from "lodash";
 
@@ -17,6 +16,9 @@ import { TNotificationReceived } from "types/notification";
 import { TUpcomingReminder, TReminder, TEventReminder } from "types/reminder";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { updateNotificationAppBadge } from "utils/appBadge";
+import { syncNotificationTray } from "utils/pushTray";
+import { useResumeRefresh } from "utils/resumeRefresh";
+import { useNotificationSocket } from "./useNotificationSocket";
 import useNotificationNavigation, {
   isNavigableNotification,
 } from "hooks/useNotificationNavigation";
@@ -104,6 +106,8 @@ const Notification = () => {
         const list = notifications as TNotificationReceived[];
         setNotifications(list);
         updateNotificationAppBadge(list.length);
+        // 확인한 알림의 잠금화면 알림을 닫아 휴대폰 아이콘 뱃지도 지운다
+        void syncNotificationTray(list);
       } catch (err) {
         ALERT_ERROR(err);
       }
@@ -140,58 +144,36 @@ const Notification = () => {
     }
   }, [currentUser]);
 
-  useEffect(() => {
-    // currentUser가 로드되지 않았으면 소켓 연결하지 않음
-    if (!currentUser?.academyId || !currentUser?.userId) {
-      return;
-    }
-
-    //* setup socket */
-    const newSocket = io(`${process.env.REACT_APP_SERVER_URL}`, {
-      path: "/io/notification",
-      withCredentials: true,
-    });
-
-    newSocket.on("connect", () => {
-      newSocket.emit("listening", {
-        academyId: currentUser.academyId,
-        userId: currentUser.userId,
-      });
-      // 재연결 시 누락된 알림 갱신
-      updateNotificationsRef.current();
-      loadRemindersRef.current();
-      emitNotificationsChanged(EVENT_SOURCE);
-      emitRemindersChanged(EVENT_SOURCE);
-    });
-
-    newSocket.on("connect_error", (err) => {
-      console.error("[Notification] Socket connection error:", err.message);
-    });
-
-    newSocket.on("disconnect", (reason) => {});
-
-    // listen 이벤트 수신 시 직접 알림 갱신
-    newSocket.on("listen", () => {
-      updateNotificationsRef.current();
+  const refreshAll = () => {
+    updateNotificationsRef.current();
+    loadRemindersRef.current();
+    emitNotificationsChanged(EVENT_SOURCE);
+    emitRemindersChanged(EVENT_SOURCE);
+  };
+  useNotificationSocket(currentUser, {
+    // 재연결 시 누락된 알림 갱신
+    onConnect: refreshAll,
+    onListen: () => {
       // 백그라운드 audio.play()는 Android Chrome에 빈 미디어 알림을 만듦
-      if (
-        soundEnabledRef.current &&
-        typeof document !== "undefined" &&
-        document.visibilityState === "visible"
-      ) {
+      if (soundEnabledRef.current && document.visibilityState === "visible") {
         audioRef.current.play().catch(() => {
           // 자동 재생 정책에 의해 재생이 차단될 수 있음
         });
       }
-      loadRemindersRef.current();
+      refreshAll();
+    },
+    // 다른 기기에서 알림을 확인하면 목록·뱃지를 다시 맞춘다
+    onChecked: () => {
+      updateNotificationsRef.current();
       emitNotificationsChanged(EVENT_SOURCE);
-      emitRemindersChanged(EVENT_SOURCE);
-    });
+    },
+  });
 
-    return () => {
-      newSocket.close();
-    };
-  }, [currentUser?.academyId, currentUser?.userId]);
+  // 앱으로 돌아오면 자는 동안 놓친 알림을 다시 불러온다
+  useResumeRefresh(() => {
+    updateNotificationsRef.current();
+    loadRemindersRef.current();
+  });
 
   // 일정 패널에서 읽음·완료·추가하면 여기도 다시 불러온다
   useEffect(() => {
