@@ -99,6 +99,11 @@ export const WRITE_TOOL_ACCESS = {
     checks: { "defs/managePost.tool.js": ["canDeletePost"] },
     mirrors: { isAdManager: "canPinPost", requirePostBoardSchoolManager: "canPinPost" },
   },
+  manage_record_form: {
+    who: "그 학교의 학교 관리자(학교 상세 「기록」 탭과 같은 기준)",
+    saves: ["schools.updateFormArchive", "schools.restoreFormArchive"],
+    mirrors: { isAdManager: "canManageRecordForms", requireSchoolManagerParam: "canManageRecordForm" },
+  },
   manage_registrations: {
     who: "그 학기 학교의 관리자",
     saves: ["registrations.create", "registrations.update", "registrations.copyFromSeason"],

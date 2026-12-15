@@ -135,7 +135,7 @@ const record = defineWorkSkill({
   // 학교 기록 양식 항목 이름은 학교마다 달라 흔한 말만 본다.
   when: /학생\s*기록|생활\s*기록|생기부|행동\s*특성|행특|종합\s*의견|진로\s*(희망|기록)|상담\s*기록|봉사\s*(활동|기록)|기록\s*(에|칸|항목|초안|저장|넣)/,
   pages: ["archive"],
-  tools: ["save_student_records", "get_student_records"],
+  tools: ["save_student_records", "get_student_records", "manage_record_form"],
 });
 
 const schedule = defineWorkSkill({

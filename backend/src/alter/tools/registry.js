@@ -52,6 +52,7 @@ import manageSeason from "./defs/manageSeason.tool.js";
 import manageRegistrations from "./defs/manageRegistrations.tool.js";
 import searchSchoolUsers from "./defs/searchSchoolUsers.tool.js";
 import manageSchoolUser from "./defs/manageSchoolUser.tool.js";
+import manageRecordForm from "./defs/manageRecordForm.tool.js";
 import managePost from "./defs/managePost.tool.js";
 import createActivity from "./defs/createActivity.tool.js";
 import editActivity from "./defs/editActivity.tool.js";
@@ -84,6 +85,7 @@ const TOOLS = [
   manageRegistrations,
   searchSchoolUsers,
   manageSchoolUser,
+  manageRecordForm,
   getCurrentScreen,
   getPendingApprovals,
   findMyForm,
