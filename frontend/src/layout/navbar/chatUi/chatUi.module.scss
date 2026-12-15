@@ -928,3 +928,17 @@
 :global(:root) .panel.panelExpanded.panelAboveDialogs.panelAlterSide {
   width: var(--alter-panel-width, min(720px, 100vw));
 }
+
+/* 메시지 창 전체 화면: 상단바 아래를 가득 채운다(보드 채팅을 크게 보기) */
+:global(:root) .panel.panelExpanded.panelFullscreen {
+  left: 0;
+  right: 0;
+  width: 100vw;
+}
+
+/* 좁은 화면에서는 크게 보기가 이미 화면 전체라 전체 화면 버튼을 숨긴다 */
+@media (max-width: 719px) {
+  .fullscreenBtn {
+    display: none;
+  }
+}

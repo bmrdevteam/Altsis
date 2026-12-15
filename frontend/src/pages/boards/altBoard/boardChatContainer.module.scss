@@ -508,3 +508,24 @@
     background-color: var(--row-hover-bg, var(--component-color));
   }
 }
+
+// 채팅 탭 머리글: 상단바 메시지 창을 화면 전체로 여는 버튼
+.fullscreen_btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+
+  &:hover {
+    background-color: var(--component-color);
+    color: var(--accent-1);
+  }
+}

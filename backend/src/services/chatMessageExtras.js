@@ -140,15 +140,16 @@ export const emitChatEvent = ({
 }) => {
   if (!ioChat) return;
   (participants || []).forEach((participant) => {
+    if (!participant.userId) return;
+    const target = ioChat.to(`chat:${academyId}:${participant.userId}`);
     if (
       exceptUserId &&
       participant.user?.toString() === exceptUserId.toString()
     ) {
+      // 읽은 사람의 다른 기기(휴대폰·PC)도 안 읽음 뱃지를 지우게 알린다
+      if (event === "room_read") target.emit("room_read_self", payload);
       return;
     }
-    if (!participant.userId) return;
-    ioChat
-      .to(`chat:${academyId}:${participant.userId}`)
-      .emit(event, payload);
+    target.emit(event, payload);
   });
 };

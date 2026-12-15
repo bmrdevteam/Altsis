@@ -5,7 +5,7 @@ type Props = {
   children: ReactNode;
   onOverlayClick?: () => void;
   showOverlay?: boolean;
-  variant?: "default" | "expanded";
+  variant?: "default" | "expanded" | "fullscreen";
   className?: string;
 };
 
@@ -16,7 +16,8 @@ const ChatPanelShell = ({
   variant = "default",
   className,
 }: Props) => {
-  const expanded = variant === "expanded";
+  const fullscreen = variant === "fullscreen";
+  const expanded = variant === "expanded" || fullscreen;
   return (
     <>
       {showOverlay && (
@@ -28,8 +29,8 @@ const ChatPanelShell = ({
       )}
       <div
         className={`${style.panel} ${expanded ? style.panelExpanded : ""} ${
-          className || ""
-        }`}
+          fullscreen ? style.panelFullscreen : ""
+        } ${className || ""}`}
       >
         {children}
       </div>

@@ -2055,3 +2055,33 @@
     }
   }
 }
+
+// 2단 목록 머리글: 제목과 목록 접기 버튼
+.split_list_title_row {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+// 메시지 창 안에 띄운 보드 채팅(보드 화면의 채팅 탭과 같은 구성)
+.board_inline {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  > div {
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+  }
+}
+
+.board_inline_status {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--accent-3);
+  font-size: 14px;
+}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
 import { Socket } from "socket.io-client";
 import { TBoard } from "types/board";
 import { TChatMessage, TChatRoom, TChatParticipant } from "types/chat";
@@ -26,6 +26,10 @@ import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChat.module.scss";
 import containerStyle from "./boardChatContainer.module.scss";
 import MemberInvitePicker from "./MemberInvitePicker";
+import { formatDate, formatFileSize, formatTime, isGroupStart, isSameDay, mergeMessages } from "./boardChatFormat";
+import { markChatRoomOpen } from "utils/activeChatRoom";
+import { useResumeRefresh } from "utils/resumeRefresh";
+import { useSocketReconnect } from "layout/navbar/chatUi/useSocketReconnect";
 
 type BoardMember = {
   user: string;
@@ -44,6 +48,8 @@ type Props = {
   canManageMembers?: boolean;
   socket: Socket | null;
   onOpenNav?: () => void;
+  /** 머리글 오른쪽에 더 둘 버튼(전체 화면 등) */
+  headerActions?: ReactNode;
   onNewMessage?: () => void;
   onRoomRead?: () => void;
   onRoomUpdated?: (room: TChatRoom) => void;
@@ -60,6 +66,7 @@ const BoardChatTab = ({
   canManageMembers,
   socket,
   onOpenNav,
+  headerActions,
   onNewMessage,
   onRoomRead,
   onRoomUpdated,
@@ -156,6 +163,26 @@ const BoardChatTab = ({
       });
   }, [board._id, roomId]);
 
+  // 열린 방: 상단바가 읽음 전에 뱃지를 다시 올리지 않게
+  useEffect(() => (roomId ? markChatRoomOpen(roomId) : undefined), [roomId]);
+
+  // 휴대폰이 잠들었다 깨거나(소켓 다시 연결) 화면으로 돌아오면 방에 다시 들어가고 놓친 메시지를 받아 읽음 처리한다
+  const catchUpRef = useRef(() => {});
+  useSocketReconnect(socket, () => catchUpRef.current());
+  useResumeRefresh(() => catchUpRef.current());
+  catchUpRef.current = () => {
+    if (!board._id || !roomId) return;
+    socket?.emit("join_room", { roomId });
+    BoardChatAPI.RBoardChatMessages({ params: { boardId: board._id, roomId }, query: { limit: 50 } })
+      .then(({ messages: latest }) => setMessages((prev) => mergeMessages(prev, latest)))
+      .then(() => BoardChatAPI.UBoardChatRead({ params: { boardId: board._id, roomId } }))
+      .then(() => {
+        onRoomRead?.();
+        requestChatRoomsReload();
+      })
+      .catch(() => {});
+  };
+
   // Join/leave socket room
   useEffect(() => {
     if (!socket || !roomId) return;
@@ -178,9 +205,9 @@ const BoardChatTab = ({
       if (data.room === roomId) {
         setMessages((prev) => [...prev, data.message]);
         onNewMessage?.();
-        BoardChatAPI.UBoardChatRead({
-          params: { boardId: board._id, roomId },
-        })
+        // 화면이 꺼져 있으면 읽지 않은 채로 둔다(다시 켜질 때 읽음) — 알림·뱃지가 남아 있어야 한다
+        if (document.visibilityState !== "visible") return;
+        BoardChatAPI.UBoardChatRead({ params: { boardId: board._id, roomId } })
           .then(() => {
             onRoomRead?.();
             requestChatRoomsReload();
@@ -517,49 +544,6 @@ const BoardChatTab = ({
     }
   };
 
-  const formatFileSize = (bytes: number): string => {
-    if (bytes < 1024) return bytes + " B";
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-  };
-
-  // Helpers
-  const formatTime = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
-  };
-
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("ko-KR", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      weekday: "short",
-    });
-  };
-
-  const isSameDay = (a: string, b: string) => {
-    const da = new Date(a);
-    const db = new Date(b);
-    return (
-      da.getFullYear() === db.getFullYear() &&
-      da.getMonth() === db.getMonth() &&
-      da.getDate() === db.getDate()
-    );
-  };
-
-  const isGroupStart = (msg: TChatMessage, prevMsg?: TChatMessage) => {
-    if (!prevMsg) return true;
-    if (prevMsg.sender !== msg.sender) return true;
-    if (prevMsg.messageType === "system") return true;
-    // Same sender within 2 minutes → consecutive
-    const diff =
-      new Date(msg.createdAt).getTime() -
-      new Date(prevMsg.createdAt).getTime();
-    return diff > 2 * 60 * 1000;
-  };
-
   const participants: TChatParticipant[] = room?.participants || [];
   const participantIds = new Set(participants.map((p) => p.user));
   const addableMembers = boardMembers.filter(
@@ -646,6 +630,7 @@ const BoardChatTab = ({
               멤버 {participants.length}
             </button>
           )}
+          {headerActions}
           {onOpenNav && (
             <button
               type="button"
