@@ -3,6 +3,20 @@
  * (aiSkills와 순환 import를 피하기 위해 normalize를 여기에 둔다)
  */
 
+import { findCandidate, resolvePeopleDraft } from "./formResponsePeople.js";
+
+/** people 없이 온 옛 결재 값: 후보에서 찾은 지정 단계만 남긴다 */
+const legacyApprovalValue = (raw, userCandidates) => {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.steps)) return null;
+  const steps = raw.steps
+    .map((s) => {
+      const approver = s && typeof s === "object" ? findCandidate(userCandidates, s.approver) : null;
+      return approver ? { order: typeof s.order === "number" ? s.order : 0, label: String(s.label || ""), mode: "pick", approver } : null;
+    })
+    .filter(Boolean);
+  return steps.length ? { version: 2, currentStep: 0, overallStatus: "pending", status: "pending", steps } : null;
+};
+
 const unwrapOuterMarkdownFence = (text) => {
   const t = String(text || "").trim();
   const m = t.match(
@@ -94,25 +108,6 @@ export const FORM_RESPONSE_WRITABLE_TYPES = new Set([
 
 export const isFormResponseWritableType = (type) =>
   FORM_RESPONSE_WRITABLE_TYPES.has(String(type || ""));
-
-const findCandidate = (candidates, raw) => {
-  const list = Array.isArray(candidates) ? candidates : [];
-  if (!raw || typeof raw !== "object") {
-    const id = String(raw || "").trim();
-    if (!id) return null;
-    return list.find((c) => c.userId === id || String(c.user) === id) || null;
-  }
-  const userId = String(raw.userId || "").trim();
-  const user = String(raw.user || "").trim();
-  return (
-    list.find(
-      (c) =>
-        (userId && c.userId === userId) ||
-        (user && String(c.user) === user) ||
-        (userId && String(c.user) === userId)
-    ) || null
-  );
-};
 
 /**
  * @param {{ fieldId: string, type: string, options?: string[], validation?: object }} field
@@ -232,43 +227,12 @@ export const coerceFormResponseValue = (
     return findCandidate(userCandidates, raw);
   }
 
-  if (type === "approval") {
-    if (!raw || typeof raw !== "object" || !Array.isArray(raw.steps)) {
-      return null;
-    }
-    const steps = raw.steps
-      .map((s) => {
-        if (!s || typeof s !== "object") return null;
-        const approver = findCandidate(userCandidates, s.approver);
-        if (!approver) return null;
-        return {
-          order: typeof s.order === "number" ? s.order : 0,
-          label: String(s.label || ""),
-          mode: "pick",
-          approver,
-        };
-      })
-      .filter(Boolean);
-    return steps.length
-      ? {
-          version: 2,
-          currentStep: 0,
-          overallStatus: "pending",
-          status: "pending",
-          steps,
-        }
-        : null;
-  }
-
+  // 화면이 결재선·후보(people)를 보냈으면 이름으로 사람을 고른다(#868 #829).
+  if (field.people) return resolvePeopleDraft(field, raw);
+  if (type === "approval") return legacyApprovalValue(raw, userCandidates);
   if (type === "circulation") {
-    if (Array.isArray(raw)) {
-      const users = raw
-        .map((r) => findCandidate(userCandidates, r))
-        .filter(Boolean);
-      return users.length ? users : null;
-    }
-    const one = findCandidate(userCandidates, raw);
-    return one ? [one] : null;
+    const users = (Array.isArray(raw) ? raw : [raw]).map((r) => findCandidate(userCandidates, r)).filter(Boolean);
+    return users.length ? users : null;
   }
 
   return null;

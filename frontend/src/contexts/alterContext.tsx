@@ -14,6 +14,7 @@ import {
   TFormRubric,
 } from "types/altForm";
 import { TFormEvaluation } from "types/seasons";
+import type { TFormResponsePeople } from "utils/formResponsePeople";
 import { TSchoolFormArchiveField } from "types/schools";
 import type {
   TAlterChatSnapshot,
@@ -162,6 +163,8 @@ export type TAlterFormResponseField = {
   template?: string;
   validation?: { min?: number; max?: number };
   currentValue?: unknown;
+  /** 결재·회람 칸의 단계·후보(#868) */
+  people?: TFormResponsePeople;
 };
 
 export type TAlterFormResponseSnapshot = {
@@ -170,11 +173,7 @@ export type TAlterFormResponseSnapshot = {
   boardName?: string;
   fields: TAlterFormResponseField[];
   responses: Record<string, unknown>;
-  userCandidates?: Array<{
-    user: string;
-    userId: string;
-    userName: string;
-  }>;
+  userCandidates?: Array<{ user: string; userId: string; userName: string }>;
 };
 
 /** 양식 파일 칸 한 개 값(양식 첨부 올리기와 같은 모양) */
