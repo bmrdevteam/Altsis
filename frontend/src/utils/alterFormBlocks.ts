@@ -8,7 +8,7 @@ import type { CellData, EditorBlock } from "editor/types";
 
 /** 모델에게 읽는 법을 알리는 한 줄(요약에 붙인다). */
 export const FORM_BLOCKS_LEGEND =
-  "표 칸 표기: {이름}=데이터에서 채우는 칸, [입력: 이름]=비워 두고 쓰는 칸, [체크]·[선택: …]·[시간] 칸, (빈칸)=글 없는 칸. 질문(답하는 칸)을 물으면 「질문」 칸을 그대로 쓰세요. 안내 글·표는 질문이 아닙니다.";
+  "표 칸 표기: {이름}=데이터에서 채우는 칸, [입력: 이름]=비워 두고 쓰는 칸, [체크]·[선택: …] 칸, [시간: 09:00]·[시간 범위: …]=만든 사람이 정한 값(답 칸 아님), (빈칸)=글 없는 칸. 질문(답하는 칸)을 물으면 「질문」 칸을 그대로 쓰세요. 안내 글·표는 질문이 아닙니다.";
 
 const plain = (value: unknown) =>
   String(value ?? "")
@@ -56,7 +56,8 @@ export const cellReadText = (cell: CellData | null | undefined): string => {
       return `[선택${name ? `: ${name}` : ""}${opts.length ? ` (${opts.join("/")})` : ""}]`;
     }
     case "time":
-      return named("시간", cell);
+      // 시간 칸은 양식을 만드는 사람이 정한 값을 보여 주는 칸이다(TimeCell: 편집 화면에서만 고름). 답하는 칸이 아니다(#1271).
+      return `[시간: ${plain(cell.data?.text) || "00:00"}]`;
     case "timeRange": {
       const shown =
         plain(cell.timeRangeDisplayText) ||
@@ -134,17 +135,37 @@ const blockLines = (block: EditorBlock, index: number): string[] => {
   }
 };
 
+/** 답을 적는 칸. 시간·시간 범위 칸은 만든 사람이 정한 값을 보여 줄 뿐이라 답 칸이 아니다(#1271 재검증: 행 머리 시간을 질문으로 세어 28개). */
 const ANSWER_KIND: Record<string, string> = {
   input: "입력",
   checkbox: "체크",
   select: "선택",
-  time: "시간",
-  timeRange: "시간 범위",
+};
+
+const isAnswer = (cell: CellData | null | undefined) => !!cell && !!ANSWER_KIND[String(cell.type)];
+
+/** 질문 이름으로 쓸 칸 글. 시간 칸은 보이는 값, 빈칸은 "". */
+const labelText = (cell: CellData | null | undefined): string => {
+  if (!cell || isAnswer(cell)) return "";
+  if (cell.type === "time") return plain(cell.data?.text);
+  if (cell.type === "timeRange")
+    return plain(cell.timeRangeDisplayText) || [cell.timeRangeStart, cell.timeRangeEnd].filter(Boolean).join("~");
+  return plain(cellReadText(cell)).replace("(빈칸)", "").trim();
+};
+
+/** 한 줄짜리 머리(병합으로 한 칸만 보이는 행) 글. 표 제목으로 쓴다. */
+const titleRowText = (row: CellData[] | undefined, width: number): string => {
+  const cells = (row || []).filter(Boolean);
+  if (!cells.length || cells.some(isAnswer)) return "";
+  const first = cells[0];
+  return cells.length === 1 || spanOf(first?.colSpan) >= width ? labelText(first) : "";
 };
 
 /**
  * 답을 적는 칸(질문)을 화면 순서대로 모은다(#1271).
- * 블록 줄만 보내면 "질문을 나열해" 요청에 안내문·표를 질문으로 세었다. 표 안 입력 칸은 칸 이름, 없으면 같은 행 왼쪽 글, 그것도 없으면 첫 행 같은 열 글을 질문 문구로 쓴다.
+ * 블록 줄만 보내면 "질문을 나열해" 요청에 안내문·표를 질문으로 세었다.
+ * 표 안 답 칸의 이름: 칸 이름 → 같은 행 왼쪽 글(행 머리) → 같은 열 위쪽 글(열 머리). 한 행에 답 칸이 여럿이면 「행 · 열」로(요일×교시 표).
+ * 표 첫 행이 한 칸짜리 제목이면(예: 「가능한 일정 선택」) 그 표의 답 칸 앞에 붙인다.
  */
 export const formAnswerFields = (blocks: EditorBlock[]): string[] => {
   const out: string[] = [];
@@ -160,18 +181,24 @@ export const formAnswerFields = (blocks: EditorBlock[]): string[] => {
     }
     if (block.type !== "table" || !Array.isArray(data.table)) return;
     const table: CellData[][] = data.table;
+    const width = Math.max(0, ...table.map((row) => (row || []).reduce((n, c) => n + spanOf(c?.colSpan), 0)));
+    const title = width > 1 ? titleRowText(table[0], width) : "";
     table.forEach((row, r) => {
       (row || []).forEach((cell, c) => {
-        const kind = cell ? ANSWER_KIND[String(cell.type)] : "";
-        if (!kind) return;
-        let label = plain(cell.name);
-        for (let j = c - 1; !label && j >= 0; j -= 1) {
-          const left = row[j];
-          if (left && !ANSWER_KIND[String(left.type)]) label = plain(cellReadText(left)).replace("(빈칸)", "");
+        if (!isAnswer(cell)) return;
+        const kind = ANSWER_KIND[String(cell.type)];
+        let name = plain(cell.name);
+        if (!name) {
+          let rowHead = "";
+          for (let j = c - 1; !rowHead && j >= 0; j -= 1) rowHead = labelText(row[j]);
+          let colHead = "";
+          for (let i = r - 1; !colHead && i >= (title ? 1 : 0); i -= 1) colHead = labelText(table[i]?.[c]);
+          // 한 행에 답 칸이 여럿인 격자(요일×교시)만 행·열 머리를 함께 쓴다. 「항목 | 입력」 표는 행 머리만.
+          const grid = (row || []).filter(isAnswer).length > 1;
+          name = grid && rowHead && colHead && rowHead !== colHead ? `${rowHead} · ${colHead}` : rowHead || colHead;
         }
-        const top = r > 0 ? table[0]?.[c] : undefined;
-        if (!label && top && !ANSWER_KIND[String(top.type)]) label = plain(cellReadText(top)).replace("(빈칸)", "");
-        out.push(`${label || "(이름 없는 칸)"}(${kind})`);
+        const label = name || "(이름 없는 칸)";
+        out.push(`${title && title !== label ? `${title} — ` : ""}${label}(${kind})`);
       });
     });
   });
