@@ -1188,7 +1188,7 @@ const AlterPanel = ({ onClose }: Props) => {
         options: f.options,
         template: f.template,
         validation: f.validation,
-        content: f.template,
+        people: f.people,
       })),
       currentResponses: current.responses || {},
       userCandidates: current.userCandidates || [],

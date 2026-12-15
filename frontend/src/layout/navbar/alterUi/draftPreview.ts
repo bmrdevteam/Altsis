@@ -1,6 +1,7 @@
 import { FIELD_TYPE_LABELS } from "pages/boards/altBoard/formFieldLabel";
 import { TAltFormFieldType } from "types/altForm";
 import { normalizeApprovalValue } from "utils/approvalLine";
+import { formatPeopleDraft, isPeopleDraft } from "utils/formResponsePeople";
 import { TAlterSearchDraftResult } from "./types";
 
 const UUID_RE =
@@ -161,6 +162,7 @@ export const formatDraftFieldText = (
   value: unknown,
   field?: { type?: string; approvalLine?: unknown } | null
 ) => {
+  if (isPeopleDraft(value)) return formatPeopleDraft(value);
   if (field?.type === "approval" || looksLikeApprovalValue(value)) {
     const normalized = normalizeApprovalValue(value);
     const steps = normalized?.steps || [];
