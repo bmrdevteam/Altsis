@@ -15,7 +15,7 @@ export const ADMIN_FORMS_TABLE = {
   description:
     "관리자 양식(시간표·강의계획서·출력 틀, 양식 목록 화면). 답을 받지 않아 질문이 없습니다. 답 받는 신청서·설문은 forms 표. 학교 관리자만 보입니다.",
   columns: [
-    { name: "id", type: "TEXT", comment: "양식 id" },
+    { name: "id", type: "TEXT", comment: "양식 id(주소를 물으면 고름)" },
     { name: "title", type: "TEXT", comment: "제목" },
     { name: "form_type", type: "TEXT", comment: "종류(시간표·강의계획서·출력·기타)" },
     { name: "archived", type: "INTEGER", comment: "보관됨 1/0" },

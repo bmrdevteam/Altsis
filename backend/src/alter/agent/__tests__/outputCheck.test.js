@@ -125,3 +125,13 @@ test("회의록에 담당이 적힌 결정이 있으면 할 일 표를 코드가
   expect(out).toContain("| 앨범 업체 확정 | ○부장 | 2027년 1월 10일(일) |");
   expect(out.indexOf("## 할 일")).toBeLessThan(out.indexOf("## 다음 회의"));
 });
+
+describe("사용자가 따옴표로 준 글은 그대로(#1183)", () => {
+  it("따옴표 속 날짜에 요일을 끼우지 않는다", async () => {
+    const { keptVerbatim } = await import("../postProcess/steps.js");
+    const keep = keptVerbatim([], "복사본 설명은 '[Muse 시험] 12월15일 저녁 점검용 양식입니다.'로 바꿔줘");
+    expect(keep).toEqual(["[Muse 시험] 12월15일 저녁 점검용 양식입니다."]);
+    const out = polishAnswer("설명 '[Muse 시험] 12월15일 저녁 점검용 양식입니다.'는 넣지 못했습니다.", { now: new Date("2026-12-15T12:00:00Z"), keep });
+    expect(out).toContain("'[Muse 시험] 12월15일 저녁 점검용 양식입니다.'");
+  });
+});

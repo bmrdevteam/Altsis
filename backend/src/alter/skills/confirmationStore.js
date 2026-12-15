@@ -40,6 +40,13 @@ export const loadRecord = async (academyId, id) => {
  * spend 가 없는 저장소는 예전처럼 덮어쓴다.
  */
 export const spendRecord = async (academyId, next) => {
+  const spent = await spendOnce(academyId, next);
+  // 계획을 건 카드를 누르거나 취소하면 작업의 첫 단계 상태도 바뀐다(#877: 「0/1 완료」).
+  if (spent && next?.payload?.plan) await syncTask(academyId, next, next.payload.plan);
+  return spent;
+};
+
+const spendOnce = async (academyId, next) => {
   if (port) {
     if (typeof port.spend === "function") return port.spend(academyId, next);
     await port.save(academyId, next);
