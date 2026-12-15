@@ -38,7 +38,7 @@ import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
 import { useTaskResume } from "./alterUi/useTaskResume";
-import OpenTasksChip from "./alterUi/OpenTasksChip";
+import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
@@ -4948,7 +4948,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
       <div className={style.composerWrap}>
         <AiUsageBar usage={myUsage} />
-        <OpenTasksChip seasonId={currentSeason?._id} refreshKey={messages.length} disabled={isWorking} onResume={resumeTask} />
+        <OpenTasksChip seasonId={currentSeason?._id} refreshKey={tasksRefreshKey(messages)} disabled={isWorking} onResume={resumeTask} />
         {attachmentChips}
         {(() => {
           const note = messageLengthNote(draft.length);

@@ -21,6 +21,7 @@ const toTask = (doc) =>
         state: doc.state || "open",
         planExpiresAt: doc.planExpiresAt ? new Date(doc.planExpiresAt).toISOString() : "",
         steps: Array.isArray(doc.steps) ? doc.steps : [],
+        ...(doc.head ? { head: doc.head } : {}),
         updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : "",
       }
     : null;
@@ -42,6 +43,7 @@ export const taskMongoPort = {
             state: task.state,
             planExpiresAt: task.planExpiresAt ? new Date(task.planExpiresAt) : undefined,
             steps: task.steps,
+            ...(task.head ? { head: task.head } : {}),
             expiresAt: new Date(task.expiresAt),
           },
         },
