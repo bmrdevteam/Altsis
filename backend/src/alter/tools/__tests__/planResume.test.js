@@ -164,4 +164,53 @@ describe("남은 단계를 카드 id로 잇는다(#866 2차)", () => {
     await finishResume({ academyId: "acad", resume: again, ok: true });
     expect((await loadRecord("acad", cardId)).payload.plan.steps[0]).toMatchObject({ status: "awaiting", cardId: fresh.confirmation.id });
   });
+  describe("#1176 #1177 카드가 이미 한 일은 다시 하지 않는다", () => {
+    const own = "공지 글을 써 줘. 저장한 뒤에는 저장한 제목을 보여줘. 그다음 공개로 바꿔 줘";
+    const showFirst = [
+      { tool: "write_post", purpose: "저장한 제목 보여 주기", quote: "저장한 제목을 보여줘" },
+      { tool: "write_post", purpose: "공개로 바꾸기", quote: "공개로 바꿔 줘" },
+    ];
+    const cardWith = async (planSteps) => {
+      const ctx = turnCtx({ userMessage: own, taskRequest: own });
+      const card = await writeTool.handler(ctx, { title: "공지" });
+      await getTool("defer_steps").handler(ctx, { steps: planSteps });
+      return card.confirmation.id;
+    };
+
+    it("보여 주기 단계는 쓰기 도구를 적어도 읽기이고, 다른 도구가 다시 읽은 값으로는 끝내지 않는다", async () => {
+      commit.mockImplementation(async () => ({ summary: "글을 저장했습니다.", readBack: "제목: 공지", saved: { kind: "post", id: "post9" } }));
+      const cardId = await cardWith(showFirst);
+      expect((await loadRecord("acad", cardId)).payload.plan.steps[0]).toMatchObject({ kind: "read", show: true, status: "pending" });
+      const done = await redeem(cardId);
+      expect(done.text).toContain("제목: 공지");
+      // 카드의 도구(test_resume_write)와 단계의 도구(write_post)가 달라 그 단계는 이어 하기로 남는다.
+      expect(done.plan.steps.map((step) => step.status)).toEqual(["pending", "pending"]);
+    });
+
+    it("다시 읽은 값이 없으면 보여 주기 단계를 이어 하되, 그 턴은 저장 도구로 카드를 내지 않는다", async () => {
+      const cardId = await cardWith(showFirst);
+      await redeem(cardId);
+      const one = await resumeOf(cardId);
+      expect(one.message).toContain("이 단계는 보여 주기입니다");
+      const refused = await writeTool.handler(turnCtx({ writeTurn: one.writeTurn }), { title: "공지" });
+      expect(refused).toMatchObject({ error: "READ_STEP" });
+      expect(refused.confirmation).toBeUndefined();
+      const after = await finishResume({ academyId: "acad", resume: one, ok: true });
+      expect(after.steps[0]).toMatchObject({ status: "done" });
+      expect(commit).toHaveBeenCalledTimes(1);
+    });
+
+    it("앞 카드와 같은 저장을 다시 부르면 카드를 내지 않고 그 단계를 이미 된 것으로 적는다", async () => {
+      const cardId = await cardWith([{ tool: "write_post", purpose: "카드에서 글 저장", quote: "공개로 바꿔 줘" }]);
+      await redeem(cardId);
+      const one = await resumeOf(cardId);
+      const again = await writeTool.handler(turnCtx({ writeTurn: one.writeTurn }), { title: "공지" });
+      expect(again.confirmation).toBeUndefined();
+      expect(again.summary).toContain("앞 확인 카드가 이미 했습니다");
+      const after = await finishResume({ academyId: "acad", resume: one, ok: true });
+      expect(after.steps[0]).toMatchObject({ status: "done" });
+      expect((await loadRecord("acad", cardId)).payload.plan.steps[0].note).toBe("이미 되어 있어 다시 저장하지 않음");
+      expect(commit).toHaveBeenCalledTimes(1);
+    });
+  });
 });

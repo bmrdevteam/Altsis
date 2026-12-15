@@ -9,6 +9,7 @@
 
 import { z } from "zod";
 import { evaluateSkillAccess } from "../../policy/skillGate.js";
+import { showsOnly } from "../../routing/rules/afterSave.js";
 import { buildPlan, ownWords, planStatusLines, STEP_LIMIT } from "../../core/stepPlan.js";
 import { setPlan } from "../../skills/confirmationStore.js";
 import { defineTool } from "../defineTool.js";
@@ -66,7 +67,8 @@ export default defineTool({
         readOnly: true,
       };
     }
-    const built = buildPlan({ steps: raw.steps, own: ownWords(ctx), toolKind: kindFor(ctx) });
+    // 보여 주기만 시키는 단계는 읽기다. 쓰기 도구를 적었어도 이어 할 때 저장하지 않는다(#1177).
+    const built = buildPlan({ steps: raw.steps, own: ownWords(ctx), toolKind: kindFor(ctx), isShow: showsOnly });
     if (!built.ok) return { summary: built.message, error: built.code, readOnly: true };
     await setPlan(ctx.academyId, cardId, built.plan);
     // 같은 턴에 카드를 다시 만들면(함께 담기) 새 카드에도 계획이 붙는다(writeConfirm issueWriteConfirmation).
