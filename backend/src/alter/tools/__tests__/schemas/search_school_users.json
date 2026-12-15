@@ -15,7 +15,7 @@
         "member"
       ]
     },
-    "role": {
+    "seasonRole": {
       "description": "학기 역할로 거르기: teacher 교사, student 학생, none 그 학기 미등록",
       "type": "string",
       "enum": [

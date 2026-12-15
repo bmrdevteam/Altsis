@@ -51,7 +51,7 @@ export default defineTool({
     .object({
       query: z.string().trim().max(40).optional().describe("이름 또는 아이디 일부. 비우면 학교 사용자 전체"),
       level: z.enum(["admin", "manager", "member"]).optional().describe("등급으로 거르기: admin 아카데미 관리자, manager 학교 관리자, member 구성원"),
-      role: z.enum(["teacher", "student", "none"]).optional().describe("학기 역할로 거르기: teacher 교사, student 학생, none 그 학기 미등록"),
+      seasonRole: z.enum(["teacher", "student", "none"]).optional().describe("학기 역할로 거르기: teacher 교사, student 학생, none 그 학기 미등록"),
       semester: z.string().trim().max(60).optional().describe("역할·학년·반을 볼 학기 이름, 「지난 학기」, 또는 id. 비우면 지금 학기"),
       limit: z.number().int().min(1).max(SCHOOL_USERS_LIMIT).optional().describe(`최대 몇 명(기본 ${SCHOOL_USERS_DEFAULT})`),
     })
@@ -63,6 +63,7 @@ export default defineTool({
     "학교 사용자 명단·등급(아카데미 관리자/학교 관리자/구성원)·누가 학교 관리자인지·학기 미등록 사용자: search_school_users(학교 관리자만). counts와 users에 있는 것만 말하고, 연락처·비밀번호는 이 도구에 없으니 지어내지 마세요. 등급·소속 학교·비밀번호 바꾸기는 Alter가 하지 않습니다(관리자 메뉴 「사용자」).",
   ],
   // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 이 학교 관리자의 채팅 턴에만 싣는다(runAlterAgent schoolUserReader).
+  // 학기 역할 인자는 seasonRole이다. "role"은 신원 인자라 모델 인자에서 지워진다(core/safety.js IDENTITY_ARG_KEYS).
   include: (deps = {}) => deps.schoolUserReader === true && chatOnly(deps),
   async handler(ctx, args = {}) {
     const schoolId = ctx.school?._id || ctx.season?.school;
@@ -79,11 +80,11 @@ export default defineTool({
         otherSchools: seesOtherSchools(ctx.user),
         query: args.query,
         level: args.level,
-        role: args.role,
+        role: args.seasonRole,
       });
       const where = season.label ? `${season.label} 기준` : season.id ? "지금 학기 기준" : "학기 정보 없음";
       if (!rows.length) {
-        const filtered = Boolean(args.query || args.level || args.role);
+        const filtered = Boolean(args.query || args.level || args.seasonRole);
         return {
           summary: filtered ? `조건에 맞는 학교 사용자가 없습니다(${where}).` : "이 학교에 소속된 사용자가 없습니다.",
           season: season.label || null,

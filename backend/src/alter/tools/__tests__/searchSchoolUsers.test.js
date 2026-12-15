@@ -93,14 +93,14 @@ describe("search_school_users(#1159)", () => {
     expect(hong.summary).toContain("같은 이름이 여럿: 홍길동(hong21, hong20)");
     expect((await run(manager, { level: "manager" })).users.map((row) => row.id)).toEqual(["lee", "legacy"]);
     expect((await run(manager, { level: "admin" })).users.map((row) => row.id)).toEqual(["boss"]);
-    expect((await run(manager, { role: "none" })).users.map((row) => row.id)).toEqual(["boss", "legacy", "new"]);
+    expect((await run(manager, { seasonRole: "none" })).users.map((row) => row.id)).toEqual(["boss", "legacy", "new"]);
     const none = await run(manager, { query: "없는사람" });
     expect(none.total).toBe(0);
     expect(none.summary).toBe("조건에 맞는 학교 사용자가 없습니다(2026학년도 2학기 기준).");
   });
 
   test("다른 학기를 고르면 그 학기 등록으로 역할을 본다", async () => {
-    const out = await run(manager, { semester: "지난 학기", role: "teacher" });
+    const out = await run(manager, { semester: "지난 학기", seasonRole: "teacher" });
     expect(out.season).toBe("2026학년도 1학기");
     expect(out.users.map((row) => row.id)).toEqual(["new"]);
     // 다른 학교 학기 id는 고르지 않는다.
