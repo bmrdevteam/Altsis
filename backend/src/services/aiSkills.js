@@ -97,6 +97,7 @@ import {
   inferFormDraftType,
 } from "./formDraft.js";
 import { activityDraftProblems, activityRepairRequest } from "./activityDraftCheck.js";
+import { describePeopleForPrompt, isPeopleField, PEOPLE_TYPE_RULES, settlePeopleDrafts } from "./formResponsePeople.js";
 import { describeRefineSlots, docResponseGapsNote, docResponseRefinePlan, keepCurrentSlotValues, readDocResponseSlotValues, unfilledDocResponseSlots } from "./docResponseRefine.js";
 import {
   describeDocResponseSlotsForPrompt,
@@ -3066,9 +3067,7 @@ export const executeFormResponseDraftSkill = async ({
       isFormResponseWritableType(f.type) &&
       (targetSet.size === 0 || targetSet.has(String(f.fieldId)))
   );
-  const userCandidates = Array.isArray(context.userCandidates)
-    ? context.userCandidates
-    : [];
+  const userCandidates = Array.isArray(context.userCandidates) ? context.userCandidates : [];
 
   if (writableFields.length === 0) {
     // 응답 화면이 칸을 보내지 않은 요청이다. 내부 낱말 대신 무엇을 하면 되는지 말한다(#830).
@@ -3203,7 +3202,7 @@ ${slotDesc.list || "(작성 칸 없음 — 골격 유지하며 빈칸만 채우�
       return `- id=${f.fieldId} | type=${f.type} | label=${f.label || ""}
   options=${opts.length ? JSON.stringify(opts) : "(없음)"}
   template=${truncateText(String(f.template || ""), 800) || "(없음)"}
-  current=${truncateText(JSON.stringify(cur ?? null), 600)}`;
+  current=${truncateText(JSON.stringify(cur ?? null), 600)}${describePeopleForPrompt(f)}`;
     })
     .join("\n");
 
@@ -3229,8 +3228,7 @@ ${slotDesc.list || "(작성 칸 없음 — 골격 유지하며 빈칸만 채우�
 - multiSelect/multiDate: JSON 문자열 배열
 - link: JSON {"url":"https://..."}
 - userSelect: JSON {"user":"oid","userId":"...","userName":"..."} 또는 배열 (후보 목록에서만)
-- approval: JSON {"steps":[{"order":0,"label":"...","approver":{"user","userId","userName"}}]} (pick 단계만, 후보에서만)
-- circulation: JSON [{"user","userId","userName"}, ...] (후보에서만)
+${PEOPLE_TYPE_RULES}
 - file 필드는 출력하지 마세요.`;
 
   const inferredSlotNote = anyInferredSlots
@@ -3284,7 +3282,7 @@ ${contentFields || "(없음)"}
 ## 작성 대상 필드
 ${fieldBlocks}
 
-## 사용자 후보 (userSelect/approval용)
+## 사용자 후보 (userSelect용)
 ${candidatesText || "(없음)"}
 
 ## ${typeRules}
@@ -3325,8 +3323,10 @@ ${currentJson || "{}"}
     label: f.label,
     options: f.options,
     validation: f.validation,
+    people: f.people,
   }));
-  const targetFieldIds = writableFields.map((f) => String(f.fieldId));
+  // 결재·회람은 요청에 사람이 있을 때만 쓰므로 빠져도 다시 묻지 않는다(#868).
+  const targetFieldIds = writableFields.filter((f) => !isPeopleField(f)).map((f) => String(f.fieldId));
   const contentLimit =
     PROMPT_LIMITS.FORM_RESPONSE_DRAFT_CONTENT_CHARS || 14000;
 
@@ -3474,17 +3474,15 @@ ${currentJson || "{}"}
       throw err;
     }
 
+    const peopleNote = settlePeopleDrafts(writableFields, byField);
     const filledCount = Object.keys(byField).length;
-    const totalCount = targetFieldIds.length;
+    const filledTargets = targetFieldIds.filter((id) => id in byField).length;
     const gapsNote = docResponseGapsNote(
       writableFields
         .filter((f) => String(f.fieldId) in docResponseBases && typeof byField[String(f.fieldId)] === "string")
         .map((f) => ({ label: f.label, slots: unfilledDocResponseSlots(byField[String(f.fieldId)]) }))
     );
-    const partialNote =
-      (filledCount < totalCount
-        ? ` (${filledCount}/${totalCount}개 필드만 반영)`
-        : "") + gapsNote;
+    const partialNote = (filledTargets < targetFieldIds.length ? ` (${filledTargets}/${targetFieldIds.length}개 필드만 반영)` : "") + gapsNote + peopleNote;
     const summary =
       writeMode === "refine"
         ? hasDocTemplate || anyDocSlots

@@ -34,6 +34,11 @@ import {
   normalizeApprovalValue,
   TApprovalApprover,
 } from "utils/approvalLine";
+import {
+  approvalPicks,
+  buildApprovalFromPicks,
+  nestedCirculationUsers,
+} from "utils/formResponsePeople";
 import { getRequiredResponseCount } from "./activityStatusVisual";
 import {
   formatOccurrenceStatusLabel,
@@ -1259,6 +1264,12 @@ const AltFormRenderer = ({
     data,
     setValue,
     userCandidates: alterUserCandidates,
+    // 결재·회람 칸은 화면의 결재 칸과 같은 후보에서 고른다(#868 #829).
+    getPeopleContext: () => ({
+      approvalCandidates: approvalCandidatesForForm(form, board, board.circulationCandidates),
+      circulationCandidates: circulationCandidatesForBoard(board),
+      nestedCirculation: !formHasCirculationField(form?.fields),
+    }),
   });
 
   // 응답 보기(제출 뒤 화면, ?mode=responses)처럼 응답을 쓰지 않는 때에도 이 활동을 연 화면임을 알린다.
@@ -2548,7 +2559,6 @@ const AltFormRenderer = ({
         }
 
         // 제출 전: 고정·지정 단계를 결재선 순서로 표시
-        const pickSteps = lineSteps.filter((s) => s.mode === "pick");
         const useNestedCirculation = !formHasCirculationField(form?.fields);
         const circulationDef = useNestedCirculation
           ? getApprovalCirculation(field)
@@ -2560,56 +2570,13 @@ const AltFormRenderer = ({
         );
         const circulationCandidates = circulationCandidatesForBoard(board);
 
-        const currentPicks: Record<number, any> = {};
-        if (value?.version === 2 && Array.isArray(value.steps)) {
-          let pickIdx = 0;
-          value.steps.forEach((s: any) => {
-            if (s?.mode === "pick") {
-              if (s.approver) currentPicks[pickIdx] = s.approver;
-              pickIdx += 1;
-            }
+        const currentPicks: Record<number, any> = approvalPicks(value, lineSteps);
+        const currentCirculation = nestedCirculationUsers(field, value, useNestedCirculation);
+        const buildValueFromPicks = (picks: Record<number, any>, circulation = currentCirculation) =>
+          buildApprovalFromPicks(lineSteps, picks, circulation, {
+            lineSource: value?.lineSource,
+            nestedCirculation: useNestedCirculation,
           });
-        } else if (value?.approver && pickSteps.length === 1) {
-          currentPicks[0] = value.approver;
-        }
-
-        const currentCirculation: TApprovalApprover[] =
-          circulationDef.mode === "off"
-            ? []
-            : circulationDef.mode === "fixed"
-              ? circulationDef.users
-              : Array.isArray(value?.circulation)
-                ? value.circulation
-                : [];
-
-        const buildValueFromPicks = (
-          picks: Record<number, any>,
-          circulation = currentCirculation
-        ) => {
-          let pickIdx = 0;
-          const steps = lineSteps.map((def) => {
-            const approver =
-              def.mode === "fixed" ? def.approver : picks[pickIdx++];
-            return {
-              order: def.order,
-              label: def.label,
-              mode: def.mode,
-              approver,
-              status: "waiting" as const,
-            };
-          });
-          return {
-            version: 2 as const,
-            lineSource:
-              value?.lineSource === "group" ? ("group" as const) : undefined,
-            currentStep: 0,
-            overallStatus: "pending" as const,
-            status: "pending",
-            approver: steps[0]?.approver,
-            steps,
-            circulation: useNestedCirculation ? circulation : [],
-          };
-        };
 
         const approverGroups = groupsForFieldKind(
           form?.approvalGroups,
