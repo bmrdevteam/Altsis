@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import Svg from "assets/svg/Svg";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -65,7 +66,12 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
   useEffect(() => {
     if (!currentUser?._id) return;
     loadRef.current();
-    return onRemindersChanged(EVENT_SOURCE, () => loadRef.current());
+    const offAlter = onAlterRefresh("reminders", () => loadRef.current());
+    const offOthers = onRemindersChanged(EVENT_SOURCE, () => loadRef.current());
+    return () => {
+      offAlter();
+      offOthers();
+    };
   }, [currentUser?._id]);
 
   const complete = async (id: string) => {

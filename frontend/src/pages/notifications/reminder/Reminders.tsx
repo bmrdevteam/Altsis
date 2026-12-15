@@ -5,6 +5,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TUpcomingReminder, TReminder, TEventReminder } from "types/reminder";
 import Svg from "assets/svg/Svg";
 import style from "./reminders.module.scss";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 function formatTimeUntil(date: Date | string): string {
   const now = new Date();
@@ -56,10 +57,12 @@ const Reminders = () => {
   const [reminderDate, setReminderDate] = useState("");
   const [reminderTime, setReminderTime] = useState("");
   const [isCreatingReminder, setIsCreatingReminder] = useState(false);
+  // 24시간 밖 리마인더도 보고 지울 수 있게(#1224). 일정 기반 리마인더는 늘 24시간 안만 보인다.
+  const [showAll, setShowAll] = useState(false);
 
   const loadReminders = async () => {
     try {
-      const { reminders } = await ReminderAPI.RUpcomingReminders();
+      const { reminders } = await ReminderAPI.RUpcomingReminders({ all: showAll });
       setUpcomingReminders((reminders ?? []) as TUpcomingReminder[]);
     } catch (err) {
       ALERT_ERROR(err);
@@ -67,10 +70,12 @@ const Reminders = () => {
   };
 
   useEffect(() => {
-    if (currentUser?._id) {
-      loadReminders();
-    }
-  }, [currentUser?._id]);
+    if (!currentUser?._id) return;
+    loadReminders();
+    // Alter가 확인 카드로 리마인더를 만들거나 고치거나 지우면(refresh "reminders") 다시 읽는다.
+    return onAlterRefresh("reminders", () => void loadReminders());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?._id, showAll]);
 
   const handleCompleteReminder = async (
     e: React.MouseEvent,
@@ -160,6 +165,9 @@ const Reminders = () => {
     <div className={style.container}>
       <div className={style.header}>
         <h3 className={style.title}>리마인더</h3>
+        <button className={style.addBtn} style={{ marginLeft: "auto", marginRight: 8 }} onClick={() => setShowAll((prev) => !prev)}>
+          {showAll ? "24시간 이내만" : "전체 보기"}
+        </button>
         {!isReminderFormOpen && (
           <button
             className={style.addBtn}
@@ -231,7 +239,7 @@ const Reminders = () => {
 
       <div className={style.list}>
         {upcomingReminders.length === 0 && (
-          <div className={style.empty}>24시간 이내 리마인더가 없습니다</div>
+          <div className={style.empty}>{showAll ? "끝내지 않은 리마인더가 없습니다" : "24시간 이내 리마인더가 없습니다"}</div>
         )}
         {upcomingReminders.map((reminder, idx) => {
           if (reminder.type === "standalone") {
