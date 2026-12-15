@@ -20,6 +20,7 @@ import { defineTool } from "../defineTool.js";
 import {
   archiveEditScope,
   archivePinOf,
+  archiveSaveCard,
   archiveSaveSummary,
   inScope,
   matchArchiveItem,
@@ -173,6 +174,7 @@ const plan = async (ctx, data) => {
       overwrite: true,
     },
     pin: archivePinOf(changes),
+    card: archiveSaveCard({ changes, append }),
   };
 };
 
@@ -207,7 +209,7 @@ const saveStudentRecords = defineTool({
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error };
-    return { summary: result.summary, input: result.input, pin: result.pin };
+    return { summary: result.summary, input: result.input, pin: result.pin, card: result.card };
   },
   async commit(ctx, data, { pin } = {}) {
     const target = await loadTarget(ctx);
