@@ -114,6 +114,19 @@ describe("manage_record_form(#1159 P0-1)", () => {
     });
   });
 
+  test("list의 이름 조건은 코드가 거르고, 맞는 것이 없으면 전체 이름만 적고 표를 그리지 말라고 한다(#1180)", async () => {
+    const { ctx } = setup();
+    const none = await tool.propose(ctx, { action: "list", item: "피클 시험" });
+    expect(none.read).toBe(true);
+    expect(none.summary).toContain("이름에 「피클 시험」이 들어간 기록 항목은 없습니다(전체 2개: 「진로 희망」, 「봉사 활동」)");
+    expect(none.summary).toContain("표로 그리지 말고");
+    expect(none.summary).not.toContain("희망 직업");
+    const hit = await tool.propose(ctx, { action: "list", item: "봉사활동" });
+    expect(hit.summary).toContain("이름에 「봉사활동」이 들어간 기록 항목 1개 / 전체 2개: 「봉사 활동」.");
+    expect(hit.summary).toContain("날짜(글), 시간(숫자)");
+    expect(hit.summary).not.toContain("진로 희망");
+  });
+
   test("새 항목 카드는 형식·칸·권한을 적고, 저장은 목록 전체를 화면과 같은 모양으로 보낸 뒤 다시 읽어 확인한다", async () => {
     const { ctx, calls, school } = setup();
     const data = { action: "add_item", item: "상담 기록", fields: [{ label: "날짜" }, { label: "내용" }], teacherAccess: "viewAndEditMyStudents" };
@@ -160,6 +173,20 @@ describe("manage_record_form(#1159 P0-1)", () => {
     school.formArchive.push({ label: "다른 사람이 만든 항목", dataType: "array", fields: [] });
     await expect(tool.commit(ctx, plan.input, { pin: plan.pin })).rejects.toMatchObject({ code: "CHANGED_SINCE_CARD" });
     expect(calls).toEqual([]);
+  });
+
+  test("한 카드의 칸 더하기와 권한 바꾸기는 둘째가 첫째 저장 뒤 목록으로 다시 계획해 둘 다 남는다(#1196)", async () => {
+    const { ctx, school } = setup();
+    const add = await tool.propose(ctx, { action: "add_fields", item: "봉사 활동", fields: [{ label: "비고", type: "input-number" }] });
+    const access = await tool.propose(ctx, { action: "set_access", item: "봉사 활동", studentAccess: "viewAndEdit" });
+    expect(add.pin).toBe(access.pin);
+    await tool.commit(ctx, add.input, { pin: add.pin });
+    // 같은 카드의 둘째는 확인 카드 실행(writeConfirm chainedPins)이 지문 대조를 건너뛰고 부른다.
+    await expect(tool.commit(ctx, access.input, { pin: access.pin })).rejects.toMatchObject({ code: "CHANGED_SINCE_CARD" });
+    await tool.commit(ctx, access.input, { pin: undefined });
+    const item = school.formArchive.find((one) => one.label === "봉사 활동");
+    expect(item.fields.map((one) => one.label)).toEqual(["날짜", "시간", "비고"]);
+    expect(item.authStudent).toBe("viewAndEdit");
   });
 
   test("학생 기록이 있는 항목은 이름을 바꾸지 않고, 기록이 없으면 바꾼다", async () => {

@@ -21,6 +21,9 @@ import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, userAsSubject
 import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
 import { WEEK_LEAD_STEP } from "../weekLead.js";
+import { PENDING_CARD_STEP } from "../pendingCard.js";
+import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
+import { quotedNames } from "../../core/quotedName.js";
 
 const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
@@ -200,6 +203,8 @@ export const POST_STEPS = [
   },
   // 한 주를 정리한 답 첫 줄에 기간이 없으면 넣는다(#901).
   WEEK_LEAD_STEP,
+  // 카드를 누르기 전에 끝난 일처럼 말하지 않게, 기록의 카드 결과 줄을 따라 쓰지 않게 한다(#1238).
+  PENDING_CARD_STEP,
   {
     // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
     // 내용을 건네며 일부만 확인할 수 없다고 짚은 답은 "일부만 답함"으로 따로 남긴다(#964).
@@ -227,6 +232,15 @@ export const POST_STEPS = [
   },
 ];
 
+/**
+ * 답을 다듬을 때 손대지 않을 글: 도구가 「」로 준 이름과, 사용자가 따옴표로 준 글 가운데 숫자가 든 것(#1183).
+ * 사용자가 '12월15일 저녁 점검용 양식입니다.'처럼 따옴표로 준 문장에 요일을 끼우면 사용자가 정한 글이 아니다.
+ */
+export const keptVerbatim = (verbatim, message) => [
+  ...(Array.isArray(verbatim) ? verbatim : []),
+  ...quotedNames(message).filter((text) => /\d/.test(text)),
+];
+
 /** 사용량을 알린 뒤 마지막으로 다듬는 답 글. 모델을 부르지 않는다. */
 export const FINAL_TEXT_STEP = {
   name: "final-text",
@@ -236,11 +250,11 @@ export const FINAL_TEXT_STEP = {
     const { input, ctx } = env;
     // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
     let text = result.text
-      ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now: env.now, labels: env.labels, keep: result.verbatim }), input.message), {
+      ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now: env.now, labels: env.labels, keep: keptVerbatim(result.verbatim, input.message) }), input.message), {
           message: input.message,
           student: ctx.skillGate?.actor?.student === true,
         })
-      : "확인한 내용이 없습니다.";
+      : EMPTY_ANSWER_FALLBACK;
     // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
     if (result.text && !result.ask && !result.confirmation) {
       text = notePastedInstruction({ answer: text, message: input.message, english: requestLanguage(input.message) === "en" });

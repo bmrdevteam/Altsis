@@ -191,7 +191,7 @@ describe("실행 직전 게이트: 쓰기 도구 표(#865)", () => {
       .filter((tool) => evaluateSkillAccess({ actor: { role: "student", student: true }, flags: ALL_FLAGS, capability: tool.meta }).decision === "allow")
       .map((tool) => tool.name)
       .sort();
-    expect(open).toEqual(["change_setting", "comment_post", "create_calendar_event", "create_reminder", "delete_my_calendar_event", "save_student_records", "update_my_calendar_event"]);
+    expect(open).toEqual(["change_setting", "comment_post", "create_calendar_event", "create_reminder", "delete_my_calendar_event", "manage_reminder", "remove_student_records", "save_student_records", "update_my_calendar_event"]);
   });
 
   it("이 학기 등록도 학교 관리 권한도 없는 계정은 어떤 쓰기도 저장하지 않는다", async () => {

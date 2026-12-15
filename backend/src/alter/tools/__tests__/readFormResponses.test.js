@@ -121,6 +121,33 @@ describe("read_form_responses", () => {
     expect(none.error).toContain("activity에 활동 이름");
   });
 
+  test("#1246 응답을 읽을 때 제출 현황(제출·미제출 명단)을 같은 셈으로 함께 준다", async () => {
+    const formStatus = async () => ({ total: 3, submittedCount: 0, missingCount: 3, missingNames: ["홍길동01", "홍길동02", "사랑16"] });
+    const deps = { readableFormPairs: async () => pairs, findSheetRows: async (req, res) => res.status(200).send({ rows: [] }), formStatus };
+    const out = await readFormResponses.handler(ctx({ deps }), { activity: "광합성" });
+    expect(out.summary).toContain("아직 제출된 응답이 없습니다");
+    expect(out.summary).toContain("제출 현황(대상 3명): 제출 0명 · 미제출 3명: 홍길동01, 홍길동02, 사랑16.");
+    const some = await readFormResponses.handler(
+      ctx({ deps: { ...deps, findSheetRows: async (req, res) => res.status(200).send({ rows }), formStatus: async () => ({ total: 3, submittedCount: 3, missingCount: 0 }) } }),
+      { activity: "광합성" }
+    );
+    expect(some.summary).toContain("제출 현황(대상 3명): 제출 3명 · 미제출 없음.");
+  });
+
+  test("#1246 재검증: 응답 대상이 0명이면 미응답자가 없다는 사실과 직접 낸 사람을 준다", async () => {
+    const formStatus = async () => ({ total: 0, submittedCount: 0, missingCount: 0, noTargets: true, outsideCount: 1, outsideNames: ["관리자뮤즈"] });
+    const deps = { readableFormPairs: async () => pairs, findSheetRows: async (req, res) => res.status(200).send({ rows }), formStatus };
+    const out = await readFormResponses.handler(ctx({ deps }), { activity: "광합성" });
+    expect(out.summary).toContain("응답 대상 0명");
+    expect(out.summary).toContain("미응답자는 없습니다");
+    expect(out.summary).toContain("관리자뮤즈");
+    const plain = await readFormResponses.handler(
+      ctx({ deps: { ...deps, formStatus: async () => ({ total: 0, submittedCount: 0, missingCount: 0 }) } }),
+      { activity: "광합성" }
+    );
+    expect(plain.summary).not.toContain("제출 현황");
+  });
+
   test("응답이 없어도 퀴즈의 채점 기준(정답·배점)은 준다(2026-12-12 햇살중: 기준을 알 수 없다고 답함)", async () => {
     const quiz = {
       ...form,

@@ -35,18 +35,34 @@ export const decisionFactsLine = (facts, question) => {
   return clean(`지금: ${list.map((f) => f.text).join(", ")}`, 200);
 };
 
+/** 답으로 쓰는 말. 도구가 아니다. */
+const ANSWER_ONLY = new Set(["answer", "reply", "none", ""]);
+
+/**
+ * 되묻기의 답을 받아 부를 도구(nextTool)가 이번 턴 목록에 없으면 그 까닭 문장, 있으면 "".
+ * 턴 목록을 모르는 실행(평가·시험 대역)에서는 보지 않는다.
+ */
+export const missingNextTool = (ctx, nextTool) => {
+  const name = clean(nextTool, 40);
+  const hasTool = ctx?.turnFacts?.hasTool;
+  if (ANSWER_ONLY.has(name.toLowerCase()) || typeof hasTool !== "function" || hasTool(name)) return "";
+  const opener = hasTool("open_work") ? " 그 일이 open_work에 적힌 업무 갈래의 일이면 먼저 갈래를 연 뒤 다시 물으세요." : "";
+  return `「${name}」 도구가 이번 턴에 없어 답을 받아도 쓸 수 없습니다. 카드를 보이지 않았습니다.${opener} 아니면 날짜·대상 같은 값을 묻지 말고, 그 일은 Alter가 할 수 없다고 먼저 말한 뒤 search_product_guide로 찾은 화면을 안내하세요.`;
+};
+
 export default defineTool({
   name: "ask_user",
   label: "질문하기",
   activity: "고를 보기를 준비하는 중",
   description:
-    "꼭 필요한 정보나 허락이 없을 때 선택지 카드로 묻고 답을 기다립니다.",
+    "꼭 필요한 정보·허락을 선택지 카드로 묻습니다.",
   input: z
     .object({
       question: z.string().min(1).max(200),
       options: z.array(option).min(2).max(6),
       multiple: z.boolean().optional(),
       allowText: z.boolean().optional(),
+      nextTool: z.string().optional().describe("답을 쓸 도구(글 답만이면 answer)"),
     })
     .strict(),
   permission: { roles: ["teacher", "student"], access: "self" },
@@ -65,6 +81,9 @@ export default defineTool({
     }
     // 사용자가 "알아서 정해 줘"로 답한 턴은 다시 묻지 않는다(core/decideForMe.js).
     if (ctx.decideForMe) return { summary: DECIDE_FOR_ME_NO_ASK, error: DECIDE_FOR_ME_NO_ASK };
+    // 답을 받아 부를 도구가 이번 턴에 없으면 묻지 않는다. 할 수 없는 일(백업 복원)의 날짜를 먼저 물어 되는 일처럼 보였다(#1197).
+    const noTool = missingNextTool(ctx, rawArgs.nextTool);
+    if (noTool) return { summary: noTool, error: noTool };
     const question = clean(rawArgs.question, 200);
     const options = (Array.isArray(rawArgs.options) ? rawArgs.options : [])
       .map((item) => ({

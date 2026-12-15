@@ -8,9 +8,21 @@ import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { loadStudentRecords } from "../lib/studentRecords.js";
+import { nameFilterFact } from "../../core/nameFilter.js";
+import { quoteWith } from "../../core/particle.js";
 import { gateTeacher } from "../lib/readGate.js";
 
 const empty = (summary, extra = {}) => ({ summary, items: [], ...extra });
+
+/**
+ * 권한이 없어 뺀 항목을 이름으로 밝힌다(#1149 그록 재시험). 개수만 적으면 모델이 "볼 수 있는 내용 없음"으로 답해
+ * 빈 기록인지 권한 문제인지 사용자가 되물어야 했다. 열람 권한은 기록 양식 항목마다 학교 관리자가 정한다.
+ */
+export const hiddenFact = ({ hiddenItems = 0, hiddenLabels = [] } = {}) => {
+  const names = hiddenLabels.map((label) => `「${label}」`).join(", ");
+  const more = hiddenItems > hiddenLabels.length ? ` 외 ${hiddenItems - hiddenLabels.length}개` : "";
+  return `이 계정에 열람 권한이 없어 뺀 항목 ${hiddenItems}개${names ? `: ${names}${more}` : ""}. 볼 권한은 학교 관리자가 기록 양식 항목의 권한에서 정합니다.`;
+};
 
 /** 학생 이름 자리에 들어온 "전체", "모든 학생" 같은 말. */
 const NOT_A_NAME = /^(?:전체|모두|모든|전원|학생|학생들|전체\s*학생|모든\s*학생|전교생|우리\s*반|반\s*전체|all)(?:\s*학생)?$/i;
@@ -22,7 +34,7 @@ export default defineTool({
   name: "get_student_records",
   label: "학생 기록",
   description:
-    "학생 한 명의 학교 기록(기록 양식 항목) 중 내가 볼 수 있는 것. 이번 학기 이 학교 학생만. 주소·연락처 항목은 뺌.",
+    "학생 한 명의 학교 기록 중 내가 볼 수 있는 항목(이번 학기 이 학교, 주소·연락처 제외).",
   input: z
     .object({
       student: z.string().min(1).max(30).describe("학생 이름"),
@@ -75,19 +87,21 @@ export default defineTool({
       const who = found.student.name;
       if (!found.items.length) {
         if (!found.namedItems) {
-          return empty(found.itemQuery ? "그 이름의 기록 항목이 없습니다." : "학교 기록 양식이 없습니다.", {
-            student: found.student,
-          });
+          // 이름 조건이 비면 볼 수 있는 항목 이름을 함께 적는다. 거르지 않은 항목을 맞는 것처럼 그리지 않게(#1180).
+          const summary = found.itemQuery
+            ? nameFilterFact({ noun: "기록 항목", query: found.itemQuery, all: found.readableLabels || [], allLabel: `${who} 학생에서 볼 수 있는 항목` })
+            : "학교 기록 양식이 없습니다.";
+          return empty(summary, { student: found.student });
         }
-        return empty(`${who} 학생의 기록 중 볼 권한이 있는 항목이 없습니다.`, { student: found.student });
+        return empty(`${who} 학생 기록: ${hiddenFact(found)} 빈 기록이 아니라 권한 문제입니다.`, { student: found.student });
       }
-      const hidden = found.hiddenItems ? `, 권한 없는 항목 ${found.hiddenItems}개 제외` : "";
+      const hidden = found.hiddenItems ? `. ${hiddenFact(found)}` : "";
       const shown =
         found.items.length < found.readableItems
           ? `볼 수 있는 기록 항목 ${found.readableItems}개 중 ${found.items.length}개`
           : `볼 수 있는 기록 항목 ${found.items.length}개`;
       return {
-        summary: `${who}: ${shown}${hidden}${found.partial ? "(일부만)" : ""}`,
+        summary: `${who}: ${found.itemQuery ? `이름에 ${quoteWith(found.itemQuery, "이/가")} 든 ` : ""}${shown}${found.partial ? "(일부만)" : ""}${hidden}`,
         ...(found.partial ? { truncated: true } : {}),
         student: found.student,
         items: found.items,

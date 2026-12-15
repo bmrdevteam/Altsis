@@ -18,6 +18,7 @@ import { gateTeacher } from "../lib/readGate.js";
 import { gradingLines, gradingMode } from "../lib/gradingPlan.js";
 import { digestResponses } from "../lib/responseDigest.js";
 import { pickReadableForm } from "../lib/readableForm.js";
+import { projectFormStatus, targetFacts } from "../lib/submissionStatus.js";
 
 const ROW_CAP = 500;
 
@@ -34,6 +35,25 @@ const input = z
 const fail = (summary) => ({ summary, error: summary });
 
 /**
+ * 제출 현황 한 줄(get_form_submission_status와 같은 셈). "응답 수와 미응답자"를 함께 물으면 응답 정리만 부르고
+ * "제출된 응답 없음"으로 끝내 미응답자 명단이 빠졌다(#1246). 응답을 읽는 결과에 누가 안 냈는지를 같이 둔다.
+ */
+const statusLine = async (ctx, form, board) => {
+  try {
+    const status = await (ctx.deps?.formStatus || projectFormStatus)(ctx.academyId, form, board);
+    const extra = targetFacts(status || {});
+    if (!status?.total) return extra ? `\n제출 현황: ${extra} 미응답자를 물었으면 이 사실을 그대로 답하세요.` : "";
+    const missing = status.missingCount
+      ? ` · 미제출 ${status.missingCount}명${status.missingNames?.length ? `: ${status.missingNames.join(", ")}${status.truncated ? " 외" : ""}` : ""}`
+      : " · 미제출 없음";
+    return `\n제출 현황(대상 ${status.total}명): 제출 ${status.submittedCount}명${missing}.${extra ? ` ${extra}` : ""} 미응답자를 물었으면 이 명단을 그대로 답하세요.`;
+  } catch (err) {
+    logger.error(`alter read_form_responses status: ${err.message}`);
+    return "";
+  }
+};
+
+/**
  * 채점 기준은 응답과 상관없이 활동에 정해져 있다. 응답이 없다고 "채점 기준을 알 수 없다"고 답하지 않게 함께 준다
  * (2026-12-12 햇살중 측정: "광합성 퀴즈 채점 기준 알려 줘" → 응답이 없어 기준을 확인할 수 없다고 답함).
  */
@@ -45,7 +65,7 @@ export default defineTool({
   label: "응답 정리",
   activity: "응답 세는 중",
   description:
-    "활동(설문·퀴즈·신청서)에 들어온 응답을 문항별로 세어 줍니다: 보기별 인원, 숫자 평균, 퀴즈 점수·정답률, 서술 답 원문. 안 낸 사람은 get_form_submission_status입니다.",
+    "활동(설문·퀴즈·신청서)에 들어온 응답을 문항별로 세어 줍니다: 보기별 인원, 숫자 평균, 퀴즈 점수·정답률, 서술 답 원문. 제출·미제출 명단도 함께 줍니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
@@ -74,16 +94,17 @@ export default defineTool({
       });
       const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, ROW_CAP);
       const where = `「${board?.name || "보드"}」 보드의 「${form.title}」${form.isDraft ? "(비공개)" : ""}`;
+      const status = form.isDraft ? "" : await statusLine(ctx, form, board);
       if (!rows.length) {
         // 응답이 없는 까닭이 비공개면 그 사실을 함께 준다(측정: "응답 없음"만 답해 다음 할 일이 빠졌다).
         const why = form.isDraft ? " 비공개 활동이라 학생에게 아직 보이지 않습니다. 공개는 사용자가 원할 때 change_setting(activity.visibility)으로 합니다." : "";
-        return { summary: `${lead}${where}에 아직 제출된 응답이 없습니다.${why}${gradingNote(form)}`, respondents: 0 };
+        return { summary: `${lead}${where}에 아직 제출된 응답이 없습니다.${why}${status}${gradingNote(form)}`, respondents: 0 };
       }
       const digest = digestResponses({ form, rows, question: rawArgs.question });
       if (digest.error) return fail(digest.error);
       const count = digest.people === rows.length ? `${rows.length}명` : `${rows.length}개(${digest.people}명)`;
       return {
-        summary: `${lead}${where} 제출 응답 ${count}${body.rows.length > ROW_CAP ? `(앞 ${ROW_CAP}개만 셈)` : ""}입니다. 수는 코드가 센 값이니 그대로 쓰고, 서술 답은 비슷한 것끼리 묶어 요약하세요.\n${digest.lines.join("\n")}`,
+        summary: `${lead}${where} 제출 응답 ${count}${body.rows.length > ROW_CAP ? `(앞 ${ROW_CAP}개만 셈)` : ""}입니다. 수는 코드가 센 값이니 그대로 쓰고, 서술 답은 비슷한 것끼리 묶어 요약하세요.${status}\n${digest.lines.join("\n")}`,
         respondents: rows.length,
         ...(digest.quiz ? { quiz: digest.quiz } : {}),
       };

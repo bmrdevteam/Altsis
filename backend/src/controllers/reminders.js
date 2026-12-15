@@ -13,127 +13,17 @@ import {
   FIELD_REQUIRED,
   __NOT_FOUND,
 } from "../messages/index.js";
-import {
-  registerStandaloneReminder,
-  removeStandaloneReminder,
-} from "../services/schedulerQueue.js";
 import { createPersonalReminder } from "../services/personalPlannerWrites.js";
+import {
+  completePersonalReminder,
+  deletePersonalReminder,
+  listDoneReminders,
+  listOpenReminders,
+  reopenPersonalReminder,
+  updatePersonalReminder,
+} from "../services/personalReminders.js";
+import { getUpcomingRecurringInstances } from "../services/upcomingRecurrence.js";
 
-/**
- * 반복 일정의 인스턴스 생성 (24시간 이내)
- */
-function getUpcomingRecurringInstances(event, windowStart, windowEnd) {
-  const instances = [];
-  const eventStart = new Date(event.start);
-  const eventEnd = new Date(event.end);
-  const duration = eventEnd.getTime() - eventStart.getTime();
-
-  const recurrenceEnd = event.recurrence?.endDate
-    ? new Date(event.recurrence.endDate)
-    : null;
-
-  if (recurrenceEnd && recurrenceEnd < windowStart) {
-    return instances;
-  }
-
-  const recurrenceType = event.recurrence?.type;
-  if (!recurrenceType || recurrenceType === "none") {
-    return instances;
-  }
-
-  const eventHour = eventStart.getHours();
-  const eventMinute = eventStart.getMinutes();
-
-  if (recurrenceType === "weekly") {
-    const eventDays =
-      event.recurrence?.days?.length > 0
-        ? event.recurrence.days
-        : [eventStart.getDay()];
-
-    // Check each day in the 24h window
-    const checkDate = new Date(windowStart);
-    checkDate.setHours(0, 0, 0, 0);
-    const endCheck = new Date(windowEnd);
-    endCheck.setDate(endCheck.getDate() + 1);
-    endCheck.setHours(0, 0, 0, 0);
-
-    while (checkDate < endCheck) {
-      const currentDay = checkDate.getDay();
-      for (const eventDay of eventDays) {
-        if (currentDay !== eventDay) continue;
-
-        const instanceDate = new Date(checkDate);
-        instanceDate.setHours(eventHour, eventMinute, 0, 0);
-
-        if (
-          instanceDate >= eventStart &&
-          (!recurrenceEnd || instanceDate <= recurrenceEnd)
-        ) {
-          instances.push({
-            _id: event._id,
-            title: event.title,
-            start: instanceDate,
-            end: new Date(instanceDate.getTime() + duration),
-            color: event.color,
-            isRecurring: true,
-          });
-        }
-      }
-      checkDate.setDate(checkDate.getDate() + 1);
-    }
-  } else if (recurrenceType === "daily") {
-    const checkDate = new Date(windowStart);
-    checkDate.setHours(0, 0, 0, 0);
-    const endCheck = new Date(windowEnd);
-    endCheck.setDate(endCheck.getDate() + 1);
-    endCheck.setHours(0, 0, 0, 0);
-
-    while (checkDate < endCheck) {
-      const instanceDate = new Date(checkDate);
-      instanceDate.setHours(eventHour, eventMinute, 0, 0);
-
-      if (
-        instanceDate >= eventStart &&
-        (!recurrenceEnd || instanceDate <= recurrenceEnd)
-      ) {
-        instances.push({
-          _id: event._id,
-          title: event.title,
-          start: instanceDate,
-          end: new Date(instanceDate.getTime() + duration),
-          color: event.color,
-          isRecurring: true,
-        });
-      }
-      checkDate.setDate(checkDate.getDate() + 1);
-    }
-  } else if (recurrenceType === "monthly") {
-    const eventDate = eventStart.getDate();
-    const checkDate = new Date(windowStart);
-    checkDate.setDate(eventDate);
-    checkDate.setHours(eventHour, eventMinute, 0, 0);
-
-    // Check this month and next month
-    for (let i = 0; i < 2; i++) {
-      if (
-        checkDate >= eventStart &&
-        (!recurrenceEnd || checkDate <= recurrenceEnd)
-      ) {
-        instances.push({
-          _id: event._id,
-          title: event.title,
-          start: new Date(checkDate),
-          end: new Date(checkDate.getTime() + duration),
-          color: event.color,
-          isRecurring: true,
-        });
-      }
-      checkDate.setMonth(checkDate.getMonth() + 1);
-    }
-  }
-
-  return instances;
-}
 
 /**
  * @memberof APIs.ReminderAPI
@@ -170,11 +60,19 @@ export const create = async (req, res) => {
  */
 export const findUpcoming = async (req, res) => {
   try {
+    // range=done이면 완료한 내 리마인더만: 완료를 되돌리거나 지울 수 있게(#1224 13라운드).
+    if (req.query?.range === "done") {
+      const done = await listDoneReminders(req.user.academyId, req.user);
+      return res.status(200).send({ reminders: done.map((r) => ({ type: "standalone", reminderTime: new Date(r.reminderTime).toISOString(), data: r })) });
+    }
     const now = new Date();
     const next24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
-    // 1. 독립 리마인더 조회 (미완료: 과거 미통보 포함 + 24시간 이내)
-    const standaloneReminders = await Reminder(req.user.academyId)
+    // 1. 독립 리마인더 조회 (미완료: 과거 미통보 포함 + 24시간 이내).
+    // range=all이면 끝내지 않은 것 전부: 24시간 밖에 만든 리마인더를 보고 지울 길이 없었다(#1224).
+    const standaloneReminders = req.query?.range === "all"
+      ? await listOpenReminders(req.user.academyId, req.user)
+      : await Reminder(req.user.academyId)
       .find({
         user: req.user._id,
         completed: false,
@@ -334,26 +232,26 @@ export const findUpcoming = async (req, res) => {
  */
 export const complete = async (req, res) => {
   try {
-    const reminder = await Reminder(req.user.academyId).findOne({
-      _id: req.params._id,
-      user: req.user._id,
-    });
-
+    const reminder = await completePersonalReminder({ academyId: req.user.academyId, user: req.user, id: req.params._id });
     if (!reminder) {
       return res.status(404).send({ message: __NOT_FOUND("reminder") });
     }
+    return res.status(200).send({ reminder });
+  } catch (err) {
+    logger.error(err.message);
+    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  }
+};
 
-    reminder.completed = true;
-    await reminder.save();
-
-    // 스케줄러 큐에서 제거
-    removeStandaloneReminder(req.user.academyId, String(reminder._id)).catch(
-      (err) =>
-        logger.error(
-          `Failed to remove completed reminder from queue: ${err.message}`
-        )
-    );
-
+/**
+ * @memberof APIs.ReminderAPI
+ * @function reopen
+ * @description 리마인더 완료 되돌리기
+ */
+export const reopen = async (req, res) => {
+  try {
+    const reminder = await reopenPersonalReminder({ academyId: req.user.academyId, user: req.user, id: req.params._id });
+    if (!reminder) return res.status(404).send({ message: __NOT_FOUND("reminder") });
     return res.status(200).send({ reminder });
   } catch (err) {
     logger.error(err.message);
@@ -368,37 +266,12 @@ export const complete = async (req, res) => {
  */
 export const update = async (req, res) => {
   try {
-    const reminder = await Reminder(req.user.academyId).findOne({
-      _id: req.params._id,
-      user: req.user._id,
-    });
-
+    const patch = {};
+    for (const key of ["title", "memo", "reminderTime"]) if (req.body[key] !== undefined) patch[key] = req.body[key];
+    const reminder = await updatePersonalReminder({ academyId: req.user.academyId, user: req.user, id: req.params._id, patch });
     if (!reminder) {
       return res.status(404).send({ message: __NOT_FOUND("reminder") });
     }
-
-    if (req.body.title !== undefined) reminder.title = req.body.title;
-    if (req.body.memo !== undefined) reminder.memo = req.body.memo;
-    if (req.body.reminderTime !== undefined) {
-      reminder.reminderTime = new Date(req.body.reminderTime);
-      reminder.notified = false;
-    }
-
-    await reminder.save();
-
-    // reminderTime이 변경된 경우 스케줄러 큐 재등록
-    if (req.body.reminderTime !== undefined) {
-      removeStandaloneReminder(
-        req.user.academyId,
-        String(reminder._id)
-      ).catch((err) =>
-        logger.error(`Failed to remove old reminder from queue: ${err.message}`)
-      );
-      registerStandaloneReminder(req.user.academyId, reminder).catch((err) =>
-        logger.error(`Failed to re-register reminder: ${err.message}`)
-      );
-    }
-
     return res.status(200).send({ reminder });
   } catch (err) {
     logger.error(err.message);
@@ -413,23 +286,10 @@ export const update = async (req, res) => {
  */
 export const remove = async (req, res) => {
   try {
-    const reminder = await Reminder(req.user.academyId).findOne({
-      _id: req.params._id,
-      user: req.user._id,
-    });
-
-    if (!reminder) {
+    const removed = await deletePersonalReminder({ academyId: req.user.academyId, user: req.user, id: req.params._id });
+    if (!removed) {
       return res.status(404).send({ message: __NOT_FOUND("reminder") });
     }
-
-    // 스케줄러 큐에서 제거
-    removeStandaloneReminder(req.user.academyId, String(reminder._id)).catch(
-      (err) =>
-        logger.error(`Failed to remove reminder from queue: ${err.message}`)
-    );
-
-    await reminder.deleteOne();
-
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);

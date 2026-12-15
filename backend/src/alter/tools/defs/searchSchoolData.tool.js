@@ -13,6 +13,8 @@ import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { clip } from "../lib/compact.js";
+import { withQuotedNames } from "../../core/quotedName.js";
+import { searchResultLinks } from "../../../services/alterSearchLinks.js";
 
 const SAFE_FAILURE = "검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.";
 
@@ -54,11 +56,13 @@ const failed = () => ({
   readOnly: true,
 });
 
+const linksOf = (links) => (links.length ? { links } : {});
+
 export default defineTool({
   name: "search_school_data",
   label: "학사 검색",
   // 모든 턴에 실리는 글이라 짧게 둔다. 범위 전체는 실패·빈 결과 문장이 알린다.
-  description: "권한 있는 학사 데이터(명단·수업·수강·평가·양식·일정·보드 글)를 읽기 전용으로 찾습니다. 출결 기록은 없습니다.",
+  description: "권한 있는 학사 데이터(학교·명단·수업·수강·평가·양식·일정·보드 글)를 읽기 전용으로 찾습니다. 출결 기록은 없습니다.",
   input: z.object({
     question: z.string(),
   }).strict(),
@@ -79,7 +83,7 @@ export default defineTool({
       logger.error(`alter search_school_data denied: ${err.code || err.message}`);
       return denied();
     }
-    const question = clip(rawArgs.question, 500);
+    const question = withQuotedNames(clip(rawArgs.question, 500), ctx?.userMessage ?? ctx?.message); // 따옴표 글자를 잃지 않게(#1242)
     if (!question) return failed();
     // 출결을 물었는데 검색이 실패하거나 행이 없으면 실패 문장 대신 출결 자료가 없다는 사실을 준다(#768).
     // 학교가 양식·글로 출결을 남겼을 수 있으니 검색은 먼저 해 본다.
@@ -119,6 +123,7 @@ export default defineTool({
         rowCount: Number.isFinite(rowCount) ? rowCount : 0,
         readOnly: true,
         ...(Array.isArray(result?.facts) && result.facts.length ? { answerFacts: result.facts } : {}),
+        ...linksOf(searchResultLinks(result?.draft || {})), // 보드·관리자 양식 바로가기(#1189)
         ...(usage ? { usage } : {}),
       };
     } catch (err) {

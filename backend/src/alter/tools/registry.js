@@ -47,8 +47,13 @@ import callExternalTool from "./defs/callExternalTool.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
 import findMyForm from "./defs/findMyForm.tool.js";
 import manageForm from "./defs/manageForm.tool.js";
+import manageReminder from "./defs/manageReminder.tool.js";
 import getSeasonSetup from "./defs/getSeasonSetup.tool.js";
+import getSchoolDashboard from "./defs/getSchoolDashboard.tool.js";
 import manageSeason from "./defs/manageSeason.tool.js";
+import managePermissionExceptions from "./defs/managePermissionExceptions.tool.js";
+import manageSchoolLinks from "./defs/manageSchoolLinks.tool.js";
+import manageGoalDisplay from "./defs/manageGoalDisplay.tool.js";
 import manageRegistrations from "./defs/manageRegistrations.tool.js";
 import searchSchoolUsers from "./defs/searchSchoolUsers.tool.js";
 import manageSchoolUser from "./defs/manageSchoolUser.tool.js";
@@ -66,7 +71,9 @@ import readBoardPosts from "./defs/readBoardPosts.tool.js";
 import commentPost from "./defs/commentPost.tool.js";
 import saveCourseEvaluations from "./defs/saveCourseEvaluations.tool.js";
 import saveStudentRecords from "./defs/saveStudentRecords.tool.js";
+import removeStudentRecords from "./defs/removeStudentRecords.tool.js";
 import saveSyllabusInfo from "./defs/saveSyllabusInfo.tool.js";
+import { normalizeModelArgs } from "./lib/modelText.js";
 
 const TOOLS = [
   getMyTodos,
@@ -82,7 +89,11 @@ const TOOLS = [
   findSettings,
   changeSetting,
   getSeasonSetup,
+  getSchoolDashboard,
   manageSeason,
+  managePermissionExceptions,
+  manageSchoolLinks,
+  manageGoalDisplay,
   manageRegistrations,
   searchSchoolUsers,
   manageSchoolUser,
@@ -107,11 +118,13 @@ const TOOLS = [
   saveCourseEvaluations,
   getStudentRecords,
   saveStudentRecords,
+  removeStudentRecords,
   saveSyllabusInfo,
   webSearch,
   generateImage,
   createCalendarEvent,
   createReminder,
+  manageReminder,
   createActivity,
   editActivity,
   manageBoard,
@@ -186,7 +199,7 @@ export const runTool = async (tool, ctx, rawArgs) => {
       });
     }
   }
-  const raw = asObject(rawArgs);
+  const raw = normalizeModelArgs(asObject(rawArgs)); // 글자 그대로의 「\n」을 줄바꿈으로(#1270, lib/modelText.js)
   const parsed = tool.input.safeParse(raw);
   const input = parsed.success ? parsed.data : raw;
   const result = await tool.handler(ctx, input);

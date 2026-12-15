@@ -32,6 +32,9 @@ export const FORM_SKIP_FIELD_TYPES = new Set([
   "userSelect",
   "approval",
   "circulation",
+  "signature",
+  "drawing",
+  "location",
 ]);
 
 export const FORM_RESERVED_COLUMNS = new Set([
@@ -222,6 +225,45 @@ export const evaluationTableColumns = (evalColumns = []) => [
   { name: "term", type: "TEXT", comment: "학기" },
 ];
 
+const ASCII_COLUMN = /^[a-z][a-z0-9_]*$/;
+
+/** 열 설명에서 머리 이름으로 쓸 앞부분. 괄호·마침표 앞까지, 선택지 목록(a|b) 낱말은 빼고, 짧을 때만. */
+const shortComment = (comment) => {
+  const head = String(comment || "")
+    .split(/[(.]/)[0]
+    .replace(/\s*\S*\|.*$/, "")
+    .trim();
+  return head && head.length <= 16 ? head : "";
+};
+
+/**
+ * 에이전트에 넘기는 검색 결과 표의 머리 이름(#1180).
+ * 2026-12-15 #1180: 학생 기록 표의 user_id·user_login이 결과 표 머리로 넘어가 Alter가 기록 항목의 「칸 이름」이라고 답했다.
+ * 영문 열 이름은 검색 SQL용 이름일 뿐이라, 쓰인 표의 열 설명(한글)으로 바꿔 보인다. 한글 열(학생 기록의 칸 등)과 SQL 별칭은 그대로.
+ * 한 결과 안에서 같은 머리가 둘 생기면 둘 다 영문 이름으로 둔다(어느 열인지 흐려지지 않게).
+ */
+export const resultHeader = (specs = [], columns = []) => {
+  const known = new Map();
+  for (const spec of specs || []) {
+    for (const col of spec?.columns || []) {
+      const name = String(col?.name || "");
+      if (!ASCII_COLUMN.test(name) || known.has(name)) continue;
+      const label = shortComment(col.comment);
+      if (label) known.set(name, label);
+    }
+  }
+  const picked = (columns || []).map((c) => known.get(String(c)) || "");
+  const seen = new Map();
+  for (const label of picked) if (label) seen.set(label, (seen.get(label) || 0) + 1);
+  const taken = new Set((columns || []).map(String));
+  const header = new Map();
+  (columns || []).forEach((c, i) => {
+    const label = picked[i];
+    if (label && seen.get(label) === 1 && !taken.has(label)) header.set(String(c), label);
+  });
+  return (c) => header.get(String(c)) || c;
+};
+
 export const archiveTableDescription = (label) =>
   `학생 기록 「${label}」. 주민번호·주소·연락처 필드는 제외.`;
 
@@ -260,12 +302,13 @@ export const formTableColumns = (fieldColumns = []) => [
 
 export const FORMS_TABLE = {
   name: "forms",
-  description: "멤버인 보드의 활동 양식 목록. 항목별 집계는 form_* 표를 쓰세요.",
+  description: "멤버인 보드의 활동 양식(답 받는 신청서·설문) 목록. 관리자 양식은 admin_forms 표(종류 없이 「양식」만 물으면 두 표 다). 항목별 집계는 form_* 표를 쓰세요.",
   columns: [
     { name: "id", type: "TEXT", comment: "양식 id" },
     { name: "board_id", type: "TEXT", comment: "보드 id" },
     { name: "board_name", type: "TEXT", comment: "보드 이름" },
     { name: "title", type: "TEXT", comment: "제목" },
+    { name: "question_count", type: "INTEGER", comment: "질문 수(안내 글 제외)" },
     { name: "is_draft", type: "INTEGER", comment: "비공개 1/0" },
     { name: "quiz_mode", type: "INTEGER", comment: "퀴즈 1/0" },
     { name: "assessment_mode", type: "INTEGER", comment: "평가 모드 1/0" },
@@ -306,11 +349,10 @@ export const CALENDAR_TABLE = {
 
 export const BOARDS_TABLE = {
   name: "boards",
-  description: "멤버인 보드만.",
+  description: "보드 목록 화면과 같은 보드만(이번 학기, 내가 구성원).",
   columns: [
-    { name: "id", type: "TEXT", comment: "보드 id" },
+    { name: "id", type: "TEXT", comment: "보드 id(주소 /boards/<id>, 주소를 물으면 고름)" },
     { name: "name", type: "TEXT", comment: "이름" },
-    { name: "slug", type: "TEXT", comment: "슬러그" },
     { name: "description", type: "TEXT", comment: "설명" },
     { name: "scope", type: "TEXT", comment: "school|season" },
     { name: "is_default", type: "INTEGER", comment: "공지 보드 1/0" },

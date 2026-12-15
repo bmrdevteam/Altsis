@@ -12,9 +12,7 @@ import {
   canRespondForm,
   canViewAllRows,
   isFormMember,
-  isAccessListCustom,
   getFormViewerRole,
-  resolveFormMemberUsers,
   checkMultipleResponseLimit,
   isWeekdayScheduleEnabled,
   resolveOccurrenceKey,
@@ -34,6 +32,7 @@ import {
   listFreeDupOptions,
   planDupCounterMove,
 } from "../services/altForms.js";
+import { formRespondentIds } from "../services/formRespondents.js";
 import {
   checkDraftSaveLimit,
   collectRespondentFieldData,
@@ -68,6 +67,7 @@ import {
 } from "../utils/sheetApprovalList.js";
 import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } from "../utils/approvalListSearch.js";
 import { anyPendingApprovalCondition, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
+import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
 import { sheetRowFieldsProjection } from "../utils/sheetRowFields.js";
 import { authorizeSheetRowFieldUpdate } from "../utils/sheetRowUpdate.js";
 import {
@@ -285,6 +285,16 @@ export const saveDraft = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
 
+    // 서명·손그림·위치: 이 아카데미 양식 첨부·올바른 좌표만 받는다
+    const specialAnswerError = sanitizeSpecialAnswers(
+      form.fields,
+      req.body.data,
+      req.user.academyId
+    );
+    if (specialAnswerError) {
+      return res.status(400).send({ message: specialAnswerError });
+    }
+
     const board = await Board(req.user.academyId).findById(form.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
@@ -428,6 +438,16 @@ export const create = async (req, res) => {
     const form = await AltForm(req.user.academyId).findById(req.body.form);
     if (!form || !form.isActive) {
       return res.status(404).send({ message: __NOT_FOUND("form") });
+    }
+
+    // 서명·손그림·위치: 이 아카데미 양식 첨부·올바른 좌표만 받는다
+    const specialAnswerError = sanitizeSpecialAnswers(
+      form.fields,
+      req.body.data,
+      req.user.academyId
+    );
+    if (specialAnswerError) {
+      return res.status(400).send({ message: specialAnswerError });
     }
 
     const board = await Board(req.user.academyId).findById(form.board);
@@ -1434,6 +1454,15 @@ export const update = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
 
+    const specialAnswerError = sanitizeSpecialAnswers(
+      form.fields,
+      req.body.data,
+      req.user.academyId
+    );
+    if (specialAnswerError) {
+      return res.status(400).send({ message: specialAnswerError });
+    }
+
     const approvalFieldValue = (field) => {
       const fid = field?._id != null ? String(field._id) : "";
       if (!fid) return undefined;
@@ -1901,35 +1930,7 @@ export const findSubmissionStatus = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const respondentOids = [];
-    if (isAccessListCustom(form.members) || isAccessListCustom(form.writers)) {
-      const memberUsers = await resolveFormMemberUsers(
-        req.user.academyId,
-        form,
-        board
-      );
-      for (const u of memberUsers) {
-        respondentOids.push(String(u.user));
-      }
-    } else if (board.altBoardRole && board.altBoardRole.size > 0) {
-      for (const [userOid, role] of board.altBoardRole.entries()) {
-        if (role === "respondent") {
-          respondentOids.push(userOid);
-        }
-      }
-    }
-
-    // altBoardRole에 respondent가 없으면 members에서 추출 (writers 제외)
-    if (respondentOids.length === 0 && board.members?.users?.length > 0) {
-      const writerIds = new Set(
-        (board.writers?.users || []).map((u) => u.user.toString())
-      );
-      for (const u of board.members.users) {
-        if (!writerIds.has(u.user.toString())) {
-          respondentOids.push(u.user.toString());
-        }
-      }
-    }
+    const respondentOids = await formRespondentIds(req.user.academyId, form, board);
 
     // ObjectIds → User 정보 조회
     const users = await User(req.user.academyId)

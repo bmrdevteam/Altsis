@@ -18,12 +18,12 @@
       "maxLength": 80
     },
     "post": {
-      "description": "create 말고: 내 글의 id 또는 제목(일부). 비우면 지금 연 글",
+      "description": "create 말고: 글의 id 또는 제목(일부). 비우면 지금 연 글",
       "type": "string",
       "maxLength": 120
     },
     "to": {
-      "description": "move: 옮길 보드 이름",
+      "description": "move: 옮길 보드 이름(비우면 옮길 수 있는 보드만 보여 줌)",
       "type": "string",
       "maxLength": 80
     },

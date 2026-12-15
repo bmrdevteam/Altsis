@@ -149,9 +149,11 @@ describe("get_student_records 범위", () => {
 
   it("담임은 상담·활동 기록을 보고, 개인정보·파일 필드와 관리자 항목은 빠진다", async () => {
     const result = await run(ctxFor(teacherA), { student: "가학생" });
-    expect(result.summary).toBe("가학생: 볼 수 있는 기록 항목 2개, 권한 없는 항목 1개 제외");
+    expect(result.summary).toBe(
+      "가학생: 볼 수 있는 기록 항목 2개. 이 계정에 열람 권한이 없어 뺀 항목 1개: 「관리자메모」. 볼 권한은 학교 관리자가 기록 양식 항목의 권한에서 정합니다."
+    );
     expect(result.items.map((row) => row.label)).toEqual(["상담기록", "활동기록"]);
-    expect(result.items[0].entries).toEqual([{ 날짜: "2026-11-02", 내용: "진로 상담함" }]);
+    expect(result.items[0].entries).toEqual([{ 줄: 1, 날짜: "2026-11-02", 내용: "진로 상담함" }]);
     const text = JSON.stringify(result);
     for (const hidden of ["010-1234", "보호자", "photo.png", "사진", "관리자만봄", "id-가학생"]) {
       expect(text).not.toContain(hidden);
@@ -163,7 +165,10 @@ describe("get_student_records 범위", () => {
     expect(result.items.map((row) => row.label)).toEqual(["활동기록"]);
     expect(JSON.stringify(result)).not.toContain("나학생상담비밀");
     const only = await run(ctxFor(teacherA), { student: "나학생", item: "상담" });
-    expect(only.summary).toBe("나학생 학생의 기록 중 볼 권한이 있는 항목이 없습니다.");
+    // 빈 기록인지 권한 문제인지 첫 답에서 가르도록 뺀 항목 이름을 밝힌다(#1149).
+    expect(only.summary).toBe(
+      "나학생 학생 기록: 이 계정에 열람 권한이 없어 뺀 항목 1개: 「상담기록」. 볼 권한은 학교 관리자가 기록 양식 항목의 권한에서 정합니다. 빈 기록이 아니라 권한 문제입니다."
+    );
     expect(JSON.stringify(only)).not.toContain("나학생상담비밀");
   });
 
@@ -209,19 +214,21 @@ describe("get_student_records 범위", () => {
     const counsel = result.items.find((row) => row.label === "상담기록");
     expect(counsel.total).toBe(40);
     expect(counsel.entries[0].내용).toMatch(/^상담39 /);
+    // 줄 번호는 저장 순서(1부터): 지우기 도구가 이 번호로 고른다(#1252).
+    expect(counsel.entries[0].줄).toBe(40);
     expect(counsel.entries.length + counsel.moreEntries).toBe(40);
   });
 
   it("부담임만 맡은 학생도 화면처럼 내 학생 항목을 본다", async () => {
     const result = await run(ctxFor(teacherA), { student: "부담임만", item: "상담" });
-    expect(result.items[0].entries).toEqual([{ 내용: "부담임상담" }]);
+    expect(result.items[0].entries).toEqual([{ 줄: 1, 내용: "부담임상담" }]);
   });
 
   it("같은 이름이 여럿이면 학년으로 골라 읽는다", async () => {
     const many = await run(ctxFor(teacherA), { student: "동명" });
     expect(many.matches.map((row) => row.grade)).toEqual(["1학년", "3학년"]);
     const one = await run(ctxFor(teacherA), { student: "동명", grade: "3학년", item: "상담" });
-    expect(one.items[0].entries).toEqual([{ 내용: "삼학년상담" }]);
+    expect(one.items[0].entries).toEqual([{ 줄: 1, 내용: "삼학년상담" }]);
   });
 
   it("이름이 같은 학생은 이름 일부가 겹치는 학생이 많아도 찾는다", async () => {
@@ -241,7 +248,13 @@ describe("get_student_records 범위", () => {
     expect(none.items.map((row) => row.label)).toEqual(["상담기록", "활동기록"]);
     expect(none.items.every((row) => row.total === 0)).toBe(true);
     const missing = await run(ctxFor(teacherA), { student: "가학생", item: "없는항목" });
-    expect(missing.summary).toBe("그 이름의 기록 항목이 없습니다.");
+    // 이름 조건이 비면 볼 수 있는 항목 이름을 함께 적고 표를 그리지 말라고 한다(#1180).
+    expect(missing.summary).toContain("이름에 「없는항목」이 들어간 기록 항목은 없습니다(가학생 학생에서 볼 수 있는 항목");
+    expect(missing.summary).toContain("「상담기록」");
+    expect(missing.items).toEqual([]);
+    // 띄어쓰기가 달라도 같은 항목으로 찾는다.
+    const spaced = await run(ctxFor(teacherA), { student: "기록없음", item: "상담 기록" });
+    expect(spaced.items.map((row) => row.label)).toEqual(["상담기록"]);
   });
 
   it("학생 계정은 거절한다", async () => {

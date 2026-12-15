@@ -44,6 +44,18 @@ describe("관리자 양식 다루기", () => {
     expect(calls).toEqual([["copy", "a".repeat(24), {}]]);
   });
 
+  test("복사에 설명·마감이 같이 오면 복사는 하고, 넣지 않는 부분을 카드와 결과에 적는다(#1183)", async () => {
+    const calls = [];
+    const run = ctx(manager, { deps: { formControllers: { copy: ok(calls, "copy", { form: { _id: "d".repeat(24), title: "Muse 시험 신청 양식의 사본" } }) } } });
+    const plan = await manageForm.propose(run, { action: "copy", form: "Muse 시험 신청", description: "12월15일 저녁 점검용", deadline: "12월 20일" });
+    expect(plan.summary).toContain("하나만 복사해");
+    expect(plan.summary).toContain("사본 설명 「12월15일 저녁 점검용」은 넣지 않습니다(관리자 양식에는 설명 칸이 없음)");
+    expect(plan.summary).toContain("마감은 정하지 않습니다");
+    const done = await manageForm.commit(run, plan.input, { pin: plan.pin });
+    expect(done.readBack).toContain("사본 설명 「12월15일 저녁 점검용」은 넣지 않았습니다");
+    expect(calls).toEqual([["copy", "a".repeat(24), {}]]);
+  });
+
   test("저장 뒤 다시 읽기(#879): 이름·보관 상태·사본을 다시 읽어 본다", async () => {
     const run = ctx(manager, { deps: { formControllers: { update: ok([], "update"), archive: ok([], "archive") } } });
     const renamed = await manageForm.commit(run, { action: "rename", form: "a".repeat(24), name: "새 이름" });
@@ -61,6 +73,21 @@ describe("관리자 양식 다루기", () => {
     expect(dup.summary).toMatch(/같은 이름의 양식 「2학기 강의계획서」가 이미 있습니다/);
     const open = await manageForm.propose(ctx(manager, { userMessage: "이 양식 보관해 줘", pageContext: { formId: "b".repeat(24) } }), { action: "archive" });
     expect(open.summary).toContain("「2학기 강의계획서」를 보관합니다");
+  });
+
+  test("#1222 설명·마감은 이름이 아니다: 카드 없이 갈 곳만 알리고 제목은 그대로", async () => {
+    const out = await manageForm.propose(ctx(), {
+      action: "rename",
+      form: "Muse 시험 신청 양식",
+      name: "12월15일 밤 설명입니다.",
+      description: "12월15일 밤 설명입니다.",
+      deadline: "2026-12-20 23:59",
+    });
+    expect(out.read).toBe(true);
+    expect(out.input).toBeUndefined();
+    expect(out.summary).toContain("따로 설명 칸이 없습니다");
+    expect(out.summary).toContain("마감이 없어 정할 수 없습니다");
+    expect(out.summary).toContain("이름 바꾸기 카드도 만들지 않았습니다");
   });
 
   test("학교 관리자가 아니면, 다른 학교 양식이면 다루지 않는다", async () => {
@@ -108,5 +135,27 @@ describe("관리자 양식 다루기", () => {
     // 이어 하는 턴이 아니면 같은 이름 오류 그대로다.
     const fresh = await manageForm.propose(ctx(manager, { deps: { loadAdminForms: async () => withCopy } }), { action: "copy", form: "Muse 시험 신청 양식", name: copy.title });
     expect(fresh.error).toBe("INVALID_INPUT");
+  });
+  test("#1312 이름 없이 「그 신청 양식」이면 모델이 고른 하나 대신 맞는 양식들을 묻는다", async () => {
+    const forms = [
+      ...FORMS,
+      { _id: "d".repeat(24), title: "[Muse 시험] 신청 양식 2", type: "timetable", archived: false, data: [] },
+      { _id: "e".repeat(24), title: "[Muse 시험] 신청 양식 2 사본 새벽", type: "timetable", archived: false, data: [] },
+    ];
+    const deps = { loadAdminForms: async () => forms, loadAdminForm: async (id) => forms.find((row) => row._id === id) };
+    const vague = await manageForm.propose(ctx(manager, { userMessage: "그 신청 양식 복사해줘", deps }), { action: "copy", form: "d".repeat(24) });
+    expect(vague.error).toBe("INVALID_INPUT");
+    expect(vague.summary).toMatch(/이름을 말하지 않았/);
+    expect(vague.summary).toMatch(/신청 양식 2 사본 새벽/);
+    expect(vague.ask.facts).toMatch(/신청 양식/);
+    expect(vague.ask.facts).not.toMatch(/ddd/);
+    // 사용자가 이름을 말했거나 바로 앞 답에서 본 양식이면 그대로 고른다.
+    const named = await manageForm.propose(ctx(manager, { userMessage: "[Muse 시험] 신청 양식 2 복사해줘", deps }), { action: "copy", form: "d".repeat(24) });
+    expect(named.error).toBeUndefined();
+    const seen = await manageForm.propose(
+      ctx(manager, { userMessage: "그 신청 양식 복사해줘", priorAnswer: "「[Muse 시험] 신청 양식 2」를 만들었습니다.", deps }),
+      { action: "copy", form: "d".repeat(24) }
+    );
+    expect(seen.error).toBeUndefined();
   });
 });

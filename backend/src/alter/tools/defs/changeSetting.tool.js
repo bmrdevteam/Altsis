@@ -41,7 +41,7 @@ export default defineTool({
   name: "change_setting",
   label: "설정 바꾸기",
   description:
-    "find_settings로 찾은 설정 하나를 바꿉니다. setting에 설정 id, value에 새 값(말 그대로), 활동 설정은 target에 활동 이름이나 id. 확인 카드를 누르면 저장합니다.",
+    "find_settings로 찾은 설정 하나를 바꿉니다. setting에 설정 id, value에 새 값(말 그대로), 활동 설정은 target에 활동 이름이나 id. 확인 카드를 누르면 저장.",
   input: z
     .object({
       setting: z.string().trim().min(1).max(60),
@@ -83,8 +83,10 @@ export default defineTool({
     const note = typeof setting.note === "function" ? setting.note(ctx, target, next) : "";
     const where = target.kind === "self" ? "" : `${target.label}의 `;
     return {
-      summary: `${where}${setting.label}: ${setting.show(current)} → ${setting.show(next)}.${note ? ` ${note}` : ""}`,
+      summary: `${where}${setting.label}: ${setting.show(current)} → ${setting.show(next)}.${target.note ? ` ${target.note}` : ""}${note ? ` ${note}` : ""}`,
       pin: pinOf(setting, target, current),
+      // 「방금 만든 활동」으로 정한 활동은 누를 때 다시 정하지 않게 id로 적는다(#1317).
+      ...(target.kind === "activity" && data.target !== target.id ? { input: { ...data, target: target.id } } : {}),
     };
   },
   async commit(ctx, data, { pin } = {}) {

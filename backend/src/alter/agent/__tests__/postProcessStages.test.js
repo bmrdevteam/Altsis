@@ -21,6 +21,7 @@ describe("후처리 단계 목록(#875)", () => {
       "weekend-note",
       "assumed-end-note",
       "week-lead",
+      "pending-card",
       "outcome-audit",
     ]);
     expect(POST_STEPS.filter((step) => step.needsModel).map((step) => step.name)).toEqual([

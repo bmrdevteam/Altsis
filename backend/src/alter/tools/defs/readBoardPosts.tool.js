@@ -17,6 +17,7 @@ import { boardLabel, pickBoard } from "../lib/boardTargets.js";
 import { seoulLabel } from "../lib/wallTime.js";
 import {
   audienceLine,
+  boardNames,
   chars,
   countComments,
   dayOf,
@@ -41,7 +42,7 @@ export const NO_REACTIONS =
   "보드 글에는 반응(좋아요·공감) 기능이 없습니다. 반응 수를 물었으면 표에 「정보 없음」으로 두지 말고 보드 글에는 반응 기능이 없다고 한 줄로 말하세요.";
 
 /** 한 글 본문을 보여 주는 길이. */
-const READ_MAX = 6000;
+const READ_MAX = 12000;
 const LIST_MAX = 10;
 // "댓글 달린 글"은 최근 글을 이만큼 보고 댓글 수로 거른다.
 const COMMENT_SCAN = 200;
@@ -108,7 +109,7 @@ export default defineTool({
         null
       );
       if (!picked.board) {
-        const names = scopeAll.slice(0, 12).map((entry) => `「${boardLabel(entry.board)}」`).join(", ");
+        const names = boardNames(scopeAll);
         const why = picked.missed ? `${quoteWith(args.board.slice(0, 40), "이/가")} 들어간 보드가 없습니다.` : "어느 보드인지 사용자에게 물으세요.";
         return { summary: `${why} 볼 수 있는 보드: ${names}.` };
       }

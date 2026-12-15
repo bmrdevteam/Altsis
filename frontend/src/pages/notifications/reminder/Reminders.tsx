@@ -5,6 +5,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TUpcomingReminder, TReminder, TEventReminder } from "types/reminder";
 import Svg from "assets/svg/Svg";
 import style from "./reminders.module.scss";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 function formatTimeUntil(date: Date | string): string {
   const now = new Date();
@@ -56,10 +57,15 @@ const Reminders = () => {
   const [reminderDate, setReminderDate] = useState("");
   const [reminderTime, setReminderTime] = useState("");
   const [isCreatingReminder, setIsCreatingReminder] = useState(false);
+  // 24시간 밖 리마인더도 보고 지울 수 있게(#1224). 일정 기반 리마인더는 늘 24시간 안만 보인다.
+  // done: 완료한 리마인더를 되돌리거나 지울 수 있게(#1224 13라운드).
+  const [view, setView] = useState<"soon" | "all" | "done">("soon");
+  const showAll = view === "all";
+  const showDone = view === "done";
 
   const loadReminders = async () => {
     try {
-      const { reminders } = await ReminderAPI.RUpcomingReminders();
+      const { reminders } = await ReminderAPI.RUpcomingReminders({ all: showAll, done: showDone });
       setUpcomingReminders((reminders ?? []) as TUpcomingReminder[]);
     } catch (err) {
       ALERT_ERROR(err);
@@ -67,10 +73,12 @@ const Reminders = () => {
   };
 
   useEffect(() => {
-    if (currentUser?._id) {
-      loadReminders();
-    }
-  }, [currentUser?._id]);
+    if (!currentUser?._id) return;
+    loadReminders();
+    // Alter가 확인 카드로 리마인더를 만들거나 고치거나 지우면(refresh "reminders") 다시 읽는다.
+    return onAlterRefresh("reminders", () => void loadReminders());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?._id, view]);
 
   const handleCompleteReminder = async (
     e: React.MouseEvent,
@@ -79,6 +87,27 @@ const Reminders = () => {
     e.stopPropagation();
     try {
       await ReminderAPI.UCompleteReminder({ params: { _id: reminderId } });
+      setUpcomingReminders((prev) =>
+        prev.filter(
+          (r) =>
+            !(
+              r.type === "standalone" &&
+              (r.data as TReminder)._id === reminderId
+            )
+        )
+      );
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const handleReopenReminder = async (
+    e: React.MouseEvent,
+    reminderId: string
+  ) => {
+    e.stopPropagation();
+    try {
+      await ReminderAPI.UReopenReminder({ params: { _id: reminderId } });
       setUpcomingReminders((prev) =>
         prev.filter(
           (r) =>
@@ -160,6 +189,12 @@ const Reminders = () => {
     <div className={style.container}>
       <div className={style.header}>
         <h3 className={style.title}>리마인더</h3>
+        <button className={style.addBtn} style={{ marginLeft: "auto", marginRight: 8 }} onClick={() => setView(showAll ? "soon" : "all")}>
+          {showAll ? "24시간 이내만" : "전체 보기"}
+        </button>
+        <button className={style.addBtn} style={{ marginRight: 8 }} onClick={() => setView(showDone ? "soon" : "done")}>
+          {showDone ? "완료 닫기" : "완료한 것"}
+        </button>
         {!isReminderFormOpen && (
           <button
             className={style.addBtn}
@@ -231,7 +266,7 @@ const Reminders = () => {
 
       <div className={style.list}>
         {upcomingReminders.length === 0 && (
-          <div className={style.empty}>24시간 이내 리마인더가 없습니다</div>
+          <div className={style.empty}>{showDone ? "완료한 리마인더가 없습니다" : showAll ? "끝내지 않은 리마인더가 없습니다" : "24시간 이내 리마인더가 없습니다"}</div>
         )}
         {upcomingReminders.map((reminder, idx) => {
           if (reminder.type === "standalone") {
@@ -244,17 +279,30 @@ const Reminders = () => {
                     <div className={style.itemMemo}>{data.memo}</div>
                   )}
                   <div className={style.itemTime}>
-                    {formatTimeUntil(data.reminderTime)}
+                    {showDone
+                      ? new Date(data.reminderTime).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })
+                      : formatTimeUntil(data.reminderTime)}
                   </div>
                 </div>
                 <div className={style.itemActions}>
-                  <div
-                    onClick={(e) => handleCompleteReminder(e, data._id)}
-                    title="완료"
-                    className={style.actionBtn}
-                  >
-                    <Svg type="check" width="16px" height="16px" />
-                  </div>
+                  {showDone ? (
+                    <button
+                      type="button"
+                      onClick={(e) => handleReopenReminder(e, data._id)}
+                      title="완료 되돌리기"
+                      className={style.addBtn}
+                    >
+                      되돌리기
+                    </button>
+                  ) : (
+                    <div
+                      onClick={(e) => handleCompleteReminder(e, data._id)}
+                      title="완료"
+                      className={style.actionBtn}
+                    >
+                      <Svg type="check" width="16px" height="16px" />
+                    </div>
+                  )}
                   <div
                     onClick={(e) => handleDeleteReminder(e, data._id)}
                     title="삭제"

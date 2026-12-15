@@ -12,6 +12,7 @@ import { Enrollment, Registration, Syllabus } from "../../../models/index.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
 import { teachesCourse } from "./courseRole.js";
+import { findCoursesInReach, ownCourses } from "./courseReach.js";
 
 export const MY_STUDENTS_LIMIT = 200;
 const COURSE_LIMIT = 30;
@@ -97,6 +98,7 @@ export const listMyStudents = async ({
   scope = "all",
   course = "",
   limit = MY_STUDENTS_LIMIT,
+  schoolWide = false,
 }) => {
   const byStudent = new Map();
   const touch = (id) => {
@@ -127,22 +129,20 @@ export const listMyStudents = async ({
   }
 
   let courseTitles = [];
+  let reach = "mine";
   if (wantCourses) {
-    const filter = {
-      season: seasonId,
-      school: schoolId,
-      $or: [{ user: userId }, { "teachers._id": userId }],
-    };
-    if (courseQuery) filter.classTitle = { $regex: escapeRegex(courseQuery), $options: "i" };
-    const courses = await Syllabus(academyId)
-      .find(filter)
-      .select("classTitle user teachers")
-      .sort({ classTitle: 1, _id: 1 })
-      .limit(COURSE_LIMIT + 1)
-      .lean();
+    // 이름을 준 수업이 내 수업에 없으면 학교 관리자는 학교 전체에서 찾는다(#1179, lib/courseReach.js).
+    const { rows: courses, reach: found } = await findCoursesInReach({
+      find: (filter) => Syllabus(academyId).find(filter).select("classTitle user teachers").sort({ classTitle: 1, _id: 1 }).limit(COURSE_LIMIT + 1).lean(),
+      base: { season: seasonId, school: schoolId },
+      own: ownCourses(userId),
+      title: courseQuery ? { $regex: escapeRegex(courseQuery), $options: "i" } : null,
+      schoolWide,
+    });
+    reach = found;
     if ((courses || []).length > COURSE_LIMIT) partial = true;
-    // 개설만 하고 다른 선생님이 가르치는 수업의 수강생은 내 학생이 아니다.
-    const kept = (courses || []).slice(0, COURSE_LIMIT).filter((row) => teachesCourse(row, userId));
+    // 개설만 하고 다른 선생님이 가르치는 수업의 수강생은 내 학생이 아니다(학교 전체에서 찾은 수업은 그 수업 그대로).
+    const kept = (courses || []).slice(0, COURSE_LIMIT).filter((row) => reach === "school" || teachesCourse(row, userId));
     const titleOf = new Map(kept.map((row) => [String(row._id), clip(row.classTitle, TITLE_CHARS)]));
     courseTitles = [...titleOf.values()].filter(Boolean);
     if (titleOf.size) {
@@ -209,5 +209,6 @@ export const listMyStudents = async ({
     partial,
     courses: fitBudget(courseTitles, 1000),
     courseQuery,
+    reach,
   };
 };

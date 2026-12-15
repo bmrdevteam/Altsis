@@ -14,14 +14,16 @@ import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
 import { asksToSeeSaved } from "../routing/rules/afterSave.js";
-import { notForSummary, unsupportedAsks } from "../routing/rules/notFor.js";
+import { writeAskRefusal } from "../routing/rules/writeAsk.js";
 import { auditStep, publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
 import { attachAfterSave } from "./lib/afterSaveSteps.js";
+import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
+import { normalizeModelArgs } from "./lib/modelText.js";
 
 const writeTools = new Map();
 
@@ -118,7 +120,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     return { summary: "예약·이벤트 실행에서는 저장하지 않습니다.", error: "FORBIDDEN", readOnly: true };
   }
   if (readStepRefusal(ctx)) return readStepRefusal(ctx); // 이어 하는 턴의 보여 주기 단계(#1177, lib/resumeGuard.js)
-  const parsed = tool.input.safeParse(rawInput || {});
+  const parsed = tool.input.safeParse(normalizeModelArgs(rawInput || {})); // #1270
   if (!parsed.success) {
     return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
   }
@@ -131,8 +133,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     };
   }
   // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, routing/rules/notFor.js).
-  const unsupported = unsupportedAsks(tool, ctx?.userMessage ?? ctx?.message ?? "");
-  if (unsupported.length) return { summary: notForSummary(tool, unsupported), error: "NOT_THIS_TOOL", readOnly: true };
+  const refused = writeAskRefusal(tool, ctx?.userMessage ?? ctx?.message ?? "", parsed.data); // 보여 달라고만 한 말의 만들기도(#1189)
+  if (refused) return refused;
   // 학교 밖 글만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
   const external = externalOnlyWrite(ctx);
   if (external) return external;
@@ -277,7 +279,7 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
   if (!access?.school?._id) {
     return { ok: false, code: "NOT_FOUND", message: "학교를 찾을 수 없어 저장하지 못했습니다." };
   }
-  const parsed = tool.input.safeParse(input || {});
+  const parsed = tool.input.safeParse(normalizeModelArgs(input || {})); // #1270
   if (!parsed.success) {
     return { ok: false, code: "INVALID", message: describeInputIssue(parsed.error) };
   }
@@ -335,9 +337,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
     return commitOne({ ...base, request: record.request, toolName: record.skillId, input: record.payload?.input, pin: record.payload?.pin });
   }
   const results = [];
-  for (const item of items) {
-    results.push(await commitOne({ ...base, request: record.request, toolName: item?.toolName, input: item?.input, pin: item?.pin }));
-  }
+  const pins = chainedPins(); // 같은 대상을 바꾸는 뒤 항목이 앞 항목의 저장에 걸려 멈추지 않게(#1196).
+  for (const item of items) results.push(pins.after(item, await commitOne({ ...base, request: record.request, toolName: item?.toolName, input: item?.input, pin: pins.of(item) })));
   const lines = results.map((one, i) => `${i + 1}. ${one.ok ? one.text : `저장하지 못했습니다. ${one.message}`}`);
   if (!results.some((one) => one.ok)) {
     return { ok: false, code: results[0]?.code || "INVALID", message: lines.join("\n") };

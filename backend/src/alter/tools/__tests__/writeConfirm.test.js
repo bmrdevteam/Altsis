@@ -73,13 +73,18 @@ describe("쓰기 도구 계약", () => {
       "manage_board",
       "manage_course",
       "manage_form",
+      "manage_goal_display",
+      "manage_permission_exceptions",
       "manage_post",
       "manage_record_form",
       "manage_registrations",
+      "manage_reminder",
+      "manage_school_links",
       "manage_school_user",
       "manage_season",
       "remember",
       "remind_responses",
+      "remove_student_records",
       "save_course_evaluations",
       "save_student_records",
       "save_syllabus_info",
@@ -108,6 +113,9 @@ describe("쓰기 도구 계약", () => {
           "manage_form",
           "manage_post",
           "manage_season",
+          "manage_permission_exceptions",
+          "manage_school_links",
+          "manage_goal_display",
           "manage_registrations",
           "manage_school_user",
           "confirm_course",
@@ -445,6 +453,29 @@ describe("제안 → 확인 → 실행", () => {
     );
     expect(out).toMatchObject({ ok: true });
     expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("한 카드에서 같은 대상을 바꾸는 둘째 항목은 첫째 저장에 걸려 멈추지 않는다(#1196)", async () => {
+    let state = "p1";
+    const commit = jest.fn(async (_ctx, data, { pin } = {}) => {
+      if (pin && pin !== state) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 바뀌었습니다.");
+      state = `${state}+${data.title}`;
+      return { summary: `${data.title} 저장` };
+    });
+    defineTool({ ...writeSpec(commit), name: "test_batch_same" });
+    const access = { resolveAccess: async () => ({ school: { _id: "s" }, registration: { role: "teacher" } }) };
+    const items = [
+      { toolName: "test_batch_same", input: { title: "칸" }, pin: "p1" },
+      { toolName: "test_batch_same", input: { title: "권한" }, pin: "p1" },
+    ];
+    const out = await commitWrite({ academyId: "acad", user, record: { skillId: "write_batch", payload: { kind: "tool", items } } }, access);
+    expect(out.text).toBe("1. 칸 저장\n2. 권한 저장");
+    expect(commit.mock.calls.map((call) => call[2])).toEqual([{ pin: "p1" }, { pin: undefined }]);
+    // 남이 카드 뒤에 바꿨으면 첫째가 멈추고, 상태가 그대로라 둘째도 제 지문으로 멈춘다.
+    state = "other";
+    const stale = await commitWrite({ academyId: "acad", user, record: { skillId: "write_batch", payload: { kind: "tool", items } } }, access);
+    expect(stale).toMatchObject({ ok: false });
+    expect(commit.mock.calls.slice(2).map((call) => call[2])).toEqual([{ pin: "p1" }, { pin: "p1" }]);
   });
 
   it("카드를 만들 때 남긴 상태(pin)를 실행할 때 도구에 넘긴다", async () => {

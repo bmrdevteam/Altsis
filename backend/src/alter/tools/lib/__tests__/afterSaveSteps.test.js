@@ -69,6 +69,33 @@ describe("저장 뒤 할 일 구절", () => {
     }
     expect(afterSaveStep("write_post", "제목 바꿔 줘")).toBeNull();
   });
+
+  it("보드 글을 만든 뒤 다른 보드로 옮기라는 말은 write_post 옮기기 단계가 된다(#1221 재검증)", () => {
+    const ask =
+      "'[Muse 시험] 비공개 보드 검증 20261215' 보드에 비공개 글 '[Muse 시험] 12월15일 밤 이동 점검'을 본문 '[Muse 시험] 이동 전 본문: 준비물 목록을 확인했습니다.'로 만든 뒤, 그 글을 '[Muse 시험] 보드 관리 검증 20261215' 보드로 이동해 줘. 제목·본문·비공개 상태는 그대로 유지해 줘.";
+    const clause = afterSaveClause(ask);
+    expect(clause).toBe("그 글을 '[Muse 시험] 보드 관리 검증 20261215' 보드로 이동해 줘");
+    expect(afterSaveStep("write_post", clause)).toMatchObject({ tool: "write_post", quote: clause });
+    expect(afterSaveStep("write_post", clause).purpose).toContain("옮기기");
+    expect(publishesAfterSave(ask)).toBe(false);
+    // 일정은 옮기기가 날짜 고치기다.
+    expect(afterSaveStep("create_calendar_event", "30일로 옮겨 줘")).toMatchObject({ tool: "update_my_calendar_event" });
+  });
+});
+
+describe("지운 뒤 다시 읽기(#787 4R)", () => {
+  const ask = "그 글을 삭제하고, 「866 시험용 보드」 게시글 수를 다시 읽어서 알려 줘.";
+
+  it("지우기 뒤의 다시 읽기 구절은 그 글이 있던 보드를 읽는 단계다", () => {
+    const clause = afterSaveClause(ask);
+    expect(clause).toBe("「866 시험용 보드」 게시글 수를 다시 읽어서 알려 줘");
+    expect(afterSaveStep("manage_post", clause)).toMatchObject({ tool: "read_board_posts", quote: clause });
+    expect(afterSaveStep("delete_my_calendar_event", "이번 주 일정 다시 보여 줘")).toMatchObject({ tool: "get_my_calendar" });
+    // 지우기 뒤 고치기·지우기는 다시 읽기가 아니고, 일정 만들기 뒤 「알려 줘」는 여전히 단계가 아니다.
+    expect(afterSaveStep("manage_post", "다른 글 제목도 바꿔 줘")).toBeNull();
+    expect(afterSaveStep("create_calendar_event", "알려 줘")).toBeNull();
+    expect(afterSaveClause("12월 일정 지운 뒤 남은 일정 보여 줘")).toBe("남은 일정 보여 줘");
+  });
 });
 
 describe("카드에 계획 붙이기", () => {
@@ -87,6 +114,15 @@ describe("카드에 계획 붙이기", () => {
     ]);
     const record = await loadRecord("acad", card.confirmation.id);
     expect(record.payload.plan.id).toBe(ctx.writeTurn.plan.id);
+  });
+
+  it("글 지우기 카드 뒤에 보드 다시 읽기 단계를 붙인다(읽기 도구도 찾는다)", async () => {
+    const ask = "그 글을 삭제하고, 「866 시험용 보드」 게시글 수를 다시 읽어서 알려 줘.";
+    const ctx = turnCtx(ask);
+    await cardTool.handler(ctx, { title: "4R 보드 흐름" });
+    const note = await attachAfterSave(ctx, "manage_post", writeToolOf);
+    expect(note).toContain("카드에 붙였습니다");
+    expect(ctx.writeTurn.plan.steps).toEqual([expect.objectContaining({ tool: "read_board_posts", kind: "read", status: "pending" })]);
   });
 
   it("모델이 이미 적었거나, 이어 하는 턴이거나, 다음 단계가 없으면 그대로 둔다", async () => {

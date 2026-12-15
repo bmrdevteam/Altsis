@@ -28,7 +28,7 @@ const REGS = {
   [NOW._id]: [
     { user: "u1", role: "teacher" },
     { user: "u2", role: "teacher" },
-    { user: "u3", role: "student", grade: "2학년", group: "1반" },
+    { user: "u3", role: "student", grade: "2학년", group: "1반", teacherName: "김담임", subTeacherName: "이관리" },
     { user: "u4", role: "student", grade: "1학년", group: "3반" },
   ],
   [PREV._id]: [{ user: "u7", role: "teacher" }],
@@ -62,7 +62,9 @@ describe("search_school_users(#1159)", () => {
       { name: "이관리", id: "lee", level: "학교 관리자", role: "교사" },
       { name: "최레거시", id: "legacy", level: "학교 관리자", role: "미등록" },
     ]);
-    expect(out.users.find((row) => row.id === "hong20")).toEqual({ name: "홍길동", id: "hong20", level: "구성원", role: "학생", grade: "2학년", group: "1반" });
+    expect(out.users.find((row) => row.id === "hong20")).toEqual({ name: "홍길동", id: "hong20", level: "구성원", role: "학생", grade: "2학년", group: "1반", homeroom: "김담임", subHomeroom: "이관리" });
+    // 담임이 적히지 않은 학생은 칸을 비우지 않고 뺀다(#1245: 담임을 "정보 없음"으로 답하던 것).
+    expect(out.users.find((row) => row.id === "hong21").homeroom).toBeUndefined();
     expect(out.counts).toEqual({ level: { "아카데미 관리자": 1, "학교 관리자": 2, 구성원: 4 }, role: { 교사: 2, 학생: 2, 미등록: 3 } });
     const text = JSON.stringify(out);
     for (const secret of ["example.com", "010-", "gmail", "snsId", "email", "tel"]) expect(text).not.toContain(secret);
@@ -140,6 +142,6 @@ describe("등급 판정(policy/schoolUserAccess)", () => {
 
   test("명단 줄에는 고른 값만 남는다", () => {
     const rows = schoolUserRows([{ _id: "u1", userId: "a", userName: "가", auth: "member", password: "x", email: "e@x", schools: [] }], [], { schoolId: S1 });
-    expect(rows).toEqual([{ name: "가", id: "a", level: "member", role: "none", grade: "", group: "" }]);
+    expect(rows).toEqual([{ name: "가", id: "a", level: "member", role: "none", grade: "", group: "", homeroom: "", subHomeroom: "" }]);
   });
 });

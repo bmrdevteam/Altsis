@@ -97,11 +97,46 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     expect(removing.summary).toMatch(/빼기는 사람 이름/);
   });
 
+  test("#1159 학년·반 학생 전원은 코드가 학기 등록에서 읽는다(수업이 없어도)", async () => {
+    const rows = [1, 2].map((n) => ({ user: `g${n}`, userId: `love0${n}`, userName: `사랑0${n}`, role: "student", grade: "2" }));
+    const loadGradeRoster = async (one, said) => ({ rows, more: false, label: `${said}학년` });
+    const plan = await manageBoard.propose(ctx({ deps: { loadGradeRoster } }), { action: "addMembers", grade: "2" });
+    expect(plan.summary).toMatch(/「2학년 과학」 보드에 2학년 학생 2명을 구성원으로 넣습니다: 사랑01, 사랑02\(모두 학생 2학년\)\./);
+    expect(plan.input.grade).toBe("2");
+    const missing = await manageBoard.propose(ctx({ deps: { loadGradeRoster: async () => ({ error: "이번 학기 3학년 학생이 없습니다." }) } }), { action: "addMembers", grade: "3" });
+    expect(missing.summary).toMatch(/3학년 학생이 없습니다/);
+    const removing = await manageBoard.propose(ctx(), { action: "removeMembers", grade: "2" });
+    expect(removing.summary).toMatch(/빼기는 사람 이름/);
+  });
+
   test("빼기는 그 보드 명단에서 찾고 글쓴이 권한도 빠진다고 적는다", async () => {
     const plan = await manageBoard.propose(ctx(), { action: "removeMembers", people: ["하늘"] });
     expect(plan.summary).toBe("「2학년 과학」 보드에서 1명을 뺍니다: 김하늘. 글쓴이 권한도 함께 빠지고, 이미 낸 응답은 남습니다.");
     const missing = await manageBoard.propose(ctx(), { action: "removeWriters", people: ["김하늘"] });
     expect(missing.summary).toMatch(/이 보드 글쓴이에 없습니다/);
+  });
+
+  test("#1317 명단 줄이 몽구스 하위 문서처럼 값을 프로토타입에 두어도 빼기 카드를 누르면 저장된다", async () => {
+    // 몽구스 문서는 값을 게터로 두어 펼치면({...row}) userId가 빠진다. 카드와 저장이 같은 사람으로 셈해야 한다.
+    class Row {
+      constructor(data) {
+        Object.defineProperty(this, "_doc", { value: data });
+      }
+      get user() { return this._doc.user; }
+      get userId() { return this._doc.userId; }
+      get userName() { return this._doc.userName; }
+    }
+    const rows = [new Row({ user: "p1", userId: "kim01", userName: "김하늘" }), new Row({ user: "p2", userId: "lee01", userName: "이바다" })];
+    const calls = [];
+    const deps = {
+      loadManagedBoards: async () => [boardRow({ members: { users: rows } })],
+      boardControllers: { removeMemberUser: ok((req) => (calls.push(req.query), { board: {} })) },
+    };
+    const plan = await manageBoard.propose(ctx({ deps }), { action: "removeMembers", people: ["김하늘", "이바다"] });
+    expect(plan.summary).toMatch(/2명을 뺍니다: 김하늘, 이바다/);
+    const done = await manageBoard.commit(ctx({ deps }), plan.input, { pin: plan.pin });
+    expect(calls).toEqual([{ userId: "kim01" }, { userId: "lee01" }]);
+    expect(done.summary).toMatch(/2명을 구성원에서 뺐습니다/);
   });
 
   test("누르면 화면과 같은 컨트롤러를 같은 사용자로 부르고, 카드 뒤 보드가 바뀌면 멈춘다", async () => {

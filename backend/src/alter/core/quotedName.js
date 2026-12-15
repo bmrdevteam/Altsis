@@ -1,0 +1,43 @@
+/**
+ * 사용자가 따옴표로 불러 준 이름은 그대로 쓴다는 계약.
+ * 모델이 지은 제목이 사용자가 따옴표로 준 이름의 앞이나 뒤를 잘라 낸 것이면 그 이름으로 되돌린다
+ * (#1194: 「[Muse 시험] 밤 점검 신청 양식」을 요청했는데 카드 제목이 「밤 점검 신청 양식」이었다).
+ * 사용자가 다른 이름을 정해 달라고 한 경우처럼 따옴표 이름과 겹치지 않는 제목은 건드리지 않는다.
+ */
+
+const QUOTED = /'([^'\n]{2,120})'|"([^"\n]{2,120})"|‘([^’\n]{2,120})’|“([^”\n]{2,120})”|「([^」\n]{2,120})」|『([^』\n]{2,120})』/g;
+
+const squash = (text) => String(text || "").replace(/\s+/g, "");
+
+/** 말 속 따옴표 안의 글(앞뒤 공백 뺌). */
+export const quotedNames = (message) =>
+  [...String(message || "").matchAll(QUOTED)].map((match) => match.slice(1).find(Boolean).trim()).filter(Boolean);
+
+/**
+ * @param {string} title 모델이 정한 제목
+ * @param {string} message 사용자 말
+ * @returns {string} 따옴표 이름을 잘라 낸 제목이면 그 이름, 아니면 title 그대로
+ */
+export const keepQuotedName = (title, message) => {
+  const short = squash(title);
+  if (!short) return title;
+  const names = quotedNames(message);
+  if (names.some((name) => squash(name) === short)) return title;
+  const fuller = names.filter((name) => {
+    const full = squash(name);
+    return full.length > short.length && (full.startsWith(short) || full.endsWith(short));
+  });
+  return fuller.length === 1 ? fuller[0] : title;
+};
+
+/**
+ * 검색에 넘기는 질문이 사용자가 따옴표로 준 글자를 잃었으면 그 글자를 그대로 붙인다(#1242 14라운드).
+ * 「'[Muse 시험]'이 들어간 양식」을 에이전트가 「Muse 시험이 들어간 양식」으로 바꿔 넘기자 괄호 없는 양식이 섞이고
+ * 괄호 있는 양식 셋이 빠졌다. 검색 모델은 사용자 말을 보지 못하므로 질문에 남긴다.
+ */
+export const withQuotedNames = (question, message) => {
+  const flat = squash(question);
+  const lost = quotedNames(message).filter((name) => !flat.includes(squash(name)));
+  if (!lost.length) return question;
+  return `${question}\n(사용자가 따옴표로 준 글자, 그대로 찾기: ${lost.map((name) => `'${name}'`).join(", ")})`;
+};

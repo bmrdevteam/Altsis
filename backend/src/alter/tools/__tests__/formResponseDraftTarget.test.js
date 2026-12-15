@@ -57,3 +57,33 @@ describe("응답 초안이 일할 자리(#829 #830)", () => {
     expect(resolveFormResponseDraftContext({ ctx })).toBeNull();
   });
 });
+
+describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () => {
+  const { formResponseScreenNote } = jest.requireActual("../lib/formResponseDraftTarget.js");
+  const { buildTurnNotes, TURN_NOTES } = jest.requireActual("../../agent/turnNotes/index.js");
+  const page = { pageType: "form-response", label: "[Muse 시험] 게시판 · 별무리학교 결재 시스템", fields: [{ id: "f1", label: "제목" }] };
+
+  it("응답 화면이고 칸이 왔으면 응답 칸 채우기·바꾸기는 응답 초안이라고 알린다", () => {
+    const note = formResponseScreenNote(page);
+    expect(note).toContain("별무리학교 결재 시스템");
+    expect(note).toContain("use_skill skillId form-response-draft");
+    expect(note).toContain("결재자·회람");
+    expect(formResponseScreenNote({ ...page, fields: [] })).toBe("");
+    expect(formResponseScreenNote({ pageType: "activity", fields: page.fields })).toBe("");
+  });
+
+  it("대화 턴에 use_skill이 있을 때만 붙는다", () => {
+    const turn = (runnable, mode = "chat") => ({
+      message: "결재자와 회람은 관리자뮤즈 선생님으로 지정해 줘.",
+      input: {},
+      ctx: { pageContext: page },
+      mode,
+      runnable,
+      skillGate: { actor: {} },
+    });
+    const only = TURN_NOTES.filter((one) => one.id === "form-response-screen");
+    const ids = (t) => buildTurnNotes(t, only).applied.map((one) => one.id);
+    expect(ids(turn([{ name: "use_skill" }]))).toContain("form-response-screen");
+    expect(ids(turn([]))).not.toContain("form-response-screen");
+  });
+});

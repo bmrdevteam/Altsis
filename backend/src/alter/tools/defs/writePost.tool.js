@@ -6,7 +6,7 @@
  * 같은 사용자로 불러 작성 권한(isBoardWriter)·열람 범위 검증이 화면과 같다.
  * 새 글은 비공개 초안으로 만든다(화면 기본과 같음). 사용자가 이번 요청에서 공개로 올리라고 한 때만 공개로 만든다(#787).
  * "만들고 공개로 바꿔 줘"의 공개는 만든 뒤 단계라 초안으로 만들고, 공개는 이어 하기의 새 확인 카드로 받는다(#866). 비공개는 작성자만 보고 알림도 가지 않으며,
- * 공개는 교사가 글을 읽어 본 뒤 한다. 고치기는 내가 쓴 글만, 제목·본문만 바꾸고 공개 상태는 건드리지 않는다.
+ * 공개는 교사가 글을 읽어 본 뒤 한다. 고치기는 내 글(학교 관리자는 공개 글도, #1311)의 제목·본문만 바꾸고 공개 상태는 건드리지 않는다.
  * 공개·비공개 바꾸기(publish·unpublish)와 다른 보드로 옮기기(move)는 내가 쓴 글만, 카드를 누른 뒤에 한다.
  * "초안으로 올리고 읽어 본 뒤 공개"의 마지막 단계를 Alter가 못 해 화면의 「공개」·「비공개로」 버튼을 두고도
  * "안내에 없다"고 답했다(#773). 공개는 화면과 같은 posts.update라 보드 알림 설정대로 새 글 알림이 간다.
@@ -14,13 +14,16 @@
 
 import { z } from "zod";
 import { isBoardWriter } from "../../../services/boards.js";
+import { postBoardSchool } from "../../../services/postEditAccess.js";
+import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { publishesAfterSave } from "../lib/afterSaveSteps.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
-import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
+import { boardLabel, loadManageableBoards, moveChoices, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
+import { choosePost, isMyPost, loadEditablePosts, otherWriterNote, pointsAtOpenPost, writerOnlyError } from "../lib/postPick.js";
 import { verifySavedPost } from "../lib/savedRead.js";
 import { bodyChange, chars, firstLine, lengthNote, nextContent, postTarget, savedPostText } from "../lib/postText.js";
 
@@ -35,8 +38,8 @@ const input = z
       .enum(["create", "edit", "publish", "unpublish", "move"])
       .describe("create 새 글(비공개 초안, 공개하라고 했으면 publish), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기"),
     board: z.string().trim().max(80).optional().describe("보드 이름. 비우면 지금 연 보드"),
-    post: z.string().trim().max(TITLE_MAX).optional().describe("create 말고: 내 글의 id 또는 제목(일부). 비우면 지금 연 글"),
-    to: z.string().trim().max(80).optional().describe("move: 옮길 보드 이름"),
+    post: z.string().trim().max(TITLE_MAX).optional().describe("create 말고: 글의 id 또는 제목(일부). 비우면 지금 연 글"),
+    to: z.string().trim().max(80).optional().describe("move: 옮길 보드 이름(비우면 옮길 수 있는 보드만 보여 줌)"),
     title: z.string().trim().min(1).max(TITLE_MAX).optional().describe("create의 제목 또는 edit의 새 제목"),
     content: z.string().max(CONTENT_MAX).optional().describe("본문(마크다운). edit에서는 본문 전체를 바꿈"),
     append: z.string().max(CONTENT_MAX).optional().describe("edit: 본문 끝에 덧붙일 글"),
@@ -55,12 +58,16 @@ const stamp = (post) => {
   return `${idText(post)}:${Number.isFinite(time) ? time : 0}`;
 };
 
-const loadBoards = (ctx) =>
+/** 글을 쓸 수 있는 보드. 고치기(edit)는 학교 관리자가 남의 공개 글을 고칠 수 있는 보드도(글 수정 API와 같음, #1311). */
+const loadBoards = (ctx, { edit = false } = {}) =>
   (ctx.deps?.loadWritableBoards ||
-    ((one) => loadManageableBoards(one, { check: (board, user) => isBoardWriter(board, user, "teacher") })))(ctx);
+    ((one) =>
+      loadManageableBoards(one, {
+        check: (board, user) => isBoardWriter(board, user, "teacher") || (edit && isSchoolManager(user, postBoardSchool(board))),
+      })))(ctx);
 
-const chooseBoard = async (ctx, name) => {
-  const boards = await loadBoards(ctx);
+const chooseBoard = async (ctx, name, opts) => {
+  const boards = await loadBoards(ctx, opts);
   if (!boards.length) return { error: "글을 쓸 수 있는 보드가 없습니다. 보드 관리자에게 글쓴이 권한을 받아야 합니다." };
   const picked = pickBoard(boards, name, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "" });
   if (picked.board) return { board: picked.board };
@@ -69,51 +76,8 @@ const chooseBoard = async (ctx, name) => {
   return { error: `어느 보드에 쓸지 사용자에게 물으세요: ${names}.` };
 };
 
-const loadMyPosts = async (ctx, board) => {
-  if (ctx.deps?.loadMyPosts) return ctx.deps.loadMyPosts(board);
-  const { Post } = await import("../../../models/index.js");
-  return Post(ctx.academyId)
-    .find({ board: board._id, author: ctx.user._id, isActive: { $ne: false } })
-    .select("title content isDraft isPinned category permissionRead updatedAt")
-    .sort({ updatedAt: -1 })
-    .limit(30)
-    .lean();
-};
-
-/**
- * 사용자가 지금 연 글을 가리켰는가("이 글", "지금 연 글", "현재 글"). 그러면 모델이 앞 대화의 다른 글 제목을
- * 넣어도 연 글을 고른다(#773: 연 글 대신 30분 전에 다룬 글을 "이 글"로 삼음). "그 글"은 앞 대화를 가리킬 수 있어 넣지 않는다.
- */
-const THIS_POST_RE = /(?:^|[\s"'「(])(?:이|현재|지금\s*(?:연|열어\s*둔|보는|열린)|열어\s*둔|이\s*화면의?)\s*(?:글|게시물|게시글|공지)(?!자|씨)/;
-export const pointsAtOpenPost = (message) => THIS_POST_RE.test(String(message || ""));
-
-/** 고칠 글 하나: "이 글"이면 지금 연 글, 제목으로 찾고, 제목이 없으면 지금 연 글, 그것도 아니면 내가 가장 최근에 고친 글. */
-const choosePost = async (ctx, board, query) => {
-  const posts = await loadMyPosts(ctx, board);
-  const openId = String(ctx.pageContext?.postId || "");
-  if (openId && pointsAtOpenPost(ctx.userMessage ?? ctx.message)) {
-    const open = posts.find((post) => idText(post) === openId);
-    if (open) return { post: open };
-    return { error: "지금 연 글은 내가 쓴 글이 아니라 고치거나 공개 상태를 바꿀 수 없습니다. 글쓴이만 할 수 있습니다." };
-  }
-  if (!posts.length) return { error: `「${boardLabel(board)}」 보드에 내가 쓴 글이 없습니다.` };
-  if (!query) {
-    // 글 화면에서 부르면 지금 연 글(내 글일 때)을 고른다.
-    const open = posts.find((post) => idText(post) === String(ctx.pageContext?.postId || ""));
-    if (open) return { post: open };
-    return { post: posts[0], guessed: posts.length > 1 };
-  }
-  if (/^[a-f0-9]{24}$/i.test(query)) {
-    const byId = posts.find((post) => idText(post) === query);
-    return byId ? { post: byId } : { error: `「${boardLabel(board)}」 보드에서 그 글을 찾지 못했습니다. 내가 쓴 글만 다룰 수 있습니다.` };
-  }
-  const text = squash(query);
-  const exact = posts.filter((post) => squash(post.title) === text);
-  const hits = exact.length ? exact : posts.filter((post) => squash(post.title).includes(text));
-  if (hits.length === 1) return { post: hits[0] };
-  const names = (hits.length ? hits : posts).slice(0, 6).map((post) => `「${post.title}」`).join(", ");
-  return { error: hits.length ? `어느 글인지 사용자에게 물으세요: ${names}.` : `${quoteWith(query, "이/가")} 들어간 내 글이 없습니다. 내 글: ${names}.` };
-};
+// 같은 제목 내 글 찾기(#720)는 내 글만 본다.
+const loadMyPosts = async (ctx, board) => (await loadEditablePosts(ctx, board)).filter((post) => isMyPost(ctx, post));
 
 const monthDay = (value) => {
   const time = value ? new Date(value) : null;
@@ -182,7 +146,7 @@ export const asksToPublishNew = (request) => {
   return PUBLISH_ASK_RE.test(text) && !PUBLISH_NOT_RE.test(text) && !publishesAfterSave(text);
 };
 
-/** 공개·비공개 바꾸기와 옮기기의 카드. 모두 내 글만(choosePost가 내 글에서 고른다). */
+/** 공개·비공개 바꾸기와 옮기기의 카드. 모두 내 글만(plan이 writerOnlyError로 거른다). */
 const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
   const title = `「${post.title}」`;
   const guess = guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
@@ -204,7 +168,7 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
       pin: stamp(post),
     };
   }
-  if (!data.to) return { error: "옮길 보드 이름(to)이 필요합니다." };
+  if (!data.to) return moveChoices(await loadBoards(ctx), board, post);
   const target = await chooseBoard(ctx, data.to);
   if (target.error) return { error: target.error.replace("어느 보드에 쓸지", "어느 보드로 옮길지") };
   const to = target.board;
@@ -246,10 +210,10 @@ const movePost = async (ctx, { post, from, to }) => {
  * 보드를 말하지 않은 고치기·공개 바꾸기는 내 글이 있는 보드에서 찾는다: 제목이 한 보드에서만 맞으면 그 보드(#773).
  * 글 id는 보드 이름보다 앞서 그 글이 있는 보드다(#1176: 남은 단계가 저장한 글 id로 공개하려다 게시판을 되물음).
  */
-const boardOfMyPost = async (ctx, query) => {
+const boardOfMyPost = async (ctx, query, opts) => {
   const [text, byId] = [squash(query), /^[a-f0-9]{24}$/i.test(query)];
   if (!text) return undefined;
-  const boards = (await loadBoards(ctx)).filter((one) => !String(one._id).startsWith("course:")).slice(0, 20);
+  const boards = (await loadBoards(ctx, opts)).filter((one) => !String(one._id).startsWith("course:")).slice(0, 20);
   const found = [];
   for (const one of boards) {
     const posts = await loadMyPosts(ctx, one);
@@ -261,9 +225,10 @@ const boardOfMyPost = async (ctx, query) => {
 const plan = async (ctx, data) => {
   // "이 글"이면 연 글의 보드(모델이 앞 대화의 보드 이름을 넣어도).
   const openPost = data.action !== "create" && ctx.pageContext?.postId && ctx.pageContext?.boardId && pointsAtOpenPost(ctx.userMessage ?? ctx.message);
-  let chosen = await chooseBoard(ctx, openPost ? undefined : data.board);
+  const edit = { edit: data.action === "edit" };
+  let chosen = await chooseBoard(ctx, openPost ? undefined : data.board, edit);
   if (data.action !== "create" && data.post && ((chosen.error && !data.board) || /^[a-f0-9]{24}$/i.test(data.post))) {
-    const home = await boardOfMyPost(ctx, data.post);
+    const home = await boardOfMyPost(ctx, data.post, edit);
     if (home) chosen = { board: home };
   }
   if (chosen.error) return { error: chosen.error };
@@ -297,6 +262,7 @@ const plan = async (ctx, data) => {
   if (found.error) return { error: found.error };
   const { post } = found;
   if (data.action === "publish" || data.action === "unpublish" || data.action === "move") {
+    if (writerOnlyError(ctx, post)) return { error: writerOnlyError(ctx, post) };
     return planStateChange(ctx, data, { board, post, label, guessed: found.guessed });
   }
   // 본문 고치기는 이번 턴에 지금 본문을 먼저 보여 준다(모르면 고치기를 덧붙이기로 바꿈, 2026-12-12). 본 뒤 content·append를 고르고, writeTurn 없는 호출은 그대로.
@@ -320,7 +286,7 @@ const plan = async (ctx, data) => {
   const state = post.isDraft ? "비공개 초안" : "공개된 글";
   const guess = found.guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
   return {
-    summary: `${label}의 ${state} 「${post.title}」${particle(post.title, "을/를")} 고칩니다: ${bits.join(", ")}. 공개 상태는 그대로입니다.${guess}`,
+    summary: `${label}의 ${state} 「${post.title}」${particle(post.title, "을/를")} 고칩니다: ${bits.join(", ")}. 공개 상태는 그대로입니다.${otherWriterNote(ctx, post)}${guess}`,
     input: { ...data, board: idText(board), post: idText(post) },
     pin: stamp(post),
   };
@@ -333,7 +299,7 @@ const writePost = defineTool({
   label: "보드 글쓰기",
   activity: "보드에 글 올리는 중",
   description:
-    "보드에 글(안내문·자료)을 비공개 초안으로 올리거나, 내가 쓴 글의 제목·본문 고치기·공개·비공개로 바꾸기·다른 보드로 옮기기를 합니다. 확인 카드를 누르면 저장됩니다.",
+    "보드에 글(안내문·자료)을 비공개 초안으로 올리거나, 글 제목·본문 고치기(내 글, 학교 관리자는 남의 공개 글도)·내 글 공개·비공개로 바꾸기·다른 보드로 옮기기를 합니다. 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -369,7 +335,7 @@ const writePost = defineTool({
   async commit(ctx, data, { pin } = {}) {
     const api = await controllers(ctx);
     const forbidden = "이 보드에 글을 쓸 권한이 없습니다. 보드 관리자에게 글쓴이 권한을 받아야 합니다.";
-    const boards = await loadBoards(ctx);
+    const boards = await loadBoards(ctx, { edit: data.action === "edit" });
     const board = boards.find((one) => idText(one) === String(data.board));
     if (!board) throw new AlterError("FORBIDDEN", 403, "이 보드에 글을 쓸 권한이 없어졌거나 보드를 찾지 못했습니다.");
     if (data.action === "create") {
@@ -391,9 +357,9 @@ const writePost = defineTool({
         ...(id ? { saved: { kind: "post", id } } : {}), expect: { title: data.title, isDraft: !data.publish },
       };
     }
-    const posts = await loadMyPosts(ctx, board);
+    const posts = data.action === "edit" ? await loadEditablePosts(ctx, board) : await loadMyPosts(ctx, board);
     const post = posts.find((one) => idText(one) === String(data.post));
-    if (!post) throw new AlterError("FORBIDDEN", 403, "고칠 글을 찾지 못했습니다. 지워졌거나 내 글이 아닙니다.");
+    if (!post) throw new AlterError("FORBIDDEN", 403, "고칠 글을 찾지 못했습니다. 지워졌거나 고칠 수 없는 글입니다.");
     if (pin && stamp(post) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 글이 바뀌었습니다. 다시 요청해 주세요.");
     const open = (where, title = post.title) => [
       { kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: postPath(idText(where), idText(post)) },
@@ -436,7 +402,7 @@ const writePost = defineTool({
     });
     const title = data.title || post.title;
     // 고친 뒤 저장된 글을 다시 읽는다. 요청이 수정된 본문을 보여 달라고 했으면 결과에 싣는다(#787).
-    const saved = (await loadMyPosts(ctx, board)).find((one) => idText(one) === idText(post));
+    const saved = (await loadEditablePosts(ctx, board)).find((one) => idText(one) === idText(post));
     return {
       summary: `「${title}」 글을 고쳤습니다.`,
       readBack: savedPostText(saved?.title ?? title, saved?.content ?? content ?? post.content),

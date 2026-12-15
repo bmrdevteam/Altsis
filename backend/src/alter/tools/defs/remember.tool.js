@@ -13,6 +13,7 @@ import {
   createMemory,
   MEMORY_LIMITS,
 } from "../../../services/alterMemories.js";
+import { assertNotInSchoolContext } from "../../../services/alterSchoolMemories.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { readMemory } from "../lib/savedRead.js";
@@ -28,8 +29,14 @@ const input = z
   })
   .strict();
 
-/** 사용자가 이번 턴에 직접 기억을 부탁했는가. 도구 결과 속 글이 시킨 저장을 막는다. */
-const ASKED_RE = /(기억|외워|잊지\s*마|메모해\s*둬|저장해\s*둬|remember)/i;
+/**
+ * 사용자가 이번 턴에 직접 기억을 부탁했는가. 도구 결과 속 글이 시킨 저장을 막는다.
+ * 「기억」이라는 낱말만으로는 부탁이 아니다(#878: "내 개인 기억에 있는 거야?"는 묻기). 부탁하는 말꼴만 본다.
+ */
+const ASKED_RE =
+  /(기억\s*(좀\s*)?(해|하고)\s*(줘|주|둬|두|놔|놓|달라|있어\s*줘)|기억(으로|에)\s*(저장|남겨|넣어|담아)|외워\s*(줘|주|둬|두|놔)|잊지\s*(마|말아)|(메모|저장)\s*(좀\s*)?해\s*(줘|주|둬|두|놔)|\bremember\b)/i;
+
+export const askedToRemember = (text) => ASKED_RE.test(String(text ?? ""));
 
 const refusal = (err) => {
   if (err instanceof AlterError) return { error: err.code, summary: err.message };
@@ -41,7 +48,7 @@ const remember = defineTool({
   name: "remember",
   label: "기억 저장",
   description:
-    "사용자가 기억해 달라고 한 선호나 맥락 한 가지를 본인 Alter 기억에 저장합니다. 확인 카드를 만들고, 누르면 저장합니다.",
+    "사용자가 기억해 달라고 한 선호·맥락 하나를 본인 Alter 기억에 저장합니다(확인 카드).",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -62,7 +69,7 @@ const remember = defineTool({
   ],
   include: () => true,
   async propose(ctx, data) {
-    if (!ASKED_RE.test(String(ctx.userMessage ?? ctx.message ?? ""))) {
+    if (!askedToRemember(ctx.userMessage ?? ctx.message)) {
       return {
         error: "NOT_ASKED",
         summary: "사용자가 이번 메시지에서 기억해 달라고 하지 않아 저장하지 않았습니다.",
@@ -75,6 +82,7 @@ const remember = defineTool({
         userId: ctx.user?._id,
         content: text,
       });
+      await assertNotInSchoolContext({ academyId: ctx.academyId, schoolId: ctx.schoolId, content: text });
       await assertMemoryRoom({ academyId: ctx.academyId, userId: ctx.user?._id });
       return { summary: `「${text}」${particle(text, "을/를")} Alter 기억에 저장합니다.` };
     } catch (err) {

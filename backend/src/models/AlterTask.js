@@ -19,6 +19,8 @@ const alterTaskSchema = mongoose.Schema(
     state: { type: String, default: "open" },
     planExpiresAt: { type: Date },
     steps: { type: mongoose.Schema.Types.Mixed, default: [] },
+    // 계획을 건 첫 확인 카드의 상태(눌렀나·취소했나). 완료 수를 요청 전체로 센다(#877).
+    head: { type: mongoose.Schema.Types.Mixed, default: null },
     expiresAt: { type: Date },
   },
   { timestamps: true }

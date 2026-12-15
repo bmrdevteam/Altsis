@@ -20,7 +20,8 @@ const NOW = new Date("2026-12-08T07:00:00Z");
 const VARIANTS = [
   { id: "chat", protocol: "native", mode: "chat", deps: {}, budget: 9500 },
   { id: "chat-not-board", protocol: "native", mode: "chat", deps: { boardWork: false }, budget: 6500 },
-  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 22000 },
+  // 2026-12-16 #1159 P1 관리자 도구 묶음(권한 예외·학교 대시보드)으로 22000 → 24000. 실제 턴은 갈래(deps.work)만 실어 이보다 훨씬 짧다.
+  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 24000 },
   { id: "chat-trigger", protocol: "native", mode: "chat", deps: { includeTriggerTool: true }, budget: 6500 },
   { id: "schedule", protocol: "native", mode: "schedule", deps: { includeScheduleTool: false }, budget: 5000 },
   {

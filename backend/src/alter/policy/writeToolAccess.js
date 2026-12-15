@@ -56,6 +56,10 @@ export const WRITE_TOOL_ACCESS = {
     who: "본인",
     direct: "services/personalPlannerWrites.js createPersonalReminder (user = 카드를 누른 본인)",
   },
+  manage_reminder: {
+    who: "본인",
+    direct: "services/personalReminders.js update·complete·deletePersonalReminder (user = 카드를 누른 본인, 남의 리마인더는 찾지 못함)",
+  },
   decide_approvals: {
     who: "그 결재 차례인 결재자(컨트롤러 판정)",
     saves: ["altSheetRows.bulkApprove"],
@@ -96,6 +100,30 @@ export const WRITE_TOOL_ACCESS = {
     who: "그 양식 학교의 관리자(학교가 없는 양식은 학교 관리자 누구나)",
     saves: ["forms.update", "forms.copy", "forms.archive", "forms.restore"],
     mirrors: { isAdManager: "canManageAdminForms", requireFormSchoolManager: "canManageAdminForm" },
+  },
+  manage_permission_exceptions: {
+    who: "그 학기 학교의 관리자(학교 관리 「학기」 > 「권한」 탭과 같음)",
+    saves: ["seasons.addPermissionException", "seasons.removePermissionException", "seasons.updatePermission"],
+    mirrors: {
+      isAdManager: "canManageSeasons",
+      requireSeasonSchoolManager: "canManageSeason",
+    },
+  },
+  manage_school_links: {
+    who: "그 학교의 관리자(학교 관리 「링크」 탭과 같음)",
+    saves: ["schools.updateLinks"],
+    mirrors: {
+      isAdManager: "hasAnySchoolManagerRole",
+      requireSchoolManagerParam: "isSchoolManager",
+    },
+  },
+  manage_goal_display: {
+    who: "그 학교의 관리자(학교 관리 「목표」 탭과 같음)",
+    saves: ["schools.updateGoalDisplay"],
+    mirrors: {
+      isAdManager: "hasAnySchoolManagerRole",
+      requireSchoolManagerParam: "isSchoolManager",
+    },
   },
   manage_post: {
     who: "글 비공개·지우기는 작성자나 그 보드 학교 관리자, 고정은 그 보드 학교 관리자",
@@ -147,6 +175,10 @@ export const WRITE_TOOL_ACCESS = {
   remind_responses: {
     who: "그 활동을 볼 수 있는 교사(컨트롤러 판정)",
     saves: ["altSheetRows.sendReminder"],
+  },
+  remove_student_records: {
+    who: "기록을 쓸 수 있는 교사(컨트롤러 판정)",
+    saves: ["archives.findByRegistration", "archives.updateByRegistration"],
   },
   save_course_evaluations: {
     who: "수업 담당 교사, 학교 관리자(컨트롤러 판정)",

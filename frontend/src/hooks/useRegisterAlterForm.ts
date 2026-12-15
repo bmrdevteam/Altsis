@@ -1,9 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useAlter, TAlterFormDraft } from "contexts/alterContext";
-import {
-  clipText,
-  finalizeChatSnapshot,
-} from "utils/alterChatSnapshot";
+import { finalizeChatSnapshot } from "utils/alterChatSnapshot";
+import { FORM_BLOCKS_LEGEND, formAnswerFields, formBlocksReadText } from "utils/alterFormBlocks";
 import { applyFormDraftToBlocks } from "utils/formDraftApply";
 import { EditorBlock } from "editor/types";
 import { buildFormListSnapshot } from "utils/alterFormList";
@@ -66,35 +64,30 @@ const useRegisterAlterForm = (params: Params) => {
           const snap = buildFormListSnapshot(cur.list, cur.tab || formTypeLabel(cur.formType), cur.shown);
           return finalizeChatSnapshot(snap, { dataExpand: opts?.dataExpand });
         }
-        const cap = opts?.dataExpand ? 20 : 8;
-        const lines = blocks.slice(0, cap).map((b, i) => {
-          if (b.type === "table") {
-            const table = (b.data as { table?: unknown[][] })?.table || [];
-            return `${i + 1}. 표 ${table.length}행 × ${table[0]?.length || 0}열`;
-          }
-          if (b.type === "paragraph") {
-            return `${i + 1}. 텍스트 ${clipText(
-              String((b.data as { text?: string })?.text || ""),
-              80
-            )}`;
-          }
-          return `${i + 1}. ${b.type}`;
-        });
+        // 표를 크기로만, 글을 80자로만 보내 칸 이름·입력칸·안내 문구를 "정보 없음"이라 답했다(#1230). 보이는 대로 싣고, 넘치면 자른 곳을 알린다.
+        const read = formBlocksReadText(blocks, opts?.dataExpand ? 30000 : 9000);
+        const questions = formAnswerFields(blocks);
         return finalizeChatSnapshot(
           {
-            summary: `관리자 양식 — ${cur.title || params.label || "양식"}`,
+            summary: `관리자 양식 — ${cur.title || params.label || "양식"}. ${FORM_BLOCKS_LEGEND}`,
             items: [
               {
                 title: String(cur.title || "(제목 없음)"),
                 fields: {
                   유형: formTypeLabel(cur.formType),
-                  블록: lines.join("\n") || "(없음)",
+                  // 관리자 양식은 틀이라 응답을 받지 않는다(#1184 #1195). 응답 제출·현황은 보드 활동에서 한다.
+                  응답: "받지 않음(관리자 양식은 시간표·강의계획서·출력 틀, 답을 받는 신청서·설문은 보드 활동)",
+                  질문: questions.length
+                    ? `${questions.length}개 — ${questions.map((q, i) => `${i + 1}. ${q}`).join(" / ")}`
+                    : "답하는 칸 없음",
+                  블록: read.text || "(없음)",
                   블록수: String(blocks.length),
+                  ...(read.cut ? { 잘림: read.cut } : {}),
                 },
               },
             ],
             totalCount: 1,
-            isPartial: blocks.length > cap,
+            isPartial: read.shown < blocks.length,
           },
           { dataExpand: opts?.dataExpand }
         );

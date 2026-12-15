@@ -38,6 +38,10 @@
     },
     "allowText": {
       "type": "boolean"
+    },
+    "nextTool": {
+      "description": "답을 쓸 도구(글 답만이면 answer)",
+      "type": "string"
     }
   },
   "required": [

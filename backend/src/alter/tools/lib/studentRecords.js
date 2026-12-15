@@ -10,6 +10,7 @@
 import { Archive, Registration, School, Season } from "../../../models/index.js";
 import { canReadArchiveItem, isPiiArchiveLabel } from "../../../services/alterSearchCatalog.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
+import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
 import { clip, compact } from "./compact.js";
 
 const MATCH_LIMIT = 8;
@@ -68,11 +69,13 @@ export const projectArchiveItem = (item, raw) => {
   const moreFields = Math.max(0, fields.length - FIELD_LIMIT);
   if (item.dataType === "array") {
     const list = Array.isArray(raw) ? raw : [];
-    const recent = list.slice(-ENTRY_LIMIT).reverse();
+    const start = Math.max(0, list.length - ENTRY_LIMIT);
+    // 줄 번호(1부터, 저장 순서)를 붙인다: 지우기(remove_student_records rows)가 이 번호로 줄을 고른다(#1252).
+    const recent = list.slice(start).map((entry, index) => ({ no: start + index + 1, entry })).reverse();
     return compact({
       label: clip(item.label, 40),
       total: list.length,
-      entries: recent.map((entry) => projectEntry(fields, entry)).filter((row) => Object.keys(row).length),
+      entries: recent.map(({ no, entry }) => ({ 줄: no, ...projectEntry(fields, entry) })).filter((row) => Object.keys(row).length > 1),
       moreEntries: list.length > recent.length ? list.length - recent.length : undefined,
       moreFields: moreFields || undefined,
     });
@@ -161,7 +164,7 @@ export const loadStudentRecords = async ({
   const all = (Array.isArray(school?.formArchive) ? school.formArchive : []).filter(
     (row) => row?.label && !isPiiArchiveLabel(row.label)
   );
-  const named = itemQuery ? all.filter((row) => String(row.label).includes(itemQuery)) : all;
+  const named = itemQuery ? all.filter((row) => nameHas(row.label, itemQuery)) : all;
   const readable = named.filter((row) => canReadArchiveItem(row, user, registration, studentReg, schoolRef));
   const base = {
     student: compact({ name: studentReg.userName, grade: studentReg.grade, group: studentReg.group }),
@@ -169,6 +172,15 @@ export const loadStudentRecords = async ({
     itemQuery,
     namedItems: named.length,
     hiddenItems: named.length - readable.length,
+    // 권한이 없어 뺀 항목 이름(#1149). 이름은 양식 칸 이름이라 학생 정보가 아니다. 없으면 "볼 내용 없음"이
+    // 빈 기록인지 권한 문제인지 가릴 수 없어 첫 답이 흐렸다.
+    ...(named.length > readable.length
+      ? { hiddenLabels: named.filter((row) => !readable.includes(row)).map((row) => row.label).slice(0, 10) }
+      : {}),
+    // 이름 조건에 맞는 항목이 없을 때 볼 수 있는 항목 이름 전체(#1180). 다른 항목을 맞는 것처럼 그리지 않게 결과 문장이 쓴다.
+    ...(itemQuery && !named.length
+      ? { readableLabels: all.filter((row) => canReadArchiveItem(row, user, registration, studentReg, schoolRef)).map((row) => row.label) }
+      : {}),
   };
   if (!readable.length) return { ...base, items: [] };
 

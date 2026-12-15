@@ -51,7 +51,7 @@ export default defineTool({
   name: "find_settings",
   label: "설정 찾기",
   description:
-    "요청 말로 Alter가 바꿀 수 있는 설정(일정 표시, 활동 공개·마감·응답, 학기 권한·기간·활성화, 학교 기능·보드·알림 등)을 찾고 지금 값을 보여 줍니다. 활동 설정은 target에 활동 이름을 넣습니다.",
+    "Alter가 바꿀 수 있는 설정(일정 표시, 활동 공개·마감·응답, 학기 권한·기간·활성화, 학교 기능·보드·알림 등)과 지금 값을 찾습니다. 활동 설정은 target에 활동 이름.",
   input: z
     .object({
       query: z.string().trim().min(1).max(200),
@@ -100,8 +100,9 @@ export default defineTool({
       const resolved = await resolveTarget(setting, ctx, args.target);
       if (resolved.target) {
         row.target = resolved.target.label;
+        if (resolved.target.note) row.note = resolved.target.note;
         const blocked = typeof setting.check === "function" ? setting.check(ctx, resolved.target) : "";
-        if (blocked) row.note = blocked;
+        if (blocked) row.note = [row.note, blocked].filter(Boolean).join(" ");
         try {
           row.current = setting.show(await setting.read(ctx, resolved.target));
         } catch {
