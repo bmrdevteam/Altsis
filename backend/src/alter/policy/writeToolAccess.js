@@ -109,6 +109,11 @@ export const WRITE_TOOL_ACCESS = {
       requireRegistrationCopySchoolManager: "canManageSeason",
     },
   },
+  manage_school_user: {
+    who: "아카데미 관리자(관리자 메뉴 「사용자」 학교 탭과 같은 기준), 대상은 이 학교 소속 사용자",
+    saves: ["users.updateSchool"],
+    mirrors: { isAdmin: "canChangeSchoolLevel" },
+  },
   manage_season: {
     who: "그 학기 학교의 관리자(새 학기는 그 학교 관리자)",
     saves: [

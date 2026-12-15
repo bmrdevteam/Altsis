@@ -21,3 +21,10 @@ export const schoolLevelOf = (user, schoolId) => {
   if (auth === "owner" || auth === "admin") return auth;
   return isSchoolManager(user, schoolId) ? "manager" : "member";
 };
+
+/**
+ * 학교 관리자 지정·해제(#1159 P0-3): 화면의 관리자 메뉴 「사용자」 학교 탭과 같은 기준이다.
+ * 그 화면이 부르는 PUT /users/:_id/schools(users.updateSchool)는 isAdmin(아카데미 관리자)만 통과한다.
+ * 학교 관리자는 명단을 읽을 수 있어도 다른 사람의 등급은 바꾸지 못한다(권한을 스스로 넓히지 않게).
+ */
+export const canChangeSchoolLevel = (user) => String(user?.auth || "") === "admin";
