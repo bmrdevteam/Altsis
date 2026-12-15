@@ -40,3 +40,13 @@ describe("alterFormBlocks (#1230)", () => {
     expect(cut.cut).toContain("3~3번 블록");
   });
 });
+
+describe("그래프 블록(#1230 반영)", () => {
+  it("chart 블록은 제목·종류·항목·값 칸을 읽는다", () => {
+    const { text } = formBlocksReadText(
+      [{ id: "c", type: "chart", data: { title: "출석률", chartType: "bar", categoryField: "반", series: [{ field: "비율" }] } } as any],
+      1000
+    );
+    expect(text).toBe("1. 그래프 bar 출석률 (항목 반 / 값 비율)");
+  });
+});

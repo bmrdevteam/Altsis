@@ -121,8 +121,15 @@ const blockLines = (block: EditorBlock, index: number): string[] => {
       return [`${head} 구분선`];
     case "timetable":
       return [`${head} 시간표`];
-    default:
-      return [`${head} ${block.type}`];
+    default: {
+      // 그래프 블록(v20·시험 브랜치의 chart): 제목·종류·항목·값 칸을 읽는다. 다른 블록도 data의 제목이 있으면 적는다.
+      const series = Array.isArray(data.series) ? data.series.map((v: any) => plain(v?.field)).filter(Boolean) : [];
+      if (String(block.type) === "chart") {
+        return [`${head} 그래프 ${plain(data.chartType)} ${plain(data.title)} (항목 ${plain(data.categoryField) || "-"} / 값 ${series.join(", ") || "-"})`.replace(/\s+/g, " ")];
+      }
+      const title = plain(data.title);
+      return [`${head} ${block.type}${title ? `: ${title}` : ""}`];
+    }
   }
 };
 
