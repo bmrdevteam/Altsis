@@ -81,6 +81,7 @@ const runAgent = async (scenario, people, academy, options) => {
     personalEvents: scenario.personalEvents || [],
     externalMcp: scenario.externalMcp || [],
     googleDrive: scenario.googleDrive || null,
+    schoolUsers: scenario.schoolUsers || [],
   });
   // 픽스처에 원래 있던 일정은 빼고, 이번 턴에 생긴 것만 센다.
   const writesBefore = await writesOf(people);
