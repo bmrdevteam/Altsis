@@ -1149,8 +1149,10 @@ describe("course todo eval labels", () => {
     // 읽기에서 제목으로 찾는 칸(title, #802)으로 11335.
     // 일정 추가 뒤 옮기기를 잇는 남은 단계 적기(defer_steps, #866 재검증)로 약 5964, 11939.
     // 되묻기의 답을 쓸 도구 칸(ask_user nextTool, #1197)은 기억·설정 찾기·학생 기록 설명을 줄여 한도 안에 둠.
+    // 있던 리마인더 고치기·완료·지우기(manage_reminder, #1223)는 리마인더·일정 쓰기 안내를 줄여 약 5990으로 두고,
+    // 스키마는 약 910을 더해 12850이 되었다(2026-12-15).
     expect(native.length).toBeLessThan(6000);
-    expect(schema.length).toBeLessThan(12000);
+    expect(schema.length).toBeLessThan(12900);
   });
 
   test("a board-work family turn carries only that family's tools", () => {
