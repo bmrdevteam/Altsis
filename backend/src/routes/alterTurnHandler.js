@@ -187,7 +187,8 @@ export const runAlter = async (req, res) => {
           userId: req.user._id,
           seasonId,
           conversationId: conversationId || null,
-          userMessage: message,
+          // 이어 하는 턴은 모델용 지시 대신 짧은 표시 글을 남긴다(#1237).
+          userMessage: req._alterResume?.label || message,
           assistantMessage: null,
           skill,
           pageType: context.pageType,
@@ -295,7 +296,7 @@ export const runAlter = async (req, res) => {
           userId: req.user._id,
           seasonId,
           conversationId,
-          userMessage: req._alterUserMessageSaved ? null : message,
+          userMessage: req._alterUserMessageSaved ? null : req._alterResume?.label || message,
           assistantMessage: result.text || "",
           skill,
           pageType: context.pageType,

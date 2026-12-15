@@ -99,6 +99,8 @@ describe("남은 단계를 카드 id로 잇는다(#866 2차)", () => {
     expect(one.n).toBe(1);
     expect(one.message).toContain('"공개로 바꿔 줘"(write_post)');
     expect(one.message).toContain("post id post1");
+    expect(one.label.startsWith("남은 단계 이어 하기 1/")).toBe(true);
+    expect(one.label).not.toContain("post id");
     // 같은 단계를 겹쳐 이으면 하나만 통과한다.
     await expect(resumeOf(cardId)).rejects.toMatchObject({ code: "PLAN_BUSY" });
 
