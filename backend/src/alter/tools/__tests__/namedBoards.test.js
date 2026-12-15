@@ -4,7 +4,8 @@
 jest.mock("../../policy/access.js", () => ({ resolveAlterContext: jest.fn(async () => ({})) }));
 
 import searchSchoolData from "../defs/searchSchoolData.tool.js";
-import { asksAddress, namedBoardAddresses } from "../lib/namedBoards.js";
+import { asksAddress, loadBoardAddressSeed, namedBoardAddresses } from "../lib/namedBoards.js";
+import { runAgentLoop } from "../../../services/alterAgentProtocol.js";
 
 const DEV = { _id: "6b1dcd3a1d00a5b4e41ed198", name: "Altsis 개발팀" };
 const OTHER = { _id: "a".repeat(24), name: "2학년 과학" };
@@ -41,5 +42,22 @@ describe("namedBoardAddresses", () => {
     );
     expect(failed.noData).toBe(true);
     expect(failed.answerFacts).toContain("「Altsis 개발팀」 보드 주소: /boards/6b1dcd3a1d00a5b4e41ed198");
+  });
+
+  test("턴 앞 미리 읽기: 제품 안내로 풀어도 주소 노트·바로가기·사실이 남는다(#1189 19라운드)", async () => {
+    const seed = await loadBoardAddressSeed(ctxWith(), "Altsis 개발팀 보드 주소 알려 줘.");
+    expect(seed.note).toContain("/boards/6b1dcd3a1d00a5b4e41ed198");
+    expect(await loadBoardAddressSeed(ctxWith(), "Altsis 개발팀 글 보여 줘")).toBeNull();
+    // 보드를 못 읽어도 턴은 이어 간다.
+    expect(await loadBoardAddressSeed(ctxWith({ deps: { loadReadableBoards: async () => Promise.reject(new Error("db")) } }), "Altsis 개발팀 보드 주소")).toBeNull();
+
+    // 모델이 도구 없이(또는 안내만 보고) 사이드바로 찾으라고 답하면 주소를 넣어 다시 쓰게 한다.
+    const answers = ["좌측 사이드바의 보드 메뉴에서 찾으실 수 있습니다. 주소는 보드를 열면 보입니다.", "Altsis 개발팀 보드 주소는 /boards/6b1dcd3a1d00a5b4e41ed198 입니다."];
+    let turn = 0;
+    const generate = async () => ({ text: answers[turn++] ?? "끝", toolCalls: [] });
+    const result = await runAgentLoop({ tools: [], serverCtx: {}, userMessage: "Altsis 개발팀 보드 주소 알려 줘.", generate, seed });
+    expect(turn).toBe(2);
+    expect(result.text).toContain("/boards/6b1dcd3a1d00a5b4e41ed198");
+    expect(result.links[0]).toEqual({ kind: "page", title: "「Altsis 개발팀」 열기", path: "/boards/6b1dcd3a1d00a5b4e41ed198" });
   });
 });

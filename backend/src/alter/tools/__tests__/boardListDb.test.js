@@ -7,7 +7,7 @@ import { Board, Season } from "../../../models/index.js";
 import { canManageBoard } from "../../../services/boards.js";
 import { listBoardsOnScreen } from "../../../services/boardList.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
-import { isOffList, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
+import { isOffList, loadManageableBoards, moveChoices, pickBoard } from "../lib/boardTargets.js";
 
 const oid = () => new mongoose.Types.ObjectId();
 const schoolId = oid();
@@ -52,6 +52,14 @@ describe("보드 목록 범위(#1189)", () => {
     // 목록에 보이는 보드가 하나뿐이어도 고를 수 있는 보드는 둘이라 묻는다. 후보는 목록에 있는 보드만.
     expect(pickBoard(boards, "없는 이름").candidates.map((row) => row.name)).toEqual(["개발팀"]);
     expect(pickBoard(boards, "Muse").board.name).toBe("[Muse 시험] 비공개 보드");
+  });
+
+  test("옮길 보드 후보도 목록에 있는 보드만이라 화면에 보드가 하나면 0곳이다(#1261 19라운드)", async () => {
+    const boards = await loadManageableBoards(ctx({ boardId: String(dev._id) }), { check: canManageBoard });
+    expect(boards.map((row) => row.name)).toContain("[Muse 시험] 비공개 보드");
+    const out = moveChoices(boards, dev, { title: "회의록" });
+    expect(out.choices).toEqual([]);
+    expect(out.answerFacts).toEqual(["옮길 수 있는 보드: 0곳"]);
   });
 
   test("지금 연 보드는 목록 밖이어도 맨 앞에 두고 그대로 고른다", async () => {
