@@ -7,7 +7,7 @@
  * 쓰기 단계는 이어 가도 새 확인 카드를 받는다(자동 승인 없음). 도메인을 import하지 않는다.
  */
 
-import { awaitStep, markStep, nextStep } from "./stepPlan.js";
+import { awaitStep, markStep, nextStep, showSteps } from "./stepPlan.js";
 
 /** 이어 하는 턴이 끝나지 않고 멈췄을 때, 이 시간이 지나면 같은 단계를 다시 이어 할 수 있다. */
 export const CLAIM_STALE_MS = 10 * 60 * 1000;
@@ -50,23 +50,26 @@ const withoutCurrent = ({ current, currentAt, ...rest }) => rest;
  * 카드 하나를 누른 결과를 계획에 적는다. 이어 하는 턴이 낸 카드면 n이 그 단계다.
  * 처음 카드(n 없음)가 저장에 성공하면 저장한 대상만 남긴다. 실패·취소는 settlePlan이 닫는다.
  */
-export const recordCard = (plan, { n = null, ok, saved = null, note = "" } = {}) => {
+export const recordCard = (plan, { n = null, ok, saved = null, note = "", shown = [] } = {}) => {
   const target = savedTarget(saved);
-  if (Number.isInteger(n)) return withoutCurrent(markStep(plan, n, { ok, saved: target, note }));
-  return ok && target ? { ...plan, saved: target } : plan;
+  const next = Number.isInteger(n) ? withoutCurrent(markStep(plan, n, { ok, saved: target, note })) : ok && target ? { ...plan, saved: target } : plan;
+  // 카드 결과에 다시 읽은 값을 실었으면(shown: 그 값을 실은 도구) 바로 뒤 보여 주기 단계는 끝났다(#1176 #1177).
+  return ok && Array.isArray(shown) && shown.length ? showSteps(next, shown) : next;
 };
 
 /**
  * 이어 한 턴이 끝난 뒤. 카드를 냈으면 그 단계는 승인 필요가 되고, 카드를 누를 때 완료·실패를 적는다(#877).
  * 카드 없이 끝난 읽기 단계는 완료, 카드를 내지 못한 쓰기 단계는 실패로 적고 뒤 단계는 하지 않는다.
+ * same은 이 단계의 쓰기가 이미 되어 있었다는 표시다(앞 카드가 같은 저장을 했거나 대상이 벌써 그 상태, #1176). 완료로 적는다.
  */
-export const finishTurn = (plan, n, { issued, ok, card = null }) => {
+export const finishTurn = (plan, n, { issued, ok, card = null, same = false }) => {
   const step = (plan?.steps || []).find((one) => one.n === n);
   if (issued) {
     if (!card?.id || !step || (step.status !== "pending" && step.status !== "awaiting")) return plan;
     return withoutCurrent(awaitStep(plan, n, { cardId: card.id, expiresAt: card.expiresAt }));
   }
   if (!step || (step.status !== "pending" && step.status !== "awaiting")) return withoutCurrent(plan);
+  if (ok && same) return withoutCurrent(markStep(plan, n, { ok: true, note: "이미 되어 있어 다시 저장하지 않음" }));
   const done = ok && step.kind === "read";
   return withoutCurrent(markStep(plan, n, { ok: done, note: done ? "" : "확인 카드를 만들지 못함" }));
 };
@@ -81,7 +84,8 @@ export const resumeMessage = ({ request, plan, step }) => {
   return [
     `[남은 단계 이어 하기 ${step.n}/${total}] 사용자가 앞 확인 카드를 눌렀습니다. 이번에는 이 단계 하나만 하세요: "${oneLine(step.quote, 80)}"(${step.tool}).`,
     target,
-    step.kind === "write" ? "저장은 새 확인 카드로만 합니다." : "",
+    step.kind === "write" ? "저장은 새 확인 카드로만 합니다. 앞 확인 카드가 이미 한 저장은 다시 하지 마세요." : "",
+    step.show ? "이 단계는 보여 주기입니다. 앞 단계가 저장한 대상을 읽는 도구로 읽어 보여 주고, 저장 도구는 부르지 마세요." : "",
     `원래 요청: ${oneLine(String(request || "").split("\n")[0], 200)}`,
   ]
     .filter(Boolean)
@@ -91,9 +95,13 @@ export const resumeMessage = ({ request, plan, step }) => {
 // 이어 하는 턴의 쓰기 상태는 서버가 만든 객체만 쓴다. 화면이 보낸 JSON은 여기 들어오지 않아 흉내 낼 수 없다.
 const serverTurns = new WeakSet();
 
-/** 이어 하는 턴의 쓰기 상태(runAlterAgent writeTurn). 새 카드는 planRef로 계획을 가리킨다. */
-export const serverWriteTurn = (planRef) => {
-  const turn = { issued: false, planRef: { cardId: String(planRef.cardId), n: planRef.n } };
+/**
+ * 이어 하는 턴의 쓰기 상태(runAlterAgent writeTurn). 새 카드는 planRef로 계획을 가리킨다.
+ * resume: 이 단계가 읽기인지(stepKind), 계획을 건 카드가 저장한 것(homeItems), 앞 단계가 저장한 대상(planSaved).
+ * 쓰기 도구는 이 값으로 같은 저장을 두 번 하지 않는다(tools/lib/resumeGuard.js, #1176 #1177).
+ */
+export const serverWriteTurn = (planRef, { stepKind = "", homeItems = [], planSaved = null } = {}) => {
+  const turn = { issued: false, planRef: { cardId: String(planRef.cardId), n: planRef.n }, stepKind, homeItems, planSaved };
   serverTurns.add(turn);
   return turn;
 };
