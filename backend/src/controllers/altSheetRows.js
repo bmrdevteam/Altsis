@@ -12,9 +12,7 @@ import {
   canRespondForm,
   canViewAllRows,
   isFormMember,
-  isAccessListCustom,
   getFormViewerRole,
-  resolveFormMemberUsers,
   checkMultipleResponseLimit,
   isWeekdayScheduleEnabled,
   resolveOccurrenceKey,
@@ -34,6 +32,7 @@ import {
   listFreeDupOptions,
   planDupCounterMove,
 } from "../services/altForms.js";
+import { formRespondentIds } from "../services/formRespondents.js";
 import {
   checkDraftSaveLimit,
   collectRespondentFieldData,
@@ -1931,35 +1930,7 @@ export const findSubmissionStatus = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const respondentOids = [];
-    if (isAccessListCustom(form.members) || isAccessListCustom(form.writers)) {
-      const memberUsers = await resolveFormMemberUsers(
-        req.user.academyId,
-        form,
-        board
-      );
-      for (const u of memberUsers) {
-        respondentOids.push(String(u.user));
-      }
-    } else if (board.altBoardRole && board.altBoardRole.size > 0) {
-      for (const [userOid, role] of board.altBoardRole.entries()) {
-        if (role === "respondent") {
-          respondentOids.push(userOid);
-        }
-      }
-    }
-
-    // altBoardRole에 respondent가 없으면 members에서 추출 (writers 제외)
-    if (respondentOids.length === 0 && board.members?.users?.length > 0) {
-      const writerIds = new Set(
-        (board.writers?.users || []).map((u) => u.user.toString())
-      );
-      for (const u of board.members.users) {
-        if (!writerIds.has(u.user.toString())) {
-          respondentOids.push(u.user.toString());
-        }
-      }
-    }
+    const respondentOids = await formRespondentIds(req.user.academyId, form, board);
 
     // ObjectIds → User 정보 조회
     const users = await User(req.user.academyId)

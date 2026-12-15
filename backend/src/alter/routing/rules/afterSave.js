@@ -27,6 +27,12 @@ const AND_THEN = /(?:추가|등록|생성|만들|넣|쓰|작성|올리)(?:어|�
 /** 만든 것을 고치는 말과 지우는 말. */
 const CHANGE = /(옮겨|옮기|이동|바꿔|바꾸|변경|수정|고쳐|고치|미뤄|미루|당겨|당기|늘려|줄여)/;
 const REMOVE = /(지워|지우|삭제)/;
+/**
+ * 고치는 말 가운데 다른 곳으로 옮기라는 말. 새 말 규칙이 아니라 CHANGE가 맞힌 낱말을 나눈 것이다.
+ * 일정에서는 날짜 옮기기(고치기)이고, 보드 글에서는 다른 보드로 옮기기다(#1221).
+ */
+const MOVE_WORDS = new Set(["옮겨", "옮기", "이동"]);
+const movesTo = (text) => MOVE_WORDS.has(CHANGE.exec(text)?.[1] || "");
 /** 저장 뒤 공개하라는 말("공개로 바꿔 줘"). 비공개·나중에·공개하지 말라는 말은 아니다. */
 const PUBLISH = /^(?!.*(?:비공개|나중|이따|공개\s*(?:하지|말|안|않))).*(?<!비)공개/;
 
@@ -42,12 +48,13 @@ export const afterSaveClause = (own = "") => {
   return clause.length >= 2 && clause.length <= 80 ? clause : "";
 };
 
-/** 구절이 하라는 일: "remove" | "change" | "publish"의 집합. 지우기가 고치기보다 앞선다(도구 쪽 순서). */
+/** 구절이 하라는 일: "remove" | "change" | "move" | "publish"의 집합. 지우기가 고치기보다 앞선다(도구 쪽 순서). */
 export const afterSaveActions = (clause = "") => {
   const text = String(clause || "");
   return {
     remove: REMOVE.test(text),
     change: CHANGE.test(text),
+    move: movesTo(text),
     publish: PUBLISH.test(text),
   };
 };
