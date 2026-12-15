@@ -1,0 +1,93 @@
+/**
+ * 보드 채팅 워크스페이스 기능: 방 안 메시지 찾기, @멘션.
+ * @namespace Services.BoardChatWorkspace
+ */
+import { logger } from "../log/logger.js";
+import { sendChatWebPushes } from "./webPush.js";
+
+const MAX_QUERY_LENGTH = 50;
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * 방 메시지 조회 조건. q가 있으면 지워지지 않은 글 메시지에서 그 말을 찾는다.
+ */
+export const buildRoomMessageQuery = (roomId, { before, q } = {}) => {
+  const query = { room: roomId };
+  if (before) query.createdAt = { $lt: new Date(before) };
+  const text = typeof q === "string" ? q.trim().slice(0, MAX_QUERY_LENGTH) : "";
+  if (text) {
+    query.content = { $regex: escapeRegex(text), $options: "i" };
+    query.isDeleted = { $ne: true };
+    query.messageType = "text";
+  }
+  return query;
+};
+
+const MENTION_END = /[\s.,!?)\]}:;~]/;
+const HONORIFIC = "님";
+
+/** "@이름" 다음이 끝·공백·문장부호·호칭일 때만 멘션으로 본다 (이름이 겹치는 사람 구분) */
+export const mentionsName = (content, name) => {
+  if (!content || !name) return false;
+  const token = `@${name}`;
+  for (let i = content.indexOf(token); i !== -1; i = content.indexOf(token, i + 1)) {
+    const rest = content.slice(i + token.length);
+    if (!rest || MENTION_END.test(rest[0]) || rest.startsWith(HONORIFIC)) return true;
+  }
+  return false;
+};
+
+/** 메시지 본문에서 멘션된 참여자 (보낸 사람 제외) */
+export const findMentionedParticipants = (content, participants, senderId) =>
+  (participants || []).filter(
+    (p) =>
+      String(p.user) !== String(senderId) && mentionsName(content, p.userName)
+  );
+
+/**
+ * 보드 채팅 푸시. 멘션된 사람에게는 "언급" 제목으로 따로 보낸다.
+ */
+export const sendBoardChatPushes = ({
+  academyId,
+  board,
+  room,
+  sender,
+  recipients,
+  content,
+  body,
+}) => {
+  if (!recipients?.length) return;
+  const roomLabel = room.isGeneral
+    ? board.name || "보드 채팅"
+    : `${board.name || "보드"} · ${room.name || "팀방"}`;
+  const mentioned = new Set(
+    findMentionedParticipants(content, room.participants, sender._id).map(
+      (p) => String(p.user)
+    )
+  );
+  const groups = [
+    {
+      title: `${sender.userName}님이 회원님을 언급했어요 · ${roomLabel}`,
+      list: recipients.filter((r) => mentioned.has(String(r.user))),
+    },
+    {
+      title: roomLabel,
+      list: recipients.filter((r) => !mentioned.has(String(r.user))),
+    },
+  ];
+  for (const { title, list } of groups) {
+    if (list.length === 0) continue;
+    sendChatWebPushes({
+      academyId,
+      recipients: list,
+      title,
+      body,
+      roomId: String(room._id),
+      boardId: String(board._id),
+      schoolId: board.schoolId ? String(board.schoolId) : undefined,
+    }).catch((err) => {
+      logger.warn(`Board chat Web Push failed: ${err.message}`);
+    });
+  }
+};

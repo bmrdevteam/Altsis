@@ -238,3 +238,13 @@ export const getOrCreateNotificationSetting = async (academyId, user) => {
 
   return setting;
 };
+
+/**
+ * 알림을 확인했음을 같은 사용자의 다른 기기(휴대폰·PC)에 알린다.
+ * 받은 쪽은 목록과 뱃지를 다시 불러온다.
+ */
+export const notifyNotificationsChecked = (user) => {
+  const io = getIoNotification();
+  if (!io || !user?.academyId || !user?.userId) return;
+  io.to(`${user.academyId}/${user.userId}`).emit("checked");
+};
