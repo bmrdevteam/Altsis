@@ -28,6 +28,14 @@ function Links(props: Props) {
     return () => {};
   }, [isLoading]);
 
+  // Alter가 링크를 바꾸면(refresh "school") 학교 정보가 다시 읽힌다. 화면의 표와 다를 때만 표를 다시 채운다.
+  // 이 화면이 저장한 뒤 받은 값은 표와 같아 다시 채우지 않는다. 입력 중(저장 대기)이면 건드리지 않는다.
+  useEffect(() => {
+    if (isLoading || saveTimeoutRef.current) return;
+    if (JSON.stringify(props.schoolData.links || []) === JSON.stringify(links || [])) return;
+    setIsLoading(true);
+  }, [props.schoolData.links]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     return () => {
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
@@ -67,6 +75,7 @@ function Links(props: Props) {
 
           if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
           saveTimeoutRef.current = setTimeout(() => {
+            saveTimeoutRef.current = null;
             saveLinks(newLinks);
           }, 500);
         }}

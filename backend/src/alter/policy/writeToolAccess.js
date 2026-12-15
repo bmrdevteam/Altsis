@@ -109,6 +109,22 @@ export const WRITE_TOOL_ACCESS = {
       requireSeasonSchoolManager: "canManageSeason",
     },
   },
+  manage_school_links: {
+    who: "그 학교의 관리자(학교 관리 「링크」 탭과 같음)",
+    saves: ["schools.updateLinks"],
+    mirrors: {
+      isAdManager: "hasAnySchoolManagerRole",
+      requireSchoolManagerParam: "isSchoolManager",
+    },
+  },
+  manage_goal_display: {
+    who: "그 학교의 관리자(학교 관리 「목표」 탭과 같음)",
+    saves: ["schools.updateGoalDisplay"],
+    mirrors: {
+      isAdManager: "hasAnySchoolManagerRole",
+      requireSchoolManagerParam: "isSchoolManager",
+    },
+  },
   manage_post: {
     who: "글 비공개·지우기는 작성자나 그 보드 학교 관리자, 고정은 그 보드 학교 관리자",
     saves: ["posts.update", "posts.remove", "posts.pin"],

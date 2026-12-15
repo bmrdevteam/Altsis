@@ -52,6 +52,8 @@ import getSeasonSetup from "./defs/getSeasonSetup.tool.js";
 import getSchoolDashboard from "./defs/getSchoolDashboard.tool.js";
 import manageSeason from "./defs/manageSeason.tool.js";
 import managePermissionExceptions from "./defs/managePermissionExceptions.tool.js";
+import manageSchoolLinks from "./defs/manageSchoolLinks.tool.js";
+import manageGoalDisplay from "./defs/manageGoalDisplay.tool.js";
 import manageRegistrations from "./defs/manageRegistrations.tool.js";
 import searchSchoolUsers from "./defs/searchSchoolUsers.tool.js";
 import manageSchoolUser from "./defs/manageSchoolUser.tool.js";
@@ -90,6 +92,8 @@ const TOOLS = [
   getSchoolDashboard,
   manageSeason,
   managePermissionExceptions,
+  manageSchoolLinks,
+  manageGoalDisplay,
   manageRegistrations,
   searchSchoolUsers,
   manageSchoolUser,
