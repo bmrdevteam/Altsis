@@ -4,6 +4,8 @@
   flex: 1;
   height: 100%;
   min-height: 400px;
+  /* 말풍선 너비는 화면이 아니라 이 채팅 칸의 실제 너비로 정한다(메시지 창 안에서도 맞게) */
+  container: boardChat / inline-size;
   border: var(--border-default);
   border-radius: 8px;
   overflow: hidden;
@@ -563,6 +565,8 @@
     padding: 9px 13px;
     border-radius: 6px 16px 16px 16px;
     background-color: var(--chat-theirs-bg);
+    /* 베타 테마는 글자를 조금 키워 읽기 쉽게 한다(휴대폰 포함) */
+    font-size: 15px;
   }
 
   .bubble_wrapper {
@@ -594,4 +598,34 @@
   color: var(--accent-2);
   font-size: 11px;
   font-weight: 600;
+}
+
+/* 키보드가 올라와 보이는 높이가 낮을 때는 최소 높이를 풀어 입력창이 화면 밖으로 밀리지 않게 한다 */
+@media (max-height: 560px) {
+  .container {
+    min-height: 0;
+  }
+}
+
+/* 좁은 채팅 칸(휴대폰, 메시지 창 안): 말풍선이 칸 너비를 거의 다 쓰게 한다.
+ * 전에는 85%에 시간까지 옆에 붙어 오른쪽이 비고 글이 좁게 접혔다. */
+@container boardChat (max-width: 560px) {
+  .message_group {
+    gap: 6px;
+  }
+
+  .message_content {
+    max-width: calc(100% - 34px);
+  }
+
+  .messages_area {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  :global(:root[data-style="modern"]) .messages_area,
+  :global(:root[data-style="modern"]) .input_area {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 }

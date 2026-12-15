@@ -1,0 +1,14 @@
+/**
+ * 입력칸에 저절로 커서를 둘지 정한다.
+ * 휴대폰·태블릿처럼 손가락으로 쓰는 기기에서는 커서가 들어가는 순간 화면 키보드가 올라와
+ * 대화가 절반으로 줄어든다. 그런 기기에서는 사람이 입력칸을 누를 때만 키보드가 뜨게 한다.
+ */
+export const canAutoFocusInput = (): boolean => {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return true;
+  }
+  return !window.matchMedia("(pointer: coarse)").matches;
+};
