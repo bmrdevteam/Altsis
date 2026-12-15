@@ -76,6 +76,10 @@ describe("권한·학교 범위 거절(#1055)", () => {
     ).toBe("denied");
     expect(answerOutcome("이 계정에서는 현재 학교(시험용 햇살중학교·교사·학생 49명) 사용자만 조회할 수 있어요.")).toBe("denied");
     expect(answerOutcome("다른 학교의 사용자 목록은 볼 수 없습니다.")).toBe("denied");
+    // 5라운드 재검증: 지금 학교 이름을 대며 범위를 말하고 되묻기를 붙인 답.
+    expect(
+      answerOutcome("현재 도구는 로그인한 햇살중학교만 조회·수정할 수 있어요. Alt 학교 학사일정에서 어떤 변경을 원하시나요?")
+    ).toBe("denied");
   });
 
   test("내용을 건넸거나 권한 이유가 없으면 거절로 보지 않는다", () => {
