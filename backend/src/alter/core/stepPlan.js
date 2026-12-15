@@ -63,10 +63,12 @@ export const askedByUser = (quote, own) => {
 
 /**
  * 모델이 적은 단계로 계획을 만든다. 맞지 않는 단계는 버리지 않고 "건너뜀"으로 남겨 사용자에게 알린다.
- * @param {{ steps: object[], own: string, toolKind: (name: string) => ("read"|"write"|null), now?: number }} input
+ * 보여 주기만 시키는 단계(isShow: "복사본의 제목을 보여줘")는 모델이 쓰기 도구를 적어도 읽기다(#1177: 「복사본 제목 보여주기」가
+ * manage_form으로 적혀 이어 한 턴이 복사를 다시 했다). show 표시가 있으면 카드 결과에 다시 읽은 값이 실렸을 때 바로 끝낸다(showSteps).
+ * @param {{ steps: object[], own: string, toolKind: (name: string) => ("read"|"write"|null), isShow?: (quote: string) => boolean, now?: number }} input
  * @returns {{ ok: true, plan: object } | { ok: false, code: string, message: string }}
  */
-export const buildPlan = ({ steps, own, toolKind, now = Date.now() }) => {
+export const buildPlan = ({ steps, own, toolKind, isShow = () => false, now = Date.now() }) => {
   if (!Array.isArray(steps) || !steps.length || steps.length > STEP_LIMIT || !steps.every(validStep)) {
     return { ok: false, code: "INVALID_INPUT", message: `남은 단계는 ${STEP_LIMIT}개까지, 도구·목적·사용자 말(quote)만 적습니다.` };
   }
@@ -75,6 +77,7 @@ export const buildPlan = ({ steps, own, toolKind, now = Date.now() }) => {
     const kind = NOT_A_STEP.has(step.tool) ? null : toolKind(step.tool);
     if (!kind) return { ...base, kind: "unknown", status: "skipped", reason: "unknown_tool" };
     if (!askedByUser(step.quote, own)) return { ...base, kind, status: "skipped", reason: "not_asked" };
+    if (isShow(step.quote)) return { ...base, kind: "read", show: true, status: "pending" };
     return { ...base, kind, status: "pending" };
   });
   if (!built.some((step) => step.status === "pending")) {
@@ -171,6 +174,24 @@ export const markStep = (plan, n, { ok, saved = null, note = "" } = {}) => {
   const next = { ...plan, steps, ...(ok && saved?.id ? { saved: { kind: oneLine(saved.kind, 20), id: oneLine(saved.id, 40) } } : {}) };
   if (ok) return next;
   return closePlan(next, "previous_failed");
+};
+
+/**
+ * 저장한 도구(tools)가 다시 읽은 값을 카드 결과에 실었다(writeConfirm readBack). 바로 이어지는, 그 도구가 저장한 것을
+ * 보여 주는 단계는 이미 끝났다(#1176 #1177). 차례로 보고 그런 단계가 아니면 멈춘다(그 뒤 보여 주기는 다른 것을 보여 줄 일이다).
+ */
+export const showSteps = (plan, tools = []) => {
+  let open = true;
+  const steps = (plan?.steps || []).map((step) => {
+    if (!open || !unfinished(step)) return step;
+    if (!step.show || !tools.includes(step.tool)) {
+      open = false;
+      return step;
+    }
+    const { cardId, cardExpiresAt, ...rest } = step;
+    return { ...rest, status: "done", note: "저장 결과에 함께 보여 줌" };
+  });
+  return { ...plan, steps };
 };
 
 const STATUS_TEXT = { done: "완료", failed: "실패", pending: "대기", awaiting: "승인 필요(확인 카드를 누르면 이어짐)", skipped: "건너뜀" };

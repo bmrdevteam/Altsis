@@ -224,7 +224,19 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
         board: "기말",
         post: "범위",
       });
-      expect(twice.summary).toBe("「기말고사 범위 안내」는 이미 공개된 글입니다.");
+      // 이미 그 상태면 오류가 아니라 이미 된 일이다(#1176: 남은 단계가 "이미 됨"으로 끝나게).
+      expect(twice).toEqual({ read: true, same: true, summary: "「기말고사 범위 안내」는 이미 공개된 글입니다. 카드를 만들지 않았습니다." });
+    });
+
+    test("#1176 보드 이름 없이 글 id만 주면 그 글이 있는 보드에서 공개 카드를 만든다(남은 단계가 저장한 글 id로 이어 감)", async () => {
+      const otherPost = { ...myPost(), _id: "e".repeat(24), title: "다른 글" };
+      const deps = { loadMyPosts: async (one) => (one._id === altBoard._id ? [otherPost] : [myPost()]) };
+      const plan = await writePost.propose(three({ deps }), { action: "publish", post: "e".repeat(24) });
+      expect(plan.error).toBeUndefined();
+      expect(plan.input).toMatchObject({ action: "publish", post: "e".repeat(24), board: altBoard._id });
+      // 다른 보드 이름을 넣어도 글 id가 대상을 정한다.
+      const named = await writePost.propose(three({ deps }), { action: "publish", board: "기말", post: "e".repeat(24) });
+      expect(named.input).toMatchObject({ post: "e".repeat(24), board: altBoard._id });
     });
 
     test("지금 연 글을 비공개로 바꾸는 카드는 읽음 기록이 지워진다고 적고, 누르면 화면과 같은 update를 부른다", async () => {

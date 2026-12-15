@@ -13,6 +13,13 @@ import { loadRecord, setPlan, swapPlan } from "./confirmationStore.js";
 
 const CARD_ID_RE = /^[a-f0-9]{32}$/;
 
+/** 계획을 건 카드가 저장한 쓰기들. 이어 하는 턴이 같은 저장을 다시 하지 않게 견준다(#1176 #1177). */
+const savedItems = (record) => {
+  const items = record?.payload?.items;
+  if (Array.isArray(items)) return items.map((one) => ({ toolName: String(one?.toolName || ""), input: one?.input || {} }));
+  return record?.payload?.input ? [{ toolName: String(record.skillId || ""), input: record.payload.input }] : [];
+};
+
 /** 본문의 resume 값. 없으면 null, 모양이 틀리면 AlterError. */
 export const resumeCardId = (body) => {
   const resume = body?.resume;
@@ -58,7 +65,10 @@ export const prepareResume = async ({ academyId, userId, cardId, seasonId, conve
     cardId,
     n: claimed.step.n,
     message: resumeMessage({ request: record.request, plan: claimed.plan, step: claimed.step }),
-    writeTurn: serverWriteTurn({ cardId, n: claimed.step.n }),
+    writeTurn: serverWriteTurn(
+      { cardId, n: claimed.step.n },
+      { stepKind: claimed.step.kind, homeItems: savedItems(record), planSaved: claimed.plan.saved || null },
+    ),
   };
 };
 
@@ -72,7 +82,7 @@ export const finishResume = async ({ academyId, resume, ok }) => {
   if (!plan || plan.current !== resume.n) return null;
   const issued = !!resume.writeTurn?.issued;
   const card = issued && resume.writeTurn.cardId ? await loadRecord(academyId, String(resume.writeTurn.cardId)) : null;
-  const next = finishTurn(plan, resume.n, { issued, ok, card });
+  const next = finishTurn(plan, resume.n, { issued, ok, card, same: !!resume.writeTurn?.same });
   if (next !== plan) await setPlan(academyId, resume.cardId, next);
   return publicPlan({ plan: next, cardId: resume.cardId });
 };
