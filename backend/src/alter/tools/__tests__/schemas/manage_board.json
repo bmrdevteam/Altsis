@@ -20,7 +20,7 @@
       "maxLength": 80
     },
     "name": {
-      "description": "create의 보드 이름, edit의 새 이름, duplicate의 복제본 이름(비우면 「원본 (복사)」)",
+      "description": "create 보드 이름, edit 새 이름, duplicate 복제본 이름(비우면 「원본 (복사)」)",
       "type": "string",
       "minLength": 1,
       "maxLength": 60
@@ -69,10 +69,16 @@
       }
     },
     "course": {
-      "description": "addMembers/addWriters: 이 내 수업의 수강생 전원(이름을 옮겨 적지 않음)",
+      "description": "addMembers/addWriters: 이 내 수업 수강생 전원",
       "type": "string",
       "minLength": 1,
       "maxLength": 60
+    },
+    "grade": {
+      "description": "addMembers: 이번 학기 학년(·반) 학생 전원, 예 2·2학년 1반",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12
     },
     "chat": {
       "description": "edit: 보드 채팅 켜기 true, 끄기 false",
