@@ -4,6 +4,7 @@ import { archiveDraftRows, pickArchiveDraftTarget, resolveArchiveDraftContext } 
 import {
   archiveEditScope,
   archivePinOf,
+  archiveSaveCard,
   matchArchiveItem,
   nextArchiveData,
   planArchiveSave,
@@ -108,6 +109,37 @@ describe("학생 기록 칸 값 정하기(lib/archiveWrite)", () => {
   test("초안 행처럼 사용자 _id로 적은 학생도 찾는다", () => {
     const plan = planArchiveSave({ item: career, rows: [asRow(regs[0], {})], entries: [{ student: regs[0].user, field: "희망 직업", value: "수의사" }] });
     expect(plan.changes).toHaveLength(1);
+  });
+
+  test("여러 칸 기록 카드는 학생마다 칸별 값을 보인다(#1209)", () => {
+    const service = { label: "봉사활동실적", dataType: "array", fields: [{ label: "활동명" }, { label: "시간", type: "input-number" }, { label: "구분", type: "select", options: ["교내", "교외"] }], authTeacher: "viewAndEditStudents" };
+    const rows = [asRow(regs[0], [])];
+    const plan = planArchiveSave({
+      item: service,
+      rows,
+      entries: [
+        { student: "김하늘", field: "활동명", value: "교내 환경정화" },
+        { student: "김하늘", field: "시간", value: "2" },
+        { student: "김하늘", field: "구분", value: "교내" },
+      ],
+    });
+    expect(archiveSaveCard(plan)).toEqual({ fields: [{ label: "김하늘", value: "활동명 교내 환경정화 · 시간 2 · 구분 교내" }], note: "학생마다 새 줄 하나" });
+    // 선택지에 없는 값이 하나라도 있으면 그 학생 줄은 빈칸을 남긴 채 덧붙이지 않는다.
+    const bad = planArchiveSave({
+      item: service,
+      rows,
+      entries: [
+        { student: "김하늘", field: "활동명", value: "해외 봉사" },
+        { student: "김하늘", field: "구분", value: "해외" },
+      ],
+    });
+    expect(bad.changes).toEqual([]);
+    expect(bad.issues.map((one) => one.code)).toEqual(["VALUE_INVALID", "ROW_INCOMPLETE"]);
+  });
+
+  test("한 줄 기록 카드는 바꾸는 칸의 전 값도 보인다", () => {
+    const plan = planArchiveSave({ item: career, rows: [asRow(regs[0], { "희망 직업": "교사" })], entries: [{ student: "김하늘", field: "희망 직업", value: "수의사" }], overwrite: true });
+    expect(archiveSaveCard(plan).fields).toEqual([{ label: "김하늘", value: "수의사", before: "교사" }]);
   });
 
   test("여러 줄 기록은 학생마다 한 줄을 덧붙이고, 핀은 지금 줄 수로 정한다", () => {

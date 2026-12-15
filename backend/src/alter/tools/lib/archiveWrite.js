@@ -89,6 +89,8 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
     issues.push({ code, text });
   };
   const seen = new Set();
+  // 여러 줄 기록에서 한 학생 줄의 칸 하나라도 넣지 못하면 그 학생 줄은 덧붙이지 않는다(#1209). 빠진 칸이 빈 채로 한 줄이 쌓인다.
+  const broken = new Set();
   for (const entry of entries) {
     const who = matchArchiveStudent(rows, entry.student);
     if (who.ambiguous) {
@@ -102,6 +104,7 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
       continue;
     }
     const which = matchField(fields, entry.field);
+    if (!which.field && append) broken.add(idText(who.row));
     if (!which.field) {
       const blocked = allLabels.find((label) => squash(label) === squash(entry.field));
       if (which.ambiguous) problem("AMBIGUOUS_FIELD", `${entry.field}: 맞는 칸이 여럿입니다(${which.ambiguous.map((field) => field.label).join(", ")})`);
@@ -112,6 +115,7 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
     const { field } = which;
     const checked = normalizeValue(field, entry.value);
     if (checked.bad) {
+      if (append) broken.add(idText(who.row));
       problem("VALUE_INVALID", `${who.row.studentName} ${field.label}: ${checked.bad}`);
       continue;
     }
@@ -132,6 +136,11 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
       continue;
     }
     changes.push({ registration: idText(who.row), studentName: who.row.studentName, label: field.label, value: checked.value, before });
+  }
+  if (broken.size) {
+    const dropped = changes.filter((one) => broken.has(one.registration));
+    for (const name of new Set(dropped.map((one) => one.studentName))) problem("ROW_INCOMPLETE", `${name}: 한 줄의 칸 중 넣지 못하는 값이 있어 이 학생 줄은 덧붙이지 않습니다(값을 정한 뒤 다시 요청)`);
+    return { changes: changes.filter((one) => !broken.has(one.registration)), kept, problems, issues, append };
   }
   return { changes, kept, problems, issues, append };
 };
@@ -190,4 +199,27 @@ export const archiveSaveSummary = ({ item, changes, kept = [], append = false })
     seen ? `${quoteWith(String(item?.label || ""), "은/는")} 학생도 보는 기록입니다.` : "",
   ];
   return parts.filter(Boolean).join(" ").slice(0, 300);
+};
+
+const CARD_ROWS = 12;
+
+/**
+ * 확인 카드의 표(#1209): 학생마다 한 줄, 넣을 칸과 값. 여러 칸 기록도 누르기 전에 값을 본다.
+ * 한 줄 기록에서 이미 쓴 칸을 바꾸면 전 값도 보인다. 칸 이름과 값은 학교 기록 양식 그대로.
+ */
+export const archiveSaveCard = ({ changes = [], append = false }) => {
+  const byStudent = new Map();
+  for (const one of changes) {
+    if (!byStudent.has(one.registration)) byStudent.set(one.registration, { name: one.studentName, list: [] });
+    byStudent.get(one.registration).list.push(one);
+  }
+  const single = new Set(changes.map((one) => one.label)).size === 1;
+  const text = (list, key) => list.map((one) => (single ? one[key] : `${one.label} ${one[key] || "(빈칸)"}`)).join(" · ");
+  const students = [...byStudent.values()];
+  const fields = students.slice(0, CARD_ROWS).map(({ name, list }) => {
+    const replaced = !append && list.some((one) => !isEmptyValue(one.before));
+    return { label: name, value: text(list, "value"), ...(replaced ? { before: text(list, "before") } : {}) };
+  });
+  const more = students.length > CARD_ROWS ? `외 ${students.length - CARD_ROWS}명은 카드 글에 이름만 보입니다.` : "";
+  return { fields, ...(append ? { note: `학생마다 새 줄 하나${more ? `. ${more}` : ""}` } : more ? { note: more } : {}) };
 };

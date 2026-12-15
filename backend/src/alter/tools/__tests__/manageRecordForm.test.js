@@ -162,6 +162,20 @@ describe("manage_record_form(#1159 P0-1)", () => {
     expect(calls).toEqual([]);
   });
 
+  test("한 카드의 칸 더하기와 권한 바꾸기는 둘째가 첫째 저장 뒤 목록으로 다시 계획해 둘 다 남는다(#1196)", async () => {
+    const { ctx, school } = setup();
+    const add = await tool.propose(ctx, { action: "add_fields", item: "봉사 활동", fields: [{ label: "비고", type: "input-number" }] });
+    const access = await tool.propose(ctx, { action: "set_access", item: "봉사 활동", studentAccess: "viewAndEdit" });
+    expect(add.pin).toBe(access.pin);
+    await tool.commit(ctx, add.input, { pin: add.pin });
+    // 같은 카드의 둘째는 확인 카드 실행(writeConfirm chainedPins)이 지문 대조를 건너뛰고 부른다.
+    await expect(tool.commit(ctx, access.input, { pin: access.pin })).rejects.toMatchObject({ code: "CHANGED_SINCE_CARD" });
+    await tool.commit(ctx, access.input, { pin: undefined });
+    const item = school.formArchive.find((one) => one.label === "봉사 활동");
+    expect(item.fields.map((one) => one.label)).toEqual(["날짜", "시간", "비고"]);
+    expect(item.authStudent).toBe("viewAndEdit");
+  });
+
   test("학생 기록이 있는 항목은 이름을 바꾸지 않고, 기록이 없으면 바꾼다", async () => {
     const { ctx } = setup();
     const refused = await tool.propose(ctx, { action: "rename_item", item: "진로 희망", name: "진로" });
