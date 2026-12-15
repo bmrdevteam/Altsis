@@ -1,0 +1,51 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "list",
+        "change"
+      ],
+      "description": "list 지금 설정 보기, change 바꾸기"
+    },
+    "audience": {
+      "description": "누구의 목표 표시: student 학생, teacher 교사, both 둘 다(기본)",
+      "type": "string",
+      "enum": [
+        "student",
+        "teacher",
+        "both"
+      ]
+    },
+    "section": {
+      "description": "섹션: 수강 현황, 개설 수업, 담당 수업, 기록, 보드",
+      "type": "string",
+      "maxLength": 30
+    },
+    "items": {
+      "description": "섹션 안 항목 이름(예: 총 학점, 출결, 양식 제목). 비우면 섹션 전체",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+      }
+    },
+    "show": {
+      "description": "true 보이기, false 숨기기",
+      "type": "boolean"
+    },
+    "target": {
+      "description": "항목 목표 숫자(0이면 목표 없음). 숫자 항목만",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}
