@@ -839,6 +839,7 @@ export const syncAlterConfirmationMessage = async ({
   attachments,
   links,
   saveCheck,
+  refresh,
 }) => {
   if (!confirmationId) return null;
   const Message = AlterMessage(academyId);
@@ -870,7 +871,8 @@ export const syncAlterConfirmationMessage = async ({
         ? msg.confirmation.toObject()
         : { ...msg.confirmation };
     // saveCheck: 저장 뒤 다시 읽은 결과(#879). 다시 열어도 "확인 안 됨"과 다시 확인 버튼이 남는다.
-    msg.confirmation = { ...current, status, ...(saveCheck ? { saveCheck } : {}) };
+    // refresh: 저장 뒤 화면이 다시 읽을 범위. 응답이 끊겨 대화 기록으로 결과를 확인한 화면도 목록을 새로 읽게 남긴다.
+    msg.confirmation = { ...current, status, ...(saveCheck ? { saveCheck } : {}), ...(refresh ? { refresh: String(refresh) } : {}) };
   }
   if (typeof msg.markModified === "function") msg.markModified("confirmation");
   if (attachments) {
