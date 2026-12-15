@@ -1,0 +1,208 @@
+/* 보드 채팅 워크스페이스 기능: 찾기, @멘션, 안 읽음 표시, 새 메시지로 가기 */
+
+.search_panel {
+  border-bottom: var(--border-default);
+  background: var(--background-color);
+  padding: 8px 12px;
+  max-height: 45%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.search_row {
+  display: flex;
+  gap: 6px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border: var(--border-default);
+    border-radius: 6px;
+    background: var(--background-color);
+    color: var(--accent-1);
+    font-size: 14px;
+  }
+
+  button {
+    border: var(--border-default);
+    background: var(--background-color);
+    color: var(--accent-1);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
+
+.search_status {
+  padding: 8px 2px 2px;
+  font-size: 13px;
+  color: var(--accent-3);
+}
+
+.search_results {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+
+  button {
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: none;
+    padding: 6px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--accent-1);
+
+    &:hover {
+      background: var(--background-hover-color, var(--component-color));
+    }
+  }
+}
+
+.search_meta {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.search_text {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.mention_suggest {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  background: var(--background-color);
+  border: var(--border-default);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow);
+  padding: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.mention_option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--accent-1);
+  text-align: left;
+
+  &:hover {
+    background: var(--background-hover-color, var(--component-color));
+  }
+
+  img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+}
+
+.mention_name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mention_id {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+/* 나를 언급한 메시지 */
+.mentioned_me {
+  border-left: 3px solid var(--status-info-border);
+  padding-left: 6px;
+  border-radius: 4px;
+  background: var(--status-info-bg);
+}
+
+/* 찾기 결과로 옮겨 간 메시지 잠깐 강조 */
+.jump_flash {
+  animation: jumpFlash 1.6s ease-out;
+}
+
+@keyframes jumpFlash {
+  0%,
+  40% {
+    background: var(--status-warning-bg);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.unread_divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-color);
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--primary-color);
+    opacity: 0.6;
+  }
+}
+
+.new_below_btn {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 8px;
+  z-index: 4;
+  border: none;
+  border-radius: 16px;
+  padding: 6px 14px;
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--component-box-shadow);
+  cursor: pointer;
+}
+
+.composer_wrap {
+  position: relative;
+}
+
+.messages_wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

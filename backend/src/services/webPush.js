@@ -6,16 +6,22 @@ import webpush from "web-push";
 import {
   AltSheetRow,
   Board,
-  ChatMessage,
-  ChatRoom,
   Enrollment,
-  Notification,
   NotificationSetting,
   Post,
   PushSubscription,
   User,
 } from "../models/index.js";
 import { logger } from "../log/logger.js";
+import {
+  PUSH_CONCURRENCY,
+  getAppBadgeCount,
+  loadSubscriptionsByUser,
+  runWithConcurrency,
+  sendToSubscriptions,
+} from "./webPushSend.js";
+
+export { getAppBadgeCount };
 
 /**
  * 잠금화면 Web Push 대상 = 인앱 자동 알림과 동일한 유형.
@@ -254,83 +260,6 @@ const buildBoardChatClickUrl = (academyId, schoolId, boardId, roomId) => {
 };
 
 /**
- * 홈 화면 뱃지용: 미확인 알림 + 채팅 미읽음 합
- */
-export const getAppBadgeCount = async (academyId, userObjectId) => {
-  const userId = String(userObjectId);
-  const [notificationCount, rooms] = await Promise.all([
-    Notification(academyId).countDocuments({
-      user: userObjectId,
-      type: "received",
-      checked: false,
-      notificationType: { $ne: "direct" },
-    }),
-    ChatRoom(academyId)
-      .find({
-        "participants.user": userObjectId,
-        isActive: true,
-        // 보드 방은 개수가 많아 뱃지 집계·푸시 지연을 유발할 수 있어 제외
-        type: { $ne: "board" },
-      })
-      .select("participants")
-      .lean(),
-  ]);
-
-  const chatCounts = await Promise.all(
-    rooms.map(async (room) => {
-      const participant = room.participants?.find(
-        (p) => String(p.user) === userId
-      );
-      if (participant?.isArchived) return 0;
-      const query = {
-        room: room._id,
-        sender: { $ne: userObjectId },
-        isDeleted: false,
-      };
-      if (participant?.lastReadAt) {
-        query.createdAt = { $gt: participant.lastReadAt };
-      }
-      return ChatMessage(academyId).countDocuments(query);
-    })
-  );
-
-  const chatUnread = chatCounts.reduce((sum, n) => sum + n, 0);
-  return notificationCount + chatUnread;
-};
-
-const sendToSubscriptions = async (academyId, subs, payload, userId) => {
-  let sent = 0;
-  await Promise.all(
-    subs.map(async (sub) => {
-      try {
-        await webpush.sendNotification(
-          {
-            endpoint: sub.endpoint,
-            keys: {
-              p256dh: sub.keys.p256dh,
-              auth: sub.keys.auth,
-            },
-          },
-          payload
-        );
-        sent += 1;
-      } catch (err) {
-        const status = err?.statusCode;
-        if (status === 404 || status === 410) {
-          await PushSubscription(academyId).deleteOne({ _id: sub._id });
-          logger.info(`Removed stale push subscription ${sub._id}`);
-        } else {
-          logger.warn(
-            `Web Push failed for ${userId}: ${err?.message || err}`
-          );
-        }
-      }
-    })
-  );
-  return sent;
-};
-
-/**
  * 생성된 알림들에 대해 Web Push 발송
  * @param {Object} params
  * @param {string} params.academyId
@@ -395,7 +324,10 @@ export const sendWebPushesForNotifications = async ({
     }
   }
 
-  for (const [userKey, notification] of byUserKey) {
+  const subsByUser = await loadSubscriptionsByUser(academyId, [
+    ...byUserKey.keys(),
+  ]);
+  const sendOne = async ([userKey, notification]) => {
     try {
       const entitySchoolId = await resolveNotificationSchoolId(
         academyId,
@@ -407,16 +339,14 @@ export const sendWebPushesForNotifications = async ({
       );
       const schoolId = pickClickSchoolId(entitySchoolId, fallbackSchoolId);
       const url = await buildClickUrl(academyId, schoolId, notification);
-      if (!url) continue;
+      if (!url) return;
 
-      const subs = await PushSubscription(academyId).find({
-        user: notification.user,
-      });
+      const subs = subsByUser.get(userKey) || [];
       if (subs.length === 0) {
         logger.warn(
           `Web Push skipped for ${notification.userId}: no PushSubscription`
         );
-        continue;
+        return;
       }
 
       let badgeCount;
@@ -451,8 +381,11 @@ export const sendWebPushesForNotifications = async ({
     } catch (err) {
       logger.warn(`Web Push batch failed for ${userKey}: ${err.message}`);
     }
-  }
+  };
+  await runWithConcurrency(byUserKey, PUSH_CONCURRENCY, sendOne);
 };
+
+const recipientKey = (r) => (r.user?._id ? String(r.user._id) : String(r.user));
 
 /**
  * 채팅 메시지 Web Push (Notification DB 없이 구독자에게 직접 발송)
@@ -485,9 +418,7 @@ export const sendChatWebPushes = async ({
 
   const userObjectIds = [
     ...new Set(
-      recipients
-        .map((r) => (r.user?._id ? String(r.user._id) : String(r.user)))
-        .filter((id) => id && id !== "undefined")
+      recipients.map(recipientKey).filter((id) => id && id !== "undefined")
     ),
   ];
   if (userObjectIds.length === 0) return { sent: 0 };
@@ -501,14 +432,20 @@ export const sendChatWebPushes = async ({
     settingsByUser[String(doc.user)] = doc.settings || {};
   }
 
+  const enabled = recipients.filter((recipient) => {
+    const settings = settingsByUser[recipientKey(recipient)] || {};
+    return settings.webPushEnabled && settings.chatMessage !== false;
+  });
+  const subsByUser = await loadSubscriptionsByUser(
+    academyId,
+    enabled.map(recipientKey)
+  );
+
   let totalSent = 0;
-  for (const recipient of recipients) {
-    const userKey = recipient.user?._id
-      ? String(recipient.user._id)
-      : String(recipient.user);
-    const settings = settingsByUser[userKey] || {};
-    if (!settings.webPushEnabled) continue;
-    if (settings.chatMessage === false) continue;
+  await runWithConcurrency(enabled, PUSH_CONCURRENCY, async (recipient) => {
+    const userKey = recipientKey(recipient);
+    const subs = subsByUser.get(userKey) || [];
+    if (subs.length === 0) return;
 
     try {
       const schoolId =
@@ -518,12 +455,7 @@ export const sendChatWebPushes = async ({
         ? buildBoardChatClickUrl(academyId, schoolId, boardId, roomId) ||
           buildChatClickUrl(academyId, schoolId, roomId)
         : buildChatClickUrl(academyId, schoolId, roomId);
-      if (!url) continue;
-
-      const subs = await PushSubscription(academyId).find({
-        user: userKey,
-      });
-      if (subs.length === 0) continue;
+      if (!url) return;
 
       let badgeCount;
       try {
@@ -556,7 +488,7 @@ export const sendChatWebPushes = async ({
         `Chat Web Push failed for ${recipient.userId || userKey}: ${err.message}`
       );
     }
-  }
+  });
 
   if (totalSent > 0) {
     logger.info(`Chat Web Push sent ${totalSent} notification(s)`);

@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import Svg from "assets/svg/Svg";
 import style from "./chatUi.module.scss";
+import { FullscreenIcon } from "./PanelIcons";
 
 type Props = {
   title: ReactNode;
@@ -11,6 +12,9 @@ type Props = {
   actions?: ReactNode;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
+  /** 화면 전체로 보기 */
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onClose?: () => void;
   closeTitle?: string;
 };
@@ -35,6 +39,8 @@ const ChatPanelHeader = ({
   actions,
   isExpanded = false,
   onToggleExpand,
+  isFullscreen = false,
+  onToggleFullscreen,
   onClose,
   closeTitle = "닫기",
 }: Props) => (
@@ -74,6 +80,17 @@ const ChatPanelHeader = ({
           title={isExpanded ? "작게 보기" : "크게 보기"}
         >
           <ExpandIcon expanded={isExpanded} />
+        </button>
+      )}
+      {onToggleFullscreen && (
+        <button
+          type="button"
+          className={`${style.iconBtn} ${style.fullscreenBtn}`}
+          onClick={onToggleFullscreen}
+          aria-label={isFullscreen ? "전체 화면 끝내기" : "전체 화면으로 보기"}
+          title={isFullscreen ? "전체 화면 끝내기" : "전체 화면으로 보기"}
+        >
+          <FullscreenIcon active={isFullscreen} />
         </button>
       )}
       {onClose && (

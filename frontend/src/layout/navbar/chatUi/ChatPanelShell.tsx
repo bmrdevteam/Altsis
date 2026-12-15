@@ -12,7 +12,7 @@ type Props = {
   children: ReactNode;
   onOverlayClick?: () => void;
   showOverlay?: boolean;
-  variant?: "default" | "expanded";
+  variant?: "default" | "expanded" | "fullscreen";
   /** "assistant": Alter 패널. 상단 채팅은 기본값을 쓴다. */
   tone?: "default" | "assistant";
   className?: string;
@@ -26,10 +26,12 @@ const ChatPanelShell = ({
   tone = "default",
   className,
 }: Props) => {
-  const expanded = variant === "expanded";
+  const fullscreen = variant === "fullscreen";
+  const expanded = variant === "expanded" || fullscreen;
   const panelClass = [
     style.panel,
     expanded ? style.panelExpanded : "",
+    fullscreen ? style.panelFullscreen : "",
     tone === "assistant" ? chatAssistantScopeClass : "",
     className || "",
   ]
