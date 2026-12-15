@@ -14,13 +14,11 @@
  * -------------------------------------------------------
  *
  * IN DEVELOPMENT
- *
  * -------------------------------------------------------
  *
  * DEPRECATED
  *
  * -------------------------------------------------------
- *
  * NOTES
  *
  * @version 1.0
@@ -59,6 +57,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import FormPermissionPopup from "./FormPermissionPopup";
 import { freeImportTitle, readImportedForm } from "utils/formImport";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = {};
 
@@ -117,10 +116,11 @@ const Forms = (props: Props) => {
   >("timetable");
   const navigate = useAppNavigate();
 
+  // Alter가 확인 카드로 양식을 보관·복원·복사·고치면(refresh "forms") 목록을 다시 읽는다(#1260).
   useEffect(() => {
     getForms();
+    return onAlterRefresh("forms", () => void getForms());
   }, []);
-
 
   /**
    * upload json data

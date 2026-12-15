@@ -1,5 +1,5 @@
 import { buildPlan } from "../stepPlan.js";
-import { CLAIM_STALE_MS, claimNext, finishTurn, inProgress, isServerWriteTurn, recordCard, resumeMessage, savedTarget, serverWriteTurn } from "../stepResume.js";
+import { CLAIM_STALE_MS, claimNext, finishTurn, inProgress, isServerWriteTurn, recordCard, resumeLabel, resumeMessage, savedTarget, serverWriteTurn } from "../stepResume.js";
 
 const own = "공지 글 쓰고 다시 보여 주고 공개로 바꿔 줘";
 const kinds = { show_post: "read", write_post: "write" };
@@ -68,6 +68,8 @@ describe("남은 단계 이어 하기(#866 2차)", () => {
     expect(text).toContain('"다시 보여 주고"(show_post)');
     expect(text).toContain("post id p1");
     expect(text).not.toContain("붙여 넣은 글");
+    // 대화에 남는 사용자 줄은 지시문이 아니라 짧은 이름이다(#1237).
+    expect(resumeLabel({ plan, step })).toBe("남은 단계 이어 하기 1/2: 저장한 글 보여 주기");
   });
 
   it("이어 하는 턴의 쓰기 상태는 서버가 만든 것만 인정한다", () => {
