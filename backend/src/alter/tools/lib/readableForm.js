@@ -9,6 +9,7 @@ import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { quoteWith } from "../../core/particle.js";
 import { pickSubmissionMatches, readableFormPairs } from "./submissionStatus.js";
 import { originalAmongCopies } from "./copyTitles.js";
+import { adminFormNoResponses } from "./adminForms.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -87,13 +88,16 @@ const narrowByResponses = async (ctx, name, pairs) => {
   };
 };
 
+/** 이 파일을 쓰는 도구는 error를 그대로 답으로 쓴다. */
+const adminPick = (admin) => (admin ? { error: admin.summary, code: admin.code } : null);
+
 const NO_ACTIVITY = "어느 활동의 응답인지 activity에 활동 이름을 넣어 다시 부르세요.";
 
 export const pickReadableForm = async (ctx, activity) => {
   const name = String(activity || "").trim();
   const pageForm = idText(ctx.pageContext?.formId);
-  // 이름도 화면 활동도 없으면 모든 보드를 읽기 전에 되묻는다.
-  if (!name && !pageForm) return { error: NO_ACTIVITY };
+  // 이름도 화면 활동도 없으면 모든 보드를 읽기 전에 되묻는다. 관리자 양식 화면이면 그 양식은 응답을 받지 않는다고 준다(#1184).
+  if (!name && !pageForm) return adminPick(await adminFormNoResponses(ctx, "")) || { error: NO_ACTIVITY };
   const { visible, hiddenClass } = await loadReadablePairs(ctx);
   if (!name) {
     const hit = visible.find((pair) => idText(pair.form._id) === pageForm);
@@ -109,6 +113,8 @@ export const pickReadableForm = async (ctx, activity) => {
   if (pickSubmissionMatches(hiddenClass, name).kind !== "none") {
     return { error: "그 활동은 다른 선생님 수업에 있어 응답을 볼 수 없습니다. 담당 선생님께 부탁하도록 안내하세요." };
   }
+  const admin = adminPick(await adminFormNoResponses(ctx, name));
+  if (admin) return admin;
   // 볼 수 있는 활동이 몇 개 안 되면 이름을 함께 준다. 모델이 비슷한 이름을 골라 다시 부르거나 그대로 전할 수 있게.
   const known = visible.length && visible.length <= 12 ? ` 볼 수 있는 활동: ${visible.slice(0, 12).map(label).join(", ")}. 이 중 하나로 보이면 그 이름으로 다시 부르세요.` : "";
   return {

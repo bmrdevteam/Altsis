@@ -38,14 +38,41 @@ describe("답을 받는 신청 양식(#756)", () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it("양식 편집 화면에서 다듬는 것은 그대로 둔다", async () => {
+  const openForm = (title) => ({
+    pageType: "form-editor",
+    chatSnapshot: { summary: `관리자 양식 — ${title}`, items: [{ title, fields: { 유형: "시간표" } }] },
+  });
+
+  it("열린 관리자 양식을 다듬는 것은 그대로 둔다", async () => {
     const ctx = {
       message: "신청 양식에 비고 칸 추가해 줘",
       skillGate: {},
       academyId: "a",
-      pageContext: { pageType: "form-editor" },
+      pageContext: openForm("참가 신청 양식"),
     };
     const out = await useSkill.handler(ctx, { skillId: "form-draft", request: "비고 칸 추가" }).catch(() => ({}));
     expect(out.summary).not.toBe(RESPONSE_FORM_IS_ACTIVITY);
+  });
+
+  it("양식 목록 화면에서 답을 받는 새 양식은 보드 활동으로 돌린다(#1194)", async () => {
+    const dispatch = jest.fn();
+    const message = "'[Muse 시험] 밤 점검 신청 양식'이라는 양식을 새로 만들어줘. 질문은 3개야: 1) 이름(짧은 글), 2) 희망 시간대(선택지 오전/오후)";
+    const ctx = { message, skillGate: { dispatch }, academyId: "a", pageContext: { pageType: "form-editor", chatSnapshot: { summary: "관리자 양식 목록(…)", items: [] } } };
+    const out = await useSkill.handler(ctx, { skillId: "form-draft", request: message });
+    expect(out).toMatchObject({ summary: RESPONSE_FORM_IS_ACTIVITY, redoWith: "create_activity" });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("열린 관리자 양식에 응답을 내라는 말은 양식 초안을 만들지 않고 응답을 받지 않는 양식이라고 한다(#1195)", async () => {
+    const dispatch = jest.fn();
+    const message = "지금 연 '[Muse 시험] 신청 양식 2' 양식에 응답을 제출해줘. 이름은 '[Muse 시험] 뮤즈', 희망 시간대는 오후로 해줘.";
+    expect(isFilingRequest(message)).toBe(true);
+    const ctx = { message, skillGate: { dispatch }, academyId: "a", pageContext: openForm("[Muse 시험] 신청 양식 2") };
+    const out = await useSkill.handler(ctx, { skillId: "form-draft", request: message });
+    expect(out.summary).toContain("「[Muse 시험] 신청 양식 2」는 관리자 양식(시간표 틀)입니다");
+    expect(out.summary).toContain("응답을 받거나 제출할 수 없고");
+    expect(dispatch).not.toHaveBeenCalled();
+    // 응답 제출 현황을 묻는 말은 응답 초안 규칙으로 넘기지 않는다.
+    expect(matchDispatchIntent("응답 제출 현황 알려줘")).not.toBe("form-response-draft");
   });
 });
