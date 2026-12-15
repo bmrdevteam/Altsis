@@ -21,6 +21,7 @@ import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, userAsSubject
 import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
 import { WEEK_LEAD_STEP } from "../weekLead.js";
+import { PENDING_CARD_STEP } from "../pendingCard.js";
 
 const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
@@ -200,6 +201,8 @@ export const POST_STEPS = [
   },
   // 한 주를 정리한 답 첫 줄에 기간이 없으면 넣는다(#901).
   WEEK_LEAD_STEP,
+  // 카드를 누르기 전에 끝난 일처럼 말하지 않게, 기록의 카드 결과 줄을 따라 쓰지 않게 한다(#1238).
+  PENDING_CARD_STEP,
   {
     // "할 수 없다"고 답한 대화는 빠진 기능 후보로 남긴다(학원 소유자 Alter 감사 화면). 결과가 없을 때만 본다.
     // 내용을 건네며 일부만 확인할 수 없다고 짚은 답은 "일부만 답함"으로 따로 남긴다(#964).

@@ -75,6 +75,12 @@ export const finishTurn = (plan, n, { issued, ok, card = null, same = false }) =
 };
 
 /**
+ * 이어 하는 턴을 대화에 남길 사용자 쪽 글(#1237). 모델이 받는 메시지(아래 resumeMessage)는 도구 이름·대상 id·지시가 섞여
+ * 사용자가 한 말처럼 대화와 목록 미리보기에 보였다. 저장·목록에는 화면 말풍선(useConfirmationResume.ts resumeLabel)과 같은 이 글을 쓴다.
+ */
+export const resumeLabel = ({ plan, step }) => `남은 단계 이어 하기 ${step.n}/${(plan?.steps || []).length}: ${oneLine(step.purpose || step.quote, 80)}`;
+
+/**
  * 이어 하는 턴에 모델이 받을 메시지. 모두 서버가 저장해 둔 값이다.
  * quote는 계획을 만들 때 사용자 자신의 말에서 찾은 구절이라 사용자가 시킨 일이다.
  */
