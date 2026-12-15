@@ -38,10 +38,19 @@ const stamp = (form) => {
 };
 const THIS_FORM_RE = /(?:^|[\s"'「(])(?:이|현재|지금\s*(?:연|열어\s*둔|보는|열린)|열어\s*둔)\s*(?:양식|서식)/;
 
+/**
+ * 다룰 수 있는 관리자 양식(최근 고친 300개). 지금 연 양식은 오래되어 300개 밖이어도 넣는다: 「시간표」 양식 화면에서
+ * "복사해 줘"에 되묻기 카드가 다른 시간표 양식만 내밀었다(#1189 9라운드).
+ */
 const loadForms = async (ctx) => {
   if (ctx.deps?.loadAdminForms) return ctx.deps.loadAdminForms(ctx);
   const { Form } = await import("../../../models/index.js");
-  return Form(ctx.academyId).find({}).select("_id title type archived school updatedAt").sort({ updatedAt: -1 }).limit(300).lean();
+  const fields = "_id title type archived school updatedAt";
+  const rows = await Form(ctx.academyId).find({}).select(fields).sort({ updatedAt: -1 }).limit(300).lean();
+  const openId = idText(ctx.pageContext?.formId);
+  if (!/^[a-f0-9]{24}$/i.test(openId) || rows.some((row) => idText(row) === openId)) return rows;
+  const open = await Form(ctx.academyId).findById(openId).select(fields).lean();
+  return open ? [open, ...rows] : rows;
 };
 
 const loadFull = async (ctx, id) => {
