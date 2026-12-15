@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "properties": {
+    "permission": {
+      "type": "string",
+      "enum": [
+        "syllabus",
+        "enrollment",
+        "evaluation"
+      ],
+      "description": "syllabus 수업 개설, enrollment 수강신청, evaluation 평가"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "list",
+        "allow",
+        "block",
+        "remove"
+      ],
+      "description": "list 보기, allow 허용, block 막음, remove 예외 지우기(기본값으로)"
+    },
+    "people": {
+      "description": "이름이나 아이디",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "grades": {
+      "description": "학년·반(예: 3학년, 2학년 1반)",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+      }
+    },
+    "only": {
+      "description": "allow에서 그 사람들만: 대상 역할 기본값을 닫음",
+      "type": "boolean"
+    },
+    "semester": {
+      "description": "학기 이름이나 「다음 학기」. 비우면 지금 학기",
+      "type": "string",
+      "maxLength": 60
+    }
+  },
+  "required": [
+    "permission",
+    "action"
+  ],
+  "additionalProperties": false
+}
