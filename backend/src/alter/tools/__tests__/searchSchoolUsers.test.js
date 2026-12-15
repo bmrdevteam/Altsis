@@ -1,0 +1,141 @@
+/**
+ * 학교 사용자 명단 읽기(#1159 P0-2): 이 학교 관리자만, 이름·아이디·등급·학기 역할·학년·반만, 연락처는 없이.
+ */
+import tool from "../defs/searchSchoolUsers.tool.js";
+import { canReadSchoolUsers, schoolLevelOf } from "../../policy/schoolUserAccess.js";
+import { schoolUserRows } from "../lib/schoolUsers.js";
+
+const S1 = "s1";
+const NOW = { _id: "n".repeat(24), school: S1, year: "2026학년도", term: "2학기", period: { start: "2026-08-20" } };
+const PREV = { _id: "p".repeat(24), school: S1, year: "2026학년도", term: "1학기", period: { start: "2026-03-02" } };
+
+const manager = { _id: "m1", auth: "member", schools: [{ school: S1, schoolAuth: "manager" }] };
+const member = { _id: "t9", auth: "member", schools: [{ school: S1, schoolAuth: "member" }] };
+const otherManager = { _id: "o1", auth: "member", schools: [{ school: "s2", schoolAuth: "manager" }] };
+const academyAdmin = { _id: "a0", auth: "admin", schools: [] };
+
+const member1 = (school, schoolAuth) => ({ school, schoolId: school, schoolName: school === S1 ? "햇살중" : "별무리고", ...(schoolAuth ? { schoolAuth } : {}) });
+const USERS = [
+  { _id: "u1", userId: "kim", userName: "김교사", auth: "member", email: "kim@example.com", tel: "010-1111-2222", schools: [member1(S1, "member")] },
+  { _id: "u2", userId: "lee", userName: "이관리", auth: "member", email: "lee@example.com", schools: [member1(S1, "manager"), member1("s2", "member")] },
+  { _id: "u3", userId: "hong20", userName: "홍길동", auth: "member", snsId: { google: "hong@gmail.com" }, schools: [member1(S1, "member")] },
+  { _id: "u4", userId: "hong21", userName: "홍길동", auth: "member", schools: [member1(S1, "member")] },
+  { _id: "u5", userId: "boss", userName: "박원장", auth: "admin", schools: [member1(S1)] },
+  { _id: "u6", userId: "legacy", userName: "최레거시", auth: "manager", schools: [member1(S1)] },
+  { _id: "u7", userId: "new", userName: "정신규", auth: "member", schools: [member1(S1, "member")] },
+];
+const REGS = {
+  [NOW._id]: [
+    { user: "u1", role: "teacher" },
+    { user: "u2", role: "teacher" },
+    { user: "u3", role: "student", grade: "2학년", group: "1반" },
+    { user: "u4", role: "student", grade: "1학년", group: "3반" },
+  ],
+  [PREV._id]: [{ user: "u7", role: "teacher" }],
+};
+
+const run = (user, args = {}, extra = {}) =>
+  tool.handler(
+    {
+      user,
+      academyId: "acad1",
+      school: { _id: S1 },
+      season: NOW,
+      deps: {
+        loadSchoolUserRows: async () => USERS,
+        loadSeasonRegistrations: async (seasonId) => REGS[seasonId] || [],
+        loadSeasons: async () => [NOW, PREV, { ...PREV, _id: "x".repeat(24), school: "s2", term: "3학기" }],
+        ...extra,
+      },
+    },
+    args
+  );
+
+describe("search_school_users(#1159)", () => {
+  test("이 학교 관리자는 등급·학기 역할·학년·반을 받고, 연락처·구글·이메일은 받지 않는다", async () => {
+    const out = await run(manager);
+    expect(out.error).toBeUndefined();
+    expect(out.total).toBe(7);
+    expect(out.season).toBe("2026학년도 2학기");
+    expect(out.users.slice(0, 3)).toEqual([
+      { name: "박원장", id: "boss", level: "아카데미 관리자", role: "미등록" },
+      { name: "이관리", id: "lee", level: "학교 관리자", role: "교사" },
+      { name: "최레거시", id: "legacy", level: "학교 관리자", role: "미등록" },
+    ]);
+    expect(out.users.find((row) => row.id === "hong20")).toEqual({ name: "홍길동", id: "hong20", level: "구성원", role: "학생", grade: "2학년", group: "1반" });
+    expect(out.counts).toEqual({ level: { "아카데미 관리자": 1, "학교 관리자": 2, 구성원: 4 }, role: { 교사: 2, 학생: 2, 미등록: 3 } });
+    const text = JSON.stringify(out);
+    for (const secret of ["example.com", "010-", "gmail", "snsId", "email", "tel"]) expect(text).not.toContain(secret);
+    expect(out.answerFacts[0]).toBe("학교 사용자 7명(2026학년도 2학기 기준): 아카데미 관리자 1명, 학교 관리자 2명, 구성원 4명");
+    expect(out.links[0].path).toBe("/admin/schools/s1#사용자");
+  });
+
+  test("교사·다른 학교 관리자는 읽지 않고, 아카데미 관리자는 읽는다", async () => {
+    for (const user of [member, otherManager, null]) {
+      const out = await run(user);
+      expect(out.error).toMatch(/학교 관리자만/);
+      expect(out.users).toEqual([]);
+    }
+    const out = await run(academyAdmin);
+    expect(out.total).toBe(7);
+  });
+
+  test("다른 학교 소속은 아카데미 관리자에게만 적는다", async () => {
+    const byManager = await run(manager, { query: "lee" });
+    expect(byManager.users[0].otherSchools).toBeUndefined();
+    const byAdmin = await run(academyAdmin, { query: "lee" });
+    expect(byAdmin.users[0].otherSchools).toEqual(["별무리고"]);
+  });
+
+  test("이름·등급·역할로 거르고, 같은 이름은 아이디로 가리게 알린다", async () => {
+    const hong = await run(manager, { query: "홍 길동" });
+    expect(hong.users.map((row) => row.id)).toEqual(["hong21", "hong20"]);
+    expect(hong.summary).toContain("같은 이름이 여럿: 홍길동(hong21, hong20)");
+    expect((await run(manager, { level: "manager" })).users.map((row) => row.id)).toEqual(["lee", "legacy"]);
+    expect((await run(manager, { level: "admin" })).users.map((row) => row.id)).toEqual(["boss"]);
+    expect((await run(manager, { seasonRole: "none" })).users.map((row) => row.id)).toEqual(["boss", "legacy", "new"]);
+    const none = await run(manager, { query: "없는사람" });
+    expect(none.total).toBe(0);
+    expect(none.summary).toBe("조건에 맞는 학교 사용자가 없습니다(2026학년도 2학기 기준).");
+  });
+
+  test("다른 학기를 고르면 그 학기 등록으로 역할을 본다", async () => {
+    const out = await run(manager, { semester: "지난 학기", seasonRole: "teacher" });
+    expect(out.season).toBe("2026학년도 1학기");
+    expect(out.users.map((row) => row.id)).toEqual(["new"]);
+    // 다른 학교 학기 id는 고르지 않는다.
+    const missing = await run(manager, { semester: "x".repeat(24) });
+    expect(missing.error).toBeTruthy();
+    expect(missing.users).toEqual([]);
+  });
+
+  test("많으면 앞에서 자르되 수는 전체로 센다", async () => {
+    const out = await run(manager, { limit: 2 });
+    expect(out.count).toBe(2);
+    expect(out.total).toBe(7);
+    expect(out.truncated).toBe(true);
+    expect(out.summary).toContain("앞 2명만 users에 있습니다");
+  });
+
+  test("명단을 못 읽으면 없다고 하지 않고 못 읽었다고 한다", async () => {
+    const out = await run(manager, {}, { loadSchoolUserRows: async () => { throw new Error("db down"); } });
+    expect(out.error).toBe("학교 사용자 명단을 불러오지 못했습니다.");
+  });
+});
+
+describe("등급 판정(policy/schoolUserAccess)", () => {
+  test("계정 등급이 먼저, 아니면 그 학교 소속 줄", () => {
+    expect(schoolLevelOf({ auth: "owner" }, S1)).toBe("owner");
+    expect(schoolLevelOf(academyAdmin, S1)).toBe("admin");
+    expect(schoolLevelOf(manager, S1)).toBe("manager");
+    expect(schoolLevelOf(manager, "s2")).toBe("member");
+    expect(schoolLevelOf({ auth: "manager", schools: [{ school: S1 }] }, S1)).toBe("manager");
+    expect(schoolLevelOf({ auth: "manager", schools: [{ school: S1, schoolAuth: "member" }] }, S1)).toBe("member");
+    expect(canReadSchoolUsers(manager, "")).toBe(false);
+  });
+
+  test("명단 줄에는 고른 값만 남는다", () => {
+    const rows = schoolUserRows([{ _id: "u1", userId: "a", userName: "가", auth: "member", password: "x", email: "e@x", schools: [] }], [], { schoolId: S1 });
+    expect(rows).toEqual([{ name: "가", id: "a", level: "member", role: "none", grade: "", group: "" }]);
+  });
+});

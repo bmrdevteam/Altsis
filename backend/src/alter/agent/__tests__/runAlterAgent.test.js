@@ -228,6 +228,23 @@ describe("runAlterAgent", () => {
     }
   });
 
+  test("학교 사용자 명단은 이 학교 관리자 채팅 턴에만 싣는다(#1159)", async () => {
+    const school = { _id: "s1" };
+    const cases = [
+      { user: { _id: "u1", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] }, mode: "chat", offered: true },
+      { user: { _id: "u1", auth: "admin", schools: [] }, mode: "chat", offered: true },
+      { user: { _id: "u1", auth: "member", schools: [{ school: "s1", schoolAuth: "member" }] }, mode: "chat", offered: false },
+      { user: { _id: "u1", auth: "member", schools: [{ school: "s2", schoolAuth: "manager" }] }, mode: "chat", offered: false },
+      { user: { _id: "u1", auth: "admin", schools: [] }, mode: "schedule", offered: false },
+    ];
+    for (const row of cases) {
+      const plan = scripted();
+      await runAlterAgent({ ctx: { academy: {}, school, user: row.user }, input: { message: "우리 학교 관리자 누구야" }, mode: row.mode, provider: { generate: plan.generate } });
+      if (row.offered) expect(plan.offered[0]).toContain("search_school_users");
+      else expect(plan.offered[0]).not.toContain("search_school_users");
+    }
+  });
+
   test("image generation stays off outside chat even when the academy flag is on", async () => {
     for (const mode of ["schedule", "event"]) {
       const plan = scripted();

@@ -50,6 +50,7 @@ import manageForm from "./defs/manageForm.tool.js";
 import getSeasonSetup from "./defs/getSeasonSetup.tool.js";
 import manageSeason from "./defs/manageSeason.tool.js";
 import manageRegistrations from "./defs/manageRegistrations.tool.js";
+import searchSchoolUsers from "./defs/searchSchoolUsers.tool.js";
 import managePost from "./defs/managePost.tool.js";
 import createActivity from "./defs/createActivity.tool.js";
 import editActivity from "./defs/editActivity.tool.js";
@@ -80,6 +81,7 @@ const TOOLS = [
   getSeasonSetup,
   manageSeason,
   manageRegistrations,
+  searchSchoolUsers,
   getCurrentScreen,
   getPendingApprovals,
   findMyForm,
@@ -134,6 +136,8 @@ export const STUDENT_DATA_TOOLS = new Set([
   "get_student_records",
   "get_form_submission_status",
   "search_school_data",
+  // 학교 사용자 명단(#1159)은 학생 이름·학년·반을 담는다.
+  "search_school_users",
   // 사용자가 고른 드라이브 파일에도 학생 명단·성적이 있을 수 있다.
   "get_google_drive_file",
 ]);
