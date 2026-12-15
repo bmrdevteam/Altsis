@@ -152,6 +152,10 @@ export const WRITE_TOOL_ACCESS = {
     who: "그 활동을 볼 수 있는 교사(컨트롤러 판정)",
     saves: ["altSheetRows.sendReminder"],
   },
+  remove_student_records: {
+    who: "기록을 쓸 수 있는 교사(컨트롤러 판정)",
+    saves: ["archives.findByRegistration", "archives.updateByRegistration"],
+  },
   save_course_evaluations: {
     who: "수업 담당 교사, 학교 관리자(컨트롤러 판정)",
     saves: ["enrollments.updateEvaluation"],
