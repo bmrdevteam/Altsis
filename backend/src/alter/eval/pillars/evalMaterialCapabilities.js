@@ -35,6 +35,7 @@ export const EVAL_MATERIAL_JOBS = [
   { id: "record.read", area: "record", job: "학생 기록 항목 보기", route: "GET /archives", via: { tool: "get_student_records" } },
   { id: "record.draft", area: "record", job: "학생 기록 초안(화면 밖에서도 항목·학생을 찾아)", route: "(AI) archive-draft", via: { skill: "archive-draft" } },
   { id: "record.save", area: "record", job: "학생 기록 칸 저장·여러 줄 기록 덧붙이기", route: "PUT /archives/:id", via: { tool: "save_student_records" } },
+  { id: "record.remove", area: "record", job: "학생 기록 줄 지우기·칸 비우기(넣은 기록 되돌리기)", route: "PUT /archives/:id", via: { tool: "remove_student_records" } },
   // 강의계획서(Syllabus)
   { id: "syllabus.read", area: "syllabus", job: "내 수업 시간·강의실·인원 보기", route: "GET /syllabuses", via: { tool: "get_my_courses" } },
   { id: "syllabus.draft", area: "syllabus", job: "강의계획서 항목 초안", route: "(AI) syllabus-draft", via: { skill: "syllabus-draft" } },

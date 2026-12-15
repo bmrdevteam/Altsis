@@ -81,6 +81,7 @@ describe("쓰기 도구 계약", () => {
       "manage_season",
       "remember",
       "remind_responses",
+      "remove_student_records",
       "save_course_evaluations",
       "save_student_records",
       "save_syllabus_info",
