@@ -7,7 +7,7 @@
 
 import { AlterError } from "../core/errors.js";
 import { planHead, planStatusLines } from "../core/stepPlan.js";
-import { claimNext, finishTurn, inProgress, resumeMessage, serverWriteTurn } from "../core/stepResume.js";
+import { claimNext, finishTurn, inProgress, resumeLabel, resumeMessage, serverWriteTurn } from "../core/stepResume.js";
 import { publicPlan } from "../tools/lib/planRedeem.js";
 import { loadRecord, setPlan, swapPlan } from "./confirmationStore.js";
 
@@ -31,7 +31,7 @@ export const resumeCardId = (body) => {
 
 /**
  * 다음 단계를 맡고, 그 단계를 할 턴의 메시지와 쓰기 상태를 만든다.
- * @returns {Promise<{ cardId: string, n: number, message: string, writeTurn: object }>}
+ * @returns {Promise<{ cardId: string, n: number, message: string, label: string, writeTurn: object }>}
  */
 export const prepareResume = async ({ academyId, userId, cardId, seasonId, conversationId, now = Date.now() }) => {
   const record = await loadRecord(academyId, cardId);
@@ -65,6 +65,7 @@ export const prepareResume = async ({ academyId, userId, cardId, seasonId, conve
     cardId,
     n: claimed.step.n,
     message: resumeMessage({ request: record.request, plan: claimed.plan, step: claimed.step }),
+    label: resumeLabel({ plan: claimed.plan, step: claimed.step }),
     writeTurn: serverWriteTurn(
       { cardId, n: claimed.step.n },
       { stepKind: claimed.step.kind, homeItems: savedItems(record), planSaved: claimed.plan.saved || null },
