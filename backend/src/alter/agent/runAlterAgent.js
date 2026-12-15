@@ -225,7 +225,7 @@ export const runAlterAgent = async ({
   const preloaded = await stageTrace.run("preload", () =>
     preloadTurn({ ctx, input, student: Boolean(skillGate?.actor?.student) })
   );
-  const { memory, schoolContext, dateEventsNote, sender, progress, turnImages } = preloaded;
+  const { memory, schoolContext, dateEventsNote, sender, progress, turnImages, seed } = preloaded;
   const senderNote = sender.note;
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
   const turnFacts = newTurnFacts(runnable);
@@ -262,13 +262,13 @@ export const runAlterAgent = async ({
     now: input.now instanceof Date ? input.now : new Date(),
     dateEventsNote,
     senderNote,
-    progressNote: progress.note,
+    progressNote: progress.note, boardAddressNote: seed?.note || "",
   });
   traceNotes(turnNotes.applied);
   const result = await stageTrace.run("loop", () => runAgentLoop({
     tools: runnable,
     disabledHints,
-    mustRead,
+    mustRead, seed, // 턴 앞에 찾은 보드 주소: 바로가기와 답이 지킬 사실(agent/preload.js)
     serverCtx: {
       ...ctx,
       mode: resolvedMode,

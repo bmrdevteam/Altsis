@@ -45,3 +45,19 @@ export const namedBoardAddresses = async (ctx, message) => {
     facts: named.map((board) => `「${boardLabel(board)}」 보드 주소: ${path(board)}`),
   };
 };
+
+/**
+ * 턴 앞 미리 읽기(#1189 19라운드). 「Altsis 개발팀 보드 주소 알려 줘」를 모델이 제품 안내로 풀면 학사 검색이 돌지 않아
+ * 「사이드바 보드 메뉴에서 찾으세요」로 끝났다. 주소는 어느 도구를 부르든 같은 값이라 턴 앞에 코드가 찾아 둔다:
+ * 노트(note)는 모델에게, 바로가기(links)는 화면에, 사실(facts)은 답이 주소를 빠뜨렸는지 보는 데 쓴다(core/answerFacts).
+ * @returns {Promise<{ links: object[], facts: string[], note: string } | null>}
+ */
+export const loadBoardAddressSeed = async (ctx, message) => {
+  const named = await namedBoardAddresses(ctx, message).catch(() => null);
+  if (!named) return null;
+  const note = [
+    `이 말이 묻는 보드 주소(내가 볼 수 있는 보드에서 미리 찾음): ${named.facts.join(" / ")}.`,
+    "답에 이 주소를 그대로 적으세요. 메뉴·사이드바에서 찾으라는 안내로 대신하지 말고, 여기에 없는 보드의 주소는 지어내지 마세요. 바로가기는 화면이 붙입니다.",
+  ].join(" ");
+  return { ...named, note };
+};

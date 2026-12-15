@@ -41,3 +41,16 @@ export const withQuotedNames = (question, message) => {
   if (!lost.length) return question;
   return `${question}\n(사용자가 따옴표로 준 글자, 그대로 찾기: ${lost.map((name) => `'${name}'`).join(", ")})`;
 };
+
+/**
+ * 도구 결과가 「」로 적어 준 이름(글·일정·양식 제목 등) 가운데 숫자가 든 것. 답을 손볼 때 이 이름 안의 날짜는 건드리지 않는다.
+ * 제목의 「12/15 업데이트」에 요일을 끼워 넣으면 없는 제목이 된다(#791). 요약(summary)과 사실 줄(answerFacts)을 함께 본다:
+ * 검색 결과는 제목을 사실 줄에만 적어 「[Muse 시험] 12월15일 양식」이 「12월15일(화) 양식」이 됐다(#1242).
+ * @param {{ summary?: unknown, answerFacts?: unknown }} data 도구 결과
+ * @returns {string[]}
+ */
+export const toolNamesWithDigits = (data) =>
+  [data?.summary, ...(Array.isArray(data?.answerFacts) ? data.answerFacts : [])]
+    .filter((one) => typeof one === "string")
+    .flatMap((text) => [...text.matchAll(/「([^」\n]{3,80})」/g)].map((m) => m[1]))
+    .filter((name) => /\d/.test(name));

@@ -1,0 +1,59 @@
+// 패널(z-index 2030) 위에 뜨는 확인창(#1343).
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--overlay-bg, rgba(0, 0, 0, 0.35));
+}
+
+.dialog {
+  width: min(360px, 100%);
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default-color);
+  background: var(--background-color);
+  color: var(--text-color);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.message {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cancel,
+.confirm {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.cancel {
+  border: 1px solid var(--border-default-color);
+  background: var(--component-color);
+  color: var(--text-color);
+
+  &:hover {
+    background: var(--component-hover-color);
+  }
+}
+
+.confirm {
+  border: 1px solid var(--status-error-border, var(--status-error));
+  background: var(--status-error);
+  color: var(--background-color);
+}
