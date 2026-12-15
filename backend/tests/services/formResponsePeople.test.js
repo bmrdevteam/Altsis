@@ -1,0 +1,153 @@
+/**
+ * 응답 초안의 결재·회람 칸(#868 #829): 화면이 보낸 결재선·후보로 이름을 사람으로 바꾼다.
+ */
+jest.mock("../../src/services/aiProvider.js", () =>
+  require("../helpers/fakeProvider.js").mockAiProviderModule()
+);
+jest.mock("../../src/services/aiUsage.js", () => ({ logAIUsage: jest.fn() }));
+
+import {
+  describePeopleForPrompt,
+  findPerson,
+  isPeopleField,
+  resolvePeopleDraft,
+  settlePeopleDrafts,
+} from "../../src/services/formResponsePeople.js";
+import { parseFormResponseDraftResponse } from "../../src/services/formResponseDraft.js";
+import { executeFormResponseDraftSkill } from "../../src/services/aiSkills.js";
+import { fakeProvider } from "../helpers/fakeProvider.js";
+import { academy, approvalContext, approvalFields } from "../fixtures/approvalForm.js";
+
+const MUSE = { user: "oid-m", userId: "adminMuse", userName: "관리자뮤즈" };
+const KIM = { user: "oid-k", userId: "kim01", userName: "김부장" };
+const KIM2 = { user: "oid-k2", userId: "kim02", userName: "김부장님반" };
+
+const approvalPeople = (over = {}) => ({
+  steps: [
+    { no: 1, label: "부장" },
+    { no: 2, label: "교감" },
+  ],
+  fixed: [{ label: "교육지원실장", name: "시험실장" }],
+  circulation: { mode: "pick", current: [] },
+  approvalCandidates: [MUSE, KIM],
+  circulationCandidates: [MUSE, KIM],
+  ...over,
+});
+
+const apprField = (people = approvalPeople()) => ({ fieldId: "f-appr", type: "approval", label: "결재자", people });
+const circField = () => ({
+  fieldId: "f-circ",
+  type: "circulation",
+  label: "회람",
+  people: { circulation: { mode: "pick", current: [] }, circulationCandidates: [MUSE] },
+});
+
+describe("findPerson", () => {
+  test("이름·아이디·호칭 붙은 이름으로 찾는다", () => {
+    expect(findPerson([MUSE, KIM], "관리자뮤즈")).toEqual(MUSE);
+    expect(findPerson([MUSE, KIM], "ADMINMUSE")).toEqual(MUSE);
+    expect(findPerson([MUSE, KIM], "관리자뮤즈 선생님")).toEqual(MUSE);
+    expect(findPerson([MUSE, KIM], { userName: "김부장" })).toEqual(KIM);
+    expect(findPerson([MUSE, KIM], "뮤즈")).toEqual(MUSE);
+  });
+  test("후보가 아니거나 여럿이 맞으면 고르지 않는다", () => {
+    expect(findPerson([MUSE, KIM], "홍길동")).toBeNull();
+    expect(findPerson([KIM, KIM2], "김부")).toBeNull();
+    expect(findPerson([], "관리자뮤즈")).toBeNull();
+  });
+});
+
+describe("resolvePeopleDraft", () => {
+  test("지정 단계 번호와 회람을 사람으로 바꾼다", () => {
+    expect(resolvePeopleDraft(apprField(), { steps: { 1: "관리자뮤즈" }, circulation: ["관리자뮤즈"] })).toEqual({
+      kind: "people",
+      steps: [{ no: 1, label: "부장", approver: MUSE }],
+      circulation: [MUSE],
+    });
+  });
+  test("이름 하나는 1번 단계, 라벨 열쇠와 옛 배열 모양도 받는다", () => {
+    expect(resolvePeopleDraft(apprField(), "관리자뮤즈").steps).toEqual([{ no: 1, label: "부장", approver: MUSE }]);
+    expect(resolvePeopleDraft(apprField(), { 교감: "김부장" }).steps).toEqual([{ no: 2, label: "교감", approver: KIM }]);
+    expect(
+      resolvePeopleDraft(apprField(), { steps: [{ label: "교감", approver: { userId: "adminMuse" } }] }).steps
+    ).toEqual([{ no: 2, label: "교감", approver: MUSE }]);
+  });
+  test("후보에 없는 이름은 unresolved로 남긴다", () => {
+    expect(resolvePeopleDraft(apprField(), { steps: { 1: "홍길동" } })).toEqual({ kind: "people", unresolved: ["홍길동"] });
+  });
+  test("회람 칸은 회람 후보에서만 고른다", () => {
+    expect(resolvePeopleDraft(circField(), ["관리자뮤즈", "김부장"])).toEqual({
+      kind: "people",
+      circulation: [MUSE],
+      unresolved: ["김부장"],
+    });
+  });
+  test("고를 자리가 없으면(고정만) 다루지 않는다", () => {
+    const fixedOnly = apprField({ steps: [], fixed: [{ label: "교장", name: "시험교장" }] });
+    expect(isPeopleField(fixedOnly)).toBe(false);
+    expect(resolvePeopleDraft(fixedOnly, "관리자뮤즈")).toBeNull();
+  });
+});
+
+describe("프롬프트와 답 문장", () => {
+  test("지정 단계·고정 결재자·후보를 적는다", () => {
+    const text = describePeopleForPrompt(apprField());
+    expect(text).toContain("지정 단계: 1) 부장 (지금: 지정 안 함) · 2) 교감 (지금: 지정 안 함)");
+    expect(text).toContain("고정(바꿀 수 없음): 교육지원실장: 시험실장");
+    expect(text).toContain("결재 후보: 관리자뮤즈(adminMuse), 김부장(kim01)");
+    expect(text).toContain("회람: 지정 가능 (지금: 없음)");
+  });
+  test("찾지 못한 사람과 지정하지 않은 칸을 알리고, 빈 칸은 반영하지 않는다", () => {
+    const byField = { "f-appr": { kind: "people", unresolved: ["홍길동"] } };
+    expect(settlePeopleDrafts([apprField(), circField()], byField)).toBe(
+      " 후보에서 찾지 못한 사람: 「홍길동」. 지정하지 않은 결재·회람 칸: 「결재자」, 「회람」."
+    );
+    expect(byField).toEqual({});
+  });
+  test("FIELD 블록의 이름(JSON 아님)도 읽는다", () => {
+    const { byField } = parseFormResponseDraftResponse(
+      "<<<FIELD f-appr type=approval>>>\n관리자뮤즈\n<<<END_FIELD>>>",
+      [apprField()]
+    );
+    expect(byField["f-appr"].steps[0].approver).toEqual(MUSE);
+  });
+});
+
+describe("실행기", () => {
+  beforeEach(() => fakeProvider.reset());
+  const fields = () =>
+    approvalFields().map((f) =>
+      f.fieldId === "f-appr" ? apprField() : f.fieldId === "f-circ" ? circField() : f
+    );
+  const run = (message) =>
+    executeFormResponseDraftSkill({
+      academyId: "test",
+      user: { _id: "u1", userId: "teacher01" },
+      academy: academy(),
+      season: null,
+      school: null,
+      context: approvalContext({ fields: fields() }),
+      message,
+    });
+
+  test("요청한 결재자·회람을 지정하고, 빠진 결재·회람 칸은 다시 묻지 않는다", async () => {
+    fakeProvider.reply(`<<<FIELD f-title type=text>>>
+교재 구입 기안
+<<<END_FIELD>>>
+<<<FIELD f-appr type=approval>>>
+{"steps":{"1":"관리자뮤즈"}}
+<<<END_FIELD>>>`).reply("<<<FIELD f-doc type=docResponse>>>\n<<<SLOT (작성)>>>\n교재 구입 기안\n<<<END_SLOT>>>\n<<<END_FIELD>>>");
+    const out = await run("제목은 교재 구입 기안, 결재자는 관리자뮤즈로");
+    expect(fakeProvider.calls).toHaveLength(2); // 기안문(f-doc)만 다시 묻는다
+    expect(fakeProvider.userText(1)).toContain("누락 필드 id: f-doc");
+    expect(fakeProvider.userText(1)).not.toContain("f-circ");
+    expect(out.draft.byField["f-appr"]).toEqual({
+      kind: "people",
+      steps: [{ no: 1, label: "부장", approver: MUSE }],
+    });
+    expect(out.text).toContain("지정하지 않은 결재·회람 칸: 「회람」.");
+    const prompt = fakeProvider.userText(0);
+    expect(prompt).toContain("결재 후보: 관리자뮤즈(adminMuse)");
+    expect(prompt).toContain('{"steps":{"1":"이름"}');
+  });
+});
