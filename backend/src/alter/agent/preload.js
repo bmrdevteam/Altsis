@@ -7,16 +7,18 @@ import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
 import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
 import { carriedImagesApply } from "../core/turnImages.js";
+import { loadBoardAddressSeed } from "../tools/lib/namedBoards.js";
 
 const EMPTY_PROGRESS = { note: "", step: "", records: [] };
 
 /**
  * @returns {Promise<{ memory: string, schoolContext: boolean, dateEventsNote: string, sender: { note: string, step: string },
- *   progress: { note: string, step: string, records: unknown[] }, turnImages: unknown[], steps: string[] }>}
+ *   progress: { note: string, step: string, records: unknown[] }, turnImages: unknown[], steps: string[],
+ *   seed: { links: object[], facts: string[], note: string } | null }>}
  */
 export const preloadTurn = async ({ ctx, input, student = false }) => {
   const now = input.now instanceof Date ? input.now : new Date();
-  const [own, schoolNote, dateEventsNote, sender, progress, images] = await Promise.all([
+  const [own, schoolNote, dateEventsNote, sender, progress, images, seed] = await Promise.all([
     // 본인 기억. 호출자가 넘기면 그 값을 쓰고, 아니면 로그인 사용자의 기억을 읽는다.
     typeof input.memory === "string" ? input.memory : loadMemoryNote(ctx),
     // 학교 맥락(#878). 기억을 넘긴 호출자(평가·테스트)는 학교 맥락도 넘긴 값만 쓴다.
@@ -33,6 +35,8 @@ export const preloadTurn = async ({ ctx, input, student = false }) => {
         : loadCourseProgressNote(ctx, input.message),
     // 화면 쪽이 사진 읽기를 약속으로 넘긴다(services/alterAgent.js). 실패하면 사진 없이 돈다.
     Promise.resolve(input.images || []).catch(() => []),
+    // 보드 주소를 물으면 말한 보드의 주소를 미리 찾아 둔다(#1189). 호출자가 넘기면(평가·테스트) 그 값을 쓴다.
+    input.boardAddressSeed !== undefined ? input.boardAddressSeed : student ? null : loadBoardAddressSeed(ctx, input.message),
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));
@@ -40,5 +44,5 @@ export const preloadTurn = async ({ ctx, input, student = false }) => {
     Boolean
   );
   const memory = joinSchoolNote(own, schoolNote);
-  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps };
+  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed: seed || null };
 };
