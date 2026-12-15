@@ -619,6 +619,7 @@ const Forms = (props: Props) => {
                           type: "text", 
                           key: "title", 
                           text: "제목", 
+                          minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
                           }},
@@ -626,6 +627,7 @@ const Forms = (props: Props) => {
                           type: "text", 
                           key: "userName", 
                           text: "작성자",
+                          minWidth: "72px",
                           textAlign: "center",
                         },
                         {
@@ -725,6 +727,7 @@ const Forms = (props: Props) => {
                           type: "text", 
                           key: "title", 
                           text: "제목", 
+                          minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
                         }},
@@ -732,6 +735,7 @@ const Forms = (props: Props) => {
                           type: "text", 
                           key: "userName", 
                           text: "작성자",
+                          minWidth: "72px",
                           textAlign: "center",
                         },
                         {
@@ -835,6 +839,7 @@ const Forms = (props: Props) => {
                           type: "text",
                           key: "title",
                           text: "제목",
+                          minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
                         }},
@@ -842,6 +847,7 @@ const Forms = (props: Props) => {
                           type: "text",
                           key: "userName",
                           text: "작성자",
+                          minWidth: "72px",
                           textAlign: "center",
                         },
                         {
@@ -958,6 +964,7 @@ const Forms = (props: Props) => {
                           type: "text", 
                           key: "title", 
                           text: "제목", 
+                          minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
                         }},
@@ -965,6 +972,7 @@ const Forms = (props: Props) => {
                           type: "text", 
                           key: "userName", 
                           text: "작성자",
+                          minWidth: "72px",
                           textAlign: "center",
                         },
                         {
@@ -1064,6 +1072,7 @@ const Forms = (props: Props) => {
                           type: "text", 
                           key: "title", 
                           text: "제목", 
+                          minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
                         }},
@@ -1071,6 +1080,7 @@ const Forms = (props: Props) => {
                           type: "text", 
                           key: "userName", 
                           text: "작성자",
+                          minWidth: "72px",
                           textAlign: "center",
                         },
                         {

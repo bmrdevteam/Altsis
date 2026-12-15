@@ -9,7 +9,17 @@
 import useDatabase from "hooks/useDatabase";
 
 import { archiveBulkLockHeldMessage, MESSAGE } from "./_message";
-import { TAcademy, TAcademyPlans, TAcademyPlanPrice, TAcademyPlanUsage, TAcademyEmailSmtp, TEmailNotifyTypes } from "types/academies";
+import {
+  TAcademy,
+  TAcademyPlans,
+  TAcademyPlanPrice,
+  TAcademyPlanUsage,
+  TAcademyEmailSmtp,
+  TEmailNotifyTypes,
+  TPlatformAiAvailability,
+  TPlatformSettings,
+  TSettingSource,
+} from "types/academies";
 import {
   TAlterCustomSkill,
   TAlterCustomSkillInput,
@@ -27,6 +37,8 @@ import { TAlterAuditView } from "types/alterAudits";
 import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
 import { TAlterSchedule, TAlterScheduleInput, TAlterScheduleLimits } from "types/alterSchedules";
 import { TUser } from "types/users";
+import { CustomThemeColors } from "utils/themeGenerator";
+import { CustomTheme } from "utils/themeLibrary";
 import _ from "lodash";
 import { TCurrentUser } from "types/auth";
 import {
@@ -80,6 +92,28 @@ function QUERY_BUILDER(params?: object) {
   }
   return query;
 }
+
+export type TThemeSettingsResponse = {
+  selectedTheme: string;
+  /** 고른 적 없으면 undefined */
+  designStyle: string | undefined;
+  /** 지금 쓰는 사용자 정의 테마의 색 */
+  colors: CustomThemeColors | undefined;
+  /** 예전 서버는 보내지 않는다 */
+  customThemes: CustomTheme[] | undefined;
+  activeCustomThemeId: string | undefined;
+};
+
+const toThemeSettingsResponse = (res: any): TThemeSettingsResponse => ({
+  selectedTheme: res?.selectedTheme,
+  designStyle: res?.designStyle,
+  colors: res?.colors,
+  customThemes: Array.isArray(res?.customThemes) ? res.customThemes : undefined,
+  activeCustomThemeId:
+    typeof res?.activeCustomThemeId === "string"
+      ? res.activeCustomThemeId
+      : undefined,
+});
 
 export const ALERT_ERROR = (err: any) => {
   if (err?.response?.data?.message === "ARCHIVE_BULK_LOCK_HELD") {
@@ -529,6 +563,21 @@ export default function useAPIv2() {
   }
 
   /**
+   * UAcademyEmailSmtpSource API
+   * @description 메일 발송 서버 선택 (소유자 기본 메일 / 자체 SMTP)
+   * @auth owner | admin
+   */
+  async function UAcademyEmailSmtpSource(props: {
+    params: { academyId: string };
+    data: { source: TSettingSource };
+  }) {
+    return (await database.U({
+      location: `academies/${props.params.academyId}/email-smtp/source`,
+      data: props.data,
+    })) as TAcademyEmailSmtp;
+  }
+
+  /**
    * UAcademyEmailSmtp API
    * @description 아카데미 SMTP 저장/삭제
    * @auth owner | admin
@@ -664,6 +713,8 @@ export default function useAPIv2() {
     };
   }) {
     const {
+      aiKeySource,
+      platformAi,
       hasApiKey,
       apiKeyHint,
       aiModel,
@@ -674,12 +725,37 @@ export default function useAPIv2() {
       location: `academies/${props.params.academyId}/ai/apikey`,
     });
     return {
+      aiKeySource: (aiKeySource || "academy") as TSettingSource,
+      platformAi: (platformAi || {
+        available: false,
+        provider: null,
+        model: null,
+      }) as TPlatformAiAvailability,
       hasApiKey: hasApiKey as boolean,
       apiKeyHint: apiKeyHint as string | null,
       aiModel: aiModel as string,
       aiProvider: aiProvider as string,
       models: (models || []) as { name: string; displayName: string }[],
       modelAdjusted: !!modelAdjusted,
+    };
+  }
+
+  /**
+   * UAcademyAiKeySource API
+   * @description AI 키 선택 (소유자 기본 모델 / 자체 API 키)
+   * @auth owner|admin
+   */
+  async function UAcademyAiKeySource(props: {
+    params: { academyId: string };
+    data: { source: TSettingSource };
+  }) {
+    const { aiKeySource, platformAi } = await database.U({
+      location: `academies/${props.params.academyId}/ai/source`,
+      data: props.data,
+    });
+    return {
+      aiKeySource: aiKeySource as TSettingSource,
+      platformAi: platformAi as TPlatformAiAvailability,
     };
   }
 
@@ -742,12 +818,6 @@ export default function useAPIv2() {
         storageLimitBytes: number;
         tokenLimit: number;
       },
-      seasonWarnings: (result.seasonWarnings || []) as Array<{
-        school: string;
-        schoolId: string;
-        schoolName: string;
-        seasons: Array<{ _id: string; year?: string; term?: string }>;
-      }>,
       academy: result.academy as TAcademy,
     };
   }
@@ -903,6 +973,33 @@ export default function useAPIv2() {
     });
 
     return { auth: auth as "admin" | "member" | "manager" };
+  }
+
+  /**
+   * UUsersActive API
+   * @description 사용자 계정 활성화·비활성화 (여러 명). 소유자·본인 계정은 skipped로 돌아온다.
+   * @version 1.0.0
+   * @auth owner|admin
+   */
+  async function UUsersActive(props: {
+    data: {
+      userIds: string[];
+      isActive: boolean;
+      /** owner만 */
+      academyId?: string;
+    };
+  }) {
+    const { updated, skipped } = await database.U({
+      location: `users/active`,
+      data: props.data,
+    });
+    return {
+      updated: (updated || []) as string[],
+      skipped: (skipped || []) as {
+        _id: string;
+        reason: "OWNER" | "SELF" | "NOT_FOUND";
+      }[],
+    };
   }
 
   /**
@@ -3656,63 +3753,33 @@ export default function useAPIv2() {
    * @version 1.0.0
    * @auth user
    */
-  async function RThemeSettings() {
-    const { selectedTheme, colors, designStyle } = await database.R({
+  async function RThemeSettings(): Promise<TThemeSettingsResponse> {
+    const res = await database.R({
       location: "theme-settings/settings",
     });
-    return {
-      selectedTheme: selectedTheme as string,
-      /** 고른 적 없으면 undefined */
-      designStyle: designStyle as string | undefined,
-      colors: colors as {
-        primaryColor: string;
-        backgroundColor: string;
-        componentColor: string;
-        textColor: string;
-        accentColor: string;
-        successColor: string;
-        errorColor: string;
-      },
-    };
+    return toThemeSettingsResponse(res);
   }
 
   /**
    * UThemeSettings API
-   * @description 테마 설정 수정 API
-   * @version 1.0.0
+   * @description 테마 설정 수정 API. customThemes를 보내면 목록 전체가 바뀐다.
+   * @version 1.1.0
    * @auth user
    */
   async function UThemeSettings(props: {
     data: {
       selectedTheme?: string;
       designStyle?: "classic" | "modern";
-      colors?: Partial<{
-        primaryColor: string;
-        backgroundColor: string;
-        componentColor: string;
-        textColor: string;
-        accentColor: string;
-        successColor: string;
-        errorColor: string;
-      }>;
+      colors?: Partial<CustomThemeColors>;
+      customThemes?: CustomTheme[];
+      activeCustomThemeId?: string;
     };
-  }) {
-    const { selectedTheme, colors } = await database.U({
+  }): Promise<TThemeSettingsResponse> {
+    const res = await database.U({
       location: "theme-settings/settings",
       data: props.data,
     });
-    return {
-      selectedTheme: selectedTheme as string,
-      colors: colors as {
-        primaryColor: string;
-        backgroundColor: string;
-        componentColor: string;
-        textColor: string;
-        accentColor: string;
-        successColor: string;
-        errorColor: string;
-      },
-    };
+    return toThemeSettingsResponse(res);
   }
 
   /**
@@ -6239,7 +6306,105 @@ export default function useAPIv2() {
     });
   }
 
+  /**
+   * ##########################################################################
+   * Platform API (소유자 기본 설정)
+   * ##########################################################################
+   */
+
+  /**
+   * RPlatformSettings API
+   * @description 소유자 기본 AI·메일 설정 (비밀값 마스킹)
+   * @auth owner
+   */
+  async function RPlatformSettings() {
+    return (await database.R({
+      location: `platform/settings`,
+    })) as TPlatformSettings;
+  }
+
+  /**
+   * UPlatformAi API
+   * @description 소유자 기본 AI 제공자·키·모델 저장 (`clear: true`면 키 삭제)
+   * @auth owner
+   */
+  async function UPlatformAi(props: {
+    data: {
+      provider?: "openai" | "anthropic" | "gemini";
+      apiKey?: string;
+      model?: string;
+      clear?: boolean;
+    };
+  }) {
+    const result = await database.U({
+      location: `platform/ai`,
+      data: props.data,
+    });
+    return {
+      settings: { ai: result.ai, email: result.email } as TPlatformSettings,
+      models: (result.models || []) as { name: string; displayName: string }[],
+      modelAdjusted: !!result.modelAdjusted,
+    };
+  }
+
+  /**
+   * RPlatformAiModels API
+   * @description 저장된 기본 키로 사용 가능한 모델 목록
+   * @auth owner
+   */
+  async function RPlatformAiModels() {
+    const { models, error } = await database.R({
+      location: `platform/ai/models`,
+    });
+    return {
+      models: (models || []) as { name: string; displayName: string }[],
+      error: error as string | undefined,
+    };
+  }
+
+  /**
+   * UPlatformEmailSmtp API
+   * @description 소유자 기본 메일 서버 저장 (`clear: true`면 삭제). 비워 둔 항목은 유지
+   * @auth owner
+   */
+  async function UPlatformEmailSmtp(props: {
+    data: {
+      host?: string;
+      port?: number;
+      secure?: boolean;
+      user?: string;
+      pass?: string;
+      from?: string;
+      clear?: boolean;
+    };
+  }) {
+    return (await database.U({
+      location: `platform/email-smtp`,
+      data: props.data,
+    })) as TPlatformSettings;
+  }
+
+  /**
+   * CPlatformEmailSmtpTest API
+   * @description 소유자 메일로 기본 메일 서버 테스트 1통
+   * @auth owner
+   */
+  async function CPlatformEmailSmtpTest() {
+    const { to } = await database.C({
+      location: `platform/email-smtp/test`,
+      data: {},
+    });
+    return { to: to as string };
+  }
+
   return {
+    PlatformAPI: {
+      RPlatformSettings,
+      UPlatformAi,
+      RPlatformAiModels,
+      UPlatformEmailSmtp,
+      CPlatformEmailSmtpTest,
+    },
     AcademyAPI: {
       CAcademy,
       RAcademy,
@@ -6251,12 +6416,14 @@ export default function useAPIv2() {
       UAcademySitePublishEnabled,
       UAcademyEmailNotifyEnabled,
       RAcademyEmailSmtp,
+      UAcademyEmailSmtpSource,
       UAcademyEmailSmtp,
       UAcademyEmailNotifyTypes,
       CAcademyEmailSmtpTest,
       UAcademyAiEnabled,
       UAcademyAiApiKey,
       RAcademyAiApiKey,
+      UAcademyAiKeySource,
       UAcademyAiModel,
       UAcademyAiUsageLimits,
       RAcademyPlans,
@@ -6287,6 +6454,7 @@ export default function useAPIv2() {
       UUserTel,
       UUserName,
       UUserAuth,
+      UUsersActive,
       CGoogleAuth,
       DGoogleAuth,
       CUserSchool,
