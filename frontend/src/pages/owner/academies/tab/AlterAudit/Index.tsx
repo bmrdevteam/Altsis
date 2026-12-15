@@ -29,6 +29,7 @@ import {
   skillRows,
 } from "./alterAuditModel";
 import AuditRecordRow from "./AuditRecordRow";
+import TurnTraceView from "./TurnTraceView";
 import style from "./Index.module.scss";
 
 type Props = {
@@ -57,10 +58,14 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
   const [visibleCount, setVisibleCount] = useState(AUDIT_PAGE_SIZE);
   const [showAllSkills, setShowAllSkills] = useState(false);
   const [showCustomRange, setShowCustomRange] = useState(false);
+  // 턴 기록(#875, 소유자만): 읽은 기간으로 단계·노트 요약을 따로 읽는다.
+  const [showTraces, setShowTraces] = useState(false);
+  const [loadedRange, setLoadedRange] = useState({ fromDay, toDay });
 
   const load = useCallback(
     async (range: { fromDay: string; toDay: string }) => {
       if (!academyId) return;
+      setLoadedRange(range);
       setLoading(true);
       try {
         const result = await AlterAuditAPI.RAlterAudits({
@@ -179,6 +184,16 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
             직접
           </button>
         </div>
+        {isOwner && (
+          <button
+            type="button"
+            className={`${style.segmentBtn} ${showTraces ? style.segmentBtnActive : ""}`}
+            aria-pressed={showTraces}
+            onClick={() => setShowTraces((v) => !v)}
+          >
+            턴 기록
+          </button>
+        )}
         {loading && (
           <span className={style.loading} aria-live="polite">
             불러오는 중…
@@ -214,7 +229,8 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
         </div>
       )}
 
-      {view && (
+      {isOwner && showTraces && <TurnTraceView academyId={academyId} {...loadedRange} />}
+      {view && !(isOwner && showTraces) && (
         <>
           <div className={style.metrics} aria-label="요약">
             <div className={style.metric}>
