@@ -1,7 +1,7 @@
 /**
  * AlterPanel 대화 목록·첨부·초안 반영 흐름 시험(#876 2차). 화면을 그리고 사용자가 하는 대로 눌러 본다.
  */
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
   FakeFetch,
   flush,
@@ -91,26 +91,33 @@ describe("AlterPanel 대화 목록", () => {
     expect(turn.body.history.map((h: { content: string }) => h.content)).toEqual(["출결 정리해 줘", "결석 2명, 지각 1명입니다."]);
   });
 
-  test("삭제는 한 번 묻고, 확인하면 서버에서 지우고 목록에서 뺀다", async () => {
+  test("삭제는 패널 안 확인창으로 한 번 묻고, 확인하면 서버에서 지우고 목록에서 뺀다(#795 #1343)", async () => {
     const { fetch } = renderAlterPanel();
     await flush();
     serveHistory(fetch);
     fetch.on("DELETE", "/alter/conversations/conv-a", () => jsonResponse({ ok: true }));
-    const confirm = jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    // 브라우저 대화상자는 쓰지 않는다: 막혀 있으면 말없이 false라 아무 일도 안 일어났다(#1343).
+    const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
     await openList();
 
-    const pressDelete = async () => {
+    const pressDelete = async (answer: "취소" | "삭제") => {
       fireEvent.click(screen.getAllByRole("button", { name: "메뉴" })[0]);
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "삭제" }));
       });
+      const dialog = screen.getByRole("alertdialog");
+      expect(dialog).toHaveTextContent("「주간 보고」 대화를 삭제할까요?");
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole("button", { name: answer }));
+      });
     };
-    await pressDelete();
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("「주간 보고」 대화를 삭제할까요?"));
+    await pressDelete("취소");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(fetch.calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
     expect(screen.getByText("주간 보고")).toBeInTheDocument();
 
-    await pressDelete();
+    await pressDelete("삭제");
+    expect(confirm).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByText("주간 보고")).not.toBeInTheDocument());
     expect(fetch.calls.filter((c) => c.method === "DELETE").map((c) => c.path)).toEqual(["/alter/conversations/conv-a"]);
     expect(screen.getByText("출결 정리")).toBeInTheDocument();

@@ -1,4 +1,5 @@
 import { plainWords, polishAnswer, polishDraft, toolLabelMap } from "../outputCheck.js";
+import { toolNamesWithDigits } from "../../core/quotedName.js";
 
 const NOW = new Date("2026-12-10T23:30:00Z");
 const labels = toolLabelMap([
@@ -133,5 +134,16 @@ describe("사용자가 따옴표로 준 글은 그대로(#1183)", () => {
     expect(keep).toEqual(["[Muse 시험] 12월15일 저녁 점검용 양식입니다."]);
     const out = polishAnswer("설명 '[Muse 시험] 12월15일 저녁 점검용 양식입니다.'는 넣지 못했습니다.", { now: new Date("2026-12-15T12:00:00Z"), keep });
     expect(out).toContain("'[Muse 시험] 12월15일 저녁 점검용 양식입니다.'");
+  });
+});
+
+describe("사실 줄에 적힌 제목은 요일을 끼우지 않는다(#1242 19라운드)", () => {
+  test("「[Muse 시험] 12월15일 양식」이 「12월15일(화) 양식」이 되지 않는다", () => {
+    const data = { answerFacts: ["제목에 '[Muse 시험]'이 그대로 든 관리자 양식: 2개 — 「[Muse 시험] 12월15일 양식(점검)」, 「[Muse 시험] 12월15일 양식」"] };
+    const answer = "1. [Muse 시험] 12월15일 양식(점검)\n2. [Muse 시험] 12월15일 양식";
+    const now = new Date("2026-12-15T12:00:00+09:00");
+    expect(polishAnswer(answer, { now })).toContain("12월15일(화)");
+    const polished = polishAnswer(answer, { now, keep: toolNamesWithDigits(data) });
+    expect(polished).toBe(answer);
   });
 });
