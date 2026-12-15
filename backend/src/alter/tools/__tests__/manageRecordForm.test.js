@@ -251,9 +251,9 @@ describe("manage_record_form(#1159 P0-1)", () => {
   test("완전 삭제는 할 일에 없고, 학교 관리자 채팅 턴에만 실린다", () => {
     expect(tool.input.safeParse({ action: "remove", item: "독서" }).success).toBe(false);
     expect(tool.description).toContain("휴지통 완전 삭제는 하지 않습니다");
-    expect(tool.include({ recordFormWriter: true, mode: "chat" })).toBe(true);
-    expect(tool.include({ recordFormWriter: true, mode: "schedule" })).toBe(false);
-    expect(tool.include({ recordFormWriter: false, mode: "chat" })).toBe(false);
+    expect(tool.include({ schoolUserReader: true, mode: "chat" })).toBe(true);
+    expect(tool.include({ schoolUserReader: true, mode: "schedule" })).toBe(false);
+    expect(tool.include({ schoolUserReader: false, mode: "chat" })).toBe(false);
     expect(tool.include({})).toBe(false);
   });
 
