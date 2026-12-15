@@ -13,7 +13,7 @@ export type TAlterPlanStatus = {
   id: string;
   cardId: string;
   state: "open" | "closed" | "cancelled";
-  steps: { n: number; purpose: string; status: "pending" | "done" | "failed" | "skipped"; reason?: string }[];
+  steps: { n: number; purpose: string; status: "pending" | "awaiting" | "done" | "failed" | "skipped"; reason?: string }[];
   lines: string[];
 };
 

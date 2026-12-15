@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltForm, TAltFormField, TAssessmentData } from "types/altForm";
+import {
+  deepLinkViewMode,
+  defaultViewMode,
+  formSupportsApproval,
+  readStoredViewMode,
+  TSheetViewMode,
+  writeStoredViewMode,
+} from "./sheetViewMode";
 import { TAltSheetRow, TApprovalListStats } from "types/altSheet";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
@@ -123,23 +131,6 @@ type SortConfig = {
   direction: "asc" | "desc";
 } | null;
 
-type TSheetViewMode =
-  | "table"
-  | "doc"
-  | "timetable"
-  | "summary"
-  | "aiChat"
-  | "approval";
-
-const SHEET_VIEW_MODES: TSheetViewMode[] = [
-  "table",
-  "doc",
-  "timetable",
-  "summary",
-  "aiChat",
-  "approval",
-];
-
 const formSupportsTimetable = (form: TAltForm | undefined) => {
   if (!form) return false;
   const { dateFields, periodFields } = getTimetableAxisFields(
@@ -154,9 +145,6 @@ const formSupportsAiChatView = (
 ) =>
   !!canViewAll &&
   !!form?.fields?.some((field) => isAiChatFieldType(field.type));
-
-const formSupportsApproval = (form: TAltForm | undefined) =>
-  !!form?.fields?.some((field) => field.type === "approval");
 
 const SHEET_NON_EDITABLE_FIELD_TYPES = new Set([
   "multiDate",
@@ -177,33 +165,13 @@ const SHEET_NON_EDITABLE_FIELD_TYPES = new Set([
   "location",
 ]);
 
-const readStoredViewMode = (formId: string): TSheetViewMode | null => {
-  try {
-    const stored = localStorage.getItem(`altSheet_${formId}_viewMode`);
-    if (stored && SHEET_VIEW_MODES.includes(stored as TSheetViewMode)) {
-      return stored as TSheetViewMode;
-    }
-  } catch {
-    /* ignore */
-  }
-  return null;
-};
-
-const writeStoredViewMode = (formId: string, mode: TSheetViewMode) => {
-  try {
-    localStorage.setItem(`altSheet_${formId}_viewMode`, mode);
-  } catch {
-    /* ignore */
-  }
-};
-
 const resolveViewMode = (
   formId: string,
   form: TAltForm | undefined,
   mode?: TSheetViewMode,
   canViewAll = false
 ): TSheetViewMode => {
-  const next = mode ?? readStoredViewMode(formId) ?? "doc";
+  const next = mode ?? readStoredViewMode(formId) ?? defaultViewMode(form);
   if (next === "timetable" && !formSupportsTimetable(form)) return "doc";
   if (next === "aiChat" && !formSupportsAiChatView(form, canViewAll)) {
     return "doc";
@@ -318,9 +286,9 @@ const AltSheetView = ({
 
   // 뷰 모드: 테이블 / 문서 / 시간표 (양식별 localStorage 기억)
   const [viewMode, setViewMode] = useState<TSheetViewMode>(() => {
-    if (initialRowId) return "doc";
     if (!initialFormId) return "doc";
     const form = forms.find((f) => f._id === initialFormId);
+    if (initialRowId) return deepLinkViewMode(form, !!initialEdit);
     return resolveViewMode(
       initialFormId,
       form,
