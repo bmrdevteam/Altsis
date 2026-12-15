@@ -182,6 +182,19 @@
   margin-bottom: 2px;
 }
 
+/* 보낸 사람 줄: 넓은 화면에서는 이름만, 좁은 채팅 칸에서는 사진·이름·시간을 한 줄에 둔다 */
+.sender_line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sender_line_avatar,
+.sender_line_time {
+  display: none;
+}
+
 .bubble {
   background-color: var(--component-color);
   color: var(--accent-1);
@@ -621,6 +634,50 @@
   .messages_area {
     padding-left: 10px;
     padding-right: 10px;
+  }
+
+  /* 다른 사람 메시지: 사진·이름·시간을 말풍선 위 한 줄로 올리고, 말풍선은 줄 전체 폭까지 쓴다 */
+  .message_group:not(.mine) {
+    > .avatar,
+    > .avatar_space,
+    .message_time_meta {
+      display: none;
+    }
+
+    .message_content {
+      max-width: 100%;
+    }
+  }
+
+  .sender_line {
+    margin-bottom: 4px;
+  }
+
+  .sender_line .sender_name,
+  :global(:root[data-style="modern"]) .sender_line .sender_name {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sender_line_avatar {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background-color: var(--component-color);
+  }
+
+  .sender_line_time {
+    display: inline;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--accent-3);
+    white-space: nowrap;
   }
 
   :global(:root[data-style="modern"]) .messages_area,

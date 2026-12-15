@@ -19,6 +19,7 @@ import {
 import Svg from "assets/svg/Svg";
 import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChat.module.scss";
+import ChatSenderLine from "./ChatSenderLine";
 
 type Partner = {
   user: string;
@@ -653,11 +654,7 @@ const BoardDMPanel = ({
                         <div className={style.avatar_space} />
                       ))}
                     <div className={style.message_content}>
-                      {groupStart && !isMine && (
-                        <div className={style.sender_name}>
-                          {msg.senderName}
-                        </div>
-                      )}
+                      {groupStart && !isMine && <ChatSenderLine message={msg} />}
                       <div className={style.bubble_wrapper}>
                         <div
                           className={`${style.bubble} ${
