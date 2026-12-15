@@ -38,6 +38,8 @@
 
 .section {
   height: calc(100vh - 56px);
+  /* 휴대폰: 주소창이 보일 때도 실제 보이는 높이에 맞춘다(지원 안 하면 위 값) */
+  height: calc(100dvh - 56px);
   padding: 24px;
   overflow-y: auto;
   color: var(--accent-1);
