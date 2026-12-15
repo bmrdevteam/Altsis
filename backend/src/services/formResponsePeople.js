@@ -235,6 +235,13 @@ const squashText = (value) => String(value || "").replace(/\s+/g, "").toLowerCas
 const QUOTED = /[「『"'“‘]([^」』"'”’]+)[」』"'”’]/g;
 
 /**
+ * 사용자가 칸을 일부만 골랐는가(#1313 18R). 응답 화면은 칸을 고르지 않으면 쓸 수 있는 칸 전부를 targetFieldIds로 보내서,
+ * 「골랐는지」를 목록이 비었는지로만 보면 에이전트 모드에서는 늘 고른 것으로 읽어 결재·회람만 쓰기를 건너뛰었다.
+ */
+export const pickedSomeFields = (writableFields, targetSet) =>
+  targetSet.size > 0 && (writableFields || []).some((f) => !targetSet.has(String(f.fieldId)));
+
+/**
  * 요청이 결재·회람 칸만 말하는가(#1313). 「결재자와 회람은 관리자로 지정해 줘」에 다른 칸까지 쓰라고 하면
  * 모델이 묻지 않은 제목·본문을 지어냈다. 결재·회람(또는 그 칸 이름)과 후보 한 사람을 말하고, 다른 칸 이름이나
  * 후보 이름이 아닌 따옴표 글, 그 밖의 내용이 없으면 결재·회람 칸만 돌려준다. 애매하면 null(예전처럼 전체).
