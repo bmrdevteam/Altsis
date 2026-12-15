@@ -1,5 +1,6 @@
 import { taskProgress, type TAlterTask } from "./taskApi";
 import { resumeLabel } from "./useConfirmationResume";
+import { tasksRefreshKey } from "./OpenTasksChip";
 
 const task = (statuses: string[]): TAlterTask => ({
   id: "t1",
@@ -36,3 +37,23 @@ describe("진행 중 작업(#877)", () => {
   });
 });
 
+
+describe("첫 확인 카드와 칩 갱신(#877 재검증)", () => {
+  test("첫 확인 카드를 누른 단계도 완료로 센다", () => {
+    const progress = taskProgress({
+      ...task([]),
+      steps: [
+        { n: 0, purpose: "처음 확인 카드", status: "done" },
+        { n: 1, purpose: "제목 바꾸기", status: "awaiting" },
+      ],
+    });
+    expect(progress).toMatchObject({ done: 1, total: 2, next: null });
+    expect(progress.awaiting?.n).toBe(1);
+  });
+
+  test("카드를 누르거나 취소하면 다시 읽을 키가 바뀐다", () => {
+    const before = tasksRefreshKey([{ confirmation: { id: "a", status: "pending" } }, { confirmation: null }]);
+    const after = tasksRefreshKey([{ confirmation: { id: "a", status: "cancelled" } }, { confirmation: null }]);
+    expect(before).not.toBe(after);
+  });
+});

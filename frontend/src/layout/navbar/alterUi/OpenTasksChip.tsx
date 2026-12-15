@@ -14,6 +14,16 @@ type Props = {
   onResume: (task: TAlterTask) => void;
 };
 
+/**
+ * 목록을 다시 읽을 때: 메시지가 늘거나, 확인 카드가 눌리거나 취소됐을 때(#877 9라운드: 카드를 취소해도 새 메시지가 없어
+ * 칩이 「승인 필요」로 남았다). 카드 상태가 바뀌면 키가 바뀐다.
+ */
+export const tasksRefreshKey = (messages: { confirmation?: { id?: string; status?: string } | null }[]) =>
+  `${messages.length}:${messages
+    .map((m) => (m.confirmation ? `${m.confirmation.id || ""}=${m.confirmation.status || ""}` : ""))
+    .filter(Boolean)
+    .join(",")}`;
+
 const OpenTasksChip = ({ seasonId, refreshKey, disabled, onResume }: Props) => {
   const [tasks, setTasks] = useState<TAlterTask[]>([]);
   const [open, setOpen] = useState(false);
