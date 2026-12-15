@@ -28,6 +28,14 @@ describe("업무 스킬 목록", () => {
     expect(notForNote(WORK_SKILLS, "내일 회의 일정 알려 줘")).toBe("");
   });
 
+  test("#1317 18R 활동 공개 전환은 활동 흐름 줄이 설정 도구(activity.visibility)로 이끈다", () => {
+    for (const said of ["방금 만든 활동을 게시해 줘.", "지금 열어 둔 이 활동을 공개 상태로 전환해 줘."]) {
+      const note = workFlowNote(["form", "board", "approval"], said);
+      expect(note).toContain("change_setting");
+      expect(note).toContain("activity.visibility");
+    }
+  });
+
   test("학기 준비: 강의실·교과목 더하기와 점검은 도구로, 학기 만들기·지우기는 못 한다고 말한다", () => {
     const ids = (text) => spokenWorkSkills(text).map((skill) => skill.id);
     expect(ids("이번 학기 강의실에 '[Muse 시험] 실험실' 추가해 줘")).toContain("admin-setup");
