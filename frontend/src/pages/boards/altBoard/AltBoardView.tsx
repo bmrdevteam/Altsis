@@ -20,12 +20,14 @@ import Tab from "components/tab/Tab";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import AltFormList from "./AltFormList";
+import { useBoardTabFromUrl } from "./useBoardTabFromUrl";
 import AltFormBuilder from "./AltFormBuilder";
 import AltFormRenderer from "./AltFormRenderer";
 import AltSheetView from "./AltSheetView";
 import AltDocsView from "./AltDocsView";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import BoardChatContainer from "./BoardChatContainer";
+import BoardChatFrame from "./BoardChatFrame";
 import {
   isBoardAppActivity,
   withoutBoardAppActivities,
@@ -215,6 +217,16 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   };
   useEffect(() => onAlterRefresh("boards", () => alterRefreshRef.current()), []);
 
+  // 채팅을 연 순간: 늦게 온 첫 로드가 뱃지를 되살리지 않게 하고, 모든 방을 읽음 처리한다.
+  const openChat = () => {
+    chatReadEpochRef.current += 1;
+    setChatUnreadCount(0);
+    markAllBoardChatRoomsRead({
+      listRooms: () => BoardChatAPI.RBoardChatRooms({ params: { boardId: board._id } }),
+      markRoomRead: (roomId) => BoardChatAPI.UBoardChatRead({ params: { boardId: board._id, roomId } }),
+    }).catch(() => {});
+  };
+
   // surface 모드: 해당 탭에 필요한 데이터만 1회 로드 (중복 RAltForms 방지)
   useEffect(() => {
     if (surface) {
@@ -225,18 +237,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       } else if (surface === "문서") {
         loadDocsUnread();
       } else if (surface === "채팅") {
-        chatReadEpochRef.current += 1;
-        setChatUnreadCount(0);
-        markAllBoardChatRoomsRead({
-          listRooms: () =>
-            BoardChatAPI.RBoardChatRooms({
-              params: { boardId: board._id },
-            }),
-          markRoomRead: (roomId) =>
-            BoardChatAPI.UBoardChatRead({
-              params: { boardId: board._id, roomId },
-            }),
-        }).catch(() => {});
+        openChat();
       }
       return;
     }
@@ -317,18 +318,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     activeTabRef.current = tabKey;
     setVisibleTab(tabKey);
     if (tabKey === "채팅") {
-      chatReadEpochRef.current += 1;
-      setChatUnreadCount(0);
-      markAllBoardChatRoomsRead({
-        listRooms: () =>
-          BoardChatAPI.RBoardChatRooms({
-            params: { boardId: board._id },
-          }),
-        markRoomRead: (roomId) =>
-          BoardChatAPI.UBoardChatRead({
-            params: { boardId: board._id, roomId },
-          }),
-      }).catch(() => {});
+      openChat();
     }
     if (tabKey === "문서") {
       loadDocsUnread();
@@ -338,6 +328,9 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       loadPendingApprovals();
     }
   }, [board._id, loadDocsUnread, loadPendingApprovals]);
+  // 알림 링크·새로고침처럼 탭을 누르지 않고 주소로 연 채팅도 누른 것과 같이 처리한다.
+  const urlTabs = isChatEnabled ? ["활동", "문서", "채팅"] : ["활동", "문서"];
+  useBoardTabFromUrl({ enabled: !embedded && !surface, tabs: urlTabs, activeTabRef, onTabChange: handleTabChange });
 
   // 예전 앱 주소(?app=)는 활동 목록으로 되돌린다. 기록은 지우지 않는다.
   useEffect(() => {
@@ -808,15 +801,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
 
   if (isChatEnabled) {
     tabItems["채팅"] = (
-      <div
-        style={{
-          paddingTop: 20,
-          height: "calc(100dvh - 200px)",
-          minHeight: 0,
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
+      <BoardChatFrame>
         <BoardChatContainer
           board={board}
           onNewMessage={() => {
@@ -825,7 +810,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
             }
           }}
         />
-      </div>
+      </BoardChatFrame>
     );
   }
 
