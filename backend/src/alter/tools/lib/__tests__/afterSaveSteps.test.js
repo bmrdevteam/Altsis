@@ -69,6 +69,18 @@ describe("저장 뒤 할 일 구절", () => {
     }
     expect(afterSaveStep("write_post", "제목 바꿔 줘")).toBeNull();
   });
+
+  it("보드 글을 만든 뒤 다른 보드로 옮기라는 말은 write_post 옮기기 단계가 된다(#1221 재검증)", () => {
+    const ask =
+      "'[Muse 시험] 비공개 보드 검증 20261215' 보드에 비공개 글 '[Muse 시험] 12월15일 밤 이동 점검'을 본문 '[Muse 시험] 이동 전 본문: 준비물 목록을 확인했습니다.'로 만든 뒤, 그 글을 '[Muse 시험] 보드 관리 검증 20261215' 보드로 이동해 줘. 제목·본문·비공개 상태는 그대로 유지해 줘.";
+    const clause = afterSaveClause(ask);
+    expect(clause).toBe("그 글을 '[Muse 시험] 보드 관리 검증 20261215' 보드로 이동해 줘");
+    expect(afterSaveStep("write_post", clause)).toMatchObject({ tool: "write_post", quote: clause });
+    expect(afterSaveStep("write_post", clause).purpose).toContain("옮기기");
+    expect(publishesAfterSave(ask)).toBe(false);
+    // 일정은 옮기기가 날짜 고치기다.
+    expect(afterSaveStep("create_calendar_event", "30일로 옮겨 줘")).toMatchObject({ tool: "update_my_calendar_event" });
+  });
 });
 
 describe("카드에 계획 붙이기", () => {
