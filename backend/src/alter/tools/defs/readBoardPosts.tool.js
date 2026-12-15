@@ -42,7 +42,7 @@ export const NO_REACTIONS =
   "보드 글에는 반응(좋아요·공감) 기능이 없습니다. 반응 수를 물었으면 표에 「정보 없음」으로 두지 말고 보드 글에는 반응 기능이 없다고 한 줄로 말하세요.";
 
 /** 한 글 본문을 보여 주는 길이. */
-const READ_MAX = 6000;
+const READ_MAX = 12000;
 const LIST_MAX = 10;
 // "댓글 달린 글"은 최근 글을 이만큼 보고 댓글 수로 거른다.
 const COMMENT_SCAN = 200;
