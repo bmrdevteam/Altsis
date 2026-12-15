@@ -1,0 +1,36 @@
+import { PENDING_CARD_STEP, dropCardTags, pendingTense } from "../pendingCard.js";
+
+const run = (result) => PENDING_CARD_STEP.run({ result }).result.text;
+
+describe("확인 카드를 누르기 전의 답(#1238 #1260)", () => {
+  test("기록에 붙는 카드 결과 줄을 답에서 뺀다", () => {
+    expect(dropCardTags("이름을 바꿨습니다. [확인 카드: 사용자가 눌러 반영함]")).toBe("이름을 바꿨습니다.");
+    expect(dropCardTags("[확인 카드: 사용자가 눌러 반영함]\n\n\n\n다음 단계입니다.")).toBe("다음 단계입니다.");
+    expect(dropCardTags("카드 없음")).toBe("카드 없음");
+  });
+
+  test("끝난 일처럼 말한 문장을 카드를 누르면 할 말로 바꾼다", () => {
+    expect(pendingTense("「12R 임시양식」을 보관했습니다. 목록에서 다시 복원할 수 있습니다.")).toEqual({
+      text: "「12R 임시양식」을 보관합니다. 목록에서 다시 복원할 수 있습니다.",
+      changed: true,
+    });
+    expect(pendingTense("제목을 바꿨습니다.").text).toBe("제목을 바꿉니다.");
+    expect(pendingTense("일정이 수정되었습니다.").text).toBe("일정이 수정됩니다.");
+  });
+
+  test("앞 카드가 이미 한 일과 읽기 결과는 그대로 둔다", () => {
+    const text = "앞 단계에서 글을 저장했습니다. 지금은 공개로 바꿨습니다.";
+    expect(pendingTense(text).text).toBe("앞 단계에서 글을 저장했습니다. 지금은 공개로 바꿉니다.");
+    expect(pendingTense("목록을 확인했습니다.  두 칸 띄움.")).toEqual({ text: "목록을 확인했습니다.  두 칸 띄움.", changed: false });
+  });
+
+  test("카드가 뜬 턴이면 시제를 고치고 카드를 누르면 반영된다고 붙인다", () => {
+    const confirmation = { title: "양식 보관" };
+    expect(run({ text: "「시간표」를 보관했습니다.", confirmation })).toBe("「시간표」를 보관합니다.\n\n아래 확인 카드를 누르면 반영됩니다.");
+    expect(run({ text: "확인 카드를 누르면 「시간표」를 보관합니다.", confirmation })).toBe("확인 카드를 누르면 「시간표」를 보관합니다.");
+  });
+
+  test("카드가 없는 턴은 카드 결과 줄만 뺀다", () => {
+    expect(run({ text: "「시간표」를 보관했습니다. [확인 카드: 사용자가 눌러 반영함]" })).toBe("「시간표」를 보관했습니다.");
+  });
+});
