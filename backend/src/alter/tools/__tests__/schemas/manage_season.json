@@ -6,12 +6,16 @@
       "enum": [
         "create",
         "add_classrooms",
+        "remove_classrooms",
+        "rename_classrooms",
         "add_subjects",
+        "remove_subjects",
+        "rename_subjects",
         "set_period",
         "set_form",
         "set_evaluation"
       ],
-      "description": "create 새 학기 만들기(copyFrom이면 그 학기 설정·등록 복사), add_classrooms 강의실 더하기, add_subjects 교과목 더하기, set_period 학기 시작·끝 날짜, set_form 학기 시간표·강의계획서 양식 지정, set_evaluation 학기 평가 양식(평가 항목) 더하기·고치기·빼기"
+      "description": "create 새 학기 만들기(copyFrom이면 그 학기 설정·등록 복사), add_classrooms 강의실 더하기, remove_classrooms 강의실 지우기, rename_classrooms 강의실 이름 바꾸기, add_subjects 교과목 더하기, remove_subjects 교과목 지우기, rename_subjects 교과목 이름 바꾸기, set_period 학기 시작·끝 날짜, set_form 학기 시간표·강의계획서 양식 지정, set_evaluation 학기 평가 양식(평가 항목) 더하기·고치기·빼기"
     },
     "semester": {
       "description": "학기 이름, 「다음 학기」, 또는 id. 비우면 지금 학기",
@@ -19,7 +23,7 @@
       "maxLength": 60
     },
     "classrooms": {
-      "description": "add_classrooms: 더할 강의실 이름",
+      "description": "add·remove_classrooms: 강의실 이름",
       "maxItems": 100,
       "type": "array",
       "items": {
@@ -29,13 +33,38 @@
       }
     },
     "subjects": {
-      "description": "add_subjects: 더할 교과목 한 줄씩. 학기 교과목 열이 둘 이상이면 「교과 / 과목」처럼 / 로 나눔",
+      "description": "add·remove_subjects: 교과목 한 줄씩. 열이 둘 이상이면 「교과 / 과목」처럼 / 로 나눔",
       "maxItems": 100,
       "type": "array",
       "items": {
         "type": "string",
         "minLength": 1,
         "maxLength": 120
+      }
+    },
+    "renames": {
+      "description": "rename_*: 지금 이름 → 새 이름",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
       }
     },
     "start": {
