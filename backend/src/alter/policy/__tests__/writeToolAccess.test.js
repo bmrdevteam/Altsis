@@ -185,12 +185,13 @@ describe("실행 직전 게이트: 쓰기 도구 표(#865)", () => {
     expect(leaked).toEqual([]);
   });
 
-  it("학생에게 열린 쓰기는 본인 일정·리마인더·설정·댓글뿐이다", () => {
+  // 학생 기록 저장은 양식이 학생에게 연 자기 기록만 판정으로 걸러 연다(#1149, services/archiveAuthority.js).
+  it("학생에게 열린 쓰기는 본인 일정·리마인더·설정·댓글·자기 기록뿐이다", () => {
     const open = writeTools()
       .filter((tool) => evaluateSkillAccess({ actor: { role: "student", student: true }, flags: ALL_FLAGS, capability: tool.meta }).decision === "allow")
       .map((tool) => tool.name)
       .sort();
-    expect(open).toEqual(["change_setting", "comment_post", "create_calendar_event", "create_reminder", "delete_my_calendar_event", "update_my_calendar_event"]);
+    expect(open).toEqual(["change_setting", "comment_post", "create_calendar_event", "create_reminder", "delete_my_calendar_event", "save_student_records", "update_my_calendar_event"]);
   });
 
   it("이 학기 등록도 학교 관리 권한도 없는 계정은 어떤 쓰기도 저장하지 않는다", async () => {

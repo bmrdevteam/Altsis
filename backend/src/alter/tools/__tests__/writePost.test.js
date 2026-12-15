@@ -144,7 +144,7 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     const calls = [];
     const postControllers = { create: ok((req) => (calls.push(req.body), { post: { _id: "n".repeat(24) } })) };
     const data = { action: "create", board: "기말", title: "안내", content: "본문", publish: true };
-    const asked = ctx({ taskRequest: "기말고사 안내 글 쓰고 공개로 바꿔줘\n[Muse 시험] 게시판", deps: { postControllers, newPostAlerts: async () => false } });
+    const asked = ctx({ taskRequest: "기말고사 안내 글을 공개로 올려줘\n[Muse 시험] 게시판", deps: { postControllers, newPostAlerts: async () => false } });
     const plan = await writePost.propose(asked, data);
     expect(plan.summary).toMatch(/공개 글로 올립니다\(본문 2자.*보드 구성원 전체가 볼 수 있습니다\. 이 보드는 새 글 알림이 꺼져 있어/);
     expect(plan.input.publish).toBe(true);
@@ -153,7 +153,8 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(made.summary).toMatch(/공개 글로 올렸습니다/);
 
     // 모델이 publish를 넣어도 사용자 말에 공개하라는 말이 없으면 초안으로 둔다.
-    for (const said of ["안내 글 써 줘", "비공개로 올려 줘", "공개하지 말고 올려 줘"]) {
+    // "쓰고 공개로 바꿔 줘"의 공개는 만든 뒤 단계라 초안으로 만들고 공개는 다음 확인 카드로 받는다(#866).
+    for (const said of ["안내 글 써 줘", "비공개로 올려 줘", "공개하지 말고 올려 줘", "기말고사 안내 글 쓰고 공개로 바꿔줘", "'866 시험 C' 제목으로 '공개 시험' 글을 만들고 공개로 바꿔 줘"]) {
       const quiet = await writePost.propose(ctx({ userMessage: said }), data);
       expect(quiet.summary).toMatch(/비공개 초안으로 올립니다/);
       expect(quiet.input.publish).toBeUndefined();
