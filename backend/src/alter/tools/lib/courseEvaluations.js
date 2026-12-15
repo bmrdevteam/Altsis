@@ -16,6 +16,7 @@ import {
 } from "../../../utils/evaluationForm.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
+import { findCoursesInReach } from "./courseReach.js";
 
 /**
  * 수강생 중 학년이 다른 학생. 모델이 "수강생 명단에 있는가"를 학년 명단으로 다시 맞춰 1학년 수강생을 "아니요"로 적었다(#811).
@@ -190,17 +191,18 @@ export const loadCourseEvaluations = async ({
   course = "",
   student = "",
   includeText = false,
+  schoolWide = false,
 }) => {
   const courseQuery = normalizeCourseQuery(course).slice(0, 80);
   const studentQuery = String(student || "").trim().slice(0, 30);
-  const filter = { season: seasonId, school: schoolId, "teachers._id": userId };
-  if (courseQuery) filter.classTitle = { $regex: courseTitlePattern(courseQuery), $options: "i" };
-  const found = await Syllabus(academyId)
-    .find(filter)
-    .select("classTitle")
-    .sort({ classTitle: 1, _id: 1 })
-    .limit(COURSE_LIMIT + 1)
-    .lean();
+  // 내가 교사인 수업을 먼저 보고, 이름이 거기 없으면 학교 관리자는 학교 전체에서 찾는다(#1179, lib/courseReach.js).
+  const { rows: found, reach } = await findCoursesInReach({
+    find: (filter) => Syllabus(academyId).find(filter).select("classTitle").sort({ classTitle: 1, _id: 1 }).limit(COURSE_LIMIT + 1).lean(),
+    base: { season: seasonId, school: schoolId },
+    own: { "teachers._id": userId },
+    title: courseQuery ? { $regex: courseTitlePattern(courseQuery), $options: "i" } : null,
+    schoolWide,
+  });
   // 이름이 정확히 같은 수업이 있으면 그것만 본다("국어"와 "국어 심화").
   const exact = courseQuery ? found.filter((row) => sameTitle(row.classTitle, courseQuery)) : [];
   const courses = exact.length ? exact : found;
@@ -282,6 +284,7 @@ export const loadCourseEvaluations = async ({
       totalCourses: perCourse.length,
       partial: partialCourses || partialRows || fitted.length < perCourse.length,
       courseQuery,
+      reach,
       studentQuery,
       labels: allLabels,
       detail: false,
@@ -296,6 +299,7 @@ export const loadCourseEvaluations = async ({
       totalCourses: kept.length,
       partial: partialCourses || partialRows || fitted.length < summaries.length,
       courseQuery,
+      reach,
       labels: allLabels,
       detail: false,
     };
@@ -346,6 +350,7 @@ export const loadCourseEvaluations = async ({
     studentMissingCount,
     partial: partialRows || wanted.length > fitted.length,
     courseQuery,
+    reach,
     studentQuery,
     labels: allLabels,
     detail: true,

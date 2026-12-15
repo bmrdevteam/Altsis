@@ -8,6 +8,7 @@ import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
+import { SCHOOL_REACH_NOTE, readsSchoolCourses } from "../lib/courseReach.js";
 import { gateTeacher } from "../lib/readGate.js";
 
 /**
@@ -159,6 +160,93 @@ export const leftTable = (courses = []) => {
   return lines.join("\n");
 };
 
+const evaluationsResult = async (ctx, rawArgs, seen) => {
+  const gate = await gateTeacher(ctx);
+  if (!gate.ok) return { ...gate.error, courses: [], students: [] };
+  const schoolId = ctx.school?._id;
+  const seasonId = String(ctx.seasonId || ctx.season?._id || "");
+  const userId = ctx.user?._id;
+  if (!ctx.academyId || !schoolId || !seasonId || !userId) return empty("멘토인 수업 없음");
+  try {
+    const load = ctx.loadCourseEvaluations || loadCourseEvaluations;
+    const found = await load({
+      academyId: ctx.academyId,
+      schoolId,
+      seasonId,
+      userId,
+      course: rawArgs.course || "",
+      student: rawArgs.student || "",
+      includeText: rawArgs.includeText === true,
+      schoolWide: readsSchoolCourses(ctx.user, schoolId),
+    });
+    if (!found?.courses?.length) {
+      const where = readsSchoolCourses(ctx.user, schoolId) ? "내 수업과 이 학교 전체 수업 모두에" : "내가 교사인 수업에";
+      return empty(found?.courseQuery ? `그 이름의 수업이 ${where} 없습니다.` : "멘토인 수업 없음");
+    }
+    seen.reach = found.reach;
+    const cut = found.partial === true ? { truncated: true } : {};
+    if (found.byStudent) {
+      return {
+        summary: `「${found.studentQuery}」 학생이 듣는 내 멘토 수업 ${found.courses.length}개의 평가 현황`,
+        ...cut,
+        courses: withCourseTotals(found.courses),
+      };
+    }
+    if (!found.detail) {
+      const shown =
+        found.courses.length < (found.totalCourses || 0)
+          ? `멘토 수업 ${found.totalCourses}개 중 ${found.courses.length}개`
+          : `멘토 수업 ${found.courses.length}개${found.partial ? "(이상)" : ""}`;
+      const ignored = rawArgs.student || rawArgs.includeText ? " 학생 이름과 평가 글은 수업을 하나로 정해야 봅니다." : "";
+      const facts = leftFacts(found.courses);
+      const table = leftTable(found.courses);
+      return {
+        summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}`,
+        ...(table ? { table } : {}),
+        // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
+        display: [`내 수업 ${found.courses.length}개`, facts[0] || "남은 입력 없음"].join(" · "),
+        ...(facts.length ? { answerFacts: facts } : {}),
+        ...cut,
+        courses: withCourseTotals(found.courses),
+      };
+    }
+    if (found.studentQuery && !found.matchedStudents) {
+      return { ...empty("그 이름의 수강생이 없습니다."), courses: found.courses };
+    }
+    // 평가 글을 읽었음을 남긴다. 지난 수업 활동을 바탕으로 쓰는 문서가 기록을 먼저 읽었는지 본다(classRecordGuard).
+    if (rawArgs.includeText === true && ctx.turnFacts) ctx.turnFacts.courseTextRead = true;
+    const who = found.studentQuery
+      ? `수강생 ${found.enrolled}명 중 이름이 맞는 학생 ${found.matchedStudents}명`
+      : `수강생 ${found.enrolled}명`;
+    const read = found.courses[0].counted;
+    const listed = read
+      ? `(앞 ${read}명만 셈)`
+      : found.students.length < found.matchedStudents
+        ? `(목록은 ${found.students.length}명만)`
+        : "";
+    const complete = !read && found.students.length >= found.matchedStudents;
+    const items = gapsByItem(found.students, { enrolled: found.studentQuery ? 0 : found.enrolled, complete });
+    const roster = rosterLine(found.otherGrades);
+    const gradeFact = otherGradesFact(found.otherGrades, ctx.userMessage ?? ctx.message);
+    return {
+      summary: `${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${
+        found.studentMissingCount ? `, 학생이 쓰는 항목이 빈 학생 ${found.studentMissingCount}명` : ""
+      }${listed}${
+        items.length
+          ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
+          : ""
+      }${roster}${nextStepLine(found)}`,
+      ...(gradeFact ? { answerFacts: [gradeFact] } : {}),
+      ...cut,
+      courses: found.courses,
+      students: found.students,
+    };
+  } catch (err) {
+    logger.error(`alter get_course_evaluations: ${err.message}`);
+    return { ...empty("평가 현황을 불러오지 못했습니다."), error: "평가 현황을 불러오지 못했습니다." };
+  }
+};
+
 export default defineTool({
   name: "get_course_evaluations",
   label: "평가 현황",
@@ -182,86 +270,10 @@ export default defineTool({
     "한 학생의 수업 활동·수업 평가를 물으면 course 없이 student만 넣어 그 학생이 듣는 내 수업들을 한 번에 보세요(내용까지 필요하면 includeText).",
   ],
   async handler(ctx, rawArgs = {}) {
-    const gate = await gateTeacher(ctx);
-    if (!gate.ok) return { ...gate.error, courses: [], students: [] };
-    const schoolId = ctx.school?._id;
-    const seasonId = String(ctx.seasonId || ctx.season?._id || "");
-    const userId = ctx.user?._id;
-    if (!ctx.academyId || !schoolId || !seasonId || !userId) return empty("멘토인 수업 없음");
-    try {
-      const load = ctx.loadCourseEvaluations || loadCourseEvaluations;
-      const found = await load({
-        academyId: ctx.academyId,
-        schoolId,
-        seasonId,
-        userId,
-        course: rawArgs.course || "",
-        student: rawArgs.student || "",
-        includeText: rawArgs.includeText === true,
-      });
-      if (!found?.courses?.length) {
-        return empty(found?.courseQuery ? "그 이름의 멘토 수업이 없습니다." : "멘토인 수업 없음");
-      }
-      const cut = found.partial === true ? { truncated: true } : {};
-      if (found.byStudent) {
-        return {
-          summary: `「${found.studentQuery}」 학생이 듣는 내 멘토 수업 ${found.courses.length}개의 평가 현황`,
-          ...cut,
-          courses: withCourseTotals(found.courses),
-        };
-      }
-      if (!found.detail) {
-        const shown =
-          found.courses.length < (found.totalCourses || 0)
-            ? `멘토 수업 ${found.totalCourses}개 중 ${found.courses.length}개`
-            : `멘토 수업 ${found.courses.length}개${found.partial ? "(이상)" : ""}`;
-        const ignored = rawArgs.student || rawArgs.includeText ? " 학생 이름과 평가 글은 수업을 하나로 정해야 봅니다." : "";
-        const facts = leftFacts(found.courses);
-        const table = leftTable(found.courses);
-        return {
-          summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}`,
-          ...(table ? { table } : {}),
-          // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
-          display: [`내 수업 ${found.courses.length}개`, facts[0] || "남은 입력 없음"].join(" · "),
-          ...(facts.length ? { answerFacts: facts } : {}),
-          ...cut,
-          courses: withCourseTotals(found.courses),
-        };
-      }
-      if (found.studentQuery && !found.matchedStudents) {
-        return { ...empty("그 이름의 수강생이 없습니다."), courses: found.courses };
-      }
-      // 평가 글을 읽었음을 남긴다. 지난 수업 활동을 바탕으로 쓰는 문서가 기록을 먼저 읽었는지 본다(classRecordGuard).
-      if (rawArgs.includeText === true && ctx.turnFacts) ctx.turnFacts.courseTextRead = true;
-      const who = found.studentQuery
-        ? `수강생 ${found.enrolled}명 중 이름이 맞는 학생 ${found.matchedStudents}명`
-        : `수강생 ${found.enrolled}명`;
-      const read = found.courses[0].counted;
-      const listed = read
-        ? `(앞 ${read}명만 셈)`
-        : found.students.length < found.matchedStudents
-          ? `(목록은 ${found.students.length}명만)`
-          : "";
-      const complete = !read && found.students.length >= found.matchedStudents;
-      const items = gapsByItem(found.students, { enrolled: found.studentQuery ? 0 : found.enrolled, complete });
-      const roster = rosterLine(found.otherGrades);
-      const gradeFact = otherGradesFact(found.otherGrades, ctx.userMessage ?? ctx.message);
-      return {
-        summary: `${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${
-          found.studentMissingCount ? `, 학생이 쓰는 항목이 빈 학생 ${found.studentMissingCount}명` : ""
-        }${listed}${
-          items.length
-            ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
-            : ""
-        }${roster}${nextStepLine(found)}`,
-        ...(gradeFact ? { answerFacts: [gradeFact] } : {}),
-        ...cut,
-        courses: found.courses,
-        students: found.students,
-      };
-    } catch (err) {
-      logger.error(`alter get_course_evaluations: ${err.message}`);
-      return { ...empty("평가 현황을 불러오지 못했습니다."), error: "평가 현황을 불러오지 못했습니다." };
-    }
+    const seen = {};
+    const out = await evaluationsResult(ctx, rawArgs, seen);
+    // 학교 관리자가 맡지 않은 수업을 이름으로 찾았으면(#1179) 결과가 그 사실을 먼저 말한다.
+    if (seen.reach !== "school") return out;
+    return { ...out, summary: `${SCHOOL_REACH_NOTE} ${out.summary}`, ...(out.display ? { display: String(out.display).replace("내 수업", "학교 수업") } : {}) };
   },
 });
