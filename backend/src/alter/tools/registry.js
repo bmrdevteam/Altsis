@@ -69,6 +69,7 @@ import saveCourseEvaluations from "./defs/saveCourseEvaluations.tool.js";
 import saveStudentRecords from "./defs/saveStudentRecords.tool.js";
 import removeStudentRecords from "./defs/removeStudentRecords.tool.js";
 import saveSyllabusInfo from "./defs/saveSyllabusInfo.tool.js";
+import { normalizeModelArgs } from "./lib/modelText.js";
 
 const TOOLS = [
   getMyTodos,
@@ -190,7 +191,7 @@ export const runTool = async (tool, ctx, rawArgs) => {
       });
     }
   }
-  const raw = asObject(rawArgs);
+  const raw = normalizeModelArgs(asObject(rawArgs)); // 글자 그대로의 「\n」을 줄바꿈으로(#1270, lib/modelText.js)
   const parsed = tool.input.safeParse(raw);
   const input = parsed.success ? parsed.data : raw;
   const result = await tool.handler(ctx, input);

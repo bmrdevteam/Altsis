@@ -29,6 +29,15 @@ export const resetTaskStore = () => {
   port = null;
 };
 
+/**
+ * 계획의 첫 단계는 계획을 건 확인 카드 자체다. 계획에는 남은 단계만 있어, 첫 카드를 눌러도 「0/1 완료」였다(#877 재검증).
+ * 카드 상태로 첫 단계를 정한다: 눌렀으면 완료, 취소했으면 건너뜀, 아직이면 승인 필요.
+ */
+const headStep = (record) => {
+  const status = record?.status === "consumed" ? "done" : record?.status === "cancelled" ? "skipped" : "awaiting";
+  return { n: 0, purpose: "처음 확인 카드", status };
+};
+
 /** 카드와 계획으로 작업 사본을 만든다. */
 export const taskFromPlan = (record, plan, now = Date.now()) => ({
   taskId: String(plan.id),
@@ -38,6 +47,7 @@ export const taskFromPlan = (record, plan, now = Date.now()) => ({
   seasonId: String(record.payload?.seasonId || ""),
   conversationId: String(record.conversationId || ""),
   title: oneLine(String(record.request || "").split("\n")[0], 80),
+  head: headStep(record),
   state: plan.state || "open",
   planExpiresAt: plan.expiresAt || "",
   // 승인 필요 단계는 카드가 언제까지 살아 있는지만 싣는다(카드 id는 싣지 않음). 지나면 대기로 보인다.
@@ -81,7 +91,8 @@ export const publicTask = (task) => ({
   title: task.title || "",
   state: task.state,
   updatedAt: task.updatedAt ? new Date(task.updatedAt).toISOString() : "",
-  steps: publicSteps(task),
+  // 첫 카드 단계를 앞에 둔다(완료 수가 요청 전체를 센다). 예전 사본에는 head가 없다.
+  steps: [...(task.head ? [task.head] : []), ...publicSteps(task)],
   lines: planStatusLines(task),
 });
 

@@ -1,4 +1,4 @@
-import { cellReadText, formBlocksReadText, tableReadLines } from "utils/alterFormBlocks";
+import { cellReadText, formAnswerFields, formBlocksReadText, tableReadLines } from "utils/alterFormBlocks";
 import type { CellData, EditorBlock } from "editor/types";
 
 const p = (text: string, extra: Partial<CellData> = {}): CellData => ({ id: text, type: "paragraph", data: { text }, ...extra });
@@ -48,5 +48,37 @@ describe("그래프 블록(#1230 반영)", () => {
       1000
     );
     expect(text).toBe("1. 그래프 bar 출석률 (항목 반 / 값 비율)");
+  });
+});
+
+describe("질문(답하는 칸) 목록(#1271)", () => {
+  it("안내 글·표는 빼고 입력 칸을 화면 순서·문구대로 모은다", () => {
+    const blocks = [
+      { id: "p", type: "paragraph", data: { text: "신청 안내입니다. 아래를 채워 주세요." } },
+      {
+        id: "t",
+        type: "table",
+        data: {
+          table: [
+            [{ type: "paragraph", data: { text: "이름" } }, { type: "input", name: "" }],
+            [{ type: "paragraph", data: { text: "희망 날짜" } }, { type: "time", name: "" }],
+            [{ type: "paragraph", data: { text: "연락처" } }, { type: "input", name: "전화" }],
+          ],
+        },
+      },
+      { id: "tt", type: "timetable", data: {} },
+    ] as any;
+    expect(formAnswerFields(blocks)).toEqual(["이름(입력)", "희망 날짜(시간)", "전화(입력)", "시간표에서 고르기(시간표)"]);
+  });
+
+  it("왼쪽 글이 없으면 첫 행 같은 열 글을 쓴다", () => {
+    const blocks = [
+      {
+        id: "t",
+        type: "table",
+        data: { table: [[{ type: "paragraph", data: { text: "비고" } }], [{ type: "input", name: "" }]] },
+      },
+    ] as any;
+    expect(formAnswerFields(blocks)).toEqual(["비고(입력)"]);
   });
 });
