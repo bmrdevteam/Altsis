@@ -1,0 +1,23 @@
+/**
+ * 학교 사용자 명단(이름·아이디·등급·학기 역할)을 읽을 수 있는 사람과, 명단에 적을 등급(#1159 P0-2).
+ *
+ * 화면 기준: 학교 상세 「사용자」 탭은 그 학교의 학교 관리자(아카데미 관리자 포함)만 연다.
+ * GET /users?sid=는 로그인만 보고 등급·연락처·구글 이메일까지 돌려주므로, 도구는 그 라우트를 따르지 않고 여기서 다시 본다.
+ * 다른 학교 소속은 아카데미 관리자 화면(관리자 › 사용자, isAdmin)에서만 보이므로 아카데미 관리자에게만 적는다.
+ */
+
+import { isSchoolManager } from "../../utils/schoolManager.js";
+
+export const canReadSchoolUsers = (user, schoolId) => Boolean(user && schoolId) && isSchoolManager(user, schoolId);
+
+export const seesOtherSchools = (user) => String(user?.auth || "") === "admin";
+
+/**
+ * 그 학교에서의 등급. 계정 등급(owner·admin)이 먼저고, 아니면 그 학교 소속 줄(schoolAuth)로 학교 관리자인지 본다.
+ * @returns {"owner"|"admin"|"manager"|"member"}
+ */
+export const schoolLevelOf = (user, schoolId) => {
+  const auth = String(user?.auth || "");
+  if (auth === "owner" || auth === "admin") return auth;
+  return isSchoolManager(user, schoolId) ? "manager" : "member";
+};

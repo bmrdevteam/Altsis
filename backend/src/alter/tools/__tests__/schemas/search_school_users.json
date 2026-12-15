@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "description": "이름 또는 아이디 일부. 비우면 학교 사용자 전체",
+      "type": "string",
+      "maxLength": 40
+    },
+    "level": {
+      "description": "등급으로 거르기: admin 아카데미 관리자, manager 학교 관리자, member 구성원",
+      "type": "string",
+      "enum": [
+        "admin",
+        "manager",
+        "member"
+      ]
+    },
+    "seasonRole": {
+      "description": "학기 역할로 거르기: teacher 교사, student 학생, none 그 학기 미등록",
+      "type": "string",
+      "enum": [
+        "teacher",
+        "student",
+        "none"
+      ]
+    },
+    "semester": {
+      "description": "역할·학년·반을 볼 학기 이름, 「지난 학기」, 또는 id. 비우면 지금 학기",
+      "type": "string",
+      "maxLength": 60
+    },
+    "limit": {
+      "description": "최대 몇 명(기본 50)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "additionalProperties": false
+}

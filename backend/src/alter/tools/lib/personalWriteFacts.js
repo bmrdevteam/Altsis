@@ -7,7 +7,7 @@
 
 import mongoose from "mongoose";
 import { conn } from "../../../_database/mongodb/index.js";
-import { AlterConnection, AlterCustomSkill, AlterMcpServer, AlterMemory, Archive, CalendarEvent, ChatMessage, Enrollment, Registration, Reminder, School, Season, Syllabus } from "../../../models/index.js";
+import { AlterConnection, AlterCustomSkill, AlterMcpServer, AlterMemory, Archive, CalendarEvent, ChatMessage, Enrollment, Registration, Reminder, School, Season, Syllabus, User } from "../../../models/index.js";
 import { resetStudentNameCache } from "../../../services/alterMemories.js";
 import { sealSecret } from "../../../utils/secretBox.js";
 import { evalDriveFileId } from "../../eval/fakeDrive.js";
@@ -52,6 +52,7 @@ export const seedScenarioFacts = async ({
   personalEvents = [],
   externalMcp = [],
   googleDrive = null,
+  schoolUsers = [],
 } = {}) => {
   if (!academyId || !conn[academyId]) return {};
   // 구글 드라이브 연결과 고른 파일. 글(text)이 있는 파일이 있으면 평가용 토큰도 넣어
@@ -148,6 +149,32 @@ export const seedScenarioFacts = async ({
       term: "1학기",
       teacher: kind === "self" ? userId : otherTeacher,
       ...(kind === "sub" ? { subTeacher: userId } : {}),
+    });
+  }
+  // 시나리오 학교의 소속 계정과 이번 학기 등록(search_school_users, #1159). 연락처를 넣어 명단에 새지 않는지 본다.
+  for (const row of schoolUsers) {
+    const accountId = `eval-${row.userId || row.name}-${String(schoolId).slice(-6)}`;
+    const account = await User(academyId).collection.insertOne({
+      userId: accountId,
+      userName: row.name,
+      auth: row.auth || "member",
+      email: `${row.userId || "user"}@eval.example`,
+      tel: "010-0000-0000",
+      schools: [{ school: schoolId, schoolId: "eval", schoolName: "평가학교", ...(row.schoolAuth ? { schoolAuth: row.schoolAuth } : {}) }],
+    });
+    if (row.role !== "teacher" && row.role !== "student") continue;
+    await Registration(academyId).create({
+      user: account.insertedId,
+      userId: accountId,
+      userName: row.name,
+      role: row.role,
+      ...(row.role === "student" ? { grade: row.grade || "1학년", group: row.group || "1반" } : {}),
+      school: schoolId,
+      schoolId: "eval",
+      schoolName: "평가학교",
+      season: seasonId,
+      year: "2026학년도",
+      term: "1학기",
     });
   }
   // 시나리오 교사의 학기·학교에 수업과 수강생 평가를 넣는다(get_course_evaluations). 평가는 저장 때 암호화된다.
