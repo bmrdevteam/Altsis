@@ -64,7 +64,31 @@ export const listSchoolMemories = async ({ academyId, user, schoolId }) => {
   return docs.map(project);
 };
 
-const sameText = (a, b) => normalizeMemoryText(a).replace(/\s+/g, "") === normalizeMemoryText(b).replace(/\s+/g, "");
+const squash = (text) => normalizeMemoryText(text).replace(/\s+/g, "").toLowerCase().replace(/[.!?。…~]+$/u, "");
+const sameText = (a, b) => squash(a) === squash(b);
+
+/**
+ * 개인 기억으로 저장하려는 글이 학교 맥락에 이미 있으면 막는다(#878 재검증).
+ * 학교 사실은 학교 맥락이 늘 싣으므로 개인 기억에 또 두면 두 곳이 어긋날 수 있다. 한쪽이 다른 쪽을 품어도 같은 사실로 본다.
+ */
+export const inSchoolContext = (content, schoolTexts) => {
+  const key = squash(content);
+  if (key.length < 6) return false;
+  return schoolTexts.some((text) => {
+    const other = squash(text);
+    return other.length >= 6 && (other.includes(key) || key.includes(other));
+  });
+};
+
+export const assertNotInSchoolContext = async ({ academyId, schoolId, content }) => {
+  const id = String(schoolId || "");
+  if (!mongoose.Types.ObjectId.isValid(id)) return;
+  if (squash(content).length < 6) return;
+  const docs = await AlterMemory(academyId).find(liveOf(id), { content: 1 }).lean();
+  if (inSchoolContext(content, docs.map((doc) => doc.content))) {
+    throw new AlterError("IN_SCHOOL_CONTEXT", 409, "이 내용은 이미 학교 맥락에 있어 개인 기억에 따로 저장하지 않습니다.");
+  }
+};
 
 export const createSchoolMemory = async ({ academyId, user, schoolId, content }, deps = {}) => {
   const school = schoolIdOf(schoolId);

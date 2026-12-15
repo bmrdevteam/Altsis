@@ -2,7 +2,7 @@
  * 수업을 읽는 범위(#1179): 내 수업을 먼저, 이름이 거기 없으면 학교 관리자는 학교 전체에서.
  * 관리자 계정이 화면에 보이는 「2학년 과학」을 이름으로 물으면 "그 이름의 멘토 수업이 없습니다"로 끝났다.
  */
-import { findCoursesInReach, readsSchoolCourses, schoolCoursesResult } from "../lib/courseReach.js";
+import { coursesNamedIn, findCoursesInReach, readsSchoolCourses, schoolCoursesResult } from "../lib/courseReach.js";
 import getCourseEvaluations from "../defs/getCourseEvaluations.tool.js";
 import getMyCourses from "../defs/getMyCourses.tool.js";
 import getMyStudents from "../defs/getMyStudents.tool.js";
@@ -69,7 +69,7 @@ describe("수업 읽기 범위(#1179)", () => {
     expect(out.summary.startsWith("내 수업에는 없어 학교 관리자 권한으로")).toBe(true);
   });
 
-  test("get_my_courses scope school은 학교 관리자만, 맡은 수업이 없는 관리자에게는 그 길을 알린다", async () => {
+  test("get_my_courses scope school은 수업 목록이라 교사도 읽고, 맡은 수업이 없는 관리자에게는 그 길을 알린다(#900)", async () => {
     const calls = [];
     const listMyCourses = async (...args) => {
       calls.push(args);
@@ -78,11 +78,34 @@ describe("수업 읽기 범위(#1179)", () => {
     const school = await getMyCourses.handler(ctx(admin, { listMyCourses }), { scope: "school" });
     expect(school.summary).toContain("전체 수업 1개");
     expect(school.courses[0]).toMatchObject({ classTitle: "2학년 과학", teachers: ["관리자"], when: "수2, 금4" });
-    const denied = await getMyCourses.handler(ctx(teacher, { listMyCourses }), { scope: "school" });
-    expect(denied.summary).toContain("학교 관리자만");
+    const teacherList = await getMyCourses.handler(ctx(teacher, { listMyCourses }), { scope: "school" });
+    expect(teacherList.courses[0]).toMatchObject({ classTitle: "2학년 과학", enrolled: 17, limit: 20 });
     const mine = await getMyCourses.handler(ctx(admin, { listMyCourses }), {});
     expect(mine.summary).toContain('scope "school"');
-    expect(calls.map((args) => Boolean(args[5]?.school))).toEqual([true, false]);
+    expect(calls.map((args) => Boolean(args[5]?.school))).toEqual([true, true, false]);
     expect(schoolCoursesResult([{ classTitle: "x" }], 1).summary).toContain("앞 1개만 읽었습니다");
+  });
+
+  test("교사가 이름으로 물은 남의 수업은 수업 목록 인원을 붙이고 명단·평가는 볼 수 없다고 적는다(#900)", async () => {
+    const calls = [];
+    const listMyCourses = async (...args) => {
+      calls.push(Boolean(args[5]?.school));
+      if (!args[5]?.school) return [{ classTitle: "1학년 국어", teaches: true, when: "월1", enrolled: 0, limit: 20 }];
+      return [
+        { classTitle: "1학년 국어", teaches: true, enrolled: 0, limit: 20 },
+        { classTitle: "2학년 과학", teaches: false, teachers: ["관리자"], enrolled: 17, limit: 20, info: { x: 1 } },
+        { classTitle: "과학", teaches: false, enrolled: 3 },
+      ];
+    };
+    const out = await getMyCourses.handler(ctx(teacher, { listMyCourses, userMessage: "2학년 과학 수강생 몇 명이야?" }), {});
+    expect(out.otherCourses).toEqual([{ classTitle: "2학년 과학", teachers: ["관리자"], enrolled: 17, limit: 20 }]);
+    expect(out.summary).toContain("내 수업이 아닌 것: 「2학년 과학」");
+    expect(out.summary).toContain("명단·평가는 볼 수 없습니다");
+    // 내 수업 이름을 물으면 학교 목록을 읽지 않는다.
+    calls.length = 0;
+    const own = await getMyCourses.handler(ctx(teacher, { listMyCourses, userMessage: "1학년 국어 수강생 몇 명?" }), {});
+    expect(own.otherCourses).toBeUndefined();
+    expect(calls).toEqual([false]);
+    expect(coursesNamedIn([{ classTitle: "2학년 과학" }, { classTitle: "과학" }], "2학년과학 인원").map((c) => c.classTitle)).toEqual(["2학년 과학"]);
   });
 });
