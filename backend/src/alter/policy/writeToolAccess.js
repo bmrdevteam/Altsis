@@ -32,6 +32,10 @@ export const WRITE_TOOL_ACCESS = {
     saves: ["comments.create", "comments.update", "comments.remove"],
     checks: { "defs/commentPost.tool.js": ["canChangeComment"] },
   },
+  confirm_course: {
+    who: "그 수업의 담당 교사 본인(수업 화면 「승인」과 같음, 컨트롤러가 본인 칸만 바꿈)",
+    saves: ["syllabuses.confirm", "syllabuses.cancelConfirm"],
+  },
   copy_activity: {
     who: "활동을 고칠 수 있는 교사(컨트롤러 판정)",
     saves: ["altForms.duplicate"],
@@ -98,6 +102,11 @@ export const WRITE_TOOL_ACCESS = {
     saves: ["posts.update", "posts.remove", "posts.pin"],
     checks: { "defs/managePost.tool.js": ["canDeletePost"] },
     mirrors: { isAdManager: "canPinPost", requirePostBoardSchoolManager: "canPinPost" },
+  },
+  manage_record_form: {
+    who: "그 학교의 학교 관리자(학교 상세 「기록」 탭과 같은 기준)",
+    saves: ["schools.updateFormArchive", "schools.restoreFormArchive"],
+    mirrors: { isAdManager: "canManageRecordForms", requireSchoolManagerParam: "canManageRecordForm" },
   },
   manage_registrations: {
     who: "그 학기 학교의 관리자",

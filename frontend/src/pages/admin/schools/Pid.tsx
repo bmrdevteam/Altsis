@@ -139,6 +139,10 @@ const School = (props: Props) => {
     });
   }, [schoolId]);
 
+  // Alter가 기록 양식을 고치면(refresh "recordForm") 「기록」 탭을 새로 그려 목록과 휴지통을 다시 읽는다(#1159 P0-1).
+  const [recordFormKey, setRecordFormKey] = useState(0);
+  useEffect(() => onAlterRefresh("recordForm", () => setRecordFormKey((key) => key + 1)), []);
+
   if (!isSchool) {
     return <CannotFindSchool />;
   }
@@ -181,7 +185,7 @@ const School = (props: Props) => {
                         setSeasonList={setSeasonList}
                       />
                     ),
-                    기록: <Archive school={schoolData._id} />,
+                    기록: <Archive key={recordFormKey} school={schoolData._id} />,
                     사용자: <User schoolData={schoolData} />,
                     알림: <Notifications />,
                     ...(schoolData.academyFeatures?.chatEnabled !== false
@@ -244,7 +248,7 @@ const School = (props: Props) => {
                         setSeasonList={setSeasonList}
                       />
                     ),
-                    기록: <Archive school={schoolData._id} />,
+                    기록: <Archive key={recordFormKey} school={schoolData._id} />,
                     사용자: <User schoolData={schoolData} />,
                     알림: <Notifications />,
                     ...(schoolData.academyFeatures?.chatEnabled !== false

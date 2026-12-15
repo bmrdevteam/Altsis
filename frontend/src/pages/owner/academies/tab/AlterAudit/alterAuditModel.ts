@@ -63,6 +63,8 @@ export const TOOL_LABELS: Record<string, string> = {
   manage_registrations: "학기 등록",
   search_school_users: "학교 사용자",
   manage_school_user: "학교 관리자 지정",
+  confirm_course: "수업 승인",
+  manage_record_form: "기록 양식 관리",
   read_form_responses: "응답 정리",
   grade_responses: "채점",
   set_grading: "채점 방식",

@@ -52,6 +52,7 @@ import manageSeason from "./defs/manageSeason.tool.js";
 import manageRegistrations from "./defs/manageRegistrations.tool.js";
 import searchSchoolUsers from "./defs/searchSchoolUsers.tool.js";
 import manageSchoolUser from "./defs/manageSchoolUser.tool.js";
+import manageRecordForm from "./defs/manageRecordForm.tool.js";
 import managePost from "./defs/managePost.tool.js";
 import createActivity from "./defs/createActivity.tool.js";
 import editActivity from "./defs/editActivity.tool.js";
@@ -59,6 +60,7 @@ import manageBoard from "./defs/manageBoard.tool.js";
 import decideApprovals from "./defs/decideApprovals.tool.js";
 import remindResponses from "./defs/remindResponses.tool.js";
 import manageCourse from "./defs/manageCourse.tool.js";
+import confirmCourse from "./defs/confirmCourse.tool.js";
 import writePost from "./defs/writePost.tool.js";
 import readBoardPosts from "./defs/readBoardPosts.tool.js";
 import commentPost from "./defs/commentPost.tool.js";
@@ -84,6 +86,7 @@ const TOOLS = [
   manageRegistrations,
   searchSchoolUsers,
   manageSchoolUser,
+  manageRecordForm,
   getCurrentScreen,
   getPendingApprovals,
   findMyForm,
@@ -115,6 +118,7 @@ const TOOLS = [
   decideApprovals,
   remindResponses,
   manageCourse,
+  confirmCourse,
   writePost,
   readBoardPosts,
   commentPost,
