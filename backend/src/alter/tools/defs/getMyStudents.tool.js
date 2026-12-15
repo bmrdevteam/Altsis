@@ -12,6 +12,7 @@ import { MY_STUDENTS_LIMIT, listMyStudents } from "../lib/myStudents.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { focusCourse } from "../lib/courseTabLink.js";
+import { SCHOOL_REACH_NOTE, readsSchoolCourses } from "../lib/courseReach.js";
 
 const empty = (summary) => ({ summary, count: 0, total: 0, students: [] });
 
@@ -105,12 +106,15 @@ export default defineTool({
         scope: rawArgs.scope || "all",
         course: rawArgs.course || "",
         limit: rawArgs.limit,
+        schoolWide: readsSchoolCourses(ctx.user, schoolId),
       });
       let students = found?.students || [];
       let total = Number(found?.total) || students.length;
       if (found?.courseQuery && !(found.courses || []).length) {
-        return empty("그 이름의 내 수업이 없습니다.");
+        return empty(readsSchoolCourses(ctx.user, schoolId) ? "그 이름의 수업이 내 수업과 이 학교 전체 수업 모두에 없습니다." : "그 이름의 내 수업이 없습니다.");
       }
+      // 학교 관리자가 맡지 않은 수업을 이름으로 찾았으면(#1179) 그 수업 수강생 명단이다. 「내 학생」이라 부르지 않게 먼저 밝힌다.
+      const reachNote = found?.reach === "school" ? `${SCHOOL_REACH_NOTE} ` : "";
       // 학교 관리자는 담임이 아니어도 학생 기록 등은 전교생이 대상이다. 「맡은 학생뿐」으로 일러 주지 않게 함께 적는다(#1149).
       const managerNote = isSchoolManager(ctx.user, schoolId) ? " 이 계정은 학교 관리자라 학생 기록 저장 같은 일은 이 명단과 상관없이 이 학교 학생 모두가 대상입니다." : "";
       if (!students.length) return { ...empty(`맡은 학생 없음(담임·부담임 반과 내 수업 기준).${managerNote}`), courses: found?.courses || [] };
@@ -130,7 +134,7 @@ export default defineTool({
           ? { answerFacts: [`${asked.title} 수강생: ${asked.count}명`] }
           : studentCountView(found?.counts || [], termOf(ctx.season));
       return {
-        summary: `${cut ? `학생 ${total}명${found?.partial ? " 이상" : ""} 중 ${students.length}명` : `학생 ${total}명`}${
+        summary: `${reachNote}${cut ? `학생 ${total}명${found?.partial ? " 이상" : ""} 중 ${students.length}명` : `학생 ${total}명`}${
           narrowed
             ? `. ‘${clipArg(rawArgs.course)}’에 맞는 수업 중 요청한 ${asked.title} 수강생만 보였습니다`
             : asked
