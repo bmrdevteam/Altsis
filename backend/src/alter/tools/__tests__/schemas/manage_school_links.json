@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "list",
+        "add",
+        "update",
+        "remove",
+        "move"
+      ],
+      "description": "list 보기, add 더하기, update 고치기, remove 지우기, move 순서 바꾸기"
+    },
+    "link": {
+      "description": "고치거나 지우거나 옮길 링크: 지금 이름, 주소, 또는 순서 번호",
+      "type": "string",
+      "maxLength": 200
+    },
+    "title": {
+      "description": "링크 이름(add, update)",
+      "type": "string",
+      "maxLength": 60
+    },
+    "url": {
+      "description": "링크 주소(add, update). https://로 시작",
+      "type": "string",
+      "maxLength": 500
+    },
+    "position": {
+      "description": "add·move에서 놓을 순서(1이 맨 위). 비우면 맨 끝",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}
