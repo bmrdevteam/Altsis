@@ -14,7 +14,7 @@ import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
 import { asksToSeeSaved } from "../routing/rules/afterSave.js";
-import { notForSummary, unsupportedAsks } from "../routing/rules/notFor.js";
+import { writeAskRefusal } from "../routing/rules/writeAsk.js";
 import { auditStep, publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
@@ -133,8 +133,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     };
   }
   // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, routing/rules/notFor.js).
-  const unsupported = unsupportedAsks(tool, ctx?.userMessage ?? ctx?.message ?? "");
-  if (unsupported.length) return { summary: notForSummary(tool, unsupported), error: "NOT_THIS_TOOL", readOnly: true };
+  const refused = writeAskRefusal(tool, ctx?.userMessage ?? ctx?.message ?? "", parsed.data); // 보여 달라고만 한 말의 만들기도(#1189)
+  if (refused) return refused;
   // 학교 밖 글만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
   const external = externalOnlyWrite(ctx);
   if (external) return external;

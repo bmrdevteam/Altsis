@@ -29,3 +29,15 @@ export const keepQuotedName = (title, message) => {
   });
   return fuller.length === 1 ? fuller[0] : title;
 };
+
+/**
+ * 검색에 넘기는 질문이 사용자가 따옴표로 준 글자를 잃었으면 그 글자를 그대로 붙인다(#1242 14라운드).
+ * 「'[Muse 시험]'이 들어간 양식」을 에이전트가 「Muse 시험이 들어간 양식」으로 바꿔 넘기자 괄호 없는 양식이 섞이고
+ * 괄호 있는 양식 셋이 빠졌다. 검색 모델은 사용자 말을 보지 못하므로 질문에 남긴다.
+ */
+export const withQuotedNames = (question, message) => {
+  const flat = squash(question);
+  const lost = quotedNames(message).filter((name) => !flat.includes(squash(name)));
+  if (!lost.length) return question;
+  return `${question}\n(사용자가 따옴표로 준 글자, 그대로 찾기: ${lost.map((name) => `'${name}'`).join(", ")})`;
+};

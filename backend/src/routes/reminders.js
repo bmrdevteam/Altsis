@@ -11,6 +11,7 @@ router.get("/upcoming", isLoggedIn, reminders.findUpcoming);
 router.post("/", isLoggedIn, reminders.create);
 router.put("/:_id", isLoggedIn, reminders.update);
 router.put("/:_id/complete", isLoggedIn, reminders.complete);
+router.put("/:_id/reopen", isLoggedIn, reminders.reopen);
 router.delete("/:_id", isLoggedIn, reminders.remove);
 
 export { router };

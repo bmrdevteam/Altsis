@@ -302,7 +302,7 @@ export const formTableColumns = (fieldColumns = []) => [
 
 export const FORMS_TABLE = {
   name: "forms",
-  description: "멤버인 보드의 활동 양식(답 받는 신청서·설문) 목록. 관리자 양식은 admin_forms 표. 항목별 집계는 form_* 표를 쓰세요.",
+  description: "멤버인 보드의 활동 양식(답 받는 신청서·설문) 목록. 관리자 양식은 admin_forms 표(종류 없이 「양식」만 물으면 두 표 다). 항목별 집계는 form_* 표를 쓰세요.",
   columns: [
     { name: "id", type: "TEXT", comment: "양식 id" },
     { name: "board_id", type: "TEXT", comment: "보드 id" },

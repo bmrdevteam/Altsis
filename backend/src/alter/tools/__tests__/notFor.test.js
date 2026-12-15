@@ -1,6 +1,7 @@
 import manageCourse from "../defs/manageCourse.tool.js";
 import { proposeWrite } from "../writeConfirm.js";
 import { normalizeNotFor, notForNote, unsupportedAsks } from "../../routing/rules/notFor.js";
+import { writeAskRefusal } from "../../routing/rules/writeAsk.js";
 
 describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
   test("폐강·새 수업 개설·수업 시간 바꾸기는 manage_course 일이 아니라고 알아본다", () => {
@@ -38,5 +39,17 @@ describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
   test("잘못 적은 notFor는 서버가 뜰 때 멈춘다", () => {
     expect(() => normalizeNotFor("t", [{ asks: "폐강", say: "x" }])).toThrow(/정규식/);
     expect(() => normalizeNotFor("t", [{ asks: /폐강/, say: " " }])).toThrow(/say/);
+  });
+
+  test("#1189 보여 달라고만 한 말에는 새로 만드는 카드를 만들지 않는다", () => {
+    const tool = { name: "manage_board", notFor: [] };
+    const show = writeAskRefusal(tool, "이 학교 보드 목록을 이름과 글 수까지 표로 보여줘.", { action: "create", name: "새 보드" });
+    expect(show.error).toBe("NOT_ASKED");
+    expect(show.summary).toMatch(/search_school_data/);
+    expect(writeAskRefusal(tool, "새 보드 하나 만들어서 링크 알려 줘", { action: "create" })).toBeNull();
+    expect(writeAskRefusal(tool, "공지 써서 링크 알려 줘", { action: "create" })).toBeNull();
+    expect(writeAskRefusal(tool, "보드 이름 알려 줘", { action: "rename" })).toBeNull();
+    // 리마인더 「알려줘」는 action이 없어 걸리지 않는다.
+    expect(writeAskRefusal({ name: "create_reminder", notFor: [] }, "내일 3시에 회의 알려줘", { text: "회의" })).toBeNull();
   });
 });
