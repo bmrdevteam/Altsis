@@ -216,6 +216,16 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   };
   useEffect(() => onAlterRefresh("boards", () => alterRefreshRef.current()), []);
 
+  // 채팅을 연 순간: 늦게 온 첫 로드가 뱃지를 되살리지 않게 하고, 모든 방을 읽음 처리한다.
+  const openChat = () => {
+    chatReadEpochRef.current += 1;
+    setChatUnreadCount(0);
+    markAllBoardChatRoomsRead({
+      listRooms: () => BoardChatAPI.RBoardChatRooms({ params: { boardId: board._id } }),
+      markRoomRead: (roomId) => BoardChatAPI.UBoardChatRead({ params: { boardId: board._id, roomId } }),
+    }).catch(() => {});
+  };
+
   // surface 모드: 해당 탭에 필요한 데이터만 1회 로드 (중복 RAltForms 방지)
   useEffect(() => {
     if (surface) {
@@ -226,18 +236,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       } else if (surface === "문서") {
         loadDocsUnread();
       } else if (surface === "채팅") {
-        chatReadEpochRef.current += 1;
-        setChatUnreadCount(0);
-        markAllBoardChatRoomsRead({
-          listRooms: () =>
-            BoardChatAPI.RBoardChatRooms({
-              params: { boardId: board._id },
-            }),
-          markRoomRead: (roomId) =>
-            BoardChatAPI.UBoardChatRead({
-              params: { boardId: board._id, roomId },
-            }),
-        }).catch(() => {});
+        openChat();
       }
       return;
     }
@@ -318,18 +317,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     activeTabRef.current = tabKey;
     setVisibleTab(tabKey);
     if (tabKey === "채팅") {
-      chatReadEpochRef.current += 1;
-      setChatUnreadCount(0);
-      markAllBoardChatRoomsRead({
-        listRooms: () =>
-          BoardChatAPI.RBoardChatRooms({
-            params: { boardId: board._id },
-          }),
-        markRoomRead: (roomId) =>
-          BoardChatAPI.UBoardChatRead({
-            params: { boardId: board._id, roomId },
-          }),
-      }).catch(() => {});
+      openChat();
     }
     if (tabKey === "문서") {
       loadDocsUnread();
@@ -339,6 +327,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       loadPendingApprovals();
     }
   }, [board._id, loadDocsUnread, loadPendingApprovals]);
+  // 알림 링크·새로고침처럼 탭을 누르지 않고 주소로 연 채팅도 누른 것과 같이 처리한다.
   const urlTabs = isChatEnabled ? ["활동", "문서", "채팅"] : ["활동", "문서"];
   useBoardTabFromUrl({ enabled: !embedded && !surface, tabs: urlTabs, activeTabRef, onTabChange: handleTabChange });
 
