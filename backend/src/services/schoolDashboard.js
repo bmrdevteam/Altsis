@@ -199,3 +199,29 @@ export const aggregateAiPeriodDetails = (logs = [], topN = 10) => {
     byFeature: byFeatureList,
   };
 };
+
+/** AI 사용 기록의 기능 값을 화면 말로(frontend dashboardFormat.ts AI_FEATURE_LABELS와 같은 표). 모르는 값은 그대로. */
+const AI_FEATURE_LABELS = {
+  chat: "Alter 대화",
+  agent: "Alter 에이전트",
+  search: "학사 검색",
+  "alter-web-search": "웹 검색",
+  "alter-image-gen": "이미지 생성",
+  prompt_refine: "프롬프트 다듬기",
+  "form-ai-chat": "양식 AI 대화",
+  form_draft: "양식 초안",
+  form_response_draft: "양식 응답 초안",
+  syllabus_draft: "강의계획서 초안",
+  syllabus_review: "강의계획서 검토",
+  guidelines_template: "작성 지침 템플릿",
+  evaluation_draft: "평가 초안",
+  assessment_grade: "평가 채점",
+  archive_draft: "기록 초안",
+  document_draft: "문서 초안",
+  document_review: "문서 검토",
+  activity_draft: "활동 초안",
+  unknown: "기타",
+};
+
+/** @param {string} feature */
+export const aiFeatureLabel = (feature) => AI_FEATURE_LABELS[feature] || feature || "기타";
