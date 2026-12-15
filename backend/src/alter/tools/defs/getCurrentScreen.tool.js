@@ -7,8 +7,13 @@ import { z } from "zod";
 import { buildAlterChatPageContext, buildAlterChatPageData } from "../../../services/alterCorePrompt.js";
 import { screenAppUrls } from "../../core/text.js";
 
-/** 결과 상한 안에 들도록 페이지 데이터를 줄인다. 넘으면 레지스트리가 JSON을 잘라 구조가 깨진다. */
-const PAGE_DATA_CHARS = 12000;
+/**
+ * 결과 상한(MAX_TOOL_RESULT_CHARS 20000) 안에 들도록 페이지 데이터를 줄인다. 넘으면 레지스트리가 JSON을 잘라 구조가 깨진다.
+ * 300줄 문서가 앞만 읽혀 뒤 표의 값을 "문서에 없음"이라 답했다(#1225). 잘리면 그 사실을 요약에 적는다.
+ */
+const PAGE_DATA_CHARS = 16000;
+const CUT_NOTE =
+  "화면 데이터가 길어 앞부분만 읽었습니다. 잘린 뒤에 있을 수 있는 값은 '없음'이라고 하지 말고, 보이는 데까지만 확인했다고 밝히세요. 보드 글이면 read_board_posts로 그 글을 다시 읽으세요.";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 
@@ -34,7 +39,7 @@ export default defineTool({
     const screenUrls = screenAppUrls(`${summary}\n${data}`).filter((url) => url.startsWith("https://"));
     return {
       sourceUrls: screenUrls.length ? screenUrls : undefined,
-      summary: summary || "현재 화면 정보가 없습니다.",
+      summary: `${summary || "현재 화면 정보가 없습니다."}${data && data.length > PAGE_DATA_CHARS ? `\n${CUT_NOTE}` : ""}`,
       // summary는 모델용 마크다운이라 화면 단계에는 짧은 말을 따로 준다.
       display: summary ? `${String(screen.label || screen.boardName || "현재 화면").slice(0, 40)} 읽음` : "화면 정보 없음",
       pageType: String(screen.pageType || "general"),

@@ -12,6 +12,7 @@
 import { Board, Enrollment, Syllabus } from "../../../models/index.js";
 import { canManageForm } from "../../../services/altForms.js";
 import { listBoardsOnScreen } from "../../../services/boardList.js";
+import { quoteWith } from "../../core/particle.js";
 import { teachesCourse } from "./courseRole.js";
 import { titlePattern } from "./settingsCatalog.js";
 
@@ -221,4 +222,21 @@ export const boardChoiceNote = (candidates, { missed = false, query = "" } = {})
     .join(", ");
   const lead = missed ? `「${String(query).slice(0, 40)}」 이름의 보드를 찾지 못했습니다.` : "어느 보드에 만들지 정해야 합니다.";
   return `${lead} 활동을 만들 수 있는 보드: ${names}. 사용자에게 어느 보드인지 한 문장으로 묻고, 답을 받으면 board에 그 이름을 넣어 다시 부르세요.`;
+};
+
+/**
+ * 글을 옮길 수 있는 보드(내가 글을 쓸 수 있는 보드, 지금 보드 빼고). 옮길 보드를 말하지 않은 move는 저장 카드를 만들지 않고
+ * 이 목록만 돌려준다. "옮길 후보만 보여 줘"에 후보를 읽을 길이 없어 모델이 엉뚱한 보드 만들기 카드를 냈다(#1261).
+ */
+export const moveChoices = (boards, from, post) => {
+  const names = (boards || [])
+    .filter((board) => String(board?._id) !== String(from?._id) && !String(board?._id).startsWith(COURSE_TARGET_PREFIX))
+    .map((board) => `「${boardLabel(board)}」`);
+  const title = quoteWith(post?.title || "글", "을/를");
+  return {
+    read: true,
+    summary: names.length
+      ? `${title} 옮길 수 있는 보드(내가 글을 쓸 수 있는 보드, 지금 「${boardLabel(from)}」 빼고) ${names.length}곳: ${names.join(", ")}. 아직 옮기지 않았고 카드도 만들지 않았습니다. 사용자가 보드를 고르면 to에 그 이름을 넣어 다시 부르세요.`
+      : `${title} 옮길 수 있는 다른 보드가 없습니다(글을 쓸 수 있는 보드가 지금 「${boardLabel(from)}」뿐입니다). 카드를 만들지 않았습니다.`,
+  };
 };

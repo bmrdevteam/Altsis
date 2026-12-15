@@ -1,8 +1,6 @@
 /**
  * @file Post Detail Page
  *
- * @author
- *
  * -------------------------------------------------------
  *
  * IN PRODUCTION
@@ -17,6 +15,7 @@ import { useAuth } from "contexts/authContext";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
+import { ALTER_CHAT_SNAPSHOT_LIMITS } from "utils/alterChatSnapshot";
 
 import style from "style/pages/enrollment.module.scss";
 import abStyle from "./altBoard/altBoard.module.scss";
@@ -198,7 +197,7 @@ const PostPid = ({
         ? {
             summary: `보드 「${board?.name || "보드"}」의 글 「${post.title || "제목 없음"}」${post.isDraft ? "(비공개 초안)" : ""}`,
             items: [
-              { title: post.title || "글", fields: { 본문: String(post.content || "").slice(0, 1500) } },
+              { title: post.title || "글", fields: { 본문: String(post.content || "").slice(0, ALTER_CHAT_SNAPSHOT_LIMITS.DOCUMENT_CHARS) } },
               ...comments.slice(0, 30).map((c) => ({
                 title: `${c.parentComment ? "답글" : "댓글"} · ${c.authorName || "이름 없음"}`,
                 fields: {
@@ -207,7 +206,7 @@ const PostPid = ({
                 },
               })),
             ],
-            isPartial: String(post.content || "").length > 1500 || comments.length > 30,
+            isPartial: String(post.content || "").length > ALTER_CHAT_SNAPSHOT_LIMITS.DOCUMENT_CHARS || comments.length > 30,
             totalCount: 1 + comments.length,
           }
         : null,
