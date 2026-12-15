@@ -5,6 +5,7 @@
 
 import { createHash } from "node:crypto";
 import { particle, quoteWith } from "../../core/particle.js";
+import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
 import { isPiiArchiveLabel } from "../../../services/alterSearchTables.js";
 
@@ -133,8 +134,14 @@ export const plan = async (ctx, data) => {
   const need = (key, what) => (data[key] === undefined || (Array.isArray(data[key]) && !data[key].length) ? `빠진 값이 있습니다: ${what}. 넣어 다시 부르세요.` : "");
 
   if (data.action === "list") {
-    const lines = items.map(itemLine);
     const trashText = trash.length ? ` 휴지통 ${trash.length}개: ${trash.map((row) => `「${row.label}」`).join(", ")}.` : " 휴지통은 비어 있습니다.";
+    // 이름 조건(item)은 코드가 거르고 맞는 수·전체 수를 적는다. 모델이 전체 목록에서 고르다 관계없는 항목을 맞다고 그렸다(#1180).
+    if (String(data.item || "").trim()) {
+      const hits = items.filter((row) => nameHas(row.label, data.item));
+      const head = nameFilterFact({ noun: "기록 항목", query: data.item, hits: hits.map((row) => row.label), all: items.map((row) => row.label) });
+      return { ...base, read: true, summary: hits.length ? `${head} ${hits.map(itemLine).join(" / ")}.` : head };
+    }
+    const lines = items.map(itemLine);
     const summary = items.length ? `기록 항목 ${items.length}개: ${lines.join(" / ")}.${trashText}` : `기록 항목이 없습니다.${trashText}`;
     return { ...base, read: true, summary };
   }

@@ -41,7 +41,7 @@ const remember = defineTool({
   name: "remember",
   label: "기억 저장",
   description:
-    "사용자가 기억해 달라고 한 선호나 맥락 한 가지를 본인 Alter 기억에 저장합니다. 확인 카드를 만들고, 누르면 저장합니다.",
+    "사용자가 기억해 달라고 한 선호·맥락 하나를 본인 Alter 기억에 저장합니다(확인 카드).",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
