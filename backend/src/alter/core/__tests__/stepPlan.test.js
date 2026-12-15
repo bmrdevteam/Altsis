@@ -1,12 +1,16 @@
 import {
   askedByUser,
+  awaitStep,
+  awaitingLive,
   buildPlan,
   closePlan,
   markStep,
   nextStep,
   ownWords,
   PLAN_TTL_MS,
+  planHead,
   planStatusLines,
+  publicSteps,
   RESUME_LIMIT,
   STEP_LIMIT,
 } from "../stepPlan.js";
@@ -99,5 +103,47 @@ describe("남은 단계 계획(#866)", () => {
     expect(cancelled.state).toBe("cancelled");
     expect(cancelled.steps[0]).toMatchObject({ status: "skipped", reason: "cancelled" });
     expect(nextStep(cancelled, now)).toBeNull();
+  });
+});
+
+describe("승인 필요 단계(#877)", () => {
+  const now = Date.parse("2026-12-15T12:00:00Z");
+  const base = () =>
+    buildPlan({
+      steps: [
+        { tool: "write_post", purpose: "공개로 바꾸기", quote: "공개로 바꿔" },
+        { tool: "read_board_posts", purpose: "올린 글 확인", quote: "학부모 보드에 올리고" },
+      ],
+      own,
+      toolKind,
+      now,
+    }).plan;
+
+  it("카드가 살아 있는 동안 그 단계에서 멈추고 뒤 단계를 하지 않는다", () => {
+    const plan = awaitStep(base(), 1, { cardId: "c".repeat(32), expiresAt: new Date(now + 1000).toISOString() });
+    expect(awaitingLive(plan.steps[0], now)).toBe(true);
+    expect(nextStep(plan, now)).toBeNull();
+    expect(planHead(plan, now).awaiting).toMatchObject({ n: 1 });
+    expect(publicSteps(plan, now).map((step) => step.status)).toEqual(["awaiting", "pending"]);
+    expect(JSON.stringify(publicSteps(plan, now))).not.toContain("ccc");
+    expect(planStatusLines(plan, now)[0]).toContain("승인 필요");
+  });
+
+  it("카드가 만료되면 같은 단계를 다시 대기로 보고 이어 한다", () => {
+    const plan = awaitStep(base(), 1, { cardId: "c".repeat(32), expiresAt: new Date(now + 1000).toISOString() });
+    const later = now + 2000;
+    expect(nextStep(plan, later)).toMatchObject({ n: 1, status: "awaiting" });
+    expect(publicSteps(plan, later)[0].status).toBe("pending");
+  });
+
+  it("카드를 누르면 완료로 적고 카드 표시를 지운다. 취소하면 건너뜀이다", () => {
+    const plan = awaitStep(base(), 1, { cardId: "c".repeat(32), expiresAt: new Date(now + 1000).toISOString() });
+    const done = markStep(plan, 1, { ok: true });
+    expect(done.steps[0]).toEqual(expect.objectContaining({ status: "done" }));
+    expect(done.steps[0].cardId).toBeUndefined();
+    expect(nextStep(done, now)).toMatchObject({ n: 2 });
+    const closed = closePlan(plan, "cancelled");
+    expect(closed.steps.map((step) => step.status)).toEqual(["skipped", "skipped"]);
+    expect(closed.steps[0].cardExpiresAt).toBeUndefined();
   });
 });

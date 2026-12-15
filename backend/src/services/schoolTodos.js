@@ -4,6 +4,7 @@
  */
 
 import { AltForm, AltSheetRow, Board, Registration } from "../models/index.js";
+import { approverTodoProjection, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
 import {
   isBoardMemberAsUser,
   isSeasonScopedBoard,
@@ -152,6 +153,7 @@ export const getSchoolTodosForUser = async (
   const { boards: accessibleBoards, forms, myRows, schoolRole } = ctx;
 
   const orConds = [];
+  const approvalFieldIds = [];
   for (const form of forms) {
     const approvalFields = (form.fields || []).filter(
       (f) => f.type === "approval"
@@ -159,14 +161,19 @@ export const getSchoolTodosForUser = async (
     if (approvalFields.length === 0) continue;
     for (const field of approvalFields) {
       const fid = field._id.toString();
+      approvalFieldIds.push(fid);
+      // 진행 중인 결재만: 최종 결재자는 끝난 결재에도 approver로 남아 있다
+      const pending = pendingApprovalCondition(fid);
       orConds.push(
         {
           form: form._id,
           [`data.${fid}.currentApproverUserId`]: user.userId,
+          ...pending,
         },
         {
           form: form._id,
           [`data.${fid}.approver.userId`]: user.userId,
+          ...pending,
         }
       );
     }
@@ -179,6 +186,7 @@ export const getSchoolTodosForUser = async (
         ...submittedSheetRowFilter(),
         $or: orConds,
       })
+      .select(approverTodoProjection(approvalFieldIds))
       .sort({ _submittedAt: -1 })
       .limit(APPROVER_ROWS_LIMIT)
       .lean();
