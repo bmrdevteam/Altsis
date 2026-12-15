@@ -8,14 +8,14 @@ import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
-import useSkillTool from "../tools/defs/useSkill.tool.js";
-import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
+import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
+import { buildTurnTools, createWorkOpener } from "./turnTools.js";
 import { requiredReads } from "./requiredReads.js";
 import { preloadTurn } from "./preload.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
 import { FINAL_TEXT_STEP, POST_STEPS, cardWeekendOf, createStageTrace, runSteps } from "./postProcess/index.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
-import { UNATTENDED, runsInMode } from "./modeTools.js";
+import { UNATTENDED } from "./modeTools.js";
 import { loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
@@ -83,6 +83,10 @@ const depsForMode = (mode, ctx = {}) => {
     externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0,
     // Alter 감사 로그 읽기(#1098)는 학원 관리자 턴에만 싣는다. 다른 사람 턴의 도구 크기는 그대로다.
     auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")),
+    // 학교 사용자 명단(#1159)은 이 학교 관리자 턴에만 싣는다.
+    schoolUserReader: canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school),
+    // 학교 관리자 지정·해제(#1159 P0-3)는 아카데미 관리자 턴에만 싣는다(화면 isAdmin).
+    schoolLevelWriter: canChangeSchoolLevel(ctx.user),
   };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };
@@ -150,16 +154,10 @@ export const runAlterAgent = async ({
     // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(routing/routeTurn.js families).
     ...(resolvedMode === "chat" ? workDepsOf(route) : {}),
   };
-  const catalog = ownedTools
-    ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch")
-    : tools;
-  const withDispatch =
-    ownedTools && resolvedMode === "chat" ? [...catalog, toRuntimeTool(useSkillTool, deps)] : catalog;
-  const selected = withDispatch.filter((tool) => allowListedTool(tool, skillGate));
-  const disabledHints = ownedTools ? disabledCapabilityHints(deps) : [];
-  const runnable = selected
-    .filter((tool) => runsInMode(tool, resolvedMode))
-    .map((tool) => guardToolExecute(tool, skillGate));
+  const { runnable, disabledHints } = buildTurnTools({ tools: ownedTools ? undefined : tools, deps, mode: resolvedMode, skillGate });
+  // 갈래를 놓쳐도 모델이 그 갈래 도구를 이번 턴에 열 수 있다(agent/turnTools.js, #872).
+  const opener = createWorkOpener({ runnable, deps, mode: resolvedMode, skillGate, owned: ownedTools });
+  if (opener && allowListedTool(opener, skillGate)) runnable.push(guardToolExecute(opener, skillGate));
 
   let tokenUsage = null;
   // 이번 턴의 모델 호출 수. 단계 기록(postProcess/index.js)이 단계별로 나눠 센다.

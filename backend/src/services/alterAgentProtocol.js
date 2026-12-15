@@ -21,6 +21,7 @@ import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
 import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
+import { liveToolSet } from "./alterLiveTools.js";
 
 /** 인자 순서와 상관없는 비교용 문자열. */
 const stableArgs = (value) => {
@@ -465,19 +466,11 @@ export const runAgentLoop = async ({
   mustRead = [],
 }) => {
   const emit = typeof onEvent === "function" ? onEvent : () => {};
-  const byName = new Map((tools || []).map((tool) => [tool.name, tool]));
-  const systemBase = buildAgentSystemPrompt({
-    tools,
-    guidelines,
-    turnNotes,
-    userLabel,
-    pageNote,
-    memory,
-    procedure,
-    protocol: "native",
-    disabledHints,
-    maxToolSteps,
-  });
+  // 도구 배열은 턴 중에 늘 수 있다(open_work, alterLiveTools.js). 이름 찾기·프롬프트·정의는 live()로 읽는다.
+  const live = liveToolSet(tools, (list) =>
+    buildAgentSystemPrompt({ tools: list, guidelines, turnNotes, userLabel, pageNote, memory, procedure, protocol: "native", disabledHints, maxToolSteps })
+  );
+  const byName = { has: (name) => live().byName.has(name), get: (name) => live().byName.get(name) };
   const messages = [
     ...(history || []).map((row) => ({
       role: row.role === "assistant" ? "assistant" : "user",
@@ -758,13 +751,6 @@ export const runAgentLoop = async ({
   const limit = Math.max(0, Number(maxToolSteps) || 0);
 
   {
-    const toolDefs = (tools || [])
-      .filter((tool) => tool?.name && tool.parameters)
-      .map((tool) => ({
-        name: tool.name,
-        description: tool.description,
-        parameters: tool.parameters,
-      }));
     const normalizeCalls = (calls) =>
       (Array.isArray(calls) ? calls : [])
         .map((call, index) => ({
@@ -780,6 +766,7 @@ export const runAgentLoop = async ({
         .filter((call) => call.name);
     const ask = async (forceFinal, noTools = false) => {
       const why = forceFinal ? stopNote(guard.stop) : "";
+      const { systemBase, toolDefs } = live();
       const generated = await generate({
         systemInstruction: forceFinal ? `${systemBase}\n\n${why || NATIVE_FORCE_FINAL_NOTE}` : systemBase,
         messages,
