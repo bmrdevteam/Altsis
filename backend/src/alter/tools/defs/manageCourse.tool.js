@@ -231,7 +231,11 @@ const manageCourse = defineTool({
     requiredRoles: ["owner", "admin", "manager", "teacher"],
     costTier: "low",
   },
-  promptHints: ["한 수업에 학생 넣기(초대)·수강정원·강의실 바꾸기: manage_course. 학기 수강신청 권한(change_setting)으로 대신하지 마세요."],
+  promptHints: [
+    "한 수업에 학생 넣기(초대)·수강정원·강의실 바꾸기: manage_course. 학기 수강신청 권한(change_setting)으로 대신하지 마세요.",
+    // #1199: 기능이 없다고 하거나 학생 초대·강의실 같은 다른 일을 보기로 내밀었다. 화면에는 있다(수업 수정의 「교사」 칸).
+    "수업 담당 교사 바꾸기·더하기는 Alter가 저장하지 않습니다. 수업 화면 「수정」의 「교사」 칸 옆 「수정」에서 교사를 고르고 저장합니다(그 수업 교사나 학교 관리자, 새 교사가 승인해야 승인 완료). 기능이 없다고 하거나 초대·강의실을 보기로 주지 마세요.",
+  ],
   // 이 도구가 하지 않는 수업 일(routing/rules/notFor.js). 폐강을 정원 「제한 없음」 카드로, 새 수업 개설을 있는 수업 설정으로 바꿔 치웠다(#797 #798).
   notFor: [
     {

@@ -150,9 +150,21 @@ describe("get_course_evaluations 범위", () => {
   it("남의 수업과 개설만 한 수업은 멘토 수업이 아니라고 답한다", async () => {
     for (const course of ["수학 B", "과학 C"]) {
       const result = await run(ctxFor(teacherA), { course, includeText: true });
-      expect(result.summary).toBe("그 이름의 멘토 수업이 없습니다.");
+      expect(result.summary).toBe("그 이름의 수업이 내가 교사인 수업에 없습니다.");
       expect(JSON.stringify(result)).not.toMatch(/수학학생|과학학생|수학평가글/);
     }
+  });
+
+  it("학교 관리자는 내 수업에 없는 이름을 학교 전체에서 찾고, 그렇게 찾았다고 먼저 말한다(#1179)", async () => {
+    const manager = { ...teacherA, schools: [{ school: school1._id, schoolId: "e1", schoolAuth: "manager" }] };
+    const result = await run(ctxFor(manager), { course: "수학 B" });
+    expect(result.summary.startsWith("내 수업에는 없어 학교 관리자 권한으로")).toBe(true);
+    expect(result.courses.map((row) => row.classTitle)).toEqual(["수학 B"]);
+    // 이름 없이 물으면 관리자도 자기 멘토 수업만 본다.
+    expect((await run(ctxFor(manager))).courses.map((row) => row.classTitle)).toEqual(["국어 A", "국어 B"]);
+    // 다른 학교 관리자 권한은 이 학교 수업을 열지 않는다.
+    const elsewhere = { ...teacherA, schools: [{ school: school2._id, schoolId: "e2", schoolAuth: "manager" }] };
+    expect((await run(ctxFor(elsewhere), { course: "수학 B" })).summary).toBe("그 이름의 수업이 내가 교사인 수업에 없습니다.");
   });
 
   it("다른 교사는 자기 멘토 수업만 보고, 다른 학교·학기로 열면 그쪽 수업만 나온다", async () => {
