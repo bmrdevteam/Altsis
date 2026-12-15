@@ -27,6 +27,7 @@ import {
   loginPathForAcademy,
 } from "utils/sessionAuth";
 import { installTabResumeListener } from "utils/tabResume";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 const AuthContext = createContext<any>(null);
 
@@ -231,6 +232,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setCurrentSeason(undefined);
     }
   }
+
+  // Alter가 학교 기록 양식·학교 기능을 바꾸면 들고 있는 현재 학교도 다시 읽는다. 새 기록 양식의 「열기」 바로가기가
+  // 옛 목록을 봐 "접근 권한이 없습니다"로 튕겼다(#1244). 그사이 다른 학교로 바꿨으면 덮어쓰지 않는다.
+  const currentSchoolId = currentSchool?._id ? String(currentSchool._id) : "";
+  useEffect(() => {
+    if (!currentSchoolId) return;
+    const reload = () => {
+      SchoolAPI.RSchool({ params: { _id: currentSchoolId } })
+        .then(({ school, academyFeatures }) =>
+          setCurrentSchool((prev) =>
+            prev && String(prev._id) === currentSchoolId ? { ...school, school: school._id, academyFeatures } : prev
+          )
+        )
+        .catch(() => {});
+    };
+    const stops = [onAlterRefresh("recordForm", reload), onAlterRefresh("school", reload)];
+    return () => stops.forEach((stop) => stop());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSchoolId]);
 
   function patchCurrentSchool(partial: Partial<TSchool>) {
     setCurrentSchool((prev) => (prev ? { ...prev, ...partial } : prev));

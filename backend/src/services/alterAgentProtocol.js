@@ -18,6 +18,7 @@ import { runningText, stepText } from "../alter/core/stepText.js";
 import { calendarLines } from "../alter/core/koDates.js";
 import { pendingClaimNote, pendingDoneClaims } from "../alter/core/pendingClaims.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
+import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
 import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
 import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
@@ -491,7 +492,7 @@ export const runAgentLoop = async ({
   let askCard = null;
   // 고쳐서 다시 부르라고 돌려보낸 도구. 그 도구가 성공하면 지운다.
   let pendingRedo = null;
-  let redoNudged = false;
+  let redoNudged = false, emptyNudged = false;
   // 이번 말이 먼저 읽기를 요구하는 도구(턴 앞 사실이 정함). 부르지 않고 답하면 한 번 되돌린다.
   // 2026-12-12 햇살중 실측: "2학년 과학 수행평가 채점"에 턴 앞 사실이 수업 평가 현황부터 보라고 했지만
   // 저가 모델이 보드 활동만 찾고 답했다(수업 평가 13/16·빈 학생 3명을 빠뜨림).
@@ -818,6 +819,8 @@ export const runAgentLoop = async ({
             messages.push({ role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label, pendingRedo.next) }) });
             continue;
           }
+          // 빈 답은 한 번 돌려보내 까닭과 다음 행동을 쓰게 한다(#1247, core/emptyAnswer.js).
+          if (!action.text.trim() && !emptyNudged && !draft && !confirmation) { emptyNudged = true; messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_empty", { note: EMPTY_ANSWER_NOTE }) }); finalOnly = true; continue; }
           if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });
           // 카드를 아직 누르지 않았는데 저장·게시를 마친 것처럼 말하면 한 번 되돌린다(core/pendingClaims.js).
           const claims = confirmation && !claimNudged ? pendingDoneClaims(action.text) : [];
@@ -928,12 +931,7 @@ export const runAgentLoop = async ({
           error: "도구 호출 한도에 도달해 실행하지 않았습니다.",
         });
         turnWrapped.push(wrapped);
-        messages.push({
-          role: "tool",
-          toolCallId: call.id,
-          name: call.name,
-          content: wrapped,
-        });
+        messages.push({ role: "tool", toolCallId: call.id, name: call.name, content: wrapped });
       }
       noteTurn(turnNames, turnWrapped, turnUsage, turnAudits, turnDiagnostics);
       if (askCard) return askedDone();

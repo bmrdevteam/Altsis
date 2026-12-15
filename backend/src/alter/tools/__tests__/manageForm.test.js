@@ -63,6 +63,21 @@ describe("관리자 양식 다루기", () => {
     expect(open.summary).toContain("「2학기 강의계획서」를 보관합니다");
   });
 
+  test("#1222 설명·마감은 이름이 아니다: 카드 없이 갈 곳만 알리고 제목은 그대로", async () => {
+    const out = await manageForm.propose(ctx(), {
+      action: "rename",
+      form: "Muse 시험 신청 양식",
+      name: "12월15일 밤 설명입니다.",
+      description: "12월15일 밤 설명입니다.",
+      deadline: "2026-12-20 23:59",
+    });
+    expect(out.read).toBe(true);
+    expect(out.input).toBeUndefined();
+    expect(out.summary).toContain("따로 설명 칸이 없습니다");
+    expect(out.summary).toContain("마감이 없어 정할 수 없습니다");
+    expect(out.summary).toContain("이름 바꾸기 카드도 만들지 않았습니다");
+  });
+
   test("학교 관리자가 아니면, 다른 학교 양식이면 다루지 않는다", async () => {
     const out = await manageForm.propose(ctx(member), { action: "copy", form: "Muse" });
     expect(out.summary).toMatch(/학교 관리자만/);
