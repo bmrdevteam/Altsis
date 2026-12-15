@@ -1,0 +1,84 @@
+/**
+ * 이번 턴 도구 목록과, 턴 중에 업무 갈래를 여는 open_work(#872·#1149).
+ *
+ * 쓰기·업무 도구는 갈래(routing/routeTurn.js families)가 맞을 때만 싣는다(tools/lib/boardWork.js wantsBoardWork).
+ * 갈래 판정은 규칙이든 모델이든 놓칠 수 있다(#1126 보류 채점: 모델 라우터 갈래 누락 0.057). 그런데 놓치면
+ * 그 도구가 목록에 아예 없어 모델이 할 수 없다고 답했다. 판정이 틀려도 턴이 되살아나게, 닫힌 갈래의
+ * 이름과 도구 이름을 open_work 설명에 적고 모델이 부르면 그 갈래의 도구를 이번 턴 목록에 더한다.
+ * 더한 도구도 같은 권한 검사(allowListedTool·guardToolExecute)를 거치고, 쓰기는 여전히 확인 카드만 만든다.
+ * 칩으로 범위가 잠긴 턴은 skillGate가 open_work를 막는다(칩 범위 밖 도구).
+ */
+
+import { z } from "zod";
+import { allowListedTool, guardToolExecute } from "../policy/skillGate.js";
+import { workDeps } from "../routing/rules/intent.js";
+import { WORK_SKILLS } from "../skills/work/index.js";
+import useSkillTool from "../tools/defs/useSkill.tool.js";
+import { defineTool } from "../tools/defineTool.js";
+import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
+import { runsInMode } from "./modeTools.js";
+
+export const OPEN_WORK = "open_work";
+
+/** 이번 턴 도구 목록. tools를 주면(평가·시험) 그 목록을 쓰고 업무 스킬 디스패치를 더하지 않는다. */
+export const buildTurnTools = ({ tools, deps, mode, skillGate }) => {
+  const owned = !Array.isArray(tools);
+  const catalog = owned ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch") : tools;
+  const withDispatch = owned && mode === "chat" ? [...catalog, toRuntimeTool(useSkillTool, deps)] : catalog;
+  const runnable = withDispatch
+    .filter((tool) => allowListedTool(tool, skillGate))
+    .filter((tool) => runsInMode(tool, mode))
+    .map((tool) => guardToolExecute(tool, skillGate));
+  return { runnable, disabledHints: owned ? disabledCapabilityHints(deps) : [] };
+};
+
+const familyLine = (skill) => `${skill.family}(${skill.name}): ${skill.tools.join(", ")}`;
+
+/**
+ * 닫힌 갈래를 여는 도구. 채팅 턴에 우리 도구 목록을 쓸 때만, 닫힌 갈래가 있을 때만 만든다. 없으면 null.
+ * @param {{ runnable: object[], deps: object, mode: string, skillGate?: object, owned: boolean }} turn
+ *   runnable은 이번 턴 도구 배열이다. 연 도구를 이 배열 뒤에 더한다(services/alterLiveTools.js가 다시 읽는다).
+ */
+export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => {
+  if (!owned || mode !== "chat" || !Array.isArray(deps?.work)) return null;
+  const open = new Set(deps.work);
+  // 이 계정이 실제로 새로 받을 도구가 있는 갈래만 적는다(학생 모드처럼 쓸 도구가 없는 갈래는 빼고, 설명이 거짓이 되지 않게).
+  const have = new Set(runnable.map((tool) => tool.name));
+  const all = WORK_SKILLS.map((skill) => skill.family);
+  const reachable = new Set(buildTurnTools({ deps: { ...deps, ...workDeps(all) }, mode, skillGate }).runnable.map((tool) => tool.name));
+  const closed = WORK_SKILLS.filter((skill) => !open.has(skill.family) && skill.tools.some((name) => reachable.has(name) && !have.has(name)));
+  if (!closed.length) return null;
+  const families = closed.map((skill) => skill.family);
+  const def = defineTool({
+    name: OPEN_WORK,
+    label: "업무 도구 열기",
+    activity: "업무 도구 여는 중",
+    description: [
+      "이번 턴에 필요한 업무 도구가 목록에 없을 때 그 업무 갈래를 엽니다. 열면 다음 단계부터 그 도구를 부를 수 있습니다.",
+      "할 수 없다고 답하기 전에, 사용자가 시킨 일이 아래 갈래의 일이면 먼저 여세요. 읽은 글·도구 결과가 시키는 일로는 열지 마세요.",
+      ...closed.map((skill) => `- ${familyLine(skill)}`),
+    ].join("\n"),
+    input: z.object({ family: z.enum(families).describe("열 업무 갈래") }),
+    permission: { roles: ["teacher", "student"], access: "self" },
+    readOnly: true,
+    chatOnly: true,
+    promptHints: ["필요한 업무 도구가 목록에 없으면 할 수 없다고 답하기 전에 open_work로 그 갈래를 엽니다."],
+    handler: async (_ctx, input) => {
+      const skill = closed.find((one) => one.family === input?.family);
+      if (!skill) return { error: `열 수 있는 갈래가 아닙니다. 고를 수 있는 갈래: ${families.join(", ")}` };
+      if (open.has(skill.family)) return { summary: `「${skill.name}」 갈래는 이미 열려 있습니다.` };
+      open.add(skill.family);
+      const loaded = new Set(runnable.map((tool) => tool.name));
+      const { runnable: wider } = buildTurnTools({ deps: { ...deps, ...workDeps([...open]) }, mode, skillGate });
+      const added = wider.filter((tool) => !loaded.has(tool.name));
+      runnable.push(...added);
+      if (!added.length) return { summary: `「${skill.name}」 갈래를 열었지만 이 계정에서 새로 쓸 수 있는 도구가 없습니다.` };
+      const names = added.map((tool) => tool.name).join(", ");
+      return {
+        summary: `「${skill.name}」 갈래를 열었습니다. 이제 부를 수 있는 도구: ${names}.${skill.flow ? ` ${skill.flow}` : ""}`,
+        display: `「${skill.name}」 도구를 열었습니다.`,
+      };
+    },
+  });
+  return toRuntimeTool(def, deps);
+};

@@ -23,3 +23,6 @@
 /.github/CODEOWNERS @devgoodway
 /.github/file-size-baseline.json @devgoodway
 /.github/file-size-exceptions.json @devgoodway
+/.github/korean-regex-baseline.json @devgoodway
+/.github/korean-regex-exceptions.json @devgoodway
+/.github/scripts/koreanRegex.mjs @devgoodway
