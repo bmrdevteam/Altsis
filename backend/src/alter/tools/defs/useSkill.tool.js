@@ -31,6 +31,10 @@ export const ACTIVITY_ELSEWHERE =
 export const ACTIVITY_EDITOR_UNREAD =
   "열린 활동의 지금 문항을 화면에서 받지 못해 초안을 만들지 않았습니다(만들면 문항이 바뀌거나 사라질 수 있음). 화면을 새로 고친 뒤 다시 요청해 달라고 하세요.";
 
+/** 응답 초안은 사용자 말로 「결재·회람만」인지 본다(#1313). 모델이 고쳐 쓴 request에는 「초안 작성」이 붙어 전체 칸을 썼다. */
+export const withUserAsk = (skillId, ctx, runCtx) =>
+  skillId === "form-response-draft" && ctx?.userMessage ? { ...runCtx, pageContext: { ...runCtx.pageContext, userAsk: String(ctx.userMessage) } } : runCtx;
+
 /**
  * 활동 초안 스킬에 넘길 화면 문맥. 화면이 보낸 지금 양식이 있으면 다듬기(refine)로, 지금 양식이 비어 있으면 새 작성으로.
  * 저장된 활동(formId)이 열려 있는데 지금 양식을 받지 못했으면 만들지 않는다.
@@ -147,6 +151,7 @@ const useSkill = defineTool({
       if (prepared.error) return { summary: prepared.error, readOnly: true };
       runCtx = { ...ctx, pageContext: prepared.pageContext };
     }
+    runCtx = withUserAsk(input.skillId, ctx, runCtx);
     let skillId = input.skillId;
     const said = `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`;
     // 세특·멘토평가 초안을 채점으로 잘못 고르면 엉뚱한 채점 화면 길을 안내했다(2026-12-11 하루 평가).

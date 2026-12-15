@@ -3064,7 +3064,7 @@ export const executeFormResponseDraftSkill = async ({
   const targetSet = new Set(targetIds);
   const openFields = allFields.filter((f) => f && isFormResponseWritableType(f.type) && (targetSet.size === 0 || targetSet.has(String(f.fieldId))));
   // 결재·회람만 부탁하면 그 칸만 쓴다: 다른 칸까지 쓰라고 하면 모델이 묻지 않은 제목을 지어냈다(#1313).
-  const writableFields = (targetSet.size === 0 && peopleOnlyFields(openFields, message)) || openFields;
+  const writableFields = (targetSet.size === 0 && peopleOnlyFields(openFields, context.userAsk || message)) || openFields;
   const userCandidates = Array.isArray(context.userCandidates) ? context.userCandidates : [];
 
   if (writableFields.length === 0) {
