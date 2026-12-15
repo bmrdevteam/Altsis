@@ -7,14 +7,14 @@
  */
 
 import { AltForm, AltSheetRow, Board, Syllabus, User } from "../../../models/index.js";
-import {
-  canViewAllRows,
-  isAccessListCustom,
-  resolveFormMemberUsers,
-} from "../../../services/altForms.js";
+import { canViewAllRows } from "../../../services/altForms.js";
+import { formRespondentIds } from "../../../services/formRespondents.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { clip, compact } from "./compact.js";
+import { outsideTargets, targetFacts } from "./submissionTargets.js";
+
+export { targetFacts };
 import { seoulStamp } from "./wallTime.js";
 import { koDateLabel, kstToday } from "../../core/koDates.js";
 
@@ -37,28 +37,7 @@ export const ownsOrManagesClass = (syllabus, user, schoolId) => {
   return (syllabus.teachers || []).some((row) => idText(row?._id) === idText(user._id));
 };
 
-const roleEntries = (board) => {
-  const raw = board?.altBoardRole;
-  if (!raw) return [];
-  if (typeof raw.entries === "function") return [...raw.entries()];
-  return Object.entries(raw);
-};
-
-const respondentIds = async (academyId, form, board) => {
-  if (isAccessListCustom(form?.members) || isAccessListCustom(form?.writers)) {
-    const members = await resolveFormMemberUsers(academyId, form, board);
-    return (members || []).map((member) => idText(member?.user)).filter(Boolean);
-  }
-  const fromRoles = roleEntries(board)
-    .filter(([, role]) => role === "respondent")
-    .map(([oid]) => idText(oid))
-    .filter(Boolean);
-  if (fromRoles.length) return fromRoles;
-  const writers = new Set((board?.writers?.users || []).map((row) => idText(row.user)));
-  return (board?.members?.users || [])
-    .map((row) => idText(row.user))
-    .filter((oid) => oid && !writers.has(oid));
-};
+const respondentIds = formRespondentIds;
 
 /**
  * 아직 내지 않은 응답자(_id·userId·이름). 제출 현황(projectFormStatus)과 같은 셈이라 카드의 숫자와 표가 맞는다.
@@ -121,8 +100,10 @@ export const projectFormStatus = async (academyId, form, board) => {
     .select("_respondent _respondentName _submittedAt")
     .lean();
   const submitted = new Map();
+  const others = new Map();
   for (const row of rows || []) {
     const key = idText(row._respondent);
+    if (key && !idSet.has(key)) others.set(key, row._respondentName || "");
     if (!key || !idSet.has(key)) continue;
     const prev = submitted.get(key);
     if (!prev || new Date(row._submittedAt) > new Date(prev._submittedAt)) submitted.set(key, row);
@@ -152,6 +133,7 @@ export const projectFormStatus = async (academyId, form, board) => {
     submittedNames,
     missingNames,
     truncated: submittedAll > submittedNames.length || missingAll > missingNames.length,
+    ...outsideTargets(ids, others, cappedNames),
   });
 };
 
@@ -264,7 +246,7 @@ const ambiguous = (pairs) => ({
 const summarizeRows = (rows) => {
   const submitted = rows.reduce((sum, row) => sum + (row.submittedCount || 0), 0);
   const missing = rows.reduce((sum, row) => sum + (row.missingCount || 0), 0);
-  const facts = dueFacts(rows);
+  const facts = [...dueFacts(rows), ...rows.filter((row) => row.noTargets || row.outsideCount).map((row) => `「${row.form}」 ${targetFacts(row)}`).slice(0, 3)];
   return {
     summary: rows.length ? `제출 ${submitted}명 · 미제출 ${missing}명` : "양식 없음",
     forms: rows,

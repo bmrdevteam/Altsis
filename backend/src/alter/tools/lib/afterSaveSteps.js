@@ -16,7 +16,7 @@ import { setPlan } from "../../skills/confirmationStore.js";
 import { afterSaveActions, afterSaveClause, afterSaveRequest } from "../../routing/rules/afterSave.js";
 
 /**
- * 처음 카드의 도구 → 저장 뒤 할 일을 맡는 도구. 일정과 보드 글 공개(#866).
+ * 처음 카드의 도구 → 저장 뒤 할 일을 맡는 도구. 일정과 보드 글 공개·옮기기(#866 #1221).
  * 어떤 말이 지우기·고치기·공개인지는 routing/rules/afterSave.js가 정한다. 여기는 판정 결과를 도구로 바꾸기만 한다.
  */
 const FOLLOW = {
@@ -25,7 +25,12 @@ const FOLLOW = {
     { action: "change", tool: "update_my_calendar_event", purpose: "저장한 일정 고치기" },
   ],
   // "글을 만들고 공개로 바꿔 줘": 비공개 초안 카드를 누른 뒤 공개는 새 확인 카드로 받는다(자동 공개 없음).
-  write_post: [{ action: "publish", tool: "write_post", purpose: "저장한 글 공개" }],
+  // "글을 만든 뒤 그 글을 ○○ 보드로 이동해 줘": 모델이 남은 단계를 적지 않아 옮기기 카드가 나오지 않았다(#1221 재검증).
+  // 고치기는 붙이지 않는다: "글 쓰고 날짜는 12일로 바꿔 줘"는 쓸 때 고쳐 쓰라는 말이기 쉽다.
+  write_post: [
+    { action: "publish", tool: "write_post", purpose: "저장한 글 공개" },
+    { action: "move", tool: "write_post", purpose: "저장한 글 다른 보드로 옮기기" },
+  ],
 };
 
 /** 사용자 말의 공개가 만든 뒤 단계인가("만들고 공개로 바꿔 줘"). 그러면 새 글은 비공개 초안으로 만든다. */
