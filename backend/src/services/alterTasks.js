@@ -58,6 +58,18 @@ export const taskMongoPort = {
   async get(academyId, taskId) {
     return toTask(await AlterTask(academyId).findOne({ taskId: String(taskId || "") }).lean());
   },
+  async close(academyId, taskId, state) {
+    const out = await AlterTask(academyId).updateOne({ taskId: String(taskId || ""), state: "open" }, { $set: { state } });
+    return (out?.modifiedCount || 0) > 0;
+  },
+  async closeConversations(academyId, userId, conversationIds) {
+    if (!isId(userId)) return 0;
+    const out = await AlterTask(academyId).updateMany(
+      { user: userId, state: "open", conversationId: { $in: conversationIds } },
+      { $set: { state: "dropped" } }
+    );
+    return out?.modifiedCount || 0;
+  },
   async listOpen(academyId, userId, limit) {
     if (!isId(userId)) return [];
     const rows = await AlterTask(academyId).find({ user: userId, state: "open" }).sort({ updatedAt: -1 }).limit(limit).lean();

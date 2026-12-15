@@ -136,4 +136,26 @@ describe("관리자 양식 다루기", () => {
     const fresh = await manageForm.propose(ctx(manager, { deps: { loadAdminForms: async () => withCopy } }), { action: "copy", form: "Muse 시험 신청 양식", name: copy.title });
     expect(fresh.error).toBe("INVALID_INPUT");
   });
+  test("#1312 이름 없이 「그 신청 양식」이면 모델이 고른 하나 대신 맞는 양식들을 묻는다", async () => {
+    const forms = [
+      ...FORMS,
+      { _id: "d".repeat(24), title: "[Muse 시험] 신청 양식 2", type: "timetable", archived: false, data: [] },
+      { _id: "e".repeat(24), title: "[Muse 시험] 신청 양식 2 사본 새벽", type: "timetable", archived: false, data: [] },
+    ];
+    const deps = { loadAdminForms: async () => forms, loadAdminForm: async (id) => forms.find((row) => row._id === id) };
+    const vague = await manageForm.propose(ctx(manager, { userMessage: "그 신청 양식 복사해줘", deps }), { action: "copy", form: "d".repeat(24) });
+    expect(vague.error).toBe("INVALID_INPUT");
+    expect(vague.summary).toMatch(/이름을 말하지 않았/);
+    expect(vague.summary).toMatch(/신청 양식 2 사본 새벽/);
+    expect(vague.ask.facts).toMatch(/신청 양식/);
+    expect(vague.ask.facts).not.toMatch(/ddd/);
+    // 사용자가 이름을 말했거나 바로 앞 답에서 본 양식이면 그대로 고른다.
+    const named = await manageForm.propose(ctx(manager, { userMessage: "[Muse 시험] 신청 양식 2 복사해줘", deps }), { action: "copy", form: "d".repeat(24) });
+    expect(named.error).toBeUndefined();
+    const seen = await manageForm.propose(
+      ctx(manager, { userMessage: "그 신청 양식 복사해줘", priorAnswer: "「[Muse 시험] 신청 양식 2」를 만들었습니다.", deps }),
+      { action: "copy", form: "d".repeat(24) }
+    );
+    expect(seen.error).toBeUndefined();
+  });
 });
