@@ -50,6 +50,7 @@ import manageForm from "./defs/manageForm.tool.js";
 import manageReminder from "./defs/manageReminder.tool.js";
 import getSeasonSetup from "./defs/getSeasonSetup.tool.js";
 import manageSeason from "./defs/manageSeason.tool.js";
+import managePermissionExceptions from "./defs/managePermissionExceptions.tool.js";
 import manageRegistrations from "./defs/manageRegistrations.tool.js";
 import searchSchoolUsers from "./defs/searchSchoolUsers.tool.js";
 import manageSchoolUser from "./defs/manageSchoolUser.tool.js";
@@ -86,6 +87,7 @@ const TOOLS = [
   changeSetting,
   getSeasonSetup,
   manageSeason,
+  managePermissionExceptions,
   manageRegistrations,
   searchSchoolUsers,
   manageSchoolUser,

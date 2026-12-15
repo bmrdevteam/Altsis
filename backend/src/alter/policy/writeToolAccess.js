@@ -101,6 +101,14 @@ export const WRITE_TOOL_ACCESS = {
     saves: ["forms.update", "forms.copy", "forms.archive", "forms.restore"],
     mirrors: { isAdManager: "canManageAdminForms", requireFormSchoolManager: "canManageAdminForm" },
   },
+  manage_permission_exceptions: {
+    who: "그 학기 학교의 관리자(학교 관리 「학기」 > 「권한」 탭과 같음)",
+    saves: ["seasons.addPermissionException", "seasons.removePermissionException", "seasons.updatePermission"],
+    mirrors: {
+      isAdManager: "canManageSeasons",
+      requireSeasonSchoolManager: "canManageSeason",
+    },
+  },
   manage_post: {
     who: "글 비공개·지우기는 작성자나 그 보드 학교 관리자, 고정은 그 보드 학교 관리자",
     saves: ["posts.update", "posts.remove", "posts.pin"],
