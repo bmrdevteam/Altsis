@@ -8,6 +8,7 @@ import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { addUsage } from "../core/usage.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
+import { canReadSchoolUsers } from "../policy/schoolUserAccess.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { requiredReads } from "./requiredReads.js";
@@ -83,6 +84,8 @@ const depsForMode = (mode, ctx = {}) => {
     externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0,
     // Alter 감사 로그 읽기(#1098)는 학원 관리자 턴에만 싣는다. 다른 사람 턴의 도구 크기는 그대로다.
     auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")),
+    // 학교 사용자 명단(#1159)은 이 학교 관리자 턴에만 싣는다.
+    schoolUserReader: canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school),
   };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };

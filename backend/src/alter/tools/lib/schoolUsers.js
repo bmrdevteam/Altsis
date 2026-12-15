@@ -1,0 +1,101 @@
+/**
+ * 학교 사용자 명단(#1159 P0-2): 이 학교 소속 계정과 한 학기의 등록을 합쳐 이름·아이디·등급·학기 역할·학년·반만 낸다.
+ * 연락처·이메일·구글 연결·비밀번호는 읽지 않는다(select에 넣지 않고, 시험 대역이 넘겨도 줄을 새로 만든다).
+ * 등급 판정은 policy/schoolUserAccess.js 한 곳이다.
+ */
+
+import { schoolLevelOf } from "../../policy/schoolUserAccess.js";
+
+export const SCHOOL_USERS_LIMIT = 100;
+export const SCHOOL_USERS_DEFAULT = 50;
+const USERS_MAX = 3000;
+const USER_FIELDS = "_id userId userName auth schools.school schools.schoolId schools.schoolName schools.schoolAuth";
+
+export const LEVEL_LABEL = Object.freeze({ owner: "소유자", admin: "아카데미 관리자", manager: "학교 관리자", member: "구성원" });
+export const ROLE_LABEL = Object.freeze({ teacher: "교사", student: "학생", none: "미등록" });
+const LEVEL_RANK = { owner: 0, admin: 1, manager: 2, member: 3 };
+const ROLE_RANK = { teacher: 0, student: 1, none: 2 };
+
+const idText = (value) => String(value?._id ?? value ?? "");
+const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
+
+/** 이 학교 소속 계정(필드는 명단에 쓰는 것만). 다 읽지 못했으면 partial. */
+export const loadSchoolUserRows = async (ctx, schoolId) => {
+  const rows = ctx.deps?.loadSchoolUserRows
+    ? await ctx.deps.loadSchoolUserRows(schoolId)
+    : await (async () => {
+        const { User } = await import("../../../models/index.js");
+        return User(ctx.academyId).find({ "schools.school": schoolId }).select(USER_FIELDS).limit(USERS_MAX).lean();
+      })();
+  const list = Array.isArray(rows) ? rows : [];
+  return { rows: list, partial: list.length >= USERS_MAX };
+};
+
+/** 등급 필터: admin은 아카데미 관리자와 소유자를 함께 본다. */
+const levelMatches = (level, wanted) => !wanted || level === wanted || (wanted === "admin" && level === "owner");
+
+/**
+ * 계정과 등록을 한 줄씩으로. 명단에 나가는 값은 여기서 고른 것뿐이다.
+ * @param {object[]} users 학교 소속 계정
+ * @param {object[]} registrations 고른 학기의 등록(없으면 [])
+ * @param {{ schoolId: string, otherSchools?: boolean, query?: string, level?: string, role?: string }} options
+ */
+export const schoolUserRows = (users = [], registrations = [], { schoolId, otherSchools = false, query = "", level = "", role = "" } = {}) => {
+  const byUser = new Map(registrations.map((row) => [idText(row.user), row]));
+  const key = squash(query);
+  const rows = [];
+  for (const user of users) {
+    const reg = byUser.get(idText(user));
+    const one = {
+      name: String(user.userName || ""),
+      id: String(user.userId || ""),
+      level: schoolLevelOf(user, schoolId),
+      role: reg?.role === "teacher" || reg?.role === "student" ? reg.role : "none",
+      grade: reg?.role === "student" ? String(reg.grade ?? "") : "",
+      group: reg?.role === "student" ? String(reg.group ?? "") : "",
+    };
+    if (key && !squash(one.name).includes(key) && !squash(one.id).includes(key)) continue;
+    if (!levelMatches(one.level, level) || (role && one.role !== role)) continue;
+    const others = otherSchools
+      ? (user.schools || []).filter((row) => idText(row.school) !== String(schoolId)).map((row) => String(row.schoolName || row.schoolId || "")).filter(Boolean)
+      : [];
+    rows.push({ ...one, ...(others.length ? { otherSchools: others } : {}) });
+  }
+  return rows.sort(
+    (a, b) =>
+      LEVEL_RANK[a.level] - LEVEL_RANK[b.level] ||
+      ROLE_RANK[a.role] - ROLE_RANK[b.role] ||
+      a.grade.localeCompare(b.grade, "ko", { numeric: true }) ||
+      a.group.localeCompare(b.group, "ko", { numeric: true }) ||
+      a.name.localeCompare(b.name, "ko")
+  );
+};
+
+/** 모델에 줄 한 줄: 라벨로 바꾸고 빈 값은 뺀다. */
+export const userLine = (row) => ({
+  name: row.name,
+  id: row.id,
+  level: LEVEL_LABEL[row.level],
+  role: ROLE_LABEL[row.role],
+  ...(row.grade ? { grade: row.grade } : {}),
+  ...(row.group ? { group: row.group } : {}),
+  ...(row.otherSchools ? { otherSchools: row.otherSchools } : {}),
+});
+
+/** 등급별·학기 역할별 인원(거른 전체 기준, 자르기 전). */
+export const userCounts = (rows = []) => {
+  const level = {};
+  const role = {};
+  for (const row of rows) {
+    level[LEVEL_LABEL[row.level]] = (level[LEVEL_LABEL[row.level]] || 0) + 1;
+    role[ROLE_LABEL[row.role]] = (role[ROLE_LABEL[row.role]] || 0) + 1;
+  }
+  return { level, role };
+};
+
+/** 같은 이름이 여럿이면 아이디로 가리게 한 줄 사실을 만든다. */
+export const sameNames = (rows = []) => {
+  const byName = new Map();
+  for (const row of rows) byName.set(row.name, [...(byName.get(row.name) || []), row.id]);
+  return [...byName.entries()].filter(([, ids]) => ids.length > 1).map(([name, ids]) => `${name}(${ids.join(", ")})`);
+};

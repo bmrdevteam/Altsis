@@ -57,6 +57,7 @@ describe("alter tool contract", () => {
       "get_season_setup",
       "manage_season",
       "manage_registrations",
+      "search_school_users",
       "get_current_screen",
       "get_pending_approvals",
       "find_my_form",

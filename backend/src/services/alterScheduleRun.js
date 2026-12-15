@@ -27,6 +27,7 @@ export const SCHEDULE_STUDENT_DATA_TOOLS = new Set([
   "get_student_records",
   "get_form_submission_status",
   "search_school_data",
+  "search_school_users",
   "get_google_drive_file",
 ]);
 const STUDENT_DATA_TOOLS = SCHEDULE_STUDENT_DATA_TOOLS;
