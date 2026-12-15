@@ -109,8 +109,14 @@ describe("남은 단계를 카드 id로 잇는다(#866 2차)", () => {
     const second = await loadRecord("acad", card.confirmation.id);
     expect(second.payload.planRef).toEqual({ cardId, n: 1 });
     expect(second.payload.plan).toBeUndefined();
-    await finishResume({ academyId: "acad", resume: one, ok: true });
-    expect((await loadRecord("acad", cardId)).payload.plan.steps[0].status).toBe("pending");
+    const waiting = await finishResume({ academyId: "acad", resume: one, ok: true });
+    // 카드를 누르기 전에는 승인 필요(#877). 같은 단계를 다시 잇지 않는다(10분이 지나도).
+    expect(waiting).toMatchObject({ cardId, steps: [{ n: 1, status: "awaiting" }, { n: 2, status: "pending" }] });
+    expect(waiting.lines[0]).toContain("승인 필요");
+    const homePlan = (await loadRecord("acad", cardId)).payload.plan;
+    expect(homePlan.steps[0]).toMatchObject({ status: "awaiting", cardId: card.confirmation.id });
+    expect(homePlan.current).toBeUndefined();
+    await expect(resumeOf(cardId, { now: Date.now() + CLAIM_STALE_MS + 1 })).rejects.toMatchObject({ code: "PLAN_AWAITING" });
 
     const pressed = await redeem(card.confirmation.id);
     expect(pressed.plan).toMatchObject({ cardId, steps: [{ n: 1, status: "done" }, { n: 2, status: "pending" }] });
@@ -142,5 +148,20 @@ describe("남은 단계를 카드 id로 잇는다(#866 2차)", () => {
     const pressed = await redeemDispatch({ academyId: "acad", actorId: "teacher-2", user: { ...user, _id: "teacher-2" }, confirmationId: card.confirmation.id, action: "proceed" });
     expect(pressed.plan).toBeUndefined();
     expect((await loadRecord("acad", cardId)).payload.plan.steps[0].status).toBe("pending");
+  });
+
+  it("승인 필요 단계의 카드가 만료되면 그 단계를 다시 잇고 새 카드를 받는다(#877)", async () => {
+    const { cardId } = await firstCard();
+    const one = await resumeOf(cardId);
+    const card = await writeTool.handler(turnCtx({ writeTurn: one.writeTurn }), { title: "공지 공개" });
+    await finishResume({ academyId: "acad", resume: one, ok: true });
+    const expiresAt = new Date((await loadRecord("acad", card.confirmation.id)).expiresAt).getTime();
+
+    const again = await resumeOf(cardId, { now: expiresAt + 1 });
+    expect(again.n).toBe(1);
+    const fresh = await writeTool.handler(turnCtx({ writeTurn: again.writeTurn }), { title: "공지 공개" });
+    expect(fresh.confirmation.id).not.toBe(card.confirmation.id);
+    await finishResume({ academyId: "acad", resume: again, ok: true });
+    expect((await loadRecord("acad", cardId)).payload.plan.steps[0]).toMatchObject({ status: "awaiting", cardId: fresh.confirmation.id });
   });
 });

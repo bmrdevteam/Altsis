@@ -7,7 +7,7 @@
  * 쓰기 단계는 이어 가도 새 확인 카드를 받는다(자동 승인 없음). 도메인을 import하지 않는다.
  */
 
-import { markStep, nextStep } from "./stepPlan.js";
+import { awaitStep, markStep, nextStep } from "./stepPlan.js";
 
 /** 이어 하는 턴이 끝나지 않고 멈췄을 때, 이 시간이 지나면 같은 단계를 다시 이어 할 수 있다. */
 export const CLAIM_STALE_MS = 10 * 60 * 1000;
@@ -57,13 +57,16 @@ export const recordCard = (plan, { n = null, ok, saved = null, note = "" } = {})
 };
 
 /**
- * 이어 한 턴이 끝난 뒤. 카드를 냈으면 카드를 누를 때 적는다.
+ * 이어 한 턴이 끝난 뒤. 카드를 냈으면 그 단계는 승인 필요가 되고, 카드를 누를 때 완료·실패를 적는다(#877).
  * 카드 없이 끝난 읽기 단계는 완료, 카드를 내지 못한 쓰기 단계는 실패로 적고 뒤 단계는 하지 않는다.
  */
-export const finishTurn = (plan, n, { issued, ok }) => {
-  if (issued) return plan;
+export const finishTurn = (plan, n, { issued, ok, card = null }) => {
   const step = (plan?.steps || []).find((one) => one.n === n);
-  if (!step || step.status !== "pending") return withoutCurrent(plan);
+  if (issued) {
+    if (!card?.id || !step || (step.status !== "pending" && step.status !== "awaiting")) return plan;
+    return withoutCurrent(awaitStep(plan, n, { cardId: card.id, expiresAt: card.expiresAt }));
+  }
+  if (!step || (step.status !== "pending" && step.status !== "awaiting")) return withoutCurrent(plan);
   const done = ok && step.kind === "read";
   return withoutCurrent(markStep(plan, n, { ok: done, note: done ? "" : "확인 카드를 만들지 못함" }));
 };

@@ -6,7 +6,7 @@
  * 이어 하기는 계획이 있는 카드 id로 서버가 연다(사용자가 보낸 문장으로 이어 가지 않음).
  */
 
-import { closePlan, planExpired, planStatusLines } from "../../core/stepPlan.js";
+import { closePlan, planExpired, planStatusLines, publicSteps } from "../../core/stepPlan.js";
 import { recordCard } from "../../core/stepResume.js";
 import { loadRecord, setPlan } from "../../skills/confirmationStore.js";
 
@@ -42,7 +42,7 @@ export const publicPlan = (settled) => {
         id: plan.id,
         cardId: settled.cardId,
         state: plan.state,
-        steps: plan.steps.map(({ n, purpose, status, reason }) => ({ n, purpose, status, ...(reason ? { reason } : {}) })),
+        steps: publicSteps(plan),
         lines: planStatusLines(plan),
       }
     : null;
