@@ -63,7 +63,11 @@ const SERVER_MESSAGES = new Map([
   ["SEASON_FORM_HAS_DATA", "이 학기에 이미 입력된 내용이 있어 그 양식을 바꿀 수 없습니다."],
   ["REGISTRATION_IN_USE", "이미 이 학기에 등록된 사람입니다(또는 이미 등록이 있는 학기라 복사하지 않았습니다)."],
   ["SEASON_SEAT_LIMIT", "활성 학기 등록 인원이 ALT 좌석 한도에 닿았습니다. 소유자에게 한도 상향을 요청해야 합니다."],
+  ["ARCHIVE_BULK_LOCK_HELD", "다른 사람이 엑셀로 이 학생 기록 항목을 한꺼번에 입력하는 중이라 잠겨 있습니다. 끝난 뒤 다시 요청해 주세요."],
 ]);
+
+/** 까닭이 권한·입력과 다른 상수는 코드도 따로 준다(#1149: 잠김을 "권한 없음"·"입력 확인"으로 말하지 않게). */
+const SERVER_CODES = new Map([["ARCHIVE_BULK_LOCK_HELD", "LOCKED"]]);
 
 /** 컨트롤러가 사용자에게 보내는 문구. 500은 내부 문구일 수 있어 그대로 쓰지 않는다. */
 const publicMessage = (status, body, fallback, forbidden) => {
@@ -94,7 +98,8 @@ export const callController = async (handler, { user, body = {}, params = {}, qu
   await handler(req, res);
   if (out.status >= 400) {
     if (out.status >= 500) logger.error(`alter controller ${label}: ${out.status} ${out.body?.message || ""}`);
-    throw new AlterError(STATUS_CODE[out.status] || "TOOL_ERROR", out.status, publicMessage(out.status, out.body, `${label}하지 못했습니다. 다시 요청해 주세요.`, forbidden));
+    const serverCode = typeof out.body?.message === "string" ? SERVER_CODES.get(out.body.message.trim()) : "";
+    throw new AlterError(serverCode || STATUS_CODE[out.status] || "TOOL_ERROR", out.status, publicMessage(out.status, out.body, `${label}하지 못했습니다. 다시 요청해 주세요.`, forbidden));
   }
   return out.body || {};
 };

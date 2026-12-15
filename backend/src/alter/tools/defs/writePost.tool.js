@@ -4,7 +4,8 @@
  * 안내문·자료 글을 보드에 올리려면 교사가 보드의 문서 탭에서 직접 붙여 넣어야 했다
  * (2026-12-12 네 기둥 평가: post.write·post.edit 닿지 않음). 저장은 화면과 같은 posts.create·update를
  * 같은 사용자로 불러 작성 권한(isBoardWriter)·열람 범위 검증이 화면과 같다.
- * 새 글은 비공개 초안으로 만든다(화면 기본과 같음). 사용자가 이번 요청에서 공개로 올리라고 한 때만 공개로 만든다(#787). 비공개는 작성자만 보고 알림도 가지 않으며,
+ * 새 글은 비공개 초안으로 만든다(화면 기본과 같음). 사용자가 이번 요청에서 공개로 올리라고 한 때만 공개로 만든다(#787).
+ * "만들고 공개로 바꿔 줘"의 공개는 만든 뒤 단계라 초안으로 만들고, 공개는 이어 하기의 새 확인 카드로 받는다(#866). 비공개는 작성자만 보고 알림도 가지 않으며,
  * 공개는 교사가 글을 읽어 본 뒤 한다. 고치기는 내가 쓴 글만, 제목·본문만 바꾸고 공개 상태는 건드리지 않는다.
  * 공개·비공개 바꾸기(publish·unpublish)와 다른 보드로 옮기기(move)는 내가 쓴 글만, 카드를 누른 뒤에 한다.
  * "초안으로 올리고 읽어 본 뒤 공개"의 마지막 단계를 Alter가 못 해 화면의 「공개」·「비공개로」 버튼을 두고도
@@ -16,6 +17,7 @@ import { isBoardWriter } from "../../../services/boards.js";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
+import { publishesAfterSave } from "../lib/afterSaveSteps.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
@@ -172,15 +174,12 @@ const alertWordsFor = async (ctx, board) => {
       : " 보드 알림 설정에 따라 새 글 알림이 갈 수 있습니다.";
 };
 
-/**
- * 사용자가 이번 요청에서 새 글을 공개로 올리라고 했는가(#787: "쓰고 공개로 바꿔 줘"가 비공개 초안으로만 남음).
- * 모델이 publish를 넣어도 사용자 말에 공개하라는 말이 없으면 비공개 초안으로 둔다. 비공개·공개 전·공개하지 말라는 말은 공개 아님.
- */
+/** 새 글을 지금 공개로 올리라고 했는가(#787). 모델이 publish를 넣어도 말에 없으면 초안. 비공개·공개 전·만든 뒤 공개(#866)는 아님. */
 const PUBLISH_ASK_RE = /(?<!비)공개(?:\s*(?:로|글로|해|하|돼|되|된|까지|상태))|(?:게시|발행)(?:\s*(?:해|하))|모두(?:가|에게)\s*보이게/;
 const PUBLISH_NOT_RE = /(공개\s*(?:하지|말|전|는\s*나중|는\s*아직|안\s*해|않))|비공개/;
 export const asksToPublishNew = (request) => {
   const text = String(request || "");
-  return PUBLISH_ASK_RE.test(text) && !PUBLISH_NOT_RE.test(text);
+  return PUBLISH_ASK_RE.test(text) && !PUBLISH_NOT_RE.test(text) && !publishesAfterSave(text);
 };
 
 /** 공개·비공개 바꾸기와 옮기기의 카드. 모두 내 글만(choosePost가 내 글에서 고른다). */
