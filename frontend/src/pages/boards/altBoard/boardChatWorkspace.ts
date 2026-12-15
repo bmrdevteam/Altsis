@@ -4,9 +4,6 @@
  */
 import { TChatMessage } from "types/chat";
 
-const escapeRegex = (value: string) =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /** 입력 끝에서 쓰는 중인 "@검색어" (없으면 null). "@"만 쳤으면 "" */
 export function activeMentionQuery(text: string): string | null {
   const match = /(?:^|\s)@([^\s@]{0,20})$/.exec(text);
@@ -18,12 +15,18 @@ export function insertMention(text: string, name: string): string {
   return text.replace(/@([^\s@]{0,20})$/, `@${name} `);
 }
 
-/** 본문이 그 이름을 멘션하는지 ("@이름" 다음이 끝·공백·문장부호·"님") */
+const MENTION_END = /[\s.,!?)\]}:;~]/;
+const HONORIFIC = "님";
+
+/** 본문이 그 이름을 멘션하는지 ("@이름" 다음이 끝·공백·문장부호·호칭) */
 export function mentionsName(content: string | undefined, name?: string) {
   if (!content || !name) return false;
-  return new RegExp(`@${escapeRegex(name)}(?=$|[\\s.,!?)\\]}:;~]|님)`).test(
-    content
-  );
+  const token = `@${name}`;
+  for (let i = content.indexOf(token); i !== -1; i = content.indexOf(token, i + 1)) {
+    const rest = content.slice(i + token.length);
+    if (!rest || MENTION_END.test(rest[0]) || rest.startsWith(HONORIFIC)) return true;
+  }
+  return false;
 }
 
 /** 이 방을 열기 전 마지막으로 읽은 때 뒤에 다른 사람이 보낸 첫 메시지 */

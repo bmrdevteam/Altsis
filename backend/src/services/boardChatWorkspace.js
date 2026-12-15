@@ -24,11 +24,18 @@ export const buildRoomMessageQuery = (roomId, { before, q } = {}) => {
   return query;
 };
 
-/** "@이름" 다음이 끝·공백·문장부호·"님"일 때만 멘션으로 본다 (이름이 겹치는 사람 구분) */
+const MENTION_END = /[\s.,!?)\]}:;~]/;
+const HONORIFIC = "님";
+
+/** "@이름" 다음이 끝·공백·문장부호·호칭일 때만 멘션으로 본다 (이름이 겹치는 사람 구분) */
 export const mentionsName = (content, name) => {
   if (!content || !name) return false;
-  const pattern = new RegExp(`@${escapeRegex(name)}(?=$|[\\s.,!?)\\]}:;~]|님)`);
-  return pattern.test(content);
+  const token = `@${name}`;
+  for (let i = content.indexOf(token); i !== -1; i = content.indexOf(token, i + 1)) {
+    const rest = content.slice(i + token.length);
+    if (!rest || MENTION_END.test(rest[0]) || rest.startsWith(HONORIFIC)) return true;
+  }
+  return false;
 };
 
 /** 메시지 본문에서 멘션된 참여자 (보낸 사람 제외) */
