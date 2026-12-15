@@ -50,6 +50,34 @@ describe("ChatInputBar focus", () => {
     expect(field()).toBe(document.activeElement);
   });
 
+  test("autoFocus leaves a touch device's keyboard closed", () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === "(pointer: coarse)",
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+    try {
+      view = mount(
+        <ChatInputBar
+          value=""
+          onChange={() => {}}
+          onSend={() => {}}
+          placeholder="메시지를 입력하세요..."
+          autoFocus
+        />
+      );
+      expect(field()).not.toBe(document.activeElement);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   test("leaves focus alone when the field opens without autoFocus", () => {
     view = mount(
       <ChatInputBar

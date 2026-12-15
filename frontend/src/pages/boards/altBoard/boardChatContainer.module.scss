@@ -255,7 +255,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2000;
+  /* body로 옮겨 그린다(ChatPortal). 휴대폰 왼쪽 메뉴(2000)와 팝업(2024~2026)보다 위, Alter(2030)보다 아래 */
+  z-index: 2027;
 }
 
 .modal {
@@ -527,5 +528,12 @@
   &:hover {
     background-color: var(--component-color);
     color: var(--accent-1);
+  }
+}
+
+/* 키보드가 올라와 보이는 높이가 낮을 때는 최소 높이를 풀어 입력창이 화면 밖으로 밀리지 않게 한다 */
+@media (max-height: 560px) {
+  .container {
+    min-height: 0;
   }
 }

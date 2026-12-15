@@ -15,12 +15,12 @@ const activity = defineWorkSkill({
   // 보드는 활동이 담기는 그릇이라 "○○ 보드에 …"는 활동 일일 때가 많다. 활동 갈래도 함께 연다.
   when: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점|미제출|안\s*낸|응답\s*요청/,
   pages: ["board"],
-  tools: ["create_activity", "edit_activity", "copy_activity", "set_grading", "grade_responses", "read_form_responses", "remind_responses"],
+  flow: "활동: 문항·제목·설명은 edit_activity(편집 화면이면 활동 초안)로 고칩니다. 공개·비공개(게시)·마감·시작 시각·재제출 같은 활동 설정은 change_setting(setting activity.visibility·activity.closeAt 등, target에 활동 이름이나 id, 「방금 만든·이 활동」은 비워도 됨) 확인 카드로 바꿉니다.",
+  tools: ["create_activity", "edit_activity", "copy_activity", "set_grading", "grade_responses", "read_form_responses", "remind_responses", "change_setting"],
   cannot: [
     {
       asks: /(활동|퀴즈|설문|과제|신청서|투표)\S*\s*(을|를)?\s*(삭제|지워|지우|없애)/,
-      unless: /(응답|문항|댓글|게시글|글\s)/,
-      label: "활동 삭제",
+      unless: /(응답|문항|댓글|게시글|글\s)/, label: "활동 삭제",
       say: "활동 삭제는 Alter가 하지 않습니다. 보드의 활동 목록에서 그 활동 줄 메뉴의 「삭제」로 지웁니다.",
     },
   ],
