@@ -7,6 +7,9 @@
 import { editablePostQuery, isPostAuthor } from "../../../services/postEditAccess.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { boardLabel } from "./boardTargets.js";
+import { pointsAtOpenPost } from "../../routing/rules/pointsAtOpen.js";
+
+export { pointsAtOpenPost };
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
@@ -40,12 +43,6 @@ export const writerOnlyError = (ctx, post) =>
     ? ""
     : `${quoteWith(post.title, "은/는")} ${writerOf(post)} 쓴 글입니다. 공개·비공개 바꾸기와 옮기기는 글쓴이만 할 수 있습니다. 제목·본문 고치기는 학교 관리자로 할 수 있습니다.`;
 
-/**
- * 사용자가 지금 연 글을 가리켰는가("이 글", "지금 연 글", "현재 글"). 그러면 모델이 앞 대화의 다른 글 제목을
- * 넣어도 연 글을 고른다(#773). "그 글"은 앞 대화를 가리킬 수 있어 넣지 않는다.
- */
-const THIS_POST_RE = /(?:^|[\s"'「(])(?:이|현재|지금\s*(?:연|열어\s*둔|보는|열린)|열어\s*둔|이\s*화면의?)\s*(?:글|게시물|게시글|공지)(?!자|씨)/;
-export const pointsAtOpenPost = (message) => THIS_POST_RE.test(String(message || ""));
 
 /** 고칠 글 하나: "이 글"이면 지금 연 글, 제목으로 찾고, 제목이 없으면 지금 연 글, 그것도 아니면 내가 가장 최근에 고친 글. */
 export const choosePost = async (ctx, board, query) => {
