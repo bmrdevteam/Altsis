@@ -105,8 +105,8 @@ const ArchiveField = (props: Props) => {
         !(isManager && hasManagerPermission) &&
         (!isTeacher || !hasTeacherPermission)
       ) {
-        alert("접근 권한이 없습니다.");
-        navigate("/");
+        alert(currentSchool.formArchive?.some((val: any) => val.label === _pid) ? "접근 권한이 없습니다." : `기록 양식 「${_pid}」을(를) 찾지 못했습니다. 학교 관리 「기록」 탭에서 이름을 확인해 주세요.`);
+        return navigate("/");
       }
 
       let newRegistrationList: (TSeasonRegistration & {
