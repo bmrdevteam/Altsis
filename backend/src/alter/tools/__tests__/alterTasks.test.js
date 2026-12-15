@@ -4,7 +4,7 @@ import { loadRecord } from "../../skills/confirmationStore.js";
 import { redeemDispatch, resetDispatchState } from "../../skills/dispatch.js";
 import { finishResume, prepareResume } from "../../skills/planResume.js";
 import { cancelMyTask, listMyTasks } from "../../skills/taskActions.js";
-import { loadTask, resumableTask, taskFromPlan, TASK_KEEP_MS } from "../../skills/taskStore.js";
+import { closeConversationTasks, loadTask, resumableTask, taskFromPlan, TASK_KEEP_MS } from "../../skills/taskStore.js";
 import { PLAN_TTL_MS, STEP_LIMIT } from "../../core/stepPlan.js";
 import { defineTool } from "../defineTool.js";
 import { getTool } from "../registry.js";
@@ -152,5 +152,27 @@ describe("진행 중 작업(#877)", () => {
     const [after] = await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-1" });
     expect(after.steps.map((step) => step.status)).toEqual(["done", "done", "pending"]);
   });
-});
 
+  it("같은 카드에 계획을 다시 걸면 예전 사본은 닫히고, 남은 옛 사본도 그만두기로 지워진다(#1306)", async () => {
+    const ctx = turnCtx();
+    const card = await writeTool.handler(ctx, { title: "회의" });
+    await getTool("defer_steps").handler(ctx, { steps: steps.slice(0, 1) });
+    const first = (await loadRecord("acad", card.confirmation.id)).payload.plan.id;
+    await getTool("defer_steps").handler(ctx, { steps });
+    const second = (await loadRecord("acad", card.confirmation.id)).payload.plan.id;
+    expect(second).not.toBe(first);
+    expect((await loadTask("acad", first)).state).toBe("replaced");
+    const rows = await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-1" });
+    expect(rows.map((row) => row.id)).toEqual([second]);
+    // 닫힌 옛 사본을 그만둬도 오류 없이 닫힌 채로 둔다.
+    const out = await cancelMyTask({ academyId: "acad", userId: "teacher-1", taskId: first });
+    expect(out.state).toBe("replaced");
+  });
+
+  it("대화를 지우면 그 대화의 작업이 닫힌다(#1306)", async () => {
+    const { taskId } = await startTask();
+    expect(await closeConversationTasks("acad", "teacher-1", ["conv-1"])).toBe(1);
+    expect((await loadTask("acad", taskId)).state).toBe("dropped");
+    expect(await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-1" })).toEqual([]);
+  });
+});
