@@ -5571,11 +5571,11 @@ export default function useAPIv2() {
 
   /**
    * RUpcomingReminders API
-   * @description 다가오는 리마인더 조회 (24시간 이내)
+   * @description 다가오는 리마인더 조회 (24시간 이내). all이면 끝내지 않은 내 리마인더 전부(#1224).
    */
-  async function RUpcomingReminders() {
+  async function RUpcomingReminders(props?: { all?: boolean }) {
     const { reminders } = await database.R({
-      location: "reminders/upcoming",
+      location: `reminders/upcoming${props?.all ? "?range=all" : ""}`,
     });
     return { reminders: reminders as any[] };
   }

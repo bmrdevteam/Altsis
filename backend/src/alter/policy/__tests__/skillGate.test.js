@@ -317,6 +317,7 @@ describe("skill gate", () => {
           "find_settings",
           "get_current_screen",
           "get_my_calendar",
+          "manage_reminder",
           // 놓친 갈래를 여는 도구(#872). 학생이 그 갈래를 말했을 때 받는 도구만 더한다(agent/turnTools.js).
           "open_work",
           "search_product_guide",
