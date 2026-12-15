@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
 import { getCourseTodosForUser } from "../../../services/schoolCourseTodos.js";
+import { listOpenReminders } from "../../../services/personalReminders.js";
 import { logger } from "../../../log/logger.js";
+import { seoulLabel } from "../lib/wallTime.js";
 import { defineTool } from "../defineTool.js";
 import {
   BOARD_ORDER_NOTE,
@@ -60,6 +62,22 @@ export const todoSummary = (boardItems = [], courseItems = []) => {
   return [mine.length ? mine.join(" · ") : "선생님이 할 일 없음", waiting].filter(Boolean).join(". ");
 };
 
+const REMINDER_LIMIT = 10;
+
+/**
+ * 끝내지 않은 내 리마인더. Alter는 할 일 추가를 리마인더로 넣는데, "내 할 일 다시 보여 줘"에 리마인더가 빠져
+ * "목록이 비어 있습니다"라고 답했다(#1224). 고치기·지우기(manage_reminder)가 쓸 id도 여기서 준다. 못 읽으면 빈 목록.
+ */
+const openReminders = async (ctx) => {
+  try {
+    const rows = await (ctx.deps?.listOpenReminders || listOpenReminders)(ctx.academyId, ctx.user, { limit: REMINDER_LIMIT });
+    return (rows || []).map((row) => ({ id: String(row._id), title: row.title, at: seoulLabel(row.reminderTime), ...(row.memo ? { memo: row.memo } : {}) }));
+  } catch (err) {
+    logger.error(`alter agent get_my_todos reminders: ${err.message}`);
+    return [];
+  }
+};
+
 const input = z.object({
   scope: z.enum(["all", "school", "course"]).optional(),
   limit: z.number().int().min(1).max(40).optional(),
@@ -68,7 +86,7 @@ const input = z.object({
 export default defineTool({
   name: "get_my_todos",
   label: "내 할 일",
-  description: "보드 할 일(결재·채점·미제출)과 수업 할 일. 어디서·어떻게는 search_product_guide.",
+  description: "보드 할 일(결재·채점·미제출), 수업 할 일, 내 리마인더. 어디서·어떻게는 search_product_guide.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
@@ -92,9 +110,10 @@ export default defineTool({
     try {
       // 건수는 범위와 상관없이 둘 다 센다. 범위로 한쪽을 읽지 않고 0건이라 돌려주면, 모델이 "보드 제출 0건"처럼
       // 보지 않은 것을 없다고 단정한다(2026-12-11 실측: scope=course 조회 뒤 '보드 제출 0건'). 범위는 목록만 좁힌다.
-      const [schoolResult, courseResult] = await Promise.all([
+      const [schoolResult, courseResult, reminders] = await Promise.all([
         loadSchoolTodos(academyId, school, user, seasonId || null),
         loadCourseTodos(academyId, school, user, seasonId || null),
+        openReminders(ctx),
       ]);
       const orderedBoard = orderSchoolTodos(schoolResult?.items || []);
       const boardItems = orderedBoard.map(projectSchoolTodo);
@@ -108,9 +127,11 @@ export default defineTool({
       const emptyCourses = courseSplit.count ? { count: courseSplit.count } : undefined;
       const todoNow = ctx.now ? new Date(ctx.now) : new Date();
       const ordered = orderedTodoList(orderedBoard, courseItems, todoNow);
+      const mine = reminders.length ? `. 내 리마인더 ${reminders.length}건(끝내지 않은 것)` : "";
       return {
-        summary: `${todoSummary(boardItems, courseItems)}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
-        display: todoSummary(boardItems, courseItems),
+        summary: `${todoSummary(boardItems, courseItems)}${mine}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
+        display: `${todoSummary(boardItems, courseItems)}${mine}`,
+        ...(reminders.length ? { reminders } : {}),
         ...(boardTodoFacts(orderedBoard, todoNow).length ? { answerFacts: boardTodoFacts(orderedBoard, todoNow) } : {}),
         ...(ordered ? { ordered } : {}),
         scope,

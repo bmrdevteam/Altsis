@@ -56,6 +56,10 @@ export const WRITE_TOOL_ACCESS = {
     who: "본인",
     direct: "services/personalPlannerWrites.js createPersonalReminder (user = 카드를 누른 본인)",
   },
+  manage_reminder: {
+    who: "본인",
+    direct: "services/personalReminders.js update·complete·deletePersonalReminder (user = 카드를 누른 본인, 남의 리마인더는 찾지 못함)",
+  },
   decide_approvals: {
     who: "그 결재 차례인 결재자(컨트롤러 판정)",
     saves: ["altSheetRows.bulkApprove"],

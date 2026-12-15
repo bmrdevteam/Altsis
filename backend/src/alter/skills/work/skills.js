@@ -145,7 +145,7 @@ const schedule = defineWorkSkill({
   // 놓치면 일정을 못 넣으므로 넓게 잡는다(더 실리는 값은 무게뿐이다).
   when: /일정|캘린더|달력|스케줄|약속|회의|미팅|상담|면담|모임|행사|수련회|여행|휴가|출장|연수|방학|예약|생일|생신|기념일|결혼식|병원|치과|진료|반복|매주|매일|매달|격주|리마인더|미리\s*알림|교시|점심|방과\s*후|시간표|오늘|내일|모레|글피|다음\s*(주|달)|이번\s*(주|달)|요일|\d+\s*시|\d+\s*월\s*\d+\s*일|\d+\s*일\s*(에|부터|까지)|오전|오후|저녁|아침|잡아|옮겨|미뤄|당겨/,
   pages: ["calendar"],
-  tools: ["create_calendar_event", "update_my_calendar_event", "delete_my_calendar_event"],
+  tools: ["create_calendar_event", "update_my_calendar_event", "delete_my_calendar_event", "manage_reminder"],
 });
 
 const syllabus = defineWorkSkill({
