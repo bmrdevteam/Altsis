@@ -69,6 +69,22 @@ describe("confirmation message restore", () => {
     expect(result.confirmation.status).toBe("cancelled");
   });
 
+  test("a spent write card keeps the screens to reload, so a dropped reply can still refresh them", async () => {
+    await syncAlterConfirmationMessage({
+      academyId: "academy1",
+      userId: "user1",
+      confirmationId: "card-1",
+      content: "글을 공개했습니다.",
+      status: "consumed",
+      refresh: "boards",
+    });
+    expect(message.confirmation).toEqual(
+      expect.objectContaining({ id: "card-1", status: "consumed", refresh: "boards" })
+    );
+    await syncAlterConfirmationMessage({ academyId: "academy1", userId: "user1", confirmationId: "card-1", status: "cancelled" });
+    expect(message.confirmation.status).toBe("cancelled");
+  });
+
   test("proceed stores the answer and the next card", async () => {
     await syncAlterConfirmationMessage({
       academyId: "academy1",
