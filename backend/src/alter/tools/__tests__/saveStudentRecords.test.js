@@ -73,7 +73,10 @@ describe("학생 기록 칸 값 정하기(lib/archiveWrite)", () => {
         { student: "최별", field: "희망 직업", value: "작가" },
         { student: "박구름", field: "희망 직업", value: "요리사" },
         { student: "김하늘", field: "희망 계열", value: "공학" },
+        { student: "한솔", field: "희망 직업", value: "가수" },
+        { student: "김하늘", field: "특기", value: "수영" },
       ],
+      others: [asRow(regs[2], undefined)],
     });
     expect(plan.append).toBe(false);
     expect(plan.changes).toEqual([
@@ -82,10 +85,21 @@ describe("학생 기록 칸 값 정하기(lib/archiveWrite)", () => {
     ]);
     expect(plan.kept).toEqual([{ studentName: "이바다", label: "희망 직업" }]);
     expect(plan.problems).toEqual([
-      "집 주소: 파일·개인정보 칸이라 Alter가 쓰지 않습니다",
+      "집 주소: 파일·개인정보 칸이라 Alter가 쓰지 않습니다(권한 문제 아님, 화면에서 직접 입력)",
       "최별: 같은 이름의 학생이 2명이라 학생 아이디로 골라야 합니다",
-      "박구름: 이 기록을 고칠 수 있는 이번 학기 학생이 아닙니다",
+      "박구름: 이 기록을 고칠 수 있는 내 범위 밖의 학생입니다",
       "김하늘 희망 계열: 선택지(인문·자연·예체능)에 없는 값",
+      "한솔: 이번 학기 이 학교 학생 중 맞는 학생이 없습니다",
+      "특기: 「진로 희망」 기록에 없는 칸입니다(칸: 희망 직업, 희망 계열)",
+    ]);
+    // 까닭마다 코드가 다르다(#1149): 칸 이름이 틀린 것·범위 밖 학생을 같은 "권한 없음"으로 뭉치지 않는다.
+    expect(plan.issues.map((one) => one.code)).toEqual([
+      "FIELD_NOT_WRITABLE",
+      "AMBIGUOUS_STUDENT",
+      "STUDENT_OUT_OF_SCOPE",
+      "VALUE_INVALID",
+      "NO_SUCH_STUDENT",
+      "NO_SUCH_FIELD",
     ]);
     const again = planArchiveSave({ item: career, rows, entries: [{ student: "이바다", field: "희망 직업", value: "의사" }], overwrite: true });
     expect(again.changes[0]).toMatchObject({ value: "의사", before: "교사" });
@@ -143,8 +157,11 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
 
   test("내 반이 아닌 학생, 고칠 수 없는 항목은 이유를 돌려준다", async () => {
     const outside = await saveStudentRecords.propose(ctx(), { item: "진로 희망", entries: [{ student: "박구름", field: "희망 직업", value: "요리사" }] });
-    expect(outside.error).toBe("INVALID_INPUT");
-    expect(outside.summary).toMatch(/박구름: 이 기록을 고칠 수 있는 이번 학기 학생이 아닙니다\. 이 항목은 내가 담임·부담임인 학생만/);
+    expect(outside.error).toBe("STUDENT_OUT_OF_SCOPE");
+    expect(outside.summary).toMatch(/박구름: 이 기록을 고칠 수 있는 내 범위 밖의 학생입니다\. 이 항목은 내가 담임·부담임인 학생만/);
+    const typo = await saveStudentRecords.propose(ctx(), { item: "진로 희망", entries: [{ student: "김하늘", field: "특기", value: "수영" }] });
+    expect(typo.error).toBe("NO_SUCH_FIELD");
+    expect(typo.summary).not.toMatch(/권한/);
     const unknown = await saveStudentRecords.propose(ctx(), { item: "학적 메모", entries: [{ student: "김하늘", field: "메모", value: "x" }] });
     expect(unknown.summary).toMatch(/고칠 수 있는 항목: 진로 희망, 상담기록/);
     const none = await saveStudentRecords.propose(ctx({ deps: { loadArchiveTarget: async () => ({ items: [], regs }) } }), {

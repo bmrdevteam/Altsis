@@ -9,7 +9,7 @@ import { resetDispatchState } from "../../../skills/dispatch.js";
 import { defineTool } from "../../defineTool.js";
 import "../../registry.js";
 import { writeToolOf } from "../../writeConfirm.js";
-import { afterSaveClause, afterSaveStep, attachAfterSave } from "../afterSaveSteps.js";
+import { afterSaveClause, afterSaveStep, attachAfterSave, publishesAfterSave } from "../afterSaveSteps.js";
 
 const user = { _id: "teacher-1", auth: "member", userId: "t1", userName: "교사" };
 const titleAsk = "2026-12-31에 'Alter 단계 2' 개인 일정 추가하고, 저장되면 제목을 'Alter 단계 2 수정'으로 바꿔 줘";
@@ -55,7 +55,19 @@ describe("저장 뒤 할 일 구절", () => {
     expect(afterSaveStep("create_calendar_event", "30일로 옮겨 줘")).toMatchObject({ tool: "update_my_calendar_event", quote: "30일로 옮겨 줘" });
     expect(afterSaveStep("create_calendar_event", "확인하고 지워 줘")).toMatchObject({ tool: "delete_my_calendar_event" });
     expect(afterSaveStep("create_calendar_event", "알려 줘")).toBeNull();
-    expect(afterSaveStep("write_post", "공개로 바꿔 줘")).toBeNull();
+  });
+
+  it("보드 글을 만든 뒤 공개하라는 말은 write_post 공개 단계가 된다(#866 C)", () => {
+    const ask = "'866 시험 C' 제목으로 '공개 시험' 글을 만들고 공개로 바꿔 줘";
+    expect(afterSaveClause(ask)).toBe("공개로 바꿔 줘");
+    expect(publishesAfterSave(ask)).toBe(true);
+    expect(afterSaveStep("write_post", "공개로 바꿔 줘")).toMatchObject({ tool: "write_post", quote: "공개로 바꿔 줘" });
+    expect(publishesAfterSave("공지 글 써서 학부모 보드에 올리고 공개로 바꿔 줘")).toBe(true);
+    // 지금 공개로 올리는 말, 비공개·나중에 공개는 만든 뒤 공개 단계가 아니다.
+    for (const said of ["안내 글을 공개로 올리고 알려 줘", "글 쓰고 비공개로 둬", "글 쓰고 나중에 공개할게", "안내 글 써 줘"]) {
+      expect(publishesAfterSave(said)).toBe(false);
+    }
+    expect(afterSaveStep("write_post", "제목 바꿔 줘")).toBeNull();
   });
 });
 

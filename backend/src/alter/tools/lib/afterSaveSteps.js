@@ -17,20 +17,28 @@ import { setPlan } from "../../skills/confirmationStore.js";
 /** "저장되면", "추가가 끝나면", "만든 뒤에", "그다음", "이어서" 같은 순서 말. 이 뒤가 저장 뒤 할 일이다. */
 const AFTER_CUE =
   /(?:저장|추가|등록|생성)(?:이|가)?\s*(?:되면|끝나면|된\s*(?:뒤|후|다음)에?|하고\s*나(?:면|서)|한\s*(?:뒤|후|다음)에?)|만들어지면|만들고\s*나(?:면|서)|만든\s*(?:뒤|후|다음)에?|그\s*다음에?|그러고\s*나서|그\s*뒤에?|이어서/;
-/** 순서 말 없이 "추가하고 30일로 옮겨 줘"처럼 만들기 뒤에 바로 잇는 말. */
-const AND_THEN = /(?:추가|등록|생성|만들|넣)(?:어|해|하)?고\s*[,，]?\s*/;
+/** 순서 말 없이 "추가하고 30일로 옮겨 줘"·"글을 쓰고 공개로 바꿔 줘"처럼 만들기 뒤에 바로 잇는 말. */
+const AND_THEN = /(?:추가|등록|생성|만들|넣|쓰|작성|올리)(?:어|해|하)?고\s*[,，]?\s*/;
 
 /** 만든 일정을 고치는 말과 지우는 말. 보여 달라는 말은 저장한 도구가 다시 읽어 싣는다(routing/rules/afterSave.js). */
 const CHANGE = /(옮겨|옮기|이동|바꿔|바꾸|변경|수정|고쳐|고치|미뤄|미루|당겨|당기|늘려|줄여)/;
 const REMOVE = /(지워|지우|삭제)/;
 
-/** 처음 카드의 도구 → 저장 뒤 할 일을 맡는 도구. 지금은 일정만(#866). */
+/** 저장 뒤 공개하라는 말("공개로 바꿔 줘"). 비공개·나중에·공개하지 말라는 말은 아니다. */
+const PUBLISH = /^(?!.*(?:비공개|나중|이따|공개\s*(?:하지|말|안|않))).*(?<!비)공개/;
+
+/** 처음 카드의 도구 → 저장 뒤 할 일을 맡는 도구. 일정과 보드 글 공개(#866). */
 const FOLLOW = {
   create_calendar_event: [
     { test: REMOVE, tool: "delete_my_calendar_event", purpose: "저장한 일정 지우기" },
     { test: CHANGE, tool: "update_my_calendar_event", purpose: "저장한 일정 고치기" },
   ],
+  // "글을 만들고 공개로 바꿔 줘": 비공개 초안 카드를 누른 뒤 공개는 새 확인 카드로 받는다(자동 공개 없음).
+  write_post: [{ test: PUBLISH, tool: "write_post", purpose: "저장한 글 공개" }],
 };
+
+/** 사용자 말의 공개가 만든 뒤 단계인가("만들고 공개로 바꿔 줘"). 그러면 새 글은 비공개 초안으로 만든다. */
+export const publishesAfterSave = (own) => PUBLISH.test(afterSaveClause(own));
 
 const oneLine = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 

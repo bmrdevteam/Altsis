@@ -99,7 +99,7 @@ export const loadArchiveDraftContext = async ({ academyId, schoolId, seasonId, u
   if (!academyId || !schoolId || !seasonId || !user?._id) return { summary: "이번 학기 이 학교의 학생 기록을 찾지 못했습니다." };
   const [school, teacherReg] = await Promise.all([
     School(academyId).findById(schoolId).select("formArchive").lean(),
-    Registration(academyId).findOne({ season: seasonId, user: user._id, role: "teacher" }).select("_id").lean(),
+    Registration(academyId).findOne({ season: seasonId, school: schoolId, user: user._id, role: "teacher" }).select("_id").lean(),
   ]);
   const manager = isSchoolManager(user, schoolId);
   const items = (school?.formArchive || [])
