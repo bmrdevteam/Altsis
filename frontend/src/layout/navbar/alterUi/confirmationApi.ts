@@ -60,3 +60,29 @@ export const redeemConfirmation = async (
   }
   return data as TConfirmationResult;
 };
+
+/**
+ * 연결이 먼저 끊겼을 때 서버가 그 카드를 끝냈는지 대화 기록에서 기다려 본다(5초 간격, tries번).
+ * 끝났으면 기록에 남은 카드(refresh: 저장 뒤 다시 읽을 화면 범위)를, 끝내 모르면 null을 돌려준다.
+ */
+export const waitForConfirmationResult = async (
+  convId: string,
+  cardId: string,
+  tries = 24,
+  waitMs = 5000
+): Promise<AlterConfirmationCard | null> => {
+  for (let i = 0; i < tries; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    try {
+      const res = await fetch(`${alterApiBase()}/alter/conversations/${convId}/messages`, { credentials: "include" });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const row = (data.messages || []).find((m: { confirmation?: { id?: string } }) => m.confirmation?.id === cardId);
+      const card = row?.confirmation as AlterConfirmationCard | undefined;
+      if (card?.status && card.status !== "pending") return card;
+    } catch {
+      // 다음 번에 다시 본다.
+    }
+  }
+  return null;
+};
