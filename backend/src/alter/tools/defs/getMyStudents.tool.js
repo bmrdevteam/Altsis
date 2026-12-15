@@ -10,6 +10,7 @@ import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { MY_STUDENTS_LIMIT, listMyStudents } from "../lib/myStudents.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { focusCourse } from "../lib/courseTabLink.js";
 
 const empty = (summary) => ({ summary, count: 0, total: 0, students: [] });
@@ -110,7 +111,9 @@ export default defineTool({
       if (found?.courseQuery && !(found.courses || []).length) {
         return empty("그 이름의 내 수업이 없습니다.");
       }
-      if (!students.length) return { ...empty("맡은 학생 없음"), courses: found?.courses || [] };
+      // 학교 관리자는 담임이 아니어도 학생 기록 등은 전교생이 대상이다. 「맡은 학생뿐」으로 일러 주지 않게 함께 적는다(#1149).
+      const managerNote = isSchoolManager(ctx.user, schoolId) ? " 이 계정은 학교 관리자라 학생 기록 저장 같은 일은 이 명단과 상관없이 이 학교 학생 모두가 대상입니다." : "";
+      if (!students.length) return { ...empty(`맡은 학생 없음(담임·부담임 반과 내 수업 기준).${managerNote}`), courses: found?.courses || [] };
       // 셈이 잘린 명단(partial)이면 표와 사실을 내지 않는다. 덜 센 숫자를 확정된 것처럼 붙이면 안 된다.
       const asked = found?.partial ? null : requestedCourse(found, ctx.userMessage);
       // 모델이 수업으로 좁히려 했는데 이름이 넓어("과학") 여러 수업이 걸렸으면, 이번 말이 가리킨 수업으로 명단을 좁힌다.
