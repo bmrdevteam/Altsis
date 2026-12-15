@@ -6,6 +6,7 @@ import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { redeemDispatch } from "../alter/skills/dispatch.js";
 import { confirmationReply } from "../alter/skills/confirmationReply.js";
+import { closeConversationTasks } from "../alter/skills/taskStore.js";
 import { viewAlterAudits } from "../services/alterAudit.js";
 import {
   SKILL_IDS,
@@ -252,11 +253,9 @@ export const renameAlterConversation = async (req, res) => {
  */
 export const deleteAlterConversation = async (req, res) => {
   try {
-    await deleteAlterConversationSvc({
-      academyId: req.user.academyId,
-      userId: req.user._id,
-      conversationId: req.params.id,
-    });
+    const { academyId, _id: userId } = req.user;
+    await deleteAlterConversationSvc({ academyId, userId, conversationId: req.params.id });
+    await closeConversationTasks(academyId, userId, [req.params.id]); // 지운 대화의 진행 중 작업도 닫는다(#1306).
     return res.status(200).send({ ok: true });
   } catch (err) {
     return sendAlterError(res, err);
@@ -387,11 +386,9 @@ export const getAlterAudits = async (req, res) => {
 
 export const bulkDeleteAlterConversations = async (req, res) => {
   try {
-    const result = await bulkDeleteAlterConversationsSvc({
-      academyId: req.user.academyId,
-      userId: req.user._id,
-      conversationIds: req.body?.ids,
-    });
+    const { academyId, _id: userId } = req.user;
+    const result = await bulkDeleteAlterConversationsSvc({ academyId, userId, conversationIds: req.body?.ids });
+    await closeConversationTasks(academyId, userId, result?.deleted || []);
     return res.status(200).send(result);
   } catch (err) {
     return sendAlterError(res, err);

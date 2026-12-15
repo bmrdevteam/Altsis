@@ -18,7 +18,7 @@
       "maxLength": 80
     },
     "post": {
-      "description": "create 말고: 내 글의 id 또는 제목(일부). 비우면 지금 연 글",
+      "description": "create 말고: 글의 id 또는 제목(일부). 비우면 지금 연 글",
       "type": "string",
       "maxLength": 120
     },
