@@ -21,6 +21,7 @@ import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
 import { unbackedLookup } from "../alter/core/unbackedLookup.js";
 import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
+import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
 import { liveToolSet } from "./alterLiveTools.js";
@@ -466,6 +467,7 @@ export const runAgentLoop = async ({
   maxFormatRetries = MAX_FORMAT_RETRIES,
   disabledHints = [],
   mustRead = [],
+  seed = null,
 }) => {
   const emit = typeof onEvent === "function" ? onEvent : () => {};
   // 도구 배열은 턴 중에 늘 수 있다(open_work, alterLiveTools.js). 이름 찾기·프롬프트·정의는 live()로 읽는다.
@@ -520,6 +522,7 @@ export const runAgentLoop = async ({
   // 같은 호출 되풀이·이어진 실패를 일찍 끊고 까닭을 남긴다(core/loopStop.js).
   const guard = createLoopGuard(stableArgs);
   const answerFactList = () => [...factsByTool.values()].flat();
+  if (seed?.facts?.length) { factsByTool.set("_preload", seed.facts); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
   // 도구가 돌려준 사실의 짧은 사본. 답을 다시 손보는 단계(추천 고쳐 쓰기)가 답에 없던 확인된 사실
   // (예: 화요일 5·6교시가 연속 수업)을 근거로 쓸 수 있게 한다. 화면이나 응답으로는 내보내지 않는다.
   const evidence = [];
@@ -537,15 +540,10 @@ export const runAgentLoop = async ({
     evidenceChars += piece.length;
   };
 
-  // 도구가 「」로 적어 준 이름(글·일정·양식 제목 등) 가운데 숫자가 든 것. 답을 손볼 때 이 이름 안의
-  // 날짜는 건드리지 않는다. 제목의 「12/15 업데이트」에 요일을 끼워 넣으면 없는 제목이 된다(#791).
+  // 답을 손볼 때 날짜를 건드리지 않을 이름(도구가 「」로 적은 제목, core/quotedName.js toolNamesWithDigits).
   const verbatim = new Set();
   const noteVerbatim = (data) => {
-    const summary = typeof data?.summary === "string" ? data.summary : "";
-    for (const m of summary.matchAll(/「([^」\n]{3,80})」/g)) {
-      if (verbatim.size >= VERBATIM_LIMIT) return;
-      if (/\d/.test(m[1])) verbatim.add(m[1]);
-    }
+    for (const name of toolNamesWithDigits(data)) if (verbatim.size < VERBATIM_LIMIT) verbatim.add(name);
   };
 
   const noteTurn = (names, wrapped, usage, audits, diagnostics) => {

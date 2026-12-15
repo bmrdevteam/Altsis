@@ -599,7 +599,7 @@ export const runSearch = async (
 
   const draft = toDraft({ sql, columns: queryResult.columns, rows: queryResult.rows, vizCode, tableTruncated });
   logUsage(true);
-  const facts = [...searchAnswerFacts({ aggregates, rowCount: storedRows.length, truncated, season, seasonScope }), ...((await deps.quotedTitleFacts?.({ question: userQuestion, specs, tables: resolveTables(sql), grade, load: deps.loadCatalogTables })) || [])];
+  const facts = [...((await deps.quotedTitleFacts?.({ question: userQuestion, specs, tables: resolveTables(sql), grade, load: deps.loadCatalogTables })) || []), ...searchAnswerFacts({ aggregates, rowCount: storedRows.length, truncated, season, seasonScope })]; // 따옴표 이름 사실을 앞에(#1242: 답 확인은 앞 3줄만 봄)
   return {
     text: summary,
     draft,

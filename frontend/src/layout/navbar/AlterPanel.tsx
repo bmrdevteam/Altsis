@@ -38,6 +38,7 @@ import AskCard from "./alterUi/AskCard";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
+import { useAskConfirm } from "./alterUi/useAskConfirm";
 import { useTaskResume } from "./alterUi/useTaskResume";
 import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
@@ -1692,13 +1693,14 @@ const AlterPanel = ({ onClose }: Props) => {
     setSelectedHistoryIds(new Set());
   }, []);
 
+  // 지우기 확인은 패널 안 확인창으로 묻는다. window.confirm은 브라우저가 막으면 말없이 false라 삭제가 안 됐다(#1343).
+  const { ask: askConfirm, dialog: askDialog } = useAskConfirm();
   const deleteConversation = async (id: string) => {
-    if (isWorking && conversationId === id) return;
+    // 진행 중인 대화는 지우지 않는다. 말없이 돌아가면 메뉴가 고장 난 것처럼 보이므로 까닭을 알린다(#1343).
+    if (isWorking && conversationId === id) return setError("진행 중인 대화는 삭제할 수 없습니다.");
     // 메뉴가 항목마다 같은 자리에 있어 한 번 잘못 누르면 대화가 사라졌다(#795). 지우기 전에 한 번 묻는다.
     const title = conversations.find((c) => c._id === id)?.title?.trim();
-    const confirmed = window.confirm(
-      `${title ? `「${title.slice(0, 40)}」 ` : "이 "}대화를 삭제할까요? 삭제하면 되돌릴 수 없습니다.`
-    );
+    const confirmed = await askConfirm(`${title ? `「${title.slice(0, 40)}」 ` : "이 "}대화를 삭제할까요? 삭제하면 되돌릴 수 없습니다.`);
     if (!confirmed) return;
     try {
       const res = await fetch(`${alterApiBase()}/alter/conversations/${id}`, {
@@ -1735,11 +1737,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setError("진행 중인 대화는 삭제할 수 없습니다.");
       return;
     }
-    const confirmed = window.confirm(
-      targets.length === 1
-        ? "이 대화를 삭제할까요? 삭제하면 되돌릴 수 없습니다."
-        : `선택한 ${targets.length}개 대화를 삭제할까요? 삭제하면 되돌릴 수 없습니다.`
-    );
+    const confirmed = await askConfirm(`${targets.length === 1 ? "이 대화를" : `선택한 ${targets.length}개 대화를`} 삭제할까요? 삭제하면 되돌릴 수 없습니다.`);
     if (!confirmed) return;
 
     setHistoryDeleting(true);
@@ -3349,12 +3347,13 @@ const AlterPanel = ({ onClose }: Props) => {
       );
       if (
         dropped.length > 0 &&
-        !window.confirm(
+        !(await askConfirm(
           `초안을 반영하면 지금 양식의 문항 ${dropped.length}개가 사라집니다: ${dropped
             .slice(0, 5)
             .map((label) => `「${label}」`)
-            .join(", ")}${dropped.length > 5 ? " 등" : ""}. 저장하면 그 문항의 응답도 볼 수 없게 됩니다. 반영할까요?`
-        )
+            .join(", ")}${dropped.length > 5 ? " 등" : ""}. 저장하면 그 문항의 응답도 볼 수 없게 됩니다. 반영할까요?`,
+          "반영"
+        ))
       ) {
         return;
       }
@@ -5133,7 +5132,7 @@ const AlterPanel = ({ onClose }: Props) => {
     </>
   );
 
-  const panelBody = showHistory ? historyListView : conversationView;
+  const panelBody = (<>{showHistory ? historyListView : conversationView}{askDialog}</>);
 
   if (isOpen && isFullscreen && typeof document !== "undefined") {
     return createPortal(
