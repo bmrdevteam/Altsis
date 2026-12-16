@@ -6,6 +6,7 @@ import TableCellPanel from "./panels/TableCellPanel";
 import ParagraphPanel from "./panels/ParagraphPanel";
 import InputPanel from "./panels/InputPanel";
 import ImagePanel from "./panels/ImagePanel";
+import ChartPanel from "./panels/ChartPanel";
 
 const Sidebar = () => {
   const selectedBlock = useEditorStore((s) => {
@@ -23,6 +24,7 @@ const Sidebar = () => {
         {blockType === "paragraph" && <ParagraphPanel />}
         {blockType === "input" && <InputPanel />}
         {blockType === "image" && <ImagePanel />}
+        {blockType === "chart" && <ChartPanel />}
       </div>
     </div>
   );

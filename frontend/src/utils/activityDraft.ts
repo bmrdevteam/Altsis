@@ -31,6 +31,9 @@ const FIELD_TYPES = new Set<TAltFormFieldType>([
   "content",
   "docResponse",
   "aiChat",
+  "signature",
+  "drawing",
+  "location",
 ]);
 
 const OPTION_TYPES = new Set<TAltFormFieldType>([
