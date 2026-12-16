@@ -44,10 +44,21 @@ describe("활동에 내 응답 내기 (#1362)", () => {
   });
 
   test("비공개 활동이면 「비공개라 응답을 받지 않는다」는 까닭과 공개로 바꾸는 다음 일을 준다", async () => {
-    const out = await submitFormResponse.propose(ctx(form({ isDraft: true })), { answers: [{ answer: "파랑0829" }] });
+    const out = await submitFormResponse.propose(ctx(form({ isDraft: true, creator: me })), { answers: [{ answer: "파랑0829" }] });
     expect(out.error).toBe("INVALID_INPUT");
     expect(out.summary).toContain("비공개(게시 전)라 응답을 받지 않습니다");
-    expect(out.offer.tool).toBe("change_setting");
+    expect(out.summary).toContain("권한 문제가 아님");
+    // 작성자에게는 그 활동 id를 넣은 공개 카드를 바로 내게 한다(이름으로 다시 찾다 놓치지 않게, #1362).
+    expect(out.offer).toMatchObject({ tool: "change_setting", card: true });
+    expect(out.offer.text).toContain(`target "${FORM_ID}"`);
+    expect(out.offer.text).toContain('"activity.visibility"');
+  });
+
+  test("비공개 활동을 작성자가 아닌 사람이 내려 하면 카드 대신 누가 공개로 바꾸는지 알린다", async () => {
+    const other = new Types.ObjectId();
+    const out = await submitFormResponse.propose(ctx(form({ isDraft: true, creator: other, creatorName: "피클" })), { answers: [{ answer: "파랑" }] });
+    expect(out.offer).toBeUndefined();
+    expect(out.summary).toContain("활동 작성자(피클)만");
   });
 
   test("이름으로 찾은 활동도 같은 판정을 쓴다", async () => {

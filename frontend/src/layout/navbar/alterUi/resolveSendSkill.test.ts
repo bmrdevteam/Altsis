@@ -1,4 +1,4 @@
-import { asksInsteadOfDrafting, resolveSendSkill } from "./resolveSendSkill";
+import { asksInsteadOfDrafting, copiesActivity, resolveSendSkill } from "./resolveSendSkill";
 
 describe("resolveSendSkill", () => {
   test("old chat mode on docs page goes to the agent, never document-review", () => {
@@ -117,5 +117,20 @@ describe("#776 묻기만 한 말은 작성·점검 칩이어도 대화로", () =
         text: "탐구 과정이 드러나게 써 줘",
       })
     ).toBe("evaluation-draft");
+  });
+});
+
+describe("활동 복사 말은 작성·점검 칩이어도 대화로(#1423)", () => {
+  const copy = "지금 연 '30R 활동 A' 양식을 복사해서 복사본 이름을 '30R 사본 검증'으로 해 줘.";
+  it("activity-draft 칩에서 복사 요청은 agent", () => {
+    expect(resolveSendSkill({ selectedSkill: "activity-draft", pageType: "activity", text: copy })).toBe("agent");
+  });
+  it("복사하지 말라는 말이나 다듬기 요청은 그대로 초안", () => {
+    expect(resolveSendSkill({ selectedSkill: "activity-draft", pageType: "activity", text: "복사하지 말고 문항 순서만 바꿔 줘" })).toBe("activity-draft");
+    expect(resolveSendSkill({ selectedSkill: "activity-draft", pageType: "activity", text: "문항 하나 더 추가해 줘" })).toBe("activity-draft");
+  });
+  it("copiesActivity는 띄어 쓴 말도 본다", () => {
+    expect(copiesActivity("사본 하나 만들어 줘")).toBe(true);
+    expect(copiesActivity("복사본에서만 순서를 바꿔")).toBe(false);
   });
 });
