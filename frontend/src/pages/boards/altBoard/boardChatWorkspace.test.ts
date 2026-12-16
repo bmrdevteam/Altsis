@@ -3,7 +3,9 @@ import {
   activeMentionQuery,
   firstUnreadMessageId,
   insertMention,
+  isQuietNewMessage,
   mentionsName,
+  roomBadgeCount,
 } from "./boardChatWorkspace";
 
 const msg = (id: string, sender: string, at: string, extra = {}) =>
@@ -53,5 +55,22 @@ describe("firstUnreadMessageId", () => {
   it("returns null when everything was read or nothing is known", () => {
     expect(firstUnreadMessageId(list, "me", "2026-12-15T04:00:00Z")).toBeNull();
     expect(firstUnreadMessageId(list, "me", undefined)).toBeNull();
+  });
+});
+
+describe("muted rooms", () => {
+  it("leaves muted rooms out of badge totals", () => {
+    expect(roomBadgeCount({ unreadCount: 4 })).toBe(4);
+    expect(roomBadgeCount({ unreadCount: 4, isMuted: true })).toBe(0);
+    expect(roomBadgeCount({})).toBe(0);
+  });
+
+  it("stays quiet for muted rooms unless I am mentioned", () => {
+    expect(isQuietNewMessage({ muted: true, message: { content: "안녕" } }, "김하늘")).toBe(true);
+    expect(
+      isQuietNewMessage({ muted: true, message: { content: "@김하늘 확인" } }, "김하늘")
+    ).toBe(false);
+    expect(isQuietNewMessage({ muted: false, message: { content: "안녕" } }, "김하늘")).toBe(false);
+    expect(isQuietNewMessage({}, "김하늘")).toBe(false);
   });
 });

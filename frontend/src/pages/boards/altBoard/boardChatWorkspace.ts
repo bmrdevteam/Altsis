@@ -1,8 +1,8 @@
 /**
- * 보드 채팅 워크스페이스 기능 도우미: @멘션 입력, 안 읽은 첫 메시지.
+ * 보드 채팅 워크스페이스 기능 도우미: @멘션 입력, 안 읽은 첫 메시지, 알림 끈 방 뱃지.
  * 멘션 규칙은 backend/src/services/boardChatWorkspace.js(mentionsName)와 같다.
  */
-import { TChatMessage } from "types/chat";
+import { TChatMessage, TChatRoom } from "types/chat";
 
 /** 입력 끝에서 쓰는 중인 "@검색어" (없으면 null). "@"만 쳤으면 "" */
 export function activeMentionQuery(text: string): string | null {
@@ -50,3 +50,16 @@ export function firstUnreadMessageId(
 /** 메시지 묶음 DOM id (찾기 결과·안 읽음 위치로 이동할 때 씀) */
 export const boardChatMessageDomId = (messageId: string) =>
   `board-chat-msg-${messageId}`;
+
+/** 상단바·보드 탭 뱃지에 셀 안 읽은 수. 알림을 끈 방은 세지 않는다 (방 목록에는 흐리게 보인다) */
+export function roomBadgeCount(room: Pick<TChatRoom, "unreadCount" | "isMuted">) {
+  return room.isMuted ? 0 : room.unreadCount ?? 0;
+}
+
+/** 새 메시지 소켓 알림이 알림을 끈 방에서 온 것이고 나를 멘션하지도 않았는지 (소리·뱃지 건너뜀) */
+export function isQuietNewMessage(
+  data: { muted?: boolean; message?: Pick<TChatMessage, "content"> },
+  myName?: string
+) {
+  return !!data.muted && !mentionsName(data.message?.content, myName);
+}

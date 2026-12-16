@@ -35,6 +35,11 @@ import BoardChatMentionSuggest, { TMentionCandidate } from "./BoardChatMentionSu
 import { useBoardChatScroll } from "./useBoardChatScroll";
 import { activeMentionQuery, boardChatMessageDomId, firstUnreadMessageId, insertMention, mentionsName } from "./boardChatWorkspace";
 import ws from "./boardChatWorkspace.module.scss";
+import BoardChatNoticeBar from "./BoardChatNoticeBar";
+import BoardChatEditBanner from "./BoardChatEditBanner";
+import BoardChatMuteButton from "./BoardChatMuteButton";
+import { useBoardChatEdit } from "./useBoardChatEdit";
+import { useBoardChatNotice } from "./useBoardChatNotice";
 
 type BoardMember = {
   user: string;
@@ -135,6 +140,22 @@ const BoardChatTab = ({
         boardName: board.name,
         dataExpand: opts?.dataExpand,
       }),
+  });
+  const notice = useBoardChatNotice({
+    boardId: board._id,
+    roomId,
+    room,
+    socket,
+    onRoomUpdated,
+  });
+  const edit = useBoardChatEdit({
+    boardId: board._id,
+    roomId,
+    input: newMessage,
+    setInput: setNewMessage,
+    setMessages,
+    onNoticeChange: notice.setNotice,
+    focusInput: () => setInputFocusNonce((n) => n + 1),
   });
   const { newBelow, handleScroll: trackScroll, jumpToLatest, flashMessage } =
     useBoardChatScroll({
@@ -374,7 +395,9 @@ const BoardChatTab = ({
   };
 
   // 찾기 결과로 옮겨 간다. 아직 안 불러온 옛 메시지면 거기까지 더 불러온다(최대 600개).
-  const handleJumpToMessage = async (target: TChatMessage) => {
+  const handleJumpToMessage = async (
+    target: Pick<TChatMessage, "_id" | "createdAt">
+  ) => {
     if (flashMessage(target._id)) return true;
     let loaded = messages;
     for (let round = 0; round < 6 && loaded.length > 0; round += 1) {
@@ -426,6 +449,12 @@ const BoardChatTab = ({
         // error handled by useAPIv2
       }
       setIsSending(false);
+      return;
+    }
+
+    // 메시지 고치는 중이면 보내지 않고 고친다
+    if (edit.editing) {
+      await edit.submit();
       return;
     }
 
@@ -611,6 +640,13 @@ const BoardChatTab = ({
               멤버 {participants.length}
             </button>
           )}
+          {room && (
+            <BoardChatMuteButton
+              boardId={board._id}
+              room={room}
+              onRoomUpdated={onRoomUpdated}
+            />
+          )}
           <button
             type="button"
             className={style.nav_btn}
@@ -634,6 +670,24 @@ const BoardChatTab = ({
           )}
         </div>
       </div>
+
+      {notice.notice && (
+        <BoardChatNoticeBar
+          notice={notice.notice}
+          canManage={canManageMembers}
+          onOpen={() => {
+            const target = notice.notice;
+            if (!target) return;
+            handleJumpToMessage({
+              _id: target.message,
+              createdAt: target.sentAt || new Date(0).toISOString(),
+            }).then((found) => {
+              if (!found) window.alert("공지 메시지를 찾지 못했어요.");
+            });
+          }}
+          onUnpin={notice.unpin}
+        />
+      )}
 
       {showSearch && (
         <BoardChatSearchPanel
@@ -768,13 +822,18 @@ const BoardChatTab = ({
                               삭제된 메시지입니다
                             </span>
                           ) : (
-                            <ChatMessageContent
-                              message={msg}
-                              onImageClick={(url) => setLightboxUrl(url)}
-                              onFileDownload={handleFileDownload}
-                              inBubble
-                              tone={isMine ? "own" : "other"}
-                            />
+                            <>
+                              <ChatMessageContent
+                                message={msg}
+                                onImageClick={(url) => setLightboxUrl(url)}
+                                onFileDownload={handleFileDownload}
+                                inBubble
+                                tone={isMine ? "own" : "other"}
+                              />
+                              {msg.isEdited && (
+                                <span className={ws.edited_mark}>(수정됨)</span>
+                              )}
+                            </>
                           )}
                         </div>
                         {compact && timeHere ? timeMeta : null}
@@ -807,6 +866,22 @@ const BoardChatTab = ({
                               onDelete={
                                 isMine && !msg.isDeleted
                                   ? () => handleDeleteMessage(msg._id)
+                                  : undefined
+                              }
+                              onEdit={
+                                isMine && !msg.isDeleted && msg.messageType === "text"
+                                  ? () => {
+                                      setActiveDeleteId(null);
+                                      edit.start(msg);
+                                    }
+                                  : undefined
+                              }
+                              onPinNotice={
+                                canManageMembers && canQuoteOrReact(msg)
+                                  ? () => {
+                                      setActiveDeleteId(null);
+                                      notice.pin(msg);
+                                    }
                                   : undefined
                               }
                             />
@@ -878,6 +953,7 @@ const BoardChatTab = ({
 
       {/* Input */}
       <div className={`${style.input_area} ${ws.composer_wrap}`}>
+        {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
         {mentionQuery !== null && (
           <BoardChatMentionSuggest
             query={mentionQuery}
@@ -902,11 +978,25 @@ const BoardChatTab = ({
           onChange={handleInputChange}
           onSend={handleSend}
           onPaste={handlePaste}
-          placeholder="메시지를 입력하세요..."
-          disabled={isSending}
-          sendDisabled={isSending || (!newMessage.trim() && !pendingFile)}
+          onKeyDown={
+            edit.editing
+              ? (e) => {
+                  // 고치는 중: Esc 취소, Enter 저장 (onKeyDown을 넘기면 입력칸의 기본 Enter 처리는 빠진다)
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    edit.cancel();
+                  } else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    handleSend();
+                  }
+                }
+              : undefined
+          }
+          placeholder={edit.editing ? "고친 메시지를 입력하세요" : "메시지를 입력하세요..."}
+          disabled={isSending || edit.isSaving}
+          sendDisabled={isSending || edit.isSaving || (!newMessage.trim() && !pendingFile)}
           sendActive={!!(newMessage.trim() || pendingFile)}
-          sendTitle="전송"
+          sendTitle={edit.editing ? "수정" : "전송"}
           focusNonce={inputFocusNonce}
           leftSlot={
             <button

@@ -1,8 +1,16 @@
 import {
   buildRoomMessageQuery,
   findMentionedParticipants,
+  isRoomMutedFor,
   mentionsName,
+  sendBoardChatPushes,
+  toMyRoomView,
 } from "../../src/services/boardChatWorkspace.js";
+import { sendChatWebPushes } from "../../src/services/webPush.js";
+
+jest.mock("../../src/services/webPush.js", () => ({
+  sendChatWebPushes: jest.fn(),
+}));
 
 describe("buildRoomMessageQuery", () => {
   it("keeps the plain room query and paging", () => {
@@ -43,5 +51,51 @@ describe("mentions", () => {
       "b"
     );
     expect(found.map((p) => p.user)).toEqual(["a"]);
+  });
+});
+
+describe("room mute", () => {
+  const room = {
+    _id: "r1",
+    isGeneral: true,
+    participants: [
+      { user: "a", userName: "김하늘", isMuted: true },
+      { user: "b", userName: "이바다", isMuted: false },
+      { user: "c", userName: "박산" },
+    ],
+  };
+
+  it("shows only my own mute setting", () => {
+    expect(isRoomMutedFor(room, "a")).toBe(true);
+    expect(isRoomMutedFor(room, "c")).toBe(false);
+    const mine = toMyRoomView(room, "a");
+    expect(mine.isMuted).toBe(true);
+    expect(mine.participants.some((p) => "isMuted" in p)).toBe(false);
+    expect(toMyRoomView(room, "b").isMuted).toBe(false);
+  });
+
+  it("skips pushes to muted people unless they are mentioned", () => {
+    sendChatWebPushes.mockResolvedValue(undefined);
+    const recipients = [
+      { user: "a", userId: "a", isMuted: true },
+      { user: "b", userId: "b", isMuted: false },
+    ];
+    const args = {
+      academyId: "ac",
+      board: { _id: "bd", name: "개발팀" },
+      room,
+      sender: { _id: "c", userName: "박산" },
+      recipients,
+      body: "안녕",
+    };
+
+    sendBoardChatPushes({ ...args, content: "안녕하세요" });
+    expect(sendChatWebPushes).toHaveBeenCalledTimes(1);
+    expect(sendChatWebPushes.mock.calls[0][0].recipients.map((r) => r.user)).toEqual(["b"]);
+
+    sendChatWebPushes.mockClear();
+    sendBoardChatPushes({ ...args, content: "@김하늘 확인해 주세요" });
+    const sent = sendChatWebPushes.mock.calls.map((c) => c[0].recipients.map((r) => r.user));
+    expect(sent).toEqual([["a"], ["b"]]);
   });
 });

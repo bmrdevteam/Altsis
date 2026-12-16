@@ -2000,3 +2000,14 @@
   color: var(--accent-3);
   font-size: 14px;
 }
+
+/* 알림을 끈 보드 채팅방 */
+.muted_icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--accent-4);
+}
+
+.unread_badge_muted {
+  opacity: 0.55;
+}

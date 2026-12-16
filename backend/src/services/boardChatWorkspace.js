@@ -1,5 +1,5 @@
 /**
- * 보드 채팅 워크스페이스 기능: 방 안 메시지 찾기, @멘션.
+ * 보드 채팅 워크스페이스 기능: 방 안 메시지 찾기, @멘션, 방별 알림 끄기.
  * @namespace Services.BoardChatWorkspace
  */
 import { logger } from "../log/logger.js";
@@ -45,8 +45,31 @@ export const findMentionedParticipants = (content, participants, senderId) =>
       String(p.user) !== String(senderId) && mentionsName(content, p.userName)
   );
 
+/** 그 사람이 이 방 알림을 껐는지 */
+export const isRoomMutedFor = (room, userId) =>
+  !!userId &&
+  (room?.participants || []).some(
+    (p) => String(p.user) === String(userId) && p.isMuted === true
+  );
+
+/**
+ * 응답용 방: 내 알림 끔 여부만 room.isMuted로 두고, 다른 사람의 알림 끔 여부는 지운다.
+ * @param {Object} roomObj - plain object
+ * @param {string|ObjectId} userId
+ */
+export const toMyRoomView = (roomObj, userId) => {
+  const isMuted = isRoomMutedFor(roomObj, userId);
+  const participants = (roomObj.participants || []).map((p) => {
+    const rest = { ...p };
+    delete rest.isMuted;
+    return rest;
+  });
+  return { ...roomObj, participants, isMuted };
+};
+
 /**
  * 보드 채팅 푸시. 멘션된 사람에게는 "언급" 제목으로 따로 보낸다.
+ * 이 방 알림을 끈 사람(recipient.isMuted)은 멘션될 때만 받는다.
  */
 export const sendBoardChatPushes = ({
   academyId,
@@ -73,7 +96,9 @@ export const sendBoardChatPushes = ({
     },
     {
       title: roomLabel,
-      list: recipients.filter((r) => !mentioned.has(String(r.user))),
+      list: recipients.filter(
+        (r) => !mentioned.has(String(r.user)) && !r.isMuted
+      ),
     },
   ];
   for (const { title, list } of groups) {

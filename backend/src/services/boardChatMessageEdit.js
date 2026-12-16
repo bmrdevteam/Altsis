@@ -1,0 +1,95 @@
+/**
+ * 보드 채팅 메시지 수정과 방 공지 고정.
+ * @namespace Services.BoardChatMessageEdit
+ */
+import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED } from "../messages/index.js";
+
+/** 고친 본문 최대 길이 (보내기와 같은 말풍선에 들어가는 정도) */
+export const MAX_EDIT_LENGTH = 5000;
+/** 공지 띠에 남기는 본문 길이 */
+const NOTICE_CONTENT_LENGTH = 300;
+
+const sameId = (a, b) => a != null && b != null && String(a) === String(b);
+
+/**
+ * 메시지를 고칠 수 있는지. 내 글 메시지만, 지운 메시지·사진·파일·시스템 메시지는 안 된다.
+ * @returns {{ status: number, message: string } | null}
+ */
+export const getEditError = ({ message, room, userId, content }) => {
+  if (!message || !sameId(message.room, room?._id)) {
+    return { status: 403, message: PERMISSION_DENIED };
+  }
+  if (!sameId(message.sender, userId)) {
+    return { status: 403, message: PERMISSION_DENIED };
+  }
+  if (message.isDeleted || message.messageType !== "text") {
+    return { status: 403, message: PERMISSION_DENIED };
+  }
+  if (typeof content !== "string" || !content.trim()) {
+    return { status: 400, message: FIELD_REQUIRED("content") };
+  }
+  if (content.length > MAX_EDIT_LENGTH) {
+    return { status: 400, message: FIELD_INVALID("content") };
+  }
+  return null;
+};
+
+/** 공지·목록 미리보기에 쓸 본문 */
+export const messagePreview = (message) => {
+  if (message.messageType === "image") return "[이미지]";
+  if (message.messageType === "file") {
+    return `[파일] ${message.attachment?.fileName || ""}`.trim();
+  }
+  return String(message.content || "").slice(0, NOTICE_CONTENT_LENGTH);
+};
+
+/**
+ * 공지로 올릴 수 있는 메시지인지 (그 방의 지우지 않은 일반 메시지)
+ */
+export const canPinAsNotice = (message, room) =>
+  !!message &&
+  sameId(message.room, room?._id) &&
+  !message.isDeleted &&
+  message.messageType !== "system";
+
+/** 방 공지 값 */
+export const buildRoomNotice = (message, user, now = new Date()) => ({
+  message: message._id,
+  content: messagePreview(message),
+  messageType: message.messageType,
+  senderName: message.senderName,
+  sentAt: message.createdAt,
+  pinnedBy: user._id,
+  pinnedByName: user.userName,
+  pinnedAt: now,
+});
+
+/**
+ * 원본 메시지가 바뀌면 공지도 맞춘다. 지웠으면 공지를 내린다.
+ * @returns {boolean} 공지가 바뀌었는지
+ */
+export const syncNoticeWithMessage = (room, message) => {
+  if (!room?.notice || !sameId(room.notice.message, message?._id)) return false;
+  if (message.isDeleted) {
+    room.notice = null;
+    return true;
+  }
+  const content = messagePreview(message);
+  if (room.notice.content === content) return false;
+  room.notice.content = content;
+  return true;
+};
+
+/**
+ * 고친 메시지가 방의 마지막 메시지면 목록 미리보기도 고친 본문으로 바꾼다.
+ * (lastMessage.sentAt은 메시지를 만든 뒤에 찍혀 시각으로는 맞출 수 없어 최신 메시지 id로 본다)
+ * @param {Object} room
+ * @param {Object} message - 고친 메시지
+ * @param {string|ObjectId|null} latestMessageId - 그 방에서 가장 최근 메시지 id
+ * @returns {boolean} 바뀌었는지
+ */
+export const syncLastMessageWithEdit = (room, message, latestMessageId) => {
+  if (!room?.lastMessage || !sameId(message?._id, latestMessageId)) return false;
+  room.lastMessage.content = String(message.content).substring(0, 100);
+  return true;
+};

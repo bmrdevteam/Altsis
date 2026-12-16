@@ -35,6 +35,7 @@ import {
   INVALID_FILE_TYPE,
 } from "../messages/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { toMyRoomView } from "../services/boardChatWorkspace.js";
 
 /**
  * @memberof APIs.ChatAPI
@@ -353,7 +354,7 @@ export const findBoardRooms = async (req, res) => {
           ).countDocuments(query);
           const boardDoc = boardById[String(room.board)];
           return {
-            ...room,
+            ...toMyRoomView(room, req.user._id),
             board: room.board ? String(room.board) : undefined,
             boardName: boardDoc?.name,
             coursePath: resolveCoursePath(boardDoc),

@@ -97,6 +97,8 @@ const reactionSchema = mongoose.Schema(
  * @prop {TReadBy[]} readBy - users who read this message
  * @prop {TReaction[]} reactions - emoji reactions
  * @prop {boolean} isDeleted=false - soft delete flag
+ * @prop {boolean} isEdited=false - 보낸 뒤 본문을 고쳤는지
+ * @prop {Date?} editedAt - 마지막으로 고친 때
  */
 const chatMessageSchema = mongoose.Schema(
   {
@@ -114,6 +116,8 @@ const chatMessageSchema = mongoose.Schema(
     readBy: [readBySchema],
     reactions: { type: [reactionSchema], default: [] },
     isDeleted: { type: Boolean, default: false },
+    isEdited: { type: Boolean, default: false },
+    editedAt: Date,
   },
   { timestamps: true }
 );

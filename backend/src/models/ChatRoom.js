@@ -23,6 +23,7 @@ import { conn } from "../_database/mongodb/index.js";
  * @prop {string?} profile - profile image URL
  * @prop {Date} joinedAt - when user joined the room
  * @prop {Date?} lastReadAt - last time user read messages
+ * @prop {boolean} isMuted=false - 이 방 알림 끔 (멘션은 그대로 알림). 응답에서는 본인 것만 room.isMuted로 보낸다
  */
 const chatParticipantSchema = mongoose.Schema(
   {
@@ -34,6 +35,35 @@ const chatParticipantSchema = mongoose.Schema(
     lastReadAt: Date,
     isPinned: { type: Boolean, default: false },
     isArchived: { type: Boolean, default: false },
+    isMuted: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
+/**
+ * @memberof Models.ChatRoom
+ * @typedef TChatRoomNotice
+ *
+ * @description 방 위에 고정한 공지 (방마다 하나). 원본 메시지를 고치면 같이 고치고, 지우면 내린다.
+ * @prop {ObjectId} message - 고정한 메시지
+ * @prop {string} content - 메시지 본문 (원본과 같이 갱신)
+ * @prop {string} messageType
+ * @prop {string} senderName - 원본 메시지를 보낸 사람
+ * @prop {Date} sentAt - 원본 메시지를 보낸 때
+ * @prop {ObjectId} pinnedBy
+ * @prop {string} pinnedByName
+ * @prop {Date} pinnedAt
+ */
+const noticeSchema = mongoose.Schema(
+  {
+    message: { type: mongoose.Types.ObjectId, required: true },
+    content: String,
+    messageType: String,
+    senderName: String,
+    sentAt: Date,
+    pinnedBy: mongoose.Types.ObjectId,
+    pinnedByName: String,
+    pinnedAt: Date,
   },
   { _id: false }
 );
@@ -90,6 +120,7 @@ const chatRoomSettingsSchema = mongoose.Schema(
  * @prop {TLastMessage?} lastMessage - last message preview
  * @prop {boolean} isActive=true - whether room is active
  * @prop {TChatRoomSettings?} settings - room permission settings
+ * @prop {TChatRoomNotice?} notice - 방 위에 고정한 공지
  */
 const chatRoomSchema = mongoose.Schema(
   {
@@ -113,6 +144,7 @@ const chatRoomSchema = mongoose.Schema(
     lastMessage: lastMessageSchema,
     isActive: { type: Boolean, default: true },
     settings: chatRoomSettingsSchema,
+    notice: { type: noticeSchema, default: null },
   },
   { timestamps: true }
 );

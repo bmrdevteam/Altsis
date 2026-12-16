@@ -66,7 +66,7 @@ import { TRegistration } from "types/registrations";
 import { TSyllabus } from "types/syllabuses";
 import { TEnrollment } from "types/enrollments";
 import { TNotification, TNotificationSettings } from "types/notification";
-import { TChatRoom, TChatMessage, TChatUser, TChatRoomSettings, TChatFile } from "types/chat";
+import { TChatRoom, TChatMessage, TChatUser, TChatRoomSettings, TChatFile, TChatRoomNotice } from "types/chat";
 import { TBoard, TBoardFavorite, TBoardMembers, TBoardNotificationEvents, TMemberUser } from "types/board";
 import { TPost, TPostAttachment } from "types/post";
 
@@ -5058,6 +5058,66 @@ export default function useAPIv2() {
   }
 
   /**
+   * UBoardChatMessage API
+   * @description 보드 채팅 내 글 메시지 고치기. 공지로 올린 글이면 바뀐 공지도 준다
+   */
+  async function UBoardChatMessage(props: {
+    params: { boardId: string; roomId: string; messageId: string };
+    data: { content: string };
+  }) {
+    const { message, notice } = await database.U({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/messages/${props.params.messageId}`,
+      data: props.data,
+    });
+    return {
+      message: message as TChatMessage,
+      notice: (notice ?? null) as TChatRoomNotice | null,
+    };
+  }
+
+  /**
+   * UBoardChatRoomNotice API
+   * @description 메시지를 보드 채팅방 공지로 올리기 (보드 관리자·작성자)
+   */
+  async function UBoardChatRoomNotice(props: {
+    params: { boardId: string; roomId: string };
+    data: { messageId: string };
+  }) {
+    const { notice } = await database.U({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/notice`,
+      data: props.data,
+    });
+    return { notice: notice as TChatRoomNotice };
+  }
+
+  /**
+   * DBoardChatRoomNotice API
+   * @description 보드 채팅방 공지 내리기 (보드 관리자·작성자)
+   */
+  async function DBoardChatRoomNotice(props: {
+    params: { boardId: string; roomId: string };
+  }) {
+    return await database.D({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/notice`,
+    });
+  }
+
+  /**
+   * UBoardChatRoomMute API
+   * @description 보드 채팅방 알림 끄기/켜기 (나만)
+   */
+  async function UBoardChatRoomMute(props: {
+    params: { boardId: string; roomId: string };
+    data: { muted: boolean };
+  }) {
+    const { isMuted } = await database.U({
+      location: `boards/${props.params.boardId}/chat/rooms/${props.params.roomId}/mute`,
+      data: props.data,
+    });
+    return { isMuted: !!isMuted };
+  }
+
+  /**
    * DBoardChatMessage API
    * @description 보드 채팅 메시지 삭제 API
    */
@@ -6699,7 +6759,11 @@ export default function useAPIv2() {
       RBoardChatMessages,
       CBoardChatMessage,
       UBoardChatMessageReaction,
+      UBoardChatMessage,
       DBoardChatMessage,
+      UBoardChatRoomNotice,
+      DBoardChatRoomNotice,
+      UBoardChatRoomMute,
       UBoardChatRead,
       CBoardChatFileUpload,
     },

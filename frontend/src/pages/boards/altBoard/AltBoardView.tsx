@@ -42,6 +42,7 @@ import {
 } from "./formAccess";
 import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
 import { alterBoardPlace } from "utils/alterBoardPlace";
+import { isQuietNewMessage, roomBadgeCount } from "./boardChatWorkspace";
 import {
   getActivityBackNav,
   getActivityOpenNav,
@@ -276,7 +277,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
           return;
         }
         const total = rooms.reduce(
-          (sum, room) => sum + (room.unreadCount || 0),
+          (sum, room) => sum + roomBadgeCount(room),
           0
         );
         if (total) setChatUnreadCount(total);
@@ -296,7 +297,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       });
     });
 
-    socket.on("new_message", (data: { boardId?: string }) => {
+    socket.on("new_message", (data: { boardId?: string; muted?: boolean; message?: { content: string } }) => {
+      if (isQuietNewMessage(data, currentUser?.userName)) return;
       if (data.boardId === board._id && activeTabRef.current !== "채팅") {
         setChatUnreadCount((prev) => prev + 1);
       }
