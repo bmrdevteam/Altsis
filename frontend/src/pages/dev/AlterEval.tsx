@@ -22,7 +22,7 @@ type EvalCase = {
 type Done = {
   message?: string;
   text?: string;
-  ask?: { question?: string };
+  ask?: { question?: string; options?: { label?: string }[] };
   draft?: { kind?: string; title?: string; content?: string };
   confirmation?: { skillId?: string; skill?: string; summary?: string; steps?: { n: number; purpose: string }[] };
   tokenUsage?: { total?: number; totalTokens?: number };
@@ -76,6 +76,11 @@ const parseSse = (raw: string) =>
     })
     .filter(Boolean) as { event: string; data: (Done & ToolEvent) | null }[];
 
+/** 되묻는 카드 한 줄: 질문 [보기 / 보기]. */
+const askLine = (ask: { question?: string; options?: { label?: string }[] }) => {
+  const labels = (ask.options || []).map((o) => String(o?.label || "").trim()).filter(Boolean);
+  return labels.length ? `${ask.question} [${labels.join(" / ")}]` : String(ask.question || "");
+};
 const clip = (s: string, n: number) => {
   const flat = String(s || "").replace(/\s+/g, " ").trim();
   return flat.length > n ? `${flat.slice(0, n)}…` : flat;
@@ -175,7 +180,8 @@ const AlterEval = () => {
                 },
               }
             : {}),
-          ...(done?.ask?.question ? { ask: clip(done.ask.question, 400) } : {}),
+          // 되묻는 카드의 보기도 남긴다. 질문만 남기면 가린 비교에서 보기를 냈는지 알 수 없다(9회차 채점).
+          ...(done?.ask?.question ? { ask: clip(askLine(done.ask), 400) } : {}),
           ...(done?.draft?.kind
             ? { draft: { kind: done.draft.kind, title: done.draft.title, content: clip(done.draft.content || "", 2000) } }
             : {}),

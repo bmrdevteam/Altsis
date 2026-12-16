@@ -24,7 +24,7 @@
     "backend/src/alter/core/draftEdit.js": 10,
     "backend/src/alter/core/endWords.js": 1,
     "backend/src/alter/core/errors.js": 2,
-    "backend/src/alter/core/koDates.js": 32,
+    "backend/src/alter/core/koDates.js": 31,
     "backend/src/alter/core/pastedInstructions.js": 4,
     "backend/src/alter/core/searchTerms.js": 5,
     "backend/src/alter/core/statedAmounts.js": 2,
