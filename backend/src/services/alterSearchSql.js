@@ -1,19 +1,25 @@
 /**
  * Alter 검색 스킬 — SELECT 게이트 + 인메모리 SQL (sql.js)
+ *
+ * 실행은 별도 스레드(alterSearchSqlWorker.cjs)에서 하고 시간 제한을 둔다. sql.js는 동기라서
+ * 메인 스레드에서 오래 걸리는 SELECT를 돌리면 서버 전체가 그동안 멈췄다.
  */
 
 import { createRequire } from "module";
 import { existsSync, readFileSync } from "fs";
 import { dirname, join } from "path";
+import { Worker } from "worker_threads";
 
 export const SEARCH_RESULT_CAP = 10000;
 export const SEARCH_STORE_CAP = 10000;
 export const SEARCH_TABLE_ROW_CAP = 10000;
+/** 표 올리기와 SELECT 실행을 합친 시간 한도. 넘기면 실행 스레드를 끊는다. */
+export const SEARCH_SQL_TIMEOUT_MS = 10000;
+export const SEARCH_SQL_TIMEOUT_MESSAGE =
+  "검색이 너무 오래 걸려 멈췄습니다. 조건을 좁혀 다시 물어 주세요.";
 
 const FORBIDDEN =
   /\b(insert|update|delete|drop|alter|create|attach|detach|pragma|replace|vacuum|reindex|analyze|grant|revoke|truncate|merge|copy|into|load_extension|sqlite_master|sqlite_temp)\b/i;
-
-let sqlJsPromise = null;
 
 const resolveSqlJsWasm = () => {
   const require = createRequire(join(process.cwd(), "package.json"));
@@ -30,15 +36,29 @@ const resolveSqlJsWasm = () => {
   throw new Error("sql.js wasm 파일을 찾을 수 없습니다.");
 };
 
-const loadSqlJs = async () => {
-  if (sqlJsPromise) return sqlJsPromise;
-  sqlJsPromise = (async () => {
-    const mod = await import("sql.js");
-    const initSqlJs = mod.default || mod;
-    const wasmBinary = readFileSync(resolveSqlJsWasm());
-    return initSqlJs({ wasmBinary });
-  })();
-  return sqlJsPromise;
+let wasmModulePromise = null;
+
+/** sql.js wasm은 한 번만 컴파일하고 실행 스레드마다 나눠 준다. */
+const loadWasmModule = () => {
+  if (!wasmModulePromise) {
+    wasmModulePromise = WebAssembly.compile(readFileSync(resolveSqlJsWasm())).catch((error) => {
+      wasmModulePromise = null;
+      throw error;
+    });
+  }
+  return wasmModulePromise;
+};
+
+/** 실행 스레드 스크립트. 서버·테스트 모두 backend 폴더에서 돈다(sql.js wasm 경로와 같은 가정). */
+const resolveWorkerScript = () => {
+  const candidates = [
+    join(process.cwd(), "src/services/alterSearchSqlWorker.cjs"),
+    join(process.cwd(), "backend/src/services/alterSearchSqlWorker.cjs"),
+  ];
+  for (const p of candidates) {
+    if (existsSync(p)) return p;
+  }
+  throw new Error("검색 실행 스크립트를 찾을 수 없습니다.");
 };
 
 export const stripSqlComments = (sql) =>
@@ -112,8 +132,6 @@ export const ensureLimit = (sql, cap = SEARCH_RESULT_CAP) => {
   return sql;
 };
 
-const quoteIdent = (name) => `"${String(name).replace(/"/g, '""')}"`;
-
 const sqlValue = (value) => {
   if (value === null || value === undefined) return "NULL";
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
@@ -122,71 +140,50 @@ const sqlValue = (value) => {
   return `'${text.replace(/'/g, "''")}'`;
 };
 
-const inferType = (rows, col) => {
-  for (const row of rows) {
-    const v = row?.[col];
-    if (typeof v === "number" && Number.isFinite(v)) return "REAL";
-    if (typeof v === "boolean") return "INTEGER";
-  }
-  return "TEXT";
+const timeoutError = () => {
+  const err = new Error(SEARCH_SQL_TIMEOUT_MESSAGE);
+  err.code = "SEARCH_SQL_TIMEOUT";
+  return err;
 };
 
 /**
  * 권한 필터된 테이블을 메모리 DB에 올리고 SELECT 실행.
+ * SELECT 검사는 스레드를 띄우기 전에 한다. 실행 오류(없는 열 등)는 code 없이 메시지만 넘겨
+ * 검색 흐름이 한 번 고쳐 쓰게 하고, 시간 초과는 SEARCH_SQL_TIMEOUT으로 끝낸다.
  * @param {string} sql
  * @param {Array<{ name: string, columns: string[], rows: Array<Record<string, unknown>> }>} tables
+ * @param {{ timeoutMs?: number }} [options]
  */
-export const runSelect = async (sql, tables) => {
-  const SQL = await loadSqlJs();
-  const db = new SQL.Database();
-  try {
-    for (const table of tables) {
-      const cols = table.columns.filter(Boolean);
-      if (!cols.length) continue;
-      const colDefs = cols
-        .map((c) => `${quoteIdent(c)} ${inferType(table.rows, c)}`)
-        .join(", ");
-      db.run(`CREATE TABLE ${quoteIdent(table.name)} (${colDefs})`);
-      const insert = `INSERT INTO ${quoteIdent(table.name)} (${cols
-        .map(quoteIdent)
-        .join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`;
-      const stmt = db.prepare(insert);
-      for (const row of table.rows || []) {
-        stmt.bind(
-          cols.map((c) => {
-            const v = row[c];
-            if (v === null || v === undefined) return null;
-            if (typeof v === "number" || typeof v === "boolean") return v;
-            return String(v);
-          })
-        );
-        stmt.step();
-        stmt.reset();
-      }
-      stmt.free();
-    }
-
-    const limited = ensureLimit(assertSelectOnly(sql));
-    const result = db.exec(limited);
-    if (!result.length) {
-      return { columns: [], rows: [], rowCount: 0 };
-    }
-    const columns = result[0].columns || [];
-    const rows = (result[0].values || []).map((vals) => {
-      const obj = {};
-      columns.forEach((col, i) => {
-        obj[col] = vals[i];
-      });
-      return obj;
-    });
-    return {
-      columns,
-      rows,
-      rowCount: rows.length,
+export const runSelect = async (sql, tables, { timeoutMs = SEARCH_SQL_TIMEOUT_MS } = {}) => {
+  const limited = ensureLimit(assertSelectOnly(sql));
+  const wasmModule = await loadWasmModule();
+  const worker = new Worker(resolveWorkerScript(), {
+    workerData: { sql: limited, tables, wasmModule },
+    resourceLimits: { maxOldGenerationSizeMb: 512 },
+  });
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const settle = (error, result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) reject(error);
+      else resolve(result);
     };
-  } finally {
-    db.close();
-  }
+    const timer = setTimeout(() => {
+      settle(timeoutError());
+      worker.terminate().catch(() => {});
+    }, timeoutMs);
+    worker.once("message", (msg) => {
+      if (msg?.ok) settle(null, msg.result);
+      else settle(new Error(msg?.message || "SQL 실행에 실패했습니다."));
+      worker.terminate().catch(() => {});
+    });
+    worker.once("error", (error) => settle(error));
+    worker.once("exit", (code) => {
+      if (!settled) settle(new Error(`검색 실행이 중단되었습니다(${code}).`));
+    });
+  });
 };
 
 /** 테스트에서 값 이스케이프만 필요할 때 */
