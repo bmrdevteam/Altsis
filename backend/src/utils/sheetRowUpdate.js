@@ -23,6 +23,7 @@ const APPROVER_NON_EDITABLE_FIELD_TYPES = new Set([
  * Classify one PUT /alt-sheet-rows/:id field update.
  * Approval state is always a server-side transition.
  * Cancel is allowed only for the latest approver (`canCancelThisField`).
+ * A line edit (`value.lineEdit`) is allowed only for the current approver.
  * Pick circulation may be rewritten by an admin or current approver.
  */
 export function authorizeSheetRowFieldUpdate({
@@ -38,6 +39,12 @@ export function authorizeSheetRowFieldUpdate({
   }
 
   if (field.type === "approval") {
+    if (value?.lineEdit) {
+      if (!isCurrentFieldApprover) {
+        return { ok: false, message: "현재 결재 권한이 없습니다." };
+      }
+      return { ok: true, kind: "approvalLineEdit" };
+    }
     if (value?.status === "cancelled") {
       if (!canCancelThisField) {
         return { ok: false, message: "승인 취소 권한이 없습니다." };

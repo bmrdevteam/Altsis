@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import style from "./altBoard.module.scss";
 import Button from "components/button/Button";
 import { TAltFormField } from "types/altForm";
@@ -10,6 +11,7 @@ import {
 } from "utils/approvalLine";
 import { NO_PRINT_CLASS } from "utils/printArea";
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
+import ApprovalLineEditor, { ApprovalLineEditHistory } from "./ApprovalLineEditor";
 
 type Props = {
   field: TAltFormField;
@@ -21,6 +23,8 @@ type Props = {
   onReject: () => void;
   onCancel?: () => void;
   actionsDisabled?: boolean;
+  /** 지금 차례 승인자가 다음 결재라인을 저장한 뒤 목록에 반영할 때 */
+  onRowUpdated?: (row: TAltSheetRow) => void;
 };
 
 const overallLabel = (status: TApprovalValueV2["overallStatus"]) => {
@@ -39,8 +43,13 @@ const SheetApprovalDocSection = ({
   onReject,
   onCancel,
   actionsDisabled = false,
+  onRowUpdated,
 }: Props) => {
-  const approvalData = normalizeApprovalValue(row.data[field._id], field);
+  // 결재라인을 저장하면 부모가 새 행을 주기 전까지 저장된 값을 보여준다
+  const [savedRow, setSavedRow] = useState<TAltSheetRow | null>(null);
+  useEffect(() => setSavedRow(null), [row]);
+  const viewRow = savedRow ?? row;
+  const approvalData = normalizeApprovalValue(viewRow.data[field._id], field);
 
   if (!approvalData?.steps?.length) {
     const skippedApproved = approvalData?.overallStatus === "approved";
@@ -70,13 +79,13 @@ const SheetApprovalDocSection = ({
         ? style.badgeRejected
         : style.badgePending;
   const isApprover = isCurrentApprover(
-    row.data[field._id],
+    viewRow.data[field._id],
     currentUserId,
     field
   );
   const canCancel =
     !!onCancel &&
-    canCancelLastApproval(row.data[field._id], currentUserId, field);
+    canCancelLastApproval(viewRow.data[field._id], currentUserId, field);
   const hasLegacyReason =
     !approvalData.steps.some((s) => s.reason) && !!approvalData.reason;
 
@@ -94,6 +103,7 @@ const SheetApprovalDocSection = ({
         currentStepIndex={approvalData.currentStep}
         legacyReason={hasLegacyReason ? approvalData.reason : undefined}
       />
+      <ApprovalLineEditHistory value={approvalData} />
 
       {isApprover && status === "pending" && (
         <div
@@ -117,6 +127,16 @@ const SheetApprovalDocSection = ({
               승인
             </Button>
           </div>
+          <ApprovalLineEditor
+            field={field}
+            row={viewRow}
+            approvalData={approvalData}
+            disabled={actionsDisabled}
+            onSaved={(updated) => {
+              setSavedRow({ ...viewRow, data: updated.data });
+              onRowUpdated?.(updated);
+            }}
+          />
         </div>
       )}
 
