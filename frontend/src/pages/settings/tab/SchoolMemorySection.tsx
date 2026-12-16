@@ -3,6 +3,7 @@
  * 관리자가 아니면 읽기만 한다. 학생 이름, 상담·생활지도, 연락처는 서버가 막는다.
  */
 import { useEffect, useState } from "react";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import style from "style/pages/settings/settings.module.scss";
 import { memoryExpiryLabel } from "./memorySettingsModel";
 import {
@@ -38,6 +39,13 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
     load().catch((err) => setError(err?.message || "학교 맥락을 불러오지 못했습니다."));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schoolId]);
+
+  // Alter 확인 카드로 학교 맥락을 저장하면 다시 읽는다(#878).
+  useEffect(
+    () => onAlterRefresh("memory", () => void load().catch((err) => setError(err?.message || "학교 맥락을 불러오지 못했습니다."))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [schoolId]
+  );
 
   if (!schoolId || (!canWrite && rows.length === 0 && !error)) return null;
 
