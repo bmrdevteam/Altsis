@@ -69,6 +69,7 @@ describe("alter tool contract", () => {
       "find_my_form",
       "manage_form",
       "get_form_submission_status",
+      "read_activity",
       "read_form_responses",
       "grade_responses",
       "set_grading",

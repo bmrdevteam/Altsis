@@ -4,6 +4,8 @@
  * 넣을 곳이 없어 아무 일도 하지 않았다. 화면의 편집기가 받는 초안 스킬로 바꾼다.
  */
 
+import { formMeansActivity } from "../core/formScreen.js";
+
 /**
  * 화면 편집기 → 그 편집기가 받는 초안 스킬, 그리고 그 스킬로 바꿔 읽을 초안 스킬.
  * 양식 편집 화면에서 "활동 만들어 줘"는 보드에 새로 만드는 일이라 바꾸지 않는다(activity-draft가 create_activity로 보냄).
@@ -11,10 +13,14 @@
 const EDITOR_DRAFT = { activity: { own: "activity-draft", swaps: ["form-draft"] } };
 
 /**
- * @param {{ skillId?: string }} input use_skill 입력(또는 { skillId })
+ * 보드 화면(활동 목록·문서 탭 등)에서 「질문 2개짜리 새 양식 만들어 줘」는 보드에 만드는 활동이다. 관리자 양식(시간표 틀)
+ * 초안으로 가면 「시간표 초안」 카드가 나왔다(#1194 재검증, 보드 문서 탭). 「양식」은 화면이 정한다(core/formScreen.js).
+ * @param {{ skillId?: string, request?: string }} input use_skill 입력(또는 { skillId })
  * @param {{ pageType?: string } | null} pageContext
+ * @param {string} [message] 사용자 말(관리자 양식을 분명히 말했는지 본다)
  */
-export const screenDraftSkill = (input = {}, pageContext = null) => {
+export const screenDraftSkill = (input = {}, pageContext = null, message = "") => {
+  if (input?.skillId === "form-draft" && formMeansActivity(pageContext, message || input.request)) return { ...input, skillId: "activity-draft" };
   const editor = EDITOR_DRAFT[String(pageContext?.pageType || "")];
   if (!editor || !editor.swaps.includes(input?.skillId)) return input;
   return { ...input, skillId: editor.own };
