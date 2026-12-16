@@ -5,7 +5,7 @@
  */
 
 import { isBriefRequest } from "../core/docContracts.js";
-import { namesDocumentKind } from "../routing/rules/intent.js";
+import { asksToWrite, isQuestionWithoutWriting, namesDocumentKind, postsToBoard } from "../routing/rules/intent.js";
 
 export const INLINE_DRAFT_MAX = 300;
 
@@ -33,4 +33,36 @@ export const isMessageBodyAnswer = (text, message) => {
   if (!isBriefRequest(message) || namesDocumentKind(message)) return false;
   if (/^\s*(?:[-*>#|]|\d+\.)/m.test(body) || /["“”「」]/.test(body)) return false;
   return !ABOUT_MESSAGE.test(body);
+};
+
+/**
+ * 반대 방향: 문서를 써 달라는 요청에 모델이 문서 도구를 부르지 않고 문서 본문을 답에 통째로 쓴 경우.
+ * 수업 계획안이 문서 카드(미리보기·PDF) 없이 채팅 답으로만 나와 옮겨 쓸 곳이 없었다(2026-12-17 기준선 r7·r8).
+ * 저가 모델은 같은 요청에서 어떤 때는 도구를 부르고 어떤 때는 답에 바로 쓴다. 결과 꼴은 요청 종류와 본문 모양으로
+ * 코드가 정한다: 문서 종류를 말하고 쓰라고 한 요청이고, 답이 제목 줄을 둘 넘게 가진 긴 마크다운이면 문서 초안으로 옮긴다.
+ */
+export const DOC_FROM_ANSWER_MIN = 400;
+const FENCE = "```";
+const TITLE_MAX = 120;
+
+const unfence = (text) => {
+  const body = String(text || "").trim();
+  if (!body.startsWith(FENCE) || !body.endsWith(FENCE) || body.length <= FENCE.length * 2) return body;
+  const firstBreak = body.indexOf("\n");
+  if (firstBreak < 0) return body;
+  return body.slice(firstBreak + 1, body.length - FENCE.length).trim();
+};
+
+const headingText = (line) => line.replace(/^#+/, "").trim();
+
+/** 답을 옮길 문서 초안({ title, content }). 옮기지 않으면 null. */
+export const answerAsDocument = (text, message) => {
+  const request = String(message || "");
+  if (!namesDocumentKind(request) || !asksToWrite(request) || postsToBoard(request) || isQuestionWithoutWriting(request)) return null;
+  const content = unfence(text);
+  if (content.length < DOC_FROM_ANSWER_MIN) return null;
+  const headings = content.split("\n").map((line) => line.trim()).filter((line) => line.startsWith("#") && headingText(line));
+  if (headings.length < 2) return null;
+  const title = headingText(headings.find((line) => line.startsWith("# ")) || headings[0]).slice(0, TITLE_MAX);
+  return { title, content };
 };

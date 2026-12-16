@@ -1,4 +1,4 @@
-import { inlineShortDraft } from "../inlineDraft.js";
+import { answerAsDocument, inlineShortDraft } from "../inlineDraft.js";
 import { hasPriorDraft } from "../runAlterAgent.js";
 
 const short = { kind: "document", title: "인사", content: "한 해 동안 고마웠습니다. 새해 복 많이 받으세요." };
@@ -38,5 +38,35 @@ describe("문서 도구 없이 답으로 바로 준 짧은 글(2026-12-11 6차 �
     expect(isMessageBodyAnswer("누구에게 보낼 문자인가요?", ask)).toBe(false);
     expect(isMessageBodyAnswer("- 올 한 해 감사했습니다.", ask)).toBe(false);
     expect(isMessageBodyAnswer("올 한 해 감사했습니다.", "학부모 감사 인사 가정통신문 써 줘")).toBe(false);
+  });
+});
+
+describe("answerAsDocument", () => {
+  const plan = [
+    "```markdown",
+    "# 수업 계획안: 물질의 상태 변화",
+    "- **학습 목표:** 분자 배열을 설명한다.",
+    "## 도입 (5분)",
+    "아이스크림이 녹는 까닭을 묻는다. ".repeat(8),
+    "## 전개 (35분)",
+    "분자 모형으로 상태 변화를 비교한다. ".repeat(8),
+    "## 정리 (5분)",
+    "퀴즈로 점검한다.",
+    "```",
+  ].join("\n");
+
+  it("문서를 써 달라는 요청에 답으로 쓴 긴 문서는 문서 초안으로 옮긴다", () => {
+    const doc = answerAsDocument(plan, "중학교 2학년 과학 '물질의 상태 변화' 45분 1차시 수업 계획안 써 줘");
+    expect(doc.title).toBe("수업 계획안: 물질의 상태 변화");
+    expect(doc.content.startsWith("# 수업 계획안")).toBe(true);
+    expect(doc.content.includes("```")).toBe(false);
+  });
+
+  it("묻는 말·보드 글·짧은 답·제목 없는 답은 옮기지 않는다", () => {
+    expect(answerAsDocument(plan, "수업 계획안에 꼭 들어갈 항목이 뭐야?")).toBeNull();
+    expect(answerAsDocument(plan, "공지를 게시판에 써 줘")).toBeNull();
+    expect(answerAsDocument("# 계획안\n## 도입\n짧음", "수업 계획안 써 줘")).toBeNull();
+    expect(answerAsDocument("긴 글입니다. ".repeat(80), "수업 계획안 써 줘")).toBeNull();
+    expect(answerAsDocument(plan, "오늘 할 일 정리해 줘")).toBeNull();
   });
 });

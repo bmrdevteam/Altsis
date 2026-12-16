@@ -16,7 +16,7 @@ import { dropGuideSourceLabel } from "../../core/answerFormat.js";
 import { notePastedInstruction } from "../../core/pastedInstructions.js";
 import { askLineFor, reviewDraft } from "../reviewDraft.js";
 import { fixStrayScript } from "../strayScript.js";
-import { inlineShortDraft, isMessageBodyAnswer } from "../inlineDraft.js";
+import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer } from "../inlineDraft.js";
 import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, userAsSubject, weekendNote } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
@@ -58,6 +58,13 @@ export const POST_STEPS = [
       } else if (noCard(result) && isMessageBodyAnswer(result.text, env.input.message)) {
         // 문서 도구 없이 답으로 바로 준 짧은 글도 같은 발신 손질을 받는다.
         result.text = withSender({ text: result.text, request: env.input.message, schoolName: env.schoolName, inline: true });
+      } else if (noCard(result) && env.mode === "chat") {
+        // 반대로, 문서 요청에 문서 본문을 답에 통째로 쓴 경우 문서 초안으로 옮긴다(결과 꼴은 코드가 정함).
+        const doc = answerAsDocument(result.text, env.input.message);
+        if (doc) {
+          result.draft = { kind: "document", title: doc.title, content: doc.content, docType: "general", writeMode: "create" };
+          result.text = `「${doc.title}」 문서 초안을 만들었습니다. 카드에서 미리 보고 PDF나 마크다운으로 받을 수 있어요.`;
+        }
       }
       return state;
     },
