@@ -111,6 +111,8 @@ export default defineTool({
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
+  // 이 도구를 부르지 않고 「리마인더 없음」이라 답하지 않게(#1489, core/unbackedLookup.js).
+  stores: ["리마인더", "할 일"],
   untrustedOutput: true,
   promptHints: [
     "source=board 는 보드 양식(미제출·결재·채점)입니다. 수업 평가가 아닙니다. 수업 평가는 source=course 이고 kind=evaluation 인 항목만입니다.",

@@ -106,6 +106,8 @@ export const defineTool = (spec) => {
     promptHints,
     // 이 도구가 하지 않는 일(routing/rules/notFor.js). 대안 카드로 바꿔 치우지 않게 턴 앞 사실과 카드 만들기가 본다.
     notFor: normalizeNotFor(spec.name, spec.notFor),
+    // 이 읽기 도구만 비었는지 말할 수 있는 저장소 이름(#1489). 이 도구를 부르지 않고 「리마인더 없음」이라 답하면 되돌린다(core/unbackedLookup.js).
+    stores: readOnly && Array.isArray(spec.stores) ? spec.stores.map((word) => String(word).replace(/\s+/g, "")).filter(Boolean) : [],
     disabledHint: spec.disabledHint,
     include: typeof spec.include === "function" ? spec.include : () => true,
     needsConfirm: writes,

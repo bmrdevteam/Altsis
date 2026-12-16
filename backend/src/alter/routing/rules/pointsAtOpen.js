@@ -6,3 +6,9 @@
 const THIS_POST_RE = /(?:^|[\s"'「(])(?:이|현재|지금\s*(?:연|열어\s*둔|보는|열린)|열어\s*둔|이\s*화면의?)\s*(?:글|게시물|게시글|공지)(?!자|씨)/;
 
 export const pointsAtOpenPost = (message) => THIS_POST_RE.test(String(message || ""));
+
+// "이 보드", "지금 보드", "여기 게시판"처럼 지금 연 보드를 가리키는 말(readBoardPosts #888에서 이리 옮김, #1494).
+const THIS_BOARD_RE = /(?<![가-힣])(이|지금|현재|여기|열린|연)\s*(보드|게시판)/;
+
+/** 사용자 말이 지금 연 보드를 가리키는가. 보드 고르기(tools/lib/boardTargets.js pickBoard)와 글 읽기가 같이 쓴다. */
+export const pointsAtOpenBoard = (message) => THIS_BOARD_RE.test(String(message || ""));

@@ -2,7 +2,7 @@
  * 진행 중 작업(#877) 요청. 목록(GET /ai/alter/tasks)과 그만두기(POST /ai/alter/tasks/:id/cancel).
  * 이어 하기는 따로 없다. 작업의 cardId를 POST /ai/alter 본문 resume에 실어 보내면 서버가 권한·학기·대화를 다시 본다.
  */
-import type { TAlterPlanStatus } from "./confirmationApi";
+import { stepHead, type TAlterPlanStatus } from "./confirmationApi";
 
 const alterApiBase = () => `${process.env.REACT_APP_SERVER_URL}/api/ai`;
 
@@ -41,7 +41,5 @@ export const cancelTask = async (id: string) => {
  */
 export const taskProgress = (task: TAlterTask) => {
   const done = task.steps.filter((step) => step.status === "done").length;
-  const head = task.steps.find((step) => step.status === "pending" || step.status === "awaiting") || null;
-  const awaiting = head?.status === "awaiting" ? head : null;
-  return { done, total: task.steps.length, next: awaiting ? null : head, awaiting };
+  return { done, total: task.steps.length, ...stepHead(task.steps) };
 };
