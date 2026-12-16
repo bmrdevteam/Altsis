@@ -65,6 +65,7 @@ import editActivity from "./defs/editActivity.tool.js";
 import manageBoard from "./defs/manageBoard.tool.js";
 import decideApprovals from "./defs/decideApprovals.tool.js";
 import remindResponses from "./defs/remindResponses.tool.js";
+import submitFormResponse from "./defs/submitFormResponse.tool.js";
 import manageCourse from "./defs/manageCourse.tool.js";
 import confirmCourse from "./defs/confirmCourse.tool.js";
 import writePost from "./defs/writePost.tool.js";
@@ -132,6 +133,7 @@ const TOOLS = [
   manageBoard,
   decideApprovals,
   remindResponses,
+  submitFormResponse,
   manageCourse,
   confirmCourse,
   writePost,
