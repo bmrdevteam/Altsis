@@ -95,3 +95,26 @@ export const attachNextSteps = async (ctx, findTool) => {
   const notice = skipped.length ? ` 이어 하지 않는 일이 있습니다. 답에서 사용자에게 알리세요: ${planStatusLines({ steps: skipped }).join(" / ")}` : "";
   return ` 남은 일 ${waiting}개를 카드에 붙였습니다. 사용자가 카드를 누르면 저장 뒤에 이어 합니다. 지금 그 일을 하거나 미리 읽지 말고, 다시 요청하라고 하지 마세요.${notice}`;
 };
+
+/**
+ * 새로 만드는 카드(pin 없음)인데 남은 일 칸이 비었고, 사용자 말에 만든 것을 고치거나 옮기거나 지우거나 공개하라는 말이 있으면
+ * 모델에게 한 번 알린다. 7단계 측정에서 「일정 만들고, 만든 다음 모레로 옮겨 줘」의 옮기기를 모델이 칸에 적지 않고
+ * 「저장한 뒤 이어서 하시면 됩니다」라고 사용자에게 넘겼다. 단계를 말에서 뽑지는 않는다(계획 3단계): 같은 입력에 next_steps만 채워
+ * 다시 부르면 카드는 그대로 두고 남은 일만 붙는다(writeConfirm.proposeWrite 같은 항목 길). 보여 주기는 카드가 다시 읽어 싣는다.
+ */
+export const missedStepsNote = (ctx, item) => {
+  const turn = ctx?.writeTurn;
+  if (!turn?.issued || turn.plan || turn.planRef || item?.pin || turn.stepsNudged) return "";
+  const wants = afterSaveActions(ownWords(ctx));
+  if (!["change", "move", "remove", "publish"].some((action) => wants[action])) return "";
+  turn.stepsNudged = true;
+  return " 사용자 말에 만든 뒤 고치기·옮기기·지우기·공개 같은 이어 할 일이 있으면, 같은 도구를 같은 입력에 next_steps만 채워 한 번 더 부르세요. 카드는 그대로이고 남은 일만 붙습니다. 그런 일이 없으면 그대로 답하세요.";
+};
+
+/** 같은 항목을 next_steps와 함께 다시 부른 호출: 카드는 두고 남은 일만 붙인다. 붙일 것이 없으면 null. */
+export const attachToSameCard = async (ctx, findTool) => {
+  if (!(ctx?.nextSteps || []).length) return null;
+  const after = await attachNextSteps(ctx, findTool);
+  if (!after) return null;
+  return { summary: `확인 카드는 그대로입니다.${after}`, readOnly: true };
+};

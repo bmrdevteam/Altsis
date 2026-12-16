@@ -11,7 +11,7 @@
 import { z } from "zod";
 import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
-import { wantsBoardWork } from "../lib/boardWork.js";
+import { wantsBoardRead } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { boardLabel, pickBoard } from "../lib/boardTargets.js";
 import { missingBoardAsk } from "../lib/saidBoard.js";
@@ -101,7 +101,7 @@ export default defineTool({
     },
   ],
   // 남이 쓴 글로 도는 이벤트 실행에는 주지 않는다(보드 글은 남이 쓴 글이다).
-  include: (deps = {}) => notInEvent(deps) && wantsBoardWork(deps, "board"),
+  include: (deps = {}) => notInEvent(deps) && wantsBoardRead(deps, "board"),
   async handler(ctx, args = {}) {
     const scopeAll = await loadReadableBoards(ctx);
     if (!scopeAll.length) return { summary: "볼 수 있는 보드가 없습니다." };

@@ -10,12 +10,13 @@
  *  - skill: 규칙으로 바로 넘기는 스킬 id(칩이 다른 스킬로 잠겨 있으면 null). 없으면 null(모델이 고름).
  *  - intent: 칩을 보지 않은 규칙 판정. 칩 범위 검사가 쓴다.
  *  - families: 이번 턴에 싣는 업무 갈래(form·board·approval·schedule 등).
+ *  - reads: 묻기만 하는 턴이라 쓰기 도구 대신 읽기 도구만 싣는 화면 갈래.
  *  - request: 되묻기 답이면 처음 요청까지 거슬러 붙인 요청.
  *  - flags: { writesFiling, showSaved } 같은 참·거짓 판정.
  *  - matchedRules: 맞은 규칙 이름(기록·평가용).
  */
 
-import { boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent, workDeps, writesFiling } from "./rules/intent.js";
+import { boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent, pageReadFamilies, workDeps, writesFiling } from "./rules/intent.js";
 import { asksToSeeSaved } from "./rules/afterSave.js";
 import { taskRequest } from "./rules/taskRequest.js";
 
@@ -25,6 +26,7 @@ export const routeTurn = ({ message = "", history = [], pageContext = null, chip
   const skill = dispatchSkillForMessage(text, chip);
   const familyText = alsoSays ? `${text}\n${alsoSays}` : text;
   const families = boardWorkFamilies({ message: familyText, history, pageContext });
+  const reads = pageReadFamilies({ message: familyText, pageContext }).filter((family) => !families.includes(family));
   const request = taskRequest(text, history);
   const flags = {
     writesFiling: intent === "form-response-draft" && writesFiling(text),
@@ -37,8 +39,8 @@ export const routeTurn = ({ message = "", history = [], pageContext = null, chip
       .filter(([, on]) => on)
       .map(([name]) => `flag:${name}`),
   ];
-  return { skill, intent, families, request, flags, matchedRules };
+  return { skill, intent, families, reads, request, flags, matchedRules };
 };
 
 /** createAgentTools에 넘길 표시: boardWork(갈래가 하나라도 맞는지, 일정 포함)와 work(맞은 갈래). */
-export const workDepsOf = (route) => workDeps(route.families);
+export const workDepsOf = (route) => workDeps(route.families, route.reads || []);

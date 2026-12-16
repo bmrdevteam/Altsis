@@ -160,6 +160,25 @@ const usedLabels = async ({ academyId, schoolId, seasonId, userId }) => {
  * 수업 이름 찾기용 정규화. 사용자가 「」·따옴표·물음표를 붙이거나("ai는 무엇인가?"),
  * 저장된 이름 끝에 공백이 있어도 같은 수업으로 본다(2026-12-10 사용 테스트).
  */
+/** 숫자로 읽히는 입력값(점수). 글 평가·선택 칸은 null. */
+const asNumber = (value) => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const text = typeof value === "string" ? value.trim() : "";
+  return text && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : null;
+};
+
+/**
+ * 점수 항목이면 평균·최저·최고를 코드가 센다(입력된 값이 모두 숫자일 때만). 평균을 모델이 셈하지 않게 한다
+ * (계획 4단계 수 대조 공통). 7단계 측정: 「학생 평균 점수 알려 줘」에 평균을 낼 도구가 없다고 답했다.
+ */
+export const numberStats = (values = []) => {
+  const given = values.filter(filled);
+  const numbers = given.map(asNumber);
+  if (!given.length || numbers.some((one) => one === null)) return {};
+  const sum = numbers.reduce((total, one) => total + one, 0);
+  return { average: Math.round((sum / numbers.length) * 10) / 10, min: Math.min(...numbers), max: Math.max(...numbers) };
+};
+
 export const normalizeCourseQuery = (value) =>
   String(value || "")
     .replace(/[「」『』"'“”‘’`]/g, " ")
@@ -244,6 +263,7 @@ export const loadCourseEvaluations = async ({
           by: byStudent.has(label) ? "학생" : undefined,
           filled: done,
           left: Math.max(0, rows.length - done),
+          ...numberStats(rows.map((item) => item.evaluation[label])),
         });
       }),
       moreItems: moreItems > 0 ? moreItems : undefined,
