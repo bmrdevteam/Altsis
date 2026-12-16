@@ -23,16 +23,27 @@ export const asksMoveBoards = (message = "") => {
 const loadWritable = (ctx) =>
   ctx.deps?.loadWritableBoards ? ctx.deps.loadWritableBoards(ctx) : loadManageableBoards(ctx, { check: (board, user) => isBoardWriter(board, user, "teacher") });
 
-/** 보드 화면에서 옮기기를 물으면 옮길 수 있는 보드 후보를 턴 앞 사실로. 아니면 "". */
-export const loadMoveBoardsNote = async (ctx, message) => {
+/**
+ * 보드 화면에서 옮기기를 물으면 옮길 수 있는 보드 후보를 턴 앞 사실(note)과 답이 지킬 사실(facts)로. 아니면 빈 값.
+ * 턴 앞 사실만 주었더니 모델이 지금 보드를 첫 후보로 대고 4곳이라 답했다(#1261 30라운드). 같은 수·이름을
+ * answerFacts로 실어, 답이 그 수를 말하지 않으면 한 번 돌려보내 다시 쓰게 한다(core/answerFacts).
+ * @returns {Promise<{ note: string, facts: string[] }>}
+ */
+export const loadMoveBoards = async (ctx, message) => {
   const boardId = String(ctx?.pageContext?.boardId || "");
-  if (!ID_RE.test(boardId) || !asksMoveBoards(message)) return "";
+  if (!ID_RE.test(boardId) || !asksMoveBoards(message)) return { note: "", facts: [] };
   try {
     const boards = await loadWritable(ctx);
     const from = (boards || []).find((board) => String(board?._id) === boardId) || { _id: boardId };
     const choices = moveChoices(boards, from, null);
-    return `[글을 옮길 수 있는 보드(코드가 셈, write_post 옮기기와 같은 기준)]\n${choices.summary}\n후보를 물으면 이 수와 이름으로만 답하고, 지금 보드는 후보로 대지 마세요.`;
+    return {
+      note: `[글을 옮길 수 있는 보드(코드가 셈, write_post 옮기기와 같은 기준)]\n${choices.summary}\n후보를 물으면 이 수와 이름으로만 답하고, 지금 보드는 후보로 대지 마세요.`,
+      facts: choices.answerFacts,
+    };
   } catch {
-    return "";
+    return { note: "", facts: [] };
   }
 };
+
+/** 턴 앞 사실 글만. */
+export const loadMoveBoardsNote = async (ctx, message) => (await loadMoveBoards(ctx, message)).note;
