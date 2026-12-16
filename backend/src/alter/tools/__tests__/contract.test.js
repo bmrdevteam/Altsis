@@ -59,6 +59,7 @@ describe("alter tool contract", () => {
       "manage_season",
       "manage_permission_exceptions",
       "manage_school_ai",
+      "manage_ai_library",
       "manage_school_links",
       "manage_goal_display",
       "manage_registrations",
