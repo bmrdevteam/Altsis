@@ -3,6 +3,7 @@ import { Dispatch, SetStateAction, useCallback, useEffect, useRef } from "react"
 import { TChatMessage, TChatParticipant } from "types/chat";
 import {
   TChatReaction,
+  applyMessageEdit,
   applyMessageReactions,
   applyParticipantReadAt,
   toggleReactionLocal,
@@ -102,11 +103,26 @@ export function useChatExtrasSocket(opts: {
       onRoomRead?.(data.userId, data.lastReadAt);
     };
 
+    const handleEdited = (data: {
+      room: string;
+      messageId: string;
+      content: string;
+      editedAt?: string;
+    }) => {
+      if (String(data.room) !== String(roomId)) return;
+      if (typeof data.content !== "string") return;
+      setMessages((prev) =>
+        applyMessageEdit(prev, String(data.messageId), data.content, data.editedAt)
+      );
+    };
+
     socket.on("message_reaction", handleReaction);
     socket.on("room_read", handleRoomRead);
+    socket.on("message_edited", handleEdited);
     return () => {
       socket.off("message_reaction", handleReaction);
       socket.off("room_read", handleRoomRead);
+      socket.off("message_edited", handleEdited);
     };
   }, [socket, roomId, setMessages, onRoomRead]);
 }

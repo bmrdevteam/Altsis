@@ -21,6 +21,17 @@ export type TChatRoomSettings = {
   allowChat?: boolean;
 };
 
+export type TChatRoomNotice = {
+  message: string;
+  content: string;
+  messageType?: TChatMessage["messageType"];
+  senderName?: string;
+  sentAt?: string;
+  pinnedBy?: string;
+  pinnedByName?: string;
+  pinnedAt?: string;
+};
+
 export type TChatRoom = {
   _id: string;
   type: "direct" | "group" | "board";
@@ -42,6 +53,10 @@ export type TChatRoom = {
   unreadCount?: number;
   isPinned?: boolean;
   isArchived?: boolean;
+  /** 내가 이 방 알림을 껐는지 (보드 채팅) */
+  isMuted?: boolean;
+  /** 방 위에 고정한 공지 (보드 채팅) */
+  notice?: TChatRoomNotice | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -68,6 +83,9 @@ export type TChatMessage = {
     users: { user: string; userId: string; userName: string }[];
   }[];
   isDeleted: boolean;
+  /** 보낸 뒤 본문을 고쳤는지 */
+  isEdited?: boolean;
+  editedAt?: string;
   createdAt: string;
   updatedAt: string;
 };

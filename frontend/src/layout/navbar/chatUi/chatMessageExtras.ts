@@ -155,3 +155,17 @@ export function applyMessageReactions(
     message._id === messageId ? { ...message, reactions } : message
   );
 }
+
+/** 다른 사람이 고친 메시지 본문을 목록에 반영한다 */
+export function applyMessageEdit(
+  messages: TChatMessage[],
+  messageId: string,
+  content: string,
+  editedAt?: string
+): TChatMessage[] {
+  return messages.map((message) =>
+    message._id === messageId
+      ? { ...message, content, isEdited: true, editedAt }
+      : message
+  );
+}

@@ -2,6 +2,7 @@ import { TChatRoom } from "types/chat";
 import { useTheme } from "contexts/themeContext";
 import Svg from "assets/svg/Svg";
 import { ChatListRow } from "./chatUi";
+import { BellIcon } from "./chatUi/PanelIcons";
 import style from "./chat.module.scss";
 import listStyle from "./chatWindow/chatRoomList.module.scss";
 import defaultProfilePic from "assets/img/default_profile.png";
@@ -138,11 +139,24 @@ const ChatRoomListItem = ({
     );
   };
 
+  // 알림을 끈 보드 채팅방: 종 표시, 안 읽은 수는 흐리게 (상단바 합계에는 세지 않는다)
+  const mutedMark = room.isMuted ? (
+    <span className={style.muted_icon} title="알림 꺼짐" aria-label="알림 꺼짐">
+      <BellIcon off />
+    </span>
+  ) : null;
   const unreadBadge =
-    unreadCount > 0 ? (
-      <span className={style.unread_badge}>
-        {unreadCount > 99 ? "99+" : unreadCount}
-      </span>
+    unreadCount > 0 || mutedMark ? (
+      <>
+        {mutedMark}
+        {unreadCount > 0 ? (
+          <span
+            className={`${style.unread_badge} ${room.isMuted ? style.unread_badge_muted : ""}`}
+          >
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        ) : null}
+      </>
     ) : undefined;
 
   const preview = room.lastMessage ? (
