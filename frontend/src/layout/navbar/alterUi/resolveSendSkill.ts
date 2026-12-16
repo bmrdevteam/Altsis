@@ -129,6 +129,18 @@ export const asksInsteadOfDrafting = (text: string): boolean => {
   return QUESTION_RE.test(t);
 };
 
+// 활동 복사 말(backend/src/alter/skills/screenDraft.js COPY_ASKS와 같은 낱말, 정규식 대신 낱말 #870).
+const COPY_ASKS = ["복사해", "복사하", "복사를", "복사좀", "복제해", "복제하", "복제를", "사본만들", "사본을만들", "사본하나"];
+
+/**
+ * 활동을 복사·복제하라는 말. 활동 초안으로 받으면 초안이 열린 원본에 들어가 원본 제목이 복사본 이름으로 바뀐다(#1423).
+ * 작성·점검 칩이 골라져 있어도 대화로 보내, 대화가 복제 카드(copy_activity)로 처리한다. 「복사하지 말고」는 복사가 아니다.
+ */
+export const copiesActivity = (text: string): boolean => {
+  const t = String(text || "").replace(/\s+/g, "").split("하지말").join("");
+  return COPY_ASKS.some((word) => t.includes(word));
+};
+
 /**
  * 전송 시 실행할 Alter 스킬.
  * 챗봇 칩에서는 메시지·화면과 관계없이 승격하지 않는다.
@@ -143,9 +155,13 @@ export const resolveSendSkill = ({
   if (selectedSkill === "agent" || MERGED_INTO_AGENT.includes(selectedSkill)) return "agent";
   // A chosen draft chip stays on that skill even when the page does not match.
   if (isLockedChip(selectedSkill))
-    return asksInsteadOfDrafting(text) ? "agent" : selectedSkill;
+    return asksInsteadOfDrafting(text) ||
+      (selectedSkill === "activity-draft" && copiesActivity(text))
+      ? "agent"
+      : selectedSkill;
 
   const upgraded = explicitDraftSkill(text, pageType, hasSourceAttachments);
+  if (upgraded === "activity-draft" && copiesActivity(text)) return "agent";
   if (upgraded) return upgraded;
 
   if (selectedSkill === "syllabus-draft" && pageType === "syllabus-edit") {
