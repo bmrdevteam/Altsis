@@ -42,7 +42,15 @@ const levelMatches = (level, wanted) => !wanted || level === wanted || (wanted =
  * exclude는 「이름에 X가 들어가지 않은」 조건이다(#1460). 이름만 본다: 아이디는 이름 조건의 대상이 아니다.
  * @param {{ schoolId: string, otherSchools?: boolean, query?: string, exclude?: string, level?: string, role?: string }} options
  */
-export const schoolUserRows = (users = [], registrations = [], { schoolId, otherSchools = false, query = "", exclude = "", level = "", role = "" } = {}) => {
+/** 학년 값의 숫자 부분(「2학년」「2」 → "2"). 숫자가 없으면 그대로. */
+export const gradeKey = (value) => {
+  const raw = String(value ?? "").trim();
+  return raw.match(/\d+/)?.[0] || raw;
+};
+const gradeLabel = (grade) => (grade ? (/\d$/.test(grade) ? `${grade}학년` : grade) : "학년 없음");
+const groupLabel = (group) => (group ? (/\d$/.test(group) ? `${group}반` : group) : "반 없음");
+
+export const schoolUserRows = (users = [], registrations = [], { schoolId, otherSchools = false, query = "", exclude = "", level = "", role = "", grade = "" } = {}) => {
   const byUser = new Map(registrations.map((row) => [idText(row.user), row]));
   const key = squash(query);
   const without = squash(exclude);
@@ -63,6 +71,7 @@ export const schoolUserRows = (users = [], registrations = [], { schoolId, other
     if (key && !squash(one.name).includes(key) && !squash(one.id).includes(key)) continue;
     if (without && squash(one.name).includes(without)) continue;
     if (!levelMatches(one.level, level) || (role && one.role !== role)) continue;
+    if (grade && (one.role !== "student" || gradeKey(one.grade) !== gradeKey(grade))) continue;
     const others = otherSchools
       ? (user.schools || []).filter((row) => idText(row.school) !== String(schoolId)).map((row) => String(row.schoolName || row.schoolId || "")).filter(Boolean)
       : [];
@@ -102,6 +111,25 @@ export const userCounts = (rows = []) => {
   return { level, role };
 };
 
+/**
+ * 학생의 학년별·반별 인원(거른 전체 기준). 「2학년 몇 명이고 반별로 몇 명」을 모델이 명단에서 세다 틀렸다
+ * (2026-12-16 기준선 6회차 ct-grade2-classes: 2학년 26명 = 16 + 10을 20명 = 16 + 4로 답함). 코드가 센다.
+ * 학생이 아닌 줄은 세지 않는다.
+ */
+export const studentCounts = (rows = []) => {
+  const grade = {};
+  const group = {};
+  for (const row of rows) {
+    if (row.role !== "student") continue;
+    const g = gradeLabel(gradeKey(row.grade));
+    grade[g] = (grade[g] || 0) + 1;
+    const c = `${g} ${groupLabel(gradeKey(row.group))}`;
+    group[c] = (group[c] || 0) + 1;
+  }
+  const sorted = (obj) => Object.entries(obj).sort(([a], [b]) => a.localeCompare(b, "ko", { numeric: true })).map(([label, n]) => ({ label, n }));
+  return { grade: sorted(grade), group: sorted(group) };
+};
+
 /** 같은 이름이 여럿이면 아이디로 가리게 한 줄 사실을 만든다. */
 export const sameNames = (rows = []) => {
   const byName = new Map();
@@ -117,12 +145,12 @@ const LEVEL_SCOPE = { admin: "아카데미 관리자", manager: "학교 관리�
  * 모델이 「조건 충족 4명」으로 읽고 49명을 교사 수로 옮겼다. 등급·역할로 정한 범위의 수와, 그 범위에서 이름 조건에 맞는 수를
  * 한 문장에 함께 적는다. 학교 전체 계정 수는 범위가 학교 전체일 때만 범위로 쓴다.
  */
-export const scopeLabel = ({ level = "", role = "", season = "" } = {}) => {
-  const who = role === "teacher" ? "교사" : role === "student" ? "학생" : role === "none" ? "미등록 사용자" : "";
-  const grade = LEVEL_SCOPE[level] || "";
-  if (!who && !grade) return "학교 사용자";
+export const scopeLabel = ({ level = "", role = "", season = "", grade = "" } = {}) => {
+  const who = role === "teacher" ? "교사" : role === "student" ? `${grade ? `${gradeLabel(gradeKey(grade))} ` : ""}학생` : role === "none" ? "미등록 사용자" : "";
+  const rank = LEVEL_SCOPE[level] || "";
+  if (!who && !rank) return "학교 사용자";
   const term = role && season ? `${season} ` : "";
-  return `${term}${[grade, who].filter(Boolean).join(" 중 ")}`;
+  return `${term}${[rank, who].filter(Boolean).join(" 중 ")}`;
 };
 
 export const nameCondition = ({ query = "", exclude = "" } = {}) => {

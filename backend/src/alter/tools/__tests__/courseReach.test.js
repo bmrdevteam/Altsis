@@ -3,6 +3,8 @@
  * 관리자 계정이 화면에 보이는 「2학년 과학」을 이름으로 물으면 "그 이름의 멘토 수업이 없습니다"로 끝났다.
  */
 import { coursesNamedIn, findCoursesInReach, readsSchoolCourses, schoolCoursesResult } from "../lib/courseReach.js";
+import { mustSayLines } from "../../core/counts.js";
+import { missingFacts } from "../../core/answerFacts.js";
 import getCourseEvaluations from "../defs/getCourseEvaluations.tool.js";
 import getMyCourses from "../defs/getMyCourses.tool.js";
 import getMyStudents from "../defs/getMyStudents.tool.js";
@@ -123,5 +125,10 @@ describe("학교 전체 수업에서 내 수업 가르기(2026-12-16 기준선)"
     expect(out.courses).toEqual([{ classTitle: "2학년 과학", teachers: ["관리자"] }, { classTitle: "창체", mine: true }]);
     expect(out.summary).toContain("이 계정(관리자듀엣)의 수업(교사·개설자)은 1개입니다");
     expect(out.summary).toContain("내 수업·담당 수업이라 부르지 마세요");
+    // 기준선 4회차 ct-my-courses-total: 내 수업 수가 답이 지킬 수다. 빠뜨린 답은 돌려보낸다.
+    const lines = mustSayLines(out.mustSay);
+    expect(lines).toEqual(["이 계정(관리자듀엣)의 수업(교사·개설자): 이 학교 이번 학기 전체 수업 2개 중 1개"]);
+    expect(missingFacts("선생님이 담당하시는 수업은 「2학년 과학」, 「창체」 2개입니다.", lines)).toEqual(lines);
+    expect(missingFacts("이 학교 전체 수업 2개 중 이 계정의 수업은 「창체」 1개입니다.", lines)).toEqual([]);
   });
 });

@@ -22,7 +22,7 @@ type EvalCase = {
 type Done = {
   message?: string;
   text?: string;
-  ask?: { question?: string };
+  ask?: { question?: string; options?: { label?: string }[] };
   draft?: { kind?: string; title?: string; content?: string };
   confirmation?: { skillId?: string; skill?: string; summary?: string; steps?: { n: number; purpose: string }[] };
   tokenUsage?: { total?: number; totalTokens?: number };
@@ -31,7 +31,7 @@ type Done = {
   model?: string;
   stop?: { rule?: string; tool?: string; count?: number };
 };
-type ToolEvent = { name?: string; status?: string; summary?: string };
+type ToolEvent = { name?: string; status?: string; summary?: string; code?: string; message?: string; detail?: string[] };
 type Turn = {
   message: string;
   answer: string;
@@ -39,13 +39,15 @@ type Turn = {
   ask?: string;
   draft?: { kind?: string; title?: string; content?: string };
   tools: { name: string; summary: string }[];
+  /** 고리가 답을 다시 쓰게 한 까닭(빠진 사실·수 맞추기 등). 다시 쓰기 한 번이 비용을 1.5 Alt쯤 올린다. */
+  steps?: string[];
   model?: string;
   alt: number;
   sec: number;
   error?: string;
 };
 /** 채점은 서버(/alter/eval/score, qualityScore.checkCase) 하나가 한다. 명령줄 도구와 같은 채점기다. */
-type Scored = { id: string; family?: string; domain?: string; pass: boolean; reasons: string[]; alt: number; toolSteps: number; outcomes: string[] };
+type Scored = { id: string; family?: string; domain?: string; pass: boolean; reasons: string[]; alt: number; toolSteps: number; outcomes: string[]; packet?: string };
 type Summary = {
   cases: number;
   passRate: number;
@@ -74,6 +76,11 @@ const parseSse = (raw: string) =>
     })
     .filter(Boolean) as { event: string; data: (Done & ToolEvent) | null }[];
 
+/** 되묻는 카드 한 줄: 질문 [보기 / 보기]. */
+const askLine = (ask: { question?: string; options?: { label?: string }[] }) => {
+  const labels = (ask.options || []).map((o) => String(o?.label || "").trim()).filter(Boolean);
+  return labels.length ? `${ask.question} [${labels.join(" / ")}]` : String(ask.question || "");
+};
 const clip = (s: string, n: number) => {
   const flat = String(s || "").replace(/\s+/g, " ").trim();
   return flat.length > n ? `${flat.slice(0, n)}…` : flat;
@@ -119,6 +126,7 @@ const AlterEval = () => {
         error = "";
         const t0 = Date.now();
         let tools: { name: string; summary: string }[] = [];
+        let steps: string[] = [];
         try {
           const r = await fetch(`${api()}/alter`, {
             method: "POST",
@@ -147,7 +155,10 @@ const AlterEval = () => {
           // 도구가 돌려준 요약. 판정 세션이 답의 숫자를 도구 결과와 대조한다.
           tools = events
             .filter((e) => e.event === "tool" && e.data?.status === "done" && e.data?.name)
-            .map((e) => ({ name: String(e.data?.name), summary: clip(String(e.data?.summary || ""), 400) }));
+            .map((e) => ({ name: String(e.data?.name), summary: clip(String(e.data?.summary || "") + (e.data?.code ? ` [${e.data.code}]` : ""), 400) }));
+          steps = events
+            .filter((e) => e.event === "step" && e.data?.message && e.data.message !== "요청을 확인하는 중...")
+            .map((e) => clip([e.data?.message, ...(e.data?.detail || [])].join(" | "), 400));
         } catch (err) {
           error = (err as Error)?.message || String(err);
         }
@@ -169,11 +180,13 @@ const AlterEval = () => {
                 },
               }
             : {}),
-          ...(done?.ask?.question ? { ask: clip(done.ask.question, 400) } : {}),
+          // 되묻는 카드의 보기도 남긴다. 질문만 남기면 가린 비교에서 보기를 냈는지 알 수 없다(9회차 채점).
+          ...(done?.ask?.question ? { ask: clip(askLine(done.ask), 400) } : {}),
           ...(done?.draft?.kind
             ? { draft: { kind: done.draft.kind, title: done.draft.title, content: clip(done.draft.content || "", 2000) } }
             : {}),
           tools,
+          ...(steps.length ? { steps } : {}),
           ...(done?.model ? { model: done.model } : {}),
           alt: altOf(used),
           sec: Math.round((Date.now() - t0) / 1000),
@@ -214,18 +227,16 @@ const AlterEval = () => {
     ]);
     const models = Array.from(new Set(Object.values(turnsById).flatMap((t) => t.map((x) => x.model || "")).filter(Boolean)));
     // 측정 기록(저장소 eval/live/results/에 남길 모양). 문제별 기계 검사와 턴 내용을 함께 싣는다.
+    // 채점 묶음(packet)은 요청·기준을 턴 내용과 겹쳐 적어 기록을 두 배로 키웠다(기준선 6회차 약 10만 자를 화면에서 옮기다 앞 절반을 잃음).
+    // 기준은 문제 파일(eval/live/cases)에 있으니 기록에서는 빼고, 들여쓰기도 하지 않는다.
     setRecord(
-      JSON.stringify(
-        {
-          set,
-          ranAt,
-          models,
-          summary,
-          results: results.map((r) => ({ ...r, turns: turnsById[r.id] || [] })),
-        },
-        null,
-        1
-      )
+      JSON.stringify({
+        set,
+        ranAt,
+        models,
+        summary,
+        results: results.map(({ packet: _packet, ...r }) => ({ ...r, turns: turnsById[r.id] || [] })),
+      })
     );
     setStatus("완료");
     started.current = false;

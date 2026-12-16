@@ -26,6 +26,7 @@ import { dayLinks, examClasses, nextSchoolDayLine, urgentClosing } from "../lib/
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/dayModel.js";
 import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
 import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, waitingLine } from "../lib/todoProjection.js";
+import { stated, withMustSay } from "../../core/counts.js";
 
 // 예전 자리에서 가져다 쓰던 곳(시험)을 위해 그대로 내보낸다.
 export { dayLinks, evaluationGapLines, examClasses, nextSchoolDayLine, notStartedLabels, studentGapNote };
@@ -196,7 +197,7 @@ const getMyDay = defineTool({
         ...week,
         weekShift: basis,
         summary: `${basis} 답 첫 줄에서 이 기간을 밝히세요. ${week.summary}`,
-        answerFacts: [`이번 주 기준: ${dayLabel(calendarStart)}~${dayLabel(addDays(calendarStart, 6))}(캘린더 화면과 같은 일~토)`, ...(week.answerFacts || [])],
+        mustSay: [stated("이번 주 기준", `${dayLabel(calendarStart)}~${dayLabel(addDays(calendarStart, 6))}(캘린더 화면과 같은 일~토)`), ...(week.mustSay || [])],
       };
     }
     const shiftTo = rawArgs.shifted ? "" : prepWeekShift({ from, days, today, message });
@@ -209,7 +210,7 @@ const getMyDay = defineTool({
         weekShift: ended,
         summary: `${ended} 답 첫 줄에서 이 점을 말하고, 끝난 수업을 준비할 것으로 나열하지 마세요. 지난 수업에 남은 일(평가 입력 등)은 checklist에 있는 것만 '남은 일'로 따로 말하세요. ${next.summary}`,
         display: `다음 주 준비로 봄 · ${next.display || ""}`.trim(),
-        answerFacts: [`이번 주 수업은 끝남, 준비는 다음 주(${dayLabel(shiftTo)}~) 기준`, ...(next.answerFacts || [])],
+        mustSay: [stated("이번 주 수업은 끝남", `준비는 다음 주(${dayLabel(shiftTo)}~) 기준`), ...(next.mustSay || [])],
       };
     }
     const to = addDays(from, days - 1);
@@ -354,11 +355,10 @@ const getMyDay = defineTool({
       const freeTime = blocks.length ? `${freeLine(blocks)}${workday?.source ? ` (기준: ${workday.source})` : " (시간표 양식이 없어 그날 첫 일정과 마지막 일정 사이로 셈, 점심시간이 들어 있을 수 있음)"}` : "";
       // 읽지 못한 원천을 알린다. 없다고 말하지 않게(읽지 못한 것과 없는 것은 다르다).
       const notRead = extras.unread.map((key) => UNREAD_LABEL[key] || key);
-      // 답이 꼭 옮길 사실은 시험 날짜 하나다. links(시험 전 평가 빈칸 등)는 '먼저 할 한 가지'의 근거라
-      // 사실로 붙이면 답이 같은 내용을 다른 말로 이미 했어도 숫자 모양이 달라 끝에 되풀이됐다(2026-12-11 하루 평가 2차 1·2번).
+      // 답이 꼭 옮길 사실은 시험 날짜 하나다. links는 '먼저 할 한 가지'의 근거라 사실로 붙이면 답 끝에 되풀이됐다(2026-12-11 하루 평가 2차).
       const facts =
         aheadLines.length && EXAM_RE.test(aheadLines.join(" "))
-          ? [`다가오는 일: ${aheadLines.find((line) => EXAM_RE.test(line))}`]
+          ? [stated("다가오는 일", aheadLines.find((line) => EXAM_RE.test(line)))]
           : [];
       const extrasNote = [
         reminders.length || inbox.length ? " 리마인더(reminders)·받은 것(inbox)이 있으면 챙길 것 뒤에 한 줄씩." : "",
@@ -393,7 +393,7 @@ const getMyDay = defineTool({
         ...(busiest ? { busiest: busiest.line } : {}),
         ...(notRead.length ? { notRead } : {}),
         ...(links.length ? { firstStep: links[0], links } : {}),
-        ...(facts.length ? { answerFacts: facts } : {}),
+        ...withMustSay(facts),
       };
     } catch (err) {
       logger.error(`alter get_my_day: ${err.message}`);

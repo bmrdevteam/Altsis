@@ -29,6 +29,11 @@
         "none"
       ]
     },
+    "grade": {
+      "description": "학생의 학년으로 거르기(예: 2). 주면 학생만 봅니다",
+      "type": "string",
+      "maxLength": 10
+    },
     "semester": {
       "description": "역할·학년·반을 볼 학기 이름, 「지난 학기」, 또는 id. 비우면 지금 학기",
       "type": "string",

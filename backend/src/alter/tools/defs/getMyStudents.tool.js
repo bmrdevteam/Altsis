@@ -13,6 +13,7 @@ import { gateTeacher } from "../lib/readGate.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { focusCourse } from "../lib/courseTabLink.js";
 import { SCHOOL_REACH_NOTE, readsSchoolCourses } from "../lib/courseReach.js";
+import { count, stated, withMustSay } from "../../core/counts.js";
 
 const empty = (summary) => ({ summary, count: 0, total: 0, students: [] });
 
@@ -42,11 +43,14 @@ export const studentCountView = (counts = [], term = "") => {
         ...counts.map((row) => `| ${gradeName(row.grade)} | ${row.homeroom + row.coursesOnly}명 |`),
         `| **합계** | **${total}명** |`,
       ];
+  // 맡은 학생 합은 코드가 부분(담임 반·수업에서만)에서 센다(core/counts).
   const facts = [
-    split ? `맡은 학생: 모두 ${total}명, 담임·부담임 반 ${homeroom}명, 수업에서만 ${coursesOnly}명` : `맡은 학생: 모두 ${total}명`,
-    ...(term ? [`기준: ${term}`] : []),
+    split
+      ? count({ what: "맡은 학생", parts: [{ label: "담임·부담임 반", n: homeroom }, { label: "수업에서만", n: coursesOnly }] })
+      : count({ what: "맡은 학생", n: total }),
+    ...(term ? [stated("기준", term)] : []),
   ];
-  return { table: counts.length > 1 || split ? lines.join("\n") : undefined, answerFacts: facts };
+  return { table: counts.length > 1 || split ? lines.join("\n") : undefined, mustSay: facts };
 };
 
 /**
@@ -131,7 +135,7 @@ export default defineTool({
       const view = found?.partial
         ? {}
         : asked
-          ? { answerFacts: [`${asked.title} 수강생: ${asked.count}명`] }
+          ? { mustSay: [count({ what: `${asked.title} 수강생`, n: asked.count })] }
           : studentCountView(found?.counts || [], termOf(ctx.season));
       return {
         summary: `${reachNote}${cut ? `학생 ${total}명${found?.partial ? " 이상" : ""} 중 ${students.length}명` : `학생 ${total}명`}${
@@ -142,7 +146,7 @@ export default defineTool({
               : ""
         }${view.table ? ". 학년별로 보일 때는 table을 그대로 옮기세요." : ""}`,
         ...(view.table ? { table: view.table } : {}),
-        ...(view.answerFacts ? { answerFacts: view.answerFacts } : {}),
+        ...withMustSay(view.mustSay),
         count: students.length,
         total,
         ...(cut ? { truncated: true } : {}),

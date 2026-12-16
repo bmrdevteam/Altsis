@@ -28,7 +28,7 @@ const validDate = (year, month, day) => {
 };
 
 /** 해가 없으면 지금과 가장 가까운 해. 그 날짜가 없으면(2/29) null. */
-const resolveDate = ({ year, month, day }, today) => {
+export const resolveDate = ({ year, month, day }, today) => {
   if (year) return validDate(year, month, day);
   const base = new Date(today).getUTCFullYear();
   let best = null;
@@ -43,8 +43,10 @@ export const koWeekday = (t) => DAYS[new Date(t).getUTCDay()];
 
 const fullYear = (text) => (text ? Number(text.length === 2 ? `20${text}` : text) : 0);
 
+/** 날짜 바로 앞에 해가 이미 적혀 있는가(「2027년 1/30」처럼 정규식이 해를 못 잡은 띄어쓰기 꼴 포함). */
+export const yearBefore = (whole, offset) => /\d{4}\s*(?:년|[./-])\s*$/.test(String(whole).slice(Math.max(0, offset - 8), offset));
 // 요일이 붙은 날짜: 날짜 부분(그룹 1)과 요일 글자(그룹 마지막)를 나눠 본다.
-const WITH_DAY = [
+export const WITH_DAY = [
   // 2026-12-15(화), 2026.12.15.(화), 26.12.15 (화)
   {
     re: /((?:(\d{4}|\d{2})[-./]\s?)(\d{1,2})[-./]\s?(\d{1,2})\.?)(\s*\(\s*)([일월화수목금토])(요일)?(\s*\))/g,
@@ -112,8 +114,7 @@ export const yearOnOtherYearDates = (text, now = new Date()) => {
       if (p.year) return m[0];
       const whole = m[m.length - 1];
       const offset = m[m.length - 2];
-      // "2027년 " 바로 뒤라면 이미 해가 있다(정규식이 해를 못 잡은 띄어쓰기 꼴 포함).
-      if (/\d{4}\s*(?:년|[./-])\s*$/.test(whole.slice(Math.max(0, offset - 8), offset))) return m[0];
+      if (yearBefore(whole, offset)) return m[0];
       const t = resolveDate(p, today);
       if (t == null) return m[0];
       const year = new Date(t).getUTCFullYear();
@@ -163,8 +164,7 @@ export const recordDates = (text, now = new Date()) => {
     out = out.replace(re, (...m) => {
       const whole = m[m.length - 1];
       const offset = m[m.length - 2];
-      // 정규식이 해를 못 잡은 "2026년 12월 9일(수)"의 뒷부분이면 그대로 둔다.
-      if (!parts(m).year && /\d{4}\s*(?:년|[./-])\s*$/.test(whole.slice(Math.max(0, offset - 8), offset))) return m[0];
+      if (!parts(m).year && yearBefore(whole, offset)) return m[0];
       const t = resolveDate(parts(m), today);
       if (t == null) return m[0];
       const d = new Date(t);
@@ -200,7 +200,7 @@ const SHORT_NEAR_DAYS = 45;
 const SHORT_DATED_NEAR_DAYS = 183;
 const DATED_TEXT = /(?<![\d./])\d{1,2}\/\d{1,2}\s*\(\s*[일월화수목금토]\s*\)/;
 const DATE_NEXT = /^\s*(?:까지|부터|에(?=$|[\s,.])|~|–|\d{1,2}:\d{2}|\d{1,2}\s*시)/;
-const NO_DAY = [
+export const NO_DAY = [
   {
     re: /(?<![\d.])((?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일)(?!\s*\(?\s*[일월화수목금토](?:요일|\)))/g,
     parts: (m) => ({ year: fullYear(m[2]), month: Number(m[3]), day: Number(m[4]) }),
@@ -212,7 +212,7 @@ const NO_DAY = [
 ];
 
 // 12/15처럼 해 없는 M/D. 분수·점수("3/4 출석", "1/2학기")와 구분하려고 가까운 날짜만 본다.
-const SHORT_NO_DAY = {
+export const SHORT_NO_DAY = {
   re: /(?<![\d./\-:])((\d{1,2})\/(\d{1,2}))(?![\d/%.])(?!\s*\(?\s*[일월화수목금토](?:요일|\)))(?!\s*(?:학기|점|명|개|쪽|페이지|문항|차시|교시|회))/g,
   parts: (m) => ({ year: 0, month: Number(m[2]), day: Number(m[3]) }),
   near: SHORT_NEAR_DAYS,

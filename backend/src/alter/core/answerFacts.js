@@ -48,7 +48,9 @@ const mentions = (answer, { number, unit }) => {
  * "남은 입력: 교사 입력 123개, 학생 입력 39개"처럼 머리말 뒤에 쉼표로 이어진 줄은 조각마다 보고,
  * 빠진 조각만 머리말과 함께 남긴다(2026-12-11 8차: 답이 학생 39개를 이미 말했는데 줄 전체를 붙여 되풀이).
  */
-const missingPart = (line, answer) => {
+const missingPart = (line, answer, only = null) => {
+  // 줄이 볼 숫자를 정해 왔으면(core/counts mustSayChecks: 센 수·범위 수) 그 숫자만 본다. 다 말했으면 "", 아니면 줄 전체.
+  if (Array.isArray(only)) return only.every((token) => mentions(answer, token)) ? "" : line;
   const tokens = factTokens(line);
   if (!tokens.length || tokens.every((token) => mentions(answer, token))) return "";
   const head = line.match(/^([^:：]{1,40})[:：]\s*(.+)$/);
@@ -87,14 +89,18 @@ export const factOnly = (line) =>
     .trim();
 
 /** 답이 빠뜨린 사실 줄. 숫자가 없는 사실은 보지 않고, 지시 문장은 빼고 본다. */
+/** 사실 한 칸의 줄. 칸은 줄 문자열이거나 { line, tokens }(core/counts mustSayChecks)다. */
+export const factLineOf = (row) => String((row && typeof row === "object" ? row.line : row) || "");
+const factTokensOf = (row) => (row && typeof row === "object" && Array.isArray(row.tokens) ? row.tokens : null);
+
 export const missingFacts = (answer, facts = []) => {
   const seen = new Set();
   const out = [];
   for (const raw of Array.isArray(facts) ? facts : []) {
-    const line = factOnly(String(raw || "").replace(/\s+/g, " ").trim()).slice(0, MAX_LINE);
+    const line = factOnly(factLineOf(raw).replace(/\s+/g, " ").trim()).slice(0, MAX_LINE);
     if (!line || seen.has(line)) continue;
     seen.add(line);
-    const part = missingPart(line, answer);
+    const part = missingPart(line, answer, factTokensOf(raw));
     if (part) out.push(part);
   }
   return out.slice(0, MAX_FACTS);
@@ -112,7 +118,8 @@ const subjectWord = (line) => {
  * 모델이 곁가지로 불러 놓고 답에 쓰지 않은 도구의 사실은 붙이지 않는다
  * (#705: 개설 수업 승인 점검 답 끝에 「맡은 학생: 모두 30명」「기준: 2026 2학기」가 붙음).
  */
-const groupOnTopic = (answer, lines) => {
+const groupOnTopic = (answer, rows) => {
+  const lines = rows.map(factLineOf);
   if (lines.some((line) => factTokens(line).some((token) => mentions(answer, token)))) return true;
   const word = subjectWord(lines[0]);
   return Boolean(word) && String(answer || "").includes(word);
@@ -129,7 +136,7 @@ export const onTopicFacts = (answer, facts = []) => {
   if (!list.some(Array.isArray)) return list;
   return list
     .map((row) => (Array.isArray(row) ? row : [row]))
-    .map((rows) => rows.map((row) => String(row || "").trim()).filter(Boolean))
+    .map((rows) => rows.filter((row) => factLineOf(row).trim()))
     .filter((rows) => rows.length && groupOnTopic(answer, rows))
     .flat();
 };
@@ -145,11 +152,57 @@ export const factsLeftOut = (answer, facts = []) => {
   return missingFacts(text, onTopicFacts(text, facts));
 };
 
-/** 빠진 사실을 답 안에 넣어 다시 쓰라는 말(모델에게 한 번 돌려보낼 때). */
-export const factsLeftOutNote = (lines = []) =>
+const escapeRe = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * 답이 말한 부분 수 중 도구가 센 수와 다른 것(core/counts partChecks). 답이 그 부분을 말하지 않았으면 보지 않는다.
+ * 라벨 바로 뒤(쌍점·조사·꾸밈표만 사이에 둠)에 온 첫 수만 그 부분의 수로 읽는다. 「교사 10명 중 6명」처럼
+ * 라벨 뒤에 범위 수가 오는 말을 잘못 읽지 않도록 「중」이 뒤따르는 수는 보지 않는다.
+ * @returns {string[]} 맞는 수로 쓴 줄(「2학년 2반 10명」)
+ */
+// 라벨과 수 사이에 올 수 있는 글자(띄어쓰기·꾸밈표·쌍점·괄호·조사). 정규식 대신 글자 묶음으로 본다(.github 한국어 정규식 래칫).
+const PART_GAP = new Set([" ", "\t", "*", "_", ":", "：", "(", "은", "는", "이", "가", "의"]);
+const MAX_GAP = 6;
+const WORD_CHAR = /[\p{Script=Hangul}\d]/u;
+const SCOPE_WORD = "중"; // 「교사 10명 중 6명」의 10명은 부분 수가 아니라 범위 수다.
+
+/** 답에서 「라벨 N단위」로 말한 수들. 라벨 앞뒤가 다른 낱말로 이어지면 그 라벨이 아니다. */
+const saidNumbers = (text, label, unit) => {
+  const out = [];
+  for (let at = text.indexOf(label); at !== -1; at = text.indexOf(label, at + 1)) {
+    const end = at + label.length;
+    if ((at > 0 && WORD_CHAR.test(text[at - 1])) || (end < text.length && WORD_CHAR.test(text[end]))) continue;
+    let i = end;
+    while (i < text.length && i - end < MAX_GAP && PART_GAP.has(text[i])) i += 1;
+    const number = /^\d+(?:\.\d+)?/.exec(text.slice(i))?.[0];
+    if (!number || /[\d.]/.test(text[i + number.length] || "")) continue;
+    let rest = text.slice(i + number.length).replace(/^\s*/, "");
+    if (unit) {
+      if (!rest.startsWith(unit)) continue;
+      rest = rest.slice(unit.length);
+    }
+    if (rest.replace(/^\s*/, "").startsWith(SCOPE_WORD)) continue;
+    out.push(number);
+  }
+  return out;
+};
+
+export const wrongParts = (answer, parts = []) => {
+  const text = plainNumber(normalizeDates(answer));
+  const out = [];
+  for (const part of Array.isArray(parts) ? parts : []) {
+    if (!part?.label) continue;
+    const said = saidNumbers(text, part.label, part.unit || "");
+    if (said.length && !said.includes(String(part.n))) out.push(`${part.label} ${part.n}${part.unit || ""}`);
+  }
+  return out.slice(0, MAX_FACTS);
+};
+
+/** 빠진 사실(과 틀린 부분 수)을 답 안에 넣어 다시 쓰라는 말(모델에게 한 번 돌려보낼 때). */
+export const factsLeftOutNote = (lines = [], wrong = []) =>
   [
-    "답이 도구가 확인한 다음 사실을 빠뜨렸습니다:",
-    ...lines.map((line) => `- ${line}`),
+    ...(lines.length ? ["답이 도구가 확인한 다음 사실을 빠뜨렸습니다:", ...lines.map((line) => `- ${line}`)] : []),
+    ...(wrong.length ? ["답에 적은 다음 수가 도구가 센 수와 다릅니다. 맞는 수는 이렇습니다:", ...wrong.map((line) => `- ${line}`)] : []),
     "이 사실을 답 본문의 알맞은 자리에 자연스러운 문장으로 넣어 답 전체를 다시 쓰세요. 답 끝에 따로 덧붙이지 말고, 다른 내용과 순서는 그대로 두세요. 도구는 부르지 마세요.",
   ].join("\n");
 

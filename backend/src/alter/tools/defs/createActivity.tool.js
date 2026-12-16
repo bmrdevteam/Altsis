@@ -16,7 +16,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
-import { missingBoardAsk } from "../lib/saidBoard.js";
+import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
 import { activityBody, activityCardSummary, activityCardTable, activitySpecShape, specIssue } from "../lib/activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
@@ -103,6 +103,9 @@ const createActivity = defineTool({
       return { error: "NEEDS_BOARD", summary, ...(ask ? { ask } : {}) };
     }
     if (!picked.board) {
+      // 보드를 정하지 않았으면 코드가 고르는 카드를 낸다(모델에게 말로 물으라 하면 고리가 멈췄다).
+      const choose = chooseBoardAsk(ctx, { candidates: picked.candidates, what: "만들", query: data.board, missed: picked.missed, label: boardLabel, note: (board) => (board.course ? "수업 보드를 새로 만들어요" : "") });
+      if (choose) return { error: "NEEDS_BOARD", summary: choose.summary, ask: choose.ask };
       return {
         error: "NEEDS_BOARD",
         summary: boardChoiceNote(picked.candidates, { missed: picked.missed, query: data.board }),

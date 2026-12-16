@@ -8,6 +8,7 @@ import { canManageBoard } from "../../../services/boards.js";
 import { listBoardsOnScreen } from "../../../services/boardList.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { isOffList, loadManageableBoards, moveChoices, pickBoard } from "../lib/boardTargets.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const oid = () => new mongoose.Types.ObjectId();
 const schoolId = oid();
@@ -59,7 +60,7 @@ describe("보드 목록 범위(#1189)", () => {
     expect(boards.map((row) => row.name)).toContain("[Muse 시험] 비공개 보드");
     const out = moveChoices(boards, dev, { title: "회의록" });
     expect(out.choices).toEqual([]);
-    expect(out.answerFacts).toEqual(["옮길 수 있는 보드: 0곳"]);
+    expect(mustSayLines(out.mustSay)).toEqual(["옮길 수 있는 보드: 0곳"]);
   });
 
   test("지금 연 보드는 목록 밖이어도 맨 앞에 두고 그대로 고른다", async () => {

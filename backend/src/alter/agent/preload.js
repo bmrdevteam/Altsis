@@ -48,7 +48,7 @@ export const preloadTurn = async ({ ctx, input, student = false }) => {
     // 요청에 다른 학교 이름이 나오면 범위를 밝힌다(#1381). 학원의 학교 목록을 읽는다.
     typeof input.otherSchoolNote === "string" ? input.otherSchoolNote : loadOtherSchoolNote(ctx, input.message),
     // 보드 화면에서 글 옮기기를 물으면 옮길 수 있는 보드를 미리 센다(#1261: 후보만 물으면 쓰기 도구를 안 불러 지금 보드를 댐).
-    typeof input.moveBoardsNote === "string" ? { note: input.moveBoardsNote, facts: [] } : student ? { note: "", facts: [] } : loadMoveBoards(ctx, input.message),
+    typeof input.moveBoardsNote === "string" ? { note: input.moveBoardsNote, mustSay: [] } : student ? { note: "", mustSay: [] } : loadMoveBoards(ctx, input.message),
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));
@@ -57,7 +57,7 @@ export const preloadTurn = async ({ ctx, input, student = false }) => {
   );
   // 개수를 읽었으면 두 저장소를 이름·개수와 함께 늘 싣는다(비어도 0개). 못 읽었으면 예전처럼 있는 것만.
   const memory = counts ? memoryStoresNote({ own, school: schoolNote, ...counts }) : joinSchoolNote(own, schoolNote);
-  // 미리 센 옮길 보드 수도 답이 지킬 사실이다(#1261 30라운드). 보드 주소 사실과 함께 seed.facts로 넘긴다.
-  const seed = move.facts.length ? { links: [], note: "", ...(found || {}), facts: [...(found?.facts || []), ...move.facts] } : found || null;
+  // 미리 센 옮길 보드 수도 답이 지킬 사실이다(#1261 30라운드). 보드 주소 사실과 함께 seed.mustSay로 넘긴다(core/counts).
+  const seed = move.mustSay?.length ? { links: [], note: "", ...(found || {}), mustSay: [...(found?.mustSay || []), ...move.mustSay] } : found || null;
   return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed, aiUsageNote, otherSchoolNote, moveBoardsNote: move.note };
 };

@@ -1,5 +1,6 @@
 import { plainWords, polishAnswer, polishDraft, toolLabelMap } from "../outputCheck.js";
 import { toolNamesWithDigits } from "../../core/quotedName.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const NOW = new Date("2026-12-10T23:30:00Z");
 const labels = toolLabelMap([
@@ -139,11 +140,30 @@ describe("사용자가 따옴표로 준 글은 그대로(#1183)", () => {
 
 describe("사실 줄에 적힌 제목은 요일을 끼우지 않는다(#1242 19라운드)", () => {
   test("「[Muse 시험] 12월15일 양식」이 「12월15일(화) 양식」이 되지 않는다", () => {
-    const data = { answerFacts: ["제목에 '[Muse 시험]'이 그대로 든 관리자 양식: 2개 — 「[Muse 시험] 12월15일 양식(점검)」, 「[Muse 시험] 12월15일 양식」"] };
+    const data = { mustSay: [stated("제목에 '[Muse 시험]'이 그대로 든 관리자 양식: 2개 — 「[Muse 시험] 12월15일 양식(점검)」, 「[Muse 시험] 12월15일 양식」")] };
     const answer = "1. [Muse 시험] 12월15일 양식(점검)\n2. [Muse 시험] 12월15일 양식";
     const now = new Date("2026-12-15T12:00:00+09:00");
     expect(polishAnswer(answer, { now })).toContain("12월15일(화)");
     const polished = polishAnswer(answer, { now, keep: toolNamesWithDigits(data) });
     expect(polished).toBe(answer);
+  });
+});
+
+describe("polishDraft: 사용자가 해 없이 준 날짜", () => {
+  const now = new Date("2026-12-16T03:00:00Z");
+  const request = "12/9 교무회의. 졸업식 1/30 10시 강당. 앨범 업체 1/10까지 확정. 다음 회의 12/16";
+
+  test("초안이 지난해로 적은 날짜를 가까운 해로 고치고 요일도 맞춘다", () => {
+    const draft = { kind: "document", title: "12월 9일 교무회의 회의록", content: "- 졸업식: 2026년 1월 30일(금) 10:00\n- 앨범: 2027년 1월 10일(일)까지" };
+    const content = polishDraft(draft, { now, request }).content;
+    expect(content).toContain("2027년 1월 30일(토)");
+    expect(content).not.toContain("2026년 1월 30일");
+    expect(content).toContain("2027년 1월 10일(일)");
+  });
+
+  test("사용자가 해를 적었거나 요청에 없는 날짜는 그대로 둔다", () => {
+    const draft = { kind: "document", title: "안내", content: "졸업식은 2026년 1월 30일(금)이었습니다." };
+    expect(polishDraft(draft, { now, request: "작년 졸업식 2026년 1/30 이야기" }).content).toContain("2026년 1월 30일(금)");
+    expect(polishDraft(draft, { now, request: "졸업식 이야기 정리" }).content).toContain("2026년 1월 30일(금)");
   });
 });
