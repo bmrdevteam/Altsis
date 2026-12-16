@@ -2,8 +2,7 @@
  * 보드에 글(문서) 쓰기와 내 글 고치기. 확인 카드를 누른 뒤에만 저장한다. 저장은 화면과 같은 posts.create·update를 같은
  * 사용자로 불러 작성 권한(isBoardWriter)·열람 범위 검증이 화면과 같다. 새 글은 비공개 초안, 이번 요청에서 공개로 올리라고 한
  * 때만 공개(#787). "만들고 공개로 바꿔 줘"의 공개는 이어 하기의 새 카드(#866). 고치기는 내 글(학교 관리자는 공개 글도, #1311)의
- * 제목·본문만. 공개·비공개(publish·unpublish, #773)와 옮기기(move)는 내 글만, 공개는 보드 알림 설정대로 새 글 알림이 간다.
- */
+ * 제목·본문만. 공개·비공개(publish·unpublish, #773)와 옮기기(move)는 내 글만, 공개는 보드 알림 설정대로 새 글 알림이 간다. */
 
 import { z } from "zod";
 import { isBoardWriter } from "../../../services/boards.js";
@@ -11,6 +10,7 @@ import { postBoardSchool } from "../../../services/postEditAccess.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
+import { wordsAbout } from "../../core/quotedName.js";
 import { defineTool } from "../defineTool.js";
 import { publishesAfterSave } from "../lib/afterSaveSteps.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -237,8 +237,8 @@ const plan = async (ctx, asked) => {
     const lead = firstLine(data.content);
     const twin = await sameTitlePost(ctx, board, data);
     const shape = `${lengthNote(data.content)}${lead ? `, 첫 줄 "${lead}"` : ""}`;
-    // 공개는 사용자 말이 정한다. 모델이 publish를 넣었어도 공개하라는 말이 없으면 초안으로 둔다.
-    const publish = Boolean(data.publish) && asksToPublishNew(ctx?.taskRequest || ctx?.userMessage);
+    // 공개는 사용자 말이 정한다(모델이 publish를 넣어도 말에 없으면 초안). 글마다 그 제목이 든 문장을 본다(#1474).
+    const publish = Boolean(data.publish) && asksToPublishNew(wordsAbout(ctx?.taskRequest || ctx?.userMessage, data.title, "공개"));
     const { publish: _asked, ...rest } = data;
     if (publish) {
       const alertWords = await alertWordsFor(ctx, board);

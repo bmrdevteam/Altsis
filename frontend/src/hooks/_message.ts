@@ -11,6 +11,10 @@ export const MESSAGE = new Map<string, string>([
   ["ACADEMY_INACTIVATED", "이 아카데미에 로그인 할 수 없습니다."],
   ["USER_NOT_FOUND", "사용자를 찾을 수 없습니다."],
   ["PASSWORD_INCORRECT", "비밀번호가 틀렸습니다."],
+  [
+    "USER_INACTIVATED",
+    "비활성화된 계정입니다. 학교 관리자에게 문의하세요.",
+  ],
   ["EMAIL_CONNECTED_ALREADY", "이메일이 이미 연결되어있습니다."],
   ["EMAIL_IN_USE", "사용 중인 이메일입니다."],
   ["SCHOOL_CONNECTED_ALREADY", "이미 등록된 학교입니다."],
@@ -55,6 +59,8 @@ export const MESSAGE = new Map<string, string>([
   ["CREDIT_LIMIT_EXCEEDED", "최대 신청 학점을 초과했습니다."],
   ["TIME_DUPLICATED", "시간표가 중복되었습니다."],
   ["SYLLABUS_NOT_CONFIRMED", "승인되지 않은 수업입니다."],
+  ["SEASON_NOT_ACTIVATED", "닫힌 학기에는 수강신청할 수 없습니다."],
+  ["REGISTRATION_SEASON_MISMATCH", "이 수업과 같은 학기·학교의 등록이 아닙니다."],
   ["PERMISSION_DENIED", "권한이 없습니다."],
   ["LOGIN_REQUIRED", "로그인이 필요합니다. 다시 로그인해 주세요."],
   ["BOARD_CONNECTED_ALREADY", "이미 보드가 연결된 수업입니다."],
@@ -66,8 +72,8 @@ export const MESSAGE = new Map<string, string>([
   ["PLAN_SHIFT_REQUIRED", "SHIFT 플랜이 꺼져 있어 이 기능을 사용할 수 없습니다."],
   ["PLAN_CTRL_REQUIRED", "CTRL 플랜이 꺼져 있어 AI를 사용할 수 없습니다."],
   [
-    "SEASON_SEAT_LIMIT",
-    "활성 학기 등록 인원이 ALT 좌석 한도에 도달했습니다. 소유자에게 한도 상향을 요청하세요.",
+    "ACTIVE_USER_LIMIT",
+    "활성 사용자 수가 ALT 한도에 도달했습니다. 졸업·퇴직한 사용자를 비활성화하거나 소유자에게 한도 상향을 요청하세요.",
   ],
   [
     "STORAGE_LIMIT",
@@ -76,6 +82,10 @@ export const MESSAGE = new Map<string, string>([
   [
     "ACADEMY_TOKEN_LIMIT",
     "아카데미 이번 달 AI 토큰 한도에 도달했습니다. 소유자에게 한도 상향을 요청하세요.",
+  ],
+  [
+    "PLATFORM_KEY_LIMIT_REQUIRED",
+    "이 아카데미의 월 AI 한도가 정해지지 않아 AI를 쓸 수 없습니다. 소유자에게 한도 설정을 요청하세요.",
   ],
   ["ROOM_NOT_FOUND", "채팅방을 찾을 수 없습니다."],
   ["AI_NOT_ENABLED", "AI 기능이 활성화되지 않았습니다."],

@@ -8,8 +8,9 @@
  *  - 턴 앞 사실(notForNote): 모델이 대안 카드·빠른 답을 만들기 전에 할 수 없는 까닭과 갈 곳을 안다.
  *  - 카드 만들기(writeConfirm.proposeWrite): 그래도 그 도구를 부르면 카드를 만들지 않고 돌려보낸다.
  *
- * 한 칸: { asks: RegExp, unless?: RegExp, say: string }
- *  - asks: 사용자의 이번 말이 이 일을 시키는지
+ * 한 칸: { asks: RegExp | words: string[], unless?: RegExp, onlyWhen?: (pageContext, message) => boolean, say: string }
+ *  - asks: 사용자의 이번 말이 이 일을 시키는지. 정규식 대신 words(띄어쓰기를 지운 말에 든 낱말)로 적어도 된다
+ *  - onlyWhen: 이 화면에서만 이 일로 읽는다(예: 보드 화면의 「양식 삭제」는 활동 삭제, core/formScreen.js)
  *  - unless: 같은 말에 이 도구가 하는 일도 분명히 있으면(예: "폐강 말고 정원만") 막지 않는다
  *  - say: 할 수 없는 까닭과 화면 위치(사용자에게 그대로 전할 수 있는 문장)
  */
@@ -19,27 +20,39 @@ export const normalizeNotFor = (name, list) => {
   if (list === undefined) return [];
   if (!Array.isArray(list)) throw new Error(`${name} notFor 는 배열이어야 합니다.`);
   return list.map((row, index) => {
-    if (!(row?.asks instanceof RegExp)) throw new Error(`${name} notFor[${index}].asks 는 정규식이어야 합니다.`);
+    const words = Array.isArray(row?.words) ? row.words.map((word) => String(word).replace(/\s+/g, "")).filter(Boolean) : null;
+    if (!(row?.asks instanceof RegExp) && !words?.length) throw new Error(`${name} notFor[${index}].asks 는 정규식이어야 합니다(또는 words 낱말 목록).`);
     if (row.unless !== undefined && !(row.unless instanceof RegExp)) throw new Error(`${name} notFor[${index}].unless 는 정규식이어야 합니다.`);
+    if (row.onlyWhen !== undefined && typeof row.onlyWhen !== "function") throw new Error(`${name} notFor[${index}].onlyWhen 은 함수여야 합니다.`);
     const say = String(row.say || "").trim();
     if (!say) throw new Error(`${name} notFor[${index}].say 가 비어 있습니다.`);
-    return { asks: row.asks, unless: row.unless, say };
+    return { asks: row.asks instanceof RegExp ? row.asks : null, words, unless: row.unless, ...(row.onlyWhen ? { onlyWhen: row.onlyWhen } : {}), say };
   });
 };
 
-const hits = (row, text) => {
+const asked = (row, text) => {
+  if (row.words) {
+    const flat = text.replace(/\s+/g, "");
+    if (row.words.some((word) => flat.includes(word))) return true;
+  }
+  if (!row.asks) return false;
   row.asks.lastIndex = 0;
-  if (!row.asks.test(text)) return false;
+  return row.asks.test(text);
+};
+
+const hits = (row, text, pageContext) => {
+  if (!asked(row, text)) return false;
+  if (row.onlyWhen && !row.onlyWhen(pageContext, text)) return false;
   if (!row.unless) return true;
   row.unless.lastIndex = 0;
   return !row.unless.test(text);
 };
 
 /** 이번 말이 이 도구가 하지 않는 일을 시키면 그 까닭들. 아니면 빈 배열. */
-export const unsupportedAsks = (tool, message = "") => {
+export const unsupportedAsks = (tool, message = "", pageContext = null) => {
   const text = String(message || "");
   if (!text.trim()) return [];
-  return (Array.isArray(tool?.notFor) ? tool.notFor : []).filter((row) => hits(row, text)).map((row) => row.say);
+  return (Array.isArray(tool?.notFor) ? tool.notFor : []).filter((row) => hits(row, text, pageContext)).map((row) => row.say);
 };
 
 /** 카드를 만들지 않고 돌려보낼 때의 요약. */
@@ -47,9 +60,9 @@ export const notForSummary = (tool, says) =>
   `${says.join(" ")} 그래서 이 요청을 ${tool.label || tool.name}(다른 값 바꾸기) 카드로 대신하지 않습니다. 사용자에게 할 수 없는 까닭과 갈 곳만 알리세요.`;
 
 /** 턴 앞 사실. 실린 쓰기 도구 가운데 이번 말이 그 도구가 하지 않는 일을 시키는 것만 모은다. */
-export const notForNote = (tools = [], message = "") => {
+export const notForNote = (tools = [], message = "", pageContext = null) => {
   const says = [];
-  for (const tool of tools || []) for (const say of unsupportedAsks(tool, message)) if (!says.includes(say)) says.push(say);
+  for (const tool of tools || []) for (const say of unsupportedAsks(tool, message, pageContext)) if (!says.includes(say)) says.push(say);
   if (!says.length) return "";
   return [
     "[이번 요청에서 Alter가 하지 않는 일]",

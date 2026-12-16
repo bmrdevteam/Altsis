@@ -57,6 +57,11 @@ const aiUsageLogSchema = mongoose.Schema(
       type: Number,
       default: 0,
     },
+    /** platform: 소유자 기본 키 · academy: 아카데미 자체 키 */
+    keySource: {
+      type: String,
+      enum: ["platform", "academy"],
+    },
   },
   { timestamps: true }
 );

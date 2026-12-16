@@ -70,3 +70,25 @@ export const quotedNamesNear = (message, words, window = 12) => {
     .map((match) => match.slice(1).find(Boolean).trim())
     .filter(Boolean);
 };
+
+/**
+ * 이름(따옴표 안이든 밖이든)이 든 문장. 따옴표 안의 글은 「」로 비워 본문의 마침표로 문장이 잘리지 않게 한다. 없으면 "".
+ * 한 말로 여러 글을 시킨 요청에서 그 글에 붙은 말만 보려고 쓴다(#1474 36R: 「첫 글은 공개로, 둘째 글은 비공개로」).
+ */
+export const sentenceAbout = (message, name) => {
+  const want = squash(name);
+  if (!want) return "";
+  const blanked = String(message || "").replace(QUOTED, (...match) => (squash(match.slice(1, 7).find(Boolean)) === want ? "\u0000" : "「」"));
+  const parts = blanked.split(/[.!?。\n]+/);
+  const hit = parts.find((part) => part.includes("\u0000")) || parts.find((part) => squash(part).includes(want)) || "";
+  return hit.replace(/\u0000/g, "「」").trim();
+};
+
+/** 따옴표 안의 글을 비운 말(제목·본문 글자가 요청의 말로 읽히지 않게). */
+export const withoutQuoted = (message) => String(message || "").replace(QUOTED, "「」");
+
+/** 이 이름에 대한 말: 이름이 든 문장이 그 낱말(예: 「공개」)을 말하면 그 문장, 아니면 따옴표 글을 뺀 말 전체. */
+export const wordsAbout = (message, name, word) => {
+  const about = sentenceAbout(message, name);
+  return about.includes(word) ? about : withoutQuoted(message);
+};

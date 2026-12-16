@@ -10,19 +10,6 @@
   align-items: center;
 }
 
-.cardNote {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--accent-3);
-}
-
-.cardNoteDetail {
-  display: block;
-  margin-top: 2px;
-  color: var(--accent-2);
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

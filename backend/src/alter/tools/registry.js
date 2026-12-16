@@ -6,6 +6,7 @@ import { evaluateSkillAccess } from "../policy/skillGate.js";
 import { finalizeToolResult } from "./finalize.js";
 import { noteExternalRead } from "./lib/externalGuard.js";
 import getMyTodos from "./defs/getMyTodos.tool.js";
+import getMyGoals from "./defs/getMyGoals.tool.js";
 import searchProductGuide from "./defs/searchProductGuide.tool.js";
 import manageSchedule from "./defs/manageSchedule.tool.js";
 import getTriggerEvents from "./defs/getTriggerEvents.tool.js";
@@ -24,6 +25,7 @@ import readFormResponses from "./defs/readFormResponses.tool.js";
 import gradeResponses from "./defs/gradeResponses.tool.js";
 import setGrading from "./defs/setGrading.tool.js";
 import copyActivity from "./defs/copyActivity.tool.js";
+import deleteBoard from "./defs/deleteBoard.tool.js";
 import getCalendar from "./defs/getCalendar.tool.js";
 import getMyCourses from "./defs/getMyCourses.tool.js";
 import getClassroomUsage from "./defs/getClassroomUsage.tool.js";
@@ -64,6 +66,7 @@ import editActivity from "./defs/editActivity.tool.js";
 import manageBoard from "./defs/manageBoard.tool.js";
 import decideApprovals from "./defs/decideApprovals.tool.js";
 import remindResponses from "./defs/remindResponses.tool.js";
+import submitFormResponse from "./defs/submitFormResponse.tool.js";
 import manageCourse from "./defs/manageCourse.tool.js";
 import confirmCourse from "./defs/confirmCourse.tool.js";
 import writePost from "./defs/writePost.tool.js";
@@ -77,6 +80,7 @@ import { normalizeModelArgs } from "./lib/modelText.js";
 
 const TOOLS = [
   getMyTodos,
+  getMyGoals,
   searchProductGuide,
   manageSchedule,
   getTriggerEvents,
@@ -107,6 +111,7 @@ const TOOLS = [
   gradeResponses,
   setGrading,
   copyActivity,
+  deleteBoard,
   getCalendar,
   getMyCalendar,
   getMyDay,
@@ -130,6 +135,7 @@ const TOOLS = [
   manageBoard,
   decideApprovals,
   remindResponses,
+  submitFormResponse,
   manageCourse,
   confirmCourse,
   writePost,

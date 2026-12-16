@@ -11,6 +11,7 @@
  */
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
+import { verifyPassword } from "../utils/password.js";
 
 import { conn } from "../_database/mongodb/index.js";
 
@@ -50,6 +51,8 @@ import { validate } from "../utils/validate.js";
  * @prop {string} academyId
  * @prop {string} academyName
  * @prop {string?} calendar - 개인 캘린더 공유 ID
+ * @prop {boolean} isActive=true - 계정 활성 여부. false면 로그인할 수 없고 활성 사용자(과금) 수에서 빠진다
+ * @prop {Date?} deactivatedAt - 마지막으로 비활성화한 시각
  *
  */
 const userSchema = mongoose.Schema(
@@ -97,6 +100,8 @@ const userSchema = mongoose.Schema(
       ),
     ],
     profile: String,
+    isActive: { type: Boolean, default: true },
+    deactivatedAt: { type: Date, default: null },
     academyId: String,
     academyName: String,
     // deprecated
@@ -139,14 +144,14 @@ userSchema.pre("save", function (next) {
   }
 });
 
-userSchema.methods.comparePassword = async function (plainPassword) {
-  var user = this;
-  try {
-    const isMatch = await bcrypt.compare(plainPassword, user.password);
-    return isMatch;
-  } catch (err) {
-    return err;
-  }
+/**
+ * 비밀번호 확인. 예외나 잘못된 입력은 모두 false다(utils/password.js의 verifyPassword).
+ * 예전에는 bcrypt 예외 객체를 그대로 돌려줘서, 호출하는 쪽이 이를 참으로 읽고
+ * 로그인을 통과시켰다.
+ * @returns {Promise<boolean>}
+ */
+userSchema.methods.comparePassword = function (plainPassword) {
+  return verifyPassword(plainPassword, this.password);
 };
 
 export const User = (dbName) => {

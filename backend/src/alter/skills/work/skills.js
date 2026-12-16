@@ -3,6 +3,7 @@
  * cannot의 say는 화면에서 확인한 위치만 적는다(모르는 메뉴를 적으면 #831처럼 없는 길을 안내하게 된다).
  */
 
+import { boardFormDeleteRow, formAdminQuiet } from "./boardFormScreen.js";
 import { defineWorkSkill } from "./defineWorkSkill.js";
 
 // 보드·활동 화면 전부(boardId·formId가 있는 화면과 이 pageType들). pages에 "board"로 적는다.
@@ -16,13 +17,14 @@ const activity = defineWorkSkill({
   when: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점|미제출|안\s*낸|응답\s*요청/,
   pages: ["board"],
   flow: "활동: 문항·제목·설명은 edit_activity(편집 화면이면 활동 초안)로 고칩니다. 공개·비공개(게시)·마감·시작 시각·재제출 같은 활동 설정은 change_setting(setting activity.visibility·activity.closeAt 등, target에 활동 이름이나 id, 「방금 만든·이 활동」은 비워도 됨) 확인 카드로 바꿉니다.",
-  tools: ["create_activity", "edit_activity", "copy_activity", "set_grading", "grade_responses", "read_form_responses", "remind_responses", "change_setting"],
+  tools: ["create_activity", "edit_activity", "copy_activity", "set_grading", "grade_responses", "read_form_responses", "submit_form_response", "remind_responses", "change_setting"],
   cannot: [
     {
       asks: /(활동|퀴즈|설문|과제|신청서|투표)\S*\s*(을|를)?\s*(삭제|지워|지우|없애)/,
       unless: /(응답|문항|댓글|게시글|글\s)/, label: "활동 삭제",
       say: "활동 삭제는 Alter가 하지 않습니다. 보드의 활동 목록에서 그 활동 줄 메뉴의 「삭제」로 지웁니다.",
     },
+    boardFormDeleteRow,
   ],
 });
 
@@ -33,18 +35,11 @@ const boardPosts = defineWorkSkill({
   // "내가 쓴 글 중에 안 읽은 거"가 보드 갈래에 안 들어 글 조회 도구 없이 '알 수 없다'고 답했다(2026-12-12 햇살중 측정).
   when: /보드|게시판|구성원|글쓴이|게시글|게시물|공지|안내문|댓글|글\s*(올|써|작성|읽|찾|봐|보여|지워|삭제|고정)|올라온|(올린|쓴|작성한|남긴)\s*글|조회\s*수|안\s*읽|읽(은|지\s*않은)\s*(사람|학생|거|글)|고정/,
   pages: ["board"],
-  tools: ["write_post", "manage_post", "comment_post", "read_board_posts", "manage_board"],
+  tools: ["write_post", "manage_post", "comment_post", "read_board_posts", "manage_board", "delete_board"],
   flow: "보드 글·댓글: 요청한 대상(보드·글·댓글) 하나를 이름·글·연 화면으로 확정하고, 요청한 그 동작의 카드만 만드세요. 댓글 일을 글 삭제로, 글 일을 보드 복제로처럼 더 큰 대상으로 바꾸지 않습니다.",
   cannot: [
     {
-      asks: /(보드|게시판)[」』"'\]]?\s*(을|를|자체|전체)?[^.?!\n]{0,40}?(삭제|지워|지우|없애)/,
-      unless: /(글|댓글|게시글|게시물|공지|활동|문항|응답|설명|이름|사진|파일|첨부|채팅|메시지)\s*(을|를|만|은|는)?\s*(다\s*|모두\s*)?(삭제|지워|지우|없애)|구성원|글쓴이|명단|멤버/,
-      label: "보드 삭제",
-      say: "보드 삭제는 Alter가 하지 않습니다(보드의 글·활동이 함께 지워지고 되돌릴 수 없음). 보드 화면 위 더보기 메뉴의 「보드 관리」 창 아래 「삭제」에서 지웁니다. 기본 보드는 지울 수 없습니다. 「지원하지 않는 기능」이라고 하지 말고 이 위치를 알려 주세요.",
-    },
-    {
-      asks: /액세스\s*권한|(보드|게시판)\S*\s*(읽기|열람)\s*권한/,
-      label: "보드 액세스 권한",
+      asks: /액세스\s*권한|(보드|게시판)\S*\s*(읽기|열람)\s*권한/, label: "보드 액세스 권한",
       say: "보드 액세스 권한(누가 이 보드를 볼 수 있는지)은 Alter가 바꾸지 않습니다. 보드 화면 위 더보기 메뉴의 「액세스 권한」에서 바꿉니다.",
     },
   ],
@@ -68,18 +63,17 @@ const formAdmin = defineWorkSkill({
   // 관리자 양식(시간표·강의계획서·출력·문서 양식) 자체를 다루는 말: 이름·복사·보관·복원.
   when: /(양식|서식)[^.\n?]{0,40}(이름|제목|복사|사본|복제|보관|복원|되살|숨겨)|(이름|제목)[^.\n?]{0,30}(양식|서식)|(시간표|강의\s*계획서|출력|문서)\s*양식/,
   pages: ["form-editor"],
+  quietWhen: formAdminQuiet, // 보드·활동 화면의 「양식」은 활동(#1353 #1412)
   tools: ["manage_form", "find_my_form"],
   flow: "관리자 양식: manage_form으로 대상 양식 하나를 이름으로 확정해 이름 바꾸기·하나 복사·보관·복원 카드를 만드세요. 이름 바꾸기를 본문 고치기 초안으로, 양식 복사를 보드 복제로 바꾸지 않습니다.",
   cannot: [
     {
       asks: /(양식|서식)\s*(을|를|자체)?\s*(삭제|지워|지우|없애)/,
-      unless: /(활동|응답|문항|칸|항목|블록)/,
-      label: "양식 삭제",
+      unless: /(활동|응답|문항|칸|항목|블록)/, label: "양식 삭제",
       say: "관리자 양식 삭제는 Alter가 하지 않습니다(되돌릴 수 없음). 목록에서 숨기려면 보관할 수 있고(manage_form archive), 지우기는 관리자 양식 목록에서 그 양식의 「삭제」로 합니다.",
     },
     {
-      asks: /(양식|서식)\S*\s*(사용|작성|열람)?\s*권한/,
-      label: "양식 권한",
+      asks: /(양식|서식)\S*\s*(사용|작성|열람)?\s*권한/, label: "양식 권한",
       say: "관리자 양식 권한(누가 이 양식을 쓰는지)은 Alter가 바꾸지 않습니다. 관리자 양식 목록에서 그 양식의 「권한」으로 바꿉니다.",
     },
   ],
@@ -91,7 +85,7 @@ const adminSetup = defineWorkSkill({
   family: "adminSetup",
   when: /학기\s*(을|를)?\s*(만들|추가|복사|준비|새로|생성|점검|상태)|(만든|추가한|복사한)\s*학기|학기\S*\s*(목록\S*\s*)?(잘\s*|실제로\s*|제대로\s*)*(있어|있는지|있나|만들어졌|생겼|들어갔|반영)|학기\s*(기간|시작|종료|끝|날짜)|새\s*학기|교과목|강의실|과목\S*\s*(을|를)?\s*(등록|추가|일괄|넣|더)|(학생|교사|선생님|사용자)\S*\s*(을|를)?\s*(학기|학년|반)?\S*\s*(등록|배정|일괄)|학년\s*반\s*(배정|편성|바꿔|옮)|학기[^.?!\n]{0,20}?(등록|배정)|\d\s*학년\s*\d+\s*반\S*\s*(으로|로)?\s*(등록|배정|옮|바꿔)|반\s*(편성|배정)|학기\S*\s*(시간표|강의\s*계획서|평가)?\s*양식|학기\S*\s*평가\s*항목|평가\s*(양식|항목)\S*\s*(을|를|에)?\s*[^.?!\n]{0,15}?(더해|추가|지정|바꿔|정해|만들|빼|지워|고쳐)|권한\S*\s*예외|예외\S*\s*(로|으로)?\s*(지정|허용|추가|열|막|지워|빼)|\S+\s*만\s*[^.?!\n]{0,12}?(수강\s*신청|수업\s*개설|평가)\s*(권한)?\S*\s*(을|를)?\s*(열|허용|막|닫|가능)|대시보드|(AI|Alt|알트)\s*(사용량|사용\s*현황|얼마나|많이\s*쓴)|저장\s*공간|접속(자|량|\s*현황)|학교\s*링크|사이드바\S*\s*(링크|목표)|링크\s*탭|목표\s*(표시|탭|위젯|섹션)/i,
   pages: [],
-  tools: ["get_season_setup", "manage_season", "manage_registrations", "manage_permission_exceptions", "get_school_dashboard", "manage_school_links", "manage_goal_display", "find_settings", "change_setting"],
+  tools: ["get_season_setup", "manage_season", "manage_registrations", "manage_permission_exceptions", "get_school_dashboard", "manage_school_links", "get_my_goals", "manage_goal_display", "find_settings", "change_setting"],
   flow: "학기 준비 상태·빠진 것은 get_season_setup으로 읽고(gaps만 빠졌다고 말함), 새 학기·강의실·교과목(더하기·지우기·이름 바꾸기, 쓰는 수업 수는 카드에 나옴)·기간·학기 시간표/강의계획서 양식·학기 평가 항목은 manage_season, 학기 등록·학년반 배정·등록 복사는 manage_registrations, 사람·학년별 학기 권한 예외(「3학년만 수강신청」)는 manage_permission_exceptions 확인 카드로 저장합니다. 학생·교사·수업 수, 접속, AI(Alt) 사용량, 저장 공간은 get_school_dashboard로 읽습니다. 사이드바 학교 링크는 manage_school_links, 사이드바 「목표」에 보일 섹션·항목·목표 숫자는 manage_goal_display입니다.",
   cannot: [
     {

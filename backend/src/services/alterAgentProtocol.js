@@ -21,6 +21,7 @@ import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
 import { unbackedLookup } from "../alter/core/unbackedLookup.js";
 import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
+import { offerCardNote, offerOf } from "../alter/core/offerCard.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
@@ -507,7 +508,7 @@ export const runAgentLoop = async ({
   // 사용자가 정한 정답 배치(정답 위치 서로 다르게)를 어긴 답은 한 번 다시 쓰게 한다(#893).
   let keysNudged = false;
   let pendingOffer = null;
-  let offerNudged = false;
+  let offerNudged = false, offerCardNudged = false;
   let offerBase = null;
   let toolSteps = 0;
   let formatRetries = 0;
@@ -522,6 +523,8 @@ export const runAgentLoop = async ({
   // 같은 호출 되풀이·이어진 실패를 일찍 끊고 까닭을 남긴다(core/loopStop.js).
   const guard = createLoopGuard(stableArgs);
   const answerFactList = () => [...factsByTool.values()].flat();
+  // 답이 빠뜨린 도구 사실(카드·영어 턴은 안 봄). 답을 끝내는 모든 길이 거친다(#1475).
+  const factsToCheck = (answer) => (!draft && !confirmation && requestLanguage(userMessage) !== "en" ? factsLeftOut(answer, [...factsByTool.values()].filter((rows) => rows.length)) : []);
   if (seed?.facts?.length) { factsByTool.set("_preload", seed.facts); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
   // 도구가 돌려준 사실의 짧은 사본. 답을 다시 손보는 단계(추천 고쳐 쓰기)가 답에 없던 확인된 사실
   // (예: 화요일 5·6교시가 연속 수업)을 근거로 쓸 수 있게 한다. 화면이나 응답으로는 내보내지 않는다.
@@ -706,7 +709,7 @@ export const runAgentLoop = async ({
       if (data?.redo && data?.error) pendingRedo = { name: action.name, label, next: String(data.redoWith || "") };
       else if (pendingRedo && (pendingRedo.name === action.name || pendingRedo.next === action.name) && !data?.error) pendingRedo = null;
       if (data?.ask && !askCard && !confirmation) askCard = data.ask;
-      if (data?.offer?.tool && data?.offer?.text) pendingOffer = { tool: String(data.offer.tool), text: String(data.offer.text).slice(0, 400) };
+      if (data?.offer?.tool && data?.offer?.text) pendingOffer = offerOf(data.offer);
       else if (pendingOffer && action.name === pendingOffer.tool) pendingOffer = null;
       emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}) });
       steps.push({ name: action.name, status: "done" });
@@ -813,20 +816,20 @@ export const runAgentLoop = async ({
           if (pendingRedo && !redoNudged && !draft && !confirmation) {
             redoNudged = true;
             emit("step", { message: `${pendingRedo.label} 다시 하는 중…` });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label, pendingRedo.next) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label, pendingRedo.next) }) });
             continue;
           }
           // 빈 답은 한 번 돌려보내 까닭과 다음 행동을 쓰게 한다(#1247, core/emptyAnswer.js).
           if (!action.text.trim() && !emptyNudged && !draft && !confirmation) { emptyNudged = true; messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_empty", { note: EMPTY_ANSWER_NOTE }) }); finalOnly = true; continue; }
           if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });
+          // 카드로 내는 길(offer.card)은 말로 묻고 끝내지 않고 그 도구로 카드를 낸다(#1149 30라운드, core/offerCard.js).
+          if (pendingOffer?.card && !offerCardNudged && !draft && !confirmation && byName.has(pendingOffer.tool)) { offerCardNudged = true; emit("step", { message: "확인 카드 준비하는 중…" }); messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_offer", { note: offerCardNote(pendingOffer) }) }); continue; }
           // 카드를 아직 누르지 않았는데 저장·게시를 마친 것처럼 말하면 한 번 되돌린다(core/pendingClaims.js).
           const claims = confirmation && !claimNudged ? pendingDoneClaims(action.text) : [];
           if (claims.length) {
             claimNudged = true;
             emit("step", { message: "답을 카드에 맞추는 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_card", { note: pendingClaimNote(claims, confirmation.summary) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_card", { note: pendingClaimNote(claims, confirmation.summary) }) });
             finalOnly = true;
             continue;
           }
@@ -834,29 +837,22 @@ export const runAgentLoop = async ({
           if (missing.length) {
             mustReadNudged = true;
             emit("step", { message: "빠진 확인 하는 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_read", { note: mustReadNote(missing) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_read", { note: mustReadNote(missing) }) });
             continue;
           }
           // 도구가 확정한 사실을 답이 빠뜨렸으면 한 번 돌려보내 모델이 답 안에 넣어 다시 쓰게 한다. 카드 턴과 영어 턴은 그대로.
-          const leftOut =
-            !factsNudged && offerBase === null && !draft && !confirmation && requestLanguage(userMessage) !== "en"
-              ? factsLeftOut(action.text, [...factsByTool.values()].filter((rows) => rows.length))
-              : [];
+          const leftOut = !factsNudged && offerBase === null ? factsToCheck(action.text) : [];
           if (leftOut.length) {
-            factsNudged = true;
+            factsNudged = finalOnly = true;
             emit("step", { message: "빠진 사실 넣는 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(leftOut) }) });
-            finalOnly = true;
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(leftOut) }) });
             continue;
           }
           const clash = !keysNudged && !confirmation ? keyClash(userMessage, action.text) : null;
           if (clash) {
             keysNudged = true;
             emit("step", { message: "정답 위치 맞추는 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_keys", { note: keyClashNote(clash) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_keys", { note: keyClashNote(clash) }) });
             finalOnly = true;
             continue;
           }
@@ -864,8 +860,7 @@ export const runAgentLoop = async ({
             offerNudged = true;
             offerBase = action.text;
             emit("step", { message: "다음 할 일 정리 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_offer", { note: offerNote(pendingOffer) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_offer", { note: offerNote(pendingOffer) }) });
             finalOnly = true;
             continue;
           }
@@ -945,6 +940,13 @@ export const runAgentLoop = async ({
     const parsed = parseAgentAction(closing.text);
     if (closing.toolCalls.length || parsed.type !== "final" || !parsed.text) {
       return done({ text: CAP_FALLBACK, toolSteps, capped: !ruled, steps });
+    }
+    const closingLeftOut = !factsNudged ? factsToCheck(parsed.text) : []; // 멈춘 길의 답도 사실을 지킨다(#1475: 범위 수를 뒤집은 답)
+    if (closingLeftOut.length) {
+      emit("step", { message: "빠진 사실 넣는 중…" });
+      messages.push({ role: "assistant", content: closing.text }, { role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(closingLeftOut) }) });
+      const again = await ask(true), fixed = parseAgentAction(again.text);
+      if (!again.toolCalls.length && fixed.type === "final" && fixed.text) return done({ text: fixed.text, toolSteps, capped: !ruled, steps });
     }
     return done({ text: parsed.text, toolSteps, capped: !ruled, steps });
   }

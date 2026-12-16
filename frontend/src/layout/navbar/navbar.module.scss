@@ -6,6 +6,15 @@
 
 @media (max-width: 800px) {
   .navbar_container {
+    /*
+     * 모바일에서는 접힌 사이드바(메뉴 버튼, position: fixed)가 왼쪽 위에 떠 있다.
+     * 위 막대도 스크롤해도 붙어 있게 해서, 메뉴 버튼이 본문(제목 카드 등)을 가리지 않게 한다.
+     * z-index는 사이드바(2000)보다 낮게 둔다.
+     */
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: var(--background-color);
     /* 접힌 사이드바(56px) + 여백 — 검색창 왼쪽 라운드가 가려지지 않게 */
     padding: 0 12px 0 68px !important;
     gap: 8px;

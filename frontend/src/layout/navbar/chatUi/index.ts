@@ -1,4 +1,7 @@
-export { default as ChatPanelShell } from "./ChatPanelShell";
+export {
+  default as ChatPanelShell,
+  chatAssistantScopeClass,
+} from "./ChatPanelShell";
 export { default as ChatPanelHeader } from "./ChatPanelHeader";
 export { default as ChatEmptyState } from "./ChatEmptyState";
 export { default as ChatListRow } from "./ChatListRow";
