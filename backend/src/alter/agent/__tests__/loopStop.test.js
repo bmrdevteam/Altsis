@@ -113,3 +113,23 @@ describe("Gemini 함수 호출 서명(이음오피스 6)", () => {
     expect(assistant.toolCalls).toEqual([{ id: "g0", name: "look", arguments: {}, signature: "sig-0" }]);
   });
 });
+
+describe("멈춘 길로 나온 답의 사실 확인", () => {
+  test("멈춘 길로 나온 답도 도구가 확정한 사실을 빠뜨리면 한 번 다시 쓰게 한다(#1475: 범위 수를 뒤집은 답)", async () => {
+    const users = tool("search_users", async () => ({ summary: "교사", answerFacts: ["교사 9명 중 이름에 「0」이 들어가지 않은 사람 5명: 가, 나, 다, 라, 마", "교사 중 이 이름 조건에 맞지 않는 나머지 4명: 선생님01~04"] }));
+    const call = { name: "search_users", arguments: { exclude: "0" } };
+    const finals = [];
+    const generate = async ({ forceFinal, messages }) => {
+      if (!forceFinal) return { text: "", toolCalls: [{ id: `c${messages.length}`, ...call }] };
+      finals.push(messages[messages.length - 1]?.content || "");
+      return finals.length === 1
+        ? { text: "교사 4명(선생님01~04) 모두 이름에 0이 들어가 있어 없습니다.", toolCalls: [] }
+        : { text: "교사 9명 중 이름에 0이 들어가지 않은 사람은 5명입니다: 가, 나, 다, 라, 마. 나머지 4명은 선생님01~04입니다.", toolCalls: [] };
+    };
+    const result = await runAgentLoop({ tools: [users], serverCtx: {}, userMessage: "교사 중 이름에 0이 없는 사람", generate, maxToolSteps: 10 });
+    expect(result.stop.rule).toBe("same_call");
+    expect(finals).toHaveLength(2);
+    expect(finals[1]).toContain("교사 9명 중");
+    expect(result.text).toBe("교사 9명 중 이름에 0이 들어가지 않은 사람은 5명입니다: 가, 나, 다, 라, 마. 나머지 4명은 선생님01~04입니다.");
+  });
+});

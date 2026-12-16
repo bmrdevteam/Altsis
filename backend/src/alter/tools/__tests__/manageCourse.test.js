@@ -38,6 +38,7 @@ const ctx = (extra = {}, target = {}) => ({
     loadCourseTarget: async () => ({ manager: false, canEditSyllabus: true, canInvite: true, courses: [science, draft], ...target }),
     loadSyllabus: async (id) => (String(id) === science._id ? full : String(id) === draft._id ? draft : null),
     loadRoster: async () => ({ students, enrolledIds: ["u3"] }),
+    loadSeasonRooms: async () => [],
     ...(extra.deps || {}),
   },
 });
@@ -62,6 +63,9 @@ describe("manage_course: 한 수업에 학생 초대·정원·강의실 (#781 #7
     expect(none.summary).toMatch(/「최구름」은 이번 학기 학생 명단에 없습니다/);
     const notYet = await manageCourse.propose(ctx(), { course: "미술", action: "invite", students: ["이바다"] });
     expect(notYet.summary).toMatch(/아직 승인되지 않은 수업/);
+    // 승인 전 수업이어도 없는 학생이면 그 말이 먼저다(#1476).
+    const ghost = await manageCourse.propose(ctx(), { course: "미술", action: "invite", students: ["없는학생99"] });
+    expect(ghost.summary).toMatch(/「없는학생99」는 이번 학기 학생 명단에 없습니다/);
     const closed = await manageCourse.propose(ctx({}, { canInvite: false }), { course: "과학 탐구", action: "invite", students: ["이바다"] });
     expect(closed.summary).toMatch(/교사의 이번 학기 수강신청 권한/);
     expect(closed.summary).toMatch(/학생 수강신청 권한을 열면 모든 학생이/);
@@ -139,6 +143,13 @@ describe("manage_course: 한 수업에 학생 초대·정원·강의실 (#781 #7
   test("강의실 바꾸기와 빈 입력", async () => {
     const plan = await manageCourse.propose(ctx(), { course: "과학 탐구", action: "classroom", classroom: "실험실 2" });
     expect(plan.summary).toMatch(/^「과학 탐구」의 강의실을 과학실 → 실험실 2로 바꿉니다/);
+    // 학기 강의실 목록에 없는 이름은 카드 전에 막고 목록을 보여 준다(#1476). 띄어쓰기만 다르면 목록의 이름으로.
+    const rooms = ctx({ deps: { loadSeasonRooms: async () => ["과학실", "1-1 교실", "실험실 2"] } });
+    const missing = await manageCourse.propose(rooms, { course: "과학 탐구", action: "classroom", classroom: "9-9 교실" });
+    expect(missing.error).toBe("INVALID_INPUT");
+    expect(missing.summary).toMatch(/이번 학기 강의실 목록에 「9-9 교실」이 없습니다\. 목록: 과학실, 1-1 교실, 실험실 2\./);
+    const spaced = await manageCourse.propose(rooms, { course: "과학 탐구", action: "classroom", classroom: "1-1교실" });
+    expect(spaced.input.classroom).toBe("1-1 교실");
     const ask = await manageCourse.propose(ctx(), { course: "과학 탐구", action: "invite" });
     expect(ask.summary).toMatch(/초대할 학생 이름/);
   });
