@@ -59,7 +59,8 @@ export const screenNumbers = (items = []) => {
   const fields = new Map();
   for (const item of items) {
     for (const [key, raw] of Object.entries(item?.fields || {})) {
-      const value = String(raw ?? "").replace(/[,\s]/g, "").replace(/점$/, "");
+      const bare = String(raw ?? "").replace(/[,\s]/g, "");
+      const value = bare.endsWith("점") ? bare.slice(0, -1) : bare; // 「9점」 단위 떼기(정규식 대신, #870)
       const row = fields.get(key) || { field: key, values: [], blank: 0, other: 0 };
       if (!value || value === "-") row.blank += 1;
       else if (NUMBER_RE.test(value)) row.values.push(Number(value));
