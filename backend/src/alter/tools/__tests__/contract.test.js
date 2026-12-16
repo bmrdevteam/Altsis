@@ -52,7 +52,6 @@ describe("alter tool contract", () => {
       "search_school_library",
       "write_document",
       "ask_user",
-      "defer_steps",
       "find_settings",
       "change_setting",
       "get_season_setup",

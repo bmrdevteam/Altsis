@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { registerAuditPort } from "../../skills/auditPort.js";
-import { loadRecord } from "../../skills/confirmationStore.js";
+import { loadRecord, setPlan } from "../../skills/confirmationStore.js";
 import { redeemDispatch, resetDispatchState } from "../../skills/dispatch.js";
 import { finishResume, prepareResume } from "../../skills/planResume.js";
 import { cancelMyTask, listMyTasks } from "../../skills/taskActions.js";
 import { closeConversationTasks, loadTask, resumableTask, taskFromPlan, TASK_KEEP_MS } from "../../skills/taskStore.js";
-import { PLAN_TTL_MS, STEP_LIMIT } from "../../core/stepPlan.js";
+import { buildPlan, PLAN_TTL_MS, STEP_LIMIT } from "../../core/stepPlan.js";
 import { defineTool } from "../defineTool.js";
 import { getTool } from "../registry.js";
 import { writeDeps } from "../writeConfirm.js";
@@ -49,8 +49,7 @@ const steps = [
 /** 처음 카드를 내고 남은 단계를 붙인 뒤 누른다. */
 const startTask = async () => {
   const ctx = turnCtx();
-  const card = await writeTool.handler(ctx, { title: "공지" });
-  await getTool("defer_steps").handler(ctx, { steps });
+  const card = await writeTool.handler(ctx, { title: "공지", next_steps: steps });
   await redeemDispatch({ academyId: "acad", actorId: "teacher-1", user, confirmationId: card.confirmation.id, action: "proceed" });
   const record = await loadRecord("acad", card.confirmation.id);
   return { cardId: card.confirmation.id, taskId: record.payload.plan.id };
@@ -78,8 +77,8 @@ describe("진행 중 작업(#877)", () => {
     expect(task).toMatchObject({ taskId, cardId, userId: "teacher-1", seasonId: "season-1", conversationId: "conv-1", state: "open" });
     expect(task.title).toBe(message);
     expect(task.steps.map((step) => [step.n, step.purpose, step.status])).toEqual([
-      [1, "공개로 바꾸기", "pending"],
-      [2, "수업 목록 보여 주기", "pending"],
+      [1, "공개로 바꿔 줘", "pending"],
+      [2, "내 수업 목록 보여 줘", "pending"],
     ]);
     expect(task.steps.every((step) => !("quote" in step) && !("tool" in step))).toBe(true);
     // 계획을 건 첫 카드는 눌렀으니 완료다(완료 수가 요청 전체를 센다).
@@ -88,7 +87,7 @@ describe("진행 중 작업(#877)", () => {
 
     const listed = await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-1" });
     expect(listed).toEqual([expect.objectContaining({ id: taskId, cardId, conversationId: "conv-1" })]);
-    expect(listed[0].lines[0]).toBe("1. 공개로 바꾸기: 대기");
+    expect(listed[0].lines[0]).toBe("1. 공개로 바꿔 줘: 대기");
     // 다른 사람, 다른 학기에는 보이지 않는다.
     expect(await listMyTasks({ academyId: "acad", userId: "teacher-2", seasonId: "season-1" })).toEqual([]);
     expect(await listMyTasks({ academyId: "acad", userId: "teacher-1", seasonId: "season-2" })).toEqual([]);
@@ -155,10 +154,10 @@ describe("진행 중 작업(#877)", () => {
 
   it("같은 카드에 계획을 다시 걸면 예전 사본은 닫히고, 남은 옛 사본도 그만두기로 지워진다(#1306)", async () => {
     const ctx = turnCtx();
-    const card = await writeTool.handler(ctx, { title: "회의" });
-    await getTool("defer_steps").handler(ctx, { steps: steps.slice(0, 1) });
+    const card = await writeTool.handler(ctx, { title: "회의", next_steps: steps.slice(0, 1) });
     const first = (await loadRecord("acad", card.confirmation.id)).payload.plan.id;
-    await getTool("defer_steps").handler(ctx, { steps });
+    const again = buildPlan({ steps, own: message, toolKind: (name) => (name === "get_my_courses" ? "read" : "write") });
+    await setPlan("acad", card.confirmation.id, again.plan);
     const second = (await loadRecord("acad", card.confirmation.id)).payload.plan.id;
     expect(second).not.toBe(first);
     expect((await loadTask("acad", first)).state).toBe("replaced");

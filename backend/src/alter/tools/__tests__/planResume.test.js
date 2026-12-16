@@ -51,8 +51,7 @@ const resumeOf = (cardId, extra = {}) =>
 /** 처음 카드를 내고 남은 단계를 붙인 뒤 누른다. */
 const firstCard = async () => {
   const ctx = turnCtx();
-  const card = await writeTool.handler(ctx, { title: "공지" });
-  await getTool("defer_steps").handler(ctx, { steps });
+  const card = await writeTool.handler(ctx, { title: "공지", next_steps: steps });
   const done = await redeem(card.confirmation.id);
   return { cardId: card.confirmation.id, done };
 };
@@ -106,8 +105,7 @@ describe("남은 단계를 카드 id로 잇는다(#866 2차)", () => {
 
     // 이어 한 턴: 새 계획은 만들지 않고, 새 카드는 처음 카드를 가리킨다.
     const ctx = turnCtx({ writeTurn: one.writeTurn });
-    expect((await getTool("defer_steps").handler(ctx, { steps })).error).toBe("IN_RESUME");
-    const card = await writeTool.handler(ctx, { title: "공지 공개" });
+    const card = await writeTool.handler(ctx, { title: "공지 공개", next_steps: steps }); // 이어 한 턴의 남은 일 칸은 계획을 새로 짓지 않는다
     const second = await loadRecord("acad", card.confirmation.id);
     expect(second.payload.planRef).toEqual({ cardId, n: 1 });
     expect(second.payload.plan).toBeUndefined();
@@ -174,8 +172,7 @@ describe("남은 단계를 카드 id로 잇는다(#866 2차)", () => {
     ];
     const cardWith = async (planSteps) => {
       const ctx = turnCtx({ userMessage: own, taskRequest: own });
-      const card = await writeTool.handler(ctx, { title: "공지" });
-      await getTool("defer_steps").handler(ctx, { steps: planSteps });
+      const card = await writeTool.handler(ctx, { title: "공지", next_steps: planSteps });
       return card.confirmation.id;
     };
 

@@ -11,12 +11,12 @@
  *  - intent: 칩을 보지 않은 규칙 판정. 칩 범위 검사가 쓴다.
  *  - families: 이번 턴에 싣는 업무 갈래(form·board·approval·schedule 등).
  *  - request: 되묻기 답이면 처음 요청까지 거슬러 붙인 요청.
- *  - flags: { writesFiling, showSaved, afterSave } 같은 참·거짓 판정(afterSave: 저장 뒤 할 일을 말함).
+ *  - flags: { writesFiling, showSaved } 같은 참·거짓 판정.
  *  - matchedRules: 맞은 규칙 이름(기록·평가용).
  */
 
 import { boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent, workDeps, writesFiling } from "./rules/intent.js";
-import { afterSaveRequest, asksToSeeSaved } from "./rules/afterSave.js";
+import { asksToSeeSaved } from "./rules/afterSave.js";
 import { taskRequest } from "./rules/taskRequest.js";
 
 export const routeTurn = ({ message = "", history = [], pageContext = null, chip = null, alsoSays = "" } = {}) => {
@@ -29,7 +29,6 @@ export const routeTurn = ({ message = "", history = [], pageContext = null, chip
   const flags = {
     writesFiling: intent === "form-response-draft" && writesFiling(text),
     showSaved: asksToSeeSaved(request),
-    afterSave: Boolean(afterSaveRequest(text)),
   };
   const matchedRules = [
     ...(intent ? [`intent:${intent}`] : []),
