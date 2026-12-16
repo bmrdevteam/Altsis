@@ -18,7 +18,8 @@ const NOW = new Date("2026-12-08T07:00:00Z");
  * budget은 지금 길이(2026-12-13)보다 10%쯤 넉넉하게 잡았다. 힌트 몇 줄은 바꿔도 되고, 도구가 한 묶음 늘면 걸린다.
  */
 const VARIANTS = [
-  { id: "chat", protocol: "native", mode: "chat", deps: {}, budget: 9500 },
+  // 2026-12-16 #1424: 목표 진행 읽기(get_my_goals)를 더하며 9500 → 9550(목표 표시 힌트는 줄임).
+  { id: "chat", protocol: "native", mode: "chat", deps: {}, budget: 9550 },
   { id: "chat-not-board", protocol: "native", mode: "chat", deps: { boardWork: false }, budget: 6500 },
   // 2026-12-16 #1159 P1 관리자 도구 묶음(권한 예외·학교 대시보드)으로 22000 → 24000. 실제 턴은 갈래(deps.work)만 실어 이보다 훨씬 짧다.
   { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 24000 },

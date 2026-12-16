@@ -95,6 +95,7 @@ export const TOOL_LABELS: Record<string, string> = {
   read_alter_audits: "Alter 감사 로그",
   get_my_students: "내 학생",
   get_my_todos: "내 할 일",
+  get_my_goals: "내 목표 진행",
   get_pending_approvals: "결재 대기",
   find_my_form: "양식 찾기",
   get_student_records: "학생 기록",
