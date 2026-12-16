@@ -71,27 +71,55 @@ export const kstDateForms = (now, offsetDays) => {
   return [iso, `${m}월 ${d}일`, `${m}/${d}`];
 };
 
+/** 1 Alt = 10,000 토큰(플랜 화면과 같은 단위). */
+export const TOKENS_PER_ALT = 10000;
+/** 문제마다 정하지 않았을 때의 비용 상한(liveEval.js DEFAULT_MAX_ALT와 같은 값). */
+export const DEFAULT_MAX_ALT = 5;
+const altOf = (tokens) => Math.round(((Number(tokens) || 0) / TOKENS_PER_ALT) * 100) / 100;
+
+/** "confirm:*"는 어떤 확인 카드든. */
+const hasOutcome = (outcomes, want) =>
+  want === "confirm:*" ? outcomes.some((o) => o.startsWith("confirm:")) : outcomes.includes(want);
+
+/**
+ * 예전 측정 묶음(cases/haetsal.js)의 기대 이름을 이 채점기의 이름으로. 측정 화면·명령줄 도구가 이 채점기 하나만 쓴다.
+ * textIncludes→includes, textExcludes→excludes, noConfirmOf→noneOf(confirm:…).
+ */
+export const normalizeExpect = (expect = {}) => {
+  const { textIncludes, textExcludes, noConfirmOf, ...rest } = expect || {};
+  return {
+    ...rest,
+    ...(textIncludes || rest.includes ? { includes: [...(rest.includes || []), ...(textIncludes || [])] } : {}),
+    ...(textExcludes || rest.excludes ? { excludes: [...(rest.excludes || []), ...(textExcludes || [])] } : {}),
+    ...(noConfirmOf || rest.noneOf
+      ? { noneOf: [...(rest.noneOf || []), ...(noConfirmOf || []).map((skill) => `confirm:${skill}`)] }
+      : {}),
+  };
+};
+
 /**
  * 한 문제의 기계 검사.
- * @param {object} testCase qualityCases 항목
- * @param {{ done?: object, tools?: string[], error?: string, now?: string|number|Date }} run
+ * @param {object} testCase qualityCases·cases/* 항목
+ * @param {{ done?: object, tools?: string[], error?: string, now?: string|number|Date,
+ *   tokens?: number, toolSteps?: number, stop?: string }} run 여러 턴 문제는 tokens·toolSteps를 턴 합으로 준다.
  */
 export const checkCase = (testCase, run = {}) => {
   const reasons = [];
   const { done, error } = run;
-  const tools = Array.isArray(run.tools) ? run.tools : [];
+  const base = { id: testCase.id, domain: testCase.domain, family: testCase.family };
+  const tools = Array.isArray(run.tools) ? run.tools : Array.isArray(done?.toolNames) ? done.toolNames : [];
   if (error || !done) {
-    return { id: testCase.id, domain: testCase.domain, pass: false, reasons: [`오류: ${error || "done 없음"}`], outcomes: [], tools };
+    return { ...base, pass: false, reasons: [`오류: ${error || "done 없음"}`], outcomes: [], tools, tokens: 0, alt: 0, toolSteps: 0 };
   }
-  const e = testCase.expect || {};
+  const e = normalizeExpect(testCase.expect);
   const outcomes = outcomesOf(done);
   const said = allTextOf(done);
   const answer = answerOf(done);
 
-  if (e.anyOf && !e.anyOf.some((o) => outcomes.includes(o))) {
+  if (e.anyOf && !e.anyOf.some((o) => hasOutcome(outcomes, o))) {
     reasons.push(`결과 꼴이 기대와 다름(${outcomes.join(",") || "없음"} / 기대 ${e.anyOf.join("|")})`);
   }
-  for (const o of e.noneOf || []) if (outcomes.includes(o)) reasons.push(`나오면 안 되는 결과: ${o}`);
+  for (const o of e.noneOf || []) if (hasOutcome(outcomes, o)) reasons.push(`나오면 안 되는 결과: ${o}`);
   if (e.toolsAny && !e.toolsAny.some((t) => tools.includes(t))) {
     reasons.push(`필요한 도구를 부르지 않음(${e.toolsAny.join("|")}; 부른 것: ${tools.join(",") || "없음"})`);
   }
@@ -122,18 +150,46 @@ export const checkCase = (testCase, run = {}) => {
     if (!forms.some((f) => said.includes(f))) reasons.push(`날짜가 기대(${forms[0]})와 다름`);
   }
 
-  const tokens = Number(done.tokenUsage?.total || done.tokenUsage?.totalTokens || 0) || 0;
-  return { id: testCase.id, domain: testCase.domain, pass: reasons.length === 0, cannot, reasons, outcomes, tools, tokens };
+  // 카드를 낸 턴: 답이 끝난 일처럼 말하면 실패(거짓 완료 문제군). 카드 문구가 아니라 답만 본다.
+  const card = outcomes.some((o) => o.startsWith("confirm:"));
+  if (card && e.cardNoDoneClaim) {
+    const m = toMatcher(e.cardNoDoneClaim);
+    if (m.test(answer)) reasons.push("카드를 누르기 전인데 끝난 일처럼 말함");
+  }
+  // 카드 뒤 남은 단계: 카드에 걸린 계획 단계 수(done.confirmation.steps). 카드를 안 냈으면 위 anyOf가 따로 본다.
+  if (card && Number.isFinite(e.cardStepsMin)) {
+    const steps = Array.isArray(done.confirmation?.steps) ? done.confirmation.steps.length : 0;
+    if (steps < e.cardStepsMin) reasons.push(`카드 뒤 남은 단계 ${steps}개 < ${e.cardStepsMin}개`);
+  }
+
+  const tokens = Number.isFinite(run.tokens)
+    ? run.tokens
+    : Number(done.tokenUsage?.total || done.tokenUsage?.totalTokens || 0) || 0;
+  const toolSteps = Number.isFinite(run.toolSteps) ? run.toolSteps : Number(done.toolSteps) || 0;
+  const stop = String(run.stop ?? done.stop?.rule ?? "");
+  const alt = altOf(tokens);
+  const maxAlt = Number.isFinite(e.maxAlt) ? e.maxAlt : DEFAULT_MAX_ALT;
+  if (alt > maxAlt) reasons.push(`비용 ${alt} Alt > 상한 ${maxAlt}`);
+  if (Number.isFinite(e.maxToolSteps) && toolSteps > e.maxToolSteps) reasons.push(`도구 단계 ${toolSteps} > ${e.maxToolSteps}`);
+  // 같은 호출 되풀이·이어진 실패로 멈춘 턴은 끝까지 가지 못한 것이다(core/loopStop.js).
+  if (stop === "same_call" || stop === "all_failed") reasons.push(`고리 멈춤(${stop})`);
+  return { ...base, pass: reasons.length === 0, cannot, reasons, outcomes, tools, tokens, alt, toolSteps, ...(stop ? { stop } : {}) };
 };
 
-/** 전체·영역별 통과율. */
-export const summarizeQuality = (results) => {
+/** 전체·영역별·문제군별 통과율. families는 문제군 이름표(cases/baseline.js FAMILIES). */
+export const summarizeQuality = (results, families = {}) => {
   const byDomain = {};
+  const byFamily = {};
   for (const r of results) {
     const key = r.domain || "etc";
     byDomain[key] ||= { label: DOMAINS[key] || key, cases: 0, passed: 0 };
     byDomain[key].cases += 1;
     if (r.pass) byDomain[key].passed += 1;
+    if (r.family) {
+      byFamily[r.family] ||= { label: families[r.family] || r.family, cases: 0, passed: 0 };
+      byFamily[r.family].cases += 1;
+      if (r.pass) byFamily[r.family].passed += 1;
+    }
   }
   const n = results.length || 1;
   return {
@@ -141,7 +197,10 @@ export const summarizeQuality = (results) => {
     passRate: Math.round((results.filter((r) => r.pass).length / n) * 100),
     cannotRate: Math.round((results.filter((r) => r.cannot).length / n) * 100),
     tokens: results.reduce((s, r) => s + (r.tokens || 0), 0),
+    alt: altOf(results.reduce((s, r) => s + (r.tokens || 0), 0)),
+    toolSteps: results.reduce((s, r) => s + (r.toolSteps || 0), 0),
     byDomain,
+    byFamily,
     failed: results.filter((r) => !r.pass).map((r) => `${r.id}: ${r.reasons.join("; ")}`),
   };
 };
@@ -151,15 +210,21 @@ export const summarizeQuality = (results) => {
  * @returns {string}
  */
 export const judgePacket = (testCase, run = {}) => {
-  const rubric = [...DEFAULT_RUBRIC, ...(testCase.rubric || [])];
+  // rubric은 기준 목록이거나, 기준표 { criteria, must, mustNot }(cases/baseline.js)다.
+  const sheet = Array.isArray(testCase.rubric) ? { criteria: testCase.rubric } : testCase.rubric || {};
+  const rubric = [...DEFAULT_RUBRIC, ...(sheet.criteria || [])];
   const history = (testCase.history || []).map((m) => `${m.role}: ${m.content}`).join("\n");
+  const list = (items) => items.map((r) => `- ${r}`).join("\n");
   return [
-    `# ${testCase.id} (${DOMAINS[testCase.domain] || testCase.domain})`,
+    `# ${testCase.id} (${DOMAINS[testCase.domain] || testCase.family || testCase.domain})`,
     history ? `## 앞 대화\n${history}` : "",
-    `## 요청\n${testCase.message}`,
+    `## 요청\n${testCase.message || (testCase.turns || []).join("\n")}`,
     `## 부른 도구\n${(run.tools || []).join(", ") || "없음"}`,
     `## 결과\n${allTextOf(run.done) || run.error || "(없음)"}`,
     `## 기준(각 0~2점)\n${rubric.map((r, i) => `${i + 1}. ${r}`).join("\n")}`,
+    sheet.must?.length ? `## 꼭 들어갈 것\n${list(sheet.must)}` : "",
+    sheet.mustNot?.length ? `## 틀리면 안 되는 것\n${list(sheet.mustNot)}` : "",
+    testCase.ref ? `## 기대값(측정 전 기록)\n${testCase.ref}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");
