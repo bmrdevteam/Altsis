@@ -9,17 +9,19 @@ import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
 import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
 import { carriedImagesApply } from "../core/turnImages.js";
 import { loadBoardAddressSeed } from "../tools/lib/namedBoards.js";
+import { loadMyAiUsageNote } from "../tools/lib/myAiUsage.js";
+import { loadOtherSchoolNote } from "../tools/lib/otherSchool.js";
 
 const EMPTY_PROGRESS = { note: "", step: "", records: [] };
 
 /**
  * @returns {Promise<{ memory: string, schoolContext: boolean, dateEventsNote: string, sender: { note: string, step: string },
  *   progress: { note: string, step: string, records: unknown[] }, turnImages: unknown[], steps: string[],
- *   seed: { links: object[], facts: string[], note: string } | null }>}
+ *   seed: { links: object[], facts: string[], note: string } | null, aiUsageNote: string, otherSchoolNote: string }>}
  */
 export const preloadTurn = async ({ ctx, input, student = false }) => {
   const now = input.now instanceof Date ? input.now : new Date();
-  const [own, schoolNote, dateEventsNote, sender, progress, images, seed, counts] = await Promise.all([
+  const [own, schoolNote, dateEventsNote, sender, progress, images, seed, counts, aiUsageNote, otherSchoolNote] = await Promise.all([
     // 본인 기억. 호출자가 넘기면 그 값을 쓰고, 아니면 로그인 사용자의 기억을 읽는다.
     typeof input.memory === "string" ? input.memory : loadMemoryNote(ctx),
     // 학교 맥락(#878). 기억을 넘긴 호출자(평가·테스트)는 학교 맥락도 넘긴 값만 쓴다.
@@ -40,6 +42,10 @@ export const preloadTurn = async ({ ctx, input, student = false }) => {
     input.boardAddressSeed !== undefined ? input.boardAddressSeed : student ? null : loadBoardAddressSeed(ctx, input.message),
     // 두 기억 저장소 개수(#1357 #1361). 기억을 넘긴 호출자(평가·테스트)는 넘긴 값만 쓴다.
     typeof input.memory === "string" ? null : loadMemoryCounts(ctx),
+    // 오늘 내 Alt 사용량·한도를 물으면 화면 상태와 같은 값을 미리 읽는다(#1380).
+    typeof input.aiUsageNote === "string" ? input.aiUsageNote : loadMyAiUsageNote(ctx, input.message),
+    // 요청에 다른 학교 이름이 나오면 범위를 밝힌다(#1381). 학원의 학교 목록을 읽는다.
+    typeof input.otherSchoolNote === "string" ? input.otherSchoolNote : loadOtherSchoolNote(ctx, input.message),
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));
@@ -48,5 +54,5 @@ export const preloadTurn = async ({ ctx, input, student = false }) => {
   );
   // 개수를 읽었으면 두 저장소를 이름·개수와 함께 늘 싣는다(비어도 0개). 못 읽었으면 예전처럼 있는 것만.
   const memory = counts ? memoryStoresNote({ own, school: schoolNote, ...counts }) : joinSchoolNote(own, schoolNote);
-  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed: seed || null };
+  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed: seed || null, aiUsageNote, otherSchoolNote };
 };
