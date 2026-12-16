@@ -4,14 +4,17 @@
  * 한 계획은 단계 수만큼만 잇고, 같은 단계를 두 번 보내지 않는다.
  */
 import { useCallback, useEffect, useRef } from "react";
-import type { TAlterPlanStatus } from "./confirmationApi";
+import { stepHead, type TAlterPlanStatus } from "./confirmationApi";
 
 export type TResumeRun = (label: string, cardId: string) => void;
 
-/** 이어 할 다음 단계. 계획이 닫혔거나 기다리는 단계가 없으면 null. */
+/**
+ * 이어 할 다음 단계. 계획이 닫혔거나 기다리는 단계가 없으면 null.
+ * 단계는 차례대로 한다. 앞 단계가 확인 카드를 기다리면(awaiting) 뒤 단계를 보내지 않는다(#1494). 규칙은 stepHead 한 곳에 있다.
+ */
 export const nextResumeStep = (plan?: TAlterPlanStatus | null) => {
   if (!plan || plan.state !== "open" || !plan.cardId) return null;
-  return plan.steps.find((step) => step.status === "pending") || null;
+  return stepHead(plan.steps).next;
 };
 
 /** 말풍선에 보일 글. 서버는 이 글을 쓰지 않고 카드에 저장된 단계로 턴을 만든다. */

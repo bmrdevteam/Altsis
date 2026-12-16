@@ -112,6 +112,15 @@ describe("parseAgentAction", () => {
     expect(action.error).toContain("final");
   });
 
+  test("글로 쓴 도구 호출 한 줄은 답이 아니라 형식 오류(#1481 37R: 「학교 사용자(query=없는학생99)」만 답으로 나감)", () => {
+    expect(parseAgentAction("search_school_users(query=없는학생99)").type).toBe("invalid");
+    expect(parseAgentAction("`manage_course(action=enroll, students=[\"없는학생99\"])`").type).toBe("invalid");
+    // 문장 안에 도구 이름이 섞인 답, 괄호가 있는 한국어 답은 그대로 답이다.
+    const prose = "「없는학생99」 학생은 이번 학기 학생 명단에 없습니다(학교 사용자 검색).";
+    expect(parseAgentAction(prose)).toEqual({ type: "final", text: prose });
+    expect(parseAgentAction("snake_case(x)는 변수 이름 규칙입니다.").type).toBe("final");
+  });
+
   test("does not treat a finished answer that merely ends with a wait phrase as promise-only", () => {
     const raw = "보드에는 출석 점검이 남아 있습니다. 잠시만 기다려 주세요.";
     expect(isPromiseOnlyReply(raw)).toBe(false);

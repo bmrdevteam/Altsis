@@ -72,6 +72,20 @@ describe("보드 고르기", () => {
     expect(pickBoard([], "과학").error).toMatch(/보드를 먼저 만들어야/);
   });
 
+  test("「이 보드」는 지금 연 보드다(#1494: 보드 화면에서 다시 어느 보드인지 물음)", () => {
+    const ask = "이 보드에 비공개 글 '점검'을 본문 '순서 확인'으로 작성해 줘";
+    // 모델이 board 칸에 「이 보드」를 그대로 넣어도 연 보드.
+    expect(pickBoard([science, homeroom], "이 보드", homeroom._id, { message: ask }).board).toBe(homeroom);
+    expect(pickBoard([science, homeroom], "현재 보드에", homeroom._id).board).toBe(homeroom);
+    // 사용자가 「이 보드」라 했는데 모델이 맞지 않는 이름을 넣으면 연 보드.
+    expect(pickBoard([science, homeroom], "[시험] 보드 관리 검증", homeroom._id, { message: ask }).board).toBe(homeroom);
+    // 사용자가 이 보드라 하지 않았거나, 연 보드가 없으면 예전대로 되묻는다.
+    expect(pickBoard([science, homeroom], "음악", homeroom._id, { message: "음악 보드에 써 줘" }).missed).toBe(true);
+    expect(pickBoard([science, homeroom], "음악", "", { message: ask }).missed).toBe(true);
+    // 다른 보드 이름이 맞으면 그 보드(이 보드 글을 다른 보드로 옮기기).
+    expect(pickBoard([science, homeroom], "2학년 과학", homeroom._id, { message: "이 보드 글을 2학년 과학으로 옮겨 줘" }).board).toBe(science);
+  });
+
   test("이름 없이 \"○○ 수업 보드에\"라고 하면 연 보드가 아니라 그 수업 보드(햇살중: 기말고사 대비 보드를 연 채 지도안을 수업 보드에 올려 달라고 함)", () => {
     const course = { _id: "c".repeat(24), name: "2학년 과학", syllabus: "s1" };
     const exam = { _id: "e".repeat(24), name: "2학년 과학 기말고사 대비" };
