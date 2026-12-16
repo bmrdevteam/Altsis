@@ -4,6 +4,7 @@
  */
 import tool from "../defs/getStudentRecords.tool.js";
 import { pickRecordItem, recordCount, recordCountResult } from "../lib/recordCounts.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const memo = { label: "[피클 시험] 39R 임시양식", dataType: "array", fields: [{ label: "관찰 메모", type: "input" }] };
 const career = { label: "진로 희망", dataType: "object", fields: [{ label: "희망 직업" }] };
@@ -53,7 +54,10 @@ describe("기록 항목 학생별 수", () => {
     };
     const counted = await tool.handler(ctx, { student: "전체", item: "39R 임시양식" });
     expect(counted.summary).toContain("기록이 있는 학생 2명, 모두 3줄: 사랑01 2줄, 홍길동01 1줄");
-    expect(counted.answerFacts).toEqual([counted.summary]);
+    expect(mustSayLines(counted.mustSay)).toEqual([
+      "「[피클 시험] 39R 임시양식」 기록이 있는 학생: 볼 수 있는 학생 2명 중 2명",
+      "「[피클 시험] 39R 임시양식」 기록: 3줄, 사랑01 2줄, 홍길동01 1줄",
+    ]);
     const bare = await tool.handler(ctx, { student: "전체" });
     expect(bare.summary).toContain("student 「전체」와 item");
   });

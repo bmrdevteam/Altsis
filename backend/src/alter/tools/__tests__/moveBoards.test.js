@@ -1,4 +1,5 @@
 import { asksMoveBoards, loadMoveBoardsNote } from "../lib/moveBoards.js";
+import { mustSayLines } from "../../core/counts.js";
 
 const here = "a".repeat(24);
 const boards = [
@@ -42,17 +43,17 @@ describe("옮길 보드 후보를 턴 앞에 센다(#1261 28라운드)", () => {
 describe("미리 센 후보는 답이 지킬 사실이다(#1261 30라운드)", () => {
   test("수와 이름을 answerFacts로 낸다", async () => {
     const { loadMoveBoards } = await import("../lib/moveBoards.js");
-    const { facts } = await loadMoveBoards(ctxOn(here), "옮길 수 있는 보드 후보만 알려 줘");
-    expect(facts).toEqual(["옮길 수 있는 보드: 2곳, 「과학 수업」, 「교무실」"]);
+    const { mustSay } = await loadMoveBoards(ctxOn(here), "옮길 수 있는 보드 후보만 알려 줘");
+    expect(mustSayLines(mustSay)).toEqual(["옮길 수 있는 보드: 2곳: 「과학 수업」, 「교무실」"]);
   });
 
   test("지금 보드까지 3곳으로 댄 답은 한 번 돌려보낸다", async () => {
     const { loadMoveBoards } = await import("../lib/moveBoards.js");
     const { factsLeftOut } = await import("../../core/answerFacts.js");
-    const { facts } = await loadMoveBoards(ctxOn(here), "옮길 수 있는 보드 후보만 알려 줘");
+    const { mustSay } = await loadMoveBoards(ctxOn(here), "옮길 수 있는 보드 후보만 알려 줘");
     const wrong = "옮길 수 있는 보드는 3곳입니다: 「2학년 공지」, 「과학 수업」, 「교무실」.";
-    expect(factsLeftOut(wrong, [facts])).toEqual(["옮길 수 있는 보드: 2곳, 「과학 수업」, 「교무실」"]);
-    expect(factsLeftOut("옮길 수 있는 보드는 2곳입니다: 「과학 수업」, 「교무실」.", [facts])).toEqual([]);
+    expect(factsLeftOut(wrong, mustSayLines(mustSay))).toEqual(["옮길 수 있는 보드: 2곳: 「과학 수업」, 「교무실」"]);
+    expect(factsLeftOut("옮길 수 있는 보드는 2곳입니다: 「과학 수업」, 「교무실」.", mustSayLines(mustSay))).toEqual([]);
   });
 
 });

@@ -16,6 +16,7 @@ import { clip } from "../lib/compact.js";
 import { withQuotedNames } from "../../core/quotedName.js";
 import { searchResultLinks } from "../../../services/alterSearchLinks.js";
 import { namedBoardAddresses } from "../lib/namedBoards.js";
+import { withMustSay } from "../../core/counts.js";
 
 const SAFE_FAILURE = "검색에 실패했습니다. 질문을 조금 더 구체적으로 적어 주세요.";
 
@@ -63,7 +64,7 @@ const linksOf = (links) => (links.length ? { links } : {});
 const withNamed = (out, named) => {
   if (!named) return out;
   const links = [...named.links, ...(out.links || [])].filter((link, i, all) => all.findIndex((one) => one.path === link.path) === i);
-  return { ...out, links, answerFacts: [...named.facts, ...(out.answerFacts || [])] };
+  return { ...out, links, ...withMustSay([...(named.mustSay || []), ...(out.mustSay || [])]) };
 };
 
 export default defineTool({
@@ -131,7 +132,7 @@ export default defineTool({
         summary: publicSummary(result?.text, { table: result?.resultTable === true }),
         rowCount: Number.isFinite(rowCount) ? rowCount : 0,
         readOnly: true,
-        ...(Array.isArray(result?.facts) && result.facts.length ? { answerFacts: result.facts } : {}),
+        ...withMustSay(result?.facts),
         ...linksOf(searchResultLinks(result?.draft || {})), // 보드·관리자 양식 바로가기(#1189)
         ...(usage ? { usage } : {}),
       }, named);

@@ -5,6 +5,8 @@
  * 사용자가 다른 이름을 정해 달라고 한 경우처럼 따옴표 이름과 겹치지 않는 제목은 건드리지 않는다.
  */
 
+import { mustSayLines } from "./counts.js";
+
 const QUOTED = /'([^'\n]{2,120})'|"([^"\n]{2,120})"|‘([^’\n]{2,120})’|“([^”\n]{2,120})”|「([^」\n]{2,120})」|『([^』\n]{2,120})』/g;
 
 const squash = (text) => String(text || "").replace(/\s+/g, "");
@@ -44,13 +46,13 @@ export const withQuotedNames = (question, message) => {
 
 /**
  * 도구 결과가 「」로 적어 준 이름(글·일정·양식 제목 등) 가운데 숫자가 든 것. 답을 손볼 때 이 이름 안의 날짜는 건드리지 않는다.
- * 제목의 「12/15 업데이트」에 요일을 끼워 넣으면 없는 제목이 된다(#791). 요약(summary)과 사실 줄(answerFacts)을 함께 본다:
+ * 제목의 「12/15 업데이트」에 요일을 끼워 넣으면 없는 제목이 된다(#791). 요약(summary)과 답이 지킬 사실(mustSay, core/counts)을 함께 본다:
  * 검색 결과는 제목을 사실 줄에만 적어 「[Muse 시험] 12월15일 양식」이 「12월15일(화) 양식」이 됐다(#1242).
- * @param {{ summary?: unknown, answerFacts?: unknown }} data 도구 결과
+ * @param {{ summary?: unknown, mustSay?: unknown }} data 도구 결과
  * @returns {string[]}
  */
 export const toolNamesWithDigits = (data) =>
-  [data?.summary, ...(Array.isArray(data?.answerFacts) ? data.answerFacts : [])]
+  [data?.summary, ...mustSayLines(data?.mustSay)]
     .filter((one) => typeof one === "string")
     .flatMap((text) => [...text.matchAll(/「([^」\n]{3,80})」/g)].map((m) => m[1]))
     .filter((name) => /\d/.test(name));

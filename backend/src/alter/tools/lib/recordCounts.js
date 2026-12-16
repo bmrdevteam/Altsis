@@ -11,6 +11,7 @@
 import { quoteWith } from "../../core/particle.js";
 import { canReadArchiveItem, isPiiArchiveLabel } from "../../../services/alterSearchCatalog.js";
 import { nameHas } from "../../core/nameFilter.js";
+import { count, withMustSay } from "../../core/counts.js";
 
 const STUDENT_SCAN = 3000;
 const LIST_MAX = 60;
@@ -54,7 +55,11 @@ export const recordCountResult = ({ item, students = [], scanned = 0 }) => {
     : `「${item.label}」 기록이 있는 학생이 없습니다(볼 수 있는 학생 ${scanned}명 모두 셈).`;
   return {
     summary,
-    answerFacts: [summary],
+    // 기록이 있는 학생 수와 줄 수 합(학생별 수에서 코드가 셈)이 답이 지킬 수다(core/counts).
+    ...withMustSay([
+      count({ what: `「${item.label}」 기록이 있는 학생`, n: withRows.length, of: { what: "볼 수 있는 학생", n: scanned } }),
+      ...(withRows.length ? [count({ what: `「${item.label}」 기록`, unit, parts: withRows.slice(0, LIST_MAX).map((one) => ({ label: one.name, n: one.count })), n: total, ...(withRows.length > LIST_MAX ? { overlap: `앞 ${LIST_MAX}명만 적음` } : {}) })] : []),
+    ]),
     items: withRows.slice(0, LIST_MAX).map((one) => ({ student: one.name, ...(one.grade ? { grade: one.grade } : {}), ...(one.group ? { group: one.group } : {}), [array ? "rows" : "filled"]: one.count })),
     ...(withRows.length > LIST_MAX ? { truncated: true } : {}),
   };

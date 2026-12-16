@@ -4,6 +4,7 @@ import { WEB_SEARCH_MAX_OUTPUT } from "../../core/limits.js";
 import { createAgentTools } from "../../tools/registry.js";
 import { toolsForSkill, getSkill } from "../../skills/registry.js";
 import { registerAuditPort, resetAuditPort } from "../../skills/auditPort.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const usage = (n) => ({
   promptTokens: n,
@@ -111,7 +112,7 @@ describe("runAlterAgent", () => {
       readOnly: true,
       parameters: { type: "object", properties: {} },
       async execute() {
-        return { summary: "4행", answerFacts: ["합계 159명", "기준: 2026학년도 4쿼터"] };
+        return { summary: "4행", mustSay: [stated("합계 159명"), stated("기준: 2026학년도 4쿼터")] };
       },
     };
     const para = "학년별 재학생 수를 표로 정리했습니다. 학년 미기재 학생은 맨 아래에 두었습니다.";

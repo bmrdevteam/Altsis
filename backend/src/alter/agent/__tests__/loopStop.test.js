@@ -1,5 +1,6 @@
 import { runAgentLoop } from "../../../services/alterAgentProtocol.js";
 import { createLoopGuard, STOP_RULES, stopNote } from "../../core/loopStop.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const tool = (name, execute, extra = {}) => ({
   name,
@@ -116,7 +117,7 @@ describe("Gemini 함수 호출 서명(이음오피스 6)", () => {
 
 describe("멈춘 길로 나온 답의 사실 확인", () => {
   test("멈춘 길로 나온 답도 도구가 확정한 사실을 빠뜨리면 한 번 다시 쓰게 한다(#1475: 범위 수를 뒤집은 답)", async () => {
-    const users = tool("search_users", async () => ({ summary: "교사", answerFacts: ["교사 9명 중 이름에 「0」이 들어가지 않은 사람 5명: 가, 나, 다, 라, 마", "교사 중 이 이름 조건에 맞지 않는 나머지 4명: 선생님01~04"] }));
+    const users = tool("search_users", async () => ({ summary: "교사", mustSay: [stated("교사 9명 중 이름에 「0」이 들어가지 않은 사람 5명: 가, 나, 다, 라, 마"), stated("교사 중 이 이름 조건에 맞지 않는 나머지 4명: 선생님01~04")] }));
     const call = { name: "search_users", arguments: { exclude: "0" } };
     const finals = [];
     const generate = async ({ forceFinal, messages }) => {

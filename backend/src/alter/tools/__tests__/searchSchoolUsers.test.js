@@ -4,6 +4,7 @@
 import tool from "../defs/searchSchoolUsers.tool.js";
 import { canReadSchoolUsers, schoolLevelOf } from "../../policy/schoolUserAccess.js";
 import { schoolUserRows } from "../lib/schoolUsers.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const S1 = "s1";
 const NOW = { _id: "n".repeat(24), school: S1, year: "2026학년도", term: "2학기", period: { start: "2026-08-20" } };
@@ -68,7 +69,7 @@ describe("search_school_users(#1159)", () => {
     expect(out.counts).toEqual({ level: { "아카데미 관리자": 1, "학교 관리자": 2, 구성원: 4 }, role: { 교사: 2, 학생: 2, 미등록: 3 } });
     const text = JSON.stringify(out);
     for (const secret of ["example.com", "010-", "gmail", "snsId", "email", "tel"]) expect(text).not.toContain(secret);
-    expect(out.answerFacts[0]).toBe("학교 사용자 7명(2026학년도 2학기 기준): 아카데미 관리자 1명, 학교 관리자 2명, 구성원 4명");
+    expect(mustSayLines(out.mustSay)[0]).toBe("학교 사용자: 7명(2026학년도 2학기 기준), 아카데미 관리자 1명, 학교 관리자 2명, 구성원 4명");
     expect(out.links[0].path).toBe("/admin/schools/s1#사용자");
   });
 
@@ -98,9 +99,9 @@ describe("search_school_users(#1159)", () => {
     expect((await run(manager, { seasonRole: "none" })).users.map((row) => row.id)).toEqual(["boss", "legacy", "new"]);
     // 거른 수를 학교 전체 인원으로 읽지 않게 둘을 함께 적는다(#1159 피클 재확인).
     const managers = await run(manager, { level: "manager" });
-    expect(managers.answerFacts[0]).toBe("학교 관리자 2명(2026학년도 2학기 기준): 학교 관리자 2명");
+    expect(mustSayLines(managers.mustSay)[0]).toBe("학교 관리자: 2명(2026학년도 2학기 기준), 학교 관리자 2명");
     // 학교 전체 수는 요약에만 있고 답에 꼭 넣을 사실(answerFacts)에는 없다(#1460 재검증: 지시문이 답에 옮겨짐).
-    expect(managers.answerFacts.join(" ")).not.toContain("7명");
+    expect(mustSayLines(managers.mustSay).join(" ")).not.toContain("7명");
     expect(managers.summary).toContain("학교에 속한 계정 전체(모든 역할)는 7명으로, 학교 관리자 수와 다릅니다");
     const none = await run(manager, { query: "없는사람" });
     expect(none.total).toBe(0);
@@ -118,22 +119,22 @@ describe("search_school_users(#1159)", () => {
     // 교사 5명: 김교사·이관리·박원장(아카데미 관리자)·정신규·선생님01
     const lacks = await run(manager, { seasonRole: "teacher", exclude: "0" }, extra);
     expect(lacks.users.map((row) => row.name)).toEqual(["박원장", "이관리", "김교사", "정신규"]);
-    expect(lacks.answerFacts[0]).toBe("2026학년도 2학기 교사 5명 중 이름에 「0」이 들어가지 않은 사람 4명(2026학년도 2학기 기준): 아카데미 관리자 1명, 학교 관리자 1명, 구성원 2명");
-    expect(lacks.answerFacts).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지 1명: 선생님01");
-    expect(lacks.answerFacts.join(" ")).not.toContain("8명");
+    expect(mustSayLines(lacks.mustSay)[0]).toBe("이름에 「0」이 들어가지 않은 사람: 2026학년도 2학기 교사 5명 중 4명(2026학년도 2학기 기준), 아카데미 관리자 1명, 학교 관리자 1명, 구성원 2명");
+    expect(mustSayLines(lacks.mustSay)).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지: 1명: 선생님01");
+    expect(mustSayLines(lacks.mustSay).join(" ")).not.toContain("8명");
     expect(lacks.summary).toContain("학교에 속한 계정 전체(모든 역할)는 8명으로");
     // 부정 조건을 긍정 query로 잘못 불러도 범위 수와 나머지 이름이 있어 뒤집어 세지 않는다.
     const has = await run(manager, { seasonRole: "teacher", query: "0" }, extra);
-    expect(has.answerFacts[0]).toMatch(/^2026학년도 2학기 교사 5명 중 이름·아이디에 「0」이 들어간 사람 1명/);
-    expect(has.answerFacts).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지 4명: 박원장, 이관리, 김교사, 정신규");
+    expect(mustSayLines(has.mustSay)[0]).toMatch(/^이름·아이디에 「0」이 들어간 사람: 2026학년도 2학기 교사 5명 중 1명/);
+    expect(mustSayLines(has.mustSay)).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지: 4명: 박원장, 이관리, 김교사, 정신규");
     // 「교사」에 등급 member를 넣어도 관리자 등급 교사를 뺐다고 적고, 등급 없이 센 수를 함께 준다(#1475 #1483).
     const members = await run(manager, { seasonRole: "teacher", level: "member", exclude: "0" }, extra);
-    expect(members.answerFacts).toContain(
+    expect(mustSayLines(members.mustSay)).toContain(
       "등급 조건(구성원)으로 뺀 2명: 박원장, 이관리. 등급을 거르지 않으면 2026학년도 2학기 교사 5명, 그중 이름에 「0」이 들어가지 않은 사람 4명. 등급은 계정 권한이라 교사·학생 역할과 별개입니다"
     );
     const memberOnly = await run(manager, { level: "member" }, extra);
-    expect(memberOnly.answerFacts.join(" ")).toContain("등급을 거르지 않으면 학교 사용자 8명(학기 역할: 교사 5명, 미등록 1명, 학생 2명)");
-    expect((await run(manager, { level: "manager" }, extra)).answerFacts.join(" ")).not.toContain("등급 조건");
+    expect(mustSayLines(memberOnly.mustSay).join(" ")).toContain("등급을 거르지 않으면 학교 사용자 8명(학기 역할: 교사 5명, 미등록 1명, 학생 2명)");
+    expect(mustSayLines((await run(manager, { level: "manager" }, extra)).mustSay).join(" ")).not.toContain("등급 조건");
     // 아이디만 맞는 사람은 exclude로 빠지지 않는다(이름 조건).
     expect((await run(manager, { exclude: "hong" })).total).toBe(7);
   });
