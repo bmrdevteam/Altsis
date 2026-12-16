@@ -24,7 +24,7 @@ import { schoolInfoNote } from "../../tools/lib/schoolFacts.js";
 import { pastedTableNote } from "../../tools/lib/pastedTable.js";
 import { formResponseScreenNote } from "../../tools/lib/formResponseDraftTarget.js";
 import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
-import { WORK_SKILLS, workFlowNote } from "../../skills/work/index.js";
+import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./local.js";
 
 const isStudent = (t) => t.skillGate?.actor?.student === true;
@@ -62,14 +62,14 @@ export const TURN_NOTES = [
   {
     id: "not-for",
     when: "실린 도구·업무 스킬이 하지 않는 일을 시킴",
-    text: (t) => notForNote([...t.runnable, ...(t.mode === "chat" ? WORK_SKILLS : [])], t.message),
+    text: (t) => notForNote([...t.runnable, ...(t.mode === "chat" ? workSkillsHere(t.message, t.ctx.pageContext) : [])], t.message, t.ctx.pageContext),
   },
   // 이번 말이 말한 업무의 흐름(대상 확정 → 카드 → 저장 뒤 확인). 화면만으로 켜진 업무는 싣지 않는다(skills/work).
   {
     id: "work-flow",
     when: "채팅에서 이번 말이 업무(활동·보드·결재 등)를 말함",
     applies: (t) => t.mode === "chat",
-    text: (t) => workFlowNote(t.deps.work, t.message, t.runnable),
+    text: (t) => workFlowNote(t.deps.work, t.message, t.runnable, t.ctx.pageContext),
   },
   { id: "doc", when: "문서(회의록·가정통신문 등)를 쓰는 턴", text: (t) => t.turnDocNote },
   {

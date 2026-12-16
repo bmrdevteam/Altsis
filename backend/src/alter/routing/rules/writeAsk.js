@@ -29,8 +29,8 @@ const createsOnShowOnly = (input, message) => {
 };
 
 /** 카드를 만들기 전에 돌려보낼 까닭(이 도구가 하지 않는 일, 보여 달라고만 한 말의 만들기). 없으면 null. */
-export const writeAskRefusal = (tool, message, input) => {
-  const says = unsupportedAsks(tool, message);
+export const writeAskRefusal = (tool, message, input, pageContext = null) => {
+  const says = unsupportedAsks(tool, message, pageContext);
   if (says.length) return { summary: notForSummary(tool, says), error: "NOT_THIS_TOOL", readOnly: true };
   if (!createsOnShowOnly(input, message)) return null;
   return {
