@@ -1,5 +1,5 @@
 import { routeTurn, workDepsOf } from "../routeTurn.js";
-import { boardWorkDeps, boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent } from "../rules/intent.js";
+import { asksOnly, boardWorkDeps, boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent } from "../rules/intent.js";
 import { taskRequest } from "../rules/taskRequest.js";
 import { loadSplit } from "../../eval/routing/load.js";
 
@@ -51,5 +51,20 @@ describe("routeTurn", () => {
     for (const message of ["다음 주 월요일 회의 일정 잡아 줘", "내 할 일 알려줘", "활동 문항 고쳐 줘"]) {
       expect(workDepsOf(routeTurn({ message }))).toEqual(boardWorkDeps({ message }));
     }
+  });
+  test("a question on a board page does not carry the page's write families", () => {
+    const pageContext = { pageType: "board", boardId: "b1" };
+    for (const message of ["이 표에서 점수가 가장 높은 학생과 그 점수는?", "지금 몇 명이 냈어?", "제출 목록 보여 줘"]) {
+      expect(asksOnly(message)).toBe(true);
+      expect(boardWorkFamilies({ message, pageContext })).toEqual([]);
+    }
+    // 일을 시키면 화면의 갈래를 그대로 싣는다.
+    for (const message of ["마감 바꿔 줘", "이 활동 문항 하나 더 넣어 줘", "정리해 줘", "학생들에게 다시 알려 줘"]) {
+      expect(asksOnly(message)).toBe(false);
+      expect(boardWorkFamilies({ message, pageContext })).toEqual(expect.arrayContaining(["form", "board", "approval"]));
+    }
+    // 묻는 말이어도 저장·바꾸기를 시키면 묻기만이 아니다.
+    expect(asksOnly("마감 연장해 줄 수 있어?")).toBe(false);
+    expect(asksOnly("이 글 지워 줄래?")).toBe(false);
   });
 });
