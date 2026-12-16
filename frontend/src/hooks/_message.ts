@@ -59,6 +59,8 @@ export const MESSAGE = new Map<string, string>([
   ["CREDIT_LIMIT_EXCEEDED", "최대 신청 학점을 초과했습니다."],
   ["TIME_DUPLICATED", "시간표가 중복되었습니다."],
   ["SYLLABUS_NOT_CONFIRMED", "승인되지 않은 수업입니다."],
+  ["SEASON_NOT_ACTIVATED", "닫힌 학기에는 수강신청할 수 없습니다."],
+  ["REGISTRATION_SEASON_MISMATCH", "이 수업과 같은 학기·학교의 등록이 아닙니다."],
   ["PERMISSION_DENIED", "권한이 없습니다."],
   ["LOGIN_REQUIRED", "로그인이 필요합니다. 다시 로그인해 주세요."],
   ["BOARD_CONNECTED_ALREADY", "이미 보드가 연결된 수업입니다."],
