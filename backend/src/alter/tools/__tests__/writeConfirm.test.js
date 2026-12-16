@@ -5,6 +5,7 @@ import { redeemDispatch, resetDispatchState } from "../../skills/dispatch.js";
 import { defineTool } from "../defineTool.js";
 import { getTool, listTools, runTool } from "../registry.js";
 import { commitWrite, writeDeps } from "../writeConfirm.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const user = { _id: "teacher-1", auth: "member", userId: "t1", userName: "교사" };
 const ctx = { academyId: "acad", user, seasonId: "season-1", message: "내일 3시 회의 잡아 줘", mode: "chat" };
@@ -255,10 +256,10 @@ describe("제안 → 확인 → 실행", () => {
     const tool = defineTool({
       ...writeSpec(jest.fn(async () => ({ summary: "x" }))),
       name: "test_write_read_facts",
-      propose: async () => ({ read: true, summary: "옮길 수 있는 보드는 0곳입니다.", answerFacts: ["옮길 수 있는 보드: 0곳"] }),
+      propose: async () => ({ read: true, summary: "옮길 수 있는 보드는 0곳입니다.", mustSay: [stated("옮길 수 있는 보드: 0곳")] }),
     });
     const out = await tool.handler(ctx, { title: "상담" });
-    expect(out).toMatchObject({ readOnly: true, answerFacts: ["옮길 수 있는 보드: 0곳"] });
+    expect(out).toMatchObject({ readOnly: true, mustSay: [stated("옮길 수 있는 보드: 0곳")] });
     expect(out.confirmation).toBeUndefined();
   });
 

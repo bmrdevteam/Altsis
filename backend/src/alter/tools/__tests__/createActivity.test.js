@@ -155,6 +155,9 @@ describe("create_activity", () => {
     const plan = await createActivity.propose(ctx(), quiz);
     expect(plan.error).toBe("NEEDS_BOARD");
     expect(plan.summary).toMatch(/「2학년 과학」, 「3반 담임」/);
+    // 말로 물으라 돌려주지 않고 코드가 고르는 카드를 낸다(기준선 r7·r8 activity-parent-survey 고리 멈춤).
+    expect(plan.ask.question).toBe("어느 보드에 만들까요?");
+    expect(plan.ask.options.map((o) => o.label)).toEqual(expect.arrayContaining(["2학년 과학", "3반 담임"]));
   });
 
   test("명세 오류는 저장 전에 모델에게 돌려보낸다", async () => {

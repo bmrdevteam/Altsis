@@ -17,6 +17,7 @@ import { boundaryNote } from "../../core/boundaries.js";
 import { adviceNote, generalHowToNote, givenMaterialNote } from "../../core/adviceContract.js";
 import { relativeDatesNote } from "../../core/koDates.js";
 import { pastedInstructionNote } from "../../core/pastedInstructions.js";
+import { listReferentNote } from "../../core/listReferent.js";
 import { priorFormNote } from "../../tools/lib/priorFormDraft.js";
 import { evaluationTermNote } from "../../tools/lib/schoolVocabulary.js";
 import { seasonPeriodNote } from "../../tools/lib/seasonFacts.js";
@@ -97,6 +98,7 @@ export const TURN_NOTES = [
   { id: "my-ai-usage", when: "오늘 내 Alt 사용량·일일 한도를 물음(미리 읽음, #1380)", text: (t) => t.aiUsageNote || "" },
   { id: "other-school", when: "요청에 지금 학교가 아닌 다른 학교 이름이 나옴(미리 읽음, #1381)", text: (t) => t.otherSchoolNote || "" },
   { id: "move-boards", when: "보드 화면에서 글을 다른 보드로 옮기는 일을 말함(미리 셈, #1261)", text: (t) => t.moveBoardsNote || "" },
+  { id: "list-referent", when: "「두 번째 …」처럼 앞 답 번호 목록의 한 줄을 차례로 가리킴", text: (t) => listReferentNote(t.message, t.input?.history) },
   { id: "pasted-instruction", when: "붙여 넣은 글 안에 Alter에게 시키는 문장이 있음", text: (t) => pastedInstructionNote(t.message) },
   {
     id: "pasted-table",

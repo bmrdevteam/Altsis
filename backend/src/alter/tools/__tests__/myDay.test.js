@@ -3,6 +3,7 @@ import { calendarByDay } from "../defs/getMyCalendar.tool.js";
 import getMyDay, { calendarWeekShift, dayLinks, evaluationGapLines, nextSchoolDayLine, notStartedLabels, studentGapNote } from "../defs/getMyDay.tool.js";
 import { todoSummary } from "../defs/getMyTodos.tool.js";
 import { orderedTodoList, projectCourseTodo } from "../lib/todoProjection.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const exam = { kind: "school", title: "2학기 기말고사", start: "2026-12-16", end: "2026-12-18", allDay: true };
 const science = { kind: "class", title: "2학년 과학", start: "2026-12-16 11:25", end: "2026-12-16 12:10" };
@@ -122,7 +123,7 @@ describe("get_my_day 실행", () => {
     expect(out.waiting).toMatch(/담당 선생님 확인을 기다리는 수업 1개/);
     expect(out.ahead).toEqual(["12월 14일(월) 16:20 학부모 상담", "12월 16일(수)~18일(금) 2학기 기말고사(학교)"]);
     expect(out.links[0]).toMatch(/^「2학기 기말고사」.*수행평가 3명/);
-    expect(out.answerFacts).toEqual(["다가오는 일: 12월 16일(수)~18일(금) 2학기 기말고사(학교)"]);
+    expect(mustSayLines(out.mustSay)).toEqual(["다가오는 일: 12월 16일(수)~18일(금) 2학기 기말고사(학교)"]);
     expect(out.display).toBe("오늘 12월 11일(금): 수업 1개, 일정 0건. 내가 할 일 1가지, 이후 7일 다가오는 일 2건");
   });
 
@@ -156,7 +157,7 @@ describe("get_my_day 실행", () => {
       "오늘(12월 12일(토))은 주말이라 12월 7일(월)~12월 13일(일) 주의 수업은 모두 끝났습니다. 준비는 다음 주(12월 14일(월)~12월 18일(금))를 기준으로 읽었습니다."
     );
     expect(out.schedule.split("\n")[0]).toMatch(/^12월 14일\(월\)/);
-    expect(out.answerFacts[0]).toMatch(/준비는 다음 주/);
+    expect(mustSayLines(out.mustSay)[0]).toMatch(/준비는 다음 주/);
   });
 
   test("준비가 아닌 정리이거나 학교 날이 남았으면 준비 바꿈은 없다", async () => {
@@ -173,8 +174,8 @@ describe("get_my_day 실행", () => {
     expect(out.weekShift).toBe("이번 주는 캘린더 화면과 같은 일~토 기간(12월 13일(일)~12월 19일(토))으로 읽었습니다.");
     // 화요일에도 월~일(12/14~12/20)이 아니라 캘린더와 같은 12/13~12/19로 읽는다(#901 12/15 재검증).
     const tue = await getMyDay.handler({ ...sunCtx, now: "2026-12-15T00:00:00Z" }, { date: "2026-12-14", days: 7 });
-    expect(tue.answerFacts[0]).toMatch(/12월 13일\(일\)~12월 19일\(토\)/);
-    expect(out.answerFacts[0]).toMatch(/12월 13일\(일\)~12월 19일\(토\)/);
+    expect(mustSayLines(tue.mustSay)[0]).toMatch(/12월 13일\(일\)~12월 19일\(토\)/);
+    expect(mustSayLines(out.mustSay)[0]).toMatch(/12월 13일\(일\)~12월 19일\(토\)/);
     expect(out.summary).toMatch(/첫 줄/);
   });
 

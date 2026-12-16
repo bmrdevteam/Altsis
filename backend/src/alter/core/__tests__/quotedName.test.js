@@ -1,4 +1,5 @@
 import { keepQuotedName, quotedNames, toolNamesWithDigits, withQuotedNames } from "../quotedName.js";
+import { mustSayLines, stated } from "../counts.js";
 
 describe("따옴표로 준 이름 그대로 쓰기(#1194)", () => {
   it("따옴표 안의 글을 꺼낸다", () => {
@@ -38,7 +39,7 @@ describe("도구가 적은 이름은 요일을 끼우지 않는다(#1242 19라�
   it("사실 줄(answerFacts)의 「」 제목도 지킬 이름이다", () => {
     const data = {
       summary: "제목 | 종류\n[Muse 시험] 12월15일 양식 | 관리자 양식",
-      answerFacts: ["제목에 '[Muse 시험]'이 그대로 든 관리자 양식: 2개 — 「[Muse 시험] 12월15일 양식(점검)」, 「[Muse 시험] 12월15일 양식」"],
+      mustSay: [stated("제목에 '[Muse 시험]'이 그대로 든 관리자 양식: 2개 — 「[Muse 시험] 12월15일 양식(점검)」, 「[Muse 시험] 12월15일 양식」")],
     };
     expect(toolNamesWithDigits(data)).toEqual(["[Muse 시험] 12월15일 양식(점검)", "[Muse 시험] 12월15일 양식"]);
     expect(toolNamesWithDigits({ summary: "「신청 양식」" })).toEqual([]);

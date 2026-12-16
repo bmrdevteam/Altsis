@@ -11,11 +11,12 @@ import { canViewAllRows } from "../../../services/altForms.js";
 import { tallySubmissions } from "../../../services/formRespondents.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { clip, compact } from "./compact.js";
-import { outsideTargets, targetFacts } from "./submissionTargets.js";
+import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
 
 export { targetFacts };
 import { seoulStamp } from "./wallTime.js";
 import { koDateLabel, kstToday } from "../../core/koDates.js";
+import { stated, withMustSay } from "../../core/counts.js";
 
 const NAME_CAP = 12;
 const FORM_CAP = 8;
@@ -65,12 +66,12 @@ const cappedNames = (values) => {
 /**
  * 미제출이 있는 양식의 마감 사실. 미제출 명단만 주고 마감을 주지 않아, 다음 턴 "그 학생들한테 마감 지키라고
  * 보내 줘"에서 Alter가 기한을 모르고 선생님께 되물었다(2026-12-12 하루 평가 day-context-remind).
- * answerFacts로 내면 답이 빠뜨려도 모델이 답 안에 넣어 다시 써 대화 기록에 남는다.
+ * 답이 지킬 사실(core/counts)로 내면 답이 빠뜨려도 모델이 답 안에 넣어 다시 써 대화 기록에 남는다.
  */
 export const dueFacts = (rows = []) =>
   rows
     .filter((row) => row?.missingCount > 0 && row?.dueDay)
-    .map((row) => `「${row.form}」 마감: ${row.dueDay}`)
+    .map((row) => stated(`「${row.form}」 마감`, row.dueDay))
     .slice(0, 3);
 
 const dueParts = (closeAt) => {
@@ -218,11 +219,10 @@ const ambiguous = (pairs) => ({
 const summarizeRows = (rows) => {
   const submitted = rows.reduce((sum, row) => sum + (row.submittedCount || 0), 0);
   const missing = rows.reduce((sum, row) => sum + (row.missingCount || 0), 0);
-  const facts = [...dueFacts(rows), ...rows.filter((row) => row.noTargets || row.outsideCount).map((row) => `「${row.form}」 ${targetFacts(row)}`).slice(0, 3)];
   return {
     summary: rows.length ? `제출 ${submitted}명 · 미제출 ${missing}명` : "양식 없음",
     forms: rows,
-    ...(facts.length ? { answerFacts: facts } : {}),
+    ...withMustSay([...rows.slice(0, 2).flatMap(submissionCounts), ...dueFacts(rows)]),
   };
 };
 
