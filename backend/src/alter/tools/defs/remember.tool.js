@@ -1,6 +1,8 @@
 /**
  * 사용자가 "기억해 줘"라고 명시한 내용을 Alter 기억으로 저장한다. 확인 카드를 누른 뒤에만 저장한다.
  * 대화를 스스로 기억으로 만들지 않는다.
+ * 저장소는 둘(tools/lib/memoryStores.js): 개인 기억과 학교 맥락(학교 관리자만). 카드에 저장할 곳과 글 원문을 그대로 보인다(#1361).
+ * 무엇이 저장돼 있는지는 프롬프트 기억 칸이 두 저장소를 개수와 함께 늘 싣는다(agent/preload.js).
  */
 
 import { z } from "zod";
@@ -13,10 +15,12 @@ import {
   createMemory,
   MEMORY_LIMITS,
 } from "../../../services/alterMemories.js";
-import { assertNotInSchoolContext } from "../../../services/alterSchoolMemories.js";
+import { assertNotInSchoolContext, canWriteSchoolMemory, createSchoolMemory } from "../../../services/alterSchoolMemories.js";
+import { keepQuotedName } from "../../core/quotedName.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { readMemory } from "../lib/savedRead.js";
+import { pickStore, schoolOf, STORE_LABEL, STORES, storeName } from "../lib/memoryStores.js";
 
 const input = z
   .object({
@@ -26,6 +30,7 @@ const input = z
       .min(1, "기억할 내용이 필요합니다.")
       .max(MEMORY_LIMITS.content, `기억은 ${MEMORY_LIMITS.content}자까지입니다.`),
     kind: z.enum(["preference", "context"]).optional(),
+    store: z.enum(STORES).optional(),
   })
   .strict();
 
@@ -48,7 +53,7 @@ const remember = defineTool({
   name: "remember",
   label: "기억 저장",
   description:
-    "사용자가 기억해 달라고 한 선호·맥락 하나를 본인 Alter 기억에 저장합니다(확인 카드).",
+    "부탁한 선호·맥락을 기억에 저장(확인 카드).",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -65,42 +70,59 @@ const remember = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "사용자가 기억해 달라고 분명히 말할 때만 remember를 부르세요. 대화 내용을 스스로 기억으로 만들지 마세요. 말투·형식 같은 선호는 kind preference, 담당 업무 같은 사실은 context입니다. 학생 이름·상담 내용은 저장할 수 없다고 말하세요.",
+    "사용자가 기억해 달라고 분명히 말할 때만 remember를 부르세요. 대화 내용을 스스로 기억으로 만들지 마세요. 선호는 kind preference, 사실은 context, 학교 맥락에 넣어 달라면 store school. 학생 이름·상담 내용은 저장할 수 없다고 말하세요.",
   ],
   include: () => true,
   async propose(ctx, data) {
-    if (!askedToRemember(ctx.userMessage ?? ctx.message)) {
+    const asked = ctx.userMessage ?? ctx.message;
+    if (!askedToRemember(asked)) {
       return {
         error: "NOT_ASKED",
         summary: "사용자가 이번 메시지에서 기억해 달라고 하지 않아 저장하지 않았습니다.",
       };
     }
+    const store = pickStore(data.store, asked);
     try {
-      const text = await checkMemoryContent({ academyId: ctx.academyId, content: data.content });
-      await assertMemoryNotDuplicate({
-        academyId: ctx.academyId,
-        userId: ctx.user?._id,
-        content: text,
-      });
-      await assertNotInSchoolContext({ academyId: ctx.academyId, schoolId: ctx.schoolId, content: text });
-      await assertMemoryRoom({ academyId: ctx.academyId, userId: ctx.user?._id });
-      return { summary: `「${text}」${particle(text, "을/를")} Alter 기억에 저장합니다.` };
+      // 사용자가 따옴표로 준 글의 앞뒤를 잘라 내지 않는다(#1361: 「[피클 시험] 23R 학교 맥락:」이 카드에서 빠짐).
+      const text = await checkMemoryContent({ academyId: ctx.academyId, content: keepQuotedName(data.content, asked) });
+      if (store === "school") {
+        if (!canWriteSchoolMemory(ctx.user, schoolOf(ctx))) {
+          return { error: "PERMISSION_DENIED", summary: "학교 맥락은 이 학교 관리자만 저장할 수 있습니다. 개인 기억에 저장할지 사용자에게 물으세요." };
+        }
+      } else {
+        await assertMemoryNotDuplicate({ academyId: ctx.academyId, userId: ctx.user?._id, content: text });
+        await assertNotInSchoolContext({ academyId: ctx.academyId, schoolId: schoolOf(ctx), content: text });
+        await assertMemoryRoom({ academyId: ctx.academyId, userId: ctx.user?._id });
+      }
+      return {
+        summary: `「${text}」${particle(text, "을/를")} Alter ${storeName(store)}에 저장합니다.`,
+        input: { ...data, store, content: text },
+        card: { fields: [{ label: "저장할 곳", value: STORE_LABEL[store] }, { label: "내용", value: text }] },
+      };
     } catch (err) {
       return refusal(err);
     }
   },
   async commit(ctx, data) {
+    if (data.store === "school") {
+      // 같은 글·한도 검사는 createSchoolMemory가 한다.
+      const memory = await createSchoolMemory({ academyId: ctx.academyId, user: ctx.user, schoolId: schoolOf(ctx), content: data.content });
+      return {
+        summary: `「${memory.content}」${particle(memory.content, "을/를")} 학교 맥락에 저장했습니다. 이 학교 사용자 모두의 Alter가 참고하고, 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.`,
+        expect: { id: memory._id, content: memory.content, store: "school" },
+      };
+    }
     const memory = await createMemory({
       academyId: ctx.academyId,
       user: ctx.user,
-      schoolId: ctx.schoolId,
+      schoolId: schoolOf(ctx),
       kind: data.kind,
       content: data.content,
       source: "confirmed",
     });
     return {
-      summary: `「${memory.content}」${particle(memory.content, "을/를")} 기억했습니다. 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.`,
-      expect: { id: memory._id, content: memory.content },
+      summary: `「${memory.content}」${particle(memory.content, "을/를")} 개인 기억에 저장했습니다. 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.`,
+      expect: { id: memory._id, content: memory.content, store: "personal" },
     };
   },
   // 저장 뒤 다시 읽기(#879): 기억이 본인 것으로 남았고 내용이 저장한 대로인지.
@@ -108,7 +130,8 @@ const remember = defineTool({
     const expect = done?.expect;
     if (!expect?.id) return null;
     const memory = await readMemory(ctx.academyId, expect.id);
-    if (!memory || String(memory.user) !== String(ctx.user?._id)) return { ok: false, note: "기억 목록에서 찾지 못했습니다." };
+    const mine = expect.store === "school" ? memory?.kind === "school" : memory && String(memory.user) === String(ctx.user?._id);
+    if (!mine) return { ok: false, note: "기억 목록에서 찾지 못했습니다." };
     return memory.content === expect.content ? { ok: true } : { ok: false, note: "저장된 기억 내용이 다릅니다." };
   },
 });

@@ -12,6 +12,13 @@
         "preference",
         "context"
       ]
+    },
+    "store": {
+      "type": "string",
+      "enum": [
+        "personal",
+        "school"
+      ]
     }
   },
   "required": [
