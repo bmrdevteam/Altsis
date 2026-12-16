@@ -15,6 +15,7 @@ import { listBoardsOnScreen } from "../../../services/boardList.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { teachesCourse } from "./courseRole.js";
 import { justMadeBoard, saysJustMade } from "./recentBoard.js";
+import { pointsAtOpenBoard } from "../../routing/rules/pointsAtOpen.js";
 import { titlePattern } from "./settingsCatalog.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
@@ -165,6 +166,9 @@ export const courseBoardNamedIn = (boards, message) => {
  */
 export const pickBoard = (boards, query, openBoardId = "", { message = "" } = {}) => {
   const picked = pickBoardBy(boards, query, openBoardId, { message });
+  // 사용자가 「이 보드」라고 했는데 모델이 넣은 이름이 맞는 보드가 없으면, 연 보드를 두고 되묻지 않는다(#1494).
+  const open = picked.missed && pointsAtOpenBoard(message) && boards?.find((board) => String(board?._id) === String(openBoardId || ""));
+  if (open) return { board: open };
   const named = courseBoardNamedIn(boards, message);
   if (!named || picked.board === named) return picked;
   const said = squash(message);
@@ -186,6 +190,13 @@ const nameWithGenericRest = (query, label) => {
   return GENERIC_REST.test(said.replace(name, ""));
 };
 
+/** 보드 이름 칸에 넣은 말이 이름이 아니라 지금 연 보드를 가리키는 말뿐인가("이 보드", "현재 보드에", "여기"). 말 목록으로 본다. */
+const HERE_WORDS = ["이", "지금", "현재", "여기", "열린", "연", "이번"];
+const BOARD_WORDS = ["", "보드", "게시판"];
+const TAIL_WORDS = ["", "의", "에", "에서", "으로", "로"];
+const HERE_NAMES = new Set(HERE_WORDS.flatMap((here) => BOARD_WORDS.flatMap((board) => TAIL_WORDS.map((tail) => `${here}${board}${tail}`))));
+const onlyPointsHere = (query) => !!squash(query) && HERE_NAMES.has(squash(query));
+
 const pickBoardBy = (boards, query, openBoardId = "", { message = "" } = {}) => {
   const list = Array.isArray(boards) ? boards : [];
   if (!list.length) {
@@ -194,7 +205,8 @@ const pickBoardBy = (boards, query, openBoardId = "", { message = "" } = {}) => 
         "활동을 만들 곳이 없습니다. 이 학교에 내가 관리자·작성자인 보드가 없고, 이번 학기 내가 가르치는 수업도 없습니다. 보드 화면의 「보드 생성」으로 보드를 먼저 만들어야 합니다.",
     };
   }
-  const text = String(query || "").trim();
+  // 모델이 board 칸에 「이 보드」를 그대로 넣으면 이름 찾기에 빠져 보드를 다시 물었다(#1494). 지금 연 보드를 뜻한다.
+  const text = onlyPointsHere(query) ? "" : String(query || "").trim();
   // "방금 만든 보드"는 이름 대신 만든 때로 고른다(#1376). 모델이 그 말을 board에 넣어도 같다.
   const recent = (!text || saysJustMade(text)) && justMadeBoard(list, `${message} ${text}`);
   if (recent) return { board: recent };

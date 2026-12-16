@@ -287,6 +287,19 @@ describe("alterSearchCatalog helpers", () => {
     expect(one[0].종합의견).toBe("성실함");
   });
 
+  test("빈 기록은 행을 내지 않는다(#1488: 학생 40명이 기록 40건으로 셈)", () => {
+    const sr = { user: "u1", userId: "kwon", userName: "권시은", grade: "1" };
+    const arr = { dataType: "array", fields: [{ label: "활동명" }, { label: "시간" }] };
+    expect(expandArchiveRows(arr, sr, [])).toHaveLength(0);
+    expect(expandArchiveRows(arr, sr, undefined)).toHaveLength(0);
+    const rows = expandArchiveRows(arr, sr, [{ 활동명: "", 시간: "" }, { 활동명: "봉사", 시간: "2" }]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].entry_index).toBe(2);
+    const obj = { dataType: "object", fields: [{ label: "상담 내용" }] };
+    expect(expandArchiveRows(obj, sr, null)).toHaveLength(0);
+    expect(expandArchiveRows(obj, sr, { "상담 내용": "  " })).toHaveLength(0);
+  });
+
   test("value hint lists real grades and forbids guessed year filters", () => {
     const hint = formatRegistrationValueHint(
       {
