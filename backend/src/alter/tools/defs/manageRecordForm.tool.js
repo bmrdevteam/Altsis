@@ -10,7 +10,7 @@
  * 학생 기록은 Archive.data[항목 이름][칸 이름]에 이름으로 붙어 있다. 그래서
  *  - 기록이 있는 항목·칸의 이름 바꾸기는 하지 않는다(기존 기록이 옛 이름에 남아 보이지 않게 된다).
  *  - 칸 빼기·휴지통 보내기는 기록을 지우지 않지만 보이지 않게 되므로, 카드에 그 기록 수를 적는다.
- *  - 휴지통 완전 삭제(학생 기록까지 지움)는 하지 않는다(#1159 §6 제품 결정 사항).
+ *  - 완전 삭제(purge)는 학생 기록까지 지운다. 카드에 지워질 기록 수를 적고 누른 뒤에만 지운다(#1159, 사용자 결정 「둘 다 카드로」).
  */
 
 import { z } from "zod";
@@ -27,8 +27,8 @@ import {
   MANAGER,
   NAME_MAX,
   NOT_MANAGER,
-  NO_HARD_DELETE,
   OPTIONS_MAX,
+  PURGE_HINT,
   STUDENT,
   TEACHER,
   cleanList,
@@ -62,7 +62,7 @@ const input = z
     action: z
       .enum(ACTIONS)
       .describe(
-        "list 항목·칸·권한·휴지통 보기, add_item 새 항목, rename_item 항목 이름 바꾸기, set_access 권한 정하기, add_fields 칸 더하기, change_field 칸 하나 바꾸기, remove_fields 칸 빼기, archive 항목을 휴지통으로, restore 휴지통에서 복원"
+        "list 항목·칸·권한·휴지통 보기, add_item 새 항목, rename_item 항목 이름 바꾸기, set_access 권한 정하기, add_fields 칸 더하기, change_field 칸 하나 바꾸기, remove_fields 칸 빼기, archive 항목을 휴지통으로, restore 휴지통에서 복원, purge 완전 삭제(학생 기록까지 지움, 되돌릴 수 없음)"
       ),
     item: label.optional().describe("기록 항목 이름. add_item에서는 새 항목 이름. list에서는 이름 조건(이름에 이 말이 든 항목만, 맞는 수·전체 수를 셈)이고 전체를 볼 때는 비워 둠"),
     name: label.optional().describe("rename_item의 새 항목 이름"),
@@ -92,7 +92,7 @@ export default defineTool({
   label: "기록 양식 관리",
   activity: "기록 양식 카드 만드는 중",
   description:
-    "학교 기록 양식(학교 상세 「기록」 탭) 관리, 이 학교의 학교 관리자만: 항목·칸·권한 보기(list, 항목 이름 조건은 item), 항목 추가, 항목 이름 바꾸기(기록이 없을 때만), 관리자·교사·학생 권한 정하기, 칸 더하기·바꾸기·빼기, 휴지통으로 보내기, 복원. 학생 기록 값 입력은 save_student_records. 휴지통 완전 삭제는 하지 않습니다. 바꾸는 일은 확인 카드를 누르면 저장됩니다.",
+    "학교 기록 양식(학교 상세 「기록」 탭) 관리, 이 학교의 학교 관리자만: 항목·칸·권한 보기(list, 항목 이름 조건은 item), 항목 추가, 항목 이름 바꾸기(기록이 없을 때만), 관리자·교사·학생 권한 정하기, 칸 더하기·바꾸기·빼기, 휴지통으로 보내기, 복원, 완전 삭제(학생 기록까지 지움, 카드에 지워질 기록 수). 학생 기록 값 입력은 save_student_records. 바꾸는 일은 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -110,7 +110,7 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: [
-    "학교 기록 양식(학생 기록 항목·칸·권한 정의) 보기·만들기·고치기·휴지통·복원: manage_record_form(이 학교 학교 관리자만, 먼저 list로 지금 항목을 본다). 어떤 기록 항목·칸·권한이 있는지 물으면(이름 조건이 있으면 item에 넣어) list로 답하고, 학사 검색 결과의 열 이름을 칸 이름으로 말하지 않는다. 학생 기록 값 넣기는 save_student_records. " + NO_HARD_DELETE,
+    "학교 기록 양식(학생 기록 항목·칸·권한 정의) 보기·만들기·고치기·휴지통·복원·완전 삭제: manage_record_form(이 학교 학교 관리자만, 먼저 list로 지금 항목을 본다). 어떤 기록 항목·칸·권한이 있는지 물으면(이름 조건이 있으면 item에 넣어) list로 답하고, 학사 검색 결과의 열 이름을 칸 이름으로 말하지 않는다. 학생 기록 값 넣기는 save_student_records. " + PURGE_HINT,
   ],
   // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 이 학교 학교 관리자의 채팅 턴에만 싣는다. 학교 명단 읽기와 기준이 같아(isSchoolManager) depsForMode의 schoolUserReader를 쓴다.
   include: (deps = {}) => deps.schoolUserReader === true && chatOnly(deps),
@@ -118,7 +118,7 @@ export default defineTool({
     const result = await plan(ctx, data);
     if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error };
     if (result.read || result.same) return { read: true, summary: result.summary };
-    return { summary: result.summary, input: data, pin: result.pin };
+    return { summary: result.summary, input: data, pin: result.pin, ...(result.card ? { card: result.card } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {
     const schoolId = schoolOf(ctx);
@@ -129,6 +129,24 @@ export default defineTool({
     if (pin && result.pin !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 기록 양식이 바뀌었습니다. 다시 요청해 주세요.");
     const api = await schoolsApi(ctx);
     const links = [{ kind: "page", title: "학교 관리 「기록」 탭", path: recordTabPath(schoolId) }];
+    if (result.purge) {
+      // 목록에 있던 항목은 화면처럼 먼저 휴지통으로 옮긴다(updateFormArchive가 빠진 항목을 휴지통에 넣음). 그다음 휴지통에서 지운다.
+      if (result.next) {
+        await callController(api.updateFormArchive, { user: ctx.user, label: "기록 양식 저장", forbidden: NOT_MANAGER, params: { _id: schoolId }, body: { formArchive: result.next } });
+      }
+      await callController(api.removeFormArchive, {
+        user: ctx.user,
+        label: "기록 항목 완전 삭제",
+        forbidden: NOT_MANAGER,
+        params: { _id: schoolId, label: encodeURIComponent(result.purge) },
+      });
+      return {
+        summary: `기록 항목 ${quoteWith(result.purge, "을/를")} 완전히 지웠습니다(학생 ${result.records}명의 기록 포함).`,
+        links,
+        refresh: "recordForm",
+        expect: { schoolId, purged: result.purge },
+      };
+    }
     if (result.restore) {
       await callController(api.restoreFormArchive, {
         user: ctx.user,
@@ -164,6 +182,10 @@ export default defineTool({
     if (!expect?.schoolId) return null;
     const school = await loadSchool(ctx, expect.schoolId);
     if (!school) return { ok: false, note: "학교를 다시 찾지 못했습니다." };
+    if (expect.purged) {
+      const left = [...(school.formArchive || []), ...(school.deletedFormArchive || [])].some((row) => row?.label === expect.purged);
+      return left ? { ok: false, note: "지운 항목이 목록이나 휴지통에 남아 있습니다." } : { ok: true };
+    }
     if (expect.restored) {
       const back = (school.formArchive || []).some((row) => row?.label === expect.restored);
       const stillTrash = (school.deletedFormArchive || []).some((row) => row?.label === expect.restored);
