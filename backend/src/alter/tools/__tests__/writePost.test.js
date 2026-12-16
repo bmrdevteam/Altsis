@@ -162,6 +162,18 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     }
   });
 
+  test("한 말로 두 글을 시키면 글마다 그 제목이 든 문장으로 공개를 정한다(#1474 36R)", async () => {
+    const said = "'수행평가 안내' 글은 공개로 올려 줘. 'Muse 메모' 글은 비공개로 올려 줘. 본문은 '안내입니다. 비공개 자료는 따로 줍니다.'로 해 줘.";
+    const deps = { newPostAlerts: async () => false };
+    const first = await writePost.propose(ctx({ userMessage: said, deps }), { action: "create", board: "기말", title: "수행평가 안내", content: "본문", publish: true });
+    expect(first.input.publish).toBe(true);
+    const second = await writePost.propose(ctx({ userMessage: said, deps }), { action: "create", board: "기말", title: "Muse 메모", content: "본문", publish: true });
+    expect(second.input.publish).toBeUndefined();
+    // 제목이 든 문장이 공개를 말하지 않으면 예전처럼 말 전체를 본다(따옴표 안의 「비공개」는 빼고).
+    const whole = await writePost.propose(ctx({ userMessage: "공개로 올려 줘: '안내' 글, 본문은 '비공개 자료 안내'", deps }), { action: "create", board: "기말", title: "안내", content: "본문", publish: true });
+    expect(whole.input.publish).toBe(true);
+  });
+
   test("「이 글」은 모델이 다른 글 제목을 넣어도 지금 연 글이고, 남의 글이면 막는다(#773)", async () => {
     const mine = myPost({ _id: "a".repeat(24), title: "기말고사 범위 안내", isDraft: false });
     const older = myPost({ _id: "d".repeat(24), title: "기말고사 범위 안내 댓글 질문 답변 안내" });
