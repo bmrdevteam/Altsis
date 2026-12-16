@@ -16,7 +16,7 @@ import {
   unusedRecords,
   writtenIn,
 } from "../core/docContracts.js";
-import { draftFlags, hasDraftFlags } from "../core/draftChecks.js";
+import { draftFlags, droppedGivenValues, hasDraftFlags } from "../core/draftChecks.js";
 import { particle } from "../core/particle.js";
 import { changeLine } from "../core/draftEdit.js";
 
@@ -236,6 +236,11 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
   }
   if (!result.fixes || !result.content) {
     emit("step", { message: "검토 · 고칠 곳 없음" });
+    return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
+  }
+  // 요청에 준 날짜·시각을 검토가 지웠으면 그 검토는 받지 않는다(값을 다른 꼴로 썼을 뿐인 초안이 맞다).
+  if (droppedGivenValues({ request, before: target.text, after: result.content }).length) {
+    emit("step", { message: "검토 · 그대로 두었어요" });
     return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
   }
   emit("step", { message: `검토 · ${result.fixes}곳 고침` });

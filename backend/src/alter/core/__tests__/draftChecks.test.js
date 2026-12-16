@@ -1,4 +1,4 @@
-import { draftFlags, emptySections, hasDraftFlags, holeLines, unsourcedFacts } from "../draftChecks.js";
+import { draftFlags, droppedGivenValues, emptySections, hasDraftFlags, holeLines, timeKeysIn, unsourcedFacts } from "../draftChecks.js";
 
 describe("초안 정적 검사(이음오피스 7)", () => {
   test("요청·자료에 없는 날짜·시각·전화·금액·인원을 찾는다", () => {
@@ -22,5 +22,17 @@ describe("초안 정적 검사(이음오피스 7)", () => {
     const flags = draftFlags({ text: "## 안내\n12월 14일 16:50에 상담합니다.", sources: ["12월 14일 16:50 상담 안내 써 줘"] });
     expect(flags).toEqual({ unsourced: [], holes: [], empty: [] });
     expect(hasDraftFlags(flags)).toBe(false);
+  });
+
+  test("영어 시각도 같은 시각으로 읽는다(기준선 10회차 doc-english-notice)", () => {
+    expect(timeKeysIn("at 1 pm")).toEqual(timeKeysIn("13시"));
+    expect(unsourcedFacts("The meeting starts at 1:00 PM.", ["meeting at 1 pm"])).toEqual([]);
+  });
+
+  test("요청이 준 시각·날짜를 검토가 지우면 알아챈다", () => {
+    const request = "Write a notice: parent meeting on 12/22 at 1 pm.";
+    const before = "The parent meeting is on December 22 at 1 pm.";
+    expect(droppedGivenValues({ request, before, after: "The parent meeting is on December 22 (추후 안내)." }).length).toBeGreaterThan(0);
+    expect(droppedGivenValues({ request, before, after: "The parent meeting will be held on December 22 at 1 pm." })).toEqual([]);
   });
 });
