@@ -3,7 +3,7 @@
  * The handler does not run a draft until the confirmation plan says so.
  */
 
-import { screenDraftSkill } from "../../skills/screenDraft.js";
+import { COPY_IS_TOOL, copiesInsteadOfDraft, screenDraftSkill } from "../../skills/screenDraft.js";
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, postsToBoard, wantsNewImage } from "../../routing/rules/intent.js";
@@ -150,6 +150,10 @@ const useSkill = defineTool({
     }
     let runCtx = priorFormEdit ? { ...ctx, pageContext: priorFormEdit } : ctx;
     let request = input.request || ctx.message;
+    // 활동 복사를 활동 초안으로 부르면 열린 원본이 바뀐다(#1423). 복제 카드로 보낸다.
+    if (copiesInsteadOfDraft(input.skillId, `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`)) {
+      return { summary: COPY_IS_TOOL, error: COPY_IS_TOOL, redo: true, redoWith: "copy_activity", readOnly: true };
+    }
     // 활동 편집 화면: 화면이 보낸 지금 양식(activityEditor)을 다듬기 초안의 바탕으로 넘긴다(#765).
     // 예전에는 채팅에서 부른 초안이 지금 문항을 못 받아 새 설문을 지어내거나 문항을 "기존 문항" 자리표시로 바꿨다.
     if (input.skillId === "activity-draft") {

@@ -43,6 +43,7 @@ describe("alter tool contract", () => {
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual([
       "get_my_todos",
+      "get_my_goals",
       "search_product_guide",
       "manage_schedule",
       "get_trigger_events",
