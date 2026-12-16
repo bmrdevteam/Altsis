@@ -3,7 +3,7 @@
  */
 import { logger } from "../../../log/logger.js";
 
-export { POST_STEPS, FINAL_TEXT_STEP, cardWeekendOf } from "./steps.js";
+export { POST_STEPS, FINAL_TEXT_STEP } from "./steps.js";
 
 /**
  * 이번 턴의 단계 기록. 줄마다 { name, needsModel, at(턴 시작부터 ms), ms, modelCalls, error?, skipped? }.
