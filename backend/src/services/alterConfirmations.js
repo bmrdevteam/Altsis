@@ -124,3 +124,20 @@ export const viewAlterConfirmations = async ({ academyId, from, to, now = new Da
   });
   return { records: docs.slice(0, limit).map(shape), total: docs.length, all: docs.map(shape), pending: open.map(shape) };
 };
+
+/**
+ * 대화 기록의 카드가 아직 「대기」인데 실제 카드는 이미 쓰였으면 「쓰임」으로 보인다. 카드 결과는 일이 끝나야
+ * 메시지에 적혀, 그 사이 새로고침하면 누를 수 있는 카드가 되살아나 다시 누르게 됐다(#1159 35R).
+ */
+export const withSpentCards = async (academyId, rows = []) => {
+  const pending = rows.filter((row) => row?.confirmation?.id && !["consumed", "cancelled"].includes(row.confirmation.status));
+  if (!pending.length) return rows;
+  const spent = await AlterConfirmation(academyId)
+    .find({ confirmationId: { $in: pending.map((row) => String(row.confirmation.id)) }, $or: [{ consumed: true }, { status: { $in: ["consumed", "cancelled"] } }] })
+    .select("confirmationId status")
+    .lean();
+  const byId = new Map(spent.map((doc) => [String(doc.confirmationId), doc.status === "cancelled" ? "cancelled" : "consumed"]));
+  return rows.map((row) =>
+    byId.has(String(row?.confirmation?.id)) ? { ...row, confirmation: { ...row.confirmation, status: byId.get(String(row.confirmation.id)) } } : row
+  );
+};
