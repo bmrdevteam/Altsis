@@ -853,7 +853,7 @@ export const duplicate = async (req, res) => {
       original,
       board,
       req.user,
-      { keepTitle: false }
+      { keepTitle: false, title: req.body?.title }
     );
 
     return res.status(200).send({ form, sheet });

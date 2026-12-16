@@ -1131,8 +1131,9 @@ describe("course todo eval labels", () => {
     // 말할 때만 싣게 바꿔(skills/intent.js pageWorkFamilies) 활동·보드·결재 도구만 남겼다(2026-12-12).
     // 저장 뒤 남은 단계 적기(defer_steps, 보드 글 갈래, #866)가 스키마 약 350을 더해 약 22850, 합 29540이 되었다(2026-12-13).
     // 활동 대상을 학년·반 학생 전원으로 넣기(manage_board grade, #1159)가 약 23090, 합 29760이 되었다(2026-12-16).
-    expect(schema.length).toBeLessThan(23150);
-    expect(native.length + schema.length).toBeLessThan(29850);
+    // 복사본 이름(copy_activity name)과 문항 순서 바꾸기(edit_activity order, #1353)가 약 23350, 합 30030이 되었다(2026-12-16).
+    expect(schema.length).toBeLessThan(23400);
+    expect(native.length + schema.length).toBeLessThan(30100);
   });
 
   test("a schedule turn carries the calendar write tools within its own budget", () => {

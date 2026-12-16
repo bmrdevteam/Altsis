@@ -118,8 +118,7 @@ const Popup = (props: Props) => {
         position: "fixed",
         top: 0,
         left: 0,
-        // Alter 옆 패널이 열려 있으면 그 자리를 비운다(global.scss --alter-dock-width, #965).
-        width: "calc(100vw - 48px - var(--alter-dock-width, 0px))",
+        width: "calc(100vw - 48px)",
         height: "calc(100vh - 48px)",
         display: "flex",
         margin: "24px",

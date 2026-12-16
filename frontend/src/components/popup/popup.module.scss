@@ -75,8 +75,7 @@
   position: fixed;
   top: 0;
   left: 0;
-  /* Alter 옆 패널이 열려 있으면 그 자리는 덮지 않는다(#965). */
-  width: calc(100vw - var(--alter-dock-width, 0px));
+  width: 100vw;
   height: 100vh;
   z-index: 2025;
   background-color: var(--overlay-bg);
