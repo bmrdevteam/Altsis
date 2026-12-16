@@ -3,7 +3,7 @@
  * Submission and activity wording stay on the read tools.
  */
 
-import { familiesOnPage, familyPatterns } from "../../skills/work/index.js";
+import { WORK_SKILLS, familiesOnPage, familyPatterns, saysWorkSkill } from "../../skills/work/index.js";
 
 // Altsis의 "양식"(form-draft)은 관리자가 설계하는 시간표·강의계획서·출력 양식이다.
 // 사람에게 이름·날짜 같은 답을 받는 신청서·설문은 보드 활동이다. "이름과 희망 날짜를 묻는 신청 양식"을
@@ -258,13 +258,13 @@ export const pageWorkFamilies = (pageContext) => familiesOnPage(pageContext);
 
 /** @returns {string[]} 이 턴의 보드 일 갈래(없으면 빈 배열) */
 export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
-  const all = Object.keys(BOARD_WORK_FAMILIES);
   const onPage = pageWorkFamilies(pageContext);
   const said = Array.isArray(history)
     ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
     : [];
   const texts = [String(message || ""), ...said];
-  return all.filter((family) => onPage.includes(family) || texts.some((text) => BOARD_WORK_FAMILIES[family].test(text)));
+  const says = (skill) => texts.some((text) => saysWorkSkill(skill, text, pageContext)); // 말은 지금 화면에서 읽는다(#1353 quietWhen)
+  return WORK_SKILLS.filter((skill) => onPage.includes(skill.family) || says(skill)).map((skill) => skill.family);
 };
 
 /** 보드 갈래(활동·보드·결재) 일인가. 일정 갈래는 보드 일이 아니다. */

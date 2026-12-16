@@ -158,4 +158,15 @@ describe("관리자 양식 다루기", () => {
     );
     expect(seen.error).toBeUndefined();
   });
+
+  // #1353: 보드 활동 편집 화면에서 「지금 연 '…' 양식 복사해 줘」가 관리자 양식을 찾다가 「찾지 못함」으로 끝났다.
+  test("보드 활동 화면에서 관리자 양식을 찾지 못하면 활동 복제로 돌려보낸다", async () => {
+    const said = "지금 연 '밤 점검 신청 양식 (복사)' 양식을 복사해서 복사본 이름을 '새 복사본'으로 해 줘.";
+    const onBoard = ctx(manager, { userMessage: said, pageContext: { pageType: "activity", boardId: "e".repeat(24), formId: "f".repeat(24) } });
+    const out = await manageForm.propose(onBoard, { action: "copy", form: "밤 점검 신청 양식 (복사)", name: "새 복사본" });
+    expect(out).toMatchObject({ error: "BOARD_ACTIVITY", redo: true, redoWith: "copy_activity" });
+    const admin = ctx(manager, { userMessage: said, pageContext: { pageType: "form-editor" } });
+    const elsewhere = await manageForm.propose(admin, { action: "copy", form: "밤 점검 신청 양식 (복사)", name: "새 복사본" });
+    expect(elsewhere.error).not.toBe("BOARD_ACTIVITY");
+  });
 });
