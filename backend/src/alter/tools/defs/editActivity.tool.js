@@ -79,7 +79,7 @@ const editActivity = defineTool({
   label: "활동 고치기",
   activity: "활동 고치는 중",
   description:
-    "이미 있는 활동의 제목·설명·문항을 고칩니다(문항 바꾸기·지우기·더하기·순서). 바꿀 것 없이 부르면 번호 붙은 문항 목록을 줍니다. 확인 카드를 누르면 저장됩니다.",
+    "이미 있는 활동의 제목·설명·문항을 고칩니다(문항 바꾸기·지우기·더하기·순서). 바꿀 것 없이 부르면 번호 붙은 문항 목록을 줍니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

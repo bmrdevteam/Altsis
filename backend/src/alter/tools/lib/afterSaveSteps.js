@@ -18,17 +18,16 @@ import { afterSaveActions, quoteCarries, showsOnly } from "../../routing/rules/a
 /** 쓰기 도구 인자에서 남은 일 칸의 이름. 도구 자신의 입력(zod)에는 없고 모델에게만 보인다. */
 export const NEXT_KEY = "next_steps";
 
-/** 모델에게 보이는 칸. 늘 채우게(required) 두고, 남은 일이 없으면 빈 배열이다. 빠뜨려도 막지 않는다. */
+/**
+ * 모델에게 보이는 칸. 늘 채우게(required) 두고, 남은 일이 없으면 빈 배열이다. 빠뜨려도 막지 않는다.
+ * 쓰는 법(무엇을 적고 quote는 사용자 말 그대로)은 시스템 프롬프트 맨 앞 한 문장이 한 번 말한다. 이 칸은 모든 쓰기 도구에 붙어
+ * 설명을 여기 두면 도구 수만큼 되풀이된다(6단계: 보드 턴 스키마 약 330자 × 쓰기 도구 수).
+ */
 const NEXT_SCHEMA = {
   type: "array",
   maxItems: STEP_LIMIT,
-  description: "이 저장 뒤 같은 요청에서 이어 할 일(보여 주기·고치기·옮기기·공개). 지금 하지 않음. 없으면 []",
-  items: {
-    type: "object",
-    properties: { tool: { type: "string" }, quote: { type: "string", description: "그 일을 시킨 사용자 말 그대로" } },
-    required: ["tool", "quote"],
-    additionalProperties: false,
-  },
+  description: "저장 뒤 이어 할 일, 없으면 []",
+  items: { type: "object", properties: { tool: { type: "string" }, quote: { type: "string" } }, required: ["tool", "quote"] },
 };
 
 /** 쓰기 도구의 모델용 인자에 남은 일 칸을 붙인다. */

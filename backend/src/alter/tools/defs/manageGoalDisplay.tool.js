@@ -179,7 +179,7 @@ export default defineTool({
   label: "목표 표시",
   activity: "목표 표시를 준비하는 중",
   description:
-    "사이드바 「목표」에 학생·교사에게 보일 섹션(수강 현황·개설 수업·담당 수업·기록·보드)과 항목, 항목 목표 숫자를 보고(list) 바꿉니다(change). 확인 카드를 누르면 저장됩니다. 학교 관리자만.",
+    "사이드바 「목표」에 학생·교사에게 보일 섹션(수강 현황·개설 수업·담당 수업·기록·보드)과 항목, 항목 목표 숫자를 보고(list) 바꿉니다(change). 학교 관리자만.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

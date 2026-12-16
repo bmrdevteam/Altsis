@@ -23,7 +23,7 @@ const stop = (summary) => ({ summary, error: summary, events: [] });
 export default defineTool({
   name: "get_google_calendar",
   label: "내 구글 캘린더",
-  description: "사용자 본인 구글 캘린더의 일정을 기간(start~end, YYYY-MM-DD, 한국 시간)으로 읽습니다.",
+  description: "사용자 본인 구글 캘린더의 일정을 기간(start~end, YYYY-MM-DD)으로 읽습니다.",
   input: z
     .object({
       start: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다."),

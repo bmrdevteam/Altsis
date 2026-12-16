@@ -145,7 +145,7 @@ export default defineTool({
   label: "수업 승인",
   activity: "수업 승인을 준비하는 중",
   description:
-    "이번 학기 내가 담당 교사인 수업을 승인(confirm)하거나 승인을 취소(cancel)합니다. 수업 화면의 「승인」과 같고 내 담당 교사 칸만 바뀝니다(다른 교사 대신 승인할 수 없음). confirm에서 courses를 비우면 내 승인이 남은 수업 모두. 수강생이 있는 수업은 승인 취소할 수 없습니다. 확인 카드를 누르면 저장됩니다.",
+    "이번 학기 내가 담당 교사인 수업을 승인(confirm)하거나 승인을 취소(cancel)합니다. 수업 화면의 「승인」과 같고 내 담당 교사 칸만 바뀝니다(다른 교사 대신 승인할 수 없음). confirm에서 courses를 비우면 내 승인이 남은 수업 모두. 수강생이 있는 수업은 승인 취소할 수 없습니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

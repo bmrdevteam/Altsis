@@ -197,7 +197,7 @@ const createCalendarEvent = defineTool({
   name: "create_calendar_event",
   label: "일정 추가",
   description:
-    "내 캘린더에 일정을 추가합니다(여러 날·반복·미리 알림·캘린더 고르기, 학교 관리자는 학교 일정). 확인 카드를 만들고, 누르면 저장합니다.",
+    "내 캘린더에 일정을 추가합니다(여러 날·반복·미리 알림·캘린더 고르기, 학교 관리자는 학교 일정).",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
@@ -214,9 +214,9 @@ const createCalendarEvent = defineTool({
     requiredRoles: ["owner", "admin", "manager", "teacher", "student"],
     costTier: "low",
   },
+  // 카드 전 말투는 턴 결과 상태와 대조(agent/outcomeCheck.js)가, 남의 일정은 인자가 없어 못 만든다. 그래서 그 안내 줄은 뺐다(6단계).
   promptHints: [
     "본인 일정은 create_calendar_event, 알림은 create_reminder. 날짜 YYYY-MM-DD, 시각 한국 시간 HH:mm, 내일 같은 말은 지금 시각으로 계산. 시각 없는 일정은 종일. 여러 날은 endDate, 매주·매일·매달은 repeat 한 번으로(날마다 따로 만들지 마세요).",
-    "두 도구는 확인 카드만 만듭니다. 카드를 누르면 저장된다고 하세요. 남의 일정·알림은 못 만듭니다.",
   ],
   // 일정 쓰기 도구는 일정 말이 나온 턴에만 싣는다(routing/rules/intent.js boardWorkFamilies의 schedule 갈래).
   include: (deps) => wantsBoardWork(deps, "schedule"),

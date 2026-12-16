@@ -171,7 +171,7 @@ export default defineTool({
   label: "학기 권한 예외",
   activity: "학기 권한 예외를 준비하는 중",
   description:
-    "학기 권한(수업 개설·수강신청·평가)을 사람·학년·반별 예외로 열거나(allow) 닫거나(block) 지웁니다(remove). list는 기본값과 예외 읽기. 「3학년만 수강신청」은 allow + only. 확인 카드를 누르면 저장됩니다.",
+    "학기 권한(수업 개설·수강신청·평가)을 사람·학년·반별 예외로 열거나(allow) 닫거나(block) 지웁니다(remove). list는 기본값과 예외 읽기. 「3학년만 수강신청」은 allow + only.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

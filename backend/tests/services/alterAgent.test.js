@@ -443,27 +443,22 @@ describe("runAgentLoop", () => {
     expect(result.text).toBe("퀴즈엔 아직 응답이 없어요.");
   });
 
-  test("확인 카드를 아직 누르지 않았는데 답이 올렸다고 하면 한 번 되돌린다(햇살중 지도안 실측)", async () => {
+  test("확인 카드를 아직 누르지 않았는데 답이 올렸다고 해도 실행 고리는 되돌리지 않는다(계획 2단계: 턴 결과 상태와 대조는 agent/outcomeCheck.js 후처리)", async () => {
     let calls = 0;
-    const seen = [];
     const card = { id: "c1", summary: "「2학년 과학」 보드에 지도안을 비공개 초안으로 올립니다." };
     const result = await runAgentLoop({
       tools: [{ name: "write_post", label: "보드 글쓰기", description: "글", execute: async () => ({ summary: "아직 저장하지 않았습니다.", confirmation: card }) }],
       serverCtx,
       userMessage: "지도안 써서 수업 보드에 올려 줘",
-      generate: async ({ messages }) => {
+      generate: async () => {
         calls += 1;
-        seen.push(messages[messages.length - 1]?.content || "");
         if (calls === 1) return { text: "", toolCalls: [{ name: "write_post", arguments: {} }] };
-        if (calls === 2) return { text: "지도안을 작성해 「2학년 과학」 보드에 비공개 초안으로 올렸습니다." };
-        return { text: "지도안을 작성했습니다. 카드를 누르면 「2학년 과학」 보드에 비공개 초안으로 올라갑니다." };
+        return { text: "지도안을 작성해 「2학년 과학」 보드에 비공개 초안으로 올렸습니다." };
       },
     });
-    expect(calls).toBe(3);
-    expect(seen[2]).toContain("확인 카드는 아직 누르지 않아 저장되지 않았습니다");
-    expect(seen[2]).toContain("비공개 초안으로 올렸습니다");
+    // 동사 목록으로 한 번 더 부르던 되돌림(옛 unbackedClaim)은 없앴다. 카드는 남고, 문장은 후처리가 상태와 대조해 고친다.
+    expect(calls).toBe(2);
     expect(result.confirmation).toEqual(card);
-    expect(result.text).toBe("지도안을 작성했습니다. 카드를 누르면 「2학년 과학」 보드에 비공개 초안으로 올라갑니다.");
   });
 
   test("확인 카드를 낸 턴의 되묻기는 카드로 보이지 않는다(#787 재검증: 승인 뒤에도 남는 선택지)", async () => {
@@ -1117,6 +1112,8 @@ describe("course todo eval labels", () => {
     // 보드 쓰기 도구를 보드 턴에만 실어 보통 턴 스키마는 약 9530이다(2026-12-12).
     // 일정 쓰기 도구 셋(만들기·고치기·지우기)도 일정 말이 나온 턴에만 실어(skills/intent.js schedule 갈래)
     // 보통 턴은 약 5280, 8150이다(2026-12-12). 위 한도는 그대로 두어 여유로 쓴다.
+    // 계획 3단계 next_steps가 보통 턴 쓰기 도구에도 붙어 약 9996으로 넘었다. 6단계에서 칸 설명을 한 곳으로 모으고
+    // 도구 설명에서 맨 앞 규칙·다른 도구 설명과 겹치는 말(「만들지 않습니다」, 「확인 카드」, search_product_guide 안내)을 빼 약 9590(2026-12-17).
     expect(schema.length).toBeLessThan(9600);
     expect(native.length + schema.length).toBeLessThan(15300);
   });
@@ -1144,8 +1141,11 @@ describe("course todo eval labels", () => {
     // 복사본 이름(copy_activity name)과 문항 순서 바꾸기(edit_activity order, #1353)가 약 23350, 합 30030이 되었다(2026-12-16).
     // 활동에 내 응답 내기(submit_form_response, #1362)가 스키마 약 570을 더해 약 23970, 합 30720이 되었다(2026-12-16).
     // 보드 지우기(delete_board, #1159 사용자 결정 「둘 다 카드로」)가 스키마 약 240을 더해 약 24210, 합 31010이 되었다(2026-12-16).
-    expect(schema.length).toBeLessThan(24250);
-    expect(native.length + schema.length).toBeLessThan(31050);
+    // 계획 3단계(#1539)가 모든 쓰기 도구에 저장 뒤 할 일 칸(next_steps)을 붙여 약 29100이 되었다(측정에서 카드 뒤 남은 단계 6/6, 내용 55 → 57/61).
+    // 6단계에서 그 칸의 설명을 프롬프트 한 문장으로 모으고(tools/lib/afterSaveSteps.js), 도구마다 되풀이하던
+    // 「확인 카드를 누르면 저장됩니다」(코드 writeConfirm과 턴 결과 대조가 지킴)를 빼 약 27260, 합 34030으로 줄였다(2026-12-17).
+    expect(schema.length).toBeLessThan(27350);
+    expect(native.length + schema.length).toBeLessThan(34150);
   });
 
   test("a schedule turn carries the calendar write tools within its own budget", () => {
@@ -1165,8 +1165,10 @@ describe("course todo eval labels", () => {
     // 되묻기의 답을 쓸 도구 칸(ask_user nextTool, #1197)은 기억·설정 찾기·학생 기록 설명을 줄여 한도 안에 둠.
     // 있던 리마인더 고치기·완료·지우기(manage_reminder, #1223)는 리마인더·일정 쓰기 안내를 줄여 약 5990으로 두고,
     // 스키마는 약 910을 더해 12850이 되었다(2026-12-15).
+    // 저장 뒤 할 일 칸(next_steps, 계획 3단계)이 쓰기 도구 일곱에 붙어 약 6044, 14880이 되었고, 6단계에서 그 칸 설명과
+    // 「확인 카드만 만듭니다」 안내 줄(턴 결과 대조 agent/outcomeCheck.js가 맡음)을 빼 약 5986, 14000으로 줄였다(2026-12-17).
     expect(native.length).toBeLessThan(6000);
-    expect(schema.length).toBeLessThan(12900);
+    expect(schema.length).toBeLessThan(14050);
   });
 
   test("a board-work family turn carries only that family's tools", () => {

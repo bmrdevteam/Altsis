@@ -235,7 +235,7 @@ const manageBoard = defineTool({
   name: "manage_board",
   label: "보드 관리",
   activity: "보드 정리하는 중",
-  description: "보드를 새로 만들거나 복제(새 학기용)하고, 이름·설명·보기 방식·채팅·알림을 바꾸고, 구성원·글쓴이를 넣고 뺍니다. 확인 카드를 누르면 저장됩니다.",
+  description: "보드를 새로 만들거나 복제(새 학기용)하고, 이름·설명·보기 방식·채팅·알림을 바꾸고, 구성원·글쓴이를 넣고 뺍니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

@@ -90,7 +90,7 @@ const dueSoon = (boardItems, from, until) =>
 
 const input = z
   .object({
-    date: z.string().regex(DATE_RE).optional().describe("첫날 YYYY-MM-DD(한국 시간). 없으면 오늘"),
+    date: z.string().regex(DATE_RE).optional().describe("첫날 YYYY-MM-DD. 없으면 오늘"),
     days: z.number().int().min(1).max(7).optional().describe("며칠을 볼지. 하루면 1, 한 주면 7"),
   })
   .strict();

@@ -25,7 +25,6 @@
     "backend/src/alter/skills/work/boardFormScreen.js": 12,
     "backend/src/alter/tools/defs/copyActivity.tool.js": 2,
     "backend/src/alter/tools/defs/createActivity.tool.js": 2,
-    "backend/src/alter/tools/defs/createCalendarEvent.tool.js": 2,
     "backend/src/alter/tools/defs/generateImage.tool.js": 3,
     "backend/src/alter/tools/defs/getCalendar.tool.js": 2,
     "backend/src/alter/tools/defs/getClassroomUsage.tool.js": 7,

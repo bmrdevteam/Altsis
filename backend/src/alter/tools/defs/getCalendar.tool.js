@@ -65,7 +65,7 @@ export const calendarDisplay = (items = []) => {
 export default defineTool({
   name: "get_calendar",
   label: "학교 일정",
-  description: "이 학교의 학교 일정을 기간(start~end, YYYY-MM-DD, 한국 시간)으로 읽습니다. 개인 일정은 포함하지 않습니다.",
+  description: "이 학교의 학교 일정을 기간(start~end, YYYY-MM-DD)으로 읽습니다. 개인 일정은 포함하지 않습니다.",
   input: z
     .object({
       start: z.string(),
