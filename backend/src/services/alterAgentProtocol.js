@@ -27,6 +27,8 @@ import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
 import { liveToolSet } from "./alterLiveTools.js";
 
+/** 못 한 도구 결과의 까닭 표시(측정 화면이 기록한다). 코드 꼴이면 그대로, 글이면 앞 60자. */
+const errorCode = (error) => (/^[A-Z_]{2,40}$/.test(String(error)) ? String(error) : String(error).slice(0, 60));
 /** 인자 순서와 상관없는 비교용 문자열. */
 const stableArgs = (value) => {
   if (Array.isArray(value)) return `[${value.map(stableArgs).join(",")}]`;
@@ -718,7 +720,7 @@ export const runAgentLoop = async ({
       if (data?.ask && !askCard && !confirmation) askCard = data.ask;
       if (data?.offer?.tool && data?.offer?.text) pendingOffer = offerOf(data.offer);
       else if (pendingOffer && action.name === pendingOffer.tool) pendingOffer = null;
-      emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}) });
+      emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}), ...(data?.error ? { code: errorCode(data.error) } : {}) });
       steps.push({ name: action.name, status: "done" });
       const forModel =
         data && typeof data === "object" && !Array.isArray(data) ? { ...data } : data;
