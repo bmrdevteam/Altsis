@@ -367,8 +367,6 @@ export const runAlterAgent = async ({
     ask: result.ask || null,
     toolNames,
     toolSteps: result.toolSteps,
-    // 이 턴을 답한 모델 이름(측정 기록이 어느 모델로 잰 것인지 남긴다).
-    model: String(provider.model || ""),
     // 고리가 멈춘 까닭(core/loopStop.js). 측정 화면과 감사가 "왜 끝까지 못 갔는지"를 센다.
     stop: result.stop || null,
     tokenUsage: reportedUsage,

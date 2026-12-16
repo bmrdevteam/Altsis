@@ -210,4 +210,9 @@ export const guardAlterAgent = async (run) => {
  * @param {object} params
  */
 export const executeAgentSkill = (params) =>
-  guardAlterAgent(() => runAlterAgent(prepareAlterAgentCall(params)));
+  guardAlterAgent(async () => {
+    const call = prepareAlterAgentCall(params);
+    const result = await runAlterAgent(call);
+    // 이 턴을 답한 모델 이름. 측정 기록이 어느 모델로 잰 것인지 남긴다.
+    return result && typeof result === "object" ? { ...result, model: String(call.provider?.model || "") } : result;
+  });
