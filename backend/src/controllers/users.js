@@ -15,6 +15,11 @@ import { validate } from "../utils/validate.js";
 import { isCredentialString } from "../utils/password.js";
 import { hasAcademyConnection } from "../_database/mongodb/index.js";
 import { resolveTargetAcademy } from "../utils/academyScope.js";
+import {
+  userForViewer,
+  userListScope,
+  usersForViewer,
+} from "../utils/userVisibility.js";
 import { closeSessionSockets } from "../utils/sessionSockets.js";
 import {
   CONNECTED_ALREADY,
@@ -399,7 +404,8 @@ export const updateActive = async (req, res) => {
  * @param {string?} req.query.sid - school ObjectId
  * @param {string?} req.query.academyId - if user is owner
  *
- * @param {Object} req.user - "owner"|"admin"|"manager"
+ * @param {Object} req.user - 전체 목록은 owner|admin, 학교 목록(sid)은 그 학교 소속이면 누구나.
+ *   사람마다 보내는 항목은 utils/userVisibility.js가 정한다(관리 범위면 계정 항목까지, 같은 학교 구성원이면 고르기 항목만).
  *
  * @param {Object} res
  * @param {TUser[]} res.users
@@ -417,16 +423,13 @@ export const findUsers = async (req, res) => {
     }
     const academyId = target.academyId;
 
-    /* find users by school objectId */
-    if ("sid" in req.query) {
-      const users = await User(academyId)
-        .find({ "schools.school": req.query.sid })
-        .lean();
-      return res.status(200).send({ users });
+    /* 누구의 목록을 열 수 있는지, 사람마다 어떤 항목을 보내는지는 utils/userVisibility.js 한 곳에서 정한다. */
+    const scope = userListScope(req.user, req.query.sid);
+    if (scope.status) {
+      return res.status(scope.status).send({ message: PERMISSION_DENIED });
     }
-    /* find all users */
-    const users = await User(academyId).find({}).lean();
-    return res.status(200).send({ users });
+    const users = await User(academyId).find(scope.query).lean();
+    return res.status(200).send({ users: usersForViewer(req.user, users) });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
@@ -461,7 +464,7 @@ export const current = async (req, res) => {
       .lean();
 
     return res.status(200).send({
-      user: user.toObject(),
+      user: userForViewer(user, user),
       registrations,
     });
   } catch (err) {
@@ -484,7 +487,8 @@ export const current = async (req, res) => {
  * @param {Object} req.query
  * @param {string?} req.query.academyId - if user is owner
  *
- * @param {Object} req.user - "owner"|"admin"|"manager"
+ * @param {Object} req.user - 본인·관리 범위면 계정 항목까지, 같은 학교 구성원이면 고르기 항목만, 그 밖에는 404
+ *   (utils/userVisibility.js)
  *
  * @param {Object} res
  * @param {TUser} res.user
@@ -501,11 +505,13 @@ export const findUser = async (req, res) => {
     }
     const academyId = target.academyId;
 
-    const user = await User(academyId).findById(req.params._id);
-    if (!user) {
-      return res.status(404).send({ message: __NOT_FOUND(user) });
+    const user = await User(academyId).findById(req.params._id).lean();
+    /* 볼 수 없는 사람은 없는 것과 같이 답한다(있는지도 알리지 않는다). */
+    const visible = userForViewer(req.user, user);
+    if (!visible) {
+      return res.status(404).send({ message: __NOT_FOUND("user") });
     }
-    return res.status(200).send({ user });
+    return res.status(200).send({ user: visible });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
