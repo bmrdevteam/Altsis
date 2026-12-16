@@ -29,7 +29,7 @@ import {
   confirmationCardState,
   confirmationDetails,
   confirmationIsDanger,
-  confirmationStallMs,
+  confirmationStallMs, confirmationBusyLine,
   saveUnconfirmed,
 } from "./alterUi/confirmationCard";
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
@@ -4778,7 +4778,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 {busyConfirmIds.has(msg.confirmation.id) ? (
                   <div className={style.confirmBusy} role="status" aria-live="polite">
                     <span className={style.confirmSpinner} aria-hidden />
-                    {msg.confirmation.title || "스킬"} 작업 중이에요. 30초쯤 걸릴 수 있어요.
+                    {confirmationBusyLine(msg.confirmation)}
                   </div>
                 ) : null}
                 {confirmErrors[msg.confirmation.id] ? (
