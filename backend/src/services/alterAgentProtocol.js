@@ -645,7 +645,7 @@ export const runAgentLoop = async ({
       if (data?.ask && !askCard && !confirmation) askCard = data.ask;
       if (data?.offer?.tool && data?.offer?.text) pendingOffer = offerOf(data.offer);
       else if (pendingOffer && action.name === pendingOffer.tool) pendingOffer = null;
-      emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}), ...(data?.error ? { code: errorCode(data.error) } : {}) });
+      emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}), ...(data?.error ? { code: errorCode(data.error), ...(data.summary ? { why: String(data.summary).slice(0, 300) } : {}) } : {}) }); // why: 측정 기록용 실패 까닭
       steps.push({ name: action.name, status: "done" });
       const forModel =
         data && typeof data === "object" && !Array.isArray(data) ? { ...data } : data;
