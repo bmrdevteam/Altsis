@@ -11,12 +11,12 @@ import { canViewAllRows } from "../../../services/altForms.js";
 import { tallySubmissions } from "../../../services/formRespondents.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { clip, compact } from "./compact.js";
-import { outsideTargets, targetFacts } from "./submissionTargets.js";
+import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
 
 export { targetFacts };
 import { seoulStamp } from "./wallTime.js";
 import { koDateLabel, kstToday } from "../../core/koDates.js";
-import { count, stated, withMustSay } from "../../core/counts.js";
+import { stated, withMustSay } from "../../core/counts.js";
 
 const NAME_CAP = 12;
 const FORM_CAP = 8;
@@ -73,26 +73,6 @@ export const dueFacts = (rows = []) =>
     .filter((row) => row?.missingCount > 0 && row?.dueDay)
     .map((row) => stated(`「${row.form}」 마감`, row.dueDay))
     .slice(0, 3);
-
-/**
- * 양식 하나의 제출 셈을 공통 모양으로(계획 4단계). 응답 대상 = 제출 + 미제출이고, 합은 코드가 부분에서 센다.
- * 대상이 아닌 사람(작성자·관리자)이 낸 것은 대상 수에 넣지 않고 따로 센다(#1507: 제출 인원이 8명 중 9명으로 엇갈림).
- */
-export const submissionCounts = (row = {}) => {
-  const form = `「${row.form || "양식"}」`;
-  const out = [
-    count({
-      what: `${form} 응답 대상`,
-      parts: [
-        { label: "제출", n: row.submittedCount || 0 },
-        { label: "미제출", n: row.missingCount || 0 },
-      ],
-      ...(row.noTargets ? { basis: "응답자로 정해진 사람이 없어 미응답자도 없음" } : {}),
-    }),
-  ];
-  if (row.outsideCount) out.push(count({ what: `${form} 응답 대상이 아닌데 낸 사람(작성자·관리자)`, n: row.outsideCount, names: row.outsideNames || [] }));
-  return out;
-};
 
 const dueParts = (closeAt) => {
   const due = seoulStamp(closeAt);

@@ -19,8 +19,8 @@ import { calendarLines } from "../alter/core/koDates.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
 import { unbackedLookup, unbackedWrite } from "../alter/core/unbackedLookup.js";
-import { factLineOf, factsLeftOut, factsLeftOutNote, wrongParts } from "../alter/core/answerFacts.js";
-import { mustSayChecks, partChecks } from "../alter/core/counts.js";
+import { factsLeftOutNote } from "../alter/core/answerFacts.js";
+import { createFactLedger } from "../alter/core/factLedger.js";
 import { offerCardNote, offerOf } from "../alter/core/offerCard.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
@@ -359,7 +359,7 @@ ${formatRule}
 - 모르는 값은 '정보 없음'으로 씁니다.
 - 도구는 본인 데이터만 봅니다. 다른 사람(교감·동료·학생)의 할 일·일정을 물으면 본인 것만 볼 수 있다고 먼저 말하고, 본인 데이터를 그 사람 것처럼 보이지 마세요.
 - 사용자 전제(예: 다른 학교 포함)가 도구가 본 범위와 다르면 실제 범위로 말하고 다르다고 밝히세요.
-- 대상·척도가 없는 숫자 질문(예: 학생 평균 점수)은 계산하지 말고 무엇의 평균인지 되물으세요.
+- 숫자는 화면·도구에 값이 있으면 계산해 기준을 밝히고, 어디에도 없을 때만 무엇의 숫자인지 되물으세요.
 ${hintLines.join("\n")}
 - 도구는 최대 ${maxToolSteps}번입니다. 민감정보(주민번호·연락처·주소)는 반복하지 마세요.
 - 못 하는 요청은 이유 한 문장과 할 수 있는 곳이나 대안 하나를 말하세요.`;
@@ -515,27 +515,13 @@ export const runAgentLoop = async ({
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
-  // 도구가 확정한 사실(합계·기준·건수, core/counts의 mustSay). 답이 빠뜨리면 모델에게 한 번 돌려보내 답 안에 넣어 다시 쓰게 한다(core/answerFacts).
-  // 코드가 답 끝에 붙이지 않는다(2026-12-12 재측정: 조언 답 끝에 코드가 붙인 「다가오는 일: …」 줄).
-  // 도구마다 마지막 호출의 사실만 남긴다. 같은 도구를 좁혀 다시 부르면(전체 수업 → 한 수업) 앞선 넓은 합계는
-  // 답의 범위가 아니다(2026-12-11 하루 평가: 2학년 과학만 물었는데 내 수업 전체 합계 79개가 답 끝에 붙음).
-  const factsByTool = new Map();
-  // 답이 말하면 맞아야 할 부분 수(반별 인원 등). 꼭 말할 것은 아니다(core/counts partChecks).
-  const partsByTool = new Map();
+  // 도구가 확정한 사실(core/counts의 mustSay)을 모아 답과 대조한다(core/factLedger.js). 카드·초안·영어 턴은 안 본다.
+  const facts = createFactLedger({ skip: () => Boolean(draft || confirmation) || requestLanguage(userMessage) === "en" });
   // 이번 턴에 이미 부른 읽기 도구와 인자(runTool의 되풀이 막기).
   const readCalls = new Set();
   // 같은 호출 되풀이·이어진 실패를 일찍 끊고 까닭을 남긴다(core/loopStop.js).
   const guard = createLoopGuard(stableArgs);
-  const answerFactList = () => [...factsByTool.values()].flat().map(factLineOf);
-  // 답이 빠뜨린 도구 사실(카드·영어 턴은 안 봄). 답을 끝내는 모든 길이 거친다(#1475).
-  // 돌려줄 것이 없으면 null, 있으면 { missing, wrong }(빠진 사실 줄, 틀린 부분 수).
-  const factsToCheck = (answer) => {
-    if (draft || confirmation || requestLanguage(userMessage) === "en") return null;
-    const missing = factsLeftOut(answer, [...factsByTool.values()].filter((rows) => rows.length));
-    const wrong = wrongParts(answer, [...partsByTool.values()].flat());
-    return missing.length || wrong.length ? { missing, wrong } : null;
-  };
-  if (seed?.mustSay?.length) { factsByTool.set("_preload", mustSayChecks(seed.mustSay)); partsByTool.set("_preload", partChecks(seed.mustSay)); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
+  if (seed?.mustSay?.length) { facts.note("_preload", seed.mustSay); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
   // 도구가 돌려준 사실의 짧은 사본. 답을 다시 손보는 단계(추천 고쳐 쓰기)가 답에 없던 확인된 사실
   // (예: 화요일 5·6교시가 연속 수업)을 근거로 쓸 수 있게 한다. 화면이나 응답으로는 내보내지 않는다.
   const evidence = [];
@@ -585,9 +571,7 @@ export const runAgentLoop = async ({
       ...(draft ? { draft } : {}),
       ...(confirmation ? { confirmation } : {}),
       ...(askCard ? { ask: askCard } : {}),
-      ...(answerFactList().length
-        ? { answerFacts: answerFactList(), answerFactGroups: [...factsByTool.values()].filter((rows) => rows.length).map((rows) => rows.map(factLineOf)) }
-        : {}),
+      ...facts.snapshot(),
       ...(evidence.length ? { evidence: [...evidence] } : {}),
       ...(verbatim.size ? { verbatim: [...verbatim] } : {}),
     };
@@ -683,9 +667,7 @@ export const runAgentLoop = async ({
       if (Array.isArray(data?.links)) links.push(...data.links.map((link) => carryAsk(link, userMessage)));
       if (!data?.error) noteEvidence(action.name, data);
       noteVerbatim(data); // 못 한 결과도 「」 이름은 실제 이름이다(#1242 21라운드: 관리자 양식 안내 결과의 제목에 요일이 끼었다).
-      // 답이 지킬 수와 값은 core/counts의 모양(mustSay) 하나로만 받는다(계획 4단계).
-      factsByTool.set(action.name, mustSayChecks(data?.mustSay));
-      partsByTool.set(action.name, partChecks(data?.mustSay));
+      facts.note(action.name, data?.mustSay); // 답이 지킬 수와 값은 core/counts의 모양(mustSay) 하나로만 받는다(계획 4단계).
       if (Array.isArray(data?.sourceUrls)) {
         for (const url of data.sourceUrls) {
           const clean = String(url || "").trim();
@@ -842,7 +824,7 @@ export const runAgentLoop = async ({
             continue;
           }
           // 도구가 확정한 사실을 답이 빠뜨렸으면 한 번 돌려보내 모델이 답 안에 넣어 다시 쓰게 한다. 카드 턴과 영어 턴은 그대로.
-          const leftOut = !factsNudged && offerBase === null ? factsToCheck(action.text) : null;
+          const leftOut = !factsNudged && offerBase === null ? facts.check(action.text) : null;
           if (leftOut) {
             factsNudged = finalOnly = true;
             emit("step", { message: leftOut.missing.length ? "빠진 사실 넣는 중…" : "수 맞추는 중…", detail: [...leftOut.missing, ...leftOut.wrong] });
@@ -942,7 +924,7 @@ export const runAgentLoop = async ({
     if (closing.toolCalls.length || parsed.type !== "final" || !parsed.text) {
       return done({ text: CAP_FALLBACK, toolSteps, capped: !ruled, steps });
     }
-    const closingLeftOut = !factsNudged ? factsToCheck(parsed.text) : null; // 멈춘 길의 답도 사실을 지킨다(#1475: 범위 수를 뒤집은 답)
+    const closingLeftOut = !factsNudged ? facts.check(parsed.text) : null; // 멈춘 길의 답도 사실을 지킨다(#1475: 범위 수를 뒤집은 답)
     if (closingLeftOut) {
       emit("step", { message: "빠진 사실 넣는 중…", detail: [...closingLeftOut.missing, ...closingLeftOut.wrong] });
       messages.push({ role: "assistant", content: closing.text }, { role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(closingLeftOut.missing, closingLeftOut.wrong) }) });
