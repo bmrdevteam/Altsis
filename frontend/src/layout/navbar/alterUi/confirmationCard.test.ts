@@ -1,4 +1,4 @@
-import { confirmationCardState, confirmationDetails, confirmationIsDanger } from "./confirmationCard";
+import { confirmationBusyLine, confirmationCardState, confirmationDetails, confirmationIsDanger } from "./confirmationCard";
 
 describe("confirmation cards", () => {
   const card = {
@@ -41,5 +41,18 @@ describe("confirmation cards", () => {
     expect(confirmationDetails(withTable)).toEqual([{ danger: true, fields: [{ label: "일정명", value: "회의" }] }]);
     expect(confirmationIsDanger(withTable)).toBe(true);
     expect(confirmationDetails(card)).toEqual([]);
+  });
+});
+
+describe("confirmationBusyLine (#1159 35R)", () => {
+  it("스킬 초안 카드는 1~2분을 말하고 30초를 약속하지 않는다", () => {
+    const line = confirmationBusyLine({ id: "c", skillId: "record-form", title: "기록 양식" } as any);
+    expect(line).toContain("1~2분");
+    expect(line).not.toContain("30초");
+  });
+  it("쓰기 도구 카드는 저장 중이라고만 한다", () => {
+    expect(confirmationBusyLine({ id: "c", skillId: "manage_record_form", title: "기록 항목 만들기" } as any)).toBe(
+      "기록 항목 만들기 작업을 저장하는 중이에요."
+    );
   });
 });
