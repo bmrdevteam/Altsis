@@ -63,3 +63,29 @@ describe("liveToolSet", () => {
     expect(built).toBe(2);
   });
 });
+
+describe("「Alter가 하지 않는 일」 사실은 닫힌 갈래 도구에서도 온다(#1159 38R)", () => {
+  test("수업 갈래가 열리지 않은 「새 수업 하나 개설해 줘」에도 수업 개설 화면 사실이 실린다", async () => {
+    const { offered, systems } = await turnWith("새 수업 하나 개설해 줘", []);
+    expect(offered[0]).not.toContain("manage_course");
+    expect(systems[0]).toContain("[이번 요청에서 Alter가 하지 않는 일]");
+    expect(systems[0]).toContain("「수업 개설」 화면");
+  });
+
+  test("그런 일을 시키지 않은 말에는 붙지 않는다", async () => {
+    const { systems } = await turnWith("오늘 할 일 정리해 줘", []);
+    expect(systems[0]).not.toContain("[이번 요청에서 Alter가 하지 않는 일]");
+  });
+});
+
+describe("「문서함」은 보드 글이 아니다(#1159 37R ①)", () => {
+  test("문서함 최근 문서를 물으면 출력 문서 화면 사실이 실린다", async () => {
+    const { systems } = await turnWith("문서함에서 최근 문서 3건만 알려 줘", []);
+    expect(systems[0]).toContain("사이드바 「문서」 화면");
+  });
+
+  test("보드를 함께 말하면 붙지 않는다", async () => {
+    const { systems } = await turnWith("이 보드 문서함 글 알려 줘", []);
+    expect(systems[0]).not.toContain("사이드바 「문서」 화면");
+  });
+});
