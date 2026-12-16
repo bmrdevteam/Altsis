@@ -92,6 +92,17 @@ const findRow = (rows, said, kind) => {
   return { error: `이 학기 ${what} 목록에 ${quoteWith(said, "이/가")} 없습니다.${near.length ? ` 비슷한 것: ${listText(near)}.` : ""}` };
 };
 
+/**
+ * 새 수업의 교과목(#1159 P1-11): 학기 교과목 목록의 한 줄. 「교과 / 과목」 전체나 과목 이름만으로 찾고, 없으면 지어내지 않는다.
+ * @returns {{ row?: string[], error?: string }}
+ */
+export const subjectOnList = (season, said) => {
+  const rows = Array.isArray(season?.subjects?.data) ? season.subjects.data : [];
+  if (!rows.length) return { error: "이 학기에는 교과목 목록이 비어 있어 수업을 개설할 수 없습니다. 학교 관리 > 학기 > 「교과목」 탭(manage_season)에서 교과목을 먼저 더해야 합니다." };
+  const found = findRow(rows, said, "subject");
+  return found.error ? { error: found.error } : { row: rows[found.index] };
+};
+
 const usedBy = (courses, kind, row) =>
   courses.filter((course) =>
     kind === "classroom" ? squash(course.classroom) === rowKey(row) : rowKey(Array.isArray(course.subject) ? course.subject : [course.subject]) === rowKey(row)

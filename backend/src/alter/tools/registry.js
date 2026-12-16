@@ -69,6 +69,7 @@ import remindResponses from "./defs/remindResponses.tool.js";
 import submitFormResponse from "./defs/submitFormResponse.tool.js";
 import manageCourse from "./defs/manageCourse.tool.js";
 import confirmCourse from "./defs/confirmCourse.tool.js";
+import createCourse from "./defs/createCourse.tool.js";
 import writePost from "./defs/writePost.tool.js";
 import readBoardPosts from "./defs/readBoardPosts.tool.js";
 import commentPost from "./defs/commentPost.tool.js";
@@ -138,6 +139,7 @@ const TOOLS = [
   submitFormResponse,
   manageCourse,
   confirmCourse,
+  createCourse,
   writePost,
   readBoardPosts,
   commentPost,
