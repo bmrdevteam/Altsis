@@ -17,13 +17,10 @@ import { addUsage, asUsage } from "../alter/core/usage.js";
 import { runningText, stepText } from "../alter/core/stepText.js";
 import { calendarLines } from "../alter/core/koDates.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
-import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
-import { unbackedLookup, unbackedWrite } from "../alter/core/unbackedLookup.js";
-import { factsLeftOutNote } from "../alter/core/answerFacts.js";
 import { createFactLedger } from "../alter/core/factLedger.js";
-import { offerCardNote, offerOf } from "../alter/core/offerCard.js";
+import { offerOf } from "../alter/core/offerCard.js";
+import { createFinalChecks, joinOffer, mustReadNote } from "../alter/agent/finalChecks.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
-import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
 import { liveToolSet } from "./alterLiveTools.js";
 
@@ -365,59 +362,8 @@ ${hintLines.join("\n")}
 - 못 하는 요청은 이유 한 문장과 할 수 있는 곳이나 대안 하나를 말하세요.`;
 };
 
-/**
- * 도구가 "고쳐서 다시 부르라"고 돌려보냈는데(redo) 모델이 다시 부르지 않고 답을 끝내면 한 번 되돌린다.
- * 저가 모델은 돌려보낸 결과를 받고 "카드에서 확인하세요"라며 끝내곤 했다(2026-12-11 하루 평가 9번:
- * 지난 수업 기록을 받은 뒤 수업안을 다시 쓰지 않고 4단계로 끝남). 가드마다 막지 않고 루프가 한 곳에서 본다.
- */
-export const redoNote = (name, label, next = "") =>
-  next && next !== name
-    ? `아직 ${label || name}을(를) 끝내지 않았습니다. 사용자는 결과를 받지 못했습니다. 바로 앞 ${name} 결과의 지시를 따라 ${next}을(를) 부르세요. 부를 수 없으면 무엇을 못 끝냈는지 사용자에게 그대로 말하세요.`
-    : `아직 ${label || name}을(를) 끝내지 않았습니다. 사용자는 결과를 받지 못했습니다. 바로 앞 ${name} 결과의 지시를 따라 ${name}을(를) 다시 부르세요. 다시 부를 수 없으면 무엇을 못 끝냈는지 사용자에게 그대로 말하세요.`;
-
-/**
- * 도구가 사용자의 목표로 가는 다음 할 일(offer)을 줬는데 답이 "할 수 없었습니다"로 끝나면 한 번 되돌린다.
- * 2026-12-12 햇살중 실측: "채점 도와줘"에 평가 활동이 없다는 결과와 set_grading 길을 받고도 저가 모델이
- * 못 한다는 말로만 끝냈다. 답 뒤에 코드가 문장을 붙이지 않고, 모델이 제안을 넣어 답을 다시 쓰게 한다.
- */
-// 답에 다음 할 일을 제안하는 말이 있는가. 사용자에게 이름·정보를 되묻는 문장은 제안이 아니다
-// (2026-12-12 햇살중 재기 8: "활동 이름을 알려 주시면 … 도와드릴게요"를 제안으로 세어 되돌리지 않음).
-const OFFERS_NEXT = /(\?|까요|드릴게요|해\s*드릴|원하시면|하시겠어요)/;
-const ASKS_BACK = /(알려\s*주시면|말씀해\s*주시면|알려\s*주세요|말씀해\s*주세요|알려\s*주실\s*수|정확한[^.?!]{0,20}(이름|제목))/;
-const sentencesOf = (text) => String(text || "").split(/(?<=[.!?。])\s+/).filter(Boolean);
-export const answerOffersNext = (text) => sentencesOf(text).some((one) => OFFERS_NEXT.test(one) && !ASKS_BACK.test(one));
-/** 되묻는 문장을 뺀 답. 도구가 다음 길을 줬는데 없는 이름을 되물은 문장은 제안으로 바꾼다. */
-export const withoutAskBack = (text) =>
-  String(text || "")
-    .split(/\n{2,}/)
-    .map((para) => sentencesOf(para).filter((one) => !ASKS_BACK.test(one)).join(" "))
-    .filter((para) => para.trim())
-    .join("\n\n");
-export const offerNote = (offer) =>
-  `답을 끝내기 전에: 사용자가 원하는 일을 지금은 못 했지만 도구가 다음 길을 줬습니다. ${offer.text} 이 일은 Alter가 확인 카드로 바로 해 드릴 수 있습니다. 앞의 답은 그대로 사용자에게 갑니다. 그 뒤에 이어 붙일, 이 일을 해 드릴지 묻는 한 문장만 쓰세요(예: "이 활동을 평가 활동으로 바꿔 드릴까요?"). 앞의 답을 다시 쓰지 말고 도구도 부르지 마세요.`;
-
-export const mustReadNote = (missing) =>
-  `아직 답하지 마세요. 이번 말에 답하려면 먼저 확인할 것이 남았습니다: ${missing
-    .map((need) => `${need.tool}${need.why ? `(${need.why})` : ""}`)
-    .join(", ")}. 그 도구를 부른 뒤, 앞서 확인한 사실과 함께 답을 쓰세요.`;
-
-const numbersOf = (text) => new Set(String(text || "").match(/\d+/g) || []);
-const OFFER_LINE_CHARS = 220;
-
-/**
- * 제안 한 문장을 원래 답 뒤에 잇는다. 모델이 답 전체를 다시 써서 사실(숫자)을 빠뜨렸으면 원래 답을 지킨다
- * (2026-12-12 햇살중 실측: 다시 쓴 답이 수업 평가 13/16·빈 학생 3명을 빠뜨림).
- */
-export const joinOffer = (base, reply) => {
-  const original = String(base || "").trim();
-  const extra = String(reply || "").trim();
-  if (!extra || !answerOffersNext(extra)) return original;
-  const before = withoutAskBack(original) || original;
-  if (extra.includes(before) || extra.includes(original)) return extra;
-  if (extra.length <= OFFER_LINE_CHARS && !before.includes(extra)) return `${before}\n\n${extra}`;
-  const kept = numbersOf(extra);
-  return [...numbersOf(before)].every((n) => kept.has(n)) ? extra : original;
-};
+// 답 끝 되돌림의 문구·판정은 alter/agent/finalChecks.js에 있다. 예전 경로로 부르는 곳을 위해 다시 내보낸다.
+export { redoNote, answerOffersNext, withoutAskBack, offerNote, mustReadNote, joinOffer } from "../alter/agent/finalChecks.js";
 
 const CAP_FALLBACK =
   "도구를 더 호출할 수 없어 답을 마무리하지 못했습니다. 질문을 더 좁혀 주세요.";
@@ -498,20 +444,17 @@ export const runAgentLoop = async ({
   let askCard = null;
   // 고쳐서 다시 부르라고 돌려보낸 도구. 그 도구가 성공하면 지운다.
   let pendingRedo = null;
-  let redoNudged = false, emptyNudged = false;
   // 이번 말이 먼저 읽기를 요구하는 도구(턴 앞 사실이 정함). 부르지 않고 답하면 한 번 되돌린다.
   // 2026-12-12 햇살중 실측: "2학년 과학 수행평가 채점"에 턴 앞 사실이 수업 평가 현황부터 보라고 했지만
   // 저가 모델이 보드 활동만 찾고 답했다(수업 평가 13/16·빈 학생 3명을 빠뜨림).
   const toolsCalled = new Set();
-  let mustReadNudged = false;
+  // 답 끝 되돌림(한 번씩). 도구를 막는 먼저 읽기 되돌림(아래 runTool)도 같은 "read" 표시를 쓴다.
+  const finalChecks = createFinalChecks();
   const unread = () =>
     (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
-  let factsNudged = false;
-  // 사용자가 정한 정답 배치(정답 위치 서로 다르게)를 어긴 답은 한 번 다시 쓰게 한다(#893).
-  let keysNudged = false;
   let pendingOffer = null;
-  let offerNudged = false, offerCardNudged = false;
   let offerBase = null;
+  const turnState = () => ({ draft, confirmation, pendingRedo, pendingOffer, called: toolsCalled, unread, byName, facts, userMessage });
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
@@ -586,13 +529,13 @@ export const runAgentLoop = async ({
     // 되묻기(ask_user)는 모든 먼저 볼 도구의 before다. 읽으면 물을 게 사라지는 일이 많다
     // (2026-12-12 햇살중 실측: "광합성 퀴즈 결과로 세특 채워 줘"에 응답을 읽지 않고 "어느 과학 수업·어느 보드?"를 물음).
     // 초안을 만드는 턴은 글로 끝나지 않아 아래 답 단계의 되돌림이 걸리지 않았다(2026-12-12 하루 평가 수업 계획안).
-    const blocking = mustReadNudged
+    const blocking = finalChecks.used.has("read")
       ? []
       : unread().filter(
           (need) => action.name === ASK_TOOL || (Array.isArray(need.before) && need.before.includes(action.name))
         );
     if (blocking.length) {
-      mustReadNudged = true;
+      finalChecks.used.add("read");
       emit("step", { message: "빠진 확인 하는 중…" });
       return {
         wrapped: wrapToolResult(action.name, { error: "먼저 확인할 것이 남아 실행하지 않았습니다.", note: mustReadNote(blocking) }),
@@ -804,47 +747,13 @@ export const runAgentLoop = async ({
       if (!turn.toolCalls.length) {
         const action = parseAgentAction(turn.text);
         if (action.type === "final") {
-          if (pendingRedo && !redoNudged && !draft && !confirmation) {
-            redoNudged = true;
-            emit("step", { message: `${pendingRedo.label} 다시 하는 중…` });
-            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label, pendingRedo.next) }) });
-            continue;
-          }
-          // 빈 답은 한 번 돌려보내 까닭과 다음 행동을 쓰게 한다(#1247, core/emptyAnswer.js).
-          if (!action.text.trim() && !emptyNudged && !draft && !confirmation) { emptyNudged = true; messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_empty", { note: EMPTY_ANSWER_NOTE }) }); finalOnly = true; continue; }
           if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });
-          // 카드로 내는 길(offer.card)은 말로 묻고 끝내지 않고 그 도구로 카드를 낸다(#1149 30라운드, core/offerCard.js).
-          if (pendingOffer?.card && !offerCardNudged && !draft && !confirmation && byName.has(pendingOffer.tool)) { offerCardNudged = true; emit("step", { message: "확인 카드 준비하는 중…" }); messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_offer", { note: offerCardNote(pendingOffer) }) }); continue; }
-          // 카드 전 「저장했습니다」 같은 말은 루프를 다시 돌리지 않고 턴 결과 상태와 대조해 고친다(agent/outcomeCheck.js).
-          const missing = !mustReadNudged && !draft && !confirmation ? [...unread(), ...unbackedLookup({ text: action.text, called: toolsCalled, byName }), ...unbackedWrite({ text: action.text, called: toolsCalled, byName })] : []; // #1189 찾지 않고 없다고 한 답, #1482 쓰지 않고 했다고 한 답
-          if (missing.length) {
-            mustReadNudged = true;
-            emit("step", { message: "빠진 확인 하는 중…" });
-            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_read", { note: mustReadNote(missing) }) });
-            continue;
-          }
-          // 도구가 확정한 사실을 답이 빠뜨렸으면 한 번 돌려보내 모델이 답 안에 넣어 다시 쓰게 한다. 카드 턴과 영어 턴은 그대로.
-          const leftOut = !factsNudged && offerBase === null ? facts.check(action.text) : null;
-          if (leftOut) {
-            factsNudged = finalOnly = true;
-            emit("step", { message: leftOut.missing.length ? "빠진 사실 넣는 중…" : "수 맞추는 중…", detail: [...leftOut.missing, ...leftOut.wrong] });
-            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(leftOut.missing, leftOut.wrong) }) });
-            continue;
-          }
-          const clash = !keysNudged && !confirmation ? keyClash(userMessage, action.text) : null;
-          if (clash) {
-            keysNudged = true;
-            emit("step", { message: "정답 위치 맞추는 중…" });
-            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_keys", { note: keyClashNote(clash) }) });
-            finalOnly = true;
-            continue;
-          }
-          if (pendingOffer && !offerNudged && !draft && !confirmation && !answerOffersNext(action.text)) {
-            offerNudged = true;
-            offerBase = action.text;
-            emit("step", { message: "다음 할 일 정리 중…" });
-            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_offer", { note: offerNote(pendingOffer) }) });
-            finalOnly = true;
+          const nudge = finalChecks.next(action.text, turnState());
+          if (nudge) {
+            if (nudge.step) emit("step", { message: nudge.step, ...(nudge.detail ? { detail: nudge.detail } : {}) });
+            if (nudge.base !== undefined) offerBase = nudge.base;
+            if (nudge.finalOnly) finalOnly = true;
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult(nudge.tag, nudge.payload) });
             continue;
           }
           return done({ text: action.text, toolSteps, capped: false, steps });
@@ -924,10 +833,10 @@ export const runAgentLoop = async ({
     if (closing.toolCalls.length || parsed.type !== "final" || !parsed.text) {
       return done({ text: CAP_FALLBACK, toolSteps, capped: !ruled, steps });
     }
-    const closingLeftOut = !factsNudged ? facts.check(parsed.text) : null; // 멈춘 길의 답도 사실을 지킨다(#1475: 범위 수를 뒤집은 답)
+    const closingLeftOut = finalChecks.closing(parsed.text, turnState()); // 멈춘 길의 답도 사실을 지킨다(#1475: 범위 수를 뒤집은 답)
     if (closingLeftOut) {
-      emit("step", { message: "빠진 사실 넣는 중…", detail: [...closingLeftOut.missing, ...closingLeftOut.wrong] });
-      messages.push({ role: "assistant", content: closing.text }, { role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(closingLeftOut.missing, closingLeftOut.wrong) }) });
+      emit("step", { message: "빠진 사실 넣는 중…", detail: closingLeftOut.detail });
+      messages.push({ role: "assistant", content: closing.text }, { role: "user", content: wrapToolResult(closingLeftOut.tag, closingLeftOut.payload) });
       const again = await ask(true), fixed = parseAgentAction(again.text);
       if (!again.toolCalls.length && fixed.type === "final" && fixed.text) return done({ text: fixed.text, toolSteps, capped: !ruled, steps });
     }
