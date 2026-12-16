@@ -64,6 +64,12 @@ export const WRITE_TOOL_ACCESS = {
     who: "그 결재 차례인 결재자(컨트롤러 판정)",
     saves: ["altSheetRows.bulkApprove"],
   },
+  delete_board: {
+    who: "보드를 만든 사람·보드 관리자·학교 관리자(기본 보드는 지우지 않음)",
+    saves: ["boards.remove"],
+    checks: { "defs/deleteBoard.tool.js": ["canManageBoard"] },
+    mirrors: { isBoardEnabled: "boardUsable" },
+  },
   delete_my_calendar_event: {
     who: "본인 일정의 주인, 학교 일정은 그 학교 관리자",
     saves: ["calendarEvents.remove"],
@@ -133,7 +139,7 @@ export const WRITE_TOOL_ACCESS = {
   },
   manage_record_form: {
     who: "그 학교의 학교 관리자(학교 상세 「기록」 탭과 같은 기준)",
-    saves: ["schools.updateFormArchive", "schools.restoreFormArchive"],
+    saves: ["schools.updateFormArchive", "schools.restoreFormArchive", "schools.removeFormArchive"],
     mirrors: { isAdManager: "canManageRecordForms", requireSchoolManagerParam: "canManageRecordForm" },
   },
   manage_registrations: {
