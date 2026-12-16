@@ -126,6 +126,14 @@ describe("search_school_users(#1159)", () => {
     const has = await run(manager, { seasonRole: "teacher", query: "0" }, extra);
     expect(has.answerFacts[0]).toMatch(/^2026학년도 2학기 교사 5명 중 이름·아이디에 「0」이 들어간 사람 1명/);
     expect(has.answerFacts).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지 4명: 박원장, 이관리, 김교사, 정신규");
+    // 「교사」에 등급 member를 넣어도 관리자 등급 교사를 뺐다고 적고, 등급 없이 센 수를 함께 준다(#1475 #1483).
+    const members = await run(manager, { seasonRole: "teacher", level: "member", exclude: "0" }, extra);
+    expect(members.answerFacts).toContain(
+      "등급 조건(구성원)으로 뺀 2명: 박원장, 이관리. 등급을 거르지 않으면 2026학년도 2학기 교사 5명, 그중 이름에 「0」이 들어가지 않은 사람 4명. 등급은 계정 권한이라 교사·학생 역할과 별개입니다"
+    );
+    const memberOnly = await run(manager, { level: "member" }, extra);
+    expect(memberOnly.answerFacts.join(" ")).toContain("등급을 거르지 않으면 학교 사용자 8명(학기 역할: 교사 5명, 미등록 1명, 학생 2명)");
+    expect((await run(manager, { level: "manager" }, extra)).answerFacts.join(" ")).not.toContain("등급 조건");
     // 아이디만 맞는 사람은 exclude로 빠지지 않는다(이름 조건).
     expect((await run(manager, { exclude: "hong" })).total).toBe(7);
   });

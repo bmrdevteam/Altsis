@@ -97,6 +97,7 @@ import OutlineMyResponses, {
   TOutlineResponse,
 } from "./OutlineMyResponses";
 import { isAiChatRequiredMet } from "./formAiChat";
+import { isFieldAnswered } from "./formFieldAnswered";
 import {
   buildInProgressDraftList,
   canCreateAdditionalDraft,
@@ -274,43 +275,6 @@ const isFieldVisible = (
   return dc.conditions.every((c) => evaluateCondition(c, data));
 };
 
-/** 목차에 ✓를 붙일 만큼 답했는지. 제출 검사(validate)의 필수 조건과 같은 기준. */
-const isFieldAnswered = (field: TAltFormField, value: any): boolean => {
-  switch (field.type) {
-    case "docResponse": {
-      const template = (field.content ?? "").trim();
-      const answer = String(value ?? field.content ?? "").trim();
-      return !!answer && (!template || answer !== template);
-    }
-    case "aiChat":
-      return isAiChatRequiredMet(value);
-    case "approval":
-      return !getRequiredApprovalError(field, value);
-    case "circulation":
-      if (getCirculationConfig(field).mode === "fixed") return true;
-      return (
-        Array.isArray(value) &&
-        value.some((u: { userId?: string }) => u?.userId)
-      );
-    case "file":
-      return (
-        Array.isArray(value) &&
-        value.some((item) => isFileAnswerFile(item) || isFileAnswerLink(item))
-      );
-    case "link":
-      return !!value?.url?.trim();
-    case "userSelect":
-      return !!value?.userId;
-    case "signature":
-    case "drawing":
-    case "location":
-      return !!isSpecialAnswerFilled(field.type, value);
-    default:
-      if (Array.isArray(value)) return value.length > 0;
-      return value !== undefined && value !== null && value !== "";
-  }
-};
-
 /** 새/빈 응답의 docResponse 템플릿과 지정 기본 인원만 채운다 (기존 값은 유지). */
 const pickCandidateIdsFromForm = (
   form: TAltForm | null | undefined,
@@ -407,6 +371,8 @@ const AltFormRenderer = ({
   );
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 두 번 빠르게 눌러도 한 번만 보낸다 (상태는 다음 그리기까지 늦게 바뀜)
+  const submitLockRef = useRef(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [previewFile, setPreviewFile] = useState<TFormFileRef | null>(null);
@@ -1435,7 +1401,7 @@ const AltFormRenderer = ({
   };
 
   const handleSubmit = async () => {
-    if (!form) return;
+    if (!form || submitLockRef.current) return;
     const targetRow =
       isComposeMode || editingSubmitted ? myRow : activeRow;
     if (isServerDraftSlot && targetRow) {
@@ -1463,6 +1429,7 @@ const AltFormRenderer = ({
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     try {
       const submitData = applyFieldDefaults(form.fields, data);
@@ -1528,6 +1495,7 @@ const AltFormRenderer = ({
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };

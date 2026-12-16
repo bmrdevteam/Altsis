@@ -22,6 +22,7 @@ import {
   sameNames,
   scopeLabel,
   schoolUserRows,
+  levelLeftFact,
   userCounts,
   userLine,
 } from "../lib/schoolUsers.js";
@@ -97,6 +98,7 @@ export default defineTool({
         ? `${scope} 중 이 이름 조건에 맞지 않는 나머지 ${missed.length}명${missed.length <= 12 ? `: ${missed.map((row) => row.name).join(", ")}` : ""}`
         : "";
       // 학교 전체 계정 수는 요약에만 싣는다. 사실 줄(answerFacts)에 넣으면 답에 꼭 넣으라고 돌려보내 범위 수처럼 말하게 된다(#1460 재검증).
+      const levelFact = levelLeftFact(users, registrations || [], { pick, ...scopeArgs, query: args.query, exclude: args.exclude, season: season.label, cond });
       const allNote = scope !== "학교 사용자" ? `학교에 속한 계정 전체(모든 역할)는 ${all}명으로, ${scope} 수와 다릅니다` : "";
       if (!rows.length) {
         const empty = named
@@ -104,8 +106,8 @@ export default defineTool({
           : filtered
             ? `조건에 맞는 학교 사용자가 없습니다(${where})`
             : "이 학교에 소속된 사용자가 없습니다";
-        const facts = [empty, ...(missedFact ? [missedFact] : [])];
-        return { summary: `${[...facts, ...(allNote ? [allNote] : [])].join(". ")}.`, season: season.label || null, total: 0, users: [], ...(named ? { answerFacts: facts } : {}) };
+        const facts = [empty, ...(missedFact ? [missedFact] : []), ...(levelFact ? [levelFact] : [])];
+        return { summary: `${[...facts, ...(allNote ? [allNote] : [])].join(". ")}.`, season: season.label || null, total: 0, users: [], ...(named || levelFact ? { answerFacts: facts } : {}) };
       }
       const limit = Math.min(args.limit || SCHOOL_USERS_DEFAULT, SCHOOL_USERS_LIMIT);
       const shown = rows.slice(0, limit);
@@ -117,6 +119,7 @@ export default defineTool({
         `${head}${partial ? " 이상" : ""}(${where}): ${countText(counts.level)}`,
         ...(season.id ? [`학기 역할: ${countText(counts.role)}`] : []),
         ...(missedFact ? [missedFact] : []),
+        ...(levelFact ? [levelFact] : []),
         ...(twins.length ? [`같은 이름이 여럿: ${twins.join("; ")}. 아이디로 구분하세요.`] : []),
       ];
       return {

@@ -51,6 +51,7 @@ const input = z
             student: z.string().trim().min(1).max(40).describe("학생 이름 또는 학생 아이디(사용자가 말한 그대로)"),
             field: z.string().trim().min(1).max(60).describe("그 기록의 칸 이름"),
             value: z.string().max(VALUE_MAX).describe("넣을 값. 선택 칸은 선택지 그대로, 글 칸은 고친 전체 글"),
+            row: z.number().int().min(1).max(500).optional().describe("여러 줄 기록(상담·관찰처럼 쌓이는 것)의 있는 줄을 고칠 때 그 줄 번호(get_student_records의 줄 번호). 비우면 새 줄을 덧붙임"),
           })
           .strict()
       )
@@ -89,13 +90,28 @@ const plan = async (ctx, data) => {
     summary: `${archiveSaveSummary({ item, changes, kept, append })}${problemLine}`.slice(0, 300),
     input: {
       item: item.label,
-      entries: changes.map((one) => ({ student: one.registration, field: one.label, value: one.value })),
+      entries: changes.map((one) => ({ student: one.registration, field: one.label, value: one.value, ...(one.row ? { row: one.row } : {}) })),
       overwrite: true,
     },
     pin: archivePinOf(changes),
     card: archiveSaveCard({ changes, append }),
   };
 };
+
+/** 여러 줄 기록 저장 결과: 덧붙인 학생과 고친 줄을 따로 적는다(#1484: 고쳤는데 "덧붙였습니다"로 보고). */
+const appendedText = (item, changes, labels) => {
+  const added = new Set(changes.filter((one) => !one.row).map((one) => one.registration)).size;
+  const edits = [...new Set(changes.filter((one) => one.row).map((one) => `${one.studentName || "학생"} ${one.row}번째 줄`))];
+  return [
+    added ? `학생 기록 「${item.label}」에 ${added}명 한 줄씩 덧붙였습니다(${labels}).` : "",
+    edits.length ? `학생 기록 「${item.label}」의 있는 줄 ${edits.length}개를 고쳤습니다(새 줄 아님): ${edits.slice(0, 5).join(", ")}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+};
+
+/** 학생 기록 화면은 위 「학생 선택」에서 고른 학생만 표에 보인다(#1484: 저장은 됐는데 화면이 「전체 0」). */
+export const SCREEN_PICK = "학생 기록 화면은 위 「학생 선택」에서 고른 학생의 기록만 표에 보입니다. 아래 링크는 저장한 학생을 골라 엽니다.";
 
 const controllers = async (ctx) => ctx.deps?.archiveControllers || (await import("../../../controllers/archives.js"));
 
@@ -149,42 +165,47 @@ const saveStudentRecords = defineTool({
     const append = String(item.dataType || "array") === "array";
     const changes = data.entries.map((one) => {
       const current = values.get(String(one.student));
-      const before = append
-        ? `#${Array.isArray(current) ? current.length : 0}`
-        : String((current && typeof current === "object" && !Array.isArray(current) ? current[one.field] : "") ?? "");
-      return { registration: String(one.student), label: one.field, value: one.value, before };
+      const row = append ? Number(one.row) || 0 : 0;
+      const line = row && Array.isArray(current) ? current[row - 1] : undefined;
+      if (row && !line) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 고칠 기록 줄이 없어졌습니다. 지금 기록을 다시 보고 요청해 주세요.");
+      const before = row
+        ? String((typeof line === "object" ? line[one.field] : "") ?? "")
+        : append
+          ? `#${Array.isArray(current) ? current.length : 0}`
+          : String((current && typeof current === "object" && !Array.isArray(current) ? current[one.field] : "") ?? "");
+      return { registration: String(one.student), studentName: regById.get(String(one.student))?.userName, label: one.field, value: one.value, before, ...(row ? { row } : {}) };
     });
     if (pin && archivePinOf(changes) !== pin) {
       throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 그 학생 기록이 바뀌었습니다. 지금 값을 다시 보고 요청해 주세요.");
     }
+    // 학생마다 새 줄 하나, 고치는 줄은 줄마다 따로 저장한다(#1484).
     const grouped = new Map();
     for (const one of changes) {
-      if (!grouped.has(one.registration)) grouped.set(one.registration, {});
-      grouped.get(one.registration)[one.label] = one.value;
+      const key = `${one.registration}|${one.row || 0}`;
+      if (!grouped.has(key)) grouped.set(key, { registration: one.registration, row: one.row || 0, fields: {} });
+      grouped.get(key).fields[one.label] = one.value;
     }
     const api = await controllers(ctx);
     const forbidden = "이 학생 기록을 고칠 권한이 없습니다. 기록 양식 권한은 학교 관리자가 정합니다.";
     let saved = 0;
-    for (const [registration, fields] of grouped) {
+    for (const { registration, row, fields } of grouped.values()) {
       try {
         // 화면처럼 그 학생 기록을 열고(없으면 화면과 같이 만든다) 이 항목 값에 바꾼 칸만 얹어 저장한다.
-        await writeArchiveItem({ api, user: ctx.user, registration, label: item.label, next: (current) => nextArchiveData(item, current, fields), forbidden, callController, AlterError });
+        await writeArchiveItem({ api, user: ctx.user, registration, label: item.label, next: (current) => nextArchiveData(item, current, fields, row), forbidden, callController, AlterError });
         saved += 1;
       } catch (caught) {
         // 화면이 403이면 양식 권한 길이 없는 것이다(이 학생·이 항목). 칸·값 문제와 섞지 않는다.
         const err = caught?.status === 403 ? new AlterError("NO_PERMISSION_PATH", 403, caught.message) : caught;
         if (!saved) throw err;
-        throw new AlterError(err.code || "PARTIAL", err.status || 500, `${grouped.size}명 중 ${saved}명만 저장했습니다. 나머지는 학생 기록 화면에서 확인해 주세요.`);
+        throw new AlterError(err.code || "PARTIAL", err.status || 500, `${grouped.size}건 중 ${saved}건만 저장했습니다. 나머지는 학생 기록 화면에서 확인해 주세요.`);
       }
     }
     const labels = [...new Set(changes.map((one) => one.label))].join("·");
     return {
-      summary: append
-        ? `학생 기록 「${item.label}」에 ${saved}명 한 줄씩 덧붙였습니다(${labels}).`
-        : `학생 기록 「${item.label}」 ${labels} 칸에 ${saved}명 저장했습니다.`,
-      links: [{ kind: "page", title: `학생 기록 「${String(item.label).slice(0, 30)}」 열기`, path: archivePath(item.label) }],
+      summary: `${append ? appendedText(item, changes, labels) : `학생 기록 「${item.label}」 ${labels} 칸에 ${new Set(changes.map((one) => one.registration)).size}명 저장했습니다.`}${scope === "self" ? "" : ` ${SCREEN_PICK}`}`,
+      links: [{ kind: "page", title: `학생 기록 「${String(item.label).slice(0, 30)}」 열기`, path: archivePath(item.label, [...new Set(changes.map((one) => one.registration))]) }],
       refresh: "archives",
-      expect: { label: item.label, append, changes: changes.map(({ registration, label, value, before }) => ({ registration, label, value, before })) },
+      expect: { label: item.label, append, changes: changes.map(({ registration, label, value, before, row }) => ({ registration, label, value, before, ...(row ? { row } : {}) })) },
     };
   },
   // 저장 뒤 다시 읽기(#879): 그 학생들 기록을 다시 읽어 칸 값(여러 줄이면 늘어난 줄)을 본다.
@@ -197,6 +218,7 @@ const saveStudentRecords = defineTool({
     const values = await loadData(ctx, target.regs.filter((reg) => ids.has(idText(reg))), expect.label);
     const miss = expect.changes.filter((one) => {
       const current = values.get(one.registration);
+      if (one.row) return !(Array.isArray(current) && String(current[one.row - 1]?.[one.label] ?? "") === String(one.value));
       if (expect.append) return !(Array.isArray(current) && current.length > Number(String(one.before).slice(1)));
       return !current || typeof current !== "object" || String(current[one.label] ?? "") !== String(one.value);
     });

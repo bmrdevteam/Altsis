@@ -1,4 +1,4 @@
-import { saysNotFound, unbackedLookup } from "../unbackedLookup.js";
+import { doneWriteClaims, saysNotFound, unbackedLookup, unbackedWrite } from "../unbackedLookup.js";
 
 // #1189 13라운드: 도구를 부르지 않고 「학교 자료에서 찾지 못했습니다」라고 검색한 것처럼 답했다.
 const tools = { search_school_data: { readOnly: true }, open_work: { readOnly: true }, manage_board: { readOnly: false } };
@@ -18,5 +18,27 @@ describe("찾아보지 않고 없다고 한 답", () => {
     expect(unbackedLookup({ text, called: new Set(["search_school_data"]), byName })).toEqual([]);
     expect(unbackedLookup({ text: "보드 1개입니다.", called: new Set(), byName })).toEqual([]);
     expect(unbackedLookup({ text, called: new Set(), byName: { has: () => false, get: () => null } })).toEqual([]);
+  });
+});
+
+// #1482: 「댓글 2개 달아 줘」→ 되묻기 →「알아서 정해 주세요」 턴에서 도구 없이 "댓글을 달았습니다"라고 답했고 저장되지 않았다.
+describe("쓰지 않고 한 것처럼 말한 답", () => {
+  test("도구를 하나도 부르지 않고 저장을 마쳤다고 하면 되돌린다", () => {
+    const text = "알아서 정해 진행했습니다. 첫 번째 글에 댓글을 달았습니다. 내용: 확인했습니다.";
+    expect(doneWriteClaims(text)).toEqual(["첫 번째 글에 댓글을 달았습니다."]);
+    const [one] = unbackedWrite({ text, called: new Set(), byName });
+    expect(one.why).toContain("저장되지 않았");
+    expect(one.why).toContain("개수");
+  });
+
+  test("도구를 불렀거나 앞 카드·남의 일·카드 대기를 말하는 문장은 넘어간다", () => {
+    const text = "댓글을 달았습니다.";
+    expect(unbackedWrite({ text, called: new Set(["manage_board"]), byName })).toEqual([]);
+    expect(unbackedWrite({ text, called: new Set(["search_school_data"]), byName })).toEqual([]);
+    expect(unbackedWrite({ text: "앞서 카드로 댓글을 달았습니다.", called: new Set(), byName })).toEqual([]);
+    expect(unbackedWrite({ text: "이미 저장했습니다.", called: new Set(), byName })).toEqual([]);
+    expect(unbackedWrite({ text: "김하늘 학생이 글을 올렸습니다.", called: new Set(), byName })).toEqual([]);
+    expect(unbackedWrite({ text: "아직 저장하지 않았습니다.", called: new Set(), byName })).toEqual([]);
+    expect(unbackedWrite({ text: "댓글 두 개를 달까요?", called: new Set(), byName })).toEqual([]);
   });
 });
