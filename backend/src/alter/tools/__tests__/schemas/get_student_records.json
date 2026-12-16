@@ -5,7 +5,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 30,
-      "description": "학생 이름"
+      "description": "학생 이름(건수만: 전체)"
     },
     "grade": {
       "description": "동명이인일 때 학년",
