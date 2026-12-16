@@ -215,6 +215,16 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 200
+    },
+    "order": {
+      "description": "문항 번호를 바랄 순서대로(안 적은 문항은 제자리)",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200
+      }
     }
   },
   "required": [

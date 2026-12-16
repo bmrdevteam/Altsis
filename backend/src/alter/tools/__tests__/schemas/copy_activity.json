@@ -5,6 +5,11 @@
       "description": "복제할 활동 이름(같은 이름이 여럿이면 「보드/활동」). 비우면 지금 화면의 활동",
       "type": "string",
       "maxLength": 120
+    },
+    "name": {
+      "description": "사용자가 정한 복사본 이름 그대로(비우면 「이름 (복사)」)",
+      "type": "string",
+      "maxLength": 120
     }
   },
   "additionalProperties": false
