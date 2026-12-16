@@ -37,6 +37,7 @@ const input = z
     remove: z.array(questionRef).max(20).optional(),
     add: z.array(questionSchema).max(20).optional(),
     addAfter: z.number().int().min(0).max(200).optional().describe("이 번호 문항 뒤에 더함(0은 맨 앞, 비우면 맨 뒤)"),
+    order: z.array(z.number().int().min(1).max(200)).max(50).optional().describe("문항 번호를 바랄 순서대로(안 적은 문항은 제자리)"),
   })
   .strict();
 
@@ -44,7 +45,7 @@ const EDITOR_PAGES = new Set(["activity", "form-editor"]);
 const hasEdit = (data) =>
   data.title !== undefined ||
   data.description !== undefined ||
-  !!(data.change?.length || data.remove?.length || data.add?.length);
+  !!(data.change?.length || data.remove?.length || data.add?.length || data.order?.length);
 
 /** 지울 문항마다 이미 받은 응답 수. 지우면 화면 저장과 같이 그 칸이 시트에서 빠진다. */
 const countAnswers = async (ctx, formId, fieldIds) => {
@@ -78,7 +79,7 @@ const editActivity = defineTool({
   label: "활동 고치기",
   activity: "활동 고치는 중",
   description:
-    "이미 있는 활동의 제목·설명·문항을 고칩니다(문항 바꾸기·지우기·더하기). 바꿀 것 없이 부르면 번호 붙은 문항 목록을 줍니다. 확인 카드를 누르면 저장됩니다.",
+    "이미 있는 활동의 제목·설명·문항을 고칩니다(문항 바꾸기·지우기·더하기·순서). 바꿀 것 없이 부르면 번호 붙은 문항 목록을 줍니다. 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -101,16 +102,18 @@ const editActivity = defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "form"),
   async propose(ctx, data) {
     const onEditor = EDITOR_PAGES.has(String(ctx.pageContext?.pageType || ""));
-    // 바꿀 것 없이 부르면(문항 보기·다시 열기) 화면과 엇갈릴 것이 없다. 화면의 활동으로 읽는다.
-    if (onEditor && hasEdit(data)) {
+    const screenId = onEditor ? String(ctx.pageContext?.formId || "").trim() : "";
+    const picked = screenId ? await pickOnScreen(ctx, data, screenId) : await pickActivity(ctx, data);
+    // 화면에 연 활동을 고치면 저장 안 한 화면 내용과 엇갈리므로 화면 초안으로. 다른 활동(복사본 등)을 이름으로 말했으면
+    // 그 활동을 바로 고친다(#1353: 원본을 연 채 복사본을 고치라 했는데 화면 초안이 원본에 들어가 원본 이름이 바뀜).
+    const onScreen = !screenId || picked.error || String(picked.row?.form?._id || "") === screenId;
+    if (onEditor && hasEdit(data) && onScreen) {
       return {
         error: "EDITOR_OPEN",
         summary:
           "지금 활동 편집 화면이 열려 있습니다. 저장된 활동을 바로 고치면 화면의 저장 안 한 내용과 엇갈리므로, 화면에 반영하는 활동 초안(use_skill activity-draft)으로 고치세요.",
       };
     }
-    const screenId = onEditor ? String(ctx.pageContext?.formId || "").trim() : "";
-    const picked = screenId ? await pickOnScreen(ctx, data, screenId) : await pickActivity(ctx, data);
     if (picked.error) {
       // 활동에 없는 이름이 저장한 관리자 양식이면 그 양식 화면으로 보낸다(#755).
       const elsewhere = picked.missing ? await adminFormElsewhere(ctx, data.activity) : null;
@@ -166,6 +169,7 @@ const editActivity = defineTool({
       plan.changed.length ? `${plan.changed.length}개 바꿈` : "",
       plan.removed.length ? `${plan.removed.length}개 지움` : "",
       plan.added.length ? `${plan.added.length}개 더함` : "",
+      plan.reordered ? "순서 바꿈" : "",
     ].filter(Boolean);
     return {
       summary: `${quoteWith(title, "을/를")} 고쳤습니다${bits.length ? `(문항 ${bits.join(", ")})` : ""}.`,

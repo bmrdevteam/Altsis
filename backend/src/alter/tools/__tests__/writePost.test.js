@@ -319,7 +319,13 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       const no = await writePost.propose(limited, { action: "move", board: "기말", post: "범위", to: "Alt Board" });
       expect(no.summary).toMatch(/읽을 사람을 지정한 글이라 옮기지 않습니다/);
       const same = await writePost.propose(three(), { action: "move", board: "기말", post: "범위", to: "기말고사 대비" });
-      expect(same.summary).toMatch(/이미 「2학년 과학 기말고사 대비」 보드에 있습니다/);
+      // 지금 보드를 옮길 곳으로 넣으면 오류 대신 후보(#1261 25라운드: 「하지 않음」 뒤 지금 보드를 후보로 답함).
+      expect(same.read).toBe(true);
+      expect(same.summary).not.toContain("「2학년 과학 기말고사 대비」,");
+      expect(same.answerFacts).toEqual(["옮길 수 있는 보드: 2곳"]);
+      const lost = await writePost.propose(three(), { action: "move", board: "기말", post: "없는 글", to: "Alt Board" });
+      expect(lost.read).toBe(true);
+      expect(lost.summary).toContain("옮길 글은 아직 정하지 못했습니다");
     });
   });
 
