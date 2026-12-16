@@ -17,14 +17,20 @@ export const unescapeModelText = (text) => {
   return text.replace(/(?:\\r)?\\n(?!['"`])/g, "\n");
 };
 
-/** 인자 객체 안의 모든 문자열에 unescapeModelText를 적용한 새 객체(배열·중첩 객체 포함). */
+/**
+ * 인자 객체 안의 모든 문자열에 unescapeModelText를 적용한 새 객체(배열·중첩 객체 포함).
+ * 값이 null·undefined인 칸은 뺀다: 도구 스키마는 빈 칸을 optional(없음)로 받는데, 모델이 빈 칸을 null로 보내거나
+ * 카드 입력이 DB에 저장되며 undefined가 null로 바뀌면 카드를 눌러도 「값의 종류가 올바르지 않습니다」로 막혔다(#1520).
+ */
 export const normalizeModelArgs = (value, depth = 0) => {
   if (depth > 6) return value;
   if (typeof value === "string") return unescapeModelText(value);
   if (Array.isArray(value)) return value.map((item) => normalizeModelArgs(item, depth + 1));
   if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
     const out = {};
-    for (const [key, item] of Object.entries(value)) out[key] = normalizeModelArgs(item, depth + 1);
+    for (const [key, item] of Object.entries(value)) {
+      if (item !== null && item !== undefined) out[key] = normalizeModelArgs(item, depth + 1);
+    }
     return out;
   }
   return value;
