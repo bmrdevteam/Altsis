@@ -45,7 +45,7 @@ type Turn = {
   error?: string;
 };
 /** 채점은 서버(/alter/eval/score, qualityScore.checkCase) 하나가 한다. 명령줄 도구와 같은 채점기다. */
-type Scored = { id: string; family?: string; domain?: string; pass: boolean; reasons: string[]; alt: number; toolSteps: number; outcomes: string[] };
+type Scored = { id: string; family?: string; domain?: string; pass: boolean; reasons: string[]; alt: number; toolSteps: number; outcomes: string[]; packet?: string };
 type Summary = {
   cases: number;
   passRate: number;
@@ -214,18 +214,16 @@ const AlterEval = () => {
     ]);
     const models = Array.from(new Set(Object.values(turnsById).flatMap((t) => t.map((x) => x.model || "")).filter(Boolean)));
     // 측정 기록(저장소 eval/live/results/에 남길 모양). 문제별 기계 검사와 턴 내용을 함께 싣는다.
+    // 채점 묶음(packet)은 요청·기준을 턴 내용과 겹쳐 적어 기록을 두 배로 키웠다(기준선 6회차 약 10만 자를 화면에서 옮기다 앞 절반을 잃음).
+    // 기준은 문제 파일(eval/live/cases)에 있으니 기록에서는 빼고, 들여쓰기도 하지 않는다.
     setRecord(
-      JSON.stringify(
-        {
-          set,
-          ranAt,
-          models,
-          summary,
-          results: results.map((r) => ({ ...r, turns: turnsById[r.id] || [] })),
-        },
-        null,
-        1
-      )
+      JSON.stringify({
+        set,
+        ranAt,
+        models,
+        summary,
+        results: results.map(({ packet: _packet, ...r }) => ({ ...r, turns: turnsById[r.id] || [] })),
+      })
     );
     setStatus("완료");
     started.current = false;

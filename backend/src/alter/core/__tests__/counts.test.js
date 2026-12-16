@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
-import { count, factLine, mustSayLines, stated, withMustSay } from "../counts.js";
-import { missingFacts } from "../answerFacts.js";
+import { count, factLine, mustSayLines, partChecks, stated, withMustSay } from "../counts.js";
+import { missingFacts, wrongParts } from "../answerFacts.js";
 
 describe("수는 한 곳에서 센다(계획 4단계)", () => {
   test("부분만 주면 전체는 부분의 합이다", () => {
@@ -41,10 +41,33 @@ describe("수는 한 곳에서 센다(계획 4단계)", () => {
     expect(withMustSay([stated("기준", "1학기")]).mustSay).toHaveLength(1);
   });
 
-  test("답 확인은 그 줄의 수를 본다", () => {
-    const lines = mustSayLines([count({ what: "제출", unit: "명", parts: [{ label: "제출", n: 12 }, { label: "미제출", n: 3 }] })]);
+  test("답이 꼭 말할 것은 머리 수, 부분은 말했을 때 맞는지만 본다(6회차 ct-teachers-no-zero)", () => {
+    const facts = [count({ what: "제출 현황", unit: "명", parts: [{ label: "제출", n: 12 }, { label: "미제출", n: 3 }] })];
+    const lines = mustSayLines(facts);
+    expect(lines).toEqual(["제출 현황: 15명"]);
     expect(missingFacts("제출 12명, 미제출 3명으로 모두 15명입니다.", lines)).toEqual([]);
+    expect(missingFacts("모두 15명입니다.", lines)).toEqual([]);
     expect(missingFacts("12명이 냈습니다.", lines)).not.toEqual([]);
+    expect(wrongParts("모두 15명, 제출 12명, 미제출 4명입니다.", partChecks(facts))).toEqual(["미제출 3명"]);
+    // 부분 자체가 머리 수면(partsOnly) 부분을 꼭 말한다.
+    const left = mustSayLines([count({ what: "남은 입력", unit: "개", parts: [{ label: "교사 입력", n: 7 }, { label: "학생 입력", n: 2 }], partsOnly: true })]);
+    expect(missingFacts("교사 입력 7개가 남았습니다.", left)).toEqual(["남은 입력: 학생 입력 2개"]);
+  });
+
+  test("같은 전체를 여러 갈래로 나눈 수: 갈래마다 합이 전체, 한 칸뿐인 갈래는 뺀다", () => {
+    const fact = count({ what: "학생", n: 4, breakdowns: [[{ label: "구성원", n: 4 }], [{ label: "1학년", n: 1 }, { label: "2학년", n: 3 }]] });
+    expect(fact.breakdowns).toEqual([[{ label: "1학년", n: 1 }, { label: "2학년", n: 3 }]]);
+    expect(factLine(fact)).toBe("학생: 4명, 1학년 1명, 2학년 3명");
+    expect(partChecks([fact])).toEqual([{ label: "1학년", n: 1, unit: "명" }, { label: "2학년", n: 3, unit: "명" }]);
+    expect(() => count({ what: "학생", n: 5, breakdowns: [[{ label: "1학년", n: 1 }, { label: "2학년", n: 3 }]] })).toThrow("나눈 수의 합");
+    expect(count({ what: "학생", n: 40, parts: [{ label: "구성원", n: 40 }] }).parts).toBeUndefined();
+  });
+
+  test("부분 수 읽기는 라벨 바로 뒤의 수만, 범위 수(N명 중)는 보지 않는다", () => {
+    expect(wrongParts("교사 10명 중 6명입니다.", [{ label: "교사", n: 6, unit: "명" }])).toEqual([]);
+    expect(wrongParts("1학년은 **14명**, 2학년 26명", [{ label: "1학년", n: 14, unit: "명" }, { label: "2학년", n: 26, unit: "명" }])).toEqual([]);
+    expect(wrongParts("2학년 학생은 20명, 2학년 1반: 16명", [{ label: "2학년", n: 26, unit: "명" }])).toEqual([]);
+    expect(wrongParts("12학년 3명", [{ label: "2학년", n: 1, unit: "명" }])).toEqual([]);
   });
 });
 

@@ -4,7 +4,8 @@
 import tool from "../defs/searchSchoolUsers.tool.js";
 import { canReadSchoolUsers, schoolLevelOf } from "../../policy/schoolUserAccess.js";
 import { schoolUserRows } from "../lib/schoolUsers.js";
-import { mustSayLines, stated } from "../../core/counts.js";
+import { mustSayLines, partChecks, stated } from "../../core/counts.js";
+import { wrongParts } from "../../core/answerFacts.js";
 
 const S1 = "s1";
 const NOW = { _id: "n".repeat(24), school: S1, year: "2026학년도", term: "2학기", period: { start: "2026-08-20" } };
@@ -69,7 +70,9 @@ describe("search_school_users(#1159)", () => {
     expect(out.counts).toEqual({ level: { "아카데미 관리자": 1, "학교 관리자": 2, 구성원: 4 }, role: { 교사: 2, 학생: 2, 미등록: 3 } });
     const text = JSON.stringify(out);
     for (const secret of ["example.com", "010-", "gmail", "snsId", "email", "tel"]) expect(text).not.toContain(secret);
-    expect(mustSayLines(out.mustSay)[0]).toBe("학교 사용자: 7명(2026학년도 2학기 기준), 아카데미 관리자 1명, 학교 관리자 2명, 구성원 4명");
+    expect(mustSayLines(out.mustSay)[0]).toBe("학교 사용자: 7명(2026학년도 2학기 기준)");
+    // 등급별·역할별 수는 꼭 말할 것이 아니라, 말하면 맞아야 할 수다(2026-12-16 6회차: 묻지 않은 등급별 수 때문에 답을 다시 씀).
+    expect(partChecks(out.mustSay)).toEqual(expect.arrayContaining([{ label: "학교 관리자", n: 2, unit: "명" }, { label: "미등록", n: 3, unit: "명" }]));
     expect(out.links[0].path).toBe("/admin/schools/s1#사용자");
   });
 
@@ -99,7 +102,7 @@ describe("search_school_users(#1159)", () => {
     expect((await run(manager, { seasonRole: "none" })).users.map((row) => row.id)).toEqual(["boss", "legacy", "new"]);
     // 거른 수를 학교 전체 인원으로 읽지 않게 둘을 함께 적는다(#1159 피클 재확인).
     const managers = await run(manager, { level: "manager" });
-    expect(mustSayLines(managers.mustSay)[0]).toBe("학교 관리자: 2명(2026학년도 2학기 기준), 학교 관리자 2명");
+    expect(mustSayLines(managers.mustSay)[0]).toBe("학교 관리자: 2명(2026학년도 2학기 기준)");
     // 학교 전체 수는 요약에만 있고 답에 꼭 넣을 사실(answerFacts)에는 없다(#1460 재검증: 지시문이 답에 옮겨짐).
     expect(mustSayLines(managers.mustSay).join(" ")).not.toContain("7명");
     expect(managers.summary).toContain("학교에 속한 계정 전체(모든 역할)는 7명으로, 학교 관리자 수와 다릅니다");
@@ -119,7 +122,7 @@ describe("search_school_users(#1159)", () => {
     // 교사 5명: 김교사·이관리·박원장(아카데미 관리자)·정신규·선생님01
     const lacks = await run(manager, { seasonRole: "teacher", exclude: "0" }, extra);
     expect(lacks.users.map((row) => row.name)).toEqual(["박원장", "이관리", "김교사", "정신규"]);
-    expect(mustSayLines(lacks.mustSay)[0]).toBe("이름에 「0」이 들어가지 않은 사람: 2026학년도 2학기 교사 5명 중 4명(2026학년도 2학기 기준), 아카데미 관리자 1명, 학교 관리자 1명, 구성원 2명");
+    expect(mustSayLines(lacks.mustSay)[0]).toBe("이름에 「0」이 들어가지 않은 사람: 2026학년도 2학기 교사 5명 중 4명(2026학년도 2학기 기준)");
     expect(mustSayLines(lacks.mustSay)).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지: 1명: 선생님01");
     expect(mustSayLines(lacks.mustSay).join(" ")).not.toContain("8명");
     expect(lacks.summary).toContain("학교에 속한 계정 전체(모든 역할)는 8명으로");
@@ -177,5 +180,20 @@ describe("등급 판정(policy/schoolUserAccess)", () => {
   test("명단 줄에는 고른 값만 남는다", () => {
     const rows = schoolUserRows([{ _id: "u1", userId: "a", userName: "가", auth: "member", password: "x", email: "e@x", schools: [] }], [], { schoolId: S1 });
     expect(rows).toEqual([{ name: "가", id: "a", level: "member", role: "none", grade: "", group: "", homeroom: "", subHomeroom: "" }]);
+  });
+
+  test("학년을 주면 그 학년 학생만, 학년별·반별 수는 코드가 센다(6회차 ct-grade2-classes)", async () => {
+    const second = await run(manager, { grade: "2" });
+    expect(second.total).toBe(1);
+    expect(second.users.map((row) => row.id)).toEqual(["hong20"]);
+    expect(mustSayLines(second.mustSay)[0]).toBe("2026학년도 2학기 2학년 학생: 1명(2026학년도 2학기 기준)");
+    const students = await run(manager, { seasonRole: "student" });
+    expect(students.summary).toContain("학생 학년별: 1학년 1명, 2학년 1명");
+    expect(students.summary).toContain("학생 반별: 1학년 3반 1명, 2학년 1반 1명");
+    const parts = partChecks(students.mustSay);
+    expect(parts).toEqual(expect.arrayContaining([{ label: "2학년 1반", n: 1, unit: "명" }, { label: "1학년", n: 1, unit: "명" }]));
+    // 답이 반별 수를 틀리게 말하면 맞는 수로 돌려보낸다. 말하지 않은 반은 보지 않는다.
+    expect(wrongParts("학생은 2명입니다. 2학년 1반: 4명", parts)).toEqual(["2학년 1반 1명"]);
+    expect(wrongParts("학생은 2명입니다.", parts)).toEqual([]);
   });
 });
