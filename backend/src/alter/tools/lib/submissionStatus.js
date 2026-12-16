@@ -6,11 +6,10 @@
  * staff board such as 고등 교사팀. Title lookup uses only that set.
  */
 
-import { AltForm, AltSheetRow, Board, Syllabus, User } from "../../../models/index.js";
+import { AltForm, Board, Syllabus, User } from "../../../models/index.js";
 import { canViewAllRows } from "../../../services/altForms.js";
-import { formRespondentIds } from "../../../services/formRespondents.js";
+import { tallySubmissions } from "../../../services/formRespondents.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
-import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { clip, compact } from "./compact.js";
 import { outsideTargets, targetFacts } from "./submissionTargets.js";
 
@@ -37,21 +36,12 @@ export const ownsOrManagesClass = (syllabus, user, schoolId) => {
   return (syllabus.teachers || []).some((row) => idText(row?._id) === idText(user._id));
 };
 
-const respondentIds = formRespondentIds;
-
 /**
  * 아직 내지 않은 응답자(_id·userId·이름). 제출 현황(projectFormStatus)과 같은 셈이라 카드의 숫자와 표가 맞는다.
  * 응답 요청 알림(remind_responses)이 카드와 저장에서 같은 명단을 쓴다.
  */
 export const missingRespondents = async (academyId, form, board) => {
-  const ids = await respondentIds(academyId, form, board);
-  if (!ids.length) return [];
-  const rows = await AltSheetRow(academyId)
-    .find({ form: form._id, ...submittedSheetRowFilter(), _respondent: { $ne: null } })
-    .select("_respondent")
-    .lean();
-  const submitted = new Set((rows || []).map((row) => idText(row._respondent)));
-  const missing = ids.filter((oid) => !submitted.has(oid));
+  const { missingIds: missing } = await tallySubmissions(academyId, form, board);
   if (!missing.length) return [];
   const users = await User(academyId).find({ _id: { $in: missing } }).select("userId userName").lean();
   const byId = new Map((users || []).map((user) => [idText(user._id), user]));
@@ -89,26 +79,8 @@ const dueParts = (closeAt) => {
 };
 
 export const projectFormStatus = async (academyId, form, board) => {
-  const ids = await respondentIds(academyId, form, board);
-  const idSet = new Set(ids);
-  const rows = await AltSheetRow(academyId)
-    .find({
-      form: form._id,
-      ...submittedSheetRowFilter(),
-      _respondent: { $ne: null },
-    })
-    .select("_respondent _respondentName _submittedAt")
-    .lean();
-  const submitted = new Map();
-  const others = new Map();
-  for (const row of rows || []) {
-    const key = idText(row._respondent);
-    if (key && !idSet.has(key)) others.set(key, row._respondentName || "");
-    if (!key || !idSet.has(key)) continue;
-    const prev = submitted.get(key);
-    if (!prev || new Date(row._submittedAt) > new Date(prev._submittedAt)) submitted.set(key, row);
-  }
-  const missingIds = ids.filter((oid) => !submitted.has(oid));
+  const { ids, submitted, outside, missingIds } = await tallySubmissions(academyId, form, board);
+  const others = new Map([...outside].map(([key, row]) => [key, row._respondentName || ""]));
   let missingSource = [];
   if (missingIds.length) {
     const users = await User(academyId)
