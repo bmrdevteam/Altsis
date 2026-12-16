@@ -117,7 +117,7 @@ const missingRequired = (fields, changes) => {
  */
 const missingNote = (missing) =>
   `강의계획서 양식의 필수 칸 ${missing.length}개가 비어 있습니다(화면과 같은 규칙): ${syllabusFieldList(missing, 20)}. ` +
-  "사용자가 강의계획서 내용을 따로 주지 않았으면 묻지 말고, 수업 이름·교과목·시간에 맞는 짧은 초안을 칸마다 지어 이 칸들을 모두 한 번에 entries에 넣어 create_course를 바로 다시 부르세요(앞서 넣은 칸도 다시 넣음). " +
+  "사용자가 강의계획서 내용을 따로 주지 않았으면 묻지 말고, 수업 이름·교과목·시간에 맞는 짧은 초안을 칸마다 지어 이 칸들을 모두 한 번에 entries에 넣어(field는 「」 안 이름 그대로) create_course를 바로 다시 부르세요(앞서 넣은 칸도 다시 넣음). " +
   "고르는 칸은 괄호 안 선택지 가운데 하나만. 지은 값은 카드에 칸마다 보이고 개설 뒤에도 고칠 수 있습니다. 사용자가 직접 쓰겠다고 했을 때만 물으세요.";
 
 const CARD_ENTRY_MAX = 12;

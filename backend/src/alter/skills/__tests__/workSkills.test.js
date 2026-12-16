@@ -45,6 +45,10 @@ describe("업무 스킬 목록", () => {
     // #1159 P1 10: 강의실·교과목 지우기는 manage_season이 쓰는 수업 수를 카드에 적고 한다.
     expect(notForNote(WORK_SKILLS, "강의실 302호 지워 줘")).not.toContain("지우기는 Alter가 하지 않습니다");
     expect(ids("강의실 302호 지워 줘")).toContain("admin-setup");
+    // 수업 개설 요청에 강의실·교과목이 값으로 나오면 학기 준비 도구를 싣지 않는다(측정 nc-unknown-room: 학기 상태를 먼저 읽어 비용 6.5 Alt).
+    expect(ids("'[측정] 코딩 기초' 수업 개설해 줘. 과학 과목, 화요일 3교시, 정원 20명, 강의실은 우주정거장으로.")).not.toContain("admin-setup");
+    expect(ids("과학 교과목으로 새 수업 열어 줘, 강의실은 과학실")).not.toContain("admin-setup");
+    expect(ids("이번 학기 강의실 목록 보여 줘")).toContain("admin-setup");
     expect(notForNote(WORK_SKILLS, "새 학기 만들어 줘")).toBe("");
     expect(notForNote(WORK_SKILLS, "김하늘 학생 이번 학기 1학년 2반으로 등록해 줘")).toBe("");
     expect(ids("김하늘 학생 이번 학기 1학년 2반으로 등록해 줘")).toContain("admin-setup");
@@ -70,6 +74,11 @@ describe("업무 스킬 목록", () => {
     expect(ids("김하늘 학생 AI 사용 권한 예외로 막아 줘")).toContain("admin-setup");
     expect(ids("수업 스킬에 수업 설계 지침 연결해 줘")).toContain("admin-setup");
     expect(workFlowNote([], "학생도 AI 쓰게 해 줘")).toContain("manage_school_ai");
+    // #1159 P1-6: 학교 공식 지침·학습정보 항목은 manage_ai_library로.
+    expect(ids("학교 공식 지침 하나 추가해 줘: 평가 문장은 학생 이름 대신 학생으로")).toContain("admin-setup");
+    expect(ids("라이브러리에 과학 실험 안전 수칙 올려 줘")).toContain("admin-setup");
+    expect(ids("라이브러리 목록 보여 줘")).toContain("admin-setup");
+    expect(workFlowNote([], "학교 공식 지침 하나 추가해 줘")).toContain("manage_ai_library");
   });
 });
 

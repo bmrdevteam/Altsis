@@ -64,6 +64,16 @@ describe("강의계획서 칸 값 정하기(lib/syllabusWrite)", () => {
     expect(matchSyllabusField(fields, "교재").none).toBe(true);
   });
 
+  it("칸 이름에 「. 」가 있어도 목록에서 「」로 감싸 잘리지 않게 하고, 「」째 쓴 이름도 맞춘다", () => {
+    const dotted = [
+      { id: "mentor", name: "평가계획.멘토. 평가계획" },
+      { id: "ratio", name: "평가계획.멘토.비율" },
+    ];
+    expect(syllabusFieldList(dotted)).toBe("「평가계획.멘토. 평가계획」, 「평가계획.멘토.비율」");
+    expect(matchSyllabusField(dotted, "「평가계획.멘토. 평가계획」").field.id).toBe("mentor");
+    expect(planSyllabusSave({ fields: dotted, entries: [{ field: "평가계획.멘토", value: "x" }] }).problems[0]).toContain("「」 안 이름을 그대로");
+  });
+
   test("수업 수정 화면과 같은 저장 규칙: 멘토·관리자는 되고, 개설자는 승인 뒤·수강생 있으면 막힌다", () => {
     expect(syllabusEditBlock({ syllabus: science, userId: T1 })).toBe("");
     expect(syllabusEditBlock({ syllabus: science, userId: "t5", manager: true })).toBe("");
@@ -263,7 +273,7 @@ describe("고르는 칸(select) 저장 (#732)", () => {
 
   test("입력 칸과 고르는 칸을 함께 읽고, 칸 이름이 없으면 왼쪽 제목 칸 글을 쓴다", () => {
     expect(all.map((one) => one.name)).toEqual(["학습 목표", "가치분야", "등급기준"]);
-    expect(syllabusFieldList(all)).toContain("등급기준(고르기: A – 매우 뛰어남 : 100-90 … F – 59점 이하 / P/F)");
+    expect(syllabusFieldList(all)).toContain("「등급기준」(고르기: A – 매우 뛰어남 : 100-90 … F – 59점 이하 / P/F)");
   });
 
   test("말한 값을 선택지로 맞춰 value를 저장하고, 이미 고른 값도 덮어쓰기 없이 바꾼다", () => {

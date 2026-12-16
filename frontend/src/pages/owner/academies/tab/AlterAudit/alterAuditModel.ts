@@ -63,6 +63,7 @@ export const TOOL_LABELS: Record<string, string> = {
   manage_season: "학기 준비",
   manage_permission_exceptions: "학기 권한 예외",
   manage_school_ai: "학교 AI 설정",
+  manage_ai_library: "학교 AI 자료",
   manage_school_links: "학교 링크",
   manage_goal_display: "목표 표시",
   manage_registrations: "학기 등록",
