@@ -104,6 +104,8 @@ export const FAMILIES = {
   count: "세기",
   // 새 도구 시나리오(cases/newTools.js)
   "new-course": "새 수업 개설",
+  "ai-library": "학교 공식 AI 자료",
+  "school-ai": "학교 AI 설정",
 };
 
 export default baseline;
