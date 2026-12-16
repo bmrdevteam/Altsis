@@ -53,7 +53,7 @@ const remember = defineTool({
   name: "remember",
   label: "기억 저장",
   description:
-    "부탁한 선호·맥락을 기억에 저장(확인 카드).",
+    "부탁한 선호·맥락을 기억에 저장.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

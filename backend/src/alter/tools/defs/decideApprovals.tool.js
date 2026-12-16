@@ -155,7 +155,7 @@ const decideApprovals = defineTool({
   name: "decide_approvals",
   label: "결재 처리",
   activity: "결재 처리하는 중",
-  description: "내 차례인 양식 결재를 승인하거나 반려합니다(여러 건 한꺼번에). 수업 확인(내 담당 수업 승인)은 confirm_course입니다. 확인 카드를 누르면 저장됩니다.",
+  description: "내 차례인 양식 결재를 승인하거나 반려합니다(여러 건 한꺼번에). 수업 확인(내 담당 수업 승인)은 confirm_course입니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

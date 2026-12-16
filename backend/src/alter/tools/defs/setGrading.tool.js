@@ -80,7 +80,7 @@ const setGrading = defineTool({
   label: "채점 방식",
   activity: "채점 방식 정하는 중",
   description:
-    "이미 있는 활동의 채점 방식을 정합니다: 퀴즈(정답·배점 자동 채점), 평가(교사가 점수·루브릭으로 채점), 채점 끄기. 바꿀 것 없이 부르면 문항별 지금 채점 상태를 줍니다. 확인 카드를 누르면 저장됩니다.",
+    "이미 있는 활동의 채점 방식을 정합니다: 퀴즈(정답·배점 자동 채점), 평가(교사가 점수·루브릭으로 채점), 채점 끄기. 바꿀 것 없이 부르면 문항별 지금 채점 상태를 줍니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

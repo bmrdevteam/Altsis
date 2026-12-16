@@ -41,7 +41,7 @@ export default defineTool({
   name: "delete_my_calendar_event",
   label: "일정 삭제",
   description:
-    "내 일정(학교 관리자는 학교 일정도) 하나를 지웁니다. 반복 일정은 반복 전체를, occurrence(회차 날짜)를 주면 그 회차만 지웁니다. 확인 카드를 만들고, 누르면 지웁니다.",
+    "내 일정(학교 관리자는 학교 일정도) 하나를 지웁니다. 반복 일정은 반복 전체를, occurrence(회차 날짜)를 주면 그 회차만 지웁니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,

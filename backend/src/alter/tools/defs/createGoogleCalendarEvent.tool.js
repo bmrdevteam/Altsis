@@ -35,7 +35,7 @@ const cardSummary = (data, label, accountEmail) => {
 const createGoogleCalendarEvent = defineTool({
   name: "create_google_calendar_event",
   label: "구글 캘린더 일정 추가",
-  description: "사용자 본인 구글 캘린더에 일정을 추가합니다. 확인 카드를 만들고, 누르면 넣습니다.",
+  description: "사용자 본인 구글 캘린더에 일정을 추가합니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
