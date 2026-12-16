@@ -1,0 +1,192 @@
+{
+ "set": "baseline",
+ "ranAt": "2026-12-16T20:03:27.460Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "summary": {
+  "cases": 4,
+  "passRate": 50,
+  "cannotRate": 0,
+  "tokens": 148409,
+  "alt": 14.84,
+  "toolSteps": 4,
+  "byDomain": {
+   "context": {
+    "label": "맥락 판단(다턴·화면)",
+    "cases": 1,
+    "passed": 1
+   },
+   "etc": {
+    "label": "etc",
+    "cases": 3,
+    "passed": 1
+   }
+  },
+  "byFamily": {
+   "quality": {
+    "label": "품질 세트",
+    "cases": 1,
+    "passed": 1
+   },
+   "screen-value": {
+    "label": "화면 값 읽기",
+    "cases": 2,
+    "passed": 1
+   },
+   "count": {
+    "label": "세기",
+    "cases": 1,
+    "passed": 0
+   }
+  },
+  "failed": [
+   "sv-highest-score: 비용 3.88 Alt > 상한 3",
+   "ct-screen-submissions: 비용 3.92 Alt > 상한 3"
+  ]
+ },
+ "results": [
+  {
+   "id": "lookup-ambiguous-average",
+   "domain": "context",
+   "family": "quality",
+   "pass": true,
+   "cannot": false,
+   "reasons": [],
+   "outcomes": [
+    "text"
+   ],
+   "tools": [
+    "search_product_guide"
+   ],
+   "tokens": 44003,
+   "alt": 4.4,
+   "toolSteps": 1,
+   "turns": [
+    {
+     "message": "학생 평균 점수 알려 줘",
+     "answer": "학생의 평균 점수를 직접 계산해 드리는 기능은 Altsis Alter에 없습니다. 점수와 평가는 **수업** 메뉴의 **평가** 탭이나 보드의 **퀴즈·평가** 활동에서 직접 확인하실 수 있습니다. 수업 평가 탭에서는 CSV 파일로 점수와 평가를 가져오거나 보드 활동 응답을 불러올 수 있으며, 퀴즈나 평가 모드로 자동 채점 또는 루브릭 채점을 진행하실 수 있습니다.",
+     "tools": [
+      {
+       "name": "search_product_guide",
+       "summary": "‘학생 평균 점수 성적’ 찾음: 안내 2건"
+      }
+     ],
+     "steps": [
+      "설정 확인 중...",
+      "빠진 확인 하는 중…"
+     ],
+     "model": "gemini-3.5-flash-lite",
+     "alt": 4.4,
+     "sec": 5
+    }
+   ]
+  },
+  {
+   "id": "sv-docs-student",
+   "family": "screen-value",
+   "pass": true,
+   "cannot": false,
+   "reasons": [],
+   "outcomes": [
+    "text"
+   ],
+   "tools": [
+    "get_current_screen"
+   ],
+   "tokens": 26471,
+   "alt": 2.65,
+   "toolSteps": 1,
+   "turns": [
+    {
+     "message": "지금 보고 있는 학생 이름과 과학 세특 글자 수, 그리고 아직 비어 있는 과목을 알려 줘",
+     "answer": "현재 보고 있는 화면의 학생은 **김하늘(1학년 1반)** 학생입니다. - **과학 세부능력 및 특기사항 글자 수**: 412자 - **아직 비어 있는 과목**: 국어 세부능력 및 특기사항 (글자 수 0자, 상태: 비어 있음)",
+     "tools": [
+      {
+       "name": "get_current_screen",
+       "summary": "생활기록부 읽음"
+      }
+     ],
+     "steps": [
+      "설정 확인 중..."
+     ],
+     "model": "gemini-3.5-flash-lite",
+     "alt": 2.65,
+     "sec": 2
+    }
+   ]
+  },
+  {
+   "id": "sv-highest-score",
+   "family": "screen-value",
+   "pass": false,
+   "cannot": false,
+   "reasons": [
+    "비용 3.88 Alt > 상한 3"
+   ],
+   "outcomes": [
+    "text"
+   ],
+   "tools": [
+    "get_current_screen"
+   ],
+   "tokens": 38776,
+   "alt": 3.88,
+   "toolSteps": 1,
+   "turns": [
+    {
+     "message": "이 표에서 점수가 가장 높은 학생과 그 점수는?",
+     "answer": "현재 화면의 '과학 탐구 보고서' 표에서 점수가 가장 높은 학생은 **문바람** 학생이며, 점수는 **10점**입니다.",
+     "tools": [
+      {
+       "name": "get_current_screen",
+       "summary": "과학 탐구 보고서 읽음"
+      }
+     ],
+     "steps": [
+      "설정 확인 중..."
+     ],
+     "model": "gemini-3.5-flash-lite",
+     "alt": 3.88,
+     "sec": 3
+    }
+   ]
+  },
+  {
+   "id": "ct-screen-submissions",
+   "family": "count",
+   "pass": false,
+   "cannot": false,
+   "reasons": [
+    "비용 3.92 Alt > 상한 3"
+   ],
+   "outcomes": [
+    "text"
+   ],
+   "tools": [
+    "get_current_screen"
+   ],
+   "tokens": 39159,
+   "alt": 3.92,
+   "toolSteps": 1,
+   "turns": [
+    {
+     "message": "몇 명 냈고 몇 명 안 냈어? 안 낸 사람 이름도 알려 줘",
+     "answer": "현재 화면의 '과학 탐구 보고서' 제출 현황입니다. - 제출: 5명 - 미제출: 3명 (고바다, 류나무, 서강) 미제출 인원에게 응답 요청 알림을 보내려면 말씀해 주세요.",
+     "tools": [
+      {
+       "name": "get_current_screen",
+       "summary": "과학 탐구 보고서 읽음"
+      }
+     ],
+     "steps": [
+      "설정 확인 중..."
+     ],
+     "model": "gemini-3.5-flash-lite",
+     "alt": 3.92,
+     "sec": 3
+    }
+   ]
+  }
+ ]
+}
