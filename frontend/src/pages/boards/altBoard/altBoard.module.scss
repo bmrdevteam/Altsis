@@ -1805,13 +1805,8 @@
   justify-content: center;
   gap: 8px;
   padding: 6px 0 4px;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: background 0.15s;
-
-  &:hover {
-    background: var(--background-color-2);
-  }
+  /* 호버 표시는 손잡이(.dragDots)에만 둔다. 줄 전체에 배경을 깔면
+     카드의 둥근 모서리·왼쪽 강조선 위로 회색 띠가 겹쳐 보인다. */
 }
 
 .dragDots {
