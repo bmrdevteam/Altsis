@@ -5,8 +5,8 @@
  */
 
 import { logger } from "../../../log/logger.js";
-import { memoryPromptNote } from "../../../services/alterMemories.js";
-import { schoolPromptNote } from "../../../services/alterSchoolMemories.js";
+import { countMemories, memoryPromptNote } from "../../../services/alterMemories.js";
+import { countSchoolMemories, schoolPromptNote } from "../../../services/alterSchoolMemories.js";
 import { conn } from "../../../_database/mongodb/index.js";
 
 export const loadMemoryNote = async (ctx = {}) => {
@@ -38,3 +38,24 @@ export const joinSchoolNote = (memory, schoolNote) =>
   schoolNote
     ? [memory, `학교 관리자가 정한 학교 맥락(이 학교 사용자 모두에게 같음):\n${schoolNote}`].filter(Boolean).join("\n\n")
     : memory;
+
+/**
+ * 두 저장소의 개수(#1357 #1361). 프롬프트 기억 칸이 비어도 「0개」로 싣게 한다. 읽지 못하면 null(그때는 예전 칸).
+ * @returns {Promise<{ personal: number, schoolCount: number|null } | null>}
+ */
+export const loadMemoryCounts = async (ctx = {}) => {
+  const academyId = ctx.academyId;
+  const userId = ctx.user?._id;
+  if (!academyId || !userId || !conn[academyId]) return null;
+  try {
+    const schoolId = ctx.school?._id || ctx.season?.school;
+    const [personal, schoolCount] = await Promise.all([
+      countMemories({ academyId, userId }),
+      countSchoolMemories({ academyId, user: ctx.user, schoolId }),
+    ]);
+    return { personal, schoolCount };
+  } catch (err) {
+    logger.error(`alter memory counts: ${err?.message}`);
+    return null;
+  }
+};

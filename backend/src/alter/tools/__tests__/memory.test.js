@@ -282,7 +282,7 @@ describe("remember 도구", () => {
 
   it("확인 뒤 저장은 confirmed 출처로 남는다", async () => {
     const done = await getTool("remember").commit({ ...ctx, schoolId: "" }, { content: "답은 짧게" });
-    expect(done.summary).toContain("기억했습니다");
+    expect(done.summary).toContain("개인 기억에 저장했습니다");
     const saved = await AlterMemory(academyId).findOne({ user: me._id }).lean();
     expect(saved.source).toBe("confirmed");
   });
