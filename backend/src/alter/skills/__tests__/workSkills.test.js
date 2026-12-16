@@ -78,6 +78,9 @@ describe("업무 스킬 목록", () => {
     expect(ids("학교 공식 지침 하나 추가해 줘: 평가 문장은 학생 이름 대신 학생으로")).toContain("admin-setup");
     expect(ids("라이브러리에 과학 실험 안전 수칙 올려 줘")).toContain("admin-setup");
     expect(ids("라이브러리 목록 보여 줘")).toContain("admin-setup");
+    // newtools 7회차: 「공식 AI 지침」과 「Alter 쓸 수 있게」가 갈래를 열지 않아 다른 도구로 찾거나 open_work를 한 번 더 불렀다.
+    expect(ids("우리 학교 공식 AI 지침이랑 학습 정보 뭐 있는지 보여 줘")).toContain("admin-setup");
+    expect(ids("우리 학교 학생들도 Alter 쓸 수 있게 해 줘")).toContain("admin-setup");
     expect(workFlowNote([], "학교 공식 지침 하나 추가해 줘")).toContain("manage_ai_library");
   });
 });

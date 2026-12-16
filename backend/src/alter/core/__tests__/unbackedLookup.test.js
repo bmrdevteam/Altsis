@@ -19,6 +19,14 @@ describe("찾아보지 않고 없다고 한 답", () => {
     expect(unbackedLookup({ text: "보드 1개입니다.", called: new Set(), byName })).toEqual([]);
     expect(unbackedLookup({ text, called: new Set(), byName: { has: () => false, get: () => null } })).toEqual([]);
   });
+
+  test("쓰기 도구가 목록을 보이거나 그 항목을 못 찾았다고 끝났으면 찾아본 것이다", () => {
+    // newtools lib-delete-missing: manage_ai_library가 「그 항목을 찾지 못했습니다(학교 공식 항목: …)」로 끝났는데
+    // 학교 자료를 한 번 더 찾게 해 8 Alt가 들었다. 실행 고리가 읽기로 끝난 호출을 read로 넘긴다.
+    const text = "그 지침을 찾을 수 없습니다.";
+    expect(unbackedLookup({ text, called: new Set(["manage_board"]), read: new Set(["manage_board"]), byName })).toEqual([]);
+    expect(unbackedLookup({ text, called: new Set(["open_work", "manage_board"]), read: new Set(["open_work"]), byName })).toHaveLength(1);
+  });
 });
 
 // #1482: 「댓글 2개 달아 줘」→ 되묻기 →「알아서 정해 주세요」 턴에서 도구 없이 "댓글을 달았습니다"라고 답했고 저장되지 않았다.

@@ -35,6 +35,7 @@ import {
   INVALID_FILE_TYPE,
 } from "../messages/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { toMyRoomView } from "../services/boardChatWorkspace.js";
 
 /**
  * @memberof APIs.ChatAPI
@@ -348,12 +349,10 @@ export const findBoardRooms = async (req, res) => {
           if (participant?.lastReadAt) {
             query.createdAt = { $gt: participant.lastReadAt };
           }
-          const unreadCount = await ChatMessage(
-            req.user.academyId
-          ).countDocuments(query);
+          const unreadCount = await ChatMessage(req.user.academyId).countDocuments(query);
           const boardDoc = boardById[String(room.board)];
           return {
-            ...room,
+            ...toMyRoomView(room, req.user._id),
             board: room.board ? String(room.board) : undefined,
             boardName: boardDoc?.name,
             coursePath: resolveCoursePath(boardDoc),

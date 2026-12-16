@@ -26,7 +26,7 @@ import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChat.module.scss";
 import BoardTeamRoomMembersModal from "./BoardTeamRoomMembersModal";
 import ChatSenderLine from "./ChatSenderLine";
-import { formatDate, formatFileSize, formatTime, isGroupStart, isSameDay, mergeMessages } from "./boardChatFormat";
+import { formatDate, formatTime, isGroupStart, isSameDay, mergeMessages } from "./boardChatFormat";
 import { markChatRoomOpen } from "utils/activeChatRoom";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "layout/navbar/chatUi/useSocketReconnect";
@@ -35,6 +35,13 @@ import BoardChatMentionSuggest, { TMentionCandidate } from "./BoardChatMentionSu
 import { useBoardChatScroll } from "./useBoardChatScroll";
 import { activeMentionQuery, boardChatMessageDomId, firstUnreadMessageId, insertMention, mentionsName } from "./boardChatWorkspace";
 import ws from "./boardChatWorkspace.module.scss";
+import BoardChatNoticeBar from "./BoardChatNoticeBar";
+import BoardChatEditBanner from "./BoardChatEditBanner";
+import BoardChatMuteButton from "./BoardChatMuteButton";
+import { useBoardChatEdit } from "./useBoardChatEdit";
+import { useBoardChatNotice } from "./useBoardChatNotice";
+import { useBoardChatFileAttach } from "./useBoardChatFileAttach";
+import BoardChatFilePreview from "./BoardChatFilePreview";
 
 type BoardMember = {
   user: string;
@@ -98,9 +105,6 @@ const BoardChatTab = ({
   const typingTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
 
   // File upload
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Image lightbox
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -136,6 +140,23 @@ const BoardChatTab = ({
         dataExpand: opts?.dataExpand,
       }),
   });
+  const notice = useBoardChatNotice({
+    boardId: board._id,
+    roomId,
+    room,
+    socket,
+    onRoomUpdated,
+  });
+  const attach = useBoardChatFileAttach({ boardId: board._id, roomId, setMessages });
+  const edit = useBoardChatEdit({
+    boardId: board._id,
+    roomId,
+    input: newMessage,
+    setInput: setNewMessage,
+    setMessages,
+    onNoticeChange: notice.setNotice,
+    focusInput: () => setInputFocusNonce((n) => n + 1),
+  });
   const { newBelow, handleScroll: trackScroll, jumpToLatest, flashMessage } =
     useBoardChatScroll({
       areaRef: messagesAreaRef,
@@ -153,7 +174,6 @@ const BoardChatTab = ({
     setIsLoading(true);
     setMessages([]);
     setNewMessage("");
-    setPendingFile(null);
     setTypingUsers([]);
     setHasMore(true);
     setShowSearch(false);
@@ -374,7 +394,9 @@ const BoardChatTab = ({
   };
 
   // 찾기 결과로 옮겨 간다. 아직 안 불러온 옛 메시지면 거기까지 더 불러온다(최대 600개).
-  const handleJumpToMessage = async (target: TChatMessage) => {
+  const handleJumpToMessage = async (
+    target: Pick<TChatMessage, "_id" | "createdAt">
+  ) => {
     if (flashMessage(target._id)) return true;
     let loaded = messages;
     for (let round = 0; round < 6 && loaded.length > 0; round += 1) {
@@ -398,34 +420,18 @@ const BoardChatTab = ({
   const mentionCandidates = mentionPool.filter((m) => m.user !== currentUser?._id);
 
   // Send message
+  const busy = isSending || attach.isUploading || edit.isSaving;
   const handleSend = async () => {
-    if (isSending) return;
+    if (busy) return;
 
-    // File upload
-    if (pendingFile) {
-      setIsSending(true);
-      try {
-        const formData = new FormData();
-        formData.append("file", pendingFile);
-        const { attachment } = await BoardChatAPI.CBoardChatFileUpload({
-          params: { boardId: board._id, roomId },
-          data: formData,
-        });
-        const isImage = pendingFile.type.startsWith("image/");
-        const { message } = await BoardChatAPI.CBoardChatMessage({
-          params: { boardId: board._id, roomId },
-          data: {
-            content: isImage ? "[이미지]" : pendingFile.name,
-            messageType: isImage ? "image" : "file",
-            attachment,
-          },
-        });
-        setMessages((prev) => [...prev, message]);
-        setPendingFile(null);
-      } catch {
-        // error handled by useAPIv2
-      }
-      setIsSending(false);
+    if (attach.pendingFile) {
+      await attach.upload();
+      return;
+    }
+
+    // 메시지 고치는 중이면 보내지 않고 고친다
+    if (edit.editing) {
+      await edit.submit();
       return;
     }
 
@@ -528,42 +534,6 @@ const BoardChatTab = ({
     }
   };
 
-  // Clipboard paste
-  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    for (const item of Array.from(items)) {
-      if (item.type.startsWith("image/")) {
-        const file = item.getAsFile();
-        if (file) {
-          e.preventDefault();
-          setPendingFile(file);
-          break;
-        }
-      }
-    }
-  };
-
-  // Drag & drop
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-  const handleDragLeave = () => setIsDragging(false);
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) setPendingFile(file);
-  };
-
-  // File input
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) setPendingFile(file);
-    e.target.value = "";
-  };
-
   // File download
   const handleFileDownload = (message: TChatMessage) => {
     if (message.attachment?.url) {
@@ -584,9 +554,7 @@ const BoardChatTab = ({
   return (
     <div
       className={style.container}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      {...attach.dropProps}
       style={{ position: "relative", height: "100%", minHeight: 0, border: "none", borderRadius: 0 }}
     >
       <div className={style.room_header}>
@@ -610,6 +578,13 @@ const BoardChatTab = ({
             >
               멤버 {participants.length}
             </button>
+          )}
+          {room && (
+            <BoardChatMuteButton
+              boardId={board._id}
+              room={room}
+              onRoomUpdated={onRoomUpdated}
+            />
           )}
           <button
             type="button"
@@ -635,6 +610,24 @@ const BoardChatTab = ({
         </div>
       </div>
 
+      {notice.notice && (
+        <BoardChatNoticeBar
+          notice={notice.notice}
+          canManage={canManageMembers}
+          onOpen={() => {
+            const target = notice.notice;
+            if (!target) return;
+            handleJumpToMessage({
+              _id: target.message,
+              createdAt: target.sentAt || new Date(0).toISOString(),
+            }).then((found) => {
+              if (!found) window.alert("공지 메시지를 찾지 못했어요.");
+            });
+          }}
+          onUnpin={notice.unpin}
+        />
+      )}
+
       {showSearch && (
         <BoardChatSearchPanel
           boardId={board._id}
@@ -644,7 +637,7 @@ const BoardChatTab = ({
         />
       )}
 
-      {isDragging && (
+      {attach.isDragging && (
         <div className={style.drag_overlay}>
           <span>파일을 여기에 놓으세요</span>
         </div>
@@ -768,13 +761,18 @@ const BoardChatTab = ({
                               삭제된 메시지입니다
                             </span>
                           ) : (
-                            <ChatMessageContent
-                              message={msg}
-                              onImageClick={(url) => setLightboxUrl(url)}
-                              onFileDownload={handleFileDownload}
-                              inBubble
-                              tone={isMine ? "own" : "other"}
-                            />
+                            <>
+                              <ChatMessageContent
+                                message={msg}
+                                onImageClick={(url) => setLightboxUrl(url)}
+                                onFileDownload={handleFileDownload}
+                                inBubble
+                                tone={isMine ? "own" : "other"}
+                              />
+                              {msg.isEdited && (
+                                <span className={ws.edited_mark}>(수정됨)</span>
+                              )}
+                            </>
                           )}
                         </div>
                         {compact && timeHere ? timeMeta : null}
@@ -809,6 +807,22 @@ const BoardChatTab = ({
                                   ? () => handleDeleteMessage(msg._id)
                                   : undefined
                               }
+                              onEdit={
+                                isMine && !msg.isDeleted && msg.messageType === "text"
+                                  ? () => {
+                                      setActiveDeleteId(null);
+                                      edit.start(msg);
+                                    }
+                                  : undefined
+                              }
+                              onPinNotice={
+                                canManageMembers && canQuoteOrReact(msg)
+                                  ? () => {
+                                      setActiveDeleteId(null);
+                                      notice.pin(msg);
+                                    }
+                                  : undefined
+                              }
                             />
                           ) : null}
                           {!compact && timeHere ? timeMeta : null}
@@ -837,47 +851,18 @@ const BoardChatTab = ({
         </div>
       )}
 
-      {/* File preview modal */}
-      {pendingFile && (
-        <div className={style.file_preview_modal}>
-          {pendingFile.type.startsWith("image/") ? (
-            <img
-              src={URL.createObjectURL(pendingFile)}
-              alt="Preview"
-              className={style.preview_image}
-            />
-          ) : (
-            <div className={style.file_info}>
-              <Svg type="file" width="32px" height="32px" />
-              <div className={style.file_details}>
-                <span className={style.file_name}>{pendingFile.name}</span>
-                <span className={style.file_size}>
-                  {formatFileSize(pendingFile.size)}
-                </span>
-              </div>
-            </div>
-          )}
-          <div className={style.preview_actions}>
-            <button
-              className={style.preview_cancel_btn}
-              onClick={() => setPendingFile(null)}
-              disabled={isSending}
-            >
-              취소
-            </button>
-            <button
-              className={style.preview_send_btn}
-              onClick={handleSend}
-              disabled={isSending}
-            >
-              {isSending ? "업로드 중..." : "전송"}
-            </button>
-          </div>
-        </div>
+      {attach.pendingFile && (
+        <BoardChatFilePreview
+          file={attach.pendingFile}
+          busy={attach.isUploading}
+          onCancel={attach.clear}
+          onSend={handleSend}
+        />
       )}
 
       {/* Input */}
       <div className={`${style.input_area} ${ws.composer_wrap}`}>
+        {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
         {mentionQuery !== null && (
           <BoardChatMentionSuggest
             query={mentionQuery}
@@ -889,11 +874,11 @@ const BoardChatTab = ({
           />
         )}
         <input
-          ref={fileInputRef}
+          ref={attach.fileInputRef}
           type="file"
           accept="image/*,.pdf,.hwp,.hwpx,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.zip,.txt,.csv,.json,.md"
           style={{ display: "none" }}
-          onChange={handleFileSelect}
+          onChange={attach.onFileSelect}
         />
         <ChatInputBar
           bare
@@ -901,18 +886,19 @@ const BoardChatTab = ({
           value={newMessage}
           onChange={handleInputChange}
           onSend={handleSend}
-          onPaste={handlePaste}
-          placeholder="메시지를 입력하세요..."
-          disabled={isSending}
-          sendDisabled={isSending || (!newMessage.trim() && !pendingFile)}
-          sendActive={!!(newMessage.trim() || pendingFile)}
-          sendTitle="전송"
+          onPaste={attach.onPaste}
+          onKeyDown={edit.keyDownWhileEditing(handleSend)}
+          placeholder={edit.editing ? "고친 메시지를 입력하세요" : "메시지를 입력하세요..."}
+          disabled={busy}
+          sendDisabled={busy || (!newMessage.trim() && !attach.pendingFile)}
+          sendActive={!!(newMessage.trim() || attach.pendingFile)}
+          sendTitle={edit.editing ? "수정" : "전송"}
           focusNonce={inputFocusNonce}
           leftSlot={
             <button
               type="button"
               className={chatUiStyle.slotBtn}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => attach.fileInputRef.current?.click()}
               title="파일 첨부"
             >
               <Svg type="paperclip" width="20px" height="20px" />
