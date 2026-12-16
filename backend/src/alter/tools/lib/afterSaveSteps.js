@@ -35,6 +35,12 @@ const FOLLOW = {
   // 다시 읽기는 그 글이 있던 곳을 읽는 단계다. 모델이 단계를 적지 않고 "아직 확인되지 않았습니다"로 끝냈다(#787 4R).
   manage_post: [{ action: "show", tool: "read_board_posts", purpose: "보드 다시 읽기" }],
   delete_my_calendar_event: [{ action: "show", tool: "get_my_calendar", purpose: "일정 다시 읽기" }],
+  // "복사하고 복사본의 1·2번 문항 순서를 바꿔 줘": 복제 카드를 누르면 턴이 끝나 고치기가 사라졌다(#1423 31R).
+  // 대상은 복제 카드가 저장한 복사본 id다(원본을 고치지 않는다). 공개는 활동 설정으로 바꾼다.
+  copy_activity: [
+    { action: "publish", tool: "change_setting", purpose: "복사본 공개" },
+    { action: "change", tool: "edit_activity", purpose: "복사본 고치기" },
+  ],
 };
 
 /** 사용자 말의 공개가 만든 뒤 단계인가("만들고 공개로 바꿔 줘"). 그러면 새 글은 비공개 초안으로 만든다. */

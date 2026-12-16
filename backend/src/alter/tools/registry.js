@@ -25,6 +25,7 @@ import readFormResponses from "./defs/readFormResponses.tool.js";
 import gradeResponses from "./defs/gradeResponses.tool.js";
 import setGrading from "./defs/setGrading.tool.js";
 import copyActivity from "./defs/copyActivity.tool.js";
+import deleteBoard from "./defs/deleteBoard.tool.js";
 import getCalendar from "./defs/getCalendar.tool.js";
 import getMyCourses from "./defs/getMyCourses.tool.js";
 import getClassroomUsage from "./defs/getClassroomUsage.tool.js";
@@ -110,6 +111,7 @@ const TOOLS = [
   gradeResponses,
   setGrading,
   copyActivity,
+  deleteBoard,
   getCalendar,
   getMyCalendar,
   getMyDay,
