@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
 import Autofill from "components/input/Autofill";
@@ -10,7 +10,6 @@ import { isSchoolManager } from "utils/schoolManager";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { isSchoolOfficialItem } from "pages/alterLibrary/libraryFilters";
-import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import {
   TAiLibraryItem,
   TAlterSkillId,
@@ -21,6 +20,7 @@ import {
 } from "types/schools";
 import style from "./AISettings.module.scss";
 import { useSeasonMembers } from "./useSeasonMembers";
+import { useAiSettingsLoad } from "./useAiSettingsLoad";
 
 const SUCCESS_MESSAGE = "저장되었습니다.";
 
@@ -179,32 +179,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
     }
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoading(true);
-        await reload();
-      } catch (err) {
-        if (!cancelled) ALERT_ERROR(err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolData._id, currentUser?.academyId]);
-
-  // Alter가 학교 AI 권한·스킬 자료 카드를 반영하면(refresh "school", manage_school_ai) 이 탭의 설정을 다시 읽는다.
-  useEffect(
-    () => onAlterRefresh("school", () => {
-      reload().catch(() => {});
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [schoolData._id, currentUser?.academyId]
-  );
+  useAiSettingsLoad(reload, setLoading, [schoolData._id, currentUser?.academyId]);
 
   const { options: memberOptions } = useSeasonMembers(schoolData._id, seasonId);
 

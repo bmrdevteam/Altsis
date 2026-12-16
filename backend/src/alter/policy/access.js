@@ -66,7 +66,6 @@ export const findAiPermissionException = (exceptions, user) => {
   );
 };
 
-/** 학교 AI 탭 설정이 학기 AI 권한보다 앞서는지(스킬 연결·역할 허용·예외 중 하나라도 있으면). manage_school_ai도 같이 쓴다. */
 export const hasSchoolAiPermissionAuthority = (school) => {
   const perm = school?.aiConfig?.permission;
   return (

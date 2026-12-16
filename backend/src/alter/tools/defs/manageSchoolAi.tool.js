@@ -207,19 +207,19 @@ const plan = async (ctx, data) => {
     if (next.length > MAX_ITEMS_PER_SKILL) return { error: `한 스킬에는 항목을 ${MAX_ITEMS_PER_SKILL}개까지 연결합니다(지금 ${current.length}개). 몇 개를 뺀 뒤 더해 달라고 하세요.` };
     const byId = new Map(items.map((item) => [idText(item), item]));
     const after = next.map((id) => byId.get(id)?.title).filter(Boolean);
-    const verb = data.action === "link" ? ["연결합니다", "연결했습니다"] : ["연결에서 뺍니다", "연결에서 뺐습니다"];
+    const verb = data.action === "link" ? { now: "연결합니다", done: "연결했습니다" } : { now: "연결에서 뺍니다", done: "연결에서 뺐습니다" };
     return {
       ...base,
       body: { skills: { [data.skill]: { instructions: String(school.aiConfig?.skills?.[data.skill]?.instructions || ""), libraryItemIds: next } } },
       expect: { skill: data.skill, libraryItemIds: next },
       title: "학교 AI 스킬 자료 바꾸기",
-      summary: `${label} 스킬에 ${titles} 항목을 ${verb[0]}.`,
-      did: `${label} 스킬에 ${titles} 항목을 ${verb[1]}.`,
+      summary: `${label} 스킬에 ${titles} 항목을 ${verb.now}.`,
+      did: `${label} 스킬에 ${titles} 항목을 ${verb.done}.`,
       card: {
         fields: [
           { label: "학교", value: schoolName },
           { label: "스킬", value: label },
-          { label: "바뀜", value: `${titles} ${verb[0]}` },
+          { label: "바뀜", value: `${titles} ${verb.now}` },
           { label: "바뀐 뒤", value: after.length ? after.join(", ") : "연결 항목 없음" },
         ],
         note: `연결한 학교 공식 지침·학습정보는 이 학교 사람이 ${label} 스킬을 쓸 때 Alter 작성 지침으로 들어갑니다. 학교 관리 > 「AI」 탭의 스킬 설정과 같은 곳에 저장합니다.`,
