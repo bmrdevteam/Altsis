@@ -217,7 +217,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       summary: plan.summary,
       input,
       pin: plan.pin,
-      ...(plan.card ? { details: [plan.card] } : {}),
+      ...(plan.card ? { details: [plan.card].flat() } : {}),
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
     // 쓰기 인자로 받은 저장 뒤 할 일(next_steps)을 카드에 계획으로 붙인다(계획 3단계, lib/afterSaveSteps.js).
@@ -245,7 +245,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     summary,
     items: items.map(({ toolName, input: one, pin }) => ({ toolName, input: one, ...(pin ? { pin } : {}) })),
     // 모든 가지에 표가 있을 때만 표로 보인다. 섞이면 한 가지가 표에서 빠진 것처럼 읽힌다.
-    ...(shown.every((one) => one.card) ? { details: shown.map((one) => ({ title: one.title, ...one.card })) } : {}),
+    ...(shown.every((one) => one.card) ? { details: shown.map((one) => ({ title: one.title, ...[one.card].flat()[0] })) } : {}),
   });
   await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
   Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
