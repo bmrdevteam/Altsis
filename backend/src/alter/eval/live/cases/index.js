@@ -1,4 +1,5 @@
-/** 측정 문제 묶음. 이름 → 묶음. */
+/** 측정 문제 묶음. 이름 → 묶음. 모두 qualityScore.checkCase 하나로 채점한다. */
+import baseline from "./baseline.js";
 import haetsal from "./haetsal.js";
 
-export const EVAL_CASE_SETS = { haetsal };
+export const EVAL_CASE_SETS = { haetsal, baseline };
