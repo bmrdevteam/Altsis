@@ -83,6 +83,23 @@ describe("aiUsageQuota", () => {
     ).rejects.toMatchObject({ code: "ACADEMY_TOKEN_LIMIT", status: 403 });
   });
 
+  test("assertAiUserQuota blocks the owner key until a monthly limit is set", async () => {
+    const user = { _id: "507f1f77bcf86cd799439011" };
+    const noLimit = { plans: { ctrl: { enabled: true, tokenLimit: null } } };
+    await expect(
+      assertAiUserQuota("acad", user, { ...noLimit, aiKeySource: "platform" })
+    ).rejects.toMatchObject({ code: "PLATFORM_KEY_LIMIT_REQUIRED", status: 403 });
+    await expect(
+      assertAiUserQuota("acad", user, { ...noLimit, aiKeySource: "academy" })
+    ).resolves.toBeUndefined();
+    await expect(
+      assertAiUserQuota("acad", user, {
+        plans: { ctrl: { enabled: true, tokenLimit: 100, usedTokens: 10 } },
+        aiKeySource: "platform",
+      })
+    ).resolves.toBeUndefined();
+  });
+
   test("USAGE_LIMIT_EXCEEDED error code is defined", () => {
     expect(AI_ERRORS.USAGE_LIMIT_EXCEEDED).toBe("AI_USAGE_LIMIT_EXCEEDED");
   });

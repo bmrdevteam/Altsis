@@ -83,6 +83,10 @@ export const MESSAGE = new Map<string, string>([
     "ACADEMY_TOKEN_LIMIT",
     "아카데미 이번 달 AI 토큰 한도에 도달했습니다. 소유자에게 한도 상향을 요청하세요.",
   ],
+  [
+    "PLATFORM_KEY_LIMIT_REQUIRED",
+    "이 아카데미의 월 AI 한도가 정해지지 않아 AI를 쓸 수 없습니다. 소유자에게 한도 설정을 요청하세요.",
+  ],
   ["ROOM_NOT_FOUND", "채팅방을 찾을 수 없습니다."],
   ["AI_NOT_ENABLED", "AI 기능이 활성화되지 않았습니다."],
   ["AI_NOT_ENABLED_FOR_SEASON", "이 학기에서 AI 기능이 활성화되지 않았습니다."],
