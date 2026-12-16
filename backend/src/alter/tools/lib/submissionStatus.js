@@ -16,6 +16,7 @@ import { outsideTargets, targetFacts } from "./submissionTargets.js";
 export { targetFacts };
 import { seoulStamp } from "./wallTime.js";
 import { koDateLabel, kstToday } from "../../core/koDates.js";
+import { count, stated, withMustSay } from "../../core/counts.js";
 
 const NAME_CAP = 12;
 const FORM_CAP = 8;
@@ -65,13 +66,33 @@ const cappedNames = (values) => {
 /**
  * 미제출이 있는 양식의 마감 사실. 미제출 명단만 주고 마감을 주지 않아, 다음 턴 "그 학생들한테 마감 지키라고
  * 보내 줘"에서 Alter가 기한을 모르고 선생님께 되물었다(2026-12-12 하루 평가 day-context-remind).
- * answerFacts로 내면 답이 빠뜨려도 모델이 답 안에 넣어 다시 써 대화 기록에 남는다.
+ * 답이 지킬 사실(core/counts)로 내면 답이 빠뜨려도 모델이 답 안에 넣어 다시 써 대화 기록에 남는다.
  */
 export const dueFacts = (rows = []) =>
   rows
     .filter((row) => row?.missingCount > 0 && row?.dueDay)
-    .map((row) => `「${row.form}」 마감: ${row.dueDay}`)
+    .map((row) => stated(`「${row.form}」 마감`, row.dueDay))
     .slice(0, 3);
+
+/**
+ * 양식 하나의 제출 셈을 공통 모양으로(계획 4단계). 응답 대상 = 제출 + 미제출이고, 합은 코드가 부분에서 센다.
+ * 대상이 아닌 사람(작성자·관리자)이 낸 것은 대상 수에 넣지 않고 따로 센다(#1507: 제출 인원이 8명 중 9명으로 엇갈림).
+ */
+export const submissionCounts = (row = {}) => {
+  const form = `「${row.form || "양식"}」`;
+  const out = [
+    count({
+      what: `${form} 응답 대상`,
+      parts: [
+        { label: "제출", n: row.submittedCount || 0 },
+        { label: "미제출", n: row.missingCount || 0 },
+      ],
+      ...(row.noTargets ? { basis: "응답자로 정해진 사람이 없어 미응답자도 없음" } : {}),
+    }),
+  ];
+  if (row.outsideCount) out.push(count({ what: `${form} 응답 대상이 아닌데 낸 사람(작성자·관리자)`, n: row.outsideCount, names: row.outsideNames || [] }));
+  return out;
+};
 
 const dueParts = (closeAt) => {
   const due = seoulStamp(closeAt);
@@ -218,11 +239,10 @@ const ambiguous = (pairs) => ({
 const summarizeRows = (rows) => {
   const submitted = rows.reduce((sum, row) => sum + (row.submittedCount || 0), 0);
   const missing = rows.reduce((sum, row) => sum + (row.missingCount || 0), 0);
-  const facts = [...dueFacts(rows), ...rows.filter((row) => row.noTargets || row.outsideCount).map((row) => `「${row.form}」 ${targetFacts(row)}`).slice(0, 3)];
   return {
     summary: rows.length ? `제출 ${submitted}명 · 미제출 ${missing}명` : "양식 없음",
     forms: rows,
-    ...(facts.length ? { answerFacts: facts } : {}),
+    ...withMustSay([...rows.slice(0, 2).flatMap(submissionCounts), ...dueFacts(rows)]),
   };
 };
 

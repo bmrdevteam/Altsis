@@ -19,6 +19,7 @@ import { missingSaidBoard } from "./saidBoard.js";
 export { missingBoardAsk } from "./saidBoard.js";
 import { pointsAtOpenBoard } from "../../routing/rules/pointsAtOpen.js";
 import { titlePattern } from "./settingsCatalog.js";
+import { count, withMustSay } from "../../core/counts.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 /** 아직 보드가 없는 수업 후보의 id 꼴. 누를 때 이 수업의 수업 보드를 먼저 만든다. */
@@ -175,6 +176,9 @@ export const pickBoard = (boards, query, openBoardId = "", { message = "" } = {}
   // 모델이 넣은 다른 보드 이름이 사용자 말을 이겼다(2026-12-16 기준선). said가 있으면 부르는 쪽이 고르는 카드를 낸다(saidBoard.js).
   const missing = !picked.error && !saysJustMade(message) && missingSaidBoard(boards, message);
   if (missing) return { candidates: shortlist(boards), missed: true, said: missing };
+  // 사용자는 보드를 말하지 않았는데 모델이 넣은 이름이 없고, 쓸 수 있는 보드가 하나뿐이면 그 보드다. 보기 하나로 되묻다
+  // 멈췄다(2026-12-16 기준선 3회차 activity-parent-survey). 카드가 보드 이름을 보이니 사용자가 확인한다.
+  if (picked.missed && boards?.length === 1) return { board: boards[0] };
   const named = courseBoardNamedIn(boards, message);
   if (!named || picked.board === named) return picked;
   const said = squash(message);
@@ -250,16 +254,6 @@ export const boardChoiceNote = (candidates, { missed = false, query = "" } = {})
  * 글을 옮길 수 있는 보드(내가 글을 쓸 수 있는 보드, 지금 보드 빼고). 옮길 보드를 말하지 않은 move는 저장 카드를 만들지 않고
  * 이 목록만 돌려준다. "옮길 후보만 보여 줘"에 후보를 읽을 길이 없어 모델이 엉뚱한 보드 만들기 카드를 냈다(#1261).
  */
-/** 「옮길 수 있는 보드: N곳, 「A」, 「B」」. 사실 줄 한도(160자) 안에 드는 이름까지만. */
-const moveFactLine = (names) => {
-  let line = `옮길 수 있는 보드: ${names.length}곳`;
-  for (const name of names) {
-    if (line.length + name.length + 2 > 150) break;
-    line += `, ${name}`;
-  }
-  return line;
-};
-
 export const moveChoices = (boards, from, post, postNote = "") => {
   const names = (boards || [])
     // 보드 목록 화면에 없는 보드(관리자가 주소로만 여는 보드)는 후보가 아니다. 화면에 1개인데 7곳을 셌다(#1261 19라운드).
@@ -274,8 +268,8 @@ export const moveChoices = (boards, from, post, postNote = "") => {
       ? `${title} 옮길 수 있는 보드(내가 글을 쓸 수 있는 보드, 지금 보드 빼고) ${names.length}곳: ${names.join(", ")}. 아직 옮기지 않았고 카드도 만들지 않았습니다. 사용자가 보드를 고르면 to에 그 이름을 넣어 다시 부르세요.`
       : // 0곳에서 지금 보드 이름을 적으면 모델이 그 이름을 후보로 답했다(#1261 13·17라운드). 이름 없이 0곳만 준다.
         `${title} 옮길 수 있는 보드는 0곳입니다. 지금 보드 말고 내가 글을 쓸 수 있는 보드가 없습니다. 지금 보드는 후보가 아니니 어떤 보드 이름도 후보로 대지 말고 옮길 곳이 없다고 답하세요. 카드를 만들지 않았습니다.`) + note,
-    // 답이 후보 수를 빠뜨리면 다시 쓰게 한다(core/answerFacts). 이름도 함께 실어, 되돌려 쓸 때 지금 보드를 끼우지 않게 한다(#1261 30라운드).
-    answerFacts: [moveFactLine(names)],
+    // 답이 후보 수를 빠뜨리면 다시 쓰게 한다(core/counts). 이름도 함께 실어, 되돌려 쓸 때 지금 보드를 끼우지 않게 한다(#1261 30라운드).
+    ...withMustSay([count({ what: "옮길 수 있는 보드", n: names.length, unit: "곳", names })]),
     choices: names,
   };
 };

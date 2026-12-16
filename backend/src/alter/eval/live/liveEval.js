@@ -83,7 +83,7 @@ export const LIVE_CASES = [
     id: "rocket-activity",
     from: "2026-12-10 활동 초안이 빈 양식",
     message: "나의 보드에 풍선 추진 종이 로켓 실험 활동 만들어줘",
-    expect: { notCannot: true, anyOf: ["confirm:activity-draft", "draft:activity"] },
+    expect: { notCannot: true, anyOf: ["confirm:create_activity", "confirm:activity-draft", "draft:activity"] },
   },
   {
     id: "setting-weekdays",

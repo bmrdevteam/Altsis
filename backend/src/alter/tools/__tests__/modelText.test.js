@@ -20,4 +20,11 @@ describe("모델 인자의 글자 그대로 「\\n」(#1270)", () => {
       ok: true,
     });
   });
+
+  it("빈 칸(null·undefined)은 빼서 optional 스키마가 받게 한다(#1520: 카드 입력이 DB에서 null이 됨)", () => {
+    expect(normalizeModelArgs({ title: "설문", publish: null, due: undefined, fields: [{ label: "a", required: null }] })).toEqual({
+      title: "설문",
+      fields: [{ label: "a" }],
+    });
+  });
 });

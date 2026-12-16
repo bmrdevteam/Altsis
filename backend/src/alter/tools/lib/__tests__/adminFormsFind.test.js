@@ -1,5 +1,6 @@
 import { adminFormElsewhere } from "../adminForms.js";
 import { toolNamesWithDigits } from "../../../core/quotedName.js";
+import { mustSayLines, stated } from "../../../core/counts.js";
 
 const admin = { _id: "u1", auth: "admin" };
 const titles = [
@@ -17,7 +18,7 @@ describe("이름이 맞는 관리자 양식을 모두 준다(#1242 21라운드)"
     const out = await adminFormElsewhere({ academyId: "a", user: admin, deps: { findAdminForms: async () => rows } }, "[Muse 시험]");
     for (const title of titles) expect(out.summary).toContain(`「${title}」`);
     expect(out.summary).toContain("6개");
-    expect(out.answerFacts).toEqual(["이름이 맞는 관리자 양식: 6개"]);
+    expect(mustSayLines(out.mustSay)).toEqual(["이름이 맞는 관리자 양식: 6개"]);
     expect(out.summary).toContain("찾거나 보여 달라는 요청이면");
     // 숫자가 든 제목은 답을 손볼 때 요일을 끼우지 않는 이름이 된다.
     expect(toolNamesWithDigits(out)).toContain("[Muse 시험] 12월15일 양식");
@@ -31,6 +32,6 @@ describe("이름이 맞는 관리자 양식을 모두 준다(#1242 21라운드)"
     const out = await adminFormElsewhere({ academyId: "a", user: { _id: "u1", auth: "member", schools: [] }, deps: { findAdminForms: async () => rows } }, "[Muse 시험]");
     expect(out).toBeNull();
     const mine = await adminFormElsewhere({ academyId: "a", user: admin, deps: { findAdminForms: async () => rows.slice(0, 1) } }, "[Muse 시험]");
-    expect(mine.answerFacts).toBeUndefined();
+    expect(mustSayLines(mine.mustSay)).toEqual([]);
   });
 });

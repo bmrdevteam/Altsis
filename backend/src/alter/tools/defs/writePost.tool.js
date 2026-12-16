@@ -12,7 +12,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { wordsAbout } from "../../core/quotedName.js";
 import { defineTool } from "../defineTool.js";
-import { publishesAfterSave } from "../lib/afterSaveSteps.js";
+import { publishesLater } from "../lib/afterSaveSteps.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, missingBoardAsk, moveChoices, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
@@ -129,12 +129,12 @@ const alertWordsFor = async (ctx, board) => {
       : " 보드 알림 설정에 따라 새 글 알림이 갈 수 있습니다.";
 };
 
-/** 새 글을 지금 공개로 올리라고 했는가(#787). 모델이 publish를 넣어도 말에 없으면 초안. 비공개·공개 전·만든 뒤 공개(#866)는 아님. */
+/** 새 글을 지금 공개로 올리라고 했는가(#787). 모델이 publish를 넣어도 말에 없으면 초안. 비공개·공개 전·남은 일로 적은 공개(#866)는 아님. */
 const PUBLISH_ASK_RE = /(?<!비)공개(?:\s*(?:로|글로|해|하|돼|되|된|까지|상태))|(?:게시|발행)(?:\s*(?:해|하))|모두(?:가|에게)\s*보이게/;
 const PUBLISH_NOT_RE = /(공개\s*(?:하지|말|전|는\s*나중|는\s*아직|안\s*해|않))|비공개/;
-export const asksToPublishNew = (request) => {
+export const asksToPublishNew = (request, ctx) => {
   const text = String(request || "");
-  return PUBLISH_ASK_RE.test(text) && !PUBLISH_NOT_RE.test(text) && !publishesAfterSave(text);
+  return PUBLISH_ASK_RE.test(text) && !PUBLISH_NOT_RE.test(text) && !publishesLater(ctx);
 };
 
 /** 공개·비공개 바꾸기와 옮기기의 카드. 모두 내 글만(plan이 writerOnlyError로 거른다). */
@@ -238,7 +238,7 @@ const plan = async (ctx, asked) => {
     const twin = await sameTitlePost(ctx, board, data);
     const shape = `${lengthNote(data.content)}${lead ? `, 첫 줄 "${lead}"` : ""}`;
     // 공개는 사용자 말이 정한다(모델이 publish를 넣어도 말에 없으면 초안). 글마다 그 제목이 든 문장을 본다(#1474).
-    const publish = Boolean(data.publish) && asksToPublishNew(wordsAbout(ctx?.taskRequest || ctx?.userMessage, data.title, "공개"));
+    const publish = Boolean(data.publish) && asksToPublishNew(wordsAbout(ctx?.taskRequest || ctx?.userMessage, data.title, "공개"), ctx);
     const { publish: _asked, ...rest } = data;
     if (publish) {
       const alertWords = await alertWordsFor(ctx, board);
@@ -318,7 +318,7 @@ const writePost = defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.read) return { read: true, summary: result.summary, ...(result.same ? { same: true } : {}), ...(result.answerFacts ? { answerFacts: result.answerFacts } : {}) };
+    if (result.read) return { read: true, summary: result.summary, ...(result.same ? { same: true } : {}), ...(result.mustSay ? { mustSay: result.mustSay } : {}) };
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     return {
       summary: result.summary,

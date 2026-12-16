@@ -17,6 +17,7 @@ import {
   projectCourseTodo,
   projectSchoolTodo,
 } from "../lib/todoProjection.js";
+import { withMustSay } from "../../core/counts.js";
 
 const TODO_LIMIT_DEFAULT = 20;
 const TODO_LIMIT_MAX = 40;
@@ -157,7 +158,7 @@ export default defineTool({
         display: `${todoSummary(boardItems, courseItems)}${mine}`,
         ...(reminders.length ? { reminders } : {}),
         ...(done.length ? { doneReminders: done.slice(0, REMINDER_LIMIT) } : {}),
-        ...(boardTodoFacts(orderedBoard, todoNow).length ? { answerFacts: boardTodoFacts(orderedBoard, todoNow) } : {}),
+        ...withMustSay(boardTodoFacts(orderedBoard, todoNow)),
         ...(ordered ? { ordered } : {}),
         scope,
         boardCount: boardItems.length,

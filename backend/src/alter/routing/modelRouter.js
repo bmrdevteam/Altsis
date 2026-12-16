@@ -4,7 +4,7 @@
  *
  *  - 도구 없는 단일 호출. 출력은 zod strict로 검사하고 어긋나면 null(규칙 결과를 쓴다).
  *  - dates는 원문 표현과 종류만 받는다. 날짜 계산은 core/koDates.js가 한다(모델이 셈하지 않게).
- *  - steps는 defer_steps와 같은 꼴({ tool, purpose, quote }). tool에는 스킬 id나 갈래 이름을 쓴다.
+ *  - steps는 계획 단계와 같은 꼴({ tool, purpose, quote }). tool에는 스킬 id나 갈래 이름을 쓴다.
  *  - 입력은 판단에 필요한 만큼만: 이번 말과 최근 사용자 말 두 개, 화면 종류. 주민번호·연락처·이메일은
  *    core/safety.js로 가리고, 사용자 글은 <user_text>로 감싸 데이터로 넘긴다.
  *  - 무엇을 실을지만 정한다. 허용 여부는 policy/skillGate.js가 정한다.

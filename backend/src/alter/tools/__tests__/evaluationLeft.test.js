@@ -1,4 +1,5 @@
 import { leftFacts, leftLine, leftTable, withCourseTotals } from "../defs/getCourseEvaluations.tool.js";
+import { mustSayLines } from "../../core/counts.js";
 
 describe("평가 현황의 남은 입력 합계(2026-12-11 측정: 남은 수가 답에서 사라짐)", () => {
   test("교사 몫과 학생 몫을 나눠 센다", () => {
@@ -33,7 +34,7 @@ describe("남은 입력 합계는 답이 꼭 전할 사실", () => {
       { items: [{ label: "점수", left: 4 }, { label: "자기평가", by: "학생", left: 2 }] },
       { items: [{ label: "평가", left: 3 }] },
     ];
-    expect(leftFacts(courses)).toEqual(["남은 입력: 교사 입력 7개, 학생 입력 2개"]);
+    expect(mustSayLines(leftFacts(courses))).toEqual(["남은 입력: 교사 입력 7개, 학생 입력 2개"]);
     expect(leftFacts([{ items: [{ label: "점수", left: 0 }] }])).toEqual([]);
   });
 });

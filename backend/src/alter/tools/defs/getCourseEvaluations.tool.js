@@ -10,6 +10,7 @@ import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { SCHOOL_REACH_NOTE, readsSchoolCourses } from "../lib/courseReach.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { count, factLine, stated, withMustSay } from "../../core/counts.js";
 
 /**
  * 빈칸을 찾아 준 뒤 다음 걸음이 없어 사용자가 다시 물어야 했다(2026-12-11 하루 평가 2차 4번).
@@ -69,13 +70,13 @@ const leftTotals = (courses = []) =>
 
 /**
  * 답이 꼭 전해야 할 남은 입력 합계. 6차에는 첫 문장에 있던 합계가 7차에는 표 아래로 밀리거나
- * 수업별 빈 항목 열과 함께 빠졌다(2026-12-11). 빠지면 core/answerFacts가 모델에게 답 안에 넣어 다시 쓰게 한다.
+ * 수업별 빈 항목 열과 함께 빠졌다(2026-12-11). 빠지면 core/answerFacts가 모델에게 답 안에 넣어 다시 쓰게 한다(모양은 core/counts).
  */
 export const leftFacts = (courses = []) => {
   const { teacher, student } = leftTotals(courses);
   if (!teacher && !student) return [];
-  const parts = [teacher ? `교사 입력 ${teacher}개` : "", student ? `학생 입력 ${student}개` : ""].filter(Boolean);
-  return [`남은 입력: ${parts.join(", ")}`];
+  const parts = [teacher ? { label: "교사 입력", n: teacher } : null, student ? { label: "학생 입력", n: student } : null].filter(Boolean);
+  return [count({ what: "남은 입력", unit: "개", parts, partsOnly: true })];
 };
 
 /**
@@ -124,15 +125,15 @@ export const rosterLine = (otherGrades) => {
 const ROSTER_ASK_RE = /수강생|수강\s*여부|명단|명부|학년이?\s*(?:다른|달라|섞)/;
 
 /**
- * 수강 명단을 물은 턴에 학년이 다른 수강생을 답이 빠뜨리지 않게 하는 사실 줄(core/answerFacts).
+ * 수강 명단을 물은 턴에 학년이 다른 수강생을 답이 빠뜨리지 않게 하는 사실(core/counts).
  * 요약(rosterLine)에만 적었더니 답 표가 「현재 수강생: 예」만 적고 학년 차이는 빼먹었다(#811 재검증).
  * 수강 명단과 상관없는 평가 질문에는 내지 않는다(답 끝에 관계없는 줄이 붙지 않게).
  */
 export const otherGradesFact = (otherGrades, message) => {
-  if (!otherGrades?.count || !ROSTER_ASK_RE.test(String(message || ""))) return "";
+  if (!otherGrades?.count || !ROSTER_ASK_RE.test(String(message || ""))) return null;
   const names = otherGrades.students.map((one) => `${one.name}(${one.grade})`).join(", ");
   const rest = otherGrades.count > otherGrades.students.length ? ` 외 ${otherGrades.count - otherGrades.students.length}명` : "";
-  return `학년이 다른 수강생: ${names}${rest}`;
+  return stated("학년이 다른 수강생", `${names}${rest}`);
 };
 
 const cell = (value) => String(value ?? "").replace(/\|/g, "/").replace(/\s+/g, " ").trim();
@@ -204,8 +205,8 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
         summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}`,
         ...(table ? { table } : {}),
         // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
-        display: [`내 수업 ${found.courses.length}개`, facts[0] || "남은 입력 없음"].join(" · "),
-        ...(facts.length ? { answerFacts: facts } : {}),
+        display: [`내 수업 ${found.courses.length}개`, facts[0] ? factLine(facts[0]) : "남은 입력 없음"].join(" · "),
+        ...withMustSay(facts),
         ...cut,
         courses: withCourseTotals(found.courses),
       };
@@ -236,7 +237,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
           ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
           : ""
       }${roster}${nextStepLine(found)}`,
-      ...(gradeFact ? { answerFacts: [gradeFact] } : {}),
+      ...withMustSay([gradeFact]),
       ...cut,
       courses: found.courses,
       students: found.students,

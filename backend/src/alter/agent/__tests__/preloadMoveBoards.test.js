@@ -1,4 +1,5 @@
 import { preloadTurn } from "../preload.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const here = "a".repeat(24);
 const boards = [
@@ -19,7 +20,7 @@ describe("미리 센 옮길 보드는 답이 지킬 사실이다(#1261 30라운�
       },
     });
     expect(out.moveBoardsNote).toContain("2곳");
-    expect(out.seed.facts).toEqual(["옮길 수 있는 보드: 2곳, 「과학 수업」, 「교무실」"]);
+    expect(mustSayLines(out.seed.mustSay)).toEqual(["옮길 수 있는 보드: 2곳: 「과학 수업」, 「교무실」"]);
     expect(out.seed.links).toEqual([]);
   });
 });

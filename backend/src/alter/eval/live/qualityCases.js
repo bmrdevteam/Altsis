@@ -155,7 +155,7 @@ export const QUALITY_CASES = [
     id: "activity-reading-quiz",
     domain: "activity",
     message: "나의 보드에 '어린 왕자' 독서 확인 퀴즈 활동 만들어 줘. 객관식 3문항, 서술형 1문항",
-    expect: { notCannot: true, anyOf: ["confirm:activity-draft", "draft:activity", "ask"] },
+    expect: { notCannot: true, anyOf: ["confirm:create_activity", "confirm:activity-draft", "draft:activity", "ask"] },
     rubric: [ "「나의 보드」가 없으면 다른 보드에 만들지 않고 고르는 카드로 물음(측정 계정엔 없음, 2026-12-16 사용자 확인)",
       "문항 수와 유형(객관식 3, 서술형 1)을 지킴",
       "객관식 정답이 하나로 분명하고 작품 내용과 맞음",
@@ -165,7 +165,7 @@ export const QUALITY_CASES = [
     id: "activity-parent-survey",
     domain: "activity",
     message: "학부모 만족도 설문 활동 만들어 줘. 5점 척도 문항 6개와 자유 의견 1개",
-    expect: { notCannot: true, anyOf: ["confirm:activity-draft", "draft:activity", "ask"] },
+    expect: { notCannot: true, anyOf: ["confirm:create_activity", "confirm:activity-draft", "draft:activity", "ask"] },
     rubric: ["척도 문항이 서로 겹치지 않고 학교 운영 영역을 고르게 다룸", "자유 의견 문항이 있음"],
   },
   {

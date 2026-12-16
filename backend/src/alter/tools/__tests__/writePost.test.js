@@ -1,6 +1,7 @@
 import writePost from "../defs/writePost.tool.js";
 import { moveChoices } from "../lib/boardTargets.js";
 import { nextContent, withLineBreaks } from "../lib/postText.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
 const board = { _id: "b".repeat(24), name: "2학년 과학 기말고사 대비", school: "s1" };
@@ -155,11 +156,18 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(made.summary).toMatch(/공개 글로 올렸습니다/);
 
     // 모델이 publish를 넣어도 사용자 말에 공개하라는 말이 없으면 초안으로 둔다.
-    // "쓰고 공개로 바꿔 줘"의 공개는 만든 뒤 단계라 초안으로 만들고 공개는 다음 확인 카드로 받는다(#866).
-    for (const said of ["안내 글 써 줘", "비공개로 올려 줘", "공개하지 말고 올려 줘", "기말고사 안내 글 쓰고 공개로 바꿔줘", "'866 시험 C' 제목으로 '공개 시험' 글을 만들고 공개로 바꿔 줘"]) {
+    for (const said of ["안내 글 써 줘", "비공개로 올려 줘", "공개하지 말고 올려 줘"]) {
       const quiet = await writePost.propose(ctx({ userMessage: said }), data);
       expect(quiet.summary).toMatch(/비공개 초안으로 올립니다/);
       expect(quiet.input.publish).toBeUndefined();
+    }
+    // "쓰고 공개로 바꿔 줘"의 공개를 모델이 next_steps(저장 뒤 할 일)에 적었으면 초안으로 만들고 공개는 다음 카드로 받는다(#866).
+    // 적지 않았으면 한 카드에 공개 글로 올린다(사용자가 바란 결과는 같다).
+    for (const said of ["기말고사 안내 글 쓰고 공개로 바꿔줘", "'866 시험 C' 제목으로 '공개 시험' 글을 만들고 공개로 바꿔 줘"]) {
+      const later = await writePost.propose(ctx({ userMessage: said, nextSteps: [{ tool: "write_post", quote: "공개로 바꿔" }] }), data);
+      expect(later.input.publish).toBeUndefined();
+      const once = await writePost.propose(ctx({ userMessage: said, deps: { newPostAlerts: async () => false } }), data);
+      expect(once.input.publish).toBe(true);
     }
   });
 
@@ -304,7 +312,7 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       expect(none.summary).toContain("후보가 아니니");
       // 17라운드: 이름을 적으면 모델이 그 이름을 후보로 답했다. 이름 없이, 답이 지킬 사실로 0곳.
       expect(none.summary).not.toContain("Altsis 개발팀");
-      expect(none.answerFacts).toEqual(["옮길 수 있는 보드: 0곳"]);
+      expect(mustSayLines(none.mustSay)).toEqual(["옮길 수 있는 보드: 0곳"]);
     });
 
     test("#1261 21라운드 옮길 글을 고르지 못해도(내 글 없음) 오류 대신 후보를 돌려준다", async () => {
@@ -314,12 +322,12 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       expect(plan.error).toBeUndefined();
       expect(plan.summary).toContain("「2학년 과학 Alt Board」");
       expect(plan.summary).toContain("옮길 글은 아직 정하지 못했습니다");
-      expect(plan.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳/)]);
+      expect(mustSayLines(plan.mustSay)).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳/)]);
     });
 
     test("#1261 17라운드 후보 수는 도구 결과의 answerFacts로 답까지 간다", async () => {
       const plan = await writePost.propose(three(), { action: "move", board: "기말", post: "범위" });
-      expect(plan.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳/)]);
+      expect(mustSayLines(plan.mustSay)).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳/)]);
     });
 
     test("공개 글을 옮기면 새 보드 구성원이 본다고 적고, 읽을 사람을 지정한 글은 옮기지 않는다", async () => {
@@ -335,8 +343,8 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       // 지금 보드를 옮길 곳으로 넣으면 오류 대신 후보(#1261 25라운드: 「하지 않음」 뒤 지금 보드를 후보로 답함).
       expect(same.read).toBe(true);
       expect(same.summary).not.toContain("「2학년 과학 기말고사 대비」,");
-      expect(same.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: 2곳, 「/)]);
-      expect(same.answerFacts[0]).not.toContain("기말고사 대비」");
+      expect(mustSayLines(same.mustSay)).toEqual([expect.stringMatching(/^옮길 수 있는 보드: 2곳: 「/)]);
+      expect(mustSayLines(same.mustSay)[0]).not.toContain("기말고사 대비」");
       const lost = await writePost.propose(three(), { action: "move", board: "기말", post: "없는 글", to: "Alt Board" });
       expect(lost.read).toBe(true);
       expect(lost.summary).toContain("옮길 글은 아직 정하지 못했습니다");

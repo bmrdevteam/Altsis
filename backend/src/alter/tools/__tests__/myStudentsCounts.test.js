@@ -1,5 +1,6 @@
 import getMyStudents, { requestedCourse, studentCountView } from "../defs/getMyStudents.tool.js";
 import { courseCounts, gradeCounts } from "../lib/myStudents.js";
+import { mustSayLines, partChecks, stated } from "../../core/counts.js";
 
 describe("내 학생 학년별 셈(2026-12-11 9차: 담임반과 수업 학생을 나누지 않음, 기준 학기 없음)", () => {
   const rows = [
@@ -31,13 +32,14 @@ describe("내 학생 학년별 셈(2026-12-11 9차: 담임반과 수업 학생�
       "| 학년 미기재 | 0명 | 1명 | 1명 |",
       "| **합계** | 3명 | 3명 | **6명** |",
     ]);
-    expect(view.answerFacts).toEqual(["맡은 학생: 모두 6명, 담임·부담임 반 3명, 수업에서만 3명", "기준: 2026학년도 4쿼터"]);
+    expect(mustSayLines(view.mustSay)).toEqual(["맡은 학생: 6명", "기준: 2026학년도 4쿼터"]);
+    expect(partChecks(view.mustSay)).toEqual([{ label: "담임·부담임 반", n: 3, unit: "명" }, { label: "수업에서만", n: 3, unit: "명" }]);
   });
 
   test("수업 학생만 있으면 학년별 한 열 표다", () => {
     const view = studentCountView(gradeCounts(rows.filter((row) => row.relations[0] === "문학" || row.relations[0] === "과학")), "");
     expect(view.table).toContain("| 학년 | 학생 수 |");
-    expect(view.answerFacts).toEqual(["맡은 학생: 모두 3명"]);
+    expect(mustSayLines(view.mustSay)).toEqual(["맡은 학생: 3명"]);
   });
 
   test("도구가 표와 사실을 내고, 덜 센 명단이면 내지 않는다", async () => {
@@ -58,13 +60,13 @@ describe("내 학생 학년별 셈(2026-12-11 9차: 담임반과 수업 학생�
     expect(full.error).toBeUndefined();
     expect(full.table).toContain("| **합계** | 3명 | 3명 | **6명** |");
     expect(full.summary).toContain("table을 그대로");
-    expect(full.answerFacts).toContain("기준: 2026학년도 4쿼터");
+    expect(mustSayLines(full.mustSay)).toContain("기준: 2026학년도 4쿼터");
     const partial = await getMyStudents.handler(
       { ...base, listMyStudents: async () => ({ total: 6, students, counts: gradeCounts(rows), partial: true, courses: [] }) },
       {}
     );
     expect(partial.table).toBeUndefined();
-    expect(partial.answerFacts).toBeUndefined();
+    expect(mustSayLines(partial.mustSay)).toEqual([]);
   });
 });
 
@@ -101,7 +103,7 @@ describe("꼭 전할 사실은 요청 범위를 따른다(2026-12-12: 1학년 �
       { ...base, userMessage: "1학년 과학 듣는 학생 명단이랑 결재할 거 알려줘", listMyStudents: async () => found },
       {}
     );
-    expect(out.answerFacts).toEqual(["1학년 과학 수강생: 2명"]);
+    expect(mustSayLines(out.mustSay)).toEqual(["1학년 과학 수강생: 2명"]);
     expect(out.table).toBeUndefined();
     expect(out.summary).toContain("요청한 1학년 과학 수강생은 2명");
   });
@@ -109,7 +111,7 @@ describe("꼭 전할 사실은 요청 범위를 따른다(2026-12-12: 1학년 �
   test("수업 이름이 없거나 둘이 똑같이 맞으면 전체 합계를 그대로 둔다", async () => {
     for (const userMessage of ["내 학생 몇 명이야?", "과학 듣는 애들"]) {
       const out = await getMyStudents.handler({ ...base, userMessage, listMyStudents: async () => found }, {});
-      expect(out.answerFacts[0]).toContain("맡은 학생: 모두 4명");
+      expect(mustSayLines(out.mustSay)[0]).toContain("맡은 학생: 4명");
     }
   });
 
@@ -118,7 +120,7 @@ describe("꼭 전할 사실은 요청 범위를 따른다(2026-12-12: 1학년 �
       { ...base, userMessage: "1학년 과학 듣는 학생 명단", listMyStudents: async () => ({ ...found, courseQuery: "과학" }) },
       { course: "과학" }
     );
-    expect(out.answerFacts).toEqual(["1학년 과학 수강생: 2명"]);
+    expect(mustSayLines(out.mustSay)).toEqual(["1학년 과학 수강생: 2명"]);
     expect(out.students.map((row) => row.name)).toEqual(["가", "나"]);
     expect(out.total).toBe(2);
     expect(out.summary).toContain("‘과학’에 맞는 수업 중 요청한 1학년 과학 수강생만");
@@ -130,7 +132,7 @@ describe("꼭 전할 사실은 요청 범위를 따른다(2026-12-12: 1학년 �
       {}
     );
     expect(out.students).toHaveLength(4);
-    expect(out.answerFacts).toEqual(["1학년 과학 수강생: 2명"]);
+    expect(mustSayLines(out.mustSay)).toEqual(["1학년 과학 수강생: 2명"]);
   });
 
   test("결과가 그 수업 하나뿐이면 결과의 셈이 곧 요청 범위다", () => {

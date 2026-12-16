@@ -10,6 +10,7 @@ import { quoteWith } from "../../core/particle.js";
 import { isSafeAppPath } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
 import { canManageAdminForm } from "../../policy/formAdminAccess.js";
+import { count, withMustSay } from "../../core/counts.js";
 
 export const ADMIN_FORM_TYPE_LABELS = { timetable: "시간표", syllabus: "강의계획서", print: "출력" };
 
@@ -76,8 +77,8 @@ export const adminFormElsewhere = async (ctx, name) => {
     ? `${quoteWith(one.title, "은/는")} 보드 활동 아니라 관리자 양식(${ADMIN_FORM_TYPE_LABELS[one.type] || "양식"})입니다.`
     : `이름이 맞는 관리자 양식이 ${forms.length}개 있습니다(${listed.join(", ")}${rest}). 몇 개인지와 제목은 이 목록 그대로 답하세요.`;
   return {
-    // 여러 개면 개수가 답이 지킬 사실이다(core/answerFacts). 제목은 요약의 「」로 지켜진다(core/quotedName).
-    ...(one ? {} : { answerFacts: [`이름이 맞는 관리자 양식: ${forms.length}개`] }),
+    // 여러 개면 개수가 답이 지킬 수다(core/counts). 제목은 요약의 「」로 지켜진다(core/quotedName).
+    ...(one ? {} : withMustSay([count({ what: "이름이 맞는 관리자 양식", n: forms.length, unit: "개" })])),
     error: "ADMIN_FORM",
     summary: `${what} 찾지 못했다고 하지 마세요. 찾거나 보여 달라는 요청이면 이 양식들을 답하면 됩니다. 고치려는 요청이면, 관리자 양식은 채팅에서 바로 고치지 않고 바로가기로 양식 화면을 연 뒤 그 화면 Alter 입력란에 지금 요청이 채워져 있어 「초안 작성」만 누르면 「해당 부분만 수정」 초안을 양식에 반영한다고 안내하세요.`,
     links,
