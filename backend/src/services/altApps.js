@@ -111,6 +111,20 @@ export async function loadAppContext(academyId, formId, user) {
   return { form, board, app, role, isStaff };
 }
 
+/**
+ * 앱 설계(HTML·정책·컬렉션·파일 목록·공개 링크·내보내기)를 다루는 권한.
+ * 보드 관리자·작성자, 학교 관리자, 앱을 만든 사람만 해당한다. 응답자는 기록 정책(decideAction)으로만 움직인다.
+ * 설계를 바꾸는 길은 모두 이 함수를 거친다. 길마다 따로 확인하면 하나를 빠뜨리기 쉽다.
+ */
+export function assertAppManager(context) {
+  if (!context?.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  return context;
+}
+
+export async function loadManagedAppContext(academyId, formId, user) {
+  return assertAppManager(await loadAppContext(academyId, formId, user));
+}
+
 export async function createAppActivity(academyId, user, input) {
   const board = await Board(academyId).findById(input.board);
   if (!board || board.isActive === false) throw fail(404, "보드를 찾을 수 없습니다.", "NOT_FOUND");
@@ -206,10 +220,7 @@ export async function getAppBundle(academyId, formId, user) {
 }
 
 export async function updateAppDefinition(academyId, formId, user, input) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff && String(context.form.creator) !== String(user._id)) {
-    throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  }
+  const context = await loadManagedAppContext(academyId, formId, user);
   if (input.title != null) context.form.title = String(input.title).slice(0, 120);
   if (input.description != null) context.form.description = String(input.description).slice(0, 2000);
   if (input.openAt !== undefined) context.form.settings.openAt = input.openAt || undefined;
@@ -238,8 +249,7 @@ export async function updateAppDefinition(academyId, formId, user, input) {
 }
 
 export async function saveCollection(academyId, formId, user, input) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   const name = sanitizeCollectionName(input.name);
   const fields = sanitizeFields(input.fields);
   const count = await AltAppCollection(academyId).countDocuments({
@@ -265,8 +275,7 @@ export async function saveCollection(academyId, formId, user, input) {
 }
 
 export async function removeCollection(academyId, formId, user, name) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   const collection = await AltAppCollection(academyId).findOne({
     app: context.app._id,
     name: sanitizeCollectionName(name),
@@ -430,8 +439,7 @@ async function assertFileFields(academyId, appId, fields, data) {
 }
 
 export async function listAssets(academyId, formId, user) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   return AltAppAsset(academyId)
     .find({ app: context.app._id, isActive: true })
     .sort({ createdAt: -1 })
@@ -442,7 +450,7 @@ export async function listAssets(academyId, formId, user) {
 export async function saveAsset(academyId, formId, principal, file, meta = {}) {
   const context = principal.context || (await loadAppContext(academyId, formId, principal.user));
   const purpose = meta.purpose === "asset" ? "asset" : "upload";
-  if (purpose === "asset" && !context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  if (purpose === "asset") assertAppManager(context);
   if (purpose === "upload") {
     const decision = decideAction({
       template: context.app.policyTemplate,
@@ -511,6 +519,28 @@ export async function signedAssetUrl(academyId, formId, principal, assetId) {
   };
 }
 
+/**
+ * 관리자가 아닌 사람은 자기가 올린 응답 파일만, 그 응답을 고칠 수 있을 때만 지운다.
+ * 앱 자료(purpose: asset)는 관리자만 다룬다. 마감 뒤에는 제출한 파일을 지울 수 없다.
+ */
+async function assertCanRemoveOwnUpload(academyId, context, user, asset) {
+  const ownUpload = asset.uploader && String(asset.uploader) === String(user._id);
+  if (!ownUpload || asset.purpose === "asset") throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const decision = decideAction({
+    template: context.app.policyTemplate,
+    role: context.role,
+    linkMode: null,
+    action: asset.record ? "update" : "insert",
+    writeOpen: isWriteOpen(context.form, context.app),
+    isStaff: false,
+  });
+  if (!decision) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  if (decision === "own" && asset.record) {
+    const record = await AltAppRecord(academyId).findOne({ _id: asset.record, isActive: true });
+    if (record && !owns(record, { user })) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  }
+}
+
 export async function removeAsset(academyId, formId, user, assetId) {
   const context = await loadAppContext(academyId, formId, user);
   const asset = await AltAppAsset(academyId).findOne({
@@ -519,16 +549,14 @@ export async function removeAsset(academyId, formId, user, assetId) {
     isActive: true,
   });
   if (!asset) throw fail(404, "파일을 찾을 수 없습니다.", "NOT_FOUND");
-  const ownUpload = asset.uploader && String(asset.uploader) === String(user._id);
-  if (!context.isStaff && !ownUpload) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  if (!context.isStaff) await assertCanRemoveOwnUpload(academyId, context, user, asset);
   asset.isActive = false;
   await asset.save();
   return asset;
 }
 
 export async function issuePublicLink(academyId, formId, user, input, ip) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   const mode = input.mode === "read" ? "read" : "submit";
   context.form.isDraft = false;
   if (context.app.status === "draft") context.app.status = "open";
@@ -556,8 +584,7 @@ export async function issuePublicLink(academyId, formId, user, input, ip) {
 }
 
 export async function revokePublicLink(academyId, formId, user, linkId, ip) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   const link = await AltAppPublicLink(academyId).findOne({ _id: linkId, app: context.app._id });
   if (!link) throw fail(404, "링크를 찾을 수 없습니다.", "NOT_FOUND");
   link.revokedAt = new Date();
@@ -635,10 +662,7 @@ export async function applyPackage(academyId, formId, user, manifest, html) {
 }
 
 export async function exportPackage(academyId, formId, user) {
-  const bundle = await getAppBundle(academyId, formId, user);
-  if (!bundle.isStaff && String(bundle.form.creator) !== String(user._id)) {
-    throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  }
+  const bundle = assertAppManager(await getAppBundle(academyId, formId, user));
   const manifest = validateManifest({
     sdkVersion: "1",
     title: bundle.form.title,
