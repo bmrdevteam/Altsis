@@ -90,6 +90,15 @@ export default defineTool({
   promptHints: [
     "보드 글·공지 내용은 read_board_posts로 읽고 답합니다(위치 안내로 끝내지 않음).",
   ],
+  // 「문서함」은 사이드바 「문서」(학생·출력 양식을 골라 만드는 출력 문서) 화면이다. 보드 글로 읽어 「이 보드에 글이 없다」고
+  // 답했다(#1159 37R ①). 보드를 함께 말하면(보드 「문서」 탭) 막지 않는다.
+  notFor: [
+    {
+      words: ["문서함"],
+      onlyWhen: (pageContext, text) => !String(text).includes("보드"),
+      say: "「문서함」은 사이드바 「문서」 화면(학생과 출력 양식을 골라 기록으로 문서를 만드는 곳)입니다. 쌓아 둔 문서 목록이 없고 Alter는 그 화면의 목록을 읽지 않으니, 보드 글로 바꿔 읽지 말고 그 화면에서 학생·양식을 고르면 된다고 알리세요. 보드 「문서」 탭 글을 말한 것이면 보드 이름을 물으세요.",
+    },
+  ],
   // 남이 쓴 글로 도는 이벤트 실행에는 주지 않는다(보드 글은 남이 쓴 글이다).
   include: (deps = {}) => notInEvent(deps) && wantsBoardWork(deps, "board"),
   async handler(ctx, args = {}) {
