@@ -263,10 +263,8 @@ export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
     ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
     : [];
   const texts = [String(message || ""), ...said];
-  // 말은 지금 화면에서 읽는다: 보드 화면의 「양식 복사」는 관리자 양식 갈래를 열지 않는다(#1353, skills/work quietWhen).
-  return WORK_SKILLS.filter((skill) => onPage.includes(skill.family) || texts.some((text) => saysWorkSkill(skill, text, pageContext))).map(
-    (skill) => skill.family
-  );
+  const says = (skill) => texts.some((text) => saysWorkSkill(skill, text, pageContext)); // 말은 지금 화면에서 읽는다(#1353 quietWhen)
+  return WORK_SKILLS.filter((skill) => onPage.includes(skill.family) || says(skill)).map((skill) => skill.family);
 };
 
 /** 보드 갈래(활동·보드·결재) 일인가. 일정 갈래는 보드 일이 아니다. */
