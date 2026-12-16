@@ -1,4 +1,4 @@
-import { dropRepeatedParagraphs, factsLeftOut, factsLeftOutNote, missingFacts, normalizeDates } from "../answerFacts.js";
+import { dropRepeatedParagraphs, factOnly, factsLeftOut, factsLeftOutNote, missingFacts, normalizeDates } from "../answerFacts.js";
 
 describe("답이 꼭 전해야 할 사실", () => {
   test("합계와 기준이 빠지면 빠진 줄로 낸다(2026-12-11 7차: 학년별 인원 합계 159명과 기준 학기가 빠짐)", () => {
@@ -15,6 +15,17 @@ describe("답이 꼭 전해야 할 사실", () => {
   test("답이 이미 말한 사실은 붙이지 않는다(쉼표·띄어쓰기 달라도)", () => {
     const answer = "현재 학기(2026학년도 4쿼터) 재학생은 모두 1,159 명입니다.";
     expect(factsLeftOut(answer, ["합계 1159명", "기준: 2026학년도 4쿼터"])).toEqual([]);
+  });
+
+  test("모델에게 하는 지시 문장은 돌려보내지 않고 사실 문장만 남긴다(#1460 재검증: 「…쓰지 마세요」가 답에 나옴)", () => {
+    expect(missingFacts("교사는 5명입니다.", ["학교에 속한 계정 전체는 49명입니다. 이 수를 교사 수로 쓰지 마세요"])).toEqual([
+      "학교에 속한 계정 전체는 49명입니다.",
+    ]);
+    expect(missingFacts("답", ["이 값으로 바로 답하세요(검색하지 않아도 됩니다)."])).toEqual([]);
+    expect(factOnly("이름에 「X」가 들어간 보드는 없습니다(전체 3개: A, B, C). 다른 보드를 표로 그리지 말고, 없다고 답하세요.")).toBe(
+      "이름에 「X」가 들어간 보드는 없습니다(전체 3개: A, B, C).",
+    );
+    expect(factOnly("합계 1.5시간. 기준 2학기")).toBe("합계 1.5시간. 기준 2학기");
   });
 
   test("다른 숫자의 일부는 같은 숫자가 아니다", () => {
