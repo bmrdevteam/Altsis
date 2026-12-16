@@ -132,6 +132,13 @@ export const deleteSchoolMemory = async ({ academyId, user, schoolId, id }) => {
   if (result.deletedCount !== 1) throw notFound();
 };
 
+/** 학교 맥락 개수. 읽을 수 없으면 null(프롬프트 기억 칸이 「읽지 않음」과 「0개」를 가른다, #1361). */
+export const countSchoolMemories = async ({ academyId, user, schoolId }) => {
+  const school = String(schoolId || "");
+  if (!mongoose.Types.ObjectId.isValid(school) || !canReadSchoolMemory(user, school)) return null;
+  return AlterMemory(academyId).countDocuments(liveOf(school));
+};
+
 /** 프롬프트에 넣을 학교 맥락. 소속이 아니면 빈 글. 최근 것부터 SCHOOL_MEMORY_LIMITS.prompt 안에서 자른다. */
 export const schoolPromptNote = async ({ academyId, user, schoolId }) => {
   const school = String(schoolId || "");
