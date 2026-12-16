@@ -107,6 +107,13 @@ describe("create_course(#1159 P1-11)", () => {
     expect(out.summary).toContain("entries");
   });
 
+  test("틀린 칸 이름과 빈 필수 칸을 한 번에 알린다(고칠 때마다 다시 부르지 않게)", async () => {
+    const out = await tool.propose(ctx(), { ...ASK, entries: [{ field: "없는 칸", value: "x" }] });
+    expect(out.summary).toContain("없는 칸: 강의계획서 양식에 없는 칸");
+    expect(out.summary).toContain("양식의 칸:");
+    expect(out.summary).toContain("필수 칸");
+  });
+
   test("카드는 기본 항목과 넣을 강의계획서 칸을 따로 보여 준다(지은 초안을 누르기 전에 보게)", async () => {
     const card = await tool.propose(ctx(), ASK);
     expect(card.card).toHaveLength(2);
