@@ -65,6 +65,11 @@ describe("업무 스킬 목록", () => {
     expect(ids("사이드바 목표에서 학생 기록 섹션 숨겨 줘")).toContain("admin-setup");
     expect(ids("목표 표시에서 교사 총 학점 목표 20으로")).toContain("admin-setup");
     expect(ids("학교 대시보드 요약해 줘")).toContain("admin-setup");
+    // #1159 P1-5: 학교 AI 탭(역할·사람별 AI 허용, 스킬 자료 연결)은 학기 준비 갈래에서 manage_school_ai로.
+    expect(ids("학생도 AI 쓰게 해 줘")).toContain("admin-setup");
+    expect(ids("김하늘 학생 AI 사용 권한 예외로 막아 줘")).toContain("admin-setup");
+    expect(ids("수업 스킬에 수업 설계 지침 연결해 줘")).toContain("admin-setup");
+    expect(workFlowNote([], "학생도 AI 쓰게 해 줘")).toContain("manage_school_ai");
   });
 });
 

@@ -56,7 +56,7 @@ const hasSchoolSkillConfig = (school) =>
     Object.keys(school.aiConfig.skills).length > 0
   );
 
-const findAiPermissionException = (exceptions, user) => {
+export const findAiPermissionException = (exceptions, user) => {
   const id = String(user?._id || "").trim();
   const login = String(user?.userId || "").trim();
   return (exceptions || []).find(
@@ -66,7 +66,7 @@ const findAiPermissionException = (exceptions, user) => {
   );
 };
 
-const hasSchoolAiPermissionAuthority = (school) => {
+export const hasSchoolAiPermissionAuthority = (school) => {
   const perm = school?.aiConfig?.permission;
   return (
     hasSchoolSkillConfig(school) ||
