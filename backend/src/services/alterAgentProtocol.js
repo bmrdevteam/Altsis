@@ -523,6 +523,8 @@ export const runAgentLoop = async ({
   // 같은 호출 되풀이·이어진 실패를 일찍 끊고 까닭을 남긴다(core/loopStop.js).
   const guard = createLoopGuard(stableArgs);
   const answerFactList = () => [...factsByTool.values()].flat();
+  // 답이 빠뜨린 도구 사실(카드·영어 턴은 안 봄). 답을 끝내는 모든 길이 거친다(#1475).
+  const factsToCheck = (answer) => (!draft && !confirmation && requestLanguage(userMessage) !== "en" ? factsLeftOut(answer, [...factsByTool.values()].filter((rows) => rows.length)) : []);
   if (seed?.facts?.length) { factsByTool.set("_preload", seed.facts); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
   // 도구가 돌려준 사실의 짧은 사본. 답을 다시 손보는 단계(추천 고쳐 쓰기)가 답에 없던 확인된 사실
   // (예: 화요일 5·6교시가 연속 수업)을 근거로 쓸 수 있게 한다. 화면이나 응답으로는 내보내지 않는다.
@@ -814,8 +816,7 @@ export const runAgentLoop = async ({
           if (pendingRedo && !redoNudged && !draft && !confirmation) {
             redoNudged = true;
             emit("step", { message: `${pendingRedo.label} 다시 하는 중…` });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label, pendingRedo.next) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_redo", { error: redoNote(pendingRedo.name, pendingRedo.label, pendingRedo.next) }) });
             continue;
           }
           // 빈 답은 한 번 돌려보내 까닭과 다음 행동을 쓰게 한다(#1247, core/emptyAnswer.js).
@@ -828,8 +829,7 @@ export const runAgentLoop = async ({
           if (claims.length) {
             claimNudged = true;
             emit("step", { message: "답을 카드에 맞추는 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_card", { note: pendingClaimNote(claims, confirmation.summary) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_card", { note: pendingClaimNote(claims, confirmation.summary) }) });
             finalOnly = true;
             continue;
           }
@@ -837,29 +837,22 @@ export const runAgentLoop = async ({
           if (missing.length) {
             mustReadNudged = true;
             emit("step", { message: "빠진 확인 하는 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_read", { note: mustReadNote(missing) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_read", { note: mustReadNote(missing) }) });
             continue;
           }
           // 도구가 확정한 사실을 답이 빠뜨렸으면 한 번 돌려보내 모델이 답 안에 넣어 다시 쓰게 한다. 카드 턴과 영어 턴은 그대로.
-          const leftOut =
-            !factsNudged && offerBase === null && !draft && !confirmation && requestLanguage(userMessage) !== "en"
-              ? factsLeftOut(action.text, [...factsByTool.values()].filter((rows) => rows.length))
-              : [];
+          const leftOut = !factsNudged && offerBase === null ? factsToCheck(action.text) : [];
           if (leftOut.length) {
-            factsNudged = true;
+            factsNudged = finalOnly = true;
             emit("step", { message: "빠진 사실 넣는 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(leftOut) }) });
-            finalOnly = true;
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(leftOut) }) });
             continue;
           }
           const clash = !keysNudged && !confirmation ? keyClash(userMessage, action.text) : null;
           if (clash) {
             keysNudged = true;
             emit("step", { message: "정답 위치 맞추는 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_keys", { note: keyClashNote(clash) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_keys", { note: keyClashNote(clash) }) });
             finalOnly = true;
             continue;
           }
@@ -867,8 +860,7 @@ export const runAgentLoop = async ({
             offerNudged = true;
             offerBase = action.text;
             emit("step", { message: "다음 할 일 정리 중…" });
-            messages.push({ role: "assistant", content: turn.text });
-            messages.push({ role: "user", content: wrapToolResult("_offer", { note: offerNote(pendingOffer) }) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_offer", { note: offerNote(pendingOffer) }) });
             finalOnly = true;
             continue;
           }
@@ -948,6 +940,13 @@ export const runAgentLoop = async ({
     const parsed = parseAgentAction(closing.text);
     if (closing.toolCalls.length || parsed.type !== "final" || !parsed.text) {
       return done({ text: CAP_FALLBACK, toolSteps, capped: !ruled, steps });
+    }
+    const closingLeftOut = !factsNudged ? factsToCheck(parsed.text) : []; // 멈춘 길의 답도 사실을 지킨다(#1475: 범위 수를 뒤집은 답)
+    if (closingLeftOut.length) {
+      emit("step", { message: "빠진 사실 넣는 중…" });
+      messages.push({ role: "assistant", content: closing.text }, { role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(closingLeftOut) }) });
+      const again = await ask(true), fixed = parseAgentAction(again.text);
+      if (!again.toolCalls.length && fixed.type === "final" && fixed.text) return done({ text: fixed.text, toolSteps, capped: !ruled, steps });
     }
     return done({ text: parsed.text, toolSteps, capped: !ruled, steps });
   }

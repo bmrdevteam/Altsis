@@ -106,6 +106,10 @@ describe("복사 뒤 복사본 고치기(#1423 31R)", () => {
     expect(clause).toBe("복사본의 1번과 2번 문항 순서를 바꿔 줘");
     expect(afterSaveStep("copy_activity", clause)).toMatchObject({ tool: "edit_activity", quote: clause });
     expect(afterSaveStep("copy_activity", afterSaveClause("'가을 설문'을 복제한 뒤 공개로 바꿔 줘"))).toMatchObject({ tool: "change_setting" });
+    // 「복사하면서」도 잇는 말이다(#1474: 새 대화 첫 요청에서 복사만 하고 끝남).
+    const along = afterSaveClause("지금 연 '[피클 시험] 35R 원본' 활동을 '[피클 시험] 35R 사본5'라는 이름으로 복사하면서, 복사본의 문항 순서를 '시간대, 이름'으로 바꿔 줘");
+    expect(along).toBe("복사본의 문항 순서를 '시간대, 이름'으로 바꿔 줘");
+    expect(afterSaveStep("copy_activity", along)).toMatchObject({ tool: "edit_activity" });
     // 「복사본」이라는 낱말만으로는 순서 말이 아니다.
     expect(afterSaveClause("복사본 이름을 '가을 설문 2'로 해 줘")).toBe("");
   });
