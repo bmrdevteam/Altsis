@@ -72,7 +72,7 @@ export const missingSaidBoard = (boards, message) => {
 /**
  * 말한 보드가 없을 때 코드가 만드는 고르는 카드. 보기는 고를 수 있는 보드(앞 6곳)와, 쓰기면 「새 보드 만들기」.
  * 모델이 후보 이름을 옮겨 적어 묻거나, 아무 보드나 고르거나, 묻지 않고 보드를 만드는 일을 막는다.
- * @returns {{ ask: object|null, summary: string }}
+ * @returns {{ ask: object|null, summary: string, error: string }} error는 summary와 같다(부르는 쪽이 오류로 돌려줌).
  */
 export const missingBoardAsk = (ctx, { phrase, candidates = [], what = "할", allowNew = true } = {}) => {
   const list = (Array.isArray(candidates) ? candidates : []).slice(0, 6);
@@ -82,13 +82,14 @@ export const missingBoardAsk = (ctx, { phrase, candidates = [], what = "할", al
     "보드를 고르는 카드를 띄웠습니다. 다른 보드를 대신 고르거나 보드를 만들지 말고, 그 보드를 찾지 못해 어디에 " +
     `${what}지 물었다고 한두 문장으로 답하세요. 아직 아무것도 저장하지 않았습니다.`;
   const interactive = !ctx?.mode || ctx.mode === "chat";
-  if (!interactive || ctx?.decideForMe || (!list.length && !allowNew)) return { ask: null, summary };
+  if (!interactive || ctx?.decideForMe || (!list.length && !allowNew)) return { ask: null, summary, error: summary };
   const options = [
     ...list.map((board) => ({ label: (labelOf(board) || "보드").slice(0, 60), ref: String(board._id) })),
     ...(allowNew ? [{ label: "새 보드 만들기", description: `「${phrase}」 이름으로 새 보드를 만들어요` }] : []),
   ];
   return {
     summary,
+    error: summary,
     ask: {
       id: crypto.randomBytes(8).toString("hex"),
       question: `${quoteWith(phrase, "을/를")} 찾지 못했어요. 어느 보드에 ${what}까요?`,

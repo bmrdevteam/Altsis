@@ -17,7 +17,7 @@ import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { missingBoardAsk } from "../lib/saidBoard.js";
-import { activityBody, activityCardSummary, activitySpecShape, specIssue } from "../lib/activitySpec.js";
+import { activityBody, activityCardSummary, activityCardTable, activitySpecShape, specIssue } from "../lib/activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
 import { keepQuotedName, wordsAbout } from "../../core/quotedName.js";
@@ -117,7 +117,8 @@ const createActivity = defineTool({
       courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish });
     // 누를 때는 이름이 아니라 고른 보드로 다시 찾는다(그사이 이름이 바뀌거나 같은 이름이 생겨도 같은 보드).
     const target = `activity:${picked.board._id}|${squash(data.title)}`;
-    return { summary, input: { ...data, publish: publish || undefined, board: String(picked.board._id) }, target };
+    const card = activityCardTable({ boardName: boardLabel(picked.board), spec: data, body, publish }); // 문항·보기·정답을 카드 표로
+    return { summary, card, input: { ...data, publish: publish || undefined, board: String(picked.board._id) }, target };
   },
   async commit(ctx, data) {
     const boards = await loadTargets(ctx);

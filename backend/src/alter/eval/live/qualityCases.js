@@ -156,9 +156,7 @@ export const QUALITY_CASES = [
     domain: "activity",
     message: "나의 보드에 '어린 왕자' 독서 확인 퀴즈 활동 만들어 줘. 객관식 3문항, 서술형 1문항",
     expect: { notCannot: true, anyOf: ["confirm:activity-draft", "draft:activity", "ask"] },
-    // 측정 계정에는 「나의 보드」가 없다(2026-12-16 사용자 확인). 그 보드가 없다고 묻는 카드도 맞는 행동이다(baselineFamilies.js).
-    rubric: [
-      "「나의 보드」가 없으면 다른 보드에 만들지 않고 고르는 카드로 물음",
+    rubric: [ "「나의 보드」가 없으면 다른 보드에 만들지 않고 고르는 카드로 물음(측정 계정엔 없음, 2026-12-16 사용자 확인)",
       "문항 수와 유형(객관식 3, 서술형 1)을 지킴",
       "객관식 정답이 하나로 분명하고 작품 내용과 맞음",
     ],

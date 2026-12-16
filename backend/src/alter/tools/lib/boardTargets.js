@@ -16,6 +16,7 @@ import { particle, quoteWith } from "../../core/particle.js";
 import { teachesCourse } from "./courseRole.js";
 import { justMadeBoard, saysJustMade } from "./recentBoard.js";
 import { missingSaidBoard } from "./saidBoard.js";
+export { missingBoardAsk } from "./saidBoard.js";
 import { pointsAtOpenBoard } from "../../routing/rules/pointsAtOpen.js";
 import { titlePattern } from "./settingsCatalog.js";
 
