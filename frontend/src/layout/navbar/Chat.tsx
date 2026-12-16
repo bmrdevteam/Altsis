@@ -16,7 +16,7 @@ import { subscribeOpenChatPanel, TOpenChatPanel } from "utils/chatPanelEvents";
 import { closeReadChatTray } from "utils/pushTray";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "./chatUi/useSocketReconnect";
-import { isQuietNewMessage, roomBadgeCount } from "pages/boards/altBoard/boardChatWorkspace";
+import { boardBadgeTotal, isQuietNewMessage } from "pages/boards/altBoard/boardChatWorkspace";
 
 /** 목록에 아직 없는 보드 채팅방 (보드 화면이 알려 준 id만으로 연다) */
 const boardRoomStub = (roomId: string, boardId: string): TChatRoom => {
@@ -68,7 +68,7 @@ const Chat = () => {
   const applyUnreadTotal = (dmRooms: TChatRoom[], board: TChatRoom[]) => {
     const count =
       dmRooms.reduce((sum, room) => sum + (room.unreadCount ?? 0), 0) +
-      board.reduce((sum, room) => sum + roomBadgeCount(room), 0);
+      boardBadgeTotal(board);
     setUnreadCount(count);
     updateChatAppBadge(count);
   };

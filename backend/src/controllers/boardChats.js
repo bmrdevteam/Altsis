@@ -37,11 +37,10 @@ import {
   sendBoardChatPushes,
   toMyRoomView,
 } from "../services/boardChatWorkspace.js";
-import { syncNoticeWithMessage } from "../services/boardChatMessageEdit.js";
+import { dropNoticeOfDeletedMessage } from "../services/boardChatMessageEdit.js";
 import {
   emitChatEvent,
   serializeReactions,
-  toggleMessageReaction,
 } from "../services/chatMessageExtras.js";
 import { chatMulter, isImageFile } from "../_s3/chatMulter.js";
 import { signUrlForView } from "../_s3/fileBucket.js";
@@ -811,17 +810,12 @@ export const deleteBoardChatRoomMessage = async (req, res) => {
     message.isDeleted = true;
     await message.save();
 
-    // 공지로 올린 메시지를 지우면 공지도 내린다
-    if (syncNoticeWithMessage(room, message)) {
-      await room.save();
-      emitChatEvent({
-        ioChat: getIoChat(),
-        academyId: req.user.academyId,
-        participants: room.participants,
-        event: "room_notice",
-        payload: { room: room._id, notice: null },
-      });
-    }
+    await dropNoticeOfDeletedMessage({
+      ioChat: getIoChat(),
+      academyId: req.user.academyId,
+      room,
+      message,
+    });
 
     if (
       room.lastMessage?.sentAt &&
@@ -847,62 +841,6 @@ export const deleteBoardChatRoomMessage = async (req, res) => {
     }
 
     return res.status(200).send({});
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
-  }
-};
-
-/**
- * PUT /boards/:_id/chat/rooms/:roomId/messages/:messageId/reactions
- */
-export const toggleBoardChatRoomReaction = async (req, res) => {
-  try {
-    const { board, error } = await getBoardAndVerifyMember(req);
-    if (error) return res.status(error.status).send({ message: error.message });
-
-    const { room, error: roomError } = await getVerifiedRoom(req, board);
-    if (roomError) {
-      return res.status(roomError.status).send({ message: roomError.message });
-    }
-
-    const message = await ChatMessage(req.user.academyId).findById(
-      req.params.messageId
-    );
-    if (!message) {
-      return res.status(404).send({ message: __NOT_FOUND("message") });
-    }
-    if (message.room.toString() !== room._id.toString()) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-
-    const result = await toggleMessageReaction({
-      ChatMessage,
-      academyId: req.user.academyId,
-      message,
-      user: req.user,
-      emoji: req.body?.emoji,
-    });
-    if (result.error) {
-      return res
-        .status(result.error.status)
-        .send({ message: result.error.message });
-    }
-
-    emitChatEvent({
-      ioChat: getIoChat(),
-      academyId: req.user.academyId,
-      participants: room.participants,
-      exceptUserId: req.user._id,
-      event: "message_reaction",
-      payload: {
-        room: room._id,
-        messageId: message._id,
-        reactions: result.reactions,
-      },
-    });
-
-    return res.status(200).send({ reactions: result.reactions });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });

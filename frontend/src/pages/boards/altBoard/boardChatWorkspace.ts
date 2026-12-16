@@ -56,6 +56,11 @@ export function roomBadgeCount(room: Pick<TChatRoom, "unreadCount" | "isMuted">)
   return room.isMuted ? 0 : room.unreadCount ?? 0;
 }
 
+/** 보드 채팅방들의 뱃지 합 (알림 끈 방 제외) */
+export function boardBadgeTotal(rooms: Pick<TChatRoom, "unreadCount" | "isMuted">[]) {
+  return rooms.reduce((sum, room) => sum + roomBadgeCount(room), 0);
+}
+
 /** 새 메시지 소켓 알림이 알림을 끈 방에서 온 것이고 나를 멘션하지도 않았는지 (소리·뱃지 건너뜀) */
 export function isQuietNewMessage(
   data: { muted?: boolean; message?: Pick<TChatMessage, "content"> },

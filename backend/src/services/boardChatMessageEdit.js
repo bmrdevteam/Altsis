@@ -3,6 +3,7 @@
  * @namespace Services.BoardChatMessageEdit
  */
 import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED } from "../messages/index.js";
+import { emitChatEvent } from "./chatMessageExtras.js";
 
 /** 고친 본문 최대 길이 (보내기와 같은 말풍선에 들어가는 정도) */
 export const MAX_EDIT_LENGTH = 5000;
@@ -91,5 +92,22 @@ export const syncNoticeWithMessage = (room, message) => {
 export const syncLastMessageWithEdit = (room, message, latestMessageId) => {
   if (!room?.lastMessage || !sameId(message?._id, latestMessageId)) return false;
   room.lastMessage.content = String(message.content).substring(0, 100);
+  return true;
+};
+
+/**
+ * 공지로 올린 메시지를 지웠으면 공지를 내리고 방 사람 모두에게 알린다.
+ * @returns {Promise<boolean>} 공지를 내렸으면 true
+ */
+export const dropNoticeOfDeletedMessage = async ({ ioChat, academyId, room, message }) => {
+  if (!syncNoticeWithMessage(room, message)) return false;
+  await room.save();
+  emitChatEvent({
+    ioChat,
+    academyId,
+    participants: room.participants,
+    event: "room_notice",
+    payload: { room: room._id, notice: null },
+  });
   return true;
 };

@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useEffect, useRef, useState } from "react";
+import { Dispatch, KeyboardEvent, SetStateAction, useEffect, useRef, useState } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import { TChatMessage, TChatRoomNotice } from "types/chat";
 
@@ -81,5 +81,19 @@ export function useBoardChatEdit({
     }
   };
 
-  return { editing, isSaving, start, cancel: finish, submit };
+  /** 고치는 동안만 입력칸 키 처리: Esc 취소, Enter 저장. 입력칸에 onKeyDown을 넘기면 기본 Enter 처리가 빠지므로 평소엔 undefined. */
+  const keyDownWhileEditing = (save: () => void) =>
+    editing
+      ? (e: KeyboardEvent<HTMLTextAreaElement>) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            finish();
+          } else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            save();
+          }
+        }
+      : undefined;
+
+  return { editing, isSaving, start, cancel: finish, submit, keyDownWhileEditing };
 }

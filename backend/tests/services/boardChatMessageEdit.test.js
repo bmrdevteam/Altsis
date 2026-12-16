@@ -2,6 +2,7 @@ import {
   MAX_EDIT_LENGTH,
   buildRoomNotice,
   canPinAsNotice,
+  dropNoticeOfDeletedMessage,
   getEditError,
   messagePreview,
   syncLastMessageWithEdit,
@@ -96,5 +97,52 @@ describe("syncLastMessageWithEdit", () => {
     expect(target.lastMessage.content).toBe("회의는 4시");
     expect(syncLastMessageWithEdit(target, textMessage({ content: "다른 글" }), "m2")).toBe(false);
     expect(target.lastMessage.content).toBe("회의는 4시");
+  });
+});
+
+describe("dropNoticeOfDeletedMessage", () => {
+  const makeIo = () => {
+    const sent = [];
+    return {
+      sent,
+      to: (channel) => ({ emit: (event, payload) => sent.push({ channel, event, payload }) }),
+    };
+  };
+
+  test("지운 메시지가 공지면 공지를 내리고 방 사람 모두에게 알린다", async () => {
+    const save = jest.fn();
+    const target = {
+      _id: "room1",
+      notice: { message: "m1", content: "회의는 3시" },
+      participants: [{ userId: "kim" }, { userId: "lee" }],
+      save,
+    };
+    const ioChat = makeIo();
+    const dropped = await dropNoticeOfDeletedMessage({
+      ioChat,
+      academyId: "a1",
+      room: target,
+      message: textMessage({ isDeleted: true }),
+    });
+    expect(dropped).toBe(true);
+    expect(target.notice).toBeNull();
+    expect(save).toHaveBeenCalled();
+    const notices = ioChat.sent.filter((s) => s.event === "room_notice");
+    expect(notices.map((s) => s.channel)).toEqual(["chat:a1:kim", "chat:a1:lee"]);
+    expect(notices[0].payload).toEqual({ room: "room1", notice: null });
+  });
+
+  test("다른 메시지를 지우면 공지는 그대로 둔다", async () => {
+    const save = jest.fn();
+    const target = { _id: "room1", notice: { message: "m9" }, participants: [], save };
+    const dropped = await dropNoticeOfDeletedMessage({
+      ioChat: makeIo(),
+      academyId: "a1",
+      room: target,
+      message: textMessage({ isDeleted: true }),
+    });
+    expect(dropped).toBe(false);
+    expect(target.notice).toEqual({ message: "m9" });
+    expect(save).not.toHaveBeenCalled();
   });
 });

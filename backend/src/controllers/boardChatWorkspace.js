@@ -2,7 +2,7 @@
  * BoardChatWorkspaceAPI namespace
  * @namespace APIs.BoardChatWorkspaceAPI
  *
- * @description 보드 채팅 워크스페이스 기능: 메시지 수정, 방 공지 고정, 방별 알림 끄기.
+ * @description 보드 채팅 워크스페이스 기능: 메시지 수정·반응, 방 공지 고정, 방별 알림 끄기.
  * 보드 멤버·방 참여자 확인은 boardChats 컨트롤러의 도우미를 같이 쓴다.
  */
 import { logger } from "../log/logger.js";
@@ -18,6 +18,7 @@ import {
 import {
   emitChatEvent,
   serializeReactions,
+  toggleMessageReaction,
 } from "../services/chatMessageExtras.js";
 import { getIoChat } from "../utils/webSocket.js";
 import {
@@ -220,6 +221,65 @@ export const setBoardChatRoomMute = async (req, res) => {
     participant.isMuted = req.body.muted;
     await room.save();
     return res.status(200).send({ isMuted: participant.isMuted });
+  } catch (err) {
+    logger.error(err.message);
+    return res.status(500).send({ message: SERVER_ERROR });
+  }
+};
+
+/**
+ * @memberof APIs.BoardChatWorkspaceAPI
+ * @function UBoardChatMessageReaction API
+ * @description 메시지 이모지 반응 켜고 끄기
+ * PUT /boards/:_id/chat/rooms/:roomId/messages/:messageId/reactions
+ *
+ * @param {Object} req.body
+ * @param {string} req.body.emoji
+ * @returns {Object} res - { reactions }
+ */
+export const toggleBoardChatRoomReaction = async (req, res) => {
+  try {
+    const loaded = await loadBoardRoom(req, res);
+    if (!loaded) return undefined;
+    const { room } = loaded;
+
+    const message = await ChatMessage(req.user.academyId).findById(
+      req.params.messageId
+    );
+    if (!message) {
+      return res.status(404).send({ message: __NOT_FOUND("message") });
+    }
+    if (message.room.toString() !== room._id.toString()) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    const result = await toggleMessageReaction({
+      ChatMessage,
+      academyId: req.user.academyId,
+      message,
+      user: req.user,
+      emoji: req.body?.emoji,
+    });
+    if (result.error) {
+      return res
+        .status(result.error.status)
+        .send({ message: result.error.message });
+    }
+
+    emitChatEvent({
+      ioChat: getIoChat(),
+      academyId: req.user.academyId,
+      participants: room.participants,
+      exceptUserId: req.user._id,
+      event: "message_reaction",
+      payload: {
+        room: room._id,
+        messageId: message._id,
+        reactions: result.reactions,
+      },
+    });
+
+    return res.status(200).send({ reactions: result.reactions });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: SERVER_ERROR });

@@ -104,7 +104,7 @@ router.put(
   "/:_id/chat/rooms/:roomId/messages/:messageId/reactions",
   isLoggedIn,
   isBoardEnabled,
-  boardChats.toggleBoardChatRoomReaction
+  boardChatWorkspace.toggleBoardChatRoomReaction
 );
 router.put(
   "/:_id/chat/rooms/:roomId/read",

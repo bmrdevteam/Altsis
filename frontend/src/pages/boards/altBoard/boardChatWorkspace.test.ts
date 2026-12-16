@@ -6,6 +6,7 @@ import {
   isQuietNewMessage,
   mentionsName,
   roomBadgeCount,
+  boardBadgeTotal,
 } from "./boardChatWorkspace";
 
 const msg = (id: string, sender: string, at: string, extra = {}) =>
@@ -73,4 +74,15 @@ describe("muted rooms", () => {
     expect(isQuietNewMessage({ muted: false, message: { content: "안녕" } }, "김하늘")).toBe(false);
     expect(isQuietNewMessage({}, "김하늘")).toBe(false);
   });
+});
+
+test("boardBadgeTotal adds unread counts but leaves muted rooms out", () => {
+  expect(
+    boardBadgeTotal([
+      { unreadCount: 3 },
+      { unreadCount: 5, isMuted: true },
+      { unreadCount: undefined },
+      { unreadCount: 2, isMuted: false },
+    ])
+  ).toBe(5);
 });
