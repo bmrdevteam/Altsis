@@ -14,6 +14,8 @@ import {
 import { getIoEnrollment } from "../utils/webSocket.js";
 import { logger } from "../log/logger.js";
 import { sendAutoNotification } from "../services/notifications.js";
+import { isObjectIdString } from "../services/enrollmentAccess.js";
+import { listEnrollmentsFor, loadOpenEnrollmentSeason } from "../services/enrollmentQueries.js";
 import { syncBoardChatParticipants } from "../services/boardChat.js";
 import PQueue from "p-queue";
 import _ from "lodash";
@@ -101,6 +103,9 @@ const exec = async (req) => {
       throw err;
     }
 
+    // 2-1. 등록·수업·학기가 같은 학기·학교이고 그 학기가 열려 있는지(신청하는 사람과 상관없이 먼저 본다)
+    const season = await loadOpenEnrollmentSeason(req.user.academyId, syllabus, registration);
+
     // 3. 이미 신청한 수업인지 확인
     const exEnrollments = await _Enrollment.find({
       student: registration.user,
@@ -120,10 +125,7 @@ const exec = async (req) => {
     }
 
     // 4-1. 최대 신청 학점 확인
-    const season = await Season(req.user.academyId)
-      .findById(syllabus.season)
-      .select("maxCredit");
-    if (season?.maxCredit > 0) {
+    if (season.maxCredit > 0) {
       const currentPoints = _.sumBy(exEnrollments, (e) => e.point || 0);
       if (currentPoints + (syllabus.point || 0) > season.maxCredit) {
         const err = new Error(CREDIT_LIMIT_EXCEEDED);
@@ -328,6 +330,9 @@ export const enroll = async (req, res) => {
       if (!(field in req.body)) {
         return res.status(400).send({ message: FIELD_REQUIRED(field) });
       }
+      if (!isObjectIdString(req.body[field])) {
+        return res.status(400).send({ message: FIELD_INVALID(field) });
+      }
     }
 
     const taskIdx = ++taskRequested;
@@ -430,22 +435,9 @@ export const find = async (req, res) => {
       return res.status(200).send({ enrollment });
     }
 
-    const query = {};
-    if ("syllabus" in req.query) {
-      query["syllabus"] = req.query.syllabus;
-    }
-    if ("season" in req.query) {
-      query["season"] = req.query.season;
-    }
-    if ("student" in req.query) {
-      query["student"] = req.query.student;
-    }
-
-    const enrollments = await Enrollment(req.user.academyId)
-      .find(query)
-      .select("-evaluation");
-
-    return res.status(200).send({ enrollments });
+    // 목록: 읽을 범위는 services/enrollmentAccess 규칙으로 정한다(쿼리를 그대로 넘기지 않음).
+    const { status, body } = await listEnrollmentsFor(req.user, req.query);
+    return res.status(status).send(body);
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
