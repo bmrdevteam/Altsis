@@ -14,14 +14,8 @@ import {
 import { getIoEnrollment } from "../utils/webSocket.js";
 import { logger } from "../log/logger.js";
 import { sendAutoNotification } from "../services/notifications.js";
-import {
-  checkEnrollmentTarget,
-  decideEnrollmentListAccess,
-  hideOthersPrivateFields,
-  isObjectIdString,
-  isOwnEnrollmentQuery,
-  parseEnrollmentListQuery,
-} from "../services/enrollmentAccess.js";
+import { isObjectIdString } from "../services/enrollmentAccess.js";
+import { listEnrollmentsFor, loadOpenEnrollmentSeason } from "../services/enrollmentQueries.js";
 import { syncBoardChatParticipants } from "../services/boardChat.js";
 import PQueue from "p-queue";
 import _ from "lodash";
@@ -110,15 +104,7 @@ const exec = async (req) => {
     }
 
     // 2-1. 등록·수업·학기가 같은 학기·학교이고 그 학기가 열려 있는지(신청하는 사람과 상관없이 먼저 본다)
-    const season = await Season(req.user.academyId)
-      .findById(syllabus.season)
-      .select("school isActivated maxCredit");
-    const target = checkEnrollmentTarget({ syllabus, registration, season });
-    if (!target.ok) {
-      const err = new Error(target.message);
-      err.status = target.status;
-      throw err;
-    }
+    const season = await loadOpenEnrollmentSeason(req.user.academyId, syllabus, registration);
 
     // 3. 이미 신청한 수업인지 확인
     const exEnrollments = await _Enrollment.find({
@@ -449,39 +435,9 @@ export const find = async (req, res) => {
       return res.status(200).send({ enrollment });
     }
 
-    // 목록: 쿼리를 그대로 넘기지 않고 services/enrollmentAccess의 규칙으로 읽을 범위를 정한다.
-    const parsed = parseEnrollmentListQuery(req.query);
-    if (!parsed.ok) {
-      return res.status(parsed.status).send({ message: parsed.message });
-    }
-    const { query } = parsed;
-    const academyId = req.user.academyId;
-    const own = isOwnEnrollmentQuery(req.user, query);
-
-    const syllabus =
-      !own && query.syllabus
-        ? await Syllabus(academyId).findById(query.syllabus).select("school season teachers").lean()
-        : null;
-    const seasonId = own ? null : syllabus?.season ?? query.season;
-    const season =
-      !syllabus && seasonId
-        ? await Season(academyId).findById(seasonId).select("school").lean()
-        : null;
-    const viewerInSeason = seasonId
-      ? Boolean(await Registration(academyId).exists({ season: seasonId, user: req.user._id }))
-      : false;
-
-    const access = decideEnrollmentListAccess({ user: req.user, query, syllabus, season, viewerInSeason });
-    if (!access.ok) {
-      return res.status(access.status).send({ message: access.message });
-    }
-
-    const enrollments = await Enrollment(academyId)
-      .find(access.filter)
-      .select("-evaluation")
-      .lean();
-
-    return res.status(200).send({ enrollments: hideOthersPrivateFields(enrollments, req.user._id) });
+    // 목록: 읽을 범위는 services/enrollmentAccess 규칙으로 정한다(쿼리를 그대로 넘기지 않음).
+    const { status, body } = await listEnrollmentsFor(req.user, req.query);
+    return res.status(status).send(body);
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });

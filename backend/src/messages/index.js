@@ -373,26 +373,6 @@ export const TIME_DUPLICATED = "TIME_DUPLICATED";
 export const SYLLABUS_NOT_CONFIRMED = "SYLLABUS_NOT_CONFIRMED";
 
 /**
- * @tag 409 Conflict
- *
- * @alias SEASON_NOT_ACTIVATED
- * @description 닫힌(활성화되지 않은) 학기라 수강신청할 수 없음
- *
- * @memberof APIs._MESSAGE
- */
-export const SEASON_NOT_ACTIVATED = "SEASON_NOT_ACTIVATED";
-
-/**
- * @tag 409 Conflict
- *
- * @alias REGISTRATION_SEASON_MISMATCH
- * @description 등록이 수업과 다른 학기·학교의 것임
- *
- * @memberof APIs._MESSAGE
- */
-export const REGISTRATION_SEASON_MISMATCH = "REGISTRATION_SEASON_MISMATCH";
-
-/**
  * @tag AI errors
  */
 export const AI_NOT_ENABLED = "AI_NOT_ENABLED";

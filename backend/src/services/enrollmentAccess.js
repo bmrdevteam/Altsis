@@ -10,13 +10,8 @@
  */
 
 import { isSchoolManager } from "../utils/schoolManager.js";
-import {
-  FIELD_INVALID,
-  PERMISSION_DENIED,
-  REGISTRATION_SEASON_MISMATCH,
-  SEASON_NOT_ACTIVATED,
-  __NOT_FOUND,
-} from "../messages/index.js";
+import { FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
+import { REGISTRATION_SEASON_MISMATCH, SEASON_NOT_ACTIVATED } from "../messages/enrollment.js";
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
