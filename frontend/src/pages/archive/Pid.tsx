@@ -17,6 +17,7 @@ import ObjectView from "./tab/ObjectView";
 import Loading from "components/loading/Loading";
 import { TSeasonRegistration } from "types/seasons";
 import { useArchiveListFilter } from "./useArchiveListFilter";
+import { archiveAccess, ArchiveGoneNotice } from "./archiveAccess";
 import {
   loadSelectedRegistrationIds,
   saveSelectedRegistrationIds,
@@ -47,6 +48,7 @@ const ArchiveField = (props: Props) => {
   const navigate = useAppNavigate();
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [gone, setGone] = useState("");
   const [pid, setPid] = useState<string>();
 
   const [registrationList, setRegistrationList] = useState<any[]>([]);
@@ -96,16 +98,12 @@ const ArchiveField = (props: Props) => {
       const hasManagerPermission =
         formArchive().authManager === "viewAndEdit";
       const isTeacher = currentRegistration?.role === "teacher";
-      const hasTeacherPermission =
-        formArchive().authTeacher &&
-        formArchive().authTeacher !== "undefined";
-
-      // 관리자 권한이 있는 관리자이거나 교사 권한이 있는 교사만 접근 가능
-      if (
-        !(isManager && hasManagerPermission) &&
-        (!isTeacher || !hasTeacherPermission)
-      ) {
-        alert(currentSchool.formArchive?.some((val: any) => val.label === _pid) ? "접근 권한이 없습니다." : `기록 양식 「${_pid}」을(를) 찾지 못했습니다. 학교 관리 「기록」 탭에서 이름을 확인해 주세요.`);
+      const access = archiveAccess({ school: currentSchool, label: _pid, isManager, isTeacher });
+      setGone(access.kind === "trashed" ? access.message : "");
+      // 휴지통 양식은 화면에 머물며 알림(#1379), 그 밖에 못 여는 양식만 경고 뒤 나감
+      if (access.kind === "trashed") return setIsLoading(false);
+      if (access.kind !== "ok") {
+        alert(access.message);
         return navigate("/");
       }
 
@@ -300,6 +298,7 @@ const ArchiveField = (props: Props) => {
   };
 
   const isObjectType = archiveForm.dataType === "object";
+  if (gone && !isLoading) return <ArchiveGoneNotice title={_pid} message={gone} />;
 
   return !isLoading ? (
     <>
