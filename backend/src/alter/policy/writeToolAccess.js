@@ -128,6 +128,15 @@ export const WRITE_TOOL_ACCESS = {
       requireAcademyAlter: "academyAlterOn",
     },
   },
+  manage_ai_library: {
+    who: "그 학교의 관리자(Alter 라이브러리의 학교 공식 항목, 학교 관리 「AI」 탭과 같은 권한), 학원 Alter가 켜져 있을 때",
+    saves: ["schools.createAiLibraryItem", "schools.updateAiLibraryItem", "schools.deleteAiLibraryItem"],
+    mirrors: {
+      isAdManager: "hasAnySchoolManagerRole",
+      requireSchoolManagerParam: "isSchoolManager",
+      requireAcademyAlter: "academyAlterOn",
+    },
+  },
   manage_school_links: {
     who: "그 학교의 관리자(학교 관리 「링크」 탭과 같음)",
     saves: ["schools.updateLinks"],

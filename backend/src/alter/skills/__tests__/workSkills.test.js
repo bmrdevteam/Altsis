@@ -74,6 +74,11 @@ describe("업무 스킬 목록", () => {
     expect(ids("김하늘 학생 AI 사용 권한 예외로 막아 줘")).toContain("admin-setup");
     expect(ids("수업 스킬에 수업 설계 지침 연결해 줘")).toContain("admin-setup");
     expect(workFlowNote([], "학생도 AI 쓰게 해 줘")).toContain("manage_school_ai");
+    // #1159 P1-6: 학교 공식 지침·학습정보 항목은 manage_ai_library로.
+    expect(ids("학교 공식 지침 하나 추가해 줘: 평가 문장은 학생 이름 대신 학생으로")).toContain("admin-setup");
+    expect(ids("라이브러리에 과학 실험 안전 수칙 올려 줘")).toContain("admin-setup");
+    expect(ids("라이브러리 목록 보여 줘")).toContain("admin-setup");
+    expect(workFlowNote([], "학교 공식 지침 하나 추가해 줘")).toContain("manage_ai_library");
   });
 });
 
