@@ -7614,6 +7614,29 @@ tbody tr:hover .actionCell {
     display: none;
   }
 
+  .outlineSearchInput {
+    width: 100%;
+    margin: 0 0 4px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-default-color, var(--border-color));
+    border-radius: 8px;
+    background: var(--card-bg);
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--text-color-1);
+    outline: none;
+
+    &:focus {
+      border-color: var(--field-accent);
+    }
+  }
+
+  .outlineSearchEmpty {
+    padding: 4px 8px;
+    font-size: 12px;
+    color: var(--text-color-2);
+  }
+
   .outlineMoreBtn {
     align-self: flex-start;
     margin: 0 0 2px;
