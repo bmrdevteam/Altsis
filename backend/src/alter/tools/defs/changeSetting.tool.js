@@ -28,7 +28,8 @@ const plan = async (ctx, data) => {
         .join(", ")}. ask_user 선택지로 이 후보(보드 이름 포함)를 보여 주고 고르게 한 뒤 target에 id를 넣어 다시 요청하세요.`,
     };
   }
-  if (!resolved.target) return { error: "FORBIDDEN", summary: resolved.error || "바꿀 수 없습니다." };
+  // 못 찾은 것을 FORBIDDEN으로 돌려주면 모델이 「권한이 없다」고 답했다(#1447). 권한 때문일 때만 FORBIDDEN.
+  if (!resolved.target) return { error: resolved.forbidden ? "FORBIDDEN" : "INVALID_INPUT", summary: resolved.error || "바꿀 수 없습니다." };
   const target = resolved.target;
   // 그 대상에서 뜻이 없는 설정(퀴즈가 아닌 활동의 정답 공개 등)은 카드를 만들지 않는다.
   const blocked = typeof setting.check === "function" ? setting.check(ctx, target) : "";
