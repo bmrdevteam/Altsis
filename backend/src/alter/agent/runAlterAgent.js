@@ -13,7 +13,7 @@ import { buildTurnTools, createWorkOpener, newTurnFacts } from "./turnTools.js";
 import { requiredReads } from "./requiredReads.js";
 import { preloadTurn } from "./preload.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
-import { FINAL_TEXT_STEP, POST_STEPS, cardWeekendOf, runSteps } from "./postProcess/index.js";
+import { FINAL_TEXT_STEP, POST_STEPS, runSteps } from "./postProcess/index.js";
 import { createTurnTracer } from "./turnTrace.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
 import { UNATTENDED } from "./modeTools.js";
@@ -109,9 +109,6 @@ const depsForMode = (mode, ctx = {}) => {
 export { STUDENT_GUIDELINE };
 /** 턴 노트 문구는 turnNotes/로 옮겼다. 기존 import 경로를 위해 다시 내보낸다. */
 export { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote };
-/** 후처리 단계는 postProcess/로 옮겼다. */
-export { cardWeekendOf };
-
 
 /**
  * @param {object} params

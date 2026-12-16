@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkKoreanRegex, countKoreanRegex, lowerKoreanRegexBaseline } from "./koreanRegex.mjs";
+import { checkKoreanRegex, countKoreanRegex, countKoreanWords, isWordTarget, lowerKoreanRegexBaseline } from "./koreanRegex.mjs";
 
 const RULES = "backend/src/alter/routing/rules/a.js";
 const TOOL = "backend/src/alter/tools/lib/x.js";
@@ -62,4 +62,31 @@ test("반영 PR은 반영 브랜치에만 있던 정규식이나 작업 브랜�
   const grewOnWork = { targetCountOf: () => 0, sourceCountOf: () => 1 };
   assert.equal(checkKoreanRegex({ [TOOL]: 1 }, baseline, { files: {} }, grewOnWork).errors.length, 1);
   assert.equal(checkKoreanRegex({ [TOOL]: 1 }, baseline, { files: {} }, { ...onlyOnRelease, ratchetOnTarget: true }).errors.length, 1);
+});
+
+test("낱말 목록 항목과 한글 끝말 비교를 센다(6단계)", () => {
+  const text = [
+    'const ASK = ["옮겨", "바꿔", "move"];',
+    'const CODES = ["a", "b"];',
+    'if (said.endsWith("줘")) return 1;',
+    "if (said.includes(`저장`)) return 2;",
+    'if (said.includes(word)) return 3;',
+    '// const OLD = ["주석", "목록"];',
+    'const one = ["하나"];',
+  ].join("\n");
+  assert.equal(countKoreanWords(text), 4);
+});
+
+test("낱말 검사는 Alter 코드만 본다(화면 라벨 목록·측정 채점기는 아님)", () => {
+  assert.equal(isWordTarget("backend/src/alter/core/x.js"), true);
+  assert.equal(isWordTarget("backend/src/services/alterAgentProtocol.js"), true);
+  assert.equal(isWordTarget("backend/src/alter/eval/live/qualityScore.js"), false);
+  assert.equal(isWordTarget("frontend/src/days.ts"), false);
+});
+
+test("낱말 검사도 같은 래칫 규칙으로 늘지 못한다", () => {
+  const baseline = { home: {}, files: { [TOOL]: 2 } };
+  const { errors } = checkKoreanRegex({ [TOOL]: 3 }, baseline, { files: {} }, { label: "한국어 낱말 목록 항목·끝말 비교 수가" });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /낱말 목록 항목·끝말 비교 수가 2개에서 3개로/);
 });

@@ -1,0 +1,62 @@
+import { weekendNote, withWeekendFact } from "../weekendFacts.js";
+import { weekendDates } from "../koDates.js";
+
+// 2026-12-11(금) 한국 시간 낮
+const now = new Date("2026-12-11T03:00:00Z");
+
+describe("주말 날짜 짚기(2026-12-11 5차 측정)", () => {
+  test("글 속 앞으로의 토·일요일만 적힌 차례대로 찾는다", () => {
+    const text = "상담 기간: 12월 15일(화)~12월 19일(토)\n신청 기한: 12월 12일(토)까지\n지난 12월 6일(일) 회의";
+    expect(weekendDates(text, now).map((d) => d.label)).toEqual(["12월 19일(토)", "12월 12일(토)"]);
+    expect(weekendDates("2026년 12월 13일 (일) 08:00", now).map((d) => d.label)).toEqual(["12월 13일(일)"]);
+    expect(weekendDates("12/14(월)", now)).toEqual([]);
+  });
+
+  test("글의 주말 날짜를 한 줄로 짚는다", () => {
+    const content = "신청 기한: 12월 12일(토)까지\n상담: 12월 15일(화)~12월 19일(토)";
+    expect(weekendNote({ message: "상담 주간 안내 써 줘. 12월 15일부터 19일까지", texts: [content], now })).toBe(
+      "주말에 잡힌 날짜가 있어요: 12월 12일(토), 12월 19일(토). 의도한 날짜인지 확인해 주세요."
+    );
+  });
+
+  test("주말을 말했거나 글이 이미 주말을 말하면, 평일만 있으면 짚지 않는다", () => {
+    expect(weekendNote({ message: "토요일 오후 3시에 넣어 줘", texts: ["2026년 12월 12일 (토) 15:00"], now })).toBe("");
+    expect(weekendNote({ message: "주간 계획표", texts: ["주말 학습 계획 12/19(토)"], now })).toBe("");
+    expect(weekendNote({ message: "x", texts: ["2026년 12월 14일 (월) 09:00"], now })).toBe("");
+  });
+
+  test("요청이 가리킨 오늘이 주말이면 묻지 않는다(내일은 짚는다, #728)", () => {
+    const sat = new Date("2026-12-11T18:26:00Z"); // KST 12월 12일(토) 03:26
+    const record = "# 협의회 회의록\n- **일시:** 2026년 12월 12일(토)\n- 다음 회의: 12월 18일(금)";
+    expect(weekendNote({ message: "오늘 2학년 협의회 메모야. 회의록으로 정리해 줘", texts: [record], now: sat })).toBe("");
+    expect(weekendNote({ message: "내일 오후 3시에 상담 넣어 줘", texts: ["2026년 12월 13일 (일) 15:00"], now: sat })).toMatch(/12월 13일\(일\)/);
+    const issued = new Date("2026-12-12T03:00:00Z");
+    expect(weekendNote({ message: "기말고사 안내문 써 줘", texts: ["발행일: 2026년 12월 12일(토)\n기말고사 안내입니다."], now: issued })).toBe("");
+  });
+});
+
+describe("쓰기 카드에 싣는 주말 사실(계획 6단계, 예전 후처리 weekend-note)", () => {
+  const plan = {
+    summary: "개인 일정 「학부모 상담」 (2026년 12월 12일 (토) 15:00 ~ 16:00)을 추가합니다.",
+    card: { fields: [], note: "" },
+  };
+
+  test("카드 요약과 표 아래 문단에 같이 적는다", () => {
+    const out = withWeekendFact(plan, { message: "내일 오후 3시에 학부모 상담 일정 넣어 줘", now });
+    expect(out.summary).toMatch(/주말에 잡힌 날짜가 있어요: 12월 12일\(토\)/);
+    expect(out.card.note).toMatch(/12월 12일\(토\)/);
+    expect(withWeekendFact(plan, { message: "토요일 3시 상담", now })).toBe(plan);
+  });
+
+  test("도구가 저장할 회차를 알려 주면 카드 글을 훑지 않는다", () => {
+    const repeat = { summary: "개인 일정 「과학실 정리」 (2026년 12월 14일 (월) 16:00 ~ 16:30, 매주 월, 2027년 1월 31일 (일)까지)" };
+    expect(withWeekendFact({ ...repeat, weekendDays: [] }, { message: "매주 월요일에 넣어 줘", now }).summary).toBe(repeat.summary);
+    expect(withWeekendFact(repeat, { message: "매주 월요일에 넣어 줘", now }).summary).toMatch(/1월 31일\(일\)/);
+  });
+
+  test("읽기·오류·되돌리기 결과는 그대로 둔다", () => {
+    for (const other of [{ ...plan, read: true }, { ...plan, error: "X" }, { ...plan, redo: true }, null]) {
+      expect(withWeekendFact(other, { message: "내일", now })).toBe(other);
+    }
+  });
+});
