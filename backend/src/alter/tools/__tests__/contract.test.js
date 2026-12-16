@@ -101,6 +101,7 @@ describe("alter tool contract", () => {
       "submit_form_response",
       "manage_course",
       "confirm_course",
+      "create_course",
       "write_post",
       "read_board_posts",
       "comment_post",
