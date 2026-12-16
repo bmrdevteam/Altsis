@@ -14,6 +14,7 @@ import { canManageForm } from "../../../services/altForms.js";
 import { listBoardsOnScreen } from "../../../services/boardList.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { teachesCourse } from "./courseRole.js";
+import { justMadeBoard, saysJustMade } from "./recentBoard.js";
 import { titlePattern } from "./settingsCatalog.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
@@ -194,7 +195,10 @@ const pickBoardBy = (boards, query, openBoardId = "", { message = "" } = {}) => 
     };
   }
   const text = String(query || "").trim();
-  if (!text) {
+  // "방금 만든 보드"는 이름 대신 만든 때로 고른다(#1376). 모델이 그 말을 board에 넣어도 같다.
+  const recent = (!text || saysJustMade(text)) && justMadeBoard(list, `${message} ${text}`);
+  if (recent) return { board: recent };
+  if (!text || saysJustMade(text)) {
     const named = courseBoardNamedIn(list, message);
     if (named) return { board: named };
     const open = list.find((board) => String(board._id) === String(openBoardId || ""));
