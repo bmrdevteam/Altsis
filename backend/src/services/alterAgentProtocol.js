@@ -843,7 +843,7 @@ export const runAgentLoop = async ({
           const leftOut = !factsNudged && offerBase === null ? factsToCheck(action.text) : null;
           if (leftOut) {
             factsNudged = finalOnly = true;
-            emit("step", { message: leftOut.missing.length ? "빠진 사실 넣는 중…" : "수 맞추는 중…" });
+            emit("step", { message: leftOut.missing.length ? "빠진 사실 넣는 중…" : "수 맞추는 중…", detail: [...leftOut.missing, ...leftOut.wrong] });
             messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(leftOut.missing, leftOut.wrong) }) });
             continue;
           }
@@ -942,7 +942,7 @@ export const runAgentLoop = async ({
     }
     const closingLeftOut = !factsNudged ? factsToCheck(parsed.text) : null; // 멈춘 길의 답도 사실을 지킨다(#1475: 범위 수를 뒤집은 답)
     if (closingLeftOut) {
-      emit("step", { message: "빠진 사실 넣는 중…" });
+      emit("step", { message: "빠진 사실 넣는 중…", detail: [...closingLeftOut.missing, ...closingLeftOut.wrong] });
       messages.push({ role: "assistant", content: closing.text }, { role: "user", content: wrapToolResult("_facts", { note: factsLeftOutNote(closingLeftOut.missing, closingLeftOut.wrong) }) });
       const again = await ask(true), fixed = parseAgentAction(again.text);
       if (!again.toolCalls.length && fixed.type === "final" && fixed.text) return done({ text: fixed.text, toolSteps, capped: !ruled, steps });
