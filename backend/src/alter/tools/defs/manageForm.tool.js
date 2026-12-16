@@ -10,6 +10,7 @@
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
+import { formMeansActivity } from "../../core/formScreen.js";
 import { quoteWith } from "../../core/particle.js";
 import { canManageAdminForm, canManageAdminForms } from "../../policy/formAdminAccess.js";
 import { defineTool } from "../defineTool.js";
@@ -127,9 +128,18 @@ const skippedOnCopy = (data, done = false) => {
   return bits.length ? `${bits.join(", ")}.` : "";
 };
 
+/** 보드·활동 화면에서 관리자 양식을 찾지 못했으면 화면의 활동 도구로 돌려보낸다(#1353: 「지금 연 양식 복사」가 「찾지 못함」으로 끝남). */
+const ACTIVITY_TOOL = new Map([["copy", "copy_activity"], ["rename", "edit_activity"]]);
+const boardActivityRedo = (ctx, data) => {
+  const tool = ACTIVITY_TOOL.get(data.action);
+  if (!tool || !formMeansActivity(ctx.pageContext, ctx.userMessage ?? ctx.message ?? "")) return null;
+  const how = tool === "copy_activity" ? "copy_activity로 복제하세요(복사본 이름은 name)." : "edit_activity로 활동 이름을 바꾸세요.";
+  return { error: `이 화면은 보드 활동 화면이고 말한 양식은 관리자 양식에 없습니다. 이 「양식」은 보드 활동입니다. ${how}`, redoWith: tool };
+};
+
 const plan = async (ctx, data) => {
   const picked = await chooseForm(ctx, data);
-  if (picked.error) return targetError(ctx, picked);
+  if (picked.error) return boardActivityRedo(ctx, data) || targetError(ctx, picked);
   const form = picked.row;
   const label = `${typeLabel(form)} 양식`;
   const clash = copySourceClash(ctx, form, data);
@@ -185,6 +195,7 @@ export default defineTool({
     const missing = data.action === "copy" ? "" : missingFields(data);
     if (missing) return { read: true, summary: missing };
     const result = await plan(ctx, data);
+    if (result.redoWith) return { error: "BOARD_ACTIVITY", summary: result.error, redo: true, redoWith: result.redoWith };
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, same: true, summary: result.summary };
     const skipped = data.action === "copy" ? skippedOnCopy(data) : "";

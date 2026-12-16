@@ -28,21 +28,30 @@ export const familiesOnPage = (pageContext) => {
   );
 };
 
-/** 이번 말이 직접 말한 업무 스킬(화면만으로 켜진 것은 빼고). 흐름 줄과 못 하는 일은 이것만 싣는다. */
-export const spokenWorkSkills = (message = "") => {
+/** 이 화면에서 이 업무가 말에 열리지 않는가(quietWhen, 예: 보드 화면의 「양식」은 관리자 양식이 아님). */
+const quietHere = (skill, text, pageContext) => Boolean(skill.quietWhen && skill.quietWhen(pageContext, text));
+
+/** 이 말이 이 업무를 말하는가(지금 화면에서 읽어). */
+export const saysWorkSkill = (skill, message = "", pageContext = null) => {
   const text = String(message || "");
-  if (!text.trim()) return [];
-  return WORK_SKILLS.filter((skill) => skill.when.test(text));
+  return Boolean(text.trim()) && skill.when.test(text) && !quietHere(skill, text, pageContext);
 };
+
+/** 이번 말이 직접 말한 업무 스킬(화면만으로 켜진 것은 빼고). 흐름 줄과 못 하는 일은 이것만 싣는다. */
+export const spokenWorkSkills = (message = "", pageContext = null) => WORK_SKILLS.filter((skill) => saysWorkSkill(skill, message, pageContext));
+
+/** 이 화면에서 「하지 않는 일」을 볼 업무 스킬. 이 화면에서 말에 열리지 않는 업무(quietWhen)의 안내는 싣지 않는다. */
+export const workSkillsHere = (message = "", pageContext = null) =>
+  WORK_SKILLS.filter((skill) => !quietHere(skill, String(message || ""), pageContext));
 
 /**
  * 이번 턴에 켜진 갈래 가운데 말한 업무 스킬의 흐름 줄과 동작 표 한 줄. 없으면 "".
  * tools를 주면 그 도구 정의(zod action)에서 할 수 있는 동작을 적는다(actions.js).
  */
-export const workFlowNote = (work = [], message = "", tools = []) => {
+export const workFlowNote = (work = [], message = "", tools = [], pageContext = null) => {
   const open = new Set(Array.isArray(work) ? work : []);
   const lines = [];
-  for (const skill of spokenWorkSkills(message).filter((one) => open.size === 0 || open.has(one.family))) {
+  for (const skill of spokenWorkSkills(message, pageContext).filter((one) => open.size === 0 || open.has(one.family))) {
     if (skill.flow) lines.push(`- ${skill.flow}`);
     const table = actionTableLine(skill, tools);
     if (table) lines.push(table);
