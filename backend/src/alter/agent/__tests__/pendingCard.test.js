@@ -45,3 +45,22 @@ describe("확인 카드를 누르기 전의 답(#1238 #1260)", () => {
     expect(pendingTense("「끝」을 되돌렸습니다.").text).toBe("「끝」을 되돌립니다.");
   });
 });
+
+describe("카드가 없는 턴에 카드를 누르라고 한 답 (#1376)", () => {
+  const run = (text, { steps = [], issued = false } = {}) =>
+    PENDING_CARD_STEP.run({ result: { text, steps } }, { writeTools: new Set(["write_post"]), writeTurn: { issued } }).result.text;
+  it("저장했다며 카드를 누르라고 하면 없는 카드 말을 빼고 저장하지 않았다고 알린다", () => {
+    const out = run("'[피클 시험] 24R 문서' 글을 비공개 초안으로 작성했습니다. 확인 카드를 누르면 저장됩니다.");
+    expect(out).not.toContain("누르면 저장됩니다");
+    expect(out).toContain("아직 저장하지 않았습니다");
+    expect(out).not.toContain("작성했습니다");
+  });
+  it("쓰기 도구를 부른 턴의 카드 말도 뺀다", () => {
+    expect(run("어느 보드인지 몰라요. 확인 카드를 눌러 주세요.", { steps: [{ name: "write_post", status: "done" }] })).toContain("아직 저장하지 않았습니다");
+  });
+  it("쓰는 법을 묻는 답·앞 카드를 가리키는 답·카드가 뜬 턴은 그대로", () => {
+    expect(run("Alter는 확인 카드를 누르면 저장돼요.")).toBe("Alter는 확인 카드를 누르면 저장돼요.");
+    expect(run("위 확인 카드를 누르면 반영됩니다.")).toBe("위 확인 카드를 누르면 반영됩니다.");
+    expect(run("아래 확인 카드를 누르면 저장됩니다.", { issued: true })).toBe("아래 확인 카드를 누르면 저장됩니다.");
+  });
+});

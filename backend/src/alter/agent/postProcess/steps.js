@@ -5,7 +5,7 @@
  * - applies(state, env): 먼저 보는 조건. 없으면 늘 run.
  * - run(state, env): state를 고쳐 돌려준다. state = { result, draftReview, text }
  *
- * env: { input, ctx, skillGate, mode, reviewGenerate, onEvent, now, schoolName, labels, turnFacts, writeTurn }
+ * env: { input, ctx, skillGate, mode, reviewGenerate, onEvent, now, schoolName, labels, writeTools, turnFacts, writeTurn }
  */
 import { recordSkillAudit } from "../../skills/auditPort.js";
 import { seoulNowLabel } from "../../../services/alterAgentProtocol.js";

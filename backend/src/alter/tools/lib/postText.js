@@ -44,3 +44,31 @@ export const nextContent = (post, data) => {
   const base = data.content !== undefined ? data.content : String(post.content || "");
   return data.append ? `${base.replace(/\s+$/, "")}\n\n${data.append}` : base;
 };
+
+/** 줄 머리가 마크다운 구조(목록·표·인용·제목·번호)인가. 이런 줄 사이 줄바꿈은 마크다운이 그대로 지킨다. */
+const STRUCTURED = /^\s*(?:[-*+>#|]|\d+[.)]\s|```)/;
+/**
+ * 사용자가 줄을 나눠 준 본문은 저장 뒤에도 줄이 나뉘어야 한다(#1378). 보드 글은 마크다운이라 한 줄바꿈(\n)은
+ * 한 문단으로 합쳐 보였다. 글자 줄끼리 맞닿은 한 줄바꿈만 문단 나눔(\n\n)으로 바꾼다. 목록·표·코드 안은 그대로 둔다.
+ */
+export const keepLineBreaks = (text) => {
+  if (typeof text !== "string" || !text.includes("\n")) return text;
+  const lines = text.split("\n");
+  let fenced = false;
+  const out = [];
+  lines.forEach((line, i) => {
+    if (line.trim().startsWith("```")) fenced = !fenced;
+    out.push(line);
+    const next = lines[i + 1];
+    const plain = (one) => one.trim() && !STRUCTURED.test(one) && !/(?: {2}|\\)$/.test(one);
+    if (!fenced && next !== undefined && plain(line) && plain(next)) out.push("");
+  });
+  return out.join("\n");
+};
+
+/** 쓰기 입력의 본문(content·append)에 keepLineBreaks를 건다. 카드와 저장이 같은 본문을 쓰게 plan 맨 앞에서. */
+export const withLineBreaks = (data) => ({
+  ...data,
+  ...(typeof data.content === "string" ? { content: keepLineBreaks(data.content) } : {}),
+  ...(typeof data.append === "string" ? { append: keepLineBreaks(data.append) } : {}),
+});

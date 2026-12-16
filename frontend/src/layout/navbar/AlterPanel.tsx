@@ -1755,12 +1755,12 @@ const AlterPanel = ({ onClose }: Props) => {
     setHistorySelectMode(false);
     setSelectedHistoryIds(new Set());
   }, []);
-
   // 지우기 확인은 패널 안 확인창으로 묻는다. window.confirm은 브라우저가 막으면 말없이 false라 삭제가 안 됐다(#1343).
   const { ask: askConfirm, dialog: askDialog } = useAskConfirm();
+  // 이 화면의 턴과 목록의 「진행 중」(서버 상태)을 함께 본다. 화면 턴만 보면 다른 탭의 진행 중 대화를 지웠다(#1343 21라운드).
+  const conversationWorking = (id: string) => (isWorking && conversationId === id) || conversations.some((c) => c._id === id && c.status === "working");
   const deleteConversation = async (id: string) => {
-    // 진행 중인 대화는 지우지 않는다. 말없이 돌아가면 메뉴가 고장 난 것처럼 보이므로 까닭을 알린다(#1343).
-    if (isWorking && conversationId === id) return setError("진행 중인 대화는 삭제할 수 없습니다.");
+    if (conversationWorking(id)) return setError("진행 중인 대화는 삭제할 수 없습니다."); // 까닭을 알리고 지우지 않는다(#1343)
     // 메뉴가 항목마다 같은 자리에 있어 한 번 잘못 누르면 대화가 사라졌다(#795). 지우기 전에 한 번 묻는다.
     const title = conversations.find((c) => c._id === id)?.title?.trim();
     const confirmed = await askConfirm(`${title ? `「${title.slice(0, 40)}」 ` : "이 "}대화를 삭제할까요? 삭제하면 되돌릴 수 없습니다.`);
@@ -1794,8 +1794,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const bulkDeleteConversations = async (ids: string[]) => {
     const unique = Array.from(new Set(ids.filter(Boolean)));
     if (unique.length === 0) return;
-    const blocked = unique.filter((id) => isWorking && conversationId === id);
-    const targets = unique.filter((id) => !(isWorking && conversationId === id));
+    const blocked = unique.filter(conversationWorking);
+    const targets = unique.filter((id) => !conversationWorking(id));
     if (targets.length === 0) {
       setError("진행 중인 대화는 삭제할 수 없습니다.");
       return;

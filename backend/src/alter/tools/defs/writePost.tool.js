@@ -1,15 +1,8 @@
 /**
- * 보드에 글(문서) 쓰기와 내 글 고치기. 확인 카드를 누른 뒤에만 저장한다.
- *
- * 안내문·자료 글을 보드에 올리려면 교사가 보드의 문서 탭에서 직접 붙여 넣어야 했다
- * (2026-12-12 네 기둥 평가: post.write·post.edit 닿지 않음). 저장은 화면과 같은 posts.create·update를
- * 같은 사용자로 불러 작성 권한(isBoardWriter)·열람 범위 검증이 화면과 같다.
- * 새 글은 비공개 초안으로 만든다(화면 기본과 같음). 사용자가 이번 요청에서 공개로 올리라고 한 때만 공개로 만든다(#787).
- * "만들고 공개로 바꿔 줘"의 공개는 만든 뒤 단계라 초안으로 만들고, 공개는 이어 하기의 새 확인 카드로 받는다(#866). 비공개는 작성자만 보고 알림도 가지 않으며,
- * 공개는 교사가 글을 읽어 본 뒤 한다. 고치기는 내 글(학교 관리자는 공개 글도, #1311)의 제목·본문만 바꾸고 공개 상태는 건드리지 않는다.
- * 공개·비공개 바꾸기(publish·unpublish)와 다른 보드로 옮기기(move)는 내가 쓴 글만, 카드를 누른 뒤에 한다.
- * "초안으로 올리고 읽어 본 뒤 공개"의 마지막 단계를 Alter가 못 해 화면의 「공개」·「비공개로」 버튼을 두고도
- * "안내에 없다"고 답했다(#773). 공개는 화면과 같은 posts.update라 보드 알림 설정대로 새 글 알림이 간다.
+ * 보드에 글(문서) 쓰기와 내 글 고치기. 확인 카드를 누른 뒤에만 저장한다. 저장은 화면과 같은 posts.create·update를 같은
+ * 사용자로 불러 작성 권한(isBoardWriter)·열람 범위 검증이 화면과 같다. 새 글은 비공개 초안, 이번 요청에서 공개로 올리라고 한
+ * 때만 공개(#787). "만들고 공개로 바꿔 줘"의 공개는 이어 하기의 새 카드(#866). 고치기는 내 글(학교 관리자는 공개 글도, #1311)의
+ * 제목·본문만. 공개·비공개(publish·unpublish, #773)와 옮기기(move)는 내 글만, 공개는 보드 알림 설정대로 새 글 알림이 간다.
  */
 
 import { z } from "zod";
@@ -23,9 +16,10 @@ import { publishesAfterSave } from "../lib/afterSaveSteps.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, moveChoices, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
-import { choosePost, isMyPost, loadEditablePosts, otherWriterNote, pointsAtOpenPost, writerOnlyError } from "../lib/postPick.js";
+import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, pointsAtOpenPost, writerOnlyError } from "../lib/postPick.js";
 import { verifySavedPost } from "../lib/savedRead.js";
-import { bodyChange, chars, firstLine, lengthNote, nextContent, postTarget, savedPostText } from "../lib/postText.js";
+import { retitleFor } from "../lib/postAsk.js";
+import { bodyChange, chars, firstLine, lengthNote, nextContent, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 20000;
@@ -87,10 +81,7 @@ const monthDay = (value) => {
   return `${pick("month")}월 ${pick("day")}일`;
 };
 
-/**
- * 같은 보드에 같은 제목의 내 글이 있으면 카드에 밝힌다(#720). 같은 요청을 다시 보내면, 그 글 화면에 있으면서도
- * 같은 글이 하나 더 생겼고 카드 어디에도 그 말이 없었다. 새로 쓸지 그 글을 고칠지는 사용자가 카드를 보고 정한다.
- */
+/** 같은 보드에 같은 제목의 내 글이 있으면 카드에 밝힌다(#720: 같은 글이 하나 더 생김). 새로 쓸지 고칠지는 사용자가 정한다. */
 const sameTitlePost = async (ctx, board, data) => {
   let posts = [];
   try {
@@ -150,25 +141,32 @@ export const asksToPublishNew = (request) => {
 const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
   const title = `「${post.title}」`;
   const guess = guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
-  const input = { ...data, board: idText(board), post: idText(post) };
+  // 제목도 바꾸라고 했으면 같은 저장이라 한 카드에 담는다(#1377, lib/postAsk.js).
+  const retitle = data.action === "move" ? "" : retitleFor(data, post, ctx.userMessage ?? ctx.message, boardLabel(board));
+  const renamed = retitle ? ` 제목도 ${title} → 「${retitle}」${particle(retitle, "으로/로")} 바꿉니다.` : "";
+  const input = { ...data, ...(retitle ? { title: retitle } : {}), board: idText(board), post: idText(post) };
+  const same = (state) => ({ read: true, same: true, summary: `${quoteWith(post.title, "은/는")} 이미 ${state}입니다. 카드를 만들지 않았습니다.` });
   if (data.action === "publish") {
-    if (!post.isDraft) return { read: true, same: true, summary: `${quoteWith(post.title, "은/는")} 이미 공개된 글입니다. 카드를 만들지 않았습니다.` };
-    const alertWords = await alertWordsFor(ctx, board);
+    if (!post.isDraft && !retitle) return same("공개된 글");
+    const alertWords = post.isDraft ? await alertWordsFor(ctx, board) : "";
     return {
-      summary: `${label}의 비공개 초안 ${title}${particle(post.title, "을/를")} 공개합니다. 공개하면 ${audience(post)}${particle(audience(post), "이/가")} 볼 수 있습니다.${alertWords}${guess}`,
+      summary: post.isDraft
+        ? `${label}의 비공개 초안 ${title}${particle(post.title, "을/를")} 공개합니다.${renamed} 공개하면 ${audience(post)}${particle(audience(post), "이/가")} 볼 수 있습니다.${alertWords}${guess}`
+        : `${label}의 ${title}${particle(post.title, "은/는")} 이미 공개된 글이라 공개 상태는 그대로 둡니다.${renamed}${guess}`,
       input,
       pin: stamp(post),
     };
   }
   if (data.action === "unpublish") {
-    if (post.isDraft) return { read: true, same: true, summary: `${quoteWith(post.title, "은/는")} 이미 비공개 초안입니다. 카드를 만들지 않았습니다.` };
+    if (post.isDraft && !retitle) return same("비공개 초안");
     return {
-      summary: `${label}의 공개된 글 ${title}${particle(post.title, "을/를")} 비공개로 바꿉니다. 나만 보게 되고, 읽음 기록이 지워져 다시 공개하면 모두에게 안 읽은 글로 보입니다. 댓글은 남습니다.${guess}`,
+      summary: post.isDraft
+        ? `${label}의 ${title}${particle(post.title, "은/는")} 이미 비공개 초안이라 그대로 둡니다.${renamed}${guess}`
+        : `${label}의 공개된 글 ${title}${particle(post.title, "을/를")} 비공개로 바꿉니다.${renamed} 나만 보게 되고, 읽음 기록이 지워져 다시 공개하면 모두에게 안 읽은 글로 보입니다. 댓글은 남습니다.${guess}`,
       input,
       pin: stamp(post),
     };
   }
-  if (!data.to) return moveChoices(await loadBoards(ctx), board, post);
   const target = await chooseBoard(ctx, data.to);
   if (target.error) return { error: target.error.replace("어느 보드에 쓸지", "어느 보드로 옮길지") };
   const to = target.board;
@@ -206,10 +204,7 @@ const movePost = async (ctx, { post, from, to }) => {
   return true;
 };
 
-/**
- * 보드를 말하지 않은 고치기·공개 바꾸기는 내 글이 있는 보드에서 찾는다: 제목이 한 보드에서만 맞으면 그 보드(#773).
- * 글 id는 보드 이름보다 앞서 그 글이 있는 보드다(#1176: 남은 단계가 저장한 글 id로 공개하려다 게시판을 되물음).
- */
+/** 보드를 말하지 않은 고치기·공개 바꾸기는 내 글이 있는 보드에서 찾는다(#773). 글 id는 보드 이름보다 앞선다(#1176). */
 const boardOfMyPost = async (ctx, query, opts) => {
   const [text, byId] = [squash(query), /^[a-f0-9]{24}$/i.test(query)];
   if (!text) return undefined;
@@ -222,7 +217,8 @@ const boardOfMyPost = async (ctx, query, opts) => {
   return found.length === 1 ? found[0] : undefined;
 };
 
-const plan = async (ctx, data) => {
+const plan = async (ctx, asked) => {
+  const data = withLineBreaks(asked); // 사용자가 나눈 줄은 저장 뒤에도 나뉘게(#1378)
   // "이 글"이면 연 글의 보드(모델이 앞 대화의 보드 이름을 넣어도).
   const openPost = data.action !== "create" && ctx.pageContext?.postId && ctx.pageContext?.boardId && pointsAtOpenPost(ctx.userMessage ?? ctx.message);
   const edit = { edit: data.action === "edit" };
@@ -259,6 +255,7 @@ const plan = async (ctx, data) => {
     };
   }
   const found = await choosePost(ctx, board, data.post);
+  if (data.action === "move" && !data.to) return moveChoices(await loadBoards(ctx), board, ...movable(ctx, found)); // 글을 못 골라도 후보(#1261)
   if (found.error) return { error: found.error };
   const { post } = found;
   if (data.action === "publish" || data.action === "unpublish" || data.action === "move") {
@@ -366,18 +363,19 @@ const writePost = defineTool({
     ];
     if (data.action === "publish" || data.action === "unpublish") {
       const toDraft = data.action === "unpublish";
+      const title = data.title && data.title !== post.title ? data.title : ""; // 제목도 같이(#1377)
       await callController(api.update, {
         user: ctx.user,
         params: { _id: idText(post) },
-        body: { isDraft: toDraft },
+        body: { isDraft: toDraft, ...(title ? { title } : {}) },
         label: toDraft ? "보드 글 비공개로" : "보드 글 공개",
         forbidden: "이 글의 공개 상태를 바꿀 권한이 없습니다.",
       });
       return {
-        summary: toDraft ? `「${post.title}」 글을 비공개로 바꿨습니다.` : `「${post.title}」 글을 공개했습니다.`,
-        links: open(board),
+        summary: `「${post.title}」 글을 ${toDraft ? "비공개로 바꿨" : "공개했"}습니다.${title ? ` 제목은 「${title}」${particle(title, "으로/로")} 바꿨습니다.` : ""}`,
+        links: open(board, title || post.title),
         refresh: "boards",
-        saved: { kind: "post", id: idText(post) }, expect: { isDraft: toDraft },
+        saved: { kind: "post", id: idText(post) }, expect: { isDraft: toDraft, ...(title ? { title } : {}) },
       };
     }
     if (data.action === "move") {

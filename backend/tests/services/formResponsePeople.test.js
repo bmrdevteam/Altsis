@@ -169,6 +169,17 @@ describe("실행기", () => {
     expect(out.text).not.toContain("찾지 못한");
   });
 
+  test("#1313 20라운드 결재 단계를 풀어 말해도 결재·회람만, 내용을 부탁하면 전체", () => {
+    const people = approvalPeople({ steps: [{ no: 1, label: "부장" }, { no: 2, label: "교감·연구소장" }] });
+    const list = [{ fieldId: "f-title", type: "input", label: "제목" }, apprField(people), circField(), { fieldId: "f-doc", type: "docResponse", label: "기안문" }];
+    const ids = (out) => (out ? out.map((f) => f.fieldId).sort() : null);
+    expect(ids(peopleOnlyFields(list, "결재자 칸은 부장과 교감·연구소장 두 단계 모두 관리자뮤즈로 지정하고, 회람도 관리자뮤즈로 지정해 줘."))).toEqual(["f-appr", "f-circ"]);
+    expect(ids(peopleOnlyFields(list, "결재자와 회람은 관리자뮤즈로 지정해 줘."))).toEqual(["f-appr", "f-circ"]);
+    expect(peopleOnlyFields(list, "결재자는 관리자뮤즈로 하고 지출결의 써 줘")).toBeNull();
+    expect(peopleOnlyFields(list, "결재자는 관리자뮤즈로, 내일 현장체험학습 건으로 정리해 줘")).toBeNull();
+    expect(peopleOnlyFields(list, "결재자는 관리자뮤즈로 하고 금액은 오만 원, 날짜는 내일로 해 줘")).toBeNull();
+  });
+
   test("#1313 에이전트가 고쳐 쓴 요청이어도 사용자 말(userAsk)로 결재·회람 칸만 쓴다", async () => {
     const agentAsk = "결재자와 회람자를 관리자뮤즈로 지정하고 응답 초안을 작성해 주세요";
     expect(peopleOnlyFields(fields(), agentAsk)).toBeNull();

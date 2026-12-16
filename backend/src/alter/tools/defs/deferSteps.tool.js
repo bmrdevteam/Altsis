@@ -9,11 +9,12 @@
 
 import { z } from "zod";
 import { evaluateSkillAccess } from "../../policy/skillGate.js";
-import { showsOnly } from "../../routing/rules/afterSave.js";
+import { quoteCarries, showsOnly } from "../../routing/rules/afterSave.js";
 import { buildPlan, ownWords, planStatusLines, STEP_LIMIT } from "../../core/stepPlan.js";
 import { setPlan } from "../../skills/confirmationStore.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
+import { keepFlags, stepsOf } from "../lib/separateCards.js";
 import { getTool } from "../registry.js";
 
 const step = z
@@ -68,8 +69,11 @@ export default defineTool({
       };
     }
     // 보여 주기만 시키는 단계는 읽기다. 쓰기 도구를 적었어도 이어 할 때 저장하지 않는다(#1177).
-    const built = buildPlan({ steps: raw.steps, own: ownWords(ctx), toolKind: kindFor(ctx), isShow: showsOnly });
+    // 따로 승인해 달라고 해 미리 붙인 새 쓰기 단계(#1364)는 지우지 않고 앞에 둔다.
+    const earlier = ctx.writeTurn.separate ? stepsOf(ctx.writeTurn.plan) : [];
+    const built = buildPlan({ steps: [...earlier, ...(raw.steps || [])], own: ownWords(ctx), toolKind: kindFor(ctx), isShow: showsOnly, fits: quoteCarries });
     if (!built.ok) return { summary: built.message, error: built.code, readOnly: true };
+    if (earlier.length) built.plan.steps = keepFlags(ctx.writeTurn.plan, built.plan.steps);
     await setPlan(ctx.academyId, cardId, built.plan);
     // 같은 턴에 카드를 다시 만들면(함께 담기) 새 카드에도 계획이 붙는다(writeConfirm issueWriteConfirmation).
     ctx.writeTurn.plan = built.plan;
