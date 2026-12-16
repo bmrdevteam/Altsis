@@ -3,16 +3,11 @@
  * cannot의 say는 화면에서 확인한 위치만 적는다(모르는 메뉴를 적으면 #831처럼 없는 길을 안내하게 된다).
  */
 
-import { formMeansActivity } from "../../core/formScreen.js";
+import { boardFormDeleteRow, formAdminQuiet } from "./boardFormScreen.js";
 import { defineWorkSkill } from "./defineWorkSkill.js";
 
 // 보드·활동 화면 전부(boardId·formId가 있는 화면과 이 pageType들). pages에 "board"로 적는다.
 export const BOARD_PAGE_TYPES = Object.freeze(["board", "activity", "form-editor", "form-response", "sheet", "board-chat"]);
-
-// 보드·활동 화면에서 「그 양식 삭제해 줘」는 화면의 활동을 지우라는 말이다(#1412). 띄어쓰기를 지운 말에서 찾는다.
-const FORM_DELETE_WORDS = ["양식", "서식"].flatMap((noun) =>
-  ["", "을", "를", "은", "은좀", "을좀", "좀"].flatMap((tail) => ["삭제", "지워", "지우", "없애"].map((verb) => `${noun}${tail}${verb}`))
-);
 
 const activity = defineWorkSkill({
   id: "activity",
@@ -29,12 +24,7 @@ const activity = defineWorkSkill({
       unless: /(응답|문항|댓글|게시글|글\s)/, label: "활동 삭제",
       say: "활동 삭제는 Alter가 하지 않습니다. 보드의 활동 목록에서 그 활동 줄 메뉴의 「삭제」로 지웁니다.",
     },
-    {
-      words: FORM_DELETE_WORDS,
-      onlyWhen: formMeansActivity,
-      label: "보드 화면의 양식(활동) 삭제",
-      say: "이 화면의 「양식」은 보드 활동입니다. 활동 삭제는 Alter가 하지 않고 삭제 카드도 만들지 않습니다. 어느 활동인지 이름을 말하지 않았으면 화면 문맥에 보이는 이 보드의 활동 이름을 모두 적어 어느 것인지 물으세요. 지우는 곳은 보드의 활동 목록에서 그 활동 줄 메뉴의 「삭제」입니다. 관리자 양식(시간표·강의계획서 틀) 안내로 답하지 마세요.",
-    },
+    boardFormDeleteRow,
   ],
 });
 
@@ -55,8 +45,7 @@ const boardPosts = defineWorkSkill({
       say: "보드 삭제는 Alter가 하지 않습니다(보드의 글·활동이 함께 지워지고 되돌릴 수 없음). 보드 화면 위 더보기 메뉴의 「보드 관리」 창 아래 「삭제」에서 지웁니다. 기본 보드는 지울 수 없습니다. 「지원하지 않는 기능」이라고 하지 말고 이 위치를 알려 주세요.",
     },
     {
-      asks: /액세스\s*권한|(보드|게시판)\S*\s*(읽기|열람)\s*권한/,
-      label: "보드 액세스 권한",
+      asks: /액세스\s*권한|(보드|게시판)\S*\s*(읽기|열람)\s*권한/, label: "보드 액세스 권한",
       say: "보드 액세스 권한(누가 이 보드를 볼 수 있는지)은 Alter가 바꾸지 않습니다. 보드 화면 위 더보기 메뉴의 「액세스 권한」에서 바꿉니다.",
     },
   ],
@@ -80,20 +69,17 @@ const formAdmin = defineWorkSkill({
   // 관리자 양식(시간표·강의계획서·출력·문서 양식) 자체를 다루는 말: 이름·복사·보관·복원.
   when: /(양식|서식)[^.\n?]{0,40}(이름|제목|복사|사본|복제|보관|복원|되살|숨겨)|(이름|제목)[^.\n?]{0,30}(양식|서식)|(시간표|강의\s*계획서|출력|문서)\s*양식/,
   pages: ["form-editor"],
-  // 보드·활동 화면의 「양식」은 화면의 활동이다. 관리자 양식을 분명히 말할 때만 연다(#1353 #1412, core/formScreen.js).
-  quietWhen: formMeansActivity,
+  quietWhen: formAdminQuiet, // 보드·활동 화면의 「양식」은 활동(#1353 #1412)
   tools: ["manage_form", "find_my_form"],
   flow: "관리자 양식: manage_form으로 대상 양식 하나를 이름으로 확정해 이름 바꾸기·하나 복사·보관·복원 카드를 만드세요. 이름 바꾸기를 본문 고치기 초안으로, 양식 복사를 보드 복제로 바꾸지 않습니다.",
   cannot: [
     {
       asks: /(양식|서식)\s*(을|를|자체)?\s*(삭제|지워|지우|없애)/,
-      unless: /(활동|응답|문항|칸|항목|블록)/,
-      label: "양식 삭제",
+      unless: /(활동|응답|문항|칸|항목|블록)/, label: "양식 삭제",
       say: "관리자 양식 삭제는 Alter가 하지 않습니다(되돌릴 수 없음). 목록에서 숨기려면 보관할 수 있고(manage_form archive), 지우기는 관리자 양식 목록에서 그 양식의 「삭제」로 합니다.",
     },
     {
-      asks: /(양식|서식)\S*\s*(사용|작성|열람)?\s*권한/,
-      label: "양식 권한",
+      asks: /(양식|서식)\S*\s*(사용|작성|열람)?\s*권한/, label: "양식 권한",
       say: "관리자 양식 권한(누가 이 양식을 쓰는지)은 Alter가 바꾸지 않습니다. 관리자 양식 목록에서 그 양식의 「권한」으로 바꿉니다.",
     },
   ],
