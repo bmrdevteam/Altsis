@@ -11,6 +11,7 @@ import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
 import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { syncFormCalendar } from "../services/altFormCalendar.js";
+import { removeAltForm } from "../services/altFormRemoval.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
@@ -624,56 +625,12 @@ export const update = async (req, res) => {
  */
 export const remove = async (req, res) => {
   try {
-    const form = await AltForm(req.user.academyId).findById(req.params._id);
-    if (!form) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
-
-    if (!canModifyForm(form, board, req.user)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-
-    // 공개 중이면 삭제 불가 — 비공개로 전환 후 삭제
-    if (!form.isDraft) {
-      return res.status(400).send({
-        message: "공개 중인 양식은 비공개로 전환한 뒤 삭제할 수 있습니다.",
-      });
-    }
-
-    form.isActive = false;
-    await form.save();
-
-    if (form.kind === "app") {
-      const { purgeAppByForm } = await import("../services/altApps.js");
-      await purgeAppByForm(req.user.academyId, form._id);
-    }
-
-    // Sheet도 비활성화
-    await AltSheet(req.user.academyId).updateOne(
-      { form: form._id },
-      { isActive: false }
-    );
-
-    // SheetRow도 비활성화
-    await AltSheetRow(req.user.academyId).updateMany(
-      { form: form._id },
-      { isActive: false }
-    );
-
-    // 캘린더 잔여 일정 정리
-    syncFormCalendar(req.user.academyId, form, board, req.user).catch((err) =>
-      logger.error(`Form calendar sync failed: ${err.message}`)
-    );
-
-    await AltFormFavorite(req.user.academyId).deleteMany({ form: form._id });
-
+    await removeAltForm(req.user.academyId, req.params._id, req.user);
     return res.status(200).send();
   } catch (err) {
+    if (err.status && err.status < 500) {
+      return res.status(err.status).send({ message: err.message });
+    }
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
   }
