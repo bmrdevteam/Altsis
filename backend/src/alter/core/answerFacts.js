@@ -160,13 +160,39 @@ const escapeRe = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * 라벨 뒤에 범위 수가 오는 말을 잘못 읽지 않도록 「중」이 뒤따르는 수는 보지 않는다.
  * @returns {string[]} 맞는 수로 쓴 줄(「2학년 2반 10명」)
  */
+// 라벨과 수 사이에 올 수 있는 글자(띄어쓰기·꾸밈표·쌍점·괄호·조사). 정규식 대신 글자 묶음으로 본다(.github 한국어 정규식 래칫).
+const PART_GAP = new Set([" ", "\t", "*", "_", ":", "：", "(", "은", "는", "이", "가", "의"]);
+const MAX_GAP = 6;
+const WORD_CHAR = /[\p{Script=Hangul}\d]/u;
+const SCOPE_WORD = "중"; // 「교사 10명 중 6명」의 10명은 부분 수가 아니라 범위 수다.
+
+/** 답에서 「라벨 N단위」로 말한 수들. 라벨 앞뒤가 다른 낱말로 이어지면 그 라벨이 아니다. */
+const saidNumbers = (text, label, unit) => {
+  const out = [];
+  for (let at = text.indexOf(label); at !== -1; at = text.indexOf(label, at + 1)) {
+    const end = at + label.length;
+    if ((at > 0 && WORD_CHAR.test(text[at - 1])) || (end < text.length && WORD_CHAR.test(text[end]))) continue;
+    let i = end;
+    while (i < text.length && i - end < MAX_GAP && PART_GAP.has(text[i])) i += 1;
+    const number = /^\d+(?:\.\d+)?/.exec(text.slice(i))?.[0];
+    if (!number || /[\d.]/.test(text[i + number.length] || "")) continue;
+    let rest = text.slice(i + number.length).replace(/^\s*/, "");
+    if (unit) {
+      if (!rest.startsWith(unit)) continue;
+      rest = rest.slice(unit.length);
+    }
+    if (rest.replace(/^\s*/, "").startsWith(SCOPE_WORD)) continue;
+    out.push(number);
+  }
+  return out;
+};
+
 export const wrongParts = (answer, parts = []) => {
   const text = plainNumber(normalizeDates(answer));
   const out = [];
   for (const part of Array.isArray(parts) ? parts : []) {
-    const unit = part.unit ? `(?:${escapeRe(part.unit)})` : "";
-    const re = new RegExp(`(?<![가-힣\\d])${escapeRe(part.label)}(?![가-힣\\d])[\\s*_:：(은는이가의]{0,6}(\\d+(?:\\.\\d+)?)(?![\\d.])\\s*${unit}(?!\\s*중)`, "g");
-    const said = [...text.matchAll(re)].map((m) => m[1]);
+    if (!part?.label) continue;
+    const said = saidNumbers(text, part.label, part.unit || "");
     if (said.length && !said.includes(String(part.n))) out.push(`${part.label} ${part.n}${part.unit || ""}`);
   }
   return out.slice(0, MAX_FACTS);
