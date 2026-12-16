@@ -1134,8 +1134,9 @@ describe("course todo eval labels", () => {
     // 활동 대상을 학년·반 학생 전원으로 넣기(manage_board grade, #1159)가 약 23090, 합 29760이 되었다(2026-12-16).
     // 복사본 이름(copy_activity name)과 문항 순서 바꾸기(edit_activity order, #1353)가 약 23350, 합 30030이 되었다(2026-12-16).
     // 활동에 내 응답 내기(submit_form_response, #1362)가 스키마 약 570을 더해 약 23970, 합 30720이 되었다(2026-12-16).
-    expect(schema.length).toBeLessThan(24000);
-    expect(native.length + schema.length).toBeLessThan(30800);
+    // 보드 지우기(delete_board, #1159 사용자 결정 「둘 다 카드로」)가 스키마 약 240을 더해 약 24210, 합 31010이 되었다(2026-12-16).
+    expect(schema.length).toBeLessThan(24250);
+    expect(native.length + schema.length).toBeLessThan(31050);
   });
 
   test("a schedule turn carries the calendar write tools within its own budget", () => {

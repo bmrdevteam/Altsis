@@ -12,7 +12,7 @@ import { isPiiArchiveLabel } from "../../../services/alterSearchTables.js";
 export const NAME_MAX = 40;
 export const OPTIONS_MAX = 30;
 export const FIELDS_MAX = 20;
-export const ACTIONS = ["list", "add_item", "rename_item", "set_access", "add_fields", "change_field", "remove_fields", "archive", "restore"];
+export const ACTIONS = ["list", "add_item", "rename_item", "set_access", "add_fields", "change_field", "remove_fields", "archive", "restore", "purge"];
 export const FIELD_TYPES = ["input", "input-number", "select", "file", "file-image"];
 /** 화면(EditItemPopup)이 데이터 형식마다 고를 수 있게 둔 칸 종류. */
 const TYPES_BY_DATA = { array: ["input", "select", "input-number"], object: ["input", "file", "file-image"] };
@@ -22,7 +22,7 @@ export const MANAGER = ["undefined", "viewAndEdit"];
 
 export const NOT_MANAGER = "기록 양식은 이 학교의 학교 관리자만 고칠 수 있습니다(학교 상세 「기록」 탭과 같은 기준). 이 계정으로는 카드를 만들지 않았습니다.";
 const NO_SCHOOL = "지금 학교를 알 수 없어 카드를 만들지 않았습니다. 학교를 고른 뒤 다시 요청해 주세요.";
-export const NO_HARD_DELETE = "휴지통 완전 삭제는 학생 기록까지 지우므로 Alter가 하지 않습니다. 학교 상세 「기록」 탭의 휴지통에서 하세요.";
+export const PURGE_HINT = "그냥 지우기는 archive, 완전히·영구히 지우기만 purge(학생 기록까지 지움).";
 
 const TEACHER_TEXT = { undefined: "없음", viewAndEditStudents: "모든 학생 조회·수정", viewAndEditMyStudents: "담당 학생 조회·수정" };
 const STUDENT_TEXT = { undefined: "없음", view: "자기 기록 조회", viewAndEdit: "자기 기록 조회·수정" };
@@ -190,6 +190,37 @@ export const plan = async (ctx, data) => {
       restore: gone.label,
       expectLabel: gone.label,
       summary: `휴지통의 기록 항목 ${quoteWith(gone.label, "을/를")} 다시 목록으로 복원합니다(${DATA_TEXT[gone.dataType]}, 칸 ${gone.fields.length}개). 이 항목에 남아 있던 학생 기록 ${records}명분이 다시 보입니다.`,
+    };
+  }
+
+  // 완전 삭제(#1159): 화면 휴지통의 「완전 삭제」와 같다. 학생 기록까지 지워 되돌릴 수 없으므로 카드에 지워질 기록 수를 적고,
+  // 그 수도 지문에 넣어 카드 뒤에 기록이 늘면 멈춘다. 목록에 있는 항목은 휴지통으로 옮긴 뒤 곧바로 지운다(카드 하나).
+  if (data.action === "purge") {
+    const inList = findByName(items, data.item);
+    const target = inList || findByName(trash, data.item);
+    if (!target) {
+      const names = [...items, ...trash].map((row) => `「${row.label}」`).join(", ") || "없음";
+      return { error: `그 이름의 기록 항목이 목록에도 휴지통에도 없습니다. 지금 항목: ${names}.`, code: "INVALID_INPUT" };
+    }
+    const records = await countRecords(ctx, schoolId, target.label);
+    const where = inList ? "목록에 있는 항목이라 휴지통으로 옮긴 뒤 곧바로" : "휴지통에서";
+    const gone = records ? `이 항목에 기록이 있는 학생 ${records}명의 기록이 함께 지워집니다.` : "이 항목에 값이 든 학생 기록은 없습니다.";
+    return {
+      ...base,
+      pin: `${pin}:${records}`,
+      purge: target.label,
+      ...(inList ? { next: items.filter((row) => row.label !== target.label) } : {}),
+      records,
+      summary: `기록 항목 ${quoteWith(target.label, "을/를")} ${where} 완전히 지웁니다. ${gone} 되돌릴 수 없습니다.`,
+      card: {
+        danger: true,
+        fields: [
+          { label: "기록 항목", value: `${target.label}(${DATA_TEXT[target.dataType]}, 칸 ${target.fields.length}개)` },
+          { label: "지금 있는 곳", value: inList ? "기록 목록" : "휴지통" },
+          { label: "함께 지워지는 기록", value: `학생 ${records}명` },
+        ],
+        note: "완전 삭제는 되돌릴 수 없습니다. 지운 학생 기록은 복원할 수 없습니다.",
+      },
     };
   }
 

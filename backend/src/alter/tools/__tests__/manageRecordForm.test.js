@@ -62,6 +62,14 @@ const fakeSchools = (school, calls) => ({
     school.formArchive.push(item);
     return res.status(200).send({ formArchive: school.formArchive, deletedFormArchive: school.deletedFormArchive });
   },
+  removeFormArchive: async (req, res) => {
+    calls.push(["purge", req.user?._id, req.params]);
+    const label = decodeURIComponent(req.params.label);
+    const idx = school.deletedFormArchive.findIndex((item) => item.label === label);
+    if (idx === -1) return res.status(404).send({ message: "DELETEDFORMARCHIVE_NOT_FOUND" });
+    school.deletedFormArchive.splice(idx, 1);
+    return res.status(200).send({ deletedFormArchive: school.deletedFormArchive });
+  },
 });
 
 const setup = (user = manager) => {
@@ -275,9 +283,38 @@ describe("manage_record_form(#1159 P0-1)", () => {
     expect(none.summary).toBe("휴지통에 그 이름의 항목이 없습니다. 휴지통: 없음.");
   });
 
-  test("완전 삭제는 할 일에 없고, 학교 관리자 채팅 턴에만 실린다", () => {
+  test("완전 삭제(#1159): 카드에 지워질 학생 기록 수를 적고, 누른 뒤 휴지통에서 지운다", async () => {
+    const { ctx, calls, school } = setup();
+    const plan = await tool.propose(ctx, { action: "purge", item: "독서" });
+    expect(plan.summary).toBe("기록 항목 「독서」를 휴지통에서 완전히 지웁니다. 이 항목에 기록이 있는 학생 4명의 기록이 함께 지워집니다. 되돌릴 수 없습니다.");
+    expect(plan.card).toMatchObject({ danger: true, fields: expect.arrayContaining([{ label: "함께 지워지는 기록", value: "학생 4명" }]) });
+    expect(calls).toEqual([]);
+    const done = await tool.commit(ctx, plan.input, { pin: plan.pin });
+    expect(calls).toEqual([["purge", "m1", { _id: S1, label: encodeURIComponent("독서") }]]);
+    expect(done.summary).toBe("기록 항목 「독서」를 완전히 지웠습니다(학생 4명의 기록 포함).");
+    expect(school.deletedFormArchive).toEqual([]);
+    expect(await tool.verify(ctx, plan.input, done)).toEqual({ ok: true });
+  });
+
+  test("목록에 있는 항목의 완전 삭제는 휴지통으로 옮긴 뒤 지우고, 카드 뒤 기록이 늘면 멈춘다", async () => {
+    const { ctx, calls } = setup();
+    const plan = await tool.propose(ctx, { action: "purge", item: "진로 희망" });
+    expect(plan.summary).toContain("목록에 있는 항목이라 휴지통으로 옮긴 뒤 곧바로 완전히 지웁니다. 이 항목에 기록이 있는 학생 3명");
+    const grown = { ...ctx, deps: { ...ctx.deps, countRecords: async () => 5 } };
+    await expect(tool.commit(grown, plan.input, { pin: plan.pin })).rejects.toThrow("카드를 만든 뒤 기록 양식이 바뀌었습니다");
+    expect(calls).toEqual([]);
+    await tool.commit(ctx, plan.input, { pin: plan.pin });
+    expect(calls.map((one) => one[0])).toEqual(["update", "purge"]);
+    expect(calls[0][3].formArchive.map((item) => item.label)).toEqual(["봉사 활동"]);
+    const none = await tool.propose(ctx, { action: "purge", item: "없는 항목" });
+    expect(none.summary).toContain("목록에도 휴지통에도 없습니다");
+  });
+
+  test("완전 삭제는 남의 학교 관리자에게 카드를 만들지 않고, 학교 관리자 채팅 턴에만 실린다", async () => {
+    const { ctx } = setup(otherManager);
+    expect((await tool.propose(ctx, { action: "purge", item: "독서" })).error).toBe("FORBIDDEN");
     expect(tool.input.safeParse({ action: "remove", item: "독서" }).success).toBe(false);
-    expect(tool.description).toContain("휴지통 완전 삭제는 하지 않습니다");
+    expect(tool.description).toContain("완전 삭제(학생 기록까지 지움");
     expect(tool.include({ schoolUserReader: true, mode: "chat" })).toBe(true);
     expect(tool.include({ schoolUserReader: true, mode: "schedule" })).toBe(false);
     expect(tool.include({ schoolUserReader: false, mode: "chat" })).toBe(false);
