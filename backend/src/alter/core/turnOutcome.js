@@ -1,0 +1,42 @@
+/**
+ * 턴 결과 상태(계획 2단계). 쓰기가 어떻게 끝났는지는 답 문장이 아니라 서버가 아는 사실로 정한다.
+ *
+ * 그동안 카드를 누르기 전인데 「바꿨습니다」라고 답하는 문제를 답 속 동사 목록으로 고쳤다(#697 ~ #1485, 여덟 번 넘게 다시 열림).
+ * 동사 목록은 늘 모자란다. 이제 턴이 끝날 때 서버가 이번 턴의 쓰기 결과를 상태 하나로 정하고,
+ * 화면은 이 상태로 「아직 저장하지 않았어요」 줄을 직접 그리며, 답 확인(agent/outcomeCheck.js)은 이 상태와 답을 대조한다.
+ *
+ * 상태:
+ * - pending  확인 카드가 떠 있다. 아직 저장하지 않았고 사용자가 카드를 눌러야 저장된다.
+ * - asked    쓰기 전에 사용자에게 되묻는 카드를 냈다. 아직 아무것도 저장하지 않았다.
+ * - drafted  초안만 만들었다(반영 카드가 없음). 사용자가 옮겨 넣기 전에는 저장되지 않는다.
+ * - unsaved  쓰기 도구를 불렀지만 카드가 생기지 않았다(거절·실패·고를 것 남음). 아무것도 저장하지 않았다.
+ * - read     쓰기를 하지 않은 턴(읽기·답만).
+ * 저장됨(saved)은 카드를 누르는 쪽(확인 라우트)이 다시 읽어 정한다. 채팅 턴 안에서 쓰기는 늘 카드를 거친다.
+ */
+
+export const OUTCOME_STATES = Object.freeze(["pending", "asked", "drafted", "unsaved", "read"]);
+
+/**
+ * @param {{ steps?: object[], confirmation?: object|null, ask?: object|null, draft?: object|null, writeTools?: Set<string> }} turn
+ * @returns {{ state: string, writes: string[], card?: string }}
+ */
+export const turnOutcome = ({ steps = [], confirmation = null, ask = null, draft = null, writeTools = new Set() } = {}) => {
+  const writes = [...new Set((Array.isArray(steps) ? steps : []).map((step) => step?.name).filter((name) => name && writeTools?.has?.(name)))];
+  if (confirmation) {
+    const card = String(confirmation.title || "").trim();
+    return { state: "pending", writes, ...(card ? { card } : {}) };
+  }
+  if (ask) return { state: "asked", writes };
+  if (draft) return { state: "drafted", writes };
+  if (writes.length) return { state: "unsaved", writes };
+  return { state: "read", writes };
+};
+
+/** 모델·답 확인에 줄 상태 설명(한 줄). */
+export const OUTCOME_FACT = Object.freeze({
+  pending: "확인 카드가 떠 있고 사용자는 아직 누르지 않았다. 이번 턴에 저장·게시·변경·삭제·전송된 것은 하나도 없다. 카드를 누르면 그때 반영된다.",
+  asked: "쓰기 전에 사용자에게 되묻는 카드를 냈다. 이번 턴에 저장·게시·변경된 것은 하나도 없고, 확인 카드도 없다.",
+  drafted: "초안만 만들었다. 사용자가 옮겨 넣기 전에는 어디에도 저장되지 않았다.",
+  unsaved: "쓰기를 시도했지만 확인 카드가 만들어지지 않았다. 이번 턴에 저장·게시·변경된 것은 하나도 없고, 누를 확인 카드도 없다.",
+  read: "",
+});

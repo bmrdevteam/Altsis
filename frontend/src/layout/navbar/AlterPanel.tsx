@@ -58,6 +58,7 @@ import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine from "./alterUi/ThinkingLine";
+import OutcomeLine, { type TTurnOutcome } from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
   TBoardLike,
   TPendingDraftApply,
@@ -236,8 +237,8 @@ type ChatMessage = {
   ask?: TAlterAskCard | null;
   /** 고른 사용자 정의 스킬로 만든 답이면 말풍선에 「에이전트」 대신 그 이름을 보인다. */
   customSkill?: TAlterCustomSkillLabel | null;
-  /** 학교 관리자가 정한 학교 맥락을 실은 답(#878). 말풍선에 짧은 표시를 단다. */
-  schoolContext?: boolean;
+  /** 학교 관리자가 정한 학교 맥락을 실은 답(#878). 말풍선에 짧은 표시를 단다. 턴 결과 상태(outcome)로 「아직 저장 전」 줄을 그린다. */
+  schoolContext?: boolean; outcome?: TTurnOutcome | null;
   createdAt?: string;
   /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
   attachments?: TAlterAttachment[];
@@ -310,7 +311,7 @@ type StoredAlterRow = {
   draft?: any;
   confirmation?: ChatMessage["confirmation"];
   customSkill?: unknown;
-  schoolContext?: boolean;
+  schoolContext?: boolean; outcome?: TTurnOutcome | null;
   scheduleProposal?: unknown;
   ask?: unknown;
   links?: TAlterGuideLink[];
@@ -352,7 +353,7 @@ const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     confirmation: m.confirmation || null,
     ask: askCardOf(m.ask),
     customSkill: customSkillLabel(m.customSkill),
-    schoolContext: m.schoolContext === true,
+    schoolContext: m.schoolContext === true, outcome: m.outcome || null,
     ...scheduleProposalState(m.scheduleProposal),
     createdAt: m.createdAt,
     attachments: attachments.length > 0 ? attachments : undefined,
@@ -2348,7 +2349,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: result.confirmation || null,
             ask: askCardOf(result.ask),
             customSkill: customSkillLabel(result.customSkill),
-            schoolContext: result.schoolContext === true,
+            schoolContext: result.schoolContext === true, outcome: result.outcome || null,
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -2389,7 +2390,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: data.confirmation || null,
             ask: askCardOf(data.ask),
             customSkill: customSkillLabel(data.customSkill),
-            schoolContext: data.schoolContext === true,
+            schoolContext: data.schoolContext === true, outcome: data.outcome || null,
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -4727,10 +4728,8 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <AlterAssistantBody content={msg.content} />
-              ) : (
-                <div className={style.msgText}>{msg.content}</div>
-              )
+                <><AlterAssistantBody content={msg.content} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} /></>
+              ) : <div className={style.msgText}>{msg.content}</div>
             ) : null}
             <SkillDraftResult
               msgId={msg.id}

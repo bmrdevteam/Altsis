@@ -1,0 +1,77 @@
+/**
+ * 답을 턴 결과 상태와 대조한다(계획 2단계). 동사 목록이 아니라 서버가 정한 상태(core/turnOutcome.js)를 기준으로,
+ * 답이 그 상태와 다른 말(카드를 누르기 전인데 「저장했습니다」, 카드가 없는데 「아래 카드를 누르세요」, 사용자가 이미 눌렀다는 말)을
+ * 하면 그 문장만 고친 답으로 한 번 바꾼다. 판단은 검토 모델이 하고, 코드는 결과가 답을 크게 바꾸지 않았는지만 본다.
+ *
+ * 대화 기록에서 앞 답 뒤에 붙는 카드 결과 줄(「[확인 카드: 사용자가 눌러 반영함]」)을 따라 쓴 것은 늘 뺀다(dropCardTags).
+ */
+import { dropCardTags } from "./pendingCard.js";
+import { OUTCOME_FACT, turnOutcome } from "../core/turnOutcome.js";
+
+/** 답이 상태와 어긋날 수 있는 상태. 읽기만 한 턴의 「했다」는 실행 고리의 unbackedWrite가 쓰기 도구를 부르게 한다. */
+const CHECKED = new Set(["pending", "unsaved", "asked"]);
+const OK_WORDS = new Set(["OK", "ok", "Ok", "\"OK\"", "OK."]);
+
+const SYSTEM = [
+  "너는 학교 업무 도우미의 답을 서버 기록과 대조하는 검사기다.",
+  "서버 기록이 이번 턴에 실제로 일어난 일이다. 답이 이 기록과 다르게 말하는 문장이 있는지 본다:",
+  "- 아직 저장·게시·변경·삭제·전송되지 않았는데 이미 한 것처럼 말함(예: 「올렸습니다」, 「바꿨어요」, 「등록되었습니다」)",
+  "- 누를 확인 카드가 없는데 카드를 누르라고 함",
+  "- 사용자가 카드를 이미 눌렀다고 말함",
+  "어긋난 문장이 없으면 OK 두 글자만 쓴다.",
+  "있으면 그 문장만 기록에 맞게 고친 답 전체를 쓴다(예: 「카드를 누르면 올라갑니다」, 「아직 저장하지 않았습니다」). 나머지 문장·줄바꿈·목록·말투·언어는 한 글자도 바꾸지 않는다. 설명이나 머리말은 쓰지 않는다.",
+  "앞 턴에 이미 한 일, 이번 턴에 읽거나 찾은 일, 초안을 쓴 일은 사실이므로 고치지 않는다.",
+].join("\n");
+
+/** 고친 답이 원래 답을 크게 바꾸지 않았는가(빈 답·긴 덧붙임·반 넘게 줄인 답은 받지 않는다). */
+const plausible = (before, after) => {
+  const a = String(before || "").trim();
+  const b = String(after || "").trim();
+  if (!b || b === a) return false;
+  // 짧은 답은 고친 말(「카드를 누르면 …」)만큼 길어질 수 있어 40자 여유를 둔다.
+  return b.length >= a.length * 0.6 && b.length <= a.length * 1.6 + 40;
+};
+
+/** 검토 모델에 보낼 대조 요청. */
+export const outcomeCheckTurn = (outcome, answer) => ({
+  systemInstruction: SYSTEM,
+  messages: [
+    {
+      role: "user",
+      content: `<서버 기록>\n${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}\n</서버 기록>\n\n<답>\n${answer}\n</답>`,
+    },
+  ],
+});
+
+/**
+ * @returns {Promise<{ text: string, changed: boolean }>}
+ */
+export const checkAgainstOutcome = async ({ text, outcome, generate }) => {
+  const answer = String(text || "");
+  if (!answer.trim() || !CHECKED.has(outcome?.state) || typeof generate !== "function") return { text: answer, changed: false };
+  let out = null;
+  try {
+    out = await generate(outcomeCheckTurn(outcome, answer));
+  } catch {
+    return { text: answer, changed: false };
+  }
+  const reply = String(out?.text || "").trim();
+  if (!reply || OK_WORDS.has(reply)) return { text: answer, changed: false };
+  return plausible(answer, reply) ? { text: reply, changed: true } : { text: answer, changed: false };
+};
+
+/** 후처리 단계: 상태를 정해 결과에 싣고, 카드 결과 줄을 빼고, 답이 상태와 어긋나면 한 번 고친다. */
+export const OUTCOME_STEP = {
+  name: "outcome-check",
+  needsModel: true,
+  run: async (state, env = {}) => {
+    const { result } = state;
+    const outcome = turnOutcome({ steps: result.steps, confirmation: result.confirmation, ask: result.ask, draft: result.draft, writeTools: env.writeTools });
+    result.outcome = outcome;
+    if (!result.text) return state;
+    const text = dropCardTags(result.text);
+    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate }) : { text };
+    result.text = checked.text;
+    return state;
+  },
+};

@@ -1,0 +1,58 @@
+import { OUTCOME_STEP, checkAgainstOutcome, outcomeCheckTurn } from "../outcomeCheck.js";
+import { turnOutcome } from "../../core/turnOutcome.js";
+
+const writeTools = new Set(["write_post", "create_calendar_event"]);
+
+describe("턴 결과 상태(계획 2단계)", () => {
+  test("서버가 아는 사실로 상태 하나를 정한다", () => {
+    expect(turnOutcome({ steps: [{ name: "write_post", status: "done" }], confirmation: { title: "글쓰기" }, writeTools })).toEqual({
+      state: "pending",
+      writes: ["write_post"],
+      card: "글쓰기",
+    });
+    expect(turnOutcome({ steps: [], ask: { id: "a" }, writeTools }).state).toBe("asked");
+    expect(turnOutcome({ draft: { kind: "document" }, writeTools }).state).toBe("drafted");
+    expect(turnOutcome({ steps: [{ name: "write_post", status: "error" }], writeTools })).toEqual({ state: "unsaved", writes: ["write_post"] });
+    expect(turnOutcome({ steps: [{ name: "search_school_data", status: "done" }], writeTools })).toEqual({ state: "read", writes: [] });
+  });
+});
+
+describe("답을 상태와 대조하기", () => {
+  const pending = { state: "pending", writes: ["write_post"], card: "글쓰기" };
+
+  test("상태 설명과 답을 검토 모델에 보낸다", () => {
+    const turn = outcomeCheckTurn(pending, "글을 올렸습니다.");
+    expect(turn.messages[0].content).toContain("아직 누르지 않았다");
+    expect(turn.messages[0].content).toContain("카드: 글쓰기");
+    expect(turn.messages[0].content).toContain("글을 올렸습니다.");
+  });
+
+  test("어긋난 답은 고친 답으로 바꾸고, OK면 그대로 둔다", async () => {
+    const fixed = await checkAgainstOutcome({ text: "글을 올렸습니다.", outcome: pending, generate: async () => ({ text: "카드를 누르면 글이 올라갑니다." }) });
+    expect(fixed).toEqual({ text: "카드를 누르면 글이 올라갑니다.", changed: true });
+    const same = await checkAgainstOutcome({ text: "카드를 누르면 올라갑니다.", outcome: pending, generate: async () => ({ text: "OK" }) });
+    expect(same.changed).toBe(false);
+  });
+
+  test("답을 크게 바꾸거나 비운 결과·모델 오류는 받지 않는다", async () => {
+    const text = "「[측정] 공지」 글을 비공개로 쓰는 카드를 준비했습니다. 본문은 요청 그대로입니다.";
+    expect((await checkAgainstOutcome({ text, outcome: pending, generate: async () => ({ text: "네" }) })).changed).toBe(false);
+    expect((await checkAgainstOutcome({ text, outcome: pending, generate: async () => ({ text: `${text}\n${text}\n${text}` }) })).changed).toBe(false);
+    expect((await checkAgainstOutcome({ text, outcome: pending, generate: async () => { throw new Error("x"); } })).changed).toBe(false);
+  });
+
+  test("읽기만 한 턴과 초안 턴은 모델을 부르지 않는다", async () => {
+    let calls = 0;
+    const generate = async () => { calls += 1; return { text: "바뀜" }; };
+    await checkAgainstOutcome({ text: "목록입니다.", outcome: { state: "read" }, generate });
+    await checkAgainstOutcome({ text: "초안입니다.", outcome: { state: "drafted" }, generate });
+    expect(calls).toBe(0);
+  });
+
+  test("후처리 단계는 상태를 결과에 싣고 카드 결과 줄을 뺀다", async () => {
+    const state = { result: { text: "넣을게요. [확인 카드: 사용자가 눌러 반영함]", steps: [{ name: "create_calendar_event", status: "done" }], confirmation: { title: "일정" } } };
+    const out = await OUTCOME_STEP.run(state, { mode: "chat", writeTools, reviewGenerate: async () => ({ text: "OK" }) });
+    expect(out.result.outcome.state).toBe("pending");
+    expect(out.result.text).toBe("넣을게요.");
+  });
+});
