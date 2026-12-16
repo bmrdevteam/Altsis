@@ -19,11 +19,12 @@ import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
-import { attachNextSteps, kindWith, splitNextSteps } from "./lib/afterSaveSteps.js";
+import { attachNextSteps, attachToSameCard, kindWith, missedStepsNote, splitNextSteps } from "./lib/afterSaveSteps.js";
 import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
+import { withWeekendFact } from "../core/weekendFacts.js";
 
 const writeTools = new Map();
 
@@ -135,10 +136,10 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   // 학교 밖 글만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
   const external = externalOnlyWrite(ctx);
   if (external) return external;
-  const plan = await tool.propose(ctx, parsed.data);
+  // 카드 날짜가 주말이면 그 사실을 카드와 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
+  const plan = withWeekendFact(await tool.propose(ctx, parsed.data), { message: ctx?.userMessage, now: ctx?.now });
   noteSame(ctx, plan);
-  // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다.
-  // offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
+  // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다. offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
   const offer = plan?.offer?.tool && plan?.offer?.text ? { offer: plan.offer } : {};
   const links = Array.isArray(plan?.links) && plan.links.length ? { links: plan.links } : {};
   // 읽기에도 그 화면 바로가기를 줄 수 있다(예: 활동 문항 목록과 편집 화면 열기, #846).
@@ -186,14 +187,15 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     ...(plan.pin ? { pin: plan.pin } : {}),
     // 카드에 표로 보일 항목(#706). 도구가 저장할 값으로 만든다. 없으면 카드는 요약 글만 보인다.
     ...(plan.card ? { card: plan.card } : {}),
-    // 도구가 저장할 값으로 센 주말 날짜. 있으면 답 확인이 카드 글을 훑지 않고 이것을 쓴다(agent/outputCheck weekendNote).
-    ...(Array.isArray(plan.weekendDays) ? { weekendDays: plan.weekendDays } : {}),
     // 저장 뒤 이 쓰기가 차지할 시간. 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
     ...(plan.span ? { span: plan.span } : {}),
   };
   const covered = coveredByHome(ctx, item);
   if (covered) return covered;
   if (earlier.some((one) => sameItem(one, item))) {
+    // 같은 입력에 남은 일(next_steps)만 채워 다시 부르면 카드는 두고 남은 일을 붙인다(lib/afterSaveSteps.js missedStepsNote).
+    const attached = await attachToSameCard(ctx, writeToolOf);
+    if (attached) return attached;
     return { summary: "같은 내용이 이미 이번 확인 카드에 있습니다. 다시 부르지 마세요.", readOnly: true };
   }
   // 같은 대상(같은 보드의 같은 제목 새 글, 같은 일정 고치기)을 다시 부르면 모델이 앞 초안을 고친 것이다.
@@ -215,11 +217,11 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       summary: plan.summary,
       input,
       pin: plan.pin,
-      ...(plan.card ? { details: [plan.card] } : {}),
+      ...(plan.card ? { details: [plan.card].flat() } : {}),
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
     // 쓰기 인자로 받은 저장 뒤 할 일(next_steps)을 카드에 계획으로 붙인다(계획 3단계, lib/afterSaveSteps.js).
-    const after = await attachNextSteps(ctx, writeToolOf);
+    const after = (await attachNextSteps(ctx, writeToolOf)) || missedStepsNote(ctx, item);
     return {
       summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}${after}`,
       confirmation,
@@ -243,7 +245,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     summary,
     items: items.map(({ toolName, input: one, pin }) => ({ toolName, input: one, ...(pin ? { pin } : {}) })),
     // 모든 가지에 표가 있을 때만 표로 보인다. 섞이면 한 가지가 표에서 빠진 것처럼 읽힌다.
-    ...(shown.every((one) => one.card) ? { details: shown.map((one) => ({ title: one.title, ...one.card })) } : {}),
+    ...(shown.every((one) => one.card) ? { details: shown.map((one) => ({ title: one.title, ...[one.card].flat()[0] })) } : {}),
   });
   await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
   Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });

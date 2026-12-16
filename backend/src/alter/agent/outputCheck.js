@@ -12,16 +12,12 @@ import {
   fixRelativeDateMismatch,
   groundWeekdays,
   recordDates,
-  kstToday,
-  mentionedDates,
-  weekendDates,
   yearOnOtherYearDates,
 } from "../core/koDates.js";
 import { restateGivenYears } from "../core/givenYears.js";
 import { anchorEnglishRelativeDates } from "../core/enDates.js";
 import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
-import { END_WORDS, lengthWords } from "../core/endWords.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 import { chatMarkdown, fixCjkEmphasis } from "../core/answerFormat.js";
 
@@ -143,62 +139,6 @@ export const polishDraft = (draft, { now = new Date(), labels, request = "" } = 
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
   const shown = fixCjkEmphasis(text);
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
-};
-
-const WEEKEND_WORDS = /주말|토요일|일요일|토욜|일욜/;
-
-/**
- * 만든 초안이나 확인 카드에 주말 날짜가 있으면 답 끝에 붙일 한 줄. 붙일 것이 없으면 "".
- * 사용자가 주말을 직접 말했거나 요청이 가리킨 오늘이거나 답이 이미 주말을 짚었으면 붙이지 않는다.
- * 모델에게 "주말이면 짚으라"는 규칙을 더 얹지 않고 코드가 날짜를 보고 정한다(2026-12-11 5차 측정).
- * cardWeekend는 쓰기 도구가 저장할 값으로 센 카드의 주말 날짜다. 주면 카드 글을 훑지 않는다
- * (2026-12-12 측정: "매주 월요일, 1월 31일(일)까지" 카드의 반복 끝 날짜를 주말 일정으로 짚었다).
- * @param {{ message?: string, answer?: string, draft?: object|null, confirmation?: { summary?: string }|null,
- *   cardWeekend?: Array<{ t: number, label: string }>, now?: Date }} input
- */
-export const weekendNote = ({ message = "", answer = "", draft = null, confirmation = null, cardWeekend, now = new Date() } = {}) => {
-  const field = draft && DRAFT_FIELDS[draft.kind];
-  const texts = [field && typeof draft[field] === "string" ? draft[field] : "", confirmation?.summary || ""];
-  // 말이나 글에 주말이 이미 나오면 알고 잡은 날이다("주말 학습 계획", "토요일 행사").
-  if ([message, answer, ...texts].some((text) => WEEKEND_WORDS.test(String(text || "")))) return "";
-  // 요청이 가리킨 오늘(이나 지난날)은 사용자가 지금 겪는 날이라 묻지 않는다. "내일"이 토요일인 것은 여전히 짚는다.
-  // 2026-12-12 측정: 토요일에 "오늘 협의회 메모"를 정리하자 회의 일시 12월 12일(토)을 주말이라고 되물었다.
-  // 오늘은 언제나 뺀다: 문서의 발행일·작성일은 쓰는 날이다(#728, 토요일에 쓴 안내문의 발행일을 다음 월요일로 옮겼던 까닭).
-  const seen = new Set([kstToday(now), ...mentionedDates(message, now).filter((t) => t <= kstToday(now))]);
-  const labels = [];
-  const counted = Array.isArray(cardWeekend);
-  const found = [
-    ...weekendDates(texts[0], now),
-    ...(counted ? cardWeekend : weekendDates(texts[1], now)),
-  ];
-  for (const { t, label } of found) {
-    if (seen.has(t)) continue;
-    seen.add(t);
-    labels.push(label);
-  }
-  if (!labels.length) return "";
-  return `주말에 잡힌 날짜가 있어요: ${labels.slice(0, 4).join(", ")}. 의도한 날짜인지 확인해 주세요.`;
-};
-
-// 일정 추가 카드의 "15:00 ~ 16:00".
-const EVENT_RANGE = /일정.*?(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2}).*추가/;
-
-/**
- * 사용자가 끝 시각을 말하지 않았는데 일정 추가 카드에 끝 시각이 잡혔으면 답 끝에 붙일 한 줄. 없으면 "".
- * 9차 측정까지 "내일 오후 3시에 학부모 상담"이 말없이 15:00~16:00으로 잡혔다(도구 기본 1시간이거나 모델이 정함).
- * 누가 정했든 사용자가 정하지 않은 값이므로 코드가 짚는다. 답이 이미 끝 시각·1시간을 말했으면 붙이지 않는다.
- * @param {{ message?: string, answer?: string, confirmation?: { summary?: string }|null }} input
- */
-export const assumedEndNote = ({ message = "", answer = "", confirmation = null } = {}) => {
-  const range = String(confirmation?.summary || "").match(EVENT_RANGE);
-  if (!range || END_WORDS.test(String(message || ""))) return "";
-  if (/끝\s*시각|종료\s*시각|1\s*시간|한\s*시간/.test(String(answer || ""))) return "";
-  const [h1, m1] = range[1].split(":").map(Number);
-  const [h2, m2] = range[2].split(":").map(Number);
-  const minutes = h2 * 60 + m2 - (h1 * 60 + m1);
-  if (minutes <= 0) return "";
-  const length = lengthWords(minutes);
-  return `끝 시각은 말씀하지 않으셔서 ${length}(${range[2]}까지)으로 잡았어요. 다르면 끝 시각을 알려 주세요.`;
 };
 
 // 사용자가 자기를 가리킨 말: "내가 담임이거나", "나는 1학년", "내 수업".

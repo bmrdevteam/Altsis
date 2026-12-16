@@ -110,3 +110,17 @@ describe("1단계 측정 기준선 묶음", () => {
     expect(list.body.cases.length).toBe(baseline.cases.length);
   });
 });
+
+describe("새 도구 시나리오 묶음(newtools)", () => {
+  test("문제마다 이름표 있는 문제군·기준표·기계 검사가 있고 id가 겹치지 않는다", async () => {
+    const { EVAL_CASE_SETS } = await import("../cases/index.js");
+    const set = EVAL_CASE_SETS.newtools;
+    const ids = set.cases.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const c of set.cases) {
+      expect(FAMILIES[c.family]).toBeTruthy();
+      expect(c.rubric.must.length).toBeGreaterThan(0);
+      expect(c.expect.anyOf.length).toBeGreaterThan(0);
+    }
+  });
+});

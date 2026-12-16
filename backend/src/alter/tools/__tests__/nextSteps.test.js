@@ -80,6 +80,26 @@ describe("쓰기 인자 next_steps: 확인 카드에 남은 단계를 붙인다(
     expect(record.payload.plan.saved).toEqual({ kind: "calendar_event", id: "ev1" });
   });
 
+  it("남은 일 칸을 비우면 한 번 알리고, 같은 입력에 칸만 채워 다시 부르면 카드는 그대로 두고 남은 일을 붙인다(7단계 sc-event-then-move)", async () => {
+    const said = "내일 오전 10시에 학년회의 일정 만들고, 만든 다음 모레 같은 시각으로 옮겨 줘";
+    const ctx = turnCtx({ userMessage: said, taskRequest: said });
+    const first = await writeTool.handler(ctx, { title: "학년회의", next_steps: [] });
+    expect(first.summary).toContain("next_steps만 채워 한 번 더 부르세요");
+    const again = await writeTool.handler(ctx, { title: "학년회의", next_steps: [{ tool: "update_my_calendar_event", quote: "모레 같은 시각으로 옮겨 줘" }] });
+    expect(again.confirmation).toBeUndefined();
+    expect(again.summary).toContain("확인 카드는 그대로입니다");
+    expect(again.summary).toContain("남은 일 1개");
+    const record = await loadRecord("acad", first.confirmation.id);
+    expect(record.consumed).not.toBe(true);
+    expect(record.payload.plan.steps[0]).toMatchObject({ tool: "update_my_calendar_event", status: "pending" });
+  });
+
+  it("만든 뒤 할 일이 없는 말에는 알리지 않는다", async () => {
+    const said = "내일 오전 10시에 학년회의 일정 만들어 줘";
+    const first = await writeTool.handler(turnCtx({ userMessage: said, taskRequest: said }), { title: "학년회의", next_steps: [] });
+    expect(first.summary).not.toContain("next_steps");
+  });
+
   it("함께 담기로 카드를 다시 만들어도 계획이 새 카드로 따라간다", async () => {
     const ctx = turnCtx();
     await writeTool.handler(ctx, { title: "공지", next_steps: [publish] });

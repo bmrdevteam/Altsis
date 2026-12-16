@@ -1,12 +1,12 @@
 {
   "note": "파일마다 한글이 든 정규식 수. 늘 수 없다(#870·#872). home(routing/rules/)은 바깥에서 줄어든 만큼만 늘 수 있다. 낮추기는 --update, 까닭 있는 예외는 korean-regex-exceptions.json.",
   "home": {
-    "backend/src/alter/routing/rules/": 68
+    "backend/src/alter/routing/rules/": 69
   },
   "files": {
     "backend/src/alter/agent/cannotAnswer.js": 4,
     "backend/src/alter/agent/inlineDraft.js": 1,
-    "backend/src/alter/agent/outputCheck.js": 13,
+    "backend/src/alter/agent/outputCheck.js": 10,
     "backend/src/alter/agent/requiredReads.js": 19,
     "backend/src/alter/agent/reviewDraft.js": 1,
     "backend/src/alter/agent/runAlterAgent.js": 1,
@@ -54,7 +54,7 @@
     "backend/src/alter/tools/defs/getPendingApprovals.tool.js": 1,
     "backend/src/alter/tools/defs/getStudentRecords.tool.js": 1,
     "backend/src/alter/tools/defs/lookupCreditRules.tool.js": 1,
-    "backend/src/alter/tools/defs/manageCourse.tool.js": 5,
+    "backend/src/alter/tools/defs/manageCourse.tool.js": 2,
     "backend/src/alter/tools/defs/manageForm.tool.js": 1,
     "backend/src/alter/tools/defs/manageRegistrations.tool.js": 1,
     "backend/src/alter/tools/defs/manageSeason.tool.js": 10,
@@ -80,7 +80,6 @@
     "backend/src/alter/tools/lib/dayModel.js": 2,
     "backend/src/alter/tools/lib/evaluationDraftTarget.js": 4,
     "backend/src/alter/tools/lib/eventAccess.js": 2,
-    "backend/src/alter/tools/lib/externalGuard.js": 1,
     "backend/src/alter/tools/lib/formFinder.js": 1,
     "backend/src/alter/tools/lib/gradingTarget.js": 1,
     "backend/src/alter/tools/lib/guideRank.js": 5,
@@ -104,7 +103,7 @@
     "backend/src/services/activityDraftCheck.js": 2,
     "backend/src/services/aiPromptPolicy.js": 4,
     "backend/src/services/aiSkills.js": 55,
-    "backend/src/services/alterAgentProtocol.js": 3,
+    "backend/src/services/alterAgentProtocol.js": 1,
     "backend/src/services/alterChatWeb.js": 2,
     "backend/src/services/alterCorePrompt.js": 30,
     "backend/src/services/alterGuideLinks.js": 1,

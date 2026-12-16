@@ -1,8 +1,20 @@
 {
   "files": {
+    "backend/src/alter/agent/finalChecks.js": {
+      "max": 2,
+      "reason": "모델 답이 다음 할 일을 제안하는지(OFFERS_NEXT)·되묻는지(ASKS_BACK) 보는 두 정규식을 services/alterAgentProtocol.js에서 옮겨 온 것이다(계획 6단계: 답 끝 되돌림을 alter/agent/ 목록 하나로). 사용자 말이 아니라 모델 출력 검사이고, 새로 더한 판정이 아니다(alterAgentProtocol.js 3 → 1)."
+    },
+    "backend/src/alter/core/weekendFacts.js": {
+      "max": 1,
+      "reason": "주말 낱말(주말·토요일·일요일)을 보는 정규식을 agent/outputCheck.js에서 옮겨 온 것이다(계획 6단계: 답 뒤 덧붙이기를 카드·도구 결과의 사실로). 새로 더한 판정이 아니고 outputCheck는 13개에서 10개로 줄었다."
+    },
     "backend/src/alter/eval/live/qualityScore.js": {
       "max": 4,
       "reason": "측정 채점기가 모델 답 문장을 검사한다(카드 말을 빼고 끝난 일처럼 말했는지, #1538). 사용자 말 판정이 아니고 운영 경로에 없다."
+    },
+    "frontend/src/editor/chart/chartGeometry.ts": {
+      "max": 1,
+      "reason": "차트 글자 폭을 재려고 한글·한자 글자 범위([가-힯] 등)를 보는 정규식이다. 사용자 말을 판정하지 않는다(v20 차트 블록에서 들어옴)."
     }
   }
 }

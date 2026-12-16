@@ -2,6 +2,7 @@
  * 따옴표 글자는 코드가 센다(#1242 17라운드).
  */
 import { quotedTitleFacts } from "../../src/services/alterSearchLiteral.js";
+import { factLine } from "../../src/alter/core/counts.js";
 
 const spec = (name, columns) => ({ name, columns: columns.map((col) => ({ name: col })) });
 const SPECS = [spec("forms", ["id", "title", "question_count"]), spec("admin_forms", ["id", "title"]), spec("boards", ["id", "name"])];
@@ -29,9 +30,9 @@ describe("quotedTitleFacts", () => {
       load,
     });
     expect(load).toHaveBeenCalledWith(SPECS, ["forms", "admin_forms"], { grade: undefined });
-    expect(facts).toEqual([
-      "제목에 '[Muse 시험]'이 그대로 든 보드 활동 양식: 1개 — 「[muse 시험] 퀴즈」 질문 3개",
-      "제목에 '[Muse 시험]'이 그대로 든 관리자 양식: 2개 — 「[Muse 시험] 신청 양식 2」, 「[Muse 시험] 방과후 신청 확인서 1933」",
+    expect(facts.map(factLine)).toEqual([
+      "제목에 '[Muse 시험]'이 그대로 든 보드 활동 양식: 1개: 「[muse 시험] 퀴즈」 질문 3개",
+      "제목에 '[Muse 시험]'이 그대로 든 관리자 양식: 2개: 「[Muse 시험] 신청 양식 2」, 「[Muse 시험] 방과후 신청 확인서 1933」",
     ]);
   });
 

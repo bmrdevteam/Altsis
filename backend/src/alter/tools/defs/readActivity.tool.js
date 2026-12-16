@@ -42,7 +42,7 @@ const activityView = ({ form, board }) => ({
 export default defineTool({
   name: "read_activity",
   label: "활동 읽기",
-  description: "보드 활동(설문·신청서·퀴즈 등 양식)의 문항·보기·필수 여부·공개·마감 설정을 읽습니다. 고치지 않습니다. 활동 둘을 비교할 때도 씁니다.",
+  description: "보드 활동(설문·신청서·퀴즈 등 양식)의 문항·보기·필수 여부·공개·마감 설정을 읽습니다. 활동 둘을 비교할 때도 씁니다.",
   input: z
     .object({
       activities: z.array(z.string().trim().min(1).max(120)).min(1).max(3).describe("활동 이름이나 화면 목록의 활동 id, 1~3개"),

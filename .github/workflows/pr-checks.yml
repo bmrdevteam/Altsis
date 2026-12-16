@@ -21,12 +21,14 @@ jobs:
     name: backend
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # 서비스 이미지는 Docker Hub 대신 Google의 공개 미러(mirror.gcr.io)에서 받는다. 2026-12-16 러너의 내장 Docker Hub 로그인이
+    # 거절되어 mongo·redis를 받지 못하고 모든 PR 검사가 멈췄다(서비스 컨테이너는 단계보다 먼저 받아 로그아웃으로 피할 수 없다).
     services:
       mongo:
-        image: mongo:7
+        image: mirror.gcr.io/library/mongo:7
         ports: ["27017:27017"]
       redis:
-        image: redis:7
+        image: mirror.gcr.io/library/redis:7
         ports: ["6379:6379"]
     defaults:
       run:
@@ -42,6 +44,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # 앞 검사가 실패해도 뒤 단계(래칫·설치·시험·평가)는 돈다(if: !cancelled()). 잡은 여전히 실패로 끝나지만,
+      # 크기 검사 하나가 막혀 시험이 여러 날 돌지 않고 낡은 시험이 쌓이던 일(2026-12-17, 계획 6단계)을 막는다.
       # 큰 파일 성장 방지(#864): 기준선 파일은 늘 수 없고, 400줄 넘는 새 파일은 근거 있는 예외와 사람 리뷰가 있어야 한다.
       - name: 큰 파일 성장 검사
         working-directory: .
@@ -52,6 +56,7 @@ jobs:
           node .github/scripts/check-file-size.mjs
       # 말 판정 정규식이 routing/rules 밖에서 다시 생기지 않게 센다(#870·#872, #1122에서 생긴 afterSaveSteps 같은 일).
       - name: 한국어 정규식 래칫
+        if: ${{ !cancelled() }}
         working-directory: .
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -61,23 +66,28 @@ jobs:
       # lockfile은 Yarn classic(v1) 형식이다. Dockerfile과 같이 packageManager 필드를 빼고 설치한다.
       # setup-node의 yarn 캐시는 packageManager 필드(yarn 3) 때문에 쓸 수 없어, Yarn classic 캐시 폴더를 직접 둔다.
       - uses: actions/cache@v4
+        if: ${{ !cancelled() }}
         with:
           path: ~/.cache/yarn
           key: yarn-backend-${{ hashFiles('backend/yarn.lock') }}
       - name: Install
+        id: install
+        if: ${{ !cancelled() }}
         run: |
           node -e "const p=require('./package.json'); delete p.packageManager; require('fs').writeFileSync('./package.json', JSON.stringify(p, null, 2))"
           yarn install --frozen-lockfile --non-interactive
       - name: Test (경계 검사 포함)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
       # 라우팅 골든 세트(#862): dev 세트만 규칙 라우터로 채점한다. 보류 세트 채점은 routing-heldout 수동 잡에서만 돈다.
       - name: 라우팅 골든 세트 채점(dev)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run -s eval:routing -- --split=dev --check-baseline --verbose
       # 작업 PR(→ alter-feature-sweep)은 PR 전체 차이로 본다.
       # 반영 PR(→ v20·dev·main)은 이미 검사를 통과한 작업 PR 여럿을 합친 것이라, 합친 PR(첫 부모 줄의 병합 커밋)마다 따로 보고
       # 병합 없이 바로 올린 커밋은 한 묶음으로 본다. 전체로 보면 서로 다른 PR의 보류 파일과 라우터 코드가 섞여 늘 실패한다(#983).
       - name: 보류 세트 누출 검사
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name == 'pull_request' }}
         env:
           BASE_REF: ${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -101,6 +111,7 @@ jobs:
       # 다른 대상(v20·dev·main)과 workflow_dispatch는 늘 돌린다.
       - name: 라우팅 경로 변경 확인
         id: routing
+        if: ${{ !cancelled() }}
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
@@ -113,7 +124,7 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Alter 시나리오 평가
-        if: steps.routing.outputs.run == 'true'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.routing.outputs.run == 'true' }}
         run: npm run eval:scripted
 
   frontend:

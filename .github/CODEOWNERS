@@ -25,4 +25,6 @@
 /.github/file-size-exceptions.json @devgoodway
 /.github/korean-regex-baseline.json @devgoodway
 /.github/korean-regex-exceptions.json @devgoodway
+/.github/korean-words-baseline.json @devgoodway
+/.github/korean-words-exceptions.json @devgoodway
 /.github/scripts/koreanRegex.mjs @devgoodway

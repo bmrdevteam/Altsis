@@ -12,9 +12,10 @@
       "enum": [
         "invite",
         "limit",
-        "classroom"
+        "classroom",
+        "time"
       ],
-      "description": "invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기"
+      "description": "invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기, time 수업 시간(요일·교시) 바꾸기"
     },
     "students": {
       "description": "invite: 초대할 학생 이름",
@@ -37,10 +38,20 @@
       "type": "string",
       "maxLength": 40
     },
+    "periods": {
+      "description": "time: 바꾼 뒤 수업 시간 전체(예: [\"월 3교시\", \"수 4교시\"])",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+      }
+    },
     "next_steps": {
       "type": "array",
       "maxItems": 8,
-      "description": "이 저장 뒤 같은 요청에서 이어 할 일(보여 주기·고치기·옮기기·공개). 지금 하지 않음. 없으면 []",
+      "description": "저장 뒤 이어 할 일, 없으면 []",
       "items": {
         "type": "object",
         "properties": {
@@ -48,15 +59,13 @@
             "type": "string"
           },
           "quote": {
-            "type": "string",
-            "description": "그 일을 시킨 사용자 말 그대로"
+            "type": "string"
           }
         },
         "required": [
           "tool",
           "quote"
-        ],
-        "additionalProperties": false
+        ]
       }
     }
   },

@@ -39,7 +39,7 @@ const empty = (query) => ({ summary: "규정 없음", query, hits: [] });
 export default defineTool({
   name: "lookup_credit_rules",
   label: "학점 규정",
-  description: "학교 라이브러리에서 학점·이수 규정을 읽습니다. 없는 규정은 만들지 않습니다.",
+  description: "학교 라이브러리에서 학점·이수 규정을 읽습니다.",
   input: z.object({
     query: z.string().optional(),
   }).strict(),

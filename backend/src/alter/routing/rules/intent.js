@@ -160,6 +160,13 @@ const WRITE_VERB_RE =
 
 export const asksToWrite = (message) => WRITE_VERB_RE.test(String(message || ""));
 
+// 저장·보내기·바꾸기 동사(tools/lib/externalGuard.js에서 옮김). 「알려 줘」는 읽어 달라는 말이라 넣지 않는다.
+const CHANGE_VERB_RE =
+  /(올려|올리|등록|저장|보내|전송|넣|잡아|잡기|예약|기록|남겨|남기|지워|삭제|취소|옮겨|변경|연장|미뤄|당겨|공지|답장|댓글|달아|공유|초대|채점|승인|반려|기억|설정|켜|꺼|걸어|맞춰)|\b(save|post|send|share|schedule|book|delete|cancel|record|remember|update|set|approve)\b/i;
+
+/** 이번 말이 무언가를 쓰거나 저장·보내기·바꾸기를 시키는가. */
+export const asksToChange = (message) => asksToWrite(message) || CHANGE_VERB_RE.test(String(message || ""));
+
 /** 글을 쓰라는 말 없이 묻기만 하는 말. 문서 도구를 부르지 않고 답한다. */
 export const isQuestionWithoutWriting = (message) => {
   const text = String(message || "").trim();
@@ -196,6 +203,15 @@ const MAKE_VERB_RE = /(만들|만들어|작성해|작성하|써\s*(줘|주)|써�
 export const asksToShowOnly = (message) => {
   const text = String(message || "");
   return SHOW_RE.test(text) && !MAKE_VERB_RE.test(text);
+};
+
+/**
+ * 묻기만 하는 말: 질문이거나 알려·보여 달라는 말이고, 쓰기·저장·보내기·바꾸기를 시키지 않는다.
+ * 「이 표에서 점수가 가장 높은 학생은?」 같은 말. 이런 턴에는 화면이 가진 쓰기 갈래를 미리 싣지 않는다(boardWorkFamilies).
+ */
+export const asksOnly = (message) => {
+  const text = String(message || "").trim();
+  return Boolean(text) && (isQuestionWithoutWriting(text) || asksToShowOnly(text)) && !asksToChange(text);
 };
 
 /**
@@ -258,7 +274,10 @@ export const pageWorkFamilies = (pageContext) => familiesOnPage(pageContext);
 
 /** @returns {string[]} 이 턴의 보드 일 갈래(없으면 빈 배열) */
 export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
-  const onPage = pageWorkFamilies(pageContext);
+  // 화면이 가진 갈래는 그 화면에서 일을 시킬 때만 미리 싣는다. 보드·활동 화면의 쓰기 도구는 스키마가 커서(보통 턴의 약 3배)
+  // 「몇 명 냈어?」 같은 묻기만 하는 턴도 모델 호출마다 그만큼 무거웠다(7단계 측정: 화면 질문 3.9 Alt, 상한 3).
+  // 묻다가 일을 시키게 되면 말한 갈래가 열리고, 말에 갈래 낱말이 없어도 open_work로 연다(agent/turnTools.js).
+  const onPage = asksOnly(message) ? [] : pageWorkFamilies(pageContext);
   const said = Array.isArray(history)
     ? history.filter((row) => row?.role === "user").slice(-3).map((row) => String(row?.content || ""))
     : [];
@@ -271,5 +290,8 @@ export const boardWorkFamilies = ({ message, history, pageContext } = {}) => {
 export const isBoardWork = (args = {}) => boardWorkFamilies(args).some((family) => family !== "schedule");
 
 /** createAgentTools에 넘길 표시: boardWork(갈래가 하나라도 맞는지, 일정 포함)와 work(맞은 갈래). */
-export const workDeps = (work = []) => ({ boardWork: work.length > 0, work });
+/** 묻기만 하는 턴에 화면 갈래 대신 싣는 읽기 갈래: 그 화면의 응답·글 읽기 도구만 싣는다(tools/lib/boardWork.js wantsBoardRead). */
+export const pageReadFamilies = ({ message, pageContext } = {}) => (asksOnly(message) ? pageWorkFamilies(pageContext) : []);
+
+export const workDeps = (work = [], reads = []) => ({ boardWork: work.length > 0, work, ...(reads.length ? { reads } : {}) });
 export const boardWorkDeps = (args = {}) => workDeps(boardWorkFamilies(args));

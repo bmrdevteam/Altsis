@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
 import Autofill from "components/input/Autofill";
@@ -20,6 +20,7 @@ import {
 } from "types/schools";
 import style from "./AISettings.module.scss";
 import { useSeasonMembers } from "./useSeasonMembers";
+import { useAiSettingsLoad } from "./useAiSettingsLoad";
 
 const SUCCESS_MESSAGE = "저장되었습니다.";
 
@@ -178,23 +179,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
     }
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoading(true);
-        await reload();
-      } catch (err) {
-        if (!cancelled) ALERT_ERROR(err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolData._id, currentUser?.academyId]);
+  useAiSettingsLoad(reload, setLoading, [schoolData._id, currentUser?.academyId]);
 
   const { options: memberOptions } = useSeasonMembers(schoolData._id, seasonId);
 

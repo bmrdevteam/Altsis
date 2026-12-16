@@ -22,7 +22,7 @@ export { libraryQueryTokens };
 export default defineTool({
   name: "search_school_library",
   label: "학교 자료",
-  description: "학교 AI 라이브러리의 지침·참고 자료에서 질문과 맞는 부분을 찾습니다. 없는 자료는 만들지 않습니다.",
+  description: "학교 AI 라이브러리의 지침·참고 자료에서 질문과 맞는 부분을 찾습니다.",
   input: z.object({ query: z.string().max(200) }).strict(),
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,

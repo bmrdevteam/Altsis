@@ -173,7 +173,7 @@ export default defineTool({
   label: "관리자 양식",
   activity: "관리자 양식 다루는 중",
   description:
-    "관리자 양식(시간표·강의계획서·출력·문서 양식) 하나의 이름 바꾸기, 하나만 복사, 보관, 복원. 양식 본문(칸·블록) 고치기는 하지 않습니다. 확인 카드를 누르면 저장됩니다.",
+    "관리자 양식(시간표·강의계획서·출력·문서 양식) 하나의 이름 바꾸기, 하나만 복사, 보관, 복원. 양식 본문(칸·블록) 고치기는 하지 않습니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

@@ -22,6 +22,7 @@ import { matchCourse } from "../lib/evaluationDraftTarget.js";
 import { roomOnList } from "../lib/seasonLists.js";
 import { syllabusEditBlock } from "../lib/syllabusWrite.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
+import { commitBlocks, planCourseTime, sameTime, timePin } from "../lib/courseTime.js";
 
 const MAX_INVITE = 30;
 const COURSE_SCAN = 300;
@@ -32,10 +33,11 @@ const KEEP_FIELDS = ["classTitle", "time", "point", "classroom", "subject", "tea
 const input = z
   .object({
     course: z.string().trim().min(1).max(80).describe("수업 이름(사용자가 말한 그대로)"),
-    action: z.enum(["invite", "limit", "classroom"]).describe("invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기"),
+    action: z.enum(["invite", "limit", "classroom", "time"]).describe("invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기, time 수업 시간(요일·교시) 바꾸기"),
     students: z.array(z.string().trim().min(1).max(40)).max(MAX_INVITE).optional().describe("invite: 초대할 학생 이름"),
     limit: z.number().int().min(0).max(999).optional().describe("limit: 새 수강정원(0은 제한 없음)"),
     classroom: z.string().trim().max(40).optional().describe("classroom: 새 강의실 이름(빈 글은 강의실 없음)"),
+    periods: z.array(z.string().trim().min(1).max(20)).max(20).optional().describe("time: 바꾼 뒤 수업 시간 전체(예: [\"월 3교시\", \"수 4교시\"])"),
   })
   .strict();
 
@@ -98,7 +100,7 @@ const pickCourse = (ctx, target, said) => {
   if (!target.courses.length) return { error: "이번 학기에 내가 개설했거나 멘토인 수업이 없습니다." };
   const picked = matchCourse(target.courses, "", said);
   if (picked.ambiguous) return { error: `이름이 맞는 수업이 여럿입니다: ${picked.ambiguous.slice(0, 8).map((row) => row.classTitle).join(", ")}. 어느 수업인지 사용자에게 물으세요.` };
-  if (!picked.course) return { error: `「${said}」 이름의 내 수업을 찾지 못했습니다. 내 수업: ${target.courses.slice(0, 8).map((row) => row.classTitle).join(", ")}.` };
+  if (!picked.course) return { error: `「${said}」 이름의 내 수업을 찾지 못했습니다. 내 수업: ${target.courses.slice(0, 8).map((row) => row.classTitle).join(", ")}. 새로 여는 수업이면 create_course로 개설합니다(있는 다른 수업을 고치는 카드로 대신하지 마세요).` };
   return { course: picked.course };
 };
 
@@ -184,6 +186,7 @@ const planEdit = async (ctx, target, course, data) => {
   if (blocked) return { error: `${quoteWith(course.classTitle, "은/는")} ${blocked}` };
   const syllabus = await loadSyllabus(ctx, course._id);
   if (!syllabus) return { error: "그 수업을 찾지 못했습니다." };
+  if (data.action === "time") return planCourseTime(ctx, syllabus, data.periods);
   const count = Number(syllabus.count) || 0;
   if (data.action === "limit") {
     if (data.limit === undefined) return { error: "새 수강정원(limit, 0은 제한 없음)을 사용자에게 물으세요." };
@@ -221,12 +224,29 @@ const plan = async (ctx, data) => {
 const enrollmentApi = async (ctx) => ctx.deps?.enrollmentControllers || (await import("../../../controllers/enrollments.js"));
 const syllabusApi = async (ctx) => ctx.deps?.syllabusControllers || (await import("../../../controllers/syllabuses.js"));
 
+/** 수업 시간 저장: 카드의 칸 이름으로 블록을 다시 짓고 수업 수정 화면과 같은 updateV2를 부른다. */
+const commitTime = async (ctx, syllabus, data, pin, link) => {
+  if (pin && timePin(syllabus) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 수업 정보(시간·수강생·강의실)가 바뀌었습니다. 지금 값을 다시 보고 요청해 주세요.");
+  const built = await commitBlocks(ctx, syllabus, data.periods || []);
+  if (built.error) throw new AlterError("CHANGED_SINCE_CARD", 409, built.error);
+  const body = Object.fromEntries(KEEP_FIELDS.map((key) => [key, syllabus[key]]));
+  body.time = built.blocks;
+  await callController((await syllabusApi(ctx)).updateV2, {
+    user: ctx.user,
+    params: { _id: idText(syllabus) },
+    body,
+    label: "수업 시간 바꾸기",
+    forbidden: "이 수업 정보를 고칠 권한이 없습니다. 강의계획서 권한은 학교 관리자가 정합니다.",
+  });
+  return { summary: `「${syllabus.classTitle}」의 수업 시간을 바꿨습니다.`, links: [link], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
+};
+
 const manageCourse = defineTool({
   name: "manage_course",
   label: "수업 운영",
   activity: "수업 정보를 준비하는 중",
   description:
-    "이번 학기 내 수업(개설했거나 멘토인 수업)에 학생을 수강생으로 초대하거나(invite, 수업 화면의 「초대」와 같음), 수강정원(limit)·강의실(classroom)을 바꿉니다. 이 수업만 바뀌고 학기 권한은 바뀌지 않습니다. 확인 카드를 누르면 저장됩니다.",
+    "이번 학기 내 수업(개설했거나 멘토인 수업)에 학생을 수강생으로 초대하거나(invite, 수업 화면의 「초대」와 같음), 수강정원(limit)·강의실(classroom)·수업 시간(time, 수강생 없는 수업만)을 바꿉니다. 이 수업만 바뀌고 학기 권한은 바뀌지 않습니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -243,27 +263,18 @@ const manageCourse = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "한 수업에 학생 넣기(초대)·수강정원·강의실 바꾸기: manage_course. 학기 수강신청 권한(change_setting)으로 대신하지 마세요.",
+    "한 수업에 학생 넣기(초대)·수강정원·강의실·수업 시간 바꾸기: manage_course. 학기 수강신청 권한(change_setting)으로 대신하지 마세요.",
     // #1199: 기능이 없다고 하거나 학생 초대·강의실 같은 다른 일을 보기로 내밀었다. 화면에는 있다(수업 수정의 「교사」 칸).
     "수업 담당 교사 바꾸기·더하기는 Alter가 저장하지 않습니다. 수업 화면 「수정」의 「교사」 칸 옆 「수정」에서 교사를 고르고 저장합니다(그 수업 교사나 학교 관리자, 새 교사가 승인해야 승인 완료). 기능이 없다고 하거나 초대·강의실을 보기로 주지 마세요.",
   ],
-  // 이 도구가 하지 않는 수업 일(routing/rules/notFor.js). 폐강을 정원 「제한 없음」 카드로, 새 수업 개설을 있는 수업 설정으로 바꿔 치웠다(#797 #798).
+  // 이 도구가 하지 않는 수업 일(routing/rules/notFor.js). 폐강을 정원 「제한 없음」 카드로 바꿔 치웠다(#797).
+  // 새 수업 개설은 이제 create_course가 한다(#1159 P1-11). 없는 이름의 수업은 pickCourse가 create_course로 보낸다.
   notFor: [
     {
       asks: /폐강|폐지|(?:수업|강좌|과목)(?:을|를)?\s*(?:삭제|지워|지우|없애|닫아|닫고|문\s*닫)/,
       unless: /정원만|강의실만/,
       say:
         "수업 폐강·삭제는 Alter가 하지 않습니다. Altsis에는 수강생을 그대로 둔 채 수업만 닫는 기능이 없고, 수업을 지우려면 수업 화면(수업 > 개설 수업 또는 담당 수업에서 그 수업 열기)의 「삭제」 버튼을 씁니다. 담당 수업에서 지우면 수강생 평가도 함께 지워지고, 개설자는 수강생이 있는 수업을 지울 수 없습니다.",
-    },
-    {
-      asks: /개설\s*(?:해|하고|하려|할래|요청)|새로\s*(?:열|만들|개설)|새\s*수업|신규\s*(?:수업|강좌)|(?:수업|강좌)(?:을|를)?\s*(?:새로\s*)?(?:만들어|열어)\s*(?:줘|주세요|줄래)/,
-      say:
-        "새 수업 개설은 Alter가 저장하지 않습니다. 수업 > 「수업 개설」 화면에서 개설하고, 그 화면에서 Alter에게 강의계획서 칸 초안을 채워 달라고 할 수 있습니다(syllabus-draft). 요청에 나온 수업 이름은 새로 여는 수업이니 이미 있는 수업처럼 말하지 말고, 있는 다른 수업의 정원·강의실 바꾸기로 대신 권하지 마세요.",
-    },
-    {
-      asks: /(?:수업|강좌)[^.?!\n]{0,20}(?:요일|교시|시간)[^.?!\n]{0,12}(?:옮겨|바꿔|바꾸|변경)/,
-      unless: /정원|강의실|초대/,
-      say: "수업 시간(요일·교시) 바꾸기는 Alter가 하지 않습니다. 수업 화면의 「수정」에서 바꿉니다(승인 전 수업만 고칠 수 있음).",
     },
   ],
   include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "course"),
@@ -315,6 +326,7 @@ const manageCourse = defineTool({
         expect: { syllabus: idText(syllabus), users },
       };
     }
+    if (data.action === "time") return commitTime(ctx, syllabus, data, pin, link);
     const before = data.action === "limit" ? [idText(syllabus), "limit", Number(syllabus.limit) || 0, Number(syllabus.count) || 0] : [idText(syllabus), "classroom", String(syllabus.classroom || "")];
     if (pin && pinOf(before) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 수업 정보가 바뀌었습니다. 지금 값을 다시 보고 요청해 주세요.");
     const body = Object.fromEntries(KEEP_FIELDS.map((key) => [key, syllabus[key]]));
@@ -342,6 +354,7 @@ const manageCourse = defineTool({
       const miss = (done.expect.users || []).filter((user) => !(enrolledIds || []).includes(user)).length;
       return miss ? { ok: false, note: `초대한 학생 ${miss}명이 수강생 명단에 없습니다.` } : { ok: true };
     }
+    if (data.action === "time") return sameTime(syllabus, data.periods || []) ? { ok: true } : { ok: false, note: "수업 시간이 요청과 다릅니다." };
     const same = data.action === "limit" ? Number(syllabus.limit) === Number(data.limit) : String(syllabus.classroom || "") === String(data.classroom || "");
     return same ? { ok: true } : { ok: false, note: data.action === "limit" ? "수업의 수강정원이 요청과 다릅니다." : "수업의 강의실이 요청과 다릅니다." };
   },
