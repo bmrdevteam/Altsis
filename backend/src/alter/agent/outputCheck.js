@@ -12,6 +12,7 @@ import {
   fixRelativeDateMismatch,
   groundWeekdays,
   recordDates,
+  restateGivenYears,
   kstToday,
   mentionedDates,
   weekendDates,
@@ -124,11 +125,13 @@ const DRAFT_FIELDS = { document: "content", activity: "description" };
  * 다만 활동과 수업 계획안·활동지·양식처럼 여러 번 쓰는 자료의 "오늘"은 쓰이는 날이라 그대로 둔다.
  * 그 밖의 문서에서 올해가 아닌 날짜에는 해를 붙인다(core/koDates.yearOnOtherYearDates).
  */
-export const polishDraft = (draft, { now = new Date(), labels } = {}) => {
+export const polishDraft = (draft, { now = new Date(), labels, request = "" } = {}) => {
   const field = draft && DRAFT_FIELDS[draft.kind];
   if (!field || typeof draft[field] !== "string") return draft;
   const reusable = draft.kind === "activity" || isReusableMaterial({ title: draft.title });
-  const grounded = groundDates(plainWords(draft[field], labels), now, true, !reusable);
+  // 사용자가 해 없이 준 날짜는 가까운 해다. 초안이 다른 해로 적었으면 요일 맞추기 앞에서 고친다.
+  const given = restateGivenYears(plainWords(draft[field], labels), request, now).text;
+  const grounded = groundDates(given, now, true, !reusable);
   // 한 번 쓰고 나중에 읽히는 문서는 해가 바뀌는 날짜에 해를 적는다(여러 번 쓰는 자료·활동은 그대로).
   // 기록(회의록)은 올해 날짜에도 해를 적고 날짜 꼴을 하나로 맞춘다.
   const text = reusable
