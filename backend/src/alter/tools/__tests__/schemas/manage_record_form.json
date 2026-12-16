@@ -12,9 +12,10 @@
         "change_field",
         "remove_fields",
         "archive",
-        "restore"
+        "restore",
+        "purge"
       ],
-      "description": "list 항목·칸·권한·휴지통 보기, add_item 새 항목, rename_item 항목 이름 바꾸기, set_access 권한 정하기, add_fields 칸 더하기, change_field 칸 하나 바꾸기, remove_fields 칸 빼기, archive 항목을 휴지통으로, restore 휴지통에서 복원"
+      "description": "list 항목·칸·권한·휴지통 보기, add_item 새 항목, rename_item 항목 이름 바꾸기, set_access 권한 정하기, add_fields 칸 더하기, change_field 칸 하나 바꾸기, remove_fields 칸 빼기, archive 항목을 휴지통으로, restore 휴지통에서 복원, purge 완전 삭제(학생 기록까지 지움, 되돌릴 수 없음)"
     },
     "item": {
       "description": "기록 항목 이름. add_item에서는 새 항목 이름. list에서는 이름 조건(이름에 이 말이 든 항목만, 맞는 수·전체 수를 셈)이고 전체를 볼 때는 비워 둠",
