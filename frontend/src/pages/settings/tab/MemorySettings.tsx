@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
@@ -56,6 +57,13 @@ const MemorySettings = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Alter 확인 카드로 기억을 저장하면 다시 읽는다(#878).
+  useEffect(
+    () => onAlterRefresh("memory", () => void load().catch(() => setError("목록을 새로 불러오지 못했습니다. 화면을 새로 고쳐 주세요."))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   const reset = () => {
     setEditing(null);
