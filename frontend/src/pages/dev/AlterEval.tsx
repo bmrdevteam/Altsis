@@ -31,7 +31,7 @@ type Done = {
   model?: string;
   stop?: { rule?: string; tool?: string; count?: number };
 };
-type ToolEvent = { name?: string; status?: string; summary?: string };
+type ToolEvent = { name?: string; status?: string; summary?: string; message?: string; detail?: string[] };
 type Turn = {
   message: string;
   answer: string;
@@ -39,6 +39,8 @@ type Turn = {
   ask?: string;
   draft?: { kind?: string; title?: string; content?: string };
   tools: { name: string; summary: string }[];
+  /** 고리가 답을 다시 쓰게 한 까닭(빠진 사실·수 맞추기 등). 다시 쓰기 한 번이 비용을 1.5 Alt쯤 올린다. */
+  steps?: string[];
   model?: string;
   alt: number;
   sec: number;
@@ -119,6 +121,7 @@ const AlterEval = () => {
         error = "";
         const t0 = Date.now();
         let tools: { name: string; summary: string }[] = [];
+        let steps: string[] = [];
         try {
           const r = await fetch(`${api()}/alter`, {
             method: "POST",
@@ -148,6 +151,9 @@ const AlterEval = () => {
           tools = events
             .filter((e) => e.event === "tool" && e.data?.status === "done" && e.data?.name)
             .map((e) => ({ name: String(e.data?.name), summary: clip(String(e.data?.summary || ""), 400) }));
+          steps = events
+            .filter((e) => e.event === "step" && e.data?.message && e.data.message !== "요청을 확인하는 중...")
+            .map((e) => clip([e.data?.message, ...(e.data?.detail || [])].join(" | "), 400));
         } catch (err) {
           error = (err as Error)?.message || String(err);
         }
@@ -174,6 +180,7 @@ const AlterEval = () => {
             ? { draft: { kind: done.draft.kind, title: done.draft.title, content: clip(done.draft.content || "", 2000) } }
             : {}),
           tools,
+          ...(steps.length ? { steps } : {}),
           ...(done?.model ? { model: done.model } : {}),
           alt: altOf(used),
           sec: Math.round((Date.now() - t0) / 1000),
