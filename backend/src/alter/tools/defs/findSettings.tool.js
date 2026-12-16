@@ -11,6 +11,8 @@ import { boardScoped, boardTwinLine, boardTwinOf, matchSettings, resolveTarget, 
 import { boundaryFor, insteadText } from "../../core/boundaries.js";
 import { syllabusFieldNotSetting } from "../lib/pageRecordGuard.js";
 import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
+import { screenValueNote } from "../lib/screenValues.js";
+import { aiModelLine } from "../lib/aiModelLine.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
@@ -81,12 +83,15 @@ export default defineTool({
     const found = matched.filter((s) => !(onBoard && boardTwinOf(s.id)) && !wrongWholeAi(s, ctx));
     if (!found.length && twinLines.length) return { summary: twinLines.join(" "), settings: [] };
     if (!found.length) {
+      // 설정이 아니어도 읽을 수 있는 값(학원 AI 모델, 지금 화면에 보이는 값)은 함께 준다(#1356: 「확인 기능 없음」).
+      const asked = `${args.query} ${ctx.userMessage || ""}`;
+      const known = `${aiModelLine(ctx, asked) ? ` ${aiModelLine(ctx, asked)}` : ""}${screenValueNote(ctx, asked)}`;
       // Altsis 밖에서 할 수 있는 일(글자 크기 등)은 그 방법을 함께 준다. 모델이 없는 설정을 지어내지 않게.
       const boundary = boundaryFor(args.query) || boundaryFor(ctx.userMessage);
       const outside = boundary ? `${boundary.reason} 대신: ${insteadText(boundary)}. ` : "";
       return {
         // 없는 화면 이름("AI 사용량 관리")을 짓지 않게, 위치는 제품 안내에서 확인한 이름만 쓰라고 결과가 말한다(#966).
-        summary: `${outside}맞는 설정을 찾지 못했습니다. 화면 위치는 search_product_guide로 확인한 메뉴·탭 이름만 안내하고, 찾지 못하면 위치를 모른다고 말합니다. Alter가 바꿀 수 있는 설정: ${SETTINGS.map((s) => s.label).join(", ")}`,
+        summary: `${outside}맞는 설정을 찾지 못했습니다.${known} 화면 위치는 search_product_guide로 확인한 메뉴·탭 이름만 안내하고, 찾지 못하면 위치를 모른다고 말합니다. Alter가 바꿀 수 있는 설정: ${SETTINGS.map((s) => s.label).join(", ")}`,
         settings: SETTINGS.map(brief),
       };
     }
