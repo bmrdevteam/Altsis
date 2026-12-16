@@ -68,3 +68,11 @@ describe("확인 카드를 띄운 단계(#1238)", () => {
     expect(stepText({ confirmation: { title: "x" }, error: "권한이 없습니다." }, { readOnly: false })).toBe("하지 않음");
   });
 });
+
+describe("쓰기 도구가 카드 없이 돌아온 단계(#1238 24라운드)", () => {
+  test("보여 줄 말이 없으면 「완료」 대신 확인함으로 쓴다", () => {
+    expect(stepText({ read: true, summary: "" }, { readOnly: false })).toBe("확인함");
+    expect(stepText({ summary: "| 항목 | 칸 |\n|---|---|" }, { readOnly: false })).toBe("확인함");
+    expect(stepText({ summary: "" }, { readOnly: true })).toBe("");
+  });
+});

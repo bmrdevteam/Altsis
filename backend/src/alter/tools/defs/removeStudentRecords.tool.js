@@ -86,7 +86,7 @@ const removeStudentRecords = defineTool({
   include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "record"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error, ...(result.offer ? { offer: result.offer } : {}) };
     const { item, changes, problems, issues, append } = result;
     if (!changes.length) {
       return { error: issues[0]?.code || "NO_CHANGE", summary: `학생 기록 「${item.label}」에서 지울 것이 없습니다.${problemLine(problems)}`.slice(0, 600) };
