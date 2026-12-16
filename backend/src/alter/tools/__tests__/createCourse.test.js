@@ -102,6 +102,16 @@ describe("create_course(#1159 P1-11)", () => {
     expect(out.error).toBe("INVALID_INPUT");
     expect(out.summary).toContain("필수 칸");
     expect(out.summary).toContain("수업 목표");
+    // 내용을 주지 않았으면 묻지 않고 초안을 지어 다시 부르게 한다(측정 nc-full: 「못 한다」로 끝나던 것).
+    expect(out.summary).toContain("묻지 말고");
+    expect(out.summary).toContain("entries");
+  });
+
+  test("카드는 기본 항목과 넣을 강의계획서 칸을 따로 보여 준다(지은 초안을 누르기 전에 보게)", async () => {
+    const card = await tool.propose(ctx(), ASK);
+    expect(card.card).toHaveLength(2);
+    expect(card.card[1].title).toBe("강의계획서");
+    expect(card.card[1].fields).toEqual([{ label: "수업 목표", value: "생태계를 이해한다" }]);
   });
 
   test("목록에 없는 교과목·강의실·교시는 지어내지 않는다", async () => {
@@ -128,7 +138,7 @@ describe("create_course(#1159 P1-11)", () => {
     const courses = [{ _id: "c2", classTitle: "공통국어 A", classroom: "1-1 교실", time: [{ label: "화2" }], teachers: [{ _id: "t2" }] }];
     const card = await tool.propose(ctx({ courses }), { ...ASK, teachers: ["이교사"] });
     expect(card.input.teachers).toEqual(["teacher2"]);
-    expect(card.card.note).toContain("「공통국어 A」");
+    expect(card.card[0].note).toContain("「공통국어 A」");
     expect((await tool.propose(ctx(), { ...ASK, teachers: ["박교사"] })).summary).toContain("교사 명단에 없습니다");
   });
 
