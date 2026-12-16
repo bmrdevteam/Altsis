@@ -19,9 +19,20 @@ describe("wantedRowFields", () => {
     expect(wantedRowFields(base)).toBe("a,b");
   });
 
-  test("표가 아닌 보기는 전체", () => {
-    expect(wantedRowFields({ ...base, viewMode: "doc" })).toBe(ALL_ROW_FIELDS);
+  test("시간표·요약 보기는 전체", () => {
     expect(wantedRowFields({ ...base, viewMode: "timetable" })).toBe(ALL_ROW_FIELDS);
+    expect(wantedRowFields({ ...base, viewMode: "summary" })).toBe(ALL_ROW_FIELDS);
+  });
+
+  test("문서 보기 목록은 필터·정렬 칸만 (본문은 한 건씩 따로)", () => {
+    expect(wantedRowFields({ ...base, viewMode: "doc" })).toBe("");
+    expect(
+      wantedRowFields({ ...base, viewMode: "doc", textFilters: { c: "x" }, sortFieldId: "g" })
+    ).toBe("c,g");
+    expect(wantedRowFields({ ...base, viewMode: "doc", keyword: "지원비" })).toBe(ALL_ROW_FIELDS);
+    expect(rowFieldsQuery("form1", "")).toEqual({ form: "form1", fields: "" });
+    // 표 보기에서 받은 행으로 문서 보기 목록을 그대로 쓴다
+    expect(rowFieldsCover("a,b", "")).toBe(true);
   });
 
   test("키워드 검색은 숨긴 칸도 찾으므로 전체", () => {
