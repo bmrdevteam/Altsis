@@ -11,6 +11,7 @@
  */
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
+import { verifyPassword } from "../utils/password.js";
 
 import { conn } from "../_database/mongodb/index.js";
 
@@ -143,14 +144,14 @@ userSchema.pre("save", function (next) {
   }
 });
 
-userSchema.methods.comparePassword = async function (plainPassword) {
-  var user = this;
-  try {
-    const isMatch = await bcrypt.compare(plainPassword, user.password);
-    return isMatch;
-  } catch (err) {
-    return err;
-  }
+/**
+ * 비밀번호 확인. 예외나 잘못된 입력은 모두 false다(utils/password.js의 verifyPassword).
+ * 예전에는 bcrypt 예외 객체를 그대로 돌려줘서, 호출하는 쪽이 이를 참으로 읽고
+ * 로그인을 통과시켰다.
+ * @returns {Promise<boolean>}
+ */
+userSchema.methods.comparePassword = function (plainPassword) {
+  return verifyPassword(plainPassword, this.password);
 };
 
 export const User = (dbName) => {
