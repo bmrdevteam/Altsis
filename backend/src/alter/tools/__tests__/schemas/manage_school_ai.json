@@ -1,0 +1,90 @@
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "show",
+        "set_role",
+        "set_people",
+        "remove_people",
+        "link",
+        "unlink"
+      ],
+      "description": "show 지금 설정 보기, set_role 교사·학생 기본 허용, set_people 사람별 예외(허용·비허용), remove_people 예외 지우기, link 스킬에 라이브러리 항목 연결, unlink 연결 빼기"
+    },
+    "audience": {
+      "description": "set_role에서 바꿀 역할(teacher 교사, student 학생)",
+      "type": "string",
+      "enum": [
+        "teacher",
+        "student"
+      ]
+    },
+    "allowed": {
+      "description": "set_role·set_people에서 허용(true)·비허용(false)",
+      "type": "boolean"
+    },
+    "people": {
+      "description": "set_people·remove_people 대상 이름이나 아이디(이번 학기 등록에서 찾음)",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "skill": {
+      "description": "link·unlink 스킬: chat 챗봇, syllabus-draft 수업, evaluation-draft 평가, archive-draft 기록, document-draft 문서, document-review 문서 점검, form-response-draft 응답, activity-draft 활동, form-draft 양식, search 검색",
+      "type": "string",
+      "enum": [
+        "chat",
+        "syllabus-draft",
+        "evaluation-draft",
+        "archive-draft",
+        "document-draft",
+        "document-review",
+        "form-response-draft",
+        "activity-draft",
+        "form-draft",
+        "search"
+      ]
+    },
+    "items": {
+      "description": "link·unlink 라이브러리 항목 제목",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "action",
+    "next_steps"
+  ],
+  "additionalProperties": false
+}

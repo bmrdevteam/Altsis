@@ -10,6 +10,7 @@ import { isSchoolManager } from "utils/schoolManager";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { isSchoolOfficialItem } from "pages/alterLibrary/libraryFilters";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import {
   TAiLibraryItem,
   TAlterSkillId,
@@ -195,6 +196,15 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schoolData._id, currentUser?.academyId]);
+
+  // Alter가 학교 AI 권한·스킬 자료 카드를 반영하면(refresh "school", manage_school_ai) 이 탭의 설정을 다시 읽는다.
+  useEffect(
+    () => onAlterRefresh("school", () => {
+      reload().catch(() => {});
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [schoolData._id, currentUser?.academyId]
+  );
 
   const { options: memberOptions } = useSeasonMembers(schoolData._id, seasonId);
 

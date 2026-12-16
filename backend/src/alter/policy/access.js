@@ -56,7 +56,7 @@ const hasSchoolSkillConfig = (school) =>
     Object.keys(school.aiConfig.skills).length > 0
   );
 
-const findAiPermissionException = (exceptions, user) => {
+export const findAiPermissionException = (exceptions, user) => {
   const id = String(user?._id || "").trim();
   const login = String(user?.userId || "").trim();
   return (exceptions || []).find(
@@ -66,7 +66,8 @@ const findAiPermissionException = (exceptions, user) => {
   );
 };
 
-const hasSchoolAiPermissionAuthority = (school) => {
+/** 학교 AI 탭 설정이 학기 AI 권한보다 앞서는지(스킬 연결·역할 허용·예외 중 하나라도 있으면). manage_school_ai도 같이 쓴다. */
+export const hasSchoolAiPermissionAuthority = (school) => {
   const perm = school?.aiConfig?.permission;
   return (
     hasSchoolSkillConfig(school) ||
