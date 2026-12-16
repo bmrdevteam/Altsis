@@ -669,7 +669,7 @@ export const runAgentLoop = async ({
       const summary = stepText(data, tool);
       if (Array.isArray(data?.links)) links.push(...data.links.map((link) => carryAsk(link, userMessage)));
       if (!data?.error) noteEvidence(action.name, data);
-      if (!data?.error) noteVerbatim(data);
+      noteVerbatim(data); // 못 한 결과도 「」 이름은 실제 이름이다(#1242 21라운드: 관리자 양식 안내 결과의 제목에 요일이 끼었다).
       const facts = (Array.isArray(data?.answerFacts) ? data.answerFacts : [])
         .filter((fact) => typeof fact === "string" && fact.trim())
         .map((fact) => fact.trim().slice(0, 160));
