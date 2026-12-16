@@ -218,7 +218,7 @@ export default defineTool({
   label: "수업 개설",
   activity: "새 수업을 준비하는 중",
   description:
-    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고(빠지면 지어내지 말고 물으세요), 강의실·담당 교사(비우면 나)는 선택입니다. 교과목·교시·강의실은 도구가 학기 목록과 맞춰 봅니다(먼저 읽지 마세요). 강의계획서 필수 칸은 사용자가 내용을 주지 않았으면 초안을 지어 entries로 넣습니다. 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
+    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고(빠지면 지어내지 말고 물으세요), 강의실·담당 교사(비우면 나)는 선택입니다. 교과목·교시·강의실·같은 이름 수업은 도구가 맞춰 봅니다(먼저 찾지 말고 바로 부르세요). 강의계획서 필수 칸은 첫 호출 결과의 「」 이름으로, 내용을 안 주었으면 초안을 지어 entries에 넣습니다. 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -234,7 +234,7 @@ export default defineTool({
     requiredRoles: ["owner", "admin", "manager", "teacher"],
     costTier: "low",
   },
-  promptHints: ["새 수업 개설: create_course."],
+  promptHints: ["새 수업 개설(「새로 열어」 포함): 먼저 찾지 말고 create_course."],
   include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "course"),
   async propose(ctx, data) {
     // 수업 개설·수정 화면은 칸 값을 들고 있다가 저장 버튼으로 통째로 저장한다. 여기서 따로 개설하면 같은 수업이 둘 생긴다.
