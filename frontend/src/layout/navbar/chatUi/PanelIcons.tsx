@@ -1,4 +1,19 @@
-/** 채팅 창 머리글 아이콘(전체 화면, 목록 접기). Svg 묶음에 없는 모양만 둔다. */
+/** 채팅 창 머리글 아이콘(크게 보기, 전체 화면, 목록 접기). Svg 묶음에 없는 모양만 둔다. */
+
+/** 크게 보기: 창 틀 안 화살표로 옆으로 넓히기·좁히기를 보여 준다(전체 화면의 네 모서리와 다른 모양) */
+export const ExpandPanelIcon = ({ expanded = false }: { expanded?: boolean }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path
+      fillRule="evenodd"
+      d="M3 4h18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1 2v12h16V6H4z"
+    />
+    {expanded ? (
+      <path d="M13 9l4 3-4 3v-2H7v-2h6V9z" />
+    ) : (
+      <path d="M11 9l-4 3 4 3v-2h6v-2h-6V9z" />
+    )}
+  </svg>
+);
 
 export const FullscreenIcon = ({ active = false }: { active?: boolean }) =>
   active ? (
