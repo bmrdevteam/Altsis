@@ -208,6 +208,19 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
     expect(empty.summary).toMatch(/항목이 하나도 없습니다\. 권한 문제가 아니라/);
   });
 
+  test("학교 관리자가 권한이 꺼진 항목에 저장하려 하면 권한 여는 카드로 이어 간다(#1149 24라운드)", async () => {
+    const closed = { label: "24R 양식", dataType: "object", fields: [{ label: "소감", type: "input" }], authManager: "undefined", authTeacher: "undefined" };
+    const target = (manager) => async () => ({ items: [], allItems: [closed], regs, manager });
+    const asked = { item: "24R 양식", entries: [{ student: "김하늘", field: "소감", value: "좋았다" }] };
+    const offered = await saveStudentRecords.propose(ctx({ deps: { loadArchiveTarget: target(true) } }), asked);
+    expect(offered.error).toBe("NO_PERMISSION_PATH");
+    expect(offered.offer).toEqual(expect.objectContaining({ tool: "manage_record_form" }));
+    expect(offered.offer.text).toContain("「24R 양식」");
+    const teacher = await saveStudentRecords.propose(ctx({ deps: { loadArchiveTarget: target(false) } }), asked);
+    expect(teacher.error).toBe("NO_PERMISSION_PATH");
+    expect(teacher.offer).toBeUndefined();
+  });
+
   test("누르면 학생 기록을 열고(없으면 화면처럼 만든다) 바꾼 칸만 얹어 같은 사용자로 저장한다", async () => {
     const calls = [];
     const archiveControllers = {

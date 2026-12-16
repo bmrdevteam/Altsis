@@ -2,7 +2,12 @@
   "type": "object",
   "properties": {
     "query": {
-      "description": "이름 또는 아이디 일부. 비우면 학교 사용자 전체",
+      "description": "이름 또는 아이디 일부가 들어간 사람만. 비우면 학교 사용자 전체",
+      "type": "string",
+      "maxLength": 40
+    },
+    "exclude": {
+      "description": "이름에 이 글자가 들어간 사람은 뺍니다(「X가 들어가지 않은·없는·빼고」)",
       "type": "string",
       "maxLength": 40
     },

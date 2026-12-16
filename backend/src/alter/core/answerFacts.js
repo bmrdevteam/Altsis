@@ -52,7 +52,9 @@ const missingPart = (line, answer) => {
   const tokens = factTokens(line);
   if (!tokens.length || tokens.every((token) => mentions(answer, token))) return "";
   const head = line.match(/^([^:：]{1,40})[:：]\s*(.+)$/);
-  if (!head) return line;
+  // 머리말의 숫자(「교사 9명 중 … 5명: 이름들」의 9명·5명)를 답이 빠뜨렸으면 줄 전체가 빠진 것이다.
+  // 전에는 쉼표 조각만 봐서 조각에 숫자가 없는 이름 목록이면 빠진 것이 없다고 보았다(#1475).
+  if (!head || factTokens(head[1]).some((token) => !mentions(answer, token))) return line;
   const clauses = head[2].split(/\s*,\s*/).filter(Boolean);
   if (clauses.length < 2) return line;
   const left = clauses.filter((clause) => {
@@ -63,12 +65,33 @@ const missingPart = (line, answer) => {
   return `${head[1].trim()}: ${left.join(", ")}`;
 };
 
-/** 답이 빠뜨린 사실 줄. 숫자가 없는 사실은 보지 않는다. */
+/**
+ * 사실 줄에는 모델에게 하는 말(「…쓰지 마세요」「…답하세요」)이 섞여 있을 수 있다(도구 요약과 같은 줄을 쓰기 때문).
+ * 그 문장까지 「빠뜨린 사실」로 돌려보내면 모델이 지시문을 답에 그대로 옮겼다
+ * (#1460 재검증: 「이 수를 2026 2학기 교사 수로 쓰지 마세요.」가 사용자 답에 나옴).
+ * 그래서 돌려보내기 전에 지시 문장은 빼고 사실 문장만 남긴다. 괄호 덧말은 문장 끝을 볼 때 무시한다.
+ */
+const DIRECTIVE_ENDS = ["마세요", "하세요", "말고", "마십시오", "하십시오"];
+const sentenceEnd = (sentence) => sentence.replace(/[.!?。\s]+$/, "").replace(/\([^()]*\)$/, "").trim();
+export const isDirectiveSentence = (sentence) => {
+  const end = sentenceEnd(String(sentence || ""));
+  return DIRECTIVE_ENDS.some((word) => end.endsWith(word));
+};
+
+/** 사실 줄에서 지시 문장을 뺀 나머지. 모두 지시면 "". */
+export const factOnly = (line) =>
+  String(line || "")
+    .split(/(?<=[.!?。])\s+/)
+    .filter((sentence) => sentence.trim() && !isDirectiveSentence(sentence))
+    .join(" ")
+    .trim();
+
+/** 답이 빠뜨린 사실 줄. 숫자가 없는 사실은 보지 않고, 지시 문장은 빼고 본다. */
 export const missingFacts = (answer, facts = []) => {
   const seen = new Set();
   const out = [];
   for (const raw of Array.isArray(facts) ? facts : []) {
-    const line = String(raw || "").replace(/\s+/g, " ").trim().slice(0, MAX_LINE);
+    const line = factOnly(String(raw || "").replace(/\s+/g, " ").trim()).slice(0, MAX_LINE);
     if (!line || seen.has(line)) continue;
     seen.add(line);
     const part = missingPart(line, answer);

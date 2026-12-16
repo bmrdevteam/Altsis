@@ -9,7 +9,7 @@ import { Archive } from "../models/Archive.js";
 import { School } from "../models/School.js";
 import { Registration } from "../models/Registration.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
-import { decideArchiveEdit } from "../services/archiveAuthority.js";
+import { decideArchiveEdit, registrationOwnsArchive } from "../services/archiveAuthority.js";
 import mongoose from "mongoose";
 const ObjectId = mongoose.Types.ObjectId;
 import _ from "lodash";
@@ -289,9 +289,9 @@ export const updateByRegistration = async (req, res) => {
     };
     let decision = decideArchiveEdit(formArchiveItem, facts);
     if (decision.pending) {
-      facts.studentReg =
-        (await Registration(user.academyId).findById(req.body.registration)) ||
-        null;
+      // 본문 등록이 이 기록 학생의 것일 때만 교사 판정에 쓴다(registrationOwnsArchive).
+      const studentReg = await Registration(user.academyId).findById(req.body.registration);
+      facts.studentReg = registrationOwnsArchive(studentReg, archive) ? studentReg : null;
       if (facts.studentReg && decision.pending === "all") {
         facts.teacher = Boolean(
           await Registration(user.academyId).findOne({

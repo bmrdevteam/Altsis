@@ -4,6 +4,7 @@
  * 등급 판정은 policy/schoolUserAccess.js 한 곳이다.
  */
 
+import { quoteWith } from "../../core/particle.js";
 import { schoolLevelOf } from "../../policy/schoolUserAccess.js";
 
 export const SCHOOL_USERS_LIMIT = 100;
@@ -38,11 +39,13 @@ const levelMatches = (level, wanted) => !wanted || level === wanted || (wanted =
  * 계정과 등록을 한 줄씩으로. 명단에 나가는 값은 여기서 고른 것뿐이다.
  * @param {object[]} users 학교 소속 계정
  * @param {object[]} registrations 고른 학기의 등록(없으면 [])
- * @param {{ schoolId: string, otherSchools?: boolean, query?: string, level?: string, role?: string }} options
+ * exclude는 「이름에 X가 들어가지 않은」 조건이다(#1460). 이름만 본다: 아이디는 이름 조건의 대상이 아니다.
+ * @param {{ schoolId: string, otherSchools?: boolean, query?: string, exclude?: string, level?: string, role?: string }} options
  */
-export const schoolUserRows = (users = [], registrations = [], { schoolId, otherSchools = false, query = "", level = "", role = "" } = {}) => {
+export const schoolUserRows = (users = [], registrations = [], { schoolId, otherSchools = false, query = "", exclude = "", level = "", role = "" } = {}) => {
   const byUser = new Map(registrations.map((row) => [idText(row.user), row]));
   const key = squash(query);
+  const without = squash(exclude);
   const rows = [];
   for (const user of users) {
     const reg = byUser.get(idText(user));
@@ -58,6 +61,7 @@ export const schoolUserRows = (users = [], registrations = [], { schoolId, other
       subHomeroom: reg?.role === "student" ? String(reg.subTeacherName ?? "") : "",
     };
     if (key && !squash(one.name).includes(key) && !squash(one.id).includes(key)) continue;
+    if (without && squash(one.name).includes(without)) continue;
     if (!levelMatches(one.level, level) || (role && one.role !== role)) continue;
     const others = otherSchools
       ? (user.schools || []).filter((row) => idText(row.school) !== String(schoolId)).map((row) => String(row.schoolName || row.schoolId || "")).filter(Boolean)
@@ -103,4 +107,27 @@ export const sameNames = (rows = []) => {
   const byName = new Map();
   for (const row of rows) byName.set(row.name, [...(byName.get(row.name) || []), row.id]);
   return [...byName.entries()].filter(([, ids]) => ids.length > 1).map(([name, ids]) => `${name}(${ids.join(", ")})`);
+};
+
+const LEVEL_SCOPE = { admin: "아카데미 관리자", manager: "학교 관리자", member: "구성원" };
+
+/**
+ * 결과 머리 문장의 「범위」와 「이름 조건」(#1460).
+ * 전에는 「조건에 맞는 사용자 4명 / 학교 전체 49명」이라 적어, 부정 조건을 긍정 이름 조건으로 부른 결과(이름에 0이 든 4명)를
+ * 모델이 「조건 충족 4명」으로 읽고 49명을 교사 수로 옮겼다. 등급·역할로 정한 범위의 수와, 그 범위에서 이름 조건에 맞는 수를
+ * 한 문장에 함께 적는다. 학교 전체 계정 수는 범위가 학교 전체일 때만 범위로 쓴다.
+ */
+export const scopeLabel = ({ level = "", role = "", season = "" } = {}) => {
+  const who = role === "teacher" ? "교사" : role === "student" ? "학생" : role === "none" ? "미등록 사용자" : "";
+  const grade = LEVEL_SCOPE[level] || "";
+  if (!who && !grade) return "학교 사용자";
+  const term = role && season ? `${season} ` : "";
+  return `${term}${[grade, who].filter(Boolean).join(" 중 ")}`;
+};
+
+export const nameCondition = ({ query = "", exclude = "" } = {}) => {
+  const has = query ? `이름·아이디에 ${quoteWith(String(query).trim(), "이/가")} 들어` : "";
+  const lacks = exclude ? `이름에 ${quoteWith(String(exclude).trim(), "이/가")} 들어가지 않은` : "";
+  if (has && lacks) return `${has}가고 ${lacks}`;
+  return has ? `${has}간` : lacks;
 };

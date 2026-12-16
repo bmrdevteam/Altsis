@@ -1,4 +1,5 @@
-import { familiesOnPage, spokenWorkSkills, WORK_SKILLS, workFlowNote } from "../work/index.js";
+import { familiesOnPage, spokenWorkSkills, WORK_SKILLS, workFlowNote, workSkillsHere } from "../work/index.js";
+import { boardWorkFamilies } from "../../routing/rules/intent.js";
 import { notForNote } from "../../routing/rules/notFor.js";
 import { listTools } from "../../tools/registry.js";
 
@@ -20,9 +21,8 @@ describe("업무 스킬 목록", () => {
     const note = workFlowNote(["formAdmin"], "이 양식 복사해 줘");
     expect(note).toContain("[업무 흐름]");
     // 못 하는 일은 말이 그 스킬을 부르지 않아도 모든 업무 스킬에서 본다(asks가 거른다).
-    // #1317: 보드 이름을 따옴표로 적고 「글·활동까지」를 붙여도 보드 삭제다. 글·댓글·구성원을 지우는 말은 아니다.
-    expect(notForNote(WORK_SKILLS, "이 보드 「[피클 시험] 14R 활동 보드」를 글·활동까지 모두 포함해 완전히 삭제해 줘.")).toContain("「보드 관리」 창 아래 「삭제」");
-    for (const said of ["보드에 있는 내 글을 지워 줘", "이 보드 구성원에서 홍길동을 지워 줘", "보드 댓글 지워"]) expect(notForNote(WORK_SKILLS, said)).not.toContain("보드 삭제는");
+    // #1159: 보드 지우기는 이제 delete_board 카드로 한다(못 하는 일이 아님). 판정은 routing/rules/writeAsk.js asksBoardDelete.
+    expect(notForNote(WORK_SKILLS, "이 보드 「[피클 시험] 14R 활동 보드」를 글·활동까지 모두 포함해 완전히 삭제해 줘.")).not.toContain("보드 삭제는");
     const cannot = notForNote(WORK_SKILLS, "Muse 시험 신청 양식 삭제해 줘");
     expect(cannot).toContain("관리자 양식 삭제는 Alter가 하지 않습니다");
     expect(notForNote(WORK_SKILLS, "내일 회의 일정 알려 줘")).toBe("");
@@ -65,5 +65,36 @@ describe("업무 스킬 목록", () => {
     expect(ids("사이드바 목표에서 학생 기록 섹션 숨겨 줘")).toContain("admin-setup");
     expect(ids("목표 표시에서 교사 총 학점 목표 20으로")).toContain("admin-setup");
     expect(ids("학교 대시보드 요약해 줘")).toContain("admin-setup");
+  });
+});
+
+// #1353 #1412: 보드·활동 화면의 「양식」은 화면의 활동이다. 관리자 양식 업무는 관리자 양식을 분명히 말할 때만 연다.
+describe("보드 화면에서 「양식」은 활동", () => {
+  const activityScreen = { pageType: "activity", boardId: "e".repeat(24), formId: "f".repeat(24) };
+  const boardScreen = { pageType: "board", boardId: "e".repeat(24) };
+  const copyAsk = "지금 연 '밤 점검 신청 양식 (복사)' 양식을 복사해서 복사본 이름을 '새 복사본'으로 해 줘. 원본은 바꾸지 마.";
+
+  test("활동 편집 화면의 양식 복사는 관리자 양식 갈래를 열지 않는다", () => {
+    const spoken = spokenWorkSkills(copyAsk, activityScreen).map((skill) => skill.id);
+    expect(spoken).toContain("activity");
+    expect(spoken).not.toContain("form-admin");
+    expect(boardWorkFamilies({ message: copyAsk, pageContext: activityScreen })).not.toContain("formAdmin");
+    expect(boardWorkFamilies({ message: copyAsk, pageContext: activityScreen })).toContain("form");
+  });
+
+  test("관리자 양식을 분명히 말하거나 다른 화면이면 관리자 양식 갈래를 연다", () => {
+    expect(spokenWorkSkills("관리자 양식 「시간표 틀」 복사해 줘", boardScreen).map((skill) => skill.id)).toContain("form-admin");
+    expect(spokenWorkSkills(copyAsk, { pageType: "form-editor" }).map((skill) => skill.id)).toContain("form-admin");
+    expect(spokenWorkSkills(copyAsk).map((skill) => skill.id)).toContain("form-admin");
+  });
+
+  test("보드 화면의 「그 양식 삭제해 줘」는 관리자 양식 안내 대신 활동을 묻는다", () => {
+    const note = notForNote(workSkillsHere("그 양식 삭제해 줘", boardScreen), "그 양식 삭제해 줘", boardScreen);
+    expect(note).toContain("보드 활동");
+    expect(note).toContain("어느 것인지 물으세요");
+    expect(note).not.toContain("관리자 양식 삭제는");
+    const admin = notForNote(workSkillsHere("이 양식 삭제해 줘", { pageType: "form-editor" }), "이 양식 삭제해 줘", { pageType: "form-editor" });
+    expect(admin).toContain("관리자 양식 삭제는");
+    expect(admin).not.toContain("이 화면의 「양식」은 보드 활동");
   });
 });

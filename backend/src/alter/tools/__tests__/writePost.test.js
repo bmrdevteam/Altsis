@@ -162,6 +162,18 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     }
   });
 
+  test("한 말로 두 글을 시키면 글마다 그 제목이 든 문장으로 공개를 정한다(#1474 36R)", async () => {
+    const said = "'수행평가 안내' 글은 공개로 올려 줘. 'Muse 메모' 글은 비공개로 올려 줘. 본문은 '안내입니다. 비공개 자료는 따로 줍니다.'로 해 줘.";
+    const deps = { newPostAlerts: async () => false };
+    const first = await writePost.propose(ctx({ userMessage: said, deps }), { action: "create", board: "기말", title: "수행평가 안내", content: "본문", publish: true });
+    expect(first.input.publish).toBe(true);
+    const second = await writePost.propose(ctx({ userMessage: said, deps }), { action: "create", board: "기말", title: "Muse 메모", content: "본문", publish: true });
+    expect(second.input.publish).toBeUndefined();
+    // 제목이 든 문장이 공개를 말하지 않으면 예전처럼 말 전체를 본다(따옴표 안의 「비공개」는 빼고).
+    const whole = await writePost.propose(ctx({ userMessage: "공개로 올려 줘: '안내' 글, 본문은 '비공개 자료 안내'", deps }), { action: "create", board: "기말", title: "안내", content: "본문", publish: true });
+    expect(whole.input.publish).toBe(true);
+  });
+
   test("「이 글」은 모델이 다른 글 제목을 넣어도 지금 연 글이고, 남의 글이면 막는다(#773)", async () => {
     const mine = myPost({ _id: "a".repeat(24), title: "기말고사 범위 안내", isDraft: false });
     const older = myPost({ _id: "d".repeat(24), title: "기말고사 범위 안내 댓글 질문 답변 안내" });
@@ -301,12 +313,12 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       expect(plan.error).toBeUndefined();
       expect(plan.summary).toContain("「2학년 과학 Alt Board」");
       expect(plan.summary).toContain("옮길 글은 아직 정하지 못했습니다");
-      expect(plan.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳$/)]);
+      expect(plan.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳/)]);
     });
 
     test("#1261 17라운드 후보 수는 도구 결과의 answerFacts로 답까지 간다", async () => {
       const plan = await writePost.propose(three(), { action: "move", board: "기말", post: "범위" });
-      expect(plan.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳$/)]);
+      expect(plan.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳/)]);
     });
 
     test("공개 글을 옮기면 새 보드 구성원이 본다고 적고, 읽을 사람을 지정한 글은 옮기지 않는다", async () => {
@@ -322,7 +334,8 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       // 지금 보드를 옮길 곳으로 넣으면 오류 대신 후보(#1261 25라운드: 「하지 않음」 뒤 지금 보드를 후보로 답함).
       expect(same.read).toBe(true);
       expect(same.summary).not.toContain("「2학년 과학 기말고사 대비」,");
-      expect(same.answerFacts).toEqual(["옮길 수 있는 보드: 2곳"]);
+      expect(same.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: 2곳, 「/)]);
+      expect(same.answerFacts[0]).not.toContain("기말고사 대비」");
       const lost = await writePost.propose(three(), { action: "move", board: "기말", post: "없는 글", to: "Alt Board" });
       expect(lost.read).toBe(true);
       expect(lost.summary).toContain("옮길 글은 아직 정하지 못했습니다");

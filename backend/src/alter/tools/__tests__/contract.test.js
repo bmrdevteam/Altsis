@@ -43,6 +43,7 @@ describe("alter tool contract", () => {
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual([
       "get_my_todos",
+      "get_my_goals",
       "search_product_guide",
       "manage_schedule",
       "get_trigger_events",
@@ -73,6 +74,7 @@ describe("alter tool contract", () => {
       "grade_responses",
       "set_grading",
       "copy_activity",
+      "delete_board",
       "get_calendar",
       "get_my_calendar",
       "get_my_day",
@@ -96,6 +98,7 @@ describe("alter tool contract", () => {
       "manage_board",
       "decide_approvals",
       "remind_responses",
+      "submit_form_response",
       "manage_course",
       "confirm_course",
       "write_post",

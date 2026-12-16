@@ -2,6 +2,7 @@ import { TAltFormField } from "types/altForm";
 import { getCirculationConfig, getRequiredApprovalError } from "utils/approvalLine";
 import { isAiChatRequiredMet } from "./formAiChat";
 import { isFileAnswerFile, isFileAnswerLink } from "./formDocLink";
+import { isSpecialAnswerFilled } from "./formSpecialAnswer";
 
 /** 목차에 ✓를 붙일 만큼 답했는지. 제출 검사(validate)의 필수 조건과 같은 기준. */
 export const isFieldAnswered = (field: TAltFormField, value: any): boolean => {
@@ -30,6 +31,10 @@ export const isFieldAnswered = (field: TAltFormField, value: any): boolean => {
       return !!value?.url?.trim();
     case "userSelect":
       return !!value?.userId;
+    case "signature":
+    case "drawing":
+    case "location":
+      return !!isSpecialAnswerFilled(field.type, value);
     default:
       if (Array.isArray(value)) return value.length > 0;
       return value !== undefined && value !== null && value !== "";

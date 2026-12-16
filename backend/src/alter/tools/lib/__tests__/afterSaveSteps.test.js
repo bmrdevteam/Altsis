@@ -98,6 +98,32 @@ describe("지운 뒤 다시 읽기(#787 4R)", () => {
   });
 });
 
+describe("복사 뒤 복사본 고치기(#1423 31R)", () => {
+  const ask = "'31R 활동 A' 양식을 '[피클 시험] 31R 사본' 이름으로 복사하고, 복사본의 1번과 2번 문항 순서를 바꿔 줘";
+
+  it("복사 뒤 고치기는 복사본 edit_activity, 공개는 활동 설정 단계다", () => {
+    const clause = afterSaveClause(ask);
+    expect(clause).toBe("복사본의 1번과 2번 문항 순서를 바꿔 줘");
+    expect(afterSaveStep("copy_activity", clause)).toMatchObject({ tool: "edit_activity", quote: clause });
+    expect(afterSaveStep("copy_activity", afterSaveClause("'가을 설문'을 복제한 뒤 공개로 바꿔 줘"))).toMatchObject({ tool: "change_setting" });
+    // 「복사하면서」도 잇는 말이다(#1474: 새 대화 첫 요청에서 복사만 하고 끝남).
+    const along = afterSaveClause("지금 연 '[피클 시험] 35R 원본' 활동을 '[피클 시험] 35R 사본5'라는 이름으로 복사하면서, 복사본의 문항 순서를 '시간대, 이름'으로 바꿔 줘");
+    expect(along).toBe("복사본의 문항 순서를 '시간대, 이름'으로 바꿔 줘");
+    expect(afterSaveStep("copy_activity", along)).toMatchObject({ tool: "edit_activity" });
+    // 「복사본」이라는 낱말만으로는 순서 말이 아니다.
+    expect(afterSaveClause("복사본 이름을 '가을 설문 2'로 해 줘")).toBe("");
+  });
+
+  it("복제 카드 뒤에 복사본 고치기 단계를 붙인다", async () => {
+    resetDispatchState();
+    registerAuditPort(() => {});
+    const ctx = turnCtx(ask);
+    await cardTool.handler(ctx, { title: "31R 사본" });
+    expect(await attachAfterSave(ctx, "copy_activity", writeToolOf)).toContain("카드에 붙였습니다");
+    expect(ctx.writeTurn.plan.steps).toEqual([expect.objectContaining({ tool: "edit_activity", kind: "write", status: "pending" })]);
+  });
+});
+
 describe("카드에 계획 붙이기", () => {
   beforeEach(() => {
     resetDispatchState();

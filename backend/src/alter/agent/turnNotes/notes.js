@@ -8,7 +8,7 @@
  * 순서가 곧 프롬프트 안 순서다. 옮기기 전 runAlterAgent.js의 배열과 같은 순서·같은 문구다.
  *
  * turn: { message, input, ctx, skillGate, mode, runnable, deps, externalTools, pastedTable,
- *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote }
+ *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote }
  */
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
 import { notForNote } from "../../routing/rules/notFor.js";
@@ -24,7 +24,7 @@ import { schoolInfoNote } from "../../tools/lib/schoolFacts.js";
 import { pastedTableNote } from "../../tools/lib/pastedTable.js";
 import { formResponseScreenNote } from "../../tools/lib/formResponseDraftTarget.js";
 import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
-import { WORK_SKILLS, workFlowNote } from "../../skills/work/index.js";
+import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./local.js";
 
 const isStudent = (t) => t.skillGate?.actor?.student === true;
@@ -62,14 +62,14 @@ export const TURN_NOTES = [
   {
     id: "not-for",
     when: "실린 도구·업무 스킬이 하지 않는 일을 시킴",
-    text: (t) => notForNote([...t.runnable, ...(t.mode === "chat" ? WORK_SKILLS : [])], t.message),
+    text: (t) => notForNote([...t.runnable, ...(t.mode === "chat" ? workSkillsHere(t.message, t.ctx.pageContext) : [])], t.message, t.ctx.pageContext),
   },
   // 이번 말이 말한 업무의 흐름(대상 확정 → 카드 → 저장 뒤 확인). 화면만으로 켜진 업무는 싣지 않는다(skills/work).
   {
     id: "work-flow",
     when: "채팅에서 이번 말이 업무(활동·보드·결재 등)를 말함",
     applies: (t) => t.mode === "chat",
-    text: (t) => workFlowNote(t.deps.work, t.message, t.runnable),
+    text: (t) => workFlowNote(t.deps.work, t.message, t.runnable, t.ctx.pageContext),
   },
   { id: "doc", when: "문서(회의록·가정통신문 등)를 쓰는 턴", text: (t) => t.turnDocNote },
   {
@@ -94,6 +94,9 @@ export const TURN_NOTES = [
   { id: "sender", when: "학생·학부모가 보낸 글을 붙여 넣음(미리 읽음)", text: (t) => t.senderNote },
   { id: "course-progress", when: "다음 차시 자료를 이어 쓰라는 말(진도 미리 읽음)", text: (t) => t.progressNote },
   { id: "board-address", when: "이름을 말한 보드의 주소를 물음(미리 읽음, #1189)", text: (t) => t.boardAddressNote || "" },
+  { id: "my-ai-usage", when: "오늘 내 Alt 사용량·일일 한도를 물음(미리 읽음, #1380)", text: (t) => t.aiUsageNote || "" },
+  { id: "other-school", when: "요청에 지금 학교가 아닌 다른 학교 이름이 나옴(미리 읽음, #1381)", text: (t) => t.otherSchoolNote || "" },
+  { id: "move-boards", when: "보드 화면에서 글을 다른 보드로 옮기는 일을 말함(미리 셈, #1261)", text: (t) => t.moveBoardsNote || "" },
   { id: "pasted-instruction", when: "붙여 넣은 글 안에 Alter에게 시키는 문장이 있음", text: (t) => pastedInstructionNote(t.message) },
   {
     id: "pasted-table",

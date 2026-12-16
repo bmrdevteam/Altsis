@@ -12,10 +12,7 @@ import {
 import useEditorStore from "editor/store/useEditorStore";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import style from "../../editor.module.scss";
-import useAPIv2 from "hooks/useAPIv2";
-import { TSchool } from "types/schools";
-import { zipSeasonsFormEvaluation } from "functions/docs";
-import _ from "lodash";
+import { useDataSourceCatalog } from "editor/functions/useDataSourceCatalog";
 
 type Props = {};
 
@@ -23,7 +20,6 @@ const cloneList = <T,>(list: T[] | undefined | null): T[] =>
   Array.isArray(list) ? list.map((item) => ({ ...(item as any) })) : [];
 
 const DataConnPopup = (props: Props) => {
-  const { SchoolAPI, SeasonAPI } = useAPIv2();
 
   const {
     changeCurrentCell,
@@ -37,9 +33,7 @@ const DataConnPopup = (props: Props) => {
   const selectedCellPosition = useEditorStore((s) => s.selectedCellPosition);
   const setModalOpen = useEditorStore((s) => s.setModalOpen);
 
-  const [schools, setSchools] = useState<TSchool[]>([]);
-  const [archiveData, setArchiveData] = useState<any>();
-  const [evaluationData, setEvaluationData] = useState<any>();
+  const { schools, archiveData, evaluationData } = useDataSourceCatalog();
 
   const textareaRef = useRef<HTMLDivElement>(null);
 
@@ -182,33 +176,6 @@ const DataConnPopup = (props: Props) => {
     return () => setModalOpen(false);
   }, [setModalOpen]);
 
-  useEffect(() => {
-    SchoolAPI.RSchools().then(({ schools }) => {
-      schools.map((school) => {
-        const formArchive = school.formArchive.map((item) => {
-          const fields = _.filter(
-            item.fields,
-            (field) => field.type !== "file"
-          );
-          return { ...item, fields };
-        });
-        setArchiveData((prev: any) => ({
-          ...prev,
-          [school._id]: formArchive,
-        }));
-
-        SeasonAPI.RSeasons({ query: { school: school._id } }).then(
-          ({ seasons }) => {
-            setEvaluationData((prev: any) => ({
-              ...prev,
-              [school._id]: zipSeasonsFormEvaluation(seasons),
-            }));
-          }
-        );
-      });
-      setSchools(schools);
-    });
-  }, []);
 
   function handleOnclick({
     location,

@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "board": {
+      "description": "보드 이름(비우면 연 보드)",
+      "type": "string",
+      "maxLength": 80
+    }
+  },
+  "additionalProperties": false
+}

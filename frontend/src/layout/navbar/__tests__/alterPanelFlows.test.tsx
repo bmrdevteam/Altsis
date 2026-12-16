@@ -67,14 +67,15 @@ describe("AlterPanel 보내기와 SSE", () => {
     expect(turnRequests(fetch).map((call) => call.body.message)).toEqual(["주간 보고 써 줘", "주간 보고 써 줘"]);
   });
 
-  test("앞단이 503을 주면 기다렸다가 다시 보내고 그 답을 보인다", async () => {
+  test("앞단이 503을 주면 조용히 기다렸다가 다시 보내고 그 답을 보인다", async () => {
     const { fetch } = renderAlterPanel();
     await flush();
     jest.useFakeTimers();
     fetch.queue("POST", "/alter", [() => gatewayResponse(503), () => sseResponse(sse("done", { message: "재시작 뒤 답" }))]);
     await sendMessage("안녕");
-    expect(await screen.findByText(/다시 보냅니다|다시 시도|재시작/)).toBeInTheDocument();
-    expect(turnRequests(fetch)).toHaveLength(1);
+    await waitFor(() => expect(turnRequests(fetch)).toHaveLength(1));
+    // 첫 번째 다시 보내기는 단계 칩을 띄우지 않는다(#1238).
+    expect(screen.queryByText(/다시 보냅니다/)).not.toBeInTheDocument();
     await act(async () => {
       jest.advanceTimersByTime(60_000);
     });

@@ -55,7 +55,7 @@ export const loadArchiveTarget = async (ctx) => {
           .limit(STUDENT_SCAN)
           .lean()
       : [myReg];
-  return { items, regs, allItems };
+  return { items, regs, allItems, manager };
 };
 
 /** 고칠 수 있는 항목에 없는 이름: 양식에 있는데 내 길이 없으면 NO_PERMISSION_PATH, 양식에도 없으면 NO_SUCH_ITEM. */
@@ -63,7 +63,10 @@ const missingItem = (target, said, listed) => {
   const known = matchArchiveItem(target.allItems || [], said).item;
   if (known && !target.items.some((one) => one.item.label === known.label)) {
     const why = writableArchiveFields(known).length ? `학교 기록 양식에서 이 항목을 고칠 수 있는 사람은 ${archiveEditorsText(known)}입니다` : "Alter가 쓰는 칸(글·숫자·선택)이 없는 항목입니다";
-    return { code: writableArchiveFields(known).length ? "NO_PERMISSION_PATH" : "FIELD_NOT_WRITABLE", text: `「${known.label}」: ${why}. 권한은 학교 관리자가 학교 설정의 기록 양식에서 정합니다.` };
+    const writable = writableArchiveFields(known).length > 0;
+    // 학교 관리자면 권한 여는 카드로 바로 이어 간다(#1149 24라운드: 글로만 안내하고 「그럼 열어 줘」를 기다림).
+    const offer = writable && target.manager ? { tool: "manage_record_form", text: `「${known.label}」 항목에서 관리자 권한을 「조회·수정」으로 여는 확인 카드를 바로 낼 수 있습니다(manage_record_form). 열고 나면 같은 저장을 다시 하면 됩니다.`, card: true } : null;
+    return { code: writable ? "NO_PERMISSION_PATH" : "FIELD_NOT_WRITABLE", text: `「${known.label}」: ${why}. 권한은 학교 관리자가 학교 설정의 기록 양식에서 정합니다.`, offer };
   }
   return { code: "NO_SUCH_ITEM", text: `「${said}」 이름의 기록 항목이 없습니다. 고칠 수 있는 항목: ${listed || "없음"}.` };
 };
@@ -81,7 +84,7 @@ export const resolveArchiveItem = (target, said, userId) => {
     const named = missingItem(target, said, listed);
     return named.code === "NO_SUCH_ITEM"
       ? { error: "이번 학기에 내가 고칠 수 있는 학생 기록 항목이 없습니다. 학교 기록 양식의 권한은 학교 관리자가 정합니다.", code: "NO_PERMISSION_PATH" }
-      : { error: named.text, code: named.code };
+      : { error: named.text, code: named.code, ...(named.offer ? { offer: named.offer } : {}) };
   }
   const picked = matchArchiveItem(
     target.items.map((one) => one.item),
@@ -90,7 +93,7 @@ export const resolveArchiveItem = (target, said, userId) => {
   if (picked.ambiguous) return { error: `이름이 맞는 기록 항목이 여럿입니다: ${picked.ambiguous.map((item) => item.label).join(", ")}. 어느 항목인지 사용자에게 물으세요.`, code: "AMBIGUOUS_ITEM" };
   if (!picked.item) {
     const named = missingItem(target, said, listed);
-    return { error: named.text, code: named.code };
+    return { error: named.text, code: named.code, ...(named.offer ? { offer: named.offer } : {}) };
   }
   const { item } = picked;
   const scope = target.items.find((one) => one.item.label === item.label)?.scope;

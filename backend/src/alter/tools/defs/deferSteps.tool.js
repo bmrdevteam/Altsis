@@ -54,7 +54,7 @@ export default defineTool({
     "요청에 저장 뒤 할 일(만든 글·일정 보여 주기·고치기·옮기기·공개)이 더 있으면 쓰기 카드 뒤에 defer_steps로 적고, 그 단계는 지금 하지 않습니다.",
   ],
   // 보드 글·일정 갈래 턴에만 싣는다. 저장 뒤 이어 할 일이 생기는 곳이다(#787 글 공개, #866 재검증: 일정 추가 뒤 옮기기).
-  include: (deps = {}) => chatOnly(deps) && Array.isArray(deps.work) && (deps.work.includes("board") || deps.work.includes("schedule")),
+  include: (deps = {}) => chatOnly(deps) && Array.isArray(deps.work) && ["board", "form", "schedule"].some((one) => deps.work.includes(one)),
   async handler(ctx, raw = {}) {
     // 남은 단계를 이어 하는 턴은 이미 계획 안의 한 단계다. 그 안에서 새 계획을 만들지 않는다(#866 2차).
     if (ctx?.writeTurn?.planRef) {

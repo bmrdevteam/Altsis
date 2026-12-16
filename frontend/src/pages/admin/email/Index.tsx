@@ -8,6 +8,7 @@ import Loading from "components/loading/Loading";
 import {
   TAcademyEmailSmtp,
   TEmailNotifyTypes,
+  TSettingSource,
 } from "types/academies";
 import style from "style/pages/admin/schools.module.scss";
 
@@ -46,6 +47,9 @@ const AdminEmail = () => {
   const [savingTypes, setSavingTypes] = useState(false);
   const [testing, setTesting] = useState(false);
   const [data, setData] = useState<TAcademyEmailSmtp | null>(null);
+  /** 자체 SMTP가 아직 없는데 '자체 메일 서버'를 고른 상태 */
+  const [pendingOwnSmtp, setPendingOwnSmtp] = useState(false);
+  const [switching, setSwitching] = useState(false);
 
   const [host, setHost] = useState("");
   const [port, setPort] = useState("587");
@@ -109,6 +113,7 @@ const AdminEmail = () => {
         },
       });
       setData(next);
+      setPendingOwnSmtp(false);
       setTypes({ ...DEFAULT_TYPES, ...next.emailNotifyTypes });
       setHost("");
       setUser("");
@@ -124,7 +129,10 @@ const AdminEmail = () => {
 
   const handleClearSmtp = async () => {
     if (!academyId || saving) return;
-    if (!window.confirm("저장된 SMTP를 삭제할까요? 이메일 발송이 중단됩니다.")) {
+    const confirmMessage = data?.platformAvailable
+      ? "저장된 SMTP를 삭제할까요? 삭제하면 소유자 기본 메일 서버로 보냅니다."
+      : "저장된 SMTP를 삭제할까요? 소유자 기본 메일 서버가 없어 이메일 발송이 중단됩니다.";
+    if (!window.confirm(confirmMessage)) {
       return;
     }
     setSaving(true);
@@ -139,6 +147,34 @@ const AdminEmail = () => {
       ALERT_ERROR(err);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSelectSource = async (next: TSettingSource) => {
+    if (!academyId || !data || switching) return;
+    if (next === "academy" && !data.configured) {
+      // SMTP를 먼저 받는다. 저장하면 서버가 자체 SMTP로 전환한다.
+      setPendingOwnSmtp(true);
+      return;
+    }
+    setPendingOwnSmtp(false);
+    if (next === data.source) return;
+    if (next === "platform" && !data.platformAvailable) {
+      alert("소유자가 아직 기본 메일 서버를 등록하지 않았습니다.");
+      return;
+    }
+    setSwitching(true);
+    try {
+      const updated = await AcademyAPI.UAcademyEmailSmtpSource({
+        params: { academyId },
+        data: { source: next },
+      });
+      setData(updated);
+      alert(SUCCESS_MESSAGE);
+    } catch (err) {
+      ALERT_ERROR(err);
+    } finally {
+      setSwitching(false);
     }
   };
 
@@ -173,7 +209,7 @@ const AdminEmail = () => {
       if (code === "EMAIL_NOTIFY_DISABLED") {
         alert("소유자가 이메일 알림을 허용하지 않았습니다.");
       } else if (code === "EMAIL_SMTP_NOT_CONFIGURED") {
-        alert("SMTP를 먼저 저장해 주세요.");
+        alert("사용할 메일 서버가 없습니다. 자체 SMTP를 저장하거나 소유자에게 기본 메일 서버를 요청해 주세요.");
       } else if (code === "EMAIL_ADDRESS_MISSING") {
         alert("프로필 또는 Google 메일 주소가 없습니다.");
       } else {
@@ -199,11 +235,13 @@ const AdminEmail = () => {
     );
   }
 
+  const ownSmtpSelected = data.source === "academy" || pendingOwnSmtp;
+
   return (
     <div className={style.section}>
       <div className={style.title}>이메일 알림</div>
       <p style={{ color: "var(--accent-3)", marginBottom: 24, lineHeight: 1.5 }}>
-        아카데미 SMTP로 중요 알림을 메일로 보냅니다. 새 게시글·채팅·일정 시작은
+        중요 알림을 메일로 보냅니다. 새 게시글·채팅·일정 시작은
         메일로 보내지 않습니다. 사용자 메일 수신은 기본으로 켜져 있으며 설정에서
         끌 수 있습니다.
       </p>
@@ -215,95 +253,139 @@ const AdminEmail = () => {
         </p>
       )}
 
-      <h3 style={{ margin: "0 0 12px" }}>SMTP</h3>
-      <p style={{ color: "var(--accent-3)", marginBottom: 16 }}>
-        {data.configured
-          ? `설정됨 · ${data.smtp.host || "호스트"} / ${data.smtp.user || "계정"}`
-          : "아직 설정되지 않았습니다."}
-        {data.smtp.from ? ` · 보낸 사람 ${data.smtp.from}` : ""}
-        {data.configured
-          ? " 비워 둔 항목은 기존 값을 유지합니다."
-          : ""}
-      </p>
-
+      <h3 style={{ margin: "0 0 12px" }}>메일 서버</h3>
       <div
-        style={{
-          display: "grid",
-          gap: 16,
-          maxWidth: 520,
-          marginBottom: 16,
-        }}
+        role="radiogroup"
+        aria-label="메일 서버"
+        style={{ display: "grid", gap: 8, maxWidth: 520, marginBottom: 16 }}
       >
-        <Input
-          label="호스트"
-          appearence="flat"
-          placeholder={data.smtp.host || "smtp.example.com"}
-          value={host}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            setHost(e.target.value)
-          }
-        />
-        <Input
-          label="포트"
-          appearence="flat"
-          type="number"
-          value={port}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            setPort(e.target.value)
-          }
-        />
+        <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <input
+            type="radio"
+            name="emailSmtpSource"
+            checked={!ownSmtpSelected}
+            disabled={switching}
+            onChange={() => handleSelectSource("platform")}
+          />
+          <span>
+            <span style={{ fontWeight: 500 }}>소유자 기본 메일 서버</span>
+            <span style={{ display: "block", color: "var(--accent-3)", fontSize: 13 }}>
+              {data.platformAvailable
+                ? "별도 설정 없이 바로 쓸 수 있습니다. 보낸 사람 이름은 아카데미 이름, 회신 주소는 아카데미 대표 메일입니다."
+                : "소유자가 아직 기본 메일 서버를 등록하지 않았습니다."}
+            </span>
+          </span>
+        </label>
+        <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <input
+            type="radio"
+            name="emailSmtpSource"
+            checked={ownSmtpSelected}
+            disabled={switching}
+            onChange={() => handleSelectSource("academy")}
+          />
+          <span>
+            <span style={{ fontWeight: 500 }}>자체 메일 서버 (SMTP)</span>
+            <span style={{ display: "block", color: "var(--accent-3)", fontSize: 13 }}>
+              학교 도메인 메일 등 아카데미 계정으로 보냅니다.
+            </span>
+          </span>
+        </label>
+      </div>
+
+      {ownSmtpSelected && (
+        <>
+        <p style={{ color: "var(--accent-3)", marginBottom: 16 }}>
+          {data.configured
+            ? `설정됨 · ${data.smtp.host || "호스트"} / ${data.smtp.user || "계정"}`
+            : "아직 설정되지 않았습니다."}
+          {data.smtp.from ? ` · 보낸 사람 ${data.smtp.from}` : ""}
+          {data.configured
+            ? " 비워 둔 항목은 기존 값을 유지합니다."
+            : ""}
+        </p>
+
         <div
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
+            display: "grid",
+            gap: 16,
+            maxWidth: 520,
+            marginBottom: 16,
           }}
         >
-          <div>
-            <div style={{ fontWeight: 500 }}>보안 연결 (TLS/SSL)</div>
-            <div style={{ color: "var(--accent-3)", fontSize: 13 }}>
-              보통 465는 켜고, 587은 끕니다.
+          <Input
+            label="호스트"
+            appearence="flat"
+            placeholder={data.smtp.host || "smtp.example.com"}
+            value={host}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              setHost(e.target.value)
+            }
+          />
+          <Input
+            label="포트"
+            appearence="flat"
+            type="number"
+            value={port}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              setPort(e.target.value)
+            }
+          />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 500 }}>보안 연결 (TLS/SSL)</div>
+              <div style={{ color: "var(--accent-3)", fontSize: 13 }}>
+                보통 465는 켜고, 587은 끕니다.
+              </div>
             </div>
+            <ToggleSwitch
+              checked={secure}
+              onChange={(checked: boolean) => setSecure(checked)}
+            />
           </div>
-          <ToggleSwitch
-            checked={secure}
-            onChange={(checked: boolean) => setSecure(checked)}
+          <Input
+            label="계정"
+            appearence="flat"
+            placeholder={data.smtp.user || "user@example.com"}
+            value={user}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              setUser(e.target.value)
+            }
+          />
+          <Input
+            label="비밀번호"
+            appearence="flat"
+            type="password"
+            placeholder={data.configured ? "변경할 때만 입력" : ""}
+            value={pass}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              setPass(e.target.value)
+            }
+          />
+          <Input
+            label="보낸 사람"
+            appearence="flat"
+            placeholder={data.smtp.from || "알림 <noreply@example.com>"}
+            value={from}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              setFrom(e.target.value)
+            }
           />
         </div>
-        <Input
-          label="계정"
-          appearence="flat"
-          placeholder={data.smtp.user || "user@example.com"}
-          value={user}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            setUser(e.target.value)
-          }
-        />
-        <Input
-          label="비밀번호"
-          appearence="flat"
-          type="password"
-          placeholder={data.configured ? "변경할 때만 입력" : ""}
-          value={pass}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            setPass(e.target.value)
-          }
-        />
-        <Input
-          label="보낸 사람"
-          appearence="flat"
-          placeholder={data.smtp.from || "알림 <noreply@example.com>"}
-          value={from}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            setFrom(e.target.value)
-          }
-        />
-      </div>
+
+        </>
+      )}
 
       <div style={{ display: "flex", gap: 8, marginBottom: 32 }}>
         <Button
           type="ghost"
-          disabled={saving}
+          disabled={saving || !ownSmtpSelected}
           style={{ borderRadius: 4, height: 32 }}
           onClick={handleSaveSmtp}
         >
@@ -319,7 +401,7 @@ const AdminEmail = () => {
         </Button>
         <Button
           type="ghost"
-          disabled={testing || !data.configured || !featureEnabled}
+          disabled={testing || !data.ready || !featureEnabled}
           style={{ borderRadius: 4, height: 32 }}
           onClick={handleTest}
         >

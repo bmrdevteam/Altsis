@@ -67,6 +67,7 @@ describe("쓰기 도구 계약", () => {
       "create_google_calendar_event",
       "create_reminder",
       "decide_approvals",
+      "delete_board",
       "delete_my_calendar_event",
       "edit_activity",
       "grade_responses",
@@ -90,6 +91,7 @@ describe("쓰기 도구 계약", () => {
       "save_syllabus_info",
       "send_direct_message",
       "set_grading",
+      "submit_form_response",
       "update_my_calendar_event",
       "write_post",
     ]);
@@ -107,6 +109,7 @@ describe("쓰기 도구 계약", () => {
           "grade_responses",
           "set_grading",
           "manage_board",
+          "delete_board",
           "decide_approvals",
           "remind_responses",
           "manage_course",
@@ -519,7 +522,9 @@ describe("제안 → 확인 → 실행", () => {
       for (const input of [{}, { notAnArgument: 1 }]) {
         const out = await runTool(tool, { ...ctx, deps: noPairs, writeTurn: {} }, input);
         expect(out.confirmation).toBeUndefined();
-        expect([tool.name, out.error]).toEqual([tool.name, "INVALID_INPUT"]);
+        // 보드 지우기는 사용자 말에 보드 지우기가 없으면 입력보다 먼저 돌려보낸다(routing/rules/writeAsk.js, #1159).
+        const refusedFirst = tool.name === "delete_board" && !Object.keys(input).length;
+        expect([tool.name, out.error]).toEqual([tool.name, refusedFirst ? "NOT_ASKED" : "INVALID_INPUT"]);
         expect(out.summary).toMatch(/[가-힣]/);
         expect(out.summary).not.toMatch(/Invalid|expected|received|Unrecognized/);
       }

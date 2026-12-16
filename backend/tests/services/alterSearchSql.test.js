@@ -6,6 +6,12 @@ import {
   runSelect,
 } from "../../src/services/alterSearchSql.js";
 
+const bigTable = (n) => ({
+  name: "t",
+  columns: ["id"],
+  rows: Array.from({ length: n }, (_, i) => ({ id: i })),
+});
+
 describe("alterSearchSql", () => {
   test("rejects non-select and multi-statement SQL", () => {
     expect(() => assertSelectOnly("")).toThrow(/비어/);
@@ -81,6 +87,36 @@ describe("alterSearchSql", () => {
     expect(result.columns).toEqual(["student_name", "point"]);
     expect(result.rows).toEqual([{ student_name: "김학생", point: 3 }]);
     expect(result.rowCount).toBe(1);
+  });
+
+  test("runSelect stops a slow SELECT at the time limit and keeps the server responsive", async () => {
+    let ticks = 0;
+    const ticker = setInterval(() => {
+      ticks += 1;
+    }, 20);
+    const started = Date.now();
+    try {
+      await expect(
+        runSelect("SELECT count(*) AS n FROM t a, t b, t c", [bigTable(2000)], { timeoutMs: 500 })
+      ).rejects.toMatchObject({ code: "SEARCH_SQL_TIMEOUT" });
+    } finally {
+      clearInterval(ticker);
+    }
+    expect(Date.now() - started).toBeLessThan(5000);
+    // 실행이 메인 스레드를 막지 않아 타이머가 그사이 돈다.
+    expect(ticks).toBeGreaterThan(5);
+  });
+
+  test("runSelect passes execution errors without a code so the search can retry", async () => {
+    const error = await runSelect("SELECT missing FROM t", [bigTable(1)]).catch((e) => e);
+    expect(error.message).toMatch(/no such column/);
+    expect(error.code).toBeUndefined();
+  });
+
+  test("runSelect rejects non-SELECT before starting the worker", async () => {
+    await expect(runSelect("DELETE FROM t", [bigTable(1)])).rejects.toMatchObject({
+      code: "SEARCH_SQL_INVALID",
+    });
   });
 
   test("runSelect supports JOIN and GROUP BY", async () => {

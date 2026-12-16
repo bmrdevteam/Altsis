@@ -55,7 +55,11 @@ export const stepText = (data, tool = null) => {
   // (2026-12-11 하루 평가: 전송을 거절당한 네 번이 "1:1 메시지 보내기 완료"로 보임).
   // 거절 summary는 모델에게 주는 말("사용자가 …")이라 화면에 옮기지 않는다. 화면 문구가 필요하면 display로.
   if (data.error) return failedText(data, tool);
-  return typeof data.summary === "string" ? safeStepLine(data.summary) : "";
+  const line = typeof data.summary === "string" ? safeStepLine(data.summary) : "";
+  // 쓰기 도구가 카드 없이 돌아온 결과는 읽기(list)나 바꿀 것 없음이다. 빈 글자면 화면이 「라벨 완료」로 그려
+  // 저장이 끝난 줄 알았다(#1238 24라운드: 카드가 뜨기 전 「기록 양식 관리 완료」). 저장은 카드를 눌러야 일어난다.
+  if (!line && tool && tool.readOnly !== true && tool.kind !== "draft") return "확인함";
+  return line;
 };
 
 /** 실행 중 문구. 읽기 도구는 확인, 쓰기·초안 도구는 준비. 도구가 activity를 주면 그것. */

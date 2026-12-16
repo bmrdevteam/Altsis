@@ -113,13 +113,9 @@ const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** "성경 통독" → 띄어쓰기와 상관없이 그 말이 들어 있는 제목을 찾는 정규식 */
 const spaced = (word) => [...word].map(escapeRegex).join("\\s*");
 
-/**
- * 이름 찾기 정규식. 띄어쓰기는 무시하고, 두 낱말 이상이면 낱말이 모두 들어 있으면 맞는다(차례 무관).
- * 사람은 제목을 줄여 부른다: "광합성 퀴즈"가 「광합성 단원 확인 퀴즈」를 못 찾아 채점 기준을 "찾지 못했다"고 했다
- * (2026-12-12 햇살중 측정). 제출 현황의 titlesMatch와 같은 규칙이다.
- */
+/** 이름 찾기 정규식: 띄어쓰기·따옴표 무시, 두 낱말 이상이면 모두 들어 있으면 맞음(차례 무관, 사람은 제목을 줄여 부름). 제출 현황 titlesMatch와 같은 규칙. */
 export const titlePattern = (query) => {
-  const compact = String(query || "").replace(/\s+/g, "");
+  const compact = String(query || "").replace(/[\s「」『』"']+/g, "");
   if (!compact) return null;
   const words = String(query)
     .split(/[\s/·,()[\]「」『』"']+/)
@@ -131,6 +127,8 @@ export const titlePattern = (query) => {
 };
 
 const boardName = (board) => String(board?.name || board?.title || "보드");
+export const activityMissLine = (text, blocked) =>
+  `${quoteWith(String(text).slice(0, 60), "와/과")} 이름이 맞는 활동을 ${blocked ? `${blocked}개 찾았지만 이 계정은 바꿀 수 없습니다. 활동은 작성자·보드 관리자·학교 관리자만, 비공개 활동은 작성자만 바꿀 수 있습니다.` : "이 학교에서 찾지 못했습니다(권한 문제가 아님). target에 활동 제목이나 활동 id를 그대로 넣어 다시 찾으세요."}`;
 
 /**
  * 이 사용자가 고칠 수 있는, 이 학교의 활동 후보. 같은 이름이 여럿이면 모두.
@@ -153,10 +151,11 @@ export const findEditableActivities = async (ctx, target) => {
   const boards = await Board(ctx.academyId).find({ _id: { $in: [...new Set(forms.map((f) => String(f.board)))] } });
   const byId = new Map(boards.map((b) => [String(b._id), b]));
   const boardPattern = boardPart ? titlePattern(boardPart) : null;
-  const rows = forms
-    .map((form) => ({ form, board: byId.get(String(form.board)) }))
-    .filter(({ form, board }) => board && canModifyForm(form, board, ctx.user))
-    .filter(({ board }) => !boardPattern || boardPattern.test(boardName(board)))
+  const named = forms.map((form) => ({ form, board: byId.get(String(form.board)) })).filter(({ board }) => board && (!boardPattern || boardPattern.test(boardName(board))));
+  // 이름은 맞는데 권한이 없어 빠진 수(blocked)를 붙인다: 못 찾은 것과 권한 없는 것을 다르게 알리게(#1362).
+  if (!named.some(({ form, board }) => canModifyForm(form, board, ctx.user))) return Object.assign([], { blocked: named.length });
+  const rows = named
+    .filter(({ form, board }) => canModifyForm(form, board, ctx.user))
     .map(({ form, board }) => ({
       kind: "activity",
       id: String(form._id),
@@ -192,7 +191,8 @@ const seasonName = (season) => [season?.year, season?.term].filter(Boolean).join
 
 /**
  * 설정의 대상 하나를 정한다. 여럿이면 candidates, 없으면 error.
- * @returns {Promise<{ target?: object, candidates?: object[], error?: string }>}
+ * forbidden은 권한 때문에 못 바꿀 때만 참이다(못 찾은 것을 권한 탓으로 답하지 않게, #1447).
+ * @returns {Promise<{ target?: object, candidates?: object[], error?: string, forbidden?: boolean }>}
  */
 export const resolveTarget = async (setting, ctx, targetText) => {
   if (setting.target === "self") {
@@ -202,7 +202,7 @@ export const resolveTarget = async (setting, ctx, targetText) => {
     const season = await loadSeason(ctx);
     if (!season) return { error: "학기를 찾지 못했습니다." };
     if (!isSchoolManager(ctx.user, season.school)) {
-      return { error: "학기 권한은 이 학교의 관리자만 바꿀 수 있습니다. 학교 관리자에게 요청해 주세요." };
+      return { error: "학기 권한은 이 학교의 관리자만 바꿀 수 있습니다. 학교 관리자에게 요청해 주세요.", forbidden: true };
     }
     return { target: { kind: "season", id: String(season._id), label: seasonName(season), season } };
   }
@@ -211,27 +211,26 @@ export const resolveTarget = async (setting, ctx, targetText) => {
     const school = schoolId ? await School(ctx.academyId).findById(schoolId) : null;
     if (!school) return { error: "학교를 찾지 못했습니다." };
     if (!isSchoolManager(ctx.user, school._id)) {
-      return { error: "학교 설정은 이 학교의 관리자만 바꿀 수 있습니다. 학교 관리자에게 요청해 주세요." };
+      return { error: "학교 설정은 이 학교의 관리자만 바꿀 수 있습니다. 학교 관리자에게 요청해 주세요.", forbidden: true };
     }
     return { target: { kind: "school", id: String(school._id), label: String(school.schoolName || "이 학교"), school } };
   }
   if (setting.target === "academy") {
     // 아카데미 하나에 하나뿐인 설정(사용자 일일 Alt 한도). 화면 라우트 isOwAdManager와 같은 등급만.
     if (!canManageAiUsageLimits(ctx.user, ctx.academyId)) {
-      return { error: "이 설정은 아카데미 소유자·관리자·매니저만 바꿀 수 있습니다." };
+      return { error: "이 설정은 아카데미 소유자·관리자·매니저만 바꿀 수 있습니다.", forbidden: true };
     }
     const academy = ctx.academyId ? await Academy.findOne({ academyId: ctx.academyId }) : null;
     if (!academy) return { error: "아카데미를 찾지 못했습니다." };
     return { target: { kind: "academy", id: String(academy.academyId), label: "아카데미 전체", academy } };
   }
   if (setting.target === "activity") {
-    // 「방금 만든 활동」「이 활동」은 화면의 활동이나 내가 최근에 만든 활동으로 정한다(#1317).
+    // 「이 활동」은 화면의 활동이나 내가 최근에 만든 활동으로(#1317), 이름으로 못 찾으면 연 화면의 활동으로 정하고 카드에 밝힌다(#1447).
     const pointed = await pointedActivity(ctx, targetText);
     if (!pointed.text) return { error: "어느 활동인지 target에 활동 이름을 넣어 주세요(화면에 연 활동도, 최근에 만든 활동도 없음)." };
-    const rows = await findEditableActivities(ctx, pointed.text);
-    if (!rows.length) {
-      return { error: "고칠 수 있는 활동을 찾지 못했습니다. 활동은 작성자·보드 관리자·학교 관리자만 바꿀 수 있고, 비공개 활동은 작성자만 바꿀 수 있습니다." };
-    }
+    let rows = await findEditableActivities(ctx, pointed.text);
+    if (!rows.length && !rows.blocked && ID_RE.test(String(ctx.pageContext?.formId)) && ctx.pageContext.formId !== pointed.text) [rows, pointed.note] = [await findEditableActivities(ctx, String(ctx.pageContext.formId)), `「${pointed.text.slice(0, 40)}」 이름으로는 찾지 못해 지금 연 화면의 활동으로 정했습니다.`];
+    if (!rows.length) return { error: activityMissLine(pointed.text, rows.blocked), forbidden: Boolean(rows.blocked) };
     if (rows.length > 1) return { candidates: rows.slice(0, 5) };
     return { target: pointed.note ? { ...rows[0], note: [pointed.note, rows[0].note].filter(Boolean).join(" ") } : rows[0] };
   }
@@ -656,8 +655,9 @@ export const SETTINGS = [
     valueHint: "공개 또는 비공개",
     parse: (text) => {
       const raw = String(text || "").replace(/\s+/g, "");
-      if (/^(비공개|private|숨기기|숨김|감추기)$/i.test(raw)) return { value: "private" };
-      if (/^(공개|public|게시|보이기)$/i.test(raw)) return { value: "public" };
+      // 「공개 상태로」「공개로 전환」처럼 말해도 알아듣는다(#1447). 비공개를 먼저 본다(「공개」가 들어 있음).
+      if (/(비공개|private|숨기|숨김|감추|공개안|공개하지|공개말)/i.test(raw)) return { value: "private" };
+      if (/(공개|public|게시|보이)/i.test(raw)) return { value: "public" };
       return { error: "공개 또는 비공개로 알려 주세요." };
     },
     show: (v) => (v === "private" ? "비공개" : "공개"),
