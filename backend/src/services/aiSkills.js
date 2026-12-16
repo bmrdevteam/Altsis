@@ -16,6 +16,7 @@ import {
   Board,
 } from "../models/index.js";
 import { canManageForm } from "./altForms.js";
+import { archiveTeacherPath } from "./archiveAuthority.js";
 import {
   generateText,
   resolveProvider,
@@ -1917,11 +1918,9 @@ export const executeArchiveDraftSkill = async ({
   const isManager =
     isSchoolManager(user, school?._id) &&
     formItem.authManager === "viewAndEdit";
-  const teacherAuth = formItem.authTeacher;
+  // 초안은 쓰기라서 교사 「보기만」 권한으로는 만들지 않는다.
   const isTeacherEditor =
-    registration?.role === "teacher" &&
-    (teacherAuth === "viewAndEditStudents" ||
-      teacherAuth === "viewAndEditMyStudents");
+    registration?.role === "teacher" && Boolean(archiveTeacherPath(formItem));
   if (!isManager && !isTeacherEditor) {
     const err = new Error(PERMISSION_DENIED);
     err.status = 403;

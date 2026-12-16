@@ -222,6 +222,18 @@ describe("manage_record_form(#1159 P0-1)", () => {
     expect(same.read).toBe(true);
   });
 
+  test("교사 「보기만」 권한도 고를 수 있고, 넓어질 때만 알린다", async () => {
+    const { ctx, calls } = setup();
+    const widen = await tool.propose(ctx, { action: "set_access", item: "진로 희망", teacherAccess: "viewStudents" });
+    expect(widen.summary).toBe(
+      "기록 항목 「진로 희망」의 권한을 바꿉니다: 교사 담당 학생 조회·수정 → 모든 학생 조회만. 그 학기에 교사로 등록된 선생님 모두가 이 학교 학생 전부의 이 항목을 볼 수 있게 됩니다."
+    );
+    const narrow = await tool.propose(ctx, { action: "set_access", item: "봉사 활동", teacherAccess: "viewMyStudents" });
+    expect(narrow.summary).toBe("기록 항목 「봉사 활동」의 권한을 바꿉니다: 교사 모든 학생 조회·수정 → 담당 학생 조회만.");
+    await tool.commit(ctx, narrow.input, { pin: narrow.pin });
+    expect(calls[0][3].formArchive[1].authTeacher).toBe("viewMyStudents");
+  });
+
   test("칸 더하기는 항목의 데이터 형식에 맞는 칸만 받는다", async () => {
     const { ctx } = setup();
     const plan = await tool.propose(ctx, { action: "add_fields", item: "봉사 활동", fields: [{ label: "장소" }] });

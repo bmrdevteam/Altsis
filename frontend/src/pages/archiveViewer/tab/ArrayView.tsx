@@ -15,6 +15,10 @@ import {
   ArchiveBulkLockBanner,
   useArchiveBulkLockStatus,
 } from "pages/archive/useArchiveBulkLock";
+import {
+  ARCHIVE_ROW_EDIT_COLUMN,
+  archiveFieldColumns,
+} from "pages/archive/archiveColumns";
 
 type Props = {
   editable?: boolean;
@@ -82,55 +86,8 @@ const One = (props: Props) => {
         textAlign: "center",
       },
     ];
-    formArchive().fields?.map((val: any) => {
-      if (props.editable) {
-        if (val.type === "select") {
-          arr.push({
-            text: val.label,
-            whiteSpace: "pre",
-            key: val.label,
-            type: "select",
-            option: val.options,
-          });
-        } else if (val.type === "input-number") {
-          arr.push({
-            text: val.label,
-            whiteSpace: "pre",
-            key: val.label,
-            type: "input-number",
-          });
-        } else {
-          arr.push({
-            byteCalc: true,
-            text: val.label,
-            key: val.label,
-            type: val.type,
-          });
-        }
-      } else {
-        arr.push({
-          text: val.label,
-          key: val.label,
-        });
-      }
-    });
-    if (props.editable) {
-      arr.push({
-        text: "수정",
-        type: "rowEdit",
-        width: "72px",
-        textAlign: "center",
-        fontSize: "12px",
-        btnStyle: {
-          round: true,
-          border: true,
-          padding: "4px",
-          color: "red",
-          background: "#FFF1F1",
-        },
-        fontWeight: "600",
-      });
-    }
+    arr.push(...archiveFieldColumns(formArchive().fields, !!props.editable));
+    if (props.editable) arr.push(ARCHIVE_ROW_EDIT_COLUMN);
     return arr;
   }
 
