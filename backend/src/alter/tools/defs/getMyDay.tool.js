@@ -25,13 +25,7 @@ import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel, weekL
 import { dayLinks, examClasses, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/dayModel.js";
 import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
-import {
-  orderSchoolTodos,
-  todoLines,
-  partitionCourseTodos,
-  projectCourseTodo,
-  waitingLine,
-} from "../lib/todoProjection.js";
+import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, waitingLine } from "../lib/todoProjection.js";
 
 // 예전 자리에서 가져다 쓰던 곳(시험)을 위해 그대로 내보낸다.
 export { dayLinks, evaluationGapLines, examClasses, nextSchoolDayLine, notStartedLabels, studentGapNote };
@@ -176,6 +170,7 @@ const getMyDay = defineTool({
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
+  stores: /* 부르지 않고 「없음」 답 막기(#1489) */ ["리마인더", "할 일"],
   untrustedOutput: true,
   include: notInEvent,
   promptHints: [

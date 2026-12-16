@@ -265,7 +265,7 @@ export const resultHeader = (specs = [], columns = []) => {
 };
 
 export const archiveTableDescription = (label) =>
-  `학생 기록 「${label}」. 주민번호·주소·연락처 필드는 제외.`;
+  `학생 기록 「${label}」. 한 행은 값이 든 기록 1건, 기록 없는 학생은 행 없음. 주민번호·주소·연락처 필드는 제외.`;
 
 /** 학생 기록 표 열. 개인정보 라벨은 뺀다. */
 export const archiveTableColumns = (item) => [
