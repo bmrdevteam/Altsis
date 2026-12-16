@@ -19,7 +19,7 @@ import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
-import { attachNextSteps, kindWith, splitNextSteps } from "./lib/afterSaveSteps.js";
+import { attachNextSteps, attachToSameCard, kindWith, missedStepsNote, splitNextSteps } from "./lib/afterSaveSteps.js";
 import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
@@ -193,6 +193,9 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   const covered = coveredByHome(ctx, item);
   if (covered) return covered;
   if (earlier.some((one) => sameItem(one, item))) {
+    // 같은 입력에 남은 일(next_steps)만 채워 다시 부르면 카드는 두고 남은 일을 붙인다(lib/afterSaveSteps.js missedStepsNote).
+    const attached = await attachToSameCard(ctx, writeToolOf);
+    if (attached) return attached;
     return { summary: "같은 내용이 이미 이번 확인 카드에 있습니다. 다시 부르지 마세요.", readOnly: true };
   }
   // 같은 대상(같은 보드의 같은 제목 새 글, 같은 일정 고치기)을 다시 부르면 모델이 앞 초안을 고친 것이다.
@@ -218,7 +221,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
     // 쓰기 인자로 받은 저장 뒤 할 일(next_steps)을 카드에 계획으로 붙인다(계획 3단계, lib/afterSaveSteps.js).
-    const after = await attachNextSteps(ctx, writeToolOf);
+    const after = (await attachNextSteps(ctx, writeToolOf)) || missedStepsNote(ctx, item);
     return {
       summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}${after}`,
       confirmation,

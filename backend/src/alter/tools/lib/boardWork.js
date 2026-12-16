@@ -10,3 +10,10 @@ export const wantsBoardWork = (deps = {}, ...families) => {
   if (!Array.isArray(deps.work)) return true;
   return families.some((family) => deps.work.includes(family));
 };
+
+/**
+ * 보드 읽기 도구(응답·글 읽기)를 이번 턴에 실을지. 그 갈래를 싣는 턴이거나, 묻기만 하는 턴이라
+ * 화면 갈래를 읽기로만 싣는 턴(deps.reads, routing/rules/intent.js pageReadFamilies)이면 싣는다.
+ */
+export const wantsBoardRead = (deps = {}, ...families) =>
+  wantsBoardWork(deps, ...families) || (Array.isArray(deps.reads) && families.some((family) => deps.reads.includes(family)));

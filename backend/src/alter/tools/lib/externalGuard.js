@@ -6,19 +6,13 @@
  * 지시처럼 보이는 문장을 걸러 내는 것(core/safety)은 보조일 뿐 이 막기를 대신하지 않는다.
  */
 
-import { asksToWrite } from "../../routing/rules/intent.js";
+import { asksToChange } from "../../routing/rules/intent.js";
 
 /** 학교 밖에서 온 글을 돌려주는 읽기 도구. */
 export const EXTERNAL_TOOLS = new Set(["call_external_tool", "web_search", "get_google_calendar", "get_google_drive_file"]);
 
-// 사용자가 이번 요청에서 저장·보내기·바꾸기를 직접 말했는가. asksToWrite(글 쓰기 동사)에 더해 저장 동사를 본다.
-const ACTION_RE =
-  /(올려|올리|등록|저장|보내|전송|넣|잡아|잡기|예약|기록|남겨|남기|지워|삭제|취소|옮겨|변경|공지|답장|댓글|달아|공유|초대|채점|승인|반려|기억|알려\s*줘|설정|켜|꺼|걸어|맞춰)|\b(save|post|send|share|schedule|book|delete|cancel|record|remember|update|set|approve)\b/i;
-
-export const asksToAct = (text) => {
-  const value = String(text || "");
-  return asksToWrite(value) || ACTION_RE.test(value);
-};
+// 사용자가 이번 요청에서 저장·보내기·바꾸기를 직접 말했는가(글 쓰기 동사와 저장 동사, routing/rules/intent.js).
+export const asksToAct = (text) => asksToChange(text);
 
 /** 외부 글을 돌려준 읽기가 성공했으면 턴에 표시한다(registry.runTool). */
 export const noteExternalRead = (tool, ctx, result) => {

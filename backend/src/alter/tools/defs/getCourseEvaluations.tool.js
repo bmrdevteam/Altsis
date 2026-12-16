@@ -161,6 +161,22 @@ export const leftTable = (courses = []) => {
   return lines.join("\n");
 };
 
+/**
+ * 점수 항목 평균(lib/courseEvaluations.js numberStats)을 한 줄로. 평균이 둘 이상이면(수업이나 점수 항목이 여럿)
+ * 어느 평균인지 정해지지 않은 질문에 하나를 골라 답하지 않고 되묻게 한다(7단계 lookup-ambiguous-average).
+ */
+export const averageLine = (courses = []) => {
+  const found = courses.flatMap((course) =>
+    (course.items || []).filter((item) => Number.isFinite(item.average)).map((item) => `${course.classTitle} 「${item.label}」 평균 ${item.average}점(${item.filled}명, 최저 ${item.min} 최고 ${item.max})`)
+  );
+  if (!found.length) return "";
+  const shown = found.slice(0, 6).join(" / ");
+  const more = found.length > 6 ? ` 외 ${found.length - 6}개` : "";
+  return found.length > 1
+    ? ` 점수 평균 ${found.length}개: ${shown}${more}. 사용자가 어느 수업·항목의 평균인지 말하지 않았으면 하나를 고르지 말고 이 이름들로 되물으세요.`
+    : ` 점수 평균: ${shown}.`;
+};
+
 const evaluationsResult = async (ctx, rawArgs, seen) => {
   const gate = await gateTeacher(ctx);
   if (!gate.ok) return { ...gate.error, courses: [], students: [] };
@@ -202,7 +218,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
       const facts = leftFacts(found.courses);
       const table = leftTable(found.courses);
       return {
-        summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}`,
+        summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}${averageLine(found.courses)}`,
         ...(table ? { table } : {}),
         // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
         display: [`내 수업 ${found.courses.length}개`, facts[0] ? factLine(facts[0]) : "남은 입력 없음"].join(" · "),
@@ -236,7 +252,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
         items.length
           ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
           : ""
-      }${roster}${nextStepLine(found)}`,
+      }${roster}${averageLine(found.courses)}${nextStepLine(found)}`,
       ...withMustSay([gradeFact]),
       ...cut,
       courses: found.courses,
@@ -252,7 +268,7 @@ export default defineTool({
   name: "get_course_evaluations",
   label: "평가 현황",
   description:
-    "내가 멘토인 수업의 평가 입력 현황(항목별 입력 수, 학생별 빈 항목). 수업이 하나로 정해지고 includeText면 평가 글 일부. 이번 학기만.",
+    "내가 멘토인 수업의 평가 입력 현황(항목별 입력 수·점수 평균, 학생별 빈 항목). 수업이 하나로 정해지고 includeText면 평가 글 일부. 이번 학기만.",
   input: z
     .object({
       course: z.string().max(80).optional().describe("수업 이름 일부"),
