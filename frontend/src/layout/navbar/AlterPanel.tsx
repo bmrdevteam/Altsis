@@ -121,7 +121,7 @@ import {
   alterModeLabel,
   alterModeTitle,
   resolveSendSkill,
-  asksInsteadOfDrafting, copiesActivity,
+  asksInsteadOfDrafting, copiesActivity, screenIds,
   buildPrepSummaryParts,
   buildRefineContentExcerpt,
   canActivateRefinePrompt,
@@ -1168,6 +1168,7 @@ const AlterPanel = ({ onClose }: Props) => {
         label: [baseLabel, popup?.label].filter(Boolean).join(" > "),
         classTitle: pageContext?.classTitle || "",
         chatSnapshot: withOpenPopup(base, popup?.snapshot || null),
+        ...screenIds(pageContext), // 보드 문서·활동 탭에서도 지금 보드를 서버가 알게(#1261)
         ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
         ...activityEditorContext(),
         ...(pageContext?.pageType === "form-response" && pageContext?.getFormResponse
@@ -1383,10 +1384,7 @@ const AlterPanel = ({ onClose }: Props) => {
       pageType: pageContext?.pageType || "general",
       label: [pageContext?.label || screen?.label || "", popup?.label].filter(Boolean).join(" > "),
       // 에이전트가 "이 보드"·"이 활동"을 지금 연 화면으로 고르게 id를 함께 보낸다(권한은 서버가 다시 본다).
-      boardId: pageContext?.boardId || "",
-      boardName: pageContext?.boardName || "",
-      formId: pageContext?.formId || "",
-      postId: pageContext?.postId || "",
+      ...screenIds(pageContext),
       subject: pageContext?.subject || [],
       classTitle: pageContext?.classTitle || "",
       currentInfo: pageContext?.getCurrentInfo?.() || {},
