@@ -294,6 +294,16 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
       expect(none.answerFacts).toEqual(["옮길 수 있는 보드: 0곳"]);
     });
 
+    test("#1261 21라운드 옮길 글을 고르지 못해도(내 글 없음) 오류 대신 후보를 돌려준다", async () => {
+      const empty = three({ deps: { loadMyPosts: async () => [] } });
+      const plan = await writePost.propose(empty, { action: "move", board: "기말" });
+      expect(plan.read).toBe(true);
+      expect(plan.error).toBeUndefined();
+      expect(plan.summary).toContain("「2학년 과학 Alt Board」");
+      expect(plan.summary).toContain("옮길 글은 아직 정하지 못했습니다");
+      expect(plan.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳$/)]);
+    });
+
     test("#1261 17라운드 후보 수는 도구 결과의 answerFacts로 답까지 간다", async () => {
       const plan = await writePost.propose(three(), { action: "move", board: "기말", post: "범위" });
       expect(plan.answerFacts).toEqual([expect.stringMatching(/^옮길 수 있는 보드: \d+곳$/)]);

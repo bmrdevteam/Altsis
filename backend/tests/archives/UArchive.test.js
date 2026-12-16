@@ -159,7 +159,7 @@ describe("formArchiveItem.authTeacher==='viewAndEditStudents'", () => {
     setup();
     Registration.mockImplementation(() => {
       return {
-        findById: jest.fn().mockResolvedValueOnce({}),
+        findById: jest.fn().mockResolvedValueOnce({ user: "646d61f66b31dd8e289659d6", school: "646cd5e33080ffb2799c2bcc" }),
         findOne: jest.fn().mockResolvedValueOnce(undefined),
       };
     });
@@ -173,7 +173,7 @@ describe("formArchiveItem.authTeacher==='viewAndEditStudents'", () => {
     setup();
     Registration.mockImplementation(() => {
       return {
-        findById: jest.fn().mockResolvedValueOnce({}),
+        findById: jest.fn().mockResolvedValueOnce({ user: "646d61f66b31dd8e289659d6", school: "646cd5e33080ffb2799c2bcc" }),
         findOne: jest.fn().mockResolvedValueOnce({}),
       };
     });
@@ -234,7 +234,7 @@ describe("formArchiveItem.authTeacher==='viewAndEditMyStudents'", () => {
     setup();
     Registration.mockImplementation(() => {
       return {
-        findById: jest.fn().mockResolvedValueOnce({}),
+        findById: jest.fn().mockResolvedValueOnce({ user: "646d61f66b31dd8e289659d6", school: "646cd5e33080ffb2799c2bcc" }),
       };
     });
 
@@ -248,6 +248,8 @@ describe("formArchiveItem.authTeacher==='viewAndEditMyStudents'", () => {
     Registration.mockImplementation(() => {
       return {
         findById: jest.fn().mockResolvedValueOnce({
+          user: "646d61f66b31dd8e289659d6",
+          school: "646cd5e33080ffb2799c2bcc",
           teacher: mongoose.Types.ObjectId("646cd300db64e85e165a26ee"),
         }),
       };
@@ -265,6 +267,8 @@ describe("formArchiveItem.authTeacher==='viewAndEditMyStudents'", () => {
     Registration.mockImplementation(() => {
       return {
         findById: jest.fn().mockResolvedValueOnce({
+          user: "646d61f66b31dd8e289659d6",
+          school: "646cd5e33080ffb2799c2bcc",
           subTeacher: mongoose.Types.ObjectId("646cd300db64e85e165a26ee"),
         }),
       };
@@ -275,6 +279,92 @@ describe("formArchiveItem.authTeacher==='viewAndEditMyStudents'", () => {
 
     expect(res._getStatusCode()).toBe(200);
     expect(archive.data).toEqual(expectedValue);
+  });
+});
+
+describe("본문 등록이 이 기록의 학생 것이 아닐 때 (공동 작업은 유지)", () => {
+  const archiveOf = (authTeacher) => {
+    const save = jest.fn().mockResolvedValue(true);
+    Archive.mockImplementation(() => ({
+      findById: jest.fn().mockResolvedValueOnce({
+        _id: "646cd1c6077562593e9fdbbf",
+        user: "646d61f66b31dd8e289659d6",
+        school: "646cd5e33080ffb2799c2bcc",
+        data: { "인적 사항": { 이름: "이이이" } },
+        save,
+      }),
+    }));
+    School.mockImplementation(() => ({
+      findById: jest.fn().mockResolvedValueOnce({
+        _id: "646cd5e33080ffb2799c2bcc",
+        formArchive: [{ label: "인적 사항", authTeacher }],
+      }),
+    }));
+    return save;
+  };
+  const run = async () => {
+    const response = httpMocks.createResponse();
+    await archives.updateByRegistration(req, response);
+    return response;
+  };
+
+  it("담임 교사가 자기 반 다른 학생 등록을 내밀어 이 기록을 고치려 하면 403", async () => {
+    const save = archiveOf("viewAndEditMyStudents");
+    Registration.mockImplementation(() => ({
+      findById: jest.fn().mockResolvedValueOnce({
+        user: "646d61f66b31dd8e28960000", // 다른 학생
+        school: "646cd5e33080ffb2799c2bcc",
+        teacher: mongoose.Types.ObjectId("646cd300db64e85e165a26ee"),
+      }),
+    }));
+    const response = await run();
+    expect(response._getStatusCode()).toBe(403);
+    expect(response._getData().message).toBe("PERMISSION_DENIED");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("학기 교사가 다른 학생 등록을 내밀어 이 기록을 고치려 하면 403", async () => {
+    const save = archiveOf("viewAndEditStudents");
+    const findOne = jest.fn().mockResolvedValue({});
+    Registration.mockImplementation(() => ({
+      findById: jest.fn().mockResolvedValueOnce({
+        user: "646d61f66b31dd8e28960000",
+        school: "646cd5e33080ffb2799c2bcc",
+      }),
+      findOne,
+    }));
+    const response = await run();
+    expect(response._getStatusCode()).toBe(403);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("같은 학생이라도 다른 학교 등록이면 403", async () => {
+    const save = archiveOf("viewAndEditMyStudents");
+    Registration.mockImplementation(() => ({
+      findById: jest.fn().mockResolvedValueOnce({
+        user: "646d61f66b31dd8e289659d6",
+        school: "646cd5e33080ffb27990000",
+        teacher: mongoose.Types.ObjectId("646cd300db64e85e165a26ee"),
+      }),
+    }));
+    const response = await run();
+    expect(response._getStatusCode()).toBe(403);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("담임이 아닌 다른 교사도 학기 교사면 이 학생 기록을 함께 고칠 수 있다", async () => {
+    archiveOf("viewAndEditStudents");
+    Registration.mockImplementation(() => ({
+      findById: jest.fn().mockResolvedValueOnce({
+        user: mongoose.Types.ObjectId("646d61f66b31dd8e289659d6"),
+        school: mongoose.Types.ObjectId("646cd5e33080ffb2799c2bcc"),
+        teacher: mongoose.Types.ObjectId("646cd300db64e85e16500000"),
+      }),
+      findOne: jest.fn().mockResolvedValueOnce({ role: "teacher" }),
+    }));
+    const response = await run();
+    expect(response._getStatusCode()).toBe(200);
+    expect(response._getData().archive.data).toEqual(expectedValue);
   });
 });
 
@@ -333,7 +423,7 @@ describe("일괄 등록 잠금", () => {
     });
     Registration.mockImplementation(() => {
       return {
-        findById: jest.fn().mockResolvedValueOnce({}),
+        findById: jest.fn().mockResolvedValueOnce({ user: "646d61f66b31dd8e289659d6", school: "646cd5e33080ffb2799c2bcc" }),
         findOne: jest.fn().mockResolvedValueOnce({}),
       };
     });
