@@ -188,7 +188,7 @@ export default defineTool({
   name: "update_my_calendar_event",
   label: "일정 수정",
   description:
-    "내 일정(학교 관리자는 학교 일정도) 하나를 고칩니다. 여러 날 일정의 종료일은 endDate. 반복 일정은 반복 전체를, occurrence(회차 날짜)를 주면 그 회차만 고칩니다. 확인 카드를 만들고, 누르면 저장합니다.",
+    "내 일정(학교 관리자는 학교 일정도) 하나를 고칩니다. 여러 날 일정의 종료일은 endDate. 반복 일정은 반복 전체를, occurrence(회차 날짜)를 주면 그 회차만 고칩니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
