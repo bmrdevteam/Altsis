@@ -117,3 +117,13 @@ describe("남은 단계 이어 하기(#866 2차)", () => {
     });
   });
 });
+
+describe("따로 승인해 달라고 미룬 새 쓰기 (#1364)", () => {
+  it("앞 저장 대상 대신 첫 턴에 준비한 입력을 준다", () => {
+    const step = { n: 2, tool: "write_post", quote: "'[뮤즈] 둘째 글' 비공개로", kind: "write", fresh: true, input: { action: "create", title: "[뮤즈] 둘째 글" } };
+    const text = resumeMessage({ request: "두 글 써 줘", plan: { steps: [{}, step], saved: { kind: "post", id: "p1" } }, step });
+    expect(text).toContain("앞 카드와 따로 하는 새 쓰기");
+    expect(text).toContain('"title":"[뮤즈] 둘째 글"');
+    expect(text).not.toContain("post id p1");
+  });
+});

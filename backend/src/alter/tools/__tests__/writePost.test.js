@@ -334,3 +334,29 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(hide.input).toBeUndefined();
   });
 });
+
+describe("공개 바꾸기와 같이 말한 제목·나눈 줄 (#1377 #1378)", () => {
+  const ask = "그 글 제목을 '기말고사 범위 안내-수정'으로 바꾸고, 공개로 전환해 줘";
+  test("공개 카드에 제목 바꾸기를 같이 담고 저장도 한 번에 한다", async () => {
+    const plan = await writePost.propose(ctx({ userMessage: ask }), { action: "publish", board: "기말", post: "범위" });
+    expect(plan.summary).toContain("공개합니다. 제목도 「기말고사 범위 안내」 → 「기말고사 범위 안내-수정」으로 바꿉니다.");
+    expect(plan.input).toMatchObject({ action: "publish", title: "기말고사 범위 안내-수정" });
+    const calls = [];
+    const postControllers = { update: ok((req) => (calls.push(req.body), { post: {} })) };
+    const done = await writePost.commit(ctx({ deps: { postControllers } }), plan.input, { pin: plan.pin });
+    expect(calls[0]).toEqual({ isDraft: false, title: "기말고사 범위 안내-수정" });
+    expect(done.summary).toBe("「기말고사 범위 안내」 글을 공개했습니다. 제목은 「기말고사 범위 안내-수정」으로 바꿨습니다.");
+  });
+
+  test("이미 공개된 글이어도 제목을 바꾸라고 했으면 카드를 만든다", async () => {
+    const published = ctx({ userMessage: ask, deps: { loadMyPosts: async () => [myPost({ isDraft: false })] } });
+    const plan = await writePost.propose(published, { action: "publish", board: "기말", post: "범위" });
+    expect(plan.same).toBeUndefined();
+    expect(plan.summary).toContain("이미 공개된 글이라 공개 상태는 그대로 둡니다. 제목도");
+  });
+
+  test("사용자가 나눈 줄은 카드 입력부터 빈 줄로 나뉜다", async () => {
+    const plan = await writePost.propose(ctx(), { action: "create", board: "기말", title: "안내", content: "첫째 줄입니다.\n둘째 줄입니다." });
+    expect(plan.input.content).toBe("첫째 줄입니다.\n\n둘째 줄입니다.");
+  });
+});
