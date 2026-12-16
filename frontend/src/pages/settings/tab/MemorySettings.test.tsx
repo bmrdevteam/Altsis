@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import MemorySettings from "./MemorySettings";
+import { notifyAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -108,4 +109,22 @@ it("모두 지우기는 확인한 뒤에만 보낸다", async () => {
   await click("모두 지우기");
   expect(mockDb.D).toHaveBeenCalledWith({ location: "ai/alter/memories" });
   confirm.mockRestore();
+});
+
+it("Alter 확인 카드로 기억을 저장하면 열린 목록을 다시 읽는다(#878)", async () => {
+  await mount();
+  const before = mockDb.R.mock.calls.length;
+  mockDb.R.mockResolvedValue({
+    memories: [
+      { _id: "m1", kind: "preference", content: "답은 표로", source: "confirmed" },
+      { _id: "m2", kind: "context", content: "2학년 담임", source: "confirmed" },
+    ],
+    limits: { perUser: 50 },
+  });
+  await act(async () => {
+    notifyAlterRefresh("memory");
+  });
+  await flush();
+  expect(mockDb.R.mock.calls.length).toBeGreaterThan(before);
+  expect(container.textContent).toContain("2학년 담임");
 });
