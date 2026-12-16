@@ -13,6 +13,14 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     ]);
   });
 
+  test("화면에 보이는 평가 값을 물으면 화면이 바탕이라 수업 평가 현황을 먼저 읽히지 않는다(7단계 sv-docs-student)", () => {
+    const screen = [...all, "get_current_screen"];
+    const message = "지금 보고 있는 학생 이름과 과학 수행평가 글자 수, 그리고 아직 비어 있는 과목을 알려 줘";
+    expect(requiredReads({ message, season, toolNames: screen })).toEqual([]);
+    // 화면이 없으면 예전대로 수업 평가 현황을 먼저 본다.
+    expect(requiredReads({ message, season, toolNames: all }).map((r) => r.tool)).toEqual(["get_course_evaluations"]);
+  });
+
   test("수업 평가 항목과 함께 보드 활동·학생 답을 말하면 둘 다 본다", () => {
     expect(requiredReads({ message: "수행평가 퀴즈 학생 답 채점해 줘", season, toolNames: all }).map((r) => r.tool)).toEqual([
       "get_course_evaluations",

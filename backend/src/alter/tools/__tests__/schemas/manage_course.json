@@ -12,9 +12,10 @@
       "enum": [
         "invite",
         "limit",
-        "classroom"
+        "classroom",
+        "time"
       ],
-      "description": "invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기"
+      "description": "invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기, time 수업 시간(요일·교시) 바꾸기"
     },
     "students": {
       "description": "invite: 초대할 학생 이름",
@@ -36,6 +37,16 @@
       "description": "classroom: 새 강의실 이름(빈 글은 강의실 없음)",
       "type": "string",
       "maxLength": 40
+    },
+    "periods": {
+      "description": "time: 바꾼 뒤 수업 시간 전체(예: [\"월 3교시\", \"수 4교시\"])",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+      }
     },
     "next_steps": {
       "type": "array",
