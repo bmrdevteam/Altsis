@@ -109,3 +109,19 @@ describe("수업 읽기 범위(#1179)", () => {
     expect(coursesNamedIn([{ classTitle: "2학년 과학" }, { classTitle: "과학" }], "2학년과학 인원").map((c) => c.classTitle)).toEqual(["2학년 과학"]);
   });
 });
+
+describe("학교 전체 수업에서 내 수업 가르기(2026-12-16 기준선)", () => {
+  test("내 수업은 코드가 id로 정해 mine으로만 싣고 그 수를 요약에 적는다", () => {
+    const out = schoolCoursesResult(
+      [
+        { classTitle: "2학년 과학", teaches: false, teachers: ["관리자"] },
+        { classTitle: "창체", teaches: true },
+      ],
+      60,
+      { who: "관리자듀엣" }
+    );
+    expect(out.courses).toEqual([{ classTitle: "2학년 과학", teachers: ["관리자"] }, { classTitle: "창체", mine: true }]);
+    expect(out.summary).toContain("이 계정(관리자듀엣)의 수업(교사·개설자)은 1개입니다");
+    expect(out.summary).toContain("내 수업·담당 수업이라 부르지 마세요");
+  });
+});

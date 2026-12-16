@@ -2743,3 +2743,10 @@
   color: var(--accent-3);
   border: 1px solid var(--border-default-color);
 }
+
+/* 턴 결과 상태 줄(계획 2단계): 서버가 정한 상태로 「아직 저장하지 않았어요」를 그린다. */
+.outcomeLine {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--accent-3);
+}

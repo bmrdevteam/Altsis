@@ -53,7 +53,7 @@ const chooseParent = (rows, replyTo) => {
 const planCreate = async (ctx, data) => {
   if (!data.content) return { error: "댓글 내용을 content에 넣어 다시 부르세요." };
   const picked = await chooseReadablePost(ctx, data, { what: "어느 글에 댓글을 달지", empty: POST_EMPTY });
-  if (picked.error) return { error: picked.error };
+  if (picked.error) return { error: picked.error, ask: picked.ask };
   const { post, entry } = picked.hit;
   let parent = null;
   if (data.replyTo) {
@@ -79,7 +79,7 @@ const planChange = async (ctx, data) => {
   let postHit = null;
   if (data.post || (!data.comment && ctx.pageContext?.postId)) {
     const picked = await chooseReadablePost(ctx, data, { what: "어느 글의 댓글인지", empty: POST_EMPTY });
-    if (picked.error) return { error: picked.error };
+    if (picked.error) return { error: picked.error, ask: picked.ask };
     postHit = picked.hit;
   }
   const chosen = await chooseChangeableComment(ctx, data.comment || "", postHit);
@@ -127,7 +127,7 @@ export default defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = data.action === "edit" || data.action === "delete" ? await planChange(ctx, data) : await planCreate(ctx, data);
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, summary: result.summary };
     return { summary: result.summary, input: result.input };
   },

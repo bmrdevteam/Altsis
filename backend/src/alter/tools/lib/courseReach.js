@@ -60,12 +60,19 @@ export const SCHOOL_COURSES_MAX = 60;
 /** 수업 목록에 보이는 공개 줄. 계획서 원본·교시 구조·내 역할은 뺀다. */
 const publicRow = ({ teaches, info, time, ...rest }) => rest;
 
-/** 학교 전체 수업 결과. 「내가 가르치는/개설만 한」으로 나누지 않는다(관리자가 맡지 않은 수업이 대부분이다). */
-export const schoolCoursesResult = (courses = [], limit = SCHOOL_COURSES_MAX) => {
-  const rows = courses.map(publicRow);
+/**
+ * 학교 전체 수업 결과. 「내가 가르치는/개설만 한」으로 나누지 않는다(관리자가 맡지 않은 수업이 대부분이다).
+ * 내 수업인지는 코드가 id로 정해 mine으로만 싣는다. 2026-12-16 기준선: 관리자 계정(관리자듀엣)이 교사 이름 「관리자」인
+ * 남의 수업 3개를 "선생님이 담당하는 수업"으로 내놓았다. 모델이 이름으로 내 수업을 짐작하지 않게 수를 코드가 센다.
+ */
+export const schoolCoursesResult = (courses = [], limit = SCHOOL_COURSES_MAX, { who = "" } = {}) => {
+  const rows = courses.map((course) => (course?.teaches ? { ...publicRow(course), mine: true } : publicRow(course)));
+  const mine = rows.filter((row) => row.mine).length;
   const cut = rows.length >= limit ? ` 앞 ${limit}개만 읽었습니다(더 있을 수 있음).` : "";
+  const account = who ? `이 계정(${who})` : "이 계정";
+  const own = `이 중 ${account}의 수업(교사·개설자)은 ${mine}개입니다(코드가 셈, mine: true인 줄). mine이 없는 수업은 teachers 이름이 이 계정 이름과 비슷해 보여도 다른 사람 수업이니 내 수업·담당 수업이라 부르지 마세요.`;
   return {
-    summary: `이 학교 이번 학기 전체 수업 ${rows.length}개(수업 > 전체 목록과 같음. 내 수업만이 아님).${cut} 수업마다 teachers·when·room·enrolled(그 수업 전체 수강 인원)를 보이고, 날짜를 물으면 when의 요일로 그 날짜에 있는 수업을 고르세요.`,
+    summary: `이 학교 이번 학기 전체 수업 ${rows.length}개(수업 > 전체 목록과 같음. 내 수업만이 아님).${cut} ${own} 수업마다 teachers·when·room·enrolled(그 수업 전체 수강 인원)를 보이고, 날짜를 물으면 when의 요일로 그 날짜에 있는 수업을 고르세요.`,
     display: `학교 전체 수업 ${rows.length}개`,
     count: rows.length,
     courses: rows,

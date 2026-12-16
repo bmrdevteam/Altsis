@@ -15,6 +15,8 @@ import { listBoardsOnScreen } from "../../../services/boardList.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { teachesCourse } from "./courseRole.js";
 import { justMadeBoard, saysJustMade } from "./recentBoard.js";
+import { missingSaidBoard } from "./saidBoard.js";
+export { missingBoardAsk } from "./saidBoard.js";
 import { pointsAtOpenBoard } from "../../routing/rules/pointsAtOpen.js";
 import { titlePattern } from "./settingsCatalog.js";
 
@@ -169,6 +171,10 @@ export const pickBoard = (boards, query, openBoardId = "", { message = "" } = {}
   // 사용자가 「이 보드」라고 했는데 모델이 넣은 이름이 맞는 보드가 없으면, 연 보드를 두고 되묻지 않는다(#1494).
   const open = picked.missed && pointsAtOpenBoard(message) && boards?.find((board) => String(board?._id) === String(openBoardId || ""));
   if (open) return { board: open };
+  // 사용자가 이름으로 짚은 보드(「나의 보드」)가 없으면 아무 보드나 고르지 않는다. 보드가 하나뿐이면 그것을 고르던 규칙과
+  // 모델이 넣은 다른 보드 이름이 사용자 말을 이겼다(2026-12-16 기준선). said가 있으면 부르는 쪽이 고르는 카드를 낸다(saidBoard.js).
+  const missing = !picked.error && !saysJustMade(message) && missingSaidBoard(boards, message);
+  if (missing) return { candidates: shortlist(boards), missed: true, said: missing };
   const named = courseBoardNamedIn(boards, message);
   if (!named || picked.board === named) return picked;
   const said = squash(message);

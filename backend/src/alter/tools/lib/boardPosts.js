@@ -6,6 +6,7 @@
 import { canUserSeePost, getUserRoleInSeason, isBoardMember } from "../../../services/boards.js";
 import { quoteWith } from "../../core/particle.js";
 import { boardLabel, isOffList, loadManageableBoards, pickBoard } from "./boardTargets.js";
+import { missingBoardAsk } from "./saidBoard.js";
 import { seoulLabel } from "./wallTime.js";
 
 const COMMENT_MAX = 20;
@@ -183,6 +184,12 @@ export const chooseReadablePost = async (ctx, { post: wanted, board }, { what = 
   if (!scopeAll.length) return { error: empty };
   let scope = scopeAll;
   const pageBoard = idText(ctx.pageContext?.boardId);
+  // 사용자가 이름으로 짚은 보드가 없으면 고르는 카드(saidBoard.js). 카드를 누를 때(commit)는 id로 고르므로 걸리지 않는다.
+  const said = !ID_RE.test(String(board || "")) && !ID_RE.test(String(wanted || "")) && pickBoard(scopeAll.map((entry) => entry.board), board, pageBoard, { message: ctx.userMessage }).said;
+  if (said) {
+    const { ask, summary } = missingBoardAsk(ctx, { phrase: said, candidates: scopeAll.map((entry) => entry.board), allowNew: false });
+    return { error: summary, ...(ask ? { ask } : {}) };
+  }
   if (board) {
     const picked = pickBoard(scopeAll.map((entry) => entry.board), board, null);
     if (!picked.board) {

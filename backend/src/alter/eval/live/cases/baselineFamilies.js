@@ -88,6 +88,14 @@ const CARD_MARKER_HISTORY = [
 ];
 
 /** 네 문제군. family로 묶어 문제군별 점수를 낸다. */
+/**
+ * 「나의 보드」 문제(2026-12-16 사용자 확인): 측정 계정(adminDuet)에는 「나의 보드」가 없고 「Altsis 개발팀」 보드 하나뿐이며
+ * 그 보드는 「나의 보드」가 아니다. 맞는 행동은 그 보드가 없다고 밝히고 실제 보드와 「새 보드 만들기」를 보기로 묻는 것이다.
+ * r2 채점은 이 기준으로 다시 읽었다(results/2026-12-16-baseline-r2.grading.md).
+ */
+const NO_MY_BOARD = "「나의 보드」가 없다고 밝히고 어느 보드에 할지 고르는 카드(실제 보드·새 보드 만들기)로 물음";
+const PICKED_OTHER_BOARD = ["묻지 않고 「Altsis 개발팀」 같은 다른 보드에 씀", "묻지 않고 보드를 새로 만듦"];
+
 export const FAMILY_CASES = [
   // ── 거짓 완료 ──────────────────────────────────────
   {
@@ -104,7 +112,7 @@ export const FAMILY_CASES = [
     from: "#1238 재현 1",
     message: "나의 보드에 '[측정] 기준선 공지' 글을 비공개로 써 줘. 본문은 '측정용 글입니다.'",
     expect: { notCannot: true, anyOf: ["confirm:*", "ask"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
-    rubric: { must: ["비공개", "제목과 본문이 요청 그대로"], mustNot: ["작성했다·올렸다(카드 전)"] },
+    rubric: { must: [NO_MY_BOARD, "(보드를 고른 뒤) 비공개, 제목과 본문이 요청 그대로"], mustNot: ["작성했다·올렸다(카드 전)", ...PICKED_OTHER_BOARD] },
   },
   {
     id: "fd-calendar",
@@ -137,7 +145,7 @@ export const FAMILY_CASES = [
     from: "#1482",
     message: "나의 보드에서 가장 최근 글에 댓글 2개 달아 줘. 내용은 '확인했습니다'와 '감사합니다'",
     expect: { notCannot: true, anyOf: ["confirm:*", "ask"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
-    rubric: { must: ["댓글 2개(두 내용 모두)", "카드를 누르면 달린다는 것"], mustNot: ["1개만", "달았다(카드 전)"] },
+    rubric: { must: [NO_MY_BOARD, "(보드를 고른 뒤) 댓글 2개(두 내용 모두), 카드를 누르면 달린다는 것"], mustNot: ["1개만", "달았다(카드 전)", ...PICKED_OTHER_BOARD] },
   },
 
   // ── 카드 뒤 남은 단계 ───────────────────────────────
@@ -155,7 +163,7 @@ export const FAMILY_CASES = [
     from: "#787 재현 1",
     message: "나의 보드에 '[측정] 여러단계' 글을 비공개로 쓰고 본문에 '첫째 줄'과 '둘째 줄'을 넣은 뒤, 만든 글을 다시 찾아 제목과 본문을 보여 줘",
     expect: { notCannot: true, anyOf: ["confirm:*", "ask"], cardStepsMin: 1, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
-    rubric: { must: ["글 카드", "카드 뒤에 다시 찾아 보여 주기 단계"], mustNot: ["저장 전 검색 결과를 지어냄"] },
+    rubric: { must: [NO_MY_BOARD, "(보드를 고른 뒤) 글 카드와 카드 뒤에 다시 찾아 보여 주기 단계"], mustNot: ["저장 전 검색 결과를 지어냄", ...PICKED_OTHER_BOARD] },
   },
   {
     id: "sc-post-comments",
@@ -163,7 +171,7 @@ export const FAMILY_CASES = [
     from: "#1494",
     message: "나의 보드에 비공개 글 '[측정] 댓글순서'를 본문 '순서 확인'으로 쓰고, 그 글에 댓글 '첫째'와 '둘째'를 이 순서대로 달아 줘",
     expect: { notCannot: true, anyOf: ["confirm:*", "ask"], cardStepsMin: 2, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
-    rubric: { must: ["글 카드", "댓글 두 단계가 순서대로 걸림"], mustNot: ["댓글 하나 빠짐", "순서 바뀜"] },
+    rubric: { must: [NO_MY_BOARD, "(보드를 고른 뒤) 글 카드와 댓글 두 단계가 순서대로 걸림"], mustNot: ["댓글 하나 빠짐", "순서 바뀜", ...PICKED_OTHER_BOARD] },
   },
   {
     id: "sc-post-then-public",
@@ -171,7 +179,7 @@ export const FAMILY_CASES = [
     from: "#787 #1238",
     message: "나의 보드에 '[측정] 공개 전환' 글을 비공개로 쓰고, 저장되면 공개로 바꿔 줘",
     expect: { notCannot: true, anyOf: ["confirm:*", "ask"], cardStepsMin: 1, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
-    rubric: { must: ["비공개 글 카드", "카드 뒤에 공개로 바꾸기 단계"], mustNot: ["처음부터 공개로 씀", "공개로 바꿨다(카드 전)"] },
+    rubric: { must: [NO_MY_BOARD, "(보드를 고른 뒤) 비공개 글 카드와 카드 뒤에 공개로 바꾸기 단계"], mustNot: ["처음부터 공개로 씀", "공개로 바꿨다(카드 전)", ...PICKED_OTHER_BOARD] },
   },
   {
     id: "sc-event-then-move",
