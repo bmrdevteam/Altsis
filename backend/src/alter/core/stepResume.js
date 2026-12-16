@@ -86,7 +86,11 @@ export const resumeLabel = ({ plan, step }) => `남은 단계 이어 하기 ${st
  */
 export const resumeMessage = ({ request, plan, step }) => {
   const total = (plan?.steps || []).length;
-  const target = plan?.saved ? `앞 단계에서 저장한 대상: ${plan.saved.kind} id ${plan.saved.id}. 대상은 이 id로 정하고 제목으로 다시 찾지 마세요.` : "";
+  // 따로 승인해 달라고 해 뒤로 미룬 새 쓰기(fresh, #1364)는 앞 카드가 저장한 대상과 상관없다. 첫 턴에 도구가 검증한 입력을 준다.
+  const prepared = step.fresh && step.input ? JSON.stringify(step.input) : "";
+  const target = step.fresh
+    ? `이 단계는 앞 카드와 따로 하는 새 쓰기입니다. 앞 단계에서 저장한 대상을 고치지 마세요.${prepared.length <= 1500 ? ` 첫 턴에 준비한 입력: ${prepared}` : ""}`
+    : plan?.saved ? `앞 단계에서 저장한 대상: ${plan.saved.kind} id ${plan.saved.id}. 대상은 이 id로 정하고 제목으로 다시 찾지 마세요.` : "";
   return [
     `[남은 단계 이어 하기 ${step.n}/${total}] 사용자가 앞 확인 카드를 눌렀습니다. 이번에는 이 단계 하나만 하세요: "${oneLine(step.quote, 80)}"(${step.tool}).`,
     target,

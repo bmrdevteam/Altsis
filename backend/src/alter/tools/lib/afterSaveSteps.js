@@ -50,7 +50,7 @@ export const afterSaveStep = (firstTool, clause) => {
 };
 
 /** 지금 사용자가 쓸 수 있는 쓰기 도구면 "write". 권한은 이어 갈 때 다시 본다. */
-const kindWith = (ctx, findTool) => (name) => {
+export const kindWith = (ctx, findTool) => (name) => {
   const tool = findTool(name);
   if (!tool) return null;
   if (ctx?.skillGate) {
