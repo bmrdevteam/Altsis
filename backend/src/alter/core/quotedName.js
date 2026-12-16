@@ -54,3 +54,19 @@ export const toolNamesWithDigits = (data) =>
     .filter((one) => typeof one === "string")
     .flatMap((text) => [...text.matchAll(/「([^」\n]{3,80})」/g)].map((m) => m[1]))
     .filter((name) => /\d/.test(name));
+
+/**
+ * 따옴표 이름 가운데 앞뒤 가까이(따옴표 밖 window자 안)에 words 중 하나가 있는 것(#1353).
+ * 「'수학 퀴즈'를 '2차 수학 퀴즈'라는 이름으로 복사해 줘」에서 새 이름만 고른다. 따옴표 안 글자는 보지 않는다.
+ */
+export const quotedNamesNear = (message, words, window = 12) => {
+  const text = String(message || "");
+  return [...text.matchAll(QUOTED)]
+    .filter((match) => {
+      const end = match.index + match[0].length;
+      const around = `${text.slice(Math.max(0, match.index - window), match.index)} ${text.slice(end, end + window)}`;
+      return words.some((word) => around.includes(word));
+    })
+    .map((match) => match.slice(1).find(Boolean).trim())
+    .filter(Boolean);
+};

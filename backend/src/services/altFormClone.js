@@ -10,7 +10,7 @@ import { sanitizeApprovalGroups } from "../utils/approvalLine.js";
  * @param {Object} original - AltForm document/lean
  * @param {Object} targetBoard - Board document
  * @param {Object} user - req.user
- * @param {{ keepTitle?: boolean, forceDraft?: boolean }} [options]
+ * @param {{ keepTitle?: boolean, forceDraft?: boolean, title?: string }} [options] title: 복사본 이름(비거나 120자 넘으면 「원래 이름 (복사)」)
  * @returns {Promise<{ form: Object, sheet: Object }>}
  */
 export const cloneAltFormToBoard = async (
@@ -22,6 +22,8 @@ export const cloneAltFormToBoard = async (
 ) => {
   const keepTitle = options.keepTitle === true;
   const forceDraft = options.forceDraft === true;
+  const asked = typeof options.title === "string" ? options.title.trim() : "";
+  const named = asked && asked.length <= 120 ? asked : "";
   const clonedFields = (original.fields || []).map((f) => ({
     _id: crypto.randomUUID(),
     label: f.label,
@@ -85,7 +87,7 @@ export const cloneAltFormToBoard = async (
     creator: user._id,
     creatorId: user.userId,
     creatorName: user.userName,
-    title: keepTitle ? original.title : `${original.title} (복사)`,
+    title: named || (keepTitle ? original.title : `${original.title} (복사)`),
     description: original.description,
     kind: original.kind === "app" ? "app" : "form",
     fields: clonedFields,

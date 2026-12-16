@@ -1,5 +1,5 @@
 /**
- * 있는 활동을 같은 보드에 복제한다(「원래 이름 (복사)」). 확인 카드를 누른 뒤에만 저장한다.
+ * 있는 활동을 같은 보드에 복제한다(이름을 말하면 그 이름, 아니면 「원래 이름 (복사)」). 확인 카드를 누른 뒤에만 저장한다.
  *
  * 지난번 활동을 다시 쓰려면 활동 화면의 복제 메뉴를 열어야 했다(2026-12-12 네 기둥 평가 form.duplicate 닿지 않음).
  * 저장은 화면과 같은 활동 복제 API(altForms.duplicate)를 같은 사용자로 불러 권한(canManageForm)과 AI 문항 검사가
@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
+import { quotedNamesNear } from "../../core/quotedName.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
@@ -20,8 +21,23 @@ import { editPath } from "./createActivity.tool.js";
 const input = z
   .object({
     activity: z.string().trim().max(120).optional().describe("복제할 활동 이름(같은 이름이 여럿이면 「보드/활동」). 비우면 지금 화면의 활동"),
+    name: z.string().trim().max(120).optional().describe("사용자가 정한 복사본 이름 그대로(비우면 「이름 (복사)」)"),
   })
   .strict();
+
+const NAME_WORDS = ["이름", "제목"];
+
+/**
+ * 복사본 이름: 모델이 넣은 name, 없으면 사용자가 「이름·제목」 곁에 따옴표로 준 이름(#1353: 「'…'라는 이름으로 복사」가
+ * 「원래 이름 (복사)」로 만들어졌다). 원본 이름과 같으면 정한 이름이 아니다.
+ */
+export const copyNameOf = (ctx, data, original) => {
+  const same = (name) => name.replace(/\s+/g, "") === String(original || "").replace(/\s+/g, "");
+  const given = String(data.name || "").trim();
+  if (given && !same(given)) return given;
+  const said = quotedNamesNear(ctx.userMessage ?? ctx.message ?? "", NAME_WORDS).filter((name) => !same(name));
+  return said.length === 1 ? said[0] : "";
+};
 
 const targetOf = (ctx, data) => String(data.activity || "").trim() || String(ctx.pageContext?.formId || "").trim();
 
@@ -30,7 +46,7 @@ const copyActivity = defineTool({
   label: "활동 복제",
   activity: "활동 복제하는 중",
   promptHints: ["활동 복제: copy_activity."],
-  description: "있는 활동을 같은 보드에 「이름 (복사)」로 복제합니다. 문항·채점 방식·설정은 그대로, 응답은 옮기지 않습니다. 복제한 뒤 고칠 것은 edit_activity로 이어서 합니다. 확인 카드를 누르면 저장됩니다.",
+  description: "있는 활동을 같은 보드에 복제합니다. 문항·채점 방식·설정은 그대로, 응답은 옮기지 않습니다. 복제한 뒤 고칠 것은 edit_activity로 이어서 합니다. 확인 카드를 누르면 저장됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -53,12 +69,14 @@ const copyActivity = defineTool({
     const picked = await pickEditableActivity(ctx, target, { tool: "copy_activity" });
     if (picked.error) return { error: "NO_ACTIVITY", summary: picked.error };
     const { form, board } = picked.row;
+    const name = copyNameOf(ctx, data, form.title);
+    const copyTitle = name || `${form.title} (복사)`;
     const shown = form.isDraft
       ? "비공개로 만들어집니다."
       : "원본이 공개라 복사본도 바로 공개되어 구성원에게 보입니다.";
     return {
-      summary: `「${board?.name || "보드"}」 보드의 ${quoteWith(form.title, "을/를")} 「${form.title} (복사)」로 복제합니다. 문항·채점 방식·설정은 그대로이고 응답은 옮기지 않습니다. 복사본은 ${shown}`,
-      input: { activity: String(form._id) },
+      summary: `「${board?.name || "보드"}」 보드의 ${quoteWith(form.title, "을/를")} ${quoteWith(copyTitle, "으로/로")} 복제합니다. 문항·채점 방식·설정은 그대로이고 응답은 옮기지 않습니다. 복사본은 ${shown}`,
+      input: { activity: String(form._id), ...(name ? { name } : {}) },
       pin: formStamp(form),
     };
   },
@@ -73,12 +91,12 @@ const copyActivity = defineTool({
     const body = await callController(duplicate, {
       user: ctx.user,
       params: { _id: String(row.form._id) },
-      body: {},
+      body: data.name ? { title: data.name } : {},
       label: "활동 복제",
       forbidden: "이 활동을 복제할 권한이 없습니다. 작성자·보드 관리자·학교 관리자만 복제할 수 있습니다.",
     });
     const copy = body.form || {};
-    const title = String(copy.title || `${row.form.title} (복사)`);
+    const title = String(copy.title || data.name || `${row.form.title} (복사)`);
     const boardId = copy.board || row.form.board || row.board?._id;
     return {
       summary: `${quoteWith(title, "을/를")} 만들었습니다(${copy.isDraft === false ? "공개" : "비공개"}).`,
