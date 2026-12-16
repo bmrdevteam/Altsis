@@ -45,9 +45,8 @@ import {
   isDraftSheetRow,
   splitSheetRows,
 } from "../utils/sheetRowQuery.js";
+import { loadWorkflowCandidateMaps } from "../services/workflowCandidates.js";
 import {
-  getBoardWorkflowCandidates,
-  resolveFormApprovalCandidates,
   getUserRoleInSeason,
   isSeasonScopedBoard,
 } from "../services/boards.js";
@@ -69,6 +68,7 @@ import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } fr
 import { anyPendingApprovalCondition, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
 import { sheetRowFieldsProjection } from "../utils/sheetRowFields.js";
 import { authorizeSheetRowFieldUpdate } from "../utils/sheetRowUpdate.js";
+import { applyApprovalLineEdit } from "../utils/approvalLineEdit.js";
 import {
   FIELD_REQUIRED,
   PERMISSION_DENIED,
@@ -102,22 +102,6 @@ const schoolRoleOf = (academyId, board, user) =>
     user,
     isSeasonScopedBoard(board) ? board.season : null
   );
-
-const candidateMap = (...lists) => {
-  const candidates = new Map();
-  for (const list of lists) {
-    for (const candidate of list || []) {
-      const userId = candidate?.userId ? String(candidate.userId) : "";
-      if (!userId || candidates.has(userId)) continue;
-      candidates.set(userId, {
-        user: candidate.user,
-        userId,
-        userName: candidate.userName || userId,
-      });
-    }
-  }
-  return candidates;
-};
 
 const pendingFieldMeta = (field) => ({
   _id: String(field._id),
@@ -452,23 +436,9 @@ export const create = async (req, res) => {
     const hasWorkflowFields = form.fields.some(
       (field) => field.type === "approval" || field.type === "circulation"
     );
-    const workflowCandidates = hasWorkflowFields
-      ? await getBoardWorkflowCandidates(
-          req.user.academyId,
-          board,
-          isSeasonScopedBoard(board) ? board.season : null
-        )
-      : { approvalCandidates: [], circulationCandidates: [] };
-    const approvalCandidates = candidateMap(
-      resolveFormApprovalCandidates(
-        form,
-        board,
-        workflowCandidates.circulationCandidates
-      )
-    );
-    const circulationCandidates = candidateMap(
-      workflowCandidates.circulationCandidates
-    );
+    const { approvalCandidates, circulationCandidates } = hasWorkflowFields
+      ? await loadWorkflowCandidateMaps(req.user.academyId, form, board)
+      : { approvalCandidates: new Map(), circulationCandidates: new Map() };
     const approvalSubmitOptions = {
       hasApprovalGroups: formHasApprovalGroups(form),
       approvalCandidates,
@@ -1473,7 +1443,11 @@ export const update = async (req, res) => {
 
     const notifications = [];
     const addedCirculation = [];
-    let circulationCandidates = null;
+    let workflowMaps = null;
+    const loadWorkflowMaps = async () => {
+      workflowMaps ||= await loadWorkflowCandidateMaps(req.user.academyId, form, board);
+      return workflowMaps;
+    };
     if (req.body.data) {
       for (const [key, value] of Object.entries(req.body.data)) {
         const field = form.fields.find((f) => f._id.toString() === key);
@@ -1520,17 +1494,21 @@ export const update = async (req, res) => {
           }
           row.data.set(key, result.value);
           notifications.push({ kind: "cancel", result });
-        } else if (authorization.kind === "circulation") {
-          if (!circulationCandidates) {
-            const workflowCandidates = await getBoardWorkflowCandidates(
-              req.user.academyId,
-              board,
-              isSeasonScopedBoard(board) ? board.season : null
-            );
-            circulationCandidates = candidateMap(
-              workflowCandidates.circulationCandidates
-            );
+        } else if (authorization.kind === "approvalLineEdit") {
+          const { approvalCandidates } = await loadWorkflowMaps();
+          const result = applyApprovalLineEdit(
+            prev,
+            field,
+            req.user.userId,
+            value.lineEdit.steps,
+            approvalCandidates
+          );
+          if (!result.ok) {
+            return res.status(400).send({ message: result.message });
           }
+          row.data.set(key, result.value);
+        } else if (authorization.kind === "circulation") {
+          const { circulationCandidates } = await loadWorkflowMaps();
           const error = validateCirculationSubmit(field, value, {
             candidates: circulationCandidates,
           });
