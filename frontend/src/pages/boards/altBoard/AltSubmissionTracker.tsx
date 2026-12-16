@@ -13,6 +13,8 @@ type SubmissionStatus = {
   total: number;
   submitted: { userId: string; userName: string; submittedAt: string }[];
   unsubmitted: { userId: string; userName: string }[];
+  /** 응답 대상이 아닌 사람(작성자·관리자)이 직접 낸 응답 */
+  outside?: { userId: string; userName: string; submittedAt: string }[];
 };
 
 const AltSubmissionTracker = ({ form, onClose }: Props) => {
@@ -65,6 +67,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
   if (isLoading) return null;
   if (!status) return null;
 
+  const outside = status.outside || [];
   const submittedPercent =
     status.total > 0
       ? Math.round((status.submitted.length / status.total) * 100)
@@ -94,9 +97,15 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
             />
           </div>
           <div className={style.trackerStats}>
-            총 {status.total}명 중 {status.submitted.length}명 제출 (
-            {submittedPercent}%)
+            {status.total > 0
+              ? `총 ${status.total}명 중 ${status.submitted.length}명 제출 (${submittedPercent}%)`
+              : "응답 대상이 없습니다"}
           </div>
+          {outside.length > 0 && (
+            <div className={style.trackerStats}>
+              응답 대상이 아닌 {outside.length}명이 직접 냈습니다: {outside.map((u) => u.userName || u.userId).join(", ")}
+            </div>
+          )}
         </div>
 
         {/* 탭 */}
@@ -119,7 +128,11 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
         <div className={style.trackerList}>
           {tab === "unsubmitted" ? (
             status.unsubmitted.length === 0 ? (
-              <div className={style.trackerEmpty}>모두 제출했습니다!</div>
+              <div className={style.trackerEmpty}>
+                {status.total > 0
+                  ? "모두 제출했습니다!"
+                  : "응답자로 정해진 사람이 없습니다. 보드 구성원이 모두 작성자·관리자이거나 구성원이 없습니다."}
+              </div>
             ) : (
               status.unsubmitted.map((u) => (
                 <div key={u.userId} className={style.trackerItem}>
