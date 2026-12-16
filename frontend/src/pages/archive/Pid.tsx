@@ -3,7 +3,7 @@ import { isSchoolManager } from "utils/schoolManager";
 
 import _ from "lodash";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/archive.module.scss";
 import Table from "components/tableV2/Table";
@@ -19,11 +19,10 @@ import { TSeasonRegistration } from "types/seasons";
 import { useArchiveListFilter } from "./useArchiveListFilter";
 import { archiveAccess, ArchiveGoneNotice } from "./archiveAccess";
 import {
+  linkedRegistrationIds,
   loadSelectedRegistrationIds,
   saveSelectedRegistrationIds,
 } from "./selectedRegistrationsStorage";
-
-type Props = {};
 
 function matchesStudentKeyword(reg: any, q: string): boolean {
   if (!q) return true;
@@ -41,11 +40,12 @@ function matchesStudentKeyword(reg: any, q: string): boolean {
   return haystack.includes(q);
 }
 
-const ArchiveField = (props: Props) => {
+const ArchiveField = () => {
   const { pid: _pid } = useParams(); // archive label ex) 인적 사항
   const { currentUser, currentSchool, currentRegistration, currentSeason } =
     useAuth();
   const navigate = useAppNavigate();
+  const { search } = useLocation();
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [gone, setGone] = useState("");
@@ -90,7 +90,7 @@ const ArchiveField = (props: Props) => {
     if (!isLoading && currentRegistration?.role && currentSeason?._id && _pid) {
       setIsLoading(true);
     }
-  }, [currentRegistration, currentSeason, _pid]);
+  }, [currentRegistration, currentSeason, _pid, search]);
 
   useEffect(() => {
     if (isLoading) {
@@ -138,6 +138,7 @@ const ArchiveField = (props: Props) => {
       const persistedIds = loadSelectedRegistrationIds(seasonId);
       const idsToRestore = new Set<string>([
         ...persistedIds,
+        ...linkedRegistrationIds(search),
         ...selectedRegistrationList.map((r) => String(r._id)),
       ]);
 

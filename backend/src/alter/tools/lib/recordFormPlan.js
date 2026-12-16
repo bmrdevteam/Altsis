@@ -207,7 +207,7 @@ export const plan = async (ctx, data) => {
     const gone = records ? `이 항목에 기록이 있는 학생 ${records}명의 기록이 함께 지워집니다.` : "이 항목에 값이 든 학생 기록은 없습니다.";
     return {
       ...base,
-      pin: `${pin}:${records}`,
+      pin: `${pin}~${records}`,
       purge: target.label,
       ...(inList ? { next: items.filter((row) => row.label !== target.label) } : {}),
       records,
