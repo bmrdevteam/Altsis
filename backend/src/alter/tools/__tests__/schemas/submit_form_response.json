@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "properties": {
+    "activity": {
+      "description": "활동 이름·id. 비우면 연 화면의 활동",
+      "type": "string",
+      "maxLength": 120
+    },
+    "answers": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "description": "문항 번호나 글. 칸이 하나면 비움",
+            "type": "string",
+            "maxLength": 200
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "말한 답 그대로(여럿은 쉼표, 체크 예·아니오, 날짜 YYYY-MM-DD)"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "answers"
+  ],
+  "additionalProperties": false
+}
