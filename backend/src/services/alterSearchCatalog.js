@@ -571,18 +571,18 @@ export const expandArchiveRows = (item, studentReg, raw) => {
     }
     return out;
   };
-  if (item.dataType === "array" && Array.isArray(raw)) {
-    if (!raw.length) return [fill({ entries_json: "[]" })];
-    return raw.map((entry, i) => {
+  // 한 행은 값이 든 기록 1건이다. 빈 칸 학생도 한 행씩 내 COUNT(*)가 학생 수(40)가 됐다(#1488).
+  // 기록이 없는 학생은 행이 없다(학생 명단은 학생 표에서 본다).
+  const hasValue = (row) => fieldNames.some((name) => String(row[name] ?? "").trim() !== "");
+  if (item.dataType === "array") {
+    return (Array.isArray(raw) ? raw : []).flatMap((entry, i) => {
       const safeEntry = objectToFieldRow(item, entry);
-      return fill({
-        ...safeEntry,
-        entries_json: cellText(safeEntry),
-        entry_index: i + 1,
-      });
+      if (!hasValue(safeEntry)) return [];
+      return [fill({ ...safeEntry, entries_json: cellText(safeEntry), entry_index: i + 1 })];
     });
   }
-  return [fill(objectToFieldRow(item, raw))];
+  const one = objectToFieldRow(item, raw);
+  return hasValue(one) ? [fill(one)] : [];
 };
 
 const loadArchiveTable = async ({

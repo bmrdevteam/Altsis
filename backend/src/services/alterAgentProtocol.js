@@ -11,7 +11,7 @@ import {
   wrapToolResult,
 } from "../alter/core/safety.js";
 import { viewableFileUrl } from "../_s3/fileBucket.js";
-import { finishSourceNote, screenAppUrls, stripUnmatchedLinks } from "../alter/core/text.js";
+import { finishSourceNote, isToolCallText, screenAppUrls, stripUnmatchedLinks } from "../alter/core/text.js";
 import { toolDiagnostic, toolTurn } from "../alter/core/trace.js";
 import { addUsage, asUsage } from "../alter/core/usage.js";
 import { runningText, stepText } from "../alter/core/stepText.js";
@@ -243,7 +243,7 @@ export const parseAgentAction = (raw) => {
   }
 
   const plain = text.trim();
-  if (isPromiseOnlyReply(plain)) {
+  if (isPromiseOnlyReply(plain) || isToolCallText(plain)) {
     return { type: "invalid", error: FORMAT_ERROR };
   }
   return { type: "final", text: plain };
@@ -475,7 +475,7 @@ export const runAgentLoop = async ({
   const live = liveToolSet(tools, (list) =>
     buildAgentSystemPrompt({ tools: list, guidelines, turnNotes, userLabel, pageNote, memory, procedure, protocol: "native", disabledHints, maxToolSteps })
   );
-  const byName = { has: (name) => live().byName.has(name), get: (name) => live().byName.get(name) };
+  const byName = { has: (name) => live().byName.has(name), get: (name) => live().byName.get(name), names: () => [...live().byName.keys()] };
   const messages = [
     ...(history || []).map((row) => ({
       role: row.role === "assistant" ? "assistant" : "user",
