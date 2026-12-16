@@ -63,7 +63,7 @@ export const runChatAgent = (args = {}) =>
     });
     // 화면 칩이나 사용자 정의 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
     const matched = args.skillId || customSkill ? null : routeTurn({ message, chip: turned.skillGate.chip }).skill;
-    const ruled = matched ? screenDraftSkill({ skillId: matched }, turned.prepared.ctx?.pageContext).skillId : null;
+    const ruled = matched ? screenDraftSkill({ skillId: matched }, turned.prepared.ctx?.pageContext, message).skillId : null;
     // 지금 화면에 반영할 수 없는 초안(화면 밖 활동 초안)은 규칙으로 넘기지 않고 모델이 저장 도구로 하게 한다.
     const intent = ruled && draftAppliesHere(ruled, turned.prepared.ctx?.pageContext) ? ruled : null;
     const dispatched = intent

@@ -89,6 +89,7 @@ export const TOOL_LABELS: Record<string, string> = {
   save_syllabus_info: "강의계획서 저장",
   get_current_screen: "현재 화면",
   get_form_submission_status: "제출 현황",
+  read_activity: "활동 읽기",
   get_google_calendar: "내 구글 캘린더",
   get_my_calendar: "내 일정",
   get_my_day: "하루 정리",
