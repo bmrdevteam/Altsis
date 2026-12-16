@@ -165,6 +165,31 @@ describe("create_activity", () => {
     expect(done.links[0].path).toBe(editPath(science._id, "f".repeat(24)));
   });
 
+  test("사용자가 공개해 달라고 했으면 카드에 공개를 적고 같은 저장으로 공개한다, 같은 활동을 다시 부르면 앞 항목을 바꾼다(#1485)", async () => {
+    const message = "활동 두 개를 만들어 줘. 1) 단답형 '39R 단답' 2) 객관식 '39R 객관식'. 두 활동 모두 응답받을 수 있게 공개해 줘.";
+    const short = { title: "39R 단답", kind: "survey", questions: [{ label: "오늘 점심에 먹은 음식은?", type: "text" }], board: "2학년 과학" };
+    const plan = await createActivity.propose(ctx({ userMessage: message }), short);
+    expect(plan.input.publish).toBe(true);
+    expect(plan.summary).toContain("만들고 바로 공개합니다");
+    // 같은 보드의 같은 이름 새 활동은 같은 target이라 카드에서 앞 항목을 바꾼다(writeConfirm #788).
+    const again = await createActivity.propose(ctx({ userMessage: message }), { ...short, title: "39R  단답" });
+    expect(again.target).toBe(plan.target);
+    const other = await createActivity.propose(ctx({ userMessage: message }), { ...short, title: "39R 객관식" });
+    expect(other.target).not.toBe(plan.target);
+    // 공개를 말하지 않았거나 비공개라고 했으면 모델이 publish를 넣어도 비공개(사용자 말이 정한다).
+    expect((await createActivity.propose(ctx({ userMessage: "'39R 단답' 만들어 줘" }), { ...short, publish: true })).input.publish).toBeUndefined();
+    expect((await createActivity.propose(ctx({ userMessage: "'39R 단답'을 비공개로 만들어 줘" }), { ...short, publish: true })).input.publish).toBeUndefined();
+    const calls = [];
+    const createForm = async (req, res) => {
+      calls.push(req);
+      res.status(200).send({ form: { _id: "f".repeat(24) } });
+    };
+    const done = await createActivity.commit(ctx({ deps: { loadActivityTargets: async () => [science], createForm } }), plan.input);
+    expect(calls[0].body.isDraft).toBe(false);
+    expect(done.summary).toContain("만들고 공개했습니다");
+    expect(done.expect.isDraft).toBe(false);
+  });
+
   test("보드가 없는 내 수업이면 수업 보드를 먼저 만들고 그 보드에 활동을 만든다", async () => {
     const course = { _id: "course:" + "c".repeat(24), name: "2학년 과학", course: "c".repeat(24), students: 23 };
     const plan = await createActivity.propose(ctx({ deps: { loadActivityTargets: async () => [course] } }), {

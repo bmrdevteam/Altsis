@@ -4,6 +4,7 @@
  */
 import tool from "../defs/manageRecordForm.tool.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
+import { chainedPins } from "../lib/batchPins.js";
 
 const S1 = "s1";
 const admin = { _id: "a0", academyId: "acad", auth: "admin", schools: [] };
@@ -308,6 +309,22 @@ describe("manage_record_form(#1159 P0-1)", () => {
     expect(calls[0][3].formArchive.map((item) => item.label)).toEqual(["봉사 활동"]);
     const none = await tool.propose(ctx, { action: "purge", item: "없는 항목" });
     expect(none.summary).toContain("목록에도 휴지통에도 없습니다");
+  });
+
+  test("한 카드의 「휴지통으로」+「완전 삭제」는 잇는 지문이 같아 둘째가 지금 상태로 지운다(#1484)", async () => {
+    const { ctx, calls, school } = setup();
+    const archive = await tool.propose(ctx, { action: "archive", item: "진로 희망" });
+    const purge = await tool.propose(ctx, { action: "purge", item: "진로 희망" });
+    expect(purge.pin).not.toBe(archive.pin);
+    const pins = chainedPins();
+    const first = { toolName: "manage_record_form", pin: archive.pin };
+    const second = { toolName: "manage_record_form", pin: purge.pin };
+    expect(pins.of(second)).toBe(purge.pin);
+    pins.after(first, { ok: true, result: await tool.commit(ctx, archive.input, { pin: pins.of(first) }) });
+    expect(pins.of(second)).toBeUndefined();
+    await tool.commit(ctx, purge.input, { pin: pins.of(second) });
+    expect(calls.map((one) => one[0])).toEqual(["update", "purge"]);
+    expect([...school.formArchive, ...school.deletedFormArchive].some((item) => item.label === "진로 희망")).toBe(false);
   });
 
   test("완전 삭제는 남의 학교 관리자에게 카드를 만들지 않고, 학교 관리자 채팅 턴에만 실린다", async () => {
