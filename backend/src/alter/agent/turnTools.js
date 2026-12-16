@@ -29,7 +29,16 @@ export const buildTurnTools = ({ tools, deps, mode, skillGate }) => {
     .filter((tool) => allowListedTool(tool, skillGate))
     .filter((tool) => runsInMode(tool, mode))
     .map((tool) => guardToolExecute(tool, skillGate));
-  return { runnable, disabledHints: owned ? disabledCapabilityHints(deps) : [] };
+  // 갈래가 닫혀 실리지 않은 도구까지 이 계정이 받을 수 있는 도구 전부. 「Alter가 하지 않는 일」 사실(notFor)은
+  // 도구가 실렸는지와 상관없이 맞아야 한다: 「새 수업 하나 개설해 줘」는 수업 갈래가 열리지 않아 manage_course의
+  // 「수업 개설 화면」 사실이 빠졌고, 모델이 없는 메뉴(학교 관리 > 수업 관리)를 지어냈다(#1159 38R).
+  let all = null;
+  const reachable = () => {
+    if (!owned || !Array.isArray(deps?.work)) return runnable;
+    all ||= buildTurnTools({ deps: { ...deps, ...workDeps(WORK_SKILLS.map((skill) => skill.family)) }, mode, skillGate }).runnable;
+    return all;
+  };
+  return { runnable, reachable, disabledHints: owned ? disabledCapabilityHints(deps) : [] };
 };
 
 const familyLine = (skill) => `${skill.family}(${skill.name}): ${skill.tools.join(", ")}`;

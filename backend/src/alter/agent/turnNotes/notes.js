@@ -7,7 +7,7 @@
  * - text(turn): 붙일 문구. ""이면 붙지 않는다.
  * 순서가 곧 프롬프트 안 순서다. 옮기기 전 runAlterAgent.js의 배열과 같은 순서·같은 문구다.
  *
- * turn: { message, input, ctx, skillGate, mode, runnable, deps, externalTools, pastedTable,
+ * turn: { message, input, ctx, skillGate, mode, runnable, reachable?, deps, externalTools, pastedTable,
  *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote }
  */
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
@@ -61,8 +61,8 @@ export const TURN_NOTES = [
   // 실린 쓰기 도구와 업무 스킬(skills/work)이 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).
   {
     id: "not-for",
-    when: "실린 도구·업무 스킬이 하지 않는 일을 시킴",
-    text: (t) => notForNote([...t.runnable, ...(t.mode === "chat" ? workSkillsHere(t.message, t.ctx.pageContext) : [])], t.message, t.ctx.pageContext),
+    when: "이 계정이 받을 수 있는 도구(닫힌 갈래 포함)·업무 스킬이 하지 않는 일을 시킴",
+    text: (t) => notForNote([...(t.reachable?.() || t.runnable), ...(t.mode === "chat" ? workSkillsHere(t.message, t.ctx.pageContext) : [])], t.message, t.ctx.pageContext),
   },
   // 이번 말이 말한 업무의 흐름(대상 확정 → 카드 → 저장 뒤 확인). 화면만으로 켜진 업무는 싣지 않는다(skills/work).
   {
