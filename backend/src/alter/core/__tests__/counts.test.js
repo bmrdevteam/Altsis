@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
-import { count, factLine, mustSayLines, partChecks, stated, withMustSay } from "../counts.js";
-import { missingFacts, wrongParts } from "../answerFacts.js";
+import { count, factLine, mustSayChecks, mustSayLines, partChecks, stated, withMustSay } from "../counts.js";
+import { factsLeftOut, missingFacts, wrongParts } from "../answerFacts.js";
 
 describe("수는 한 곳에서 센다(계획 4단계)", () => {
   test("부분만 주면 전체는 부분의 합이다", () => {
@@ -52,6 +52,26 @@ describe("수는 한 곳에서 센다(계획 4단계)", () => {
     // 부분 자체가 머리 수면(partsOnly) 부분을 꼭 말한다.
     const left = mustSayLines([count({ what: "남은 입력", unit: "개", parts: [{ label: "교사 입력", n: 7 }, { label: "학생 입력", n: 2 }], partsOnly: true })]);
     expect(missingFacts("교사 입력 7개가 남았습니다.", left)).toEqual(["남은 입력: 학생 입력 2개"]);
+  });
+
+  test("수는 센 수와 범위 수만 꼭 말한다: 줄의 학년도·학기·학년 숫자는 문맥이다(7회차 ct-grade2-classes)", () => {
+    const fact = count({ what: "2026 2학기 2학년 학생", n: 26, basis: "2026 2학기 기준" });
+    const checks = mustSayChecks([fact]);
+    expect(checks).toEqual([{ line: "2026 2학기 2학년 학생: 26명(2026 2학기 기준)", tokens: [{ number: "26", unit: "명" }] }]);
+    expect(factsLeftOut("2학년 학생은 26명이고, 1반 16명·2반 10명입니다.", [checks])).toEqual([]);
+    expect(factsLeftOut("2학년 학생은 20명입니다.", [checks])).toEqual(["2026 2학기 2학년 학생: 26명(2026 2학기 기준)"]);
+    // 범위 수도 꼭 말한다(#1460: 학교 전체를 교사 수로 읽지 않게).
+    const named = mustSayChecks([count({ what: "이름에 0이 없는 사람", of: { what: "교사", n: 10 }, n: 6, basis: "2026 2학기 기준" })]);
+    expect(factsLeftOut("0이 없는 사람은 6명입니다.", [named])).toHaveLength(1);
+    expect(factsLeftOut("교사 10명 중 6명입니다.", [named])).toEqual([]);
+    // 지금 학기가 아닌 학기를 읽었으면 기준 숫자도 말한다.
+    const past = mustSayChecks([count({ what: "학생", n: 30, basis: "2026 1학기 기준", basisRequired: true })]);
+    expect(factsLeftOut("학생은 30명입니다.", [past])).toHaveLength(1);
+    expect(factsLeftOut("2026 1학기 학생은 30명입니다.", [past])).toEqual([]);
+    // 말해도 되고 안 해도 되는 수(optional)는 줄이 없고, 라벨로 말하면 맞아야 한다.
+    const rest = count({ what: "나머지 교사", n: 4, optional: "나머지" });
+    expect(mustSayChecks([rest])).toEqual([]);
+    expect(wrongParts("나머지 3명입니다.", partChecks([rest]))).toEqual(["나머지 4명"]);
   });
 
   test("같은 전체를 여러 갈래로 나눈 수: 갈래마다 합이 전체, 한 칸뿐인 갈래는 뺀다", () => {
