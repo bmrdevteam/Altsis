@@ -6,6 +6,7 @@ import {
   archiveEditScope,
   archiveEditorsText,
   decideArchiveEdit,
+  registrationOwnsArchive,
 } from "../../src/services/archiveAuthority.js";
 import { inScope } from "../../src/alter/tools/lib/archiveWrite.js";
 
@@ -86,4 +87,16 @@ test("막혔을 때 누가 고칠 수 있는지 양식 그대로 말한다", () 
   expect(archiveEditorsText(items.teacherMine)).toBe("담임·부담임 교사");
   expect(archiveEditorsText({ authManager: "viewAndEdit", authStudent: "viewAndEdit" })).toBe("학교 관리자·학생 본인");
   expect(archiveEditorsText(items.closed)).toMatch(/꺼져 있음/);
+});
+
+describe("registrationOwnsArchive", () => {
+  const archive = { user: "u1", school: "s1" };
+  it("같은 학생·학교 등록이면 true", () => {
+    expect(registrationOwnsArchive({ user: "u1", school: "s1" }, archive)).toBe(true);
+  });
+  it("다른 학생이거나 다른 학교, 등록이 없으면 false", () => {
+    expect(registrationOwnsArchive({ user: "u2", school: "s1" }, archive)).toBe(false);
+    expect(registrationOwnsArchive({ user: "u1", school: "s2" }, archive)).toBe(false);
+    expect(registrationOwnsArchive(null, archive)).toBe(false);
+  });
 });

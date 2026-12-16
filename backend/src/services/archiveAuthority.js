@@ -32,6 +32,16 @@ export const isHomeroomOf = (studentReg, userId) => {
   return Boolean(me) && (idText(studentReg?.teacher) === me || idText(studentReg?.subTeacher) === me);
 };
 
+/**
+ * 본문으로 받은 학생 등록이 이 기록(Archive)의 학생·학교 것인지.
+ * 교사 경로는 이 등록으로 판정하므로, 다른 학생 등록(내 반 학생 등)을 내밀어 남의 기록을 고치지 못하게 한다.
+ * 같은 학생 기록을 여러 교사가 함께 고치는 것은 막지 않는다.
+ */
+export const registrationOwnsArchive = (studentReg, archive) =>
+  Boolean(studentReg && archive) &&
+  idText(studentReg.user) === idText(archive.user) &&
+  idText(studentReg.school) === idText(archive.school);
+
 const allow = (path) => ({ ok: true, path });
 const deny = (code, status) => ({ ok: false, code, status });
 
