@@ -23,7 +23,7 @@ import { publishesAfterSave } from "../lib/afterSaveSteps.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, moveChoices, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
-import { choosePost, isMyPost, loadEditablePosts, otherWriterNote, pointsAtOpenPost, writerOnlyError } from "../lib/postPick.js";
+import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, pointsAtOpenPost, writerOnlyError } from "../lib/postPick.js";
 import { verifySavedPost } from "../lib/savedRead.js";
 import { bodyChange, chars, firstLine, lengthNote, nextContent, postTarget, savedPostText } from "../lib/postText.js";
 
@@ -168,7 +168,6 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
       pin: stamp(post),
     };
   }
-  if (!data.to) return moveChoices(await loadBoards(ctx), board, post);
   const target = await chooseBoard(ctx, data.to);
   if (target.error) return { error: target.error.replace("어느 보드에 쓸지", "어느 보드로 옮길지") };
   const to = target.board;
@@ -259,13 +258,7 @@ const plan = async (ctx, data) => {
     };
   }
   const found = await choosePost(ctx, board, data.post);
-  // 옮길 후보는 보드로 정해진다. 글을 고르지 못했다고(내 글이 없음·남의 글) 오류로 돌려보내면 모델이 화면 문맥의
-  // 지금 보드 이름을 후보로 답했다(#1261 21라운드: 생각 과정 「보드 글쓰기: 하지 않음」 뒤 「후보는 Altsis 개발팀」).
-  if (data.action === "move" && !data.to) {
-    const movable = found.error ? null : found.post;
-    const why = found.error || (movable && writerOnlyError(ctx, movable)) || "";
-    return moveChoices(await loadBoards(ctx), board, movable && !why ? movable : null, why);
-  }
+  if (data.action === "move" && !data.to) return moveChoices(await loadBoards(ctx), board, ...movable(ctx, found)); // 글을 못 골라도 후보(#1261)
   if (found.error) return { error: found.error };
   const { post } = found;
   if (data.action === "publish" || data.action === "unpublish" || data.action === "move") {
