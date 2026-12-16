@@ -1,0 +1,74 @@
+import { FINAL_CHECKS, createFinalChecks, joinOffer } from "../finalChecks.js";
+
+// 계획 6단계: 답 끝 되돌림은 이 목록 하나다. 예전 루프의 플래그 8개(재시도·빈 답·카드 제안·먼저 읽기·사실·
+// 정답 위치·말 제안·멈춘 길 사실)가 6개로 줄었다. 새 되돌림은 있는 것을 줄이거나 이 수를 고쳐 리뷰를 받는다.
+const FINAL_CHECK_LIMIT = 6;
+
+const turn = (over = {}) => ({
+  draft: null,
+  confirmation: null,
+  pendingRedo: null,
+  pendingOffer: null,
+  called: new Set(),
+  unread: () => [],
+  byName: new Map(),
+  facts: { check: () => null },
+  userMessage: "",
+  ...over,
+});
+
+describe("답 끝 되돌림 목록", () => {
+  it("목록 길이가 묶여 있다", () => {
+    expect(FINAL_CHECKS.length).toBe(FINAL_CHECK_LIMIT);
+    expect(new Set(FINAL_CHECKS.map((one) => one.id)).size).toBe(FINAL_CHECKS.length);
+  });
+
+  it("같은 되돌림은 한 턴에 한 번만 건다", () => {
+    const checks = createFinalChecks();
+    const state = turn({ pendingRedo: { name: "write_document", label: "문서" } });
+    expect(checks.next("다 했어요.", state)?.id).toBe("redo");
+    expect(checks.next("다 했어요.", state)).toBeNull();
+  });
+
+  it("앞의 되돌림이 먼저 걸린다", () => {
+    const checks = createFinalChecks();
+    const state = turn({ unread: () => [{ tool: "get_course_evaluations" }], pendingOffer: { text: "x", tool: "set_grading" } });
+    expect(checks.next("없습니다.", state)?.id).toBe("read");
+    expect(checks.next("없습니다.", state)?.id).toBe("offer");
+  });
+
+  it("초안·확인 카드가 나온 턴은 재시도·먼저 읽기·제안을 걸지 않는다", () => {
+    const checks = createFinalChecks();
+    const state = turn({
+      confirmation: { id: "c1" },
+      pendingRedo: { name: "a", label: "a" },
+      unread: () => [{ tool: "b" }],
+      pendingOffer: { text: "x", tool: "c" },
+    });
+    expect(checks.next("확인 카드를 띄웠어요.", state)).toBeNull();
+  });
+
+  it("제안은 카드로 낼 수 있으면 도구를 부르게 하고, 아니면 한 문장을 잇게 한다", () => {
+    const card = createFinalChecks().next("못 했어요.", turn({ pendingOffer: { text: "x", tool: "set_grading", card: true }, byName: new Map([["set_grading", {}]]) }));
+    expect(card).toMatchObject({ id: "offer", tag: "_offer" });
+    expect(card.base).toBeUndefined();
+    expect(card.finalOnly).toBeUndefined();
+
+    const said = createFinalChecks().next("못 했어요.", turn({ pendingOffer: { text: "x", tool: "set_grading" } }));
+    expect(said).toMatchObject({ id: "offer", base: "못 했어요.", finalOnly: true });
+
+    expect(createFinalChecks().next("평가 활동으로 바꿔 드릴까요?", turn({ pendingOffer: { text: "x", tool: "set_grading" } }))).toBeNull();
+  });
+
+  it("멈춘 길의 답은 사실만 보고, 이미 건 사실 되돌림은 다시 걸지 않는다", () => {
+    const checks = createFinalChecks();
+    const state = turn({ facts: { check: () => ({ missing: ["13/16"], wrong: [] }) }, pendingRedo: { name: "a", label: "a" } });
+    expect(checks.closing("끝", state)).toMatchObject({ id: "facts", tag: "_facts", detail: ["13/16"] });
+    expect(checks.closing("끝", state)).toBeNull();
+    expect(checks.used.has("redo")).toBe(false);
+  });
+
+  it("제안 한 문장은 원래 답 뒤에 잇는다", () => {
+    expect(joinOffer("활동이 없어요.", "평가 활동으로 바꿔 드릴까요?")).toBe("활동이 없어요.\n\n평가 활동으로 바꿔 드릴까요?");
+  });
+});

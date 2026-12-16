@@ -104,7 +104,7 @@
     "backend/src/services/activityDraftCheck.js": 2,
     "backend/src/services/aiPromptPolicy.js": 4,
     "backend/src/services/aiSkills.js": 55,
-    "backend/src/services/alterAgentProtocol.js": 3,
+    "backend/src/services/alterAgentProtocol.js": 1,
     "backend/src/services/alterChatWeb.js": 2,
     "backend/src/services/alterCorePrompt.js": 30,
     "backend/src/services/alterGuideLinks.js": 1,
