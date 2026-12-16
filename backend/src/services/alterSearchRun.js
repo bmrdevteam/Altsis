@@ -26,7 +26,7 @@ import {
   normalizeSeasonScope,
   parseSimpleCountTable,
 } from "./alterSearchPushdown.js";
-import { formatAggregateNote, formatFallbackTotals, summarizeNumericColumns } from "./alterSearchAgg.js";
+import { formatAggregateNote, formatFallbackTotals, splitTotalRows, summarizeNumericColumns } from "./alterSearchAgg.js";
 import { SEARCH_STORE_CAP, assertSelectOnly, extractReferencedTables } from "./alterSearchSql.js";
 import { pickSearchSpecs } from "./alterSearchPick.js";
 import {
@@ -415,9 +415,7 @@ export const runSearch = async (
             ddl: shownDdl(),
             message: userQuestion,
             guidelines: schoolGuidelines,
-            seasonNote,
-            userNote,
-            valueHint,
+            seasonNote, userNote, valueHint,
             otherTables: otherTables(),
           }) + extra
         );
@@ -551,8 +549,9 @@ export const runSearch = async (
   const wantViz = explain && wantsViz(userQuestion);
   const storedRows = (queryResult.rows || []).slice(0, SEARCH_STORE_CAP);
   const truncated = tableTruncated || (queryResult.rows?.length || 0) > storedRows.length;
-  const aggregates = summarizeNumericColumns(queryResult.columns, storedRows);
-  const aggregateNote = formatAggregateNote(aggregates, { rowCount: storedRows.length, truncated });
+  const counted = splitTotalRows(queryResult.columns, storedRows); // 합계 행은 빼고 셈(#1402)
+  const aggregates = summarizeNumericColumns(queryResult.columns, counted.rows);
+  const aggregateNote = formatAggregateNote(aggregates, { rowCount: counted.rows.length, truncated, totalRows: counted.totals.length });
   const fallbackSummary = queryResult.rowCount
     ? `${queryResult.rowCount}건을 찾았습니다.${formatFallbackTotals(aggregates)}`
     : "조건에 맞는 행이 없습니다.";
@@ -599,7 +598,7 @@ export const runSearch = async (
 
   const draft = toDraft({ sql, columns: queryResult.columns, rows: queryResult.rows, vizCode, tableTruncated });
   logUsage(true);
-  const facts = [...((await deps.quotedTitleFacts?.({ question: userQuestion, specs, tables: resolveTables(sql), grade, load: deps.loadCatalogTables })) || []), ...searchAnswerFacts({ aggregates, rowCount: storedRows.length, truncated, season, seasonScope })]; // 따옴표 이름 사실을 앞에(#1242: 답 확인은 앞 3줄만 봄)
+  const facts = [...((await deps.quotedTitleFacts?.({ question: userQuestion, specs, tables: resolveTables(sql), grade, load: deps.loadCatalogTables })) || []), ...searchAnswerFacts({ aggregates, rowCount: counted.rows.length, truncated, season, seasonScope })]; // 따옴표 이름 사실을 앞에(#1242: 답 확인은 앞 3줄만 봄)
   return {
     text: summary,
     draft,
