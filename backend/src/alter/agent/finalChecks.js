@@ -109,7 +109,7 @@ export const FINAL_CHECKS = [
       if (quiet(turn)) return null;
       const missing = [
         ...turn.unread(),
-        ...unbackedLookup({ text, called: turn.called, byName: turn.byName }),
+        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName }),
         ...unbackedWrite({ text, called: turn.called, byName: turn.byName }),
       ];
       return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing) } } : null;
