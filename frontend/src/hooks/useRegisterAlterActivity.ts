@@ -10,10 +10,8 @@ import {
   TActivityBuilderSettings,
   TActivityDraftAccess,
 } from "utils/activityDraft";
-import {
-  clipText,
-  finalizeChatSnapshot,
-} from "utils/alterChatSnapshot";
+import { finalizeChatSnapshot } from "utils/alterChatSnapshot";
+import { activitySnapshotFields } from "utils/alterActivitySnapshot";
 
 type Params = {
   enabled?: boolean;
@@ -77,24 +75,14 @@ const useRegisterAlterActivity = (params: Params) => {
         const cur = getActivityRef.current();
         const fields = cur.fields || [];
         const fieldCap = opts?.dataExpand ? 80 : 30;
-        const fieldLines = fields
-          .slice(0, fieldCap)
-          .map(
-            (f, i) =>
-              `${i + 1}. ${f.label || "(라벨 없음)"} (${f.type || "?"})`
-          )
-          .join("\n");
         return finalizeChatSnapshot(
           {
             summary: `활동/양식 작성 — ${cur.title || params.label || "활동"}`,
             items: [
               {
                 title: String(cur.title || "(제목 없음)"),
-                fields: {
-                  설명: clipText(cur.description, 800),
-                  필드목록: fieldLines || "(없음)",
-                  필드수: String(fields.length),
-                },
+                // 시작일·마감일·필수 표시까지 화면에 보이는 값을 싣는다(#1442).
+                fields: activitySnapshotFields(cur, fieldCap),
               },
             ],
             totalCount: 1,
