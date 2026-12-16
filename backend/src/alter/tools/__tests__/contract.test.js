@@ -74,6 +74,7 @@ describe("alter tool contract", () => {
       "grade_responses",
       "set_grading",
       "copy_activity",
+      "delete_board",
       "get_calendar",
       "get_my_calendar",
       "get_my_day",
