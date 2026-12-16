@@ -67,3 +67,14 @@ export const confirmationStallMs = (
   const id = String(card?.skillId || "");
   return /_/.test(id) ? 45_000 : 150_000;
 };
+
+/**
+ * 확인을 누른 뒤 기다리는 동안 보일 한 줄. 모든 카드에 「30초쯤」이라 적어, 초안을 짓는 스킬 카드가 2~3분 걸릴 때
+ * 멈춘 것처럼 보였다(#1159 35R). 기다리는 한도(confirmationStallMs)와 같은 기준으로 말한다.
+ */
+export const confirmationBusyLine = (card: AlterConfirmationCard | null | undefined) => {
+  const name = String(card?.title || "").trim() || "요청한";
+  return confirmationStallMs(card, "proceed") > 60_000
+    ? `${name} 작업 중이에요. 초안을 짓느라 1~2분 걸릴 수 있어요. 창을 닫아도 이어서 합니다.`
+    : `${name} 작업을 저장하는 중이에요.`;
+};
