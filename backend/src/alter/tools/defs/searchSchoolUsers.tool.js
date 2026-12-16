@@ -96,15 +96,16 @@ export default defineTool({
       const missedFact = missed.length
         ? `${scope} 중 이 이름 조건에 맞지 않는 나머지 ${missed.length}명${missed.length <= 12 ? `: ${missed.map((row) => row.name).join(", ")}` : ""}`
         : "";
-      const allFact = scope !== "학교 사용자" ? `학교에 속한 계정 전체는 ${all}명입니다. 이 수를 ${scope} 수로 쓰지 마세요` : "";
+      // 학교 전체 계정 수는 요약에만 싣는다. 사실 줄(answerFacts)에 넣으면 답에 꼭 넣으라고 돌려보내 범위 수처럼 말하게 된다(#1460 재검증).
+      const allNote = scope !== "학교 사용자" ? `학교에 속한 계정 전체(모든 역할)는 ${all}명으로, ${scope} 수와 다릅니다` : "";
       if (!rows.length) {
         const empty = named
           ? `${scope} ${pool.length}명 중 ${cond}${particle(cond, "은/는")} 없습니다(${where})`
           : filtered
             ? `조건에 맞는 학교 사용자가 없습니다(${where})`
             : "이 학교에 소속된 사용자가 없습니다";
-        const facts = [empty, ...(missedFact ? [missedFact] : []), ...(filtered && allFact ? [allFact] : [])];
-        return { summary: `${facts.join(". ")}.`, season: season.label || null, total: 0, users: [], ...(named ? { answerFacts: facts } : {}) };
+        const facts = [empty, ...(missedFact ? [missedFact] : [])];
+        return { summary: `${[...facts, ...(allNote ? [allNote] : [])].join(". ")}.`, season: season.label || null, total: 0, users: [], ...(named ? { answerFacts: facts } : {}) };
       }
       const limit = Math.min(args.limit || SCHOOL_USERS_DEFAULT, SCHOOL_USERS_LIMIT);
       const shown = rows.slice(0, limit);
@@ -116,11 +117,10 @@ export default defineTool({
         `${head}${partial ? " 이상" : ""}(${where}): ${countText(counts.level)}`,
         ...(season.id ? [`학기 역할: ${countText(counts.role)}`] : []),
         ...(missedFact ? [missedFact] : []),
-        ...(filtered && allFact ? [allFact] : []),
         ...(twins.length ? [`같은 이름이 여럿: ${twins.join("; ")}. 아이디로 구분하세요.`] : []),
       ];
       return {
-        summary: `${facts.join(". ")}.${cut ? ` 앞 ${shown.length}명만 users에 있습니다(등급·역할 순).` : ""}`,
+        summary: `${[...facts, ...(filtered && allNote ? [allNote] : [])].join(". ")}.${cut ? ` 앞 ${shown.length}명만 users에 있습니다(등급·역할 순).` : ""}`,
         season: season.label || null,
         total: rows.length,
         count: shown.length,

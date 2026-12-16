@@ -99,12 +99,14 @@ describe("search_school_users(#1159)", () => {
     // 거른 수를 학교 전체 인원으로 읽지 않게 둘을 함께 적는다(#1159 피클 재확인).
     const managers = await run(manager, { level: "manager" });
     expect(managers.answerFacts[0]).toBe("학교 관리자 2명(2026학년도 2학기 기준): 학교 관리자 2명");
-    expect(managers.answerFacts).toContain("학교에 속한 계정 전체는 7명입니다. 이 수를 학교 관리자 수로 쓰지 마세요");
+    // 학교 전체 수는 요약에만 있고 답에 꼭 넣을 사실(answerFacts)에는 없다(#1460 재검증: 지시문이 답에 옮겨짐).
+    expect(managers.answerFacts.join(" ")).not.toContain("7명");
+    expect(managers.summary).toContain("학교에 속한 계정 전체(모든 역할)는 7명으로, 학교 관리자 수와 다릅니다");
     const none = await run(manager, { query: "없는사람" });
     expect(none.total).toBe(0);
     expect(none.summary).toMatch(/^학교 사용자 7명 중 이름·아이디에 「없는사람」이 들어간 사람은 없습니다\(2026학년도 2학기 기준\)\./);
     expect((await run(manager, { seasonRole: "student", query: "없는사람" })).summary).toBe(
-      "2026학년도 2학기 학생 2명 중 이름·아이디에 「없는사람」이 들어간 사람은 없습니다(2026학년도 2학기 기준). 2026학년도 2학기 학생 중 이 이름 조건에 맞지 않는 나머지 2명: 홍길동, 홍길동. 학교에 속한 계정 전체는 7명입니다. 이 수를 2026학년도 2학기 학생 수로 쓰지 마세요."
+      "2026학년도 2학기 학생 2명 중 이름·아이디에 「없는사람」이 들어간 사람은 없습니다(2026학년도 2학기 기준). 2026학년도 2학기 학생 중 이 이름 조건에 맞지 않는 나머지 2명: 홍길동, 홍길동. 학교에 속한 계정 전체(모든 역할)는 7명으로, 2026학년도 2학기 학생 수와 다릅니다."
     );
   });
 
@@ -118,7 +120,8 @@ describe("search_school_users(#1159)", () => {
     expect(lacks.users.map((row) => row.name)).toEqual(["박원장", "이관리", "김교사", "정신규"]);
     expect(lacks.answerFacts[0]).toBe("2026학년도 2학기 교사 5명 중 이름에 「0」이 들어가지 않은 사람 4명(2026학년도 2학기 기준): 아카데미 관리자 1명, 학교 관리자 1명, 구성원 2명");
     expect(lacks.answerFacts).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지 1명: 선생님01");
-    expect(lacks.answerFacts).toContain("학교에 속한 계정 전체는 8명입니다. 이 수를 2026학년도 2학기 교사 수로 쓰지 마세요");
+    expect(lacks.answerFacts.join(" ")).not.toContain("8명");
+    expect(lacks.summary).toContain("학교에 속한 계정 전체(모든 역할)는 8명으로");
     // 부정 조건을 긍정 query로 잘못 불러도 범위 수와 나머지 이름이 있어 뒤집어 세지 않는다.
     const has = await run(manager, { seasonRole: "teacher", query: "0" }, extra);
     expect(has.answerFacts[0]).toMatch(/^2026학년도 2학기 교사 5명 중 이름·아이디에 「0」이 들어간 사람 1명/);
