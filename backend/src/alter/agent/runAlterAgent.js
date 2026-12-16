@@ -28,6 +28,7 @@ import { priorDocFromHistory } from "../core/draftEdit.js";
 import { routeTurn, workDepsOf } from "../routing/routeTurn.js";
 import { studentTableFrom } from "../tools/lib/pastedTable.js";
 import { userTurnContent } from "../core/turnImages.js";
+import { withModelRetry } from "../core/modelRetry.js";
 
 
 
@@ -187,7 +188,7 @@ export const runAlterAgent = async ({
           provider: provider.id,
           apiKey: provider.apiKey,
         });
-      const result = await llm.generate({
+      const result = await withModelRetry(() => llm.generate({
         adapter,
         provider: provider.id,
         apiKey: provider.apiKey,
@@ -209,7 +210,7 @@ export const runAlterAgent = async ({
         temperature: provider.temperature,
         maxTokens: limits.maxTokens ?? provider.maxTokens,
         scriptedPlan: provider.scriptedPlan,
-      });
+      }), { delayMs: provider.retryDelayMs, onRetry: () => { modelCalls += 1; } });
       tokenUsage = addUsage(tokenUsage, result.usage);
       return {
         text: maskSensitiveText(result.text || "").text,

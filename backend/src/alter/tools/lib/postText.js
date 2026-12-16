@@ -66,9 +66,25 @@ export const keepLineBreaks = (text) => {
   return out.join("\n");
 };
 
+const flat = (text) => String(text || "").replace(/\s+/g, "");
+
+/**
+ * 모델이 덧붙일 줄을 넣은 본문 전체(content)와 그 줄(append)을 함께 주면 같은 줄이 두 번 들어갔다(#1490: 「본문 끝에 한 줄만」이
+ * 카드부터 2줄). nextContent는 content 뒤에 append를 붙이므로, content 끝이 이미 그 줄이면 append를 뺀다.
+ */
+export const withoutDoubledAppend = (data) => {
+  if (typeof data.content !== "string" || typeof data.append !== "string" || !flat(data.append)) return data;
+  if (!flat(data.content).endsWith(flat(data.append))) return data;
+  const { append: _same, ...rest } = data;
+  return rest;
+};
+
 /** 쓰기 입력의 본문(content·append)에 keepLineBreaks를 건다. 카드와 저장이 같은 본문을 쓰게 plan 맨 앞에서. */
-export const withLineBreaks = (data) => ({
-  ...data,
-  ...(typeof data.content === "string" ? { content: keepLineBreaks(data.content) } : {}),
-  ...(typeof data.append === "string" ? { append: keepLineBreaks(data.append) } : {}),
-});
+export const withLineBreaks = (asked) => {
+  const data = withoutDoubledAppend(asked);
+  return {
+    ...data,
+    ...(typeof data.content === "string" ? { content: keepLineBreaks(data.content) } : {}),
+    ...(typeof data.append === "string" ? { append: keepLineBreaks(data.append) } : {}),
+  };
+};
