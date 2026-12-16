@@ -5,7 +5,16 @@ import { FINAL_TEXT_STEP, POST_STEPS, createStageTrace, runSteps } from "../post
 
 const usage = { promptTokens: 1, candidatesTokens: 1, thoughtsTokens: 0, totalTokens: 2 };
 
+// 후처리 단계 수 상한(계획 6단계). 답 뒤 덧붙이기 대신 턴 앞 사실·도구 결과·서버 상태로 옮기는 중이라 늘리지 않는다.
+// 새 단계를 더하려면 다른 단계를 하나 빼야 한다. 단계를 뺐으면 이 수도 같이 낮춘다(다시 늘지 않게).
+const POST_STEP_LIMIT = 11;
+
 describe("후처리 단계 목록(#875)", () => {
+  test("후처리 단계 수는 상한을 넘지 않고, 줄면 상한도 낮춘다(계획 6단계)", () => {
+    expect(POST_STEPS.length).toBe(POST_STEP_LIMIT);
+  });
+
+
   test("단계 이름은 겹치지 않고, 모델을 부르는 단계는 needsModel로 표시된다", () => {
     const names = POST_STEPS.map((step) => step.name);
     expect(new Set(names).size).toBe(names.length);
@@ -18,8 +27,6 @@ describe("후처리 단계 목록(#875)", () => {
       "polish-draft",
       "document-sender",
       "drop-draft-echo",
-      "weekend-note",
-      "assumed-end-note",
       "week-lead",
       "outcome-check",
       "outcome-audit",

@@ -24,6 +24,7 @@ import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
+import { withWeekendFact } from "../core/weekendFacts.js";
 
 const writeTools = new Map();
 
@@ -135,10 +136,10 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   // 학교 밖 글만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
   const external = externalOnlyWrite(ctx);
   if (external) return external;
-  const plan = await tool.propose(ctx, parsed.data);
+  // 카드 날짜가 주말이면 그 사실을 카드와 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
+  const plan = withWeekendFact(await tool.propose(ctx, parsed.data), { message: ctx?.userMessage, now: ctx?.now });
   noteSame(ctx, plan);
-  // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다.
-  // offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
+  // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다. offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
   const offer = plan?.offer?.tool && plan?.offer?.text ? { offer: plan.offer } : {};
   const links = Array.isArray(plan?.links) && plan.links.length ? { links: plan.links } : {};
   // 읽기에도 그 화면 바로가기를 줄 수 있다(예: 활동 문항 목록과 편집 화면 열기, #846).
@@ -186,8 +187,6 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     ...(plan.pin ? { pin: plan.pin } : {}),
     // 카드에 표로 보일 항목(#706). 도구가 저장할 값으로 만든다. 없으면 카드는 요약 글만 보인다.
     ...(plan.card ? { card: plan.card } : {}),
-    // 도구가 저장할 값으로 센 주말 날짜. 있으면 답 확인이 카드 글을 훑지 않고 이것을 쓴다(agent/outputCheck weekendNote).
-    ...(Array.isArray(plan.weekendDays) ? { weekendDays: plan.weekendDays } : {}),
     // 저장 뒤 이 쓰기가 차지할 시간. 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
     ...(plan.span ? { span: plan.span } : {}),
   };

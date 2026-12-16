@@ -17,7 +17,7 @@ import { notePastedInstruction } from "../../core/pastedInstructions.js";
 import { askLineFor, reviewDraft } from "../reviewDraft.js";
 import { fixStrayScript } from "../strayScript.js";
 import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer } from "../inlineDraft.js";
-import { assumedEndNote, dropDraftEcho, polishAnswer, polishDraft, userAsSubject, weekendNote } from "../outputCheck.js";
+import { dropDraftEcho, polishAnswer, polishDraft, userAsSubject } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
 import { WEEK_LEAD_STEP } from "../weekLead.js";
@@ -29,13 +29,6 @@ const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
   partial: { decision: "partial", reasonCode: "partial_answer" },
   denied: { decision: "deny", reasonCode: "SCOPE_DENIED" },
-};
-
-/** 카드에 담긴 모든 쓰기가 저장할 값으로 주말 날짜를 셌으면 { cardWeekend }, 아니면 {}. */
-export const cardWeekendOf = (writeTurn, confirmation) => {
-  const items = Array.isArray(writeTurn?.items) ? writeTurn.items : [];
-  if (!confirmation || !items.length || !items.every((item) => Array.isArray(item.weekendDays))) return {};
-  return { cardWeekend: items.flatMap((item) => item.weekendDays) };
 };
 
 const noCard = (result) => !result.draft && !result.ask && !result.confirmation;
@@ -176,35 +169,6 @@ export const POST_STEPS = [
       const { result } = state;
       const draftBody = result.draft?.content ?? result.draft?.description;
       if (result.text && typeof draftBody === "string") result.text = dropDraftEcho(result.text, draftBody);
-      return state;
-    },
-  },
-  {
-    // 초안·확인 카드의 날짜가 주말이면 답에서 짚는다. 요일을 맞춘 뒤의 글로 본다.
-    name: "weekend-note",
-    needsModel: false,
-    run: (state, env) => {
-      const { result } = state;
-      const weekend = weekendNote({
-        message: env.input.message,
-        answer: result.text,
-        draft: result.draft,
-        confirmation: result.confirmation,
-        // 카드의 모든 쓰기가 주말 날짜를 셌으면 그 값을 쓴다. 하나라도 세지 않았으면 예전처럼 카드 글을 훑는다.
-        ...cardWeekendOf(env.writeTurn, result.confirmation),
-        now: env.now,
-      });
-      if (weekend) result.text = appendLine(result.text, weekend);
-      return state;
-    },
-  },
-  {
-    name: "assumed-end-note",
-    needsModel: false,
-    run: (state, env) => {
-      const { result } = state;
-      const assumedEnd = assumedEndNote({ message: env.input.message, answer: result.text, confirmation: result.confirmation });
-      if (assumedEnd) result.text = appendLine(result.text, assumedEnd);
       return state;
     },
   },
