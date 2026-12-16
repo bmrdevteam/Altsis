@@ -2,6 +2,8 @@
  * 활동 응답 대상 셈. altForms.js가 커서(파일 크기 기준선) 따로 둔다.
  */
 
+import { AltSheetRow } from "../models/index.js";
+import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
 import { isAccessListCustom, resolveFormMemberUsers } from "./altForms.js";
 
 const boardRoleEntries = (board) => {
@@ -28,4 +30,34 @@ export const formRespondentIds = async (academyId, form, board) => {
   return (board?.members?.users || [])
     .map((row) => String(row?.user || ""))
     .filter((oid) => oid && !writers.has(oid));
+};
+
+/**
+ * 제출한 행을 대상 안·밖으로 나눈다. 사람마다 가장 늦게 낸 행 하나만 남긴다.
+ * 제출 현황 화면·Alter 제출 현황·응답 요청 알림이 이 셈 하나를 같이 쓴다(#1159 40R: 화면은 대상 밖 제출을 버려
+ * 「총 0명 중 0명 제출 / 모두 제출했습니다!」로 보였는데, Alter는 「대상 밖에서 1명이 냄」으로 답했다).
+ */
+export const tallyRows = (ids, rows) => {
+  const idSet = new Set(ids);
+  const latest = (map, key, row) => {
+    const prev = map.get(key);
+    if (!prev || new Date(row._submittedAt) > new Date(prev._submittedAt)) map.set(key, row);
+  };
+  const submitted = new Map();
+  const outside = new Map();
+  for (const row of rows || []) {
+    const key = row?._respondent == null ? "" : String(row._respondent);
+    if (key) latest(idSet.has(key) ? submitted : outside, key, row);
+  }
+  return { ids, submitted, outside, missingIds: ids.filter((oid) => !submitted.has(oid)) };
+};
+
+/** 활동 하나의 제출 셈: 대상(ids), 대상 안 제출(submitted), 대상 밖 제출(outside), 아직 안 낸 대상(missingIds). */
+export const tallySubmissions = async (academyId, form, board) => {
+  const ids = await formRespondentIds(academyId, form, board);
+  const rows = await AltSheetRow(academyId)
+    .find({ form: form._id, ...submittedSheetRowFilter(), _respondent: { $ne: null } })
+    .select("_respondent _respondentId _respondentName _submittedAt")
+    .lean();
+  return tallyRows(ids, rows);
 };
