@@ -87,9 +87,15 @@ export const GATEWAY_RETRY_MS = 4000;
  */
 export const GATEWAY_RETRY_DELAYS_MS = [GATEWAY_RETRY_MS, 8000, 16000, 30000];
 
-/** 다시 보내기 전 진행 단계 문구. attempt는 1부터. */
+/**
+ * 다시 보내기 전 진행 단계 문구. attempt는 1부터.
+ * 첫 번째(4초) 다시 보내기는 거의 늘 바로 성공해 문구 없이 조용히 한다(#902 24·25라운드: 한 번에 복구됐는데 재시작 안내가 그대로 보임).
+ * 두 번째부터는 재시작이 길어진 것이라 몇 초 뒤 몇 번째인지 알린다. 빈 글자면 단계를 더하지 않는다.
+ */
 export const gatewayRetryStep = (attempt: number, delayMs: number) =>
-  `서버가 다시 시작되는 중이라 ${Math.round(delayMs / 1000)}초 뒤 다시 보냅니다(${attempt}/${GATEWAY_RETRY_DELAYS_MS.length}).`;
+  attempt <= 1
+    ? ""
+    : `서버가 다시 시작되는 중이라 ${Math.round(delayMs / 1000)}초 뒤 다시 보냅니다(${attempt}/${GATEWAY_RETRY_DELAYS_MS.length}).`;
 
 /**
  * 앞단(로드밸런서)이 서버 대신 답한 실패인가. 본문이 JSON이면 서버가 직접 답한 오류라 다시 보내지 않는다.
