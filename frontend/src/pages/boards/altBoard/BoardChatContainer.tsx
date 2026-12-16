@@ -8,6 +8,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import BoardChatTab from "./BoardChatTab";
 import BoardChatMemberSidebar from "./BoardChatMemberSidebar";
+import BoardChatDockedSidebar from "./BoardChatDockedSidebar";
 import BoardDMPanel from "./BoardDMPanel";
 import BoardTeamRoomCreateModal from "./BoardTeamRoomCreateModal";
 import { openChatPanel } from "utils/chatPanelEvents";
@@ -100,9 +101,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
       const next = suppress
         ? loaded.map((r) => ({ ...r, unreadCount: 0 }))
         : loaded;
-      if (suppress) {
-        suppressEnterUnreadRef.current = false;
-      }
+      if (suppress) suppressEnterUnreadRef.current = false;
       setRooms(next);
       setSelectedRoomId((prev) => {
         if (prev && next.some((r) => r._id === prev)) return prev;
@@ -305,7 +304,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
       ref={containerRef}
       className={`${style.container} ${docked ? style.container_docked : ""}`}
     >
-      {docked && <BoardChatMemberSidebar {...sidebarProps} docked />}
+      {docked && <BoardChatDockedSidebar {...sidebarProps} />}
       <div className={style.chat_area}>
         {chatMode === "dm" && dmPartner ? (
           <BoardDMPanel

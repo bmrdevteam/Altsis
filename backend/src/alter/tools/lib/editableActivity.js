@@ -4,6 +4,7 @@
  */
 
 import { quoteWith } from "../../core/particle.js";
+import { quotedNames } from "../../core/quotedName.js";
 import { pointedActivity } from "./activityTarget.js";
 import { findEditableActivities } from "./settingsCatalog.js";
 
@@ -67,4 +68,19 @@ export const pickEditableActivity = async (ctx, target, { tool = "" } = {}) => {
   // 이름이 같은 활동이 또 있을 수 있으면, 다시 부를 때 그 활동 id로 부르게 한다.
   const row = { ...rows[0], again: ID_RE.test(text) ? `"${text}"` : rows[0].again };
   return row.note ? { row, note: row.note } : { row };
+};
+
+/**
+ * 사용자가 따옴표로 이름을 댄, 화면에 연 활동이 아닌 다른 활동(#1353). 원본 편집 화면을 연 채 「복사본 '… (복사)'만
+ * 고쳐 줘」라고 하면 화면 초안은 열린 원본에 들어간다. 제목이 똑같은 활동 하나만 본다. 없으면 null.
+ */
+export const namedOtherActivity = async (ctx, message) => {
+  const screenId = String(ctx?.pageContext?.formId || "");
+  const flat = (text) => String(text || "").replace(/\s+/g, "");
+  for (const name of quotedNames(message)) {
+    const rows = await findActivities(ctx, name).catch(() => []);
+    const same = rows.filter((row) => flat(row.form?.title) === flat(name));
+    if (same.length === 1 && String(same[0].form?._id || "") !== screenId) return same[0];
+  }
+  return null;
 };

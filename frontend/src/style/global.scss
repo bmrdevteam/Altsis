@@ -90,16 +90,6 @@ svg {
   display: none;
 }
 
-/*
- * Alter 옆 패널이 본문 옆에 붙어 있으면(body.alter-docked) 본문과 팝업이 그 자리를 비운다(#965).
- * 붙을지와 너비(--alter-dock-width)는 alterContext가 본문 너비로 정한다(utils/alterDockLayout):
- * 본문이 최소 너비를 지킬 수 없으면 붙지 않고 패널이 위에 뜬다.
- */
-body.alter-docked .content {
-  padding-right: var(--alter-dock-width, 0px);
-  box-sizing: border-box;
-}
-
 @media print {
   /*
    * 인쇄물에는 고른 값만 글자로 남긴다(#727: 계획서 인쇄에 셀렉트 화살표 ▾가 찍히고 등급기준 값이 칸 폭에서 잘렸다).

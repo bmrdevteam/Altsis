@@ -132,6 +132,31 @@
   }
 }
 
+/* 크게 보기·전체 화면처럼 비슷한 버튼은 아이콘 옆에 짧은 글자를 붙여 구분한다 */
+.labeledBtn {
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+.btnLabel {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--accent-1);
+  white-space: nowrap;
+}
+
+/* 좁은 화면에서는 크게 보기만 남으므로 아이콘만 둔다 */
+@media (max-width: 719px) {
+  .labeledBtn {
+    padding: 6px;
+  }
+
+  .btnLabel {
+    display: none;
+  }
+}
+
 .listShell {
   display: flex;
   flex-direction: column;
@@ -1054,23 +1079,12 @@
 
 /*
  * Alter 옆 패널 너비는 alterContext가 본문 너비로 정한다(--alter-panel-width, utils/alterDockLayout).
- * 본문이 비키는 너비(--alter-dock-width)와 같은 값이라 패널과 본문이 겹치거나 틈이 나지 않는다.
+ * 패널은 본문 위에 떠서 본문·상단바를 밀거나 좁히지 않는다.
  * 모던 스타일의 넓은 채팅 창(1040px, 목록과 대화를 나란히)은 Alter에 쓰지 않는다.
  * 다른 스타일 규칙(모던 .panelExpanded 너비 등)보다 앞서도록 :root를 붙인다.
  */
 :global(:root) .panel.panelExpanded.panelAboveDialogs.panelAlterSide {
   width: var(--alter-panel-width, min(720px, 100vw));
-}
-
-/*
- * 본문 옆에 붙은 Alter 패널(body.alter-docked)은 화면 맨 위부터 아래까지 채운다.
- * 상단바는 본문과 함께 패널 자리만큼 비켜 앉으므로, 상단바 높이(56px) 아래에서 시작하면
- * 패널 위에 아무것도 없는 띠가 남아 화면이 깨져 보였다.
- */
-:global(body.alter-docked) .panel.panelExpanded.panelAboveDialogs.panelAlterSide {
-  top: 0;
-  height: 100vh;
-  height: 100dvh;
 }
 
 /* 메시지 창 전체 화면: 상단바 아래를 가득 채운다(보드 채팅을 크게 보기) */

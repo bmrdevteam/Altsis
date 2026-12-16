@@ -170,7 +170,7 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
   const target = await chooseBoard(ctx, data.to);
   if (target.error) return { error: target.error.replace("어느 보드에 쓸지", "어느 보드로 옮길지") };
   const to = target.board;
-  if (idText(to) === idText(board)) return { error: `${quoteWith(post.title, "은/는")} 이미 「${boardLabel(to)}」 보드에 있습니다.` };
+  if (idText(to) === idText(board)) return moveChoices(await loadBoards(ctx), board, post); // 지금 보드는 후보가 아니다(#1261)
   if (String(to._id).startsWith("course:")) return { error: "그 수업은 아직 수업 보드가 없습니다. 수업 화면에서 보드를 먼저 만들어야 합니다." };
   if (post.permissionRead?.users?.length) {
     return { error: `${quoteWith(post.title, "은/는")} 읽을 사람을 지정한 글이라 옮기지 않습니다(옮길 보드에 그 사람들이 없을 수 있음). 읽을 사람을 보드 전체로 바꾼 뒤 옮기거나 새 보드에 다시 쓰세요.` };
@@ -255,7 +255,7 @@ const plan = async (ctx, asked) => {
     };
   }
   const found = await choosePost(ctx, board, data.post);
-  if (data.action === "move" && !data.to) return moveChoices(await loadBoards(ctx), board, ...movable(ctx, found)); // 글을 못 골라도 후보(#1261)
+  if (data.action === "move" && (!data.to || found.error)) return moveChoices(await loadBoards(ctx), board, ...movable(ctx, found)); // 오류 대신 후보(#1261 25R)
   if (found.error) return { error: found.error };
   const { post } = found;
   if (data.action === "publish" || data.action === "unpublish" || data.action === "move") {
