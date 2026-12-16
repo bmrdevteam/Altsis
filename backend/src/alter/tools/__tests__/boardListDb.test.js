@@ -50,8 +50,9 @@ describe("보드 목록 범위(#1189)", () => {
     const boards = await loadManageableBoards(ctx(), { check: canManageBoard });
     expect(boards.map((row) => row.name)).toEqual(["개발팀", "[Muse 시험] 비공개 보드"]);
     expect(isOffList(boards[1])).toBe(true);
-    // 목록에 보이는 보드가 하나뿐이어도 고를 수 있는 보드는 둘이라 묻는다. 후보는 목록에 있는 보드만.
-    expect(pickBoard(boards, "없는 이름").candidates.map((row) => row.name)).toEqual(["개발팀"]);
+    // 후보는 목록에 있는 보드만이다. 모델이 넣은 이름이 없고 남은 후보가 하나면 보기 하나로 되묻지 않고 그 보드를 고른다
+    // (2026-12-16 기준선 8회차 activity-parent-survey: ask_user가 거절되고 멈춤, lib/boardTargets.js pickBoard). 카드가 보드 이름을 보인다.
+    expect(pickBoard(boards, "없는 이름").board.name).toBe("개발팀");
     expect(pickBoard(boards, "Muse").board.name).toBe("[Muse 시험] 비공개 보드");
   });
 
