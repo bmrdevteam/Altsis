@@ -184,4 +184,26 @@ describe("authorizeSheetRowFieldUpdate", () => {
       })
     ).toEqual({ ok: true, kind: "field" });
   });
+
+  test("line edit is allowed only for the current approver, even for admins", () => {
+    const base = {
+      field: approvalField,
+      value: { lineEdit: { steps: [] } },
+      canApproveAny: true,
+    };
+    expect(
+      authorizeSheetRowFieldUpdate({
+        ...base,
+        isAdmin: true,
+        isCurrentFieldApprover: false,
+      })
+    ).toEqual({ ok: false, message: "현재 결재 권한이 없습니다." });
+    expect(
+      authorizeSheetRowFieldUpdate({
+        ...base,
+        isAdmin: false,
+        isCurrentFieldApprover: true,
+      })
+    ).toEqual({ ok: true, kind: "approvalLineEdit" });
+  });
 });

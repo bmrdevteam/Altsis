@@ -1420,6 +1420,12 @@ const AltSheetView = ({
   };
 
   // 승인/반려/승인취소 처리
+  /** 서버가 돌려준 행의 응답 값으로 목록을 맞춘다 */
+  const applyRowData = (updated: TAltSheetRow) =>
+    setRows((prev) =>
+      prev.map((r) => (r._id === updated._id ? { ...r, data: updated.data } : r))
+    );
+
   const handleApproval = async (
     rowId: string,
     fieldId: string,
@@ -1442,18 +1448,9 @@ const AltSheetView = ({
     try {
       const { row } = await AltSheetRowAPI.UAltSheetRow({
         params: { _id: rowId },
-        data: {
-          data: {
-            [fieldId]: {
-              status,
-              reason,
-            },
-          },
-        },
+        data: { data: { [fieldId]: { status, reason } } },
       });
-      setRows((prev) =>
-        prev.map((r) => (r._id === rowId ? { ...r, data: row.data } : r))
-      );
+      applyRowData(row);
       return true;
     } catch (err) {
       ALERT_ERROR(err);
@@ -3209,6 +3206,7 @@ const AltSheetView = ({
                     onCancel={() =>
                       handleApproval(currentDocRow._id, field._id, "cancelled")
                     }
+                    onRowUpdated={applyRowData}
                   />
                 ))}
 
