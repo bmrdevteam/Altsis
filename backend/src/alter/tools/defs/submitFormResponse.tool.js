@@ -8,6 +8,7 @@
  */
 
 import { z } from "zod";
+import { canModifyForm } from "../../../services/altForms.js";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -78,9 +79,12 @@ export default defineTool({
     const { hit } = picked;
     const lead = `${where(hit)}${picked.note ? `(${picked.note})` : ""}`;
     if (!hit.check.allowed) {
-      // 비공개라 못 내면 공개로 바꾸는 다음 할 일을 준다(공개 여부는 사용자가 정한다, 카드).
-      const hidden = hit.form.isDraft ? { offer: { tool: "change_setting", text: `${lead}: 이 활동을 공개(게시)로 바꾸면 응답을 낼 수 있습니다(change_setting activity.visibility).` } } : {};
-      return { ...fail(`${lead}: ${closedReason(hit.check)}`), ...hidden };
+      if (!hit.form.isDraft) return fail(`${lead}: ${closedReason(hit.check)}`);
+      // 비공개라 못 내면, 공개로 바꿀 수 있는 사람(작성자)에게는 그 활동 id를 넣은 공개 카드를 바로 내게 한다(#1362).
+      // 이름으로 다시 찾다가 놓치면 모델이 「권한이 없다」고 답했다. 바꿀 수 없는 사람에게는 누가 바꾸는지만 알린다.
+      if (!canModifyForm(hit.form, hit.board, ctx.user)) return fail(`${lead}: ${closedReason(hit.check)} 공개로 바꾸는 것은 활동 작성자(${hit.form.creatorName || "만든 사람"})만 할 수 있습니다.`);
+      const offer = { tool: "change_setting", card: true, text: `${lead}: 공개(게시)로 바꾸면 응답을 낼 수 있습니다. change_setting setting "activity.visibility", value "공개", target "${idText(hit.form)}"` };
+      return { ...fail(`${lead}: ${closedReason(hit.check)} 이 계정은 작성자라 공개로 바꿀 수 있습니다.`), offer };
     }
     const why = cannotSubmitFor(hit.form, { weekday: isWeekdayForm(hit.form) });
     if (why) {

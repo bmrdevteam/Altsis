@@ -121,7 +121,7 @@ import {
   alterModeLabel,
   alterModeTitle,
   resolveSendSkill,
-  asksInsteadOfDrafting,
+  asksInsteadOfDrafting, copiesActivity,
   buildPrepSummaryParts,
   buildRefineContentExcerpt,
   canActivateRefinePrompt,
@@ -2512,9 +2512,9 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const startSuggested = () => {
     if (isWorking || isRefining || attachUploading || usageLimitExceeded) return;
-    // 작성·점검 모드여도 묻기만 한 말은 대화로 답한다. 출결을 물었는데 평가 초안을 만들었다(#776).
+    // 작성·점검 모드여도 묻기만 한 말(#776)과 활동 복사 말(#1423: 초안이 원본 제목을 바꿈)은 대화로 보낸다.
     const typed = draft.trim();
-    if (typed && sourceAttachments.length === 0 && asksInsteadOfDrafting(typed)) {
+    if (typed && sourceAttachments.length === 0 && (asksInsteadOfDrafting(typed) || (selectedSkill === "activity-draft" && copiesActivity(typed)))) {
       setDraft("");
       void runSkill("agent", typed);
       return;
