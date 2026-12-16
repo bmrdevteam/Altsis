@@ -13,7 +13,7 @@
 
 const MAX_FACTS = 3;
 const MAX_LINE = 160;
-const UNITS = "명|건|개|학점|시간|분|점|칸|회|쿼터|학기|학년도|학년|반|차시|주|일|월|년|%";
+const UNITS = "명|건|개|곳|학점|시간|분|점|칸|회|쿼터|학기|학년도|학년|반|차시|주|일|월|년|%";
 const NUMBER_RE = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s*(${UNITS})?`, "g");
 
 const plainNumber = (raw) => String(raw || "").replace(/,/g, "");

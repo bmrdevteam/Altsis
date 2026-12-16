@@ -259,6 +259,13 @@ const plan = async (ctx, data) => {
     };
   }
   const found = await choosePost(ctx, board, data.post);
+  // 옮길 후보는 보드로 정해진다. 글을 고르지 못했다고(내 글이 없음·남의 글) 오류로 돌려보내면 모델이 화면 문맥의
+  // 지금 보드 이름을 후보로 답했다(#1261 21라운드: 생각 과정 「보드 글쓰기: 하지 않음」 뒤 「후보는 Altsis 개발팀」).
+  if (data.action === "move" && !data.to) {
+    const movable = found.error ? null : found.post;
+    const why = found.error || (movable && writerOnlyError(ctx, movable)) || "";
+    return moveChoices(await loadBoards(ctx), board, movable && !why ? movable : null, why);
+  }
   if (found.error) return { error: found.error };
   const { post } = found;
   if (data.action === "publish" || data.action === "unpublish" || data.action === "move") {
