@@ -42,4 +42,18 @@ const deleteConnection = async (academyId) => {
   logger.info(`Connection is removed: [${academyId}]`);
 };
 
-export { conn, addConnection, deleteConnection, isConnected };
+/**
+ * 아카데미 DB 연결이 있는지 본다. conn은 평범한 객체라 conn["constructor"]처럼
+ * 상속된 이름도 참이 되므로, 요청 값으로 고르는 곳은 이 함수를 쓴다.
+ */
+const hasAcademyConnection = (academyId) =>
+  typeof academyId === "string" &&
+  Object.prototype.hasOwnProperty.call(conn, academyId);
+
+export {
+  conn,
+  addConnection,
+  deleteConnection,
+  isConnected,
+  hasAcademyConnection,
+};
