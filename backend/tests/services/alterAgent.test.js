@@ -18,6 +18,7 @@ import {
   projectSchoolTodo,
 } from "../../src/services/alterAgentTools.js";
 import { boardWorkFamilies } from "../../src/alter/routing/rules/intent.js";
+import { routeTurn, workDepsOf } from "../../src/alter/routing/routeTurn.js";
 
 /** 프롬프트 크기 상한은 평일 기준으로 잰다. 일요일 달력 줄(#901)이 조금 길어 실행 요일에 따라 흔들리지 않게. */
 const BUDGET_NOW = new Date("2026-12-11T00:30:00Z");
@@ -1146,6 +1147,19 @@ describe("course todo eval labels", () => {
     // 「확인 카드를 누르면 저장됩니다」(코드 writeConfirm과 턴 결과 대조가 지킴)를 빼 약 27260, 합 34030으로 줄였다(2026-12-17).
     expect(schema.length).toBeLessThan(27350);
     expect(native.length + schema.length).toBeLessThan(34150);
+  });
+
+  test("a question turn on a board page stays near a normal turn", () => {
+    // 보드·활동 화면에서 묻기만 하는 턴은 화면 갈래를 미리 싣지 않는다(routing/rules/intent.js asksOnly).
+    // 7단계 측정에서 화면 값 질문이 보드 쓰기 도구 때문에 모델 호출마다 약 39k 토큰, 3.9 Alt였다(상한 3).
+    // 그 화면의 응답·글 읽기 도구만 싣고(reads), 쓰기 도구는 일을 시킬 때나 open_work로 연다.
+    const route = routeTurn({ message: "이 표에서 점수가 가장 높은 학생과 그 점수는?", pageContext: { pageType: "sheet", boardId: "b1" } });
+    const tools = createAgentTools(workDepsOf(route));
+    const names = tools.map((tool) => tool.name);
+    const schema = JSON.stringify(tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters })));
+    expect(names).not.toContain("edit_activity");
+    expect(names).toEqual(expect.arrayContaining(["read_form_responses", "read_board_posts"]));
+    expect(schema.length).toBeLessThan(10800);
   });
 
   test("a schedule turn carries the calendar write tools within its own budget", () => {
