@@ -76,10 +76,10 @@ export const unbackedAbsence = ({ text, called, byName }) => {
 
 /**
  * 되돌릴 까닭. 없으면 빈 배열.
- * @param {{ text: string, called: Set<string>, byName: { has: Function, get: Function } }} turn
+ * @param {{ text: string, called: Set<string>, read?: Set<string>, byName: { has: Function, get: Function } }} turn
  * @returns {Array<{ tool: string, why: string }>}
  */
-export const unbackedLookup = ({ text, called, byName }) => {
+export const unbackedLookup = ({ text, called, read, byName }) => {
   const absent = unbackedAbsence({ text, called, byName });
   if (absent.length) return absent;
   // 「그런 기능은 없다·지원하지 않는다」는 제품 안내를 본 뒤에만 한다. 학교 자료를 찾아본 것으로는 모자란다(#1481:
@@ -88,7 +88,9 @@ export const unbackedLookup = ({ text, called, byName }) => {
     return [{ tool: GUIDE_TOOL, why: "제품 안내를 보지 않고 그런 기능이 없다고 답했습니다. 제품 안내에서 그 기능이나 직접 할 수 있는 화면(메뉴 경로)을 찾은 뒤, Alter가 대신 못 하는 일과 사용자가 화면에서 할 수 있는 일을 나눠 답하세요" }];
   }
   if (!saysNotFound(text)) return [];
-  const looked = [...(called || [])].some((name) => !NOT_A_LOOKUP.has(name) && byName?.get(name)?.readOnly);
+  // 찾아봤는지는 실행 고리가 적은 읽기 결과(read)로 본다: 쓰기 도구도 목록을 보이거나 「그 항목을 찾지 못했다」로 끝나면
+  // 찾아본 것이다(newtools lib-delete-missing: manage_ai_library가 없다고 답한 뒤 학교 자료를 한 번 더 찾게 해 8 Alt).
+  const looked = [...(read || called || [])].some((name) => !NOT_A_LOOKUP.has(name) && (read || byName?.get(name)?.readOnly));
   if (looked) return [];
   const tool = LOOKUP_TOOLS.find((name) => byName?.has(name));
   if (!tool) return [];

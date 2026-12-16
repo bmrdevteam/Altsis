@@ -447,14 +447,14 @@ export const runAgentLoop = async ({
   // 이번 말이 먼저 읽기를 요구하는 도구(턴 앞 사실이 정함). 부르지 않고 답하면 한 번 되돌린다.
   // 2026-12-12 햇살중 실측: "2학년 과학 수행평가 채점"에 턴 앞 사실이 수업 평가 현황부터 보라고 했지만
   // 저가 모델이 보드 활동만 찾고 답했다(수업 평가 13/16·빈 학생 3명을 빠뜨림).
-  const toolsCalled = new Set();
+  const toolsCalled = new Set(), toolsRead = new Set();
   // 답 끝 되돌림(한 번씩). 도구를 막는 먼저 읽기 되돌림(아래 runTool)도 같은 "read" 표시를 쓴다.
   const finalChecks = createFinalChecks();
   const unread = () =>
     (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
   let pendingOffer = null;
   let offerBase = null;
-  const turnState = () => ({ draft, confirmation, pendingRedo, pendingOffer, called: toolsCalled, unread, byName, facts, userMessage });
+  const turnState = () => ({ draft, confirmation, pendingRedo, pendingOffer, called: toolsCalled, read: toolsRead, unread, byName, facts, userMessage });
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
@@ -599,10 +599,10 @@ export const runAgentLoop = async ({
     }
     try {
       const data = await tool.execute(serverCtx, safeArgs);
-      // 도구가 "다시 불러라"(redo)로 돌려보낸 호출은 읽은 것으로 치지 않는다. 같은 인자로 다시 부르면 실행해야
-      // 도구가 이번엔 그대로 받고 다른 점을 사실로 적는다. 막으면 문서 고치기가 "이미 확인함"만 두 번 찍고
-      // 아무것도 고치지 못했다(#754: write_document가 앞 문서와 견줘 한 번 돌려보낸 뒤 같은 본문으로 다시 부름).
+      // redo로 돌려보낸 호출은 읽은 것으로 치지 않는다. 같은 인자로 다시 부르면 실행해야 도구가 다른 점을 사실로 적는다
+      // (#754: write_document가 앞 문서와 견줘 한 번 돌려보낸 뒤 같은 본문으로 다시 부름, 막으면 「이미 확인함」만 두 번).
       if (readKey && data?.redo) readCalls.delete(readKey);
+      if (tool.readOnly || data?.readOnly) toolsRead.add(action.name); // 찾아본 호출: 쓰기 도구의 목록·못 찾음도(unbackedLookup)
       const usage = asUsage(data?.usage);
       // 화면(생각 과정) 문구는 core/stepText가 정한다. display가 없으면 summary를 그대로 쓰지 않고,
       // 짧은 사람 말일 때만 쓴다(설정 키·표 원문·모델용 지시가 화면에 새던 문제, 2026-12-11 측정).
