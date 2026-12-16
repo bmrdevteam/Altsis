@@ -11,6 +11,8 @@ import { defineTool } from "../defineTool.js";
 import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
 import { priorFormEditContext } from "../lib/priorFormDraft.js";
 import { adminFormNoResponsesText, screenAdminForm } from "../lib/adminForms.js";
+import { namedOtherActivity } from "../lib/editableActivity.js";
+import { quoteWith } from "../../core/particle.js";
 
 export const NOT_ASKED_IMAGE =
   "사용자가 이번 말에서 그림을 만들어 달라고 하지 않았습니다. 이미지를 만들지 않았습니다. 첨부한 이미지는 그대로 보고 설명하거나, 무엇을 도와줄지 ask_user로 물어보세요.";
@@ -27,6 +29,10 @@ export const BOARD_POST_IS_WRITE_POST =
 
 export const ACTIVITY_ELSEWHERE =
   "활동 초안을 만들지 않았습니다. 지금 화면은 활동 편집 화면이 아니라 초안을 반영할 곳이 없습니다. 활동·퀴즈·설문은 create_activity로 문항까지 채워 보드에 비공개로 만드세요.";
+
+/** 열린 원본이 아닌 다른 활동을 이름으로 가리킨 고치기(#1353). 화면 초안은 열린 활동에만 들어간다. */
+export const otherActivityText = (title) =>
+  `활동 초안을 만들지 않았습니다. 사용자가 이름으로 가리킨 활동 ${quoteWith(title, "은/는")} 지금 열린 활동이 아닙니다. 화면 초안은 열린 활동에 반영되니, edit_activity로 그 활동(이름 「${title}」)을 고치는 확인 카드를 내세요.`;
 
 export const ACTIVITY_EDITOR_UNREAD =
   "열린 활동의 지금 문항을 화면에서 받지 못해 초안을 만들지 않았습니다(만들면 문항이 바뀌거나 사라질 수 있음). 화면을 새로 고친 뒤 다시 요청해 달라고 하세요.";
@@ -147,6 +153,11 @@ const useSkill = defineTool({
     // 활동 편집 화면: 화면이 보낸 지금 양식(activityEditor)을 다듬기 초안의 바탕으로 넘긴다(#765).
     // 예전에는 채팅에서 부른 초안이 지금 문항을 못 받아 새 설문을 지어내거나 문항을 "기존 문항" 자리표시로 바꿨다.
     if (input.skillId === "activity-draft") {
+      const other = await namedOtherActivity(ctx, ctx.userMessage ?? ctx.message ?? "");
+      if (other) {
+        const text = otherActivityText(other.form?.title || "");
+        return { summary: text, error: text, redo: true, redoWith: "edit_activity", readOnly: true };
+      }
       const prepared = activityDraftContext(ctx.pageContext);
       if (prepared.error) return { summary: prepared.error, readOnly: true };
       runCtx = { ...ctx, pageContext: prepared.pageContext };

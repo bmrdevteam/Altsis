@@ -159,6 +159,21 @@ export const planActivityEdit = ({ form, edit }) => {
     if (!removeAt.has(index)) next.push(field);
     if (index + 1 === after) next.push(...added);
   }
+  // 문항 순서 바꾸기(#1353): 적은 문항들이 차지한 자리에 적은 순서대로 넣는다. 적지 않은 문항은 제자리.
+  if (Array.isArray(edit.order) && edit.order.length) {
+    const picked = [];
+    for (const ref of edit.order) {
+      const found = findQuestion(before, ref);
+      if (found.error) return { ...result, error: found.error };
+      if (removeAt.has(found.index)) return { ...result, error: `${found.index + 1}번 문항은 지우면서 순서에도 넣었습니다. 하나만 고르세요.` };
+      if (!picked.includes(fields[found.index])) picked.push(fields[found.index]);
+    }
+    const slots = next.flatMap((field, index) => (picked.includes(field) ? [index] : []));
+    if (slots.some((slot, k) => next[slot] !== picked[k])) result.reordered = picked.map((field) => field.label);
+    slots.forEach((slot, k) => {
+      next[slot] = picked[k];
+    });
+  }
   if (!next.some((field) => field.type !== "content")) {
     return { ...result, error: "문항을 모두 지우면 활동이 비게 됩니다. 활동 자체를 지우는 일은 보드 화면에서 하세요." };
   }
@@ -171,7 +186,7 @@ export const planActivityEdit = ({ form, edit }) => {
 
   if (edit.title !== undefined && edit.title !== form?.title) result.title = edit.title;
   if (edit.description !== undefined && edit.description !== (form?.description || "")) result.description = edit.description;
-  const touchesFields = result.changed.length || result.removed.length || result.added.length;
+  const touchesFields = result.changed.length || result.removed.length || result.added.length || result.reordered;
   if (!touchesFields && result.title === undefined && result.description === undefined) {
     return { ...result, error: "바꿀 것이 없습니다." };
   }
@@ -191,6 +206,7 @@ export const activityEditSummary = ({ boardName, form, plan, lostAnswers = {} })
     const lost = Number(lostAnswers[one.id]) || 0;
     parts.push(`${one.number}번 「${short(one.label)}」 지움${lost ? `(이 문항에 받은 응답 ${lost}개도 함께 지워집니다)` : ""}`);
   }
+  if (plan.reordered) parts.push(`문항 순서를 ${plan.reordered.map((label) => `「${short(label)}」`).join(" → ")} 순으로`);
   if (plan.added.length) {
     parts.push(`문항 ${plan.added.length}개 더함(${plan.added.map((one) => `${one.number}번 「${short(one.label)}」`).join(", ")})`);
   }

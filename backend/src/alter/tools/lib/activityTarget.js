@@ -66,11 +66,13 @@ export const pointedActivity = async (ctx, target) => {
   // 빈 target이면 사용자 말에서 「방금 만든」을 본다(모델이 가리키는 말을 target에 옮기지 않을 때).
   const recent = saysRecent(text) || (!text && saysRecent(ctx.userMessage || ctx.message));
   const screenId = String(ctx.pageContext?.formId || "").trim();
-  if (ID_RE.test(screenId)) return { text: screenId, note: "지금 연 화면의 활동입니다." };
+  // 「방금 만든」은 화면보다 최근 활동이 먼저다. 원본을 연 채 복사본을 만들고 「방금 만든 것 고쳐 줘」라고 하면
+  // 열린 원본이 바뀌었다(#1353). 가장 최근 활동이 화면의 활동이면 화면으로 밝힌다.
+  const form = recent ? await newestMine(ctx).catch(() => null) : null;
+  const newest = form?._id ? String(form._id) : "";
+  if (ID_RE.test(screenId) && (!newest || newest === screenId)) return { text: screenId, note: "지금 연 화면의 활동입니다." };
   // 가리키기만 하고 정할 곳이 없으면 이름으로 찾지 않는다(「이 활동」의 「활동」으로 아무 활동이나 맞지 않게).
-  if (!recent) return { text: "" };
-  const form = await newestMine(ctx).catch(() => null);
-  if (!form?._id) return { text: "" };
+  if (!newest) return { text: "" };
   const made = form.createdAt ? seoulLabel(form.createdAt) : "";
   return { text: String(form._id), note: `내가 가장 최근에 만든 활동 「${String(form.title || "").slice(0, 40)}」입니다${made ? `(${made} 만듦)` : ""}.` };
 };
