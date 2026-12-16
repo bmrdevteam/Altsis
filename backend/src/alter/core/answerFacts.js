@@ -52,7 +52,9 @@ const missingPart = (line, answer) => {
   const tokens = factTokens(line);
   if (!tokens.length || tokens.every((token) => mentions(answer, token))) return "";
   const head = line.match(/^([^:：]{1,40})[:：]\s*(.+)$/);
-  if (!head) return line;
+  // 머리말의 숫자(「교사 9명 중 … 5명: 이름들」의 9명·5명)를 답이 빠뜨렸으면 줄 전체가 빠진 것이다.
+  // 전에는 쉼표 조각만 봐서 조각에 숫자가 없는 이름 목록이면 빠진 것이 없다고 보았다(#1475).
+  if (!head || factTokens(head[1]).some((token) => !mentions(answer, token))) return line;
   const clauses = head[2].split(/\s*,\s*/).filter(Boolean);
   if (clauses.length < 2) return line;
   const left = clauses.filter((clause) => {
