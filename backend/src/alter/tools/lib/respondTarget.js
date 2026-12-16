@@ -100,7 +100,7 @@ export const isWeekdayForm = (form) => isWeekdayScheduleEnabled(form);
 /** 비공개 등 낼 수 없을 때의 까닭 글(사용자에게 정확히 말할 것). */
 export const closedReason = (check) => {
   if (check.message === "비공개 양식입니다.") {
-    return "이 활동이 아직 비공개(게시 전)라 응답을 받지 않습니다. 비공개 활동에는 활동을 만든 사람도 응답을 낼 수 없습니다. 활동을 공개(게시)로 바꾸면(change_setting activity.visibility, 확인 카드) 낼 수 있습니다.";
+    return "이 활동이 아직 비공개(게시 전)라 응답을 받지 않습니다. 비공개 활동에는 활동을 만든 사람도 응답을 낼 수 없습니다(권한 문제가 아님). 공개(게시)로 바꾸면 낼 수 있습니다.";
   }
   return `지금은 이 활동에 응답을 낼 수 없습니다: ${check.message}`;
 };
