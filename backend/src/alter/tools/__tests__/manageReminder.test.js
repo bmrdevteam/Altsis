@@ -115,8 +115,24 @@ describe("있는 리마인더 고치기·완료·지우기(#1223 #1224)", () => 
     ctx.deps.getCourseTodosForUser = async () => ({ items: [] });
     const out = await getMyTodos.handler(ctx, {});
     expect(out.summary).toContain("내 리마인더 3건");
-    expect(out.reminders.map((one) => one.id)).toEqual([A, B, C]);
-    expect(out.reminders[2].memo).toBe("1교시 전");
+    expect(out.reminders.map((one) => one.id)).toEqual([A, C, B]);
+    expect(out.reminders[1].memo).toBe("1교시 전");
+  });
+
+  test("지난 리마인더가 많아도 다가오는 것을 먼저 싣고 못 실은 수를 밝힌다(#1489 재검증)", async () => {
+    const old = Array.from({ length: 12 }, (_, i) => ({
+      _id: String(i).padStart(24, "0"), title: `지난 시험 ${i}`, reminderTime: at(`2026-12-0${(i % 9) + 1}T01:00:00Z`), completed: false,
+    }));
+    const tomorrow = { _id: C, title: "[Muse 시험] 1829 리마인더 점검", reminderTime: at("2026-12-16T00:00:00Z"), completed: false };
+    const ctx = { ...makeCtx([...old, tomorrow]), seasonId: "s", school: { _id: "sc" } };
+    ctx.deps.getSchoolTodosForUser = async () => ({ items: [] });
+    ctx.deps.getCourseTodosForUser = async () => ({ items: [] });
+    const out = await getMyTodos.handler(ctx, {});
+    expect(out.reminders[0]).toEqual(expect.objectContaining({ id: C }));
+    expect(out.reminders[0].overdue).toBeUndefined();
+    expect(out.reminders[1].overdue).toBe(true);
+    expect(out.reminders).toHaveLength(10);
+    expect(out.summary).toContain("내 리마인더 13건(끝내지 않은 것, 다가오는 것 1건, reminders에는 다가오는 것부터 10건만)");
   });
 
   test("완료한 리마인더도 알림 시각과 상관없이 할 일과 따로 알린다(#1224 17라운드)", async () => {

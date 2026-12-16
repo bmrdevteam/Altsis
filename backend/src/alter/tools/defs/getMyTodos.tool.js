@@ -68,16 +68,32 @@ const REMINDER_LIMIT = 10;
 /**
  * 끝내지 않은 내 리마인더. Alter는 할 일 추가를 리마인더로 넣는데, "내 할 일 다시 보여 줘"에 리마인더가 빠져
  * "목록이 비어 있습니다"라고 답했다(#1224). 고치기·지우기(manage_reminder)가 쓸 id도 여기서 준다. 못 읽으면 빈 목록.
+ * 다가오는 것부터 싣는다: 오래된 것부터 10건만 실으면 지난 시험 리마인더가 자리를 다 차지해, 방금 만든 내일 리마인더를
+ * 「없음」으로 답했다(#1489 재검증). 다 읽고 세어(total) 목록에 못 실은 것이 있으면 그렇다고 밝힌다.
  */
 const openReminders = async (ctx) => {
   try {
-    const rows = await (ctx.deps?.listOpenReminders || listOpenReminders)(ctx.academyId, ctx.user, { limit: REMINDER_LIMIT });
-    return (rows || []).map((row) => ({ id: String(row._id), title: row.title, at: seoulLabel(row.reminderTime), ...(row.memo ? { memo: row.memo } : {}) }));
+    const rows = (await (ctx.deps?.listOpenReminders || listOpenReminders)(ctx.academyId, ctx.user)) || [];
+    const now = ctx.now ? new Date(ctx.now) : new Date();
+    const time = (row) => new Date(row.reminderTime).getTime() || 0;
+    const upcoming = rows.filter((row) => time(row) >= now.getTime()).sort((a, b) => time(a) - time(b));
+    const past = rows.filter((row) => time(row) < now.getTime()).sort((a, b) => time(b) - time(a));
+    const list = [...upcoming, ...past].slice(0, REMINDER_LIMIT).map((row) => ({
+      id: String(row._id), title: row.title, at: seoulLabel(row.reminderTime),
+      ...(time(row) < now.getTime() ? { overdue: true } : {}), ...(row.memo ? { memo: row.memo } : {}),
+    }));
+    return { list, total: rows.length, upcoming: upcoming.length };
   } catch (err) {
     logger.error(`alter agent get_my_todos reminders: ${err.message}`);
-    return [];
+    return { list: [], total: 0, upcoming: 0 };
   }
 };
+
+/** 끝내지 않은 리마인더 건수 문장. 목록(reminders)에 다 못 실었으면 그렇다고 밝힌다. */
+const openLine = ({ list, total, upcoming }) =>
+  total
+    ? `. 내 리마인더 ${total}건(끝내지 않은 것, 다가오는 것 ${upcoming}건${total > list.length ? `, reminders에는 다가오는 것부터 ${list.length}건만` : ""})`
+    : "";
 
 /**
  * 완료한 내 리마인더(알림 시각과 상관없이, 최근 것 먼저). 할 일과 섞이지 않게 doneReminders로 따로 준다.
@@ -152,11 +168,11 @@ export default defineTool({
       const emptyCourses = courseSplit.count ? { count: courseSplit.count } : undefined;
       const todoNow = ctx.now ? new Date(ctx.now) : new Date();
       const ordered = orderedTodoList(orderedBoard, courseItems, todoNow);
-      const mine = `${reminders.length ? `. 내 리마인더 ${reminders.length}건(끝내지 않은 것)` : ""}${doneLine(done)}`;
+      const mine = `${openLine(reminders)}${doneLine(done)}`;
       return {
         summary: `${todoSummary(boardItems, courseItems)}${mine}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
         display: `${todoSummary(boardItems, courseItems)}${mine}`,
-        ...(reminders.length ? { reminders } : {}),
+        ...(reminders.list.length ? { reminders: reminders.list } : {}),
         ...(done.length ? { doneReminders: done.slice(0, REMINDER_LIMIT) } : {}),
         ...withMustSay(boardTodoFacts(orderedBoard, todoNow)),
         ...(ordered ? { ordered } : {}),
