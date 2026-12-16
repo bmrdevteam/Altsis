@@ -265,12 +265,25 @@ export const peopleOnlyFields = (fields, message) => {
   );
   const quoted = [...String(message).matchAll(QUOTED)].map((m) => squashText(stripHonorific(m[1])));
   if (quoted.some((q) => q && !names.includes(q))) return null;
-  // 사람을 실제로 말했고, 결재·회람·사람 이름이 든 말을 빼면 남는 말이 「지정해 줘」 정도일 때만.
-  // 「결재자는 관리자로 하고 지출결의 써 줘」처럼 다른 내용을 같이 부탁하면 예전처럼 전체를 쓴다.
-  const isPeopleWord = (word) =>
-    PEOPLE_WORDS.some((w) => word.includes(w)) || names.some((n) => n.length >= 2 && word.includes(n));
-  const words = String(message).split(/[\s,.!?]+/).map(squashText).filter(Boolean);
+  // 사람을 실제로 말했고, 결재·회람·사람 이름·결재 단계 이름·「지정해 줘」 같은 말을 빼면 남는 말이 거의 없을 때만.
+  // 「결재자는 관리자로 하고 지출결의 써 줘」처럼 내용을 같이 부탁하면 예전처럼 전체를 쓴다.
+  // 남은 낱말 수만 세면 「부장과 교감·연구소장 두 단계 모두」처럼 단계를 풀어 말한 요청이 전체로 떨어졌다(#1313 20라운드).
+  const words = String(message).split(/[\s,.!?·/]+/).map(squashText).filter(Boolean);
   if (!words.some((word) => names.some((n) => n.length >= 2 && word.includes(n)))) return null;
-  if (words.filter((word) => !isPeopleWord(word)).length > 3) return null;
+  if (words.some(asksContent)) return null;
+  const pieces = [...PEOPLE_WORDS, ...names, ...stepLabels(people)].filter((n) => n.length >= 2).sort((a, b) => b.length - a.length);
+  const leftover = words.filter((word) => !isAssignWord(pieces.reduce((rest, piece) => rest.split(piece).join(""), word)));
+  if (leftover.length > 2) return null;
   return people;
 };
+
+/** 결재 칸의 단계 이름(부장·교감·연구소장). 「교감·연구소장」처럼 묶인 이름은 나눠서도. */
+const stepLabels = (people) =>
+  people.flatMap((f) => [...(f.people?.steps || []), ...(f.people?.fixed || [])].flatMap((s) => [squashText(s.label), ...String(s.label || "").split(/[·/,\s]+/).map(squashText)]));
+
+/** 내용을 써 달라는 말. 있으면 결재·회람만 쓰지 않는다. */
+const CONTENT_ASK = ["써", "쓰", "작성", "채워", "채우", "내용", "제목", "기안문", "본문", "초안", "붙여", "첨부", "요약", "정리"];
+const asksContent = (word) => CONTENT_ASK.some((piece) => word.includes(piece));
+/** 사람·단계 이름을 뗀 뒤 남아도 되는 지정하는 말(「칸은」「두 단계 모두」「지정해 줘」). 긴 것부터 뗀다. */
+const ASSIGN = ["주세요", "그리고", "지정", "정해", "넣어", "바꿔", "바꾸", "하고", "해줘", "단계", "모두", "전부", "각각", "모든", "사람", "주시", "으로", "칸", "두", "둘", "세", "다", "넣", "해", "줘", "및", "자", "분", "님", "로", "은", "는", "이", "가", "을", "를", "과", "와", "도", "에", "의"];
+const isAssignWord = (rest) => !ASSIGN.reduce((left, piece) => left.split(piece).join(""), rest);

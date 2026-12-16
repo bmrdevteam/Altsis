@@ -25,6 +25,7 @@ import Svg from "assets/svg/Svg";
 import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChat.module.scss";
 import BoardTeamRoomMembersModal from "./BoardTeamRoomMembersModal";
+import ChatSenderLine from "./ChatSenderLine";
 import { formatDate, formatFileSize, formatTime, isGroupStart, isSameDay, mergeMessages } from "./boardChatFormat";
 import { markChatRoomOpen } from "utils/activeChatRoom";
 import { useResumeRefresh } from "utils/resumeRefresh";
@@ -736,11 +737,7 @@ const BoardChatTab = ({
                           : ""
                       }`}
                     >
-                      {groupStart && !isMine && (
-                        <div className={style.sender_name}>
-                          {msg.senderName}
-                        </div>
-                      )}
+                      {groupStart && !isMine && <ChatSenderLine message={msg} />}
                       <div className={style.bubble_wrapper}>
                         <div
                           className={`${style.bubble} ${
