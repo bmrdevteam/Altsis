@@ -175,6 +175,9 @@ export const pickBoard = (boards, query, openBoardId = "", { message = "" } = {}
   // 모델이 넣은 다른 보드 이름이 사용자 말을 이겼다(2026-12-16 기준선). said가 있으면 부르는 쪽이 고르는 카드를 낸다(saidBoard.js).
   const missing = !picked.error && !saysJustMade(message) && missingSaidBoard(boards, message);
   if (missing) return { candidates: shortlist(boards), missed: true, said: missing };
+  // 사용자는 보드를 말하지 않았는데 모델이 넣은 이름이 없고, 쓸 수 있는 보드가 하나뿐이면 그 보드다. 보기 하나로 되묻다
+  // 멈췄다(2026-12-16 기준선 3회차 activity-parent-survey). 카드가 보드 이름을 보이니 사용자가 확인한다.
+  if (picked.missed && boards?.length === 1) return { board: boards[0] };
   const named = courseBoardNamedIn(boards, message);
   if (!named || picked.board === named) return picked;
   const said = squash(message);

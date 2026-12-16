@@ -59,7 +59,7 @@ export default defineTool({
   input: z
     .object({
       question: z.string().min(1).max(200),
-      options: z.array(option).min(2).max(6),
+      options: z.array(option).min(1).max(6), // 하나뿐이면 handler가 묻지 않고 이어 하게 한다
       multiple: z.boolean().optional(),
       allowText: z.boolean().optional(),
       nextTool: z.string().optional().describe("답을 쓸 도구(글 답만이면 answer)"),
@@ -94,6 +94,12 @@ export default defineTool({
       }))
       .filter((item) => item.label)
       .slice(0, 6);
+    // 고를 것이 하나뿐이면 묻지 않는다. 같은 카드를 두 번 다시 부르다 멈췄다(2026-12-16 기준선 3회차).
+    const only = options.length === 1 && options[0];
+    if (only) {
+      const note = `고를 것이 「${only.label}」 하나뿐이라 묻지 않았습니다. 그것으로 이어서 하고, 답에서 무엇으로 했는지 밝히세요.`;
+      return { summary: note, error: note };
+    }
     if (!question || options.length < 2) {
       return { summary: "질문과 선택지 두 개 이상이 필요합니다.", error: "질문과 선택지 두 개 이상이 필요합니다." };
     }

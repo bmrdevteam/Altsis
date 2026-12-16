@@ -112,7 +112,7 @@ const createActivity = defineTool({
     if (twin) return { error: "SAME_TITLE", summary: sameTitleNote(twin), redo: true, redoWith: "edit_activity", readOnly: true };
     const body = activityBody(data);
     // 공개는 모델이 아니라 사용자 말이 정한다: 이 활동에 대한 말이 공개하라고 할 때만(#1485). 카드가 그것을 적는다.
-    const publish = asksToPublishNew(wordsAbout(ctx.taskRequest || ctx.userMessage || ctx.message, data.title, "공개"));
+    const publish = asksToPublishNew(wordsAbout(ctx.taskRequest || ctx.userMessage || ctx.message, data.title, "공개"), ctx);
     const summary =
       courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish });
     // 누를 때는 이름이 아니라 고른 보드로 다시 찾는다(그사이 이름이 바뀌거나 같은 이름이 생겨도 같은 보드).

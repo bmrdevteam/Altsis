@@ -1,1 +1,8 @@
-{ "files": {} }
+{
+  "files": {
+    "backend/src/alter/eval/live/qualityScore.js": {
+      "max": 4,
+      "reason": "측정 채점기가 모델 답 문장을 검사한다(카드 말을 빼고 끝난 일처럼 말했는지, #1538). 사용자 말 판정이 아니고 운영 경로에 없다."
+    }
+  }
+}
