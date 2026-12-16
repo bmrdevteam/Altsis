@@ -2299,12 +2299,12 @@ const AlterPanel = ({ onClose }: Props) => {
         }),
       });
       let response = await sendTurn();
-      // 앞단이 본문 없이 502·503·504를 주면 서버가 다시 시작되는 중이라 턴이 시작되지 않은 것이다
-      // (#722: 시험 서버 반영 중 두 번 연속 「서버 오류」). 재시작이 길 수 있어(#902) 간격을 늘려 가며 다시 보낸다.
+      // 앞단이 본문 없이 502·503·504를 주면 재시작 중이라 턴이 시작되지 않은 것(#722). 길 수 있어(#902) 간격을 늘려 다시 보낸다.
       for (let attempt = 0; attempt < GATEWAY_RETRY_DELAYS_MS.length; attempt += 1) {
         if (!isGatewayRestart(response.status, response.headers.get("content-type"))) break;
         const delayMs = GATEWAY_RETRY_DELAYS_MS[attempt];
-        setSteps((prev) => [...prev, gatewayRetryStep(attempt + 1, delayMs)]);
+        const retryStep = gatewayRetryStep(attempt + 1, delayMs); // 첫 번째는 빈 글자(조용히)
+        if (retryStep) setSteps((prev) => [...prev, retryStep]);
         // 기다리는 동안 첫 응답 시간 초과가 먼저 끊지 않게 멈췄다가, 다시 보낼 때 새로 건다.
         // 중단 버튼을 누르면 abort된 신호로 sendTurn이 AbortError를 던져 「생성을 중단했습니다」로 끝난다.
         window.clearTimeout(timeoutId);
