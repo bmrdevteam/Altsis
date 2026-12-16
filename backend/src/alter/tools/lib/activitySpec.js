@@ -187,7 +187,7 @@ const questionWord = (body) => {
 };
 
 /** 확인 카드 문구. 무엇이 어디에 어떤 상태로 생기는지와, 사용자가 고칠 만한 설정만 적는다. */
-export const activityCardSummary = ({ boardName, spec, body }) => {
+export const activityCardSummary = ({ boardName, spec, body, publish = false }) => {
   const kind = KIND_LABEL[spec.kind || "general"];
   const total = body.fields.reduce((sum, field) => sum + (Number(field.points) || 0), 0);
   const bits = [questionWord(body)];
@@ -197,5 +197,7 @@ export const activityCardSummary = ({ boardName, spec, body }) => {
   if (body.settings.closeAt) bits.push(`${seoulLabel(new Date(body.settings.closeAt))} 마감`);
   const asked = body.fields.filter((field) => field.type !== "content");
   const first = asked.length ? ` 첫 문항은 「${clipWords(asked[0].label, 60)}」입니다.` : "";
-  return `「${boardName}」 보드에 ${kind} ${quoteWith(body.title, "을/를")} 비공개로 만듭니다(${bits.join(", ")}).${first} 공개 전에는 나만 봅니다.`;
+  return publish
+    ? `「${boardName}」 보드에 ${kind} ${quoteWith(body.title, "을/를")} 만들고 바로 공개합니다(${bits.join(", ")}).${first} 공개하면 보드 구성원에게 보이고 응답을 받습니다(보드 알림 설정에 따라 알림).`
+    : `「${boardName}」 보드에 ${kind} ${quoteWith(body.title, "을/를")} 비공개로 만듭니다(${bits.join(", ")}).${first} 공개 전에는 나만 봅니다.`;
 };

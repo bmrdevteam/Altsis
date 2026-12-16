@@ -131,3 +131,27 @@ export const nameCondition = ({ query = "", exclude = "" } = {}) => {
   if (has && lacks) return `${has}가고 ${lacks}`;
   return has ? `${has}간` : lacks;
 };
+
+/**
+ * 등급(level)으로 뺀 사람이 있으면 그 사실 한 줄(#1475 #1483). 등급은 계정 권한(관리자 여부)이라 교사·학생 역할과 별개인데,
+ * 「우리 학교 교사 몇 명」에 모델이 level member를 넣어 관리자 등급 교사 6명을 빼고 「교사 4명」이라 답했다(화면은 교사 10명).
+ * 등급만 빼고 같은 역할·이름 조건으로 다시 센 수를 적어, 답이 등급 조건을 밝히거나 역할 기준 수를 말하게 한다.
+ */
+export const levelLeftFact = (users, registrations, { pick, level = "", role = "", query = "", exclude = "", season = "", cond = "" }) => {
+  // 관리자 등급만 묻는 말(「학교 관리자 누구야」)은 그대로 둔다. 역할과 겹치거나 「구성원」으로 거를 때만 본다.
+  if (!level || (!role && level !== "member")) return "";
+  const scoped = schoolUserRows(users, registrations, { ...pick, level, role });
+  const wide = schoolUserRows(users, registrations, { ...pick, role });
+  if (wide.length <= scoped.length) return "";
+  const kept = new Set(scoped.map((row) => `${row.id}\u0000${row.name}`));
+  const left = wide.filter((row) => !kept.has(`${row.id}\u0000${row.name}`));
+  const named = Boolean(query || exclude);
+  const hits = named ? schoolUserRows(users, registrations, { ...pick, role, query, exclude }).length : 0;
+  const scope = scopeLabel({ role, season });
+  const names = left.length <= 12 ? `: ${left.map((row) => row.name).join(", ")}` : "";
+  const counts = !role && registrations.length ? `(학기 역할: ${Object.entries(userCounts(wide).role).map(([k, v]) => `${k} ${v}명`).join(", ")})` : "";
+  return (
+    `등급 조건(${LEVEL_SCOPE[level] || LEVEL_LABEL[level]})으로 뺀 ${left.length}명${names}. 등급을 거르지 않으면 ${scope} ${wide.length}명${counts}` +
+    `${named ? `, 그중 ${cond} ${hits}명` : ""}. 등급은 계정 권한이라 교사·학생 역할과 별개입니다`
+  );
+};

@@ -4,7 +4,9 @@
  * 화면 밖에서 만든 활동 초안은 반영할 곳이 없어 교사가 활동 화면을 열고 다시 말해야 했다
  * (2026-12-12 네 기둥 평가: 보드·양식 41가지 중 10가지만 Alter가 끝까지 함). 저장은 화면의 활동 만들기
  * API(altForms.create)를 같은 사용자로 불러, 권한·검사·시트 만들기가 화면과 똑같다.
- * 공개는 하지 않는다. 공개하면 보드 구성원의 할 일·알림에 들어가므로 사용자가 확인한 뒤 따로 바꾼다.
+ * 기본은 비공개다. 공개하면 보드 구성원의 할 일·알림에 들어가므로, 사용자 말이 이 활동을 공개하라고 할 때만
+ * 카드에 「만들고 바로 공개」를 적고 같은 저장(altForms.create isDraft:false)으로 공개한다(#1485: 「두 활동 모두 공개해 줘」에
+ * 공개가 카드에 빠졌다). 같은 보드의 같은 이름 새 활동을 다시 부르면 카드의 앞 항목을 바꾼다(target, #788).
  */
 
 import { z } from "zod";
@@ -17,12 +19,15 @@ import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../
 import { activityBody, activityCardSummary, activitySpecShape, specIssue } from "../lib/activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
-import { keepQuotedName } from "../../core/quotedName.js";
+import { keepQuotedName, wordsAbout } from "../../core/quotedName.js";
+import { asksToPublishNew } from "./writePost.tool.js";
 
 const input = z
   .object({
     board: z.string().trim().max(60).optional().describe("보드 이름(비우면 지금 연 보드)"),
     ...activitySpecShape,
+    // 코드가 사용자 말로 정해 카드에 싣는 값(모델이 넣어도 propose가 사용자 말대로 다시 정한다).
+    publish: z.boolean().optional(),
   })
   .strict();
 
@@ -101,10 +106,13 @@ const createActivity = defineTool({
     const twin = await sameTitleOnBoard(ctx, picked.board, data.title);
     if (twin) return { error: "SAME_TITLE", summary: sameTitleNote(twin), redo: true, redoWith: "edit_activity", readOnly: true };
     const body = activityBody(data);
+    // 공개는 모델이 아니라 사용자 말이 정한다: 이 활동에 대한 말이 공개하라고 할 때만(#1485). 카드가 그것을 적는다.
+    const publish = asksToPublishNew(wordsAbout(ctx.taskRequest || ctx.userMessage || ctx.message, data.title, "공개"));
     const summary =
-      courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body });
+      courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish });
     // 누를 때는 이름이 아니라 고른 보드로 다시 찾는다(그사이 이름이 바뀌거나 같은 이름이 생겨도 같은 보드).
-    return { summary, input: { ...data, board: String(picked.board._id) } };
+    const target = `activity:${picked.board._id}|${squash(data.title)}`;
+    return { summary, input: { ...data, publish: publish || undefined, board: String(picked.board._id) }, target };
   },
   async commit(ctx, data) {
     const boards = await loadTargets(ctx);
@@ -128,7 +136,7 @@ const createActivity = defineTool({
       boardId = String(made?.board?._id || "");
       if (!boardId) throw new AlterError("BOARD_NOT_CREATED", 500, "수업 보드를 만들지 못했습니다. 다시 요청해 주세요.");
     }
-    const body = { ...activityBody(data), board: boardId };
+    const body = { ...activityBody(data), board: boardId, ...(data.publish ? { isDraft: false } : {}) };
     if (ctx.seasonId) body.season = String(ctx.seasonId);
     // 활동 컨트롤러는 알림·웹소켓까지 불러와 무겁다. 저장할 때만 불러온다(settingsCatalog와 같다).
     const create = ctx.deps?.createForm || (await import("../../../controllers/altForms.js")).create;
@@ -141,9 +149,9 @@ const createActivity = defineTool({
     const formId = String(saved?.form?._id || "");
     const asked = body.fields.filter((field) => field.type !== "content").length;
     return {
-      summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}${quoteWith(body.title, "을/를")} 비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`,
+      summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}${quoteWith(body.title, "을/를")} ${data.publish ? `만들고 공개했습니다(문항 ${asked}개). 보드 구성원이 응답할 수 있습니다.` : `비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`}`,
       ...(formId ? { links: [{ kind: "page", title: `「${body.title.slice(0, 30)}」 열기`, path: editPath(boardId, formId) }] } : {}),
-      ...(formId ? { expect: { id: formId, title: body.title, fieldCount: body.fields.length } } : {}),
+      ...(formId ? { expect: { id: formId, title: body.title, fieldCount: body.fields.length, ...(data.publish ? { isDraft: false } : {}) } } : {}),
       refresh: "boards",
     };
   },
