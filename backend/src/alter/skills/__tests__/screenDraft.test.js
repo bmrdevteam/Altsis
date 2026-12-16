@@ -1,5 +1,17 @@
 import { copiesInsteadOfDraft, screenDraftSkill } from "../screenDraft.js";
 
+describe("screenDraftSkill — 보드 화면의 「양식」은 활동(#1194)", () => {
+  it("보드 문서 탭에서 「질문 2개짜리 새 양식」은 시간표 양식 초안이 아니라 활동 초안이다", () => {
+    expect(screenDraftSkill({ skillId: "form-draft" }, { pageType: "board", boardId: "b1" }, "질문 2개짜리 새 양식 만들어 줘").skillId).toBe("activity-draft");
+  });
+  it("관리자 양식을 분명히 말하면 양식 초안 그대로", () => {
+    expect(screenDraftSkill({ skillId: "form-draft" }, { pageType: "board", boardId: "b1" }, "시간표 양식 하나 만들어 줘").skillId).toBe("form-draft");
+  });
+  it("보드 밖 화면은 바꾸지 않는다", () => {
+    expect(screenDraftSkill({ skillId: "form-draft" }, { pageType: "calendar" }, "새 양식 만들어 줘").skillId).toBe("form-draft");
+  });
+});
+
 describe("열린 편집기가 초안 종류를 정한다(#814)", () => {
   test("활동 편집 화면의 양식 초안은 활동 초안으로", () => {
     expect(screenDraftSkill({ skillId: "form-draft", request: "설문에 문항 추가" }, { pageType: "activity" })).toEqual({

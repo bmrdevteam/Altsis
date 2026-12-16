@@ -683,7 +683,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     getChatSnapshot: () => ({
       summary: `${alterBoardPlace(board.name, !!surface).place} 활동 ${forms.length}개${surface ? `. ${alterBoardPlace(board.name, true).note}` : ""}`,
       items: forms.slice(0, 20).map((form) => ({
-        title: form.title || "활동",
+        id: form._id, kind: "activity" as const, title: form.title || "활동",
         fields: { 상태: form.isDraft ? "비공개" : "공개" },
       })),
       isPartial: forms.length > 20,

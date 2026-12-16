@@ -8,6 +8,7 @@ import { editablePostQuery, isPostAuthor } from "../../../services/postEditAcces
 import { particle, quoteWith } from "../../core/particle.js";
 import { boardLabel } from "./boardTargets.js";
 import { pointsAtOpenPost } from "../../routing/rules/pointsAtOpen.js";
+import { groundedChoice } from "./targets.js";
 
 export { pointsAtOpenPost };
 
@@ -44,9 +45,31 @@ export const writerOnlyError = (ctx, post) =>
     : `${quoteWith(post.title, "은/는")} ${writerOf(post)} 쓴 글입니다. 공개·비공개 바꾸기와 옮기기는 글쓴이만 할 수 있습니다. 제목·본문 고치기는 학교 관리자로 할 수 있습니다.`;
 
 
-/** 고칠 글 하나: "이 글"이면 지금 연 글, 제목으로 찾고, 제목이 없으면 지금 연 글, 그것도 아니면 내가 가장 최근에 고친 글. */
-export const choosePost = async (ctx, board, query) => {
+/** 일마다 고를 수 있는 글: 공개는 내 비공개 글, 비공개로 돌리기는 내 공개 글. */
+const SCOPES = {
+  publish: (ctx, post) => isMyPost(ctx, post) && post.isDraft,
+  unpublish: (ctx, post) => isMyPost(ctx, post) && !post.isDraft,
+};
+
+/**
+ * 고칠 글 하나. 고른 글이 사용자 말에 근거가 없고(제목을 말하지 않음) 그 일에 맞는 글이 여럿이면 후보로 묻는다
+ * (#1312 재검증: 「그 글 공개해 줘」에 비공개 글 셋 중 하나를 골라 공개 카드를 만듦). 지금 연 글은 묻지 않는다.
+ * @param {{ action?: string }} [options]
+ */
+export const choosePost = async (ctx, board, query, { action = "" } = {}) => {
   const posts = await loadEditablePosts(ctx, board);
+  const found = findPost(ctx, board, posts, query);
+  if (!found.post || idText(found.post) === String(ctx.pageContext?.postId || "")) return found;
+  const scope = SCOPES[action] ? posts.filter((post) => SCOPES[action](ctx, post)) : posts.filter((post) => isMyPost(ctx, post));
+  const loose = groundedChoice(scope, found.post, {
+    what: "글", nameOf: (post) => post.title, idOf: idText, again: "write_post의 post에 그 글 id를 넣어",
+    said: ctx.decideForMe ? "" : `${ctx.userMessage ?? ""} ${ctx.taskRequest ?? ""}`.trim(), seen: ctx.priorAnswer || "",
+  });
+  return loose || found;
+};
+
+/** "이 글"이면 지금 연 글, 제목으로 찾고, 제목이 없으면 지금 연 글, 그것도 아니면 내가 가장 최근에 고친 글. */
+const findPost = (ctx, board, posts, query) => {
   const openId = String(ctx.pageContext?.postId || "");
   if (openId && pointsAtOpenPost(ctx.userMessage ?? ctx.message)) {
     const open = posts.find((post) => idText(post) === openId);

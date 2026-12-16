@@ -399,7 +399,7 @@ export const buildAlterChatPageData = (snapshot, opts = {}) => {
         `  - ${truncateText(String(key), 40)}: ${safeVal}`
       );
     }
-    const block = [`### ${title}`, ...fieldLines].join("\n");
+    const block = [`### ${title}${/^[a-f0-9]{24}$/i.test(String(item?.id || "")) ? ` (id ${item.id})` : ""}`, ...fieldLines].join("\n");
     if (used + block.length + 1 > totalChars) {
       truncated = true;
       break;
