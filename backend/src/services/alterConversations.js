@@ -9,6 +9,7 @@ import { Season } from "../models/index.js";
 import { FIELD_REQUIRED, __NOT_FOUND } from "../messages/index.js";
 import { signUrlForView } from "../_s3/fileBucket.js";
 import { normalizeAlterGuideLinks } from "./alterGuideLinks.js";
+import { withSpentCards } from "./alterConfirmations.js";
 
 const normalizeStoredAttachments = (attachments = []) =>
   (Array.isArray(attachments) ? attachments : [])
@@ -425,10 +426,9 @@ export const listAlterMessages = async ({
   // 최근 것부터 잘라 시간순으로 돌린다. 오래된 것부터 자르면 긴 대화에서 마지막 답이 빠진다.
   const rows = await AlterMessage(academyId)
     .find({ conversation: conversationId, isDeleted: false })
-    .sort({ createdAt: -1 })
-    .limit(Math.min(500, Math.max(1, Number(limit) || 200)))
+    .sort({ createdAt: -1 }).limit(Math.min(500, Math.max(1, Number(limit) || 200)))
     .lean();
-  const messages = await withPreviewUrls(rows.reverse(), academyId);
+  const messages = await withPreviewUrls(await withSpentCards(academyId, rows.reverse()), academyId);
   // status: 답을 만드는 중이면 "working". 연결이 끊긴 화면이 서버가 끝냈는지 볼 때 쓴다.
   return { messages, status: liveStatus(conversation) };
 };
