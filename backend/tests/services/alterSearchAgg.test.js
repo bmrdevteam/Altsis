@@ -3,6 +3,7 @@ import {
   formatAggNumber,
   formatFallbackTotals,
   parseNumericCell,
+  splitTotalRows,
   summarizeNumericColumns,
 } from "../../src/services/alterSearchAgg.js";
 import {
@@ -125,5 +126,55 @@ describe("alterSearchAgg", () => {
     );
     expect(note).toMatch(/저장된 행만/);
     expect(note).toMatch(/합=9/);
+  });
+
+  describe("splitTotalRows (#1402)", () => {
+    const columns = ["학년", "반", "인원"];
+    test("ROLLUP-style total row with a blank class is taken out of the sum", () => {
+      const rows = [
+        { 학년: 2, 반: "1반", 인원: 16 },
+        { 학년: 2, 반: "2반", 인원: 10 },
+        { 학년: 2, 반: null, 인원: 26 },
+      ];
+      const { rows: parts, totals } = splitTotalRows(columns, rows);
+      expect(parts).toHaveLength(2);
+      expect(totals).toEqual([rows[2]]);
+      expect(summarizeNumericColumns(columns, parts)[0].sum).toBe(26);
+    });
+    test("a row labelled 전체 or total is a total row too", () => {
+      const rows = [
+        { 반: "전체", 인원: 26 },
+        { 반: "1반", 인원: 16 },
+        { 반: "2반", 인원: 10 },
+      ];
+      expect(splitTotalRows(["반", "인원"], rows).totals).toEqual([rows[0]]);
+      const english = [{ class: "A", n: 3 }, { class: "B", n: 4 }, { class: "Grand Total", n: 7 }];
+      expect(splitTotalRows(["class", "n"], english).totals).toHaveLength(1);
+    });
+    test("an ordinary row that happens to equal the others' sum stays", () => {
+      const rows = [
+        { 반: "1반", 인원: 16 },
+        { 반: "2반", 인원: 10 },
+        { 반: "3반", 인원: 26 },
+      ];
+      expect(splitTotalRows(["반", "인원"], rows).totals).toEqual([]);
+    });
+    test("a blank label whose number is not the sum stays (학년 미기재 group)", () => {
+      const rows = [
+        { 반: "1반", 인원: 16 },
+        { 반: "2반", 인원: 10 },
+        { 반: "", 인원: 3 },
+      ];
+      expect(splitTotalRows(["반", "인원"], rows).totals).toEqual([]);
+    });
+    test("two rows are never split", () => {
+      const rows = [{ 반: "1반", 인원: 16 }, { 반: null, 인원: 16 }];
+      expect(splitTotalRows(["반", "인원"], rows).rows).toHaveLength(2);
+    });
+    test("the note tells the model the total row was not counted", () => {
+      const note = formatAggregateNote(summarizeNumericColumns(columns, [{ 인원: 16 }, { 인원: 10 }]), { rowCount: 2, totalRows: 1 });
+      expect(note).toContain("합=26");
+      expect(note).toContain("합계 행 1개");
+    });
   });
 });
