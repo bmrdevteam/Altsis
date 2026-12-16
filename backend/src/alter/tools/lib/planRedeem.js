@@ -58,3 +58,14 @@ export const auditStep = (record, settled, check = "") => {
   const n = record?.payload?.planRef?.n;
   return { ...result, taskId: String(settled.plan.id), stepId: String(Number.isInteger(n) ? n : 0) };
 };
+
+/**
+ * 이 턴이 낸 카드에 걸린 남은 단계(#866). 카드를 누르기 전에 "카드 뒤에 무엇이 이어지는가"를 보여 준다.
+ * 측정(카드 뒤 남은 단계 문제군)과 화면이 같은 값을 본다. 모델이 적은 quote·도구 이름·대상 id는 싣지 않는다.
+ * @returns {Promise<Array<{ n: number, purpose: string, status: string }>>}
+ */
+export const cardSteps = async (academyId, cardId) => {
+  if (!cardId) return [];
+  const record = await loadRecord(academyId, cardId).catch(() => null);
+  return record?.payload?.plan ? publicSteps(record.payload.plan) : [];
+};

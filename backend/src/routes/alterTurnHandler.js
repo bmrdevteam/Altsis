@@ -10,6 +10,7 @@ import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { isKnownTurnSkill, resolveTurnSkill } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { finishResume } from "../alter/skills/planResume.js";
+import { cardSteps } from "../alter/tools/lib/planRedeem.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import {
@@ -59,6 +60,8 @@ export const turnReply = (result, conversationId) => ({
   ...(result.plan ? { plan: result.plan } : {}),
   // 측정용 실행 정보: 도구 단계 수와 멈춘 까닭(규칙 이름·도구 이름만, 사용자 글 없음).
   ...(Number.isFinite(result.toolSteps) ? { toolSteps: result.toolSteps } : {}),
+  ...(Array.isArray(result.toolNames) ? { toolNames: result.toolNames.slice(0, 40) } : {}),
+  ...(result.model ? { model: result.model } : {}),
   ...(result.stop?.rule ? { stop: { rule: result.stop.rule, tool: result.stop.tool || "", count: result.stop.count || 0 } } : {}),
   conversationId,
 });
@@ -259,6 +262,11 @@ export const runAlter = async (req, res) => {
     if (req._alterResume) {
       const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
       if (plan && result) result.plan = plan;
+    }
+    // 이 턴의 카드에 걸린 남은 단계(#866). 카드를 누르기 전에 무엇이 이어지는지 답과 함께 보낸다.
+    if (result?.confirmation?.id && !result.confirmation.steps) {
+      const steps = await cardSteps(req.user.academyId, result.confirmation.id).catch(() => []);
+      if (steps.length) result.confirmation = { ...result.confirmation, steps };
     }
 
     const confirmOnApply = new Set([
