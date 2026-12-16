@@ -21,7 +21,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { roomOnList, subjectOnList } from "../lib/seasonLists.js";
-import { SYLLABUS_VALUE_MAX, nextSyllabusInfo, planSyllabusSave, syllabusSaveFields } from "../lib/syllabusWrite.js";
+import { SYLLABUS_VALUE_MAX, nextSyllabusInfo, planSyllabusSave, syllabusFieldList, syllabusSaveFields } from "../lib/syllabusWrite.js";
 import { matchSlots, roomClashes, slotText, timetableSlots } from "../lib/timetableSlots.js";
 
 const MAX_TEACHERS = 8;
@@ -105,11 +105,32 @@ const teacherClashes = (courses, teachers, blocks) => {
     .map((course) => `「${course.classTitle || "제목 없는 수업"}」`);
 };
 
-/** 필수 칸 가운데 이번에 채우지 않은 칸 이름. */
+/** 필수 칸 가운데 이번에 채우지 않은 칸. */
 const missingRequired = (fields, changes) => {
   const filled = new Set(changes.map((one) => one.id));
-  return fields.filter((field) => field.required && !filled.has(field.id)).map((field) => field.name);
+  return fields.filter((field) => field.required && !filled.has(field.id));
 };
+
+/**
+ * 필수 칸이 빌 때의 다음 길. 강의계획서 글은 Alter가 지을 수 있는 초안이고 카드에 칸마다 보이므로,
+ * 사용자가 내용을 주지 않았으면 묻는 대신 짓게 한다(13칸 되묻기는 화면보다 느리고 「못 한다」로 끝나기 쉬움).
+ */
+const missingNote = (missing) =>
+  `강의계획서 양식의 필수 칸 ${missing.length}개가 비어 있습니다(화면과 같은 규칙): ${syllabusFieldList(missing, 20)}. ` +
+  "사용자가 강의계획서 내용을 따로 주지 않았으면 묻지 말고, 수업 이름·교과목·시간에 맞는 짧은 초안을 칸마다 지어 entries에 넣어 create_course를 바로 다시 부르세요. " +
+  "고르는 칸은 괄호 안 선택지 가운데 하나만. 지은 값은 카드에 칸마다 보이고 개설 뒤에도 고칠 수 있습니다. 사용자가 직접 쓰겠다고 했을 때만 물으세요.";
+
+const CARD_ENTRY_MAX = 12;
+
+/** 카드 둘째 덩이: 넣을 강의계획서 칸(누르기 전에 지은 초안을 보게). */
+const syllabusCard = (changes) =>
+  changes.length
+    ? {
+        title: "강의계획서",
+        fields: changes.slice(0, CARD_ENTRY_MAX).map((one) => ({ label: one.name, value: one.choice ? one.shown : one.value })),
+        note: `${changes.length > CARD_ENTRY_MAX ? `이 밖에 ${changes.length - CARD_ENTRY_MAX}칸. ` : ""}개설 뒤 수업 「수정」에서 고칠 수 있습니다.`,
+      }
+    : null;
 
 const plan = async (ctx, data) => {
   const loaded = await loadContext(ctx);
@@ -136,11 +157,7 @@ const plan = async (ctx, data) => {
   const saved = planSyllabusSave({ fields, info: {}, entries: data.entries || [] });
   if (saved.problems.length) return { error: `강의계획서 칸을 맞추지 못했습니다: ${saved.problems.join("; ")}.` };
   const missing = missingRequired(fields, saved.changes);
-  if (missing.length) {
-    return {
-      error: `강의계획서 양식의 필수 칸이 비어 있어 개설할 수 없습니다(화면과 같은 규칙): ${missing.join(", ")}. 사용자에게 값을 묻거나, 초안을 원하면 지어서 entries로 다시 부르세요(카드에 그대로 보입니다).`,
-    };
-  }
+  if (missing.length) return { error: missingNote(missing) };
   const title = data.classTitle.trim();
   const teachers = picked.teachers;
   const time = slotText(matched.blocks);
@@ -174,17 +191,20 @@ const plan = async (ctx, data) => {
       (notes.length ? ` ${notes.join(" ")}` : ""),
     input: normalized,
     pin: pinOf([body.season, body.subject, normalized.periods, body.classroom, body.limit, teachers.map((one) => one._id), info, title]),
-    card: {
-      fields: [
-        { label: "수업", value: title },
-        { label: "교과목", value: subjectText },
-        { label: "수업 시간", value: `${time} (${point}학점)` },
-        { label: "강의실", value: room.name || "없음" },
-        { label: "수강정원", value: limitText(data.limit) },
-        { label: "담당 교사", value: teacherText },
-      ],
-      note: ["승인 전으로 개설됩니다. 담당 교사가 모두 승인해야 수강신청·초대가 열립니다.", ...notes].join(" "),
-    },
+    card: [
+      {
+        fields: [
+          { label: "수업", value: title },
+          { label: "교과목", value: subjectText },
+          { label: "수업 시간", value: `${time} (${point}학점)` },
+          { label: "강의실", value: room.name || "없음" },
+          { label: "수강정원", value: limitText(data.limit) },
+          { label: "담당 교사", value: teacherText },
+        ],
+        note: ["승인 전으로 개설됩니다. 담당 교사가 모두 승인해야 수강신청·초대가 열립니다.", ...notes].join(" "),
+      },
+      syllabusCard(saved.changes),
+    ].filter(Boolean),
   };
 };
 
@@ -195,7 +215,7 @@ export default defineTool({
   label: "수업 개설",
   activity: "새 수업을 준비하는 중",
   description:
-    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고, 강의실·담당 교사(비우면 나)·강의계획서 칸은 선택입니다. 빠진 값은 지어내지 말고 사용자에게 물으세요. 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
+    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고(빠지면 지어내지 말고 물으세요), 강의실·담당 교사(비우면 나)는 선택입니다. 강의계획서 필수 칸은 사용자가 내용을 주지 않았으면 초안을 지어 entries로 넣습니다(카드에 칸마다 보임). 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

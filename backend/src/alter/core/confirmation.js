@@ -100,6 +100,7 @@ const clip = (value, limit) => String(value ?? "").replace(/\s+/g, " ").trim().s
  * 카드에 표로 보일 항목(#706). 글 한 문단보다 누르기 전에 값을 훑어보기 쉽다.
  * 묶음 카드는 한 가지마다 한 덩이다. 화면이 믿고 그릴 수 있게 크기와 모양을 여기서 정한다.
  * 덩이: { title?, danger?, note?, fields: [{ label, value, before? }] }. before가 있으면 바뀌는 항목이다.
+ * 도구 plan.card는 한 덩이 또는 덩이 목록(새 수업의 기본 항목과 강의계획서 칸처럼 따로 보일 때).
  */
 export const cardDetails = (details) => {
   if (!Array.isArray(details)) return null;
