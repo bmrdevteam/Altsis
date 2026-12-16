@@ -102,17 +102,45 @@ const nameWords = (said, names) =>
 /**
  * 모델이 고른 대상이 사용자 말에 근거가 있는가(#1312). 「그 신청 양식 복사해줘」에 모델이 「신청 양식 2」를 골라
  * 되묻지 않고 카드를 만들었다. 고른 이름이나 id가 사용자 말(said)·바로 앞 답(seen)에 있으면 근거가 있다.
- * 없으면 사용자 말의 낱말이 모두 든 대상을 다시 세어, 둘 이상이면 그 후보로 되묻는다. 하나뿐이거나 셀 낱말이 없으면 둔다.
+ * 없으면 사용자 말의 낱말이 모두 든 대상을 다시 세어, 둘 이상이면 그 후보로 되묻는다. 하나뿐이면 둔다.
+ * 사용자 말에 대상 이름의 낱말이 하나도 없으면(「그 글 공개해 줘」) 고를 수 있는 대상 전체가 후보다
+ * (#1312 재검증: 비공개 글 셋 중 하나를, 보드 활동 셋 중 하나를 모델이 골라 카드를 만듦).
  */
 const ungroundedChoice = (list, row, { nameOf, idOf, said, seen }) => {
   if (!said) return null;
   const heard = fold(`${said} ${seen || ""}`);
-  if (heard.includes(fold(nameOf(row))) || heard.includes(String(idOf(row)).toLowerCase())) return null;
+  const id = String(idOf(row) || "").toLowerCase();
+  if (heard.includes(fold(nameOf(row))) || (id && heard.includes(id))) return null;
   const names = list.map((one) => fold(nameOf(one)));
   const words = nameWords(said, names);
-  if (!words.length) return null;
-  const fits = list.filter((one) => words.every((word) => fold(nameOf(one)).includes(word)));
+  const fits = words.length ? list.filter((one) => words.every((word) => fold(nameOf(one)).includes(word))) : list;
   return fits.length > 1 ? { fits, words } : null;
+};
+
+/**
+ * 모델이 고른 대상(row)이 사용자 말에 근거가 없고 말에 맞는 대상이 여럿이면 묻는 결과를, 아니면 null을 돌려준다.
+ * pickTarget 밖에서 대상을 고르는 도구(활동 고치기·글 공개 등)도 이 하나로 확인한다.
+ * @returns {null | { many: true, choice: TargetChoice, error: string }}
+ */
+export const groundedChoice = (list, row, { what, nameOf, idOf, lineOf, again = "", said = "", seen = "" }) => {
+  const loose = ungroundedChoice(Array.isArray(list) ? list : [], row, { nameOf, idOf, said, seen });
+  if (!loose) return null;
+  const { fits, words } = loose;
+  const line = (one) => (lineOf ? lineOf(one) : `「${nameOf(one)}」`) + (idOf(one) ? ` (id ${idOf(one)})` : "");
+  return {
+    many: true,
+    choice: {
+      reason: "ambiguous",
+      what,
+      // 카드에는 모델이 넣은 id가 아니라 사용자가 한 말을 보인다.
+      query: words.join(" "),
+      candidates: fits.slice(0, CANDIDATE_LIMIT).map((one) => ({ id: String(idOf(one) || nameOf(one)), label: String(lineOf ? lineOf(one) : nameOf(one)).replace(/[「」]/g, "") })),
+    },
+    error: `사용자는 어느 ${what}인지 이름을 말하지 않았고, 말에 맞는 ${what}${particle(what, "이/가")} ${fits.length}개입니다. 하나를 짐작해 고르지 말고 사용자에게 물은 뒤 ${again || "그 id로"} 다시 부르세요:\n${fits
+      .slice(0, 8)
+      .map((one) => `- ${line(one)}`)
+      .join("\n")}`,
+  };
 };
 
 /**
@@ -129,25 +157,7 @@ const ungroundedChoice = (list, row, { nameOf, idOf, said, seen }) => {
 export const pickTarget = (rows, query, { what, nameOf, idOf, lineOf, openId = "", pointsAtOpen = false, again = "", said = "", seen = "" }) => {
   const picked = pickTargetRow(rows, query, { what, nameOf, idOf, lineOf, openId, pointsAtOpen, again });
   if (!picked.row || (openId && idOf(picked.row) === String(openId))) return picked;
-  const list = Array.isArray(rows) ? rows : [];
-  const loose = ungroundedChoice(list, picked.row, { nameOf, idOf, said, seen });
-  if (!loose) return picked;
-  const { fits, words } = loose;
-  const line = (row) => (lineOf ? lineOf(row) : `「${nameOf(row)}」`) + ` (id ${idOf(row)})`;
-  return {
-    many: true,
-    choice: {
-      reason: "ambiguous",
-      what,
-      // 카드에는 모델이 넣은 id가 아니라 사용자가 한 말을 보인다.
-      query: words.join(" "),
-      candidates: fits.slice(0, CANDIDATE_LIMIT).map((row) => ({ id: String(idOf(row)), label: String(lineOf ? lineOf(row) : nameOf(row)).replace(/[「」]/g, "") })),
-    },
-    error: `사용자는 어느 ${what}인지 이름을 말하지 않았고, 말에 맞는 ${what}${particle(what, "이/가")} ${fits.length}개입니다. 하나를 짐작해 고르지 말고 사용자에게 물은 뒤 ${again || "그 id로"} 다시 부르세요:\n${fits
-      .slice(0, 8)
-      .map((row) => `- ${line(row)}`)
-      .join("\n")}`,
-  };
+  return groundedChoice(rows, picked.row, { what, nameOf, idOf, lineOf, again, said, seen }) || picked;
 };
 
 const pickTargetRow = (rows, query, { what, nameOf, idOf, lineOf, openId = "", pointsAtOpen = false, again = "" }) => {

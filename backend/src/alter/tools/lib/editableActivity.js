@@ -6,6 +6,8 @@
 import { quoteWith } from "../../core/particle.js";
 import { quotedNames } from "../../core/quotedName.js";
 import { pointedActivity } from "./activityTarget.js";
+import { groundedChoice } from "./targets.js";
+import { screenItems } from "../../core/screenContext.js";
 import { findEditableActivities } from "./settingsCatalog.js";
 
 export const findActivities = (ctx, target) => (ctx.deps?.findEditableActivities || findEditableActivities)(ctx, target);
@@ -65,6 +67,12 @@ export const pickEditableActivity = async (ctx, target, { tool = "" } = {}) => {
       } ${tool ? `${tool} 도구를 ` : ""}다시 부르세요.`,
     };
   }
+  // 사용자가 이름을 말하지 않았는데 화면 목록의 활동 여럿이 맞으면 모델이 고른 하나 대신 묻는다(#1312, core/screenContext).
+  const loose = pointed.note ? null : groundedChoice(screenItems(ctx.pageContext, "activity"), { title: rows[0].form?.title, id: rows[0].id }, {
+    what: "활동", nameOf: (one) => one.title, idOf: (one) => one.id, again: `${tool || "도구"}의 activity에 그 활동 id를 넣어`,
+    said: ctx.decideForMe ? "" : `${ctx.userMessage ?? ""} ${ctx.taskRequest ?? ""}`.trim(), seen: ctx.priorAnswer || "",
+  });
+  if (loose) return loose;
   // 이름이 같은 활동이 또 있을 수 있으면, 다시 부를 때 그 활동 id로 부르게 한다.
   const row = { ...rows[0], again: ID_RE.test(text) ? `"${text}"` : rows[0].again };
   return row.note ? { row, note: row.note } : { row };
