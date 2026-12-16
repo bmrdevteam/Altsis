@@ -8,6 +8,7 @@ import {
   toggleReactionLocal,
   applyParticipantReadAt,
   applyMessageReactions,
+  applyMessageEdit,
 } from "./chatMessageExtras";
 import { TChatMessage, TChatParticipant } from "types/chat";
 
@@ -145,5 +146,21 @@ describe("chatMessageExtras", () => {
     ]);
     expect(next[0].reactions?.[0].emoji).toBe("✅");
     expect(next[1].reactions).toEqual([]);
+  });
+});
+
+describe("applyMessageEdit", () => {
+  test("replaces only the edited message body and marks it edited", () => {
+    const list = [
+      { _id: "a", content: "회의는 3시" },
+      { _id: "b", content: "그대로" },
+    ] as TChatMessage[];
+    const next = applyMessageEdit(list, "a", "회의는 4시", "2026-12-16T01:00:00Z");
+    expect(next[0]).toMatchObject({
+      content: "회의는 4시",
+      isEdited: true,
+      editedAt: "2026-12-16T01:00:00Z",
+    });
+    expect(next[1]).toBe(list[1]);
   });
 });
