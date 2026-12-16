@@ -235,6 +235,8 @@ export const toRuntimeTool = (tool, deps) => ({
   untrustedOutput: tool.untrustedOutput,
   chatOnly: tool.chatOnly === true,
   promptHints: tool.promptHints,
+  // 턴 앞 「Alter가 하지 않는 일」 사실(routing/rules/notFor.js notForNote)이 읽는다. 빠져 있어 그 사실이 실제 턴에 붙지 않았다(#1159 38R).
+  notFor: tool.notFor,
   parameters: tool.parameters,
   arguments: tool.arguments,
   async execute(serverCtx, rawArgs) {

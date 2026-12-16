@@ -156,7 +156,7 @@ export const runAlterAgent = async ({
     // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(routing/routeTurn.js families).
     ...(resolvedMode === "chat" ? workDepsOf(route) : {}),
   };
-  const { runnable, disabledHints } = buildTurnTools({ tools: ownedTools ? undefined : tools, deps, mode: resolvedMode, skillGate });
+  const { runnable, reachable, disabledHints } = buildTurnTools({ tools: ownedTools ? undefined : tools, deps, mode: resolvedMode, skillGate });
   // 갈래를 놓쳐도 모델이 그 갈래 도구를 이번 턴에 열 수 있다(agent/turnTools.js, #872).
   const opener = createWorkOpener({ runnable, deps, mode: resolvedMode, skillGate, owned: ownedTools });
   if (opener && allowListedTool(opener, skillGate)) runnable.push(guardToolExecute(opener, skillGate));
@@ -254,7 +254,7 @@ export const runAlterAgent = async ({
     ctx,
     skillGate,
     mode: resolvedMode,
-    runnable,
+    runnable, reachable,
     deps,
     externalTools,
     pastedTable,
