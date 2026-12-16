@@ -12,6 +12,9 @@ import passport from "passport";
 import _ from "lodash";
 import { Academy, AlterAccessToken, AlterConnection, AlterCustomSkill, AlterMemory, User, Registration, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
+import { isCredentialString } from "../utils/password.js";
+import { hasAcademyConnection } from "../_database/mongodb/index.js";
+import { resolveTargetAcademy } from "../utils/academyScope.js";
 import { closeSessionSockets } from "../utils/sessionSockets.js";
 import {
   CONNECTED_ALREADY,
@@ -24,7 +27,6 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
-import { conn } from "../_database/mongodb/index.js";
 import { profileMulter } from "../_s3/profileMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { resolveSchoolAuth } from "../utils/schoolManager.js";
@@ -75,9 +77,14 @@ import {
  *
  */
 export const loginLocal = async (req, res) => {
+  const body = req.body || {};
   for (let field of ["academyId", "userId", "password"]) {
-    if (!(field in req.body)) {
+    if (!(field in body)) {
       return res.status(400).send({ message: FIELD_REQUIRED(field) });
+    }
+    // null·숫자·객체는 쿼리 연산자나 bcrypt 오류로 이어지므로 문자열만 받는다.
+    if (!isCredentialString(body[field])) {
+      return res.status(400).send({ message: FIELD_INVALID(field) });
     }
   }
   passport.authenticate("local2", (authError, user, academyId) => {
@@ -246,17 +253,17 @@ export const create = async (req, res) => {
       return res.status(400).send({ message: FIELD_INVALID("snsId") });
     }
 
-    let academyId = req.user.academyId;
-    let academyName = req.user.academyName;
-
-    /* if owner requested, use academyId from body */
-    if (req.user.auth === "owner" && "academyId" in req.body) {
-      if (!conn[req.body.academyId]) {
-        return res.status(404).send({ message: __NOT_FOUND("academy") });
-      }
-      academyId = req.body.academyId;
-      academyName = req.body.academyId; // Owner doesn't have academyName, use academyId
+    /* 다른 아카데미에 만들기는 소유자만 (utils/academyScope.js) */
+    const target = resolveTargetAcademy(req.user, req.body.academyId, {
+      hasAcademyDb: hasAcademyConnection,
+    });
+    if (target.status) {
+      return res.status(target.status).send({ message: target.message });
     }
+    const academyId = target.academyId;
+    // Owner doesn't have academyName, use academyId
+    const academyName =
+      academyId === req.user.academyId ? req.user.academyName : academyId;
 
     /* check duplication */
     if (
@@ -358,13 +365,13 @@ export const updateActive = async (req, res) => {
       return res.status(400).send({ message: FIELD_INVALID("userIds") });
     }
 
-    let academyId = req.user.academyId;
-    if (req.user.auth === "owner" && "academyId" in req.body) {
-      if (!conn[req.body.academyId]) {
-        return res.status(404).send({ message: __NOT_FOUND("academy") });
-      }
-      academyId = req.body.academyId;
+    const target = resolveTargetAcademy(req.user, req.body.academyId, {
+      hasAcademyDb: hasAcademyConnection,
+    });
+    if (target.status) {
+      return res.status(target.status).send({ message: target.message });
     }
+    const academyId = target.academyId;
 
     const result = await setUsersActive(academyId, userIds, req.body.isActive, {
       actorId: req.user._id,
@@ -401,18 +408,14 @@ export const updateActive = async (req, res) => {
  */
 export const findUsers = async (req, res) => {
   try {
-    let academyId = req.user.academyId;
-
-    /* if owner || admin requested */
-    if ("academyId" in req.query) {
-      if (req.user.auth !== "owner" && req.user.auth !== "admin") {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-      if (!conn[req.query.academyId]) {
-        return res.status(404).send({ message: __NOT_FOUND("academy") });
-      }
-      academyId = req.query.academyId;
+    /* 다른 아카데미 사용자 목록은 소유자만 (utils/academyScope.js) */
+    const target = resolveTargetAcademy(req.user, req.query.academyId, {
+      hasAcademyDb: hasAcademyConnection,
+    });
+    if (target.status) {
+      return res.status(target.status).send({ message: target.message });
     }
+    const academyId = target.academyId;
 
     /* find users by school objectId */
     if ("sid" in req.query) {
@@ -489,18 +492,14 @@ export const current = async (req, res) => {
  */
 export const findUser = async (req, res) => {
   try {
-    let academyId = req.user.academyId;
-
-    /* if owner requested */
-    if ("academyId" in req.query) {
-      if (req.user.auth !== "owner" && req.user.auth !== "admin") {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-      if (!conn[req.query.academyId]) {
-        return res.status(404).send({ message: __NOT_FOUND("academy") });
-      }
-      academyId = req.query.academyId;
+    /* 다른 아카데미 사용자 조회는 소유자만 (utils/academyScope.js) */
+    const target = resolveTargetAcademy(req.user, req.query.academyId, {
+      hasAcademyDb: hasAcademyConnection,
+    });
+    if (target.status) {
+      return res.status(target.status).send({ message: target.message });
     }
+    const academyId = target.academyId;
 
     const user = await User(academyId).findById(req.params._id);
     if (!user) {
