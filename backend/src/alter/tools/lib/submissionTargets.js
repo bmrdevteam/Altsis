@@ -3,6 +3,7 @@
  */
 
 import { compact } from "./compact.js";
+import { count } from "../../core/counts.js";
 
 /**
  * 응답 대상 밖에서 낸 응답(작성자·관리자가 직접 낸 것)과 대상이 없다는 사실. 대상이 0명이면 화면도 미제출을 세지
@@ -26,4 +27,24 @@ export const targetFacts = (status = {}) => {
     return `응답 대상 0명: 이 활동에는 응답자로 정해진 사람이 없습니다(보드 멤버가 모두 작성자·관리자이거나 멤버가 없음). 그래서 미응답자는 없습니다.${outside}`;
   }
   return outside.trim();
+};
+
+/**
+ * 양식 하나의 제출 셈을 공통 모양으로(계획 4단계). 응답 대상 = 제출 + 미제출이고, 합은 코드가 부분에서 센다.
+ * 대상이 아닌 사람(작성자·관리자)이 낸 것은 대상 수에 넣지 않고 따로 센다(#1507: 제출 인원이 8명 중 9명으로 엇갈림).
+ */
+export const submissionCounts = (row = {}) => {
+  const form = `「${row.form || "양식"}」`;
+  const out = [
+    count({
+      what: `${form} 응답 대상`,
+      parts: [
+        { label: "제출", n: row.submittedCount || 0 },
+        { label: "미제출", n: row.missingCount || 0 },
+      ],
+      ...(row.noTargets ? { basis: "응답자로 정해진 사람이 없어 미응답자도 없음" } : {}),
+    }),
+  ];
+  if (row.outsideCount) out.push(count({ what: `${form} 응답 대상이 아닌데 낸 사람(작성자·관리자)`, n: row.outsideCount, names: row.outsideNames || [] }));
+  return out;
 };

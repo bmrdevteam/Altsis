@@ -12,12 +12,12 @@ import {
   fixRelativeDateMismatch,
   groundWeekdays,
   recordDates,
-  restateGivenYears,
   kstToday,
   mentionedDates,
   weekendDates,
   yearOnOtherYearDates,
 } from "../core/koDates.js";
+import { restateGivenYears } from "../core/givenYears.js";
 import { anchorEnglishRelativeDates } from "../core/enDates.js";
 import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";

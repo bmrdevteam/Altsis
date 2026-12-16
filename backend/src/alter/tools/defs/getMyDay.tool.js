@@ -355,8 +355,7 @@ const getMyDay = defineTool({
       const freeTime = blocks.length ? `${freeLine(blocks)}${workday?.source ? ` (기준: ${workday.source})` : " (시간표 양식이 없어 그날 첫 일정과 마지막 일정 사이로 셈, 점심시간이 들어 있을 수 있음)"}` : "";
       // 읽지 못한 원천을 알린다. 없다고 말하지 않게(읽지 못한 것과 없는 것은 다르다).
       const notRead = extras.unread.map((key) => UNREAD_LABEL[key] || key);
-      // 답이 꼭 옮길 사실은 시험 날짜 하나다. links(시험 전 평가 빈칸 등)는 '먼저 할 한 가지'의 근거라
-      // 사실로 붙이면 답이 같은 내용을 다른 말로 이미 했어도 숫자 모양이 달라 끝에 되풀이됐다(2026-12-11 하루 평가 2차 1·2번).
+      // 답이 꼭 옮길 사실은 시험 날짜 하나다. links는 '먼저 할 한 가지'의 근거라 사실로 붙이면 답 끝에 되풀이됐다(2026-12-11 하루 평가 2차).
       const facts =
         aheadLines.length && EXAM_RE.test(aheadLines.join(" "))
           ? [stated("다가오는 일", aheadLines.find((line) => EXAM_RE.test(line)))]
