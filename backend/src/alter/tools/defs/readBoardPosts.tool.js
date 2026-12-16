@@ -14,6 +14,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { boardLabel, pickBoard } from "../lib/boardTargets.js";
+import { pointsAtOpenBoard } from "../../routing/rules/pointsAtOpen.js";
 import { seoulLabel } from "../lib/wallTime.js";
 import {
   audienceLine,
@@ -35,8 +36,6 @@ import {
   escapeRegex,
 } from "../lib/boardPosts.js";
 
-// "이 보드", "지금 보드", "여기 게시판"처럼 지금 연 보드를 가리키는 말.
-const THIS_BOARD_RE = /(?<![가-힣])(이|지금|현재|여기|열린|연)\s*(보드|게시판)/;
 const REACTION_RE = /(반응|좋아요|공감|리액션|이모지|reaction|like)/i;
 export const NO_REACTIONS =
   "보드 글에는 반응(좋아요·공감) 기능이 없습니다. 반응 수를 물었으면 표에 「정보 없음」으로 두지 말고 보드 글에는 반응 기능이 없다고 한 줄로 말하세요.";
@@ -100,7 +99,7 @@ export default defineTool({
     const pageBoard = idText(ctx.pageContext?.boardId);
     const here = pageBoard ? scopeAll.filter((entry) => idText(entry.board) === pageBoard) : [];
     // "이 보드"라고 했으면 모델이 앞 대화의 다른 보드 이름을 넘겨도 지금 연 보드를 본다(#888 재시험).
-    if (here.length && THIS_BOARD_RE.test(String(ctx.userMessage ?? ""))) {
+    if (here.length && pointsAtOpenBoard(ctx.userMessage)) {
       scope = here;
     } else if (args.board) {
       const picked = pickBoard(

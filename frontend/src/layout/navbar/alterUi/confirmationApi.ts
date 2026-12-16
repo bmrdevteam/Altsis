@@ -17,6 +17,15 @@ export type TAlterPlanStatus = {
   lines: string[];
 };
 
+/**
+ * 단계는 차례대로 한다(서버 core/stepPlan.js planHead와 같은 규칙). 맨 앞 남은 단계가 확인 카드를 기다리면(awaiting)
+ * 이어 할 단계는 없다. 이어 하기(useConfirmationResume)와 작업 목록(taskApi)이 같이 쓴다(#1494).
+ */
+export const stepHead = (steps: TAlterPlanStatus["steps"]) => {
+  const head = steps.find((step) => step.status === "pending" || step.status === "awaiting") || null;
+  return head?.status === "awaiting" ? { next: null, awaiting: head } : { next: head, awaiting: null };
+};
+
 export type TConfirmationResult = {
   message?: string;
   draft?: TAlterDraftResult | null;

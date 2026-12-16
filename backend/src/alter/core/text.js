@@ -263,3 +263,11 @@ export const answerLanguageHint = (message) => {
   const latin = (text.match(/[A-Za-z]/g) || []).length;
   return latin >= 8 ? "This question is in English. Answer in English." : "";
 };
+
+/**
+ * 답 전체가 글로 쓴 도구 호출 한 줄뿐인가(「search_school_users(query=없는학생99)」, #1481 37R).
+ * 모델이 도구를 부르지 않고 호출 모양을 글로 냈고, 도구 이름을 라벨로 바꾸는 손질 뒤 「학교 사용자(query=…)」만 답으로 나갔다.
+ * 답이 아니라 형식 오류로 돌려보내 도구를 부르거나 문장으로 답하게 한다.
+ */
+const TOOL_CALL_TEXT_RE = /^`*\s*[a-z][a-z0-9]*(?:_[a-z0-9]+)+\s*\([^()\n]{0,300}\)\s*`*[.;]?$/;
+export const isToolCallText = (text) => TOOL_CALL_TEXT_RE.test(String(text || "").trim());

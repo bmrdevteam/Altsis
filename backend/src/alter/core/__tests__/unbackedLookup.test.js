@@ -42,3 +42,41 @@ describe("쓰지 않고 한 것처럼 말한 답", () => {
     expect(unbackedWrite({ text: "댓글 두 개를 달까요?", called: new Set(), byName })).toEqual([]);
   });
 });
+
+describe("저장소를 읽지 않고 비었다고 한 답(#1489)", () => {
+  const live = {
+    get_my_todos: { name: "get_my_todos", readOnly: true, stores: ["리마인더", "할일"] },
+    get_my_day: { name: "get_my_day", readOnly: true, stores: ["리마인더", "할일"] },
+    search_school_data: { name: "search_school_data", readOnly: true, stores: [] },
+  };
+  const liveByName = { has: (name) => name in live, get: (name) => live[name], names: () => Object.keys(live) };
+  const answer = "개인 기억은 1개입니다.\n내일(12월 17일) 오전 리마인더는 저장된 내용이 없습니다.";
+
+  test("리마인더 도구를 부르지 않고 리마인더가 없다고 하면 그 도구로 되돌린다", () => {
+    const back = unbackedLookup({ text: answer, called: new Set(["search_school_data"]), byName: liveByName });
+    expect(back).toHaveLength(1);
+    expect(back[0].tool).toBe("get_my_todos");
+    expect(back[0].why).toMatch(/「리마인더」를 읽지 않고/);
+  });
+
+  test("같은 저장소를 읽는 도구를 하나라도 불렀거나, 그 저장소 말이 없으면 넘어간다", () => {
+    expect(unbackedLookup({ text: answer, called: new Set(["get_my_day"]), byName: liveByName })).toEqual([]);
+    expect(unbackedLookup({ text: "학교 맥락은 저장된 것이 없습니다.", called: new Set(), byName: liveByName })).toEqual([]);
+    expect(unbackedLookup({ text: "리마인더가 1건 있습니다.", called: new Set(), byName: liveByName })).toEqual([]);
+  });
+});
+
+describe("제품 안내를 보지 않고 기능이 없다고 한 답(#1481)", () => {
+  const live = { search_school_data: { readOnly: true }, search_product_guide: { readOnly: true } };
+  const liveByName = { has: (name) => name in live, get: (name) => live[name] };
+  const answer = "백업으로 복원하는 기능은 Altsis에서 지원하지 않습니다. 아카데미 관리자에게 문의해 주세요.";
+
+  test("학교 자료만 찾아봤어도 제품 안내를 보게 되돌린다", () => {
+    const back = unbackedLookup({ text: answer, called: new Set(["search_school_data"]), byName: liveByName });
+    expect(back.map((one) => one.tool)).toEqual(["search_product_guide"]);
+  });
+
+  test("제품 안내를 봤으면 그 답은 그대로 간다", () => {
+    expect(unbackedLookup({ text: answer, called: new Set(["search_product_guide"]), byName: liveByName })).toEqual([]);
+  });
+});
