@@ -2,6 +2,7 @@
  * 확인 카드를 만들기 전에 돌려보낼 까닭(tools/writeConfirm.js proposeWrite가 본다).
  *  - 이 도구가 하지 않는 일(notFor.js, #797)
  *  - 보여 달라고만 한 말에 새로 만드는 카드(#1189)
+ *  - 되돌릴 수 없는 지우기를 사용자가 말하지 않은 카드(#1159: 보드 지우기, 기록 항목 완전 삭제)
  * notFor.js와 intent.js를 같이 쓰므로 따로 둔다(intent → 업무 스킬 → notFor 순환을 피함).
  */
 
@@ -28,10 +29,40 @@ const createsOnShowOnly = (input, message) => {
   return !CHANGE_WORDS.some((word) => flat.includes(word));
 };
 
+/**
+ * 보드 자체를 지우라는 말(#1317에서 「못 하는 일」로 쓰던 판정을 skills/work/skills.js에서 옮김). 보드 이름을 따옴표로 적고
+ * 「글·활동까지」를 붙여도 보드 지우기다. 글·댓글·활동·구성원을 지우는 말은 보드 지우기가 아니다.
+ */
+const BOARD_DELETE = /(보드|게시판)[」』"'\]]?\s*(을|를|자체|전체)?[^.?!\n]{0,40}?(삭제|지워|지우|없애)/;
+const NOT_BOARD_DELETE =
+  /(글|댓글|게시글|게시물|공지|활동|문항|응답|설명|이름|사진|파일|첨부|채팅|메시지)\s*(을|를|만|은|는)?\s*(다\s*|모두\s*)?(삭제|지워|지우|없애)|구성원|글쓴이|명단|멤버/;
+export const asksBoardDelete = (message = "") => BOARD_DELETE.test(String(message || "")) && !NOT_BOARD_DELETE.test(String(message || ""));
+
+/** 휴지통에서 아주 지우라는 말. 그냥 「지워 줘」는 휴지통 보내기다. 낱말 목록으로 본다. */
+const PURGE_WORDS = Object.freeze(["완전", "영구", "휴지통에서삭제", "휴지통에서지", "휴지통비", "되돌릴수없게"]);
+export const asksPurge = (message = "") => {
+  const flat = String(message || "").replace(/\s+/g, "");
+  return PURGE_WORDS.some((word) => flat.includes(word));
+};
+
+/** 되돌릴 수 없는 지우기 카드: 사용자 말에 그 지우기가 있어야 만든다. 모델이 더 큰 대상으로 바꿔 부른 카드를 막는다. */
+const destroysUnasked = (tool, input, message) => {
+  if (tool?.name === "delete_board") return !asksBoardDelete(message);
+  if (tool?.name === "manage_record_form" && input?.action === "purge") return !asksPurge(message);
+  return false;
+};
+
 /** 카드를 만들기 전에 돌려보낼 까닭(이 도구가 하지 않는 일, 보여 달라고만 한 말의 만들기). 없으면 null. */
 export const writeAskRefusal = (tool, message, input, pageContext = null) => {
   const says = unsupportedAsks(tool, message, pageContext);
   if (says.length) return { summary: notForSummary(tool, says), error: "NOT_THIS_TOOL", readOnly: true };
+  if (destroysUnasked(tool, input, message)) {
+    return {
+      summary: "사용자 말에 이 지우기(보드 자체 지우기, 기록 항목 완전 삭제)가 없습니다. 되돌릴 수 없는 일이라 카드를 만들지 않았습니다. 요청한 대상(글·댓글·활동 하나, 휴지통 보내기)의 도구를 쓰세요.",
+      error: "NOT_ASKED",
+      readOnly: true,
+    };
+  }
   if (!createsOnShowOnly(input, message)) return null;
   return {
     summary: "사용자는 이미 있는 것을 보여 달라·알려 달라고만 했습니다. 새로 만드는 카드를 만들지 않았습니다. 읽기 도구(예: search_school_data)로 찾아 그 내용으로 답하세요.",
