@@ -10,6 +10,11 @@
  *    무엇 중 몇 개인지(of)를 적어 범위를 숫자로 남긴다(「학교 전체 수업 7개 중 이 계정의 수업 0개」).
  *  - value: 숫자가 아닌 확정 값(기준 학기, 주소, 날짜 범위).
  * 답 확인(core/answerFacts)은 이 모양을 줄로 바꾼 것만 본다. 도구 결과의 다른 칸은 보지 않는다.
+ *
+ * 답이 꼭 말할 것(requiredLine)은 머리 수(n과 범위 of)뿐이다. 부분(parts)은 답이 그 부분을 말했을 때 수가 맞는지만 본다(partChecks).
+ * 처음(4단계 첫 판)에는 부분까지 모두 꼭 말하게 해, 묻지 않은 등급별 인원(아카데미 관리자 1명·학교 관리자 4명…)을 빠뜨렸다며
+ * 답을 한 번 더 쓰게 했다(2026-12-16 기준선 6회차: ct-teachers-no-zero 2.96 → 4.5 Alt). 묻는 말이 부분 자체이면(남은 입력 교사·학생)
+ * partsOnly로 부분이 머리 수다.
  */
 
 const MAX_PARTS = 12;
@@ -25,11 +30,16 @@ const sumOf = (parts) => parts.reduce((sum, part) => sum + part.n, 0);
  *   of?: { what: string, n: number } | null, overlap?: string, names?: string[], more?: boolean, partsOnly?: boolean }} spec
  * partsOnly: 답이 지킬 것은 부분뿐이고 합은 말하지 않아도 되는 수(예: 남은 입력 교사·학생). 합은 n에 남는다.
  */
-export const count = ({ what, n, unit = "명", basis = "", parts = [], of = null, overlap = "", names = [], more = false, partsOnly = false }) => {
-  const cleanParts = (Array.isArray(parts) ? parts : [])
+const cleanList = (parts) =>
+  (Array.isArray(parts) ? parts : [])
     .map((part) => ({ label: text(part?.label, 40), n: whole(part?.n), ...(part?.unit ? { unit: text(part.unit, 6) } : {}) }))
     .filter((part) => part.label && Number.isFinite(part.n))
     .slice(0, MAX_PARTS);
+
+export const count = ({ what, n, unit = "명", basis = "", parts = [], of = null, overlap = "", names = [], more = false, partsOnly = false, breakdowns = [] }) => {
+  const cleanParts = cleanList(parts);
+  // 부분이 하나뿐이고 전체와 같으면 나눈 것이 없다(「학생 40명: 구성원 40명」). 싣지 않는다.
+  if (!partsOnly && cleanParts.length === 1 && (n == null || whole(n) === cleanParts[0].n)) cleanParts.length = 0;
   const total = n == null && cleanParts.length ? sumOf(cleanParts) : whole(n);
   if (!Number.isFinite(total)) throw new TypeError(`count(${what}): n이 수가 아닙니다`);
   const sameUnit = cleanParts.every((part) => !part.unit || part.unit === unit);
@@ -37,6 +47,13 @@ export const count = ({ what, n, unit = "명", basis = "", parts = [], of = null
   // 부분의 합이 전체와 다르면 까닭이 있어야 한다. 까닭 없이 다르면 도구가 잘못 센 것이다(시험에서 잡는다).
   if (partsSum != null && partsSum !== total && !text(overlap) && process.env.NODE_ENV === "test") {
     throw new Error(`count(${what}): 부분의 합(${partsSum})과 전체(${total})가 다른데 까닭(overlap)이 없습니다`);
+  }
+  // 같은 전체를 다른 갈래로 나눈 수(등급별·역할별·반별). 갈래마다 합이 전체여야 하고, 하나뿐인 칸은 나눈 것이 없어 뺀다.
+  const cleanBreakdowns = (Array.isArray(breakdowns) ? breakdowns : []).map(cleanList).filter((list) => list.length > 1);
+  if (process.env.NODE_ENV === "test" && !more) {
+    for (const list of cleanBreakdowns) {
+      if (sumOf(list) !== total) throw new Error(`count(${what}): 나눈 수의 합(${sumOf(list)})이 전체(${total})와 다릅니다`);
+    }
   }
   return {
     kind: "count",
@@ -50,6 +67,7 @@ export const count = ({ what, n, unit = "명", basis = "", parts = [], of = null
     ...(Array.isArray(names) && names.length ? { names: names.map((name) => text(name, 40)).filter(Boolean).slice(0, MAX_NAMES) } : {}),
     ...(more ? { more: true } : {}),
     ...(partsOnly && cleanParts.length ? { partsOnly: true } : {}),
+    ...(cleanBreakdowns.length ? { breakdowns: cleanBreakdowns } : {}),
   };
 };
 
@@ -69,11 +87,35 @@ export const factLine = (fact) => {
   const overlap = fact.partsSum != null ? [`부분의 합 ${fact.partsSum}${fact.unit}(${fact.overlap})`] : [];
   const names = fact.names?.length ? `: ${fact.names.join(", ")}${fact.more ? " 외" : ""}` : "";
   if (fact.partsOnly) return `${fact.what}: ${parts.join(", ")}${basis}${names}`;
-  return [`${fact.what}: ${scope}${fact.n}${fact.unit}${fact.more ? " 이상" : ""}${basis}`, ...parts, ...overlap].join(", ") + names;
+  const split = (fact.breakdowns || []).map((list) => list.map((part) => `${part.label} ${part.n}${unitOf(part)}`).join(", "));
+  return [`${fact.what}: ${scope}${fact.n}${fact.unit}${fact.more ? " 이상" : ""}${basis}`, ...parts, ...overlap, ...split].join(", ") + names;
 };
 
-/** 도구 결과의 mustSay 칸 → 답 확인 줄. 모양이 아닌 값(옛 문자열 등)은 버린다. */
-export const mustSayLines = (list) => (Array.isArray(list) ? list.filter(isFact).map(factLine).filter(Boolean) : []);
+/** 답이 꼭 말할 줄: 값, 또는 수의 머리(범위 중 n, 기준, 이름). 부분은 partsOnly일 때만. */
+export const requiredLine = (fact) => {
+  if (!isFact(fact)) return "";
+  if (fact.kind === "value" || fact.partsOnly) return factLine(fact);
+  const scope = fact.of ? `${fact.of.what} ${fact.of.n}${fact.unit} 중 ` : "";
+  const basis = fact.basis ? `(${fact.basis})` : "";
+  const names = fact.names?.length ? `: ${fact.names.join(", ")}${fact.more ? " 외" : ""}` : "";
+  return `${fact.what}: ${scope}${fact.n}${fact.unit}${fact.more ? " 이상" : ""}${basis}${names}`;
+};
+
+/** 도구 결과의 mustSay 칸 → 답이 꼭 말할 줄. 모양이 아닌 값(옛 문자열 등)은 버린다. */
+export const mustSayLines = (list) => (Array.isArray(list) ? list.filter(isFact).map(requiredLine).filter(Boolean) : []);
+
+/**
+ * 답이 말하면 맞아야 할 부분 수(partsOnly가 아닌 수의 parts). 같은 라벨이 두 번 나오면 어느 쪽인지 모르니 뺀다.
+ * @returns {Array<{ label: string, n: number, unit: string }>}
+ */
+export const partChecks = (list) => {
+  const parts = (Array.isArray(list) ? list : [])
+    .filter((fact) => isFact(fact) && fact.kind === "count" && !fact.partsOnly)
+    .flatMap((fact) => [...(fact.parts || []), ...(fact.more ? [] : (fact.breakdowns || []).flat())].map((part) => ({ label: part.label, n: part.n, unit: part.unit || fact.unit })));
+  const seen = new Map();
+  for (const part of parts) seen.set(part.label, (seen.get(part.label) || 0) + 1);
+  return parts.filter((part) => seen.get(part.label) === 1 && part.label.length >= 2);
+};
 
 /** 결과에 붙일 mustSay 칸. 빈 목록이면 칸을 만들지 않는다. */
 export const withMustSay = (facts) => {

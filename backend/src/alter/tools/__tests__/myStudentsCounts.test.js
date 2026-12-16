@@ -1,6 +1,6 @@
 import getMyStudents, { requestedCourse, studentCountView } from "../defs/getMyStudents.tool.js";
 import { courseCounts, gradeCounts } from "../lib/myStudents.js";
-import { mustSayLines, stated } from "../../core/counts.js";
+import { mustSayLines, partChecks, stated } from "../../core/counts.js";
 
 describe("내 학생 학년별 셈(2026-12-11 9차: 담임반과 수업 학생을 나누지 않음, 기준 학기 없음)", () => {
   const rows = [
@@ -32,7 +32,8 @@ describe("내 학생 학년별 셈(2026-12-11 9차: 담임반과 수업 학생�
       "| 학년 미기재 | 0명 | 1명 | 1명 |",
       "| **합계** | 3명 | 3명 | **6명** |",
     ]);
-    expect(mustSayLines(view.mustSay)).toEqual(["맡은 학생: 6명, 담임·부담임 반 3명, 수업에서만 3명", "기준: 2026학년도 4쿼터"]);
+    expect(mustSayLines(view.mustSay)).toEqual(["맡은 학생: 6명", "기준: 2026학년도 4쿼터"]);
+    expect(partChecks(view.mustSay)).toEqual([{ label: "담임·부담임 반", n: 3, unit: "명" }, { label: "수업에서만", n: 3, unit: "명" }]);
   });
 
   test("수업 학생만 있으면 학년별 한 열 표다", () => {

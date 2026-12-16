@@ -145,11 +145,31 @@ export const factsLeftOut = (answer, facts = []) => {
   return missingFacts(text, onTopicFacts(text, facts));
 };
 
-/** 빠진 사실을 답 안에 넣어 다시 쓰라는 말(모델에게 한 번 돌려보낼 때). */
-export const factsLeftOutNote = (lines = []) =>
+const escapeRe = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * 답이 말한 부분 수 중 도구가 센 수와 다른 것(core/counts partChecks). 답이 그 부분을 말하지 않았으면 보지 않는다.
+ * 라벨 바로 뒤(쌍점·조사·꾸밈표만 사이에 둠)에 온 첫 수만 그 부분의 수로 읽는다. 「교사 10명 중 6명」처럼
+ * 라벨 뒤에 범위 수가 오는 말을 잘못 읽지 않도록 「중」이 뒤따르는 수는 보지 않는다.
+ * @returns {string[]} 맞는 수로 쓴 줄(「2학년 2반 10명」)
+ */
+export const wrongParts = (answer, parts = []) => {
+  const text = plainNumber(normalizeDates(answer));
+  const out = [];
+  for (const part of Array.isArray(parts) ? parts : []) {
+    const unit = part.unit ? `(?:${escapeRe(part.unit)})` : "";
+    const re = new RegExp(`(?<![가-힣\\d])${escapeRe(part.label)}(?![가-힣\\d])[\\s*_:：(은는이가의]{0,6}(\\d+(?:\\.\\d+)?)(?![\\d.])\\s*${unit}(?!\\s*중)`, "g");
+    const said = [...text.matchAll(re)].map((m) => m[1]);
+    if (said.length && !said.includes(String(part.n))) out.push(`${part.label} ${part.n}${part.unit || ""}`);
+  }
+  return out.slice(0, MAX_FACTS);
+};
+
+/** 빠진 사실(과 틀린 부분 수)을 답 안에 넣어 다시 쓰라는 말(모델에게 한 번 돌려보낼 때). */
+export const factsLeftOutNote = (lines = [], wrong = []) =>
   [
-    "답이 도구가 확인한 다음 사실을 빠뜨렸습니다:",
-    ...lines.map((line) => `- ${line}`),
+    ...(lines.length ? ["답이 도구가 확인한 다음 사실을 빠뜨렸습니다:", ...lines.map((line) => `- ${line}`)] : []),
+    ...(wrong.length ? ["답에 적은 다음 수가 도구가 센 수와 다릅니다. 맞는 수는 이렇습니다:", ...wrong.map((line) => `- ${line}`)] : []),
     "이 사실을 답 본문의 알맞은 자리에 자연스러운 문장으로 넣어 답 전체를 다시 쓰세요. 답 끝에 따로 덧붙이지 말고, 다른 내용과 순서는 그대로 두세요. 도구는 부르지 마세요.",
   ].join("\n");
 
