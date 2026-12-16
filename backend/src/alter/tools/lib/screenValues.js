@@ -11,11 +11,19 @@ const LINE_MAX = 160;
 const OUT_MAX = 6;
 // 입력 칸·선택 상태는 화면 글자보다 지금 값에 가깝다.
 const FIELD_ORDER = ["입력 칸", "선택 상태", "화면 글자"];
+// 낱말 끝 조사(긴 것 먼저). 정규식 대신 목록으로 뗀다.
+const PARTICLES = ["이에요", "인가요", "에서", "으로", "이야", "이", "가", "은", "는", "을", "를", "의", "도", "만", "로"];
+const OFF_ENDS = [": 꺼짐", ":꺼짐"];
+
+const stripParticle = (word) => {
+  const tail = PARTICLES.find((p) => word.length > p.length + 1 && word.endsWith(p));
+  return tail ? word.slice(0, -tail.length) : word;
+};
 
 /** 물은 말의 낱말(조사 떼고 두 글자 이상). */
 export const askWords = (text) =>
-  [...new Set(String(text || "").match(/[A-Za-z]{2,}|[가-힣]{2,}/g) || [])]
-    .map((word) => word.replace(/(에서|으로|이야|이에요|인가요|이|가|은|는|을|를|의|도|만|로)$/u, ""))
+  [...new Set(String(text || "").split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 2))]
+    .map(stripParticle)
     .filter((word) => word.length >= 2 && !STOP.has(word));
 
 const snapshotFields = (ctx) => {
@@ -36,7 +44,7 @@ export const screenValueLines = (ctx, text) => {
     for (const key of FIELD_ORDER) {
       for (const raw of String(fields[key] || "").split("\n")) {
         const line = raw.replace(/\s+/g, " ").trim().slice(0, LINE_MAX);
-        if (!line || /:\s*꺼짐$/.test(line) || out.includes(line)) continue;
+        if (!line || OFF_ENDS.some((end) => line.endsWith(end)) || out.includes(line)) continue;
         const lower = line.toLowerCase();
         if (words.some((word) => lower.includes(word))) out.push(line);
         if (out.length >= OUT_MAX) return out;
