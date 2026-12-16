@@ -1,5 +1,5 @@
 import manageForm from "../defs/manageForm.tool.js";
-import { nearNames, pickTarget, targetAsk } from "../lib/targets.js";
+import { groundedChoice, nearNames, pickTarget, targetAsk } from "../lib/targets.js";
 
 // 이음오피스 아이디어 1: 대상을 고르지 못하면 글 말고 필드(choice)도 돌려주고, 보기 버튼에 들어갈 만큼이면
 // 도구가 묻는 카드를 바로 만든다. 모델이 후보 글을 옮겨 적어 ask_user를 부르는 한 턴이 빠진다.
@@ -82,3 +82,18 @@ describe("쓰기 도구가 카드를 넘긴다", () => {
     expect(out.ask.options[0].label).toBe("1학기 시간표(시간표)");
   });
 });
+
+describe("groundedChoice(#1312 재검증)", () => {
+  const list = [{ id: "a", title: "12월16일 18시 마감 점검 양식" }, { id: "b", title: "12월16일 15시29분 제출 점검" }, { id: "c", title: "12월16일 17시 마감 재점검 양식" }];
+  const opts = (said) => ({ what: "활동", nameOf: (one) => one.title, idOf: (one) => one.id, said });
+  test("새 이름의 낱말만 맞는 여러 활동이면 묻는다", () => {
+    const asked = groundedChoice(list, list[0], opts("그 양식 이름 바꿔 줘. '[Muse 시험] 12월16일 19시 점검 양식'으로 바꿔 줘."));
+    expect(asked.choice.candidates.map((one) => one.id)).toEqual(["a", "c"]);
+  });
+  test("이름 낱말이 없으면 전체가 후보, 이름을 말했으면 묻지 않는다", () => {
+    expect(groundedChoice(list, list[1], opts("그거 바꿔 줘")).choice.candidates).toHaveLength(3);
+    expect(groundedChoice(list, list[1], opts("15시29분 제출 점검 이름 바꿔 줘"))).toBeNull();
+    expect(groundedChoice(list.slice(0, 1), list[0], opts("그거 바꿔 줘"))).toBeNull();
+  });
+});
+

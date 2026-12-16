@@ -96,7 +96,6 @@ const editActivity = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "있는 활동의 문항·제목을 고쳐 달라면 edit_activity로 문항 목록을 먼저 보고, 바꿀 것만 담아 다시 부르세요.",
     "이미 있는 활동을 다시 열어 달라면 edit_activity를 바꿀 것 없이 불러 편집 화면 바로가기를 주세요.",
   ],
   include: (deps = {}) => wantsBoardWork(deps, "form"),

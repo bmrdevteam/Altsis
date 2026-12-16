@@ -106,10 +106,15 @@ const useSkill = defineTool({
     }
     // 열린 편집기가 초안 종류를 정한다. 활동 편집 화면에서 "설문에 문항 추가"를 양식(form-draft)으로 만들면
     // 카드의 「양식에 반영」이 넣을 곳이 없어 아무 일도 하지 않았다(#814). 그 화면의 활동 초안으로 바꾼다.
-    const input = screenDraftSkill(rawInput, ctx.pageContext);
+    // 보드 화면의 「양식」은 활동이다(#1194). 다만 신청서 내기와 이 대화의 양식 초안 고치기는 아래에서 양식 그대로 다룬다.
+    const heard = `${ctx.userMessage ?? ctx.message ?? ""} ${rawInput?.request || ""}`;
+    const asForm = rawInput?.skillId === "form-draft";
+    const filing = asForm && isFilingRequest(ctx.message || rawInput.request);
+    const priorFormEdit = asForm && !filing ? priorFormEditContext(ctx.pageContext, heard) : null;
+    const input = filing || priorFormEdit ? rawInput : screenDraftSkill(rawInput, ctx.pageContext, heard);
     // 모델이 신청서·기안 작성 요청을 새 양식 설계로 잘못 고르는 일을 막는다.
     const openAdminForm = screenAdminForm(ctx.pageContext);
-    if (input.skillId === "form-draft" && isFilingRequest(ctx.message || input.request)) {
+    if (filing) {
       // 지금 연 관리자 양식에 응답을 내라는 말이면 그 양식은 응답을 받지 않는다(#1195: 응답 제출이 양식 초안 카드가 됨).
       return {
         summary: openAdminForm ? adminFormNoResponsesText(openAdminForm) : FILING_GUIDE,
@@ -117,10 +122,6 @@ const useSkill = defineTool({
       };
     }
     // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안을 바탕으로 고친다(#804). 새 양식 만들기가 아니다.
-    const priorFormEdit =
-      input.skillId === "form-draft"
-        ? priorFormEditContext(ctx.pageContext, `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`)
-        : null;
     // 신청서·설문처럼 답을 받는 양식은 보드 활동이다. 열린 관리자 양식을 다듬는 경우만 form-draft로 둔다(#756).
     // 양식 목록 화면도 form-editor라 새 신청 양식이 시간표 초안이 됐다(#1194). 열린 양식이 있을 때만 빼 준다.
     if (

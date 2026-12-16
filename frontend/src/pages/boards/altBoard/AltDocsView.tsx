@@ -131,7 +131,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     getChatSnapshot: () => ({
       summary: `${alterBoardPlace(board.name, !!inCourse).place} 문서 탭 글 ${posts.length}개. 글 본문·댓글은 보드 글 읽기로 읽는다.${inCourse ? ` ${alterBoardPlace(board.name, true).note}` : ""}`,
       items: posts.slice(0, 30).map((one) => ({
-        title: one.title || "글",
+        id: one._id, kind: "post" as const, title: one.title || "글",
         fields: {
           상태: one.isDraft ? "비공개" : "공개",
           작성자: one.authorName || "",

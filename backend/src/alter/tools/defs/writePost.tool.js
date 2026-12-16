@@ -254,7 +254,7 @@ const plan = async (ctx, asked) => {
       input: { ...rest, board: idText(board) },
     };
   }
-  const found = await choosePost(ctx, board, data.post);
+  const found = await choosePost(ctx, board, data.post, { action: data.action });
   if (data.action === "move" && (!data.to || found.error)) return moveChoices(await loadBoards(ctx), board, ...movable(ctx, found)); // 오류 대신 후보(#1261 25R)
   if (found.error) return { error: found.error };
   const { post } = found;

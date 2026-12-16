@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { buildAlterChatPageContext, buildAlterChatPageData } from "../../../services/alterCorePrompt.js";
 import { screenAppUrls } from "../../core/text.js";
+import { screenNumbers, screenOf } from "../../core/screenContext.js";
 
 /**
  * 결과 상한(MAX_TOOL_RESULT_CHARS 20000) 안에 들도록 페이지 데이터를 줄인다. 넘으면 레지스트리가 JSON을 잘라 구조가 깨진다.
@@ -34,15 +35,21 @@ export default defineTool({
     const page = ctx?.pageContext && typeof ctx.pageContext === "object" ? ctx.pageContext : {};
     const summary = buildAlterChatPageContext({ ...screen, sourceText: page.sourceText });
     const data = buildAlterChatPageData(page.chatSnapshot);
+    // 숫자 칸의 개수·합·평균·최소·최대는 코드가 센다(계획 5단계). 모델이 표를 다시 읽어 세지 않게 한다.
+    const view = screenOf(page);
+    const numbers = screenNumbers(view.items).map(
+      (n) => `- ${n.field}: 값 있는 항목 ${n.count}개${n.blank ? `(빈 칸 ${n.blank}개 제외)` : ""}, 합 ${n.sum}, 평균 ${n.mean}, 최소 ${n.min}, 최대 ${n.max}`
+    );
+    const numberBlock = numbers.length ? `\n## 숫자 칸 계산(코드${view.partial ? ", 화면에 보이는 항목만" : ""})\n${numbers.join("\n")}` : "";
     // 화면에 보이는 이 앱의 주소(공개 웹사이트의 공개 URL 등)는 답에 남긴다(#968). 화면 글은
     // pageNote가 아니라 이 도구 결과로 오므로, 여기서 출처 주소로 넘겨야 답을 다듬을 때 지워지지 않는다.
     const screenUrls = screenAppUrls(`${summary}\n${data}`).filter((url) => url.startsWith("https://"));
     return {
       sourceUrls: screenUrls.length ? screenUrls : undefined,
-      summary: `${summary || "현재 화면 정보가 없습니다."}${data && data.length > PAGE_DATA_CHARS ? `\n${CUT_NOTE}` : ""}`,
+      summary: `${summary || "현재 화면 정보가 없습니다."}${numberBlock}${data && data.length > PAGE_DATA_CHARS ? `\n${CUT_NOTE}` : ""}`,
       // summary는 모델용 마크다운이라 화면 단계에는 짧은 말을 따로 준다.
       display: summary ? `${String(screen.label || screen.boardName || "현재 화면").slice(0, 40)} 읽음` : "화면 정보 없음",
-      pageType: String(screen.pageType || "general"),
+      pageType: view.kind !== "general" ? view.kind : String(screen.pageType || "general"),
       pageData: data ? data.slice(0, PAGE_DATA_CHARS) : undefined,
       pageDataTruncated: data && data.length > PAGE_DATA_CHARS ? true : undefined,
     };

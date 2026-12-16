@@ -202,6 +202,18 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(others.summary).toMatch(/지금 연 글은 고칠 수 없는 글입니다/);
   });
 
+  test("「그 글 공개해 줘」에 비공개 글이 여럿이면 모델이 고른 글 대신 묻는다(#1312 재검증)", async () => {
+    const drafts = ["점검 1", "점검 2", "점검 3"].map((title, i) => myPost({ _id: String(i + 1).repeat(24), title }));
+    const deps = { loadMyPosts: async () => [...drafts, myPost({ _id: "a".repeat(24), title: "공개된 글", isDraft: false })] };
+    const asked = await writePost.propose(ctx({ deps, userMessage: "그 글 공개해 줘" }), { action: "publish", board: "기말", post: "점검 2" });
+    expect(asked.summary || asked.error).toMatch(/글이 3개입니다/);
+    // 사용자가 제목을 말했거나 비공개 글이 하나뿐이면 그대로 카드.
+    const named = await writePost.propose(ctx({ deps, userMessage: "점검 2 공개해 줘" }), { action: "publish", board: "기말", post: "점검 2" });
+    expect(named.input).toMatchObject({ action: "publish", post: "2".repeat(24) });
+    const one = await writePost.propose(ctx({ deps: { loadMyPosts: async () => [drafts[0]] }, userMessage: "그 글 공개해 줘" }), { action: "publish", board: "기말", post: "점검 1" });
+    expect(one.input).toMatchObject({ action: "publish", post: "1".repeat(24) });
+  });
+
   test("보드 없이 제목만 주면 그 글이 있는 보드를 찾는다(#773)", async () => {
     const other = { _id: "f".repeat(24), name: "3학년 국어" };
     const deps = {

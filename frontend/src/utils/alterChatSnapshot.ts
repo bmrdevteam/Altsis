@@ -1,7 +1,4 @@
-/**
- * Alter chat용 페이지 데이터 스냅샷 유틸
- * @description 페이지에 이미 로드된 데이터만 요약·길이 제한해 서버로 보낸다.
- */
+/** Alter chat용 페이지 데이터 스냅샷 유틸: 페이지에 이미 로드된 데이터만 요약·길이 제한해 서버로 보낸다. */
 import { summarizeFileCellValue } from "editor/functions/fileCell";
 import {
   extractSyllabusChoiceFields,
@@ -10,6 +7,8 @@ import {
 } from "./syllabusAiFields";
 
 export type TAlterChatSnapshotItem = {
+  /** 항목 id와 종류(보드 활동·글). 백엔드 화면 모양(alter/core/screenContext.js)이 대상 후보로 쓴다. */
+  id?: string; kind?: "activity" | "post";
   title: string;
   fields?: Record<string, string>;
 };
