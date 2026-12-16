@@ -492,7 +492,7 @@ export default defineTool({
     try {
       const load = ctx.listMyCourses || listMyCourses;
       const loadSchool = () => load(ctx.academyId, schoolId, seasonId, userId, SCHOOL_COURSES_MAX, { school: true }); // 수업 > 전체 목록과 같음(#1179·#900)
-      if (rawArgs.scope === "school") return schoolCoursesResult(await loadSchool());
+      if (rawArgs.scope === "school") return schoolCoursesResult(await loadSchool(), SCHOOL_COURSES_MAX, { who: ctx.user?.userName });
       const courses = await load(ctx.academyId, schoolId, seasonId, userId, limit);
       const userMessage = ctx.userMessage ?? ctx.message ?? "";
       const now = ctx.now ? new Date(ctx.now) : new Date();
@@ -519,7 +519,7 @@ export default defineTool({
         season
       );
       const result = myCoursesResult(withPlans, { userMessage, dayEvents, weekDays, remaining, now });
-      const reach = manager && !withPlans.length ? ' 내가 맡거나 개설한 수업이 없습니다. 이 계정은 학교 관리자라 학교 전체 수업은 scope "school"로 봅니다.' : "";
+      const reach = withPlans.length ? "" : ` 이 계정${ctx.user?.userName ? `(${ctx.user.userName})` : ""}이 교사·개설자인 이번 학기 수업은 0개입니다. 내 수업을 물었으면 없다고 답하세요.${manager ? ' 학교 전체 수업은 사용자가 학교 전체를 물을 때만 scope "school"로 보고, 그 수업을 내 수업이라 부르지 마세요.' : ""}`;
       const named = await withNamedSchoolCourses({ result, mine: withPlans, userMessage, loadSchool });
       return reach ? { ...named, summary: `${named.summary}${reach}` } : named;
     } catch (err) {

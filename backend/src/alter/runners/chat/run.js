@@ -103,7 +103,9 @@ export const runChatAgent = (args = {}) =>
           },
         }
       : withNote;
-    const result = await runAlterAgent({ ...prepared, skillGate: turned.skillGate });
+    const ran = await runAlterAgent({ ...prepared, skillGate: turned.skillGate });
+    // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다).
+    const result = { ...ran, model: String(prepared.provider?.model || "") };
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
     return customSkill
       ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }

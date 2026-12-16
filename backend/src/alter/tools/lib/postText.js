@@ -14,6 +14,22 @@ export const clip = (line) => {
   const plain = String(line).replace(/^(?:[#>*\-\s]+|\d+\.\s+)+/, "").replace(/\*\*|__|`/g, "").trim();
   return plain.length > 40 ? `${plain.slice(0, 40)}…` : plain;
 };
+/** 카드 표에 보일 본문: 마크다운 머리·목록 기호를 걷고 줄을 「 / 」로 잇는다(카드 칸은 200자에서 잘림). */
+export const plainBody = (text) =>
+  String(text || "")
+    .split("\n")
+    .map((row) => row.replace(/^[#>*\-\s]+/, "").replace(/\*\*/g, "").trim())
+    .filter(Boolean)
+    .join(" / ");
+/** 글쓰기 확인 카드의 표(#706): 누르기 전에 본문까지 본다(2026-12-16 기준선 fd-board-post: 요약은 글자 수와 첫 줄만). */
+export const postCard = (boardName, data, publish) => ({
+  fields: [
+    { label: "보드", value: boardName },
+    { label: "제목", value: data.title },
+    { label: "공개", value: publish ? "바로 공개" : "비공개 초안" },
+    { label: "본문", value: plainBody(data.content) },
+  ],
+});
 export const bodyLines = (text) => String(text || "").split("\n").map((line) => line.trim()).filter(Boolean);
 
 /** 본문을 바꿀 때 카드에 적을 말: 바뀐 줄 수와 첫 곳. 사용자가 "그곳만" 바뀌는지 눌러 보기 전에 안다. */

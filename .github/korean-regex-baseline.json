@@ -26,7 +26,6 @@
     "backend/src/alter/core/errors.js": 2,
     "backend/src/alter/core/koDates.js": 32,
     "backend/src/alter/core/pastedInstructions.js": 4,
-    "backend/src/alter/core/pendingClaims.js": 2,
     "backend/src/alter/core/searchTerms.js": 5,
     "backend/src/alter/core/statedAmounts.js": 2,
     "backend/src/alter/core/stepText.js": 3,
