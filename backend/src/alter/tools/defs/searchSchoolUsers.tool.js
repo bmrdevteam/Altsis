@@ -102,7 +102,8 @@ export default defineTool({
         ? `${scope} 중 이 이름 조건에 맞지 않는 나머지 ${missed.length}명${missed.length <= 12 ? `: ${missed.map((row) => row.name).join(", ")}` : ""}`
         : "";
       // 학교 전체 계정 수는 요약에만 싣는다. 답이 지킬 수(mustSay)에 넣으면 답에 꼭 넣으라고 돌려보내 범위 수처럼 말하게 된다(#1460 재검증).
-      const missedCount = missed.length ? count({ what: `${scope} 중 이 이름 조건에 맞지 않는 나머지`, n: missed.length, names: missed.length <= 12 ? missed.map((row) => row.name) : [] }) : null;
+      // 나머지 수는 꼭 말할 것이 아니다(묻지 않은 쪽). 말하면 맞아야 한다(optional 「나머지」). 꼭 말하게 하면 맞는 답도 한 번 다시 썼다(기준선 7회차).
+      const missedCount = missed.length ? count({ what: `${scope} 중 이 이름 조건에 맞지 않는 나머지`, n: missed.length, names: missed.length <= 12 ? missed.map((row) => row.name) : [], optional: "나머지" }) : null;
       const levelFact = levelLeftFact(users, registrations || [], { pick, level: scopeArgs.level, role: scopeArgs.role, query: args.query, exclude: args.exclude, season: season.label, cond });
       const allNote = scope !== "학교 사용자" ? `학교에 속한 계정 전체(모든 역할)는 ${all}명으로, ${scope} 수와 다릅니다` : "";
       if (!rows.length) {
@@ -142,6 +143,7 @@ export default defineTool({
           ...(named ? { of: { what: scope, n: pool.length } } : {}),
           n: rows.length,
           basis: where,
+          basisRequired: Boolean(args.semester),
           more: Boolean(partial),
           breakdowns: [levels, roles, ...(onlyStudents ? [students.grade, students.group] : [])],
         }),

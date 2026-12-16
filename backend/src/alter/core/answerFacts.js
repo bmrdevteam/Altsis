@@ -48,7 +48,9 @@ const mentions = (answer, { number, unit }) => {
  * "남은 입력: 교사 입력 123개, 학생 입력 39개"처럼 머리말 뒤에 쉼표로 이어진 줄은 조각마다 보고,
  * 빠진 조각만 머리말과 함께 남긴다(2026-12-11 8차: 답이 학생 39개를 이미 말했는데 줄 전체를 붙여 되풀이).
  */
-const missingPart = (line, answer) => {
+const missingPart = (line, answer, only = null) => {
+  // 줄이 볼 숫자를 정해 왔으면(core/counts mustSayChecks: 센 수·범위 수) 그 숫자만 본다. 다 말했으면 "", 아니면 줄 전체.
+  if (Array.isArray(only)) return only.every((token) => mentions(answer, token)) ? "" : line;
   const tokens = factTokens(line);
   if (!tokens.length || tokens.every((token) => mentions(answer, token))) return "";
   const head = line.match(/^([^:：]{1,40})[:：]\s*(.+)$/);
@@ -87,14 +89,18 @@ export const factOnly = (line) =>
     .trim();
 
 /** 답이 빠뜨린 사실 줄. 숫자가 없는 사실은 보지 않고, 지시 문장은 빼고 본다. */
+/** 사실 한 칸의 줄. 칸은 줄 문자열이거나 { line, tokens }(core/counts mustSayChecks)다. */
+export const factLineOf = (row) => String((row && typeof row === "object" ? row.line : row) || "");
+const factTokensOf = (row) => (row && typeof row === "object" && Array.isArray(row.tokens) ? row.tokens : null);
+
 export const missingFacts = (answer, facts = []) => {
   const seen = new Set();
   const out = [];
   for (const raw of Array.isArray(facts) ? facts : []) {
-    const line = factOnly(String(raw || "").replace(/\s+/g, " ").trim()).slice(0, MAX_LINE);
+    const line = factOnly(factLineOf(raw).replace(/\s+/g, " ").trim()).slice(0, MAX_LINE);
     if (!line || seen.has(line)) continue;
     seen.add(line);
-    const part = missingPart(line, answer);
+    const part = missingPart(line, answer, factTokensOf(raw));
     if (part) out.push(part);
   }
   return out.slice(0, MAX_FACTS);
@@ -112,7 +118,8 @@ const subjectWord = (line) => {
  * 모델이 곁가지로 불러 놓고 답에 쓰지 않은 도구의 사실은 붙이지 않는다
  * (#705: 개설 수업 승인 점검 답 끝에 「맡은 학생: 모두 30명」「기준: 2026 2학기」가 붙음).
  */
-const groupOnTopic = (answer, lines) => {
+const groupOnTopic = (answer, rows) => {
+  const lines = rows.map(factLineOf);
   if (lines.some((line) => factTokens(line).some((token) => mentions(answer, token)))) return true;
   const word = subjectWord(lines[0]);
   return Boolean(word) && String(answer || "").includes(word);
@@ -129,7 +136,7 @@ export const onTopicFacts = (answer, facts = []) => {
   if (!list.some(Array.isArray)) return list;
   return list
     .map((row) => (Array.isArray(row) ? row : [row]))
-    .map((rows) => rows.map((row) => String(row || "").trim()).filter(Boolean))
+    .map((rows) => rows.filter((row) => factLineOf(row).trim()))
     .filter((rows) => rows.length && groupOnTopic(answer, rows))
     .flat();
 };

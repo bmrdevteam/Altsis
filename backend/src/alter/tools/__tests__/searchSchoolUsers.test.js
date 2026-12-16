@@ -123,13 +123,16 @@ describe("search_school_users(#1159)", () => {
     const lacks = await run(manager, { seasonRole: "teacher", exclude: "0" }, extra);
     expect(lacks.users.map((row) => row.name)).toEqual(["박원장", "이관리", "김교사", "정신규"]);
     expect(mustSayLines(lacks.mustSay)[0]).toBe("이름에 「0」이 들어가지 않은 사람: 2026학년도 2학기 교사 5명 중 4명(2026학년도 2학기 기준)");
-    expect(mustSayLines(lacks.mustSay)).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지: 1명: 선생님01");
+    // 나머지는 꼭 말할 것이 아니고, 말하면 맞아야 한다(기준선 7회차: 맞는 답도 나머지를 넣으라고 다시 씀).
+    expect(mustSayLines(lacks.mustSay).join("\n")).not.toContain("나머지");
+    expect(partChecks(lacks.mustSay)).toContainEqual({ label: "나머지", n: 1, unit: "명" });
+    expect(wrongParts("교사 2명 중 1명입니다. 나머지 2명은 0이 들어갑니다.", partChecks(lacks.mustSay))).toEqual(["나머지 1명"]);
     expect(mustSayLines(lacks.mustSay).join(" ")).not.toContain("8명");
     expect(lacks.summary).toContain("학교에 속한 계정 전체(모든 역할)는 8명으로");
     // 부정 조건을 긍정 query로 잘못 불러도 범위 수와 나머지 이름이 있어 뒤집어 세지 않는다.
     const has = await run(manager, { seasonRole: "teacher", query: "0" }, extra);
     expect(mustSayLines(has.mustSay)[0]).toMatch(/^이름·아이디에 「0」이 들어간 사람: 2026학년도 2학기 교사 5명 중 1명/);
-    expect(mustSayLines(has.mustSay)).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지: 4명: 박원장, 이관리, 김교사, 정신규");
+    expect(partChecks(has.mustSay)).toContainEqual({ label: "나머지", n: 4, unit: "명" });
     // 「교사」에 등급 member를 넣어도 관리자 등급 교사를 뺐다고 적고, 등급 없이 센 수를 함께 준다(#1475 #1483).
     const members = await run(manager, { seasonRole: "teacher", level: "member", exclude: "0" }, extra);
     expect(mustSayLines(members.mustSay)).toContain(

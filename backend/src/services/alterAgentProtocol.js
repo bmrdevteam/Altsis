@@ -19,8 +19,8 @@ import { calendarLines } from "../alter/core/koDates.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
 import { unbackedLookup, unbackedWrite } from "../alter/core/unbackedLookup.js";
-import { factsLeftOut, factsLeftOutNote, wrongParts } from "../alter/core/answerFacts.js";
-import { mustSayLines, partChecks } from "../alter/core/counts.js";
+import { factLineOf, factsLeftOut, factsLeftOutNote, wrongParts } from "../alter/core/answerFacts.js";
+import { mustSayChecks, partChecks } from "../alter/core/counts.js";
 import { offerCardNote, offerOf } from "../alter/core/offerCard.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
@@ -524,7 +524,7 @@ export const runAgentLoop = async ({
   const readCalls = new Set();
   // 같은 호출 되풀이·이어진 실패를 일찍 끊고 까닭을 남긴다(core/loopStop.js).
   const guard = createLoopGuard(stableArgs);
-  const answerFactList = () => [...factsByTool.values()].flat();
+  const answerFactList = () => [...factsByTool.values()].flat().map(factLineOf);
   // 답이 빠뜨린 도구 사실(카드·영어 턴은 안 봄). 답을 끝내는 모든 길이 거친다(#1475).
   // 돌려줄 것이 없으면 null, 있으면 { missing, wrong }(빠진 사실 줄, 틀린 부분 수).
   const factsToCheck = (answer) => {
@@ -533,7 +533,7 @@ export const runAgentLoop = async ({
     const wrong = wrongParts(answer, [...partsByTool.values()].flat());
     return missing.length || wrong.length ? { missing, wrong } : null;
   };
-  if (seed?.mustSay?.length) { factsByTool.set("_preload", mustSayLines(seed.mustSay)); partsByTool.set("_preload", partChecks(seed.mustSay)); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
+  if (seed?.mustSay?.length) { factsByTool.set("_preload", mustSayChecks(seed.mustSay)); partsByTool.set("_preload", partChecks(seed.mustSay)); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
   // 도구가 돌려준 사실의 짧은 사본. 답을 다시 손보는 단계(추천 고쳐 쓰기)가 답에 없던 확인된 사실
   // (예: 화요일 5·6교시가 연속 수업)을 근거로 쓸 수 있게 한다. 화면이나 응답으로는 내보내지 않는다.
   const evidence = [];
@@ -584,7 +584,7 @@ export const runAgentLoop = async ({
       ...(confirmation ? { confirmation } : {}),
       ...(askCard ? { ask: askCard } : {}),
       ...(answerFactList().length
-        ? { answerFacts: answerFactList(), answerFactGroups: [...factsByTool.values()].filter((rows) => rows.length) }
+        ? { answerFacts: answerFactList(), answerFactGroups: [...factsByTool.values()].filter((rows) => rows.length).map((rows) => rows.map(factLineOf)) }
         : {}),
       ...(evidence.length ? { evidence: [...evidence] } : {}),
       ...(verbatim.size ? { verbatim: [...verbatim] } : {}),
@@ -682,7 +682,7 @@ export const runAgentLoop = async ({
       if (!data?.error) noteEvidence(action.name, data);
       noteVerbatim(data); // 못 한 결과도 「」 이름은 실제 이름이다(#1242 21라운드: 관리자 양식 안내 결과의 제목에 요일이 끼었다).
       // 답이 지킬 수와 값은 core/counts의 모양(mustSay) 하나로만 받는다(계획 4단계).
-      factsByTool.set(action.name, mustSayLines(data?.mustSay).map((line) => line.slice(0, 160)));
+      factsByTool.set(action.name, mustSayChecks(data?.mustSay));
       partsByTool.set(action.name, partChecks(data?.mustSay));
       if (Array.isArray(data?.sourceUrls)) {
         for (const url of data.sourceUrls) {
