@@ -70,6 +70,7 @@ export const TOOL_LABELS: Record<string, string> = {
   confirm_course: "수업 승인",
   manage_record_form: "기록 양식 관리",
   read_form_responses: "응답 정리",
+  submit_form_response: "응답 내기",
   grade_responses: "채점",
   set_grading: "채점 방식",
   copy_activity: "활동 복제",
