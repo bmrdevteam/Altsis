@@ -17,6 +17,7 @@ import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit } from "../../core/draftEdit.js";
 import { quoteWith } from "../../core/particle.js";
+import { weekendNote } from "../../core/weekendFacts.js";
 
 
 const TITLE_MAX = 120;
@@ -114,9 +115,12 @@ export default defineTool({
         .filter(Boolean)
         .join(" ");
     }
+    // 문서 날짜가 주말이면 답에서 짚게 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
+    const weekend = weekendNote({ message: request, texts: [content], now: ctx.now ? new Date(ctx.now) : undefined });
+    const weekendLine = weekend ? ` 답에서 이 한 줄을 그대로 전하세요: ${weekend}` : "";
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${editNote ? ` ${editNote}` : ""}`,
+      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${editNote ? ` ${editNote}` : ""}${weekendLine}`,
       display: `「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`,
       draft: { kind: "document", title, content, docType: "general", writeMode: edited ? "refine" : "create" },
     };

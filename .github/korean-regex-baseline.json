@@ -6,7 +6,7 @@
   "files": {
     "backend/src/alter/agent/cannotAnswer.js": 4,
     "backend/src/alter/agent/inlineDraft.js": 1,
-    "backend/src/alter/agent/outputCheck.js": 13,
+    "backend/src/alter/agent/outputCheck.js": 10,
     "backend/src/alter/agent/requiredReads.js": 19,
     "backend/src/alter/agent/reviewDraft.js": 1,
     "backend/src/alter/agent/runAlterAgent.js": 1,
