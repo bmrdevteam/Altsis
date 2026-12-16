@@ -100,7 +100,7 @@ const pickCourse = (ctx, target, said) => {
   if (!target.courses.length) return { error: "이번 학기에 내가 개설했거나 멘토인 수업이 없습니다." };
   const picked = matchCourse(target.courses, "", said);
   if (picked.ambiguous) return { error: `이름이 맞는 수업이 여럿입니다: ${picked.ambiguous.slice(0, 8).map((row) => row.classTitle).join(", ")}. 어느 수업인지 사용자에게 물으세요.` };
-  if (!picked.course) return { error: `「${said}」 이름의 내 수업을 찾지 못했습니다. 내 수업: ${target.courses.slice(0, 8).map((row) => row.classTitle).join(", ")}.` };
+  if (!picked.course) return { error: `「${said}」 이름의 내 수업을 찾지 못했습니다. 내 수업: ${target.courses.slice(0, 8).map((row) => row.classTitle).join(", ")}. 새로 여는 수업이면 create_course로 개설합니다(있는 다른 수업을 고치는 카드로 대신하지 마세요).` };
   return { course: picked.course };
 };
 
@@ -267,18 +267,14 @@ const manageCourse = defineTool({
     // #1199: 기능이 없다고 하거나 학생 초대·강의실 같은 다른 일을 보기로 내밀었다. 화면에는 있다(수업 수정의 「교사」 칸).
     "수업 담당 교사 바꾸기·더하기는 Alter가 저장하지 않습니다. 수업 화면 「수정」의 「교사」 칸 옆 「수정」에서 교사를 고르고 저장합니다(그 수업 교사나 학교 관리자, 새 교사가 승인해야 승인 완료). 기능이 없다고 하거나 초대·강의실을 보기로 주지 마세요.",
   ],
-  // 이 도구가 하지 않는 수업 일(routing/rules/notFor.js). 폐강을 정원 「제한 없음」 카드로, 새 수업 개설을 있는 수업 설정으로 바꿔 치웠다(#797 #798).
+  // 이 도구가 하지 않는 수업 일(routing/rules/notFor.js). 폐강을 정원 「제한 없음」 카드로 바꿔 치웠다(#797).
+  // 새 수업 개설은 이제 create_course가 한다(#1159 P1-11). 없는 이름의 수업은 pickCourse가 create_course로 보낸다.
   notFor: [
     {
       asks: /폐강|폐지|(?:수업|강좌|과목)(?:을|를)?\s*(?:삭제|지워|지우|없애|닫아|닫고|문\s*닫)/,
       unless: /정원만|강의실만/,
       say:
         "수업 폐강·삭제는 Alter가 하지 않습니다. Altsis에는 수강생을 그대로 둔 채 수업만 닫는 기능이 없고, 수업을 지우려면 수업 화면(수업 > 개설 수업 또는 담당 수업에서 그 수업 열기)의 「삭제」 버튼을 씁니다. 담당 수업에서 지우면 수강생 평가도 함께 지워지고, 개설자는 수강생이 있는 수업을 지울 수 없습니다.",
-    },
-    {
-      asks: /개설\s*(?:해|하고|하려|할래|요청)|새로\s*(?:열|만들|개설)|새\s*수업|신규\s*(?:수업|강좌)|(?:수업|강좌)(?:을|를)?\s*(?:새로\s*)?(?:만들어|열어)\s*(?:줘|주세요|줄래)/,
-      say:
-        "새 수업 개설은 Alter가 저장하지 않습니다. 수업 > 「수업 개설」 화면에서 개설하고, 그 화면에서 Alter에게 강의계획서 칸 초안을 채워 달라고 할 수 있습니다(syllabus-draft). 요청에 나온 수업 이름은 새로 여는 수업이니 이미 있는 수업처럼 말하지 말고, 있는 다른 수업의 정원·강의실 바꾸기로 대신 권하지 마세요.",
     },
   ],
   include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "course"),

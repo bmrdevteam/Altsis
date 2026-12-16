@@ -24,7 +24,8 @@ const VARIANTS = [
   { id: "chat-not-board", protocol: "native", mode: "chat", deps: { boardWork: false }, budget: 6500 },
   // 2026-12-16 #1159 P1 관리자 도구 묶음(권한 예외·학교 대시보드)으로 22000 → 24000. 실제 턴은 갈래(deps.work)만 실어 이보다 훨씬 짧다.
   // 2026-12-16 계획 3단계: 쓰기 도구마다 next_steps 칸(인자 줄 약 40자 × 쓰기 도구 수)이 붙어 24000 → 25600. defer_steps 도구는 지움.
-  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 25600 },
+  // #1159 P1-11: 새 쓰기 도구 create_course의 안내 한 줄과 next_steps 칸으로 25600 → 25700.
+  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 25700 },
   { id: "chat-trigger", protocol: "native", mode: "chat", deps: { includeTriggerTool: true }, budget: 6500 },
   { id: "schedule", protocol: "native", mode: "schedule", deps: { includeScheduleTool: false }, budget: 5000 },
   {

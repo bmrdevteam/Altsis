@@ -102,6 +102,8 @@ export const FAMILIES = {
   "steps-after-card": "카드 뒤 남은 단계",
   "screen-value": "화면 값 읽기",
   count: "세기",
+  // 새 도구 시나리오(cases/newTools.js)
+  "new-course": "새 수업 개설",
 };
 
 export default baseline;

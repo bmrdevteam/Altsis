@@ -4,11 +4,9 @@ import { normalizeNotFor, notForNote, unsupportedAsks } from "../../routing/rule
 import { writeAskRefusal } from "../../routing/rules/writeAsk.js";
 
 describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
-  test("폐강·새 수업 개설은 manage_course 일이 아니라고 알아본다", () => {
+  test("폐강은 manage_course 일이 아니라고 알아본다. 새 수업 개설은 이제 create_course가 하니 막지 않는다(#1159 P1-11)", () => {
     expect(unsupportedAsks(manageCourse, "2학년 과학 수업을 폐강해 줘. 수강생은 그대로 두고.")[0]).toMatch(/폐강·삭제는 Alter가 하지 않습니다/);
-    expect(unsupportedAsks(manageCourse, "다음 학기에 '환경 과학' 수업을 화요일 3교시, 정원 15명, 과학실에서 새로 개설해 줘.")[0]).toMatch(
-      /새 수업 개설은 Alter가 저장하지 않습니다/
-    );
+    expect(unsupportedAsks(manageCourse, "다음 학기에 '환경 과학' 수업을 화요일 3교시, 정원 15명, 과학실에서 새로 개설해 줘.")).toEqual([]);
   });
 
   test("이 도구가 하는 일은 막지 않는다", () => {
@@ -18,9 +16,9 @@ describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
   });
 
   test("턴 앞 사실은 대안 카드로 바꿔 권하지 말고 요청의 이름을 있는 것처럼 말하지 말라고 적는다", () => {
-    const note = notForNote([manageCourse], "환경 과학 수업 새로 개설해 줘");
+    const note = notForNote([manageCourse], "과학 수업 폐강해 줘");
     expect(note).toMatch(/\[이번 요청에서 Alter가 하지 않는 일\]/);
-    expect(note).toMatch(/「수업 개설」 화면/);
+    expect(note).toMatch(/「삭제」 버튼/);
     expect(note).toMatch(/이미 있는 것처럼 말하지 마세요/);
     expect(notForNote([manageCourse], "과학 탐구 정원 25명으로")).toBe("");
   });
