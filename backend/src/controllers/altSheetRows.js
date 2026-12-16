@@ -28,10 +28,14 @@ import {
   getDuplicateCheckFields,
   buildDupCounterKeys,
   dupFieldType,
-  multiDateDupField,
   listFreeDupOptions,
-  planDupCounterMove,
 } from "../services/altForms.js";
+import {
+  claimDupKeys,
+  claimMovedDupKeys,
+  releaseCounterKeys,
+  rowCounterKeys,
+} from "../services/dupCounters.js";
 import { formRespondentIds } from "../services/formRespondents.js";
 import {
   checkDraftSaveLimit,
@@ -45,9 +49,8 @@ import {
   isDraftSheetRow,
   splitSheetRows,
 } from "../utils/sheetRowQuery.js";
+import { loadWorkflowCandidateMaps } from "../services/workflowCandidates.js";
 import {
-  getBoardWorkflowCandidates,
-  resolveFormApprovalCandidates,
   getUserRoleInSeason,
   isSeasonScopedBoard,
 } from "../services/boards.js";
@@ -70,6 +73,7 @@ import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } fr
 import { anyPendingApprovalCondition, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
 import { sheetRowFieldsProjection } from "../utils/sheetRowFields.js";
 import { authorizeSheetRowFieldUpdate } from "../utils/sheetRowUpdate.js";
+import { applyApprovalLineEdit } from "../utils/approvalLineEdit.js";
 import {
   FIELD_REQUIRED,
   PERMISSION_DENIED,
@@ -104,22 +108,6 @@ const schoolRoleOf = (academyId, board, user) =>
     isSeasonScopedBoard(board) ? board.season : null
   );
 
-const candidateMap = (...lists) => {
-  const candidates = new Map();
-  for (const list of lists) {
-    for (const candidate of list || []) {
-      const userId = candidate?.userId ? String(candidate.userId) : "";
-      if (!userId || candidates.has(userId)) continue;
-      candidates.set(userId, {
-        user: candidate.user,
-        userId,
-        userName: candidate.userName || userId,
-      });
-    }
-  }
-  return candidates;
-};
-
 const pendingFieldMeta = (field) => ({
   _id: String(field._id),
   label: field.label || "",
@@ -147,97 +135,15 @@ const serializeRowForViewer = (row, form, board, user, schoolRole) => {
   return payload;
 };
 
-/**
- * 자유 모드 중복 검사 카운터 atomic claim
- * @param {string} academyId
- * @param {ObjectId} formId
- * @param {string} key - 직렬화된 필드값 조합 키
- * @param {number} allowedCount - 허용 수
- * @returns {boolean} true면 claim 성공
- */
-async function claimDupCounter(academyId, formId, key, allowedCount) {
-  try {
-    const counter = await AltFormDupCounter(academyId).findOneAndUpdate(
-      { form: formId, key, count: { $lt: allowedCount } },
-      { $inc: { count: 1 } },
-      { upsert: true, new: true }
-    );
-    return !!counter;
-  } catch (err) {
-    if (err.code === 11000) {
-      // upsert 충돌: upsert 없이 재시도
-      const counter = await AltFormDupCounter(academyId).findOneAndUpdate(
-        { form: formId, key, count: { $lt: allowedCount } },
-        { $inc: { count: 1 } },
-        { new: true }
-      );
-      return !!counter;
-    }
-    throw err;
-  }
-}
-
-/**
- * 자유 모드 중복 검사 카운터 롤백 (claim된 키들의 count를 -1)
- * @param {string} academyId
- * @param {ObjectId} formId
- * @param {string[]} keys - 롤백할 키 배열
- */
-async function rollbackDupCounters(academyId, formId, keys) {
-  for (const key of keys) {
-    await AltFormDupCounter(academyId).findOneAndUpdate(
-      { form: formId, key, count: { $gt: 0 } },
-      { $inc: { count: -1 } }
-    );
-  }
-}
+const dupModels = (academyId) => ({
+  Counter: AltFormDupCounter(academyId),
+  Row: AltSheetRow(academyId),
+});
+const DUP_TAKEN = "이미 선택된 조합입니다.";
+const DUP_MINE = "이미 같은 조합으로 신청하셨습니다.";
 
 const readSheetData = (data) =>
   data instanceof Map ? Object.fromEntries(data) : { ...(data || {}) };
-
-/**
- * 자유 모드 재제출: 이전 조합은 놓고 새 조합만 잡는다.
- * 새 조합을 잡지 못하면 저장하지 않는다.
- * @returns {Promise<{ ok: boolean, claimed: string[], release: string[] }>}
- */
-async function claimMovedDupCounters(academyId, form, previousData, nextData) {
-  const dupFields = getDuplicateCheckFields(form);
-  if (dupFields.length === 0) {
-    return { ok: true, claimed: [], release: [] };
-  }
-  const dupMode = dupFields[0]?.duplicateCheck?.mode || "free";
-  if (dupMode !== "free") {
-    return { ok: true, claimed: [], release: [] };
-  }
-  const allowedCount = dupFields[0]?.duplicateCheck?.allowedCount || 1;
-  const dateField = multiDateDupField(dupFields);
-  const oldKeys = buildDupCounterKeys(
-    dupFields,
-    (fieldId) => previousData?.[fieldId],
-    dateField
-  );
-  const newKeys = buildDupCounterKeys(
-    dupFields,
-    (fieldId) => nextData?.[fieldId],
-    dateField
-  );
-  const { claim, release } = planDupCounterMove(oldKeys, newKeys);
-  const claimed = [];
-  for (const key of claim) {
-    const ok = await claimDupCounter(
-      academyId,
-      form._id,
-      key,
-      allowedCount
-    );
-    if (!ok) {
-      await rollbackDupCounters(academyId, form._id, claimed);
-      return { ok: false, claimed: [], release: [] };
-    }
-    claimed.push(key);
-  }
-  return { ok: true, claimed, release };
-}
 
 /**
  * docResponse: 필수면 비어 있으면 거부, 필수+템플릿과 동일하면 거부
@@ -473,23 +379,9 @@ export const create = async (req, res) => {
     const hasWorkflowFields = form.fields.some(
       (field) => field.type === "approval" || field.type === "circulation"
     );
-    const workflowCandidates = hasWorkflowFields
-      ? await getBoardWorkflowCandidates(
-          req.user.academyId,
-          board,
-          isSeasonScopedBoard(board) ? board.season : null
-        )
-      : { approvalCandidates: [], circulationCandidates: [] };
-    const approvalCandidates = candidateMap(
-      resolveFormApprovalCandidates(
-        form,
-        board,
-        workflowCandidates.circulationCandidates
-      )
-    );
-    const circulationCandidates = candidateMap(
-      workflowCandidates.circulationCandidates
-    );
+    const { approvalCandidates, circulationCandidates } = hasWorkflowFields
+      ? await loadWorkflowCandidateMaps(req.user.academyId, form, board)
+      : { approvalCandidates: new Map(), circulationCandidates: new Map() };
     const approvalSubmitOptions = {
       hasApprovalGroups: formHasApprovalGroups(form),
       approvalCandidates,
@@ -649,16 +541,17 @@ export const create = async (req, res) => {
           existing.data.set("_assessment", assessment);
         }
 
-        const moved = await claimMovedDupCounters(
-          req.user.academyId,
+        const moved = await claimMovedDupKeys(
+          dupModels(req.user.academyId),
           form,
           previousData,
-          readSheetData(existing.data)
+          readSheetData(existing.data),
+          { respondentId: req.user._id, rowId: existing._id }
         );
         if (!moved.ok) {
           return res
             .status(409)
-            .send({ message: "이미 선택된 조합입니다." });
+            .send({ message: moved.mine ? DUP_MINE : DUP_TAKEN });
         }
 
         existing._updatedAt = new Date();
@@ -666,19 +559,17 @@ export const create = async (req, res) => {
         try {
           await existing.save();
         } catch (saveErr) {
-          if (moved.claimed.length > 0) {
-            await rollbackDupCounters(
-              req.user.academyId,
-              form._id,
-              moved.claimed
-            );
-          }
+          await releaseCounterKeys(
+            dupModels(req.user.academyId),
+            form._id,
+            moved.claimed
+          );
           throw saveErr;
         }
         if (moved.release.length > 0) {
           try {
-            await rollbackDupCounters(
-              req.user.academyId,
+            await releaseCounterKeys(
+              dupModels(req.user.academyId),
               form._id,
               moved.release
             );
@@ -853,6 +744,12 @@ export const create = async (req, res) => {
 
     // 중복 검사
     let claimedCounterKeys = [];
+    const dupClaimOptions = {
+      respondentId: req.user._id,
+      excludeRowId: promotingDraft ? existing?._id : undefined,
+    };
+    const releaseClaimed = () =>
+      releaseCounterKeys(dupModels(req.user.academyId), form._id, claimedCounterKeys);
     const dupFields = getDuplicateCheckFields(form);
     if (dupFields.length > 0) {
       const dupMode = dupFields[0].duplicateCheck?.mode || "free";
@@ -894,6 +791,15 @@ export const create = async (req, res) => {
         const dates = Array.isArray(rawDates) ? rawDates : [rawDates];
 
         if (dupMode === "preRegistration") {
+          // 같은 사람이 같은 날짜 조합을 두 번 잡지 못하게 먼저 본다
+          const mine = await AltSheetRow(req.user.academyId).findOne({
+            ...buildBaseQuery(),
+            [`data.${mdFieldId}`]: { $in: dates.filter(Boolean) },
+            _respondent: req.user._id,
+          });
+          if (mine) {
+            return res.status(409).send({ message: DUP_MINE });
+          }
           const claimedSlots = [];
           for (const singleDate of dates) {
             if (!singleDate) continue;
@@ -940,24 +846,23 @@ export const create = async (req, res) => {
         } else {
           // 자유 모드: atomic 카운터로 각 날짜 중복 검사
           const keys = buildDupCounterKeys(dupFields, getDupValue, multiDateDupField);
-          for (const key of keys) {
-            const claimed = await claimDupCounter(
-              req.user.academyId, form._id, key, allowedCount
-            );
-            if (!claimed) {
-              await rollbackDupCounters(req.user.academyId, form._id, claimedCounterKeys);
-              const keyObj = JSON.parse(key);
-              const failedDate = keyObj[multiDateDupField._id.toString()];
-              return res.status(409).send({
-                message: `이미 선택된 조합입니다. (${failedDate})`,
-              });
-            }
-            claimedCounterKeys.push(key);
+          const result = await claimDupKeys(
+            dupModels(req.user.academyId), form._id, keys, allowedCount, dupClaimOptions
+          );
+          if (!result.ok) {
+            const failedDate = JSON.parse(result.failedKey)[mdFieldId];
+            return res.status(409).send({
+              message: `${result.mine ? DUP_MINE : DUP_TAKEN} (${failedDate})`,
+            });
           }
+          claimedCounterKeys = result.claimed;
         }
       } else if (dupMode === "preRegistration") {
         // === 사전 등록 모드 (단일 값) ===
         const dupQuery = buildBaseQuery();
+        if (await AltSheetRow(req.user.academyId).exists({ ...dupQuery, _respondent: req.user._id })) {
+          return res.status(409).send({ message: DUP_MINE });
+        }
         const now = new Date();
         const emptySlot = await AltSheetRow(
           req.user.academyId
@@ -1024,18 +929,15 @@ export const create = async (req, res) => {
       } else {
         // === 자유 모드 (단일 값): atomic 카운터 ===
         const keys = buildDupCounterKeys(dupFields, getDupValue, null);
-        for (const key of keys) {
-          const claimed = await claimDupCounter(
-            req.user.academyId, form._id, key, allowedCount
-          );
-          if (!claimed) {
-            await rollbackDupCounters(req.user.academyId, form._id, claimedCounterKeys);
-            return res
-              .status(409)
-              .send({ message: "이미 선택된 조합입니다." });
-          }
-          claimedCounterKeys.push(key);
+        const result = await claimDupKeys(
+          dupModels(req.user.academyId), form._id, keys, allowedCount, dupClaimOptions
+        );
+        if (!result.ok) {
+          return res
+            .status(409)
+            .send({ message: result.mine ? DUP_MINE : DUP_TAKEN });
         }
+        claimedCounterKeys = result.claimed;
       }
     }
 
@@ -1063,6 +965,7 @@ export const create = async (req, res) => {
           submittedForOcc
         );
         if (resolved.error) {
+          await releaseClaimed();
           return res.status(403).send({ message: resolved.error });
         }
         occurrenceKeyToStamp = resolved.occurrence?.key;
@@ -1115,9 +1018,7 @@ export const create = async (req, res) => {
       }
     } catch (createErr) {
       // Row 생성 실패 시 카운터 롤백
-      if (claimedCounterKeys.length > 0) {
-        await rollbackDupCounters(req.user.academyId, form._id, claimedCounterKeys);
-      }
+      await releaseClaimed();
       throw createErr;
     }
 
@@ -1503,7 +1404,11 @@ export const update = async (req, res) => {
 
     const notifications = [];
     const addedCirculation = [];
-    let circulationCandidates = null;
+    let workflowMaps = null;
+    const loadWorkflowMaps = async () => {
+      workflowMaps ||= await loadWorkflowCandidateMaps(req.user.academyId, form, board);
+      return workflowMaps;
+    };
     if (req.body.data) {
       for (const [key, value] of Object.entries(req.body.data)) {
         const field = form.fields.find((f) => f._id.toString() === key);
@@ -1550,17 +1455,21 @@ export const update = async (req, res) => {
           }
           row.data.set(key, result.value);
           notifications.push({ kind: "cancel", result });
-        } else if (authorization.kind === "circulation") {
-          if (!circulationCandidates) {
-            const workflowCandidates = await getBoardWorkflowCandidates(
-              req.user.academyId,
-              board,
-              isSeasonScopedBoard(board) ? board.season : null
-            );
-            circulationCandidates = candidateMap(
-              workflowCandidates.circulationCandidates
-            );
+        } else if (authorization.kind === "approvalLineEdit") {
+          const { approvalCandidates } = await loadWorkflowMaps();
+          const result = applyApprovalLineEdit(
+            prev,
+            field,
+            req.user.userId,
+            value.lineEdit.steps,
+            approvalCandidates
+          );
+          if (!result.ok) {
+            return res.status(400).send({ message: result.message });
           }
+          row.data.set(key, result.value);
+        } else if (authorization.kind === "circulation") {
+          const { circulationCandidates } = await loadWorkflowMaps();
           const error = validateCirculationSubmit(field, value, {
             candidates: circulationCandidates,
           });
@@ -1831,7 +1740,11 @@ export const remove = async (req, res) => {
           row.data instanceof Map ? Object.fromEntries(row.data) : row.data;
         const getDupValue = (fieldId) => rowData[fieldId];
         const keys = buildDupCounterKeys(dupFields, getDupValue, multiDateDupField);
-        await rollbackDupCounters(req.user.academyId, form._id, keys);
+        await releaseCounterKeys(
+          dupModels(req.user.academyId),
+          form._id,
+          rowCounterKeys(keys, row._respondent?._id || row._respondent)
+        );
       }
     }
 

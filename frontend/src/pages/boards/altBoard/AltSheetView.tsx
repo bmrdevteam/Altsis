@@ -11,6 +11,7 @@ import {
 } from "./sheetViewMode";
 import { wantedRowFields } from "./sheetRowFields";
 import { useSheetRows } from "./useSheetRows";
+import { useDocViewRow } from "./useDocViewRow";
 import { TAltSheetRow, TApprovalListStats } from "types/altSheet";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
@@ -566,6 +567,7 @@ const AltSheetView = ({
     setRows,
     isLoading,
     reload: reloadRows,
+    ...rowLoader
   } = useSheetRows({
     formId: selectedFormId,
     enabled: needsFullRows,
@@ -990,7 +992,7 @@ const AltSheetView = ({
     }
   };
 
-  const handleDocBatchPrint = () => {
+  const handleDocBatchPrint = async () => {
     if (viewMode === "approval") {
       handleApprovalBatchPrint();
       return;
@@ -1007,7 +1009,8 @@ const AltSheetView = ({
     ) {
       return;
     }
-    setDocBatchPrintActive(true);
+    // 문서 보기 목록은 칸 없이 받았으므로 인쇄할 문서를 본문까지 받는다
+    if (await rowLoader.fullRowsFor(batchPrintRows)) setDocBatchPrintActive(true);
   };
 
   // 문서 보기 일괄 인쇄: 필터된 응답 DOM 마운트 후 printArea
@@ -1087,7 +1090,7 @@ const AltSheetView = ({
     setDocEditData({});
   }, [currentDocRowId, viewMode]);
 
-  const currentDocRow = filteredRows[docIndex] ?? null;
+  const currentDocRow = useDocViewRow(filteredRows, docIndex, viewMode === "doc", rowLoader);
 
   const schoolRole = currentRegistration?.role || null;
   const myBoardRole = getMyAltBoardRole(board, currentUser, schoolRole);
@@ -1210,10 +1213,7 @@ const AltSheetView = ({
     persistGrade: async (rowId, draft) => {
       const { row } = await AltSheetRowAPI.UAltSheetRowAssessment({
         params: { _id: rowId },
-        data: {
-          byField: draft.byField,
-          final: draft.final,
-        },
+        data: { byField: draft.byField, final: draft.final },
       });
       return row;
     },
@@ -1268,9 +1268,7 @@ const AltSheetView = ({
           unfinalize: opts?.unfinalize,
         },
       });
-      setRows((prev) =>
-        prev.map((r) => (r._id === row._id ? row : r))
-      );
+      setRows((prev) => prev.map((r) => (r._id === row._id ? row : r)));
       if (opts?.finalize) {
         alert("평가가 확정되었습니다. 학생이 결과를 볼 수 있습니다.");
       } else if (opts?.unfinalize) {
@@ -1420,6 +1418,12 @@ const AltSheetView = ({
   };
 
   // 승인/반려/승인취소 처리
+  /** 서버가 돌려준 행의 응답 값으로 목록을 맞춘다 */
+  const applyRowData = (updated: TAltSheetRow) =>
+    setRows((prev) =>
+      prev.map((r) => (r._id === updated._id ? { ...r, data: updated.data } : r))
+    );
+
   const handleApproval = async (
     rowId: string,
     fieldId: string,
@@ -1442,18 +1446,9 @@ const AltSheetView = ({
     try {
       const { row } = await AltSheetRowAPI.UAltSheetRow({
         params: { _id: rowId },
-        data: {
-          data: {
-            [fieldId]: {
-              status,
-              reason,
-            },
-          },
-        },
+        data: { data: { [fieldId]: { status, reason } } },
       });
-      setRows((prev) =>
-        prev.map((r) => (r._id === rowId ? { ...r, data: row.data } : r))
-      );
+      applyRowData(row);
       return true;
     } catch (err) {
       ALERT_ERROR(err);
@@ -1522,8 +1517,10 @@ const AltSheetView = ({
   };
 
   // CSV 다운로드 (BOM 포함으로 한글 Excel 호환)
-  const handleCsvDownload = () => {
-    if (!selectedForm || filteredRows.length === 0) return;
+  const handleCsvDownload = async () => {
+    // 문서 보기 목록에는 칸 값이 없으므로 내보낼 칸까지 받는다
+    const csvRows = await rowLoader.fullRowsFor(filteredRows, visibleFields.map((f) => f._id));
+    if (!selectedForm || !csvRows?.length) return;
 
     const headers = ["#", "응답자"];
     for (const field of visibleFields) headers.push(field.label);
@@ -1539,8 +1536,8 @@ const AltSheetView = ({
     };
 
     const lines = [headers.map(escapeCsv).join(",")];
-    for (let i = 0; i < filteredRows.length; i++) {
-      const row = filteredRows[i];
+    for (let i = 0; i < csvRows.length; i++) {
+      const row = csvRows[i];
       const cells: string[] = [
         String(i + 1),
         row._respondentName
@@ -1862,15 +1859,13 @@ const AltSheetView = ({
 
   useEffect(() => {
     if (!pendingDocEditRowId || viewMode !== "doc") return;
-    if (String(currentDocRowId) !== String(pendingDocEditRowId)) return;
-    const row = filteredRows.find(
-      (r) => String(r._id) === String(pendingDocEditRowId)
-    );
+    // 본문까지 받은 문서(currentDocRow)가 와야 편집을 연다
+    if (String(currentDocRow?._id) !== String(pendingDocEditRowId)) return;
     setPendingDocEditRowId(null);
-    if (row && canEditRowDoc(row)) {
-      handleDocEditStart(row);
+    if (currentDocRow && canEditRowDoc(currentDocRow)) {
+      handleDocEditStart(currentDocRow);
     }
-  }, [pendingDocEditRowId, viewMode, currentDocRowId, filteredRows]);
+  }, [pendingDocEditRowId, viewMode, currentDocRow]);
 
   // 문서 뷰: 저장
   const handleDocEditSave = async () => {
@@ -2972,7 +2967,9 @@ const AltSheetView = ({
         /* ── 문서 뷰 (양식형 개별 보기) ── */
         <div className={style.docViewSingle}>
           {filteredRows.length === 0 || !currentDocRow ? (
-            <div className={style.sheetEmpty}>표시할 응답이 없습니다.</div>
+            <div className={style.sheetEmpty}>
+              {filteredRows.length ? "문서를 불러오는 중..." : "표시할 응답이 없습니다."}
+            </div>
           ) : (
             <>
               <div
@@ -3209,6 +3206,7 @@ const AltSheetView = ({
                     onCancel={() =>
                       handleApproval(currentDocRow._id, field._id, "cancelled")
                     }
+                    onRowUpdated={applyRowData}
                   />
                 ))}
 

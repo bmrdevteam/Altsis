@@ -9,7 +9,9 @@
  * 앞 항목이 실패했으면 상태가 그대로이므로 뒤 항목은 제 지문으로 그대로 대조한다.
  */
 
-const keyOf = (item) => `${item?.toolName || ""}|${item?.pin || ""}`;
+// 지문 뒤 「~」 다음은 그 동작만의 확인값이다(예: 기록 항목 완전 삭제의 지울 기록 수). 잇기는 「~」 앞의 공통 상태로 본다(#1484:
+// 한 카드의 「휴지통으로」+「완전 삭제」에서 둘째가 지문이 달라 멈춤).
+const keyOf = (item) => `${item?.toolName || ""}|${String(item?.pin || "").split("~")[0]}`;
 
 export const chainedPins = () => {
   const confirmed = new Set();

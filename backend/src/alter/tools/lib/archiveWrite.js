@@ -9,7 +9,9 @@
  *  - 칸: 글·숫자·선택 칸만. 파일 칸과 주소·연락처 같은 개인정보 칸은 Alter가 쓰지 않는다.
  *  - 학생: 이번 학기 이 학교 학생 중 이 항목을 고칠 수 있는 학생. 이름이 둘 이상 맞으면 고르지 않는다.
  *  - 한 줄 기록(object)은 칸 값을 바꾸고, 여러 줄 기록(array, 상담·봉사처럼 쌓이는 것)은 학생마다 한 줄을 덧붙인다.
- *  - 이미 쓴 칸은 덮어쓰라고 했을 때만 바꾼다. 여러 줄 기록은 덧붙이기라 지우거나 바꾸지 않는다.
+ *  - 이미 쓴 칸은 덮어쓰라고 했을 때만 바꾼다.
+ *  - 여러 줄 기록의 「고쳐 줘」는 있는 줄을 고친다(#1484): 줄 번호(row)를 받거나, 덮어쓰라는데 그 학생 줄이 하나뿐이면 그 줄.
+ *    줄이 여럿인데 번호가 없으면 고르지 않고 되묻는다. 덧붙이기와 고치기는 카드·답에서 다른 말로 적는다.
  */
 
 import crypto from "node:crypto";
@@ -91,6 +93,7 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
   const seen = new Set();
   // 여러 줄 기록에서 한 학생 줄의 칸 하나라도 넣지 못하면 그 학생 줄은 덧붙이지 않는다(#1209). 빠진 칸이 빈 채로 한 줄이 쌓인다.
   const broken = new Set();
+  const rowCount = (row) => (Array.isArray(row.data) ? row.data.length : 0);
   for (const entry of entries) {
     const who = matchArchiveStudent(rows, entry.student);
     if (who.ambiguous) {
@@ -119,12 +122,29 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
       problem("VALUE_INVALID", `${who.row.studentName} ${field.label}: ${checked.bad}`);
       continue;
     }
-    const key = `${idText(who.row)}|${field.label}`;
+    // 여러 줄 기록에서 고칠 줄: 번호를 받았거나, 덮어쓰라는데 줄이 하나뿐인 학생.
+    const count = append ? rowCount(who.row) : 0;
+    const rowNo = append ? Number(entry.row) || (overwrite && count === 1 ? 1 : 0) : 0;
+    if (append && !entry.row && overwrite && count > 1) {
+      problem("AMBIGUOUS_ROW", `${who.row.studentName}: 「${item?.label}」 줄이 ${count}개라 몇 번째 줄을 고칠지 정해야 합니다(get_student_records의 줄 번호를 row에)`);
+      continue;
+    }
+    if (rowNo > count) {
+      problem("NO_SUCH_ROW", `${who.row.studentName}: 「${item?.label}」 기록은 ${count}줄이라 ${rowNo}번째 줄이 없습니다`);
+      continue;
+    }
+    const key = `${idText(who.row)}|${rowNo || "new"}|${field.label}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    if (rowNo) {
+      const line = who.row.data[rowNo - 1];
+      const before = asText(line && typeof line === "object" ? line[field.label] : "");
+      if (before.trim() === checked.value) continue;
+      changes.push({ registration: idText(who.row), studentName: who.row.studentName, label: field.label, value: checked.value, before, row: rowNo });
+      continue;
+    }
     if (append) {
       // 여러 줄 기록은 새 줄을 덧붙인다. before는 지금 줄 수(누를 때 줄이 바뀌었는지 본다).
-      const count = Array.isArray(who.row.data) ? who.row.data.length : 0;
       changes.push({ registration: idText(who.row), studentName: who.row.studentName, label: field.label, value: checked.value, before: `#${count}` });
       continue;
     }
@@ -138,23 +158,24 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
     changes.push({ registration: idText(who.row), studentName: who.row.studentName, label: field.label, value: checked.value, before });
   }
   if (broken.size) {
-    const dropped = changes.filter((one) => broken.has(one.registration));
+    const dropped = changes.filter((one) => broken.has(one.registration) && !one.row);
     for (const name of new Set(dropped.map((one) => one.studentName))) problem("ROW_INCOMPLETE", `${name}: 한 줄의 칸 중 넣지 못하는 값이 있어 이 학생 줄은 덧붙이지 않습니다(값을 정한 뒤 다시 요청)`);
-    return { changes: changes.filter((one) => !broken.has(one.registration)), kept, problems, issues, append };
+    return { changes: changes.filter((one) => one.row || !broken.has(one.registration)), kept, problems, issues, append };
   }
   return { changes, kept, problems, issues, append };
 };
 
-/** 저장할 데이터: 한 줄 기록은 지금 값에 바꾼 칸만 얹고, 여러 줄 기록은 학생마다 새 줄 하나를 덧붙인다. */
-export const nextArchiveData = (item, current, values) => {
+/** 저장할 데이터: 한 줄 기록은 지금 값에 바꾼 칸만 얹고, 여러 줄 기록은 새 줄 하나를 덧붙이거나(row 없음) 그 줄 칸만 바꾼다. */
+export const nextArchiveData = (item, current, values, row = 0) => {
   if (isArrayItem(item)) {
     const rowsNow = Array.isArray(current) ? current : [];
-    const row = {};
+    if (row) return rowsNow.map((line, idx) => (idx === row - 1 ? { ...(line && typeof line === "object" ? line : {}), ...values } : line));
+    const added = {};
     for (const field of Array.isArray(item?.fields) ? item.fields : []) {
       if (!field?.label || field.type === "file" || field.type === "file-image") continue;
-      row[field.label] = values[field.label] ?? "";
+      added[field.label] = values[field.label] ?? "";
     }
-    return [...rowsNow, row];
+    return [...rowsNow, added];
   }
   const base = current && typeof current === "object" && !Array.isArray(current) ? current : {};
   return { ...base, ...values };
@@ -166,7 +187,7 @@ export const archivePinOf = (changes = []) =>
     .createHash("sha1")
     .update(
       changes
-        .map((one) => `${one.registration}|${one.label}|${one.before}`)
+        .map((one) => `${one.registration}|${one.row || ""}|${one.label}|${one.before}`)
         .sort()
         .join("\n")
     )
@@ -178,22 +199,31 @@ const names = (list, max = 5) => {
   return `${unique.slice(0, max).join(", ")}${unique.length > max ? ` 외 ${unique.length - max}명` : ""}`;
 };
 
-/** 확인 카드 글(300자 안). 어느 기록 어느 칸에 누구에게, 덮어쓰는지·덧붙이는지, 학생에게 보이는지. */
+/** 여러 줄 기록에서 고치는 줄 이름(#1484): "사랑01 1번째 줄". */
+const rowText = (one) => `${one.studentName} ${one.row}번째 줄`;
+
+/** 확인 카드 글(300자 안). 어느 기록 어느 칸에 누구에게, 덮어쓰는지·덧붙이는지·있는 줄을 고치는지, 학생에게 보이는지. */
 export const archiveSaveSummary = ({ item, changes, kept = [], append = false }) => {
+  const added = changes.filter((one) => !one.row);
+  const edits = changes.filter((one) => one.row);
   const labels = [...new Set(changes.map((one) => one.label))];
-  const students = new Set(changes.map((one) => one.registration)).size;
+  const students = new Set(added.map((one) => one.registration)).size;
   // 여러 줄 기록은 한 학생의 여러 칸이 한 줄이라 학생 이름만 보인다.
   const short = !append && changes.every((one) => one.value.length <= 12);
   const who = short
     ? changes.slice(0, 8).map((one) => `${one.studentName} ${one.value}`).join(", ") + (changes.length > 8 ? ` 외 ${changes.length - 8}건` : "")
-    : names(changes.map((one) => one.studentName));
+    : names(added.map((one) => one.studentName));
   const replaced = changes.filter((one) => !append && !isEmptyValue(one.before)).length;
   const seen = item?.authStudent === "view" || item?.authStudent === "viewAndEdit";
   const title = `「${item?.label}」`;
+  const editLine = edits.length ? `학생 기록 ${title}의 있는 줄을 고침(새 줄 아님): ${names(edits.map(rowText))}.` : "";
   const parts = [
     append
-      ? `학생 기록 ${title}에 ${students}명 한 줄씩 덧붙임(${labels.join("·")}): ${who}.`
+      ? added.length
+        ? `학생 기록 ${title}에 ${students}명 한 줄씩 덧붙임(${labels.join("·")}): ${who}.`
+        : ""
       : `학생 기록 ${title} ${labels.join("·")} 칸에 ${students}명 저장: ${who}.`,
+    editLine,
     replaced ? `이미 쓴 칸 ${replaced}개를 바꿉니다.` : "",
     kept.length ? `이미 쓴 칸 ${kept.length}개는 그대로 둡니다.` : "",
     seen ? `${quoteWith(String(item?.label || ""), "은/는")} 학생도 보는 기록입니다.` : "",
@@ -210,16 +240,22 @@ const CARD_ROWS = 12;
 export const archiveSaveCard = ({ changes = [], append = false }) => {
   const byStudent = new Map();
   for (const one of changes) {
-    if (!byStudent.has(one.registration)) byStudent.set(one.registration, { name: one.studentName, list: [] });
-    byStudent.get(one.registration).list.push(one);
+    // 여러 줄 기록에서 있는 줄을 고치면 그 줄이 카드 한 줄이다(#1484). 전 값도 보인다.
+    const key = `${one.registration}|${one.row || ""}`;
+    if (!byStudent.has(key)) byStudent.set(key, { name: one.row ? rowText(one) : one.studentName, list: [] });
+    byStudent.get(key).list.push(one);
   }
   const single = new Set(changes.map((one) => one.label)).size === 1;
   const text = (list, key) => list.map((one) => (single ? one[key] : `${one.label} ${one[key] || "(빈칸)"}`)).join(" · ");
   const students = [...byStudent.values()];
   const fields = students.slice(0, CARD_ROWS).map(({ name, list }) => {
-    const replaced = !append && list.some((one) => !isEmptyValue(one.before));
+    const replaced = list.some((one) => (one.row || !append) && !isEmptyValue(one.before));
     return { label: name, value: text(list, "value"), ...(replaced ? { before: text(list, "before") } : {}) };
   });
   const more = students.length > CARD_ROWS ? `외 ${students.length - CARD_ROWS}명은 카드 글에 이름만 보입니다.` : "";
-  return { fields, ...(append ? { note: `학생마다 새 줄 하나${more ? `. ${more}` : ""}` } : more ? { note: more } : {}) };
+  const added = changes.some((one) => !one.row);
+  const edited = changes.some((one) => one.row);
+  const how = append ? [added ? "학생마다 새 줄 하나" : "", edited ? "번호 적힌 줄은 있는 줄을 고침" : ""].filter(Boolean).join(", ") : "";
+  const note = [how, more].filter(Boolean).join(". ");
+  return { fields, ...(note ? { note } : {}) };
 };

@@ -19,7 +19,7 @@ import { calendarLines } from "../alter/core/koDates.js";
 import { pendingClaimNote, pendingDoneClaims } from "../alter/core/pendingClaims.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
-import { unbackedLookup } from "../alter/core/unbackedLookup.js";
+import { unbackedLookup, unbackedWrite } from "../alter/core/unbackedLookup.js";
 import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
 import { offerCardNote, offerOf } from "../alter/core/offerCard.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
@@ -833,7 +833,7 @@ export const runAgentLoop = async ({
             finalOnly = true;
             continue;
           }
-          const missing = !mustReadNudged && !draft && !confirmation ? [...unread(), ...unbackedLookup({ text: action.text, called: toolsCalled, byName })] : []; // #1189: 찾지 않고 없다고 한 답
+          const missing = !mustReadNudged && !draft && !confirmation ? [...unread(), ...unbackedLookup({ text: action.text, called: toolsCalled, byName }), ...unbackedWrite({ text: action.text, called: toolsCalled, byName })] : []; // #1189 찾지 않고 없다고 한 답, #1482 쓰지 않고 했다고 한 답
           if (missing.length) {
             mustReadNudged = true;
             emit("step", { message: "빠진 확인 하는 중…" });

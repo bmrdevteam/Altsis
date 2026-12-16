@@ -8,6 +8,7 @@ import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { loadStudentRecords } from "../lib/studentRecords.js";
+import { loadItemRecordCounts, recordCountResult } from "../lib/recordCounts.js";
 import { nameFilterFact } from "../../core/nameFilter.js";
 import { quoteWith } from "../../core/particle.js";
 import { gateTeacher } from "../lib/readGate.js";
@@ -28,7 +29,7 @@ export const hiddenFact = ({ hiddenItems = 0, hiddenLabels = [] } = {}) => {
 const NOT_A_NAME = /^(?:전체|모두|모든|전원|학생|학생들|전체\s*학생|모든\s*학생|전교생|우리\s*반|반\s*전체|all)(?:\s*학생)?$/i;
 export const isNotAName = (text) => NOT_A_NAME.test(String(text || "").trim());
 export const ONE_STUDENT_ONLY =
-  "학생 기록은 학생 한 명씩만 봅니다. 여러 학생을 한꺼번에 볼 수 없으니, 볼 학생의 이름을 받아 student에 넣어 부르세요. 명단이 필요하면 수업 수강생이나 학급 명단을 먼저 읽으세요.";
+  "학생 기록 내용은 학생 한 명씩만 봅니다. 볼 학생의 이름을 받아 student에 넣어 부르세요. 한 기록 항목에 학생별로 몇 건 있는지는 student 「전체」와 item(항목 이름)으로 부르면 코드가 셉니다.";
 
 export default defineTool({
   name: "get_student_records",
@@ -62,6 +63,12 @@ export default defineTool({
       return empty("학생 이름이 필요합니다. student에 이름을 넣어 다시 부르세요.");
     }
     // "전체", "학생들"처럼 이름이 아닌 말을 넣으면 "그 이름의 학생이 없다"가 돌아와 한 단계를 버렸다(#768).
+    // 한 항목의 학생별 기록 수(#1484): 모델이 한 학생만 읽고 나머지를 0건으로 짐작해 대화마다 수가 달랐다. 코드가 모두 센다.
+    if (isNotAName(rawArgs.student) && String(rawArgs.item || "").trim()) {
+      const count = ctx.loadItemRecordCounts || loadItemRecordCounts;
+      const found = await count({ academyId: ctx.academyId, schoolId, seasonId, user: ctx.user, registration: ctx.registration, item: rawArgs.item });
+      return found.error ? empty(found.error) : recordCountResult(found);
+    }
     if (isNotAName(rawArgs.student)) return empty(ONE_STUDENT_ONLY);
     try {
       const load = ctx.loadStudentRecords || loadStudentRecords;

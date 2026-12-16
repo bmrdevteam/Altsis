@@ -77,10 +77,22 @@ const EARLIER = ["앞 단계", "앞 카드", "앞에서", "이미", "방금", "�
 const PENDING_LINE = "아래 확인 카드를 누르면 반영됩니다.";
 const MENTIONS_CARD = ["확인 카드", "카드를 누르", "카드를 눌러"];
 
-const pendingSentence = (sentence) => {
-  if (EARLIER.some((word) => sentence.includes(word))) return sentence;
-  return pendingWords(sentence);
+// 앞 말이 이름을 꾸미기만 하면(「방금 만든 보드에 …을 만들었습니다」) 앞 일을 말하는 문장이 아니다(#1485: 카드 대기 중에
+// 「방금 만든 보드에 「39R 객관식」을 비공개로 만들었습니다」가 그대로 나갔다). 다음 낱말이 꾸미는 꼴(받침 ㄴ: 만든·올린·있는)이면 뺀다.
+const modifies = (word) => {
+  const last = [...splitTrail(word || "")[0]].filter(isHangul).pop();
+  return Boolean(last) && (last.charCodeAt(0) - 0xac00) % 28 === 4;
 };
+const saysEarlier = (sentence) =>
+  EARLIER.some((word) => {
+    for (let at = sentence.indexOf(word); at >= 0; at = sentence.indexOf(word, at + 1)) {
+      const next = sentence.slice(at + word.length).replace(/^\S*\s*/, "").split(/\s+/)[0];
+      if (!modifies(next)) return true;
+    }
+    return false;
+  });
+
+const pendingSentence = (sentence) => (saysEarlier(sentence) ? sentence : pendingWords(sentence));
 
 /**
  * 카드가 뜬 턴의 답에서 끝난 일처럼 말한 문장을 고친다.

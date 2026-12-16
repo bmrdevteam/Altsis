@@ -118,7 +118,7 @@ function normalizeApprover(user) {
  * Resolve a submitted user against a server-owned candidate collection.
  * Map values replace client identity fields; Set values only validate legacy callers.
  */
-function resolveCandidate(user, candidates) {
+export function resolveCandidate(user, candidates) {
   const normalized = normalizeApprover(user);
   if (!normalized) return null;
   if (!candidates) return normalized;
@@ -677,11 +677,10 @@ function storedApprovalValue(previous, patch) {
     next.lineSource = previous.lineSource;
   }
   const history = sanitizeCancelHistory(
-    patch.cancelHistory !== undefined
-      ? patch.cancelHistory
-      : previous?.cancelHistory
+    patch.cancelHistory ?? previous?.cancelHistory
   );
   if (history.length > 0) next.cancelHistory = history;
+  if (Array.isArray(previous?.lineEdits)) next.lineEdits = previous.lineEdits;
   return next;
 }
 

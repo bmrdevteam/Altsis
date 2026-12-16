@@ -123,6 +123,9 @@
     },
     "shareResponses": {
       "type": "boolean"
+    },
+    "publish": {
+      "type": "boolean"
     }
   },
   "required": [
