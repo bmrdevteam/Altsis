@@ -20,7 +20,6 @@ import {
   issuePublicLink,
   listAssets,
   loadAppContext,
-  purgeAppByForm,
   queryRecords,
   removeAsset,
   removeCollection,
@@ -34,6 +33,7 @@ import {
   updateRecord,
 } from "../services/altApps.js";
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
+import { removeAltForm } from "../services/altFormRemoval.js";
 
 async function deleteUploadedObject(req) {
   const key = req.file?.key || req.appUpload?.key;
@@ -154,8 +154,8 @@ export const update = async (req, res) => {
 
 export const remove = async (req, res) => {
   try {
-    await loadAppContext(req.user.academyId, req.params.formId, req.user);
-    await purgeAppByForm(req.user.academyId, req.params.formId);
+    // 활동 화면과 같은 삭제 규칙(권한·비공개 먼저)을 따른다.
+    await removeAltForm(req.user.academyId, req.params.formId, req.user, { kind: "app" });
     return res.status(200).send({ ok: true });
   } catch (error) {
     return sendError(res, error);

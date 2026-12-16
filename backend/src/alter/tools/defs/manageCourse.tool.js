@@ -19,6 +19,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { matchCourse } from "../lib/evaluationDraftTarget.js";
+import { roomOnList } from "../lib/seasonLists.js";
 import { syllabusEditBlock } from "../lib/syllabusWrite.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 
@@ -72,6 +73,13 @@ const loadSyllabus = async (ctx, id) => {
   if (ctx.deps?.loadSyllabus) return ctx.deps.loadSyllabus(id);
   const { Syllabus } = await import("../../../models/index.js");
   return Syllabus(ctx.academyId).findById(id).lean();
+};
+
+/** 그 학기 강의실 목록(학교 관리 > 학기 > 「강의실」 탭, 수업 수정 화면의 고르기 칸). 시험에서는 ctx.deps.loadSeasonRooms. */
+const loadSeasonRooms = async (ctx, seasonId) => {
+  if (ctx.deps?.loadSeasonRooms) return ctx.deps.loadSeasonRooms(seasonId);
+  const { Season } = await import("../../../models/index.js");
+  return (await Season(ctx.academyId).findById(seasonId).select("classrooms").lean())?.classrooms || [];
 };
 
 /** 이번 학기 학생 등록(이름으로 찾기)과 그 수업의 지금 수강생. 시험에서는 ctx.deps.loadRoster. */
@@ -136,12 +144,13 @@ const planInvite = async (ctx, target, course, data) => {
         "수강생 초대는 교사의 이번 학기 수강신청 권한이 열려 있어야 합니다. 지금 닫혀 있어 초대할 수 없습니다. 학교 관리자가 학기 설정에서 「수강신청 권한(교사)」을 열면 됩니다(교사에게만 적용, 학생 권한과 별개). 학생 수강신청 권한을 열면 모든 학생이 스스로 신청하게 되니 대신 권하지 마세요.",
     };
   }
-  if (unconfirmed(course)) return { error: `${quoteWith(course.classTitle, "은/는")} 아직 승인되지 않은 수업이라 수강생을 초대할 수 없습니다. 멘토 선생님 승인이 먼저입니다.` };
   const syllabus = await loadSyllabus(ctx, course._id);
   if (!syllabus) return { error: "그 수업을 찾지 못했습니다." };
   const { students, enrolledIds } = await loadRoster(ctx, syllabus);
+  // 없는 학생이면 그 말이 먼저다(#1476: 승인 전 수업이라는 거절만 하고 「없는학생99」가 명단에 없다는 말은 없었다).
   const picked = pickStudents(students || [], enrolledIds || [], data.students);
   if (picked.error) return { error: picked.error, candidatePool: picked.candidatePool };
+  if (unconfirmed(course)) return { error: `${quoteWith(course.classTitle, "은/는")} 아직 승인되지 않은 수업이라 수강생을 초대할 수 없습니다. 멘토 선생님 승인이 먼저입니다.` };
   const alreadyLine = picked.already.length ? ` 이미 수강 중: ${picked.already.join(", ")}.` : "";
   if (!picked.chosen.length) return { error: `새로 초대할 학생이 없습니다.${alreadyLine}` };
   const count = Number(syllabus.count) || 0;
@@ -189,12 +198,14 @@ const planEdit = async (ctx, target, course, data) => {
     };
   }
   if (data.classroom === undefined) return { error: "새 강의실(classroom)을 사용자에게 물으세요." };
+  const room = roomOnList(await loadSeasonRooms(ctx, syllabus.season), data.classroom);
+  if (room.error) return { error: room.error };
   const before = String(syllabus.classroom || "");
-  if (before === data.classroom) return { error: `「${syllabus.classTitle}」의 강의실은 이미 ${before || "없음"}입니다.` };
-  const shown = data.classroom || "없음";
+  if (before === room.name) return { error: `「${syllabus.classTitle}」의 강의실은 이미 ${before || "없음"}입니다.` };
+  const shown = room.name || "없음";
   return {
     summary: `「${syllabus.classTitle}」의 강의실을 ${before || "없음"} → ${shown}${particle(shown, "으로/로")} 바꿉니다. 같은 시간에 그 강의실을 쓰는 수업이 있으면 저장하지 않습니다.`,
-    input: { course: idText(syllabus), action: "classroom", classroom: data.classroom },
+    input: { course: idText(syllabus), action: "classroom", classroom: room.name },
     pin: pinOf([idText(syllabus), "classroom", before]),
     card: { fields: [{ label: "강의실", value: shown, before: before || "없음" }] },
   };

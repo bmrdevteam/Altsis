@@ -35,6 +35,7 @@ const CODE_TEXT = {
   PLAN_CTRL_REQUIRED: "CTRL 플랜이 꺼져 있어 AI를 사용할 수 없습니다.",
   PLAN_SHIFT_REQUIRED: "SHIFT 플랜이 꺼져 있어 이 기능을 사용할 수 없습니다.",
   ACADEMY_TOKEN_LIMIT: "아카데미 이번 달 AI 토큰 한도에 도달했습니다. 소유자에게 한도 상향을 요청하세요.",
+  PLATFORM_KEY_LIMIT_REQUIRED: "이 아카데미의 월 AI 한도가 정해지지 않아 AI를 쓸 수 없습니다. 소유자에게 한도 설정을 요청하세요.",
   ACADEMY_NOT_FOUND: "아카데미를 찾을 수 없습니다.",
   SEASON_NOT_FOUND: "학기를 찾을 수 없습니다.",
   SEASON_REQUIRED: "학기가 필요합니다.",

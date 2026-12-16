@@ -33,15 +33,15 @@ import {
 } from "../services/siteFiles.js";
 import { fileBucket } from "../_s3/fileBucket.js";
 import { normalizePlans, sendPlanError } from "../services/entitlement.js";
+import { canManageAcademy } from "../utils/academyScope.js";
 import {
   tryCommitUpload,
   assertAndIncrementStorage,
 } from "../services/academyStorage.js";
 
-function canManageAcademy(req, academyId) {
-  if (!req.user) return false;
-  if (req.user.auth === "owner") return true;
-  return req.user.auth === "admin" && req.user.academyId === academyId;
+/** 아카데미 경계 규칙은 utils/academyScope.js 한 곳에 둔다. */
+function canManageSite(req, academyId) {
+  return canManageAcademy(req.user, academyId);
 }
 
 async function loadAcademy(academyId) {
@@ -50,7 +50,7 @@ async function loadAcademy(academyId) {
 
 async function requireEnabledAcademy(req, res) {
   const academyId = req.params.academyId;
-  if (!canManageAcademy(req, academyId)) {
+  if (!canManageSite(req, academyId)) {
     res.status(403).send({ message: PERMISSION_DENIED });
     return null;
   }

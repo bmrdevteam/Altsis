@@ -54,6 +54,8 @@ const SERVER_MESSAGES = new Map([
   ["CREDIT_LIMIT_EXCEEDED", "최대 신청 학점을 넘습니다."],
   ["TIME_DUPLICATED", "이미 듣는 다른 수업과 시간이 겹칩니다."],
   ["SYLLABUS_NOT_CONFIRMED", "아직 승인되지 않은 수업입니다."],
+  ["SEASON_NOT_ACTIVATED", "이 학기는 닫혀 있어 수강신청할 수 없습니다."],
+  ["REGISTRATION_SEASON_MISMATCH", "이 수업과 같은 학기·학교에 등록된 학생이 아닙니다."],
   ["CLASSROOM_IN_USE", "그 시간에 그 강의실을 다른 수업이 쓰고 있습니다."],
   ["SYLLABUS_COUNT_EXCEEDS_LIMIT", "지금 수강생 수보다 작은 정원으로는 바꿀 수 없습니다."],
   ["SYLLABUS_ENROLLED_ALREADY", "수강생이 있어 개설자는 고칠 수 없고, 시간은 멘토도 바꿀 수 없습니다."],

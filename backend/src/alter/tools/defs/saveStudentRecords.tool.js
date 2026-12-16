@@ -127,7 +127,7 @@ const saveStudentRecords = defineTool({
   include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "record"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error, ...(result.offer ? { offer: result.offer } : {}) };
     return { summary: result.summary, input: result.input, pin: result.pin, card: result.card };
   },
   async commit(ctx, data, { pin } = {}) {

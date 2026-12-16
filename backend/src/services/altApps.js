@@ -11,7 +11,6 @@ import { AltAppAsset } from "../models/AltAppAsset.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
 import { AltAppAudit } from "../models/AltAppAudit.js";
 import { Board } from "../models/Board.js";
-import { resolveAltBoardRole } from "./boards.js";
 import { fileS3, fileBucket, signUrlForView } from "../_s3/fileBucket.js";
 import {
   LIMITS,
@@ -31,6 +30,15 @@ import {
   splitPublicToken,
 } from "./altAppToken.js";
 import { getAppTemplate } from "./altAppTemplates.js";
+import {
+  assertAppManager,
+  assertCanRemoveOwnUpload,
+  fail,
+  loadAppContext,
+  loadBoardRole,
+  loadManagedAppContext,
+  owns,
+} from "./altAppAccess.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 
 const STARTER_HTML = `<!DOCTYPE html>
@@ -49,12 +57,6 @@ const STARTER_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-function fail(status, message, code) {
-  const error = new Error(message);
-  error.status = status;
-  error.code = code || "ERROR";
-  return error;
-}
 
 export function mapData(value) {
   if (value instanceof Map) return Object.fromEntries(value.entries());
@@ -87,28 +89,6 @@ async function audit(academyId, { app, form, action, actorId, ip, meta }) {
   } catch {
     // 감사 기록 실패가 앱 작업을 막지 않는다.
   }
-}
-
-export async function loadBoardRole(academyId, board, user) {
-  return resolveAltBoardRole(board, user, null);
-}
-
-export async function loadAppContext(academyId, formId, user) {
-  const form = await AltForm(academyId).findOne({ _id: formId, isActive: true });
-  if (!form || form.kind !== "app") throw fail(404, "앱을 찾을 수 없습니다.", "NOT_FOUND");
-  const board = await Board(academyId).findById(form.board);
-  if (!board || board.isActive === false) throw fail(404, "보드를 찾을 수 없습니다.", "NOT_FOUND");
-  const app = await AltApp(academyId).findOne({ form: form._id, isActive: true });
-  if (!app) throw fail(404, "앱을 찾을 수 없습니다.", "NOT_FOUND");
-  const role = user ? await loadBoardRole(academyId, board, user) : null;
-  const isStaff = isStaffRole(role)
-    || !!(user && isSchoolManager(user, board.school || board.schoolId))
-    || !!(user && form.creator && String(form.creator) === String(user._id));
-  if (user && !role && !isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  if (form.isDraft && user && String(form.creator) !== String(user._id) && role !== "admin") {
-    throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  }
-  return { form, board, app, role, isStaff };
 }
 
 export async function createAppActivity(academyId, user, input) {
@@ -206,10 +186,7 @@ export async function getAppBundle(academyId, formId, user) {
 }
 
 export async function updateAppDefinition(academyId, formId, user, input) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff && String(context.form.creator) !== String(user._id)) {
-    throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  }
+  const context = await loadManagedAppContext(academyId, formId, user);
   if (input.title != null) context.form.title = String(input.title).slice(0, 120);
   if (input.description != null) context.form.description = String(input.description).slice(0, 2000);
   if (input.openAt !== undefined) context.form.settings.openAt = input.openAt || undefined;
@@ -238,8 +215,7 @@ export async function updateAppDefinition(academyId, formId, user, input) {
 }
 
 export async function saveCollection(academyId, formId, user, input) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   const name = sanitizeCollectionName(input.name);
   const fields = sanitizeFields(input.fields);
   const count = await AltAppCollection(academyId).countDocuments({
@@ -265,8 +241,7 @@ export async function saveCollection(academyId, formId, user, input) {
 }
 
 export async function removeCollection(academyId, formId, user, name) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   const collection = await AltAppCollection(academyId).findOne({
     app: context.app._id,
     name: sanitizeCollectionName(name),
@@ -290,13 +265,6 @@ async function collectionOrThrow(academyId, appId, name) {
   });
   if (!collection) throw fail(404, "컬렉션을 찾을 수 없습니다.", "NOT_FOUND");
   return collection;
-}
-
-function owns(record, principal) {
-  if (!record) return false;
-  if (principal.user && record.owner && String(record.owner) === String(principal.user._id)) return true;
-  if (principal.publicSubject && record.ownerKey === principal.publicSubject) return true;
-  return false;
 }
 
 export async function queryRecords(academyId, formId, principal, query) {
@@ -430,8 +398,7 @@ async function assertFileFields(academyId, appId, fields, data) {
 }
 
 export async function listAssets(academyId, formId, user) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   return AltAppAsset(academyId)
     .find({ app: context.app._id, isActive: true })
     .sort({ createdAt: -1 })
@@ -442,7 +409,7 @@ export async function listAssets(academyId, formId, user) {
 export async function saveAsset(academyId, formId, principal, file, meta = {}) {
   const context = principal.context || (await loadAppContext(academyId, formId, principal.user));
   const purpose = meta.purpose === "asset" ? "asset" : "upload";
-  if (purpose === "asset" && !context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  if (purpose === "asset") assertAppManager(context);
   if (purpose === "upload") {
     const decision = decideAction({
       template: context.app.policyTemplate,
@@ -519,16 +486,14 @@ export async function removeAsset(academyId, formId, user, assetId) {
     isActive: true,
   });
   if (!asset) throw fail(404, "파일을 찾을 수 없습니다.", "NOT_FOUND");
-  const ownUpload = asset.uploader && String(asset.uploader) === String(user._id);
-  if (!context.isStaff && !ownUpload) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  if (!context.isStaff) await assertCanRemoveOwnUpload(academyId, context, user, asset);
   asset.isActive = false;
   await asset.save();
   return asset;
 }
 
 export async function issuePublicLink(academyId, formId, user, input, ip) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   const mode = input.mode === "read" ? "read" : "submit";
   context.form.isDraft = false;
   if (context.app.status === "draft") context.app.status = "open";
@@ -556,8 +521,7 @@ export async function issuePublicLink(academyId, formId, user, input, ip) {
 }
 
 export async function revokePublicLink(academyId, formId, user, linkId, ip) {
-  const context = await loadAppContext(academyId, formId, user);
-  if (!context.isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
+  const context = await loadManagedAppContext(academyId, formId, user);
   const link = await AltAppPublicLink(academyId).findOne({ _id: linkId, app: context.app._id });
   if (!link) throw fail(404, "링크를 찾을 수 없습니다.", "NOT_FOUND");
   link.revokedAt = new Date();
@@ -635,10 +599,7 @@ export async function applyPackage(academyId, formId, user, manifest, html) {
 }
 
 export async function exportPackage(academyId, formId, user) {
-  const bundle = await getAppBundle(academyId, formId, user);
-  if (!bundle.isStaff && String(bundle.form.creator) !== String(user._id)) {
-    throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  }
+  const bundle = assertAppManager(await getAppBundle(academyId, formId, user));
   const manifest = validateManifest({
     sdkVersion: "1",
     title: bundle.form.title,
@@ -678,4 +639,5 @@ export async function purgeAppByForm(academyId, formId) {
   await dropAppSubscribers(academyId, String(app._id));
 }
 
-export { audit, STARTER_HTML };
+// 권한 함수는 altAppAccess.js에 있다. 기존 호출부(컨트롤러·실시간)가 쓰는 경로를 유지한다.
+export { audit, STARTER_HTML, assertAppManager, loadAppContext, loadBoardRole, loadManagedAppContext };

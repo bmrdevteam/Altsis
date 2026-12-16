@@ -20,6 +20,22 @@ const SHOW = 8;
 
 export const listText = (items, max = SHOW) => (items.length > max ? `${items.slice(0, max).join(", ")} 외 ${items.length - max}개` : items.join(", "));
 
+/**
+ * 수업에 넣을 강의실이 학기 강의실 목록에 있는가(#1476). 수업 수정 화면은 목록에서만 고르는데 Alter는 없는 이름
+ * (「9-9 교실」)으로 카드를 냈다. 띄어쓰기만 다르면 목록의 이름으로 바꾸고, 없으면 목록을 보여 주며 거절한다.
+ * 빈 이름은 강의실 없음, 목록이 비어 있는 학기는 화면과 같이 막지 않는다.
+ */
+export const roomOnList = (rooms, said) => {
+  const name = String(said || "").trim();
+  const list = (rooms || []).map((one) => String(one || "").trim()).filter(Boolean);
+  if (!name || !list.length) return { name };
+  const hit = list.find((one) => squash(one) === squash(name));
+  if (hit) return { name: hit };
+  return {
+    error: `이번 학기 강의실 목록에 ${quoteWith(name, "이/가")} 없습니다. 목록: ${listText(list, 12)}. 목록에서 고르거나, 새 강의실이면 학교 관리 > 학기 > 「강의실」 탭(manage_season)에서 먼저 더해야 합니다. 카드를 만들지 말고 사용자에게 알리세요.`,
+  };
+};
+
 /** 이미 있는 것과 이번 말 안의 겹침을 빼고 새로 더할 것만. */
 export const newOnly = (existing, wanted, keyOf = squash) => {
   const seen = new Set(existing.map(keyOf));

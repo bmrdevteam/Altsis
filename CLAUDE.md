@@ -45,7 +45,7 @@ All authenticated frontend routes are prefixed with `/:academyId/:schoolId`. The
 ### Frontend Key Patterns
 - **API layer**: `frontend/src/hooks/useAPIv2.ts` — single file containing all API methods organized by domain (UserAPI, SchoolAPI, SeasonAPI, etc.). Use `const { DomainAPI } = useAPIv2()` in components.
 - **Auth state**: `useAuth()` from `contexts/authContext.tsx` — provides `currentUser`, `currentSchool`, `currentRegistration`, `currentSeason`, plus `changeSchool()` and `changeRegistration()`.
-- **Theme system**: `useTheme()` from `contexts/themeContext.tsx` — 6 modes (light/dark/high-contrast/sepia/system/custom). Custom themes use 7 base colors auto-generated into 50+ CSS variables via `utils/themeGenerator.ts`.
+- **Theme system**: `useTheme()` from `contexts/themeContext.tsx` — 6 modes (light/dark/high-contrast/sepia/system/custom). Users can keep several custom themes (max 12, `utils/themeLibrary.ts`); each uses 7 base colors auto-generated into 50+ CSS variables via `utils/themeGenerator.ts`. The editor offers a simple mode (primary + light/dark + tint → `generateThemeColors`) and a detail mode, with a WCAG readability check (`checkReadability`/`makeReadable`).
 - **Styling**: SCSS modules (`.module.scss`) with CSS custom properties from `style/variables.scss`. Never hardcode colors — always use CSS variables.
 - **State**: Zustand for editor state only; React Context for auth/theme; component-local state everywhere else.
 - **Imports**: `tsconfig.json` sets `baseUrl: "src/"`, so imports like `import X from "pages/foo/Bar"` resolve from `src/`.

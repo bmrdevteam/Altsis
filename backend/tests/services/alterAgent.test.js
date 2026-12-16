@@ -1125,15 +1125,18 @@ describe("course todo eval labels", () => {
     // 화면 밖 턴은 갈래(skills/intent.js boardWorkFamilies)에 맞는 도구만 싣는다.
     // 보드 복제(manage_board duplicate)와 활동 복제(copy_activity, 스키마 약 400)가 약 6580, 20990, 합 27570으로 올렸다(2026-12-12).
     // 수업 평가 저장(save_course_evaluations, 평가 갈래)이 보드 화면에도 실려 약 6665, 21910, 합 28580이 되었다(2026-12-12).
-    expect(native.length).toBeLessThan(6700);
+    // 활동에 내 응답 내기(submit_form_response, #1362) 안내 한 줄이 약 6750으로 올렸다(2026-12-16).
+    expect(native.length).toBeLessThan(6800);
     // 보드 채팅·알림 설정(manage_board chat·notify)이 스키마를 약 22390, 합 29060으로 올렸다(2026-12-12).
     // 학생 기록 저장(save_student_records)이 더해지며 약 6760, 23370으로 넘었다. 보드 화면은 평가·학생 기록 갈래를
     // 말할 때만 싣게 바꿔(skills/intent.js pageWorkFamilies) 활동·보드·결재 도구만 남겼다(2026-12-12).
     // 저장 뒤 남은 단계 적기(defer_steps, 보드 글 갈래, #866)가 스키마 약 350을 더해 약 22850, 합 29540이 되었다(2026-12-13).
     // 활동 대상을 학년·반 학생 전원으로 넣기(manage_board grade, #1159)가 약 23090, 합 29760이 되었다(2026-12-16).
     // 복사본 이름(copy_activity name)과 문항 순서 바꾸기(edit_activity order, #1353)가 약 23350, 합 30030이 되었다(2026-12-16).
-    expect(schema.length).toBeLessThan(23400);
-    expect(native.length + schema.length).toBeLessThan(30100);
+    // 활동에 내 응답 내기(submit_form_response, #1362)가 스키마 약 570을 더해 약 23970, 합 30720이 되었다(2026-12-16).
+    // 보드 지우기(delete_board, #1159 사용자 결정 「둘 다 카드로」)가 스키마 약 240을 더해 약 24210, 합 31010이 되었다(2026-12-16).
+    expect(schema.length).toBeLessThan(24250);
+    expect(native.length + schema.length).toBeLessThan(31050);
   });
 
   test("a schedule turn carries the calendar write tools within its own budget", () => {

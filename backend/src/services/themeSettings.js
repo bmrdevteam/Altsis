@@ -4,7 +4,7 @@
  */
 
 import { ThemeSetting } from "../models/index.js";
-import { logger } from "../log/logger.js";
+import { DEFAULT_THEME_COLORS } from "../utils/themeLibrary.js";
 
 /**
  * 테마 설정 조회 (없으면 생성)
@@ -25,15 +25,7 @@ export const getOrCreateThemeSetting = async (academyId, user) => {
       userId: user.userId,
       userName: user.userName,
       selectedTheme: "light",
-      colors: {
-        primaryColor: "#313775",
-        backgroundColor: "#ffffff",
-        componentColor: "#f5f5f5",
-        textColor: "#000000",
-        accentColor: "#007aff",
-        successColor: "#52c41a",
-        errorColor: "#ff4d4f",
-      },
+      colors: { ...DEFAULT_THEME_COLORS },
     });
   }
 

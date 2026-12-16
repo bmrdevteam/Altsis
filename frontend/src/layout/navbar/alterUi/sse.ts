@@ -12,6 +12,8 @@ export type AlterSseDone = {
   conversationId?: string | null;
   links?: any[];
   images?: { url: string; alt?: string }[];
+  /** 서버가 정리한 설정 카드 요약. 이전 서버는 필드가 없다(undefined) → 화면 값 유지 */
+  setup?: any;
   scheduleProposal?: any;
   /** 되묻기 선택지(ask_user) */
   ask?: unknown;
@@ -64,6 +66,7 @@ const ERROR_TEXT: Record<string, string> = {
   PLAN_SHIFT_REQUIRED: "SHIFT 플랜이 꺼져 있어 이 기능을 사용할 수 없습니다.",
   ACADEMY_NOT_FOUND: "아카데미를 찾을 수 없습니다.",
   ACADEMY_TOKEN_LIMIT: "아카데미 이번 달 AI 토큰 한도에 도달했습니다. 소유자에게 한도 상향을 요청하세요.",
+  PLATFORM_KEY_LIMIT_REQUIRED: "이 아카데미의 월 AI 한도가 정해지지 않아 AI를 쓸 수 없습니다. 소유자에게 한도 설정을 요청하세요.",
 };
 
 const HANGUL = /[가-힣]/;
@@ -143,6 +146,7 @@ const parseBlock = (block: string): ParsedSse | null => {
           scheduleProposal: data.scheduleProposal || null,
           confirmation: data.confirmation || null,
           customSkill: data.customSkill || null,
+          setup: data.setup,
           ask: data.ask || null,
         },
       };

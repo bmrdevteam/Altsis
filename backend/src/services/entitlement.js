@@ -3,9 +3,9 @@
  */
 import {
   ACADEMY_TOKEN_LIMIT,
+  ACTIVE_USER_LIMIT,
   PLAN_CTRL_REQUIRED,
   PLAN_SHIFT_REQUIRED,
-  SEASON_SEAT_LIMIT,
   STORAGE_LIMIT,
 } from "../messages/index.js";
 
@@ -233,71 +233,43 @@ export async function persistCtrlUsageMonth(academy) {
   return plans;
 }
 
-const toIdString = (id) => (id == null ? "" : String(id));
-
-export async function countActiveSeats(academyId) {
-  const { Registration } = await import("../models/index.js");
-  const users = await Registration(academyId).distinct("user", {
-    isActivated: true,
-  });
-  return users.length;
-}
-
-export async function listActiveSeasonWarnings(academyId) {
-  const { Season } = await import("../models/index.js");
-  const seasons = await Season(academyId)
-    .find({ isActivated: true })
-    .select("school schoolId schoolName year term")
-    .lean();
-
-  const bySchool = new Map();
-  for (const season of seasons) {
-    const key = toIdString(season.school);
-    if (!bySchool.has(key)) {
-      bySchool.set(key, {
-        school: key,
-        schoolId: season.schoolId,
-        schoolName: season.schoolName,
-        seasons: [],
-      });
-    }
-    bySchool.get(key).seasons.push({
-      _id: season._id,
-      year: season.year,
-      term: season.term,
-    });
-  }
-
-  return [...bySchool.values()].filter((row) => row.seasons.length > 1);
-}
+/**
+ * ALT 과금 기준: 활성 사용자 계정 수.
+ * 비활성화한 계정(졸업·퇴직)과 소유자 계정은 세지 않는다.
+ * 기존 계정(isActive 필드 없음)은 활성으로 본다.
+ */
+export const ACTIVE_SEAT_FILTER = Object.freeze({
+  isActive: { $ne: false },
+  auth: { $ne: "owner" },
+});
 
 /**
  * @param {string} academyId
+ * @returns {Promise<number>}
+ */
+export async function countActiveSeats(academyId) {
+  const { User } = await import("../models/index.js");
+  return User(academyId).countDocuments(ACTIVE_SEAT_FILTER);
+}
+
+/**
+ * 활성 사용자를 addCount명 늘려도 ALT 한도 안인지 확인한다.
+ * 사용자 생성·재활성화 때 부른다.
+ * @param {string} academyId
  * @param {object} academy
- * @param {{ addUserIds?: Array }} [opts]
+ * @param {{ addCount?: number }} [opts]
  */
 export async function assertAltSeats(academyId, academy, opts = {}) {
   const plans = normalizePlans(academy);
   if (!plans.alt.enabled) return;
   if (plans.alt.seasonSeatLimit == null) return;
 
-  const addUserIds = (opts.addUserIds || [])
-    .map(toIdString)
-    .filter(Boolean);
-  if (addUserIds.length === 0) return;
-
-  const { Registration } = await import("../models/index.js");
-  const alreadyActive = await Registration(academyId).distinct("user", {
-    isActivated: true,
-    user: { $in: addUserIds },
-  });
-  const already = new Set(alreadyActive.map(toIdString));
-  const newUserIds = [...new Set(addUserIds.filter((id) => !already.has(id)))];
-  if (newUserIds.length === 0) return;
+  const addCount = Math.max(0, Math.floor(Number(opts.addCount) || 0));
+  if (addCount === 0) return;
 
   const current = await countActiveSeats(academyId);
-  if (current + newUserIds.length > plans.alt.seasonSeatLimit) {
-    throw planError(SEASON_SEAT_LIMIT);
+  if (current + addCount > plans.alt.seasonSeatLimit) {
+    throw planError(ACTIVE_USER_LIMIT);
   }
 }
 
