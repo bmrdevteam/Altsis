@@ -7,6 +7,7 @@
  */
 
 import { pickTarget } from "./targets.js";
+import { count, stated } from "../../core/counts.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 export const seasonLabel = (season) => `${String(season?.year || "").trim()} ${String(season?.term || "").trim()}`.trim();
@@ -81,17 +82,23 @@ export const seasonSetupFacts = (season = {}, { registrations = [], courses = []
   const end = String(season.period?.end || "").trim();
 
   const gaps = [];
-  if (!start || !end) gaps.push("학기 기간(시작·끝 날짜)이 비어 있습니다.");
-  if (!subjects.length) gaps.push("교과목이 하나도 없습니다(수업 개설 때 교과를 고를 수 없음).");
-  if (!classrooms.length) gaps.push("강의실이 하나도 없습니다(수업 개설 때 강의실을 고를 수 없음).");
-  if (!teachers.length) gaps.push("이 학기에 등록된 교사가 없습니다.");
-  if (!students.length) gaps.push("이 학기에 등록된 학생이 없습니다.");
-  if (noGrade) gaps.push(`학년이 비어 있는 학생 ${noGrade}명이 있습니다.`);
-  if (noGroup) gaps.push(`반이 비어 있는 학생 ${noGroup}명이 있습니다.`);
-  if (!hasForm(season.formTimetable)) gaps.push("시간표 양식이 지정되지 않았습니다.");
-  if (!hasForm(season.formSyllabus)) gaps.push("강의계획서 양식이 지정되지 않았습니다.");
-  if (!evaluation.length) gaps.push("평가 항목이 없습니다.");
-  if (!season.isActivated) gaps.push("학기가 활성화되지 않아 교사·학생에게 보이지 않습니다.");
+  // 빠진 것마다 답이 지킬 사실 하나(core/counts). 수로 센 것은 count, 나머지는 문장 그대로.
+  const gapFacts = [];
+  const gap = (sentence, fact = stated(sentence)) => {
+    gaps.push(sentence);
+    gapFacts.push(fact);
+  };
+  if (!start || !end) gap("학기 기간(시작·끝 날짜)이 비어 있습니다.");
+  if (!subjects.length) gap("교과목이 하나도 없습니다(수업 개설 때 교과를 고를 수 없음).");
+  if (!classrooms.length) gap("강의실이 하나도 없습니다(수업 개설 때 강의실을 고를 수 없음).");
+  if (!teachers.length) gap("이 학기에 등록된 교사가 없습니다.");
+  if (!students.length) gap("이 학기에 등록된 학생이 없습니다.");
+  if (noGrade) gap(`학년이 비어 있는 학생 ${noGrade}명이 있습니다.`, count({ what: "학년이 비어 있는 학생", n: noGrade }));
+  if (noGroup) gap(`반이 비어 있는 학생 ${noGroup}명이 있습니다.`, count({ what: "반이 비어 있는 학생", n: noGroup }));
+  if (!hasForm(season.formTimetable)) gap("시간표 양식이 지정되지 않았습니다.");
+  if (!hasForm(season.formSyllabus)) gap("강의계획서 양식이 지정되지 않았습니다.");
+  if (!evaluation.length) gap("평가 항목이 없습니다.");
+  if (!season.isActivated) gap("학기가 활성화되지 않아 교사·학생에게 보이지 않습니다.");
 
   const facts = [
     `학기: ${seasonLabel(season)}${season.isActivated ? "(활성)" : "(비활성)"}, 기간 ${start || "비어 있음"} ~ ${end || "비어 있음"}`,
@@ -123,6 +130,7 @@ export const seasonSetupFacts = (season = {}, { registrations = [], courses = []
     subjects: subjects.slice(0, 40).map((row) => (Array.isArray(row) ? row.join(" / ") : String(row))),
     facts,
     gaps,
+    gapFacts,
   };
 };
 

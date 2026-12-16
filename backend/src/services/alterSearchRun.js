@@ -29,6 +29,7 @@ import {
 import { formatAggregateNote, formatFallbackTotals, splitTotalRows, summarizeNumericColumns } from "./alterSearchAgg.js";
 import { SEARCH_STORE_CAP, assertSelectOnly, extractReferencedTables } from "./alterSearchSql.js";
 import { pickSearchSpecs } from "./alterSearchPick.js";
+import { count, stated } from "../alter/core/counts.js";
 import {
   findMissingLiterals,
   formatMissingLiterals,
@@ -92,7 +93,7 @@ const CASE_COLUMN = /(건\s*수|횟수)$/;
 /**
  * 답이 꼭 전해야 할 검색 사실: 인원·건수 열의 합계와 기준 학기.
  * 설명 모델과 에이전트 모델을 거치며 합계 행과 기준 문장이 실행마다 빠졌다(2026-12-11 7차 측정, 학년별 인원).
- * 코드가 계산한 값만 내고, 답이 빠뜨렸을 때만 모델이 답 안에 넣어 다시 쓴다(core/answerFacts).
+ * 코드가 계산한 값만 공통 모양(core/counts)으로 내고, 답이 빠뜨렸을 때만 모델이 답 안에 넣어 다시 쓴다(core/answerFacts).
  */
 export const searchAnswerFacts = ({ aggregates = [], rowCount = 0, truncated = false, season = null, seasonScope = "" } = {}) => {
   if (!rowCount || rowCount < 2 || truncated) return [];
@@ -102,12 +103,12 @@ export const searchAnswerFacts = ({ aggregates = [], rowCount = 0, truncated = f
     if (!COUNT_COLUMN.test(column.trim()) || !Number.isFinite(stat?.sum) || stat.skipped > 0) continue;
     if (!Number.isInteger(stat.sum)) continue;
     const unit = PEOPLE_COLUMN.test(column) ? "명" : CASE_COLUMN.test(column.trim()) ? "건" : "";
-    facts.push(`합계 ${stat.sum}${unit}`);
+    facts.push(count({ what: "합계", n: stat.sum, unit }));
     break;
   }
   if (!facts.length) return facts;
   const term = [season?.year, season?.term].map((v) => String(v || "").trim()).filter(Boolean).join(" ");
-  if (term && seasonScope !== "activated" && seasonScope !== "season") facts.push(`기준: ${term}`);
+  if (term && seasonScope !== "activated" && seasonScope !== "season") facts.push(stated("기준", term));
   return facts;
 };
 

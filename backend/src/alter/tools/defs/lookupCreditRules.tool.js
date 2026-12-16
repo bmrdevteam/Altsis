@@ -11,6 +11,7 @@ import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { clip, compact } from "../lib/compact.js";
 import { creditRuleLines, libraryFilter, libraryQueryTokens, rankLibraryHits } from "../lib/libraryRetrieval.js";
+import { stated, withMustSay } from "../../core/counts.js";
 
 const denied = () => ({
   summary: "권한이 없습니다.",
@@ -25,12 +26,12 @@ const FACT_CHARS = 150;
 /**
  * 답이 꼭 전해야 할 학점 규정 줄: 규정 줄이 있는 가장 맞는 문서의 규정 줄 최대 3개를 원문 그대로.
  * 저가 모델은 같은 결과에서 필수 6학점만 옮기고 선택 17학점을 빠뜨리기를 여러 차례 되풀이했다
- * (2026-12-11 5~8차 측정). 빠진 줄은 core/answerFacts가 답 본문 끝에 붙인다.
+ * (2026-12-11 5~8차 측정). 규정 줄은 원문 값(core/counts stated)으로 내고, 답이 빠뜨리면 다시 쓰게 한다(core/answerFacts).
  */
 export const creditFacts = (hits = []) => {
   const ruleLines = (hit) => (hit?.creditLines || []).filter((line) => RULE_WORD.test(line));
   const lines = ruleLines(hits.find((hit) => ruleLines(hit).length));
-  return lines.slice(0, 3).map((line) => (line.length > FACT_CHARS ? `${line.slice(0, FACT_CHARS - 1)}…` : line));
+  return lines.slice(0, 3).map((line) => stated(line.length > FACT_CHARS ? `${line.slice(0, FACT_CHARS - 1)}…` : line));
 };
 
 const empty = (query) => ({ summary: "규정 없음", query, hits: [] });
@@ -75,7 +76,7 @@ export default defineTool({
       );
       if (!hits.length) return empty(query);
       const facts = creditFacts(hits);
-      return { summary: `규정 ${hits.length}건`, query, hits, ...(facts.length ? { answerFacts: facts } : {}) };
+      return { summary: `규정 ${hits.length}건`, query, hits, ...withMustSay(facts) };
     } catch (err) {
       logger.error(`alter lookup_credit_rules: ${err.message}`);
       return { summary: "규정을 찾지 못했습니다.", error: "규정을 찾지 못했습니다.", query, hits: [] };

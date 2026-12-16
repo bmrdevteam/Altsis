@@ -20,6 +20,7 @@ import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
 import { unbackedLookup, unbackedWrite } from "../alter/core/unbackedLookup.js";
 import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
+import { mustSayLines } from "../alter/core/counts.js";
 import { offerCardNote, offerOf } from "../alter/core/offerCard.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
@@ -512,7 +513,7 @@ export const runAgentLoop = async ({
   let toolSteps = 0;
   let formatRetries = 0;
   let nestedUsage = null;
-  // 도구가 확정한 사실(합계·기준·건수). 답이 빠뜨리면 모델에게 한 번 돌려보내 답 안에 넣어 다시 쓰게 한다(core/answerFacts).
+  // 도구가 확정한 사실(합계·기준·건수, core/counts의 mustSay). 답이 빠뜨리면 모델에게 한 번 돌려보내 답 안에 넣어 다시 쓰게 한다(core/answerFacts).
   // 코드가 답 끝에 붙이지 않는다(2026-12-12 재측정: 조언 답 끝에 코드가 붙인 「다가오는 일: …」 줄).
   // 도구마다 마지막 호출의 사실만 남긴다. 같은 도구를 좁혀 다시 부르면(전체 수업 → 한 수업) 앞선 넓은 합계는
   // 답의 범위가 아니다(2026-12-11 하루 평가: 2학년 과학만 물었는데 내 수업 전체 합계 79개가 답 끝에 붙음).
@@ -524,7 +525,7 @@ export const runAgentLoop = async ({
   const answerFactList = () => [...factsByTool.values()].flat();
   // 답이 빠뜨린 도구 사실(카드·영어 턴은 안 봄). 답을 끝내는 모든 길이 거친다(#1475).
   const factsToCheck = (answer) => (!draft && !confirmation && requestLanguage(userMessage) !== "en" ? factsLeftOut(answer, [...factsByTool.values()].filter((rows) => rows.length)) : []);
-  if (seed?.facts?.length) { factsByTool.set("_preload", seed.facts); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
+  if (seed?.mustSay?.length) { factsByTool.set("_preload", mustSayLines(seed.mustSay)); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
   // 도구가 돌려준 사실의 짧은 사본. 답을 다시 손보는 단계(추천 고쳐 쓰기)가 답에 없던 확인된 사실
   // (예: 화요일 5·6교시가 연속 수업)을 근거로 쓸 수 있게 한다. 화면이나 응답으로는 내보내지 않는다.
   const evidence = [];
@@ -672,10 +673,8 @@ export const runAgentLoop = async ({
       if (Array.isArray(data?.links)) links.push(...data.links.map((link) => carryAsk(link, userMessage)));
       if (!data?.error) noteEvidence(action.name, data);
       noteVerbatim(data); // 못 한 결과도 「」 이름은 실제 이름이다(#1242 21라운드: 관리자 양식 안내 결과의 제목에 요일이 끼었다).
-      const facts = (Array.isArray(data?.answerFacts) ? data.answerFacts : [])
-        .filter((fact) => typeof fact === "string" && fact.trim())
-        .map((fact) => fact.trim().slice(0, 160));
-      factsByTool.set(action.name, facts);
+      // 답이 지킬 수와 값은 core/counts의 모양(mustSay) 하나로만 받는다(계획 4단계).
+      factsByTool.set(action.name, mustSayLines(data?.mustSay).map((line) => line.slice(0, 160)));
       if (Array.isArray(data?.sourceUrls)) {
         for (const url of data.sourceUrls) {
           const clean = String(url || "").trim();

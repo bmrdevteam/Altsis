@@ -14,6 +14,7 @@
 import { Enrollment, Syllabus } from "../../../models/index.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { squashName } from "../../core/nameFilter.js";
+import { count, withMustSay } from "../../core/counts.js";
 
 /** 이 학교 수업을 모두 읽을 수 있는지(화면 규칙과 같음). */
 export const readsSchoolCourses = (user, schoolId) => Boolean(schoolId) && isSchoolManager(user, schoolId);
@@ -76,6 +77,9 @@ export const schoolCoursesResult = (courses = [], limit = SCHOOL_COURSES_MAX, { 
     display: `학교 전체 수업 ${rows.length}개`,
     count: rows.length,
     courses: rows,
+    // 내 수업 수를 답이 지킬 수로 낸다(core/counts). 요약만 주었더니 기준선 4회차에 학교 전체 7개 중 3개를
+    // 「담당하신 수업」이라 답했다(ct-my-courses-total). 답이 이 수를 빠뜨리면 한 번 돌려보내 다시 쓰게 한다.
+    ...withMustSay([count({ what: `${account}의 수업(교사·개설자)`, n: mine, unit: "개", of: { what: "이 학교 이번 학기 전체 수업", n: rows.length }, more: Boolean(cut) })]),
   };
 };
 

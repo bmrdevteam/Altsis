@@ -1,6 +1,7 @@
 import getSeasonSetup from "../defs/getSeasonSetup.tool.js";
 import manageSeason from "../defs/manageSeason.tool.js";
 import { pickSeason } from "../lib/seasonSetup.js";
+import { mustSayLines, stated } from "../../core/counts.js";
 
 // 관리자 설정: 학기 준비 상태를 읽고(빠진 것은 코드가 셈) 강의실·교과목·기간을 확인 카드로 저장한다.
 const manager = { _id: "u1", academyId: "acad", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] };
@@ -44,7 +45,7 @@ describe("학기 준비 상태 읽기", () => {
       "반이 비어 있는 학생 1명이 있습니다.",
       "시간표 양식이 지정되지 않았습니다.",
     ]));
-    expect(out.answerFacts).toEqual(out.gaps);
+    expect(mustSayLines(out.mustSay)).toEqual(out.gaps.map((gap) => gap.replace(/^(반|학년)이 비어 있는 학생 (\d+)명이 있습니다\.$/, "$1이 비어 있는 학생: $2명")));
     expect(out.links[0].path).toBe("/admin/schools/s1#학기");
     const now = await getSeasonSetup.handler(ctx(), {});
     expect(now.gaps).toContain("강의계획서 양식이 지정되지 않았습니다.");

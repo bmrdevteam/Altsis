@@ -9,6 +9,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { loadSchoolSeasons, loadSeasonRoster, pickSeason, seasonAdminPath, seasonLabel, seasonSetupFacts } from "../lib/seasonSetup.js";
 import { targetAsk } from "../lib/targets.js";
+import { withMustSay } from "../../core/counts.js";
 
 /** 저장된 학기 한 줄씩: 「2027 1학기(비활성, 2027-03-01~2027-08-20)」. 시작일 순. */
 export const savedSeasonLines = (seasons = []) =>
@@ -57,11 +58,12 @@ export default defineTool({
     const roster = await loadSeasonRoster(ctx, season._id);
     const setup = seasonSetupFacts(season, roster);
     const gapLine = setup.gaps.length ? `빠진 것 ${setup.gaps.length}가지: ${setup.gaps.join(" ")}` : "빠진 것 없음.";
+    const { gapFacts, ...shown } = setup;
     return {
       summary: `${setup.season.label} 준비 상태. ${gapLine} ${storedLine}`,
-      ...setup,
+      ...shown,
       seasons: stored,
-      ...(setup.gaps.length ? { answerFacts: setup.gaps } : {}),
+      ...withMustSay(gapFacts),
       links: [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(season.school) }],
     };
   },
