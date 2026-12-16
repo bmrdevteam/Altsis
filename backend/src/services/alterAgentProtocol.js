@@ -16,7 +16,6 @@ import { toolDiagnostic, toolTurn } from "../alter/core/trace.js";
 import { addUsage, asUsage } from "../alter/core/usage.js";
 import { runningText, stepText } from "../alter/core/stepText.js";
 import { calendarLines } from "../alter/core/koDates.js";
-import { pendingClaimNote, pendingDoneClaims } from "../alter/core/pendingClaims.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
 import { unbackedLookup, unbackedWrite } from "../alter/core/unbackedLookup.js";
@@ -504,7 +503,7 @@ export const runAgentLoop = async ({
   let mustReadNudged = false;
   const unread = () =>
     (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
-  let claimNudged = false, factsNudged = false;
+  let factsNudged = false;
   // 사용자가 정한 정답 배치(정답 위치 서로 다르게)를 어긴 답은 한 번 다시 쓰게 한다(#893).
   let keysNudged = false;
   let pendingOffer = null;
@@ -824,15 +823,7 @@ export const runAgentLoop = async ({
           if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });
           // 카드로 내는 길(offer.card)은 말로 묻고 끝내지 않고 그 도구로 카드를 낸다(#1149 30라운드, core/offerCard.js).
           if (pendingOffer?.card && !offerCardNudged && !draft && !confirmation && byName.has(pendingOffer.tool)) { offerCardNudged = true; emit("step", { message: "확인 카드 준비하는 중…" }); messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_offer", { note: offerCardNote(pendingOffer) }) }); continue; }
-          // 카드를 아직 누르지 않았는데 저장·게시를 마친 것처럼 말하면 한 번 되돌린다(core/pendingClaims.js).
-          const claims = confirmation && !claimNudged ? pendingDoneClaims(action.text) : [];
-          if (claims.length) {
-            claimNudged = true;
-            emit("step", { message: "답을 카드에 맞추는 중…" });
-            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_card", { note: pendingClaimNote(claims, confirmation.summary) }) });
-            finalOnly = true;
-            continue;
-          }
+          // 카드 전 「저장했습니다」 같은 말은 루프를 다시 돌리지 않고 턴 결과 상태와 대조해 고친다(agent/outcomeCheck.js).
           const missing = !mustReadNudged && !draft && !confirmation ? [...unread(), ...unbackedLookup({ text: action.text, called: toolsCalled, byName }), ...unbackedWrite({ text: action.text, called: toolsCalled, byName })] : []; // #1189 찾지 않고 없다고 한 답, #1482 쓰지 않고 했다고 한 답
           if (missing.length) {
             mustReadNudged = true;

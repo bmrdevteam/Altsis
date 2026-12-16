@@ -30,7 +30,7 @@ const stamp = (post) => `${idText(post)}:${post.isDraft ? "d" : "p"}:${post.isPi
 
 const plan = async (ctx, data) => {
   const picked = await chooseReadablePost(ctx, data, { what: "어느 글인지" });
-  if (picked.error) return { error: picked.error };
+  if (picked.error) return { error: picked.error, ask: picked.ask };
   const { post, entry } = picked.hit;
   const where = `「${boardLabel(entry.board)}」 보드의 ${quoteWith(post.title, "을/를")}`;
   if (data.action === "delete") {
@@ -76,7 +76,7 @@ export default defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, summary: result.summary };
     return {
       summary: result.summary,

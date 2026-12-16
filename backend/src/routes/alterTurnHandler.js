@@ -55,6 +55,8 @@ export const turnReply = (result, conversationId) => ({
   confirmation: result.confirmation || null,
   customSkill: result.customSkill || null,
   ...(result.schoolContext ? { schoolContext: true } : {}),
+  // 턴 결과 상태(계획 2단계, core/turnOutcome.js). 화면이 답 아래에 「아직 저장하지 않았어요」 줄을 그린다.
+  ...(result.outcome?.state ? { outcome: { state: result.outcome.state, ...(result.outcome.card ? { card: result.outcome.card } : {}) } } : {}),
   ask: result.ask || null,
   // 남은 단계를 이어 한 턴이면 계획 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다.
   ...(result.plan ? { plan: result.plan } : {}),
@@ -319,7 +321,7 @@ export const runAlter = async (req, res) => {
           draft: result.draft || null,
           confirmation: result.confirmation || null,
           customSkill: result.customSkill || null,
-          schoolContext: result.schoolContext === true,
+          schoolContext: result.schoolContext === true, outcome: result.outcome || null,
           scheduleProposal: result.scheduleProposal || null,
           ask: result.ask || null,
   // 남은 단계를 이어 한 턴이면 계획 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다.
