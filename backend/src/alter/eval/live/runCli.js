@@ -4,7 +4,8 @@
  *
  *   cd backend
  *   node src/alter/eval/live/runCli.js --base https://next.altsis.org --academy alt --school 햇살 \
- *     --out ~/alter-eval.json   (문제: cases/haetsal.js, 다른 JSON은 --cases 파일)
+ *     --set baseline --out ~/alter-eval.json   (묶음: cases/index.js, 다른 JSON은 --cases 파일)
+ * 채점은 qualityScore.checkCase 하나로 한다(측정 화면의 /alter/eval/score와 같은 채점기).
  *
  * 아이디와 비밀번호는 터미널에서 묻는다(비밀번호는 화면에 보이지 않음). 파일이나 기록에 남기지 않는다.
  * 대화는 저장하지 않고(persist: false), 확인 카드는 만들어져도 누르지 않으므로 아무것도 바뀌지 않는다.
@@ -15,7 +16,9 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import { EVAL_CASE_SETS } from "./cases/index.js";
-import { parseSse, scoreCase, summarize } from "./liveEval.js";
+import { FAMILIES } from "./cases/baseline.js";
+import { parseSse } from "./liveEval.js";
+import { checkCase, judgePacket, summarizeQuality } from "./qualityScore.js";
 
 const argOf = (name, fallback = "") => {
   const i = process.argv.indexOf(`--${name}`);
@@ -128,7 +131,11 @@ const main = async () => {
       }
     }
     const steps = events.filter((e) => e.event === "step").map((e) => e.data?.message).filter(Boolean);
-    return { done, error, steps, ms: Date.now() - started };
+    // 도구가 돌려준 요약(판정 세션이 답의 숫자를 도구 결과와 대조한다).
+    const tools = events
+      .filter((e) => e.event === "tool" && e.data?.status === "done" && e.data?.name)
+      .map((e) => ({ name: e.data.name, summary: String(e.data.summary || "").slice(0, 400) }));
+    return { done, error, steps, tools, ms: Date.now() - started };
   };
 
   const results = [];
@@ -144,11 +151,20 @@ const main = async () => {
         message,
         answer,
         steps: last.steps,
+        tools: last.tools,
         confirmation: last.done?.confirmation
-          ? { skill: last.done.confirmation.skillId || last.done.confirmation.skill, summary: last.done.confirmation.summary }
+          ? {
+              skill: last.done.confirmation.skillId || last.done.confirmation.skill,
+              summary: last.done.confirmation.summary,
+              details: last.done.confirmation.details,
+              steps: last.done.confirmation.steps,
+            }
           : undefined,
         ask: last.done?.ask?.question,
-        draft: last.done?.draft ? { kind: last.done.draft.kind, title: last.done.draft.title } : undefined,
+        draft: last.done?.draft
+          ? { kind: last.done.draft.kind, title: last.done.draft.title, content: String(last.done.draft.content || "").slice(0, 4000) }
+          : undefined,
+        model: last.done?.model || undefined,
         tokens: Number(last.done?.tokenUsage?.total || last.done?.tokenUsage?.totalTokens || 0) || 0,
         toolSteps: Number(last.done?.toolSteps) || 0,
         stop: last.done?.stop?.rule || undefined,
@@ -163,14 +179,16 @@ const main = async () => {
       toolSteps: turns.reduce((sum, t) => sum + (t.toolSteps || 0), 0),
       stop: turns.map((t) => t.stop).filter(Boolean).pop() || "",
     };
-    const score = scoreCase(testCase, last.done, last.error, run);
-    results.push({ ...score, from: testCase.from, check: testCase.check, turns });
+    const score = checkCase(testCase, { done: last.done, error: last.error, ...run });
+    const packet = judgePacket(testCase, { done: last.done, error: last.error, tools: score.tools });
+    results.push({ ...score, from: testCase.from, check: testCase.check, turns, packet });
     const cost = `${score.alt} Alt · 단계 ${score.toolSteps}${score.stop ? ` · 멈춤 ${score.stop}` : ""}`;
     console.log(`${score.pass ? "✓" : "✗"} ${testCase.id} (${cost})${score.reasons.length ? ` — ${score.reasons.join(", ")}` : ""}`);
   }
 
-  const summary = summarize(results);
-  fs.writeFileSync(outPath, JSON.stringify({ base, ranAt: new Date().toISOString(), summary, results }, null, 2));
+  const summary = summarizeQuality(results, FAMILIES);
+  const models = [...new Set(results.flatMap((r) => r.turns.map((t) => t.model)).filter(Boolean))];
+  fs.writeFileSync(outPath, JSON.stringify({ base, set: argOf("set", "haetsal"), models, ranAt: new Date().toISOString(), summary, results }, null, 2));
   console.log(`\n통과 ${summary.passRate}% (${summary.cases}문제) · ${summary.alt} Alt · 도구 단계 ${summary.toolSteps}\n결과 파일: ${outPath}`);
 };
 
