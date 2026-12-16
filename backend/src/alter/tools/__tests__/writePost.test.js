@@ -1,5 +1,6 @@
 import writePost from "../defs/writePost.tool.js";
 import { moveChoices } from "../lib/boardTargets.js";
+import { nextContent, withLineBreaks } from "../lib/postText.js";
 
 const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
 const board = { _id: "b".repeat(24), name: "2학년 과학 기말고사 대비", school: "s1" };
@@ -377,5 +378,19 @@ describe("공개 바꾸기와 같이 말한 제목·나눈 줄 (#1377 #1378)", (
   test("사용자가 나눈 줄은 카드 입력부터 빈 줄로 나뉜다", async () => {
     const plan = await writePost.propose(ctx(), { action: "create", board: "기말", title: "안내", content: "첫째 줄입니다.\n둘째 줄입니다." });
     expect(plan.input.content).toBe("첫째 줄입니다.\n\n둘째 줄입니다.");
+  });
+});
+
+// #1490: 「본문 끝에 '확인 줄 1628' 한 줄만」에 모델이 그 줄을 넣은 본문 전체와 append를 함께 줘 두 번 들어갔다.
+describe("덧붙일 줄이 본문 전체에 이미 있으면", () => {
+  test("append를 빼 한 번만 들어간다", () => {
+    const post = { content: "오늘은 사과를 샀다. 내일은 바나나를 사겠다." };
+    const asked = { action: "edit", content: "오늘은 사과를 샀다. 내일은 바나나를 사겠다.\n\n확인 줄 1628", append: "확인 줄 1628" };
+    const data = withLineBreaks(asked);
+    expect(data.append).toBeUndefined();
+    expect(nextContent(post, data).match(/확인 줄 1628/g)).toHaveLength(1);
+    // append만 주거나 다른 줄이면 그대로 덧붙인다.
+    expect(nextContent(post, withLineBreaks({ append: "확인 줄 1628" }))).toBe(`${post.content}\n\n확인 줄 1628`);
+    expect(withLineBreaks({ content: "새 본문", append: "끝 줄" }).append).toBe("끝 줄");
   });
 });

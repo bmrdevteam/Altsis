@@ -132,7 +132,7 @@ const plan = async (ctx, data) => {
   };
   const afterOf = (row) => (data.action === "remove" ? Boolean(setting[row.role]) : want);
   const moved = changes.filter((row) => nowOf(row) !== afterOf(row));
-  const verb = data.action === "remove" ? "예외를 지웁니다" : `예외로 ${VERB[data.action][0]}`;
+  const verb = data.action === "remove" ? "의 예외를 지웁니다" : `을 예외로 ${VERB[data.action][0]}`; // 「…을 예외를」 겹친 조사(#1159 37R)
   const fields = [
     { label: "대상", value: `${changes.length}명: ${namesText(changes)}` },
     { label: "바뀜", value: data.action === "remove" ? "예외 지움 → 학기 기본값을 따름" : `예외 ${ACTION_LABEL[data.action]}` },
@@ -157,7 +157,7 @@ const plan = async (ctx, data) => {
     changes,
     closing,
     title: `${label} 권한 예외`,
-    summary: `${where} 권한: ${changes.length}명(${namesText(changes)})을 ${verb}.${closing.length ? ` ${closing.map((role) => ROLE_LABEL[role]).join("·")} 기본값을 닫힘으로 바꿔 대상 밖 ${closedOthers.length}명은 닫힙니다.` : ""}${skipped.length ? ` 건너뜀 ${skipped.length}명.` : ""}`,
+    summary: `${where} 권한: ${changes.length}명(${namesText(changes)})${verb}.${closing.length ? ` ${closing.map((role) => ROLE_LABEL[role]).join("·")} 기본값을 닫힘으로 바꿔 대상 밖 ${closedOthers.length}명은 닫힙니다.` : ""}${skipped.length ? ` 건너뜀 ${skipped.length}명.` : ""}`,
     input: { ...data, semester: idText(season) },
     pin,
     card: { fields: fields.slice(0, 12), note: notes.join(" ") },
@@ -228,9 +228,9 @@ export default defineTool({
     }
     if (!done.length && !closed.length) throw new AlterError("TOOL_ERROR", 400, `저장하지 못했습니다: ${failed.join(", ")}`);
     const label = SEASON_PERMISSION_LABELS[data.permission];
-    const verb = data.action === "remove" ? "예외를 지웠습니다" : `예외로 ${VERB[data.action][1]}`;
+    const verb = data.action === "remove" ? "의 예외를 지웠습니다" : `을 예외로 ${VERB[data.action][1]}`;
     return {
-      summary: `${seasonLabel(result.season)} ${label} 권한: ${done.length}명(${namesText(done)})을 ${verb}.${closed.length ? ` ${closed.join("·")} 기본값을 닫았습니다.` : ""}${failed.length ? ` 저장하지 못한 사람: ${failed.join(", ")}.${result.closing.length ? " 그래서 기본값은 바꾸지 않았습니다." : ""}` : ""}`,
+      summary: `${seasonLabel(result.season)} ${label} 권한: ${done.length}명(${namesText(done)})${verb}.${closed.length ? ` ${closed.join("·")} 기본값을 닫았습니다.` : ""}${failed.length ? ` 저장하지 못한 사람: ${failed.join(", ")}.${result.closing.length ? " 그래서 기본값은 바꾸지 않았습니다." : ""}` : ""}`,
       links: [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(result.season.school) }],
       refresh: "season",
     };

@@ -111,7 +111,10 @@ describe("manage_permission_exceptions(#1159 P1)", () => {
     const card = await tool.propose(c, { permission: "enrollment", action: "remove", people: ["박셋", "이둘"] });
     expect(card.card.fields[0]).toEqual({ label: "대상", value: "1명: 박셋" });
     expect(card.card.fields).toContainEqual({ label: "건너뜀", value: "1명: 이둘(예외 없음)" });
-    await tool.commit(c, card.input, { pin: card.pin });
+    // 「1명(박셋)을 예외를 지웠습니다」처럼 조사가 겹치지 않는다(#1159 37R).
+    expect(card.summary).toContain("1명(박셋)의 예외를 지웁니다");
+    const done = await tool.commit(c, card.input, { pin: card.pin });
+    expect(done.summary).toContain("1명(박셋)의 예외를 지웠습니다");
     expect(calls).toEqual([["remove", "enrollment", "r3"]]);
     expect(season.permissionEnrollmentV2.exceptions).toEqual([]);
   });

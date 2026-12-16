@@ -9,6 +9,8 @@
  * 정규식 대신 낱말 목록으로 본다(띄어쓰기를 지우고 찾는다).
  */
 
+import { quoteWith } from "./particle.js";
+
 const NOT_FOUND_WORDS = Object.freeze([
   "찾지못",
   "찾을수없",
@@ -24,6 +26,10 @@ const NOT_FOUND_WORDS = Object.freeze([
   "지원하지않",
 ]);
 
+const NO_FEATURE_WORDS = Object.freeze(["기능이없", "기능은없", "지원하지않", "지원되지않", "제공되지않", "제공하지않"]);
+const GUIDE_TOOL = "search_product_guide";
+const saysNoFeature = (text) => NO_FEATURE_WORDS.some((word) => squash(text).includes(word));
+
 /** 이번 턴에 찾아볼 때 쓰는 읽기 도구(앞의 것부터, 이번 턴에 실린 것만). */
 const LOOKUP_TOOLS = Object.freeze(["search_school_data", "search_product_guide"]);
 const NOT_A_LOOKUP = new Set(["open_work", "ask_user"]);
@@ -37,11 +43,50 @@ export const saysNotFound = (text) => {
 };
 
 /**
+ * 그 저장소를 읽는 도구를 부르지 않고 「리마인더는 없습니다」라고 답한 턴(#1489).
+ * 「개인 기억·학교 맥락·내일 리마인더를 한 번에」에서 모델이 기억·맥락만 보고 리마인더 도구는 부르지 않은 채
+ * 「리마인더는 저장된 내용이 없습니다」라고 했다(실제 1건). 읽기 도구는 자기만 비었는지 말할 수 있는 저장소 이름(stores)을 적고,
+ * 없다고 한 문장에 그 이름이 있는데 그 이름을 가진 도구를 이번 턴에 하나도 부르지 않았으면 한 번 되돌린다.
+ */
+const ABSENT_WORDS = Object.freeze(["없습니다", "없어요", "없음", "없네요", "없는상태", "비어있"]);
+
+const absentSentences = (text) =>
+  String(text || "")
+    .split(/(?<=[.!?。])\s+|\n+/)
+    .map(squash)
+    .filter((flat) => ABSENT_WORDS.some((word) => flat.includes(word)));
+
+export const unbackedAbsence = ({ text, called, byName }) => {
+  const sentences = absentSentences(text);
+  if (!sentences.length || typeof byName?.names !== "function") return [];
+  const readers = byName
+    .names()
+    .map((name) => byName.get(name))
+    .filter((tool) => tool?.readOnly && Array.isArray(tool.stores) && tool.stores.length);
+  const calledStores = new Set(readers.filter((tool) => called?.has(tool.name)).flatMap((tool) => tool.stores));
+  for (const tool of readers) {
+    if (called?.has(tool.name)) continue;
+    const store = tool.stores.find((word) => !calledStores.has(word) && sentences.some((flat) => flat.includes(word)));
+    if (store) {
+      return [{ tool: tool.name, why: `이번 턴에 ${quoteWith(store, "을/를")} 읽지 않고 없다고 답했습니다. 이 도구로 읽은 뒤 답하세요` }];
+    }
+  }
+  return [];
+};
+
+/**
  * 되돌릴 까닭. 없으면 빈 배열.
  * @param {{ text: string, called: Set<string>, byName: { has: Function, get: Function } }} turn
  * @returns {Array<{ tool: string, why: string }>}
  */
 export const unbackedLookup = ({ text, called, byName }) => {
+  const absent = unbackedAbsence({ text, called, byName });
+  if (absent.length) return absent;
+  // 「그런 기능은 없다·지원하지 않는다」는 제품 안내를 본 뒤에만 한다. 학교 자료를 찾아본 것으로는 모자란다(#1481:
+  // 「지난주 백업으로 복원해 줘」에 학사 검색만 하고 기능이 없다고 답함. 관리자 메뉴 「백업 및 복구」가 있다).
+  if (saysNoFeature(text) && byName?.has(GUIDE_TOOL) && !called?.has(GUIDE_TOOL)) {
+    return [{ tool: GUIDE_TOOL, why: "제품 안내를 보지 않고 그런 기능이 없다고 답했습니다. 제품 안내에서 그 기능이나 직접 할 수 있는 화면(메뉴 경로)을 찾은 뒤, Alter가 대신 못 하는 일과 사용자가 화면에서 할 수 있는 일을 나눠 답하세요" }];
+  }
   if (!saysNotFound(text)) return [];
   const looked = [...(called || [])].some((name) => !NOT_A_LOOKUP.has(name) && byName?.get(name)?.readOnly);
   if (looked) return [];
