@@ -90,6 +90,7 @@ describe("쓰기 도구 계약", () => {
       "save_syllabus_info",
       "send_direct_message",
       "set_grading",
+      "submit_form_response",
       "update_my_calendar_event",
       "write_post",
     ]);

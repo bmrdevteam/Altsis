@@ -19,7 +19,7 @@ const NOW = new Date("2026-12-08T07:00:00Z");
  */
 const VARIANTS = [
   // 2026-12-16 #1424: 목표 진행 읽기(get_my_goals)를 더하며 9500 → 9550(목표 표시 힌트는 줄임).
-  { id: "chat", protocol: "native", mode: "chat", deps: {}, budget: 9550 },
+  { id: "chat", protocol: "native", mode: "chat", deps: {}, budget: 9650 }, // #1362 submit_form_response 안내 한 줄(약 9590)
   { id: "chat-not-board", protocol: "native", mode: "chat", deps: { boardWork: false }, budget: 6500 },
   // 2026-12-16 #1159 P1 관리자 도구 묶음(권한 예외·학교 대시보드)으로 22000 → 24000. 실제 턴은 갈래(deps.work)만 실어 이보다 훨씬 짧다.
   { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 24000 },
