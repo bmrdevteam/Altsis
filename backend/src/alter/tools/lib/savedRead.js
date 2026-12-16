@@ -4,7 +4,7 @@
  */
 
 import mongoose from "mongoose";
-import { AlterMemory, AltForm, CalendarEvent, ChatMessage, Comment, Post, Reminder } from "../../../models/index.js";
+import { AlterMemory, AltForm, AltSheetRow, CalendarEvent, ChatMessage, Comment, Post, Reminder } from "../../../models/index.js";
 import { gradingMode } from "./gradingPlan.js";
 
 const byId = (model, academyId, id, fields) =>
@@ -37,6 +37,8 @@ export const verifySavedPost = async (academyId, done, read = readPost) => {
   if (board !== undefined && String(post.board) !== board) return { ok: false, note: "글이 옮길 보드에 없습니다." };
   return { ok: true };
 };
+
+export const readSheetRow = (academyId, id) => byId(AltSheetRow, academyId, id, "data form isActive");
 
 export const readForm = (academyId, id) => byId(AltForm, academyId, id, "title fields settings isActive");
 
