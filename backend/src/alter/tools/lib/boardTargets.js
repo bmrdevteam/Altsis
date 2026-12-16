@@ -178,7 +178,11 @@ export const pickBoard = (boards, query, openBoardId = "", { message = "" } = {}
   if (missing) return { candidates: shortlist(boards), missed: true, said: missing };
   // 사용자는 보드를 말하지 않았는데 모델이 넣은 이름이 없고, 쓸 수 있는 보드가 하나뿐이면 그 보드다. 보기 하나로 되묻다
   // 멈췄다(2026-12-16 기준선 3회차 activity-parent-survey). 카드가 보드 이름을 보이니 사용자가 확인한다.
+  // 목록 화면에 없는 보드(관리자가 주소로만 여는 보드)는 후보에서 빠지므로, 남은 후보가 하나여도 그 보드다. 보기 하나로
+  // 되물으려다 ask_user가 거절되고 멈췄다(2026-12-16 기준선 8회차 activity-parent-survey).
   if (picked.missed && boards?.length === 1) return { board: boards[0] };
+  // id로 짚은 보드(누를 때의 확정 보드)를 못 찾았으면 다른 보드로 바꾸지 않는다.
+  if (picked.candidates?.length === 1 && (picked.missed || !String(query || "").trim())) return { board: picked.candidates[0] };
   const named = courseBoardNamedIn(boards, message);
   if (!named || picked.board === named) return picked;
   const said = squash(message);

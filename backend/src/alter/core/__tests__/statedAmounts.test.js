@@ -4,6 +4,9 @@ describe("사용자가 말한 점수가 카드에 있는가(2026-12-12 햇살중
   test("말에 적힌 점수를 찾고, 바꾸기 전 값은 뺀다", () => {
     expect(statedScores("서술형은 루브릭으로, 나머지는 문항당 4점으로")).toEqual(["4"]);
     expect(statedScores("지금 1점인 걸 4점으로, 만점 20점")).toEqual(["4", "20"]);
+    // 「5점 척도」는 문항 꼴이지 점수가 아니다(기준선 8회차 설문 만들기).
+    expect(statedScores("5점 척도 문항 6개와 자유 의견 1개")).toEqual([]);
+    expect(statedScores("5점척도로, 문항당 2점")).toEqual(["2"]);
     expect(statedScores("2학년 과학 3반")).toEqual([]);
   });
 
