@@ -1,7 +1,7 @@
 {
   "note": "파일마다 한글이 든 정규식 수. 늘 수 없다(#870·#872). home(routing/rules/)은 바깥에서 줄어든 만큼만 늘 수 있다. 낮추기는 --update, 까닭 있는 예외는 korean-regex-exceptions.json.",
   "home": {
-    "backend/src/alter/routing/rules/": 66
+    "backend/src/alter/routing/rules/": 68
   },
   "files": {
     "backend/src/alter/agent/cannotAnswer.js": 4,
@@ -43,7 +43,7 @@
     "backend/src/alter/providers/webSearch.js": 2,
     "backend/src/alter/skills/customSkillWarnings.js": 10,
     "backend/src/alter/skills/registry.js": 1,
-    "backend/src/alter/skills/work/skills.js": 24,
+    "backend/src/alter/skills/work/skills.js": 20,
     "backend/src/alter/tools/defs/createCalendarEvent.tool.js": 1,
     "backend/src/alter/tools/defs/findSettings.tool.js": 2,
     "backend/src/alter/tools/defs/generateImage.tool.js": 2,
@@ -58,13 +58,13 @@
     "backend/src/alter/tools/defs/manageForm.tool.js": 1,
     "backend/src/alter/tools/defs/manageRegistrations.tool.js": 1,
     "backend/src/alter/tools/defs/manageSeason.tool.js": 10,
-    "backend/src/alter/tools/defs/readBoardPosts.tool.js": 2,
+    "backend/src/alter/tools/defs/readBoardPosts.tool.js": 1,
     "backend/src/alter/tools/defs/remember.tool.js": 1,
     "backend/src/alter/tools/defs/searchSchoolData.tool.js": 1,
     "backend/src/alter/tools/defs/sendDirectMessage.tool.js": 12,
     "backend/src/alter/tools/defs/useSkill.tool.js": 1,
     "backend/src/alter/tools/defs/webSearch.tool.js": 1,
-    "backend/src/alter/tools/defs/writePost.tool.js": 3,
+    "backend/src/alter/tools/defs/writePost.tool.js": 2,
     "backend/src/alter/tools/lib/activityEdit.js": 2,
     "backend/src/alter/tools/lib/activitySpec.js": 1,
     "backend/src/alter/tools/lib/afterSchool.js": 14,
@@ -137,7 +137,6 @@
     "frontend/src/pages/boards/altBoard/FormAiChatField.tsx": 1,
     "frontend/src/pages/boards/PostCreate.tsx": 1,
     "frontend/src/pages/boards/views/BoardGalleryView.tsx": 1,
-    "frontend/src/pages/dev/AlterEval.tsx": 1,
     "frontend/src/pages/settings/tab/MemorySettings.tsx": 1,
     "frontend/src/utils/formResponseSlots.ts": 10,
     "frontend/src/utils/normalizeAlterMarkdown.ts": 1

@@ -1,6 +1,5 @@
 /**
- * 쓰기 도구의 두 단계. 모델이 부르면 제안 카드만 만들고, 사용자가 확인을 누르면 실행한다.
- * 실행 직전에 접근을 다시 보고 입력을 다시 검증한다. 카드는 한 번만 쓰인다(dispatch의 spend).
+ * 쓰기 도구의 두 단계. 모델이 부르면 제안 카드만 만들고, 사용자가 확인을 누르면 실행한다(실행 직전에 접근·입력을 다시 봄, 카드는 한 번만 씀).
  */
 
 import { AlterError } from "../core/errors.js";
@@ -20,7 +19,7 @@ import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
-import { attachAfterSave, kindWith } from "./lib/afterSaveSteps.js";
+import { attachNextSteps, kindWith, splitNextSteps } from "./lib/afterSaveSteps.js";
 import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
@@ -59,7 +58,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
       seasonId: ctx?.seasonId || "",
       // 카드를 만들 때 본 대상의 상태. 누를 때 달라졌으면 도구가 저장하지 않는다.
       ...(pin ? { pin } : {}),
-      // 같은 턴에 적은 남은 단계(defer_steps, #866). 함께 담기로 카드를 다시 만들어도 계획이 따라온다.
+      // 같은 턴에 적은 남은 단계(쓰기 인자 next_steps, #866). 함께 담기로 카드를 다시 만들어도 계획이 따라온다.
       ...(ctx?.writeTurn?.plan ? { plan: ctx.writeTurn.plan } : {}),
       // 남은 단계를 이어 하는 턴의 카드는 계획이 있는 카드와 단계 번호만 가리킨다(#866 2차).
       ...(ctx?.writeTurn?.planRef ? { planRef: ctx.writeTurn.planRef } : {}),
@@ -117,7 +116,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     return { summary: "예약·이벤트 실행에서는 저장하지 않습니다.", error: "FORBIDDEN", readOnly: true };
   }
   if (readStepRefusal(ctx)) return readStepRefusal(ctx); // 이어 하는 턴의 보여 주기 단계(#1177, lib/resumeGuard.js)
-  const parsed = tool.input.safeParse(normalizeModelArgs(rawInput || {})); // #1270
+  const modelInput = splitNextSteps(normalizeModelArgs(rawInput || {}), ctx); // 빈 칸 빼기 #1270, 남은 일 칸(next_steps)
+  const parsed = tool.input.safeParse(modelInput);
   if (!parsed.success) {
     return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
   }
@@ -218,8 +218,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       ...(plan.card ? { details: [plan.card] } : {}),
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
-    // 일정을 만든 뒤 할 일을 모델이 적지 않아도 사용자 말에 있으면 카드에 붙인다(#866 3차).
-    const after = await attachAfterSave(ctx, tool.name, writeToolOf);
+    // 쓰기 인자로 받은 저장 뒤 할 일(next_steps)을 카드에 계획으로 붙인다(계획 3단계, lib/afterSaveSteps.js).
+    const after = await attachNextSteps(ctx, writeToolOf);
     return {
       summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}${after}`,
       confirmation,
@@ -250,7 +250,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   return {
     summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : "앞 카드와 합쳐 "}확인 카드 하나에 ${items.length}가지를 담았습니다(${shown
       .map((one) => one.summary)
-      .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}`,
+      .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}${await attachNextSteps(ctx, writeToolOf)}`,
     confirmation,
     readOnly: true,
   };

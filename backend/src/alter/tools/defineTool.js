@@ -7,6 +7,7 @@ import { normalizeNotFor } from "../routing/rules/notFor.js";
 import { expandActorRoles, resolveSkillMeta } from "../core/skillMeta.js";
 import { fenceArguments, jsonSchemaFromZod } from "./schema.js";
 import { proposeWrite, registerWriteTool } from "./writeConfirm.js";
+import { withNextSteps } from "./lib/afterSaveSteps.js";
 
 const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
 
@@ -52,7 +53,6 @@ export const defineTool = (spec) => {
   if (promptHints.length === 0) {
     throw new Error(`${spec.name} promptHints 가 비어 있습니다.`);
   }
-  const parameters = jsonSchemaFromZod(spec.input);
   const readOnly = spec.readOnly === true;
   const effect = spec.effect === "write" ? "write" : "read";
   const extra = spec.meta && typeof spec.meta === "object" ? spec.meta : {};
@@ -72,6 +72,8 @@ export const defineTool = (spec) => {
     studentAllowed: extra.studentAllowed ?? roles.includes("student"),
   });
   const writes = meta.kind === "write";
+  // 쓰기 도구는 저장 뒤 같은 요청의 남은 일(next_steps)을 첫 호출에 함께 받는다(계획 3단계). 도구 입력(zod)에는 없다.
+  const parameters = writes ? withNextSteps(jsonSchemaFromZod(spec.input)) : jsonSchemaFromZod(spec.input);
   if (writes) {
     if (spec.needsConfirm !== true || typeof spec.commit !== "function" || typeof spec.propose !== "function") {
       throw new Error(`${spec.name} 쓰기 도구는 needsConfirm, propose, commit 이 있어야 합니다.`);
