@@ -7,14 +7,13 @@
  * 시간표·강의실 겹침 검사(controllers/syllabuses isClassroomAvailable)가 화면과 같게 돈다.
  * 칸 이름은 학교마다 달라(월1, 월요일 1교시 …) 모델이 짓지 않게, 요일+교시 숫자로 코드가 맞춘다.
  */
+import { WEEKDAYS } from "./eventRepeat.js";
 import { blockDay, blockPeriod } from "./timeBlock.js";
 
-const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
+// 요일·교시 읽기는 수업 시간 블록을 읽는 timeBlock.js와 같은 규칙을 쓴다(새 한국어 판정을 두지 않음).
+const weekOrder = (day) => (WEEKDAYS.indexOf(day) + 6) % 7;
 const textOf = (cell) => String(cell?.data?.text ?? cell?.text ?? cell?.timeRangeDisplayText ?? "").replace(/\s+/g, " ").trim();
-const dayOf = (text) => {
-  const m = String(text || "").trim().match(/^([월화수목금토일])(?:요일)?/);
-  return m ? m[1] : "";
-};
+const dayOf = (text) => blockDay({ label: String(text || "").trim() });
 
 /** 양식 데이터 안의 표들(블록 data.table 또는 table). */
 const tablesIn = (formData) => {
@@ -34,8 +33,8 @@ const tablesIn = (formData) => {
 const rowPeriod = (row) => {
   for (const cell of row) {
     if (cell?.type === "checkbox") continue;
-    const m = textOf(cell).match(/^(\d{1,2})\s*교시/);
-    if (m) return Number(m[1]);
+    const period = blockPeriod({ label: textOf(cell) });
+    if (period) return period;
   }
   return null;
 };
@@ -72,8 +71,9 @@ export const timetableSlots = (formData = []) => {
 /** 사용자가 말한 한 교시(「월 3교시」, 「화요일 2」, 「월3」, 칸 이름 그대로)를 요일·숫자로 읽는다. */
 export const readSaidPeriod = (said) => {
   const text = String(said || "").replace(/\s+/g, "");
-  const m = text.match(/^([월화수목금토일])(?:요일)?(\d{1,2})(?:교시)?$/);
-  return m ? { weekday: m[1], period: Number(m[2]) } : null;
+  const weekday = blockDay({ label: text });
+  const period = blockPeriod({ label: text });
+  return weekday && period ? { weekday, period } : null;
 };
 
 /**
@@ -107,7 +107,7 @@ export const matchSlots = (slots = [], said = []) => {
 
 /** 요일 순, 같은 요일은 교시 순. */
 export const sortBlocks = (blocks = []) =>
-  [...blocks].sort((a, b) => DAYS.indexOf(blockDay(a)) - DAYS.indexOf(blockDay(b)) || (blockPeriod(a) ?? 99) - (blockPeriod(b) ?? 99));
+  [...blocks].sort((a, b) => weekOrder(blockDay(a)) - weekOrder(blockDay(b)) || (blockPeriod(a) ?? 99) - (blockPeriod(b) ?? 99));
 
 /** 카드·요약에 쓰는 교시 글: 「월 3교시, 수 4교시」. 숫자를 못 읽은 칸은 칸 이름 그대로. */
 export const slotText = (blocks = []) =>
