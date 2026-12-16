@@ -20,12 +20,19 @@ const toolsDir = "src/alter/tools";
 
 const writeTools = () => listTools().filter((tool) => tool.meta.kind === "write");
 
-/** 도구 이름 → 정의 파일(defs/*.tool.js) 글. */
+/**
+ * 도구 이름 → 정의 파일(defs/*.tool.js) 글과, 그 파일이 가져오는 tools/lib 파일 글.
+ * 여러 도구가 같은 권한 판정을 lib(예: schoolAiAccess.js)에 두면 그 판정도 도구 안에 있는 것으로 본다.
+ */
+const withLibs = (text) => {
+  const libs = [...text.matchAll(/from "\.\.\/lib\/([\w-]+\.js)"/g)].map((m) => read(`${toolsDir}/lib/${m[1]}`));
+  return [text, ...libs].join("\n");
+};
 const toolSources = (() => {
   const out = {};
   for (const file of readdirSync(join(root, toolsDir, "defs"))) {
     if (!file.endsWith(".tool.js")) continue;
-    const text = read(`${toolsDir}/defs/${file}`);
+    const text = withLibs(read(`${toolsDir}/defs/${file}`));
     const name = text.match(/name: "([a-z0-9_]+)"/)?.[1];
     if (name) out[name] = { file: `defs/${file}`, text };
   }

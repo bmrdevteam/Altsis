@@ -18,10 +18,11 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
 import { findAiPermissionException, hasSchoolAiPermissionAuthority } from "../../policy/access.js";
-import { hasAnySchoolManagerRole, isSchoolManager } from "../../../utils/schoolManager.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
+import { SCHOOL_AI_SKILL_LABELS } from "../lib/aiSkillLabels.js";
+import { loadAiSchool as loadSchool, schoolAiGate } from "../lib/schoolAiAccess.js";
 import { loadSeasonRegistrations } from "../lib/seasonSetup.js";
 import { nearNames } from "../lib/targets.js";
 
@@ -31,19 +32,7 @@ const SHOW_NAMES = 8;
 const NOT_MANAGER = "학교 AI 권한과 스킬 자료는 그 학교 관리자만 바꿀 수 있습니다.";
 const ALTER_OFF = "이 학원은 Alter가 꺼져 있어 학교 AI 설정을 바꿀 수 없습니다.";
 
-/** 학교 AI 탭의 스킬 탭(frontend AISettings SKILLS와 같은 순서·이름). */
-const SKILL_LABELS = {
-  chat: "챗봇",
-  "syllabus-draft": "수업",
-  "evaluation-draft": "평가",
-  "archive-draft": "기록",
-  "document-draft": "문서",
-  "document-review": "문서 점검",
-  "form-response-draft": "응답",
-  "activity-draft": "활동",
-  "form-draft": "양식",
-  search: "검색",
-};
+const SKILL_LABELS = SCHOOL_AI_SKILL_LABELS;
 const SKILL_IDS = Object.keys(SKILL_LABELS);
 const ROLE_LABELS = { teacher: "교사", student: "학생" };
 
@@ -85,25 +74,6 @@ const cleanPermission = (permission = {}) => ({
   })),
 });
 const linkedIds = (school, skill) => (school?.aiConfig?.skills?.[skill]?.libraryItemIds || []).map(String);
-
-/** requireAcademyAlter와 같은 판정: 학원 Alter가 켜져 있어야 한다. */
-const academyAlterOn = async (ctx) => {
-  if (ctx.deps?.academyAlterOn) return ctx.deps.academyAlterOn(ctx);
-  const { isAcademyAlterEnabled } = await import("../../../services/entitlement.js");
-  if (ctx.academy) return isAcademyAlterEnabled(ctx.academy);
-  if (!ctx.academyId) return false;
-  const { Academy } = await import("../../../models/index.js");
-  const academy = await Academy.findOne({ academyId: ctx.academyId }).lean();
-  return Boolean(academy) && isAcademyAlterEnabled(academy);
-};
-
-const loadSchool = async (ctx) => {
-  if (ctx.deps?.loadSchool) return ctx.deps.loadSchool(ctx);
-  const schoolId = ctx.school?._id || ctx.season?.school;
-  if (!ctx.academyId || !schoolId) return null;
-  const { School } = await import("../../../models/index.js");
-  return School(ctx.academyId).findById(schoolId).select("schoolName aiConfig").lean();
-};
 
 /** 학교 공식 라이브러리 항목(화면의 「적용할 라이브러리 항목」 후보). */
 const loadOfficialItems = async (ctx, schoolId) => {
@@ -176,10 +146,9 @@ const resolveItems = (candidates, items = [], skill) => {
 
 /** 카드·저장·저장 뒤 확인이 같이 쓰는 판정. 바꿀 것이 없으면 same. */
 const plan = async (ctx, data) => {
-  const school = await loadSchool(ctx);
-  if (!school) return { error: "학교를 찾지 못했습니다. 학교를 고른 화면에서 다시 요청해 달라고 하세요." };
-  if (!hasAnySchoolManagerRole(ctx.user) || !isSchoolManager(ctx.user, school._id)) return { error: NOT_MANAGER };
-  if (!(await academyAlterOn(ctx))) return { error: ALTER_OFF };
+  const gate = await schoolAiGate(ctx, { notManager: NOT_MANAGER, alterOff: ALTER_OFF });
+  if (gate.error) return { error: gate.error };
+  const { school } = gate;
   const schoolName = String(school.schoolName || "이 학교");
   const permission = cleanPermission(school.aiConfig?.permission);
   const authority = hasSchoolAiPermissionAuthority(school);

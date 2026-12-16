@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -13,6 +13,7 @@ import {
   TAlterSkillId,
 } from "types/schools";
 import { canAccessAlterLibrary, isLibraryStaffAuth } from "./libraryAccess";
+import { useLibraryItems } from "./useLibraryItems";
 import {
   ALL_SKILLS_TONE,
   FILE_BADGE_TONE,
@@ -181,30 +182,13 @@ const AlterLibrary = () => {
     season: seasonId,
   });
 
-  useEffect(() => {
-    if (!allowed || !schoolMongoId) {
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoading(true);
-        const { items: next } = await AIAPI.RAiLibrary({
-          query: { school: schoolMongoId, season: seasonId },
-        });
-        if (!cancelled) setItems(next || []);
-      } catch (err) {
-        if (!cancelled) ALERT_ERROR(err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowed, schoolMongoId, seasonId]);
+  useLibraryItems(
+    () => AIAPI.RAiLibrary({ query: { school: schoolMongoId, season: seasonId } }),
+    setItems,
+    setLoading,
+    !!allowed && !!schoolMongoId,
+    [allowed, schoolMongoId, seasonId]
+  );
 
   const displayed = useMemo(
     () => filterLibraryItems(items, { keyword, filter: listFilter }),

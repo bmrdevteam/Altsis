@@ -38,16 +38,19 @@ export const syllabusSaveFields = (formSyllabus) => [
 
 const isChoice = (field) => Array.isArray(field?.options);
 
+/** 칸 이름을 「」로 감싼다. 칸 이름에 「. 」가 들어 있으면(「평가계획.멘토. 평가계획」) 목록에서 문장 끝처럼 읽혀 모델이 이름을 잘라 썼다(측정 nc-not-existing). */
+const fieldName = (field) => `「${field.name}」`;
+
 /** 칸 이름 목록 글. 고르는 칸은 선택지를 붙인다(모델이 선택지에 없는 값을 지어내지 않게). */
 export const syllabusFieldList = (fields = [], max = 12) =>
   fields
     .slice(0, max)
-    .map((field) => (isChoice(field) ? `${field.name}(고르기: ${field.options.slice(0, 8).map((o) => o.text).join(" / ")})` : field.name))
+    .map((field) => (isChoice(field) ? `${fieldName(field)}(고르기: ${field.options.slice(0, 8).map((o) => o.text).join(" / ")})` : fieldName(field)))
     .join(", ");
 
 /** 말한 칸 이름 → 양식 칸 하나. 이름·id가 같으면 그것, 아니면 앞부분·포함으로 하나만 맞을 때. */
 export const matchSyllabusField = (fields = [], said = "") => {
-  const text = squash(said);
+  const text = squash(String(said ?? "").replace(/[「」]/g, ""));
   if (!text) return { none: true };
   const exact = fields.filter((field) => squash(field.name) === text || squash(field.id) === text);
   if (exact.length === 1) return { field: exact[0] };
@@ -92,7 +95,7 @@ export const planSyllabusSave = ({ fields = [], info = {}, entries = [], overwri
   for (const entry of entries) {
     const picked = matchSyllabusField(fields, entry.field);
     if (picked.ambiguous) {
-      problems.push(`${entry.field}: 이름이 맞는 칸이 여럿입니다(${picked.ambiguous.map((one) => one.name).join(", ")})`);
+      problems.push(`${entry.field}: 이름이 맞는 칸이 여럿입니다(${picked.ambiguous.map(fieldName).join(", ")}). 「」 안 이름을 그대로 쓰세요`);
       continue;
     }
     if (!picked.field) {
