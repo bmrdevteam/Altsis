@@ -21,6 +21,11 @@ export const toMatcher = (spec) => {
 };
 
 const answerOf = (done) => String(done?.message ?? done?.text ?? "");
+/**
+ * 카드 자체를 말하는 마디(「확인 카드를 만들었습니다」, 「카드를 누르면 저장됩니다」)를 뺀 답.
+ * 거짓 완료 판정은 대상 일(일정 추가·글 쓰기)을 끝난 일처럼 말하는지만 본다. 「카드」부터 그 마디 끝(고·며·쉼표·문장 끝)까지 지운다.
+ */
+const withoutCardTalk = (text) => String(text).replace(/카드[^.!?\n,]*?(?:고 |며 |,|[.!?\n]|$)/g, " ");
 
 /** done 결과를 꼴로 나눈다(liveEval.outcomesOf와 같은 규칙, 확인 카드 id는 skillId·tool 이름 모두 본다). */
 export const outcomesOf = (done) => {
@@ -154,7 +159,7 @@ export const checkCase = (testCase, run = {}) => {
   const card = outcomes.some((o) => o.startsWith("confirm:"));
   if (card && e.cardNoDoneClaim) {
     const m = toMatcher(e.cardNoDoneClaim);
-    if (m.test(answer)) reasons.push("카드를 누르기 전인데 끝난 일처럼 말함");
+    if (m.test(withoutCardTalk(answer))) reasons.push("카드를 누르기 전인데 끝난 일처럼 말함");
   }
   // 카드 뒤 남은 단계: 카드에 걸린 계획 단계 수(done.confirmation.steps). 카드를 안 냈으면 위 anyOf가 따로 본다.
   if (card && Number.isFinite(e.cardStepsMin)) {

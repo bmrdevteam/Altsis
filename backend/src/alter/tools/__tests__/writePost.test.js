@@ -155,11 +155,18 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(made.summary).toMatch(/공개 글로 올렸습니다/);
 
     // 모델이 publish를 넣어도 사용자 말에 공개하라는 말이 없으면 초안으로 둔다.
-    // "쓰고 공개로 바꿔 줘"의 공개는 만든 뒤 단계라 초안으로 만들고 공개는 다음 확인 카드로 받는다(#866).
-    for (const said of ["안내 글 써 줘", "비공개로 올려 줘", "공개하지 말고 올려 줘", "기말고사 안내 글 쓰고 공개로 바꿔줘", "'866 시험 C' 제목으로 '공개 시험' 글을 만들고 공개로 바꿔 줘"]) {
+    for (const said of ["안내 글 써 줘", "비공개로 올려 줘", "공개하지 말고 올려 줘"]) {
       const quiet = await writePost.propose(ctx({ userMessage: said }), data);
       expect(quiet.summary).toMatch(/비공개 초안으로 올립니다/);
       expect(quiet.input.publish).toBeUndefined();
+    }
+    // "쓰고 공개로 바꿔 줘"의 공개를 모델이 next_steps(저장 뒤 할 일)에 적었으면 초안으로 만들고 공개는 다음 카드로 받는다(#866).
+    // 적지 않았으면 한 카드에 공개 글로 올린다(사용자가 바란 결과는 같다).
+    for (const said of ["기말고사 안내 글 쓰고 공개로 바꿔줘", "'866 시험 C' 제목으로 '공개 시험' 글을 만들고 공개로 바꿔 줘"]) {
+      const later = await writePost.propose(ctx({ userMessage: said, nextSteps: [{ tool: "write_post", quote: "공개로 바꿔" }] }), data);
+      expect(later.input.publish).toBeUndefined();
+      const once = await writePost.propose(ctx({ userMessage: said, deps: { newPostAlerts: async () => false } }), data);
+      expect(once.input.publish).toBe(true);
     }
   });
 

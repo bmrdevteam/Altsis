@@ -34,3 +34,12 @@ describe("ask_user nextTool(#1197)", () => {
     expect((await askUser.handler({ userMessage: "x" }, args("restore_backup"))).ask).toBeTruthy();
   });
 });
+
+describe("ask_user 보기 하나", () => {
+  test("고를 것이 하나뿐이면 카드를 만들지 않고 그것으로 이어 하게 한다(2026-12-16 기준선 3회차)", async () => {
+    const out = await askUser.handler(turn("ask_user"), { question: "어느 보드에 만들까요?", options: [{ label: "Altsis 개발팀" }] });
+    expect(out.ask).toBeUndefined();
+    expect(out.error).toContain("「Altsis 개발팀」 하나뿐이라 묻지 않았습니다");
+  });
+});
+

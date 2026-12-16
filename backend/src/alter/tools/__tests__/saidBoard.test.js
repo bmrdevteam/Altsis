@@ -60,6 +60,13 @@ describe("pickBoard", () => {
     // 카드를 누를 때(commit)는 말 없이 id로 고른다.
     expect(pickBoard([DEV, SCI], DEV._id).board).toBe(DEV);
   });
+
+  test("사용자가 보드를 말하지 않았고 모델이 지어낸 이름이 없으면, 하나뿐인 보드를 고른다(기준선 3회차)", () => {
+    const message = "학부모 만족도 설문 활동 만들어 줘. 5점 척도 문항 6개와 자유 의견 1개";
+    expect(pickBoard([DEV], "학부모 보드", "", { message }).board).toBe(DEV);
+    // 여럿이면 여전히 고르게 한다.
+    expect(pickBoard([DEV, SCI], "학부모 보드", "", { message }).board).toBeUndefined();
+  });
 });
 
 describe("고르는 카드", () => {
