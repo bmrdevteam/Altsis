@@ -92,3 +92,14 @@ export const showsOnly = (quote = "") => {
   const text = String(quote || "");
   return asksToSeeSaved(text) && !asks(CHANGE, text) && !asks(REMOVE, text) && !asks(PUBLISH, text);
 };
+
+/**
+ * 4) 남은 단계의 목적이 시키는 일이 사용자 말(quote)에도 있는가(#1365). 모델이 「비공개 글로 …」를 quote로 삼아
+ * 「만든 글 공개하기」 단계를 적자, 공개하라는 말이 없는데도 카드를 누른 뒤 공개 단계가 이어졌다.
+ * 되돌리기 어렵거나 남에게 보이는 일(공개·지우기·옮기기)만 본다. 새 말 규칙 없이 위 판정을 두 번 쓴다.
+ */
+export const quoteCarries = ({ purpose, quote } = {}) => {
+  const wants = afterSaveActions(purpose);
+  const said = afterSaveActions(quote);
+  return !["publish", "remove", "move"].some((action) => wants[action] && !said[action]);
+};
