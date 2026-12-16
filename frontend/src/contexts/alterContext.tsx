@@ -325,8 +325,6 @@ type AlterContextValue = {
   registerPageContext: (ctx: TAlterPageContext) => () => void;
 };
 
-export { ALTER_DOCKED_CLASS } from "hooks/useAlterDock";
-
 const AlterContext = createContext<AlterContextValue | null>(null);
 
 export const AlterProvider = ({ children }: { children: ReactNode }) => {
@@ -342,7 +340,7 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
   >(null);
   const pageContextOwnerRef = useRef(0);
 
-  // 옆 패널이 열리면 본문과 팝업이 패널 자리를 비운다(#965). 붙을지와 너비는 본문 너비로 정한다.
+  // 옆 패널은 본문 위에 뜬다. 너비만 본문 너비로 정한다(본문을 밀지 않는다).
   useAlterDock(isOpen && !isFullscreen);
 
   const close = useCallback(() => {
