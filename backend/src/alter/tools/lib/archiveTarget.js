@@ -13,7 +13,11 @@ const STUDENT_SCAN = 3000;
 const REG_FIELDS = "user userId userName grade group teacher subTeacher";
 
 export const idText = (value) => String(value?._id ?? value ?? "");
-export const archivePath = (label) => `/archive/${encodeURIComponent(String(label))}`;
+/** 학생 기록 화면 주소. students(등록 id)를 주면 화면이 그 학생들을 「학생 선택」에 더해 연다(#1484). */
+export const archivePath = (label, students = []) => {
+  const ids = students.map(String).filter((id) => /^[a-f0-9]{24}$/i.test(id)).slice(0, 40);
+  return `/archive/${encodeURIComponent(String(label))}${ids.length ? `?students=${ids.join(",")}` : ""}`;
+};
 
 /** 등록 → 계산용 학생 줄. */
 export const toRow = (reg, data) => ({

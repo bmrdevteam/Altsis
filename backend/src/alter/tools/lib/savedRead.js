@@ -40,11 +40,11 @@ export const verifySavedPost = async (academyId, done, read = readPost) => {
 
 export const readSheetRow = (academyId, id) => byId(AltSheetRow, academyId, id, "data form isActive");
 
-export const readForm = (academyId, id) => byId(AltForm, academyId, id, "title fields settings isActive");
+export const readForm = (academyId, id) => byId(AltForm, academyId, id, "title fields settings isActive isDraft");
 
 /**
  * 활동 도구의 다시 읽기: 활동이 남아 있고 제목·문항 수·채점 방식이 저장한 대로인지(expect).
- * expect: { id, title?, fieldCount?, mode? }
+ * expect: { id, title?, fieldCount?, mode?, isDraft? }
  */
 export const verifySavedForm = async (academyId, expect, read = readForm) => {
   if (!expect?.id) return null;
@@ -55,6 +55,7 @@ export const verifySavedForm = async (academyId, expect, read = readForm) => {
     return { ok: false, note: "저장된 활동의 문항 수가 요청과 다릅니다." };
   }
   if (expect.mode !== undefined && gradingMode(form) !== expect.mode) return { ok: false, note: "활동의 채점 방식이 요청과 다릅니다." };
+  if (expect.isDraft !== undefined && !!form.isDraft !== expect.isDraft) return { ok: false, note: "활동의 공개 상태가 요청과 다릅니다." };
   return { ok: true };
 };
 

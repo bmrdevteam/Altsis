@@ -1,4 +1,5 @@
-import saveStudentRecords from "../defs/saveStudentRecords.tool.js";
+import saveStudentRecords, { SCREEN_PICK } from "../defs/saveStudentRecords.tool.js";
+import { archivePath } from "../lib/archiveTarget.js";
 import { archiveDraftToInput, saveArchiveDraft } from "../lib/archiveDraftSave.js";
 import { archiveDraftRows, pickArchiveDraftTarget, resolveArchiveDraftContext } from "../lib/archiveDraftTarget.js";
 import {
@@ -163,6 +164,30 @@ describe("학생 기록 칸 값 정하기(lib/archiveWrite)", () => {
       "집 주소": "행복로",
     });
   });
+
+  test("여러 줄 기록의 「고쳐 줘」는 있는 줄을 고친다: 줄 번호, 또는 덮어쓰기에 줄이 하나면 그 줄(#1484)", () => {
+    const rows = [asRow(regs[0], [{ 날짜: "12-16", 내용: "수업에 적극적으로 참여함" }]), asRow(regs[1], [{ 날짜: "12-01", 내용: "가" }, { 날짜: "12-02", 내용: "나" }])];
+    const one = planArchiveSave({ item: counsel, rows, entries: [{ student: "김하늘", field: "내용", value: "발표도 잘함" }], overwrite: true });
+    expect(one.changes).toEqual([{ registration: regs[0]._id, studentName: "김하늘", label: "내용", value: "발표도 잘함", before: "수업에 적극적으로 참여함", row: 1 }]);
+    expect(archiveSaveCard(one)).toEqual({ fields: [{ label: "김하늘 1번째 줄", value: "발표도 잘함", before: "수업에 적극적으로 참여함" }], note: "번호 적힌 줄은 있는 줄을 고침" });
+    expect(nextArchiveData(counsel, rows[0].data, { 내용: "발표도 잘함" }, 1)).toEqual([{ 날짜: "12-16", 내용: "발표도 잘함" }]);
+    // 줄이 여럿이면 고르지 않고 되묻는다. 번호를 주면 그 줄만.
+    const many = planArchiveSave({ item: counsel, rows, entries: [{ student: "이바다", field: "내용", value: "다" }], overwrite: true });
+    expect(many.changes).toEqual([]);
+    expect(many.issues[0].code).toBe("AMBIGUOUS_ROW");
+    const second = planArchiveSave({ item: counsel, rows, entries: [{ student: "이바다", field: "내용", value: "다", row: 2 }] });
+    expect(second.changes[0]).toMatchObject({ row: 2, before: "나", value: "다" });
+    expect(nextArchiveData(counsel, rows[1].data, { 내용: "다" }, 2)).toEqual([{ 날짜: "12-01", 내용: "가" }, { 날짜: "12-02", 내용: "다" }]);
+    expect(planArchiveSave({ item: counsel, rows, entries: [{ student: "이바다", field: "내용", value: "다", row: 3 }] }).issues[0].code).toBe("NO_SUCH_ROW");
+    // 덮어쓰라는 말이 없으면 예전처럼 새 줄을 덧붙인다.
+    expect(planArchiveSave({ item: counsel, rows, entries: [{ student: "김하늘", field: "내용", value: "새 관찰" }] }).changes[0]).toMatchObject({ before: "#1" });
+  });
+
+  test("저장 링크는 저장한 학생을 화면 「학생 선택」에 더해 연다(#1484)", () => {
+    const id = "6".repeat(24);
+    expect(archivePath("관찰 메모", [id, "bad id"])).toBe(`/archive/${encodeURIComponent("관찰 메모")}?students=${id}`);
+    expect(archivePath("관찰 메모")).toBe(`/archive/${encodeURIComponent("관찰 메모")}`);
+  });
 });
 
 const ctx = (extra = {}) => ({
@@ -250,8 +275,9 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
         body: { registration: regs[0]._id, label: "진로 희망", data: { "집 주소": "행복로", "희망 직업": "수의사", "희망 계열": "자연" } },
       },
     ]);
-    expect(done.summary).toBe("학생 기록 「진로 희망」 희망 직업·희망 계열 칸에 1명 저장했습니다.");
-    expect(done.links[0].path).toBe(`/archive/${encodeURIComponent("진로 희망")}`);
+    // 기록 화면은 「학생 선택」에서 고른 학생만 보여(#1484), 링크가 저장한 학생을 골라 연다.
+    expect(done.summary).toBe(`학생 기록 「진로 희망」 희망 직업·희망 계열 칸에 1명 저장했습니다. ${SCREEN_PICK}`);
+    expect(done.links[0].path).toBe(archivePath("진로 희망", [regs[0]._id]));
     expect(done.refresh).toBe("archives");
   });
 
@@ -271,6 +297,25 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
       },
     });
     await expect(saveStudentRecords.commit(later, plan.input, { pin: plan.pin })).rejects.toMatchObject({ status: 409 });
+  });
+
+  test("여러 줄 기록의 있는 줄 고치기는 그 줄만 바꿔 저장하고 「고쳤습니다(새 줄 아님)」로 답한다(#1484)", async () => {
+    const saved = [];
+    const archiveControllers = {
+      findByRegistration: async (req, res) => res.status(200).send({ archive: { _id: "a1".padEnd(24, "0"), data: { 상담기록: [{ 날짜: "2026-11-02", 내용: "진로 상담" }] } } }),
+      updateByRegistration: async (req, res) => {
+        saved.push(req.body.data);
+        res.status(200).send({});
+      },
+    };
+    const run = ctx({ deps: { archiveControllers } });
+    const plan = await saveStudentRecords.propose(run, { item: "상담", entries: [{ student: "박구름", field: "내용", value: "진로 상담(보완)" }], overwrite: true });
+    expect(plan.summary).toMatch(/^학생 기록 「상담기록」의 있는 줄을 고침\(새 줄 아님\): 박구름 1번째 줄\./);
+    expect(plan.input.entries).toEqual([{ student: regs[2]._id, field: "내용", value: "진로 상담(보완)", row: 1 }]);
+    const done = await saveStudentRecords.commit(run, plan.input, { pin: plan.pin });
+    expect(saved).toEqual([[{ 날짜: "2026-11-02", 내용: "진로 상담(보완)" }]]);
+    expect(done.summary).toMatch(/^학생 기록 「상담기록」의 있는 줄 1개를 고쳤습니다\(새 줄 아님\): 박구름 1번째 줄\./);
+    expect(done.summary).not.toContain("덧붙였습니다");
   });
 
   test("저장 뒤 다시 읽기(#879): 한 줄 기록은 칸 값, 여러 줄 기록은 늘어난 줄을 본다", async () => {

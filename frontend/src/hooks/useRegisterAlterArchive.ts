@@ -74,7 +74,8 @@ const useRegisterAlterArchive = (params: Params) => {
         });
         return finalizeChatSnapshot(
           {
-            summary: `학생 기록 — ${params.archiveLabel} · ${list.length}명`,
+            // 표에는 「학생 선택」에서 고른 학생만 보인다(#1484). 0명이면 기록이 없는 게 아니라 고른 학생이 없는 것일 수 있다.
+            summary: `학생 기록 — ${params.archiveLabel} · 표에 보이는 줄 ${list.length}개(위 「학생 선택」에서 고른 학생만 보임, 고르지 않은 학생 기록은 표에 없음)`,
             items,
             totalCount: list.length,
             isPartial: list.length > rowCap,
