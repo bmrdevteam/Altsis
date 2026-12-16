@@ -226,7 +226,7 @@ const manageCourse = defineTool({
   label: "수업 운영",
   activity: "수업 정보를 준비하는 중",
   description:
-    "이번 학기 내 수업(개설했거나 멘토인 수업)에 학생을 수강생으로 초대하거나(invite, 수업 화면의 「초대」와 같음), 수강정원(limit)·강의실(classroom)을 바꿉니다. 이 수업만 바뀌고 학기 권한은 바뀌지 않습니다. 확인 카드를 누르면 저장됩니다.",
+    "이번 학기 내 수업(개설했거나 멘토인 수업)에 학생을 수강생으로 초대하거나(invite, 수업 화면의 「초대」와 같음), 수강정원(limit)·강의실(classroom)을 바꿉니다. 이 수업만 바뀌고 학기 권한은 바뀌지 않습니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

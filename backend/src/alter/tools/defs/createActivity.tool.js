@@ -68,7 +68,7 @@ const createActivity = defineTool({
   label: "활동 만들기",
   activity: "활동 만드는 중",
   description:
-    "보드에 활동(퀴즈·설문·신청·과제)을 문항까지 채워 비공개로 만듭니다. 확인 카드를 누르면 저장됩니다.",
+    "보드에 활동(퀴즈·설문·신청·과제)을 문항까지 채워 비공개로 만듭니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

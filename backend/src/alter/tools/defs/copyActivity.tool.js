@@ -46,7 +46,7 @@ const copyActivity = defineTool({
   label: "활동 복제",
   activity: "활동 복제하는 중",
   promptHints: ["활동 복제: copy_activity."],
-  description: "있는 활동을 같은 보드에 복제합니다. 문항·채점 방식·설정은 그대로, 응답은 옮기지 않습니다. 복제한 뒤 고칠 것은 edit_activity로 이어서 합니다. 확인 카드를 누르면 저장됩니다.",
+  description: "있는 활동을 같은 보드에 복제합니다. 문항·채점 방식·설정은 그대로, 응답은 옮기지 않습니다. 복제한 뒤 고칠 것은 edit_activity로 이어서 합니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

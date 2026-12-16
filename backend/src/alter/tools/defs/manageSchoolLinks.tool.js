@@ -154,7 +154,7 @@ export default defineTool({
   name: "manage_school_links",
   label: "학교 링크",
   activity: "학교 링크를 준비하는 중",
-  description: "사이드바 학교 링크를 보고(list) 더하고(add) 고치고(update) 지우고(remove) 순서를 바꿉니다(move). 확인 카드를 누르면 저장됩니다. 학교 관리자만.",
+  description: "사이드바 학교 링크를 보고(list) 더하고(add) 고치고(update) 지우고(remove) 순서를 바꿉니다(move). 학교 관리자만.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
