@@ -101,3 +101,39 @@ export const missingBoardAsk = (ctx, { phrase, candidates = [], what = "할", al
     },
   };
 };
+
+/**
+ * 보드를 말하지 않았거나 말한 이름이 여럿에 맞을 때 코드가 만드는 고르는 카드. missingBoardAsk와 같은 계약이다:
+ * 모델에게 「사용자에게 한 문장으로 물으라」고 돌려주면 저가 모델은 ask_user를 잘못 부르거나 같은 쓰기를 다시 불러
+ * 고리가 멈췄다(2026-12-17 기준선 r7·r8 activity-parent-survey: create_activity → ask_user 실패 → create_activity → all_failed).
+ * 보기는 고를 수 있는 보드(앞 6곳)만. 새 보드는 이름을 모르니 내지 않는다.
+ * @returns {{ ask: object|null, summary: string, error: string }|null} 후보가 둘 미만이면 null(부르는 쪽 원래 길).
+ */
+export const chooseBoardAsk = (ctx, { candidates = [], what = "할", query = "", missed = false, label = labelOf, note = () => "" } = {}) => {
+  const list = (Array.isArray(candidates) ? candidates : []).slice(0, 6);
+  if (list.length < 2) return null;
+  const names = list.map((board) => `「${label(board) || "보드"}」`).join(", ");
+  const lead = missed && query ? `${quoteWith(String(query).slice(0, 40), "을/를")} 찾지 못했어요. ` : "";
+  const summary =
+    `어느 보드에 ${what}지 정해야 해서 보드를 고르는 카드를 띄웠습니다(고를 수 있는 보드: ${names}). ` +
+    `보드를 대신 고르거나 같은 도구를 다시 부르지 말고, 어느 보드에 ${what}지 물었다고 한두 문장으로 답하세요. 아직 아무것도 저장하지 않았습니다.`;
+  const interactive = !ctx?.mode || ctx.mode === "chat";
+  if (!interactive || ctx?.decideForMe) return null;
+  return {
+    summary,
+    error: summary,
+    ask: {
+      id: crypto.randomBytes(8).toString("hex"),
+      question: `${lead}어느 보드에 ${what}까요?`,
+      facts: `고를 수 있는 보드는 ${list.length}곳이에요.`,
+      options: list.map((board) => ({
+        label: (label(board) || "보드").slice(0, 60),
+        ref: String(board._id),
+        ...(note(board) ? { description: note(board).slice(0, 120) } : {}),
+      })),
+      multiple: false,
+      allowText: true,
+      decideForMe: false,
+    },
+  };
+};
