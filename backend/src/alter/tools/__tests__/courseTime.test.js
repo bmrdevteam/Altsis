@@ -29,7 +29,9 @@ describe("시간표 양식 칸 읽기(lib/timetableSlots.js)", () => {
   test("말한 교시를 요일+숫자나 칸 이름으로 맞추고, 없는 교시는 고를 수 있는 칸을 보여 준다", () => {
     const slots = timetableSlots(form);
     expect(matchSlots(slots, ["수요일 3교시", "월 2교시", "화1"]).blocks.map((b) => b.label)).toEqual(["월2", "화1", "수3"]);
-    expect(matchSlots(slots, ["금 1교시"]).error).toMatch(/시간표 양식에 없는 교시입니다: 금 1교시\. 고를 수 있는 칸 예: 월 1교시/);
+    const wrong = matchSlots(slots, ["금 1교시"]).error;
+    expect(wrong).toMatch(/시간표 양식에 없는 교시입니다: 금 1교시\. 양식의 요일: [^.]*\. 고를 수 있는 칸 예: 월 1교시/);
+    expect(wrong).toContain("사용자에게 물으세요");
     expect(matchSlots([], ["월 1교시"]).error).toMatch(/교시 칸이 없습니다/);
     expect(slotText([{ label: "수3" }, { label: "월2" }])).toBe("월 2교시, 수 3교시");
   });

@@ -100,7 +100,11 @@ export const matchSlots = (slots = [], said = []) => {
   }
   if (missing.length) {
     const sample = slots.slice(0, 12).map((slot) => (slot.period ? `${slot.weekday} ${slot.period}교시` : slot.label)).join(", ");
-    return { error: `시간표 양식에 없는 교시입니다: ${missing.join(", ")}. 고를 수 있는 칸 예: ${sample}.` };
+    const days = [...new Set(slots.map((slot) => slot.weekday).filter(Boolean))].join("·");
+    // 사용자가 말한 교시가 양식에 없으면 비슷한 칸으로 바꿔 다시 부르지 않고 묻는다(측정 nc-not-existing: 세 번 다시 부르다 멈춤).
+    return {
+      error: `시간표 양식에 없는 교시입니다: ${missing.join(", ")}.${days ? ` 양식의 요일: ${days}.` : ""} 고를 수 있는 칸 예: ${sample}. 다른 교시로 바꿔 다시 부르지 말고 어느 교시로 할지 사용자에게 물으세요.`,
+    };
   }
   return { blocks: sortBlocks(blocks) };
 };
