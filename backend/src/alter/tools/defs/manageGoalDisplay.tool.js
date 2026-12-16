@@ -195,7 +195,7 @@ export default defineTool({
     requiredRoles: ["owner", "admin", "manager", "teacher"],
     costTier: "low",
   },
-  promptHints: ["사이드바 「목표」 섹션·항목·목표 숫자: manage_goal_display."],
+  promptHints: ["사이드바 「목표」 표시 설정: manage_goal_display."],
   include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
   verify: replanCheck(plan, "목표 표시가 요청대로 바뀌지 않았습니다.", (data) => data.action === "list"),
   async propose(ctx, data) {
