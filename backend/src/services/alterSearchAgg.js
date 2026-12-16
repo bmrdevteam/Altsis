@@ -95,9 +95,65 @@ export const summarizeNumericColumns = (columns, rows) => {
   return stats;
 };
 
+// 합계 행을 가리키는 칸 값. 정규식 대신 낱말 목록(#870 래칫).
+const TOTAL_WORDS = ["전체", "합계", "총계", "총합", "소계", "계", "합", "total", "sum", "all", "grand total", "subtotal"];
+
+const isTotalWord = (value) => {
+  const text = String(value ?? "").trim().toLowerCase();
+  return TOTAL_WORDS.includes(text) || TOTAL_WORDS.some((word) => word.length > 1 && text.endsWith(` ${word}`));
+};
+
+const blankCell = (value) => value == null || String(value).trim() === "";
+
+const sameNumber = (a, b) => Math.abs(a - b) < 1e-6;
+
+/**
+ * 결과 표에서 나머지 행의 합을 담은 「합계 행」을 떼어 낸다(#1402).
+ * SQL이 ROLLUP·UNION으로 합계 행을 붙여 주면 서버 합산이 그 행까지 더해 두 배가 됐다
+ * (2학년 반별 16·10명 + 전체 26명 → 「합계 52명」). 손으로 고치는 대신 모든 검색에 같은 판정을 쓴다.
+ * 합계 행 판정(둘 다 맞아야 함):
+ *  - 숫자가 아닌 칸이 비었거나 합계 낱말(전체·합계 등)이고, 그런 칸이 하나 이상 있다. 다른 칸은 나머지 행과 같은 값(묶은 학년 등).
+ *  - 합을 내는 숫자 열 하나 이상에서 그 행 값이 나머지 행 합과 같다.
+ * @param {Array<string|{key?: string, label?: string}>} columns
+ * @param {Array<Record<string, unknown>>} rows
+ * @returns {{ rows: Array<Record<string, unknown>>, totals: Array<Record<string, unknown>> }}
+ */
+export const splitTotalRows = (columns, rows) => {
+  const list = Array.isArray(rows) ? rows : [];
+  if (list.length < 3) return { rows: list, totals: [] };
+  const cols = (columns || []).map(columnName).filter(Boolean);
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    const candidate = list[i];
+    const others = list.filter((_, j) => j !== i);
+    const numeric = summarizeNumericColumns(cols, others).map((stat) => stat.column);
+    if (!numeric.length) continue;
+    let marked = 0;
+    const labelsFit = cols
+      .filter((col) => !numeric.includes(col))
+      .every((col) => {
+        const value = candidate?.[col];
+        if (blankCell(value) || isTotalWord(value)) {
+          if (others.some((row) => !blankCell(row?.[col]) && !isTotalWord(row?.[col]))) marked += 1;
+          return true;
+        }
+        return others.every((row) => String(row?.[col] ?? "").trim() === String(value).trim());
+      });
+    if (!labelsFit || !marked) continue;
+    const sums = numeric.filter((col) => {
+      const own = parseNumericCell(candidate?.[col]);
+      if (own == null) return false;
+      const parts = others.map((row) => parseNumericCell(row?.[col]));
+      if (parts.some((n) => n == null)) return false;
+      return sameNumber(own, parts.reduce((a, b) => a + b, 0));
+    });
+    if (sums.length) return { rows: others, totals: [candidate] };
+  }
+  return { rows: list, totals: [] };
+};
+
 /**
  * @param {ReturnType<typeof summarizeNumericColumns>} stats
- * @param {{ rowCount?: number, truncated?: boolean }} [meta]
+ * @param {{ rowCount?: number, truncated?: boolean, totalRows?: number }} [meta]
  * @returns {string}
  */
 export const formatAggregateNote = (stats, meta = {}) => {
@@ -110,7 +166,10 @@ export const formatAggregateNote = (stats, meta = {}) => {
   const trunc = meta.truncated
     ? " 저장·표시가 잘린 경우 아래 합계는 저장된 행만 해당합니다."
     : "";
-  return `서버가 결과 표 ${n}전체에서 계산한 값입니다. 합·평균·건수는 아래 숫자만 쓰세요. 표본을 다시 더하거나 어림하지 마세요.${trunc}
+  const totalRows = meta.totalRows > 0
+    ? ` 표 안의 합계 행 ${meta.totalRows}개(나머지 행을 더한 값)는 빼고 셌습니다. 그 행을 한 번 더 더하지 마세요.`
+    : "";
+  return `서버가 결과 표 ${n}전체에서 계산한 값입니다. 합·평균·건수는 아래 숫자만 쓰세요. 표본을 다시 더하거나 어림하지 마세요.${trunc}${totalRows}
 ${lines.join("\n")}`;
 };
 
