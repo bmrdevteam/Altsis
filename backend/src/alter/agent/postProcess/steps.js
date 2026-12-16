@@ -141,7 +141,7 @@ export const POST_STEPS = [
     needsModel: false,
     applies: (state) => Boolean(state.result.draft),
     run: (state, env) => {
-      state.result.draft = polishDraft(state.result.draft, { now: env.now, labels: env.labels });
+      state.result.draft = polishDraft(state.result.draft, { now: env.now, labels: env.labels, request: env.input?.message });
       return state;
     },
   },
