@@ -60,7 +60,7 @@ const remember = defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
-  refresh: "",
+  refresh: "memory", // 설정 「Alter › 기억」이 열려 있으면 다시 읽는다(#878 26R: 저장 뒤 새로 고쳐야 보임)
   meta: {
     kind: "write",
     channel: "tool",
