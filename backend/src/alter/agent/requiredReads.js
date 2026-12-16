@@ -8,6 +8,7 @@
  */
 
 import { evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
+import { asksAboutScreen } from "../core/turnImages.js";
 
 /** 따옴표 안은 이름(할 일·글 제목)이지 시킨 일이 아니다. "'기말고사 시험지 채점' 할 일 추가"는 채점 요청이 아니다(#719). */
 const unquoted = (text) => text.replace(/'[^'\n]{1,60}'|"[^"\n]{1,60}"|‘[^’\n]{1,60}’|“[^”\n]{1,60}”|「[^」\n]{1,60}」/g, " ");
@@ -109,7 +110,11 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   if (student) return [];
   const loaded = new Set(toolNames);
   const text = String(message || "");
-  const termReads = loaded.has("get_course_evaluations") ? evaluationTermReads(text, season) : [];
+  // 「지금 보고 있는 학생의 과학 세특 글자 수」처럼 화면에 보이는 값을 물으면 답의 바탕은 화면이다. 평가 말이 들었다고
+  // 수업 평가 현황을 먼저 읽게 하면 모델이 그 결과(「멘토인 수업 없음」)로 화면 값을 덮어 「확인할 수 없다」고 답했다
+  // (7단계 전체 측정 sv-docs-student, 기준선부터 매 회차 실패).
+  const screenFirst = loaded.has("get_current_screen") && asksAboutScreen(text);
+  const termReads = loaded.has("get_course_evaluations") && !screenFirst ? evaluationTermReads(text, season) : [];
   // 「수행평가 채점 도와줘」처럼 학교 수업 평가 항목을 말하고 보드 활동·학생 답을 말하지 않았으면 수업 평가 현황이 답의 바탕이다.
   // 채점 규칙까지 걸면 모델이 보드 평가 활동 목록부터 읽고 그중 고르라고 되물었다(2026-12-12 재측정 eval-grade-help: 퀴즈 3개 나열).
   // 그래서 채점 규칙은 빼고, 수업 평가 현황을 보기 전에는 보드 채점 도구를 부르지 못하게 한다.

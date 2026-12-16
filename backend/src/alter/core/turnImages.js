@@ -23,7 +23,10 @@ export const turnImageNote = (images = []) => {
   return `[${where} 사진 ${list.length}장: ${nameList(list)}. 아래 사진을 직접 보고 답하세요. 사진에 없는 내용은 지어내지 마세요.${notScreen}]`;
 };
 
-const SCREEN_RE = /(화면|지금\s*보이는|여기\s*(?:보이는|있는)|이\s*표|이\s*목록)/;
+const SCREEN_RE = /(화면|지금\s*(?:보이는|보고\s*있는)|여기\s*(?:보이는|있는)|이\s*표|이\s*목록)/;
+
+/** 이번 말이 지금 화면에 보이는 것을 묻는가(「이 표에서」「지금 보고 있는 학생」). 사진 싣기와 먼저 읽을 도구가 같이 쓴다. */
+export const asksAboutScreen = (text) => SCREEN_RE.test(String(text || ""));
 const PHOTO_RE = /(사진|이미지|캡처|캡쳐|스크린샷|첨부|그림|png|jpe?g)/i;
 
 /**
@@ -32,7 +35,7 @@ const PHOTO_RE = /(사진|이미지|캡처|캡쳐|스크린샷|첨부|그림|png
  */
 export const carriedImagesApply = (text) => {
   const message = String(text || "");
-  return PHOTO_RE.test(message) || !SCREEN_RE.test(message);
+  return PHOTO_RE.test(message) || !asksAboutScreen(message);
 };
 
 /**

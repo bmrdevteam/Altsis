@@ -4,16 +4,15 @@ import { normalizeNotFor, notForNote, unsupportedAsks } from "../../routing/rule
 import { writeAskRefusal } from "../../routing/rules/writeAsk.js";
 
 describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
-  test("폐강·새 수업 개설·수업 시간 바꾸기는 manage_course 일이 아니라고 알아본다", () => {
+  test("폐강·새 수업 개설은 manage_course 일이 아니라고 알아본다", () => {
     expect(unsupportedAsks(manageCourse, "2학년 과학 수업을 폐강해 줘. 수강생은 그대로 두고.")[0]).toMatch(/폐강·삭제는 Alter가 하지 않습니다/);
     expect(unsupportedAsks(manageCourse, "다음 학기에 '환경 과학' 수업을 화요일 3교시, 정원 15명, 과학실에서 새로 개설해 줘.")[0]).toMatch(
       /새 수업 개설은 Alter가 저장하지 않습니다/
     );
-    expect(unsupportedAsks(manageCourse, "과학 수업 시간을 목요일 2교시로 옮겨 줘")[0]).toMatch(/수업 시간\(요일·교시\)/);
   });
 
   test("이 도구가 하는 일은 막지 않는다", () => {
-    for (const said of ["과학 탐구 정원을 25명으로 바꿔 줘", "과학 수업에 이바다 초대해 줘", "내가 개설한 수업 강의실을 과학실로 바꿔 줘", "폐강 말고 정원만 늘려 줘"]) {
+    for (const said of ["과학 탐구 정원을 25명으로 바꿔 줘", "과학 수업에 이바다 초대해 줘", "내가 개설한 수업 강의실을 과학실로 바꿔 줘", "폐강 말고 정원만 늘려 줘", "과학 수업 시간을 목요일 2교시로 옮겨 줘"]) {
       expect(unsupportedAsks(manageCourse, said)).toEqual([]);
     }
   });
