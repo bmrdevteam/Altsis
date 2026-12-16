@@ -38,6 +38,7 @@ describe("save_student_records: 학생 본인과 까닭 코드", () => {
     expect(plan.error).toBeUndefined();
     expect(plan.input.entries).toEqual([{ student: me._id, field: "소개", value: "축구를 좋아합니다" }]);
     const done = await saveStudentRecords.commit(run, plan.input, { pin: plan.pin });
+    // 학생 본인 기록에는 「학생 선택」 화면 안내를 붙이지 않는다.
     expect(done.summary).toBe("학생 기록 「자기소개」 소개 칸에 1명 저장했습니다.");
   });
 

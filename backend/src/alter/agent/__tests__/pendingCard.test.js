@@ -64,3 +64,19 @@ describe("카드가 없는 턴에 카드를 누르라고 한 답 (#1376)", () =>
     expect(run("아래 확인 카드를 누르면 저장됩니다.", { issued: true })).toBe("아래 확인 카드를 누르면 저장됩니다.");
   });
 });
+
+// #1485: 「방금 만든 보드에」의 「방금」은 보드를 꾸밀 뿐인데, 앞 일을 말하는 문장으로 보고 카드 대기 중 완료형을 그대로 두었다.
+describe("앞 말이 이름만 꾸미는 문장", () => {
+  test("「방금 만든 보드에 … 만들었습니다」는 카드 대기 말투로 고친다", () => {
+    const { text, changed } = pendingTense("방금 만든 보드에 객관식 활동 「39R 객관식」을 비공개로 만들었습니다.");
+    expect(changed).toBe(true);
+    expect(text).toBe("방금 만든 보드에 객관식 활동 「39R 객관식」을 비공개로 만듭니다.");
+    expect(pendingTense("앞 단계에서 만든 글을 공개했습니다.").text).toBe("앞 단계에서 만든 글을 공개합니다.");
+  });
+
+  test("앞 일을 말하는 문장은 그대로 둔다", () => {
+    expect(pendingTense("방금 「39R 단답」을 만들었습니다.").changed).toBe(false);
+    expect(pendingTense("앞 단계에서 「39R 보드」를 만들었습니다.").changed).toBe(false);
+    expect(pendingTense("이미 저장했습니다.").changed).toBe(false);
+  });
+});
