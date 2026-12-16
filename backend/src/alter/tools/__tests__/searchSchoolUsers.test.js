@@ -97,12 +97,34 @@ describe("search_school_users(#1159)", () => {
     expect((await run(manager, { level: "admin" })).users.map((row) => row.id)).toEqual(["boss"]);
     expect((await run(manager, { seasonRole: "none" })).users.map((row) => row.id)).toEqual(["boss", "legacy", "new"]);
     // 거른 수를 학교 전체 인원으로 읽지 않게 둘을 함께 적는다(#1159 피클 재확인).
-    expect((await run(manager, { level: "manager" })).answerFacts[0]).toBe(
-      "조건에 맞는 사용자 2명 / 학교 전체 7명(2026학년도 2학기 기준): 학교 관리자 2명"
-    );
+    const managers = await run(manager, { level: "manager" });
+    expect(managers.answerFacts[0]).toBe("학교 관리자 2명(2026학년도 2학기 기준): 학교 관리자 2명");
+    expect(managers.answerFacts).toContain("학교에 속한 계정 전체는 7명입니다. 이 수를 학교 관리자 수로 쓰지 마세요");
     const none = await run(manager, { query: "없는사람" });
     expect(none.total).toBe(0);
-    expect(none.summary).toBe("조건에 맞는 학교 사용자가 없습니다(2026학년도 2학기 기준).");
+    expect(none.summary).toMatch(/^학교 사용자 7명 중 이름·아이디에 「없는사람」이 들어간 사람은 없습니다\(2026학년도 2학기 기준\)\./);
+    expect((await run(manager, { seasonRole: "student", query: "없는사람" })).summary).toBe(
+      "2026학년도 2학기 학생 2명 중 이름·아이디에 「없는사람」이 들어간 사람은 없습니다(2026학년도 2학기 기준). 2026학년도 2학기 학생 중 이 이름 조건에 맞지 않는 나머지 2명: 홍길동, 홍길동. 학교에 속한 계정 전체는 7명입니다. 이 수를 2026학년도 2학기 학생 수로 쓰지 마세요."
+    );
+  });
+
+  test("「이름에 X가 들어가지 않은」은 exclude로 범위 안에서 빼고, 범위 수·맞는 수·나머지를 함께 적는다(#1460)", async () => {
+    const regs = { [NOW._id]: [...REGS[NOW._id], { user: "u5", role: "teacher" }, { user: "u7", role: "teacher" }] };
+    const users = [...USERS, { _id: "u8", userId: "t01", userName: "선생님01", auth: "member", schools: [member1(S1, "member")] }];
+    regs[NOW._id].push({ user: "u8", role: "teacher" });
+    const extra = { loadSchoolUserRows: async () => users, loadSeasonRegistrations: async (seasonId) => regs[seasonId] || [] };
+    // 교사 5명: 김교사·이관리·박원장(아카데미 관리자)·정신규·선생님01
+    const lacks = await run(manager, { seasonRole: "teacher", exclude: "0" }, extra);
+    expect(lacks.users.map((row) => row.name)).toEqual(["박원장", "이관리", "김교사", "정신규"]);
+    expect(lacks.answerFacts[0]).toBe("2026학년도 2학기 교사 5명 중 이름에 「0」이 들어가지 않은 사람 4명(2026학년도 2학기 기준): 아카데미 관리자 1명, 학교 관리자 1명, 구성원 2명");
+    expect(lacks.answerFacts).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지 1명: 선생님01");
+    expect(lacks.answerFacts).toContain("학교에 속한 계정 전체는 8명입니다. 이 수를 2026학년도 2학기 교사 수로 쓰지 마세요");
+    // 부정 조건을 긍정 query로 잘못 불러도 범위 수와 나머지 이름이 있어 뒤집어 세지 않는다.
+    const has = await run(manager, { seasonRole: "teacher", query: "0" }, extra);
+    expect(has.answerFacts[0]).toMatch(/^2026학년도 2학기 교사 5명 중 이름·아이디에 「0」이 들어간 사람 1명/);
+    expect(has.answerFacts).toContain("2026학년도 2학기 교사 중 이 이름 조건에 맞지 않는 나머지 4명: 박원장, 이관리, 김교사, 정신규");
+    // 아이디만 맞는 사람은 exclude로 빠지지 않는다(이름 조건).
+    expect((await run(manager, { exclude: "hong" })).total).toBe(7);
   });
 
   test("다른 학기를 고르면 그 학기 등록으로 역할을 본다", async () => {
