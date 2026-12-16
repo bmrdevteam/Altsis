@@ -201,3 +201,45 @@ export const activityCardSummary = ({ boardName, spec, body, publish = false }) 
     ? `「${boardName}」 보드에 ${kind} ${quoteWith(body.title, "을/를")} 만들고 바로 공개합니다(${bits.join(", ")}).${first} 공개하면 보드 구성원에게 보이고 응답을 받습니다(보드 알림 설정에 따라 알림).`
     : `「${boardName}」 보드에 ${kind} ${quoteWith(body.title, "을/를")} 비공개로 만듭니다(${bits.join(", ")}).${first} 공개 전에는 나만 봅니다.`;
 };
+
+const TYPE_LABEL = {
+  radio: "객관식",
+  select: "객관식",
+  multiSelect: "여러 개 고름",
+  checkbox: "체크",
+  text: "단답",
+  textarea: "서술형",
+  number: "숫자",
+  date: "날짜",
+  time: "시간",
+  rating: "별점",
+  scale: "척도",
+  file: "파일",
+  link: "링크",
+};
+const optionText = (option) => (option && typeof option === "object" ? String(option.label ?? option.value ?? "") : String(option ?? ""));
+const answerText = (answer) => (Array.isArray(answer) ? answer.map(optionText).join(", ") : optionText(answer));
+const CARD_ROWS = 12;
+
+/**
+ * 확인 카드의 표(#706): 누르기 전에 문항·보기·정답을 모두 훑어보게 한다. 요약 글은 첫 문항만 보여
+ * 퀴즈 정답·설문 구성을 카드에서 확인할 수 없었다(2026-12-16 기준선 activity-parent-survey·activity-reading-quiz).
+ * 카드 표는 12줄까지라 넘치는 문항은 마지막 줄에 수만 적는다.
+ */
+export const activityCardTable = ({ boardName, spec, body, publish = false }) => {
+  const head = [
+    { label: "보드", value: boardName },
+    { label: "종류", value: `${KIND_LABEL[spec.kind || "general"]} · ${publish ? "바로 공개" : "비공개 초안"}` },
+    { label: "제목", value: body.title },
+  ];
+  const asked = body.fields.filter((field) => field.type !== "content");
+  const room = CARD_ROWS - head.length;
+  const shown = asked.length > room ? asked.slice(0, room - 1) : asked;
+  const rows = shown.map((field, index) => {
+    const options = Array.isArray(field.options) && field.options.length ? ` · 보기: ${field.options.map(optionText).join(" / ")}` : "";
+    const answer = field.correctAnswer !== undefined && field.correctAnswer !== "" ? ` · 정답: ${answerText(field.correctAnswer)}` : "";
+    return { label: `문항 ${index + 1}`, value: `[${TYPE_LABEL[field.type] || field.type}] ${field.label}${options}${answer}` };
+  });
+  const rest = asked.length - shown.length;
+  return { fields: [...head, ...rows, ...(rest > 0 ? [{ label: "그 밖", value: `문항 ${rest}개 더(활동 화면에서 봄)` }] : [])] };
+};

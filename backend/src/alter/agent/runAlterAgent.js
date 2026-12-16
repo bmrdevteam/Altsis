@@ -339,7 +339,7 @@ export const runAlterAgent = async ({
     now,
     schoolName: typeof ctx.school?.schoolName === "string" ? ctx.school.schoolName.trim() : "",
     labels: toolLabelMap(runnable),
-    writeTools: new Set(runnable.filter((tool) => typeof tool.commit === "function").map((tool) => tool.name)), // pendingCard #1376
+    writeTools: new Set(runnable.filter((tool) => typeof tool.commit === "function").map((tool) => tool.name)), // 턴 결과 상태 agent/outcomeCheck.js
     turnFacts,
     writeTurn,
   };
@@ -364,7 +364,7 @@ export const runAlterAgent = async ({
     draft: result.draft || null,
     draftReview,
     confirmation: result.confirmation || null,
-    ask: result.ask || null,
+    ask: result.ask || null, outcome: result.outcome || null, // 턴 결과 상태(core/turnOutcome.js): 화면이 「아직 저장하지 않았어요」 줄을 그린다
     toolNames,
     toolSteps: result.toolSteps,
     // 고리가 멈춘 까닭(core/loopStop.js). 측정 화면과 감사가 "왜 끝까지 못 갔는지"를 센다.
