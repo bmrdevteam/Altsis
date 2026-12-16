@@ -65,10 +65,10 @@ export const askedByUser = (quote, own) => {
  * 모델이 적은 단계로 계획을 만든다. 맞지 않는 단계는 버리지 않고 "건너뜀"으로 남겨 사용자에게 알린다.
  * 보여 주기만 시키는 단계(isShow: "복사본의 제목을 보여줘")는 모델이 쓰기 도구를 적어도 읽기다(#1177: 「복사본 제목 보여주기」가
  * manage_form으로 적혀 이어 한 턴이 복사를 다시 했다). show 표시가 있으면 카드 결과에 다시 읽은 값이 실렸을 때 바로 끝낸다(showSteps).
- * @param {{ steps: object[], own: string, toolKind: (name: string) => ("read"|"write"|null), isShow?: (quote: string) => boolean, now?: number }} input
+ * @param {{ steps: object[], own: string, toolKind: (name: string) => ("read"|"write"|null), isShow?: (quote: string) => boolean, fits?: (step: object) => boolean, now?: number }} input
  * @returns {{ ok: true, plan: object } | { ok: false, code: string, message: string }}
  */
-export const buildPlan = ({ steps, own, toolKind, isShow = () => false, now = Date.now() }) => {
+export const buildPlan = ({ steps, own, toolKind, isShow = () => false, fits = () => true, now = Date.now() }) => {
   if (!Array.isArray(steps) || !steps.length || steps.length > STEP_LIMIT || !steps.every(validStep)) {
     return { ok: false, code: "INVALID_INPUT", message: `남은 단계는 ${STEP_LIMIT}개까지, 도구·목적·사용자 말(quote)만 적습니다.` };
   }
@@ -76,7 +76,8 @@ export const buildPlan = ({ steps, own, toolKind, isShow = () => false, now = Da
     const base = { n: i + 1, tool: step.tool, purpose: oneLine(step.purpose, 80), quote: oneLine(step.quote, 80) };
     const kind = NOT_A_STEP.has(step.tool) ? null : toolKind(step.tool);
     if (!kind) return { ...base, kind: "unknown", status: "skipped", reason: "unknown_tool" };
-    if (!askedByUser(step.quote, own)) return { ...base, kind, status: "skipped", reason: "not_asked" };
+    // fits: 목적이 하라는 일(공개·지우기·옮기기)이 quote에도 있는가(#1365: 「비공개 글로」를 quote로 「공개하기」 단계를 적음).
+    if (!askedByUser(step.quote, own) || !fits(step)) return { ...base, kind, status: "skipped", reason: "not_asked" };
     if (isShow(step.quote)) return { ...base, kind: "read", show: true, status: "pending" };
     return { ...base, kind, status: "pending" };
   });
