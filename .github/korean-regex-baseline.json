@@ -54,7 +54,7 @@
     "backend/src/alter/tools/defs/getPendingApprovals.tool.js": 1,
     "backend/src/alter/tools/defs/getStudentRecords.tool.js": 1,
     "backend/src/alter/tools/defs/lookupCreditRules.tool.js": 1,
-    "backend/src/alter/tools/defs/manageCourse.tool.js": 3,
+    "backend/src/alter/tools/defs/manageCourse.tool.js": 2,
     "backend/src/alter/tools/defs/manageForm.tool.js": 1,
     "backend/src/alter/tools/defs/manageRegistrations.tool.js": 1,
     "backend/src/alter/tools/defs/manageSeason.tool.js": 10,

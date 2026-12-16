@@ -48,6 +48,10 @@ export const WRITE_TOOL_ACCESS = {
     who: "본인 일정은 본인, 학교 일정은 그 학교 관리자(컨트롤러 판정)",
     saves: ["calendarEvents.create"],
   },
+  create_course: {
+    who: "그 학기 강의계획서 권한이 있는 사람(수업 개설 화면과 같음, 컨트롤러 판정)",
+    saves: ["syllabuses.create"],
+  },
   create_google_calendar_event: {
     who: "본인(연결한 본인 구글 계정에만 저장)",
     direct: "services/alterGoogleCalendar.js activeGoogleAccount·insertGoogleCalendarEvent",

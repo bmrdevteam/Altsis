@@ -150,10 +150,10 @@ const course = defineWorkSkill({
   id: "course",
   name: "수업 운영",
   family: "course",
-  // 폐강·새 수업 개설은 manage_course가 하지 않지만, 실어야 그 까닭과 갈 곳(notFor)이 턴 앞 사실로 붙는다(#797 #798).
-  when: /수강생|수강\s*(정원|인원|신청|등록)|정원|초대|강의실|수업\S*\s*(에|으로|로)\s*\S*\s*(넣|추가|등록)|폐강|(수업|강좌)\S*\s*(삭제|개설|승인)|담당\s*(교사|선생님)|교사\s*(배정|지정|변경)/,
+  // 폐강은 manage_course가 하지 않지만, 실어야 그 까닭과 갈 곳(notFor)이 턴 앞 사실로 붙는다(#797). 새 수업 개설은 create_course(#1159 P1-11).
+  when: /수강생|수강\s*(정원|인원|신청|등록)|정원|초대|강의실|수업\S*\s*(에|으로|로)\s*\S*\s*(넣|추가|등록)|폐강|새\s*(수업|강좌)|(수업|강좌)\S*\s*(\S+\s+)?(삭제|개설|승인)|담당\s*(교사|선생님)|교사\s*(배정|지정|변경)/,
   pages: ["syllabus"],
-  tools: ["manage_course", "confirm_course"],
+  tools: ["manage_course", "confirm_course", "create_course"],
 });
 
 // #905: 빈 강의실·강의실별 시간. 강의실 현황 화면은 고른 강의실 하나만 보여 주므로 학기 전체를 읽는 도구를 싣는다.
