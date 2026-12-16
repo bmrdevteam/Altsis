@@ -59,6 +59,8 @@ describe("#1353 복사본 이름", () => {
     const done = await copyActivity.commit(ctx({ deps: { duplicateForm } }), plan.input, { pin: plan.pin });
     expect(bodies).toEqual([{ title: "체험학습 설문 2차" }]);
     expect(done.summary).toBe("「체험학습 설문 2차」를 만들었습니다(비공개).");
+    // 남은 단계(복사본 고치기)가 원본이 아니라 이 복사본 id로 이어 간다(#1423).
+    expect(done.saved).toEqual({ kind: "activity", id: COPY });
   });
 });
 
