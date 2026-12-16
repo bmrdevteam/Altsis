@@ -20,3 +20,19 @@ export const screenDraftSkill = (input = {}, pageContext = null) => {
   return { ...input, skillId: editor.own };
 };
 
+
+// 활동 편집 화면에서 「…활동을 '…'이라는 이름으로 복사해 줘」를 활동 초안으로 만들면, 초안이 열린 원본 편집기에 들어가
+// 원본 제목이 복사본 이름으로 바뀐 채 저장을 기다렸다(#1423). 복사는 새 활동을 만드는 일이라 복제 카드(copy_activity)로 보낸다.
+// 「복사본에서만 순서를 바꿔」 같은 말은 복사하라는 말이 아니므로 동사꼴만 본다(정규식 대신 낱말, #870).
+const COPY_ASKS = ["복사해", "복사하", "복사를", "복사좀", "복제해", "복제하", "복제를", "사본만들", "사본을만들", "사본하나"];
+
+/** 활동 초안을 부른 요청이 실은 활동 복사인가. */
+export const copiesInsteadOfDraft = (skillId, said = "") => {
+  if (skillId !== "activity-draft") return false;
+  // 「복사하지 말고」는 복사하라는 말이 아니다.
+  const text = String(said || "").replace(/\s+/g, "").split("하지말").join("");
+  return COPY_ASKS.some((word) => text.includes(word));
+};
+
+export const COPY_IS_TOOL =
+  "활동 복사는 활동 초안으로 하지 않습니다(초안은 열린 원본에 들어가 원본이 바뀝니다). copy_activity로 복제 카드를 만드세요(사용자가 정한 복사본 이름은 name에 그대로). 복사본의 문항 순서·제목 같은 고치기는 복제 카드를 누른 뒤 그 복사본 이름으로 edit_activity를 부르고, 열린 원본은 바꾸지 마세요.";

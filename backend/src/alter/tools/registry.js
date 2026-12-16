@@ -6,6 +6,7 @@ import { evaluateSkillAccess } from "../policy/skillGate.js";
 import { finalizeToolResult } from "./finalize.js";
 import { noteExternalRead } from "./lib/externalGuard.js";
 import getMyTodos from "./defs/getMyTodos.tool.js";
+import getMyGoals from "./defs/getMyGoals.tool.js";
 import searchProductGuide from "./defs/searchProductGuide.tool.js";
 import manageSchedule from "./defs/manageSchedule.tool.js";
 import getTriggerEvents from "./defs/getTriggerEvents.tool.js";
@@ -77,6 +78,7 @@ import { normalizeModelArgs } from "./lib/modelText.js";
 
 const TOOLS = [
   getMyTodos,
+  getMyGoals,
   searchProductGuide,
   manageSchedule,
   getTriggerEvents,
