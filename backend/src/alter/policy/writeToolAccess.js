@@ -176,6 +176,10 @@ export const WRITE_TOOL_ACCESS = {
     who: "그 활동을 볼 수 있는 교사(컨트롤러 판정)",
     saves: ["altSheetRows.sendReminder"],
   },
+  submit_form_response: {
+    who: "그 활동에 응답하는 사람 본인(컨트롤러가 canRespondForm으로 공개·기간·구성원을 판정, 화면 「제출」과 같음, #1362)",
+    saves: ["altSheetRows.create"],
+  },
   remove_student_records: {
     who: "기록을 쓸 수 있는 교사(컨트롤러 판정)",
     saves: ["archives.findByRegistration", "archives.updateByRegistration"],
