@@ -72,3 +72,12 @@ export const choosePost = async (ctx, board, query) => {
   const names = (hits.length ? hits : posts).slice(0, 6).map((post) => `「${post.title}」`).join(", ");
   return { error: hits.length ? `어느 글인지 사용자에게 물으세요: ${names}.` : `${quoteWith(query, "이/가")} 들어간 고칠 수 있는 글이 없습니다. 고칠 수 있는 글: ${names}.` };
 };
+
+/**
+ * 옮길 후보를 보일 때 함께 줄 글과 그 글의 사정. 글을 못 골랐거나 내 글이 아니면 [null, 까닭](#1261 21라운드).
+ * @returns {[object|null, string]}
+ */
+export const movable = (ctx, found) => {
+  const why = found?.error || writerOnlyError(ctx, found?.post) || "";
+  return why ? [null, why] : [found.post, ""];
+};
