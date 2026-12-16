@@ -15,6 +15,7 @@ import { defineTool } from "../defineTool.js";
 import { publishesAfterSave } from "../lib/afterSaveSteps.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, moveChoices, pickBoard } from "../lib/boardTargets.js";
+import { missingBoardAsk } from "../lib/saidBoard.js";
 import { callController } from "../lib/controllerCall.js";
 import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, pointsAtOpenPost, writerOnlyError } from "../lib/postPick.js";
 import { verifySavedPost } from "../lib/savedRead.js";
@@ -65,6 +66,10 @@ const chooseBoard = async (ctx, name, opts) => {
   if (!boards.length) return { error: "글을 쓸 수 있는 보드가 없습니다. 보드 관리자에게 글쓴이 권한을 받아야 합니다." };
   const picked = pickBoard(boards, name, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "" });
   if (picked.board) return { board: picked.board };
+  if (picked.said) {
+    const { ask, summary } = missingBoardAsk(ctx, { phrase: picked.said, candidates: picked.candidates, what: "쓸" });
+    return { error: summary, summary, ask };
+  }
   const names = (picked.candidates || []).map((board) => `「${boardLabel(board)}」`).join(", ");
   if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 글을 쓸 수 있는 보드가 없습니다. 쓸 수 있는 보드: ${names}.` };
   return { error: `어느 보드에 쓸지 사용자에게 물으세요: ${names}.` };
@@ -168,6 +173,7 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
     };
   }
   const target = await chooseBoard(ctx, data.to);
+  if (target.ask) return { error: target.summary, ask: target.ask };
   if (target.error) return { error: target.error.replace("어느 보드에 쓸지", "어느 보드로 옮길지") };
   const to = target.board;
   if (idText(to) === idText(board)) return moveChoices(await loadBoards(ctx), board, post); // 지금 보드는 후보가 아니다(#1261)
@@ -227,6 +233,7 @@ const plan = async (ctx, asked) => {
     const home = await boardOfMyPost(ctx, data.post, edit);
     if (home) chosen = { board: home };
   }
+  if (chosen.ask) return { error: chosen.summary, ask: chosen.ask };
   if (chosen.error) return { error: chosen.error };
   const { board } = chosen;
   const label = `「${boardLabel(board)}」 보드`;
@@ -319,7 +326,7 @@ const writePost = defineTool({
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.read) return { read: true, summary: result.summary, ...(result.same ? { same: true } : {}), ...(result.answerFacts ? { answerFacts: result.answerFacts } : {}) };
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     return {
       summary: result.summary,
       input: result.input,

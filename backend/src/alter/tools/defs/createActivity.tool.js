@@ -16,6 +16,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
+import { missingBoardAsk } from "../lib/saidBoard.js";
 import { activityBody, activityCardSummary, activitySpecShape, specIssue } from "../lib/activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
@@ -97,6 +98,10 @@ const createActivity = defineTool({
     const boards = await loadTargets(ctx);
     const picked = pickBoard(boards, data.board, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "" });
     if (picked.error) return { error: "NO_BOARD", summary: picked.error };
+    if (picked.said) {
+      const { ask, summary } = missingBoardAsk(ctx, { phrase: picked.said, candidates: picked.candidates, what: "만들" });
+      return { error: "NEEDS_BOARD", summary, ...(ask ? { ask } : {}) };
+    }
     if (!picked.board) {
       return {
         error: "NEEDS_BOARD",

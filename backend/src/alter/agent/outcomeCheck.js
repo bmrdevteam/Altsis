@@ -38,7 +38,7 @@ export const outcomeCheckTurn = (outcome, answer) => ({
   messages: [
     {
       role: "user",
-      content: `<서버 기록>\n${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}\n</서버 기록>\n\n<답>\n${answer}\n</답>`,
+      content: ["[서버 기록]", `${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}`, "", "[답]", answer].join("\n"),
     },
   ],
 });
