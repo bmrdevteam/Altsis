@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { TBoard } from "types/board";
 import { TChatRoom } from "types/chat";
 import Svg from "assets/svg/Svg";
+import { SidebarIcon } from "layout/navbar/chatUi/PanelIcons";
 import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChatContainer.module.scss";
 
@@ -24,8 +25,10 @@ type Props = {
   onCreateRoom: () => void;
   onDMClick: (member: Member) => void;
   onClose?: () => void;
-  /** 넓은 화면(모던)에서 채팅 왼쪽에 늘 보이는 열: 제목·접기 없이 */
+  /** 넓은 화면(모던)에서 채팅 왼쪽에 붙는 열: 제목 없이, 접기 단추는 onCollapse로 */
   docked?: boolean;
+  /** 왼쪽 열을 접는다(넓은 화면에서만) */
+  onCollapse?: () => void;
 };
 
 const membersCollapsedKey = (boardId: string) =>
@@ -44,6 +47,7 @@ const BoardChatMemberSidebar = ({
   onDMClick,
   onClose,
   docked = false,
+  onCollapse,
 }: Props) => {
   const [membersCollapsed, setMembersCollapsed] = useState(true);
 
@@ -123,6 +127,17 @@ const BoardChatMemberSidebar = ({
               aria-label="팀방 만들기"
             >
               +
+            </button>
+          )}
+          {docked && onCollapse && (
+            <button
+              type="button"
+              className={style.sidebar_add_btn}
+              onClick={onCollapse}
+              title="채팅 목록 접기"
+              aria-label="채팅 목록 접기"
+            >
+              <SidebarIcon />
             </button>
           )}
         </div>
