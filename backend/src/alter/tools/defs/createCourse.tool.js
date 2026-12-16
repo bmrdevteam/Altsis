@@ -117,7 +117,7 @@ const missingRequired = (fields, changes) => {
  */
 const missingNote = (missing) =>
   `강의계획서 양식의 필수 칸 ${missing.length}개가 비어 있습니다(화면과 같은 규칙): ${syllabusFieldList(missing, 20)}. ` +
-  "사용자가 강의계획서 내용을 따로 주지 않았으면 묻지 말고, 수업 이름·교과목·시간에 맞는 짧은 초안을 칸마다 지어 entries에 넣어 create_course를 바로 다시 부르세요. " +
+  "사용자가 강의계획서 내용을 따로 주지 않았으면 묻지 말고, 수업 이름·교과목·시간에 맞는 짧은 초안을 칸마다 지어 이 칸들을 모두 한 번에 entries에 넣어 create_course를 바로 다시 부르세요(앞서 넣은 칸도 다시 넣음). " +
   "고르는 칸은 괄호 안 선택지 가운데 하나만. 지은 값은 카드에 칸마다 보이고 개설 뒤에도 고칠 수 있습니다. 사용자가 직접 쓰겠다고 했을 때만 물으세요.";
 
 const CARD_ENTRY_MAX = 12;
@@ -155,9 +155,12 @@ const plan = async (ctx, data) => {
   if (picked.error) return { error: picked.error };
   const fields = syllabusSaveFields(season.formSyllabus);
   const saved = planSyllabusSave({ fields, info: {}, entries: data.entries || [] });
-  if (saved.problems.length) return { error: `강의계획서 칸을 맞추지 못했습니다: ${saved.problems.join("; ")}.` };
   const missing = missingRequired(fields, saved.changes);
-  if (missing.length) return { error: missingNote(missing) };
+  // 칸 이름이 틀린 것과 빈 필수 칸을 한 번에 알린다. 따로 알리면 고칠 때마다 한 번 더 부른다(측정 nc-full 3단계).
+  if (saved.problems.length || missing.length) {
+    const wrong = saved.problems.length ? `강의계획서 칸을 맞추지 못했습니다: ${saved.problems.join("; ")}. 양식의 칸: ${syllabusFieldList(fields, 30)}.` : "";
+    return { error: [wrong, missing.length ? missingNote(missing) : "맞추지 못한 칸만 고쳐 다시 부르세요."].filter(Boolean).join(" ") };
+  }
   const title = data.classTitle.trim();
   const teachers = picked.teachers;
   const time = slotText(matched.blocks);
@@ -215,7 +218,7 @@ export default defineTool({
   label: "수업 개설",
   activity: "새 수업을 준비하는 중",
   description:
-    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고(빠지면 지어내지 말고 물으세요), 강의실·담당 교사(비우면 나)는 선택입니다. 강의계획서 필수 칸은 사용자가 내용을 주지 않았으면 초안을 지어 entries로 넣습니다(카드에 칸마다 보임). 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
+    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고(빠지면 지어내지 말고 물으세요), 강의실·담당 교사(비우면 나)는 선택입니다. 교과목·교시·강의실은 도구가 학기 목록과 맞춰 봅니다(먼저 읽지 마세요). 강의계획서 필수 칸은 사용자가 내용을 주지 않았으면 초안을 지어 entries로 넣습니다. 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
