@@ -21,6 +21,7 @@ import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { EMPTY_ANSWER_NOTE } from "../alter/core/emptyAnswer.js";
 import { unbackedLookup } from "../alter/core/unbackedLookup.js";
 import { factsLeftOut, factsLeftOutNote } from "../alter/core/answerFacts.js";
+import { offerCardNote, offerOf } from "../alter/core/offerCard.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { keyClash, keyClashNote } from "../alter/core/answerKeySpread.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
@@ -507,7 +508,7 @@ export const runAgentLoop = async ({
   // 사용자가 정한 정답 배치(정답 위치 서로 다르게)를 어긴 답은 한 번 다시 쓰게 한다(#893).
   let keysNudged = false;
   let pendingOffer = null;
-  let offerNudged = false;
+  let offerNudged = false, offerCardNudged = false;
   let offerBase = null;
   let toolSteps = 0;
   let formatRetries = 0;
@@ -706,7 +707,7 @@ export const runAgentLoop = async ({
       if (data?.redo && data?.error) pendingRedo = { name: action.name, label, next: String(data.redoWith || "") };
       else if (pendingRedo && (pendingRedo.name === action.name || pendingRedo.next === action.name) && !data?.error) pendingRedo = null;
       if (data?.ask && !askCard && !confirmation) askCard = data.ask;
-      if (data?.offer?.tool && data?.offer?.text) pendingOffer = { tool: String(data.offer.tool), text: String(data.offer.text).slice(0, 400) };
+      if (data?.offer?.tool && data?.offer?.text) pendingOffer = offerOf(data.offer);
       else if (pendingOffer && action.name === pendingOffer.tool) pendingOffer = null;
       emit("tool", { name: action.name, status: "done", label, ...(summary ? { summary } : {}) });
       steps.push({ name: action.name, status: "done" });
@@ -820,6 +821,8 @@ export const runAgentLoop = async ({
           // 빈 답은 한 번 돌려보내 까닭과 다음 행동을 쓰게 한다(#1247, core/emptyAnswer.js).
           if (!action.text.trim() && !emptyNudged && !draft && !confirmation) { emptyNudged = true; messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_empty", { note: EMPTY_ANSWER_NOTE }) }); finalOnly = true; continue; }
           if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });
+          // 카드로 내는 길(offer.card)은 말로 묻고 끝내지 않고 그 도구로 카드를 낸다(#1149 30라운드, core/offerCard.js).
+          if (pendingOffer?.card && !offerCardNudged && !draft && !confirmation && byName.has(pendingOffer.tool)) { offerCardNudged = true; emit("step", { message: "확인 카드 준비하는 중…" }); messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult("_offer", { note: offerCardNote(pendingOffer) }) }); continue; }
           // 카드를 아직 누르지 않았는데 저장·게시를 마친 것처럼 말하면 한 번 되돌린다(core/pendingClaims.js).
           const claims = confirmation && !claimNudged ? pendingDoneClaims(action.text) : [];
           if (claims.length) {
