@@ -17,6 +17,8 @@
  * partsOnly로 부분이 머리 수다.
  */
 
+import { factTokens } from "./answerFacts.js";
+
 const MAX_PARTS = 12;
 const MAX_NAMES = 12;
 
@@ -29,6 +31,8 @@ const sumOf = (parts) => parts.reduce((sum, part) => sum + part.n, 0);
  * @param {{ what: string, n?: number, unit?: string, basis?: string, parts?: Array<{ label: string, n: number, unit?: string }>,
  *   of?: { what: string, n: number } | null, overlap?: string, names?: string[], more?: boolean, partsOnly?: boolean }} spec
  * partsOnly: 답이 지킬 것은 부분뿐이고 합은 말하지 않아도 되는 수(예: 남은 입력 교사·학생). 합은 n에 남는다.
+ * optional: 꼭 말하지 않아도 되지만 「라벨 N명」으로 말하면 맞아야 하는 수의 라벨(예: 이름 조건에서 빠진 「나머지」).
+ * basisRequired: 기준(basis)의 숫자도 답이 말해야 한다(지금 학기가 아닌 학기를 읽었을 때).
  */
 const cleanList = (parts) =>
   (Array.isArray(parts) ? parts : [])
@@ -36,7 +40,7 @@ const cleanList = (parts) =>
     .filter((part) => part.label && Number.isFinite(part.n))
     .slice(0, MAX_PARTS);
 
-export const count = ({ what, n, unit = "명", basis = "", parts = [], of = null, overlap = "", names = [], more = false, partsOnly = false, breakdowns = [] }) => {
+export const count = ({ what, n, unit = "명", basis = "", parts = [], of = null, overlap = "", names = [], more = false, partsOnly = false, breakdowns = [], optional = "", basisRequired = false }) => {
   const cleanParts = cleanList(parts);
   // 부분이 하나뿐이고 전체와 같으면 나눈 것이 없다(「학생 40명: 구성원 40명」). 싣지 않는다.
   if (!partsOnly && cleanParts.length === 1 && (n == null || whole(n) === cleanParts[0].n)) cleanParts.length = 0;
@@ -68,6 +72,8 @@ export const count = ({ what, n, unit = "명", basis = "", parts = [], of = null
     ...(more ? { more: true } : {}),
     ...(partsOnly && cleanParts.length ? { partsOnly: true } : {}),
     ...(cleanBreakdowns.length ? { breakdowns: cleanBreakdowns } : {}),
+    ...(text(optional) ? { optional: text(optional, 20) } : {}),
+    ...(basisRequired && text(basis) ? { basisRequired: true } : {}),
   };
 };
 
@@ -101,8 +107,30 @@ export const requiredLine = (fact) => {
   return `${fact.what}: ${scope}${fact.n}${fact.unit}${fact.more ? " 이상" : ""}${basis}${names}`;
 };
 
-/** 도구 결과의 mustSay 칸 → 답이 꼭 말할 줄. 모양이 아닌 값(옛 문자열 등)은 버린다. */
-export const mustSayLines = (list) => (Array.isArray(list) ? list.filter(isFact).map(requiredLine).filter(Boolean) : []);
+/** 도구 결과의 mustSay 칸 → 답이 꼭 말할 줄. 모양이 아닌 값(옛 문자열 등)은 버린다. 말해도 되고 안 해도 되는 수(optional)는 뺀다. */
+export const mustSayLines = (list) => (Array.isArray(list) ? list.filter((fact) => isFact(fact) && !fact.optional).map(requiredLine).filter(Boolean) : []);
+
+const numberToken = (n, unit) => ({ number: String(n), unit: unit || "" });
+
+/**
+ * 답 확인이 볼 줄과 그 줄에서 답이 꼭 말해야 할 숫자(tokens). 수는 센 수(n)와 범위 수(of.n)만 본다.
+ * 줄의 다른 숫자(「2026 2학기 2학년 학생」의 학년도·학기·학년, 이름 속 01)는 답이 다른 말로 옮겨도 되는 문맥이다.
+ * 전에는 줄의 숫자를 모두 보아, 맞는 수를 말한 답도 「2026」을 빠뜨렸다고 한 번 다시 쓰게 했다
+ * (2026-12-16 기준선 7회차: ct-grade2-classes·ct-teachers-no-zero가 답은 맞는데 다시 쓰기로 4.5 Alt를 넘김).
+ * 기준 학기가 지금 학기가 아니면(basisRequired) 기준 숫자도 본다. 값(value)은 줄의 숫자를 모두 본다.
+ * @returns {Array<string | { line: string, tokens: Array<{ number: string, unit: string }> }>}
+ */
+export const mustSayChecks = (list) =>
+  (Array.isArray(list) ? list : [])
+    .filter((fact) => isFact(fact) && !fact.optional)
+    .map((fact) => {
+      const line = requiredLine(fact).slice(0, 160);
+      if (!line || fact.kind !== "count" || fact.partsOnly) return line;
+      const tokens = [numberToken(fact.n, fact.unit), ...(fact.of ? [numberToken(fact.of.n, fact.unit)] : [])];
+      const basis = fact.basisRequired ? factTokens(fact.basis) : [];
+      return { line, tokens: [...tokens, ...basis] };
+    })
+    .filter(Boolean);
 
 /**
  * 답이 말하면 맞아야 할 부분 수(partsOnly가 아닌 수의 parts). 같은 라벨이 두 번 나오면 어느 쪽인지 모르니 뺀다.
@@ -111,7 +139,7 @@ export const mustSayLines = (list) => (Array.isArray(list) ? list.filter(isFact)
 export const partChecks = (list) => {
   const parts = (Array.isArray(list) ? list : [])
     .filter((fact) => isFact(fact) && fact.kind === "count" && !fact.partsOnly)
-    .flatMap((fact) => [...(fact.parts || []), ...(fact.more ? [] : (fact.breakdowns || []).flat())].map((part) => ({ label: part.label, n: part.n, unit: part.unit || fact.unit })));
+    .flatMap((fact) => [...(fact.optional ? [{ label: fact.optional, n: fact.n }] : []), ...(fact.parts || []), ...(fact.more ? [] : (fact.breakdowns || []).flat())].map((part) => ({ label: part.label, n: part.n, unit: part.unit || fact.unit })));
   const seen = new Map();
   for (const part of parts) seen.set(part.label, (seen.get(part.label) || 0) + 1);
   return parts.filter((part) => seen.get(part.label) === 1 && part.label.length >= 2);
