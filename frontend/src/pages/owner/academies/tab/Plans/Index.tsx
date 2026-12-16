@@ -575,7 +575,9 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
               ? `/ ${formatAltCount(
                   tokensToAltLimit(plans.ctrl.tokenLimit) ?? 0
                 )} Alt · 이번 달`
-              : "한도 없음 · 이번 달"
+              : academyData.aiKeySource === "academy"
+              ? "한도 없음 · 이번 달"
+              : "한도 미설정 · 기본 키로 AI를 쓸 수 없음"
           }
           unlimited={plans.ctrl.tokenLimit == null}
           ratio={usageRatio(usage.tokens, plans.ctrl.tokenLimit)}

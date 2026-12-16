@@ -8,6 +8,9 @@ import { ACADEMY_TOKEN_LIMIT } from "../messages/index.js";
 import { normalizePlans, persistCtrlUsageMonth, planError } from "./entitlement.js";
 import { resolveAiKeySource } from "./aiCredentials.js";
 
+/** 소유자 기본 키를 쓰는데 아카데미 월 토큰 한도가 정해지지 않음(403) */
+export const PLATFORM_KEY_LIMIT_REQUIRED = "PLATFORM_KEY_LIMIT_REQUIRED";
+
 /** 1 Alt = 10,000 tokens */
 export const TOKENS_PER_ALT = 10_000;
 
@@ -100,23 +103,32 @@ export const normalizeAiUsageLimits = (limits) => {
 };
 
 /**
- * CTRL 월 토큰 한도는 소유자 기본 키(platform)를 쓸 때만 적용한다.
- * 자체 키(academy)를 쓰는 아카데미는 사용자별 일일 Alt 한도만 적용된다.
+ * 소유자 기본 키(platform)는 아카데미 월 토큰 한도가 정해져 있을 때만 쓸 수 있다.
+ * 한도를 정하지 않은 아카데미가 소유자 키를 제한 없이 쓰지 않도록 막는다.
+ * 자체 키(academy)를 쓰는 아카데미에는 적용하지 않는다.
+ * @param {Object} academy - loadAcademyForAi() 결과
+ */
+export const assertPlatformKeyAllowance = (academy) => {
+  if (resolveAiKeySource(academy) !== "platform") return;
+  const plans = normalizePlans(academy);
+  if (!plans.ctrl.enabled) return;
+  if (plans.ctrl.tokenLimit == null) {
+    throw planError(PLATFORM_KEY_LIMIT_REQUIRED);
+  }
+  if (plans.ctrl.usedTokens >= plans.ctrl.tokenLimit) {
+    throw planError(ACADEMY_TOKEN_LIMIT);
+  }
+};
+
+/**
+ * 아카데미 단위 소유자 키 한도를 먼저 보고, 사용자별 일일 Alt 한도를 본다.
  * @param {string} academyId
  * @param {Object} user - req.user (_id, userId, userName)
  * @param {Object} academy - loadAcademyForAi() 결과 (aiKeySource, aiUsageLimits)
  */
 export const assertAiUserQuota = async (academyId, user, academy) => {
   await persistCtrlUsageMonth(academy);
-  const plans = normalizePlans(academy);
-  if (
-    resolveAiKeySource(academy) === "platform" &&
-    plans.ctrl.enabled &&
-    plans.ctrl.tokenLimit != null &&
-    plans.ctrl.usedTokens >= plans.ctrl.tokenLimit
-  ) {
-    throw planError(ACADEMY_TOKEN_LIMIT);
-  }
+  assertPlatformKeyAllowance(academy);
 
   const limits = normalizeAiUsageLimits(academy?.aiUsageLimits);
   if (!limits.enabled || limits.dailyUserAlts <= 0) return;
