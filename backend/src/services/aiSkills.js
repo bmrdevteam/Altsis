@@ -2002,7 +2002,7 @@ export const executeArchiveDraftSkill = async ({
   }
 
   // 담당 학생만 가능한 양식이면 등록정보로 필터
-  if (!isManager && teacherAuth === "viewAndEditMyStudents") {
+  if (!isManager && archiveTeacherPath(formItem) === "mine") {
     const regs = await Registration(academyId)
       .find({
         season: season._id,
