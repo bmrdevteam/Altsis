@@ -1,0 +1,181 @@
+/**
+ * 답을 끝내기 전 한 번씩 거는 되돌림(계획 6단계: 일회성 재촉 정리).
+ *
+ * 예전에는 services/alterAgentProtocol.js 도구 루프 안에 되돌림마다 플래그(redoNudged·emptyNudged·
+ * offerCardNudged·mustReadNudged·factsNudged·keysNudged·offerNudged)와 if 줄이 따로 있었다. 새 되돌림이
+ * 생길 때마다 루프가 길어지고 의존 검사(lint:deps)도 닿지 않았다. 여기서는 되돌림을 순서 있는 목록 하나로
+ * 두고, 같은 되돌림은 한 턴에 한 번만 건다는 규칙을 한 곳(used)에서 지킨다. 목록 길이는 시험이 묶는다
+ * (__tests__/finalChecks.test.js): 새 되돌림을 더하려면 있는 것을 하나 줄이거나 그 시험을 고쳐 리뷰를 받는다.
+ *
+ * 되돌림은 모델에게 한 번 더 쓰게 하는 것이지 답 뒤에 코드가 문장을 붙이는 것이 아니다. 확실한 사실은
+ * 도구 결과·카드가 먼저 싣고(턴 앞 사실, 도구 요약), 여기서는 그래도 빠진 경우만 잡는다.
+ */
+import { EMPTY_ANSWER_NOTE } from "../core/emptyAnswer.js";
+import { unbackedLookup, unbackedWrite } from "../core/unbackedLookup.js";
+import { factsLeftOutNote } from "../core/answerFacts.js";
+import { offerCardNote } from "../core/offerCard.js";
+import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
+import { particle } from "../core/particle.js";
+
+/**
+ * 도구가 "고쳐서 다시 부르라"고 돌려보냈는데(redo) 모델이 다시 부르지 않고 답을 끝내면 한 번 되돌린다.
+ * 저가 모델은 돌려보낸 결과를 받고 "카드에서 확인하세요"라며 끝내곤 했다(2026-12-11 하루 평가 9번:
+ * 지난 수업 기록을 받은 뒤 수업안을 다시 쓰지 않고 4단계로 끝남). 가드마다 막지 않고 루프가 한 곳에서 본다.
+ */
+const withObject = (word) => `${word}${particle(word, "을/를")}`;
+export const redoNote = (name, label, next = "") => {
+  const what = withObject(label || name);
+  return next && next !== name
+    ? `아직 ${what} 끝내지 않았습니다. 사용자는 결과를 받지 못했습니다. 바로 앞 ${name} 결과의 지시를 따라 ${withObject(next)} 부르세요. 부를 수 없으면 무엇을 못 끝냈는지 사용자에게 그대로 말하세요.`
+    : `아직 ${what} 끝내지 않았습니다. 사용자는 결과를 받지 못했습니다. 바로 앞 ${name} 결과의 지시를 따라 ${withObject(name)} 다시 부르세요. 다시 부를 수 없으면 무엇을 못 끝냈는지 사용자에게 그대로 말하세요.`;
+};
+
+/**
+ * 도구가 사용자의 목표로 가는 다음 할 일(offer)을 줬는데 답이 "할 수 없었습니다"로 끝나면 한 번 되돌린다.
+ * 2026-12-12 햇살중 실측: "채점 도와줘"에 평가 활동이 없다는 결과와 set_grading 길을 받고도 저가 모델이
+ * 못 한다는 말로만 끝냈다. 답 뒤에 코드가 문장을 붙이지 않고, 모델이 제안을 넣어 답을 다시 쓰게 한다.
+ */
+// 답에 다음 할 일을 제안하는 말이 있는가. 사용자에게 이름·정보를 되묻는 문장은 제안이 아니다
+// (2026-12-12 햇살중 재기 8: "활동 이름을 알려 주시면 … 도와드릴게요"를 제안으로 세어 되돌리지 않음).
+const OFFERS_NEXT = /(\?|까요|드릴게요|해\s*드릴|원하시면|하시겠어요)/;
+const ASKS_BACK = /(알려\s*주시면|말씀해\s*주시면|알려\s*주세요|말씀해\s*주세요|알려\s*주실\s*수|정확한[^.?!]{0,20}(이름|제목))/;
+const sentencesOf = (text) => String(text || "").split(/(?<=[.!?。])\s+/).filter(Boolean);
+export const answerOffersNext = (text) => sentencesOf(text).some((one) => OFFERS_NEXT.test(one) && !ASKS_BACK.test(one));
+/** 되묻는 문장을 뺀 답. 도구가 다음 길을 줬는데 없는 이름을 되물은 문장은 제안으로 바꾼다. */
+export const withoutAskBack = (text) =>
+  String(text || "")
+    .split(/\n{2,}/)
+    .map((para) => sentencesOf(para).filter((one) => !ASKS_BACK.test(one)).join(" "))
+    .filter((para) => para.trim())
+    .join("\n\n");
+export const offerNote = (offer) =>
+  `답을 끝내기 전에: 사용자가 원하는 일을 지금은 못 했지만 도구가 다음 길을 줬습니다. ${offer.text} 이 일은 Alter가 확인 카드로 바로 해 드릴 수 있습니다. 앞의 답은 그대로 사용자에게 갑니다. 그 뒤에 이어 붙일, 이 일을 해 드릴지 묻는 한 문장만 쓰세요(예: "이 활동을 평가 활동으로 바꿔 드릴까요?"). 앞의 답을 다시 쓰지 말고 도구도 부르지 마세요.`;
+
+export const mustReadNote = (missing) =>
+  `아직 답하지 마세요. 이번 말에 답하려면 먼저 확인할 것이 남았습니다: ${missing
+    .map((need) => `${need.tool}${need.why ? `(${need.why})` : ""}`)
+    .join(", ")}. 그 도구를 부른 뒤, 앞서 확인한 사실과 함께 답을 쓰세요.`;
+
+const numbersOf = (text) => new Set(String(text || "").match(/\d+/g) || []);
+const OFFER_LINE_CHARS = 220;
+
+/**
+ * 제안 한 문장을 원래 답 뒤에 잇는다. 모델이 답 전체를 다시 써서 사실(숫자)을 빠뜨렸으면 원래 답을 지킨다
+ * (2026-12-12 햇살중 실측: 다시 쓴 답이 수업 평가 13/16·빈 학생 3명을 빠뜨림).
+ */
+export const joinOffer = (base, reply) => {
+  const original = String(base || "").trim();
+  const extra = String(reply || "").trim();
+  if (!extra || !answerOffersNext(extra)) return original;
+  const before = withoutAskBack(original) || original;
+  if (extra.includes(before) || extra.includes(original)) return extra;
+  if (extra.length <= OFFER_LINE_CHARS && !before.includes(extra)) return `${before}\n\n${extra}`;
+  const kept = numbersOf(extra);
+  return [...numbersOf(before)].every((n) => kept.has(n)) ? extra : original;
+};
+
+/**
+ * 되돌림 목록. 앞에서부터 보고 처음 걸리는 하나만 건다. 각 항목의 check(text, turn)는 걸리면
+ * { tag, payload, step?, detail?, finalOnly?, base? }를, 아니면 null을 돌려준다.
+ *  - tag: 모델에게 보이는 도구 결과 이름(_redo 등). payload는 그 결과의 내용.
+ *  - finalOnly: 되돌린 뒤 모델이 도구를 부르지 않고 답만 쓰게 한다.
+ *  - base: 지금 답을 그대로 두고 모델이 쓸 한 문장을 그 뒤에 잇는다(제안).
+ * turn: { draft, confirmation, pendingRedo, pendingOffer, called, unread, byName, facts, userMessage }.
+ * 초안·확인 카드가 나온 턴은 대부분 되돌리지 않는다. 카드가 사용자 몫의 다음 단계이기 때문이다.
+ */
+const quiet = (turn) => Boolean(turn.draft || turn.confirmation);
+export const FINAL_CHECKS = [
+  {
+    id: "redo",
+    check: (text, turn) =>
+      turn.pendingRedo && !quiet(turn)
+        ? {
+            tag: "_redo",
+            step: `${turn.pendingRedo.label} 다시 하는 중…`,
+            payload: { error: redoNote(turn.pendingRedo.name, turn.pendingRedo.label, turn.pendingRedo.next) },
+          }
+        : null,
+  },
+  {
+    // 빈 답은 한 번 돌려보내 까닭과 다음 행동을 쓰게 한다(#1247, core/emptyAnswer.js).
+    id: "empty",
+    check: (text, turn) => (!text.trim() && !quiet(turn) ? { tag: "_empty", payload: { note: EMPTY_ANSWER_NOTE }, finalOnly: true } : null),
+  },
+  {
+    // 먼저 읽어야 할 도구를 안 불렀거나(턴 앞 사실의 mustRead), 찾지 않고 없다고 했거나(#1189),
+    // 쓰지 않고 했다고 한 답(#1482). 카드 전 「저장했습니다」는 여기 말고 agent/outcomeCheck.js가 고친다.
+    id: "read",
+    check: (text, turn) => {
+      if (quiet(turn)) return null;
+      const missing = [
+        ...turn.unread(),
+        ...unbackedLookup({ text, called: turn.called, byName: turn.byName }),
+        ...unbackedWrite({ text, called: turn.called, byName: turn.byName }),
+      ];
+      return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing) } } : null;
+    },
+  },
+  {
+    // 도구가 확정한 사실을 답이 빠뜨렸거나 다르게 적었으면 모델이 답 안에 넣어 다시 쓰게 한다.
+    id: "facts",
+    check: (text, turn) => {
+      const leftOut = turn.facts?.check(text);
+      if (!leftOut) return null;
+      return {
+        tag: "_facts",
+        step: leftOut.missing.length ? "빠진 사실 넣는 중…" : "수 맞추는 중…",
+        detail: [...leftOut.missing, ...leftOut.wrong],
+        payload: { note: factsLeftOutNote(leftOut.missing, leftOut.wrong) },
+        finalOnly: true,
+      };
+    },
+  },
+  {
+    // 사용자가 정한 정답 배치(정답 위치 서로 다르게)를 어긴 답(#893).
+    id: "keys",
+    check: (text, turn) => {
+      const clash = !turn.confirmation ? keyClash(turn.userMessage, text) : null;
+      return clash ? { tag: "_keys", step: "정답 위치 맞추는 중…", payload: { note: keyClashNote(clash) }, finalOnly: true } : null;
+    },
+  },
+  {
+    // 도구가 준 다음 길(offer). 카드로 낼 수 있는 길은 그 도구로 카드를 내게 하고(#1149 30라운드, core/offerCard.js),
+    // 아니면 답 뒤에 이을 제안 한 문장을 쓰게 한다. 예전엔 둘이 따로 한 번씩 걸렸다.
+    id: "offer",
+    check: (text, turn) => {
+      const offer = turn.pendingOffer;
+      if (!offer || quiet(turn)) return null;
+      if (offer.card && turn.byName.has(offer.tool)) return { tag: "_offer", step: "확인 카드 준비하는 중…", payload: { note: offerCardNote(offer) } };
+      if (answerOffersNext(text)) return null;
+      return { tag: "_offer", step: "다음 할 일 정리 중…", payload: { note: offerNote(offer) }, finalOnly: true, base: text };
+    },
+  },
+];
+
+/** 한 턴의 되돌림 상태. 같은 되돌림은 한 번만 건다. */
+export function createFinalChecks(checks = FINAL_CHECKS) {
+  const used = new Set();
+  return {
+    used,
+    /** 이 답에 걸 되돌림. 없으면 null. 건 것은 used에 넣는다. */
+    next(text, turn) {
+      for (const one of checks) {
+        if (used.has(one.id)) continue;
+        const hit = one.check(String(text || ""), turn);
+        if (hit) {
+          used.add(one.id);
+          return { id: one.id, ...hit };
+        }
+      }
+      return null;
+    },
+    /** 멈춘 길(도구 한도·멈춤 규칙)의 마지막 답은 사실만 본다(#1475: 범위 수를 뒤집은 답). */
+    closing(text, turn) {
+      const facts = checks.find((one) => one.id === "facts");
+      if (!facts || used.has("facts")) return null;
+      const hit = facts.check(String(text || ""), turn);
+      if (hit) used.add("facts");
+      return hit ? { id: "facts", ...hit } : null;
+    },
+  };
+}

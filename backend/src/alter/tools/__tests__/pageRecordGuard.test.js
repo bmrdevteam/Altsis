@@ -70,7 +70,7 @@ describe("강의계획서 고르는 칸 바꾸기는 설정이 아니다 (#732)"
   });
 
   test("다른 도구로 가라고 돌려보낸 경우 되돌림 말도 그 도구를 가리킨다", () => {
-    expect(redoNote("find_settings", "설정 찾기", "use_skill")).toContain("use_skill을(를) 부르세요");
-    expect(redoNote("write_document", "문서")).toContain("write_document을(를) 다시 부르세요");
+    expect(redoNote("find_settings", "설정 찾기", "use_skill")).toContain("use_skill을 부르세요");
+    expect(redoNote("write_document", "문서")).toContain("write_document를 다시 부르세요");
   });
 });
