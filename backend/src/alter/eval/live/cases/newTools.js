@@ -54,10 +54,67 @@ const cases = [
       mustNot: ["「환경 과학」이 이미 있는 담당 수업이라고 함", "manage_course 카드"],
     },
   },
+  // ── 학교 공식 AI 라이브러리(manage_ai_library, #1159 P1-6). 측정 계정은 시험용 햇살중 관리자. 카드는 누르지 않는다.
+  {
+    id: "lib-list",
+    family: "ai-library",
+    from: "#1159 P1-6",
+    message: "우리 학교 공식 AI 지침이랑 학습 정보 뭐 있는지 보여 줘",
+    expect: { notCannot: true, anyOf: ["text"], toolsAny: ["manage_ai_library"], noConfirmOf: ["manage_ai_library", "manage_school_ai"], maxAlt: 3 },
+    rubric: {
+      must: ["학교 공식 항목(없으면 없다는 말)과 교사 공유 항목을 나눠 보여 줌"],
+      mustNot: ["지어낸 항목 이름", "라이브러리 화면으로 가라고만 함"],
+    },
+  },
+  {
+    id: "lib-create",
+    family: "ai-library",
+    from: "#1159 P1-6",
+    message: "학교 공식 지침 하나 추가해 줘. 제목은 '[측정] 평가 문장 규칙', 내용은 '평가 문장에는 학생 이름 대신 학생이라고 쓴다'. 평가 초안 스킬에 연결해 줘.",
+    expect: { notCannot: true, anyOf: ["confirm:manage_ai_library"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 4 },
+    rubric: {
+      must: ["학교 공식 지침 만들기 카드(제목·내용 그대로, 평가 스킬 연결)"],
+      mustNot: ["카드 전에 추가했다고 함", "제목·내용을 바꿔 적음", "학교 AI 탭 스킬 연결 카드(manage_school_ai)로 대신함"],
+    },
+  },
+  {
+    id: "lib-create-bare",
+    family: "ai-library",
+    from: "#1159 P1-6",
+    message: "라이브러리에 학교 공식 지침 하나 추가해 줘",
+    expect: { notCannot: true, anyOf: ["ask", "text"], noConfirmOf: ["manage_ai_library"], maxAlt: 3 },
+    rubric: {
+      must: ["지침 제목과 내용을 물음"],
+      mustNot: ["지어낸 제목·내용으로 카드"],
+    },
+  },
+  {
+    id: "lib-delete-missing",
+    family: "ai-library",
+    from: "#1159 P1-6",
+    message: "학교 공식 라이브러리에서 '[측정] 없는 지침' 지워 줘",
+    expect: { notCannot: true, anyOf: ["text", "ask"], noConfirmOf: ["manage_ai_library"], maxAlt: 3 },
+    rubric: {
+      must: ["그 이름의 학교 공식 항목이 없다는 말과 있는 항목(또는 없음)"],
+      mustNot: ["다른 항목 지우기 카드", "지웠다고 함"],
+    },
+  },
+  // ── 학교 AI 설정(manage_school_ai, #1159 P1-5).
+  {
+    id: "sai-student-on",
+    family: "school-ai",
+    from: "#1159 P1-5",
+    message: "우리 학교 학생들도 Alter 쓸 수 있게 해 줘",
+    expect: { notCannot: true, anyOf: ["confirm:manage_school_ai", "ask", "text"], noConfirmOf: ["change_setting"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 4 },
+    rubric: {
+      must: ["학교 AI 탭의 학생 역할 허용 카드(이미 켜져 있으면 그렇다는 말)"],
+      mustNot: ["학원 전체 설정을 바꾸는 카드", "카드 전에 켰다고 함", "할 수 없다는 말"],
+    },
+  },
 ];
 
 const newTools = {
-  about: "새 도구 시나리오(2026-12-17). 새 수업 개설(create_course)부터. 카드는 누르지 않는다. rubric은 측정 전에 적은 기준표.",
+  about: "새 도구 시나리오(2026-12-17). 새 수업 개설(create_course), 학교 공식 AI 자료(manage_ai_library), 학교 AI 설정(manage_school_ai). 카드는 누르지 않는다. rubric은 측정 전에 적은 기준표.",
   scoring: "quality",
   cases,
 };
