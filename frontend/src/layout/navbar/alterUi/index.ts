@@ -37,7 +37,7 @@ export {
   shouldDefaultCollapsePrep,
 } from "./draftUi";
 export type { PrepKind } from "./draftUi";
-export { resolveSendSkill, asksInsteadOfDrafting } from "./resolveSendSkill";
+export { resolveSendSkill, asksInsteadOfDrafting, copiesActivity } from "./resolveSendSkill";
 export type { ResolveSendSkillArgs } from "./resolveSendSkill";
 export { default as useAlterGuidelineLibrary } from "./useAlterGuidelineLibrary";
 export {
