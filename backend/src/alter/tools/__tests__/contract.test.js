@@ -58,6 +58,7 @@ describe("alter tool contract", () => {
       "get_school_dashboard",
       "manage_season",
       "manage_permission_exceptions",
+      "manage_school_ai",
       "manage_school_links",
       "manage_goal_display",
       "manage_registrations",

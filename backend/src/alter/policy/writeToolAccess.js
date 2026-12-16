@@ -119,6 +119,15 @@ export const WRITE_TOOL_ACCESS = {
       requireSeasonSchoolManager: "canManageSeason",
     },
   },
+  manage_school_ai: {
+    who: "그 학교의 관리자(학교 관리 「AI」 탭과 같음), 학원 Alter가 켜져 있을 때",
+    saves: ["schools.updateAiConfig"],
+    mirrors: {
+      isAdManager: "hasAnySchoolManagerRole",
+      requireSchoolManagerParam: "isSchoolManager",
+      requireAcademyAlter: "academyAlterOn",
+    },
+  },
   manage_school_links: {
     who: "그 학교의 관리자(학교 관리 「링크」 탭과 같음)",
     saves: ["schools.updateLinks"],

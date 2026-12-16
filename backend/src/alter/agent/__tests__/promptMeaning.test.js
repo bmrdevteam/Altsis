@@ -20,12 +20,13 @@ const NOW = new Date("2026-12-08T07:00:00Z");
 const VARIANTS = [
   // 2026-12-16 #1424: 목표 진행 읽기(get_my_goals)를 더하며 9500 → 9550(목표 표시 힌트는 줄임).
   // 2026-12-16 계획 3단계: 저장 뒤 할 일은 첫 쓰기의 next_steps에 적는다는 한 문장(약 70자)으로 9650 → 9750.
-  { id: "chat", protocol: "native", mode: "chat", deps: {}, budget: 9750 }, // #1362 submit_form_response 안내 한 줄(약 9590)
+  // #1159 P1-5: 새 쓰기 도구 manage_school_ai(학교 AI 탭) 안내 한 줄로 9750 → 9850, fence는 스키마까지 25700 → 26350.
+  { id: "chat", protocol: "native", mode: "chat", deps: {}, budget: 9850 }, // #1362 submit_form_response 안내 한 줄(약 9590)
   { id: "chat-not-board", protocol: "native", mode: "chat", deps: { boardWork: false }, budget: 6500 },
   // 2026-12-16 #1159 P1 관리자 도구 묶음(권한 예외·학교 대시보드)으로 22000 → 24000. 실제 턴은 갈래(deps.work)만 실어 이보다 훨씬 짧다.
   // 2026-12-16 계획 3단계: 쓰기 도구마다 next_steps 칸(인자 줄 약 40자 × 쓰기 도구 수)이 붙어 24000 → 25600. defer_steps 도구는 지움.
   // #1159 P1-11: 새 쓰기 도구 create_course의 안내 한 줄과 next_steps 칸으로 25600 → 25700.
-  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 25700 },
+  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 26350 },
   { id: "chat-trigger", protocol: "native", mode: "chat", deps: { includeTriggerTool: true }, budget: 6500 },
   { id: "schedule", protocol: "native", mode: "schedule", deps: { includeScheduleTool: false }, budget: 5000 },
   {
