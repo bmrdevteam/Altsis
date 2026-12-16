@@ -15,7 +15,7 @@ export const readCalendarEvent = (academyId, id) =>
 
 export const readReminder = (academyId, id) => byId(Reminder, academyId, id, "title reminderTime user completed");
 
-export const readMemory = (academyId, id) => byId(AlterMemory, academyId, id, "content user");
+export const readMemory = (academyId, id) => byId(AlterMemory, academyId, id, "content user kind");
 
 export const readPost = (academyId, id) => byId(Post, academyId, id, "title board isDraft isPinned isActive");
 
