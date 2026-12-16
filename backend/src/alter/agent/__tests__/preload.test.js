@@ -15,6 +15,8 @@ jest.mock("../../tools/lib/memoryNote.js", () => ({
   loadMemoryNote: (...args) => mockDeferred("memory", "기억")(...args),
   loadSchoolNote: (...args) => mockDeferred("school", "")(...args),
   joinSchoolNote: (memory, school) => (school ? `${memory}|${school}` : memory),
+  // 개수를 못 읽으면(null) 예전 칸을 쓴다. 두 저장소 칸은 memoryStores.test.js가 본다.
+  loadMemoryCounts: async () => null,
 }));
 jest.mock("../../tools/lib/dateEvents.js", () => ({ loadDateEventsNote: (...args) => mockDeferred("dates", "행사")(...args) }));
 jest.mock("../../tools/lib/pastedSender.js", () => ({
