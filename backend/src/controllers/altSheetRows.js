@@ -36,7 +36,7 @@ import {
   releaseCounterKeys,
   rowCounterKeys,
 } from "../services/dupCounters.js";
-import { formRespondentIds } from "../services/formRespondents.js";
+import { tallySubmissions } from "../services/formRespondents.js";
 import {
   checkDraftSaveLimit,
   collectRespondentFieldData,
@@ -1843,60 +1843,31 @@ export const findSubmissionStatus = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const respondentOids = await formRespondentIds(req.user.academyId, form, board);
-
-    // ObjectIds → User 정보 조회
+    // 화면·Alter가 같은 셈을 쓴다(services/formRespondents.js tallySubmissions).
+    const tally = await tallySubmissions(req.user.academyId, form, board);
     const users = await User(req.user.academyId)
-      .find({ _id: { $in: respondentOids } })
+      .find({ _id: { $in: tally.missingIds } })
       .select("_id userId userName")
       .lean();
     const userMap = new Map(users.map((u) => [u._id.toString(), u]));
-
-    // 제출된 행 목록
-    const submittedRows = await AltSheetRow(req.user.academyId)
-      .find({
-        form: form._id,
-        ...submittedSheetRowFilter(),
-        _respondent: { $ne: null },
-      })
-      .select("_respondent _respondentId _respondentName _submittedAt")
-      .lean();
-
-    // 대상자 OID 셋 (빠른 검색용)
-    const respondentOidSet = new Set(respondentOids.map((oid) => oid.toString()));
-
-    // 고유 사용자별 최신 제출 시각만 표시 (대상자만 포함)
-    const submittedMap = new Map();
-    for (const r of submittedRows) {
-      const key = r._respondent?.toString();
-      if (!key || !respondentOidSet.has(key)) continue;
-      const existing = submittedMap.get(key);
-      if (!existing || new Date(r._submittedAt) > new Date(existing._submittedAt)) {
-        submittedMap.set(key, r);
-      }
-    }
-
-    const submittedSet = new Set(submittedMap.keys());
-    const submitted = Array.from(submittedMap.values()).map((r) => ({
+    const asSubmitted = (r) => ({
       userId: r._respondentId,
       userName: r._respondentName,
       submittedAt: r._submittedAt,
-    }));
-
-    const unsubmitted = respondentOids
-      .filter((oid) => !submittedSet.has(oid.toString()))
-      .map((oid) => {
-        const user = userMap.get(oid.toString());
-        return {
-          userId: user?.userId || oid.toString(),
-          userName: user?.userName || "",
-        };
-      });
+    });
+    const submitted = Array.from(tally.submitted.values()).map(asSubmitted);
+    // 대상 밖(작성자·관리자)이 직접 낸 응답. 버리면 「총 0명 중 0명 / 모두 제출했습니다!」로 보였다(#1159 40R).
+    const outside = Array.from(tally.outside.values()).map(asSubmitted);
+    const unsubmitted = tally.missingIds.map((oid) => {
+      const user = userMap.get(oid);
+      return { userId: user?.userId || oid, userName: user?.userName || "" };
+    });
 
     return res.status(200).send({
-      total: respondentOids.length,
+      total: tally.ids.length,
       submitted,
       unsubmitted,
+      outside,
     });
   } catch (err) {
     logger.error(err.message);
