@@ -31,7 +31,7 @@ type Done = {
   model?: string;
   stop?: { rule?: string; tool?: string; count?: number };
 };
-type ToolEvent = { name?: string; status?: string; summary?: string; code?: string; message?: string; detail?: string[] };
+type ToolEvent = { name?: string; status?: string; summary?: string; code?: string; why?: string; message?: string; detail?: string[] };
 type Turn = {
   message: string;
   answer: string;
@@ -155,7 +155,7 @@ const AlterEval = () => {
           // 도구가 돌려준 요약. 판정 세션이 답의 숫자를 도구 결과와 대조한다.
           tools = events
             .filter((e) => e.event === "tool" && e.data?.status === "done" && e.data?.name)
-            .map((e) => ({ name: String(e.data?.name), summary: clip(String(e.data?.summary || "") + (e.data?.code ? ` [${e.data.code}]` : ""), 400) }));
+            .map((e) => ({ name: String(e.data?.name), summary: clip(String(e.data?.summary || "") + (e.data?.code ? ` [${e.data.code}]` : "") + (e.data?.why ? ` ${e.data.why}` : ""), 700) }));
           steps = events
             .filter((e) => e.event === "step" && e.data?.message && e.data.message !== "요청을 확인하는 중...")
             .map((e) => clip([e.data?.message, ...(e.data?.detail || [])].join(" | "), 400));
