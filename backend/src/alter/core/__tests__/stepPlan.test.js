@@ -147,3 +147,14 @@ describe("승인 필요 단계(#877)", () => {
     expect(closed.steps[0].cardExpiresAt).toBeUndefined();
   });
 });
+
+describe("fits가 맞지 않는 단계는 건너뛴다 (#1365)", () => {
+  const own = "방금 만든 보드에 비공개 글로 '[뮤즈] 문서'를 써 줘";
+  const toolKind = (name) => (name === "write_post" ? "write" : null);
+  it("사용자 말 안의 quote여도 fits가 거르면 pending이 아니다", () => {
+    const fits = (step) => !step.purpose.includes("공개하기");
+    const built = buildPlan({ steps: [{ tool: "write_post", purpose: "만든 글 공개하기", quote: "비공개 글로" }], own, toolKind, fits });
+    const steps = built.ok ? built.plan.steps : [];
+    expect(steps.every((step) => step.status !== "pending")).toBe(true);
+  });
+});

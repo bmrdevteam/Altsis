@@ -20,7 +20,8 @@ import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
-import { attachAfterSave } from "./lib/afterSaveSteps.js";
+import { attachAfterSave, kindWith } from "./lib/afterSaveSteps.js";
+import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
@@ -34,9 +35,7 @@ export const registerWriteTool = (tool) => {
 /** 이름으로 등록된 쓰기 도구를 찾는다(writeRecheck). */
 export const writeToolOf = (name) => writeTools.get(name) || null;
 
-/**
- * 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다.
- */
+/** 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다. */
 const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items, details }) => {
   // 함께 담은 카드는 한 가지마다 한 장 몫의 글자 수를 쓴다. 겹침·학교 일정 같은 사실을 잘라 내지 않게.
   const summaryLimit = items ? batchLimit(items.length) : undefined;
@@ -84,9 +83,8 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
 /** 한 카드에 함께 담는 쓰기의 최대 개수. 더 많으면 사용자가 카드를 다 읽고 누르기 어렵다. */
 export const WRITE_BATCH_LIMIT = 3;
 /**
- * 함께 담은 카드의 글자 수 한도: 한 가지마다 카드 한 장 몫.
- * 2026-12-12 재측정: 두 일정 요청에서 첫 일정 카드에 "이름이 비슷해 같은 일정일 수 있습니다" 문장이 붙자
- * 합친 글이 300자를 넘어 둘째 일정을 거절했다. 카드에 사실을 더할수록 함께 담기가 깨지지 않게 한다.
+ * 함께 담은 카드의 글자 수 한도: 한 가지마다 카드 한 장 몫. 첫 일정 카드에 "같은 일정일 수 있습니다"가 붙자
+ * 합친 글이 300자를 넘어 둘째 일정을 거절했다(2026-12-12). 카드에 사실을 더해도 함께 담기가 깨지지 않게 한다.
  */
 export const batchLimit = (count) => CARD_SUMMARY_LIMIT * Math.max(1, count);
 /** 여러 쓰기를 담은 카드의 skillId. 실행은 담긴 도구마다 따로 검사하고 저장한다. */
@@ -111,9 +109,8 @@ const retireCard = async (academyId, id) => {
 };
 
 /**
- * 모델이 부르는 쪽. 저장하지 않는다.
- * 화면은 한 답에 카드 하나만 보여 주므로, 한 턴의 두 번째 쓰기부터는 앞 쓰기와 함께 새 카드 하나에 담고 앞 카드는 거둔다.
- * "주말은 빼고 8시부터 보이게"처럼 한 요청에 바꿀 것이 여럿이어도 사용자는 카드 한 번으로 끝낸다.
+ * 모델이 부르는 쪽. 저장하지 않는다. 화면은 한 답에 카드 하나만 보여 주므로, 한 턴의 두 번째 쓰기부터는
+ * 앞 쓰기와 함께 새 카드 하나에 담고 앞 카드는 거둔다("주말은 빼고 8시부터 보이게"도 카드 한 번).
  */
 export const proposeWrite = async (tool, ctx, rawInput) => {
   if (ctx?.mode && ctx.mode !== "chat") {
@@ -203,6 +200,9 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   // 카드에 둘 다 담으면 누를 때 같은 글이 두 번 저장됐다(#788). 앞 항목을 새 항목으로 바꾼다.
   const replaced = plan.target ? earlier.findIndex((one) => one.toolName === item.toolName && one.target === plan.target) : -1;
   if (plan.target) item.target = plan.target;
+  // 단계마다 따로 승인해 달라고 했으면 함께 담지 않고 첫 카드의 남은 단계로 붙인다(#1364, lib/separateCards.js).
+  const separate = replaced < 0 && earlier.length ? await deferAsSeparate(ctx, tool, item, kindWith(ctx, writeToolOf)) : null;
+  if (separate) return separate;
   const items = replaced >= 0 ? earlier.map((one, i) => (i === replaced ? item : one)) : [...earlier, item];
   // followUp은 카드에 싣지 않고 모델에게만 주는 다음 할 일이다(예: 상대에게 바뀐 시간 알리기).
   const followUp = plan.followUp ? ` ${plan.followUp}` : "";

@@ -99,14 +99,45 @@ export const pendingTense = (text) => {
   return { text: raw.split("\n").map(fixLine).join("\n"), changed };
 };
 
-/** 후처리 단계: 카드 결과 줄은 늘 빼고, 카드가 뜬 턴이면 시제를 고친다. */
+/**
+ * 카드가 없는 턴에 카드를 누르라고 한 문장(#1376). 확인 카드를 만들지 못했는데 답이 "아래 확인 카드를 누르면 올라갑니다"라고
+ * 해 사용자가 없는 카드를 찾았다. 그런 문장은 지우고 저장하지 않았다는 사실 한 줄로 바꾼다. 앞·위 카드(아직 누르지 않은
+ * 앞 턴 카드, #877)를 말하는 문장은 그대로 둔다.
+ */
+const NO_CARD_LINE = "확인 카드를 만들지 못해 아직 저장하지 않았습니다.";
+const EARLIER_CARD = [...EARLIER, "위 ", "위의", "위에", "남아", "앞 "];
+export const withoutPhantomCard = (text, { triedWrite = false } = {}) => {
+  let dropped = false;
+  // 저장을 끝낸 것처럼 말한 답("작성했습니다. 확인 카드를 누르면 …")도 쓰기를 한 턴으로 본다.
+  const claimsDone = triedWrite || pendingTense(text).changed;
+  const lines = String(text || "").split("\n").map((line) => {
+    const sentences = line.split(/(?<=[.!?])\s+/);
+    const kept = sentences.filter((one) => {
+      // 쓰기를 한 턴이거나 「아래」 카드를 가리킬 때만. 쓰는 법을 묻는 답("카드를 누르면 저장돼요")은 그대로 둔다.
+      const points = claimsDone || one.includes("아래");
+      const phantom = points && MENTIONS_CARD.some((word) => one.includes(word)) && !EARLIER_CARD.some((word) => one.includes(word));
+      if (phantom) dropped = true;
+      return !phantom;
+    });
+    return kept.join(" ");
+  });
+  if (!dropped) return { text: String(text || ""), changed: false };
+  const body = pendingTense(lines.join("\n").replace(/\n{3,}/g, "\n\n").trim()).text;
+  return { text: `${body}\n\n${NO_CARD_LINE}`.trim(), changed: true };
+};
+
+/** 후처리 단계: 카드 결과 줄은 늘 빼고, 카드가 뜬 턴이면 시제를 고치고, 카드가 없는 턴이면 없는 카드 말을 뺀다. */
 export const PENDING_CARD_STEP = {
   name: "pending-card",
   needsModel: false,
-  run: (state) => {
+  run: (state, env = {}) => {
     const { result } = state;
     if (!result.text) return state;
     let text = dropCardTags(result.text);
+    if (!result.confirmation && !result.ask && !result.draft && !env.writeTurn?.issued) {
+      const triedWrite = (result.steps || []).some((step) => env.writeTools?.has?.(step?.name));
+      text = withoutPhantomCard(text, { triedWrite }).text;
+    }
     if (result.confirmation) {
       const fixed = pendingTense(text);
       text = fixed.text;

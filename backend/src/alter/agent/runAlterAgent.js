@@ -339,11 +339,11 @@ export const runAlterAgent = async ({
     now,
     schoolName: typeof ctx.school?.schoolName === "string" ? ctx.school.schoolName.trim() : "",
     labels: toolLabelMap(runnable),
+    writeTools: new Set(runnable.filter((tool) => typeof tool.commit === "function").map((tool) => tool.name)), // pendingCard #1376
     turnFacts,
     writeTurn,
   };
-  // 루프 뒤 손질은 postProcess/steps.js의 단계 목록 순서대로 돈다.
-  const state = await runSteps(POST_STEPS, { result, draftReview: null, text: "" }, env, stageTrace);
+  const state = await runSteps(POST_STEPS, { result, draftReview: null, text: "" }, env, stageTrace); // postProcess/steps.js 순서대로
   const { draftReview } = state;
 
   if (typeof provider.onComplete === "function") provider.onComplete(tokenUsage);
