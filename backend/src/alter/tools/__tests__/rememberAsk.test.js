@@ -31,3 +31,9 @@ describe("학교 맥락에 이미 있는 사실 (#878)", () => {
     expect(inSchoolContext("체육대회는 5월 둘째 주 금요일", [])).toBe(false);
   });
 });
+
+describe("학교 맥락에 저장해 달라는 말 (#1361)", () => {
+  test("「학교 맥락에 … 저장해 줘」도 저장 부탁이다", () => {
+    expect(askedToRemember("우리 학교 맥락에 '[피클 시험] 23R 학교 맥락: 금요일 오전 9시 조회' 저장해 줘")).toBe(true);
+  });
+});

@@ -2,7 +2,8 @@
  * 턴 시작 전에 미리 읽어 두는 자료(#875). 서로 기대지 않으므로 한꺼번에 읽는다.
  * 호출자가 값을 넘기면 그 값을 쓴다(평가·테스트). 진행 문구(step)는 예전 순서대로 돌려준다.
  */
-import { joinSchoolNote, loadMemoryNote, loadSchoolNote } from "../tools/lib/memoryNote.js";
+import { joinSchoolNote, loadMemoryCounts, loadMemoryNote, loadSchoolNote } from "../tools/lib/memoryNote.js";
+import { memoryStoresNote } from "../tools/lib/memoryStores.js";
 import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
 import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
@@ -18,7 +19,7 @@ const EMPTY_PROGRESS = { note: "", step: "", records: [] };
  */
 export const preloadTurn = async ({ ctx, input, student = false }) => {
   const now = input.now instanceof Date ? input.now : new Date();
-  const [own, schoolNote, dateEventsNote, sender, progress, images, seed] = await Promise.all([
+  const [own, schoolNote, dateEventsNote, sender, progress, images, seed, counts] = await Promise.all([
     // 본인 기억. 호출자가 넘기면 그 값을 쓰고, 아니면 로그인 사용자의 기억을 읽는다.
     typeof input.memory === "string" ? input.memory : loadMemoryNote(ctx),
     // 학교 맥락(#878). 기억을 넘긴 호출자(평가·테스트)는 학교 맥락도 넘긴 값만 쓴다.
@@ -37,12 +38,15 @@ export const preloadTurn = async ({ ctx, input, student = false }) => {
     Promise.resolve(input.images || []).catch(() => []),
     // 보드 주소를 물으면 말한 보드의 주소를 미리 찾아 둔다(#1189). 호출자가 넘기면(평가·테스트) 그 값을 쓴다.
     input.boardAddressSeed !== undefined ? input.boardAddressSeed : student ? null : loadBoardAddressSeed(ctx, input.message),
+    // 두 기억 저장소 개수(#1357 #1361). 기억을 넘긴 호출자(평가·테스트)는 넘긴 값만 쓴다.
+    typeof input.memory === "string" ? null : loadMemoryCounts(ctx),
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));
   const steps = [sender.step, progress.step, turnImages.length ? `첨부 사진 ${turnImages.length}장을 보고 있습니다...` : ""].filter(
     Boolean
   );
-  const memory = joinSchoolNote(own, schoolNote);
+  // 개수를 읽었으면 두 저장소를 이름·개수와 함께 늘 싣는다(비어도 0개). 못 읽었으면 예전처럼 있는 것만.
+  const memory = counts ? memoryStoresNote({ own, school: schoolNote, ...counts }) : joinSchoolNote(own, schoolNote);
   return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed: seed || null };
 };
