@@ -15,11 +15,7 @@ import { validate } from "../utils/validate.js";
 import { isCredentialString } from "../utils/password.js";
 import { hasAcademyConnection } from "../_database/mongodb/index.js";
 import { resolveTargetAcademy } from "../utils/academyScope.js";
-import {
-  userForViewer,
-  userListScope,
-  usersForViewer,
-} from "../utils/userVisibility.js";
+import { userForViewer, userListScope, usersForViewer } from "../utils/userVisibility.js";
 import { closeSessionSockets } from "../utils/sessionSockets.js";
 import {
   CONNECTED_ALREADY,
@@ -404,8 +400,7 @@ export const updateActive = async (req, res) => {
  * @param {string?} req.query.sid - school ObjectId
  * @param {string?} req.query.academyId - if user is owner
  *
- * @param {Object} req.user - 전체 목록은 owner|admin, 학교 목록(sid)은 그 학교 소속이면 누구나.
- *   사람마다 보내는 항목은 utils/userVisibility.js가 정한다(관리 범위면 계정 항목까지, 같은 학교 구성원이면 고르기 항목만).
+ * @param {Object} req.user - 전체 목록은 owner|admin, 학교 목록(sid)은 그 학교 소속. 받는 항목은 utils/userVisibility.js
  *
  * @param {Object} res
  * @param {TUser[]} res.users
@@ -487,8 +482,7 @@ export const current = async (req, res) => {
  * @param {Object} req.query
  * @param {string?} req.query.academyId - if user is owner
  *
- * @param {Object} req.user - 본인·관리 범위면 계정 항목까지, 같은 학교 구성원이면 고르기 항목만, 그 밖에는 404
- *   (utils/userVisibility.js)
+ * @param {Object} req.user - 범위와 받는 항목은 utils/userVisibility.js(볼 수 없으면 404)
  *
  * @param {Object} res
  * @param {TUser} res.user
@@ -505,9 +499,8 @@ export const findUser = async (req, res) => {
     }
     const academyId = target.academyId;
 
-    const user = await User(academyId).findById(req.params._id).lean();
     /* 볼 수 없는 사람은 없는 것과 같이 답한다(있는지도 알리지 않는다). */
-    const visible = userForViewer(req.user, user);
+    const visible = userForViewer(req.user, await User(academyId).findById(req.params._id).lean());
     if (!visible) {
       return res.status(404).send({ message: __NOT_FOUND("user") });
     }

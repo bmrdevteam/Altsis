@@ -1223,10 +1223,7 @@ export default function useAPIv2() {
    * RUsers API
    * @description 사용자 목록 조회 API
    * @version 2.0.0
-   * @auth 전체 목록은 owner|admin, 학교 목록(sid)은 그 학교 소속이면 누구나.
-   *   관리 범위(본인·관리자·그 학교 관리자)는 계정 항목까지, 같은 학교 구성원은
-   *   _id·userId·userName·profile·isActive·schools(같은 학교, schoolAuth 풀어 적음)만 받는다
-   *   (backend utils/userVisibility.js).
+   * @auth 전체 목록은 owner|admin, 학교 목록(sid)은 그 학교 소속. 사람마다 받는 항목은 backend utils/userVisibility.js
    */
   async function RUsers(props: {
     query?: {
