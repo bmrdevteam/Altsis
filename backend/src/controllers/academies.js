@@ -34,6 +34,10 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { generatePassword } from "../utils/password.js";
+import {
+  canManageAcademy,
+  isWithinAcademyScope,
+} from "../utils/academyScope.js";
 import { fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { format } from "date-fns";
 import {
@@ -74,10 +78,9 @@ import {
 } from "../services/entitlement.js";
 import { refreshAcademyStorageUsage } from "../services/academyStorage.js";
 
-const canManageAcademySettings = (req, academyId) => {
-  if (req.user?.auth === "owner") return true;
-  return req.user?.auth === "admin" && req.user.academyId === academyId;
-};
+/** 아카데미 경계 규칙은 utils/academyScope.js 한 곳에 둔다. */
+const canManageAcademySettings = (req, academyId) =>
+  canManageAcademy(req.user, academyId);
 
 /**
  * @memberof APIs.AcademyAPI
@@ -229,37 +232,29 @@ export const find = async (req, res) => {
       return res.status(200).send({ academy });
     }
 
-    /* if owner || admin requested */
-    if (req.user.auth === "owner" || req.user.auth === "admin") {
-      if ("academyId" in req.query) {
-        const academy = await Academy.findOne({
-          academyId: req.query.academyId,
-        });
-        if (!academy) {
-          return res.status(404).send({ message: __NOT_FOUND("academy") });
-        }
-        return res.status(200).send({ academy });
+    /* 아카데미 목록은 소유자만 */
+    if (!("academyId" in req.query)) {
+      if (req.user.auth !== "owner") {
+        return res.status(403).send({ message: PERMISSION_DENIED });
       }
-
       const academies = await Academy.find({ academyId: { $ne: "root" } });
       return res.status(200).send({ academies });
     }
 
-    /* manager: 본인 아카데미만 조회 (AI 한도 등) */
-    if (req.user.auth === "manager" && req.query.academyId) {
-      if (req.query.academyId !== req.user.academyId) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-      const academy = await Academy.findOne({
-        academyId: req.query.academyId,
-      });
-      if (!academy) {
-        return res.status(404).send({ message: __NOT_FOUND("academy") });
-      }
-      return res.status(200).send({ academy });
+    /* 한 아카데미 조회: 소유자는 어디든, 관리자·매니저는 자기 아카데미만 */
+    if (
+      !["owner", "admin", "manager"].includes(req.user.auth) ||
+      !isWithinAcademyScope(req.user, req.query.academyId)
+    ) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
     }
-
-    return res.status(403).send({ message: PERMISSION_DENIED });
+    const academy = await Academy.findOne({
+      academyId: req.query.academyId,
+    });
+    if (!academy) {
+      return res.status(404).send({ message: __NOT_FOUND("academy") });
+    }
+    return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });

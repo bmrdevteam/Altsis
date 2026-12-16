@@ -1,0 +1,58 @@
+/**
+ * 수강 규칙(services/enrollmentAccess.js)에 필요한 문서를 읽고 판정을 적용한다.
+ * 판정은 enrollmentAccess가 DB 없이 하고, 여기서는 읽기만 맡는다. 컨트롤러(controllers/enrollments.js)가 부른다.
+ */
+
+import { Enrollment, Registration, Season, Syllabus } from "../models/index.js";
+import {
+  checkEnrollmentTarget,
+  decideEnrollmentListAccess,
+  hideOthersPrivateFields,
+  isOwnEnrollmentQuery,
+  parseEnrollmentListQuery,
+} from "./enrollmentAccess.js";
+
+const statusError = ({ status, message }) => Object.assign(new Error(message), { status });
+
+/**
+ * 수강신청 대상의 학기를 읽고, 등록·수업·학기가 같은 학기·학교이며 학기가 열려 있는지 확인한다.
+ * 맞지 않으면 status가 붙은 Error를 던진다(수강신청 큐가 그대로 응답한다).
+ *
+ * @param {string} academyId
+ * @param {object} syllabus Syllabus 문서
+ * @param {object} registration Registration 문서
+ * @returns {Promise<object>} 학기 문서(school, isActivated, maxCredit)
+ */
+export const loadOpenEnrollmentSeason = async (academyId, syllabus, registration) => {
+  const season = await Season(academyId).findById(syllabus.season).select("school isActivated maxCredit");
+  const target = checkEnrollmentTarget({ syllabus, registration, season });
+  if (!target.ok) throw statusError(target);
+  return season;
+};
+
+/**
+ * 수강 목록 조회. 쿼리를 그대로 넘기지 않고 읽을 범위를 정한 뒤 읽는다.
+ *
+ * @param {{ _id: unknown, academyId: string, auth?: string, schools?: unknown[] }} user req.user
+ * @param {Record<string, unknown>} rawQuery req.query
+ * @returns {Promise<{ status: number, body: object }>}
+ */
+export const listEnrollmentsFor = async (user, rawQuery) => {
+  const parsed = parseEnrollmentListQuery(rawQuery);
+  if (!parsed.ok) return { status: parsed.status, body: { message: parsed.message } };
+  const { query } = parsed;
+  const { academyId } = user;
+  const own = isOwnEnrollmentQuery(user, query);
+
+  const syllabus =
+    !own && query.syllabus ? await Syllabus(academyId).findById(query.syllabus).select("school season teachers").lean() : null;
+  const seasonId = own ? null : syllabus?.season ?? query.season;
+  const season = !syllabus && seasonId ? await Season(academyId).findById(seasonId).select("school").lean() : null;
+  const viewerInSeason = seasonId ? Boolean(await Registration(academyId).exists({ season: seasonId, user: user._id })) : false;
+
+  const access = decideEnrollmentListAccess({ user, query, syllabus, season, viewerInSeason });
+  if (!access.ok) return { status: access.status, body: { message: access.message } };
+
+  const enrollments = await Enrollment(academyId).find(access.filter).select("-evaluation").lean();
+  return { status: 200, body: { enrollments: hideOthersPrivateFields(enrollments, user._id) } };
+};
