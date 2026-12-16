@@ -38,7 +38,7 @@ export default defineTool({
     "학생 한 명의 학교 기록 중 내가 볼 수 있는 항목(이번 학기 이 학교, 주소·연락처 제외).",
   input: z
     .object({
-      student: z.string().min(1).max(30).describe("학생 이름"),
+      student: z.string().min(1).max(30).describe("학생 이름(건수만: 전체)"),
       grade: z.string().max(20).optional().describe("동명이인일 때 학년"),
       group: z.string().max(20).optional().describe("동명이인일 때 반"),
       item: z.string().max(40).optional().describe("기록 항목 이름 일부"),

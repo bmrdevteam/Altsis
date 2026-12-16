@@ -43,12 +43,16 @@ export const loadReminders = async (ctx, { rangeStart, rangeEnd, now }) => {
       reminderTime: { $gte: new Date(now.getTime() - OVERDUE_DAYS * DAY_MS), $lte: rangeEnd },
     })
     .sort({ reminderTime: 1 })
-    .limit(20)
+    .limit(100)
     .select("title reminderTime")
     .lean();
   // 기간 앞의 것은 시각이 지나고 아직 안 끝낸 것만 남긴다(다음 주를 볼 때 그 사이 미래 리마인더는 빼기).
-  return (rows || [])
-    .filter((row) => row.reminderTime >= rangeStart || row.reminderTime < now)
+  // 20건은 다가오는 것부터 채운다. 오래된 것부터 자르면 지난 리마인더가 자리를 다 차지했다(#1489 재검증).
+  const kept = (rows || []).filter((row) => row.reminderTime >= rangeStart || row.reminderTime < now);
+  const ahead = kept.filter((row) => row.reminderTime >= now);
+  const chosen = new Set([...ahead, ...kept.filter((row) => row.reminderTime < now).reverse()].slice(0, 20));
+  return kept
+    .filter((row) => chosen.has(row))
     .map((row) => ({
       title: clip(row.title, 60),
       at: seoulStamp(row.reminderTime),
