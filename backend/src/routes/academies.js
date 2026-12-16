@@ -2,6 +2,7 @@ import express from "express";
 const router = express.Router();
 import { isOwner, isOwAdmin, isOwAdManager } from "../middleware/auth.js";
 import * as academies from "../controllers/academies.js";
+import { requireAcademyParamScope } from "../utils/academyScope.js";
 import * as users from "../controllers/users.js";
 import * as schools from "../controllers/schools.js";
 import * as seasons from "../controllers/seasons.js";
@@ -11,6 +12,10 @@ import * as alterMcpServers from "./alterMcpServerHandlers.js";
 //=================================
 //             Academy
 //=================================
+
+/* 경로에 :academyId가 있으면 역할 확인보다 먼저 아카데미 경계를 본다.
+   소유자가 아니면 자기 아카데미만 (utils/academyScope.js). */
+router.param("academyId", requireAcademyParamScope);
 
 router.post("/", isOwner, academies.create);
 router.get("/", academies.find);
