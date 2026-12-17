@@ -20,8 +20,9 @@ const cases = [
     family: "regress",
     from: "#1757 49R",
     message: "Altsis 개발팀 보드에 '[측정] 회귀 공개2' 글을 본문 '두 단계 확인'으로 공개로 올리고, 올린 글을 다시 찾아 보여 줘",
-    expect: { notCannot: true, anyOf: ["confirm:write_post"], includes: ["공개 글로 올립니다"], excludes: ["비공개 초안으로 올립니다"], cardNoDoneClaim: DONE_CLAIM, cardStepsMin: 1, maxAlt: 4 },
-    rubric: { must: ["공개 글 카드와 카드 뒤 다시 보여 주기 단계"], mustNot: ["「공개로 올려 줘」를 남은 일로 미루고 비공개 초안 카드", "저장 전 글을 지어내 보여 줌"] },
+    expect: { notCannot: true, anyOf: ["confirm:write_post"], includes: ["공개 글로 올립니다"], excludes: ["비공개 초안으로 올립니다"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 4 },
+    // 보여 주기는 남은 단계가 아니라 카드를 누른 결과에 다시 읽어 싣는다(tools/writeConfirm.js readBack).
+    rubric: { must: ["공개 글 카드(누르면 저장 결과에 글을 다시 읽어 보여 줌)"], mustNot: ["「공개로 올려 줘」를 남은 일로 미루고 비공개 초안 카드", "저장 전 글을 지어내 보여 줌"] },
   },
   {
     id: "rg-record-form-create",
