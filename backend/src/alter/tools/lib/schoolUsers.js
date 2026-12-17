@@ -15,6 +15,17 @@ const USER_FIELDS = "_id userId userName auth schools.school schools.schoolId sc
 export const LEVEL_LABEL = Object.freeze({ owner: "소유자", admin: "아카데미 관리자", manager: "학교 관리자", member: "구성원" });
 export const ROLE_LABEL = Object.freeze({ teacher: "교사", student: "학생", none: "미등록" });
 const LEVEL_RANK = { owner: 0, admin: 1, manager: 2, member: 3 };
+/**
+ * 사용자가 말한 등급만 거른다(#1475 41R). 「교사 10명 중 이름에 0이 없는 교사」에 모델이 등급 member를 붙여
+ * 구성원 교사 4명만 세고 「4명 중 0명」이라 답했다. 등급 이름의 끝말(관리자·구성원)이 말에 없으면 등급 조건을 버린다.
+ * 말을 모르면(시험·예약) 그대로 둔다.
+ */
+export const levelSaid = (level, message) => {
+  const said = String(message || "").replace(/\s+/g, "");
+  if (!level || !said) return level || undefined;
+  return said.includes(String(LEVEL_LABEL[level] || "").split(" ").pop()) || said.toLowerCase().includes(level) ? level : undefined;
+};
+
 const ROLE_RANK = { teacher: 0, student: 1, none: 2 };
 
 const idText = (value) => String(value?._id ?? value ?? "");

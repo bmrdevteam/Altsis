@@ -14,6 +14,7 @@ import { questionLines } from "../lib/activityEdit.js";
 import { pickTarget } from "../lib/targets.js";
 import { seoulStamp } from "../lib/wallTime.js";
 import { boardLabel } from "../lib/boardTargets.js";
+import { quotedNames } from "../../core/quotedName.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -39,6 +40,40 @@ const activityView = ({ form, board }) => ({
   questions: questionLines(form),
 });
 
+const loadVisible = async (ctx) => {
+  const load = ctx.deps?.readableFormPairs || readableFormPairs;
+  const { visible = [] } = await load({
+    academyId: ctx.academyId,
+    user: ctx.user,
+    schoolRole: ctx.registration?.role || null,
+    schoolId: ctx.school?._id,
+    includeDrafts: true,
+  });
+  return visible;
+};
+
+const squash = (text) => String(text || "").replace(/\s+/g, "");
+const viewLine = (one) =>
+  `「${one.title}」(${one.board || "보드"}) 설정: ${one.settings.join(", ")}. 문항: ${one.questions.length ? one.questions.join(" / ") : "없음"}`;
+
+/**
+ * 사용자가 따옴표로 부른 이름과 제목이 똑같은 활동을 턴 앞에 읽어 둔다(#1521 41R). 「두 양식 중 어느 쪽이 나은지 조언만」에서
+ * 모델이 read_activity를 부르지 않고 설정 찾기만 한 뒤 「그 이름의 양식이 없다」고 일반 안내로 답했다.
+ * 이름이 똑같을 때만 읽는다(비슷한 이름은 도구가 후보를 묻는다). 권한이 없거나 없으면 빈 글.
+ */
+const preread = async (ctx, message) => {
+  const names = [...new Set(quotedNames(message).map(squash).filter(Boolean))].slice(0, 3);
+  if (!names.length || !(await gateTeacher(ctx)).ok) return "";
+  const visible = await loadVisible(ctx);
+  const read = names.map((name) => visible.filter((pair) => squash(pair.form.title) === name)).filter((hits) => hits.length === 1).map((hits) => activityView(hits[0]));
+  if (!read.length) return "";
+  return [
+    "[활동 문항·설정(코드가 턴 앞에 미리 읽음)]",
+    ...read.map(viewLine),
+    "이 내용으로 답할 수 있으면 read_activity를 다시 부르지 말고 이 문항·설정을 근거로 답하세요. 이 활동들은 보드 활동이며 학교 기록 양식·관리자 양식이 아닙니다.",
+  ].join("\n");
+};
+
 export default defineTool({
   name: "read_activity",
   label: "활동 읽기",
@@ -52,17 +87,11 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: ["활동 문항은 read_activity로 보고, 고칠 때는 바꿀 것만 edit_activity에 담으세요."],
+  preread,
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return { ...gate.error, activities: [] };
-    const load = ctx.deps?.readableFormPairs || readableFormPairs;
-    const { visible = [] } = await load({
-      academyId: ctx.academyId,
-      user: ctx.user,
-      schoolRole: ctx.registration?.role || null,
-      schoolId: ctx.school?._id,
-      includeDrafts: true,
-    });
+    const visible = await loadVisible(ctx);
     const read = [];
     const problems = [];
     for (const query of rawArgs.activities || []) {

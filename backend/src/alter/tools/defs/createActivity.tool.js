@@ -22,6 +22,7 @@ import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
 import { keepQuotedName, wordsAbout } from "../../core/quotedName.js";
 import { asksToPublishNew } from "./writePost.tool.js";
+import { madeByHome } from "../lib/resumeGuard.js";
 
 const input = z
   .object({
@@ -112,7 +113,8 @@ const createActivity = defineTool({
       };
     }
     const twin = await sameTitleOnBoard(ctx, picked.board, data.title);
-    if (twin) return { error: "SAME_TITLE", summary: sameTitleNote(twin), redo: true, redoWith: "edit_activity", readOnly: true };
+    // 이어 하는 턴이 앞 카드가 만든 같은 이름 활동을 다시 만들려 하면 그 단계는 이미 된 것이다(#1194 41R: 「같은 이름 활동이 이미」로 멈춤).
+    if (twin) return madeByHome(ctx, "create_activity", (input) => input.title === data.title) || { error: "SAME_TITLE", summary: sameTitleNote(twin), redo: true, redoWith: "edit_activity", readOnly: true };
     const body = activityBody(data);
     // 공개는 모델이 아니라 사용자 말이 정한다: 이 활동에 대한 말이 공개하라고 할 때만(#1485). 카드가 그것을 적는다.
     const publish = asksToPublishNew(wordsAbout(ctx.taskRequest || ctx.userMessage || ctx.message, data.title, "공개"), ctx);

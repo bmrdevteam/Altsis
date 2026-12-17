@@ -118,4 +118,18 @@ describe("manage_course time: 수업 시간 바꾸기", () => {
     const plain = ctx(course, { loadTimeContext: async () => ({ formData: form, courses: [course, math], fields }) });
     expect((await manageCourse.propose(plain, { course: "과학", action: "time", periods: ["월 2교시"] })).card.note).not.toContain("겹칠 수");
   });
+
+  test("지금 교시 하나를 바꾸라는 말이면 말하지 않은 지금 교시는 그대로 둔다(#1159 41R)", async () => {
+    const two = { ...course, time: [{ label: "월2", day: "월" }, { label: "수3", day: "수" }] };
+    const free = async () => ({ formData: form, courses: [two] });
+    const said = ctx(two, { loadTimeContext: free });
+    said.userMessage = "과학 탐구 수업 시간을 수요일 3교시에서 수요일 1교시로 바꿔 줘.";
+    const plan = await manageCourse.propose(said, { course: "과학", action: "time", periods: ["수 1교시"] });
+    expect(plan.input.periods).toEqual(["월2", "수1"]);
+    expect(plan.summary).toContain("말에 없던 월 2교시는 그대로 둡니다.");
+    // 지금 교시를 말하지 않으면 넘긴 교시가 전체다.
+    const whole = ctx(two, { loadTimeContext: free });
+    whole.userMessage = "과학 탐구는 화요일 1교시 한 번으로 바꿔 줘";
+    expect((await manageCourse.propose(whole, { course: "과학", action: "time", periods: ["화 1교시"] })).input.periods).toEqual(["화1"]);
+  });
 });

@@ -4,6 +4,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { recordsLine } from "./recordTallies.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
@@ -139,10 +140,10 @@ export const plan = async (ctx, data) => {
     if (String(data.item || "").trim()) {
       const hits = items.filter((row) => nameHas(row.label, data.item));
       const head = nameFilterFact({ noun: "기록 항목", query: data.item, hits: hits.map((row) => row.label), all: items.map((row) => row.label) });
-      return { ...base, read: true, summary: hits.length ? `${head} ${hits.map(itemLine).join(" / ")}.` : head };
+      return { ...base, read: true, summary: hits.length ? `${head} ${hits.map(itemLine).join(" / ")}.${await recordsLine(ctx, schoolId, hits)}` : head };
     }
     const lines = items.map(itemLine);
-    const summary = items.length ? `기록 항목 ${items.length}개: ${lines.join(" / ")}.${trashText}` : `기록 항목이 없습니다.${trashText}`;
+    const summary = items.length ? `기록 항목 ${items.length}개: ${lines.join(" / ")}.${await recordsLine(ctx, schoolId, items)}${trashText}` : `기록 항목이 없습니다.${trashText}`;
     // names: 미리 읽기·대조가 따옴표 이름을 견줄 때 쓰는 전체 이름(휴지통 포함).
     return { ...base, read: true, names: [...items, ...trash].map((row) => row.label), summary };
   }

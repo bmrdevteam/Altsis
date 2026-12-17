@@ -28,6 +28,8 @@ describe("답을 받는 신청 양식(#756)", () => {
     expect(matchDispatchIntent(said)).toBeNull();
     expect(matchDispatchIntent("시간표 양식을 만들어줘")).toBe("form-draft");
     expect(isResponseFormRequest("수강 희망 조사용 시간표 양식 만들어 줘")).toBe(false);
+    // 「질문은 N개」처럼 문항을 말하는 새 양식도 답을 받는 양식이다(#1194 41R: 양식 목록 화면에서 시간표 초안이 나옴).
+    expect(isResponseFormRequest("새 양식 '점검 양식'을 만들어 줘. 질문은 2개야: 단답형 필수, 선택형 옵션은 좋음·보통")).toBe(true);
   });
 
   it("모델이 form-draft를 골라도 보드 활동으로 돌려보낸다", async () => {
