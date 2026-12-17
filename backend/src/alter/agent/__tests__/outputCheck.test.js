@@ -22,6 +22,9 @@ describe("사용자에게 나가는 글 손질", () => {
       "「기말고사 범위 안내」(댓글 5개)와 「범위 안내」"
     );
     expect(plainWords(`[열기](/boards/${id}/post/${id})`)).toBe(`[열기](/boards/${id}/post/${id})`);
+    // 괄호 속 도구 입력 칸은 지우고, 괄호 없는 코드 글은 둔다.
+    expect(plainWords("공개 글(`publish: true`)로 올리려면")).toBe("공개 글로 올리려면");
+    expect(plainWords("설정은 `a: 1`처럼 씁니다")).toBe("설정은 `a: 1`처럼 씁니다");
   });
 
   test("도구가 적어 준 제목 안의 날짜는 요일을 붙이지도 고치지도 않는다(#791)", () => {
