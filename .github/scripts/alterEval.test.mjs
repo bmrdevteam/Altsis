@@ -1,20 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countToday, kstDayStartIso, mayStart, parseCommand } from "./alterEvalRequest.mjs";
+import { countToday, kstDayStartIso, parseCommand } from "./alterEvalRequest.mjs";
 import { formatSummary } from "./alterEvalSummary.mjs";
 
-test("comment command: only known words and id-shaped values are taken", () => {
+test("request command: only known words and id-shaped values are taken", () => {
   assert.equal(parseCommand("좋아요"), null);
   assert.deepEqual(parseCommand("/alter-eval"), { set: "baseline", only: "", failedOnly: false, errors: [] });
   assert.deepEqual(parseCommand("/alter-eval set=newtools only=a-1,b_2 failed\n두 번째 줄"), { set: "newtools", only: "a-1,b_2", failedOnly: true, errors: [] });
   assert.deepEqual(parseCommand("/alter-eval set=prod only=$(rm) x").errors, ["set=prod", "only=$(rm)", "x"]);
-});
-
-test("who may start: allowed logins or owners and members", () => {
-  assert.equal(mayStart({ login: "devgoodway", association: "NONE" }), true);
-  assert.equal(mayStart({ login: "MrGoodway123", association: "NONE" }), true);
-  assert.equal(mayStart({ login: "someone", association: "MEMBER" }), true);
-  assert.equal(mayStart({ login: "someone", association: "CONTRIBUTOR" }), false);
 });
 
 test("daily cap counts today's real runs only", () => {
@@ -34,4 +27,7 @@ test("summary has numbers and failure reasons, never answers", () => {
   assert.match(text, /통과 \*\*59\/61\*\*/);
   assert.match(text, /캐시 읽은 입력 41%/);
   assert.match(text, /`x` \(3.2 Alt\) 빠진 말: 좋아요/);
+  const staged = formatSummary({ id: "r2", set: "s", status: "done", total: 1, passed: 1, runAlt: 1, alt: 1, cachedShare: 0, stages: [{ stage: "loop", calls: 3, in: 39000, out: 900, cached: 20000 }] });
+  assert.match(staged, /모두 3번/);
+  assert.match(staged, /\| loop \| 3 \| 39000 \| 20000 \| 900 \|/);
 });

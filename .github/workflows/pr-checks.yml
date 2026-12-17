@@ -54,7 +54,7 @@ jobs:
         run: |
           node --test .github/scripts/fileSize.test.mjs
           node .github/scripts/check-file-size.mjs
-      # 서버 측정 워크플로(alter-eval.yml)의 댓글 명령·허용·하루 상한·요약 글.
+      # 서버 측정 워크플로(alter-eval.yml)의 요청 읽기·하루 상한·요약 글.
       - name: 측정 워크플로 스크립트 시험
         if: ${{ !cancelled() }}
         working-directory: .

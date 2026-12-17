@@ -317,6 +317,20 @@ describe("get_my_day: 월요일 아침 정리", () => {
     );
   });
 
+  // daybrief2 r12 db2-monday-exam: 「시험 주간인데」를 물으니 다가오는 줄의 「[Muse 시험] … 마감」(내 일정)을 꼭 말할 시험으로 골라 되돌림이 한 번 더 돌았다.
+  test("꼭 말할 다가오는 시험은 학교 시험 일정에서만 고른다", async () => {
+    const ahead = {
+      ...ctx,
+      userMessage: "시험 주간인데 어떻게 하면 돼?",
+      listPersonalEvents: async () => [{ title: "[Muse 시험] 양식 마감", start: at("2026-12-15T02:28:00"), end: at("2026-12-15T02:28:00") }],
+      listSchoolEvents: async () => [{ title: "2학기 기말고사", isAllDay: true, start: at("2026-12-16T00:00:00"), end: at("2026-12-18T00:00:00") }],
+    };
+    const out = await getMyDay.handler(ahead, {});
+    expect(out.mustSay?.map((fact) => fact.value)).toEqual([expect.stringMatching(/2학기 기말고사\(학교\)$/)]);
+    const none = await getMyDay.handler({ ...ahead, listSchoolEvents: async () => [] }, {});
+    expect(none.mustSay).toBeUndefined();
+  });
+
   // 2026-12-12 햇살중 측정 advice: "요즘 수업 준비가 너무 밀려"에 평가 입력만 권했다.
   test("수업 준비를 말하면 가장 가까운 수업의 다음 차시 자료가 먼저 할 일이다", async () => {
     const plain = await getMyDay.handler(ctx, {});

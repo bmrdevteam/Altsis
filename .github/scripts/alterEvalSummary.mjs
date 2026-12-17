@@ -1,5 +1,5 @@
 /**
- * 서버 측정 요약(GET /api/ai/alter/eval/runs/:id의 run)을 댓글·Actions 요약용 짧은 글로.
+ * 서버 측정 요약(GET /api/ai/alter/eval/runs/:id의 run)을 Actions 요약·이슈에 붙일 짧은 글로.
  * 숫자와 떨어진 문제 id·까닭만 쓴다(답 원문은 서버에만 있음, 공개 저장소라서).
  */
 const STATUS = { done: "끝남", running: "도는 중", failed: "실패", interrupted: "멈춤(서버 다시 뜸)" };
@@ -13,6 +13,12 @@ export const formatSummary = (run, { base = "" } = {}) => {
     run.models?.length ? `- 모델: ${run.models.join(", ")}` : "",
     run.error ? `- 오류: ${run.error}` : "",
   ].filter((l) => l !== null && l !== undefined);
+  const stages = run.stages || [];
+  if (stages.length) {
+    const calls = stages.reduce((n, s) => n + s.calls, 0);
+    lines.push("", `단계별 모델 호출 (이번에 돈 문제, 모두 ${calls}번):`, "", "| 단계 | 호출 | 입력 | 그중 캐시 | 출력 |", "|---|---:|---:|---:|---:|");
+    for (const s of stages) lines.push(`| ${s.stage} | ${s.calls} | ${s.in} | ${s.cached} | ${s.out} |`);
+  }
   const failures = run.failures || [];
   if (failures.length) {
     lines.push("", `떨어진 문제 ${failures.length}개:`);

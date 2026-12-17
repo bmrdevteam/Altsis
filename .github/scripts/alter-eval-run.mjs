@@ -6,7 +6,7 @@
  * 비밀값: ALTER_EVAL_USER_ID·ALTER_EVAL_PASSWORD(측정용 관리자). 저장소 변수: ALTER_EVAL_ACADEMY, ALTER_EVAL_SCHOOL,
  * ALTER_EVAL_BASE(기본 https://next.altsis.org). 입력: EVAL_SET, EVAL_ONLY, EVAL_FAILED_ONLY.
  * 시험 백엔드가 반영 중이면 끝날 때까지 기다린 뒤 시작한다(반영 중 턴은 끊긴다). 도중에 반영으로 멈추면 이어 돌린다.
- * 요약은 GITHUB_STEP_SUMMARY와 alter-eval-summary.md(댓글용)에 쓴다.
+ * 요약은 GITHUB_STEP_SUMMARY와 alter-eval-summary.md(이슈에 옮겨 붙일 때 쓰는 글)에 쓴다.
  */
 import fs from "node:fs";
 import { formatSummary } from "./alterEvalSummary.mjs";
