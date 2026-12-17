@@ -19,7 +19,7 @@ import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
-import { attachNextSteps, attachToSameCard, kindWith, missedStepsNote, splitNextSteps } from "./lib/afterSaveSteps.js";
+import { attachNextSteps, attachToSameCard, kindWith, missedStepsNote, splitNextSteps, waitsOnCardNote } from "./lib/afterSaveSteps.js";
 import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
@@ -147,7 +147,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   if (plan?.error) {
     // redo는 실행 고리가 모델을 한 번 되돌릴 때 쓰는 표시다(alterAgentProtocol). 쓰기 도구의 돌려보내기에도 그대로 넘긴다.
     return {
-      summary: plan.summary || "요청을 처리할 수 없습니다.",
+      summary: `${plan.summary || "요청을 처리할 수 없습니다."}${plan.ask ? "" : waitsOnCardNote(ctx, tool.name)}`, // #1720
       error: plan.error,
       readOnly: true,
       ...(plan.redo ? { redo: true } : {}),
