@@ -9,7 +9,7 @@ import { resetDispatchState } from "../../../skills/dispatch.js";
 import { defineTool } from "../../defineTool.js";
 import "../../registry.js";
 import { writeToolOf } from "../../writeConfirm.js";
-import { attachNextSteps, NEXT_KEY, publishesLater, splitNextSteps, withNextSteps } from "../afterSaveSteps.js";
+import { attachNextSteps, missedStepsNote, NEXT_KEY, publishesLater, splitNextSteps, waitsOnCardNote, withNextSteps } from "../afterSaveSteps.js";
 
 const user = { _id: "teacher-1", auth: "member", userId: "t1", userName: "교사" };
 const titleAsk = "2026-12-31에 'Alter 단계 2' 개인 일정 추가하고, 저장되면 제목을 'Alter 단계 2 수정'으로 바꿔 줘";
@@ -163,5 +163,30 @@ describe("카드에 계획 붙이기", () => {
     const card = await cardTool.handler(ctx, { title: "행사", next_steps: [{ tool: "update_my_calendar_event", quote: "날짜를 30일로 옮겨 주세요" }] });
     expect(card.summary).toContain("남은 일은 카드에 붙이지 않았습니다");
     expect(ctx.writeTurn.plan).toBeUndefined();
+  });
+});
+
+describe("이번 턴 카드가 저장 전일 때 다른 쓰기의 실패(#1720)", () => {
+  const writeTurn = { items: [{ toolName: "manage_form", title: "양식 복사" }] };
+  it("다른 도구의 실패에는 그 카드에 남은 일로 붙이라는 말을 단다", () => {
+    const note = waitsOnCardNote({ writeTurn }, "edit_activity");
+    expect(note).toContain("「양식 복사」");
+    expect(note).toContain("manage_form");
+    expect(note).toContain("tool: edit_activity");
+  });
+  it("같은 도구이거나 이번 턴 카드가 없으면 아무 말도 없다", () => {
+    expect(waitsOnCardNote({ writeTurn }, "manage_form")).toBe("");
+    expect(waitsOnCardNote({}, "edit_activity")).toBe("");
+  });
+});
+
+describe("고치기가 먼저 실패하고 뒤에 다른 카드가 날 때(#1720 거꾸로 순서)", () => {
+  it("카드가 날 때 한 번만 그 카드의 남은 일로 붙이라고 알린다", () => {
+    const ctx = { writeTurn: { issued: true, items: [] } };
+    expect(waitsOnCardNote(ctx, "edit_activity")).toBe("");
+    const note = missedStepsNote(ctx, { toolName: "copy_activity" });
+    expect(note).toContain("edit_activity");
+    expect(note).toContain("tool: edit_activity");
+    expect(missedStepsNote(ctx, { toolName: "copy_activity" })).not.toContain("edit_activity");
   });
 });
