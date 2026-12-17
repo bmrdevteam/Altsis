@@ -192,6 +192,14 @@ describe("get_my_day 실행", () => {
     expect(shifted.summary.match(/첫 줄/g)).toHaveLength(1);
   });
 
+  test("말한 기간(21일부터 25일까지)은 모델이 달력 한 주로 넓혀 불러도 그대로 읽는다(r6 db-week)", async () => {
+    const said = { ...ctx, now: "2026-12-17T00:00:00Z", userMessage: "다음 주 12월 21일부터 25일까지 한눈에 정리해 줘" };
+    const out = await getMyDay.handler(said, { date: "2026-12-20", days: 7 });
+    expect(out.summary).toMatch(/12월 21일\(월\)~12월 25일\(금\)/);
+    expect(out.summary).not.toMatch(/12월 20일|12월 26일/);
+    expect(out.weekShift).toBeUndefined();
+  });
+
   test("일요일이 아니거나 이번 주가 아니거나 이미 오늘부터 읽으면 그대로 둔다", () => {
     const base = { from: "2026-12-07", days: 7, today: "2026-12-13", message: "이번 주 일정" };
     expect(calendarWeekShift(base)).toBe("2026-12-13");
