@@ -9,6 +9,7 @@
 
 import { evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
 import { asksAboutScreen } from "../core/turnImages.js";
+import { asksDayAdvice } from "../routing/rules/dayAsk.js";
 
 /** 따옴표 안은 이름(할 일·글 제목)이지 시킨 일이 아니다. "'기말고사 시험지 채점' 할 일 추가"는 채점 요청이 아니다(#719). */
 const unquoted = (text) => text.replace(/'[^'\n]{1,60}'|"[^"\n]{1,60}"|‘[^’\n]{1,60}’|“[^”\n]{1,60}”|「[^」\n]{1,60}」/g, " ");
@@ -52,10 +53,10 @@ const RULES = [
     before: ["write_document"],
   },
   {
-    // 내 일이 밀렸다·무엇부터 할지 묻는 말. 우선순위는 실제 일정·할 일·다가오는 수업을 봐야 정할 수 있다.
+    // 내 일이 밀렸다·무엇부터 할지·무엇 전에 끝낼지 묻는 말(asksDayAdvice). 우선순위는 실제 일정·할 일·다가오는 수업을 봐야 정할 수 있다.
     // "요즘 수업 준비가 너무 밀려"에 평가 현황 하나만 보고 평가 입력만 권했다(2026-12-12 햇살중 측정 advice).
     test: (text) =>
-      /(밀려|밀렸|밀리|벅차|버거|바빠|바쁘|정신\s*없|감당|뭐부터|무엇부터|어디서부터|우선\s*순위|먼저\s*(할|해야))/.test(text) &&
+      asksDayAdvice(text) &&
       !/(일정|회의|수업)\s*(을|를)?\s*(밀어|미뤄|옮겨)/.test(text),
     tool: "get_my_day",
     why: "일이 밀렸거나 무엇부터 할지 묻는 말이라 이번 주 일정·할 일·다가오는 수업을 함께 봐야 합니다",

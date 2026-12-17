@@ -1,0 +1,73 @@
+import { adviceAnswer, dayPlan, PLAN_LIMIT } from "../lib/dayPlan.js";
+import { asksDayAdvice } from "../../routing/rules/dayAsk.js";
+
+// 2026-12-17 daybrief r2: 조언 질문에도 하루 전체를 늘어놓고, 먼저 할 것은 늘 겹침 조정이었다.
+const today = "2026-12-17";
+const base = { nowStamp: "2026-12-17 07:30", today, to: today };
+
+describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () => {
+  test("리마인더 시각·겹침 시작·마감 시각 가운데 이른 것부터 고르고 차례대로 번호를 매긴다", () => {
+    const plan = dayPlan({
+      ...base,
+      reminders: [{ title: "출장 서류 내기", at: "2026-12-17 08:20", overdue: false }],
+      clashes: [{ at: "2026-12-17 14:00", line: "14:00 학년 회의와 14:00 학부모 상담이 겹침" }],
+      closing: [{ title: "수행평가 제출", board: "2학년 과학", closeDay: today, closeTime: "18:00", total: 20, missing: 4 }],
+      todos: ["1. 채점 6건"],
+      blocks: [{ from: "10:40", to: "11:20", minutes: 40 }, { from: "13:00", to: "13:50", minutes: 50 }],
+    });
+    expect(plan.steps).toHaveLength(PLAN_LIMIT);
+    expect(plan.steps[0]).toMatch(/^1\. 오늘 08:20 리마인더: 출장 서류 내기|^1\. .*08:20.*출장 서류/);
+    expect(plan.steps[1]).toMatch(/^2\. 빈 시간 10:40~11:20\(40분\)에 겹친 일정 정리/);
+    expect(plan.steps[2]).toMatch(/^3\. 빈 시간 13:00~13:50\(50분\)에 마감 전 확인: 「수행평가 제출」/);
+    expect(plan.more).toBe(1);
+  });
+
+  test("시각이 지난 일은 빼되, 지난 리마인더는 지금 할 일로 남긴다", () => {
+    const plan = dayPlan({
+      ...base,
+      nowStamp: "2026-12-17 15:00",
+      reminders: [{ title: "학부모 전화", at: "2026-12-17 09:00", overdue: true }],
+      clashes: [{ at: "2026-12-17 14:00", line: "이미 지난 겹침" }],
+    });
+    expect(plan.steps).toEqual(["1. 리마인더(시각 지남): 학부모 전화"]);
+    expect(plan.more).toBe(0);
+  });
+
+  test("시험 기간이 여럿이면 다가오는 시험마다 첫 수업 확인을 넣는다(첫 시험만 보지 않음)", () => {
+    const events = [
+      { kind: "school", title: "1차 기말고사", start: "2026-12-21", end: "2026-12-22", allDay: true },
+      { kind: "class", title: "2학년 과학", start: "2026-12-21 11:25", end: "2026-12-21 12:10" },
+      { kind: "school", title: "2차 기말고사", start: "2026-12-28", end: "2026-12-29", allDay: true },
+      { kind: "class", title: "3학년 과학", start: "2026-12-28 09:00", end: "2026-12-28 09:45" },
+    ];
+    const plan = dayPlan({ ...base, to: "2026-12-31", events });
+    expect(plan.steps).toHaveLength(2);
+    expect(plan.steps[0]).toMatch(/「2학년 과학」 전에: 「1차 기말고사」 기간/);
+    expect(plan.steps[1]).toMatch(/「3학년 과학」 전에: 「2차 기말고사」 기간/);
+  });
+
+  test("여러 날을 볼 때는 빈 시간에 넣지 않는다", () => {
+    const plan = dayPlan({ ...base, to: "2026-12-20", todos: ["1. 채점 6건"], blocks: [] });
+    expect(plan.steps).toEqual(["1. 채점 6건"]);
+  });
+
+  test("답에는 일정 전체 대신 plan과 첫 단계만 싣는다", () => {
+    const plan = { steps: ["1. 오늘 08:20 리마인더: 출장 서류 내기", "2. 채점 6건"], more: 3 };
+    const answer = adviceAnswer({ head: "오늘 수업 2개", plan, freeTime: "10:40~11:20(40분)" });
+    expect(answer.plan).toEqual(plan.steps);
+    expect(answer.firstStep).toBe("오늘 08:20 리마인더: 출장 서류 내기");
+    expect(answer.moreCount).toBe(3);
+    expect(answer.summary).toMatch(/plan의 차례대로 2가지/);
+    expect(answer.summary).toMatch(/3가지가 더/);
+    expect(answer).not.toHaveProperty("agenda");
+  });
+});
+
+describe("조언 질문 알아보기", () => {
+  test.each(["일이 너무 밀렸는데 뭐부터 하지?", "오늘 우선순위 정해 줘", "빈 시간에 뭐 하면 좋을까", "기말고사 전에 끝내야 할 거 알려 줘"])("%s", (text) => {
+    expect(asksDayAdvice(text)).toBe(true);
+  });
+  test.each(["오늘 일정 알려 줘", "내일 수업 몇 개야"])("%s는 조언 질문이 아님", (text) => {
+    expect(asksDayAdvice(text)).toBe(false);
+  });
+});

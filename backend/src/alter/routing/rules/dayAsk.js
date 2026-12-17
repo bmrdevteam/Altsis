@@ -14,3 +14,12 @@ export const asksPrep = (message) => PREP_RE.test(String(message || ""));
 export const asksLessonPrep = (message) => LESSON_PREP_RE.test(String(message || ""));
 /** 「이번 주」를 말하는가. */
 export const saysThisWeek = (message) => THIS_WEEK_RE.test(String(message || ""));
+
+// 하루를 두고 조언을 묻는 말(무엇부터·밀렸어·빈 시간에·○○ 전에 끝낼 것). 답 꼴이 「정리」가 아니라 「2~3개 차례」다.
+// agent/requiredReads.js의 「밀렸다·무엇부터」 규칙에서 옮기고 넓힘(2026-12-17 daybrief r2: 「기말고사 전에 끝내야 할 거」가
+// 하루 정리를 부르지 않아 21일 시험 주간을 놓침, 「빈 시간에 뭘」에 정리를 늘어놓음).
+const DAY_ADVICE_RE =
+  /(밀려|밀렸|밀리|벅차|버거|바빠|바쁘|정신\s*없|감당|뭐부터|무엇부터|어디서부터|우선\s*순위|먼저\s*(?:할|해야)|빈\s*시간에|(?:끝내|마쳐|마무리해)야\s*(?:할|하는))/;
+
+/** 하루·며칠을 두고 무엇부터·무엇 전에 할지(조언)를 묻는가. */
+export const asksDayAdvice = (message) => DAY_ADVICE_RE.test(String(message || ""));

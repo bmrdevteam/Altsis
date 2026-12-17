@@ -22,12 +22,13 @@ import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { DATE_RE, seoulDateTime, seoulParts, seoulStamp } from "../lib/wallTime.js";
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel, weekLeadNote } from "../lib/dayAgenda.js";
-import { dayLinks, examClasses, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
+import { dayLinks, dueSoon, examClasses, needsCare, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/dayModel.js";
 import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
 import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, waitingLine } from "../lib/todoProjection.js";
 import { stated, withMustSay } from "../../core/counts.js";
-import { asksLessonPrep } from "../../routing/rules/dayAsk.js";
+import { asksDayAdvice, asksLessonPrep } from "../../routing/rules/dayAsk.js";
+import { adviceAnswer, dayPlan } from "../lib/dayPlan.js";
 import { calendarWeekShift, classPrepLines, prepWeekShift } from "../lib/dayPrep.js";
 
 // 예전 자리에서 가져다 쓰던 곳(시험)을 위해 그대로 내보낸다.
@@ -52,6 +53,7 @@ export const DAY_SECTIONS = Object.freeze([
   "links", // 챙길 것(코드가 고른 차례)
   "firstStep", // 먼저 할 한 가지
   "classPrep", // 오늘부터 7일 안의 내 수업(준비할 수업, 수업별 횟수)
+  "plan", // 조언 질문: 코드가 고른 2~3개 차례(dayPlan)
 ]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -81,14 +83,6 @@ const dedupe = (items) => {
     return true;
   });
 };
-
-/** 보드 미제출 할 일 중 기간 안에 마감이 있는 것: "「양식」 12월 15일(화)". */
-const dueSoon = (boardItems, from, until) =>
-  (boardItems || [])
-    .filter((item) => item?.kind === "unsubmitted" && item?.closeAt)
-    .map((item) => ({ item, day: seoulParts(new Date(item.closeAt)).date }))
-    .filter(({ day }) => day >= from && day <= until)
-    .map(({ item, day }) => `「${clip(item.formTitle || item.boardTitle, 60)}」 ${dayLabel(day)}`);
 
 const input = z
   .object({
@@ -248,7 +242,8 @@ const getMyDay = defineTool({
       // 지난 날의 겹침·바쁜 날은 할 일이 아니다. 토요일에 "이번 주"를 물었더니 화·목 겹침을 '먼저 확인할 것'으로 권했다
       // (2026-12-12 햇살중 측정). 셈은 오늘부터만 하고, 지난 날을 뺐다는 사실을 준다.
       const aheadFrom = from < today ? today : from;
-      const clashes = aheadFrom <= to ? findClashes(inRange, aheadFrom, to).map((c) => c.line) : [];
+      const clashRows = aheadFrom <= to ? findClashes(inRange, aheadFrom, to) : [];
+      const clashes = clashRows.map((c) => c.line);
       const passed = from < today ? `${dayLabel(from)}부터 ${dayLabel(addDays(today, -1) < to ? addDays(today, -1) : to)}까지는 지난 날이라 겹침·바쁜 날 셈에서 뺐습니다. 지난 일정을 할 일로 권하지 마세요.` : "";
       const nowMinutes = isToday ? Number(seoulParts(now).time.slice(0, 2)) * 60 + Number(seoulParts(now).time.slice(3, 5)) : null;
       const blocks = days === 1 ? freeBlocks(inRange, from, { workday, nowMinutes }) : [];
@@ -295,13 +290,17 @@ const getMyDay = defineTool({
         aheadLines.length && EXAM_RE.test(aheadLines.join(" "))
           ? [stated("다가오는 일", aheadLines.find((line) => EXAM_RE.test(line)))]
           : [];
+      // 조언을 물으면 답 꼴이 다르다: 코드가 고른 2~3개 차례만 싣는다(dayPlan).
+      const plan = asksDayAdvice(message) && !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks }) : null;
+      const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
+      if (plan?.steps.length) return adviceAnswer({ lead, head, plan, freeTime, busiest: busiest?.line, passed, notRead, mustSay: withMustSay(facts) });
       const extrasNote = [
         reminders.length || inbox.length ? " 리마인더(reminders)·받은 것(inbox)이 있으면 챙길 것 뒤에 한 줄씩." : "",
         busiest ? " 한 주에서 가장 바쁜 날(busiest)을 한 줄로." : "",
         notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "",
       ].join("");
       return {
-        summary: `${weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts })}${head}. 묻는 말에 맞춰 답하세요. 무엇부터·조언·빈 시간을 물으면 일정을 늘어놓지 말고 checklist에서 2~3개를 차례대로(시각·빈 시간과 함께) 권하세요. 정리를 물으면 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 그대로 쓰세요.${extrasNote}${
+        summary: `${lead}${head}. 묻는 말에 맞춰 답하세요. 무엇부터·조언·빈 시간을 물으면 일정을 늘어놓지 말고 checklist에서 2~3개를 차례대로(시각·빈 시간과 함께) 권하세요. 정리를 물으면 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 그대로 쓰세요.${extrasNote}${
           links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
         }${
           nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""

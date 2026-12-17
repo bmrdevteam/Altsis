@@ -17,6 +17,7 @@ import { boardLabel } from "../lib/boardTargets.js";
 import { chooseChangeableComment } from "../lib/boardComments.js";
 import { chars, chooseReadablePost, ID_RE, idText, loadComments, oneLine, postPath, squash } from "../lib/boardPosts.js";
 import { callController } from "../lib/controllerCall.js";
+import { targetError } from "../lib/targets.js";
 import { isLive, readComment } from "../lib/savedRead.js";
 
 const CONTENT_MAX = 2000;
@@ -83,7 +84,7 @@ const planChange = async (ctx, data) => {
     postHit = picked.hit;
   }
   const chosen = await chooseChangeableComment(ctx, data.comment || "", postHit);
-  if (chosen.error) return { error: chosen.error };
+  if (chosen.error) return targetError(ctx, chosen);
   const { comment, post, entry } = chosen;
   const who = comment.authorName || "이름 없음";
   const where = `「${boardLabel(entry.board)}」 보드 「${post.title}」의 ${who} 댓글 「${oneLine(comment.content, 40)}」`;

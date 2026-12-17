@@ -52,7 +52,7 @@ const slot = (row) => `${clock(row.from)}~${clock(row.to)} ${row.item.title || "
 
 /**
  * 기간 안에서 시간이 겹치는 일정 쌍. 같은 제목·같은 시작은 같은 일정이라 빼고(이미 dedupe됨), 날마다 앞에서부터 짝짓는다.
- * @returns {Array<{ date: string, line: string, titles: string[] }>}
+ * @returns {Array<{ date: string, at: string, line: string, titles: string[] }>}
  */
 export const findClashes = (items = [], from, to) => {
   const out = [];
@@ -68,6 +68,7 @@ export const findClashes = (items = [], from, to) => {
         const first = slot(rows[a]);
         out.push({
           date: day,
+          at: `${day} ${clock(rows[a].from)}`, // 늦어도 이 시각 전에 정리(앞 일정 시작)
           line: `${dayLabel(day)} ${first}${particle(first, "과/와")} ${slot(rows[b])} 시간이 겹침`,
           titles: [rows[a].item.title, rows[b].item.title],
         });

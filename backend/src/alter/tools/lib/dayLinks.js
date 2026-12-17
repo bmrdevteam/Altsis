@@ -17,8 +17,10 @@
 
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel } from "./dayAgenda.js";
 import { freeLine } from "./dayModel.js";
+import { clip } from "./compact.js";
+import { seoulParts } from "./wallTime.js";
 
-const EXAM_RE = /시험|고사|평가회|수행\s*평가/;
+export const EXAM_RE = /시험|고사|평가회|수행\s*평가/;
 const MEETING_RE = /상담|면담/;
 const LINK_CAP = 6;
 
@@ -33,6 +35,14 @@ export const examClasses = (events = [], exam) => {
     // 같은 날 같은 수업이 두 번이면 시각으로 가른다(「12월 18일(금) [측정] 과학 탐구」가 두 번 똑같이 나왔다).
     .map(({ item, at }) => `${dayLabel(at.from)}${item.allDay ? "" : ` ${String(item.start || "").slice(11, 16)}`} ${item.title}`);
 };
+
+/** 보드 미제출 할 일 중 기간 안에 마감이 있는 것: "「양식」 12월 15일(화)". */
+export const dueSoon = (boardItems, from, until) =>
+  (boardItems || [])
+    .filter((item) => item?.kind === "unsubmitted" && item?.closeAt)
+    .map((item) => ({ item, day: seoulParts(new Date(item.closeAt)).date }))
+    .filter(({ day }) => day >= from && day <= until)
+    .map(({ item, day }) => `「${clip(item.formTitle || item.boardTitle, 60)}」 ${dayLabel(day)}`);
 
 /** 오늘 수업이 없을 때 다음 수업 있는 날 한 줄("12월 14일(월): …"). 없으면 "". */
 export const nextSchoolDayLine = (events = [], after) => {
@@ -50,11 +60,13 @@ export const nextSchoolDayLine = (events = [], after) => {
   return byDayLines(agendaByDay(sameDay, day, day));
 };
 
-/** 내가 받는 활동 가운데 오늘·내일 마감이고 안 낸 사람이 있는 것. */
+/** 챙길 마감: 안 낸 사람이 있거나, 아직 비공개·받을 사람 0명인 활동(마감 전에 공개·명단을 챙겨야 함). */
+export const needsCare = (row) => row.missing > 0 || row.draft === true || !row.total;
+
+/** 내가 받는 활동 가운데 오늘·내일 마감이고 챙길 것이 있는 것. */
 export const urgentClosing = (closing = [], today = "") => {
   const tomorrow = today ? addDays(today, 1) : "";
   // 안 낸 사람이 있거나, 아직 비공개·받을 사람 0명인 활동(마감 전에 공개·명단을 챙겨야 함).
-  const needsCare = (row) => row.missing > 0 || row.draft === true || !row.total;
   return (closing || []).filter((row) => needsCare(row) && (row.closeDay === today || row.closeDay === tomorrow));
 };
 
