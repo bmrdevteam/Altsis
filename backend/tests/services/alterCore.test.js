@@ -145,6 +145,14 @@ describe("alter core helpers", () => {
     expect(truncateSummary("짧음")).toBe("짧음");
   });
 
+  test("stripUnmatchedLinks reads a label with brackets and an address with spaces as a link", () => {
+    // 저가 모델이 카드 단추를 흉내 낸 링크(2026-12-17 측정 rg-activity-required).
+    const out = stripUnmatchedLinks("카드를 누르면 저장됩니다. [보드에 '[측정] 설문' 만들기](action:활동 만들기)", []);
+    expect(out).not.toContain("action:");
+    expect(out).not.toContain("](");
+    expect(stripUnmatchedLinks("배열 [1, 2] (참고) 그대로", [])).toBe("배열 [1, 2] (참고) 그대로");
+  });
+
   test("stripUnmatchedLinks drops a url that is not an app path", () => {
     const previous = process.env.URL;
     process.env.URL = "https://app.example";
