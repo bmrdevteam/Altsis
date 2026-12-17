@@ -11,6 +11,7 @@ import crypto from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
+import { quotedNames } from "../../core/quotedName.js";
 import {
   completePersonalReminder,
   deletePersonalReminder,
@@ -119,6 +120,41 @@ const WILL_WORD = {
 };
 const KIND_LABEL = { delete: "리마인더 지우기", complete: "리마인더 완료 표시", reopen: "리마인더 완료 되돌리기" };
 
+const PREREAD_ROWS = 5;
+
+/**
+ * 턴 앞 미리 읽기: 요청에 따옴표 이름이 있을 때만 본인 리마인더(끝내지 않은 것·완료한 것)와 코드로 견준다.
+ * admin-tools r2(2026-12-17): 「'[측정] 없는 알림' 시간을 바꿔 줘」가 get_my_todos → manage_reminder 거절 → 답(4.37 Alt)이었다.
+ * 고를 때와 같은 견줌(pickReminders: 같은 이름이나 이름 일부)으로, 맞는 것은 id를 주고 없는 것은 없다고 알린다.
+ * 일정 갈래 턴의 따옴표 이름은 일정 이름일 수도 있어, 리마인더 이야기일 때만 따르라고 적는다.
+ */
+export const reminderPreread = async (ctx, message) => {
+  const names = quotedNames(message);
+  if (!names.length) return "";
+  const [open, done] = await Promise.all([loadOpen(ctx), loadDone(ctx)]);
+  const all = [...open, ...done];
+  const found = [];
+  const missing = [];
+  for (const name of names) {
+    const key = squash(name);
+    if (!key) continue;
+    const rows = all.filter((one) => squash(one.title) === key || squash(one.title).includes(key));
+    if (rows.length) found.push(...rows.slice(0, PREREAD_ROWS).map((row) => `${line(row)}(id ${idText(row)})`));
+    else missing.push(name);
+  }
+  if (!found.length && !missing.length) return "";
+  const have = open.slice(0, PREREAD_ROWS).map(line);
+  return [
+    "[내 리마인더 대조(코드가 턴 앞에 미리 읽음, 끝내지 않은 것·완료한 것 모두)]",
+    found.length ? `따옴표 이름과 맞는 리마인더: ${[...new Set(found)].join(", ")}. 고치거나 끝내거나 지우라는 말이면 get_my_todos 없이 그 id로 manage_reminder를 바로 부르세요.` : "",
+    missing.length
+      ? `따옴표 이름 ${missing.map((name) => `「${name}」`).join(", ")}${particle(missing[missing.length - 1], "이/가")} 들어간 리마인더는 없습니다.${have.length ? ` 끝내지 않은 리마인더: ${have.join(", ")}.` : " 끝내지 않은 리마인더가 없습니다."} 그 리마인더를 고치거나 끝내거나 지우라는 말이면 도구를 부르지 말고 없다고 답하세요(새로 만들라는 말이면 create_reminder로 만들고, 일정 같은 다른 것의 이름이면 이 줄은 상관없습니다).`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+};
+
 const plan = async (ctx, data) => {
   const picked = pickReminders(await loadPool(ctx, data.action), data);
   if (picked.error) return picked;
@@ -172,6 +208,7 @@ const manageReminder = defineTool({
   },
   promptHints: ["있던 리마인더는 manage_reminder."],
   include: (deps) => wantsBoardWork(deps, "schedule"),
+  preread: reminderPreread,
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
