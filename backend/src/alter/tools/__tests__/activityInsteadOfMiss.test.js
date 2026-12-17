@@ -1,5 +1,5 @@
 import { activityInsteadOfMiss } from "../lib/activityTarget.js";
-import { ADMIN_FORM_LIST_HEAD, adminFormSettingMiss } from "../lib/adminForms.js";
+import { ADMIN_FORM_LIST_HEAD, adminFormElsewhere, adminFormSettingMiss } from "../lib/adminForms.js";
 import { keepsQuestions } from "../../skills/screenDraft.js";
 
 const SCREEN = "a".repeat(24);
@@ -62,5 +62,30 @@ describe("문항은 그대로 두고 제목·설명만 바꾼 초안(#1222 46R)"
   test("새로 만드는 초안이나 아무것도 안 바뀐 초안은 거짓", () => {
     expect(keepsQuestions({ ...page, writeMode: "create" }, { kind: "activity", title: "새", fields })).toBe(false);
     expect(keepsQuestions(page, { kind: "activity", title: "퀴즈", description: "", fields })).toBe(false);
+  });
+});
+
+describe("관리자 양식 화면의 바로가기(#846 47R)", () => {
+  const forms = [
+    { _id: "o1", title: "[Muse 시험] 12월15일 양식", type: "timetable" },
+    { _id: "o2", title: "[Muse 시험] 1248 양식 복사본", type: "timetable" },
+    { _id: "w1", title: "주간 시간표", type: "timetable", updatedAt: new Date("2026-12-12T07:11:00Z") },
+  ];
+  const actx = {
+    academyId: "acad",
+    user: { _id: "u1", auth: "admin" },
+    pageContext: { pageType: "form-editor", chatSnapshot: { summary: "관리자 양식 — 주간 시간표", items: [{ title: "주간 시간표", fields: { 유형: "시간표" } }] } },
+    deps: { findAdminForms: async (name) => forms.filter((one) => one.title.includes(name)) },
+  };
+
+  test("양식 화면을 연 채 흔한 말로 부르면 그 말이 든 다른 양식이 아니라 연 양식의 바로가기를 준다", async () => {
+    const out = await adminFormElsewhere(actx, "양식");
+    expect(out.links.map((one) => one.path)).toEqual(["/admin/forms/w1"]);
+    expect(out.summary).toContain("「주간 시간표」는 보드 활동 아니라 관리자 양식");
+  });
+
+  test("다른 양식의 이름과 똑같이 부르면 그 양식이다", async () => {
+    const out = await adminFormElsewhere(actx, "[Muse 시험] 12월15일 양식");
+    expect(out.links.map((one) => one.path)).toEqual(["/admin/forms/o1"]);
   });
 });

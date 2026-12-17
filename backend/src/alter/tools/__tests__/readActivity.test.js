@@ -47,6 +47,17 @@ describe("read_activity(#1521)", () => {
   });
 });
 
+describe("read_activity 같은 이름 활동 미리 읽기(#1521 47R)", () => {
+  test("원본과 「(복사)」를 함께 부르고 같은 이름이 둘이어도 건너뛰지 않고 모두 읽어 id로 가른다", async () => {
+    const pairs = [form("a", "[피클 시험] 47R 설문"), form("c", "[피클 시험] 47R 설문 (복사)"), form("d", "[피클 시험] 47R 설문 (복사)", { isDraft: true })];
+    const note = await readActivity.preread(ctx(pairs), "'[피클 시험] 47R 설문'과 '[피클 시험] 47R 설문 (복사)' 중 응답 받기에 더 좋은 쪽이 어느 쪽인지 조언만 해 줘. 아직 수정하지 마.");
+    expect(note).toContain("「[피클 시험] 47R 설문」(Altsis 개발팀) 설정");
+    expect(note).toContain(`(같은 이름 2개 중 하나, id ${"c".repeat(24)})`);
+    expect(note).toContain(`(같은 이름 2개 중 하나, id ${"d".repeat(24)})`);
+    expect(note).toContain("보드·id로 가르고");
+  });
+});
+
 describe("read_activity 연 보드 목록(#1724)", () => {
   test("이름으로 못 찾고 보드를 연 화면이면 그 보드 활동(비공개 포함)과 문항 수를 준다", async () => {
     const pairs = [form("a", "45R 활동A", { isDraft: true }), form("c", "45R 활동A (복사)", { isDraft: true })];
