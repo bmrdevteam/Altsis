@@ -119,6 +119,24 @@ describe("manage_permission_exceptions(#1159 P1)", () => {
     expect(season.permissionEnrollmentV2.exceptions).toEqual([]);
   });
 
+  test("all: 「예외 모두 풀어 줘」는 이름을 넣지 않고 지금 예외 목록 전부를 지운다(#1705)", async () => {
+    const exceptions = [REGS[0], REGS[2], REGS[4]].map((reg) => ({ registration: reg._id, role: reg.role, user: reg.user, userId: reg.userId, userName: reg.userName, isAllowed: true }));
+    const season = makeSeason({ teacher: false, student: false, exceptions });
+    const calls = [];
+    const c = ctx(season, calls);
+    const card = await tool.propose(c, { permission: "enrollment", action: "remove", all: true });
+    expect(card.summary).toBe("2026학년도 2학기 수강신청 권한: 3명(김하나, 김하나, 박셋)의 예외를 지웁니다.");
+    expect(card.card.fields.map((f) => f.label)).not.toContain("건너뜀");
+    await tool.commit(c, card.input, { pin: card.pin });
+    expect(calls).toEqual([["remove", "enrollment", "r1"], ["remove", "enrollment", "r5"], ["remove", "enrollment", "r3"]]);
+    expect(season.permissionEnrollmentV2.exceptions).toEqual([]);
+    const again = await tool.propose(c, { permission: "enrollment", action: "remove", all: true });
+    expect(again.read).toBe(true);
+    expect(again.summary).toContain("예외로 따로 지정한 사람이 없습니다");
+    expect((await tool.propose(c, { permission: "enrollment", action: "allow", all: true })).summary).toContain("remove와 함께만");
+    expect((await tool.propose(c, { permission: "enrollment", action: "remove", all: true, people: ["김하나"] })).summary).toContain("people·grades 없이");
+  });
+
   test("list는 기본값과 예외를 읽기만 하고, 관리자가 아니면 거절하고, 카드 뒤 예외가 바뀌면 저장하지 않는다", async () => {
     const season = makeSeason({ teacher: true, student: false, exceptions: [{ registration: "r3", role: "student", userId: "park1", userName: "박셋", isAllowed: true }] });
     const list = await tool.propose(ctx(season), { permission: "enrollment", action: "list" });
