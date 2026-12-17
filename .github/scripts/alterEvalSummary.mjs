@@ -1,0 +1,24 @@
+/**
+ * 서버 측정 요약(GET /api/ai/alter/eval/runs/:id의 run)을 댓글·Actions 요약용 짧은 글로.
+ * 숫자와 떨어진 문제 id·까닭만 쓴다(답 원문은 서버에만 있음, 공개 저장소라서).
+ */
+const STATUS = { done: "끝남", running: "도는 중", failed: "실패", interrupted: "멈춤(서버 다시 뜸)" };
+
+export const formatSummary = (run, { base = "" } = {}) => {
+  const lines = [
+    `### Alter 측정 ${run.set} · ${STATUS[run.status] || run.status}`,
+    "",
+    `- 통과 **${run.passed}/${run.total}**${run.reused ? ` (지난 회차 통과 결과 ${run.reused}개 다시 씀)` : ""}`,
+    `- 비용: 이번에 돈 문제 ${run.runAlt} Alt · 합계 ${run.alt} Alt · 캐시 읽은 입력 ${run.cachedShare}%`,
+    run.models?.length ? `- 모델: ${run.models.join(", ")}` : "",
+    run.error ? `- 오류: ${run.error}` : "",
+  ].filter((l) => l !== null && l !== undefined);
+  const failures = run.failures || [];
+  if (failures.length) {
+    lines.push("", `떨어진 문제 ${failures.length}개:`);
+    for (const f of failures.slice(0, 30)) lines.push(`- \`${f.id}\` (${f.alt} Alt) ${(f.reasons || []).join("; ")}`);
+    if (failures.length > 30) lines.push(`- …그 밖 ${failures.length - 30}개`);
+  }
+  lines.push("", `회차 id \`${run.id}\` · 답 원문은 시험 서버에서 로그인한 관리자만 봅니다${base ? ` (${base}/api/ai/alter/eval/runs/${run.id}?detail=1)` : ""}.`);
+  return lines.filter((l, i, all) => !(l === "" && all[i - 1] === "")).join("\n");
+};
