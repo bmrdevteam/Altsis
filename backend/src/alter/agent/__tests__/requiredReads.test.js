@@ -113,6 +113,15 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     expect(requiredReads({ message: "내일 3시에 회의 일정 추가해 줘", season, toolNames: tools }).map((r) => r.tool)).not.toContain("get_my_day");
   });
 
+  test("보여 달라·정리해 달라고만 한 하루 말이면 하루 정리 뒤에는 답만 쓴다(daybrief2 r5 db2-tuesday)", () => {
+    const tools = [...all, "get_my_day"];
+    const day = (message) => requiredReads({ message, season, toolNames: tools }).find((r) => r.tool === "get_my_day");
+    expect(day("12월 22일 화요일 일정 정리해 줘").answerOnly).toBe(true);
+    expect(day("다음 주 12월 21일부터 25일까지 한눈에 정리해 줘").answerOnly).toBe(true);
+    // 조언을 묻는 말은 이어서 할 일이 있을 수 있어 답만으로 묶지 않는다.
+    expect(day("12월 18일에 출근하면 뭐부터 하면 돼?").answerOnly).toBeUndefined();
+  });
+
   test("학교 행사 기간을 두고 묻는 조언은 일정을 먼저 본다(#826)", () => {
     const tools = [...all, "get_my_calendar"];
     const tool = (message) => requiredReads({ message, season, toolNames: tools }).map((r) => r.tool);
