@@ -1491,10 +1491,12 @@
 }
 
 // Message content types
-/* 입력칸 묶음: 수정 중 띠를 입력칸 위에 겹쳐 띄우는 기준 */
+/* 입력칸 묶음: 수정 중 띠를 입력칸 위에 겹쳐 띄우는 기준.
+   가로로 놓인 입력 영역(.input_container) 안에서 늘 대화 폭을 다 쓴다(안 그러면 인용 글 길이만큼만 좁아진다). */
 .composer_wrap {
   position: relative;
-  flex-shrink: 0;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 // 보낸 뒤 고친 메시지 표시 (DM·그룹·보드 채팅 공통)
