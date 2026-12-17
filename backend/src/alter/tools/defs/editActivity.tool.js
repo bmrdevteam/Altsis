@@ -46,10 +46,14 @@ const input = z
   .strict();
 
 const EDITOR_PAGES = new Set(["activity", "form-editor"]);
-const hasEdit = (data) =>
-  data.title !== undefined ||
-  data.description !== undefined ||
-  !!(data.change?.length || data.remove?.length || data.add?.length || data.order?.length);
+const editsQuestions = (data) => !!(data.change?.length || data.remove?.length || data.add?.length || data.order?.length);
+const hasEdit = (data) => data.title !== undefined || data.description !== undefined || editsQuestions(data);
+/**
+ * 화면 초안으로 돌릴 고침인가. 활동 편집 화면은 Alter가 저장하면 서버에서 바뀐 항목만 다시 읽고 나머지 내 편집은 둔다(#766 keepLocal).
+ * 그래서 제목·설명만 바꾸는 것은 마감·공개 설정처럼 카드로 저장해도 엇갈리지 않는다(#1222 45R: 설명+마감 요청에서 마감만 카드에 담기고
+ * 설명은 화면 초안으로 돌려져 저장되지 않았다). 문항은 통째로 바뀌어 저장 안 한 문항 편집을 덮으므로 화면 초안으로 둔다.
+ */
+const draftsOnScreen = (ctx, data) => (String(ctx.pageContext?.pageType || "") === "activity" ? editsQuestions(data) : hasEdit(data));
 
 /** 지울 문항마다 이미 받은 응답 수. 지우면 화면 저장과 같이 그 칸이 시트에서 빠진다. */
 const countAnswers = async (ctx, formId, fieldIds) => {
@@ -110,7 +114,7 @@ const editActivity = defineTool({
     // 화면에 연 활동을 고치면 저장 안 한 화면 내용과 엇갈리므로 화면 초안으로. 다른 활동(복사본 등)을 이름으로 말했으면
     // 그 활동을 바로 고친다(#1353: 원본을 연 채 복사본을 고치라 했는데 화면 초안이 원본에 들어가 원본 이름이 바뀜).
     const onScreen = !screenId || picked.error || String(picked.row?.form?._id || "") === screenId;
-    if (onEditor && hasEdit(data) && onScreen) {
+    if (onEditor && draftsOnScreen(ctx, data) && onScreen) {
       return {
         error: "EDITOR_OPEN",
         summary:
