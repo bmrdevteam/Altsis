@@ -40,6 +40,23 @@ const cut = (text, n) => {
   return s.length > n ? `${s.slice(0, n)}…` : s;
 };
 
+/**
+ * 단계별 비용: 모델 호출을 단계 이름(agent/turnCost.js)으로 묶어 호출 수·입력·출력·캐시 토큰을 더한다.
+ * 입력이 큰 단계부터. 한 턴이 왜 비싼지(도구 정의를 실은 호출이 몇 번인지, 검토 호출이 얼마인지) 숫자로 본다.
+ */
+export const stageCost = (results) => {
+  const by = new Map();
+  for (const row of results.flatMap((r) => (r.turns || []).flatMap((t) => t.cost || []))) {
+    const one = by.get(row.stage) || { stage: row.stage, calls: 0, in: 0, out: 0, cached: 0 };
+    one.calls += 1;
+    one.in += row.in || 0;
+    one.out += row.out || 0;
+    one.cached += row.cached || 0;
+    by.set(row.stage, one);
+  }
+  return [...by.values()].sort((a, b) => b.in - a.in).slice(0, 12);
+};
+
 /** 공개해도 되는 작은 요약: 숫자와 실패 문제 id·까닭만. 답 원문은 넣지 않는다. */
 export const summaryView = (doc, { stale = false } = {}) => {
   const results = doc.results || [];
@@ -58,6 +75,7 @@ export const summaryView = (doc, { stale = false } = {}) => {
     alt: altOf(results.reduce((s, r) => s + (r.tokens || 0), 0)),
     runAlt: altOf(tokens),
     cachedShare: tokens ? Math.round((cached / tokens) * 100) : 0,
+    stages: stageCost(fresh),
     models: [...new Set(fresh.flatMap((r) => (r.turns || []).map((t) => t.model)).filter(Boolean))],
     startedAt: doc.startedAt || null,
     finishedAt: doc.finishedAt || null,
