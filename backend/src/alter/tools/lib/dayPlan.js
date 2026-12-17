@@ -44,6 +44,7 @@ const examChecks = (events = [], nowStamp = "") =>
       return {
         due: first.start,
         fixed: true,
+        name: `「${first.title}」 시험 시간표 확인`,
         line: `${whenLabel(first.start, dayOf(nowStamp))} 「${first.title}」 전에: 「${exam.title}」 기간이라 시험 시간표대로 수업하는지 확인`,
       };
     })
@@ -66,19 +67,20 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
       due: r.overdue ? nowStamp : r.at,
       fixed: !r.overdue,
       overdue: r.overdue,
+      name: r.title,
       line: r.overdue ? `리마인더(시각 지남): ${r.title}` : `${whenLabel(r.at, today)} 리마인더: ${r.title}`,
     })),
-    ...clashes.map((c) => ({ due: c.at || end, line: `겹친 일정 정리(늦어도 ${c.at ? whenLabel(c.at, today) : dayLabel(to)} 전): ${c.line}` })),
-    ...closing.map((row) => ({ due: `${row.closeDay} ${row.closeTime}`, line: `마감 전 확인: ${closingLines([row], today)[0]}` })),
+    ...clashes.map((c) => ({ due: c.at || end, name: "겹친 일정 정리", line: `겹친 일정 정리(늦어도 ${c.at ? whenLabel(c.at, today) : dayLabel(to)} 전): ${c.line}` })),
+    ...closing.map((row) => ({ due: `${row.closeDay} ${row.closeTime}`, name: `「${row.title}」 마감 전 확인`, line: `마감 전 확인: ${closingLines([row], today)[0]}` })),
     ...examChecks(events, nowStamp),
-    ...todos.map((line) => ({ due: end, line: String(line).replace(/^\d+\.\s*/, "") })),
+    ...todos.map((line) => ({ due: end, name: clip(String(line).replace(/^\d+\.\s*/, ""), 40), line: String(line).replace(/^\d+\.\s*/, "") })),
   ].filter((c) => c.due && (c.due >= nowStamp || c.overdue));
   const sorted = [...candidates].sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   const loose = sorted.filter((c) => !c.fixed && !c.overdue);
   const chosen = (freeOnly && blocks.length && loose.length ? loose : sorted).slice(0, PLAN_LIMIT);
   // 빈 시간에 넣기(하루만, get_my_day days 1): 시각이 정해지지 않은 일을 due 전에 시작하는 빈 칸에 하나씩(dayModel.placeInFree).
   const slots = placeInFree(chosen, blocks || [], to);
-  const placed = chosen.map((c, i) => (slots[i] ? { ...c, at: `${to} ${slots[i].from}`, line: inFreeBlock(slots[i], c.line) } : { ...c, at: c.due }));
+  const placed = chosen.map((c, i) => (slots[i] ? { ...c, at: `${to} ${slots[i].from}`, slot: slots[i], line: inFreeBlock(slots[i], c.line) } : { ...c, at: c.due }));
   placed.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   // 「기말고사 전에」는 지금 치르는 시험이 아니라 다가오는 시험 앞이다(r3 db-exam-before: 진행 중인 12/16~18을 기준으로 답해 12/21 시험 주간을 놓침).
   const next = events.filter(isExamEvent).map((exam) => ({ exam, span: eventSpan(exam) })).find(({ span }) => span && span.from > today);
@@ -86,7 +88,31 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
   // 고르지 못한 것은 수만 주면 모델이 그 자리를 다른 줄(다가오는 시험)로 채웠다(r4 db-first-step: 「2가지 더」라 하고 17:00 마감을 빼고 시험 주간만 적음).
   // 다음 것들의 이름을 due 차례로 준다.
   const rest = sorted.filter((c) => !chosen.includes(c)).slice(0, REST_LIMIT).map((c) => clip(c.line, 90));
-  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), more: Math.max(0, candidates.length - chosen.length), rest, ahead };
+  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), firstLine: placed[0] ? firstLine(placed[0], today) : "", more: Math.max(0, candidates.length - chosen.length), rest, ahead };
+};
+
+/**
+ * 먼저 할 한 가지와 그 까닭. 고른 까닭(due·정해진 시각·빈 칸)을 코드가 정하니 그 문장도 코드가 짓는다.
+ * 모델에게 「먼저 하라고 권하는 한 줄(왜인지 한 마디)」을 맡기면 「…부터 확인해 보세요」처럼 까닭이 빠지거나
+ * 그 줄을 아예 빼먹었다(daybrief r10·r12 db-first-step). 붙이는 것은 agent/dayBriefFill.js DAY_ANSWER_STEP.
+ */
+const firstLine = (step, today) => {
+  const allDay = String(step.due).endsWith("23:59");
+  const by = allDay ? `${dayLabel(dayOf(step.due))} 안에` : `늦어도 ${whenLabel(step.due, today)}까지`;
+  const why = step.overdue
+    ? "리마인더 시각이 이미 지났습니다"
+    : step.fixed
+      ? `${whenLabel(step.due, today)}에 시각이 걸린 일이라 가장 먼저 다가옵니다`
+      : step.slot
+        ? `${by} 끝내야 해서 그 전 첫 빈 시간(${step.slot.from}~${step.slot.to})에 넣었습니다`
+        : `${by} 끝낼 일 가운데 가장 앞입니다`;
+  return `먼저 ${step.name}부터 하세요. ${why}.`;
+};
+
+/** 조언 답의 먼저 할 한 가지를 이번 턴 사실로 남긴다(답에 없으면 DAY_ANSWER_STEP이 붙임). */
+export const keepAdvice = (turnFacts, answer) => {
+  if (turnFacts && answer?.firstLine) turnFacts.dayAdvice = { firstLine: answer.firstLine };
+  return answer;
 };
 
 /**
@@ -94,12 +120,15 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
  * 머리 줄(수·첫 수업)과 꼭 말할 사실(시험 날짜), 빈 시간, 읽지 못한 원천은 남긴다.
  */
 export const adviceAnswer = ({ lead = "", head, plan, freeTime = "", busiest = "", passed = "", notRead = [], mustSay = {} }) => ({
-  summary: `${lead}${head}. 무엇부터·어떻게 할지 묻는 말이라 plan의 차례대로 ${plan.steps.length}가지를 시각·빈 시간 그대로 권하세요(plan 줄의 「」 이름과 시각을 바꾸지 말 것). 일정 전체·다가오는 일을 늘어놓지 마세요.${
+  summary: `${lead}${head}. 무엇부터·어떻게 할지 묻는 말이라 plan의 차례대로 ${plan.steps.length}가지를 시각·빈 시간 그대로 권하세요(plan 줄의 「」 이름과 시각을 바꾸지 말 것).${
+    plan.firstLine ? " plan 바로 앞 한 줄은 firstLine을 그대로 쓰고, 먼저 할 것을 다른 말로 다시 권하지 마세요." : ""
+  } 일정 전체·다가오는 일을 늘어놓지 마세요.${
     plan.more ? ` 그 밖에 챙길 것 ${plan.more}가지는 alsoDue의 이름·시각만 한 줄로(다른 줄로 채우지 말 것).` : ""
   }${plan.ahead ? ` 시험 전에 할 일을 물으면 다가오는 시험(nextExam) 앞을 기준으로 말하세요.` : ""} 할 일·결재·리마인더·마감은 이 결과에 이미 들어 있으니 다시 읽지 마세요. 선생님이 힘들다·밀렸다고 했으면 첫 줄에 짧게 공감하고, 끝에 같은 말을 되풀이하지 마세요.`,
   display: head,
   plan: plan.steps,
   firstStep: plan.steps[0].replace(/^\d+\.\s*/, ""),
+  ...(plan.firstLine ? { firstLine: plan.firstLine } : {}),
   ...(plan.more ? { moreCount: plan.more } : {}),
   ...(plan.rest?.length ? { alsoDue: plan.rest } : {}),
   ...(plan.ahead ? { nextExam: plan.ahead } : {}),

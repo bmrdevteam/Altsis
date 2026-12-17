@@ -1,4 +1,4 @@
-import { DAY_ANSWER_STEP, fillDayBrief } from "../dayBriefFill.js";
+import { DAY_ANSWER_STEP, fillDayBrief, withFirstLine } from "../dayBriefFill.js";
 
 const brief = [
   "**12월 24일(목) 일정**\n- 09:50~10:35 과학 탐구(수업)",
@@ -57,5 +57,27 @@ describe("day-answer 단계", () => {
     expect(DAY_ANSWER_STEP.applies({ result: { text } }, env)).toBe(true);
     expect(DAY_ANSWER_STEP.run({ result: { text } }, env).result.text).toContain("**챙길 것**");
     expect(DAY_ANSWER_STEP.run({ result: { text, ask: {} } }, env).result.text).toBe(text);
+  });
+});
+
+describe("조언 답의 먼저 할 한 가지(daybrief r10·r12 db-first-step)", () => {
+  const line = "먼저 과학실 시약 점검부터 하세요. 오늘 08:20에 시각이 걸린 일이라 가장 먼저 다가옵니다.";
+  test("옮기지 않았으면 차례 목록 바로 앞에 넣는다", () => {
+    const answer = "바쁘시겠어요.\n\n1. 오늘 08:20 리마인더: 과학실 시약 점검\n2. 빈 시간 09:50~10:40(50분)에 겹친 일정 정리";
+    expect(withFirstLine(answer, line)).toBe(
+      `바쁘시겠어요.\n\n${line}\n1. 오늘 08:20 리마인더: 과학실 시약 점검\n2. 빈 시간 09:50~10:40(50분)에 겹친 일정 정리`,
+    );
+  });
+  test("이미 옮겼으면(띄어쓰기·줄바꿈이 달라도) 그대로, 목록이 없으면 끝에", () => {
+    const copied = `먼저 과학실 시약 점검부터 하세요.\n오늘 08:20에 시각이 걸린 일이라 가장 먼저 다가옵니다.\n1. 시약 점검`;
+    expect(withFirstLine(copied, line)).toBe(copied);
+    expect(withFirstLine("오늘은 일이 많지 않아요.", line)).toBe(`오늘은 일이 많지 않아요.\n\n${line}`);
+  });
+  test("day-answer 단계가 조언 턴에도 돈다", () => {
+    const env = { mode: "chat", turnFacts: { dayAdvice: { firstLine: line } } };
+    const text = "1. 시약 점검";
+    expect(DAY_ANSWER_STEP.applies({ result: { text } }, env)).toBe(true);
+    expect(DAY_ANSWER_STEP.run({ result: { text } }, env).result.text).toBe(`${line}\n1. 시약 점검`);
+    expect(DAY_ANSWER_STEP.run({ result: { text, confirmation: {} } }, env).result.text).toBe(text);
   });
 });
