@@ -220,7 +220,7 @@ export const runAlterAgent = async ({
   };
 
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등. 미리 읽기도 쓴다.
-  const turnFacts = newTurnFacts(runnable, { openWork: opener && allowListedTool(opener, skillGate) ? opener.openFamily : null });
+  const turnFacts = newTurnFacts(runnable, opener && allowListedTool(opener, skillGate) ? { openWork: opener.openFamily, openTool: opener.openTool } : {});
   // 미리 읽기(agent/preload.js). 기억·날짜 행사·보낸 사람·진도·사진을 한꺼번에 읽는다.
   const preloaded = await stageTrace.run("preload", () =>
     preloadTurn({ ctx, input, student: Boolean(skillGate?.actor?.student), tools: runnable, toolCtx: { ...ctx, turnFacts, userMessage: String(input.message || "") } }) // 화면 데이터를 실으면 화면 읽기 도구를 뺀다
