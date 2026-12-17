@@ -66,7 +66,9 @@ const RULES = [
     tool: "get_my_day",
     why: "그날·그 주의 내 수업·일정·할 일을 묻거나 무엇부터 할지 묻는 말이라 하루 정리로 일정·할 일·다가오는 수업을 함께 봐야 합니다(수업 수·요일은 그 결과대로)",
     // 하루 정리가 이미 읽는 원천. 그 뒤에 따로 부르면 모델 호출만 한 번 더 든다(r5 조언 4문제 4.2~4.7 Alt, 할 일·결재 다시 읽음).
-    covers: ["get_my_todos", "get_pending_approvals", "get_my_calendar", "get_my_courses"],
+    // 그날·그 기간의 학교 일정도 하루 정리에 있다(r2 db2-before-consult: 하루 정리 뒤 get_calendar·get_my_todos를 또 읽음).
+    // 부른 뒤에는 이 도구들을 목록에서 뺀다(services/alterLiveTools.js afterReads).
+    covers: ["get_my_todos", "get_pending_approvals", "get_my_calendar", "get_my_courses", "get_calendar"],
   },
   {
     // 학교 행사 기간(기말고사·방학 등)을 두고 어떻게 할지 묻는 말. 그 행사가 언제인지·며칠 남았는지는 일정에만 있다.
