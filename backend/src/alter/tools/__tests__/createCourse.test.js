@@ -162,4 +162,15 @@ describe("create_course(#1159 P1-11)", () => {
     await expect(tool.commit(ctx({ season, calls }), card.input, { pin: card.pin })).rejects.toThrow(/바뀐 것이 있습니다/);
     expect(calls).toHaveLength(0);
   });
+
+  test("턴 앞 사실: 시키는 말이면 필수 칸만 미리 알리고, 묻기만 하거나 수업 편집 화면이면 읽지 않는다", async () => {
+    const note = await tool.preread(ctx(), "환경 과학 수업 새로 개설해 줘");
+    expect(note).toContain("「수업 목표」");
+    expect(note).not.toContain("비고");
+    expect(note).toContain("첫 create_course");
+    expect(await tool.preread(ctx(), "내 수업 몇 개야?")).toBe("");
+    expect(await tool.preread(ctx({ pageContext: { pageType: "syllabus-edit" } }), "환경 과학 수업 새로 개설해 줘")).toBe("");
+    const noRequired = { ...SEASON(), formSyllabus: { data: [] } };
+    expect(await tool.preread(ctx({ season: noRequired }), "환경 과학 수업 새로 개설해 줘")).toBe("");
+  });
 });
