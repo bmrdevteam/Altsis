@@ -10,7 +10,7 @@
         "unpublish",
         "move"
       ],
-      "description": "create 새 글(비공개 초안, 공개하라고 했으면 publish), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기"
+      "description": "create 새 글(공개하라면 공개 글, 아니면 비공개 초안), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기"
     },
     "board": {
       "description": "보드 이름. 비우면 지금 연 보드",

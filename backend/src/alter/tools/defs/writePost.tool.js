@@ -30,7 +30,7 @@ const input = z
   .object({
     action: z
       .enum(["create", "edit", "publish", "unpublish", "move"])
-      .describe("create 새 글(비공개 초안, 공개하라고 했으면 publish), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기"),
+      .describe("create 새 글(공개하라면 공개 글, 아니면 비공개 초안), edit 내 글 고치기, publish 공개, unpublish 비공개로, move 다른 보드로 옮기기"),
     board: z.string().trim().max(80).optional().describe("보드 이름. 비우면 지금 연 보드"),
     post: z.string().trim().max(TITLE_MAX).optional().describe("create 말고: 글의 id 또는 제목(일부). 비우면 지금 연 글"),
     to: z.string().trim().max(80).optional().describe("move: 옮길 보드 이름(비우면 옮길 수 있는 보드만 보여 줌)"),
@@ -291,7 +291,7 @@ const writePost = defineTool({
   label: "보드 글쓰기",
   activity: "보드에 글 올리는 중",
   description:
-    "보드에 글(안내문·자료)을 비공개 초안으로 올리거나, 글 제목·본문 고치기(내 글, 학교 관리자는 남의 공개 글도)·내 글 공개·비공개로 바꾸기·다른 보드로 옮기기를 합니다.",
+    "보드에 글(안내문·자료)을 올리거나(공개하라면 공개 글, 아니면 비공개 초안), 글 제목·본문 고치기(내 글, 학교 관리자는 남의 공개 글도)·내 글 공개·비공개로 바꾸기·다른 보드로 옮기기를 합니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -308,7 +308,7 @@ const writePost = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "보드에 글 올리기·내 글 고치기·공개·비공개·옮기기: write_post(새 글은 비공개 초안, 사용자가 공개로 올리라고 했으면 publish: true). 내 글 일부를 바꿔 쓰려면 edit를 바꿀 것 없이 불러 본문을 먼저 보세요.",
+    "보드에 글 올리기·내 글 고치기·공개·비공개·옮기기: write_post(새 글은 공개하라면 publish: true로 공개 글, 아니면 비공개 초안). 내 글 일부를 바꿔 쓰려면 edit를 바꿀 것 없이 불러 본문을 먼저 보세요.",
   ],
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
