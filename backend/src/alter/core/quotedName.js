@@ -86,6 +86,14 @@ export const sentenceAbout = (message, name) => {
   return hit.replace(/\u0000/g, "「」").trim();
 };
 
+/**
+ * 따옴표 안이 문장(마침표·물음표·느낌표로 끝남)인 것만 비운 말. 그런 따옴표 글은 이름이 아니라 저장·게시할 내용이다.
+ * 업무 갈래를 고를 때 쓴다: 「학교 맥락에 추가해 줘: '… 채점은 절대평가로 한다.'」의 「채점」이 활동·평가 갈래를 열어
+ * 쓰지 않을 도구 스키마를 실었다(2026-12-17 regress r6). 「'봄 소풍 신청서' 만들어 줘」 같은 이름은 그대로 둔다.
+ */
+export const withoutQuotedSentences = (message) =>
+  String(message || "").replace(QUOTED, (all, ...groups) => (/[.!?。…]\s*$/.test(groups.slice(0, 6).find(Boolean) || "") ? "「」" : all));
+
 /** 따옴표 안의 글을 비운 말(제목·본문 글자가 요청의 말로 읽히지 않게). */
 export const withoutQuoted = (message) => String(message || "").replace(QUOTED, "「」");
 
