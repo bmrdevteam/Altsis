@@ -23,3 +23,13 @@ const DAY_ADVICE_RE =
 
 /** 하루·며칠을 두고 무엇부터·무엇 전에 할지(조언)를 묻는가. */
 export const asksDayAdvice = (message) => DAY_ADVICE_RE.test(String(message || ""));
+
+// 날짜·기간을 짚고 그날 내 수업·일정·할 일을 묻거나 정리해 달라는 말. 답의 바탕은 하루 정리(get_my_day) 하나다.
+// 2026-12-17 daybrief r4: 「12월 18일 내 수업 몇 개야?」에 get_my_courses+get_calendar를 섞어 「기말고사라 휴강」을 지어냈고,
+// 「21일부터 25일까지 한눈에 정리」에 get_calendar로 25일(금)을 주말이라 적었다. 날짜·수업 수·요일은 get_my_day가 코드로 센다.
+// 「학교 일정」만 묻는 말은 학교 일정 도구(get_calendar)가 맞는 답이라 뺀다.
+const DAY_VIEW_RE =
+  /(\d{1,2}\s*월\s*\d{1,2}\s*일|오늘|내일|모레|이번\s*주|다음\s*주|[월화수목금토]요일)[^?!\n]{0,24}(?:(?:수업|(?<!학교\s?)일정|할\s*일)[^?!\n]{0,12}(?:몇|뭐|무엇|있어|있나|있는지|알려|정리|보여)|한눈에|정리해)/;
+
+/** 날짜·기간의 내 수업·일정·할 일을 묻거나 정리해 달라는가. */
+export const asksDayView = (message) => DAY_VIEW_RE.test(String(message || ""));

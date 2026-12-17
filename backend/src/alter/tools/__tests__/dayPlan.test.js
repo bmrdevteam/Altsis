@@ -1,5 +1,5 @@
 import { adviceAnswer, dayPlan, PLAN_LIMIT } from "../lib/dayPlan.js";
-import { asksDayAdvice } from "../../routing/rules/dayAsk.js";
+import { asksDayAdvice, asksDayView } from "../../routing/rules/dayAsk.js";
 
 // 2026-12-17 daybrief r2: 조언 질문에도 하루 전체를 늘어놓고, 먼저 할 것은 늘 겹침 조정이었다.
 const today = "2026-12-17";
@@ -20,6 +20,8 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
     expect(plan.steps[1]).toMatch(/^2\. 빈 시간 10:40~11:20\(40분\)에 겹친 일정 정리/);
     expect(plan.steps[2]).toMatch(/^3\. 빈 시간 13:00~13:50\(50분\)에 마감 전 확인: 「수행평가 제출」/);
     expect(plan.more).toBe(1);
+    // 고르지 못한 것은 수만 주지 않고 이름으로 준다(r4 db-first-step: 「2가지 더」라 하고 마감을 빼고 다른 줄로 채움).
+    expect(plan.rest).toEqual(["채점 6건"]);
   });
 
   test("시각이 지난 일은 빼되, 지난 리마인더는 지금 할 일로 남긴다", () => {
@@ -52,13 +54,14 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
   });
 
   test("답에는 일정 전체 대신 plan과 첫 단계만 싣는다", () => {
-    const plan = { steps: ["1. 오늘 08:20 리마인더: 출장 서류 내기", "2. 채점 6건"], more: 3 };
+    const plan = { steps: ["1. 오늘 08:20 리마인더: 출장 서류 내기", "2. 채점 6건"], more: 3, rest: ["마감 전 확인: 「탐구 보고서」 17:00"] };
     const answer = adviceAnswer({ head: "오늘 수업 2개", plan, freeTime: "10:40~11:20(40분)" });
     expect(answer.plan).toEqual(plan.steps);
     expect(answer.firstStep).toBe("오늘 08:20 리마인더: 출장 서류 내기");
     expect(answer.moreCount).toBe(3);
     expect(answer.summary).toMatch(/plan의 차례대로 2가지/);
-    expect(answer.summary).toMatch(/3가지가 더/);
+    expect(answer.summary).toMatch(/3가지는 alsoDue/);
+    expect(answer.alsoDue).toEqual(["마감 전 확인: 「탐구 보고서」 17:00"]);
     expect(answer).not.toHaveProperty("agenda");
   });
 });
@@ -88,5 +91,14 @@ describe("시험 기간은 학교 일정만, 「시험 전에」는 다가오는
     const plan = dayPlan({ ...base, to: "2026-12-23", events });
     expect(plan.ahead).toBe("12월 21일(월)~12월 23일(수) 2학기 기말고사 주간");
     expect(adviceAnswer({ head: "h", plan }).nextExam).toBe(plan.ahead);
+  });
+});
+
+describe("날짜·기간의 내 수업·일정을 묻는 말(하루 정리가 바탕)", () => {
+  test.each(["12월 18일 내 수업 몇 개야?", "다음 주 12월 21일부터 25일까지 한눈에 정리해 줘", "내일 일정 뭐 있어?", "금요일 할 일 알려 줘"])("%s", (text) => {
+    expect(asksDayView(text)).toBe(true);
+  });
+  test.each(["내일 3시에 회의 일정 추가해 줘", "다음 주 화요일 회의 옮겨 줘", "수업 계획서 보여 줘", "기말고사 범위가 어디야?", "이번 주 학교 일정을 알려 줘"])("%s는 아님", (text) => {
+    expect(asksDayView(text)).toBe(false);
   });
 });
