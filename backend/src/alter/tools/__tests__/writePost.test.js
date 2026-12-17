@@ -31,6 +31,14 @@ const ctx = (extra = {}) => ({
 });
 
 describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기", () => {
+  test("모델이 공개로 넣었지만 말이 정하지 않아 초안이면 까닭은 카드가 아니라 모델에게만 간다(#1757 50R)", async () => {
+    const userMessage = "기말 보드에 '글D'를 새로 써 줘. 본문은 '공개 점검이야. 공개로 올려 줘.'";
+    const plan = await writePost.propose(ctx({ userMessage }), { action: "create", board: "기말", title: "글D", content: "공개 점검이야. 공개로 올려 줘.", publish: true });
+    expect(plan.summary).toMatch(/비공개 초안으로 올립니다/);
+    expect(plan.summary).not.toMatch(/답에서/);
+    expect(plan.followUp).toMatch(/답에서 공개한다고 말하지 마세요/);
+  });
+
   test("새 글은 비공개 초안이라고, 분량과 첫 줄을 카드에 적는다", async () => {
     const plan = await writePost.propose(ctx(), {
       action: "create",
@@ -84,6 +92,10 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(plan.pin).toMatch(/^p+:\d+$/);
     const missing = await writePost.propose(ctx(), { action: "edit", board: "기말", post: "수행평가", title: "x" });
     expect(missing.summary).toMatch(/「수행평가」가 들어간 고칠 수 있는 글이 없습니다\. 고칠 수 있는 글: 「기말고사 범위 안내」/);
+     expect(missing.summary).not.toMatch(/action create/);
+    // 공개할 글을 못 찾으면 새 글일 수 있다고 알린다(#1757 50R)
+    const publishNew = await writePost.propose(ctx(), { action: "publish", board: "기말", post: "50R 공개 글" });
+    expect(publishNew.summary).toMatch(/새 글을 공개로 올리라는 뜻이면 action create/);
   });
 
   test("제목 없이 고치면 글 화면에서 연 내 글을 고른다", async () => {

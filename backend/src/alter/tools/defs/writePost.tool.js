@@ -12,7 +12,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { wordsAbout } from "../../core/quotedName.js";
 import { defineTool } from "../defineTool.js";
-import { publishesLater } from "../lib/afterSaveSteps.js";
+import { asksToPublishNew, draftInsteadNote, withFollowUp } from "../lib/publishAsk.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, missingBoardAsk, moveChoices, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
@@ -129,13 +129,7 @@ const alertWordsFor = async (ctx, board) => {
       : " 보드 알림 설정에 따라 새 글 알림이 갈 수 있습니다.";
 };
 
-/** 새 글을 지금 공개로 올리라고 했는가(#787). 모델이 publish를 넣어도 말에 없으면 초안. 비공개·공개 전·남은 일로 적은 공개(#866)는 아님. */
-const PUBLISH_ASK_RE = /(?<!비)공개(?:\s*(?:로|글로|해|하|돼|되|된|까지|상태))|(?:게시|발행)(?:\s*(?:해|하))|모두(?:가|에게)\s*보이게/;
-const PUBLISH_NOT_RE = /(공개\s*(?:하지|말|전|는\s*나중|는\s*아직|안\s*해|않))|비공개/;
-export const asksToPublishNew = (request, ctx) => {
-  const text = String(request || "");
-  return PUBLISH_ASK_RE.test(text) && !PUBLISH_NOT_RE.test(text) && !publishesLater(ctx);
-};
+export { asksToPublishNew, draftInsteadNote };
 
 /** 공개·비공개 바꾸기와 옮기기의 카드. 모두 내 글만(plan이 writerOnlyError로 거른다). */
 const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
@@ -250,7 +244,8 @@ const plan = async (ctx, asked) => {
     }
     return {
       summary: `${label}에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올립니다(${shape}). 공개하기 전에는 나만 보고 알림도 가지 않습니다.${twin.card}`,
-      ...(twin.followUp ? { followUp: twin.followUp } : {}), card: postCard(boardLabel(board), data, false),
+      // 초안이 된 까닭은 카드가 아니라 모델에게만(followUp) 준다.
+      ...withFollowUp(twin.followUp, draftInsteadNote(_asked, publish, ctx?.taskRequest || ctx?.userMessage)), card: postCard(boardLabel(board), data, false),
       input: { ...rest, board: idText(board) },
     };
   }

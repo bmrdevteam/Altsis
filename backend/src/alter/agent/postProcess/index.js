@@ -15,6 +15,8 @@ export { POST_STEPS, FINAL_TEXT_STEP } from "./steps.js";
 export const createStageTrace = (modelCalls = () => 0, { onError } = {}) => {
   const turnStarted = Date.now();
   const stages = [];
+  // 지금 도는 단계 이름(안쪽 단계가 앞). 모델 호출 비용을 단계별로 적는 데 쓴다(agent/turnCost.js).
+  const running = [];
   /**
    * @template T
    * @param {string} name
@@ -27,6 +29,7 @@ export const createStageTrace = (modelCalls = () => 0, { onError } = {}) => {
     const callsBefore = modelCalls();
     const row = { name, needsModel, at: started - turnStarted, ms: 0, modelCalls: 0 };
     stages.push(row);
+    running.push(name);
     try {
       return await fn();
     } catch (err) {
@@ -34,6 +37,7 @@ export const createStageTrace = (modelCalls = () => 0, { onError } = {}) => {
       logger.error(`alter agent stage ${name} failed: ${row.error}`);
       throw err;
     } finally {
+      running.splice(running.lastIndexOf(name), 1);
       row.ms = Date.now() - started;
       row.modelCalls = modelCalls() - callsBefore;
       if (row.error && typeof onError === "function") onError(name);
@@ -43,7 +47,7 @@ export const createStageTrace = (modelCalls = () => 0, { onError } = {}) => {
   const skip = (name, { needsModel = false } = {}) => {
     stages.push({ name, needsModel, at: Date.now() - turnStarted, ms: 0, modelCalls: 0, skipped: true });
   };
-  return { stages, run, skip };
+  return { stages, run, skip, active: () => running[running.length - 1] || "" };
 };
 
 /**

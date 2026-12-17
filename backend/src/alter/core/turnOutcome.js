@@ -23,7 +23,9 @@ export const OUTCOME_STATES = Object.freeze(["pending", "asked", "drafted", "uns
 export const turnOutcome = ({ steps = [], confirmation = null, ask = null, draft = null, writeTools = new Set() } = {}) => {
   const writes = [...new Set((Array.isArray(steps) ? steps : []).map((step) => step?.name).filter((name) => name && writeTools?.has?.(name)))];
   if (confirmation) {
-    const card = String(confirmation.title || "").trim();
+    // 카드 내용(요약)도 싣는다: 답이 카드와 다른 값(카드는 비공개 초안인데 답은 공개)을 말하는지 대조한다(#1757 50R).
+    const said = String(confirmation.summary || "").trim().slice(0, 400);
+    const card = [String(confirmation.title || "").trim(), said].filter(Boolean).join(" — ");
     return { state: "pending", writes, ...(card ? { card } : {}) };
   }
   if (ask) return { state: "asked", writes };

@@ -6,7 +6,7 @@
 
 import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
-import { addUsage } from "../core/usage.js";
+import { createTurnCost, withNestedCost } from "./turnCost.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
 import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
 import { buildTurnTools, createWorkOpener, newTurnFacts } from "./turnTools.js";
@@ -151,10 +151,10 @@ export const runAlterAgent = async ({
   const opener = createWorkOpener({ runnable, deps, mode: resolvedMode, skillGate, owned: ownedTools });
   if (opener && allowListedTool(opener, skillGate)) runnable.push(guardToolExecute(opener, skillGate));
 
-  let tokenUsage = null;
   // 이번 턴의 모델 호출 수. 단계 기록이 단계별로 나눠 세고, 턴 기록이 감사 로그에 남긴다(agent/turnTrace.js).
   let modelCalls = 0;
-  const { stages: stageTrace, notes: traceNotes, record: recordTrace } = createTurnTracer({ ctx, skillGate, mode: resolvedMode, modelCalls: () => modelCalls, tokens: () => tokenUsage });
+  const { stages: stageTrace, notes: traceNotes, record: recordTrace } = createTurnTracer({ ctx, skillGate, mode: resolvedMode, modelCalls: () => modelCalls, tokens: () => cost.usage() });
+  const cost = createTurnCost(stageTrace); // 모델 호출마다 단계·입력·출력 토큰(agent/turnCost.js)
   const generate = async (turn) => {
     modelCalls += 1;
     if (typeof provider.generate === "function") {
@@ -165,7 +165,7 @@ export const runAlterAgent = async ({
         toolChoice: turn.toolChoice,
         forceFinal: turn.forceFinal,
       });
-      tokenUsage = addUsage(tokenUsage, result?.tokenUsage || result?.usage);
+      cost.add(result?.tokenUsage || result?.usage, { tools: Array.isArray(turn.tools) ? turn.tools.length : 0 });
       return {
         text: maskSensitiveText(result?.text || "").text,
         toolCalls: Array.isArray(result?.toolCalls) ? result.toolCalls : [],
@@ -201,13 +201,13 @@ export const runAlterAgent = async ({
         maxTokens: limits.maxTokens ?? provider.maxTokens,
         scriptedPlan: provider.scriptedPlan,
       }), { delayMs: provider.retryDelayMs, onRetry: () => { modelCalls += 1; } });
-      tokenUsage = addUsage(tokenUsage, result.usage);
+      cost.add(result.usage, { tools: Array.isArray(turn.tools) ? turn.tools.length : 0 });
       return {
         text: maskSensitiveText(result.text || "").text,
         toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [],
       };
     } catch (err) {
-      if (typeof provider.onError === "function") provider.onError(err, tokenUsage);
+      if (typeof provider.onError === "function") provider.onError(err, cost.usage());
       throw err;
     }
   };
@@ -316,7 +316,7 @@ export const runAlterAgent = async ({
               maxTokens: limits.maxTokens ?? provider.maxTokens,
             });
             if (!out) return null;
-            tokenUsage = addUsage(tokenUsage, out.usage);
+            cost.add(out.usage);
             return { text: maskSensitiveText(out.text).text };
           }
         : null;
@@ -338,8 +338,8 @@ export const runAlterAgent = async ({
   const state = await runSteps(POST_STEPS, { result, draftReview: null, text: "" }, env, stageTrace); // postProcess/steps.js 순서대로
   const { draftReview } = state;
 
-  if (typeof provider.onComplete === "function") provider.onComplete(tokenUsage);
-  const reportedUsage = addUsage(tokenUsage, result.nestedUsage);
+  if (typeof provider.onComplete === "function") provider.onComplete(cost.usage());
+  const reportedUsage = cost.reported(result.nestedUsage);
 
   const toolNames = (result.steps || [])
     .filter((step) => step?.status === "done" && step.name && step.name !== "_parse")
@@ -368,7 +368,7 @@ export const runAlterAgent = async ({
     // 학교 맥락을 실었으면 말풍선에 짧은 표시를 단다(#878).
     ...(schoolContext ? { schoolContext: true } : {}),
     // 단계 기록과 붙은 노트 id(사용자 글 없음). 감사 로그에도 턴 기록으로 남는다(agent/turnTrace.js).
-    stages: stageTrace.stages,
+    stages: stageTrace.stages, cost: withNestedCost(cost.rows(), result.nestedUsage), // 호출별 토큰(측정 화면이 기록)
     turnNoteIds: turnNotes.applied.map((note) => note.id),
   };
 };

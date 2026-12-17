@@ -9,6 +9,9 @@ describe("remember: 부탁한 말꼴만 저장 요청으로 본다 (#878)", () =
     "내 담당은 2학년이라고 기억에 저장해 줘",
     "잊지 마, 금요일엔 회의가 있어",
     "please remember that I teach math",
+    "학교 맥락에 추가해 줘: '[피클 시험] 50R 학교 맥락 — 이 학교 채점은 절대평가로 한다.'",
+    "학교 맥락으로 '점검 요일은 목요일이야'를 넣어 줘",
+    "개인 기억에 '답은 짧게'를 적어 줘",
   ])("부탁: %s", (text) => expect(askedToRemember(text)).toBe(true));
 
   test.each([
@@ -16,6 +19,8 @@ describe("remember: 부탁한 말꼴만 저장 요청으로 본다 (#878)", () =
     "내 기억 목록 보여 줘",
     "기억나는 게 있어?",
     "이 게시글 요약해 줘",
+    "학교 맥락에 뭐가 들어 있어?",
+    "이 글을 보드에 올려 줘: '학교 맥락에 추가해 줘'",
   ])("부탁 아님: %s", (text) => expect(askedToRemember(text)).toBe(false));
 });
 

@@ -47,3 +47,21 @@ test("활동 카드 표에 문항마다 유형·보기·정답이 보이고, 넘
   expect(big.fields).toHaveLength(12);
   expect(big.fields[11]).toEqual({ label: "그 밖", value: "문항 5개 더(활동 화면에서 봄)" });
 });
+
+test("활동 카드 문항에 말한 필수·선택이 보이고, 말하지 않은 문항은 표기 없음(#1787)", () => {
+  const spec = {
+    kind: "survey",
+    title: "[피클 시험] 50R 혼합 활동",
+    questions: [
+      { label: "참여할 수 있나요?", type: "radio", options: ["예", "아니오"], required: true },
+      { label: "하고 싶은 말", type: "textarea", required: false },
+      { label: "남길 말", type: "text" },
+    ],
+  };
+  const rows = activityCardTable({ boardName: "보드", spec, body: activityBody(spec) }).fields.slice(4);
+  expect(rows.map((row) => row.value)).toEqual([
+    "[객관식·필수] 참여할 수 있나요? · 보기: 예 / 아니오",
+    "[서술형·선택] 하고 싶은 말",
+    "[단답] 남길 말",
+  ]);
+});
