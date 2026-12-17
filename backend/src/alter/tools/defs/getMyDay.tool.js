@@ -27,7 +27,7 @@ import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/
 import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
 import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, waitingLine } from "../lib/todoProjection.js";
 import { stated, withMustSay } from "../../core/counts.js";
-import { asksDayAdvice, asksDayDetail, asksLessonPrep } from "../../routing/rules/dayAsk.js";
+import { asksDayAdvice, asksDayDetail, asksFreeTimeUse, asksLessonPrep } from "../../routing/rules/dayAsk.js";
 import { adviceAnswer, dayPlan } from "../lib/dayPlan.js";
 import { calendarWeekShift, classPrepLines, prepWeekShift, viewSpan } from "../lib/dayPrep.js";
 
@@ -289,7 +289,7 @@ const getMyDay = defineTool({
           ? [stated("다가오는 일", aheadLines.find((line) => EXAM_RE.test(line)))]
           : [];
       // 조언을 물으면 답 꼴이 다르다: 코드가 고른 2~3개 차례만 싣는다(dayPlan).
-      const plan = asksDayAdvice(message) && !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks }) : null;
+      const plan = asksDayAdvice(message) && !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
       const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
       if (plan?.steps.length) return adviceAnswer({ lead, head, plan, freeTime, busiest: busiest?.line, passed, notRead, mustSay: withMustSay(plan.ahead && EXAM_RE.test(message) ? [stated("다가오는 시험", plan.ahead)] : []) }); // 조언은 시험을 물었을 때만 시험이 꼭 말할 사실(r5: 「뭐부터」에 시험 주간을 끼워 넣는 되돌림)
       const extrasNote = [

@@ -9,6 +9,8 @@
  *  2. due가 가장 이른 것부터 PLAN_LIMIT개를 고른다(지난 due는 뺀다. 지난 리마인더만 남김).
  *  3. 하루를 볼 때는 시각이 정해지지 않은 일(겹침 조정·마감 전 확인·할 일)을 due 전에 시작하는 빈 시간에 하나씩 넣는다.
  *  4. 고른 것을 하는 시각 차례로 늘어놓는다.
+ *  「빈 시간에 뭘」(freeOnly)은 빈 칸에 넣을 일을 묻는다. 시각이 정해진 일(리마인더·수업 전 확인)은 빈 시간의 일이 아니라
+ *  고르지 않고 alsoDue로 돌린다(r8 db-free-time: 첫 줄이 빈 시간 전의 08:20 리마인더였다).
  */
 
 import { dayLabel, eventSpan } from "./dayAgenda.js";
@@ -57,7 +59,7 @@ const examChecks = (events = [], nowStamp = "") =>
  * }} input
  * @returns {{ steps: string[], more: number, rest: string[], ahead: string }} rest: 고르지 못한 것 가운데 due가 이른 3개, ahead: 아직 시작하지 않은 첫 시험 기간(「시험 전에」 질문의 기준)
  */
-export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], reminders = [], closing = [], todos = [], blocks = [] }) => {
+export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], reminders = [], closing = [], todos = [], blocks = [], freeOnly = false }) => {
   const end = `${to} 23:59`;
   const candidates = [
     ...reminders.map((r) => ({
@@ -72,7 +74,8 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
     ...todos.map((line) => ({ due: end, line: String(line).replace(/^\d+\.\s*/, "") })),
   ].filter((c) => c.due && (c.due >= nowStamp || c.overdue));
   const sorted = [...candidates].sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
-  const chosen = sorted.slice(0, PLAN_LIMIT);
+  const loose = sorted.filter((c) => !c.fixed && !c.overdue);
+  const chosen = (freeOnly && blocks.length && loose.length ? loose : sorted).slice(0, PLAN_LIMIT);
   // 빈 시간에 넣기(하루만): 시각이 정해지지 않은 일을 due 전에 시작하는 빈 칸에 하나씩.
   const free = [...(blocks || [])];
   const day = blocks.length ? to : ""; // 빈 시간은 하루를 볼 때만 셈(get_my_day days 1)
@@ -89,7 +92,7 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
   const ahead = next ? `${dayLabel(next.span.from)}${next.span.to > next.span.from ? `~${dayLabel(next.span.to)}` : ""} ${next.exam.title}` : "";
   // 고르지 못한 것은 수만 주면 모델이 그 자리를 다른 줄(다가오는 시험)로 채웠다(r4 db-first-step: 「2가지 더」라 하고 17:00 마감을 빼고 시험 주간만 적음).
   // 다음 것들의 이름을 due 차례로 준다.
-  const rest = sorted.slice(PLAN_LIMIT, PLAN_LIMIT + REST_LIMIT).map((c) => clip(c.line, 90));
+  const rest = sorted.filter((c) => !chosen.includes(c)).slice(0, REST_LIMIT).map((c) => clip(c.line, 90));
   return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), more: Math.max(0, candidates.length - chosen.length), rest, ahead };
 };
 
