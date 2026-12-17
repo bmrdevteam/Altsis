@@ -14,6 +14,7 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
+import { readPreread } from "../lib/readPreread.js";
 import { LIBRARY_SKILL_LABELS } from "../lib/aiSkillLabels.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
@@ -250,6 +251,7 @@ export default defineTool({
   },
   promptHints: ["학교 공식 지침·학습정보: manage_ai_library."],
   include: (deps = {}) => wantsBoardWork(deps, "schoolAi"),
+  preread: readPreread({ plan, read: { action: "list" }, heading: "학교 AI 라이브러리 지금 항목" }),
   async verify(ctx, data, done = {}) {
     if (!done.expect) return null;
     const gate = await schoolAiGate(ctx, { notManager: NOT_MANAGER, alterOff: ALTER_OFF });

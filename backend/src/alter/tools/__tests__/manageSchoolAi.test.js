@@ -113,6 +113,13 @@ describe("manage_school_ai", () => {
     expect(unlinked.card.card.fields.find((f) => f.label === "바뀐 뒤").value).toBe("수업 설계 지침");
   });
 
+  test("턴 앞 미리 읽기: 관리자면 지금 설정을 싣고, 관리자가 아니면 싣지 않는다(newtools r11 sai-student-on)", async () => {
+    const note = await tool.preread(setup(configured()).ctx, "학생들도 Alter 쓰게 해 줘");
+    expect(note).toContain("[학교 AI 지금 설정");
+    expect(note).toContain("show action을 부르지 마세요");
+    expect(await tool.preread(setup(configured(), { user: member }).ctx, "학생들도 Alter 쓰게 해 줘")).toBe("");
+  });
+
   test("관리자가 아니거나 학원 Alter가 꺼져 있으면 읽지도 바꾸지도 않고, 카드 뒤 설정이 바뀌면 저장하지 않는다", async () => {
     expect((await tool.propose(setup(configured(), { user: member }).ctx, { action: "show" })).summary).toBe("학교 AI 권한과 스킬 자료는 그 학교 관리자만 바꿀 수 있습니다.");
     expect((await tool.propose(setup(configured(), { alterOn: false }).ctx, { action: "show" })).summary).toContain("Alter가 꺼져");
