@@ -112,7 +112,7 @@ export const FINAL_CHECKS = [
       const missing = [
         ...turn.unread(),
         ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName }),
-        ...unbackedWrite({ text, called: turn.called, byName: turn.byName }),
+        ...unbackedWrite({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
         // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
         ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
       ];

@@ -3,11 +3,14 @@
  * 설정 › Alter › 기억 화면의 항목별 「고치기·지우기」와 같은 서비스(services/alterMemories.js, alterSchoolMemories.js)를 부른다.
  * 대상은 지금 저장된 목록에서 사용자가 준 글로 하나만 고른다: 똑같은 글이 먼저, 없으면 그 글을 품은 항목.
  * 여럿이 맞으면 고르지 않고 후보를 돌려준다(다른 기억을 지우지 않게).
+ * 카드에 싣는 값은 도구 입력 형식(remember의 zod)에 있는 칸뿐이다. 항목 id를 실으면 카드를 만들 때 입력 검사에서 막혔다(#1768).
+ * 그래서 카드에는 고른 항목의 원문을 target으로 싣고, 누를 때 같은 원문의 항목을 다시 찾는다(그사이 바뀌었으면 막는다).
  */
 import { listMemories, updateMemory, deleteMemory, checkMemoryContent } from "../../../services/alterMemories.js";
 import { canWriteSchoolMemory, deleteSchoolMemory, listSchoolMemories, updateSchoolMemory } from "../../../services/alterSchoolMemories.js";
 import { schoolOf, storeName } from "./memoryStores.js";
 import { quoteWith } from "../../core/particle.js";
+import { AlterError } from "../../core/errors.js";
 
 const squash = (text) => String(text || "").replace(/[「」'"]/g, "").replace(/\s+/g, "").toLowerCase();
 
@@ -50,7 +53,7 @@ export const proposeMemoryEdit = async (ctx, data, store) => {
     return {
       title: `${where} 지우기`,
       summary: `${where}의 ${quoteWith(clip(old.content), "을/를")} 지웁니다(되돌릴 수 없음).`,
-      input: { ...data, store, id: old._id, target: old.content },
+      input: { ...data, store, target: old.content },
       card: { fields: [{ label: "지울 곳", value: where }, { label: "지울 내용", value: old.content }] },
     };
   }
@@ -58,23 +61,29 @@ export const proposeMemoryEdit = async (ctx, data, store) => {
   return {
     title: `${where} 고치기`,
     summary: `${where}의 ${quoteWith(clip(old.content), "을/를")} ${quoteWith(clip(text), "으로/로")} 고칩니다.`,
-    input: { ...data, store, id: old._id, target: old.content, content: text },
+    input: { ...data, store, target: old.content, content: text },
     card: { fields: [{ label: "고칠 곳", value: where }, { label: "지금", value: old.content }, { label: "바꿀 내용", value: text }] },
   };
 };
 
-/** 카드를 누른 뒤 저장. */
+/** 카드를 누른 뒤 저장. 카드에 적힌 원문과 똑같은 항목 하나를 다시 찾는다. */
 export const commitMemoryEdit = async (ctx, data) => {
   const where = storeName(data.store);
-  const base = { academyId: ctx.academyId, id: data.id };
+  const key = squash(data.target);
+  const same = (await listOf(ctx, data.store)).filter((row) => squash(row.content) === key);
+  if (same.length !== 1) {
+    throw new AlterError("INVALID_INPUT", 409, `카드를 만든 뒤 ${quoteWith(where, "이/가")} 바뀌어 고칠 항목을 하나로 정하지 못했습니다. 다시 요청해 주세요.`);
+  }
+  const id = same[0]._id;
+  const base = { academyId: ctx.academyId, id };
   if (data.action === "remove") {
     if (data.store === "school") await deleteSchoolMemory({ ...base, user: ctx.user, schoolId: schoolOf(ctx) });
     else await deleteMemory({ ...base, userId: ctx.user?._id });
-    return { summary: `${where}에서 ${quoteWith(clip(data.target), "을/를")} 지웠습니다.`, expect: { id: data.id, removed: true, store: data.store } };
+    return { summary: `${where}에서 ${quoteWith(clip(data.target), "을/를")} 지웠습니다.`, expect: { id, removed: true, store: data.store } };
   }
   const saved =
     data.store === "school"
       ? await updateSchoolMemory({ ...base, user: ctx.user, schoolId: schoolOf(ctx), content: data.content })
       : await updateMemory({ ...base, userId: ctx.user?._id, content: data.content });
-  return { summary: `${where}의 항목을 ${quoteWith(clip(saved.content), "으로/로")} 고쳤습니다.`, expect: { id: data.id, content: saved.content, store: data.store } };
+  return { summary: `${where}의 항목을 ${quoteWith(clip(saved.content), "으로/로")} 고쳤습니다.`, expect: { id, content: saved.content, store: data.store } };
 };
