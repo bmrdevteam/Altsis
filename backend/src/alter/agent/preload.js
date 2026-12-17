@@ -22,7 +22,7 @@ const EMPTY_PROGRESS = { note: "", step: "", records: [] };
  *   progress: { note: string, step: string, records: unknown[] }, turnImages: unknown[], steps: string[],
  *   seed: { links: object[], facts: string[], note: string } | null, aiUsageNote: string, otherSchoolNote: string, moveBoardsNote: string, screenNote: string, toolNotes: string }>}
  */
-export const preloadTurn = async ({ ctx, input, student = false, tools }) => {
+export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx = ctx }) => {
   const now = input.now instanceof Date ? input.now : new Date();
   const [own, schoolNote, dateEventsNote, sender, progress, images, found, counts, aiUsageNote, otherSchoolNote, move, screenNote, toolNotes] = await Promise.all([
     // 본인 기억. 호출자가 넘기면 그 값을 쓰고, 아니면 로그인 사용자의 기억을 읽는다.
@@ -54,7 +54,8 @@ export const preloadTurn = async ({ ctx, input, student = false, tools }) => {
     // 화면이 보낸 데이터(agent/screenPreread.js). 실으면 tools에서 화면 읽기 도구를 뺀다.
     loadScreenNote({ ctx, message: input.message, tools }),
     // 실린 도구가 선언한 턴 앞 자료(agent/toolPrereads.js). 학생 턴에는 쓰기 도구가 없다.
-    student ? "" : loadToolPrereads({ ctx, message: input.message, tools }),
+    // toolCtx는 도구가 받는 문맥(turnFacts 포함): 미리 읽기가 그 턴에 쓸 갈래를 바로 열 수 있다(turnFacts.openWork).
+    student ? "" : loadToolPrereads({ ctx: toolCtx, message: input.message, tools }),
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));
