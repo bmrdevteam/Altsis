@@ -1,4 +1,4 @@
-import { requiredReads } from "../requiredReads.js";
+import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 
 const season = { formEvaluation: [{ label: "수행평가" }], subjects: { data: [["과학", "2학년 과학"]] } };
 const all = ["get_course_evaluations", "grade_responses"];
@@ -128,5 +128,18 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     expect(requiredReads({ message: "기말고사 기간에 수업 준비를 어떻게 하면 좋을까", season, toolNames: all })).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ tool: "get_my_calendar" })])
     );
+  });
+});
+
+describe("먼저 볼 도구를 턴 앞에 알림(2026-12-17 하루 정리: 다른 도구 먼저 부르고 되돌아가 비용 두 배)", () => {
+  test("get_my_day가 정해지면 도구 이름과 따로 부르지 않아도 되는 도구를 적는다", () => {
+    const tools = [...all, "get_my_day", "get_my_todos", "get_my_calendar"];
+    const note = requiredReadsNote(requiredReads({ message: "12월 18일 내 수업 몇 개야?", season, toolNames: tools }));
+    expect(note).toContain("먼저 볼 도구: get_my_day");
+    expect(note).toContain("get_my_calendar");
+    expect(note).toContain("따로 부르지 마세요");
+  });
+  test("정해진 도구가 없으면 빈 글", () => {
+    expect(requiredReadsNote(requiredReads({ message: "고마워", season, toolNames: all }))).toBe("");
   });
 });

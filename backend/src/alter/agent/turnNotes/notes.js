@@ -29,6 +29,7 @@ import { settingCandidateNote } from "../../tools/lib/settingsCandidates.js";
 import { asksToChange } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./local.js";
+import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 
 const isStudent = (t) => t.skillGate?.actor?.student === true;
 const hasTool = (t, name) => t.runnable.some((tool) => tool.name === name);
@@ -106,6 +107,15 @@ export const TURN_NOTES = [
   },
   { id: "screen-data", when: "화면이 데이터를 보냄(미리 읽음, agent/screenPreread.js)", text: (t) => t.screenNote || "" },
   { id: "tool-prereads", when: "실린 도구가 턴 앞 자료를 미리 읽음(agent/toolPrereads.js)", text: (t) => t.toolNotes || "" },
+  // 답하기 전에 꼭 볼 도구(agent/requiredReads.js)를 첫 호출 앞에 알린다. 되돌림과 같은 규칙이다.
+  {
+    id: "required-reads",
+    when: "이번 말에 먼저 볼 도구가 정해짐(requiredReads)",
+    text: (t) =>
+      requiredReadsNote(
+        requiredReads({ message: t.message, season: t.ctx.season, toolNames: t.runnable.map((tool) => tool.name), student: isStudent(t), screenRead: Boolean(t.screenNote) })
+      ),
+  },
   { id: "move-boards", when: "보드 화면에서 글을 다른 보드로 옮기는 일을 말함(미리 셈, #1261)", text: (t) => t.moveBoardsNote || "" },
   { id: "list-referent", when: "「두 번째 …」처럼 앞 답 번호 목록의 한 줄을 차례로 가리킴", text: (t) => listReferentNote(t.message, t.input?.history) },
   { id: "pasted-instruction", when: "붙여 넣은 글 안에 Alter에게 시키는 문장이 있음", text: (t) => pastedInstructionNote(t.message) },

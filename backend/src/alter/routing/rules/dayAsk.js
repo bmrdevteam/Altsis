@@ -29,7 +29,15 @@ export const asksDayAdvice = (message) => DAY_ADVICE_RE.test(String(message || "
 // 「21일부터 25일까지 한눈에 정리」에 get_calendar로 25일(금)을 주말이라 적었다. 날짜·수업 수·요일은 get_my_day가 코드로 센다.
 // 「학교 일정」만 묻는 말은 학교 일정 도구(get_calendar)가 맞는 답이라 뺀다.
 const DAY_VIEW_RE =
-  /(\d{1,2}\s*월\s*\d{1,2}\s*일|오늘|내일|모레|이번\s*주|다음\s*주|[월화수목금토]요일)[^?!\n]{0,24}(?:(?:수업|(?<!학교\s?)일정|할\s*일)[^?!\n]{0,12}(?:몇|뭐|무엇|있어|있나|있는지|알려|정리|보여)|한눈에|정리해)/;
+  /(\d{1,2}\s*월\s*\d{1,2}\s*일|오늘|내일|모레|이번\s*주|다음\s*주|[월화수목금토]요일)[^?!\n]{0,24}(?:(?:수업|(?<!학교\s?)일정|할\s*일)[^?!\n]{0,12}(?:(?<list>정리|보여)|몇|뭐|무엇|있어|있나|있는지|알려)|(?<sum>한눈에|정리해))/;
 
 /** 날짜·기간의 내 수업·일정·할 일을 묻거나 정리해 달라는가. */
 export const asksDayView = (message) => DAY_VIEW_RE.test(String(message || ""));
+/**
+ * 그날의 한 가지(수업 몇 개·겹치는 거 있어·뭐 있어)만 묻는가. 정리·한눈에가 아니다.
+ * 이런 말에는 다가오는 시험을 꼭 말할 사실로 붙이지 않는다(r5 db-classes·db-clash: 「빠진 사실 넣는 중」 되돌림 한 번씩).
+ */
+export const asksDayDetail = (message) => {
+  const groups = DAY_VIEW_RE.exec(String(message || ""))?.groups;
+  return Boolean(groups) && !groups.list && !groups.sum;
+};
