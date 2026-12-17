@@ -1,4 +1,4 @@
-import { DAY_ANSWER_STEP, fillDayBrief, withFirstLine } from "../dayBriefFill.js";
+import { DAY_ANSWER_STEP, fillDayBrief, withBriefClosing, withFirstLine } from "../dayBriefFill.js";
 
 const brief = [
   "**12월 24일(목) 일정**\n- 09:50~10:35 과학 탐구(수업)",
@@ -88,5 +88,23 @@ describe("조언 답의 먼저 할 한 가지(daybrief r10·r12 db-first-step)",
     expect(DAY_ANSWER_STEP.applies({ result: { text } }, env)).toBe(true);
     expect(DAY_ANSWER_STEP.run({ result: { text } }, env).result.text).toBe(`${line}\n1. 시약 점검`);
     expect(DAY_ANSWER_STEP.run({ result: { text, confirmation: {} } }, env).result.text).toBe(text);
+  });
+});
+
+describe("정리 답 끝 줄은 코드가 지은 먼저 할 한 가지로(daybrief2 r10)", () => {
+  const closing = "먼저 교차 양식 마감 전 확인부터 하세요. 12월 24일(목) 안에 끝낼 일 가운데 가장 앞입니다.";
+  const body = "**12월 24일(목) 일정**\n- 09:50~10:35 과학 탐구(수업)\n\n**챙길 것**\n- 마감 전 확인: 「교차 양식」 12월 24일(목) 23:59 마감, 아직 비공개";
+  test("모델이 쓴 끝 줄을 바꾸고, 끝 줄이 없으면 붙인다", () => {
+    expect(withBriefClosing(`${body}\n\n오후 1:10 일정부터 먼저 조정해 보세요.`, brief, closing)).toBe(`${body}\n\n${closing}`);
+    expect(withBriefClosing(body, brief, closing)).toBe(`${body}\n\n${closing}`);
+    expect(withBriefClosing(`${body}\n\n지도안을 써 드릴까요?`, brief, closing)).toBe(`${body}\n\n지도안을 써 드릴까요?\n\n${closing}`);
+  });
+  test("이미 같은 줄이면, 또 본문을 옮기지 않은 짧은 답이면 그대로", () => {
+    expect(withBriefClosing(`${body}\n\n${closing}`, brief, closing)).toBe(`${body}\n\n${closing}`);
+    expect(withBriefClosing("12월 24일 수업은 1개입니다.", brief, closing)).toBe("12월 24일 수업은 1개입니다.");
+  });
+  test("day-answer 단계가 정리 턴의 끝 줄을 맞춘다", () => {
+    const env = { mode: "chat", turnFacts: { dayBrief: brief, dayClosing: closing } };
+    expect(DAY_ANSWER_STEP.run({ result: { text: `${body}\n\n끝 줄` } }, env).result.text).toMatch(new RegExp(`${closing.slice(0, 10)}`));
   });
 });
