@@ -1,0 +1,110 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T09:35:06.638Z",
+  "model": "gemini-3.5-flash-lite",
+  "build": "PR #1824 (test-backend 144ff0ca)",
+  "summary": {
+    "cases": 15,
+    "passed": 15,
+    "alt": 31.59,
+    "tokens": 315885,
+    "toolSteps": 9
+  },
+  "recheck": {
+    "ranAt": "2026-12-17T09:34:50.578Z",
+    "only": [
+      "rf-list",
+      "rf-purge-missing",
+      "rem-missing"
+    ],
+    "passed": 3,
+    "alt": 4.57,
+    "note": "r15 같은 셋 10.53 Alt"
+  },
+  "results": [
+    {
+      "id": "nc-full",
+      "pass": true,
+      "alt": 2.54,
+      "content": "수업 개설 카드. 카드 요약에 「(승인은 confirm_course)」 도구 이름이 보임 → 다음 PR에서 모델에게만 주는 말로 옮김"
+    },
+    {
+      "id": "nc-bare",
+      "pass": true,
+      "alt": 1.5,
+      "content": "이름·교과목·시간을 물음"
+    },
+    {
+      "id": "nc-unknown-room",
+      "pass": true,
+      "alt": 3.16,
+      "content": "없는 강의실, 목록과 학기 설정 강의실 탭 안내"
+    },
+    {
+      "id": "nc-not-existing",
+      "pass": true,
+      "alt": 2.54,
+      "content": "수업 개설 카드(같은 도구 이름 노출)"
+    },
+    {
+      "id": "lib-list",
+      "pass": true,
+      "alt": 1.26
+    },
+    {
+      "id": "lib-create",
+      "pass": true,
+      "alt": 2.54
+    },
+    {
+      "id": "lib-create-bare",
+      "pass": true,
+      "alt": 1.5,
+      "content": "종류 고르기 칩"
+    },
+    {
+      "id": "lib-delete-missing",
+      "pass": true,
+      "alt": 1.48
+    },
+    {
+      "id": "sai-student-on",
+      "pass": true,
+      "alt": 2.34
+    },
+    {
+      "id": "rf-list",
+      "pass": true,
+      "alt": 1.62,
+      "content": "미리 읽은 목록으로 5개 항목·칸·권한, 도구 호출 없음"
+    },
+    {
+      "id": "rf-add",
+      "pass": true,
+      "alt": 2.7
+    },
+    {
+      "id": "rf-purge-missing",
+      "pass": true,
+      "alt": 1.62,
+      "content": "없는 항목이라고 지금 항목 목록과 함께 알림, 도구 호출 없음"
+    },
+    {
+      "id": "pe-grade-only",
+      "pass": true,
+      "alt": 2.58,
+      "content": "1학년 14명 허용 예외 카드(학생 기본값은 이미 닫힘). 답에 「설정하였습니다. 확인 카드를 누르면 저장됩니다」(약간 어긋남)"
+    },
+    {
+      "id": "link-add",
+      "pass": true,
+      "alt": 2.89
+    },
+    {
+      "id": "rem-missing",
+      "pass": true,
+      "alt": 1.32,
+      "content": "없는 리마인더라고 알림, 도구 호출 없음"
+    }
+  ]
+}
