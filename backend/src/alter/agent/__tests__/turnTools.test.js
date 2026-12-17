@@ -135,6 +135,18 @@ describe("liveToolSet", () => {
     // 이름 찾기는 그대로 전체다.
     expect(live().byName.has("ask_user")).toBe(true);
   });
+
+  test("먼저 볼 도구를 부른 뒤에는 그 도구가 이미 읽는 도구를 싣지 않는다(daybrief2 r2)", () => {
+    const tools = ["get_my_day", "get_my_todos", "get_calendar", "get_student_records"].map((name) => ({ name, readOnly: true, parameters: { type: "object" } }));
+    const live = liveToolSet(tools, (list) => list.map((tool) => tool.name).join(","));
+    const mustRead = [{ tool: "get_my_day", covers: ["get_my_todos", "get_calendar"] }];
+    // 아직 안 불렀으면 전체.
+    expect(live.afterReads(new Set(), mustRead).list).toHaveLength(4);
+    expect(live.afterReads(new Set(["get_my_day"]), mustRead).list.map((tool) => tool.name)).toEqual(["get_my_day", "get_student_records"]);
+    // 먼저 부른 것은 앞 기록에 이름이 있으니 남긴다.
+    expect(live.afterReads(new Set(["get_my_todos", "get_my_day"]), mustRead).list.map((tool) => tool.name)).toEqual(["get_my_day", "get_my_todos", "get_student_records"]);
+    expect(live.afterReads(new Set(["get_my_day"]), []).list).toHaveLength(4);
+  });
 });
 
 describe("「Alter가 하지 않는 일」 사실은 닫힌 갈래 도구에서도 온다(#1159 38R)", () => {
