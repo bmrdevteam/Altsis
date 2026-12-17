@@ -68,6 +68,13 @@ export const adminFormElsewhere = async (ctx, name) => {
   // 「이 양식」처럼 이름 없이 가리키면 지금 연 관리자 양식이다(#846 재검증).
   const screen = screenAdminForm(ctx?.pageContext);
   let forms = await findAdminForms(ctx, name);
+  // 양식 화면을 연 채 「이 양식」이나 흔한 말(「양식」)로 부르면 그 말이 든 다른 양식 4개로 바로가기를 붙였다(#846 47R).
+  // 화면 양식이 있으면, 다른 양식의 이름과 똑같거나 그 하나만 가리킬 때가 아니면 화면 양식으로 정한다.
+  const exactOther = forms.filter((form) => squash(form.title) === squash(name));
+  if (screen && !exactOther.length && (forms.length !== 1 || squash(screen.title).includes(squash(name)))) {
+    const onScreen = (await findAdminForms(ctx, screen.title)).filter((form) => squash(form.title) === squash(screen.title));
+    if (onScreen.length) forms = onScreen;
+  } else if (exactOther.length) forms = exactOther;
   if (!forms.length && screen) forms = await findAdminForms(ctx, screen.title);
   if (!forms.length) return null;
   const links = forms

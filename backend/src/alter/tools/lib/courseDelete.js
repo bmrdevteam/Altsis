@@ -14,14 +14,25 @@ const countOf = (syllabus) => Number(syllabus?.count) || 0;
 export const deletePin = (syllabus) => createHash("sha1").update(JSON.stringify([idText(syllabus), "delete", countOf(syllabus)])).digest("hex").slice(0, 12);
 const ON_SCREEN = "수업 화면(수업 > 개설 수업 또는 담당 수업에서 그 수업 열기)의 「삭제」";
 
-/** @param {{ canEditSyllabus: boolean }} target @param {object|null} syllabus 그 수업의 지금 값 */
-export const planCourseDelete = (target, syllabus) => {
+/**
+ * 수강생이 있을 때 이 사람이 화면에서 지울 수 있는지(controllers/syllabuses.remove 규칙): 멘토(담당 교사)나 학교 관리자는
+ * 화면 「삭제」로 지울 수 있고, 멘토가 아닌 개설자는 화면에서도 못 지운다. 두 경우를 한 문장에 묶으니 모델이
+ * 「담당 교사가 아니거나 수강생이 있어」로 섞어 답했다(#1159 47R).
+ */
+const screenDeleteNote = (target, syllabus, userId) => {
+  const mentor = (syllabus?.teachers || []).some((one) => idText(one) === idText(userId));
+  if (mentor || target.manager) return `${mentor ? "담당 교사" : "학교 관리자"}라서 ${ON_SCREEN} 버튼으로는 지울 수 있습니다(수강 신청과 평가가 함께 사라짐).`;
+  return "멘토(담당 교사)가 아닌 개설자라 수강생이 있으면 화면에서도 지울 수 없습니다. 담당 교사나 학교 관리자가 지웁니다.";
+};
+
+/** @param {{ canEditSyllabus: boolean, manager?: boolean }} target @param {object|null} syllabus 그 수업의 지금 값 */
+export const planCourseDelete = (target, syllabus, userId = "") => {
   if (!target.canEditSyllabus) return { error: "이번 학기 강의계획서(수업 정보) 권한이 없어 수업을 지울 수 없습니다. 권한은 학교 관리자가 정합니다." };
   if (!syllabus) return { error: "그 수업을 찾지 못했습니다." };
   const count = countOf(syllabus);
   if (count > 0) {
     return {
-      error: `${quoteWith(syllabus.classTitle, "은/는")} 수강생이 ${count}명 있어 Alter가 지우지 않습니다(지우면 수강 신청과 평가가 함께 사라짐). 지우려면 ${ON_SCREEN} 버튼을 씁니다. 개설자는 수강생이 있는 수업을 지울 수 없고 멘토·학교 관리자만 지울 수 있습니다.`,
+      error: `${quoteWith(syllabus.classTitle, "은/는")} 수강생이 ${count}명 있어 Alter가 카드로 지우지 않습니다(카드 한 번에 학생 기록이 사라지지 않게). ${screenDeleteNote(target, syllabus, userId)} 까닭은 수강생 수 하나이니 이 수와 함께 그대로 알리세요.`,
     };
   }
   return {
