@@ -30,7 +30,7 @@ import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, w
 import { stated, withMustSay } from "../../core/counts.js";
 import { asksDayAdvice, asksDaySummary, asksFreeTimeUse, asksLessonPrep } from "../../routing/rules/dayAsk.js";
 import { adviceAnswer, dayPlan } from "../lib/dayPlan.js";
-import { dayBrief } from "../lib/dayBrief.js";
+import { dayBrief, keepBrief } from "../lib/dayBrief.js";
 import { calendarWeekShift, classPrepLines, prepWeekShift, viewSpan } from "../lib/dayPrep.js";
 
 // 예전 자리에서 가져다 쓰던 곳(시험)을 위해 그대로 내보낸다.
@@ -287,7 +287,7 @@ const getMyDay = defineTool({
       const plan = asksDayAdvice(message) && !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
       const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
       if (plan?.steps.length) return adviceAnswer({ lead, head, plan, freeTime, busiest: busiest?.line, passed, notRead, mustSay: withMustSay(plan.ahead && EXAM_RE.test(message) ? [stated("다가오는 시험", plan.ahead)] : []) }); // 조언은 시험을 물었을 때만 시험이 꼭 말할 사실(r5: 「뭐부터」에 시험 주간을 끼워 넣는 되돌림)
-      const brief = dayBrief({ schedule, days, checklist, reminders, inbox, ahead: aheadLines, classPrep: prep.lines, prepFirst: Boolean(prepStep), nextSchoolDay, busiest: busiest?.line });
+      const brief = keepBrief(ctx.turnFacts, dayBrief({ schedule, days, checklist, reminders, inbox, ahead: aheadLines, classPrep: prep.lines, prepFirst: Boolean(prepStep), nextSchoolDay, busiest: busiest?.line }));
       const notReadNote = notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "";
       return {
         // 본문 꼴은 코드가 짓는다(lib/dayBrief.js). 모델은 묻는 말에 맞는 줄을 고르고, 정리면 본문을 그대로 옮긴다.

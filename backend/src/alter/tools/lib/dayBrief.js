@@ -59,3 +59,9 @@ export const dayBrief = ({
     .filter(Boolean)
     .join("\n\n");
 };
+
+/** 이번 턴에 지은 본문을 남긴다. 모델이 옮기다 칸을 빼면 후처리가 채운다(agent/dayBriefFill.js). */
+export const keepBrief = (turnFacts, brief) => {
+  if (turnFacts && brief) turnFacts.dayBrief = brief;
+  return brief;
+};

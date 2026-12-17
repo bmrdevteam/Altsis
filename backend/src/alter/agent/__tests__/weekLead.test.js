@@ -1,4 +1,5 @@
-import { WEEK_LEAD_STEP, withWeekLead } from "../weekLead.js";
+import { withWeekLead } from "../weekLead.js";
+import { DAY_ANSWER_STEP } from "../dayBriefFill.js";
 
 const lead = { word: "이번 주", period: "12월 13일(일)~12월 19일(토)" };
 
@@ -24,8 +25,8 @@ describe("한 주 정리 답 첫 줄의 기간(#901)", () => {
 
   it("도구가 남긴 기간이 있는 채팅 답에만 돈다", () => {
     const state = { result: { text: "이번 주 일정입니다." } };
-    expect(WEEK_LEAD_STEP.applies(state, { mode: "chat", turnFacts: {} })).toBe(false);
-    expect(WEEK_LEAD_STEP.applies(state, { mode: "chat", turnFacts: { weekLead: lead } })).toBe(true);
-    expect(WEEK_LEAD_STEP.run(state, { turnFacts: { weekLead: lead } }).result.text).toBe("이번 주(12월 13일(일)~12월 19일(토)) 일정입니다.");
+    expect(DAY_ANSWER_STEP.applies(state, { mode: "chat", turnFacts: {} })).toBe(false);
+    expect(DAY_ANSWER_STEP.applies(state, { mode: "chat", turnFacts: { weekLead: lead } })).toBe(true);
+    expect(DAY_ANSWER_STEP.run(state, { turnFacts: { weekLead: lead } }).result.text).toBe("이번 주(12월 13일(일)~12월 19일(토)) 일정입니다.");
   });
 });

@@ -21,13 +21,3 @@ export const withWeekLead = (text, lead) => {
   if (at >= 0 && at <= 4) return [`${first.slice(0, at)}${label}${first.slice(at + word.length)}`, ...rest].join("\n");
   return `${label} 일정입니다.\n\n${body}`;
 };
-
-export const WEEK_LEAD_STEP = {
-  name: "week-lead",
-  needsModel: false,
-  applies: (state, env) => Boolean(env.mode === "chat" && env.turnFacts?.weekLead && state.result.text),
-  run: (state, env) => {
-    state.result.text = withWeekLead(state.result.text, env.turnFacts.weekLead);
-    return state;
-  },
-};

@@ -20,7 +20,7 @@ import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer } from "../inli
 import { dropDraftEcho, polishAnswer, polishDraft, userAsSubject } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
 import { CANDIDATE_CARD_STEP } from "../candidateCard.js";
-import { WEEK_LEAD_STEP } from "../weekLead.js";
+import { DAY_ANSWER_STEP } from "../dayBriefFill.js";
 import { OUTCOME_STEP } from "../outcomeCheck.js";
 import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { quotedNames } from "../../core/quotedName.js";
@@ -172,8 +172,8 @@ export const POST_STEPS = [
       return state;
     },
   },
-  // 한 주를 정리한 답 첫 줄에 기간이 없으면 넣는다(#901).
-  WEEK_LEAD_STEP,
+  // 하루·한 주 정리 답의 꼴: 첫 줄 기간(#901), 본문을 옮기다 뺀 칸(daybrief2 r9).
+  DAY_ANSWER_STEP,
   // 턴 결과 상태를 서버가 정해 싣고, 답이 그 상태와 어긋나면(카드 전 「저장했습니다」 등) 한 번 고친다(계획 2단계).
   // 카드에 없는 사용자 일도 여기서 밝힌다(#1494 #1720).
   OUTCOME_STEP,
