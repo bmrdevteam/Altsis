@@ -11,6 +11,7 @@ import { evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
 import { asksAboutScreen } from "../core/turnImages.js";
 import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
 import { particle } from "../core/particle.js";
+import { quotedNames } from "../core/quotedName.js";
 
 /** 따옴표 안은 이름(할 일·글 제목)이지 시킨 일이 아니다. "'기말고사 시험지 채점' 할 일 추가"는 채점 요청이 아니다(#719). */
 const unquoted = (text) => text.replace(/'[^'\n]{1,60}'|"[^"\n]{1,60}"|‘[^’\n]{1,60}’|“[^”\n]{1,60}”|「[^」\n]{1,60}」/g, " ");
@@ -57,8 +58,10 @@ const RULES = [
     // 내 일이 밀렸다·무엇부터 할지·무엇 전에 끝낼지 묻는 말(asksDayAdvice), 그날·그 주의 내 수업·일정을 묻는 말(asksDayView).
     // 우선순위·수업 수·요일은 실제 일정·할 일을 코드가 센 하루 정리에 있다(r4: 달력·수업 목록을 섞어 「시험이라 휴강」을 지어냄).
     // "요즘 수업 준비가 너무 밀려"에 평가 현황 하나만 보고 평가 입력만 권했다(2026-12-12 햇살중 측정 advice).
+    // 따옴표로 이름을 짚은 글·양식을 두고 묻는 조언은 그 글이 근거다. 하루 정리를 걸면 글 밖 시험·결재가 끼었다(#1867).
     test: (text) =>
       (asksDayAdvice(text) || asksDayView(text)) &&
+      !quotedNames(text).length &&
       !/(일정|회의|수업)\s*(을|를)?\s*(밀어|미뤄|옮겨)/.test(text),
     tool: "get_my_day",
     why: "그날·그 주의 내 수업·일정·할 일을 묻거나 무엇부터 할지 묻는 말이라 하루 정리로 일정·할 일·다가오는 수업을 함께 봐야 합니다(수업 수·요일은 그 결과대로)",

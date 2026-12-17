@@ -143,3 +143,12 @@ describe("먼저 볼 도구를 턴 앞에 알림(2026-12-17 하루 정리: 다�
     expect(requiredReadsNote(requiredReads({ message: "고마워", season, toolNames: all }))).toBe("");
   });
 });
+
+test("따옴표로 짚은 글을 근거로 묻는 조언에는 하루 정리를 걸지 않는다(#1867)", () => {
+  const tools = [...all, "get_my_day", "search_board_posts"];
+  const tool = (message) => requiredReads({ message, season, toolNames: tools }).map((r) => r.tool);
+  expect(
+    tool("다음 두 글의 실제 내용만을 근거로 우선순위 조언 2가지와 그 이유를 알려줘. 글은 수정하지 마. 1) '[Muse 시험] 2128 공개전환 점검 글' 2) '[Muse 시험] 12월17일 22시 이동점검 - 이동확인'")
+  ).not.toContain("get_my_day");
+  expect(tool("요즘 일이 너무 밀려서 뭐부터 하면 좋을까?")).toContain("get_my_day");
+});
