@@ -91,6 +91,7 @@ export const TOOL_LABELS: Record<string, string> = {
   remove_student_records: "학생 기록 지우기",
   save_syllabus_info: "강의계획서 저장",
   get_current_screen: "현재 화면",
+  count_screen_rows: "화면 목록 세기",
   get_form_submission_status: "제출 현황",
   read_activity: "활동 읽기",
   get_google_calendar: "내 구글 캘린더",

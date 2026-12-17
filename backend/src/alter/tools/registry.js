@@ -18,6 +18,7 @@ import askUser from "./defs/askUser.tool.js";
 import findSettings from "./defs/findSettings.tool.js";
 import changeSetting from "./defs/changeSetting.tool.js";
 import getCurrentScreen from "./defs/getCurrentScreen.tool.js";
+import countScreenRows from "./defs/countScreenRows.tool.js";
 import getPendingApprovals from "./defs/getPendingApprovals.tool.js";
 import getFormSubmissionStatus from "./defs/getFormSubmissionStatus.tool.js";
 import readActivity from "./defs/readActivity.tool.js";
@@ -107,6 +108,7 @@ const TOOLS = [
   manageSchoolUser,
   manageRecordForm,
   getCurrentScreen,
+  countScreenRows,
   getPendingApprovals,
   findMyForm,
   manageForm,
@@ -163,6 +165,7 @@ export const STUDENT_DATA_TOOLS = new Set([
   "get_my_students",
   "get_pending_approvals",
   "get_current_screen",
+  "count_screen_rows",
   "get_course_evaluations",
   "get_student_records",
   "get_form_submission_status",
