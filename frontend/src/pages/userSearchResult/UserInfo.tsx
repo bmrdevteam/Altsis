@@ -1,4 +1,4 @@
-import defaultProfilePic from "assets/img/default_profile.png";
+import { profileSrc } from "utils/avatarFallback";
 import style from "style/pages/userSearchResult/userInfo.module.scss";
 
 type Props = {
@@ -22,7 +22,7 @@ const UserInfo = (props: Props) => {
     <div className={style.user_info}>
       <div className={style.user_profile_img_container}>
         <img
-          src={user.profile || defaultProfilePic}
+          src={profileSrc(user.profile, user.userName, user._id)}
           onError={(e) => {
             e.currentTarget.onerror = null;
             e.currentTarget.src = user.profile.replace("/thumb/", "/original/");

@@ -199,6 +199,8 @@ const boardSchema = mongoose.Schema(
     // 커버 이미지/색상
     coverImage: String,
     coverColor: String,
+    // 메시지 목록의 보드 채팅 아이콘 (services/boardChatIcon.js 목록, 비우면 자동)
+    chatIcon: String,
 
     // Alt Board 확장 필드
     boardMode: {

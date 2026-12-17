@@ -4,7 +4,7 @@ import { TChatRoom } from "types/chat";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import style from "./chat.module.scss";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { profileSrc } from "utils/avatarFallback";
 
 type Props = {
   room: TChatRoom;
@@ -94,7 +94,7 @@ const RoomSettings = ({ room, onClose, onUpdated }: Props) => {
                 return (
                   <div key={participant.user} className={style.participant_manage_item}>
                     <img
-                      src={participant.profile || defaultProfilePic}
+                      src={profileSrc(participant.profile, participant.userName, participant.user)}
                       alt={participant.userName}
                       className={style.participant_avatar}
                     />
