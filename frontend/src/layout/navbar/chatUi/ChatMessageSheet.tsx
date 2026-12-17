@@ -58,13 +58,15 @@ const ChatMessageSheet = ({
     label: string;
     action?: () => void;
     hint?: string;
+    icon: string;
   }[] = [
-    { key: "reply", label: "답장", action: onReply },
-    { key: "thread", label: "스레드로 답글", action: onThread },
-    { key: "copy", label: "복사", action: onCopy },
-    { key: "edit", label: "수정", action: onEdit },
+    { key: "reply", label: "답장", action: onReply, icon: "reply" },
+    { key: "thread", label: "스레드로 답글", action: onThread, icon: "forum" },
+    { key: "copy", label: "복사", action: onCopy, icon: "copy" },
+    { key: "edit", label: "수정", action: onEdit, icon: "edit" },
     {
       key: "pin",
+      icon: "pin",
       label: "공지로 올리기",
       action: onPinNotice,
       hint: "관리자만",
@@ -144,6 +146,7 @@ const ChatMessageSheet = ({
                     role="menuitem"
                     onClick={run(item.action)}
                   >
+                    <Svg type={item.icon} width="20px" height="20px" />
                     {item.label}
                     {item.hint ? (
                       <span className={style.hint}>{item.hint}</span>
@@ -157,6 +160,7 @@ const ChatMessageSheet = ({
                   role="menuitem"
                   onClick={() => setConfirmDelete(true)}
                 >
+                  <Svg type="trash" width="20px" height="20px" />
                   삭제
                 </button>
               ) : null}
