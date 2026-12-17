@@ -23,6 +23,7 @@ export const SCHEDULE_STUDENT_DATA_TOOLS = new Set([
   "get_my_students",
   "get_pending_approvals",
   "get_current_screen",
+  "count_screen_rows",
   "get_course_evaluations",
   "get_student_records",
   "get_form_submission_status",

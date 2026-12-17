@@ -21,7 +21,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
-import { roomOnList, subjectOnList } from "../lib/seasonLists.js";
+import { listText, roomOnList, subjectOnList } from "../lib/seasonLists.js";
 import { SYLLABUS_VALUE_MAX, nextSyllabusInfo, planSyllabusSave, syllabusFieldList, syllabusSaveFields } from "../lib/syllabusWrite.js";
 import { matchSlots, roomClashes, slotText, timetableSlots } from "../lib/timetableSlots.js";
 
@@ -127,16 +127,22 @@ const missingNote = (missing) =>
  */
 const prereadSyllabus = async (ctx, message) => {
   if (ctx.pageContext?.pageType === "syllabus-edit" || asksOnly(message)) return "";
-  let form = null;
-  if (ctx.deps?.loadCreateCourse) form = (await ctx.deps.loadCreateCourse())?.season?.formSyllabus;
+  let season = null;
+  if (ctx.deps?.loadCreateCourse) season = (await ctx.deps.loadCreateCourse())?.season;
   else if (ctx.academyId && (ctx.seasonId || ctx.season?._id)) {
     const { Season } = await import("../../../models/index.js");
-    form = (await Season(ctx.academyId).findById(String(ctx.seasonId || ctx.season._id)).select("formSyllabus").lean())?.formSyllabus;
+    season = await Season(ctx.academyId).findById(String(ctx.seasonId || ctx.season._id)).select("formSyllabus subjects").lean();
   }
-  const required = syllabusSaveFields(form).filter((field) => field.required);
-  if (!required.length) return "";
+  if (!season) return "";
+  const subjects = (Array.isArray(season.subjects?.data) ? season.subjects.data : []).map((row) => (Array.isArray(row) ? row.filter(Boolean).join(" / ") : String(row || ""))).filter(Boolean);
+  // newtools r12 nc-bare(「새 수업 하나 개설해 줘」): 교과목을 지어 부름 → 거절 → 검색 → 정원 거절 → 묻기, 4단계 6.95 Alt.
+  const needs =
+    `[새 수업 개설에 꼭 필요한 값] 수업 이름, 교과목(이번 학기 목록: ${subjects.length ? listText(subjects, 12) : "비어 있음"}), 수업 시간, 수강정원(limit, 0은 제한 없음). ` +
+    "새 수업을 개설하라는 말에 이 중 빠진 값이 있으면 지어내거나 찾아보지 말고 create_course를 부르기 전에 빠진 값을 한 번에 묻습니다.";
+  const required = syllabusSaveFields(season.formSyllabus).filter((field) => field.required);
+  if (!required.length) return needs;
   return (
-    `[새 수업 개설: 이번 학기 강의계획서 필수 칸 ${required.length}개] ${syllabusFieldList(required, 20)}. ` +
+    `${needs}\n[새 수업 개설: 이번 학기 강의계획서 필수 칸 ${required.length}개] ${syllabusFieldList(required, 20)}. ` +
     "새 수업을 개설하라는 말이면 사용자가 강의계획서 내용을 주지 않았어도 묻지 말고, 수업 이름·교과목에 맞는 짧은 초안을 칸마다 지어 첫 create_course 호출의 entries에 모두 넣으세요(field는 「」 안 이름 그대로, 고르는 칸은 선택지 하나). 개설이 아니면 이 사실은 쓰지 않습니다."
   );
 };

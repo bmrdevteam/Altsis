@@ -43,10 +43,12 @@ export const BoardChatThreadLink = ({
 }) =>
   message.threadReplyCount ? (
     <button type="button" className={th.thread_link} onClick={onOpen}>
-      <span aria-hidden>💬</span> 답글 {message.threadReplyCount}개
+      <span aria-hidden>💬</span>
+      <span className={th.thread_link_count}>답글 {message.threadReplyCount}개</span>
       {message.threadLastReplyAt ? (
-        <span className={th.thread_link_time}>· {formatTime(message.threadLastReplyAt)}</span>
+        <span className={th.thread_link_time}>{formatTime(message.threadLastReplyAt)}</span>
       ) : null}
+      <span className={th.thread_link_chevron} aria-hidden>›</span>
     </button>
   ) : null;
 
@@ -266,7 +268,7 @@ const BoardChatThreadPanel = ({
   const mentionQuery = activeMentionQuery(input);
 
   return (
-    <aside className={th.panel} aria-label="스레드">
+    <aside className={th.panel} aria-label="스레드" data-thread-panel>
       <div className={th.header}>
         <span className={th.title}>스레드</span>
         {onJumpToParent && parent ? (

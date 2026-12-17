@@ -102,9 +102,29 @@ test("작업 PR: 대상 브랜치에서 줄어든 파일은 기준선 안이어�
   assert.deepEqual(checkSizes({ [file]: 470 }, base(), none, sides).errors, []);
 });
 
-test("작업 PR: 기준선보다 큰 파일은 대상 브랜치에 그만큼 있어도 실패한다", () => {
+test("작업 PR: 대상 브랜치에서 이미 상한을 넘은 파일은 이 PR이 키우지 않았으면 통과하고 따로 알린다", () => {
   const file = "frontend/src/layout/navbar/AlterPanel.tsx";
-  const out = checkSizes({ [file]: 520 }, base(), none, { targetSizeOf: () => 520, ratchetOnTarget: true });
+  const sides = { targetSizeOf: () => 520, ratchetOnTarget: true };
+  const same = checkSizes({ [file]: 520 }, base(), none, sides);
+  assert.deepEqual(same.errors, []);
+  assert.match(same.inherited[0], /이미 520줄\(상한 500줄\)/);
+  assert.deepEqual(checkSizes({ [file]: 510 }, base(), none, sides).errors, []);
+  const grew = checkSizes({ [file]: 521 }, base(), none, sides);
+  assert.equal(grew.errors.length, 1);
+  assert.match(grew.errors[0], /이미 상한 500줄을 넘은 520줄인데 521줄로 더 늘렸습니다/);
+});
+
+test("작업 PR: 기준선 밖 새 파일도 대상 브랜치에 이미 400줄을 넘었으면 키우지 않은 만큼 통과", () => {
+  const file = "backend/src/alter/tools/x.js";
+  const sides = { targetSizeOf: () => 402, ratchetOnTarget: true };
+  assert.deepEqual(checkSizes({ [file]: 402 }, base(), none, sides).errors, []);
+  assert.equal(checkSizes({ [file]: 403 }, base(), none, sides).errors.length, 1);
+  assert.equal(checkSizes({ [file]: 401 }, base(), none, { targetSizeOf: () => null, ratchetOnTarget: true }).errors.length, 1);
+});
+
+test("작업 PR: 대상 브랜치에 기준선 안이던 파일을 상한 넘게 키우면 실패", () => {
+  const file = "frontend/src/layout/navbar/AlterPanel.tsx";
+  const out = checkSizes({ [file]: 520 }, base(), none, { targetSizeOf: () => 500, ratchetOnTarget: true });
   assert.equal(out.errors.length, 1);
   assert.match(out.errors[0], /기준선 500줄보다 늘었습니다/);
 });

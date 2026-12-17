@@ -124,6 +124,18 @@ describe("manage_ai_library", () => {
     expect((await tool.propose(setup({ alterOn: false }).ctx, { action: "list" })).summary).toContain("Alter가 꺼져");
   });
 
+  test("턴 앞 미리 읽기: 학교 공식 항목 목록을 싣는다(newtools r11 lib-delete-missing)", async () => {
+    const note = await tool.preread(setup().ctx, "라이브러리에서 없는 지침 지워 줘");
+    expect(note).toContain("「수업 설계 지침」");
+    expect(note).not.toContain("[코드 대조]");
+    // 따옴표로 부른 이름이 없으면 코드가 대조해 알린다(newtools r13: 모델이 견주지 않고 delete를 불렀다).
+    const missing = await tool.preread(setup().ctx, "라이브러리에서 '없는 지침' 지워 줘");
+    expect(missing).toContain("지금 항목에 없는 것: 「없는 지침」");
+    const present = await tool.preread(setup().ctx, "라이브러리에서 '수업 설계' 지워 줘");
+    expect(present).not.toContain("[코드 대조]");
+    expect(await tool.preread(setup({ user: member }).ctx, "x")).toBe("");
+  });
+
   test("카드를 만든 뒤 항목이 바뀌면 저장하지 않는다", async () => {
     const { ctx, store } = setup();
     const card = await tool.propose(ctx, { action: "update", item: "수업 설계 지침", content: "새 본문" });

@@ -8,8 +8,12 @@ export const LONG_PRESS_MS = 450;
  * - 길게 누르면 그 메시지를 활성으로 둔다.
  * - 마우스가 없는 기기에서는 한 번 탭으로도 켜고 끈다(길게 누른 직후의 탭은 무시).
  * @param setActiveId - 메뉴가 보이는 메시지 id
+ * @param options.tapToggles - false면 탭으로는 켜지 않는다(길게 누르면 아래 메뉴가 뜨는 보드 채팅). 기본 true.
  */
-export function useBubbleLongPress(setActiveId: Dispatch<SetStateAction<string | null>>) {
+export function useBubbleLongPress(
+  setActiveId: Dispatch<SetStateAction<string | null>>,
+  { tapToggles = true }: { tapToggles?: boolean } = {}
+) {
   const timerRef = useRef<number | null>(null);
   const triggeredRef = useRef(false);
 
@@ -37,6 +41,7 @@ export function useBubbleLongPress(setActiveId: Dispatch<SetStateAction<string |
       triggeredRef.current = false;
       return;
     }
+    if (!tapToggles) return;
     if (typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches) return;
     setActiveId((prev) => (prev === messageId ? null : messageId));
   };

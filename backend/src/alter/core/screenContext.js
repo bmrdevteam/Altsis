@@ -55,12 +55,17 @@ const round = (n) => Math.round(n * 100) / 100;
  * (기준선 10회차 context-screen-average). 칸 값이 숫자인 항목만 세고 빈 칸·글자 칸은 따로 센다.
  * @returns {{ field: string, count: number, blank: number, sum: number, mean: number, min: number, max: number }[]}
  */
+/** 칸 값에서 쉼표·빈칸과 「점」 단위를 뗀 글자(정규식 대신, #870). */
+const bareNumber = (raw) => {
+  const bare = String(raw ?? "").replace(/[,\s]/g, "");
+  return bare.endsWith("점") ? bare.slice(0, -1) : bare;
+};
+
 export const screenNumbers = (items = []) => {
   const fields = new Map();
   for (const item of items) {
     for (const [key, raw] of Object.entries(item?.fields || {})) {
-      const bare = String(raw ?? "").replace(/[,\s]/g, "");
-      const value = bare.endsWith("점") ? bare.slice(0, -1) : bare; // 「9점」 단위 떼기(정규식 대신, #870)
+      const value = bareNumber(raw);
       const row = fields.get(key) || { field: key, values: [], blank: 0, other: 0 };
       if (!value || value === "-") row.blank += 1;
       else if (NUMBER_RE.test(value)) row.values.push(Number(value));
@@ -109,9 +114,33 @@ export const screenGroups = (items = []) => {
     .map((row) => ({ ...row, groups: row.groups.map((group) => ({ ...group, names: withNames ? group.names : [] })) }));
 };
 
-/** screenGroups를 모델용 줄로. */
-export const screenGroupLines = (items = []) =>
-  screenGroups(items).map(
+/** 이름 옆에 붙이는 숫자 칸 수의 상한. 넘으면 이름만 둔다(줄이 길어져 다시 읽기 어려움). */
+const GROUP_NUMBER_FIELDS_MAX = 2;
+
+/**
+ * screenGroups를 모델용 줄로. 숫자 칸(점수처럼)이 있으면 무리 안 이름마다 그 값을 붙인다.
+ * 「1학년 중 8점 이상」을 모델이 표 전체에서 다시 세다 2학년 도별(8점)을 넣어 3명으로 두 번 틀렸다(기준선 r11, #1658 뒤):
+ * 같은 무리의 값을 한 줄에 모아 두면 겹친 조건을 무리 안에서만 본다.
+ */
+export const screenGroupLines = (items = []) => {
+  const numeric = screenNumbers(items).map((n) => n.field);
+  const byName = new Map(items.map((item) => [String(item?.title ?? "").trim(), item]));
+  const label = (field, name) => {
+    const extra = numeric.length <= GROUP_NUMBER_FIELDS_MAX ? numeric.filter((key) => key !== field) : [];
+    const fields = byName.get(name)?.fields || {};
+    const parts = extra.map((key) => `${key} ${String(fields[key] ?? "").trim() || "빈 칸"}`);
+    return parts.length ? `${name} ${parts.join(" ")}` : name;
+  };
+  // 무리 안 이름은 첫 숫자 칸의 큰 값부터(빈 칸은 끝): 「8점 이상」이 앞에서부터 끊어 세는 일이 된다.
+  // r11 #1664 뒤에도 이름 둘을 적고 「3명」이라 답한 적이 있어(모델 셈), 경계를 줄 순서로 보이게 한다.
+  const scoreOf = (field, name) => {
+    const key = numeric.find((k) => k !== field);
+    const value = bareNumber(byName.get(name)?.fields?.[key]);
+    return key && NUMBER_RE.test(value) ? Number(value) : -Infinity;
+  };
+  const ordered = (field, names) => [...names].sort((a, b) => scoreOf(field, b) - scoreOf(field, a));
+  return screenGroups(items).map(
     (row) =>
-      `- ${row.field}: ${row.groups.map((g) => `${g.value} ${g.count}개${g.names.length ? `(${g.names.join(", ")})` : ""}`).join(" · ")}${row.blank ? ` · 빈 칸 ${row.blank}개` : ""}`
+      `- ${row.field}: ${row.groups.map((g) => `${g.value} ${g.count}개${g.names.length ? `(${ordered(row.field, g.names).map((name) => label(row.field, name)).join(", ")})` : ""}`).join(" · ")}${row.blank ? ` · 빈 칸 ${row.blank}개` : ""}`
   );
+};

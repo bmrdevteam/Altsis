@@ -19,6 +19,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
 import { findAiPermissionException, hasSchoolAiPermissionAuthority } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
+import { readPreread } from "../lib/readPreread.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { SCHOOL_AI_SKILL_LABELS } from "../lib/aiSkillLabels.js";
@@ -293,6 +294,7 @@ export default defineTool({
   },
   promptHints: ["학교 AI 탭: manage_school_ai."],
   include: (deps = {}) => wantsBoardWork(deps, "schoolAi"),
+  preread: readPreread({ plan, read: { action: "show" }, heading: "학교 AI 지금 설정" }),
   async verify(ctx, data, done = {}) {
     if (!done.expect) return null;
     const school = await loadSchool(ctx);

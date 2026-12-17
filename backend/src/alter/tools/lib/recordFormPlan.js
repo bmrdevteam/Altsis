@@ -150,7 +150,8 @@ export const plan = async (ctx, data) => {
     }
     const lines = items.map(itemLine);
     const summary = items.length ? `기록 항목 ${items.length}개: ${lines.join(" / ")}.${trashText}` : `기록 항목이 없습니다.${trashText}`;
-    return { ...base, read: true, summary };
+    // names: 미리 읽기·대조가 따옴표 이름을 견줄 때 쓰는 전체 이름(휴지통 포함).
+    return { ...base, read: true, names: [...items, ...trash].map((row) => row.label), summary };
   }
 
   const missingItem = need("item", "항목 이름(item)");

@@ -352,7 +352,30 @@ describe("manage_record_form(#1159 P0-1)", () => {
 
   test("항목·칸 이름에 마침표나 $는 받지 않는다(학생 기록 키가 깨지지 않게)", () => {
     expect(tool.input.safeParse({ action: "add_item", item: "a.b" }).success).toBe(false);
+    // 목록에 없는 칸 종류는 거절하지 않고 기본(글)으로 둔다(admin-tools r1 rf-add).
+    const loose = tool.input.safeParse({ action: "add_item", item: "독서 기록", fields: [{ label: "읽은 날짜", type: "date" }, { label: "쪽수", type: "input-number" }] });
+    expect(loose.success).toBe(true);
+    expect(loose.data.fields.map((f) => f.type)).toEqual([undefined, "input-number"]);
     expect(tool.input.safeParse({ action: "add_item", item: "$x" }).success).toBe(false);
     expect(tool.input.safeParse({ action: "add_item", item: "진로 희망 2" }).success).toBe(true);
+  });
+});
+
+describe("manage_record_form 턴 앞 미리 읽기(따옴표 이름 있을 때만)", () => {
+  test("따옴표 이름이 없으면 목록을 싣지 않는다", async () => {
+    const { ctx } = setup();
+    expect(await tool.preread(ctx, "우리 학교 기록 양식에 어떤 항목이 있는지 보여 줘")).toBe("");
+  });
+  test("따옴표 이름이 있으면 목록과 없는 이름 대조를 싣는다", async () => {
+    const { ctx } = setup();
+    const note = await tool.preread(ctx, "기록 양식에서 '[측정] 없는 항목'을 완전히 지워 줘");
+    expect(note).toContain("[학교 기록 양식 항목(코드가 턴 앞에 미리 읽음)]");
+    expect(note).toContain("「[측정] 없는 항목」");
+    expect(note).toContain("도구를 부르지 말고 없다고 답합니다");
+    expect(note).toContain("add_item action으로 바로 만드세요");
+  });
+  test("학교 관리자가 아니면 빈 글", async () => {
+    const { ctx } = setup(member);
+    expect(await tool.preread(ctx, "'독서' 항목 지워 줘")).toBe("");
   });
 });

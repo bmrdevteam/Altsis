@@ -14,6 +14,7 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
+import { readPreread } from "../lib/readPreread.js";
 import { LIBRARY_SKILL_LABELS } from "../lib/aiSkillLabels.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
@@ -96,7 +97,9 @@ const plan = async (ctx, data) => {
 
   if (data.action === "list") {
     const shared = (await loadItems(ctx, school, "shared")) || [];
-    return { ...base, same: true, summary: `${schoolName} AI 라이브러리. ${listText(official, shared)}` };
+    // names: 목록 글은 앞 몇 개만 보이므로 미리 읽기가 따옴표 이름을 견줄 때 쓰는 전체 제목(readPreread).
+    const names = [...official, ...shared].map((item) => String(item?.title || ""));
+    return { ...base, same: true, names, summary: `${schoolName} AI 라이브러리. ${listText(official, shared)}` };
   }
 
   if (data.action === "create") {
@@ -250,6 +253,7 @@ export default defineTool({
   },
   promptHints: ["학교 공식 지침·학습정보: manage_ai_library."],
   include: (deps = {}) => wantsBoardWork(deps, "schoolAi"),
+  preread: readPreread({ plan, read: { action: "list" }, heading: "학교 AI 라이브러리 지금 항목" }),
   async verify(ctx, data, done = {}) {
     if (!done.expect) return null;
     const gate = await schoolAiGate(ctx, { notManager: NOT_MANAGER, alterOff: ALTER_OFF });

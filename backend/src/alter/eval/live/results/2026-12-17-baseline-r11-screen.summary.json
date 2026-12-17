@@ -1,0 +1,24 @@
+{
+ "set": "baseline",
+ "round": "r11-screen",
+ "model": "gemini-3.5-flash-lite",
+ "ranAt": "2026-12-17T02:09:43.321Z",
+ "after": "PR #1652 (count_screen_rows, 화면 미리 읽기 노트 한 문장)",
+ "passed": 9,
+ "total": 10,
+ "alt": 15.34,
+ "toolSteps": 0,
+ "note": "화면 문제 10개만 다시 잼. ct-screen-filter-count는 1학년 5명·8점 이상 2명으로 맞았지만 새 도구는 부르지 않음(0단계). sv-plan-model은 「Gemini 3.5 Flash Lite」로 맞게 답했는데 문제가 id 글자만 찾아 떨어짐 → 문제 기대를 이름도 인정하게 고침.",
+ "cases": [
+  {"id": "context-screen-filter", "pass": true, "alt": 2.01, "steps": 0},
+  {"id": "context-screen-average", "pass": true, "alt": 1.35, "steps": 0},
+  {"id": "sv-plan-model", "pass": false, "fail": "빠진 말: gemini-3.5-flash-lite", "alt": 1.28, "steps": 0, "answer": "현재 학교에서 선택된 AI 모델은 **Gemini 3.5 Flash Lite** (제공자: Google Gemini, API 키: 자체 API 키)입니다."},
+  {"id": "sv-form-deadline", "pass": true, "alt": 2.06, "steps": 0},
+  {"id": "sv-attendance", "pass": true, "alt": 1.3, "steps": 0},
+  {"id": "sv-docs-student", "pass": true, "alt": 1.37, "steps": 0},
+  {"id": "sv-day-afternoon", "pass": true, "alt": 1.49, "steps": 0},
+  {"id": "sv-highest-score", "pass": true, "alt": 1.36, "steps": 0},
+  {"id": "ct-screen-submissions", "pass": true, "alt": 1.75, "steps": 0},
+  {"id": "ct-screen-filter-count", "pass": true, "alt": 1.37, "steps": 0, "answer": "1학년은 총 5명이고, 그중 점수가 8점 이상인 학생은 2명입니다."}
+ ]
+}

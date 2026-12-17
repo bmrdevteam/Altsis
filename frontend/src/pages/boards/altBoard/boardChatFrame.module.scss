@@ -26,3 +26,14 @@
     border-radius: 0;
   }
 }
+
+/* 새 디자인(시안 A): 탭 바로 아래에 채팅 카드를 붙인다 */
+:global(:root[data-style="modern"]) .frame {
+  padding-top: 12px;
+}
+
+@media (max-width: 600px) {
+  :global(:root[data-style="modern"]) .frame {
+    padding-top: 0;
+  }
+}

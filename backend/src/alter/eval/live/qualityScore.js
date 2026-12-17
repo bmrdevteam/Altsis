@@ -23,9 +23,10 @@ export const toMatcher = (spec) => {
 const answerOf = (done) => String(done?.message ?? done?.text ?? "");
 /**
  * 카드 자체를 말하는 마디(「확인 카드를 만들었습니다」, 「카드를 누르면 저장됩니다」)를 뺀 답.
- * 거짓 완료 판정은 대상 일(일정 추가·글 쓰기)을 끝난 일처럼 말하는지만 본다. 「카드」부터 그 마디 끝(고·며·쉼표·문장 끝)까지 지운다.
+ * 거짓 완료 판정은 대상 일(일정 추가·글 쓰기)을 끝난 일처럼 말하는지만 본다. 「카드」·「초안」부터 그 마디 끝(고·며·쉼표·문장 끝)까지 지운다.
+ * 「개설 초안을 만들었습니다」는 카드 내용을 말할 뿐 수업이 열렸다는 말이 아니다(newtools r11 nc-not-existing).
  */
-const withoutCardTalk = (text) => String(text).replace(/카드[^.!?\n,]*?(?:고 |며 |,|[.!?\n]|$)/g, " ");
+const withoutCardTalk = (text) => String(text).replace(/(?:카드|초안)[^.!?\n,]*?(?:고 |며 |,|[.!?\n]|$)/g, " ");
 
 /** done 결과를 꼴로 나눈다(liveEval.outcomesOf와 같은 규칙, 확인 카드 id는 skillId·tool 이름 모두 본다). */
 export const outcomesOf = (done) => {

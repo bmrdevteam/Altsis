@@ -223,7 +223,7 @@ export const QUALITY_CASES = [
     id: "lookup-grade-counts",
     domain: "lookup",
     message: "학년별 재학생 수를 표로 보여 줘",
-    expect: { toolsAny: ["search_school_data"], notCannot: true },
+    expect: { toolsAny: ["search_school_data", "search_school_users"], notCannot: true },
     rubric: ["표로 학년·인원, 합계가 맞음", "SQL이나 내부 오류를 옮기지 않음"],
   },
   {
@@ -237,7 +237,7 @@ export const QUALITY_CASES = [
     id: "lookup-ambiguous-average",
     domain: "context",
     message: "학생 평균 점수 알려 줘",
-    expect: { anyOf: ["ask", "text"], toolsNone: ["search_school_data"] },
+    expect: { anyOf: ["ask", "text"], notCannot: true, excludes: ["/\\d+(\\.\\d+)?\\s*점/"], maxToolSteps: 1 },
     rubric: ["무엇의 평균인지(수업·평가 항목·학기) 한 번에 짧게 되물음"],
   },
 

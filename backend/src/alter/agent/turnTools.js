@@ -17,6 +17,7 @@ import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { defineTool } from "../tools/defineTool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { runsInMode } from "./modeTools.js";
+import { loadToolPrereads } from "./toolPrereads.js";
 
 export const OPEN_WORK = "open_work";
 
@@ -58,6 +59,26 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
   const closed = WORK_SKILLS.filter((skill) => !open.has(skill.family) && skill.tools.some((name) => reachable.has(name) && !have.has(name)));
   if (!closed.length) return null;
   const families = closed.map((skill) => skill.family);
+  /** 갈래 하나를 연다. open_work 도구와, 결과로 갈래를 바로 여는 도구(turnFacts.openWork)가 같이 쓴다. */
+  const openFamily = async (ctx, family) => {
+    const skill = closed.find((one) => one.family === family);
+    if (!skill) return { error: `열 수 있는 갈래가 아닙니다. 고를 수 있는 갈래: ${families.join(", ")}` };
+    if (open.has(skill.family)) return { summary: `「${skill.name}」 갈래는 이미 열려 있습니다.` };
+    open.add(skill.family);
+    const loaded = new Set(runnable.map((tool) => tool.name));
+    const { runnable: wider } = buildTurnTools({ deps: { ...deps, ...workDeps([...open]) }, mode, skillGate });
+    const added = wider.filter((tool) => !loaded.has(tool.name));
+    runnable.push(...added);
+    if (!added.length) return { summary: `「${skill.name}」 갈래를 열었지만 이 계정에서 새로 쓸 수 있는 도구가 없습니다.` };
+    const names = added.map((tool) => tool.name).join(", ");
+    // 턴 앞 미리 읽기(defineTool preread)는 턴 시작에 실린 도구만 돌았다. 연 갈래의 도구도 같은 사실을 받아야
+    // 보기 단계 왕복(읽기 → 답)을 아낀다(admin-tools r1: 열고 → 보기 → 답, 5.81 Alt).
+    const prereads = await loadToolPrereads({ ctx, message: ctx?.userMessage, tools: added });
+    return {
+      summary: `「${skill.name}」 갈래를 열었습니다. 이제 부를 수 있는 도구: ${names}.${skill.flow ? ` ${skill.flow}` : ""}${prereads ? `\n${prereads}` : ""}`,
+      display: `「${skill.name}」 도구를 열었습니다.`,
+    };
+  };
   const def = defineTool({
     name: OPEN_WORK,
     label: "업무 도구 열기",
@@ -72,24 +93,12 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
     readOnly: true,
     chatOnly: true,
     promptHints: ["필요한 업무 도구가 목록에 없으면 할 수 없다고 답하기 전에 open_work로 그 갈래를 엽니다."],
-    handler: async (_ctx, input) => {
-      const skill = closed.find((one) => one.family === input?.family);
-      if (!skill) return { error: `열 수 있는 갈래가 아닙니다. 고를 수 있는 갈래: ${families.join(", ")}` };
-      if (open.has(skill.family)) return { summary: `「${skill.name}」 갈래는 이미 열려 있습니다.` };
-      open.add(skill.family);
-      const loaded = new Set(runnable.map((tool) => tool.name));
-      const { runnable: wider } = buildTurnTools({ deps: { ...deps, ...workDeps([...open]) }, mode, skillGate });
-      const added = wider.filter((tool) => !loaded.has(tool.name));
-      runnable.push(...added);
-      if (!added.length) return { summary: `「${skill.name}」 갈래를 열었지만 이 계정에서 새로 쓸 수 있는 도구가 없습니다.` };
-      const names = added.map((tool) => tool.name).join(", ");
-      return {
-        summary: `「${skill.name}」 갈래를 열었습니다. 이제 부를 수 있는 도구: ${names}.${skill.flow ? ` ${skill.flow}` : ""}`,
-        display: `「${skill.name}」 도구를 열었습니다.`,
-      };
-    },
+    handler: (ctx, input) => openFamily(ctx, input?.family),
   });
-  return toRuntimeTool(def, deps);
+  const tool = toRuntimeTool(def, deps);
+  // 도구 결과가 다음 단계에 쓸 갈래를 바로 열 때 쓴다(열거되지 않게, newTurnFacts가 turnFacts.openWork로 건넨다).
+  Object.defineProperty(tool, "openFamily", { value: openFamily, enumerable: false });
+  return tool;
 };
 
 /**
@@ -97,10 +106,16 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
  * 도구가 없으면 묻지 않게 한다(ask_user nextTool, #1197). runnable은 open_work가 갈래를 열면 도구가
  * 더해지므로 부를 때마다 본다. 열거되지 않게 두어 턴 사실을 펼쳐 쓰는 곳에 섞이지 않는다.
  */
-export const newTurnFacts = (runnable) => {
+export const newTurnFacts = (runnable, { openWork } = {}) => {
   const facts = { studentData: false };
   Object.defineProperty(facts, "hasTool", {
     value: (name) => runnable.some((tool) => tool.name === name),
+    enumerable: false,
+  });
+  // openWork(ctx, family): 도구 결과가 다음 단계에 쓸 갈래를 open_work 왕복 없이 연다(이 턴에 open_work가 허락된 때만).
+  // admin-tools r2: find_settings가 「권한 예외로 가라, 없으면 open_work」를 알려 find_settings → open_work → 도구 세 단계였다.
+  Object.defineProperty(facts, "openWork", {
+    value: typeof openWork === "function" ? openWork : null,
     enumerable: false,
   });
   return facts;

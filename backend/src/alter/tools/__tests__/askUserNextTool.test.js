@@ -36,10 +36,23 @@ describe("ask_user nextTool(#1197)", () => {
 });
 
 describe("ask_user 보기 하나", () => {
-  test("고를 것이 하나뿐이면 카드를 만들지 않고 그것으로 이어 하게 한다(2026-12-16 기준선 3회차)", async () => {
-    const out = await askUser.handler(turn("ask_user"), { question: "어느 보드에 만들까요?", options: [{ label: "Altsis 개발팀" }] });
+  test("찾은 대상(ref) 하나뿐이면 카드를 만들지 않고 그것으로 이어 하게 한다(2026-12-16 기준선 3회차)", async () => {
+    const out = await askUser.handler(turn("ask_user"), {
+      question: "어느 보드에 만들까요?",
+      options: [{ label: "Altsis 개발팀", ref: "b1" }],
+    });
     expect(out.ask).toBeUndefined();
     expect(out.error).toContain("「Altsis 개발팀」 하나뿐이라 묻지 않았습니다");
+  });
+
+  test("ref 없는 보기 하나는 적어 받는 질문이라 적는 칸을 열어 묻는다(newtools r14 lib-create-bare)", async () => {
+    const out = await askUser.handler(turn("ask_user"), {
+      question: "추가할 지침의 제목과 내용을 알려 주세요.",
+      options: [{ label: "지침 작성하기" }],
+      allowText: false,
+    });
+    expect(out.ask?.options).toHaveLength(1);
+    expect(out.ask?.allowText).toBe(true);
   });
 
   test("allowText: true면 적어 받는 질문이라 보기 하나여도 묻는다(newtools 8회차)", async () => {

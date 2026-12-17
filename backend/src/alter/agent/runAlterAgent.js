@@ -28,6 +28,7 @@ import { priorDocFromHistory } from "../core/draftEdit.js";
 import { routeTurn, workDepsOf } from "../routing/routeTurn.js";
 import { studentTableFrom } from "../tools/lib/pastedTable.js";
 import { userTurnContent } from "../core/turnImages.js";
+import { screenOf } from "../core/screenContext.js";
 import { withModelRetry } from "../core/modelRetry.js";
 
 
@@ -83,12 +84,11 @@ const depsForMode = (mode, ctx = {}) => {
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
     alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
     externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0,
-    // Alter 감사 로그 읽기(#1098)는 학원 관리자 턴에만 싣는다. 다른 사람 턴의 도구 크기는 그대로다.
-    auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")),
+    auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")), // Alter 감사 로그 읽기(#1098): 학원 관리자 턴만
     // 학교 사용자 명단(#1159)은 이 학교 관리자 턴에만 싣는다.
     schoolUserReader: canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school),
-    // 학교 관리자 지정·해제(#1159 P0-3)는 아카데미 관리자 턴에만 싣는다(화면 isAdmin).
-    schoolLevelWriter: canChangeSchoolLevel(ctx.user),
+    schoolLevelWriter: canChangeSchoolLevel(ctx.user), // 학교 관리자 지정·해제(#1159 P0-3): 아카데미 관리자 턴만(화면 isAdmin)
+    screenRows: screenOf(ctx.pageContext).items.length > 1, // 화면 목록 세기(count_screen_rows)는 화면이 목록을 보낸 턴만
   };
   if (mode === "event") {
     return { mode, includeScheduleTool: false, includeTriggerTool: true, ...shared };
@@ -226,7 +226,7 @@ export const runAlterAgent = async ({
   const { memory, schoolContext, dateEventsNote, sender, progress, turnImages, seed } = preloaded;
   const senderNote = sender.note;
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
-  const turnFacts = newTurnFacts(runnable);
+  const turnFacts = newTurnFacts(runnable, { openWork: opener && allowListedTool(opener, skillGate) ? opener.openFamily : null });
   if (progress.note) {
     // 진도를 이미 읽었으니 문서 도구가 기록을 읽으라고 되돌리지 않는다. 초안 검토는 이 기록을 썼는지 본다.
     turnFacts.courseTextRead = true;
