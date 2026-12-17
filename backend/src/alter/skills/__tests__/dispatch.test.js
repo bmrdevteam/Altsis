@@ -61,6 +61,8 @@ describe("dispatch confirmation", () => {
 
   test("a timetable request matches form-draft and ignores submission wording", () => {
     expect(matchDispatchIntent("시간표 양식을 만들어줘")).toBe("form-draft");
+    // 「기록 양식」은 학생 기록 항목(manage_record_form)이라 인쇄 양식 초안으로 가로채지 않는다(#1159 49R).
+    expect(matchDispatchIntent("새 기록 양식 '[피클 시험] 49R 기록'을 만들어 줘. 누적 항목, 칸 '내용'")).toBeNull();
     expect(matchDispatchIntent("막대 차트 그림을 만들어 줘")).toBe("generate_image");
     // 학교 데이터 차트는 모델이 숫자를 먼저 찾도록 바로 그림으로 넘기지 않는다.
     expect(matchDispatchIntent("학년별 학생 수를 보여 주는 막대 차트 그림을 만들어 줘")).toBeNull();
