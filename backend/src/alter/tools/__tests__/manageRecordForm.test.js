@@ -359,7 +359,8 @@ describe("manage_record_form 턴 앞 미리 읽기(따옴표 이름 있을 때�
     const note = await tool.preread(ctx, "기록 양식에서 '[측정] 없는 항목'을 완전히 지워 줘");
     expect(note).toContain("[학교 기록 양식 항목(코드가 턴 앞에 미리 읽음)]");
     expect(note).toContain("「[측정] 없는 항목」");
-    expect(note).toContain("도구를 부르지 말고 없다고 답하세요");
+    expect(note).toContain("도구를 부르지 말고 없다고 답합니다");
+    expect(note).toContain("add_item action으로 바로 만드세요");
   });
   test("학교 관리자가 아니면 빈 글", async () => {
     const { ctx } = setup(member);

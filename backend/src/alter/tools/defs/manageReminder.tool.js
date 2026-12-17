@@ -148,7 +148,7 @@ export const reminderPreread = async (ctx, message) => {
     "[내 리마인더 대조(코드가 턴 앞에 미리 읽음, 끝내지 않은 것·완료한 것 모두)]",
     found.length ? `따옴표 이름과 맞는 리마인더: ${[...new Set(found)].join(", ")}. 고치거나 끝내거나 지우라는 말이면 get_my_todos 없이 그 id로 manage_reminder를 바로 부르세요.` : "",
     missing.length
-      ? `따옴표 이름 ${missing.map((name) => `「${name}」`).join(", ")}${particle(missing[missing.length - 1], "이/가")} 들어간 리마인더는 없습니다.${have.length ? ` 끝내지 않은 리마인더: ${have.join(", ")}.` : " 끝내지 않은 리마인더가 없습니다."} 그 리마인더를 고치거나 끝내거나 지우라는 말이면 도구를 부르지 말고 없다고 답하세요(새로 만들라는 말이면 create_reminder로 만들고, 일정 같은 다른 것의 이름이면 이 줄은 상관없습니다).`
+      ? `따옴표 이름 ${missing.map((name) => `「${name}」`).join(", ")}${particle(missing[missing.length - 1], "이/가")} 들어간 리마인더는 없습니다.${have.length ? ` 끝내지 않은 리마인더: ${have.join(", ")}.` : " 끝내지 않은 리마인더가 없습니다."} 새로 만들라는 말이면 없는 것이 맞으니 create_reminder로 바로 만드세요. 있던 리마인더를 고치거나 끝내거나 지우라는 말일 때만 도구를 부르지 말고 없다고 답하세요. 일정 같은 다른 것의 이름이면 이 줄은 상관없습니다.`
       : "",
   ]
     .filter(Boolean)
