@@ -249,7 +249,7 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: ["학교 공식 지침·학습정보: manage_ai_library."],
-  include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
+  include: (deps = {}) => wantsBoardWork(deps, "schoolAi"),
   async verify(ctx, data, done = {}) {
     if (!done.expect) return null;
     const gate = await schoolAiGate(ctx, { notManager: NOT_MANAGER, alterOff: ALTER_OFF });
