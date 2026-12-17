@@ -7,7 +7,8 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
-import { boardScoped, boardTwinLine, boardTwinOf, getSetting, resolveTarget, sameValue } from "../lib/settingsCatalog.js";
+import { boardScoped, boardTwinLine, boardTwinOf, resolveTarget, sameValue } from "../lib/settingsCatalog.js";
+import { settingFromArg } from "../lib/settingsCandidates.js";
 import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
 
 const CHANGED = "카드를 만든 뒤 설정이 바뀌었습니다. 다시 요청해 주세요.";
@@ -15,7 +16,7 @@ const CHANGED = "카드를 만든 뒤 설정이 바뀌었습니다. 다시 요�
 const pinOf = (setting, target, current) => `${setting.id}|${target.id}|${JSON.stringify(current ?? null)}`;
 
 const plan = async (ctx, data) => {
-  const setting = getSetting(data.setting);
+  const setting = settingFromArg(data.setting);
   if (!setting) return { error: "NOT_FOUND", summary: "없는 설정입니다. find_settings로 설정 id를 찾으세요." };
   const parsed = setting.parse(data.value);
   if (parsed.error) return { error: "INVALID_INPUT", summary: parsed.error };
@@ -71,7 +72,7 @@ export default defineTool({
   include: () => true,
   async propose(ctx, data) {
     // "이 보드 채팅 꺼 줘"로 학교 전체 설정 카드를 만들지 않는다(누를 때가 아니라 카드를 만들 때 본다).
-    const asked = getSetting(data.setting);
+    const asked = settingFromArg(data.setting);
     if (asked && boardTwinOf(asked.id) && boardScoped(ctx)) return { error: "INVALID_INPUT", summary: boardTwinLine(asked) };
     // "이미지 생성만 꺼 줘"로 학교 AI 전체를 끄는 카드를 만들지 않는다(#1027).
     if (wrongWholeAi(asked, ctx)) return { error: "INVALID_INPUT", summary: aiFeatureLine(ctx) };
