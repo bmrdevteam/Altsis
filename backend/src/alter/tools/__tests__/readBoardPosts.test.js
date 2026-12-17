@@ -259,3 +259,20 @@ describe("최신순 글 목록과 반응 수(#888)", () => {
     expect(noPage.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드의 최근 글/);
   });
 });
+
+describe("따옴표로 짚은 글은 턴 앞에 본문을 미리 읽는다(#1867 재검증)", () => {
+  test("제목이 띄어쓰기 빼고 똑같은 글만, 볼 수 있는 것만 싣는다", async () => {
+    const note = await readBoardPosts.preread(
+      ctx(),
+      "다음 두 글의 실제 내용만 근거로 조언해 줘. 1) '기말고사 범위  안내' 2) '내 초안' 3) '남의 초안'"
+    );
+    expect(note).toMatch(/「2학년 과학 기말고사 대비」 보드의 글 「기말고사 범위 안내」\(id 1{24}\): 범위 광합성, 호흡, 소화/);
+    expect(note).toMatch(/비공개 초안 「내 초안」/);
+    expect(note).not.toMatch(/남의 초안|비밀/);
+  });
+
+  test("따옴표 이름이 없거나 맞는 글이 없으면 싣지 않는다", async () => {
+    expect(await readBoardPosts.preread(ctx(), "최근 글 보여 줘")).toBe("");
+    expect(await readBoardPosts.preread(ctx(), "'없는 글' 읽어 줘")).toBe("");
+  });
+});
