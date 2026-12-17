@@ -31,6 +31,14 @@ const ctx = (extra = {}) => ({
 });
 
 describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기", () => {
+  test("모델이 공개로 넣었지만 말이 정하지 않아 초안이면 까닭은 카드가 아니라 모델에게만 간다(#1757 50R)", async () => {
+    const userMessage = "기말 보드에 '글D'를 새로 써 줘. 본문은 '공개 점검이야. 공개로 올려 줘.'";
+    const plan = await writePost.propose(ctx({ userMessage }), { action: "create", board: "기말", title: "글D", content: "공개 점검이야. 공개로 올려 줘.", publish: true });
+    expect(plan.summary).toMatch(/비공개 초안으로 올립니다/);
+    expect(plan.summary).not.toMatch(/답에서/);
+    expect(plan.followUp).toMatch(/답에서 공개한다고 말하지 마세요/);
+  });
+
   test("새 글은 비공개 초안이라고, 분량과 첫 줄을 카드에 적는다", async () => {
     const plan = await writePost.propose(ctx(), {
       action: "create",
