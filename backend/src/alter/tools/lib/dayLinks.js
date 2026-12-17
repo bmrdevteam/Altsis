@@ -101,11 +101,13 @@ export const dayLinks = ({
   const links = [];
   if (clashLines.length) links.push(`시간 겹침: ${clashLines[0]}${clashLines.length > 1 ? ` (겹침 ${clashLines.length - 1}건 더)` : ""}`);
   const meeting = events.find((item) => MEETING_RE.test(item?.title || ""));
+  // 빈칸은 상담 전에 할 일이고, 그 밖의 학생 사실(명부에 없음·다 채움)은 준비할 때 알 것이다.
+  const gapNote = /빈칸:/.test(meetingNote);
   const meetingLine = meeting
-    ? `「${meeting.title}」(${spanLabel(meeting)}) 전에 ${meetingNote || "상담에서 나눌 이야기·요청 사항을 정리해 둘 것"}`
+    ? `「${meeting.title}」(${spanLabel(meeting)}) ${!meetingNote || gapNote ? "전에" : "준비:"} ${meetingNote || "상담에서 나눌 이야기·요청 사항을 정리해 둘 것"}`
     : "";
   // 상담 학생에게 빈칸이 있으면 상담 전에 끝낼 수 있는 가장 구체적인 일이다.
-  if (meetingLine && /빈칸:/.test(meetingNote)) links.push(meetingLine);
+  if (meetingLine && gapNote) links.push(meetingLine);
   const dueAt = closingLines.length || dueLines.length ? links.length : -1; // 마감 줄의 자리(빈 시간을 붙일 곳)
   if (closingLines.length) links.push(`마감 전 확인: ${closingLines[0]}`);
   if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
@@ -130,7 +132,7 @@ export const dayLinks = ({
     );
   }
   if (directLines.length) links.push(`답을 기다릴 수 있는 메시지: ${directLines[0]}`);
-  if (meetingLine && !/빈칸:/.test(meetingNote)) links.push(meetingLine);
+  if (meetingLine && !gapNote) links.push(meetingLine);
   // 빈 시간 줄은 위에 이미 오른 일을 되풀이하지 않는다(같은 마감이 '곧 마감'과 '빈 시간'에 두 번 나왔다).
   const listed = links.join(" ");
   const task = (free?.tasks || []).find((line) => {
