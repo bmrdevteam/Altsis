@@ -123,11 +123,11 @@ describe("server-side Alter measurement runs", () => {
 
   test("stage cost adds calls and tokens per stage, biggest input first", () => {
     const results = [
-      { turns: [{ cost: [{ stage: "loop", in: 13000, out: 200, cached: 0 }, { stage: "loop", in: 14000, out: 300, cached: 12000 }] }] },
+      { turns: [{ cost: [{ stage: "loop", in: 13000, out: 200, cached: 0, chars: { sys: 7000, tools: 12000, msgs: 3000 } }, { stage: "loop", in: 14000, out: 300, cached: 12000, chars: { sys: 7000, tools: 12000, msgs: 5000 } }] }] },
       { turns: [{ cost: [{ stage: "review", in: 3000, out: 900, cached: 0 }] }, { cost: [{ stage: "loop", in: 13000, out: 100, cached: 0 }] }] },
     ];
     expect(stageCost(results)).toEqual([
-      { stage: "loop", calls: 3, in: 40000, out: 600, cached: 12000 },
+      { stage: "loop", calls: 3, in: 40000, out: 600, cached: 12000, avgChars: { sys: 7000, tools: 12000, msgs: 4000 } },
       { stage: "review", calls: 1, in: 3000, out: 900, cached: 0 },
     ]);
   });

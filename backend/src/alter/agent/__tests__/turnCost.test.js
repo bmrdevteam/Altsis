@@ -5,16 +5,18 @@ describe("turn cost rows", () => {
   test("each model call is written with the stage it ran in", async () => {
     const trace = createStageTrace(() => 0);
     const cost = createTurnCost(trace);
+    const turn = { systemInstruction: "지시", tools: Array.from({ length: 30 }, () => ({})), messages: [{ role: "user", content: "안녕" }] };
+    const chars = { sys: 2, tools: JSON.stringify(turn.tools).length, msgs: JSON.stringify(turn.messages).length };
     await trace.run("loop", async () => {
-      cost.add({ promptTokens: 12000, candidatesTokens: 80, thoughtsTokens: 20, totalTokens: 12100 }, { tools: 30 });
+      cost.add({ promptTokens: 12000, candidatesTokens: 80, thoughtsTokens: 20, totalTokens: 12100 }, turn);
       await trace.run("inner", async () => cost.add({ promptTokens: 500, candidatesTokens: 10, totalTokens: 510 }));
-      cost.add({ promptTokens: 13000, candidatesTokens: 200, totalTokens: 13200 }, { tools: 30 });
+      cost.add({ promptTokens: 13000, candidatesTokens: 200, totalTokens: 13200 }, turn);
     });
     cost.add({ promptTokens: 900, candidatesTokens: 30, totalTokens: 930 });
     expect(cost.rows()).toEqual([
-      { stage: "loop", in: 12000, out: 100, tools: 30 },
+      { stage: "loop", in: 12000, out: 100, tools: 30, chars },
       { stage: "inner", in: 500, out: 10 },
-      { stage: "loop", in: 13000, out: 200, tools: 30 },
+      { stage: "loop", in: 13000, out: 200, tools: 30, chars },
       { stage: "", in: 900, out: 30 },
     ]);
     expect(cost.usage().totalTokens).toBe(12100 + 510 + 13200 + 930);

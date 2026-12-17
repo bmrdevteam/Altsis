@@ -61,7 +61,7 @@ const examChecks = (events = [], nowStamp = "") =>
  * }} input
  * @returns {{ steps: string[], more: number, rest: string[], ahead: string }} rest: 고르지 못한 것 가운데 due가 이른 3개, ahead: 아직 시작하지 않은 첫 시험 기간(「시험 전에」 질문의 기준)
  */
-export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], reminders = [], closing = [], todos = [], blocks = [], freeOnly = false }) => {
+export const dayPlan = ({ nowStamp, today, from = today, to, events = [], clashes = [], reminders = [], closing = [], todos = [], blocks = [], freeOnly = false }) => {
   const end = `${to} 23:59`;
   const candidates = [
     ...reminders.map((r) => ({
@@ -98,8 +98,11 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
   const rest = sorted.filter((c) => !chosen.includes(c)).slice(0, REST_LIMIT).map((c) => c.short || clip(c.line, 90));
   // 먼저 할 한 가지는 물은 기간 안의 일이다. 기간 안에 할 일이 없으면 기간 뒤의 일을 「먼저」로 권하지 않는다
   // (daybrief2 r11 db2-thursday: 12월 24일 하루를 물었는데 「12월 28일(월) 09:50에 시각이 걸린 일이라 가장 먼저 다가옵니다」).
+  // 그 줄이 없으면 정리 답 끝에 모델이 기간 밖 일을 「먼저」로 스스로 권했다(#1943). 없다는 것도 코드가 한 줄로 말한다.
   const lead = placed[0] && (placed[0].overdue || placed[0].at <= end) ? placed[0] : null;
-  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), ...(lead ? { firstLine: firstLine(lead, today) } : {}), more: Math.max(0, candidates.length - chosen.length), rest, ahead };
+  const period = from === to ? dayLabel(to) : `${dayLabel(from)}~${dayLabel(to)}`;
+  const first = lead ? { firstLine: firstLine(lead, today) } : { noneLine: `${period}에는 먼저 챙길 일이 따로 없습니다.` };
+  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), ...first, more: Math.max(0, candidates.length - chosen.length), rest, ahead };
 };
 
 /**

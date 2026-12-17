@@ -29,11 +29,13 @@ describe("provider cache reads are counted beside the four totals", () => {
     expect(sum.totalTokens).toBe(27350);
     expect(sum.cachedTokens).toBe(12900);
     const cost = createTurnCost({ active: () => "loop" });
-    cost.add({ promptTokens: 13000, candidatesTokens: 50, totalTokens: 13050 }, { tools: 38 });
-    cost.add({ promptTokens: 14000, candidatesTokens: 300, totalTokens: 14300, cachedTokens: 12900 }, { tools: 38 });
+    const turn = { systemInstruction: "지시문", tools: Array.from({ length: 38 }, () => ({})), messages: [] };
+    const chars = { sys: 3, tools: JSON.stringify(turn.tools).length, msgs: 2 };
+    cost.add({ promptTokens: 13000, candidatesTokens: 50, totalTokens: 13050 }, turn);
+    cost.add({ promptTokens: 14000, candidatesTokens: 300, totalTokens: 14300, cachedTokens: 12900 }, turn);
     expect(cost.rows()).toEqual([
-      { stage: "loop", in: 13000, out: 50, tools: 38 },
-      { stage: "loop", in: 14000, out: 300, cached: 12900, tools: 38 },
+      { stage: "loop", in: 13000, out: 50, tools: 38, chars },
+      { stage: "loop", in: 14000, out: 300, cached: 12900, tools: 38, chars },
     ]);
   });
 });

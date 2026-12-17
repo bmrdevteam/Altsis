@@ -45,9 +45,18 @@ const main = async () => {
   const login = await fetch(`${base}/api/users/login/local`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ academyId: env.ALTER_EVAL_ACADEMY, userId: env.ALTER_EVAL_USER_ID, password: env.ALTER_EVAL_PASSWORD }),
+    // 붙여 넣은 비밀값 끝의 줄바꿈·공백은 빼고 보낸다.
+    body: JSON.stringify({
+      academyId: env.ALTER_EVAL_ACADEMY.trim(),
+      userId: env.ALTER_EVAL_USER_ID.trim(),
+      password: env.ALTER_EVAL_PASSWORD.trim(),
+    }),
   });
-  if (!login.ok) throw new Error(`로그인 실패(HTTP ${login.status})`);
+  if (!login.ok) {
+    // 서버 메시지는 값이 아닌 까닭 키(학원 없음·사용자 없음·비밀번호 틀림 등)라 공개 로그에 찍어도 된다.
+    const why = await login.json().then((b) => String(b?.message || "").slice(0, 80), () => "");
+    throw new Error(`로그인 실패(HTTP ${login.status}${why ? `, ${why}` : ""})`);
+  }
   const cookie = cookieOf(login);
   const call = async (path, init = {}) => {
     const res = await fetch(`${base}/api${path}`, { ...init, headers: { "Content-Type": "application/json", Cookie: cookie, ...(init.headers || {}) } });
