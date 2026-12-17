@@ -71,4 +71,16 @@ describe("답 끝 되돌림 목록", () => {
   it("제안 한 문장은 원래 답 뒤에 잇는다", () => {
     expect(joinOffer("활동이 없어요.", "평가 활동으로 바꿔 드릴까요?")).toBe("활동이 없어요.\n\n평가 활동으로 바꿔 드릴까요?");
   });
+
+  it("쓰기 부탁에 실린 쓰기 도구를 부르지 않고 못 한다고 끝내면 한 번 되돌린다(#1194 46R)", () => {
+    const ask = "새 양식 '46R 양식'을 만들어 줘. 질문은 2개야.";
+    const refusal = "설문·신청서 형태의 새 양식을 만들려면 보드 화면에서 진행해 주셔야 하며, Alter가 직접 생성해 드릴 수 있는 기능은 지원되지 않습니다.";
+    const byName = new Map([["create_activity", { readOnly: false }], ["read_activity", { readOnly: true }]]);
+    const hit = createFinalChecks().next(refusal, turn({ userMessage: ask, byName, called: new Set(["read_activity"]) }));
+    expect(hit?.id).toBe("read");
+    expect(hit.payload.note).toContain("create_activity");
+    expect(createFinalChecks().next(refusal, turn({ userMessage: ask, byName, called: new Set(["create_activity"]) }))).toBeNull();
+    expect(createFinalChecks().next(refusal, turn({ userMessage: "이 양식은 뭐야?", byName }))).toBeNull();
+    expect(createFinalChecks().next("새 활동 카드를 준비했습니다.", turn({ userMessage: ask, byName }))).toBeNull();
+  });
 });

@@ -1,10 +1,22 @@
 {
   "type": "object",
   "properties": {
+    "action": {
+      "description": "save 저장(기본), edit 고치기, remove 지우기. target은 옛 글 일부",
+      "type": "string",
+      "enum": [
+        "save",
+        "edit",
+        "remove"
+      ]
+    },
     "content": {
       "type": "string",
-      "minLength": 1,
       "maxLength": 500
+    },
+    "target": {
+      "type": "string",
+      "maxLength": 200
     },
     "kind": {
       "type": "string",
@@ -41,9 +53,8 @@
       }
     }
   },
+  "additionalProperties": false,
   "required": [
-    "content",
     "next_steps"
-  ],
-  "additionalProperties": false
+  ]
 }

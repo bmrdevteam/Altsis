@@ -16,6 +16,8 @@ import { factsLeftOutNote } from "../core/answerFacts.js";
 import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
 import { particle } from "../core/particle.js";
+import { unusedWriteTools } from "./cannotAnswer.js";
+import { asksToWrite } from "../routing/rules/intent.js";
 
 /**
  * 도구가 "고쳐서 다시 부르라"고 돌려보냈는데(redo) 모델이 다시 부르지 않고 답을 끝내면 한 번 되돌린다.
@@ -111,6 +113,8 @@ export const FINAL_CHECKS = [
         ...turn.unread(),
         ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName }),
         ...unbackedWrite({ text, called: turn.called, byName: turn.byName }),
+        // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
+        ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
       ];
       return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing) } } : null;
     },
