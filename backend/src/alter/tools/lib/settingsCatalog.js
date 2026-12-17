@@ -24,7 +24,7 @@ import { setSeasonActivated, setSeasonPeriod } from "../../../services/seasonLif
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "./wallTime.js";
-import { pointedActivity } from "./activityTarget.js";
+import { activityInsteadOfMiss, pointedActivity } from "./activityTarget.js";
 import { originalAmongCopies } from "./copyTitles.js";
 
 const ID_RE = /^[a-f0-9]{24}$/;
@@ -225,11 +225,11 @@ export const resolveTarget = async (setting, ctx, targetText) => {
     return { target: { kind: "academy", id: String(academy.academyId), label: "아카데미 전체", academy } };
   }
   if (setting.target === "activity") {
-    // 「이 활동」은 화면의 활동이나 내가 최근에 만든 활동으로(#1317), 이름으로 못 찾으면 연 화면의 활동으로 정하고 카드에 밝힌다(#1447).
+    // 「이 활동」은 화면의 활동이나 내가 최근에 만든 활동으로(#1317), 이름으로 못 찾으면 사용자가 부른 이름·연 화면의 활동 차례로 정하고 카드에 밝힌다(#1447, activityInsteadOfMiss).
     const pointed = await pointedActivity(ctx, targetText);
     if (!pointed.text) return { error: pointed.error || "어느 활동인지 target에 활동 이름을 넣어 주세요(화면에 연 활동도, 최근에 만든 활동도 없음)." };
     let rows = await findEditableActivities(ctx, pointed.text);
-    if (!rows.length && !rows.blocked && ID_RE.test(String(ctx.pageContext?.formId)) && ctx.pageContext.formId !== pointed.text) [rows, pointed.note] = [await findEditableActivities(ctx, String(ctx.pageContext.formId)), `「${pointed.text.slice(0, 40)}」 이름으로는 찾지 못해 지금 연 화면의 활동으로 정했습니다.`];
+    if (!rows.length && !rows.blocked) [rows, pointed.note] = await activityInsteadOfMiss(ctx, pointed.text, findEditableActivities).then((one) => [one.rows, one.note || pointed.note]);
     if (!rows.length) return { error: activityMissLine(pointed.text, rows.blocked), forbidden: Boolean(rows.blocked) };
     if (rows.length > 1) return { candidates: rows.slice(0, 5) };
     return { target: pointed.note ? { ...rows[0], note: [pointed.note, rows[0].note].filter(Boolean).join(" ") } : rows[0] };
