@@ -100,4 +100,22 @@ describe("manage_course time: 수업 시간 바꾸기", () => {
       code: "CHANGED_SINCE_CARD",
     });
   });
+
+  test("같은 칸에 고르는 칸 값(수강대상)이 같은 수업이 있으면 막지 않고 알린다(#1703)", async () => {
+    const pick = { type: "select", id: "target", name: "수강대상", options: [{ value: "all", text: "전체" }, { value: "g2", text: "2학년" }, { value: "g3", text: "3학년" }] };
+    const fields = [{ id: "target", name: "수강대상", options: pick.options }];
+    const mine = { ...course, info: { target: "g2" } };
+    const math = { _id: "c3", classTitle: "2학년 수학(2반)", classroom: "", time: [{ label: "월2" }], info: { target: "g2" } };
+    const third = { _id: "c4", classTitle: "3학년 영어", classroom: "", time: [{ label: "월2" }], info: { target: "g3" } };
+    const open = { _id: "c5", classTitle: "전체 체육", classroom: "", time: [{ label: "월2" }], info: {} };
+    const c = ctx(mine, { loadTimeContext: async () => ({ formData: form, courses: [mine, math, third, open], fields }) });
+    const plan = await manageCourse.propose(c, { course: "과학", action: "time", periods: ["월 2교시"] });
+    expect(plan.card.note).toContain("「2학년 수학(2반)」(수강대상 2학년)");
+    expect(plan.card.note).not.toContain("3학년 영어");
+    expect(plan.card.note).not.toContain("전체 체육");
+    expect(plan.summary).toContain("학생 시간이 겹칠 수 있습니다");
+    // 기본값(첫 선택지)인 수업은 비교하지 않는다.
+    const plain = ctx(course, { loadTimeContext: async () => ({ formData: form, courses: [course, math], fields }) });
+    expect((await manageCourse.propose(plain, { course: "과학", action: "time", periods: ["월 2교시"] })).card.note).not.toContain("겹칠 수");
+  });
 });

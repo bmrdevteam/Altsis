@@ -49,6 +49,7 @@ import { signUrl, signUrlForView, fileS3, fileBucket } from "../_s3/fileBucket.j
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { canEditPost } from "../services/postEditAccess.js";
+import { boardPostCounts } from "../services/boardPostCounts.js";
 
 const isPostSchoolManager = async (academyId, user, post) => {
   const board = await Board(academyId)
@@ -785,29 +786,8 @@ export const unreadCount = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const posts = await Post(req.user.academyId)
-      .find({
-        board: board._id,
-        isActive: true,
-        isDraft: { $ne: true },
-        author: { $ne: req.user._id },
-      })
-      .select("_id author authorId permissionRead targetAudience isDraft isActive")
-      .lean();
-
-    const visible = posts.filter((p) => canUserSeePost(p, req.user, role));
-    if (visible.length === 0) {
-      return res.status(200).send({ count: 0 });
-    }
-
-    const visibleIds = visible.map((p) => p._id);
-    const readIds = await PostRead(req.user.academyId).distinct("post", {
-      user: req.user._id,
-      post: { $in: visibleIds },
-    });
-    const readSet = new Set(readIds.map((id) => String(id)));
-    const count = visibleIds.filter((id) => !readSet.has(String(id))).length;
-
+    // 문서 탭 배지와 Alter가 같은 셈을 쓴다(services/boardPostCounts.js, #1699).
+    const { unread: count } = await boardPostCounts(req.user.academyId, board, req.user, role);
     return res.status(200).send({ count });
   } catch (err) {
     logger.error(err.message);

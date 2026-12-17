@@ -65,6 +65,17 @@ describe("보드 글 읽기", () => {
     expect(out.summary).not.toContain("현장학습");
   });
 
+  test("보드 하나를 볼 때 보드 전체 글 수·안 읽은 글 수를 배지와 같은 셈으로 적는다(#1699)", async () => {
+    const seen = [];
+    const countBoardPosts = async (entry) => (seen.push(entry.board), { total: 39, unread: 19 });
+    const out = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id }, deps: { countBoardPosts } }), {});
+    expect(out.summary).toContain("이 보드 글 전체 39개, 그중 내가 안 읽은 글 19개(문서 탭 배지와 같은 셈");
+    expect(seen).toEqual([science]);
+    // 여러 보드를 볼 때는 세지 않는다.
+    const many = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id }, deps: { countBoardPosts } }), { query: "기말고사" });
+    expect(many.summary).not.toContain("글 전체");
+  });
+
   test("찾을 말은 볼 수 있는 모든 보드의 제목·본문에서 찾는다", async () => {
     const out = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id } }), { query: "기말고사" });
     expect(out.summary).toMatch(/^볼 수 있는 보드 2곳에서 「기말고사」가 들어간 글 2개/);
