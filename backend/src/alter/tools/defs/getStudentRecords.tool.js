@@ -29,19 +29,20 @@ export const hiddenFact = ({ hiddenItems = 0, hiddenLabels = [] } = {}) => {
 const NOT_A_NAME = /^(?:전체|모두|모든|전원|학생|학생들|전체\s*학생|모든\s*학생|전교생|우리\s*반|반\s*전체|all)(?:\s*학생)?$/i;
 export const isNotAName = (text) => NOT_A_NAME.test(String(text || "").trim());
 export const ONE_STUDENT_ONLY =
-  "학생 기록 내용은 학생 한 명씩만 봅니다. 볼 학생의 이름을 받아 student에 넣어 부르세요. 한 기록 항목에 학생별로 몇 건 있는지는 student 「전체」와 item(항목 이름)으로 부르면 코드가 셉니다.";
+  "학생 기록 내용은 학생 한 명씩만 봅니다. 볼 학생의 이름을 받아 student에 넣어 부르세요. 한 기록 항목에 학생별로 몇 건 있는지, 기록이 없는 학생이 누구인지는 student 「전체」와 item(항목 이름)으로 부르면 코드가 셉니다(학년·반은 grade·group, 기간은 period).";
 
 export default defineTool({
   name: "get_student_records",
   label: "학생 기록",
   description:
-    "학생 한 명의 학교 기록 중 내가 볼 수 있는 항목(이번 학기 이 학교, 주소·연락처 제외).",
+    "학생 한 명의 학교 기록 중 내가 볼 수 있는 항목(이번 학기 이 학교, 주소·연락처 제외). 전체+item: 학생별 기록 수·기록 없는 학생.",
   input: z
     .object({
-      student: z.string().min(1).max(30).describe("학생 이름(건수만: 전체)"),
-      grade: z.string().max(20).optional().describe("동명이인일 때 학년"),
-      group: z.string().max(20).optional().describe("동명이인일 때 반"),
+      student: z.string().min(1).max(30).describe("학생 이름 또는 전체"),
+      grade: z.string().max(20).optional().describe("학년(동명이인·전체)"),
+      group: z.string().max(20).optional().describe("반(동명이인·전체)"),
       item: z.string().max(40).optional().describe("기록 항목 이름 일부"),
+      period: z.string().max(30).optional().describe("전체: 기간 2026-12, 2026-12-01~2026-12-15"),
     })
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
@@ -64,9 +65,20 @@ export default defineTool({
     }
     // "전체", "학생들"처럼 이름이 아닌 말을 넣으면 "그 이름의 학생이 없다"가 돌아와 한 단계를 버렸다(#768).
     // 한 항목의 학생별 기록 수(#1484): 모델이 한 학생만 읽고 나머지를 0건으로 짐작해 대화마다 수가 달랐다. 코드가 모두 센다.
+    // 학년·반·기간을 넣으면 그 안에서 세고 기록 없는 학생(학년·반·담임)도 코드가 적는다(#1735: 학생마다 읽다 단계 한도).
     if (isNotAName(rawArgs.student) && String(rawArgs.item || "").trim()) {
       const count = ctx.loadItemRecordCounts || loadItemRecordCounts;
-      const found = await count({ academyId: ctx.academyId, schoolId, seasonId, user: ctx.user, registration: ctx.registration, item: rawArgs.item });
+      const found = await count({
+        academyId: ctx.academyId,
+        schoolId,
+        seasonId,
+        user: ctx.user,
+        registration: ctx.registration,
+        item: rawArgs.item,
+        grade: rawArgs.grade || "",
+        group: rawArgs.group || "",
+        period: rawArgs.period || "",
+      });
       return found.error ? empty(found.error) : recordCountResult(found);
     }
     if (isNotAName(rawArgs.student)) return empty(ONE_STUDENT_ONLY);
