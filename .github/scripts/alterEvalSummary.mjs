@@ -16,8 +16,11 @@ export const formatSummary = (run, { base = "" } = {}) => {
   const stages = run.stages || [];
   if (stages.length) {
     const calls = stages.reduce((n, s) => n + s.calls, 0);
-    lines.push("", `단계별 모델 호출 (이번에 돈 문제, 모두 ${calls}번):`, "", "| 단계 | 호출 | 입력 | 그중 캐시 | 출력 |", "|---|---:|---:|---:|---:|");
-    for (const s of stages) lines.push(`| ${s.stage} | ${s.calls} | ${s.in} | ${s.cached} | ${s.out} |`);
+    lines.push("", `단계별 모델 호출 (이번에 돈 문제, 모두 ${calls}번):`, "", "| 단계 | 호출 | 입력 | 그중 캐시 | 출력 | 호출당 글자: 지시·도구·대화 |", "|---|---:|---:|---:|---:|---|");
+    for (const s of stages) {
+      const c = s.avgChars;
+      lines.push(`| ${s.stage} | ${s.calls} | ${s.in} | ${s.cached} | ${s.out} | ${c ? `${c.sys}·${c.tools}·${c.msgs}` : "-"} |`);
+    }
   }
   const failures = run.failures || [];
   if (failures.length) {

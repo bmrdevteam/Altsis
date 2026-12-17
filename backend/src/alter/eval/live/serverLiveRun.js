@@ -47,14 +47,24 @@ const cut = (text, n) => {
 export const stageCost = (results) => {
   const by = new Map();
   for (const row of results.flatMap((r) => (r.turns || []).flatMap((t) => t.cost || []))) {
-    const one = by.get(row.stage) || { stage: row.stage, calls: 0, in: 0, out: 0, cached: 0 };
+    const one = by.get(row.stage) || { stage: row.stage, calls: 0, in: 0, out: 0, cached: 0, chars: { sys: 0, tools: 0, msgs: 0 }, measured: 0 };
     one.calls += 1;
     one.in += row.in || 0;
     one.out += row.out || 0;
     one.cached += row.cached || 0;
+    if (row.chars) {
+      one.measured += 1;
+      for (const key of ["sys", "tools", "msgs"]) one.chars[key] += row.chars[key] || 0;
+    }
     by.set(row.stage, one);
   }
-  return [...by.values()].sort((a, b) => b.in - a.in).slice(0, 12);
+  // 몫별 글자 수는 호출당 평균으로 낸다(지시·도구 정의·대화 중 무엇이 입력을 키우는지).
+  return [...by.values()]
+    .sort((a, b) => b.in - a.in)
+    .slice(0, 12)
+    .map(({ measured, chars, ...one }) =>
+      measured ? { ...one, avgChars: Object.fromEntries(Object.entries(chars).map(([k, v]) => [k, Math.round(v / measured)])) } : one
+    );
 };
 
 /** 공개해도 되는 작은 요약: 숫자와 실패 문제 id·까닭만. 답 원문은 넣지 않는다. */

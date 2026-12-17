@@ -18,6 +18,7 @@ export const costRowsOf = (done) =>
     in: Number(row?.in) || 0,
     out: Number(row?.out) || 0,
     cached: Number(row?.cached) || 0,
+    ...(row?.chars ? { chars: { sys: Number(row.chars.sys) || 0, tools: Number(row.chars.tools) || 0, msgs: Number(row.chars.msgs) || 0 } } : {}),
   }));
 
 /** 한 턴의 기록. 답·카드·되묻기·초안과 측정에 쓰는 숫자만 남긴다. */
