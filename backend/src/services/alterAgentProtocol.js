@@ -702,12 +702,12 @@ export const runAgentLoop = async ({
         .filter((call) => call.name);
     const ask = async (forceFinal, noTools = false) => {
       const why = forceFinal ? stopNote(guard.stop) : "";
-      const { systemBase, toolDefs } = live();
+      const { systemBase, toolDefs, list: catalog } = confirmation ? live.afterCard(toolsCalled) : live(); // 카드 뒤에는 쓰기·부른 도구만(alterLiveTools.js)
       const generated = await generate({
         systemInstruction: forceFinal ? `${systemBase}\n\n${why || NATIVE_FORCE_FINAL_NOTE}` : systemBase,
         messages,
         tools: toolDefs.length ? toolDefs : undefined,
-        catalog: tools,
+        catalog,
         toolChoice: forceFinal || noTools ? "none" : "auto",
         forceFinal,
         pageNote,

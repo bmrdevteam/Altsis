@@ -118,6 +118,23 @@ describe("liveToolSet", () => {
     expect(live().byName.has("b")).toBe(true);
     expect(built).toBe(2);
   });
+
+  test("확인 카드 뒤에는 쓰기 도구와 이미 부른 도구만 싣는다(한 번 쓰는 턴의 답 호출 비용)", () => {
+    const tools = [
+      { name: "read_board_posts", readOnly: true, parameters: { type: "object" } },
+      { name: "ask_user", readOnly: true, parameters: { type: "object" } },
+      { name: "write_post", effect: "write", parameters: { type: "object" } },
+      { name: "comment_post", effect: "write", parameters: { type: "object" } },
+    ];
+    const live = liveToolSet(tools, (list) => list.map((tool) => tool.name).join(","));
+    const card = live.afterCard(new Set(["write_post"]));
+    expect(card.toolDefs.map((tool) => tool.name)).toEqual(["write_post", "comment_post"]);
+    expect(card.systemBase).toBe("write_post,comment_post");
+    // 카드 전에 읽은 도구는 앞 기록에 이름이 있으니 남긴다.
+    expect(live.afterCard(new Set(["read_board_posts", "write_post"])).list.map((tool) => tool.name)).toEqual(["read_board_posts", "write_post", "comment_post"]);
+    // 이름 찾기는 그대로 전체다.
+    expect(live().byName.has("ask_user")).toBe(true);
+  });
 });
 
 describe("「Alter가 하지 않는 일」 사실은 닫힌 갈래 도구에서도 온다(#1159 38R)", () => {
