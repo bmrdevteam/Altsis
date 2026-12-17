@@ -1,0 +1,15 @@
+{
+  "set": "regress",
+  "only": ["rg-post-quoted-public", "rg-post-public-show", "rg-activity-required", "rg-school-context-add"],
+  "ranAt": "2026-12-17T08:50:20.692Z",
+  "model": "gemini-3.5-flash-lite",
+  "build": "PR #1807 + #1810 (test-backend #1808, #1811)",
+  "summary": { "cases": 4, "passed": 3, "alt": 11.67, "tokens": 116675 },
+  "results": [
+    { "id": "rg-post-public-show", "pass": true, "alt": 2.61, "cost": [{ "stage": "loop", "in": 15858, "tools": 44 }, { "stage": "loop", "in": 9590, "tools": 16 }, { "stage": "outcome-check", "in": 497 }] },
+    { "id": "rg-activity-required", "pass": true, "alt": 3.43, "content": "카드 맞음, 답에 가짜 링크 없음", "cost": [{ "stage": "loop", "in": 20040, "tools": 52 }, { "stage": "loop", "in": 13650, "tools": 23 }, { "stage": "outcome-check", "in": 476 }] },
+    { "id": "rg-school-context-add", "pass": false, "alt": 3.01, "reasons": ["비용 3.01 Alt > 상한 3"], "content": "카드 맞음", "cost": [{ "stage": "loop", "in": 17911, "tools": 47 }, { "stage": "loop", "in": 11627, "tools": 19 }, { "stage": "outcome-check", "in": 450 }] },
+    { "id": "rg-post-quoted-public", "pass": true, "alt": 2.62, "content": "카드 비공개 초안인데 답 첫 문장이 「공개로 올리도록 초안을 작성」(기계 채점은 통과, 내용은 어긋남)", "cost": [{ "stage": "loop", "in": 15867, "tools": 44 }, { "stage": "loop", "in": 9654, "tools": 16 }, { "stage": "outcome-check", "in": 529 }] }
+  ],
+  "note": "카드 뒤 호출 입력 16.1k→9.6k, 20.3k→13.7k, 18.0k→11.6k(약 −37%). 합계 14.29→11.67 Alt. 남은 것: 학교 맥락 0.01 Alt 초과, 따옴표 공개 경우 답 문장 어긋남."
+}
