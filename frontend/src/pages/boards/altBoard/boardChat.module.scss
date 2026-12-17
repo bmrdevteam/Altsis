@@ -878,3 +878,20 @@
     display: none;
   }
 }
+
+/* 마우스를 올린 메시지 줄을 옅게 칠한다(도구 막대와 함께). 메뉴가 열려 있을 때도 칠해 둔다. */
+@media (hover: hover) {
+  .message_group {
+    margin-left: -8px;
+    margin-right: -8px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    transition: background-color 0.12s;
+
+    &:hover,
+    &:focus-within,
+    &:has([class*="chatUi_messageActionsOpen__"]) {
+      background-color: var(--row-hover-bg, var(--background-secondary));
+    }
+  }
+}
