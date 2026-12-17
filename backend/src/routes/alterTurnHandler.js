@@ -65,6 +65,7 @@ export const turnReply = (result, conversationId) => ({
   ...(Array.isArray(result.toolNames) ? { toolNames: result.toolNames.slice(0, 40) } : {}),
   ...(result.model ? { model: result.model } : {}),
   ...(result.stop?.rule ? { stop: { rule: result.stop.rule, tool: result.stop.tool || "", count: result.stop.count || 0 } } : {}),
+  ...(Array.isArray(result.cost) && result.cost.length ? { cost: result.cost.slice(0, 41) } : {}), // 호출별 단계·토큰 수(agent/turnCost.js)
   conversationId,
 });
 

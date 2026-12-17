@@ -30,7 +30,10 @@ type Done = {
   toolNames?: string[];
   model?: string;
   stop?: { rule?: string; tool?: string; count?: number };
+  cost?: CostRow[];
 };
+/** 모델 호출 한 번의 단계·입력·출력 토큰(서버 agent/turnCost.js). 비용이 어디서 나는지 나눠 본다. */
+type CostRow = { stage: string; in: number; out: number; tools?: number };
 type ToolEvent = { name?: string; status?: string; summary?: string; code?: string; why?: string; message?: string; detail?: string[] };
 type Turn = {
   message: string;
@@ -42,6 +45,7 @@ type Turn = {
   /** 고리가 답을 다시 쓰게 한 까닭(빠진 사실·수 맞추기 등). 다시 쓰기 한 번이 비용을 1.5 Alt쯤 올린다. */
   steps?: string[];
   model?: string;
+  cost?: CostRow[];
   alt: number;
   sec: number;
   error?: string;
@@ -188,6 +192,7 @@ const AlterEval = () => {
           tools,
           ...(steps.length ? { steps } : {}),
           ...(done?.model ? { model: done.model } : {}),
+          ...(done?.cost?.length ? { cost: done.cost } : {}),
           alt: altOf(used),
           sec: Math.round((Date.now() - t0) / 1000),
           ...(error ? { error } : {}),
