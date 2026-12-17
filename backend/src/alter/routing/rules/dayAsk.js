@@ -19,10 +19,12 @@ export const saysThisWeek = (message) => THIS_WEEK_RE.test(String(message || "")
 // agent/requiredReads.js의 「밀렸다·무엇부터」 규칙에서 옮기고 넓힘(2026-12-17 daybrief r2: 「기말고사 전에 끝내야 할 거」가
 // 하루 정리를 부르지 않아 21일 시험 주간을 놓침, 「빈 시간에 뭘」에 정리를 늘어놓음).
 const DAY_ADVICE_RE =
-  /(밀려|밀렸|밀리|벅차|버거|바빠|바쁘|정신\s*없|감당|뭐부터|무엇부터|어디서부터|우선\s*순위|먼저\s*(?:할|해야)|빈\s*시간에|(?:끝내|마쳐|마무리해)야\s*(?:할|하는))/;
+  /(밀려|밀렸|밀리|벅차|버거|바빠|바쁘|정신\s*없|감당|뭐부터|무엇부터|어디서부터|우선\s*순위|먼저\s*(?:할|해야)|(?<free>빈\s*시간에)|(?:끝내|마쳐|마무리해)야\s*(?:할|하는))/;
 
 /** 하루·며칠을 두고 무엇부터·무엇 전에 할지(조언)를 묻는가. */
 export const asksDayAdvice = (message) => DAY_ADVICE_RE.test(String(message || ""));
+/** 「빈 시간에 뭘」처럼 빈 칸에 넣을 일을 묻는가(답에는 시각이 정해진 일을 앞세우지 않는다, r8 db-free-time). */
+export const asksFreeTimeUse = (message) => Boolean(DAY_ADVICE_RE.exec(String(message || ""))?.groups?.free);
 
 // 날짜·기간을 짚고 그날 내 수업·일정·할 일을 묻거나 정리해 달라는 말. 답의 바탕은 하루 정리(get_my_day) 하나다.
 // 2026-12-17 daybrief r4: 「12월 18일 내 수업 몇 개야?」에 get_my_courses+get_calendar를 섞어 「기말고사라 휴강」을 지어냈고,
