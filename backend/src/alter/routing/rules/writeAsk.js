@@ -58,8 +58,9 @@ const destroysUnasked = (tool, input, message) => {
  * 그날·그 기간의 수업·일정·할 일을 보여·정리해 달라고만 한 말(daybrief2 r1, 2026-12-17). 「12월 22일 화요일 일정 정리해 줘」에
  * 모델이 정리 뒤 「일정 주간 보기 표시 요일: 일~토 → 월~금」 설정 카드를 냈다: 「정리」가 쓰기 말로 읽혀 설정 바꾸기가 열려 있었다.
  * 보여 달라는 부분을 뺀 나머지에 쓰기·저장·바꾸기 말이 있을 때만(「정리해서 보드에 올려 줘」) 카드를 만든다. 도구마다가 아니라 모든 쓰기 카드에 같다.
+ * 하루 정리를 읽은 뒤에는 쓰기 도구를 목록에서도 뺀다(agent/requiredReads.js answerOnly → services/alterLiveTools.js afterReads).
  */
-const viewsDayOnly = (message) => {
+export const viewsDayOnly = (message) => {
   const rest = dayShowRest(message);
   return rest !== null && !asksToChange(rest);
 };
