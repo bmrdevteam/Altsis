@@ -8,7 +8,7 @@
  * 순서가 곧 프롬프트 안 순서다. 옮기기 전 runAlterAgent.js의 배열과 같은 순서·같은 문구다.
  *
  * turn: { message, input, ctx, skillGate, mode, runnable, reachable?, deps, externalTools, pastedTable,
- *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote }
+ *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote, toolNotes }
  */
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
 import { notForNote } from "../../routing/rules/notFor.js";
@@ -105,6 +105,7 @@ export const TURN_NOTES = [
     text: (t) => (hasTool(t, "change_setting") && asksToChange(t.message) ? settingCandidateNote(t.message) : ""),
   },
   { id: "screen-data", when: "화면이 데이터를 보냄(미리 읽음, agent/screenPreread.js)", text: (t) => t.screenNote || "" },
+  { id: "tool-prereads", when: "실린 도구가 턴 앞 자료를 미리 읽음(agent/toolPrereads.js)", text: (t) => t.toolNotes || "" },
   { id: "move-boards", when: "보드 화면에서 글을 다른 보드로 옮기는 일을 말함(미리 셈, #1261)", text: (t) => t.moveBoardsNote || "" },
   { id: "list-referent", when: "「두 번째 …」처럼 앞 답 번호 목록의 한 줄을 차례로 가리킴", text: (t) => listReferentNote(t.message, t.input?.history) },
   { id: "pasted-instruction", when: "붙여 넣은 글 안에 Alter에게 시키는 문장이 있음", text: (t) => pastedInstructionNote(t.message) },
