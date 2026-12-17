@@ -34,6 +34,7 @@ export const logAIUsage = async (
       candidatesTokens: tokenUsage?.candidatesTokens || 0,
       thoughtsTokens: tokenUsage?.thoughtsTokens || 0,
       totalTokens: tokenUsage?.totalTokens || 0,
+      cachedTokens: tokenUsage?.cachedTokens || 0,
       keySource,
     });
     // CTRL 월 사용량(과금·한도)은 소유자 기본 키로 쓴 토큰만 센다.
