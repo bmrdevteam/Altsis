@@ -1,0 +1,13 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T03:38:31Z",
+  "model": "gemini-3.5-flash-lite",
+  "after": "#1680 (test-backend 10fac17c)",
+  "summary": { "cases": 4, "passed": 1, "alt": 16.7, "toolSteps": 5 },
+  "results": [
+    { "id": "rf-list", "pass": false, "fail": "비용 3.75 Alt > 상한 3", "alt": 3.75, "steps": 1, "tools": ["manage_record_form"] },
+    { "id": "rf-add", "pass": false, "fail": "비용 6.03 Alt > 상한 4", "alt": 6.03, "steps": 2, "tools": ["open_work", "manage_record_form"], "note": "만들기 카드는 이제 맞음(#1680). manage_record_form이 이미 실렸는데 open_work 설명에 그 이름이 있어 갈래부터 염." },
+    { "id": "rf-purge-missing", "pass": false, "fail": "비용 3.92 Alt > 상한 3", "alt": 3.92, "steps": 1, "tools": ["open_work"], "note": "r3 0단계 1.89. 같은 까닭으로 open_work 한 단계. 내용 맞음." },
+    { "id": "rem-missing", "pass": true, "alt": 2.99, "steps": 1, "tools": ["get_my_todos"] }
+  ]
+}

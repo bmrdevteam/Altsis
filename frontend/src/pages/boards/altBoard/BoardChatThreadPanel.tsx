@@ -28,29 +28,10 @@ type Props = {
   mentionCandidates: TMentionCandidate[];
   onClose: () => void;
   /** 내가 답글을 달았을 때 원글 아래 수 맞추기 */
-  onReplied: (parentId: string, count: number, lastAt: string) => void;
+  onReplied: (parentId: string, count: number, lastAt: string, repliers?: string[]) => void;
   /** 원글로 옮겨 가기 (방 메시지 목록에서 반짝) */
   onJumpToParent?: () => void;
 };
-
-/** 원글 아래: "답글 3개 · 오후 3:12" (답글이 없으면 안 보인다) */
-export const BoardChatThreadLink = ({
-  message,
-  onOpen,
-}: {
-  message: TChatMessage;
-  onOpen: () => void;
-}) =>
-  message.threadReplyCount ? (
-    <button type="button" className={th.thread_link} onClick={onOpen}>
-      <span aria-hidden>💬</span>
-      <span className={th.thread_link_count}>답글 {message.threadReplyCount}개</span>
-      {message.threadLastReplyAt ? (
-        <span className={th.thread_link_time}>{formatTime(message.threadLastReplyAt)}</span>
-      ) : null}
-      <span className={th.thread_link_chevron} aria-hidden>›</span>
-    </button>
-  ) : null;
 
 /** 오른쪽에 겹쳐 여는 스레드: 원글, 답글, 답글 입력칸 */
 const BoardChatThreadPanel = ({
@@ -161,13 +142,13 @@ const BoardChatThreadPanel = ({
     setIsSending(true);
     setInput("");
     try {
-      const { message, threadReplyCount, threadLastReplyAt } =
+      const { message, threadReplyCount, threadLastReplyAt, threadRepliers } =
         await ThreadAPI.CBoardChatThreadReply({
           params: { boardId, roomId, messageId: parentId },
           data: { content: text },
         });
       setItems((prev) => (prev.some((m) => m._id === message._id) ? prev : [...prev, message]));
-      onReplied(parentId, threadReplyCount, threadLastReplyAt);
+      onReplied(parentId, threadReplyCount, threadLastReplyAt, threadRepliers);
       scrollToEnd();
     } catch {
       setInput(text);

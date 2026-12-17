@@ -1498,6 +1498,15 @@
 }
 
 // 보낸 뒤 고친 메시지 표시 (DM·그룹·보드 채팅 공통)
+/* 본문의 @이름 (보드 채팅, 시안 A): 옅은 노란 칩 */
+.mention_chip {
+  padding: 0 4px;
+  border-radius: 4px;
+  /* 나를 부른 노란 말풍선 위에서도 보이게 경고색을 조금 진하게 섞는다 */
+  background-color: color-mix(in srgb, var(--status-warning) 24%, transparent);
+  font-weight: 600;
+}
+
 .edited_mark {
   margin-left: 4px;
   font-size: 11px;

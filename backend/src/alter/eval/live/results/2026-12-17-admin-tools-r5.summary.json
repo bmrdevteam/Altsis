@@ -1,0 +1,15 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T03:48:52Z",
+  "model": "gemini-3.5-flash-lite",
+  "after": "#1684 (test-backend a736a204)",
+  "summary": { "cases": 6, "passed": 2, "alt": 24.7, "toolSteps": 7 },
+  "results": [
+    { "id": "rf-list", "pass": false, "fail": "비용 3.73 Alt > 상한 3", "alt": 3.73, "steps": 1, "tools": ["manage_record_form"] },
+    { "id": "rf-add", "pass": false, "fail": "비용 5.88 Alt > 상한 4", "alt": 5.88, "steps": 2, "tools": ["open_work", "manage_record_form"], "note": "카드 맞음. 「기록 양식」의 양식이라는 말로 formAdmin(관리자 양식) 갈래를 엶." },
+    { "id": "rf-purge-missing", "pass": false, "fail": "비용 3.84 Alt > 상한 3", "alt": 3.84, "steps": 1, "tools": ["open_work"], "note": "내용 맞음. 같은 까닭(관리자 양식 갈래). r3에서는 0단계 1.89 — 회차마다 흔들림." },
+    { "id": "pe-grade-only", "pass": false, "fail": "비용 5.85 Alt > 상한 4", "alt": 5.85, "steps": 2, "tools": ["find_settings", "manage_permission_exceptions"] },
+    { "id": "link-add", "pass": true, "alt": 3.91, "steps": 1, "tools": ["manage_school_links"] },
+    { "id": "rem-missing", "pass": true, "alt": 1.49, "steps": 0 }
+  ]
+}

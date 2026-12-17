@@ -47,6 +47,31 @@ describe("open_work: 놓친 갈래를 턴 중에 연다", () => {
   });
 });
 
+describe("open_work 설명", () => {
+  test("갈래마다 이미 실린 도구는 적지 않는다(열면 더해질 도구만)", async () => {
+    let tools = [];
+    await runAlterAgent({
+      ctx: { academy: {}, user: { auth: "admin" }, registration: { role: "teacher" } },
+      input: { message: "오늘 할 일 정리해 줘", now: new Date("2026-12-15T01:00:00Z") },
+      mode: "chat",
+      provider: {
+        async generate(turn) {
+          tools = turn.tools || [];
+          return { text: "확인했습니다.", toolCalls: [], usage };
+        },
+      },
+    });
+    const loaded = new Set(tools.map((tool) => tool.name));
+    const opener = tools.find((tool) => tool.name === OPEN_WORK);
+    const listed = String(opener?.description || "")
+      .split("\n")
+      .filter((line) => line.startsWith("- "))
+      .flatMap((line) => line.slice(line.lastIndexOf("): ") + 3).split(", "));
+    expect(listed.length).toBeGreaterThan(0);
+    expect(listed.filter((name) => loaded.has(name))).toEqual([]);
+  });
+});
+
 describe("turnFacts.openWork", () => {
   test("열거되지 않고, 허락된 열기 함수만 건넨다", () => {
     const open = async () => ({ summary: "열었습니다" });

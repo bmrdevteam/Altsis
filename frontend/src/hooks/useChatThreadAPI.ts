@@ -9,6 +9,7 @@ export type TThreadReplyResult = {
   message: TChatMessage;
   threadReplyCount: number;
   threadLastReplyAt: string;
+  threadRepliers?: string[];
 };
 
 export default function useChatThreadAPI() {
