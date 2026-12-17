@@ -6,11 +6,17 @@
  */
 import { uncoveredNames } from "../tools/lib/afterSaveSteps.js";
 
+const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
+/** 카드에 붙은 계획에서 아직 할 단계의 quote. 이 안의 이름은 카드를 누른 뒤 이어 한다. 건너뛴 단계는 넣지 않는다(#1833). */
+const plannedQuotes = (plan) =>
+  (plan?.steps || []).filter((one) => one.status === "pending" || one.status === "awaiting").map((one) => squash(one.quote));
+
 export const leftOutNames = (env) => {
   const turn = env?.writeTurn;
-  if (!turn?.stepsNudged || !(turn.uncovered || []).length || turn.plan || turn.planRef) return [];
+  if (!turn?.stepsNudged || !(turn.uncovered || []).length || turn.planRef) return [];
   const now = uncoveredNames({ ...env.ctx, userMessage: env.input?.message, writeTurn: turn });
-  return now.filter((name) => turn.uncovered.includes(name));
+  const planned = plannedQuotes(turn.plan);
+  return now.filter((name) => turn.uncovered.includes(name) && !planned.some((quote) => quote.includes(squash(name))));
 };
 
 /** 확인 카드를 낸 턴의 답에 카드에 없는 따옴표 일을 밝힌다. 결과 확인 단계(outcomeCheck.js OUTCOME_STEP)가 마지막에 부른다. */
