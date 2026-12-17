@@ -7,14 +7,34 @@ import { addUsage, asUsage } from "../core/usage.js";
 /** 한 턴에 적는 호출 수 상한. 고리가 헛돌아도 기록이 커지지 않게. */
 export const MAX_COST_ROWS = 40;
 
+const lengthOf = (value) => {
+  if (value == null) return 0;
+  if (typeof value === "string") return value.length;
+  try {
+    return JSON.stringify(value).length;
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * 모델에 보낸 입력의 글자 수를 셋으로 나눈다: 지시(sys)·도구 정의(tools)·대화(msgs, 도구 결과 포함).
+ * 토큰은 제공자가 합으로만 주므로, 어느 몫이 입력을 키우는지 이 비율로 본다(글자 수라 원문은 남지 않는다).
+ */
+export const inputParts = (turn) =>
+  turn && typeof turn === "object"
+    ? { sys: lengthOf(turn.systemInstruction), tools: lengthOf(turn.tools), msgs: lengthOf(turn.messages) }
+    : null;
+
 /**
  * @param {{ active?: () => string }} stageTrace createStageTrace 결과(지금 도는 단계 이름)
- * @returns {{ add: (usage: object|null, meta?: { tools?: number }) => void, usage: () => object|null, reported: (nested: object|null) => object|null, rows: () => object[] }}
+ * @returns {{ add: (usage: object|null, turn?: object) => void, usage: () => object|null, reported: (nested: object|null) => object|null, rows: () => object[] }}
  */
 export const createTurnCost = (stageTrace) => {
   let total = null;
   const rows = [];
-  const add = (raw, meta = {}) => {
+  // turn: 그 호출에 보낸 것({ systemInstruction, tools, messages }). 도구 수와 몫별 글자 수만 적는다.
+  const add = (raw, turn = null) => {
     total = addUsage(total, raw);
     const usage = asUsage(raw);
     if (!usage || rows.length >= MAX_COST_ROWS) return;
@@ -24,7 +44,8 @@ export const createTurnCost = (stageTrace) => {
       out: usage.candidatesTokens + usage.thoughtsTokens,
       // 입력 중 제공자 캐시에서 읽은 토큰. 같은 앞부분(지시·도구 정의)을 다시 보낼 때 실제 요금이 줄어든 몫이다.
       ...(usage.cachedTokens ? { cached: usage.cachedTokens } : {}),
-      ...(Number.isFinite(meta.tools) ? { tools: meta.tools } : {}),
+      ...(Array.isArray(turn?.tools) ? { tools: turn.tools.length } : {}),
+      ...(turn ? { chars: inputParts(turn) } : {}),
     });
   };
   return { add, usage: () => total, reported: (nested) => addUsage(total, nested), rows: () => rows.slice() };
