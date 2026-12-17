@@ -38,8 +38,11 @@ self.addEventListener("push", (event) => {
     "알림을 확인하려면 탭하세요.";
   const options = {
     body,
-    icon: "/favicon.ico",
-    badge: "/favicon.ico",
+    // 펼친 알림의 컬러 아이콘. favicon.ico(2.3MB)는 알림마다 받기엔 무겁다.
+    icon: "/icon-192.png",
+    // 안드로이드 상단 알림줄은 알파 모양만 흰색으로 그리므로,
+    // 투명 바탕에 흰 "Alt" 글자만 있는 단색 이미지를 쓴다. 불투명 로고는 흰 사각형이 된다.
+    badge: "/notification-badge.png",
     tag: data.tag || "altsis-notification",
     renotify: true,
     data: {
