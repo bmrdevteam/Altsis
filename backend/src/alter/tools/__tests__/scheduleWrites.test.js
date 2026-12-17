@@ -435,3 +435,15 @@ describe("여러 날 일정의 종료일 바꾸기(#785)", () => {
     expect(planEventUpdate(weekly, { endDate: "2026-12-24" }).summary).toMatch(/반복 일정은 하루 안의 일정만/);
   });
 });
+
+describe("예약 제안 이름(r7 db-morning-routine: 이름 없이 불러 「예약 이름을 입력해 주세요」로 한 번 더 돎)", () => {
+  test("이름이 비면 할 일 첫 줄로 채운 제안을 낸다", async () => {
+    const out = await getTool("manage_schedule").handler({}, {
+      action: "propose_create",
+      prompt: "그날 할 일과 조언을 정리해 줘\n일정·수업·마감 순서로",
+      schedule: { kind: "daily", time: "07:30" },
+    });
+    expect(out.error).toBeUndefined();
+    expect(out.proposal.title).toBe("그날 할 일과 조언을 정리해 줘");
+  });
+});
