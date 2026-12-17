@@ -171,6 +171,18 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     }
   });
 
+  test("모델이 publish를 빠뜨려도 사용자가 공개로 해 달라고 했으면 공개 글로 올린다(#1757)", async () => {
+    const said = "글 하나 더 써 줘. 제목은 '[피클 시험] 47R 글2', 본문은 '대청소 담당 구역 확인 완료.'이고 공개로 해 줘.";
+    const plan = await writePost.propose(ctx({ userMessage: said, deps: { newPostAlerts: async () => false } }), {
+      action: "create",
+      board: "기말",
+      title: "[피클 시험] 47R 글2",
+      content: "대청소 담당 구역 확인 완료.",
+    });
+    expect(plan.summary).toMatch(/공개 글로 올립니다/);
+    expect(plan.input.publish).toBe(true);
+  });
+
   test("한 말로 두 글을 시키면 글마다 그 제목이 든 문장으로 공개를 정한다(#1474 36R)", async () => {
     const said = "'수행평가 안내' 글은 공개로 올려 줘. 'Muse 메모' 글은 비공개로 올려 줘. 본문은 '안내입니다. 비공개 자료는 따로 줍니다.'로 해 줘.";
     const deps = { newPostAlerts: async () => false };
