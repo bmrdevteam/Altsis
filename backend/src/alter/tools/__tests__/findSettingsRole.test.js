@@ -48,4 +48,23 @@ describe("학기 권한에 학년·사람을 함께 말하면 권한 예외로(a
     expect(await seasonPartLine(ctx, "s1", "학생 수강신청 열어 줘")).toBe("");
     expect(await seasonPartLine({ deps: { loadSeasonRegistrations: async () => { throw new Error("x"); } } }, "s1", "1학년만")).toBe("");
   });
+
+  test("권한 예외 도구가 없으면 갈래를 바로 열고, 열 수 없으면 빈 글", async () => {
+    const { readyExceptionTool } = await import("../lib/seasonPart.js");
+    const loaded = [];
+    const opened = [];
+    const facts = {
+      hasTool: (name) => loaded.includes(name),
+      openWork: async (_ctx, family) => {
+        opened.push(family);
+        loaded.push("manage_permission_exceptions");
+      },
+    };
+    expect(await readyExceptionTool({ turnFacts: facts })).toContain("바로 부르세요");
+    expect(opened).toEqual(["adminSetup"]);
+    expect(await readyExceptionTool({ turnFacts: facts })).toContain("바로 부르세요");
+    expect(opened).toEqual(["adminSetup"]);
+    expect(await readyExceptionTool({ turnFacts: { hasTool: () => false, openWork: null } })).toBe("");
+    expect(await readyExceptionTool({})).toBe("");
+  });
 });
