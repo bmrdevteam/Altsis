@@ -236,7 +236,7 @@ const plan = async (ctx, data) => {
     summary:
       `새 수업 「${title}」${particle(title, "을/를")} 개설합니다: ${subjectText}, ${time}(${point}학점), 강의실 ${room.name || "없음"}, 정원 ${limitText(data.limit)}, 담당 교사 ${teacherText}` +
       `${saved.changes.length ? `, 강의계획서 ${saved.changes.length}칸` : ""}. ` +
-      "새 수업은 담당 교사가 모두 승인하기 전까지 승인 전이라 수강신청·초대가 열리지 않습니다(승인은 confirm_course)." +
+      "새 수업은 담당 교사가 모두 승인하기 전까지 승인 전이라 수강신청·초대가 열리지 않습니다." +
       (notes.length ? ` ${notes.join(" ")}` : ""),
     input: normalized,
     pin: pinOf([body.season, body.subject, normalized.periods, body.classroom, body.limit, teachers.map((one) => one._id), info, title]),
@@ -293,7 +293,9 @@ export default defineTool({
     }
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
-    return { summary: result.summary, title: "새 수업 개설", input: result.input, pin: result.pin, card: result.card, target: `new-course:${squash(result.input.classTitle)}` };
+    // 카드 요약은 사용자에게 보이니, 승인할 도구 이름은 모델에게만 주는 followUp에 둔다.
+    const followUp = "승인은 담당 교사가 confirm_course 카드로 합니다.";
+    return { summary: result.summary, followUp, title: "새 수업 개설", input: result.input, pin: result.pin, card: result.card, target: `new-course:${squash(result.input.classTitle)}` };
   },
   async commit(ctx, data, { pin } = {}) {
     const result = await plan(ctx, data);

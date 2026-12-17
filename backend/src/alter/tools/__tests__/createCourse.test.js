@@ -71,6 +71,9 @@ describe("create_course(#1159 P1-11)", () => {
     expect(card.summary).toContain("과학 / 통합과학");
     expect(card.summary).toContain("월 1교시, 화 2교시(2학점)");
     expect(card.summary).toContain("승인 전");
+    // 카드 요약은 사용자에게 보이니 도구 이름은 모델에게만 주는 followUp에 둔다.
+    expect(card.summary).not.toContain("confirm_course");
+    expect(card.followUp).toContain("confirm_course");
     expect(card.input).toEqual({
       classTitle: "환경 과학",
       subject: "과학 / 통합과학",
