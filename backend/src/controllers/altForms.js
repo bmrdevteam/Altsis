@@ -12,6 +12,7 @@ import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, res
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { syncFormCalendar } from "../services/altFormCalendar.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
+import { isOnBoardActivityList } from "../services/boardActivityList.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
@@ -435,12 +436,8 @@ export const find = async (req, res) => {
       })
       .sort({ createdAt: -1 });
 
-    const visibleForms = forms.filter((form) => {
-      if (form.isDraft) {
-        return form.creator && form.creator.equals(req.user._id);
-      }
-      return isFormMember(form, board, req.user, schoolRole);
-    });
+    // 활동 탭 목록 규칙은 Alter 검색과 같은 한 곳(services/boardActivityList.js, #1701).
+    const visibleForms = forms.filter((form) => isOnBoardActivityList(form, board, req.user, schoolRole));
 
     if (!role && visibleForms.length === 0) {
       // 양식이 없으면 빈 배열 반환 (공지사항 등 alt-form이 없는 보드)

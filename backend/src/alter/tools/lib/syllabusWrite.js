@@ -20,6 +20,7 @@ import {
   readSyllabusChoice,
   readSyllabusInfoValue,
 } from "../../../services/aiPromptPolicy.js";
+import { quotedNames } from "../../core/quotedName.js";
 
 export const SYLLABUS_VALUE_MAX = 6000;
 
@@ -62,6 +63,62 @@ export const matchSyllabusField = (fields = [], said = "") => {
   if (near.length === 1) return { field: near[0] };
   return near.length ? { ambiguous: near } : { none: true };
 };
+
+/**
+ * 요청 글에 고르는 칸의 선택지 글이 그대로 있으면 그 칸을 코드가 고른다(#1703).
+ * 「2학년 국어로 새로 개설해 줘」의 2학년은 수강대상 칸의 선택지인데 모델이 entries에 넣지 않아,
+ * 빈 칸이 화면 기본값(첫 선택지 「전체」)으로 저장됐다. 학교마다 칸이 달라 칸 이름이 아니라 선택지 글로 맞춘다.
+ * 따옴표 이름·skip 글(수업 이름·교과목) 안은 읽지 않는다. 첫 선택지(기본값)는 고르지 않는다.
+ * 한 칸에서 선택지가 둘 이상 맞거나 같은 글이 두 칸에 맞으면 고르지 않는다(모델·사용자 몫).
+ * @returns {{ field: string, value: string }[]} entries에 더할 것(field는 칸 id)
+ */
+export const statedChoices = (fields = [], message = "", { skip = [], given = [] } = {}) => {
+  let text = String(message || "");
+  for (const name of [...quotedNames(text), ...skip]) if (String(name || "").trim()) text = text.split(String(name).trim()).join(" ");
+  const said = squash(text);
+  if (!said) return [];
+  const taken = new Set(given.map((entry) => matchSyllabusField(fields, entry?.field).field?.id).filter(Boolean));
+  const hits = [];
+  for (const field of fields.filter(isChoice)) {
+    if (taken.has(field.id)) continue;
+    const found = field.options.slice(1).filter((option) => squash(option.text).length >= 2 && said.includes(squash(option.text)));
+    const longest = found.filter((option) => !found.some((other) => other !== option && squash(other.text).includes(squash(option.text))));
+    if (longest.length === 1) hits.push({ field, option: longest[0] });
+  }
+  const once = (hit) => hits.filter((other) => squash(other.option.text) === squash(hit.option.text)).length === 1;
+  return hits.filter(once).map((hit) => ({ field: hit.field.id, value: hit.option.text }));
+};
+
+/** 다른 수업의 고르는 칸 값만 읽는 조회 칸(강의계획서 글 전체는 크다). */
+export const choiceInfoSelect = (fields = []) =>
+  fields
+    .filter(isChoice)
+    .flatMap((field) => [field.id, field.name])
+    .filter((key) => key && !String(key).includes(".") && !String(key).startsWith("$"))
+    .map((key) => `info.${key}`)
+    .join(" ");
+
+/**
+ * 같은 칸(교시)의 다른 수업 가운데 고르는 칸 값이 이 수업과 같은 수업(첫 선택지 = 기본값은 비교하지 않음).
+ * 막지 않고 알린다(#1703: 2학년 국어를 2학년 수학과 같은 월 4교시로 옮겨도 말이 없었다). 화면도 막지 않는다.
+ */
+export const sameChoicePeers = (courses = [], fields = [], info = {}, blocks = [], selfId = "") => {
+  const labels = new Set(blocks.map((block) => block.label));
+  const mine = fields
+    .filter(isChoice)
+    .map((field) => ({ field, now: readSyllabusChoice(info, field) }))
+    .filter(({ field, now }) => now.value && now.value !== field.options[0]?.value);
+  if (!mine.length || !labels.size) return [];
+  return courses
+    .filter((course) => idText(course) !== String(selfId || "") && (course.time || []).some((block) => labels.has(block.label)))
+    .map((course) => ({ title: course.classTitle || "제목 없는 수업", shared: mine.filter(({ field, now }) => readSyllabusChoice(course.info || {}, field).value === now.value) }))
+    .filter((peer) => peer.shared.length)
+    .map((peer) => `「${peer.title}」(${peer.shared.map(({ field, now }) => `${field.name} ${now.text}`).join(", ")})`);
+};
+
+/** sameChoicePeers 결과를 카드 메모 한 문장으로. */
+export const peersNote = (peers = []) =>
+  peers.length ? `같은 시간에 강의계획서 고르는 칸 값이 같은 수업이 있어 학생 시간이 겹칠 수 있습니다: ${peers.slice(0, 3).join(", ")}${peers.length > 3 ? ` 외 ${peers.length - 3}개` : ""}.` : "";
 
 const isFullyConfirmed = (syllabus) => {
   const teachers = Array.isArray(syllabus?.teachers) ? syllabus.teachers : [];
