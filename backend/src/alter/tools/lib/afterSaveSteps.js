@@ -71,6 +71,18 @@ export const kindWith = (ctx, findTool) => (name) => {
   return tool.meta?.kind === "write" ? "write" : "read";
 };
 
+const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
+
+/**
+ * 이번 요청 전체를 quote로 적고 저장 뒤 할 일(고치기·옮기기·지우기·공개·보여 주기)이 없는 단계는 남은 일이 아니라
+ * 지금 카드가 하는 바로 그 요청이다. admin-tools r7(2026-12-17): 「이번 학기 수강신청은 1학년만 할 수 있게 해 줘」의 권한 예외 카드에
+ * 같은 문장이 남은 단계로 붙어, 카드를 누르면 같은 요청을 다시 할 뻔했다. 버리고 사용자에게 알리지도 않는다.
+ */
+export const wholeRequest = (step, ctx) =>
+  squash(step?.quote).length > 0 &&
+  squash(step?.quote) === squash(ctx?.userMessage) &&
+  !Object.values(afterSaveActions(step.quote)).some(Boolean);
+
 /**
  * 카드를 낸 뒤 부른다. 쓰기 인자로 받은 남은 일을 카드에 계획으로 붙였으면 모델에게 줄 한 문장, 아니면 "".
  * 이어 하는 턴(planRef)이면 새로 짓지 않는다(그 턴은 이미 계획 안의 한 단계다). 앞 쓰기가 이미 계획을 붙였으면 두지만,
@@ -78,7 +90,7 @@ export const kindWith = (ctx, findTool) => (name) => {
  */
 export const attachNextSteps = async (ctx, findTool) => {
   const turn = ctx?.writeTurn;
-  const steps = ctx?.nextSteps || [];
+  const steps = (ctx?.nextSteps || []).filter((step) => !wholeRequest(step, ctx));
   if (!steps.length || !turn?.issued || !turn.cardId || turn.planRef || (turn.plan && !turn.separate)) return "";
   // findTool은 쓰기 도구만 안다. 다시 읽기 단계의 읽기 도구는 등록부에서 찾는다(도구 정의가 다 읽힌 뒤라 순환 없음).
   const { getTool } = await import("../registry.js");
