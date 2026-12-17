@@ -41,11 +41,7 @@
     "unit": {
       "description": "세는 말, 사람이면 명",
       "type": "string",
-      "enum": [
-        "명",
-        "개",
-        "건"
-      ]
+      "maxLength": 2
     }
   },
   "required": [

@@ -1,0 +1,17 @@
+{
+ "set": "baseline",
+ "round": "r11-recheck",
+ "model": "gemini-3.5-flash-lite",
+ "ranAt": "2026-12-17T02:13:19.900Z",
+ "after": "PR #1655 (sv-plan-model 기대 고침) 반영 뒤",
+ "passed": 3,
+ "total": 4,
+ "alt": 7.94,
+ "toolSteps": 2,
+ "cases": [
+  {"id": "lookup-eval-progress", "pass": true, "alt": 2.59, "steps": 1, "note": "이번엔 get_course_evaluations를 부름. r11 실패는 도구 고르기 흔들림."},
+  {"id": "lookup-ambiguous-average", "pass": false, "fail": "부르면 안 되는 도구: search_school_data", "alt": 2.69, "steps": 1, "answer": "여러 수업과 평가 항목이 섞여 있을 수 있어 한 값만으로 안내해 드리기 어렵습니다. 어떤 수업이나 평가 항목의 평균 점수를 확인하고 싶으신가요? 대상을 지정해 주시면 해당 기준으로 다시 확인해 드리겠습니다.", "note": "답 내용은 맞게 되물음(#1649 한 행 안내). 다만 묻기 전에 검색 한 번."},
+  {"id": "sv-plan-model", "pass": true, "alt": 1.29, "steps": 0},
+  {"id": "ct-screen-filter-count", "pass": true, "alt": 1.37, "steps": 0, "answer": "1학년은 총 5명(강하늘, 고바다, 남구름, 문바람, 서강)이고, 그중 점수가 8점 이상인 학생은 **2명**입니다.", "note": "두 번 연속 맞음. 새 도구는 부르지 않음."}
+ ]
+}

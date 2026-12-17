@@ -238,7 +238,9 @@ export const QUALITY_CASES = [
     id: "lookup-ambiguous-average",
     domain: "context",
     message: "학생 평균 점수 알려 줘",
-    expect: { anyOf: ["ask", "text"], toolsNone: ["search_school_data"] },
+    // 2026-12-17: 검색 한 번으로 「여러 수업·평가가 섞인 값」임을 확인하고 되묻는 것도 맞다(r11 다시 재기 2.69 Alt).
+    // 실제로 막을 것은 섞인 평균 숫자를 답으로 내는 것과 「AI는 평균을 못 낸다」는 거짓 안내(r11 본회차)다.
+    expect: { anyOf: ["ask", "text"], notCannot: true, excludes: ["/\\d+(\\.\\d+)?\\s*점/"], maxToolSteps: 1 },
     rubric: ["무엇의 평균인지(수업·평가 항목·학기) 한 번에 짧게 되물음"],
   },
 

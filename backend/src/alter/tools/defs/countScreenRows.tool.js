@@ -13,15 +13,16 @@ import { screenOf } from "../../core/screenContext.js";
 import { count, withMustSay } from "../../core/counts.js";
 
 const NUMBER_RE = /^-?\d+(?:\.\d+)?$/;
-// 값 끝 단위(「1학년」「9점」). 정규식 대신 목록으로 뗀다(.github 한국어 정규식 래칫).
-const UNIT_TAILS = ["학년", "반", "점", "명", "개", "건"];
+// 숫자 하나 뒤에 숫자 없는 끝말(「1학년」「9점」「3반」). 끝말 낱말을 늘어놓지 않고 꼴로 뗀다(.github 한국어 낱말 래칫).
+// 「2학년 3반」처럼 숫자가 둘이면 떼지 않고 글자 그대로 견준다.
+const NUMBER_TAIL_RE = /^(-?\d+(?:\.\d+)?)\D+$/;
 const NAMES_MAX = 30;
 
 const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
 const bare = (value) => {
   const flat = squash(value).replace(/,/g, "");
-  const tail = UNIT_TAILS.find((unit) => flat.length > unit.length && flat.endsWith(unit));
-  return tail ? flat.slice(0, -tail.length) : flat;
+  const tail = flat.match(NUMBER_TAIL_RE);
+  return tail ? tail[1] : flat;
 };
 const numberOf = (value) => {
   const flat = bare(value);
@@ -88,7 +89,7 @@ export default defineTool({
   input: z
     .object({
       where: z.array(condition).min(1).max(4),
-      unit: z.enum(["명", "개", "건"]).optional().describe("세는 말, 사람이면 명"),
+      unit: z.string().max(2).optional().describe("세는 말, 사람이면 명"),
     })
     .strict(),
   permission: { roles: ["teacher", "student"], access: "self" },
