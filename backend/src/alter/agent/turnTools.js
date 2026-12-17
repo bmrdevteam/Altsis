@@ -17,6 +17,7 @@ import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { defineTool } from "../tools/defineTool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { runsInMode } from "./modeTools.js";
+import { loadToolPrereads } from "./toolPrereads.js";
 
 export const OPEN_WORK = "open_work";
 
@@ -72,7 +73,7 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
     readOnly: true,
     chatOnly: true,
     promptHints: ["필요한 업무 도구가 목록에 없으면 할 수 없다고 답하기 전에 open_work로 그 갈래를 엽니다."],
-    handler: async (_ctx, input) => {
+    handler: async (ctx, input) => {
       const skill = closed.find((one) => one.family === input?.family);
       if (!skill) return { error: `열 수 있는 갈래가 아닙니다. 고를 수 있는 갈래: ${families.join(", ")}` };
       if (open.has(skill.family)) return { summary: `「${skill.name}」 갈래는 이미 열려 있습니다.` };
@@ -83,8 +84,11 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
       runnable.push(...added);
       if (!added.length) return { summary: `「${skill.name}」 갈래를 열었지만 이 계정에서 새로 쓸 수 있는 도구가 없습니다.` };
       const names = added.map((tool) => tool.name).join(", ");
+      // 턴 앞 미리 읽기(defineTool preread)는 턴 시작에 실린 도구만 돌았다. 연 갈래의 도구도 같은 사실을 받아야
+      // 보기 단계 왕복(읽기 → 답)을 아낀다(admin-tools r1: 열고 → 보기 → 답, 5.81 Alt).
+      const prereads = await loadToolPrereads({ ctx, message: ctx?.userMessage, tools: added });
       return {
-        summary: `「${skill.name}」 갈래를 열었습니다. 이제 부를 수 있는 도구: ${names}.${skill.flow ? ` ${skill.flow}` : ""}`,
+        summary: `「${skill.name}」 갈래를 열었습니다. 이제 부를 수 있는 도구: ${names}.${skill.flow ? ` ${skill.flow}` : ""}${prereads ? `\n${prereads}` : ""}`,
         display: `「${skill.name}」 도구를 열었습니다.`,
       };
     },
