@@ -126,6 +126,9 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
  */
 export const newTurnFacts = (runnable, { openWork, openTool } = {}) => {
   const facts = { studentData: false };
+  // 턴 앞 미리 읽기가 사실을 낸 도구(agent/toolPrereads.js가 더함). 루프는 이 도구를 이번 턴에 찾아본 것으로 센다
+  // (newtools rem-missing: 미리 읽은 리마인더 대조로 없다고 답했는데 찾지 않았다며 한 번 더 읽게 해 4.02 Alt).
+  Object.defineProperty(facts, "prereadTools", { value: new Set(), enumerable: false });
   Object.defineProperty(facts, "hasTool", {
     value: (name) => runnable.some((tool) => tool.name === name),
     enumerable: false,

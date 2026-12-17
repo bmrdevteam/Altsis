@@ -447,7 +447,7 @@ export const runAgentLoop = async ({
   // 이번 말이 먼저 읽기를 요구하는 도구(턴 앞 사실이 정함). 부르지 않고 답하면 한 번 되돌린다.
   // 2026-12-12 햇살중 실측: "2학년 과학 수행평가 채점"에 턴 앞 사실이 수업 평가 현황부터 보라고 했지만
   // 저가 모델이 보드 활동만 찾고 답했다(수업 평가 13/16·빈 학생 3명을 빠뜨림).
-  const toolsCalled = new Set(), toolsRead = new Set();
+  const toolsCalled = new Set(), toolsRead = new Set(serverCtx?.turnFacts?.prereadTools);
   // 답 끝 되돌림(한 번씩). 도구를 막는 먼저 읽기 되돌림(아래 runTool)도 같은 "read" 표시를 쓴다.
   const finalChecks = createFinalChecks();
   const unread = () =>
