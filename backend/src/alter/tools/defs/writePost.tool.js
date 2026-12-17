@@ -237,8 +237,8 @@ const plan = async (ctx, asked) => {
     const lead = firstLine(data.content);
     const twin = await sameTitlePost(ctx, board, data);
     const shape = `${lengthNote(data.content)}${lead ? `, 첫 줄 "${lead}"` : ""}`;
-    // 공개는 사용자 말이 정한다(모델이 publish를 넣어도 말에 없으면 초안). 글마다 그 제목이 든 문장을 본다(#1474).
-    const publish = Boolean(data.publish) && asksToPublishNew(wordsAbout(ctx?.taskRequest || ctx?.userMessage, data.title, "공개"), ctx);
+    // 공개는 사용자 말이 정한다(모델이 publish를 넣어도 말에 없으면 초안, 빠뜨려도 말에 있으면 공개, #1757). 글마다 그 제목이 든 문장을 본다(#1474).
+    const publish = asksToPublishNew(wordsAbout(ctx?.taskRequest || ctx?.userMessage, data.title, "공개"), ctx);
     const { publish: _asked, ...rest } = data;
     if (publish) {
       const alertWords = await alertWordsFor(ctx, board);

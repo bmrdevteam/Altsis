@@ -76,6 +76,24 @@ describe("보드 글 읽기", () => {
     expect(many.summary).not.toContain("글 전체");
   });
 
+  test("목록 글마다 작성자 말고 읽은 사람 수와 내가 읽었는지를 적는다(#1759)", async () => {
+    const countReaders = async (posts) =>
+      new Map(posts.map((one) => [String(one._id), { others: String(one._id) === "1".repeat(24) ? 3 : 0, mine: String(one._id) !== "2".repeat(24) }]));
+    const asked = { pageContext: { boardId: science._id }, userMessage: "이 보드에서 아무도 아직 읽지 않은 글만 제목을 알려 줘", deps: { countReaders } };
+    const out = await readBoardPosts.handler(ctx(asked), {});
+    expect(out.summary).toContain("「기말고사 범위 안내」");
+    expect(out.summary).toContain("작성자 말고 읽은 사람 3명 · 나는 읽음");
+    expect(out.summary).toMatch(/「실험 보고서 양식」[^\n]*작성자 말고 읽은 사람 0명 · 나는 안 읽음/);
+    expect(out.summary).toMatch(/「내 초안」[^\n]*작성자 말고 읽은 사람 0명\(작성자만 볼 수 있음\)/);
+    expect(out.summary).toContain("「아무도 안 읽은 글」은 「작성자 말고 읽은 사람 0명」인 글");
+    // 셈을 주지 않으면(시험 deps에 없음) 읽음 줄을 붙이지 않는다.
+    const plain = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id } }), {});
+    expect(plain.summary).not.toContain("읽은 사람");
+    // 글 하나를 읽을 때도 읽은 사람 수를 준다(이름은 주지 않는다).
+    const one = await readBoardPosts.handler(ctx({ deps: { countReaders } }), { post: "범위" });
+    expect(one.summary).toContain("볼 수 있는 사람: 보드 구성원 전체. 작성자 말고 읽은 사람 3명 · 나는 읽음(누가 읽었는지 이름은 알려 주지 않음).");
+  });
+
   test("찾을 말은 볼 수 있는 모든 보드의 제목·본문에서 찾는다", async () => {
     const out = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id } }), { query: "기말고사" });
     expect(out.summary).toMatch(/^볼 수 있는 보드 2곳에서 「기말고사」가 들어간 글 2개/);
@@ -87,7 +105,7 @@ describe("보드 글 읽기", () => {
     const out = await readBoardPosts.handler(ctx(), { post: "범위" });
     expect(out.summary).toContain("「2학년 과학 기말고사 대비」 보드의 글 「기말고사 범위 안내」");
     expect(out.summary).toContain("박선생 · 2026년 12월 10일 (목) · 본문 33자 · 댓글 1개 · 조회 0회");
-    expect(out.summary).toContain("볼 수 있는 사람: 보드 구성원 전체. 누가 읽었는지는 기록이 없습니다.");
+    expect(out.summary).toContain("볼 수 있는 사람: 보드 구성원 전체.");
     expect(out.summary).toContain("광합성, 호흡, 소화. 12월 18일(금) 2교시");
     expect(out.summary).toContain("- 학생1(2026년 12월 11일 (금) 10:00): 범위에 유전도 들어가나요?");
     expect(out.links[0].path).toBe(`/boards/${science._id}/post/${"1".repeat(24)}`);
