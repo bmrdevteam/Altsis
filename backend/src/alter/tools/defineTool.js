@@ -111,7 +111,8 @@ export const defineTool = (spec) => {
     // 이 도구가 하지 않는 일(routing/rules/notFor.js). 대안 카드로 바꿔 치우지 않게 턴 앞 사실과 카드 만들기가 본다.
     notFor: normalizeNotFor(spec.name, spec.notFor),
     // 이 읽기 도구만 비었는지 말할 수 있는 저장소 이름(#1489). 이 도구를 부르지 않고 「리마인더 없음」이라 답하면 되돌린다(core/unbackedLookup.js).
-    stores: readOnly && Array.isArray(spec.stores) ? spec.stores.map((word) => String(word).replace(/\s+/g, "")).filter(Boolean) : [],
+    // 턴 앞 미리 읽기(preread)가 있는 쓰기 도구도 그 저장소를 읽는다: 미리 읽은 턴은 그 저장소를 본 것으로 센다(되돌림 대상은 읽기 도구만).
+    stores: (readOnly || typeof spec.preread === "function") && Array.isArray(spec.stores) ? spec.stores.map((word) => String(word).replace(/\s+/g, "")).filter(Boolean) : [],
     // 이 도구를 실은 턴 앞에 미리 읽을 학교 자료(agent/toolPrereads.js). 첫 호출이 거절되고 다시 부르는 왕복을 없앤다.
     preread: typeof spec.preread === "function" ? spec.preread : undefined,
     disabledHint: spec.disabledHint,

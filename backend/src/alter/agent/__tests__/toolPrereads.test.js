@@ -1,5 +1,6 @@
 /** 도구가 선언한 턴 앞 미리 읽기(agent/toolPrereads.js): 실린 도구만, 실패는 건너뛴다. */
 import { loadToolPrereads } from "../toolPrereads.js";
+import { newTurnFacts } from "../turnTools.js";
 import { toRuntimeTool } from "../../tools/registry.js";
 import createCourse from "../../tools/defs/createCourse.tool.js";
 
@@ -13,6 +14,10 @@ describe("loadToolPrereads", () => {
     ];
     expect(await loadToolPrereads({ ctx: {}, message: "말", tools })).toBe("a:말");
     expect(await loadToolPrereads({ ctx: {}, message: "말", tools: [] })).toBe("");
+    // 사실을 낸 도구만 찾아본 도구로 센다(rem-missing: 미리 읽은 대조로 없다고 답한 턴을 다시 읽게 하지 않음).
+    const turnFacts = newTurnFacts([]);
+    await loadToolPrereads({ ctx: { turnFacts }, message: "말", tools });
+    expect([...turnFacts.prereadTools]).toEqual(["a"]);
   });
 
   test("실행 도구도 같은 deps로 preread를 넘긴다", async () => {

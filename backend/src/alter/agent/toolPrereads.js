@@ -8,15 +8,21 @@
 
 const NOTE_MAX = 1600;
 
-/** @returns {Promise<string>} 실린 도구들의 미리 읽은 사실(없으면 빈 글). 실패한 도구는 건너뛴다. */
+/**
+ * 사실을 낸 도구 이름은 ctx.turnFacts.prereadTools(agent/turnTools.js newTurnFacts)에 더한다.
+ * @returns {Promise<string>} 실린 도구들의 미리 읽은 사실(없으면 빈 글). 실패한 도구는 건너뛴다.
+ */
 export const loadToolPrereads = async ({ ctx, message, tools }) => {
+  const read = ctx?.turnFacts?.prereadTools;
   const list = (Array.isArray(tools) ? tools : []).filter((tool) => typeof tool?.preread === "function");
   if (!list.length) return "";
   const notes = await Promise.all(
     list.map(async (tool) => {
       try {
         const note = await tool.preread(ctx, String(message || ""));
-        return typeof note === "string" ? note.trim().slice(0, NOTE_MAX) : "";
+        const text = typeof note === "string" ? note.trim().slice(0, NOTE_MAX) : "";
+        if (text && read instanceof Set) read.add(tool.name);
+        return text;
       } catch {
         return "";
       }

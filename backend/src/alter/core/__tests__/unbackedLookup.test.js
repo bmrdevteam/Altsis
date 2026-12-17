@@ -81,6 +81,14 @@ describe("저장소를 읽지 않고 비었다고 한 답(#1489)", () => {
     expect(unbackedLookup({ text: "학교 맥락은 저장된 것이 없습니다.", called: new Set(), byName: liveByName })).toEqual([]);
     expect(unbackedLookup({ text: "리마인더가 1건 있습니다.", called: new Set(), byName: liveByName })).toEqual([]);
   });
+
+  test("턴 앞에 미리 읽은 쓰기 도구의 저장소도 본 것이다(newtools rem-missing)", () => {
+    const withWriter = { ...live, manage_reminder: { name: "manage_reminder", readOnly: false, stores: ["리마인더"] } };
+    const byName = { has: (name) => name in withWriter, get: (name) => withWriter[name], names: () => Object.keys(withWriter) };
+    expect(unbackedLookup({ text: answer, called: new Set(), read: new Set(["manage_reminder"]), byName })).toEqual([]);
+    // 미리 읽지 않았으면 쓰기 도구는 본 것이 아니고, 되돌릴 대상도 읽기 도구다.
+    expect(unbackedLookup({ text: answer, called: new Set(), read: new Set(), byName })[0].tool).toBe("get_my_todos");
+  });
 });
 
 describe("제품 안내를 보지 않고 기능이 없다고 한 답(#1481)", () => {

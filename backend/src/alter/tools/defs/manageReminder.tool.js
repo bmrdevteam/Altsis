@@ -209,6 +209,7 @@ const manageReminder = defineTool({
   promptHints: ["있던 리마인더는 manage_reminder."],
   include: (deps) => wantsBoardWork(deps, "schedule"),
   preread: reminderPreread,
+  stores: ["리마인더"], // 미리 읽기가 리마인더를 대조한다: 본 것으로 센다(core/unbackedLookup.js)
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
