@@ -155,3 +155,24 @@ export const adminFormSettingMiss = (pageContext, target) => {
   const kind = ADMIN_FORM_TYPE_LABELS[screen.type];
   return `${quoteWith(screen.title.slice(0, 60), "은/는")} 관리자 양식${kind ? `(${kind} 틀)` : ""}이라 공개·마감 같은 활동 설정이 없어 바꿀 수 없습니다. 이름이 비슷한 다른 활동을 대신 고르지 말고 이 사실을 알리세요. 마감이 필요한 응답은 보드 활동으로 만들어야 합니다.`;
 };
+
+/**
+ * 지금 연 관리자 양식의 서버 저장 상태(#846: 「이 양식 저장됐어?」에 저장된 양식을 「아직 저장 안 된 초안」이라 답함).
+ * 화면은 저장 안 한 고침이 있는지(스냅샷 「저장」 칸)만 알고, 서버에 저장된 시각은 여기서 읽는다. 화면 양식이 아니거나 못 찾으면 null.
+ */
+export const screenAdminFormSaved = async (ctx) => {
+  const screen = screenAdminForm(ctx?.pageContext);
+  if (!screen) return null;
+  const fields = ctx.pageContext.chatSnapshot.items[0]?.fields || {};
+  const forms = await findAdminForms(ctx, screen.title);
+  const byId = forms.filter((form) => form.id === String(fields.양식ID || ""));
+  const same = byId.length ? byId : forms.filter((form) => squash(form.title) === squash(screen.title));
+  if (same.length !== 1 || !same[0].savedAt) return null;
+  const form = same[0];
+  const path = adminFormPath(form.id);
+  const pending = fields.저장전고침 ? " 다만 화면에 아직 저장하지 않은 고침이 있어, 그 고침은 화면의 「저장」을 눌러야 저장됩니다." : "";
+  return {
+    line: `${quoteWith(form.title.slice(0, 60), "은/는")} 서버에 저장된 관리자 양식입니다. 마지막 저장 ${seoulLabel(new Date(form.savedAt))}. 다시 열기: ${path}.${pending}`,
+    links: isSafeAppPath(path) ? [{ kind: "page", title: form.title.slice(0, 40), path }] : [],
+  };
+};

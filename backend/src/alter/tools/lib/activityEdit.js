@@ -92,11 +92,30 @@ const questionIssue = (field, number, quiz) => {
   return issue ? issue.replace(/1번 문항/g, `${number}번 문항`) : "";
 };
 
+/**
+ * 바꾼 뒤 보기. options는 바꾼 뒤 보기 전체, addOptions는 기존 보기 뒤에 더할 보기다.
+ * #1736: 「보기에 '휴식' 추가」에 모델이 options ["휴식"]만 넘겨 「보기가 1개」로 막혔고, 답은 「기존 보기가 부족하여」가 됐다.
+ * 기존 보기와 하나도 겹치지 않고 하나뿐인 options는 보기 전체일 수 없으므로(고르는 문항은 2개 이상) 더하기로 읽는다.
+ */
+const nextOptions = (current, change) => {
+  const now = Array.isArray(current) ? current.map(String) : [];
+  const add = change.addOptions || [];
+  let list = change.options;
+  const lone = list && list.length < 2 && now.length > 0 && !list.some((one) => now.includes(one));
+  if (lone) list = undefined;
+  const extra = [...add, ...(lone ? change.options : [])];
+  if (!extra.length) return { list };
+  const base = list || now;
+  const dup = extra.filter((one) => base.includes(one));
+  if (dup.length) return { error: `보기에 이미 있는 것: ${dup.map((one) => `「${one}」`).join(", ")}(지금 보기: ${now.join(" / ") || "없음"}).` };
+  return { list: [...base, ...extra] };
+};
+
 const changeWords = (change) => {
   const words = [];
   if (change.label !== undefined) words.push("문항 글");
   if (change.type !== undefined) words.push("형식");
-  if (change.options !== undefined) words.push("보기");
+  if (change.options !== undefined || change.addOptions !== undefined) words.push("보기");
   if (change.answer !== undefined) words.push("정답");
   if (change.points !== undefined) words.push("배점");
   if (change.required !== undefined) words.push(change.required ? "필수로" : "선택으로");
@@ -120,7 +139,9 @@ export const planActivityEdit = ({ form, edit }) => {
     const field = fields[found.index];
     if (change.label !== undefined) field.label = change.label;
     if (change.type !== undefined) field.type = change.type;
-    if (change.options !== undefined) field.options = change.options;
+    const options = nextOptions(field.options, change);
+    if (options.error) return { ...result, error: `${found.index + 1}번 문항 ${options.error}` };
+    if (options.list) field.options = options.list;
     if (change.required !== undefined) field.required = change.required;
     if (change.content !== undefined) field.content = change.content;
     if (change.points !== undefined) field.points = change.points;
@@ -200,7 +221,8 @@ export const planActivityEdit = ({ form, edit }) => {
 export const activityEditSummary = ({ boardName, form, plan, lostAnswers = {} }) => {
   const parts = [];
   if (plan.title !== undefined) parts.push(`제목을 ${quoteWith(plan.title, "으로/로")}`);
-  if (plan.description !== undefined) parts.push("설명을 새로");
+  // 설명 값을 카드에 적는다(#1222 45R: 「설명을 새로」만 보여 무엇으로 바뀌는지 카드에서 볼 수 없었다).
+  if (plan.description !== undefined) parts.push(String(plan.description).trim() ? `설명을 ${quoteWith(clipWords(String(plan.description).trim(), 80), "으로/로")}` : "설명을 비움");
   for (const one of plan.changed) parts.push(`${one.number}번 「${short(one.label)}」 ${one.what} 바꿈`);
   for (const one of plan.removed) {
     const lost = Number(lostAnswers[one.id]) || 0;

@@ -17,7 +17,7 @@ const ctx = (pairs) => ({
   academyId: "acad",
   school: { _id: "s1" },
   pageContext: {},
-  deps: { readableFormPairs: async () => ({ visible: pairs.map((f) => ({ form: f, board })) }) },
+  deps: { boardActivityPairs: async () => ({ visible: pairs.map((f) => ({ form: f, board })) }) },
 });
 
 describe("read_activity(#1521)", () => {
@@ -34,5 +34,46 @@ describe("read_activity(#1521)", () => {
     const out = await readActivity.handler(ctx([form("a", "원본")]), { activities: ["없는 활동"] });
     expect(out.activities).toEqual([]);
     expect(out.error).toMatch(/없는 활동/);
+  });
+
+  test("따옴표로 부른 이름과 똑같은 활동은 턴 앞에 미리 읽는다(41R)", async () => {
+    const pairs = [form("a", "[Muse 시험] 2029 선택옵션 원본"), form("c", "[Muse 시험] 2029 선택옵션 복사본", { isDraft: true, settings: {} })];
+    const note = await readActivity.preread(ctx(pairs), "기존 양식 '[Muse 시험] 2029 선택옵션 원본' 과 '[Muse 시험] 2029 선택옵션 복사본' 중 어느 쪽이 나은지 조언만 해줘");
+    expect(note).toContain("「[Muse 시험] 2029 선택옵션 원본」(");
+    expect(note).toContain("「[Muse 시험] 2029 선택옵션 복사본」(");
+    expect(note).toContain("비공개(작성자만 봄)");
+    expect(await readActivity.preread(ctx(pairs), "'없는 이름' 알려 줘")).toBe("");
+    expect(await readActivity.preread(ctx(pairs), "따옴표 없는 말")).toBe("");
+  });
+});
+
+describe("read_activity 연 보드 목록(#1724)", () => {
+  test("이름으로 못 찾고 보드를 연 화면이면 그 보드 활동(비공개 포함)과 문항 수를 준다", async () => {
+    const pairs = [form("a", "45R 활동A", { isDraft: true }), form("c", "45R 활동A (복사)", { isDraft: true })];
+    const out = await readActivity.handler({ ...ctx(pairs), pageContext: { boardId: board._id } }, { activities: ["비공개 활동"] });
+    expect(out.error).toBeUndefined();
+    expect(out.boardActivities).toEqual([
+      { id: "a".repeat(24), title: "45R 활동A", private: true, questions: 2 },
+      { id: "c".repeat(24), title: "45R 활동A (복사)", private: true, questions: 2 },
+    ]);
+    expect(out.summary).toContain("「45R 활동A」 비공개, 문항 2개");
+  });
+
+  test("활동 탭 규칙: 남의 비공개 초안·웹앱은 빼고, 내 초안과 구성원 활동은 읽는다", async () => {
+    const me = { _id: "u1" };
+    const board = { _id: "b1", school: "s1" };
+    const forms = [
+      { _id: "f1", board: "b1", isActive: true, isDraft: true, creator: "u1", title: "내 초안" },
+      { _id: "f2", board: "b1", isActive: true, isDraft: true, creator: "u2", title: "남 초안" },
+      { _id: "f3", board: "b1", isActive: true, kind: "app", creator: "u1", title: "웹앱" },
+    ];
+    const lean = (rows) => ({ limit: () => ({ lean: async () => rows }) });
+    const models = { Board: () => ({ find: () => lean([board]) }), AltForm: () => ({ find: () => lean(forms) }) };
+    jest.resetModules();
+    jest.doMock("../../../models/index.js", () => models);
+    const { boardActivityPairs } = await import("../lib/activityPairs.js");
+    const { visible } = await boardActivityPairs({ academyId: "a", user: me, schoolRole: "teacher", schoolId: "s1" });
+    expect(visible.map((pair) => pair.form.title)).toEqual(["내 초안"]);
+    jest.dontMock("../../../models/index.js");
   });
 });

@@ -35,3 +35,16 @@ describe("#1317 이름 없이 가리킨 활동", () => {
     expect(none.summary).toMatch(/활동 이름이 필요합니다/);
   });
 });
+
+describe("이번 턴 카드가 지을 이름(#1222 45R)", () => {
+  const writeTurn = { items: [{ toolName: "copy_activity", title: "활동 복제", input: { activity: "a".repeat(24), name: "[Muse 시험] 14시 복사본" } }] };
+  test("복사본 이름은 화면의 원본으로 대신 고르지 않고 까닭을 준다", async () => {
+    const out = await pointedActivity({ writeTurn, pageContext: { pageType: "activity", formId: "b".repeat(24) } }, "'[Muse 시험] 14시 복사본'");
+    expect(out.text).toBe("");
+    expect(out.error).toContain("눌러야 생기는 이름");
+  });
+  test("원본 이름이나 카드 없는 턴은 그대로 둔다", async () => {
+    expect((await pointedActivity({ writeTurn }, "[Muse 시험] 원본")).text).toBe("[Muse 시험] 원본");
+    expect((await pointedActivity({}, "[Muse 시험] 14시 복사본")).text).toBe("[Muse 시험] 14시 복사본");
+  });
+});

@@ -3,17 +3,18 @@
  *
  * 「두 양식 중 응답 받기 좋은 쪽을 조언만 해 줘, 아직 고치지 마」에서 Alter가 문항을 읽을 길이 고치기 도구
  * (edit_activity를 바꿀 것 없이 부르기)뿐이라, 쓰기를 싣지 않는 조언 턴에서 "자세한 내용을 가져오지 못했다"고 답했다.
- * 읽기는 볼 수 있는 활동(submissionStatus.readableFormPairs, 화면 목록과 같은 규칙)에서 고른다.
+ * 읽기는 볼 수 있는 활동(lib/activityPairs.js, 활동 탭과 같은 규칙 #1724)에서 고른다.
  */
 
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { gateTeacher } from "../lib/readGate.js";
-import { readableFormPairs } from "../lib/submissionStatus.js";
+import { boardActivityPairs } from "../lib/activityPairs.js";
 import { questionLines } from "../lib/activityEdit.js";
 import { pickTarget } from "../lib/targets.js";
 import { seoulStamp } from "../lib/wallTime.js";
 import { boardLabel } from "../lib/boardTargets.js";
+import { quotedNames } from "../../core/quotedName.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -39,6 +40,40 @@ const activityView = ({ form, board }) => ({
   questions: questionLines(form),
 });
 
+const loadVisible = async (ctx) => {
+  // 활동 탭에 보이는 활동 규칙(services/boardActivityList.js). 응답 열람 규칙이 아니다(#1724).
+  const load = ctx.deps?.boardActivityPairs || boardActivityPairs;
+  const { visible = [] } = await load({
+    academyId: ctx.academyId,
+    user: ctx.user,
+    schoolRole: ctx.registration?.role || null,
+    schoolId: ctx.school?._id,
+  });
+  return visible;
+};
+
+const squash = (text) => String(text || "").replace(/\s+/g, "");
+const viewLine = (one) =>
+  `「${one.title}」(${one.board || "보드"}) 설정: ${one.settings.join(", ")}. 문항: ${one.questions.length ? one.questions.join(" / ") : "없음"}`;
+
+/**
+ * 사용자가 따옴표로 부른 이름과 제목이 똑같은 활동을 턴 앞에 읽어 둔다(#1521 41R). 「두 양식 중 어느 쪽이 나은지 조언만」에서
+ * 모델이 read_activity를 부르지 않고 설정 찾기만 한 뒤 「그 이름의 양식이 없다」고 일반 안내로 답했다.
+ * 이름이 똑같을 때만 읽는다(비슷한 이름은 도구가 후보를 묻는다). 권한이 없거나 없으면 빈 글.
+ */
+const preread = async (ctx, message) => {
+  const names = [...new Set(quotedNames(message).map(squash).filter(Boolean))].slice(0, 3);
+  if (!names.length || !(await gateTeacher(ctx)).ok) return "";
+  const visible = await loadVisible(ctx);
+  const read = names.map((name) => visible.filter((pair) => squash(pair.form.title) === name)).filter((hits) => hits.length === 1).map((hits) => activityView(hits[0]));
+  if (!read.length) return "";
+  return [
+    "[활동 문항·설정(코드가 턴 앞에 미리 읽음)]",
+    ...read.map(viewLine),
+    "이 내용으로 답할 수 있으면 read_activity를 다시 부르지 말고 이 문항·설정을 근거로 답하세요. 이 활동들은 보드 활동이며 학교 기록 양식·관리자 양식이 아닙니다.",
+  ].join("\n");
+};
+
 export default defineTool({
   name: "read_activity",
   label: "활동 읽기",
@@ -52,17 +87,11 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: ["활동 문항은 read_activity로 보고, 고칠 때는 바꿀 것만 edit_activity에 담으세요."],
+  preread,
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return { ...gate.error, activities: [] };
-    const load = ctx.deps?.readableFormPairs || readableFormPairs;
-    const { visible = [] } = await load({
-      academyId: ctx.academyId,
-      user: ctx.user,
-      schoolRole: ctx.registration?.role || null,
-      schoolId: ctx.school?._id,
-      includeDrafts: true,
-    });
+    const visible = await loadVisible(ctx);
     const read = [];
     const problems = [];
     for (const query of rawArgs.activities || []) {
@@ -76,6 +105,18 @@ export default defineTool({
       });
       if (picked.row) read.push(activityView(picked.row));
       else problems.push(picked.error);
+    }
+    // 하나도 못 찾았고 보드를 연 화면이면 그 보드 활동 목록을 준다(#1724: 「이 보드의 비공개 활동 제목과 문항 수」를 이름 없이 물음).
+    const boardId = idText(ctx.pageContext?.boardId);
+    const onBoard = !read.length && boardId ? visible.filter((pair) => idText(pair.board) === boardId).slice(0, 20) : [];
+    if (onBoard.length) {
+      const lines = onBoard.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${questionLines(form).length}개`);
+      return {
+        summary: `${problems.join("\n")}\n연 보드(${boardLabel(onBoard[0].board)})에 이 사람에게 보이는 활동 ${onBoard.length}개(활동 탭과 같은 규칙): ${lines.join(" / ")}. 하나의 문항·설정이 필요하면 그 이름으로 다시 읽으세요.`,
+        display: `보드 활동 ${onBoard.length}개`,
+        activities: [],
+        boardActivities: onBoard.map(({ form }) => ({ id: idText(form), title: form.title, private: Boolean(form.isDraft), questions: questionLines(form).length })),
+      };
     }
     const display = read.length ? `${read.map((one) => `「${one.title.slice(0, 30)}」`).join(", ")} 읽음` : "활동 못 찾음";
     return {

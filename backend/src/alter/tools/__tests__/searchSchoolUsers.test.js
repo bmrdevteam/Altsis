@@ -36,10 +36,11 @@ const REGS = {
   [PREV._id]: [{ user: "u7", role: "teacher" }],
 };
 
-const run = (user, args = {}, extra = {}) =>
+const run = (user, args = {}, extra = {}, userMessage = "") =>
   tool.handler(
     {
       user,
+      userMessage,
       academyId: "acad1",
       school: { _id: S1 },
       season: NOW,
@@ -138,6 +139,12 @@ describe("search_school_users(#1159)", () => {
     expect(mustSayLines(members.mustSay)).toContain(
       "등급 조건(구성원)으로 뺀 2명: 박원장, 이관리. 등급을 거르지 않으면 2026학년도 2학기 교사 5명, 그중 이름에 「0」이 들어가지 않은 사람 4명. 등급은 계정 권한이라 교사·학생 역할과 별개입니다"
     );
+    // 말에 등급이 없으면 모델이 붙인 등급 조건은 버리고 범위 전체로 센다(#1475 41R: 「교사 4명 중 0명」).
+    const unsaid = await run(manager, { seasonRole: "teacher", level: "member", exclude: "0" }, extra, "우리 학교 교사 10명 중에서 이름에 '0'이 들어가지 않은 교사가 몇 명이야?");
+    expect(mustSayLines(unsaid.mustSay)[0]).toBe("이름에 「0」이 들어가지 않은 사람: 2026학년도 2학기 교사 5명 중 4명(2026학년도 2학기 기준)");
+    expect(unsaid.summary).toContain("말에 등급이 없어 등급 조건(구성원)은 빼고 셌습니다.");
+    const said = await run(manager, { seasonRole: "teacher", level: "member", exclude: "0" }, extra, "구성원 등급 교사만");
+    expect(mustSayLines(said.mustSay).join(" ")).toContain("등급 조건(구성원)으로 뺀 2명");
     const memberOnly = await run(manager, { level: "member" }, extra);
     expect(mustSayLines(memberOnly.mustSay).join(" ")).toContain("등급을 거르지 않으면 학교 사용자 8명(학기 역할: 교사 5명, 미등록 1명, 학생 2명)");
     expect(mustSayLines((await run(manager, { level: "manager" }, extra)).mustSay).join(" ")).not.toContain("등급 조건");

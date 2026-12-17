@@ -12,6 +12,7 @@
  */
 
 import { carriedImagesApply } from "../../core/turnImages.js";
+import { filingFormsLine } from "./filingForms.js";
 
 const hasFields = (page) => Array.isArray(page?.fields) && page.fields.length > 0;
 
@@ -54,6 +55,13 @@ export const resolveFormResponseDraftContext = ({ ctx = {}, request = "" } = {})
   }
   if (page.pageType === "activity" && (page.formId || page.activityEditor)) return { stop: ACTIVITY_EDITOR_FILING };
   return { stop: OFF_SCREEN_FILING };
+};
+
+/** 등록용: 화면 밖이면 낼 수 있는 양식(결재 칸 포함)을 코드가 세어 안내 뒤에 붙인다(#1159 44R). */
+export const resolveFormResponseDraftWithForms = async (args = {}) => {
+  const out = resolveFormResponseDraftContext(args);
+  if (out?.stop !== OFF_SCREEN_FILING) return out;
+  return { stop: OFF_SCREEN_FILING + (await filingFormsLine(args.ctx)) };
 };
 
 /**

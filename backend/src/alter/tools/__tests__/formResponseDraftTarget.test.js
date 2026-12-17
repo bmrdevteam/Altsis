@@ -3,6 +3,7 @@ import {
   OFF_SCREEN_FILING,
   RESPONSE_SCREEN_UNREAD,
   resolveFormResponseDraftContext,
+  resolveFormResponseDraftWithForms,
 } from "../lib/formResponseDraftTarget.js";
 
 const fields = [{ fieldId: "f1", label: "기안문", type: "docResponse" }];
@@ -85,5 +86,27 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     const ids = (t) => buildTurnNotes(t, only).applied.map((one) => one.id);
     expect(ids(turn([{ name: "use_skill" }]))).toContain("form-response-screen");
     expect(ids(turn([]))).not.toContain("form-response-screen");
+  });
+
+  test("화면 밖이면 낼 수 있는 양식과 결재 칸 있는 양식을 코드가 세어 붙인다(#1159 44R)", async () => {
+    const board = { _id: "b1", name: "교무", members: [], writers: [], creator: "u1" };
+    const make = (forms) => ({
+      academyId: "a",
+      school: { _id: "s" },
+      user: { _id: "u1", auth: "teacher" },
+      message: "결재 초안을 하나 만들어 줘",
+      pageContext: { pageType: "document" },
+      deps: { loadAccessibleAltBoardFormsContext: async () => ({ boards: [board], forms, schoolRole: "teacher" }) },
+    });
+    const none = await resolveFormResponseDraftWithForms({ ctx: make([]) });
+    expect(none.stop.startsWith(OFF_SCREEN_FILING)).toBe(true);
+    expect(none.stop).toContain("낼 수 있는 보드 양식이 하나도 없습니다");
+    expect(none.stop).toContain("양식이나 화면을 열어 달라고 하지 말고");
+    const form = (id, title, extra = {}) => ({ _id: id, board: "b1", title, kind: "form", fields: [], ...extra });
+    const some = await resolveFormResponseDraftWithForms({ ctx: make([form("f1", "조퇴신청서"), form("f2", "물품 품의서", { fields: [{ type: "approval" }] })]) });
+    expect(some.stop).toContain("낼 수 있는 보드 양식 2개: 「조퇴신청서」, 「물품 품의서」");
+    expect(some.stop).toContain("결재 칸이 있는 양식 1개: 「물품 품의서」");
+    // 응답 화면이면 그대로(양식을 읽지 않음).
+    expect(await resolveFormResponseDraftWithForms({ ctx: { pageContext: { pageType: "form-response", formId: "f", fields } } })).toBeNull();
   });
 });

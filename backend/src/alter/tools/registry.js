@@ -233,23 +233,25 @@ export const runTool = async (tool, ctx, rawArgs) => {
   return finalizeToolResult(tool, result);
 };
 
+/**
+ * 정의(defineTool)의 칸 가운데 실행 고리가 그대로 읽는 칸. 예전엔 칸을 하나씩 옮겨 적어 새 칸이 빠졌다:
+ * notFor가 빠져 「하지 않는 일」 사실이 안 붙었고(#1159 38R), stores가 빠져 「리마인더 없음」 되돌림이
+ * 실제 턴에서 한 번도 걸리지 않았다(#1489 41R). 새 칸은 여기나 SERVER_ONLY_FIELDS 중 한쪽에 넣어야 시험이 통과한다.
+ */
+export const RUNTIME_FIELDS = Object.freeze([
+  "name", "label", "activity", "description", "permission", "readOnly", "effect", "meta", "untrustedOutput",
+  "chatOnly", "promptHints", "notFor", "stores", "parameters", "arguments",
+]);
+/** 실행 고리에 넘기지 않는 칸(실행·미리 읽기는 아래에서 deps를 묶어 따로 만든다). */
+export const SERVER_ONLY_FIELDS = Object.freeze([
+  "input", "disabledHint", "include", "needsConfirm", "propose", "commit", "verify", "refresh", "handler", "preread",
+]);
+
 export const toRuntimeTool = (tool, deps) => ({
-  name: tool.name,
-  label: tool.label,
-  description: tool.description,
-  permission: tool.permission,
-  readOnly: tool.readOnly,
-  effect: tool.effect,
-  meta: tool.meta,
-  untrustedOutput: tool.untrustedOutput,
+  ...Object.fromEntries(RUNTIME_FIELDS.map((field) => [field, tool[field]])),
   chatOnly: tool.chatOnly === true,
-  promptHints: tool.promptHints,
-  // 턴 앞 「Alter가 하지 않는 일」 사실(routing/rules/notFor.js notForNote)이 읽는다. 빠져 있어 그 사실이 실제 턴에 붙지 않았다(#1159 38R).
-  notFor: tool.notFor,
   // 턴 앞 미리 읽기(agent/toolPrereads.js). 실행과 같은 deps로 부른다.
   preread: tool.preread ? (serverCtx, message) => tool.preread({ ...(serverCtx || {}), deps }, message) : undefined,
-  parameters: tool.parameters,
-  arguments: tool.arguments,
   async execute(serverCtx, rawArgs) {
     return runTool(tool, { ...(serverCtx || {}), deps }, rawArgs);
   },
