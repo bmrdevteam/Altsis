@@ -39,6 +39,7 @@ import {
   schoolOf,
   schoolsApi,
 } from "../lib/recordFormPlan.js";
+import { readPreread } from "../lib/readPreread.js";
 
 const label = z
   .string()
@@ -118,6 +119,9 @@ export default defineTool({
   ],
   // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 이 학교 학교 관리자의 채팅 턴에만 싣는다. 학교 명단 읽기와 기준이 같아(isSchoolManager) depsForMode의 schoolUserReader를 쓴다.
   include: (deps = {}) => deps.schoolUserReader === true && chatOnly(deps),
+  // admin-tools r2(2026-12-17): 「'[측정] 없는 항목' 완전히 지워 줘」가 open_work → list → 답(3.84 Alt), 「'…' 항목 새로 만들어 줘」가
+  // list → add_item(5.66 Alt)이었다. 따옴표 이름이 있는 턴에만 목록을 미리 읽어 첫 호출에 바로 답하거나 카드를 만든다.
+  preread: readPreread({ plan, read: { action: "list" }, heading: "학교 기록 양식 항목", onlyQuoted: true }),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error };

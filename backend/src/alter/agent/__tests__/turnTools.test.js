@@ -1,5 +1,5 @@
 import { runAlterAgent } from "../runAlterAgent.js";
-import { OPEN_WORK } from "../turnTools.js";
+import { newTurnFacts, OPEN_WORK } from "../turnTools.js";
 import { liveToolSet } from "../../../services/alterLiveTools.js";
 
 const usage = { promptTokens: 1, candidatesTokens: 1, thoughtsTokens: 0, totalTokens: 2 };
@@ -44,6 +44,16 @@ describe("open_work: 놓친 갈래를 턴 중에 연다", () => {
   test("없는 갈래 이름은 도구를 더하지 않는다", async () => {
     const { offered } = await turnWith("오늘 할 일 정리해 줘", [{ name: OPEN_WORK, arguments: { family: "nope" } }]);
     expect(offered[1]).toEqual(offered[0]);
+  });
+});
+
+describe("turnFacts.openWork", () => {
+  test("열거되지 않고, 허락된 열기 함수만 건넨다", () => {
+    const open = async () => ({ summary: "열었습니다" });
+    const facts = newTurnFacts([], { openWork: open });
+    expect(facts.openWork).toBe(open);
+    expect(Object.keys(facts)).toEqual(["studentData"]);
+    expect(newTurnFacts([]).openWork).toBeNull();
   });
 });
 
