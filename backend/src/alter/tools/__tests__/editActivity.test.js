@@ -184,9 +184,13 @@ describe("edit_activity: 카드와 저장", () => {
       expect(plan.summary).toMatch(/\n1\. .*이름/);
       expect(plan.links[0].path).toContain(twin.form._id);
     }
-    // 바꿀 것이 있으면 여전히 화면 초안으로 돌린다.
-    const edit = await editActivity.propose(ctx({ pageContext: screen, deps: { findEditableActivities: find } }), { activity: "이 양식", title: "새 제목" });
+    // 문항을 바꾸면 여전히 화면 초안으로 돌린다.
+    const edit = await editActivity.propose(ctx({ pageContext: screen, deps: { findEditableActivities: find } }), { activity: "이 양식", order: [1] });
     expect(edit.error).toBe("EDITOR_OPEN");
+    // 제목·설명만이면 마감처럼 카드로 저장한다. 열린 화면은 바뀐 항목만 다시 읽는다(#1222 45R).
+    const desc = await editActivity.propose(ctx({ pageContext: screen, deps: { findEditableActivities: find } }), { activity: "이 양식", description: "45R 설명" });
+    expect(desc.error).toBeUndefined();
+    expect(desc.input.activity).toBe(twin.form._id);
   });
 
   test("같은 이름이 여럿이면 보드/활동으로 다시 부르게 한다", async () => {

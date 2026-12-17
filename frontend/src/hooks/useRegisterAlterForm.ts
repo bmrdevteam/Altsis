@@ -21,6 +21,8 @@ type Params = {
     /** 지금 탭(전체·보관됨 포함)과 검색으로 걸러 표에 보이는 양식 */
     tab?: string;
     shown?: Array<{ title?: string; type?: string; archived?: boolean; userName?: string }>;
+    /** 편집 화면: 저장 안 한 고침이 있는가(#846 「이 양식 저장됐어?」). 서버 저장 시각은 서버가 붙인다. */
+    dirty?: boolean;
   };
   applyFormDraft?: (next: {
     title: string;
@@ -82,6 +84,10 @@ const useRegisterAlterForm = (params: Params) => {
                     : "답하는 칸 없음",
                   블록: read.text || "(없음)",
                   블록수: String(blocks.length),
+                  ...(cur.formId ? { 양식ID: String(cur.formId) } : {}),
+                  ...(typeof cur.dirty === "boolean"
+                    ? cur.dirty ? { 저장전고침: "화면에 저장 안 한 고침이 있음(화면 「저장」을 눌러야 서버에 저장됨)" } : { 저장상태: "화면 고침이 모두 저장됨" }
+                    : {}),
                   ...(read.cut ? { 잘림: read.cut } : {}),
                 },
               },

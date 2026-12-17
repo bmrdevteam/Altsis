@@ -6,6 +6,7 @@
  * 대화 기록에서 앞 답 뒤에 붙는 카드 결과 줄(「[확인 카드: 사용자가 눌러 반영함]」)을 따라 쓴 것은 늘 뺀다(dropCardTags).
  */
 import { dropCardTags } from "./pendingCard.js";
+import { withLeftOut } from "./leftSteps.js";
 import { OUTCOME_FACT, turnOutcome } from "../core/turnOutcome.js";
 
 /** 답이 상태와 어긋날 수 있는 상태. 읽기만 한 턴의 「했다」는 실행 고리의 unbackedWrite가 쓰기 도구를 부르게 한다. */
@@ -69,10 +70,12 @@ export const OUTCOME_STEP = {
     const { result } = state;
     const outcome = turnOutcome({ steps: result.steps, confirmation: result.confirmation, ask: result.ask, draft: result.draft, writeTools: env.writeTools });
     result.outcome = outcome;
-    if (!result.text) return state;
+    if (!result.text) return withLeftOut(result, env) && state;
     const text = dropCardTags(result.text);
     const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate }) : { text };
     result.text = checked.text;
+    // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
+    withLeftOut(result, env);
     return state;
   },
 };

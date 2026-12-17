@@ -10,6 +10,7 @@
 import { AltForm } from "../../../models/index.js";
 import { seoulLabel } from "./wallTime.js";
 import { adminFormSettingMiss } from "./adminForms.js";
+import { quoteWith } from "../../core/particle.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 
@@ -57,6 +58,22 @@ const newestMine = async (ctx) => {
     .lean();
 };
 
+const squash = (value) => String(value ?? "").replace(/[「」'"\s]/g, "").toLowerCase();
+
+/**
+ * 이번 턴 확인 카드(저장 전)가 새로 지을 이름(복사본 이름·새 제목)을 가리키는가(#1222 45R).
+ * 「복사해서 복사본만 마감을 …로」에서 복사본은 카드를 눌러야 생기는데, 이름으로 못 찾자 연 화면의 원본으로 정해
+ * 원본 마감을 바꾸는 카드를 냈다. 그런 이름이면 다른 활동으로 대신 고르지 않고 까닭을 돌려준다(writeConfirm이 남은 단계로 붙이라는 말을 잇는다).
+ */
+const madeByPendingCard = (ctx, text) => {
+  const asked = squash(text);
+  if (asked.length < 2) return "";
+  const item = (ctx?.writeTurn?.items || []).find((one) =>
+    [one?.input?.name, one?.input?.title].some((name) => typeof name === "string" && squash(name).length >= 2 && asked.includes(squash(name)))
+  );
+  return item ? `${quoteWith(String(text).slice(0, 60), "은/는")} 이번 턴 확인 카드(「${item.title || item.toolName}」)를 눌러야 생기는 이름이라 아직 없습니다. 지금 연 화면의 활동이나 다른 활동으로 대신 고르지 마세요.` : "";
+};
+
 /**
  * 가리키는 target을 활동 id로. 이름이 있으면 그대로 둔다.
  * @returns {Promise<{ text: string, note?: string }>}
@@ -66,6 +83,8 @@ export const pointedActivity = async (ctx, target) => {
   // 관리자 양식 화면의 그 양식이면 활동을 찾지 않는다(#1222). 부르는 쪽은 text가 비면 error를 알린다.
   const adminMiss = adminFormSettingMiss(ctx?.pageContext, isPointingTarget(text) ? "" : text);
   if (adminMiss) return { text: "", error: adminMiss };
+  const pending = isPointingTarget(text) ? "" : madeByPendingCard(ctx, text);
+  if (pending) return { text: "", error: pending };
   if (!isPointingTarget(text)) return { text };
   // 빈 target이면 사용자 말에서 「방금 만든」을 본다(모델이 가리키는 말을 target에 옮기지 않을 때).
   const recent = saysRecent(text) || (!text && saysRecent(ctx.userMessage || ctx.message));
