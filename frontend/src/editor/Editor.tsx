@@ -40,6 +40,7 @@ function Editor(props: Props) {
         title: s.title,
         formType: s.formType,
         blocks: s.blocks,
+        dirty: s.getIsDirty(),
       };
     },
     applyFormDraft: (next) =>

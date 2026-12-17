@@ -9,7 +9,7 @@ import { resetDispatchState } from "../../../skills/dispatch.js";
 import { defineTool } from "../../defineTool.js";
 import "../../registry.js";
 import { writeToolOf } from "../../writeConfirm.js";
-import { attachNextSteps, missedStepsNote, NEXT_KEY, publishesLater, splitNextSteps, waitsOnCardNote, withNextSteps } from "../afterSaveSteps.js";
+import { attachNextSteps, missedStepsNote, NEXT_KEY, publishesLater, splitNextSteps, uncoveredNames, waitsOnCardNote, withNextSteps } from "../afterSaveSteps.js";
 
 const user = { _id: "teacher-1", auth: "member", userId: "t1", userName: "교사" };
 const titleAsk = "2026-12-31에 'Alter 단계 2' 개인 일정 추가하고, 저장되면 제목을 'Alter 단계 2 수정'으로 바꿔 줘";
@@ -188,5 +188,25 @@ describe("고치기가 먼저 실패하고 뒤에 다른 카드가 날 때(#1720
     expect(note).toContain("edit_activity");
     expect(note).toContain("tool: edit_activity");
     expect(missedStepsNote(ctx, { toolName: "copy_activity" })).not.toContain("edit_activity");
+  });
+});
+
+describe("따옴표로 준 일이 카드에 없을 때(#1494 #1720 45R)", () => {
+  const ask = "이 보드에 비공개 글 '[피클 시험] 45R 댓글순서'를 본문 '순서 확인'으로 작성하고, 그 글에 댓글 '첫째 45R'과 '둘째 45R'을 이 순서대로 추가해 줘.";
+  const postItem = { toolName: "write_post", title: "보드 글쓰기", summary: "「[피클 시험] 45R 댓글순서」 글", input: { title: "[피클 시험] 45R 댓글순서", content: "순서 확인" } };
+  it("카드 입력에 없는 따옴표 글만 고른다", () => {
+    const ctx = { userMessage: ask, writeTurn: { issued: true, items: [postItem] } };
+    expect(uncoveredNames(ctx)).toEqual(["첫째 45R", "둘째 45R"]);
+  });
+  it("댓글처럼 고치기·공개가 아닌 뒷일도, 고치기 카드(pin)에서도 한 번 알린다", () => {
+    const ctx = { userMessage: ask, writeTurn: { issued: true, items: [{ ...postItem, pin: "v1" }] } };
+    const note = missedStepsNote(ctx, { ...postItem, pin: "v1" });
+    expect(note).toContain("「첫째 45R」");
+    expect(note).toContain("next_steps");
+    expect(missedStepsNote(ctx, postItem)).toBe("");
+  });
+  it("모두 카드에 있고 뒷일 말이 없으면 아무 말도 없다", () => {
+    const ctx = { userMessage: "'회의 준비' 글을 올려 줘", writeTurn: { issued: true, items: [{ toolName: "write_post", input: { title: "회의 준비" } }] } };
+    expect(missedStepsNote(ctx, { toolName: "write_post" })).toBe("");
   });
 });

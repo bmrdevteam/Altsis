@@ -17,6 +17,7 @@ const CUT_NOTE =
   "화면 데이터가 길어 앞부분만 읽었습니다. 잘린 뒤에 있을 수 있는 값은 '없음'이라고 하지 말고, 보이는 데까지만 확인했다고 밝히세요. 보드 글이면 read_board_posts로 그 글을 다시 읽으세요.";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
+import { screenAdminFormSaved } from "../lib/adminForms.js";
 
 export default defineTool({
   name: "get_current_screen",
@@ -47,10 +48,14 @@ export default defineTool({
     const groupBlock = groups.length ? `\n## 값별 항목 수(코드${scope}, 조건이 겹치면 이 이름들로 세세요)\n${groups.join("\n")}` : "";
     // 화면에 보이는 이 앱의 주소(공개 웹사이트의 공개 URL 등)는 답에 남긴다(#968). 화면 글은
     // pageNote가 아니라 이 도구 결과로 오므로, 여기서 출처 주소로 넘겨야 답을 다듬을 때 지워지지 않는다.
+    // 관리자 양식 화면이면 서버에 저장된 시각과 다시 열 주소를 코드가 붙인다(#846). 화면은 저장 안 한 고침 여부만 안다.
+    const saved = await screenAdminFormSaved(ctx);
+    const savedBlock = saved ? `\n## 서버 저장 상태(코드)\n${saved.line}` : "";
     const screenUrls = screenAppUrls(`${summary}\n${data}`).filter((url) => url.startsWith("https://"));
     return {
       sourceUrls: screenUrls.length ? screenUrls : undefined,
-      summary: `${summary || "현재 화면 정보가 없습니다."}${numberBlock}${groupBlock}${data && data.length > PAGE_DATA_CHARS ? `\n${CUT_NOTE}` : ""}`,
+      ...(saved?.links.length ? { links: saved.links } : {}),
+      summary: `${summary || "현재 화면 정보가 없습니다."}${numberBlock}${groupBlock}${savedBlock}${data && data.length > PAGE_DATA_CHARS ? `\n${CUT_NOTE}` : ""}`,
       // summary는 모델용 마크다운이라 화면 단계에는 짧은 말을 따로 준다.
       display: summary ? `${String(screen.label || screen.boardName || "현재 화면").slice(0, 40)} 읽음` : "화면 정보 없음",
       pageType: view.kind !== "general" ? view.kind : String(screen.pageType || "general"),

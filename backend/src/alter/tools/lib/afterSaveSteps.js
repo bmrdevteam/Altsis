@@ -83,6 +83,23 @@ const inputTexts = (items) =>
     .map(squash);
 
 /**
+ * 사용자 자신의 말에서 따옴표로 준 글 가운데 이번 턴 카드 항목(입력·제목·요약) 어디에도 없는 것.
+ * 카드를 낸 뒤 모델이 남은 일(next_steps)을 적지 않으면 그 일은 카드를 누른 뒤 조용히 사라졌다(#1494 #1720 45R).
+ */
+export const uncoveredNames = (ctx) => {
+  const items = ctx?.writeTurn?.items || [];
+  if (!items.length) return [];
+  const card = squash(items.map((item) => `${JSON.stringify(item?.input || {})} ${item?.title || ""} ${item?.summary || ""}`).join(" "));
+  const seen = new Set();
+  return quotedNames(ownWords(ctx)).filter((name) => {
+    const key = squash(name);
+    if (!key || seen.has(key) || card.includes(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+/**
  * 지금 카드가 하는 바로 그 요청을 남은 단계로 적은 것인가. 그런 단계는 버리고 사용자에게 알리지도 않는다.
  * admin-tools r7(2026-12-17): 「이번 학기 수강신청은 1학년만 할 수 있게 해 줘」 권한 예외 카드에 같은 문장이 남은 단계로 붙고,
  * r8: 「기록 양식에 '[측정] 독서 기록' 항목을 새로 만들어 줘. 칸은 …」 카드에 첫 문장이 남은 단계로 붙었다.
@@ -143,10 +160,18 @@ export const missedStepsNote = (ctx, item) => {
   const turn = ctx?.writeTurn;
   const failedFirst = failedBeforeCardNote(ctx, item);
   if (failedFirst) return failedFirst;
-  if (!turn?.issued || turn.plan || turn.planRef || item?.pin || turn.stepsNudged) return "";
+  if (!turn?.issued || turn.plan || turn.planRef || turn.stepsNudged) return "";
+  // 사용자가 따옴표로 준 글 가운데 이 카드에 없는 것(#1494 #1720). 낱말 목록이 아니라 카드 입력과 견준 사실이라
+  // 「댓글 '…' 달아 줘」「사본에 단답 '개점' 더해 줘」처럼 고치기·공개가 아닌 뒷일도, 고치기 카드(pin)에서도 잡는다.
+  const left = uncoveredNames(ctx);
   const wants = afterSaveActions(ownWords(ctx));
-  if (!["change", "move", "remove", "publish"].some((action) => wants[action])) return "";
+  const acts = !item?.pin && ["change", "move", "remove", "publish"].some((action) => wants[action]);
+  if (!left.length && !acts) return "";
   turn.stepsNudged = true;
+  turn.uncovered = left;
+  if (left.length) {
+    return ` 사용자가 따옴표로 준 것 가운데 이 카드에 없는 것: ${left.map((name) => `「${name}」`).join(", ")}. 카드를 누른 뒤 할 일(댓글, 사본 고치기 등)이면 같은 도구를 같은 입력에 next_steps(tool, quote: 사용자 말의 그 부분)만 채워 한 번 더 부르세요. 카드는 그대로이고 남은 일만 붙습니다. 이번 카드에 더 담을 쓰기면 그 도구를 부르고, 이미 한 일이거나 대상 이름이면 그대로 답하세요.`;
+  }
   return " 사용자 말에 만든 뒤 고치기·옮기기·지우기·공개 같은 이어 할 일이 있으면, 같은 도구를 같은 입력에 next_steps만 채워 한 번 더 부르세요. 카드는 그대로이고 남은 일만 붙습니다. 그런 일이 없으면 그대로 답하세요.";
 };
 
