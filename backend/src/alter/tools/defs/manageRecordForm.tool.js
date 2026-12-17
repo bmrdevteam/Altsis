@@ -47,10 +47,14 @@ const label = z
   .max(NAME_MAX)
   .regex(/^[^.$]+$/, "이름에 마침표(.)나 $는 쓸 수 없습니다");
 
+// 목록에 없는 칸 종류(「날짜」 같은 것)는 거절하지 않고 기본(글)로 둔다. 카드가 칸마다 종류를 적어 사용자가 본다.
+// admin-tools r1(2026-12-17): 종류 값 하나로 거절 → 다시 부르기에 모델 호출이 한 번 더 들었다(rf-add 9.92 Alt).
+const fieldType = z.preprocess((value) => (FIELD_TYPES.includes(value) ? value : undefined), z.enum(FIELD_TYPES).optional());
+
 const fieldInput = z
   .object({
     label: label.describe("칸 이름"),
-    type: z.enum(FIELD_TYPES).optional().describe("칸 종류: input 글(기본), input-number 숫자, select 선택(options 필요), file 파일, file-image 사진. 누적 항목은 글·숫자·선택, 단일 항목은 글·파일·사진"),
+    type: fieldType.describe("칸 종류: input 글(기본), input-number 숫자, select 선택(options 필요), file 파일, file-image 사진. 누적 항목은 글·숫자·선택, 단일 항목은 글·파일·사진"),
     options: z.array(z.string().trim().min(1).max(NAME_MAX)).max(OPTIONS_MAX).optional().describe("select 칸의 선택지"),
     total: z.boolean().optional().describe("누적 항목에서 합산 표시"),
     runningTotal: z.boolean().optional().describe("누적 항목에서 누계합산 표시"),
