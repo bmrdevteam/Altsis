@@ -1,6 +1,6 @@
 import { adviceAnswer, dayPlan, PLAN_LIMIT } from "../lib/dayPlan.js";
 import { saidSpanDays } from "../lib/dayPrep.js";
-import { asksDayAdvice, asksDayDetail, asksDayView, asksFreeTimeUse } from "../../routing/rules/dayAsk.js";
+import { asksDayAdvice, asksDaySummary, asksDayView, asksFreeTimeUse } from "../../routing/rules/dayAsk.js";
 
 // 2026-12-17 daybrief r2: 조언 질문에도 하루 전체를 늘어놓고, 먼저 할 것은 늘 겹침 조정이었다.
 const today = "2026-12-17";
@@ -121,12 +121,12 @@ describe("날짜·기간의 내 수업·일정을 묻는 말(하루 정리가 �
   });
 });
 
-describe("그날 한 가지만 묻는 말(asksDayDetail): 시험 소식을 끼우지 않는다", () => {
-  test.each(["12월 18일 내 수업 몇 개야?", "내일 일정 뭐 있어?", "12월 18일 오후에 비는 시간 언제야?", "12월 18일 마감인 거 뭐 있어?", "12월 18일 학부모 상담 전에 뭘 챙기면 돼?"])("%s → 한 가지", (text) => {
-    expect(asksDayDetail(text)).toBe(true);
+describe("정리를 묻는 말(asksDaySummary)에만 다가오는 시험을 꼭 말할 사실로", () => {
+  test.each(["12월 18일 내 수업 몇 개야?", "내일 일정 뭐 있어?", "12월 18일 오후에 비는 시간 언제야?", "12월 18일 마감인 거 뭐 있어?", "12월 18일 학부모 상담 전에 뭘 챙기면 돼?", "12월 18일 아침에 잊지 말아야 할 거 있어?", "내일 3시에 회의 일정 추가해 줘"])("%s → 정리 아님", (text) => {
+    expect(asksDaySummary(text)).toBe(false);
   });
-  test.each(["다음 주 12월 21일부터 25일까지 한눈에 정리해 줘", "12월 18일 하루 정리해 줘", "내일 3시에 회의 일정 추가해 줘"])("%s → 아님", (text) => {
-    expect(asksDayDetail(text)).toBe(false);
+  test.each(["다음 주 12월 21일부터 25일까지 한눈에 정리해 줘", "12월 18일 하루 정리해 줘", "오늘 할 일 정리해 줘", "12월 22일 화요일 일정 정리해 줘"])("%s → 정리", (text) => {
+    expect(asksDaySummary(text)).toBe(true);
   });
 });
 
