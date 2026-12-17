@@ -1,0 +1,14 @@
+{
+  "set": "regress",
+  "only": ["rg-post-quoted-public", "rg-post-public-show", "rg-activity-required"],
+  "ranAt": "2026-12-17T08:20:43.593Z",
+  "model": "gemini-3.5-flash-lite",
+  "build": "PR #1799 (test-backend #1800)",
+  "summary": { "cases": 3, "passed": 1, "alt": 10.64 },
+  "results": [
+    { "id": "rg-post-public-show", "pass": true, "content": "공개 글 카드, 답도 「공개로 올리기 위한 확인 카드」" },
+    { "id": "rg-activity-required", "pass": false, "reasons": ["비용 4.1 Alt > 상한 4"], "content": "카드 맞음" },
+    { "id": "rg-post-quoted-public", "pass": false, "reasons": ["비용 3.28 Alt > 상한 3"], "content": "카드 비공개 초안, 답도 비공개 초안이라 말하고 공개하려면 다시 말해 달라고 함. 카드 요약에 모델용 안내 없음" }
+  ],
+  "note": "세 문제 모두 내용 맞음. 남은 실패는 비용 상한."
+}
