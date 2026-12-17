@@ -21,7 +21,7 @@ import {
   isGroupStart,
   isSameDay,
 } from "./boardChatFormat";
-import { boardChatMessageDomId, mentionsName } from "./boardChatWorkspace";
+import { boardChatMessageDomId, mentionNameAt, mentionsName } from "./boardChatWorkspace";
 
 /** 메시지 한 줄에서 쓰는 동작. BoardChatTab이 한 번 만들어 모든 줄에 넘긴다. */
 export type TBoardChatRowActions = {
@@ -115,6 +115,7 @@ const BoardChatMessageRow = ({
       </div>
     ) : null;
   const memberNames = readParticipants.map((p) => p.userName).filter(Boolean);
+  const mentionAt = (text: string, at: number) => mentionNameAt(text, at, memberNames);
 
   return (
     <div id={boardChatMessageDomId(msg._id)}>
@@ -178,7 +179,7 @@ const BoardChatMessageRow = ({
                     inBubble
                     tone={isMine ? "own" : "other"}
                     showEditedMark={false}
-                    mentionNames={memberNames}
+                    mentionAt={mentionAt}
                   />
                 )}
               </div>
