@@ -76,6 +76,9 @@ describe("쓰기 도구 인자의 남은 일 칸", () => {
   it("남은 일에 공개가 있으면 새 글은 비공개 초안으로 만든다", () => {
     expect(publishesLater({ nextSteps: [{ tool: "write_post", quote: "공개로 바꿔 줘" }] })).toBe(true);
     expect(publishesLater({ nextSteps: [{ tool: "write_post", quote: "제목 바꿔 줘" }] })).toBe(false);
+    // 바꾸는 말 없는 「공개로 올려 줘」는 지금 만드는 일 자체다(#1757 49R).
+    expect(publishesLater({ nextSteps: [{ tool: "write_post", quote: "이 보드에 [피클 시험] 49R 공개 글을 공개로 올려 줘." }] })).toBe(false);
+    expect(publishesLater({ nextSteps: [{ tool: "create_activity", quote: "바로 공개로 만들어 줘" }] })).toBe(false);
     expect(publishesLater({})).toBe(false);
   });
 });
@@ -178,6 +181,10 @@ describe("카드에 계획 붙이기", () => {
     const ctx = turnCtx(ask);
     await actionTool.handler(ctx, { action: "delete", title: "[피클 시험] 49R 수업B", next_steps: [{ tool: "test_after_save_action", quote: ask }] });
     expect(ctx.writeTurn.plan).toBeUndefined();
+    // 다른 도구로 적어도 따옴표 이름이 카드 대상이면 같은 일이다(49R: 지운 뒤 보드 도구로 다시 지우려다 「보드를 찾을 수 없습니다」).
+    const other = turnCtx(ask);
+    await actionTool.handler(other, { action: "delete", title: "[피클 시험] 49R 수업B", next_steps: [{ tool: "test_after_save_card", quote: ask }] });
+    expect(other.writeTurn.plan).toBeUndefined();
     // 만드는 카드라면 같은 말의 「지워」는 저장 뒤 할 일이다.
     const two = "'가' 수업을 만들고 다시 지워 줘";
     const made = turnCtx(two);

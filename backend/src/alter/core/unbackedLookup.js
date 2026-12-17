@@ -145,9 +145,12 @@ export const unbackedWrite = ({ text, called, byName, asksWrite = false }) => {
   if (tools.some((name) => byName.get(name)?.readOnly === false)) return [];
   if (tools.length && !asksWrite) return [];
   const quoted = claims.map((one) => `"${one.slice(0, 60)}"`).join(", ");
+  // 실린 쓰기 도구 이름을 함께 준다. 「알맞은 쓰기 도구」만 말하면 저가 모델이 같은 답을 되풀이했다(#1767 49R).
+  const names = typeof byName?.keys === "function" ? [...byName.keys()] : [];
+  const writes = names.filter((name) => byName.get(name)?.readOnly === false).slice(0, 12);
   return [
     {
-      tool: "알맞은 쓰기 도구",
+      tool: writes.length ? `알맞은 쓰기 도구(이번 턴에 쓸 수 있는 것: ${writes.join(", ")})` : "알맞은 쓰기 도구",
       why: `이번 턴에 쓰기 도구를 부르지 않아 아무것도 저장되지 않았는데 답의 다음 문장은 저장을 마친 것처럼 말합니다: ${quoted}. 이번 요청이 쓰기면 그 쓰기 도구를 불러 확인 카드를 내고(처음 요청의 개수·대상 그대로), 앞 턴 카드가 한 일이면 「앞서」로 밝혀 답을 고쳐 쓰세요. 쓸 도구가 없으면 저장하지 않았다고 답하세요`,
     },
   ];
