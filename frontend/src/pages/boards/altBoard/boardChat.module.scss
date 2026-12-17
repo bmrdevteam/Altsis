@@ -354,6 +354,12 @@
   padding: 8px 12px;
   border-top: var(--border-default);
   background-color: var(--background-color);
+
+  /* 입력칸은 늘 대화 폭을 다 쓴다(안 그러면 인용 글 길이만큼만 좁아진다) */
+  > :global([class*="chatUi_inputContainer__"]) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }
 
 // File preview modal
