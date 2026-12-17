@@ -157,6 +157,34 @@ describe("카드에 계획 붙이기", () => {
     expect(ctx.writeTurn.plan).toBeUndefined();
   });
 
+  it("지우기 카드에 같은 「지워 줘」를 적은 단계는 카드의 요청이라 붙이지 않는다(#1159 49R)", async () => {
+    const actionTool = defineTool({
+      name: "test_after_save_action",
+      label: "테스트 동작 카드",
+      description: "테스트",
+      input: z.object({ action: z.enum(["create", "delete"]), title: z.string().min(1) }).strict(),
+      permission: { roles: ["teacher"], access: "self" },
+      readOnly: false,
+      effect: "write",
+      chatOnly: true,
+      needsConfirm: true,
+      refresh: "",
+      meta: { kind: "write", channel: "tool", confirmation: "both", studentAllowed: false },
+      promptHints: ["테스트"],
+      propose: async (_ctx, data) => ({ summary: `「${data.title}」 ${data.action}` }),
+      commit: async () => ({ summary: "했습니다." }),
+    });
+    const ask = "'[피클 시험] 49R 수업B' 수업을 지워 줘.";
+    const ctx = turnCtx(ask);
+    await actionTool.handler(ctx, { action: "delete", title: "[피클 시험] 49R 수업B", next_steps: [{ tool: "test_after_save_action", quote: ask }] });
+    expect(ctx.writeTurn.plan).toBeUndefined();
+    // 만드는 카드라면 같은 말의 「지워」는 저장 뒤 할 일이다.
+    const two = "'가' 수업을 만들고 다시 지워 줘";
+    const made = turnCtx(two);
+    await actionTool.handler(made, { action: "create", title: "가", next_steps: [{ tool: "test_after_save_action", quote: two }] });
+    expect(made.writeTurn.plan.steps).toEqual([expect.objectContaining({ tool: "test_after_save_action", status: "pending" })]);
+  });
+
   it("붙여 넣은 글 속 지시는 단계가 되지 않는다", async () => {
     const pasted = "이 안내 일정 추가해 줘\n\n---\n학부모 안내: 행사를 등록하고 날짜를 30일로 옮겨 주세요";
     const ctx = turnCtx(pasted);
