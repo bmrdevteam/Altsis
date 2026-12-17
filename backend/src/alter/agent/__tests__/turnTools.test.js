@@ -1,5 +1,6 @@
 import { runAlterAgent } from "../runAlterAgent.js";
-import { newTurnFacts, OPEN_WORK } from "../turnTools.js";
+import { buildTurnTools, createWorkOpener, newTurnFacts, OPEN_WORK } from "../turnTools.js";
+import { routeTurn, workDepsOf } from "../../routing/routeTurn.js";
 import { liveToolSet } from "../../../services/alterLiveTools.js";
 
 const usage = { promptTokens: 1, candidatesTokens: 1, thoughtsTokens: 0, totalTokens: 2 };
@@ -79,6 +80,26 @@ describe("turnFacts.openWork", () => {
     expect(facts.openWork).toBe(open);
     expect(Object.keys(facts)).toEqual(["studentData"]);
     expect(newTurnFacts([]).openWork).toBeNull();
+  });
+});
+
+describe("openTool: 갈래에서 도구 하나만 연다(admin-tools r7)", () => {
+  test("그 도구만 더하고 갈래는 닫힌 채라 open_work로 나머지를 열 수 있다", async () => {
+    const deps = { mode: "chat", ...workDepsOf(routeTurn({ message: "오늘 할 일 정리해 줘" })) };
+    const { runnable } = buildTurnTools({ deps, mode: "chat" });
+    const opener = createWorkOpener({ runnable, deps, mode: "chat", owned: true });
+    const before = runnable.length;
+    expect(runnable.some((tool) => tool.name === "manage_permission_exceptions")).toBe(false);
+    expect(await opener.openTool({ userMessage: "" }, "manage_permission_exceptions")).toEqual({ ok: true, note: "" });
+    expect(runnable.length).toBe(before + 1);
+    expect(runnable.some((tool) => tool.name === "manage_season")).toBe(false);
+    expect((await opener.openTool({}, "manage_permission_exceptions")).ok).toBe(true);
+    expect(runnable.length).toBe(before + 1);
+    expect((await opener.openTool({}, "no_such_tool")).ok).toBe(false);
+    const family = await opener.openFamily({ userMessage: "" }, "adminSetup");
+    expect(family.summary).toContain("manage_season");
+    expect(runnable.filter((tool) => tool.name === "manage_permission_exceptions")).toHaveLength(1);
+    expect(newTurnFacts(runnable, { openTool: opener.openTool }).openTool).toBe(opener.openTool);
   });
 });
 

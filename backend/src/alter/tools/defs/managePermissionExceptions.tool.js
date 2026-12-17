@@ -8,6 +8,8 @@
  * 같은 사용자로 부르고, 라우트 미들웨어(isAdManager + requireSeasonSchoolManager)는 policy/seasonAccess.js로 카드 전과 저장 전에 다시 본다.
  * 대상은 코드가 학기 등록에서 정한다(이름·아이디, 학년·반). 같은 이름이 둘 이상이면 묻는다.
  * only(그 사람들만): 허용 예외를 넣은 뒤 대상 역할의 기본값을 닫는다. 기본값이 닫히는 사람 수를 카드에 적는다.
+ * all(remove만): 대상은 지금 예외 목록 그대로다. 「모두 풀어 줘」에 모델이 앞 카드의 「사랑01~08 외 6명」을 보고 이름을
+ * 지어 넣어 14명 중 10명만 지우고 예외 없는 다른 학생을 건너뜀으로 적었다(#1705). 목록에 있는 것을 코드가 고른다.
  */
 
 import { createHash } from "crypto";
@@ -38,6 +40,7 @@ const input = z
     people: z.array(z.string().trim().min(1).max(40)).max(100).optional().describe("이름이나 아이디"),
     grades: z.array(z.string().trim().min(1).max(20)).max(10).optional().describe("학년·반(예: 3학년, 2학년 1반)"),
     only: z.boolean().optional().describe("allow에서 그 사람들만: 대상 역할 기본값을 닫음"),
+    all: z.boolean().optional().describe("remove에서 지금 예외 전부(「모두 풀어 줘」, people·grades 없이)"),
     semester: z.string().trim().max(60).optional().describe("학기 이름이나 「다음 학기」. 비우면 지금 학기"),
   })
   .strict();
@@ -75,7 +78,7 @@ const resolveTargets = (registrations, data) => {
     for (const row of rows) picked.set(idText(row), row);
   }
   const targets = [...picked.values()].sort((a, b) => String(a.userName).localeCompare(String(b.userName)));
-  if (!targets.length) return { error: "누구를 예외로 지정할지 people(이름·아이디)이나 grades(학년·반)를 넣어 다시 부르세요." };
+  if (!targets.length) return { error: "누구를 예외로 지정할지 people(이름·아이디)이나 grades(학년·반)를 넣어 다시 부르세요. 지금 예외를 모두 지우려면 remove + all입니다." };
   if (targets.length > MAX_TARGETS) return { error: `대상이 ${targets.length}명으로 너무 많습니다(${MAX_TARGETS}명까지). 이만큼이면 학기 기본값(change_setting)을 바꾸는 편이 맞는지 사용자에게 물으세요.` };
   return { targets };
 };
@@ -88,6 +91,12 @@ const listText = (label, setting) => {
   const part = (rows, word) => (rows.length ? ` 예외 ${word} ${rows.length}명: ${namesText(rows)}.` : "");
   return `${base}${part(group(true), "허용")}${part(group(false), "막음")}`;
 };
+
+/** all: 지금 예외 목록을 대상 줄로 바꾼다(_id는 예외의 학기 등록, 저장이 그 등록으로 지운다). */
+const exceptionTargets = (setting) =>
+  (setting.exceptions || [])
+    .map((ex) => ({ _id: ex.registration, userId: ex.userId, userName: ex.userName, role: ex.role }))
+    .sort((a, b) => String(a.userName).localeCompare(String(b.userName)));
 
 /** 카드·저장·저장 뒤 확인이 같이 쓰는 판정. 바꿀 것이 없으면 same. */
 const plan = async (ctx, data) => {
@@ -102,8 +111,11 @@ const plan = async (ctx, data) => {
   const where = `${seasonLabel(season)} ${label}`;
   if (data.action === "list") return { same: true, summary: `${seasonLabel(season)} ${listText(label, setting)}` };
   if (data.only && data.action !== "allow") return { error: "only(그 사람들만)는 allow와 함께만 씁니다." };
-  const registrations = await loadSeasonRegistrations(ctx, idText(season));
-  const resolved = resolveTargets(registrations || [], data);
+  if (data.all && data.action !== "remove") return { error: "all(지금 예외 전부)은 remove와 함께만 씁니다." };
+  if (data.all && (data.people?.length || data.grades?.length)) return { error: "all은 people·grades 없이 씁니다(지금 예외 전부를 지움)." };
+  if (data.all && !(setting.exceptions || []).length) return { same: true, summary: `${where} 권한: 예외로 따로 지정한 사람이 없습니다. 바꿀 것이 없어 카드를 만들지 않았습니다.` };
+  const registrations = data.all ? [] : await loadSeasonRegistrations(ctx, idText(season));
+  const resolved = data.all ? { targets: exceptionTargets(setting) } : resolveTargets(registrations || [], data);
   if (resolved.error) return { error: resolved.error };
   const byUser = new Map((setting.exceptions || []).map((ex) => [String(ex.userId), ex]));
   const want = data.action === "allow";

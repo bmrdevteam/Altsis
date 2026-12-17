@@ -7,6 +7,7 @@
  */
 import { gradeGroupLabel } from "./gradeRoster.js";
 import { loadSeasonRegistrations } from "./seasonSetup.js";
+import { matchSettings } from "./settingsCatalog.js";
 
 const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
 const NAME_MIN = 2;
@@ -50,12 +51,35 @@ const EXCEPTION_FAMILY = "adminSetup";
 export const readyExceptionTool = async (ctx) => {
   const facts = ctx?.turnFacts;
   if (!facts?.hasTool) return "";
-  if (!facts.hasTool(EXCEPTION_TOOL) && typeof facts.openWork === "function") {
+  if (!facts.hasTool(EXCEPTION_TOOL)) {
     try {
-      await facts.openWork(ctx, EXCEPTION_FAMILY);
+      // 도구 하나만 열 수 있으면 그렇게 한다(갈래 전체 스키마를 싣지 않게). 아니면 갈래를 연다.
+      if (typeof facts.openTool === "function") await facts.openTool(ctx, EXCEPTION_TOOL);
+      else if (typeof facts.openWork === "function") await facts.openWork(ctx, EXCEPTION_FAMILY);
     } catch {
       return "";
     }
   }
   return facts.hasTool(EXCEPTION_TOOL) ? "manage_permission_exceptions는 이번 턴에 이미 부를 수 있습니다. open_work 없이 바로 부르세요." : "";
+};
+
+// 학기 권한 설정 id(settingsCatalog seasonPermissionSetting): season.<종류>.<역할>.
+const SEASON_ROLE_ID = /^season\.(\w+)\.(?:teacher|student)$/;
+
+/**
+ * find_settings의 턴 앞 미리 읽기(defineTool preread). 학기 권한 하나를 말하면서 이 학기 학년·사람을 함께 말했으면
+ * 권한 예외 도구를 이 턴에 열어 두고, 설정 찾기 없이 그 도구를 바로 부르게 한다. 학기 권한을 말하지 않았으면 읽지 않는다.
+ * admin-tools r6(2026-12-17): 「이번 학기 수강신청은 1학년만 할 수 있게 해 줘」가 find_settings → manage_permission_exceptions
+ * 두 단계(5.85 Alt, 상한 4)였다. 같은 판단(seasonPartLine)을 find_settings 결과가 아니라 턴 앞에서 한다.
+ */
+export const seasonPartPreread = async (ctx, message) => {
+  const seasonId = String(ctx?.seasonId || ctx?.season?._id || "");
+  // 가장 잘 맞는 설정이 학기 권한일 때만(역할 말 「학생」은 세 권한 모두에 맞으므로 이름이 맞은 것이 위로 온다).
+  const kind = SEASON_ROLE_ID.exec(matchSettings(message)[0]?.id || "")?.[1];
+  if (!seasonId || !kind) return "";
+  const partLine = await seasonPartLine(ctx, seasonId, message);
+  if (!partLine) return "";
+  const readyLine = await readyExceptionTool(ctx);
+  if (!readyLine) return "";
+  return `${partLine}\n${readyLine} find_settings로 다시 찾지 않아도 됩니다(permission ${kind}).`;
 };

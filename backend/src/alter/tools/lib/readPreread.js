@@ -11,13 +11,7 @@ import { quotedNames } from "../../core/quotedName.js";
 
 const SUMMARY_MAX = 1000;
 
-/**
- * @param {object} options
- * @param {boolean} [options.onlyQuoted] 요청에 따옴표 이름이 있을 때만 읽는다. 여러 일에 늘 실리는 도구(예: manage_record_form은
- *   학교 관리자 채팅 턴마다 실림)가 관계없는 턴마다 목록을 싣지 않게 한다. 따옴표 이름은 「그 항목을 바꾸거나 지워 줘」의 흔한 꼴이다.
- */
-export const readPreread = ({ plan, read, heading, create = "", onlyQuoted = false }) => async (ctx, message) => {
-  if (onlyQuoted && !quotedNames(message).length) return "";
+export const readPreread = ({ plan, read, heading, create = "" }) => async (ctx, message) => {
   const result = await plan(ctx, read);
   const whole = String(result?.summary || "").trim();
   if (result?.error || !whole) return "";
