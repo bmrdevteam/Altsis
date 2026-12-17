@@ -1923,6 +1923,11 @@
 .split_list {
   width: 300px;
   flex-shrink: 0;
+
+  // 전체 화면에서는 왼쪽 사이드바(240px)와 같은 너비라 상단바 학교 선택 칸과 세로 선이 이어진다
+  :global([class*="chatUi_panelFullscreen__"]) & {
+    width: 240px;
+  }
   display: flex;
   flex-direction: column;
   min-height: 0;

@@ -1,4 +1,4 @@
-import defaultProfilePic from "assets/img/default_profile.png";
+import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import style from "./boardChatWorkspace.module.scss";
 
 export type TMentionCandidate = {
@@ -42,11 +42,11 @@ const BoardChatMentionSuggest = ({ query, candidates, onPick }: Props) => {
           }}
         >
           <img
-            src={c.profile || defaultProfilePic}
+            src={profileSrc(c.profile, c.userName, c.user)}
             alt=""
             onError={(e) => {
               e.currentTarget.onerror = null;
-              e.currentTarget.src = defaultProfilePic;
+              e.currentTarget.src = avatarFallback(c.userName, c.user);
             }}
           />
           <span className={style.mention_name}>{c.userName}</span>

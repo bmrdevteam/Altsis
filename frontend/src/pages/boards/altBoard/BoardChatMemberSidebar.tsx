@@ -3,7 +3,7 @@ import { TBoard } from "types/board";
 import { TChatRoom } from "types/chat";
 import Svg from "assets/svg/Svg";
 import { BellIcon, SidebarIcon } from "layout/navbar/chatUi/PanelIcons";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import style from "./boardChatContainer.module.scss";
 import ws from "./boardChatWorkspace.module.scss";
 
@@ -270,11 +270,11 @@ const BoardChatMemberSidebar = ({
               >
                 <div className={style.sidebar_avatar}>
                   <img
-                    src={member.profile || defaultProfilePic}
+                    src={profileSrc(member.profile, member.userName, member.user)}
                     alt=""
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = defaultProfilePic;
+                      e.currentTarget.src = avatarFallback(member.userName, member.user);
                     }}
                   />
                 </div>

@@ -5,7 +5,8 @@ import { ChatListRow } from "./chatUi";
 import { BellIcon } from "./chatUi/PanelIcons";
 import style from "./chat.module.scss";
 import listStyle from "./chatWindow/chatRoomList.module.scss";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { profileSrc } from "utils/avatarFallback";
+import BoardChatTile from "./chatUi/BoardChatTile";
 
 type Props = {
   room: TChatRoom;
@@ -79,12 +80,25 @@ const ChatRoomListItem = ({
 
   const unreadCount = room.unreadCount ?? 0;
 
+  const boardTile = (size: number, className?: string) => (
+    <BoardChatTile
+      boardId={room.board}
+      boardName={room.boardName || displayName}
+      coverColor={room.boardCoverColor}
+      coverImage={room.boardCoverImage}
+      chatIcon={room.boardChatIcon}
+      size={size}
+      className={className}
+    />
+  );
+
   const renderAvatar = () => {
+    if (room.type === "board") return boardTile(40);
     if (room.type === "direct") {
       const other = room.participants.find((p) => p.userId !== currentUserId);
       return (
         <img
-          src={other?.profile || defaultProfilePic}
+          src={profileSrc(other?.profile, other?.userName, other?.user)}
           alt={displayName}
           className={style.chat_list_avatar}
         />
@@ -98,7 +112,7 @@ const ChatRoomListItem = ({
     if (others.length <= 1) {
       return (
         <img
-          src={others[0]?.profile || defaultProfilePic}
+          src={profileSrc(others[0]?.profile, others[0]?.userName, others[0]?.user)}
           alt={displayName}
           className={style.chat_list_avatar}
         />
@@ -110,7 +124,7 @@ const ChatRoomListItem = ({
         {others.map((p, i) => (
           <img
             key={p.userId}
-            src={p.profile || defaultProfilePic}
+            src={profileSrc(p.profile, p.userName, p.user)}
             alt={p.userName || p.userId}
             className={style.stacked_avatar}
             style={{ zIndex: others.length - i }}
@@ -121,20 +135,20 @@ const ChatRoomListItem = ({
   };
 
   const renderDenseLeading = () => {
+    if (room.type === "board") return boardTile(24);
     if (room.type === "direct") {
       const other = room.participants.find((p) => p.userId !== currentUserId);
       return (
         <img
-          src={other?.profile || defaultProfilePic}
+          src={profileSrc(other?.profile, other?.userName, other?.user)}
           alt=""
           className={listStyle.denseAvatar}
         />
       );
     }
-    const icon = room.type === "board" && room.isGeneral ? "forum" : "users";
     return (
       <span className={listStyle.denseIcon} aria-hidden>
-        <Svg type={icon} width="14px" height="14px" />
+        <Svg type="users" width="14px" height="14px" />
       </span>
     );
   };

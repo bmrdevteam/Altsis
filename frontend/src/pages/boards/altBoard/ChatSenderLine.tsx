@@ -1,5 +1,5 @@
 import { TChatMessage } from "types/chat";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import style from "./boardChat.module.scss";
 import { formatTime } from "./boardChatFormat";
 
@@ -11,16 +11,16 @@ import { formatTime } from "./boardChatFormat";
 const ChatSenderLine = ({
   message,
 }: {
-  message: Pick<TChatMessage, "senderName" | "senderProfile" | "createdAt">;
+  message: Pick<TChatMessage, "sender" | "senderName" | "senderProfile" | "createdAt">;
 }) => (
   <div className={style.sender_line}>
     <img
       className={style.sender_line_avatar}
-      src={message.senderProfile || defaultProfilePic}
+      src={profileSrc(message.senderProfile, message.senderName, message.sender)}
       alt=""
       onError={(e) => {
         e.currentTarget.onerror = null;
-        e.currentTarget.src = defaultProfilePic;
+        e.currentTarget.src = avatarFallback(message.senderName, message.sender);
       }}
     />
     <span className={style.sender_name}>{message.senderName}</span>

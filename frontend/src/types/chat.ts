@@ -41,6 +41,10 @@ export type TChatRoom = {
   isPrivate?: boolean;
   board?: string;
   boardName?: string;
+  /** 보드 채팅 아이콘 재료: 보드 표지 색·이미지와 설정에서 고른 아이콘 */
+  boardCoverColor?: string;
+  boardCoverImage?: string;
+  boardChatIcon?: string;
   /** 수업 연결 보드면 수업 상세 경로 (예: /courses/mentoring/:id) */
   coursePath?: string | null;
   creator?: string;
