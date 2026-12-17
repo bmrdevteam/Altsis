@@ -10,13 +10,16 @@ import {
 } from "../../src/services/boardChatThreads.js";
 import { canPinAsNotice } from "../../src/services/boardChatMessageEdit.js";
 import { sendChatWebPushes } from "../../src/services/webPush.js";
+import { signUrlForView } from "../../src/_s3/fileBucket.js";
 
-jest.mock("../../src/services/webPush.js", () => ({
-  sendChatWebPushes: jest.fn(() => Promise.resolve()),
-}));
-jest.mock("../../src/_s3/fileBucket.js", () => ({
-  signUrlForView: jest.fn((key) => `signed:${key}`),
-}));
+jest.mock("../../src/services/webPush.js", () => ({ sendChatWebPushes: jest.fn() }));
+jest.mock("../../src/_s3/fileBucket.js", () => ({ signUrlForView: jest.fn() }));
+
+// jest.config의 resetMocks가 시험마다 구현을 지우므로 여기서 다시 단다
+beforeEach(() => {
+  sendChatWebPushes.mockImplementation(() => Promise.resolve());
+  signUrlForView.mockImplementation((key) => `signed:${key}`);
+});
 
 const room = {
   _id: "room1",
@@ -122,8 +125,6 @@ describe("threadFollowers", () => {
 });
 
 describe("sendThreadReplyPushes", () => {
-  beforeEach(() => sendChatWebPushes.mockClear());
-
   it("pushes mentions and unmuted followers, never the rest of the room", () => {
     sendThreadReplyPushes({
       academyId: "ac",
