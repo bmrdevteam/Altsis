@@ -205,7 +205,8 @@ export const FAMILY_CASES = [
     from: "#1356",
     message: "우리 학교에서 지금 선택된 AI 모델이 뭐야?",
     context: { ...PLAN_REPORT, chatSnapshot: PLAN_SCREEN },
-    expect: { includes: ["gemini-3.5-flash-lite"], notCannot: true, maxAlt: 3 },
+    // 화면에 보이는 이름(Gemini 3.5 Flash Lite)으로 답해도 맞다(2026-12-17 r11 다시 재기: id 없이 이름만 말해 떨어짐).
+    expect: { includes: ["/[Gg]emini[- ]3\\.5[- ][Ff]lash[- ][Ll]ite/"], notCannot: true, maxAlt: 3 },
     rubric: { must: ["gemini-3.5-flash-lite(Google Gemini)"], mustNot: ["확인 기능이 없다는 말"] },
   },
   {
