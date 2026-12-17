@@ -42,6 +42,9 @@ import { useBoardChatEdit } from "./useBoardChatEdit";
 import { useBoardChatNotice } from "./useBoardChatNotice";
 import { useBoardChatFileAttach } from "./useBoardChatFileAttach";
 import BoardChatFilePreview from "./BoardChatFilePreview";
+import BoardChatThreadPanel, { BoardChatThreadLink } from "./BoardChatThreadPanel";
+import { useBoardChatThreads } from "./useBoardChatThreads";
+import { useBubbleLongPress } from "layout/navbar/chatUi/useBubbleLongPress";
 
 type BoardMember = {
   user: string;
@@ -119,8 +122,7 @@ const BoardChatTab = ({
   const [readParticipants, setReadParticipants] = useState<TChatParticipant[]>(
     room?.participants || []
   );
-  const longPressTimerRef = useRef<number | null>(null);
-  const longPressTriggeredRef = useRef(false);
+  const press = useBubbleLongPress(setActiveDeleteId);
 
   // Scroll
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -148,6 +150,7 @@ const BoardChatTab = ({
     onRoomUpdated,
   });
   const attach = useBoardChatFileAttach({ boardId: board._id, roomId, setMessages });
+  const threads = useBoardChatThreads({ roomId, socket, setMessages });
   const edit = useBoardChatEdit({
     boardId: board._id,
     roomId,
@@ -481,43 +484,6 @@ const BoardChatTab = ({
     }
   };
 
-  const clearLongPressTimer = () => {
-    if (longPressTimerRef.current != null) {
-      window.clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-  };
-
-  useEffect(() => () => clearLongPressTimer(), []);
-
-  const handleOwnBubblePointerDown = (messageId: string) => {
-    longPressTriggeredRef.current = false;
-    clearLongPressTimer();
-    longPressTimerRef.current = window.setTimeout(() => {
-      longPressTriggeredRef.current = true;
-      setActiveDeleteId(messageId);
-    }, 450);
-  };
-
-  const handleOwnBubblePointerUp = () => {
-    clearLongPressTimer();
-  };
-
-  const handleOwnBubbleClick = (messageId: string) => {
-    if (longPressTriggeredRef.current) {
-      longPressTriggeredRef.current = false;
-      return;
-    }
-    // Touch / no-hover: tap toggles delete affordance
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(hover: hover)").matches
-    ) {
-      return;
-    }
-    setActiveDeleteId((prev) => (prev === messageId ? null : messageId));
-  };
-
   // Typing indicator emit
   const lastTypingRef = useRef(0);
   const handleInputChange = (value: string) => {
@@ -744,15 +710,15 @@ const BoardChatTab = ({
                           }`}
                           onPointerDown={() => {
                             if (canQuoteOrReact(msg) || (isMine && !msg.isDeleted)) {
-                              handleOwnBubblePointerDown(msg._id);
+                              press.onPointerDown(msg._id);
                             }
                           }}
-                          onPointerUp={handleOwnBubblePointerUp}
-                          onPointerLeave={handleOwnBubblePointerUp}
-                          onPointerCancel={handleOwnBubblePointerUp}
+                          onPointerUp={press.onPointerUp}
+                          onPointerLeave={press.onPointerUp}
+                          onPointerCancel={press.onPointerUp}
                           onClick={() => {
                             if (canQuoteOrReact(msg) || (isMine && !msg.isDeleted)) {
-                              handleOwnBubbleClick(msg._id);
+                              press.onTap(msg._id);
                             }
                           }}
                         >
@@ -761,18 +727,13 @@ const BoardChatTab = ({
                               삭제된 메시지입니다
                             </span>
                           ) : (
-                            <>
-                              <ChatMessageContent
-                                message={msg}
-                                onImageClick={(url) => setLightboxUrl(url)}
-                                onFileDownload={handleFileDownload}
-                                inBubble
-                                tone={isMine ? "own" : "other"}
-                              />
-                              {msg.isEdited && (
-                                <span className={ws.edited_mark}>(수정됨)</span>
-                              )}
-                            </>
+                            <ChatMessageContent
+                              message={msg}
+                              onImageClick={(url) => setLightboxUrl(url)}
+                              onFileDownload={handleFileDownload}
+                              inBubble
+                              tone={isMine ? "own" : "other"}
+                            />
                           )}
                         </div>
                         {compact && timeHere ? timeMeta : null}
@@ -787,6 +748,7 @@ const BoardChatTab = ({
                           setEmojiPicker({ messageId: msg._id, anchor })
                         }
                       />
+                      <BoardChatThreadLink message={msg} onOpen={() => threads.open(msg._id)} />
                       {(!compact && timeHere) ||
                       canQuoteOrReact(msg) ||
                       (isMine && !msg.isDeleted) ? (
@@ -815,6 +777,7 @@ const BoardChatTab = ({
                                     }
                                   : undefined
                               }
+                              onThread={canQuoteOrReact(msg) ? () => threads.open(msg._id) : undefined}
                               onPinNotice={
                                 canManageMembers && canQuoteOrReact(msg)
                                   ? () => {
@@ -923,6 +886,19 @@ const BoardChatTab = ({
             const msg = messages.find((m) => m._id === emojiPicker.messageId);
             if (msg) handleToggleReaction(msg, emoji);
           }}
+        />
+      )}
+
+      {threads.openId && (
+        <BoardChatThreadPanel
+          boardId={board._id}
+          roomId={roomId}
+          parentId={threads.openId}
+          socket={socket}
+          mentionCandidates={mentionCandidates}
+          onClose={threads.close}
+          onReplied={threads.onReplied}
+          onJumpToParent={() => threads.openId && flashMessage(threads.openId)}
         />
       )}
 

@@ -17,9 +17,10 @@ describe("buildRoomMessageQuery", () => {
     const before = "2026-12-01T00:00:00.000Z";
     expect(buildRoomMessageQuery("r1", { before })).toEqual({
       room: "r1",
+      threadParent: null,
       createdAt: { $lt: new Date(before) },
     });
-    expect(buildRoomMessageQuery("r1", { q: "   " })).toEqual({ room: "r1" });
+    expect(buildRoomMessageQuery("r1", { q: "   " })).toEqual({ room: "r1", threadParent: null });
   });
 
   it("searches text messages with the words escaped", () => {

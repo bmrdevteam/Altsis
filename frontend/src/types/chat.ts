@@ -86,6 +86,12 @@ export type TChatMessage = {
   /** 보낸 뒤 본문을 고쳤는지 */
   isEdited?: boolean;
   editedAt?: string;
+  /** 스레드 답글이면 원글 id (보드 채팅) */
+  threadParent?: string | null;
+  /** 원글: 스레드 답글 수 */
+  threadReplyCount?: number;
+  /** 원글: 마지막 스레드 답글 시각 */
+  threadLastReplyAt?: string;
   createdAt: string;
   updatedAt: string;
 };

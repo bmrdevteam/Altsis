@@ -2,19 +2,26 @@ import { Dispatch, KeyboardEvent, SetStateAction, useEffect, useRef, useState } 
 import useAPIv2 from "hooks/useAPIv2";
 import { TChatMessage, TChatRoomNotice } from "types/chat";
 
+type TEditSave = (
+  messageId: string,
+  content: string
+) => Promise<{ message: TChatMessage; notice?: TChatRoomNotice | null }>;
+
 type Options = {
-  boardId: string;
+  boardId?: string;
   roomId: string;
   /** 지금 입력칸 글 */
   input: string;
   setInput: (value: string) => void;
   setMessages: Dispatch<SetStateAction<TChatMessage[]>>;
   /** 고친 메시지가 공지였으면 바뀐 공지 */
-  onNoticeChange: (notice: TChatRoomNotice | null) => void;
+  onNoticeChange?: (notice: TChatRoomNotice | null) => void;
   focusInput: () => void;
+  /** 저장 API를 바꿀 때 (DM·그룹 채팅, 스레드). 없으면 보드 채팅 방 메시지 API */
+  save?: TEditSave;
 };
 
-/** 내 글 메시지를 입력칸에서 고치기. 고치는 동안 쓰던 글은 따로 두었다가 끝나면 되돌린다. */
+/** 내 글 메시지를 입력칸에서 고치기. 고치는 동안 쓰던 글은 따로 두었다가 끝나면 되돌린다. DM·스레드에서도 save를 넘겨 쓴다. */
 export function useBoardChatEdit({
   boardId,
   roomId,
@@ -23,6 +30,7 @@ export function useBoardChatEdit({
   setMessages,
   onNoticeChange,
   focusInput,
+  save,
 }: Options) {
   const { BoardChatAPI } = useAPIv2();
   const [editing, setEditing] = useState<TChatMessage | null>(null);
@@ -59,10 +67,12 @@ export function useBoardChatEdit({
     }
     setIsSaving(true);
     try {
-      const { message, notice } = await BoardChatAPI.UBoardChatMessage({
-        params: { boardId, roomId, messageId: editing._id },
-        data: { content: text },
-      });
+      const { message, notice } = save
+        ? await save(editing._id, text)
+        : await BoardChatAPI.UBoardChatMessage({
+            params: { boardId: boardId || "", roomId, messageId: editing._id },
+            data: { content: text },
+          });
       setMessages((prev) =>
         prev.map((m) =>
           m._id === message._id
@@ -70,7 +80,7 @@ export function useBoardChatEdit({
             : m
         )
       );
-      if (notice?.message === message._id) onNoticeChange(notice);
+      if (notice && notice.message === message._id) onNoticeChange?.(notice);
       finish();
       return true;
     } catch {

@@ -1491,6 +1491,20 @@
 }
 
 // Message content types
+/* 입력칸 묶음: 수정 중 띠를 입력칸 위에 겹쳐 띄우는 기준 */
+.composer_wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+// 보낸 뒤 고친 메시지 표시 (DM·그룹·보드 채팅 공통)
+.edited_mark {
+  margin-left: 4px;
+  font-size: 11px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
 .message_link {
   color: var(--accent-2);
   text-decoration: underline;

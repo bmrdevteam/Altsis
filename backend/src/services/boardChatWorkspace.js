@@ -11,9 +11,10 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * 방 메시지 조회 조건. q가 있으면 지워지지 않은 글 메시지에서 그 말을 찾는다.
+ * 스레드 답글은 원글 아래 스레드에서만 보이므로 뺀다.
  */
 export const buildRoomMessageQuery = (roomId, { before, q } = {}) => {
-  const query = { room: roomId };
+  const query = { room: roomId, threadParent: null };
   if (before) query.createdAt = { $lt: new Date(before) };
   const text = typeof q === "string" ? q.trim().slice(0, MAX_QUERY_LENGTH) : "";
   if (text) {
