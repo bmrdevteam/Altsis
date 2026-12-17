@@ -21,7 +21,7 @@ import { activityBody, activityCardSummary, activityCardTable, activitySpecShape
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
 import { keepQuotedName, wordsAbout } from "../../core/quotedName.js";
-import { asksToPublishNew } from "./writePost.tool.js";
+import { asksToPublishNew, draftInsteadNote } from "../lib/publishAsk.js";
 import { madeByHome } from "../lib/resumeGuard.js";
 
 const input = z
@@ -117,9 +117,10 @@ const createActivity = defineTool({
     if (twin) return madeByHome(ctx, "create_activity", (input) => input.title === data.title) || { error: "SAME_TITLE", summary: sameTitleNote(twin), redo: true, redoWith: "edit_activity", readOnly: true };
     const body = activityBody(data);
     // 공개는 모델이 아니라 사용자 말이 정한다: 이 활동에 대한 말이 공개하라고 할 때만(#1485). 카드가 그것을 적는다.
-    const publish = asksToPublishNew(wordsAbout(ctx.taskRequest || ctx.userMessage || ctx.message, data.title, "공개"), ctx);
+    const request = ctx.taskRequest || ctx.userMessage || ctx.message;
+    const publish = asksToPublishNew(wordsAbout(request, data.title, "공개"), ctx);
     const summary =
-      courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish });
+      courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish }) + draftInsteadNote(data.publish, publish, request);
     // 누를 때는 이름이 아니라 고른 보드로 다시 찾는다(그사이 이름이 바뀌거나 같은 이름이 생겨도 같은 보드).
     const target = `activity:${picked.board._id}|${squash(data.title)}`;
     const card = activityCardTable({ boardName: boardLabel(picked.board), spec: data, body, publish }); // 문항·보기·정답을 카드 표로

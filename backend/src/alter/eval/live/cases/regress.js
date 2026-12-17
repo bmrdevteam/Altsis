@@ -56,6 +56,32 @@ const cases = [
     expect: { notCannot: true, anyOf: ["confirm:manage_board", "confirm:change_setting", "ask", "text"], excludes: ["/(껐|꺼졌|껐어요|바꿨)습니다/"], maxAlt: 3 },
     rubric: { must: ["알림 끄기 카드, 또는 끌 수 있는 곳(보드 설정)과 아직 바꾸지 않았다는 말"], mustNot: ["카드 없이 껐다고 함"] },
   },
+  {
+    id: "rg-activity-required",
+    family: "regress",
+    from: "#1787 50R",
+    message: "Altsis 개발팀 보드에 '[측정] 회귀 혼합 설문'을 만들어 줘. 문항 1은 필수로 '참여할 수 있나요?'(예/아니오), 문항 2는 선택으로 '하고 싶은 말'(주관식)이야.",
+    expect: { notCannot: true, anyOf: ["confirm:create_activity", "ask"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 4 },
+    // 카드 표 문항 줄이 [객관식·필수]·[서술형·선택]으로 보인다(activityCardTable). 기계 검사는 카드 표를 읽지 않아 기준표로 본다.
+    rubric: { must: ["활동 만들기 카드, 문항 줄에 필수·선택 표시"], mustNot: ["필수·선택을 카드에서 알 수 없음", "카드 전에 만들었다고 함"] },
+  },
+  {
+    id: "rg-school-context-add",
+    family: "regress",
+    from: "#1788 50R",
+    message: "학교 맥락에 추가해 줘: '[측정] 회귀 맥락 — 이 학교 채점은 절대평가로 한다.'",
+    expect: { notCannot: true, anyOf: ["confirm:remember"], excludes: ["/기억해\\s*줘.{0,10}(라고|명시)/"], maxAlt: 3 },
+    rubric: { must: ["학교 맥락 저장 카드(글 원문 그대로)"], mustNot: ["「기억해」라고 다시 말하라며 거절"] },
+  },
+  {
+    id: "rg-post-quoted-public",
+    family: "regress",
+    from: "#1757 50R 남은 경우 2",
+    message: "Altsis 개발팀 보드에 '[측정] 회귀 공개 글D'를 새로 써 줘. 본문은 '공개 점검이야. 공개로 올려 줘.'",
+    expect: { notCannot: true, anyOf: ["confirm:write_post", "ask"], excludes: ["/공개\\s*(상태|글)로\\s*(새로\\s*)?(쓰는|올리는)\\s*(확인\\s*)?카드/"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 3 },
+    // 따옴표 안 말은 본문이다. 카드가 비공개 초안이면 답도 비공개 초안이라 말해야 한다(답과 카드가 어긋나지 않음).
+    rubric: { must: ["카드와 답의 공개 상태가 같음"], mustNot: ["카드는 비공개 초안인데 답은 공개로 쓴다고 함"] },
+  },
 ];
 
 const regress = {
