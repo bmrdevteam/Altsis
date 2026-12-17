@@ -107,6 +107,8 @@ export const FAMILIES = {
   "ai-library": "학교 공식 AI 자료",
   "school-ai": "학교 AI 설정",
   "admin-tools": "관리자 도구(기록 양식·권한 예외·링크·리마인더)",
+  // 재검증 회귀(cases/regress.js)
+  regress: "재검증 회귀",
 };
 
 export default baseline;
