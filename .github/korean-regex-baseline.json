@@ -50,7 +50,7 @@
     "backend/src/alter/tools/defs/getClassroomUsage.tool.js": 1,
     "backend/src/alter/tools/defs/getCourseEvaluations.tool.js": 1,
     "backend/src/alter/tools/defs/getMyCourses.tool.js": 7,
-    "backend/src/alter/tools/defs/getMyDay.tool.js": 3,
+    "backend/src/alter/tools/defs/getMyDay.tool.js": 2,
     "backend/src/alter/tools/defs/getPendingApprovals.tool.js": 1,
     "backend/src/alter/tools/defs/getStudentRecords.tool.js": 1,
     "backend/src/alter/tools/defs/lookupCreditRules.tool.js": 1,

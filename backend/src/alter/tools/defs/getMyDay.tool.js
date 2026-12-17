@@ -22,7 +22,7 @@ import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { DATE_RE, seoulDateTime, seoulParts, seoulStamp } from "../lib/wallTime.js";
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel, weekLeadNote } from "../lib/dayAgenda.js";
-import { dayLinks, dueSoon, examClasses, needsCare, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
+import { dayLinks, dueSoon, EXAM_RE, examClasses, needsCare, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/dayModel.js";
 import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
 import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, waitingLine } from "../lib/todoProjection.js";
@@ -60,7 +60,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const AHEAD_DAYS = 7;
 const AHEAD_LIMIT = 6;
 const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
-const EXAM_RE = /시험|고사|평가회|수행\s*평가/;
 const MEETING_RE = /상담|면담/;
 const UNREAD_LABEL = { reminders: "리마인더", chats: "메시지", notices: "알림", closing: "활동 마감" };
 
