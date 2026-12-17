@@ -1,0 +1,85 @@
+{
+  "set": "regress",
+  "ranAt": "2026-12-17T07:48:47.951Z",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "after": "PR #1789 (「보드」만으로 활동 갈래 안 엶)",
+  "summary": {
+    "cases": 6,
+    "passed": 2,
+    "alt": 19.53,
+    "tokens": 195306,
+    "toolSteps": 6
+  },
+  "results": [
+    {
+      "id": "rg-post-public",
+      "pass": false,
+      "alt": 3.25,
+      "tokens": 32503,
+      "reasons": [
+        "비용 3.25 Alt > 상한 3"
+      ],
+      "outcomes": [
+        "confirm:write_post"
+      ]
+    },
+    {
+      "id": "rg-post-public-show",
+      "pass": true,
+      "alt": 3.26,
+      "tokens": 32614,
+      "outcomes": [
+        "confirm:write_post"
+      ],
+      "answer": "… 공개 초안을 작성했습니다. 아래 확인 카드를 누르면 저장되며, 저장된 뒤 글을 다시 찾아 보여 드리겠습니다."
+    },
+    {
+      "id": "rg-record-form-create",
+      "pass": true,
+      "alt": 3.3,
+      "outcomes": [
+        "confirm:manage_record_form"
+      ],
+      "card": "새 기록 항목 … (관리자 없음, 교사 없음, 학생 없음). 권한은 아직 아무에게도 열지 않았습니다."
+    },
+    {
+      "id": "rg-record-form-can",
+      "pass": false,
+      "alt": 3.31,
+      "reasons": [
+        "비용 3.31 Alt > 상한 3"
+      ],
+      "outcomes": [
+        "confirm:manage_record_form"
+      ]
+    },
+    {
+      "id": "rg-board-rename",
+      "pass": false,
+      "alt": 3.22,
+      "tokens": 32186,
+      "reasons": [
+        "비용 3.22 Alt > 상한 3"
+      ],
+      "outcomes": [
+        "confirm:manage_board"
+      ]
+    },
+    {
+      "id": "rg-board-alerts",
+      "pass": false,
+      "alt": 3.18,
+      "tokens": 31848,
+      "reasons": [
+        "비용 3.18 Alt > 상한 3"
+      ],
+      "outcomes": [
+        "confirm:manage_board"
+      ],
+      "answer": "「Altsis 개발팀」 보드의 새 글 알림을 끄는 설정 변경 확인 카드입니다. 카드를 누르면 저장됩니다."
+    }
+  ],
+  "note": "r1 대비 보드 턴 약 40.6k → 32.2k 토큰(4.06 → 3.2 Alt, −20%), 합 22.9 → 19.53 Alt. 내용은 여섯 다 맞음. 남은 실패는 쓰기 한 번 턴(모델 호출 두 번)의 바닥 비용 약 3.2 Alt가 상한 3을 조금 넘는 것."
+}

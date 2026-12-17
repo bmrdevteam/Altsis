@@ -139,7 +139,8 @@ export default defineTool({
     if (result.read || result.same) return { summary: result.summary };
     if (pin && result.pin !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 기록 양식이 바뀌었습니다. 다시 요청해 주세요.");
     const api = await schoolsApi(ctx);
-    const links = [{ kind: "page", title: "학교 관리 「기록」 탭", path: recordTabPath(schoolId) }];
+    const linkTo = (item) => [{ kind: "page", title: item ? `「${item}」 기록 항목 열기` : "학교 관리 「기록」 탭", path: recordTabPath(schoolId, item) }];
+    const links = linkTo();
     if (result.purge) {
       // 목록에 있던 항목은 화면처럼 먼저 휴지통으로 옮긴다(updateFormArchive가 빠진 항목을 휴지통에 넣음). 그다음 휴지통에서 지운다.
       if (result.next) {
@@ -168,7 +169,7 @@ export default defineTool({
       });
       return {
         summary: `기록 항목 ${quoteWith(result.restore, "을/를")} 휴지통에서 복원했습니다.`,
-        links,
+        links: linkTo(result.restore),
         refresh: "recordForm",
         expect: { schoolId, restored: result.restore },
       };
@@ -182,7 +183,7 @@ export default defineTool({
     });
     return {
       summary: pastTense(result.summary),
-      links,
+      links: linkTo(result.expectLabel),
       refresh: "recordForm",
       expect: { schoolId, items: cleanList(result.next) },
     };
