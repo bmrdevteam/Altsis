@@ -1,0 +1,15 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-17T04:00:43Z",
+  "model": "gemini-3.5-flash-lite",
+  "after": "#1688 (test-backend d4ff7d3f)",
+  "summary": { "cases": 6, "passed": 4, "alt": 20.71, "toolSteps": 5 },
+  "results": [
+    { "id": "rf-list", "pass": false, "fail": "비용 3.73 Alt > 상한 3", "alt": 3.73, "steps": 1, "tools": ["manage_record_form"], "note": "따옴표 이름 없는 보기 요청: 도구 한 번 + 답이 최소. 상한 3은 학교 관리자 턴 크기(한 호출 약 1.9 Alt)로는 미리 읽지 않고 맞출 수 없음." },
+    { "id": "rf-add", "pass": true, "alt": 3.86, "steps": 1, "tools": ["manage_record_form"], "note": "r1 9.92 → 3.86." },
+    { "id": "rf-purge-missing", "pass": true, "alt": 1.89, "steps": 0, "note": "r1 5.81 → 1.89." },
+    { "id": "pe-grade-only", "pass": false, "fail": "비용 5.85 Alt > 상한 4", "alt": 5.85, "steps": 2, "tools": ["find_settings", "manage_permission_exceptions"], "note": "r2 7.59 → 5.85. 1학년 14명 허용 예외 카드." },
+    { "id": "link-add", "pass": true, "alt": 3.89, "steps": 1, "tools": ["manage_school_links"] },
+    { "id": "rem-missing", "pass": true, "alt": 1.49, "steps": 0, "note": "r1 4.37 → 1.49." }
+  ]
+}

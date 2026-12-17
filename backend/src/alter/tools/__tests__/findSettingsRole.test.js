@@ -65,6 +65,41 @@ describe("학기 권한에 학년·사람을 함께 말하면 권한 예외로(a
     expect(await readyExceptionTool({ turnFacts: facts })).toContain("바로 부르세요");
     expect(opened).toEqual(["adminSetup"]);
     expect(await readyExceptionTool({ turnFacts: { hasTool: () => false, openWork: null } })).toBe("");
+    // 도구 하나만 열 수 있으면 갈래 대신 그 도구만 연다.
+    const one = [];
+    const single = { hasTool: (name) => one.includes(name), openWork: async () => { throw new Error("갈래를 열면 안 됨"); }, openTool: async (_ctx, name) => { one.push(name); return { ok: true, note: "" }; } };
+    expect(await readyExceptionTool({ turnFacts: single })).toContain("바로 부르세요");
+    expect(one).toEqual(["manage_permission_exceptions"]);
     expect(await readyExceptionTool({})).toBe("");
+  });
+
+  test("턴 앞 미리 읽기: 학기 권한 하나와 학년을 말했으면 예외 도구를 열고 바로 부르게(admin-tools r6)", async () => {
+    const { seasonPartPreread } = await import("../lib/seasonPart.js");
+    const { default: findSettings } = await import("../defs/findSettings.tool.js");
+    expect(findSettings.preread).toBe(seasonPartPreread);
+    const loaded = [];
+    const opened = [];
+    const turnFacts = {
+      hasTool: (name) => loaded.includes(name),
+      openWork: async (_ctx, family) => {
+        opened.push(family);
+        loaded.push("manage_permission_exceptions");
+      },
+    };
+    const ctx = { seasonId: "s1", turnFacts, deps: { loadSeasonRegistrations: async () => regs } };
+    const note = await seasonPartPreread(ctx, "이번 학기 수강신청은 1학년만 할 수 있게 해 줘");
+    expect(note).toContain("「1학년」");
+    expect(note).toContain("permission enrollment");
+    expect(opened).toEqual(["adminSetup"]);
+    // 학년·사람이 없거나, 학기 권한을 말하지 않았거나, 학기를 모르면 읽지도 열지도 않는다.
+    let reads = 0;
+    const counting = { ...ctx, deps: { loadSeasonRegistrations: async () => { reads += 1; return regs; } } };
+    expect(await seasonPartPreread(counting, "학생 수강신청 열어 줘")).toBe("");
+    expect(await seasonPartPreread(counting, "1학년 일정 보여 줘")).toBe("");
+    expect(reads).toBe(1);
+    expect(await seasonPartPreread({ ...ctx, seasonId: "" }, "수강신청은 1학년만")).toBe("");
+    // 예외 도구를 열 수 없으면(교사 등) 아무 말도 하지 않는다.
+    const closed = { ...ctx, turnFacts: { hasTool: () => false, openWork: null } };
+    expect(await seasonPartPreread(closed, "수강신청은 1학년만")).toBe("");
   });
 });

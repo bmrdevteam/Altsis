@@ -14,7 +14,7 @@ const activity = defineWorkSkill({
   name: "활동(보드 양식)",
   family: "form",
   // 보드는 활동이 담기는 그릇이라 "○○ 보드에 …"는 활동 일일 때가 많다. 활동 갈래도 함께 연다.
-  when: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점|미제출|안\s*낸|응답\s*요청/,
+  when: /보드|게시판|활동|퀴즈|설문|문항|신청\s*(서|폼|받)|응답|(?<!기록\s*)양식|서식|구글\s*폼|폼|과제|투표|체크리스트|루브릭|채점|배점|미제출|안\s*낸|응답\s*요청/,
   pages: ["board"],
   flow: "활동: 문항·제목·설명은 edit_activity(편집 화면이면 활동 초안)로 고칩니다. 공개·비공개(게시)·마감·시작 시각·재제출 같은 활동 설정은 change_setting(setting activity.visibility·activity.closeAt 등, target에 활동 이름이나 id, 「방금 만든·이 활동」은 비워도 됨) 확인 카드로 바꿉니다.",
   tools: ["create_activity", "edit_activity", "read_activity", "copy_activity", "set_grading", "grade_responses", "read_form_responses", "submit_form_response", "remind_responses", "change_setting"],
@@ -129,8 +129,9 @@ const record = defineWorkSkill({
   id: "record",
   name: "학생 기록",
   family: "record",
-  // 학교 기록 양식 항목 이름은 학교마다 달라 흔한 말만 본다.
-  when: /학생\s*기록|생활\s*기록|생기부|행동\s*특성|행특|종합\s*의견|진로\s*(희망|기록)|상담\s*기록|봉사\s*(활동|기록)|기록\s*(에|칸|항목|초안|저장|넣)/,
+  // 학교 기록 양식 항목 이름은 학교마다 달라 흔한 말만 본다. 「기록 양식」은 활동 갈래(양식)가 아니라 이 갈래다(admin-tools r7:
+  // 활동 도구 스키마가 실려 rf-list가 두 단계 3.73 Alt).
+  when: /학생\s*기록|생활\s*기록|생기부|행동\s*특성|행특|종합\s*의견|진로\s*(희망|기록)|상담\s*기록|봉사\s*(활동|기록)|기록\s*(양식|에|칸|항목|초안|저장|넣)/,
   pages: ["archive"],
   tools: ["save_student_records", "remove_student_records", "get_student_records", "manage_record_form"],
 });
