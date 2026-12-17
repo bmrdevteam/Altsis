@@ -22,6 +22,26 @@
   }
 }
 
+/* 답글 단 사람 사진: 20px, 조금씩 겹친다 */
+.thread_link_faces {
+  display: inline-flex;
+  align-items: center;
+
+  img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--background-secondary, var(--component-color));
+    background-color: var(--component-color);
+    box-sizing: border-box;
+  }
+
+  img + img {
+    margin-left: -6px;
+  }
+}
+
 .thread_link_count {
   font-size: 13px;
   font-weight: 700;
