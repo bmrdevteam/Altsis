@@ -63,9 +63,9 @@ export {
 };
 
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
-/** Imperatives only. Bare nouns (미제출, 결재 대기, 채점할 게) stay readable. */
+/** Imperatives only; bare nouns stay readable. 「정리해서 보내 줘」는 결과를 나에게 받는 말이라 허용(2026-12-17 daybrief 측정), 남에게(에게·께·한테)·메일·안내 등을 보내는 말은 막음. */
 const WRITE_INTENT =
-  /(제출|채점|삭제|결재|승인|반려|수정|등록)\s*해|(제출|채점|삭제|결재|승인|반려|수정|등록)하|지워|보내|고쳐|\bsubmit\b|\bapprove\b|\bdelete\b|\bgrade\b/i;
+  /(제출|채점|삭제|결재|승인|반려|수정|등록)\s*해|(제출|채점|삭제|결재|승인|반려|수정|등록)하|지워|(?<![나저])(?:에게|께|한테)[^.?!\n]{0,20}보내|(?:메일|문자|메시지|공지|쪽지|안내|알림|초대|답장)\s*(?:을|를)?\s*보내|보내(?!\s*(?:줘|주세요|줄래|주라|달라))|고쳐|\bsubmit\b|\bapprove\b|\bdelete\b|\bgrade\b/i;
 
 export const READ_ONLY_SCHEDULE_HINT =
   "대신 조회만 하는 내용으로 제안하세요. 예: 매일 9시에 채점할 항목이 있는지 정리.";

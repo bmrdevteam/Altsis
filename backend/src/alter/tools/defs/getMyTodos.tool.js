@@ -124,7 +124,7 @@ const input = z.object({
 export default defineTool({
   name: "get_my_todos",
   label: "내 할 일",
-  description: "보드 할 일(결재·채점·미제출), 수업 할 일, 내 리마인더. 어디서·어떻게는 search_product_guide.",
+  description: "할 일 목록만(결재·채점·미제출, 수업 할 일, 리마인더). 하루와 함께는 get_my_day. 어디서·어떻게는 search_product_guide.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,

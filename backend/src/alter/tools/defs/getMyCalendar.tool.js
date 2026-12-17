@@ -11,7 +11,7 @@ import { logger } from "../../../log/logger.js";
 import { isEditablePersonalEvent } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
-import { RANGE_ERROR, seoulParts, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
+import { RANGE_ERROR, readRangeLabel, seoulParts, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
 import { agendaByDay, byDayLines, daysBetween, hasMultiDay } from "../lib/dayAgenda.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
@@ -34,7 +34,7 @@ const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
 const projectPersonal = (user) => (event) => {
   const recurring = isRecurring(event);
   return compact({
-    id: String(event?._id || ""),
+    id: event?.fromTimetable ? undefined : String(event?._id || ""),
     kind: CLASS_SOURCES.has(event?.sourceType) ? "class" : "personal",
     title: clip(event?.title, 80),
     start: seoulStamp(event?.start, event?.isAllDay === true),
@@ -136,7 +136,8 @@ export default defineTool({
       // 학교 일정은 get_calendar와 같은 교사 범위만 본다. gateSelf가 교사면 gateTeacher를 이미 통과시켰다.
       const withSchool = !isStudentCtx(ctx) && !!schoolId;
       const title = typeof rawArgs.title === "string" ? rawArgs.title.trim() : "";
-      const options = title ? { title } : {};
+      const seasonId = String(ctx.seasonId || ctx.season?._id || "");
+      const options = { ...(title ? { title } : {}), ...(seasonId ? { seasonId } : {}) };
       const [personal, school] = await Promise.all([
         loadPersonal(ctx.academyId, ctx.user._id, start, end, options),
         withSchool ? loadSchool(ctx.academyId, schoolId, start, end, options) : [],
@@ -154,7 +155,7 @@ export default defineTool({
         : "";
       const noHit = title && !items.length ? `. ${seoulParts(start).date}~${seoulParts(end).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀(제목으로는 ${TITLE_MAX_SPAN_DAYS}일까지) 다시 찾으세요` : "";
       return {
-        summary: `${titleLine}${countLine(items)}${cutLine}${noHit}${byDay ? ". 날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)" : ""}`,
+        summary: `${titleLine}${items.length ? "" : `${readRangeLabel(start, end)} `}${countLine(items)}${cutLine}${noHit}${byDay ? ". 날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)" : ""}`,
         display: countLine(items),
         count: items.length,
         ...(cut.length ? { truncated: true } : {}),
