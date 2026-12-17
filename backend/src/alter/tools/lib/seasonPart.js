@@ -51,9 +51,11 @@ const EXCEPTION_FAMILY = "adminSetup";
 export const readyExceptionTool = async (ctx) => {
   const facts = ctx?.turnFacts;
   if (!facts?.hasTool) return "";
-  if (!facts.hasTool(EXCEPTION_TOOL) && typeof facts.openWork === "function") {
+  if (!facts.hasTool(EXCEPTION_TOOL)) {
     try {
-      await facts.openWork(ctx, EXCEPTION_FAMILY);
+      // 도구 하나만 열 수 있으면 그렇게 한다(갈래 전체 스키마를 싣지 않게). 아니면 갈래를 연다.
+      if (typeof facts.openTool === "function") await facts.openTool(ctx, EXCEPTION_TOOL);
+      else if (typeof facts.openWork === "function") await facts.openWork(ctx, EXCEPTION_FAMILY);
     } catch {
       return "";
     }
