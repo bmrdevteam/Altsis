@@ -240,6 +240,14 @@ describe("상담 학생 평가 빈칸과 다음 수업일(2026-12-12 하루 평�
     expect(link).toBe("「학부모 상담(홍길동03 학부모)」(12월 14일(월) 16:20) 전에 홍길동03 학생 평가 빈칸: 2학년 과학 수행평가");
   });
 
+  test("상담 학생을 찾아 본 사실은 준비할 때 알 것으로 적고, 기록을 볼 수 있다고 약속하지 않는다", () => {
+    const meeting = { kind: "personal", title: "학부모 상담(시험학생API 학부모)", start: "2026-12-18 13:10", end: "2026-12-18 13:55" };
+    const [link] = dayLinks({ events: [meeting], meetingNote: "시험학생API 학생은 이번 학기 이 학교 명부에 없음(미리 볼 학생 기록 없음)" });
+    expect(link).toBe("「학부모 상담(시험학생API 학부모)」(12월 18일(금) 13:10) 준비: 시험학생API 학생은 이번 학기 이 학교 명부에 없음(미리 볼 학생 기록 없음)");
+    const [plain] = dayLinks({ events: [{ ...meeting, title: "학부모 상담" }] });
+    expect(plain).toBe("「학부모 상담」(12월 18일(금) 13:10) 전에 상담에서 나눌 이야기·요청 사항을 정리해 둘 것");
+  });
+
   test("다음 수업 있는 날 한 줄", () => {
     const mon = { kind: "class", title: "2학년 과학", start: "2026-12-14 09:00", end: "2026-12-14 09:45" };
     const meeting = { kind: "personal", title: "학부모 상담", start: "2026-12-14 16:20", end: "2026-12-14 17:00" };
