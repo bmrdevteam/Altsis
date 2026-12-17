@@ -15,12 +15,16 @@
 import crypto from "crypto";
 import { particle, quoteWith } from "../../core/particle.js";
 import { titlesMatch } from "./submissionStatus.js";
+import { quotedNames } from "../../core/quotedName.js";
+import { newValueQuote } from "../../routing/rules/quotedValue.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 /** 묻는 카드 보기 버튼 수(ask_user와 같음). 더 많으면 카드를 만들지 않고 글 후보만 돌려준다. */
 export const TARGET_ASK_LIMIT = 6;
 const CANDIDATE_LIMIT = 8;
 const DID_YOU_MEAN_LIMIT = 3;
+/** 따옴표 이름이 고른 대상 이름과 이만큼 겹치면 「비슷한 다른 이름」으로 본다. */
+const NEAR_NAME = 0.6;
 const fold = (value) => String(value || "").replace(/[\s「」『』'"]+/g, "").toLowerCase();
 
 /**
@@ -117,12 +121,44 @@ export const ungroundedChoice = (list, row, { nameOf, idOf, said, seen }) => {
   return fits.length > 1 ? { fits, words } : null;
 };
 
+/** 글자 두 개씩 겹치는 정도(0~1). */
+const closeness = (a, b) => {
+  const one = pairs(a);
+  const two = pairs(b);
+  if (!one.size || !two.size) return 0;
+  let shared = 0;
+  for (const pair of one) if (two.has(pair)) shared += 1;
+  return shared / Math.max(one.size, two.size);
+};
+
+/**
+ * 사용자가 따옴표로 댄 이름이 고른 대상과 거의 같지만 다른 이름이면 그 이름(#1757 51R). 「'… 공개 글B' 글을 공개로 올려 줘」에
+ * 글B가 없자 모델이 이름이 비슷한 글A의 id로 다시 불러 공개 카드를 만들었다. 사용자는 그 대상이 아닌 다른 대상을 짚었다.
+ * 따옴표 이름이 고른 이름과 같거나 한쪽이 다른 쪽에 들면(줄여 부른 이름, 새 제목 「'새 공지'로」) 그 대상을 가리킨 것으로 본다.
+ */
+export const otherQuotedName = (name, said) => {
+  const mine = fold(name);
+  if (!mine) return "";
+  const quoted = quotedNames(said).filter((one) => fold(one).length >= 2 && !newValueQuote(said, one));
+  if (quoted.some((one) => mine.includes(fold(one)) || fold(one).includes(mine))) return "";
+  return quoted.find((one) => closeness(one, name) >= NEAR_NAME) || "";
+};
+
 /**
  * 모델이 고른 대상(row)이 사용자 말에 근거가 없고 말에 맞는 대상이 여럿이면 묻는 결과를, 아니면 null을 돌려준다.
+ * 사용자가 따옴표로 댄 다른 이름과 비슷할 뿐인 대상이면 못 찾았다는 결과를 돌려준다(otherQuotedName). missing은 그때 덧붙일 말.
  * pickTarget 밖에서 대상을 고르는 도구(활동 고치기·글 공개 등)도 이 하나로 확인한다.
  * @returns {null | { many: true, choice: TargetChoice, error: string }}
  */
-export const groundedChoice = (list, row, { what, nameOf, idOf, lineOf, again = "", said = "", seen = "" }) => {
+export const groundedChoice = (list, row, { what, nameOf, idOf, lineOf, again = "", said = "", seen = "", missing = "" }) => {
+  const named = otherQuotedName(nameOf(row), said);
+  if (named) {
+    return {
+      missing: true,
+      choice: { reason: "target_not_found", what, query: named, candidates: [] },
+      error: `사용자가 말한 ${what}${particle(what, "은/는")} 「${named}」인데 고른 ${what}${particle(what, "은/는")} 이름이 다른 「${nameOf(row)}」입니다. 이름이 비슷한 다른 ${what}${particle(what, "을/를")} 대신 고르지 말고, 「${named}」${particle(named, "이/가")} 없다고 알리세요.${missing}`,
+    };
+  }
   const loose = ungroundedChoice(Array.isArray(list) ? list : [], row, { nameOf, idOf, said, seen });
   if (!loose) return null;
   const { fits, words } = loose;

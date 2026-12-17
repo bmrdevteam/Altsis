@@ -62,11 +62,15 @@ export const choosePost = async (ctx, board, query, { action = "" } = {}) => {
   if (!found.post || idText(found.post) === String(ctx.pageContext?.postId || "")) return found;
   const scope = SCOPES[action] ? posts.filter((post) => SCOPES[action](ctx, post)) : posts.filter((post) => isMyPost(ctx, post));
   const loose = groundedChoice(scope, found.post, {
-    what: "글", nameOf: (post) => post.title, idOf: idText, again: "write_post의 post에 그 글 id를 넣어",
+    what: "글", nameOf: (post) => post.title, idOf: idText, again: "write_post의 post에 그 글 id를 넣어", missing: asNewPost(action),
     said: ctx.decideForMe ? "" : `${ctx.userMessage ?? ""} ${ctx.taskRequest ?? ""}`.trim(), seen: ctx.priorAnswer || "",
   });
   return loose || found;
 };
+
+/** 공개할 글을 못 찾으면 그 제목은 새 글일 수 있다(#1757 50R: 「… 글을 공개로 올려 줘」에 제목을 되물음). */
+const asNewPost = (action) =>
+  action === "publish" ? " 이 제목의 새 글을 공개로 올리라는 뜻일 수 있다고 함께 알리고, 그렇다면 action create로 title·content를 넣어 부르세요(본문을 말하지 않았으면 본문만 물으세요)." : "";
 
 /** "이 글"이면 지금 연 글, 제목으로 찾고, 제목이 없으면 지금 연 글, 그것도 아니면 내가 가장 최근에 고친 글. */
 const findPost = (ctx, board, posts, query, action = "") => {
@@ -93,9 +97,7 @@ const findPost = (ctx, board, posts, query, action = "") => {
   const hits = exact.length ? exact : posts.filter((post) => squash(post.title).includes(text));
   if (hits.length === 1) return { post: hits[0] };
   const names = (hits.length ? hits : posts).slice(0, 6).map((post) => `「${post.title}」`).join(", ");
-  // 공개할 글을 못 찾으면 그 제목은 새 글일 수 있다(#1757 50R: 「… 글을 공개로 올려 줘」에 제목을 되물음).
-  const asNew = action === "publish" ? " 이 제목의 새 글을 공개로 올리라는 뜻이면 action create로 title·content를 넣어 부르세요(본문을 말하지 않았으면 본문만 물으세요)." : "";
-  return { error: hits.length ? `어느 글인지 사용자에게 물으세요: ${names}.` : `${quoteWith(query, "이/가")} 들어간 고칠 수 있는 글이 없습니다. 고칠 수 있는 글: ${names}.${asNew}` };
+  return { error: hits.length ? `어느 글인지 사용자에게 물으세요: ${names}.` : `${quoteWith(query, "이/가")} 들어간 고칠 수 있는 글이 없습니다. 고칠 수 있는 글: ${names}.${asNewPost(action)}` };
 };
 
 /**
