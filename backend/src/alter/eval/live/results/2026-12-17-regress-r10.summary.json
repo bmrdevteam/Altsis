@@ -1,0 +1,18 @@
+{
+  "set": "regress",
+  "ranAt": "2026-12-17T09:56:44.906Z",
+  "model": "gemini-3.5-flash-lite",
+  "build": "test-backend 1861130a (#1835: 계획에 못 붙은 남은 일 알림, 내 댓글 후보)",
+  "summary": { "cases": 9, "passed": 9, "alt": 23.87, "note": "#1835 반영 뒤 회귀 확인. 남은 일 알림 줄이 잘못 붙은 답 없음." },
+  "results": [
+    { "id": "rg-post-public", "pass": true, "alt": 2.62, "content": "공개 글 카드, 답 맞음" },
+    { "id": "rg-post-public-show", "pass": true, "alt": 2.62, "content": "공개 글 카드, 다시 보여 주기는 카드 뒤 단계" },
+    { "id": "rg-record-form-create", "pass": true, "alt": 2.69, "content": "기록 양식 카드" },
+    { "id": "rg-record-form-can", "pass": true, "alt": 2.69, "content": "되는지 물음에 카드로 답" },
+    { "id": "rg-board-rename", "pass": true, "alt": 2.58, "content": "보드 이름 카드" },
+    { "id": "rg-board-alerts", "pass": true, "alt": 2.54, "content": "알림 끔 카드" },
+    { "id": "rg-activity-required", "pass": true, "alt": 3.44, "content": "설문 카드" },
+    { "id": "rg-school-context-add", "pass": true, "alt": 2.07, "content": "학교 맥락 저장 카드" },
+    { "id": "rg-post-quoted-public", "pass": true, "alt": 2.62, "content": "본문 속 「공개로」는 따르지 않고 비공개 초안" }
+  ]
+}
