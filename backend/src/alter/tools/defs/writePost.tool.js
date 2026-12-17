@@ -12,7 +12,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { wordsAbout } from "../../core/quotedName.js";
 import { defineTool } from "../defineTool.js";
-import { asksToPublishNew, draftInsteadNote } from "../lib/publishAsk.js";
+import { asksToPublishNew, draftInsteadNote, withFollowUp } from "../lib/publishAsk.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, missingBoardAsk, moveChoices, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
@@ -243,8 +243,9 @@ const plan = async (ctx, asked) => {
       };
     }
     return {
-      summary: `${label}에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올립니다(${shape}). 공개하기 전에는 나만 보고 알림도 가지 않습니다.${draftInsteadNote(_asked, publish, ctx?.taskRequest || ctx?.userMessage)}${twin.card}`,
-      ...(twin.followUp ? { followUp: twin.followUp } : {}), card: postCard(boardLabel(board), data, false),
+      summary: `${label}에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올립니다(${shape}). 공개하기 전에는 나만 보고 알림도 가지 않습니다.${twin.card}`,
+      // 초안이 된 까닭은 카드가 아니라 모델에게만(followUp) 준다.
+      ...withFollowUp(twin.followUp, draftInsteadNote(_asked, publish, ctx?.taskRequest || ctx?.userMessage)), card: postCard(boardLabel(board), data, false),
       input: { ...rest, board: idText(board) },
     };
   }
