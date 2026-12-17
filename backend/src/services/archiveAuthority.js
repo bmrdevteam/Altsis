@@ -10,7 +10,15 @@
  *  4. authTeacher "viewAndEditMyStudents" → 그 학생 등록의 담임·부담임이 나일 때
  * 막히면 까닭을 코드로 돌려준다. NO_PERMISSION_PATH: 양식 권한상 나에게 길이 없음,
  * STUDENT_OUT_OF_SCOPE: 길은 있지만 이 학생은 내 범위 밖(담임 아님·등록 없음).
+ *
+ * 보기는 decideArchiveView가 같은 순서로 정한다. 교사의 「보기만」 권한(viewStudents·viewMyStudents)은
+ * 보기 판정에만 길이 있고, 쓰기 판정에서는 길이 없다. 권한 값의 뜻은 utils/archiveAccessLevels.js 한 곳에 있다.
  */
+import {
+  archiveTeacherAccess,
+  managerCanUseArchive,
+  studentCanViewArchive,
+} from "../utils/archiveAccessLevels.js";
 
 export const ARCHIVE_DENIED = Object.freeze({
   NO_PERMISSION_PATH: "NO_PERMISSION_PATH",
@@ -19,12 +27,14 @@ export const ARCHIVE_DENIED = Object.freeze({
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
-/** 항목의 교사 경로: "all"(그 학기 학생 전부) | "mine"(담임·부담임 학생) | "". */
+/** 항목의 교사 쓰기 경로: "all"(그 학기 학생 전부) | "mine"(담임·부담임 학생) | "". 「보기만」 권한은 "". */
 export const archiveTeacherPath = (item) => {
-  if (item?.authTeacher === "viewAndEditStudents") return "all";
-  if (item?.authTeacher === "viewAndEditMyStudents") return "mine";
-  return "";
+  const access = archiveTeacherAccess(item);
+  return access.canEdit ? access.scope : "";
 };
+
+/** 항목의 교사 보기 경로: 쓰기 권한이든 「보기만」 권한이든 그 범위. */
+export const archiveTeacherViewPath = (item) => archiveTeacherAccess(item).scope;
 
 /** 그 학생 등록의 담임·부담임이 나인지. */
 export const isHomeroomOf = (studentReg, userId) => {
@@ -57,15 +67,42 @@ const deny = (code, status) => ({ ok: false, code, status });
  */
 export const decideArchiveEdit = (item, facts = {}) => {
   if (!item) return deny(ARCHIVE_DENIED.NO_PERMISSION_PATH, 404);
-  if (facts.manager && item.authManager === "viewAndEdit") return allow("manager");
+  if (facts.manager && managerCanUseArchive(item)) return allow("manager");
   if (facts.self && item.authStudent === "viewAndEdit") return allow("studentSelf");
-  const teacherPath = archiveTeacherPath(item);
+  return decideTeacher(archiveTeacherPath(item), facts);
+};
+
+/** 교사 경로 판정(보기·쓰기 공통). teacherPath가 ""이면 길이 없다. */
+const decideTeacher = (teacherPath, facts) => {
   if (!teacherPath) return deny(ARCHIVE_DENIED.NO_PERMISSION_PATH, 400);
   if (facts.studentReg === undefined) return { ok: false, pending: teacherPath };
   if (!facts.studentReg) return deny(ARCHIVE_DENIED.STUDENT_OUT_OF_SCOPE, 403);
   if (teacherPath === "all") return facts.teacher ? allow("teacherAll") : deny(ARCHIVE_DENIED.NO_PERMISSION_PATH, 403);
   return isHomeroomOf(facts.studentReg, facts.userId) ? allow("teacherMine") : deny(ARCHIVE_DENIED.STUDENT_OUT_OF_SCOPE, 403);
 };
+
+/**
+ * 이 사용자가 이 학생 기록의 이 항목을 볼 수 있는지. 인자와 돌려주는 모양은 decideArchiveEdit과 같다.
+ * 학생 본인은 authStudent "view"·"viewAndEdit", 교사는 쓰기 권한과 「보기만」 권한 모두 길이 있다.
+ */
+export const decideArchiveView = (item, facts = {}) => {
+  if (!item) return deny(ARCHIVE_DENIED.NO_PERMISSION_PATH, 404);
+  if (facts.manager && managerCanUseArchive(item)) return allow("manager");
+  if (facts.self && studentCanViewArchive(item)) return allow("studentSelf");
+  return decideTeacher(archiveTeacherViewPath(item), facts);
+};
+
+/**
+ * 학생 기록 전체(문서 출력 등)에서 이 사용자가 볼 수 있는 항목 이름. facts는 학생 등록까지 읽어 둔 것이어야 한다.
+ * @param {object[]} formArchive School.formArchive
+ * @returns {Set<string>}
+ */
+export const archiveViewableLabels = (formArchive, facts = {}) =>
+  new Set(
+    (Array.isArray(formArchive) ? formArchive : [])
+      .filter((item) => decideArchiveView(item, facts).ok)
+      .map((item) => item.label)
+  );
 
 /**
  * 학생을 정하기 전, 이 항목에서 내가 고칠 수 있는 범위. Alter가 고칠 수 있는 항목과 학생 목록을 줄일 때 쓴다.
@@ -76,7 +113,7 @@ export const decideArchiveEdit = (item, facts = {}) => {
  */
 export const archiveEditScope = (item, { manager = false, teacher = false, student = false } = {}) => {
   if (!item) return "";
-  if (manager && item.authManager === "viewAndEdit") return "all";
+  if (manager && managerCanUseArchive(item)) return "all";
   if (teacher && archiveTeacherPath(item)) return archiveTeacherPath(item);
   if (student && item.authStudent === "viewAndEdit") return "self";
   return "";
@@ -85,7 +122,7 @@ export const archiveEditScope = (item, { manager = false, teacher = false, stude
 /** 이 항목을 누가 고칠 수 있게 양식이 정했는지(막혔을 때 안내 문구). */
 export const archiveEditorsText = (item) => {
   const who = [];
-  if (item?.authManager === "viewAndEdit") who.push("학교 관리자");
+  if (managerCanUseArchive(item)) who.push("학교 관리자");
   const teacherPath = archiveTeacherPath(item);
   if (teacherPath === "all") who.push("이번 학기 교사");
   if (teacherPath === "mine") who.push("담임·부담임 교사");
