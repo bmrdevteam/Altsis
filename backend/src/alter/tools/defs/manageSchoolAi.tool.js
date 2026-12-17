@@ -292,7 +292,7 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: ["학교 AI 탭: manage_school_ai."],
-  include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
+  include: (deps = {}) => wantsBoardWork(deps, "schoolAi"),
   async verify(ctx, data, done = {}) {
     if (!done.expect) return null;
     const school = await loadSchool(ctx);

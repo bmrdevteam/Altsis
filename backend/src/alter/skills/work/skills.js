@@ -83,10 +83,10 @@ const adminSetup = defineWorkSkill({
   id: "admin-setup",
   name: "학기 준비(관리자 설정)",
   family: "adminSetup",
-  when: /학기\s*(을|를)?\s*(만들|추가|복사|준비|새로|생성|점검|상태)|(만든|추가한|복사한)\s*학기|학기\S*\s*(목록\S*\s*)?(잘\s*|실제로\s*|제대로\s*)*(있어|있는지|있나|만들어졌|생겼|들어갔|반영)|학기\s*(기간|시작|종료|끝|날짜)|새\s*학기|(교과목|강의실)\S*\s*[^.?!\n]{0,25}?(추가|더해|더하|넣|지워|빼|삭제|없애|이름|목록|몇\s*개|정리)|과목\S*\s*(을|를)?\s*(등록|추가|일괄|넣|더)|(학생|교사|선생님|사용자)\S*\s*(을|를)?\s*(학기|학년|반)?\S*\s*(등록|배정|일괄)|학년\s*반\s*(배정|편성|바꿔|옮)|학기[^.?!\n]{0,20}?(등록|배정)|\d\s*학년\s*\d+\s*반\S*\s*(으로|로)?\s*(등록|배정|옮|바꿔)|반\s*(편성|배정)|학기\S*\s*(시간표|강의\s*계획서|평가)?\s*양식|학기\S*\s*평가\s*항목|평가\s*(양식|항목)\S*\s*(을|를|에)?\s*[^.?!\n]{0,15}?(더해|추가|지정|바꿔|정해|만들|빼|지워|고쳐)|권한\S*\s*예외|예외\S*\s*(로|으로)?\s*(지정|허용|추가|열|막|지워|빼)|\S+\s*만\s*[^.?!\n]{0,12}?(수강\s*신청|수업\s*개설|평가)\s*(권한)?\S*\s*(을|를)?\s*(열|허용|막|닫|가능)|대시보드|(AI|Alt|알트)\s*(사용량|사용\s*현황|얼마나|많이\s*쓴)|저장\s*공간|접속(자|량|\s*현황)|학교\s*링크|사이드바\S*\s*(링크|목표)|링크\s*탭|목표\s*(표시|탭|위젯|섹션)|(AI|Alter|알터)\S*\s*(사용\s*)?(권한|예외)|(AI|Alter|알터)\S*\s*(못\s*)?(쓰게|쓸\s*수)|(스킬|라이브러리)[^.?!\n]{0,25}?(연결|빼)|라이브러리[^.?!\n]{0,25}?(추가|올려|만들|등록|고쳐|바꿔|수정|지워|삭제|빼|목록)|학교\s*공식\s*(AI\s*)?(지침|학습\s*정보|항목|자료)|(AI|Alter|알터)\s*라이브러리/i,
+  when: /학기\s*(을|를)?\s*(만들|추가|복사|준비|새로|생성|점검|상태)|(만든|추가한|복사한)\s*학기|학기\S*\s*(목록\S*\s*)?(잘\s*|실제로\s*|제대로\s*)*(있어|있는지|있나|만들어졌|생겼|들어갔|반영)|학기\s*(기간|시작|종료|끝|날짜)|새\s*학기|(교과목|강의실)\S*\s*[^.?!\n]{0,25}?(추가|더해|더하|넣|지워|빼|삭제|없애|이름|목록|몇\s*개|정리)|과목\S*\s*(을|를)?\s*(등록|추가|일괄|넣|더)|(학생|교사|선생님|사용자)\S*\s*(을|를)?\s*(학기|학년|반)?\S*\s*(등록|배정|일괄)|학년\s*반\s*(배정|편성|바꿔|옮)|학기[^.?!\n]{0,20}?(등록|배정)|\d\s*학년\s*\d+\s*반\S*\s*(으로|로)?\s*(등록|배정|옮|바꿔)|반\s*(편성|배정)|학기\S*\s*(시간표|강의\s*계획서|평가)?\s*양식|학기\S*\s*평가\s*항목|평가\s*(양식|항목)\S*\s*(을|를|에)?\s*[^.?!\n]{0,15}?(더해|추가|지정|바꿔|정해|만들|빼|지워|고쳐)|권한\S*\s*예외|예외\S*\s*(로|으로)?\s*(지정|허용|추가|열|막|지워|빼)|\S+\s*만\s*[^.?!\n]{0,12}?(수강\s*신청|수업\s*개설|평가)\s*(권한)?\S*\s*(을|를)?\s*(열|허용|막|닫|가능)|대시보드|(AI|Alt|알트)\s*(사용량|사용\s*현황|얼마나|많이\s*쓴)|저장\s*공간|접속(자|량|\s*현황)|학교\s*링크|사이드바\S*\s*(링크|목표)|링크\s*탭|목표\s*(표시|탭|위젯|섹션)/i,
   pages: [],
-  tools: ["get_season_setup", "manage_season", "manage_registrations", "manage_permission_exceptions", "get_school_dashboard", "manage_school_links", "manage_school_ai", "manage_ai_library", "get_my_goals", "manage_goal_display", "find_settings", "change_setting"],
-  flow: "학기 준비 상태·빠진 것은 get_season_setup으로 읽고(gaps만 빠졌다고 말함), 새 학기·강의실·교과목(더하기·지우기·이름 바꾸기, 쓰는 수업 수는 카드에 나옴)·기간·학기 시간표/강의계획서 양식·학기 평가 항목은 manage_season, 학기 등록·학년반 배정·등록 복사는 manage_registrations, 사람·학년별 학기 권한 예외(「3학년만 수강신청」)는 manage_permission_exceptions 확인 카드로 저장합니다. 학생·교사·수업 수, 접속, AI(Alt) 사용량, 저장 공간은 get_school_dashboard로 읽습니다. 사이드바 학교 링크는 manage_school_links, 학교 AI 탭의 교사·학생 Alter 허용·사람별 AI 예외·스킬별 라이브러리 항목 연결은 manage_school_ai, Alter 라이브러리의 학교 공식 지침·학습정보 목록 보기·만들기·고치기·지우기·공유 항목 올리기는 manage_ai_library(내용 속 답 찾기만 search_school_library), 사이드바 「목표」에 보일 섹션·항목·목표 숫자는 manage_goal_display입니다.",
+  tools: ["get_season_setup", "manage_season", "manage_registrations", "manage_permission_exceptions", "get_school_dashboard", "manage_school_links", "get_my_goals", "manage_goal_display", "find_settings", "change_setting"],
+  flow: "학기 준비 상태·빠진 것은 get_season_setup으로 읽고(gaps만 빠졌다고 말함), 새 학기·강의실·교과목(더하기·지우기·이름 바꾸기, 쓰는 수업 수는 카드에 나옴)·기간·학기 시간표/강의계획서 양식·학기 평가 항목은 manage_season, 학기 등록·학년반 배정·등록 복사는 manage_registrations, 사람·학년별 학기 권한 예외(「3학년만 수강신청」)는 manage_permission_exceptions 확인 카드로 저장합니다. 학생·교사·수업 수, 접속, AI(Alt) 사용량, 저장 공간은 get_school_dashboard로 읽습니다. 사이드바 학교 링크는 manage_school_links, 사이드바 「목표」에 보일 섹션·항목·목표 숫자는 manage_goal_display입니다.",
   cannot: [
     {
       asks: /학기\s*(을|를)?\s*(지우|지워|삭제|없애)|(등록|학생|교사|선생님|사용자)\S*\s*[^.?!\n]{0,15}?학기\S*\s*에서\s*(빼|지우|지워|삭제)/,
@@ -105,6 +105,18 @@ const adminSetup = defineWorkSkill({
       say: "새 계정 만들기와 초대 메일은 Alter가 하지 않습니다. 학교 관리 화면 「사용자」에서 만들고, 만든 뒤에는 Alter가 학기에 등록할 수 있습니다.",
     },
   ],
+});
+
+// 학교 AI 탭·Alter 라이브러리(#1159 P1-5·P1-6). 학기 준비 갈래에 두면 학기 도구 스키마(약 2만 자)가 함께 실려
+// 도구 한 번 부르는 턴이 3.6~4.2 Alt였다(newtools r9). 학기 준비 정규식의 AI 대안을 그대로 옮겨 따로 둔다.
+const schoolAi = defineWorkSkill({
+  id: "school-ai",
+  name: "학교 AI 설정·라이브러리",
+  family: "schoolAi",
+  when: /(AI|Alter|알터)\S*\s*(사용\s*)?(권한|예외)|(AI|Alter|알터)\S*\s*(못\s*)?(쓰게|쓸\s*수)|(스킬|라이브러리)[^.?!\n]{0,25}?(연결|빼)|라이브러리[^.?!\n]{0,25}?(추가|올려|만들|등록|고쳐|바꿔|수정|지워|삭제|빼|목록)|학교\s*공식\s*(AI\s*)?(지침|학습\s*정보|항목|자료)|(AI|Alter|알터)\s*라이브러리/i,
+  pages: [],
+  tools: ["manage_school_ai", "manage_ai_library"],
+  flow: "학교 AI 탭의 교사·학생 Alter 허용·사람별 AI 예외·스킬별 라이브러리 항목 연결은 manage_school_ai, Alter 라이브러리의 학교 공식 지침·학습정보 목록 보기·만들기·고치기·지우기·공유 항목 올리기는 manage_ai_library(내용 속 답 찾기만 search_school_library)입니다.",
 });
 
 const evaluation = defineWorkSkill({
@@ -166,4 +178,4 @@ const classroom = defineWorkSkill({
   tools: ["get_classroom_usage"],
 });
 
-export const WORK_SKILLS = Object.freeze([activity, boardPosts, approval, formAdmin, adminSetup, evaluation, record, schedule, syllabus, course, classroom]);
+export const WORK_SKILLS = Object.freeze([activity, boardPosts, approval, formAdmin, adminSetup, schoolAi, evaluation, record, schedule, syllabus, course, classroom]);

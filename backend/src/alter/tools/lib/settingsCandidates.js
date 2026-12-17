@@ -7,14 +7,15 @@
  */
 import { boardTwinOf, matchSettings } from "./settingsCatalog.js";
 
-const ROLE_SUFFIXES = ["(교사)", "(학생)"];
+/** 교사·학생 짝 설정(id가 .teacher·.student로 끝남, 라벨은 「…권한(교사)」). */
+const ROLE_ID = /\.(teacher|student)$/;
 
 /** @returns {{ id: string, label: string, valueHint: string } | null} */
 export const soleSetting = (message) => {
   const found = matchSettings(String(message || ""));
   if (found.length !== 1) return null;
   const [setting] = found;
-  if (boardTwinOf(setting.id) || ROLE_SUFFIXES.some((suffix) => String(setting.label || "").endsWith(suffix))) return null;
+  if (boardTwinOf(setting.id) || ROLE_ID.test(String(setting.id || ""))) return null;
   return setting;
 };
 
