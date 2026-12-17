@@ -127,7 +127,9 @@ describe("「Alter가 하지 않는 일」 사실은 닫힌 갈래 도구에서�
   });
 
   test("수업 갈래가 열리지 않은 말에도 「하지 않는 일」 사실은 실린다", async () => {
-    const { offered, systems } = await turnWith("과학 강좌를 지워 줘", []);
+    // 지우기는 이제 manage_course delete가 하므로 수업 갈래를 연다(#1159 42R).
+    expect((await turnWith("과학 강좌를 지워 줘", [])).offered[0]).toContain("manage_course");
+    const { offered, systems } = await turnWith("과학 강좌 문 닫아 줘", []);
     expect(offered[0]).not.toContain("manage_course");
     expect(systems[0]).toContain("[이번 요청에서 Alter가 하지 않는 일]");
     expect(systems[0]).toContain("「삭제」 버튼");
