@@ -10,5 +10,5 @@ export const readPreread = ({ plan, read, heading }) => async (ctx, _message) =>
   const result = await plan(ctx, read);
   const summary = String(result?.summary || "").trim();
   if (result?.error || !summary) return "";
-  return `[${heading}(코드가 턴 앞에 미리 읽음)] ${summary}\n이 내용으로 답할 수 있으면 같은 것을 다시 읽으려고 ${read.action} action을 부르지 마세요. 바꾸라는 말이면 바꾸는 action으로 바로 부릅니다.`;
+  return `[${heading}(코드가 턴 앞에 미리 읽음)] ${summary}\n이 내용으로 답할 수 있으면 같은 것을 다시 읽으려고 ${read.action} action을 부르지 마세요. 바꾸라는 말이면 바꾸는 action으로 바로 부르고, 바꾸거나 지울 대상이 위에 없으면 도구 없이 없다고 답하며 있는 것을 알립니다.`;
 };

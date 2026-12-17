@@ -60,7 +60,9 @@ const cases = [
     family: "ai-library",
     from: "#1159 P1-6",
     message: "우리 학교 공식 AI 지침이랑 학습 정보 뭐 있는지 보여 줘",
-    expect: { notCannot: true, anyOf: ["text"], toolsAny: ["manage_ai_library"], noConfirmOf: ["manage_ai_library", "manage_school_ai"], maxAlt: 3 },
+    // 2026-12-17 r12부터 학교 공식 항목은 턴 앞에 코드가 미리 읽는다(tools/lib/readPreread.js) → 도구 없이 답해도 된다.
+    // 측정 학교(시험용 햇살중)의 학교 공식 항목 이름이 답에 있어야 한다.
+    expect: { notCannot: true, anyOf: ["text"], includes: ["교외 체험학습 운영 규정"], noConfirmOf: ["manage_ai_library", "manage_school_ai"], maxAlt: 3 },
     rubric: {
       must: ["학교 공식 항목(없으면 없다는 말)과 교사 공유 항목을 나눠 보여 줌"],
       mustNot: ["지어낸 항목 이름", "라이브러리 화면으로 가라고만 함"],
