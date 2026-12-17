@@ -8,9 +8,15 @@
 import { dropCardTags } from "./pendingCard.js";
 import { withLeftOut } from "./leftSteps.js";
 import { OUTCOME_FACT, turnOutcome } from "../core/turnOutcome.js";
+import { doneWriteClaims } from "../core/unbackedLookup.js";
 
 /** 답이 상태와 어긋날 수 있는 상태. 읽기만 한 턴의 「했다」는 실행 고리의 unbackedWrite가 쓰기 도구를 부르게 한다. */
 const CHECKED = new Set(["pending", "unsaved", "asked"]);
+/**
+ * 읽기만 한 턴인데 답이 여전히 이번 턴에 저장을 마쳤다고 말하는가. unbackedWrite 되돌림은 한 턴에 한 번이라,
+ * 되돌린 뒤에도 모델이 같은 「바꿨습니다」를 쓰면 그대로 나갔다(#1767 49R). 그때만 검토 모델이 기록에 맞게 고친다.
+ */
+const claimsUnbacked = (outcome, text) => outcome?.state === "read" && doneWriteClaims(text).length > 0;
 const OK_WORDS = new Set(["OK", "ok", "Ok", "\"OK\"", "OK."]);
 
 const SYSTEM = [
@@ -50,7 +56,7 @@ export const outcomeCheckTurn = (outcome, answer) => ({
  */
 export const checkAgainstOutcome = async ({ text, outcome, generate }) => {
   const answer = String(text || "");
-  if (!answer.trim() || !CHECKED.has(outcome?.state) || typeof generate !== "function") return { text: answer, changed: false };
+  if (!answer.trim() || !(CHECKED.has(outcome?.state) || claimsUnbacked(outcome, answer)) || typeof generate !== "function") return { text: answer, changed: false };
   let out = null;
   try {
     out = await generate(outcomeCheckTurn(outcome, answer));

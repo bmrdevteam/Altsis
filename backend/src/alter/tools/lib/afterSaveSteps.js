@@ -52,8 +52,16 @@ export const splitNextSteps = (raw, ctx) => {
   return has ? input : raw;
 };
 
-/** 남은 일 가운데 공개하라는 일이 있는가("만들고 공개로 바꿔 줘"). 그러면 새 글은 비공개 초안으로 만든다. */
-export const publishesLater = (ctx) => (ctx?.nextSteps || []).some((step) => afterSaveActions(step.quote).publish);
+/**
+ * 남은 일 가운데 만든 것을 공개로 바꾸라는 일이 있는가("만들고 공개로 바꿔 줘"). 그러면 새 글은 비공개 초안으로 만든다.
+ * 바꾸는 말 없이 「공개로 올려 줘」「바로 공개로 만들어 줘」를 모델이 남은 일로 적은 것은 지금 만드는 일 자체다
+ * (#1757 49R: 그 줄 때문에 「공개로 올려 줘」가 비공개 초안 카드가 됐다). 그 줄은 카드가 공개로 하므로 계획에도 붙지 않는다(ownRequest).
+ */
+export const publishesLater = (ctx) =>
+  (ctx?.nextSteps || []).some((step) => {
+    const wants = afterSaveActions(step.quote);
+    return wants.publish && wants.change;
+  });
 
 /** 지금 사용자가 쓸 수 있는 쓰기 도구면 "write". 권한은 이어 갈 때 다시 본다. */
 export const kindWith = (ctx, findTool) => (name) => {
@@ -81,10 +89,20 @@ const ACTION_DOES = [
   ["move", /^move/],
   ["change", /^(rename|update|edit|change|move|limit|classroom|time)/],
 ];
-/** 같은 도구의 카드 항목이 이 일(verbs)을 모두 하는가. */
+/** 카드 항목이 이 일(verbs)을 모두 하는가. 새로 만들며 공개하는 카드(input.publish)도 공개를 한다. */
 const cardDoes = (items, verbs) => {
-  const done = new Set(items.flatMap((item) => ACTION_DOES.filter(([, re]) => re.test(String(item?.input?.action || ""))).map(([key]) => key)));
-  return verbs.every((verb) => done.has(verb));
+  const done = new Set(
+    items.flatMap((item) => [
+      ...ACTION_DOES.filter(([, re]) => re.test(String(item?.input?.action || ""))).map(([key]) => key),
+      ...(item?.input?.publish === true ? ["publish"] : []),
+    ])
+  );
+  return items.length > 0 && verbs.every((verb) => done.has(verb));
+};
+/** 따옴표 이름이 모두 카드 항목(입력·제목·요약) 안에 있는가. 이름이 없으면 참. */
+const namesIn = (names, items) => {
+  const texts = items.flatMap((item) => [...inputTexts([item]), squash(item?.title), squash(item?.summary)]).filter(Boolean);
+  return names.every((name) => texts.some((text) => text.includes(name)));
 };
 
 /** 카드 항목 입력의 글 값(띄어쓰기를 지움). 따옴표 이름이 이 카드가 다루는 대상인지 본다. */
@@ -128,14 +146,21 @@ export const ownRequest = (step, ctx) => {
   // 지운 글을 다시 찾다 실패했다). 사용자가 따옴표로 부른 이름이거나 카드 입력 값 그대로면 버린다.
   const named = quotedNames(ctx?.userMessage || "").map(squash);
   if (named.includes(quote) || inputTexts(ctx?.writeTurn?.items || []).includes(quote)) return true;
-  if (!said.startsWith(quote)) return false;
-  const items = (ctx?.writeTurn?.items || []).filter((item) => item?.toolName === step.tool);
-  // 저장 뒤 할 일(지우기·고치기 …)이 든 줄은 따로 할 일이다. 다만 카드 자신이 그 일을 하면(지우기 카드에 「지워 줘」) 카드의 요청이다
-  // (49R: 수업 지우기 카드를 누른 뒤 「남은 단계 이어 하기」가 같은 지우기를 다시 냈다).
-  const verbs = Object.keys(afterSaveActions(step.quote)).filter((key) => afterSaveActions(step.quote)[key]);
-  if (verbs.length && !cardDoes(items, verbs)) return false;
-  if (quote === said) return true;
+  const all = ctx?.writeTurn?.items || [];
+  const items = all.filter((item) => item?.toolName === step.tool);
+  // 저장 뒤 할 일(지우기·공개 …)이 든 줄은 따로 할 일이다. 다만 카드 자신이 그 일을 하면(지우기 카드에 「지워 줘」, 공개로 만드는
+  // 카드에 「공개로 올려 줘」) 카드의 요청이다(#1159 49R·#1757 49R: 카드를 누른 뒤 같은 일을 다시 냈다). 같은 도구면 따옴표 이름이
+  // 카드와 다르지 않을 때, 다른 도구면 따옴표 이름이 있고 모두 카드에 있을 때만 그렇게 본다(「가 지우고 '나'도 지워 줘」는 남김).
+  const wants = afterSaveActions(step.quote);
+  const verbs = Object.keys(wants).filter((key) => wants[key]);
   const names = quotedNames(step.quote).map(squash).filter(Boolean);
+  if (verbs.length && said.includes(quote)) {
+    if (cardDoes(items, verbs) && namesIn(names, items)) return true;
+    if (names.length && cardDoes(all, verbs) && namesIn(names, all)) return true;
+  }
+  if (!said.startsWith(quote)) return false;
+  if (verbs.length) return false;
+  if (quote === said) return true;
   if (!items.length || !names.length) return false;
   const texts = inputTexts(items);
   return names.every((name) => texts.includes(name));
