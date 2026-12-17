@@ -94,7 +94,7 @@ export const editBoardChatRoomMessage = async (req, res) => {
     await message.save();
 
     const latest = await ChatMessage(req.user.academyId)
-      .findOne({ room: room._id })
+      .findOne({ room: room._id, threadParent: null })
       .sort({ createdAt: -1 })
       .select("_id")
       .lean();

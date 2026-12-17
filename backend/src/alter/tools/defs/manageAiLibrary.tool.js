@@ -109,7 +109,11 @@ const plan = async (ctx, data) => {
       ...base,
       body: { title: data.title, content: data.content, kind, skillTags: tags },
       title: "학교 AI 자료 만들기",
-      summary: `학교 공식 ${KIND_LABELS[kind]} ${quoteWith(data.title, "을/를")} 만듭니다(${skillsText(tags)}).`,
+      // 태그를 고르면 저장할 때 그 스킬에 바로 연결된다(services/aiLibrary.js 동기화). 「(평가)」만 적었더니 모델이
+      // 연결을 따로 해야 한다고 보고 없는 항목으로 manage_school_ai link를 불렀다(newtools 8회차 lib-create 6.29 Alt).
+      summary: tags.length
+        ? `학교 공식 ${KIND_LABELS[kind]} ${quoteWith(data.title, "을/를")} 만들고, 저장하면 ${skillsText(tags)} 스킬에 바로 연결됩니다(연결을 따로 부르지 않음).`
+        : `학교 공식 ${KIND_LABELS[kind]} ${quoteWith(data.title, "을/를")} 만듭니다(${skillsText(tags)}).`,
       did: `학교 공식 ${KIND_LABELS[kind]} ${quoteWith(data.title, "을/를")} 만들었습니다.`,
       card: {
         fields: [
@@ -245,7 +249,7 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: ["학교 공식 지침·학습정보: manage_ai_library."],
-  include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
+  include: (deps = {}) => wantsBoardWork(deps, "schoolAi"),
   async verify(ctx, data, done = {}) {
     if (!done.expect) return null;
     const gate = await schoolAiGate(ctx, { notManager: NOT_MANAGER, alterOff: ALTER_OFF });

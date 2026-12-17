@@ -12,6 +12,10 @@
       "max": 4,
       "reason": "측정 채점기가 모델 답 문장을 검사한다(카드 말을 빼고 끝난 일처럼 말했는지, #1538). 사용자 말 판정이 아니고 운영 경로에 없다."
     },
+    "backend/src/alter/skills/work/skills.js": {
+      "max": 21,
+      "reason": "학교 AI 탭·Alter 라이브러리 갈래(school-ai)의 when 정규식이다. 새 판정이 아니라 학기 준비(admin-setup) when 정규식에 있던 AI 대안 여섯 개를 그대로 옮긴 것이다. 따로 두지 않으면 학교 AI 턴마다 학기 도구 스키마가 실려 비용 상한을 넘었다(newtools r9: 3.6~4.2 Alt). 2026-12-17 사용자가 「예외 넣기」를 고름."
+    },
     "frontend/src/editor/chart/chartGeometry.ts": {
       "max": 1,
       "reason": "차트 글자 폭을 재려고 한글·한자 글자 범위([가-힯] 등)를 보는 정규식이다. 사용자 말을 판정하지 않는다(v20 차트 블록에서 들어옴)."

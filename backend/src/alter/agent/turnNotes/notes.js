@@ -8,7 +8,7 @@
  * 순서가 곧 프롬프트 안 순서다. 옮기기 전 runAlterAgent.js의 배열과 같은 순서·같은 문구다.
  *
  * turn: { message, input, ctx, skillGate, mode, runnable, reachable?, deps, externalTools, pastedTable,
- *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote }
+ *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote, toolNotes }
  */
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
 import { notForNote } from "../../routing/rules/notFor.js";
@@ -25,6 +25,8 @@ import { schoolInfoNote } from "../../tools/lib/schoolFacts.js";
 import { pastedTableNote } from "../../tools/lib/pastedTable.js";
 import { formResponseScreenNote } from "../../tools/lib/formResponseDraftTarget.js";
 import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
+import { settingCandidateNote } from "../../tools/lib/settingsCandidates.js";
+import { asksToChange } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./local.js";
 
@@ -97,6 +99,13 @@ export const TURN_NOTES = [
   { id: "board-address", when: "이름을 말한 보드의 주소를 물음(미리 읽음, #1189)", text: (t) => t.boardAddressNote || "" },
   { id: "my-ai-usage", when: "오늘 내 Alt 사용량·일일 한도를 물음(미리 읽음, #1380)", text: (t) => t.aiUsageNote || "" },
   { id: "other-school", when: "요청에 지금 학교가 아닌 다른 학교 이름이 나옴(미리 읽음, #1381)", text: (t) => t.otherSchoolNote || "" },
+  {
+    id: "setting-candidate",
+    when: "설정을 바꿔 달라는 말에 맞는 설정이 하나뿐임(찾기 단계 생략)",
+    text: (t) => (hasTool(t, "change_setting") && asksToChange(t.message) ? settingCandidateNote(t.message) : ""),
+  },
+  { id: "screen-data", when: "화면이 데이터를 보냄(미리 읽음, agent/screenPreread.js)", text: (t) => t.screenNote || "" },
+  { id: "tool-prereads", when: "실린 도구가 턴 앞 자료를 미리 읽음(agent/toolPrereads.js)", text: (t) => t.toolNotes || "" },
   { id: "move-boards", when: "보드 화면에서 글을 다른 보드로 옮기는 일을 말함(미리 셈, #1261)", text: (t) => t.moveBoardsNote || "" },
   { id: "list-referent", when: "「두 번째 …」처럼 앞 답 번호 목록의 한 줄을 차례로 가리킴", text: (t) => listReferentNote(t.message, t.input?.history) },
   { id: "pasted-instruction", when: "붙여 넣은 글 안에 Alter에게 시키는 문장이 있음", text: (t) => pastedInstructionNote(t.message) },
