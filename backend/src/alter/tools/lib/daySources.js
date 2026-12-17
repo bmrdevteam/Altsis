@@ -24,7 +24,7 @@ const CLOSING_CAP = 4;
 const idText = (value) => (value == null ? "" : String(value));
 
 /** "오늘 07:50"·"12월 11일(금) 17:40". 읽지 못하면 "". */
-const whenLabel = (stamp = "", today = "") => {
+export const whenLabel = (stamp = "", today = "") => {
   const day = String(stamp || "").slice(0, 10);
   const time = String(stamp || "").slice(11, 16);
   if (!day) return "";
