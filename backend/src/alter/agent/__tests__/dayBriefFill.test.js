@@ -103,6 +103,16 @@ describe("정리 답 끝 줄은 코드가 지은 먼저 할 한 가지로(daybri
     expect(withBriefClosing(`${body}\n\n${closing}`, brief, closing)).toBe(`${body}\n\n${closing}`);
     expect(withBriefClosing("12월 24일 수업은 1개입니다.", brief, closing)).toBe("12월 24일 수업은 1개입니다.");
   });
+  // #1943: 12월 24일에 할 일이 없는데 끝 문장이 기간 밖 12월 26일 마감을 「먼저」로 권했다.
+  test("기간 안에 할 일이 없으면 기간 뒤 일을 권한 문장만 빼고 「없다」는 줄을 붙인다", () => {
+    const empty = "**12월 24일(목) 일정**\n- 일정 없음\n\n**다가오는 일**\n- 12월 26일(토) 양식 마감";
+    const none = "12월 24일(목)에는 먼저 챙길 일이 따로 없습니다.";
+    const said = `${empty}\n\n빈 시간은 09:05~12:10(185분)입니다. 먼저 12월 26일(토)에 마감되는 「양식 마감」을 챙기세요.`;
+    expect(withBriefClosing(said, empty, none, ["양식 마감"])).toBe(`${empty}\n\n빈 시간은 09:05~12:10(185분)입니다.\n\n${none}`);
+    expect(withBriefClosing(`${empty}\n\n빈 시간은 09:05~12:10(185분)입니다.`, empty, none, ["양식 마감"])).toBe(
+      `${empty}\n\n빈 시간은 09:05~12:10(185분)입니다.\n\n${none}`
+    );
+  });
   test("day-answer 단계가 정리 턴의 끝 줄을 맞춘다", () => {
     const env = { mode: "chat", turnFacts: { dayBrief: brief, dayClosing: closing } };
     expect(DAY_ANSWER_STEP.run({ result: { text: `${body}\n\n끝 줄` } }, env).result.text).toMatch(new RegExp(`${closing.slice(0, 10)}`));

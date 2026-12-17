@@ -331,6 +331,30 @@ describe("get_my_day: 월요일 아침 정리", () => {
     expect(none.mustSay).toBeUndefined();
   });
 
+  // #1943: 할 일이 없는 날을 정리하면 모델이 다가오는 일(기간 밖)을 「먼저」로 권했다. 없다는 줄과 기간 뒤 일 이름을 남긴다.
+  test("챙길 것도 할 일도 없는 날은 「먼저 챙길 일이 없다」가 끝 줄이다", async () => {
+    const quiet = {
+      ...ctx,
+      listPersonalEvents: async () => [{ title: "양식 마감", start: at("2026-12-16T02:28:00"), end: at("2026-12-16T02:28:00") }],
+      listSchoolEvents: async () => [],
+      deps: {
+        ...ctx.deps,
+        getCourseTodosForUser: async () => ({ items: [] }),
+        loadReminders: async () => [],
+        loadUnreadChats: async () => [],
+        loadUncheckedNotices: async () => [],
+        loadClosingActivities: async () => [],
+      },
+    };
+    const facts = {};
+    const out = await getMyDay.handler({ ...quiet, turnFacts: facts }, {});
+    expect(out.links).toBeUndefined();
+    expect(out.firstStep).toBe("12월 14일(월)에는 먼저 챙길 일이 따로 없습니다.");
+    expect(out.summary).toMatch(/firstStep을 그대로/);
+    expect(facts.dayClosing).toBe(out.firstStep);
+    expect(facts.dayLater).toEqual(["양식 마감"]);
+  });
+
   // 2026-12-12 햇살중 측정 advice: "요즘 수업 준비가 너무 밀려"에 평가 입력만 권했다.
   test("수업 준비를 말하면 가장 가까운 수업의 다음 차시 자료가 먼저 할 일이다", async () => {
     const plain = await getMyDay.handler(ctx, {});

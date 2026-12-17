@@ -64,8 +64,10 @@ export const dayBrief = ({
  * 이번 턴에 지은 본문과 끝 줄(먼저 할 한 가지, dayPlan firstLine)을 남긴다.
  * 모델이 옮기다 칸을 빼거나 끝 줄을 다르게 쓰면 후처리가 맞춘다(agent/dayBriefFill.js).
  */
-export const keepBrief = (turnFacts, brief, plan = null) => {
+export const keepBrief = (turnFacts, brief, plan = null, later = null) => {
   if (turnFacts && brief) turnFacts.dayBrief = brief;
   if (turnFacts && brief && plan?.firstLine) turnFacts.dayClosing = plan.firstLine.text;
+  // 챙길 것도 기간 안 할 일도 없으면 「없다」는 줄과 기간 뒤 일 이름(later)을 남긴다. 끝 문장이 그 일을 먼저 권하면 후처리가 뺀다(#1943).
+  else if (turnFacts && brief && plan?.noneLine && later) Object.assign(turnFacts, { dayClosing: plan.noneLine, dayLater: later.filter(Boolean) });
   return brief;
 };

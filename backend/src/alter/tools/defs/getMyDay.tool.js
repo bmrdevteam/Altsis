@@ -283,15 +283,15 @@ const getMyDay = defineTool({
       const examLine = aheadLines[ahead.slice(0, AHEAD_LIMIT).findIndex(isExamEvent)]; // 없으면 [-1]은 undefined
       const facts = examLine && (!String(message).trim() || asksDaySummary(message) || EXAM_RE.test(message)) /* 말 없는 정리·정리·시험을 물을 때만 */ ? [stated("다가오는 일", examLine)] : [];
       // 먼저 할 한 가지는 정리·조언 모두 dayPlan(늦어도 언제까지 차례)이 고르고, 조언을 물으면 답 꼴도 그 2~3개 차례다.
-      const plan = !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
+      const plan = !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, from, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
       const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
       if (asksDayAdvice(message) && plan?.steps.length) return keepAdvice(ctx.turnFacts, plan, adviceAnswer({ lead, head, plan, freeTime, busiest: busiest?.line, passed, notRead, mustSay: withMustSay(plan.ahead && EXAM_RE.test(message) ? [stated("다가오는 시험", plan.ahead)] : []) })); // 조언은 시험을 물었을 때만 시험이 꼭 말할 사실(r5: 「뭐부터」에 시험 주간을 끼워 넣는 되돌림)
-      const brief = keepBrief(ctx.turnFacts, dayBrief({ schedule, days, checklist, reminders, inbox, ahead: aheadLines, classPrep: prep.lines, prepFirst: Boolean(prepStep), nextSchoolDay, busiest: busiest?.line }), plan);
+      const brief = keepBrief(ctx.turnFacts, dayBrief({ schedule, days, checklist, reminders, inbox, ahead: aheadLines, classPrep: prep.lines, prepFirst: Boolean(prepStep), nextSchoolDay, busiest: busiest?.line }), plan, links.length ? null : ahead.map((item) => item.title).filter((title) => !inRange.some((item) => item.title === title)));
       const notReadNote = notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "";
       return {
         // 본문 꼴은 코드가 짓는다(lib/dayBrief.js). 모델은 묻는 말에 맞는 줄을 고르고, 정리면 본문을 그대로 옮긴다.
         summary: `${lead}${head}. 묻는 말에 맞춰 답하세요. 무엇부터·조언·빈 시간을 물으면 일정을 늘어놓지 말고 brief의 챙길 것에서 2~3개를 차례대로(시각·빈 시간과 함께) 권하세요. 정리를 물으면 brief를 머리(**…**)와 「- 」 줄 그대로 옮기세요(번호를 붙이거나 머리를 항목으로 바꾸지 말 것).${notReadNote}${
-          links.length ? (plan?.firstLine ? " 마지막 한 줄은 firstStep을 그대로(다른 말로 바꾸지 말 것)." : " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디).") : ""
+          plan?.firstLine || (!links.length && plan?.noneLine) ? " 마지막 한 줄은 firstStep을 그대로(다른 말로 바꾸지 말 것)." : links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
         }${prepStep ? " 끝에 가장 가까운 수업의 다음 차시 지도안을 써 드릴지 한 줄로 물으세요." : ""}`,
         brief,
         display: head,
@@ -309,7 +309,7 @@ const getMyDay = defineTool({
         ...(freeTime ? { freeTime } : {}),
         ...(busiest ? { busiest: busiest.line } : {}),
         ...(notRead.length ? { notRead } : {}),
-        ...(links.length ? { firstStep: plan?.firstLine?.text || links[0], links } : {}), // 먼저 할 한 가지: 조언과 같은 dayPlan 줄(까닭까지 코드가 지음)
+        ...(links.length ? { firstStep: plan?.firstLine?.text || links[0], links } : plan?.firstLine || plan?.noneLine ? { firstStep: plan.firstLine?.text || plan.noneLine } : {}), // 먼저 할 한 가지: 조언과 같은 dayPlan 줄(까닭까지 코드가 지음)
         ...withMustSay(facts),
       };
     } catch (err) {
