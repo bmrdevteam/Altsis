@@ -141,6 +141,8 @@ export const attachNextSteps = async (ctx, findTool) => {
  */
 export const missedStepsNote = (ctx, item) => {
   const turn = ctx?.writeTurn;
+  const failedFirst = failedBeforeCardNote(ctx, item);
+  if (failedFirst) return failedFirst;
   if (!turn?.issued || turn.plan || turn.planRef || item?.pin || turn.stepsNudged) return "";
   const wants = afterSaveActions(ownWords(ctx));
   if (!["change", "move", "remove", "publish"].some((action) => wants[action])) return "";
@@ -154,4 +156,28 @@ export const attachToSameCard = async (ctx, findTool) => {
   const after = await attachNextSteps(ctx, findTool);
   if (!after) return null;
   return { summary: `확인 카드는 그대로입니다.${after}`, readOnly: true };
+};
+
+/**
+ * 이번 턴 카드가 아직 저장 전인데 다른 쓰기가 대상을 찾지 못했을 때 붙이는 말(#1720).
+ * 「복사해서 사본을 만들고, 사본에서 문항을 고쳐 줘」: 복제 카드를 낸 뒤 사본 고치기를 바로 불러 「사본을 찾지 못했습니다」를 받고,
+ * 카드는 준비됐는데 답은 실패로 끝났다. 카드를 누르기 전에는 카드가 만들 것이 없으니 못 찾는 것이 정상이다.
+ * 말에서 단계를 뽑지 않는다: 그 카드를 같은 입력에 next_steps만 채워 다시 부르면 카드에 남은 일로 붙는다(attachToSameCard).
+ */
+export const waitsOnCardNote = (ctx, toolName) => {
+  // 순서가 거꾸로(고치기를 먼저 불러 실패, 그 뒤 복제 카드)여도 카드가 날 때 알리도록 실패한 도구를 적어 둔다.
+  if (ctx?.writeTurn && toolName) ctx.writeTurn.failedTools = [...new Set([...(ctx.writeTurn.failedTools || []), toolName])];
+  const pending = (ctx?.writeTurn?.items || []).filter((item) => item?.toolName && item.toolName !== toolName);
+  if (!pending.length) return "";
+  const names = [...new Set(pending.map((item) => item.toolName))].join(", ");
+  return ` 이번 턴 확인 카드(${pending.map((item) => `「${item.title || item.toolName}」`).join(", ")})는 아직 저장 전입니다. 이 일이 그 카드를 누른 뒤에 생기거나 바뀌는 것(사본·새 항목)을 대상으로 한다면 지금 못 찾는 것이 정상이니 실패라고 답하지 말고, 그 카드의 도구(${names})를 앞과 같은 입력에 next_steps(tool: ${toolName}, quote: 사용자 말의 그 부분)만 채워 다시 부르세요. 카드와 상관없는 실패면 까닭을 그대로 알리세요.`;
+};
+
+/** 이번 턴에 앞서 대상을 못 찾은 쓰기가 있고 지금 다른 도구의 카드가 났을 때 한 번 붙이는 말(#1720 거꾸로 순서). */
+const failedBeforeCardNote = (ctx, item) => {
+  const turn = ctx?.writeTurn;
+  const failed = (turn?.failedTools || []).filter((name) => name !== item?.toolName);
+  if (!failed.length || turn.failedNoted || turn.plan || turn.planRef) return "";
+  turn.failedNoted = true;
+  return ` 이번 턴 앞서 ${failed.join(", ")} 호출이 실패했습니다. 그 일이 이 카드를 누른 뒤에 생기는 것(사본·새 항목)을 대상으로 한 것이면 실패가 아니니 실패라고 답하지 말고, 이 도구를 같은 입력에 next_steps(tool: ${failed[0]}, quote: 사용자 말의 그 부분)만 채워 다시 부르세요. 카드와 상관없는 실패면 까닭을 그대로 알리세요.`;
 };
