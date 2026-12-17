@@ -16,7 +16,7 @@
  */
 
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel } from "./dayAgenda.js";
-import { freeLine } from "./dayModel.js";
+import { inFreeBlock } from "./dayModel.js";
 import { clip } from "./compact.js";
 import { seoulParts } from "./wallTime.js";
 
@@ -141,11 +141,11 @@ export const dayLinks = ({
   });
   if (task && free.blocks?.length) {
     const longest = [...free.blocks].sort((a, b) => b.minutes - a.minutes)[0];
-    links.push(`빈 시간 ${freeLine([longest])}에 할 수 있는 일: ${String(task).replace(/^\d+\.\s*/, "")}`);
+    links.push(inFreeBlock(longest, `할 수 있는 일: ${String(task).replace(/^\d+\.\s*/, "")}`));
   } else if (free?.blocks?.length) {
     // 할 일 목록이 비어도 마감 전에 챙길 활동이 있으면 그 줄에 빈 시간을 붙인다. 빈 시간을 물으면 넣을 일이 있어야 한다
     // (2026-12-17 하루 정리 측정 db-free-time: 비공개 활동 17:00 마감인데 「휴식·행정 업무」 같은 일반론만 권함).
-    if (dueAt >= 0) links[dueAt] = `${links[dueAt]} → 빈 시간 ${freeLine([free.blocks[0]])}에`;
+    if (dueAt >= 0) links[dueAt] = inFreeBlock(free.blocks[0], links[dueAt]);
   }
   return links.slice(0, LINK_CAP);
 };

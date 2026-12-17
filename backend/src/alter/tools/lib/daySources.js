@@ -200,7 +200,7 @@ const closingState = (r) => {
 };
 
 export const closingLines = (rows = [], today = "") =>
-  (rows || []).map((r) => `「${r.title}」(${r.board}) ${whenLabel(`${r.closeDay} ${r.closeTime}`, today)} 마감: ${closingState(r)}`);
+  (rows || []).map((r) => `「${r.title}」(${r.board}) ${whenLabel(`${r.closeDay} ${r.closeTime}`, today)} 마감, ${closingState(r)}`); // 「마감 전 확인:」 뒤에 또 콜론이 오지 않게(#1906)
 
 /**
  * 원천을 한꺼번에 읽는다. 하나가 실패해도 나머지는 쓰고, 실패한 원천 이름을 unread에 남긴다.
