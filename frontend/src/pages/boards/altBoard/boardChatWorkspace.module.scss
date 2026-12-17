@@ -208,12 +208,16 @@
 }
 
 /* 방 위 공지 */
+/* 시안 A: 대화 위에 떠 있는 카드 (좌우 16px 여백, 둥근 모서리 12) */
 .notice_bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px 6px 12px;
-  border-bottom: var(--border-default);
+  flex-shrink: 0;
+  margin: 8px 16px 0;
+  padding: 9px 10px 9px 12px;
+  border: var(--border-default);
+  border-radius: 12px;
   background: var(--primary-background-color);
   color: var(--primary-text-color);
   min-height: 0;
@@ -241,7 +245,7 @@
 
 .notice_text {
   width: 100%;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;

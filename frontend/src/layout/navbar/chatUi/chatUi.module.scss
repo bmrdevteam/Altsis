@@ -699,9 +699,57 @@
 
 .actionsVisible .messageActions,
 .messageExtras:hover .messageActions,
+.messageExtras:focus-within .messageActions,
 .messageActionsOpen {
   opacity: 1;
   pointer-events: auto;
+}
+
+/* 마우스를 올리면 말풍선 위에 뜨는 작은 도구 막대 (보드 채팅, 시안 A).
+ * 자리는 쓰는 쪽(말풍선 칸)이 position으로 정한다. 마우스 없는 기기에서는 길게 누르기 메뉴를 쓰므로 숨긴다. */
+.messageToolbar {
+  width: auto;
+  height: auto;
+  gap: 2px;
+  padding: 3px;
+  background: var(--component-color, #fff);
+  border: var(--border-default, 1px solid #e1e4ea);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  z-index: 3;
+}
+
+@media (hover: none) {
+  .messageToolbar {
+    display: none;
+  }
+}
+
+.toolbarBtn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-2);
+  font-size: 15px;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--background-secondary, #f1f3f6);
+    color: var(--accent-1);
+  }
 }
 
 .actionMenu {
