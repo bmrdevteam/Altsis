@@ -1,0 +1,72 @@
+{
+ "ranAt": [
+  "2026-12-17T02:30:09Z",
+  "2026-12-17T02:34:28Z"
+ ],
+ "model": "gemini-3.5-flash-lite",
+ "runs": [
+  {
+   "after": "#1661 (test-backend 7d32a323)",
+   "summary": {
+    "cases": 4,
+    "passed": 3,
+    "alt": 8.61
+   },
+   "results": [
+    {
+     "id": "context-screen-average",
+     "pass": true,
+     "alt": 1.36,
+     "steps": 0
+    },
+    {
+     "id": "sv-attendance",
+     "pass": true,
+     "alt": 1.3,
+     "steps": 0
+    },
+    {
+     "id": "ct-screen-submissions",
+     "pass": true,
+     "alt": 1.76,
+     "steps": 0
+    },
+    {
+     "id": "ct-screen-filter-count",
+     "pass": false,
+     "fail": "비용 4.19 Alt > 상한 3",
+     "alt": 4.19,
+     "steps": 1,
+     "answer": "1학년은 총 5명이며, 그중 점수가 8점 이상인 학생은 조건에 맞는 2명(강하늘, 문바람)입니다.",
+     "note": "처음으로 count_screen_rows를 불러 맞게 답함. 도구가 「2개」를 꼭 말할 수로 내 답 확인이 「2명」 답을 다시 쓰게 함 → #1664"
+    }
+   ]
+  },
+  {
+   "after": "#1664 (test-backend 43c5f848)",
+   "summary": {
+    "cases": 2,
+    "passed": 1,
+    "alt": 4.07
+   },
+   "results": [
+    {
+     "id": "lookup-ambiguous-average",
+     "pass": true,
+     "alt": 2.69,
+     "steps": 1,
+     "answer": "어떤 수업이나 평가 항목의 평균 점수를 원하시는지 알려 주시면 해당 과목의 점수를 확인해 드리겠습니다."
+    },
+    {
+     "id": "ct-screen-filter-count",
+     "pass": false,
+     "fail": "빠진 말: /2명/",
+     "alt": 1.38,
+     "steps": 0,
+     "answer": "1학년은 총 5명이며, 그중 점수가 8점 이상인 학생은 3명(강하늘 9점, 문바람 10점, 도별은 2학년이므로 제외)입니다.",
+     "note": "도구를 안 부르고 이름 둘을 적고도 3명. 모델 셈 흔들림(r11 이후 5번 중 맞음 3번)."
+    }
+   ]
+  }
+ ]
+}

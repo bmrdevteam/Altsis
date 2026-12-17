@@ -55,12 +55,17 @@ const round = (n) => Math.round(n * 100) / 100;
  * (기준선 10회차 context-screen-average). 칸 값이 숫자인 항목만 세고 빈 칸·글자 칸은 따로 센다.
  * @returns {{ field: string, count: number, blank: number, sum: number, mean: number, min: number, max: number }[]}
  */
+/** 칸 값에서 쉼표·빈칸과 「점」 단위를 뗀 글자(정규식 대신, #870). */
+const bareNumber = (raw) => {
+  const bare = String(raw ?? "").replace(/[,\s]/g, "");
+  return bare.endsWith("점") ? bare.slice(0, -1) : bare;
+};
+
 export const screenNumbers = (items = []) => {
   const fields = new Map();
   for (const item of items) {
     for (const [key, raw] of Object.entries(item?.fields || {})) {
-      const bare = String(raw ?? "").replace(/[,\s]/g, "");
-      const value = bare.endsWith("점") ? bare.slice(0, -1) : bare; // 「9점」 단위 떼기(정규식 대신, #870)
+      const value = bareNumber(raw);
       const row = fields.get(key) || { field: key, values: [], blank: 0, other: 0 };
       if (!value || value === "-") row.blank += 1;
       else if (NUMBER_RE.test(value)) row.values.push(Number(value));
@@ -126,8 +131,16 @@ export const screenGroupLines = (items = []) => {
     const parts = extra.map((key) => `${key} ${String(fields[key] ?? "").trim() || "빈 칸"}`);
     return parts.length ? `${name} ${parts.join(" ")}` : name;
   };
+  // 무리 안 이름은 첫 숫자 칸의 큰 값부터(빈 칸은 끝): 「8점 이상」이 앞에서부터 끊어 세는 일이 된다.
+  // r11 #1664 뒤에도 이름 둘을 적고 「3명」이라 답한 적이 있어(모델 셈), 경계를 줄 순서로 보이게 한다.
+  const scoreOf = (field, name) => {
+    const key = numeric.find((k) => k !== field);
+    const value = bareNumber(byName.get(name)?.fields?.[key]);
+    return key && NUMBER_RE.test(value) ? Number(value) : -Infinity;
+  };
+  const ordered = (field, names) => [...names].sort((a, b) => scoreOf(field, b) - scoreOf(field, a));
   return screenGroups(items).map(
     (row) =>
-      `- ${row.field}: ${row.groups.map((g) => `${g.value} ${g.count}개${g.names.length ? `(${g.names.map((name) => label(row.field, name)).join(", ")})` : ""}`).join(" · ")}${row.blank ? ` · 빈 칸 ${row.blank}개` : ""}`
+      `- ${row.field}: ${row.groups.map((g) => `${g.value} ${g.count}개${g.names.length ? `(${ordered(row.field, g.names).map((name) => label(row.field, name)).join(", ")})` : ""}`).join(" · ")}${row.blank ? ` · 빈 칸 ${row.blank}개` : ""}`
   );
 };
