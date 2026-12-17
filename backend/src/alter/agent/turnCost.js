@@ -22,6 +22,8 @@ export const createTurnCost = (stageTrace) => {
       stage: typeof stageTrace?.active === "function" ? stageTrace.active() : "",
       in: usage.promptTokens,
       out: usage.candidatesTokens + usage.thoughtsTokens,
+      // 입력 중 제공자 캐시에서 읽은 토큰. 같은 앞부분(지시·도구 정의)을 다시 보낼 때 실제 요금이 줄어든 몫이다.
+      ...(usage.cachedTokens ? { cached: usage.cachedTokens } : {}),
       ...(Number.isFinite(meta.tools) ? { tools: meta.tools } : {}),
     });
   };
@@ -32,5 +34,6 @@ export const createTurnCost = (stageTrace) => {
 export const withNestedCost = (rows, nested) => {
   const usage = asUsage(nested);
   if (!usage || !usage.totalTokens) return rows;
-  return [...rows, { stage: "tools", in: usage.promptTokens, out: usage.candidatesTokens + usage.thoughtsTokens }].slice(0, MAX_COST_ROWS + 1);
+  const cached = usage.cachedTokens ? { cached: usage.cachedTokens } : {};
+  return [...rows, { stage: "tools", in: usage.promptTokens, out: usage.candidatesTokens + usage.thoughtsTokens, ...cached }].slice(0, MAX_COST_ROWS + 1);
 };

@@ -1,0 +1,220 @@
+/**
+ * 시험 서버가 직접 돌리는 측정(브라우저 측정 화면 대신). GitHub Actions나 관리자가 시작하고, 서버는
+ * 답 원문·채점·비용을 측정 기록(store)에 남긴 뒤 작은 요약만 돌려준다. 공개 저장소의 Actions 로그에는
+ * 요약(통과 수·Alt·실패 문제 id와 까닭)만 나가고, 답 원문은 로그인한 관리자만 detail로 본다.
+ *
+ *  - 학원마다 한 번에 하나만 돈다. 하루에 시작할 수 있는 회차 수(dailyCap)가 있다(이어 돌리기는 세지 않음).
+ *  - failedOnly: 같은 묶음의 마지막 끝난 회차에서 떨어진 문제만 다시 재고, 통과한 문제는 그 결과를 그대로 쓴다.
+ *  - 서버가 다시 뜨면(반영) 돌던 회차는 멈춘다. 상태를 볼 때 interrupted로 보이고, resume으로 남은 문제만 이어 돈다.
+ *  - 턴은 runTurn으로 부른다(서버의 Alter 턴 처리기를 저장 없이(persist: false) 그대로 부름). 카드는 누르지 않는다.
+ */
+import { runEvalCase } from "./caseRun.js";
+import { altOf } from "./liveEval.js";
+import { summarizeQuality } from "./qualityScore.js";
+
+export const STALE_MS = 3 * 60 * 1000;
+export const DEFAULT_DAILY_CAP = 10;
+const ID_RE = /^[a-z0-9][a-z0-9_-]{0,80}$/i;
+const KST_MS = 9 * 60 * 60 * 1000;
+
+export class LiveRunError extends Error {
+  constructor(code, status) {
+    super(code);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+/** 한국 시각 오늘 0시(UTC 시각). 하루 상한은 이때부터 센다. */
+export const kstDayStart = (ms) => new Date(Math.floor((ms + KST_MS) / 86400000) * 86400000 - KST_MS);
+
+/** 요청의 only를 id 목록으로. 모양이 이상한 id는 버린다. */
+export const parseOnly = (only) =>
+  (Array.isArray(only) ? only : String(only || "").split(","))
+    .map((id) => String(id).trim())
+    .filter((id) => ID_RE.test(id))
+    .slice(0, 200);
+
+const cut = (text, n) => {
+  const s = String(text || "");
+  return s.length > n ? `${s.slice(0, n)}…` : s;
+};
+
+/** 공개해도 되는 작은 요약: 숫자와 실패 문제 id·까닭만. 답 원문은 넣지 않는다. */
+export const summaryView = (doc, { stale = false } = {}) => {
+  const results = doc.results || [];
+  const fresh = results.filter((r) => !r.reused);
+  const tokens = fresh.reduce((s, r) => s + (r.tokens || 0), 0);
+  const cached = fresh.reduce((s, r) => s + (r.cached || 0), 0);
+  const status = doc.status === "running" && stale ? "interrupted" : doc.status;
+  return {
+    id: String(doc._id),
+    set: doc.set,
+    status,
+    total: (doc.caseIds || []).length,
+    done: results.length,
+    reused: results.length - fresh.length,
+    passed: results.filter((r) => r.pass).length,
+    alt: altOf(results.reduce((s, r) => s + (r.tokens || 0), 0)),
+    runAlt: altOf(tokens),
+    cachedShare: tokens ? Math.round((cached / tokens) * 100) : 0,
+    models: [...new Set(fresh.flatMap((r) => (r.turns || []).map((t) => t.model)).filter(Boolean))],
+    startedAt: doc.startedAt || null,
+    finishedAt: doc.finishedAt || null,
+    ...(doc.reusedFrom ? { reusedFrom: String(doc.reusedFrom) } : {}),
+    ...(doc.error ? { error: doc.error } : {}),
+    failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)) })),
+  };
+};
+
+/** 로그인한 관리자용: 떨어진 문제의 답·도구·카드까지. */
+export const failureDetail = (doc) =>
+  (doc.results || [])
+    .filter((r) => !r.pass)
+    .map((r) => ({
+      id: r.id,
+      reasons: r.reasons,
+      turns: (r.turns || []).map((t) => ({
+        message: t.message,
+        answer: cut(t.answer, 1500),
+        tools: (t.tools || []).map((x) => x.name),
+        ...(t.ask ? { ask: t.ask } : {}),
+        ...(t.confirmation?.summary ? { card: cut(t.confirmation.summary, 400) } : {}),
+        ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 1500) } } : {}),
+        ...(t.error ? { error: t.error } : {}),
+        alt: altOf(t.tokens),
+      })),
+    }));
+
+/**
+ * @param {{
+ *   loadSet: (name: string) => { cases: object[] }|null,
+ *   families?: object,
+ *   store: {
+ *     create: (academyId: string, doc: object) => Promise<object>,
+ *     update: (academyId: string, id: string, patch: { set?: object, push?: object }) => Promise<void>,
+ *     get: (academyId: string, id: string) => Promise<object|null>,
+ *     lastFinished: (academyId: string, set: string) => Promise<object|null>,
+ *     countSince: (academyId: string, since: Date) => Promise<number>,
+ *   },
+ *   runTurn: (args: { user: object, seasonId: string, message: string, history: object[], context: object }) =>
+ *     Promise<{ done: object|null, error: string, steps?: string[], tools?: object[], ms?: number }>,
+ *   dailyCap?: number,
+ *   now?: () => number,
+ * }} deps
+ */
+export const createLiveRuns = (deps) => {
+  const now = deps.now || Date.now;
+  const dailyCap = Number.isFinite(deps.dailyCap) ? deps.dailyCap : DEFAULT_DAILY_CAP;
+  /** 이 서버 프로세스에서 지금 도는 회차(학원 → 회차 id). */
+  const active = new Map();
+
+  const isStale = (doc) =>
+    doc.status === "running" &&
+    active.get(doc.academyId) !== String(doc._id) &&
+    now() - new Date(doc.heartbeatAt || doc.startedAt || 0).getTime() > STALE_MS;
+
+  const execute = async (academyId, user, doc, cases) => {
+    const id = String(doc._id);
+    try {
+      for (const testCase of cases) {
+        const result = await runEvalCase(testCase, async (message, history, tc) => {
+          const started = now();
+          const out = await deps.runTurn({
+            user,
+            seasonId: String(doc.season),
+            message,
+            history,
+            context: { pageType: tc.pageType || "calendar", ...(tc.context || {}) },
+          });
+          return { ...out, ms: out.ms ?? now() - started };
+        });
+        const { packet: _packet, ...stored } = result;
+        await deps.store.update(academyId, id, { push: { results: stored }, set: { heartbeatAt: new Date(now()) } });
+      }
+      const finished = await deps.store.get(academyId, id);
+      await deps.store.update(academyId, id, {
+        set: { status: "done", finishedAt: new Date(now()), summary: summarizeQuality(finished?.results || [], deps.families) },
+      });
+    } catch (err) {
+      await deps.store
+        .update(academyId, id, { set: { status: "failed", finishedAt: new Date(now()), error: String(err?.code || err?.message || "RUN_FAILED").slice(0, 120) } })
+        .catch(() => {});
+    } finally {
+      if (active.get(academyId) === id) active.delete(academyId);
+    }
+  };
+
+  const claim = (academyId, id) => {
+    if (active.has(academyId)) throw new LiveRunError("RUN_IN_PROGRESS", 409);
+    active.set(academyId, id);
+  };
+
+  /**
+   * 새 회차를 시작하거나(set) 멈춘 회차를 잇는다(resume). 돌아가는 동안 기다리지 않고 바로 돌려준다.
+   * @returns {Promise<{ view: object, finished: Promise<void> }>}
+   */
+  const start = async ({ academyId, user, seasonId, set: setName, only, failedOnly = false, resume = "" }) => {
+    if (active.has(academyId)) throw new LiveRunError("RUN_IN_PROGRESS", 409);
+    if (resume) {
+      const doc = await deps.store.get(academyId, String(resume));
+      if (!doc) throw new LiveRunError("RUN_NOT_FOUND", 404);
+      if (!isStale(doc) && doc.status !== "interrupted") throw new LiveRunError("RUN_NOT_INTERRUPTED", 409);
+      const file = deps.loadSet(doc.set);
+      if (!file) throw new LiveRunError("CASES_NOT_FOUND", 404);
+      const doneIds = new Set((doc.results || []).map((r) => r.id));
+      const cases = file.cases.filter((c) => doc.caseIds.includes(c.id) && !doneIds.has(c.id));
+      claim(academyId, String(doc._id));
+      await deps.store.update(academyId, String(doc._id), { set: { status: "running", heartbeatAt: new Date(now()) } });
+      const finished = execute(academyId, user, doc, cases);
+      return { view: summaryView({ ...doc, status: "running" }), finished };
+    }
+
+    const file = deps.loadSet(setName);
+    if (!file) throw new LiveRunError("CASES_NOT_FOUND", 404);
+    if (!seasonId) throw new LiveRunError("SEASON_REQUIRED", 400);
+    const today = await deps.store.countSince(academyId, kstDayStart(now()));
+    if (today >= dailyCap) throw new LiveRunError("DAILY_CAP_REACHED", 429);
+
+    const onlyIds = parseOnly(only);
+    let cases = onlyIds.length ? file.cases.filter((c) => onlyIds.includes(c.id)) : file.cases;
+    let reused = [];
+    let reusedFrom = null;
+    if (failedOnly) {
+      const last = await deps.store.lastFinished(academyId, setName);
+      if (!last) throw new LiveRunError("NO_PREVIOUS_RUN", 404);
+      const byId = new Map((last.results || []).map((r) => [r.id, r]));
+      reused = cases.filter((c) => byId.get(c.id)?.pass).map((c) => ({ ...byId.get(c.id), reused: true }));
+      const reusedIds = new Set(reused.map((r) => r.id));
+      cases = cases.filter((c) => !reusedIds.has(c.id));
+      reusedFrom = last._id;
+    }
+    if (!cases.length && !reused.length) throw new LiveRunError("NO_CASES", 400);
+
+    const doc = await deps.store.create(academyId, {
+      academyId,
+      set: setName,
+      season: seasonId,
+      user: user?._id,
+      status: "running",
+      caseIds: [...reused.map((r) => r.id), ...cases.map((c) => c.id)],
+      results: reused,
+      reusedFrom,
+      startedAt: new Date(now()),
+      heartbeatAt: new Date(now()),
+    });
+    claim(academyId, String(doc._id));
+    const finished = execute(academyId, user, doc, cases);
+    return { view: summaryView(doc), finished };
+  };
+
+  /** 회차 요약(공개용). detail이면 떨어진 문제의 답까지(관리자 화면·로그인한 요청에서만). */
+  const status = async ({ academyId, id, detail = false }) => {
+    const doc = await deps.store.get(academyId, String(id));
+    if (!doc) throw new LiveRunError("RUN_NOT_FOUND", 404);
+    const view = summaryView(doc, { stale: isStale(doc) });
+    return detail ? { ...view, detail: failureDetail(doc) } : view;
+  };
+
+  return { start, status, isRunning: (academyId) => active.has(academyId) };
+};

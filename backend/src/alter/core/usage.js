@@ -1,7 +1,10 @@
 /**
  * Four-field token counts shared by the agent loop and tool results.
  * Provider wire formats stay in providers/usage.js.
+ * cachedTokens(입력 중 제공자 캐시에서 읽은 수, promptTokens 안에 듦)는 있을 때만 싣는다. Alt는 totalTokens로 센다.
  */
+
+const cachedOf = (n) => (Number(n) > 0 ? { cachedTokens: Number(n) } : {});
 
 export const asUsage = (raw) => {
   if (!raw || typeof raw !== "object") return null;
@@ -10,6 +13,7 @@ export const asUsage = (raw) => {
     candidatesTokens: Number(raw.candidatesTokens) || 0,
     thoughtsTokens: Number(raw.thoughtsTokens) || 0,
     totalTokens: Number(raw.totalTokens) || 0,
+    ...cachedOf(raw.cachedTokens),
   };
 };
 
@@ -28,5 +32,6 @@ export const addUsage = (current, raw) => {
     candidatesTokens: prev.candidatesTokens + next.candidatesTokens,
     thoughtsTokens: prev.thoughtsTokens + next.thoughtsTokens,
     totalTokens: prev.totalTokens + next.totalTokens,
+    ...cachedOf((prev.cachedTokens || 0) + (next.cachedTokens || 0)),
   };
 };
