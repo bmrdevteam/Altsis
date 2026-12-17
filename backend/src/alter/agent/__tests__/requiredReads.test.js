@@ -105,6 +105,14 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     expect(requiredReads({ message: "수업 준비가 밀려", season, toolNames: all })).toEqual([]);
   });
 
+  test("날짜·기간의 내 수업·일정을 묻는 말도 하루 정리를 본다(r4 db-classes·db-week)", () => {
+    const tools = [...all, "get_my_day"];
+    for (const message of ["12월 18일 내 수업 몇 개야?", "다음 주 12월 21일부터 25일까지 한눈에 정리해 줘"]) {
+      expect(requiredReads({ message, season, toolNames: tools }).map((r) => r.tool)).toContain("get_my_day");
+    }
+    expect(requiredReads({ message: "내일 3시에 회의 일정 추가해 줘", season, toolNames: tools }).map((r) => r.tool)).not.toContain("get_my_day");
+  });
+
   test("학교 행사 기간을 두고 묻는 조언은 일정을 먼저 본다(#826)", () => {
     const tools = [...all, "get_my_calendar"];
     const tool = (message) => requiredReads({ message, season, toolNames: tools }).map((r) => r.tool);
