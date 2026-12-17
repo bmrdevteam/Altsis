@@ -417,6 +417,26 @@ describe("runAgentLoop", () => {
     expect(result.text).toBe("수행평가 13/16, 보드엔 답이 없어요.");
   });
 
+  test("턴 앞 미리 읽기가 사실을 낸 도구는 찾아본 것이라 없다는 답을 되돌리지 않는다", async () => {
+    // newtools rem-missing: 미리 읽은 리마인더 대조로 「없습니다」라 답했는데 찾지 않았다며 한 번 더 읽게 해 4.02 Alt.
+    const tool = (name, readOnly) => ({ name, label: name, description: name, readOnly, stores: ["리마인더"], execute: async () => ({ summary: `${name} 결과` }) });
+    const run = async (prereadTools) => {
+      let calls = 0;
+      const result = await runAgentLoop({
+        tools: [tool("get_my_todos", true), tool("manage_reminder", false)],
+        serverCtx: { ...serverCtx, turnFacts: { prereadTools: new Set(prereadTools) } },
+        userMessage: "'[측정] 없는 알림' 시간을 내일 9시로 바꿔 줘",
+        generate: async () => {
+          calls += 1;
+          return calls === 1 ? { text: "그 이름의 리마인더는 없습니다." } : calls === 2 ? { text: "", toolCalls: [{ name: "get_my_todos", arguments: {} }] } : { text: "찾아봐도 없습니다." };
+        },
+      });
+      return { calls, text: result.text };
+    };
+    expect(await run(["manage_reminder"])).toEqual({ calls: 1, text: "그 이름의 리마인더는 없습니다." });
+    expect((await run([])).calls).toBe(3);
+  });
+
   test("먼저 볼 도구를 부르지 않고 되묻기 카드를 내면 카드를 보이지 않고 한 번 되돌린다", async () => {
     const called = [];
     let calls = 0;
