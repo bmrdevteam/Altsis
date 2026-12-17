@@ -114,7 +114,8 @@ export default defineTool({
       summary: `${scope} 조건(${cond})이 모두 맞는 항목 ${out.hits.length}${unit}${listed.length ? `: ${listed.join(", ")}${more}` : ""}. 코드가 센 수이니 이 수로 답하세요.`,
       display: `조건 맞는 항목 ${out.hits.length}${unit}`,
       count: out.hits.length,
-      ...withMustSay([count({ what: `조건(${cond})에 맞는 항목`, n: out.hits.length, unit, names: out.hits.map((hit) => hit.title).filter(Boolean) })]),
+      // 세는 말을 안 받았으면 답이 「2명」「2개」 어느 쪽으로 말해도 맞게 숫자만 본다(r11 #1661 뒤: 「2개」로 적어 「2명」 답을 다시 쓰게 해 4.19 Alt).
+      ...withMustSay([count({ what: `조건(${cond})에 맞는 항목`, n: out.hits.length, unit: args.unit || "", names: out.hits.map((hit) => hit.title).filter(Boolean) })]),
     };
   },
 });
