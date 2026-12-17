@@ -284,7 +284,9 @@ describe("get_my_day: 월요일 아침 정리", () => {
     expect(out.firstStep).toBe(
       "수업 준비: 12월 14일(월) 09:50 「2학년 과학」 다음 차시 자료(지도안·학습지)부터 준비하기. 수업계획서의 다음 차시로 지도안 초안을 바로 써 드릴 수 있음"
     );
-    expect(out.checklist[0]).toBe(out.firstStep);
-    expect(out.summary).toMatch(/classPrep/);
+    // 수업 준비를 말한 턴이면 본문이 다가오는 수업부터, 챙길 것 첫 줄이 그 준비다(lib/dayBrief.js).
+    expect(out.brief.startsWith("**다가오는 수업**\n- 2학년 과학: 12월 14일(월) 09:50")).toBe(true);
+    expect(out.brief).toContain(`**챙길 것**\n- ${out.firstStep}`);
+    expect(out.summary).toMatch(/지도안을 써 드릴지/);
   });
 });
