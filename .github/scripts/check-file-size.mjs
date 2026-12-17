@@ -53,8 +53,9 @@ const sides = {
   ratchetOnTarget: Boolean(targetRef) && RATCHET_BRANCHES.has(process.env.BASE_REF),
 };
 
-const { errors, shrunk, gone } = checkSizes(sizes, baseline, exceptions, sides);
+const { errors, shrunk, gone, inherited } = checkSizes(sizes, baseline, exceptions, sides);
 for (const line of shrunk) console.log(`::notice::줄어든 파일(기준선을 --update로 낮출 수 있음) ${line}`);
+for (const line of inherited) console.log(`::warning::이 PR이 키우지 않은 큰 파일(나눌 일) ${line}`);
 for (const file of gone) console.log(`::notice::없어진 파일(--update로 기준선에서 뺄 수 있음) ${file}`);
 if (errors.length) {
   for (const line of errors) console.log(`::error::${line}`);
