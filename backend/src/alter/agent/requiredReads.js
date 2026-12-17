@@ -103,17 +103,17 @@ const RULES = [
 ];
 
 /**
- * @param {{ message?: string, season?: unknown, toolNames?: Iterable<string>, student?: boolean }} input
+ * @param {{ message?: string, season?: unknown, toolNames?: Iterable<string>, student?: boolean, screenRead?: boolean }} input
  * @returns {{ tool: string, why: string, before?: string[] }[]} before: 이 도구들을 부르기 전에 읽어야 한다.
  */
-export const requiredReads = ({ message, season, toolNames = [], student = false } = {}) => {
+export const requiredReads = ({ message, season, toolNames = [], student = false, screenRead = false } = {}) => {
   if (student) return [];
   const loaded = new Set(toolNames);
   const text = String(message || "");
   // 「지금 보고 있는 학생의 과학 세특 글자 수」처럼 화면에 보이는 값을 물으면 답의 바탕은 화면이다. 평가 말이 들었다고
   // 수업 평가 현황을 먼저 읽게 하면 모델이 그 결과(「멘토인 수업 없음」)로 화면 값을 덮어 「확인할 수 없다」고 답했다
   // (7단계 전체 측정 sv-docs-student, 기준선부터 매 회차 실패).
-  const screenFirst = loaded.has("get_current_screen") && asksAboutScreen(text);
+  const screenFirst = (screenRead || loaded.has("get_current_screen")) && asksAboutScreen(text); // 미리 읽었으면 도구는 빠져 있다(agent/screenPreread.js)
   const termReads = loaded.has("get_course_evaluations") && !screenFirst ? evaluationTermReads(text, season) : [];
   // 「수행평가 채점 도와줘」처럼 학교 수업 평가 항목을 말하고 보드 활동·학생 답을 말하지 않았으면 수업 평가 현황이 답의 바탕이다.
   // 채점 규칙까지 걸면 모델이 보드 평가 활동 목록부터 읽고 그중 고르라고 되물었다(2026-12-12 재측정 eval-grade-help: 퀴즈 3개 나열).

@@ -12,17 +12,18 @@ import { loadBoardAddressSeed } from "../tools/lib/namedBoards.js";
 import { loadMyAiUsageNote } from "../tools/lib/myAiUsage.js";
 import { loadOtherSchoolNote } from "../tools/lib/otherSchool.js";
 import { loadMoveBoards } from "../tools/lib/moveBoards.js";
+import { loadScreenNote } from "./screenPreread.js";
 
 const EMPTY_PROGRESS = { note: "", step: "", records: [] };
 
 /**
  * @returns {Promise<{ memory: string, schoolContext: boolean, dateEventsNote: string, sender: { note: string, step: string },
  *   progress: { note: string, step: string, records: unknown[] }, turnImages: unknown[], steps: string[],
- *   seed: { links: object[], facts: string[], note: string } | null, aiUsageNote: string, otherSchoolNote: string, moveBoardsNote: string }>}
+ *   seed: { links: object[], facts: string[], note: string } | null, aiUsageNote: string, otherSchoolNote: string, moveBoardsNote: string, screenNote: string }>}
  */
-export const preloadTurn = async ({ ctx, input, student = false }) => {
+export const preloadTurn = async ({ ctx, input, student = false, screenTool }) => {
   const now = input.now instanceof Date ? input.now : new Date();
-  const [own, schoolNote, dateEventsNote, sender, progress, images, found, counts, aiUsageNote, otherSchoolNote, move] = await Promise.all([
+  const [own, schoolNote, dateEventsNote, sender, progress, images, found, counts, aiUsageNote, otherSchoolNote, move, screenNote] = await Promise.all([
     // 본인 기억. 호출자가 넘기면 그 값을 쓰고, 아니면 로그인 사용자의 기억을 읽는다.
     typeof input.memory === "string" ? input.memory : loadMemoryNote(ctx),
     // 학교 맥락(#878). 기억을 넘긴 호출자(평가·테스트)는 학교 맥락도 넘긴 값만 쓴다.
@@ -49,6 +50,8 @@ export const preloadTurn = async ({ ctx, input, student = false }) => {
     typeof input.otherSchoolNote === "string" ? input.otherSchoolNote : loadOtherSchoolNote(ctx, input.message),
     // 보드 화면에서 글 옮기기를 물으면 옮길 수 있는 보드를 미리 센다(#1261: 후보만 물으면 쓰기 도구를 안 불러 지금 보드를 댐).
     typeof input.moveBoardsNote === "string" ? { note: input.moveBoardsNote, mustSay: [] } : student ? { note: "", mustSay: [] } : loadMoveBoards(ctx, input.message),
+    // 화면이 보낸 데이터(agent/screenPreread.js). 실으면 이번 턴에서 화면 읽기 도구를 뺀다.
+    loadScreenNote({ ctx, message: input.message, tool: screenTool }),
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));
@@ -59,5 +62,5 @@ export const preloadTurn = async ({ ctx, input, student = false }) => {
   const memory = counts ? memoryStoresNote({ own, school: schoolNote, ...counts }) : joinSchoolNote(own, schoolNote);
   // 미리 센 옮길 보드 수도 답이 지킬 사실이다(#1261 30라운드). 보드 주소 사실과 함께 seed.mustSay로 넘긴다(core/counts).
   const seed = move.mustSay?.length ? { links: [], note: "", ...(found || {}), mustSay: [...(found?.mustSay || []), ...move.mustSay] } : found || null;
-  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed, aiUsageNote, otherSchoolNote, moveBoardsNote: move.note };
+  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed, aiUsageNote, otherSchoolNote, moveBoardsNote: move.note, screenNote };
 };
