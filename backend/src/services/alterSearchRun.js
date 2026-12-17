@@ -55,6 +55,8 @@ const AGENT_TABLE_CHARS = 5000;
 const EXEC_RETRY = /no such (column|table)|ambiguous column|syntax error|near "|misuse of aggregate|no such function/i;
 
 const AMBIGUOUS_AVG = /평균|합계|총점|점수/;
+const AVG_ROWS = "질문이 어떤 수업·평가 항목·학년의 평균·합계·점수인지 말하지 않았다면, 무엇을 기준으로 몇 건을 셌는지 밝히고 원하는 수업·평가 항목을 되물으세요.";
+const AVG_ONE_ROW = "질문이 어떤 수업·평가 항목·학년의 평균·합계·점수인지 말하지 않았다면, 위 한 숫자는 여러 수업·평가 항목을 섞은 값일 수 있으니 답으로 내지 말고 원하는 수업·평가 항목을 되물으세요.";
 /** 사람 수를 묻는 질문. 범위가 좁은 표에서 0이 나오면 수업 표로 다시 묻는다(#900). */
 const ASKS_HEADCOUNT = /몇\s*명|인원|수강생|학생\s*수|명수/;
 
@@ -251,11 +253,8 @@ export const buildResultText = ({
   ];
   // 한 행짜리 결과의 합·평균은 표 숫자와 같아 되풀이일 뿐이다.
   if (aggregateNote && rowCount > 1) lines.push(`확정 계산(이 값만 쓰세요):\n${aggregateNote}`);
-  if (AMBIGUOUS_AVG.test(question)) {
-    lines.push(
-      "질문이 어떤 수업·평가 항목·학년의 평균·합계·점수인지 말하지 않았다면, 무엇을 기준으로 몇 건을 셌는지 밝히고 원하는 수업·평가 항목을 되물으세요."
-    );
-  }
+  // 한 행은 여러 수업·평가 항목을 섞은 숫자일 수 있다(2026-12-17 측정: 「학생 평균 점수 알려 줘」에 섞인 평균 2.06점).
+  if (AMBIGUOUS_AVG.test(question)) lines.push(rowCount === 1 ? AVG_ONE_ROW : AVG_ROWS);
   return lines.join("\n");
 };
 

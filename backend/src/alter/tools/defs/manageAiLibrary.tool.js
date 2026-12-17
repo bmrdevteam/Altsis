@@ -97,7 +97,9 @@ const plan = async (ctx, data) => {
 
   if (data.action === "list") {
     const shared = (await loadItems(ctx, school, "shared")) || [];
-    return { ...base, same: true, summary: `${schoolName} AI 라이브러리. ${listText(official, shared)}` };
+    // names: 목록 글은 앞 몇 개만 보이므로 미리 읽기가 따옴표 이름을 견줄 때 쓰는 전체 제목(readPreread).
+    const names = [...official, ...shared].map((item) => String(item?.title || ""));
+    return { ...base, same: true, names, summary: `${schoolName} AI 라이브러리. ${listText(official, shared)}` };
   }
 
   if (data.action === "create") {
