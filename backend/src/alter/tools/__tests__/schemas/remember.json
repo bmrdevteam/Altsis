@@ -16,7 +16,7 @@
     },
     "target": {
       "type": "string",
-      "maxLength": 200
+      "maxLength": 500
     },
     "kind": {
       "type": "string",

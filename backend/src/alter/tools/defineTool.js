@@ -8,6 +8,7 @@ import { expandActorRoles, resolveSkillMeta } from "../core/skillMeta.js";
 import { fenceArguments, jsonSchemaFromZod } from "./schema.js";
 import { proposeWrite, registerWriteTool } from "./writeConfirm.js";
 import { withNextSteps } from "./lib/afterSaveSteps.js";
+import { checkedPropose } from "./lib/planInput.js";
 
 const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
 
@@ -116,7 +117,8 @@ export const defineTool = (spec) => {
     disabledHint: spec.disabledHint,
     include: typeof spec.include === "function" ? spec.include : () => true,
     needsConfirm: writes,
-    propose: writes ? spec.propose : undefined,
+    // 카드에 실을 input이 입력 형식을 지키는지 도구 단위 시험에서도 본다(lib/planInput.js, #1768).
+    propose: writes ? checkedPropose(spec) : undefined,
     commit: writes ? spec.commit : undefined,
     // 저장 뒤 다시 읽기(#879, lib/verifySaved.js). 저장소에서 다시 읽어 저장한 대로인지 본다. 없으면 "none"으로 남는다.
     verify: writes && typeof spec.verify === "function" ? spec.verify : undefined,

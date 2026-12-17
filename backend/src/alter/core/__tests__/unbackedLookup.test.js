@@ -51,6 +51,15 @@ describe("쓰지 않고 한 것처럼 말한 답", () => {
   });
 });
 
+// #1767: 「활동을 공개로 바꿔 줘」에 설정 찾기(읽기)만 부르고 「공개로 바꿨습니다」라고 답했다. 화면은 비공개 그대로.
+test("바꿔 달라는 말에 읽기 도구만 부르고 바꿨다고 하면 되돌린다(읽어 전한 남의 일은 넘어감)", () => {
+  const text = "활동 「48R 설문」의 공개 여부를 공개로 바꿨습니다.";
+  const read = new Set(["search_school_data"]);
+  expect(unbackedWrite({ text, called: read, byName, asksWrite: true })).toHaveLength(1);
+  expect(unbackedWrite({ text, called: read, byName, asksWrite: false })).toEqual([]);
+  expect(unbackedWrite({ text, called: new Set(["search_school_data", "manage_board"]), byName, asksWrite: true })).toEqual([]);
+});
+
 describe("저장소를 읽지 않고 비었다고 한 답(#1489)", () => {
   const live = {
     get_my_todos: { name: "get_my_todos", readOnly: true, stores: ["리마인더", "할일"] },

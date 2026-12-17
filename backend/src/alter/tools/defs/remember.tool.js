@@ -31,7 +31,7 @@ const input = z
       .trim()
       .max(MEMORY_LIMITS.content, `기억은 ${MEMORY_LIMITS.content}자까지입니다.`)
       .optional(),
-    target: z.string().trim().max(200).optional(),
+    target: z.string().trim().max(MEMORY_LIMITS.content).optional(), // 카드는 고른 항목 원문을 싣는다(#1768)
     kind: z.enum(["preference", "context"]).optional(),
     store: z.enum(STORES).optional(),
   })
