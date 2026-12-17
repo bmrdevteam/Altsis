@@ -47,3 +47,41 @@ export const restateGivenYears = (text, request, now = new Date()) => {
   }
   return { text: out, changed };
 };
+
+const ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})(?=$|[ T])/;
+
+/**
+ * 도구 인자의 날짜(YYYY-MM-DD…)가 사용자가 해 없이 말한 달·날인데 다른 해로 적혔으면 가까운 해로 고친다.
+ * 「다음 주 12월 21일부터 25일까지」에 모델이 다른 해로 기간을 적어 일정 도구 둘이 모두 「일정 없음」을 돌려줬다
+ * (2026-12-17 하루 정리 측정 db-week: 그 주에 기말고사·회의가 있음). 답 글은 restateGivenYears가 고치고,
+ * 읽는 기간은 여기서 고친다. 맨 위 칸과 한 겹 아래 칸의 글자만 본다. 「25일까지」처럼 달 없이 말한 끝날은
+ * 같은 잘못된 해로 적힌 다른 날짜 칸을 같은 해로 옮겨 맞춘다(기간의 두 끝은 같은 해 말에서 나온다).
+ * @returns {{ args: object, pinned: string[] }} pinned: 「2025-12-21 → 2026-12-21」.
+ */
+export const pinArgYears = (args, request, now = new Date()) => {
+  const pinned = [];
+  if (!args || typeof args !== "object" || Array.isArray(args)) return { args, pinned };
+  const years = givenYears(request, kstToday(now));
+  if (!years.size) return { args, pinned };
+  const moved = new Map(); // 잘못 적힌 해 → 고친 해
+  const fix = (value, follow) => {
+    if (typeof value !== "string") return value;
+    const m = value.match(ISO_DAY_RE);
+    const want = m && (follow ? moved.get(Number(m[1])) : years.get(`${Number(m[2])}-${Number(m[3])}`));
+    if (!want || Number(m[1]) === want) return value;
+    if (!follow) moved.set(Number(m[1]), moved.has(Number(m[1])) && moved.get(Number(m[1])) !== want ? 0 : want);
+    const next = `${want}${value.slice(4)}`;
+    pinned.push(`${value.slice(0, 10)} → ${next.slice(0, 10)}`);
+    return next;
+  };
+  const walk = (obj, depth, follow) =>
+    Object.fromEntries(
+      Object.entries(obj).map(([key, value]) => [
+        key,
+        depth < 1 && value && typeof value === "object" && !Array.isArray(value) ? walk(value, depth + 1, follow) : fix(value, follow),
+      ])
+    );
+  const first = walk(args, 0, false);
+  const out = moved.size ? walk(first, 0, true) : first;
+  return { args: pinned.length ? out : args, pinned };
+};

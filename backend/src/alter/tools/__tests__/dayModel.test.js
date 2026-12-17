@@ -46,7 +46,10 @@ describe("시간 셈(겹침·빈 시간·바쁜 날)", () => {
     const workday = workdayFromRows(rows);
     expect(freeLine(freeBlocks(monday, "2026-12-14", { workday }))).toBe("09:05~09:50(45분), 10:35~12:10(95분), 14:00~15:35(95분)");
     expect(freeLine(freeBlocks(monday, "2026-12-14", { workday, nowMinutes: 11 * 60 }))).toBe("11:00~12:10(70분), 14:00~15:35(95분)");
-    expect(freeBlocks([exam], "2026-12-16", { workday })).toEqual([]);
+    // 종일 학교 행사 날도 빈 시간은 내고, 그 행사 이름을 달아 일정에 없는 감독 등은 못 뺐다고 밝히게 한다
+    const examDay = freeBlocks([exam], "2026-12-16", { workday });
+    expect(freeLine(examDay)).toBe("09:05~12:10(185분), 13:10~15:35(145분)");
+    expect(examDay.schoolDay).toBe(exam.title);
     // 시간표 양식이 없으면 첫 일정과 마지막 일정 사이만
     expect(freeLine(freeBlocks(monday, "2026-12-14"))).toBe("10:35~13:10(155분), 14:00~16:20(140분)");
   });
@@ -87,12 +90,12 @@ describe("챙길 것 차례", () => {
       directLines: ["메시지"],
       dueLines: ["결재"],
     });
-    expect(links.map((l) => l.split(":")[0])).toEqual([
+    expect(links.map((l) => l.split(": ")[0])).toEqual([
       "시간 겹침",
       "마감 전 확인",
       "곧 마감",
       "끝내지 않은 리마인더",
-      "「기말고사」 기간에 잡힌 내 수업 1회(12월 16일(수) 2학년 과학)",
+      "「기말고사」 기간에 잡힌 내 수업 1회(12월 16일(수) 11:25 2학년 과학)",
       "답을 기다릴 수 있는 메시지",
     ]);
   });
@@ -126,13 +129,28 @@ describe("챙길 것 차례", () => {
     ]);
   });
 
-  test("곧 마감은 오늘·내일 마감이면서 안 낸 사람이 있는 것만", () => {
+  test("곧 마감은 오늘·내일 마감이면서 안 낸 사람이 있거나 아직 비공개·받을 사람 0명인 것만", () => {
     const rowsIn = [
-      { closeDay: "2026-12-14", missing: 3 },
-      { closeDay: "2026-12-16", missing: 3 },
-      { closeDay: "2026-12-15", missing: 0 },
+      { closeDay: "2026-12-14", total: 5, missing: 3 },
+      { closeDay: "2026-12-16", total: 5, missing: 3 },
+      { closeDay: "2026-12-15", total: 5, missing: 0 },
+      { closeDay: "2026-12-15", total: 0, missing: 0, draft: true },
     ];
-    expect(urgentClosing(rowsIn, "2026-12-14")).toEqual([{ closeDay: "2026-12-14", missing: 3 }]);
+    expect(urgentClosing(rowsIn, "2026-12-14")).toEqual([rowsIn[0], rowsIn[3]]);
+  });
+  test("비공개·0명 활동 마감 줄(2026-12-17 하루 정리 측정: 비공개 초안 마감이 안 보임)", () => {
+    expect(
+      closingLines(
+        [
+          { title: "탐구 보고서", board: "과학 탐구", closeDay: "2026-12-18", closeTime: "17:00", total: 0, missing: 0, draft: true },
+          { title: "설문", board: "과학 탐구", closeDay: "2026-12-18", closeTime: "17:00", total: 0, missing: 0 },
+        ],
+        "2026-12-18"
+      )
+    ).toEqual([
+      "「탐구 보고서」(과학 탐구) 오늘 17:00 마감: 아직 비공개(학생에게 안 보임), 마감 전에 공개할지 정하기",
+      "「설문」(과학 탐구) 오늘 17:00 마감: 받을 사람 0명(명단 확인)",
+    ]);
   });
 });
 
@@ -202,7 +220,7 @@ describe("get_my_day: 월요일 아침 정리", () => {
   test("겹침이 먼저, 마감 전 확인·리마인더·메시지·빈 시간까지 코드가 고른다", async () => {
     const out = await getMyDay.handler(ctx, {});
     expect(out.error).toBeUndefined();
-    expect(out.display).toMatch(/^오늘 12월 14일\(월\): 수업 2개, 일정 2건\. .*시간 겹침 1건$/);
+    expect(out.display).toMatch(/^오늘 12월 14일\(월\): 수업 2개\(첫 수업 09:50\), 일정 2건\. .*시간 겹침 1건$/);
     expect(out.clashes).toEqual(["12월 14일(월) 16:20~17:00 학부모 상담과 16:30~17:30 교직원 회의 시간이 겹침"]);
     expect(out.firstStep).toBe(`시간 겹침: ${out.clashes[0]}`);
     expect(out.links).toEqual(

@@ -105,6 +105,11 @@ export const dayEventsLine = (events = [], day = "", shown = []) => {
  * @param {object} ctx 도구 ctx (academyId, user, schoolId; 시험에서는 listPersonalEvents·listSchoolEvents)
  * @param {{ start: Date, end: Date, isAllDay?: boolean, excludeId?: string, title?: string }} slot
  */
+const seasonOf = (ctx) => {
+  const seasonId = String(ctx.seasonId || ctx.season?._id || "");
+  return seasonId ? { seasonId } : {};
+};
+
 export const clashNote = async (ctx = {}, { start, end, isAllDay = false, excludeId = "", title = "" } = {}) => {
   if (!ctx.academyId || !ctx.user?._id) return "";
   try {
@@ -116,7 +121,8 @@ export const clashNote = async (ctx = {}, { start, end, isAllDay = false, exclud
     const dayStart = seoulDateTime(day, "00:00") || start;
     const dayEnd = new Date((seoulDateTime(day, "23:59") || end).getTime() + 59999);
     const [mine, shared] = await Promise.all([
-      isAllDay ? [] : personal(ctx.academyId, ctx.user._id, start, end),
+      // 수업 시간표의 수업도 겹침에 든다(캘린더에 복사되지 않았어도, tools/lib/myClasses.js).
+      isAllDay ? [] : personal(ctx.academyId, ctx.user._id, start, end, seasonOf(ctx)),
       schoolId ? school(ctx.academyId, schoolId, dayStart, dayEnd) : [],
     ]);
     if (isAllDay) return dayEventsLine(shared, day);

@@ -114,7 +114,7 @@ describe("1단계 측정 기준선 묶음", () => {
 describe("새 도구 시나리오 묶음(newtools)", () => {
   test("문제마다 이름표 있는 문제군·기준표·기계 검사가 있고 id가 겹치지 않는다", async () => {
     const { EVAL_CASE_SETS } = await import("../cases/index.js");
-    for (const set of [EVAL_CASE_SETS.newtools, EVAL_CASE_SETS.regress]) {
+    for (const set of [EVAL_CASE_SETS.newtools, EVAL_CASE_SETS.regress, EVAL_CASE_SETS.daybrief]) {
     const ids = set.cases.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const c of set.cases) {

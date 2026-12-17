@@ -153,10 +153,15 @@ export const loadUncheckedNotices = async (ctx, { now }) => {
 export const noticeLines = (notices = []) =>
   (notices || []).map((n) => `확인 안 한 ${n.label} ${n.count}건${n.latest ? `(최근: 「${n.latest}」)` : ""}`);
 
+/** 활동의 마감. 양식은 settings.closeAt에 둔다(예전 코드가 form.closeAt만 읽어 마감이 하루 정리에 한 번도 안 나왔다). */
+const closeAtOf = (form) => form?.settings?.closeAt ?? form?.closeAt ?? null;
+
 /**
  * 내가 기록 전체를 보는 활동 가운데 기간 안에 마감하는 것과 그 제출 현황(최대 4개, 마감 빠른 순).
+ * 아직 비공개(isDraft)거나 받을 사람이 0명인 활동도 넣는다. 마감 전에 공개·명단을 챙겨야 하는 일이다
+ * (2026-12-17 하루 정리 측정: 비공개 초안 「탐구 보고서」 17:00 마감이 하루 정리에 없음).
  * 학생 이름은 넣지 않는다(이름은 get_form_submission_status가 준다).
- * @returns {Promise<Array<{ title: string, board: string, closeDay: string, closeTime: string, total: number, missing: number }>>}
+ * @returns {Promise<Array<{ title: string, board: string, closeDay: string, closeTime: string, total: number, missing: number, draft?: boolean }>>}
  */
 export const loadClosingActivities = async (ctx, { rangeStart, rangeEnd }) => {
   const { visible } = await readableFormPairs({
@@ -164,33 +169,38 @@ export const loadClosingActivities = async (ctx, { rangeStart, rangeEnd }) => {
     user: ctx.user,
     schoolRole: ctx.registration?.role || null,
     schoolId: ctx.school._id,
+    includeDrafts: true,
   });
   const closing = (visible || [])
-    .filter(({ form }) => form.closeAt && new Date(form.closeAt) >= rangeStart && new Date(form.closeAt) <= rangeEnd)
-    .sort((a, b) => new Date(a.form.closeAt) - new Date(b.form.closeAt))
+    .filter(({ form }) => closeAtOf(form) && new Date(closeAtOf(form)) >= rangeStart && new Date(closeAtOf(form)) <= rangeEnd)
+    .sort((a, b) => new Date(closeAtOf(a.form)) - new Date(closeAtOf(b.form)))
     .slice(0, CLOSING_CAP);
   const out = [];
   for (const { form, board } of closing) {
-    const status = await projectFormStatus(ctx.academyId, form, board);
-    if (!status?.total) continue;
-    const stamp = seoulStamp(form.closeAt);
+    const draft = form.isDraft === true;
+    const status = draft ? null : await projectFormStatus(ctx.academyId, form, board);
+    const stamp = seoulStamp(closeAtOf(form));
     out.push({
       title: clip(form.title, 60),
       board: clip(board.name, 40),
       closeDay: stamp.slice(0, 10),
       closeTime: stamp.slice(11, 16),
-      total: status.total,
-      missing: status.missingCount || 0,
+      total: status?.total || 0,
+      missing: status?.missingCount || 0,
+      ...(draft ? { draft: true } : {}),
     });
   }
   return out;
 };
 
+const closingState = (r) => {
+  if (r.draft) return "아직 비공개(학생에게 안 보임), 마감 전에 공개할지 정하기";
+  if (!r.total) return "받을 사람 0명(명단 확인)";
+  return r.missing ? `${r.total}명 중 ${r.missing}명 아직 안 냄` : `${r.total}명 모두 냄`;
+};
+
 export const closingLines = (rows = [], today = "") =>
-  (rows || []).map((r) => {
-    const when = whenLabel(`${r.closeDay} ${r.closeTime}`, today);
-    return `「${r.title}」(${r.board}) ${when} 마감: ${r.missing ? `${r.total}명 중 ${r.missing}명 아직 안 냄` : `${r.total}명 모두 냄`}`;
-  });
+  (rows || []).map((r) => `「${r.title}」(${r.board}) ${whenLabel(`${r.closeDay} ${r.closeTime}`, today)} 마감: ${closingState(r)}`);
 
 /**
  * 원천을 한꺼번에 읽는다. 하나가 실패해도 나머지는 쓰고, 실패한 원천 이름을 unread에 남긴다.

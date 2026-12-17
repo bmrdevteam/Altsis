@@ -27,9 +27,11 @@ import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/
 import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
 import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, waitingLine } from "../lib/todoProjection.js";
 import { stated, withMustSay } from "../../core/counts.js";
+import { asksLessonPrep } from "../../routing/rules/dayAsk.js";
+import { calendarWeekShift, classPrepLines, prepWeekShift } from "../lib/dayPrep.js";
 
 // 예전 자리에서 가져다 쓰던 곳(시험)을 위해 그대로 내보낸다.
-export { dayLinks, evaluationGapLines, examClasses, nextSchoolDayLine, notStartedLabels, studentGapNote };
+export { calendarWeekShift, classPrepLines, dayLinks, evaluationGapLines, examClasses, nextSchoolDayLine, notStartedLabels, prepWeekShift, studentGapNote };
 
 /**
  * 하루 정리가 돌려주는 부분. 평가 틀(eval/pillars/dayAdviceCapabilities.js)이 이 목록으로 "닿는 일"을 센다.
@@ -95,79 +97,11 @@ const input = z
   })
   .strict();
 
-/** YYYY-MM-DD의 요일(0=일). 날짜만 셈하므로 시간대와 상관없다. */
-const weekdayOf = (date) => {
-  const [y, m, d] = String(date).split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-};
-const PREP_RE = /(준비|대비|챙길|챙겨|계획|미리)/;
-// 수업 준비를 말하는 턴. "요즘 수업 준비가 너무 밀려"에 하루 정리가 평가 빈칸만 권했다(2026-12-12 햇살중 측정 advice):
-// 도구가 다가오는 수업을 준비할 일로 주지 않아, 모델이 고를 수 있는 근거가 평가 입력뿐이었다.
-const LESSON_PREP_RE = /(수업\s*(준비|자료|계획|연구)|교재\s*연구|지도안|수업안|학습지|활동지|차시|진도)/;
-const PREP_LIMIT = 4;
-
-/**
- * 오늘(또는 보는 첫날)부터 until까지 내 수업을 수업 이름별로 묶어 준비할 차례로 준다.
- * "2학년 과학: 12월 14일(월) 11:25부터 3번" — 가장 가까운 수업이 앞이다. 지난 수업은 넣지 않는다.
- * @returns {{ lines: string[], nearest: string }}
- */
-export const classPrepLines = (events = [], fromDay, untilDay, limit = PREP_LIMIT) => {
-  const groups = new Map();
-  for (const item of events) {
-    if (item?.kind !== "class") continue;
-    const span = eventSpan(item);
-    if (!span || span.from < fromDay || span.from > untilDay) continue;
-    const name = String(item.title || "").trim();
-    if (!name) continue;
-    const group = groups.get(name);
-    if (group) group.count += 1;
-    else groups.set(name, { name, first: item, count: 1 });
-  }
-  const ordered = [...groups.values()];
-  const lines = ordered
-    .slice(0, limit)
-    // 조사 고정: "부터"는 앞말 받침과 상관없다.
-    .map(({ name, first, count }) => `${name}: ${spanLabel(first)}${count > 1 ? `부터 ${count}번` : ""}`);
-  if (ordered.length > limit) lines.push(`그 밖의 수업 ${ordered.length - limit}개`);
-  const nearest = ordered.length ? `${spanLabel(ordered[0].first)} 「${ordered[0].name}」` : "";
-  return { lines, nearest };
-};
-
-/**
- * 한 주를 봐 달라는데 그 주의 학교 날(월~금)이 모두 지났고 준비를 묻는 말이면, 준비는 다음 주가 대상이다.
- * 토요일에 "이번 주 수업 준비"를 물었더니 이미 끝난 월~금 수업을 준비 목록으로 냈다(#757).
- * 다음 주 월요일을 돌려준다. 바꿀 일이 아니면 "".
- */
-export const prepWeekShift = ({ from, days, today, message }) => {
-  if (days < 5 || from > today || !PREP_RE.test(String(message || ""))) return "";
-  const to = addDays(from, days - 1);
-  for (let day = today; day <= to; day = addDays(day, 1)) {
-    const w = weekdayOf(day);
-    if (w >= 1 && w <= 5) return "";
-  }
-  let next = addDays(today, 1);
-  while (weekdayOf(next) !== 1) next = addDays(next, 1);
-  return next;
-};
-
-const THIS_WEEK_RE = /이번\s?주|금주/;
-
-/**
- * 「이번 주」를 월~일로 읽으려 하면 캘린더 화면(주간 보기 일~토)과 같은 오늘이 든 일~토로 읽는다(#901).
- * 12/13(일) 지난 월~일, 12/15(화) 12/14~12/20으로 읽어 캘린더의 12/13~12/19와 어긋나고 12/13 일정이 빠졌다.
- * 바꿀 첫날(일요일)을 돌려준다. 바꿀 일이 아니면 "". 준비를 묻는 말은 prepWeekShift가 다음 주로 본다.
- */
-export const calendarWeekShift = ({ from, days, today, message }) => {
-  const start = addDays(today, -weekdayOf(today)), said = String(message || "");
-  if (days < 5 || from === start || !THIS_WEEK_RE.test(said) || PREP_RE.test(said)) return "";
-  return from <= today && addDays(from, days - 1) >= today ? start : "";
-};
-
 const getMyDay = defineTool({
   name: "get_my_day",
   label: "하루 정리",
   description:
-    "하루·한 주 정리용. 내 일정(날짜별), 내가 할 일(차례), 평가 빈칸, 다가오는 일(이후 7일), 그 사이의 이음을 한 번에 읽습니다.",
+    "내 하루·며칠의 첫 도구(정리·무엇부터·빈 시간·수업·시험 앞): 일정·겹침·빈 시간·할 일·마감·다가오는 일을 한 번에 읽음.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
@@ -225,7 +159,7 @@ const getMyDay = defineTool({
     const loadEvals = ctx.loadCourseEvaluations || loadCourseEvaluations;
     try {
       const [personal, school, schoolTodos, courseTodos] = await Promise.all([
-        loadPersonal(ctx.academyId, ctx.user._id, rangeStart, rangeEnd),
+        loadPersonal(ctx.academyId, ctx.user._id, rangeStart, rangeEnd, seasonId ? { seasonId } : {}),
         loadSchool(ctx.academyId, ctx.school._id, rangeStart, rangeEnd),
         loadSchoolTodos(ctx.academyId, ctx.school, ctx.user, seasonId || null),
         loadCourseTodos(ctx.academyId, ctx.school, ctx.user, seasonId || null),
@@ -242,7 +176,7 @@ const getMyDay = defineTool({
       // 수업 준비: 오늘(지난 날을 보면 오늘, 앞날을 보면 그 첫날)부터 7일 뒤까지 내 수업. events는 일정·학교 일정과 같은 순서(시각순).
       const prepFrom = from < today ? today : from;
       const prep = classPrepLines(events, prepFrom, addDays(prepFrom, AHEAD_DAYS - 1));
-      const asksLessonPrep = LESSON_PREP_RE.test(String(ctx.userMessage ?? ctx.message ?? ""));
+      const lessonPrep = asksLessonPrep(message);
       const ahead = events.filter((item) => {
         const span = eventSpan(item);
         return span && span.from > to && item.kind !== "class";
@@ -330,14 +264,14 @@ const getMyDay = defineTool({
         overdueLines,
         directLines,
         approvalLines: lines.filter((line) => /^결재:/.test(line)),
-        free: blocks.length && lines.length ? { blocks, tasks: lines } : null,
+        free: blocks.length ? { blocks, tasks: lines } : null,
       });
 
       // 답의 '챙길 것'은 코드가 고른 줄을 그대로 쓴다. 모델에게 mine·links·평가 빈칸을 섞어 쓰라고 하면
       // 저가 모델은 할 일 목록(수업 이름만 있는 줄)을 옮기고 이음을 버렸다(2026-12-12 하루 평가 2번).
       // 수업 준비를 말한 턴이면 가장 가까운 수업의 다음 차시 자료가 먼저 할 일이다. 평가 빈칸은 그 뒤로 둔다.
       const prepStep =
-        asksLessonPrep && prep.nearest
+        lessonPrep && prep.nearest
           ? `수업 준비: ${prep.nearest} 다음 차시 자료(지도안·학습지)부터 준비하기. 수업계획서의 다음 차시로 지도안 초안을 바로 써 드릴 수 있음`
           : "";
       if (prepStep) links.unshift(prepStep);
@@ -349,10 +283,11 @@ const getMyDay = defineTool({
       const classes = inRange.filter((item) => item.kind === "class").length;
       // 하루만 볼 때 그날 수업이 없으면(주말·휴일) 다음 수업 있는 날을 같이 준다. "오늘 없음"만으로는 다음 준비를 못 한다.
       const nextSchoolDay = days === 1 && !classes ? nextSchoolDayLine(events, to) : "";
-      const head = `${period}: 수업 ${classes}개, 일정 ${inRange.length - classes}건. 내가 할 일 ${mineCount}가지${
+      const firstClass = days === 1 ? inRange.find((item) => item.kind === "class" && !item.allDay) : null; // 첫 수업 시각(하루만)
+      const head = `${period}: 수업 ${classes}개${firstClass ? `(첫 수업 ${String(firstClass.start).slice(11, 16)})` : ""}, 일정 ${inRange.length - classes}건. 내가 할 일 ${mineCount}가지${
         aheadLines.length ? `, 이후 7일 다가오는 일 ${aheadLines.length}건` : ""
       }${clashes.length ? `, 시간 겹침 ${clashes.length}건` : ""}`;
-      const freeTime = blocks.length ? `${freeLine(blocks)}${workday?.source ? ` (기준: ${workday.source})` : " (시간표 양식이 없어 그날 첫 일정과 마지막 일정 사이로 셈, 점심시간이 들어 있을 수 있음)"}` : "";
+      const freeTime = blocks.length ? `${freeLine(blocks)}${workday?.source ? ` (기준: ${workday.source})` : " (시간표 양식이 없어 그날 첫 일정과 마지막 일정 사이로 셈, 점심시간이 들어 있을 수 있음)"}${blocks.schoolDay ? `. 「${blocks.schoolDay}」 날이라 시험 감독처럼 일정에 없는 일은 빼지 못함` : ""}` : "";
       // 읽지 못한 원천을 알린다. 없다고 말하지 않게(읽지 못한 것과 없는 것은 다르다).
       const notRead = extras.unread.map((key) => UNREAD_LABEL[key] || key);
       // 답이 꼭 옮길 사실은 시험 날짜 하나다. links는 '먼저 할 한 가지'의 근거라 사실로 붙이면 답 끝에 되풀이됐다(2026-12-11 하루 평가 2차).
@@ -366,7 +301,7 @@ const getMyDay = defineTool({
         notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "",
       ].join("");
       return {
-        summary: `${weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts })}${head}. 답은 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 하나씩 그대로 쓰세요.${extrasNote}${
+        summary: `${weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts })}${head}. 묻는 말에 맞춰 답하세요. 무엇부터·조언·빈 시간을 물으면 일정을 늘어놓지 말고 checklist에서 2~3개를 차례대로(시각·빈 시간과 함께) 권하세요. 정리를 물으면 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 그대로 쓰세요.${extrasNote}${
           links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
         }${
           nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""
