@@ -1,10 +1,12 @@
 name: alter-eval
 
 # 시험 서버가 직접 Alter를 잰다(backend/src/alter/eval/live/serverLiveRun.js). 브라우저 측정 화면 대신 쓴다.
-# 시작: Actions에서 손 실행, 또는 이슈·PR 댓글 첫 줄 `/alter-eval [set=…] [only=a,b] [failed]`.
-# 댓글은 허용 계정(저장소 변수 ALTER_EVAL_ALLOWED, 쉼표) 또는 OWNER·MEMBER만, 하루 회차 수는 ALTER_EVAL_DAILY_CAP(기본 6).
+# 기본 브랜치(dev)는 건드리지 않는다(사용자 결정, 2026-12-18). 그래서 dev에 있어야 켜지는 댓글 명령·화면 버튼은 쓰지 않고:
+#  - 시작: alter-eval-run 브랜치의 .github/alter-eval-request 파일을 바꿔 올리면 돈다. 첫 줄 `/alter-eval [set=…] [only=a,b] [failed]`.
+#  - 한 번 돈 뒤에는 API로 workflow_dispatch(ref: alter-eval-run)도 된다.
+# 브랜치에 쓸 수 있는 사람만 시작할 수 있다. 하루 회차 수는 ALTER_EVAL_DAILY_CAP(기본 6).
 # 이 로그는 공개다: 숫자와 떨어진 문제 id·까닭만 찍는다. 답 원문은 시험 서버에 남는다.
-# 필요한 것: 비밀값 ALTER_EVAL_USER_ID·ALTER_EVAL_PASSWORD(측정용 관리자), 변수 ALTER_EVAL_ACADEMY·ALTER_EVAL_SCHOOL.
+# 필요한 것: 비밀값 ALTER_EVAL_USER_ID·ALTER_EVAL_PASSWORD(측정용 관리자). 학원·학교는 변수로 바꿀 수 있고 기본은 alt·시험용 햇살.
 on:
   workflow_dispatch:
     inputs:
@@ -21,14 +23,13 @@ on:
         description: "지난 회차에서 떨어진 문제만(통과한 문제는 그 결과를 다시 씀)"
         type: boolean
         default: false
-  issue_comment:
-    types: [created]
+  push:
+    branches: [alter-eval-run]
+    paths: [".github/alter-eval-request"]
 
 permissions:
   contents: read
   actions: read
-  issues: write
-  pull-requests: write
 
 concurrency:
   group: alter-eval
@@ -36,25 +37,19 @@ concurrency:
 
 jobs:
   eval:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.comment.body, '/alter-eval')
     runs-on: ubuntu-latest
     timeout-minutes: 160
     steps:
-      # 기본 브랜치의 스크립트만 쓴다(댓글이 단 PR의 코드는 받지 않는다).
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: .github
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: 요청 읽기·허용·하루 상한
+      - name: 요청 읽기·하루 상한
         id: req
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          COMMENT_BODY: ${{ github.event.comment.body }}
-          COMMENT_USER: ${{ github.event.comment.user.login }}
-          COMMENT_ASSOC: ${{ github.event.comment.author_association }}
-          ALLOWED: ${{ vars.ALTER_EVAL_ALLOWED }}
           DAILY_CAP: ${{ vars.ALTER_EVAL_DAILY_CAP }}
           INPUT_SET: ${{ inputs.set }}
           INPUT_ONLY: ${{ inputs.only }}
@@ -65,21 +60,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ALTER_EVAL_BASE: ${{ vars.ALTER_EVAL_BASE }}
-          ALTER_EVAL_ACADEMY: ${{ vars.ALTER_EVAL_ACADEMY }}
-          ALTER_EVAL_SCHOOL: ${{ vars.ALTER_EVAL_SCHOOL }}
+          ALTER_EVAL_ACADEMY: ${{ vars.ALTER_EVAL_ACADEMY || 'alt' }}
+          ALTER_EVAL_SCHOOL: ${{ vars.ALTER_EVAL_SCHOOL || '시험용 햇살' }}
           ALTER_EVAL_USER_ID: ${{ secrets.ALTER_EVAL_USER_ID }}
           ALTER_EVAL_PASSWORD: ${{ secrets.ALTER_EVAL_PASSWORD }}
           EVAL_SET: ${{ steps.req.outputs.set }}
           EVAL_ONLY: ${{ steps.req.outputs.only }}
           EVAL_FAILED_ONLY: ${{ steps.req.outputs.failed_only }}
         run: node .github/scripts/alter-eval-run.mjs
-      - name: 댓글로 요약
-        if: always() && github.event_name == 'issue_comment' && (steps.req.outputs.ok == 'true' || steps.req.outputs.reply != '')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPLY: ${{ steps.req.outputs.reply }}
-          NUMBER: ${{ github.event.issue.number }}
-        run: |
-          if [ -n "$REPLY" ]; then printf '%s\n' "$REPLY" > alter-eval-summary.md; fi
-          [ -f alter-eval-summary.md ] || echo "Alter 측정이 요약 없이 끝났어요. Actions 실행 기록을 봐 주세요." > alter-eval-summary.md
-          gh api "repos/${{ github.repository }}/issues/$NUMBER/comments" -F body=@alter-eval-summary.md --silent
