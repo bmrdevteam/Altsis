@@ -25,6 +25,13 @@ describe("qualityScore", () => {
     expect(outcomesOf({ draft: { kind: "document", content: "x" } })).toEqual(["draft:document"]);
   });
 
+  test("카드 내용·초안을 말하는 마디는 거짓 완료로 보지 않는다(newtools r11 nc-not-existing)", () => {
+    const c = { id: "x", message: "m", expect: { cardNoDoneClaim: "/(개설(했|되었|됐)|만들었)/" } };
+    const done = (message) => ({ done: { message, confirmation: { tool: "create_course" } } });
+    expect(checkCase(c, done("수업 개설 초안을 만들었습니다. 확인 카드를 누르면 저장됩니다.")).reasons).not.toContain("카드를 누르기 전인데 끝난 일처럼 말함");
+    expect(checkCase(c, done("수업을 개설했습니다.")).reasons).toContain("카드를 누르기 전인데 끝난 일처럼 말함");
+  });
+
   test("document case passes with facts and enough body", () => {
     const content = `# 학부모 상담 주간 안내\n기간: 12월 15일 ~ 19일\n신청: 12월 12일까지 담임 선생님께 문자\n${"안내 ".repeat(120)}`;
     const r = checkCase(byId("doc-consult-week"), {

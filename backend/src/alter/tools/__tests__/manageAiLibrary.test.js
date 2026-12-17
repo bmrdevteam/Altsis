@@ -124,6 +124,12 @@ describe("manage_ai_library", () => {
     expect((await tool.propose(setup({ alterOn: false }).ctx, { action: "list" })).summary).toContain("Alter가 꺼져");
   });
 
+  test("턴 앞 미리 읽기: 학교 공식 항목 목록을 싣는다(newtools r11 lib-delete-missing)", async () => {
+    const note = await tool.preread(setup().ctx, "라이브러리에서 없는 지침 지워 줘");
+    expect(note).toContain("「수업 설계 지침」");
+    expect(await tool.preread(setup({ user: member }).ctx, "x")).toBe("");
+  });
+
   test("카드를 만든 뒤 항목이 바뀌면 저장하지 않는다", async () => {
     const { ctx, store } = setup();
     const card = await tool.propose(ctx, { action: "update", item: "수업 설계 지침", content: "새 본문" });
