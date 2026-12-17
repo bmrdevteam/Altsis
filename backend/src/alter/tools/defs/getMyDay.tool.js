@@ -15,6 +15,7 @@ import { clip } from "../lib/compact.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { evaluationGapLines, notStartedLabels, studentGapNote } from "../lib/evaluationGaps.js";
+import { meetingStudentNote } from "../lib/meetingPrep.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { particle } from "../../core/particle.js";
 import { studentOf } from "../lib/sharedAppointment.js";
@@ -201,17 +202,10 @@ const getMyDay = defineTool({
       // 상담 제목에 학생 이름이 있으면 그 학생의 내 수업 평가 빈칸을 읽어 '상담 전 준비'에 잇는다.
       const meetingEvent = [...inRange, ...ahead].find((item) => MEETING_RE.test(item?.title || ""));
       const meetingStudent = meetingEvent ? studentOf(meetingEvent.title) : "";
-      let meetingNote = "";
-      if (meetingStudent && seasonId) {
-        const found = await loadEvals({
-          academyId: ctx.academyId,
-          schoolId: ctx.school._id,
-          seasonId,
-          userId: ctx.user._id,
-          student: meetingStudent,
-        }).catch(() => null);
-        meetingNote = studentGapNote(meetingStudent, found, notStarted);
-      }
+      const meetingNote = await meetingStudentNote(
+        { academyId: ctx.academyId, schoolId: ctx.school._id, seasonId, user: ctx.user, registration: ctx.registration },
+        { name: meetingStudent, notStarted, loadEvals, loadRecords: ctx.loadStudentRecords }
+      );
       // 일정·할 일 밖의 원천(리마인더·받은 메시지·내 활동 마감)과 시간 셈(겹침·빈 시간·바쁜 날).
       const now = ctx.now ? new Date(ctx.now) : new Date();
       // 받은 것(채팅·알림)은 오늘 하루를 볼 때만 읽는다. 한 주 미리 보기는 일정과 할 일로 충분하다.
