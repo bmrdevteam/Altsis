@@ -40,6 +40,7 @@ const MIN_REASON = 20;
  *   래칫은 "이 PR이 파일을 키우지 않기"다. 합친 결과가 기준선보다 커도, 대상 브랜치에 이미 그만큼 있었거나
  *   PR 쪽 브랜치의 파일이 기준선 안이면 이 PR이 키운 것이 아니다(남은 차이는 대상 브랜치에 먼저 들어간 내용).
  *   작업 브랜치(sweep)의 기준선만 보면, 다른 기능이 먼저 들어간 시험 서버 브랜치로 가는 반영 PR이 실패했다.
+ *   inherited: 작업 PR에서 대상 브랜치에 이미 상한을 넘어 있던 파일(이 PR은 키우지 않음). 실패가 아니라 나눌 일 목록이다.
  */
 export const checkSizes = (
   sizes,
@@ -49,6 +50,7 @@ export const checkSizes = (
 ) => {
   const errors = [];
   const shrunk = [];
+  const inherited = [];
   const base = baseline?.files || {};
   const allowed = exceptions?.files || {};
   for (const [file, lines] of Object.entries(sizes)) {
@@ -61,6 +63,21 @@ export const checkSizes = (
       if (Number.isInteger(onTarget) && onTarget < base[file] && lines > onTarget) {
         errors.push(
           `${file}: 대상 브랜치의 ${onTarget}줄에서 ${lines}줄로 늘었습니다(기준선 ${base[file]}줄 안이어도 줄어든 파일은 다시 늘 수 없습니다).${pinned ? ` ${pinned.hint}` : " 늘린 책임을 새 파일로 나누세요."}`
+        );
+        continue;
+      }
+    }
+    // 대상 브랜치에서 이미 상한을 넘은 파일은 이 PR이 키우지 않은 만큼은 통과시키고 따로 알린다(2026-12-17 사용자 「검사 바꾸기」).
+    // 전에는 작업 PR마다 손대지 않은 큰 파일 10개로 실패해, 실패가 이 PR의 문제인지 알 수 없었다. 나누는 일은 따로 한다.
+    if (ratchetOnTarget && lines > limit) {
+      const onTarget = targetSizeOf(file);
+      if (Number.isInteger(onTarget) && onTarget > limit) {
+        if (lines <= onTarget) {
+          inherited.push(`${file}: 대상 브랜치에서 이미 ${onTarget}줄(상한 ${limit}줄)`);
+          continue;
+        }
+        errors.push(
+          `${file}: 대상 브랜치에서 이미 상한 ${limit}줄을 넘은 ${onTarget}줄인데 ${lines}줄로 더 늘렸습니다.${pinned ? ` ${pinned.hint}` : " 늘린 책임을 새 파일로 나누세요."}`
         );
         continue;
       }
@@ -95,7 +112,7 @@ export const checkSizes = (
     if (!Object.prototype.hasOwnProperty.call(base, file)) errors.push(`${file}: 이름을 박은 상한이 기준선에 없습니다.`);
   }
   const gone = Object.keys(base).filter((file) => !Object.prototype.hasOwnProperty.call(sizes, file));
-  return { errors, shrunk, gone };
+  return { errors, shrunk, gone, inherited };
 };
 
 /** 기준선을 낮추기만 한다. 늘거나 새로 생긴 파일은 올리지 않는다. 없어진 파일은 뺀다. */
