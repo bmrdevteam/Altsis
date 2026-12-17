@@ -95,12 +95,14 @@ export default defineTool({
       .filter((item) => item.label)
       .slice(0, 6);
     // 고를 것이 하나뿐이면 묻지 않는다. 같은 카드를 두 번 다시 부르다 멈췄다(2026-12-16 기준선 3회차).
-    const only = options.length === 1 && options[0];
+    // 다만 allowText: true로 부른 카드는 고르기가 아니라 적어 받는 질문(제목·본문 같은 값)이라 보기 하나여도 묻는다:
+    // 막으면 모델이 같은 질문을 다시 부르다 글로 물었다(newtools 8회차 lib-create-bare 6.05 Alt).
+    const only = options.length === 1 && rawArgs.allowText !== true && options[0];
     if (only) {
-      const note = `고를 것이 「${only.label}」 하나뿐이라 묻지 않았습니다. 그것으로 이어서 하고, 답에서 무엇으로 했는지 밝히세요.`;
+      const note = `고를 것이 「${only.label}」 하나뿐이라 묻지 않았습니다. 그것으로 이어서 하고, 답에서 무엇으로 했는지 밝히세요. 고르기가 아니라 값을 적어 받아야 하면 allowText: true로 부르세요.`;
       return { summary: note, error: note };
     }
-    if (!question || options.length < 2) {
+    if (!question || options.length < (rawArgs.allowText === true ? 1 : 2)) {
       return { summary: "질문과 선택지 두 개 이상이 필요합니다.", error: "질문과 선택지 두 개 이상이 필요합니다." };
     }
     // 이 턴에 읽은 지금 값(설정의 현재 상태)은 고르는 데 필요한 사실이다. 질문에 없으면 카드에 붙인다.

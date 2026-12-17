@@ -73,7 +73,7 @@ describe("manage_ai_library", () => {
   test("만들기: 화면과 같은 컨트롤러로 학교 공식 글 항목을 저장하고 고른 스킬에 연결된다고 적는다", async () => {
     const { ctx, calls } = setup();
     const { card, done, verified } = await run(ctx, { action: "create", title: "평가 문장 규칙", content: "학생 이름 대신 학생으로", kind: "instruction", skills: ["evaluation-draft"] });
-    expect(card.summary).toBe("학교 공식 지침 「평가 문장 규칙」을 만듭니다(평가).");
+    expect(card.summary).toBe("학교 공식 지침 「평가 문장 규칙」을 만들고, 저장하면 평가 스킬에 바로 연결됩니다(연결을 따로 부르지 않음).");
     expect(card.card.note).toContain("그 스킬에 바로 연결");
     expect(calls).toEqual([["create", { _id: "s1" }, { title: "평가 문장 규칙", content: "학생 이름 대신 학생으로", kind: "instruction", skillTags: ["evaluation-draft"] }]]);
     expect(done.refresh).toBe("library,school");
