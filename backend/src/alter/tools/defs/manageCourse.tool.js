@@ -30,15 +30,22 @@ const COURSE_SCAN = 300;
 const COURSE_FIELDS = "classTitle user teachers count limit classroom school season";
 // 수업 수정 화면이 보내는 필수 칸. 바꾸는 칸 말고는 지금 값을 그대로 넘긴다.
 const KEEP_FIELDS = ["classTitle", "time", "point", "classroom", "subject", "teachers", "info", "limit"];
+// 칸 하나만 바꾸는 일: 저장할 칸, 입력 값 이름, 말할 이름.
+const FIELD_EDITS = {
+  limit: { field: "limit", arg: "limit", label: "수강정원" },
+  classroom: { field: "classroom", arg: "classroom", label: "강의실" },
+  rename: { field: "classTitle", arg: "title", label: "수업 이름" },
+};
 
 const input = z
   .object({
     course: z.string().trim().min(1).max(80).describe("수업 이름(사용자가 말한 그대로)"),
-    action: z.enum(["invite", "limit", "classroom", "time", "delete"]).describe("invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기, time 수업 시간(요일·교시) 바꾸기, delete 수업 지우기"),
+    action: z.enum(["invite", "limit", "classroom", "time", "rename", "delete"]).describe("invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, delete 수업 지우기"),
     students: z.array(z.string().trim().min(1).max(40)).max(MAX_INVITE).optional().describe("invite: 초대할 학생 이름"),
     limit: z.number().int().min(0).max(999).optional().describe("limit: 새 수강정원(0은 제한 없음)"),
     classroom: z.string().trim().max(40).optional().describe("classroom: 새 강의실 이름(빈 글은 강의실 없음)"),
     periods: z.array(z.string().trim().min(1).max(20)).max(20).optional().describe("time: 바꾼 뒤 수업 시간 전체(예: [\"월 3교시\", \"수 4교시\"])"),
+    title: z.string().trim().min(1).max(80).optional().describe("새 이름"),
   })
   .strict();
 
@@ -188,6 +195,7 @@ const planEdit = async (ctx, target, course, data) => {
   const syllabus = await loadSyllabus(ctx, course._id);
   if (!syllabus) return { error: "그 수업을 찾지 못했습니다." };
   if (data.action === "time") return planCourseTime(ctx, syllabus, data.periods);
+  if (data.action === "rename") return planRename(target, syllabus, data.title);
   const count = Number(syllabus.count) || 0;
   if (data.action === "limit") {
     if (data.limit === undefined) return { error: "새 수강정원(limit, 0은 제한 없음)을 사용자에게 물으세요." };
@@ -215,11 +223,24 @@ const planEdit = async (ctx, target, course, data) => {
   };
 };
 
+/** 수업 이름 바꾸기(#1159 47R). 수업 화면 「수정」의 이름 칸과 같은 저장(updateV2)이며 수강 신청에도 새 이름이 퍼진다. */
+const planRename = (target, syllabus, title) => {
+  if (!title) return { error: "새 수업 이름(title)을 사용자에게 물으세요." };
+  if (title === syllabus.classTitle) return { error: `수업 이름은 이미 「${title}」입니다.` };
+  const twin = target.courses.find((row) => idText(row) !== idText(syllabus) && squash(row.classTitle) === squash(title));
+  return {
+    summary: `「${syllabus.classTitle}」 수업 이름을 ${quoteWith(title, "으로/로")} 바꿉니다(수강생 ${Number(syllabus.count) || 0}명의 수강 신청에도 새 이름이 들어감).${twin ? " 이번 학기에 같은 이름 수업이 이미 있습니다." : ""}`,
+    input: { course: idText(syllabus), action: "rename", title },
+    pin: pinOf([idText(syllabus), "rename", syllabus.classTitle]),
+    card: { fields: [{ label: "수업 이름", value: title, before: syllabus.classTitle }], ...(twin ? { note: "이번 학기에 같은 이름 수업이 이미 있습니다." } : {}) },
+  };
+};
+
 const plan = async (ctx, data) => {
   const target = await loadTarget(ctx);
   const picked = pickCourse(ctx, target, data.course);
   if (picked.error) return { error: picked.error };
-  if (data.action === "delete") return planCourseDelete(target, await loadSyllabus(ctx, picked.course._id));
+  if (data.action === "delete") return planCourseDelete(target, await loadSyllabus(ctx, picked.course._id), ctx.user?._id);
   return data.action === "invite" ? planInvite(ctx, target, picked.course, data) : planEdit(ctx, target, picked.course, data);
 };
 
@@ -248,7 +269,7 @@ const manageCourse = defineTool({
   label: "수업 운영",
   activity: "수업 정보를 준비하는 중",
   description:
-    "이번 학기 내 수업(개설했거나 멘토인 수업)에 학생을 수강생으로 초대하거나(invite, 수업 화면의 「초대」와 같음), 수강정원(limit)·강의실(classroom)·수업 시간(time, 수강생 없는 수업만)을 바꾸거나, 수강생 없는 수업을 지웁니다(delete). 이 수업만 바뀌고 학기 권한은 바뀌지 않습니다.",
+    "이번 학기 내 수업(개설했거나 멘토인 수업)에 학생을 수강생으로 초대하거나(invite, 수업 화면의 「초대」와 같음), 수강정원(limit)·강의실(classroom)·수업 시간(time, 수강생 없는 수업만)·이름(rename)을 바꾸거나, 수강생 없는 수업을 지웁니다(delete). 이 수업만 바뀌고 학기 권한은 바뀌지 않습니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -265,7 +286,7 @@ const manageCourse = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "한 수업에 학생 넣기(초대)·수강정원·강의실·수업 시간 바꾸기: manage_course. 학기 수강신청 권한(change_setting)으로 대신하지 마세요.",
+    "한 수업의 학생 초대·수강정원·강의실·시간·이름 바꾸기: manage_course. 학기 수강신청 권한(change_setting)으로 대신하지 마세요.",
     // #1199: 기능이 없다고 하거나 학생 초대·강의실 같은 다른 일을 보기로 내밀었다. 화면에는 있다(수업 수정의 「교사」 칸).
     "수업 담당 교사 바꾸기·더하기는 Alter가 저장하지 않습니다. 수업 화면 「수정」의 「교사」 칸 옆 「수정」에서 교사를 고르고 저장합니다(그 수업 교사나 학교 관리자, 새 교사가 승인해야 승인 완료). 기능이 없다고 하거나 초대·강의실을 보기로 주지 마세요.",
   ],
@@ -291,7 +312,9 @@ const manageCourse = defineTool({
     if (!course) throw new AlterError("FORBIDDEN", 403, "이 수업을 고칠 권한이 없어졌거나 수업을 찾지 못했습니다.");
     const syllabus = await loadSyllabus(ctx, course._id);
     if (!syllabus) throw new AlterError("NOT_FOUND", 404, "그 수업을 찾지 못했습니다.");
-    const link = { kind: "page", title: `「${String(syllabus.classTitle).slice(0, 30)}」 열기`, path: `/courses/${mentorOf(syllabus, ctx.user?._id) || target.manager ? "mentoring" : "created"}/${idText(syllabus)}` };
+    // 바로가기 단추 이름은 저장 뒤 이름이다(49R: 이름을 바꾼 뒤에도 옛 이름 「… 열기」가 남음).
+    const linkTo = (title) => ({ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: `/courses/${mentorOf(syllabus, ctx.user?._id) || target.manager ? "mentoring" : "created"}/${idText(syllabus)}` });
+    const link = linkTo(syllabus.classTitle);
     if (data.action === "invite") {
       const ids = (data.students || []).map(String);
       if (pin && pinOf([idText(syllabus), [...ids].sort()]) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드와 초대할 학생이 다릅니다. 다시 요청해 주세요.");
@@ -330,21 +353,22 @@ const manageCourse = defineTool({
     }
     if (data.action === "time") return commitTime(ctx, syllabus, data, pin, link);
     if (data.action === "delete") return commitCourseDelete(ctx, syllabus, pin, await syllabusApi(ctx));
-    const before = data.action === "limit" ? [idText(syllabus), "limit", Number(syllabus.limit) || 0, Number(syllabus.count) || 0] : [idText(syllabus), "classroom", String(syllabus.classroom || "")];
+    const edit = FIELD_EDITS[data.action];
+    const before = data.action === "limit" ? [idText(syllabus), "limit", Number(syllabus.limit) || 0, Number(syllabus.count) || 0] : [idText(syllabus), data.action, String(syllabus[edit.field] || "")];
     if (pin && pinOf(before) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 수업 정보가 바뀌었습니다. 지금 값을 다시 보고 요청해 주세요.");
     const body = Object.fromEntries(KEEP_FIELDS.map((key) => [key, syllabus[key]]));
-    if (data.action === "limit") body.limit = data.limit;
-    else body.classroom = data.classroom;
+    body[edit.field] = data[edit.arg];
     const api = await syllabusApi(ctx);
     await callController(api.updateV2, {
       user: ctx.user,
       params: { _id: idText(syllabus) },
       body,
-      label: data.action === "limit" ? "수강정원 바꾸기" : "강의실 바꾸기",
+      label: `${edit.label} 바꾸기`,
       forbidden: "이 수업 정보를 고칠 권한이 없습니다. 강의계획서 권한은 학교 관리자가 정합니다.",
     });
-    const what = data.action === "limit" ? `수강정원을 ${limitText(data.limit)}${particle(limitText(data.limit), "으로/로")}` : `강의실을 ${data.classroom || "없음"}${particle(data.classroom || "없음", "으로/로")}`;
-    return { summary: `「${syllabus.classTitle}」의 ${what} 바꿨습니다.`, links: [link], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
+    const shown = data.action === "limit" ? limitText(data.limit) : data[edit.arg] || "없음";
+    const to = data.action === "rename" ? quoteWith(shown, "으로/로") : `${shown}${particle(shown, "으로/로")}`;
+    return { summary: `「${syllabus.classTitle}」의 ${edit.label}${particle(edit.label, "을/를")} ${to} 바꿨습니다.`, links: [linkTo(body.classTitle)], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
   },
   // 저장 뒤 다시 읽기(#879): 수업을 다시 읽어 수강생·정원·강의실이 요청대로인지 본다.
   async verify(ctx, data, done) {
@@ -359,8 +383,9 @@ const manageCourse = defineTool({
       return miss ? { ok: false, note: `초대한 학생 ${miss}명이 수강생 명단에 없습니다.` } : { ok: true };
     }
     if (data.action === "time") return sameTime(syllabus, data.periods || []) ? { ok: true } : { ok: false, note: "수업 시간이 요청과 다릅니다." };
-    const same = data.action === "limit" ? Number(syllabus.limit) === Number(data.limit) : String(syllabus.classroom || "") === String(data.classroom || "");
-    return same ? { ok: true } : { ok: false, note: data.action === "limit" ? "수업의 수강정원이 요청과 다릅니다." : "수업의 강의실이 요청과 다릅니다." };
+    const edit = FIELD_EDITS[data.action];
+    const same = data.action === "limit" ? Number(syllabus.limit) === Number(data.limit) : String(syllabus[edit.field] || "") === String(data[edit.arg] || "");
+    return same ? { ok: true } : { ok: false, note: `수업의 ${edit.label}${particle(edit.label, "이/가")} 요청과 다릅니다.` };
   },
 });
 

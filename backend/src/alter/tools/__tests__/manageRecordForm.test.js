@@ -161,7 +161,8 @@ describe("manage_record_form(#1159 P0-1)", () => {
     expect(body.formArchive[1].fields[1]).toEqual({ label: "시간", type: "input-number", options: [], runningTotal: false, total: true });
     expect(done.summary).toBe("새 기록 항목 「상담 기록」을 만들었습니다(누적, 날짜(글), 내용(글); 관리자 없음, 교사 담당 학생 조회·수정, 학생 없음).");
     expect(done.refresh).toBe("recordForm");
-    expect(done.links).toEqual([{ kind: "page", title: "학교 관리 「기록」 탭", path: "/admin/schools/s1#기록" }]);
+    // 바로가기는 만든 항목의 편집 창을 바로 연다(?item=, 화면 useOpenItemFromUrl).
+    expect(done.links).toEqual([{ kind: "page", title: "「상담 기록」 기록 항목 열기", path: `/admin/schools/s1?item=${encodeURIComponent("상담 기록")}#기록` }]);
     expect(await tool.verify(ctx, plan.input, done)).toEqual({ ok: true });
     school.formArchive = school.formArchive.slice(0, 2);
     expect(await tool.verify(ctx, plan.input, done)).toEqual({ ok: false, note: "기록 양식이 저장한 내용과 다릅니다." });
@@ -377,7 +378,9 @@ describe("manage_record_form 턴 앞 미리 읽기", () => {
     expect(note).toContain("[학교 기록 양식 항목(코드가 턴 앞에 미리 읽음)]");
     expect(note).toContain("「[측정] 없는 항목」");
     expect(note).toContain("도구를 부르지 말고 없다고 답합니다");
-    expect(note).toContain("add_item action으로 바로 만드세요");
+    expect(note).toContain("add_item action으로 바로 확인 카드를 내세요");
+    // 만들 수 있는지 묻는 말도 카드로 답한다(#1159 47R ④: 「직접 만들 수 있습니다」로 끝남).
+    expect(note).toContain("만들 수 있는지 묻는 말");
   });
   test("학교 관리자가 아니면 빈 글", async () => {
     const { ctx } = setup(member);

@@ -49,6 +49,18 @@ describe("답을 상태와 대조하기", () => {
     expect(calls).toBe(0);
   });
 
+  test("읽기만 한 턴에 되돌린 뒤에도 이번 턴에 바꿨다고 하면 기록에 맞게 고친다(#1767 49R)", async () => {
+    const text = "「[피클 시험] 49R 보드B/[피클 시험] 49R 투표B」 활동의 공개 여부를 공개로 바꿨습니다.";
+    let seen = "";
+    const generate = async (turn) => {
+      seen = turn.messages[0].content;
+      return { text: "「[피클 시험] 49R 보드B/[피클 시험] 49R 투표B」 활동의 공개 여부는 아직 바꾸지 않았습니다." };
+    };
+    const out = await checkAgainstOutcome({ text, outcome: { state: "read" }, generate });
+    expect(out.changed).toBe(true);
+    expect(seen).toContain("저장·게시·변경·삭제·전송된 것은 하나도 없고");
+  });
+
   test("후처리 단계는 상태를 결과에 싣고 카드 결과 줄을 뺀다", async () => {
     const state = { result: { text: "넣을게요. [확인 카드: 사용자가 눌러 반영함]", steps: [{ name: "create_calendar_event", status: "done" }], confirmation: { title: "일정" } } };
     const out = await OUTCOME_STEP.run(state, { mode: "chat", writeTools, reviewGenerate: async () => ({ text: "OK" }) });

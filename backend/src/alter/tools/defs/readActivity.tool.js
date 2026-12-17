@@ -65,11 +65,15 @@ const preread = async (ctx, message) => {
   const names = [...new Set(quotedNames(message).map(squash).filter(Boolean))].slice(0, 3);
   if (!names.length || !(await gateTeacher(ctx)).ok) return "";
   const visible = await loadVisible(ctx);
-  const read = names.map((name) => visible.filter((pair) => squash(pair.form.title) === name)).filter((hits) => hits.length === 1).map((hits) => activityView(hits[0]));
-  if (!read.length) return "";
+  // 이름이 똑같은 활동이 여럿이면(같은 이름으로 두 번 만들거나 복사) 그 이름을 통째로 건너뛰어, 원본·사본 비교에서
+  // 아무것도 읽지 못한 채 「확인하지 못했다」고 답했다(#1521 47R). 같은 이름은 모두 읽고 id·보드로 가른다(이름당 3개까지).
+  const groups = names.map((name) => visible.filter((pair) => squash(pair.form.title) === name).slice(0, 3)).filter((hits) => hits.length);
+  if (!groups.length) return "";
+  const lines = groups.flatMap((hits) => hits.map((hit) => `${viewLine(activityView(hit))}${hits.length > 1 ? ` (같은 이름 ${hits.length}개 중 하나, id ${idText(hit.form)})` : ""}`));
   return [
     "[활동 문항·설정(코드가 턴 앞에 미리 읽음)]",
-    ...read.map(viewLine),
+    ...lines,
+    ...(groups.some((hits) => hits.length > 1) ? ["이름이 똑같은 활동이 여럿이면 보드·id로 가르고, 어느 것인지 갈라야 답이 달라질 때만 사용자에게 물으세요."] : []),
     "이 내용으로 답할 수 있으면 read_activity를 다시 부르지 말고 이 문항·설정을 근거로 답하세요. 이 활동들은 보드 활동이며 학교 기록 양식·관리자 양식이 아닙니다.",
   ].join("\n");
 };

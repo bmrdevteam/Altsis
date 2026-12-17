@@ -63,7 +63,7 @@ const loadBoards = (ctx, { edit = false } = {}) =>
 const chooseBoard = async (ctx, name, opts) => {
   const boards = await loadBoards(ctx, opts);
   if (!boards.length) return { error: "글을 쓸 수 있는 보드가 없습니다. 보드 관리자에게 글쓴이 권한을 받아야 합니다." };
-  const picked = pickBoard(boards, name, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "" });
+  const picked = pickBoard(boards, name, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard: ctx.heard });
   if (picked.board || picked.said) return picked.board ? { board: picked.board } : missingBoardAsk(ctx, { phrase: picked.said, candidates: picked.candidates, what: "쓸" });
   const names = (picked.candidates || []).map((board) => `「${boardLabel(board)}」`).join(", ");
   if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 글을 쓸 수 있는 보드가 없습니다. 쓸 수 있는 보드: ${names}.` };
@@ -237,8 +237,8 @@ const plan = async (ctx, asked) => {
     const lead = firstLine(data.content);
     const twin = await sameTitlePost(ctx, board, data);
     const shape = `${lengthNote(data.content)}${lead ? `, 첫 줄 "${lead}"` : ""}`;
-    // 공개는 사용자 말이 정한다(모델이 publish를 넣어도 말에 없으면 초안). 글마다 그 제목이 든 문장을 본다(#1474).
-    const publish = Boolean(data.publish) && asksToPublishNew(wordsAbout(ctx?.taskRequest || ctx?.userMessage, data.title, "공개"), ctx);
+    // 공개는 사용자 말이 정한다(모델이 publish를 넣어도 말에 없으면 초안, 빠뜨려도 말에 있으면 공개, #1757). 글마다 그 제목이 든 문장을 본다(#1474).
+    const publish = asksToPublishNew(wordsAbout(ctx?.taskRequest || ctx?.userMessage, data.title, "공개"), ctx);
     const { publish: _asked, ...rest } = data;
     if (publish) {
       const alertWords = await alertWordsFor(ctx, board);

@@ -77,10 +77,10 @@ describe("「이 양식 저장됐어?」(#846 45R)", () => {
 describe("기록 양식 항목 다시 열기(#846 45R)", () => {
   const school = { formArchive: [{ label: "[피클 시험] 45R 임시 기록" }, { label: "소감" }], deletedFormArchive: [] };
   const ctx = { academyId: "a", school: { _id: "s1" }, user: { _id: "u1", auth: "admin" }, deps: { loadRecordFormSchool: async () => school } };
-  it("이름이 기록 양식 항목이면 학교 관리 「기록」 탭 바로가기를 준다", async () => {
+  it("이름이 기록 양식 항목 하나면 그 항목 편집 창을 여는 바로가기를 준다(#1159 49R)", async () => {
     const out = await recordFormElsewhere(ctx, "'[피클 시험] 45R 임시 기록'");
     expect(out.summary).toContain("기록 양식 항목");
-    expect(out.links[0].path).toBe("/admin/schools/s1#기록");
+    expect(out.links[0]).toEqual({ kind: "page", title: "「[피클 시험] 45R 임시 기록」 기록 항목 열기", path: `/admin/schools/s1?item=${encodeURIComponent("[피클 시험] 45R 임시 기록")}#기록` });
     expect(await recordFormElsewhere(ctx, "없는 양식")).toBeNull();
     expect(await recordFormElsewhere({ ...ctx, user: { _id: "t", auth: "member", schools: [] } }, "소감")).toBeNull();
   });

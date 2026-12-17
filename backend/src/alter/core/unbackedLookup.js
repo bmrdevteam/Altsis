@@ -132,18 +132,25 @@ export const doneWriteClaims = (text) =>
     .slice(0, 2);
 
 /**
- * 되돌릴 까닭. 없으면 빈 배열. 이번 턴에 도구를 하나라도 불렀으면 넘어간다: 쓰기 도구면 그 결과가 말하고,
- * 읽기 도구면 읽은 사실(남이 한 일)을 전하는 답일 수 있어서다. #1482처럼 도구 없이 끝낸 턴만 본다.
+ * 되돌릴 까닭. 없으면 빈 배열. 쓰기 도구를 불렀으면 그 결과가 말한다(카드 전 「했다」는 agent/outcomeCheck.js).
+ * 읽기 도구만 불렀으면 읽은 사실(남이 한 일)을 전하는 답일 수 있어 넘어가되, 사용자가 이번 말에서 바꿔·만들어 달라고 했으면
+ * 본다(#1767: 「활동을 공개로 바꿔 줘」에 설정 찾기만 읽고 change_setting 없이 「공개로 바꿨습니다」라고 답함).
+ * 초안을 만든 턴은 실행 고리가 이 검사 전에 넘긴다(agent/finalChecks.js quiet).
  * @returns {Array<{ tool: string, why: string }>}
  */
-export const unbackedWrite = ({ text, called, byName }) => {
+export const unbackedWrite = ({ text, called, byName, asksWrite = false }) => {
   const claims = doneWriteClaims(text);
   if (!claims.length) return [];
-  if ([...(called || [])].some((name) => byName?.has(name))) return [];
+  const tools = [...(called || [])].filter((name) => byName?.has(name));
+  if (tools.some((name) => byName.get(name)?.readOnly === false)) return [];
+  if (tools.length && !asksWrite) return [];
   const quoted = claims.map((one) => `"${one.slice(0, 60)}"`).join(", ");
+  // 실린 쓰기 도구 이름을 함께 준다. 「알맞은 쓰기 도구」만 말하면 저가 모델이 같은 답을 되풀이했다(#1767 49R).
+  const names = typeof byName?.keys === "function" ? [...byName.keys()] : [];
+  const writes = names.filter((name) => byName.get(name)?.readOnly === false).slice(0, 12);
   return [
     {
-      tool: "알맞은 쓰기 도구",
+      tool: writes.length ? `알맞은 쓰기 도구(이번 턴에 쓸 수 있는 것: ${writes.join(", ")})` : "알맞은 쓰기 도구",
       why: `이번 턴에 쓰기 도구를 부르지 않아 아무것도 저장되지 않았는데 답의 다음 문장은 저장을 마친 것처럼 말합니다: ${quoted}. 이번 요청이 쓰기면 그 쓰기 도구를 불러 확인 카드를 내고(처음 요청의 개수·대상 그대로), 앞 턴 카드가 한 일이면 「앞서」로 밝혀 답을 고쳐 쓰세요. 쓸 도구가 없으면 저장하지 않았다고 답하세요`,
     },
   ];
