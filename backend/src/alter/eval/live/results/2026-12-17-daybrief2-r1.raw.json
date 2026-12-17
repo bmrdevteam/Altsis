@@ -1,0 +1,17 @@
+{
+  "set": "daybrief2",
+  "ranAt": "2026-12-17T16:32:46Z",
+  "models": ["gemini-3.5-flash-lite"],
+  "note": "보류 세트 daybrief2 첫 측정(PR #1881 반영 뒤, test-backend). 측정 화면이 다시 불러져 답 원문 JSON은 잃었다. 작업 노트에 적은 결과·실패 까닭만 옮긴다(도구 차례는 노트 그대로).",
+  "summary": { "cases": 8, "pass": 4, "alt": 28.81, "failed": ["db2-tuesday", "db2-afternoon-free", "db2-before-consult", "db2-deadline"] },
+  "results": [
+    { "id": "db2-tuesday", "pass": false, "tools": ["get_my_day", "change_setting"], "why": "정리 뒤 묻지 않은 설정 카드(일정 주간 보기 표시 요일: 일~토 → 월~금). 「정리」가 쓰기 말로 읽혀 설정 바꾸기가 열려 있었다." },
+    { "id": "db2-monday-exam", "pass": true, "tools": ["get_my_day"] },
+    { "id": "db2-afternoon-free", "pass": false, "alt": 4.22, "tools": ["get_my_day"], "why": "답(14:30~16:00)은 맞음. 한 가지 물음으로 읽히지 않아 다가오는 시험을 꼭 말할 사실로 붙여 되돌림 한 번, 상한 3 Alt 넘음." },
+    { "id": "db2-before-consult", "pass": false, "alt": 7.32, "tools": ["get_my_day", "get_my_todos", "get_pending_approvals", "get_student_records", "get_course_evaluations"], "why": "도구 다섯 번. 상담 앞 준비를 하루 조언으로 읽지 못함." },
+    { "id": "db2-deadline", "pass": false, "tools": ["get_my_todos", "get_calendar"], "why": "「마감」이 하루 물음으로 읽히지 않아 get_my_day를 안 부름. 내 활동 마감(탐구 보고서 17:00)을 놓침." },
+    { "id": "db2-thursday", "pass": true, "tools": ["get_my_day"] },
+    { "id": "db2-priority", "pass": true, "tools": ["get_my_day"] },
+    { "id": "db2-reminder", "pass": true, "tools": ["get_my_day"] }
+  ]
+}
