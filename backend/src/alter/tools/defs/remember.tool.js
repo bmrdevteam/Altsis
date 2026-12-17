@@ -16,11 +16,12 @@ import {
   MEMORY_LIMITS,
 } from "../../../services/alterMemories.js";
 import { assertNotInSchoolContext, canWriteSchoolMemory, createSchoolMemory } from "../../../services/alterSchoolMemories.js";
-import { keepQuotedName } from "../../core/quotedName.js";
+import { keepQuotedName, withoutQuoted } from "../../core/quotedName.js";
+import { asksToChange, isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { readMemory } from "../lib/savedRead.js";
-import { pickStore, saysMemory, schoolOf, STORE_LABEL, STORES, storeName } from "../lib/memoryStores.js";
+import { pickStore, saysMemory, schoolOf, STORE_LABEL, STORES, storeName, withoutStoreWords } from "../lib/memoryStores.js";
 import { commitMemoryEdit, proposeMemoryEdit } from "../lib/memoryEdit.js";
 
 const input = z
@@ -44,7 +45,17 @@ const input = z
 const ASKED_RE =
   /(기억\s*(좀\s*)?(해|하고)\s*(줘|주|둬|두|놔|놓|달라|있어\s*줘)|기억(으로|에)\s*(저장|남겨|넣어|담아)|외워\s*(줘|주|둬|두|놔)|잊지\s*(마|말아)|(메모|저장)\s*(좀\s*)?해\s*(줘|주|둬|두|놔)|\bremember\b)/i;
 
-export const askedToRemember = (text) => ASKED_RE.test(String(text ?? ""));
+/**
+ * 「기억해」 말꼴이 아니어도 저장소(기억·학교 맥락)를 가리키며 무언가를 하라고 시키면 부탁이다(#1788: 「학교 맥락에 추가해 줘」를
+ * 낱말 하나 없다고 거절했다). 묻는 말은 아니고(#878), 따옴표 안 글은 저장할 내용이라 시키는 말로 보지 않는다.
+ * 저장소 이름 「기억」은 바꾸기 동사 목록에도 있어 빼고 본다.
+ */
+const tellsStoreTo = (text) => {
+  const said = withoutQuoted(String(text ?? ""));
+  return saysMemory(said) && !isQuestionOrComplaint(said) && asksToChange(withoutStoreWords(said));
+};
+
+export const askedToRemember = (text) => ASKED_RE.test(String(text ?? "")) || tellsStoreTo(text);
 
 const refusal = (err) => {
   if (err instanceof AlterError) return { error: err.code, summary: err.message };
@@ -73,7 +84,7 @@ const remember = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "사용자가 기억해 달라고 분명히 말할 때만 remember를 부르세요. 대화 내용을 스스로 기억으로 만들지 마세요. 선호는 kind preference, 사실은 context, 학교 맥락에 넣어 달라면 store school. 학생 이름·상담 내용은 저장할 수 없다고 말하세요.",
+    "사용자가 기억·학교 맥락에 넣어 달라고 할 때만 remember를 부르세요. 대화 내용을 스스로 기억으로 만들지 마세요. 선호는 kind preference, 사실은 context, 학교 맥락에 넣어 달라면 store school. 학생 이름·상담 내용은 저장할 수 없다고 말하세요.",
   ],
   include: () => true,
   async propose(ctx, data) {

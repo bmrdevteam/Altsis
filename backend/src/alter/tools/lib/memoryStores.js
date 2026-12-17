@@ -34,6 +34,9 @@ export const saysSchoolStore = (text) => SCHOOL_WORDS.some((word) => flat(text).
 
 export const saysMemory = (text) => MEMORY_WORDS.some((word) => flat(text).includes(word));
 
+/** 저장소 이름을 뺀 말(동사만 보려고). */
+export const withoutStoreWords = (text) => MEMORY_WORDS.reduce((rest, word) => rest.split(word).join(" "), String(text || ""));
+
 /** 저장할 곳: 모델이 고른 곳, 비었으면 사용자 말에 학교 맥락이 있을 때 학교 맥락, 아니면 개인 기억. */
 export const pickStore = (store, userText) => (STORES.includes(store) ? store : saysSchoolStore(userText) ? "school" : "personal");
 

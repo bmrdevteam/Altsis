@@ -84,6 +84,10 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(plan.pin).toMatch(/^p+:\d+$/);
     const missing = await writePost.propose(ctx(), { action: "edit", board: "기말", post: "수행평가", title: "x" });
     expect(missing.summary).toMatch(/「수행평가」가 들어간 고칠 수 있는 글이 없습니다\. 고칠 수 있는 글: 「기말고사 범위 안내」/);
+     expect(missing.summary).not.toMatch(/action create/);
+    // 공개할 글을 못 찾으면 새 글일 수 있다고 알린다(#1757 50R)
+    const publishNew = await writePost.propose(ctx(), { action: "publish", board: "기말", post: "50R 공개 글" });
+    expect(publishNew.summary).toMatch(/새 글을 공개로 올리라는 뜻이면 action create/);
   });
 
   test("제목 없이 고치면 글 화면에서 연 내 글을 고른다", async () => {

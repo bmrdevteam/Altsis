@@ -235,13 +235,19 @@ export const activityCardTable = ({ boardName, spec, body, publish = false }) =>
     { label: "제목", value: body.title },
     { label: "공개·기간", value: `${publish ? "바로 공개" : "비공개 초안"} · 시작 ${when(body.settings.openAt)} · 마감 ${when(body.settings.closeAt)}` },
   ];
-  const asked = body.fields.filter((field) => field.type !== "content");
+  // 필수·선택은 명세에 적힌 것만 표기한다(#1787: 저장은 되는데 만들기 카드에만 없었다). 말하지 않은 문항은 표기 없음.
+  // 저장 본문은 빈 문항을 걸러 낼 수 있어 번호가 아닌 라벨로 명세 문항을 찾는다.
+  const stated = new Map((spec.questions || []).map((q) => [String(q.label ?? "").trim(), q.required]));
+  const asked = body.fields
+    .filter((field) => field.type !== "content")
+    .map((field) => ({ field, required: stated.get(String(field.label ?? "").trim()) }));
   const room = CARD_ROWS - head.length;
   const shown = asked.length > room ? asked.slice(0, room - 1) : asked;
-  const rows = shown.map((field, index) => {
+  const rows = shown.map(({ field, required }, index) => {
     const options = Array.isArray(field.options) && field.options.length ? ` · 보기: ${field.options.map(optionText).join(" / ")}` : "";
     const answer = field.correctAnswer !== undefined && field.correctAnswer !== "" ? ` · 정답: ${answerText(field.correctAnswer)}` : "";
-    return { label: `문항 ${index + 1}`, value: `[${TYPE_LABEL[field.type] || field.type}] ${field.label}${options}${answer}` };
+    const need = required === true ? "·필수" : required === false ? "·선택" : "";
+    return { label: `문항 ${index + 1}`, value: `[${TYPE_LABEL[field.type] || field.type}${need}] ${field.label}${options}${answer}` };
   });
   const rest = asked.length - shown.length;
   return { fields: [...head, ...rows, ...(rest > 0 ? [{ label: "그 밖", value: `문항 ${rest}개 더(활동 화면에서 봄)` }] : [])] };
