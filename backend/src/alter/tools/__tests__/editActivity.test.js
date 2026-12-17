@@ -34,6 +34,19 @@ describe("활동 고치기 계획: 번호·문항 글로 고르고 바꿀 것만
     expect(findQuestion(fields, "광합성").error).toMatch(/3개입니다\(1번, 2번, 3번\)/);
   });
 
+  test("보기 하나 더하기: addOptions나 기존과 겹치지 않는 보기 하나는 기존 보기 뒤에 붙인다(#1736)", () => {
+    const form = quizForm({ settings: {} });
+    const lone = planActivityEdit({ form, edit: { change: [{ question: 1, options: ["리보솜"] }] } });
+    expect(lone.error).toBeUndefined();
+    expect(lone.fields[0].options).toEqual(["엽록체", "핵", "액포", "리보솜"]);
+    expect(lone.changed[0].what).toBe("보기");
+    const add = planActivityEdit({ form, edit: { change: [{ question: 1, addOptions: ["리보솜", "골지체"] }] } });
+    expect(add.fields[0].options).toEqual(["엽록체", "핵", "액포", "리보솜", "골지체"]);
+    expect(planActivityEdit({ form, edit: { change: [{ question: 1, addOptions: ["핵"] }] } }).error).toBe("1번 문항 보기에 이미 있는 것: 「핵」(지금 보기: 엽록체 / 핵 / 액포).");
+    // 기존 보기와 겹치는 options는 바꾼 뒤 보기 전체다.
+    expect(planActivityEdit({ form, edit: { change: [{ question: 1, options: ["엽록체", "핵"] }] } }).fields[0].options).toEqual(["엽록체", "핵"]);
+  });
+
   test("바꾼 문항은 _id를 그대로 두고(받은 응답이 이어짐), 정답이 보기에 없으면 다시 쓰게 한다", () => {
     const form = quizForm();
     const plan = planActivityEdit({ form, edit: { change: [{ question: 2, options: ["이산화 탄소와 물", "산소와 질소", "포도당과 물"] }] } });

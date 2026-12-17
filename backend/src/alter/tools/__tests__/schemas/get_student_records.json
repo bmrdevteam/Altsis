@@ -5,15 +5,15 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 30,
-      "description": "학생 이름(건수만: 전체)"
+      "description": "학생 이름 또는 전체"
     },
     "grade": {
-      "description": "동명이인일 때 학년",
+      "description": "학년(동명이인·전체)",
       "type": "string",
       "maxLength": 20
     },
     "group": {
-      "description": "동명이인일 때 반",
+      "description": "반(동명이인·전체)",
       "type": "string",
       "maxLength": 20
     },
@@ -21,6 +21,11 @@
       "description": "기록 항목 이름 일부",
       "type": "string",
       "maxLength": 40
+    },
+    "period": {
+      "description": "전체: 기간 2026-12, 2026-12-01~2026-12-15",
+      "type": "string",
+      "maxLength": 30
     }
   },
   "required": [

@@ -363,7 +363,7 @@ export const calendarLines = (now = new Date(), { laterMondays = 4 } = {}) => {
     .join("\n");
 };
 
-const MENTION_RES = [
+export const MENTION_RES = [
   { re: /(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일/g, parts: (m) => ({ year: fullYear(m[1]), month: Number(m[2]), day: Number(m[3]) }) },
   { re: /(?<![\d./-])(\d{4})-(\d{1,2})-(\d{1,2})(?![\d])/g, parts: (m) => ({ year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) }) },
   { re: /(?<![\d/])(\d{1,2})\/(\d{1,2})\s*\(\s*[일월화수목금토]/g, parts: (m) => ({ year: 0, month: Number(m[1]), day: Number(m[2]) }) },
