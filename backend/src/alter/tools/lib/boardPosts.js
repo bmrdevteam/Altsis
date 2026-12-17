@@ -62,6 +62,22 @@ export const countBoardPosts = async (ctx, entry) => {
   return boardPostCounts(ctx.academyId, entry.board, ctx.user, entry.role);
 };
 
+/** 글마다 작성자 말고 읽은 사람 수·내가 읽었는지(services/boardPostCounts.js postReaders, #1759). 시험 deps에 없으면 null. */
+export const countReaders = async (ctx, posts = []) => {
+  if (!posts.length) return new Map();
+  if (ctx.deps?.loadReadableBoards || ctx.deps?.findPosts) return ctx.deps.countReaders ? ctx.deps.countReaders(posts) : null;
+  const { postReaders } = await import("../../../services/boardPostCounts.js");
+  return postReaders(ctx.academyId, posts, ctx.user);
+};
+
+/** 목록 한 줄 뒤에 붙이는 읽음 사실. 초안은 작성자만 볼 수 있어 다른 사람이 읽을 수 없다. */
+export const readerBits = (post, readers) => {
+  const one = readers?.get(idText(post));
+  if (!one) return "";
+  const others = post.isDraft ? "작성자 말고 읽은 사람 0명(작성자만 볼 수 있음)" : `작성자 말고 읽은 사람 ${one.others}명`;
+  return `${others} · ${one.mine ? "나는 읽음" : "나는 안 읽음"}`;
+};
+
 /**
  * 글 찾기. 기본은 보드 화면처럼 고정 글 먼저다. 목록(최근 글)은 newest로 고정 글도 날짜순에 섞는다:
  * 고정 글이 앞에 오면 「최신순 5개」에 오늘 글이 빠지고 예전 고정 글이 들어갔다(#888).
@@ -115,13 +131,14 @@ export const countComments = async (ctx, postIds = []) => {
   return new Map(rows.map((row) => [idText(row._id), Number(row.n) || 0]));
 };
 
-export const listLine = ({ post, entry, comments }, query) => {
+export const listLine = ({ post, entry, comments, readers }, query) => {
   const bits = [`「${post.title}」`, boardLabel(entry.board), post.authorName || "", postedAt(post.createdAt)];
   if (post.isDraft) bits.push("비공개 초안");
   if (post.isPinned) bits.push("고정");
   // 센 경우에만 적는다(0개도 적어 "댓글 없음"이 사실로 남게).
   if (Number.isFinite(comments)) bits.push(`댓글 ${comments}개`);
   if (Number(post.viewCount) > 0) bits.push(`조회 ${Number(post.viewCount)}회`);
+  bits.push(readerBits(post, readers));
   const lead = snippet(post.content, query);
   // id는 다시 부를 때 쓰는 값이다(사용자에게 보이지 않게 답에서 지운다: agent/outputCheck.js). 목록에서 고른 글을
   // 제목으로 다시 찾다가 같은 제목 글끼리 맴돌았다(#772: 13단계).
@@ -171,7 +188,7 @@ export const titleHitCounts = async (ctx, found, want) => {
 };
 
 /**
- * 이 글을 볼 수 있는 사람(화면의 읽기 대상). 읽음 기록은 없어서 "누가 읽었는지"는 알 수 없고 조회수만 있다.
+ * 이 글을 볼 수 있는 사람(화면의 읽기 대상). 누가 읽었는지 이름은 주지 않고 읽은 사람 수만 따로 준다(countReaders).
  * permissionRead.users가 있으면 그 사람들만, 없으면 보드 구성원 전체(getPostReaders와 같은 규칙).
  */
 export const audienceLine = (post) => {

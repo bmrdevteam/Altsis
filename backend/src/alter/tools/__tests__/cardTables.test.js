@@ -34,12 +34,16 @@ test("활동 카드 표에 문항마다 유형·보기·정답이 보이고, 넘
     ],
   };
   const table = activityCardTable({ boardName: "Altsis 개발팀", spec, body: activityBody(spec) });
-  expect(table.fields[1]).toEqual({ label: "종류", value: "퀴즈 · 비공개 초안" });
-  expect(table.fields[3].value).toBe("[객관식] 어린 왕자가 떠나온 별은? · 보기: B612 / 지구 · 정답: B612");
-  expect(table.fields[4].value).toBe("[서술형] 가장 기억에 남는 장면은?");
+  expect(table.fields[1]).toEqual({ label: "종류", value: "퀴즈" });
+  // 공개·마감은 따로 한 줄, 말하지 않은 값은 「지정 안 함」(#1758)
+  expect(table.fields[3]).toEqual({ label: "공개·기간", value: "비공개 초안 · 시작 지정 안 함 · 마감 지정 안 함" });
+  expect(table.fields[4].value).toBe("[객관식] 어린 왕자가 떠나온 별은? · 보기: B612 / 지구 · 정답: B612");
+  expect(table.fields[5].value).toBe("[서술형] 가장 기억에 남는 장면은?");
+  const due = { ...spec, closeAt: "2026-12-20 18:00" };
+  expect(activityCardTable({ boardName: "보드", spec: due, body: activityBody(due), publish: true }).fields[3].value).toMatch(/^바로 공개 · 시작 지정 안 함 · 마감 2026년 12월 20일.*18:00$/);
 
   const many = { kind: "survey", title: "만족도", questions: Array.from({ length: 12 }, (_, i) => ({ label: `질문 ${i + 1}`, type: "scale" })) };
   const big = activityCardTable({ boardName: "보드", spec: many, body: activityBody(many) });
   expect(big.fields).toHaveLength(12);
-  expect(big.fields[11]).toEqual({ label: "그 밖", value: "문항 4개 더(활동 화면에서 봄)" });
+  expect(big.fields[11]).toEqual({ label: "그 밖", value: "문항 5개 더(활동 화면에서 봄)" });
 });
