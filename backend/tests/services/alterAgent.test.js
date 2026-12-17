@@ -1116,8 +1116,9 @@ describe("course todo eval labels", () => {
     // 계획 3단계 next_steps가 보통 턴 쓰기 도구에도 붙어 약 9996으로 넘었다. 6단계에서 칸 설명을 한 곳으로 모으고
     // 도구 설명에서 맨 앞 규칙·다른 도구 설명과 겹치는 말(「만들지 않습니다」, 「확인 카드」, search_product_guide 안내)을 빼 약 9590(2026-12-17).
     // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
-    expect(schema.length).toBeLessThan(9740);
-    expect(native.length + schema.length).toBeLessThan(15300);
+    // 기억 고치기·지우기(remember action·target, #878 46R)가 약 100을 더했다. 칸 설명은 action 한 줄로 모았다(2026-12-17).
+    expect(schema.length).toBeLessThan(9860);
+    expect(native.length + schema.length).toBeLessThan(15420);
   });
 
   test("board turns carry the board write tools within their own budget", () => {
@@ -1147,8 +1148,9 @@ describe("course todo eval labels", () => {
     // 6단계에서 그 칸의 설명을 프롬프트 한 문장으로 모으고(tools/lib/afterSaveSteps.js), 도구마다 되풀이하던
     // 「확인 카드를 누르면 저장됩니다」(코드 writeConfirm과 턴 결과 대조가 지킴)를 빼 약 27260, 합 34030으로 줄였다(2026-12-17).
     // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
-    expect(schema.length).toBeLessThan(27540);
-    expect(native.length + schema.length).toBeLessThan(34320);
+    // 기억 고치기·지우기(remember action·target, #878 46R)가 약 100을 더했다. 칸 설명은 action 한 줄로 모았다(2026-12-17).
+    expect(schema.length).toBeLessThan(27660);
+    expect(native.length + schema.length).toBeLessThan(34440);
   });
 
   test("a question turn on a board page stays near a normal turn", () => {
@@ -1161,7 +1163,8 @@ describe("course todo eval labels", () => {
     const schema = JSON.stringify(tools.map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters })));
     expect(names).not.toContain("edit_activity");
     expect(names).toEqual(expect.arrayContaining(["read_form_responses", "read_board_posts"]));
-    expect(schema.length).toBeLessThan(10800);
+    // 기억 고치기·지우기(remember action·target, #878 46R)가 약 100을 더했다. 칸 설명은 action 한 줄로 모았다(2026-12-17).
+    expect(schema.length).toBeLessThan(10910);
   });
 
   test("a schedule turn carries the calendar write tools within its own budget", () => {
@@ -1185,7 +1188,8 @@ describe("course todo eval labels", () => {
     // 「확인 카드만 만듭니다」 안내 줄(턴 결과 대조 agent/outcomeCheck.js가 맡음)을 빼 약 5986, 14000으로 줄였다(2026-12-17).
     expect(native.length).toBeLessThan(6000);
     // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
-    expect(schema.length).toBeLessThan(14150);
+    // 기억 고치기·지우기(remember action·target, #878 46R)가 약 100을 더했다. 칸 설명은 action 한 줄로 모았다(2026-12-17).
+    expect(schema.length).toBeLessThan(14270);
   });
 
   test("a board-work family turn carries only that family's tools", () => {
