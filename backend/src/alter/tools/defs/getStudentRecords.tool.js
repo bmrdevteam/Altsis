@@ -35,14 +35,14 @@ export default defineTool({
   name: "get_student_records",
   label: "학생 기록",
   description:
-    "학생 한 명의 학교 기록 중 내가 볼 수 있는 항목(이번 학기 이 학교, 주소·연락처 제외). 전체+item: 학생별 기록 수·기록 없는 학생.",
+    "학생 한 명의 학교 기록 중 내가 볼 수 있는 항목(이번 학기 이 학교, 주소·연락처 제외). 전체: 학생별 수·없는 학생.",
   input: z
     .object({
       student: z.string().min(1).max(30).describe("학생 이름 또는 전체"),
       grade: z.string().max(20).optional().describe("학년(동명이인·전체)"),
       group: z.string().max(20).optional().describe("반(동명이인·전체)"),
       item: z.string().max(40).optional().describe("기록 항목 이름 일부"),
-      period: z.string().max(30).optional().describe("전체: 기간 2026-12, 2026-12-01~2026-12-15"),
+      period: z.string().max(30).optional().describe("전체: 기간 2026-12 또는 시작~끝"),
     })
     .strict(),
   permission: { roles: ["teacher"], access: "self" },

@@ -26,7 +26,9 @@ const VARIANTS = [
   // 2026-12-16 #1159 P1 관리자 도구 묶음(권한 예외·학교 대시보드)으로 22000 → 24000. 실제 턴은 갈래(deps.work)만 실어 이보다 훨씬 짧다.
   // 2026-12-16 계획 3단계: 쓰기 도구마다 next_steps 칸(인자 줄 약 40자 × 쓰기 도구 수)이 붙어 24000 → 25600. defer_steps 도구는 지움.
   // #1159 P1-11: 새 쓰기 도구 create_course의 안내 한 줄과 next_steps 칸으로 25600 → 25700.
-  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 26950 }, // #1159 P1-6 manage_ai_library 스키마(약 26754), #1705 manage_permission_exceptions all 인자(약 26840), #1735 get_student_records period(약 26924)
+  // 2026-12-16 기록 양식 교사 「보기만」 권한: manage_record_form teacherAccess 선택지 두 개(약 35자)로 26800 → 26850.
+  // #1705 manage_permission_exceptions all 인자로 26850 → 26950.
+  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 26950 }, // #1159 P1-6 manage_ai_library 스키마(약 26754)
   { id: "chat-trigger", protocol: "native", mode: "chat", deps: { includeTriggerTool: true }, budget: 6600 }, // #1159 P1-6(약 6561)
   { id: "schedule", protocol: "native", mode: "schedule", deps: { includeScheduleTool: false }, budget: 5000 },
   {

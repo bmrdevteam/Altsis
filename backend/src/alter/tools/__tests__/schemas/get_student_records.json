@@ -23,7 +23,7 @@
       "maxLength": 40
     },
     "period": {
-      "description": "전체: 기간 2026-12, 2026-12-01~2026-12-15",
+      "description": "전체: 기간 2026-12 또는 시작~끝",
       "type": "string",
       "maxLength": 30
     }
