@@ -25,3 +25,27 @@ describe("교사·학생 권한 되묻기", () => {
     expect(ask.options.map((o) => o.label)).toEqual(["교사", "학생", "둘 다"]);
   });
 });
+
+describe("학기 권한에 학년·사람을 함께 말하면 권한 예외로(admin-tools r1 pe-grade-only)", () => {
+  const regs = [
+    { role: "student", userName: "강하늘", grade: "1" },
+    { role: "student", userName: "도별", grade: "2학년" },
+    { role: "teacher", userName: "구선생" },
+  ];
+
+  test("이 학기 학년 이름과 등록된 사람 이름만 찾는다", async () => {
+    const { namedSeasonPart } = await import("../lib/seasonPart.js");
+    expect(namedSeasonPart(regs, "이번 학기 수강신청은 1학년만 할 수 있게 해 줘")).toEqual({ grades: ["1학년"], people: [] });
+    expect(namedSeasonPart(regs, "도별 학생만 수강신청 열어 줘")).toEqual({ grades: [], people: ["도별"] });
+    expect(namedSeasonPart(regs, "2026 2학기 수강신청 열어 줘")).toEqual({ grades: [], people: [] });
+    expect(namedSeasonPart(regs, "3학년만 열어 줘")).toEqual({ grades: [], people: [] });
+  });
+
+  test("말했으면 권한 예외 도구를 가리키는 줄, 아니면 빈 글", async () => {
+    const { seasonPartLine } = await import("../lib/seasonPart.js");
+    const ctx = { deps: { loadSeasonRegistrations: async () => regs } };
+    expect(await seasonPartLine(ctx, "s1", "수강신청은 1학년만")).toContain("manage_permission_exceptions");
+    expect(await seasonPartLine(ctx, "s1", "학생 수강신청 열어 줘")).toBe("");
+    expect(await seasonPartLine({ deps: { loadSeasonRegistrations: async () => { throw new Error("x"); } } }, "s1", "1학년만")).toBe("");
+  });
+});
