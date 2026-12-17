@@ -11,6 +11,47 @@ type Props = {
   inBubble?: boolean;
   /** Own-message tone for contrast on colored bubbles. */
   tone?: "own" | "other";
+  /** false면 본문 끝 "(수정됨)"을 빼고, 쓰는 쪽이 시간 옆에 따로 보여 준다 (보드 채팅) */
+  showEditedMark?: boolean;
+  /** 본문의 "@이름"을 칩으로 칠할 이름들 (보드 채팅 멤버) */
+  mentionNames?: string[];
+};
+
+const MENTION_END = /^[\s.,!?)\]}:;~]|^님/;
+
+/** text의 at 자리에서 시작하는 멤버 이름 (뒤가 끝·공백·문장부호·호칭일 때만) */
+const mentionAt = (text: string, at: number, names: string[]) =>
+  names.find((n) => {
+    if (!text.startsWith(n, at)) return false;
+    const rest = text.slice(at + n.length);
+    return !rest || MENTION_END.test(rest);
+  });
+
+/** 글 조각에서 "@이름"(끝·공백·문장부호·호칭이 뒤따를 때)을 칩으로 바꾼다. 긴 이름부터 맞춘다. */
+const renderMentions = (text: string, names: string[], keyPrefix: string) => {
+  if (!names.length || !text.includes("@")) return [text];
+  const sorted = [...names].sort((a, b) => b.length - a.length);
+  const out: (string | JSX.Element)[] = [];
+  let buf = "";
+  let i = 0;
+  while (i < text.length) {
+    const name = text[i] === "@" ? mentionAt(text, i + 1, sorted) : undefined;
+    if (name) {
+      if (buf) out.push(buf);
+      buf = "";
+      out.push(
+        <span key={`${keyPrefix}-${i}`} className={style.mention_chip}>
+          @{name}
+        </span>
+      );
+      i += name.length + 1;
+    } else {
+      buf += text[i];
+      i += 1;
+    }
+  }
+  if (buf) out.push(buf);
+  return out;
 };
 
 const formatFileSize = (bytes: number): string => {
@@ -23,11 +64,13 @@ const TextContent = ({
   content,
   tone = "other",
   edited = false,
+  mentionNames = [],
 }: {
   content: string;
   tone?: "own" | "other";
   /** 보낸 뒤 고친 메시지면 끝에 "(수정됨)" */
   edited?: boolean;
+  mentionNames?: string[];
 }) => {
   const urlRegex = /(https?:\/\/[^\s]+)/g;
   const { quote, body } = splitQuoteContent(content);
@@ -48,7 +91,7 @@ const TextContent = ({
           </a>
         );
       }
-      return part;
+      return renderMentions(part, mentionNames, String(i));
     });
   };
 
@@ -75,10 +118,19 @@ const ChatMessageContent = ({
   onFileDownload,
   inBubble = false,
   tone = "other",
+  showEditedMark = true,
+  mentionNames,
 }: Props) => {
   // Text message - detect and render URLs
   if (message.messageType === "text") {
-    return <TextContent content={message.content} tone={tone} edited={message.isEdited} />;
+    return (
+      <TextContent
+        content={message.content}
+        tone={tone}
+        edited={showEditedMark && message.isEdited}
+        mentionNames={mentionNames}
+      />
+    );
   }
 
   // Image message

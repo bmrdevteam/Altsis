@@ -14,7 +14,7 @@ import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChat.module.scss";
 import ws from "./boardChatWorkspace.module.scss";
 import ChatSenderLine from "./ChatSenderLine";
-import { BoardChatThreadLink } from "./BoardChatThreadPanel";
+import { BoardChatThreadLink } from "./BoardChatThreadLink";
 import {
   formatDate,
   formatTime,
@@ -97,14 +97,24 @@ const BoardChatMessageRow = ({
     !msg.isDeleted &&
     (msg.messageType === "file" || msg.messageType === "image");
 
-  const timeMeta = (
-    <div className={style.message_time_meta}>
-      {unread > 0 ? (
-        <span className={chatUiStyle.unreadCount}>{unread}</span>
-      ) : null}
-      <div className={style.message_time}>{formatTime(msg.createdAt)}</div>
-    </div>
-  );
+  const edited = !!msg.isEdited && !msg.isDeleted;
+  // 시안 A: "수정됨 · 시간"을 말풍선 옆에. 고친 글은 묶음 중간이어도 "수정됨"을 보인다.
+  const timeMeta =
+    timeHere || edited ? (
+      <div className={style.message_time_meta}>
+        {timeHere && unread > 0 ? (
+          <span className={chatUiStyle.unreadCount}>{unread}</span>
+        ) : null}
+        {edited ? <span className={style.edited_label}>수정됨</span> : null}
+        {timeHere ? (
+          <div className={`${style.message_time} ${style.time_value}`}>
+            {edited ? "· " : ""}
+            {formatTime(msg.createdAt)}
+          </div>
+        ) : null}
+      </div>
+    ) : null;
+  const memberNames = readParticipants.map((p) => p.userName).filter(Boolean);
 
   return (
     <div id={boardChatMessageDomId(msg._id)}>
@@ -167,10 +177,12 @@ const BoardChatMessageRow = ({
                     onFileDownload={actions.onFileDownload}
                     inBubble
                     tone={isMine ? "own" : "other"}
+                    showEditedMark={false}
+                    mentionNames={memberNames}
                   />
                 )}
               </div>
-              {compact && timeHere ? timeMeta : null}
+              {compact ? timeMeta : null}
             </div>
             <div className={style.reactions}>
               <ChatReactionBar
@@ -184,9 +196,10 @@ const BoardChatMessageRow = ({
             </div>
             <BoardChatThreadLink
               message={msg}
+              participants={readParticipants}
               onOpen={() => actions.onOpenThread(msg._id)}
             />
-            {!compact && timeHere ? (
+            {!compact && timeMeta ? (
               <div className={style.message_time_row}>{timeMeta}</div>
             ) : null}
             {canAct ? (

@@ -12,6 +12,7 @@ import {
   buildThreadReplyData,
   getThreadParentError,
   getThreadReplyError,
+  nextThreadRepliers,
   sendThreadReplyPushes,
   serializeThreadMessage,
   threadFollowers,
@@ -77,7 +78,7 @@ export const getBoardChatThread = async (req, res) => {
  *
  * @param {Object} req.body
  * @param {string} req.body.content
- * @returns {Object} res - { message, threadReplyCount, threadLastReplyAt }
+ * @returns {Object} res - { message, threadReplyCount, threadLastReplyAt, threadRepliers }
  */
 export const sendBoardChatThreadReply = async (req, res) => {
   try {
@@ -97,13 +98,20 @@ export const sendBoardChatThreadReply = async (req, res) => {
     );
     const updated = await Messages.findByIdAndUpdate(
       parent._id,
-      { $inc: { threadReplyCount: 1 }, $set: { threadLastReplyAt: reply.createdAt } },
+      {
+        $inc: { threadReplyCount: 1 },
+        $set: {
+          threadLastReplyAt: reply.createdAt,
+          threadRepliers: nextThreadRepliers(parent.threadRepliers, req.user._id),
+        },
+      },
       { new: true }
-    ).select("threadReplyCount threadLastReplyAt");
+    ).select("threadReplyCount threadLastReplyAt threadRepliers");
 
     const message = serializeThreadMessage(reply);
     const threadReplyCount = updated?.threadReplyCount ?? 1;
     const threadLastReplyAt = updated?.threadLastReplyAt ?? reply.createdAt;
+    const threadRepliers = (updated?.threadRepliers || [req.user._id]).map(String);
     emitChatEvent({
       ioChat: getIoChat(),
       academyId: req.user.academyId,
@@ -117,6 +125,7 @@ export const sendBoardChatThreadReply = async (req, res) => {
         message,
         threadReplyCount,
         threadLastReplyAt,
+        threadRepliers,
       },
     });
     sendThreadReplyPushes({
@@ -128,7 +137,9 @@ export const sendBoardChatThreadReply = async (req, res) => {
       content: message.content,
     });
 
-    return res.status(200).send({ message, threadReplyCount, threadLastReplyAt });
+    return res
+      .status(200)
+      .send({ message, threadReplyCount, threadLastReplyAt, threadRepliers });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: SERVER_ERROR });
