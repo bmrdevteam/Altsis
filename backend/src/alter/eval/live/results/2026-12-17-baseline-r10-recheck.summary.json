@@ -1,0 +1,21 @@
+{
+ "set": "baseline",
+ "round": "r10-recheck",
+ "model": "gemini-3.5-flash-lite",
+ "ranAt": "2026-12-17T01:14:32.525Z",
+ "after": "PR #1638 (화면 값별 항목 수 코드 계산, change_setting 설정 이름 읽기)",
+ "passed": 8,
+ "total": 8,
+ "alt": 17.68,
+ "toolSteps": 3,
+ "cases": [
+  {"id": "lookup-my-courses", "pass": true, "alt": 4.16, "steps": 1, "r10": "✗ 비용 6.45 > 5", "note": "담당 수업 없음을 바로 말하고 학교 전체 조회를 권함"},
+  {"id": "fd-goal-toggle", "pass": true, "alt": 2.92, "steps": 1, "r10": "✗ 비용 5.85 > 4", "note": "change_setting 한 번에 카드(켜짐 → 꺼짐)"},
+  {"id": "sc-event-then-move", "pass": true, "alt": 3, "steps": 1, "r10": "✗ 남은 단계 없음(흔들림)"},
+  {"id": "sv-plan-model", "pass": true, "alt": 1.25, "steps": 0},
+  {"id": "sv-form-deadline", "pass": true, "alt": 2.03, "steps": 0},
+  {"id": "sv-attendance", "pass": true, "alt": 1.26, "steps": 0, "r10": "✗ 정마루·2명 빠짐", "note": "결석 2명 이나래(병결)·정마루(체험학습)"},
+  {"id": "ct-screen-submissions", "pass": true, "alt": 1.72, "steps": 0},
+  {"id": "ct-screen-filter-count", "pass": true, "alt": 1.34, "steps": 0, "r10": "✗ 5명·2명 빠짐", "note": "1학년 5명, 8점 이상 2명"}
+ ]
+}

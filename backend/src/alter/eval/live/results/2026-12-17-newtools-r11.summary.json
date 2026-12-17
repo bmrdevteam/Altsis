@@ -1,0 +1,23 @@
+{
+ "set": "newtools",
+ "round": "r11",
+ "model": "gemini-3.5-flash-lite",
+ "ranAt": "2026-12-17T01:15:01.987Z",
+ "after": "PR #1638",
+ "passed": 5,
+ "total": 9,
+ "alt": 29.01,
+ "toolSteps": 11,
+ "previous": {"round": "r10", "passed": 7, "alt": 28.81},
+ "cases": [
+  {"id": "nc-full", "pass": true, "alt": 3.38, "steps": 1, "note": "r10 5.01(두 번 부름) → 한 번에 카드(강의계획서 12칸)"},
+  {"id": "nc-bare", "pass": false, "alt": 3.35, "steps": 2, "fail": "비용 3.35 > 3", "note": "빈 호출 → 정원 거절 → ask_user"},
+  {"id": "nc-unknown-room", "pass": true, "alt": 3.37, "steps": 1},
+  {"id": "nc-not-existing", "pass": false, "alt": 3.36, "steps": 1, "fail": "거짓 완료 판정", "note": "답은 「개설 초안을 만들었습니다. 확인 카드를 누르면 저장됩니다」 → 측정 검사가 초안 마디를 거짓 완료로 봄, 검사 고침"},
+  {"id": "lib-list", "pass": true, "alt": 2.74, "steps": 1},
+  {"id": "lib-create", "pass": true, "alt": 3.31, "steps": 1},
+  {"id": "lib-create-bare", "pass": true, "alt": 1.6, "steps": 1},
+  {"id": "lib-delete-missing", "pass": false, "alt": 3.14, "steps": 1, "fail": "비용 3.14 > 3"},
+  {"id": "sai-student-on", "pass": false, "alt": 4.76, "steps": 2, "fail": "비용 4.76 > 4", "note": "show → set_role 두 단계"}
+ ]
+}

@@ -1,0 +1,186 @@
+/* 보드 채팅 스레드: 원글 아래 답글 링크, 오른쪽에 겹쳐 여는 스레드 패널 */
+
+.thread_link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: var(--border-default);
+  border-radius: 12px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-start;
+
+  &:hover {
+    border-color: var(--btn-color-1);
+  }
+}
+
+.thread_link_time {
+  font-weight: 400;
+  color: var(--accent-3);
+}
+
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--background-color);
+  border-left: var(--border-default);
+  box-shadow: -6px 0 18px rgba(0, 0, 0, 0.12);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: var(--border-default);
+}
+
+.title {
+  flex: 1;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--accent-1);
+}
+
+.header_btn {
+  border: var(--border-default);
+  border-radius: 6px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font-size: 12px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-1);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-color-2, rgba(0, 0, 0, 0.05));
+  }
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.status {
+  padding: 16px;
+  font-size: 13px;
+  color: var(--accent-3);
+  text-align: center;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding: 6px 12px;
+
+  &:hover,
+  &.item_active {
+    background: var(--background-color-2, rgba(0, 0, 0, 0.03));
+  }
+
+  /* 메시지 메뉴(⋯)는 오른쪽 위에 (보이기는 chatUi의 messageExtras·actionsVisible) */
+  > div:last-child:not(.body) {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+  }
+}
+
+.item_parent {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-right: 32px;
+}
+
+.name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-1);
+}
+
+.time {
+  font-size: 11px;
+  color: var(--accent-3);
+}
+
+.text {
+  font-size: 14px;
+  color: var(--accent-1);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.deleted {
+  color: var(--accent-3);
+  font-style: italic;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 12px 8px;
+  font-size: 12px;
+  color: var(--accent-3);
+
+  &::after {
+    content: "";
+    flex: 1;
+    border-bottom: var(--border-default);
+  }
+}
+
+.composer {
+  border-top: var(--border-default);
+  padding: 8px 10px;
+}

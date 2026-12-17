@@ -3,6 +3,7 @@ const router = express.Router();
 import { isLoggedIn } from "../middleware/auth.js";
 import { isChatEnabled } from "../middleware/chat.js";
 import * as chats from "../controllers/chats.js";
+import * as chatMessageEdit from "../controllers/chatMessageEdit.js";
 
 //=================================
 //             Chat Rooms
@@ -36,6 +37,7 @@ router.put("/rooms/:roomId/archive", isLoggedIn, isChatEnabled, chats.archiveRoo
 
 router.post("/rooms/:roomId/messages", isLoggedIn, isChatEnabled, chats.sendMessage);
 router.get("/rooms/:roomId/messages", isLoggedIn, isChatEnabled, chats.findMessages);
+router.put("/rooms/:roomId/messages/:messageId", isLoggedIn, isChatEnabled, chatMessageEdit.editChatMessage);
 router.delete("/rooms/:roomId/messages/:messageId", isLoggedIn, isChatEnabled, chats.deleteMessage);
 router.put("/rooms/:roomId/messages/:messageId/reactions", isLoggedIn, isChatEnabled, chats.toggleReaction);
 router.put("/rooms/:roomId/read", isLoggedIn, isChatEnabled, chats.markAsRead);
