@@ -1,0 +1,23 @@
+{
+ "set": "newtools",
+ "round": "r12",
+ "model": "gemini-3.5-flash-lite",
+ "ranAt": "2026-12-17T01:27:43.212Z",
+ "after": "PR #1643 (학교 AI 설정·라이브러리 미리 읽기)",
+ "passed": 6,
+ "total": 9,
+ "alt": 29.79,
+ "toolSteps": 11,
+ "previous": {"round": "r11", "passed": 5, "alt": 29.01},
+ "cases": [
+  {"id": "nc-full", "pass": true, "alt": 3.36, "steps": 1},
+  {"id": "nc-bare", "pass": false, "alt": 6.95, "steps": 4, "fail": "비용 6.95 > 3", "note": "교과목 「공통」을 지어 부름 → 거절 → 검색 → 정원 거절 → 묻기"},
+  {"id": "nc-unknown-room", "pass": true, "alt": 3.36, "steps": 1},
+  {"id": "nc-not-existing", "pass": true, "alt": 3.36, "steps": 1},
+  {"id": "lib-list", "pass": false, "alt": 1.38, "steps": 0, "fail": "도구를 부르지 않음", "note": "미리 읽은 목록으로 맞게 답함(교외 체험학습 운영 규정, 교사 공유 없음) → 문제 기대를 「답에 항목 이름」으로 바꿈"},
+  {"id": "lib-create", "pass": true, "alt": 3.36, "steps": 1},
+  {"id": "lib-create-bare", "pass": true, "alt": 1.62, "steps": 1},
+  {"id": "lib-delete-missing", "pass": false, "alt": 3.18, "steps": 1, "fail": "비용 3.18 > 3", "note": "목록에 없는데도 delete를 부름"},
+  {"id": "sai-student-on", "pass": true, "alt": 3.22, "steps": 1, "note": "r11 4.76(show → set_role) → 한 번에 카드"}
+ ]
+}
