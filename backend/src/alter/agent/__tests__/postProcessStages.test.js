@@ -27,7 +27,7 @@ describe("후처리 단계 목록(#875)", () => {
       "polish-draft",
       "document-sender",
       "drop-draft-echo",
-      "week-lead",
+      "day-answer",
       "outcome-check",
       "outcome-audit",
     ]);
