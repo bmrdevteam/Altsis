@@ -1,0 +1,78 @@
+/**
+ * 하루 정리 답이 본문(get_my_day brief)을 옮기다 칸을 통째로 빼면 그 칸을 제자리에 넣는다.
+ *
+ * 본문은 코드가 짓지만(tools/lib/dayBrief.js) 옮기는 것은 모델이다. 2026-12-17 daybrief2 r9 db2-thursday에서
+ * 모델이 「일정」·「다가오는 일」은 옮기고 가운데 「챙길 것」을 빼더니, 끝 줄에서만 그 칸의 일을 권했다.
+ * 글 지시를 더 붙이는 대신, 답이 본문을 옮긴 경우(본문 첫 칸 머리가 답에 있을 때)에만 빠진 칸을 코드가 채운다.
+ * 묻는 말에 맞춰 몇 줄만 고른 답(빈 시간·마감만 물은 경우)은 첫 칸 머리가 없으니 건드리지 않는다.
+ */
+import { withWeekLead } from "./weekLead.js";
+
+/** "**챙길 것**\n- A\n- B" → { title, block, items } */
+const parseSections = (brief) =>
+  String(brief || "")
+    .split("\n\n")
+    .map((block) => {
+      const [head = "", ...rest] = block.split("\n");
+      return { title: head.replace(/^\*\*|\*\*$/g, ""), block, items: rest.map((line) => line.replace(/^- /, "")) };
+    })
+    .filter((s) => s.title && s.items.length);
+
+const squash = (text) => String(text || "").replace(/[\s*#:]/g, "");
+
+/** 답에서 이 칸 머리가 있는 줄의 위치(줄 머리만 보고, 꾸밈·콜론은 무시). 없으면 -1. */
+const headAt = (lines, title) => lines.findIndex((line) => squash(line) === squash(title));
+
+/** 이 칸 머리 다음, 「- 」 줄이 끝나는 자리(빈 줄 제외). */
+const blockEnd = (lines, at) => {
+  let end = at + 1;
+  while (end < lines.length && (/^\s*([-•]|\d+\.)\s/.test(lines[end]) || !lines[end].trim())) end += 1;
+  while (end > at + 1 && !lines[end - 1].trim()) end -= 1;
+  return end;
+};
+
+/**
+ * @param {string} text 모델 답
+ * @param {string} brief 이번 턴의 본문
+ * @returns {string} 빠진 칸을 넣은 답(고칠 것이 없으면 그대로)
+ */
+export const fillDayBrief = (text, brief) => {
+  const sections = parseSections(brief);
+  const answer = String(text || "");
+  if (sections.length < 2) return answer;
+  let lines = answer.split("\n");
+  if (headAt(lines, sections[0].title) < 0) return answer;
+  sections.forEach((section, i) => {
+    if (headAt(lines, section.title) >= 0) return;
+    // 머리 없이 다른 칸 아래로 옮겼으면(줄이 이미 답에 있으면) 넣지 않는다.
+    if (section.items.some((item) => answer.includes(item))) return;
+    const prev = sections
+      .slice(0, i)
+      .map((s) => headAt(lines, s.title))
+      .filter((at) => at >= 0)
+      .pop();
+    if (prev === undefined) return;
+    const end = blockEnd(lines, prev);
+    lines = [...lines.slice(0, end), "", ...section.block.split("\n"), ...lines.slice(end)];
+  });
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n");
+};
+
+/**
+ * get_my_day 답의 꼴을 코드가 마지막으로 맞추는 단계 하나: 한 주 정리 첫 줄의 기간(#901, agent/weekLead.js)과
+ * 하루 정리 본문의 빠진 칸. 둘 다 도구가 turnFacts에 남긴 것으로만 고치고 모델을 다시 부르지 않는다.
+ */
+export const DAY_ANSWER_STEP = {
+  name: "day-answer",
+  needsModel: false,
+  applies: (state, env) =>
+    Boolean(env.mode === "chat" && (env.turnFacts?.weekLead || env.turnFacts?.dayBrief) && state.result.text),
+  run: (state, env) => {
+    const { weekLead, dayBrief } = env.turnFacts;
+    const { result } = state;
+    if (weekLead) result.text = withWeekLead(result.text, weekLead);
+    // 카드가 붙은 답은 본문 정리가 아니다.
+    if (dayBrief && !result.draft && !result.ask && !result.confirmation) result.text = fillDayBrief(result.text, dayBrief);
+    return state;
+  },
+};

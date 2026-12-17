@@ -1,0 +1,93 @@
+{
+ "set": "daybrief2",
+ "ranAt": "2026-12-17T20:08:00.769Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "note": "#1908 반영 뒤(test-backend 34ae577b). 측정 화면 JSON을 줄여 옮김(답 원문은 아래 thursday 메모만).",
+ "summary": {
+  "cases": 8,
+  "passRate": 100,
+  "tokens": 211904,
+  "alt": 21.19,
+  "toolSteps": 8,
+  "failed": []
+ },
+ "results": [
+  {
+   "id": "db2-tuesday",
+   "pass": true,
+   "tools": [
+    "get_my_day"
+   ],
+   "alt": 2.24,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-monday-exam",
+   "pass": true,
+   "tools": [
+    "get_my_day"
+   ],
+   "alt": 2.69,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-afternoon-free",
+   "pass": true,
+   "tools": [
+    "get_my_day"
+   ],
+   "alt": 2.71,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-before-consult",
+   "pass": true,
+   "tools": [
+    "get_my_day"
+   ],
+   "alt": 2.73,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-deadline",
+   "pass": true,
+   "tools": [
+    "get_my_day"
+   ],
+   "alt": 2.71,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-thursday",
+   "pass": true,
+   "tools": [
+    "get_my_day"
+   ],
+   "alt": 2.69,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-priority",
+   "pass": true,
+   "tools": [
+    "get_my_day"
+   ],
+   "alt": 2.63,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-reminder",
+   "pass": true,
+   "tools": [
+    "get_my_day"
+   ],
+   "alt": 2.79,
+   "toolSteps": 1
+  }
+ ],
+ "observations": [
+  "db2-thursday: 끝 줄이 「1928 교차 양식(12월 24일(목) 23:59 마감)」을 권했는데 brief 본문에는 그 항목이 없음(firstStep과 brief 챙길 것이 다른 원천)."
+ ]
+}
