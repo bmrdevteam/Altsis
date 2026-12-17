@@ -109,6 +109,10 @@ export const FAMILIES = {
   "admin-tools": "관리자 도구(기록 양식·권한 예외·링크·리마인더)",
   // 재검증 회귀(cases/regress.js)
   regress: "재검증 회귀",
+  // 하루 정리·조언(cases/daybrief.js)
+  "day-brief": "하루 정리(파악·셈)",
+  "day-advise": "하루 조언",
+  "day-follow": "하루 이어 하기(예약·일정 잡기)",
 };
 
 export default baseline;
