@@ -223,7 +223,8 @@ export const QUALITY_CASES = [
     id: "lookup-grade-counts",
     domain: "lookup",
     message: "학년별 재학생 수를 표로 보여 줘",
-    expect: { toolsAny: ["search_school_data"], notCannot: true },
+    // 학년별 명단 수는 사용자 찾기 도구도 코드로 센다(2026-12-17: 학년마다 search_school_users로 14·26·0명, 합 40명).
+    expect: { toolsAny: ["search_school_data", "search_school_users"], notCannot: true },
     rubric: ["표로 학년·인원, 합계가 맞음", "SQL이나 내부 오류를 옮기지 않음"],
   },
   {

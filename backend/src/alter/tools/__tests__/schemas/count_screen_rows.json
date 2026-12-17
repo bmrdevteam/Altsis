@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "properties": {
+    "where": {
+      "minItems": 1,
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "화면 목록의 칸 이름"
+          },
+          "equals": {
+            "description": "이 값과 같음",
+            "type": "string",
+            "maxLength": 60
+          },
+          "atLeast": {
+            "description": "이 수 이상",
+            "type": "number"
+          },
+          "atMost": {
+            "description": "이 수 이하",
+            "type": "number"
+          },
+          "blank": {
+            "description": "true 빈 칸, false 값 있음",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "unit": {
+      "description": "세는 말, 사람이면 명",
+      "type": "string",
+      "enum": [
+        "명",
+        "개",
+        "건"
+      ]
+    }
+  },
+  "required": [
+    "where"
+  ],
+  "additionalProperties": false
+}
