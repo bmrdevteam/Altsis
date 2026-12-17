@@ -5,6 +5,7 @@
  */
 import { logger } from "../log/logger.js";
 import _ from "lodash";
+import { normalizeBoardChatIcon } from "../services/boardChatIcon.js";
 import {
   AltForm,
   AltFormFavorite,
@@ -553,14 +554,12 @@ export const update = async (req, res) => {
         board.contentViewMode = req.body.contentViewMode;
       }
     }
-    if ("coverColor" in req.body)
-      board.coverColor = req.body.coverColor || undefined;
+    if ("coverColor" in req.body) board.coverColor = req.body.coverColor || undefined;
+    if ("chatIcon" in req.body) board.chatIcon = normalizeBoardChatIcon(req.body.chatIcon);
     if ("notificationEvents" in req.body) {
       board.notificationEvents = req.body.notificationEvents;
     }
-    if ("chatEnabled" in req.body) {
-      board.chatEnabled = !!req.body.chatEnabled;
-    }
+    if ("chatEnabled" in req.body) board.chatEnabled = !!req.body.chatEnabled;
 
     await board.save();
 

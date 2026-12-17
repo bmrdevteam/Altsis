@@ -90,6 +90,8 @@ export type TBoard = {
   boardType: TBoardType;
   coverImage?: string;
   coverColor?: string;
+  /** 메시지 목록의 보드 채팅 아이콘 (비우면 표지 이미지·첫 글자로 자동) */
+  chatIcon?: string;
   isFavorited?: boolean;
   // Alt Board 확장 필드
   boardMode: TBoardMode;

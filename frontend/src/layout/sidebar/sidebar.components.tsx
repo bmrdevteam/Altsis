@@ -1,7 +1,7 @@
 import React, { ReactElement, useEffect, useState } from "react";
 import Svg from "assets/svg/Svg";
 import style from "./sidebar.module.scss";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { profileSrc } from "utils/avatarFallback";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import Popup from "components/popup/Popup";
@@ -272,7 +272,7 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
             aria-label="내 정보"
           >
             <img
-              src={currentUser?.profile || defaultProfilePic}
+              src={profileSrc(currentUser?.profile, currentUser?.userName, currentUser?._id)}
               onError={(e) => {
                 e.currentTarget.onerror = null;
                 e.currentTarget.src =

@@ -6,7 +6,7 @@ import Popup from "components/popup/Popup";
 import { useAuth } from "contexts/authContext";
 
 import style from "style/pages/settings/settings.module.scss";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { profileSrc } from "utils/avatarFallback";
 
 import { validate } from "functions/functions";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -180,7 +180,7 @@ const UserSettings = () => {
           <div className={style.profile_card_left}>
             <div className={style.profile_boxed}>
               <img
-                src={currentUser?.profile || defaultProfilePic}
+                src={profileSrc(currentUser?.profile, currentUser?.userName, currentUser?._id)}
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src =
