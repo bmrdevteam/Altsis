@@ -9,7 +9,7 @@ import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
-import { RANGE_ERROR, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
+import { RANGE_ERROR, readRangeLabel, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_SPAN_MS = 92 * DAY_MS;
@@ -104,7 +104,7 @@ export default defineTool({
       const items = (events || []).map(project);
       const split = splitCalendar(items);
       return compact({
-        summary: calendarSummary(items),
+        summary: items.length ? calendarSummary(items) : `${readRangeLabel(start, end)} ${calendarSummary(items)}`,
         display: calendarDisplay(items),
         count: items.length,
         events: split.events,

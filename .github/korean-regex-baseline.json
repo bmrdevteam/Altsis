@@ -1,7 +1,7 @@
 {
   "note": "파일마다 한글이 든 정규식 수. 늘 수 없다(#870·#872). home(routing/rules/)은 바깥에서 줄어든 만큼만 늘 수 있다. 낮추기는 --update, 까닭 있는 예외는 korean-regex-exceptions.json.",
   "home": {
-    "backend/src/alter/routing/rules/": 69
+    "backend/src/alter/routing/rules/": 72
   },
   "files": {
     "backend/src/alter/agent/cannotAnswer.js": 4,
@@ -50,7 +50,7 @@
     "backend/src/alter/tools/defs/getClassroomUsage.tool.js": 1,
     "backend/src/alter/tools/defs/getCourseEvaluations.tool.js": 1,
     "backend/src/alter/tools/defs/getMyCourses.tool.js": 7,
-    "backend/src/alter/tools/defs/getMyDay.tool.js": 6,
+    "backend/src/alter/tools/defs/getMyDay.tool.js": 3,
     "backend/src/alter/tools/defs/getPendingApprovals.tool.js": 1,
     "backend/src/alter/tools/defs/getStudentRecords.tool.js": 1,
     "backend/src/alter/tools/defs/lookupCreditRules.tool.js": 1,

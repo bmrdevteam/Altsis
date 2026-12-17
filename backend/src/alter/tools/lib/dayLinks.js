@@ -30,7 +30,8 @@ export const examClasses = (events = [], exam) => {
     .filter((item) => item?.kind === "class")
     .map((item) => ({ item, at: eventSpan(item) }))
     .filter(({ at }) => at && at.from >= span.from && at.from <= span.to)
-    .map(({ item, at }) => `${dayLabel(at.from)} ${item.title}`);
+    // 같은 날 같은 수업이 두 번이면 시각으로 가른다(「12월 18일(금) [측정] 과학 탐구」가 두 번 똑같이 나왔다).
+    .map(({ item, at }) => `${dayLabel(at.from)}${item.allDay ? "" : ` ${String(item.start || "").slice(11, 16)}`} ${item.title}`);
 };
 
 /** 오늘 수업이 없을 때 다음 수업 있는 날 한 줄("12월 14일(월): …"). 없으면 "". */
@@ -52,7 +53,9 @@ export const nextSchoolDayLine = (events = [], after) => {
 /** 내가 받는 활동 가운데 오늘·내일 마감이고 안 낸 사람이 있는 것. */
 export const urgentClosing = (closing = [], today = "") => {
   const tomorrow = today ? addDays(today, 1) : "";
-  return (closing || []).filter((row) => row.missing > 0 && (row.closeDay === today || row.closeDay === tomorrow));
+  // 안 낸 사람이 있거나, 아직 비공개·받을 사람 0명인 활동(마감 전에 공개·명단을 챙겨야 함).
+  const needsCare = (row) => row.missing > 0 || row.draft === true || !row.total;
+  return (closing || []).filter((row) => needsCare(row) && (row.closeDay === today || row.closeDay === tomorrow));
 };
 
 // 할 일 줄의 마지막 「제목」. 이미 챙길 것에 오른 일인지 볼 때 쓴다.
@@ -89,6 +92,7 @@ export const dayLinks = ({
     : "";
   // 상담 학생에게 빈칸이 있으면 상담 전에 끝낼 수 있는 가장 구체적인 일이다.
   if (meetingLine && /빈칸:/.test(meetingNote)) links.push(meetingLine);
+  const dueAt = closingLines.length || dueLines.length ? links.length : -1; // 마감 줄의 자리(빈 시간을 붙일 곳)
   if (closingLines.length) links.push(`마감 전 확인: ${closingLines[0]}`);
   if (dueLines.length) links.push(`곧 마감: ${dueLines[0]}`);
   // 결재는 할 일 목록에만 있으면 빈 시간 줄 하나에 밀려 답에서 빠졌다(2026-12-14 하루 평가 5번).
@@ -122,6 +126,10 @@ export const dayLinks = ({
   if (task && free.blocks?.length) {
     const longest = [...free.blocks].sort((a, b) => b.minutes - a.minutes)[0];
     links.push(`빈 시간 ${freeLine([longest])}에 할 수 있는 일: ${String(task).replace(/^\d+\.\s*/, "")}`);
+  } else if (free?.blocks?.length) {
+    // 할 일 목록이 비어도 마감 전에 챙길 활동이 있으면 그 줄에 빈 시간을 붙인다. 빈 시간을 물으면 넣을 일이 있어야 한다
+    // (2026-12-17 하루 정리 측정 db-free-time: 비공개 활동 17:00 마감인데 「휴식·행정 업무」 같은 일반론만 권함).
+    if (dueAt >= 0) links[dueAt] = `${links[dueAt]} → 빈 시간 ${freeLine([free.blocks[0]])}에`;
   }
   return links.slice(0, LINK_CAP);
 };
