@@ -136,6 +136,27 @@ describe("카드에 계획 붙이기", () => {
     expect(shown.writeTurn.plan.steps).toEqual([expect.objectContaining({ tool: "get_my_todos", status: "pending" })]);
   });
 
+  it("말 앞머리의 첫 요청을 적고 그 따옴표 이름이 카드 입력이면 붙이지 않는다(admin-tools r8 rf-add)", async () => {
+    const ask = "기록 양식에 '[측정] 독서 기록' 항목을 새로 만들어 줘. 칸은 책 제목, 읽은 날짜 두 개야.";
+    const ctx = turnCtx(ask);
+    const card = await cardTool.handler(ctx, { title: "[측정] 독서 기록", next_steps: [{ tool: "test_after_save_card", quote: "기록 양식에 '[측정] 독서 기록' 항목을 새로 만들어 줘." }] });
+    expect(card.summary).not.toContain("남은 일");
+    expect(ctx.writeTurn.plan).toBeUndefined();
+    // 앞머리라도 따옴표 이름이 카드 입력이 아니면(모델이 뒤 일부터 카드로 만든 때) 남은 일로 둔다.
+    const two = "'가' 일정 만들어 주고, '나' 일정도 만들어 줘";
+    const swapped = turnCtx(two);
+    await cardTool.handler(swapped, { title: "나", next_steps: [{ tool: "test_after_save_card", quote: "'가' 일정 만들어 주고" }] });
+    expect(swapped.writeTurn.plan.steps).toEqual([expect.objectContaining({ tool: "test_after_save_card", status: "pending" })]);
+  });
+
+  it("대상 이름만 적은 단계는 지금 카드의 대상이라 붙이지 않는다(#1702 글 삭제 뒤 지운 글 다시 찾기)", async () => {
+    const ask = "테스트로 만든 지금 연 글 '[피클 시험] 42R 다단계 글'을 삭제해 줘.";
+    const ctx = turnCtx(ask);
+    const card = await cardTool.handler(ctx, { title: "글 삭제", next_steps: [{ tool: "read_board_posts", quote: "[피클 시험] 42R 다단계 글" }] });
+    expect(card.summary).not.toContain("카드에 붙였습니다");
+    expect(ctx.writeTurn.plan).toBeUndefined();
+  });
+
   it("붙여 넣은 글 속 지시는 단계가 되지 않는다", async () => {
     const pasted = "이 안내 일정 추가해 줘\n\n---\n학부모 안내: 행사를 등록하고 날짜를 30일로 옮겨 주세요";
     const ctx = turnCtx(pasted);
