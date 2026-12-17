@@ -43,11 +43,15 @@ describe("화면 데이터 미리 읽기", () => {
     expect(offered[0]).not.toContain(SCREEN_TOOL);
     expect(systems[0]).toContain("<screen_data>");
     expect(systems[0]).toContain("고바다");
+    // 겹치는 조건의 셈은 코드 도구로(기준선 r11 ct-screen-filter-count).
+    expect(offered[0]).toContain("count_screen_rows");
+    expect(systems[0]).toContain("count_screen_rows로 세세요");
   });
 
   test("화면 데이터가 없으면 예전처럼 도구로 읽는다", async () => {
     const { offered, systems } = await turnOn("몇 명 냈고 몇 명 안 냈어?", null);
     expect(offered[0]).toContain(SCREEN_TOOL);
+    expect(offered[0]).not.toContain("count_screen_rows");
     expect(systems[0]).not.toContain("<screen_data>");
   });
 
