@@ -67,4 +67,20 @@ describe("답을 상태와 대조하기", () => {
     expect(out.result.outcome.state).toBe("pending");
     expect(out.result.text).toBe("넣을게요.");
   });
+  test("카드 내용과 다른 값을 말하는 답도 대조한다: 검사기에 카드 요약이 간다(#1757 50R)", async () => {
+    const outcome = turnOutcome({
+      steps: [{ name: "write_post", status: "done" }],
+      confirmation: { title: "보드 글쓰기 진행", summary: "「개발팀」 보드에 「글D」를 비공개 초안으로 올립니다." },
+      writeTools,
+    });
+    expect(outcome.card).toBe("보드 글쓰기 진행 — 「개발팀」 보드에 「글D」를 비공개 초안으로 올립니다.");
+    let seen = "";
+    const generate = async (turn) => {
+      seen = `${turn.systemInstruction}\n${turn.messages[0].content}`;
+      return { text: "「글D」를 비공개 초안으로 올리는 확인 카드를 만들었습니다. 카드를 누르면 저장됩니다." };
+    };
+    const out = await checkAgainstOutcome({ text: "「글D」를 공개로 올리도록 초안을 작성했습니다. 카드를 누르면 저장됩니다.", outcome, generate });
+    expect(out.changed).toBe(true);
+    expect(seen).toContain("비공개 초안으로 올립니다");
+  });
 });

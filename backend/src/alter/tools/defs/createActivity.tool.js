@@ -21,7 +21,7 @@ import { activityBody, activityCardSummary, activityCardTable, activitySpecShape
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
 import { keepQuotedName, wordsAbout } from "../../core/quotedName.js";
-import { asksToPublishNew, draftInsteadNote } from "../lib/publishAsk.js";
+import { asksToPublishNew, draftInsteadNote, withFollowUp } from "../lib/publishAsk.js";
 import { madeByHome } from "../lib/resumeGuard.js";
 
 const input = z
@@ -120,11 +120,12 @@ const createActivity = defineTool({
     const request = ctx.taskRequest || ctx.userMessage || ctx.message;
     const publish = asksToPublishNew(wordsAbout(request, data.title, "공개"), ctx);
     const summary =
-      courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish }) + draftInsteadNote(data.publish, publish, request);
+      courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish });
     // 누를 때는 이름이 아니라 고른 보드로 다시 찾는다(그사이 이름이 바뀌거나 같은 이름이 생겨도 같은 보드).
     const target = `activity:${picked.board._id}|${squash(data.title)}`;
     const card = activityCardTable({ boardName: boardLabel(picked.board), spec: data, body, publish }); // 문항·보기·정답을 카드 표로
-    return { summary, card, input: { ...data, publish: publish || undefined, board: String(picked.board._id) }, target };
+    // 초안이 된 까닭은 모델에게만(카드에 싣지 않음).
+    return { summary, card, input: { ...data, publish: publish || undefined, board: String(picked.board._id) }, target, ...withFollowUp(draftInsteadNote(data.publish, publish, request)) };
   },
   async commit(ctx, data) {
     const boards = await loadTargets(ctx);
