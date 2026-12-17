@@ -88,7 +88,7 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
   // 고르지 못한 것은 수만 주면 모델이 그 자리를 다른 줄(다가오는 시험)로 채웠다(r4 db-first-step: 「2가지 더」라 하고 17:00 마감을 빼고 시험 주간만 적음).
   // 다음 것들의 이름을 due 차례로 준다.
   const rest = sorted.filter((c) => !chosen.includes(c)).slice(0, REST_LIMIT).map((c) => clip(c.line, 90));
-  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), firstLine: placed[0] ? firstLine(placed[0], today) : "", more: Math.max(0, candidates.length - chosen.length), rest, ahead };
+  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), ...(placed[0] ? { firstLine: firstLine(placed[0], today) } : {}), more: Math.max(0, candidates.length - chosen.length), rest, ahead };
 };
 
 /**
@@ -104,14 +104,14 @@ const firstLine = (step, today) => {
     : step.fixed
       ? `${whenLabel(step.due, today)}에 시각이 걸린 일이라 가장 먼저 다가옵니다`
       : step.slot
-        ? `${by} 끝내야 해서 그 전 첫 빈 시간(${step.slot.from}~${step.slot.to})에 넣었습니다`
+        ? `${by} 끝내야 해서 그 전 첫 빈 시간(${step.slot.from}~${step.slot.to})에 하면 됩니다`
         : `${by} 끝낼 일 가운데 가장 앞입니다`;
-  return `먼저 ${step.name}부터 하세요. ${why}.`;
+  return { text: `먼저 ${step.name}부터 하세요. ${why}.`, name: step.name };
 };
 
 /** 조언 답의 먼저 할 한 가지를 이번 턴 사실로 남긴다(답에 없으면 DAY_ANSWER_STEP이 붙임). */
-export const keepAdvice = (turnFacts, answer) => {
-  if (turnFacts && answer?.firstLine) turnFacts.dayAdvice = { firstLine: answer.firstLine };
+export const keepAdvice = (turnFacts, plan, answer) => {
+  if (turnFacts && plan?.firstLine) turnFacts.dayAdvice = { firstLine: plan.firstLine.text, name: plan.firstLine.name };
   return answer;
 };
 
@@ -128,7 +128,7 @@ export const adviceAnswer = ({ lead = "", head, plan, freeTime = "", busiest = "
   display: head,
   plan: plan.steps,
   firstStep: plan.steps[0].replace(/^\d+\.\s*/, ""),
-  ...(plan.firstLine ? { firstLine: plan.firstLine } : {}),
+  ...(plan.firstLine ? { firstLine: plan.firstLine.text } : {}),
   ...(plan.more ? { moreCount: plan.more } : {}),
   ...(plan.rest?.length ? { alsoDue: plan.rest } : {}),
   ...(plan.ahead ? { nextExam: plan.ahead } : {}),

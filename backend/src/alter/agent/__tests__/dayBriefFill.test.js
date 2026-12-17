@@ -73,6 +73,15 @@ describe("조언 답의 먼저 할 한 가지(daybrief r10·r12 db-first-step)",
     expect(withFirstLine(copied, line)).toBe(copied);
     expect(withFirstLine("오늘은 일이 많지 않아요.", line)).toBe(`오늘은 일이 많지 않아요.\n\n${line}`);
   });
+  test("옮기고도 끝에 같은 일을 또 권하면 그 끝 줄을 뺀다(r14 db-first-step), 다른 일을 권한 끝 줄은 둔다", () => {
+    const name = "과학실 시약 점검";
+    const answer = `${line}\n1. 오늘 08:20 리마인더: 과학실 시약 점검\n2. 겹친 일정 정리\n\n먼저 과학실 시약 점검부터 챙겨 보세요.`;
+    expect(withFirstLine(answer, line, name)).toBe(`${line}\n1. 오늘 08:20 리마인더: 과학실 시약 점검\n2. 겹친 일정 정리`);
+    const other = `${line}\n1. 시약 점검\n\n겹친 일정도 오늘 안에 정리해 두세요.`;
+    expect(withFirstLine(other, line, name)).toBe(other);
+    const atEnd = `1. 오늘 08:20 리마인더: 과학실 시약 점검\n\n${line}`;
+    expect(withFirstLine(atEnd, line, name)).toBe(atEnd);
+  });
   test("day-answer 단계가 조언 턴에도 돈다", () => {
     const env = { mode: "chat", turnFacts: { dayAdvice: { firstLine: line } } };
     const text = "1. 시약 점검";
