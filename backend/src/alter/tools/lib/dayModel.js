@@ -139,6 +139,11 @@ export const freeBlocks = (items = [], day, { workday = null, nowMinutes = null,
 
 /** "11:25~12:10(45분)" 꼴. */
 export const freeLine = (blocks = []) => blocks.map((b) => `${b.from}~${b.to}(${b.minutes}분)`).join(", ");
+/**
+ * 빈 칸에 넣은 일 한 줄. 빈 시간을 앞에 두는 이 꼴 하나만 쓴다(하루 정리 dayLinks·조언 dayPlan).
+ * 마감 줄 뒤에 「→ 빈 시간 …에」를 붙이던 꼴은 문장이 「에」에서 끊겼다(#1906).
+ */
+export const inFreeBlock = (block, line) => `빈 시간 ${freeLine([block])}에 ${line}`;
 
 /**
  * 날마다 수업 수와 그 밖의 일정 수. 한 주를 볼 때 가장 바쁜 날을 고른다(두 날이 같으면 앞날).
