@@ -54,6 +54,14 @@ export const loadReadableBoards = async (ctx) => {
   return readable;
 };
 
+/** 보드 하나의 문서 탭 글 수·안 읽은 글 수(배지와 같은 셈, services/boardPostCounts.js, #1699). */
+export const countBoardPosts = async (ctx, entry) => {
+  // 보드를 시험 deps로 받았으면 셈도 deps에서 받는다(없으면 null, 줄을 붙이지 않음).
+  if (ctx.deps?.loadReadableBoards) return ctx.deps.countBoardPosts ? ctx.deps.countBoardPosts(entry) : null;
+  const { boardPostCounts } = await import("../../../services/boardPostCounts.js");
+  return boardPostCounts(ctx.academyId, entry.board, ctx.user, entry.role);
+};
+
 /**
  * 글 찾기. 기본은 보드 화면처럼 고정 글 먼저다. 목록(최근 글)은 newest로 고정 글도 날짜순에 섞는다:
  * 고정 글이 앞에 오면 「최신순 5개」에 오늘 글이 빠지고 예전 고정 글이 들어갔다(#888).

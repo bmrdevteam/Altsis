@@ -177,4 +177,43 @@ describe("create_course(#1159 P1-11)", () => {
     expect(bare).not.toContain("강의계획서 필수 칸");
     expect(note).toContain("[새 수업 개설에 꼭 필요한 값]");
   });
+
+  test("요청 글의 선택지(「2학년 국어로 개설」)는 모델이 빠뜨려도 코드가 고르고 카드에 출처를 적는다(#1703)", async () => {
+    const options = [{ value: "all", text: "전체" }, { value: "g1", text: "1학년" }, { value: "g2", text: "2학년" }];
+    const season = {
+      ...SEASON(),
+      formSyllabus: {
+        data: [
+          {
+            type: "table",
+            data: { table: [[{ type: "input", id: "goal", name: "수업 목표", required: true }, { type: "select", id: "target", name: "수강대상", options }]] },
+          },
+        ],
+      },
+    };
+    const math = { _id: "m1", classTitle: "2학년 수학(2반)", time: [{ label: "월1" }], teachers: [], info: { target: "g2" } };
+    const calls = [];
+    const c = { ...ctx({ season, calls, courses: [math] }), userMessage: "'[피클 시험] 42R 국어' 수업을 2학년 국어로 새로 개설해 줘. 요일·교시는 월요일 1교시로 해 줘." };
+    const card = await tool.propose(c, { ...ASK, classTitle: "[피클 시험] 42R 국어", subject: "공통국어", periods: ["월 1교시"], classroom: "" });
+    expect(card.error).toBeUndefined();
+    expect(card.input.entries).toEqual([
+      { field: "goal", value: "생태계를 이해한다" },
+      { field: "target", value: "2학년" },
+    ]);
+    const syllabus = card.card.find((part) => part.title === "강의계획서");
+    expect(syllabus.fields).toContainEqual({ label: "수강대상", value: "2학년" });
+    expect(card.summary).toContain("요청 글에서 고른 강의계획서 칸: 수강대상 2학년");
+    expect(card.summary).toContain("「2학년 수학(2반)」(수강대상 2학년)");
+    // 정원을 되물은 뒤 「20명」 턴: 처음 요청까지 합친 taskRequest를 읽는다.
+    const answered = await tool.propose({ ...c, userMessage: "20명", taskRequest: c.userMessage + "\n20명" }, { ...ASK, classTitle: "[피클 시험] 42R 국어", subject: "공통국어", periods: ["월 1교시"], classroom: "" });
+    expect(answered.input.entries).toContainEqual({ field: "target", value: "2학년" });
+    await tool.commit({ ...c, userMessage: "" }, card.input, { pin: card.pin });
+    expect(calls[0].info).toEqual({ goal: "생태계를 이해한다", target: "g2" });
+
+    // 선택지가 둘 맞거나(1학년·2학년), 따옴표 이름 안에만 있으면 고르지 않는다.
+    const both = await tool.propose({ ...c, userMessage: "1학년 2학년 같이 듣는 국어 개설" }, { ...ASK, subject: "공통국어", periods: ["월 2교시"], classroom: "" });
+    expect(both.input.entries).toEqual([{ field: "goal", value: "생태계를 이해한다" }]);
+    const quoted = await tool.propose({ ...c, userMessage: "'2학년 모임' 수업 개설" }, { ...ASK, classTitle: "2학년 모임", subject: "공통국어", periods: ["월 2교시"], classroom: "" });
+    expect(quoted.input.entries).toEqual([{ field: "goal", value: "생태계를 이해한다" }]);
+  });
 });
