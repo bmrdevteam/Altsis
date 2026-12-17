@@ -221,7 +221,7 @@ export const runAlterAgent = async ({
 
   // 미리 읽기(agent/preload.js). 기억·날짜 행사·보낸 사람·진도·사진을 한꺼번에 읽는다.
   const preloaded = await stageTrace.run("preload", () =>
-    preloadTurn({ ctx, input, student: Boolean(skillGate?.actor?.student) })
+    preloadTurn({ ctx, input, student: Boolean(skillGate?.actor?.student), tools: runnable }) // 화면 데이터를 실으면 화면 읽기 도구를 뺀다
   );
   const { memory, schoolContext, dateEventsNote, sender, progress, turnImages, seed } = preloaded;
   const senderNote = sender.note;
@@ -239,7 +239,7 @@ export const runAlterAgent = async ({
     message: input.message,
     season: ctx.season,
     toolNames: runnable.map((tool) => tool.name),
-    student: Boolean(skillGate?.actor?.student),
+    student: Boolean(skillGate?.actor?.student), screenRead: Boolean(preloaded.screenNote),
   });
   // 이번 턴의 확인 카드에 담긴 쓰기(writeConfirm이 채운다). 답 확인이 카드의 주말 날짜를 여기서 읽는다.
   const writeTurn = input.writeTurn && typeof input.writeTurn === "object" ? input.writeTurn : { issued: false };
@@ -259,7 +259,7 @@ export const runAlterAgent = async ({
     turnDocNote,
     now: input.now instanceof Date ? input.now : new Date(),
     dateEventsNote, senderNote, progressNote: progress.note, boardAddressNote: seed?.note || "",
-    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", // 미리 읽은 사실(#1380 #1381 #1261)
+    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", // 미리 읽은 사실(#1380 #1381 #1261)
   });
   traceNotes(turnNotes.applied);
   const result = await stageTrace.run("loop", () => runAgentLoop({
