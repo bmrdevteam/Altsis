@@ -63,16 +63,31 @@ const squashAll = (text) => String(text || "").replace(/\s/g, "");
 /**
  * 조언 답에 먼저 할 한 가지(get_my_day firstLine)가 없으면 차례 목록 바로 앞에 넣는다(목록이 없으면 끝에).
  * 그 줄은 코드가 짓고 모델은 옮기기만 한다(tools/lib/dayPlan.js firstLine). 이미 옮겼으면 그대로 둔다.
+ * 옮기고도 끝에 같은 일을 또 권하면(daybrief r14 db-first-step·db-overwhelmed: 「…부터 챙겨 보세요」) 그 끝 줄을 뺀다.
+ * 같은 일인지는 낱말이 아니라 코드가 지은 그 일의 이름(name)이 끝 줄에 들었는지로 본다.
  */
-export const withFirstLine = (text, line) => {
+export const withFirstLine = (text, line, name = "") => {
   const answer = String(text || "");
-  if (!line || squashAll(answer).includes(squashAll(line))) return answer;
-  const lines = answer.split("\n");
-  const at = lines.findIndex((row) => /^\s*(\d+\.|[-•])\s/.test(row));
-  if (at < 0) return `${answer.trimEnd()}\n\n${line}`;
-  const before = lines.slice(0, at);
-  while (before.length && !before[before.length - 1].trim()) before.pop();
-  return [...before, ...(before.length ? [""] : []), line, ...lines.slice(at)].join("\n");
+  if (!line) return answer;
+  let lines = answer.split("\n");
+  const isItem = (row) => /^\s*(\d+\.|[-•])\s/.test(row);
+  let at = lines.findIndex((row) => squashAll(row) && squashAll(line).includes(squashAll(row)));
+  if (!squashAll(answer).includes(squashAll(line))) {
+    const list = lines.findIndex(isItem);
+    if (list < 0) return `${answer.trimEnd()}\n\n${line}`;
+    const before = lines.slice(0, list);
+    while (before.length && !before[before.length - 1].trim()) before.pop();
+    lines = [...before, ...(before.length ? [""] : []), line, ...lines.slice(list)];
+    at = before.length + (before.length ? 1 : 0);
+  }
+  let last = lines.length - 1;
+  while (last > 0 && !lines[last].trim()) last -= 1;
+  const tail = lines[last] || "";
+  if (name && at >= 0 && last > at && !isItem(tail) && tail.includes(name) && !squashAll(line).includes(squashAll(tail))) {
+    lines = lines.slice(0, last);
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  }
+  return lines.join("\n");
 };
 
 /**
@@ -91,7 +106,7 @@ export const DAY_ANSWER_STEP = {
     // 카드가 붙은 답은 본문 정리·조언이 아니다.
     if (result.draft || result.ask || result.confirmation) return state;
     if (dayBrief) result.text = fillDayBrief(result.text, dayBrief);
-    if (dayAdvice) result.text = withFirstLine(result.text, dayAdvice.firstLine);
+    if (dayAdvice) result.text = withFirstLine(result.text, dayAdvice.firstLine, dayAdvice.name);
     return state;
   },
 };
