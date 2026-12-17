@@ -293,9 +293,9 @@ export default defineTool({
     }
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
-    // 카드 요약은 사용자에게 보이니, 승인할 도구 이름은 모델에게만 주는 followUp에 둔다.
-    const followUp = "승인은 담당 교사가 confirm_course 카드로 합니다.";
-    return { summary: result.summary, followUp, title: "새 수업 개설", input: result.input, pin: result.pin, card: result.card, target: `new-course:${squash(result.input.classTitle)}` };
+    // 카드 요약은 사용자에게 보이니 도구 이름을 싣지 않는다. 승인 도구는 confirm_course 설명이 알린다
+    // (모델에게 따로 주면 카드 답 끝에 「다음 할 일: 승인」을 덧붙였다, newtools nc-full 12-17).
+    return { summary: result.summary, title: "새 수업 개설", input: result.input, pin: result.pin, card: result.card, target: `new-course:${squash(result.input.classTitle)}` };
   },
   async commit(ctx, data, { pin } = {}) {
     const result = await plan(ctx, data);
