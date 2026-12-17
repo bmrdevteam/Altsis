@@ -88,3 +88,20 @@ describe("보드 글에 댓글 달기", () => {
     expect(done.links[0].path).toBe(`/boards/${science._id}/post/${"1".repeat(24)}`);
   });
 });
+
+describe("고칠 댓글이 없는 글을 고르면(#1834)", () => {
+  test("다른 글에 단 내 댓글을 후보로 주고 어느 글인지 묻게 한다", async () => {
+    const mineElsewhere = { _id: "f".repeat(24), post: "5".repeat(24), author: me, authorName: "김선생", content: "1828 원래 댓글" };
+    const run = ctx({
+      deps: {
+        loadComments: async () => ({ count: COMMENTS.length, rows: COMMENTS }),
+        searchComments: async () => [...COMMENTS.map((row) => ({ ...row, post: "1".repeat(24), author: other })), mineElsewhere],
+      },
+    });
+    const out = await commentPost.propose(run, { action: "edit", post: "기말고사 범위 안내", content: "1828 수정 댓글" });
+    expect(out.summary).toContain("고치거나 지울 수 있는 댓글이 없습니다");
+    expect(out.summary).toContain("어느 글인지 사용자에게 물어");
+    expect(out.summary).toContain("현장학습 안내");
+    expect(out.summary).not.toContain("계산기");
+  });
+});
