@@ -14,6 +14,7 @@ import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
 import { screenValueNote } from "../lib/screenValues.js";
 import { aiModelLine } from "../lib/aiModelLine.js";
 import { memoryPlace } from "../lib/memoryStores.js";
+import { seasonPartLine } from "../lib/seasonPart.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
@@ -101,6 +102,7 @@ export default defineTool({
     const rows = [];
     let candidates = null;
     let pickRows = null;
+    let seasonId = "";
     for (const setting of found) {
       const row = { id: setting.id, label: setting.label, value: setting.valueHint };
       // 화면 위치를 아는 설정은 그 이름을 그대로 준다. 모델이 없는 화면 이름을 짓지 않게(#966).
@@ -108,6 +110,7 @@ export default defineTool({
       const resolved = await resolveTarget(setting, ctx, args.target);
       if (resolved.target) {
         row.target = resolved.target.label;
+        if (setting.target === "season" && resolved.target.season?._id) seasonId ||= String(resolved.target.season._id);
         if (resolved.target.note) row.note = resolved.target.note;
         const blocked = typeof setting.check === "function" ? setting.check(ctx, resolved.target) : "";
         if (blocked) row.note = [row.note, blocked].filter(Boolean).join(" ");
@@ -132,7 +135,10 @@ export default defineTool({
         .map((r) => ({ text: `${r.label}${r.target ? ` (${r.target})` : ""} ${r.current}`, value: String(r.current) }));
     }
     const pair = candidates ? null : rolePair(rows);
-    const askRole = pair && !ROLE_NAMED.test(`${ctx.userMessage || ""} ${args.query || ""}`);
+    // 학기 권한에 학년·사람을 함께 말했으면 기본값의 교사·학생을 묻지 않고 권한 예외로 보낸다(tools/lib/seasonPart.js).
+    const partLine = pair && seasonId ? await seasonPartLine(ctx, seasonId, ctx.userMessage) : "";
+    if (partLine) twinLines.push(partLine);
+    const askRole = pair && !partLine && !ROLE_NAMED.test(`${ctx.userMessage || ""} ${args.query || ""}`);
     const lines = rows.map(
       (r) => `${r.id}(${r.label})${r.current !== undefined ? ` 지금: ${r.current}` : ""}${r.note ? ` — ${r.note}` : ""}`
     );
