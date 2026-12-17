@@ -54,6 +54,13 @@ self.addEventListener("push", (event) => {
     (async () => {
       await setBadgeFromPayload(data.badgeCount);
       await self.registration.showNotification(title, options);
+      // 앱을 열지 않고 알림만 받는 휴대폰도 새 sw.js를 받도록 업데이트를 확인한다.
+      // 새 버전은 skipWaiting으로 바로 켜지므로 다음 알림부터 새 설정을 쓴다.
+      try {
+        await self.registration.update();
+      } catch {
+        // 오프라인 등으로 확인하지 못하면 다음 알림이나 화면 열 때 다시 확인한다.
+      }
     })()
   );
 });
