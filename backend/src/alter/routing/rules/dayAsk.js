@@ -49,12 +49,13 @@ export const dayShowRest = (message) => {
   return word ? text.replace(found[0], `${found[0].slice(0, -word.length)} `) : null;
 };
 /**
- * 그날의 한 가지(수업 몇 개·겹치는 거 있어·뭐 있어)만 묻는가. 정리·한눈에가 아니다.
- * 이런 말에는 다가오는 시험을 꼭 말할 사실로 붙이지 않는다(r5 db-classes·db-clash: 「빠진 사실 넣는 중」 되돌림 한 번씩).
+ * 날짜·기간을 정리·보여·한눈에 달라는가. 그날의 한 가지(수업 몇 개·마감 뭐 있어)나 다른 말(아침에 잊지 말 것)은 아니다.
+ * 정리 말에만 다가오는 시험이 꼭 말할 사실이다. 한 가지만 물은 말(r5 db-classes·db-clash)과 아침 챙길 것(daybrief2 r7
+ * db2-reminder)에 시험을 꼭 말하라고 붙이면 「빠진 사실 넣는 중」 되돌림으로 모델을 한 번 더 불렀다.
  */
-export const asksDayDetail = (message) => {
+export const asksDaySummary = (message) => {
   const groups = DAY_VIEW_RE.exec(String(message || ""))?.groups;
-  return Boolean(groups) && !groups.list && !groups.sum;
+  return Boolean(groups?.list || groups?.sum);
 };
 
 
