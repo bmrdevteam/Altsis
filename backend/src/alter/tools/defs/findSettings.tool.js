@@ -14,7 +14,7 @@ import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
 import { screenValueNote } from "../lib/screenValues.js";
 import { aiModelLine } from "../lib/aiModelLine.js";
 import { memoryPlace } from "../lib/memoryStores.js";
-import { readyExceptionTool, seasonPartLine } from "../lib/seasonPart.js";
+import { readyExceptionTool, seasonPartLine, seasonPartPreread } from "../lib/seasonPart.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
@@ -68,6 +68,8 @@ export default defineTool({
     "설정을 바꿔 달라면 find_settings로 설정 id와 지금 값을 찾고 change_setting으로 확인 카드를 만듭니다. 목록에 없는 설정은 할 수 없다고 말하고, 위치는 확인한 이름만 씁니다.",
   ],
   include: chatOnly,
+  // 학기 권한에 학년·사람을 함께 말했으면 턴 앞에서 권한 예외 도구를 열어 둔다(설정 찾기 왕복 없이).
+  preread: seasonPartPreread,
   async handler(ctx, args = {}) {
     const syllabusField = syllabusFieldNotSetting(ctx);
     if (syllabusField) return syllabusField;
