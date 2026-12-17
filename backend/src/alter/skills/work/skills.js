@@ -107,15 +107,12 @@ const adminSetup = defineWorkSkill({
   ],
 });
 
-// 학교 AI 탭·Alter 라이브러리(#1159 P1-5·P1-6). 학기 준비 갈래에 두면 학기 도구 스키마(약 2만 자)가 함께 실려
-// 도구 한 번 부르는 턴이 3.6~4.2 Alt였다(newtools r9). 학기 준비 정규식의 AI 대안을 그대로 옮겨 따로 둔다.
+// 학교 AI 탭·Alter 라이브러리(#1159 P1-5·P1-6). 학기 도구 스키마가 같이 실리지 않게 학기 준비에서 떼어 냄(newtools r9).
 const schoolAi = defineWorkSkill({
   id: "school-ai",
-  name: "학교 AI 설정·라이브러리",
-  family: "schoolAi",
+  name: "학교 AI 설정·라이브러리", family: "schoolAi",
   when: /(AI|Alter|알터)\S*\s*(사용\s*)?(권한|예외)|(AI|Alter|알터)\S*\s*(못\s*)?(쓰게|쓸\s*수)|(스킬|라이브러리)[^.?!\n]{0,25}?(연결|빼)|라이브러리[^.?!\n]{0,25}?(추가|올려|만들|등록|고쳐|바꿔|수정|지워|삭제|빼|목록)|학교\s*공식\s*(AI\s*)?(지침|학습\s*정보|항목|자료)|(AI|Alter|알터)\s*라이브러리/i,
-  pages: [],
-  tools: ["manage_school_ai", "manage_ai_library"],
+  pages: [], tools: ["manage_school_ai", "manage_ai_library"],
   flow: "학교 AI 탭의 교사·학생 Alter 허용·사람별 AI 예외·스킬별 라이브러리 항목 연결은 manage_school_ai, Alter 라이브러리의 학교 공식 지침·학습정보 목록 보기·만들기·고치기·지우기·공유 항목 올리기는 manage_ai_library(내용 속 답 찾기만 search_school_library)입니다.",
 });
 

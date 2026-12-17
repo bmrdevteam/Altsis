@@ -54,16 +54,19 @@ describe("화면 데이터 미리 읽기", () => {
   test("긴 데이터는 묻기만 하거나 화면을 가리킬 때만 싣는다", async () => {
     const long = { items: Array.from({ length: 80 }, (_, i) => ({ title: `학생${i}`, fields: { 메모: "가".repeat(40) } })) };
     const tool = { name: SCREEN_TOOL, execute: async () => ({ summary: "목록", pageData: "가".repeat(5000) }) };
+    const tools = () => [tool];
     const ctx = { pageContext: { chatSnapshot: long } };
-    expect(await loadScreenNote({ ctx, message: "이번 주 회의 일정 넣어 줘", tool })).toBe("");
-    expect(await loadScreenNote({ ctx, message: "이 목록에서 몇 명이야?", tool })).toContain("<screen_data>");
+    expect(await loadScreenNote({ ctx, message: "이번 주 회의 일정 넣어 줘", tools: tools() })).toBe("");
+    const kept = tools();
+    expect(await loadScreenNote({ ctx, message: "이 목록에서 몇 명이야?", tools: kept })).toContain("<screen_data>");
+    expect(kept).toEqual([]);
   });
 
   test("잘린 데이터나 화면 주소가 든 데이터는 도구 쪽에 맡긴다", async () => {
     const ctx = { pageContext: { chatSnapshot: SNAPSHOT } };
     const cut = { name: SCREEN_TOOL, execute: async () => ({ summary: "목록", pageData: "가", pageDataTruncated: true }) };
     const urls = { name: SCREEN_TOOL, execute: async () => ({ summary: "목록", pageData: "가", sourceUrls: ["https://altsis.org/x"] }) };
-    expect(await loadScreenNote({ ctx, message: "몇 명이야?", tool: cut })).toBe("");
-    expect(await loadScreenNote({ ctx, message: "몇 명이야?", tool: urls })).toBe("");
+    expect(await loadScreenNote({ ctx, message: "몇 명이야?", tools: [cut] })).toBe("");
+    expect(await loadScreenNote({ ctx, message: "몇 명이야?", tools: [urls] })).toBe("");
   });
 });

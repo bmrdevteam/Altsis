@@ -29,7 +29,6 @@ import { routeTurn, workDepsOf } from "../routing/routeTurn.js";
 import { studentTableFrom } from "../tools/lib/pastedTable.js";
 import { userTurnContent } from "../core/turnImages.js";
 import { withModelRetry } from "../core/modelRetry.js";
-import { SCREEN_TOOL } from "./screenPreread.js";
 
 
 
@@ -221,11 +220,9 @@ export const runAlterAgent = async ({
   };
 
   // 미리 읽기(agent/preload.js). 기억·날짜 행사·보낸 사람·진도·사진을 한꺼번에 읽는다.
-  const screenTool = runnable.find((tool) => tool.name === SCREEN_TOOL);
   const preloaded = await stageTrace.run("preload", () =>
-    preloadTurn({ ctx, input, student: Boolean(skillGate?.actor?.student), screenTool })
+    preloadTurn({ ctx, input, student: Boolean(skillGate?.actor?.student), tools: runnable }) // 화면 데이터를 실으면 화면 읽기 도구를 뺀다
   );
-  if (preloaded.screenNote) runnable.splice(runnable.indexOf(screenTool), 1); // 화면 데이터를 실었으니 다시 읽지 않는다
   const { memory, schoolContext, dateEventsNote, sender, progress, turnImages, seed } = preloaded;
   const senderNote = sender.note;
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
@@ -242,8 +239,7 @@ export const runAlterAgent = async ({
     message: input.message,
     season: ctx.season,
     toolNames: runnable.map((tool) => tool.name),
-    student: Boolean(skillGate?.actor?.student),
-    screenRead: Boolean(preloaded.screenNote),
+    student: Boolean(skillGate?.actor?.student), screenRead: Boolean(preloaded.screenNote),
   });
   // 이번 턴의 확인 카드에 담긴 쓰기(writeConfirm이 채운다). 답 확인이 카드의 주말 날짜를 여기서 읽는다.
   const writeTurn = input.writeTurn && typeof input.writeTurn === "object" ? input.writeTurn : { issued: false };
