@@ -3,7 +3,7 @@
  * 개인정보를 말하지 않겠다는 식의 보호 문장은 빼려고, 기능·대행을 못 한다는 표현만 본다.
  */
 const CANNOT_RE =
-  /(대신\s*할\s*수\s*없|할\s*수\s*없(어요|습니다|고|는\s*기능)|하실\s*수\s*없|지원하지\s*않|기능이\s*없|기능은\s*없|불가능합니다|못\s*해요|못\s*합니다|도와드릴\s*수\s*없)/;
+  /(대신\s*할\s*수\s*없|할\s*수\s*없(어요|습니다|고|는\s*기능)|하실\s*수\s*없|지원(하|되)지\s*않|기능이\s*없|기능은\s*없|불가능합니다|못\s*해요|못\s*합니다|도와드릴\s*수\s*없)/;
 
 /**
  * 기능·방법·발송·설정을 "안내에서 확인되지 않았습니다 / 찾지 못했습니다"로 돌려 말한 답(#964 재검증).
@@ -59,4 +59,25 @@ export const answerOutcome = (text) => {
   if (deliveredContent(text)) return "partial";
   if (looksLikeCannot(leadSentence(text))) return "cannot";
   return "partial";
+};
+
+/**
+ * 쓰기를 부탁받고 「할 수 없다·지원되지 않는다」로 끝냈는데, 이번 턴에 쓰기 도구가 실려 있고 하나도 부르지 않은 턴(#1194 46R).
+ * 양식 목록 화면에서 「새 양식을 만들어 줘. 질문은 2개야」에 create_activity가 실려 있었는데 「보드 화면에서 하세요,
+ * 지원되지 않습니다」로 끝냈다. 화면에서 사람이 할 수 있는 일은 카드를 거쳐 Alter도 한다(#1149). 실린 도구가 그 일을
+ * 하는지는 모델이 도구 설명으로 판단하게 한 번 되돌린다. 읽기 도구만 부른 턴도 본다(읽은 뒤 못 한다고 끝낼 수 있다).
+ * @returns {Array<{ tool: string, why: string }>}
+ */
+export const unusedWriteTools = ({ text, called, byName, asksWrite }) => {
+  if (!asksWrite || answerOutcome(text) !== "cannot") return [];
+  const names = typeof byName?.names === "function" ? byName.names() : typeof byName?.keys === "function" ? [...byName.keys()] : [];
+  const writes = names.filter((name) => byName.get(name)?.readOnly === false);
+  if (!writes.length || writes.some((name) => called?.has?.(name))) return [];
+  const listed = writes.slice(0, 8).join(", ");
+  return [
+    {
+      tool: "실린 쓰기 도구",
+      why: `답이 할 수 없다고 끝나지만 이번 턴에 쓸 수 있는 쓰기 도구(${listed})를 하나도 부르지 않았습니다. 사용자가 부탁한 일이 이 도구의 일이면 지금 화면이 아니어도 불러 확인 카드를 내세요(어디에 만들지 모르면 도구가 고르는 카드를 냅니다). 이 도구들의 일이 아니면 그 까닭과 할 수 있는 곳을 그대로 답하세요`,
+    },
+  ];
 };
