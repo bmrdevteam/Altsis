@@ -9,6 +9,7 @@
 
 import { AltForm } from "../../../models/index.js";
 import { seoulLabel } from "./wallTime.js";
+import { adminFormSettingMiss } from "./adminForms.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 
@@ -62,6 +63,9 @@ const newestMine = async (ctx) => {
  */
 export const pointedActivity = async (ctx, target) => {
   const text = String(target || "").trim();
+  // 관리자 양식 화면의 그 양식이면 활동을 찾지 않는다(#1222). 부르는 쪽은 text가 비면 error를 알린다.
+  const adminMiss = adminFormSettingMiss(ctx?.pageContext, isPointingTarget(text) ? "" : text);
+  if (adminMiss) return { text: "", error: adminMiss };
   if (!isPointingTarget(text)) return { text };
   // 빈 target이면 사용자 말에서 「방금 만든」을 본다(모델이 가리키는 말을 target에 옮기지 않을 때).
   const recent = saysRecent(text) || (!text && saysRecent(ctx.userMessage || ctx.message));
