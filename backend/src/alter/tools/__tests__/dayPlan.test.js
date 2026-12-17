@@ -1,6 +1,6 @@
 import { adviceAnswer, dayPlan, PLAN_LIMIT } from "../lib/dayPlan.js";
 import { saidSpanDays } from "../lib/dayPrep.js";
-import { asksDayAdvice, asksDayDetail, asksDayView } from "../../routing/rules/dayAsk.js";
+import { asksDayAdvice, asksDayDetail, asksDayView, asksFreeTimeUse } from "../../routing/rules/dayAsk.js";
 
 // 2026-12-17 daybrief r2: 조언 질문에도 하루 전체를 늘어놓고, 먼저 할 것은 늘 겹침 조정이었다.
 const today = "2026-12-17";
@@ -47,6 +47,23 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
     expect(plan.steps).toHaveLength(2);
     expect(plan.steps[0]).toMatch(/「2학년 과학」 전에: 「1차 기말고사」 기간/);
     expect(plan.steps[1]).toMatch(/「3학년 과학」 전에: 「2차 기말고사」 기간/);
+  });
+
+  test("「빈 시간에 뭘」은 빈 칸에 넣을 일만 고르고 시각이 정해진 일은 alsoDue로 돌린다(r8 db-free-time)", () => {
+    const plan = dayPlan({
+      ...base,
+      freeOnly: true,
+      reminders: [{ title: "과학실 시약 점검", at: "2026-12-17 08:20", overdue: false }],
+      clashes: [{ at: "2026-12-17 14:00", line: "14:00 학년 회의와 14:00 학부모 상담이 겹침" }],
+      closing: [{ title: "수행평가 제출", board: "2학년 과학", closeDay: today, closeTime: "18:00", total: 20, missing: 4 }],
+      blocks: [{ from: "10:40", to: "11:20", minutes: 40 }, { from: "13:00", to: "13:50", minutes: 50 }],
+    });
+    expect(plan.steps).toHaveLength(2);
+    expect(plan.steps[0]).toMatch(/^1\. 빈 시간 10:40~11:20\(40분\)에 겹친 일정 정리/);
+    expect(plan.steps[1]).toMatch(/^2\. 빈 시간 13:00~13:50\(50분\)에 마감 전 확인/);
+    expect(plan.rest[0]).toMatch(/08:20 리마인더: 과학실 시약 점검/);
+    expect(asksFreeTimeUse("12월 18일 빈 시간에 뭘 하면 좋을까?")).toBe(true);
+    expect(asksFreeTimeUse("12월 18일에 출근하면 뭐부터 하면 돼?")).toBe(false);
   });
 
   test("여러 날을 볼 때는 빈 시간에 넣지 않는다", () => {
