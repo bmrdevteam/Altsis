@@ -28,7 +28,7 @@ import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/
 import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
 import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, waitingLine } from "../lib/todoProjection.js";
 import { stated, withMustSay } from "../../core/counts.js";
-import { asksDayAdvice, asksDayDetail, asksFreeTimeUse, asksLessonPrep } from "../../routing/rules/dayAsk.js";
+import { asksDayAdvice, asksDaySummary, asksFreeTimeUse, asksLessonPrep } from "../../routing/rules/dayAsk.js";
 import { adviceAnswer, dayPlan } from "../lib/dayPlan.js";
 import { dayBrief } from "../lib/dayBrief.js";
 import { calendarWeekShift, classPrepLines, prepWeekShift, viewSpan } from "../lib/dayPrep.js";
@@ -280,7 +280,7 @@ const getMyDay = defineTool({
       const notRead = extras.unread.map((key) => UNREAD_LABEL[key] || key);
       // 답이 꼭 옮길 사실은 시험 날짜 하나다. links는 '먼저 할 한 가지'의 근거라 사실로 붙이면 답 끝에 되풀이됐다(2026-12-11 하루 평가 2차).
       const facts =
-        aheadLines.length && EXAM_RE.test(aheadLines.join(" ")) && !asksDayDetail(message) /* 그날 한 가지만 물으면 싣지 않음 */
+        aheadLines.length && EXAM_RE.test(aheadLines.join(" ")) && (!String(message).trim() || asksDaySummary(message) || EXAM_RE.test(message)) /* 말 없는 정리·정리·시험을 물을 때만 */
           ? [stated("다가오는 일", aheadLines.find((line) => EXAM_RE.test(line)))]
           : [];
       // 조언을 물으면 답 꼴이 다르다: 코드가 고른 2~3개 차례만 싣는다(dayPlan).
