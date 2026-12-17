@@ -44,6 +44,10 @@
       "description": "allow에서 그 사람들만: 대상 역할 기본값을 닫음",
       "type": "boolean"
     },
+    "all": {
+      "description": "remove에서 지금 예외 전부(「모두 풀어 줘」, people·grades 없이)",
+      "type": "boolean"
+    },
     "semester": {
       "description": "학기 이름이나 「다음 학기」. 비우면 지금 학기",
       "type": "string",

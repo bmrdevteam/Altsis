@@ -154,10 +154,10 @@ const ChatMessageActions = ({
               setPresetAnchor(presetAnchor ? null : e.currentTarget.getBoundingClientRect());
             }}
           >
-            <span aria-hidden>😊</span>
+            <Svg type="addReaction" width="16px" height="16px" />
           </button>
           <button type="button" className={style.toolbarBtn} title="답장" aria-label="답장" onClick={onReply}>
-            <Svg type="quote" width="16px" height="16px" />
+            <Svg type="reply" width="16px" height="16px" />
           </button>
           {onThread ? (
             <button type="button" className={style.toolbarBtn} title="스레드로 답글" aria-label="스레드로 답글" onClick={onThread}>
@@ -183,7 +183,7 @@ const ChatMessageActions = ({
           setMenuAnchor(e.currentTarget.getBoundingClientRect());
         }}
       >
-        <span aria-hidden>⋯</span>
+        {toolbar ? <Svg type="horizontalDots" width="16px" height="16px" /> : <span aria-hidden>⋯</span>}
       </button>
       {toolbar && sheetOpen && onSheetClose && isTouchOnly() ? (
         <ChatMessageSheet
@@ -218,7 +218,7 @@ const ChatMessageActions = ({
                     role="menuitem"
                     onClick={() => setConfirmDelete(false)}
                   >
-                    <span aria-hidden>✖️</span> 취소
+                    <Svg type="x" width="16px" height="16px" /> 취소
                   </button>
                   <button
                     type="button"
@@ -229,7 +229,7 @@ const ChatMessageActions = ({
                       onDelete?.();
                     }}
                   >
-                    <span aria-hidden>🗑️</span> 삭제
+                    <Svg type="trash" width="16px" height="16px" /> 삭제
                   </button>
                 </>
               ) : (
@@ -243,7 +243,7 @@ const ChatMessageActions = ({
                       onReply();
                     }}
                   >
-                    <span aria-hidden>💬</span> 답장
+                    <Svg type="reply" width="16px" height="16px" /> 답장
                   </button>
                   {onThread ? (
                     <button
@@ -255,7 +255,7 @@ const ChatMessageActions = ({
                         onThread();
                       }}
                     >
-                      <span aria-hidden>🧵</span> 스레드로 답글
+                      <Svg type="forum" width="16px" height="16px" /> 스레드로 답글
                     </button>
                   ) : null}
                   <button
@@ -267,7 +267,7 @@ const ChatMessageActions = ({
                       setPresetAnchor(e.currentTarget.getBoundingClientRect());
                     }}
                   >
-                    <span aria-hidden>😊</span> 리액션
+                    <Svg type="addReaction" width="16px" height="16px" /> 리액션
                   </button>
                   {onEdit ? (
                     <button
@@ -279,7 +279,7 @@ const ChatMessageActions = ({
                         onEdit();
                       }}
                     >
-                      <span aria-hidden>✏️</span> 수정
+                      <Svg type="edit" width="16px" height="16px" /> 수정
                     </button>
                   ) : null}
                   {onPinNotice ? (
@@ -292,7 +292,7 @@ const ChatMessageActions = ({
                         onPinNotice();
                       }}
                     >
-                      <span aria-hidden>📌</span> 공지로 올리기
+                      <Svg type="pin" width="16px" height="16px" /> 공지로 올리기
                     </button>
                   ) : null}
                   {isOwn && onDelete ? (
@@ -302,7 +302,7 @@ const ChatMessageActions = ({
                       role="menuitem"
                       onClick={() => setConfirmDelete(true)}
                     >
-                      <span aria-hidden>🗑️</span> 삭제
+                      <Svg type="trash" width="16px" height="16px" /> 삭제
                     </button>
                   ) : null}
                 </>
