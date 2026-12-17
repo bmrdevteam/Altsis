@@ -38,15 +38,19 @@ export const noteSame = (ctx, plan) => {
   if (plan?.same && resuming(ctx)) ctx.writeTurn.same = true;
 };
 
-/** 계획을 건 카드가 같은 도구·같은 입력으로 이미 저장했으면 카드를 내지 않는다. */
-export const coveredByHome = (ctx, item) => {
-  const home = ctx?.writeTurn?.homeItems;
-  if (!resuming(ctx) || !Array.isArray(home) || !item) return null;
-  const key = stable(item.input);
-  if (!home.some((one) => one.toolName === item.toolName && stable(one.input) === key)) return null;
-  ctx.writeTurn.same = true;
-  return {
-    summary: "이 단계의 저장은 앞 확인 카드가 이미 했습니다. 같은 저장을 다시 하지 않았습니다. 사용자에게 이미 된 일이라고 알리고, 다시 저장하지 마세요.",
-    readOnly: true,
-  };
+const HOME_DONE = {
+  summary: "이 단계의 저장은 앞 확인 카드가 이미 했습니다. 같은 저장을 다시 하지 않았습니다. 사용자에게 이미 된 일이라고 알리고, 다시 저장하지 마세요.",
+  readOnly: true,
 };
+
+/** 계획을 건 카드가 그 도구로 한 저장 가운데 match에 맞는 것이 있으면 그 단계는 이미 된 것이다. */
+export const madeByHome = (ctx, toolName, match) => {
+  const home = ctx?.writeTurn?.homeItems;
+  if (!resuming(ctx) || !Array.isArray(home)) return null;
+  if (!home.some((one) => one.toolName === toolName && match(one.input || {}))) return null;
+  ctx.writeTurn.same = true;
+  return { ...HOME_DONE };
+};
+
+/** 계획을 건 카드가 같은 도구·같은 입력으로 이미 저장했으면 카드를 내지 않는다. */
+export const coveredByHome = (ctx, item) => (item ? madeByHome(ctx, item.toolName, (input) => stable(input) === stable(item.input)) : null);

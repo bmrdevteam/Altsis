@@ -24,6 +24,8 @@ import {
   schoolUserRows,
   studentCounts,
   levelLeftFact,
+  levelSaid,
+  LEVEL_LABEL,
   userCounts,
   userLine,
 } from "../lib/schoolUsers.js";
@@ -85,7 +87,9 @@ export default defineTool({
       ]);
       const pick = { schoolId, otherSchools: seesOtherSchools(ctx.user) };
       // 학년을 말하면 학생만 본다(학년은 학생 등록에만 있다).
-      const scopeArgs = { level: args.level, role: args.grade ? "student" : args.seasonRole, ...(args.grade ? { grade: args.grade } : {}) };
+      const level = levelSaid(args.level, ctx.taskRequest || ctx.userMessage);
+      const levelTail = args.level && !level ? ` 말에 등급이 없어 등급 조건(${LEVEL_LABEL[args.level]})은 빼고 셌습니다.` : "";
+      const scopeArgs = { level, role: args.grade ? "student" : args.seasonRole, ...(args.grade ? { grade: args.grade } : {}) };
       const rows = schoolUserRows(users, registrations || [], { ...pick, ...scopeArgs, query: args.query, exclude: args.exclude });
       // 이름 조건 전의 범위(등급·역할로만 거른 사람)와 학교 전체(#1460: 「조건에 맞는 4명 / 학교 전체 49명」을 교사 수로 읽었다).
       const pool = schoolUserRows(users, registrations || [], { ...pick, ...scopeArgs });
@@ -114,7 +118,7 @@ export default defineTool({
             : "이 학교에 소속된 사용자가 없습니다";
         const facts = [empty, ...(missedFact ? [missedFact] : []), ...(levelFact ? [levelFact] : [])];
         const mustSay = [named ? count({ what: cond, n: 0, of: { what: scope, n: pool.length }, basis: where }) : null, missedCount, levelFact ? stated(levelFact) : null];
-        return { summary: `${[...facts, ...(allNote ? [allNote] : [])].join(". ")}.`, season: season.label || null, total: 0, users: [], ...withMustSay(mustSay) };
+        return { summary: `${[...facts, ...(allNote ? [allNote] : [])].join(". ")}.${levelTail}`, season: season.label || null, total: 0, users: [], ...withMustSay(mustSay) };
       }
       const limit = Math.min(args.limit || SCHOOL_USERS_DEFAULT, SCHOOL_USERS_LIMIT);
       const shown = rows.slice(0, limit);
@@ -152,7 +156,7 @@ export default defineTool({
         twins.length ? stated("같은 이름이 여럿", twins.join("; ")) : null,
       ];
       return {
-        summary: `${[...facts, ...(filtered && allNote ? [allNote] : [])].join(". ")}.${cut ? ` 앞 ${shown.length}명만 users에 있습니다(등급·역할 순).` : ""}`,
+        summary: `${[...facts, ...(filtered && allNote ? [allNote] : [])].join(". ")}.${levelTail}${cut ? ` 앞 ${shown.length}명만 users에 있습니다(등급·역할 순).` : ""}`,
         season: season.label || null,
         total: rows.length,
         count: shown.length,

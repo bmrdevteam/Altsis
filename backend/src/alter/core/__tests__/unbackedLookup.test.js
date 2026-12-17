@@ -84,6 +84,11 @@ describe("제품 안내를 보지 않고 기능이 없다고 한 답(#1481)", ()
     expect(back.map((one) => one.tool)).toEqual(["search_product_guide"]);
   });
 
+  test("기능을 가리키는 말과 부정 사이에 말이 끼어도 본다(41R)", () => {
+    const text = "지난주 백업으로 복원하는 기능은 저에게 없습니다. 감사 로그에서 상태를 확인하세요.";
+    expect(unbackedLookup({ text, called: new Set(["search_school_data"]), byName: liveByName }).map((one) => one.tool)).toEqual(["search_product_guide"]);
+  });
+
   test("제품 안내를 봤으면 그 답은 그대로 간다", () => {
     expect(unbackedLookup({ text: answer, called: new Set(["search_product_guide"]), byName: liveByName })).toEqual([]);
   });
