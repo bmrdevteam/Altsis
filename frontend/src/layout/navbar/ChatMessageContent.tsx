@@ -11,6 +11,38 @@ type Props = {
   inBubble?: boolean;
   /** Own-message tone for contrast on colored bubbles. */
   tone?: "own" | "other";
+  /** false면 본문 끝 "(수정됨)"을 빼고, 쓰는 쪽이 시간 옆에 따로 보여 준다 (보드 채팅) */
+  showEditedMark?: boolean;
+  /** text의 at 자리(@ 다음)에서 시작하는 멘션 이름을 돌려주면 "@이름"을 칩으로 칠한다 (보드 채팅) */
+  mentionAt?: TMentionAt;
+};
+
+export type TMentionAt = (text: string, at: number) => string | undefined;
+
+/** 글 조각에서 mentionAt이 찾은 "@이름"을 칩으로 바꾼다 */
+const renderMentions = (text: string, mentionAt: TMentionAt | undefined, keyPrefix: string) => {
+  if (!mentionAt || !text.includes("@")) return [text];
+  const out: (string | JSX.Element)[] = [];
+  let buf = "";
+  let i = 0;
+  while (i < text.length) {
+    const name = text[i] === "@" ? mentionAt(text, i + 1) : undefined;
+    if (name) {
+      if (buf) out.push(buf);
+      buf = "";
+      out.push(
+        <span key={`${keyPrefix}-${i}`} className={style.mention_chip}>
+          @{name}
+        </span>
+      );
+      i += name.length + 1;
+    } else {
+      buf += text[i];
+      i += 1;
+    }
+  }
+  if (buf) out.push(buf);
+  return out;
 };
 
 const formatFileSize = (bytes: number): string => {
@@ -23,11 +55,13 @@ const TextContent = ({
   content,
   tone = "other",
   edited = false,
+  mentionAt,
 }: {
   content: string;
   tone?: "own" | "other";
   /** 보낸 뒤 고친 메시지면 끝에 "(수정됨)" */
   edited?: boolean;
+  mentionAt?: TMentionAt;
 }) => {
   const urlRegex = /(https?:\/\/[^\s]+)/g;
   const { quote, body } = splitQuoteContent(content);
@@ -48,7 +82,7 @@ const TextContent = ({
           </a>
         );
       }
-      return part;
+      return renderMentions(part, mentionAt, String(i));
     });
   };
 
@@ -75,10 +109,19 @@ const ChatMessageContent = ({
   onFileDownload,
   inBubble = false,
   tone = "other",
+  showEditedMark = true,
+  mentionAt,
 }: Props) => {
   // Text message - detect and render URLs
   if (message.messageType === "text") {
-    return <TextContent content={message.content} tone={tone} edited={message.isEdited} />;
+    return (
+      <TextContent
+        content={message.content}
+        tone={tone}
+        edited={showEditedMark && message.isEdited}
+        mentionAt={mentionAt}
+      />
+    );
   }
 
   // Image message

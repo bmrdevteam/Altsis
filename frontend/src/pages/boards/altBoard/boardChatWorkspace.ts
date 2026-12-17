@@ -29,6 +29,20 @@ export function mentionsName(content: string | undefined, name?: string) {
   return false;
 }
 
+/**
+ * text의 at 자리(@ 다음)에서 시작하는 멤버 이름. mentionsName과 같은 끝 규칙을 쓰고, 긴 이름부터 맞춘다.
+ * 본문의 @이름을 칩으로 칠할 때 쓴다.
+ */
+export function mentionNameAt(text: string, at: number, names: string[]) {
+  return [...names]
+    .sort((a, b) => b.length - a.length)
+    .find((n) => {
+      if (!n || !text.startsWith(n, at)) return false;
+      const rest = text.slice(at + n.length);
+      return !rest || MENTION_END.test(rest[0]) || rest.startsWith(HONORIFIC);
+    });
+}
+
 /** 이 방을 열기 전 마지막으로 읽은 때 뒤에 다른 사람이 보낸 첫 메시지 */
 export function firstUnreadMessageId(
   messages: TChatMessage[],
