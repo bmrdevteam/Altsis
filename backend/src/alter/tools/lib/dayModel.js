@@ -97,16 +97,19 @@ export const workdayFromRows = (rows = []) => {
 
 /**
  * 그날 비는 시간(분 단위 블록). 일과(workday)를 알면 그 안에서, 모르면 그날 첫 일정과 마지막 일정 사이에서만 찾는다.
- * 오늘이면 지금 이후만 센다. 종일 학교 일정(시험 등)이 있는 날은 일과가 달라지므로 빈 시간을 내지 않는다.
- * @returns {Array<{ from: string, to: string, minutes: number }>}
+ * 오늘이면 지금 이후만 센다. 종일 학교 일정(시험 등)이 있는 날도 내 일정 사이의 빈 시간은 내되, 배열에 schoolDay(그 행사 이름)를
+ * 달아 「시험 감독처럼 일정에 없는 일은 빼지 못했다」고 밝히게 한다. 예전엔 그날 빈 시간을 아예 내지 않아, 빈 시간을 물으면
+ * 모델이 「오전 시험 감독」 같은 일을 지어 권했다(2026-12-17 하루 정리 측정 db-free-time, 기말고사 마지막 날).
+ * @returns {Array<{ from: string, to: string, minutes: number }> & { schoolDay?: string }}
  */
 export const freeBlocks = (items = [], day, { workday = null, nowMinutes = null, min = MIN_FREE_MINUTES } = {}) => {
-  const allDaySchool = (items || []).some((item) => {
+  const allDaySchool = (items || []).find((item) => {
     if (!item?.allDay || item?.kind !== "school") return false;
     const span = eventSpan(item);
     return span && span.from <= day && span.to >= day;
   });
-  if (allDaySchool) return [];
+  const out = [];
+  if (allDaySchool) out.schoolDay = String(allDaySchool.title || "학교 행사");
   const rows = timedOn(items, day);
   let start;
   let end;
@@ -114,7 +117,7 @@ export const freeBlocks = (items = [], day, { workday = null, nowMinutes = null,
     start = workday.start;
     end = workday.end;
   } else {
-    if (rows.length < 2) return [];
+    if (rows.length < 2) return out;
     start = rows[0].from;
     end = Math.max(...rows.map((row) => row.to));
   }
@@ -122,7 +125,6 @@ export const freeBlocks = (items = [], day, { workday = null, nowMinutes = null,
   const busy = [...rows.map(({ from, to }) => ({ from, to })), ...((workday && workday.blocked) || [])].sort(
     (a, b) => a.from - b.from
   );
-  const out = [];
   let cursor = start;
   for (const row of busy) {
     if (row.to <= cursor) continue;

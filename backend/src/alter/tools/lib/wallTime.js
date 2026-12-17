@@ -142,3 +142,13 @@ export const seoulStamp = (value, allDay = false) => {
   const { date: day, time } = seoulParts(date);
   return `${day} ${time}`;
 };
+
+/**
+ * 읽은 기간 「2026-12-21~2026-12-25」(하루면 날짜 하나). 빈 결과에 붙여, 다른 기간을 읽고 「없음」이라 답한 것을
+ * 모델과 측정 기록이 알아보게 한다(2026-12-17 하루 정리 측정 db-week: 그 주 일정이 있는데 두 도구 모두 「없음」).
+ */
+export const readRangeLabel = (start, end) => {
+  const from = seoulParts(start).date;
+  const to = seoulParts(end).date;
+  return from === to ? from : `${from}~${to}`;
+};

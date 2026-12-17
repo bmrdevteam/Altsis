@@ -14,7 +14,7 @@
     "backend/src/alter/routing/rules/intent.js": 275,
     "backend/src/alter/skills/work/skills.js": 169,
     "backend/src/alter/tools/defs/getMyCourses.tool.js": 530,
-    "backend/src/alter/tools/defs/getMyDay.tool.js": 405,
+    "backend/src/alter/tools/defs/getMyDay.tool.js": 340,
     "backend/src/alter/tools/defs/manageBoard.tool.js": 394,
     "backend/src/alter/tools/defs/manageSeason.tool.js": 356,
     "backend/src/alter/tools/defs/writePost.tool.js": 415,

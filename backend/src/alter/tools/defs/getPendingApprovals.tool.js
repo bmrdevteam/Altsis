@@ -85,7 +85,7 @@ const project = (item) => {
 export default defineTool({
   name: "get_pending_approvals",
   label: "결재 대기",
-  description: "내가 승인해야 하는 양식 결재와 수업 확인. 제출 본문은 포함하지 않습니다.",
+  description: "내가 승인해야 하는 양식 결재와 수업 확인 목록만(제출 본문 없음).",
   input: z
     .object({
       limit: z.number().int().min(1).max(20).optional(),
