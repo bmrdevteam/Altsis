@@ -14,6 +14,7 @@ import { keepFlags, stepsOf } from "./separateCards.js";
 import { evaluateSkillAccess } from "../../policy/skillGate.js";
 import { setPlan } from "../../skills/confirmationStore.js";
 import { afterSaveActions, quoteCarries, showsOnly } from "../../routing/rules/afterSave.js";
+import { quotedNames } from "../../core/quotedName.js";
 
 /** 쓰기 도구 인자에서 남은 일 칸의 이름. 도구 자신의 입력(zod)에는 없고 모델에게만 보인다. */
 export const NEXT_KEY = "next_steps";
@@ -73,15 +74,39 @@ export const kindWith = (ctx, findTool) => (name) => {
 
 const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
 
+/** 카드 항목 입력의 글 값(띄어쓰기를 지움). 따옴표 이름이 이 카드가 다루는 대상인지 본다. */
+const inputTexts = (items) =>
+  items
+    .flatMap((item) => Object.values(item?.input || {}))
+    .flatMap((value) => (Array.isArray(value) ? value : [value]))
+    .filter((value) => typeof value === "string")
+    .map(squash);
+
 /**
- * 이번 요청 전체를 quote로 적고 저장 뒤 할 일(고치기·옮기기·지우기·공개·보여 주기)이 없는 단계는 남은 일이 아니라
- * 지금 카드가 하는 바로 그 요청이다. admin-tools r7(2026-12-17): 「이번 학기 수강신청은 1학년만 할 수 있게 해 줘」의 권한 예외 카드에
- * 같은 문장이 남은 단계로 붙어, 카드를 누르면 같은 요청을 다시 할 뻔했다. 버리고 사용자에게 알리지도 않는다.
+ * 지금 카드가 하는 바로 그 요청을 남은 단계로 적은 것인가. 그런 단계는 버리고 사용자에게 알리지도 않는다.
+ * admin-tools r7(2026-12-17): 「이번 학기 수강신청은 1학년만 할 수 있게 해 줘」 권한 예외 카드에 같은 문장이 남은 단계로 붙고,
+ * r8: 「기록 양식에 '[측정] 독서 기록' 항목을 새로 만들어 줘. 칸은 …」 카드에 첫 문장이 남은 단계로 붙었다.
+ * 첫 쓰기는 요청의 첫 일이므로, 사용자 말의 앞머리를 그대로 quote로 적고 저장 뒤 할 일(고치기·옮기기·지우기·공개·보여 주기)이 없으며
+ * 카드와 같은 도구인 단계가 그 요청이다. 말 전체가 아니면 quote의 따옴표 이름이 모두 카드 입력에 있을 때만 그렇게 본다
+ * (「A 해 주고 B 해 줘」에서 모델이 B부터 카드로 만들었을 때 A 단계를 버리지 않게). 대상 이름만 적은 단계도 그 요청이다.
  */
-export const wholeRequest = (step, ctx) =>
-  squash(step?.quote).length > 0 &&
-  squash(step?.quote) === squash(ctx?.userMessage) &&
-  !Object.values(afterSaveActions(step.quote)).some(Boolean);
+export const ownRequest = (step, ctx) => {
+  const quote = squash(step?.quote);
+  const said = squash(ctx?.userMessage);
+  if (!quote) return false;
+  // 대상 이름만 적은 단계는 할 일이 아니라 지금 카드의 대상이다(#1702: 글 삭제 카드 뒤 「[피클 시험] 42R 다단계 글」 단계가
+  // 지운 글을 다시 찾다 실패했다). 사용자가 따옴표로 부른 이름이거나 카드 입력 값 그대로면 버린다.
+  const named = quotedNames(ctx?.userMessage || "").map(squash);
+  if (named.includes(quote) || inputTexts(ctx?.writeTurn?.items || []).includes(quote)) return true;
+  if (!said.startsWith(quote)) return false;
+  if (Object.values(afterSaveActions(step.quote)).some(Boolean)) return false;
+  if (quote === said) return true;
+  const items = (ctx?.writeTurn?.items || []).filter((item) => item?.toolName === step.tool);
+  const names = quotedNames(step.quote).map(squash).filter(Boolean);
+  if (!items.length || !names.length) return false;
+  const texts = inputTexts(items);
+  return names.every((name) => texts.includes(name));
+};
 
 /**
  * 카드를 낸 뒤 부른다. 쓰기 인자로 받은 남은 일을 카드에 계획으로 붙였으면 모델에게 줄 한 문장, 아니면 "".
@@ -90,7 +115,7 @@ export const wholeRequest = (step, ctx) =>
  */
 export const attachNextSteps = async (ctx, findTool) => {
   const turn = ctx?.writeTurn;
-  const steps = (ctx?.nextSteps || []).filter((step) => !wholeRequest(step, ctx));
+  const steps = (ctx?.nextSteps || []).filter((step) => !ownRequest(step, ctx));
   if (!steps.length || !turn?.issued || !turn.cardId || turn.planRef || (turn.plan && !turn.separate)) return "";
   // findTool은 쓰기 도구만 안다. 다시 읽기 단계의 읽기 도구는 등록부에서 찾는다(도구 정의가 다 읽힌 뒤라 순환 없음).
   const { getTool } = await import("../registry.js");
