@@ -45,6 +45,7 @@ const examChecks = (events = [], nowStamp = "") =>
         due: first.start,
         fixed: true,
         name: `「${first.title}」 시험 시간표 확인`,
+        short: `${whenLabel(first.start, dayOf(nowStamp))} 「${first.title}」 시험 시간표 확인`,
         line: `${whenLabel(first.start, dayOf(nowStamp))} 「${first.title}」 전에: 「${exam.title}」 기간이라 시험 시간표대로 수업하는지 확인`,
       };
     })
@@ -70,8 +71,14 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
       name: r.title,
       line: r.overdue ? `리마인더(시각 지남): ${r.title}` : `${whenLabel(r.at, today)} 리마인더: ${r.title}`,
     })),
-    ...clashes.map((c) => ({ due: c.at || end, name: "겹친 일정 정리", line: `겹친 일정 정리(늦어도 ${c.at ? whenLabel(c.at, today) : dayLabel(to)} 전): ${c.line}` })),
-    ...closing.map((row) => ({ due: `${row.closeDay} ${row.closeTime}`, name: `「${row.title}」 마감 전 확인`, line: `마감 전 확인: ${closingLines([row], today)[0]}` })),
+    ...clashes.map((c) => {
+      const by = `겹친 일정 정리(늦어도 ${c.at ? whenLabel(c.at, today) : dayLabel(to)} 전)`;
+      return { due: c.at || end, name: "겹친 일정 정리", short: by, line: `${by}: ${c.line}` };
+    }),
+    ...closing.map((row) => {
+      const due = `${row.closeDay} ${row.closeTime}`;
+      return { due, name: `「${row.title}」 마감 전 확인`, short: `「${row.title}」 ${whenLabel(due, today)} 마감 전 확인`, line: `마감 전 확인: ${closingLines([row], today)[0]}` };
+    }),
     ...examChecks(events, nowStamp),
     ...todos.map((line) => ({ due: end, name: clip(String(line).replace(/^\d+\.\s*/, ""), 40), line: String(line).replace(/^\d+\.\s*/, "") })),
   ].filter((c) => c.due && (c.due >= nowStamp || c.overdue));
@@ -87,8 +94,12 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
   const ahead = next ? `${dayLabel(next.span.from)}${next.span.to > next.span.from ? `~${dayLabel(next.span.to)}` : ""} ${next.exam.title}` : "";
   // 고르지 못한 것은 수만 주면 모델이 그 자리를 다른 줄(다가오는 시험)로 채웠다(r4 db-first-step: 「2가지 더」라 하고 17:00 마감을 빼고 시험 주간만 적음).
   // 다음 것들의 이름을 due 차례로 준다.
-  const rest = sorted.filter((c) => !chosen.includes(c)).slice(0, REST_LIMIT).map((c) => clip(c.line, 90));
-  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), ...(placed[0] ? { firstLine: firstLine(placed[0], today) } : {}), more: Math.max(0, candidates.length - chosen.length), rest, ahead };
+  // 줄 전체를 90자로 자르면 「…, 마감…」처럼 말 중간에서 끊긴 채 답에 옮겨졌다(daybrief r16 db-overwhelmed). 이름·시각만 짧게 준다.
+  const rest = sorted.filter((c) => !chosen.includes(c)).slice(0, REST_LIMIT).map((c) => c.short || clip(c.line, 90));
+  // 먼저 할 한 가지는 물은 기간 안의 일이다. 기간 안에 할 일이 없으면 기간 뒤의 일을 「먼저」로 권하지 않는다
+  // (daybrief2 r11 db2-thursday: 12월 24일 하루를 물었는데 「12월 28일(월) 09:50에 시각이 걸린 일이라 가장 먼저 다가옵니다」).
+  const lead = placed[0] && (placed[0].overdue || placed[0].at <= end) ? placed[0] : null;
+  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), ...(lead ? { firstLine: firstLine(lead, today) } : {}), more: Math.max(0, candidates.length - chosen.length), rest, ahead };
 };
 
 /**
