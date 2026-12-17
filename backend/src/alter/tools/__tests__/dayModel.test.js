@@ -1,5 +1,6 @@
 import getMyDay, { DAY_SECTIONS, classPrepLines, dayLinks } from "../defs/getMyDay.tool.js";
 import { agendaByDay } from "../lib/dayAgenda.js";
+import { dayPlan } from "../lib/dayPlan.js";
 import { urgentClosing } from "../lib/dayLinks.js";
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine, workdayFromRows } from "../lib/dayModel.js";
 import { chatLines, closingLines, loadDayExtras, noticeLines, reminderLines } from "../lib/daySources.js";
@@ -106,6 +107,31 @@ describe("챙길 것 차례", () => {
       { from: "10:35", to: "12:10", minutes: 95 },
     ];
     expect(dayLinks({ events: [], free: { blocks, tasks: ["1. 채점 6건"] } })).toEqual(["빈 시간 10:35~12:10(95분)에 할 수 있는 일: 채점 6건"]);
+  });
+
+  // daybrief r12 db-block-time: 정리는 마감 확인을 첫 빈 칸에, 조언은 겹침 조정을 첫 빈 칸에 넣어 같은 날 다른 시각을 권했다.
+  test("빈 칸은 조언과 같은 차례로: 먼저 정리할 겹침이 앞 빈 칸을 쓰고 마감 확인은 다음 빈 칸", () => {
+    const blocks = [
+      { from: "09:50", to: "10:40", minutes: 50 },
+      { from: "11:25", to: "12:10", minutes: 45 },
+    ];
+    const closing = ["「탐구 보고서」(과학 탐구) 오늘 17:00 마감, 아직 비공개"];
+    const links = dayLinks({
+      clashLines: ["12월 18일(금) 13:10~13:55 상담과 13:30~14:30 협의회 시간이 겹침"],
+      closingLines: closing,
+      free: { blocks, tasks: [] },
+      dues: { clash: "2026-12-18 13:10", closing: "2026-12-18 17:00" },
+    });
+    expect(links[1]).toBe(`빈 시간 11:25~12:10(45분)에 마감 전 확인: ${closing[0]}`);
+    const plan = dayPlan({
+      nowStamp: "2026-12-18 07:00",
+      today: "2026-12-18",
+      to: "2026-12-18",
+      clashes: [{ at: "2026-12-18 13:10", line: "겹침" }],
+      closing: [{ title: "탐구 보고서", board: "과학 탐구", closeDay: "2026-12-18", closeTime: "17:00", total: 0, missing: 0, published: false }],
+      blocks,
+    });
+    expect(plan.steps.find((line) => line.includes("마감 전 확인"))).toMatch(/빈 시간 11:25~12:10/);
   });
 
   // #1906: 마감 줄 뒤에 「→ 빈 시간 …에」를 붙이면 문장이 「에」에서 끊기고, 마감 줄 안에 콜론이 겹쳤다.

@@ -201,7 +201,8 @@ describe("학교 시간 말(점심시간·N교시)은 학교 시간표 양식의
     const out = await createCalendarEvent.propose(ctx, { title: "학부모 상담", date: "2026-12-14", startTime: "16:00" });
     expect(out.input).toBeUndefined();
     // 끝 시각을 말하지 않았으면 정한 길이를 모델에게 알려 답에서 함께 말하게 한다(카드 글에는 넣지 않는다).
-    expect(out.followUp).toContain("「학부모 상담」 끝 시각은 사용자가 말하지 않아 1시간(17:00까지)으로 잡았습니다.");
+    expect(out.followUp).toContain("카드에 든 「학부모 상담」 끝 시각은 사용자가 말하지 않아 1시간(17:00까지)입니다.");
+    expect(out.followUp).not.toMatch(/잡았습니다/); // 카드 전에 끝난 일처럼 옮기지 않게(daybrief r12)
     expect(out.summary).not.toContain("말하지 않아");
     expect(out.summary).not.toContain("학교 시간표");
   });

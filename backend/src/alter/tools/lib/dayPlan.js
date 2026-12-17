@@ -14,7 +14,7 @@
  */
 
 import { dayLabel, eventSpan } from "./dayAgenda.js";
-import { inFreeBlock } from "./dayModel.js";
+import { inFreeBlock, placeInFree } from "./dayModel.js";
 import { closingLines, whenLabel } from "./daySources.js";
 import { isExamEvent } from "./dayLinks.js";
 import { clip } from "./compact.js";
@@ -76,16 +76,9 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
   const sorted = [...candidates].sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   const loose = sorted.filter((c) => !c.fixed && !c.overdue);
   const chosen = (freeOnly && blocks.length && loose.length ? loose : sorted).slice(0, PLAN_LIMIT);
-  // 빈 시간에 넣기(하루만): 시각이 정해지지 않은 일을 due 전에 시작하는 빈 칸에 하나씩.
-  const free = [...(blocks || [])];
-  const day = blocks.length ? to : ""; // 빈 시간은 하루를 볼 때만 셈(get_my_day days 1)
-  const placed = chosen.map((c) => {
-    if (c.fixed || !day) return { ...c, at: c.due };
-    const i = free.findIndex((b) => `${day} ${b.from}` < c.due);
-    if (i < 0) return { ...c, at: c.due };
-    const [block] = free.splice(i, 1);
-    return { ...c, at: `${day} ${block.from}`, line: inFreeBlock(block, c.line) };
-  });
+  // 빈 시간에 넣기(하루만, get_my_day days 1): 시각이 정해지지 않은 일을 due 전에 시작하는 빈 칸에 하나씩(dayModel.placeInFree).
+  const slots = placeInFree(chosen, blocks || [], to);
+  const placed = chosen.map((c, i) => (slots[i] ? { ...c, at: `${to} ${slots[i].from}`, line: inFreeBlock(slots[i], c.line) } : { ...c, at: c.due }));
   placed.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   // 「기말고사 전에」는 지금 치르는 시험이 아니라 다가오는 시험 앞이다(r3 db-exam-before: 진행 중인 12/16~18을 기준으로 답해 12/21 시험 주간을 놓침).
   const next = events.filter(isExamEvent).map((exam) => ({ exam, span: eventSpan(exam) })).find(({ span }) => span && span.from > today);

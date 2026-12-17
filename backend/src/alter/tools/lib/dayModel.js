@@ -146,6 +146,27 @@ export const freeLine = (blocks = []) => blocks.map((b) => `${b.from}~${b.to}(${
 export const inFreeBlock = (block, line) => `빈 시간 ${freeLine([block])}에 ${line}`;
 
 /**
+ * 시각이 정해지지 않은 일을 늦어도 할 때(due) 차례로, due 전에 시작하는 빈 칸에 하나씩 넣는다.
+ * 하루 정리(dayLinks)와 조언(dayPlan)이 같은 배치를 쓴다. 따로 셈하면 정리는 마감 확인을 첫 빈 칸에,
+ * 조언은 겹침 조정을 첫 빈 칸에 넣어 같은 날 같은 일을 다른 시각에 권했다(daybrief r12 db-block-time).
+ * @param {Array<{ due: string, fixed?: boolean }>} items due는 "YYYY-MM-DD HH:MM"
+ * @param {Array<{ from: string }>} blocks 빈 칸(이른 것부터)
+ * @param {string} [day] 빈 칸의 날. 없으면 due의 날로 본다.
+ * @returns {Array<object|null>} items와 같은 차례의 빈 칸(못 넣었으면 null)
+ */
+export const placeInFree = (items = [], blocks = [], day = "") => {
+  const free = [...(blocks || [])];
+  const out = items.map(() => null);
+  const order = items.map((item, i) => ({ item, i })).sort((a, b) => (a.item.due < b.item.due ? -1 : a.item.due > b.item.due ? 1 : a.i - b.i));
+  for (const { item, i } of order) {
+    if (item.fixed) continue;
+    const at = free.findIndex((b) => `${day || String(item.due).slice(0, 10)} ${b.from}` < item.due);
+    if (at >= 0) [out[i]] = free.splice(at, 1);
+  }
+  return out;
+};
+
+/**
  * 날마다 수업 수와 그 밖의 일정 수. 한 주를 볼 때 가장 바쁜 날을 고른다(두 날이 같으면 앞날).
  * @param {Array<{ date: string, label: string, entries: string[] }>} days agendaByDay 결과
  * @param {object[]} items 투영 일정
