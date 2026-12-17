@@ -93,7 +93,8 @@ export default defineTool({
     }
     try {
       const fields = buildScheduleFields({
-        title: rawArgs.title,
+        // 이름은 카드에서 고치는 표시 말이라, 비면 할 일(prompt) 첫 줄로 채운다(r7 db-morning-routine: 이름 없이 불러 한 번 더 돎).
+        title: String(rawArgs.title || "").trim() || clip(String(rawArgs.prompt || "").split("\n")[0].trim(), 30),
         prompt: rawArgs.prompt,
         timezone: rawArgs.timezone,
         trigger: rawArgs.trigger,
