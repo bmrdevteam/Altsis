@@ -37,3 +37,11 @@ export const SidebarIcon = ({ collapsed = false }: { collapsed?: boolean }) => (
     )}
   </svg>
 );
+
+/** 알림 켬·끔 (끔은 종에 빗금) */
+export const BellIcon = ({ off = false }: { off?: boolean }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2zm-2 1H7v-6a5 5 0 0 1 10 0v6z" />
+    {off ? <path d="M3.3 2.3 21.7 20.7l-1.4 1.4L1.9 3.7z" /> : null}
+  </svg>
+);

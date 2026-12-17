@@ -16,6 +16,7 @@ import { subscribeOpenChatPanel, TOpenChatPanel } from "utils/chatPanelEvents";
 import { closeReadChatTray } from "utils/pushTray";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "./chatUi/useSocketReconnect";
+import { boardBadgeTotal, isQuietNewMessage } from "pages/boards/altBoard/boardChatWorkspace";
 
 /** 목록에 아직 없는 보드 채팅방 (보드 화면이 알려 준 id만으로 연다) */
 const boardRoomStub = (roomId: string, boardId: string): TChatRoom => {
@@ -67,7 +68,7 @@ const Chat = () => {
   const applyUnreadTotal = (dmRooms: TChatRoom[], board: TChatRoom[]) => {
     const count =
       dmRooms.reduce((sum, room) => sum + (room.unreadCount ?? 0), 0) +
-      board.reduce((sum, room) => sum + (room.unreadCount ?? 0), 0);
+      boardBadgeTotal(board);
     setUnreadCount(count);
     updateChatAppBadge(count);
   };
@@ -138,13 +139,15 @@ const Chat = () => {
       });
     });
 
-    newSocket.on("new_message", (data?: { room?: string }) => {
+    newSocket.on("new_message", (data?: { room?: string; muted?: boolean; message?: { content: string } }) => {
       // 지금 열어 둔 방이면 그 화면이 읽음 처리 후 목록을 다시 부른다.
       // 여기서 먼저 부르면 읽기 전 값으로 뱃지가 다시 올라간다.
       if (isChatRoomOpen(data?.room)) return;
       loadRooms();
       // 포그라운드에서만 재생 (백그라운드 play는 Chrome 빈 미디어 알림 유발)
+      // 알림을 끈 보드 채팅방은 나를 멘션할 때만 소리를 낸다
       if (
+        !isQuietNewMessage(data || {}, currentUser?.userName) &&
         soundEnabledRef.current &&
         !chatWindowActiveRef.current &&
         typeof document !== "undefined" &&

@@ -11,6 +11,7 @@ import {
 import { markAllBoardChatRoomsRead } from "utils/markAllBoardChatRoomsRead";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
+import { boardBadgeTotal, isQuietNewMessage } from "./boardChatWorkspace";
 
 /**
  * 수업 탭 등 외부 Tab에 넘길 보드 뱃지(활동/문서/채팅)
@@ -140,10 +141,7 @@ export const useAltBoardBadges = (
           setChatUnreadCount(0);
           return;
         }
-        const total = rooms.reduce(
-          (sum, room) => sum + (room.unreadCount || 0),
-          0
-        );
+        const total = boardBadgeTotal(rooms);
         setChatUnreadCount(total);
       })
       .catch(() => {
@@ -162,7 +160,8 @@ export const useAltBoardBadges = (
       });
     });
 
-    socket.on("new_message", (data: { boardId?: string }) => {
+    socket.on("new_message", (data: { boardId?: string; muted?: boolean; message?: { content: string } }) => {
+      if (isQuietNewMessage(data, currentUser?.userName)) return;
       if (data.boardId === boardId && activeTabRef.current !== "채팅") {
         setChatUnreadCount((prev) => prev + 1);
       }

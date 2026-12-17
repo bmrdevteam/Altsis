@@ -6,6 +6,7 @@ import { requireAcademyAlter } from "../middleware/alter.js";
 
 import * as boards from "../controllers/boards.js";
 import * as boardChats from "../controllers/boardChats.js";
+import * as boardChatWorkspace from "../controllers/boardChatWorkspace.js";
 import * as aiChats from "../controllers/aiChat.js";
 
 // 게시판 CRUD (권한 체크는 컨트롤러에서 canManageBoard로 처리)
@@ -76,10 +77,34 @@ router.delete(
   boardChats.deleteBoardChatRoomMessage
 );
 router.put(
+  "/:_id/chat/rooms/:roomId/messages/:messageId",
+  isLoggedIn,
+  isBoardEnabled,
+  boardChatWorkspace.editBoardChatRoomMessage
+);
+router.put(
+  "/:_id/chat/rooms/:roomId/notice",
+  isLoggedIn,
+  isBoardEnabled,
+  boardChatWorkspace.pinBoardChatRoomNotice
+);
+router.delete(
+  "/:_id/chat/rooms/:roomId/notice",
+  isLoggedIn,
+  isBoardEnabled,
+  boardChatWorkspace.unpinBoardChatRoomNotice
+);
+router.put(
+  "/:_id/chat/rooms/:roomId/mute",
+  isLoggedIn,
+  isBoardEnabled,
+  boardChatWorkspace.setBoardChatRoomMute
+);
+router.put(
   "/:_id/chat/rooms/:roomId/messages/:messageId/reactions",
   isLoggedIn,
   isBoardEnabled,
-  boardChats.toggleBoardChatRoomReaction
+  boardChatWorkspace.toggleBoardChatRoomReaction
 );
 router.put(
   "/:_id/chat/rooms/:roomId/read",

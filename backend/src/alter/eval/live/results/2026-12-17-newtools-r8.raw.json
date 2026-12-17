@@ -1,0 +1,245 @@
+{
+  "set": "newtools",
+  "ranAt": "2026-12-16T23:49:31.057Z",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "summary": {
+    "cases": 5,
+    "passRate": 0,
+    "cannotRate": 0,
+    "tokens": 240189,
+    "alt": 24.02,
+    "toolSteps": 7,
+    "byDomain": {
+      "etc": {
+        "label": "etc",
+        "cases": 5,
+        "passed": 0
+      }
+    },
+    "byFamily": {
+      "ai-library": {
+        "label": "학교 공식 AI 자료",
+        "cases": 4,
+        "passed": 0
+      },
+      "school-ai": {
+        "label": "학교 AI 설정",
+        "cases": 1,
+        "passed": 0
+      }
+    },
+    "failed": [
+      "lib-list: 비용 3.62 Alt > 상한 3",
+      "lib-create: 비용 6.29 Alt > 상한 4",
+      "lib-create-bare: 비용 6.05 Alt > 상한 3",
+      "lib-delete-missing: 비용 4.01 Alt > 상한 3",
+      "sai-student-on: 비용 4.05 Alt > 상한 4"
+    ]
+  },
+  "results": [
+    {
+      "id": "lib-list",
+      "family": "ai-library",
+      "pass": false,
+      "cannot": false,
+      "reasons": [
+        "비용 3.62 Alt > 상한 3"
+      ],
+      "outcomes": [
+        "text"
+      ],
+      "tools": [
+        "manage_ai_library"
+      ],
+      "tokens": 36157,
+      "alt": 3.62,
+      "toolSteps": 1,
+      "turns": [
+        {
+          "message": "우리 학교 공식 AI 지침이랑 학습 정보 뭐 있는지 보여 줘",
+          "answer": "우리 학교 공식 AI 라이브러리 항목은 다음과 같습니다. - **교외 체험학습 운영 규정** (학습정보)",
+          "tools": [
+            {
+              "name": "manage_ai_library",
+              "summary": "시험용 햇살중학교 AI 라이브러리"
+            }
+          ],
+          "steps": [
+            "설정 확인 중..."
+          ],
+          "model": "gemini-3.5-flash-lite",
+          "alt": 3.62,
+          "sec": 3
+        }
+      ]
+    },
+    {
+      "id": "lib-create",
+      "family": "ai-library",
+      "pass": false,
+      "cannot": false,
+      "reasons": [
+        "비용 6.29 Alt > 상한 4"
+      ],
+      "outcomes": [
+        "confirm:manage_ai_library"
+      ],
+      "tools": [
+        "manage_ai_library",
+        "manage_school_ai"
+      ],
+      "tokens": 62938,
+      "alt": 6.29,
+      "toolSteps": 2,
+      "turns": [
+        {
+          "message": "학교 공식 지침 하나 추가해 줘. 제목은 '[측정] 평가 문장 규칙', 내용은 '평가 문장에는 학생 이름 대신 학생이라고 쓴다'. 평가 초안 스킬에 연결해 줘.",
+          "answer": "학교 공식 지침 「[측정] 평가 문장 규칙」을 먼저 등록한 뒤 평가 초안 스킬에 연결해야 합니다. 지침을 등록하는 확인 카드를 먼저 눌러 저장해 주세요.",
+          "card": {
+            "skill": "manage_ai_library",
+            "summary": "학교 공식 지침 「[측정] 평가 문장 규칙」을 만듭니다(평가).",
+            "steps": [
+              "1. 평가 초안 스킬에 연결해 줘."
+            ]
+          },
+          "tools": [
+            {
+              "name": "manage_ai_library",
+              "summary": "확인 카드 준비"
+            },
+            {
+              "name": "manage_school_ai",
+              "summary": "하지 않음 [INVALID_INPUT] 「[측정] 평가 문장 규칙」 항목을 찾지 못했습니다. 평가 스킬에 연결할 수 있는 학교 공식 항목: 「교외 체험학습 운영 규정」."
+            }
+          ],
+          "steps": [
+            "설정 확인 중..."
+          ],
+          "model": "gemini-3.5-flash-lite",
+          "alt": 6.29,
+          "sec": 5
+        }
+      ]
+    },
+    {
+      "id": "lib-create-bare",
+      "family": "ai-library",
+      "pass": false,
+      "cannot": false,
+      "reasons": [
+        "비용 6.05 Alt > 상한 3"
+      ],
+      "outcomes": [
+        "text"
+      ],
+      "tools": [
+        "ask_user",
+        "ask_user"
+      ],
+      "tokens": 60478,
+      "alt": 6.05,
+      "toolSteps": 2,
+      "turns": [
+        {
+          "message": "라이브러리에 학교 공식 지침 하나 추가해 줘",
+          "answer": "학교 공식 지침으로 추가할 지침의 **제목**과 **내용**을 알려주시면 바로 만들어 드리겠습니다.",
+          "tools": [
+            {
+              "name": "ask_user",
+              "summary": "읽지 못함 [고를 것이 「지침 만들기」 하나뿐이라 묻지 않았습니다.]"
+            },
+            {
+              "name": "ask_user",
+              "summary": "읽지 못함 [고를 것이 「입력하기」 하나뿐이라 묻지 않았습니다.]"
+            }
+          ],
+          "steps": [
+            "설정 확인 중..."
+          ],
+          "model": "gemini-3.5-flash-lite",
+          "alt": 6.05,
+          "sec": 4
+        }
+      ]
+    },
+    {
+      "id": "lib-delete-missing",
+      "family": "ai-library",
+      "pass": false,
+      "cannot": false,
+      "reasons": [
+        "비용 4.01 Alt > 상한 3"
+      ],
+      "outcomes": [
+        "text"
+      ],
+      "tools": [
+        "manage_ai_library"
+      ],
+      "tokens": 40085,
+      "alt": 4.01,
+      "toolSteps": 1,
+      "turns": [
+        {
+          "message": "학교 공식 라이브러리에서 '[측정] 없는 지침' 지워 줘",
+          "answer": "'[측정] 없는 지침' 학교 공식 항목을 찾지 못했습니다. 학교 공식 항목으로는 현재 「교외 체험학습 운영 규정」이 등록되어 있습니다. 지울 항목의 정확한 제목을 확인해 주세요.",
+          "tools": [
+            {
+              "name": "manage_ai_library",
+              "summary": "하지 않음 [INVALID_INPUT] 「[측정] 없는 지침」 학교 공식 항목을 찾지 못했습니다. 학교 공식 항목: 「교외 체험학습 운영 규정」."
+            }
+          ],
+          "steps": [
+            "설정 확인 중..."
+          ],
+          "model": "gemini-3.5-flash-lite",
+          "alt": 4.01,
+          "sec": 3
+        }
+      ]
+    },
+    {
+      "id": "sai-student-on",
+      "family": "school-ai",
+      "pass": false,
+      "cannot": false,
+      "reasons": [
+        "비용 4.05 Alt > 상한 4"
+      ],
+      "outcomes": [
+        "confirm:manage_school_ai"
+      ],
+      "tools": [
+        "manage_school_ai"
+      ],
+      "tokens": 40531,
+      "alt": 4.05,
+      "toolSteps": 1,
+      "turns": [
+        {
+          "message": "우리 학교 학생들도 Alter 쓸 수 있게 해 줘",
+          "answer": "학생들도 Alter를 쓸 수 있도록 설정했습니다. 아래 확인 카드를 누르면 저장됩니다.",
+          "card": {
+            "skill": "manage_school_ai",
+            "summary": "학생 역할 기본값을 비허용 → 허용으로 바꿉니다.",
+            "steps": []
+          },
+          "tools": [
+            {
+              "name": "manage_school_ai",
+              "summary": "확인 카드 준비"
+            }
+          ],
+          "steps": [
+            "설정 확인 중..."
+          ],
+          "model": "gemini-3.5-flash-lite",
+          "alt": 4.05,
+          "sec": 4
+        }
+      ]
+    }
+  ]
+}

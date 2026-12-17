@@ -41,5 +41,11 @@ describe("ask_user 보기 하나", () => {
     expect(out.ask).toBeUndefined();
     expect(out.error).toContain("「Altsis 개발팀」 하나뿐이라 묻지 않았습니다");
   });
+
+  test("allowText: true면 적어 받는 질문이라 보기 하나여도 묻는다(newtools 8회차)", async () => {
+    const out = await askUser.handler(turn("ask_user"), { question: "지침 제목과 내용을 적어 주세요.", options: [{ label: "입력하기" }], allowText: true });
+    expect(out.ask?.question).toBe("지침 제목과 내용을 적어 주세요.");
+    expect(out.ask?.allowText).toBe(true);
+  });
 });
 

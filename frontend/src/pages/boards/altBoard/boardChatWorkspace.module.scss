@@ -206,3 +206,105 @@
   display: flex;
   flex-direction: column;
 }
+
+/* 방 위 공지 */
+.notice_bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border-bottom: var(--border-default);
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  min-height: 0;
+}
+
+.notice_icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.notice_body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  border: none;
+  background: none;
+  padding: 2px 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notice_text {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notice_meta {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.notice_unpin {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  padding: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color, var(--component-color));
+  }
+}
+
+/* 고친 메시지 표시 */
+.edited_mark {
+  margin-left: 4px;
+  font-size: 11px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+/* 입력칸 위: 메시지 고치는 중 */
+.edit_banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 6px;
+  font-size: 13px;
+  color: var(--accent-3);
+
+  button {
+    border: var(--border-default);
+    background: var(--background-color);
+    color: var(--accent-1);
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+}
+
+/* 알림을 끈 방: 목록의 안 읽은 수를 흐리게 */
+.muted_room {
+  opacity: 0.6;
+}
+
+.muted_icon {
+  display: inline-flex;
+  margin-left: 4px;
+  color: var(--accent-4);
+  vertical-align: middle;
+}

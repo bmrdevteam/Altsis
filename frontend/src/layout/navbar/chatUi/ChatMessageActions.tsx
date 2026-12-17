@@ -10,27 +10,33 @@ type Props = {
   onPresetEmoji: (emoji: string) => void;
   onOpenPicker: (anchor: DOMRect) => void;
   onDelete?: () => void;
+  /** 내 글 메시지 고치기 (보드 채팅) */
+  onEdit?: () => void;
+  /** 이 메시지를 방 공지로 올리기 (보드 채팅 관리자) */
+  onPinNotice?: () => void;
 };
 
 const MENU_WIDTH = 180;
-const MENU_HEIGHT = 148;
+const MENU_ITEM_HEIGHT = 40;
+const MENU_PADDING = 28;
 const PRESET_WIDTH = 320;
 const PRESET_HEIGHT = 44;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
-const menuPos = (anchor: DOMRect) => {
+const menuPos = (anchor: DOMRect, itemCount: number) => {
+  const menuHeight = MENU_PADDING + MENU_ITEM_HEIGHT * itemCount;
   let left = anchor.right + 4;
   if (left + MENU_WIDTH > window.innerWidth - 8) {
     left = anchor.left - MENU_WIDTH - 4;
   }
   let top = anchor.bottom + 4;
-  if (top + MENU_HEIGHT > window.innerHeight - 8) {
-    top = anchor.top - MENU_HEIGHT - 4;
+  if (top + menuHeight > window.innerHeight - 8) {
+    top = anchor.top - menuHeight - 4;
   }
   return {
-    top: clamp(top, 8, window.innerHeight - MENU_HEIGHT - 8),
+    top: clamp(top, 8, window.innerHeight - menuHeight - 8),
     left: clamp(left, 8, window.innerWidth - MENU_WIDTH - 8),
   };
 };
@@ -51,6 +57,8 @@ const ChatMessageActions = ({
   onPresetEmoji,
   onOpenPicker,
   onDelete,
+  onEdit,
+  onPinNotice,
 }: Props) => {
   const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
   const [presetAnchor, setPresetAnchor] = useState<DOMRect | null>(null);
@@ -95,7 +103,10 @@ const ChatMessageActions = ({
     setConfirmDelete(false);
   };
 
-  const menu = menuAnchor ? menuPos(menuAnchor) : null;
+  const itemCount = confirmDelete
+    ? 3
+    : 2 + (onEdit ? 1 : 0) + (onPinNotice ? 1 : 0) + (isOwn && onDelete ? 1 : 0);
+  const menu = menuAnchor ? menuPos(menuAnchor, itemCount) : null;
   const preset = presetAnchor ? presetPos(presetAnchor) : null;
 
   return (
@@ -182,6 +193,32 @@ const ChatMessageActions = ({
                   >
                     <span aria-hidden>😊</span> 리액션
                   </button>
+                  {onEdit ? (
+                    <button
+                      type="button"
+                      className={style.actionMenuItem}
+                      role="menuitem"
+                      onClick={() => {
+                        closeAll();
+                        onEdit();
+                      }}
+                    >
+                      <span aria-hidden>✏️</span> 수정
+                    </button>
+                  ) : null}
+                  {onPinNotice ? (
+                    <button
+                      type="button"
+                      className={style.actionMenuItem}
+                      role="menuitem"
+                      onClick={() => {
+                        closeAll();
+                        onPinNotice();
+                      }}
+                    >
+                      <span aria-hidden>📌</span> 공지로 올리기
+                    </button>
+                  ) : null}
                   {isOwn && onDelete ? (
                     <button
                       type="button"

@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { TBoard } from "types/board";
 import { TChatRoom } from "types/chat";
 import Svg from "assets/svg/Svg";
-import { SidebarIcon } from "layout/navbar/chatUi/PanelIcons";
+import { BellIcon, SidebarIcon } from "layout/navbar/chatUi/PanelIcons";
 import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChatContainer.module.scss";
+import ws from "./boardChatWorkspace.module.scss";
 
 type Member = {
   user: string;
@@ -29,6 +30,25 @@ type Props = {
   docked?: boolean;
   /** 왼쪽 열을 접는다(넓은 화면에서만) */
   onCollapse?: () => void;
+};
+
+/** 방 줄 오른쪽: 알림을 끈 방은 종 표시와 흐린 안 읽은 수 */
+const RoomUnread = ({ room }: { room: TChatRoom }) => {
+  const unread = room.unreadCount ?? 0;
+  return (
+    <>
+      {room.isMuted && (
+        <span className={ws.muted_icon} title="알림 꺼짐" aria-label="알림 꺼짐">
+          <BellIcon off />
+        </span>
+      )}
+      {unread > 0 && (
+        <span className={`${style.sidebar_unread} ${room.isMuted ? ws.muted_room : ""}`}>
+          {unread}
+        </span>
+      )}
+    </>
+  );
 };
 
 const membersCollapsedKey = (boardId: string) =>
@@ -161,11 +181,7 @@ const BoardChatMemberSidebar = ({
           >
             <div className={style.sidebar_avatar}>전</div>
             <span className={style.sidebar_name}>전체 채팅</span>
-            {(generalRoom.unreadCount ?? 0) > 0 && (
-              <span className={style.sidebar_unread}>
-                {generalRoom.unreadCount}
-              </span>
-            )}
+            <RoomUnread room={generalRoom} />
           </div>
         )}
 
@@ -199,9 +215,7 @@ const BoardChatMemberSidebar = ({
               잠
             </div>
             <span className={style.sidebar_name}>{room.name || "팀방"}</span>
-            {(room.unreadCount ?? 0) > 0 && (
-              <span className={style.sidebar_unread}>{room.unreadCount}</span>
-            )}
+            <RoomUnread room={room} />
           </div>
         ))}
 

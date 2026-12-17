@@ -35,11 +35,12 @@ import { getIoChat } from "../utils/webSocket.js";
 import {
   buildRoomMessageQuery,
   sendBoardChatPushes,
+  toMyRoomView,
 } from "../services/boardChatWorkspace.js";
+import { dropNoticeOfDeletedMessage } from "../services/boardChatMessageEdit.js";
 import {
   emitChatEvent,
   serializeReactions,
-  toggleMessageReaction,
 } from "../services/chatMessageExtras.js";
 import { chatMulter, isImageFile } from "../_s3/chatMulter.js";
 import { signUrlForView } from "../_s3/fileBucket.js";
@@ -55,7 +56,7 @@ import {
 /**
  * 보드 조회 + 멤버 권한 확인 헬퍼
  */
-const getBoardAndVerifyMember = async (req) => {
+export const getBoardAndVerifyMember = async (req) => {
   const board = await Board(req.user.academyId).findById(req.params._id);
   if (!board) return { error: { status: 404, message: __NOT_FOUND("board") } };
 
@@ -80,7 +81,10 @@ const getBoardAndVerifyMember = async (req) => {
  * - 참여자가 아니면 0 (전체방 목록에는 보이지만 lastReadAt을 갱신할 수 없음)
  */
 const attachUnreadCount = async (academyId, room, userId) => {
-  const roomObj = room.toObject ? room.toObject() : { ...room };
+  const roomObj = toMyRoomView(
+    room.toObject ? room.toObject() : { ...room },
+    userId
+  );
   const participants = roomObj.participants || [];
   const participant = participants.find(
     (p) => p.user.toString() === userId.toString()
@@ -104,7 +108,7 @@ const attachUnreadCount = async (academyId, room, userId) => {
 /**
  * 경로의 roomId로 보드 소속 방 조회 + 참여자 검증
  */
-const getVerifiedRoom = async (req, board) => {
+export const getVerifiedRoom = async (req, board) => {
   let room = await getBoardChatRoomById(
     req.user.academyId,
     board,
@@ -558,11 +562,14 @@ const createMessageInRoom = async (req, board, room) => {
           roomType: room.type,
           boardId: board._id,
           message: messageObj,
+          // 받는 사람이 이 방 알림을 껐는지 (소리·탭 뱃지를 건너뛸 때 씀)
+          muted: participant.isMuted === true,
         });
     }
     pushRecipients.push({
       user: participant.user,
       userId: participant.userId,
+      isMuted: participant.isMuted === true,
     });
   });
 
@@ -803,6 +810,13 @@ export const deleteBoardChatRoomMessage = async (req, res) => {
     message.isDeleted = true;
     await message.save();
 
+    await dropNoticeOfDeletedMessage({
+      ioChat: getIoChat(),
+      academyId: req.user.academyId,
+      room,
+      message,
+    });
+
     if (
       room.lastMessage?.sentAt &&
       message.createdAt.getTime() >=
@@ -827,62 +841,6 @@ export const deleteBoardChatRoomMessage = async (req, res) => {
     }
 
     return res.status(200).send({});
-  } catch (err) {
-    logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
-  }
-};
-
-/**
- * PUT /boards/:_id/chat/rooms/:roomId/messages/:messageId/reactions
- */
-export const toggleBoardChatRoomReaction = async (req, res) => {
-  try {
-    const { board, error } = await getBoardAndVerifyMember(req);
-    if (error) return res.status(error.status).send({ message: error.message });
-
-    const { room, error: roomError } = await getVerifiedRoom(req, board);
-    if (roomError) {
-      return res.status(roomError.status).send({ message: roomError.message });
-    }
-
-    const message = await ChatMessage(req.user.academyId).findById(
-      req.params.messageId
-    );
-    if (!message) {
-      return res.status(404).send({ message: __NOT_FOUND("message") });
-    }
-    if (message.room.toString() !== room._id.toString()) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-
-    const result = await toggleMessageReaction({
-      ChatMessage,
-      academyId: req.user.academyId,
-      message,
-      user: req.user,
-      emoji: req.body?.emoji,
-    });
-    if (result.error) {
-      return res
-        .status(result.error.status)
-        .send({ message: result.error.message });
-    }
-
-    emitChatEvent({
-      ioChat: getIoChat(),
-      academyId: req.user.academyId,
-      participants: room.participants,
-      exceptUserId: req.user._id,
-      event: "message_reaction",
-      payload: {
-        room: room._id,
-        messageId: message._id,
-        reactions: result.reactions,
-      },
-    });
-
-    return res.status(200).send({ reactions: result.reactions });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
