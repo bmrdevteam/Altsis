@@ -10,6 +10,7 @@
 import { evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
 import { asksAboutScreen } from "../core/turnImages.js";
 import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
+import { particle } from "../core/particle.js";
 
 /** 따옴표 안은 이름(할 일·글 제목)이지 시킨 일이 아니다. "'기말고사 시험지 채점' 할 일 추가"는 채점 요청이 아니다(#719). */
 const unquoted = (text) => text.replace(/'[^'\n]{1,60}'|"[^"\n]{1,60}"|‘[^’\n]{1,60}’|“[^”\n]{1,60}”|「[^」\n]{1,60}」/g, " ");
@@ -61,6 +62,8 @@ const RULES = [
       !/(일정|회의|수업)\s*(을|를)?\s*(밀어|미뤄|옮겨)/.test(text),
     tool: "get_my_day",
     why: "그날·그 주의 내 수업·일정·할 일을 묻거나 무엇부터 할지 묻는 말이라 하루 정리로 일정·할 일·다가오는 수업을 함께 봐야 합니다(수업 수·요일은 그 결과대로)",
+    // 하루 정리가 이미 읽는 원천. 그 뒤에 따로 부르면 모델 호출만 한 번 더 든다(r5 조언 4문제 4.2~4.7 Alt, 할 일·결재 다시 읽음).
+    covers: ["get_my_todos", "get_pending_approvals", "get_my_calendar", "get_my_courses"],
   },
   {
     // 학교 행사 기간(기말고사·방학 등)을 두고 어떻게 할지 묻는 말. 그 행사가 언제인지·며칠 남았는지는 일정에만 있다.
@@ -106,7 +109,7 @@ const RULES = [
 
 /**
  * @param {{ message?: string, season?: unknown, toolNames?: Iterable<string>, student?: boolean, screenRead?: boolean }} input
- * @returns {{ tool: string, why: string, before?: string[] }[]} before: 이 도구들을 부르기 전에 읽어야 한다.
+ * @returns {{ tool: string, why: string, before?: string[], covers?: string[] }[]} before: 이 도구들을 부르기 전에 읽어야 한다. covers: 그 도구 결과에 이미 든 도구.
  */
 export const requiredReads = ({ message, season, toolNames = [], student = false, screenRead = false } = {}) => {
   if (student) return [];
@@ -126,7 +129,20 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   );
   const reads = [
     ...termReads.map((read) => (evaluationFirst ? { ...read, before: ["grade_responses"] } : read)),
-    ...rules.map(({ tool, why, before }) => (before ? { tool, why, before } : { tool, why })),
+    ...rules.map(({ tool, why, before, covers }) => ({ tool, why, ...(before ? { before } : {}), ...(covers ? { covers } : {}) })),
   ];
   return reads.slice(0, 3);
 };
+
+/**
+ * 턴 앞에 먼저 볼 도구를 알린다. 되돌림(runAgentLoop mustRead)은 답을 쓴 뒤에야 걸려 모델 호출이 두 번 더 들었다
+ * (2026-12-17 daybrief r5: 「12월 18일 내 수업 몇 개야?」에 get_my_courses → 되돌림 → get_my_day, 7 Alt).
+ * 같은 규칙을 앞에서도 알려 첫 호출에 맞는 도구를 고르게 한다. 되돌림은 그대로 둔다(안전망).
+ */
+export const requiredReadsNote = (reads = []) =>
+  reads
+    .map(({ tool, why, covers }) => {
+      const skip = (covers || []).length ? ` ${tool} 결과에 ${covers.join("·")}${particle(covers[covers.length - 1], "이/가")} 보는 것이 이미 들어 있으니 따로 부르지 마세요.` : "";
+      return `먼저 볼 도구: ${tool}. ${why}.${skip}`;
+    })
+    .join("\n");

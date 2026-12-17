@@ -1,5 +1,5 @@
 import { adviceAnswer, dayPlan, PLAN_LIMIT } from "../lib/dayPlan.js";
-import { asksDayAdvice, asksDayView } from "../../routing/rules/dayAsk.js";
+import { asksDayAdvice, asksDayDetail, asksDayView } from "../../routing/rules/dayAsk.js";
 
 // 2026-12-17 daybrief r2: 조언 질문에도 하루 전체를 늘어놓고, 먼저 할 것은 늘 겹침 조정이었다.
 const today = "2026-12-17";
@@ -100,5 +100,14 @@ describe("날짜·기간의 내 수업·일정을 묻는 말(하루 정리가 �
   });
   test.each(["내일 3시에 회의 일정 추가해 줘", "다음 주 화요일 회의 옮겨 줘", "수업 계획서 보여 줘", "기말고사 범위가 어디야?", "이번 주 학교 일정을 알려 줘"])("%s는 아님", (text) => {
     expect(asksDayView(text)).toBe(false);
+  });
+});
+
+describe("그날 한 가지만 묻는 말(asksDayDetail): 시험 소식을 끼우지 않는다", () => {
+  test.each(["12월 18일 내 수업 몇 개야?", "내일 일정 뭐 있어?"])("%s → 한 가지", (text) => {
+    expect(asksDayDetail(text)).toBe(true);
+  });
+  test.each(["다음 주 12월 21일부터 25일까지 한눈에 정리해 줘", "12월 18일 하루 정리해 줘", "내일 3시에 회의 일정 추가해 줘"])("%s → 아님", (text) => {
+    expect(asksDayDetail(text)).toBe(false);
   });
 });
