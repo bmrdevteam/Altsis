@@ -1,4 +1,4 @@
-import { missedStepsNote } from "../../tools/lib/afterSaveSteps.js";
+import { attachNextSteps, missedStepsNote } from "../../tools/lib/afterSaveSteps.js";
 import { leftOutNames, withLeftOut } from "../leftSteps.js";
 import { OUTCOME_STEP } from "../outcomeCheck.js";
 
@@ -14,8 +14,22 @@ describe("카드에 없는 따옴표 일 밝히기(#1494 #1720 45R)", () => {
     expect(result.text).toContain("확인 카드에 들어 있지 않은 것: 「첫째 45R」, 「둘째 45R」");
     writeTurn.items = [postItem, { toolName: "comment_post", input: { content: "첫째 45R" } }];
     expect(leftOutNames(env)).toEqual(["둘째 45R"]);
-    writeTurn.plan = { steps: [] };
+    writeTurn.plan = { steps: [{ status: "pending", quote: "'둘째 45R'을 이 순서대로 추가해 줘" }] };
     expect(leftOutNames(env)).toEqual([]);
+    // 건너뛴 단계는 이어 하지 않으니 밝힌다(#1833).
+    writeTurn.plan = { steps: [{ status: "skipped", quote: "'둘째 45R'을 이 순서대로 추가해 줘" }] };
+    expect(leftOutNames(env)).toEqual(["둘째 45R"]);
+  });
+  it("첫 호출에 적은 남은 일이 붙지 않으면(계획 실패) 알림 줄 없이 사라지지 않게 카드에 없는 일을 적어 둔다(#1833)", async () => {
+    const move = "방금 만든 '글D' 글을 '보드B' 보드로 옮기고, 옮긴 글에 '이동 후 댓글 1828' 댓글 달아 줘";
+    const item = { toolName: "write_post", title: "글 옮기기", summary: "「글D」를 「보드B」로", input: { action: "move", post: "글D", to: "보드B" } };
+    const writeTurn = { issued: true, cardId: "c1", items: [item] };
+    // 사용자 말에 없는 quote라 계획이 서지 않는다.
+    const ctx = { userMessage: move, writeTurn, nextSteps: [{ tool: "comment_post", purpose: "댓글 달기", quote: "새 글에 댓글을 단다" }] };
+    const note = await attachNextSteps(ctx, () => ({ name: "comment_post", readOnly: false }));
+    expect(note).toContain("붙이지 않았습니다");
+    const env = { ctx, input: { message: move }, writeTurn };
+    expect(withLeftOut({ text: "옮기기 카드를 준비했습니다.", confirmation: { id: "c1" } }, env).text).toContain("「이동 후 댓글 1828」");
   });
   it("결과 확인 단계가 카드 답 끝에 붙인다", async () => {
     const writeTurn = { issued: true, items: [postItem] };
