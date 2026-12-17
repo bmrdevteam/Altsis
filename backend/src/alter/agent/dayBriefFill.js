@@ -96,7 +96,7 @@ export const withFirstLine = (text, line, name = "") => {
  * (정리는 겹침, 조언은 08:20 리마인더, daybrief2 r10) 「오후 1:10」처럼 본문과 다른 시각 표기를 썼다.
  * 본문을 옮기지 않은 짧은 답(첫 칸 머리 없음)은 건드리지 않는다. 끝 줄이 머리·항목이 아니면 바꾸고, 없으면 붙인다.
  */
-export const withBriefClosing = (text, brief, line) => {
+export const withBriefClosing = (text, brief, line, later = null) => {
   const answer = String(text || "");
   const sections = parseSections(brief);
   if (!line || !sections.length || squashAll(answer).includes(squashAll(line))) return answer;
@@ -105,6 +105,14 @@ export const withBriefClosing = (text, brief, line) => {
   let last = lines.length - 1;
   while (last > 0 && !lines[last].trim()) last -= 1;
   const tail = lines[last] || "";
+  // 먼저 할 일이 없는 기간(later = 기간 뒤 일 이름): 끝 줄에서 그 일을 말한 문장만 빼고 「없다」는 줄을 붙인다.
+  // 같은 줄의 다른 문장(빈 시간 등)은 남긴다(#1943: 「빈 시간은 …입니다. 먼저 12월 26일(토)에 마감되는 「…」를 챙기세요.」).
+  if (Array.isArray(later)) {
+    const sentences = tail.split(/(?<=[.!?])\s+/);
+    const kept = sentences.filter((sentence) => !later.some((name) => sentence.includes(name)));
+    const head = kept.length < sentences.length ? [...lines.slice(0, last), ...(kept.length ? [kept.join(" ")] : [])] : lines.slice(0, last + 1);
+    return `${head.join("\n").replace(/\s+$/, "")}\n\n${line}`;
+  }
   // 머리·항목이거나 되묻는 줄(?)이면 남기고 뒤에 붙인다. 그 밖의 끝 줄은 모델이 쓴 권하는 줄이라 바꾼다.
   const keep = /^\s*(\d+\.|[-•])\s/.test(tail) || /^\s*\*\*.*\*\*\s*$/.test(tail) || tail.includes("?");
   if (keep) return `${lines.slice(0, last + 1).join("\n")}\n\n${line}`;
@@ -121,12 +129,12 @@ export const DAY_ANSWER_STEP = {
   applies: (state, env) =>
     Boolean(env.mode === "chat" && (env.turnFacts?.weekLead || env.turnFacts?.dayBrief || env.turnFacts?.dayAdvice) && state.result.text),
   run: (state, env) => {
-    const { weekLead, dayBrief, dayAdvice, dayClosing } = env.turnFacts;
+    const { weekLead, dayBrief, dayAdvice, dayClosing, dayLater } = env.turnFacts;
     const { result } = state;
     if (weekLead) result.text = withWeekLead(result.text, weekLead);
     // 카드가 붙은 답은 본문 정리·조언이 아니다.
     if (result.draft || result.ask || result.confirmation) return state;
-    if (dayBrief) result.text = withBriefClosing(fillDayBrief(result.text, dayBrief), dayBrief, dayClosing);
+    if (dayBrief) result.text = withBriefClosing(fillDayBrief(result.text, dayBrief), dayBrief, dayClosing, dayLater);
     if (dayAdvice) result.text = withFirstLine(result.text, dayAdvice.firstLine, dayAdvice.name);
     return state;
   },

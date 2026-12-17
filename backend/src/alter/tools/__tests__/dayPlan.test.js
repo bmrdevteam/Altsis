@@ -92,6 +92,8 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
     const plan = dayPlan({ ...base, nowStamp: "2026-12-17 07:30", today, to: today, events });
     expect(plan.steps[0]).toMatch(/12월 21일\(월\) 09:50 「과학 탐구」 전에/);
     expect(plan.firstLine).toBeUndefined();
+    // 없다는 것도 코드가 한 줄로 말한다(#1943: 없으면 모델이 기간 밖 일을 「먼저」로 스스로 권함).
+    expect(plan.noneLine).toBe("12월 17일(목)에는 먼저 챙길 일이 따로 없습니다.");
   });
 
   test("여러 날을 볼 때는 빈 시간에 넣지 않는다", () => {
