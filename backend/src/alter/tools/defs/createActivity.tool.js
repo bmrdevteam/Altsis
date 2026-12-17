@@ -97,7 +97,7 @@ const createActivity = defineTool({
     const issue = specIssue(data);
     if (issue) return { error: "INVALID_INPUT", summary: issue, redo: true };
     const boards = await loadTargets(ctx);
-    const picked = pickBoard(boards, data.board, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "" });
+    const picked = pickBoard(boards, data.board, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard: ctx.heard });
     if (picked.error) return { error: "NO_BOARD", summary: picked.error };
     if (picked.said) {
       const { ask, summary } = missingBoardAsk(ctx, { phrase: picked.said, candidates: picked.candidates, what: "만들" });
