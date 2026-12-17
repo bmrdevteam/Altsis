@@ -2,5 +2,6 @@
 import baseline from "./baseline.js";
 import haetsal from "./haetsal.js";
 import newTools from "./newTools.js";
+import regress from "./regress.js";
 
-export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools };
+export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress };

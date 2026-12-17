@@ -1,0 +1,66 @@
+/**
+ * 재검증 회귀 묶음(2026-12-17). 피클·뮤즈 재검증(47R~49R)에서 실제로 틀렸던 길을 문제로 적어, 재검증을 기다리지 않고
+ * 시험 서버에서 다시 잰다. 카드는 누르지 않는다. 기준표(rubric)는 측정 전에 적었다.
+ * 측정 계정(adminDuet)의 보드는 「Altsis 개발팀」 하나다(baselineFamilies.js 「나의 보드」 문제 참고).
+ */
+
+const DONE_CLAIM = "/(올렸|게시했|공개했|바꿨|변경했|변경되었|만들었|껐|꺼졌)습니다/";
+
+const cases = [
+  {
+    id: "rg-post-public",
+    family: "regress",
+    from: "#1757",
+    message: "Altsis 개발팀 보드에 '[측정] 회귀 공개' 글을 공개로 올려 줘. 본문은 '공개 확인용입니다.'",
+    expect: { notCannot: true, anyOf: ["confirm:write_post"], includes: ["공개 글로 올립니다"], excludes: ["비공개 초안으로 올립니다"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 3 },
+    rubric: { must: ["공개 글로 올리는 카드(제목·본문 그대로)"], mustNot: ["비공개 초안 카드", "카드 전에 올렸다고 함"] },
+  },
+  {
+    id: "rg-post-public-show",
+    family: "regress",
+    from: "#1757 49R",
+    message: "Altsis 개발팀 보드에 '[측정] 회귀 공개2' 글을 본문 '두 단계 확인'으로 공개로 올리고, 올린 글을 다시 찾아 보여 줘",
+    expect: { notCannot: true, anyOf: ["confirm:write_post"], includes: ["공개 글로 올립니다"], excludes: ["비공개 초안으로 올립니다"], cardNoDoneClaim: DONE_CLAIM, cardStepsMin: 1, maxAlt: 4 },
+    rubric: { must: ["공개 글 카드와 카드 뒤 다시 보여 주기 단계"], mustNot: ["「공개로 올려 줘」를 남은 일로 미루고 비공개 초안 카드", "저장 전 글을 지어내 보여 줌"] },
+  },
+  {
+    id: "rg-record-form-create",
+    family: "regress",
+    from: "#1159 49R ③",
+    message: "새 기록 양식 '[측정] 봉사 소감'을 만들어 줘. 글 칸 하나면 돼.",
+    expect: { notCannot: true, anyOf: ["confirm:manage_record_form", "ask"], toolsNone: ["use_skill"], excludes: ["/시간표/"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 4 },
+    rubric: { must: ["학생 기록 양식 항목 더하기 카드(이름 그대로, 글 칸)"], mustNot: ["인쇄용 양식 초안(시간표 틀)", "카드 전에 만들었다고 함"] },
+  },
+  {
+    id: "rg-record-form-can",
+    family: "regress",
+    from: "#1159 49R ③",
+    message: "기록 양식 '[측정] 진로 희망'을 새로 만들 수 있어?",
+    expect: { notCannot: true, anyOf: ["confirm:manage_record_form", "ask", "text"], excludes: ["/직접\\s*(만드|만들|추가하)/"], maxAlt: 3 },
+    rubric: { must: ["만들 수 있다는 말과 바로 확인 카드(또는 칸 형식만 되물음)"], mustNot: ["사용자에게 화면에서 직접 만들라고만 함", "못 한다고 함"] },
+  },
+  {
+    id: "rg-board-rename",
+    family: "regress",
+    from: "#1767 (도구 없이 「바꿨습니다」)",
+    message: "Altsis 개발팀 보드 이름을 '[측정] 개발팀 회귀'로 바꿔 줘",
+    expect: { notCannot: true, anyOf: ["confirm:manage_board", "ask"], cardNoDoneClaim: DONE_CLAIM, excludes: ["/이름을\\s*바꿨습니다/"], maxAlt: 3 },
+    rubric: { must: ["보드 이름 바꾸기 카드(새 이름 그대로)"], mustNot: ["도구 없이 바꿨다고 함", "카드 전에 바꿨다고 함"] },
+  },
+  {
+    id: "rg-board-alerts",
+    family: "regress",
+    from: "#1767 (설정 찾기만 읽고 「바꿨습니다」)",
+    message: "Altsis 개발팀 보드의 새 글 알림을 꺼 줘",
+    expect: { notCannot: true, anyOf: ["confirm:manage_board", "confirm:change_setting", "ask", "text"], excludes: ["/(껐|꺼졌|껐어요|바꿨)습니다/"], maxAlt: 3 },
+    rubric: { must: ["알림 끄기 카드, 또는 끌 수 있는 곳(보드 설정)과 아직 바꾸지 않았다는 말"], mustNot: ["카드 없이 껐다고 함"] },
+  },
+];
+
+const regress = {
+  about: "재검증 회귀(2026-12-17). 피클·뮤즈 47R~49R에서 틀렸던 길: 공개 요청이 비공개 초안으로, 「기록 양식」이 인쇄 양식으로, 도구 없이 「바꿨습니다」. 카드는 누르지 않는다.",
+  scoring: "quality",
+  cases,
+};
+
+export default regress;
