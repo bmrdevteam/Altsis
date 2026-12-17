@@ -3,6 +3,7 @@ import {
   buildThreadReplyData,
   getThreadParentError,
   getThreadReplyError,
+  nextThreadRepliers,
   roomUnreadQuery,
   sendThreadReplyPushes,
   serializeThreadMessage,
@@ -114,6 +115,14 @@ describe("serializeThreadMessage", () => {
       reactions: [],
     });
     expect(serializeThreadMessage({ content: "[파일]", attachment: { key: "k1" } }).attachment.url).toBe("signed:k1");
+  });
+});
+
+describe("nextThreadRepliers", () => {
+  it("이번 답글 쓴 사람을 맨 앞에 두고 겹치면 앞으로 옮기며 3명까지만 둔다", () => {
+    expect(nextThreadRepliers(undefined, "a")).toEqual(["a"]);
+    expect(nextThreadRepliers(["b", "a", "c"], "a")).toEqual(["a", "b", "c"]);
+    expect(nextThreadRepliers(["b", "c", "d"], "a")).toEqual(["a", "b", "c"]);
   });
 });
 

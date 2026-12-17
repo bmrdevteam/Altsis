@@ -286,6 +286,13 @@
   flex-shrink: 0;
 }
 
+/* 고친 글: 말풍선 옆 "수정됨 · 시간" (시안 A) */
+.edited_label {
+  font-size: 11px;
+  color: var(--accent-3);
+  white-space: nowrap;
+}
+
 .mine .message_time_row {
   justify-content: flex-end;
 }
@@ -531,12 +538,12 @@
     padding-right: max(24px, calc((100% - 760px) / 2));
   }
 
-  /* 보낸 사람 줄에 시간을 두므로 남의 글 옆 시간은 뺀다 */
+  /* 보낸 사람 줄에 시간을 두므로 남의 글 옆 시간은 뺀다("수정됨"은 남긴다) */
   .sender_line_time {
     display: inline;
   }
 
-  .message_group:not(.mine) .message_time_meta {
+  .message_group:not(.mine) .time_value {
     display: none;
   }
 
@@ -837,7 +844,7 @@
     white-space: nowrap;
   }
 
-  .message_group:not(.mine) .message_time_meta {
+  .message_group:not(.mine) .time_value {
     display: none;
   }
 

@@ -73,6 +73,20 @@ export const buildThreadReplyData = ({ room, parent, user, content, now = new Da
   readBy: [{ user: user._id, readAt: now }],
 });
 
+/** 원글 스레드 표시에 사진을 보여 줄 답글 단 사람 수 */
+export const MAX_THREAD_REPLIERS = 3;
+
+/**
+ * 답글 단 사람 목록(최근 순)에 이번 답글 쓴 사람을 맨 앞으로 넣는다. 겹치면 앞으로 옮긴다.
+ * @param {Array<ObjectId|string>?} repliers - 지금 원글의 threadRepliers
+ * @param {ObjectId|string} senderId
+ */
+export const nextThreadRepliers = (repliers, senderId) =>
+  [senderId, ...(repliers || []).filter((id) => !sameId(id, senderId))].slice(
+    0,
+    MAX_THREAD_REPLIERS
+  );
+
 /** 응답용 메시지: 지운 메시지는 본문·첨부를 가리고, 첨부는 볼 수 있는 주소로 바꾼다 */
 export const serializeThreadMessage = (doc) => {
   const msg = doc?.toObject ? doc.toObject() : { ...doc };

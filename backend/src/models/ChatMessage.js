@@ -103,6 +103,7 @@ const reactionSchema = mongoose.Schema(
  * @prop {ObjectId?} threadParent - 스레드 답글이면 원글 id (방 목록·안 읽음에는 들어가지 않는다)
  * @prop {number?} threadReplyCount - 원글: 스레드 답글 수
  * @prop {Date?} threadLastReplyAt - 원글: 마지막 스레드 답글 시각
+ * @prop {ObjectId[]?} threadRepliers - 원글: 답글 단 사람 (최근 순, 3명까지)
  */
 const chatMessageSchema = mongoose.Schema(
   {
@@ -125,6 +126,7 @@ const chatMessageSchema = mongoose.Schema(
     threadParent: mongoose.Types.ObjectId,
     threadReplyCount: Number,
     threadLastReplyAt: Date,
+    threadRepliers: { type: [mongoose.Types.ObjectId], default: undefined },
   },
   { timestamps: true }
 );
