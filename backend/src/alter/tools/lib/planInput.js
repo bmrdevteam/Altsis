@@ -6,6 +6,7 @@
  * 이제 defineTool이 propose를 이 검사로 감싸, 시험에서 부르든 실제 턴에서 부르든 같은 자리에서 막고 어느 칸이 틀렸는지 남긴다.
  */
 import { logger } from "../../../log/logger.js";
+import { keepQuotedName } from "../../core/quotedName.js";
 
 const issueText = (error) =>
   (error?.issues || [])
@@ -13,10 +14,18 @@ const issueText = (error) =>
     .map((issue) => (issue.code === "unrecognized_keys" ? `없는 칸 ${issue.keys.join(",")}` : `${issue.path.join(".") || "입력"}: ${issue.message}`))
     .join("; ");
 
+/**
+ * 사용자가 따옴표로 준 이름은 제목에 그대로(core/quotedName.js). 도구마다 넣다 보니 활동 만들기에만 있었고, 글 쓰기는
+ * 「'"공개로 전환" [Muse 시험] 1728 글C' 제목으로」가 앞 따옴표 말이 빠진 제목으로 저장됐다(#1757 51R).
+ * 이제 title 칸이 있는 모든 쓰기 도구에 같은 자리에서 건다. 따옴표 이름의 앞이나 뒤를 잘라 낸 제목만 되돌린다.
+ */
+const withQuotedTitle = (ctx, data) =>
+  typeof data?.title === "string" ? { ...data, title: keepQuotedName(data.title, ctx?.userMessage ?? ctx?.message ?? "") } : data;
+
 /** @param {{ name: string, input: import("zod").ZodType, propose: Function }} spec */
 export const checkedPropose = (spec) =>
-  async function propose(ctx, data) {
-    const plan = await spec.propose(ctx, data);
+  async function propose(ctx, rawData) {
+    const plan = await spec.propose(ctx, withQuotedTitle(ctx, rawData));
     if (!plan?.input || plan.error) return plan;
     const parsed = spec.input.safeParse(plan.input);
     if (parsed.success) return plan;

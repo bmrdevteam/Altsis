@@ -95,5 +95,16 @@ describe("groundedChoice(#1312 재검증)", () => {
     expect(groundedChoice(list, list[1], opts("15시29분 제출 점검 이름 바꿔 줘"))).toBeNull();
     expect(groundedChoice(list.slice(0, 1), list[0], opts("그거 바꿔 줘"))).toBeNull();
   });
+  test("따옴표로 댄 이름과 비슷하지만 다른 대상이면 못 찾았다고 돌려준다(#1757 51R)", () => {
+    const posts = [{ id: "a", title: "[Muse 시험] 1728 공개 글A" }];
+    const other = groundedChoice(posts, posts[0], { ...opts("'[Muse 시험] 1728 공개 글B' 글을 공개로 올려 줘."), what: "글", missing: " 새 글일 수 있습니다." });
+    expect(other).toMatchObject({ missing: true, choice: { reason: "target_not_found", query: "[Muse 시험] 1728 공개 글B" } });
+    expect(other.error).toMatch(/「\[Muse 시험\] 1728 공개 글B」가 없다고 알리세요\. 새 글일 수 있습니다\./);
+    // 같은 이름, 줄여 부른 이름, 새 이름으로 준 따옴표 글은 그 대상을 가리킨다.
+    expect(groundedChoice(posts, posts[0], opts("'[Muse 시험] 1728 공개 글A' 공개해 줘"))).toBeNull();
+    expect(groundedChoice(posts, posts[0], opts("'1728 공개 글A' 공개해 줘"))).toBeNull();
+    const forms = [{ id: "s", title: "봄 신청서 1" }];
+    expect(groundedChoice(forms, forms[0], opts("봄 신청서 이름을 '봄 신청서 2'로 바꿔 줘"))).toBeNull();
+  });
 });
 

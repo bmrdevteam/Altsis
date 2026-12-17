@@ -95,7 +95,7 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
      expect(missing.summary).not.toMatch(/action create/);
     // 공개할 글을 못 찾으면 새 글일 수 있다고 알린다(#1757 50R)
     const publishNew = await writePost.propose(ctx(), { action: "publish", board: "기말", post: "50R 공개 글" });
-    expect(publishNew.summary).toMatch(/새 글을 공개로 올리라는 뜻이면 action create/);
+    expect(publishNew.summary).toMatch(/새 글을 공개로 올리라는 뜻일 수 있다고 함께 알리고, 그렇다면 action create/);
   });
 
   test("제목 없이 고치면 글 화면에서 연 내 글을 고른다", async () => {
@@ -236,6 +236,21 @@ describe("보드 글쓰기: 비공개 초안으로 올리고 내 글 고치기",
     expect(named.input).toMatchObject({ action: "publish", post: "2".repeat(24) });
     const one = await writePost.propose(ctx({ deps: { loadMyPosts: async () => [drafts[0]] }, userMessage: "그 글 공개해 줘" }), { action: "publish", board: "기말", post: "점검 1" });
     expect(one.input).toMatchObject({ action: "publish", post: "1".repeat(24) });
+  });
+
+  test("말한 글이 없으면 이름이 비슷한 다른 글을 고르지 않고, 새 글일 수 있다고 알린다(#1757 51R)", async () => {
+    const deps = { loadMyPosts: async () => [myPost({ _id: "a".repeat(24), title: "[Muse 시험] 1728 공개 글A" })] };
+    const userMessage = "'[Muse 시험] 1728 공개 글B' 글을 공개로 올려 줘.";
+    const plan = await writePost.propose(ctx({ deps, userMessage }), { action: "publish", board: "기말", post: "a".repeat(24) });
+    expect(plan.input).toBeUndefined();
+    expect(plan.summary || plan.error).toMatch(/이름이 다른 「\[Muse 시험\] 1728 공개 글A」.*새 글을 공개로 올리라는 뜻일 수 있다/);
+  });
+
+  test("따옴표로 준 제목의 앞을 모델이 잘라 내면 그 제목으로 되돌린다(#1757 51R, 모든 쓰기 도구 공통)", async () => {
+    const userMessage = "'\"공개로 전환\" [Muse 시험] 1728 글C' 제목으로 기말 보드에 글 써 줘. 본문은 '제목 안 공개 점검.'";
+    const plan = await writePost.propose(ctx({ userMessage }), { action: "create", board: "기말", title: "[Muse 시험] 1728 글C", content: "제목 안 공개 점검." });
+    expect(plan.input.title).toBe('"공개로 전환" [Muse 시험] 1728 글C');
+    expect(plan.summary).toMatch(/비공개 초안/);
   });
 
   test("보드 없이 제목만 주면 그 글이 있는 보드를 찾는다(#773)", async () => {
