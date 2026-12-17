@@ -1,5 +1,7 @@
 import tool, { filterScreenRows } from "../defs/countScreenRows.tool.js";
 import { screenOf } from "../../core/screenContext.js";
+import { mustSayChecks } from "../../core/counts.js";
+import { missingFacts } from "../../core/answerFacts.js";
 
 // 기준선 ct-screen-filter-count와 같은 가짜 화면(과학 탐구 보고서 제출 현황).
 const page = {
@@ -28,6 +30,13 @@ describe("count_screen_rows", () => {
     expect(out.summary).not.toContain("도별");
     expect(out.mustSay[0].n).toBe(2);
     expect(out.mustSay[0].unit).toBe("명");
+  });
+
+  test("세는 말을 안 받으면 답의 「2명」도 「2개」도 맞게 숫자만 본다(r11 #1661 뒤 4.19 Alt)", async () => {
+    const out = await tool.handler({ pageContext: page }, { where: [{ field: "학년", equals: "1" }, { field: "점수", atLeast: 8 }] });
+    const [check] = mustSayChecks(out.mustSay);
+    expect(check.tokens).toEqual([{ number: "2", unit: "" }]);
+    expect(missingFacts("그중 8점 이상은 2명(강하늘, 문바람)입니다.", [check])).toEqual([]);
   });
 
   test("빈 칸 조건과 칸 이름 띄어쓰기를 무시한다", () => {
