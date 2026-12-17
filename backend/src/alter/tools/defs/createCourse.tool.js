@@ -22,7 +22,17 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { listText, roomOnList, subjectOnList } from "../lib/seasonLists.js";
-import { SYLLABUS_VALUE_MAX, nextSyllabusInfo, planSyllabusSave, syllabusFieldList, syllabusSaveFields } from "../lib/syllabusWrite.js";
+import {
+  SYLLABUS_VALUE_MAX,
+  choiceInfoSelect,
+  nextSyllabusInfo,
+  peersNote,
+  planSyllabusSave,
+  sameChoicePeers,
+  statedChoices,
+  syllabusFieldList,
+  syllabusSaveFields,
+} from "../lib/syllabusWrite.js";
 import { matchSlots, roomClashes, slotText, timetableSlots } from "../lib/timetableSlots.js";
 
 const MAX_TEACHERS = 8;
@@ -66,13 +76,15 @@ const loadContext = async (ctx) => {
   const seasonId = String(ctx.seasonId || ctx.season?._id || "");
   const userId = ctx.user?._id;
   if (!academyId || !seasonId || !userId) return { error: "이번 학기를 찾지 못해 수업을 개설할 수 없습니다." };
-  const [season, mine, teachers, courses] = await Promise.all([
+  const [season, mine, teachers] = await Promise.all([
     Season(academyId).findById(seasonId).select("formTimetable formSyllabus subjects classrooms isActivated").lean(),
     Registration(academyId).findOne({ season: seasonId, user: userId }).select("user userId userName role permissionSyllabusV2").lean(),
     Registration(academyId).find({ season: seasonId, role: "teacher" }).select("user userId userName").limit(1000).lean(),
-    Syllabus(academyId).find({ season: seasonId }).select("classTitle classroom time teachers user").limit(3000).lean(),
   ]);
   if (!season) return { error: "이번 학기를 찾지 못해 수업을 개설할 수 없습니다." };
+  // 고르는 칸 값만 함께 읽는다(같은 교시·같은 수강대상 알림, #1703).
+  const choiceSelect = choiceInfoSelect(syllabusSaveFields(season.formSyllabus));
+  const courses = await Syllabus(academyId).find({ season: seasonId }).select(`classTitle classroom time teachers user ${choiceSelect}`.trim()).limit(3000).lean();
   return { season: { ...season, _id: seasonId }, mine, teachers: teachers || [], courses: courses || [] };
 };
 
@@ -181,7 +193,11 @@ const plan = async (ctx, data) => {
   const picked = pickTeachers(ctx, mine, loaded.teachers, data.teachers);
   if (picked.error) return { error: picked.error };
   const fields = syllabusSaveFields(season.formSyllabus);
-  const saved = planSyllabusSave({ fields, info: {}, entries: data.entries || [] });
+  // 요청 글에 적힌 선택지(「2학년 국어로 개설」의 2학년)는 모델이 entries에 넣지 않아도 코드가 고르고 카드에 출처를 적는다(#1703).
+  // 정원을 되물은 뒤 「20명」으로 이어진 턴이면 처음 요청까지 합친 taskRequest를 읽는다.
+  const stated = statedChoices(fields, ctx.taskRequest || ctx.userMessage, { skip: [data.classTitle, data.subject], given: data.entries || [] });
+  const statedIds = new Set(stated.map((one) => one.field));
+  const saved = planSyllabusSave({ fields, info: {}, entries: [...(data.entries || []), ...stated] });
   const missing = missingRequired(fields, saved.changes);
   // 칸 이름이 틀린 것과 빈 필수 칸을 한 번에 알린다. 따로 알리면 고칠 때마다 한 번 더 부른다(측정 nc-full 3단계).
   if (saved.problems.length || missing.length) {
@@ -197,9 +213,12 @@ const plan = async (ctx, data) => {
   const teacherText = teachers.map((one) => one.userName).join(", ");
   const sameName = courses.filter((course) => squash(course.classTitle) === squash(title) && (course.teachers || []).some((one) => teachers.some((t) => t._id === idText(one))));
   const busy = teacherClashes(courses, teachers, matched.blocks);
+  const fromRequest = saved.changes.filter((one) => statedIds.has(one.id));
   const notes = [
     sameName.length ? `이번 학기에 같은 이름의 수업이 이미 ${sameName.length}개 있습니다(새로 하나 더 만듭니다).` : "",
     busy.length ? `담당 교사가 같은 시간에 맡은 수업: ${busy.slice(0, 3).join(", ")}.` : "",
+    fromRequest.length ? `요청 글에서 고른 강의계획서 칸: ${fromRequest.map((one) => `${one.name} ${one.shown}`).join(", ")}.` : "",
+    peersNote(sameChoicePeers(courses, fields, info, matched.blocks)),
   ].filter(Boolean);
   const entries = saved.changes.map((one) => ({ field: one.id, value: one.choice ? one.shown : one.value }));
   const normalized = {

@@ -8,6 +8,7 @@
  */
 import { createHash } from "crypto";
 import { particle, quoteWith } from "../../core/particle.js";
+import { choiceInfoSelect, peersNote, sameChoicePeers, syllabusSaveFields } from "./syllabusWrite.js";
 import { matchSlots, roomClashes, slotText, timetableSlots } from "./timetableSlots.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
@@ -22,11 +23,10 @@ export const timePin = (syllabus) =>
 const loadTimeContext = async (ctx, seasonId) => {
   if (ctx.deps?.loadTimeContext) return ctx.deps.loadTimeContext(seasonId);
   const { Season, Syllabus } = await import("../../../models/index.js");
-  const [season, courses] = await Promise.all([
-    Season(ctx.academyId).findById(seasonId).select("formTimetable").lean(),
-    Syllabus(ctx.academyId).find({ season: seasonId }).select("classTitle classroom time").limit(1000).lean(),
-  ]);
-  return { formData: season?.formTimetable?.data || [], courses: courses || [] };
+  const season = await Season(ctx.academyId).findById(seasonId).select("formTimetable formSyllabus").lean();
+  const fields = syllabusSaveFields(season?.formSyllabus);
+  const courses = await Syllabus(ctx.academyId).find({ season: seasonId }).select(`classTitle classroom time ${choiceInfoSelect(fields)}`.trim()).limit(1000).lean();
+  return { formData: season?.formTimetable?.data || [], courses: courses || [], fields };
 };
 
 /**
@@ -42,7 +42,7 @@ export const planCourseTime = async (ctx, syllabus, periods) => {
       error: `${quoteWith(syllabus.classTitle, "은/는")} 수강생이 ${count}명 있어 수업 시간을 바꿀 수 없습니다(수업 수정 화면과 같은 규칙: 수강생이 신청한 시간이 바뀌기 때문). 수강생이 없는 수업만 시간을 바꿀 수 있습니다.`,
     };
   }
-  const { formData, courses } = await loadTimeContext(ctx, syllabus.season);
+  const { formData, courses, fields = [] } = await loadTimeContext(ctx, syllabus.season);
   const matched = matchSlots(timetableSlots(formData), periods);
   if (matched.error) return { error: matched.error };
   const before = slotText(syllabus.time || []);
@@ -54,11 +54,14 @@ export const planCourseTime = async (ctx, syllabus, periods) => {
       error: `같은 시간에 강의실 ${quoteWith(syllabus.classroom, "을/를")} 쓰는 수업이 있어 저장할 수 없습니다: ${clash.slice(0, 5).join(", ")}. 다른 교시를 고르거나 강의실을 먼저 바꿀지(manage_course classroom) 사용자에게 물으세요.`,
     };
   }
+  // 같은 교시·같은 수강대상(고르는 칸 값) 수업은 막지 않고 알린다(#1703).
+  const peers = peersNote(sameChoicePeers(courses, fields, syllabus.info || {}, matched.blocks, idText(syllabus)));
+  const note = [syllabus.classroom ? `강의실 「${syllabus.classroom}」 그대로.` : "", peers].filter(Boolean).join(" ");
   return {
-    summary: `「${syllabus.classTitle}」의 수업 시간을 ${before} → ${after}${particle(after, "으로/로")} 바꿉니다(수강생 0명). 강의실·정원 등 다른 수업 정보는 그대로입니다.`,
+    summary: `「${syllabus.classTitle}」의 수업 시간을 ${before} → ${after}${particle(after, "으로/로")} 바꿉니다(수강생 0명). 강의실·정원 등 다른 수업 정보는 그대로입니다.${peers ? ` ${peers}` : ""}`,
     input: { course: idText(syllabus), action: "time", periods: matched.blocks.map((block) => block.label) },
     pin: timePin(syllabus),
-    card: { fields: [{ label: "수업 시간", value: after, before }], note: syllabus.classroom ? `강의실 「${syllabus.classroom}」 그대로` : undefined },
+    card: { fields: [{ label: "수업 시간", value: after, before }], note: note || undefined },
     blocks: matched.blocks,
   };
 };

@@ -4,7 +4,7 @@ import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
-import { alterBoardPlace } from "utils/alterBoardPlace";
+import { DOCS_PAGE, docsChatSnapshot } from "utils/alterDocsSnapshot";
 import { isSchoolManager } from "utils/schoolManager";
 
 import style from "./altBoard.module.scss";
@@ -128,23 +128,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     label: board.name ? `${inCourse ? "" : "보드 · "}${board.name} · 문서` : "보드 문서",
     boardId: board._id,
     boardName: board.name,
-    getChatSnapshot: () => ({
-      summary: `${alterBoardPlace(board.name, !!inCourse).place} 문서 탭 글 ${posts.length}개. 글 본문·댓글은 보드 글 읽기로 읽는다.${inCourse ? ` ${alterBoardPlace(board.name, true).note}` : ""}`,
-      items: posts.slice(0, 30).map((one) => ({
-        id: one._id, kind: "post" as const, title: one.title || "글",
-        fields: {
-          상태: one.isDraft ? "비공개" : "공개",
-          작성자: one.authorName || "",
-          날짜: String(one.createdAt || "").slice(0, 10),
-          조회: String(one.viewCount ?? 0),
-          ...(contentViewMode === "blog" && one.content
-            ? { 본문: String(one.content).slice(0, 300) }
-            : {}),
-        },
-      })),
-      isPartial: posts.length > 30,
-      totalCount: posts.length,
-    }),
+    getChatSnapshot: () => docsChatSnapshot(board.name, posts, { inCourse: !!inCourse, blog: contentViewMode === "blog" }),
   });
 
   /** silent: 나란히 보기에서 목록만 조용히 새로 고칠 때 (화면을 비우지 않음) */
@@ -155,6 +139,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       const { posts: loadedPosts } = await PostAPI.RPosts({
         query: {
           board: board._id,
+          limit: DOCS_PAGE,
           ...(needsContent && { includeContent: "true" }),
         },
       });
