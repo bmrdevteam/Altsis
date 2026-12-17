@@ -329,6 +329,10 @@ describe("get_my_day: 월요일 아침 정리", () => {
     expect(out.mustSay?.map((fact) => fact.value)).toEqual([expect.stringMatching(/2학기 기말고사\(학교\)$/)]);
     const none = await getMyDay.handler({ ...ahead, listSchoolEvents: async () => [] }, {});
     expect(none.mustSay).toBeUndefined();
+    // daybrief2 r13: 물은 날이 이미 시험 기간이면 뒤 시험을 꼭 말할 사실로 붙이지 않는다.
+    const during = { title: "2학기 수행 평가 주간", isAllDay: true, start: at("2026-12-14T00:00:00"), end: at("2026-12-15T00:00:00") };
+    const inExam = await getMyDay.handler({ ...ahead, listSchoolEvents: async () => [during, ...(await ahead.listSchoolEvents())] }, {});
+    expect(inExam.mustSay).toBeUndefined();
   });
 
   // #1943: 할 일이 없는 날을 정리하면 모델이 다가오는 일(기간 밖)을 「먼저」로 권했다. 없다는 줄과 기간 뒤 일 이름을 남긴다.
