@@ -19,12 +19,12 @@ export const isResponseFormRequest = (message) => {
   return /양식|신청서|설문지|조사지/.test(text) && COLLECTS_ANSWERS_RE.test(text) && !ADMIN_FORM_WORD_RE.test(text);
 };
 
-// 「결재 시스템 양식을 작성해 줘」처럼 이미 있는 양식에 낼 글을 쓰는 말은 새 양식 설계가 아니다(#829).
-// 양식 설계로 읽으면 활동 편집 화면에서 활동 초안으로 바뀌어 양식의 칸을 바꾸는 초안이 나왔다.
+// 「결재 시스템 양식을 작성해 줘」처럼 이미 있는 양식에 낼 글을 쓰는 말은 새 양식 설계가 아니다(#829). 「기록 양식」은 학생 기록
+// 항목이다(skills/work/skills.js record 갈래, 활동 갈래와 같은 lookbehind). 가로채면 시간표 틀 미리보기가 됐다(#1159 49R).
 const formIntent = (text) =>
   !isFilingRequest(text) &&
   ((/(시간표|강의계획서|출력)\s*양식/.test(text) && /(만들|작성|초안|다듬)/.test(text)) ||
-    (/양식\s*(초안|을|를)?\s*(만들|작성|다듬)/.test(text) &&
+    (/(?<!기록\s*)양식\s*(초안|을|를)?\s*(만들|작성|다듬)/.test(text) &&
       !/활동|미제출|제출/.test(text) &&
       !isResponseFormRequest(text)));
 

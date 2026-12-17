@@ -39,6 +39,6 @@ const missingQuoted = (names, message, heading, create) => {
     return key && !have.some((name) => name === key || name.includes(key));
   });
   return missing.length
-    ? [`[코드 대조] 요청에 따옴표로 적은 이름 가운데 위 ${heading}에 없는 것: ${missing.map((name) => `「${name}」`).join(", ")}. 새로 만들라는 말이면 없는 것이 맞으니 ${create ? `${create}${particle(create, "으로/로")} ` : ""}바로 만드세요(사용자에게 직접 하라고 하지 않습니다). 있던 것을 바꾸거나 지우라는 말일 때만 도구를 부르지 말고 없다고 답합니다. 다른 종류의 것을 말한 것이면 이 줄은 상관없습니다.`]
+    ? [`[코드 대조] 요청에 따옴표로 적은 이름 가운데 위 ${heading}에 없는 것: ${missing.map((name) => `「${name}」`).join(", ")}. 새로 만들라는 말이나 만들 수 있는지 묻는 말이면 없는 것이 맞으니 ${create ? `${create}${particle(create, "으로/로")} ` : ""}바로 확인 카드를 내세요(카드는 누르기 전에는 아무것도 바꾸지 않는 물음입니다. 사용자에게 직접 하라고 하지 않습니다). 있던 것을 바꾸거나 지우라는 말일 때만 도구를 부르지 말고 없다고 답합니다. 다른 종류의 것을 말한 것이면 이 줄은 상관없습니다.`]
     : [];
 };
