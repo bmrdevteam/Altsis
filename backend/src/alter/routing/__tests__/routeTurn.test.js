@@ -67,4 +67,11 @@ describe("routeTurn", () => {
     expect(asksOnly("마감 연장해 줄 수 있어?")).toBe(false);
     expect(asksOnly("이 글 지워 줄래?")).toBe(false);
   });
+
+  test("「기록 양식」은 학생 기록 갈래이고 활동 갈래(양식)를 열지 않는다(admin-tools r7)", () => {
+    for (const message of ["우리 학교 기록 양식에 어떤 항목이 있는지 보여 줘", "기록양식에서 '독서' 항목 지워 줘"]) {
+      expect(routeTurn({ message }).families).toEqual(["record"]);
+    }
+    expect(routeTurn({ message: "보드에 상담 신청 양식 만들어 줘" }).families).toContain("form");
+  });
 });

@@ -333,6 +333,9 @@ describe("manage_record_form(#1159 P0-1)", () => {
     expect(tool.input.safeParse({ action: "remove", item: "독서" }).success).toBe(false);
     expect(tool.description).toContain("완전 삭제(학생 기록까지 지움");
     expect(tool.include({ schoolUserReader: true, mode: "chat" })).toBe(true);
+    // 학생 기록 갈래가 열린 턴에만(admin-tools r7)
+    expect(tool.include({ schoolUserReader: true, mode: "chat", work: ["record"] })).toBe(true);
+    expect(tool.include({ schoolUserReader: true, mode: "chat", work: ["form"] })).toBe(false);
     expect(tool.include({ schoolUserReader: true, mode: "schedule" })).toBe(false);
     expect(tool.include({ schoolUserReader: false, mode: "chat" })).toBe(false);
     expect(tool.include({})).toBe(false);
@@ -349,10 +352,12 @@ describe("manage_record_form(#1159 P0-1)", () => {
   });
 });
 
-describe("manage_record_form 턴 앞 미리 읽기(따옴표 이름 있을 때만)", () => {
-  test("따옴표 이름이 없으면 목록을 싣지 않는다", async () => {
+describe("manage_record_form 턴 앞 미리 읽기", () => {
+  test("따옴표 이름이 없어도 목록을 싣는다(학생 기록 갈래 턴에만 실리는 도구, admin-tools r7)", async () => {
     const { ctx } = setup();
-    expect(await tool.preread(ctx, "우리 학교 기록 양식에 어떤 항목이 있는지 보여 줘")).toBe("");
+    const note = await tool.preread(ctx, "우리 학교 기록 양식에 어떤 항목이 있는지 보여 줘");
+    expect(note).toContain("[학교 기록 양식 항목(코드가 턴 앞에 미리 읽음)]");
+    expect(note).not.toContain("[코드 대조]");
   });
   test("따옴표 이름이 있으면 목록과 없는 이름 대조를 싣는다", async () => {
     const { ctx } = setup();

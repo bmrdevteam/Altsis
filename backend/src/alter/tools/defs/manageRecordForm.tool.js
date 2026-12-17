@@ -18,6 +18,7 @@ import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
 import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import {
@@ -117,11 +118,13 @@ export default defineTool({
   promptHints: [
     "학교 기록 양식(학생 기록 항목·칸·권한 정의) 보기·만들기·고치기·휴지통·복원·완전 삭제: manage_record_form(이 학교 학교 관리자만, 먼저 list로 지금 항목을 본다). 어떤 기록 항목·칸·권한이 있는지 물으면(이름 조건이 있으면 item에 넣어) list로 답하고, 학사 검색 결과의 열 이름을 칸 이름으로 말하지 않는다. 학생 기록 값 넣기는 save_student_records. " + PURGE_HINT,
   ],
-  // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 이 학교 학교 관리자의 채팅 턴에만 싣는다. 학교 명단 읽기와 기준이 같아(isSchoolManager) depsForMode의 schoolUserReader를 쓴다.
-  include: (deps = {}) => deps.schoolUserReader === true && chatOnly(deps),
+  // 학생 기록 갈래(skills.js record, 「기록 양식」 포함)가 열린 이 학교 학교 관리자의 채팅 턴에만 싣는다. 학교 명단 읽기와 기준이 같아(isSchoolManager)
+  // depsForMode의 schoolUserReader를 쓴다. 예전엔 관리자 채팅 턴마다 실어 관계없는 턴도 이 스키마를 냈다(admin-tools r7). 갈래를 놓치면 open_work가 연다.
+  include: (deps = {}) => deps.schoolUserReader === true && chatOnly(deps) && wantsBoardWork(deps, "record"),
   // admin-tools r2(2026-12-17): 「'[측정] 없는 항목' 완전히 지워 줘」가 open_work → list → 답(3.84 Alt), 「'…' 항목 새로 만들어 줘」가
-  // list → add_item(5.66 Alt)이었다. 따옴표 이름이 있는 턴에만 목록을 미리 읽어 첫 호출에 바로 답하거나 카드를 만든다.
-  preread: readPreread({ plan, read: { action: "list" }, heading: "학교 기록 양식 항목", create: "add_item action", onlyQuoted: true }),
+  // list → add_item(5.66 Alt)이었다. 목록을 미리 읽어 첫 호출에 바로 답하거나 카드를 만든다. 학생 기록 갈래 턴에만 실리므로
+  // 따옴표 이름이 없어도 읽는다(r7: 「어떤 항목이 있는지 보여 줘」가 list 한 단계 3.73 Alt).
+  preread: readPreread({ plan, read: { action: "list" }, heading: "학교 기록 양식 항목", create: "add_item action" }),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error };
