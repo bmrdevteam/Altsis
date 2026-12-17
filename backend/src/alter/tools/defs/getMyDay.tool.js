@@ -279,9 +279,9 @@ const getMyDay = defineTool({
       // 읽지 못한 원천을 알린다. 없다고 말하지 않게(읽지 못한 것과 없는 것은 다르다).
       const notRead = extras.unread.map((key) => UNREAD_LABEL[key] || key);
       // 답이 꼭 옮길 사실은 시험 날짜 하나다(links를 사실로 붙이면 답 끝에 되풀이됨, 12-11 2차). 시험은 학교 일정만: 다가오는 줄 글자로 고르면
-      // 「[Muse 시험] … 양식 마감」을 시험으로 꼭 말하게 해 되돌림이 한 번 더 돌았다(daybrief2 r12 db2-monday-exam, 4.11 Alt).
+      // 「[Muse 시험] … 양식 마감」을 시험으로 꼭 말하게 해 되돌림이 돌았다(daybrief2 r12). 물은 기간에 시험이 있으면 답이 그 시험을 다루니 뒤 시험은 안 붙임(r13).
       const examLine = aheadLines[ahead.slice(0, AHEAD_LIMIT).findIndex(isExamEvent)]; // 없으면 [-1]은 undefined
-      const facts = examLine && (!String(message).trim() || asksDaySummary(message) || EXAM_RE.test(message)) /* 말 없는 정리·정리·시험을 물을 때만 */ ? [stated("다가오는 일", examLine)] : [];
+      const facts = examLine && !inRange.some(isExamEvent) && (!String(message).trim() || asksDaySummary(message) || EXAM_RE.test(message)) /* 말 없는 정리·정리·시험을 물을 때만 */ ? [stated("다가오는 일", examLine)] : [];
       // 먼저 할 한 가지는 정리·조언 모두 dayPlan(늦어도 언제까지 차례)이 고르고, 조언을 물으면 답 꼴도 그 2~3개 차례다.
       const plan = !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, from, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
       const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
