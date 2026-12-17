@@ -38,6 +38,7 @@ export const outcomesOf = (done) => {
   for (const id of [c.skillId, c.skill, c.tool, c.toolName]) {
     if (id && !out.includes(`confirm:${id}`)) out.push(`confirm:${id}`);
   }
+  if (done.scheduleProposal) out.push("proposal:schedule");
   if (!out.length && answerOf(done).trim()) out.push("text");
   return out;
 };

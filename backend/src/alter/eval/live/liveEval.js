@@ -150,6 +150,7 @@ export const outcomesOf = (done) => {
   if (done.draft?.kind) out.push(`draft:${done.draft.kind}`);
   const confirmSkill = done.confirmation?.skillId || done.confirmation?.skill;
   if (confirmSkill) out.push(`confirm:${confirmSkill}`);
+  if (done.scheduleProposal) out.push("proposal:schedule");
   if (!out.length && answerOf(done).trim()) out.push("text");
   return out;
 };

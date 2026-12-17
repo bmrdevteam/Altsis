@@ -1,7 +1,8 @@
 /** 측정 문제 묶음. 이름 → 묶음. 모두 qualityScore.checkCase 하나로 채점한다. */
 import baseline from "./baseline.js";
+import daybrief from "./daybrief.js";
 import haetsal from "./haetsal.js";
 import newTools from "./newTools.js";
 import regress from "./regress.js";
 
-export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress };
+export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress, daybrief };
