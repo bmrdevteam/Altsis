@@ -42,6 +42,10 @@
   }
 }
 
+.thread_link > svg {
+  fill: var(--primary-text-color, var(--accent-2));
+}
+
 .thread_link_count {
   font-size: 13px;
   font-weight: 700;
