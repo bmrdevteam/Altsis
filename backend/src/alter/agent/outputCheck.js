@@ -35,6 +35,9 @@ const INTERNAL_PHRASES = [
   [/[ \t]*[·,][ \t]*id[ \t:]*[a-f0-9]{24}\b/gi, ""],
   // 괄호에 넣은 도구 입력 칸("(`publish: true`)")도 모델에게 준 말이 샌 것이다(2026-12-17 회귀 측정).
   [/[ \t]*\(`[a-z][A-Za-z_]*\s*:\s*[^`\n]{1,40}`\)/g, ""],
+  // 모델이 도구를 부르는 대신 호출 꼴을 답 글로 쓴 것("<default_api:일정 추가 date=…>…</default_api:…>",
+  // 2026-12-17 daybrief db-block-time). 카드는 따로 떠 있으니 호출 글은 지운다.
+  [/[ \t]*<(default_api|functions)\b[^>]*>(?:[^<]*<\/\1\b[^>]*>)?/g, ""],
 ];
 
 /** @param {Array<{ name?: string, label?: string }>} tools */

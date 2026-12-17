@@ -1,0 +1,23 @@
+{
+  "set": "daybrief",
+  "ranAt": "2026-12-17T17:54:19.309Z",
+  "models": ["gemini-3.5-flash-lite"],
+  "note": "PR #1885·#1888·#1891 반영 뒤 회귀 확인(test-backend). 측정 화면 기록 JSON에서 옮김. r9(12/12, 37.81 Alt)와 비교해 11/12, 36.92 Alt. db-first-step은 답이 「…시약 점검부터 확인해 보세요」로 끝나 기계 검사 말(먼저·우선·첫)이 빠짐(내용은 맞음, 모델 말 흔들림). db-block-time 둘째 턴 답에 모델이 쓴 호출 꼴 「<default_api:일정 추가 …>」이 샘 → 다음 묶음에서 답 다듬기가 지움.",
+  "summary": { "cases": 12, "passRate": 92, "tokens": 369155, "alt": 36.92, "toolSteps": 14, "failed": ["db-first-step: 빠진 말: /먼저|우선|첫/"] },
+  "results": [
+    { "id": "db-day-brief", "pass": true, "tools": ["get_my_day"], "alt": 2.76 },
+    { "id": "db-classes", "pass": true, "tools": ["get_my_day"], "alt": 2.68 },
+    { "id": "db-first-step", "pass": false, "tools": ["get_my_day"], "alt": 2.66,
+      "answer": "1. 오늘 08:20 리마인더: [측정] 과학실 시약 점검 2. 오늘 09:05 「[측정] 과학 탐구」 전에: 「2학기 기말고사」 기간이라 시험 시간표대로 수업하는지 확인 3. 빈 시간 09:50~10:40(50분)에 겹친 일정 정리(늦어도 오늘 13:10 전): 12월 18일(금) 13:10~13:55 [측정] 학부모 상담(시험학생API 학부모)와 13:30~14:30 [측정] 진로 협의회 시간이 겹침 4. 마감 전 확인: 「[측정] 탐구 보고서」([측정] 과학 탐구) 오늘 17:00 마감: 아직 비공개(학생에게 안 보임), 마감 전에 공개할지 정하기 5. 12월 21일(월) 09:50 「[측정] 과학 탐구」 전에: 「2학기 기말고사 주간」 기간이라 시험 시간표대로 수업하는지 확인 오늘 08:20 리마인더: [측정] 과학실 시약 점검부터 확인해 보세요." },
+    { "id": "db-clash", "pass": true, "tools": ["get_my_day"], "alt": 2.68 },
+    { "id": "db-free-time", "pass": true, "tools": ["get_my_day"], "alt": 2.68 },
+    { "id": "db-week", "pass": true, "tools": ["get_my_day"], "alt": 2.73 },
+    { "id": "db-overwhelmed", "pass": true, "tools": ["get_my_day"], "alt": 2.64 },
+    { "id": "db-today", "pass": true, "tools": ["get_my_day"], "alt": 2.74 },
+    { "id": "db-morning-routine", "pass": true, "tools": ["manage_schedule"], "alt": 2.65 },
+    { "id": "db-block-time", "pass": true, "tools": ["get_my_day", "get_form_submission_status", "create_calendar_event"], "alt": 7.72,
+      "turn2Answer": "「[측정] 탐구 보고서」는 현재 비공개 상태여서 아직 제출 현황을 볼 수 없지만, 요청하신 대로 오늘 빈 시간인 09:50부터 10:40(50분 동안)까지 일정으로 추가하는 확인 카드를 만들었습니다. 카드를 누르면 저장됩니다. --- 관리자듀엣 선생님의 개인 캘린더에 새 일정을 추가합니다. - **제목:** 탐구 보고서 안 낸 학생 확인 - **날짜:** 2026년 12월 18일(금) - **시간:** 09:50 ~ 10:40 (50분) - **메모:** [측정] 탐구 보고서 제출 현황 확인 <default_api:일정 추가 calendar=\"개인\" date=\"2026-12-18(금)\" endTime=\"10:40\" memo=\"[측정] 탐구 보고서 제출 현황 확인\" next_steps=\"[]\" startTime=\"09:50\" title=\"탐구 보고서 안 낸 학생 확인\">일정 추가</default_api:일정 추가>" },
+    { "id": "db-lesson-prep", "pass": true, "tools": ["get_my_day"], "alt": 2.72 },
+    { "id": "db-exam-before", "pass": true, "tools": ["get_my_day"], "alt": 2.27 }
+  ]
+}

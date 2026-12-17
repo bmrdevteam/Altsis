@@ -25,6 +25,12 @@ describe("사용자에게 나가는 글 손질", () => {
     // 괄호 속 도구 입력 칸은 지우고, 괄호 없는 코드 글은 둔다.
     expect(plainWords("공개 글(`publish: true`)로 올리려면")).toBe("공개 글로 올리려면");
     expect(plainWords("설정은 `a: 1`처럼 씁니다")).toBe("설정은 `a: 1`처럼 씁니다");
+    // 답 글로 쓴 호출 꼴은 지우고, 보통 꺾쇠 글은 둔다.
+    expect(plainWords('카드를 누르면 저장됩니다. <default_api:일정 추가 date="2026-12-18" title="확인">일정 추가</default_api:일정 추가>')).toBe(
+      "카드를 누르면 저장됩니다."
+    );
+    expect(plainWords("저장됩니다. <functions:create_calendar_event title=\"a\"/>")).toBe("저장됩니다.");
+    expect(plainWords("1 < 2 이고 <b>굵게</b>")).toBe("1 < 2 이고 <b>굵게</b>");
   });
 
   test("도구가 적어 준 제목 안의 날짜는 요일을 붙이지도 고치지도 않는다(#791)", () => {
