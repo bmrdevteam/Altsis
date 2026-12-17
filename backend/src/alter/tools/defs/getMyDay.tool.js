@@ -257,7 +257,7 @@ const getMyDay = defineTool({
         closingLines: closingLines(urgentClosing(extras.closing, today), today),
         overdueLines,
         directLines,
-        approvalLines: lines.filter((line) => /^결재:/.test(line)),
+        approvalLines: todoLines(orderedBoard.filter((item) => item?.kind === "approve"), [], now),
         free: blocks.length ? { blocks, tasks: lines } : null,
       });
 
