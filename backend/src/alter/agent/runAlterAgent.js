@@ -165,7 +165,7 @@ export const runAlterAgent = async ({
         toolChoice: turn.toolChoice,
         forceFinal: turn.forceFinal,
       });
-      cost.add(result?.tokenUsage || result?.usage, { tools: Array.isArray(turn.tools) ? turn.tools.length : 0 });
+      cost.add(result?.tokenUsage || result?.usage, turn);
       return {
         text: maskSensitiveText(result?.text || "").text,
         toolCalls: Array.isArray(result?.toolCalls) ? result.toolCalls : [],
@@ -201,7 +201,7 @@ export const runAlterAgent = async ({
         maxTokens: limits.maxTokens ?? provider.maxTokens,
         scriptedPlan: provider.scriptedPlan,
       }), { delayMs: provider.retryDelayMs, onRetry: () => { modelCalls += 1; } });
-      cost.add(result.usage, { tools: Array.isArray(turn.tools) ? turn.tools.length : 0 });
+      cost.add(result.usage, turn);
       return {
         text: maskSensitiveText(result.text || "").text,
         toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [],
