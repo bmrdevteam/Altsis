@@ -11,7 +11,7 @@ import { WORK_SKILLS, familiesOnPage, familyPatterns, saysWorkSkill } from "../.
 const ADMIN_FORM_WORD_RE =
   /(시간표|강의\s*계획서|수업\s*계획서|출력|성적|통지표|생활\s*기록|기록부|평가\s*결과|증명서|확인서|명렬표)/;
 const COLLECTS_ANSWERS_RE =
-  /(신청|설문|조사|접수|참가|참여|응답|투표|퀴즈|수요|희망|의견|(을|를|과|와)\s*(묻|받)|물어|묻는|받는|입력\s*받)/;
+  /(신청|설문|조사|접수|참가|참여|응답|투표|퀴즈|수요|희망|의견|질문|문항|(을|를|과|와)\s*(묻|받)|물어|묻는|받는|입력\s*받)/;
 
 /** 답을 받는 양식(신청서·설문)을 새로 만들자는 말. 관리자 양식(시간표·출력 등)을 말하지 않았을 때만. */
 export const isResponseFormRequest = (message) => {
