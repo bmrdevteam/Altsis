@@ -17,6 +17,12 @@ import {
   transformSpecialNodes,
 } from "./extensions/youtube";
 
+// 캔버스 코드 편집기(CodeMirror ESM)는 시험 환경에서 불러오지 못하므로 비운다.
+jest.mock("./canvas/CanvasCodeEditor", () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
 const FIXTURE_DIR = join(__dirname, "__fixtures__", "roundtrip");
 
 const fixtures = readdirSync(FIXTURE_DIR)
