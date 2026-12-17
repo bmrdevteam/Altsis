@@ -180,6 +180,9 @@ export const attachNextSteps = async (ctx, findTool) => {
   const lookup = (name) => findTool(name) || getTool(name);
   const earlier = turn.separate ? stepsOf(turn.plan) : [];
   const built = buildPlan({ steps: [...earlier, ...steps], own: ownWords(ctx), toolKind: kindWith(ctx, lookup), isShow: showsOnly, fits: quoteCarries });
+  // 붙이지 못했거나 건너뛴 단계가 있으면 카드에 없는 따옴표 일을 적어 둔다. 모델이 알리지 않아도 답 끝에 밝힌다(agent/leftSteps.js, #1833:
+  // 첫 호출에 적은 남은 일이 붙지 않으면 알림 줄도 없이 카드를 누른 뒤 댓글이 사라졌다).
+  if (!built.ok || built.plan.steps.some((one) => one.status === "skipped")) Object.assign(turn, { stepsNudged: true, uncovered: uncoveredNames(ctx) });
   if (!built.ok) return ` 남은 일은 카드에 붙이지 않았습니다: ${built.message}`;
   if (earlier.length) built.plan.steps = keepFlags(turn.plan, built.plan.steps);
   await setPlan(ctx.academyId, turn.cardId, built.plan);

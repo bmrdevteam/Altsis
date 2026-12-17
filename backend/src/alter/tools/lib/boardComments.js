@@ -50,6 +50,30 @@ export const pickComment = (rows, query, user) => {
   };
 };
 
+/** 내가 볼 수 있는 글들에서 고칠 수 있는 댓글(본문 일부로 찾음, 빈 말이면 최근 것). 글 제목을 붙인다. */
+const changeableAcross = async (ctx, query) => {
+  const scope = await loadReadableBoards(ctx);
+  if (!scope.length) return { error: "볼 수 있는 보드가 없습니다." };
+  const posts = visiblePosts(await findPosts(ctx, { board: { $in: scope.map((entry) => entry.board._id) } }, 300), scope, ctx);
+  const byPost = new Map(posts.map((hit) => [idText(hit.post), hit]));
+  const found = (await searchComments(ctx, ID_RE.test(String(query)) ? "" : query, [...byPost.keys()]))
+    .map((row) => ({ row, hit: byPost.get(idText(row.post)) }))
+    .filter(({ row, hit }) => hit && canChangeComment(ctx.user, row, hit.entry.board))
+    .map(({ row, hit }) => ({ ...row, postTitle: hit.post.title }));
+  return { found, byPost };
+};
+
+/**
+ * 고른 글에 내 댓글이 없을 때, 다른 글에 단 내 댓글을 후보로 준다. 「그 글에 단 내 댓글 고쳐 줘」를 문맥 없이 받으면
+ * 모델이 화면 목록의 맨 위 글을 「그 글」로 정해 「댓글이 없어 고칠 수 없습니다」로 끝냈다(#1834). 되묻게 후보를 준다.
+ */
+const myCommentsElsewhere = async (ctx, post) => {
+  const across = await changeableAcross(ctx, "");
+  const mine = (across.found || []).filter((row) => idText(row.author) === idText(ctx.user) && idText(row.post) !== idText(post));
+  if (!mine.length) return "";
+  return ` 다른 글에 단 내 댓글이 있습니다. 「그 글」이 어느 글인지 사용자에게 물어 고른 댓글의 id를 comment에 넣어 다시 부르세요(ask_user 보기마다 ref에 댓글 id):\n${mine.slice(0, 6).map(commentLine).join("\n")}`;
+};
+
 /**
  * 고치거나 지울 수 있는 댓글 하나와 그 글. postHit을 주면 그 글 안에서만 고른다.
  * @returns {Promise<{comment?, post?, entry?, error?: string}>}
@@ -59,21 +83,17 @@ export const chooseChangeableComment = async (ctx, query, postHit = null) => {
     const { post, entry } = postHit;
     const { rows } = await loadComments(ctx, post);
     const mine = rows.filter((row) => canChangeComment(ctx.user, row, entry.board));
-    if (!mine.length) return { error: `「${post.title}」에는 고치거나 지울 수 있는 댓글이 없습니다(댓글 작성자와 학교 관리자만 고칩니다).` };
+    if (!mine.length) {
+      return { error: `「${post.title}」에는 고치거나 지울 수 있는 댓글이 없습니다(댓글 작성자와 학교 관리자만 고칩니다).${await myCommentsElsewhere(ctx, post)}` };
+    }
     const picked = pickComment(mine, query, ctx.user);
     return picked.error ? picked : { comment: picked.comment, post, entry };
   }
   if (!String(query || "").trim()) return { error: "어느 댓글인지 comment에 댓글 본문 일부를, post에 글 제목을 넣어 다시 부르세요." };
-  const scope = await loadReadableBoards(ctx);
-  if (!scope.length) return { error: "볼 수 있는 보드가 없습니다." };
-  const posts = visiblePosts(await findPosts(ctx, { board: { $in: scope.map((entry) => entry.board._id) } }, 300), scope, ctx);
-  const byPost = new Map(posts.map((hit) => [idText(hit.post), hit]));
-  const found = (await searchComments(ctx, ID_RE.test(String(query)) ? "" : query, [...byPost.keys()]))
-    .map((row) => ({ row, hit: byPost.get(idText(row.post)) }))
-    .filter(({ row, hit }) => hit && canChangeComment(ctx.user, row, hit.entry.board))
-    .map(({ row, hit }) => ({ ...row, postTitle: hit.post.title }));
-  const picked = pickComment(found, query, ctx.user);
+  const across = await changeableAcross(ctx, query);
+  if (across.error) return across;
+  const picked = pickComment(across.found, query, ctx.user);
   if (picked.error) return picked;
-  const hit = byPost.get(idText(picked.comment.post));
+  const hit = across.byPost.get(idText(picked.comment.post));
   return { comment: picked.comment, post: hit.post, entry: hit.entry };
 };
