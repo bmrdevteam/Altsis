@@ -20,7 +20,7 @@ import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
 import { activityBody, activityCardSummary, activityCardTable, activitySpecShape, specIssue } from "../lib/activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
-import { keepQuotedName, wordsAbout } from "../../core/quotedName.js";
+import { wordsAbout } from "../../core/quotedName.js";
 import { asksToPublishNew, draftInsteadNote, withFollowUp } from "../lib/publishAsk.js";
 import { madeByHome } from "../lib/resumeGuard.js";
 
@@ -92,8 +92,8 @@ const createActivity = defineTool({
   // 보드·활동 이야기이거나 보드 화면일 때만 싣는다(문항 스키마가 커서 매 턴 실으면 다른 일에 쓸 자리가 준다).
   include: (deps = {}) => wantsBoardWork(deps, "form"),
   async propose(ctx, rawData) {
-    // 사용자가 따옴표로 준 이름은 그대로(#1194). 카드와 저장이 같은 input을 쓴다.
-    const data = { ...rawData, title: keepQuotedName(rawData.title, ctx.userMessage ?? ctx.message ?? "").slice(0, 100) };
+    // 사용자가 따옴표로 준 이름은 그대로(#1194, 모든 쓰기 도구 공통 lib/planInput.js). 카드와 저장이 같은 input을 쓴다.
+    const data = { ...rawData, title: String(rawData.title || "").slice(0, 100) };
     const issue = specIssue(data);
     if (issue) return { error: "INVALID_INPUT", summary: issue, redo: true };
     const boards = await loadTargets(ctx);
