@@ -148,9 +148,18 @@ export const adminFormNoResponses = async (ctx, name) => {
  * 관리자 양식에는 공개·마감 같은 활동 설정이 없는데, 활동 설정은 이름으로 활동을 찾아 비슷한 이름의 다른 보드 활동
  * 「… 신청 양식 (복사)」에 마감 카드를 냈다. 화면의 관리자 양식을 가리키면 다른 활동을 찾지 않고 이 말을 돌려준다.
  */
+/** 관리자 양식 목록 화면(frontend utils/alterFormList.ts가 이 머리로 요약을 시작한다). */
+export const ADMIN_FORM_LIST_HEAD = "관리자 양식 목록(";
+const onAdminFormList = (pageContext) =>
+  pageContext?.pageType === "form-editor" && String(pageContext?.chatSnapshot?.summary || "").startsWith(ADMIN_FORM_LIST_HEAD);
+
 export const adminFormSettingMiss = (pageContext, target) => {
   const screen = screenAdminForm(pageContext);
   const asked = squash(String(target || "").replace(/[「」'"]/g, ""));
+  // 양식 목록 화면의 「이 양식」은 관리자 양식이다(#1222 46R ④: 마감을 바꿀 활동 이름을 주면 카드를 만들겠다고 약속함).
+  if (!screen && !asked && onAdminFormList(pageContext)) {
+    return "지금 화면은 관리자 양식 목록이고, 관리자 양식(시간표·강의계획서·출력 틀)에는 공개·마감 같은 활동 설정이 없어 바꿀 수 없습니다. 카드를 약속하지 말고 이 사실을 알리세요. 보드 활동의 설정이라면 어느 보드의 어느 활동인지 물으세요.";
+  }
   if (!screen || (asked && !asked.includes(squash(screen.title)))) return "";
   const kind = ADMIN_FORM_TYPE_LABELS[screen.type];
   return `${quoteWith(screen.title.slice(0, 60), "은/는")} 관리자 양식${kind ? `(${kind} 틀)` : ""}이라 공개·마감 같은 활동 설정이 없어 바꿀 수 없습니다. 이름이 비슷한 다른 활동을 대신 고르지 말고 이 사실을 알리세요. 마감이 필요한 응답은 보드 활동으로 만들어야 합니다.`;

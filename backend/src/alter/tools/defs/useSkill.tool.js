@@ -3,7 +3,7 @@
  * The handler does not run a draft until the confirmation plan says so.
  */
 
-import { COPY_IS_TOOL, copiesInsteadOfDraft, screenDraftSkill } from "../../skills/screenDraft.js";
+import { COPY_IS_TOOL, copiesInsteadOfDraft, keepsQuestions, screenDraftSkill } from "../../skills/screenDraft.js";
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, postsToBoard, wantsNewImage } from "../../routing/rules/intent.js";
@@ -16,6 +16,10 @@ import { quoteWith } from "../../core/particle.js";
 
 export const NOT_ASKED_IMAGE =
   "사용자가 이번 말에서 그림을 만들어 달라고 하지 않았습니다. 이미지를 만들지 않았습니다. 첨부한 이미지는 그대로 보고 설명하거나, 무엇을 도와줄지 ask_user로 물어보세요.";
+
+/** 문항은 그대로 두고 제목·설명만 바꾼 활동 초안을 화면에 넣지 않고 돌려보내는 말(#1222 46R). */
+export const TITLE_DESC_CARD =
+  "문항은 그대로이고 제목·설명만 바뀌는 일이라 화면 초안으로 넣지 않았습니다(화면 초안은 화면의 「저장」을 누르기 전에는 저장되지 않습니다). edit_activity의 title·description으로 확인 카드를 내세요. 마감·공개 같은 설정도 바꾸면 change_setting 카드를 함께 내세요.";
 
 export const FILING_GUIDE =
   "새 양식을 만들지 않았습니다. 신청서나 기안은 학교에 이미 있는 양식에 내용을 써서 냅니다. 해당 양식(예: 조퇴신청서)을 열면 그 화면에서 응답 초안을 써 드릴 수 있습니다. 새 양식을 만들려면 \"양식을 새로 만들어 줘\"라고 말씀해 주세요.";
@@ -209,6 +213,9 @@ const useSkill = defineTool({
       academyId: ctx.academyId,
       hints: { course: input.course || "" },
     });
+    if (skillId === "activity-draft" && keepsQuestions(runCtx.pageContext, result.draft)) {
+      return { summary: TITLE_DESC_CARD, error: TITLE_DESC_CARD, redo: true, redoWith: "edit_activity", readOnly: true, ...(result.usage ? { usage: result.usage } : {}) };
+    }
     return {
       summary: result.text,
       draft: result.draft,
