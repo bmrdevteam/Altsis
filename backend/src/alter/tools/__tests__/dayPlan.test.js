@@ -1,4 +1,4 @@
-import { adviceAnswer, dayPlan, PLAN_LIMIT } from "../lib/dayPlan.js";
+import { adviceAnswer, dayPlan, keepAdvice, PLAN_LIMIT } from "../lib/dayPlan.js";
 import { saidSpanDays } from "../lib/dayPrep.js";
 import { asksDayAdvice, asksDaySummary, asksDayView, asksFreeTimeUse } from "../../routing/rules/dayAsk.js";
 
@@ -23,6 +23,8 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
     expect(plan.more).toBe(1);
     // 고르지 못한 것은 수만 주지 않고 이름으로 준다(r4 db-first-step: 「2가지 더」라 하고 마감을 빼고 다른 줄로 채움).
     expect(plan.rest).toEqual(["채점 6건"]);
+    // 먼저 할 한 가지와 까닭은 코드가 짓는다(r10·r12 db-first-step: 까닭이 빠지거나 그 줄이 없었다).
+    expect(plan.firstLine).toBe("먼저 출장 서류 내기부터 하세요. 오늘 08:20에 시각이 걸린 일이라 가장 먼저 다가옵니다.");
   });
 
   test("시각이 지난 일은 빼되, 지난 리마인더는 지금 할 일로 남긴다", () => {
@@ -34,6 +36,7 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
     });
     expect(plan.steps).toEqual(["1. 리마인더(시각 지남): 학부모 전화"]);
     expect(plan.more).toBe(0);
+    expect(plan.firstLine).toBe("먼저 학부모 전화부터 하세요. 리마인더 시각이 이미 지났습니다.");
   });
 
   test("시험 기간이 여럿이면 다가오는 시험마다 첫 수업 확인을 넣는다(첫 시험만 보지 않음)", () => {
@@ -62,6 +65,7 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
     expect(plan.steps[0]).toMatch(/^1\. 빈 시간 10:40~11:20\(40분\)에 겹친 일정 정리/);
     expect(plan.steps[1]).toMatch(/^2\. 빈 시간 13:00~13:50\(50분\)에 마감 전 확인/);
     expect(plan.rest[0]).toMatch(/08:20 리마인더: 과학실 시약 점검/);
+    expect(plan.firstLine).toBe("먼저 겹친 일정 정리부터 하세요. 늦어도 오늘 14:00까지 끝내야 해서 그 전 첫 빈 시간(10:40~11:20)에 넣었습니다.");
     expect(asksFreeTimeUse("12월 18일 빈 시간에 뭘 하면 좋을까?")).toBe(true);
     expect(asksFreeTimeUse("12월 18일에 출근하면 뭐부터 하면 돼?")).toBe(false);
   });
@@ -69,6 +73,7 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
   test("여러 날을 볼 때는 빈 시간에 넣지 않는다", () => {
     const plan = dayPlan({ ...base, to: "2026-12-20", todos: ["1. 채점 6건"], blocks: [] });
     expect(plan.steps).toEqual(["1. 채점 6건"]);
+    expect(plan.firstLine).toMatch(/^먼저 채점 6건부터 하세요\. 12월 20일\(.\) 안에 끝낼 일 가운데 가장 앞입니다\.$/);
   });
 
   test("답에는 일정 전체 대신 plan과 첫 단계만 싣는다", () => {
@@ -81,6 +86,12 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
     expect(answer.summary).toMatch(/3가지는 alsoDue/);
     expect(answer.alsoDue).toEqual(["마감 전 확인: 「탐구 보고서」 17:00"]);
     expect(answer).not.toHaveProperty("agenda");
+    expect(answer).not.toHaveProperty("firstLine");
+    const turnFacts = {};
+    const withLine = keepAdvice(turnFacts, adviceAnswer({ head: "h", plan: { ...plan, firstLine: "먼저 A부터 하세요. 까닭." } }));
+    expect(withLine.firstLine).toBe("먼저 A부터 하세요. 까닭.");
+    expect(withLine.summary).toMatch(/firstLine을 그대로/);
+    expect(turnFacts.dayAdvice).toEqual({ firstLine: "먼저 A부터 하세요. 까닭." });
   });
 });
 
