@@ -23,7 +23,7 @@ import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { DATE_RE, seoulDateTime, seoulParts, seoulStamp } from "../lib/wallTime.js";
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel, weekLeadNote } from "../lib/dayAgenda.js";
-import { dayLinks, dueSoon, EXAM_RE, examClasses, needsCare, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
+import { dayLinks, dueSoon, EXAM_RE, examClasses, freeDues, needsCare, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/dayModel.js";
 import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
 import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, waitingLine } from "../lib/todoProjection.js";
@@ -247,7 +247,7 @@ const getMyDay = defineTool({
         gapLines,
         dueLines,
         meetingNote,
-        clashLines: clashes,
+        clashLines: clashes, dues: freeDues(clashRows, urgentClosing(extras.closing, today)),
         closingLines: closingLines(urgentClosing(extras.closing, today), today),
         overdueLines,
         directLines,

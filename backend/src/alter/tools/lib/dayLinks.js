@@ -16,7 +16,7 @@
  */
 
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel } from "./dayAgenda.js";
-import { inFreeBlock } from "./dayModel.js";
+import { inFreeBlock, placeInFree } from "./dayModel.js";
 import { clip } from "./compact.js";
 import { seoulParts } from "./wallTime.js";
 
@@ -97,6 +97,7 @@ export const dayLinks = ({
   directLines = [],
   approvalLines = [],
   free = null,
+  dues = {},
 }) => {
   const links = [];
   if (clashLines.length) links.push(`시간 겹침: ${clashLines[0]}${clashLines.length > 1 ? ` (겹침 ${clashLines.length - 1}건 더)` : ""}`);
@@ -145,7 +146,15 @@ export const dayLinks = ({
   } else if (free?.blocks?.length) {
     // 할 일 목록이 비어도 마감 전에 챙길 활동이 있으면 그 줄에 빈 시간을 붙인다. 빈 시간을 물으면 넣을 일이 있어야 한다
     // (2026-12-17 하루 정리 측정 db-free-time: 비공개 활동 17:00 마감인데 「휴식·행정 업무」 같은 일반론만 권함).
-    if (dueAt >= 0) links[dueAt] = inFreeBlock(free.blocks[0], links[dueAt]);
+    // 빈 칸은 조언(dayPlan)과 같은 차례로 나눈다: 먼저 정리할 겹침(늦어도 앞 일정 시작 전)이 앞 빈 칸을 쓴다.
+    const [, slot] = placeInFree([{ due: dues.clash || "", fixed: !dues.clash }, { due: dues.closing || "9999-12-31 23:59" }], free.blocks);
+    if (dueAt >= 0 && slot) links[dueAt] = inFreeBlock(slot, links[dueAt]);
   }
   return links.slice(0, LINK_CAP);
 };
+
+/** 빈 칸 나누기에 쓸 때(dayModel.placeInFree): 첫 겹침의 앞 일정 시작, 급한 마감 활동의 마감 시각. */
+export const freeDues = (clashRows = [], closingRows = []) => ({
+  clash: clashRows[0]?.at || "",
+  closing: closingRows[0] ? `${closingRows[0].closeDay} ${closingRows[0].closeTime}` : "",
+});
