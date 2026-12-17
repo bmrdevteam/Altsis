@@ -21,6 +21,8 @@ import { clip } from "./compact.js";
 import { seoulParts } from "./wallTime.js";
 
 export const EXAM_RE = /시험|고사|평가회|수행\s*평가/;
+/** 시험 기간은 학교 일정만(개인 일정 「학부모 상담(시험학생API 학부모)」의 「시험」을 시험 기간으로 읽었다, daybrief r3). */
+export const isExamEvent = (item) => item?.kind === "school" && EXAM_RE.test(item?.title || "");
 const MEETING_RE = /상담|면담/;
 const LINK_CAP = 6;
 
@@ -113,7 +115,7 @@ export const dayLinks = ({
     links.push(`결재 대기 ${approvalLines.length}건: ${first}${approvalLines.length > 1 ? ` 외 ${approvalLines.length - 1}건` : ""}`);
   }
   if (overdueLines.length) links.push(`끝내지 않은 리마인더: ${overdueLines[0]}`);
-  const exam = events.find((item) => EXAM_RE.test(item?.title || "") && item?.kind !== "class");
+  const exam = events.find(isExamEvent);
   if (exam && gapLines.length) {
     const first = gapLines[0].replace(/ 비어 있음.*$/, "");
     const more = gapLines.length > 1 ? ` (다른 수업 ${gapLines.length - 1}개도 남음)` : "";

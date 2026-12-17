@@ -118,8 +118,14 @@ describe("한 글에 내 댓글이 여럿인데 어느 것인지 말하지 않�
   const vague = "아까 내가 남긴 것 중 하나를 '[Muse 시험] 수정본 2028'로 바꿔줘";
 
   test("모델이 첫 댓글 id를 골라도 카드를 만들지 않고 두 댓글로 되묻는다", async () => {
-    for (const input of [{ comment: alpha._id }, { post: "1".repeat(24), comment: alpha._id }, { post: "1".repeat(24), comment: "알파" }]) {
-      const out = await commentPost.propose(run({ userMessage: vague }), { action: "edit", content: "[Muse 시험] 수정본 2028", ...input });
+    const named = "'[Muse 시험] 2028 문맥 점검 글'에 내가 쓴 댓글 하나만 '[Muse 시험] 2128 수정본'으로 바꿔줘";
+    for (const [message, input] of [
+      [vague, { comment: alpha._id }],
+      [vague, { post: "1".repeat(24), comment: alpha._id }],
+      [vague, { post: "1".repeat(24), comment: "알파" }],
+      [named, { post: "1".repeat(24), comment: beta._id }],
+    ]) {
+      const out = await commentPost.propose(run({ userMessage: message }), { action: "edit", content: "[Muse 시험] 수정본 2028", ...input });
       expect(out.input).toBeUndefined();
       expect(out.summary).toMatch(/어느 댓글인지 이름을 말하지 않았고/);
       expect(out.summary).toContain("2028-알파");

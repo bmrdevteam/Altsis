@@ -71,3 +71,22 @@ describe("조언 질문 알아보기", () => {
     expect(asksDayAdvice(text)).toBe(false);
   });
 });
+
+describe("시험 기간은 학교 일정만, 「시험 전에」는 다가오는 시험 앞(daybrief r3)", () => {
+  const events = [
+    { kind: "school", title: "2학기 기말고사", start: "2026-12-16", end: "2026-12-18", allDay: true },
+    { kind: "class", title: "과학 탐구", start: "2026-12-18 09:05", end: "2026-12-18 09:50" },
+    { kind: "personal", title: "학부모 상담(시험학생API 학부모)", start: "2026-12-18 13:10", end: "2026-12-18 13:55" },
+    { kind: "school", title: "2학기 기말고사 주간", start: "2026-12-21", end: "2026-12-23", allDay: true },
+  ];
+  test("개인 일정 이름의 「시험」은 시험 기간으로 보지 않는다", () => {
+    const plan = dayPlan({ ...base, to: "2026-12-23", events });
+    expect(plan.steps.join("\n")).not.toMatch(/학부모 상담.*기간이라/);
+    expect(plan.steps).toHaveLength(1);
+  });
+  test("진행 중인 시험이 아니라 아직 시작하지 않은 시험을 nextExam으로 준다", () => {
+    const plan = dayPlan({ ...base, to: "2026-12-23", events });
+    expect(plan.ahead).toBe("12월 21일(월)~12월 23일(수) 2학기 기말고사 주간");
+    expect(adviceAnswer({ head: "h", plan }).nextExam).toBe(plan.ahead);
+  });
+});
