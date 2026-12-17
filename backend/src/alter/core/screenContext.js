@@ -75,3 +75,43 @@ export const screenNumbers = (items = []) => {
       return { field, count: values.length, blank, sum: round(sum), mean: round(sum / values.length), min: Math.min(...values), max: Math.max(...values) };
     });
 };
+
+const GROUP_MAX_VALUES = 6;
+const GROUP_NAMES_MAX_ITEMS = 40;
+
+/**
+ * 고르는 값 칸(출석·학년·제출처럼 같은 값이 되풀이되는 칸)의 값마다 항목 수와 이름. 코드가 센다.
+ * 화면 데이터를 턴 앞에 실은 뒤 모델이 「결석 학생」「1학년 수」를 표에서 다시 세다 틀렸다(기준선 r10 sv-attendance·ct-screen-filter-count).
+ * 값이 되풀이되지 않는 칸(이름·사유·점수처럼 거의 다른 값)은 빼고, 항목이 많으면 이름 없이 수만 적는다.
+ * @returns {{ field: string, blank: number, groups: { value: string, count: number, names: string[] }[] }[]}
+ */
+export const screenGroups = (items = []) => {
+  const fields = new Map();
+  for (const item of items) {
+    const name = String(item?.title ?? "").trim();
+    for (const [key, raw] of Object.entries(item?.fields || {})) {
+      const value = String(raw ?? "").trim();
+      const row = fields.get(key) || { field: key, blank: 0, values: new Map() };
+      if (!value || value === "-") row.blank += 1;
+      else {
+        const group = row.values.get(value) || { value, count: 0, names: [] };
+        group.count += 1;
+        if (name) group.names.push(name);
+        row.values.set(value, group);
+      }
+      fields.set(key, row);
+    }
+  }
+  const withNames = items.length <= GROUP_NAMES_MAX_ITEMS;
+  return [...fields.values()]
+    .map((row) => ({ field: row.field, blank: row.blank, groups: [...row.values.values()] }))
+    .filter((row) => row.groups.length >= 2 && row.groups.length <= GROUP_MAX_VALUES && row.groups.some((group) => group.count >= 2))
+    .map((row) => ({ ...row, groups: row.groups.map((group) => ({ ...group, names: withNames ? group.names : [] })) }));
+};
+
+/** screenGroups를 모델용 줄로. */
+export const screenGroupLines = (items = []) =>
+  screenGroups(items).map(
+    (row) =>
+      `- ${row.field}: ${row.groups.map((g) => `${g.value} ${g.count}개${g.names.length ? `(${g.names.join(", ")})` : ""}`).join(" · ")}${row.blank ? ` · 빈 칸 ${row.blank}개` : ""}`
+  );
