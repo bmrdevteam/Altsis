@@ -29,7 +29,7 @@ export const asksDayAdvice = (message) => DAY_ADVICE_RE.test(String(message || "
 // 「21일부터 25일까지 한눈에 정리」에 get_calendar로 25일(금)을 주말이라 적었다. 날짜·수업 수·요일은 get_my_day가 코드로 센다.
 // 「학교 일정」만 묻는 말은 학교 일정 도구(get_calendar)가 맞는 답이라 뺀다.
 const DAY_VIEW_RE =
-  /(\d{1,2}\s*월\s*\d{1,2}\s*일|오늘|내일|모레|이번\s*주|다음\s*주|[월화수목금토]요일)[^?!\n]{0,24}(?:(?:수업|(?<!학교\s?)일정|할\s*일)[^?!\n]{0,12}(?:(?<list>정리|보여)|몇|뭐|무엇|있어|있나|있는지|알려)|(?<sum>한눈에|정리해))/;
+  /((?<span>\d{1,2}\s*월\s*\d{1,2}\s*일(?:\s*(?:부터|~|-)\s*(?:\d{1,2}\s*월\s*)?\d{1,2}\s*일)?)|오늘|내일|모레|이번\s*주|다음\s*주|[월화수목금토]요일)[^?!\n]{0,24}(?:(?:수업|(?<!학교\s?)일정|할\s*일)[^?!\n]{0,12}(?:(?<list>정리|보여)|몇|뭐|무엇|있어|있나|있는지|알려)|(?<sum>한눈에|정리해))/;
 
 /** 날짜·기간의 내 수업·일정·할 일을 묻거나 정리해 달라는가. */
 export const asksDayView = (message) => DAY_VIEW_RE.test(String(message || ""));
@@ -40,4 +40,18 @@ export const asksDayView = (message) => DAY_VIEW_RE.test(String(message || ""));
 export const asksDayDetail = (message) => {
   const groups = DAY_VIEW_RE.exec(String(message || ""))?.groups;
   return Boolean(groups) && !groups.list && !groups.sum;
+};
+
+
+/**
+ * 말한 기간(「12월 21일부터 25일까지」·「12월 21일~12월 25일」)의 달·날. 모델이 달력 한 주(20~26일)로 넓혀 읽어
+ * 묻지 않은 날까지 정리했다(2026-12-17 r6 db-week). 날짜 꼴은 DAY_VIEW_RE의 span 묶음이 읽고 여기선 숫자만 센다.
+ * 없으면 null. 해는 부르는 쪽이 정한다.
+ */
+export const saidDaySpan = (message) => {
+  const text = String(message || ""), at = text.search(/\d/); // 「다음 주 12월 …」은 앞말에서 먼저 맞으니 첫 숫자부터 본다
+  const nums = (at < 0 ? "" : DAY_VIEW_RE.exec(text.slice(at))?.groups?.span || "").match(/\d{1,2}/g)?.map(Number) || [];
+  if (nums.length < 3) return null;
+  const [month, day] = nums;
+  return nums.length === 3 ? { month, day, endMonth: month, endDay: nums[2] } : { month, day, endMonth: nums[2], endDay: nums[3] };
 };
