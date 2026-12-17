@@ -36,6 +36,7 @@ import {
 } from "../messages/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { toMyRoomView } from "../services/boardChatWorkspace.js";
+import { roomUnreadQuery } from "../services/boardChatThreads.js";
 
 /**
  * @memberof APIs.ChatAPI
@@ -341,15 +342,10 @@ export const findBoardRooms = async (req, res) => {
           const participant = room.participants.find(
             (p) => p.user.toString() === req.user._id.toString()
           );
-          const query = {
-            room: room._id,
-            sender: { $ne: req.user._id },
-            isDeleted: false,
-          };
-          if (participant?.lastReadAt) {
-            query.createdAt = { $gt: participant.lastReadAt };
-          }
-          const unreadCount = await ChatMessage(req.user.academyId).countDocuments(query);
+          // 스레드 답글은 원글 아래에서만 보이므로 안 읽음에 세지 않는다
+          const unreadCount = await ChatMessage(req.user.academyId).countDocuments(
+            roomUnreadQuery(room._id, req.user._id, participant?.lastReadAt)
+          );
           const boardDoc = boardById[String(room.board)];
           return {
             ...toMyRoomView(room, req.user._id),

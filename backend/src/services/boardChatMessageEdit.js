@@ -45,10 +45,11 @@ export const messagePreview = (message) => {
 };
 
 /**
- * 공지로 올릴 수 있는 메시지인지 (그 방의 지우지 않은 일반 메시지)
+ * 공지로 올릴 수 있는 메시지인지 (그 방의 지우지 않은 일반 메시지, 스레드 답글 빼고)
  */
 export const canPinAsNotice = (message, room) =>
   !!message &&
+  !message.threadParent &&
   sameId(message.room, room?._id) &&
   !message.isDeleted &&
   message.messageType !== "system";

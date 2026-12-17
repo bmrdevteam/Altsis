@@ -9,6 +9,7 @@
  * | _id                  | UNIQUE      |
  * | room_1               |             |
  * | room_1_createdAt_-1  | COMPOUND    |
+ * | threadParent_1_createdAt_1 | COMPOUND, SPARSE |
  */
 import mongoose from "mongoose";
 
@@ -99,6 +100,9 @@ const reactionSchema = mongoose.Schema(
  * @prop {boolean} isDeleted=false - soft delete flag
  * @prop {boolean} isEdited=false - 보낸 뒤 본문을 고쳤는지
  * @prop {Date?} editedAt - 마지막으로 고친 때
+ * @prop {ObjectId?} threadParent - 스레드 답글이면 원글 id (방 목록·안 읽음에는 들어가지 않는다)
+ * @prop {number?} threadReplyCount - 원글: 스레드 답글 수
+ * @prop {Date?} threadLastReplyAt - 원글: 마지막 스레드 답글 시각
  */
 const chatMessageSchema = mongoose.Schema(
   {
@@ -118,12 +122,17 @@ const chatMessageSchema = mongoose.Schema(
     isDeleted: { type: Boolean, default: false },
     isEdited: { type: Boolean, default: false },
     editedAt: Date,
+    threadParent: mongoose.Types.ObjectId,
+    threadReplyCount: Number,
+    threadLastReplyAt: Date,
   },
   { timestamps: true }
 );
 
 // Compound index for pagination queries
 chatMessageSchema.index({ room: 1, createdAt: -1 });
+// 스레드 답글 불러오기
+chatMessageSchema.index({ threadParent: 1, createdAt: 1 }, { sparse: true });
 
 export const ChatMessage = (dbName) => {
   return conn[dbName].model("ChatMessage", chatMessageSchema);

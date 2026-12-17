@@ -17,6 +17,9 @@ import BoardChatInline from "./chatWindow/BoardChatInline";
 import { useChatSplitLayout } from "./chatWindow/useChatSplitLayout";
 import { SidebarIcon } from "./chatUi/PanelIcons";
 import { useSocketReconnect } from "./chatUi/useSocketReconnect";
+import { useBubbleLongPress } from "./chatUi/useBubbleLongPress";
+import { useDirectChatEdit } from "./chatUi/useDirectChatEdit";
+import BoardChatEditBanner from "pages/boards/altBoard/BoardChatEditBanner";
 import { markChatRoomOpen } from "utils/activeChatRoom";
 import { requestChatRoomsReload } from "utils/chatRoomsReload";
 import { useResumeRefresh } from "utils/resumeRefresh";
@@ -115,19 +118,12 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const longPressTimerRef = useRef<number | null>(null);
-  const longPressTriggeredRef = useRef(false);
+  const press = useBubbleLongPress(setActiveActionId);
+  const edit = useDirectChatEdit(room?._id, newMessage, setNewMessage, setMessages, () =>
+    setInputFocusNonce((n) => n + 1)
+  );
 
   const canChat = true;
-
-  useEffect(
-    () => () => {
-      if (longPressTimerRef.current != null) {
-        window.clearTimeout(longPressTimerRef.current);
-      }
-    },
-    []
-  );
 
   // Update room when initialRoom changes
   useEffect(() => {
@@ -297,8 +293,13 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     }, 50);
   };
 
+  const busy = isSending || edit.isSaving;
   const handleSend = async () => {
-    if (!room || !newMessage.trim() || isSending || !canChat) return;
+    if (edit.editing) {
+      await edit.submit();
+      return;
+    }
+    if (!room || !newMessage.trim() || busy || !canChat) return;
 
     setIsSending(true);
     try {
@@ -706,29 +707,10 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
                     activeActionId === msg._id ? chatUiStyle.actionsVisible : ""
                   }`}
                   onPointerDown={() => {
-                    if (canQuoteOrReact(msg) || (isOwn && !msg.isDeleted)) {
-                      longPressTriggeredRef.current = false;
-                      if (longPressTimerRef.current != null) {
-                        window.clearTimeout(longPressTimerRef.current);
-                      }
-                      longPressTimerRef.current = window.setTimeout(() => {
-                        longPressTriggeredRef.current = true;
-                        setActiveActionId(msg._id);
-                      }, 450);
-                    }
+                    if (canQuoteOrReact(msg) || (isOwn && !msg.isDeleted)) press.onPointerDown(msg._id);
                   }}
-                  onPointerUp={() => {
-                    if (longPressTimerRef.current != null) {
-                      window.clearTimeout(longPressTimerRef.current);
-                      longPressTimerRef.current = null;
-                    }
-                  }}
-                  onPointerLeave={() => {
-                    if (longPressTimerRef.current != null) {
-                      window.clearTimeout(longPressTimerRef.current);
-                      longPressTimerRef.current = null;
-                    }
-                  }}
+                  onPointerUp={press.onPointerUp}
+                  onPointerLeave={press.onPointerUp}
                 >
                   {!isOwn && groupStart && (
                     <img
@@ -780,6 +762,14 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
                             onDelete={
                               isOwn && !msg.isDeleted
                                 ? () => handleDeleteMessage(msg._id)
+                                : undefined
+                            }
+                            onEdit={
+                              isOwn && !msg.isDeleted && msg.messageType === "text"
+                                ? () => {
+                                    setActiveActionId(null);
+                                    edit.start(msg);
+                                  }
                                 : undefined
                             }
                           />
@@ -867,7 +857,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
         )}
 
         {canChat ? (
-          <>
+          <div className={style.composer_wrap}>
+            {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
             <input
               type="file"
               ref={fileInputRef}
@@ -886,11 +877,12 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
               value={newMessage}
               onChange={setNewMessage}
               onSend={handleSend}
-              placeholder="메시지를 입력하세요..."
-              disabled={isSending}
-              sendDisabled={isSending || !newMessage.trim()}
+              onKeyDown={edit.keyDownWhileEditing(handleSend)}
+              placeholder={edit.editing ? "고친 메시지를 입력하세요" : "메시지를 입력하세요..."}
+              disabled={busy}
+              sendDisabled={busy || !newMessage.trim()}
               sendActive={!!newMessage.trim()}
-              sendTitle="전송"
+              sendTitle={edit.editing ? "수정" : "전송"}
               focusNonce={inputFocusNonce}
               onKeyUp={handleTyping}
               onPaste={handlePaste}
@@ -905,7 +897,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
                 </button>
               }
             />
-          </>
+          </div>
         ) : (
           <div className={style.chat_disabled}>
             채팅이 비활성화되었습니다.

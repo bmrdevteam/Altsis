@@ -22,9 +22,12 @@ const formatFileSize = (bytes: number): string => {
 const TextContent = ({
   content,
   tone = "other",
+  edited = false,
 }: {
   content: string;
   tone?: "own" | "other";
+  /** 보낸 뒤 고친 메시지면 끝에 "(수정됨)" */
+  edited?: boolean;
 }) => {
   const urlRegex = /(https?:\/\/[^\s]+)/g;
   const { quote, body } = splitQuoteContent(content);
@@ -61,6 +64,7 @@ const TextContent = ({
         </span>
       ) : null}
       {body ? <span>{renderWithLinks(body)}</span> : null}
+      {edited ? <span className={style.edited_mark}>(수정됨)</span> : null}
     </span>
   );
 };
@@ -74,7 +78,7 @@ const ChatMessageContent = ({
 }: Props) => {
   // Text message - detect and render URLs
   if (message.messageType === "text") {
-    return <TextContent content={message.content} tone={tone} />;
+    return <TextContent content={message.content} tone={tone} edited={message.isEdited} />;
   }
 
   // Image message

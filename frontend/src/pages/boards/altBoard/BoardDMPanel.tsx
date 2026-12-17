@@ -20,6 +20,10 @@ import Svg from "assets/svg/Svg";
 import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChat.module.scss";
 import ChatSenderLine from "./ChatSenderLine";
+import BoardChatEditBanner from "./BoardChatEditBanner";
+import ws from "./boardChatWorkspace.module.scss";
+import { useBubbleLongPress } from "layout/navbar/chatUi/useBubbleLongPress";
+import { useDirectChatEdit } from "layout/navbar/chatUi/useDirectChatEdit";
 
 type Partner = {
   user: string;
@@ -77,8 +81,10 @@ const BoardDMPanel = ({
     messageId: string;
     anchor: DOMRect;
   } | null>(null);
-  const longPressTimerRef = useRef<number | null>(null);
-  const longPressTriggeredRef = useRef(false);
+  const press = useBubbleLongPress(setActiveDeleteId);
+  const edit = useDirectChatEdit(room?._id, newMessage, setNewMessage, setMessages, () =>
+    setInputFocusNonce((n) => n + 1)
+  );
 
   // Scroll
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -319,8 +325,14 @@ const BoardDMPanel = ({
   };
 
   // Send message
+  const busy = isSending || edit.isSaving;
   const handleSend = async () => {
-    if (isSending) return;
+    if (busy) return;
+    // 메시지 고치는 중이면 보내지 않고 고친다
+    if (edit.editing) {
+      await edit.submit();
+      return;
+    }
 
     if (pendingFile) {
       setIsSending(true);
@@ -404,42 +416,6 @@ const BoardDMPanel = ({
     } catch {
       window.alert("메시지 삭제에 실패했습니다.");
     }
-  };
-
-  const clearLongPressTimer = () => {
-    if (longPressTimerRef.current != null) {
-      window.clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-  };
-
-  useEffect(() => () => clearLongPressTimer(), []);
-
-  const handleOwnBubblePointerDown = (messageId: string) => {
-    longPressTriggeredRef.current = false;
-    clearLongPressTimer();
-    longPressTimerRef.current = window.setTimeout(() => {
-      longPressTriggeredRef.current = true;
-      setActiveDeleteId(messageId);
-    }, 450);
-  };
-
-  const handleOwnBubblePointerUp = () => {
-    clearLongPressTimer();
-  };
-
-  const handleOwnBubbleClick = (messageId: string) => {
-    if (longPressTriggeredRef.current) {
-      longPressTriggeredRef.current = false;
-      return;
-    }
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(hover: hover)").matches
-    ) {
-      return;
-    }
-    setActiveDeleteId((prev) => (prev === messageId ? null : messageId));
   };
 
   // Typing
@@ -668,15 +644,15 @@ const BoardDMPanel = ({
                           }`}
                           onPointerDown={() => {
                             if (canQuoteOrReact(msg) || (isMine && !msg.isDeleted)) {
-                              handleOwnBubblePointerDown(msg._id);
+                              press.onPointerDown(msg._id);
                             }
                           }}
-                          onPointerUp={handleOwnBubblePointerUp}
-                          onPointerLeave={handleOwnBubblePointerUp}
-                          onPointerCancel={handleOwnBubblePointerUp}
+                          onPointerUp={press.onPointerUp}
+                          onPointerLeave={press.onPointerUp}
+                          onPointerCancel={press.onPointerUp}
                           onClick={() => {
                             if (canQuoteOrReact(msg) || (isMine && !msg.isDeleted)) {
-                              handleOwnBubbleClick(msg._id);
+                              press.onTap(msg._id);
                             }
                           }}
                         >
@@ -723,6 +699,14 @@ const BoardDMPanel = ({
                               onDelete={
                                 isMine && !msg.isDeleted
                                   ? () => handleDeleteMessage(msg._id)
+                                  : undefined
+                              }
+                              onEdit={
+                                isMine && !msg.isDeleted && msg.messageType === "text"
+                                  ? () => {
+                                      setActiveDeleteId(null);
+                                      edit.start(msg);
+                                    }
                                   : undefined
                               }
                             />
@@ -804,7 +788,8 @@ const BoardDMPanel = ({
       )}
 
       {/* Input */}
-      <div className={style.input_area}>
+      <div className={`${style.input_area} ${ws.composer_wrap}`}>
+        {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
         <input
           ref={fileInputRef}
           type="file"
@@ -819,11 +804,12 @@ const BoardDMPanel = ({
           onChange={handleInputChange}
           onSend={handleSend}
           onPaste={handlePaste}
-          placeholder={`${partnerName}님에게 메시지 보내기...`}
-          disabled={isSending}
-          sendDisabled={isSending || (!newMessage.trim() && !pendingFile)}
+          onKeyDown={edit.keyDownWhileEditing(handleSend)}
+          placeholder={edit.editing ? "고친 메시지를 입력하세요" : `${partnerName}님에게 메시지 보내기...`}
+          disabled={busy}
+          sendDisabled={busy || (!newMessage.trim() && !pendingFile)}
           sendActive={!!(newMessage.trim() || pendingFile)}
-          sendTitle="전송"
+          sendTitle={edit.editing ? "수정" : "전송"}
           focusNonce={inputFocusNonce}
           leftSlot={
             <button

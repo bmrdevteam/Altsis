@@ -110,3 +110,33 @@ test("does not call the server when nothing changed", async () => {
   expect(mockUpdate).not.toHaveBeenCalled();
   expect(hook.result.current.editing).toBeNull();
 });
+
+test("uses the given save (DM·그룹 채팅) instead of the board API", async () => {
+  const save = jest.fn().mockResolvedValue({
+    message: { ...original, content: "회의는 5시", isEdited: true, editedAt: "t" },
+  });
+  let input = "";
+  const setMessages = jest.fn();
+  const hook = renderHook(
+    ({ text }) =>
+      useBoardChatEdit({
+        roomId: "dm1",
+        input: text,
+        setInput: (v: string) => {
+          input = v;
+        },
+        setMessages,
+        focusInput: jest.fn(),
+        save,
+      }),
+    { initialProps: { text: input } },
+  );
+  act(() => hook.result.current.start(original));
+  hook.rerender({ text: "회의는 5시" });
+  await act(async () => {
+    await hook.result.current.submit();
+  });
+  expect(save).toHaveBeenCalledWith("m1", "회의는 5시");
+  expect(mockUpdate).not.toHaveBeenCalled();
+  expect(setMessages.mock.calls[0][0]([original])[0].content).toBe("회의는 5시");
+});
