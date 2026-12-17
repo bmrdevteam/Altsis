@@ -14,7 +14,7 @@
 import { dayLabel, eventSpan } from "./dayAgenda.js";
 import { freeLine } from "./dayModel.js";
 import { closingLines, whenLabel } from "./daySources.js";
-import { EXAM_RE } from "./dayLinks.js";
+import { isExamEvent } from "./dayLinks.js";
 
 export const PLAN_LIMIT = 3;
 
@@ -26,7 +26,7 @@ const dayOf = (stamp = "") => String(stamp || "").slice(0, 10);
  */
 const examChecks = (events = [], nowStamp = "") =>
   events
-    .filter((item) => item?.kind !== "class" && EXAM_RE.test(item?.title || ""))
+    .filter(isExamEvent)
     .map((exam) => {
       const span = eventSpan(exam);
       if (!span) return null;
@@ -53,7 +53,7 @@ const examChecks = (events = [], nowStamp = "") =>
  *   closing?: object[], todos?: string[],
  *   blocks?: Array<{ from: string, to: string, minutes: number }>,
  * }} input
- * @returns {{ steps: string[], more: number }}
+ * @returns {{ steps: string[], more: number, ahead: string }} ahead: 아직 시작하지 않은 첫 시험 기간(「시험 전에」 질문의 기준)
  */
 export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], reminders = [], closing = [], todos = [], blocks = [] }) => {
   const end = `${to} 23:59`;
@@ -81,7 +81,10 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
     return { ...c, at: `${day} ${block.from}`, line: `빈 시간 ${freeLine([block])}에 ${c.line}` };
   });
   placed.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
-  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), more: Math.max(0, candidates.length - chosen.length) };
+  // 「기말고사 전에」는 지금 치르는 시험이 아니라 다가오는 시험 앞이다(r3 db-exam-before: 진행 중인 12/16~18을 기준으로 답해 12/21 시험 주간을 놓침).
+  const next = events.filter(isExamEvent).map((exam) => ({ exam, span: eventSpan(exam) })).find(({ span }) => span && span.from > today);
+  const ahead = next ? `${dayLabel(next.span.from)}${next.span.to > next.span.from ? `~${dayLabel(next.span.to)}` : ""} ${next.exam.title}` : "";
+  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), more: Math.max(0, candidates.length - chosen.length), ahead };
 };
 
 /**
@@ -91,11 +94,12 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
 export const adviceAnswer = ({ lead = "", head, plan, freeTime = "", busiest = "", passed = "", notRead = [], mustSay = {} }) => ({
   summary: `${lead}${head}. 무엇부터·어떻게 할지 묻는 말이라 plan의 차례대로 ${plan.steps.length}가지를 시각·빈 시간 그대로 권하세요(plan 줄의 「」 이름과 시각을 바꾸지 말 것). 일정 전체·다가오는 일을 늘어놓지 마세요.${
     plan.more ? ` 그 밖에 챙길 것 ${plan.more}가지가 더 있다는 말은 한 줄로만.` : ""
-  } 선생님이 힘들다·밀렸다고 했으면 첫 줄에 짧게 공감하고, 끝에 같은 말을 되풀이하지 마세요.`,
+  }${plan.ahead ? ` 시험 전에 할 일을 물으면 다가오는 시험(nextExam) 앞을 기준으로 말하세요.` : ""} 할 일·결재·리마인더·마감은 이 결과에 이미 들어 있으니 다시 읽지 마세요. 선생님이 힘들다·밀렸다고 했으면 첫 줄에 짧게 공감하고, 끝에 같은 말을 되풀이하지 마세요.`,
   display: head,
   plan: plan.steps,
   firstStep: plan.steps[0].replace(/^\d+\.\s*/, ""),
   ...(plan.more ? { moreCount: plan.more } : {}),
+  ...(plan.ahead ? { nextExam: plan.ahead } : {}),
   ...(freeTime ? { freeTime } : {}),
   ...(busiest ? { busiest } : {}),
   ...(passed ? { passed } : {}),
