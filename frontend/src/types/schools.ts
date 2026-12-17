@@ -11,7 +11,9 @@ export type TSchoolFormArchiveField = {
 export type TAuthTeacher =
   | "undefined"
   | "viewAndEditStudents"
-  | "viewAndEditMyStudents";
+  | "viewAndEditMyStudents"
+  | "viewStudents"
+  | "viewMyStudents";
 
 export type TAuthStudent = "undefined" | "view" | "viewAndEdit";
 
@@ -142,7 +144,33 @@ export const authTeacherTextMap: Map<TAuthTeacher, string> = new Map([
   ["undefined", "미설정"],
   ["viewAndEditStudents", "모든 학생 조회 및 수정"],
   ["viewAndEditMyStudents", "담당 학생 조회 및 수정"],
+  ["viewStudents", "모든 학생 조회만"],
+  ["viewMyStudents", "담당 학생 조회만"],
 ]);
+
+/**
+ * 교사 권한 값의 뜻: 범위(all 그 학기 학생 전부, mine 담임·부담임 학생)와 쓰기 여부.
+ * 백엔드 utils/archiveAccessLevels.js와 같은 표다. 권한 값을 문자열로 직접 비교하지 말고 이 함수를 쓴다.
+ */
+const TEACHER_ARCHIVE_ACCESS: Record<
+  Exclude<TAuthTeacher, "undefined">,
+  { scope: "all" | "mine"; canEdit: boolean }
+> = {
+  viewAndEditStudents: { scope: "all", canEdit: true },
+  viewAndEditMyStudents: { scope: "mine", canEdit: true },
+  viewStudents: { scope: "all", canEdit: false },
+  viewMyStudents: { scope: "mine", canEdit: false },
+};
+
+export const teacherArchiveAccess = (
+  authTeacher?: string
+): { scope: "all" | "mine" | ""; canEdit: boolean } =>
+  (authTeacher &&
+    Object.prototype.hasOwnProperty.call(TEACHER_ARCHIVE_ACCESS, authTeacher) &&
+    TEACHER_ARCHIVE_ACCESS[authTeacher as keyof typeof TEACHER_ARCHIVE_ACCESS]) || {
+    scope: "",
+    canEdit: false,
+  };
 
 export const getAuthTeacherText = (text: TAuthTeacher) => {
   return authTeacherTextMap.get(text) ?? "미설정";

@@ -150,12 +150,14 @@
       }
     },
     "teacherAccess": {
-      "description": "교사 권한: undefined 없음, viewAndEditStudents 모든 학생 조회·수정, viewAndEditMyStudents 담당(담임·부담임) 학생 조회·수정",
+      "description": "교사 권한: undefined 없음, viewAndEditStudents 모든 학생 조회·수정, viewAndEditMyStudents 담당(담임·부담임) 학생 조회·수정, viewStudents 모든 학생 조회만, viewMyStudents 담당 학생 조회만",
       "type": "string",
       "enum": [
         "undefined",
         "viewAndEditStudents",
-        "viewAndEditMyStudents"
+        "viewAndEditMyStudents",
+        "viewStudents",
+        "viewMyStudents"
       ]
     },
     "studentAccess": {

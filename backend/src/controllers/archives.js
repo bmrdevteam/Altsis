@@ -9,7 +9,13 @@ import { Archive } from "../models/Archive.js";
 import { School } from "../models/School.js";
 import { Registration } from "../models/Registration.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
-import { decideArchiveEdit, registrationOwnsArchive } from "../services/archiveAuthority.js";
+import {
+  archiveTeacherViewPath,
+  archiveViewableLabels,
+  decideArchiveEdit,
+  decideArchiveView,
+  registrationOwnsArchive,
+} from "../services/archiveAuthority.js";
 import mongoose from "mongoose";
 const ObjectId = mongoose.Types.ObjectId;
 import _ from "lodash";
@@ -41,6 +47,41 @@ import {
  * | :----- | :--------------- | :-------------------------------- |
  * | 404    | ARCHIVE_NOT_FOUND | if archive is not found  |
  */
+
+/** 그 학생·학교 기록을 찾고, 없으면 빈 기록을 만든다. */
+const findOrCreateArchive = async (academyId, reg) =>
+  (await Archive(academyId).findOne({ school: reg.school, user: reg.user })) ??
+  Archive(academyId).create({
+    user: reg.user,
+    userId: reg.userId,
+    userName: reg.userName,
+    school: reg.school,
+    schoolId: reg.schoolId,
+    schoolName: reg.schoolName,
+  });
+
+/**
+ * 기록 보기 판정에 쓰는 사실(decideArchiveView의 facts). 학기 교사 등록은 needTeacher(self)가 참일 때만 읽는다.
+ */
+const archiveViewFacts = async (user, studentRegistration, needTeacher) => {
+  const self = studentRegistration.user.equals(user._id);
+  const teacher = needTeacher(self)
+    ? Boolean(
+        await Registration(user.academyId).exists({
+          season: studentRegistration.season,
+          user: user._id,
+          role: "teacher",
+        })
+      )
+    : false;
+  return {
+    manager: isSchoolManager(user, studentRegistration.school),
+    self,
+    userId: user._id,
+    studentReg: studentRegistration,
+    teacher,
+  };
+};
 
 /**
  * @memberof APIs.ArchiveAPI
@@ -74,8 +115,6 @@ export const findByRegistration = async (req, res) => {
 
     let { label, registration: rid } = req.query;
 
-    const _Archive = Archive(req.user.academyId);
-
     /* teacher or student request for archive */
     if (label) {
       const studentRegistration = await Registration(
@@ -104,66 +143,22 @@ export const findByRegistration = async (req, res) => {
           .send({ message: __NOT_FOUND("formArchive_item") });
       }
 
-      /* manager with authManager permission can access */
-      if (
-        isSchoolManager(req.user, studentRegistration.school) &&
-        formArchiveItem?.authManager === "viewAndEdit"
-      ) {
-        /* manager: allowed */
-      } else if (studentRegistration.user.equals(req.user._id)) {
-        /* if it is student */
-        if (
-          formArchiveItem?.authStudent !== "view" &&
-          formArchiveItem?.authStudent !== "viewAndEdit"
-        ) {
-          return res
-            .status(403)
-            .send({ message: PERMISSION_DENIED, description: "view" });
-        }
-      } else if (formArchiveItem.authTeacher === "viewAndEditStudents") {
-        /* if it is teacher */
-        const teacherRegistration = await Registration(
-          req.user.academyId
-        ).findOne({
-          season: studentRegistration.season,
-          user: req.user._id,
-          role: "teacher",
-        });
-        if (!teacherRegistration)
-          return res.status(403).send({
-            message: PERMISSION_DENIED,
-            description: "viewAndEditStudents",
-          });
-      } else if (formArchiveItem?.authTeacher === "viewAndEditMyStudents") {
-        if (
-          !studentRegistration.teacher?.equals(req.user._id) &&
-          !studentRegistration.subTeacher?.equals(req.user._id)
-        ) {
-          return res.status(403).send({
-            message: PERMISSION_DENIED,
-            description: "viewAndEditMyStudents",
-          });
-        }
-      } else {
+      /* 보기 판정은 services/archiveAuthority.decideArchiveView 하나로(쓰기 판정과 같은 순서) */
+      const decision = decideArchiveView(
+        formArchiveItem,
+        await archiveViewFacts(
+          req.user,
+          studentRegistration,
+          (self) => !self && archiveTeacherViewPath(formArchiveItem) === "all"
+        )
+      );
+      if (!decision.ok) {
         return res
           .status(403)
-          .send({ message: PERMISSION_DENIED, description: "undefined" });
+          .send({ message: PERMISSION_DENIED, description: decision.code });
       }
 
-      let archive = await Archive(req.user.academyId).findOne({
-        school: studentRegistration.school,
-        user: studentRegistration.user,
-      });
-      if (!archive) {
-        archive = await _Archive.create({
-          user: studentRegistration.user,
-          userId: studentRegistration.userId,
-          userName: studentRegistration.userName,
-          school: studentRegistration.school,
-          schoolId: studentRegistration.schoolId,
-          schoolName: studentRegistration.schoolName,
-        });
-      }
+      const archive = await findOrCreateArchive(req.user.academyId, studentRegistration);
       return res.status(200).send({
         archive: {
           _id: archive._id,
@@ -185,38 +180,40 @@ export const findByRegistration = async (req, res) => {
         .send({ message: __NOT_FOUND("registration(student)") });
     }
 
-    const isOwnData = studentRegistration.user.equals(req.user._id);
-    if (!isOwnData) {
-      const teacherRegistration = await Registration(
-        req.user.academyId
-      ).findOne({
-        season: studentRegistration.season,
-        user: req.user._id,
-        role: "teacher",
-      });
-      if (!teacherRegistration) {
-        return res
-          .status(404)
-          .send({ message: __NOT_FOUND("registration(teacher)") });
-      }
+    const school = await School(req.user.academyId)
+      .findById(studentRegistration.school)
+      .select("formArchive")
+      .lean();
+    if (!school) {
+      return res.status(404).send({ message: __NOT_FOUND("school") });
+    }
+    const facts = await archiveViewFacts(
+      req.user,
+      studentRegistration,
+      (self) => !self
+    );
+    if (!facts.self && !facts.teacher) {
+      return res
+        .status(404)
+        .send({ message: __NOT_FOUND("registration(teacher)") });
     }
 
-    let archive = await _Archive.findOne({
-      user: studentRegistration.user,
-      school: studentRegistration.school,
+    const archive = await findOrCreateArchive(req.user.academyId, studentRegistration);
+
+    /* 문서 출력도 화면과 같은 보기 권한: 이 사람이 볼 수 있는 항목만 보낸다 */
+    const viewable = archiveViewableLabels(school.formArchive, facts);
+    const data = archive.data ?? {};
+    return res.status(200).send({
+      archive: {
+        _id: archive._id,
+        user: archive.user,
+        data: Object.fromEntries(
+          Object.keys(data)
+            .filter((label) => viewable.has(label))
+            .map((label) => [label, data[label]])
+        ),
+      },
     });
-    if (!archive) {
-      archive = await _Archive.create({
-        user: studentRegistration.user,
-        userId: studentRegistration.userId,
-        userName: studentRegistration.userName,
-        school: studentRegistration.school,
-        schoolId: studentRegistration.schoolId,
-        schoolName: studentRegistration.schoolName,
-      });
-    }
-
-    return res.status(200).send({ archive });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });

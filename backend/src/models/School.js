@@ -14,6 +14,11 @@ import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 import _ from "lodash";
 import { validate } from "../utils/validate.js";
+import {
+  ARCHIVE_MANAGER_LEVELS,
+  ARCHIVE_STUDENT_LEVELS,
+  ARCHIVE_TEACHER_LEVELS,
+} from "../utils/archiveAccessLevels.js";
 
 /**
  * @memberof Models.School
@@ -68,7 +73,7 @@ const formArchiveFieldSchema = mongoose.Schema(
  * @prop {string} label
  * @prop {"array"|"object"} type="array"
  * @prop {TFormArchiveField[]} fields
- * @prop {"undefined"|"viewAndEditStudents"|"viewAndEditMyStudents"} authTeacher="undefined"
+ * @prop {"undefined"|"viewAndEditStudents"|"viewAndEditMyStudents"|"viewStudents"|"viewMyStudents"} authTeacher="undefined" - 뜻은 utils/archiveAccessLevels.js
  * @prop {"undefined"|"view"|"viewAndEdit"} authStudent="undefined"
  * @prop {"undefined"|"viewAndEdit"} authManager="undefined"
  *
@@ -80,17 +85,17 @@ const formArchiveItemSchema = mongoose.Schema(
     fields: [formArchiveFieldSchema],
     authTeacher: {
       type: String,
-      enum: ["undefined", "viewAndEditStudents", "viewAndEditMyStudents"],
+      enum: [...ARCHIVE_TEACHER_LEVELS],
       default: "undefined",
     },
     authStudent: {
       type: String,
-      enum: ["undefined", "view", "viewAndEdit"],
+      enum: [...ARCHIVE_STUDENT_LEVELS],
       default: "undefined",
     },
     authManager: {
       type: String,
-      enum: ["undefined", "viewAndEdit"],
+      enum: [...ARCHIVE_MANAGER_LEVELS],
       default: "undefined",
     },
   },
@@ -104,7 +109,7 @@ const formArchiveItemSchema = mongoose.Schema(
  * @prop {string} label
  * @prop {"array"|"object"} dataType="array"
  * @prop {TFormArchiveField[]} fields
- * @prop {"undefined"|"viewAndEditStudents"|"viewAndEditMyStudents"} authTeacher="undefined"
+ * @prop {"undefined"|"viewAndEditStudents"|"viewAndEditMyStudents"|"viewStudents"|"viewMyStudents"} authTeacher="undefined" - 뜻은 utils/archiveAccessLevels.js
  * @prop {"undefined"|"view"|"viewAndEdit"} authStudent="undefined"
  * @prop {"undefined"|"viewAndEdit"} authManager="undefined"
  * @prop {Date} deletedAt - 삭제된 시점
@@ -117,17 +122,17 @@ const deletedFormArchiveItemSchema = mongoose.Schema(
     fields: [formArchiveFieldSchema],
     authTeacher: {
       type: String,
-      enum: ["undefined", "viewAndEditStudents", "viewAndEditMyStudents"],
+      enum: [...ARCHIVE_TEACHER_LEVELS],
       default: "undefined",
     },
     authStudent: {
       type: String,
-      enum: ["undefined", "view", "viewAndEdit"],
+      enum: [...ARCHIVE_STUDENT_LEVELS],
       default: "undefined",
     },
     authManager: {
       type: String,
-      enum: ["undefined", "viewAndEdit"],
+      enum: [...ARCHIVE_MANAGER_LEVELS],
       default: "undefined",
     },
     deletedAt: { type: Date, default: Date.now },
