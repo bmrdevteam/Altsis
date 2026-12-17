@@ -36,7 +36,9 @@ const idText = (value) => String(value?._id ?? value ?? "");
 const withParticle = (word, pair) => `${word}${particle(word, pair)}`;
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 export const schoolOf = (ctx) => idText(ctx.school?._id || ctx.season?.school || "");
-export const recordTabPath = (schoolId) => `/admin/schools/${encodeURIComponent(String(schoolId))}#기록`;
+/** 학교 관리 「기록」 탭. item을 주면 화면이 그 항목 편집 창을 바로 연다(?item=, #1159 49R 「기록 항목을 한 번에 여는 링크」). */
+export const recordTabPath = (schoolId, item = "") =>
+  `/admin/schools/${encodeURIComponent(String(schoolId))}${item ? `?item=${encodeURIComponent(String(item))}` : ""}#기록`;
 export const schoolsApi = async (ctx) => ctx.deps?.schoolControllers || (await import("../../../controllers/schools.js"));
 
 /** 저장·비교용으로 항목 하나를 화면이 보내는 모양으로 맞춘다. */

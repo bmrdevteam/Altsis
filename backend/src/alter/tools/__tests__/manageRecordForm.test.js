@@ -161,7 +161,8 @@ describe("manage_record_form(#1159 P0-1)", () => {
     expect(body.formArchive[1].fields[1]).toEqual({ label: "시간", type: "input-number", options: [], runningTotal: false, total: true });
     expect(done.summary).toBe("새 기록 항목 「상담 기록」을 만들었습니다(누적, 날짜(글), 내용(글); 관리자 없음, 교사 담당 학생 조회·수정, 학생 없음).");
     expect(done.refresh).toBe("recordForm");
-    expect(done.links).toEqual([{ kind: "page", title: "학교 관리 「기록」 탭", path: "/admin/schools/s1#기록" }]);
+    // 바로가기는 만든 항목의 편집 창을 바로 연다(?item=, 화면 useOpenItemFromUrl).
+    expect(done.links).toEqual([{ kind: "page", title: "「상담 기록」 기록 항목 열기", path: `/admin/schools/s1?item=${encodeURIComponent("상담 기록")}#기록` }]);
     expect(await tool.verify(ctx, plan.input, done)).toEqual({ ok: true });
     school.formArchive = school.formArchive.slice(0, 2);
     expect(await tool.verify(ctx, plan.input, done)).toEqual({ ok: false, note: "기록 양식이 저장한 내용과 다릅니다." });
