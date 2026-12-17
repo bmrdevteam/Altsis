@@ -45,7 +45,7 @@ import {
   useChatReactionToggle,
 } from "./chatUi/useChatExtras";
 import style from "./chat.module.scss";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { avatarFallback, profileSrc } from "utils/avatarFallback";
 
 const formatFileSize = (bytes: number): string => {
   if (bytes < 1024) return bytes + " B";
@@ -633,10 +633,9 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   const isGroupEnd = (index: number) =>
     index === messages.length - 1 || isGroupStart(index + 1);
 
-  const getSenderProfile = (senderId: string) => {
-    if (!room) return defaultProfilePic;
-    const participant = room.participants.find((p) => p.user === senderId);
-    return participant?.profile || defaultProfilePic;
+  const getSenderProfile = (senderId: string, senderName?: string) => {
+    const participant = room?.participants.find((p) => p.user === senderId);
+    return profileSrc(participant?.profile, participant?.userName || senderName, senderId);
   };
 
   // 모던 + 크게 보기, 또는 전체 화면: 목록과 대화를 나란히 (2단).
@@ -714,7 +713,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
                 >
                   {!isOwn && groupStart && (
                     <img
-                      src={msg.senderProfile || getSenderProfile(msg.sender)}
+                      src={msg.senderProfile || getSenderProfile(msg.sender, msg.senderName)}
                       alt={msg.senderName}
                       className={style.sender_avatar}
                     />
@@ -955,11 +954,11 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   const splitAvatar = splitPartner ? (
     <img
       className={style.split_header_avatar}
-      src={splitPartner.profile || defaultProfilePic}
+      src={profileSrc(splitPartner.profile, splitPartner.userName, splitPartner.user)}
       alt=""
       onError={(e) => {
         e.currentTarget.onerror = null;
-        e.currentTarget.src = defaultProfilePic;
+        e.currentTarget.src = avatarFallback(splitPartner.userName, splitPartner.user);
       }}
     />
   ) : undefined;

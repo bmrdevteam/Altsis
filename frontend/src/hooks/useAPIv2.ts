@@ -3889,7 +3889,7 @@ export default function useAPIv2() {
       contentViewMode?: "table" | "gallery" | "blog";
       coverColor?: string;
       notificationEvents?: TBoardNotificationEvents;
-      chatEnabled?: boolean;
+      chatEnabled?: boolean; chatIcon?: string;
     };
   }) {
     const { board } = await database.U({

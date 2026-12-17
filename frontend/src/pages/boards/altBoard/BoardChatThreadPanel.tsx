@@ -10,7 +10,7 @@ import { canQuoteOrReact, formatQuotePrefix } from "layout/navbar/chatUi/chatMes
 import { useChatExtrasSocket, useChatReactionToggle } from "layout/navbar/chatUi/useChatExtras";
 import { useBubbleLongPress } from "layout/navbar/chatUi/useBubbleLongPress";
 import Svg from "assets/svg/Svg";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import BoardChatEditBanner from "./BoardChatEditBanner";
 import BoardChatMentionSuggest, { TMentionCandidate } from "./BoardChatMentionSuggest";
 import { activeMentionQuery, insertMention, mentionsName } from "./boardChatWorkspace";
@@ -186,11 +186,11 @@ const BoardChatThreadPanel = ({
       >
         <img
           className={th.avatar}
-          src={msg.senderProfile || defaultProfilePic}
+          src={profileSrc(msg.senderProfile, msg.senderName, msg.sender)}
           alt=""
           onError={(e) => {
             e.currentTarget.onerror = null;
-            e.currentTarget.src = defaultProfilePic;
+            e.currentTarget.src = avatarFallback(msg.senderName, msg.sender);
           }}
         />
         <div className={th.body}>
