@@ -35,6 +35,7 @@ import {
 
 import bStyle from "../boards.module.scss";
 import { BoardLinkSyllabusPicker } from "./BoardDuplicateFlow";
+import BoardChatIconPicker from "./BoardChatIconPicker";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import {
   formatMemberIdentity,
@@ -129,6 +130,7 @@ const BoardManagePopup = ({
   );
 
   const [chatEnabled, setChatEnabled] = useState(board.chatEnabled !== false);
+  const [chatIcon, setChatIcon] = useState(board.chatIcon || "");
   const [contentViewMode, setContentViewMode] = useState<TBoardContentViewMode>(
     board.contentViewMode === "blog" ? "blog" : "table"
   );
@@ -360,6 +362,7 @@ const BoardManagePopup = ({
           coverColor: coverColor || undefined,
           notificationEvents: notifEvents,
           chatEnabled,
+          chatIcon,
           contentViewMode,
         },
       });
@@ -1185,22 +1188,8 @@ const BoardManagePopup = ({
         {/* 채팅 설정 */}
         {schoolChatEnabled && (
           <div style={{ marginTop: "24px" }}>
-            <h4
-              style={{
-                marginBottom: "4px",
-                fontSize: "14px",
-                fontWeight: 600,
-              }}
-            >
-              채팅 설정
-            </h4>
-            <p
-              style={{
-                fontSize: "12px",
-                color: "var(--text-color-2)",
-                marginBottom: "12px",
-              }}
-            >
+            <h4 style={{ marginBottom: "4px", fontSize: "14px", fontWeight: 600 }}>채팅 설정</h4>
+            <p style={{ fontSize: "12px", color: "var(--text-color-2)", marginBottom: "12px" }}>
               이 보드의 채팅 기능을 설정합니다.
             </p>
             <div
@@ -1224,11 +1213,12 @@ const BoardManagePopup = ({
                   보드 채팅 탭을 활성화합니다
                 </div>
               </div>
-              <ToggleSwitch
-                checked={chatEnabled}
-                onChange={(v) => setChatEnabled(v)}
-              />
+              <ToggleSwitch checked={chatEnabled} onChange={(v) => setChatEnabled(v)} />
             </div>
+            {chatEnabled && (
+              <BoardChatIconPicker boardId={board._id} boardName={name} coverColor={coverColor}
+                coverImage={coverRemoved ? undefined : board.coverImage} value={chatIcon} onChange={setChatIcon} />
+            )}
           </div>
         )}
       </div>

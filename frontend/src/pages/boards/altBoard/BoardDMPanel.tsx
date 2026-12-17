@@ -17,7 +17,7 @@ import {
   useChatReactionToggle,
 } from "layout/navbar/chatUi/useChatExtras";
 import Svg from "assets/svg/Svg";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import style from "./boardChat.module.scss";
 import ChatSenderLine from "./ChatSenderLine";
 import BoardChatEditBanner from "./BoardChatEditBanner";
@@ -618,11 +618,11 @@ const BoardDMPanel = ({
                       (groupStart ? (
                         <div className={style.avatar}>
                           <img
-                            src={msg.senderProfile || defaultProfilePic}
+                            src={profileSrc(msg.senderProfile, msg.senderName, msg.sender)}
                             alt=""
                             onError={(e) => {
                               e.currentTarget.onerror = null;
-                              e.currentTarget.src = defaultProfilePic;
+                              e.currentTarget.src = avatarFallback(msg.senderName, msg.sender);
                             }}
                           />
                         </div>

@@ -10,7 +10,7 @@ import {
   countUnreadForMessage,
 } from "layout/navbar/chatUi/chatMessageExtras";
 import { useBubbleLongPress } from "layout/navbar/chatUi/useBubbleLongPress";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import style from "./boardChat.module.scss";
 import ws from "./boardChatWorkspace.module.scss";
 import ChatSenderLine from "./ChatSenderLine";
@@ -143,11 +143,11 @@ const BoardChatMessageRow = ({
             (groupStart ? (
               <div className={style.avatar}>
                 <img
-                  src={msg.senderProfile || defaultProfilePic}
+                  src={profileSrc(msg.senderProfile, msg.senderName, msg.sender)}
                   alt=""
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = defaultProfilePic;
+                    e.currentTarget.src = avatarFallback(msg.senderName, msg.sender);
                   }}
                 />
               </div>

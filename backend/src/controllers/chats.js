@@ -21,6 +21,7 @@ import { chatMulter, isImageFile } from "../_s3/chatMulter.js";
 import { signUrl, signUrlForView } from "../_s3/fileBucket.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { deliverChatMessage } from "../services/directMessages.js";
+import { boardChatLook } from "../services/boardChatIcon.js";
 import {
   emitChatEvent,
   serializeReactions,
@@ -258,11 +259,9 @@ export const findBoardRooms = async (req, res) => {
     }
     const boards = await Board(req.user.academyId)
       .find(boardQuery)
-      .select("_id name chatEnabled syllabus scope season school")
+      .select("_id name chatEnabled syllabus scope season school coverColor coverImage chatIcon")
       .lean();
-    const boardById = Object.fromEntries(
-      boards.map((b) => [String(b._id), b])
-    );
+    const boardById = Object.fromEntries(boards.map((b) => [String(b._id), b]));
 
     const syllabusIds = [
       ...new Set(
@@ -351,6 +350,7 @@ export const findBoardRooms = async (req, res) => {
             ...toMyRoomView(room, req.user._id),
             board: room.board ? String(room.board) : undefined,
             boardName: boardDoc?.name,
+            ...boardChatLook(boardDoc),
             coursePath: resolveCoursePath(boardDoc),
             unreadCount,
             isPinned: false,

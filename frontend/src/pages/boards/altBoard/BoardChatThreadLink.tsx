@@ -1,6 +1,6 @@
 import { TChatMessage, TChatParticipant } from "types/chat";
 import Svg from "assets/svg/Svg";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import { formatTime } from "./boardChatFormat";
 import th from "./boardChatThread.module.scss";
 
@@ -36,11 +36,11 @@ export const BoardChatThreadLink = ({
           {faces.map((p) => (
             <img
               key={String(p.user)}
-              src={p.profile || defaultProfilePic}
+              src={profileSrc(p.profile, p.userName, p.user)}
               alt=""
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = defaultProfilePic;
+                e.currentTarget.src = avatarFallback(p.userName, p.user);
               }}
             />
           ))}

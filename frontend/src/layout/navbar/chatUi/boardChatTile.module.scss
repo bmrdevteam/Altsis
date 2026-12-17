@@ -1,0 +1,21 @@
+// 보드 채팅 아이콘: 사람 사진(동그라미)과 달리 둥근 네모
+.tile {
+  width: var(--tile-size, 40px);
+  height: var(--tile-size, 40px);
+  border-radius: calc(var(--tile-size, 40px) * 0.25);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: calc(var(--tile-size, 40px) * 0.42);
+  line-height: 1;
+  user-select: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+
+  svg {
+    fill: currentColor;
+  }
+}
