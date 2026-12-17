@@ -65,3 +65,17 @@ describe("관리자 양식은 응답을 받지 않는다(#1184 #1195)", () => {
     expect(bare.code).toBe("ADMIN_FORM_NO_RESPONSES");
   });
 });
+
+describe("관리자 양식 화면의 활동 설정(#1222 재검증)", () => {
+  it("화면의 관리자 양식을 가리키면 다른 활동을 찾지 않고 설정이 없다고 한다", async () => {
+    const { pointedActivity } = await import("../activityTarget.js");
+    const got = await pointedActivity({ pageContext: editorPage("[Muse 시험] 신청 양식 2") }, "'[Muse 시험] 신청 양식 2'");
+    expect(got.text).toBe("");
+    expect(got.error).toContain("공개·마감 같은 활동 설정이 없어");
+    expect((await pointedActivity({ pageContext: editorPage("[Muse 시험] 신청 양식 2") }, "이 양식")).error).toContain("관리자 양식");
+  });
+  it("다른 활동 이름이면 그대로 찾는다", async () => {
+    const { pointedActivity } = await import("../activityTarget.js");
+    expect(await pointedActivity({ pageContext: editorPage("[Muse 시험] 신청 양식 2") }, "독서 신청")).toEqual({ text: "독서 신청" });
+  });
+});

@@ -29,7 +29,7 @@ import {
   confirmationCardState,
   confirmationDetails,
   confirmationIsDanger,
-  confirmationStallMs, confirmationBusyLine,
+  confirmationStallMs, confirmationBusyLine, confirmationWaitTries,
   saveUnconfirmed,
 } from "./alterUi/confirmationCard";
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
@@ -3051,7 +3051,7 @@ const AlterPanel = ({ onClose }: Props) => {
       const stalled = controller.signal.aborted;
       if ((err?.gateway || stalled || err?.spent) && action !== "cancel" && conversationId) {
         // 끊긴 요청은 몇 번만, 게이트웨이가 끊은 긴 작업은 서버가 끝낼 때까지 기다려 본다.
-        const done = await waitForConfirmationResult(conversationId, card.id, err?.gateway ? 24 : 3);
+        const done = await waitForConfirmationResult(conversationId, card.id, confirmationWaitTries(card, Boolean(err?.gateway)));
         if (done) {
           // 응답은 끊겼어도 저장은 됐다. 열린 화면(보드 글 목록 등)도 새 값을 다시 읽게 한다.
           if (done.refresh) notifyAlterRefresh(done.refresh);

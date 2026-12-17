@@ -35,3 +35,15 @@ describe("이름이 맞는 관리자 양식을 모두 준다(#1242 21라운드)"
     expect(mustSayLines(mine.mustSay)).toEqual([]);
   });
 });
+
+describe("「이 양식 저장하고 다시 열어줘」(#846 재검증)", () => {
+  it("이름 없이 가리키면 화면의 관리자 양식을 찾아 마지막 저장 시각과 바로가기를 준다", async () => {
+    const page = { pageType: "form-editor", chatSnapshot: { summary: "관리자 양식 — [Muse 시험] 신청 양식 2", items: [{ title: "[Muse 시험] 신청 양식 2", fields: { 유형: "출력" } }] } };
+    const rows = [{ _id: "f1", title: "[Muse 시험] 신청 양식 2", type: "print", updatedAt: "2026-12-17T04:30:00Z" }];
+    const findAdminForms = async (query) => (query.includes("신청 양식 2") ? rows : []);
+    const out = await adminFormElsewhere({ academyId: "a", user: admin, pageContext: page, deps: { findAdminForms } }, "이 양식");
+    expect(out.summary).toContain("마지막 저장은");
+    expect(out.summary).toContain("화면의 「저장」");
+    expect(out.links[0].path).toBe("/admin/forms/f1");
+  });
+});

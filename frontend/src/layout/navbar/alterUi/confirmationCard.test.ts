@@ -1,4 +1,4 @@
-import { confirmationBusyLine, confirmationCardState, confirmationDetails, confirmationIsDanger } from "./confirmationCard";
+import { confirmationBusyLine, confirmationCardState, confirmationDetails, confirmationIsDanger, confirmationWaitTries } from "./confirmationCard";
 
 describe("confirmation cards", () => {
   const card = {
@@ -54,5 +54,13 @@ describe("confirmationBusyLine (#1159 35R)", () => {
     expect(confirmationBusyLine({ id: "c", skillId: "manage_record_form", title: "기록 항목 만들기" } as any)).toBe(
       "기록 항목 만들기 작업을 저장하는 중이에요."
     );
+  });
+});
+
+describe("confirmationWaitTries (#753)", () => {
+  it("쓰기 카드는 게이트웨이가 끊어도 잠깐만 기다리고, 초안 스킬 카드만 오래 기다린다", () => {
+    expect(confirmationWaitTries({ id: "a", stage: "before_execute", skillId: "write_post" }, true)).toBe(3);
+    expect(confirmationWaitTries({ id: "b", stage: "before_execute", skillId: "draft" }, true)).toBe(24);
+    expect(confirmationWaitTries({ id: "c", stage: "before_execute", skillId: "draft" }, false)).toBe(3);
   });
 });

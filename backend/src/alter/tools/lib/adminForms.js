@@ -11,6 +11,7 @@ import { isSafeAppPath } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
 import { canManageAdminForm } from "../../policy/formAdminAccess.js";
 import { count, withMustSay } from "../../core/counts.js";
+import { seoulLabel } from "./wallTime.js";
 
 export const ADMIN_FORM_TYPE_LABELS = { timetable: "시간표", syllabus: "강의계획서", print: "출력" };
 
@@ -52,6 +53,7 @@ export const findAdminForms = async (ctx, name) => {
       id: String(row._id),
       title: String(row.title || ""),
       type: String(row.type || ""),
+      ...(row.updatedAt ? { savedAt: row.updatedAt } : {}),
     }));
   } catch (err) {
     logger.error(`alter admin forms: ${err.message}`);
@@ -63,7 +65,10 @@ const LIST_MAX = 12;
 
 /** 활동에서 찾지 못한 이름이 관리자 양식이면, 양식 화면에서 고치라는 결과와 바로가기. 아니면 null. */
 export const adminFormElsewhere = async (ctx, name) => {
-  const forms = await findAdminForms(ctx, name);
+  // 「이 양식」처럼 이름 없이 가리키면 지금 연 관리자 양식이다(#846 재검증).
+  const screen = screenAdminForm(ctx?.pageContext);
+  let forms = await findAdminForms(ctx, name);
+  if (!forms.length && screen) forms = await findAdminForms(ctx, screen.title);
   if (!forms.length) return null;
   const links = forms
     .slice(0, 3)
@@ -73,8 +78,10 @@ export const adminFormElsewhere = async (ctx, name) => {
   const one = forms.length === 1 ? forms[0] : null;
   const listed = forms.slice(0, LIST_MAX).map((f) => `「${f.title}」`);
   const rest = forms.length > listed.length ? ` 외 ${forms.length - listed.length}개` : "";
+  // 「이 양식 저장하고 다시 열어줘」(#846 재검증): 저장 상태·마지막 저장 시각을 함께 준다. 화면의 저장 안 한 고침은 화면 「저장」 몫.
+  const saved = one?.savedAt ? ` 저장되어 있고 마지막 저장은 ${seoulLabel(new Date(one.savedAt))}입니다. 화면에서 아직 저장하지 않은 고침은 Alter가 저장하지 않으니 화면의 「저장」을 누르라고 알리고, 바로가기로 다시 열 수 있다고 하세요.` : "";
   const what = one
-    ? `${quoteWith(one.title, "은/는")} 보드 활동 아니라 관리자 양식(${ADMIN_FORM_TYPE_LABELS[one.type] || "양식"})입니다.`
+    ? `${quoteWith(one.title, "은/는")} 보드 활동 아니라 관리자 양식(${ADMIN_FORM_TYPE_LABELS[one.type] || "양식"})입니다.${saved}`
     : `이름이 맞는 관리자 양식이 ${forms.length}개 있습니다(${listed.join(", ")}${rest}). 몇 개인지와 제목은 이 목록 그대로 답하세요.`;
   return {
     // 여러 개면 개수가 답이 지킬 수다(core/counts). 제목은 요약의 「」로 지켜진다(core/quotedName).
@@ -134,4 +141,17 @@ export const adminFormNoResponses = async (ctx, name) => {
   if (!asked) return null;
   const same = (await findAdminForms(ctx, asked)).filter((form) => squash(form.title) === squash(asked));
   return same.length ? noResponses(same[0]) : null;
+};
+
+/**
+ * 관리자 양식 화면에서 「이 양식 마감을 …로」처럼 활동 설정을 바꾸라고 할 때(#1222 재검증).
+ * 관리자 양식에는 공개·마감 같은 활동 설정이 없는데, 활동 설정은 이름으로 활동을 찾아 비슷한 이름의 다른 보드 활동
+ * 「… 신청 양식 (복사)」에 마감 카드를 냈다. 화면의 관리자 양식을 가리키면 다른 활동을 찾지 않고 이 말을 돌려준다.
+ */
+export const adminFormSettingMiss = (pageContext, target) => {
+  const screen = screenAdminForm(pageContext);
+  const asked = squash(String(target || "").replace(/[「」'"]/g, ""));
+  if (!screen || (asked && !asked.includes(squash(screen.title)))) return "";
+  const kind = ADMIN_FORM_TYPE_LABELS[screen.type];
+  return `${quoteWith(screen.title.slice(0, 60), "은/는")} 관리자 양식${kind ? `(${kind} 틀)` : ""}이라 공개·마감 같은 활동 설정이 없어 바꿀 수 없습니다. 이름이 비슷한 다른 활동을 대신 고르지 말고 이 사실을 알리세요. 마감이 필요한 응답은 보드 활동으로 만들어야 합니다.`;
 };

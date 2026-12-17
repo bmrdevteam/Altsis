@@ -69,6 +69,14 @@ export const confirmationStallMs = (
 };
 
 /**
+ * 응답이 끊긴 뒤 대화 기록에서 결과를 기다릴 횟수(5초 간격). 초안을 짓는 스킬 카드는 게이트웨이가 먼저 끊어도 서버가
+ * 끝까지 만들므로 오래 기다린다. 몇 초면 끝나는 쓰기 카드에 게이트웨이 오류가 오면 서버가 다시 켜지는 중이라 요청이
+ * 닿지 않은 것이다. 그런데도 2분 넘게 「저장하는 중」으로 잠겨 있었다(#753 42R·43R, 시험 서버 반영 시각과 겹침).
+ */
+export const confirmationWaitTries = (card: AlterConfirmationCard | null | undefined, gateway: boolean) =>
+  gateway && confirmationStallMs(card, "proceed") > 60_000 ? 24 : 3;
+
+/**
  * 확인을 누른 뒤 기다리는 동안 보일 한 줄. 모든 카드에 「30초쯤」이라 적어, 초안을 짓는 스킬 카드가 2~3분 걸릴 때
  * 멈춘 것처럼 보였다(#1159 35R). 기다리는 한도(confirmationStallMs)와 같은 기준으로 말한다.
  */
