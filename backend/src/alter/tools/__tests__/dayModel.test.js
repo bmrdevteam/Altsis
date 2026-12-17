@@ -258,7 +258,13 @@ describe("get_my_day: 월요일 아침 정리", () => {
     expect(out.error).toBeUndefined();
     expect(out.display).toMatch(/^오늘 12월 14일\(월\): 수업 2개\(첫 수업 09:50\), 일정 2건\. .*시간 겹침 1건$/);
     expect(out.clashes).toEqual(["12월 14일(월) 16:20~17:00 학부모 상담과 16:30~17:30 교직원 회의 시간이 겹침"]);
-    expect(out.firstStep).toBe(`시간 겹침: ${out.clashes[0]}`);
+    // 챙길 것은 중요도 차례(겹침 먼저), 먼저 할 한 가지는 조언과 같은 dayPlan 차례(시각이 지난 리마인더는 지금)와 까닭.
+    expect(out.links[0]).toBe(`시간 겹침: ${out.clashes[0]}`);
+    expect(out.firstStep).toBe("먼저 성적표 출력부터 하세요. 리마인더 시각이 이미 지났습니다.");
+    expect(out.summary).toMatch(/firstStep을 그대로/);
+    const facts = {};
+    await getMyDay.handler({ ...ctx, turnFacts: facts }, {});
+    expect(facts.dayClosing).toBe(out.firstStep); // 정리 답 끝 줄을 후처리가 이 줄로 맞춘다(agent/dayBriefFill.js)
     expect(out.links).toEqual(
       expect.arrayContaining([
         "마감 전 확인: 「광합성 퀴즈」(2학년 과학) 12월 15일(화) 17:00 마감, 16명 중 5명 아직 안 냄",

@@ -60,8 +60,12 @@ export const dayBrief = ({
     .join("\n\n");
 };
 
-/** 이번 턴에 지은 본문을 남긴다. 모델이 옮기다 칸을 빼면 후처리가 채운다(agent/dayBriefFill.js). */
-export const keepBrief = (turnFacts, brief) => {
+/**
+ * 이번 턴에 지은 본문과 끝 줄(먼저 할 한 가지, dayPlan firstLine)을 남긴다.
+ * 모델이 옮기다 칸을 빼거나 끝 줄을 다르게 쓰면 후처리가 맞춘다(agent/dayBriefFill.js).
+ */
+export const keepBrief = (turnFacts, brief, plan = null) => {
   if (turnFacts && brief) turnFacts.dayBrief = brief;
+  if (turnFacts && brief && plan?.firstLine) turnFacts.dayClosing = plan.firstLine.text;
   return brief;
 };
