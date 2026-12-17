@@ -147,6 +147,27 @@ describe("liveToolSet", () => {
     expect(live.afterReads(new Set(["get_my_todos", "get_my_day"]), mustRead).list.map((tool) => tool.name)).toEqual(["get_my_day", "get_my_todos", "get_student_records"]);
     expect(live.afterReads(new Set(["get_my_day"]), []).list).toHaveLength(4);
   });
+
+  test("보여 달라고만 한 하루 정리를 읽은 뒤에는 쓰기 도구를 싣지 않는다(daybrief2 r5)", () => {
+    const tools = [
+      { name: "get_my_day", readOnly: true },
+      { name: "get_student_records", readOnly: true },
+      { name: "change_setting" },
+      { name: "create_reminder" },
+    ].map((tool) => ({ ...tool, parameters: { type: "object" } }));
+    const live = liveToolSet(tools, (list) => list.map((tool) => tool.name).join(","));
+    const mustRead = [{ tool: "get_my_day", covers: [], answerOnly: true }];
+    expect(live.afterReads(new Set(), mustRead).list).toHaveLength(4);
+    expect(live.afterReads(new Set(["get_my_day"]), mustRead).list.map((tool) => tool.name)).toEqual(["get_my_day", "get_student_records"]);
+    // 앞에 부른 쓰기 도구는 기록에 이름이 있으니 남긴다.
+    expect(live.afterReads(new Set(["get_my_day", "create_reminder"]), mustRead).list.map((tool) => tool.name)).toEqual([
+      "get_my_day",
+      "get_student_records",
+      "create_reminder",
+    ]);
+    // 답만이 아닌 하루 정리(「정리해서 리마인더 만들어 줘」)는 쓰기 도구를 남긴다.
+    expect(live.afterReads(new Set(["get_my_day"]), [{ tool: "get_my_day", covers: [] }]).list).toHaveLength(4);
+  });
 });
 
 describe("「Alter가 하지 않는 일」 사실은 닫힌 갈래 도구에서도 온다(#1159 38R)", () => {
