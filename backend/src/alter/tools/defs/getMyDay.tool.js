@@ -30,6 +30,7 @@ import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, w
 import { stated, withMustSay } from "../../core/counts.js";
 import { asksDayAdvice, asksDayDetail, asksFreeTimeUse, asksLessonPrep } from "../../routing/rules/dayAsk.js";
 import { adviceAnswer, dayPlan } from "../lib/dayPlan.js";
+import { dayBrief } from "../lib/dayBrief.js";
 import { calendarWeekShift, classPrepLines, prepWeekShift, viewSpan } from "../lib/dayPrep.js";
 
 // 예전 자리에서 가져다 쓰던 곳(시험)을 위해 그대로 내보낸다.
@@ -104,7 +105,7 @@ const getMyDay = defineTool({
   include: notInEvent,
   promptHints: [
     "오늘·내일·이번 주·다음 주를 정리해 달라면 get_my_day 하나로 보세요(일정·할 일을 따로 부르지 않음). 한 주는 달력 줄의 그 주 첫날을 date로, days 7.",
-    "get_my_day 답 순서: 일정(schedule 날짜·제목 그대로) → 챙길 것(checklist 줄 그대로) → 다가오는 일(ahead) → firstStep을 먼저 하라고 권하는 한 줄.",
+    "get_my_day 정리 답: brief 본문(머리·「- 」 줄)을 그대로 옮기고 끝에 firstStep을 먼저 하라고 권하는 한 줄.",
   ],
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
@@ -286,26 +287,17 @@ const getMyDay = defineTool({
       const plan = asksDayAdvice(message) && !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
       const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
       if (plan?.steps.length) return adviceAnswer({ lead, head, plan, freeTime, busiest: busiest?.line, passed, notRead, mustSay: withMustSay(plan.ahead && EXAM_RE.test(message) ? [stated("다가오는 시험", plan.ahead)] : []) }); // 조언은 시험을 물었을 때만 시험이 꼭 말할 사실(r5: 「뭐부터」에 시험 주간을 끼워 넣는 되돌림)
-      const extrasNote = [
-        reminders.length || inbox.length ? " 리마인더(reminders)·받은 것(inbox)이 있으면 챙길 것 뒤에 한 줄씩." : "",
-        busiest ? " 한 주에서 가장 바쁜 날(busiest)을 한 줄로." : "",
-        notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "",
-      ].join("");
+      const brief = dayBrief({ schedule, days, checklist, reminders, inbox, ahead: aheadLines, classPrep: prep.lines, prepFirst: Boolean(prepStep), nextSchoolDay, busiest: busiest?.line });
+      const notReadNote = notRead.length ? ` ${notRead.join("·")}${particle(notRead[notRead.length - 1], "은/는")} 읽지 못했으니 없다고 말하지 마세요.` : "";
       return {
-        summary: `${lead}${head}. 묻는 말에 맞춰 답하세요. 무엇부터·조언·빈 시간을 물으면 일정을 늘어놓지 말고 checklist에서 2~3개를 차례대로(시각·빈 시간과 함께) 권하세요. 정리를 물으면 일정(schedule) → 챙길 것(checklist) → 다가오는 일(ahead) 순서로 짧게. 날짜·차례·일정 제목(괄호 안 이름까지)은 그대로 옮기고, 챙길 것은 checklist 줄을 그대로 쓰세요.${extrasNote}${
+        // 본문 꼴은 코드가 짓는다(lib/dayBrief.js). 모델은 묻는 말에 맞는 줄을 고르고, 정리면 본문을 그대로 옮긴다.
+        summary: `${lead}${head}. 묻는 말에 맞춰 답하세요. 무엇부터·조언·빈 시간을 물으면 일정을 늘어놓지 말고 brief의 챙길 것에서 2~3개를 차례대로(시각·빈 시간과 함께) 권하세요. 정리를 물으면 brief를 머리(**…**)와 「- 」 줄 그대로 옮기세요(번호를 붙이거나 머리를 항목으로 바꾸지 말 것).${notReadNote}${
           links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
-        }${
-          nextSchoolDay ? " 이날 수업이 없으니 nextSchoolDay(다음 수업 있는 날)도 한 줄로 말하세요." : ""
-        }${
-          prepStep
-            ? " 선생님이 수업 준비를 말했으니 다가오는 수업(classPrep)을 챙길 것보다 먼저 말하고, 평가 입력은 그다음 할 일로 두세요. 끝에 가장 가까운 수업의 다음 차시 지도안을 써 드릴지 한 줄로 물으세요."
-            : ""
-        }`,
+        }${prepStep ? " 끝에 가장 가까운 수업의 다음 차시 지도안을 써 드릴지 한 줄로 물으세요." : ""}`,
+        brief,
         display: head,
         schedule,
-        ...(nextSchoolDay ? { nextSchoolDay } : {}),
         ...(prep.lines.length ? { classPrep: prep.lines } : {}),
-        ...(checklist.length ? { checklist } : {}),
         mine,
         ...(waiting ? { waiting } : {}),
         ...(gapLines.length ? { evaluationGaps: gapLines } : {}),
