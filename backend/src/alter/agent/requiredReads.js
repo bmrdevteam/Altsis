@@ -12,6 +12,7 @@ import { asksAboutScreen } from "../core/turnImages.js";
 import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
 import { particle } from "../core/particle.js";
 import { quotedNames } from "../core/quotedName.js";
+import { viewsDayOnly } from "../routing/rules/writeAsk.js";
 
 /** 따옴표 안은 이름(할 일·글 제목)이지 시킨 일이 아니다. "'기말고사 시험지 채점' 할 일 추가"는 채점 요청이 아니다(#719). */
 const unquoted = (text) => text.replace(/'[^'\n]{1,60}'|"[^"\n]{1,60}"|‘[^’\n]{1,60}’|“[^”\n]{1,60}”|「[^」\n]{1,60}」/g, " ");
@@ -69,6 +70,9 @@ const RULES = [
     // 그날·그 기간의 학교 일정도 하루 정리에 있다(r2 db2-before-consult: 하루 정리 뒤 get_calendar·get_my_todos를 또 읽음).
     // 부른 뒤에는 이 도구들을 목록에서 뺀다(services/alterLiveTools.js afterReads).
     covers: ["get_my_todos", "get_pending_approvals", "get_my_calendar", "get_my_courses", "get_calendar"],
+    // 보여 달라·정리해 달라고만 한 말이면 하루 정리 뒤에 할 일은 답 쓰기뿐이다. 쓰기 카드는 막혀도(writeAskRefusal) 목록에 있어
+    // 「일정 정리해 줘」 뒤에 설정 바꾸기를 불러 호출이 하나 더 들었다(2026-12-17 daybrief2 r5 db2-tuesday 4.04 Alt).
+    answerOnly: viewsDayOnly,
   },
   {
     // 학교 행사 기간(기말고사·방학 등)을 두고 어떻게 할지 묻는 말. 그 행사가 언제인지·며칠 남았는지는 일정에만 있다.
@@ -114,7 +118,7 @@ const RULES = [
 
 /**
  * @param {{ message?: string, season?: unknown, toolNames?: Iterable<string>, student?: boolean, screenRead?: boolean }} input
- * @returns {{ tool: string, why: string, before?: string[], covers?: string[] }[]} before: 이 도구들을 부르기 전에 읽어야 한다. covers: 그 도구 결과에 이미 든 도구.
+ * @returns {{ tool: string, why: string, before?: string[], covers?: string[], answerOnly?: boolean }[]} before: 이 도구들을 부르기 전에 읽어야 한다. covers: 그 도구 결과에 이미 든 도구. answerOnly: 그 도구를 읽은 뒤에는 답만 쓴다(쓰기 도구를 싣지 않음).
  */
 export const requiredReads = ({ message, season, toolNames = [], student = false, screenRead = false } = {}) => {
   if (student) return [];
@@ -134,7 +138,13 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   );
   const reads = [
     ...termReads.map((read) => (evaluationFirst ? { ...read, before: ["grade_responses"] } : read)),
-    ...rules.map(({ tool, why, before, covers }) => ({ tool, why, ...(before ? { before } : {}), ...(covers ? { covers } : {}) })),
+    ...rules.map(({ tool, why, before, covers, answerOnly }) => ({
+      tool,
+      why,
+      ...(before ? { before } : {}),
+      ...(covers ? { covers } : {}),
+      ...(answerOnly?.(text) ? { answerOnly: true } : {}),
+    })),
   ];
   return reads.slice(0, 3);
 };
