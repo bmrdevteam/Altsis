@@ -163,7 +163,7 @@ describe("create_course(#1159 P1-11)", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test("턴 앞 사실: 시키는 말이면 필수 칸만 미리 알리고, 묻기만 하거나 수업 편집 화면이면 읽지 않는다", async () => {
+  test("턴 앞 사실: 시키는 말이면 꼭 필요한 값·교과목 목록과 필수 칸만 미리 알리고, 묻기만 하거나 수업 편집 화면이면 읽지 않는다", async () => {
     const note = await tool.preread(ctx(), "환경 과학 수업 새로 개설해 줘");
     expect(note).toContain("「수업 목표」");
     expect(note).not.toContain("비고");
@@ -171,6 +171,10 @@ describe("create_course(#1159 P1-11)", () => {
     expect(await tool.preread(ctx(), "내 수업 몇 개야?")).toBe("");
     expect(await tool.preread(ctx({ pageContext: { pageType: "syllabus-edit" } }), "환경 과학 수업 새로 개설해 줘")).toBe("");
     const noRequired = { ...SEASON(), formSyllabus: { data: [] } };
-    expect(await tool.preread(ctx({ season: noRequired }), "환경 과학 수업 새로 개설해 줘")).toBe("");
+    const bare = await tool.preread(ctx({ season: noRequired }), "새 수업 하나 개설해 줘");
+    expect(bare).toContain("교과목(이번 학기 목록: 과학 / 통합과학, 국어 / 공통국어)");
+    expect(bare).toContain("수강정원(limit");
+    expect(bare).not.toContain("강의계획서 필수 칸");
+    expect(note).toContain("[새 수업 개설에 꼭 필요한 값]");
   });
 });
