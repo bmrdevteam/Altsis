@@ -21,6 +21,7 @@ import {
   audienceLine,
   boardNames,
   chars,
+  countBoardPosts,
   countComments,
   dayOf,
   findPosts,
@@ -165,11 +166,14 @@ export default defineTool({
     const withCount = scanned.map((one) => ({ ...one, comments: counted.get(idText(one.post)) ?? 0 }));
     const found = (args.withComments ? withCount.filter((one) => one.comments > 0) : withCount).slice(0, LIST_MAX);
     const where = scope.length === 1 ? `「${boardLabel(scope[0].board)}」 보드` : `볼 수 있는 보드 ${scope.length}곳`;
+    // 화면 문서 탭은 최근 20개만 불러온다. 「전체 몇 건·안 읽은 몇 건」은 이 줄로 답한다(#1699).
+    const totals = scope.length === 1 ? await countBoardPosts(ctx, scope[0]) : null;
+    const totalLine = totals ? `\n이 보드 글 전체 ${totals.total}개, 그중 내가 안 읽은 글 ${totals.unread}개(문서 탭 배지와 같은 셈, 화면 목록에 불러온 글 수와 다를 수 있음).` : "";
     const what = `${args.query ? `${quoteWith(args.query, "이/가")} 들어간 ` : ""}${args.withComments ? "댓글 달린 " : ""}글`;
     if (!found.length) {
       // 조사 고정: what은 늘 "글"로 끝난다.
-      if (args.withComments) return { summary: `${where}의 최근 글 ${scanned.length}개 중 ${what}이 없습니다.` }; // 조사 고정
-      return { summary: args.query ? `${where}에서 ${what}을 찾지 못했습니다.` : `${where}에 글이 없습니다.` }; // 조사 고정
+      if (args.withComments) return { summary: `${where}의 최근 글 ${scanned.length}개 중 ${what}이 없습니다.${totalLine}` }; // 조사 고정
+      return { summary: `${args.query ? `${where}에서 ${what}을 찾지 못했습니다.` : `${where}에 글이 없습니다.`}${totalLine}` }; // 조사 고정
     }
     const head =
       args.query || args.withComments
@@ -178,7 +182,7 @@ export default defineTool({
     // 보드 글에는 반응(좋아요·공감) 기능이 없다. 물었으면 「정보 없음」이 아니라 기능이 없다고 말하게 한다(#888).
     const reactions = REACTION_RE.test(String(ctx.userMessage ?? ctx.message ?? "")) ? `\n${NO_REACTIONS}` : "";
     return {
-      summary: `${head}, 올린 시각 최신순(고정 글도 날짜순에 섞음, 본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query)).join("\n")}${reactions}`,
+      summary: `${head}, 올린 시각 최신순(고정 글도 날짜순에 섞음, 본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query)).join("\n")}${totalLine}${reactions}`,
       ...(found.length === 1
         ? { links: [{ kind: "page", title: `「${String(found[0].post.title).slice(0, 30)}」 열기`, path: postPath(idText(found[0].entry.board), idText(found[0].post)) }] }
         : {}),

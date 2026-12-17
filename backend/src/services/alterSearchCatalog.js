@@ -17,10 +17,10 @@ import {
 import {
   canViewAllRows,
   getVisibleFields,
-  isFormMember,
 } from "./altForms.js";
 import { academyTableSpecs } from "./alterSearchAcademyTables.js";
 import { listBoardsOnScreen } from "./boardList.js";
+import { isBoardAppForm, isOnBoardActivityList } from "./boardActivityList.js";
 import { isBoardMember } from "./boards.js";
 import { loadBoards, loadPosts } from "./alterSearchBoards.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
@@ -674,12 +674,10 @@ const loadForms = async ({
     )
     .limit(SEARCH_TABLE_ROW_CAP)
     .lean();
+  // 활동 탭과 같은 규칙(남의 비공개 초안·웹앱은 없음, #1701).
   return forms.filter((form) => {
     const board = boardById.get(idStr(form.board));
-    if (!board) return false;
-    const canViewAll = canViewAllRows(form, board, user, role);
-    if (form.isDraft && !canViewAll) return false;
-    return canViewAll || isFormMember(form, board, user, role);
+    return Boolean(board) && !isBoardAppForm(form) && isOnBoardActivityList(form, board, user, role);
   });
 };
 
