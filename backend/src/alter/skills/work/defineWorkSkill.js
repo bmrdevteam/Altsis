@@ -32,6 +32,10 @@ export const defineWorkSkill = (spec = {}) => {
   if (!name) throw new Error(`${id} name이 비었습니다.`);
   const flow = String(spec.flow || "").trim();
   if (flow.includes("\n")) throw new Error(`${id} flow는 한 줄이어야 합니다.`);
+  // scope: open_work 설명에 갈래 이름과 함께 적는 한 줄 범위. 이름이 비슷한 다른 일과 헷갈리는 갈래만 쓴다
+  // (admin-tools r5: 「기록 양식」 요청에 모델이 관리자 양식 갈래 formAdmin을 열었다).
+  const scope = String(spec.scope || "").trim();
+  if (scope.includes("\n")) throw new Error(`${id} scope는 한 줄이어야 합니다.`);
   const pages = (Array.isArray(spec.pages) ? spec.pages : []).map(String);
   const tools = (Array.isArray(spec.tools) ? spec.tools : []).map(String);
   const cannot = Array.isArray(spec.cannot) ? spec.cannot : [];
@@ -48,6 +52,7 @@ export const defineWorkSkill = (spec = {}) => {
     when: spec.when,
     pages,
     flow,
+    ...(scope ? { scope } : {}),
     tools,
     ...(spec.quietWhen ? { quietWhen: spec.quietWhen } : {}),
     // routing/rules/notFor.js가 도구와 같은 꼴로 읽는다(notForNote가 실린 도구와 켜진 업무 스킬을 함께 본다).

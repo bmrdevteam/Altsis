@@ -60,7 +60,7 @@ const formAdmin = defineWorkSkill({
   id: "form-admin",
   name: "관리자 양식",
   family: "formAdmin",
-  // 관리자 양식(시간표·강의계획서·출력·문서 양식) 자체를 다루는 말: 이름·복사·보관·복원.
+  scope: "시간표·강의계획서·출력·문서 양식 자체. 학교 기록 양식(학생 기록 항목)은 manage_record_form",
   when: /(양식|서식)[^.\n?]{0,40}(이름|제목|복사|사본|복제|보관|복원|되살|숨겨)|(이름|제목)[^.\n?]{0,30}(양식|서식)|(시간표|강의\s*계획서|출력|문서)\s*양식/,
   pages: ["form-editor"],
   quietWhen: formAdminQuiet, // 보드·활동 화면의 「양식」은 활동(#1353 #1412)
