@@ -58,7 +58,7 @@ const SCOPES = {
  */
 export const choosePost = async (ctx, board, query, { action = "" } = {}) => {
   const posts = await loadEditablePosts(ctx, board);
-  const found = findPost(ctx, board, posts, query);
+  const found = findPost(ctx, board, posts, query, action);
   if (!found.post || idText(found.post) === String(ctx.pageContext?.postId || "")) return found;
   const scope = SCOPES[action] ? posts.filter((post) => SCOPES[action](ctx, post)) : posts.filter((post) => isMyPost(ctx, post));
   const loose = groundedChoice(scope, found.post, {
@@ -69,7 +69,7 @@ export const choosePost = async (ctx, board, query, { action = "" } = {}) => {
 };
 
 /** "이 글"이면 지금 연 글, 제목으로 찾고, 제목이 없으면 지금 연 글, 그것도 아니면 내가 가장 최근에 고친 글. */
-const findPost = (ctx, board, posts, query) => {
+const findPost = (ctx, board, posts, query, action = "") => {
   const openId = String(ctx.pageContext?.postId || "");
   if (openId && pointsAtOpenPost(ctx.userMessage ?? ctx.message)) {
     const open = posts.find((post) => idText(post) === openId);
@@ -93,7 +93,9 @@ const findPost = (ctx, board, posts, query) => {
   const hits = exact.length ? exact : posts.filter((post) => squash(post.title).includes(text));
   if (hits.length === 1) return { post: hits[0] };
   const names = (hits.length ? hits : posts).slice(0, 6).map((post) => `「${post.title}」`).join(", ");
-  return { error: hits.length ? `어느 글인지 사용자에게 물으세요: ${names}.` : `${quoteWith(query, "이/가")} 들어간 고칠 수 있는 글이 없습니다. 고칠 수 있는 글: ${names}.` };
+  // 공개할 글을 못 찾으면 그 제목은 새 글일 수 있다(#1757 50R: 「… 글을 공개로 올려 줘」에 제목을 되물음).
+  const asNew = action === "publish" ? " 이 제목의 새 글을 공개로 올리라는 뜻이면 action create로 title·content를 넣어 부르세요(본문을 말하지 않았으면 본문만 물으세요)." : "";
+  return { error: hits.length ? `어느 글인지 사용자에게 물으세요: ${names}.` : `${quoteWith(query, "이/가")} 들어간 고칠 수 있는 글이 없습니다. 고칠 수 있는 글: ${names}.${asNew}` };
 };
 
 /**
