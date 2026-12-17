@@ -462,6 +462,28 @@ describe("runAgentLoop", () => {
     expect(result.confirmation).toEqual(card);
   });
 
+  test("확인 카드 뒤 답을 쓰는 호출에는 부르지 않은 읽기 도구를 싣지 않는다(턴 비용 기록 2026-12-17)", async () => {
+    const offered = [];
+    const card = { id: "c9", summary: "새 글을 비공개 초안으로 올립니다." };
+    let calls = 0;
+    await runAgentLoop({
+      tools: [
+        { name: "read_board_posts", readOnly: true, description: "읽기", parameters: { type: "object" }, execute: async () => ({ summary: "글 없음" }) },
+        { name: "write_post", effect: "write", description: "글", parameters: { type: "object" }, execute: async () => ({ summary: "아직 저장하지 않았습니다.", confirmation: card }) },
+      ],
+      serverCtx,
+      userMessage: "글 써 줘",
+      generate: async ({ tools, catalog }) => {
+        calls += 1;
+        offered.push({ tools: (tools || []).map((tool) => tool.name), catalog: (catalog || []).map((tool) => tool.name) });
+        if (calls === 1) return { text: "", toolCalls: [{ name: "write_post", arguments: {} }] };
+        return { text: "확인 카드를 준비했어요." };
+      },
+    });
+    expect(offered[0].tools).toEqual(["read_board_posts", "write_post"]);
+    expect(offered[1]).toEqual({ tools: ["write_post"], catalog: ["write_post"] });
+  });
+
   test("확인 카드를 낸 턴의 되묻기는 카드로 보이지 않는다(#787 재검증: 승인 뒤에도 남는 선택지)", async () => {
     const seen = [];
     let calls = 0;
