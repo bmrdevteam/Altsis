@@ -65,6 +65,11 @@ describe("학기 권한에 학년·사람을 함께 말하면 권한 예외로(a
     expect(await readyExceptionTool({ turnFacts: facts })).toContain("바로 부르세요");
     expect(opened).toEqual(["adminSetup"]);
     expect(await readyExceptionTool({ turnFacts: { hasTool: () => false, openWork: null } })).toBe("");
+    // 도구 하나만 열 수 있으면 갈래 대신 그 도구만 연다.
+    const one = [];
+    const single = { hasTool: (name) => one.includes(name), openWork: async () => { throw new Error("갈래를 열면 안 됨"); }, openTool: async (_ctx, name) => { one.push(name); return { ok: true, note: "" }; } };
+    expect(await readyExceptionTool({ turnFacts: single })).toContain("바로 부르세요");
+    expect(one).toEqual(["manage_permission_exceptions"]);
     expect(await readyExceptionTool({})).toBe("");
   });
 

@@ -79,6 +79,21 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
       display: `「${skill.name}」 도구를 열었습니다.`,
     };
   };
+  /**
+   * 닫힌 갈래에서 도구 하나만 연다. 갈래는 닫힌 채로 두어 나중에 open_work로 나머지를 열 수 있다.
+   * 미리 읽기가 부를 도구를 이미 알 때 쓴다(admin-tools r7: 권한 예외 하나 때문에 학기 준비 갈래 10개 도구 스키마가
+   * 두 번의 모델 호출에 실렸다, 4.19 Alt). @returns {Promise<{ ok: boolean, note: string }>} note는 그 도구의 미리 읽기.
+   */
+  const openTool = async (ctx, name) => {
+    if (runnable.some((tool) => tool.name === name)) return { ok: true, note: "" };
+    const skill = closed.find((one) => !open.has(one.family) && one.tools.includes(name));
+    if (!skill) return { ok: false, note: "" };
+    const { runnable: wider } = buildTurnTools({ deps: { ...deps, ...workDeps([...open, skill.family]) }, mode, skillGate });
+    const tool = wider.find((one) => one.name === name);
+    if (!tool) return { ok: false, note: "" };
+    runnable.push(tool);
+    return { ok: true, note: await loadToolPrereads({ ctx, message: ctx?.userMessage, tools: [tool] }) };
+  };
   const def = defineTool({
     name: OPEN_WORK,
     label: "업무 도구 열기",
@@ -100,6 +115,7 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
   const tool = toRuntimeTool(def, deps);
   // 도구 결과가 다음 단계에 쓸 갈래를 바로 열 때 쓴다(열거되지 않게, newTurnFacts가 turnFacts.openWork로 건넨다).
   Object.defineProperty(tool, "openFamily", { value: openFamily, enumerable: false });
+  Object.defineProperty(tool, "openTool", { value: openTool, enumerable: false });
   return tool;
 };
 
@@ -108,7 +124,7 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
  * 도구가 없으면 묻지 않게 한다(ask_user nextTool, #1197). runnable은 open_work가 갈래를 열면 도구가
  * 더해지므로 부를 때마다 본다. 열거되지 않게 두어 턴 사실을 펼쳐 쓰는 곳에 섞이지 않는다.
  */
-export const newTurnFacts = (runnable, { openWork } = {}) => {
+export const newTurnFacts = (runnable, { openWork, openTool } = {}) => {
   const facts = { studentData: false };
   Object.defineProperty(facts, "hasTool", {
     value: (name) => runnable.some((tool) => tool.name === name),
@@ -118,6 +134,11 @@ export const newTurnFacts = (runnable, { openWork } = {}) => {
   // admin-tools r2: find_settings가 「권한 예외로 가라, 없으면 open_work」를 알려 find_settings → open_work → 도구 세 단계였다.
   Object.defineProperty(facts, "openWork", {
     value: typeof openWork === "function" ? openWork : null,
+    enumerable: false,
+  });
+  // openTool(ctx, name): 갈래 전체가 아니라 그 도구 하나만 연다(위와 같은 때만). { ok, note }.
+  Object.defineProperty(facts, "openTool", {
+    value: typeof openTool === "function" ? openTool : null,
     enumerable: false,
   });
   return facts;
