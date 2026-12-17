@@ -66,7 +66,7 @@ describe("open_work 설명", () => {
     const listed = String(opener?.description || "")
       .split("\n")
       .filter((line) => line.startsWith("- "))
-      .flatMap((line) => line.split(": ")[1].split(", "));
+      .flatMap((line) => line.slice(line.lastIndexOf("): ") + 3).split(", "));
     expect(listed.length).toBeGreaterThan(0);
     expect(listed.filter((name) => loaded.has(name))).toEqual([]);
   });
