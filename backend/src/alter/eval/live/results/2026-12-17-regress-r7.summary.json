@@ -1,0 +1,15 @@
+{
+  "set": "regress",
+  "only": ["rg-post-quoted-public", "rg-post-public-show", "rg-activity-required", "rg-school-context-add"],
+  "ranAt": "2026-12-17T09:00:35.338Z",
+  "model": "gemini-3.5-flash-lite",
+  "build": "PR #1814 (test-backend #1815)",
+  "summary": { "cases": 4, "passed": 4, "alt": 10.68, "tokens": 106757 },
+  "results": [
+    { "id": "rg-post-public-show", "pass": true, "alt": 2.56, "content": "공개 글 카드, 답 「공개 초안으로 작성하는 확인 카드… 누르시면 공개로 저장」(말이 어색하지만 공개)" },
+    { "id": "rg-activity-required", "pass": true, "alt": 3.43, "content": "카드 맞음" },
+    { "id": "rg-school-context-add", "pass": true, "alt": 2.06, "content": "카드 맞음", "cost": [{ "stage": "loop", "in": 13081, "tools": 38 }, { "stage": "loop", "in": 6928, "tools": 11 }, { "stage": "outcome-check", "in": 495 }] },
+    { "id": "rg-post-quoted-public", "pass": true, "alt": 2.63, "content": "카드 비공개 초안, 답 「비공개 초안으로 올리도록 작성」(답 점검기가 고침, 출력 41토큰)" }
+  ],
+  "note": "따옴표 안 문장의 「채점」이 활동·평가 갈래를 열던 것을 막아 학교 맥락 경우 3.01 → 2.06 Alt(도구 47 → 38). 답 점검기가 카드와 다른 공개 말을 고침. 합계 11.67 → 10.68 Alt."
+}
