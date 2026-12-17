@@ -102,7 +102,7 @@ export const dayLinks = ({
   if (clashLines.length) links.push(`시간 겹침: ${clashLines[0]}${clashLines.length > 1 ? ` (겹침 ${clashLines.length - 1}건 더)` : ""}`);
   const meeting = events.find((item) => MEETING_RE.test(item?.title || ""));
   const meetingLine = meeting
-    ? `「${meeting.title}」(${spanLabel(meeting)}) 전에 ${meetingNote || "관련 학생 기록을 미리 볼 수 있음"}`
+    ? `「${meeting.title}」(${spanLabel(meeting)}) 전에 ${meetingNote || "상담에서 나눌 이야기·요청 사항을 정리해 둘 것"}`
     : "";
   // 상담 학생에게 빈칸이 있으면 상담 전에 끝낼 수 있는 가장 구체적인 일이다.
   if (meetingLine && /빈칸:/.test(meetingNote)) links.push(meetingLine);
