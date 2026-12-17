@@ -42,3 +42,18 @@ export const copiesInsteadOfDraft = (skillId, said = "") => {
 
 export const COPY_IS_TOOL =
   "활동 복사는 활동 초안으로 하지 않습니다(초안은 열린 원본에 들어가 원본이 바뀝니다). copy_activity로 복제 카드를 만드세요(사용자가 정한 복사본 이름은 name에 그대로). 복사본의 문항 순서·제목 같은 고치기는 복제 카드를 누른 뒤 그 복사본 이름으로 edit_activity를 부르고, 열린 원본은 바꾸지 마세요.";
+
+const questionKey = (field) => JSON.stringify([String(field?.type || ""), String(field?.label ?? field?.title ?? "").trim(), field?.options ?? null]);
+
+/**
+ * 활동 초안이 문항은 그대로 두고 제목·설명만 바꿨는가(#1222 46R ③).
+ * 활동 화면 초안은 화면 「저장」을 누르기 전에는 저장되지 않는데, 설명만 바꾼 초안을 넣고 「바꿨습니다」로 답했다.
+ * 제목·설명은 확인 카드(edit_activity)로 저장한다(#1744 draftsOnScreen과 같은 규칙). 문항 모양이 조금이라도 다르면 초안 그대로 둔다.
+ */
+export const keepsQuestions = (page, draft) => {
+  const now = Array.isArray(page?.currentFields) ? page.currentFields : [];
+  const next = Array.isArray(draft?.fields) ? draft.fields : null;
+  if (draft?.kind !== "activity" || page?.writeMode !== "refine" || !next || next.length !== now.length) return false;
+  if (!next.every((field, index) => questionKey(field) === questionKey(now[index]))) return false;
+  return String(draft.title ?? "") !== String(page.currentTitle ?? "") || String(draft.description ?? "") !== String(page.currentDescription ?? "");
+};
