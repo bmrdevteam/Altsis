@@ -11,6 +11,11 @@ import { tryCommitUpload } from "../services/academyStorage.js";
 import { archiveSectionHasFileKey } from "../services/archiveFileKey.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
+  archiveTeacherAccess,
+  managerCanUseArchive,
+  studentCanViewArchive,
+} from "../utils/archiveAccessLevels.js";
+import {
   FIELD_INVALID,
   FIELD_REQUIRED,
   INVALID_FILE_TYPE,
@@ -177,21 +182,20 @@ export const signArchive = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("formItemField") });
     }
 
-    const authStudent = formItem.authStudent ?? "undefined";
-    const authTeacher = formItem.authTeacher ?? "undefined";
-    const authManager = formItem.authManager ?? "undefined";
+    /* 보기 권한 값의 뜻은 utils/archiveAccessLevels.js 한 곳에서 읽는다(교사 「보기만」 포함) */
+    const teacherScope = archiveTeacherAccess(formItem).scope;
 
     /* manager with authManager permission can access */
-    if (isSchoolManager(req.user, archive.school) && authManager === "viewAndEdit") {
+    if (isSchoolManager(req.user, archive.school) && managerCanUseArchive(formItem)) {
       /* manager: allowed */
     } else if (archive.user.equals(req.user._id)) {
       /* student viewing own data */
-      if (authStudent !== "view" && authStudent !== "viewAndEdit") {
+      if (!studentCanViewArchive(formItem)) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }
     } else {
       /* teacher viewing student data */
-      if (authTeacher === "viewAndEditStudents") {
+      if (teacherScope === "all") {
         const registrationTeacher = await Registration(
           req.user.academyId
         ).findOne({
@@ -202,21 +206,12 @@ export const signArchive = async (req, res) => {
         if (!registrationTeacher) {
           return res.status(403).send({ message: PERMISSION_DENIED });
         }
-      } else if (authTeacher === "viewAndEditMyStudents") {
+      } else if (teacherScope === "mine") {
         const registrationStudent = await Registration(req.user.academyId)
           .findOne({
-            $or: [
-              {
-                school: archive.school,
-                user: archive.user,
-                teacher: req.user._id,
-              },
-              {
-                school: archive.school,
-                user: archive.user,
-                subTeacher: req.user._id,
-              },
-            ],
+            school: archive.school,
+            user: archive.user,
+            $or: [{ teacher: req.user._id }, { subTeacher: req.user._id }],
           })
           .lean();
         if (!registrationStudent) {

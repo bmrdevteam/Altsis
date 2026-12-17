@@ -189,7 +189,7 @@
 | `label` | 양식 항목 이름 | 예: `상담 기록`, `독서 기록` |
 | `dataType` | 데이터 유형 | `array` (누적) 또는 `object` (단일) |
 | `fields` | 필드 목록 | 아래 표 참고 |
-| `authTeacher` | 교사 접근 권한 | `undefined`, `viewAndEditStudents`, `viewAndEditMyStudents` |
+| `authTeacher` | 교사 접근 권한 | `undefined`, `viewAndEditStudents`, `viewAndEditMyStudents`, `viewStudents`, `viewMyStudents` |
 | `authStudent` | 학생 접근 권한 | `undefined`, `view`, `viewAndEdit` |
 | `authManager` | 관리자 접근 권한 | `undefined`, `viewAndEdit` |
 
@@ -242,6 +242,8 @@
 | 교사 (`authTeacher`) | `undefined` | 접근 불가 |
 | | `viewAndEditStudents` | 모든 학생의 기록 열람 및 편집 |
 | | `viewAndEditMyStudents` | 담당 학생의 기록만 열람 및 편집 |
+| | `viewStudents` | 모든 학생의 기록 열람만 가능 |
+| | `viewMyStudents` | 담당 학생의 기록 열람만 가능 |
 | 학생 (`authStudent`) | `undefined` | 접근 불가 |
 | | `view` | 본인 기록 열람만 가능 |
 | | `viewAndEdit` | 본인 기록 열람 및 편집 |
@@ -249,7 +251,7 @@
 | | `viewAndEdit` | 모든 학생의 기록 열람 및 편집 |
 
 > [!TIP]
-> `viewAndEditMyStudents` 옵션은 Registration에서 담당 교사(`teacher`, `subTeacher`)로 지정된 학생에 대해서만 접근을 허용합니다. 담임 교사 체계를 활용하는 학교에 적합합니다.
+> `viewAndEditMyStudents`·`viewMyStudents` 옵션은 Registration에서 담당 교사(`teacher`, `subTeacher`)로 지정된 학생에 대해서만 접근을 허용합니다. 담임 교사 체계를 활용하는 학교에 적합합니다. 문서 출력도 화면과 같은 열람 권한을 따라, 볼 수 없는 항목은 빈칸으로 나옵니다.
 
 ### 삭제된 양식 복구
 

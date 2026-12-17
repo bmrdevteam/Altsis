@@ -19,6 +19,11 @@ import {
   matchesArchiveKeyword,
 } from "../useArchiveListFilter";
 import {
+  ARCHIVE_ROW_EDIT_COLUMN,
+  archiveFieldColumns,
+  canEditArchiveItem,
+} from "../archiveColumns";
+import {
   ArchiveBulkLockBanner,
   useArchiveBulkLockStatus,
   useArchiveExcelBulkLock,
@@ -216,14 +221,13 @@ const One = (props: Props) => {
   }
 
   const formArchiveItem = formArchive();
+  // 교사 「보기만」 권한이면 표를 읽기 전용으로 보인다.
+  const canEditItem = canEditArchiveItem(
+    formArchiveItem,
+    isSchoolManager(currentUser, currentSchool?._id)
+  );
   const canEditArchive =
-    !isLoading &&
-    !!props.pid &&
-    archiveList.length > 0 &&
-    ((isSchoolManager(currentUser, currentSchool?._id) &&
-      formArchiveItem.authManager === "viewAndEdit") ||
-      formArchiveItem.authTeacher === "viewAndEditStudents" ||
-      formArchiveItem.authTeacher === "viewAndEditMyStudents");
+    !isLoading && !!props.pid && archiveList.length > 0 && canEditItem;
 
   /** Alter용: 학생당 1행 (첫 데이터 행 기준, 없으면 빈 값) */
   const getAlterArchiveRows = () => {
@@ -440,47 +444,10 @@ const One = (props: Props) => {
         fontWeight: "600",
       });
     }
-    formArchive().fields?.map((val: any) => {
-      if (visibleKeys && !visibleKeys.has(val.label)) return;
-      if (val.type === "select") {
-        arr.push({
-          text: val.label,
-          whiteSpace: "pre",
-          key: val.label,
-          type: "select",
-          option: val.options,
-        });
-      } else if (val.type === "input-number") {
-        arr.push({
-          text: val.label,
-          whiteSpace: "pre",
-          key: val.label,
-          type: "input-number",
-        });
-      } else {
-        arr.push({
-          byteCalc: true,
-          text: val.label,
-          key: val.label,
-          type: val.type,
-        });
-      }
-    });
-    arr.push({
-      text: "수정",
-      type: "rowEdit",
-      width: "72px",
-      textAlign: "center",
-      fontSize: "12px",
-      btnStyle: {
-        round: true,
-        border: true,
-        padding: "4px",
-        color: "red",
-        background: "#FFF1F1",
-      },
-      fontWeight: "600",
-    });
+    arr.push(
+      ...archiveFieldColumns(formArchive().fields, canEditItem, visibleKeys)
+    );
+    if (canEditItem) arr.push(ARCHIVE_ROW_EDIT_COLUMN);
     return arr;
   }
 
@@ -643,7 +610,7 @@ const One = (props: Props) => {
           엑셀 파일로 수정
         </Button>
       )}
-      {archiveList.length !== 0 && hasChanges && (
+      {canEditItem && archiveList.length !== 0 && hasChanges && (
         <Button
           type="solid"
           style={{
@@ -661,7 +628,9 @@ const One = (props: Props) => {
           {`변경 사항 저장 (${changedCount}명)`}
         </Button>
       )}
-    <div style={{ marginTop: "12px" }}>※ 이름을 선택하지 않고 입력한 값은 모든 사용자에게 일괄로 적용됩니다.</div>
+      {canEditItem && (
+        <div style={{ marginTop: "12px" }}>※ 이름을 선택하지 않고 입력한 값은 모든 사용자에게 일괄로 적용됩니다.</div>
+      )}
       <div style={{ marginTop: "12px" }}>
         <Table
           defaultPageBy={200}
@@ -669,7 +638,7 @@ const One = (props: Props) => {
           searchValue={keyword}
           onSearchChange={props.onSearchChange}
           searchPlaceholder="이름, 필드값 검색"
-          onChange={applyTableChange}
+          onChange={canEditItem ? applyTableChange : undefined}
           type="object-array"
           data={displayedRows}
           header={archiveHeader()}

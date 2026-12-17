@@ -5,9 +5,14 @@
 import {
   archiveEditScope,
   archiveEditorsText,
+  archiveTeacherPath,
+  archiveTeacherViewPath,
+  archiveViewableLabels,
   decideArchiveEdit,
+  decideArchiveView,
   registrationOwnsArchive,
 } from "../../src/services/archiveAuthority.js";
+import { ARCHIVE_TEACHER_LEVELS, archiveTeacherAccess } from "../../src/utils/archiveAccessLevels.js";
 import { inScope } from "../../src/alter/tools/lib/archiveWrite.js";
 
 const ME = "u-me";
@@ -87,6 +92,64 @@ test("막혔을 때 누가 고칠 수 있는지 양식 그대로 말한다", () 
   expect(archiveEditorsText(items.teacherMine)).toBe("담임·부담임 교사");
   expect(archiveEditorsText({ authManager: "viewAndEdit", authStudent: "viewAndEdit" })).toBe("학교 관리자·학생 본인");
   expect(archiveEditorsText(items.closed)).toMatch(/꺼져 있음/);
+});
+
+describe("교사 「보기만」 권한", () => {
+  const viewAll = { label: "출결 메모", authTeacher: "viewStudents" };
+  const viewMine = { label: "상담 요약", authTeacher: "viewMyStudents" };
+
+  test("권한 값은 범위와 쓰기 여부로 풀리고, 기존 값의 뜻은 그대로다", () => {
+    expect(ARCHIVE_TEACHER_LEVELS).toEqual(["undefined", "viewAndEditStudents", "viewAndEditMyStudents", "viewStudents", "viewMyStudents"]);
+    expect(archiveTeacherAccess(items.teacherAll)).toEqual({ scope: "all", canEdit: true });
+    expect(archiveTeacherAccess(items.teacherMine)).toEqual({ scope: "mine", canEdit: true });
+    expect(archiveTeacherAccess(viewAll)).toEqual({ scope: "all", canEdit: false });
+    expect(archiveTeacherAccess(viewMine)).toEqual({ scope: "mine", canEdit: false });
+    expect(archiveTeacherAccess({ authTeacher: "toString" })).toEqual({ scope: "", canEdit: false });
+    expect(archiveTeacherAccess(undefined)).toEqual({ scope: "", canEdit: false });
+  });
+
+  test("보기 경로는 있지만 쓰기 경로는 없다", () => {
+    expect(archiveTeacherViewPath(viewAll)).toBe("all");
+    expect(archiveTeacherPath(viewAll)).toBe("");
+    expect(archiveTeacherViewPath(viewMine)).toBe("mine");
+    expect(archiveTeacherPath(viewMine)).toBe("");
+    expect(archiveEditScope(viewAll, { teacher: true })).toBe("");
+    expect(archiveEditorsText(viewMine)).toMatch(/꺼져 있음/);
+  });
+
+  test("교사는 범위 안 학생만 보고, 어느 학생도 고치지 못한다", () => {
+    const homeroom = { userId: ME, studentReg: myStudent, teacher: true };
+    const other = { userId: ME, studentReg: otherStudent, teacher: true };
+    expect(decideArchiveView(viewMine, homeroom)).toEqual({ ok: true, path: "teacherMine" });
+    expect(decideArchiveView(viewMine, other)).toMatchObject({ ok: false, code: "STUDENT_OUT_OF_SCOPE" });
+    expect(decideArchiveView(viewAll, other)).toEqual({ ok: true, path: "teacherAll" });
+    expect(decideArchiveView(viewAll, { ...other, teacher: false })).toMatchObject({ ok: false, status: 403 });
+    for (const facts of [homeroom, other]) {
+      expect(decideArchiveEdit(viewAll, facts)).toMatchObject({ ok: false, code: "NO_PERMISSION_PATH" });
+      expect(decideArchiveEdit(viewMine, facts)).toMatchObject({ ok: false, code: "NO_PERMISSION_PATH" });
+    }
+  });
+});
+
+describe("decideArchiveView: 화면의 보기 규칙", () => {
+  test("학생 본인은 view·viewAndEdit 항목만, 쓰기 권한 있는 교사·관리자는 보기도 된다", () => {
+    const self = { userId: ME, self: true, studentReg: mySelf, teacher: false };
+    expect(decideArchiveView(items.teacherMine, self).ok).toBe(true);
+    expect(decideArchiveView(items.studentEdit, self).ok).toBe(true);
+    expect(decideArchiveView(items.teacherAll, self).ok).toBe(false);
+    expect(decideArchiveView(items.managerEdit, { userId: ME, manager: true, studentReg: otherStudent }).ok).toBe(true);
+    expect(decideArchiveView(items.teacherAll, { userId: ME, studentReg: otherStudent, teacher: true }).ok).toBe(true);
+    expect(decideArchiveView(items.closed, { userId: ME, studentReg: myStudent, teacher: true }).ok).toBe(false);
+  });
+
+  test("문서 출력은 볼 수 있는 항목 이름만 남긴다", () => {
+    const formArchive = [items.managerEdit, items.teacherAll, items.teacherMine, items.studentEdit, items.closed, { label: "출결 메모", authTeacher: "viewStudents" }];
+    const otherTeacher = { userId: ME, studentReg: otherStudent, teacher: true };
+    expect([...archiveViewableLabels(formArchive, otherTeacher)]).toEqual(["상담기록", "출결 메모"]);
+    const student = { userId: ME, self: true, studentReg: mySelf, teacher: false };
+    expect([...archiveViewableLabels(formArchive, student)]).toEqual(["진로 희망", "자기소개", "비공개"]);
+    expect(archiveViewableLabels(undefined, student).size).toBe(0);
+  });
 });
 
 describe("registrationOwnsArchive", () => {

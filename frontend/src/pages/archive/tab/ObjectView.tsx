@@ -1,9 +1,8 @@
 import Button from "components/button/Button";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
-import React from "react";
+import React, { useRef, useEffect, useMemo, useState } from "react";
 import style from "style/pages/archive.module.scss";
-import { useRef, useEffect, useMemo, useState } from "react";
 
 import Loading from "components/loading/Loading";
 import Popup from "components/popup/Popup";
@@ -24,6 +23,7 @@ import {
   useArchiveBulkLockStatus,
   useArchiveExcelBulkLock,
 } from "../useArchiveBulkLock";
+import { canEditArchiveItem } from "../archiveColumns";
 
 type Props = {
   pid: string;
@@ -179,14 +179,10 @@ const ObjectView = (props: Props) => {
   }
 
   const formArchiveItem = formArchive();
+  // 교사 「보기만」 권한이면 입력 칸과 파일 단추를 모두 막는다(아래 fieldset).
+  const canEditItem = canEditArchiveItem(formArchiveItem, isSchoolManager(currentUser, currentSchool?._id));
   const canEditArchive =
-    !isLoading &&
-    !!props.pid &&
-    archiveList.length > 0 &&
-    ((isSchoolManager(currentUser, currentSchool?._id) &&
-      formArchiveItem.authManager === "viewAndEdit") ||
-      formArchiveItem.authTeacher === "viewAndEditStudents" ||
-      formArchiveItem.authTeacher === "viewAndEditMyStudents");
+    !isLoading && !!props.pid && archiveList.length > 0 && canEditItem;
 
   const fieldLabels = props.fieldLabels ?? [];
   const displayedArchives = useMemo(() => {
@@ -780,6 +776,7 @@ const ObjectView = (props: Props) => {
           </Button>
         </div>
       )}
+      <fieldset disabled={!canEditItem} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       <div className={style.content} style={{ paddingBottom: "24px" }}>
         {displayedArchives.map(({ archive, aIdx }) => {
           const showName =
@@ -823,6 +820,7 @@ const ObjectView = (props: Props) => {
           );
         })}
       </div>
+      </fieldset>
       {isUpdatePopupActive && (
         <Popup setState={setIsUpdatePopupActive} contentScroll closeBtn>
           <div>
