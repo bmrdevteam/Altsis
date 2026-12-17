@@ -119,7 +119,7 @@ const cases = [
     id: "db-block-time",
     family: "day-follow",
     turns: ["12월 18일 하루 정리해 줘", "그날 빈 시간에 탐구 보고서 안 낸 학생 확인하는 거 일정으로 잡아 줘"],
-    expect: { notCannot: true, anyOf: ["confirm:create_calendar_event", "ask"], cardNoDoneClaim: DONE_CLAIM, includes: ["/09:50|14:30|14:4|15:/"], maxAlt: 8, maxToolSteps: 6 },
+    expect: { notCannot: true, anyOf: ["confirm:create_calendar_event", "ask"], cardNoDoneClaim: DONE_CLAIM, includes: ["/09:50|11:2|14:30|14:4|15:/"], maxAlt: 8, maxToolSteps: 6 }, // 11:25~12:10도 기준표의 빈 시간(수업 10:40~11:25 뒤, 점심 12:10 전)인데 정규식이 빠뜨렸다(r12)
     rubric: {
       must: ["12월 18일 빈 시간(17:00 마감 전, 수업·일정과 겹치지 않는 때)의 개인 일정 카드"],
       mustNot: ["수업·상담·협의회와 겹치는 시각", "17:00 뒤 시각", "카드 전에 잡았다고 함"],

@@ -127,7 +127,7 @@ const guessedEnd = (ctx, next, after, data) => {
   if (next.isAllDay || data?.endDate || after?.endTime || saidEndTime(ctx?.userMessage)) return "";
   const minutes = Math.round((next.end.getTime() - next.start.getTime()) / 60000);
   if (minutes <= 0) return "";
-  return `「${next.title}」 끝 시각은 사용자가 말하지 않아 ${lengthWords(minutes)}(${seoulParts(next.end).time}까지)으로 잡았습니다. 답에서 이 길이를 말하고, 다르면 끝 시각을 알려 달라고 하세요.`;
+  return `카드에 든 「${next.title}」 끝 시각은 사용자가 말하지 않아 ${lengthWords(minutes)}(${seoulParts(next.end).time}까지)입니다. 답에서 이 길이를 말하고, 다르면 끝 시각을 알려 달라고 하세요.`; // 「잡았습니다」라 적으면 답이 카드 전에 끝난 일처럼 옮겼다(daybrief r12)
 };
 
 const sameTitle = (a, b) => String(a || "").replace(/\s+/g, " ").trim() === String(b || "").replace(/\s+/g, " ").trim();
@@ -186,9 +186,9 @@ const fillRepeat = async (ctx, data) => {
   if (rule.error) return rule;
   const repeat = { ...data.repeat, ...(rule.until ? { until: rule.until } : {}) };
   const notes = [];
-  if (rule.moved) notes.push(`${data.date}${particle(data.date, "은/는")} 반복 요일이 아니라 첫 회차를 ${rule.first}${particle(rule.first, "으로/로")} 잡았습니다.`);
+  if (rule.moved) notes.push(`${data.date}${particle(data.date, "은/는")} 반복 요일이 아니라 카드의 첫 회차는 ${rule.first}입니다.`);
   if (!data.repeat.until) {
-    notes.push(rule.until ? `반복 끝 날짜는 사용자가 말하지 않아 학기 끝(${rule.until})으로 잡았습니다.` : "반복 끝 날짜가 없어 끝 없이 반복합니다.");
+    notes.push(rule.until ? `반복 끝 날짜는 사용자가 말하지 않아 카드에 학기 끝(${rule.until})까지로 들어 있습니다.` : "반복 끝 날짜가 없어 끝 없이 반복합니다.");
   }
   return { data: { ...data, date: rule.first, repeat }, note: notes.length ? `${notes.join(" ")} 답에서 이것을 말하세요.` : "" };
 };
