@@ -3,15 +3,17 @@
 .thread_link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  padding: 2px 8px;
+  gap: 6px;
+  height: 30px;
+  margin-top: 6px;
+  padding: 0 10px 0 8px;
+  box-sizing: border-box;
   border: var(--border-default);
-  border-radius: 12px;
-  background: var(--background-color);
+  border-radius: 15px;
+  background: var(--background-secondary, var(--component-color));
   color: var(--accent-1);
+  font-family: inherit;
   font-size: 12px;
-  font-weight: 600;
   cursor: pointer;
   align-self: flex-start;
 
@@ -20,9 +22,20 @@
   }
 }
 
+.thread_link_count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary-text-color, var(--accent-1));
+}
+
 .thread_link_time {
-  font-weight: 400;
   color: var(--accent-3);
+}
+
+.thread_link_chevron {
+  color: var(--accent-3);
+  font-size: 15px;
+  line-height: 1;
 }
 
 .panel {
@@ -183,4 +196,13 @@
 .composer {
   border-top: var(--border-default);
   padding: 8px 10px;
+}
+
+/* 넓은 채팅 칸(PC, 시안 A): 스레드를 대화 위에 덮지 않고 오른쪽 380px 패널로 붙인다.
+ * 대화 쪽 여백은 boardChat.module.scss가 data-thread-open을 보고 비운다. */
+@container boardChat (min-width: 900px) {
+  .panel {
+    width: 380px;
+    box-shadow: none;
+  }
 }
