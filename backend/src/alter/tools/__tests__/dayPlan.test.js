@@ -1,4 +1,5 @@
 import { adviceAnswer, dayPlan, PLAN_LIMIT } from "../lib/dayPlan.js";
+import { saidSpanDays } from "../lib/dayPrep.js";
 import { asksDayAdvice, asksDayDetail, asksDayView } from "../../routing/rules/dayAsk.js";
 
 // 2026-12-17 daybrief r2: 조언 질문에도 하루 전체를 늘어놓고, 먼저 할 것은 늘 겹침 조정이었다.
@@ -109,5 +110,14 @@ describe("그날 한 가지만 묻는 말(asksDayDetail): 시험 소식을 끼�
   });
   test.each(["다음 주 12월 21일부터 25일까지 한눈에 정리해 줘", "12월 18일 하루 정리해 줘", "내일 3시에 회의 일정 추가해 줘"])("%s → 아님", (text) => {
     expect(asksDayDetail(text)).toBe(false);
+  });
+});
+
+describe("말한 기간을 읽을 날로(saidSpanDays)", () => {
+  test("달 없이 말한 끝날·해 넘김·7일 넘는 기간", () => {
+    expect(saidSpanDays("다음 주 12월 21일부터 25일까지 한눈에 정리해 줘", "2026-12-17")).toEqual({ from: "2026-12-21", days: 5 });
+    expect(saidSpanDays("12월 30일~1월 2일 일정 정리해 줘", "2026-12-17")).toEqual({ from: "2026-12-30", days: 4 });
+    expect(saidSpanDays("12월 1일부터 12월 20일까지 정리해 줘", "2026-12-17")).toBeNull();
+    expect(saidSpanDays("12월 18일 하루 정리해 줘", "2026-12-17")).toBeNull();
   });
 });

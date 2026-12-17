@@ -29,7 +29,7 @@ import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, w
 import { stated, withMustSay } from "../../core/counts.js";
 import { asksDayAdvice, asksDayDetail, asksLessonPrep } from "../../routing/rules/dayAsk.js";
 import { adviceAnswer, dayPlan } from "../lib/dayPlan.js";
-import { calendarWeekShift, classPrepLines, prepWeekShift } from "../lib/dayPrep.js";
+import { calendarWeekShift, classPrepLines, prepWeekShift, viewSpan } from "../lib/dayPrep.js";
 
 // 예전 자리에서 가져다 쓰던 곳(시험)을 위해 그대로 내보낸다.
 export { calendarWeekShift, classPrepLines, dayLinks, evaluationGapLines, examClasses, nextSchoolDayLine, notStartedLabels, prepWeekShift, studentGapNote };
@@ -112,10 +112,9 @@ const getMyDay = defineTool({
       return { summary: "사용자 정보가 없습니다.", error: "사용자 정보가 없습니다." };
     }
     const today = seoulParts(ctx.now ? new Date(ctx.now) : new Date()).date;
-    const from = rawArgs.date && seoulDateTime(rawArgs.date, "00:00") ? rawArgs.date : today;
-    const days = Number.isInteger(rawArgs.days) ? Math.min(7, Math.max(1, rawArgs.days)) : 1;
     const message = ctx.userMessage ?? ctx.message ?? "";
-    const calendarStart = rawArgs.shifted ? "" : calendarWeekShift({ from, days, today, message });
+    const { from, days, said } = viewSpan(rawArgs, today, message);
+    const calendarStart = rawArgs.shifted || said ? "" : calendarWeekShift({ from, days, today, message });
     if (calendarStart) {
       const week = await getMyDay.handler(ctx, { date: calendarStart, days: 7, shifted: true });
       if (week?.error) return week;
@@ -127,7 +126,7 @@ const getMyDay = defineTool({
         mustSay: [stated("이번 주 기준", `${dayLabel(calendarStart)}~${dayLabel(addDays(calendarStart, 6))}(캘린더 화면과 같은 일~토)`), ...(week.mustSay || [])],
       };
     }
-    const shiftTo = rawArgs.shifted ? "" : prepWeekShift({ from, days, today, message });
+    const shiftTo = rawArgs.shifted || said ? "" : prepWeekShift({ from, days, today, message });
     if (shiftTo) {
       const next = await getMyDay.handler(ctx, { date: shiftTo, days: 5, shifted: true });
       if (next?.error) return next;

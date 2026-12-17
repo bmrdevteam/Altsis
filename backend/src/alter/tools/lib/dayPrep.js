@@ -3,7 +3,8 @@
  */
 
 import { addDays, eventSpan, spanLabel } from "./dayAgenda.js";
-import { asksPrep, saysThisWeek } from "../../routing/rules/dayAsk.js";
+import { seoulDateTime } from "./wallTime.js";
+import { asksPrep, saidDaySpan, saysThisWeek } from "../../routing/rules/dayAsk.js";
 
 /** YYYY-MM-DD의 요일(0=일). 날짜만 셈하므로 시간대와 상관없다. */
 export const weekdayOf = (date) => {
@@ -68,3 +69,35 @@ export const calendarWeekShift = ({ from, days, today, message }) => {
   return from <= today && addDays(from, days - 1) >= today ? start : "";
 };
 
+const nearKey = (month, day, today) => {
+  const year = Number(String(today).slice(0, 4));
+  const keys = [year - 1, year, year + 1].map((y) => `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
+  const gap = (key) => Math.abs(Date.parse(key) - Date.parse(today));
+  return keys.filter((key) => !Number.isNaN(Date.parse(key))).sort((a, b) => gap(a) - gap(b))[0] || "";
+};
+
+/**
+ * 사용자가 말한 기간(「12월 21일부터 25일까지」)을 읽을 첫날과 날 수로. 모델이 준 date·days보다 앞선다
+ * (r6 db-week: 21~25일을 물었는데 달력 한 주 20~26일로 읽음). 7일이 넘거나 거꾸로면 null(모델 인자를 그대로 씀).
+ * @returns {{ from: string, days: number } | null}
+ */
+export const saidSpanDays = (message, today) => {
+  const span = saidDaySpan(message);
+  const from = span && nearKey(span.month, span.day, today);
+  let to = span && nearKey(span.endMonth, span.endDay, today);
+  if (!from || !to) return null;
+  if (to < from) to = `${Number(to.slice(0, 4)) + 1}${to.slice(4)}`;
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+  return days >= 1 && days <= 7 ? { from, days } : null;
+};
+
+/**
+ * get_my_day가 읽을 첫날·날 수. 사용자가 말한 기간이 모델 인자보다 앞서고(said), 그다음 모델의 date·days(1~7), 없으면 오늘 하루.
+ * 기간 바꾸기(shifted)로 다시 부른 것은 말한 기간을 보지 않는다.
+ */
+export const viewSpan = (args = {}, today, message) => {
+  const said = args.shifted ? null : saidSpanDays(message, today);
+  const from = said?.from || (args.date && seoulDateTime(args.date, "00:00") ? args.date : today);
+  const days = said?.days || (Number.isInteger(args.days) ? Math.min(7, Math.max(1, args.days)) : 1);
+  return { from, days, said };
+};
