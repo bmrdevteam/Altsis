@@ -94,15 +94,16 @@ export default defineTool({
       }))
       .filter((item) => item.label)
       .slice(0, 6);
-    // 고를 것이 하나뿐이면 묻지 않는다. 같은 카드를 두 번 다시 부르다 멈췄다(2026-12-16 기준선 3회차).
-    // 다만 allowText: true로 부른 카드는 고르기가 아니라 적어 받는 질문(제목·본문 같은 값)이라 보기 하나여도 묻는다:
-    // 막으면 모델이 같은 질문을 다시 부르다 글로 물었다(newtools 8회차 lib-create-bare 6.05 Alt).
-    const only = options.length === 1 && rawArgs.allowText !== true && options[0];
-    if (only) {
-      const note = `고를 것이 「${only.label}」 하나뿐이라 묻지 않았습니다. 그것으로 이어서 하고, 답에서 무엇으로 했는지 밝히세요. 고르기가 아니라 값을 적어 받아야 하면 allowText: true로 부르세요.`;
+    // 보기 하나: 찾은 대상(ref)이 하나뿐이면 고를 것이 없으니 묻지 않고 이어 하게 한다(2026-12-16 기준선 3회차, 보드 하나).
+    // ref 없는 보기 하나(「지침 작성하기」)는 고르기가 아니라 적어 받는 질문이라 적는 칸을 열어 묻는다. 막으면 모델이
+    // allowText를 붙여 같은 질문을 다시 불렀다(newtools r13·r14 lib-create-bare 3.23 Alt, 두 단계).
+    const only = options.length === 1 && options[0];
+    if (only?.ref && rawArgs.allowText !== true) {
+      const note = `고를 것이 「${only.label}」 하나뿐이라 묻지 않았습니다. 그것으로 이어서 하고, 답에서 무엇으로 했는지 밝히세요.`;
       return { summary: note, error: note };
     }
-    if (!question || options.length < (rawArgs.allowText === true ? 1 : 2)) {
+    const writeIn = Boolean(only);
+    if (!question || options.length < (rawArgs.allowText === true || writeIn ? 1 : 2)) {
       return { summary: "질문과 선택지 두 개 이상이 필요합니다.", error: "질문과 선택지 두 개 이상이 필요합니다." };
     }
     // 이 턴에 읽은 지금 값(설정의 현재 상태)은 고르는 데 필요한 사실이다. 질문에 없으면 카드에 붙인다.
@@ -118,7 +119,7 @@ export default defineTool({
         options,
         multiple: rawArgs.multiple === true,
         // 후보가 보기보다 많으면 직접 입력은 꼭 연다.
-        allowText: rawArgs.allowText !== false || Boolean(poolLine),
+        allowText: rawArgs.allowText !== false || Boolean(poolLine) || writeIn,
         // 화면이 "알아서 정해 줘" 버튼을 함께 보인다. 이름이 여럿 맞아 사람을 고르는 카드에서는 뺀다(#796):
         // 누구를 넣을지 Alter가 아무나 고르면 안 된다.
         decideForMe: !ctx.turnFacts?.candidatePool,
