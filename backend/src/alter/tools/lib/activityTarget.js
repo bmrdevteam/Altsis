@@ -11,6 +11,7 @@ import { AltForm } from "../../../models/index.js";
 import { seoulLabel } from "./wallTime.js";
 import { adminFormSettingMiss } from "./adminForms.js";
 import { quoteWith } from "../../core/particle.js";
+import { quotedNames } from "../../core/quotedName.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 
@@ -98,4 +99,27 @@ export const pointedActivity = async (ctx, target) => {
   if (!newest) return { text: "" };
   const made = form.createdAt ? seoulLabel(form.createdAt) : "";
   return { text: String(form._id), note: `내가 가장 최근에 만든 활동 「${String(form.title || "").slice(0, 40)}」입니다${made ? `(${made} 만듦)` : ""}.` };
+};
+
+/**
+ * 이름으로 못 찾은 활동을 대신 정한다(#1447 화면 대체, #1222 46R).
+ * ① 사용자가 따옴표로 부른 이름으로 다시 찾는다(모델이 target을 잘못 옮긴 경우).
+ * ② 그래도 없으면 연 화면의 활동으로 정하되, 사용자가 따옴표로 부른 이름이 있는데 그 이름이 화면 활동 제목과 겹치지 않으면 대신 고르지 않는다
+ *    (46R: 「퀴즈」의 설명·마감 한 요청에서 마감 카드가 연 화면의 「투표」를 겨냥했다).
+ * @param {(ctx: object, text: string) => Promise<object[]>} find 활동 찾기(settingsCatalog findEditableActivities)
+ * @returns {Promise<{ rows: object[], note?: string }>}
+ */
+export const activityInsteadOfMiss = async (ctx, text, find) => {
+  const said = quotedNames(ctx?.userMessage || ctx?.message || "").filter((name) => squash(name).length >= 2 && squash(name) !== squash(text));
+  for (const name of said) {
+    const rows = await find(ctx, name);
+    if (rows.length || rows.blocked) return { rows, note: `사용자가 부른 ${quoteWith(name.slice(0, 40), "으로/로")} 찾았습니다.` };
+  }
+  const screenId = String(ctx?.pageContext?.formId || "").trim();
+  if (!ID_RE.test(screenId) || screenId === String(text || "").trim()) return { rows: [] };
+  const rows = await find(ctx, screenId);
+  const title = squash(rows[0]?.form?.title);
+  const fits = (name) => Boolean(title) && (title.includes(squash(name)) || squash(name).includes(title));
+  if (said.length && !said.some(fits)) return { rows: [] };
+  return { rows, note: `「${String(text).slice(0, 40)}」 이름으로는 찾지 못해 지금 연 화면의 활동으로 정했습니다.` };
 };
