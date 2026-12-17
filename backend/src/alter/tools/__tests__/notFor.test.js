@@ -5,7 +5,10 @@ import { writeAskRefusal } from "../../routing/rules/writeAsk.js";
 
 describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
   test("폐강은 manage_course 일이 아니라고 알아본다. 새 수업 개설은 이제 create_course가 하니 막지 않는다(#1159 P1-11)", () => {
-    expect(unsupportedAsks(manageCourse, "2학년 과학 수업을 폐강해 줘. 수강생은 그대로 두고.")[0]).toMatch(/폐강·삭제는 Alter가 하지 않습니다/);
+    expect(unsupportedAsks(manageCourse, "2학년 과학 수업을 폐강해 줘. 수강생은 그대로 두고.")[0]).toMatch(/수업 폐강\(수강생을 둔 채 수업만 닫기\)은 Altsis에 없는 기능/);
+    // 지우기는 이제 manage_course delete가 한다(#1159 42R).
+    expect(unsupportedAsks(manageCourse, "'[피클 시험] 42R 국어' 수업을 삭제해 줘")).toEqual([]);
+    expect(unsupportedAsks(manageCourse, "폐강된 걸로 치고 그 수업 지워 줘")).toEqual([]);
     expect(unsupportedAsks(manageCourse, "다음 학기에 '환경 과학' 수업을 화요일 3교시, 정원 15명, 과학실에서 새로 개설해 줘.")).toEqual([]);
   });
 
