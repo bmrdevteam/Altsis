@@ -227,10 +227,13 @@ const CARD_ROWS = 12;
  * 카드 표는 12줄까지라 넘치는 문항은 마지막 줄에 수만 적는다.
  */
 export const activityCardTable = ({ boardName, spec, body, publish = false }) => {
+  // 공개·마감은 문항과 따로 한 줄에(#1758: 마감이 저장되는데 카드에 없어 누르기 전에 확인할 수 없었다). 말하지 않은 값은 「지정 안 함」.
+  const when = (value) => (value ? seoulLabel(new Date(value)) : "지정 안 함");
   const head = [
     { label: "보드", value: boardName },
-    { label: "종류", value: `${KIND_LABEL[spec.kind || "general"]} · ${publish ? "바로 공개" : "비공개 초안"}` },
+    { label: "종류", value: KIND_LABEL[spec.kind || "general"] },
     { label: "제목", value: body.title },
+    { label: "공개·기간", value: `${publish ? "바로 공개" : "비공개 초안"} · 시작 ${when(body.settings.openAt)} · 마감 ${when(body.settings.closeAt)}` },
   ];
   const asked = body.fields.filter((field) => field.type !== "content");
   const room = CARD_ROWS - head.length;

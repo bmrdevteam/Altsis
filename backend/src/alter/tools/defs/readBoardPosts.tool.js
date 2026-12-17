@@ -23,6 +23,7 @@ import {
   chars,
   countBoardPosts,
   countComments,
+  countReaders,
   dayOf,
   findPosts,
   ID_RE,
@@ -32,6 +33,7 @@ import {
   loadReadableBoards,
   oneLine,
   pickPost,
+  readerBits,
   postPath,
   titleHitCounts,
   visiblePosts,
@@ -39,6 +41,9 @@ import {
 } from "../lib/boardPosts.js";
 
 const REACTION_RE = /(반응|좋아요|공감|리액션|이모지|reaction|like)/i;
+// 글마다 읽은 사람 수를 늘 센다(#1759). 셈이 없으니 「아무도 안 읽은 글」을 근거 없이 「없습니다」로 단정했다.
+export const READ_STATUS_NOTE =
+  "읽은 사람 수는 공개 글을 작성자가 아닌 사람이 연 기록입니다(비공개 초안은 작성자만 봄). 「아무도 안 읽은 글」은 「작성자 말고 읽은 사람 0명」인 글이고, 위는 최근 글만 본 것입니다.";
 export const NO_REACTIONS =
   "보드 글에는 반응(좋아요·공감) 기능이 없습니다. 반응 수를 물었으면 표에 「정보 없음」으로 두지 말고 보드 글에는 반응 기능이 없다고 한 줄로 말하세요.";
 
@@ -61,6 +66,7 @@ const readOne = async (ctx, { post, entry }) => {
   const body = String(post.content || "");
   const shown = body.length > READ_MAX ? `${body.slice(0, READ_MAX)}\n…(뒤 ${chars(body.slice(READ_MAX))}자 생략)` : body;
   const { count, rows } = await loadComments(ctx, post);
+  const readLine = readerBits(post, await countReaders(ctx, [post]));
   // 댓글은 쓴 사람·시각과 함께 그대로 준다(질문 모으기·답 공지 초안의 근거, #772). 답글은 ↳로 표시.
   const comments = rows.map(
     (row) => `- ${row.parentComment ? "↳ " : ""}${row.authorName || "이름 없음"}(${seoulLabel(row.createdAt)}): ${oneLine(row.content, 300)}`
@@ -68,7 +74,7 @@ const readOne = async (ctx, { post, entry }) => {
   const head = [
     `「${boardLabel(entry.board)}」 보드의 ${post.isDraft ? "비공개 초안" : "글"} 「${post.title}」`,
     `${post.authorName || "작성자 모름"} · ${dayOf(post.createdAt)} · 본문 ${chars(body)}자 · 댓글 ${count}개 · 조회 ${Number(post.viewCount) || 0}회`,
-    `${audienceLine(post)}. 누가 읽었는지는 기록이 없습니다.`,
+    `${audienceLine(post)}.${readLine ? ` ${readLine}(누가 읽었는지 이름은 알려 주지 않음).` : ""}`,
   ].join("\n");
   const tail = count
     ? `\n댓글${count > rows.length ? `(최근 ${rows.length}개)` : ""}:\n${comments.join("\n")}`
@@ -164,7 +170,9 @@ export default defineTool({
     const scanned = visiblePosts(await findPosts(ctx, filter, args.withComments ? COMMENT_SCAN : LIST_MAX * 3, { newest: true }), scope, ctx);
     const counted = await countComments(ctx, (args.withComments ? scanned : scanned.slice(0, LIST_MAX)).map((one) => one.post._id));
     const withCount = scanned.map((one) => ({ ...one, comments: counted.get(idText(one.post)) ?? 0 }));
-    const found = (args.withComments ? withCount.filter((one) => one.comments > 0) : withCount).slice(0, LIST_MAX);
+    const picked = (args.withComments ? withCount.filter((one) => one.comments > 0) : withCount).slice(0, LIST_MAX);
+    const readers = await countReaders(ctx, picked.map((one) => one.post));
+    const found = picked.map((one) => ({ ...one, readers }));
     const where = scope.length === 1 ? `「${boardLabel(scope[0].board)}」 보드` : `볼 수 있는 보드 ${scope.length}곳`;
     // 화면 문서 탭은 최근 20개만 불러온다. 「전체 몇 건·안 읽은 몇 건」은 이 줄로 답한다(#1699).
     const totals = scope.length === 1 ? await countBoardPosts(ctx, scope[0]) : null;
@@ -182,7 +190,7 @@ export default defineTool({
     // 보드 글에는 반응(좋아요·공감) 기능이 없다. 물었으면 「정보 없음」이 아니라 기능이 없다고 말하게 한다(#888).
     const reactions = REACTION_RE.test(String(ctx.userMessage ?? ctx.message ?? "")) ? `\n${NO_REACTIONS}` : "";
     return {
-      summary: `${head}, 올린 시각 최신순(고정 글도 날짜순에 섞음, 본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query)).join("\n")}${totalLine}${reactions}`,
+      summary: `${head}, 올린 시각 최신순(고정 글도 날짜순에 섞음, 본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query)).join("\n")}${totalLine}${reactions}${readers?.size ? `\n${READ_STATUS_NOTE}` : ""}`,
       ...(found.length === 1
         ? { links: [{ kind: "page", title: `「${String(found[0].post.title).slice(0, 30)}」 열기`, path: postPath(idText(found[0].entry.board), idText(found[0].post)) }] }
         : {}),
