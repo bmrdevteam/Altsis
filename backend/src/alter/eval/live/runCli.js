@@ -18,7 +18,8 @@ import readline from "node:readline";
 import { EVAL_CASE_SETS } from "./cases/index.js";
 import { FAMILIES } from "./cases/baseline.js";
 import { parseSse } from "./liveEval.js";
-import { checkCase, judgePacket, summarizeQuality } from "./qualityScore.js";
+import { runEvalCase } from "./caseRun.js";
+import { summarizeQuality } from "./qualityScore.js";
 
 const argOf = (name, fallback = "") => {
   const i = process.argv.indexOf(`--${name}`);
@@ -140,50 +141,10 @@ const main = async () => {
 
   const results = [];
   for (const testCase of cases) {
-    const messages = testCase.turns || [testCase.message];
-    const history = [...(testCase.history || [])];
-    const turns = [];
-    let last = { done: null, error: "" };
-    for (const message of messages) {
-      last = await turnOnce(message, history, testCase);
-      const answer = String(last.done?.message ?? last.done?.text ?? "");
-      turns.push({
-        message,
-        answer,
-        steps: last.steps,
-        tools: last.tools,
-        confirmation: last.done?.confirmation
-          ? {
-              skill: last.done.confirmation.skillId || last.done.confirmation.skill,
-              summary: last.done.confirmation.summary,
-              details: last.done.confirmation.details,
-              steps: last.done.confirmation.steps,
-            }
-          : undefined,
-        ask: last.done?.ask?.question,
-        draft: last.done?.draft
-          ? { kind: last.done.draft.kind, title: last.done.draft.title, content: String(last.done.draft.content || "").slice(0, 4000) }
-          : undefined,
-        model: last.done?.model || undefined,
-        tokens: Number(last.done?.tokenUsage?.total || last.done?.tokenUsage?.totalTokens || 0) || 0,
-        toolSteps: Number(last.done?.toolSteps) || 0,
-        stop: last.done?.stop?.rule || undefined,
-        ms: last.ms,
-        error: last.error || undefined,
-      });
-      history.push({ role: "user", content: message }, { role: "assistant", content: answer || last.done?.confirmation?.summary || "" });
-      if (last.error) break;
-    }
-    const run = {
-      tokens: turns.reduce((sum, t) => sum + (t.tokens || 0), 0),
-      toolSteps: turns.reduce((sum, t) => sum + (t.toolSteps || 0), 0),
-      stop: turns.map((t) => t.stop).filter(Boolean).pop() || "",
-    };
-    const score = checkCase(testCase, { done: last.done, error: last.error, ...run });
-    const packet = judgePacket(testCase, { done: last.done, error: last.error, tools: score.tools });
-    results.push({ ...score, from: testCase.from, check: testCase.check, turns, packet });
-    const cost = `${score.alt} Alt · 단계 ${score.toolSteps}${score.stop ? ` · 멈춤 ${score.stop}` : ""}`;
-    console.log(`${score.pass ? "✓" : "✗"} ${testCase.id} (${cost})${score.reasons.length ? ` — ${score.reasons.join(", ")}` : ""}`);
+    const result = await runEvalCase(testCase, turnOnce);
+    results.push(result);
+    const cost = `${result.alt} Alt · 단계 ${result.toolSteps}${result.stop ? ` · 멈춤 ${result.stop}` : ""}`;
+    console.log(`${result.pass ? "✓" : "✗"} ${testCase.id} (${cost})${result.reasons.length ? ` — ${result.reasons.join(", ")}` : ""}`);
   }
 
   const summary = summarizeQuality(results, FAMILIES);

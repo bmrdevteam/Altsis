@@ -1,7 +1,7 @@
 /**
  * One usage shape for every provider. Cost views read these four counts.
  * @param {object|null|undefined} usage
- * @returns {{ promptTokens: number, candidatesTokens: number, thoughtsTokens: number, totalTokens: number } | null}
+ * @returns {{ promptTokens: number, candidatesTokens: number, thoughtsTokens: number, totalTokens: number, cachedTokens?: number } | null}
  */
 export const normalizeUsage = (usage) => {
   if (!usage || typeof usage !== "object") return null;
@@ -21,6 +21,14 @@ export const normalizeUsage = (usage) => {
       usage.thoughtsTokenCount ??
       0
   );
+  // 입력 중 제공자 캐시에서 읽은 토큰(Gemini 묵시적 캐시·OpenAI 자동 캐시·Anthropic 캐시 읽기). promptTokens 안에 든 수다.
+  const cachedTokens = Number(
+    usage.cachedTokens ??
+      usage.cachedContentTokenCount ??
+      usage.prompt_tokens_details?.cached_tokens ??
+      usage.cache_read_input_tokens ??
+      0
+  );
   const explicitTotal =
     usage.totalTokens ?? usage.total_tokens ?? usage.totalTokenCount;
   const totalTokens =
@@ -30,6 +38,7 @@ export const normalizeUsage = (usage) => {
     candidatesTokens: Number.isFinite(candidatesTokens) ? candidatesTokens : 0,
     thoughtsTokens: Number.isFinite(thoughtsTokens) ? thoughtsTokens : 0,
     totalTokens: Number.isFinite(totalTokens) ? totalTokens : 0,
+    ...(Number.isFinite(cachedTokens) && cachedTokens > 0 ? { cachedTokens } : {}),
   };
 };
 

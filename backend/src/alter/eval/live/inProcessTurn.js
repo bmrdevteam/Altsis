@@ -1,0 +1,57 @@
+/**
+ * 서버 측정(serverLiveRun.js)의 턴: POST /api/ai/alter와 같은 처리기를 서버 안에서 저장 없이 부르고,
+ * 명령줄 도구(runCli.js)의 HTTP 턴과 같은 꼴 { done, error, steps, tools }로 돌려준다.
+ * 처리기는 부르는 쪽(routes/alterEvalRunsHandler.js)이 넣는다(측정 코드가 routes를 모르게).
+ */
+import { parseSse } from "./liveEval.js";
+
+/** 턴 처리기의 응답을 모으는 가짜 응답. SSE 줄과 JSON 응답 둘 다 받는다. */
+export const collectingResponse = () => {
+  let body = "";
+  let json = null;
+  let statusCode = 200;
+  const res = {
+    headersSent: false,
+    setHeader() {},
+    flushHeaders() {
+      res.headersSent = true;
+    },
+    write(chunk) {
+      body += String(chunk);
+      return true;
+    },
+    end() {},
+    on() {},
+    status(code) {
+      statusCode = code;
+      return res;
+    },
+    send(data) {
+      json = data;
+      res.headersSent = true;
+      return res;
+    },
+  };
+  return { res, read: () => ({ statusCode, body, json }) };
+};
+
+/** 같은 턴 처리기를 서버 안에서 부르고, runCli의 HTTP 턴과 같은 꼴로 돌려준다. */
+export const inProcessTurn = (handler) => async ({ user, seasonId, message, history, context }) => {
+  const { res, read } = collectingResponse();
+  const req = { user, body: { season: seasonId, skill: "agent", message, history, context, persist: false } };
+  await handler(req, res);
+  const { statusCode, body, json } = read();
+  const events = parseSse(body);
+  let done = events.find((e) => e.event === "done")?.data || null;
+  let error = events.find((e) => e.event === "error")?.data?.message || "";
+  if (!done && !error) {
+    if (json && statusCode < 400 && !json.code) done = json;
+    else error = json?.message || `HTTP ${statusCode}`;
+  }
+  const steps = events.filter((e) => e.event === "step").map((e) => e.data?.message).filter(Boolean);
+  const tools = events
+    .filter((e) => e.event === "tool" && e.data?.status === "done" && e.data?.name)
+    .map((e) => ({ name: e.data.name, summary: String(e.data.summary || "").slice(0, 400) }));
+  return { done, error, steps, tools };
+};
+

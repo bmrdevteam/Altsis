@@ -13,6 +13,8 @@
  * 거부하므로 max_completion_tokens로 맞춘다.
  */
 
+import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
+
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
   "로컬 데모용 가짜 키라 에이전트 모드만 쓸 수 있어요. 진짜 AI는 실제 API 키가 있는 학원에서 테스트하세요.";
@@ -510,16 +512,6 @@ export const openaiBodyForUnsupportedParams = (body, err) => {
   return changed ? next : null;
 };
 
-const openaiUsage = (usage) => {
-  if (!usage) return null;
-  return {
-    promptTokens: usage.prompt_tokens || 0,
-    candidatesTokens: usage.completion_tokens || 0,
-    thoughtsTokens: usage.completion_tokens_details?.reasoning_tokens || 0,
-    totalTokens: usage.total_tokens || 0,
-  };
-};
-
 const openaiCompletionsHeaders = (apiKey) => ({
   "Content-Type": "application/json",
   Authorization: `Bearer ${apiKey}`,
@@ -763,18 +755,6 @@ export const anthropicBuildBody = ({
   messages: anthropicMergeMessages(messages),
 });
 
-const anthropicUsage = (usage) => {
-  if (!usage) return null;
-  const promptTokens = usage.input_tokens || 0;
-  const candidatesTokens = usage.output_tokens || 0;
-  return {
-    promptTokens,
-    candidatesTokens,
-    thoughtsTokens: 0,
-    totalTokens: promptTokens + candidatesTokens,
-  };
-};
-
 const anthropicGenerate = async ({
   apiKey,
   model,
@@ -999,16 +979,6 @@ export const geminiToolCalls = (data) =>
       arguments: part.functionCall.args && typeof part.functionCall.args === "object" ? part.functionCall.args : {},
       ...(part.thoughtSignature ? { signature: String(part.thoughtSignature) } : {}),
     }));
-
-const geminiUsage = (usageMetadata) => {
-  if (!usageMetadata) return null;
-  return {
-    promptTokens: usageMetadata.promptTokenCount || 0,
-    candidatesTokens: usageMetadata.candidatesTokenCount || 0,
-    thoughtsTokens: usageMetadata.thoughtsTokenCount || 0,
-    totalTokens: usageMetadata.totalTokenCount || 0,
-  };
-};
 
 const geminiExtractText = (data) =>
   (data.candidates?.[0]?.content?.parts || [])

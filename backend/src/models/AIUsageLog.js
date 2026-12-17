@@ -57,6 +57,11 @@ const aiUsageLogSchema = mongoose.Schema(
       type: Number,
       default: 0,
     },
+    /** 입력 중 제공자 캐시에서 읽은 토큰(promptTokens 안에 듦). 실제 요금과 Alt를 견주는 데 쓴다. */
+    cachedTokens: {
+      type: Number,
+      default: 0,
+    },
     /** platform: 소유자 기본 키 · academy: 아카데미 자체 키 */
     keySource: {
       type: String,

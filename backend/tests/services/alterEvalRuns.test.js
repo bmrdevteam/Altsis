@@ -1,0 +1,129 @@
+import { runEvalCase } from "../../src/alter/eval/live/caseRun.js";
+import { inProcessTurn } from "../../src/alter/eval/live/inProcessTurn.js";
+import { createLiveRuns, kstDayStart, parseOnly, summaryView } from "../../src/alter/eval/live/serverLiveRun.js";
+
+const CASES = [
+  { id: "a", domain: "lookup", message: "첫 질문", expect: { includes: ["좋아요"] } },
+  { id: "b", domain: "lookup", message: "둘째 질문", expect: { includes: ["좋아요"] } },
+  { id: "c", domain: "lookup", turns: ["한 번", "두 번"], expect: { includes: ["좋아요"] } },
+];
+
+const memoryStore = () => {
+  const docs = new Map();
+  let n = 0;
+  return {
+    docs,
+    create: async (_a, doc) => {
+      n += 1;
+      const saved = { _id: `run${n}`, createdAt: new Date(), ...doc, results: [...(doc.results || [])] };
+      docs.set(saved._id, saved);
+      return { ...saved };
+    },
+    update: async (_a, id, { set = {}, push = null }) => {
+      const doc = docs.get(id);
+      Object.assign(doc, set);
+      if (push?.results) doc.results.push(push.results);
+    },
+    get: async (_a, id) => (docs.has(id) ? { ...docs.get(id) } : null),
+    lastFinished: async (_a, set) => [...docs.values()].filter((d) => d.set === set && d.status === "done").pop() || null,
+    countSince: async (_a, since) => [...docs.values()].filter((d) => d.createdAt >= since).length,
+  };
+};
+
+/** 질문에 "둘째"가 있으면 떨어지는 답을, 아니면 붙는 답을 준다. */
+const fakeTurn = (calls) => async ({ message, history }) => {
+  calls.push({ message, history: history.length });
+  const answer = message.includes("둘째") ? "모르겠어요" : "좋아요";
+  return { done: { message: answer, tokenUsage: { total: 14000 }, cost: [{ stage: "loop", in: 13900, out: 100, cached: 7000 }], model: "m" }, error: "" };
+};
+
+describe("server-side Alter measurement runs", () => {
+  test("a case runs every turn, passes the real answer forward, and counts cached tokens", async () => {
+    const calls = [];
+    const turn = fakeTurn(calls);
+    const result = await runEvalCase(CASES[2], (message, history) => turn({ message, history }));
+    expect(calls).toEqual([{ message: "한 번", history: 0 }, { message: "두 번", history: 2 }]);
+    expect(result.pass).toBe(true);
+    expect(result.tokens).toBe(28000);
+    expect(result.cached).toBe(14000);
+  });
+
+  test("a run stores answers on the server and its public view has only numbers and failure reasons", async () => {
+    const store = memoryStore();
+    const calls = [];
+    const runs = createLiveRuns({ loadSet: () => ({ cases: CASES }), store, runTurn: fakeTurn(calls) });
+    const { view, finished } = await runs.start({ academyId: "x", user: { _id: "u" }, seasonId: "s", set: "baseline" });
+    expect(view.status).toBe("running");
+    await finished;
+    const status = await runs.status({ academyId: "x", id: view.id });
+    expect(status).toMatchObject({ status: "done", total: 3, done: 3, passed: 2, runAlt: 5.6, cachedShare: 50 });
+    expect(status.failures).toEqual([{ id: "b", alt: 1.4, reasons: ["빠진 말: 좋아요"] }]);
+    expect(JSON.stringify(status)).not.toContain("모르겠어요");
+    const detail = await runs.status({ academyId: "x", id: view.id, detail: true });
+    expect(detail.detail[0].turns[0].answer).toBe("모르겠어요");
+    expect(store.docs.get(view.id).results[0].packet).toBeUndefined();
+  });
+
+  test("failedOnly re-runs only the cases that failed last time and reuses the passing results", async () => {
+    const store = memoryStore();
+    const calls = [];
+    const runs = createLiveRuns({ loadSet: () => ({ cases: CASES }), store, runTurn: fakeTurn(calls) });
+    await (await runs.start({ academyId: "x", user: {}, seasonId: "s", set: "baseline" })).finished;
+    calls.length = 0;
+    const second = await runs.start({ academyId: "x", user: {}, seasonId: "s", set: "baseline", failedOnly: true });
+    await second.finished;
+    expect(calls.map((c) => c.message)).toEqual(["둘째 질문"]);
+    const status = await runs.status({ academyId: "x", id: second.view.id });
+    expect(status).toMatchObject({ total: 3, done: 3, reused: 2, passed: 2, runAlt: 1.4 });
+  });
+
+  test("one run at a time per academy, a daily cap, and a stopped run is shown as interrupted and resumes", async () => {
+    let clock = Date.parse("2026-12-18T01:00:00Z");
+    const store = memoryStore();
+    let release;
+    const gate = new Promise((r) => {
+      release = r;
+    });
+    const runTurn = async (args) => {
+      await gate;
+      return fakeTurn([])(args);
+    };
+    const runs = createLiveRuns({ loadSet: () => ({ cases: CASES }), store, runTurn, dailyCap: 2, now: () => clock });
+    const first = await runs.start({ academyId: "x", user: {}, seasonId: "s", set: "baseline" });
+    await expect(runs.start({ academyId: "x", user: {}, seasonId: "s", set: "baseline" })).rejects.toMatchObject({ code: "RUN_IN_PROGRESS" });
+    release();
+    await first.finished;
+    await (await runs.start({ academyId: "x", user: {}, seasonId: "s", set: "baseline" })).finished;
+    await expect(runs.start({ academyId: "x", user: {}, seasonId: "s", set: "baseline" })).rejects.toMatchObject({ code: "DAILY_CAP_REACHED" });
+
+    // 반영으로 서버가 다시 뜬 것처럼: 다른 프로세스(새 runs)에서 돌던 회차는 멈춘 회차로 보이고 남은 문제만 잇는다.
+    store.docs.get(first.view.id).status = "running";
+    store.docs.get(first.view.id).results = store.docs.get(first.view.id).results.slice(0, 1);
+    const restarted = createLiveRuns({ loadSet: () => ({ cases: CASES }), store, runTurn: fakeTurn([]), now: () => clock });
+    clock += 5 * 60 * 1000;
+    expect((await restarted.status({ academyId: "x", id: first.view.id })).status).toBe("interrupted");
+    await (await restarted.start({ academyId: "x", user: {}, resume: first.view.id })).finished;
+    expect(await restarted.status({ academyId: "x", id: first.view.id })).toMatchObject({ status: "done", done: 3 });
+  });
+
+  test("the in-process turn reads the same SSE events the HTTP client reads", async () => {
+    const handler = async (req, res) => {
+      expect(req.body).toMatchObject({ skill: "agent", persist: false, season: "s" });
+      res.flushHeaders();
+      res.write(`event: tool\ndata: ${JSON.stringify({ name: "get_my_day", status: "done", summary: "오늘 수업 3" })}\n\n`);
+      res.write(`event: done\ndata: ${JSON.stringify({ message: "답", toolSteps: 1 })}\n\n`);
+      res.end();
+    };
+    const out = await inProcessTurn(handler)({ user: {}, seasonId: "s", message: "m", history: [], context: {} });
+    expect(out.done.message).toBe("답");
+    expect(out.tools).toEqual([{ name: "get_my_day", summary: "오늘 수업 3" }]);
+    const refused = await inProcessTurn(async (_req, res) => res.status(403).send({ code: "FORBIDDEN", message: "권한 없음" }))({ user: {}, seasonId: "s", message: "m", history: [], context: {} });
+    expect(refused).toMatchObject({ done: null, error: "권한 없음" });
+  });
+
+  test("helpers: only ids are cleaned, the day starts at KST midnight, a stale running view is interrupted", () => {
+    expect(parseOnly("a, b,../x,c")).toEqual(["a", "b", "c"]);
+    expect(kstDayStart(Date.parse("2026-12-18T16:00:00Z")).toISOString()).toBe("2026-12-18T15:00:00.000Z");
+    expect(summaryView({ _id: "r", status: "running", caseIds: [], results: [] }, { stale: true }).status).toBe("interrupted");
+  });
+});

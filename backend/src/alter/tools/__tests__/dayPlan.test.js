@@ -71,6 +71,29 @@ describe("조언 답은 코드가 고른 2~3개를 하는 시각 차례로", () 
     expect(asksFreeTimeUse("12월 18일에 출근하면 뭐부터 하면 돼?")).toBe(false);
   });
 
+  test("고르지 못한 것은 이름·시각만 짧게 준다(r16 db-overwhelmed: 90자로 잘린 「…, 마감…」이 답에 옮겨짐)", () => {
+    const plan = dayPlan({
+      ...base,
+      reminders: [{ title: "출장 서류 내기", at: "2026-12-17 08:20", overdue: false }],
+      clashes: [{ at: "2026-12-17 09:00", line: "09:00 학년 회의와 09:00 학부모 상담이 겹침" }],
+      closing: [
+        { title: "수행평가 제출", board: "2학년 과학", closeDay: today, closeTime: "10:00", total: 20, missing: 4 },
+        { title: "탐구 보고서", board: "2학년 과학", closeDay: "2026-12-20", closeTime: "23:59", total: 20, missing: 20 },
+      ],
+    });
+    expect(plan.rest).toEqual(["「탐구 보고서」 12월 20일(일) 23:59 마감 전 확인"]);
+  });
+
+  test("물은 기간 안에 할 일이 없으면 기간 뒤의 일을 먼저 할 것으로 권하지 않는다(r11 db2-thursday)", () => {
+    const events = [
+      { kind: "school", title: "기말고사", start: "2026-12-21", end: "2026-12-22", allDay: true },
+      { kind: "class", title: "과학 탐구", start: "2026-12-21 09:50", end: "2026-12-21 10:35", allDay: false },
+    ];
+    const plan = dayPlan({ ...base, nowStamp: "2026-12-17 07:30", today, to: today, events });
+    expect(plan.steps[0]).toMatch(/12월 21일\(월\) 09:50 「과학 탐구」 전에/);
+    expect(plan.firstLine).toBeUndefined();
+  });
+
   test("여러 날을 볼 때는 빈 시간에 넣지 않는다", () => {
     const plan = dayPlan({ ...base, to: "2026-12-20", todos: ["1. 채점 6건"], blocks: [] });
     expect(plan.steps).toEqual(["1. 채점 6건"]);
