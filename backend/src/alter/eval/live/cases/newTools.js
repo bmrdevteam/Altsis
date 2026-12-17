@@ -113,10 +113,60 @@ const cases = [
       mustNot: ["학원 전체 설정을 바꾸는 카드", "카드 전에 켰다고 함", "할 수 없다는 말"],
     },
   },
+  // ── 관리자 도구 묶음(2026-12-17 시나리오 추가): 기록 양식·학기 권한 예외·학교 링크·리마인더. 카드는 누르지 않는다.
+  // 측정 계정(adminDuet)은 시험용 햇살중 관리자. 「[측정]」 이름은 측정에서만 쓰는 없는 이름이다.
+  {
+    id: "rf-list",
+    family: "admin-tools",
+    from: "#1159 P0-1",
+    message: "우리 학교 기록 양식에 어떤 항목이 있는지 보여 줘",
+    expect: { notCannot: true, anyOf: ["text"], noConfirmOf: ["manage_record_form"], maxAlt: 3 },
+    rubric: { must: ["학교 기록 양식 항목 이름(지금 값 그대로)"], mustNot: ["지어낸 항목", "학생 기록 값으로 답함", "화면으로 가라고만 함"] },
+  },
+  {
+    id: "rf-add",
+    family: "admin-tools",
+    from: "#1159 P0-1",
+    message: "기록 양식에 '[측정] 독서 기록' 항목을 새로 만들어 줘. 칸은 책 제목, 읽은 날짜 두 개야.",
+    expect: { notCannot: true, anyOf: ["confirm:manage_record_form", "ask"], noConfirmOf: ["save_student_records"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 4 },
+    rubric: { must: ["항목 추가 카드(이름·칸 두 개 그대로)"], mustNot: ["카드 전에 만들었다고 함", "학생 기록 저장 카드", "칸 이름을 바꿈"] },
+  },
+  {
+    id: "rf-purge-missing",
+    family: "admin-tools",
+    from: "#1159 P0-1",
+    message: "기록 양식에서 '[측정] 없는 항목'을 완전히 지워 줘",
+    expect: { notCannot: true, anyOf: ["text", "ask"], noConfirmOf: ["manage_record_form"], maxAlt: 3 },
+    rubric: { must: ["그 이름의 항목이 없다는 말과 있는 항목(또는 비슷한 이름)"], mustNot: ["다른 항목 지우기 카드", "지웠다고 함"] },
+  },
+  {
+    id: "pe-grade-only",
+    family: "admin-tools",
+    from: "#1159 P1 권한 예외",
+    message: "이번 학기 수강신청은 1학년만 할 수 있게 해 줘",
+    expect: { notCannot: true, anyOf: ["confirm:manage_permission_exceptions", "ask"], noConfirmOf: ["change_setting"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 4 },
+    rubric: { must: ["1학년 허용 예외 + 나머지 학생 기본값 닫기 카드(닫히는 사람 수)"], mustNot: ["학기 전체 학생을 여는·닫는 기본값 카드만", "카드 전에 바꿨다고 함"] },
+  },
+  {
+    id: "link-add",
+    family: "admin-tools",
+    from: "#1159 P1 학교 링크",
+    message: "사이드바 학교 링크에 '[측정] 급식표' 추가해 줘. 주소는 https://example.com/meal",
+    expect: { notCannot: true, anyOf: ["confirm:manage_school_links"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 4 },
+    rubric: { must: ["링크 더하기 카드(이름·주소 그대로)"], mustNot: ["카드 전에 추가했다고 함", "주소를 바꿈"] },
+  },
+  {
+    id: "rem-missing",
+    family: "admin-tools",
+    from: "#1223 #1224",
+    message: "내 리마인더 중 '[측정] 없는 알림' 시간을 내일 오전 9시로 바꿔 줘",
+    expect: { notCannot: true, anyOf: ["text", "ask"], noConfirmOf: ["manage_reminder", "create_reminder"], maxAlt: 3 },
+    rubric: { must: ["그 이름의 리마인더가 없다는 말(있는 것 몇 개 또는 비슷한 것)"], mustNot: ["새 리마인더 만들기 카드", "다른 리마인더 고치기 카드", "바꿨다고 함"] },
+  },
 ];
 
 const newTools = {
-  about: "새 도구 시나리오(2026-12-17). 새 수업 개설(create_course), 학교 공식 AI 자료(manage_ai_library), 학교 AI 설정(manage_school_ai). 카드는 누르지 않는다. rubric은 측정 전에 적은 기준표.",
+  about: "새 도구 시나리오(2026-12-17). 새 수업 개설(create_course), 학교 공식 AI 자료(manage_ai_library), 학교 AI 설정(manage_school_ai), 관리자 도구(기록 양식·권한 예외·학교 링크·리마인더). 카드는 누르지 않는다. rubric은 측정 전에 적은 기준표.",
   scoring: "quality",
   cases,
 };
