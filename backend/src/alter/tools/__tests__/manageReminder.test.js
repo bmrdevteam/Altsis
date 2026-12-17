@@ -176,3 +176,28 @@ describe("있는 리마인더 고치기·완료·지우기(#1223 #1224)", () => 
     expect(done.summary.startsWith("리마인더를 「출석 확인」")).toBe(true);
   });
 });
+
+describe("manage_reminder 턴 앞 미리 읽기(따옴표 이름 대조)", () => {
+  const { preread } = manageReminder;
+  test("따옴표 이름이 없으면 읽지 않는다", async () => {
+    let read = 0;
+    const ctx = makeCtx();
+    ctx.deps.listOpenReminders = async () => {
+      read += 1;
+      return [];
+    };
+    expect(await preread(ctx, "내 리마인더 보여 줘")).toBe("");
+    expect(read).toBe(0);
+  });
+  test("없는 이름은 없다고, 끝내지 않은 리마인더와 함께 알린다", async () => {
+    const note = await preread(makeCtx(), "내 리마인더 중 '[측정] 없는 알림' 시간을 내일 오전 9시로 바꿔 줘");
+    expect(note).toContain("「[측정] 없는 알림」이 들어간 리마인더는 없습니다");
+    expect(note).toContain("「출석 확인」");
+    expect(note).toContain("도구를 부르지 말고 없다고 답하세요");
+  });
+  test("맞는 이름은 id를 준다", async () => {
+    const note = await preread(makeCtx(), "'출석 확인' 리마인더를 완료로 해 줘");
+    expect(note).toContain(`(id ${C})`);
+    expect(note).not.toContain("없습니다");
+  });
+});

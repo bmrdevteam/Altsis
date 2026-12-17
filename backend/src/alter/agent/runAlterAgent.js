@@ -226,7 +226,7 @@ export const runAlterAgent = async ({
   const { memory, schoolContext, dateEventsNote, sender, progress, turnImages, seed } = preloaded;
   const senderNote = sender.note;
   // 이번 턴에 도구들이 남긴 사실. 학생 정보를 읽었는가(외부 도구가 본다), 지난 수업 기록(초안 검토가 본다) 등.
-  const turnFacts = newTurnFacts(runnable);
+  const turnFacts = newTurnFacts(runnable, { openWork: opener && allowListedTool(opener, skillGate) ? opener.openFamily : null });
   if (progress.note) {
     // 진도를 이미 읽었으니 문서 도구가 기록을 읽으라고 되돌리지 않는다. 초안 검토는 이 기록을 썼는지 본다.
     turnFacts.courseTextRead = true;

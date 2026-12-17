@@ -38,3 +38,24 @@ export const seasonPartLine = async (ctx, seasonId, message) => {
   if (!named.length) return "";
   return `말에 이 학기의 ${named.map((one) => `「${one}」`).join(", ")}이(가) 있습니다. 학년·사람만 따로 열거나 닫는 일은 학기 전체 기본값(change_setting)이 아니라 권한 예외 manage_permission_exceptions(grades·people, 「…만」이면 only)로 합니다. 그 도구가 목록에 없으면 open_work로 adminSetup 갈래를 엽니다.`;
 };
+
+const EXCEPTION_TOOL = "manage_permission_exceptions";
+const EXCEPTION_FAMILY = "adminSetup";
+
+/**
+ * 권한 예외 도구를 이번 턴에 부를 수 있게 한다. 없으면 open_work 왕복 없이 그 갈래를 연다(turnFacts.openWork).
+ * admin-tools r2(2026-12-17): find_settings → open_work → manage_permission_exceptions 세 단계(7.59 Alt).
+ * @returns {Promise<string>} 열었거나 이미 있으면 바로 부르라는 한 줄, 열 수 없으면 "".
+ */
+export const readyExceptionTool = async (ctx) => {
+  const facts = ctx?.turnFacts;
+  if (!facts?.hasTool) return "";
+  if (!facts.hasTool(EXCEPTION_TOOL) && typeof facts.openWork === "function") {
+    try {
+      await facts.openWork(ctx, EXCEPTION_FAMILY);
+    } catch {
+      return "";
+    }
+  }
+  return facts.hasTool(EXCEPTION_TOOL) ? "manage_permission_exceptions는 이번 턴에 이미 부를 수 있습니다. open_work 없이 바로 부르세요." : "";
+};

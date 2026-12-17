@@ -14,7 +14,7 @@ import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
 import { screenValueNote } from "../lib/screenValues.js";
 import { aiModelLine } from "../lib/aiModelLine.js";
 import { memoryPlace } from "../lib/memoryStores.js";
-import { seasonPartLine } from "../lib/seasonPart.js";
+import { readyExceptionTool, seasonPartLine } from "../lib/seasonPart.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
@@ -138,6 +138,8 @@ export default defineTool({
     // 학기 권한에 학년·사람을 함께 말했으면 기본값의 교사·학생을 묻지 않고 권한 예외로 보낸다(tools/lib/seasonPart.js).
     const partLine = pair && seasonId ? await seasonPartLine(ctx, seasonId, ctx.userMessage) : "";
     if (partLine) twinLines.push(partLine);
+    const readyLine = partLine ? await readyExceptionTool(ctx) : "";
+    if (readyLine) twinLines.push(readyLine);
     const askRole = pair && !partLine && !ROLE_NAMED.test(`${ctx.userMessage || ""} ${args.query || ""}`);
     const lines = rows.map(
       (r) => `${r.id}(${r.label})${r.current !== undefined ? ` 지금: ${r.current}` : ""}${r.note ? ` — ${r.note}` : ""}`
