@@ -38,6 +38,7 @@ import {
   toMyRoomView,
 } from "../services/boardChatWorkspace.js";
 import { dropNoticeOfDeletedMessage } from "../services/boardChatMessageEdit.js";
+import { roomUnreadQuery } from "../services/boardChatThreads.js";
 import {
   emitChatEvent,
   serializeReactions,
@@ -93,15 +94,9 @@ const attachUnreadCount = async (academyId, room, userId) => {
     roomObj.unreadCount = 0;
     return roomObj;
   }
-  const query = {
-    room: roomObj._id,
-    sender: { $ne: userId },
-    isDeleted: false,
-  };
-  if (participant.lastReadAt) {
-    query.createdAt = { $gt: participant.lastReadAt };
-  }
-  roomObj.unreadCount = await ChatMessage(academyId).countDocuments(query);
+  roomObj.unreadCount = await ChatMessage(academyId).countDocuments(
+    roomUnreadQuery(roomObj._id, userId, participant.lastReadAt)
+  );
   return roomObj;
 };
 
@@ -818,9 +813,9 @@ export const deleteBoardChatRoomMessage = async (req, res) => {
     });
 
     if (
+      !message.threadParent &&
       room.lastMessage?.sentAt &&
-      message.createdAt.getTime() >=
-        new Date(room.lastMessage.sentAt).getTime()
+      message.createdAt.getTime() >= new Date(room.lastMessage.sentAt).getTime()
     ) {
       room.lastMessage.content = "삭제된 메시지";
       await room.save();

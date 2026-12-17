@@ -14,6 +14,8 @@ type Props = {
   onEdit?: () => void;
   /** 이 메시지를 방 공지로 올리기 (보드 채팅 관리자) */
   onPinNotice?: () => void;
+  /** 이 메시지 아래 스레드 열기 (보드 채팅) */
+  onThread?: () => void;
 };
 
 const MENU_WIDTH = 180;
@@ -59,6 +61,7 @@ const ChatMessageActions = ({
   onDelete,
   onEdit,
   onPinNotice,
+  onThread,
 }: Props) => {
   const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
   const [presetAnchor, setPresetAnchor] = useState<DOMRect | null>(null);
@@ -105,7 +108,7 @@ const ChatMessageActions = ({
 
   const itemCount = confirmDelete
     ? 3
-    : 2 + (onEdit ? 1 : 0) + (onPinNotice ? 1 : 0) + (isOwn && onDelete ? 1 : 0);
+    : 2 + (onThread ? 1 : 0) + (onEdit ? 1 : 0) + (onPinNotice ? 1 : 0) + (isOwn && onDelete ? 1 : 0);
   const menu = menuAnchor ? menuPos(menuAnchor, itemCount) : null;
   const preset = presetAnchor ? presetPos(presetAnchor) : null;
 
@@ -182,6 +185,19 @@ const ChatMessageActions = ({
                   >
                     <span aria-hidden>💬</span> 답장
                   </button>
+                  {onThread ? (
+                    <button
+                      type="button"
+                      className={style.actionMenuItem}
+                      role="menuitem"
+                      onClick={() => {
+                        closeAll();
+                        onThread();
+                      }}
+                    >
+                      <span aria-hidden>🧵</span> 스레드로 답글
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className={style.actionMenuItem}
