@@ -23,7 +23,7 @@ import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { DATE_RE, seoulDateTime, seoulParts, seoulStamp } from "../lib/wallTime.js";
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel, weekLeadNote } from "../lib/dayAgenda.js";
-import { dayLinks, dueSoon, EXAM_RE, examClasses, freeDues, needsCare, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
+import { dayLinks, dueSoon, EXAM_RE, examClasses, freeDues, isExamEvent, needsCare, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/dayModel.js";
 import { chatLines, closingLines, loadDayExtras, loadWorkday, noticeLines, reminderLines } from "../lib/daySources.js";
 import { orderSchoolTodos, todoLines, partitionCourseTodos, projectCourseTodo, waitingLine } from "../lib/todoProjection.js";
@@ -278,11 +278,10 @@ const getMyDay = defineTool({
       const freeTime = blocks.length ? `${freeLine(blocks)}${workday?.source ? ` (기준: ${workday.source})` : " (시간표 양식이 없어 그날 첫 일정과 마지막 일정 사이로 셈, 점심시간이 들어 있을 수 있음)"}${blocks.schoolDay ? `. 「${blocks.schoolDay}」 날이라 시험 감독처럼 일정에 없는 일은 빼지 못함` : ""}` : "";
       // 읽지 못한 원천을 알린다. 없다고 말하지 않게(읽지 못한 것과 없는 것은 다르다).
       const notRead = extras.unread.map((key) => UNREAD_LABEL[key] || key);
-      // 답이 꼭 옮길 사실은 시험 날짜 하나다. links는 '먼저 할 한 가지'의 근거라 사실로 붙이면 답 끝에 되풀이됐다(2026-12-11 하루 평가 2차).
-      const facts =
-        aheadLines.length && EXAM_RE.test(aheadLines.join(" ")) && (!String(message).trim() || asksDaySummary(message) || EXAM_RE.test(message)) /* 말 없는 정리·정리·시험을 물을 때만 */
-          ? [stated("다가오는 일", aheadLines.find((line) => EXAM_RE.test(line)))]
-          : [];
+      // 답이 꼭 옮길 사실은 시험 날짜 하나다(links를 사실로 붙이면 답 끝에 되풀이됨, 12-11 2차). 시험은 학교 일정만: 다가오는 줄 글자로 고르면
+      // 「[Muse 시험] … 양식 마감」을 시험으로 꼭 말하게 해 되돌림이 한 번 더 돌았다(daybrief2 r12 db2-monday-exam, 4.11 Alt).
+      const examLine = aheadLines[ahead.slice(0, AHEAD_LIMIT).findIndex(isExamEvent)]; // 없으면 [-1]은 undefined
+      const facts = examLine && (!String(message).trim() || asksDaySummary(message) || EXAM_RE.test(message)) /* 말 없는 정리·정리·시험을 물을 때만 */ ? [stated("다가오는 일", examLine)] : [];
       // 먼저 할 한 가지는 정리·조언 모두 dayPlan(늦어도 언제까지 차례)이 고르고, 조언을 물으면 답 꼴도 그 2~3개 차례다.
       const plan = !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
       const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
