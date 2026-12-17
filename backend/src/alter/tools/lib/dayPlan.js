@@ -1,0 +1,103 @@
+/**
+ * 조언 질문(무엇부터·빈 시간·밀렸어·○○ 전에 끝낼 것)의 답 꼴: 코드가 고른 2~3개 차례.
+ *
+ * 2026-12-17 daybrief r2 가린 채점: 조언 질문에도 일정·챙길 것·다가오는 일을 20~30줄 늘어놓았고(db-overwhelmed 불통과),
+ * 먼저 할 것은 늘 겹침 조정이었다(08:20 리마인더·09:05 첫 수업보다 앞에). 빈 시간도 한 칸에만 일을 넣었다.
+ * 고르는 일과 차례를 모델에게 맡기지 않는다:
+ *  1. 할 일마다 "늦어도 언제까지"(due)를 정한다. 리마인더는 그 시각, 겹침은 앞 일정 시작, 마감은 마감 시각,
+ *     시험 기간 수업 확인은 그 수업 시작, 할 일 목록은 기간 끝. 시각이 지난 리마인더는 지금.
+ *  2. due가 가장 이른 것부터 PLAN_LIMIT개를 고른다(지난 due는 뺀다. 지난 리마인더만 남김).
+ *  3. 하루를 볼 때는 시각이 정해지지 않은 일(겹침 조정·마감 전 확인·할 일)을 due 전에 시작하는 빈 시간에 하나씩 넣는다.
+ *  4. 고른 것을 하는 시각 차례로 늘어놓는다.
+ */
+
+import { dayLabel, eventSpan } from "./dayAgenda.js";
+import { freeLine } from "./dayModel.js";
+import { closingLines, whenLabel } from "./daySources.js";
+import { EXAM_RE } from "./dayLinks.js";
+
+export const PLAN_LIMIT = 3;
+
+const dayOf = (stamp = "") => String(stamp || "").slice(0, 10);
+
+/**
+ * 시험 기간(여러 날 학교 일정)에 잡힌 내 수업 가운데 아직 안 한 첫 수업. 시험이 여럿이면 다가오는 것마다 하나.
+ * dayLinks.examClasses는 첫 시험만 봐서, 시험 주간이 둘이면 뒤의 것을 놓쳤다(r2 db-overwhelmed).
+ */
+const examChecks = (events = [], nowStamp = "") =>
+  events
+    .filter((item) => item?.kind !== "class" && EXAM_RE.test(item?.title || ""))
+    .map((exam) => {
+      const span = eventSpan(exam);
+      if (!span) return null;
+      const first = events
+        .filter((item) => item?.kind === "class" && !item.allDay && String(item.start || "") >= nowStamp)
+        .find((item) => {
+          const at = eventSpan(item);
+          return at && at.from >= span.from && at.from <= span.to;
+        });
+      if (!first) return null;
+      return {
+        due: first.start,
+        fixed: true,
+        line: `${whenLabel(first.start, dayOf(nowStamp))} 「${first.title}」 전에: 「${exam.title}」 기간이라 시험 시간표대로 수업하는지 확인`,
+      };
+    })
+    .filter(Boolean);
+
+/**
+ * @param {{
+ *   nowStamp: string, today: string, to: string,
+ *   events?: object[], clashes?: Array<{ at?: string, line: string }>,
+ *   reminders?: Array<{ title: string, at: string, overdue: boolean }>,
+ *   closing?: object[], todos?: string[],
+ *   blocks?: Array<{ from: string, to: string, minutes: number }>,
+ * }} input
+ * @returns {{ steps: string[], more: number }}
+ */
+export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], reminders = [], closing = [], todos = [], blocks = [] }) => {
+  const end = `${to} 23:59`;
+  const candidates = [
+    ...reminders.map((r) => ({
+      due: r.overdue ? nowStamp : r.at,
+      fixed: !r.overdue,
+      line: r.overdue ? `리마인더(시각 지남): ${r.title}` : `${whenLabel(r.at, today)} 리마인더: ${r.title}`,
+    })),
+    ...clashes.map((c) => ({ due: c.at || end, line: `겹친 일정 정리(늦어도 ${c.at ? whenLabel(c.at, today) : dayLabel(to)} 전): ${c.line}` })),
+    ...closing.map((row) => ({ due: `${row.closeDay} ${row.closeTime}`, line: `마감 전 확인: ${closingLines([row], today)[0]}` })),
+    ...examChecks(events, nowStamp),
+    ...todos.map((line) => ({ due: end, line: String(line).replace(/^\d+\.\s*/, "") })),
+  ].filter((c) => c.due && (c.due >= nowStamp || c.line.startsWith("리마인더(시각 지남)")));
+  const chosen = [...candidates].sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)).slice(0, PLAN_LIMIT);
+  // 빈 시간에 넣기(하루만): 시각이 정해지지 않은 일을 due 전에 시작하는 빈 칸에 하나씩.
+  const free = [...(blocks || [])];
+  const day = blocks.length ? to : ""; // 빈 시간은 하루를 볼 때만 셈(get_my_day days 1)
+  const placed = chosen.map((c) => {
+    if (c.fixed || !day) return { ...c, at: c.due };
+    const i = free.findIndex((b) => `${day} ${b.from}` < c.due);
+    if (i < 0) return { ...c, at: c.due };
+    const [block] = free.splice(i, 1);
+    return { ...c, at: `${day} ${block.from}`, line: `빈 시간 ${freeLine([block])}에 ${c.line}` };
+  });
+  placed.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return { steps: placed.map((c, i) => `${i + 1}. ${c.line}`), more: Math.max(0, candidates.length - chosen.length) };
+};
+
+/**
+ * 조언 질문의 도구 결과. 일정·다가오는 일·할 일 목록은 싣지 않는다(실으면 저가 모델이 그대로 옮겼다, r2 db-overwhelmed).
+ * 머리 줄(수·첫 수업)과 꼭 말할 사실(시험 날짜), 빈 시간, 읽지 못한 원천은 남긴다.
+ */
+export const adviceAnswer = ({ lead = "", head, plan, freeTime = "", busiest = "", passed = "", notRead = [], mustSay = {} }) => ({
+  summary: `${lead}${head}. 무엇부터·어떻게 할지 묻는 말이라 plan의 차례대로 ${plan.steps.length}가지를 시각·빈 시간 그대로 권하세요(plan 줄의 「」 이름과 시각을 바꾸지 말 것). 일정 전체·다가오는 일을 늘어놓지 마세요.${
+    plan.more ? ` 그 밖에 챙길 것 ${plan.more}가지가 더 있다는 말은 한 줄로만.` : ""
+  } 선생님이 힘들다·밀렸다고 했으면 첫 줄에 짧게 공감하고, 끝에 같은 말을 되풀이하지 마세요.`,
+  display: head,
+  plan: plan.steps,
+  firstStep: plan.steps[0].replace(/^\d+\.\s*/, ""),
+  ...(plan.more ? { moreCount: plan.more } : {}),
+  ...(freeTime ? { freeTime } : {}),
+  ...(busiest ? { busiest } : {}),
+  ...(passed ? { passed } : {}),
+  ...(notRead.length ? { notRead } : {}),
+  ...mustSay,
+});

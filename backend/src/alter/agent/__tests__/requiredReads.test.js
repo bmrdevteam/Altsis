@@ -98,7 +98,7 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
 
   test("일이 밀렸다·무엇부터 할지 묻는 말은 하루 정리를 본다", () => {
     const tools = [...all, "get_my_day"];
-    for (const message of ["요즘 수업 준비가 너무 밀려", "그럼 이번 주는 뭐부터 하면 좋을까?", "할 일이 너무 많아서 정신없어"]) {
+    for (const message of ["요즘 수업 준비가 너무 밀려", "그럼 이번 주는 뭐부터 하면 좋을까?", "할 일이 너무 많아서 정신없어", "기말고사 전에 끝내야 할 거 정리해 줘", "오늘 빈 시간에 뭐 하면 좋을까"]) {
       expect(requiredReads({ message, season, toolNames: tools }).map((r) => r.tool)).toContain("get_my_day");
     }
     expect(requiredReads({ message: "회의를 다음 주로 미뤄 줘", season, toolNames: tools })).toEqual([]);

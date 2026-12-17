@@ -8,6 +8,7 @@
 import { quoteWith } from "../../core/particle.js";
 import { canChangeComment } from "../../policy/postManageAccess.js";
 import { escapeRegex, findPosts, ID_RE, idText, loadComments, loadReadableBoards, oneLine, squash, visiblePosts } from "./boardPosts.js";
+import { groundedChoice } from "./targets.js";
 
 const SEARCH_MAX = 60;
 
@@ -75,6 +76,22 @@ const myCommentsElsewhere = async (ctx, post) => {
 };
 
 /**
+ * 고른 댓글이 사용자 말에 근거가 없고 같은 글에 고칠 수 있는 댓글이 여럿이면 후보로 묻는다(#1834 재검증: 내 댓글 2개가 달린 글에서
+ * 「아까 내가 남긴 것 중 하나를 '…'로 바꿔줘」에 모델이 첫 댓글 id를 골라 카드를 만듦). 글 고르기(postPick)와 같은 계약(targets.groundedChoice).
+ * 이름은 쓴 사람과 본문: 사용자가 쓴 사람이나 본문 낱말을 말했으면 그것에 맞는 댓글만 후보로 센다.
+ */
+const ungroundedComment = (ctx, comment, rows) =>
+  groundedChoice(rows, comment, {
+    what: "댓글",
+    nameOf: (row) => `${row.authorName || ""} ${row.content || ""}`,
+    idOf: idText,
+    lineOf: commentLine,
+    again: "comment_post의 comment에 그 댓글 id를 넣어",
+    said: ctx.decideForMe ? "" : `${ctx.userMessage ?? ""} ${ctx.taskRequest ?? ""}`.trim(),
+    seen: ctx.priorAnswer || "",
+  });
+
+/**
  * 고치거나 지울 수 있는 댓글 하나와 그 글. postHit을 주면 그 글 안에서만 고른다.
  * @returns {Promise<{comment?, post?, entry?, error?: string}>}
  */
@@ -87,7 +104,8 @@ export const chooseChangeableComment = async (ctx, query, postHit = null) => {
       return { error: `「${post.title}」에는 고치거나 지울 수 있는 댓글이 없습니다(댓글 작성자와 학교 관리자만 고칩니다).${await myCommentsElsewhere(ctx, post)}` };
     }
     const picked = pickComment(mine, query, ctx.user);
-    return picked.error ? picked : { comment: picked.comment, post, entry };
+    if (picked.error) return picked;
+    return ungroundedComment(ctx, picked.comment, mine) || { comment: picked.comment, post, entry };
   }
   if (!String(query || "").trim()) return { error: "어느 댓글인지 comment에 댓글 본문 일부를, post에 글 제목을 넣어 다시 부르세요." };
   const across = await changeableAcross(ctx, query);
@@ -95,5 +113,7 @@ export const chooseChangeableComment = async (ctx, query, postHit = null) => {
   const picked = pickComment(across.found, query, ctx.user);
   if (picked.error) return picked;
   const hit = across.byPost.get(idText(picked.comment.post));
-  return { comment: picked.comment, post: hit.post, entry: hit.entry };
+  const { rows } = await loadComments(ctx, hit.post);
+  const same = rows.filter((row) => canChangeComment(ctx.user, row, hit.entry.board)).map((row) => ({ ...row, postTitle: hit.post.title }));
+  return ungroundedComment(ctx, picked.comment, same) || { comment: picked.comment, post: hit.post, entry: hit.entry };
 };

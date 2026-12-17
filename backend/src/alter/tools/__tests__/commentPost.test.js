@@ -105,3 +105,36 @@ describe("고칠 댓글이 없는 글을 고르면(#1834)", () => {
     expect(out.summary).not.toContain("계산기");
   });
 });
+
+describe("한 글에 내 댓글이 여럿인데 어느 것인지 말하지 않으면(#1834 재검증)", () => {
+  const alpha = { _id: "a1".repeat(12), post: "1".repeat(24), author: me, authorName: "김선생", content: "[Muse 시험] 확인 댓글 2028-알파" };
+  const beta = { _id: "b2".repeat(12), post: "1".repeat(24), author: me, authorName: "김선생", content: "[Muse 시험] 확인 댓글 2028-베타" };
+  const run = (extra = {}) =>
+    ctx({
+      pageContext: { boardId: science._id, postId: "1".repeat(24) },
+      ...extra,
+      deps: { loadComments: async () => ({ count: 2, rows: [alpha, beta] }), searchComments: async () => [alpha, beta] },
+    });
+  const vague = "아까 내가 남긴 것 중 하나를 '[Muse 시험] 수정본 2028'로 바꿔줘";
+
+  test("모델이 첫 댓글 id를 골라도 카드를 만들지 않고 두 댓글로 되묻는다", async () => {
+    for (const input of [{ comment: alpha._id }, { post: "1".repeat(24), comment: alpha._id }, { post: "1".repeat(24), comment: "알파" }]) {
+      const out = await commentPost.propose(run({ userMessage: vague }), { action: "edit", content: "[Muse 시험] 수정본 2028", ...input });
+      expect(out.input).toBeUndefined();
+      expect(out.summary).toMatch(/어느 댓글인지 이름을 말하지 않았고/);
+      expect(out.summary).toContain("2028-알파");
+      expect(out.summary).toContain("2028-베타");
+      expect(out.ask?.options.map((one) => one.ref)).toEqual([alpha._id, beta._id]);
+    }
+  });
+
+  test("사용자가 짚은 댓글이거나 앞에서 고른 보기면 묻지 않는다", async () => {
+    const named = await commentPost.propose(run({ userMessage: "베타 댓글을 '수정본'으로 바꿔줘" }), { action: "edit", comment: "베타", content: "수정본" });
+    expect(named.input.comment).toBe(beta._id);
+    const answered = await commentPost.propose(
+      run({ userMessage: "[Muse 시험] 확인 댓글 2028-알파", priorAnswer: `어느 댓글인지 골라 주세요. [보인 보기] 2028-알파 → ${alpha._id}` }),
+      { action: "edit", comment: alpha._id, content: "수정본" }
+    );
+    expect(answered.input.comment).toBe(alpha._id);
+  });
+});
