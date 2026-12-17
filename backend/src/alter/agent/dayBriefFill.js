@@ -91,8 +91,29 @@ export const withFirstLine = (text, line, name = "") => {
 };
 
 /**
+ * 본문을 옮긴 정리 답의 끝 줄(먼저 할 한 가지)을 코드가 지은 줄(dayPlan firstLine)로 맞춘다.
+ * 정리 답은 머리(**…**)와 「- 」 줄 뒤에 모델이 권하는 한 줄을 붙이는데, 그 줄이 조언 답과 다른 일을 먼저 권하고
+ * (정리는 겹침, 조언은 08:20 리마인더, daybrief2 r10) 「오후 1:10」처럼 본문과 다른 시각 표기를 썼다.
+ * 본문을 옮기지 않은 짧은 답(첫 칸 머리 없음)은 건드리지 않는다. 끝 줄이 머리·항목이 아니면 바꾸고, 없으면 붙인다.
+ */
+export const withBriefClosing = (text, brief, line) => {
+  const answer = String(text || "");
+  const sections = parseSections(brief);
+  if (!line || !sections.length || squashAll(answer).includes(squashAll(line))) return answer;
+  const lines = answer.split("\n");
+  if (headAt(lines, sections[0].title) < 0) return answer;
+  let last = lines.length - 1;
+  while (last > 0 && !lines[last].trim()) last -= 1;
+  const tail = lines[last] || "";
+  // 머리·항목이거나 되묻는 줄(?)이면 남기고 뒤에 붙인다. 그 밖의 끝 줄은 모델이 쓴 권하는 줄이라 바꾼다.
+  const keep = /^\s*(\d+\.|[-•])\s/.test(tail) || /^\s*\*\*.*\*\*\s*$/.test(tail) || tail.includes("?");
+  if (keep) return `${lines.slice(0, last + 1).join("\n")}\n\n${line}`;
+  return [...lines.slice(0, last), line].join("\n");
+};
+
+/**
  * get_my_day 답의 꼴을 코드가 마지막으로 맞추는 단계 하나: 한 주 정리 첫 줄의 기간(#901, agent/weekLead.js)과
- * 하루 정리 본문의 빠진 칸, 조언 답의 먼저 할 한 가지. 모두 도구가 turnFacts에 남긴 것으로만 고치고 모델을 다시 부르지 않는다.
+ * 하루 정리 본문의 빠진 칸과 끝 줄, 조언 답의 먼저 할 한 가지. 모두 도구가 turnFacts에 남긴 것으로만 고치고 모델을 다시 부르지 않는다.
  */
 export const DAY_ANSWER_STEP = {
   name: "day-answer",
@@ -100,12 +121,12 @@ export const DAY_ANSWER_STEP = {
   applies: (state, env) =>
     Boolean(env.mode === "chat" && (env.turnFacts?.weekLead || env.turnFacts?.dayBrief || env.turnFacts?.dayAdvice) && state.result.text),
   run: (state, env) => {
-    const { weekLead, dayBrief, dayAdvice } = env.turnFacts;
+    const { weekLead, dayBrief, dayAdvice, dayClosing } = env.turnFacts;
     const { result } = state;
     if (weekLead) result.text = withWeekLead(result.text, weekLead);
     // 카드가 붙은 답은 본문 정리·조언이 아니다.
     if (result.draft || result.ask || result.confirmation) return state;
-    if (dayBrief) result.text = fillDayBrief(result.text, dayBrief);
+    if (dayBrief) result.text = withBriefClosing(fillDayBrief(result.text, dayBrief), dayBrief, dayClosing);
     if (dayAdvice) result.text = withFirstLine(result.text, dayAdvice.firstLine, dayAdvice.name);
     return state;
   },
