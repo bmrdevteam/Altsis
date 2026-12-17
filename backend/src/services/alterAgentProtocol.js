@@ -702,7 +702,7 @@ export const runAgentLoop = async ({
         .filter((call) => call.name);
     const ask = async (forceFinal, noTools = false) => {
       const why = forceFinal ? stopNote(guard.stop) : "";
-      const { systemBase, toolDefs, list: catalog } = confirmation ? live.afterCard(toolsCalled) : live(); // 카드 뒤에는 쓰기·부른 도구만(alterLiveTools.js)
+      const { systemBase, toolDefs, list: catalog } = confirmation ? live.afterCard(toolsCalled) : live.afterReads(toolsCalled, mustRead); // 카드 뒤에는 쓰기·부른 도구만, 먼저 볼 도구 뒤에는 그 도구가 읽는 것 빼고(alterLiveTools.js)
       const generated = await generate({
         systemInstruction: forceFinal ? `${systemBase}\n\n${why || NATIVE_FORCE_FINAL_NOTE}` : systemBase,
         messages,
