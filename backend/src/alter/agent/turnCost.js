@@ -1,0 +1,36 @@
+/**
+ * 턴 비용 기록. 모델 호출마다 어느 단계에서 입력·출력 토큰을 얼마나 썼는지 숫자만 남긴다(사용자 글 없음).
+ * 측정 화면이 문제마다 이 목록을 기록해, 한 번 쓰는 턴이 왜 3 Alt를 넘는지(도구 정의·답 다시 쓰기·검사 호출)를 나눠 본다.
+ */
+import { addUsage, asUsage } from "../core/usage.js";
+
+/** 한 턴에 적는 호출 수 상한. 고리가 헛돌아도 기록이 커지지 않게. */
+export const MAX_COST_ROWS = 40;
+
+/**
+ * @param {{ active?: () => string }} stageTrace createStageTrace 결과(지금 도는 단계 이름)
+ * @returns {{ add: (usage: object|null, meta?: { tools?: number }) => void, usage: () => object|null, reported: (nested: object|null) => object|null, rows: () => object[] }}
+ */
+export const createTurnCost = (stageTrace) => {
+  let total = null;
+  const rows = [];
+  const add = (raw, meta = {}) => {
+    total = addUsage(total, raw);
+    const usage = asUsage(raw);
+    if (!usage || rows.length >= MAX_COST_ROWS) return;
+    rows.push({
+      stage: typeof stageTrace?.active === "function" ? stageTrace.active() : "",
+      in: usage.promptTokens,
+      out: usage.candidatesTokens + usage.thoughtsTokens,
+      ...(Number.isFinite(meta.tools) ? { tools: meta.tools } : {}),
+    });
+  };
+  return { add, usage: () => total, reported: (nested) => addUsage(total, nested), rows: () => rows.slice() };
+};
+
+/** 도구 안에서 쓴 모델 비용(스킬 실행기 등)은 한 줄로 더한다. */
+export const withNestedCost = (rows, nested) => {
+  const usage = asUsage(nested);
+  if (!usage || !usage.totalTokens) return rows;
+  return [...rows, { stage: "tools", in: usage.promptTokens, out: usage.candidatesTokens + usage.thoughtsTokens }].slice(0, MAX_COST_ROWS + 1);
+};
