@@ -7,6 +7,7 @@ import { unflattenObject } from "functions/functions";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 import EditItemPopup from "./EditItemPopup";
+import useOpenItemFromUrl from "./useOpenItemFromUrl";
 
 import {
   TSchoolFormArchive,
@@ -58,15 +59,13 @@ function Archive(props: Props) {
     useState<boolean>(false);
   const [itemIdx, setItemIdx] = useState<number>(0);
 
-  const updateFormArchive = async (
-    e: {
-      label: string;
-      dataType: "object" | "array" | "";
-      authTeacherText: string;
-      authStudentText: string;
-      authManagerText: string;
-    }[]
-  ) => {
+  // Alter 바로가기(?item=)로 들어오면 그 항목 편집 창을 바로 연다.
+  useOpenItemFromUrl(formArchive, (idx) => {
+    setItemIdx(idx);
+    setEditItemPopupActive(true);
+  });
+
+  const updateFormArchive = async (e: parsedItem[]) => {
     try {
       const newFormArchive: TSchoolFormArchiveItem[] = [];
 
