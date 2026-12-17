@@ -13,9 +13,10 @@
         "invite",
         "limit",
         "classroom",
-        "time"
+        "time",
+        "delete"
       ],
-      "description": "invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기, time 수업 시간(요일·교시) 바꾸기"
+      "description": "invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기, time 수업 시간(요일·교시) 바꾸기, delete 수업 지우기"
     },
     "students": {
       "description": "invite: 초대할 학생 이름",

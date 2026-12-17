@@ -23,6 +23,7 @@ import { roomOnList } from "../lib/seasonLists.js";
 import { syllabusEditBlock } from "../lib/syllabusWrite.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 import { commitBlocks, planCourseTime, sameTime, timePin } from "../lib/courseTime.js";
+import { commitCourseDelete, planCourseDelete } from "../lib/courseDelete.js";
 
 const MAX_INVITE = 30;
 const COURSE_SCAN = 300;
@@ -33,7 +34,7 @@ const KEEP_FIELDS = ["classTitle", "time", "point", "classroom", "subject", "tea
 const input = z
   .object({
     course: z.string().trim().min(1).max(80).describe("수업 이름(사용자가 말한 그대로)"),
-    action: z.enum(["invite", "limit", "classroom", "time"]).describe("invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기, time 수업 시간(요일·교시) 바꾸기"),
+    action: z.enum(["invite", "limit", "classroom", "time", "delete"]).describe("invite 수강생 초대, limit 수강정원 바꾸기, classroom 강의실 바꾸기, time 수업 시간(요일·교시) 바꾸기, delete 수업 지우기"),
     students: z.array(z.string().trim().min(1).max(40)).max(MAX_INVITE).optional().describe("invite: 초대할 학생 이름"),
     limit: z.number().int().min(0).max(999).optional().describe("limit: 새 수강정원(0은 제한 없음)"),
     classroom: z.string().trim().max(40).optional().describe("classroom: 새 강의실 이름(빈 글은 강의실 없음)"),
@@ -218,6 +219,7 @@ const plan = async (ctx, data) => {
   const target = await loadTarget(ctx);
   const picked = pickCourse(ctx, target, data.course);
   if (picked.error) return { error: picked.error };
+  if (data.action === "delete") return planCourseDelete(target, await loadSyllabus(ctx, picked.course._id));
   return data.action === "invite" ? planInvite(ctx, target, picked.course, data) : planEdit(ctx, target, picked.course, data);
 };
 
@@ -246,7 +248,7 @@ const manageCourse = defineTool({
   label: "수업 운영",
   activity: "수업 정보를 준비하는 중",
   description:
-    "이번 학기 내 수업(개설했거나 멘토인 수업)에 학생을 수강생으로 초대하거나(invite, 수업 화면의 「초대」와 같음), 수강정원(limit)·강의실(classroom)·수업 시간(time, 수강생 없는 수업만)을 바꿉니다. 이 수업만 바뀌고 학기 권한은 바뀌지 않습니다.",
+    "이번 학기 내 수업(개설했거나 멘토인 수업)에 학생을 수강생으로 초대하거나(invite, 수업 화면의 「초대」와 같음), 수강정원(limit)·강의실(classroom)·수업 시간(time, 수강생 없는 수업만)을 바꾸거나, 수강생 없는 수업을 지웁니다(delete). 이 수업만 바뀌고 학기 권한은 바뀌지 않습니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -269,12 +271,12 @@ const manageCourse = defineTool({
   ],
   // 이 도구가 하지 않는 수업 일(routing/rules/notFor.js). 폐강을 정원 「제한 없음」 카드로 바꿔 치웠다(#797).
   // 새 수업 개설은 이제 create_course가 한다(#1159 P1-11). 없는 이름의 수업은 pickCourse가 create_course로 보낸다.
+  // 지우기는 이제 delete가 한다(#1159 42R). 지우라는 말 없이 「폐강·닫기」만 시키면 그런 기능이 없다고 한다.
   notFor: [
     {
-      asks: /폐강|폐지|(?:수업|강좌|과목)(?:을|를)?\s*(?:삭제|지워|지우|없애|닫아|닫고|문\s*닫)/,
-      unless: /정원만|강의실만/,
+      asks: /^(?![^]*(?:삭제|지워|지우|없애|정원만|강의실만))[^]*(?:폐강|폐지|(?:수업|강좌|과목)(?:을|를)?\s*(?:닫아|닫고|문\s*닫))/,
       say:
-        "수업 폐강·삭제는 Alter가 하지 않습니다. Altsis에는 수강생을 그대로 둔 채 수업만 닫는 기능이 없고, 수업을 지우려면 수업 화면(수업 > 개설 수업 또는 담당 수업에서 그 수업 열기)의 「삭제」 버튼을 씁니다. 담당 수업에서 지우면 수강생 평가도 함께 지워지고, 개설자는 수강생이 있는 수업을 지울 수 없습니다.",
+        "수업 폐강(수강생을 둔 채 수업만 닫기)은 Altsis에 없는 기능이라 Alter가 하지 않습니다. 수업 자체를 지우려면 「지워 줘」로 다시 부탁하면 수강생이 없는 수업은 Alter가 확인 카드로 지우고, 수강생이 있는 수업은 수업 화면(수업 > 개설 수업 또는 담당 수업에서 그 수업 열기)의 「삭제」 버튼을 씁니다(수강생 평가도 함께 지워짐).",
     },
   ],
   include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "course"),
@@ -327,6 +329,7 @@ const manageCourse = defineTool({
       };
     }
     if (data.action === "time") return commitTime(ctx, syllabus, data, pin, link);
+    if (data.action === "delete") return commitCourseDelete(ctx, syllabus, pin, await syllabusApi(ctx));
     const before = data.action === "limit" ? [idText(syllabus), "limit", Number(syllabus.limit) || 0, Number(syllabus.count) || 0] : [idText(syllabus), "classroom", String(syllabus.classroom || "")];
     if (pin && pinOf(before) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 수업 정보가 바뀌었습니다. 지금 값을 다시 보고 요청해 주세요.");
     const body = Object.fromEntries(KEEP_FIELDS.map((key) => [key, syllabus[key]]));
@@ -348,6 +351,7 @@ const manageCourse = defineTool({
     const id = done?.expect?.syllabus;
     if (!id) return null;
     const syllabus = await loadSyllabus(ctx, id);
+    if (done.expect.deleted) return syllabus ? { ok: false, note: "수업이 아직 남아 있습니다." } : { ok: true };
     if (!syllabus) return { ok: false, note: "수업을 다시 찾지 못했습니다." };
     if (data.action === "invite") {
       const { enrolledIds } = await loadRoster(ctx, syllabus);
