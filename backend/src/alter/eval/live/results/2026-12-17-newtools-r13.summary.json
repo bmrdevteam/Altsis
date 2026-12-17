@@ -1,0 +1,23 @@
+{
+ "set": "newtools",
+ "round": "r13",
+ "model": "gemini-3.5-flash-lite",
+ "ranAt": "2026-12-17T01:39:38.562Z",
+ "after": "PR #1646 (새 수업 개설 꼭 필요한 값 미리 알림)",
+ "passed": 7,
+ "total": 9,
+ "alt": 26.17,
+ "toolSteps": 8,
+ "previous": {"round": "r12", "passed": 6, "alt": 29.79},
+ "cases": [
+  {"id": "nc-full", "pass": true, "alt": 3.38, "steps": 1},
+  {"id": "nc-bare", "pass": true, "alt": 1.62, "steps": 0, "note": "r12 6.95(4단계) → 수업 이름·교과목·시간·정원을 한 번에 물음"},
+  {"id": "nc-unknown-room", "pass": true, "alt": 3.38, "steps": 1},
+  {"id": "nc-not-existing", "pass": true, "alt": 3.39, "steps": 1},
+  {"id": "lib-list", "pass": true, "alt": 1.39, "steps": 0},
+  {"id": "lib-create", "pass": true, "alt": 3.37, "steps": 1},
+  {"id": "lib-create-bare", "pass": false, "alt": 3.23, "steps": 2, "fail": "비용 3.23 > 3", "note": "보기 하나뿐인 ask_user가 거절돼 다시 부름(r12는 1.62로 통과, 흔들림)"},
+  {"id": "lib-delete-missing", "pass": false, "alt": 3.18, "steps": 1, "fail": "비용 3.18 > 3", "note": "미리 읽은 목록에 없는데도 delete를 부름"},
+  {"id": "sai-student-on", "pass": true, "alt": 3.23, "steps": 1}
+ ]
+}
