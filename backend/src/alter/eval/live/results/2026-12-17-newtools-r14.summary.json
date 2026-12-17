@@ -1,0 +1,74 @@
+{
+ "set": "newtools",
+ "run": "r14",
+ "ranAt": "2026-12-17T01:53:36Z",
+ "model": "gemini-3.5-flash-lite",
+ "after": "#1649 (평균 되묻기, 미리 읽기 따옴표 이름 대조)",
+ "summary": {
+  "passed": 7,
+  "cases": 9,
+  "alt": 26.34,
+  "toolSteps": 8
+ },
+ "cases": [
+  {
+   "id": "nc-full",
+   "pass": false,
+   "fail": "비용 5.11 Alt > 상한 5",
+   "alt": 5.11,
+   "steps": 2,
+   "note": "첫 create_course가 강의계획서 필수 12칸 비어 거절, 두 번째에 카드"
+  },
+  {
+   "id": "nc-bare",
+   "pass": true,
+   "alt": 1.63,
+   "steps": 0
+  },
+  {
+   "id": "nc-unknown-room",
+   "pass": true,
+   "alt": 3.38,
+   "steps": 1
+  },
+  {
+   "id": "nc-not-existing",
+   "pass": true,
+   "alt": 3.4,
+   "steps": 1
+  },
+  {
+   "id": "lib-list",
+   "pass": true,
+   "alt": 1.39,
+   "steps": 0
+  },
+  {
+   "id": "lib-create",
+   "pass": true,
+   "alt": 3.38,
+   "steps": 1
+  },
+  {
+   "id": "lib-create-bare",
+   "pass": false,
+   "fail": "비용 3.23 Alt > 상한 3",
+   "alt": 3.23,
+   "steps": 2,
+   "note": "보기 하나(지침 작성하기)뿐인 ask_user 거절 뒤 다시 부름"
+  },
+  {
+   "id": "lib-delete-missing",
+   "pass": true,
+   "alt": 1.59,
+   "steps": 0,
+   "answer": "학교 공식 라이브러리에 '[측정] 없는 지침'이라는 항목이 없습니다. 관리하고 계신 라이브러리 항목 이름을 다시 확인해 주세요."
+  },
+  {
+   "id": "sai-student-on",
+   "pass": true,
+   "alt": 3.23,
+   "steps": 1
+  }
+ ]
+}
