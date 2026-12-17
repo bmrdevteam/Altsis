@@ -25,7 +25,11 @@ const questionRef = z
   .describe("문항 번호(1부터) 또는 문항 글");
 
 const questionChange = z
-  .object({ question: questionRef, ...questionSchema.partial().shape })
+  .object({
+    question: questionRef,
+    ...questionSchema.partial().shape,
+    addOptions: z.array(z.string().trim().min(1).max(100)).max(20).optional().describe("기존 뒤에 더할 보기"),
+  })
   .strict();
 
 const input = z

@@ -1115,7 +1115,8 @@ describe("course todo eval labels", () => {
     // 보통 턴은 약 5280, 8150이다(2026-12-12). 위 한도는 그대로 두어 여유로 쓴다.
     // 계획 3단계 next_steps가 보통 턴 쓰기 도구에도 붙어 약 9996으로 넘었다. 6단계에서 칸 설명을 한 곳으로 모으고
     // 도구 설명에서 맨 앞 규칙·다른 도구 설명과 겹치는 말(「만들지 않습니다」, 「확인 카드」, search_product_guide 안내)을 빼 약 9590(2026-12-17).
-    expect(schema.length).toBeLessThan(9600);
+    // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
+    expect(schema.length).toBeLessThan(9740);
     expect(native.length + schema.length).toBeLessThan(15300);
   });
 
@@ -1145,8 +1146,9 @@ describe("course todo eval labels", () => {
     // 계획 3단계(#1539)가 모든 쓰기 도구에 저장 뒤 할 일 칸(next_steps)을 붙여 약 29100이 되었다(측정에서 카드 뒤 남은 단계 6/6, 내용 55 → 57/61).
     // 6단계에서 그 칸의 설명을 프롬프트 한 문장으로 모으고(tools/lib/afterSaveSteps.js), 도구마다 되풀이하던
     // 「확인 카드를 누르면 저장됩니다」(코드 writeConfirm과 턴 결과 대조가 지킴)를 빼 약 27260, 합 34030으로 줄였다(2026-12-17).
-    expect(schema.length).toBeLessThan(27350);
-    expect(native.length + schema.length).toBeLessThan(34150);
+    // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
+    expect(schema.length).toBeLessThan(27540);
+    expect(native.length + schema.length).toBeLessThan(34320);
   });
 
   test("a question turn on a board page stays near a normal turn", () => {
@@ -1182,7 +1184,8 @@ describe("course todo eval labels", () => {
     // 저장 뒤 할 일 칸(next_steps, 계획 3단계)이 쓰기 도구 일곱에 붙어 약 6044, 14880이 되었고, 6단계에서 그 칸 설명과
     // 「확인 카드만 만듭니다」 안내 줄(턴 결과 대조 agent/outcomeCheck.js가 맡음)을 빼 약 5986, 14000으로 줄였다(2026-12-17).
     expect(native.length).toBeLessThan(6000);
-    expect(schema.length).toBeLessThan(14050);
+    // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
+    expect(schema.length).toBeLessThan(14150);
   });
 
   test("a board-work family turn carries only that family's tools", () => {
