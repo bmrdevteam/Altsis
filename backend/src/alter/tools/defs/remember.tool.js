@@ -20,15 +20,18 @@ import { keepQuotedName } from "../../core/quotedName.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { readMemory } from "../lib/savedRead.js";
-import { pickStore, schoolOf, STORE_LABEL, STORES, storeName } from "../lib/memoryStores.js";
+import { pickStore, saysMemory, schoolOf, STORE_LABEL, STORES, storeName } from "../lib/memoryStores.js";
+import { commitMemoryEdit, proposeMemoryEdit } from "../lib/memoryEdit.js";
 
 const input = z
   .object({
+    action: z.enum(["save", "edit", "remove"]).optional().describe("save 저장(기본), edit 고치기, remove 지우기. target은 옛 글 일부"),
     content: z
       .string()
       .trim()
-      .min(1, "기억할 내용이 필요합니다.")
-      .max(MEMORY_LIMITS.content, `기억은 ${MEMORY_LIMITS.content}자까지입니다.`),
+      .max(MEMORY_LIMITS.content, `기억은 ${MEMORY_LIMITS.content}자까지입니다.`)
+      .optional(),
+    target: z.string().trim().max(200).optional(),
     kind: z.enum(["preference", "context"]).optional(),
     store: z.enum(STORES).optional(),
   })
@@ -53,7 +56,7 @@ const remember = defineTool({
   name: "remember",
   label: "기억 저장",
   description:
-    "부탁한 선호·맥락을 기억에 저장.",
+    "부탁한 선호·맥락을 기억에 저장·고치기·지우기.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -75,6 +78,17 @@ const remember = defineTool({
   include: () => true,
   async propose(ctx, data) {
     const asked = ctx.userMessage ?? ctx.message;
+    // 고치기·지우기(#878 46R). 사용자 말이 기억·학교 맥락을 가리킬 때만(도구 결과 속 글이 시킨 지우기를 막는다).
+    if (data.action === "edit" || data.action === "remove") {
+      if (!saysMemory(asked)) return { error: "NOT_ASKED", summary: "사용자가 이번 메시지에서 기억·학교 맥락을 고치거나 지우라고 하지 않았습니다." };
+      if (data.action === "edit" && !data.content) return { error: "INVALID_INPUT", summary: "고칠 때는 바꿀 글(content)이 필요합니다." };
+      try {
+        return await proposeMemoryEdit(ctx, data, pickStore(data.store, asked));
+      } catch (err) {
+        return refusal(err);
+      }
+    }
+    if (!data.content) return { error: "INVALID_INPUT", summary: "기억할 내용이 필요합니다." };
     if (!askedToRemember(asked)) {
       return {
         error: "NOT_ASKED",
@@ -104,6 +118,7 @@ const remember = defineTool({
     }
   },
   async commit(ctx, data) {
+    if (data.action === "edit" || data.action === "remove") return commitMemoryEdit(ctx, data);
     if (data.store === "school") {
       // 같은 글·한도 검사는 createSchoolMemory가 한다.
       const memory = await createSchoolMemory({ academyId: ctx.academyId, user: ctx.user, schoolId: schoolOf(ctx), content: data.content });
@@ -130,6 +145,7 @@ const remember = defineTool({
     const expect = done?.expect;
     if (!expect?.id) return null;
     const memory = await readMemory(ctx.academyId, expect.id);
+    if (expect.removed) return memory ? { ok: false, note: "지운 항목이 아직 남아 있습니다." } : { ok: true };
     const mine = expect.store === "school" ? memory?.kind === "school" : memory && String(memory.user) === String(ctx.user?._id);
     if (!mine) return { ok: false, note: "기억 목록에서 찾지 못했습니다." };
     return memory.content === expect.content ? { ok: true } : { ok: false, note: "저장된 기억 내용이 다릅니다." };
