@@ -75,3 +75,10 @@ describe("routeTurn", () => {
     expect(routeTurn({ message: "보드에 상담 신청 양식 만들어 줘" }).families).toContain("form");
   });
 });
+
+describe("따옴표 안 문장은 갈래 낱말로 읽지 않는다(2026-12-17 regress r6)", () => {
+  test("저장할 맥락 문장의 「채점」은 활동·평가 갈래를 열지 않고, 따옴표 이름은 그대로 읽는다", () => {
+    expect(routeTurn({ message: "학교 맥락에 추가해 줘: '이 학교 채점은 절대평가로 한다.'" }).families).toEqual([]);
+    expect(routeTurn({ message: "'봄 소풍 신청서' 만들어 줘" }).families).toContain("form");
+  });
+});

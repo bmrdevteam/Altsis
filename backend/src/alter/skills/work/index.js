@@ -2,6 +2,7 @@
  * 업무 스킬 레지스트리. 갈래(이번 턴에 실을 도구)와 업무 흐름·못 하는 일(턴 앞 사실)이 여기서 나온다.
  */
 
+import { withoutQuotedSentences } from "../../core/quotedName.js";
 import { actionTableLine } from "./actions.js";
 import { WORK_SKILLS, BOARD_PAGE_TYPES } from "./skills.js";
 
@@ -33,7 +34,8 @@ const quietHere = (skill, text, pageContext) => Boolean(skill.quietWhen && skill
 
 /** 이 말이 이 업무를 말하는가(지금 화면에서 읽어). */
 export const saysWorkSkill = (skill, message = "", pageContext = null) => {
-  const text = String(message || "");
+  // 따옴표 안 문장은 저장·게시할 내용이라 업무 낱말로 읽지 않는다(core/quotedName.js withoutQuotedSentences).
+  const text = withoutQuotedSentences(message);
   return Boolean(text.trim()) && skill.when.test(text) && !quietHere(skill, text, pageContext);
 };
 
