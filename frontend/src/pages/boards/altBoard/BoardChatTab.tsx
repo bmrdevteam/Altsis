@@ -8,32 +8,24 @@ import useAPIv2 from "hooks/useAPIv2";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { buildBoardChatSnapshot } from "utils/alterChatSnapshot";
 import { requestChatRoomsReload } from "utils/chatRoomsReload";
-import ChatMessageContent from "layout/navbar/ChatMessageContent";
 import ImageLightbox from "layout/navbar/ImageLightbox";
-import { ChatInputBar, ChatMessageActions, ChatReactionBar, ChatEmojiPicker, chatUiStyle } from "layout/navbar/chatUi";
-import {
-  canQuoteOrReact,
-  countUnreadForMessage,
-  formatQuotePrefix,
-  applyParticipantReadAt,
-} from "layout/navbar/chatUi/chatMessageExtras";
+import { ChatInputBar, ChatEmojiPicker, chatUiStyle } from "layout/navbar/chatUi";
+import { formatQuotePrefix, applyParticipantReadAt } from "layout/navbar/chatUi/chatMessageExtras";
 import {
   useChatExtrasSocket,
   useChatReactionToggle,
 } from "layout/navbar/chatUi/useChatExtras";
 import Svg from "assets/svg/Svg";
-import defaultProfilePic from "assets/img/default_profile.png";
 import style from "./boardChat.module.scss";
 import BoardTeamRoomMembersModal from "./BoardTeamRoomMembersModal";
-import ChatSenderLine from "./ChatSenderLine";
-import { formatDate, formatTime, isGroupStart, isSameDay, mergeMessages } from "./boardChatFormat";
+import { mergeMessages } from "./boardChatFormat";
 import { markChatRoomOpen } from "utils/activeChatRoom";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "layout/navbar/chatUi/useSocketReconnect";
 import BoardChatSearchPanel from "./BoardChatSearchPanel";
 import BoardChatMentionSuggest, { TMentionCandidate } from "./BoardChatMentionSuggest";
 import { useBoardChatScroll } from "./useBoardChatScroll";
-import { activeMentionQuery, boardChatMessageDomId, firstUnreadMessageId, insertMention, mentionsName } from "./boardChatWorkspace";
+import { activeMentionQuery, firstUnreadMessageId, insertMention } from "./boardChatWorkspace";
 import ws from "./boardChatWorkspace.module.scss";
 import BoardChatNoticeBar from "./BoardChatNoticeBar";
 import BoardChatEditBanner from "./BoardChatEditBanner";
@@ -42,9 +34,10 @@ import { useBoardChatEdit } from "./useBoardChatEdit";
 import { useBoardChatNotice } from "./useBoardChatNotice";
 import { useBoardChatFileAttach } from "./useBoardChatFileAttach";
 import BoardChatFilePreview from "./BoardChatFilePreview";
-import BoardChatThreadPanel, { BoardChatThreadLink } from "./BoardChatThreadPanel";
+import BoardChatThreadPanel from "./BoardChatThreadPanel";
 import { useBoardChatThreads } from "./useBoardChatThreads";
 import { useBubbleLongPress } from "layout/navbar/chatUi/useBubbleLongPress";
+import BoardChatMessageRow, { TBoardChatRowActions } from "./BoardChatMessageRow";
 
 type BoardMember = {
   user: string;
@@ -122,7 +115,8 @@ const BoardChatTab = ({
   const [readParticipants, setReadParticipants] = useState<TChatParticipant[]>(
     room?.participants || []
   );
-  const press = useBubbleLongPress(setActiveDeleteId);
+  // 휴대폰: 탭이 아니라 길게 누르기로 메시지 메뉴(아래 시트)를 연다
+  const press = useBubbleLongPress(setActiveDeleteId, { tapToggles: false });
 
   // Scroll
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -509,6 +503,18 @@ const BoardChatTab = ({
 
   const participants: TChatParticipant[] = room?.participants || [];
 
+  const rowActions: TBoardChatRowActions = {
+    onReply: handleReply,
+    onToggleReaction: handleToggleReaction,
+    onOpenPicker: (messageId, anchor) => setEmojiPicker({ messageId, anchor }),
+    onDelete: handleDeleteMessage,
+    onEdit: edit.start,
+    onOpenThread: threads.open,
+    onPinNotice: canManageMembers ? notice.pin : undefined,
+    onImageClick: setLightboxUrl,
+    onFileDownload: handleFileDownload,
+  };
+
   if (isLoading) {
     return (
       <div className={style.container} style={{ height: "100%", minHeight: 0, border: "none", borderRadius: 0 }}>
@@ -521,6 +527,7 @@ const BoardChatTab = ({
     <div
       className={style.container}
       {...attach.dropProps}
+      data-thread-open={threads.openId ? "true" : undefined}
       style={{ position: "relative", height: "100%", minHeight: 0, border: "none", borderRadius: 0 }}
     >
       <div className={style.room_header}>
@@ -622,181 +629,23 @@ const BoardChatTab = ({
             첫 메시지를 보내보세요!
           </div>
         ) : (
-          messages.map((msg, idx) => {
-            const prevMsg = messages[idx - 1];
-            const showDate = !prevMsg || !isSameDay(prevMsg.createdAt, msg.createdAt);
-            const groupStart = isGroupStart(msg, prevMsg);
-            const isMine = msg.sender === currentUser?._id;
-            const nextMsg = messages[idx + 1];
-            const groupEnd =
-              !nextMsg ||
-              nextMsg.messageType === "system" ||
-              !isSameDay(msg.createdAt, nextMsg.createdAt) ||
-              isGroupStart(nextMsg, msg);
-            const timeHere = compact ? groupEnd : groupStart;
-            const unread = isMine
-              ? countUnreadForMessage(msg, readParticipants)
-              : 0;
-            const timeMeta = (
-              <div className={style.message_time_meta}>
-                {unread > 0 ? (
-                  <span className={chatUiStyle.unreadCount}>{unread}</span>
-                ) : null}
-                <div className={style.message_time}>
-                  {formatTime(msg.createdAt)}
-                </div>
-              </div>
-            );
-
-            return (
-              <div key={msg._id} id={boardChatMessageDomId(msg._id)}>
-                {showDate && (
-                  <div className={style.date_divider}>
-                    <span>{formatDate(msg.createdAt)}</span>
-                  </div>
-                )}
-                {msg._id === firstUnreadId && (
-                  <div className={ws.unread_divider}>여기서부터 안 읽음</div>
-                )}
-
-                {msg.messageType === "system" ? (
-                  <div className={style.system_msg}>{msg.content}</div>
-                ) : (
-                  <div
-                    className={`${style.message_group} ${
-                      isMine ? style.mine : ""
-                    } ${!groupStart ? style.consecutive : ""} ${
-                      activeDeleteId === msg._id ? style.delete_visible : ""
-                    } ${chatUiStyle.messageExtras} ${
-                      activeDeleteId === msg._id ? chatUiStyle.actionsVisible : ""
-                    }`}
-                    onClick={(e) => {
-                      if (canQuoteOrReact(msg) || isMine) e.stopPropagation();
-                    }}
-                  >
-                    {!isMine &&
-                      (groupStart ? (
-                        <div className={style.avatar}>
-                          <img
-                            src={msg.senderProfile || defaultProfilePic}
-                            alt=""
-                            onError={(e) => {
-                              e.currentTarget.onerror = null;
-                              e.currentTarget.src = defaultProfilePic;
-                            }}
-                          />
-                        </div>
-                      ) : (
-                        <div className={style.avatar_space} />
-                      ))}
-                    <div
-                      className={`${style.message_content} ${
-                        !isMine && !msg.isDeleted && mentionsName(msg.content, currentUser?.userName)
-                          ? ws.mentioned_me
-                          : ""
-                      }`}
-                    >
-                      {groupStart && !isMine && <ChatSenderLine message={msg} />}
-                      <div className={style.bubble_wrapper}>
-                        <div
-                          className={`${style.bubble} ${
-                            msg.isDeleted ? style.deleted : ""
-                          } ${
-                            !msg.isDeleted &&
-                            (msg.messageType === "file" ||
-                              msg.messageType === "image")
-                              ? style.bubble_media
-                              : ""
-                          }`}
-                          onPointerDown={() => {
-                            if (canQuoteOrReact(msg) || (isMine && !msg.isDeleted)) {
-                              press.onPointerDown(msg._id);
-                            }
-                          }}
-                          onPointerUp={press.onPointerUp}
-                          onPointerLeave={press.onPointerUp}
-                          onPointerCancel={press.onPointerUp}
-                          onClick={() => {
-                            if (canQuoteOrReact(msg) || (isMine && !msg.isDeleted)) {
-                              press.onTap(msg._id);
-                            }
-                          }}
-                        >
-                          {msg.isDeleted ? (
-                            <span className={style.deleted_text}>
-                              삭제된 메시지입니다
-                            </span>
-                          ) : (
-                            <ChatMessageContent
-                              message={msg}
-                              onImageClick={(url) => setLightboxUrl(url)}
-                              onFileDownload={handleFileDownload}
-                              inBubble
-                              tone={isMine ? "own" : "other"}
-                            />
-                          )}
-                        </div>
-                        {compact && timeHere ? timeMeta : null}
-                      </div>
-                      <ChatReactionBar
-                        reactions={msg.reactions}
-                        currentUserId={currentUser?._id}
-                        disabled={!canQuoteOrReact(msg)}
-                        alignEnd={isMine}
-                        onToggle={(emoji) => handleToggleReaction(msg, emoji)}
-                        onAdd={(anchor) =>
-                          setEmojiPicker({ messageId: msg._id, anchor })
-                        }
-                      />
-                      <BoardChatThreadLink message={msg} onOpen={() => threads.open(msg._id)} />
-                      {(!compact && timeHere) ||
-                      canQuoteOrReact(msg) ||
-                      (isMine && !msg.isDeleted) ? (
-                        <div className={style.message_time_row}>
-                          {canQuoteOrReact(msg) ||
-                          (isMine && !msg.isDeleted) ? (
-                            <ChatMessageActions
-                              isOwn={isMine}
-                              onReply={() => handleReply(msg)}
-                              onPresetEmoji={(emoji) =>
-                                handleToggleReaction(msg, emoji)
-                              }
-                              onOpenPicker={(anchor) =>
-                                setEmojiPicker({ messageId: msg._id, anchor })
-                              }
-                              onDelete={
-                                isMine && !msg.isDeleted
-                                  ? () => handleDeleteMessage(msg._id)
-                                  : undefined
-                              }
-                              onEdit={
-                                isMine && !msg.isDeleted && msg.messageType === "text"
-                                  ? () => {
-                                      setActiveDeleteId(null);
-                                      edit.start(msg);
-                                    }
-                                  : undefined
-                              }
-                              onThread={canQuoteOrReact(msg) ? () => threads.open(msg._id) : undefined}
-                              onPinNotice={
-                                canManageMembers && canQuoteOrReact(msg)
-                                  ? () => {
-                                      setActiveDeleteId(null);
-                                      notice.pin(msg);
-                                    }
-                                  : undefined
-                              }
-                            />
-                          ) : null}
-                          {!compact && timeHere ? timeMeta : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })
+          messages.map((msg, idx) => (
+            <BoardChatMessageRow
+              key={msg._id}
+              msg={msg}
+              prevMsg={messages[idx - 1]}
+              nextMsg={messages[idx + 1]}
+              currentUserId={currentUser?._id}
+              currentUserName={currentUser?.userName}
+              compact={compact}
+              readParticipants={readParticipants}
+              isFirstUnread={msg._id === firstUnreadId}
+              active={activeDeleteId === msg._id}
+              setActive={setActiveDeleteId}
+              press={press}
+              actions={rowActions}
+            />
+          ))
         )}
         <div ref={messagesEndRef} />
       </div>
@@ -868,6 +717,7 @@ const BoardChatTab = ({
             </button>
           }
         />
+        <div className={style.enter_hint} aria-hidden>Enter 보내기 · Shift+Enter 줄 바꿈</div>
       </div>
 
       {/* Image lightbox */}

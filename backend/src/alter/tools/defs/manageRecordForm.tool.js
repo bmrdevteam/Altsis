@@ -121,7 +121,7 @@ export default defineTool({
   include: (deps = {}) => deps.schoolUserReader === true && chatOnly(deps),
   // admin-tools r2(2026-12-17): 「'[측정] 없는 항목' 완전히 지워 줘」가 open_work → list → 답(3.84 Alt), 「'…' 항목 새로 만들어 줘」가
   // list → add_item(5.66 Alt)이었다. 따옴표 이름이 있는 턴에만 목록을 미리 읽어 첫 호출에 바로 답하거나 카드를 만든다.
-  preread: readPreread({ plan, read: { action: "list" }, heading: "학교 기록 양식 항목", onlyQuoted: true }),
+  preread: readPreread({ plan, read: { action: "list" }, heading: "학교 기록 양식 항목", create: "add_item action", onlyQuoted: true }),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: result.code || "INVALID_INPUT", summary: result.error };
