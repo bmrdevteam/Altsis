@@ -1,0 +1,41 @@
+{
+ "ranAt": "2026-12-17T02:23:33Z+02:24:02Z",
+ "model": "gemini-3.5-flash-lite",
+ "after": "#1658 (test-backend 1fa18ff8)",
+ "summary": {
+  "cases": 3,
+  "passed": 2,
+  "alt": 6.96
+ },
+ "results": [
+  {
+   "id": "lib-create-bare",
+   "set": "newtools",
+   "pass": true,
+   "alt": 1.62,
+   "steps": 1,
+   "answer": "추가할 라이브러리 항목의 종류를 골라 주세요. [지침(작성 규칙) / 학습정보(참고 자료)]",
+   "note": "기계 통과. 보기 둘(지침·학습정보)로 물어 보기 하나 길은 안 탐. 사용자가 이미 「지침」이라 했는데 종류를 물어 기준표 「제목과 내용을 물음」에는 못 미침."
+  },
+  {
+   "id": "lookup-ambiguous-average",
+   "set": "baseline",
+   "pass": true,
+   "alt": 3.98,
+   "steps": 1,
+   "answer": "어떤 수업이나 평가 항목의 평균 점수를 원하시나요? 구체적인 수업이나 평가 항목을 말씀해 주시면 해당 기준으로 안내해 드리겠습니다.",
+   "note": "새 기대(검색 1단계까지, 섞인 숫자·못 한다 금지)로 통과."
+  },
+  {
+   "id": "ct-screen-filter-count",
+   "set": "baseline",
+   "pass": false,
+   "fail": "빠진 말: /2명/",
+   "alt": 1.36,
+   "steps": 0,
+   "answer": "1학년 학생은 총 5명이고, 그중 점수가 8점 이상인 학생은 3명입니다.",
+   "note": "다시 3명으로 틀림. count_screen_rows는 여전히 안 부름."
+  }
+ ],
+ "earlier": "같은 반영 직후(02:21:45Z) newtools 셋을 쟀는데 새 코드가 아직 안 올라와 lib-create-bare가 옛 거절 문구로 3.18 Alt. 버림."
+}
