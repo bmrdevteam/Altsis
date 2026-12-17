@@ -1,4 +1,5 @@
 import { TChatMessage, TChatParticipant } from "types/chat";
+import Svg from "assets/svg/Svg";
 import defaultProfilePic from "assets/img/default_profile.png";
 import { formatTime } from "./boardChatFormat";
 import th from "./boardChatThread.module.scss";
@@ -45,7 +46,7 @@ export const BoardChatThreadLink = ({
           ))}
         </span>
       ) : (
-        <span aria-hidden>💬</span>
+        <Svg type="forum" width="16px" height="16px" />
       )}
       <span className={th.thread_link_count}>답글 {message.threadReplyCount}개</span>
       {message.threadLastReplyAt ? (
