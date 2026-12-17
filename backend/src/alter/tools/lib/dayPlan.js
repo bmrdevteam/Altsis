@@ -14,7 +14,7 @@
  */
 
 import { dayLabel, eventSpan } from "./dayAgenda.js";
-import { freeLine } from "./dayModel.js";
+import { inFreeBlock } from "./dayModel.js";
 import { closingLines, whenLabel } from "./daySources.js";
 import { isExamEvent } from "./dayLinks.js";
 import { clip } from "./compact.js";
@@ -84,7 +84,7 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
     const i = free.findIndex((b) => `${day} ${b.from}` < c.due);
     if (i < 0) return { ...c, at: c.due };
     const [block] = free.splice(i, 1);
-    return { ...c, at: `${day} ${block.from}`, line: `빈 시간 ${freeLine([block])}에 ${c.line}` };
+    return { ...c, at: `${day} ${block.from}`, line: inFreeBlock(block, c.line) };
   });
   placed.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   // 「기말고사 전에」는 지금 치르는 시험이 아니라 다가오는 시험 앞이다(r3 db-exam-before: 진행 중인 12/16~18을 기준으로 답해 12/21 시험 주간을 놓침).
