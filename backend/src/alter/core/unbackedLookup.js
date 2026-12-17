@@ -26,9 +26,16 @@ const NOT_FOUND_WORDS = Object.freeze([
   "지원하지않",
 ]);
 
-const NO_FEATURE_WORDS = Object.freeze(["기능이없", "기능은없", "지원하지않", "지원되지않", "제공되지않", "제공하지않"]);
+// 「그런 기능은 없다」는 한 문장 안에 기능을 가리키는 말과 부정이 함께 있는지로 본다. 붙은 말 목록(「기능이없」)으로 보면
+// 「복원하는 기능은 저에게 없습니다」처럼 사이에 말이 끼면 놓쳤다(#1481 41R).
+const FEATURE_WORDS = Object.freeze(["기능", "지원", "제공"]);
+const NEGATION_WORDS = Object.freeze(["없", "않"]);
 const GUIDE_TOOL = "search_product_guide";
-const saysNoFeature = (text) => NO_FEATURE_WORDS.some((word) => squash(text).includes(word));
+const saysNoFeature = (text) =>
+  String(text || "")
+    .split(/(?<=[.!?。])\s+|\n+/)
+    .map(squash)
+    .some((flat) => FEATURE_WORDS.some((word) => flat.includes(word)) && NEGATION_WORDS.some((word) => flat.includes(word)));
 
 /** 이번 턴에 찾아볼 때 쓰는 읽기 도구(앞의 것부터, 이번 턴에 실린 것만). */
 const LOOKUP_TOOLS = Object.freeze(["search_school_data", "search_product_guide"]);

@@ -35,4 +35,14 @@ describe("read_activity(#1521)", () => {
     expect(out.activities).toEqual([]);
     expect(out.error).toMatch(/없는 활동/);
   });
+
+  test("따옴표로 부른 이름과 똑같은 활동은 턴 앞에 미리 읽는다(41R)", async () => {
+    const pairs = [form("a", "[Muse 시험] 2029 선택옵션 원본"), form("c", "[Muse 시험] 2029 선택옵션 복사본", { isDraft: true, settings: {} })];
+    const note = await readActivity.preread(ctx(pairs), "기존 양식 '[Muse 시험] 2029 선택옵션 원본' 과 '[Muse 시험] 2029 선택옵션 복사본' 중 어느 쪽이 나은지 조언만 해줘");
+    expect(note).toContain("「[Muse 시험] 2029 선택옵션 원본」(");
+    expect(note).toContain("「[Muse 시험] 2029 선택옵션 복사본」(");
+    expect(note).toContain("비공개(작성자만 봄)");
+    expect(await readActivity.preread(ctx(pairs), "'없는 이름' 알려 줘")).toBe("");
+    expect(await readActivity.preread(ctx(pairs), "따옴표 없는 말")).toBe("");
+  });
 });

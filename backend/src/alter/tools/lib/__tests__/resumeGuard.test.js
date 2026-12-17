@@ -1,4 +1,4 @@
-import { coveredByHome, noteSame, readStepRefusal } from "../resumeGuard.js";
+import { coveredByHome, noteSame, readStepRefusal, madeByHome } from "../resumeGuard.js";
 
 // #1176 #1177: 남은 단계를 이어 하는 턴은 보여 주기 단계에서 저장하지 않고, 앞 카드가 한 저장을 다시 하지 않는다.
 const resumeTurn = (extra = {}) => ({ writeTurn: { issued: false, planRef: { cardId: "c1", n: 1 }, ...extra } });
@@ -30,5 +30,15 @@ describe("이어 하는 턴의 쓰기 지킴", () => {
     const first = { writeTurn: { issued: false } };
     noteSame(first, { read: true, same: true });
     expect(first.writeTurn.same).toBeUndefined();
+  });
+});
+
+describe("madeByHome(#1194 41R)", () => {
+  test("앞 카드가 같은 이름으로 만든 활동이면 그 단계는 이미 된 것이다", () => {
+    const ctx = { writeTurn: { planRef: "p1", homeItems: [{ toolName: "create_activity", input: { title: "점검 양식", deadline: "" } }] } };
+    expect(madeByHome(ctx, "create_activity", (input) => input.title === "점검 양식")?.readOnly).toBe(true);
+    expect(ctx.writeTurn.same).toBe(true);
+    expect(madeByHome(ctx, "create_activity", (input) => input.title === "다른 양식")).toBeNull();
+    expect(madeByHome({ writeTurn: { homeItems: ctx.writeTurn.homeItems } }, "create_activity", () => true)).toBeNull();
   });
 });

@@ -9,7 +9,8 @@
 import { createHash } from "crypto";
 import { particle, quoteWith } from "../../core/particle.js";
 import { choiceInfoSelect, peersNote, sameChoicePeers, syllabusSaveFields } from "./syllabusWrite.js";
-import { matchSlots, roomClashes, slotText, timetableSlots } from "./timetableSlots.js";
+import { matchSlots, readSaidPeriod, roomClashes, slotText, sortBlocks, timetableSlots } from "./timetableSlots.js";
+import { blockDay, blockPeriod } from "./timeBlock.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const labelsOf = (blocks = []) => blocks.map((block) => String(block?.label || "")).sort();
@@ -29,6 +30,32 @@ const loadTimeContext = async (ctx, seasonId) => {
   return { formData: season?.formTimetable?.data || [], courses: courses || [], fields };
 };
 
+const slotKey = (block) => `${blockDay(block)}|${blockPeriod(block)}`;
+/** 말에 나온 요일·교시(「목요일 3교시에서」, 「월2는」). 숫자 앞까지만 읽어 조사를 떼고, 요일만 있는 말은 다음 낱말과 잇는다. */
+export const saidSlotKeys = (message) => {
+  const tokens = String(message || "").split(/\s+/).filter(Boolean);
+  const keys = new Set();
+  tokens.forEach((token, index) => {
+    const next = tokens[index + 1] || "";
+    const joined = !/\d/.test(token) && /^\d/.test(next) ? token + next : token;
+    const read = readSaidPeriod(joined.match(/^(\D*\d{1,2})/)?.[1]);
+    if (read) keys.add(`${read.weekday}|${read.period}`);
+  });
+  return keys;
+};
+
+/**
+ * 「목 3교시를 목 5교시로」처럼 지금 교시 하나를 바꾸라는 말이면, 말하지 않은 지금 교시는 그대로 둔다(#1159 41R:
+ * 모델이 바꾼 뒤 전체 대신 새 교시만 넘겨 월 2교시까지 빠짐). 지금 교시를 하나도 말하지 않았으면 넘긴 교시가 전체다.
+ */
+export const keepUnsaid = (current = [], next = [], message) => {
+  const said = saidSlotKeys(message);
+  if (!current.some((block) => said.has(slotKey(block)))) return { blocks: next, kept: [] };
+  const labels = new Set(next.map((block) => block.label));
+  const kept = current.filter((block) => !labels.has(block.label) && !said.has(slotKey(block)));
+  return { blocks: sortBlocks([...next, ...kept]), kept };
+};
+
 /**
  * @param {object} ctx
  * @param {object} syllabus 그 수업의 지금 값 전체
@@ -43,8 +70,11 @@ export const planCourseTime = async (ctx, syllabus, periods) => {
     };
   }
   const { formData, courses, fields = [] } = await loadTimeContext(ctx, syllabus.season);
-  const matched = matchSlots(timetableSlots(formData), periods);
-  if (matched.error) return { error: matched.error };
+  const slots = matchSlots(timetableSlots(formData), periods);
+  if (slots.error) return { error: slots.error };
+  const { blocks, kept } = keepUnsaid(syllabus.time || [], slots.blocks, ctx.taskRequest || ctx.userMessage);
+  const matched = { blocks };
+  const keptText = kept.length ? `말에 없던 ${slotText(kept)}${particle(slotText(kept), "은/는")} 그대로 둡니다.` : "";
   const before = slotText(syllabus.time || []);
   const after = slotText(matched.blocks);
   if (labelsOf(syllabus.time).join("|") === labelsOf(matched.blocks).join("|")) return { error: `「${syllabus.classTitle}」의 수업 시간은 이미 ${after}입니다.` };
@@ -56,9 +86,9 @@ export const planCourseTime = async (ctx, syllabus, periods) => {
   }
   // 같은 교시·같은 수강대상(고르는 칸 값) 수업은 막지 않고 알린다(#1703).
   const peers = peersNote(sameChoicePeers(courses, fields, syllabus.info || {}, matched.blocks, idText(syllabus)));
-  const note = [syllabus.classroom ? `강의실 「${syllabus.classroom}」 그대로.` : "", peers].filter(Boolean).join(" ");
+  const note = [keptText, syllabus.classroom ? `강의실 「${syllabus.classroom}」 그대로.` : "", peers].filter(Boolean).join(" ");
   return {
-    summary: `「${syllabus.classTitle}」의 수업 시간을 ${before} → ${after}${particle(after, "으로/로")} 바꿉니다(수강생 0명). 강의실·정원 등 다른 수업 정보는 그대로입니다.${peers ? ` ${peers}` : ""}`,
+    summary: `「${syllabus.classTitle}」의 수업 시간을 ${before} → ${after}${particle(after, "으로/로")} 바꿉니다(수강생 0명). 강의실·정원 등 다른 수업 정보는 그대로입니다.${keptText ? ` ${keptText}` : ""}${peers ? ` ${peers}` : ""}`,
     input: { course: idText(syllabus), action: "time", periods: matched.blocks.map((block) => block.label) },
     pin: timePin(syllabus),
     card: { fields: [{ label: "수업 시간", value: after, before }], note: note || undefined },
