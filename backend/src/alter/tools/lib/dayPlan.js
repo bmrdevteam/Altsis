@@ -61,13 +61,14 @@ export const dayPlan = ({ nowStamp, today, to, events = [], clashes = [], remind
     ...reminders.map((r) => ({
       due: r.overdue ? nowStamp : r.at,
       fixed: !r.overdue,
+      overdue: r.overdue,
       line: r.overdue ? `리마인더(시각 지남): ${r.title}` : `${whenLabel(r.at, today)} 리마인더: ${r.title}`,
     })),
     ...clashes.map((c) => ({ due: c.at || end, line: `겹친 일정 정리(늦어도 ${c.at ? whenLabel(c.at, today) : dayLabel(to)} 전): ${c.line}` })),
     ...closing.map((row) => ({ due: `${row.closeDay} ${row.closeTime}`, line: `마감 전 확인: ${closingLines([row], today)[0]}` })),
     ...examChecks(events, nowStamp),
     ...todos.map((line) => ({ due: end, line: String(line).replace(/^\d+\.\s*/, "") })),
-  ].filter((c) => c.due && (c.due >= nowStamp || c.line.startsWith("리마인더(시각 지남)")));
+  ].filter((c) => c.due && (c.due >= nowStamp || c.overdue));
   const chosen = [...candidates].sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)).slice(0, PLAN_LIMIT);
   // 빈 시간에 넣기(하루만): 시각이 정해지지 않은 일을 due 전에 시작하는 빈 칸에 하나씩.
   const free = [...(blocks || [])];
