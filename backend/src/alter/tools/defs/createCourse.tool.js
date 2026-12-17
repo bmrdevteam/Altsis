@@ -15,6 +15,7 @@
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
+import { asksOnly } from "../../routing/rules/intent.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -120,6 +121,26 @@ const missingNote = (missing) =>
   "사용자가 강의계획서 내용을 따로 주지 않았으면 묻지 말고, 수업 이름·교과목·시간에 맞는 짧은 초안을 칸마다 지어 이 칸들을 모두 한 번에 entries에 넣어(field는 「」 안 이름 그대로) create_course를 바로 다시 부르세요(앞서 넣은 칸도 다시 넣음). " +
   "고르는 칸은 괄호 안 선택지 가운데 하나만. 지은 값은 카드에 칸마다 보이고 개설 뒤에도 고칠 수 있습니다. 사용자가 직접 쓰겠다고 했을 때만 물으세요.";
 
+/**
+ * 턴 앞 사실: 이번 학기 강의계획서 양식의 필수 칸(defineTool preread, agent/toolPrereads.js).
+ * 필수 칸을 첫 호출 결과로만 알리면 거절 뒤 한 번 더 부른다(측정 nc-full 5.01 Alt, 단계 2). 묻기만 하는 말이면 읽지 않는다.
+ */
+const prereadSyllabus = async (ctx, message) => {
+  if (ctx.pageContext?.pageType === "syllabus-edit" || asksOnly(message)) return "";
+  let form = null;
+  if (ctx.deps?.loadCreateCourse) form = (await ctx.deps.loadCreateCourse())?.season?.formSyllabus;
+  else if (ctx.academyId && (ctx.seasonId || ctx.season?._id)) {
+    const { Season } = await import("../../../models/index.js");
+    form = (await Season(ctx.academyId).findById(String(ctx.seasonId || ctx.season._id)).select("formSyllabus").lean())?.formSyllabus;
+  }
+  const required = syllabusSaveFields(form).filter((field) => field.required);
+  if (!required.length) return "";
+  return (
+    `[새 수업 개설: 이번 학기 강의계획서 필수 칸 ${required.length}개] ${syllabusFieldList(required, 20)}. ` +
+    "새 수업을 개설하라는 말이면 사용자가 강의계획서 내용을 주지 않았어도 묻지 말고, 수업 이름·교과목에 맞는 짧은 초안을 칸마다 지어 첫 create_course 호출의 entries에 모두 넣으세요(field는 「」 안 이름 그대로, 고르는 칸은 선택지 하나). 개설이 아니면 이 사실은 쓰지 않습니다."
+  );
+};
+
 const CARD_ENTRY_MAX = 12;
 
 /** 카드 둘째 덩이: 넣을 강의계획서 칸(누르기 전에 지은 초안을 보게). */
@@ -218,7 +239,7 @@ export default defineTool({
   label: "수업 개설",
   activity: "새 수업을 준비하는 중",
   description:
-    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고(빠지면 지어내지 말고 물으세요), 강의실·담당 교사(비우면 나)는 선택입니다. 교과목·교시·강의실·같은 이름 수업은 도구가 맞춰 봅니다(먼저 찾지 말고 바로 부르세요). 강의계획서 필수 칸은 첫 호출 결과의 「」 이름으로, 내용을 안 주었으면 초안을 지어 entries에 넣습니다. 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
+    "이번 학기에 새 수업을 개설합니다(수업 > 「수업 개설」 화면과 같음). 수업 이름·교과목·수업 시간(교시)·수강정원이 필요하고(빠지면 지어내지 말고 물으세요), 강의실·담당 교사(비우면 나)는 선택입니다. 교과목·교시·강의실·같은 이름 수업은 도구가 맞춰 봅니다(먼저 찾지 말고 바로 부르세요). 강의계획서 필수 칸(턴 앞 사실의 「」 이름)은 내용을 안 주었으면 초안을 지어 첫 호출 entries에 넣습니다. 새 수업은 승인 전으로 시작합니다. 이미 있는 수업을 고치는 일은 manage_course입니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -236,6 +257,7 @@ export default defineTool({
   },
   promptHints: ["새 수업 개설(「새로 열어」 포함): 먼저 찾지 말고 create_course."],
   include: (deps = {}) => chatOnly(deps) && wantsBoardWork(deps, "course"),
+  preread: prereadSyllabus,
   async propose(ctx, data) {
     // 수업 개설·수정 화면은 칸 값을 들고 있다가 저장 버튼으로 통째로 저장한다. 여기서 따로 개설하면 같은 수업이 둘 생긴다.
     if (ctx.pageContext?.pageType === "syllabus-edit") {

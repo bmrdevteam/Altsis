@@ -28,6 +28,7 @@ const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   propose?: (ctx: object, input: object) => Promise<{ summary: string, error?: string }>,
  *   commit?: (ctx: object, input: object) => Promise<{ summary: string }>,
  *   verify?: (ctx: object, input: object, done: object) => Promise<{ ok: boolean, note?: string }>,
+ *   preread?: (ctx: object, message: string) => Promise<string>,
  * }} spec
  *
  * 저장하는 도구(meta.kind "write")는 handler를 직접 두지 않는다. propose는 카드 문구만 만들고,
@@ -110,6 +111,8 @@ export const defineTool = (spec) => {
     notFor: normalizeNotFor(spec.name, spec.notFor),
     // 이 읽기 도구만 비었는지 말할 수 있는 저장소 이름(#1489). 이 도구를 부르지 않고 「리마인더 없음」이라 답하면 되돌린다(core/unbackedLookup.js).
     stores: readOnly && Array.isArray(spec.stores) ? spec.stores.map((word) => String(word).replace(/\s+/g, "")).filter(Boolean) : [],
+    // 이 도구를 실은 턴 앞에 미리 읽을 학교 자료(agent/toolPrereads.js). 첫 호출이 거절되고 다시 부르는 왕복을 없앤다.
+    preread: typeof spec.preread === "function" ? spec.preread : undefined,
     disabledHint: spec.disabledHint,
     include: typeof spec.include === "function" ? spec.include : () => true,
     needsConfirm: writes,

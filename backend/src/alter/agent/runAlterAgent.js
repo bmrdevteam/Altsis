@@ -259,7 +259,7 @@ export const runAlterAgent = async ({
     turnDocNote,
     now: input.now instanceof Date ? input.now : new Date(),
     dateEventsNote, senderNote, progressNote: progress.note, boardAddressNote: seed?.note || "",
-    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", // 미리 읽은 사실(#1380 #1381 #1261)
+    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", toolNotes: preloaded.toolNotes || "", // 미리 읽은 사실(#1380 #1381 #1261)
   });
   traceNotes(turnNotes.applied);
   const result = await stageTrace.run("loop", () => runAgentLoop({
