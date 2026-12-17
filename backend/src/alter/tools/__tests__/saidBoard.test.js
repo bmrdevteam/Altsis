@@ -67,6 +67,22 @@ describe("pickBoard", () => {
     // 여럿이면 여전히 고르게 한다.
     expect(pickBoard([DEV, SCI], "학부모 보드", "", { message }).board).toBeUndefined();
   });
+
+  // #1194 47R: 보드를 말하지 않은 「새 양식 만들어 줘」에 모델이 공용 「Altsis 개발팀」을 넣어 카드를 만들었다.
+  test("쓰기 도구에서 모델이 고른 보드가 말·앞 대화에 없으면 후보로 묻는다", () => {
+    const PICKLE = { _id: "d".repeat(24), name: "[피클 시험] 48R 보드" };
+    const boards = [DEV, SCI, PICKLE];
+    const message = "새 양식 '설문'을 만들어 줘. 질문은 3개야";
+    const loose = pickBoard(boards, "Altsis 개발팀", "", { message, heard: "" });
+    expect(loose.board).toBeUndefined();
+    expect(loose.candidates).toHaveLength(3);
+    // 앞 대화에 그 보드가 나왔거나, 연 보드이거나, heard를 넘기지 않은 읽기 도구면 그대로 둔다.
+    expect(pickBoard(boards, "[피클 시험] 48R 보드", "", { message, heard: "「[피클 시험] 48R 보드」에 글을 올렸습니다." }).board).toBe(PICKLE);
+    expect(pickBoard(boards, "Altsis 개발팀", DEV._id, { message, heard: "" }).board).toBe(DEV);
+    expect(pickBoard(boards, "Altsis 개발팀", "", { message }).board).toBe(DEV);
+    // 사용자 말의 낱말에 맞는 보드가 하나뿐이면 둔다.
+    expect(pickBoard(boards, "2학년 과학", "", { message: "과학 보드에 설문 만들어 줘", heard: "" }).board).toBe(SCI);
+  });
 });
 
 describe("고르는 카드", () => {

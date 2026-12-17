@@ -42,7 +42,7 @@ const stamp = (board, loss) => {
 const target = async (ctx, name) => {
   const boards = await loadBoards(ctx);
   if (!boards.length) return { error: FORBIDDEN };
-  const picked = pickBoard(boards, name, ctx.pageContext?.boardId, { message: ctx.userMessage || "" });
+  const picked = pickBoard(boards, name, ctx.pageContext?.boardId, { message: ctx.userMessage || "", heard: ctx.heard });
   if (!picked.board) {
     const names = (picked.candidates || []).map((board) => `「${boardLabel(board)}」`).join(", ");
     if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 내가 지울 수 있는 보드가 없습니다. 지울 수 있는 보드: ${names}.` };

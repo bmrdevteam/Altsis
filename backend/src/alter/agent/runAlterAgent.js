@@ -30,6 +30,7 @@ import { studentTableFrom } from "../tools/lib/pastedTable.js";
 import { userTurnContent } from "../core/turnImages.js";
 import { screenOf } from "../core/screenContext.js";
 import { withModelRetry } from "../core/modelRetry.js";
+import { heardText, lastAssistantText } from "./historyText.js";
 
 
 
@@ -37,15 +38,7 @@ import { withModelRetry } from "../core/modelRetry.js";
 /** 화면이 보낸 기록 줄에 초안 카드 흔적이 있는가(draftHistory·historyForSkill이 쓰는 꼴). */
 const PRIOR_DRAFT_RE = /\[(작성한 (문서|활동)「|이전 [^\]]+ 결과\])/;
 
-/** 대화 기록에서 마지막 Alter 답(앞부분 4000자). */
-export const lastAssistantText = (history) => {
-  if (!Array.isArray(history)) return "";
-  for (let i = history.length - 1; i >= 0; i -= 1) {
-    const row = history[i];
-    if (row?.role === "assistant" && row.content) return String(row.content).slice(0, 4000);
-  }
-  return "";
-};
+export { heardText, lastAssistantText } from "./historyText.js";
 
 export const hasPriorDraft = (history) =>
   Array.isArray(history) &&
@@ -286,6 +279,8 @@ export const runAlterAgent = async ({
       priorDoc,
       // 바로 앞 Alter 답. "그 학생들"처럼 앞 답을 가리키는 쓰기 요청의 대상을 확인할 때 쓴다.
       priorAnswer: lastAssistantText(input.history),
+      // 앞 대화 글. 쓰기 도구가 고른 보드가 대화에 나온 것인지 본다(#1194, tools/lib/boardTargets.js).
+      heard: heardText(input.history),
     },
     userMessage: input.message,
     // 첨부 사진은 이번 사용자 말과 함께 모델에 보낸다(#731).
