@@ -4,7 +4,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TChatRoom, TChatUser } from "types/chat";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
-import defaultProfilePic from "assets/img/default_profile.png";
+import { profileSrc } from "utils/avatarFallback";
 import style from "./chat.module.scss";
 
 type Props = {
@@ -115,7 +115,7 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
                 onClick={() => handleSelectUser(user)}
               >
                 <img
-                  src={user.profile || defaultProfilePic}
+                  src={profileSrc(user.profile, user.userName, user._id)}
                   alt={user.userName}
                   className={style.user_avatar}
                 />
