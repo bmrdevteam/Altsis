@@ -42,7 +42,7 @@ export const buildTurnTools = ({ tools, deps, mode, skillGate }) => {
   return { runnable, reachable, disabledHints: owned ? disabledCapabilityHints(deps) : [] };
 };
 
-const familyLine = (skill, adds = () => true) => `${skill.family}(${skill.name}): ${skill.tools.filter(adds).join(", ")}`;
+const familyLine = (skill, adds = () => true) => `${skill.family}(${skill.name}${skill.scope ? `: ${skill.scope}` : ""}): ${skill.tools.filter(adds).join(", ")}`;
 
 /**
  * 닫힌 갈래를 여는 도구. 채팅 턴에 우리 도구 목록을 쓸 때만, 닫힌 갈래가 있을 때만 만든다. 없으면 null.
