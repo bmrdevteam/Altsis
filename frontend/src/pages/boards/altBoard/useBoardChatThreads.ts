@@ -8,6 +8,8 @@ export type TThreadReplyEvent = {
   message: TChatMessage;
   threadReplyCount: number;
   threadLastReplyAt: string;
+  /** 답글 단 사람 id (최근 순, 몇 명만) */
+  threadRepliers?: string[];
 };
 
 /** 원글의 답글 수·마지막 답글 시각을 바꾼다 */
@@ -15,10 +17,18 @@ export const applyThreadCount = (
   messages: TChatMessage[],
   parentId: string,
   threadReplyCount: number,
-  threadLastReplyAt: string
+  threadLastReplyAt: string,
+  threadRepliers?: string[]
 ) =>
   messages.map((m) =>
-    m._id === parentId ? { ...m, threadReplyCount, threadLastReplyAt } : m
+    m._id === parentId
+      ? {
+          ...m,
+          threadReplyCount,
+          threadLastReplyAt,
+          ...(threadRepliers ? { threadRepliers } : {}),
+        }
+      : m
   );
 
 /**
@@ -44,7 +54,13 @@ export function useBoardChatThreads({
     const handleReply = (data: TThreadReplyEvent) => {
       if (String(data.room) !== String(roomId)) return;
       setMessages((prev) =>
-        applyThreadCount(prev, String(data.parentId), data.threadReplyCount, data.threadLastReplyAt)
+        applyThreadCount(
+          prev,
+          String(data.parentId),
+          data.threadReplyCount,
+          data.threadLastReplyAt,
+          data.threadRepliers
+        )
       );
     };
     socket.on("thread_reply", handleReply);
@@ -54,8 +70,8 @@ export function useBoardChatThreads({
   }, [socket, roomId, setMessages]);
 
   /** 내가 단 답글: 원글 아래 수를 바로 올린다 */
-  const onReplied = (parentId: string, count: number, lastAt: string) =>
-    setMessages((prev) => applyThreadCount(prev, parentId, count, lastAt));
+  const onReplied = (parentId: string, count: number, lastAt: string, repliers?: string[]) =>
+    setMessages((prev) => applyThreadCount(prev, parentId, count, lastAt, repliers));
 
   return { openId, open: setOpenId, close: () => setOpenId(null), onReplied };
 }

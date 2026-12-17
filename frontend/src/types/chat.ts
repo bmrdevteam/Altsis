@@ -92,6 +92,8 @@ export type TChatMessage = {
   threadReplyCount?: number;
   /** 원글: 마지막 스레드 답글 시각 */
   threadLastReplyAt?: string;
+  /** 원글: 답글 단 사람 id (최근 순, 몇 명만) */
+  threadRepliers?: string[];
   createdAt: string;
   updatedAt: string;
 };
