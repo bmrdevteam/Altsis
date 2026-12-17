@@ -26,7 +26,7 @@ describe("screenGroups", () => {
     expect(screenGroups([{ title: "a", fields: { x: "1" } }, { title: "b", fields: { x: "" } }])).toEqual([]);
   });
 
-  test("숫자 칸이 있으면 무리 안 이름마다 그 값을 붙인다(기준선 r11 ct-screen-filter-count)", () => {
+  test("숫자 칸이 있으면 무리 안 이름마다 그 값을 붙이고, 큰 값부터 늘어놓는다(기준선 r11 ct-screen-filter-count)", () => {
     const items = [
       { title: "강하늘", fields: { 학년: "1", 점수: "9" } },
       { title: "고바다", fields: { 학년: "1", 점수: "" } },
@@ -34,6 +34,6 @@ describe("screenGroups", () => {
       { title: "문바람", fields: { 학년: "1", 점수: "10" } },
       { title: "변들", fields: { 학년: "2", 점수: "6" } },
     ];
-    expect(screenGroupLines(items)[0]).toBe("- 학년: 1 3개(강하늘 점수 9, 고바다 점수 빈 칸, 문바람 점수 10) · 2 2개(도별 점수 8, 변들 점수 6)");
+    expect(screenGroupLines(items)[0]).toBe("- 학년: 1 3개(문바람 점수 10, 강하늘 점수 9, 고바다 점수 빈 칸) · 2 2개(도별 점수 8, 변들 점수 6)");
   });
 });
