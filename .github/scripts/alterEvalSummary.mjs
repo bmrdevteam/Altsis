@@ -1,5 +1,5 @@
 /**
- * 서버 측정 요약(GET /api/ai/alter/eval/runs/:id의 run)을 댓글·Actions 요약용 짧은 글로.
+ * 서버 측정 요약(GET /api/ai/alter/eval/runs/:id의 run)을 Actions 요약·이슈에 붙일 짧은 글로.
  * 숫자와 떨어진 문제 id·까닭만 쓴다(답 원문은 서버에만 있음, 공개 저장소라서).
  */
 const STATUS = { done: "끝남", running: "도는 중", failed: "실패", interrupted: "멈춤(서버 다시 뜸)" };
