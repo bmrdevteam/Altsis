@@ -221,7 +221,8 @@ export const planActivityEdit = ({ form, edit }) => {
 export const activityEditSummary = ({ boardName, form, plan, lostAnswers = {} }) => {
   const parts = [];
   if (plan.title !== undefined) parts.push(`제목을 ${quoteWith(plan.title, "으로/로")}`);
-  if (plan.description !== undefined) parts.push("설명을 새로");
+  // 설명 값을 카드에 적는다(#1222 45R: 「설명을 새로」만 보여 무엇으로 바뀌는지 카드에서 볼 수 없었다).
+  if (plan.description !== undefined) parts.push(String(plan.description).trim() ? `설명을 ${quoteWith(clipWords(String(plan.description).trim(), 80), "으로/로")}` : "설명을 비움");
   for (const one of plan.changed) parts.push(`${one.number}번 「${short(one.label)}」 ${one.what} 바꿈`);
   for (const one of plan.removed) {
     const lost = Number(lostAnswers[one.id]) || 0;

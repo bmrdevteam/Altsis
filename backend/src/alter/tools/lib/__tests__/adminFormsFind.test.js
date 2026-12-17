@@ -1,4 +1,6 @@
-import { adminFormElsewhere } from "../adminForms.js";
+import { adminFormElsewhere, screenAdminFormSaved } from "../adminForms.js";
+import getCurrentScreen from "../../defs/getCurrentScreen.tool.js";
+import { recordFormElsewhere } from "../recordFormFind.js";
 import { toolNamesWithDigits } from "../../../core/quotedName.js";
 import { mustSayLines, stated } from "../../../core/counts.js";
 
@@ -45,5 +47,41 @@ describe("「이 양식 저장하고 다시 열어줘」(#846 재검증)", () =>
     expect(out.summary).toContain("마지막 저장은");
     expect(out.summary).toContain("화면의 「저장」");
     expect(out.links[0].path).toBe("/admin/forms/f1");
+  });
+});
+
+describe("「이 양식 저장됐어?」(#846 45R)", () => {
+  const page = (fields) => ({ pageType: "form-editor", chatSnapshot: { summary: "관리자 양식 — 1229 학생 명부", items: [{ title: "1229 학생 명부", fields: { 유형: "출력", ...fields } }] } });
+  const rows = [
+    { _id: "f1", title: "1229 학생 명부", type: "print", updatedAt: "2026-12-17T04:30:00Z" },
+    { _id: "f2", title: "1229 학생 명부", type: "print", updatedAt: "2026-12-16T04:30:00Z" },
+  ];
+  const deps = { findAdminForms: async () => rows };
+  it("화면 양식 id로 서버 저장 시각·다시 열 주소를 찾고, 저장 안 한 고침을 함께 알린다", async () => {
+    const out = await screenAdminFormSaved({ academyId: "a", user: admin, deps, pageContext: page({ 양식ID: "f2", 저장전고침: "화면에 저장 안 한 고침이 있음" }) });
+    expect(out.line).toContain("서버에 저장된 관리자 양식");
+    expect(out.line).toContain("/admin/forms/f2");
+    expect(out.line).toContain("아직 저장하지 않은 고침");
+    expect(out.links[0].path).toBe("/admin/forms/f2");
+    // 같은 이름이 둘인데 id가 없으면 단정하지 않는다.
+    expect(await screenAdminFormSaved({ academyId: "a", user: admin, deps, pageContext: page({}) })).toBeNull();
+  });
+  it("화면 읽기 결과에 서버 저장 상태를 붙인다", async () => {
+    const out = await getCurrentScreen.handler({ academyId: "a", user: admin, deps, pageContext: page({ 양식ID: "f1", 저장상태: "화면 고침이 모두 저장됨" }) });
+    expect(out.summary).toContain("## 서버 저장 상태(코드)");
+    expect(out.summary).not.toContain("아직 저장하지 않은 고침");
+    expect(out.links[0].path).toBe("/admin/forms/f1");
+  });
+});
+
+describe("기록 양식 항목 다시 열기(#846 45R)", () => {
+  const school = { formArchive: [{ label: "[피클 시험] 45R 임시 기록" }, { label: "소감" }], deletedFormArchive: [] };
+  const ctx = { academyId: "a", school: { _id: "s1" }, user: { _id: "u1", auth: "admin" }, deps: { loadRecordFormSchool: async () => school } };
+  it("이름이 기록 양식 항목이면 학교 관리 「기록」 탭 바로가기를 준다", async () => {
+    const out = await recordFormElsewhere(ctx, "'[피클 시험] 45R 임시 기록'");
+    expect(out.summary).toContain("기록 양식 항목");
+    expect(out.links[0].path).toBe("/admin/schools/s1#기록");
+    expect(await recordFormElsewhere(ctx, "없는 양식")).toBeNull();
+    expect(await recordFormElsewhere({ ...ctx, user: { _id: "t", auth: "member", schools: [] } }, "소감")).toBeNull();
   });
 });

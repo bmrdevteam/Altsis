@@ -14,6 +14,7 @@ import { pickFilingForms, respondPath } from "../lib/formFinder.js";
 import { isFilingRequest } from "../../routing/rules/intent.js";
 import { adminFormElsewhere, adminFormNoResponses } from "../lib/adminForms.js";
 import { hasApproval, loadFilingPairs } from "../lib/filingForms.js";
+import { recordFormElsewhere } from "../lib/recordFormFind.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -58,6 +59,9 @@ export default defineTool({
         const filing = isFilingRequest(ctx.userMessage ?? ctx.message ?? "");
         const noAnswers = filing ? await adminFormNoResponses(ctx, query) : null;
         if (noAnswers) return remember({ ...noAnswers, forms: [] });
+        // 학교 기록 양식 항목(학교 관리 「기록」 탭)이면 그 탭으로 보낸다(#846 45R).
+        const record = filing ? null : await recordFormElsewhere(ctx, query);
+        if (record) return remember({ ...record, forms: [] });
         const elsewhere = await adminFormElsewhere(ctx, query);
         if (elsewhere) return remember({ ...elsewhere, display: "관리자 양식", forms: [] });
         // 학부모·학생에게 안내하는 답을 쓰는 중이면 "담당 선생님께 보드를 열어 달라" 같은 사용자용 길을
