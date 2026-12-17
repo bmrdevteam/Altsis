@@ -58,21 +58,40 @@ export const fillDayBrief = (text, brief) => {
   return lines.join("\n").replace(/\n{3,}/g, "\n\n");
 };
 
+const squashAll = (text) => String(text || "").replace(/\s/g, "");
+
+/**
+ * 조언 답에 먼저 할 한 가지(get_my_day firstLine)가 없으면 차례 목록 바로 앞에 넣는다(목록이 없으면 끝에).
+ * 그 줄은 코드가 짓고 모델은 옮기기만 한다(tools/lib/dayPlan.js firstLine). 이미 옮겼으면 그대로 둔다.
+ */
+export const withFirstLine = (text, line) => {
+  const answer = String(text || "");
+  if (!line || squashAll(answer).includes(squashAll(line))) return answer;
+  const lines = answer.split("\n");
+  const at = lines.findIndex((row) => /^\s*(\d+\.|[-•])\s/.test(row));
+  if (at < 0) return `${answer.trimEnd()}\n\n${line}`;
+  const before = lines.slice(0, at);
+  while (before.length && !before[before.length - 1].trim()) before.pop();
+  return [...before, ...(before.length ? [""] : []), line, ...lines.slice(at)].join("\n");
+};
+
 /**
  * get_my_day 답의 꼴을 코드가 마지막으로 맞추는 단계 하나: 한 주 정리 첫 줄의 기간(#901, agent/weekLead.js)과
- * 하루 정리 본문의 빠진 칸. 둘 다 도구가 turnFacts에 남긴 것으로만 고치고 모델을 다시 부르지 않는다.
+ * 하루 정리 본문의 빠진 칸, 조언 답의 먼저 할 한 가지. 모두 도구가 turnFacts에 남긴 것으로만 고치고 모델을 다시 부르지 않는다.
  */
 export const DAY_ANSWER_STEP = {
   name: "day-answer",
   needsModel: false,
   applies: (state, env) =>
-    Boolean(env.mode === "chat" && (env.turnFacts?.weekLead || env.turnFacts?.dayBrief) && state.result.text),
+    Boolean(env.mode === "chat" && (env.turnFacts?.weekLead || env.turnFacts?.dayBrief || env.turnFacts?.dayAdvice) && state.result.text),
   run: (state, env) => {
-    const { weekLead, dayBrief } = env.turnFacts;
+    const { weekLead, dayBrief, dayAdvice } = env.turnFacts;
     const { result } = state;
     if (weekLead) result.text = withWeekLead(result.text, weekLead);
-    // 카드가 붙은 답은 본문 정리가 아니다.
-    if (dayBrief && !result.draft && !result.ask && !result.confirmation) result.text = fillDayBrief(result.text, dayBrief);
+    // 카드가 붙은 답은 본문 정리·조언이 아니다.
+    if (result.draft || result.ask || result.confirmation) return state;
+    if (dayBrief) result.text = fillDayBrief(result.text, dayBrief);
+    if (dayAdvice) result.text = withFirstLine(result.text, dayAdvice.firstLine);
     return state;
   },
 };
