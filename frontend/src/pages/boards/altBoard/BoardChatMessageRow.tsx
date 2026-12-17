@@ -1,0 +1,245 @@
+import { TChatMessage, TChatParticipant } from "types/chat";
+import ChatMessageContent from "layout/navbar/ChatMessageContent";
+import {
+  ChatMessageActions,
+  ChatReactionBar,
+  chatUiStyle,
+} from "layout/navbar/chatUi";
+import {
+  canQuoteOrReact,
+  countUnreadForMessage,
+} from "layout/navbar/chatUi/chatMessageExtras";
+import { useBubbleLongPress } from "layout/navbar/chatUi/useBubbleLongPress";
+import defaultProfilePic from "assets/img/default_profile.png";
+import style from "./boardChat.module.scss";
+import ws from "./boardChatWorkspace.module.scss";
+import ChatSenderLine from "./ChatSenderLine";
+import { BoardChatThreadLink } from "./BoardChatThreadPanel";
+import {
+  formatDate,
+  formatTime,
+  isGroupStart,
+  isSameDay,
+} from "./boardChatFormat";
+import { boardChatMessageDomId, mentionsName } from "./boardChatWorkspace";
+
+/** 메시지 한 줄에서 쓰는 동작. BoardChatTab이 한 번 만들어 모든 줄에 넘긴다. */
+export type TBoardChatRowActions = {
+  onReply: (msg: TChatMessage) => void;
+  onToggleReaction: (msg: TChatMessage, emoji: string) => void;
+  onOpenPicker: (messageId: string, anchor: DOMRect) => void;
+  onDelete: (messageId: string) => void;
+  onEdit: (msg: TChatMessage) => void;
+  onOpenThread: (messageId: string) => void;
+  /** 관리자만: 방 공지로 올리기 */
+  onPinNotice?: (msg: TChatMessage) => void;
+  onImageClick: (url: string) => void;
+  onFileDownload: (msg: TChatMessage) => void;
+};
+
+type Props = {
+  msg: TChatMessage;
+  prevMsg?: TChatMessage;
+  nextMsg?: TChatMessage;
+  currentUserId?: string;
+  currentUserName?: string;
+  /** 새 디자인 스타일: 시간을 묶음 마지막 말풍선 옆에 둔다 */
+  compact: boolean;
+  readParticipants: TChatParticipant[];
+  isFirstUnread: boolean;
+  /** 길게 눌렀거나 메뉴를 연 메시지 */
+  active: boolean;
+  setActive: (id: string | null) => void;
+  press: ReturnType<typeof useBubbleLongPress>;
+  actions: TBoardChatRowActions;
+};
+
+const copyText = (text: string) => {
+  navigator.clipboard
+    ?.writeText(text)
+    .catch(() => window.alert("복사하지 못했어요."));
+};
+
+/**
+ * 보드 채팅 메시지 한 줄(시안 A).
+ * 남의 글은 왼쪽 사진 칸 뒤에 이름·시간과 말풍선, 리액션·답글 칩은 말풍선 바로 밑에 붙인다.
+ * 메시지 메뉴는 마우스를 올리면 말풍선 위 작은 막대로, 휴대폰에서는 길게 누르면 아래 메뉴로 연다.
+ */
+const BoardChatMessageRow = ({
+  msg,
+  prevMsg,
+  nextMsg,
+  currentUserId,
+  currentUserName,
+  compact,
+  readParticipants,
+  isFirstUnread,
+  active,
+  setActive,
+  press,
+  actions,
+}: Props) => {
+  const showDate = !prevMsg || !isSameDay(prevMsg.createdAt, msg.createdAt);
+  const groupStart = isGroupStart(msg, prevMsg);
+  const isMine = msg.sender === currentUserId;
+  const groupEnd =
+    !nextMsg ||
+    nextMsg.messageType === "system" ||
+    !isSameDay(msg.createdAt, nextMsg.createdAt) ||
+    isGroupStart(nextMsg, msg);
+  const timeHere = compact ? groupEnd : groupStart;
+  const canReact = canQuoteOrReact(msg);
+  const canAct = canReact || (isMine && !msg.isDeleted);
+  const unread = isMine ? countUnreadForMessage(msg, readParticipants) : 0;
+  const mentioned =
+    !isMine && !msg.isDeleted && mentionsName(msg.content, currentUserName);
+  const media =
+    !msg.isDeleted &&
+    (msg.messageType === "file" || msg.messageType === "image");
+
+  const timeMeta = (
+    <div className={style.message_time_meta}>
+      {unread > 0 ? (
+        <span className={chatUiStyle.unreadCount}>{unread}</span>
+      ) : null}
+      <div className={style.message_time}>{formatTime(msg.createdAt)}</div>
+    </div>
+  );
+
+  return (
+    <div id={boardChatMessageDomId(msg._id)}>
+      {showDate && (
+        <div className={style.date_divider}>
+          <span>{formatDate(msg.createdAt)}</span>
+        </div>
+      )}
+      {isFirstUnread && (
+        <div className={ws.unread_divider}>여기서부터 안 읽음</div>
+      )}
+
+      {msg.messageType === "system" ? (
+        <div className={style.system_msg}>{msg.content}</div>
+      ) : (
+        <div
+          className={`${style.message_group} ${isMine ? style.mine : ""} ${
+            !groupStart ? style.consecutive : ""
+          } ${chatUiStyle.messageExtras} ${active ? chatUiStyle.actionsVisible : ""}`}
+          onClick={(e) => {
+            if (canAct) e.stopPropagation();
+          }}
+        >
+          {!isMine &&
+            (groupStart ? (
+              <div className={style.avatar}>
+                <img
+                  src={msg.senderProfile || defaultProfilePic}
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = defaultProfilePic;
+                  }}
+                />
+              </div>
+            ) : (
+              <div className={style.avatar_space} />
+            ))}
+          <div className={style.message_content}>
+            {groupStart && !isMine && <ChatSenderLine message={msg} />}
+            <div className={style.bubble_wrapper}>
+              <div
+                className={`${style.bubble} ${msg.isDeleted ? style.deleted : ""} ${
+                  media ? style.bubble_media : ""
+                } ${mentioned ? style.bubble_mention : ""}`}
+                onPointerDown={() => canAct && press.onPointerDown(msg._id)}
+                onPointerUp={press.onPointerUp}
+                onPointerLeave={press.onPointerUp}
+                onPointerCancel={press.onPointerUp}
+                onClick={() => canAct && press.onTap(msg._id)}
+              >
+                {msg.isDeleted ? (
+                  <span className={style.deleted_text}>
+                    삭제된 메시지입니다
+                  </span>
+                ) : (
+                  <ChatMessageContent
+                    message={msg}
+                    onImageClick={actions.onImageClick}
+                    onFileDownload={actions.onFileDownload}
+                    inBubble
+                    tone={isMine ? "own" : "other"}
+                  />
+                )}
+              </div>
+              {compact && timeHere ? timeMeta : null}
+            </div>
+            <div className={style.reactions}>
+              <ChatReactionBar
+                reactions={msg.reactions}
+                currentUserId={currentUserId}
+                disabled={!canReact}
+                alignEnd={isMine}
+                onToggle={(emoji) => actions.onToggleReaction(msg, emoji)}
+                onAdd={(anchor) => actions.onOpenPicker(msg._id, anchor)}
+              />
+            </div>
+            <BoardChatThreadLink
+              message={msg}
+              onOpen={() => actions.onOpenThread(msg._id)}
+            />
+            {!compact && timeHere ? (
+              <div className={style.message_time_row}>{timeMeta}</div>
+            ) : null}
+            {canAct ? (
+              <div className={style.message_toolbar}>
+                <ChatMessageActions
+                  variant="toolbar"
+                  isOwn={isMine}
+                  sheetOpen={active}
+                  onSheetClose={() => setActive(null)}
+                  onReply={() => actions.onReply(msg)}
+                  onPresetEmoji={(emoji) =>
+                    actions.onToggleReaction(msg, emoji)
+                  }
+                  onOpenPicker={(anchor) =>
+                    actions.onOpenPicker(msg._id, anchor)
+                  }
+                  onCopy={
+                    !msg.isDeleted && msg.messageType === "text"
+                      ? () => copyText(msg.content)
+                      : undefined
+                  }
+                  onDelete={
+                    isMine && !msg.isDeleted
+                      ? () => actions.onDelete(msg._id)
+                      : undefined
+                  }
+                  onEdit={
+                    isMine && !msg.isDeleted && msg.messageType === "text"
+                      ? () => {
+                          setActive(null);
+                          actions.onEdit(msg);
+                        }
+                      : undefined
+                  }
+                  onThread={
+                    canReact ? () => actions.onOpenThread(msg._id) : undefined
+                  }
+                  onPinNotice={
+                    actions.onPinNotice && canReact
+                      ? () => {
+                          setActive(null);
+                          actions.onPinNotice?.(msg);
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default BoardChatMessageRow;

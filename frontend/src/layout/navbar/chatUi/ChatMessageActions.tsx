@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Svg from "assets/svg/Svg";
 import { PRESET_REACTION_EMOJIS } from "./chatMessageExtras";
+import ChatMessageSheet from "./ChatMessageSheet";
 import style from "./chatUi.module.scss";
 
 type Props = {
@@ -16,7 +17,23 @@ type Props = {
   onPinNotice?: () => void;
   /** 이 메시지 아래 스레드 열기 (보드 채팅) */
   onThread?: () => void;
+  /**
+   * menu(기본): ⋯ 버튼 하나. toolbar: 마우스를 올리면 말풍선 위에 뜨는 작은 막대(리액션·답장·스레드·⋯).
+   * toolbar는 마우스 없는 기기에서는 숨고, sheetOpen일 때 아래 메뉴(ChatMessageSheet)를 띄운다.
+   */
+  variant?: "menu" | "toolbar";
+  /** 길게 누른 메시지: 마우스 없는 기기에서 아래 메뉴를 연다 (toolbar일 때만) */
+  sheetOpen?: boolean;
+  onSheetClose?: () => void;
+  /** 글 복사 (아래 메뉴) */
+  onCopy?: () => void;
 };
+
+/** 마우스 없는 기기(휴대폰·태블릿 손가락) */
+const isTouchOnly = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(hover: none)").matches;
 
 const MENU_WIDTH = 180;
 const MENU_ITEM_HEIGHT = 40;
@@ -62,13 +79,17 @@ const ChatMessageActions = ({
   onEdit,
   onPinNotice,
   onThread,
+  variant = "menu",
+  sheetOpen,
+  onSheetClose,
+  onCopy,
 }: Props) => {
   const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
   const [presetAnchor, setPresetAnchor] = useState<DOMRect | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const presetRef = useRef<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!menuAnchor && !presetAnchor) return undefined;
@@ -110,18 +131,44 @@ const ChatMessageActions = ({
     ? 3
     : 2 + (onThread ? 1 : 0) + (onEdit ? 1 : 0) + (onPinNotice ? 1 : 0) + (isOwn && onDelete ? 1 : 0);
   const menu = menuAnchor ? menuPos(menuAnchor, itemCount) : null;
+  const toolbar = variant === "toolbar";
   const preset = presetAnchor ? presetPos(presetAnchor) : null;
 
   return (
     <div
-      className={`${style.messageActions} ${
+      ref={triggerRef}
+      className={`${style.messageActions} ${toolbar ? style.messageToolbar : ""} ${
         menuAnchor || presetAnchor ? style.messageActionsOpen : ""
       }`}
     >
+      {toolbar ? (
+        <>
+          <button
+            type="button"
+            className={style.toolbarBtn}
+            title="리액션"
+            aria-label="리액션"
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenuAnchor(null);
+              setPresetAnchor(presetAnchor ? null : e.currentTarget.getBoundingClientRect());
+            }}
+          >
+            <span aria-hidden>😊</span>
+          </button>
+          <button type="button" className={style.toolbarBtn} title="답장" aria-label="답장" onClick={onReply}>
+            <Svg type="quote" width="16px" height="16px" />
+          </button>
+          {onThread ? (
+            <button type="button" className={style.toolbarBtn} title="스레드로 답글" aria-label="스레드로 답글" onClick={onThread}>
+              <Svg type="forum" width="16px" height="16px" />
+            </button>
+          ) : null}
+        </>
+      ) : null}
       <button
-        ref={triggerRef}
         type="button"
-        className={`${style.actionBtn} ${style.actionBtnReact}`}
+        className={toolbar ? style.toolbarBtn : `${style.actionBtn} ${style.actionBtnReact}`}
         title="메시지 메뉴"
         aria-label="메시지 메뉴"
         aria-expanded={!!menuAnchor}
@@ -138,6 +185,19 @@ const ChatMessageActions = ({
       >
         <span aria-hidden>⋯</span>
       </button>
+      {toolbar && sheetOpen && onSheetClose && isTouchOnly() ? (
+        <ChatMessageSheet
+          onClose={onSheetClose}
+          onReply={onReply}
+          onPresetEmoji={onPresetEmoji}
+          onOpenPicker={onOpenPicker}
+          onThread={onThread}
+          onEdit={onEdit}
+          onPinNotice={onPinNotice}
+          onCopy={onCopy}
+          onDelete={isOwn ? onDelete : undefined}
+        />
+      ) : null}
       {menu
         ? createPortal(
             <div
