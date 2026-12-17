@@ -164,7 +164,32 @@ export const cellPaddingHTML = (attributes: CellStyleAttrs) => {
 };
 
 /** TableCell / TableHeader.extend({ addAttributes })에 그대로 펼침 */
+export type CellAlign = "left" | "center" | "right";
+
+/**
+ * GFM 표 구분 줄(:---, :---:, ---:)이 markdown-it에서 칸 style로 오므로 읽어 둔다.
+ * 다시 저장할 때 열 정렬을 되살리는 데 쓴다(tableMarkdown의 writePipeTable).
+ */
+export const readCellAlign = (element: HTMLElement): CellAlign | null => {
+  const raw = (
+    element.style?.textAlign ||
+    element.getAttribute("align") ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  return raw === "left" || raw === "center" || raw === "right" ? raw : null;
+};
+
 export const tableCellStyleAttributes = {
+  cellAlign: {
+    default: null as CellAlign | null,
+    parseHTML: (element: HTMLElement) => readCellAlign(element),
+    renderHTML: (attributes: { cellAlign?: CellAlign | null }) =>
+      attributes.cellAlign
+        ? { style: `text-align: ${attributes.cellAlign}` }
+        : {},
+  },
   backgroundColor: {
     default: null as string | null,
     parseHTML: (element: HTMLElement) => readCellBackground(element),

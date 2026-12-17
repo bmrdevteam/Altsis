@@ -108,3 +108,61 @@ describe("큰 문서 저장 속도", () => {
     expect(perSave).toBeGreaterThan(0);
   });
 });
+
+describe("저장해도 그대로 남아야 하는 것", () => {
+  const fixture = (name: string) =>
+    readFileSync(join(FIXTURE_DIR, name), "utf8");
+
+  test("수식 안 역슬래시 표기가 남는다", () => {
+    const saved = save(fixture("05-math-code.md"));
+    expect(saved).toContain("\\int_0^1 x^2 \\, dx = \\frac{1}{3}");
+    expect(saved).toContain(
+      "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} \\quad \\{x \\mid x > 0\\}"
+    );
+    expect(saved).toContain("$\\frac{1}{2}\\,ab$");
+  });
+
+  test("수식이 수식 노드로 읽힌다", () => {
+    const editor = new Editor({
+      extensions: createMarkdownExtensions({ editable: false }),
+      content: fixture("05-math-code.md"),
+    });
+    const latex: Record<string, string[]> = { mathInline: [], mathBlock: [] };
+    editor.state.doc.descendants((node) => {
+      if (node.type.name in latex) latex[node.type.name].push(node.attrs.latex);
+    });
+    editor.destroy();
+    expect(latex.mathBlock).toEqual([
+      "\\int_0^1 x^2 \\, dx = \\frac{1}{3}",
+      "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} \\quad \\{x \\mid x > 0\\}",
+    ]);
+    expect(latex.mathInline).toEqual(["a^2 + b^2 = c^2", "\\frac{1}{2}\\,ab"]);
+  });
+
+  test("코드 안의 달러 기호는 수식이 아니다", () => {
+    const saved = save("값은 `$a$` 그대로\n\n```\n$$\nx\n$$\n```");
+    expect(saved).toContain("`$a$`");
+    expect(saved).toContain("```\n$$\nx\n$$\n```");
+  });
+
+  test("표 열 정렬이 남는다", () => {
+    const saved = save(fixture("03-tables.md"));
+    expect(saved).toContain("| :--- | :---: | ---: |");
+    expect(saved).toContain("| --- | --- |");
+  });
+
+  test("한 열 안에서 칸 정렬이 다르면 HTML 표로 남긴다", () => {
+    const html =
+      '<table><tr><th style="text-align:center">가</th></tr><tr><td style="text-align:right">나</td></tr></table>';
+    const saved = save(html);
+    expect(saved).toContain("<table");
+    expect(saved).toMatch(/text-align: center[\s\S]*text-align: right/);
+  });
+
+  test("콜아웃 표시가 남는다", () => {
+    const saved = save(fixture("08-callout-mention-escape.md"));
+    expect(saved).toContain("> [!NOTE]");
+    expect(saved).toContain("> [!WARNING]");
+    expect(saved).not.toContain("\\[!NOTE");
+  });
+});
