@@ -283,8 +283,7 @@ describe("상담 학생 평가 빈칸과 다음 수업일(2026-12-12 하루 평�
     );
     expect(out.error).toBeUndefined();
     expect(out.schedule).toBe("12월 12일(토): 일정 없음");
-    expect(out.nextSchoolDay).toMatch(/^12월 14일\(월\): 09:00~09:45 2학년 과학\(수업\)/);
-    expect(out.summary).toMatch(/nextSchoolDay/);
+    expect(out.brief).toMatch(/\*\*12월 12일\(토\) 일정\*\*\n- 일정 없음\n- 다음 수업 있는 날 12월 14일\(월\): 09:00~09:45 2학년 과학\(수업\)/);
     expect(asked).toEqual(["홍길동03"]);
     expect(out.firstStep).toBe("「학부모 상담(홍길동03 학부모)」(12월 14일(월) 16:20) 전에 홍길동03 학생 평가 빈칸: 2학년 과학 수행평가");
     expect(out.summary).toMatch(/firstStep을 먼저 하라고/);
