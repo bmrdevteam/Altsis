@@ -74,6 +74,19 @@ export const kindWith = (ctx, findTool) => (name) => {
 
 const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
 
+// 카드 항목 입력의 action 값(도구 enum, 영어)이 하는 저장 뒤 일. 새 말 규칙 없이 도구가 이미 받은 값을 읽는다.
+const ACTION_DOES = [
+  ["remove", /^(delete|remove|purge)/],
+  ["publish", /^(publish|unpublish)/],
+  ["move", /^move/],
+  ["change", /^(rename|update|edit|change|move|limit|classroom|time)/],
+];
+/** 같은 도구의 카드 항목이 이 일(verbs)을 모두 하는가. */
+const cardDoes = (items, verbs) => {
+  const done = new Set(items.flatMap((item) => ACTION_DOES.filter(([, re]) => re.test(String(item?.input?.action || ""))).map(([key]) => key)));
+  return verbs.every((verb) => done.has(verb));
+};
+
 /** 카드 항목 입력의 글 값(띄어쓰기를 지움). 따옴표 이름이 이 카드가 다루는 대상인지 본다. */
 const inputTexts = (items) =>
   items
@@ -116,9 +129,12 @@ export const ownRequest = (step, ctx) => {
   const named = quotedNames(ctx?.userMessage || "").map(squash);
   if (named.includes(quote) || inputTexts(ctx?.writeTurn?.items || []).includes(quote)) return true;
   if (!said.startsWith(quote)) return false;
-  if (Object.values(afterSaveActions(step.quote)).some(Boolean)) return false;
-  if (quote === said) return true;
   const items = (ctx?.writeTurn?.items || []).filter((item) => item?.toolName === step.tool);
+  // 저장 뒤 할 일(지우기·고치기 …)이 든 줄은 따로 할 일이다. 다만 카드 자신이 그 일을 하면(지우기 카드에 「지워 줘」) 카드의 요청이다
+  // (49R: 수업 지우기 카드를 누른 뒤 「남은 단계 이어 하기」가 같은 지우기를 다시 냈다).
+  const verbs = Object.keys(afterSaveActions(step.quote)).filter((key) => afterSaveActions(step.quote)[key]);
+  if (verbs.length && !cardDoes(items, verbs)) return false;
+  if (quote === said) return true;
   const names = quotedNames(step.quote).map(squash).filter(Boolean);
   if (!items.length || !names.length) return false;
   const texts = inputTexts(items);

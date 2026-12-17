@@ -312,7 +312,9 @@ const manageCourse = defineTool({
     if (!course) throw new AlterError("FORBIDDEN", 403, "이 수업을 고칠 권한이 없어졌거나 수업을 찾지 못했습니다.");
     const syllabus = await loadSyllabus(ctx, course._id);
     if (!syllabus) throw new AlterError("NOT_FOUND", 404, "그 수업을 찾지 못했습니다.");
-    const link = { kind: "page", title: `「${String(syllabus.classTitle).slice(0, 30)}」 열기`, path: `/courses/${mentorOf(syllabus, ctx.user?._id) || target.manager ? "mentoring" : "created"}/${idText(syllabus)}` };
+    // 바로가기 단추 이름은 저장 뒤 이름이다(49R: 이름을 바꾼 뒤에도 옛 이름 「… 열기」가 남음).
+    const linkTo = (title) => ({ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: `/courses/${mentorOf(syllabus, ctx.user?._id) || target.manager ? "mentoring" : "created"}/${idText(syllabus)}` });
+    const link = linkTo(syllabus.classTitle);
     if (data.action === "invite") {
       const ids = (data.students || []).map(String);
       if (pin && pinOf([idText(syllabus), [...ids].sort()]) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드와 초대할 학생이 다릅니다. 다시 요청해 주세요.");
@@ -366,7 +368,7 @@ const manageCourse = defineTool({
     });
     const shown = data.action === "limit" ? limitText(data.limit) : data[edit.arg] || "없음";
     const to = data.action === "rename" ? quoteWith(shown, "으로/로") : `${shown}${particle(shown, "으로/로")}`;
-    return { summary: `「${syllabus.classTitle}」의 ${edit.label}${particle(edit.label, "을/를")} ${to} 바꿨습니다.`, links: [link], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
+    return { summary: `「${syllabus.classTitle}」의 ${edit.label}${particle(edit.label, "을/를")} ${to} 바꿨습니다.`, links: [linkTo(body.classTitle)], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
   },
   // 저장 뒤 다시 읽기(#879): 수업을 다시 읽어 수강생·정원·강의실이 요청대로인지 본다.
   async verify(ctx, data, done) {

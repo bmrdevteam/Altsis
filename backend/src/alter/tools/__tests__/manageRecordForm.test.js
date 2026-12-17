@@ -365,7 +365,9 @@ describe("manage_record_form 턴 앞 미리 읽기", () => {
     expect(note).toContain("[학교 기록 양식 항목(코드가 턴 앞에 미리 읽음)]");
     expect(note).toContain("「[측정] 없는 항목」");
     expect(note).toContain("도구를 부르지 말고 없다고 답합니다");
-    expect(note).toContain("add_item action으로 바로 만드세요");
+    expect(note).toContain("add_item action으로 바로 확인 카드를 내세요");
+    // 만들 수 있는지 묻는 말도 카드로 답한다(#1159 47R ④: 「직접 만들 수 있습니다」로 끝남).
+    expect(note).toContain("만들 수 있는지 묻는 말");
   });
   test("학교 관리자가 아니면 빈 글", async () => {
     const { ctx } = setup(member);
