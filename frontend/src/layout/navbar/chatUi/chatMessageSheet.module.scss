@@ -78,6 +78,11 @@
   cursor: pointer;
   border-radius: 8px;
 
+  svg {
+    fill: currentColor;
+    opacity: 0.75;
+  }
+
   &:active {
     background: var(--background-secondary, #f1f3f6);
   }

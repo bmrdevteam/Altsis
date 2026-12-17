@@ -1,5 +1,8 @@
 import { CSSProperties } from "react";
 import { svgData } from "./svg.data";
+import { chatSvgData } from "./svg.chat";
+
+const iconData = { ...svgData, ...chatSvgData };
 
 type Props = {
   type: any;
@@ -24,7 +27,7 @@ const Svg = ({ type, width, height, style }: Props) => {
         style
       )}
     >
-      {svgData[type as keyof typeof svgData]}
+      {iconData[type as keyof typeof iconData]}
     </svg>
   );
 };
