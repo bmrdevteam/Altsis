@@ -3,10 +3,12 @@
  *  - 이 도구가 하지 않는 일(notFor.js, #797)
  *  - 보여 달라고만 한 말에 새로 만드는 카드(#1189)
  *  - 되돌릴 수 없는 지우기를 사용자가 말하지 않은 카드(#1159: 보드 지우기, 기록 항목 완전 삭제)
+ *  - 그날·그 기간을 보여·정리해 달라고만 한 말의 저장·설정 카드(daybrief2 r1)
  * notFor.js와 intent.js를 같이 쓰므로 따로 둔다(intent → 업무 스킬 → notFor 순환을 피함).
  */
 
-import { asksToShowOnly } from "./intent.js";
+import { dayShowRest } from "./dayAsk.js";
+import { asksToChange, asksToShowOnly } from "./intent.js";
 import { notForSummary, unsupportedAsks } from "./notFor.js";
 
 /**
@@ -52,6 +54,16 @@ const destroysUnasked = (tool, input, message) => {
   return false;
 };
 
+/**
+ * 그날·그 기간의 수업·일정·할 일을 보여·정리해 달라고만 한 말(daybrief2 r1, 2026-12-17). 「12월 22일 화요일 일정 정리해 줘」에
+ * 모델이 정리 뒤 「일정 주간 보기 표시 요일: 일~토 → 월~금」 설정 카드를 냈다: 「정리」가 쓰기 말로 읽혀 설정 바꾸기가 열려 있었다.
+ * 보여 달라는 부분을 뺀 나머지에 쓰기·저장·바꾸기 말이 있을 때만(「정리해서 보드에 올려 줘」) 카드를 만든다. 도구마다가 아니라 모든 쓰기 카드에 같다.
+ */
+const viewsDayOnly = (message) => {
+  const rest = dayShowRest(message);
+  return rest !== null && !asksToChange(rest);
+};
+
 /** 카드를 만들기 전에 돌려보낼 까닭(이 도구가 하지 않는 일, 보여 달라고만 한 말의 만들기). 없으면 null. */
 export const writeAskRefusal = (tool, message, input, pageContext = null) => {
   const says = unsupportedAsks(tool, message, pageContext);
@@ -59,6 +71,13 @@ export const writeAskRefusal = (tool, message, input, pageContext = null) => {
   if (destroysUnasked(tool, input, message)) {
     return {
       summary: "사용자 말에 이 지우기(보드 자체 지우기, 기록 항목 완전 삭제)가 없습니다. 되돌릴 수 없는 일이라 카드를 만들지 않았습니다. 요청한 대상(글·댓글·활동 하나, 휴지통 보내기)의 도구를 쓰세요.",
+      error: "NOT_ASKED",
+      readOnly: true,
+    };
+  }
+  if (viewsDayOnly(message)) {
+    return {
+      summary: "사용자는 그날·그 기간의 수업·일정·할 일을 보여 달라·정리해 달라고만 했습니다. 묻지 않은 저장·설정 카드는 만들지 않았습니다. 읽은 하루 정리로 답하세요.",
       error: "NOT_ASKED",
       readOnly: true,
     };

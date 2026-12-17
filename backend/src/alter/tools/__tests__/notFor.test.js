@@ -53,3 +53,19 @@ describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
     expect(writeAskRefusal({ name: "create_reminder", notFor: [] }, "내일 3시에 회의 알려줘", { text: "회의" })).toBeNull();
   });
 });
+
+describe("그날을 보여·정리해 달라고만 한 말에는 쓰기 카드를 만들지 않는다(daybrief2 r1)", () => {
+  const tool = { name: "change_setting", notFor: [] };
+  test.each(["12월 22일 화요일 일정 정리해 줘", "오늘 할 일 정리해 줘", "다음 주 12월 21일부터 25일까지 한눈에 정리해 줘"])("%s → 카드 없음", (text) => {
+    expect(writeAskRefusal(tool, text, { setting: "calendar.visibleDays", value: "월~금" })?.error).toBe("NOT_ASKED");
+  });
+  test.each([
+    "내일 일정 정리해서 보드에 올려 줘",
+    "내일 일정 보여 주고 주말은 안 보이게 설정해 줘",
+    "모레 9시에 수업 자료 확인하라고 알려 줘",
+    "주말은 안 보이게 바꿔 줘",
+    "내일 9시에 '자료' 리마인더 만들고 내 할 일 목록 보여 줘",
+  ])("%s → 막지 않음", (text) => {
+    expect(writeAskRefusal(tool, text, { setting: "calendar.visibleDays", value: "월~금" })).toBeNull();
+  });
+});
