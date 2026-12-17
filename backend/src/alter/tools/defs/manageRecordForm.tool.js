@@ -116,7 +116,7 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: [
-    "학교 기록 양식(학생 기록 항목·칸·권한 정의) 보기·만들기·고치기·휴지통·복원·완전 삭제: manage_record_form(이 학교 학교 관리자만, 먼저 list로 지금 항목을 본다). 어떤 기록 항목·칸·권한이 있는지 물으면(이름 조건이 있으면 item에 넣어) list로 답하고, 학사 검색 결과의 열 이름을 칸 이름으로 말하지 않는다. 학생 기록 값 넣기는 save_student_records. " + PURGE_HINT,
+    "학교 기록 양식(학생 기록 항목·칸·권한 정의) 보기·만들기·고치기·휴지통·복원·완전 삭제: manage_record_form(이 학교 학교 관리자만). 어떤 기록 항목·칸·권한이 있는지 물으면 턴 앞에 미리 읽은 목록으로 답하고(미리 읽은 것이 없거나 이름 조건이 있으면 list, 조건은 item), 학사 검색 결과의 열 이름을 칸 이름으로 말하지 않는다. 학생 기록 값 넣기는 save_student_records. " + PURGE_HINT,
   ],
   // 학생 기록 갈래(skills.js record, 「기록 양식」 포함)가 열린 이 학교 학교 관리자의 채팅 턴에만 싣는다. 학교 명단 읽기와 기준이 같아(isSchoolManager)
   // depsForMode의 schoolUserReader를 쓴다. 예전엔 관리자 채팅 턴마다 실어 관계없는 턴도 이 스키마를 냈다(admin-tools r7). 갈래를 놓치면 open_work가 연다.

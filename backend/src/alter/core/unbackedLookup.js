@@ -63,14 +63,16 @@ const absentSentences = (text) =>
     .map(squash)
     .filter((flat) => ABSENT_WORDS.some((word) => flat.includes(word)));
 
-export const unbackedAbsence = ({ text, called, byName }) => {
+export const unbackedAbsence = ({ text, called, read, byName }) => {
   const sentences = absentSentences(text);
   if (!sentences.length || typeof byName?.names !== "function") return [];
-  const readers = byName
+  const withStores = byName
     .names()
     .map((name) => byName.get(name))
-    .filter((tool) => tool?.readOnly && Array.isArray(tool.stores) && tool.stores.length);
-  const calledStores = new Set(readers.filter((tool) => called?.has(tool.name)).flatMap((tool) => tool.stores));
+    .filter((tool) => Array.isArray(tool?.stores) && tool.stores.length);
+  const readers = withStores.filter((tool) => tool.readOnly);
+  // 본 저장소: 부른 읽기 도구와, 턴 앞에 미리 읽은 도구(read, 쓰기 도구의 preread 포함)의 저장소.
+  const calledStores = new Set(withStores.filter((tool) => (tool.readOnly && called?.has(tool.name)) || read?.has?.(tool.name)).flatMap((tool) => tool.stores));
   for (const tool of readers) {
     if (called?.has(tool.name)) continue;
     const store = tool.stores.find((word) => !calledStores.has(word) && sentences.some((flat) => flat.includes(word)));
@@ -87,7 +89,7 @@ export const unbackedAbsence = ({ text, called, byName }) => {
  * @returns {Array<{ tool: string, why: string }>}
  */
 export const unbackedLookup = ({ text, called, read, byName }) => {
-  const absent = unbackedAbsence({ text, called, byName });
+  const absent = unbackedAbsence({ text, called, read, byName });
   if (absent.length) return absent;
   // 「그런 기능은 없다·지원하지 않는다」는 제품 안내를 본 뒤에만 한다. 학교 자료를 찾아본 것으로는 모자란다(#1481:
   // 「지난주 백업으로 복원해 줘」에 학사 검색만 하고 기능이 없다고 답함. 관리자 메뉴 「백업 및 복구」가 있다).
