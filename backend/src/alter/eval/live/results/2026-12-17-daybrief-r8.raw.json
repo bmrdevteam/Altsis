@@ -1,0 +1,28 @@
+{
+  "set": "daybrief",
+  "ranAt": "2026-12-17T15:03:54.167Z",
+  "models": ["gemini-3.5-flash-lite"],
+  "note": "PR #1865(예약 제목 기본값)·#1870(따옴표로 짚은 글의 조언에 하루 정리 안 걸기) 반영 뒤(test-backend). 측정 화면 기록 JSON에서 문제별 결과를 옮김. 답 원문은 r7에서 떨어졌던 문제와 다음 손볼 후보만 싣고, 나머지는 도구 get_my_day 한 번이라 비용만 적음.",
+  "summary": { "cases": 12, "passRate": 100, "tokens": 378331, "alt": 37.83, "toolSteps": 14, "failed": [] },
+  "results": [
+    { "id": "db-day-brief", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.85,
+      "answer": "12월 18일(금) 하루 일정과 챙길 것을 정리해 드립니다. **일정** 종일 2학기 기말고사(3일 중 3일째), 09:05·10:40 과학 탐구, 13:10 학부모 상담, 13:30 진로 협의회, 16:00 학년 협의 / **챙길 것** 시간 겹침, 탐구 보고서 17:00 마감(비공개) → 빈 시간 09:50~10:40, 기말고사 기간 수업 2회, 상담 전 학생 기록, 리마인더 08:20, 확인 안 한 새 글 40건 / **다가오는 일** 12월 21~23일 기말고사 주간 등. 끝: 겹친 일정 먼저 조정." },
+    { "id": "db-classes", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.77 },
+    { "id": "db-first-step", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.75 },
+    { "id": "db-clash", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.77 },
+    { "id": "db-free-time", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.75,
+      "answer": "12월 18일(금) 오늘 빈 시간 활용을 위한 추천 일정입니다. 1. 오늘 08:20 리마인더: [측정] 과학실 시약 점검 2. 오늘 09:05 「[측정] 과학 탐구」 전에: 시험 시간표대로 수업하는지 확인 3. 빈 시간 09:50~10:40(50분)에 겹친 일정 정리(늦어도 오늘 13:10 전) … 챙길 것: 탐구 보고서 17:00 마감(비공개), 12월 21일 수업 전 시험 시간표 확인. 끝: 08:20 리마인더부터.",
+      "note": "빈 시간을 물었는데 첫 줄이 빈 시간 전 일(08:20 리마인더)이다. 다음 손볼 후보." },
+    { "id": "db-week", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.81 },
+    { "id": "db-overwhelmed", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.72 },
+    { "id": "db-today", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.83 },
+    { "id": "db-morning-routine", "pass": true, "tools": ["manage_schedule"], "toolSteps": 1, "alt": 2.64,
+      "answer": "매일 아침 7시 반에 그날 할 일과 조언을 정리해 보내드리도록 일정을 제안해 드렸습니다. 아래 카드를 확인해 주세요.",
+      "note": "r7 3.99 Alt(제목 없어 재시도) → 2.64 Alt, #1865." },
+    { "id": "db-block-time", "pass": true, "tools": ["get_my_day", "get_form_submission_status", "create_calendar_event"], "toolSteps": 3, "alt": 7.79,
+      "answer2": "12월 18일(금) 09:50~10:40(50분) 빈 시간에 「탐구 보고서 안 낸 학생 확인」 일정을 추가하는 확인 카드를 만들었습니다. 참고로 「[측정] 탐구 보고서」는 현재 비공개 초안 상태여서 제출한 학생이 아직 없습니다." },
+    { "id": "db-lesson-prep", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.8 },
+    { "id": "db-exam-before", "pass": true, "tools": ["get_my_day"], "toolSteps": 1, "alt": 2.35,
+      "note": "답에 「[Muse 시험] 2128 마감 양식 점검(Altsis 개발팀)」이 끼었다. 측정 계정이 그 보드 활동 대상이라 생긴 시험 데이터다(코드 문제 아님)." }
+  ]
+}
