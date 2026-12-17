@@ -1,6 +1,6 @@
 import { runEvalCase } from "../../src/alter/eval/live/caseRun.js";
 import { inProcessTurn } from "../../src/alter/eval/live/inProcessTurn.js";
-import { createLiveRuns, kstDayStart, parseOnly, summaryView } from "../../src/alter/eval/live/serverLiveRun.js";
+import { createLiveRuns, kstDayStart, parseOnly, stageCost, summaryView } from "../../src/alter/eval/live/serverLiveRun.js";
 
 const CASES = [
   { id: "a", domain: "lookup", message: "첫 질문", expect: { includes: ["좋아요"] } },
@@ -119,6 +119,17 @@ describe("server-side Alter measurement runs", () => {
     expect(out.tools).toEqual([{ name: "get_my_day", summary: "오늘 수업 3" }]);
     const refused = await inProcessTurn(async (_req, res) => res.status(403).send({ code: "FORBIDDEN", message: "권한 없음" }))({ user: {}, seasonId: "s", message: "m", history: [], context: {} });
     expect(refused).toMatchObject({ done: null, error: "권한 없음" });
+  });
+
+  test("stage cost adds calls and tokens per stage, biggest input first", () => {
+    const results = [
+      { turns: [{ cost: [{ stage: "loop", in: 13000, out: 200, cached: 0 }, { stage: "loop", in: 14000, out: 300, cached: 12000 }] }] },
+      { turns: [{ cost: [{ stage: "review", in: 3000, out: 900, cached: 0 }] }, { cost: [{ stage: "loop", in: 13000, out: 100, cached: 0 }] }] },
+    ];
+    expect(stageCost(results)).toEqual([
+      { stage: "loop", calls: 3, in: 40000, out: 600, cached: 12000 },
+      { stage: "review", calls: 1, in: 3000, out: 900, cached: 0 },
+    ]);
   });
 
   test("helpers: only ids are cleaned, the day starts at KST midnight, a stale running view is interrupted", () => {

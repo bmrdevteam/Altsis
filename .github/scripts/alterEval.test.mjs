@@ -27,4 +27,7 @@ test("summary has numbers and failure reasons, never answers", () => {
   assert.match(text, /통과 \*\*59\/61\*\*/);
   assert.match(text, /캐시 읽은 입력 41%/);
   assert.match(text, /`x` \(3.2 Alt\) 빠진 말: 좋아요/);
+  const staged = formatSummary({ id: "r2", set: "s", status: "done", total: 1, passed: 1, runAlt: 1, alt: 1, cachedShare: 0, stages: [{ stage: "loop", calls: 3, in: 39000, out: 900, cached: 20000 }] });
+  assert.match(staged, /모두 3번/);
+  assert.match(staged, /\| loop \| 3 \| 39000 \| 20000 \| 900 \|/);
 });

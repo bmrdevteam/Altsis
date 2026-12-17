@@ -11,6 +11,15 @@ import { checkCase, judgePacket } from "./qualityScore.js";
 export const cachedTokensOf = (done) =>
   Array.isArray(done?.cost) ? done.cost.reduce((sum, row) => sum + (Number(row?.cached) || 0), 0) : 0;
 
+/** 턴 비용 줄에서 숫자만(단계 이름·입력·출력·캐시). 단계별로 어디에 토큰이 드는지 측정 요약이 묶는다. */
+export const costRowsOf = (done) =>
+  (Array.isArray(done?.cost) ? done.cost : []).map((row) => ({
+    stage: String(row?.stage || "agent").slice(0, 40),
+    in: Number(row?.in) || 0,
+    out: Number(row?.out) || 0,
+    cached: Number(row?.cached) || 0,
+  }));
+
 /** 한 턴의 기록. 답·카드·되묻기·초안과 측정에 쓰는 숫자만 남긴다. */
 export const turnRecord = (message, last) => {
   const done = last.done || null;
@@ -30,6 +39,7 @@ export const turnRecord = (message, last) => {
     model: done?.model || undefined,
     tokens: Number(done?.tokenUsage?.total || done?.tokenUsage?.totalTokens || 0) || 0,
     cached: cachedTokensOf(done),
+    cost: costRowsOf(done),
     toolSteps: Number(done?.toolSteps) || 0,
     stop: done?.stop?.rule || undefined,
     ms: last.ms,
