@@ -127,3 +127,11 @@ describe("따로 승인해 달라고 미룬 새 쓰기 (#1364)", () => {
     expect(text).not.toContain("post id p1");
   });
 });
+
+describe("한 단계 말에 일이 여럿일 때(#1494)", () => {
+  it("쓰기 단계 메시지는 일마다 도구를 불러 한 카드에 담으라고 한다", () => {
+    const plan = { steps: [{ n: 1, tool: "comment_post", kind: "write", quote: "댓글 'A'와 'B'를 순서대로 달아 줘" }] };
+    const text = resumeMessage({ request: "글 쓰고 댓글 'A'와 'B'를 순서대로 달아 줘", plan, step: plan.steps[0] });
+    expect(text).toContain("한 카드에 모두 담으세요");
+  });
+});
