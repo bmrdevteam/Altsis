@@ -16,6 +16,7 @@ import { particle, quoteWith } from "../../core/particle.js";
 import { teachesCourse } from "./courseRole.js";
 import { justMadeBoard, saysJustMade } from "./recentBoard.js";
 import { missingSaidBoard } from "./saidBoard.js";
+import { ungroundedChoice } from "./targets.js";
 export { missingBoardAsk } from "./saidBoard.js";
 import { pointsAtOpenBoard } from "../../routing/rules/pointsAtOpen.js";
 import { titlePattern } from "./settingsCatalog.js";
@@ -167,7 +168,25 @@ export const courseBoardNamedIn = (boards, message) => {
  * 사용자 말이 이긴다. 모델은 화면 메모에 있는 연 보드 이름·id를 board에 넣곤 한다(2026-12-12 #694 뒤 햇살중 재측정:
  * 빈 board일 때만 고쳐서 카드가 여전히 「2학년 과학 기말고사 대비」를 가리킴). 사용자가 그 보드 이름도 말했으면 그대로 둔다.
  */
-export const pickBoard = (boards, query, openBoardId = "", { message = "" } = {}) => {
+export const pickBoard = (boards, query, openBoardId = "", { message = "", heard } = {}) => {
+  const picked = pickBoardOf(boards, query, openBoardId, { message });
+  return unheardBoard(boards, picked.board, { query, openBoardId, message, heard }) || picked;
+};
+
+/**
+ * 모델이 고른 보드가 대화에 근거가 없으면 묻는다(#1194 47R). 사용자가 보드를 말하지 않았는데 모델이 board 칸에
+ * 공용 보드(「Altsis 개발팀」)를 넣어 활동 카드를 만들었다. 고른 보드 이름·id가 사용자 말이나 앞 대화(heard)에 있거나,
+ * 연 보드·방금 만든 보드이거나, 보드가 하나뿐이면 그대로 둔다. 아니면 사용자 말에 맞는 보드들을 후보로 돌려준다(targets.js와 같은 셈).
+ * heard를 넘긴 쓰기 도구만 본다(읽기 도구는 보드를 골라 읽어도 아무것도 바뀌지 않는다).
+ */
+const unheardBoard = (boards, board, { query, openBoardId, message, heard }) => {
+  if (typeof heard !== "string" || !board || !String(query || "").trim() || !Array.isArray(boards) || boards.length < 2) return null;
+  if (String(board._id) === String(openBoardId || "") || saysJustMade(message)) return null;
+  const loose = ungroundedChoice(boards, board, { nameOf: boardLabel, idOf: (one) => String(one._id), said: String(message || ""), seen: heard });
+  return loose ? { candidates: shortlist(loose.fits), unheard: true } : null;
+};
+
+const pickBoardOf = (boards, query, openBoardId = "", { message = "" } = {}) => {
   const picked = pickBoardBy(boards, query, openBoardId, { message });
   // 사용자가 「이 보드」라고 했는데 모델이 넣은 이름이 맞는 보드가 없으면, 연 보드를 두고 되묻지 않는다(#1494).
   const open = picked.missed && pointsAtOpenBoard(message) && boards?.find((board) => String(board?._id) === String(openBoardId || ""));

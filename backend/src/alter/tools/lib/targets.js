@@ -106,7 +106,7 @@ const nameWords = (said, names) =>
  * 사용자 말에 대상 이름의 낱말이 하나도 없으면(「그 글 공개해 줘」) 고를 수 있는 대상 전체가 후보다
  * (#1312 재검증: 비공개 글 셋 중 하나를, 보드 활동 셋 중 하나를 모델이 골라 카드를 만듦).
  */
-const ungroundedChoice = (list, row, { nameOf, idOf, said, seen }) => {
+export const ungroundedChoice = (list, row, { nameOf, idOf, said, seen }) => {
   if (!said) return null;
   const heard = fold(`${said} ${seen || ""}`);
   const id = String(idOf(row) || "").toLowerCase();
