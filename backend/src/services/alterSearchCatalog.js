@@ -60,6 +60,7 @@ import {
   searchTableSpec,
   enrollmentScope,
 } from "./alterSearchTables.js";
+import { countFormQuestions } from "../utils/formQuestions.js";
 
 export {
   FORM_RESERVED_COLUMNS,
@@ -688,7 +689,7 @@ const mapFormRows = (forms, boards) => {
     board_id: idStr(f.board),
     board_name: boardName.get(idStr(f.board)) || "",
     title: f.title || "",
-    question_count: (f.fields || []).filter((field) => field?.type !== "content").length, // 안내 글은 질문이 아니다(#1242)
+    question_count: countFormQuestions(f), // 안내 글은 질문이 아니다(#1242)
     is_draft: f.isDraft ? 1 : 0,
     quiz_mode: f.settings?.quizMode ? 1 : 0,
     assessment_mode: f.settings?.assessmentMode ? 1 : 0,

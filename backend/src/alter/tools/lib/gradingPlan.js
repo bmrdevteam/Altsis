@@ -11,6 +11,7 @@ import { getFieldRubricIds } from "../../../services/altForms.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
 import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
+import { isFormQuestion } from "../../../utils/formQuestions.js";
 
 const plain = (value) => (value && typeof value.toObject === "function" ? value.toObject() : { ...value });
 const squash = (text) => String(text ?? "").replace(/\s+/g, "").toLowerCase();
@@ -173,7 +174,7 @@ const quizPlan = ({ form, fields, picks }) => {
     return { error: "자동 채점할 문항이 없습니다. questions에 고르는 문항·숫자 문항의 정답(answer)과 배점(points)을 담아 다시 부르세요." };
   }
   const gradedIds = new Set(graded.map(({ index }) => index));
-  const manual = next.filter((field, index) => field.type !== "content" && !gradedIds.has(index)).length;
+  const manual = next.filter((field, index) => isFormQuestion(field) && !gradedIds.has(index)).length;
   return {
     fields: next,
     // 공개 시점이 없으면 화면의 기본값(점수 바로, 정답은 마감 뒤)을 둔다.
@@ -203,7 +204,7 @@ const assessmentPlan = ({ form, fields, picks, data }) => {
     }
     targets = next
       .map((field, index) => ({ field, index }))
-      .filter(({ field }) => field.type !== "content")
+      .filter(({ field }) => isFormQuestion(field))
       .slice(0, MAX_AUTO_LINK)
       .map(({ index }) => ({ index, change: { method: "rubric" } }));
   }
