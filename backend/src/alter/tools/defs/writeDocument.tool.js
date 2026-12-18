@@ -18,7 +18,7 @@ import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit } from "../../core/draftEdit.js";
 import { quoteWith } from "../../core/particle.js";
 import { weekendNote } from "../../core/weekendFacts.js";
-import { WEB_DOC_TYPE, webPageFrom } from "../../core/webPage.js";
+import { WEB_DOC_TYPE, outsideFiles, webPageFrom } from "../../core/webPage.js";
 
 
 const TITLE_MAX = 120;
@@ -27,6 +27,9 @@ const TITLE_MAX = 120;
 const QUESTION_ONLY =
   "사용자는 이번 말에서 글을 쓰거나 고쳐 달라고 하지 않고 묻기만 했습니다. 문서를 다시 쓰지 말고 질문에 답하세요. 받기·옮기기는 이미 있는 카드의 버튼(PDF 받기, 마크다운 받기, 이동해 채우기)으로 합니다.";
 const CONTENT_MAX = 20000;
+// 웹 문서는 막힌 창(인터넷·바깥 파일 없음)에서 돈다(frontend alterUi/webDoc.ts의 CSP).
+const INLINE_WEB_FILES =
+  "웹 문서는 인터넷과 바깥 파일을 쓸 수 없는 막힌 창에서 실행됩니다. 바깥 주소의 스크립트·스타일·글꼴을 부르지 말고 CSS·JS를 모두 HTML 한 파일 안에 넣어 write_document를 다시 부르세요.";
 // 요청한 언어와 다른 본문은 한 번 돌려보내 다시 쓰게 한다. 프롬프트가 한국어라 저가 모델은 영어 요청에도
 // 한국어로 쓰곤 했다(2026-12-11 측정: 영어 조기 하교 안내가 한국어 문서로 나옴).
 const WRONG_LANGUAGE =
@@ -66,7 +69,7 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   promptHints: [
-    "문서를 만들어 달라면(수업 계획안·안내문·가정통신문·보고서·회의록·계획서·편지 등) write_document에 문서 이름(title)과 마크다운 본문(content)을 한 번에 써서 넘기세요. 사용자가 정한 형식·분량이 먼저입니다. 정하지 않았으면 문서 종류의 필수 항목을 갖춘 완성본으로 씁니다. 모르는 날짜·장소는 '(추후 안내)'로, 모르는 연락처는 쓰지 않습니다. 대화 답은 한두 문장이면 됩니다. 확인을 묻지 않습니다. 고칠 때만 다시 쓰고, 받기·옮기기는 카드 버튼을 안내합니다. 짧은 시·인사말·문장은 답에 바로 쓰세요. 웹 페이지·게임·계산기처럼 실행하는 결과물은 content에 완성된 HTML 한 장(<!doctype html>부터)을 마크다운 없이 넘기세요. 카드가 누를 때만 막힌 창에서 실행하고, 그 창은 인터넷·외부 파일을 쓸 수 없으니 CSS·JS를 한 파일 안에 넣습니다.",
+    "문서를 만들어 달라면(수업 계획안·안내문·가정통신문·보고서·회의록·계획서·편지 등) write_document에 문서 이름(title)과 마크다운 본문(content)을 한 번에 써서 넘기세요. 사용자가 정한 형식·분량이 먼저입니다. 정하지 않았으면 문서 종류의 필수 항목을 갖춘 완성본으로 씁니다. 모르는 날짜·장소는 '(추후 안내)'로, 모르는 연락처는 쓰지 않습니다. 대화 답은 한두 문장이면 됩니다. 확인을 묻지 않습니다. 고칠 때만 다시 쓰고, 받기·옮기기는 카드 버튼을 안내합니다. 짧은 시·인사말·문장은 답에 바로 쓰세요.",
     "게시판·보드에 글을 써 달라면 write_document가 아니라 write_post입니다.",
     "양식(form-draft)은 사용자가 '양식'을 설계·만들어 달라고 분명히 말할 때만 씁니다. 문서를 양식으로 만들지 마세요.",
   ],
@@ -124,6 +127,12 @@ export default defineTool({
     const writeMode = edited ? "refine" : "create";
     // 게임·웹 페이지는 웹 문서 초안이다. 카드가 누를 때만 막힌 창에서 실행하고 코드·HTML 받기를 준다(core/webPage.js).
     const page = webPageFrom(content);
+    // 막힌 창은 바깥 파일을 못 읽는다. 바깥 스크립트·스타일을 부른 페이지는 한 번 돌려보내 한 파일로 다시 쓰게 한다.
+    // 안내를 늘 싣는 프롬프트 대신, 어긋났을 때만 코드가 말한다(프롬프트 크기 예산).
+    if (page && outsideFiles(page).length && ctx.turnFacts && !ctx.turnFacts.webInlineRetried) {
+      ctx.turnFacts.webInlineRetried = true;
+      return { summary: INLINE_WEB_FILES, error: INLINE_WEB_FILES, redo: true, display: "웹 문서를 한 파일로 다시 쓰는 중" };
+    }
     if (page) {
       return {
         summary: `「${title}」 웹 문서(HTML ${page.length.toLocaleString("ko-KR")}자)를 만들었습니다. 사용자는 카드에서 실행하기를 눌러 막힌 창에서 실행하고, 코드 보기·HTML 받기를 씁니다. PDF·마크다운 받기는 없습니다.${editNote ? ` ${editNote}` : ""}`,

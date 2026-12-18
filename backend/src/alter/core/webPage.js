@@ -37,3 +37,9 @@ export const proseField = (draft) => {
   if (!draft || typeof draft !== "object" || isWebDocDraft(draft)) return null;
   return PROSE_FIELDS[draft.kind] || null;
 };
+
+// 바깥 주소에서 불러오는 스크립트·스타일(<script src="https://…">, <link href="//…">, @import url(http…)).
+const OUTSIDE_FILE = /<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["']?(?:https?:)?\/\/[^"'\s>]+|@import\s+(?:url\()?["']?(?:https?:)?\/\/[^"')\s]+/gi;
+
+/** 웹 문서가 바깥에서 불러오는 파일들. 막힌 창(CSP)에서는 읽히지 않는다. */
+export const outsideFiles = (html) => String(html || "").match(OUTSIDE_FILE) || [];

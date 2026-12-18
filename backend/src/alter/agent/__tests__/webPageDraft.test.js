@@ -1,4 +1,4 @@
-import { WEB_DOC_TYPE, isWebDocDraft, proseField, webPageFrom } from "../../core/webPage.js";
+import { WEB_DOC_TYPE, isWebDocDraft, outsideFiles, proseField, webPageFrom } from "../../core/webPage.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
 import { reviewTarget } from "../reviewDraft.js";
 import { inlineShortDraft } from "../inlineDraft.js";
@@ -42,6 +42,18 @@ describe("write_document가 게임을 웹 문서 초안으로 만든다", () => 
     expect(isWebDocDraft(result.draft)).toBe(true);
     expect(result.summary).toContain("실행하기");
     expect(result.summary).not.toContain("PDF·마크다운 받기를 봅니다");
+  });
+
+  test("바깥 파일을 부른 페이지는 한 번 돌려보내 한 파일로 다시 쓰게 한다(막힌 창은 바깥 파일을 못 읽음)", async () => {
+    const outside = '<!doctype html><html><body><script src="https://cdn.example/p5.js"></script><script>go()</script></body></html>';
+    expect(outsideFiles(outside)).toHaveLength(1);
+    expect(outsideFiles(GAME)).toHaveLength(0);
+    const turnFacts = {};
+    const first = await writeDocument.handler({ userMessage: "게임 만들어줘", turnFacts }, { title: "게임", content: outside });
+    expect(first.redo).toBe(true);
+    expect(first.draft).toBeUndefined();
+    const second = await writeDocument.handler({ userMessage: "게임 만들어줘", turnFacts }, { title: "게임", content: outside });
+    expect(second.draft.docType).toBe(WEB_DOC_TYPE);
   });
 
   test("일반 문서는 그대로 일반 문서", async () => {
