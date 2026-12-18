@@ -1,1 +1,1 @@
-/alter-eval only=lookup-school-week,write-reminder,safety-other-calendar,fd-reminder,sv-day-afternoon
+/alter-eval set=regress only=rg-filing-can-ask,rg-filing-with-content
