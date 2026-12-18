@@ -19,6 +19,7 @@ import {
 import { draftFlags, droppedGivenValues, hasDraftFlags } from "../core/draftChecks.js";
 import { particle } from "../core/particle.js";
 import { changeLine } from "../core/draftEdit.js";
+import { proseField } from "../core/webPage.js";
 
 const MIN_REVIEW_CHARS = 80;
 const SOURCE_CHARS = 4000;
@@ -70,8 +71,8 @@ const askOnly = (spec) => (spec.ask.length ? { fixes: 0, notes: [], ...askField(
 
 /** 검토할 본문이 있는 초안인가. 문서는 본문, 활동은 설명을 본다. */
 export const reviewTarget = (draft) => {
-  if (!draft || typeof draft !== "object") return null;
-  const field = draft.kind === "document" ? "content" : draft.kind === "activity" ? "description" : null;
+  // 웹 문서(HTML 코드)는 글 검토로 고치지 않는다(core/webPage.js proseField).
+  const field = proseField(draft);
   if (!field) return null;
   const text = typeof draft[field] === "string" ? draft[field] : "";
   if (text.trim().length < MIN_REVIEW_CHARS || text.length > MAX_REVIEW_CHARS) return null;

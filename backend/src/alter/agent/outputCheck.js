@@ -20,6 +20,7 @@ import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 import { chatMarkdown, fixCjkEmphasis } from "../core/answerFormat.js";
+import { proseField } from "../core/webPage.js";
 
 const PAIRS = { 으로: "으로/로", 로: "으로/로", 을: "을/를", 를: "을/를", 이: "이/가", 가: "이/가", 은: "은/는", 는: "은/는", 과: "과/와", 와: "과/와" };
 
@@ -114,15 +115,13 @@ export const dropDraftEcho = (answer, draftText) => {
   return kept || text;
 };
 
-const DRAFT_FIELDS = { document: "content", activity: "description" };
-
 /**
  * 문서·활동 초안: 나중에 읽히므로 "내일·모레"에도 날짜를 붙인다.
  * 다만 활동과 수업 계획안·활동지·양식처럼 여러 번 쓰는 자료의 "오늘"은 쓰이는 날이라 그대로 둔다.
  * 그 밖의 문서에서 올해가 아닌 날짜에는 해를 붙인다(core/koDates.yearOnOtherYearDates).
  */
 export const polishDraft = (draft, { now = new Date(), labels, request = "" } = {}) => {
-  const field = draft && DRAFT_FIELDS[draft.kind];
+  const field = proseField(draft);
   if (!field || typeof draft[field] !== "string") return draft;
   const reusable = draft.kind === "activity" || isReusableMaterial({ title: draft.title });
   // 사용자가 해 없이 준 날짜는 가까운 해다. 초안이 다른 해로 적었으면 요일 맞추기 앞에서 고친다.

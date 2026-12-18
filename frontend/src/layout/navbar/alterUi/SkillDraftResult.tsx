@@ -15,6 +15,7 @@ import ApplyDraftButton from "./ApplyDraftButton";
 import DraftDataTable from "./DraftDataTable";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
+import DocumentDraftCard from "./DocumentDraftCard";
 import { formResponseCard } from "./formResponseCard";
 import { draftMetaVariantClass } from "./DraftResultCard";
 import {
@@ -29,7 +30,6 @@ import {
 import {
   activityFormTypeLabel,
   adminFormTypeLabel,
-  docTypeLabel,
   REVIEW_LEVEL_LABEL,
   reviewLevelToVariant,
   searchCodeToggleLabel,
@@ -511,42 +511,7 @@ const SkillDraftResult = ({
   }
 
   if (draft && isDocumentDraft(draft)) {
-    const typeLabel = docTypeLabel(draft.docType);
-    const content = draft.content || "";
-    return (
-      <DraftPreviewShell
-        title={draft.title || "문서 초안"}
-        kindLabel="문서"
-        meta={{
-          label: draft.writeMode === "refine" ? "있는 내용 다듬기" : "새로 쓰기",
-          variant: "neutral",
-        }}
-        summary={[
-          typeLabel || "문서",
-          `${content.length.toLocaleString("ko-KR")}자`,
-          // 일반 문서는 Altsis 어디에도 저장되지 않는다. 받기로 보관한다는 것을 카드가 직접 보인다(#750).
-          ...(pageContext?.applyDocumentDraft ? [] : ["저장 안 됨 · 받기로 보관"]),
-        ].join(" · ")}
-        download={{ filename: draft.title || "문서 초안", text: `# ${draft.title || "문서 초안"}\n\n${content}\n` }}
-        source={<pre>{content}</pre>}
-        actions={
-          <ApplyDraftButton
-            draft={draft}
-            applied={applied}
-            visible={!!pageContext?.applyDocumentDraft}
-            onClick={() => onApply(msgId, draft)}
-          />
-        }
-      >
-        <div className={style.draftPreviewList}>
-          {looksLikeRichDraftText(content) ? (
-            <DraftRichBody content={content} />
-          ) : (
-            <p className={style.draftFieldValue}>{content}</p>
-          )}
-        </div>
-      </DraftPreviewShell>
-    );
+    return <DocumentDraftCard draft={draft} applied={applied} canApply={!!pageContext?.applyDocumentDraft} onApply={() => onApply(msgId, draft)} />;
   }
 
   if (review && Array.isArray(review.items)) {
