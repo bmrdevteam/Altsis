@@ -8,7 +8,8 @@
  */
 import { Post, SurveyResponse } from "../models/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
-import { canUserSeePost, getUserRoleInSeason, isBoardMember } from "./boards.js";
+import { boardAccess } from "./boardAccess.js";
+import { canUserSeePost } from "./boards.js";
 import { findLiveBoard } from "./liveFormBoard.js";
 import { loadLivePostBoard } from "./livePostBoard.js";
 
@@ -77,12 +78,12 @@ export const canViewSurveyResults = async (user, post, survey) => {
   return false;
 };
 
-/** 게시글(과 그 질문 첨부)을 볼 수 있는지: 게시글 화면과 같은 판정(보드 구성원 + 게시글 열람 권한). */
+/** 게시글(과 그 질문 첨부)을 볼 수 있는지: 게시글 화면과 같은 판정(boardAccess의 보드 열람 + 게시글 열람 권한). */
 const canSeeSurveyPost = async (user, post) => {
   const board = await boardOfPost(user, post);
   if (!board) return false;
-  const role = await getUserRoleInSeason(user.academyId, board.schoolId, user);
-  return isBoardMember(board, user, role) && canUserSeePost(post, user, role);
+  const { canRead, role } = await boardAccess(user.academyId, board, user);
+  return canRead && canUserSeePost(post, user, role);
 };
 
 /** 응답 파일: 응답한 본인이거나 그 설문 결과를 볼 수 있을 때. */
