@@ -5,9 +5,12 @@
  *   보드마다 글이 열 개 이하라 화면(기본 20개)과 도구(10개) 모두 잘리지 않는다. 화면은 limit 100으로 부른다.
  *   목록 순서(화면은 고정 글 먼저, 도구는 날짜순)는 일부러 다르게 두었으므로 비교하지 않는다.
  * 지운 글과 남의 비공개 초안은 어느 쪽에도 나오면 안 된다.
+ * 지운 보드에 남은 글은 화면(목록·글·댓글)이 누구에게나 404이고 도구도 내놓지 않는다(services/livePostBoard.js).
  * 지금 다른 곳은 knownGaps.js에 적힌 것만 허용한다.
  */
 import { router as postRoutes } from "../../../../routes/posts.js";
+import { router as commentRoutes } from "../../../../routes/comments.js";
+import { Post } from "../../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../../eval/mongo.js";
 import { contractTool } from "./contractTool.js";
 import { callScreen } from "./screenRoute.js";
@@ -115,6 +118,22 @@ describe("read_board_posts ↔ 보드 문서 탭", () => {
           expect([person, boardKey, item, tool.titles.includes(item)]).toEqual([person, boardKey, item, false]);
         }
       }
+    }
+  });
+});
+
+describe("지운 보드에 남은 글", () => {
+  it("화면은 글 목록·글·댓글 모두 누구에게나 404이고, 도구도 그 글을 내놓지 않는다", async () => {
+    const gone = await Post(EVAL_ACADEMY).findOne({ title: POSTS.gone[0] }).lean();
+    expect(gone).toBeTruthy();
+    for (const person of PERSONAS) {
+      const user = PEOPLE[person];
+      const call = (router, path, query = {}) => callScreen(router, { path, user, academyId: EVAL_ACADEMY, query });
+      const list = await call(postRoutes, "/", { board: String(BOARD_IDS.gone), limit: "100" });
+      const one = await call(postRoutes, `/${gone._id}`);
+      const comments = await call(commentRoutes, "/", { post: String(gone._id) });
+      expect([person, list.status, one.status, comments.status]).toEqual([person, 404, 404, 404]);
+      expect([person, (await toolTitles(person, "gone")).titles]).toEqual([person, []]);
     }
   });
 });

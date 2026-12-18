@@ -5,7 +5,8 @@
  */
 import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
-import { Board, Post, Comment } from "../models/index.js";
+import { Comment } from "../models/index.js";
+import { loadLivePostBoard } from "../services/livePostBoard.js";
 import {
   hasBoardPermission,
   getUserRoleInSeason,
@@ -44,15 +45,8 @@ export const create = async (req, res) => {
       }
     }
 
-    const post = await Post(req.user.academyId).findById(req.body.post);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
-
-    const board = await Board(req.user.academyId).findById(post.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.body.post);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     // 댓글 권한 확인
     const role = await getUserRoleInSeason(
@@ -117,15 +111,8 @@ export const find = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("post") });
     }
 
-    const post = await Post(req.user.academyId).findById(req.query.post);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
-
-    const board = await Board(req.user.academyId).findById(post.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.query.post);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     // 읽기 권한 확인
     const role = await getUserRoleInSeason(
@@ -173,21 +160,10 @@ export const update = async (req, res) => {
     }
 
     // 작성자 또는 관리자만 수정 가능
+    const { board, error } = await loadLivePostBoard(req.user.academyId, comment.post, { lean: true });
+    if (error) return res.status(error.status).send({ message: error.message });
     const isAuthor = comment.author.equals(req.user._id);
-    const post = await Post(req.user.academyId)
-      .findById(comment.post)
-      .select("board")
-      .lean();
-    const board = post
-      ? await Board(req.user.academyId)
-          .findById(post.board)
-          .select("school schoolId")
-          .lean()
-      : null;
-    const isManager = isSchoolManager(
-      req.user,
-      board?.school || board?.schoolId
-    );
+    const isManager = isSchoolManager(req.user, board.school || board.schoolId);
 
     if (!isAuthor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -281,21 +257,10 @@ export const remove = async (req, res) => {
     }
 
     // 작성자 또는 관리자만 삭제 가능
+    const { board, error } = await loadLivePostBoard(req.user.academyId, comment.post, { lean: true });
+    if (error) return res.status(error.status).send({ message: error.message });
     const isAuthor = comment.author.equals(req.user._id);
-    const post = await Post(req.user.academyId)
-      .findById(comment.post)
-      .select("board")
-      .lean();
-    const board = post
-      ? await Board(req.user.academyId)
-          .findById(post.board)
-          .select("school schoolId")
-          .lean()
-      : null;
-    const isManager = isSchoolManager(
-      req.user,
-      board?.school || board?.schoolId
-    );
+    const isManager = isSchoolManager(req.user, board.school || board.schoolId);
 
     if (!isAuthor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });
