@@ -89,13 +89,36 @@ export const FILING_NEEDS_MATERIAL =
   "응답 초안을 아직 만들지 않았습니다. 화면에 첨부·자료·이미 쓴 칸이 없어 사용자 말에 칸에 넣을 내용이 있는지 봐야 합니다. " +
   "use_skill skillId form-response-draft를 부르고, material에는 사용자가 준 내용만 넣으세요. 할 수 있는지만 물었으면 material은 빈 문자열입니다.";
 
+/** 양식이 이미 말하는 글자(제목·칸 이름·양식 원본). */
+const formLetters = (page = {}) =>
+  letters(
+    [page.formTitle, page.title, ...(Array.isArray(page.fields) ? page.fields : []).flatMap((f) => [f?.label, f?.template])].join(" "),
+  );
+
+/**
+ * material이 양식이 이미 말하는 것 말고 칸에 넣을 내용을 더하는가.
+ * 「물품 구입 기안 써 줘」에서 모델이 「물품 구입」을 material로 옮기면 길이만으로는 재료처럼 보인다(2026-12-18 측정).
+ * 숫자가 있으면 내용이다. 두 글자 이상 낱말 가운데 앞 두 글자가 양식 글자에 없는 것이 하나라도 있어야 내용이다
+ * (조사·어미가 붙어도 앞 두 글자는 같다). 한 글자 낱말은 세지 않는다.
+ */
+export const materialAddsContent = (material, page = {}) => {
+  const text = String(material || "");
+  if (/\p{N}/u.test(text)) return true;
+  const known = formLetters(page);
+  return text
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= 2)
+    .some((word) => !known.includes(word.slice(0, 2)));
+};
+
 /**
  * 재료가 없으면 되묻기(멈춤 말 + 카드), 있으면 null.
+ * material이 양식 이름·칸 이름만 되풀이하면 재료가 없는 것으로 본다(materialAddsContent).
  * @param {{ page: object, material?: string, priorAnswer?: string }} args material이 undefined면(규칙 길) 보지 않는다.
  * @returns {null | { stop: string, ask: object }}
  */
 export const filingMaterialGap = ({ page = {}, material, priorAnswer = "" } = {}) => {
-  if (typeof material !== "string" || material.trim().length >= 2) return null;
+  if (typeof material !== "string" || (material.trim().length >= 2 && materialAddsContent(material, page))) return null;
   if (!filingNeedsJudge({ page: { pageType: "form-response", fields: [{}], ...page }, priorAnswer })) return null;
   const title = String(page.formTitle || page.title || "").trim().slice(0, 40);
   const names = filingSlotNames(page);
