@@ -55,7 +55,7 @@ export const KNOWN_GAPS = [
     persona: "otherTeacher",
     side: "screen",
     item: "독서 감상 설문",
-    why: "이교사는 김교사의 문학탐구 보드에서 작성자(writer)라 화면(services/altForms.js canViewAllRows)은 기록 전체와 제출 현황을 연다. 도구(tools/lib/submissionStatus.js boardAccess·ownsOrManagesClass)는 수업 보드를 그 수업의 개설자·교사·학교 관리자에게만 열어 「담당 수업이 아닙니다」라고 한다.",
+    why: "이교사는 김교사의 문학탐구 보드에서 작성자(writer)라 화면(services/altForms.js canViewAllRows)은 기록 전체와 제출 현황을 연다. 도구(tools/lib/submissionStatus.js classAccess·ownsOrManagesClass)는 수업 보드를 그 수업의 개설자·교사·학교 관리자에게만 열어 「담당 수업이 아닙니다」라고 한다.",
   })),
   {
     tool: "read_form_responses",
@@ -64,34 +64,12 @@ export const KNOWN_GAPS = [
     item: "연수 신청",
     why: "이교사는 교사팀 보드의 응답자(respondent)라 응답 시트 화면(GET /alt-sheet-rows?form=)은 제 응답만 보여 준다. 도구는 기록 전체를 보는 활동(readableFormPairs, canViewAllRows)만 골라 이 활동을 찾지 못한다.",
   },
-  ...["teacher", "otherTeacher"].map((persona) => ({
-    tool: "read_activity",
-    persona,
-    side: "tool",
-    part: "past",
-    item: "1학기 회고|공개|1",
-    why: "지난 학기 보드(scope season)의 역할을 화면(controllers/altForms.js find, getUserRoleInSeason)은 그 학기 등록으로 정해, 그 학기에 등록이 없는 교사에게는 교사 그룹 보드라도 활동이 없다. 도구(tools/lib/activityPairs.js)는 지금 학기의 역할(ctx.registration.role)로 보아 교사 그룹 멤버로 활동을 보여 준다.",
-  })),
   {
     tool: "get_student_records",
     persona: "*",
     side: "screen",
     item: "보호자 연락처",
     why: "일부러 둔 차이. 학생 기록 화면은 볼 권한이 있는 교사에게 이 항목을 연다. 도구(tools/lib/studentRecords.js)는 주소·연락처 같은 개인정보 이름의 항목과 칸을 Alter 대화로 내보내지 않으려고 isPiiArchiveLabel로 항목째 뺀다.",
-  },
-  {
-    tool: "search_school_users",
-    persona: "*",
-    side: "tool",
-    item: "ctmanager|학교 관리자|교사||||",
-    why: "계정 등급은 구성원(auth member)이고 이 학교 소속 줄에서 학교 관리자(schoolAuth manager)인 사람. 도구(policy/schoolUserAccess.js schoolLevelOf)는 권한 판정(utils/schoolManager.js isSchoolManager)과 같게 학교 관리자로 적는다. 사용자 탭의 「등급」 열(frontend pages/admin/schools/tab/users/User.tsx key auth)은 계정 등급을 그대로 보여 「멤버」로 나온다. 화면 쪽 표시 버그 후보.",
-  },
-  {
-    tool: "search_school_users",
-    persona: "*",
-    side: "screen",
-    item: "ctmanager|구성원|교사||||",
-    why: "바로 위 항목과 같은 차이의 화면 쪽.",
   },
   // find_my_form: item은 「양식 이름|화면 상태→도구 상태」(filing.contract.test.js). 상태는 open, closed:까닭, none.
   ...[
@@ -118,13 +96,6 @@ export const KNOWN_GAPS = [
     },
     {
       tool: "find_my_form",
-      persona: "teacher",
-      side: "pair",
-      item: "지운 보드 설문|open→none",
-      why: "버그 후보(화면 API 쪽). 응답 저장(controllers/altSheetRows.js saveDraft·create)은 양식의 isActive만 보고 보드의 isActive를 보지 않아, 지운 보드에 남은 양식에도 응답을 받는다. 도구와 보드 할 일은 지운 보드를 빼므로 화면 목록에는 나오지 않는다.",
-    },
-    {
-      tool: "find_my_form",
       persona: "schoolManager",
       side: "pair",
       item: "1학기 회고|open→none",
@@ -139,7 +110,6 @@ export const KNOWN_GAPS = [
       "연수 신청|open→none",
       "옆학교 설문|open→none",
       "조퇴 신청|closed:양식이 마감되었습니다.→none",
-      "지운 보드 설문|open→none",
       "체험학습 신청|closed:양식이 아직 공개되지 않았습니다.→none",
     ].map((item) => ({
       tool: "find_my_form",

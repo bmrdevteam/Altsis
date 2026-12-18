@@ -4,6 +4,12 @@
  */
 const STATUS = { done: "끝남", running: "도는 중", failed: "실패", interrupted: "멈춤(서버 다시 뜸)" };
 const COSTLY_SHOWN = 8;
+const sec = (ms) => Math.round((Number(ms) || 0) / 100) / 10;
+/** 갈래별 통과 한 줄: `doc 5/6 · lookup 7/8`. */
+const groupLine = (by) =>
+  Object.entries(by || {})
+    .map(([name, g]) => `${name} ${g.passed}/${g.cases}`)
+    .join(" · ");
 
 export const formatSummary = (run, { base = "" } = {}) => {
   const lines = [
@@ -12,8 +18,12 @@ export const formatSummary = (run, { base = "" } = {}) => {
     `- 통과 **${run.passed}/${run.total}**${run.reused ? ` (지난 회차 통과 결과 ${run.reused}개 다시 씀)` : ""}`,
     `- 비용: 이번에 돈 문제 ${run.runAlt} Alt · 합계 ${run.alt} Alt · 캐시 읽은 입력 ${run.cachedShare}%`,
     run.models?.length ? `- 모델: ${run.models.join(", ")}` : "",
+    run.ai ? `- 이 회차에만 쓴 설정: ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`].filter(Boolean).join(" · ")}` : "",
+    run.time ? `- 턴 응답 시간: 평균 ${sec(run.time.avgMs)}초 · 가운데 ${sec(run.time.p50Ms)}초 · 90번째 ${sec(run.time.p90Ms)}초 (턴 ${run.time.turns}개)` : "",
     run.error ? `- 오류: ${run.error}` : "",
   ].filter((l) => l !== null && l !== undefined);
+  if (Object.keys(run.byDomain || {}).length) lines.push(`- 업무별 통과: ${groupLine(run.byDomain)}`);
+  if (Object.keys(run.byFamily || {}).length) lines.push(`- 문제군별 통과: ${groupLine(run.byFamily)}`);
   const stages = run.stages || [];
   if (stages.length) {
     const calls = stages.reduce((n, s) => n + s.calls, 0);
@@ -29,7 +39,7 @@ export const formatSummary = (run, { base = "" } = {}) => {
   }
   const costs = run.costs || [];
   if (costs.length) {
-    lines.push("", "문제별 비용 (이번에 돈 문제, Alt, ✗는 떨어짐):", "", costs.map((c) => `\`${c.id}\` ${c.alt}${c.pass ? "" : "✗"}`).join(" · "));
+    lines.push("", "문제별 비용 (이번에 돈 문제, Alt, ✗는 떨어짐):", "", costs.map((c) => `\`${c.id}\` ${c.alt}${c.ms ? `/${sec(c.ms)}초` : ""}${c.pass ? "" : "✗"}`).join(" · "));
     // 통과했는데 비싼 문제는 무엇을 더 돌았는지가 다음에 줄일 곳이다(떨어진 문제는 아래 목록에 도구가 있다).
     const costly = costs.filter((c) => c.pass && c.tools).sort((a, b) => b.alt - a.alt).slice(0, COSTLY_SHOWN);
     if (costly.length) {

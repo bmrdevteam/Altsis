@@ -18,6 +18,8 @@ const alterEvalRunSchema = mongoose.Schema(
     /** 문제별 채점과 턴 기록(caseRun.runEvalCase 결과에서 판정 묶음만 뺀 것). 다시 쓴 결과는 reused: true. */
     results: { type: [mongoose.Schema.Types.Mixed], default: [] },
     reusedFrom: { type: mongoose.Types.ObjectId, default: null },
+    /** 이 회차에만 쓴 모델·추론 강도 { model?, effort? } (services/aiRunOverride.js). 없으면 학원 설정 그대로. */
+    ai: { type: mongoose.Schema.Types.Mixed, default: undefined },
     summary: { type: mongoose.Schema.Types.Mixed, default: null },
     error: { type: String, default: "" },
     startedAt: { type: Date, default: Date.now },

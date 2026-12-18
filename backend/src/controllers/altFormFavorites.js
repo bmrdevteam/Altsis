@@ -4,9 +4,10 @@
  * @see TAltFormFavorite in {@link Models.AltFormFavorite}
  */
 import { logger } from "../log/logger.js";
-import { AltForm, AltFormFavorite, Board } from "../models/index.js";
+import { AltForm, AltFormFavorite } from "../models/index.js";
+import { findLiveBoard } from "../services/liveFormBoard.js";
 import { isFormMember } from "../services/altForms.js";
-import { getUserRoleInSeason, isSeasonScopedBoard } from "../services/boards.js";
+import { boardAccess } from "../services/boardAccess.js";
 
 import {
   FIELD_REQUIRED,
@@ -47,24 +48,19 @@ export const create = async (req, res) => {
       return res.status(400).send({ message: FIELD_INVALID("board") });
     }
 
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board || !board.isActive) {
+    const board = await findLiveBoard(req.user.academyId, form.board);
+    if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
 
-    const schoolRole = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user,
-      isSeasonScopedBoard(board) ? board.season : null
-    );
+    const viewer = await boardAccess(req.user.academyId, board, req.user);
 
     if (form.isDraft) {
       const isCreator = form.creator && form.creator.equals(req.user._id);
       if (!isCreator) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }
-    } else if (!isFormMember(form, board, req.user, schoolRole)) {
+    } else if (!isFormMember(form, board, req.user, viewer)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 

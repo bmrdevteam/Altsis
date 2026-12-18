@@ -7,6 +7,7 @@
  * - 지운 글(isActive false): 어느 쪽에도 나오면 안 된다.
  * - 오래된 고정 글: 화면은 맨 앞에, 도구는 날짜순에 섞는다(목록 순서는 비교하지 않고 무엇이 보이는지만 본다).
  * - 지난 학기 보드 글: 교사 그룹으로 열었지만 이 사람들은 그 학기에 등록이 없다.
+ * - 지운 보드(isActive false)에 남은 글: 화면도 도구도 누구에게나 내놓지 않는다(services/livePostBoard.js).
  * 글 제목이 비교 키라 모두 다르다. 메모리 DB에서만 쓴다(eval/mongo.js).
  */
 import { Post } from "../../../../models/index.js";
@@ -20,6 +21,7 @@ export const POSTS = {
   sci: ["실험 안전 수칙"],
   team: ["연수 일정", "관리자만 공지"],
   past: ["1학기 마무리"],
+  gone: ["지운 보드 글"],
 };
 export const DELETED_POST = "지운 공지";
 
@@ -53,6 +55,7 @@ export const seedContractPosts = async () => {
     post("team", "연수 일정", schoolManager, "2026-12-08T01:00:00.000Z"),
     post("team", "관리자만 공지", schoolManager, "2026-12-07T01:00:00.000Z", { targetAudience: { type: "manager", users: [] } }),
     post("past", "1학기 마무리", schoolManager, "2026-07-10T01:00:00.000Z"),
+    post("gone", "지운 보드 글", teacher, "2026-12-16T01:00:00.000Z"),
   ]);
   return seeded;
 };

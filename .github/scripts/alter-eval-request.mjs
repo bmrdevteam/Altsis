@@ -26,6 +26,10 @@ const main = async () => {
   } else {
     req = { set: SETS.includes(env.INPUT_SET) ? env.INPUT_SET : "baseline", only: env.INPUT_ONLY || "", failedOnly: env.INPUT_FAILED_ONLY === "true" };
     if (req.only && !/^[a-z0-9_,-]+$/i.test(req.only)) return out({ ok: false });
+    // 손 실행의 모델·강도도 요청 파일과 같은 검사를 거친다.
+    const extra = parseCommand(`/alter-eval${env.INPUT_MODEL ? ` model=${env.INPUT_MODEL}` : ""}${env.INPUT_EFFORT ? ` effort=${env.INPUT_EFFORT}` : ""}`);
+    if (extra.errors.length) return out({ ok: false });
+    Object.assign(req, extra.model ? { model: extra.model } : {}, extra.effort ? { effort: extra.effort } : {});
   }
 
   const cap = Number(env.DAILY_CAP) || DEFAULT_DAILY_CAP;
@@ -60,7 +64,7 @@ const main = async () => {
     console.log("하루 측정 비용 상한을 넘게 돼 시작하지 않았어요. 고른 문제만(only=) 재면 덜 듭니다.");
     return out({ ok: false });
   }
-  return out({ ok: true, set: req.set, only: req.only, failed_only: req.failedOnly });
+  return out({ ok: true, set: req.set, only: req.only, failed_only: req.failedOnly, model: req.model || "", effort: req.effort || "" });
 };
 
 main().catch((err) => {

@@ -9,9 +9,8 @@
 
 import { AltForm, AltSheetRow, Board } from "../../../models/index.js";
 import { canRespondForm } from "../../../services/altForms.js";
-import { getUserRoleInSeason } from "../../../services/boards.js";
+import { boardAccess } from "../../../services/boardAccess.js";
 import { isWeekdayScheduleEnabled } from "../../../services/weekdaySchedule.js";
-import { isSeasonScopedBoard } from "../../../utils/boardSeasonScope.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { pointedActivity } from "./activityTarget.js";
 
@@ -32,8 +31,8 @@ const repo = (ctx) => ({
         .limit(NAME_SCAN)
         .lean()),
   board: ctx.deps?.respondBoard || ((id) => Board(ctx.academyId).findById(id).lean()),
-  role: ctx.deps?.respondRole ||
-    ((board) => getUserRoleInSeason(ctx.academyId, board.schoolId, ctx.user, isSeasonScopedBoard(board) ? board.season : null)),
+  // 보드 판정(학기 확인·그 학기 역할). 앱의 응답 저장과 같은 판정이다(services/boardAccess.js).
+  viewer: ctx.deps?.respondRole || ((board) => boardAccess(ctx.academyId, board, ctx.user)),
   myRows: ctx.deps?.respondMyRows ||
     ((formId) =>
       AltSheetRow(ctx.academyId)
@@ -48,9 +47,9 @@ const withCheck = async (ctx, form) => {
   const db = repo(ctx);
   const board = await db.board(idText(form.board));
   if (!board || board.isActive === false) return null;
-  const role = await db.role(board).catch(() => null);
+  const viewer = await db.viewer(board).catch(() => null);
   const now = ctx.now instanceof Date ? ctx.now : new Date();
-  const check = canRespondForm(form, board, ctx.user, now, role);
+  const check = canRespondForm(form, board, ctx.user, now, viewer);
   if (!check.allowed && check.message === NOT_MEMBER) return null;
   return { form, board, check };
 };

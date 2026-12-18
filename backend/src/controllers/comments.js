@@ -3,13 +3,9 @@
  * @namespace APIs.CommentAPI
  * @see TComment in {@link Models.Comment}
  */
-import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
-import { Board, Post, Comment } from "../models/index.js";
-import {
-  hasBoardPermission,
-  getUserRoleInSeason,
-} from "../services/boards.js";
+import { Comment } from "../models/index.js";
+import { loadLivePostBoard, loadReadablePost, readablePostIds } from "../services/livePostBoard.js";
 
 import {
   FIELD_REQUIRED,
@@ -44,25 +40,9 @@ export const create = async (req, res) => {
       }
     }
 
-    const post = await Post(req.user.academyId).findById(req.body.post);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
-
-    const board = await Board(req.user.academyId).findById(post.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
-
-    // 댓글 권한 확인
-    const role = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user
-    );
-    if (!hasBoardPermission(board, "comment", req.user, role)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
+    // 댓글은 그 글을 볼 수 있는 사람만 단다(보드 접근 + 글 열람 권한).
+    const { post, error } = await loadReadablePost(req.user.academyId, req.body.post, req.user);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     // 부모 댓글 확인 (대댓글인 경우)
     if (req.body.parentComment) {
@@ -117,25 +97,9 @@ export const find = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("post") });
     }
 
-    const post = await Post(req.user.academyId).findById(req.query.post);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
-
-    const board = await Board(req.user.academyId).findById(post.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
-
-    // 읽기 권한 확인
-    const role = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user
-    );
-    if (!hasBoardPermission(board, "read", req.user, role)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
+    // 댓글은 그 글을 볼 수 있는 사람만 읽는다(보드 접근 + 글 열람 권한).
+    const { post, error } = await loadReadablePost(req.user.academyId, req.query.post, req.user);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     // 댓글 목록 조회 (오래된 순)
     const comments = await Comment(req.user.academyId)
@@ -173,21 +137,10 @@ export const update = async (req, res) => {
     }
 
     // 작성자 또는 관리자만 수정 가능
+    const { board, error } = await loadLivePostBoard(req.user.academyId, comment.post, { lean: true });
+    if (error) return res.status(error.status).send({ message: error.message });
     const isAuthor = comment.author.equals(req.user._id);
-    const post = await Post(req.user.academyId)
-      .findById(comment.post)
-      .select("board")
-      .lean();
-    const board = post
-      ? await Board(req.user.academyId)
-          .findById(post.board)
-          .select("school schoolId")
-          .lean()
-      : null;
-    const isManager = isSchoolManager(
-      req.user,
-      board?.school || board?.schoolId
-    );
+    const isManager = isSchoolManager(req.user, board.school || board.schoolId);
 
     if (!isAuthor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -247,9 +200,8 @@ export const findCounts = async (req, res) => {
         .send({ message: "1~50개의 게시글 ID를 입력하세요." });
     }
 
-    const validIds = postIds.filter((id) =>
-      mongoose.Types.ObjectId.isValid(id)
-    );
+    // 볼 수 있는 글의 댓글만 센다. 못 보는 글·지운 글은 0으로 둔다.
+    const validIds = [...(await readablePostIds(req.user.academyId, postIds, req.user))];
 
     // Mongoose find()를 사용하여 타입 캐스팅 보장 (aggregate는 캐스팅 안 함)
     const comments = await Comment(req.user.academyId)
@@ -281,21 +233,10 @@ export const remove = async (req, res) => {
     }
 
     // 작성자 또는 관리자만 삭제 가능
+    const { board, error } = await loadLivePostBoard(req.user.academyId, comment.post, { lean: true });
+    if (error) return res.status(error.status).send({ message: error.message });
     const isAuthor = comment.author.equals(req.user._id);
-    const post = await Post(req.user.academyId)
-      .findById(comment.post)
-      .select("board")
-      .lean();
-    const board = post
-      ? await Board(req.user.academyId)
-          .findById(post.board)
-          .select("school schoolId")
-          .lean()
-      : null;
-    const isManager = isSchoolManager(
-      req.user,
-      board?.school || board?.schoolId
-    );
+    const isManager = isSchoolManager(req.user, board.school || board.schoolId);
 
     if (!isAuthor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });

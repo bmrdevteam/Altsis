@@ -18,7 +18,7 @@ import { canViewAllRows, getVisibleFields } from "./altForms.js";
 import { academyTableSpecs } from "./alterSearchAcademyTables.js";
 import { listBoardsOnScreen } from "./boardList.js";
 import { isBoardAppForm, isOnBoardActivityList } from "./boardActivityList.js";
-import { isBoardMember } from "./boards.js";
+import { boardAccessJudge } from "./boardAccess.js";
 import { loadBoards, loadPosts } from "./alterSearchBoards.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
@@ -82,12 +82,14 @@ export const pickFormColumnValues = (data, fieldColumns) => {
   return { values, residual: {} };
 };
 
-export const visibleFormSearchFields = (form, board, user, registration) => {
+/**
+ * @param {{ allowed?: boolean, role?: string|null }} viewer 보드 판정(services/boardAccess.js) 결과
+ */
+export const visibleFormSearchFields = (form, board, user, viewer) => {
   const fields = Array.isArray(form?.fields) ? form.fields : [];
-  const role = schoolRole(registration, user, board?.school || board?.schoolId);
   const viewRole =
     isSchoolManager(user, board?.school || board?.schoolId) ||
-    canViewAllRows(form, board, user, role)
+    canViewAllRows(form, board, user, viewer)
       ? "admin"
       : "respondent";
   return getVisibleFields(fields, viewRole);
@@ -118,11 +120,6 @@ const schoolRefOf = (school) =>
   school?._id || school?.school || school || undefined;
 
 const isStaff = (user, school) => isSchoolManager(user, schoolRefOf(school));
-
-const schoolRole = (registration, user, schoolRef) => {
-  if (isStaff(user, schoolRef)) return "teacher";
-  return registration?.role || null;
-};
 
 const capRows = (rows) =>
   Array.isArray(rows) ? rows.slice(0, SEARCH_TABLE_ROW_CAP) : [];
@@ -632,34 +629,40 @@ const loadArchiveTable = async ({
   return capRows(out);
 };
 
-const memberBoards = async ({ academyId, user, school, registration }) => {
-  if (!school?._id) return [];
-  const boards = await Board(academyId)
+/**
+ * 양식 표가 보는 보드와 보드마다의 판정(viewers: 보드 id → 보드 판정 결과).
+ * 보드·양식·응답 모두 보드 판정(services/boardAccess.js) 하나로 본다. 전에는 지금 학기 역할로 모든 보드를 보아,
+ * 그 학기에 등록이 없는 사람에게 지난 학기 보드 활동과 응답이 검색됐다(2026-12-18).
+ */
+const memberBoards = async ({ academyId, user, school, judge }) => {
+  if (!school?._id) return { boards: [], viewers: new Map() };
+  const all = await Board(academyId)
     .find({ school: school._id, isActive: { $ne: false } })
     .limit(400)
     .lean();
-  const role = schoolRole(registration, user, school);
-  return boards.filter((b) => {
-    try {
-      return isBoardMember(b, user, role);
-    } catch {
-      return false;
-    }
-  });
+  const boards = [];
+  const viewers = new Map();
+  for (const board of all || []) {
+    const viewer = await judge(board).catch(() => null);
+    if (!viewer?.canRead) continue;
+    boards.push(board);
+    viewers.set(idStr(board._id), viewer);
+  }
+  return { boards, viewers };
 };
+
+const viewerFor = (viewers, board) => viewers?.get(idStr(board?._id)) || null;
 
 const loadForms = async ({
   academyId,
   user,
-  registration,
   boards,
+  viewers,
   mongoFilter,
-  school,
 }) => {
   if (!boards.length) return [];
   const boardIds = boards.map((b) => b._id);
   const boardById = new Map(boards.map((board) => [idStr(board._id), board]));
-  const role = schoolRole(registration, user, school);
   const titleFilter = mongoFilter?.title
     ? { title: mongoFilter.title }
     : {};
@@ -675,7 +678,7 @@ const loadForms = async ({
   // 활동 탭과 같은 규칙(남의 비공개 초안·웹앱은 없음, #1701).
   return forms.filter((form) => {
     const board = boardById.get(idStr(form.board));
-    return Boolean(board) && !isBoardAppForm(form) && isOnBoardActivityList(form, board, user, role);
+    return Boolean(board) && !isBoardAppForm(form) && isOnBoardActivityList(form, board, user, viewerFor(viewers, board));
   });
 };
 
@@ -697,27 +700,26 @@ const mapFormRows = (forms, boards) => {
 const loadFormRows = async ({
   academyId,
   user,
-  registration,
   boards,
+  viewers,
   forms,
   mongoFilter,
-  school,
 }) => {
   if (!forms.length) return [];
   const boardById = new Map(boards.map((b) => [idStr(b._id), b]));
-  const role = schoolRole(registration, user, school);
   const accessByForm = new Map();
   const allFormIds = [];
   const ownFormIds = [];
   for (const form of forms) {
     const board = boardById.get(idStr(form.board));
     if (!board) continue;
-    const allRows = canViewAllRows(form, board, user, role);
+    const viewer = viewerFor(viewers, board);
+    const allRows = canViewAllRows(form, board, user, viewer);
     const formId = idStr(form._id);
     accessByForm.set(formId, {
       form,
       fieldColumns: formAnswerColumns(
-        visibleFormSearchFields(form, board, user, registration)
+        visibleFormSearchFields(form, board, user, viewer)
       ),
     });
     (allRows ? allFormIds : ownFormIds).push(form._id);
@@ -787,19 +789,14 @@ export const mapOneFormSearchRow = (form, row, fieldColumns) => {
 const loadOneFormTable = async ({
   academyId,
   user,
-  registration,
+  viewer,
   board,
   form,
   fieldColumns,
   mongoFilter,
 }) => {
   if (!form || !board) return [];
-  const role = schoolRole(
-    registration,
-    user,
-    board.school || board.schoolId || school
-  );
-  const allRows = canViewAllRows(form, board, user, role);
+  const allRows = canViewAllRows(form, board, user, viewer);
   const q = {
     form: form._id,
     isActive: { $ne: false },
@@ -817,14 +814,13 @@ const loadOneFormTable = async ({
 const countOneFormTable = async ({
   academyId,
   user,
-  registration,
+  viewer,
   board,
   form,
   mongoFilter,
 }) => {
   if (!form || !board) return 0;
-  const role = schoolRole(registration, user, school);
-  const allRows = canViewAllRows(form, board, user, role);
+  const allRows = canViewAllRows(form, board, user, viewer);
   const q = {
     form: form._id,
     isActive: { $ne: false },
@@ -904,11 +900,13 @@ export const buildSearchCatalog = async ({
         .lean()
     : [];
 
+  // 보드·양식·응답·글 모두 같은 보드 판정. 학교마다 등록을 한 번만 읽는다.
+  const judge = boardAccessJudge(academyId, user);
   const boardsPromise = memberBoards({
     academyId,
     user,
     school,
-    registration,
+    judge,
   });
   // 보드·글 표는 보드 목록 화면과 같은 보드만(#1189). 양식 표는 관리자가 주소로 여는 보드의 활동도 본다(memberBoards).
   const listedPromise = listBoardsOnScreen({ academyId, school, user, seasonId: season?._id || null, lean: true });
@@ -1043,13 +1041,13 @@ export const buildSearchCatalog = async ({
     );
   }
 
-  const boards = await boardsPromise;
+  const { boards, viewers } = await boardsPromise;
   const listed = await listedPromise;
   const memberForms = await loadForms({
     academyId,
     user,
-    registration,
     boards,
+    viewers,
   });
   const boardById = new Map(boards.map((b) => [idStr(b._id), b]));
   const formTables = [];
@@ -1061,8 +1059,9 @@ export const buildSearchCatalog = async ({
       return;
     }
     const board = boardById.get(idStr(form.board));
+    const viewer = viewerFor(viewers, board);
     const fieldColumns = formAnswerColumns(
-      visibleFormSearchFields(form, board, user, registration)
+      visibleFormSearchFields(form, board, user, viewer)
     );
     let name = formTableName(title);
     if (usedNames.has(name)) name = `${name}_${usedNames.size}`;
@@ -1084,7 +1083,7 @@ export const buildSearchCatalog = async ({
           loadOneFormTable({
             academyId,
             user,
-            registration,
+            viewer,
             board,
             form,
             fieldColumns,
@@ -1095,7 +1094,7 @@ export const buildSearchCatalog = async ({
           countOneFormTable({
             academyId,
             user,
-            registration,
+            viewer,
             board,
             form,
             school,
@@ -1111,9 +1110,8 @@ export const buildSearchCatalog = async ({
         const forms = await loadForms({
           academyId,
           user,
-          registration,
           boards,
-          school,
+          viewers,
           ...loadCtx(ctx),
         });
         return mapFormRows(forms, boards);
@@ -1128,16 +1126,15 @@ export const buildSearchCatalog = async ({
         const forms = await loadForms({
           academyId,
           user,
-          registration,
           boards,
+          viewers,
         });
         return loadFormRows({
           academyId,
           user,
-          registration,
           boards,
+          viewers,
           forms,
-          school,
           ...loadCtx(ctx),
         });
       }
@@ -1158,7 +1155,7 @@ export const buildSearchCatalog = async ({
       POSTS_TABLE.name,
       POSTS_TABLE.description,
       POSTS_TABLE.columns,
-      (ctx) => loadPosts({ academyId, boards: listed, user, role: schoolRole(registration, user, school), ...loadCtx(ctx) })
+      (ctx) => loadPosts({ academyId, boards: listed, user, judge, ...loadCtx(ctx) })
     )
   );
 

@@ -62,3 +62,18 @@ test("summary has numbers and failure reasons, never answers", () => {
   assert.match(loaded, /`manage_schedule` 12\/12\(부른 턴 0\)/);
   assert.match(staged, /\| review \| 1 \| 3000 \| 0 \| 100 \| - \|/);
 });
+
+test("요청 파일의 모델·추론 강도", () => {
+  assert.deepEqual(parseCommand("/alter-eval model=gpt-6-luna effort=high"), { set: "baseline", only: "", failedOnly: false, errors: [], model: "gpt-6-luna", effort: "high" });
+  assert.deepEqual(parseCommand("/alter-eval effort=ultra model=a;b").errors, ["effort=ultra", "model=a;b"]);
+});
+
+test("답 잠그기는 개인 키로만 연다", async () => {
+  const crypto = await import("node:crypto");
+  const { sealForKey, openUnderKey } = await import("./alterEvalSeal.mjs");
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const pem = publicKey.export({ type: "spki", format: "pem" });
+  const sealed = sealForKey(pem, "답 원문");
+  assert.ok(!JSON.stringify(sealed).includes("답 원문"));
+  assert.equal(openUnderKey(privateKey.export({ type: "pkcs8", format: "pem" }), sealed), "답 원문");
+});
