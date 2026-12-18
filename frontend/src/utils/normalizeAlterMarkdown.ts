@@ -8,6 +8,7 @@ import {
   preserveMarkdownCode,
   restoreMarkdownCode,
 } from "components/markdown/preserveMarkdownCode";
+import dropUniformTables from "./uniformTables";
 
 const normalizeAlterMarkdown = (content: string): string => {
   if (!content) return content;
@@ -16,6 +17,9 @@ const normalizeAlterMarkdown = (content: string): string => {
 
   const { withPlaceholders, preserved } = preserveMarkdownCode(text);
   text = withPlaceholders;
+
+  // 모든 칸이 같은 한 값(정보 없음·빈칸 등)뿐인 표는 표로 그리지 않는다. 화면·복사·파일이 모두 이 글을 쓴다.
+  text = dropUniformTables(text);
 
   // 유니코드 불릿 → 마크다운 목록
   text = text.replace(/^(\s*)[•·▪◦]\s+/gm, "$1- ");
