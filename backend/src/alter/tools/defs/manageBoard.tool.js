@@ -15,7 +15,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
-import { boardSaved, currentSettings, mergedNotify, NOTIFY, settingChanges, VIEW_LABEL } from "../lib/boardSettings.js";
+import { boardSaved, createCard, currentSettings, editCard, mergedNotify, NOTIFY, settingChanges, VIEW_LABEL } from "../lib/boardSettings.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
 import { describeRecipient } from "../lib/directRecipients.js";
@@ -102,8 +102,8 @@ const plan = async (ctx, data) => {
     const season = data.scope === "season";
     if (season && !seasonOf(ctx)) return { error: "이번 학기를 찾지 못해 학기 범위 보드를 만들 수 없습니다." };
     return {
-      summary: `${quoteWith(data.name, "을/를")} 새 보드로 만듭니다(${season ? "이번 학기만" : "학기 구분 없음"}, 보기 ${VIEW_LABEL[data.view || "table"]}). 구성원이 없어 나와 학교 관리자만 볼 수 있습니다(비공개).`,
-      input: data,
+      summary: `${quoteWith(data.name, "을/를")} 새 보드로 만듭니다(${season ? "이번 학기만" : "학기 구분 없음"}, 보기 ${VIEW_LABEL[data.view || "table"]}${data.description ? `, 설명 「${data.description}」` : ""}). 구성원이 없어 나와 학교 관리자만 볼 수 있습니다(비공개).`,
+      input: data, card: createCard(data, season),
     };
   }
   const chosen = await chooseBoard(ctx, data.board);
@@ -134,7 +134,7 @@ const plan = async (ctx, data) => {
       if (board.isDefault) return { error: "기본 보드는 이름을 바꿀 수 없습니다." };
       bits.push(`이름을 ${quoteWith(data.name, "으로/로")}`);
     }
-    if (data.description !== undefined) bits.push(data.description ? "설명을 새 글로" : "설명을 비우고");
+    if (data.description !== undefined) bits.push(data.description ? `설명을 「${data.description}」${particle(data.description, "으로/로")}` : "설명을 비우고");
     if (data.view && data.view !== board.contentViewMode) bits.push(`보기 방식을 ${VIEW_LABEL[data.view]}${particle(VIEW_LABEL[data.view], "으로/로")}`);
     const toggles = settingChanges(board, data);
     if (!bits.length && !toggles.length) {
@@ -150,7 +150,7 @@ const plan = async (ctx, data) => {
       toggles.some((one) => one.key === "newPost" && one.on) ? "앞으로 새 글이 올라오면 구성원에게 알림이 갑니다." : "",
       offAtSchool.length ? `${offAtSchool.join("·")}${particle(offAtSchool[offAtSchool.length - 1], "은/는")} 학교 설정에서 꺼져 있어 켜도 알림이 가지 않습니다.` : "",
     ];
-    return { summary: parts.filter(Boolean).join(" "), input: base, pin: stamp(board) };
+    return { summary: parts.filter(Boolean).join(" "), input: base, pin: stamp(board), card: editCard(board, data, toggles) };
   }
 
   if (!data.people?.length && !data.course && !data.grade) return { error: "넣거나 뺄 사람(people)이나 수업(course)·학년(grade)이 필요합니다." };
@@ -258,7 +258,7 @@ const manageBoard = defineTool({
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
-    return { summary: result.summary, input: result.input, ...(result.pin ? { pin: result.pin } : {}) };
+    return { summary: result.summary, input: result.input, ...(result.pin ? { pin: result.pin } : {}), ...(result.card ? { card: result.card } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {
     const api = await controllers(ctx);
