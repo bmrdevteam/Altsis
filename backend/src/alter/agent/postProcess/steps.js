@@ -24,6 +24,7 @@ import { DAY_ANSWER_STEP } from "../dayBriefFill.js";
 import { OUTCOME_STEP } from "../outcomeCheck.js";
 import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { quotedNames } from "../../core/quotedName.js";
+import { proseField } from "../../core/webPage.js";
 
 const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
@@ -104,7 +105,7 @@ export const POST_STEPS = [
       const { result } = state;
       const { message } = env.input;
       if (result.text) result.text = await fixStrayScript({ text: result.text, message, generate: env.reviewGenerate });
-      const field = result.draft?.kind === "document" ? "content" : result.draft?.kind === "activity" ? "description" : null;
+      const field = proseField(result.draft);
       if (field && typeof result.draft[field] === "string") {
         const fixed = await fixStrayScript({ text: result.draft[field], message, generate: env.reviewGenerate });
         if (fixed !== result.draft[field]) result.draft = { ...result.draft, [field]: fixed };
@@ -142,7 +143,7 @@ export const POST_STEPS = [
     // 받는 사람에게 나가는 문서는 보낸 학교를 코드가 남긴다(검토가 빼먹거나 짧은 요청이라 건너뛴 경우).
     name: "document-sender",
     needsModel: false,
-    applies: (state) => state.result.draft?.kind === "document" && typeof state.result.draft.content === "string",
+    applies: (state) => proseField(state.result.draft) === "content" && typeof state.result.draft.content === "string",
     run: (state, env) => {
       const { result } = state;
       const { input, now, schoolName } = env;

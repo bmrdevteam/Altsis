@@ -18,6 +18,7 @@ import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit } from "../../core/draftEdit.js";
 import { quoteWith } from "../../core/particle.js";
 import { weekendNote } from "../../core/weekendFacts.js";
+import { WEB_DOC_TYPE, webPageFrom } from "../../core/webPage.js";
 
 
 const TITLE_MAX = 120;
@@ -65,7 +66,7 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   promptHints: [
-    "문서를 만들어 달라면(수업 계획안·안내문·가정통신문·보고서·회의록·계획서·편지 등) write_document에 문서 이름(title)과 마크다운 본문(content)을 한 번에 써서 넘기세요. 사용자가 정한 형식·분량이 먼저입니다. 정하지 않았으면 문서 종류의 필수 항목을 갖춘 완성본으로 씁니다. 모르는 날짜·장소는 '(추후 안내)'로, 모르는 연락처는 쓰지 않습니다. 대화 답은 한두 문장이면 됩니다. 확인을 묻지 않습니다. 고칠 때만 다시 쓰고, 받기·옮기기는 카드 버튼을 안내합니다. 짧은 시·인사말·문장은 답에 바로 쓰세요.",
+    "문서를 만들어 달라면(수업 계획안·안내문·가정통신문·보고서·회의록·계획서·편지 등) write_document에 문서 이름(title)과 마크다운 본문(content)을 한 번에 써서 넘기세요. 사용자가 정한 형식·분량이 먼저입니다. 정하지 않았으면 문서 종류의 필수 항목을 갖춘 완성본으로 씁니다. 모르는 날짜·장소는 '(추후 안내)'로, 모르는 연락처는 쓰지 않습니다. 대화 답은 한두 문장이면 됩니다. 확인을 묻지 않습니다. 고칠 때만 다시 쓰고, 받기·옮기기는 카드 버튼을 안내합니다. 짧은 시·인사말·문장은 답에 바로 쓰세요. 웹 페이지·게임·계산기처럼 실행하는 결과물은 content에 완성된 HTML 한 장(<!doctype html>부터)을 마크다운 없이 넘기세요. 카드가 누를 때만 막힌 창에서 실행하고, 그 창은 인터넷·외부 파일을 쓸 수 없으니 CSS·JS를 한 파일 안에 넣습니다.",
     "게시판·보드에 글을 써 달라면 write_document가 아니라 write_post입니다.",
     "양식(form-draft)은 사용자가 '양식'을 설계·만들어 달라고 분명히 말할 때만 씁니다. 문서를 양식으로 만들지 마세요.",
   ],
@@ -120,10 +121,20 @@ export default defineTool({
     const weekend = weekendNote({ message: request, texts: [content], now: ctx.now ? new Date(ctx.now) : undefined });
     const weekendLine = weekend ? ` 답에서 이 한 줄을 그대로 전하세요: ${weekend}` : "";
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
+    const writeMode = edited ? "refine" : "create";
+    // 게임·웹 페이지는 웹 문서 초안이다. 카드가 누를 때만 막힌 창에서 실행하고 코드·HTML 받기를 준다(core/webPage.js).
+    const page = webPageFrom(content);
+    if (page) {
+      return {
+        summary: `「${title}」 웹 문서(HTML ${page.length.toLocaleString("ko-KR")}자)를 만들었습니다. 사용자는 카드에서 실행하기를 눌러 막힌 창에서 실행하고, 코드 보기·HTML 받기를 씁니다. PDF·마크다운 받기는 없습니다.${editNote ? ` ${editNote}` : ""}`,
+        display: `「${title}」 웹 문서 HTML ${page.length.toLocaleString("ko-KR")}자 작성`,
+        draft: { kind: "document", title, content: page, docType: WEB_DOC_TYPE, writeMode },
+      };
+    }
     return {
       summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${editNote ? ` ${editNote}` : ""}${weekendLine}`,
       display: `「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`,
-      draft: { kind: "document", title, content, docType: "general", writeMode: edited ? "refine" : "create" },
+      draft: { kind: "document", title, content, docType: "general", writeMode },
     };
   },
 });
