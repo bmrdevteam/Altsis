@@ -78,8 +78,11 @@ export const MathInline = Node.create({
     return ({ node, editor, getPos }) => {
       const span = document.createElement("span");
       span.className = "math-inline-node";
-      span.style.cursor = "pointer";
-      span.title = "더블클릭하여 편집";
+      // 읽기 전용 보기(게시글 등)에서는 편집 안내를 띄우지 않는다
+      if (editor.isEditable) {
+        span.style.cursor = "pointer";
+        span.title = "더블클릭하여 편집";
+      }
 
       const renderMath = (latex: string) => {
         try {
@@ -166,10 +169,12 @@ export const MathBlock = Node.create({
     return ({ node, editor, getPos }) => {
       const div = document.createElement("div");
       div.className = "math-block-node";
-      div.style.cursor = "pointer";
       div.style.textAlign = "center";
       div.style.padding = "12px 0";
-      div.title = "더블클릭하여 편집";
+      if (editor.isEditable) {
+        div.style.cursor = "pointer";
+        div.title = "더블클릭하여 편집";
+      }
 
       const renderMath = (latex: string) => {
         try {

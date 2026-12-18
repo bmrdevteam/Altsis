@@ -187,6 +187,8 @@ const academySchema = mongoose.Schema(
     imageGenEnabled: { type: Boolean, default: false },
     sitePublishEnabled: { type: Boolean, default: false },
     sitePublished: { type: Boolean, default: false },
+    // 게시글·양식 안내문을 예전 보기(react-markdown)로 그린다. 새 보기에 문제가 있을 때 되돌리는 스위치 (owner)
+    legacyDocumentViewer: { type: Boolean, default: false },
     emailNotifyEnabled: { type: Boolean, default: false },
     emailSmtp: {
       type: emailSmtpSchema,

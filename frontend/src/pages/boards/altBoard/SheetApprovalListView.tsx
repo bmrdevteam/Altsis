@@ -9,7 +9,7 @@ import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
-import { MarkdownViewer, MarkdownWysiwygView } from "components/markdown";
+import { DocumentView, MarkdownWysiwygView } from "components/markdown";
 import { NO_PRINT_CLASS } from "utils/printArea";
 import { formatAiChatCell } from "./formAiChat";
 import { formatReadableValue } from "./formFieldDisplay";
@@ -430,7 +430,7 @@ const SheetApprovalView = ({
       }
       return (
         <div className={style.contentFieldBody}>
-          <MarkdownViewer content={String(md)} allowHtmlApp />
+          <DocumentView content={String(md)} />
         </div>
       );
     }
