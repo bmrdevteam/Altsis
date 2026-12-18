@@ -6,11 +6,13 @@
  *   목록 순서(화면은 고정 글 먼저, 도구는 날짜순)는 일부러 다르게 두었으므로 비교하지 않는다.
  * 지운 글과 남의 비공개 초안은 어느 쪽에도 나오면 안 된다.
  * 지운 보드에 남은 글은 화면(목록·글·댓글)이 누구에게나 404이고 도구도 내놓지 않는다(services/livePostBoard.js).
+ * 지난 학기 보드는 그 학기 등록이 없는 사람에게 화면(목록·글·댓글)이 403이고 도구도 내놓지 않는다(services/boardAccess.js).
+ * 댓글(목록·수)은 글을 볼 수 있는 사람에게만 열린다: 댓글 화면의 답은 글 화면의 답과 같다.
  * 지금 다른 곳은 knownGaps.js에 적힌 것만 허용한다.
  */
 import { router as postRoutes } from "../../../../routes/posts.js";
 import { router as commentRoutes } from "../../../../routes/comments.js";
-import { Post } from "../../../../models/index.js";
+import { Comment, Post } from "../../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../../eval/mongo.js";
 import { contractTool } from "./contractTool.js";
 import { callScreen } from "./screenRoute.js";
@@ -135,5 +137,56 @@ describe("지운 보드에 남은 글", () => {
       expect([person, list.status, one.status, comments.status]).toEqual([person, 404, 404, 404]);
       expect([person, (await toolTitles(person, "gone")).titles]).toEqual([person, []]);
     }
+  });
+});
+
+const callAs = (person) => (router, path, query = {}) => callScreen(router, { path, user: PEOPLE[person], academyId: EVAL_ACADEMY, query });
+
+describe("지난 학기 보드의 글", () => {
+  it("그 학기 등록이 없는 교사·학생에게 화면(목록·글·댓글)은 403이고 도구도 내놓지 않는다. 만든 학교 관리자는 본다", async () => {
+    const past = await Post(EVAL_ACADEMY).findOne({ title: POSTS.past[0] }).lean();
+    expect(past).toBeTruthy();
+    for (const person of ["teacher", "otherTeacher", "student"]) {
+      const call = callAs(person);
+      const list = await call(postRoutes, "/", { board: String(BOARD_IDS.past), limit: "100" });
+      const one = await call(postRoutes, `/${past._id}`);
+      const comments = await call(commentRoutes, "/", { post: String(past._id) });
+      expect([person, list.status, one.status, comments.status]).toEqual([person, 403, 403, 403]);
+      expect([person, (await toolTitles(person, "past")).titles]).toEqual([person, []]);
+    }
+    expect((await screenTitles("schoolManager", "past")).titles).toEqual(POSTS.past);
+  });
+});
+
+describe("댓글은 글을 볼 수 있을 때만", () => {
+  it("글마다 댓글 목록의 답(200·403)은 글 보기의 답과 같다", async () => {
+    const posts = await Post(EVAL_ACADEMY).find({ board: { $in: [BOARD_IDS.lit, BOARD_IDS.team] }, isActive: true }).lean();
+    expect(posts.length).toBeGreaterThan(3);
+    for (const person of PERSONAS) {
+      const call = callAs(person);
+      for (const post of posts) {
+        const one = await call(postRoutes, `/${post._id}`);
+        const comments = await call(commentRoutes, "/", { post: String(post._id) });
+        expect([person, post.title, comments.status]).toEqual([person, post.title, one.status]);
+      }
+    }
+  });
+
+  it("고른 사람만 보는 글의 댓글은 같은 보드의 다른 구성원이 읽거나 셀 수 없다", async () => {
+    const picked = await Post(EVAL_ACADEMY).findOne({ title: "모둠 편성 안내" }).lean();
+    await Comment(EVAL_ACADEMY).create({
+      post: picked._id,
+      author: PEOPLE.student._id,
+      authorId: PEOPLE.student.userId,
+      authorName: PEOPLE.student.userName,
+      content: "확인했습니다",
+    });
+    const counts = async (person) =>
+      (await callAs(person)(commentRoutes, "/counts", { posts: String(picked._id) })).body.counts[String(picked._id)];
+    // 이교사는 문학탐구 보드의 writer(구성원)지만 이 글은 박학생에게만 열려 있다.
+    expect((await callAs("otherTeacher")(commentRoutes, "/", { post: String(picked._id) })).status).toBe(403);
+    expect(await counts("otherTeacher")).toBe(0);
+    expect(await counts("student")).toBe(1);
+    expect(await counts("teacher")).toBe(1);
   });
 });
