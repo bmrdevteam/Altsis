@@ -3,7 +3,8 @@ name: alter-mcp-check
 # 시험 서버의 MCP(POST /api/ai/mcp)를 실제로 불러 본다(.github/scripts/alter-mcp-check.mjs).
 # 기본 브랜치(dev)는 건드리지 않는다: alter-mcp-check-run 브랜치에 올리면 돈다.
 # 측정용 관리자 비밀값으로 짧게 쓸 토큰을 만들고 끝나면 끈다. 학원 MCP 스위치는 바꾸지 않는다.
-# 이 로그는 공개다: 도구 이름·통과 여부·오류 코드·바이트 수만 찍는다.
+# 이어서 시나리오 측정(backend/src/alter/eval/mcp/scenarioRun.js): 모델이 MCP 도구 목록만 보고 도구를 골라 답하고 채점한다.
+# 이 로그는 공개다: 도구 이름·통과 여부·오류·까닭 코드만 찍는다. 답 원문은 공개 키로 잠근 아티팩트로만 남긴다.
 on:
   push:
     branches: [alter-mcp-check-run]
@@ -22,8 +23,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          sparse-checkout: .github
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -36,3 +35,34 @@ jobs:
           ALTER_EVAL_USER_ID: ${{ secrets.ALTER_EVAL_USER_ID }}
           ALTER_EVAL_PASSWORD: ${{ secrets.ALTER_EVAL_PASSWORD }}
         run: node .github/scripts/alter-mcp-check.mjs
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/yarn
+          key: yarn-backend-${{ hashFiles('backend/yarn.lock') }}
+      - name: 백엔드 의존성
+        working-directory: backend
+        run: |
+          node -e "const p=require('./package.json'); delete p.packageManager; require('fs').writeFileSync('./package.json', JSON.stringify(p, null, 2))"
+          yarn install --frozen-lockfile --non-interactive
+      - name: MCP 시나리오
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          GITHUB_TOKEN: ${{ github.token }}
+          ALTER_EVAL_BASE: ${{ vars.ALTER_EVAL_BASE }}
+          ALTER_EVAL_ACADEMY: ${{ vars.ALTER_EVAL_ACADEMY || 'alt' }}
+          ALTER_EVAL_SCHOOL: ${{ vars.ALTER_EVAL_SCHOOL || '시험용 햇살' }}
+          ALTER_EVAL_USER_ID: ${{ secrets.ALTER_EVAL_USER_ID }}
+          ALTER_EVAL_PASSWORD: ${{ secrets.ALTER_EVAL_PASSWORD }}
+          ALTER_ROUTER_EVAL_PROVIDER: ${{ vars.ALTER_ROUTER_EVAL_PROVIDER }}
+          ALTER_ROUTER_EVAL_MODEL: ${{ vars.ALTER_ROUTER_EVAL_MODEL }}
+          ALTER_ROUTER_EVAL_API_KEY: ${{ secrets.ALTER_ROUTER_EVAL_API_KEY }}
+        run: node src/alter/eval/mcp/scenarioRun.js
+      - name: 잠근 답 남기기
+        if: ${{ !cancelled() && hashFiles('mcp-scenarios.sealed.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-scenarios-sealed
+          path: mcp-scenarios.sealed.json
+          retention-days: 3
