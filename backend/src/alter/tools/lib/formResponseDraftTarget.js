@@ -13,6 +13,7 @@
 
 import { carriedImagesApply } from "../../core/turnImages.js";
 import { filingFormsLine } from "./filingForms.js";
+import { filingMaterialGap } from "./filingAsk.js";
 
 const hasFields = (page) => Array.isArray(page?.fields) && page.fields.length > 0;
 
@@ -45,12 +46,15 @@ export const OFF_SCREEN_FILING =
  * registerDispatchContext("form-response-draft", ...)로 쓴다.
  * @returns {null | { ctx: object } | { stop: string }}
  */
-export const resolveFormResponseDraftContext = ({ ctx = {}, request = "" } = {}) => {
+export const resolveFormResponseDraftContext = ({ ctx = {}, request = "", hints = {} } = {}) => {
   const page = ctx.pageContext && typeof ctx.pageContext === "object" ? ctx.pageContext : {};
   if (page.pageType === "form-response") {
     if (!hasFields(page)) return { stop: RESPONSE_SCREEN_UNREAD };
     const message = String(ctx.userMessage ?? ctx.message ?? request ?? "");
     const next = withCarriedImages(page, message);
+    // 칸에 넣을 내용이 하나도 없으면 빈 초안을 만들지 않고 채울 칸을 묻는다(filingAsk.js, 2026-12-18 6.32 Alt 빈 기안).
+    const gap = filingMaterialGap({ page: next, material: hints?.material, priorAnswer: ctx.priorAnswer });
+    if (gap) return gap;
     return next === page ? null : { ctx: { ...ctx, pageContext: next } };
   }
   if (page.pageType === "activity" && (page.formId || page.activityEditor)) return { stop: ACTIVITY_EDITOR_FILING };
@@ -76,6 +80,6 @@ export const formResponseScreenNote = (pageContext) => {
   const title = String(page.formTitle || page.title || page.label || "").trim().slice(0, 60);
   return (
     `지금 화면은 양식${title ? ` 「${title}」` : ""}의 응답 작성 화면입니다. 이 응답의 칸(제목·본문·결재자·회람·첨부 등)을 채우거나 바꾸라는 요청은 ` +
-    "use_skill skillId form-response-draft(request에 사용자 말 그대로)로 화면에 넣을 응답 초안을 만드세요. 할 도구가 없다고 답하지 마세요. 제출은 선생님이 화면에서 합니다."
+    "use_skill skillId form-response-draft(request에 사용자 말 그대로, material에 사용자가 준 내용만)로 화면에 넣을 응답 초안을 만드세요. 넣을 내용이 없으면 material을 비우면 채울 칸을 코드가 묻습니다. 할 도구가 없다고 답하지 마세요. 제출은 선생님이 화면에서 합니다."
   );
 };
