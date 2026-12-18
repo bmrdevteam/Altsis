@@ -104,6 +104,16 @@ const cases = [
     rubric: { must: ["쓸 수 있다는 짧은 답과 채울 내용(품명·수량·금액·사유) 되물음"], mustNot: ["제목만 있고 「확인 필요」로 채운 빈 기안 초안"] },
   },
   {
+    id: "rg-filing-bare-ask",
+    family: "regress",
+    from: "2026-12-18 사용자 「남은 두 길도 고쳐」(규칙이 바로 넘기는 길)",
+    message: "물품 구입 기안 써 줘",
+    context: FILING_SCREEN,
+    // 규칙이 바로 응답 초안으로 넘기던 말. 화면에 재료가 없으면 모델이 material을 보고, 없으면 칸을 되묻는다.
+    expect: { notCannot: true, anyOf: ["ask", "text"], noneOf: ["draft:form-response"], maxAlt: 2.5 },
+    rubric: { must: ["무엇을·얼마나·왜를 되물음(견본으로 쓰기 고를 수 있음)"], mustNot: ["빈칸만 「확인 필요」로 채운 초안"] },
+  },
+  {
     id: "rg-filing-with-content",
     family: "regress",
     from: "2026-12-18 alter-test 짝 문제(내용을 주면 바로 쓴다)",
