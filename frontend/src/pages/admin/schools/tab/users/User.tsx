@@ -112,10 +112,13 @@ const Users = (props: Props) => {
               { text: "ID", key: "userId", type: "text", textAlign: "center" },
               {
                 text: "등급",
-                key: "auth",
+                // 이 학교에서의 등급(서버 utils/schoolManager.js schoolLevelOf). 계정 등급 auth만 보면
+                // 소속 줄에서 학교 관리자로 지정된 사람이 「멤버」로 보인다.
+                key: "schoolLevel",
                 textAlign: "center",
                 type: "status",
                 status: {
+                  owner: { text: "소유자", color: "red" },
                   admin: { text: "관리자", color: "red" },
                   manager: { text: "매니저", color: "purple" },
                   member: { text: "멤버", color: "gray" },
