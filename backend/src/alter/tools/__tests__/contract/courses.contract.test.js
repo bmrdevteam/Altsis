@@ -13,6 +13,20 @@ import { callScreen } from "./screenRoute.js";
 import { PEOPLE, SEASON_ID, seedContractSchool, toolCtx } from "./fixtureSchool.js";
 import { gapsFor } from "./knownGaps.js";
 
+// 컨트롤러가 끌어오는 p-queue는 ESM 전용이라 jest(바벨 변환)가 읽지 못한다(tests/services/aiRouteGateOrder.test.js와 같음).
+// 수업 목록 조회는 큐를 쓰지 않으므로 빈 구현으로 대신한다.
+jest.mock("p-queue", () => ({
+  __esModule: true,
+  default: class PQueue {
+    on() {
+      return this;
+    }
+    add(task) {
+      return Promise.resolve().then(task);
+    }
+  },
+}));
+
 const tool = createAgentTools().find((item) => item.name === "get_my_courses");
 
 const titles = (rows = []) => [...new Set((rows || []).map((row) => row.classTitle))].sort();
