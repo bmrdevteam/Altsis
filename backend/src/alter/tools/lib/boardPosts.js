@@ -1,9 +1,11 @@
 /**
  * 보드 글을 읽고 댓글을 다는 도구가 함께 쓰는 것: 내가 볼 수 있는 보드와 글을 화면과 같은 규칙으로 고른다.
- * 보드는 내가 구성원인 것(isBoardMember, 댓글 권한도 같다), 글은 열람 권한(canUserSeePost)을 통과한 것.
+ * 보드는 화면과 같은 보드 접근 판정(services/boardAccess.js: 학기 보드는 그 학기 등록, 구성원이면 댓글도 같다),
+ * 글은 열람 권한(canUserSeePost)을 통과한 것.
  */
 
-import { canUserSeePost, getUserRoleInSeason, isBoardMember } from "../../../services/boards.js";
+import { canUserSeePost } from "../../../services/boards.js";
+import { boardAccessJudge } from "../../../services/boardAccess.js";
 import { withPostVisibilityFields } from "../../../services/postVisibilityFields.js";
 import { quoteWith } from "../../core/particle.js";
 import { boardLabel, isOffList, loadManageableBoards, pickBoard } from "./boardTargets.js";
@@ -40,17 +42,15 @@ export const boardNames = (scopeAll) => {
   return (shown.length ? shown : scopeAll).slice(0, 12).map((entry) => `「${boardLabel(entry.board)}」`).join(", ");
 };
 
-/** 내가 구성원인 보드와, 보드마다 글 열람 판정에 쓸 이번 학기 역할. */
+/** 내가 읽을 수 있는 보드와, 보드마다 글 열람 판정에 쓸 역할(학기 보드는 그 학기의 역할). 화면과 같은 판정이다. */
 export const loadReadableBoards = async (ctx) => {
   if (ctx.deps?.loadReadableBoards) return ctx.deps.loadReadableBoards(ctx);
-  const roles = new Map();
+  const judge = boardAccessJudge(ctx.academyId, ctx.user);
   const all = await loadManageableBoards(ctx, { check: () => true });
   const readable = [];
   for (const board of all) {
-    const key = String(board.schoolId || "");
-    if (!roles.has(key)) roles.set(key, await getUserRoleInSeason(ctx.academyId, board.schoolId, ctx.user));
-    const role = roles.get(key);
-    if (isBoardMember(board, ctx.user, role)) readable.push({ board, role });
+    const { canRead, role } = await judge(board);
+    if (canRead) readable.push({ board, role });
   }
   return readable;
 };

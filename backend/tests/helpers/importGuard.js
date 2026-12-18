@@ -31,7 +31,9 @@ export const callsWithoutImport = (srcDir, moduleFile, names) => {
       m[1].split(",").map((name) => name.trim().split(/\s+as\s+/).pop())
     );
     for (const name of names) {
-      if (new RegExp(`\\b${escape(name)}\\(`).test(text) && !imported.includes(name)) {
+      // 같은 이름을 그 파일 안에서 따로 만든 것(지역 함수)은 다른 것이라 넘어간다.
+      const definedHere = new RegExp(`(?:const|let|function)\\s+${escape(name)}\\b`).test(text);
+      if (new RegExp(`\\b${escape(name)}\\(`).test(text) && !imported.includes(name) && !definedHere) {
         missing.push(`${path.relative(srcDir, file)}: ${name}`);
       }
     }
