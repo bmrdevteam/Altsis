@@ -1,2 +1,1 @@
-/alter-eval set=baseline only=lookup-school-week model=gpt-6-luna
-# luna 확인: 강도 덮어쓰기 없이(코드 기본 경로)
+/alter-eval set=regress only=rg-filing-bare-ask,rg-filing-with-content
