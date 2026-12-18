@@ -9,6 +9,7 @@ import {
   TDisplayCondition,
 } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
+import useFormResponseGuard from "./useFormResponseGuard";
 import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
@@ -108,7 +109,7 @@ import {
   sortSubmittedRows,
 } from "./sheetRowDraft";
 import {
-  clearFormResponseDraft,
+  clearSavedLocalDrafts,
   formResponseDraftStorageKey,
   hasLocalComposeDraft,
   readFormResponseDraft,
@@ -648,6 +649,12 @@ const AltFormRenderer = ({
       : myRow
     : listRows[reviewIndex] ?? null;
   const activeIsDraft = isDraftSheetRow(activeRow);
+  const responseGuard = useFormResponseGuard({
+    isLoading,
+    editing: isComposeMode || editingSubmitted,
+    fields: form?.fields,
+    resetKey: `${viewMode}:${editingSubmitted}:${myRow?._id || ""}`,
+  });
 
   const canShowSubmitted =
     form?.settings.showOwnResponse !== false && submittedRows.length > 0;
@@ -1174,6 +1181,7 @@ const AltFormRenderer = ({
 
   const setValue = (fieldId: string, value: any) => {
     if (isComposeMode) setComposeDirty(true);
+    responseGuard.noteChange(fieldId);
     setData((prev) => ({ ...prev, [fieldId]: value }));
     if (errors[fieldId]) {
       setErrors((prev) => {
@@ -1440,29 +1448,24 @@ const AltFormRenderer = ({
         form.settings.allowResubmit
       );
       const editingExisting = editingDraft || editingSubmitted;
-      const { row } = await AltSheetRowAPI.CAltSheetRow({
-        data: {
-          form: form._id,
-          data: submitData,
-          ...(editingExisting && targetRow ? { row: targetRow._id } : {}),
-          ...(!editingExisting && selectedOccurrenceKey
-            ? { weekdayOccurrenceKey: selectedOccurrenceKey }
-            : {}),
-        },
-      });
-      if (currentUser?._id) {
-        clearFormResponseDraft(
-          formResponseDraftStorageKey(currentUser._id, form._id, "new")
-        );
-        if (targetRow?._id) {
-          clearFormResponseDraft(
-            formResponseDraftStorageKey(currentUser._id, form._id, targetRow._id)
-          );
-        }
-        clearFormResponseDraft(
-          formResponseDraftStorageKey(currentUser._id, form._id, row._id)
-        );
-      }
+      const saved = await responseGuard.save(
+        editingExisting ? targetRow : null,
+        (extra) =>
+          AltSheetRowAPI.CAltSheetRow({
+            data: {
+              form: form._id,
+              data: submitData,
+              ...(editingExisting && targetRow ? { row: targetRow._id } : {}),
+              ...(!editingExisting && selectedOccurrenceKey
+                ? { weekdayOccurrenceKey: selectedOccurrenceKey }
+                : {}),
+              ...extra,
+            },
+          })
+      );
+      if (!saved) return;
+      const { row } = saved;
+      clearSavedLocalDrafts(currentUser?._id, form._id, [targetRow?._id, row._id]);
 
       if (editingExisting) {
         const merged = myRows.some((r) => r._id === row._id)
@@ -1505,24 +1508,23 @@ const AltFormRenderer = ({
     setIsSavingDraft(true);
     try {
       const saveData = applyFieldDefaults(form.fields, data);
-      const { row } = await AltSheetRowAPI.CAltSheetRowDraft({
-        data: {
-          form: form._id,
-          data: saveData,
-          ...(myRow && isDraftSheetRow(myRow) ? { row: myRow._id } : {}),
-          ...(!(myRow && isDraftSheetRow(myRow)) && selectedOccurrenceKey
-            ? { weekdayOccurrenceKey: selectedOccurrenceKey }
-            : {}),
-        },
-      });
-      if (currentUser?._id) {
-        clearFormResponseDraft(
-          formResponseDraftStorageKey(currentUser._id, form._id, "new")
-        );
-        clearFormResponseDraft(
-          formResponseDraftStorageKey(currentUser._id, form._id, row._id)
-        );
-      }
+      const draftRow = myRow && isDraftSheetRow(myRow) ? myRow : null;
+      const saved = await responseGuard.save(draftRow, (extra) =>
+        AltSheetRowAPI.CAltSheetRowDraft({
+          data: {
+            form: form._id,
+            data: saveData,
+            ...(draftRow ? { row: draftRow._id } : {}),
+            ...(!draftRow && selectedOccurrenceKey
+              ? { weekdayOccurrenceKey: selectedOccurrenceKey }
+              : {}),
+            ...extra,
+          },
+        })
+      );
+      if (!saved) return;
+      const { row } = saved;
+      clearSavedLocalDrafts(currentUser?._id, form._id, [row._id]);
       const merged = myRows.some((r) => r._id === row._id)
         ? myRows.map((r) => (r._id === row._id ? row : r))
         : [row, ...myRows];
@@ -1545,11 +1547,7 @@ const AltFormRenderer = ({
         return;
       }
       setResetArmed(false);
-      if (currentUser?._id) {
-        clearFormResponseDraft(
-          formResponseDraftStorageKey(currentUser._id, form._id, "new")
-        );
-      }
+      clearSavedLocalDrafts(currentUser?._id, form._id, []);
       setComposeDirty(false);
       setMyRow(null);
       setReviewIndex(0);
@@ -1810,6 +1808,7 @@ const AltFormRenderer = ({
             <MarkdownEditor
               value={docValue}
               onChange={(md) => setValue(field._id, md)}
+              onUserEdit={responseGuard.noteUserEdit}
               placeholder="템플릿을 편집하여 응답을 작성하세요."
               minHeight="220px"
               onImageUpload={handleEditorImageUpload}

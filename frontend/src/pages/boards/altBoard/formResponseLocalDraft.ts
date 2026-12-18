@@ -119,3 +119,17 @@ export const hasLocalComposeDraft = (
   );
   return hasFormResponseDraftContent(stored?.data);
 };
+
+/** 저장·제출 뒤 새 응답 초안과 함께 지정한 행들의 브라우저 임시본을 지운다. */
+export const clearSavedLocalDrafts = (
+  userId: string | null | undefined,
+  formId: string,
+  rowIds: (string | null | undefined)[]
+): void => {
+  if (!userId) return;
+  for (const id of ["new", ...rowIds]) {
+    if (id) {
+      clearFormResponseDraft(formResponseDraftStorageKey(userId, formId, id));
+    }
+  }
+};
