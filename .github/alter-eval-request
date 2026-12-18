@@ -1,2 +1,2 @@
-/alter-eval set=baseline effort=low
-# luna 추론 강도 6단계 측정(사용자 「6단계 전부」, 학원 설정 luna, 오늘만 상한 1300 Alt): low
+/alter-eval export=6b2527122fc974c1f62d6d57
+# luna none 회차 답만 다시 내보내기(따로 채점용)
