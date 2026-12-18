@@ -1,1 +1,2 @@
 /alter-eval set=baseline only=lookup-school-week model=gpt-6-luna effort=low
+# luna 추론 강도 확인(2026-12-18)
