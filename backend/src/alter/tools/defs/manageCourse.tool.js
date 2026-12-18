@@ -24,6 +24,7 @@ import { syllabusEditBlock } from "../lib/syllabusWrite.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 import { commitBlocks, planCourseTime, sameTime, timePin } from "../lib/courseTime.js";
 import { commitCourseDelete, planCourseDelete } from "../lib/courseDelete.js";
+import { otherEditsNote } from "../lib/courseEdits.js";
 
 const MAX_INVITE = 30;
 const COURSE_SCAN = 300;
@@ -40,7 +41,7 @@ const FIELD_EDITS = {
 const input = z
   .object({
     course: z.string().trim().min(1).max(80).describe("수업 이름(사용자가 말한 그대로)"),
-    action: z.enum(["invite", "limit", "classroom", "time", "rename", "delete"]).describe("invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, delete 수업 지우기"),
+    action: z.enum(["invite", "limit", "classroom", "time", "rename", "delete"]).describe("invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, delete 수업 지우기. 한 번에 한 칸만 바꾸니 여러 칸이면 칸마다 따로 부르세요(한 카드에 묶임)"),
     students: z.array(z.string().trim().min(1).max(40)).max(MAX_INVITE).optional().describe("invite: 초대할 학생 이름"),
     limit: z.number().int().min(0).max(999).optional().describe("limit: 새 수강정원(0은 제한 없음)"),
     classroom: z.string().trim().max(40).optional().describe("classroom: 새 강의실 이름(빈 글은 강의실 없음)"),
@@ -203,7 +204,7 @@ const planEdit = async (ctx, target, course, data) => {
     if (before === data.limit) return { error: `「${syllabus.classTitle}」의 정원은 이미 ${limitText(before)}입니다.` };
     if (data.limit > 0 && data.limit < count) return { error: `지금 수강생이 ${count}명이라 정원을 ${data.limit}명으로 줄일 수 없습니다(수강생 수 이상이어야 합니다).` };
     return {
-      summary: `「${syllabus.classTitle}」의 수강정원을 ${limitText(before)} → ${limitText(data.limit)}${particle(limitText(data.limit), "으로/로")} 바꿉니다(지금 수강생 ${count}명). 다른 수업 정보는 그대로입니다.`,
+      summary: `「${syllabus.classTitle}」의 수강정원을 ${limitText(before)} → ${limitText(data.limit)}${particle(limitText(data.limit), "으로/로")} 바꿉니다(지금 수강생 ${count}명). 이 카드는 수강정원만 바꿉니다.`,
       input: { course: idText(syllabus), action: "limit", limit: data.limit },
       pin: pinOf([idText(syllabus), "limit", before, count]),
       card: { fields: [{ label: "수강정원", value: limitText(data.limit), before: limitText(before) }], note: `지금 수강생 ${count}명` },
@@ -304,7 +305,8 @@ const manageCourse = defineTool({
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
-    return { summary: result.summary, input: result.input, pin: result.pin, card: result.card, ...(result.input.action === "invite" ? {} : { target: `${result.input.course}:${result.input.action}` }) };
+    const followUp = otherEditsNote(ctx, data, result.input.course) || undefined; // 함께 준 다른 칸(#1968, lib/courseEdits.js)
+    return { summary: result.summary, input: result.input, pin: result.pin, card: result.card, followUp, ...(result.input.action === "invite" ? {} : { target: `${result.input.course}:${result.input.action}` }) };
   },
   async commit(ctx, data, { pin } = {}) {
     const target = await loadTarget(ctx);
