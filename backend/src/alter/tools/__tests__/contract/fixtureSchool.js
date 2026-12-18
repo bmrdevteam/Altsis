@@ -82,10 +82,14 @@ export const seedContractSchool = async () => {
   // 지금 스키마는 빈 teachers를 거절한다. 옛 데이터는 그대로 남아 있으므로 검증을 거치지 않고 넣는다.
   const legacy = { _id: oid(), ...course("옛수업", { creator: teacher, teachers: [], day: "금" }) };
   await Syllabus(EVAL_ACADEMY).collection.insertOne(legacy);
-  await Enrollment(EVAL_ACADEMY).collection.insertOne({
+  // 수강은 모델로 넣는다. 평가 암호화 플러그인이 저장할 때 서명(_ac)을 붙이는데, 실제 수강 기록은 모두 이 길로 만들어진다.
+  // 전에는 검증 없이 넣어 서명이 없었고, 평가를 읽는 화면·도구가 「Authentication code missing」으로 500을 냈다.
+  await Enrollment(EVAL_ACADEMY).create({
     syllabus: rows[0]._id,
     season: SEASON_ID,
     school: SCHOOL._id,
+    schoolId: SCHOOL.schoolId,
+    classTitle: rows[0].classTitle,
     student: student._id,
     studentId: student.userId,
     studentName: student.userName,
