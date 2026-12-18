@@ -64,3 +64,30 @@ export const boardSaved = (board, data, expect = {}) => {
   const adding = /^add/.test(data.action);
   return (expect.users || []).every((user) => have.has(user) === adding);
 };
+
+/**
+ * 보드 카드에 보일 줄: 누르면 저장되거나 지워지는 값을 모두 적는다(#1925 #1938). 전에는 만들기·고치기 카드가 요약 한 줄뿐이라
+ * 저장되는 설명이 카드에 없었고, 지우기 카드에도 설명이 없어 답이 「설명: 정보 없음」이라 했다. 값이 없는 줄(undefined)은 뺀다.
+ */
+const row = (label, value) => (value === undefined || value === null ? null : { label, value: String(value) || "(비움)" });
+const boardCard = (rows) => ({ fields: rows.filter(Boolean) });
+
+/** 만들 보드의 카드 줄. */
+export const createCard = (data, season) =>
+  boardCard([
+    row("보드 이름", data.name),
+    row("설명", data.description || undefined),
+    row("기간", season ? "이번 학기만" : "학기 구분 없음"),
+    row("보기", VIEW_LABEL[data.view || "table"]),
+    row("볼 수 있는 사람", "구성원을 넣기 전까지 나와 학교 관리자(비공개)"),
+  ]);
+
+/** 고칠 보드의 카드 줄: 바뀌는 값만, 새 값 그대로. */
+export const editCard = (board, data, toggles = []) =>
+  boardCard([
+    row("보드", board?.name),
+    row("새 이름", data.name && data.name !== board?.name ? data.name : undefined),
+    row("새 설명", data.description),
+    row("보기", data.view && data.view !== board?.contentViewMode ? VIEW_LABEL[data.view] : undefined),
+    ...toggles.map((one) => row(one.label, one.on ? "켬" : "끔")),
+  ]);
