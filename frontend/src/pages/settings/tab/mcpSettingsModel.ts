@@ -1,4 +1,5 @@
 import { TAlterAccessToken } from "types/alterAccessTokens";
+import { TAlterOAuthApp } from "types/alterOAuthApps";
 
 /** MCP 서버 주소. 서버 주소 끝의 / 는 뗀다. */
 export const mcpEndpoint = (serverUrl = "") =>
@@ -33,4 +34,19 @@ export const tokenMeta = (token: TAlterAccessToken) => {
       : "아직 쓰지 않음",
   );
   return parts.join(" · ");
+};
+
+/** 연결된 AI 앱(OAuth)의 상태. */
+export const oauthAppStatus = (app: TAlterOAuthApp, now = new Date()) => {
+  if (app.active) return "연결됨";
+  if (app.revokedAt) return "끊음";
+  return new Date(app.expiresAt) <= now ? "만료" : "끊김";
+};
+
+/** 돌아간 곳·만료일·마지막 사용. */
+export const oauthAppMeta = (app: TAlterOAuthApp) => {
+  const parts = [app.host];
+  if (app.active) parts.push(`${day(app.expiresAt)}까지`);
+  parts.push(app.lastUsedAt ? `마지막 사용 ${day(app.lastUsedAt)}` : "아직 쓰지 않음");
+  return parts.filter(Boolean).join(" · ");
 };
