@@ -1,2 +1,1 @@
-/alter-eval export=6b2527122fc974c1f62d6d57
-# luna none 회차 답만 다시 내보내기(따로 채점용)
+/alter-eval set=regress only=rg-steps-board-three,rg-steps-three,rg-steps-batched
