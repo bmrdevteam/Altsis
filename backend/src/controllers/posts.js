@@ -26,9 +26,6 @@ import { getAltBoardRole } from "../services/altForms.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
 import { buildApprovalAccessOr } from "../utils/approvalLine.js";
 import {
-  isBoardMember,
-  isBoardWriter,
-  getUserRoleInSeason,
   getBoardMembers,
   getPostReaders,
   validatePostPermission,
@@ -52,7 +49,8 @@ import { canEditPost } from "../services/postEditAccess.js";
 import { changesPostText, currentRevision, findPostConflict } from "../utils/postRevision.js";
 import { boardPostCounts } from "../services/boardPostCounts.js";
 import { findLiveBoard } from "../services/liveFormBoard.js";
-import { loadLivePostBoard } from "../services/livePostBoard.js";
+import { loadLivePostBoard, loadReadablePost } from "../services/livePostBoard.js";
+import { boardAccess, boardAccessJudge } from "../services/boardAccess.js";
 
 
 /** 시트명 또는 동일 제목 양식으로 AltSheet 해석 (조회 시 name 무단 변경 없음) */
@@ -191,16 +189,13 @@ export const search = async (req, res) => {
       return res.status(200).send({ posts: [] });
     }
 
-    // 사용자가 멤버인 보드만 필터
+    // 사용자가 읽을 수 있는 보드만(지난 학기 보드는 그 학기 등록이 있어야 한다, services/boardAccess.js)
     const accessibleBoards = [];
     const boardMap = new Map();
+    const judge = boardAccessJudge(req.user.academyId, req.user);
     for (const board of boards) {
-      const role = await getUserRoleInSeason(
-        req.user.academyId,
-        board.schoolId,
-        req.user
-      );
-      if (isBoardMember(board, req.user, role)) {
+      const { canRead, role } = await judge(board);
+      if (canRead) {
         accessibleBoards.push(board);
         boardMap.set(board._id.toString(), { board, role });
       }
@@ -276,12 +271,8 @@ export const create = async (req, res) => {
     }
 
     // 작성 권한 확인
-    const role = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user
-    );
-    if (!isBoardWriter(board, req.user, role)) {
+    const { canWrite } = await boardAccess(req.user.academyId, board, req.user);
+    if (!canWrite) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -396,23 +387,9 @@ export const find = async (req, res) => {
   try {
     /* RPost */
     if (req.params._id) {
-      const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
+      // 보드 접근·글 열람 권한 확인
+      const { post, board, role, error } = await loadReadablePost(req.user.academyId, req.params._id, req.user);
       if (error) return res.status(error.status).send({ message: error.message });
-
-      // 멤버 확인
-      const role = await getUserRoleInSeason(
-        req.user.academyId,
-        board.schoolId,
-        req.user
-      );
-      if (!isBoardMember(board, req.user, role)) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-
-      // 열람 권한 확인
-      if (!canUserSeePost(post, req.user, role)) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
 
       // 개인 읽음 기록 (작성자 제외·공개 글만, 목록 미리보기 skipRead 제외)
       if (
@@ -540,12 +517,8 @@ export const find = async (req, res) => {
     }
 
     // 멤버 확인
-    const role = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user
-    );
-    if (!isBoardMember(board, req.user, role)) {
+    const { canRead, role } = await boardAccess(req.user.academyId, board, req.user);
+    if (!canRead) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -760,12 +733,8 @@ export const unreadCount = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
 
-    const role = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user
-    );
-    if (!isBoardMember(board, req.user, role)) {
+    const { canRead, role } = await boardAccess(req.user.academyId, board, req.user);
+    if (!canRead) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -786,21 +755,8 @@ export const unreadCount = async (req, res) => {
  */
 export const findReaders = async (req, res) => {
   try {
-    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
+    const { post, board, error } = await loadReadablePost(req.user.academyId, req.params._id, req.user);
     if (error) return res.status(error.status).send({ message: error.message });
-
-    // 멤버 확인
-    const role = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user
-    );
-    if (!isBoardMember(board, req.user, role)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-    if (!canUserSeePost(post, req.user, role)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
 
     const users = await getPostReaders(req.user.academyId, board, post);
     return res.status(200).send({ users });
@@ -1015,25 +971,13 @@ export const signPostFile = async (req, res) => {
  */
 export const duplicate = async (req, res) => {
   try {
-    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id, { lean: true });
+    const { post, board, access, error } = await loadReadablePost(req.user.academyId, req.params._id, req.user, { lean: true });
     if (error) return res.status(error.status).send({ message: error.message });
-
-    const role = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user
-    );
-    if (!isBoardMember(board, req.user, role)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-    if (!canUserSeePost(post, req.user, role)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
 
     const isAuthor =
       post.author?.equals?.(req.user._id) || post.authorId === req.user.userId;
     const isManager = isSchoolManager(req.user, board.school || board.schoolId);
-    if (!isAuthor && !isManager && !isBoardWriter(board, req.user, role)) {
+    if (!isAuthor && !isManager && !access.canWrite) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 

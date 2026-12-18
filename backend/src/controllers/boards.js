@@ -23,18 +23,17 @@ import {
 } from "../models/index.js";
 import {
   canManageBoard,
-  isBoardMember,
   getUserRoleInSeason,
   getBoardMembers,
   getBoardWorkflowCandidates,
   isSeasonScopedBoard,
-  canAccessSeasonBoard,
   hasActiveSeasonRegistration,
   lookupAltBoardRole,
   nextAltRoleOnAddWriter,
   nextAltRoleOnRemoveWriter,
 } from "../services/boards.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
+import { boardAccess } from "../services/boardAccess.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
   syncBoardChatParticipants,
@@ -419,20 +418,9 @@ export const find = async (req, res) => {
         return res.status(404).send({ message: __NOT_FOUND("board") });
       }
 
-      if (
-        !(await canAccessSeasonBoard(req.user.academyId, board, req.user))
-      ) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-
-      // 멤버 확인 (시즌 보드는 해당 시즌 Registration 역할 사용)
-      const role = await getUserRoleInSeason(
-        req.user.academyId,
-        board.schoolId,
-        req.user,
-        isSeasonScopedBoard(board) ? board.season : null
-      );
-      if (!isBoardMember(board, req.user, role)) {
+      // 학기 보드 접근 + 멤버 확인 (글·댓글·채팅과 같은 판정, services/boardAccess.js)
+      const { canRead } = await boardAccess(req.user.academyId, board, req.user);
+      if (!canRead) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }
 
@@ -1015,19 +1003,8 @@ export const findMemberList = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
 
-    if (
-      !(await canAccessSeasonBoard(req.user.academyId, board, req.user))
-    ) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-
-    const role = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user,
-      isSeasonScopedBoard(board) ? board.season : null
-    );
-    if (!isBoardMember(board, req.user, role)) {
+    const { canRead } = await boardAccess(req.user.academyId, board, req.user);
+    if (!canRead) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
