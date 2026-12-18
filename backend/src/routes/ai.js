@@ -15,6 +15,7 @@ import * as alterTurn from "./alterTurnHandler.js";
 import { resumeTurn } from "./alterTurnResume.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
 import * as alterAccessToken from "./alterAccessTokenHandlers.js";
+import * as alterOAuthApp from "./alterOAuthAppHandlers.js";
 import * as alterConnection from "./alterConnectionHandlers.js";
 import { mcpMethodNotAllowed, runMcp } from "./alterMcpHandler.js";
 import { listEvalCases, scoreEvalRun } from "./alterEvalCasesHandler.js";
@@ -45,6 +46,9 @@ router.delete("/alter/connections/google-drive/files/:fileId", isLoggedIn, alter
 // 감사 로그는 소유자(자기 학원이 따로 없다)와 관리자가 본다. 권한은 서비스가 역할로 가리고,
 // 학원이 Alter를 끈 뒤에도 지난 기록은 볼 수 있어야 하므로 게이트보다 앞에 둔다.
 router.get("/alter/audits", isLoggedIn, alterChat.getAlterAudits);
+// 연결된 AI 앱(OAuth) 보기·끊기도 학원이 Alter를 끈 뒤에 할 수 있어야 한다.
+router.get("/alter/oauth-apps", isLoggedIn, alterOAuthApp.list);
+router.delete("/alter/oauth-apps/:id", isLoggedIn, alterOAuthApp.remove);
 
 // 아래 경로는 아카데미 Alter(AI + CTRL)가 꺼져 있으면 403이다.
 router.use(isLoggedIn, requireAcademyAlter);
