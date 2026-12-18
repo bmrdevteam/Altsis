@@ -18,6 +18,7 @@ export const costRowsOf = (done) =>
     in: Number(row?.in) || 0,
     out: Number(row?.out) || 0,
     cached: Number(row?.cached) || 0,
+    ...(Array.isArray(row?.names) ? { names: row.names.slice(0, 80).map((name) => String(name).slice(0, 60)) } : {}),
     ...(row?.chars ? { chars: { sys: Number(row.chars.sys) || 0, tools: Number(row.chars.tools) || 0, msgs: Number(row.chars.msgs) || 0 } } : {}),
   }));
 
