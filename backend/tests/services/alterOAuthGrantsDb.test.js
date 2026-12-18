@@ -32,8 +32,8 @@ beforeAll(async () => {
   process.env.URL = "http://localhost:3030";
   process.env.session_key = process.env.session_key || "test-session-key";
   await startEvalMongo();
-  teacher = await User(academyId).create({ userId: "oa1", userName: "연결교사", auth: "member", academyId });
-  other = await User(academyId).create({ userId: "oa2", userName: "다른교사", auth: "member", academyId });
+  teacher = await User(academyId).create({ userId: "oauthtch1", userName: "연결교사", auth: "member", academyId });
+  other = await User(academyId).create({ userId: "oauthtch2", userName: "다른교사", auth: "member", academyId });
   const reg = registerClient({
     client_name: "Claude",
     redirect_uris: ["https://claude.ai/api/mcp/auth_callback"],
