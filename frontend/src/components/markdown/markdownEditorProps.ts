@@ -1,0 +1,42 @@
+/**
+ * MarkdownEditor의 props와 편집 판단 도우미.
+ */
+import type { Transaction } from "@tiptap/pm/state";
+import type { MoreMenuItem } from "./ToolbarMoreMenu";
+
+export type MathDialogState =
+  | null
+  | { kind: "insert" }
+  | {
+      kind: "edit";
+      latex: string;
+      mathMode: "inline" | "block";
+      pos: number;
+    };
+
+export type MarkdownEditorProps = {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  minHeight?: string;
+  onImageUpload?: (file: File) => Promise<string | null>;
+  onFileDrop?: (files: File[]) => void;
+  draftKey?: string;
+  title?: string;
+  onDraftRestore?: (data: { content: string; title?: string }) => void;
+  searchMentionUsers?: (query: string) => Promise<any[]>;
+  toolbarMoreItems?: MoreMenuItem[];
+  /**
+   * 사용자가 직접 내용을 고쳤을 때 부른다(입력, 붙여넣기, 마크다운 창 입력, 임시 저장 복원).
+   * 불러온 값을 넣거나 유튜브·수식 변환처럼 프로그램이 바꾼 경우는 부르지 않는다.
+   * 나가기 경고처럼 "고친 게 있는지"를 알아야 하는 곳에서 쓴다.
+   */
+  onUserEdit?: () => void;
+};
+
+/**
+ * 사용자가 직접 고친 거래인지. 불러온 값 넣기·특수 노드 변환·이미지 업로드 치환처럼
+ * 프로그램이 바꾼 거래는 addToHistory=false로 표시되므로 빼고 센다.
+ */
+export const isUserEditTransaction = (tr?: Transaction | null) =>
+  !!tr?.docChanged && tr.getMeta("addToHistory") !== false;

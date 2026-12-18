@@ -59,8 +59,27 @@ export type TPost = {
   surveys: TSurvey[];
   createdAt: string;
   updatedAt: string;
+  /** 제목·본문이 저장될 때마다 1씩 올라감(동시 수정 감지). 예전 글은 없음 = 0 */
+  revision?: number;
+  /** 마지막으로 제목·본문을 저장한 사람 */
+  lastEditorName?: string;
   _mergeApplied?: boolean;
   _mergeFields?: { label: string; type: string }[];
   _mergeStripped?: boolean;
   _mergeTruncated?: boolean;
+};
+
+/** UPost로 보내는 값 */
+export type TPostUpdateData = {
+  title?: string;
+  content?: string;
+  category?: string;
+  attachments?: TPostAttachment[];
+  permissionRead?: TBoardMembers | null;
+  surveys?: TSurvey[];
+  isDraft?: boolean;
+  /** 편집을 시작할 때 불러온 revision. 그사이 다른 저장이 있으면 409 POST_CONFLICT */
+  baseRevision?: number;
+  /** 충돌을 알고도 덮어쓸 때 true */
+  force?: boolean;
 };
