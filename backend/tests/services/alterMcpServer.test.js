@@ -1,8 +1,9 @@
 /**
  * MCP 서버: 도구 정의의 mcp 칸으로 고른 읽기 도구만 보이고, 쓰기·학생 정보 도구는 부를 수 없으며,
- * 결과에서 도구가 적은 칸(응답자 이름)을 지운다. HTTP 핸들러는 토큰·출처·횟수·접근을 본다.
+ * 결과에서 도구가 적은 칸(응답자 이름)과 모델에게만 주는 다음 할 일(followUp)을 지운다. MCP로 나가는 설명과 결과에는
+ * MCP로 나가지 않는 도구 이름이 없다(그쪽 에이전트에게 없는 도구를 찾게 하지 않는다). HTTP 핸들러는 토큰·출처·횟수·접근을 본다.
  */
-import { handleMcpMessage, listMcpTools, redactForMcp } from "../../src/alter/mcp/server.js";
+import { handleMcpMessage, hiddenToolNames, listMcpTools, redactForMcp, withoutHiddenTools } from "../../src/alter/mcp/server.js";
 import { mcpBlockReason } from "../../src/alter/tools/mcpExposure.js";
 import { listTools } from "../../src/alter/tools/registry.js";
 
@@ -99,6 +100,57 @@ describe("MCP protocol", () => {
       redactForMcp({ items: [{ form: "결석계", respondent: "가학생", nested: { respondent: "나" } }], summary: "1건" }, ["respondent"])
     ).toEqual({ items: [{ form: "결석계", nested: {} }], summary: "1건" });
     expect(redactForMcp({ respondent: "가" }, [])).toEqual({ respondent: "가" });
+  });
+
+  test("descriptions drop sentences that name tools an MCP client does not have", () => {
+    const hidden = hiddenToolNames();
+    expect(hidden).toContain("get_my_day");
+    expect(hidden).not.toContain("search_product_guide");
+    expect(withoutHiddenTools("할 일 목록. 하루는 get_my_day. 어디는 search_product_guide.", hidden)).toBe("할 일 목록. 어디는 search_product_guide.");
+    for (const tool of listMcpTools()) {
+      for (const name of hidden) expect([tool.name, tool.description.includes(name)]).toEqual([tool.name, false]);
+    }
+  });
+
+  test("results name no tool an MCP client does not have; next steps for chat stay in followUp", async () => {
+    const hidden = hiddenToolNames();
+    const run = async (name, ctx, args = {}) => {
+      const reply = await handleMcpMessage(call("tools/call", { name, arguments: args }), { loadContext: async () => ({ ...teacherCtx, ...ctx }) });
+      expect(reply.result.isError).toBe(false);
+      return reply.result.content[0].text;
+    };
+    const texts = [
+      // 완료한 리마인더가 있으면 채팅에는 manage_reminder 안내가 붙는다.
+      await run("get_my_todos", {
+        deps: {
+          getSchoolTodosForUser: async () => ({ items: [] }),
+          getCourseTodosForUser: async () => ({ items: [] }),
+          listOpenReminders: async () => [],
+          listDoneReminders: async () => [{ _id: "r1", title: "회의 자료", reminderTime: new Date("2026-12-01T01:00:00Z") }],
+        },
+      }),
+      // 결재 판단·내 수업 확인·담당 교사 대기가 모두 있으면 채팅에는 read_form_responses·confirm_course·get_current_screen 안내가 붙는다.
+      await run("get_pending_approvals", {
+        userMessage: "결재 승인해도 될까?",
+        loadSchoolTodos: async () => ({ items: [{ kind: "approve", boardTitle: "학생 결재", formTitle: "결석계", respondentName: "가학생" }] }),
+        loadCourseTodos: async () => ({
+          items: [
+            { kind: "approve", syllabusId: "c1", syllabusTitle: "1학년 국어" },
+            { kind: "confirmPending", syllabusId: "c2", syllabusTitle: "2학년 체육" },
+          ],
+        }),
+      }),
+      // 다른 선생님 수업을 물으면 채팅에는 search_school_data 안내가 붙는다.
+      await run("get_my_courses", {
+        user: { _id: "u1", auth: "member", userName: "선생님01", schools: [{ school: "s1", schoolAuth: "manager" }] },
+        userMessage: "선생님02가 맡은 수업 알려줘",
+        listMyCourses: async () => [],
+      }),
+    ];
+    for (const text of texts) {
+      expect(text).not.toContain("followUp");
+      for (const name of hidden) expect([name, text.includes(name)]).toEqual([name, false]);
+    }
   });
 
   test("a pending approval comes back without the respondent's name", async () => {

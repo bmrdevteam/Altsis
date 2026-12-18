@@ -27,7 +27,7 @@
 1. `tools/defs/<camelName>.tool.js`에 `defineTool` 하나를 둔다. `name`은 snake_case이고 한 번 정하면 바꾸지 않는다.
 2. `input`은 zod 하나다. `description`, `permission.roles`, `permission.access`, `readOnly`, `promptHints`를 적는다. 읽기 도구는 `readOnly: true`다. 저장하는 도구는 아래 「쓰기 도구」를 따른다. `promptHints`는 비어 있으면 안 된다. 언제 부르는지, 인자를 어떻게 쓰는지, 결과를 어떻게 말하는지 적는다.
 3. `handler(ctx, input)`는 서버가 만든 `ctx`만 신원으로 쓴다. 실행 시점에 다시 볼 접근은 `resolveAlterContext`를 부른다. 마스킹과 `MAX_TOOL_RESULT_CHARS` 상한은 레지스트리가 `core/safety`로 한다. 도구는 원본만 돌려준다.
-4. `mcp`에 `"read"`(MCP로 내보냄)나 `"off"`를 적는다. 학생 정보·열린 화면·학교 밖 글을 돌려주면 `studentData`·`needsScreen`·`external`을 적는다. 규칙은 `tools/mcpExposure.js` 머리 주석에 있다.
+4. `mcp`에 `"read"`(MCP로 내보냄)나 `"off"`를 적는다. 학생 정보·열린 화면·학교 밖 글을 돌려주면 `studentData`·`needsScreen`·`external`을 적는다. 규칙은 `tools/mcpExposure.js` 머리 주석에 있다. 결과에서 다음 도구를 가리키는 문장은 `followUp`에 둔다(MCP는 지운다).
 5. `tools/registry.js`의 `TOOLS`에 그 파일을 넣는다. OpenAI·Anthropic 스키마, Gemini 인자 줄, 시스템 프롬프트의 도구 안내는 여기서 나온다. 도구를 빼면 그 힌트도 프롬프트에서 빠진다.
 6. 계약 테스트가 이름·스키마·역할·`readOnly`·`promptHints`·결과 상한을 본다. 새 도구면 eval 시나리오를 정상 1개, 거절 1개 함께 넣는다.
 

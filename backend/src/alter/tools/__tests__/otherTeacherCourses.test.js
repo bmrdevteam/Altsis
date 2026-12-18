@@ -36,7 +36,8 @@ describe("다른 선생님 수업 묻기", () => {
     );
     expect(out.error).toBeUndefined();
     expect(loaded).toBe(false);
-    expect(out.summary).toContain("search_school_data");
+    expect(out.summary).not.toContain("search_school_data");
+    expect(out.followUp).toContain("search_school_data");
     expect(out.summary).toContain("선생님02");
   });
 });
