@@ -69,6 +69,9 @@ export const altFromLog = (text) => {
   return all.length ? Number(all[all.length - 1][1]) : 0;
 };
 
+/** 측정 없이 지난 회차 답만 내보낸 실행의 로그인지(alter-eval-run.mjs가 「답만 다시 내보냅니다.」를 찍음). 이런 실행은 회차를 먹지 않는다. */
+export const exportOnlyLog = (text) => /답만 다시 내보냅니다\./.test(String(text || ""));
+
 /** 시작 전 어림: 고른 문제는 문제당 3 Alt, 떨어진 문제만이면 40, 묶음 전체는 전체 기준선만큼. */
 export const estimateAlt = (req = {}) => (req.exportRun ? 0 : req.only ? req.only.split(",").length * 3 : req.failedOnly ? 40 : FULL_RUN_ALT);
 

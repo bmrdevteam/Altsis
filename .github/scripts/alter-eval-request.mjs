@@ -4,7 +4,7 @@
  * GITHUB_OUTPUT에 ok·set·only·failed_only를 쓴다.
  */
 import fs from "node:fs";
-import { DEFAULT_DAILY_ALT, DEFAULT_DAILY_CAP, SETS, altFromLog, countToday, estimateAlt, kstDayStartIso, measureRan, parseCommand, spentToday } from "./alterEvalRequest.mjs";
+import { DEFAULT_DAILY_ALT, DEFAULT_DAILY_CAP, SETS, altFromLog, countToday, estimateAlt, exportOnlyLog, kstDayStartIso, measureRan, parseCommand, spentToday } from "./alterEvalRequest.mjs";
 
 const REQUEST_FILE = ".github/alter-eval-request";
 
@@ -32,6 +32,8 @@ const main = async () => {
     Object.assign(req, extra.model ? { model: extra.model } : {}, extra.effort ? { effort: extra.effort } : {});
   }
 
+  // 지난 회차 답 내보내기는 서버 측정을 시작하지 않으니(0 Alt, 회차 안 먹음) 상한을 보지 않는다.
+  if (req.exportRun) return out({ ok: true, set: req.set, only: "", failed_only: false, model: "", effort: "", export_run: req.exportRun });
   const cap = Number(env.DAILY_CAP) || DEFAULT_DAILY_CAP;
   const budget = Number(env.DAILY_ALT) || DEFAULT_DAILY_ALT;
   const since = kstDayStartIso(Date.now());
@@ -49,7 +51,10 @@ const main = async () => {
     if (!ran.get(run.id)) alt.set(run.id, 0);
     else if (list[0]?.id) {
       const log = await api(`/actions/jobs/${list[0].id}/logs`);
-      if (log.ok) alt.set(run.id, altFromLog(await log.text()));
+      if (!log.ok) continue;
+      const text = await log.text();
+      if (exportOnlyLog(text)) ran.set(run.id, false);
+      alt.set(run.id, altFromLog(text));
     }
   }
   const today = countToday(runs, { since, currentId: Number(env.GITHUB_RUN_ID), measured: (run) => ran.get(run.id) ?? true });
