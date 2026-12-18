@@ -18,6 +18,7 @@ import CanvasEditor, { type CanvasEditorSubmit } from "./CanvasEditor";
 import EmbedFullscreenOverlay from "./EmbedFullscreenOverlay";
 import { canvasFullscreenPanes } from "./canvasFullscreenPanes";
 import { useCanvasAutoHeight } from "./useCanvasAutoHeight";
+import { lockEmbedDoc } from "./sandboxCsp";
 import {
   CANVAS_AUTO_MAX_HEIGHT,
   CANVAS_EDITING_MIN_HEIGHT,
@@ -215,9 +216,8 @@ const CanvasEmbedView = ({
   const pendingRun = isCode && ranSrcDoc !== liveSrcDoc;
   // 오류 보고 스크립트는 편집 가능한 문서의 미리보기에만 넣는다 (저장값에는 없음).
   const frameSrcDoc = useMemo(() => {
-    let doc = editable ? injectCanvasErrorReporter(ranSrcDoc) : ranSrcDoc;
-    if (autoHeight) doc = injectCanvasSizeReporter(doc);
-    return doc;
+    const doc = editable ? injectCanvasErrorReporter(ranSrcDoc) : ranSrcDoc;
+    return lockEmbedDoc(autoHeight ? injectCanvasSizeReporter(doc) : doc);
   }, [editable, autoHeight, ranSrcDoc]);
 
   const measured = useCanvasAutoHeight(iframeRef, autoHeight, `${runNonce}:${frameSrcDoc}`);
