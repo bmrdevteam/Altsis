@@ -15,6 +15,7 @@ import { pickTarget } from "../lib/targets.js";
 import { seoulStamp } from "../lib/wallTime.js";
 import { boardLabel } from "../lib/boardTargets.js";
 import { quotedNames } from "../../core/quotedName.js";
+import { countFormQuestions } from "../../../utils/formQuestions.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -37,6 +38,7 @@ const activityView = ({ form, board }) => ({
   board: board ? boardLabel(board) : "",
   settings: settingLines(form),
   ...(form.description ? { description: String(form.description).slice(0, 600) } : {}),
+  questionCount: countFormQuestions(form),
   questions: questionLines(form),
 });
 
@@ -54,7 +56,7 @@ const loadVisible = async (ctx) => {
 
 const squash = (text) => String(text || "").replace(/\s+/g, "");
 const viewLine = (one) =>
-  `「${one.title}」(${one.board || "보드"}) 설정: ${one.settings.join(", ")}. 문항: ${one.questions.length ? one.questions.join(" / ") : "없음"}`;
+  `「${one.title}」(${one.board || "보드"}) 설정: ${one.settings.join(", ")}. 문항 ${one.questionCount}개(안내 글 제외): ${one.questions.length ? one.questions.join(" / ") : "없음"}`;
 
 /**
  * 사용자가 따옴표로 부른 이름과 제목이 똑같은 활동을 턴 앞에 읽어 둔다(#1521 41R). 「두 양식 중 어느 쪽이 나은지 조언만」에서
@@ -114,12 +116,12 @@ export default defineTool({
     const boardId = idText(ctx.pageContext?.boardId);
     const onBoard = !read.length && boardId ? visible.filter((pair) => idText(pair.board) === boardId).slice(0, 20) : [];
     if (onBoard.length) {
-      const lines = onBoard.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${questionLines(form).length}개`);
+      const lines = onBoard.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${countFormQuestions(form)}개`);
       return {
         summary: `${problems.join("\n")}\n연 보드(${boardLabel(onBoard[0].board)})에 이 사람에게 보이는 활동 ${onBoard.length}개(활동 탭과 같은 규칙): ${lines.join(" / ")}. 하나의 문항·설정이 필요하면 그 이름으로 다시 읽으세요.`,
         display: `보드 활동 ${onBoard.length}개`,
         activities: [],
-        boardActivities: onBoard.map(({ form }) => ({ id: idText(form), title: form.title, private: Boolean(form.isDraft), questions: questionLines(form).length })),
+        boardActivities: onBoard.map(({ form }) => ({ id: idText(form), title: form.title, private: Boolean(form.isDraft), questions: countFormQuestions(form) })),
       };
     }
     const display = read.length ? `${read.map((one) => `「${one.title.slice(0, 30)}」`).join(", ")} 읽음` : "활동 못 찾음";

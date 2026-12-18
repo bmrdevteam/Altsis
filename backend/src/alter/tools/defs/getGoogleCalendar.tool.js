@@ -9,7 +9,7 @@ import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { listGoogleCalendarEvents } from "../../../services/alterGoogleCalendar.js";
 import { defineTool } from "../defineTool.js";
-import { wantsBoardWork } from "../lib/boardWork.js";
+import { wantsBoardRead } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { projectGoogleEvent } from "../lib/googleEvents.js";
 import { gateTeacher } from "../lib/readGate.js";
@@ -46,7 +46,7 @@ export default defineTool({
     deps.mode === "chat"
       ? "구글 캘린더를 보거나 넣어 달라고 하면 Alter는 지금 구글 캘린더에 연결할 수 없다고 말하세요. 학원 소유자가 AI 설정에서 켜고, 사용자가 설정의 「Alter › 구글 연결」에서 연결하면 쓸 수 있습니다."
       : "",
-  include: (deps = {}) => deps.alterGoogleCalendarEnabled === true && notInEvent(deps) && wantsBoardWork(deps, "schedule"),
+  include: (deps = {}) => deps.alterGoogleCalendarEnabled === true && notInEvent(deps) && wantsBoardRead(deps, "schedule"),
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return { ...gate.error, events: [] };
