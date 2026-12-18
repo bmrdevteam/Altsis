@@ -224,6 +224,9 @@ describe("CanvasEmbedView", () => {
     const srcdoc = document.querySelector(".embed-canvas-iframe")!.getAttribute("srcdoc")!;
     expect(srcdoc).toContain("altsis-canvas-error");
     expect(String(embeds(editor)[0].html)).not.toContain("altsis-canvas-error");
+    // 미리보기 문서는 밖으로 보내는 길을 막는 규칙(CSP)을 달고 그린다. 저장값에는 넣지 않는다.
+    expect(srcdoc).toContain("connect-src 'none'");
+    expect(String(embeds(editor)[0].html)).not.toContain("Content-Security-Policy");
   });
 
   test("콘솔: 미리보기 출력이 쌓이고, 같은 줄은 묶이며, 오류는 오류 줄에도 뜬다", async () => {
