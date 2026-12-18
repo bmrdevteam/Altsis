@@ -14,10 +14,7 @@ import {
   Board,
   CalendarEvent,
 } from "../models/index.js";
-import {
-  canViewAllRows,
-  getVisibleFields,
-} from "./altForms.js";
+import { canViewAllRows, getVisibleFields } from "./altForms.js";
 import { academyTableSpecs } from "./alterSearchAcademyTables.js";
 import { listBoardsOnScreen } from "./boardList.js";
 import { isBoardAppForm, isOnBoardActivityList } from "./boardActivityList.js";
