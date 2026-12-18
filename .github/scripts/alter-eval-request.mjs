@@ -64,7 +64,7 @@ const main = async () => {
     console.log("하루 측정 비용 상한을 넘게 돼 시작하지 않았어요. 고른 문제만(only=) 재면 덜 듭니다.");
     return out({ ok: false });
   }
-  return out({ ok: true, set: req.set, only: req.only, failed_only: req.failedOnly, model: req.model || "", effort: req.effort || "" });
+  return out({ ok: true, set: req.set, only: req.only, failed_only: req.failedOnly, model: req.model || "", effort: req.effort || "", export_run: req.exportRun || "" });
 };
 
 main().catch((err) => {
