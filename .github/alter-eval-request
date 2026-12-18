@@ -1,1 +1,2 @@
-/alter-eval set=regress only=rg-steps-board-three,rg-steps-three,rg-steps-batched
+/alter-eval set=baseline only=lookup-school-week,sv-day-afternoon,fd-board-post model=gpt-6-luna effort=max
+# luna 강도 단계별 비용 어림: 가장 센 max로 3문제(Responses API 길 확인 겸)
