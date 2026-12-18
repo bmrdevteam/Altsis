@@ -2,8 +2,7 @@
  * AI Provider Service
  * @description AI 제공자(OpenAI/Anthropic/Gemini) 추상화 계층.
  * 모든 어댑터는 Node 내장 fetch 기반으로 동작하며,
- * 메시지는 중립 형식
- * { role: "user" | "assistant", content: string | Array<{type:"text"|"image", ...}> }
+ * 메시지는 중립 형식 { role: "user" | "assistant", content: string | Array<{type:"text"|"image", ...}> }
  * 을 사용한다. image part: { type:"image", mimeType, data(base64) }.
  *
  * Gemini는 Google 약관(18세 미만 접근 가능 서비스에 사용 금지)상
@@ -14,6 +13,7 @@
  */
 
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
+import { keepRunEffort, runEffortOr } from "./aiRunOverride.js";
 
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
@@ -457,7 +457,7 @@ export const openaiBuildBody = ({
     }
   }
   if (reasoning && !/chat/i.test(String(model || ""))) {
-    body.reasoning_effort = openaiReasoningEffort(model, tools);
+    body.reasoning_effort = runEffortOr(openaiReasoningEffort(model, tools));
   }
   return body;
 };
@@ -538,7 +538,7 @@ const openaiPostCompletions = async (apiKey, body, timeoutMs) => {
     try {
       return await send(current);
     } catch (err) {
-      const retried = attempt < 2 ? openaiBodyForUnsupportedParams(current, err) : null;
+      const retried = attempt < 2 ? keepRunEffort(current, openaiBodyForUnsupportedParams(current, err)) : null;
       if (!retried) throw err;
       if (retried.reasoning_effort === "none" && current.reasoning_effort !== "none") {
         rememberOpenAINoneEffort(body.model);

@@ -12,6 +12,7 @@
 import { Academy } from "../models/Academy.js";
 import { getPlatformSettings } from "./platformSettings.js";
 import { persistCtrlUsageMonth } from "./entitlement.js";
+import { AiRunOverrideError, aiRunOverride, credentialsForRunModel } from "./aiRunOverride.js";
 
 export const AI_KEY_SOURCES = ["platform", "academy"];
 
@@ -72,7 +73,10 @@ export const loadAcademyForAi = async (academyId) => {
 
   const academy = typeof doc.toObject === "function" ? doc.toObject() : { ...doc };
   const platform = await getPlatformSettings();
-  const creds = resolveAcademyAiCredentials(academy, platform);
+  // 서버 측정이 모델을 정한 턴만(services/aiRunOverride.js). 그 밖에는 저장된 설정 그대로.
+  const runModel = aiRunOverride()?.model;
+  const creds = runModel ? credentialsForRunModel(academy, platform, runModel) : resolveAcademyAiCredentials(academy, platform);
+  if (!creds) throw new AiRunOverrideError("EVAL_MODEL_UNAVAILABLE");
 
   return {
     ...academy,
