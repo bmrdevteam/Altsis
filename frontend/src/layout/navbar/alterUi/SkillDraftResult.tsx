@@ -50,8 +50,7 @@ import {
   TAlterDocumentReviewResult,
   TAlterSearchDraftResult,
 } from "./types";
-import { CANVAS_IFRAME_SANDBOX } from "components/markdown/canvas/canvasModel";
-import { LOCKED_DOC_CSP } from "components/markdown/canvas/sandboxCsp";
+import { CANVAS_IFRAME_SANDBOX, LOCKED_DOC_CSP } from "components/markdown/canvas/sandboxCsp";
 import {
   buildSearchVizSnapshotTailScript,
   createSearchVizSnapshotToken,
