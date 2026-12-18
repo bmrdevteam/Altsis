@@ -1,4 +1,11 @@
-import { FILING_ASK_TAIL, FILING_NEEDS_MATERIAL, filingMaterialGap, filingNeedsJudge, filingSlotNames } from "../lib/filingAsk.js";
+import {
+  FILING_ASK_TAIL,
+  FILING_NEEDS_MATERIAL,
+  filingMaterialGap,
+  filingNeedsJudge,
+  filingSlotNames,
+  materialAddsContent,
+} from "../lib/filingAsk.js";
 import { resolveFormResponseDraftContext } from "../lib/formResponseDraftTarget.js";
 
 // 2026-12-18 alter-test: 「이 양식에 맞게 기안 작성 가능한가요?」에 빈 기안 초안 + 6.32 Alt.
@@ -31,6 +38,20 @@ describe("응답 초안 재료 계약(빈 기안 대신 채울 칸 되묻기)", 
     expect(out.ask.facts).toBe("채울 칸: 제목, 품명, 수량, 금액, 구입 사유");
     expect(out.ask.allowText).toBe(true);
     expect(out.ask.options).toHaveLength(1);
+  });
+
+  test("material이 양식 이름만 되풀이하면 재료가 아니다(「물품 구입 기안 써 줘」, 2026-12-18 측정)", () => {
+    for (const material of ["물품 구입", "물품 구입 기안", "물품 구입 기안 써 줘", "기안 작성해 줘"]) {
+      const out = resolveFormResponseDraftContext({ ctx: ctxOf(page()), hints: { material } });
+      expect(out?.ask?.question).toContain(FILING_ASK_TAIL);
+    }
+  });
+
+  test("양식에 없는 낱말이나 숫자가 있으면 재료다", () => {
+    expect(materialAddsContent("복사 용지", page())).toBe(true);
+    expect(materialAddsContent("품명 3개", page())).toBe(true);
+    expect(materialAddsContent("구입 사유는 프린터 고장", page())).toBe(true);
+    expect(materialAddsContent("물품 구입을 기안", page())).toBe(false);
   });
 
   test("사용자가 내용을 주면 그대로 초안을 만든다", () => {
