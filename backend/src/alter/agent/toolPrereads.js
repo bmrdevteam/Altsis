@@ -6,11 +6,11 @@
  * 첫 호출에 바로 넣게 한다. 도구마다 따로 노트를 만들지 않고 이 한 곳으로 모은다.
  *
  * 남이 쓴 글을 돌려주는 도구(untrustedOutput, 예: 보드 글·활동 문항)의 미리 읽기는 사실(facts)이 아니라
- * 데이터(data)다. 데이터는 core/untrusted.js의 칸으로 감싸고, 턴에 「남이 쓴 글을 읽었다」고 표시한다
- * (tools/lib/externalGuard.js: 그 글만 보고 쓰기 카드를 만들지 않게).
+ * 데이터(data)다. 데이터는 core/untrusted.js의 칸으로 감싼다. 학생 정보·남이 쓴 글을 읽었다는 표시는 도구 호출과
+ * 같은 함수(tools/lib/externalGuard.js noteToolRead)로 한다.
  */
 import { dataBlock } from "../core/untrusted.js";
-import { noteUntrustedRead } from "../tools/lib/externalGuard.js";
+import { noteToolRead } from "../tools/lib/externalGuard.js";
 
 const NOTE_MAX = 1600;
 
@@ -30,8 +30,9 @@ export const loadToolPrereadParts = async ({ ctx, message, tools }) => {
         const text = typeof note === "string" ? note.trim().slice(0, NOTE_MAX) : "";
         if (!text) return null;
         if (read instanceof Set) read.add(tool.name);
+        // 도구 호출과 같은 표시(학생 정보·남이 쓴 글)를 미리 읽기에도 한다.
+        noteToolRead(tool, ctx, null);
         if (tool.untrustedOutput !== true) return { facts: text };
-        noteUntrustedRead(ctx?.turnFacts, tool.name);
         return { data: dataBlock("tool_preread", text, { attrs: { name: tool.name }, notice: "" }) };
       } catch {
         return null;

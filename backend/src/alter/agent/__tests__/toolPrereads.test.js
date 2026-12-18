@@ -25,4 +25,18 @@ describe("loadToolPrereads", () => {
     const runtime = toRuntimeTool(createCourse, deps);
     expect(await loadToolPrereads({ ctx: {}, message: "새 수업 개설해 줘", tools: [runtime] })).toContain("「목표」");
   });
+
+  test("학생 정보 도구의 미리 읽기도 턴에 학생 정보를 읽었다고 표시한다(웹 검색 유출 막기)", async () => {
+    const turnFacts = newTurnFacts([]);
+    const tools = [
+      { name: "roster", studentData: true, preread: async () => "가학생 010-0000-0000" },
+      { name: "guide", preread: async () => "도움말" },
+    ];
+    await loadToolPrereads({ ctx: { turnFacts }, message: "말", tools });
+    expect(turnFacts.studentData).toBe(true);
+    const plain = newTurnFacts([]);
+    await loadToolPrereads({ ctx: { turnFacts: plain }, message: "말", tools: [tools[1]] });
+    expect(plain.studentData).not.toBe(true);
+  });
 });
+

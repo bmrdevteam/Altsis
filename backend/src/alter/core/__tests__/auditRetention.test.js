@@ -1,4 +1,4 @@
-import { auditExpiresAt, auditIsExpired, projectAudit, schoolYearOf, summarizeAudits, toAuditRecord, AUDIT_VIEW } from "../auditRetention.js";
+import { maskClientIp, auditExpiresAt, auditIsExpired, projectAudit, schoolYearOf, summarizeAudits, toAuditRecord, AUDIT_VIEW } from "../auditRetention.js";
 
 describe("audit retention", () => {
   test("a record expires at the end of the next school year", () => {
@@ -68,4 +68,17 @@ describe("audit retention", () => {
     expect(toAuditRecord({ academyId: "academy-a", decision: "execute" }).stages).toBeUndefined();
     expect(summarizeAudits([row, { skillId: "web_search", decision: "execute" }]).calls).toBe(1);
   });
+
+  test("MCP 호출은 토큰 id와 가린 접속 주소를 남기고, 소유자만 본다", () => {
+    expect(maskClientIp("203.0.113.57")).toBe("203.0.113.0");
+    expect(maskClientIp("::ffff:10.1.2.3")).toBe("10.1.2.0");
+    expect(maskClientIp("2001:db8:abcd:12::1")).toBe("2001:db8:abcd::");
+    expect(maskClientIp("<script>")).toBe("");
+    const record = toAuditRecord({ skillId: "mcp:get_my_todos", tokenId: "t1", clientIp: "203.0.113.57", query: '{"name":"가학생 010-1234-5678"}' });
+    expect(record).toMatchObject({ tokenId: "t1", clientIp: "203.0.113.0" });
+    expect(record.maskedQuery).not.toContain("010-1234-5678");
+    expect(Object.keys(projectAudit(record, "owner"))).toEqual(expect.arrayContaining(["tokenId", "clientIp"]));
+    expect(Object.keys(projectAudit(record, "admin"))).not.toContain("tokenId");
+  });
 });
+
