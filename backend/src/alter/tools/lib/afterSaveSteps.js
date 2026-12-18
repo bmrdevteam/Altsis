@@ -182,6 +182,19 @@ export const coverByCard = (ctx, item) => {
   else delete turn.plan;
 };
 
+/**
+ * 사용자 말이 하라는 공개·지우기 가운데 이 턴 카드도, 카드에 붙은 대기 단계도 하지 않는 것(#1927 61R: 세 단계 요청에서 공개 단계가
+ * 말없이 빠졌다). 새로 만드는 카드에서만 본다(고치기·지우기 카드는 카드 자신이 그 일이다). 단계를 지어 붙이지 않고 답에 밝힌다(agent/leftSteps.js).
+ */
+export const leftActions = (ctx) => {
+  const turn = ctx?.writeTurn;
+  const all = turn?.items || [];
+  if (!turn?.issued || turn.planRef || !all.length || all.some((item) => item?.pin)) return [];
+  const wants = afterSaveActions(ownWords(ctx));
+  const planned = (turn.plan?.steps || []).filter((one) => one.status === "pending" || one.status === "awaiting").map((one) => afterSaveActions(one.quote));
+  return ["publish", "remove"].filter((key) => wants[key] && !cardDoes(all, [key]) && !planned.some((one) => one[key]));
+};
+
 /** 글자와 숫자만(띄어쓰기·문장부호·따옴표 모양은 보지 않음). */
 const letters = (value) => String(value ?? "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 
