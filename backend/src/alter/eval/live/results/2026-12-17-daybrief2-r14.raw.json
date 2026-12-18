@@ -1,0 +1,68 @@
+{
+ "set": "daybrief2",
+ "ranAt": "2026-12-18T00:10:15.984Z",
+ "models": [
+  "gemini-3.5-flash-lite"
+ ],
+ "note": "#1952 반영 뒤(test-backend ecf67680). db2-monday-exam은 되돌림 없이 2.63 Alt로 통과. db2-deadline은 모델이 「마감인 거」에 get_my_todos를 먼저 골랐고, 그 도구는 오늘 마감 활동(탐구 보고서)을 안 보여 「할 일 없음」 → 「빠진 확인」 되돌림으로 get_my_day를 다시 불러 5.47 Alt > 상한 3. 측정 화면 JSON을 줄여 옮김.",
+ "summary": {
+  "cases": 8,
+  "passRate": 88,
+  "tokens": 236875,
+  "alt": 23.69,
+  "toolSteps": 9,
+  "failed": [
+   "db2-deadline: 비용 5.47 Alt > 상한 3"
+  ]
+ },
+ "results": [
+  {
+   "id": "db2-tuesday",
+   "pass": true,
+   "alt": 2.22,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-monday-exam",
+   "pass": true,
+   "alt": 2.63,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-afternoon-free",
+   "pass": true,
+   "alt": 2.67,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-before-consult",
+   "pass": true,
+   "alt": 2.68,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-deadline",
+   "pass": false,
+   "alt": 5.47,
+   "toolSteps": 2
+  },
+  {
+   "id": "db2-thursday",
+   "pass": true,
+   "alt": 2.67,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-priority",
+   "pass": true,
+   "alt": 2.58,
+   "toolSteps": 1
+  },
+  {
+   "id": "db2-reminder",
+   "pass": true,
+   "alt": 2.75,
+   "toolSteps": 1
+  }
+ ]
+}

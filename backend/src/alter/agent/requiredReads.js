@@ -10,7 +10,6 @@
 import { evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
 import { asksAboutScreen } from "../core/turnImages.js";
 import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
-import { particle } from "../core/particle.js";
 import { quotedNames } from "../core/quotedName.js";
 import { viewsDayOnly } from "../routing/rules/writeAsk.js";
 
@@ -153,11 +152,7 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
  * 턴 앞에 먼저 볼 도구를 알린다. 되돌림(runAgentLoop mustRead)은 답을 쓴 뒤에야 걸려 모델 호출이 두 번 더 들었다
  * (2026-12-17 daybrief r5: 「12월 18일 내 수업 몇 개야?」에 get_my_courses → 되돌림 → get_my_day, 7 Alt).
  * 같은 규칙을 앞에서도 알려 첫 호출에 맞는 도구를 고르게 한다. 되돌림은 그대로 둔다(안전망).
+ * 그 도구가 이미 읽는 도구(covers)는 글로 「따로 부르지 마세요」라 하지 않고 처음부터 도구 목록에서 뺀다
+ * (services/alterLiveTools.js; daybrief2 r14 db2-deadline: 글을 두고도 get_my_todos를 먼저 불러 5.47 Alt).
  */
-export const requiredReadsNote = (reads = []) =>
-  reads
-    .map(({ tool, why, covers }) => {
-      const skip = (covers || []).length ? ` ${tool} 결과에 ${covers.join("·")}${particle(covers[covers.length - 1], "이/가")} 보는 것이 이미 들어 있으니 따로 부르지 마세요.` : "";
-      return `먼저 볼 도구: ${tool}. ${why}.${skip}`;
-    })
-    .join("\n");
+export const requiredReadsNote = (reads = []) => reads.map(({ tool, why }) => `먼저 볼 도구: ${tool}. ${why}.`).join("\n");

@@ -136,12 +136,12 @@ describe("liveToolSet", () => {
     expect(live().byName.has("ask_user")).toBe(true);
   });
 
-  test("먼저 볼 도구를 부른 뒤에는 그 도구가 이미 읽는 도구를 싣지 않는다(daybrief2 r2)", () => {
+  test("먼저 볼 도구가 있으면 그 도구가 이미 읽는 도구를 싣지 않는다(daybrief2 r2·r14)", () => {
     const tools = ["get_my_day", "get_my_todos", "get_calendar", "get_student_records"].map((name) => ({ name, readOnly: true, parameters: { type: "object" } }));
     const live = liveToolSet(tools, (list) => list.map((tool) => tool.name).join(","));
     const mustRead = [{ tool: "get_my_day", covers: ["get_my_todos", "get_calendar"] }];
-    // 아직 안 불렀으면 전체.
-    expect(live.afterReads(new Set(), mustRead).list).toHaveLength(4);
+    // 부르기 전부터 그 도구가 읽는 도구는 뺀다(daybrief2 r14: 할 일 도구를 먼저 골라 되돌림).
+    expect(live.afterReads(new Set(), mustRead).list.map((tool) => tool.name)).toEqual(["get_my_day", "get_student_records"]);
     expect(live.afterReads(new Set(["get_my_day"]), mustRead).list.map((tool) => tool.name)).toEqual(["get_my_day", "get_student_records"]);
     // 먼저 부른 것은 앞 기록에 이름이 있으니 남긴다.
     expect(live.afterReads(new Set(["get_my_todos", "get_my_day"]), mustRead).list.map((tool) => tool.name)).toEqual(["get_my_day", "get_my_todos", "get_student_records"]);

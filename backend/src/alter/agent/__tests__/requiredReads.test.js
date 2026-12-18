@@ -141,12 +141,13 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
 });
 
 describe("먼저 볼 도구를 턴 앞에 알림(2026-12-17 하루 정리: 다른 도구 먼저 부르고 되돌아가 비용 두 배)", () => {
-  test("get_my_day가 정해지면 도구 이름과 따로 부르지 않아도 되는 도구를 적는다", () => {
+  test("get_my_day가 정해지면 도구 이름을 적고, 그 도구가 읽는 도구는 글이 아니라 도구 목록에서 뺀다", () => {
     const tools = [...all, "get_my_day", "get_my_todos", "get_my_calendar"];
-    const note = requiredReadsNote(requiredReads({ message: "12월 18일 내 수업 몇 개야?", season, toolNames: tools }));
+    const reads = requiredReads({ message: "12월 18일 내 수업 몇 개야?", season, toolNames: tools });
+    const note = requiredReadsNote(reads);
     expect(note).toContain("먼저 볼 도구: get_my_day");
-    expect(note).toContain("get_my_calendar");
-    expect(note).toContain("따로 부르지 마세요");
+    expect(note).not.toContain("get_my_calendar");
+    expect(reads[0].covers).toContain("get_my_calendar");
   });
   test("정해진 도구가 없으면 빈 글", () => {
     expect(requiredReadsNote(requiredReads({ message: "고마워", season, toolNames: all }))).toBe("");
