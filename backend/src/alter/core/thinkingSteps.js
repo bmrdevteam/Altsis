@@ -53,15 +53,49 @@ export const thinkingField = (thinking) => {
   return steps.length ? { thinking: steps } : {};
 };
 
-/** 턴 하나의 단계 줄을 모은다. record는 이벤트를 받아 그 줄 문구를 돌려준다. */
+/**
+ * 이벤트 한 건을 생각 과정 줄 하나로. 도구 줄은 같은 도구끼리 열쇠(key)를 나눠, 진행 중 줄(open)을 결과 줄이 바꾼다.
+ * 단계 메시지에 transient가 있으면 다음 줄이 올 때 빠지는 잠깐 줄이다("설정 확인 중" 같은 줄).
+ */
+export const stepItem = (event, data) => {
+  const text = stepText(event, data);
+  if (!text) return null;
+  if (event === "tool") {
+    const name = String(data?.name || data?.label || "").trim();
+    return { text, ...(name ? { key: `tool:${name}` } : {}), ...(data?.status === "running" ? { open: true } : {}) };
+  }
+  return { text, ...(data?.transient === true ? { transient: true } : {}) };
+};
+
+/**
+ * 줄 하나를 더한다. 잠깐 줄은 빼고, 결과 줄은 같은 도구의 진행 중 줄 자리에 놓는다.
+ * 예전에는 "업무 도구 여는 중…"과 "업무 도구 열기: …"가 둘 다 남아 15단계 중 6줄이 겹쳤다(2026-12-19 보고).
+ * 화면 frontend/.../alterUi/thinkingSteps.ts의 foldStep과 같은 규칙이다.
+ */
+export const foldStep = (list, item) => {
+  if (!item?.text) return list;
+  const next = list.filter((prev) => !prev.transient);
+  if (!item.open && item.key) {
+    const at = next.findIndex((prev) => prev.open && prev.key === item.key);
+    if (at >= 0) {
+      next[at] = item;
+      return next;
+    }
+  }
+  next.push(item);
+  return next;
+};
+
+/** 턴 하나의 단계 줄을 모은다. record는 이벤트를 받아 그 줄 문구를 돌려준다(화면에 같은 문구를 보낸다). */
 export const createThinkingLog = () => {
-  const steps = [];
+  let items = [];
   return {
     record(event, data) {
-      const text = stepText(event, data);
-      if (text) steps.push(text);
-      return text;
+      const item = stepItem(event, data);
+      if (item) items = foldStep(items, item);
+      return item?.text || "";
     },
-    list: () => normalizeThinking(steps),
+    /** 저장할 줄. 잠깐 줄은 남기지 않는다. */
+    list: () => normalizeThinking(items.filter((item) => !item.transient).map((item) => item.text)),
   };
 };

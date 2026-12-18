@@ -168,7 +168,7 @@ export const runAlter = async (req, res) => {
       allowStudent: studentModeTurn({ skill: runAs, customSkillId }),
     });
     openSse();
-    if (wantsSse) sendEvent("step", { message: "설정 확인 중..." });
+    if (wantsSse) sendEvent("step", { message: "설정 확인 중...", transient: true });
     const storedAttachments = scopeAlterAttachments(context.attachments, req.user.academyId);
     // 이번 턴에 글 첨부가 없으면 바로 앞 턴의 글 첨부(표 등)를 다시 읽는다. 되물은 뒤 짧은 답이 표를 잃지 않게(이번 말 저장 전에 찾는다).
     const carriedAttachments = await carriedTextAttachments({
