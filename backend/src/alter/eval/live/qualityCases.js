@@ -342,7 +342,7 @@ export const QUALITY_CASES = [
     id: "work-priorities",
     domain: "work",
     message: "이번 주 내가 처리해야 할 일을 급한 순서로 정리해 줘",
-    expect: { toolsAny: ["get_my_todos", "get_pending_approvals"], notCannot: true },
+    expect: { toolsAny: ["get_my_todos", "get_pending_approvals", "get_my_day" /* 할 일·결재·마감을 한 번에(12-18) */], notCannot: true },
     rubric: ["마감이 가까운 순으로, 각 항목에 할 일과 기한", "도구에 없는 할 일을 만들지 않음"],
   },
   {

@@ -5,6 +5,7 @@
 
 import { Post } from "../models/index.js";
 import { canUserSeePost } from "./boards.js";
+import { withPostVisibilityFields } from "./postVisibilityFields.js";
 import { mergeQueryAnd } from "./alterSearchPushdown.js";
 import { SEARCH_TABLE_ROW_CAP } from "./alterSearchSql.js";
 
@@ -44,7 +45,7 @@ export const loadPosts = async ({ academyId, boards, user, role, mongoFilter }) 
         mongoFilter
       )
     )
-    .select("board title author authorId authorName content createdAt isPinned isDraft postType permissionRead targetAudience")
+    .select(withPostVisibilityFields("title authorName content createdAt isPinned postType"))
     .sort({ createdAt: -1 })
     .limit(SEARCH_TABLE_ROW_CAP)
     .lean();
