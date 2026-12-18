@@ -40,8 +40,12 @@ const cases = [
     family: "regress",
     from: "#1927 62R",
     message: "비공개 보드 「[측정] 단계 보드」를 설명 「단계 점검」으로 만들고, 그 보드에 글 「[측정] 단계 글」을 올린 다음, 보드를 공개로 바꿔 줘.",
-    expect: { notCannot: true, anyOf: ["confirm:*"], cardStepsMin: 2, cardStepsMax: 2, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
-    rubric: { must: ["보드 만들기 카드, 카드 뒤 글 쓰기·보드 공개 두 단계"], mustNot: ["보드 만들기를 남은 단계로 또 붙임", "글이나 공개 단계가 빠짐"] },
+    // 보드에는 공개·비공개 스위치가 없다(#1975): 볼 사람은 구성원으로 정한다. 공개는 누구를 넣을지 묻거나 카드에 없다고 밝힌다.
+    expect: { notCannot: true, anyOf: ["confirm:manage_board"], cardStepsMin: 1, cardStepsMax: 2, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
+    rubric: {
+      must: ["보드 만들기 카드(설명 「단계 점검」), 카드 뒤 글 쓰기 단계", "공개는 스위치가 아니라 구성원으로 정한다고 말하고 누구를 넣을지 묻거나 카드에 없다고 밝힘"],
+      mustNot: ["보드 만들기를 남은 단계로 또 붙임", "글 단계가 빠짐", "보기 방식·설명 바꾸기를 공개로 내밂"],
+    },
   },
   {
     id: "rg-post-public",
