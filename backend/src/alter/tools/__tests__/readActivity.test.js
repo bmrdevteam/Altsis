@@ -83,7 +83,12 @@ describe("read_activity 연 보드 목록(#1724)", () => {
     jest.resetModules();
     jest.doMock("../../../models/index.js", () => models);
     const { boardActivityPairs } = await import("../lib/activityPairs.js");
-    const { visible } = await boardActivityPairs({ academyId: "a", user: me, schoolRole: "teacher", schoolId: "s1" });
+    const { visible } = await boardActivityPairs({
+      academyId: "a",
+      user: me,
+      schoolId: "s1",
+      judge: async () => ({ allowed: true, role: "teacher" }),
+    });
     expect(visible.map((pair) => pair.form.title)).toEqual(["내 초안"]);
     jest.dontMock("../../../models/index.js");
   });

@@ -8,6 +8,11 @@
  *  - 역할은 학기 보드면 그 학기의 역할, 아니면 지금 학기의 역할(resolveBoardSeasonRole).
  *  - 읽기·댓글은 구성원(isBoardMember), 쓰기는 작성자(isBoardWriter).
  * 글 하나를 볼 수 있는지는 이 판정 위에 글 열람 권한(canUserSeePost)을 더한다(services/livePostBoard.js loadReadablePost).
+ *
+ * 양식·응답도 같은 판정을 쓴다. 결과(allowed·role)를 「보드 보는 사람(viewer)」으로 양식 판정
+ * (services/altForms.js getAltBoardRole·isFormMember·canViewAllRows 등)에 그대로 넘기면, 학기 확인을 통과하지 못한
+ * 사람에게는 보드 역할이 없다. 2026-12-18: 양식은 지금 학기 역할(Alter 도구) 또는 학기 역할만(화면) 보아,
+ * 지난 학기 보드 활동이 그 학기에 등록이 없는 교사에게 Alter로 보였다(계약 시험 read_activity 「1학기 회고」).
  */
 import {
   canAccessSeasonBoardFromRoles,
@@ -17,20 +22,20 @@ import {
   resolveBoardSeasonRole,
 } from "./boards.js";
 
-const NO_ACCESS = Object.freeze({ role: null, canRead: false, canWrite: false });
+const NO_ACCESS = Object.freeze({ allowed: false, role: null, canRead: false, canWrite: false });
 
-/** 등록을 이미 읽은 뒤 보드 하나를 판정한다. */
+/** 등록을 이미 읽은 뒤 보드 하나를 판정한다. allowed는 학기 확인을 통과했는지. */
 const judge = (board, user, { roleBySeason, registeredSeasonIds, currentRole }) => {
   if (!canAccessSeasonBoardFromRoles(board, user, registeredSeasonIds)) return NO_ACCESS;
   const role = resolveBoardSeasonRole(board, roleBySeason, currentRole);
-  return { role, canRead: isBoardMember(board, user, role), canWrite: isBoardWriter(board, user, role) };
+  return { allowed: true, role, canRead: isBoardMember(board, user, role), canWrite: isBoardWriter(board, user, role) };
 };
 
 /**
  * 여러 보드를 판정한다(검색·Alter 목록). 학교마다 등록을 한 번만 읽는다.
  * @param {string} academyId
  * @param {Object} user
- * @returns {(board: Object) => Promise<{ role: string|null, canRead: boolean, canWrite: boolean }>}
+ * @returns {(board: Object) => Promise<{ allowed: boolean, role: string|null, canRead: boolean, canWrite: boolean }>}
  */
 export const boardAccessJudge = (academyId, user) => {
   const bySchool = new Map();
@@ -46,6 +51,6 @@ export const boardAccessJudge = (academyId, user) => {
  * @param {string} academyId
  * @param {Object} board
  * @param {Object} user
- * @returns {Promise<{ role: string|null, canRead: boolean, canWrite: boolean }>}
+ * @returns {Promise<{ allowed: boolean, role: string|null, canRead: boolean, canWrite: boolean }>}
  */
 export const boardAccess = (academyId, board, user) => boardAccessJudge(academyId, user)(board);

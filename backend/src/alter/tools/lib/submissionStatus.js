@@ -8,6 +8,7 @@
 
 import { AltForm, Board, Syllabus, User } from "../../../models/index.js";
 import { canViewAllRows } from "../../../services/altForms.js";
+import { boardAccessJudge } from "../../../services/boardAccess.js";
 import { tallySubmissions } from "../../../services/formRespondents.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { clip, compact } from "./compact.js";
@@ -235,28 +236,26 @@ const projectPairs = async (academyId, pairs) => {
 };
 
 /** owned class, other teacher's class, or a team/staff board with no syllabus. */
-const boardAccess = (board, syllabus, user, schoolId) => {
+const classAccess = (board, syllabus, user, schoolId) => {
   if (!board || board.isActive === false) return "missing";
   if (idText(board.school) !== idText(schoolId)) return "missing";
-  if (board.syllabus) {
-    return ownsOrManagesClass(syllabus, user, schoolId) ? "owned" : "other";
-  }
+  if (board.syllabus) return ownsOrManagesClass(syllabus, user, schoolId) ? "owned" : "other";
   return "team";
 };
 
-const canSeeForm = (form, board, user, schoolRole, access) => {
-  if (access !== "owned" && access !== "team") return false;
-  return canViewAllRows(form, board, user, schoolRole || null);
-};
+// viewer: 보드 판정(services/boardAccess.js). 그 학기에 등록이 없으면 지난 학기 보드 양식은 안 보인다.
+const canSeeForm = (form, board, user, viewer, access) =>
+  (access === "owned" || access === "team") && canViewAllRows(form, board, user, viewer);
 
-const statusForBoard = async ({ academyId, user, schoolRole, schoolId, board, forms }) => {
+const statusForBoard = async ({ academyId, user, schoolId, board, forms, judge }) => {
   const syllabus = board?.syllabus
     ? await Syllabus(academyId).findById(board.syllabus).select("school user teachers").lean()
     : null;
-  const access = boardAccess(board, syllabus, user, schoolId);
+  const access = classAccess(board, syllabus, user, schoolId);
   if (access === "missing") return notFound();
   if (access === "other") return classDenied();
-  const visible = (forms || []).filter((form) => canSeeForm(form, board, user, schoolRole, access));
+  const viewer = await judge(board);
+  const visible = (forms || []).filter((form) => canSeeForm(form, board, user, viewer, access));
   if (!visible.length) return forbidden();
   return projectPairs(
     academyId,
@@ -268,7 +267,7 @@ const statusForBoard = async ({ academyId, user, schoolRole, schoolId, board, fo
  * 이 교사가 화면에서 이미 기록 전체를 여는 양식과 보드 쌍(visible), 그리고 남의 수업이라 막힌 쌍(hiddenClass).
  * 제출 현황과 응답 읽기가 같은 범위를 쓴다.
  */
-export const readableFormPairs = async ({ academyId, user, schoolRole, schoolId, includeDrafts = false }) => {
+export const readableFormPairs = async ({ academyId, user, schoolId, includeDrafts = false, judge = boardAccessJudge(academyId, user) }) => {
   const boards = await Board(academyId)
     .find({ school: schoolId, isActive: { $ne: false } })
     .limit(400)
@@ -293,23 +292,23 @@ export const readableFormPairs = async ({ academyId, user, schoolRole, schoolId,
   for (const form of forms || []) {
     const board = boardById.get(idText(form.board));
     if (!board) continue;
-    const access = boardAccess(board, syllabusById.get(idText(board.syllabus)), user, schoolId);
+    const access = classAccess(board, syllabusById.get(idText(board.syllabus)), user, schoolId);
     const pair = { form, board };
-    if (canSeeForm(form, board, user, schoolRole, access)) visible.push(pair);
+    if (canSeeForm(form, board, user, await judge(board), access)) visible.push(pair);
     else if (access === "other") hiddenClass.push(pair);
   }
   return { visible, hiddenClass };
 };
 
-const statusForQuery = async ({ academyId, user, schoolRole, schoolId, query }) => {
-  const { visible, hiddenClass } = await readableFormPairs({ academyId, user, schoolRole, schoolId });
+const statusForQuery = async ({ academyId, user, schoolId, query, judge }) => {
+  const { visible, hiddenClass } = await readableFormPairs({ academyId, user, schoolId, judge });
   // 공개 양식이 하나도 없어도 비공개 초안은 있을 수 있다. 바로 "못 찾음"으로 끝내지 않는다
   // (2026-12-12 재측정: 초안 고침 뒤에도 "광합성 퀴즈 양식을 찾지 못했어요").
   const picked = pickSubmissionMatches(visible, query);
   if (picked.kind === "one" || picked.kind === "board") return projectPairs(academyId, picked.pairs);
   if (picked.kind === "many") return ambiguous(picked.pairs);
   if (pickSubmissionMatches(hiddenClass, query).kind !== "none") return classDenied();
-  return draftOnly(await readableFormPairs({ academyId, user, schoolRole, schoolId, includeDrafts: true }), query);
+  return draftOnly(await readableFormPairs({ academyId, user, schoolId, includeDrafts: true, judge }), query);
 };
 
 /**
@@ -329,10 +328,10 @@ export const loadSubmissionStatus = async ({
   academyId,
   user,
   school,
-  schoolRole,
   formId,
   boardId,
   query,
+  judge = boardAccessJudge(academyId, user),
 }) => {
   const schoolId = school?._id;
   const title = String(query || "").trim().slice(0, 120);
@@ -345,7 +344,7 @@ export const loadSubmissionStatus = async ({
     };
   }
   if (!formId && !boardId) {
-    return statusForQuery({ academyId, user, schoolRole, schoolId, query: title });
+    return statusForQuery({ academyId, user, schoolId, query: title, judge });
   }
 
   let board = null;
@@ -367,5 +366,5 @@ export const loadSubmissionStatus = async ({
       .limit(FORM_CAP)
       .lean();
   }
-  return statusForBoard({ academyId, user, schoolRole, schoolId, board, forms });
+  return statusForBoard({ academyId, user, schoolId, board, forms, judge });
 };
