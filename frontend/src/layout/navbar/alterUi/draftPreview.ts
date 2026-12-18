@@ -75,7 +75,7 @@ export const previewFieldLabel = (
   const typed = fieldTypeLabel(field?.type);
   if (typed) return typed;
   if (raw) return raw;
-  return looksLikeUuid(fieldId) ? "필드" : fieldId;
+  return looksLikeUuid(fieldId) ? "칸" : fieldId;
 };
 
 export const formParserType = (

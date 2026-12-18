@@ -130,6 +130,10 @@ const useRegisterAlterFormResponse = (params: Params) => {
                 | undefined,
             })
           );
+        // 「되돌리기」용: 넣기 전 값. 저장 전 화면 값만 되돌린다(저장은 양식에서 한다).
+        const before: Record<string, unknown> = { ...(dataRef.current || {}) };
+        const touched = [...Object.keys(draft?.byField || {}), ...Object.keys(draft?.files || {})];
+        const undo = () => touched.forEach((fieldId) => setValueRef.current(fieldId, before[fieldId]));
         // 결재·회람은 결재선에 맞춰 화면 함수로 값을 짓는다(#868 #829).
         const byField = { ...((draft?.byField || {}) as Record<string, unknown>) };
         const people = peopleRef.current?.();
@@ -170,7 +174,7 @@ const useRegisterAlterFormResponse = (params: Params) => {
           setValueRef.current(fieldId, [...before, ...added]);
           filesApplied += 1;
         }
-        return { ...result, applied: result.applied + filesApplied + peopleApplied };
+        return { ...result, applied: result.applied + filesApplied + peopleApplied, undo };
       },
       suggestedSkills: ["form-response-draft", "chat"],
     });

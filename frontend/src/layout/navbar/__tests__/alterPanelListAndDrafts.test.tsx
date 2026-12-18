@@ -191,7 +191,7 @@ describe("AlterPanel 첨부", () => {
   });
 });
 
-const formPage = (applyResult: { applied: number; skipped?: number }) => ({
+const formPage = (applyResult: { applied: number; skipped?: number; undo?: () => void }) => ({
   pageType: "formResponse",
   label: "출장 결재",
   getFormResponse: () => ({
@@ -214,20 +214,40 @@ const formDraftTurn = () =>
   );
 
 describe("AlterPanel 응답 초안 반영(#868)", () => {
-  test("응답에 반영을 누르면 칸별 값이 화면에 들어가고 반영했다고 알린다", async () => {
+  test("양식에 넣기를 누르면 칸별 값이 화면에 들어가고 카드가 넣었다는 한 줄로 접힌다", async () => {
     const pageContext = formPage({ applied: 2 });
     const { fetch } = renderAlterPanel({ pageContext });
     await flush();
     fetch.on("POST", "/alter", () => formDraftTurn());
     await sendMessage("출장 결재 채워 줘");
+    // 카드에는 쉬운 말 요약과 넣기 단추 하나, 나머지는 ⋯ 메뉴
+    expect(await screen.findByText(/2칸 중 2칸 채움 · 아직 넣지 않음/)).toBeInTheDocument();
     await act(async () => {
-      fireEvent.click(await screen.findByRole("button", { name: "응답에 반영" }));
+      fireEvent.click(await screen.findByRole("button", { name: "양식에 넣기" }));
     });
     expect(pageContext.applyFormResponseDraft).toHaveBeenCalledWith(
       expect.objectContaining({ byField: { title: "출장 결재", body: "12월 15일 교육청 출장" }, files: {} })
     );
-    expect(await screen.findByText(/응답 초안 2개 필드를 반영했습니다\. 확인 후 제출해 주세요\./)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "다시 반영" })).toBeInTheDocument();
+    expect(await screen.findByText("양식에 넣었어요 · 2칸 · 제출은 양식에서")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "양식에 넣기" })).not.toBeInTheDocument();
+  });
+
+  test("넣은 뒤 되돌리기를 누르면 넣기 전 값으로 돌리고 다시 넣을 수 있다", async () => {
+    const undo = jest.fn();
+    const pageContext = formPage({ applied: 2, undo });
+    const { fetch } = renderAlterPanel({ pageContext });
+    await flush();
+    fetch.on("POST", "/alter", () => formDraftTurn());
+    await sendMessage("출장 결재 채워 줘");
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "양식에 넣기" }));
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "되돌리기" }));
+    });
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/양식에 넣었어요/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "양식에 넣기" })).toBeInTheDocument();
   });
 
   test("함께 올린 영수증 사진은 양식의 파일 칸에도 넣는다", async () => {
@@ -257,7 +277,7 @@ describe("AlterPanel 응답 초안 반영(#868)", () => {
     await screen.findByRole("button", { name: "영수증.jpg 제거" });
     await sendMessage("이 영수증으로 출장 결재 채워 줘");
     await act(async () => {
-      fireEvent.click(await screen.findByRole("button", { name: "응답에 반영" }));
+      fireEvent.click(await screen.findByRole("button", { name: "양식에 넣기" }));
     });
     expect(await screen.findByText(/첨부 1개를 「영수증」 칸에 넣었습니다/)).toBeInTheDocument();
     expect(fetch.calls).toContainEqual(
@@ -279,9 +299,9 @@ describe("AlterPanel 응답 초안 반영(#868)", () => {
     fetch.on("POST", "/alter", () => formDraftTurn());
     await sendMessage("출장 결재 채워 줘");
     await act(async () => {
-      fireEvent.click(await screen.findByRole("button", { name: "응답에 반영" }));
+      fireEvent.click(await screen.findByRole("button", { name: "양식에 넣기" }));
     });
     expect(await screen.findByText(/변경된 내용이 없습니다/)).toBeInTheDocument();
-    expect(screen.queryByText(/필드를 반영했습니다/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/양식에 넣었어요/)).not.toBeInTheDocument();
   });
 });

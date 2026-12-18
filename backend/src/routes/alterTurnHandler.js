@@ -21,6 +21,7 @@ import {
 } from "../services/alterConversations.js";
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
+import { createThinkingLog } from "../alter/core/thinkingSteps.js";
 import {
   carriedFormDraft,
   carriedImageAttachments,
@@ -146,11 +147,16 @@ export const runAlter = async (req, res) => {
     if (typeof res.on === "function") res.on("close", () => clearInterval(heartbeat));
   };
 
+  // 생각 과정: 보낸 단계 줄을 모아 답과 함께 저장한다. 다시 열어도 "생각 과정 n단계"가 남게.
+  // 도구 줄 문구는 서버가 정해 text로 같이 보낸다(화면과 저장본이 같은 문구).
+  const thinking = createThinkingLog();
   const sendEvent = (event, data) => {
+    const text = thinking.record(event, data);
     if (!wantsSse || !res.headersSent) return;
+    const payload = event === "tool" && text ? { ...data, text } : data;
     // 클라이언트가 닫혀도 서버 작업은 계속 (쓰기 실패는 무시)
     try {
-      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
     } catch (_) {
       // disconnected client
     }
@@ -330,6 +336,7 @@ export const runAlter = async (req, res) => {
   // 남은 단계를 이어 한 턴이면 계획 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다.
   ...(result.plan ? { plan: result.plan } : {}),
           links: result.links || [],
+          thinking: thinking.list(),
           assistantAttachments: (result.images || [])
             .filter((image) => image?.key)
             .map((image) => ({
