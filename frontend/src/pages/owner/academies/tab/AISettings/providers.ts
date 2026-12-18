@@ -22,7 +22,7 @@ export const PROVIDER_INFO: Record<
     keyUrl: "https://platform.openai.com/api-keys",
     keyUrlLabel: "OpenAI Platform에서 API 키 발급받기",
     // 키 저장 전 임시값. 저장/로드 시 해당 키의 실제 목록으로 교체됨
-    defaultModel: "gpt-4o-mini",
+    defaultModel: "gpt-6-luna",
     meta: "운영 권장",
   },
   anthropic: {
