@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import style from "../markdown.module.scss";
 import { CANVAS_IFRAME_SANDBOX } from "./canvasModel";
+import { lockEmbedDoc } from "./sandboxCsp";
 import { CloseIcon } from "./embedIcons";
 
 type Props = {
@@ -31,7 +32,7 @@ const EmbedFullscreenOverlay = ({ embedType, content, title, onClose }: Props) =
       onClick={onClose}
     >
       <iframe
-        {...(embedType === "url" ? { src: content } : { srcDoc: content })}
+        {...(embedType === "url" ? { src: content } : { srcDoc: lockEmbedDoc(content) })}
         sandbox={CANVAS_IFRAME_SANDBOX}
         title={title || "캔버스 전체 보기"}
         onClick={(e) => e.stopPropagation()}
