@@ -1,0 +1,48 @@
+// Alter 답 아래 작은 동작 줄(복사·Word·엑셀·PDF). 답을 가리지 않게 옅게 두고, 가리키면 진해진다.
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--hover-bg, rgba(0, 0, 0, 0.06));
+    color: var(--text-primary, #111827);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+.done {
+  color: var(--text-success, #15803d);
+}
+
+.error {
+  flex-basis: 100%;
+  margin-top: 2px;
+  color: var(--text-danger, #b91c1c);
+  font-size: 12px;
+}
