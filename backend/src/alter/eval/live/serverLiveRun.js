@@ -136,7 +136,8 @@ export const summaryView = (doc, { stale = false } = {}) => {
     ...(doc.reusedFrom ? { reusedFrom: String(doc.reusedFrom) } : {}),
     ...(doc.error ? { error: doc.error } : {}),
     // 문제별 비용(숫자만, 공개 로그에 찍어도 됨): 고친 뒤 같은 문제끼리 견주려고(2026-12-18 비용 줄이기).
-    costs: fresh.map((r) => ({ id: r.id, alt: r.alt, pass: Boolean(r.pass) })),
+    // 모델 호출 수와 부른 도구 이름(답 원문 없음)도 싣는다: 통과한 문제가 왜 비싼지(한 단계 더 돌았는지) 보려고.
+    costs: fresh.map((r) => ({ id: r.id, alt: r.alt, pass: Boolean(r.pass), calls: (r.turns || []).reduce((n, t) => n + (t.cost || []).length, 0), tools: toolTrail(r) })),
     failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)), calls: toolTrail(r) })),
   };
 };

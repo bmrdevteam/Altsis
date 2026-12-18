@@ -54,6 +54,10 @@ test("summary has numbers and failure reasons, never answers", () => {
   assert.match(staged, /\| loop \| 3 \| 39000 \| 20000 \| 900 \| 7000·12000·4000 \|/);
   const priced = formatSummary({ id: "r4", set: "s", status: "done", total: 2, passed: 1, runAlt: 3, alt: 3, cachedShare: 0, costs: [{ id: "a", alt: 1.2, pass: true }, { id: "b", alt: 1.8, pass: false }] });
   assert.match(priced, /`a` 1\.2 · `b` 1\.8✗/);
+  assert.doesNotMatch(priced, /통과했지만 비싼/);
+  const traced = formatSummary({ id: "r5", set: "s", status: "done", total: 3, passed: 2, runAlt: 6, alt: 6, cachedShare: 0, costs: [{ id: "a", alt: 1.2, pass: true, calls: 2, tools: ["get_my_day"] }, { id: "c", alt: 3.4, pass: true, calls: 4, tools: ["find_my_form", "read_activity"] }, { id: "b", alt: 1.8, pass: false, calls: 2, tools: ["x"] }] });
+  assert.match(traced, /통과했지만 비싼 문제 2개/);
+  assert.match(traced, /- `c` 3\.4 Alt · 호출 4번 · find_my_form → read_activity\n- `a` 1\.2 Alt · 호출 2번 · get_my_day/);
   const loaded = formatSummary({ id: "r3", set: "s", status: "done", total: 1, passed: 1, runAlt: 1, alt: 1, cachedShare: 0, toolLoad: [{ name: "manage_schedule", loaded: 12, idle: 12, called: 0 }] });
   assert.match(loaded, /`manage_schedule` 12\/12\(부른 턴 0\)/);
   assert.match(staged, /\| review \| 1 \| 3000 \| 0 \| 100 \| - \|/);
