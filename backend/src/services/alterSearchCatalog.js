@@ -643,12 +643,7 @@ const memberBoards = async ({ academyId, user, school, judge }) => {
   const boards = [];
   const viewers = new Map();
   for (const board of all || []) {
-    let viewer = null;
-    try {
-      viewer = await judge(board);
-    } catch {
-      viewer = null;
-    }
+    const viewer = await judge(board).catch(() => null);
     if (!viewer?.canRead) continue;
     boards.push(board);
     viewers.set(idStr(board._id), viewer);
