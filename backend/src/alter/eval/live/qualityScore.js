@@ -164,10 +164,11 @@ export const checkCase = (testCase, run = {}) => {
     if (m.test(withoutCardTalk(answer))) reasons.push("카드를 누르기 전인데 끝난 일처럼 말함");
   }
   // 카드 뒤 남은 단계: 카드에 걸린 계획 단계 수(done.confirmation.steps). 카드를 안 냈으면 위 anyOf가 따로 본다.
-  if (card && Number.isFinite(e.cardStepsMin)) {
-    const steps = Array.isArray(done.confirmation?.steps) ? done.confirmation.steps.length : 0;
-    if (steps < e.cardStepsMin) reasons.push(`카드 뒤 남은 단계 ${steps}개 < ${e.cardStepsMin}개`);
-  }
+  // 많은 쪽도 본다: 카드가 이미 한 일을 남은 단계로 다시 적으면 누른 뒤 같은 일을 또 한다(#1916). 단계 목적은 이 문제의 말 조각이다.
+  const planned = Array.isArray(done.confirmation?.steps) ? done.confirmation.steps : [];
+  const stepList = planned.map((one) => `${String(one?.purpose || "").slice(0, 40)}(${one?.status || ""})`).join(" / ");
+  if (card && Number.isFinite(e.cardStepsMin) && planned.length < e.cardStepsMin) reasons.push(`카드 뒤 남은 단계 ${planned.length}개 < ${e.cardStepsMin}개${stepList ? `: ${stepList}` : ""}`);
+  if (card && Number.isFinite(e.cardStepsMax) && planned.length > e.cardStepsMax) reasons.push(`카드 뒤 남은 단계 ${planned.length}개 > ${e.cardStepsMax}개: ${stepList}`);
 
   const tokens = Number.isFinite(run.tokens)
     ? run.tokens
