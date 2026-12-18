@@ -1,6 +1,8 @@
 export type TUser = {
   _id: string;
   auth: "owner" | "admin" | "manager" | "member";
+  /** 학교 목록(GET /users?sid=)에서만: 그 학교에서의 등급(계정 등급이 owner·admin이면 그대로). */
+  schoolLevel?: "owner" | "admin" | "manager" | "member";
   userId: string;
   userName: string;
   schools: {

@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import httpMocks from "node-mocks-http";
 
 jest.mock("@models/User.js");
@@ -193,6 +195,39 @@ describe("컨트롤러: 사용자 조회 API가 같은 규칙을 쓴다", () => 
     expect(row.email).toBe(studentA.email);
     expect(row.auth).toBe("member");
     expect(row).not.toHaveProperty("workspace");
+  });
+
+  test("학교 사용자 탭 등급: 소속 줄에서 지정된 학교 관리자를 학교 관리자로 적는다(schoolLevel, 2026-12-18)", async () => {
+    // 아카데미 관리자는 소속 줄이 member여도 계정 등급이 먼저다.
+    findReturning([person("a2", "admin", [membership(schoolA, "member")]), managerA, legacyManagerA, teacherA]);
+    const req = httpMocks.createRequest({ user: managerA, query: { sid: schoolA } });
+    const res = httpMocks.createResponse();
+    await users.findUsers(req, res);
+    const levels = Object.fromEntries(res._getData().users.map((u) => [u.userId, [u.auth, u.schoolLevel]]));
+    expect(levels).toEqual({
+      ua2: ["admin", "admin"],
+      um1: ["member", "manager"],
+      um2: ["manager", "manager"],
+      ut1: ["member", "member"],
+    });
+  });
+
+  test("고르기 항목에는 schoolLevel을 붙이지 않는다(계정 등급을 넓히지 않게)", async () => {
+    findReturning([managerA]);
+    const req = httpMocks.createRequest({ user: studentA, query: { sid: schoolA } });
+    const res = httpMocks.createResponse();
+    await users.findUsers(req, res);
+    expect(res._getData().users[0]).not.toHaveProperty("schoolLevel");
+  });
+
+  test("화면의 사용자 탭 등급 열은 계정 등급(auth)이 아니라 schoolLevel을 쓴다", () => {
+    const tab = fs.readFileSync(
+      path.resolve(__dirname, "../../../frontend/src/pages/admin/schools/tab/users/User.tsx"),
+      "utf8"
+    );
+    const column = tab.slice(tab.indexOf('text: "등급"'), tab.indexOf('text: "자세히"'));
+    expect(column).toMatch(/key: "schoolLevel"/);
+    expect(column).not.toMatch(/key: "auth"/);
   });
 
   test("한 명 조회: 같은 학교 구성원은 고르기 항목, 남은 404", async () => {
