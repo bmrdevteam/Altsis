@@ -5,6 +5,7 @@
  * 남은 일을 지어 붙이지는 않는다(단계는 모델이 사용자 말에서 적어야 서버가 검증한다). 사실만 알린다.
  */
 import { leftActions, uncoveredNames } from "../tools/lib/afterSaveSteps.js";
+import { leftOutEdits } from "../tools/lib/courseEdits.js";
 
 const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
 /** 카드에 붙은 계획에서 아직 할 단계의 quote. 이 안의 이름은 카드를 누른 뒤 이어 한다. 건너뛴 단계는 넣지 않는다(#1833). */
@@ -25,7 +26,7 @@ const ACTION_TEXT = { publish: "공개로 바꾸기", remove: "지우기" };
 export const withLeftOut = (result, env) => {
   if (!result?.confirmation) return result;
   const acts = leftActions({ ...env?.ctx, userMessage: env?.input?.message ?? env?.ctx?.userMessage, writeTurn: env?.writeTurn }).map((key) => ACTION_TEXT[key]);
-  const left = [...leftOutNames(env).map((name) => `「${name}」`), ...acts];
+  const left = [...leftOutNames(env).map((name) => `「${name}」`), ...acts, ...leftOutEdits(env?.writeTurn)]; // 함께 준 다른 수업 칸(#1968)
   if (!left.length) return result;
   const line = `확인 카드에 들어 있지 않은 것: ${left.join(", ")}. 카드를 누른 뒤 이 일은 이어서 하지 않으니, 필요하면 카드를 누른 뒤 다시 말씀해 주세요.`;
   result.text = `${String(result.text || "").trim()}\n\n${line}`.trim();

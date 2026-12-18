@@ -17,7 +17,7 @@
         "rename",
         "delete"
       ],
-      "description": "invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, delete 수업 지우기"
+      "description": "invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, delete 수업 지우기. 한 번에 한 칸만 바꾸니 여러 칸이면 칸마다 따로 부르세요(한 카드에 묶임)"
     },
     "students": {
       "description": "invite: 초대할 학생 이름",
