@@ -13,6 +13,7 @@ import { parseSeoulDateTime } from "./settingsCatalog.js";
 import { seoulLabel } from "./wallTime.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
+import { countFormQuestions, formQuestions } from "../../../utils/formQuestions.js";
 
 /** 채팅에서 만들 수 있는 문항 형식. 결재·회람·AI 챗봇처럼 설정이 많은 형식은 화면에서 만든다. */
 export const QUESTION_TYPES = [
@@ -182,8 +183,7 @@ export const activityBody = (spec) => {
 };
 
 const questionWord = (body) => {
-  const asked = body.fields.filter((field) => field.type !== "content").length;
-  return `문항 ${asked}개`;
+  return `문항 ${countFormQuestions(body.fields)}개`;
 };
 
 /** 확인 카드 문구. 무엇이 어디에 어떤 상태로 생기는지와, 사용자가 고칠 만한 설정만 적는다. */
@@ -195,7 +195,7 @@ export const activityCardSummary = ({ boardName, spec, body, publish = false }) 
   if (spec.kind === "assessment") bits.push(`루브릭 ${body.rubrics.length}개`);
   if (body.settings.openAt) bits.push(`${seoulLabel(new Date(body.settings.openAt))}부터`);
   if (body.settings.closeAt) bits.push(`${seoulLabel(new Date(body.settings.closeAt))} 마감`);
-  const asked = body.fields.filter((field) => field.type !== "content");
+  const asked = formQuestions(body.fields);
   const first = asked.length ? ` 첫 문항은 「${clipWords(asked[0].label, 60)}」입니다.` : "";
   return publish
     ? `「${boardName}」 보드에 ${kind} ${quoteWith(body.title, "을/를")} 만들고 바로 공개합니다(${bits.join(", ")}).${first} 공개하면 보드 구성원에게 보이고 응답을 받습니다(보드 알림 설정에 따라 알림).`
@@ -238,8 +238,7 @@ export const activityCardTable = ({ boardName, spec, body, publish = false }) =>
   // 필수·선택은 명세에 적힌 것만 표기한다(#1787: 저장은 되는데 만들기 카드에만 없었다). 말하지 않은 문항은 표기 없음.
   // 저장 본문은 빈 문항을 걸러 낼 수 있어 번호가 아닌 라벨로 명세 문항을 찾는다.
   const stated = new Map((spec.questions || []).map((q) => [String(q.label ?? "").trim(), q.required]));
-  const asked = body.fields
-    .filter((field) => field.type !== "content")
+  const asked = formQuestions(body.fields)
     .map((field) => ({ field, required: stated.get(String(field.label ?? "").trim()) }));
   const room = CARD_ROWS - head.length;
   const shown = asked.length > room ? asked.slice(0, room - 1) : asked;

@@ -64,22 +64,6 @@ export const KNOWN_GAPS = [
     item: "연수 신청",
     why: "이교사는 교사팀 보드의 응답자(respondent)라 응답 시트 화면(GET /alt-sheet-rows?form=)은 제 응답만 보여 준다. 도구는 기록 전체를 보는 활동(readableFormPairs, canViewAllRows)만 골라 이 활동을 찾지 못한다.",
   },
-  {
-    tool: "read_activity",
-    persona: "*",
-    side: "screen",
-    part: "lit",
-    item: "독서 감상 설문|공개|2",
-    why: "활동 탭 카드(frontend pages/boards/altBoard/AltSheetView.tsx 「N개 항목」)와 Alter 검색의 alt_forms 표(services/alterSearchCatalog.js question_count, #1242)는 안내 글(content)을 항목에서 뺀다. read_activity(tools/lib/activityEdit.js questionLines)는 안내 글도 문항으로 세어 3개라고 한다.",
-  },
-  {
-    tool: "read_activity",
-    persona: "*",
-    side: "tool",
-    part: "lit",
-    item: "독서 감상 설문|공개|3",
-    why: "바로 위 항목과 같은 차이의 도구 쪽.",
-  },
   ...["teacher", "otherTeacher"].map((persona) => ({
     tool: "read_activity",
     persona,
