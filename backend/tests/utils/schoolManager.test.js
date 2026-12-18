@@ -7,7 +7,9 @@ import {
   isSchoolManagerOf,
   hasAnySchoolManagerRole,
   matchesManagerGroup,
+  schoolLevelOf,
 } from "../../src/utils/schoolManager.js";
+import { schoolLevelOf as alterSchoolLevelOf } from "../../src/alter/policy/schoolUserAccess.js";
 
 const schoolA = "school-a-oid";
 const schoolB = "school-b-oid";
@@ -174,3 +176,22 @@ describe("타학교 빈틈", () => {
   });
 });
 
+
+describe("schoolLevelOf: 그 학교에서의 등급(사용자 탭 등급 열·Alter 명단 도구가 같이 쓴다, 2026-12-18)", () => {
+  test("계정 등급 owner·admin은 그대로", () => {
+    expect(schoolLevelOf(user("owner", []), schoolA)).toBe("owner");
+    expect(schoolLevelOf(user("admin", []), schoolA)).toBe("admin");
+  });
+  test("계정은 member여도 그 학교 소속 줄이 manager면 학교 관리자", () => {
+    const u = user("member", [{ school: schoolA, schoolAuth: "manager" }, { school: schoolB, schoolAuth: "member" }]);
+    expect(schoolLevelOf(u, schoolA)).toBe("manager");
+    expect(schoolLevelOf(u, schoolB)).toBe("member");
+  });
+  test("예전 계정 manager(소속 줄에 schoolAuth 없음)는 그 학교 관리자, 소속 줄이 member면 아님", () => {
+    expect(schoolLevelOf(user("manager", [{ school: schoolA }]), schoolA)).toBe("manager");
+    expect(schoolLevelOf(user("manager", [{ school: schoolA, schoolAuth: "member" }]), schoolA)).toBe("member");
+  });
+  test("Alter 도구의 등급 규칙은 같은 함수다(따로 계산하지 않는다)", () => {
+    expect(alterSchoolLevelOf).toBe(schoolLevelOf);
+  });
+});

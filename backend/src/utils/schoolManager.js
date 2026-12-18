@@ -76,6 +76,21 @@ export const isSchoolManager = (user, schoolRef) => {
 };
 
 /**
+ * 그 학교에서의 등급. 계정 등급(owner·admin)이 먼저고, 아니면 isSchoolManager로 학교 관리자인지 본다.
+ * 학교 상세 「사용자」 탭의 등급 열(GET /users?sid=의 schoolLevel)과 Alter 명단 도구가 이 규칙 하나를 쓴다.
+ * 계정 등급 auth만 보면 소속 줄에서 학교 관리자로 지정된 사람이 「멤버」로 보인다(2026-12-18).
+ *
+ * @param {{ auth?: string, schools?: Array<object> } | null | undefined} user
+ * @param {unknown} schoolRef
+ * @returns {"owner"|"admin"|"manager"|"member"}
+ */
+export const schoolLevelOf = (user, schoolRef) => {
+  const auth = String(user?.auth || "");
+  if (auth === "owner" || auth === "admin") return auth;
+  return isSchoolManager(user, schoolRef) ? "manager" : "member";
+};
+
+/**
  * 자원의 학교 필드 중 하나라도 맞으면 그 학교 관리자.
  * admin은 schoolRef가 없어도 true.
  *

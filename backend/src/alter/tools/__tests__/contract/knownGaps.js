@@ -71,20 +71,6 @@ export const KNOWN_GAPS = [
     item: "보호자 연락처",
     why: "일부러 둔 차이. 학생 기록 화면은 볼 권한이 있는 교사에게 이 항목을 연다. 도구(tools/lib/studentRecords.js)는 주소·연락처 같은 개인정보 이름의 항목과 칸을 Alter 대화로 내보내지 않으려고 isPiiArchiveLabel로 항목째 뺀다.",
   },
-  {
-    tool: "search_school_users",
-    persona: "*",
-    side: "tool",
-    item: "ctmanager|학교 관리자|교사||||",
-    why: "계정 등급은 구성원(auth member)이고 이 학교 소속 줄에서 학교 관리자(schoolAuth manager)인 사람. 도구(policy/schoolUserAccess.js schoolLevelOf)는 권한 판정(utils/schoolManager.js isSchoolManager)과 같게 학교 관리자로 적는다. 사용자 탭의 「등급」 열(frontend pages/admin/schools/tab/users/User.tsx key auth)은 계정 등급을 그대로 보여 「멤버」로 나온다. 화면 쪽 표시 버그 후보.",
-  },
-  {
-    tool: "search_school_users",
-    persona: "*",
-    side: "screen",
-    item: "ctmanager|구성원|교사||||",
-    why: "바로 위 항목과 같은 차이의 화면 쪽.",
-  },
   // find_my_form: item은 「양식 이름|화면 상태→도구 상태」(filing.contract.test.js). 상태는 open, closed:까닭, none.
   ...[
     ["teacher", "otherTeacher"].map((persona) => ({
