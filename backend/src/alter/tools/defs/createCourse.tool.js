@@ -260,7 +260,7 @@ const plan = async (ctx, data) => {
 const syllabusApi = async (ctx) => ctx.deps?.syllabusControllers || (await import("../../../controllers/syllabuses.js"));
 
 export default defineTool({
-  name: "create_course",
+  name: "create_course", mcp: "off",
   label: "수업 개설",
   activity: "새 수업을 준비하는 중",
   description:

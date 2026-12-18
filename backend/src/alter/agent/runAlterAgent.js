@@ -357,7 +357,7 @@ export const runAlterAgent = async ({
     draftReview,
     confirmation: result.confirmation || null,
     ask: result.ask || null, outcome: result.outcome || null, // 턴 결과 상태(core/turnOutcome.js): 화면이 「아직 저장하지 않았어요」 줄을 그린다
-    toolNames,
+    toolNames, readStudentData: turnFacts.studentData === true, // 학생 정보 도구(정의의 studentData)를 읽었는가: 예약 알림이 본다
     toolSteps: result.toolSteps,
     // 고리가 멈춘 까닭(core/loopStop.js). 측정 화면과 감사가 "왜 끝까지 못 갔는지"를 센다.
     stop: result.stop || null,

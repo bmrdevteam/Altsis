@@ -20,7 +20,7 @@ const EXCERPT_CHARS = 1200;
 export { libraryQueryTokens };
 
 export default defineTool({
-  name: "search_school_library",
+  name: "search_school_library", mcp: "off",
   label: "학교 자료",
   description: "학교 AI 라이브러리의 지침·참고 자료에서 질문과 맞는 부분을 찾습니다.",
   input: z.object({ query: z.string().max(200) }).strict(),

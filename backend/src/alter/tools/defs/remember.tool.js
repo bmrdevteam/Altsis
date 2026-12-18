@@ -64,7 +64,7 @@ const refusal = (err) => {
 };
 
 const remember = defineTool({
-  name: "remember",
+  name: "remember", mcp: "off",
   label: "기억 저장",
   description:
     "부탁한 선호·맥락을 기억에 저장·고치기·지우기.",

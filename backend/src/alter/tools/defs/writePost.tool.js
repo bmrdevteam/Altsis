@@ -287,7 +287,7 @@ const plan = async (ctx, asked) => {
 const controllers = async (ctx) => ctx.deps?.postControllers || (await import("../../../controllers/posts.js"));
 
 const writePost = defineTool({
-  name: "write_post",
+  name: "write_post", mcp: "off",
   label: "보드 글쓰기",
   activity: "보드에 글 올리는 중",
   description:

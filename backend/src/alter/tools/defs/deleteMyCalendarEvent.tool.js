@@ -38,7 +38,7 @@ const target = (event, scope) =>
   `${SCOPE_WORD[scope]} ${isRecurring(event) ? "반복 일정 전체 " : "일정 "}「${event.title}」 (${eventLabelWithRepeat(event)})`;
 
 export default defineTool({
-  name: "delete_my_calendar_event",
+  name: "delete_my_calendar_event", mcp: "off",
   label: "일정 삭제",
   description:
     "내 일정(학교 관리자는 학교 일정도) 하나를 지웁니다. 반복 일정은 반복 전체를, occurrence(회차 날짜)를 주면 그 회차만 지웁니다.",

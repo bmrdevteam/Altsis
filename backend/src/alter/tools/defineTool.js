@@ -9,6 +9,7 @@ import { fenceArguments, jsonSchemaFromZod } from "./schema.js";
 import { proposeWrite, registerWriteTool } from "./writeConfirm.js";
 import { withNextSteps } from "./lib/afterSaveSteps.js";
 import { checkedPropose } from "./lib/planInput.js";
+import { checkMcpSpec } from "./mcpExposure.js";
 
 const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
 
@@ -30,10 +31,16 @@ const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   commit?: (ctx: object, input: object) => Promise<{ summary: string }>,
  *   verify?: (ctx: object, input: object, done: object) => Promise<{ ok: boolean, note?: string }>,
  *   preread?: (ctx: object, message: string) => Promise<string>,
+ *   mcp: "read" | "off",
+ *   studentData?: boolean,
+ *   needsScreen?: boolean,
+ *   external?: boolean,
+ *   mcpRedact?: string[],
  * }} spec
  *
  * 저장하는 도구(meta.kind "write")는 handler를 직접 두지 않는다. propose는 카드 문구만 만들고,
  * commit은 사용자가 확인 카드를 누른 뒤에만 불린다.
+ * MCP(학교 밖 AI 앱)로 내보낼지는 mcp 칸에 반드시 적는다. 규칙은 mcpExposure.js 한 곳이다.
  */
 export const defineTool = (spec) => {
   if (!NAME_RE.test(String(spec?.name || ""))) {
@@ -127,7 +134,14 @@ export const defineTool = (spec) => {
     handler: writes ? (ctx, input) => proposeWrite(tool, ctx, input) : spec.handler,
     parameters,
     arguments: fenceArguments(parameters),
+    // MCP 내보내기와 학생 정보·화면·외부 글 표시(mcpExposure.js). 예약 알림·외부 도구 막기도 같은 칸을 본다.
+    mcp: spec.mcp,
+    studentData: spec.studentData === true,
+    needsScreen: spec.needsScreen === true,
+    external: spec.external === true,
+    mcpRedact: Array.isArray(spec.mcpRedact) ? [...spec.mcpRedact] : [],
   };
+  checkMcpSpec(spec.name, spec, tool);
   if (writes) registerWriteTool(tool);
   return tool;
 };
