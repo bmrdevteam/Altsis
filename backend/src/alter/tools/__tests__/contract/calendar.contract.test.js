@@ -53,9 +53,9 @@ const screenWeek = async (person) => {
 };
 
 /** 화면 키에서 화면에만 있는 알려진 차이를 빼고 도구에만 있는 차이를 더한 것 = 도구가 보여야 할 키. */
-const expected = (screenKeys, tool, person) => {
-  const screenOnly = gapsFor(tool, person, "screen");
-  return sorted([...screenKeys.filter((key) => !screenOnly.includes(key)), ...gapsFor(tool, person, "tool")]);
+const expected = (screenKeys, tool, person, part) => {
+  const screenOnly = gapsFor(tool, person, "screen", part);
+  return sorted([...screenKeys.filter((key) => !screenOnly.includes(key)), ...gapsFor(tool, person, "tool", part)]);
 };
 
 beforeAll(async () => {
@@ -76,7 +76,7 @@ describe.each(TEACHERS)("get_calendar ↔ 캘린더 화면의 학교 일정 (%s)
       ...(out.routine || []).flatMap((r) => r.times.map((time) => `${r.title}|${time}`)),
     ]);
     const screen = await screenWeek(person);
-    expect(keys).toEqual(expected(screen.school, "get_calendar", person));
+    expect(keys).toEqual(expected(screen.school, "get_calendar", person, "school"));
   });
 });
 
@@ -92,11 +92,11 @@ describe.each(TEACHERS)("get_my_calendar ↔ 캘린더 화면 (%s)", (person) =>
   const toolKeys = (kind) => sorted((out.events || []).filter((e) => e.kind === kind).map((e) => `${e.title}|${e.start}`));
 
   test("개인 일정이 화면과 같다(알려진 차이만 허용)", () => {
-    expect(toolKeys("personal")).toEqual(expected(screen.personal, "get_my_calendar", person));
+    expect(toolKeys("personal")).toEqual(expected(screen.personal, "get_my_calendar", person, "personal"));
   });
 
   test("학교 일정이 화면과 같다(알려진 차이만 허용)", () => {
-    expect(toolKeys("school")).toEqual(expected(screen.school, "get_my_calendar", person));
+    expect(toolKeys("school")).toEqual(expected(screen.school, "get_my_calendar", person, "school"));
   });
 });
 
