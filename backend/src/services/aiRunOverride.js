@@ -40,9 +40,27 @@ export const parseAiRunOverride = (input = {}) => {
   return Object.keys(out).length ? out : null;
 };
 
-/** fn을 덮어쓰기 안에서 부른다. 덮어쓰기가 없으면 그냥 부른다. */
+/**
+ * fn을 덮어쓰기 안에서 부른다. 덮어쓰기가 없으면 그냥 부른다.
+ * 덮어쓴 턴에서 제공자가 낸 오류는 providerErrors에 모은다(측정 요약이 「AI 생성 실패」 대신 까닭을 보이게).
+ */
 export const withAiRunOverride = (override, fn) =>
-  override && (override.model || override.effort) ? store.run(Object.freeze({ ...override }), fn) : fn();
+  override && (override.model || override.effort) ? store.run({ ...override, providerErrors: [] }, fn) : fn();
+
+/** 키 조각처럼 보이는 글은 가린다(요약이 공개 로그에 찍힌다). */
+const maskSecrets = (text) => String(text || "").replace(/\b(sk|key|org|proj)-[A-Za-z0-9_*.-]+/gi, "$1-…");
+
+/**
+ * 제공자 HTTP 오류를 측정 턴에 적어 두고 그대로 돌려준다(aiProvider throwHttpError). 측정 밖에서는 아무것도 하지 않는다.
+ * @template {Error & { status?: number, apiMessage?: string }} E
+ * @param {E} err
+ * @returns {E}
+ */
+export const noteRunError = (err) => {
+  const list = store.getStore()?.providerErrors;
+  if (list && list.length < 5) list.push(maskSecrets(`${err?.status || ""} ${err?.apiMessage || ""}`.trim()).slice(0, 200));
+  return err;
+};
 
 /** 지금 턴의 덮어쓰기(측정 밖이면 null). */
 export const aiRunOverride = () => store.getStore() || null;
