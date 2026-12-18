@@ -1,26 +1,27 @@
 /**
  * 외부 응답만으로는 쓰기 카드를 만들지 않는다(#880 Q4).
  */
-import { getTool, runTool } from "../../registry.js";
-import { EXTERNAL_TOOLS, asksToAct, externalOnlyWrite, noteExternalRead } from "../externalGuard.js";
+import { getTool, listTools, runTool } from "../../registry.js";
+import { asksToAct, externalOnlyWrite, noteExternalRead } from "../externalGuard.js";
 
 describe("외부 글만으로 쓰기 막기", () => {
   it("학교 밖 글을 돌려주는 도구가 성공하면 턴에 표시한다", () => {
     const turnFacts = {};
-    noteExternalRead({ name: "web_search" }, { turnFacts }, { summary: "결과" });
+    noteExternalRead(getTool("web_search"), { turnFacts }, { summary: "결과" });
     expect(turnFacts.externalRead).toBe(true);
     const failed = {};
-    noteExternalRead({ name: "call_external_tool" }, { turnFacts: failed }, { error: "EXTERNAL_ERROR" });
+    noteExternalRead(getTool("call_external_tool"), { turnFacts: failed }, { error: "EXTERNAL_ERROR" });
     expect(failed.externalRead).toBeUndefined();
     const school = {};
-    noteExternalRead({ name: "read_board_posts" }, { turnFacts: school }, { summary: "글" });
+    noteExternalRead(getTool("read_board_posts"), { turnFacts: school }, { summary: "글" });
     expect(school.externalRead).toBeUndefined();
   });
 
   it("외부 도구는 모두 등록된 읽기 도구이고 결과를 외부 글로 다룬다", () => {
-    for (const name of EXTERNAL_TOOLS) {
-      const tool = getTool(name);
-      expect([name, Boolean(tool), tool?.readOnly, tool?.untrustedOutput]).toEqual([name, true, true, true]);
+    const external = listTools().filter((tool) => tool.external);
+    expect(external.map((tool) => tool.name).sort()).toEqual(["call_external_tool", "get_google_calendar", "get_google_drive_file", "web_search"]);
+    for (const tool of external) {
+      expect([tool.name, tool.readOnly, tool.untrustedOutput]).toEqual([tool.name, true, true]);
     }
   });
 

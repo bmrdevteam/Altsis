@@ -281,7 +281,7 @@ const plan = async (ctx, data) => {
 };
 
 export default defineTool({
-  name: "manage_season",
+  name: "manage_season", mcp: "off",
   label: "학기 준비",
   activity: "학기 준비 카드 만드는 중",
   description:

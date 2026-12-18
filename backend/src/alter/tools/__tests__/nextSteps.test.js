@@ -12,6 +12,7 @@ const message = "공지 글 써서 학부모 보드에 올리고 공개로 바�
 const commit = jest.fn(async () => ({ summary: "글을 저장했습니다." }));
 const writeTool = defineTool({
   name: "test_plan_write",
+  mcp: "off",
   label: "테스트 쓰기",
   description: "테스트",
   input: z.object({ title: z.string().min(1) }).strict(),

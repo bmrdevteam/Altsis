@@ -93,7 +93,7 @@ export const calendarByDay = (items, from, to) => {
 };
 
 export default defineTool({
-  name: "get_my_calendar",
+  name: "get_my_calendar", mcp: "read", studentData: false,
   label: "내 일정",
   description:
     "본인 일정(개인·수업, 교사는 학교 일정도)을 기간으로 시간순으로 읽습니다. title을 주면 그 제목의 일정만 찾습니다. 고칠 수 있는 일정에 수정·삭제용 id가 붙습니다.",

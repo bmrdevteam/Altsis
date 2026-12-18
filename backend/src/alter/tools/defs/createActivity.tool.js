@@ -66,7 +66,7 @@ export const sameTitleNote = (row) => {
 };
 
 const createActivity = defineTool({
-  name: "create_activity",
+  name: "create_activity", mcp: "off",
   label: "활동 만들기",
   activity: "활동 만드는 중",
   description:

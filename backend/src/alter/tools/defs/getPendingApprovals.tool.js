@@ -53,8 +53,14 @@ export const waitingOnTeachersNote = (courseItems = []) => {
   return ` 내가 개설한 수업 ${titles.length}개(${titles
     .slice(0, 6)
     .map((title) => `「${title}」`)
-    .join(", ")})는 내 결재가 아니라 담당 교사 확인을 기다립니다. 개설 수업의 「미승인」은 담당 교사 본인이 수업 확인을 눌러야 바뀌고, 개설한 사람이나 Alter가 대신 승인할 수 없습니다. 시간 겹침·강의실·정원·담당 교사는 화면의 개설 수업 목록(get_current_screen)이나 get_my_courses로 점검해 표로 답하고, 승인은 담당 교사에게 확인을 부탁하는 일이라고 말하세요.`;
+    .join(", ")})는 내 결재가 아니라 담당 교사 확인을 기다립니다. 개설 수업의 「미승인」은 담당 교사 본인이 수업 확인을 눌러야 바뀌고, 개설한 사람이나 Alter가 대신 승인할 수 없습니다.`;
 };
+
+/** 담당 교사 확인을 기다리는 수업이 있을 때 모델에게만 주는 다음 할 일(followUp). 도구 이름이 들어 MCP에는 나가지 않는다. */
+export const waitingOnTeachersFollowUp = (courseItems = []) =>
+  waitingCourses(courseItems).length
+    ? "시간 겹침·강의실·정원·담당 교사는 화면의 개설 수업 목록(get_current_screen)이나 get_my_courses로 점검해 표로 답하고, 승인은 담당 교사에게 확인을 부탁하는 일이라고 말하세요."
+    : "";
 
 const clamp = (value) => {
   const n = Number(value);
@@ -83,7 +89,7 @@ const project = (item) => {
 };
 
 export default defineTool({
-  name: "get_pending_approvals",
+  name: "get_pending_approvals", mcp: "read", studentData: true, mcpRedact: ["respondent"],
   label: "결재 대기",
   description: "내가 승인해야 하는 양식 결재와 수업 확인 목록만(제출 본문 없음).",
   input: z
@@ -121,10 +127,15 @@ export default defineTool({
       const others = waitingOnTeachersNote(courseResult?.items);
       // 내 수업 확인은 내가 담당 교사라 confirm_course 카드로 승인할 수 있다(#1159 P0-4). 결재 카드(decide_approvals)로 보내지 않는다.
       const mineCourses = items.filter((item) => item.source === "course").length;
-      const courseNote = mineCourses ? ` 수업 확인 ${mineCourses}건은 내가 담당 교사인 수업이라 confirm_course 카드로 승인할 수 있습니다.` : "";
-      const head = items.length ? `결재 대기 ${items.length}건${note ? `.${note}` : ""}${courseNote}` : "결재 대기 없음";
+      const courseNote = mineCourses ? ` 수업 확인 ${mineCourses}건은 내가 담당 교사인 수업입니다.` : "";
+      const head = items.length ? `결재 대기 ${items.length}건.${courseNote}` : "결재 대기 없음";
+      // 도구 이름이 든 다음 할 일은 summary가 아니라 followUp에 둔다(MCP는 followUp을 내보내지 않는다, mcp/server.js).
+      const followUp = [note.trim(), mineCourses ? "수업 확인은 confirm_course 카드로 승인할 수 있습니다." : "", waitingOnTeachersFollowUp(courseResult?.items)]
+        .filter(Boolean)
+        .join(" ");
       return {
         summary: `${head}${others}`,
+        ...(followUp ? { followUp } : {}),
         ...(note || others || courseNote ? { display: items.length ? `결재 대기 ${items.length}건` : "결재 대기 없음" } : {}),
         ...(others ? { waitingOnTeachers: waitingCourses(courseResult?.items) } : {}),
         count: items.length,
