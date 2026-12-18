@@ -4728,7 +4728,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.content} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} /></>
+                <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} /></>
               ) : <div className={style.msgText}>{msg.content}</div>
             ) : null}
             <SkillDraftResult
