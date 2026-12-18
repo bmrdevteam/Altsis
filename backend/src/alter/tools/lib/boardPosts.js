@@ -3,7 +3,7 @@
  * 보드는 내가 구성원인 것(isBoardMember, 댓글 권한도 같다), 글은 열람 권한(canUserSeePost)을 통과한 것.
  */
 
-import { canUserSeePost, getUserRoleInSeason, isBoardMember } from "../../../services/boards.js";
+import { canUserSeePost, getUserRoleInSeason, isBoardMember, withPostVisibilityFields } from "../../../services/boards.js";
 import { quoteWith } from "../../core/particle.js";
 import { boardLabel, isOffList, loadManageableBoards, pickBoard } from "./boardTargets.js";
 import { missingBoardAsk } from "./saidBoard.js";
@@ -87,7 +87,8 @@ export const findPosts = async (ctx, filter, limit, { newest = false } = {}) => 
   const { Post } = await import("../../../models/index.js");
   return Post(ctx.academyId)
     .find({ ...filter, isActive: true })
-    .select("board title content isDraft isPinned author authorId authorName permissionRead viewCount createdAt updatedAt")
+    // 열람 판정 필드는 앱이 정한 목록을 그대로 더한다(손으로 적은 목록이 targetAudience를 빠뜨렸었다).
+    .select(withPostVisibilityFields("title content isPinned authorName viewCount createdAt updatedAt"))
     .sort(newest ? { createdAt: -1 } : { isPinned: -1, createdAt: -1 })
     .limit(limit)
     .lean();
