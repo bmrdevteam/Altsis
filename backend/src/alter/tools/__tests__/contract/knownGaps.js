@@ -88,6 +88,29 @@ export const KNOWN_GAPS = [
     item: "1학기 회고|공개|1",
     why: "지난 학기 보드(scope season)의 역할을 화면(controllers/altForms.js find, getUserRoleInSeason)은 그 학기 등록으로 정해, 그 학기에 등록이 없는 교사에게는 교사 그룹 보드라도 활동이 없다. 도구(tools/lib/activityPairs.js)는 지금 학기의 역할(ctx.registration.role)로 보아 교사 그룹 멤버로 활동을 보여 준다.",
   })),
+  {
+    tool: "read_board_posts",
+    persona: "student",
+    side: "tool",
+    part: "lit",
+    item: "교사용 채점 기준",
+    why: "옛 대상 지정(targetAudience 「교사」)만 있고 읽을 사람 지정(permissionRead)이 없는 글. 화면(controllers/posts.js find → services/boards.js canUserSeePost)은 targetAudience로 걸러 학생에게 보이지 않는다. 도구(tools/lib/boardPosts.js findPosts)는 select에 targetAudience를 넣지 않아 canUserSeePost가 「대상 없음 = 전체 공개」로 보고 학생에게도 보여 준다. 버그 후보.",
+  },
+  ...["teacher", "otherTeacher"].map((persona) => ({
+    tool: "read_board_posts",
+    persona,
+    side: "tool",
+    part: "team",
+    item: "관리자만 공지",
+    why: "옛 대상 지정(targetAudience 「관리자」) 글. 바로 위 항목과 같은 원인으로 도구는 학교 관리자가 아닌 보드 구성원에게도 보여 준다. 버그 후보.",
+  })),
+  {
+    tool: "get_student_records",
+    persona: "*",
+    side: "screen",
+    item: "보호자 연락처",
+    why: "일부러 둔 차이. 학생 기록 화면은 볼 권한이 있는 교사에게 이 항목을 연다. 도구(tools/lib/studentRecords.js)는 주소·연락처 같은 개인정보 이름의 항목과 칸을 Alter 대화로 내보내지 않으려고 isPiiArchiveLabel로 항목째 뺀다.",
+  },
 ];
 
 /**
