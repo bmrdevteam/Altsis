@@ -8,6 +8,7 @@
  *  - 서버가 다시 뜨면(반영) 돌던 회차는 멈춘다. 상태를 볼 때 interrupted로 보이고, resume으로 남은 문제만 이어 돈다.
  *  - 턴은 runTurn으로 부른다(서버의 Alter 턴 처리기를 저장 없이(persist: false) 그대로 부름). 카드는 누르지 않는다.
  */
+import { createHash } from "crypto";
 import { runEvalCase } from "./caseRun.js";
 import { altOf } from "./liveEval.js";
 import { summarizeQuality } from "./qualityScore.js";
@@ -130,11 +131,22 @@ const groupPass = (results, key) => {
   return by;
 };
 
-/** 떨어진 문제가 부른 도구 차례: 이름과 오류 코드만(답·도구 결과 글은 넣지 않는다). */
+/**
+ * 오류 도구의 까닭 표: 글은 싣지 않고, 까닭에 든 영문 인자 이름(스키마 칸·선택 값)과 까닭 글의 짧은 지문만 싣는다(#1927 12-19:
+ * 같은 INVALID_INPUT이 어느 칸 때문인지 공개 로그로 가리려고). 지문은 후보 문구를 같은 방법으로 견주어 맞히는 데 쓴다.
+ */
+export const whyTag = (why) => {
+  const text = String(why || "");
+  if (!text) return "";
+  const names = [...new Set(text.match(/\b[a-z][A-Za-z0-9_]{1,29}\b/g) || [])].slice(0, 4);
+  return `(${[...names, `#${createHash("sha1").update(text).digest("hex").slice(0, 6)}`].join(",")})`;
+};
+
+/** 떨어진 문제가 부른 도구 차례: 이름과 오류 코드, 오류면 까닭 표만(답·도구 결과 글은 넣지 않는다). */
 const toolTrail = (r) =>
   (r.turns || [])
-    .flatMap((t) => [...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
-    .map((x) => cut(String(x), 60))
+    .flatMap((t) => [...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}${whyTag(x.summary)}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
+    .map((x) => cut(String(x), 90))
     .slice(0, 20);
 
 /** 공개해도 되는 작은 요약: 숫자와 실패 문제 id·까닭만. 답 원문은 넣지 않는다. */
