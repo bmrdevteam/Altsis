@@ -76,3 +76,29 @@ export const describeInputIssue = (error) => {
   if (HANGUL_RE.test(own)) return own;
   return describe(issue);
 };
+
+/**
+ * 쓰기 도구 입력을 읽되, 틀린 것이 도구에 없는 인자나 빠져도 되는 칸의 잘못된 선택 값뿐이면 그 칸만 빼고 읽는다(#1927).
+ * 2026-12-19 regress rg-steps-board-three: 「비공개 보드를 만들고…」에 모델이 manage_board에 없는 공개 여부 값을 넣어
+ * INVALID_INPUT으로 돌아왔고, 다시 부를 때 남은 일(next_steps)까지 빼서 카드 뒤 단계가 사라졌다.
+ * 뺀 칸은 기본값으로 카드를 만들고(카드는 저장할 값을 그대로 보이고 사용자가 누름), 모델에게만 무엇을 뺐는지 알린다(note).
+ * @returns {{ success: true, data: object, note: string } | { success: false, error: unknown }}
+ */
+export const parseLenient = (schema, input) => {
+  const first = schema.safeParse(input);
+  if (first.success) return { success: true, data: first.data, note: "" };
+  const issues = first.error?.issues || [];
+  const top = (issue) => (Array.isArray(issue.path) ? issue.path.length : 0) <= 1;
+  if (!issues.length || !issues.every((issue) => top(issue) && ["unrecognized_keys", "invalid_value"].includes(issue.code))) return first;
+  const dropped = issues.flatMap((issue) => (issue.code === "unrecognized_keys" ? (issue.keys || []).map(String) : [String(issue.path?.[0] ?? "")])).filter(Boolean);
+  if (!dropped.length) return first;
+  const kept = Object.fromEntries(Object.entries(input || {}).filter(([key]) => !dropped.includes(key)));
+  const again = schema.safeParse(kept);
+  if (!again.success) return first;
+  const shown = dropped.map((key) => `${key}=${JSON.stringify(input[key])}`.slice(0, 60)).join(", ");
+  return {
+    success: true,
+    data: again.data,
+    note: `이 도구가 받지 않는 값은 빼고 카드를 만들었습니다(${shown}). 사용자가 그것을 원했다면 이 카드로는 되지 않으니 답에서 그대로 밝히세요.`,
+  };
+};
