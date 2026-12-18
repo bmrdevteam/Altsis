@@ -6,6 +6,7 @@
 const mockRun = jest.fn();
 const mockTouch = jest.fn(async () => ({}));
 const mockCarried = jest.fn(async () => []);
+const mockAppend = jest.fn();
 
 jest.mock("../../src/services/aiSkills.js", () => ({
   SKILL_IDS: { AGENT: "agent", CHAT: "chat", SEARCH: "school-search" },
@@ -16,7 +17,7 @@ jest.mock("../../src/services/aiSkills.js", () => ({
 }));
 jest.mock("../../src/services/alterConversations.js", () => ({
   appendAlterTurnOrStartNew: async () => ({ conversation: { _id: "c9" } }),
-  appendAlterTurn: async () => ({ conversation: { _id: "c9" } }),
+  appendAlterTurn: async (...args) => (await mockAppend(...args)) || { conversation: { _id: "c9" } },
   setAlterConversationStatus: jest.fn(),
   touchAlterConversationWorking: (...args) => mockTouch(...args),
 }));
@@ -108,4 +109,31 @@ test("이어지는 대화에서 앞 턴의 글 첨부를 다시 읽어 이번 �
   );
   expect(mockCarried).toHaveBeenLastCalledWith({ academyId: "a1", userId: "u1", conversationId: "64b0000000000000000000c9", attachments: [] });
   expect(mockRun.mock.calls.at(-1)[0].context.carriedAttachments).toEqual(carried);
+});
+
+test("생각 과정 단계 줄을 화면에 보낸 문구 그대로 답과 함께 저장한다", async () => {
+  mockRun.mockImplementation(async ({ onEvent }) => {
+    onEvent("step", { message: "요청 살피는 중..." });
+    onEvent("tool", { name: "roster", label: "학생 명단", status: "running" });
+    onEvent("tool", { name: "roster", label: "학생 명단", status: "done", summary: "12명" });
+    return { skill: "agent", text: "명단을 확인했습니다.", links: [] };
+  });
+  const res = stream();
+  await runAlter(
+    {
+      user: { _id: "u1", academyId: "a1", auth: "teacher" },
+      body: { season: "64b0000000000000000000a1", skill: "agent", message: "우리 반 명단 보여 줘", context: {} },
+    },
+    res
+  );
+  // 도구 줄은 서버가 정한 문구(text)를 같이 보낸다. 화면과 저장본이 같은 문구가 된다.
+  const toolDone = res.writes.find((w) => w.startsWith("event: tool") && w.includes('"done"'));
+  expect(toolDone).toContain('"text":"학생 명단: 12명"');
+  expect(mockAppend).toHaveBeenCalledTimes(1);
+  expect(mockAppend.mock.calls[0][0].thinking).toEqual([
+    "설정 확인 중...",
+    "요청 살피는 중...",
+    "학생 명단 조회 중…",
+    "학생 명단: 12명",
+  ]);
 });

@@ -18,6 +18,13 @@ export const compactSteps = (steps: string[]) =>
     .filter(Boolean)
     .filter((step, index, list) => index === 0 || list[index - 1] !== step);
 
+/** 서버에 저장된 생각 과정을 말풍선용으로. 줄이 없으면(예전 답) undefined. */
+export const storedThinking = (value: unknown): string[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const list = compactSteps(value.filter((step): step is string => typeof step === "string"));
+  return list.length ? list : undefined;
+};
+
 const ThinkingLine = ({ steps, live = false }: Props) => {
   const [open, setOpen] = useState(false);
   const listId = useId();
