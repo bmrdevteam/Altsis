@@ -6,9 +6,9 @@ describe("storedRowToMessage (저장된 메시지 → 말풍선)", () => {
       _id: "m1",
       role: "assistant",
       content: "확인했습니다.",
-      thinking: ["설정 확인 중...", "설정 확인 중...", "명단: 3명"],
+      thinking: ["명단 찾는 중...", "명단 찾는 중...", "명단: 3명"],
     });
-    expect(msg.thinking).toEqual(["설정 확인 중...", "명단: 3명"]);
+    expect(msg.thinking).toEqual(["명단 찾는 중...", "명단: 3명"]);
   });
 
   it("생각 과정이 없는 예전 답과 사용자 말에는 붙이지 않는다", () => {
