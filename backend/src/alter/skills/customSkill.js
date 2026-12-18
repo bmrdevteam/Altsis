@@ -5,12 +5,11 @@
  */
 
 import { MAX_AGENT_TOOL_STEPS, MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
-import { neutralizeFences } from "../core/safety.js";
+import { escapeDataText } from "../core/untrusted.js";
 import { isCustomSkillTool } from "./customSkillTools.js";
 
-/** 꺾쇠는 비슷한 글자로 바꿔 태그를 만들 수 없게 하고, 펜스는 마지막에 지운다. */
-const escapeProcedure = (text) =>
-  neutralizeFences(String(text || "").replace(/</g, "‹").replace(/>/g, "›"));
+/** 꺾쇠는 비슷한 글자로 바꿔 태그를 만들 수 없게 하고, 펜스는 무디게 한다(core/untrusted.js 한 곳). */
+const escapeProcedure = (text) => escapeDataText(text || "");
 
 /** 이름은 한 줄, 따옴표·괄호 없이. 절차 블록 안에 넣는다. */
 const escapeName = (name) =>

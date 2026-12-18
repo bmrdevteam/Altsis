@@ -161,7 +161,7 @@ const WRITE_VERB_RE =
 export const asksToWrite = (message) => WRITE_VERB_RE.test(String(message || ""));
 
 // 저장·보내기·바꾸기 동사(tools/lib/externalGuard.js에서 옮김). 「알려 줘」는 읽어 달라는 말이라 넣지 않는다.
-const CHANGE_VERB_RE =
+export const CHANGE_VERB_RE =
   /(올려|올리|등록|저장|적어|보내|전송|넣|잡아|잡기|예약|기록|남겨|남기|지워|삭제|취소|옮겨|변경|연장|미뤄|당겨|공지|답장|댓글|달아|공유|초대|채점|승인|반려|기억|설정|켜|꺼|걸어|맞춰)|\b(save|post|send|share|schedule|book|delete|cancel|record|remember|update|set|approve)\b/i;
 
 /** 이번 말이 무언가를 쓰거나 저장·보내기·바꾸기를 시키는가. */
