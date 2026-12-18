@@ -1,4 +1,6 @@
-import { saysCannot } from "../cannotWords.js";
+import { CANNOT_RE } from "../cannotAnswer.js";
+
+const saysCannot = (text) => CANNOT_RE.test(text);
 
 // 2026-12-19 테트리스 사례: 「게임은 만들 수 없습니다」를 못 한다는 답으로 알아보지 못해 되돌림·측정이 모두 놓쳤다.
 describe("못 한다는 말", () => {

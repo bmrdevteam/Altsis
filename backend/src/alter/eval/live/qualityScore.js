@@ -3,7 +3,7 @@
  * 사람이나 판정 모델에게 넘긴다. 결과물(답·초안·카드)과 호출한 도구 이름만 입력으로 받는다.
  */
 
-import { CANNOT_RE } from "../../core/cannotWords.js";
+import { CANNOT_RE } from "../../agent/cannotAnswer.js";
 import { DEFAULT_RUBRIC, DOMAINS } from "./qualityCases.js";
 
 
