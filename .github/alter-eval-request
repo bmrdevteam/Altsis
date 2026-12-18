@@ -1,2 +1,2 @@
 /alter-eval set=regress only=rg-steps-board-three
-# 보드 세 단계: 도구 오류 까닭 보기(12-19)
+# 보드 세 단계: 받지 않는 값 빼고 카드(#2103) 뒤 다시(12-19)
