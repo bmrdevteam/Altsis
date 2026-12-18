@@ -158,6 +158,10 @@ describe("create_activity", () => {
     // 말로 물으라 돌려주지 않고 코드가 고르는 카드를 낸다(기준선 r7·r8 activity-parent-survey 고리 멈춤).
     expect(plan.ask.question).toBe("어느 보드에 만들까요?");
     expect(plan.ask.options.map((o) => o.label)).toEqual(expect.arrayContaining(["2학년 과학", "3반 담임"]));
+    // 문항은 버리지 않는다: 보드를 묻는 답에 초안(문항·보기·정답)을 먼저 보인다(2026-12-18 luna 6단계 내용 통과 0/12).
+    expect(plan.ask.lead).toMatch(/퀴즈 「광합성 확인 퀴즈」를 이렇게 준비했어요\(아직 저장하지 않았어요\)/);
+    expect(plan.ask.lead).toMatch(/1\. \[객관식\] 광합성이 일어나는 곳은\? · 보기: 엽록체 \/ 미토콘드리아 \/ 핵 · 정답: 엽록체/);
+    expect(plan.ask.lead).toMatch(/3\. \[단답\] 오늘 배운 점을 한 줄로/);
   });
 
   test("명세 오류는 저장 전에 모델에게 돌려보낸다", async () => {
