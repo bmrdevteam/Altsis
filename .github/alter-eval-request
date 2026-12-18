@@ -1,2 +1,2 @@
 /alter-eval set=regress only=rg-steps-board-three
-# 보드 세 단계: 돌려보내진 호출의 남은 단계 이어 받기(#2106) 뒤 다시(12-19)
+# 보드 세 단계: 입력 오류 칸 이름 읽기(#2110 뒤, 12-19)
