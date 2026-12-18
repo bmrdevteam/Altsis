@@ -24,6 +24,11 @@ import { tableCellStyleAttributes } from "./tableCellAttributes";
 import { StyledTable } from "./tableMarkdown";
 import { AlignedHeading, AlignedParagraph } from "./extensions/alignedBlocks";
 import { StyledTextStyle } from "./extensions/styledTextStyle";
+import {
+  ReadonlyCallout,
+  ReadonlyHeadingIds,
+  ReadonlyMention,
+} from "./extensions/readonlyBlocks";
 
 export type CreateMarkdownExtensionsOptions = {
   /** false면 슬래시·플레이스홀더 없이 조회용 스키마만 구성 */
@@ -87,6 +92,8 @@ export const createMarkdownExtensions = (
       bulletListMarker: "-",
       transformPastedText: true,
       transformCopiedText: false,
+      // 읽기 전용 보기는 예전 게시글 보기처럼 글 속 주소를 링크로 보여 준다.
+      linkify: !editable,
     }),
     TaskList,
     TaskItem.configure({ nested: true }),
@@ -148,6 +155,12 @@ export const createMarkdownExtensions = (
         suggestion: createMentionSuggestion(searchMentionUsers),
       })
     );
+  }
+
+  if (!editable) {
+    // 읽기 전용 보기: 콜아웃 상자, 멘션 칩, 제목 id (prepareReadonlyMarkdown과 짝)
+    extensions.push(ReadonlyCallout, ReadonlyHeadingIds);
+    if (!searchMentionUsers) extensions.push(ReadonlyMention);
   }
 
   return extensions;

@@ -1,5 +1,6 @@
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import DocumentViewerSetting from "./DocumentViewerSetting";
 
 type Props = {
   academyData: any;
@@ -93,6 +94,10 @@ const BoardSettings = (props: Props) => {
             </Button>
           </div>
         </div>
+        <DocumentViewerSetting
+          academyData={props.academyData}
+          setAcademyData={props.setAcademyData}
+        />
       </div>
     </div>
   );

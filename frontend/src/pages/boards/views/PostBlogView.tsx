@@ -3,7 +3,7 @@ import { TPost, TPostAttachment } from "types/post";
 import { TBoard } from "types/board";
 import { TComment } from "types/comment";
 import { replyParentId, threadComments } from "../commentThread";
-import { MarkdownViewer } from "components/markdown";
+import { DocumentView } from "components/markdown";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -217,7 +217,7 @@ const PostStreamCard = ({
                 : ""
             }`}
           >
-            <MarkdownViewer content={processedContent} allowHtmlApp />
+            <DocumentView content={processedContent} />
           </div>
           {isContentOverflow && (
             <button

@@ -23,7 +23,7 @@ import abStyle from "./altBoard/altBoard.module.scss";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import Textarea from "components/textarea/Textarea";
-import { MarkdownViewer } from "components/markdown";
+import { DocumentView } from "components/markdown";
 
 import { TPost, TPostAttachment } from "types/post";
 import { TBoard } from "types/board";
@@ -769,7 +769,7 @@ const PostPid = ({
         )}
 
         <div ref={contentPrintRef} style={{ minHeight: "300px" }}>
-          <MarkdownViewer content={processedContent} allowHtmlApp />
+          <DocumentView content={processedContent} />
         </div>
 
         {/* 첨부 (파일 + 설문) */}

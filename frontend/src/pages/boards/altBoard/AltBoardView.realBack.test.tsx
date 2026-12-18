@@ -87,6 +87,8 @@ jest.mock("components/markdown", () => ({
   default: () => null,
   MarkdownEditor: () => null,
   MarkdownViewer: () => null,
+  MarkdownWysiwygView: () => null,
+  DocumentView: () => null,
 }));
 jest.mock("./AltFormBuilder", () => ({
   __esModule: true,
