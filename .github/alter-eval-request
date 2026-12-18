@@ -1,2 +1,1 @@
-/alter-eval set=baseline model=gpt-6-luna effort=none
-# luna 추론 강도 6단계 측정(사용자 「6단계 전부」, 오늘만 상한 1300 Alt): none
+/alter-eval set=regress only=rg-steps-three,rg-steps-board-three,rg-steps-batched
