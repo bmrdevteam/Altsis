@@ -164,6 +164,30 @@ describe("create_activity", () => {
     expect(plan.ask.lead).toMatch(/3\. \[단답\] 오늘 배운 점을 한 줄로/);
   });
 
+  test("종류는 사용자 말이 정한다: 「퀴즈」라 했는데 kind를 비우면 퀴즈로 정해 정답을 요구한다(2026-12-19 activity-reading-quiz)", async () => {
+    const message = "'어린 왕자' 독서 확인 퀴즈 활동 만들어 줘. 객관식 3문항, 서술형 1문항";
+    const noKey = { title: "'어린 왕자' 독서 확인 퀴즈", questions: [{ label: "어린 왕자가 그려 달라고 한 것은?", type: "radio", options: ["양", "집"] }, { label: "느낀 점", type: "textarea" }] };
+    const bare = await createActivity.propose(ctx({ userMessage: message }), { ...noKey, board: "2학년 과학" });
+    expect(bare.error).toBe("INVALID_INPUT");
+    expect(bare.summary).toMatch(/kind를 quiz\(퀴즈\)로 정했습니다.*정답이 없습니다/);
+    // 모델이 general로 적어도 같다.
+    expect((await createActivity.propose(ctx({ userMessage: message }), { ...noKey, kind: "general", board: "2학년 과학" })).error).toBe("INVALID_INPUT");
+    const keyed = { ...noKey, questions: [{ ...noKey.questions[0], answer: "양" }, noKey.questions[1]] };
+    const plan = await createActivity.propose(ctx({ userMessage: message }), { ...keyed, board: "2학년 과학" });
+    expect(plan.input.kind).toBe("quiz");
+    expect(plan.summary).toMatch(/퀴즈/);
+  });
+
+  test("말로 종류를 정하지 않는 때: 모델이 정한 종류, 고르는 문항 없는 퀴즈, 종류 이름이 둘", async () => {
+    const survey = { title: "학부모 만족도 설문", questions: [{ label: "만족하시나요?", type: "rating" }] };
+    const said = await createActivity.propose(ctx({ userMessage: "학부모 만족도 설문 활동 만들어 줘" }), { ...survey, board: "2학년 과학" });
+    expect(said.input.kind).toBe("survey");
+    const essay = { title: "독서 퀴즈", questions: [{ label: "줄거리를 쓰세요", type: "textarea" }] };
+    expect((await createActivity.propose(ctx({ userMessage: "독서 퀴즈 만들어 줘" }), { ...essay, board: "2학년 과학" })).input.kind).toBeUndefined();
+    expect((await createActivity.propose(ctx({ userMessage: "퀴즈랑 설문 만들어 줘" }), { ...survey, title: "묶음", board: "2학년 과학" })).input.kind).toBeUndefined();
+    expect((await createActivity.propose(ctx({ userMessage: "독서 퀴즈 만들어 줘" }), { ...essay, kind: "assessment", board: "2학년 과학" })).input.kind).toBe("assessment");
+  });
+
   test("명세 오류는 저장 전에 모델에게 돌려보낸다", async () => {
     const plan = await createActivity.propose(ctx(), { ...quiz, board: "2학년 과학", questions: [{ ...quiz.questions[0], answer: "핵막" }] });
     expect(plan).toMatchObject({ error: "INVALID_INPUT", redo: true });
