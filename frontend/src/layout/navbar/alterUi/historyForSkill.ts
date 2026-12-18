@@ -1,7 +1,7 @@
 import { TAlterSkillId } from "contexts/alterContext";
 import { isDraftPrepSkill, SKILL_LABEL } from "./draftUi";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
-import { draftBodyForHistory } from "./draftHistory";
+import { draftBodyForHistory, draftHistoryChars } from "./draftHistory";
 import { agentHistoryWindow, cardOutcomeLine } from "./historyWindow";
 import { askHistoryLine, TAlterAskCard } from "./askCard";
 
@@ -76,7 +76,7 @@ export const buildHistoryForSkill = (
       // 짧은 요약 한 줄만 보고 엉뚱한 결과를 내지 않게 한다.
       if (m.role === "assistant" && skill !== "chat") {
         const body = draftBodyForHistory(m.draft);
-        if (body) content = `${content}\n\n${clip(body, m === lastDraft ? 12000 : 1500)}`.trim();
+        if (body) content = `${content}\n\n${clip(body, m === lastDraft ? draftHistoryChars(body) : 1500)}`.trim();
       }
       // 확인 카드를 눌렀는지·취소했는지는 화면에만 있었다. 앞에 적어 줄여도 남게 한다(#718).
       const outcome = m.role === "assistant" ? cardOutcomeLine(m.confirmation) : "";

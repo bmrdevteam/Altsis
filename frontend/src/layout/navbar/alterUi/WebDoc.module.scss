@@ -135,6 +135,17 @@
   }
 }
 
+// 휴대폰: 대화 안에는 한 줄 카드만 둔다(시안 G2). 실행은 화면 전체(.layer)에서 한다.
+.compact .head {
+  gap: 10px;
+  padding: 10px 8px 10px 12px;
+}
+
+.runBtn {
+  flex: none;
+  padding: 0 14px;
+}
+
 .square {
   flex: none;
   width: 40px;

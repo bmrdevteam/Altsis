@@ -46,6 +46,10 @@ const boardPostInstead = (ctx) =>
   wantsBoardWork(ctx.deps || {}, "board") &&
   postsToBoard(ctx.userMessage ?? ctx.message ?? "");
 
+/** 앞 웹 문서를 고치라는데 HTML이 아닌 본문을 넘겼을 때 한 번 돌려보내는 말. */
+const webEditRedo = (title) =>
+  `바로 앞에 만든 웹 문서${quoteWith(title, "이/가")} 있는데 HTML 페이지가 아닌 글 문서를 넘겼습니다. 이번 말이 그 앱의 기능·화면을 고치라는 말이면 대화 기록에 있는 그 HTML 전체를 바탕으로 말한 곳만 고친 HTML 한 파일을 같은 제목으로 write_document에 다시 넘기세요. 앱과 상관없는 새 문서가 맞으면 같은 내용으로 다시 부르면 그대로 만듭니다.`;
+
 /** 앞 문서를 고친 본문이 요청과 어긋날 때 한 번 돌려보내는 말. */
 const editRedo = (title, problems) =>
   [
@@ -85,7 +89,7 @@ export default defineTool({
     if (filing) return filing;
     const record = pageRecordFirst(ctx);
     if (record) return record;
-    const title = String(rawArgs.title || "").trim().slice(0, TITLE_MAX);
+    let title = String(rawArgs.title || "").trim().slice(0, TITLE_MAX);
     const content = String(rawArgs.content || "").trim().slice(0, CONTENT_MAX);
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
@@ -103,7 +107,19 @@ export default defineTool({
     const request = ctx.userMessage ?? ctx.message ?? "";
     let editNote = "";
     let edited = false;
-    if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title)) {
+    // 바로 앞이 웹 문서(앱·게임)이고 새로 만들라는 말이 아니면, 이번 결과가 HTML이면 같은 앱의 새 판이다.
+    // 글 문서를 넘기면 그 앱을 고치라는 말이었는지 모델이 한 번 다시 보게 한다(2026-12-18 성경 읽기 앱:
+    // "체크표가 있어야지"에 앱을 두고 일반 문서 「매일 성경」을 새로 만듦). 다시 와도 글 문서면 새 문서로 받는다.
+    const isPage = !!webPageFrom(content);
+    const webFollow = !!ctx.priorDoc?.web && isDocEdit(request, ctx.priorDoc, title);
+    if (webFollow && !isPage && ctx.turnFacts && !ctx.turnFacts.webEditRetried) {
+      ctx.turnFacts.webEditRetried = true;
+      const redo = webEditRedo(ctx.priorDoc.title);
+      return { summary: redo, error: redo, redo: true, display: "앞 웹 문서를 고치는 말인지 다시 보는 중" };
+    }
+    // 고친 웹 문서는 같은 문서의 새 판이다. 이름을 앞 판과 같게 두어 카드·저장한 내용이 이어진다.
+    if (webFollow && isPage) title = ctx.priorDoc.title;
+    if (ctx.priorDoc && (!ctx.priorDoc.web || isPage) && isDocEdit(request, ctx.priorDoc, title)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
       if (problems.length && ctx.turnFacts && !ctx.turnFacts.editRetried) {
         ctx.turnFacts.editRetried = true;
@@ -134,10 +150,12 @@ export default defineTool({
       return { summary: INLINE_WEB_FILES, error: INLINE_WEB_FILES, redo: true, display: "웹 문서를 한 파일로 다시 쓰는 중" };
     }
     if (page) {
+      // 앞 웹 문서를 고친 것이면 몇 번째 판인지 카드와 다음 턴 기록에 싣는다.
+      const version = edited && ctx.priorDoc?.web ? (ctx.priorDoc.version || 1) + 1 : 1;
       return {
-        summary: `「${title}」 웹 문서(HTML ${page.length.toLocaleString("ko-KR")}자)를 만들었습니다. 사용자는 카드에서 실행하기를 눌러 막힌 창에서 실행하고, 코드 보기·HTML 받기를 씁니다. PDF·마크다운 받기는 없습니다.${editNote ? ` ${editNote}` : ""}`,
+        summary: `「${title}」 웹 문서(HTML ${page.length.toLocaleString("ko-KR")}자)를 ${version > 1 ? `${version}판으로 고쳤습니다` : "만들었습니다"}. 사용자는 카드에서 실행하기를 눌러 막힌 창에서 실행하고, 코드 보기·HTML 받기를 씁니다. PDF·마크다운 받기는 없습니다.${editNote ? ` ${editNote}` : ""}`,
         display: `「${title}」 웹 문서 HTML ${page.length.toLocaleString("ko-KR")}자 작성`,
-        draft: { kind: "document", title, content: page, docType: WEB_DOC_TYPE, writeMode },
+        draft: { kind: "document", title, content: page, docType: WEB_DOC_TYPE, writeMode, ...(version > 1 ? { version } : {}) },
       };
     }
     return {

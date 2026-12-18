@@ -1,5 +1,6 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { WEB_DOC_ALLOW, WEB_DOC_SANDBOX, canRunWebDoc, lockDownHtml, type TWebDoc } from "./webDoc";
+import { readWebDocStore, saveWebDocStore, storeFromMessage, webDocStoreKey, withStorageBridge } from "./webDocStorage";
 
 type Props = {
   doc: TWebDoc;
@@ -16,14 +17,28 @@ type Props = {
  * - sandbox="allow-scripts"만: 학교 화면과 다른 출처라 로그인·저장소·자료에 닿지 않는다.
  * - 문서 맨 앞 CSP: 바깥 통신·외부 파일을 막는다.
  * - 기기 기능(카메라·위치·클립보드 등)은 allow로 끈다.
+ * - 저장소는 다리로만: 문서가 보낸 저장 내용을 문서 이름별 칸에 글자로 둔다(webDocStorage.ts).
  * 멈추기는 이 부품을 화면에서 빼는 것이다(빼면 안의 스크립트도 끝난다).
  */
 export const WebDocFrame = ({ doc, className, onLeave }: Props) => {
-  const srcDoc = useMemo(() => lockDownHtml(doc.html), [doc.html]);
+  const storeKey = webDocStoreKey(doc.title);
+  // 막힌 창은 저장소를 못 쓴다. 저장소 다리(webDocStorage.ts)가 메모리 저장소를 끼우고, 바뀐 내용은 이 창이 받아 둔다.
+  const srcDoc = useMemo(() => lockDownHtml(withStorageBridge(doc.html, readWebDocStore(storeKey))), [doc.html, storeKey]);
   const loads = useRef(0);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
+      const items = storeFromMessage(event.data);
+      if (items) saveWebDocStore(storeKey, items);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [storeKey]);
   if (!canRunWebDoc(doc)) return null;
   return (
     <iframe
+      ref={frameRef}
       className={className}
       title={`${doc.title} 실행 화면`}
       srcDoc={srcDoc}
