@@ -103,6 +103,33 @@ export const toolLoad = (results, limit = 15) => {
   return [...by.values()].filter((one) => one.loaded).sort((a, b) => b.idle - a.idle || a.name.localeCompare(b.name)).slice(0, limit);
 };
 
+/** 턴 응답 시간(ms) 평균·가운데·90번째. 추론 강도를 견줄 때 비용과 같이 본다. */
+export const turnTimes = (results) => {
+  const ms = results.flatMap((r) => (r.turns || []).map((t) => Number(t.ms) || 0)).filter((x) => x > 0).sort((a, b) => a - b);
+  if (!ms.length) return null;
+  const at = (q) => ms[Math.min(ms.length - 1, Math.floor(q * ms.length))];
+  return { turns: ms.length, avgMs: Math.round(ms.reduce((a, b) => a + b, 0) / ms.length), p50Ms: at(0.5), p90Ms: at(0.9) };
+};
+
+/** 문제 하나의 턴 시간 합(있을 때만). */
+const msOf = (r) => {
+  const ms = (r.turns || []).reduce((n, t) => n + (Number(t.ms) || 0), 0);
+  return ms ? { ms } : {};
+};
+
+/** 갈래·업무별 통과(숫자만): 강도가 어느 일에서 나아지는지 본다. */
+const groupPass = (results, key) => {
+  const by = {};
+  for (const r of results) {
+    const name = r[key];
+    if (!name) continue;
+    by[name] ||= { cases: 0, passed: 0 };
+    by[name].cases += 1;
+    if (r.pass) by[name].passed += 1;
+  }
+  return by;
+};
+
 /** 떨어진 문제가 부른 도구 차례: 이름과 오류 코드만(답·도구 결과 글은 넣지 않는다). */
 const toolTrail = (r) =>
   (r.turns || [])
@@ -130,6 +157,10 @@ export const summaryView = (doc, { stale = false } = {}) => {
     cachedShare: tokens ? Math.round((cached / tokens) * 100) : 0,
     stages: stageCost(fresh),
     toolLoad: toolLoad(fresh),
+    ...(doc.ai ? { ai: doc.ai } : {}),
+    time: turnTimes(fresh),
+    byDomain: groupPass(results, "domain"),
+    byFamily: groupPass(results, "family"),
     models: [...new Set(fresh.flatMap((r) => (r.turns || []).map((t) => t.model)).filter(Boolean))],
     startedAt: doc.startedAt || null,
     finishedAt: doc.finishedAt || null,
@@ -137,7 +168,7 @@ export const summaryView = (doc, { stale = false } = {}) => {
     ...(doc.error ? { error: doc.error } : {}),
     // 문제별 비용(숫자만, 공개 로그에 찍어도 됨): 고친 뒤 같은 문제끼리 견주려고(2026-12-18 비용 줄이기).
     // 모델 호출 수와 부른 도구 이름(답 원문 없음)도 싣는다: 통과한 문제가 왜 비싼지(한 단계 더 돌았는지) 보려고.
-    costs: fresh.map((r) => ({ id: r.id, alt: r.alt, pass: Boolean(r.pass), calls: (r.turns || []).reduce((n, t) => n + (t.cost || []).length, 0), tools: toolTrail(r) })),
+    costs: fresh.map((r) => ({ id: r.id, alt: r.alt, pass: Boolean(r.pass), ...msOf(r), calls: (r.turns || []).reduce((n, t) => n + (t.cost || []).length, 0), tools: toolTrail(r) })),
     failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)), calls: toolTrail(r) })),
   };
 };
@@ -162,6 +193,29 @@ export const failureDetail = (doc) =>
     }));
 
 /**
+ * 모든 문제의 답(로그인한 관리자가 detail=all로만): 따로 채점하는 세션이 기준표(cases)와 함께 내용 통과를 매긴다.
+ * 측정 화면이 답 원문을 남기지 않아 회차 끝나고 바로 옮겨야 했던 일을 서버 기록에서 꺼내 쓴다.
+ */
+export const allDetail = (doc) =>
+  (doc.results || []).map((r) => ({
+    id: r.id,
+    pass: Boolean(r.pass),
+    reasons: r.reasons || [],
+    alt: r.alt,
+    turns: (r.turns || []).map((t) => ({
+      message: t.message,
+      answer: cut(t.answer, 6000),
+      tools: (t.tools || []).map((x) => x.name),
+      ...(t.ask ? { ask: t.ask } : {}),
+      ...(t.confirmation ? { card: { skill: t.confirmation.skill, summary: cut(t.confirmation.summary, 1500), details: t.confirmation.details, steps: t.confirmation.steps } } : {}),
+      ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 4000) } } : {}),
+      ...(t.error ? { error: t.error } : {}),
+      ms: t.ms,
+      alt: altOf(t.tokens),
+    })),
+  }));
+
+/**
  * @param {{
  *   loadSet: (name: string) => { cases: object[] }|null,
  *   families?: object,
@@ -172,7 +226,7 @@ export const failureDetail = (doc) =>
  *     lastFinished: (academyId: string, set: string) => Promise<object|null>,
  *     countSince: (academyId: string, since: Date) => Promise<number>,
  *   },
- *   runTurn: (args: { user: object, seasonId: string, message: string, history: object[], context: object }) =>
+ *   runTurn: (args: { user: object, seasonId: string, message: string, history: object[], context: object, ai?: object|null }) =>
  *     Promise<{ done: object|null, error: string, steps?: string[], tools?: object[], ms?: number }>,
  *   dailyCap?: number,
  *   now?: () => number,
@@ -201,6 +255,8 @@ export const createLiveRuns = (deps) => {
             message,
             history,
             context: { pageType: tc.pageType || "calendar", ...(tc.context || {}) },
+            // 이 회차에만 쓰는 모델·추론 강도(services/aiRunOverride.js). 이어 돌리기도 같은 값을 쓴다.
+            ai: doc.ai || null,
           });
           return { ...out, ms: out.ms ?? now() - started };
         });
@@ -229,7 +285,7 @@ export const createLiveRuns = (deps) => {
    * 새 회차를 시작하거나(set) 멈춘 회차를 잇는다(resume). 돌아가는 동안 기다리지 않고 바로 돌려준다.
    * @returns {Promise<{ view: object, finished: Promise<void> }>}
    */
-  const start = async ({ academyId, user, seasonId, set: setName, only, failedOnly = false, resume = "" }) => {
+  const start = async ({ academyId, user, seasonId, set: setName, only, failedOnly = false, resume = "", ai = null }) => {
     if (active.has(academyId)) throw new LiveRunError("RUN_IN_PROGRESS", 409);
     if (resume) {
       const doc = await deps.store.get(academyId, String(resume));
@@ -255,6 +311,7 @@ export const createLiveRuns = (deps) => {
     let cases = onlyIds.length ? file.cases.filter((c) => onlyIds.includes(c.id)) : file.cases;
     let reused = [];
     let reusedFrom = null;
+    if (failedOnly && ai) throw new LiveRunError("FAILED_ONLY_WITH_AI", 400); // 다른 모델·강도의 통과 결과를 섞지 않는다.
     if (failedOnly) {
       const last = await deps.store.lastFinished(academyId, setName);
       if (!last) throw new LiveRunError("NO_PREVIOUS_RUN", 404);
@@ -275,6 +332,7 @@ export const createLiveRuns = (deps) => {
       caseIds: [...reused.map((r) => r.id), ...cases.map((c) => c.id)],
       results: reused,
       reusedFrom,
+      ...(ai ? { ai } : {}),
       startedAt: new Date(now()),
       heartbeatAt: new Date(now()),
     });
@@ -288,6 +346,7 @@ export const createLiveRuns = (deps) => {
     const doc = await deps.store.get(academyId, String(id));
     if (!doc) throw new LiveRunError("RUN_NOT_FOUND", 404);
     const view = summaryView(doc, { stale: isStale(doc) });
+    if (detail === "all") return { ...view, detail: allDetail(doc) };
     return detail ? { ...view, detail: failureDetail(doc) } : view;
   };
 

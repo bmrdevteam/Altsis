@@ -10,6 +10,10 @@
  */
 import fs from "node:fs";
 import { formatSummary } from "./alterEvalSummary.mjs";
+import { sealForKey } from "./alterEvalSeal.mjs";
+
+const PUBKEY_FILE = ".github/alter-eval-pubkey.pem";
+const SEALED_FILE = "alter-eval-raw.sealed.json";
 
 const env = process.env;
 const base = (env.ALTER_EVAL_BASE || "https://next.altsis.org").replace(/\/$/, "");
@@ -74,9 +78,17 @@ const main = async () => {
 
   const { run } = await call("/ai/alter/eval/runs", {
     method: "POST",
-    body: JSON.stringify({ season: season._id, set: env.EVAL_SET || "baseline", only: env.EVAL_ONLY || "", failedOnly: env.EVAL_FAILED_ONLY === "true" }),
+    body: JSON.stringify({
+      season: season._id,
+      set: env.EVAL_SET || "baseline",
+      only: env.EVAL_ONLY || "",
+      failedOnly: env.EVAL_FAILED_ONLY === "true",
+      ...(env.EVAL_MODEL ? { model: env.EVAL_MODEL } : {}),
+      ...(env.EVAL_EFFORT ? { effort: env.EVAL_EFFORT } : {}),
+    }),
   });
-  console.log(`회차 ${run.id} 시작: ${run.set} ${run.total}문제${run.reused ? `(다시 쓴 결과 ${run.reused})` : ""}`);
+  const ai = run.ai ? ` · ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`].filter(Boolean).join(" · ")}` : "";
+  console.log(`회차 ${run.id} 시작: ${run.set} ${run.total}문제${run.reused ? `(다시 쓴 결과 ${run.reused})` : ""}${ai}`);
 
   const started = Date.now();
   let view = run;
@@ -100,6 +112,16 @@ const main = async () => {
     if (view.status !== "running") break;
   }
 
+  // 공개 키 파일이 브랜치에 있으면 모든 답을 그 키로 잠가 아티팩트로 남긴다(따로 채점하는 세션만 연다). 로그에는 답이 없다.
+  if (fs.existsSync(PUBKEY_FILE) && view.status === "done") {
+    try {
+      const { run: all } = await call(`/ai/alter/eval/runs/${run.id}?detail=all`);
+      fs.writeFileSync(SEALED_FILE, JSON.stringify(sealForKey(fs.readFileSync(PUBKEY_FILE, "utf8"), JSON.stringify(all))));
+      console.log("모든 답을 잠가 아티팩트로 남겼어요(공개 키 파일).");
+    } catch (err) {
+      console.log(`답 내보내기 실패(${err.message})`);
+    }
+  }
   const text = formatSummary(view, { base });
   fs.writeFileSync("alter-eval-summary.md", text);
   if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${text}\n`);
