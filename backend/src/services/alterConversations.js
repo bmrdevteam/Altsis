@@ -2,7 +2,8 @@
  * Navbar Alter 대화 저장 서비스
  */
 import { liveStatus, notLiveWorkingFilter } from "../alter/core/workingLease.js";
-import { normalizeThinking } from "../alter/core/thinkingSteps.js";
+import { thinkingField } from "../alter/core/thinkingSteps.js";
+import { normalizeAskCard } from "./alterAskCard.js";
 import mongoose from "mongoose";
 import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterMessage } from "../models/AlterMessage.js";
@@ -133,38 +134,6 @@ const seasonIdsForSchool = async (academyId, schoolId) => {
 /**
  * lastMessageAt + _id 커서보다 오래된 대화만 (최신순 목록의 다음 페이지).
  */
-
-/** 되묻기 카드를 저장 가능한 모양으로 줄인다. 모양이 틀리면 저장하지 않는다. */
-/** 생각 과정 줄이 있으면 저장할 필드로, 없으면 아무 필드도 만들지 않는다(예전 메시지와 같은 모양). */
-export const thinkingField = (thinking) => {
-  const steps = normalizeThinking(thinking);
-  return steps.length ? { thinking: steps } : {};
-};
-
-export const normalizeAskCard = (ask) => {
-  if (!ask || typeof ask !== "object") return null;
-  const text = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
-  const question = text(ask.question, 200);
-  const options = (Array.isArray(ask.options) ? ask.options : [])
-    .map((item) => ({
-      label: text(item?.label, 60),
-      description: text(item?.description, 120) || undefined,
-      ref: text(item?.ref, 40) || undefined,
-    }))
-    .filter((item) => item.label)
-    .slice(0, 6);
-  if (!question || options.length < 2) return null;
-  const facts = text(ask.facts, 200);
-  return {
-    id: text(ask.id, 32),
-    question,
-    ...(facts ? { facts } : {}),
-    options,
-    multiple: ask.multiple === true,
-    allowText: ask.allowText !== false,
-    ...(ask.decideForMe === true ? { decideForMe: true } : {}),
-  };
-};
 
 export const olderThanConversationCursor = (before, beforeId) => {
   if (!before) return null;
@@ -695,8 +664,7 @@ export const appendAlterTurn = async ({
   schoolContext, outcome,
   scheduleProposal,
   ask,
-  links,
-  thinking,
+  links, thinking,
   attachments,
   assistantAttachments,
   setup = null,
@@ -769,8 +737,7 @@ export const appendAlterTurn = async ({
       ...(schoolContext === true ? { schoolContext: true } : {}), ...(outcome?.state ? { outcome: { state: outcome.state, ...(outcome.card ? { card: String(outcome.card).slice(0, 80) } : {}) } } : {}),
       scheduleProposal: normalizeScheduleProposal(scheduleProposal),
       ask: normalizeAskCard(ask),
-      links: normalizeAlterGuideLinks(links),
-      ...thinkingField(thinking),
+      links: normalizeAlterGuideLinks(links), ...thinkingField(thinking),
       attachments: normalizeStoredAttachments(assistantAttachments),
       tokenUsage: tokenUsage || undefined,
     });

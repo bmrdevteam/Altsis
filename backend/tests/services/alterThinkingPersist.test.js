@@ -30,7 +30,8 @@ jest.mock("../../src/_s3/fileBucket.js", () => ({
   signUrlForView: () => "",
 }));
 
-import { appendAlterTurn, thinkingField } from "../../src/services/alterConversations.js";
+import { appendAlterTurn } from "../../src/services/alterConversations.js";
+import { thinkingField } from "../../src/alter/core/thinkingSteps.js";
 
 const SEASON = "507f1f77bcf86cd799439011";
 

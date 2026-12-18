@@ -25,7 +25,6 @@ import {
 } from "./alterUi/activeConversation";
 import { failedTurnConversationId } from "./alterUi/failedTurn";
 import {
-  AlterConfirmationCard,
   confirmationCardState,
   confirmationDetails,
   confirmationIsDanger,
@@ -44,7 +43,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askCardOf, TAlterAskCard } from "./alterUi/askCard";
+import { askCardOf } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -57,8 +56,9 @@ import {
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
-import ThinkingLine, { storedThinking } from "./alterUi/ThinkingLine";
-import OutcomeLine, { type TTurnOutcome } from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
+import ThinkingLine from "./alterUi/ThinkingLine";
+import { storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
+import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
   TBoardLike,
   TPendingDraftApply,
@@ -149,9 +149,7 @@ import {
   SkillSetupCard,
   type SetupSnapshot,
   type TAlterSetup,
-  type TAlterGuideLink,
   type TAlterDraftResult,
-  type TAlterDocumentReviewResult,
 } from "./alterUi";
 import { particle } from "utils/koParticle";
 import { formSaveErrorText } from "./alterUi/formSaveError";
@@ -164,13 +162,11 @@ import {
   customSkillLabel,
   customSkillRequestFields,
   keepPickedSkill,
-  TAlterCustomSkillLabel,
 } from "./alterUi/customSkillPick";
 import {
   TScheduleProposal,
   scheduleCardText,
   scheduleConfirmBody,
-  scheduleProposalState,
 } from "./alterUi/scheduleProposal";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
 import {
@@ -209,46 +205,6 @@ const formatAlterListTime = (dateString?: string) => {
 };
 
 const alterApiBase = () => `${process.env.REACT_APP_SERVER_URL}/api/ai`;
-
-type TAlterAttachment = {
-  kind: "text" | "image";
-  name: string;
-  text?: string;
-  key?: string;
-  mimeType?: string;
-  previewUrl?: string;
-  uploading?: boolean;
-};
-
-type ChatMessage = {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  skill?: string;
-  draft?: TAlterDraftResult | null;
-  review?: TAlterDocumentReviewResult | null;
-  links?: TAlterGuideLink[];
-  images?: { url: string; alt?: string }[];
-  scheduleProposal?: TScheduleProposal | null;
-  scheduleSaved?: boolean;
-  confirmation?: AlterConfirmationCard | null;
-  scheduleDismissed?: boolean;
-  /** 에이전트가 되묻는 선택지(ask_user). 뒤에 사용자 메시지가 오면 답한 것으로 본다. */
-  ask?: TAlterAskCard | null;
-  /** 고른 사용자 정의 스킬로 만든 답이면 말풍선에 「에이전트」 대신 그 이름을 보인다. */
-  customSkill?: TAlterCustomSkillLabel | null;
-  /** 학교 관리자가 정한 학교 맥락을 실은 답(#878). 말풍선에 짧은 표시를 단다. 턴 결과 상태(outcome)로 「아직 저장 전」 줄을 그린다. */
-  schoolContext?: boolean; outcome?: TTurnOutcome | null;
-  createdAt?: string;
-  /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
-  attachments?: TAlterAttachment[];
-  /** 설정 카드로 시작한 요청이면 그 설정 요약 (user 메시지에만, 서버 저장) */
-  setup?: TAlterSetup | null;
-  /** 이 답을 만들며 거친 단계(사고 과정). 접힌 한 줄로 보이고 누르면 펼친다. 이 화면에서만 들고 있다. */
-  thinking?: string[];
-  /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. */
-  failure?: { skill: TAlterSkillId; text: string; userMsgId: string };
-};
 
 const showsPrepDock = (skill: TAlterSkillId) =>
   isDraftPrepSkill(skill) || skill === "search";
@@ -299,71 +255,6 @@ const conversationListTitle = (c: {
 const listScreenTag = (c: { contextLabel?: string; title?: string; titleCustom?: boolean }) => {
   const label = c.contextLabel?.trim() || "";
   return label && label !== conversationListTitle(c) ? label : "";
-};
-
-/** 서버에 저장된 메시지 한 줄. 대화를 열 때와 끊긴 턴의 답을 찾을 때 같은 모양으로 바꾼다. */
-type StoredAlterRow = {
-  _id: string;
-  role: "user" | "assistant";
-  content: string;
-  skill?: string;
-  review?: any;
-  draft?: any;
-  confirmation?: ChatMessage["confirmation"];
-  customSkill?: unknown;
-  schoolContext?: boolean; outcome?: TTurnOutcome | null;
-  scheduleProposal?: unknown;
-  ask?: unknown;
-  links?: TAlterGuideLink[];
-  /** 생각 과정 단계 줄. 예전 답에는 없다. */
-  thinking?: string[];
-  createdAt?: string;
-  setup?: TAlterSetup | null;
-  attachments?: Array<{
-    kind: "text" | "image";
-    name?: string;
-    key?: string;
-    mimeType?: string;
-    previewUrl?: string;
-  }>;
-};
-
-const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
-  const attachments = (m.attachments || []).map((a) => ({
-    kind: a.kind,
-    name: a.name || "첨부",
-    key: a.key,
-    mimeType: a.mimeType,
-    previewUrl: a.previewUrl,
-  }));
-  // 첨부가 있으면 `[첨부: 이름]`만 있는 본문은 말풍선에서 숨김
-  const raw = m.content || "";
-  const attachOnly =
-    attachments.length > 0 &&
-    raw
-      .replace(/\[첨부:\s*[^\]]+\]/g, "")
-      .replace(/\s+/g, "")
-      .length === 0;
-  return {
-    id: m._id,
-    role: m.role,
-    content: attachOnly ? "" : raw,
-    skill: m.skill,
-    review: m.review || null,
-    draft: m.draft || null,
-    links: m.links,
-    confirmation: m.confirmation || null,
-    ask: askCardOf(m.ask),
-    customSkill: customSkillLabel(m.customSkill),
-    schoolContext: m.schoolContext === true, outcome: m.outcome || null,
-    ...scheduleProposalState(m.scheduleProposal),
-    createdAt: m.createdAt,
-    // 다시 열어도 "생각 과정 n단계"가 남게 저장본을 되살린다.
-    thinking: m.role === "assistant" ? storedThinking(m.thinking) : undefined,
-    attachments: attachments.length > 0 ? attachments : undefined,
-    // 이전 메시지에는 필드가 없다 → null
-    setup: m.role === "user" ? m.setup || null : null,
-  };
 };
 
 type Props = {

@@ -47,6 +47,12 @@ export const normalizeThinking = (steps) => {
   return out.slice(-THINKING_MAX_STEPS);
 };
 
+/** 생각 과정 줄이 있으면 저장할 필드로, 없으면 아무 필드도 만들지 않는다(예전 메시지와 같은 모양). */
+export const thinkingField = (thinking) => {
+  const steps = normalizeThinking(thinking);
+  return steps.length ? { thinking: steps } : {};
+};
+
 /** 턴 하나의 단계 줄을 모은다. record는 이벤트를 받아 그 줄 문구를 돌려준다. */
 export const createThinkingLog = () => {
   const steps = [];
