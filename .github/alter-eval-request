@@ -1,2 +1,2 @@
-/alter-eval set=regress only=rg-steps-three,rg-steps-batched,rg-steps-board-three
-# #1916 #1927 다시 재기(#2070 반영 뒤, 학원 모델 그대로)
+/alter-eval set=baseline effort=high
+# luna 추론 강도 6단계 측정(사용자 「6단계 전부」, 학원 설정 luna, 오늘만 상한 1300 Alt): high
