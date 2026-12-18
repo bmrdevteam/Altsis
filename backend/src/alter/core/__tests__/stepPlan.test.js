@@ -4,6 +4,7 @@ import {
   awaitingLive,
   buildPlan,
   closePlan,
+  coverSteps,
   markStep,
   nextStep,
   ownWords,
@@ -156,5 +157,27 @@ describe("fits가 맞지 않는 단계는 건너뛴다 (#1365)", () => {
     const built = buildPlan({ steps: [{ tool: "write_post", purpose: "만든 글 공개하기", quote: "비공개 글로" }], own, toolKind, fits });
     const steps = built.ok ? built.plan.steps : [];
     expect(steps.every((step) => step.status !== "pending")).toBe(true);
+  });
+});
+
+describe("같은 턴 뒤 쓰기가 카드에 담긴 단계(#1916)", () => {
+  const plan = {
+    steps: [
+      { n: 1, tool: "manage_event", purpose: "리마인더 만들기", status: "pending" },
+      { n: 2, tool: "manage_event", purpose: "다른 리마인더", status: "pending" },
+      { n: 3, tool: "write_post", purpose: "글 쓰기", status: "pending" },
+    ],
+  };
+  it("그 도구의 첫 대기 단계만 끝난 것으로 적는다", () => {
+    const next = coverSteps(plan, "manage_event");
+    expect(next.steps.map((one) => one.status)).toEqual(["done", "pending", "pending"]);
+    expect(next.steps[0].note).toBe("확인 카드에 함께 담음");
+    expect(plan.steps[0].status).toBe("pending");
+  });
+  it("대기 단계가 남지 않으면 null", () => {
+    expect(coverSteps({ steps: [plan.steps[2]] }, "write_post")).toBeNull();
+  });
+  it("맞는 도구가 없으면 계획 그대로", () => {
+    expect(coverSteps(plan, "comment_post").steps.map((one) => one.status)).toEqual(["pending", "pending", "pending"]);
   });
 });
