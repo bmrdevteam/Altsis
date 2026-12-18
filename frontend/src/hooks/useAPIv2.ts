@@ -68,7 +68,7 @@ import { TEnrollment } from "types/enrollments";
 import { TNotification, TNotificationSettings } from "types/notification";
 import { TChatRoom, TChatMessage, TChatUser, TChatRoomSettings, TChatFile, TChatRoomNotice } from "types/chat";
 import { TBoard, TBoardFavorite, TBoardMembers, TBoardNotificationEvents, TMemberUser } from "types/board";
-import { TPost, TPostAttachment } from "types/post";
+import { TPost, TPostAttachment, TPostUpdateData } from "types/post";
 
 import {
   TSurvey,
@@ -4193,19 +4193,7 @@ export default function useAPIv2() {
    */
   async function UPost(props: {
     params: { _id: string };
-    data: {
-      title?: string;
-      content?: string;
-      category?: string;
-      attachments?: TPostAttachment[];
-      permissionRead?: TBoardMembers | null;
-      surveys?: TSurvey[];
-      isDraft?: boolean;
-      /** 편집을 시작할 때 불러온 revision. 그사이 다른 저장이 있으면 409 POST_CONFLICT */
-      baseRevision?: number;
-      /** 충돌을 알고도 덮어쓸 때 true */
-      force?: boolean;
-    };
+    data: TPostUpdateData;
   }) {
     const { post } = await database.U({
       location: `posts/${props.params._id}`,

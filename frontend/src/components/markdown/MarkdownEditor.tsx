@@ -7,7 +7,11 @@ import type { Slice } from "@tiptap/pm/model";
 import { type SlashDialogActions } from "./extensions/slashCommand";
 import { type MathEditRequest } from "./extensions/mathExtension";
 import TipTapToolbar from "./TipTapToolbar";
-import type { MoreMenuItem } from "./ToolbarMoreMenu";
+import {
+  isUserEditTransaction,
+  type MarkdownEditorProps as Props,
+  type MathDialogState,
+} from "./markdownEditorProps";
 import ToolbarContextTabs from "./ToolbarContextTabs";
 import TableToolbar from "./TableToolbar";
 import ImageToolbar from "./ImageToolbar";
@@ -56,36 +60,6 @@ const nestPastedTableAtCursor = (view: EditorView, slice: Slice): boolean => {
   if (!nestPastedTable(tr, view.state.selection, slice)) return false;
   view.dispatch(tr.scrollIntoView());
   return true;
-};
-
-type MathDialogState =
-  | null
-  | { kind: "insert" }
-  | {
-      kind: "edit";
-      latex: string;
-      mathMode: "inline" | "block";
-      pos: number;
-    };
-
-type Props = {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  minHeight?: string;
-  onImageUpload?: (file: File) => Promise<string | null>;
-  onFileDrop?: (files: File[]) => void;
-  draftKey?: string;
-  title?: string;
-  onDraftRestore?: (data: { content: string; title?: string }) => void;
-  searchMentionUsers?: (query: string) => Promise<any[]>;
-  toolbarMoreItems?: MoreMenuItem[];
-  /**
-   * 사용자가 직접 내용을 고쳤을 때 부른다(입력, 붙여넣기, 마크다운 창 입력, 임시 저장 복원).
-   * 불러온 값을 넣거나 유튜브·수식 변환처럼 프로그램이 바꾼 경우는 부르지 않는다.
-   * 나가기 경고처럼 "고친 게 있는지"를 알아야 하는 곳에서 쓴다.
-   */
-  onUserEdit?: () => void;
 };
 
 type ViewMode = "wysiwyg" | "split";
@@ -238,13 +212,7 @@ const MarkdownEditor = ({
       },
     },
     onUpdate: ({ editor: ed, transaction }) => {
-      // addToHistory=false는 불러오기·특수 노드 변환 같은 프로그램 변경이다.
-      if (
-        transaction?.docChanged &&
-        transaction.getMeta("addToHistory") !== false
-      ) {
-        onUserEditRef.current?.();
-      }
+      if (isUserEditTransaction(transaction)) onUserEditRef.current?.();
       const md = postprocessMarkdown(getMarkdownFromEditor(ed));
       lastEmittedRef.current = md;
       onChange(md);
