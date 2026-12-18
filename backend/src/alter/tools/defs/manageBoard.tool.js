@@ -15,7 +15,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
-import { boardSaved, createCard, currentSettings, editCard, mergedNotify, NOTIFY, settingChanges, unaskedBoardEdit, VIEW_LABEL } from "../lib/boardSettings.js";
+import { boardSaved, createCard, createNamed, currentSettings, editCard, mergedNotify, NOTIFY, settingChanges, unaskedBoardEdit, VIEW_LABEL } from "../lib/boardSettings.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
 import { describeRecipient } from "../lib/directRecipients.js";
@@ -256,7 +256,7 @@ const manageBoard = defineTool({
   promptHints: ["보드 만들기·복제·고치기·사람 넣고 빼기: manage_board."],
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
-    const result = unaskedBoardEdit(data, ctx) || (await plan(ctx, data)); // #1975 보드 공개를 보기·설명 고치기로 바꾸지 않게
+    const result = unaskedBoardEdit(data, ctx) || (await plan(ctx, createNamed(data))); // #1975 보드 공개를 보기·설명 고치기로 바꾸지 않게, #1927 만들 이름
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
     return { summary: result.summary, input: result.input, ...(result.pin ? { pin: result.pin } : {}), ...(result.card ? { card: result.card } : {}) };
   },
