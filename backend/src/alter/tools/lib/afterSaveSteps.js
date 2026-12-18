@@ -40,7 +40,7 @@ export const withNextSteps = (parameters) => ({
 
 /**
  * 모델 인자에서 남은 일 칸을 떼어 도구 입력만 돌려준다. 남은 일은 ctx.nextSteps에 {tool, purpose, quote} 모양으로 둔다
- * (목적은 사용자 말). 쓰기 호출마다 새로 정한다.
+ * (목적은 사용자 말). 쓰기 호출마다 새로 정하되, 카드 전에 돌려보내진 호출의 것은 이어 받는다.
  */
 export const splitNextSteps = (raw, ctx) => {
   const has = raw && typeof raw === "object" && !Array.isArray(raw) && NEXT_KEY in raw;
@@ -48,7 +48,11 @@ export const splitNextSteps = (raw, ctx) => {
   const next = (Array.isArray(list) ? list : [])
     .filter((one) => one && typeof one === "object")
     .map((one) => ({ tool: String(one.tool ?? "").trim(), purpose: String(one.quote ?? "").trim(), quote: String(one.quote ?? "").trim() }));
-  if (ctx && typeof ctx === "object") ctx.nextSteps = next;
+  // 카드가 나기 전 돌려보내진 호출이 적은 남은 일은 턴에 맡겨 두고, 다시 부르며 칸을 비워도 그것을 쓴다(#1927 12-19:
+  // 첫 manage_board가 입력 오류로 돌아온 뒤 빈 next_steps로 다시 불러 카드 뒤 단계가 사라졌다). 호출마다 ctx는 새로 복사되니 턴(writeTurn)에 둔다.
+  const turn = ctx?.writeTurn && !ctx.writeTurn.issued ? ctx.writeTurn : null;
+  if (turn && next.length) turn.heldSteps = next;
+  if (ctx && typeof ctx === "object") ctx.nextSteps = next.length ? next : turn?.heldSteps || [];
   return has ? input : raw;
 };
 
