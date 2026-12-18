@@ -22,9 +22,10 @@ const onFilingScreen = (page = {}) => page.pageType === "form-response" || (page
  */
 export const loadFilingSeed = async ({ ctx, message, tools } = {}) => {
   const text = String(message || "");
-  const finder = (Array.isArray(tools) ? tools : []).find((tool) => tool?.name === "find_my_form");
+  const finder = (Array.isArray(tools) ? tools : []).find((tool) => tool?.name === "find_my_form" && typeof tool.execute === "function");
   if (!finder || !ctx?.turnFacts || !writesFiling(text) || onFilingScreen(ctx.pageContext || {})) return null;
-  const result = await finder.handler({ ...ctx, userMessage: text }, { query: text.slice(0, QUERY_MAX) });
+  // 턴 도구(registry toRuntimeTool)는 execute(ctx, args)로 부른다. handler를 찾았더니 늘 없어서 seed가 한 번도 안 붙었다(12-18 재측정).
+  const result = await finder.execute({ ...ctx, userMessage: text }, { query: text.slice(0, QUERY_MAX) });
   if (!result || result.error) return null;
   const forms = (Array.isArray(result.forms) ? result.forms : []).map((row) => row.form).filter(Boolean);
   const links = (Array.isArray(result.links) ? result.links : []).map((link) => carryAsk(link, text));
