@@ -116,12 +116,13 @@ describe("server-side Alter measurement runs", () => {
       expect(req.body).toMatchObject({ skill: "agent", persist: false, season: "s" });
       res.flushHeaders();
       res.write(`event: tool\ndata: ${JSON.stringify({ name: "get_my_day", status: "done", summary: "오늘 수업 3" })}\n\n`);
+      res.write(`event: tool\ndata: ${JSON.stringify({ name: "manage_board", status: "done", summary: "하지 않음", code: "INVALID_INPUT", why: "보드 이름이 필요해요" })}\n\n`);
       res.write(`event: done\ndata: ${JSON.stringify({ message: "답", toolSteps: 1 })}\n\n`);
       res.end();
     };
     const out = await inProcessTurn(handler)({ user: {}, seasonId: "s", message: "m", history: [], context: {} });
     expect(out.done.message).toBe("답");
-    expect(out.tools).toEqual([{ name: "get_my_day", summary: "오늘 수업 3" }]);
+    expect(out.tools).toEqual([{ name: "get_my_day", summary: "오늘 수업 3" }, { name: "manage_board", summary: "하지 않음", code: "INVALID_INPUT", why: "보드 이름이 필요해요" }]);
     const refused = await inProcessTurn(async (_req, res) => res.status(403).send({ code: "FORBIDDEN", message: "권한 없음" }))({ user: {}, seasonId: "s", message: "m", history: [], context: {} });
     expect(refused).toMatchObject({ done: null, error: "권한 없음" });
   });
