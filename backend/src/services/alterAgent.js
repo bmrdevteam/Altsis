@@ -12,7 +12,8 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { runAlterAgent } from "../alter/agent/runAlterAgent.js";
 import { isServerWriteTurn } from "../alter/core/stepResume.js";
 import { loadAlterImageParts, scopeAlterAttachments } from "./alterAttachments.js";
-import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES } from "../alter/core/limits.js";
+import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES, AGENT_HISTORY_WEB_DRAFT_CHARS } from "../alter/core/limits.js";
+import { hasDocMark, hasWebDocMark } from "../alter/core/draftEdit.js";
 
 const PAGE_SOURCE_CHARS = 2000;
 
@@ -108,11 +109,13 @@ export const prepareAlterAgentCall = ({
   // 가장 최근 문서 초안 줄만 길게 둔다(고치기 요청이 앞 문서 전체를 보게).
   let lastDraftAt = -1;
   rows.forEach((row, i) => {
-    if (row?.role === "assistant" && String(row?.content || "").includes("[작성한 문서「")) lastDraftAt = i;
+    if (row?.role === "assistant" && hasDocMark(row?.content)) lastDraftAt = i;
   });
   rows.forEach((row, i) => {
     if (!row?.content) return;
-    const limit = i === lastDraftAt ? AGENT_HISTORY_DRAFT_CHARS : AGENT_HISTORY_CHARS;
+    // 웹 문서는 HTML 전체가 있어야 고칠 수 있다(잘린 코드로는 일반 문서를 새로 썼다).
+    const draftLimit = hasWebDocMark(row.content) ? AGENT_HISTORY_WEB_DRAFT_CHARS : AGENT_HISTORY_DRAFT_CHARS;
+    const limit = i === lastDraftAt ? draftLimit : AGENT_HISTORY_CHARS;
     recent.push({
       role: row.role === "assistant" ? "assistant" : "user",
       content: maskSensitiveText(String(row.content)).text.slice(0, limit),

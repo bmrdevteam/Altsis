@@ -36,7 +36,7 @@ import { heardText, lastAssistantText } from "./historyText.js";
 
 
 /** 화면이 보낸 기록 줄에 초안 카드 흔적이 있는가(draftHistory·historyForSkill이 쓰는 꼴). */
-const PRIOR_DRAFT_RE = /\[(작성한 (문서|활동)「|이전 [^\]]+ 결과\])/;
+const PRIOR_DRAFT_RE = /\[(작성한 (웹 문서|문서|활동)「|이전 [^\]]+ 결과\])/;
 
 export { heardText, lastAssistantText } from "./historyText.js";
 
