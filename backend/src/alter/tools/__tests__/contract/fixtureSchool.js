@@ -1,0 +1,99 @@
+/**
+ * 계약 시험의 고정 학교(계획 1단계). 사람 다섯과 다른 학교 하나, 실제로 도구와 화면이 갈렸던 경우를 일부러 넣는다.
+ * - 개설만 한 관리자: 관리자가 열고 김교사가 가르치는 수업(2026-12-11 하루 평가 2차 8번, tools/lib/courseRole.js)
+ * - teachers가 빈 옛 수업: 개설자를 교사로 볼지 도구와 화면이 다르다(knownGaps.js)
+ * - 다른 학교 수업과 지난 학기 수업: 어느 쪽에도 나오면 안 된다
+ * 메모리 DB에서만 쓴다(eval/mongo.js). 운영·시험 서버 DB에는 닿지 않는다.
+ */
+import mongoose from "mongoose";
+import { Enrollment, Registration, Season, Syllabus, User } from "../../../../models/index.js";
+import { EVAL_ACADEMY } from "../../../eval/mongo.js";
+
+const oid = () => new mongoose.Types.ObjectId();
+
+export const SCHOOL = { _id: oid(), schoolId: "CT1", schoolName: "계약학교" };
+export const OTHER_SCHOOL = { _id: oid(), schoolId: "CT2", schoolName: "옆학교" };
+export const SEASON_ID = oid();
+export const PAST_SEASON_ID = oid();
+
+const membership = (school, schoolAuth = "member") => ({ school: school._id, schoolId: school.schoolId, schoolName: school.schoolName, schoolAuth });
+
+/** 사람 다섯. 화면 라우트의 req.user와 도구 ctx.user에 같은 줄을 쓴다. */
+export const PEOPLE = {
+  academyAdmin: { _id: oid(), userId: "ct-admin", userName: "관리자", auth: "admin", schools: [membership(SCHOOL)] },
+  schoolManager: { _id: oid(), userId: "ct-manager", userName: "학교관리", auth: "member", schools: [membership(SCHOOL, "manager")] },
+  teacher: { _id: oid(), userId: "ct-teacher", userName: "김교사", auth: "member", schools: [membership(SCHOOL)] },
+  otherTeacher: { _id: oid(), userId: "ct-other", userName: "이교사", auth: "member", schools: [membership(SCHOOL)] },
+  student: { _id: oid(), userId: "ct-student", userName: "박학생", auth: "student", schools: [membership(SCHOOL)] },
+};
+
+const ROLE = { academyAdmin: "teacher", schoolManager: "teacher", teacher: "teacher", otherTeacher: "teacher", student: "student" };
+
+const ref = (p, confirmed = true) => ({ _id: p._id, userId: p.userId, userName: p.userName, confirmed });
+
+const course = (title, { creator, teachers, school = SCHOOL, season = SEASON_ID, day = "월", start = "09:00" }) => ({
+  season,
+  school: school._id,
+  schoolId: school.schoolId,
+  user: creator._id,
+  userId: creator.userId,
+  userName: creator.userName,
+  classTitle: title,
+  classroom: `${title}실`,
+  time: [{ label: `${day}1`, day, start, end: "09:50" }],
+  teachers,
+});
+
+/** 고정 학교를 만든다. 수업 이름이 비교 키라 이름은 모두 다르다. */
+export const seedContractSchool = async () => {
+  const { academyAdmin, schoolManager, teacher, otherTeacher, student } = PEOPLE;
+  await User(EVAL_ACADEMY).create(Object.values(PEOPLE));
+  await Season(EVAL_ACADEMY).create([
+    { _id: SEASON_ID, school: SCHOOL._id, schoolId: SCHOOL.schoolId, schoolName: SCHOOL.schoolName, year: "2026학년도", term: "2" },
+    { _id: PAST_SEASON_ID, school: SCHOOL._id, schoolId: SCHOOL.schoolId, schoolName: SCHOOL.schoolName, year: "2026학년도", term: "1" },
+  ]);
+  await Registration(EVAL_ACADEMY).create(
+    Object.entries(PEOPLE).map(([key, p]) => ({
+      season: SEASON_ID,
+      school: SCHOOL._id,
+      schoolId: SCHOOL.schoolId,
+      user: p._id,
+      userId: p.userId,
+      userName: p.userName,
+      role: ROLE[key],
+      isActivated: true,
+    }))
+  );
+  const rows = await Syllabus(EVAL_ACADEMY).create([
+    course("문학탐구", { creator: teacher, teachers: [ref(teacher)] }),
+    course("공동수업", { creator: teacher, teachers: [ref(teacher, false), ref(otherTeacher)], day: "화" }),
+    course("과학실험", { creator: otherTeacher, teachers: [ref(otherTeacher)], day: "수" }),
+    course("관리자개설", { creator: academyAdmin, teachers: [ref(teacher)], day: "목" }),
+    course("지난학기", { creator: teacher, teachers: [ref(teacher)], season: PAST_SEASON_ID }),
+    course("옆학교수업", { creator: teacher, teachers: [ref(teacher)], school: OTHER_SCHOOL }),
+  ]);
+  // 지금 스키마는 빈 teachers를 거절한다. 옛 데이터는 그대로 남아 있으므로 검증을 거치지 않고 넣는다.
+  const legacy = { _id: oid(), ...course("옛수업", { creator: teacher, teachers: [], day: "금" }) };
+  await Syllabus(EVAL_ACADEMY).collection.insertOne(legacy);
+  await Enrollment(EVAL_ACADEMY).collection.insertOne({
+    syllabus: rows[0]._id,
+    season: SEASON_ID,
+    school: SCHOOL._id,
+    student: student._id,
+    studentId: student.userId,
+    studentName: student.userName,
+  });
+  return { courses: Object.fromEntries([...rows, legacy].map((row) => [row.classTitle, row])) };
+};
+
+/** 도구에 넘기는 ctx. 화면과 같은 사람·학교·학기. */
+export const toolCtx = (key, extra = {}) => ({
+  academyId: EVAL_ACADEMY,
+  user: PEOPLE[key],
+  academy: { aiEnabled: true },
+  school: SCHOOL,
+  season: { _id: SEASON_ID },
+  seasonId: String(SEASON_ID),
+  registration: { role: ROLE[key] },
+  ...extra,
+});
