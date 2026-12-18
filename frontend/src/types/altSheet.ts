@@ -9,6 +9,20 @@ export type TAltSheet = {
   updatedAt: string;
 };
 
+/** 응답 제출·저장(CAltSheetRow, CAltSheetRowDraft)으로 보내는 값 */
+export type TAltSheetRowSaveData = {
+  form: string;
+  data: Record<string, any>;
+  /** 응답 수정·저장본 갱신: 기존 행 _id (본인 행) */
+  row?: string;
+  /** 요일마다 회차 키 (출제일 KST YYYY-MM-DD) */
+  weekdayOccurrenceKey?: string;
+  /** 불러온 행의 _updatedAt. 그사이 다른 저장이 있으면 409 ROW_CONFLICT */
+  baseUpdatedAt?: string | null;
+  /** 충돌을 알고도 덮어쓸 때 true */
+  force?: boolean;
+};
+
 export type TAltSheetRow = {
   _id: string;
   sheet: string;

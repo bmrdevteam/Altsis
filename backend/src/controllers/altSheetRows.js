@@ -70,6 +70,8 @@ import {
   parseApprovalListQuery,
 } from "../utils/sheetApprovalList.js";
 import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
+import { validateDocResponseField } from "../utils/docResponseField.js";
+import { findRowConflict } from "../utils/sheetRowConflict.js";
 import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } from "../utils/approvalListSearch.js";
 import { anyPendingApprovalCondition, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
@@ -145,22 +147,6 @@ const DUP_MINE = "이미 같은 조합으로 신청하셨습니다.";
 
 const readSheetData = (data) =>
   data instanceof Map ? Object.fromEntries(data) : { ...(data || {}) };
-
-/**
- * docResponse: 필수면 비어 있으면 거부, 필수+템플릿과 동일하면 거부
- * @returns {string|null} 오류 메시지 또는 null
- */
-function validateDocResponseField(field, value) {
-  const template = (field.content ?? "").trim();
-  const answer = typeof value === "string" ? value.trim() : "";
-  if (field.required && !answer) {
-    return `필수 항목을 입력해주세요: ${field.label}`;
-  }
-  if (field.required && template && answer === template) {
-    return `템플릿을 수정한 뒤 제출해 주세요: ${field.label}`;
-  }
-  return null;
-}
 
 const sortMyRowsForReview = (rows = []) => {
   const { draftRows, submittedRows } = splitSheetRows(rows);
@@ -264,6 +250,8 @@ export const saveDraft = async (req, res) => {
       );
     }
 
+    const conflict = findRowConflict(existing, req.body); // 그사이 다른 곳에서 저장했으면 알린다
+    if (conflict) return res.status(409).send(conflict);
     const { data } = collectRespondentFieldData(form, req.body.data);
     const now = new Date();
     let occurrenceKeyToStamp;
@@ -438,6 +426,8 @@ export const create = async (req, res) => {
       }
     }
 
+    const rowConflict = findRowConflict(existing, req.body); // 그사이 다른 곳에서 저장했으면 알린다
+    if (rowConflict) return res.status(409).send(rowConflict);
     if (existing && !promotingDraft) {
       if (isApprovalLocked(existing, form.fields)) {
         return res.status(403).send({
