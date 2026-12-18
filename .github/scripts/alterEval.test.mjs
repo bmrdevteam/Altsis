@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FULL_RUN_ALT, altFromLog, countToday, estimateAlt, kstDayStartIso, measureRan, parseCommand, spentToday } from "./alterEvalRequest.mjs";
+import { FULL_RUN_ALT, altFromLog, countToday, estimateAlt, exportOnlyLog, kstDayStartIso, measureRan, parseCommand, spentToday } from "./alterEvalRequest.mjs";
 import { formatSummary } from "./alterEvalSummary.mjs";
 
 test("request command: only known words and id-shaped values are taken", () => {
@@ -30,6 +30,8 @@ test("daily budget counts Alt actually spent, so a few re-measured problems cost
   const log = "2026-12-18T00:34:30Z 5/12 · 통과 5 · 9.10 Alt\n2026-12-18T00:34:41Z 11/12 · 통과 10 · 24.92 Alt\n";
   assert.equal(altFromLog(log), 24.92);
   assert.equal(altFromLog("로그인 실패"), 0);
+  assert.equal(exportOnlyLog("회차 6b2527122fc974c1f62d6d57 답만 다시 내보냅니다."), true);
+  assert.equal(exportOnlyLog("61/61 · 통과 59 · 111.53 Alt"), false);
   assert.equal(estimateAlt({ only: "a,b,c" }), 9);
   assert.equal(estimateAlt({ failedOnly: true }), 40);
   assert.equal(estimateAlt({}), FULL_RUN_ALT);
