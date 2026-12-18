@@ -37,6 +37,7 @@ import {
   rowCounterKeys,
 } from "../services/dupCounters.js";
 import { tallySubmissions } from "../services/formRespondents.js";
+import { resolveSheetRowListAccess, scalarFieldFilters } from "../services/sheetRowListAccess.js";
 import {
   checkDraftSaveLimit,
   collectRespondentFieldData,
@@ -68,10 +69,9 @@ import {
   hasFieldFilters,
   parseApprovalListQuery,
 } from "../utils/sheetApprovalList.js";
-import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
-import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } from "../utils/approvalListSearch.js";
 import { anyPendingApprovalCondition, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
+import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
 import { sheetRowFieldsProjection } from "../utils/sheetRowFields.js";
 import { authorizeSheetRowFieldUpdate } from "../utils/sheetRowUpdate.js";
 import { applyApprovalLineEdit } from "../utils/approvalLineEdit.js";
@@ -89,7 +89,6 @@ import {
   buildCirculationOnSubmit,
   collectStoredCirculatees,
   addedCirculatees,
-  buildApprovalAccessOr,
   applyApprovalAction,
   applyApprovalCancel,
   canCancelLastApproval,
@@ -1093,67 +1092,6 @@ export const create = async (req, res) => {
   }
 };
 
-/**
- * 시트 행 목록 조회의 공통 권한 판정.
- * @returns {Promise<{ error?: { status: number, message: string }, form?, query?, viewAll?: boolean, viewerRole?: string }>}
- */
-const resolveSheetRowListAccess = async (req) => {
-  if (!("form" in req.query)) {
-    return { error: { status: 400, message: FIELD_REQUIRED("form") } };
-  }
-  if (!mongoose.Types.ObjectId.isValid(String(req.query.form))) {
-    return { error: { status: 404, message: __NOT_FOUND("form") } };
-  }
-
-  const loaded = await loadLiveFormBoard(req.user.academyId, req.query.form, { lean: true });
-  if (loaded.error) return { error: loaded.error };
-  const { form, board } = loaded;
-
-  const schoolRole = await getUserRoleInSeason(
-    req.user.academyId,
-    board.schoolId,
-    req.user,
-    isSeasonScopedBoard(board) ? board.season : null
-  );
-  const role = getAltBoardRole(board, req.user, schoolRole);
-  const viewAll = canViewAllRows(form, board, req.user, schoolRole);
-  const member = isFormMember(form, board, req.user, schoolRole);
-  const viewerRole =
-    getFormViewerRole(form, board, req.user, schoolRole) || "respondent";
-
-  // 승인 필드가 있는 경우, 승인자도 접근 허용
-  const accessOr = buildApprovalAccessOr(form, req.user.userId);
-
-  if (!member && !role && accessOr.length === 0) {
-    return { error: { status: 403, message: PERMISSION_DENIED } };
-  }
-
-  const query = { form: form._id, ...submittedSheetRowFilter() };
-
-  if (viewAll) {
-    // 기록 전체
-  } else if (member || role === "respondent") {
-    if (form.settings?.shareResponses) {
-      // shareResponses 켜짐: 전체 행 열람 가능
-    } else if (accessOr.length > 0) {
-      query.$or = [{ _respondent: req.user._id }, ...accessOr];
-    } else {
-      query._respondent = req.user._id;
-    }
-  } else if (accessOr.length > 0) {
-    // 역할 없지만 승인자·회람자로 지정된 행만
-    if (accessOr.length === 1) {
-      Object.assign(query, accessOr[0]);
-    } else {
-      query.$or = accessOr;
-    }
-  } else {
-    return { error: { status: 403, message: PERMISSION_DENIED } };
-  }
-
-  return { form, query, viewAll, viewerRole };
-};
-
 /** 보는 사람에게 보이는 칸만 남긴다 (전체 열람자는 그대로). */
 const filterRowsForViewer = (rows, { form, viewAll, viewerRole }) => {
   if (viewAll) return rows;
@@ -1183,7 +1121,7 @@ const parseRowIdsParam = (raw) =>
  */
 export const find = async (req, res) => {
   try {
-    const access = await resolveSheetRowListAccess(req);
+    const access = await resolveSheetRowListAccess(req.user, req.query.form);
     if (access.error) {
       return res.status(access.error.status).send({ message: access.error.message });
     }
@@ -1222,7 +1160,7 @@ export const find = async (req, res) => {
  */
 export const findApprovalList = async (req, res) => {
   try {
-    const access = await resolveSheetRowListAccess(req);
+    const access = await resolveSheetRowListAccess(req.user, req.query.form);
     if (access.error) {
       return res.status(access.error.status).send({ message: access.error.message });
     }
@@ -1900,12 +1838,14 @@ export const sendReminder = async (req, res) => {
  */
 export const findCount = async (req, res) => {
   try {
-    if (!("form" in req.query)) {
-      return res.status(400).send({ message: FIELD_REQUIRED("form") });
+    // 응답 수도 응답을 읽는 경로라 목록과 같은 판정을 거친다(양식 구성원·승인자만).
+    const access = await resolveSheetRowListAccess(req.user, req.query.form);
+    if (access.error) {
+      return res.status(access.error.status).send({ message: access.error.message });
     }
 
     const count = await AltSheetRow(req.user.academyId).countDocuments({
-      form: req.query.form,
+      form: access.form._id,
       ...submittedSheetRowFilter(),
       _respondent: { $ne: null },
     });
@@ -2038,27 +1978,22 @@ export const findAvailableOptions = async (req, res) => {
  */
 export const findAvailableCombinations = async (req, res) => {
   try {
-    if (!("form" in req.query)) {
-      return res.status(400).send({ message: FIELD_REQUIRED("form") });
+    // 조합 수도 다른 응답에서 나오므로 목록과 같은 판정을 거친다(양식 구성원·승인자만).
+    const access = await resolveSheetRowListAccess(req.user, req.query.form);
+    if (access.error) {
+      return res.status(access.error.status).send({ message: access.error.message });
     }
-
-    const form = await AltForm(req.user.academyId).findById(req.query.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
+    const { form } = access;
 
     const dupFields = getDuplicateCheckFields(form);
     if (dupFields.length === 0) {
       return res.status(200).send({ combinations: [] });
     }
 
-    // 필터 조건 구성
+    // 필터 조건 구성(글자·숫자 값만, 연산자 객체는 버린다)
     const query = { form: form._id, ...submittedSheetRowFilter() };
-    const filters = req.query.filters || {};
-    for (const [fieldId, value] of Object.entries(filters)) {
-      if (value !== undefined && value !== "") {
-        query[`data.${fieldId}`] = value;
-      }
+    for (const [fieldId, value] of Object.entries(scalarFieldFilters(req.query.filters))) {
+      query[`data.${fieldId}`] = value;
     }
 
     // 사전 등록 모드: 빈 슬롯(respondent=null) 기준

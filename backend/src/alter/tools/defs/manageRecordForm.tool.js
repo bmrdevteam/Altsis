@@ -87,7 +87,7 @@ const input = z
       .optional()
       .describe("change_field에서 바꿀 것"),
     fieldNames: z.array(label).min(1).max(FIELDS_MAX).optional().describe("remove_fields로 뺄 칸 이름"),
-    teacherAccess: z.enum(TEACHER).optional().describe("교사 권한: undefined 없음, viewAndEditStudents 모든 학생 조회·수정, viewAndEditMyStudents 담당(담임·부담임) 학생 조회·수정"),
+    teacherAccess: z.enum(TEACHER).optional().describe("교사 권한: undefined 없음, viewAndEditStudents 모든 학생 조회·수정, viewAndEditMyStudents 담당(담임·부담임) 학생 조회·수정, viewStudents 모든 학생 조회만, viewMyStudents 담당 학생 조회만"),
     studentAccess: z.enum(STUDENT).optional().describe("학생 권한: undefined 없음, view 자기 기록 조회, viewAndEdit 자기 기록 조회·수정"),
     managerAccess: z.enum(MANAGER).optional().describe("학교 관리자 권한: undefined 없음, viewAndEdit 조회·수정"),
   })

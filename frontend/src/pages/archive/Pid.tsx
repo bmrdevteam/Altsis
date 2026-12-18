@@ -16,6 +16,7 @@ import ArrayView from "./tab/ArrayView";
 import ObjectView from "./tab/ObjectView";
 import Loading from "components/loading/Loading";
 import { TSeasonRegistration } from "types/seasons";
+import { teacherArchiveAccess } from "types/schools";
 import { useArchiveListFilter } from "./useArchiveListFilter";
 import { archiveAccess, ArchiveGoneNotice } from "./archiveAccess";
 import {
@@ -112,17 +113,15 @@ const ArchiveField = () => {
       })[] = [];
       let newSelectedRegistrationList: TSeasonRegistration[] = [];
 
-      // 관리자 권한이 있거나 모든 학생 수정 권한이 있는 경우
-      if (
-        (isManager && hasManagerPermission) ||
-        formArchive().authTeacher === "viewAndEditStudents"
-      ) {
-        /* 1. 관리자 권한이 있거나 모든 선생님이 수정할 수 있는 양식인 경우 */
+      // 교사 권한은 범위(모든 학생/담당 학생)로 본다. 「보기만」 권한도 같은 범위의 학생을 보여 준다.
+      const teacherScope = teacherArchiveAccess(formArchive().authTeacher).scope;
+      if ((isManager && hasManagerPermission) || teacherScope === "all") {
+        /* 1. 관리자 권한이 있거나 모든 학생 권한이 있는 양식인 경우 */
         newRegistrationList = currentSeason.registrations.filter(
           (reg) => reg.role === "student"
         );
-      } else if (formArchive().authTeacher === "viewAndEditMyStudents") {
-        /* 2. 선생님이 담당 학생만 수정할 수 있는 양식인 경우 */
+      } else if (teacherScope === "mine") {
+        /* 2. 선생님이 담당 학생만 볼 수 있는 양식인 경우 */
         newRegistrationList = currentSeason.registrations.filter(
           (reg) =>
             reg.role === "student" &&
