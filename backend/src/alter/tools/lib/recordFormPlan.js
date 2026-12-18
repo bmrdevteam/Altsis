@@ -5,6 +5,7 @@
 
 import { createHash } from "node:crypto";
 import { recordsLine } from "./recordTallies.js";
+import { otherWorkNote } from "./otherWork.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
@@ -211,7 +212,7 @@ export const plan = async (ctx, data) => {
     const target = inList || findByName(trash, data.item);
     if (!target) {
       const names = [...items, ...trash].map((row) => `「${row.label}」`).join(", ") || "없음";
-      return { error: `그 이름의 기록 항목이 목록에도 휴지통에도 없습니다. 지금 항목: ${names}.`, code: "INVALID_INPUT" };
+      return { error: `그 이름의 기록 항목이 목록에도 휴지통에도 없습니다. 지금 항목: ${names}.${otherWorkNote(ctx, "record")}`, code: "INVALID_INPUT" };
     }
     const records = await countRecords(ctx, schoolId, target.label);
     const where = inList ? "목록에 있는 항목이라 휴지통으로 옮긴 뒤 곧바로" : "휴지통에서";
@@ -239,7 +240,7 @@ export const plan = async (ctx, data) => {
   if (!current) {
     if (findByName(trash, data.item)) return { error: `${quoteWith(data.item, "은/는")} 휴지통에 있습니다. 먼저 복원(restore)해야 고칠 수 있습니다.`, code: "INVALID_INPUT" };
     const names = items.map((row) => `「${row.label}」`).join(", ") || "없음";
-    return { error: `그 이름의 기록 항목이 없습니다. 지금 항목: ${names}.`, code: "INVALID_INPUT" };
+    return { error: `그 이름의 기록 항목이 없습니다. 지금 항목: ${names}.${otherWorkNote(ctx, "record")}`, code: "INVALID_INPUT" };
   }
   const replace = (nextItem) => items.map((row) => (row.label === current.label ? nextItem : row));
 
