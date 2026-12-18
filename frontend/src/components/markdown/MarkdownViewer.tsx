@@ -318,7 +318,8 @@ export type Props = {
   escapeRawHtml?: boolean;
   /**
    * false면 단일 물결표(~)를 취소선으로 보지 않는다. ~~취소~~는 그대로다.
-   * 기온 범위 17~19°C가 1719°C로 지워지지 않게 Alter 답변에서 끈다.
+   * 기본값은 false: "3일~5일, 7일~9일" 같은 날짜·기온 범위가 취소선이 되지 않게 한다.
+   * 편집기는 취소선을 ~~로 저장하므로 끄더라도 잃는 서식이 없다.
    */
   singleTilde?: boolean;
 };
@@ -328,7 +329,7 @@ const MarkdownViewer = ({
   className,
   allowHtmlApp = false,
   escapeRawHtml = false,
-  singleTilde = true,
+  singleTilde = false,
 }: Props) => {
   const sanitizedContent = useMemo(
     () => preprocessMarkdownForViewer(content, { escapeRawHtml }),

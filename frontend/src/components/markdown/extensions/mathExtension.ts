@@ -1,6 +1,7 @@
 import { Node } from "@tiptap/core";
 import katex from "katex";
 import { applyMathNodeUpdate } from "./mathNodeUpdate";
+import { setupMathMarkdownIt } from "./mathMarkdownIt";
 
 export type MathEditRequest = {
   latex: string;
@@ -160,7 +161,12 @@ export const MathBlock = Node.create({
           state.write(`$$\n${node.attrs.latex}\n$$`);
           state.closeBlock(node);
         },
-        parse: {},
+        parse: {
+          // 수식 안 역슬래시가 이스케이프로 사라지지 않게 먼저 떼어 낸다.
+          setup(markdownit: any) {
+            setupMathMarkdownIt(markdownit);
+          },
+        },
       },
     };
   },
