@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=lookup-school-week,sv-day-afternoon,fd-board-post model=gpt-6-luna effort=max
-# luna 강도 단계별 비용 어림: 가장 센 max로 3문제(Responses API 길 확인 겸)
+/alter-eval set=baseline model=gpt-6-luna effort=none
+# luna 추론 강도 6단계 측정(사용자 「6단계 전부」, 오늘만 상한 1300 Alt): none
