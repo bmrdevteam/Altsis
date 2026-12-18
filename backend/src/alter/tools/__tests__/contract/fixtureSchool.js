@@ -15,6 +15,8 @@ export const SCHOOL = { _id: oid(), schoolId: "CT1", schoolName: "계약학교" 
 export const OTHER_SCHOOL = { _id: oid(), schoolId: "CT2", schoolName: "옆학교" };
 export const SEASON_ID = oid();
 export const PAST_SEASON_ID = oid();
+/** 학기는 학교마다 따로다. 다른 학교 수업은 그 학교 학기에 둔다(화면 목록은 학기로만 거른다). */
+export const OTHER_SEASON_ID = oid();
 
 const membership = (school, schoolAuth = "member") => ({ school: school._id, schoolId: school.schoolId, schoolName: school.schoolName, schoolAuth });
 
@@ -51,6 +53,7 @@ export const seedContractSchool = async () => {
   await Season(EVAL_ACADEMY).create([
     { _id: SEASON_ID, school: SCHOOL._id, schoolId: SCHOOL.schoolId, schoolName: SCHOOL.schoolName, year: "2026학년도", term: "2" },
     { _id: PAST_SEASON_ID, school: SCHOOL._id, schoolId: SCHOOL.schoolId, schoolName: SCHOOL.schoolName, year: "2026학년도", term: "1" },
+    { _id: OTHER_SEASON_ID, school: OTHER_SCHOOL._id, schoolId: OTHER_SCHOOL.schoolId, schoolName: OTHER_SCHOOL.schoolName, year: "2026학년도", term: "2" },
   ]);
   await Registration(EVAL_ACADEMY).create(
     Object.entries(PEOPLE).map(([key, p]) => ({
@@ -70,7 +73,7 @@ export const seedContractSchool = async () => {
     course("과학실험", { creator: otherTeacher, teachers: [ref(otherTeacher)], day: "수" }),
     course("관리자개설", { creator: academyAdmin, teachers: [ref(teacher)], day: "목" }),
     course("지난학기", { creator: teacher, teachers: [ref(teacher)], season: PAST_SEASON_ID }),
-    course("옆학교수업", { creator: teacher, teachers: [ref(teacher)], school: OTHER_SCHOOL }),
+    course("옆학교수업", { creator: teacher, teachers: [ref(teacher)], school: OTHER_SCHOOL, season: OTHER_SEASON_ID }),
   ]);
   // 지금 스키마는 빈 teachers를 거절한다. 옛 데이터는 그대로 남아 있으므로 검증을 거치지 않고 넣는다.
   const legacy = { _id: oid(), ...course("옛수업", { creator: teacher, teachers: [], day: "금" }) };
