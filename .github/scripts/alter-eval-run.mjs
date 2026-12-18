@@ -116,8 +116,13 @@ const main = async () => {
   if (fs.existsSync(PUBKEY_FILE) && view.status === "done") {
     try {
       const { run: all } = await call(`/ai/alter/eval/runs/${run.id}?detail=all`);
-      fs.writeFileSync(SEALED_FILE, JSON.stringify(sealForKey(fs.readFileSync(PUBKEY_FILE, "utf8"), JSON.stringify(all))));
-      console.log("모든 답을 잠가 아티팩트로 남겼어요(공개 키 파일).");
+      const sealed = JSON.stringify(sealForKey(fs.readFileSync(PUBKEY_FILE, "utf8"), JSON.stringify(all)));
+      fs.writeFileSync(SEALED_FILE, sealed);
+      // 아티팩트 저장소에 닿지 못하는 채점 쪽을 위해 같은 잠근 글을 로그에도 줄로 나눠 찍는다(잠겨 있어 공개 로그여도 읽을 수 없다).
+      console.log("::group::잠근 답");
+      for (let i = 0; i < sealed.length; i += 8000) console.log(`SEALED ${sealed.slice(i, i + 8000)}`);
+      console.log("::endgroup::");
+      console.log("모든 답을 잠가 아티팩트와 로그에 남겼어요(공개 키 파일).");
     } catch (err) {
       console.log(`답 내보내기 실패(${err.message})`);
     }
