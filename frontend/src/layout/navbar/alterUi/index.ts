@@ -83,3 +83,4 @@ export { default as AlterCard } from "./AlterCard";
 export { default as SkillSetupCard } from "./SkillSetupCard";
 export { default as StepTimelineCard } from "./StepTimelineCard";
 export { screenIds } from "./screenIds";
+export { ALTER_COMPOSE_CHANNEL } from "./webDoc";
