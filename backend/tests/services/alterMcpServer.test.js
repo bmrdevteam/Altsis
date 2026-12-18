@@ -255,6 +255,8 @@ describe("MCP HTTP handler", () => {
     const badOrigin = response();
     await handler(request(call("ping"), { authorization: "Bearer good", origin: "https://evil.example" }), badOrigin);
     expect(badOrigin.statusCode).toBe(403);
+    // 빈 오류가 아니라 JSON-RPC 오류로 까닭을 준다(2026-12-19 커넥터 실측: 메시지 없는 오류).
+    expect(badOrigin.body.error.message).toBeTruthy();
     const ok = response();
     await handler(request(call("ping"), { authorization: "Bearer good", origin: "http://localhost:3030" }), ok);
     expect(ok.body.result).toEqual({});
