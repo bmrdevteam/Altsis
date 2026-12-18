@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import AnswerIcon from "./answerIcons";
 import WebDocFrame from "./WebDocFrame";
-import { canRunWebDoc, codeLines, type TWebDoc } from "./webDoc";
+import { canRunWebDoc, codeLines, webDocKindLabel, type TWebDoc } from "./webDoc";
 import style from "./WebDoc.module.scss";
 
 export type TWebDocTab = "run" | "code";
@@ -85,7 +85,7 @@ export const WebDocStage = ({ doc, variant, tab, onTab, runKey, onRerun, onCopyC
       <div className={style.stageHead}>
         <div className={style.text}>
           <span className={style.title}>{doc.title}</span>
-          <span className={style.meta}>웹 문서 · 막힌 창에서 실행</span>
+          <span className={style.meta}>{webDocKindLabel(doc)} · 막힌 창에서 실행</span>
         </div>
         {runnable ? (
           <div className={style.tabs} role="tablist" aria-label="보기">
