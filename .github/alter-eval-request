@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=activity-reading-quiz,activity-parent-survey
-# 활동 종류를 사용자 말로(#2100) 뒤 다시 재기, 학원 모델 그대로
+/alter-eval set=regress only=rg-steps-board-three
+# 보드 세 단계: 돌려보내진 호출의 남은 단계 이어 받기(#2106) 뒤 다시(12-19)
