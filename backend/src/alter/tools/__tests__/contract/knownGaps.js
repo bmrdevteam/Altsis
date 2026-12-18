@@ -118,13 +118,6 @@ export const KNOWN_GAPS = [
     },
     {
       tool: "find_my_form",
-      persona: "teacher",
-      side: "pair",
-      item: "지운 보드 설문|open→none",
-      why: "버그 후보(화면 API 쪽). 응답 저장(controllers/altSheetRows.js saveDraft·create)은 양식의 isActive만 보고 보드의 isActive를 보지 않아, 지운 보드에 남은 양식에도 응답을 받는다. 도구와 보드 할 일은 지운 보드를 빼므로 화면 목록에는 나오지 않는다.",
-    },
-    {
-      tool: "find_my_form",
       persona: "schoolManager",
       side: "pair",
       item: "1학기 회고|open→none",
@@ -139,7 +132,6 @@ export const KNOWN_GAPS = [
       "연수 신청|open→none",
       "옆학교 설문|open→none",
       "조퇴 신청|closed:양식이 마감되었습니다.→none",
-      "지운 보드 설문|open→none",
       "체험학습 신청|closed:양식이 아직 공개되지 않았습니다.→none",
     ].map((item) => ({
       tool: "find_my_form",
