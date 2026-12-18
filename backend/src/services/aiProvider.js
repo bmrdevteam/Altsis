@@ -13,7 +13,7 @@
  */
 
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
-import { keepRunEffort, runEffortOr } from "./aiRunOverride.js";
+import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
 
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
@@ -232,7 +232,7 @@ const throwHttpError = async (response, provider) => {
   );
   err.status = response.status;
   err.apiMessage = apiMessage;
-  throw err;
+  throw noteRunError(err);
 };
 
 /**
