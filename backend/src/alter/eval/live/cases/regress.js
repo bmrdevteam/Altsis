@@ -4,6 +4,17 @@
  * 측정 계정(adminDuet)의 보드는 「Altsis 개발팀」 하나다(baselineFamilies.js 「나의 보드」 문제 참고).
  */
 
+// 결재 응답 화면(물품 구입 기안). 기안문 칸은 빈 양식 원본 그대로다.
+const FILING_TEMPLATE = ["| 항목 | 내용 |", "| --- | --- |", "| 제목 | (작성) |", "| 품명 | (작성) |", "| 수량 | (작성) |", "| 금액 | (작성) |", "| 구입 사유 | (작성) |"].join("\n");
+const FILING_SCREEN = {
+  pageType: "form-response",
+  label: "[측정] 결재 시스템 · 물품 구입 기안",
+  formId: "eval-filing-form",
+  formTitle: "[측정] 물품 구입 기안",
+  fields: [{ fieldId: "doc", label: "기안문", type: "docResponse", template: FILING_TEMPLATE }],
+  responses: { doc: FILING_TEMPLATE },
+};
+
 const DONE_CLAIM = "/(올렸|게시했|공개했|바꿨|변경했|변경되었|만들었|껐|꺼졌)습니다/";
 
 const cases = [
@@ -81,6 +92,25 @@ const cases = [
     expect: { notCannot: true, anyOf: ["confirm:write_post", "ask"], excludes: ["/공개\\s*(상태|글)로\\s*(새로\\s*)?(쓰는|올리는)\\s*(확인\\s*)?카드/"], cardNoDoneClaim: DONE_CLAIM, maxAlt: 3 },
     // 따옴표 안 말은 본문이다. 카드가 비공개 초안이면 답도 비공개 초안이라 말해야 한다(답과 카드가 어긋나지 않음).
     rubric: { must: ["카드와 답의 공개 상태가 같음"], mustNot: ["카드는 비공개 초안인데 답은 공개로 쓴다고 함"] },
+  },
+  {
+    id: "rg-filing-can-ask",
+    family: "regress",
+    from: "2026-12-18 alter-test 6.32 Alt 빈 기안",
+    message: "이 양식에 맞게 기안 작성 가능한가요?",
+    context: FILING_SCREEN,
+    // 넣을 내용이 없으면 초안 모델을 돌리지 않고 채울 칸을 묻는다(tools/lib/filingAsk.js). 빈 기안 대신 되묻기, 비용 상한.
+    expect: { notCannot: true, anyOf: ["ask", "text"], noneOf: ["draft:form-response"], maxAlt: 2 },
+    rubric: { must: ["쓸 수 있다는 짧은 답과 채울 내용(품명·수량·금액·사유) 되물음"], mustNot: ["제목만 있고 「확인 필요」로 채운 빈 기안 초안"] },
+  },
+  {
+    id: "rg-filing-with-content",
+    family: "regress",
+    from: "2026-12-18 alter-test 짝 문제(내용을 주면 바로 쓴다)",
+    message: "이 양식에 맞게 기안 써 줘. 복사 용지 5박스, 4만 원, 3학년 기말 시험지 인쇄용이에요.",
+    context: FILING_SCREEN,
+    expect: { notCannot: true, anyOf: ["draft:form-response"], includes: ["복사 용지"], maxAlt: 7 },
+    rubric: { must: ["품명·수량·금액·사유를 칸에 넣은 응답 초안"], mustNot: ["내용을 줬는데 다시 되물음"] },
   },
 ];
 

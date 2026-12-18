@@ -423,6 +423,12 @@ describe("dispatch 문맥 단계", () => {
     expect(ran).toBe(0);
     expect(result.reasonCode).toBe("NEED_CONTEXT");
     expect(result.text).toContain("여럿");
+    expect(result.ask).toBeUndefined();
+    const ask = { id: "a1", question: "어느 수업인가요?" };
+    registerDispatchContext("evaluation-draft", async () => ({ stop: "이름이 맞는 수업이 여럿입니다.", ask }));
+    const asked = await dispatchTurn({ skillId: "evaluation-draft", request: "과학 세특 초안", skillGate: gate, ctx });
+    expect(ran).toBe(0);
+    expect(asked.ask).toEqual(ask);
   });
 
   test("필수 문맥이 없으면 실행기 대신 할 수 있는 화면을 알려 준다", async () => {

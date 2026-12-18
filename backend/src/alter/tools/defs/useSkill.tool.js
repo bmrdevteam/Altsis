@@ -80,6 +80,10 @@ const useSkill = defineTool({
       skillId: z.string(),
       request: z.string(),
       course: z.string().max(80).optional().describe("수업 평가 초안이면 그 수업 이름"),
+      material: z
+        .string()
+        .max(1000)
+        .describe("사용자가 결과물에 넣으라고 준 내용(이 말과 앞 대화에서 나온 값). 할 수 있는지만 묻고 내용을 주지 않았으면 빈 문자열"),
     })
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
@@ -205,13 +209,15 @@ const useSkill = defineTool({
         who.length > 5 ? ` 외 ${who.length - 5}명` : ""
       })`;
     }
+    const material = String(input.material || "").trim();
+    if (material && !request.includes(material)) request = `${request}\n(넣을 내용: ${material})`;
     const result = await dispatchTurn({
       skillId,
       request,
       skillGate: ctx.skillGate,
       ctx: runCtx,
       academyId: ctx.academyId,
-      hints: { course: input.course || "" },
+      hints: { course: input.course || "", material: input.material },
     });
     if (skillId === "activity-draft" && keepsQuestions(runCtx.pageContext, result.draft)) {
       return { summary: TITLE_DESC_CARD, error: TITLE_DESC_CARD, redo: true, redoWith: "edit_activity", readOnly: true, ...(result.usage ? { usage: result.usage } : {}) };
@@ -220,6 +226,8 @@ const useSkill = defineTool({
       summary: result.text,
       draft: result.draft,
       confirmation: result.confirmation,
+      // 넣을 내용이 없어 칸을 되묻는 경우: ask가 있으면 루프가 모델을 다시 부르지 않고 턴을 끝낸다.
+      ...(result.ask ? { ask: result.ask } : {}),
       readOnly: true,
       // 스킬 실행기가 쓴 토큰을 이 턴 합계에 더한다(runAgentLoop가 data.usage를 센다).
       ...(result.usage ? { usage: result.usage } : {}),
