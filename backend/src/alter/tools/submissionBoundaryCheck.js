@@ -4,7 +4,7 @@
  */
 
 import mongoose from "mongoose";
-import { AltForm, AltSheetRow, Board, Season, Syllabus, User } from "../../models/index.js";
+import { AltForm, AltSheetRow, Board, Registration, Season, Syllabus, User } from "../../models/index.js";
 import { buildSearchCatalog, isSubmissionSearchTable } from "../../services/alterSearchCatalog.js";
 import { EVAL_ACADEMY } from "../eval/mongo.js";
 import { createAgentTools } from "./registry.js";
@@ -58,6 +58,17 @@ export const runOtherClassCheck = async () => {
     schoolName: "경계학교",
     year: "2026",
     term: "2",
+  });
+  // 보드·양식 판정은 ctx.registration이 아니라 등록에서 역할을 읽는다(services/boardAccess.js, 2026-12-18).
+  await Registration(EVAL_ACADEMY).create({
+    season: seasonId,
+    school: schoolId,
+    schoolId: "boundary",
+    user: teacherA._id,
+    userId: teacherA.userId,
+    userName: teacherA.userName,
+    role: "teacher",
+    isActivated: true,
   });
   const syllabus = await Syllabus(EVAL_ACADEMY).create({
     season: seasonId,

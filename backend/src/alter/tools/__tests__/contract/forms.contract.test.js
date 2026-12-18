@@ -206,6 +206,15 @@ describe.each(PERSONAS)("read_activity ↔ 보드 활동 탭 (%s)", (person) => 
   });
 });
 
+describe("지난 학기 보드는 화면과 도구가 같은 보드 판정을 쓴다(2026-12-18)", () => {
+  test("그 학기에 등록이 없는 교사에게 화면도 도구도 1학기 회고를 보여 주지 않는다", async () => {
+    for (const person of ["teacher", "otherTeacher"]) {
+      expect([person, await screenActivities(person, "past")]).toEqual([person, []]);
+      expect([person, await toolActivities(person, "past")]).toEqual([person, []]);
+    }
+  });
+});
+
 describe("알려진 차이 목록이 지금 동작과 맞다", () => {
   test("이교사(남의 수업 보드 작성자): 화면은 독서 감상 설문의 제출 현황과 응답을 열고, 도구는 담당 수업이 아니라고 한다", async () => {
     expect((await screenStatus("otherTeacher", FORMS.survey)).status).toBe(200);
@@ -224,12 +233,6 @@ describe("알려진 차이 목록이 지금 동작과 맞다", () => {
     expect(read.found).toBe(false);
   });
 
-  test("지난 학기 보드: 그 학기에 등록이 없는 교사에게 화면은 비어 있고, 도구는 이번 학기 역할로 보여 준다", async () => {
-    for (const person of ["teacher", "otherTeacher"]) {
-      expect([person, await screenActivities(person, "past")]).toEqual([person, []]);
-      expect([person, await toolActivities(person, "past")]).toEqual([person, [activityKey(FORMS.lookback, false, 1)]]);
-    }
-  });
 });
 
 describe("학생은 이 도구들로 활동을 읽지 못한다", () => {
