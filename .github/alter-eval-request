@@ -1,2 +1,2 @@
-/alter-eval export=6b2529f8555f3bb7d98cc598
-# low 회차 답을 봉인해 꺼냄(새 측정 없음, 0 Alt, 회차 안 먹음 #2073)
+/alter-eval set=baseline effort=medium
+# luna 추론 강도 6단계 측정(사용자 「6단계 전부」, 학원 설정 luna, 오늘만 상한 1300 Alt): medium
