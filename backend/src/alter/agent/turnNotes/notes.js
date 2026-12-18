@@ -2,13 +2,14 @@
  * 이번 턴 안내(turnNotes)의 순서 있는 목록(#875).
  * 노트마다 { id, when, applies?, text }:
  * - id: 기록에 남는 이름(사용자 글 없음)
+ * - data: 남이 쓴 글이 든 자료면 true. 시스템 프롬프트에 넣지 않고 이번 말 앞 자료로 싣는다.
  * - when: 붙는 조건을 사람이 읽는 말로
  * - applies(turn): 먼저 보는 조건. 없으면 늘 text를 부른다.
  * - text(turn): 붙일 문구. ""이면 붙지 않는다.
  * 순서가 곧 프롬프트 안 순서다. 옮기기 전 runAlterAgent.js의 배열과 같은 순서·같은 문구다.
  *
  * turn: { message, input, ctx, skillGate, mode, runnable, reachable?, deps, externalTools, pastedTable,
- *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote, toolNotes }
+ *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote, toolNotes, toolData }
  */
 import { DECIDE_FOR_ME_NOTE, decidesForMe } from "../../core/decideForMe.js";
 import { notForNote } from "../../routing/rules/notFor.js";
@@ -34,7 +35,7 @@ import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 const isStudent = (t) => t.skillGate?.actor?.student === true;
 const hasTool = (t, name) => t.runnable.some((tool) => tool.name === name);
 
-/** @type {{ id: string, when: string, applies?: (turn: object) => boolean, text: (turn: object) => string }[]} */
+/** @type {{ id: string, when: string, data?: boolean, applies?: (turn: object) => boolean, text: (turn: object) => string }[]} */
 export const TURN_NOTES = [
   {
     id: "student",
@@ -105,8 +106,10 @@ export const TURN_NOTES = [
     when: "설정을 바꿔 달라는 말에 맞는 설정이 하나뿐임(찾기 단계 생략)",
     text: (t) => (hasTool(t, "change_setting") && asksToChange(t.message) ? settingCandidateNote(t.message) : ""),
   },
-  { id: "screen-data", when: "화면이 데이터를 보냄(미리 읽음, agent/screenPreread.js)", text: (t) => t.screenNote || "" },
+  // data: 남이 쓴 글이 든 자료. 시스템 프롬프트가 아니라 이번 말 앞에 데이터로 싣는다(index.js, core/untrusted.js).
+  { id: "screen-data", when: "화면이 데이터를 보냄(미리 읽음, agent/screenPreread.js)", data: true, text: (t) => t.screenNote || "" },
   { id: "tool-prereads", when: "실린 도구가 턴 앞 자료를 미리 읽음(agent/toolPrereads.js)", text: (t) => t.toolNotes || "" },
+  { id: "tool-data", when: "남이 쓴 글을 돌려주는 도구가 턴 앞 자료를 미리 읽음(agent/toolPrereads.js)", data: true, text: (t) => t.toolData || "" },
   // 답하기 전에 꼭 볼 도구(agent/requiredReads.js)를 첫 호출 앞에 알린다. 되돌림과 같은 규칙이다.
   {
     id: "required-reads",
