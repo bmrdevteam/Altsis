@@ -113,3 +113,10 @@ export const unaskedBoardEdit = (data, ctx) => {
     error: `보드에는 공개·비공개 스위치가 없습니다. 볼 수 있는 사람은 구성원으로 정합니다(addMembers: 사람·수업·학년). 사용자가 ${view ? "보기 방식을" : "설명을"} 바꾸라고 하지 않았으니 이 고치기는 하지 말고, 보드를 공개하려면 누구를 구성원으로 넣을지 사용자에게 물으세요.`,
   };
 };
+
+/**
+ * 만들 보드 이름을 board(다룰 보드) 칸에 적은 create를 name으로 읽는다(#1927 12-19 측정: 「만들 보드 이름이 필요합니다」로
+ * 돌아가 다시 부를 때 남은 단계가 빠졌다). create에는 다룰 보드가 없으니 그 이름이 만들 이름이다.
+ */
+export const createNamed = (data) =>
+  data?.action === "create" && !data.name && data.board ? { ...data, name: data.board.slice(0, 60), board: undefined } : data;
