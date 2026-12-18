@@ -50,6 +50,7 @@ describe("AI router gate order", () => {
     for (const [method, path] of [
       ["post", "/alter"],
       ["get", "/alter/conversations"],
+      ["post", "/alter/answer-export"],
       ["get", "/alter/schedules"],
       ["post", "/alter/schedules"],
       ["get", "/alter/memories"],

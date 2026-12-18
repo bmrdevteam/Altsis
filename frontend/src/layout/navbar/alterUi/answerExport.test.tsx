@@ -1,0 +1,92 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createRef } from "react";
+import AnswerActions from "./AnswerActions";
+import { answerShape, answerTitle, copyAnswer, filenameFromDisposition } from "./answerExport";
+
+const TABLE_ANSWER = "**2학년 1반 점수**\n\n| 이름 | 점수 |\n|---|---:|\n| 김하늘 | 85 |";
+
+describe("답 모양", () => {
+  it("짧은 답은 문서·표가 아니다", () => {
+    expect(answerShape("네, 내일 3교시예요.")).toEqual({ hasTable: false, isDocument: false });
+  });
+  it("표가 있는 답은 표이면서 문서다", () => {
+    expect(answerShape(TABLE_ANSWER)).toEqual({ hasTable: true, isDocument: true });
+    expect(answerShape("<table><tr><td>a</td></tr></table>").hasTable).toBe(true);
+  });
+  it("세 줄 넘는 목록이나 긴 글은 문서다", () => {
+    expect(answerShape("- 하나\n- 둘\n- 셋").isDocument).toBe(true);
+    expect(answerShape("가".repeat(300)).isDocument).toBe(true);
+    expect(answerShape("| 표처럼 | 보이는 줄 |").hasTable).toBe(false);
+  });
+});
+
+describe("파일 제목", () => {
+  it("첫 제목, 없으면 첫 줄의 꾸밈 없는 글", () => {
+    expect(answerTitle("## 평가 요약\n\n본문")).toBe("평가 요약");
+    expect(answerTitle(TABLE_ANSWER)).toBe("2학년 1반 점수");
+    expect(answerTitle("- [링크](https://a.b) 안내")).toBe("링크 안내");
+    expect(answerTitle("")).toBe("");
+  });
+  it("Content-Disposition의 UTF-8 이름을 먼저 읽는다", () => {
+    expect(filenameFromDisposition(`attachment; filename="___.docx"; filename*=UTF-8''%EC%95%88%EB%82%B4.docx`)).toBe("안내.docx");
+    expect(filenameFromDisposition('attachment; filename="a.xlsx"')).toBe("a.xlsx");
+    expect(filenameFromDisposition(null)).toBe("");
+  });
+});
+
+describe("복사", () => {
+  const original = navigator.clipboard;
+  afterEach(() => {
+    Object.defineProperty(navigator, "clipboard", { value: original, configurable: true });
+  });
+
+  it("서식을 넣지 못하면 글만이라도 넣는다", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const root = document.createElement("div");
+    root.innerHTML = "<p><strong>안내</strong> 본문</p>";
+    await expect(copyAnswer(root, "**안내** 본문")).resolves.toBe(true);
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText.mock.calls[0][0]).not.toContain("**");
+  });
+
+  it("빈 답은 복사하지 않는다", async () => {
+    await expect(copyAnswer(null, "  ")).resolves.toBe(false);
+  });
+});
+
+describe("답 아래 동작 줄", () => {
+  it("짧은 답에는 복사만, 표 답에는 Word·엑셀·PDF도 둔다", () => {
+    const ref = createRef<HTMLDivElement>();
+    const { rerender } = render(<AnswerActions content="네, 내일이에요." bodyRef={ref} />);
+    expect(screen.getByRole("button", { name: /복사/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Word/ })).toBeNull();
+    rerender(<AnswerActions content={TABLE_ANSWER} bodyRef={ref} />);
+    expect(screen.getByRole("button", { name: /Word/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /엑셀/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /PDF/ })).toBeTruthy();
+    rerender(<AnswerActions content={TABLE_ANSWER} bodyRef={ref} copyOnly />);
+    expect(screen.queryByRole("button", { name: /엑셀/ })).toBeNull();
+  });
+
+  it("누르면 복사했다고 바뀐다", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const ref = createRef<HTMLDivElement>();
+    render(<AnswerActions content="네, 내일이에요." bodyRef={ref} />);
+    fireEvent.click(screen.getByRole("button", { name: /복사/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /복사했어요/ })).toBeTruthy());
+  });
+
+  it("파일을 못 만들면 까닭을 보인다", async () => {
+    const fetchMock = jest.fn().mockResolvedValue({ ok: false, json: async () => ({ message: "답이 너무 길어 파일로 바꾸지 못했어요." }) });
+    const saved = global.fetch;
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const ref = createRef<HTMLDivElement>();
+    render(<AnswerActions content={TABLE_ANSWER} bodyRef={ref} />);
+    fireEvent.click(screen.getByRole("button", { name: /엑셀/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("답이 너무 길어");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ content: TABLE_ANSWER, format: "xlsx" });
+    global.fetch = saved;
+  });
+});
