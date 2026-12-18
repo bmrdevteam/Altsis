@@ -7,7 +7,7 @@
  *   규칙은 tools/mcpExposure.js 한 곳이고 agent/modeTools.js의 runsInMode(tool, "mcp")로 본다.
  * - 결과에서 그 도구가 적은 칸(mcpRedact, 예: 결재 신청자 이름)과 모델에게만 주는 다음 할 일(followUp)을 지운다.
  *   followUp은 Alter 채팅의 다음 도구를 가리키는데, MCP 쪽 에이전트에게는 그 도구가 없다.
- * - 도구 설명에서 MCP로 나가지 않는 도구 이름이 든 문장을 뺀다(채팅 라우팅용 안내라서).
+ * - 도구 설명과 결과 글에서 MCP로 나가지 않는 도구 이름이 든 문장을 뺀다(채팅용 안내라서).
  * - 실행은 채팅과 같은 레지스트리·게이트(runTool)를 탄다. 맥락은 부르는 쪽이 토큰 주인으로 만든다.
  */
 import { runsInMode } from "../agent/modeTools.js";
@@ -37,6 +37,14 @@ export const withoutHiddenTools = (text, hidden = hiddenToolNames()) => {
     .split(/(?<=[.!?])\s+/)
     .filter((sentence) => !named.test(sentence))
     .join(" ");
+};
+
+/** 결과 어디에 있든 글에서 hidden 도구 이름이 든 문장을 뺀다. 도구는 다음 도구 안내를 followUp에 두는 것이 먼저이고, 이건 빠뜨린 문장을 막는 마지막 경계다. */
+export const withoutHiddenToolsDeep = (value, hidden = hiddenToolNames(), depth = 0) => {
+  if (typeof value === "string") return withoutHiddenTools(value, hidden);
+  if (depth > 12 || value == null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => withoutHiddenToolsDeep(item, hidden, depth + 1));
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withoutHiddenToolsDeep(item, hidden, depth + 1)]));
 };
 
 /** MCP로 내보내지 않는 결과 칸: 모델에게만 주는 다음 할 일. */
@@ -105,7 +113,7 @@ export const handleMcpMessage = async (message, { loadContext }) => {
       { ...ctx, skillGate: buildSkillGate(ctx, null), deps: { ...(ctx.deps || {}), mode: "mcp" } },
       params?.arguments
     );
-    const clean = redactForMcp(result, [...tool.mcpRedact, ...MODEL_ONLY_KEYS]);
+    const clean = withoutHiddenToolsDeep(redactForMcp(result, [...tool.mcpRedact, ...MODEL_ONLY_KEYS]));
     return rpcResult(id, {
       content: [{ type: "text", text: JSON.stringify(clean) }],
       structuredContent: clean && typeof clean === "object" && !Array.isArray(clean) ? clean : { value: clean },

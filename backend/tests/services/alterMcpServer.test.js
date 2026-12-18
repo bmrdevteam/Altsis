@@ -3,7 +3,7 @@
  * 결과에서 도구가 적은 칸(응답자 이름)과 모델에게만 주는 다음 할 일(followUp)을 지운다. MCP로 나가는 설명과 결과에는
  * MCP로 나가지 않는 도구 이름이 없다(그쪽 에이전트에게 없는 도구를 찾게 하지 않는다). HTTP 핸들러는 토큰·출처·횟수·접근을 본다.
  */
-import { handleMcpMessage, hiddenToolNames, listMcpTools, redactForMcp, withoutHiddenTools } from "../../src/alter/mcp/server.js";
+import { handleMcpMessage, hiddenToolNames, listMcpTools, redactForMcp, withoutHiddenTools, withoutHiddenToolsDeep } from "../../src/alter/mcp/server.js";
 import { mcpBlockReason } from "../../src/alter/tools/mcpExposure.js";
 import { listTools } from "../../src/alter/tools/registry.js";
 
@@ -12,12 +12,20 @@ import { listTools } from "../../src/alter/tools/registry.js";
  * 이 시험이 실패한다. 일부러 바꾼 PR만 이 목록을 함께 고쳐, 학교 밖으로 나가는 자료가 PR 차이에 보이게 한다.
  */
 const EXPOSED = [
+  "find_my_form",
   "get_calendar",
+  "get_classroom_usage",
+  "get_my_calendar",
   "get_my_courses",
+  "get_my_goals",
   "get_my_todos",
   "get_pending_approvals",
+  "get_school_dashboard",
+  "get_season_setup",
   "lookup_credit_rules",
+  "read_activity",
   "search_product_guide",
+  "search_school_library",
 ];
 import {
   createMcpHandler,
@@ -110,6 +118,30 @@ describe("MCP protocol", () => {
     for (const tool of listMcpTools()) {
       for (const name of hidden) expect([tool.name, tool.description.includes(name)]).toEqual([tool.name, false]);
     }
+  });
+
+  test("result text drops sentences that name hidden tools, wherever they are", () => {
+    const hidden = ["manage_season", "write_document"];
+    expect(
+      withoutHiddenToolsDeep({ error: "다음 학기가 없습니다. 「학기」 탭에서 만들 수 있습니다. manage_season create 카드로도 만들 수 있습니다.", n: 3, list: ["문서 초안은 write_document로 씁니다.", "그대로"] }, hidden)
+    ).toEqual({ error: "다음 학기가 없습니다. 「학기」 탭에서 만들 수 있습니다.", n: 3, list: ["", "그대로"] });
+  });
+
+  test("the dashboard goes out without the names of the heaviest AI users", async () => {
+    const manager = { _id: "u1", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] };
+    const reply = await handleMcpMessage(call("tools/call", { name: "get_school_dashboard", arguments: { parts: ["ai"] } }), {
+      loadContext: async () => ({
+        ...teacherCtx,
+        user: manager,
+        deps: {
+          loadSchoolDashboard: async () => ({ aiUsage: { daily: [], totalAlts: 10, topUsers: [{ userName: "김교사", totalAlts: 8 }], byFeature: [] } }),
+          aiFeatureLabel: (feature) => feature,
+        },
+      }),
+    });
+    expect(reply.result.isError).toBe(false);
+    expect(reply.result.content[0].text).toContain("AI 사용량");
+    expect(reply.result.content[0].text).not.toContain("김교사");
   });
 
   test("results name no tool an MCP client does not have; next steps for chat stay in followUp", async () => {

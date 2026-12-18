@@ -80,7 +80,7 @@ const preread = async (ctx, message) => {
 };
 
 export default defineTool({
-  name: "read_activity", mcp: "off",
+  name: "read_activity", mcp: "read", studentData: false,
   label: "활동 읽기",
   description: "보드 활동(설문·신청서·퀴즈 등 양식)의 문항·보기·필수 여부·공개·마감 설정을 읽습니다. 활동 둘을 비교할 때도 씁니다.",
   input: z
