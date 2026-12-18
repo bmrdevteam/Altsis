@@ -74,9 +74,10 @@ export const missingSaidBoard = (boards, message) => {
 /**
  * 말한 보드가 없을 때 코드가 만드는 고르는 카드. 보기는 고를 수 있는 보드(앞 6곳)와, 쓰기면 「새 보드 만들기」.
  * 모델이 후보 이름을 옮겨 적어 묻거나, 아무 보드나 고르거나, 묻지 않고 보드를 만드는 일을 막는다.
+ * lead: 이미 만든 결과물(활동 문항 초안 등). 답에서 질문 앞에 보인다(재료가 있으면 결과물 먼저, 놓을 곳만 묻기).
  * @returns {{ ask: object|null, summary: string, error: string }} error는 summary와 같다(부르는 쪽이 오류로 돌려줌).
  */
-export const missingBoardAsk = (ctx, { phrase, candidates = [], what = "할", allowNew = true } = {}) => {
+export const missingBoardAsk = (ctx, { phrase, candidates = [], what = "할", allowNew = true, lead = "" } = {}) => {
   const list = (Array.isArray(candidates) ? candidates : []).slice(0, 6);
   const names = list.map((board) => `「${labelOf(board) || "보드"}」`).join(", ");
   const summary =
@@ -94,6 +95,7 @@ export const missingBoardAsk = (ctx, { phrase, candidates = [], what = "할", al
     error: summary,
     ask: {
       id: crypto.randomBytes(8).toString("hex"),
+      ...(lead ? { lead } : {}),
       question: `${quoteWith(phrase, "을/를")} 찾지 못했어요. 어느 보드에 ${what}까요?`,
       facts: `고를 수 있는 보드는 ${list.length}곳이에요.`,
       options,
@@ -111,11 +113,11 @@ export const missingBoardAsk = (ctx, { phrase, candidates = [], what = "할", al
  * 보기는 고를 수 있는 보드(앞 6곳)만. 새 보드는 이름을 모르니 내지 않는다.
  * @returns {{ ask: object|null, summary: string, error: string }|null} 후보가 둘 미만이면 null(부르는 쪽 원래 길).
  */
-export const chooseBoardAsk = (ctx, { candidates = [], what = "할", query = "", missed = false, label = labelOf, note = () => "" } = {}) => {
+export const chooseBoardAsk = (ctx, { candidates = [], what = "할", query = "", missed = false, label = labelOf, note = () => "", lead = "" } = {}) => {
   const list = (Array.isArray(candidates) ? candidates : []).slice(0, 6);
   if (list.length < 2) return null;
   const names = list.map((board) => `「${label(board) || "보드"}」`).join(", ");
-  const lead = missed && query ? `${quoteWith(String(query).slice(0, 40), "을/를")} 찾지 못했어요. ` : "";
+  const missedLead = missed && query ? `${quoteWith(String(query).slice(0, 40), "을/를")} 찾지 못했어요. ` : "";
   const summary =
     `어느 보드에 ${what}지 정해야 해서 보드를 고르는 카드를 띄웠습니다(고를 수 있는 보드: ${names}). ` +
     `보드를 대신 고르거나 같은 도구를 다시 부르지 말고, 어느 보드에 ${what}지 물었다고 한두 문장으로 답하세요. 아직 아무것도 저장하지 않았습니다.`;
@@ -126,7 +128,8 @@ export const chooseBoardAsk = (ctx, { candidates = [], what = "할", query = "",
     error: summary,
     ask: {
       id: crypto.randomBytes(8).toString("hex"),
-      question: `${lead}어느 보드에 ${what}까요?`,
+      ...(lead ? { lead } : {}),
+      question: `${missedLead}어느 보드에 ${what}까요?`,
       facts: `고를 수 있는 보드는 ${list.length}곳이에요.`,
       options: list.map((board) => ({
         label: (label(board) || "보드").slice(0, 60),
