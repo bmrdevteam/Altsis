@@ -41,6 +41,26 @@ const cookieOf = (res) =>
     .map((c) => c.split(";")[0])
     .join("; ");
 
+/** 새 회차를 시작한다. */
+const startRun = async (call, season) => {
+  const started = await call("/ai/alter/eval/runs", {
+    method: "POST",
+    body: JSON.stringify({
+      season: season._id,
+      set: env.EVAL_SET || "baseline",
+      only: env.EVAL_ONLY || "",
+      failedOnly: env.EVAL_FAILED_ONLY === "true",
+      ...(env.EVAL_MODEL ? { model: env.EVAL_MODEL } : {}),
+      ...(env.EVAL_EFFORT ? { effort: env.EVAL_EFFORT } : {}),
+    }),
+  });
+  const { run } = started;
+  const ai = run.ai ? ` · ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`].filter(Boolean).join(" · ")}` : "";
+  console.log(`회차 ${run.id} 시작: ${run.set} ${run.total}문제${run.reused ? `(다시 쓴 결과 ${run.reused})` : ""}${ai}`);
+
+  return started;
+};
+
 const main = async () => {
   for (const key of ["ALTER_EVAL_USER_ID", "ALTER_EVAL_PASSWORD", "ALTER_EVAL_ACADEMY", "ALTER_EVAL_SCHOOL"]) {
     if (!env[key]) throw new Error(`${key}가 없어요(저장소 비밀값·변수).`);
@@ -76,24 +96,15 @@ const main = async () => {
   const season = seasons.find((s) => s.isActivated) || seasons[seasons.length - 1];
   if (!season) throw new Error("측정 학기를 찾지 못했어요.");
 
-  const { run } = await call("/ai/alter/eval/runs", {
-    method: "POST",
-    body: JSON.stringify({
-      season: season._id,
-      set: env.EVAL_SET || "baseline",
-      only: env.EVAL_ONLY || "",
-      failedOnly: env.EVAL_FAILED_ONLY === "true",
-      ...(env.EVAL_MODEL ? { model: env.EVAL_MODEL } : {}),
-      ...(env.EVAL_EFFORT ? { effort: env.EVAL_EFFORT } : {}),
-    }),
-  });
-  const ai = run.ai ? ` · ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`].filter(Boolean).join(" · ")}` : "";
-  console.log(`회차 ${run.id} 시작: ${run.set} ${run.total}문제${run.reused ? `(다시 쓴 결과 ${run.reused})` : ""}${ai}`);
-
+  // export=<회차 id>: 새로 돌리지 않고 끝난 회차의 답만 잠가 남긴다.
+  const run = env.EVAL_EXPORT_RUN
+    ? (await call(`/ai/alter/eval/runs/${env.EVAL_EXPORT_RUN}`)).run
+    : (await startRun(call, season)).run;
+  if (env.EVAL_EXPORT_RUN) console.log(`회차 ${run.id} 답만 다시 내보냅니다.`);
   const started = Date.now();
   let view = run;
   let resumes = 0;
-  while (Date.now() - started < MAX_WAIT_MS) {
+  while (!env.EVAL_EXPORT_RUN && Date.now() - started < MAX_WAIT_MS) {
     await sleep(POLL_MS);
     try {
       view = (await call(`/ai/alter/eval/runs/${run.id}`)).run;
