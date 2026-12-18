@@ -10,6 +10,7 @@ import {
   sidePlace,
   splitWebDocs,
   utf8Bytes,
+  webDocFromDraft,
   webDocFileName,
   webDocId,
 } from "./webDoc";
@@ -111,5 +112,20 @@ describe("웹 문서 카드 도우미", () => {
     expect(isWebDocDismissed(id)).toBe(true);
     setWebDocDismissed(id, false);
     expect(isWebDocDismissed(id)).toBe(false);
+  });
+
+  it("문서 초안이 HTML 페이지이면 웹 문서다(2026-12-18 스네이크 게임이 일반 문서 카드로 글자만 보임)", () => {
+    const page = "<!doctype html><html><body><h1>뱀</h1><canvas></canvas><script>start()</script></body></html>";
+    const web = webDocFromDraft({ title: "스네이크 게임", content: page, docType: "web" });
+    expect(web?.title).toBe("스네이크 게임");
+    expect(web?.html).toBe(page);
+    expect(webDocFromDraft({ title: "예전 초안", content: page, docType: "general" })?.kind).toBe("html");
+    expect(webDocFromDraft({ title: "감싼 초안", content: "```html\n" + page + "\n```" })?.html).toBe(page);
+  });
+
+  it("마크다운·표 문서 초안은 웹 문서가 아니다", () => {
+    expect(webDocFromDraft({ title: "계획안", content: "# 수업 계획안\n\n- 1차시", docType: "general" })).toBeNull();
+    expect(webDocFromDraft({ title: "표", content: "<table><tr><td>1</td></tr></table>", docType: "general" })).toBeNull();
+    expect(webDocFromDraft({ title: "빈", content: "", docType: "web" })).toBeNull();
   });
 });
