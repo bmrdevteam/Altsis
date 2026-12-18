@@ -339,6 +339,10 @@ const MarkdownViewer = ({
     () => ({
       ...baseComponents,
       ...headingComponents(createGithubSlugger()),
+      // html-app 블록을 iframe으로 바꾸지 않을 때는 코드 블록 그대로(pre 틀을 지키며) 보인다.
+      ...(allowHtmlApp
+        ? {}
+        : { pre: ({ children, ...props }: any) => <pre {...props}>{children}</pre> }),
       code: ({ className, children, ...props }: any) => {
         const fence = parseFenceLanguage(className);
         if (fence && allowHtmlApp) {
