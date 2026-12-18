@@ -101,7 +101,7 @@ import {
   chatAssistantScopeClass,
 } from "./chatUi";
 import {
-  AlterAssistantBody,
+  AlterAssistantBody, ALTER_COMPOSE_CHANNEL,
   EVAL_DRAFT_DEFAULT_BATCH,
   EVAL_DRAFT_MAX,
   SkillDraftResult,
@@ -4949,7 +4949,7 @@ const AlterPanel = ({ onClose }: Props) => {
           ) : null;
         })()}
         <ChatInputBar
-          bare
+          bare composeChannel={ALTER_COMPOSE_CHANNEL}
           value={draft}
           onChange={setDraft}
           onSend={() => {
