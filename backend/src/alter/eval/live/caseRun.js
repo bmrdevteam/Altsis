@@ -30,6 +30,7 @@ export const turnRecord = (message, last) => {
     answer: String(done?.message ?? done?.text ?? ""),
     steps: last.steps || [],
     tools: last.tools || [],
+    ...(last.toolErrors?.length ? { toolErrors: last.toolErrors } : {}),
     confirmation: c
       ? { skill: c.skillId || c.skill, summary: c.summary, details: c.details, steps: c.steps }
       : undefined,
