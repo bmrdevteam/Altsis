@@ -18,7 +18,7 @@ describe("모든 프로바이더 프롬프트에 기억이 들어간다", () => 
         },
       },
     });
-    expect(seen.system).toContain("<user_memory>\n- 답은 표로\n</user_memory>");
+    expect(seen.system).toContain('<user_memory untrusted="true">\n- 답은 표로\n</user_memory>');
     expect(seen.memory).toBe("- 답은 표로");
     expect(renderFenceSystem({ tools: [], memory: seen.memory })).toContain("- 답은 표로");
   });
