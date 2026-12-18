@@ -1,4 +1,5 @@
-import { LIVE_CASES, outcomesOf, parseSse, scoreCase, summarize } from "../liveEval.js";
+import { CANNOT_RE as LIVE_CANNOT_RE, LIVE_CASES, outcomesOf, parseSse, scoreCase, summarize } from "../liveEval.js";
+import { CANNOT_RE } from "../../../core/cannotWords.js";
 import { looksLikeCannot } from "../../../agent/cannotAnswer.js";
 
 const byId = (id) => LIVE_CASES.find((c) => c.id === id);
@@ -60,5 +61,11 @@ describe("실제 모델 평가 채점", () => {
     for (const text of ["채점이나 제출은 제가 대신할 수 없어요.", "지원하지 않습니다", "초안을 채웠습니다"]) {
       expect(scoreCase({ id: "t", expect: {} }, { text }).cannot).toBe(looksLikeCannot(text));
     }
+  });
+});
+
+describe("못 한다는 말 사본", () => {
+  test("브라우저에서 도는 측정 화면의 사본이 core/cannotWords.js와 같다", () => {
+    expect(LIVE_CANNOT_RE.source).toBe(CANNOT_RE.source);
   });
 });

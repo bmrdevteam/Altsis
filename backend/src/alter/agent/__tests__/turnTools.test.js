@@ -73,6 +73,17 @@ describe("open_work 설명", () => {
   });
 });
 
+describe("open_work 설명: 글 결과물은 갈래를 열지 않는다(2026-12-19 테트리스)", () => {
+  test("이미 실린 결과물 도구를 적고, turnFacts.makers가 같은 도구를 준다", () => {
+    const deps = { mode: "chat", ...workDepsOf(routeTurn({ message: "테트리스 게임을 웹 문서로 만들어 줘" })) };
+    const { runnable } = buildTurnTools({ deps, mode: "chat" });
+    const opener = createWorkOpener({ runnable, deps, mode: "chat", owned: true });
+    expect(runnable.some((tool) => tool.name === "write_document")).toBe(true);
+    expect(opener?.tool?.description || opener?.description || "").toContain("write_document");
+    expect(newTurnFacts(runnable).makers().map((one) => one.name)).toContain("write_document");
+  });
+});
+
 describe("turnFacts.openWork", () => {
   test("열거되지 않고, 허락된 열기 함수만 건넨다", () => {
     const open = async () => ({ summary: "열었습니다" });
