@@ -25,7 +25,7 @@ export const formatSummary = (run, { base = "" } = {}) => {
   const failures = run.failures || [];
   if (failures.length) {
     lines.push("", `떨어진 문제 ${failures.length}개:`);
-    for (const f of failures.slice(0, 30)) lines.push(`- \`${f.id}\` (${f.alt} Alt) ${(f.reasons || []).join("; ")}`);
+    for (const f of failures.slice(0, 30)) lines.push(`- \`${f.id}\` (${f.alt} Alt) ${(f.reasons || []).join("; ")}${f.calls?.length ? ` · 부른 도구: ${f.calls.join(" → ")}` : ""}`);
     if (failures.length > 30) lines.push(`- …그 밖 ${failures.length - 30}개`);
   }
   lines.push("", `회차 id \`${run.id}\` · 답 원문은 시험 서버에서 로그인한 관리자만 봅니다${base ? ` (${base}/api/ai/alter/eval/runs/${run.id}?detail=1)` : ""}.`);

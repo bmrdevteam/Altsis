@@ -51,7 +51,9 @@ export const inProcessTurn = (handler) => async ({ user, seasonId, message, hist
   const steps = events.filter((e) => e.event === "step").map((e) => e.data?.message).filter(Boolean);
   const tools = events
     .filter((e) => e.event === "tool" && e.data?.status === "done" && e.data?.name)
-    .map((e) => ({ name: e.data.name, summary: String(e.data.summary || "").slice(0, 400) }));
-  return { done, error, steps, tools };
+    .map((e) => ({ name: e.data.name, summary: String(e.data.summary || "").slice(0, 400), ...(e.data.code ? { code: String(e.data.code).slice(0, 40) } : {}) }));
+  // 실행부터 막힌 도구 호출(이름만). 요약에 「어느 도구가 왜 막혔는지」를 답 원문 없이 남긴다.
+  const toolErrors = events.filter((e) => e.event === "tool" && e.data?.status === "error" && e.data?.name).map((e) => e.data.name);
+  return { done, error, steps, tools, toolErrors };
 };
 
