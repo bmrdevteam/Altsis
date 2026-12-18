@@ -178,6 +178,21 @@ export const markStep = (plan, n, { ok, saved = null, note = "" } = {}) => {
 };
 
 /**
+ * 같은 턴의 뒤 쓰기가 카드에 함께 담겼다(#1916). 앞 쓰기가 남은 일로 적은 그 도구의 첫 대기 단계는 이제 카드가 하는 일이라
+ * 끝난 단계로 적는다. 그대로 두면 카드를 누른 뒤 같은 일을 다시 했고(일정+리마인더), 대상이 바뀌기도 했다(복제+원본 공개 → 복사본 공개).
+ * 대기 단계가 하나도 남지 않으면 null(카드에 계획을 걸지 않는다).
+ */
+export const coverSteps = (plan, toolName) => {
+  let open = true;
+  const steps = (plan?.steps || []).map((step) => {
+    if (!open || step.status !== "pending" || step.tool !== toolName) return step;
+    open = false;
+    return { ...step, status: "done", note: "확인 카드에 함께 담음" };
+  });
+  return steps.some((step) => step.status === "pending") ? { ...plan, steps } : null;
+};
+
+/**
  * 저장한 도구(tools)가 다시 읽은 값을 카드 결과에 실었다(writeConfirm readBack). 바로 이어지는, 그 도구가 저장한 것을
  * 보여 주는 단계는 이미 끝났다(#1176 #1177). 차례로 보고 그런 단계가 아니면 멈춘다(그 뒤 보여 주기는 다른 것을 보여 줄 일이다).
  */
