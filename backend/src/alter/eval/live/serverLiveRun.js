@@ -44,9 +44,24 @@ const cut = (text, n) => {
  * 단계별 비용: 모델 호출을 단계 이름(agent/turnCost.js)으로 묶어 호출 수·입력·출력·캐시 토큰을 더한다.
  * 입력이 큰 단계부터. 한 턴이 왜 비싼지(도구 정의를 실은 호출이 몇 번인지, 검토 호출이 얼마인지) 숫자로 본다.
  */
+/**
+ * 한 턴 안에서 같은 단계의 둘째 호출부터는 「단계·이어서」로 따로 센다. 첫 호출과 이어진 호출은 앞부분(지시·도구 정의)이
+ * 같아 캐시가 붙어야 하는 쪽이 다르고, 이어진 호출 수가 턴마다 몇 번 더 부르는지 보여 준다.
+ */
+const laterCalls = (rows) => {
+  const seen = new Set();
+  return rows.map((row) => {
+    if (!seen.has(row.stage)) {
+      seen.add(row.stage);
+      return row;
+    }
+    return { ...row, stage: `${row.stage}·이어서` };
+  });
+};
+
 export const stageCost = (results) => {
   const by = new Map();
-  for (const row of results.flatMap((r) => (r.turns || []).flatMap((t) => t.cost || []))) {
+  for (const row of results.flatMap((r) => (r.turns || []).flatMap((t) => laterCalls(t.cost || [])))) {
     const one = by.get(row.stage) || { stage: row.stage, calls: 0, in: 0, out: 0, cached: 0, chars: { sys: 0, tools: 0, msgs: 0 }, measured: 0 };
     one.calls += 1;
     one.in += row.in || 0;

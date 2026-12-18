@@ -21,10 +21,14 @@
  * @param {(tools: object[]) => string} buildSystem 도구 목록으로 시스템 프롬프트를 만든다
  * @returns {(() => { byName: Map<string, object>, systemBase: string, toolDefs: object[], list: object[] }) & { afterCard: (called: Set<string>) => object, afterReads: (called: Set<string>, mustRead?: object[]) => object }}
  */
+
+import { modelSchema } from "../alter/tools/schema.js";
+
+// 모델에게는 검사용 제약을 뺀 인자 모양을 보낸다(alter/tools/schema.js modelSchema). 검사는 실행할 때 zod가 한다.
 const defsOf = (list) =>
   list
     .filter((tool) => tool?.name && tool.parameters)
-    .map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters }));
+    .map((tool) => ({ name: tool.name, description: tool.description, parameters: modelSchema(tool.parameters) }));
 
 /** 카드 뒤에도 싣는 도구: 읽기 전용이 아니거나 이번 턴에 이미 부른 것. */
 export const keptAfterCard = (tool, called) => tool?.readOnly !== true || Boolean(called?.has?.(tool?.name));
