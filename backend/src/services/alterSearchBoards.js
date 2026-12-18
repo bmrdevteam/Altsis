@@ -33,7 +33,12 @@ export const loadBoards = async ({ boards, mongoFilter }) => {
   }));
 };
 
-export const loadPosts = async ({ academyId, boards, user, role, mongoFilter }) => {
+/**
+ * @param {Object} args
+ * @param {(board: Object) => Promise<{ role: string|null }>} args.judge 보드 판정(services/boardAccess.js). 글 열람 대상은
+ *   보드의 학기 역할로 본다(지난 학기 보드의 「학생」 대상 글을 지금 역할로 보지 않는다).
+ */
+export const loadPosts = async ({ academyId, boards, user, judge, mongoFilter }) => {
   if (!boards.length) return [];
   const posts = await Post(academyId)
     .find(
@@ -51,7 +56,9 @@ export const loadPosts = async ({ academyId, boards, user, role, mongoFilter }) 
     .lean();
   const boardName = new Map(boards.map((b) => [idStr(b._id), b.name || ""]));
   // 글 열람 대상(비공개 초안·읽기 대상 지정)은 보드 화면과 같이 거른다.
-  const seen = posts.filter((p) => canUserSeePost(p, user, role));
+  const roleByBoard = new Map();
+  for (const board of boards) roleByBoard.set(idStr(board._id), (await judge(board))?.role ?? null);
+  const seen = posts.filter((p) => canUserSeePost(p, user, roleByBoard.get(idStr(p.board)) ?? null));
   return capRows(seen).map((p) => ({
     id: idStr(p._id),
     board_id: idStr(p.board),

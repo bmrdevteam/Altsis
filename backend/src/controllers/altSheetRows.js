@@ -51,10 +51,7 @@ import {
   splitSheetRows,
 } from "../utils/sheetRowQuery.js";
 import { loadWorkflowCandidateMaps } from "../services/workflowCandidates.js";
-import {
-  getUserRoleInSeason,
-  isSeasonScopedBoard,
-} from "../services/boards.js";
+import { boardAccess } from "../services/boardAccess.js";
 import { getSchoolTodosForUser } from "../services/schoolTodos.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
@@ -103,13 +100,9 @@ import {
   approvalNotificationTitle,
 } from "../utils/approvalLine.js";
 
-const schoolRoleOf = (academyId, board, user) =>
-  getUserRoleInSeason(
-    academyId,
-    board.schoolId,
-    user,
-    isSeasonScopedBoard(board) ? board.season : null
-  );
+/** 양식 판정에 넘길 「보드 보는 사람」: 학기 확인과 그 학기 역할(services/boardAccess.js). */
+const boardViewerOf = (academyId, board, user) =>
+  boardAccess(academyId, board, user);
 
 const pendingFieldMeta = (field) => ({
   _id: String(field._id),
@@ -121,16 +114,16 @@ const pendingFieldMeta = (field) => ({
     : {}),
 });
 
-const serializeRowForViewer = (row, form, board, user, schoolRole) => {
+const serializeRowForViewer = (row, form, board, user, viewer) => {
   const payload =
     typeof row.toObject === "function" ? row.toObject() : { ...row };
-  const role = getAltBoardRole(board, user, schoolRole);
+  const role = getAltBoardRole(board, user, viewer);
   const canSeeFull =
     role === "admin" ||
     role === "writer" ||
-    canViewAllRows(form, board, user, schoolRole);
+    canViewAllRows(form, board, user, viewer);
   const viewerRole =
-    getFormViewerRole(form, board, user, schoolRole) || "respondent";
+    getFormViewerRole(form, board, user, viewer) || "respondent";
   payload.data = filterSheetRowDataForViewer(form, payload.data, {
     role: viewerRole,
     canSeeFull,
@@ -186,7 +179,7 @@ export const saveDraft = async (req, res) => {
       return res.status(400).send({ message: specialAnswerError });
     }
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
@@ -196,7 +189,7 @@ export const saveDraft = async (req, res) => {
       board,
       req.user,
       new Date(),
-      schoolRole
+      viewer
     );
     if (!respondCheck.allowed) {
       return res.status(403).send({ message: respondCheck.message });
@@ -336,7 +329,7 @@ export const create = async (req, res) => {
       return res.status(400).send({ message: specialAnswerError });
     }
     // 응답 권한 + 공개 기간 확인 (학교 역할 그룹 멤버십 반영)
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
@@ -346,7 +339,7 @@ export const create = async (req, res) => {
       board,
       req.user,
       new Date(),
-      schoolRole
+      viewer
     );
     if (!respondCheck.allowed) {
       return res.status(403).send({ message: respondCheck.message });
@@ -1199,18 +1192,13 @@ export const findMy = async (req, res) => {
     }
 
     const board = await findLiveBoard(req.user.academyId, form.board);
-    const schoolRole = board
-      ? await getUserRoleInSeason(
-          req.user.academyId,
-          board.schoolId,
-          req.user,
-          isSeasonScopedBoard(board) ? board.season : null
-        )
+    const viewer = board
+      ? await boardAccess(req.user.academyId, board, req.user)
       : null;
     const canSeeFullRow =
-      board && canViewAllRows(form, board, req.user, schoolRole);
+      board && canViewAllRows(form, board, req.user, viewer);
     const viewerRole = board
-      ? getFormViewerRole(form, board, req.user, schoolRole) || "respondent"
+      ? getFormViewerRole(form, board, req.user, viewer) || "respondent"
       : "respondent";
 
     const rows = await AltSheetRow(req.user.academyId)
@@ -1298,12 +1286,12 @@ export const update = async (req, res) => {
       );
     });
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
     );
-    const role = getAltBoardRole(board, req.user, schoolRole);
+    const role = getAltBoardRole(board, req.user, viewer);
     const isAdmin =
       role === "admin" ||
       isSchoolManager(req.user, board?.school || board?.schoolId);
@@ -1459,7 +1447,7 @@ export const update = async (req, res) => {
     }
 
     return res.status(200).send({
-      row: serializeRowForViewer(row, form, board, req.user, schoolRole),
+      row: serializeRowForViewer(row, form, board, req.user, viewer),
     });
   } catch (err) {
     if (err?.name === "VersionError") {
@@ -1487,7 +1475,7 @@ export const bulkApprove = async (req, res) => {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, parsed.form);
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
@@ -1560,7 +1548,7 @@ export const bulkApprove = async (req, res) => {
 
         succeeded.push({
           rowId: item.rowId,
-          row: serializeRowForViewer(row, form, board, req.user, schoolRole),
+          row: serializeRowForViewer(row, form, board, req.user, viewer),
         });
       } catch (err) {
         if (err?.name === "VersionError") {
@@ -1605,12 +1593,12 @@ export const remove = async (req, res) => {
     }
 
     // admin 또는 시스템 manager이거나, 본인 응답 + 응답 수정(삭제 포함) 허용
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
     );
-    const role = getAltBoardRole(board, req.user, schoolRole);
+    const role = getAltBoardRole(board, req.user, viewer);
     const isAdmin =
       role === "admin" ||
       isSchoolManager(req.user, board?.school || board?.schoolId);
@@ -1677,12 +1665,12 @@ export const createBulk = async (req, res) => {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
     );
-    if (!canViewAllRows(form, board, req.user, schoolRole)) {
+    if (!canViewAllRows(form, board, req.user, viewer)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -1723,12 +1711,12 @@ export const findSubmissionStatus = async (req, res) => {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.query.form);
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
     );
-    if (!canViewAllRows(form, board, req.user, schoolRole)) {
+    if (!canViewAllRows(form, board, req.user, viewer)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -1780,12 +1768,12 @@ export const sendReminder = async (req, res) => {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
     );
-    if (!canViewAllRows(form, board, req.user, schoolRole)) {
+    if (!canViewAllRows(form, board, req.user, viewer)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -1868,12 +1856,12 @@ export const findAvailableOptions = async (req, res) => {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.query.form);
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
     );
-    if (!isFormMember(form, board, req.user, schoolRole)) {
+    if (!isFormMember(form, board, req.user, viewer)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -2070,12 +2058,12 @@ export const importCsv = async (req, res) => {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
     );
-    if (!canViewAllRows(form, board, req.user, schoolRole)) {
+    if (!canViewAllRows(form, board, req.user, viewer)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -2134,7 +2122,7 @@ export const findPendingApprovals = async (req, res) => {
       .find({ board: board._id, isActive: true, isDraft: { $ne: true } })
       .lean();
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
@@ -2149,10 +2137,10 @@ export const findPendingApprovals = async (req, res) => {
           form,
           board,
           req.user,
-          schoolRole
+          viewer
         );
         const viewerRole =
-          getFormViewerRole(form, board, req.user, schoolRole) || "respondent";
+          getFormViewerRole(form, board, req.user, viewer) || "respondent";
         return {
           form,
           approvalFields,
@@ -2354,20 +2342,20 @@ export const findById = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
     );
-    const role = getAltBoardRole(board, req.user, schoolRole);
+    const role = getAltBoardRole(board, req.user, viewer);
     const isAdmin =
       role === "admin" ||
       role === "writer" ||
       isSchoolManager(req.user, board?.school || board?.schoolId);
     const canSeeFullRow =
-      isAdmin || canViewAllRows(form, board, req.user, schoolRole);
+      isAdmin || canViewAllRows(form, board, req.user, viewer);
     const viewerRole =
-      getFormViewerRole(form, board, req.user, schoolRole) || "respondent";
+      getFormViewerRole(form, board, req.user, viewer) || "respondent";
     const isOwner =
       row._respondent && String(row._respondent) === String(req.user._id);
 
@@ -2450,13 +2438,13 @@ export const updateAssessment = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
 
-    const schoolRole = await schoolRoleOf(
+    const viewer = await boardViewerOf(
       req.user.academyId,
       board,
       req.user
     );
     if (
-      !canViewAllRows(form, board, req.user, schoolRole) &&
+      !canViewAllRows(form, board, req.user, viewer) &&
       req.user.auth !== "manager"
     ) {
       return res.status(403).send({ message: PERMISSION_DENIED });

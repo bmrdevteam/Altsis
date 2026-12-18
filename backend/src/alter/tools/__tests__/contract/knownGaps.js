@@ -55,7 +55,7 @@ export const KNOWN_GAPS = [
     persona: "otherTeacher",
     side: "screen",
     item: "독서 감상 설문",
-    why: "이교사는 김교사의 문학탐구 보드에서 작성자(writer)라 화면(services/altForms.js canViewAllRows)은 기록 전체와 제출 현황을 연다. 도구(tools/lib/submissionStatus.js boardAccess·ownsOrManagesClass)는 수업 보드를 그 수업의 개설자·교사·학교 관리자에게만 열어 「담당 수업이 아닙니다」라고 한다.",
+    why: "이교사는 김교사의 문학탐구 보드에서 작성자(writer)라 화면(services/altForms.js canViewAllRows)은 기록 전체와 제출 현황을 연다. 도구(tools/lib/submissionStatus.js classAccess·ownsOrManagesClass)는 수업 보드를 그 수업의 개설자·교사·학교 관리자에게만 열어 「담당 수업이 아닙니다」라고 한다.",
   })),
   {
     tool: "read_form_responses",
@@ -64,14 +64,6 @@ export const KNOWN_GAPS = [
     item: "연수 신청",
     why: "이교사는 교사팀 보드의 응답자(respondent)라 응답 시트 화면(GET /alt-sheet-rows?form=)은 제 응답만 보여 준다. 도구는 기록 전체를 보는 활동(readableFormPairs, canViewAllRows)만 골라 이 활동을 찾지 못한다.",
   },
-  ...["teacher", "otherTeacher"].map((persona) => ({
-    tool: "read_activity",
-    persona,
-    side: "tool",
-    part: "past",
-    item: "1학기 회고|공개|1",
-    why: "지난 학기 보드(scope season)의 역할을 화면(controllers/altForms.js find, getUserRoleInSeason)은 그 학기 등록으로 정해, 그 학기에 등록이 없는 교사에게는 교사 그룹 보드라도 활동이 없다. 도구(tools/lib/activityPairs.js)는 지금 학기의 역할(ctx.registration.role)로 보아 교사 그룹 멤버로 활동을 보여 준다.",
-  })),
   {
     tool: "get_student_records",
     persona: "*",

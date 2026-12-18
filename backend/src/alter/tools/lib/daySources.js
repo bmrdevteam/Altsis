@@ -167,7 +167,6 @@ export const loadClosingActivities = async (ctx, { rangeStart, rangeEnd }) => {
   const { visible } = await readableFormPairs({
     academyId: ctx.academyId,
     user: ctx.user,
-    schoolRole: ctx.registration?.role || null,
     schoolId: ctx.school._id,
     includeDrafts: true,
   });
