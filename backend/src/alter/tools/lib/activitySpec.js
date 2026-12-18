@@ -14,6 +14,7 @@ import { seoulLabel } from "./wallTime.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
 import { countFormQuestions, formQuestions } from "../../../utils/formQuestions.js";
+import { sentenceAbout, withoutQuoted } from "../../core/quotedName.js";
 
 /** 채팅에서 만들 수 있는 문항 형식. 결재·회람·AI 챗봇처럼 설정이 많은 형식은 화면에서 만든다. */
 export const QUESTION_TYPES = [
@@ -60,6 +61,27 @@ export const questionSchema = z
     content: z.string().max(4000).optional(),
   })
   .strict();
+
+/** 사용자 말로 정할 수 있는 종류(이름이 그 말 그대로인 것). 「평가 활동」·「활동」은 흔한 말이라 말로 정하지 않는다. */
+const SAID_KINDS = ["quiz", "survey", "application", "checklist"];
+
+/**
+ * 종류는 모델이 아니라 사용자 말이 정한다(공개와 같다, #1485). 모델이 kind를 비우거나 general로 두면
+ * 이 활동에 대한 말에 든 종류 이름(퀴즈·설문·신청·체크리스트)이 하나일 때 그 종류로 정한다.
+ * 「독서 확인 퀴즈 만들어 줘」가 kind 없이 와 일반 활동이 됐고, 퀴즈 정답 계약(specIssue)을 지나쳐
+ * 정답 없는 객관식이 나왔다(2026-12-19 측정 activity-reading-quiz). 퀴즈는 고르는 문항이 있을 때만 정한다
+ * (없으면 specIssue가 general로 바꾸라 하고, 다시 퀴즈로 정하면 고리가 돈다).
+ * @returns {{ kind: string|undefined, note: string }} note는 말로 정했을 때 모델에게 알릴 문장(아니면 "")
+ */
+export const kindSaid = (spec, request) => {
+  if (spec.kind && spec.kind !== "general") return { kind: spec.kind, note: "" };
+  const about = sentenceAbout(request, spec.title) || withoutQuoted(request);
+  const named = SAID_KINDS.filter((kind) => about.includes(KIND_LABEL[kind]));
+  if (named.length !== 1) return { kind: spec.kind, note: "" };
+  const [kind] = named;
+  if (kind === "quiz" && !(spec.questions || []).some((q) => GRADABLE_TYPES.has(q.type))) return { kind: spec.kind, note: "" };
+  return { kind, note: `사용자 말대로 kind를 ${kind}(${KIND_LABEL[kind]})로 정했습니다(바꾸지 마세요).` };
+};
 
 const DATE_TEXT_RE = /^\d{4}-\d{2}-\d{2}( \d{1,2}:\d{2})?$/;
 
