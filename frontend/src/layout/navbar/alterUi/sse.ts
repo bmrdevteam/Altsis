@@ -91,7 +91,12 @@ const toolStep = (data: {
   summary?: string;
   /** 서버가 정한 실행 중 문구(읽기는 "확인 중", 초안·쓰기는 "준비 중") */
   activity?: string;
+  /** 서버가 정한 단계 줄 문구. 서버가 같은 문구를 생각 과정으로 저장한다(alter/core/thinkingSteps.js). */
+  text?: string;
 }) => {
+  const text = String(data.text || "").trim();
+  if (text) return text;
+  // 예전 서버(text 없음)와 맞추는 규칙. 서버 toolStepText와 같다.
   const label = data.label || data.name || "도구";
   if (data.status === "running") return data.activity ? `${data.activity}…` : `${label} 조회 중…`;
   if (data.status === "done") return data.summary ? `${label}: ${data.summary}` : `${label} 완료`;

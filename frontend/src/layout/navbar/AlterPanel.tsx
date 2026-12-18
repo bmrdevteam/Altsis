@@ -57,7 +57,7 @@ import {
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
-import ThinkingLine from "./alterUi/ThinkingLine";
+import ThinkingLine, { storedThinking } from "./alterUi/ThinkingLine";
 import OutcomeLine, { type TTurnOutcome } from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
   TBoardLike,
@@ -315,6 +315,8 @@ type StoredAlterRow = {
   scheduleProposal?: unknown;
   ask?: unknown;
   links?: TAlterGuideLink[];
+  /** 생각 과정 단계 줄. 예전 답에는 없다. */
+  thinking?: string[];
   createdAt?: string;
   setup?: TAlterSetup | null;
   attachments?: Array<{
@@ -356,6 +358,8 @@ const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     schoolContext: m.schoolContext === true, outcome: m.outcome || null,
     ...scheduleProposalState(m.scheduleProposal),
     createdAt: m.createdAt,
+    // 다시 열어도 "생각 과정 n단계"가 남게 저장본을 되살린다.
+    thinking: m.role === "assistant" ? storedThinking(m.thinking) : undefined,
     attachments: attachments.length > 0 ? attachments : undefined,
     // 이전 메시지에는 필드가 없다 → null
     setup: m.role === "user" ? m.setup || null : null,

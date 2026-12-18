@@ -2,6 +2,7 @@
  * Navbar Alter 대화 저장 서비스
  */
 import { liveStatus, notLiveWorkingFilter } from "../alter/core/workingLease.js";
+import { normalizeThinking } from "../alter/core/thinkingSteps.js";
 import mongoose from "mongoose";
 import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterMessage } from "../models/AlterMessage.js";
@@ -134,6 +135,12 @@ const seasonIdsForSchool = async (academyId, schoolId) => {
  */
 
 /** 되묻기 카드를 저장 가능한 모양으로 줄인다. 모양이 틀리면 저장하지 않는다. */
+/** 생각 과정 줄이 있으면 저장할 필드로, 없으면 아무 필드도 만들지 않는다(예전 메시지와 같은 모양). */
+export const thinkingField = (thinking) => {
+  const steps = normalizeThinking(thinking);
+  return steps.length ? { thinking: steps } : {};
+};
+
 export const normalizeAskCard = (ask) => {
   if (!ask || typeof ask !== "object") return null;
   const text = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -689,6 +696,7 @@ export const appendAlterTurn = async ({
   scheduleProposal,
   ask,
   links,
+  thinking,
   attachments,
   assistantAttachments,
   setup = null,
@@ -762,6 +770,7 @@ export const appendAlterTurn = async ({
       scheduleProposal: normalizeScheduleProposal(scheduleProposal),
       ask: normalizeAskCard(ask),
       links: normalizeAlterGuideLinks(links),
+      ...thinkingField(thinking),
       attachments: normalizeStoredAttachments(assistantAttachments),
       tokenUsage: tokenUsage || undefined,
     });
