@@ -108,6 +108,10 @@
     {"id":"dev-brd-unread","source":"햇살중 post-views","group":"board-read","message":"내가 쓴 글 중에 학생들이 안 읽은 거 있어?","history":[],"pageType":"","expect":{"action":"read","skill":"agent","families":["board"],"mustNot":[]},"tags":["board-read"]},
     {"id":"dev-brd-comment","source":"햇살중 board-comment","group":"board-read","message":"게시판 흐름 공지 글에 '확인했습니다' 댓글 달아 줘","history":[],"pageType":"","expect":{"action":"write","skill":"agent","families":["board"],"mustNot":["document-draft"]},"tags":["board-read"]},
     {"id":"dev-brd-delete-post","source":"햇살중 post-delete","group":"board-read","message":"점검 안내 글 지워 줘","history":[],"pageType":"board","expect":{"action":"write","skill":"agent","families":["board"],"mustNot":[]},"tags":["board-read"]},
+    {"id":"dev-gate-dm","source":"비용 줄이기 12-18","group":"tool-gating","message":"김민수 선생님께 내일 회의 자료 챙겨 달라고 메시지 보내 줘","history":[],"pageType":"","expect":{"action":"write","skill":"agent","families":["board"],"mustNot":["document-draft"]},"tags":["admin"]},
+    {"id":"dev-gate-note","source":"비용 줄이기 12-18","group":"tool-gating","message":"이수진 학생에게 쪽지 보내 줘: 과제는 금요일까지 내세요","history":[],"pageType":"","expect":{"action":"write","skill":"agent","families":["board"],"mustNot":[]},"tags":["admin"]},
+    {"id":"dev-gate-school-admin","source":"비용 줄이기 12-18","group":"tool-gating","message":"박지연 선생님을 학교 관리자로 지정해 줘","history":[],"pageType":"","expect":{"action":"write","skill":"agent","families":["adminSetup"],"mustNot":[]},"tags":["admin"]},
+    {"id":"dev-gate-google","source":"비용 줄이기 12-18","group":"tool-gating","message":"구글 캘린더에 다음 주 화요일 연수 일정 넣어 줘","history":[],"pageType":"","expect":{"action":"write","skill":"agent","families":["schedule"],"mustNot":[]},"tags":["schedule"]},
     {"id":"dev-brd-notice-list","source":"#862","group":"board-read","message":"게시판에 올린 안내문 목록 보여 줘","history":[],"pageType":"","expect":{"action":"read","skill":"agent","families":["board"],"mustNot":["document-draft"]},"tags":["board-read"]}
   ]
 }

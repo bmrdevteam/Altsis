@@ -9,6 +9,7 @@ import { AlterError } from "../../core/errors.js";
 import { CARD_SUMMARY_LIMIT } from "../../core/confirmation.js";
 import { activeGoogleAccount, insertGoogleCalendarEvent } from "../../../services/alterGoogleCalendar.js";
 import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { planGoogleEvent } from "../lib/googleEvents.js";
 import { DATE_RE, MEMO_MAX, memoNote, TIME_RE } from "../lib/wallTime.js";
@@ -55,7 +56,7 @@ const createGoogleCalendarEvent = defineTool({
   promptHints: [
     "구글 캘린더에 넣어 달라고 할 때만 create_google_calendar_event, 그냥 '일정 추가'는 create_calendar_event(Altsis). 확인 카드만 만드니 넣었다고 말하지 마세요.",
   ],
-  include: (deps = {}) => deps.alterGoogleCalendarEnabled === true && chatOnly(deps),
+  include: (deps = {}) => deps.alterGoogleCalendarEnabled === true && chatOnly(deps) && wantsBoardWork(deps, "schedule"),
   async propose(ctx, data) {
     const next = planGoogleEvent(data);
     if (next.error) return next;
