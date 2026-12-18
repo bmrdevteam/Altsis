@@ -1,6 +1,6 @@
 /** GitHub Alerts 스타일 콜아웃 — 뷰어에서 마크다운 문법만 렌더 */
 
-const CALLOUT_TYPES = [
+export const CALLOUT_TYPES = [
   "NOTE",
   "TIP",
   "IMPORTANT",
@@ -8,10 +8,10 @@ const CALLOUT_TYPES = [
   "CAUTION",
 ] as const;
 
-type CalloutType = (typeof CALLOUT_TYPES)[number];
+export type CalloutType = (typeof CALLOUT_TYPES)[number];
 
 /** 접근성용 라벨 (화면에는 아이콘만 표시) */
-const CALLOUT_LABELS: Record<CalloutType, string> = {
+export const CALLOUT_LABELS: Record<CalloutType, string> = {
   NOTE: "참고",
   TIP: "팁",
   IMPORTANT: "중요",
@@ -20,7 +20,7 @@ const CALLOUT_LABELS: Record<CalloutType, string> = {
 };
 
 /** 16x16 Material-style path (viewBox 0 0 24 24) */
-const CALLOUT_ICON_PATHS: Record<CalloutType, string> = {
+export const CALLOUT_ICON_PATHS: Record<CalloutType, string> = {
   // info
   NOTE: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
   // lightbulb
@@ -39,7 +39,7 @@ const CALLOUT_ICON_PATHS: Record<CalloutType, string> = {
 const isCalloutType = (value: string): value is CalloutType =>
   (CALLOUT_TYPES as readonly string[]).includes(value.toUpperCase());
 
-const normalizeCalloutType = (value?: string | null): CalloutType => {
+export const normalizeCalloutType = (value?: string | null): CalloutType => {
   const upper = (value || "NOTE").toUpperCase();
   return isCalloutType(upper) ? upper : "NOTE";
 };

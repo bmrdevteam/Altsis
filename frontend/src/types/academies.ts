@@ -68,6 +68,7 @@ export type TAcademy = {
   webSearchEnabled?: boolean;
   imageGenEnabled?: boolean;
   sitePublishEnabled?: boolean;
+  legacyDocumentViewer?: boolean;
   sitePublished?: boolean;
   emailNotifyEnabled?: boolean;
   aiProvider?: "openai" | "anthropic" | "gemini";

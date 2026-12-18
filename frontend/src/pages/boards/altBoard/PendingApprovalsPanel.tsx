@@ -9,7 +9,7 @@ import { useAuth } from "contexts/authContext";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
-import { MarkdownViewer, MarkdownWysiwygView } from "components/markdown";
+import { DocumentView, MarkdownWysiwygView } from "components/markdown";
 import { isCurrentApprover, normalizeApprovalValue } from "utils/approvalLine";
 import { TApprovalLine } from "types/altForm";
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
@@ -400,7 +400,7 @@ const PendingApprovalsPanel = ({
       }
       return (
         <div className={style.contentFieldBody}>
-          <MarkdownViewer content={String(md)} allowHtmlApp />
+          <DocumentView content={String(md)} />
         </div>
       );
     }

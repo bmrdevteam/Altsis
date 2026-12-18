@@ -16,7 +16,7 @@ import {
 } from "types/aiChat";
 import { TAltSheetRow } from "types/altSheet";
 import { TMyAiUsage } from "types/dashboard";
-import { MarkdownViewer } from "components/markdown";
+import { DocumentView } from "components/markdown";
 import { AlterAssistantBody } from "layout/navbar/alterUi";
 import AiUsageBar from "components/ai/AiUsageBar";
 import {
@@ -551,7 +551,7 @@ const FormAiChatField = ({
           {guideOpen && (
             <div id={guideId} className={style.aiChatGuideBody}>
               {field.content?.trim() && (
-                <MarkdownViewer content={field.content} allowHtmlApp />
+                <DocumentView content={field.content} />
               )}
               <FieldDocResources
                 attachments={field.attachments}
