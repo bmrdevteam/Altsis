@@ -26,6 +26,10 @@ export const formatSummary = (run, { base = "" } = {}) => {
   if (load.length) {
     lines.push("", "실렸지만 그 턴에 안 부른 도구 (모델 호출 기준, 많은 순):", "", load.map((t) => `\`${t.name}\` ${t.idle}/${t.loaded}(부른 턴 ${t.called})`).join(" · "));
   }
+  const costs = run.costs || [];
+  if (costs.length) {
+    lines.push("", "문제별 비용 (이번에 돈 문제, Alt, ✗는 떨어짐):", "", costs.map((c) => `\`${c.id}\` ${c.alt}${c.pass ? "" : "✗"}`).join(" · "));
+  }
   const failures = run.failures || [];
   if (failures.length) {
     lines.push("", `떨어진 문제 ${failures.length}개:`);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countToday, kstDayStartIso, measureRan, parseCommand } from "./alterEvalRequest.mjs";
+import { FULL_RUN_ALT, altFromLog, countToday, estimateAlt, kstDayStartIso, measureRan, parseCommand, spentToday } from "./alterEvalRequest.mjs";
 import { formatSummary } from "./alterEvalSummary.mjs";
 
 test("request command: only known words and id-shaped values are taken", () => {
@@ -26,6 +26,24 @@ test("daily cap counts today's real runs only", () => {
   assert.equal(measureRan(null), true);
 });
 
+test("daily budget counts Alt actually spent, so a few re-measured problems cost little", () => {
+  const log = "2026-12-18T00:34:30Z 5/12 · 통과 5 · 9.10 Alt\n2026-12-18T00:34:41Z 11/12 · 통과 10 · 24.92 Alt\n";
+  assert.equal(altFromLog(log), 24.92);
+  assert.equal(altFromLog("로그인 실패"), 0);
+  assert.equal(estimateAlt({ only: "a,b,c" }), 9);
+  assert.equal(estimateAlt({ failedOnly: true }), 40);
+  assert.equal(estimateAlt({}), FULL_RUN_ALT);
+  const since = "2026-12-17T15:00:00.000Z";
+  const runs = [
+    { id: 1, created_at: "2026-12-17T16:00:00Z", conclusion: "success" },
+    { id: 2, created_at: "2026-12-17T16:10:00Z", conclusion: "success" },
+    { id: 3, created_at: "2026-12-17T16:20:00Z", conclusion: "skipped" },
+    { id: 9, created_at: "2026-12-17T17:00:00Z", conclusion: null },
+  ];
+  const known = { 1: 137.74 };
+  assert.equal(spentToday(runs, { since, currentId: 9, altOf: (r) => known[r.id] ?? null }), 137.74 + FULL_RUN_ALT);
+});
+
 test("summary has numbers and failure reasons, never answers", () => {
   const text = formatSummary({ id: "r1", set: "baseline", status: "done", total: 61, passed: 59, reused: 0, runAlt: 150.2, alt: 150.2, cachedShare: 41, models: ["m"], failures: [{ id: "x", alt: 3.2, reasons: ["빠진 말: 좋아요"], calls: ["a", "b:NOT_FOUND"] }] });
   assert.match(text, /통과 \*\*59\/61\*\*/);
@@ -34,6 +52,8 @@ test("summary has numbers and failure reasons, never answers", () => {
   const staged = formatSummary({ id: "r2", set: "s", status: "done", total: 1, passed: 1, runAlt: 1, alt: 1, cachedShare: 0, stages: [{ stage: "loop", calls: 3, in: 39000, out: 900, cached: 20000, avgChars: { sys: 7000, tools: 12000, msgs: 4000 } }, { stage: "review", calls: 1, in: 3000, out: 100, cached: 0 }] });
   assert.match(staged, /모두 4번/);
   assert.match(staged, /\| loop \| 3 \| 39000 \| 20000 \| 900 \| 7000·12000·4000 \|/);
+  const priced = formatSummary({ id: "r4", set: "s", status: "done", total: 2, passed: 1, runAlt: 3, alt: 3, cachedShare: 0, costs: [{ id: "a", alt: 1.2, pass: true }, { id: "b", alt: 1.8, pass: false }] });
+  assert.match(priced, /`a` 1\.2 · `b` 1\.8✗/);
   const loaded = formatSummary({ id: "r3", set: "s", status: "done", total: 1, passed: 1, runAlt: 1, alt: 1, cachedShare: 0, toolLoad: [{ name: "manage_schedule", loaded: 12, idle: 12, called: 0 }] });
   assert.match(loaded, /`manage_schedule` 12\/12\(부른 턴 0\)/);
   assert.match(staged, /\| review \| 1 \| 3000 \| 0 \| 100 \| - \|/);
