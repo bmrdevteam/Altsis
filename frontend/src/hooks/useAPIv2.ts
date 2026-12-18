@@ -79,7 +79,12 @@ import {
   TSurveyAnswer,
 } from "types/survey";
 import { TAltForm, TAltFormFavorite, TAltFormField, TAltFormSettings } from "types/altForm";
-import { TAltSheet, TAltSheetRow, TApprovalListPage } from "types/altSheet";
+import {
+  TAltSheet,
+  TAltSheetRow,
+  TAltSheetRowSaveData,
+  TApprovalListPage,
+} from "types/altSheet";
 import { TAIChatSession, TAIChatMessage, TFormAiChatSummary } from "types/aiChat";
 
 function QUERY_BUILDER(params?: object) {
@@ -5943,16 +5948,7 @@ export default function useAPIv2() {
    * ##########################################################################
    */
 
-  async function CAltSheetRow(props: {
-    data: {
-      form: string;
-      data: Record<string, any>;
-      /** 응답 수정: 기존 행 _id (본인 행 + allowResubmit) */
-      row?: string;
-      /** 요일마다 회차 키 (출제일 KST YYYY-MM-DD) */
-      weekdayOccurrenceKey?: string;
-    };
-  }) {
+  async function CAltSheetRow(props: { data: TAltSheetRowSaveData }) {
     const { row } = await database.C({
       location: "alt-sheet-rows",
       data: props.data,
@@ -5960,14 +5956,7 @@ export default function useAPIv2() {
     return { row: row as TAltSheetRow };
   }
 
-  async function CAltSheetRowDraft(props: {
-    data: {
-      form: string;
-      data: Record<string, any>;
-      row?: string;
-      weekdayOccurrenceKey?: string;
-    };
-  }) {
+  async function CAltSheetRowDraft(props: { data: TAltSheetRowSaveData }) {
     const { row } = await database.C({
       location: "alt-sheet-rows/draft",
       data: props.data,
