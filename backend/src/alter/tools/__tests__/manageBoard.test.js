@@ -45,6 +45,10 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     const plain = await manageBoard.propose(ctx(), { action: "create", name: "검증 보드" });
     expect(plain.summary).toMatch(/학기 구분 없음.*나와 학교 관리자만 볼 수 있습니다\(비공개\)/);
     expect(plain.summary).not.toMatch(/학교 전체/);
+    // #1925: 저장되는 설명을 요약과 카드에 적는다.
+    const described = await manageBoard.propose(ctx(), { action: "create", name: "53R 보드", description: "53R 뮤즈 시나리오 점검용" });
+    expect(described.summary).toContain("설명 「53R 뮤즈 시나리오 점검용」");
+    expect(described.card.fields).toEqual(expect.arrayContaining([{ label: "보드 이름", value: "53R 보드" }, { label: "설명", value: "53R 뮤즈 시나리오 점검용" }]));
     const mixed = await manageBoard.propose(ctx(), { action: "create", name: "국어", people: ["김하늘"] });
     expect(mixed.summary).toMatch(/만든 뒤에 사람을/);
   });
@@ -60,6 +64,21 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
       name: "새 이름",
     });
     expect(fixed.summary).toMatch(/기본 보드는 이름을/);
+    // #1925: 바뀌는 설명은 새 글 그대로 요약과 카드에 적는다.
+    const told = await manageBoard.propose(ctx(), { action: "edit", board: "과학", description: "탐구 수업 기록" });
+    expect(told.summary).toContain("설명을 「탐구 수업 기록」으로");
+    expect(told.card.fields).toContainEqual({ label: "새 설명", value: "탐구 수업 기록" });
+  });
+
+  test("보드를 공개하라는 말을 보기·설명 고치기로 바꾸지 않는다(#1975)", async () => {
+    const publish = (message) => ctx({ userMessage: message });
+    const view = await manageBoard.propose(publish("「과학」 보드를 공개로 바꾸고, 「목록 글」도 공개해 줘."), { action: "edit", board: "과학", view: "blog" });
+    expect(view.summary).toMatch(/공개·비공개 스위치가 없습니다/);
+    const desc = await manageBoard.propose(publish("「목록 글」에 댓글 「첫 댓글」을 달고, 보드를 공개로 바꿔 줘."), { action: "edit", board: "과학", description: "공개 보드" });
+    expect(desc.summary).toMatch(/설명을 바꾸라고 하지 않았으니/);
+    // 말한 보기·설명은 그대로 고친다.
+    const asked = await manageBoard.propose(publish("보드를 글 목록 보기로 바꾸고 공개해 줘"), { action: "edit", board: "과학", view: "blog" });
+    expect(asked.summary).toMatch(/보기 방식을 글 목록으로/);
   });
 
   test("구성원 넣기는 이미 있는 사람을 건너뛰고, 초대 알림이 가는지 카드에 적는다", async () => {

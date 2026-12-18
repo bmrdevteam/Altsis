@@ -66,6 +66,9 @@ test("summary has numbers and failure reasons, never answers", () => {
 test("요청 파일의 모델·추론 강도", () => {
   assert.deepEqual(parseCommand("/alter-eval model=gpt-6-luna effort=high"), { set: "baseline", only: "", failedOnly: false, errors: [], model: "gpt-6-luna", effort: "high" });
   assert.deepEqual(parseCommand("/alter-eval effort=ultra model=a;b").errors, ["effort=ultra", "model=a;b"]);
+  assert.equal(parseCommand("/alter-eval export=6b2527122fc974c1f62d6d57").exportRun, "6b2527122fc974c1f62d6d57");
+  assert.deepEqual(parseCommand("/alter-eval export=../x").errors, ["export=../x"]);
+  assert.equal(estimateAlt({ exportRun: "6b2527122fc974c1f62d6d57" }), 0);
 });
 
 test("답 잠그기는 개인 키로만 연다", async () => {

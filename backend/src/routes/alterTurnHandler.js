@@ -96,6 +96,8 @@ export const runAlter = async (req, res) => {
     autoDetectSkill,
     explicitDetect: req.body?.autoDetectSkill === true,
     rawCustomSkillId,
+    context,
+    history,
   });
 
   const wantsSse =

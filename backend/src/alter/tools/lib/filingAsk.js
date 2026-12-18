@@ -10,7 +10,8 @@
  *  - 재료: material, 첨부(사진·파일), 화면의 자료 글, 이미 채운 응답 칸. 하나라도 있으면 그대로 초안을 만든다.
  *  - 없으면 실행하지 않고 되묻기 카드(ask)로 턴을 끝낸다(모델을 다시 부르지 않음). 채울 칸 이름은 양식 원본에서 센다.
  *  - 한 번만 묻는다: 바로 앞 답이 이 되묻기면 견본으로라도 쓴다(「견본으로 먼저 써 줘」를 고른 턴).
- * material을 받지 않은 길(규칙으로 바로 넘긴 턴)은 예전처럼 둔다.
+ * material을 받지 않은 길(규칙이 바로 넘긴 턴, 화면 칩)은 화면에 재료가 없으면 바로 만들지 않고 모델 고리로 보내
+ * 같은 material 계약을 지나게 한다(filingNeedsJudge, 2026-12-18 사용자 「남은 두 길도 고쳐」).
  */
 import crypto from "crypto";
 import { describeDocResponseSlotsForPrompt } from "../../../services/formResponseSlots.js";
@@ -72,13 +73,53 @@ export const filingSlotNames = (page = {}) => {
 };
 
 /**
+ * 사용자 말을 모델이 읽어야 재료가 있는지 알 수 있는가: 응답 화면에 재료가 없고, 바로 앞 답이 이 되묻기도 아니다.
+ * 규칙 길·화면 칩 길은 모델이 material을 옮기지 않으니, 이때는 바로 초안을 만들지 말고 모델 고리로 보낸다.
+ * 앞 답이 이 되묻기면 이번 말이 그 답(내용이나 「견본으로」)이라 바로 만든다.
+ */
+export const filingNeedsJudge = ({ page = {}, priorAnswer = "" } = {}) =>
+  page?.pageType === "form-response" &&
+  Array.isArray(page.fields) &&
+  page.fields.length > 0 &&
+  !pageMaterial(page) &&
+  !String(priorAnswer || "").includes(FILING_ASK_TAIL);
+
+/** 규칙이 바로 넘긴 턴을 모델 고리로 돌릴 때 모델에 주는 사실(runners/chat/run.js dispatchNote). */
+export const FILING_NEEDS_MATERIAL =
+  "응답 초안을 아직 만들지 않았습니다. 화면에 첨부·자료·이미 쓴 칸이 없어 사용자 말에 칸에 넣을 내용이 있는지 봐야 합니다. " +
+  "use_skill skillId form-response-draft를 부르고, material에는 사용자가 준 내용만 넣으세요. 할 수 있는지만 물었으면 material은 빈 문자열입니다.";
+
+/** 양식이 이미 말하는 글자(제목·칸 이름·양식 원본). */
+const formLetters = (page = {}) =>
+  letters(
+    [page.formTitle, page.title, ...(Array.isArray(page.fields) ? page.fields : []).flatMap((f) => [f?.label, f?.template])].join(" "),
+  );
+
+/**
+ * material이 양식이 이미 말하는 것 말고 칸에 넣을 내용을 더하는가.
+ * 「물품 구입 기안 써 줘」에서 모델이 「물품 구입」을 material로 옮기면 길이만으로는 재료처럼 보인다(2026-12-18 측정).
+ * 숫자가 있으면 내용이다. 두 글자 이상 낱말 가운데 앞 두 글자가 양식 글자에 없는 것이 하나라도 있어야 내용이다
+ * (조사·어미가 붙어도 앞 두 글자는 같다). 한 글자 낱말은 세지 않는다.
+ */
+export const materialAddsContent = (material, page = {}) => {
+  const text = String(material || "");
+  if (/\p{N}/u.test(text)) return true;
+  const known = formLetters(page);
+  return text
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= 2)
+    .some((word) => !known.includes(word.slice(0, 2)));
+};
+
+/**
  * 재료가 없으면 되묻기(멈춤 말 + 카드), 있으면 null.
+ * material이 양식 이름·칸 이름만 되풀이하면 재료가 없는 것으로 본다(materialAddsContent).
  * @param {{ page: object, material?: string, priorAnswer?: string }} args material이 undefined면(규칙 길) 보지 않는다.
  * @returns {null | { stop: string, ask: object }}
  */
 export const filingMaterialGap = ({ page = {}, material, priorAnswer = "" } = {}) => {
-  if (typeof material !== "string" || material.trim().length >= 2) return null;
-  if (pageMaterial(page) || String(priorAnswer || "").includes(FILING_ASK_TAIL)) return null;
+  if (typeof material !== "string" || (material.trim().length >= 2 && materialAddsContent(material, page))) return null;
+  if (!filingNeedsJudge({ page: { pageType: "form-response", fields: [{}], ...page }, priorAnswer })) return null;
   const title = String(page.formTitle || page.title || "").trim().slice(0, 40);
   const names = filingSlotNames(page);
   const question = `${title ? `「${title}」 ` : ""}양식에 맞춰 쓸 수 있어요. 칸에 넣을 내용(무엇을, 왜, 언제·얼마나)을 ${FILING_ASK_TAIL}`;

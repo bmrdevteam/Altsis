@@ -19,7 +19,7 @@ import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
 import { externalOnlyWrite } from "./lib/externalGuard.js";
-import { attachNextSteps, attachToSameCard, kindWith, missedStepsNote, splitNextSteps, waitsOnCardNote } from "./lib/afterSaveSteps.js";
+import { attachNextSteps, attachToSameCard, coverByCard, kindWith, missedStepsNote, splitNextSteps, waitsOnCardNote } from "./lib/afterSaveSteps.js";
 import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
@@ -228,7 +228,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       readOnly: true,
     };
   }
-  // 카드에 보일 글: 함께 담긴 일정끼리 겹치면 각 항목에 적는다(#763). 원래 항목은 writeTurn에 그대로 둔다.
+  if (replaced < 0) coverByCard(ctx, item); // 앞 쓰기가 남은 일로 적은 이 일은 이제 카드가 한다(#1916). 겹친 일정은 각 항목에 적는다(#763).
   const shown = withBatchClashes(items);
   const summary = batchSummary(shown);
   if (summary.length > batchLimit(items.length)) {

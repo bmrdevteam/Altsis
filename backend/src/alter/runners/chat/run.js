@@ -16,6 +16,7 @@ import { toRuntimeCustomSkill } from "../../skills/customSkill.js";
 import { loadCustomSkillForTurn } from "../../../services/alterCustomSkills.js";
 import { startShadowRoute } from "./shadowRoute.js";
 import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
+import { lastAssistantText } from "../../agent/historyText.js";
 
 /** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
 const loadCustomSkill = async (args) => {
@@ -71,7 +72,8 @@ export const runChatAgent = (args = {}) =>
           skillId: intent,
           request: message,
           skillGate: turned.skillGate,
-          ctx: turned.prepared.ctx,
+          // 바로 앞 답(되묻기에 답한 말인지 문맥 단계가 본다, tools/lib/filingAsk.js).
+          ctx: { ...turned.prepared.ctx, priorAnswer: lastAssistantText(turned.prepared.input?.history) },
         })
       : null;
     // 어느 수업인지처럼 문맥을 못 찾았으면 규칙 답을 그대로 내보내지 않고 모델이 대화로 묻게 한다.

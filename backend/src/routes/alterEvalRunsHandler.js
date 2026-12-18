@@ -18,7 +18,7 @@ import { LiveRunError, createLiveRuns, summaryView } from "../alter/eval/live/se
 import { Season } from "../models/index.js";
 import { alterEvalRunStore } from "../services/alterEvalRunStore.js";
 import { loadAcademyForAi } from "../services/aiCredentials.js";
-import { AiRunOverrideError, parseAiRunOverride, withAiRunOverride } from "../services/aiRunOverride.js";
+import { AiRunOverrideError, aiRunOverride, parseAiRunOverride, withAiRunOverride } from "../services/aiRunOverride.js";
 import { logger } from "../log/logger.js";
 import { runAlter } from "./alterTurnHandler.js";
 
@@ -33,7 +33,12 @@ export const liveRuns = createLiveRuns({
   families: FAMILIES,
   store: alterEvalRunStore,
   // 회차가 모델·추론 강도를 정했으면(ai) 그 턴 안의 모든 모델 호출이 그 값을 쓴다.
-  runTurn: ({ ai, ...args }) => withAiRunOverride(ai, () => turn(args)),
+  runTurn: ({ ai, ...args }) =>
+    withAiRunOverride(ai, async () => {
+      const out = await turn(args);
+      const why = aiRunOverride()?.providerErrors || [];
+      return out.error && why.length ? { ...out, error: `${out.error} (제공자: ${why.join(" / ")})` } : out;
+    }),
   dailyCap: Number(process.env.ALTER_EVAL_DAILY_RUNS) || undefined,
 });
 

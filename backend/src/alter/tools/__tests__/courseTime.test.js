@@ -69,7 +69,7 @@ const ctx = (syllabus = course, extra = {}) => ({
 describe("manage_course time: 수업 시간 바꾸기", () => {
   test("카드는 전·후 교시를 보이고, 저장은 수업 수정 화면과 같은 updateV2에 시간표 칸 블록을 넘긴다", async () => {
     const plan = await manageCourse.propose(ctx(), { course: "과학", action: "time", periods: ["화 2교시", "월 3교시"] });
-    expect(plan.summary).toBe("「과학 탐구」의 수업 시간을 월 1교시 → 월 3교시, 화 2교시로 바꿉니다(수강생 0명). 강의실·정원 등 다른 수업 정보는 그대로입니다.");
+    expect(plan.summary).toBe("「과학 탐구」의 수업 시간을 월 1교시 → 월 3교시, 화 2교시로 바꿉니다(수강생 0명). 이 카드는 수업 시간만 바꿉니다.");
     expect(plan.input).toEqual({ course: course._id, action: "time", periods: ["월3", "화2"] });
     expect(plan.card.fields[0]).toEqual({ label: "수업 시간", value: "월 3교시, 화 2교시", before: "월 1교시" });
 

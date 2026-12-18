@@ -1,4 +1,11 @@
-import { FILING_ASK_TAIL, filingMaterialGap, filingSlotNames } from "../lib/filingAsk.js";
+import {
+  FILING_ASK_TAIL,
+  FILING_NEEDS_MATERIAL,
+  filingMaterialGap,
+  filingNeedsJudge,
+  filingSlotNames,
+  materialAddsContent,
+} from "../lib/filingAsk.js";
 import { resolveFormResponseDraftContext } from "../lib/formResponseDraftTarget.js";
 
 // 2026-12-18 alter-test: 「이 양식에 맞게 기안 작성 가능한가요?」에 빈 기안 초안 + 6.32 Alt.
@@ -33,13 +40,39 @@ describe("응답 초안 재료 계약(빈 기안 대신 채울 칸 되묻기)", 
     expect(out.ask.options).toHaveLength(1);
   });
 
+  test("material이 양식 이름만 되풀이하면 재료가 아니다(「물품 구입 기안 써 줘」, 2026-12-18 측정)", () => {
+    for (const material of ["물품 구입", "물품 구입 기안", "물품 구입 기안 써 줘", "기안 작성해 줘"]) {
+      const out = resolveFormResponseDraftContext({ ctx: ctxOf(page()), hints: { material } });
+      expect(out?.ask?.question).toContain(FILING_ASK_TAIL);
+    }
+  });
+
+  test("양식에 없는 낱말이나 숫자가 있으면 재료다", () => {
+    expect(materialAddsContent("복사 용지", page())).toBe(true);
+    expect(materialAddsContent("품명 3개", page())).toBe(true);
+    expect(materialAddsContent("구입 사유는 프린터 고장", page())).toBe(true);
+    expect(materialAddsContent("물품 구입을 기안", page())).toBe(false);
+  });
+
   test("사용자가 내용을 주면 그대로 초안을 만든다", () => {
     const out = resolveFormResponseDraftContext({ ctx: ctxOf(page()), hints: { material: "복사 용지 5박스, 3학년 시험지 인쇄용" } });
     expect(out).toBeNull();
   });
 
-  test("material을 받지 않은 길(규칙으로 넘긴 턴)은 예전처럼 둔다", () => {
-    expect(resolveFormResponseDraftContext({ ctx: ctxOf(page()) })).toBeNull();
+  test("규칙이 바로 넘긴 턴(material 없음)은 화면에 재료가 없으면 모델이 사용자 말을 보게 한다", () => {
+    const out = resolveFormResponseDraftContext({ ctx: ctxOf(page()) });
+    expect(out).toEqual({ stop: FILING_NEEDS_MATERIAL });
+    // 화면에 재료가 있거나, 바로 앞 답이 이 되묻기면 바로 만든다(되묻기에 답한 말).
+    const receipt = { kind: "image", key: "alt/alter/r.png", name: "영수증.png" };
+    expect(resolveFormResponseDraftContext({ ctx: ctxOf(page({ attachments: [receipt] })) })).toBeNull();
+    const asked = filingMaterialGap({ page: page(), material: "" });
+    expect(resolveFormResponseDraftContext({ ctx: ctxOf(page(), { priorAnswer: asked.ask.question }) })).toBeNull();
+  });
+
+  test("filingNeedsJudge: 응답 화면이 아니거나 칸이 없으면 보지 않는다", () => {
+    expect(filingNeedsJudge({ page: page() })).toBe(true);
+    expect(filingNeedsJudge({ page: { pageType: "forms" } })).toBe(false);
+    expect(filingNeedsJudge({ page: page({ fields: [] }) })).toBe(false);
   });
 
   test("첨부(영수증 사진)·자료 글이 있으면 묻지 않는다", () => {

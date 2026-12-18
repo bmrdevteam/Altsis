@@ -3,6 +3,8 @@
  */
 
 import { particle } from "../../core/particle.js";
+import { ownWords } from "../../core/stepPlan.js";
+import { afterSaveActions } from "../../routing/rules/afterSave.js";
 
 export const VIEW_LABEL = { table: "표", blog: "글 목록" };
 
@@ -63,4 +65,51 @@ export const boardSaved = (board, data, expect = {}) => {
   const have = new Set((list?.users || []).map((one) => idText(one.user)));
   const adding = /^add/.test(data.action);
   return (expect.users || []).every((user) => have.has(user) === adding);
+};
+
+/**
+ * 보드 카드에 보일 줄: 누르면 저장되거나 지워지는 값을 모두 적는다(#1925 #1938). 전에는 만들기·고치기 카드가 요약 한 줄뿐이라
+ * 저장되는 설명이 카드에 없었고, 지우기 카드에도 설명이 없어 답이 「설명: 정보 없음」이라 했다. 값이 없는 줄(undefined)은 뺀다.
+ */
+const row = (label, value) => (value === undefined || value === null ? null : { label, value: String(value) || "(비움)" });
+const boardCard = (rows) => ({ fields: rows.filter(Boolean) });
+
+/** 만들 보드의 카드 줄. */
+export const createCard = (data, season) =>
+  boardCard([
+    row("보드 이름", data.name),
+    row("설명", data.description || undefined),
+    row("기간", season ? "이번 학기만" : "학기 구분 없음"),
+    row("보기", VIEW_LABEL[data.view || "table"]),
+    row("볼 수 있는 사람", "구성원을 넣기 전까지 나와 학교 관리자(비공개)"),
+  ]);
+
+/** 고칠 보드의 카드 줄: 바뀌는 값만, 새 값 그대로. */
+export const editCard = (board, data, toggles = []) =>
+  boardCard([
+    row("보드", board?.name),
+    row("새 이름", data.name && data.name !== board?.name ? data.name : undefined),
+    row("새 설명", data.description),
+    row("보기", data.view && data.view !== board?.contentViewMode ? VIEW_LABEL[data.view] : undefined),
+    ...toggles.map((one) => row(one.label, one.on ? "켬" : "끔")),
+  ]);
+
+const letters = (value) => String(value ?? "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+
+/**
+ * 보드를 공개하라는 말에 보기·설명을 바꾸는 고치기(#1975). 보드에는 공개·비공개 스위치가 없어(볼 수 있는 사람은 구성원),
+ * 모델이 「보드를 공개로 바꿔 줘」를 보기 방식 글 목록으로, 「댓글 달고 보드 공개」를 설명 덮어쓰기로 바꿨다.
+ * 공개를 말한 턴에서는 사용자 말에 그 보기 이름이나 새 설명 글이 있을 때만 고친다. 막으면 { error }, 아니면 null.
+ */
+export const unaskedBoardEdit = (data, ctx) => {
+  if (data?.action !== "edit") return null;
+  const own = ownWords(ctx || {});
+  if (!afterSaveActions(own).publish) return null;
+  const said = letters(own);
+  const view = data.view && !said.includes(letters(VIEW_LABEL[data.view]));
+  const text = data.description && !said.includes(letters(data.description));
+  if (!view && !text) return null;
+  return {
+    error: `보드에는 공개·비공개 스위치가 없습니다. 볼 수 있는 사람은 구성원으로 정합니다(addMembers: 사람·수업·학년). 사용자가 ${view ? "보기 방식을" : "설명을"} 바꾸라고 하지 않았으니 이 고치기는 하지 말고, 보드를 공개하려면 누구를 구성원으로 넣을지 사용자에게 물으세요.`,
+  };
 };

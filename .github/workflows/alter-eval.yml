@@ -81,6 +81,7 @@ jobs:
           EVAL_FAILED_ONLY: ${{ steps.req.outputs.failed_only }}
           EVAL_MODEL: ${{ steps.req.outputs.model }}
           EVAL_EFFORT: ${{ steps.req.outputs.effort }}
+          EVAL_EXPORT_RUN: ${{ steps.req.outputs.export_run }}
         run: node .github/scripts/alter-eval-run.mjs
       # 브랜치에 .github/alter-eval-pubkey.pem이 있을 때만 생긴다: 모든 답을 그 공개 키로 잠근 것(따로 채점용, 사흘 보관).
       - name: 잠근 답 남기기

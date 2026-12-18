@@ -9,7 +9,7 @@
  * quote는 사용자 자신의 말 안에 있어야 하고, 쓰기 단계는 이어 갈 때 새 확인 카드를 받는다(자동 승인 없음).
  */
 
-import { buildPlan, ownWords, planStatusLines, STEP_LIMIT } from "../../core/stepPlan.js";
+import { buildPlan, coverSteps, ownWords, planStatusLines, STEP_LIMIT } from "../../core/stepPlan.js";
 import { keepFlags, stepsOf } from "./separateCards.js";
 import { evaluateSkillAccess } from "../../policy/skillGate.js";
 import { setPlan } from "../../skills/confirmationStore.js";
@@ -171,6 +171,52 @@ export const ownRequest = (step, ctx) => {
 };
 
 /**
+ * 같은 턴의 뒤 쓰기가 카드에 함께 담길 때(writeConfirm 묶음 카드) 부른다. 앞 쓰기가 걸어 둔 계획에서 이 쓰기가 하는 단계를 끝난 것으로 적고,
+ * 남은 단계가 없으면 계획을 떼어 이번 쓰기가 적은 남은 일로 새로 붙게 한다(core/stepPlan.js coverSteps, #1916).
+ */
+export const coverByCard = (ctx, item) => {
+  const turn = ctx?.writeTurn;
+  if (!turn?.plan || turn.planRef || turn.separate || !item?.toolName) return;
+  const next = coverSteps(turn.plan, item.toolName);
+  if (next) turn.plan = next;
+  else delete turn.plan;
+};
+
+/**
+ * 사용자 말이 하라는 공개·지우기 가운데 이 턴 카드도, 카드에 붙은 대기 단계도 하지 않는 것(#1927 61R: 세 단계 요청에서 공개 단계가
+ * 말없이 빠졌다). 새로 만드는 카드에서만 본다(고치기·지우기 카드는 카드 자신이 그 일이다). 단계를 지어 붙이지 않고 답에 밝힌다(agent/leftSteps.js).
+ */
+export const leftActions = (ctx) => {
+  const turn = ctx?.writeTurn;
+  const all = turn?.items || [];
+  if (!turn?.issued || turn.planRef || !all.length || all.some((item) => item?.pin)) return [];
+  const wants = afterSaveActions(ownWords(ctx));
+  const planned = (turn.plan?.steps || []).filter((one) => one.status === "pending" || one.status === "awaiting").map((one) => afterSaveActions(one.quote));
+  return ["publish", "remove"].filter((key) => wants[key] && !cardDoes(all, [key]) && !planned.some((one) => one[key]));
+};
+
+/** 글자와 숫자만(띄어쓰기·문장부호·따옴표 모양은 보지 않음). */
+const letters = (value) => String(value ?? "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+
+/**
+ * 남은 일 하나에 요청 말 전체를 적었다(#1927, regress rg-steps-board-three 12-18: 「비공개 보드 만들고, 글 올리고, 공개로 바꿔 줘」
+ * 보드 카드에 단계가 그 문장 하나뿐이었다). 쓰기 단계면 그대로 붙일 때 카드를 누른 뒤 카드가 한 일(보드 만들기)까지 다시 하고, 글·공개는 한 단계에 뭉친다.
+ * 카드에 없는 따옴표 이름(다른 대상)이 말에 있을 때만 그렇게 본다: 「'가' 만들고 다시 지워 줘」는 남은 일이 하나라 그대로 붙는다(#1159 49R 테스트).
+ * 보여 주기 같은 읽기 단계는 그 부분만 하니 요청 전체를 적어도 둔다(sc-reminder-then-list).
+ */
+const wholeAsk = (step, ctx) => {
+  const own = letters(ownWords(ctx));
+  return own.length > 0 && [step?.quote, step?.purpose].some((text) => letters(text) === own);
+};
+
+/** 붙이지 않고 모델에게 나눠 다시 적게 한다. 모델이 다시 부르지 않아도 카드에 없는 따옴표 일은 답 끝에 밝힌다(agent/leftSteps.js). */
+const wholeAskNote = (ctx) => {
+  ctx.nextSteps = [];
+  Object.assign(ctx.writeTurn, { stepsNudged: true, uncovered: uncoveredNames(ctx) });
+  return " 남은 일에 요청 전체를 적어 붙이지 않았습니다. 그대로 두면 카드를 누른 뒤 이 카드의 일까지 다시 합니다. 이 카드가 하지 않는 나머지만 일마다 하나씩(tool, quote: 사용자 말의 그 부분) 적어 같은 입력으로 한 번 더 부르세요.";
+};
+
+/**
  * 카드를 낸 뒤 부른다. 쓰기 인자로 받은 남은 일을 카드에 계획으로 붙였으면 모델에게 줄 한 문장, 아니면 "".
  * 이어 하는 턴(planRef)이면 새로 짓지 않는다(그 턴은 이미 계획 안의 한 단계다). 앞 쓰기가 이미 계획을 붙였으면 두지만,
  * 단계마다 따로 승인하라고 해서 붙인 쓰기 단계(#1364, lib/separateCards.js)는 앞에 두고 이번 남은 일을 뒤에 잇는다.
@@ -182,6 +228,7 @@ export const attachNextSteps = async (ctx, findTool) => {
   // findTool은 쓰기 도구만 안다. 다시 읽기 단계의 읽기 도구는 등록부에서 찾는다(도구 정의가 다 읽힌 뒤라 순환 없음).
   const { getTool } = await import("../registry.js");
   const lookup = (name) => findTool(name) || getTool(name);
+  if (steps.some((step) => kindWith(ctx, lookup)(step.tool) === "write" && wholeAsk(step, ctx)) && uncoveredNames(ctx).length) return wholeAskNote(ctx);
   const earlier = turn.separate ? stepsOf(turn.plan) : [];
   const built = buildPlan({ steps: [...earlier, ...steps], own: ownWords(ctx), toolKind: kindWith(ctx, lookup), isShow: showsOnly, fits: quoteCarries });
   // 붙이지 못했거나 건너뛴 단계가 있으면 카드에 없는 따옴표 일을 적어 둔다. 모델이 알리지 않아도 답 끝에 밝힌다(agent/leftSteps.js, #1833:
