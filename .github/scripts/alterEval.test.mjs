@@ -30,5 +30,7 @@ test("summary has numbers and failure reasons, never answers", () => {
   const staged = formatSummary({ id: "r2", set: "s", status: "done", total: 1, passed: 1, runAlt: 1, alt: 1, cachedShare: 0, stages: [{ stage: "loop", calls: 3, in: 39000, out: 900, cached: 20000, avgChars: { sys: 7000, tools: 12000, msgs: 4000 } }, { stage: "review", calls: 1, in: 3000, out: 100, cached: 0 }] });
   assert.match(staged, /모두 4번/);
   assert.match(staged, /\| loop \| 3 \| 39000 \| 20000 \| 900 \| 7000·12000·4000 \|/);
+  const loaded = formatSummary({ id: "r3", set: "s", status: "done", total: 1, passed: 1, runAlt: 1, alt: 1, cachedShare: 0, toolLoad: [{ name: "manage_schedule", loaded: 12, idle: 12, called: 0 }] });
+  assert.match(loaded, /`manage_schedule` 12\/12\(부른 턴 0\)/);
   assert.match(staged, /\| review \| 1 \| 3000 \| 0 \| 100 \| - \|/);
 });
