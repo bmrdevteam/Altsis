@@ -1,7 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import AnswerActions from "./AnswerActions";
-import { answerShape, answerTitle, copyAnswer, filenameFromDisposition } from "./answerExport";
+import {
+  answerCardMeta,
+  answerLayout,
+  answerPlainText,
+  answerShape,
+  answerTitle,
+  copyAnswer,
+  filenameFromDisposition,
+} from "./answerExport";
 
 const TABLE_ANSWER = "**2학년 1반 점수**\n\n| 이름 | 점수 |\n|---|---:|\n| 김하늘 | 85 |";
 
@@ -88,5 +96,52 @@ describe("답 아래 동작 줄", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("답이 너무 길어");
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ content: TABLE_ANSWER, format: "xlsx" });
     global.fetch = saved;
+  });
+});
+
+describe("말풍선에 그릴지, 카드로 접을지", () => {
+  it("짧은 답과 표 하나는 그대로 그린다", () => {
+    expect(answerLayout("네, 내일 3교시예요.").mode).toBe("inline");
+    expect(answerLayout(TABLE_ANSWER).mode).toBe("inline");
+  });
+  it("표가 둘이면 카드로 접고 첫 문단을 남긴다", () => {
+    const layout = answerLayout(`두 반 점수를 정리했어요. 아래를 보세요.\n\n${TABLE_ANSWER}\n\n${TABLE_ANSWER}`);
+    expect(layout.mode).toBe("card");
+    expect(layout.lead).toBe("두 반 점수를 정리했어요. 아래를 보세요.");
+    expect(layout.title).toBe("답 전체");
+    expect(layout.tableCount).toBe(2);
+    expect(answerCardMeta(layout)).toBe("문서 · 표 2개");
+  });
+  it("제목 있는 긴 글은 카드, 제목이 첫 줄이면 요약 문단이 없다", () => {
+    const long = `## 학기 평가 안내\n\n${"평가 기준을 설명합니다. ".repeat(60)}`;
+    const layout = answerLayout(long);
+    expect(layout.mode).toBe("card");
+    expect(layout.lead).toBe("");
+    expect(layout.title).toBe("학기 평가 안내");
+    expect(answerCardMeta(layout)).toBe("문서");
+  });
+  it("HTML 문서는 늘 카드", () => {
+    expect(answerLayout("<h1>안내</h1>", true).mode).toBe("card");
+  });
+});
+
+describe("그리지 않은 답의 복사 글", () => {
+  it("기호를 걷고 표 칸은 탭, 목록은 점으로", () => {
+    const text = answerPlainText(`## 제목\n\n- **하나**\n- 둘\n\n${TABLE_ANSWER}`);
+    expect(text).toContain("제목");
+    expect(text).toContain("• 하나");
+    expect(text).toContain("이름\t점수");
+    expect(text).toContain("김하늘\t85");
+    expect(text).not.toContain("|");
+    expect(text).not.toContain("**");
+    expect(text).not.toContain("---");
+  });
+  it("rendered:false면 화면 글 대신 답 글로 복사한다", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    const saved = navigator.clipboard;
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await expect(copyAnswer(null, TABLE_ANSWER, { rendered: false })).resolves.toBe(true);
+    expect(writeText.mock.calls[0][0]).toContain("김하늘\t85");
+    Object.defineProperty(navigator, "clipboard", { value: saved, configurable: true });
   });
 });

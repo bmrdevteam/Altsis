@@ -49,5 +49,8 @@ describe("normalizeAlterMarkdown", () => {
   test("짧은 제목 아래 불릿이 오면 여전히 제목으로 나눈다", () => {
     expect(normalizeAlterMarkdown("1. 과목별 평균\n- 국어 80점")).toContain("### 1. 과목별 평균");
   });
+  test("drops a table whose cells all say there is nothing", () => {
+    const src = "맡은 수업이 없습니다.\n\n| 요일 | 과목 |\n|---|---|\n| 정보 없음 | 정보 없음 |";
+    expect(normalizeAlterMarkdown(src)).toBe("맡은 수업이 없습니다.");
+  });
 });
-
