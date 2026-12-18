@@ -82,6 +82,13 @@ export const stageCost = (results) => {
     );
 };
 
+/** 떨어진 문제가 부른 도구 차례: 이름과 오류 코드만(답·도구 결과 글은 넣지 않는다). */
+const toolTrail = (r) =>
+  (r.turns || [])
+    .flatMap((t) => [...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
+    .map((x) => cut(String(x), 60))
+    .slice(0, 20);
+
 /** 공개해도 되는 작은 요약: 숫자와 실패 문제 id·까닭만. 답 원문은 넣지 않는다. */
 export const summaryView = (doc, { stale = false } = {}) => {
   const results = doc.results || [];
@@ -106,7 +113,7 @@ export const summaryView = (doc, { stale = false } = {}) => {
     finishedAt: doc.finishedAt || null,
     ...(doc.reusedFrom ? { reusedFrom: String(doc.reusedFrom) } : {}),
     ...(doc.error ? { error: doc.error } : {}),
-    failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)) })),
+    failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)), calls: toolTrail(r) })),
   };
 };
 

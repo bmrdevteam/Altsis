@@ -60,10 +60,12 @@ const objectArguments = (schema) => {
 /**
  * 모델에게 보내는 인자 모양(services/alterLiveTools.js). 인자 검사는 서버의 zod가 하고, 어기면
  * lib/inputIssue.js가 한도를 말해 준다. 그래서 모델이 값을 고르는 데 쓰지 않는 검사용 제약은 뺀다:
- * 닫힌 객체 표시, 최소 글자 수, 목록 개수, 긴 글 상한. 2026-12-18 측정에서 루프 호출 입력의 약 2/3가
- * 도구 정의였고 그 가운데 이 제약이 14~18%였다. 짧은 글 상한(제목 80자 등)과 숫자 범위(요일 0~6)는 남긴다.
+ * 최소 글자 수, 목록 최대 개수, 긴 글 상한. 2026-12-18 측정에서 루프 호출 입력의 약 2/3가 도구 정의였다.
+ * 남기는 것: 닫힌 객체 표시(additionalProperties false: 도구 입력은 strict라 없는 칸을 넣으면 막힌다.
+ * 뺐더니 퀴즈 만들기가 도구 실패만 되풀이했다, #1953 뒤 측정), 목록 최소 개수(루브릭 2단계 이상 같은 규칙),
+ * 짧은 글 상한(제목 80자 등), 숫자 범위(요일 0~6).
  */
-const MODEL_DROP = new Set(["additionalProperties", "minLength", "minItems", "maxItems"]);
+const MODEL_DROP = new Set(["minLength", "maxItems"]);
 const LONG_TEXT = 300;
 const modelViews = new WeakMap();
 

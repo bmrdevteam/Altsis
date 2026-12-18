@@ -16,7 +16,7 @@ describe("모델에게 보내는 인자 모양(modelSchema)", () => {
 
   test("검사용 제약은 빼고 고르는 데 쓰는 것은 남긴다", () => {
     const out = modelSchema(params);
-    expect(out.additionalProperties).toBeUndefined();
+    expect(out.additionalProperties).toBe(false);
     expect(out.properties.title).toEqual({ type: "string", maxLength: 80 });
     expect(out.properties.body).toEqual({ type: "string" });
     expect(out.properties.day).toMatchObject({ type: "integer", minimum: 0, maximum: 6 });
@@ -41,7 +41,7 @@ describe("모델에게 보내는 인자 모양(modelSchema)", () => {
         : schema && typeof schema === "object"
           ? Object.fromEntries(
               Object.entries(schema)
-                .filter(([key]) => ["type", "properties", "required", "enum", "items", "anyOf", "description"].includes(key))
+                .filter(([key]) => ["type", "properties", "required", "enum", "items", "anyOf", "description", "additionalProperties", "minItems"].includes(key))
                 .map(([key, value]) => [key, key === "properties" ? Object.fromEntries(Object.entries(value).map(([name, field]) => [name, shape(field)])) : shape(value)])
             )
           : schema;
