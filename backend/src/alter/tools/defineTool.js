@@ -115,6 +115,10 @@ export const defineTool = (spec) => {
     untrustedOutput: spec.untrustedOutput === true,
     chatOnly: spec.chatOnly === true,
     promptHints,
+    // 이 도구가 저장 없이 바로 만들어 건네는 결과물(짧은 명사구). 「무엇을 만들 수 있나」의 한 출처다:
+    // use_skill이 없는 스킬을 불렀을 때·open_work 설명·「못 한다」 되돌림이 이 칸으로 실린 도구를 찾는다(core/makers.js).
+    // 2026-12-19 테트리스 사례: 문서 도구가 실려 있는데 「만들 수 없다」로 끝나거나 업무 갈래를 넷 열고서야 문서를 만들었다.
+    makes: typeof spec.makes === "string" ? spec.makes.trim().slice(0, 120) : "",
     // 이 도구가 하지 않는 일(routing/rules/notFor.js). 대안 카드로 바꿔 치우지 않게 턴 앞 사실과 카드 만들기가 본다.
     notFor: normalizeNotFor(spec.name, spec.notFor),
     // 이 읽기 도구만 비었는지 말할 수 있는 저장소 이름(#1489). 이 도구를 부르지 않고 「리마인더 없음」이라 답하면 되돌린다(core/unbackedLookup.js).

@@ -13,7 +13,7 @@
 import { z } from "zod";
 import { maskSensitiveText } from "../core/safety.js";
 import { STEP_LIMIT } from "../core/stepPlan.js";
-import { DISPATCH_SKILLS } from "../skills/catalog.js";
+import { DISPATCH_SKILLS, USE_SKILL_IDS } from "../skills/catalog.js";
 import { WORK_SKILLS } from "../skills/work/index.js";
 
 export const ROUTER_TIMEOUT_MS = 4000;
@@ -24,7 +24,7 @@ const HISTORY_TURNS = 2;
 /** 규칙 라우터가 바로 넘길 수 있는 스킬과 같은 목록. 그 밖은 모두 agent(모델 루프가 고름). */
 export const ROUTABLE_SKILLS = Object.freeze([
   "agent",
-  ...new Set([...DISPATCH_SKILLS.map((skill) => skill.id), "generate_image"]),
+  ...USE_SKILL_IDS,
 ]);
 export const ROUTER_FAMILIES = Object.freeze([...new Set(WORK_SKILLS.map((skill) => skill.family))]);
 export const DATE_KINDS = Object.freeze(["date", "range", "weekday", "relative", "time"]);
