@@ -126,6 +126,24 @@ describe("카드에 계획 붙이기", () => {
     expect(resume.writeTurn.plan).toBeUndefined();
   });
 
+  it("여러 일을 든 요청 전체를 쓰기 단계 하나로 적으면 붙이지 않고 나눠 다시 적게 한다(#1927 rg-steps-board-three)", async () => {
+    const ask = "'보드 가'를 만들고, 그 보드에 글 '글 나'를 올린 다음, 보드를 공개로 바꿔 줘";
+    const ctx = turnCtx(ask);
+    const card = await cardTool.handler(ctx, { title: "보드 가", next_steps: [{ tool: "test_after_save_card", purpose: ask, quote: `${ask}.` }] });
+    expect(card.summary).toContain("요청 전체를 적어 붙이지 않았습니다");
+    expect(ctx.writeTurn.plan).toBeUndefined();
+    expect(ctx.writeTurn.uncovered).toEqual(["글 나"]);
+    // 나눠 다시 부르면 나머지가 붙는다.
+    const again = await cardTool.handler(ctx, {
+      title: "보드 가",
+      next_steps: [
+        { tool: "test_after_save_card", quote: "그 보드에 글 '글 나'를 올린 다음" },
+        { tool: "test_after_save_card", quote: "보드를 공개로 바꿔 줘" },
+      ],
+    });
+    expect(again.summary).toContain("남은 일 2개를 카드에 붙였습니다");
+  });
+
   it("요청 전체를 그대로 적은 단계는 지금 카드가 하는 일이라 붙이지 않는다(admin-tools r7 pe-grade-only)", async () => {
     const ask = "이번 학기 수강신청은 1학년만 할 수 있게 해 줘";
     const ctx = turnCtx(ask);
