@@ -50,7 +50,7 @@ import {
   TAlterDocumentReviewResult,
   TAlterSearchDraftResult,
 } from "./types";
-import { CANVAS_IFRAME_SANDBOX } from "components/markdown/canvas/canvasModel";
+import { CANVAS_IFRAME_SANDBOX, LOCKED_DOC_CSP } from "components/markdown/canvas/sandboxCsp";
 import {
   buildSearchVizSnapshotTailScript,
   createSearchVizSnapshotToken,
@@ -155,7 +155,7 @@ const SearchVizFrame = ({
   const [failed, setFailed] = useState(false);
   const safeCode = String(vizCode || "").replace(/<\/script/gi, "<\\/script");
   const srcDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:;">
+<meta http-equiv="Content-Security-Policy" content="${LOCKED_DOC_CSP}">
 <style>html,body{margin:0;padding:8px;font-family:sans-serif;font-size:13px;color:#222;background:transparent}</style>
 </head><body><div id="root"></div>
 <script>

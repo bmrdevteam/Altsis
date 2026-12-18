@@ -4,6 +4,7 @@ import { TBoard } from "types/board";
 import { TComment } from "types/comment";
 import { replyParentId, threadComments } from "../commentThread";
 import { DocumentView } from "components/markdown";
+import { AttachmentEmbedFrame } from "components/markdown/canvas/AttachmentEmbedFrame";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -562,26 +563,7 @@ const PostStreamCard = ({
               ✕
             </button>
           </div>
-          <iframe
-            sandbox="allow-scripts"
-            style={{
-              flex: 1,
-              width: "100%",
-              border: "none",
-              backgroundColor: "#fff",
-            }}
-            srcDoc={
-              htmlEmbedPreview.embedType === "code" && htmlEmbedPreview.htmlContent
-                ? htmlEmbedPreview.htmlContent
-                : undefined
-            }
-            src={
-              htmlEmbedPreview.embedType === "url"
-                ? htmlEmbedPreview.url
-                : undefined
-            }
-            title="HTML 임베드 미리보기"
-          />
+          <AttachmentEmbedFrame embed={htmlEmbedPreview} />
         </div>
       )}
 
