@@ -247,6 +247,21 @@
   }
 }
 
+.menuItemDanger,
+.menuItemDanger .menuIcon {
+  color: var(--status-error);
+}
+
+.menuTitle {
+  padding: 8px 12px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .menuIcon {
   display: inline-flex;
   flex: none;

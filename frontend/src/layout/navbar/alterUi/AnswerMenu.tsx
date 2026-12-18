@@ -9,6 +9,8 @@ export type TAnswerMenuItem = {
   onSelect: () => void;
   /** 이 항목 앞에 가름줄 */
   divided?: boolean;
+  /** 되돌릴 수 없는 일(버리기)은 붉게 */
+  danger?: boolean;
 };
 
 type Props = {
@@ -16,6 +18,8 @@ type Props = {
   at: { x: number; y: number };
   items: TAnswerMenuItem[];
   onClose: () => void;
+  /** 메뉴 맨 위에 보일 이름(예: 초안 제목). 무엇의 메뉴인지 알게 한다. */
+  title?: string;
 };
 
 const MARGIN = 8;
@@ -34,7 +38,7 @@ export const placeMenu = (at: { x: number; y: number }, size: { w: number; h: nu
  * 답을 길게 누르거나 '…'를 눌렀을 때 뜨는 메뉴. 뒤는 살짝 어둡게 하고, 밖을 누르거나 Esc로 닫는다.
  * 키보드로 위아래 움직이고, 닫으면 연 자리로 포커스를 돌린다.
  */
-export const AnswerMenu = ({ at, items, onClose }: Props) => {
+export const AnswerMenu = ({ at, items, onClose, title }: Props) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const returnTo = useRef<Element | null>(typeof document !== "undefined" ? document.activeElement : null);
@@ -84,17 +88,18 @@ export const AnswerMenu = ({ at, items, onClose }: Props) => {
         ref={menuRef}
         className={style.menu}
         role="menu"
-        aria-label="답 메뉴"
+        aria-label={title ? `${title} 메뉴` : "답 메뉴"}
         style={pos ? { left: pos.left, top: pos.top } : { left: at.x, top: at.y, visibility: "hidden" }}
         onKeyDown={onKeyDown}
       >
+        {title ? <div className={style.menuTitle}>{title}</div> : null}
         {items.map((item) => (
           <div key={item.key}>
             {item.divided ? <div className={style.menuDivider} role="separator" /> : null}
             <button
               type="button"
               role="menuitem"
-              className={style.menuItem}
+              className={item.danger ? `${style.menuItem} ${style.menuItemDanger}` : style.menuItem}
               onClick={(event) => {
                 // 키보드(Enter·Space)로 누른 것은 detail이 0이라 바로 받는다.
                 if (event.detail > 0 && !settled()) return;

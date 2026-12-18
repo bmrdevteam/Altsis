@@ -154,6 +154,8 @@ import {
 import { particle } from "utils/koParticle";
 import { formSaveErrorText } from "./alterUi/formSaveError";
 import { planFormFileAttach } from "./alterUi/formFileAttach";
+import { DraftCardActionsContext, type TDraftCardActions } from "./alterUi/draftCardActions";
+import { applyPolicyForDraft } from "./alterUi/draftUi";
 import type { TSearchSeasonScope } from "./alterUi/types";
 import { ALTER_CHAT_SNAPSHOT_PROFILES } from "utils/alterChatSnapshot";
 import AlterStarIcon from "./AlterStarIcon";
@@ -361,6 +363,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const attachMenuRef = useRef<HTMLDivElement | null>(null);
   /** 말풍선에 남은 object URL — 대화 초기화/언마운트 시 해제 */
   const messagePreviewUrlsRef = useRef<string[]>([]);
+  // 양식에 넣은 응답 초안: 넣은 칸 수와 되돌리기(카드가 한 줄로 접힌다, 시안 E3)
+  const [draftDone, setDraftDone] = useState<Record<string, { count: number; skipped: number; undo?: () => void }>>({});
   const [appliedDraftIds, setAppliedDraftIds] = useState<Set<string>>(
     new Set()
   );
@@ -3010,6 +3014,64 @@ const AlterPanel = ({ onClose }: Props) => {
 
   /** 이 답 바로 앞의 사용자 질문. 보드 이름을 찾는 데 쓴다. */
   // 카드 내용 중 답 본문에 아직 없는 것. 누르기 전에도, 취소·만료 뒤에도 같은 기준으로 보인다(#715).
+  // 이 화면에서 넣을 수 없는 초안은 아래 "넣을 곳" 줄이 대신한다.
+  const appliesHere = (msg: ChatMessage) =>
+    !(draftDestinationKind(msg.draft) && !canApplyHere(draftDestinationKind(msg.draft)!, pageContext));
+  const cardHostsApply = (msg: ChatMessage) => !!msg.draft && applyPolicyForDraft(msg.draft) != null;
+  const cardApplyLabel = (msg: ChatMessage) =>
+    msg.draft && isFormDraft(msg.draft)
+      ? "양식에 넣기"
+      : msg.draft && isEvalDraft(msg.draft) && isEvalDraftPage(msg.draft, pageContext) && pageContext?.saveEvaluationRows
+        ? "넣고 저장하기"
+        : "넣기";
+  const applyFromCard = (msg: ChatMessage) => {
+    if (msg.draft && isFormDraft(msg.draft)) {
+      void applyDraft(msg.id, msg.draft);
+      return;
+    }
+    // 카드 「넣기」는 동의를 받은 뒤 초안을 실제로 넣는다. 예전에는 동의만 기록하고 표는 비어 있었다
+    // (#729: 세특 초안 「반영」을 눌러도 아무것도 저장되지 않음). 평가 초안은 채운 행을 저장까지 한다.
+    const cardDraft = msg.draft;
+    void (async () => {
+      const ok = await answerConfirmation(msg.id, msg.confirmation!, "apply");
+      if (ok && cardDraft) await applyDraft(msg.id, cardDraft, { save: true });
+    })();
+  };
+  const undoDraft = (msgId: string) => {
+    draftDone[msgId]?.undo?.();
+    setDraftDone((prev) => {
+      const next = { ...prev };
+      delete next[msgId];
+      return next;
+    });
+    setAppliedDraftIds((prev) => {
+      const next = new Set(prev);
+      next.delete(msgId);
+      return next;
+    });
+  };
+  /** 초안 카드 한 장이 맡을 일: 넣기(확인 카드)·버리기·고쳐 달라기·넣은 뒤 한 줄(시안 E). */
+  const draftCardFor = (msg: ChatMessage): TDraftCardActions => {
+    if (msg.role !== "assistant" || !msg.draft) return {};
+    const revise = isWorking
+      ? undefined
+      : () => {
+          setDraft("이 초안에서 고칠 점: ");
+          setComposerFocusNonce((n) => n + 1);
+        };
+    const done = appliedDraftIds.has(msg.id) ? draftDone[msg.id] : undefined;
+    if (done) {
+      const kept = done.skipped ? ` · ${done.skipped}칸은 그대로` : "";
+      return { revise, done: { text: `양식에 넣었어요 · ${done.count}칸${kept} · 제출은 양식에서`, onUndo: done.undo ? () => undoDraft(msg.id) : undefined } };
+    }
+    const card = msg.confirmation;
+    if (!card || confirmationCardState(card) !== "apply" || !cardHostsApply(msg) || !appliesHere(msg)) return { revise };
+    return {
+      revise,
+      primary: { label: cardApplyLabel(msg), onClick: () => applyFromCard(msg) },
+      discard: () => void answerConfirmation(msg.id, card, "cancel"),
+    };
+  };
   const unshownCardSummary = (msg: { content?: string; confirmation?: { summary?: string } | null }) => {
     const summary = msg.confirmation?.summary;
     if (!summary) return "";
@@ -3211,23 +3273,19 @@ const AlterPanel = ({ onClose }: Props) => {
           `${
             result.skipped
               ? "변경된 내용이 없습니다. 이미 같은 값이거나 초안이 비어 있습니다."
-              : "반영할 응답 초안이 없었습니다."
+              : "넣을 응답 초안이 없었습니다."
           }${fileNotes.length ? ` ${fileNotes.join(" ")}` : ""}`
         );
       } else {
         setError("");
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `a-applied-${Date.now()}`,
-            role: "assistant",
-            content: `응답 초안 ${result.applied}개 필드를 반영했습니다${
-              result.skipped ? ` (${result.skipped}개 변경 없음/건너뜀)` : ""
-            }. ${fileNotes.length ? `${fileNotes.join(" ")} ` : ""}확인 후 제출해 주세요.`,
-            skill: "form-response-draft",
-            createdAt: new Date().toISOString(),
-          },
-        ]);
+        // 넣은 결과는 카드가 한 줄로 알린다. 첨부를 넣은 소식만 따로 남긴다.
+        setDraftDone((prev) => ({ ...prev, [msgId]: { count: result.applied, skipped: result.skipped || 0, undo: result.undo } }));
+        if (fileNotes.length) {
+          setMessages((prev) => [
+            ...prev,
+            { id: `a-applied-${Date.now()}`, role: "assistant", content: fileNotes.join(" "), skill: "form-response-draft", createdAt: new Date().toISOString() },
+          ]);
+        }
       }
       return;
     }
@@ -4558,13 +4616,6 @@ const AlterPanel = ({ onClose }: Props) => {
         )}
         {messages.map((msg) => (
           <Fragment key={msg.id}>
-            {msg.role === "user" && msg.setup ? (
-              <SkillSetupCard
-                readOnly
-                setup={msg.setup}
-                toneClassName={skillToneClass(msg.setup.skill)}
-              />
-            ) : null}
           <ChatMessageBubble
             variant={msg.role === "user" ? "own" : "other"}
             wide={!!msg.draft || !!msg.review}
@@ -4626,14 +4677,16 @@ const AlterPanel = ({ onClose }: Props) => {
                 <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} /></>
               ) : <div className={style.msgText}>{msg.content}</div>
             ) : null}
-            <SkillDraftResult
-              msgId={msg.id}
-              draft={msg.draft}
-              review={msg.review}
-              applied={appliedDraftIds.has(msg.id)}
-              pageContext={pageContext}
-              onApply={applyDraft}
-            />
+            <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
+              <SkillDraftResult
+                msgId={msg.id}
+                draft={msg.draft}
+                review={msg.review}
+                applied={appliedDraftIds.has(msg.id)}
+                pageContext={pageContext}
+                onApply={applyDraft}
+              />
+            </DraftCardActionsContext.Provider>
             {(() => {
               const kind = msg.role === "assistant" ? draftDestinationKind(msg.draft) : null;
               if (!kind || !msg.draft || appliedDraftIds.has(msg.id)) return null;
@@ -4710,33 +4763,13 @@ const AlterPanel = ({ onClose }: Props) => {
             {msg.role === "assistant" &&
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "apply" &&
-            // 이 화면에서 반영할 수 없는 초안은 아래 "넣을 곳" 줄이 대신한다.
-            !(draftDestinationKind(msg.draft) &&
-              !canApplyHere(draftDestinationKind(msg.draft)!, pageContext)) ? (
+            // 초안 카드가 있으면 넣기·버리기는 카드 안에서 한다(시안 E). 카드가 없는 확인만 이 줄을 쓴다.
+            !cardHostsApply(msg) &&
+            appliesHere(msg) ? (
               <div className={style.inlineActions}>
                 <div className={style.inlineButtons}>
-                  <button
-                    type="button"
-                    className={style.inlinePrimary}
-                    onClick={() => {
-                      if (msg.draft && isFormDraft(msg.draft)) {
-                        void applyDraft(msg.id, msg.draft);
-                        return;
-                      }
-                      // 카드 「반영」은 동의를 받은 뒤 초안을 실제로 넣는다. 예전에는 동의만 기록하고 표는 비어 있었다
-                      // (#729: 세특 초안 「반영」을 눌러도 아무것도 저장되지 않음). 평가 초안은 채운 행을 저장까지 한다.
-                      const cardDraft = msg.draft;
-                      void (async () => {
-                        const ok = await answerConfirmation(msg.id, msg.confirmation!, "apply");
-                        if (ok && cardDraft) await applyDraft(msg.id, cardDraft, { save: true });
-                      })();
-                    }}
-                  >
-                    {msg.draft && isFormDraft(msg.draft)
-                      ? "양식에 반영"
-                      : msg.draft && isEvalDraft(msg.draft) && isEvalDraftPage(msg.draft, pageContext) && pageContext?.saveEvaluationRows
-                        ? "반영하고 저장"
-                        : "반영"}
+                  <button type="button" className={style.inlinePrimary} onClick={() => applyFromCard(msg)}>
+                    {cardApplyLabel(msg)}
                   </button>
                   <button
                     type="button"
@@ -4819,6 +4852,8 @@ const AlterPanel = ({ onClose }: Props) => {
               <AlterGuideLinks links={msg.links} />
             ) : null}
           </ChatMessageBubble>
+          {/* 이 메시지를 보낼 때의 설정은 메시지 바로 아래 한 줄로 남긴다(시안 E1). */}
+          {msg.role === "user" && msg.setup ? <SkillSetupCard readOnly setup={msg.setup} /> : null}
           </Fragment>
         ))}
 
