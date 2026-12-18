@@ -5,7 +5,9 @@
  * - 내보낼 도구는 손으로 적은 목록이 아니라 레지스트리에서 고른다. 도구 정의의 mcp 칸이 "read"이고
  *   금지 조건(쓰기, 채팅 전용, 화면 읽기, 학교 밖 글, 지울 칸 없는 학생 정보)에 안 걸리는 도구만이다.
  *   규칙은 tools/mcpExposure.js 한 곳이고 agent/modeTools.js의 runsInMode(tool, "mcp")로 본다.
- * - 결과에서 그 도구가 적은 칸(mcpRedact, 예: 결재 신청자 이름)을 지운다.
+ * - 결과에서 그 도구가 적은 칸(mcpRedact, 예: 결재 신청자 이름)과 모델에게만 주는 다음 할 일(followUp)을 지운다.
+ *   followUp은 Alter 채팅의 다음 도구를 가리키는데, MCP 쪽 에이전트에게는 그 도구가 없다.
+ * - 도구 설명에서 MCP로 나가지 않는 도구 이름이 든 문장을 뺀다(채팅 라우팅용 안내라서).
  * - 실행은 채팅과 같은 레지스트리·게이트(runTool)를 탄다. 맥락은 부르는 쪽이 토큰 주인으로 만든다.
  */
 import { runsInMode } from "../agent/modeTools.js";
@@ -19,11 +21,32 @@ const INSTRUCTIONS =
 
 export const mcpTools = () => listTools().filter((tool) => runsInMode(tool, "mcp"));
 
+/** MCP로 나가지 않는 도구 이름들. MCP로 내보내는 글에 이 이름이 있으면 그쪽 에이전트가 없는 도구를 찾는다. */
+export const hiddenToolNames = () => {
+  const shown = new Set(mcpTools().map((tool) => tool.name));
+  return listTools().map((tool) => tool.name).filter((name) => !shown.has(name));
+};
+
+/** 글에서 hidden 도구 이름이 든 문장을 뺀다. */
+export const withoutHiddenTools = (text, hidden = hiddenToolNames()) => {
+  const raw = String(text || "");
+  const names = hidden.filter((name) => raw.includes(name));
+  if (!names.length) return raw;
+  const named = new RegExp(`\\b(${names.join("|")})\\b`);
+  return raw
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !named.test(sentence))
+    .join(" ");
+};
+
+/** MCP로 내보내지 않는 결과 칸: 모델에게만 주는 다음 할 일. */
+const MODEL_ONLY_KEYS = ["followUp"];
+
 export const listMcpTools = () =>
   mcpTools().map((tool) => ({
     name: tool.name,
     title: tool.label,
-    description: tool.description,
+    description: withoutHiddenTools(tool.description),
     inputSchema: tool.parameters,
     annotations: { title: tool.label, readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   }));
@@ -82,7 +105,7 @@ export const handleMcpMessage = async (message, { loadContext }) => {
       { ...ctx, skillGate: buildSkillGate(ctx, null), deps: { ...(ctx.deps || {}), mode: "mcp" } },
       params?.arguments
     );
-    const clean = redactForMcp(result, tool.mcpRedact);
+    const clean = redactForMcp(result, [...tool.mcpRedact, ...MODEL_ONLY_KEYS]);
     return rpcResult(id, {
       content: [{ type: "text", text: JSON.stringify(clean) }],
       structuredContent: clean && typeof clean === "object" && !Array.isArray(clean) ? clean : { value: clean },
