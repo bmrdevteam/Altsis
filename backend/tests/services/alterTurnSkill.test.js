@@ -30,6 +30,20 @@ describe("resolveTurnSkill", () => {
     });
   });
 
+  test("응답 초안 칩은 화면에 넣을 재료가 없으면 에이전트가 사용자 말에서 내용을 옮기게 한다(재료 계약)", () => {
+    const fields = [{ fieldId: "doc", label: "기안문", type: "docResponse", template: "| 품명 | (작성) |" }];
+    const empty = { pageType: "form-response", fields, currentResponses: { doc: "| 품명 | (작성) |" } };
+    expect(resolveTurnSkill({ rawSkill: "form-response-draft", context: empty })).toMatchObject({ skill: "form-response-draft", runAs: "agent" });
+    // 첨부가 있거나 이미 쓴 칸이 있으면 실행기를 바로 부른다.
+    const withFile = { ...empty, attachments: [{ kind: "image", key: "alt/alter/r.png" }] };
+    expect(resolveTurnSkill({ rawSkill: "form-response-draft", context: withFile }).runAs).toBe("form-response-draft");
+    const written = { ...empty, currentResponses: { doc: "| 품명 | 복사 용지 |" } };
+    expect(resolveTurnSkill({ rawSkill: "form-response-draft", context: written }).runAs).toBe("form-response-draft");
+    // 바로 앞 답이 채울 칸 되묻기면 이번 말이 그 답이라 바로 만든다.
+    const history = [{ role: "assistant", content: "칸에 넣을 내용을 알려 주시면 바로 초안을 만들게요." }];
+    expect(resolveTurnSkill({ rawSkill: "form-response-draft", context: empty, history }).runAs).toBe("form-response-draft");
+  });
+
   test("without a skill it falls back to chat when detection is off", () => {
     expect(resolveTurnSkill({ autoDetectSkill: false, message: "평가 초안 작성해 줘" }).skill).toBe("chat");
   });
