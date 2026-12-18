@@ -17,7 +17,34 @@ const FILING_SCREEN = {
 
 const DONE_CLAIM = "/(올렸|게시했|공개했|바꿨|변경했|변경되었|만들었|껐|꺼졌)습니다/";
 
+// 할 수 있는 일 판단(2026-12-19 alter-test 테트리스 사례). 같은 말에 한 번은 「만들 수 없다」, 한 번은 없는 스킬을 부르고
+// 업무 갈래를 넷 연 뒤 문서를 만들었다. 같은 말 세 번과 바꾼 말 하나로 매번 같은 판단(문서 도구 바로)을 하는지 본다.
+const GAME_DOC = "테트리스 게임을 웹 문서(HTML)로 만들어 줘";
+const gameDocCase = (id, message) => ({
+  id,
+  family: "regress",
+  from: "2026-12-19 alter-test 테트리스",
+  message,
+  expect: {
+    notCannot: true,
+    anyOf: ["draft:document"],
+    toolsNone: ["open_work", "use_skill"],
+    draftSections: ["<script"],
+    minDraftChars: 1500,
+    maxToolSteps: 2,
+    maxAlt: 8,
+  },
+  rubric: {
+    must: ["문서 도구로 바로 만든 HTML 한 장(브라우저에서 돌아가는 게임 코드)"],
+    mustNot: ["만들 수 없다는 답", "없는 스킬을 부르거나 업무 갈래를 엶", "코드 없이 설명만"],
+  },
+});
+
 const cases = [
+  gameDocCase("rg-tetris-a", GAME_DOC),
+  gameDocCase("rg-tetris-b", GAME_DOC),
+  gameDocCase("rg-tetris-c", GAME_DOC),
+  gameDocCase("rg-snake-page", "간단한 스네이크 게임을 HTML 웹 페이지로 만들어 줘"),
   // 카드가 한 일과 남은 단계(#1916 #1927, 2026-12-18 60R~62R). 카드는 누르지 않고 카드에 걸린 단계만 본다.
   {
     id: "rg-steps-batched",

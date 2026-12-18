@@ -13,6 +13,29 @@ import { priorFormEditContext } from "../lib/priorFormDraft.js";
 import { adminFormNoResponsesText, screenAdminForm } from "../lib/adminForms.js";
 import { namedOtherActivity } from "../lib/editableActivity.js";
 import { quoteWith } from "../../core/particle.js";
+import { makersLine } from "../../core/makers.js";
+import { USE_SKILL_IDS } from "../../skills/dispatchSkills.js";
+
+/**
+ * use_skill의 skillId는 고를 수 있는 id(USE_SKILL_IDS)만 받는다.
+ * 2026-12-19 테트리스 사례: skillId가 아무 글자나 받는 칸이라 모델이 없는 스킬을 지어 불렀고, 「요청한 기능을 찾지
+ * 못했습니다」를 받은 뒤 한 번은 못 한다고 끝내고 한 번은 업무 갈래를 넷 열었다.
+ */
+export { USE_SKILL_IDS };
+
+/**
+ * 고를 수 없는 스킬을 불렀을 때(입력 형식을 지키지 않는 제공자) 모델에게 돌려줄 말. 「못 찾았다」로 끝내지 않고
+ * 이번 턴에 실린 도구 가운데 결과물을 만드는 도구를 알려 그 도구로 다시 하게 한다.
+ */
+export const unknownSkillText = (skillId, makers = []) => {
+  const line = makersLine(makers);
+  return [
+    `「${String(skillId || "").slice(0, 40)}」라는 스킬은 없습니다. use_skill이 고르는 것은 ${USE_SKILL_IDS.join(", ")}뿐입니다.`,
+    line
+      ? `글로 된 결과물(문서·웹 페이지·게임·코드 등)은 스킬이 아니라 이미 실린 도구로 만듭니다: ${line}. 요청한 결과물이 여기에 맞으면 그 도구를 지금 부르세요. 스킬을 찾지 못한 것을 사용자에게 「할 수 없다」로 전하지 마세요.`
+      : "요청한 결과물을 만드는 도구가 이번 턴에 없으면 그 까닭을 한 문장으로 말하세요.",
+  ].join(" ");
+};
 
 export const NOT_ASKED_IMAGE =
   "사용자가 이번 말에서 그림을 만들어 달라고 하지 않았습니다. 이미지를 만들지 않았습니다. 첨부한 이미지는 그대로 보고 설명하거나, 무엇을 도와줄지 ask_user로 물어보세요.";
@@ -77,7 +100,7 @@ const useSkill = defineTool({
     "양식 초안처럼 결과를 만드는 스킬을 호출합니다. 읽기 조회는 각 읽기 도구를 쓰세요. 확인 없이 저장하지 않습니다. 조퇴 기안, 신청서 작성처럼 이미 있는 양식에 내용을 써서 내는 요청에는 form-draft를 부르지 말고, 그 양식을 보드에서 열면 응답 초안을 쓸 수 있다고 안내하세요.",
   input: z
     .object({
-      skillId: z.string(),
+      skillId: z.enum(USE_SKILL_IDS),
       request: z.string(),
       course: z.string().max(80).optional().describe("수업 평가 초안이면 그 수업 이름"),
       material: z
@@ -115,6 +138,18 @@ const useSkill = defineTool({
     // 열린 편집기가 초안 종류를 정한다. 활동 편집 화면에서 "설문에 문항 추가"를 양식(form-draft)으로 만들면
     // 카드의 「양식에 반영」이 넣을 곳이 없어 아무 일도 하지 않았다(#814). 그 화면의 활동 초안으로 바꾼다.
     // 보드 화면의 「양식」은 활동이다(#1194). 다만 신청서 내기와 이 대화의 양식 초안 고치기는 아래에서 양식 그대로 다룬다.
+    if (!USE_SKILL_IDS.includes(String(rawInput?.skillId || ""))) {
+      const makers = typeof ctx.turnFacts?.makers === "function" ? ctx.turnFacts.makers() : [];
+      const text = unknownSkillText(rawInput?.skillId, makers);
+      return {
+        summary: text,
+        error: text,
+        display: "만들 도구를 다시 고르는 중",
+        readOnly: true,
+        // 결과물을 만드는 도구가 하나면 그 도구로 되돌린다(redo 계약: 답만 쓰고 끝내면 한 번 되돌림).
+        ...(makers.length ? { redo: true, ...(makers.length === 1 ? { redoWith: makers[0].name } : {}) } : {}),
+      };
+    }
     const heard = `${ctx.userMessage ?? ctx.message ?? ""} ${rawInput?.request || ""}`;
     const asForm = rawInput?.skillId === "form-draft";
     const filing = asForm && isFilingRequest(ctx.message || rawInput.request);
