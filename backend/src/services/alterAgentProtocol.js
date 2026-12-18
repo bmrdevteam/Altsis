@@ -522,7 +522,7 @@ export const runAgentLoop = async ({
 
   /** 되묻기 카드를 보였으면 모델을 더 부르지 않고 질문을 답으로 낸다. */
   const askedDone = () =>
-    done({ text: [askCard.facts, askCard.question].filter(Boolean).join("\n\n"), toolSteps, capped: false, steps });
+    done({ text: [askCard.lead, askCard.facts, askCard.question].filter(Boolean).join("\n\n"), toolSteps, capped: false, steps });
 
   const runTool = async (action) => {
     // 먼저 읽어야 할 도구가 남았는데 그 도구 앞에 부를 수 없는 도구(before)를 부르면, 실행하지 않고 한 번 되돌린다.
