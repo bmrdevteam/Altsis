@@ -278,7 +278,8 @@ describe("skill gate", () => {
       let seenSystem = "";
       await runAlterAgent({
         ctx: { ...studentCtx, academy: { ...teacherCtx.academy, ...flags } },
-        input: { message: "내 일정 알려 줘", memory: "" },
+        // 일정을 시키는 말: 묻기만 하는 말에는 일정 쓰기 도구를 싣지 않는다(routing/routeTurn.js askedOnly).
+        input: { message: "내일 3시에 내 일정 하나 잡아 줘", memory: "" },
         mode: "chat",
         skillGate: { actor: studentActor, flags, chip: null },
         provider: {

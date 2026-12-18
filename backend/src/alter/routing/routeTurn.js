@@ -16,7 +16,7 @@
  *  - matchedRules: 맞은 규칙 이름(기록·평가용).
  */
 
-import { boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent, pageReadFamilies, workDeps, writesFiling } from "./rules/intent.js";
+import { asksOnly, boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent, pageReadFamilies, workDeps, writesFiling } from "./rules/intent.js";
 import { asksToSeeSaved } from "./rules/afterSave.js";
 import { taskRequest } from "./rules/taskRequest.js";
 
@@ -27,6 +27,7 @@ export const routeTurn = ({ message = "", history = [], pageContext = null, chip
   const familyText = alsoSays ? `${text}\n${alsoSays}` : text;
   const families = boardWorkFamilies({ message: familyText, history, pageContext });
   const reads = pageReadFamilies({ message: familyText, pageContext }).filter((family) => !families.includes(family));
+  const askedOnly = askedOnlyFamilies({ text, families, history });
   const request = taskRequest(text, history);
   const flags = {
     writesFiling: intent === "form-response-draft" && writesFiling(text),
@@ -39,8 +40,30 @@ export const routeTurn = ({ message = "", history = [], pageContext = null, chip
       .filter(([, on]) => on)
       .map(([name]) => `flag:${name}`),
   ];
-  return { skill, intent, families, reads, request, flags, matchedRules };
+  return { skill, intent, families, reads, askedOnly, request, flags, matchedRules };
+};
+
+/**
+ * 묻기만 하는 말(「내일 일정 알려 줘」)이 연 갈래 가운데 쓰기 도구 없이 읽기로만 싣는 갈래.
+ * 일정 갈래의 쓰기 도구(만들기·고치기·지우기·리마인더 고치기, 약 4천4백 자)가 일정을 묻기만 하는 턴의
+ * 모델 호출마다 실렸다(2026-12-18 비용 측정: 남의 일정 묻기 3.79 Alt). 일정 읽기 도구는 갈래 밖에 늘 실린다.
+ * 앞 사용자 말에서 이미 연 갈래는 그대로 둔다(묻다가 일을 시키는 흐름). 놓쳐도 open_work로 연다(agent/turnTools.js).
+ * families(규칙 판정·라우터 비교에 쓰는 갈래)는 바꾸지 않고, 도구를 실을 때(workDepsOf)만 읽기로 돌린다.
+ * 보드·관리 갈래는 한 도구가 보기와 고치기를 같이 해서(manage_ai_library list 등) 넣지 않았다.
+ */
+const READ_WHEN_ASKED = new Set(["schedule"]);
+const askedOnlyFamilies = ({ text, families, history }) => {
+  const asked = families.filter((family) => READ_WHEN_ASKED.has(family));
+  if (!asked.length || !asksOnly(text)) return [];
+  const earlier = boardWorkFamilies({ message: "", history, pageContext: null });
+  return asked.filter((family) => !earlier.includes(family));
 };
 
 /** createAgentTools에 넘길 표시: boardWork(갈래가 하나라도 맞는지, 일정 포함)와 work(맞은 갈래). */
-export const workDepsOf = (route) => workDeps(route.families, route.reads || []);
+export const workDepsOf = (route) => {
+  const asked = route.askedOnly || [];
+  return workDeps(
+    route.families.filter((family) => !asked.includes(family)),
+    [...(route.reads || []), ...asked]
+  );
+};
