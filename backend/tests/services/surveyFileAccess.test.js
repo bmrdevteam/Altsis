@@ -178,6 +178,26 @@ describe("canSignSurveyFile: 질문 첨부", () => {
   });
 });
 
+describe("지운 보드의 설문", () => {
+  beforeEach(() => {
+    seed();
+    mockState.Board[0].isActive = false;
+  });
+
+  it("응답 파일은 응답한 본인 말고는 못 받고, 질문 첨부는 구성원도 못 받는다", async () => {
+    await expect(canSignSurveyFile(respondent, ANSWER_KEY)).resolves.toBe(true);
+    await expect(canSignSurveyFile(manager, ANSWER_KEY)).resolves.toBe(false);
+    await expect(canSignSurveyFile(author, ANSWER_KEY)).resolves.toBe(false);
+    await expect(canSignSurveyFile(classmate, QUESTION_KEY)).resolves.toBe(false);
+  });
+
+  it("작성자·관리자라도 결과를 볼 수 없다", async () => {
+    const post = mockState.Post[0];
+    await expect(canViewSurveyResults(author, post, post.surveys[0])).resolves.toBe(false);
+    await expect(canViewSurveyResults(manager, post, post.surveys[0])).resolves.toBe(false);
+  });
+});
+
 describe("canViewSurveyResults", () => {
   beforeEach(() => seed());
 
