@@ -13,6 +13,7 @@ import {
   parseCanvasContent,
   titleFromHtml,
 } from "components/markdown/canvas/canvasModel";
+import { LOCKED_DOC_CSP, withCsp } from "components/markdown/canvas/sandboxCsp";
 
 /** Alter 입력칸이 「채워 줘」 부탁을 받는 이름(ChatInputBar composeChannel) */
 export const ALTER_COMPOSE_CHANNEL = "alter";
@@ -37,20 +38,8 @@ export const WEB_DOC_ALLOW = [
   "bluetooth 'none'",
 ].join("; ");
 
-/** 문서 안 글·스타일·스크립트만 쓰고, 바깥에서 불러오거나 밖으로 보내는 것은 모두 막는다. */
-export const WEB_DOC_CSP = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline'",
-  "style-src 'unsafe-inline'",
-  "img-src data: blob:",
-  "media-src data: blob:",
-  "font-src data:",
-  "connect-src 'none'",
-  "frame-src 'none'",
-  "worker-src 'none'",
-  "form-action 'none'",
-  "base-uri 'none'",
-].join("; ");
+/** 문서 안 글·스타일·스크립트만 쓰고, 바깥에서 불러오거나 밖으로 보내는 것은 모두 막는다(components/markdown/canvas/sandboxCsp.ts). */
+export const WEB_DOC_CSP = LOCKED_DOC_CSP;
 
 export type TWebDocKind = "html" | "html-app" | "canvas";
 
@@ -159,14 +148,8 @@ export const hasWebDoc = (segments: TWebDocSegment[]) => segments.some((part) =>
 
 export const canRunWebDoc = (doc: Pick<TWebDoc, "bytes" | "html">) => !!doc.html.trim() && doc.bytes <= WEB_DOC_MAX_BYTES;
 
-/** 문서 맨 앞(앞쪽 주석·doctype 바로 뒤)에 막는 규칙(CSP)을 끼운다. 첫 요소라 문서가 앞질러 풀 수 없다. */
-const LEADING = /^(?:\s|<!--[\s\S]*?-->)*(?:<!doctype[^>]*>)?/i;
-export const lockDownHtml = (html: string) => {
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${WEB_DOC_CSP}">`;
-  const source = String(html || "");
-  const lead = LEADING.exec(source)?.[0] || "";
-  return `${lead}${meta}${source.slice(lead.length)}`;
-};
+/** 문서 맨 앞에 막는 규칙(CSP)을 끼운다. */
+export const lockDownHtml = (html: string) => withCsp(html, LOCKED_DOC_CSP);
 
 export const webDocSizeLabel = (doc: Pick<TWebDoc, "source">) => `HTML ${doc.source.length.toLocaleString("ko-KR")}자`;
 

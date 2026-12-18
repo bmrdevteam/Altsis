@@ -26,6 +26,9 @@ const alterAuditLogSchema = mongoose.Schema(
     taskId: { type: String, default: "" },
     stepId: { type: String, default: "" },
     check: { type: String, default: "" },
+    // MCP 호출에 쓴 연결 토큰 id와 가린 접속 주소(마지막 칸 0). 채팅 기록은 빈 값.
+    tokenId: { type: String, default: "" },
+    clientIp: { type: String, default: "" },
     // 턴 기록(#875, decision "trace"): 단계 줄 { name, at, ms, modelCalls, error?, skipped? }과 붙은 턴 노트 id.
     stages: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     noteIds: { type: [String], default: undefined },
