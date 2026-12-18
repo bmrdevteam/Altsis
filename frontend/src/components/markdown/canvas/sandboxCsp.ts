@@ -13,6 +13,9 @@
  * 남는 한계: 문서가 자기 iframe을 바깥 주소로 옮기는 것(location 바꾸기)은 CSP로 막을 수 없다.
  */
 
+/** iframe sandbox 값도 같이 내보낸다: 실행 창은 sandbox와 CSP를 한곳에서 가져간다. */
+export { CANVAS_IFRAME_SANDBOX } from "./canvasModel";
+
 const CDN = ["https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com", "https://unpkg.com"];
 
 export const LOCKED_DOC_CSP = [
