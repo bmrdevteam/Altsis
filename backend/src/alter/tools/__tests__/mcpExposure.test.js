@@ -63,9 +63,12 @@ describe("MCP 내보내기 칸", () => {
       "get_current_screen",
       "get_form_submission_status",
       "get_google_drive_file",
+      "get_my_day",
       "get_my_students",
       "get_pending_approvals",
       "get_student_records",
+      "read_board_posts",
+      "read_form_responses",
       "search_school_data",
       "search_school_users",
     ]);

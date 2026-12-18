@@ -246,7 +246,7 @@ registry.toMcp()                      // (후속) tools/list 모양
 ### 5.3 (후속) MCP 서버 노출
 - 레지스트리를 그대로 MCP의 `tools/list` / `tools/call`로 노출합니다.
 - 내보낼 도구는 도구 정의의 `mcp` 칸(`"read"`/`"off"`, 필수)으로 정합니다. 쓰기·채팅 전용·화면 읽기(`needsScreen`)·학교 밖 글(`external`) 도구와 지울 칸(`mcpRedact`)을 적지 않은 학생 정보 도구(`studentData`)는 `"read"`로 둘 수 없습니다(`tools/mcpExposure.js`, `runsInMode(tool, "mcp")`).
-- MCP 결과에서는 도구의 `mcpRedact` 칸과 모델에게만 주는 다음 할 일(`followUp`)을 지우고, 도구 설명에서는 MCP로 나가지 않는 도구 이름이 든 문장을 뺍니다. 읽기 도구도 다음 도구를 가리키는 문장은 `summary`가 아니라 `followUp`에 둡니다.
+- MCP 결과에서는 도구의 `mcpRedact` 칸과 모델에게만 주는 다음 할 일(`followUp`)을 지우고, 도구 설명과 결과 글에서는 MCP로 나가지 않는 도구 이름이 든 문장을 뺍니다. 읽기 도구도 다음 도구를 가리키는 문장은 `summary`가 아니라 `followUp`에 둡니다.
 - 이름, 설명, `inputSchema`(zod → JSON Schema)를 그대로 매핑합니다.
 - `annotations`에는 `readOnlyHint = effect==="read"`, `destructiveHint = effect==="write"`를 넣습니다.
 - 인증은 사용자 세션 토큰에서 `AlterContext`를 만드는 방식입니다. 외부 클라이언트는 **read 도구만** 쓰게 하고, write는 노출하지 않습니다.

@@ -41,7 +41,7 @@ export const pickSeason = (seasons = [], query = "", currentId = "") => {
     if (!row) {
       return {
         error: NEXT_RE.test(text)
-          ? `${seasonLabel(current)} 다음 학기가 아직 없습니다. 학기는 학교 관리 화면 「학기」 탭의 「+ 새로운 학기 추가」에서 만들거나, manage_season create 카드로 만들 수 있습니다.`
+          ? `${seasonLabel(current)} 다음 학기가 아직 없습니다. 학기는 학교 관리 화면 「학기」 탭의 「+ 새로운 학기 추가」에서 만들 수 있습니다. manage_season create 카드로도 만들 수 있습니다.`
           : `${seasonLabel(current)} 앞 학기가 없습니다.`,
       };
     }

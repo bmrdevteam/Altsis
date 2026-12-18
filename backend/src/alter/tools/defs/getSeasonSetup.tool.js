@@ -25,7 +25,7 @@ export const savedSeasonLines = (seasons = []) =>
 const NOT_MANAGER = "학기 설정은 학교 관리자만 볼 수 있습니다. 이 계정으로는 학기 준비 상태를 읽지 않았습니다.";
 
 export default defineTool({
-  name: "get_season_setup", mcp: "off",
+  name: "get_season_setup", mcp: "read", studentData: false,
   label: "학기 준비 상태",
   activity: "학기 준비 상태 읽는 중",
   description:
