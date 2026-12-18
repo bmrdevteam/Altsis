@@ -36,6 +36,20 @@ export const KNOWN_GAPS = [
     item: "김교사옆학교메모|2026-12-17 15:00",
     why: "도구(tools/lib/personalCalendar.js)는 개인 일정을 학교와 상관없이 읽는다. 캘린더 화면은 지금 학교(school=)로 걸러 다른 학교에서 만든 개인 일정은 보이지 않는다.",
   },
+  {
+    tool: "get_my_students",
+    persona: "teacher",
+    side: "tool",
+    item: "한학생|옛수업",
+    why: "get_my_courses의 옛수업과 같은 까닭. teachers가 빈 옛 수업을 도구(tools/lib/myStudents.js, courseRole.js teachesCourse)는 개설자의 수업으로 보아 그 수강생을 내 학생에 넣지만, 화면의 담당 탭에는 그 수업이 없어 수강생도 보이지 않는다.",
+  },
+  {
+    tool: "get_course_evaluations",
+    persona: "*",
+    side: "screen",
+    item: "관리자메모",
+    why: "교사에게 보이지 않는 항목(auth.view.teacher false)을 담당 수업 요약(frontend utils/computeCourseSummaries.ts aggregateMentoringEvaluationCounts)은 학기 양식 그대로 세지만, 한 수업 평가 표의 열(frontend utils/evaluationForm.ts)과 도구(tools/lib/courseEvaluations.js teacherEvalLabels)는 뺀다. 화면 안에서도 요약과 표가 다르다.",
+  },
 ];
 
 /**
