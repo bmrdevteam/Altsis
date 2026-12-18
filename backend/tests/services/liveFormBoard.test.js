@@ -70,4 +70,27 @@ describe("양식·응답 컨트롤러는 보드를 손으로 찾지 않는다", 
       .filter((file) => /Board\([^)]*\)\.findById\(\s*(form|row|original)\.board\b/.test(read(file)));
     expect(offenders).toEqual([]);
   });
+
+  // ESM은 가져오지 않은 이름을 불러도 파일을 읽을 때 실패하지 않고, 그 요청이 올 때에야 ReferenceError가 난다.
+  // 브랜치를 합치며 가져오기 줄이 빠진 적이 있어(test-backend), 부르는 파일은 반드시 가져오는지 확인한다.
+  test("findLiveBoard·loadLiveFormBoard를 부르는 파일은 모두 그 이름을 가져온다", () => {
+    const src = path.join(__dirname, "../../src");
+    const walk = (dir) =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return entry.name === "node_modules" || entry.name === "__tests__" ? [] : walk(full);
+        return entry.name.endsWith(".js") ? [full] : [];
+      });
+    const missing = [];
+    for (const file of walk(src)) {
+      if (file.endsWith(path.join("services", "liveFormBoard.js"))) continue;
+      const text = fs.readFileSync(file, "utf8");
+      const imported = text.match(/import\s*\{([^}]*)\}\s*from\s*["'][^"']*liveFormBoard\.js["']/);
+      const names = imported ? imported[1].split(",").map((name) => name.trim()) : [];
+      for (const fn of ["findLiveBoard", "loadLiveFormBoard"]) {
+        if (new RegExp(`\\b${fn}\\(`).test(text) && !names.includes(fn)) missing.push(`${path.relative(src, file)}: ${fn}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
 });
