@@ -28,6 +28,8 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import { MarkdownEditor } from "components/markdown";
 import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
+import usePostEditGuard from "./usePostEditGuard";
+import { readPostPermission } from "./postPermission";
 
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
 import { TAltForm } from "types/altForm";
@@ -109,7 +111,10 @@ const PostCreate = ({
     boardName: board?.name,
     getDocument: () => ({ title, content }),
     setTitle,
-    setContent,
+    setContent: (next: string) => {
+      editGuard.markContentEdited();
+      setContent(next);
+    },
   });
 
   // 읽기 권한: 특정 대상만 설정 여부
@@ -173,8 +178,19 @@ const PostCreate = ({
 
   const isEditMode = !!postId;
 
+  const editGuard = usePostEditGuard({
+    isLoading,
+    postId,
+    title,
+    content,
+    attachments,
+    useSpecificPermission,
+    permissionRead,
+  });
+
   const goDocsList = () => {
     if (onBack) {
+      if (!editGuard.confirmLeave()) return;
       onBack();
       return;
     }
@@ -231,6 +247,7 @@ const PostCreate = ({
 
           if (postRes?.post) {
             const post: TPost = postRes.post;
+            editGuard.setBaseRevision(post.revision);
             setTitle(post.title);
             setIsDraft(!!post.isDraft);
             // S3 서명 URL → 만료되지 않는 리다이렉트 URL로 변환
@@ -254,45 +271,9 @@ const PostCreate = ({
               setPreviewUrls(imageUrls);
             }
 
-            // 새 구조: permissionRead
-            if (post.permissionRead?.groups) {
-              setUseSpecificPermission(true);
-              setPermissionRead(post.permissionRead);
-            }
-            // 레거시 폴백: targetAudience → permissionRead 변환
-            else if (
-              post.targetAudience?.type &&
-              post.targetAudience.type !== "all"
-            ) {
-              setUseSpecificPermission(true);
-              const ta = post.targetAudience;
-              if (ta.type === "custom" && ta.users) {
-                setPermissionRead({
-                  groups: { manager: false, teacher: false, student: false },
-                  users: ta.users.map((u) => ({
-                    user: u.user,
-                    userId: u.userId,
-                    userName: u.userName,
-                  })),
-                });
-              } else {
-                setPermissionRead({
-                  groups: {
-                    manager: ta.type === "manager",
-                    teacher: ta.type === "teacher",
-                    student: ta.type === "student",
-                  },
-                  users: [],
-                });
-              }
-            } else {
-              // 전체 공개
-              setUseSpecificPermission(false);
-              setPermissionRead({
-                groups: { manager: false, teacher: false, student: false },
-                users: [],
-              });
-            }
+            const permission = readPostPermission(post);
+            setUseSpecificPermission(permission.useSpecific);
+            setPermissionRead(permission.permissionRead);
           } else {
             // 신규 작성: 전체 멤버 대상 (기본값)
             setPermissionRead({
@@ -665,16 +646,14 @@ const PostCreate = ({
         visibility === "keep" ? isDraft : visibility === "private";
 
       if (isEditMode && postId) {
-        await PostAPI.UPost({
-          params: { _id: postId },
-          data: {
-            title: title.trim(),
-            content: content.trim(),
-            attachments,
-            permissionRead: useSpecificPermission ? permissionRead : null,
-            isDraft: asDraft,
-          },
+        const saved = await editGuard.update(PostAPI.UPost, postId, {
+          title: title.trim(),
+          content: content.trim(),
+          attachments,
+          permissionRead: useSpecificPermission ? permissionRead : null,
+          isDraft: asDraft,
         });
+        if (!saved) return;
         if (boardId) {
           localStorage.removeItem(`editor-draft-${boardId}-${postId || "new"}`);
         }
@@ -701,6 +680,7 @@ const PostCreate = ({
         if (boardId) {
           localStorage.removeItem(`editor-draft-${boardId}-new`);
         }
+        editGuard.markCreated();
         setIsDraft(asDraft);
         if (asDraft) {
           alert("저장되었습니다.");
@@ -876,6 +856,7 @@ const PostCreate = ({
           <MarkdownEditor
             value={content}
             onChange={setContent}
+            onUserEdit={editGuard.markContentEdited}
             placeholder="마크다운 형식으로 작성할 수 있습니다."
             minHeight="400px"
             onImageUpload={handleEditorImageUpload}

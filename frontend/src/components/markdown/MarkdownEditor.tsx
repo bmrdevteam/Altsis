@@ -7,7 +7,11 @@ import type { Slice } from "@tiptap/pm/model";
 import { type SlashDialogActions } from "./extensions/slashCommand";
 import { type MathEditRequest } from "./extensions/mathExtension";
 import TipTapToolbar from "./TipTapToolbar";
-import type { MoreMenuItem } from "./ToolbarMoreMenu";
+import {
+  isUserEditTransaction,
+  type MarkdownEditorProps as Props,
+  type MathDialogState,
+} from "./markdownEditorProps";
 import ToolbarContextTabs from "./ToolbarContextTabs";
 import TableToolbar from "./TableToolbar";
 import ImageToolbar from "./ImageToolbar";
@@ -58,30 +62,6 @@ const nestPastedTableAtCursor = (view: EditorView, slice: Slice): boolean => {
   return true;
 };
 
-type MathDialogState =
-  | null
-  | { kind: "insert" }
-  | {
-      kind: "edit";
-      latex: string;
-      mathMode: "inline" | "block";
-      pos: number;
-    };
-
-type Props = {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  minHeight?: string;
-  onImageUpload?: (file: File) => Promise<string | null>;
-  onFileDrop?: (files: File[]) => void;
-  draftKey?: string;
-  title?: string;
-  onDraftRestore?: (data: { content: string; title?: string }) => void;
-  searchMentionUsers?: (query: string) => Promise<any[]>;
-  toolbarMoreItems?: MoreMenuItem[];
-};
-
 type ViewMode = "wysiwyg" | "split";
 
 // tiptap-markdown 스토리지에서 마크다운 추출
@@ -104,7 +84,10 @@ const MarkdownEditor = ({
   onDraftRestore,
   searchMentionUsers,
   toolbarMoreItems,
+  onUserEdit,
 }: Props) => {
+  const onUserEditRef = useRef(onUserEdit);
+  onUserEditRef.current = onUserEdit;
   const [viewMode, setViewMode] = useState<ViewMode>("wysiwyg");
   const [showImageDialog, setShowImageDialog] = useState(false);
   const [showYouTubeDialog, setShowYouTubeDialog] = useState(false);
@@ -228,7 +211,8 @@ const MarkdownEditor = ({
         return true;
       },
     },
-    onUpdate: ({ editor: ed }) => {
+    onUpdate: ({ editor: ed, transaction }) => {
+      if (isUserEditTransaction(transaction)) onUserEditRef.current?.();
       const md = postprocessMarkdown(getMarkdownFromEditor(ed));
       lastEmittedRef.current = md;
       onChange(md);
@@ -427,6 +411,7 @@ const MarkdownEditor = ({
 
   const handleDraftRestore = () => {
     const data = restoreDraft();
+    if (data) onUserEditRef.current?.();
     if (data && onDraftRestore) {
       onDraftRestore({ content: data.content, title: data.title });
     } else if (data) {
@@ -509,6 +494,7 @@ const MarkdownEditor = ({
 
   const handleSourceChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      onUserEditRef.current?.();
       onChange(e.target.value);
     },
     [onChange]
