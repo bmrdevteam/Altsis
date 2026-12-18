@@ -3,11 +3,9 @@
  * 사람이나 판정 모델에게 넘긴다. 결과물(답·초안·카드)과 호출한 도구 이름만 입력으로 받는다.
  */
 
+import { CANNOT_RE } from "../../agent/cannotAnswer.js";
 import { DEFAULT_RUBRIC, DOMAINS } from "./qualityCases.js";
 
-/** agent/cannotAnswer.js·liveEval.js와 같은 "못 한다" 말. */
-const CANNOT_RE =
-  /(대신\s*할\s*수\s*없|할\s*수\s*없(어요|습니다|는\s*기능)|하실\s*수\s*없|지원하지\s*않|기능이\s*없|기능은\s*없|불가능합니다|못\s*해요|못\s*합니다|도와드릴\s*수\s*없)/;
 
 /** "/패턴/플래그" 꼴이면 정규식, 아니면 그대로 포함 검사. */
 export const toMatcher = (spec) => {
