@@ -1,2 +1,2 @@
-/alter-eval set=regress only=rg-steps-board-three
-# 보드 세 단계: 받지 않는 값 빼고 카드(#2103) 뒤 다시(12-19)
+/alter-eval set=baseline only=activity-reading-quiz,activity-parent-survey
+# 활동 종류를 사용자 말로(#2100) 뒤 다시 재기, 학원 모델 그대로
