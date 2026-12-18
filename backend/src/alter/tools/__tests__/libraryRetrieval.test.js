@@ -65,3 +65,29 @@ describe("학점 숫자 줄(2026-12-11 5·6차 측정: 검색어에 따라 필�
     expect(creditRuleLines("학점 규정은 담임과 상의")).toBeUndefined();
   });
 });
+
+describe("질문과 맞지 않는 자료 빼기(2026-12-19 커넥터 실측: 「졸업 요건」에 공문서 작성 매뉴얼)", () => {
+  const { libraryRelevant, neededTokens } = require("../lib/libraryRetrieval.js");
+  const { creditRuleRelevant } = require("../defs/lookupCreditRules.tool.js");
+  const manual = { title: "공문서 작성 매뉴얼", content: "문서 번호와 날짜 쓰는 법. 졸업장 발급 공문 예시. 결재 절차." };
+  const rules = { title: "학업 규정", content: "졸업 요건: 필수 과목은 매 쿼터 6학점을 이수한다. 선택 과목은 쿼터당 최소 17학점." };
+
+  test("검색어 둘은 모두, 셋부터는 60%가 들어 있어야 한다", () => {
+    expect([1, 2, 3, 5].map(neededTokens)).toEqual([1, 2, 2, 3]);
+    expect(libraryRelevant(manual, ["졸업", "요건"])).toBe(false);
+    expect(libraryRelevant(rules, ["졸업", "요건"])).toBe(true);
+    expect(rankLibraryHits([manual, rules], ["졸업", "요건"]).map((hit) => hit.title)).toEqual(["학업 규정"]);
+  });
+
+  test("검색어 하나는 제목에 있거나 본문에 두 번 이상 있어야 한다", () => {
+    expect(libraryRelevant(manual, ["졸업"])).toBe(false);
+    expect(libraryRelevant({ title: "졸업식 안내", content: "강당" }, ["졸업"])).toBe(true);
+  });
+
+  test("학점 규정 찾기는 규정 줄이 있고 주제어가 맞는 자료만", () => {
+    const relevant = creditRuleRelevant(["졸업", "이수", "학점"]);
+    expect(relevant(rules)).toBe(true);
+    expect(relevant(manual)).toBe(false);
+    expect(relevant({ title: "학점 안내", content: "봉사 활동은 2학점으로 인정한다." })).toBe(false);
+  });
+});

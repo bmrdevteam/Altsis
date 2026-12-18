@@ -91,10 +91,32 @@ export const libraryFilter = (baseFilter, tokens) => {
   return filter;
 };
 
-/** 읽어 온 자료를 순위대로 골라 제목·발췌로 만든다. */
-/** keep이면 원래 자료(item)를 함께 돌려준다(도구가 발췌 밖의 내용을 더 뽑을 때). */
-export const rankLibraryHits = (items, tokens, { limit = 6, chars = 1200, keep = false } = {}) =>
+const countIn = (text, token) => (String(text || "").match(new RegExp(escapeRegex(token), "gi")) || []).length;
+
+/** 검색어 n개 가운데 자료에 꼭 들어 있어야 할 수: 둘까지는 모두, 셋부터는 60%. */
+export const neededTokens = (n) => (n <= 2 ? n : Math.ceil(n * 0.6));
+
+/**
+ * 질문과 맞는 자료인가. DB에서는 낱말 하나만 맞아도 가져오므로(libraryFilter의 $or) 여기서 거른다.
+ * 2026-12-19 커넥터 실측: 「졸업 요건」에 「요건」이 없는 공문서 작성 매뉴얼이 「졸업장」 한 번으로 나왔다.
+ * - 서로 다른 검색어가 neededTokens만큼 들어 있어야 한다.
+ * - 검색어가 하나면 제목에 있거나 본문에 두 번 이상 있어야 한다(지나가는 한 번은 그 자료의 주제가 아니다).
+ */
+export const libraryRelevant = (item, tokens) => {
+  if (!tokens.length) return true;
+  const found = tokens.filter((token) => countIn(item?.title, token) + countIn(item?.content, token) > 0);
+  if (found.length < neededTokens(tokens.length)) return false;
+  if (tokens.length > 1) return true;
+  return countIn(item?.title, tokens[0]) > 0 || countIn(item?.content, tokens[0]) >= 2;
+};
+
+/**
+ * 읽어 온 자료 가운데 질문과 맞는 것(libraryRelevant, 또는 도구가 준 relevant)만 순위대로 골라 제목·발췌로 만든다.
+ * keep이면 원래 자료(item)를 함께 돌려준다(도구가 발췌 밖의 내용을 더 뽑을 때).
+ */
+export const rankLibraryHits = (items, tokens, { limit = 6, chars = 1200, keep = false, relevant } = {}) =>
   (items || [])
+    .filter((item) => (relevant ? relevant(item) : libraryRelevant(item, tokens)))
     .map((item) => ({ item, score: libraryScore(item, tokens) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

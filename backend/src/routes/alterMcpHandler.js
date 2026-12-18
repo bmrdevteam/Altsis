@@ -13,9 +13,10 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { resolveMcpAccess } from "../alter/policy/access.js";
 import { actorFromAlterCtx } from "../alter/policy/skillGate.js";
 import { authenticateAccessToken } from "../services/alterAccessTokens.js";
-import { OAUTH_PREFIX, bearerChallenge } from "../services/alterOAuthCore.js";
+import { OAUTH_PREFIX, bearerChallenge, publicBase } from "../services/alterOAuthCore.js";
 import { authenticateOAuthAccess } from "../services/alterOAuthGrants.js";
 import { recordAlterAudit } from "../services/alterAudit.js";
+import { Registration } from "../models/index.js";
 
 const WINDOW_MS = 60 * 1000;
 export const MCP_REQUESTS_PER_MINUTE = 60;
@@ -73,12 +74,26 @@ const unauthorized = (res, sent) =>
 export const authenticateBearer = (raw) =>
   String(raw || "").startsWith(OAUTH_PREFIX.access) ? authenticateOAuthAccess(raw) : authenticateAccessToken(raw);
 
+/**
+ * 결과에서 가릴 이 학교 학생 이름(지금 학기 등록). 학생 정보는 MCP로 내보내지 않기로 했는데, 개인 일정 메모처럼
+ * 자유롭게 적는 칸에 이름이 들어 나갔다(2026-12-19 커넥터 실측). 칸이 아니라 이름으로 막는다(mcp/output.js).
+ */
+export const loadSeasonStudentNames = async (ctx) => {
+  const season = ctx?.season?._id || ctx?.seasonId;
+  if (!ctx?.academyId || !season) return [];
+  const rows = await Registration(ctx.academyId).find({ season, role: "student" }).select("userName").lean();
+  return rows.map((row) => row?.userName).filter(Boolean);
+};
+
 export const createMcpHandler = (deps = {}) => {
   const authenticate = deps.authenticate || authenticateBearer;
+  const studentNames = deps.loadStudentNames || loadSeasonStudentNames;
   const resolveAccess = deps.resolveAccess || resolveMcpAccess;
   const audit = deps.audit || recordAlterAudit;
   return async (req, res) => {
-    if (!originAllowed(req)) return res.status(403).send({ message: "허용되지 않은 출처입니다." });
+    if (!originAllowed(req)) {
+      return res.status(403).json({ jsonrpc: "2.0", id: req.body?.id ?? null, error: { code: -32003, message: "허용되지 않은 출처입니다." } });
+    }
     const message = req.body;
     try {
       if (!takeMcpSlot(`ip:${req.ip || ""}`, Date.now(), MCP_IP_REQUESTS_PER_MINUTE)) {
@@ -107,7 +122,13 @@ export const createMcpHandler = (deps = {}) => {
           pageContext: {},
         };
       };
-      const reply = await handleMcpMessage(message, { loadContext });
+      const reply = await handleMcpMessage(message, {
+        loadContext,
+        loadStudentNames: studentNames,
+        siteUrl: publicBase(),
+        // 도구 이름과 오류 종류만 남긴다(저장소가 공개라 Actions·로그에 학교 자료를 싣지 않는다).
+        onToolError: (tool, err) => logger.error(`mcp tool ${tool.name}: ${err?.code || err?.name || "error"} ${String(err?.message || "").slice(0, 120)}`),
+      });
       // 알림(id 없음)으로 온 호출은 실행하지 않으므로 감사에도 남기지 않는다.
       if (reply && message?.method === "tools/call") {
         await audit({

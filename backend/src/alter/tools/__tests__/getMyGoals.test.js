@@ -20,14 +20,14 @@ describe("목표 화면의 진행 값을 읽는다(#1424)", () => {
   });
 
   test("양식 진행·항목 목표 숫자를 적고, 끈 항목은 빼고, 설정 항목 수와 섞지 말라고 적는다", () => {
-    const { summary, count } = goalProgressText(goals);
+    const { summary, answerGuide, count } = goalProgressText(goals);
     expect(summary).toContain("- 학생 자기성찰: 0/1");
     expect(summary).toContain("- 봉사활동실적: 0/20");
     expect(summary).toContain("- 진로 희망: 입력됨(1/1)");
     expect(summary).not.toContain("숨긴 칸");
     expect(count).toBe(4);
     expect(summary).toContain("기록·보드 항목 4개");
-    expect(summary).toContain("manage_goal_display");
+    expect(answerGuide).toContain("manage_goal_display");
     expect(summary).toContain("get_my_courses");
   });
 
