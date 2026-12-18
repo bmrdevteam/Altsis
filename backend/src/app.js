@@ -15,6 +15,7 @@ import { routers } from "./routes/index.js";
 import { requestTracker } from "./middleware/requestTracker.js";
 import { servePublic as servePublicSite } from "./controllers/sites.js";
 import { mcpParseError } from "./routes/alterMcpHandler.js";
+import { wellKnownRouter } from "./routes/oauth.js";
 import { apiErrorJson, apiNotFound } from "./middleware/apiFallback.js";
 
 /* logger */
@@ -76,9 +77,13 @@ app.use(passport.session());
 
 const sanitizeBody = sanitizeLogBody;
 
-// 구글 캘린더 연결 콜백의 code·state는 로그에 남기지 않는다.
+// 구글 캘린더 연결 콜백과 외부 AI 앱 연결(/api/oauth)의 주소 뒤 값·본문(코드·토큰·비밀값)은 로그에 남기지 않는다.
+const isOAuthUrl = (url) => String(url || "").startsWith("/api/oauth");
 const redactOAuthQuery = (url) =>
-  String(url || "").includes("/connections/google/callback") ? String(url).split("?")[0] + "?[redacted]" : url;
+  (String(url || "").includes("/connections/google/callback") || isOAuthUrl(url)) && String(url).includes("?")
+    ? String(url).split("?")[0] + "?[redacted]"
+    : url;
+const logBody = (req) => (isOAuthUrl(req.originalUrl) ? "[omitted]" : sanitizeBody(req.body));
 
 const combined = (tokens, req, res) => {
   return [
@@ -88,7 +93,7 @@ const combined = (tokens, req, res) => {
     req.user?._id ?? "undefined",
     tokens["method"](req, res),
     redactOAuthQuery(tokens["url"](req, res)),
-    '"' + JSON.stringify(sanitizeBody(req.body)) + '"',
+    '"' + JSON.stringify(logBody(req)) + '"',
     tokens["status"](req, res),
     tokens["response-time"](req, res),
     '"' + tokens["referrer"](req, res) + '"',
@@ -105,6 +110,9 @@ app.use(
 
 /* request stats tracker */
 app.use(requestTracker);
+
+/* 외부 AI 앱이 찾는 OAuth 메타데이터(RFC 9728·8414의 화면 주소 아래 모양). 같은 내용이 /api/oauth 아래에도 있다. */
+app.use(wellKnownRouter);
 
 routers.forEach((router) => {
   app.use("/api/" + router.label, router.routes);

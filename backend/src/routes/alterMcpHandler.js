@@ -1,7 +1,8 @@
 /**
  * POST /api/ai/mcp — 외부 AI 클라이언트(MCP Streamable HTTP, JSON 응답만).
  *
- * 인증은 개인 접근 토큰(Authorization: Bearer)만. 세션 쿠키는 보지 않는다(교차 사이트 요청 방지).
+ * 인증은 Authorization: Bearer — 개인 접근 토큰이나 OAuth 접근 토큰(altsis_oat_…). 세션 쿠키는 보지 않는다(교차 사이트 요청 방지).
+ * 토큰이 없거나 틀리면 401에 OAuth 보호 자원 메타데이터 주소를 붙인다(앱이 로그인을 시작할 수 있게).
  * 요청마다 토큰 주인에게 채팅과 같은 학기·학교·역할 검사와 학원 MCP 스위치를 다시 본다.
  * 브라우저에서 온 요청(Origin 머리글)은 Altsis 화면 주소일 때만 받는다.
  */
@@ -12,6 +13,8 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { resolveMcpAccess } from "../alter/policy/access.js";
 import { actorFromAlterCtx } from "../alter/policy/skillGate.js";
 import { authenticateAccessToken } from "../services/alterAccessTokens.js";
+import { OAUTH_PREFIX, bearerChallenge } from "../services/alterOAuthCore.js";
+import { authenticateOAuthAccess } from "../services/alterOAuthGrants.js";
 import { recordAlterAudit } from "../services/alterAudit.js";
 
 const WINDOW_MS = 60 * 1000;
@@ -60,14 +63,18 @@ const httpStatusFor = (status) => {
   return status >= 500 ? 500 : 200;
 };
 
-const unauthorized = (res) =>
+const unauthorized = (res, sent) =>
   res
     .status(401)
-    .set("WWW-Authenticate", 'Bearer realm="altsis-mcp"')
+    .set("WWW-Authenticate", bearerChallenge({ invalid: sent }))
     .send({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "토큰이 없거나 만료되었습니다." } });
 
+/** 앞머리로 OAuth 접근 토큰과 개인 접근 토큰을 나눈다. 둘 다 { academyId, user, seasonId, tokenId }. */
+export const authenticateBearer = (raw) =>
+  String(raw || "").startsWith(OAUTH_PREFIX.access) ? authenticateOAuthAccess(raw) : authenticateAccessToken(raw);
+
 export const createMcpHandler = (deps = {}) => {
-  const authenticate = deps.authenticate || authenticateAccessToken;
+  const authenticate = deps.authenticate || authenticateBearer;
   const resolveAccess = deps.resolveAccess || resolveMcpAccess;
   const audit = deps.audit || recordAlterAudit;
   return async (req, res) => {
@@ -77,8 +84,9 @@ export const createMcpHandler = (deps = {}) => {
       if (!takeMcpSlot(`ip:${req.ip || ""}`, Date.now(), MCP_IP_REQUESTS_PER_MINUTE)) {
         return tooMany(res, message?.id ?? null);
       }
-      const auth = await authenticate(bearer(req));
-      if (!auth) return unauthorized(res);
+      const raw = bearer(req);
+      const auth = raw ? await authenticate(raw) : null;
+      if (!auth) return unauthorized(res, Boolean(raw));
       if (!takeMcpSlot(`token:${auth.tokenId}`)) return tooMany(res, message?.id ?? null);
       const access = await resolveAccess(auth.academyId, auth.user, auth.seasonId);
       const loadContext = async () => {
