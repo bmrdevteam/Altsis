@@ -38,12 +38,32 @@ export const noteUntrustedRead = (turnFacts, source, { external = false } = {}) 
   if (source && !sources.includes(source)) turnFacts.untrustedSources = [...sources, String(source)];
 };
 
-/** 남이 쓴 글을 돌려준 읽기(도구 정의의 untrustedOutput·external 칸)가 성공했으면 턴에 표시한다(registry.runTool). */
+/**
+ * 도구가 돌려준 것을 턴에 표시한다. 도구를 부른 곳(registry.runTool)과 턴 앞 미리 읽기(agent/toolPrereads.js)가
+ * 같은 이 함수를 쓴다. 표시는 도구 정의의 칸이 정한다.
+ * - studentData: 학생 정보를 읽었다 → 이 턴에는 학교 밖으로 나가는 호출(웹 검색·외부 도구)을 하지 않는다.
+ * - untrustedOutput·external: 남이 쓴 글을 읽었다 → 그 글만 보고 쓰기 카드를 만들지 않는다.
+ */
 export const noteToolRead = (tool, ctx, result) => {
   if (!ctx?.turnFacts || result?.error) return;
+  if (tool?.studentData === true) ctx.turnFacts.studentData = true;
   const external = tool?.external === true;
   if (!external && tool?.untrustedOutput !== true) return;
   noteUntrustedRead(ctx.turnFacts, tool?.name, { external });
+};
+
+/**
+ * 학교 밖으로 나가는 호출(웹 검색·외부 도구) 앞에서 본다. 학생 정보를 읽은 턴이면 막는 도구 결과를, 아니면 null.
+ * 검색어·인자에서 이름·성적을 골라 지우는 것은 빠뜨릴 수 있어서, 읽은 턴이면 아예 내보내지 않는다.
+ * @param {object} ctx
+ * @param {string} didNot 하지 않은 일(「웹 검색을 하지 않았습니다」)
+ */
+export const studentDataOutbound = (ctx, didNot) => {
+  if (ctx?.turnFacts?.studentData !== true) return null;
+  return {
+    summary: `이번 요청에서 학생 정보를 읽어 ${didNot}. 학생 정보가 학교 밖 서버로 나가지 않게 하려는 것입니다. 학생 정보 없이 필요한 내용만 따로 요청해 주세요.`,
+    error: "STUDENT_DATA_IN_TURN",
+  };
 };
 
 /**

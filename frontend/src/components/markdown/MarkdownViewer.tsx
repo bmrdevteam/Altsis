@@ -25,6 +25,7 @@ import EmbedFullscreenOverlay from "./canvas/EmbedFullscreenOverlay";
 import { FullscreenIcon } from "./canvas/embedIcons";
 import { useNearViewport } from "./canvas/useNearViewport";
 import { useCanvasAutoHeight } from "./canvas/useCanvasAutoHeight";
+import { lockEmbedDoc } from "./canvas/sandboxCsp";
 import { preprocessMarkdownForViewer } from "./preprocessMarkdownForViewer";
 import { widthFromImgProps } from "./extensions/imageWidth";
 
@@ -137,7 +138,7 @@ const HtmlAppEmbed = ({
   const near = useNearViewport(frameRef);
   // 내용에 맞춤(```html-app:auto```): 높이 보고 스크립트를 화면용 srcdoc에만 끼운다.
   const auto = isAutoCanvasHeight(height);
-  const frameDoc = useMemo(() => (auto ? injectCanvasSizeReporter(html) : html), [auto, html]);
+  const frameDoc = useMemo(() => lockEmbedDoc(auto ? injectCanvasSizeReporter(html) : html), [auto, html]);
   const measured = useCanvasAutoHeight(frameRef, auto, frameDoc);
   const shownHeight = auto
     ? measured.height ?? DEFAULT_CANVAS_HEIGHT
