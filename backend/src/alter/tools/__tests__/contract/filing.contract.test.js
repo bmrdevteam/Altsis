@@ -109,6 +109,13 @@ describe("고정 시험 자료", () => {
     }
   });
 
+  it("지운 보드에 남은 양식은 화면 API도 도구도 누구에게나 받지 않는다(services/liveFormBoard.js)", async () => {
+    for (const person of PERSONAS) {
+      expect([person, await screenState(person, FORMS.gone)]).toEqual([person, "none"]);
+      expect([person, await toolState(person, FORMS.gone)]).toEqual([person, "none"]);
+    }
+  });
+
   it("마감된 양식과 아직 열리지 않은 양식은 교사팀 보드 작성자에게 까닭과 함께 막힌다", async () => {
     expect(await screenState("teacher", FILING_FORMS.closed)).toBe("closed:양식이 마감되었습니다.");
     expect(await screenState("teacher", FILING_FORMS.notYet)).toBe("closed:양식이 아직 공개되지 않았습니다.");
