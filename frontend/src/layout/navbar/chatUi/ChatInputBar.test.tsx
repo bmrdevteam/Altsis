@@ -1,6 +1,7 @@
 import { ReactElement, act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import ChatInputBar from "./ChatInputBar";
+import { requestCompose } from "./composeRequest";
 
 // React 18 warns unless the test runtime opts into act().
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
@@ -114,5 +115,20 @@ describe("ChatInputBar focus", () => {
 
     expect(field()).toBe(document.activeElement);
     expect(field()?.selectionStart).toBe(value.length);
+  });
+});
+
+describe("ChatInputBar compose requests", () => {
+  test("composeChannel로 온 부탁은 쓰던 글 뒤에 붙여 채운다", () => {
+    const changes: string[] = [];
+    const view = mount(
+      <ChatInputBar value="속도" onChange={(next) => changes.push(next)} onSend={() => {}} composeChannel="alter" />
+    );
+    act(() => {
+      requestCompose("other", "다른 창 글");
+      requestCompose("alter", "「테트리스」에서 고칠 점: ");
+    });
+    expect(changes).toEqual(["속도\n「테트리스」에서 고칠 점: "]);
+    view.unmount();
   });
 });

@@ -1,0 +1,339 @@
+// Alter 답 속 웹 문서 카드(시안 F). 색은 모두 테마 변수에서 온다.
+
+.card {
+  margin: 8px 0;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--background-color);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 10px;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  color: var(--primary-color);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  overflow: hidden;
+  color: var(--accent-3);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// 실행 전: 무엇이 도는지 흐린 바탕으로 자리만 보여 준다(실행 전에는 문서를 그리지 않는다).
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  margin: 0 12px;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(45deg, var(--background-secondary) 0 10px, var(--component-hover-color) 10px 20px);
+  color: var(--accent-3);
+}
+
+.inlineFrame {
+  display: block;
+  width: calc(100% - 24px);
+  height: min(70vh, 480px);
+  height: min(70dvh, 480px);
+  margin: 0 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.safety {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 0;
+  color: var(--accent-3);
+  font-size: 12px;
+
+  svg {
+    flex: none;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--background-color);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+}
+
+.primary {
+  flex: 1;
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: var(--btn-text-color-1);
+  font-weight: 600;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--primary-color);
+    opacity: 0.9;
+  }
+}
+
+.square {
+  flex: none;
+  width: 40px;
+  padding: 0;
+}
+
+.notice {
+  padding: 0 12px 10px;
+  color: var(--status-success);
+  font-size: 12px;
+}
+
+.noticeError {
+  color: var(--status-error);
+}
+
+.dismissed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  color: var(--accent-3);
+  font-size: 12px;
+}
+
+.linkBtn {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--primary-color);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+  }
+}
+
+// ---------- 전체 화면·옆 칸 ----------
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-color);
+  color: var(--text-color);
+}
+
+.side {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  border: var(--border-default);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color);
+  box-shadow: var(--component-box-shadow);
+  overflow: hidden;
+}
+
+.stageHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  padding-top: calc(8px + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--border-default-color);
+}
+
+.side .stageHead {
+  padding-top: 8px;
+}
+
+.tabs {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+}
+
+.tab {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-3);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &[aria-selected="true"] {
+    background: var(--background-color);
+    color: var(--text-color);
+    font-weight: 600;
+    box-shadow: var(--component-box-shadow);
+  }
+}
+
+.iconBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+  }
+}
+
+.stageBody {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.stageFrame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.code {
+  margin: 0;
+  padding: 12px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  counter-reset: line;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.codeLine {
+  display: block;
+  padding: 0 16px 0 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+
+  &::before {
+    display: inline-block;
+    width: 44px;
+    margin-right: 12px;
+    color: var(--accent-3);
+    text-align: right;
+    content: counter(line);
+    counter-increment: line;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+.codeMore {
+  padding: 8px 16px 16px;
+  color: var(--accent-3);
+  font-size: 12px;
+}
+
+.stageFoot {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-default-color);
+  background: var(--background-secondary);
+
+  .btn {
+    flex: 1;
+  }
+}
+
+.side .stageFoot {
+  padding-bottom: 10px;
+}
+
+.stageNote {
+  flex: none;
+  padding: 6px 12px 8px;
+  color: var(--accent-3);
+  font-size: 12px;
+}

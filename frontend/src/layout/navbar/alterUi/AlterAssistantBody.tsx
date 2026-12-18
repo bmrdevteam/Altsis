@@ -10,6 +10,8 @@ import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
 import { hasInteractiveFence, looksLikeDocumentHtml } from "./draftPreview";
 import useAnswerActions from "./useAnswerActions";
+import WebDocCard from "./WebDocCard";
+import { hasWebDoc, splitWebDocs } from "./webDoc";
 import style from "../Alter.module.scss";
 import answerStyle from "./AnswerActions.module.scss";
 
@@ -37,8 +39,12 @@ export const AlterAssistantBody = ({ content, className, actions }: Props) => {
   const [selecting, setSelecting] = useState(false);
 
   const normalized = normalizeAlterMarkdown(content);
-  const hasFence = hasInteractiveFence(normalized);
-  const isDoc = looksLikeDocumentHtml(normalized);
+  // 웹 문서(html·html-app·canvas 블록)는 글에서 떼어 카드로 띄우고, 누를 때만 막힌 창에서 실행한다.
+  // 닫히지 않은 블록(아직 쓰는 중)은 글로 두므로, 대화에서 html-app이 저절로 실행되는 길은 없다.
+  const segments = splitWebDocs(normalized);
+  const withDocs = hasWebDoc(segments);
+  const hasFence = withDocs || hasInteractiveFence(normalized);
+  const isDoc = !withDocs && looksLikeDocumentHtml(normalized);
   const layout = answerLayout(normalized, isDoc);
   const card = !!actions && !hasFence && layout.mode === "card";
   const showHint = useAnswerHint(!!actions && !!normalized.trim());
@@ -61,16 +67,18 @@ export const AlterAssistantBody = ({ content, className, actions }: Props) => {
       content={text}
       className={className || style.mdContent}
       escapeRawHtml={!isDoc}
-      allowHtmlApp={hasFence}
       singleTilde={false}
     />
   );
   const fullBody: ReactNode = isDoc && !hasFence ? <DraftRichBody content={normalized} /> : viewer(normalized);
+  const withCards: ReactNode = segments.map((part, i) =>
+    part.type === "doc" ? <WebDocCard key={`doc-${i}`} doc={part.doc} /> : <div key={`text-${i}`}>{viewer(part.text)}</div>
+  );
 
   if (!actions) {
-    if (!isDoc && !hasFence) return <div ref={bodyRef}>{viewer(normalized)}</div>;
+    if (!isDoc || hasFence) return <div ref={bodyRef}>{withDocs ? withCards : viewer(normalized)}</div>;
     return (
-      <DraftPreviewShell title="응답 미리보기" meta={{ label: hasFence ? "앱" : "문서", variant: "neutral" }} source={<pre>{normalized}</pre>}>
+      <DraftPreviewShell title="응답 미리보기" meta={{ label: "문서", variant: "neutral" }} source={<pre>{normalized}</pre>}>
         <div ref={bodyRef}>{fullBody}</div>
       </DraftPreviewShell>
     );
@@ -137,12 +145,8 @@ export const AlterAssistantBody = ({ content, className, actions }: Props) => {
   const cardMeta = answerCardMeta(layout);
 
   let main: ReactNode;
-  if (hasFence) {
-    main = (
-      <DraftPreviewShell title="응답 미리보기" meta={{ label: "앱", variant: "neutral" }} source={<pre>{normalized}</pre>}>
-        <div ref={bodyRef}>{fullBody}</div>
-      </DraftPreviewShell>
-    );
+  if (withDocs) {
+    main = <div ref={bodyRef}>{withCards}</div>;
   } else if (card) {
     main = (
       <>
