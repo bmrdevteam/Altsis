@@ -13,7 +13,8 @@ export const alterEvalRunStore = {
   },
   get: async (academyId, id) => (validId(id) ? AlterEvalRun(academyId).findById(id).lean() : null),
   lastFinished: (academyId, set) =>
-    AlterEvalRun(academyId).findOne({ set, status: "done" }).sort({ finishedAt: -1 }).lean(),
+    // 모델·강도를 덮어쓴 회차는 빼고(떨어진 문제만 다시 잴 때 다른 모델의 통과 결과를 섞지 않게).
+    AlterEvalRun(academyId).findOne({ set, status: "done", ai: { $exists: false } }).sort({ finishedAt: -1 }).lean(),
   countSince: (academyId, since) =>
     AlterEvalRun(academyId).countDocuments({ createdAt: { $gte: since } }),
   /** 최근 회차 요약 목록(측정 화면·Actions가 마지막 회차를 찾을 때). 답 원문은 싣지 않는다. */
