@@ -40,3 +40,22 @@ describe("카드에 없는 따옴표 일 밝히기(#1494 #1720 45R)", () => {
     expect(state.result.text).toMatch(/「둘째 45R」\. 카드를 누른 뒤/);
   });
 });
+
+describe("카드와 남은 단계에 없는 공개·지우기 밝히기(#1927 61R)", () => {
+  const ask = "보드에 비공개 글 '세 단계'를 본문 '첫본문'으로 쓰고, 그 글을 공개로 바꾸고, 그 글에 댓글 '첫댓글'을 달아 줘.";
+  const item = { toolName: "write_post", title: "보드 글쓰기", input: { title: "세 단계", content: "첫본문" } };
+  const run = (writeTurn) => withLeftOut({ text: "글 카드를 준비했습니다.", confirmation: { id: "c1" } }, { ctx: { userMessage: ask, writeTurn }, input: { message: ask }, writeTurn }).text;
+  it("공개 단계가 빠지면 밝힌다", () => {
+    expect(run({ issued: true, items: [item] })).toContain("공개로 바꾸기");
+  });
+  it("공개 단계가 붙었거나 카드가 공개하면 밝히지 않는다", () => {
+    expect(run({ issued: true, items: [item], plan: { steps: [{ status: "pending", quote: "그 글을 공개로 바꾸고" }] } })).not.toContain("공개로 바꾸기");
+    expect(run({ issued: true, items: [{ ...item, input: { ...item.input, publish: true } }] })).not.toContain("공개로 바꾸기");
+  });
+  it("고치기 카드(pin)와 비공개만 말한 요청은 밝히지 않는다", () => {
+    expect(run({ issued: true, items: [{ ...item, pin: { id: "p1" } }] })).not.toContain("공개로 바꾸기");
+    const priv = "비공개 글 '가'를 써 줘";
+    const text = withLeftOut({ text: "카드", confirmation: { id: "c1" } }, { ctx: { userMessage: priv }, input: { message: priv }, writeTurn: { issued: true, items: [item] } }).text;
+    expect(text).toBe("카드");
+  });
+});
