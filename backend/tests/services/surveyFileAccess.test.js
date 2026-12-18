@@ -40,9 +40,14 @@ jest.mock("../../src/models/index.js", () => ({
 jest.mock("../../src/utils/schoolManager.js", () => ({
   isSchoolManager: (user) => user.manager === true,
 }));
+// 보드 열람(학기·구성원)은 services/boardAccess.js가 정한다. 여기서는 members 목록으로 흉내 낸다.
+jest.mock("../../src/services/boardAccess.js", () => ({
+  boardAccess: async (academyId, board, user) => {
+    const canRead = (board.members || []).includes(String(user._id));
+    return { role: null, canRead, canWrite: false };
+  },
+}));
 jest.mock("../../src/services/boards.js", () => ({
-  getUserRoleInSeason: async () => null,
-  isBoardMember: (board, user) => (board.members || []).includes(String(user._id)),
   canUserSeePost: (post, user) => !post.isDraft || String(post.author) === String(user._id),
 }));
 

@@ -13,10 +13,7 @@ import {
   ChatMessage,
   ChatFile,
 } from "../models/index.js";
-import {
-  isBoardMember,
-  getUserRoleInSeason,
-} from "../services/boards.js";
+import { boardAccess } from "../services/boardAccess.js";
 import {
   getOrCreateBoardChatRoom,
   getBoardChatRoomById,
@@ -61,12 +58,9 @@ export const getBoardAndVerifyMember = async (req) => {
   const board = await Board(req.user.academyId).findById(req.params._id);
   if (!board) return { error: { status: 404, message: __NOT_FOUND("board") } };
 
-  const role = await getUserRoleInSeason(
-    req.user.academyId,
-    board.schoolId,
-    req.user
-  );
-  if (!isBoardMember(board, req.user, role)) {
+  // 보드 접근(지난 학기 보드는 그 학기 등록이 있어야 한다, services/boardAccess.js)
+  const { canRead } = await boardAccess(req.user.academyId, board, req.user);
+  if (!canRead) {
     return { error: { status: 403, message: PERMISSION_DENIED } };
   }
 
