@@ -11,7 +11,7 @@ const fields = [{ fieldId: "f1", label: "기안문", type: "docResponse" }];
 describe("응답 초안이 일할 자리(#829 #830)", () => {
   test("칸을 보낸 응답 화면이면 화면 문맥을 그대로 쓴다", () => {
     const ctx = { message: "조퇴 기안 써 줘", pageContext: { pageType: "form-response", formId: "f", fields } };
-    expect(resolveFormResponseDraftContext({ ctx })).toBeNull();
+    expect(resolveFormResponseDraftContext({ ctx, hints: { material: "3교시 병원 조퇴" } })).toBeNull();
   });
 
   test("응답 화면인데 칸이 없으면 내부 오류 대신 다시 요청하라는 사실을 넘긴다", () => {
@@ -107,6 +107,6 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     expect(some.stop).toContain("낼 수 있는 보드 양식 2개: 「조퇴신청서」, 「물품 품의서」");
     expect(some.stop).toContain("결재 칸이 있는 양식 1개: 「물품 품의서」");
     // 응답 화면이면 그대로(양식을 읽지 않음).
-    expect(await resolveFormResponseDraftWithForms({ ctx: { pageContext: { pageType: "form-response", formId: "f", fields } } })).toBeNull();
+    expect(await resolveFormResponseDraftWithForms({ ctx: { pageContext: { pageType: "form-response", formId: "f", fields } }, hints: { material: "3교시 병원" } })).toBeNull();
   });
 });
