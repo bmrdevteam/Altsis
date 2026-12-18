@@ -145,7 +145,9 @@ describe("있는 리마인더 고치기·완료·지우기(#1223 #1224)", () => 
     const all = await getMyTodos.handler(ctx, {});
     expect(all.reminders.map((one) => one.id)).toEqual([A, C]);
     expect(all.doneReminders).toEqual([expect.objectContaining({ id: B, done: true })]);
-    expect(all.summary).toContain("완료한 리마인더 1건(할 일 아님, doneReminders), 지우기·되돌리기는 manage_reminder");
+    expect(all.summary).toContain("완료한 리마인더 1건(할 일 아님, doneReminders)");
+    expect(all.summary).not.toContain("manage_reminder");
+    expect(all.followUp).toContain("manage_reminder");
     // 이어서 지우기는 완료한 것도 이름으로 찾는다.
     const del = await manageReminder.propose(ctx, { action: "delete", reminder: B });
     expect(del.error).toBeUndefined();

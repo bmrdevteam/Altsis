@@ -1,4 +1,4 @@
-import { judgementNote, waitingOnTeachersNote } from "../defs/getPendingApprovals.tool.js";
+import { judgementNote, waitingOnTeachersFollowUp, waitingOnTeachersNote } from "../defs/getPendingApprovals.tool.js";
 
 const items = [
   { source: "board", form: "교외 체험학습 신청", respondent: "고바다" },
@@ -22,13 +22,16 @@ describe("결재 판단을 물으면 신청 내용을 읽을 길을 준다(2026-
 
 describe("내가 개설한 수업의 미승인은 담당 교사 확인을 기다린다(#705)", () => {
   test("담당 교사 확인 대기만 있으면 대신 승인할 수 없다고 알리고 화면 자료로 점검하게 한다", () => {
-    const note = waitingOnTeachersNote([
+    const waiting = [
       { kind: "confirmPending", syllabusId: "a", syllabusTitle: "1학년 국어" },
       { kind: "confirmPending", syllabusId: "b", syllabusTitle: "2학년 체육" },
-    ]);
+    ];
+    const note = waitingOnTeachersNote(waiting);
     expect(note).toContain("내가 개설한 수업 2개(「1학년 국어」, 「2학년 체육」)");
     expect(note).toContain("대신 승인할 수 없습니다");
-    expect(note).toContain("get_current_screen");
+    // 점검할 도구는 모델에게만 주는 followUp에 있다(summary에는 도구 이름이 없다).
+    expect(note).not.toContain("get_current_screen");
+    expect(waitingOnTeachersFollowUp(waiting)).toContain("get_current_screen");
   });
 
   test("내 확인이 남은 수업(approve)은 빼고, 없으면 빈 말", () => {

@@ -109,11 +109,11 @@ const doneReminders = async (ctx) => {
   }
 };
 
-/** 완료한 리마인더 건수 문장(할 일 아님). 지우기·되돌리기는 manage_reminder가 이름으로 찾는다. */
+/** 완료한 리마인더 건수 문장(할 일 아님). 지우기·되돌리기 안내(manage_reminder)는 모델에게만(followUp) 준다. */
 const doneLine = (done) => {
   if (!done.length) return "";
   const count = done.length > REMINDER_LIMIT ? `${REMINDER_LIMIT}건 넘게` : `${done.length}건`;
-  return `. 완료한 리마인더 ${count}(할 일 아님, doneReminders), 지우기·되돌리기는 manage_reminder`;
+  return `. 완료한 리마인더 ${count}(할 일 아님, doneReminders)`;
 };
 
 const input = z.object({
@@ -173,7 +173,7 @@ export default defineTool({
         summary: `${todoSummary(boardItems, courseItems)}${mine}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
         display: `${todoSummary(boardItems, courseItems)}${mine}`,
         ...(reminders.list.length ? { reminders: reminders.list } : {}),
-        ...(done.length ? { doneReminders: done.slice(0, REMINDER_LIMIT) } : {}),
+        ...(done.length ? { doneReminders: done.slice(0, REMINDER_LIMIT), followUp: "완료한 리마인더 지우기·되돌리기는 manage_reminder" } : {}),
         ...withMustSay(boardTodoFacts(orderedBoard, todoNow)),
         ...(ordered ? { ordered } : {}),
         scope,
