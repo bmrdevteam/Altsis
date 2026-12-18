@@ -8,6 +8,7 @@
  */
 import { Post, PostRead } from "../models/index.js";
 import { canUserSeePost } from "./boards.js";
+import { withPostVisibilityFields } from "./postVisibilityFields.js";
 
 const idText = (value) => (value == null ? "" : String(value?._id ?? value));
 
@@ -16,7 +17,7 @@ export const boardPostCounts = async (academyId, board, user, role) => {
   const me = idText(user?._id);
   const posts = await Post(academyId)
     .find({ board: board._id, isActive: true, $or: [{ isDraft: { $ne: true } }, { author: user._id }] })
-    .select("_id author authorId permissionRead targetAudience isDraft isActive")
+    .select(withPostVisibilityFields("_id isActive"))
     .lean();
   const visible = posts.filter((post) => canUserSeePost(post, user, role));
   const pool = visible.filter((post) => post.isDraft !== true && idText(post.author) !== me).map((post) => post._id);
