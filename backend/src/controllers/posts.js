@@ -49,6 +49,7 @@ import { signUrl, signUrlForView, fileS3, fileBucket } from "../_s3/fileBucket.j
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { canEditPost } from "../services/postEditAccess.js";
+import { changesPostText, currentRevision, findPostConflict } from "../utils/postRevision.js";
 import { boardPostCounts } from "../services/boardPostCounts.js";
 
 const isPostSchoolManager = async (academyId, user, post) => {
@@ -636,6 +637,16 @@ export const update = async (req, res) => {
       .lean();
     if (!canEditPost(req.user, post, postBoard)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    // 그사이 다른 사람이 제목·본문을 저장했으면 덮어쓰지 않고 알린다.
+    const conflict = findPostConflict(post, req.body);
+    if (conflict) {
+      return res.status(409).send(conflict);
+    }
+    if (changesPostText(post, req.body)) {
+      post.revision = currentRevision(post) + 1;
+      post.lastEditorName = req.user.userName;
     }
 
     const wasDraft = !!post.isDraft;
