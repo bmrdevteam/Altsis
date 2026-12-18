@@ -104,6 +104,13 @@ export const KNOWN_GAPS = [
     item: "관리자만 공지",
     why: "옛 대상 지정(targetAudience 「관리자」) 글. 바로 위 항목과 같은 원인으로 도구는 학교 관리자가 아닌 보드 구성원에게도 보여 준다. 버그 후보.",
   })),
+  {
+    tool: "get_student_records",
+    persona: "*",
+    side: "screen",
+    item: "보호자 연락처",
+    why: "일부러 둔 차이. 학생 기록 화면은 볼 권한이 있는 교사에게 이 항목을 연다. 도구(tools/lib/studentRecords.js)는 주소·연락처 같은 개인정보 이름의 항목과 칸을 Alter 대화로 내보내지 않으려고 isPiiArchiveLabel로 항목째 뺀다.",
+  },
 ];
 
 /**
