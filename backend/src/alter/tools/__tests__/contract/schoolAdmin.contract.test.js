@@ -44,7 +44,7 @@ const expected = (tool, screenKeys, person) => {
   return sorted(new Set([...screenKeys.filter((key) => !onlyScreen.has(key)), ...gapsFor(tool, person, "tool")]));
 };
 
-/** 사용자 탭 「등급」 열(user.auth)의 글자를 도구의 등급 이름으로. */
+/** 사용자 탭 「등급」 열(user.schoolLevel: 그 학교에서의 등급)의 글자를 도구의 등급 이름으로. */
 const TAB_LEVEL = { owner: "소유자", admin: "아카데미 관리자", manager: "학교 관리자", member: "구성원" };
 const ROLE = { teacher: "교사", student: "학생" };
 const userKey = ({ id, level, role, grade = "", group = "", homeroom = "", subHomeroom = "" }) =>
@@ -62,7 +62,7 @@ const screenUsers = async (person) => {
       const student = reg?.role === "student";
       return userKey({
         id: user.userId,
-        level: TAB_LEVEL[user.auth] || "구성원",
+        level: TAB_LEVEL[user.schoolLevel] || "구성원",
         role: ROLE[reg?.role] || "미등록",
         grade: student ? String(reg.grade ?? "") : "",
         group: student ? String(reg.group ?? "") : "",
