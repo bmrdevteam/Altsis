@@ -1,2 +1,2 @@
 /alter-eval set=baseline only=lookup-school-week model=gpt-6-luna effort=low
-# luna 추론 강도 확인: 제공자 거절 문구 보기(#2042 뒤)
+# luna 추론 강도 확인: 제공자 거절 문구 보기(#2042 뒤, 회차 상한 24)
