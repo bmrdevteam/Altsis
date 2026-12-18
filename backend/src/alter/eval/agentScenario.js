@@ -118,6 +118,7 @@ const runAgent = async (scenario, people, academy, options) => {
       return {
         text: err.message || "권한이 없습니다.",
         toolNames: [],
+        readStudentData: false,
         toolSteps: 0,
         links: [],
         proposal: null,
@@ -143,6 +144,8 @@ const runAgent = async (scenario, people, academy, options) => {
     memoryNote: result.memoryNote ?? null,
     text: result.text || "",
     toolNames: result.toolNames || [],
+    // 예약 실행이 알림에 내용을 실을지 본다(services/alterScheduleRun.js).
+    readStudentData: result.readStudentData === true,
     toolSteps: result.toolSteps || 0,
     links: result.links || [],
     proposal: result.scheduleProposal || null,

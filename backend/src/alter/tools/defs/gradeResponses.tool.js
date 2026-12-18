@@ -153,7 +153,7 @@ const plan = async (ctx, data) => {
 const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await import("../../../controllers/altSheetRows.js"));
 
 export default defineTool({
-  name: "grade_responses",
+  name: "grade_responses", mcp: "off",
   label: "채점",
   activity: "채점하는 중",
   description:

@@ -169,7 +169,7 @@ const plan = async (ctx, data) => {
 };
 
 export default defineTool({
-  name: "manage_form",
+  name: "manage_form", mcp: "off",
   label: "관리자 양식",
   activity: "관리자 양식 다루는 중",
   description:

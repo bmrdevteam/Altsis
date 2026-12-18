@@ -290,6 +290,7 @@ describe("alter schedule runner", () => {
           tokenUsage: { totalTokens: 4 },
           links: [],
           toolNames: ["get_my_todos", "_parse", "search_product_guide"],
+          readStudentData: false,
         }),
         persistTurn: async () => ({ conversation: { _id: "conv2" } }),
         notify: async (payload) => notifications.push(payload),
@@ -315,6 +316,7 @@ describe("alter schedule runner", () => {
           tokenUsage: { totalTokens: 4 },
           links: [],
           toolNames: ["get_my_students", "get_course_evaluations"],
+          readStudentData: true,
         }),
         persistTurn: async () => ({ conversation: { _id: "conv3" } }),
         notify: async (payload) => notifications.push(payload),
@@ -325,6 +327,24 @@ describe("alter schedule runner", () => {
     expect(notifications[0].description).toContain("Alter 대화에서 확인");
     // 설정 화면의 최근 결과는 본인만 보므로 그대로 둔다.
     expect(patch.lastResultSummary).toContain("홍길동");
+  });
+
+  test("does not put the result in the notification when the agent does not say whether it read student data", async () => {
+    const notifications = [];
+    await executeClaimedSchedule({
+      academyId: "demo",
+      doc: doc(),
+      deps: {
+        loadContext: async () => ({
+          user: { _id: "teacher-object", userId: "teacher1", userName: "김교사" },
+        }),
+        executeAgent: async () => ({ text: "홍길동 학생 기록입니다.", tokenUsage: {}, links: [], toolNames: [] }),
+        persistTurn: async () => ({ conversation: { _id: "conv4" } }),
+        notify: async (payload) => notifications.push(payload),
+        save: async () => {},
+      },
+    });
+    expect(notifications[0].description).not.toContain("홍길동");
   });
 
   test("records a skip and does not notify when AI or quota blocks the run", async () => {

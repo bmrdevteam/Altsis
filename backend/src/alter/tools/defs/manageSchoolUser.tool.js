@@ -95,7 +95,7 @@ const plan = async (ctx, data) => {
 };
 
 export default defineTool({
-  name: "manage_school_user",
+  name: "manage_school_user", mcp: "off",
   label: "학교 관리자 지정",
   activity: "학교 관리자 지정 카드 만드는 중",
   description:

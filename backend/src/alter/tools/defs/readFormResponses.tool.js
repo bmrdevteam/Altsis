@@ -62,7 +62,7 @@ const gradingNote = (form, name = "") =>
   gradingMode(form) === "none" ? "" : `\n${name}채점 기준(응답과 상관없이 활동에 정해진 값):\n${gradingLines(form).join("\n")}`;
 
 export default defineTool({
-  name: "read_form_responses",
+  name: "read_form_responses", mcp: "off",
   label: "응답 정리",
   activity: "응답 세는 중",
   description:

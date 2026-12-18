@@ -94,7 +94,7 @@ const input = z
   .strict();
 
 export default defineTool({
-  name: "manage_record_form",
+  name: "manage_record_form", mcp: "off",
   label: "기록 양식 관리",
   activity: "기록 양식 카드 만드는 중",
   description:

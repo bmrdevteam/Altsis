@@ -160,7 +160,7 @@ const isSelf = (user, to) => {
 };
 
 const sendDirectMessage = defineTool({
-  name: "send_direct_message",
+  name: "send_direct_message", mcp: "off",
   label: "1:1 메시지 보내기",
   description:
     "이번 학기에 등록된 사람에게 본인 이름으로 1:1 메시지를 보냅니다(to: 이름이나 아이디, 여럿이면 쉼표로 한 번에). 각자에게 따로 가며, 확인 카드를 누르면 보냅니다.",

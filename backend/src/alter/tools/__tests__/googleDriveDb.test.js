@@ -13,11 +13,10 @@ import {
   startGoogleDriveConnect,
 } from "../../../services/alterGoogleDrive.js";
 import { disconnectGoogle, finishGoogleConnect } from "../../../services/alterGoogleOAuth.js";
-import { SCHEDULE_STUDENT_DATA_TOOLS } from "../../../services/alterScheduleRun.js";
 import { startGoogleCalendarConnect } from "../../../services/alterGoogleCalendar.js";
 import { googleCallback } from "../../../routes/alterConnectionHandlers.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
-import { STUDENT_DATA_TOOLS, getTool, runTool } from "../registry.js";
+import { getTool, runTool } from "../registry.js";
 import { matchDriveFiles, PICK_ONE_HINT } from "../defs/getGoogleDrive.tool.js";
 
 const config = { clientId: "cid", clientSecret: "csecret", redirectUri: "https://example.test/cb" };
@@ -373,7 +372,7 @@ describe("리뷰 반영", () => {
     expect(out.text.includes("\uFFFD")).toBe(false);
   });
 
-  it("예약 실행이 알림을 가리는 도구 목록은 레지스트리와 같다", () => {
-    expect([...SCHEDULE_STUDENT_DATA_TOOLS].sort()).toEqual([...STUDENT_DATA_TOOLS].sort());
+  it("드라이브 파일 읽기는 학생 정보 도구로 표시한다(예약 알림·외부 도구 막기가 같은 칸을 본다)", () => {
+    expect(getTool("get_google_drive_file")).toMatchObject({ studentData: true, external: true, mcp: "off" });
   });
 });

@@ -51,7 +51,7 @@ export const missingNextTool = (ctx, nextTool) => {
 };
 
 export default defineTool({
-  name: "ask_user",
+  name: "ask_user", mcp: "off",
   label: "질문하기",
   activity: "고를 보기를 준비하는 중",
   description:

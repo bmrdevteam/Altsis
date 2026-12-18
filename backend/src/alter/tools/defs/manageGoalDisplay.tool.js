@@ -175,7 +175,7 @@ const plan = async (ctx, data) => {
 const schoolsApi = async (ctx) => ctx.deps?.schoolControllers || (await import("../../../controllers/schools.js"));
 
 export default defineTool({
-  name: "manage_goal_display",
+  name: "manage_goal_display", mcp: "off",
   label: "목표 표시",
   activity: "목표 표시를 준비하는 중",
   description:

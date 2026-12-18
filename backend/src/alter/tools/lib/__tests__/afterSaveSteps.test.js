@@ -16,6 +16,7 @@ const titleAsk = "2026-12-31에 'Alter 단계 2' 개인 일정 추가하고, 저
 
 const cardTool = defineTool({
   name: "test_after_save_card",
+  mcp: "off",
   label: "테스트 카드",
   description: "테스트",
   input: z.object({ title: z.string().min(1) }).strict(),
@@ -49,6 +50,7 @@ describe("쓰기 도구 인자의 남은 일 칸", () => {
     expect(cardTool.parameters.properties[NEXT_KEY]).toBeDefined();
     const reader = defineTool({
       name: "test_after_save_read",
+      mcp: "off",
       label: "테스트 읽기",
       description: "테스트",
       input: z.object({}).strict(),
@@ -187,6 +189,7 @@ describe("카드에 계획 붙이기", () => {
   it("지우기 카드에 같은 「지워 줘」를 적은 단계는 카드의 요청이라 붙이지 않는다(#1159 49R)", async () => {
     const actionTool = defineTool({
       name: "test_after_save_action",
+      mcp: "off",
       label: "테스트 동작 카드",
       description: "테스트",
       input: z.object({ action: z.enum(["create", "delete"]), title: z.string().min(1) }).strict(),

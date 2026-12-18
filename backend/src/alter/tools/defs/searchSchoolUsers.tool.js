@@ -50,7 +50,7 @@ const seasonFor = async (ctx, schoolId, semester) => {
 };
 
 export default defineTool({
-  name: "search_school_users",
+  name: "search_school_users", mcp: "off", studentData: true,
   label: "학교 사용자",
   activity: "학교 사용자 명단 읽는 중",
   description:

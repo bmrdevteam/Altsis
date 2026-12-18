@@ -8,15 +8,12 @@
 
 import { asksToChange } from "../../routing/rules/intent.js";
 
-/** 학교 밖에서 온 글을 돌려주는 읽기 도구. */
-export const EXTERNAL_TOOLS = new Set(["call_external_tool", "web_search", "get_google_calendar", "get_google_drive_file"]);
-
 // 사용자가 이번 요청에서 저장·보내기·바꾸기를 직접 말했는가(글 쓰기 동사와 저장 동사, routing/rules/intent.js).
 export const asksToAct = (text) => asksToChange(text);
 
-/** 외부 글을 돌려준 읽기가 성공했으면 턴에 표시한다(registry.runTool). */
+/** 외부 글을 돌려준 읽기(도구 정의의 external 칸)가 성공했으면 턴에 표시한다(registry.runTool). */
 export const noteExternalRead = (tool, ctx, result) => {
-  if (!EXTERNAL_TOOLS.has(tool?.name) || !ctx?.turnFacts || result?.error) return;
+  if (tool?.external !== true || !ctx?.turnFacts || result?.error) return;
   ctx.turnFacts.externalRead = true;
 };
 

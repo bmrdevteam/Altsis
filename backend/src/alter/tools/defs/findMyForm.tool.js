@@ -19,7 +19,7 @@ import { recordFormElsewhere } from "../lib/recordFormFind.js";
 const idText = (value) => String(value?._id ?? value ?? "");
 
 export default defineTool({
-  name: "find_my_form",
+  name: "find_my_form", mcp: "off",
   label: "양식 찾기",
   description: "내가 낼 보드 양식(신청서·기안·결석계)이나 관리자가 저장한 양식을 찾아 그 화면 바로가기를 줍니다.",
   input: z.object({ query: z.string().min(1).max(120) }).strict(),

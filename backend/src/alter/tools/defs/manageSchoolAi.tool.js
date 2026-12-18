@@ -272,7 +272,7 @@ const plan = async (ctx, data) => {
 const schoolsApi = async (ctx) => ctx.deps?.schoolControllers || (await import("../../../controllers/schools.js"));
 
 export default defineTool({
-  name: "manage_school_ai",
+  name: "manage_school_ai", mcp: "off",
   label: "학교 AI 설정",
   activity: "학교 AI 설정을 준비하는 중",
   description:

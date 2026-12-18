@@ -97,7 +97,7 @@ const loadUsage = async (ctx, seasonId, schoolId) => {
 };
 
 export default defineTool({
-  name: "get_classroom_usage",
+  name: "get_classroom_usage", mcp: "off",
   label: "강의실 사용",
   activity: "강의실 사용 현황 읽는 중",
   description:

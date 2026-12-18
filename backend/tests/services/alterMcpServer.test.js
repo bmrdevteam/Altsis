@@ -1,8 +1,23 @@
 /**
- * MCP 서버: 읽기 도구 여섯 개만 보이고, 쓰기·학생 정보 도구는 부를 수 없으며,
- * 결과에서 응답자 이름을 지운다. HTTP 핸들러는 토큰·출처·횟수·접근을 본다.
+ * MCP 서버: 도구 정의의 mcp 칸으로 고른 읽기 도구만 보이고, 쓰기·학생 정보 도구는 부를 수 없으며,
+ * 결과에서 도구가 적은 칸(응답자 이름)을 지운다. HTTP 핸들러는 토큰·출처·횟수·접근을 본다.
  */
-import { handleMcpMessage, listMcpTools, MCP_TOOL_NAMES, redactForMcp } from "../../src/alter/mcp/server.js";
+import { handleMcpMessage, listMcpTools, redactForMcp } from "../../src/alter/mcp/server.js";
+import { mcpBlockReason } from "../../src/alter/tools/mcpExposure.js";
+import { listTools } from "../../src/alter/tools/registry.js";
+
+/**
+ * MCP(학교 밖 AI 앱)로 내보내는 도구 목록을 글자 그대로 적어 둔다. 도구 정의의 mcp 칸을 바꿔 목록이 달라지면
+ * 이 시험이 실패한다. 일부러 바꾼 PR만 이 목록을 함께 고쳐, 학교 밖으로 나가는 자료가 PR 차이에 보이게 한다.
+ */
+const EXPOSED = [
+  "get_calendar",
+  "get_my_courses",
+  "get_my_todos",
+  "get_pending_approvals",
+  "lookup_credit_rules",
+  "search_product_guide",
+];
 import {
   createMcpHandler,
   MCP_IP_REQUESTS_PER_MINUTE,
@@ -28,7 +43,7 @@ const noContext = async () => {
 describe("MCP protocol", () => {
   test("lists only the read tools chosen for external clients", () => {
     const tools = listMcpTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...MCP_TOOL_NAMES].sort());
+    expect(tools.map((tool) => tool.name).sort()).toEqual(EXPOSED);
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
       expect(tool.inputSchema.type).toBe("object");
@@ -70,10 +85,35 @@ describe("MCP protocol", () => {
     expect(JSON.parse(guide.result.content[0].text)).toEqual(guide.result.structuredContent);
   });
 
-  test("names of other people are removed from results", () => {
+  test("every exported tool passes the exposure rule, and every other tool is marked off or blocked", () => {
+    for (const tool of listTools()) {
+      const exported = EXPOSED.includes(tool.name);
+      expect([tool.name, tool.mcp === "read" && mcpBlockReason(tool) === ""]).toEqual([tool.name, exported]);
+      // 학생 정보를 돌려주는 도구는 지울 칸을 적어야만 나간다.
+      if (exported && tool.studentData) expect([tool.name, tool.mcpRedact.length > 0]).toEqual([tool.name, true]);
+    }
+  });
+
+  test("the fields a tool lists are removed from results, wherever they are", () => {
     expect(
-      redactForMcp({ items: [{ form: "결석계", respondent: "가학생", nested: { studentName: "나" } }], summary: "1건" })
+      redactForMcp({ items: [{ form: "결석계", respondent: "가학생", nested: { respondent: "나" } }], summary: "1건" }, ["respondent"])
     ).toEqual({ items: [{ form: "결석계", nested: {} }], summary: "1건" });
+    expect(redactForMcp({ respondent: "가" }, [])).toEqual({ respondent: "가" });
+  });
+
+  test("a pending approval comes back without the respondent's name", async () => {
+    const approval = { kind: "approve", boardTitle: "학생 결재", formTitle: "결석계", respondentName: "가학생" };
+    const reply = await handleMcpMessage(call("tools/call", { name: "get_pending_approvals", arguments: {} }), {
+      loadContext: async () => ({
+        ...teacherCtx,
+        loadSchoolTodos: async () => ({ items: [approval] }),
+        loadCourseTodos: async () => ({ items: [] }),
+      }),
+    });
+    expect(reply.result.isError).toBe(false);
+    expect(reply.result.structuredContent.items).toHaveLength(1);
+    expect(reply.result.structuredContent.items[0]).toMatchObject({ form: "결석계" });
+    expect(reply.result.content[0].text).not.toContain("가학생");
   });
 });
 

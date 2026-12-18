@@ -83,7 +83,7 @@ const condition = z
   .strict();
 
 export default defineTool({
-  name: "count_screen_rows",
+  name: "count_screen_rows", mcp: "off", studentData: true, needsScreen: true,
   label: "화면 목록 세기",
   description: "지금 화면 목록에서 조건(칸 값 같음·수 이상/이하·빈 칸)이 모두 맞는 항목을 코드로 세고 이름을 돌려줍니다.",
   input: z

@@ -148,7 +148,7 @@ const plan = async (ctx, data) => {
 const controllers = async (ctx) => ctx.deps?.syllabusControllers || (await import("../../../controllers/syllabuses.js"));
 
 const saveSyllabusInfo = defineTool({
-  name: "save_syllabus_info",
+  name: "save_syllabus_info", mcp: "off",
   label: "강의계획서 저장",
   activity: "강의계획서에 넣는 중",
   description:

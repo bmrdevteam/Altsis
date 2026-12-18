@@ -33,7 +33,7 @@ export const matchDriveFiles = (files, query) => {
 };
 
 export default defineTool({
-  name: "get_google_drive_file",
+  name: "get_google_drive_file", mcp: "off", studentData: true, external: true,
   label: "내 구글 드라이브",
   description:
     "사용자가 설정에서 고른 구글 드라이브 파일을 읽습니다. file 없이 부르면 고른 파일 목록, file(파일 id나 이름 일부)을 주면 그 파일의 글입니다.",

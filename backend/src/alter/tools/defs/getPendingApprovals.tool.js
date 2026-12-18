@@ -83,7 +83,7 @@ const project = (item) => {
 };
 
 export default defineTool({
-  name: "get_pending_approvals",
+  name: "get_pending_approvals", mcp: "read", studentData: true, mcpRedact: ["respondent"],
   label: "결재 대기",
   description: "내가 승인해야 하는 양식 결재와 수업 확인 목록만(제출 본문 없음).",
   input: z

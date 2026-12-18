@@ -11,7 +11,7 @@ import { asObjectId, loadSubmissionStatus } from "../lib/submissionStatus.js";
 import { adminFormNoResponses } from "../lib/adminForms.js";
 
 export default defineTool({
-  name: "get_form_submission_status",
+  name: "get_form_submission_status", mcp: "off", studentData: true,
   label: "제출 현황",
   description: "담당 수업과 내가 기록을 보는 교사 보드의 제출·미제출 인원. 양식 이름으로 찾습니다. 답안과 로그인 아이디는 포함하지 않습니다.",
   input: z

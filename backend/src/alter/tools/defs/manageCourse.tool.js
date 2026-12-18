@@ -266,7 +266,7 @@ const commitTime = async (ctx, syllabus, data, pin, link) => {
 };
 
 const manageCourse = defineTool({
-  name: "manage_course",
+  name: "manage_course", mcp: "off",
   label: "수업 운영",
   activity: "수업 정보를 준비하는 중",
   description:

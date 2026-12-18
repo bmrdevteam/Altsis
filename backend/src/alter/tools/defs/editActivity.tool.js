@@ -83,7 +83,7 @@ const SCREEN_NOTE =
   " 지금 화면에 연 활동입니다. 화면에서 아직 저장하지 않은 고침은 Alter가 저장하지 않으니, 저장하려면 화면의 「저장」을 누르라고 알리세요.";
 
 const editActivity = defineTool({
-  name: "edit_activity",
+  name: "edit_activity", mcp: "off",
   label: "활동 고치기",
   activity: "활동 고치는 중",
   description:

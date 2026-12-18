@@ -12,6 +12,7 @@ const ctx = { academyId: "acad", user, seasonId: "season-1", message: "내일 3�
 
 const writeSpec = (commit) => ({
   name: "test_write_note",
+  mcp: "off",
   label: "테스트 쓰기",
   description: "테스트",
   input: z.object({ title: z.string().min(1) }).strict(),

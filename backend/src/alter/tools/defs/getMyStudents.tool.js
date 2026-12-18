@@ -74,7 +74,7 @@ const clipArg = (text) => String(text || "").replace(/\s+/g, " ").trim().slice(0
 const termOf = (season) => [season?.year, season?.term].map((v) => String(v || "").trim()).filter(Boolean).join(" ");
 
 export default defineTool({
-  name: "get_my_students",
+  name: "get_my_students", mcp: "off", studentData: true,
   label: "내 학생",
   description:
     "내가 담임·부담임인 학생과 내 수업 수강생의 이름·학년·반. 이번 학기·이 학교만. 연락처·아이디·평가는 없습니다.",

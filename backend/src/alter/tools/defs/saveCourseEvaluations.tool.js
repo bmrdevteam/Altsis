@@ -146,7 +146,7 @@ const plan = async (ctx, data) => {
 const controllers = async (ctx) => ctx.deps?.enrollmentControllers || (await import("../../../controllers/enrollments.js"));
 
 const saveCourseEvaluations = defineTool({
-  name: "save_course_evaluations",
+  name: "save_course_evaluations", mcp: "off",
   label: "수업 평가 저장",
   activity: "수업 평가 칸에 넣는 중",
   description:

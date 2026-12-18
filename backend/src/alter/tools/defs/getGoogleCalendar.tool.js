@@ -22,7 +22,7 @@ const EVENT_LIMIT = 50;
 const stop = (summary) => ({ summary, error: summary, events: [] });
 
 export default defineTool({
-  name: "get_google_calendar",
+  name: "get_google_calendar", mcp: "off", external: true,
   label: "내 구글 캘린더",
   description: "사용자 본인 구글 캘린더의 일정을 기간(start~end, YYYY-MM-DD)으로 읽습니다.",
   input: z

@@ -15,6 +15,7 @@ let nextId = 0;
 const commit = jest.fn();
 const writeTool = defineTool({
   name: "test_resume_write",
+  mcp: "off",
   label: "테스트 쓰기",
   description: "테스트",
   input: z.object({ title: z.string().min(1) }).strict(),

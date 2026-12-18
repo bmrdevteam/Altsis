@@ -14,6 +14,7 @@ const access = { resolveAccess: async () => ({ school: { _id: "s" }, registratio
 
 const spec = (name, verify) => ({
   name,
+  mcp: "off",
   label: "테스트 쓰기",
   description: "테스트",
   input: z.object({ title: z.string().min(1) }).strict(),

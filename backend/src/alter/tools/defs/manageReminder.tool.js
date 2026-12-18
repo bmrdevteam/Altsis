@@ -186,7 +186,7 @@ const plan = async (ctx, data) => {
 };
 
 const manageReminder = defineTool({
-  name: "manage_reminder",
+  name: "manage_reminder", mcp: "off",
   label: "리마인더 관리",
   description:
     "있는 내 리마인더 고치기·완료·되돌리기·지우기(새로 만들지 않음).",

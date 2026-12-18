@@ -76,7 +76,7 @@ const countResponses = async (ctx, formId) => {
 };
 
 const setGrading = defineTool({
-  name: "set_grading",
+  name: "set_grading", mcp: "off",
   label: "채점 방식",
   activity: "채점 방식 정하는 중",
   description:

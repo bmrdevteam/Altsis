@@ -179,7 +179,7 @@ const plan = async (ctx, data) => {
 const seasonsApi = async (ctx) => ctx.deps?.seasonControllers || (await import("../../../controllers/seasons.js"));
 
 export default defineTool({
-  name: "manage_permission_exceptions",
+  name: "manage_permission_exceptions", mcp: "off",
   label: "학기 권한 예외",
   activity: "학기 권한 예외를 준비하는 중",
   description:

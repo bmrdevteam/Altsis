@@ -113,7 +113,7 @@ const plan = async (ctx, data) => {
 const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await import("../../../controllers/altSheetRows.js"));
 
 const remindResponses = defineTool({
-  name: "remind_responses",
+  name: "remind_responses", mcp: "off",
   label: "응답 요청 알림",
   activity: "응답 요청 알림 준비하는 중",
   description: "양식(활동)을 아직 내지 않은 사람에게 응답 요청 알림을 보냅니다. 대상은 제출 현황의 미제출 명단에서 코드가 고릅니다. 확인 카드를 누르면 보냅니다.",

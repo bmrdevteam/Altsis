@@ -265,7 +265,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
 };
 
 export default defineTool({
-  name: "get_course_evaluations",
+  name: "get_course_evaluations", mcp: "off", studentData: true,
   label: "평가 현황",
   description:
     "내가 멘토인 수업의 평가 입력 현황(항목별 입력 수·점수 평균, 학생별 빈 항목). 수업이 하나로 정해지고 includeText면 평가 글 일부. 이번 학기만.",

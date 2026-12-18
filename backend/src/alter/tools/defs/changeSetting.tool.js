@@ -40,7 +40,7 @@ const plan = async (ctx, data) => {
 };
 
 export default defineTool({
-  name: "change_setting",
+  name: "change_setting", mcp: "off",
   label: "설정 바꾸기",
   description:
     "find_settings로 찾은 설정 하나를 바꿉니다. setting에 설정 id, value에 새 값(말 그대로), 활동 설정은 target에 활동 이름이나 id.",

@@ -46,7 +46,7 @@ const sameTitleNote = async (ctx, title) => {
 };
 
 const createReminder = defineTool({
-  name: "create_reminder",
+  name: "create_reminder", mcp: "off",
   label: "리마인더 추가",
   description:
     "본인에게 정한 시각에 알림을 보내는 리마인더를 추가합니다.",

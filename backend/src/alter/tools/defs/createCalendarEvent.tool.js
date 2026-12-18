@@ -194,7 +194,7 @@ const fillRepeat = async (ctx, data) => {
 };
 
 const createCalendarEvent = defineTool({
-  name: "create_calendar_event",
+  name: "create_calendar_event", mcp: "off",
   label: "일정 추가",
   description:
     "내 캘린더에 일정을 추가합니다(여러 날·반복·미리 알림·캘린더 고르기, 학교 관리자는 학교 일정).",

@@ -51,7 +51,7 @@ const screenLink = (hit) => ({
 });
 
 export default defineTool({
-  name: "submit_form_response",
+  name: "submit_form_response", mcp: "off",
   label: "응답 내기",
   activity: "응답 내는 중",
   description:

@@ -16,7 +16,7 @@ import { guideQueryForSchool, withoutSchoolWords } from "../lib/schoolVocabulary
 import { courseTabLink } from "../lib/courseTabLink.js";
 
 export default defineTool({
-  name: "search_product_guide",
+  name: "search_product_guide", mcp: "read", studentData: false,
   label: "제품 안내",
   description: "메뉴·입력 방법(어디서/어떻게/방법). 할 일과 함께 물으면 같은 턴에 호출.",
   input: z.object({

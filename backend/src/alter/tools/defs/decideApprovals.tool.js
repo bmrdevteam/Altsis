@@ -152,7 +152,7 @@ const plan = async (ctx, data) => {
 const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await import("../../../controllers/altSheetRows.js"));
 
 const decideApprovals = defineTool({
-  name: "decide_approvals",
+  name: "decide_approvals", mcp: "off",
   label: "결재 처리",
   activity: "결재 처리하는 중",
   description: "내 차례인 양식 결재를 승인하거나 반려합니다(여러 건 한꺼번에). 수업 확인(내 담당 수업 승인)은 confirm_course입니다.",

@@ -94,7 +94,7 @@ const logFailure = (result) => {
 };
 
 export default defineTool({
-  name: "generate_image",
+  name: "generate_image", mcp: "off",
   label: "이미지 생성",
   description: "채팅에서 그림 한 장을 만듭니다. 학원 설정이 켜져 있을 때만 쓸 수 있습니다.",
   input: z.object({

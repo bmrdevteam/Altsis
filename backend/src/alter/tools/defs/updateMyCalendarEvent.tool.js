@@ -185,7 +185,7 @@ const commitOccurrence = async (ctx, event, scope, data) => {
 };
 
 export default defineTool({
-  name: "update_my_calendar_event",
+  name: "update_my_calendar_event", mcp: "off",
   label: "일정 수정",
   description:
     "내 일정(학교 관리자는 학교 일정도) 하나를 고칩니다. 여러 날 일정의 종료일은 endDate. 반복 일정은 반복 전체를, occurrence(회차 날짜)를 주면 그 회차만 고칩니다.",

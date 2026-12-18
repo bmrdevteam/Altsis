@@ -51,7 +51,7 @@ const editRedo = (title, problems) =>
   ].join("\n");
 
 export default defineTool({
-  name: "write_document",
+  name: "write_document", mcp: "off",
   label: "문서 작성",
   description:
     "수업 계획안·안내문·보고서·회의록·편지처럼 일반 문서를 문서 이름과 마크다운 본문으로 써서 미리보기·내려받기 카드로 보여 줍니다. 저장하지 않습니다.",

@@ -36,7 +36,7 @@ const input = z.object({
 });
 
 export default defineTool({
-  name: "manage_schedule",
+  name: "manage_schedule", mcp: "off",
   label: "예약",
   description: "예약 실행을 제안만 합니다. 저장은 사용자가 합니다. prompt는 조회와 안내만.",
   input,
