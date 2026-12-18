@@ -4,7 +4,8 @@
  */
 
 import { Post } from "../models/index.js";
-import { canUserSeePost, withPostVisibilityFields } from "./boards.js";
+import { canUserSeePost } from "./boards.js";
+import { withPostVisibilityFields } from "./postVisibilityFields.js";
 import { mergeQueryAnd } from "./alterSearchPushdown.js";
 import { SEARCH_TABLE_ROW_CAP } from "./alterSearchSql.js";
 

@@ -3,7 +3,8 @@
  * 보드는 내가 구성원인 것(isBoardMember, 댓글 권한도 같다), 글은 열람 권한(canUserSeePost)을 통과한 것.
  */
 
-import { canUserSeePost, getUserRoleInSeason, isBoardMember, withPostVisibilityFields } from "../../../services/boards.js";
+import { canUserSeePost, getUserRoleInSeason, isBoardMember } from "../../../services/boards.js";
+import { withPostVisibilityFields } from "../../../services/postVisibilityFields.js";
 import { quoteWith } from "../../core/particle.js";
 import { boardLabel, isOffList, loadManageableBoards, pickBoard } from "./boardTargets.js";
 import { missingBoardAsk } from "./saidBoard.js";

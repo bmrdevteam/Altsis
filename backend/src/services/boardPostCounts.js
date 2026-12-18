@@ -7,7 +7,8 @@
  *  - 안 읽음: 배지 규칙(공개 글 가운데 내가 쓰지 않았고 읽음 기록이 없는 글).
  */
 import { Post, PostRead } from "../models/index.js";
-import { canUserSeePost, withPostVisibilityFields } from "./boards.js";
+import { canUserSeePost } from "./boards.js";
+import { withPostVisibilityFields } from "./postVisibilityFields.js";
 
 const idText = (value) => (value == null ? "" : String(value?._id ?? value));
 

@@ -7,7 +7,8 @@
 import fs from "fs";
 import path from "path";
 import mongoose from "mongoose";
-import { POST_VISIBILITY_FIELDS, canUserSeePost, withPostVisibilityFields } from "../../src/services/boards.js";
+import { canUserSeePost } from "../../src/services/boards.js";
+import { POST_VISIBILITY_FIELDS, withPostVisibilityFields } from "../../src/services/postVisibilityFields.js";
 
 const oid = () => new mongoose.Types.ObjectId();
 const viewer = { _id: oid(), userId: "viewer", auth: "member", schools: [] };
