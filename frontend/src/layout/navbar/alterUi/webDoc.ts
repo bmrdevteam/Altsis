@@ -52,6 +52,8 @@ export type TWebDoc = {
   kind: TWebDocKind;
   /** html의 UTF-8 바이트 수 */
   bytes: number;
+  /** 같은 웹 문서를 고친 판(2부터). 처음 만든 문서에는 없다. */
+  version?: number;
 };
 
 export type TWebDocSegment = { type: "text"; text: string } | { type: "doc"; doc: TWebDoc };
@@ -151,7 +153,7 @@ export const WEB_DOC_TYPE = "web";
  * 문서 초안이 웹 문서이면 카드에 쓸 문서를 만든다. 서버가 정한 docType "web"을 따르고, 그 전에 '일반 문서'로
  * 만들어진 HTML 페이지(2026-12-18 스네이크 게임)나 본문 전체가 코드 블록 하나인 초안도 같은 카드로 보인다.
  */
-export const webDocFromDraft = (draft: { title?: string; content?: string; docType?: string }): TWebDoc | null => {
+export const webDocFromDraft = (draft: { title?: string; content?: string; docType?: string; version?: number }): TWebDoc | null => {
   const content = String(draft?.content || "").trim();
   if (!content) return null;
   const parts = splitWebDocs(content);
@@ -162,7 +164,8 @@ export const webDocFromDraft = (draft: { title?: string; content?: string; docTy
         ? webDocFromFence("html", content)
         : null;
   if (!doc) return null;
-  return { ...doc, title: String(draft.title || "").trim() || doc.title };
+  const version = Number(draft.version) > 1 ? Math.floor(Number(draft.version)) : undefined;
+  return { ...doc, title: String(draft.title || "").trim() || doc.title, ...(version ? { version } : {}) };
 };
 
 export const hasWebDoc = (segments: TWebDocSegment[]) => segments.some((part) => part.type === "doc");

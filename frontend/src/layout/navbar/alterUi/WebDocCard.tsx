@@ -159,13 +159,15 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
   };
 
   const size = webDocSizeLabel(doc);
+  // 고친 웹 문서는 같은 문서의 새 판으로 보인다(이름이 같고, 저장한 내용도 이어진다: webDocStorage.ts).
+  const kind = doc.version ? `웹 문서 · ${doc.version}판` : "웹 문서";
   const meta = !runnable
-    ? `웹 문서 · ${size} · 너무 커서 여기서 실행하지 않음`
+    ? `${kind} · ${size} · 너무 커서 여기서 실행하지 않음`
     : mode === "inline"
-      ? "웹 문서 · 실행 중"
+      ? `${kind} · 실행 중`
       : mode === "side"
-        ? "웹 문서 · 옆 칸에서 실행 중"
-        : `웹 문서 · ${size} · 아직 실행하지 않음`;
+        ? `${kind} · 옆 칸에서 실행 중`
+        : `${kind} · ${size} · 아직 실행하지 않음`;
 
   return (
     <div ref={cardRef} className={style.card}>

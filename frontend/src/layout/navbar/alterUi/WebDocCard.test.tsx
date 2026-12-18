@@ -89,4 +89,9 @@ describe("Alter 웹 문서 카드(시안 F)", () => {
     expect(screen.queryByRole("button", { name: "실행하기" })).toBeNull();
     expect(screen.getByRole("button", { name: "코드 보기" })).toBeTruthy();
   });
+
+  it("고친 웹 문서는 같은 문서의 몇 번째 판인지 보인다", () => {
+    render(<WebDocCard doc={{ ...doc, version: 2 }} />);
+    expect(screen.getByText(/웹 문서 · 2판 · /)).toBeTruthy();
+  });
 });
