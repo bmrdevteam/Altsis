@@ -43,7 +43,8 @@ const main = async () => {
   // 끝난 실행은 측정 단계가 돌았는지 job으로 보고(상한에 걸린 실행은 세지 않음), 돌았으면 로그의 진행 줄로 쓴 Alt를 읽는다.
   const ran = new Map();
   const alt = new Map();
-  for (const run of runs.filter((r) => r.status === "completed" && r.created_at >= since).slice(0, 30)) {
+  // 오늘 실행을 모두 읽는다(30개로 자르면 남은 실행이 하나에 전체 기준선만큼 세져 쓴 비용이 부풀었다. 2026-12-18: 실제 948 Alt가 1229로).
+  for (const run of runs.filter((r) => r.status === "completed" && r.created_at >= since)) {
     const jobs = await api(`/actions/runs/${run.id}/jobs`);
     const list = jobs.ok ? (await jobs.json()).jobs || [] : null;
     ran.set(run.id, list ? measureRan(list) : true);
