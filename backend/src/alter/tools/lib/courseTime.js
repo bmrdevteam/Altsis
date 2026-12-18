@@ -88,7 +88,7 @@ export const planCourseTime = async (ctx, syllabus, periods) => {
   const peers = peersNote(sameChoicePeers(courses, fields, syllabus.info || {}, matched.blocks, idText(syllabus)));
   const note = [keptText, syllabus.classroom ? `강의실 「${syllabus.classroom}」 그대로.` : "", peers].filter(Boolean).join(" ");
   return {
-    summary: `「${syllabus.classTitle}」의 수업 시간을 ${before} → ${after}${particle(after, "으로/로")} 바꿉니다(수강생 0명). 강의실·정원 등 다른 수업 정보는 그대로입니다.${keptText ? ` ${keptText}` : ""}${peers ? ` ${peers}` : ""}`,
+    summary: `「${syllabus.classTitle}」의 수업 시간을 ${before} → ${after}${particle(after, "으로/로")} 바꿉니다(수강생 0명). 이 카드는 수업 시간만 바꿉니다.${keptText ? ` ${keptText}` : ""}${peers ? ` ${peers}` : ""}`,
     input: { course: idText(syllabus), action: "time", periods: matched.blocks.map((block) => block.label) },
     pin: timePin(syllabus),
     card: { fields: [{ label: "수업 시간", value: after, before }], note: note || undefined },
