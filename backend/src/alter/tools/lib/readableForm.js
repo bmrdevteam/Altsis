@@ -19,7 +19,6 @@ export const loadReadablePairs = (ctx) => {
   return load({
     academyId: ctx.academyId,
     user: ctx.user,
-    schoolRole: ctx.registration?.role || null,
     schoolId: ctx.school?._id,
     includeDrafts: true,
   });

@@ -7,7 +7,8 @@
  *   import { fakeModels } from "../helpers/fakeModels.js";
  *   fakeModels.reset(); fakeModels.put("AltForm", { _id: "form1", ... });
  *
- * 지원: Model(academyId).findById(id)[.lean()], .find({ _id: { $in } } | {})[.select()][.lean()].
+ * 지원: Model(academyId).findById(id)[.lean()], .find({ _id: { $in } } | {})[.select()][.limit()][.lean()].
+ * find는 _id $in 말고 다른 조건을 보지 않는다(limit도 자르지 않는다).
  * 가짜로 바꾸지 않은 모델은 진짜 모듈에서 꺼낸다. models/index.js는 mongodb 연결과 서로 불러 순환하므로
  * 펼쳐 복사하지 않고 쓸 때 읽는다.
  */
@@ -17,6 +18,9 @@ const state = { docs: {} };
 const lazy = (value) => ({
   lean: async () => value,
   select() {
+    return this;
+  },
+  limit() {
     return this;
   },
   then: (resolve, reject) => Promise.resolve(value).then(resolve, reject),

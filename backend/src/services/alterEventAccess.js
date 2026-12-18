@@ -19,10 +19,9 @@ import {
   ChatRoom,
   User,
 } from "../models/index.js";
-import { isSeasonScopedBoard } from "../utils/boardSeasonScope.js";
 import { canViewAllRows, getAltBoardRole, isFormMember } from "./altForms.js";
 import { truncateSummary } from "./alterScheduleTime.js";
-import { getUserRoleInSeason } from "./boards.js";
+import { boardAccess } from "./boardAccess.js";
 
 const EXCERPT = 180;
 
@@ -115,15 +114,10 @@ export const boardRefsOfEvent = async (academyId, evt, readers = {}) => {
   };
 };
 
-/** 화면이 쓰는 값: 보드의 학교(시즌 보드면 그 시즌)에서 맡은 역할. */
-const readSchoolRole = async (academyId, board, owner, readers) => {
+/** 화면이 쓰는 값: 보드 판정(학기 확인과 그 학기 역할, services/boardAccess.js). 시험은 역할 문자열을 넘겨도 된다. */
+const readViewer = async (academyId, board, owner, readers) => {
   if (readers.schoolRole) return readers.schoolRole(board, owner);
-  return getUserRoleInSeason(
-    academyId,
-    board.schoolId,
-    owner,
-    isSeasonScopedBoard(board) ? board.season : null
-  );
+  return boardAccess(academyId, board, owner);
 };
 
 /**
@@ -139,15 +133,15 @@ export const accessToEvent = async (academyId, routine, evt, readers = {}) => {
     const form = await readForm(academyId, formId, readers);
     const board = await readBoard(academyId, row?.board || form?.board || evt.boardId, readers);
     if (outOfReach(routine, board)) return null;
-    const schoolRole = await readSchoolRole(academyId, board, owner, readers);
+    const viewer = await readViewer(academyId, board, owner, readers);
     if (evt.type === "approval_requested") {
-      if (!getAltBoardRole(board, owner, schoolRole)) return null;
+      if (!getAltBoardRole(board, owner, viewer)) return null;
       return {
         excerpt: truncateSummary(evt.title || form?.title || "", EXCERPT),
         ...(gone(row) ? { unavailable: true } : {}),
       };
     }
-    if (!canViewAllRows(form, board, owner, schoolRole)) return null;
+    if (!canViewAllRows(form, board, owner, viewer)) return null;
     if (row?.isDraft) return null;
     if (gone(row)) {
       const label = evt.title || form?.title || "";
@@ -165,15 +159,15 @@ export const accessToEvent = async (academyId, routine, evt, readers = {}) => {
     const form = await readForm(academyId, evt.formId || evt.entityId, readers);
     const board = await readBoard(academyId, form?.board || evt.boardId, readers);
     if (outOfReach(routine, board)) return null;
-    const schoolRole = await readSchoolRole(academyId, board, owner, readers);
+    const viewer = await readViewer(academyId, board, owner, readers);
     // 비공개로 돌린 양식과, 비공개로 돌린 뒤 지운 양식은 작성자만 본다.
     if (form?.isDraft || form?.isActive === false) return null;
     if (!form) {
       // 지워진 양식은 양식별 범위를 확인할 길이 없다. 보드 구성원에게 제목만 남긴다.
-      if (!getAltBoardRole(board, owner, schoolRole)) return null;
+      if (!getAltBoardRole(board, owner, viewer)) return null;
       return { excerpt: truncateSummary(evt.title || "", EXCERPT), unavailable: true };
     }
-    if (!isFormMember(form, board, owner, schoolRole)) return null;
+    if (!isFormMember(form, board, owner, viewer)) return null;
     return { excerpt: truncateSummary(form.title || evt.title || "", EXCERPT) };
   }
   if (evt.type === "calendar_created") {

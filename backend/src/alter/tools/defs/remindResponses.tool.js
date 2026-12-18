@@ -54,7 +54,6 @@ const pickForm = async (ctx, data) => {
   const scope = {
     academyId: ctx.academyId,
     user: ctx.user,
-    schoolRole: ctx.registration?.role || null,
     schoolId: ctx.school?._id,
   };
   const { visible = [], hiddenClass = [] } = await loadPairs(scope);
