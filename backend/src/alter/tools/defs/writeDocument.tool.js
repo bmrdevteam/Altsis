@@ -54,7 +54,8 @@ export default defineTool({
   name: "write_document", mcp: "off",
   label: "문서 작성",
   description:
-    "수업 계획안·안내문·보고서·회의록·편지처럼 일반 문서를 문서 이름과 마크다운 본문으로 써서 미리보기·내려받기 카드로 보여 줍니다. 저장하지 않습니다.",
+    "계획안·안내문·보고서·회의록·편지 같은 문서나 웹 페이지(HTML)·게임·코드를 이름과 본문으로 써서 미리보기·내려받기 카드로 보여 줍니다. 저장하지 않습니다.",
+  makes: "문서·안내문·보고서, 웹 페이지(HTML)·간단한 게임·코드 같은 글 결과물",
   input: z
     .object({
       title: z.string().min(1).max(TITLE_MAX),
