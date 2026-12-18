@@ -125,8 +125,8 @@ describe("맞는 양식이 없을 때 누구에게 하는 답인지 가린다(20
       { ...base, turnFacts: {}, userMessage: "홍길동05 학부모님이 체험학습 가도 되는지 물어보셨어. 어떻게 답하면 좋을까?" },
       { query: "체험학습 신청서" }
     );
-    expect(out.summary).toContain("양식·보드 이야기는 답과 답장 초안에 넣지 말고");
-    expect(out.summary).not.toContain("담당 선생님께");
+    expect(out.answerGuide).toContain("양식·보드 이야기는 답과 답장 초안에 넣지 말고");
+    expect(out.answerGuide).not.toContain("담당 선생님께");
   });
 
   test("사용자가 직접 내는 요청이면 두 길을 준다", async () => {
@@ -134,6 +134,6 @@ describe("맞는 양식이 없을 때 누구에게 하는 답인지 가린다(20
       { ...base, turnFacts: {}, userMessage: "현장체험학습 신청서 초안 써 줘" },
       { query: "현장체험학습 신청서" }
     );
-    expect(out.summary).toContain("담당 선생님께 보드에 양식을 열어 달라고");
+    expect(out.answerGuide).toContain("담당 선생님께 보드에 양식을 열어 달라고");
   });
 });

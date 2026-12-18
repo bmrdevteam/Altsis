@@ -155,7 +155,8 @@ export default defineTool({
         : "";
       const noHit = title && !items.length ? `. ${seoulParts(start).date}~${seoulParts(end).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀(제목으로는 ${TITLE_MAX_SPAN_DAYS}일까지) 다시 찾으세요` : "";
       return {
-        summary: `${titleLine}${items.length ? "" : `${readRangeLabel(start, end)} `}${countLine(items)}${cutLine}${noHit}${byDay ? ". 날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)" : ""}`,
+        summary: `${titleLine}${items.length ? "" : `${readRangeLabel(start, end)} `}${countLine(items)}${cutLine}${noHit}`,
+        ...(byDay ? { answerGuide: "날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)." } : {}),
         display: countLine(items),
         count: items.length,
         ...(cut.length ? { truncated: true } : {}),
