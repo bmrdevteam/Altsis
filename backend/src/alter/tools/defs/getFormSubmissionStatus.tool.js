@@ -49,7 +49,6 @@ export default defineTool({
         academyId: ctx.academyId,
         user: ctx.user,
         school: ctx.school,
-        schoolRole: ctx.registration?.role || null,
         formId,
         boardId,
         query,

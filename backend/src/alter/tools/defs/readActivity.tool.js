@@ -48,7 +48,6 @@ const loadVisible = async (ctx) => {
   const { visible = [] } = await load({
     academyId: ctx.academyId,
     user: ctx.user,
-    schoolRole: ctx.registration?.role || null,
     schoolId: ctx.school?._id,
   });
   return visible;

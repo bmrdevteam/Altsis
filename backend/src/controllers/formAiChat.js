@@ -4,7 +4,7 @@
 import { logger } from "../log/logger.js";
 import { School } from "../models/index.js";
 import { loadLiveFormBoard } from "../services/liveFormBoard.js";
-import { getUserRoleInSeason, isSeasonScopedBoard } from "../services/boards.js";
+import { boardAccess } from "../services/boardAccess.js";
 import {
   assertFormAiChatUploadAllowed,
   assertFormAiInfrastructure,
@@ -17,13 +17,9 @@ import {
 import { receiveAlterAttachment } from "../services/aiAlterPublic.js";
 import { FIELD_REQUIRED } from "../messages/index.js";
 
-const schoolRoleOf = (academyId, board, user) =>
-  getUserRoleInSeason(
-    academyId,
-    board.schoolId,
-    user,
-    isSeasonScopedBoard(board) ? board.season : null
-  );
+/** 양식 판정에 넘길 「보드 보는 사람」: 학기 확인과 그 학기 역할(services/boardAccess.js). */
+const boardViewerOf = (academyId, board, user) =>
+  boardAccess(academyId, board, user);
 
 const loadSchool = async (academyId, board) => {
   if (!board?.school) return null;
@@ -52,12 +48,12 @@ export const uploadAttachment = async (req, res) => {
     );
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(req.user.academyId, board, req.user);
+    const viewer = await boardViewerOf(req.user.academyId, board, req.user);
     assertFormAiChatUploadAllowed({
       form,
       board,
       user: req.user,
-      schoolRole,
+      schoolRole: viewer,
     });
 
     const season = await resolveSeasonForFormAi(
@@ -113,7 +109,7 @@ export const sendMessage = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("content") });
     }
 
-    const schoolRole = await schoolRoleOf(req.user.academyId, board, req.user);
+    const viewer = await boardViewerOf(req.user.academyId, board, req.user);
     const season = await resolveSeasonForFormAi(
       req.user.academyId,
       board,
@@ -134,7 +130,7 @@ export const sendMessage = async (req, res) => {
       skill,
       season,
       school,
-      schoolRole,
+      schoolRole: viewer,
     });
 
     return res.status(200).send({
@@ -161,13 +157,13 @@ export const listSessions = async (req, res) => {
     );
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(req.user.academyId, board, req.user);
+    const viewer = await boardViewerOf(req.user.academyId, board, req.user);
     const sessions = await listFormAiChatSessions({
       academyId: req.user.academyId,
       form,
       board,
       user: req.user,
-      schoolRole,
+      schoolRole: viewer,
       fieldId: req.query.fieldId,
       rowId: req.query.row,
     });
@@ -190,13 +186,13 @@ export const listMessages = async (req, res) => {
     );
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(req.user.academyId, board, req.user);
+    const viewer = await boardViewerOf(req.user.academyId, board, req.user);
     const { session, messages } = await listFormAiChatMessages({
       academyId: req.user.academyId,
       form,
       board,
       user: req.user,
-      schoolRole,
+      schoolRole: viewer,
       sessionId: req.params.sessionId,
       limit: req.query.limit,
     });
@@ -219,13 +215,13 @@ export const removeSession = async (req, res) => {
     );
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await schoolRoleOf(req.user.academyId, board, req.user);
+    const viewer = await boardViewerOf(req.user.academyId, board, req.user);
     await deleteFormAiChatSession({
       academyId: req.user.academyId,
       form,
       board,
       user: req.user,
-      schoolRole,
+      schoolRole: viewer,
       sessionId: req.params.sessionId,
     });
     return res.status(200).send();
