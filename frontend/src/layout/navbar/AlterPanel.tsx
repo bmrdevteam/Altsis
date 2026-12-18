@@ -56,7 +56,7 @@ import {
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
-import ThinkingLine from "./alterUi/ThinkingLine";
+import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
 import { storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
@@ -349,7 +349,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [isWorking, setIsWorking] = useState(false);
   const [isRefining, setIsRefining] = useState(false);
   const [composerFocusNonce, setComposerFocusNonce] = useState(0);
-  const [steps, setSteps] = useState<string[]>([]);
+  const [steps, setSteps] = useState<TThinkingStep[]>([]); // 한 단계는 한 줄(thinkingSteps.foldStep)
   /** 답변 직후 잠깐 별 로고를 「답변」 상태로 보여 준다 */
   const [justAnswered, setJustAnswered] = useState(false);
   const [myUsage, setMyUsage] = useState<TMyAiUsage | null>(null);
@@ -1743,7 +1743,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const parseSse = (
     response: Response,
-    onStep: (m: string) => void,
+    onStep: (m: string, item: TThinkingStep) => void,
     onActivity?: () => void
   ) => readAlterSse(response, { onStep, onActivity });
 
@@ -2056,7 +2056,7 @@ const AlterPanel = ({ onClose }: Props) => {
     setError("");
     setSteps(
       opts.resentAfterCut
-        ? ["서버가 앞 요청을 끝내지 못해 같은 요청을 한 번 다시 보냈습니다."]
+        ? [{ text: "서버가 앞 요청을 끝내지 못해 같은 요청을 한 번 다시 보냈습니다." }]
         : []
     );
     setJustAnswered(false);
@@ -2202,7 +2202,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (!isGatewayRestart(response.status, response.headers.get("content-type"))) break;
         const delayMs = GATEWAY_RETRY_DELAYS_MS[attempt];
         const retryStep = gatewayRetryStep(attempt + 1, delayMs); // 첫 번째는 빈 글자(조용히)
-        if (retryStep) setSteps((prev) => [...prev, retryStep]);
+        if (retryStep) setSteps((prev) => [...prev, { text: retryStep }]);
         // 기다리는 동안 첫 응답 시간 초과가 먼저 끊지 않게 멈췄다가, 다시 보낼 때 새로 건다.
         // 중단 버튼을 누르면 abort된 신호로 sendTurn이 AbortError를 던져 「생성을 중단했습니다」로 끝난다.
         window.clearTimeout(timeoutId);
@@ -2218,12 +2218,12 @@ const AlterPanel = ({ onClose }: Props) => {
       }
       resetInactivityTimeout();
       if (contentType.includes("text/event-stream")) {
-        const thinking: string[] = [];
+        let thinking: TThinkingStep[] = [];
         const result = await parseSse(
           response,
-          (m) => {
-            thinking.push(m);
-            setSteps((prev) => [...prev, m]);
+          (_m, item) => {
+            thinking = foldStep(thinking, item);
+            setSteps((prev) => foldStep(prev, item));
           },
           resetInactivityTimeout
         );
@@ -2238,7 +2238,7 @@ const AlterPanel = ({ onClose }: Props) => {
             id: `a-${Date.now()}`,
             role: "assistant",
             content: result.message || "응답을 생성했습니다.",
-            thinking,
+            thinking: keptSteps(thinking),
             skill: result.skill || skill,
             draft: result.draft,
             review: result.review || null,
@@ -2320,7 +2320,7 @@ const AlterPanel = ({ onClose }: Props) => {
         rememberActiveConversation(cutConversationId);
         setSteps((prev) => [
           ...prev,
-          "서버와의 연결이 끊겼습니다. 서버가 이 요청을 끝냈는지 확인하는 중…(최대 2분, 중단 가능)",
+          { text: "서버와의 연결이 끊겼습니다. 서버가 이 요청을 끝냈는지 확인하는 중…(최대 2분, 중단 가능)" },
         ]);
         const recovered = await waitForTurnAnswer(
           async () => {
@@ -4883,7 +4883,7 @@ const AlterPanel = ({ onClose }: Props) => {
         {isWorking && steps.length > 0 && (
           // 사고 과정은 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
           <ChatMessageBubble variant="other" sender="Alter">
-            <ThinkingLine steps={steps} live />
+            <ThinkingLine steps={shownSteps(steps)} live />
           </ChatMessageBubble>
         )}
         <div ref={endRef} />

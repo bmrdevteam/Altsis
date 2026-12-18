@@ -168,7 +168,7 @@ export const reviewSyllabusContent = async (req, res) => {
       return res.end();
     }
 
-    sendEvent("step", { message: "설정 확인 중..." });
+    sendEvent("step", { message: "설정 확인 중...", transient: true });
 
     const { academy, season, school } = await assertSeasonAiAccess(
       req.user.academyId,

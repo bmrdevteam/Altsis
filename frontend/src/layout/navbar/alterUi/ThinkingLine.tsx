@@ -4,6 +4,11 @@
  */
 import { useId, useState } from "react";
 import style from "../Alter.module.scss";
+import { foldLegacyThinking } from "./thinkingSteps";
+
+// 화면 패널이 생각 과정 줄을 이 한 곳에서 가져가게 한다.
+export { foldStep, keptSteps, shownSteps } from "./thinkingSteps";
+export type { TThinkingStep } from "./thinkingSteps";
 
 type Props = {
   steps: string[];
@@ -18,10 +23,13 @@ export const compactSteps = (steps: string[]) =>
     .filter(Boolean)
     .filter((step, index, list) => index === 0 || list[index - 1] !== step);
 
-/** 서버에 저장된 생각 과정을 말풍선용으로. 줄이 없으면(예전 답) undefined. */
+/**
+ * 서버에 저장된 생각 과정을 말풍선용으로. 줄이 없으면(예전 답) undefined.
+ * 진행 중 줄과 결과 줄을 둘 다 저장하던 때의 기록도 한 단계 한 줄로 합쳐 보인다.
+ */
 export const storedThinking = (value: unknown): string[] | undefined => {
   if (!Array.isArray(value)) return undefined;
-  const list = compactSteps(value.filter((step): step is string => typeof step === "string"));
+  const list = foldLegacyThinking(compactSteps(value.filter((step): step is string => typeof step === "string")));
   return list.length ? list : undefined;
 };
 
