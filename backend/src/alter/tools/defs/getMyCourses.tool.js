@@ -458,7 +458,7 @@ export const otherTeacherAsked = (message = "", user = {}) => {
 };
 
 export default defineTool({
-  name: "get_my_courses",
+  name: "get_my_courses", mcp: "read", studentData: false,
   label: "내 수업",
   description: "내가 맡거나 개설한 수업(scope school: 학교 전체 수업 목록)의 시간·강의실·수강 인원·승인 상태. 수강생 이름 없음.",
   input: z

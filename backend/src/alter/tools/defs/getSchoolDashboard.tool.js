@@ -102,7 +102,7 @@ export const dashboardLines = (dashboard, { parts, period, scope, label = (featu
 };
 
 export default defineTool({
-  name: "get_school_dashboard",
+  name: "get_school_dashboard", mcp: "off",
   label: "학교 대시보드",
   activity: "학교 대시보드 수치 읽는 중",
   description:

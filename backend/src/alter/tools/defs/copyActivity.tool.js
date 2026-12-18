@@ -42,7 +42,7 @@ export const copyNameOf = (ctx, data, original) => {
 const targetOf = (ctx, data) => String(data.activity || "").trim() || String(ctx.pageContext?.formId || "").trim();
 
 const copyActivity = defineTool({
-  name: "copy_activity",
+  name: "copy_activity", mcp: "off",
   label: "활동 복제",
   activity: "활동 복제하는 중",
   promptHints: ["활동 복제: copy_activity."],

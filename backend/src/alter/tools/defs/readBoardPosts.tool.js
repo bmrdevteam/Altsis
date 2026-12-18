@@ -116,7 +116,7 @@ const preread = async (ctx, message) => {
 };
 
 export default defineTool({
-  name: "read_board_posts",
+  name: "read_board_posts", mcp: "off",
   label: "보드 글 읽기",
   activity: "보드 글 읽는 중",
   description:

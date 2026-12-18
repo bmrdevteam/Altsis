@@ -20,7 +20,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { screenAdminFormSaved } from "../lib/adminForms.js";
 
 export default defineTool({
-  name: "get_current_screen",
+  name: "get_current_screen", mcp: "off", studentData: true, needsScreen: true,
   label: "현재 화면",
   description: "이 대화의 현재 화면(유형·라벨·수업)과 화면에 보이는 데이터 목록, 화면이 함께 보낸 글을 읽습니다.",
   input: z.object({}).strict(),

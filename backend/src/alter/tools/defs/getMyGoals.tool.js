@@ -18,7 +18,7 @@ const loadGoals = async (ctx) => {
 };
 
 export default defineTool({
-  name: "get_my_goals",
+  name: "get_my_goals", mcp: "off",
   label: "내 목표 진행",
   activity: "목표 진행 읽는 중",
   description: "목표 화면·사이드바 「목표」의 항목별 진행 값(기록 입력, 보드 양식 낸 수/내야 할 수, 항목 목표 숫자). 학교의 목표 표시 설정은 manage_goal_display.",

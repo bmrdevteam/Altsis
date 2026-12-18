@@ -93,7 +93,7 @@ const input = z
   .strict();
 
 const getMyDay = defineTool({
-  name: "get_my_day",
+  name: "get_my_day", mcp: "off",
   label: "하루 정리",
   description:
     "내 하루·며칠의 첫 도구(정리·무엇부터·빈 시간·수업·시험 앞): 일정·겹침·빈 시간·할 일·마감·다가오는 일을 한 번에 읽음.",

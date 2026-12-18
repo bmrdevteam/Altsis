@@ -65,7 +65,7 @@ export const auditLine = (row) =>
     .join(" · ");
 
 export default defineTool({
-  name: "read_alter_audits",
+  name: "read_alter_audits", mcp: "off",
   label: "Alter 감사 로그",
   activity: "Alter 감사 로그 읽는 중",
   description:

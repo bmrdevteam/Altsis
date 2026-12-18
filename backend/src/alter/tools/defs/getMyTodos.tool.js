@@ -122,7 +122,7 @@ const input = z.object({
 });
 
 export default defineTool({
-  name: "get_my_todos",
+  name: "get_my_todos", mcp: "read", studentData: false,
   label: "내 할 일",
   description: "할 일 목록만(결재·채점·미제출·수업·리마인더). 하루는 get_my_day. 어디서·어떻게는 search_product_guide.",
   input,
