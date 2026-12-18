@@ -1,1 +1,2 @@
-/alter-eval set=regress only=rg-steps-three,rg-steps-board-three,rg-steps-batched
+/alter-eval set=baseline effort=low
+# luna 추론 강도 6단계 측정(사용자 「6단계 전부」, 학원 설정 luna, 오늘만 상한 1300 Alt): low
