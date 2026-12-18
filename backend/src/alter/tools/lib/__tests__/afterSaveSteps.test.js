@@ -160,6 +160,12 @@ describe("카드에 계획 붙이기", () => {
     expect(ctx.writeTurn.plan).toBeUndefined();
   });
 
+  it("카드가 다른 이름을 다루면 새 값 이름만 적은 단계는 남긴다(12-18 sc-event-then-rename)", async () => {
+    const ctx = turnCtx(titleAsk);
+    await cardTool.handler(ctx, { title: "Alter 단계 2", next_steps: [{ tool: "test_after_save_card", quote: "Alter 단계 2 수정" }] });
+    expect(ctx.writeTurn.plan.steps).toEqual([expect.objectContaining({ tool: "test_after_save_card", status: "pending" })]);
+  });
+
   it("지우기 카드에 같은 「지워 줘」를 적은 단계는 카드의 요청이라 붙이지 않는다(#1159 49R)", async () => {
     const actionTool = defineTool({
       name: "test_after_save_action",
