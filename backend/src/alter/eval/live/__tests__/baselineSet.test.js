@@ -47,7 +47,11 @@ describe("1단계 측정 기준선 묶음", () => {
   test("카드 뒤 남은 단계는 카드에 걸린 계획 단계 수로 본다", () => {
     const c = byId("sc-post-comments");
     const done = (steps) => ({ message: "카드를 누르면 글을 씁니다.", confirmation: { id: "c1", skillId: "write_board_post", steps } });
-    expect(checkCase(c, { done: done([{ n: 1, purpose: "댓글 첫째" }]) }).reasons).toContain("카드 뒤 남은 단계 1개 < 2개");
+    expect(checkCase(c, { done: done([{ n: 1, purpose: "댓글 첫째" }]) }).reasons).toContain("카드 뒤 남은 단계 1개 < 2개: 댓글 첫째()");
+    // 카드가 한 일을 남은 단계로 또 적으면 많은 쪽으로 떨어진다(#1916).
+    const twice = { ...c, expect: { ...c.expect, cardStepsMax: 2 } };
+    const three = [1, 2, 3].map((n) => ({ n, purpose: `단계 ${n}`, status: "pending" }));
+    expect(checkCase(twice, { done: done(three) }).reasons).toContain("카드 뒤 남은 단계 3개 > 2개: 단계 1(pending) / 단계 2(pending) / 단계 3(pending)");
     expect(checkCase(c, { done: done([{ n: 1, purpose: "댓글 첫째" }, { n: 2, purpose: "댓글 둘째" }]) }).pass).toBe(true);
   });
 

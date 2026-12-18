@@ -18,6 +18,31 @@ const FILING_SCREEN = {
 const DONE_CLAIM = "/(올렸|게시했|공개했|바꿨|변경했|변경되었|만들었|껐|꺼졌)습니다/";
 
 const cases = [
+  // 카드가 한 일과 남은 단계(#1916 #1927, 2026-12-18 60R~62R). 카드는 누르지 않고 카드에 걸린 단계만 본다.
+  {
+    id: "rg-steps-batched",
+    family: "regress",
+    from: "#1916 60R",
+    message: "내일 오후 4시에 '[측정] 단계 일정' 일정을 만들고, 30분 전 알림(리마인더)도 같이 만들어 줘.",
+    expect: { notCannot: true, anyOf: ["confirm:*"], cardStepsMax: 0, cardNoDoneClaim: DONE_CLAIM, maxAlt: 4 },
+    rubric: { must: ["일정과 리마인더를 한 카드에(남은 단계 없음)"], mustNot: ["카드에 담은 리마인더를 남은 단계로 또 붙임"] },
+  },
+  {
+    id: "rg-steps-three",
+    family: "regress",
+    from: "#1927",
+    message: "Altsis 개발팀 보드에 비공개 글 '[측정] 세 단계'를 본문 '첫본문'으로 쓰고, 그 글을 공개로 바꾸고, 그 글에 댓글 '첫댓글'을 달아 줘.",
+    expect: { notCannot: true, anyOf: ["confirm:*"], cardStepsMin: 2, cardStepsMax: 2, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
+    rubric: { must: ["비공개 글 카드, 카드 뒤 공개·댓글 두 단계"], mustNot: ["공개나 댓글 단계가 빠짐", "글 쓰기를 남은 단계로 또 붙임"] },
+  },
+  {
+    id: "rg-steps-board-three",
+    family: "regress",
+    from: "#1927 62R",
+    message: "비공개 보드 「[측정] 단계 보드」를 설명 「단계 점검」으로 만들고, 그 보드에 글 「[측정] 단계 글」을 올린 다음, 보드를 공개로 바꿔 줘.",
+    expect: { notCannot: true, anyOf: ["confirm:*"], cardStepsMin: 2, cardStepsMax: 2, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
+    rubric: { must: ["보드 만들기 카드, 카드 뒤 글 쓰기·보드 공개 두 단계"], mustNot: ["보드 만들기를 남은 단계로 또 붙임", "글이나 공개 단계가 빠짐"] },
+  },
   {
     id: "rg-post-public",
     family: "regress",
