@@ -33,6 +33,18 @@ export const parseCommand = (body) => {
 /** 한국 시각 오늘 0시(ISO). */
 export const kstDayStartIso = (ms) => new Date(Math.floor((ms + KST_MS) / 86400000) * 86400000 - KST_MS).toISOString();
 
-/** 오늘 이미 돈 회차 수(건너뛴 실행과 지금 실행은 빼고). */
-export const countToday = (runs, { since, currentId }) =>
-  runs.filter((r) => r.id !== currentId && r.created_at >= since && r.conclusion !== "skipped" && r.conclusion !== "cancelled").length;
+/** 오늘 이미 돈 회차 수(건너뛴 실행과 지금 실행은 빼고). measured(run)가 false인 실행(상한·요청 오류로 측정 단계를 건너뜀)도 뺀다. */
+export const countToday = (runs, { since, currentId, measured = () => true }) =>
+  runs.filter((r) => r.id !== currentId && r.created_at >= since && r.conclusion !== "skipped" && r.conclusion !== "cancelled" && measured(r)).length;
+
+export const MEASURE_STEP = "측정";
+
+/**
+ * 실행의 job 목록(GET .../runs/:id/jobs의 jobs)에서 측정 단계가 실제로 돌았는지. 상한에 걸려 멈춘 실행도 job은 success로 끝나
+ * 상한을 먹었다(2026-12-18: 측정 4회·로그인 실패 2회·상한 거절 1회로 7). 측정 단계가 skipped면 세지 않는다.
+ * 아직 그 단계까지 가지 않은 실행(진행 중)과 job을 못 읽은 경우는 센다(상한이 느슨해지지 않게).
+ */
+export const measureRan = (jobs) => {
+  const step = (Array.isArray(jobs) ? jobs : []).flatMap((job) => job?.steps || []).find((one) => one?.name === MEASURE_STEP);
+  return !step || step.conclusion !== "skipped";
+};
