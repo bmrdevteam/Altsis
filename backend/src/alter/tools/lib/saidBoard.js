@@ -38,7 +38,9 @@ export const saidBoardPhrase = (message) => {
       const tail = words[i].slice(at + marker.length).replace(/[.,!?'"」』)]+$/, "");
       if (!TAILS.has(tail)) continue;
       const glued = words[i].slice(0, at).replace(/^[「『'"(]+/, "");
-      const before = glued || (i > 0 ? words[i - 1].replace(/^[「『'"(]+/, "") : "");
+      // 앞 낱말이 문장부호로 끝나면 앞 문장·앞 구절의 끝이다(#1915: 「…지워 줘. 보드는 아직 지우지 마.」의 「줘. 보드」).
+      const prev = i > 0 && !/[.,!?;:。]$/.test(words[i - 1]) ? words[i - 1].replace(/^[「『'"(]+/, "") : "";
+      const before = glued || prev;
       if (!before) continue;
       if (!glued && LOOSE_ENDS.some((end) => before.endsWith(end) && !(end === "이" && before.length <= 1))) continue;
       const name = stripOf(before);

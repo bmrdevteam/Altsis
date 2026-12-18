@@ -3,6 +3,8 @@
  */
 
 import { particle } from "../../core/particle.js";
+import { ownWords } from "../../core/stepPlan.js";
+import { afterSaveActions } from "../../routing/rules/afterSave.js";
 
 export const VIEW_LABEL = { table: "표", blog: "글 목록" };
 
@@ -91,3 +93,23 @@ export const editCard = (board, data, toggles = []) =>
     row("보기", data.view && data.view !== board?.contentViewMode ? VIEW_LABEL[data.view] : undefined),
     ...toggles.map((one) => row(one.label, one.on ? "켬" : "끔")),
   ]);
+
+const letters = (value) => String(value ?? "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+
+/**
+ * 보드를 공개하라는 말에 보기·설명을 바꾸는 고치기(#1975). 보드에는 공개·비공개 스위치가 없어(볼 수 있는 사람은 구성원),
+ * 모델이 「보드를 공개로 바꿔 줘」를 보기 방식 글 목록으로, 「댓글 달고 보드 공개」를 설명 덮어쓰기로 바꿨다.
+ * 공개를 말한 턴에서는 사용자 말에 그 보기 이름이나 새 설명 글이 있을 때만 고친다. 막으면 { error }, 아니면 null.
+ */
+export const unaskedBoardEdit = (data, ctx) => {
+  if (data?.action !== "edit") return null;
+  const own = ownWords(ctx || {});
+  if (!afterSaveActions(own).publish) return null;
+  const said = letters(own);
+  const view = data.view && !said.includes(letters(VIEW_LABEL[data.view]));
+  const text = data.description && !said.includes(letters(data.description));
+  if (!view && !text) return null;
+  return {
+    error: `보드에는 공개·비공개 스위치가 없습니다. 볼 수 있는 사람은 구성원으로 정합니다(addMembers: 사람·수업·학년). 사용자가 ${view ? "보기 방식을" : "설명을"} 바꾸라고 하지 않았으니 이 고치기는 하지 말고, 보드를 공개하려면 누구를 구성원으로 넣을지 사용자에게 물으세요.`,
+  };
+};
