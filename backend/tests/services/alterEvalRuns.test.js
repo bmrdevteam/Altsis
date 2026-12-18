@@ -1,6 +1,6 @@
 import { runEvalCase } from "../../src/alter/eval/live/caseRun.js";
 import { inProcessTurn } from "../../src/alter/eval/live/inProcessTurn.js";
-import { createLiveRuns, kstDayStart, parseOnly, stageCost, summaryView } from "../../src/alter/eval/live/serverLiveRun.js";
+import { createLiveRuns, kstDayStart, parseOnly, stageCost, summaryView, toolLoad } from "../../src/alter/eval/live/serverLiveRun.js";
 
 const CASES = [
   { id: "a", domain: "lookup", message: "첫 질문", expect: { includes: ["좋아요"] } },
@@ -132,6 +132,18 @@ describe("server-side Alter measurement runs", () => {
       { stage: "loop", calls: 2, in: 26000, out: 300, cached: 0, avgChars: { sys: 7000, tools: 12000, msgs: 3000 } },
       { stage: "loop·이어서", calls: 1, in: 14000, out: 300, cached: 12000, avgChars: { sys: 7000, tools: 12000, msgs: 5000 } },
       { stage: "review", calls: 1, in: 3000, out: 900, cached: 0 },
+    ]);
+  });
+
+  test("tool load counts each call's tools that the turn never called, most idle first", () => {
+    const results = [
+      { turns: [{ tools: [{ name: "get_my_day" }], cost: [{ stage: "loop", names: ["get_my_day", "manage_schedule", "remember"] }, { stage: "loop", names: ["get_my_day", "manage_schedule"] }] }] },
+      { turns: [{ tools: [], toolErrors: ["remember"], cost: [{ stage: "loop", names: ["get_my_day", "manage_schedule", "remember"] }, { stage: "review" }] }] },
+    ];
+    expect(toolLoad(results)).toEqual([
+      { name: "manage_schedule", loaded: 3, idle: 3, called: 0 },
+      { name: "get_my_day", loaded: 3, idle: 1, called: 1 },
+      { name: "remember", loaded: 2, idle: 1, called: 1 },
     ]);
   });
 
