@@ -1,0 +1,38 @@
+name: alter-mcp-check
+
+# 시험 서버의 MCP(POST /api/ai/mcp)를 실제로 불러 본다(.github/scripts/alter-mcp-check.mjs).
+# 기본 브랜치(dev)는 건드리지 않는다: alter-mcp-check-run 브랜치에 올리면 돈다.
+# 측정용 관리자 비밀값으로 짧게 쓸 토큰을 만들고 끝나면 끈다. 학원 MCP 스위치는 바꾸지 않는다.
+# 이 로그는 공개다: 도구 이름·통과 여부·오류 코드·바이트 수만 찍는다.
+on:
+  push:
+    branches: [alter-mcp-check-run]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: alter-mcp-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: MCP 점검
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ALTER_EVAL_BASE: ${{ vars.ALTER_EVAL_BASE }}
+          ALTER_EVAL_ACADEMY: ${{ vars.ALTER_EVAL_ACADEMY || 'alt' }}
+          ALTER_EVAL_SCHOOL: ${{ vars.ALTER_EVAL_SCHOOL || '시험용 햇살' }}
+          ALTER_EVAL_USER_ID: ${{ secrets.ALTER_EVAL_USER_ID }}
+          ALTER_EVAL_PASSWORD: ${{ secrets.ALTER_EVAL_PASSWORD }}
+        run: node .github/scripts/alter-mcp-check.mjs
