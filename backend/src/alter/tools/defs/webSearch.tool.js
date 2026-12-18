@@ -82,7 +82,7 @@ const audited = (query, extra = {}) => {
 };
 
 export default defineTool({
-  name: "web_search",
+  name: "web_search", mcp: "off", external: true,
   label: "웹 검색",
   description: "공개 웹에서 제목, 주소, 짧은 요약을 찾습니다. 학원 설정이 켜져 있을 때만 쓸 수 있습니다.",
   input: z.object({

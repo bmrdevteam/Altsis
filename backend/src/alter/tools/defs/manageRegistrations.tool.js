@@ -171,7 +171,7 @@ const plan = async (ctx, data) => {
 };
 
 export default defineTool({
-  name: "manage_registrations",
+  name: "manage_registrations", mcp: "off",
   label: "학기 등록",
   activity: "학기 등록 카드 만드는 중",
   description:

@@ -16,6 +16,7 @@ const message = "공지 글 써서 올리고 공개로 바꿔 줘. 끝나면 내
 const commit = jest.fn(async () => ({ summary: "글을 저장했습니다.", saved: { kind: "post", id: "post1" } }));
 const writeTool = defineTool({
   name: "test_task_write",
+  mcp: "off",
   label: "테스트 쓰기",
   description: "테스트",
   input: z.object({ title: z.string().min(1) }).strict(),

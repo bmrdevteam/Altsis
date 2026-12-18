@@ -96,6 +96,7 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
   };
   const def = defineTool({
     name: OPEN_WORK,
+    mcp: "off",
     label: "업무 도구 열기",
     activity: "업무 도구 여는 중",
     description: [
