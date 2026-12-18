@@ -50,14 +50,9 @@ import { tryCommitUpload } from "../services/academyStorage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { canEditPost } from "../services/postEditAccess.js";
 import { boardPostCounts } from "../services/boardPostCounts.js";
+import { findLiveBoard } from "../services/liveFormBoard.js";
+import { loadLivePostBoard } from "../services/livePostBoard.js";
 
-const isPostSchoolManager = async (academyId, user, post) => {
-  const board = await Board(academyId)
-    .findById(post.board)
-    .select("school schoolId")
-    .lean();
-  return isSchoolManager(user, board?.school || board?.schoolId);
-};
 
 /** 시트명 또는 동일 제목 양식으로 AltSheet 해석 (조회 시 name 무단 변경 없음) */
 const resolveAltSheetByName = async (academyId, boardId, sheetName) => {
@@ -274,7 +269,7 @@ export const create = async (req, res) => {
       }
     }
 
-    const board = await Board(req.user.academyId).findById(req.body.board);
+    const board = await findLiveBoard(req.user.academyId, req.body.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -400,16 +395,8 @@ export const find = async (req, res) => {
   try {
     /* RPost */
     if (req.params._id) {
-      const post = await Post(req.user.academyId).findById(req.params._id);
-
-      if (!post || !post.isActive) {
-        return res.status(404).send({ message: __NOT_FOUND("post") });
-      }
-
-      const board = await Board(req.user.academyId).findById(post.board);
-      if (!board) {
-        return res.status(404).send({ message: __NOT_FOUND("board") });
-      }
+      const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
+      if (error) return res.status(error.status).send({ message: error.message });
 
       // 멤버 확인
       const role = await getUserRoleInSeason(
@@ -546,7 +533,7 @@ export const find = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("board") });
     }
 
-    const board = await Board(req.user.academyId).findById(req.query.board);
+    const board = await findLiveBoard(req.user.academyId, req.query.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -624,17 +611,11 @@ export const find = async (req, res) => {
  */
 export const update = async (req, res) => {
   try {
-    const post = await Post(req.user.academyId).findById(req.params._id);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
+    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     // 작성자 또는 학교 관리자만 수정 가능 (비공개는 작성자만). Alter write_post와 같은 규칙(#1311).
-    const postBoard = await Board(req.user.academyId)
-      .findById(post.board)
-      .select("school schoolId")
-      .lean();
-    if (!canEditPost(req.user, post, postBoard)) {
+    if (!canEditPost(req.user, post, board)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -653,12 +634,9 @@ export const update = async (req, res) => {
     // permissionRead 수정 + 검증
     if ("permissionRead" in req.body) {
       if (req.body.permissionRead) {
-        const board = await Board(req.user.academyId).findById(post.board);
-        if (board) {
-          const validation = validatePostPermission(board, req.body.permissionRead);
-          if (!validation.valid) {
-            return res.status(400).send({ message: validation.message });
-          }
+        const validation = validatePostPermission(board, req.body.permissionRead);
+        if (!validation.valid) {
+          return res.status(400).send({ message: validation.message });
         }
         post.permissionRead = req.body.permissionRead;
       } else {
@@ -704,53 +682,47 @@ export const update = async (req, res) => {
 
     // 비공개 → 공개: postCount + 알림
     if (wasDraft && !post.isDraft) {
-      const board = await Board(req.user.academyId).findById(post.board);
-      if (board) {
-        board.postCount = (board.postCount || 0) + 1;
-        await board.save();
+      board.postCount = (board.postCount || 0) + 1;
+      await board.save();
 
-        try {
-          const notifEnabled = await isBoardNotificationEnabled(
+      try {
+        const notifEnabled = await isBoardNotificationEnabled(
+          req.user.academyId,
+          board.school,
+          board,
+          "newPost"
+        );
+        if (notifEnabled) {
+          const usersWithPermission = await getPostReaders(
             req.user.academyId,
-            board.school,
             board,
-            "newPost"
+            post
           );
-          if (notifEnabled) {
-            const usersWithPermission = await getPostReaders(
-              req.user.academyId,
-              board,
-              post
-            );
-            const notifyUsers = usersWithPermission.filter(
-              (u) => u.userId !== req.user.userId
-            );
-            if (notifyUsers.length > 0) {
-              await sendAutoNotification({
-                academyId: req.user.academyId,
-                toUserList: notifyUsers.slice(0, 100),
-                notificationType: "newPost",
-                category: board.name,
-                title: `[새 게시글] ${post.title}`,
-                description: `${board.name}에 새 게시글이 등록되었습니다.`,
-                relatedEntity: { type: "post", id: post._id },
-                fromUser: req.user,
-              });
-            }
+          const notifyUsers = usersWithPermission.filter(
+            (u) => u.userId !== req.user.userId
+          );
+          if (notifyUsers.length > 0) {
+            await sendAutoNotification({
+              academyId: req.user.academyId,
+              toUserList: notifyUsers.slice(0, 100),
+              notificationType: "newPost",
+              category: board.name,
+              title: `[새 게시글] ${post.title}`,
+              description: `${board.name}에 새 게시글이 등록되었습니다.`,
+              relatedEntity: { type: "post", id: post._id },
+              fromUser: req.user,
+            });
           }
-        } catch (notifyErr) {
-          logger.error(`Failed to send notifications: ${notifyErr.message}`);
         }
+      } catch (notifyErr) {
+        logger.error(`Failed to send notifications: ${notifyErr.message}`);
       }
     }
 
     // 공개 → 비공개: postCount 감소 + 읽음 기록 초기화 (재공개 시 안 읽음으로)
     if (!wasDraft && post.isDraft) {
-      const board = await Board(req.user.academyId).findById(post.board);
-      if (board) {
-        board.postCount = Math.max(0, (board.postCount || 0) - 1);
-        await board.save();
-      }
+      board.postCount = Math.max(0, (board.postCount || 0) - 1);
+      await board.save();
       await PostRead(req.user.academyId).deleteMany({ post: post._id });
     }
 
@@ -772,7 +744,7 @@ export const unreadCount = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("board") });
     }
 
-    const board = await Board(req.user.academyId).findById(req.query.board);
+    const board = await findLiveBoard(req.user.academyId, req.query.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -803,15 +775,8 @@ export const unreadCount = async (req, res) => {
  */
 export const findReaders = async (req, res) => {
   try {
-    const post = await Post(req.user.academyId).findById(req.params._id);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
-
-    const board = await Board(req.user.academyId).findById(post.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     // 멤버 확인
     const role = await getUserRoleInSeason(
@@ -842,10 +807,8 @@ export const findReaders = async (req, res) => {
  */
 export const pin = async (req, res) => {
   try {
-    const post = await Post(req.user.academyId).findById(req.params._id);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
+    const { post, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     if (!("isPinned" in req.body)) {
       return res.status(400).send({ message: FIELD_REQUIRED("isPinned") });
@@ -869,18 +832,11 @@ export const pin = async (req, res) => {
  */
 export const remove = async (req, res) => {
   try {
-    const post = await Post(req.user.academyId).findById(req.params._id);
-
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
+    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const isAuthor = post.author.equals(req.user._id);
-    const isManager = await isPostSchoolManager(
-      req.user.academyId,
-      req.user,
-      post
-    );
+    const isManager = isSchoolManager(req.user, board.school || board.schoolId);
 
     if (!isAuthor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -1048,17 +1004,8 @@ export const signPostFile = async (req, res) => {
  */
 export const duplicate = async (req, res) => {
   try {
-    const post = await Post(req.user.academyId)
-      .findById(req.params._id)
-      .lean();
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
-
-    const board = await Board(req.user.academyId).findById(post.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id, { lean: true });
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const role = await getUserRoleInSeason(
       req.user.academyId,
