@@ -54,6 +54,8 @@ export type TAcademyFeatures = {
   alterEventTriggersEnabled?: boolean;
   alterMcpEnabled?: boolean;
   alterStudentModeEnabled?: boolean;
+  /** 게시글·양식 안내문을 예전 보기로 그린다 (소유자 스위치) */
+  legacyDocumentViewer?: boolean;
 };
 
 export type TAlterSkillId =
