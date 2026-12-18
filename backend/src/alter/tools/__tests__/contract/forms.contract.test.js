@@ -224,11 +224,6 @@ describe("알려진 차이 목록이 지금 동작과 맞다", () => {
     expect(read.found).toBe(false);
   });
 
-  test("안내 글 문항: 활동 탭 카드는 2개 항목, 도구는 문항 3개로 센다", async () => {
-    expect(await screenActivities("teacher", "lit")).toContain(activityKey(FORMS.survey, false, 2));
-    expect(await toolActivities("teacher", "lit")).toContain(activityKey(FORMS.survey, false, 3));
-  });
-
   test("지난 학기 보드: 그 학기에 등록이 없는 교사에게 화면은 비어 있고, 도구는 이번 학기 역할로 보여 준다", async () => {
     for (const person of ["teacher", "otherTeacher"]) {
       expect([person, await screenActivities(person, "past")]).toEqual([person, []]);
