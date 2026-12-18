@@ -82,3 +82,22 @@ describe("따옴표 안 문장은 갈래 낱말로 읽지 않는다(2026-12-17 r
     expect(routeTurn({ message: "'봄 소풍 신청서' 만들어 줘" }).families).toContain("form");
   });
 });
+
+describe("묻기만 하는 일정 말은 일정 쓰기 도구를 싣지 않는다(2026-12-18 비용)", () => {
+  test("일정을 묻기만 하면 일정 갈래를 읽기로 싣는다", () => {
+    const route = routeTurn({ message: "교감 선생님 내일 일정 알려 줘" });
+    expect(route.families).toContain("schedule");
+    const deps = workDepsOf(route);
+    expect(deps.work).not.toContain("schedule");
+    expect(deps.reads).toContain("schedule");
+  });
+  test("일정을 시키면 쓰기 갈래 그대로", () => {
+    const deps = workDepsOf(routeTurn({ message: "다음 주 월요일 회의 일정 잡아 줘" }));
+    expect(deps.work).toContain("schedule");
+  });
+  test("앞에서 일정을 시켰으면 묻는 말에도 쓰기 갈래를 남긴다", () => {
+    const history = [{ role: "user", content: "다음 주 월요일 회의 일정 잡아 줘" }, { role: "assistant", content: "몇 시로 할까요?" }];
+    const deps = workDepsOf(routeTurn({ message: "그날 일정 뭐 있는지 알려 줘", history }));
+    expect(deps.work).toContain("schedule");
+  });
+});
