@@ -1,0 +1,118 @@
+// 대화 속 초안 카드의 단추 줄·확인 줄·넣은 뒤 한 줄(시안 E). 색은 테마 변수만 쓴다.
+
+.actionRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// 전체 화면에서는 아래에 붙어 내려도 늘 보인다.
+.stickyBar {
+  position: sticky;
+  bottom: -12px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px -16px -12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border-default-color);
+  background: var(--background-color);
+}
+
+.primary,
+.secondary,
+.moreBtn {
+  font: inherit;
+  font-size: 14px;
+  height: 36px;
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+  }
+}
+
+.primary {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+  border: 1px solid var(--alter-brand-2);
+  background: var(--alter-brand-2);
+  color: var(--background-color);
+  font-weight: 600;
+}
+
+.primaryDanger {
+  border-color: var(--status-error);
+  background: var(--status-error);
+}
+
+.secondary {
+  padding: 0 12px;
+  border: 1px solid var(--border-default-color);
+  background: var(--background-color);
+  color: var(--text-color);
+}
+
+.moreBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+  margin-left: auto;
+  border: 1px solid var(--border-default-color);
+  background: var(--background-color);
+  color: var(--text-color);
+}
+
+.primary + .moreBtn {
+  margin-left: 0;
+}
+
+// 확인할 칸이 있을 때 한 줄로 알린다.
+.checkNote {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--status-warning);
+  color: var(--text-color);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+// 넣은 뒤 접힌 카드
+.doneRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.doneText {
+  flex: 1;
+  min-width: 0;
+}
+
+.doneTitle {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doneLine {
+  font-size: 12px;
+  color: var(--accent-3);
+}
