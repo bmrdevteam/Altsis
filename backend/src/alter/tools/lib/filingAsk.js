@@ -1,0 +1,98 @@
+/**
+ * 응답 초안(기안·신청서)의 재료 계약: 칸에 넣을 내용이 하나도 없으면 초안을 만들지 않고, 채울 칸을 코드가 세어 한 번 묻는다.
+ *
+ * 2026-12-18 alter-test: 결재 응답 화면에서 「이 양식에 맞게 기안 작성 가능한가요?」에 모델이 응답 초안을 불렀고,
+ * 실행기는 요청 글이 비어 있지 않다는 것만 보고 초안 모델을 돌렸다. 제목만 있고 나머지는 「확인 필요」인 빈 기안이
+ * 나오고, 초안 검토까지 돌아 6.32 Alt가 들었다. 질문이냐 요청이냐는 근본 원인이 아니다(「이 영수증으로 작성 가능할까요?」는
+ * 정중한 요청이라 바로 써야 한다). 원인은 「쓸 재료가 있는가」를 아무도 보지 않은 것이다.
+ *
+ * 그래서 뜻(사용자가 준 내용이 무엇인지)은 모델이 use_skill의 material로 옮기고, 재료가 있는지·무엇을 물을지는 코드가 정한다.
+ *  - 재료: material, 첨부(사진·파일), 화면의 자료 글, 이미 채운 응답 칸. 하나라도 있으면 그대로 초안을 만든다.
+ *  - 없으면 실행하지 않고 되묻기 카드(ask)로 턴을 끝낸다(모델을 다시 부르지 않음). 채울 칸 이름은 양식 원본에서 센다.
+ *  - 한 번만 묻는다: 바로 앞 답이 이 되묻기면 견본으로라도 쓴다(「견본으로 먼저 써 줘」를 고른 턴).
+ * material을 받지 않은 길(규칙으로 바로 넘긴 턴)은 예전처럼 둔다.
+ */
+import crypto from "crypto";
+import { describeDocResponseSlotsForPrompt } from "../../../services/formResponseSlots.js";
+import { isFormResponseWritableType } from "../../../services/formResponseDraft.js";
+import { isPeopleField } from "../../../services/formResponsePeople.js";
+
+/** 되묻기 끝말. 바로 앞 답에 있으면 이미 물은 것이다(한 번만 묻기). */
+export const FILING_ASK_TAIL = "알려 주시면 바로 초안을 만들게요.";
+export const FILING_SAMPLE_OPTION = "견본으로 먼저 써 줘";
+const MAX_NAMES = 8;
+
+const filled = (value) => {
+  if (value == null) return false;
+  if (typeof value === "string") return Boolean(value.trim());
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "object") return Object.keys(value).length > 0;
+  return true;
+};
+
+const contentFields = (page) =>
+  (Array.isArray(page?.fields) ? page.fields : []).filter((f) => f && isFormResponseWritableType(f.type) && !isPeopleField(f));
+
+/** 표·태그·꾸밈을 뺀 글자와 숫자만. */
+const letters = (value) =>
+  String(value ?? "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&[a-z]+;/gi, "")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+
+/** 화면이 준 재료(첨부·자료 글·이미 채운 칸)가 있는가. */
+const pageMaterial = (page = {}) => {
+  if ((Array.isArray(page.attachments) ? page.attachments : []).some((a) => a?.key || a?.text || a?.url)) return true;
+  if (String(page.sourceText || "").trim()) return true;
+  const current = page.currentResponses || page.responses || {};
+  // 기안문 칸은 빈 양식 원본이 그대로 들어 있을 수 있다(편집기가 표·HTML 꼴을 바꿔도 글자는 같다). 글자가 다를 때만 쓴 내용이다.
+  const differs = (f) => letters(current[f.fieldId]) !== letters(f.template);
+  return contentFields(page).some((f) => filled(current[f.fieldId]) && (f.type !== "docResponse" || differs(f)));
+};
+
+/** 칸 앞의 이름: 같은 줄에서 칸 바로 앞 표 칸(또는 글)의 글자. 표·HTML 꾸밈은 뺀다. */
+const nameBefore = (src, slot) => {
+  const lineStart = src.lastIndexOf("\n", slot.start - 1) + 1;
+  const before = src.slice(lineStart, slot.start).replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ");
+  const cells = before.split("|").map((cell) => cell.replace(/[*_:：#>\-]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const last = cells[cells.length - 1] || "";
+  return last.length <= 20 ? last : "";
+};
+
+/** 양식에서 채울 칸 이름(겹치지 않게, 앞에서부터). 기안문은 작성 칸, 다른 칸은 칸 이름. */
+export const filingSlotNames = (page = {}) => {
+  const names = [];
+  for (const field of contentFields(page)) {
+    if (field.type === "docResponse" && String(field.template || "").trim()) {
+      const src = String(field.template);
+      for (const slot of describeDocResponseSlotsForPrompt(src).slots) names.push(nameBefore(src, slot) || String(slot.label || "").trim());
+    } else names.push(String(field.label || "").trim());
+  }
+  return [...new Set(names.filter(Boolean))].slice(0, MAX_NAMES);
+};
+
+/**
+ * 재료가 없으면 되묻기(멈춤 말 + 카드), 있으면 null.
+ * @param {{ page: object, material?: string, priorAnswer?: string }} args material이 undefined면(규칙 길) 보지 않는다.
+ * @returns {null | { stop: string, ask: object }}
+ */
+export const filingMaterialGap = ({ page = {}, material, priorAnswer = "" } = {}) => {
+  if (typeof material !== "string" || material.trim().length >= 2) return null;
+  if (pageMaterial(page) || String(priorAnswer || "").includes(FILING_ASK_TAIL)) return null;
+  const title = String(page.formTitle || page.title || "").trim().slice(0, 40);
+  const names = filingSlotNames(page);
+  const question = `${title ? `「${title}」 ` : ""}양식에 맞춰 쓸 수 있어요. 칸에 넣을 내용(무엇을, 왜, 언제·얼마나)을 ${FILING_ASK_TAIL}`;
+  const facts = names.length ? `채울 칸: ${names.join(", ")}` : "";
+  return {
+    stop: `응답 초안을 만들지 않았습니다. 사용자가 칸에 넣을 내용을 주지 않아 무엇을 쓸지 물었습니다. ${facts}`.trim(),
+    ask: {
+      id: crypto.randomBytes(8).toString("hex"),
+      question,
+      ...(facts ? { facts } : {}),
+      options: [{ label: FILING_SAMPLE_OPTION, description: "빈칸은 표시해 둡니다" }],
+      multiple: false,
+      allowText: true,
+      decideForMe: false,
+    },
+  };
+};
