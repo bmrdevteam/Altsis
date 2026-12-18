@@ -68,7 +68,7 @@ import { TEnrollment } from "types/enrollments";
 import { TNotification, TNotificationSettings } from "types/notification";
 import { TChatRoom, TChatMessage, TChatUser, TChatRoomSettings, TChatFile, TChatRoomNotice } from "types/chat";
 import { TBoard, TBoardFavorite, TBoardMembers, TBoardNotificationEvents, TMemberUser } from "types/board";
-import { TPost, TPostAttachment } from "types/post";
+import { TPost, TPostAttachment, TPostUpdateData } from "types/post";
 
 import {
   TSurvey,
@@ -79,7 +79,12 @@ import {
   TSurveyAnswer,
 } from "types/survey";
 import { TAltForm, TAltFormFavorite, TAltFormField, TAltFormSettings } from "types/altForm";
-import { TAltSheet, TAltSheetRow, TApprovalListPage } from "types/altSheet";
+import {
+  TAltSheet,
+  TAltSheetRow,
+  TAltSheetRowSaveData,
+  TApprovalListPage,
+} from "types/altSheet";
 import { TAIChatSession, TAIChatMessage, TFormAiChatSummary } from "types/aiChat";
 
 function QUERY_BUILDER(params?: object) {
@@ -4193,15 +4198,7 @@ export default function useAPIv2() {
    */
   async function UPost(props: {
     params: { _id: string };
-    data: {
-      title?: string;
-      content?: string;
-      category?: string;
-      attachments?: TPostAttachment[];
-      permissionRead?: TBoardMembers | null;
-      surveys?: TSurvey[];
-      isDraft?: boolean;
-    };
+    data: TPostUpdateData;
   }) {
     const { post } = await database.U({
       location: `posts/${props.params._id}`,
@@ -5951,16 +5948,7 @@ export default function useAPIv2() {
    * ##########################################################################
    */
 
-  async function CAltSheetRow(props: {
-    data: {
-      form: string;
-      data: Record<string, any>;
-      /** 응답 수정: 기존 행 _id (본인 행 + allowResubmit) */
-      row?: string;
-      /** 요일마다 회차 키 (출제일 KST YYYY-MM-DD) */
-      weekdayOccurrenceKey?: string;
-    };
-  }) {
+  async function CAltSheetRow(props: { data: TAltSheetRowSaveData }) {
     const { row } = await database.C({
       location: "alt-sheet-rows",
       data: props.data,
@@ -5968,14 +5956,7 @@ export default function useAPIv2() {
     return { row: row as TAltSheetRow };
   }
 
-  async function CAltSheetRowDraft(props: {
-    data: {
-      form: string;
-      data: Record<string, any>;
-      row?: string;
-      weekdayOccurrenceKey?: string;
-    };
-  }) {
+  async function CAltSheetRowDraft(props: { data: TAltSheetRowSaveData }) {
     const { row } = await database.C({
       location: "alt-sheet-rows/draft",
       data: props.data,

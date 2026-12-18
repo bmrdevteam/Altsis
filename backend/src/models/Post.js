@@ -236,6 +236,15 @@ const postSchema = mongoose.Schema(
       type: String,
       required: true,
     },
+    // 제목·본문이 저장될 때마다 1씩 올라감. 편집 화면의 동시 수정 감지용.
+    revision: {
+      type: Number,
+      default: 0,
+    },
+    // 마지막으로 제목·본문을 저장한 사람 이름(충돌 안내용)
+    lastEditorName: {
+      type: String,
+    },
 
     // 게시글 유형
     postType: {

@@ -168,7 +168,13 @@ export const transformSpecialNodes = (editor: Editor): void => {
     }
 
     // $...$ 인라인 수식 → MathInline 노드 (텍스트 노드 단위)
-    if (mathInlineType && node.isText && node.text) {
+    if (
+      mathInlineType &&
+      node.isText &&
+      node.text &&
+      // 인라인 코드 안의 $...$는 수식이 아니다.
+      !node.marks.some((m) => m.type.name === "code")
+    ) {
       const text = node.text;
       const inlineMathRe = /\$([^$\n]+?)\$/g;
       let match: RegExpExecArray | null;
@@ -270,5 +276,19 @@ export const postprocessMarkdown = (md: string): string => {
     }
   );
 
+  result = unescapeCalloutMarkers(result);
+
   return result;
 };
+
+/**
+ * 인용문 첫머리의 콜아웃 표시(> [!NOTE] 등)는 저장할 때 대괄호가 이스케이프되어
+ * 게시글 보기에서 상자로 보이지 않게 된다. 표시 자리만 원래대로 돌린다.
+ */
+export const unescapeCalloutMarkers = (md: string): string =>
+  md.replace(
+    /(^|\n)((?:>[ \t]?)+[ \t]*)\\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\\]/gi,
+    (_m, prefix: string, quote: string, type: string) =>
+      `${prefix}${quote}[!${type}]`
+  );
+
