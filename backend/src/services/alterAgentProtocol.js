@@ -682,7 +682,7 @@ export const runAgentLoop = async ({
     }
   };
 
-  emit("step", { message: "요청을 확인하는 중..." });
+  emit("step", { message: "요청을 확인하는 중...", transient: true });
 
   const limit = Math.max(0, Number(maxToolSteps) || 0);
 

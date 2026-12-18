@@ -130,10 +130,6 @@ test("생각 과정 단계 줄을 화면에 보낸 문구 그대로 답과 함�
   const toolDone = res.writes.find((w) => w.startsWith("event: tool") && w.includes('"done"'));
   expect(toolDone).toContain('"text":"학생 명단: 12명"');
   expect(mockAppend).toHaveBeenCalledTimes(1);
-  expect(mockAppend.mock.calls[0][0].thinking).toEqual([
-    "설정 확인 중...",
-    "요청 살피는 중...",
-    "학생 명단 조회 중…",
-    "학생 명단: 12명",
-  ]);
+  // 진행 중 줄은 같은 도구의 결과 줄로 바뀌고, 잠깐 줄(설정 확인 중)은 다음 줄이 오면 빠진다.
+  expect(mockAppend.mock.calls[0][0].thinking).toEqual(["요청 살피는 중...", "학생 명단: 12명"]);
 });
