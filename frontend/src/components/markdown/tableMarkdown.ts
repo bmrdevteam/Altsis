@@ -109,6 +109,38 @@ export const isPipeTableSerializable = (node: PMNode): boolean => {
   return true;
 };
 
+const DELIMITER_BY_ALIGN: Record<string, string> = {
+  left: ":---",
+  center: ":---:",
+  right: "---:",
+};
+
+/** 머리 행 칸의 cellAlign으로 GFM 구분 줄(---, :---:, ---:)을 만든다. */
+export const pipeDelimiters = (headerRow: PMNode): string[] => {
+  const out: string[] = [];
+  headerRow.forEach((cell) => {
+    out.push(DELIMITER_BY_ALIGN[String(cell.attrs.cellAlign)] || "---");
+  });
+  return out;
+};
+
+/**
+ * 파이프 표는 열마다 정렬이 하나뿐이다. 같은 열에서 칸마다 정렬이 다르면
+ * HTML 표로 써야 정렬을 잃지 않는다.
+ */
+export const hasMixedColumnAlign = (node: PMNode): boolean => {
+  const byColumn: Array<string | null> = [];
+  let mixed = false;
+  node.forEach((row, _p, rowIndex) => {
+    row.forEach((cell, _p2, col) => {
+      const align = (cell.attrs.cellAlign as string | null) || null;
+      if (rowIndex === 0) byColumn[col] = align;
+      else if ((byColumn[col] ?? null) !== align) mixed = true;
+    });
+  });
+  return mixed;
+};
+
 const writeTableAsHtml = (state: any, node: PMNode) => {
   const html = getHTMLFromFragment(Fragment.from(node), node.type.schema);
   state.write(String(html || "").trim());
@@ -129,9 +161,7 @@ const writePipeTable = (state: any, node: PMNode) => {
     state.write(" |");
     state.ensureNewLine();
     if (!i) {
-      const delimiterRow = Array.from({ length: row.childCount })
-        .map(() => "---")
-        .join(" | ");
+      const delimiterRow = pipeDelimiters(row).join(" | ");
       state.write(`| ${delimiterRow} |`);
       state.ensureNewLine();
     }
@@ -149,7 +179,11 @@ export const StyledTable = Table.extend({
     return {
       markdown: {
         serialize(state: any, node: PMNode, _parent: any) {
-          if (tableHasCellStyles(node) || !isPipeTableSerializable(node)) {
+          if (
+            tableHasCellStyles(node) ||
+            !isPipeTableSerializable(node) ||
+            hasMixedColumnAlign(node)
+          ) {
             writeTableAsHtml(state, node);
             return;
           }
