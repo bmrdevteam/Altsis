@@ -19,6 +19,7 @@ import {
   hasSubmittedOccurrence,
 } from "./weekdaySchedule.js";
 import { resolveAltBoardRole } from "./boards.js";
+import { boardViewer } from "./boardViewer.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 
 export {
@@ -41,11 +42,11 @@ export {
  * 명시적 altBoardRole이 없으면 실제 보드 멤버를 respondent로 본다.
  * @param {Object} board - Board 문서 (altBoardRole Map 포함)
  * @param {Object} user - 사용자 객체
- * @param {string|null} [schoolRole] teacher|student|manager
+ * @param {{ allowed?: boolean, role?: string|null }|string|null} [schoolRole] 보드 판정 결과 또는 학교 역할(services/boardViewer.js)
  * @returns {string|null} "admin" | "writer" | "respondent" | null
  */
 export const getAltBoardRole = (board, user, schoolRole = null) =>
-  resolveAltBoardRole(board, user, schoolRole);
+  boardViewer(schoolRole).allowed ? resolveAltBoardRole(board, user, boardViewer(schoolRole).role) : null;
 
 /**
  * 목록용 unreadResponseCount 해석.
@@ -134,25 +135,20 @@ export const normalizeFormAccess = (access) => {
 /**
  * @param {Object} access
  * @param {Object} user
- * @param {string|null} [schoolRole] teacher|student|manager
+ * @param {{ allowed?: boolean, role?: string|null }|string|null} [schoolRole] 보드 판정 결과 또는 학교 역할(services/boardViewer.js)
  * @returns {boolean}
  */
 export const userMatchesAccessList = (access, user, schoolRole, schoolRef) => {
   if (!access || !user) return false;
   const users = access.users || [];
   const uid = user._id != null ? String(user._id) : "";
-  if (
-    users.some(
-      (u) => String(u.user) === uid || (user.userId && u.userId === user.userId)
-    )
-  ) {
-    return true;
-  }
+  if (users.some((u) => String(u.user) === uid || (user.userId && u.userId === user.userId))) return true;
   const g = access.groups || {};
   if (g.manager && isSchoolManager(user, schoolRef)) {
     return true;
   }
-  if (schoolRole && schoolRole !== "manager" && g[schoolRole]) return true;
+  const { role } = boardViewer(schoolRole);
+  if (role && role !== "manager" && g[role]) return true;
   return false;
 };
 
@@ -168,7 +164,7 @@ export const isFormStaff = (form, board, user) => {
 /**
  * 양식 접근(목록·열람). staff·작성 권한·멤버.
  * 제출·할 일은 {@link isFormRespondent}.
- * @param {string|null} [schoolRole]
+ * @param {{ allowed?: boolean, role?: string|null }|string|null} [schoolRole] 보드 판정 결과 또는 학교 역할(services/boardViewer.js)
  */
 export const isFormMember = (form, board, user, schoolRole = null) => {
   if (isFormStaff(form, board, user)) return true;
@@ -186,7 +182,7 @@ export const isFormMember = (form, board, user, schoolRole = null) => {
 /**
  * 제출·할 일·미제출 대상. staff·작성 권한 우회 없음.
  * 멤버 미지정이면 보드 역할이 있는 사람.
- * @param {string|null} [schoolRole]
+ * @param {{ allowed?: boolean, role?: string|null }|string|null} [schoolRole] 보드 판정 결과 또는 학교 역할(services/boardViewer.js)
  */
 export const isFormRespondent = (form, board, user, schoolRole = null) => {
   if (!user || !getAltBoardRole(board, user, schoolRole)) return false;
@@ -201,7 +197,7 @@ export const isFormRespondent = (form, board, user, schoolRole = null) => {
 
 /**
  * 기록 전체 보기·시트 관리. 미지정이면 보드 admin/writer.
- * @param {string|null} [schoolRole]
+ * @param {{ allowed?: boolean, role?: string|null }|string|null} [schoolRole] 보드 판정 결과 또는 학교 역할(services/boardViewer.js)
  */
 export const canViewAllRows = (form, board, user, schoolRole = null) => {
   if (isFormStaff(form, board, user)) return true;
