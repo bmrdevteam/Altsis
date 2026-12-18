@@ -1,1 +1,1 @@
-/alter-eval set=regress only=rg-steps-batched,rg-steps-three,rg-steps-board-three
+/alter-eval set=regress only=rg-steps-board-three,rg-steps-three,rg-steps-batched
