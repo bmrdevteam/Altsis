@@ -145,7 +145,7 @@ export const whyTag = (why) => {
 /** 떨어진 문제가 부른 도구 차례: 이름과 오류 코드, 오류면 까닭 표만(답·도구 결과 글은 넣지 않는다). */
 const toolTrail = (r) =>
   (r.turns || [])
-    .flatMap((t) => [...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}${whyTag(x.summary)}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
+    .flatMap((t) => [...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}${whyTag(x.why)}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
     .map((x) => cut(String(x), 90))
     .slice(0, 20);
 

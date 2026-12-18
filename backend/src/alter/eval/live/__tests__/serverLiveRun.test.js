@@ -34,7 +34,7 @@ describe("오류 도구의 까닭 표(#1927)", () => {
   });
 
   it("떨어진 문제의 도구 차례에 까닭 표를 붙인다", () => {
-    const doc = { _id: "r3", set: "regress", status: "done", caseIds: ["b"], results: [{ id: "b", pass: false, alt: 1, tokens: 1, turns: [{ tools: [{ name: "manage_board", code: "INVALID_INPUT", summary: "쓸 수 없는 인자입니다: visibility." }] }] }] };
+    const doc = { _id: "r3", set: "regress", status: "done", caseIds: ["b"], results: [{ id: "b", pass: false, alt: 1, tokens: 1, turns: [{ tools: [{ name: "manage_board", code: "INVALID_INPUT", summary: "하지 않음", why: "쓸 수 없는 인자입니다: visibility." }] }] }] };
     expect(summaryView(doc).failures[0].calls[0]).toMatch(/^manage_board:INVALID_INPUT\(visibility,#[0-9a-f]{6}\)$/);
   });
 });
