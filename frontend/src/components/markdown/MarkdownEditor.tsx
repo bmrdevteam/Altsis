@@ -80,6 +80,12 @@ type Props = {
   onDraftRestore?: (data: { content: string; title?: string }) => void;
   searchMentionUsers?: (query: string) => Promise<any[]>;
   toolbarMoreItems?: MoreMenuItem[];
+  /**
+   * 사용자가 직접 내용을 고쳤을 때 부른다(입력, 붙여넣기, 마크다운 창 입력, 임시 저장 복원).
+   * 불러온 값을 넣거나 유튜브·수식 변환처럼 프로그램이 바꾼 경우는 부르지 않는다.
+   * 나가기 경고처럼 "고친 게 있는지"를 알아야 하는 곳에서 쓴다.
+   */
+  onUserEdit?: () => void;
 };
 
 type ViewMode = "wysiwyg" | "split";
@@ -104,7 +110,10 @@ const MarkdownEditor = ({
   onDraftRestore,
   searchMentionUsers,
   toolbarMoreItems,
+  onUserEdit,
 }: Props) => {
+  const onUserEditRef = useRef(onUserEdit);
+  onUserEditRef.current = onUserEdit;
   const [viewMode, setViewMode] = useState<ViewMode>("wysiwyg");
   const [showImageDialog, setShowImageDialog] = useState(false);
   const [showYouTubeDialog, setShowYouTubeDialog] = useState(false);
@@ -228,7 +237,14 @@ const MarkdownEditor = ({
         return true;
       },
     },
-    onUpdate: ({ editor: ed }) => {
+    onUpdate: ({ editor: ed, transaction }) => {
+      // addToHistory=false는 불러오기·특수 노드 변환 같은 프로그램 변경이다.
+      if (
+        transaction?.docChanged &&
+        transaction.getMeta("addToHistory") !== false
+      ) {
+        onUserEditRef.current?.();
+      }
       const md = postprocessMarkdown(getMarkdownFromEditor(ed));
       lastEmittedRef.current = md;
       onChange(md);
@@ -427,6 +443,7 @@ const MarkdownEditor = ({
 
   const handleDraftRestore = () => {
     const data = restoreDraft();
+    if (data) onUserEditRef.current?.();
     if (data && onDraftRestore) {
       onDraftRestore({ content: data.content, title: data.title });
     } else if (data) {
@@ -509,6 +526,7 @@ const MarkdownEditor = ({
 
   const handleSourceChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      onUserEditRef.current?.();
       onChange(e.target.value);
     },
     [onChange]

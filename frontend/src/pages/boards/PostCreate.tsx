@@ -28,6 +28,8 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import { MarkdownEditor } from "components/markdown";
 import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
+import useLeaveGuard, { LEAVE_MESSAGE } from "hooks/useLeaveGuard";
+import { postConflictMessage, readPostConflict } from "utils/postConflict";
 
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
 import { TAltForm } from "types/altForm";
@@ -102,6 +104,14 @@ const PostCreate = ({
     importRef.current?.importedMarkdown || ""
   );
 
+  // 나가기 경고용: 본문을 사용자(또는 Alter)가 고쳤는지. 불러오기·변환으로 바뀐 것은 세지 않는다.
+  const contentEditedRef = useRef(false);
+  const markContentEdited = () => {
+    contentEditedRef.current = true;
+  };
+  // 동시 수정 감지용: 편집을 시작할 때의 revision
+  const baseRevisionRef = useRef(0);
+
   useRegisterAlterDocument({
     enabled: !!boardId,
     label: board?.name ? `${board.name} · 문서` : "문서 작성",
@@ -109,7 +119,10 @@ const PostCreate = ({
     boardName: board?.name,
     getDocument: () => ({ title, content }),
     setTitle,
-    setContent,
+    setContent: (next: string) => {
+      markContentEdited();
+      setContent(next);
+    },
   });
 
   // 읽기 권한: 특정 대상만 설정 여부
@@ -173,8 +186,45 @@ const PostCreate = ({
 
   const isEditMode = !!postId;
 
+  // 제목·첨부·읽기 권한은 불러온 직후 값과 비교한다(본문은 contentEditedRef).
+  const metaSnapshot = () =>
+    JSON.stringify({
+      title,
+      attachments: attachments.map((a) => a.key || a.url),
+      useSpecificPermission,
+      permissionRead,
+    });
+  const baselineRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isLoading && baselineRef.current === null) {
+      baselineRef.current = metaSnapshot();
+    }
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const savedRef = useRef(false);
+  // 같은 화면에서 다른 글로 바뀌면 기준을 새로 잡는다
+  useEffect(() => {
+    savedRef.current = false;
+    contentEditedRef.current = false;
+    baselineRef.current = null;
+  }, [postId]);
+  const isDirty = () => {
+    if (isLoading || savedRef.current) return false;
+    if (!isEditMode) {
+      // 새 글: 쓴 것이 하나라도 있으면
+      return !!(title.trim() || content.trim() || attachments.length);
+    }
+    return (
+      contentEditedRef.current ||
+      (baselineRef.current !== null && metaSnapshot() !== baselineRef.current)
+    );
+  };
+  useLeaveGuard(isDirty, !isLoading);
+
   const goDocsList = () => {
     if (onBack) {
+      // 화면 안에 끼워 쓸 때는 주소가 바뀌지 않으므로 여기서 묻는다.
+      if (isDirty() && !window.confirm(LEAVE_MESSAGE)) return;
       onBack();
       return;
     }
@@ -231,6 +281,7 @@ const PostCreate = ({
 
           if (postRes?.post) {
             const post: TPost = postRes.post;
+            baseRevisionRef.current = post.revision ?? 0;
             setTitle(post.title);
             setIsDraft(!!post.isDraft);
             // S3 서명 URL → 만료되지 않는 리다이렉트 URL로 변환
@@ -665,16 +716,31 @@ const PostCreate = ({
         visibility === "keep" ? isDraft : visibility === "private";
 
       if (isEditMode && postId) {
-        await PostAPI.UPost({
-          params: { _id: postId },
-          data: {
-            title: title.trim(),
-            content: content.trim(),
-            attachments,
-            permissionRead: useSpecificPermission ? permissionRead : null,
-            isDraft: asDraft,
-          },
-        });
+        const data = {
+          title: title.trim(),
+          content: content.trim(),
+          attachments,
+          permissionRead: useSpecificPermission ? permissionRead : null,
+          isDraft: asDraft,
+          baseRevision: baseRevisionRef.current,
+        };
+        let saved;
+        try {
+          saved = await PostAPI.UPost({ params: { _id: postId }, data });
+        } catch (err) {
+          const conflict = readPostConflict(err);
+          if (!conflict) throw err;
+          if (!window.confirm(postConflictMessage(conflict))) return;
+          saved = await PostAPI.UPost({
+            params: { _id: postId },
+            data: { ...data, force: true },
+          });
+        }
+        baseRevisionRef.current =
+          saved?.post?.revision ?? baseRevisionRef.current;
+        // 저장한 내용이 새 기준
+        contentEditedRef.current = false;
+        baselineRef.current = metaSnapshot();
         if (boardId) {
           localStorage.removeItem(`editor-draft-${boardId}-${postId || "new"}`);
         }
@@ -701,6 +767,8 @@ const PostCreate = ({
         if (boardId) {
           localStorage.removeItem(`editor-draft-${boardId}-new`);
         }
+        // 저장했으니 편집 화면으로 옮길 때 묻지 않는다
+        savedRef.current = true;
         setIsDraft(asDraft);
         if (asDraft) {
           alert("저장되었습니다.");
@@ -876,6 +944,7 @@ const PostCreate = ({
           <MarkdownEditor
             value={content}
             onChange={setContent}
+            onUserEdit={markContentEdited}
             placeholder="마크다운 형식으로 작성할 수 있습니다."
             minHeight="400px"
             onImageUpload={handleEditorImageUpload}
