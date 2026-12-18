@@ -51,6 +51,11 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
     expect(described.card.fields).toEqual(expect.arrayContaining([{ label: "보드 이름", value: "53R 보드" }, { label: "설명", value: "53R 뮤즈 시나리오 점검용" }]));
     const mixed = await manageBoard.propose(ctx(), { action: "create", name: "국어", people: ["김하늘"] });
     expect(mixed.summary).toMatch(/만든 뒤에 사람을/);
+    // #1927: 만들 이름을 board 칸에 적어도 그 이름으로 만든다(되돌려 다시 부르면 남은 단계가 빠졌다).
+    const inBoard = await manageBoard.propose(ctx(), { action: "create", board: "[측정] 단계 보드", description: "단계 점검" });
+    expect(inBoard.summary).toMatch(/^「\[측정\] 단계 보드」를 새 보드로 만듭니다/);
+    expect(inBoard.input).toMatchObject({ action: "create", name: "[측정] 단계 보드", description: "단계 점검" });
+    expect(inBoard.input.board).toBeUndefined();
   });
 
   test("이름 바꾸기는 지금 이름과 다를 때만, 기본 보드는 막는다", async () => {
