@@ -424,7 +424,7 @@ export const findUsers = async (req, res) => {
       return res.status(scope.status).send({ message: PERMISSION_DENIED });
     }
     const users = await User(academyId).find(scope.query).lean();
-    return res.status(200).send({ users: usersForViewer(req.user, users) });
+    return res.status(200).send({ users: usersForViewer(req.user, users, { schoolRef: req.query.sid }) });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
