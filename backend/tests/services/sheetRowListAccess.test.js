@@ -20,9 +20,9 @@ jest.mock("../../src/models/index.js", () => ({
   AltForm: mockModel("AltForm"),
   Board: mockModel("Board"),
 }));
-jest.mock("../../src/services/boards.js", () => ({
-  getUserRoleInSeason: async () => null,
-  isSeasonScopedBoard: () => false,
+// 보드 판정(학기 확인) 자체는 boardAccess 시험이 본다.
+jest.mock("../../src/services/boardAccess.js", () => ({
+  boardAccess: async () => ({ allowed: true, role: null, canRead: true, canWrite: false }),
 }));
 // 역할 판정 자체는 services/altForms.js 시험이 본다. 여기서는 사용자에 붙인 표시로 흉내 낸다.
 jest.mock("../../src/services/altForms.js", () => ({
