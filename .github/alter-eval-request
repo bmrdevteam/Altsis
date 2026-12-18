@@ -1,2 +1,2 @@
-/alter-eval export=6b252f67fd0cba985ef862d2
-# 빈 기안 스레드 회차(rg-steps-board-three) 답을 봉인해 꺼냄: 도구 오류 까닭 보기(#2076, 0 Alt)
+/alter-eval set=regress only=rg-steps-board-three
+# 보드 세 단계: 도구 오류 까닭 보기(#2076 뒤)
