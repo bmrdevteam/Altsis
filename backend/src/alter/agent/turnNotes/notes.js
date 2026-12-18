@@ -97,7 +97,7 @@ export const TURN_NOTES = [
   { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },
   { id: "sender", when: "학생·학부모가 보낸 글을 붙여 넣음(미리 읽음)", text: (t) => t.senderNote },
   { id: "course-progress", when: "다음 차시 자료를 이어 쓰라는 말(진도 미리 읽음)", text: (t) => t.progressNote },
-  { id: "board-address", when: "이름을 말한 보드의 주소를 물음(미리 읽음, #1189)", text: (t) => t.boardAddressNote || "" },
+  { id: "board-address", when: "이름을 말한 보드의 주소를 물음(#1189)·화면 밖 신청서·기안의 낼 양식(미리 읽음)", text: (t) => t.boardAddressNote || "" },
   { id: "my-ai-usage", when: "오늘 내 Alt 사용량·일일 한도를 물음(미리 읽음, #1380)", text: (t) => t.aiUsageNote || "" },
   { id: "other-school", when: "요청에 지금 학교가 아닌 다른 학교 이름이 나옴(미리 읽음, #1381)", text: (t) => t.otherSchoolNote || "" },
   {

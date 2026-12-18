@@ -9,6 +9,7 @@ import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
 import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
 import { carriedImagesApply } from "../core/turnImages.js";
 import { loadBoardAddressSeed } from "../tools/lib/namedBoards.js";
+import { loadFilingSeed } from "../tools/lib/filingSeed.js";
 import { loadMyAiUsageNote } from "../tools/lib/myAiUsage.js";
 import { loadOtherSchoolNote } from "../tools/lib/otherSchool.js";
 import { loadMoveBoards } from "../tools/lib/moveBoards.js";
@@ -42,7 +43,12 @@ export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx 
     // 화면 쪽이 사진 읽기를 약속으로 넘긴다(services/alterAgent.js). 실패하면 사진 없이 돈다.
     Promise.resolve(input.images || []).catch(() => []),
     // 보드 주소를 물으면 말한 보드의 주소를 미리 찾아 둔다(#1189). 호출자가 넘기면(평가·테스트) 그 값을 쓴다.
-    input.boardAddressSeed !== undefined ? input.boardAddressSeed : student ? null : loadBoardAddressSeed(ctx, input.message),
+    // 화면 밖 신청서·기안이면 낼 양식을 찾아 둔다(tools/lib/filingSeed.js). 실패하면 모델이 find_my_form으로 찾는다.
+    input.boardAddressSeed !== undefined
+      ? input.boardAddressSeed
+      : student
+        ? null
+        : loadBoardAddressSeed(ctx, input.message).then((board) => board || loadFilingSeed({ ctx: toolCtx, message: input.message, tools }).catch(() => null)),
     // 두 기억 저장소 개수(#1357 #1361). 기억을 넘긴 호출자(평가·테스트)는 넘긴 값만 쓴다.
     typeof input.memory === "string" ? null : loadMemoryCounts(ctx),
     // 오늘 내 Alt 사용량·한도를 물으면 화면 상태와 같은 값을 미리 읽는다(#1380).
