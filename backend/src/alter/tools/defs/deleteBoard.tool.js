@@ -20,11 +20,15 @@ const idText = (value) => String(value?._id ?? value ?? "");
 const loadBoards = (ctx) => (ctx.deps?.loadManagedBoards || ((one) => loadManageableBoards(one, { check: canManageBoard })))(ctx);
 const FORBIDDEN = "이 보드를 지울 권한이 없습니다. 보드를 만든 사람·보드 관리자·학교 관리자만 지울 수 있습니다.";
 
-/** 함께 지워지는 것의 수. 컨트롤러가 지우는 범위(그 보드의 글 전체·활동 전체·응답 줄)와 같게 센다. */
+/**
+ * 함께 지워지는 것의 수. 화면에 남아 있는 것만 센다: 글 지우기는 isActive를 끄는 것뿐이라(posts.remove) 전에는 이미 지운 글까지
+ * 「함께 지워진다」고 셌다(#1914 52R·61R·62R). 컨트롤러는 남은 줄도 함께 치우지만 사용자가 잃는 것은 화면에 있던 것이다.
+ */
+export const liveIn = (board) => ({ board: board._id, isActive: { $ne: false } });
 export const countBoardLoss = async (ctx, board) => {
   if (ctx.deps?.countBoardLoss) return ctx.deps.countBoardLoss(board);
   const { AltForm, AltSheetRow, Post } = await import("../../../models/index.js");
-  const where = { board: board._id };
+  const where = liveIn(board);
   const [posts, forms, responses] = await Promise.all([
     Post(ctx.academyId).countDocuments(where),
     AltForm(ctx.academyId).countDocuments(where),
@@ -87,13 +91,14 @@ const deleteBoard = defineTool({
     const name = boardLabel(board);
     const empty = !loss.posts && !loss.forms;
     return {
-      summary: `「${name}」 보드를 지웁니다. ${empty ? "보드에 글과 활동이 없습니다." : `글 ${loss.posts}개와 활동 ${loss.forms}개(응답 ${loss.responses}건)가 함께 지워집니다.`} 되돌릴 수 없습니다.`,
+      summary: `「${name}」 보드를 지웁니다.${board.description ? ` 설명: 「${board.description}」.` : " 설명은 비어 있습니다."} ${empty ? "보드에 글과 활동이 없습니다." : `글 ${loss.posts}개와 활동 ${loss.forms}개(응답 ${loss.responses}건)가 함께 지워집니다.`} 되돌릴 수 없습니다.`,
       input: { board: idText(board) },
       pin: stamp(board, loss),
       card: {
         danger: true,
         fields: [
           { label: "보드", value: name },
+          { label: "설명", value: board.description || "(없음)" },
           { label: "함께 지워지는 글", value: `${loss.posts}개` },
           { label: "함께 지워지는 활동", value: `${loss.forms}개(응답 ${loss.responses}건)` },
         ],
