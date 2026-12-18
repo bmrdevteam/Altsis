@@ -75,6 +75,19 @@ describe("쓰기 도구 인자의 남은 일 칸", () => {
     expect(ctx.nextSteps).toEqual([]);
   });
 
+  it("카드 전에 돌려보내진 호출의 남은 일은 다시 부르며 비워도 이어 받고, 카드가 난 뒤에는 그러지 않는다(#1927)", () => {
+    const writeTurn = { issued: false };
+    const steps = [{ tool: "write_post", quote: "글 올리고" }];
+    splitNextSteps({ action: "create", visibility: "private", next_steps: steps }, { writeTurn }); // 돌려보내진 첫 호출(호출마다 ctx는 새로 복사)
+    const retry = { writeTurn };
+    expect(splitNextSteps({ action: "create", next_steps: [] }, retry)).toEqual({ action: "create" });
+    expect(retry.nextSteps).toEqual([{ tool: "write_post", purpose: "글 올리고", quote: "글 올리고" }]);
+    writeTurn.issued = true;
+    const later = { writeTurn };
+    splitNextSteps({ action: "edit", next_steps: [] }, later);
+    expect(later.nextSteps).toEqual([]);
+  });
+
   it("남은 일에 공개가 있으면 새 글은 비공개 초안으로 만든다", () => {
     expect(publishesLater({ nextSteps: [{ tool: "write_post", quote: "공개로 바꿔 줘" }] })).toBe(true);
     expect(publishesLater({ nextSteps: [{ tool: "write_post", quote: "제목 바꿔 줘" }] })).toBe(false);
