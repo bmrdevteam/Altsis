@@ -54,3 +54,16 @@ describe("측정 회차 모델·추론 강도 덮어쓰기", () => {
     expect(credentialsForRunModel(academy, platform, "unknown-model")).toBeNull();
   });
 });
+
+describe("측정 턴의 제공자 오류", () => {
+  test("덮어쓴 턴에서만 까닭을 모으고 키 조각은 가린다", async () => {
+    const { noteRunError } = await import("../../src/services/aiRunOverride.js");
+    const err = Object.assign(new Error("x"), { status: 400, apiMessage: "Incorrect API key provided: sk-abc***xyz" });
+    expect(noteRunError(err)).toBe(err);
+    const seen = await withAiRunOverride({ effort: "low" }, async () => {
+      noteRunError(err);
+      return aiRunOverride().providerErrors;
+    });
+    expect(seen).toEqual(["400 Incorrect API key provided: sk-…"]);
+  });
+});
