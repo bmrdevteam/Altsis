@@ -63,6 +63,9 @@ describe("server-side Alter measurement runs", () => {
     expect(JSON.stringify(status)).not.toContain("모르겠어요");
     const detail = await runs.status({ academyId: "x", id: view.id, detail: true });
     expect(detail.detail[0].turns[0].answer).toBe("모르겠어요");
+    // detail=all(봉인해 따로 읽는 것)은 오류로 돌아온 도구의 까닭 글까지 준다.
+    const all = await runs.status({ academyId: "x", id: view.id, detail: "all" });
+    expect(all.detail.find((r) => r.id === "b").turns[0].tools).toEqual([{ name: "read_x", code: "NOT_FOUND", summary: "모르겠어요" }, { name: "w", code: "모르겠어요 글", summary: "" }]);
     expect(store.docs.get(view.id).results[0].packet).toBeUndefined();
   });
 
