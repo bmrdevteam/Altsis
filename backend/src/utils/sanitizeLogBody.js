@@ -2,7 +2,18 @@
  * 요청 로그에 남길 본문. 비밀값 이름의 필드는 깊이와 상관없이 가린다.
  * 너무 깊은 곳은 통째로 줄인다.
  */
-const SENSITIVE = new Set(["password", "pass", "token", "secret", "apikey", "aiapikey"]);
+const SENSITIVE = new Set([
+  "password",
+  "pass",
+  "token",
+  "secret",
+  "apikey",
+  "aiapikey",
+  "client_secret",
+  "access_token",
+  "refresh_token",
+  "code_verifier",
+]);
 const MAX_DEPTH = 4;
 
 export const sanitizeLogBody = (body, depth = 0) => {

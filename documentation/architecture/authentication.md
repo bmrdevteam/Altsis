@@ -67,6 +67,26 @@ Google 계정을 이용한 소셜 로그인 방식입니다.
 > [!NOTE]
 > Google OAuth를 사용하려면 사전에 관리자가 해당 사용자 계정의 `snsId.google` 필드에 Google 이메일을 등록해야 합니다.
 
+### 3. 외부 AI 앱(MCP) 인증
+
+`POST /api/ai/mcp`는 세션 쿠키를 보지 않고 `Authorization: Bearer`만 받습니다.
+
+| 방식 | 토큰 앞머리 | 만드는 곳 | 수명 |
+|------|------------|-----------|------|
+| 개인 접근 토큰 | `altsis_mcp_` | 설정 「AI 앱 연결」 | 90일 |
+| OAuth 2.1 (앱 로그인) | `altsis_oat_`(접근), `altsis_ort_`(리프레시) | 앱이 시작하고 Altsis 동의 화면에서 허용 | 접근 1시간, 리프레시 30일(쓸 때마다 바뀜), 연결 90일 |
+
+- 발급자(issuer)는 `{URL}/api/oauth`입니다. 화면(S3)과 API가 같은 주소라 `/api` 아래에 둡니다.
+  - 보호 자원 메타데이터: `/api/oauth/protected-resource` (MCP 401의 `WWW-Authenticate`가 `resource_metadata`로 가리킵니다)
+  - 인가 서버 메타데이터: `/api/oauth/.well-known/oauth-authorization-server`, `/api/oauth/.well-known/openid-configuration`
+  - 화면 주소 아래 `/.well-known/...`(RFC 8414·9728 기본 모양)도 백엔드가 답하지만, CloudFront가 그 경로를 백엔드로 보내야 닿습니다.
+- 앱 등록(RFC 7591)은 저장하지 않습니다. `client_id`는 서버 키로 서명한 값입니다. 서버 키는 `ALTER_OAUTH_KEY`, 없으면 `session_key`에서 떼어 냅니다(바꾸면 등록과 진행 중인 동의가 무효).
+- PKCE S256만 받습니다. 돌아갈 주소는 등록한 주소와 글자 그대로 같아야 하고, 이 컴퓨터(localhost) 주소만 포트를 보지 않습니다.
+- 동의 요청은 10분짜리 서명 값이고, 동의는 로그인 세션(sameSite strict)으로 `POST /api/oauth/consent`를 부릅니다.
+- 연결 하나는 학원 DB의 `AlterOAuthGrant` 문서 하나이고 코드·토큰은 해시만 둡니다. 코드를 두 번 쓰거나, 바뀐 리프레시 토큰을 1분 넘어 다시 쓰면 연결을 끊습니다.
+- 학원 MCP 스위치·역할·학기는 동의할 때와 MCP 요청마다 `resolveMcpAccess`로 다시 봅니다.
+- `/api/oauth` 요청은 로그에 본문과 주소 뒤 값을 남기지 않습니다.
+
 ### 인증 전략 비교
 
 | 항목 | 로컬 인증 | Google OAuth |

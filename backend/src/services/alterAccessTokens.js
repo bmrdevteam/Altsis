@@ -104,7 +104,7 @@ export const revokeAccessToken = async ({ academyId, user, id, now = new Date() 
  * 권한은 여기서 보지 않는다. 부르는 쪽이 resolveMcpAccess로 매번 다시 본다.
  */
 /** 연결된 학원 DB만(객체 기본 속성 이름과 루트 DB는 학원이 아니다). */
-const knownAcademy = (id) => id !== "root" && Object.prototype.hasOwnProperty.call(conn, id);
+export const knownAcademy = (id) => id !== "root" && Object.prototype.hasOwnProperty.call(conn, id);
 
 export const authenticateAccessToken = async (raw, { now = new Date() } = {}) => {
   const parsed = parseAccessToken(raw);

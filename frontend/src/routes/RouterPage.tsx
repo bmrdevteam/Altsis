@@ -1,11 +1,8 @@
-import { useEffect } from "react";
 import {
   BrowserRouter,
   Navigate,
-  Outlet,
   Route,
   Routes,
-  useLocation,
   useParams,
 } from "react-router-dom";
 
@@ -90,99 +87,13 @@ import ChooseAcademy from "pages/login/ChooseAcademy";
 import Dev from "pages/dev/Index";
 import Classrooms from "pages/dev/Classrooms";
 import UrlContextSync from "./UrlContextSync";
-
-/**
- * Hard-redirect SPA /sites/:academyId/* to backend public site URL
- * (served under /api so existing API proxies work in production).
- */
-const SitesPublicRedirect = () => {
-  const { academyId } = useParams<{ academyId: string }>();
-  const location = useLocation();
-
-  useEffect(() => {
-    if (!academyId) return;
-    const prefix = `/sites/${academyId}`;
-    let rest = location.pathname.startsWith(prefix)
-      ? location.pathname.slice(prefix.length)
-      : "";
-    rest = rest.replace(/^\/+/, "");
-    const base = (process.env.REACT_APP_SERVER_URL || "").replace(/\/$/, "");
-    const target = `${base}/api/sites/${encodeURIComponent(
-      academyId
-    )}/public/${rest}${location.search}${location.hash}`;
-    window.location.replace(target);
-  }, [academyId, location.pathname, location.search, location.hash]);
-
-  return null;
-};
-
-const LegacyRedirect = () => {
-  const { currentUser, currentSchool } = useAuth();
-  const location = useLocation();
-
-  if (currentUser?.academyId) {
-    const schoolId = homeSchoolId(currentUser, currentSchool);
-    if (schoolId) {
-      const homePath = `/${currentUser.academyId}/${schoolId}/`;
-
-      // If path is root "/" or just the academy slug (e.g., "/bmr"),
-      // redirect to home instead of appending to avoid bad paths like /bmr/bmrhs/bmr
-      const trimmedPath = location.pathname.replace(/^\/+|\/+$/g, "");
-      if (!trimmedPath || trimmedPath === currentUser.academyId) {
-        return <Navigate to={homePath} replace />;
-      }
-
-      const newPath = `/${currentUser.academyId}/${schoolId}${location.pathname}${location.search}${location.hash}`;
-      return <Navigate to={newPath} replace />;
-    }
-  }
-
-  // For unauthenticated users: if the path is a single segment (e.g., "/bmr"),
-  // treat it as an academy ID and redirect to its login page
-  const trimmedPath = location.pathname.replace(/^\/+|\/+$/g, "");
-  if (trimmedPath && !trimmedPath.includes("/")) {
-    return <Navigate to={`/${trimmedPath}/login`} replace />;
-  }
-
-  return <Navigate to="/login" replace />;
-};
-
-/**
- * Layout for top-level /admin routes (no school prefix).
- * If the user has a school, redirects to the prefixed URL.
- * If the user has no school (e.g. new academy admin), renders admin pages directly.
- */
-const AdminFallback = () => {
-  const { currentUser, currentSchool } = useAuth();
-  const location = useLocation();
-
-  if (!currentUser) return <Navigate to="/login" replace />;
-
-  // If user has a school available, redirect to the prefixed URL
-  const schoolId = homeSchoolId(currentUser, currentSchool);
-  if (schoolId) {
-    return (
-      <Navigate
-        to={`/${currentUser.academyId}/${schoolId}${location.pathname}${location.search}${location.hash}`}
-        replace
-      />
-    );
-  }
-
-  // No school — render admin pages directly (admin needs to create schools first)
-  if (!["admin", "manager"].includes(currentUser.auth)) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <Outlet />;
-};
-
-function HideOnPublicApp({ children }: { children: JSX.Element }) {
-  const { pathname } = useLocation();
-  if (pathname.startsWith("/apps/p/") || pathname.includes("/apps/p/")) return null;
-  if (pathname === "/style" || pathname.startsWith("/style/")) return null;
-  return children;
-}
+import {
+  AdminFallback,
+  HideOnPublicApp,
+  LegacyRedirect,
+  SitesPublicRedirect,
+} from "./redirects";
+import OAuthConsent from "pages/oauth/OAuthConsent";
 
 function RouterPage() {
   const { currentUser, currentSchool } = useAuth();
@@ -284,6 +195,7 @@ function RouterPage() {
             <Route path="guide" element={<Guide />} />
             <Route path="guide/*" element={<Guide />} />
             <Route path="style" element={<StylePreview />} />
+            <Route path="oauth/consent" element={<OAuthConsent />} />
 
             {/* ----------------------------------------------------- */}
 
