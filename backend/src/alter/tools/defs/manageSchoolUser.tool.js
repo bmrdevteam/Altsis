@@ -12,6 +12,7 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { canChangeSchoolLevel, schoolLevelOf } from "../../policy/schoolUserAccess.js";
 import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { loadSchoolUserRows } from "../lib/schoolUsers.js";
@@ -119,7 +120,7 @@ export default defineTool({
     "학교 관리자로 지정·해제(학교 등급 바꾸기): manage_school_user(아카데미 관리자만, 이름은 정확히 같은 것만, 대상이 헷갈리면 search_school_users로 먼저 확인). 아카데미 관리자로 올리기·소속 학교 넣고 빼기·비밀번호는 하지 않습니다(관리자 메뉴 「사용자」).",
   ],
   // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 아카데미 관리자의 채팅 턴에만 싣는다(runAlterAgent schoolLevelWriter).
-  include: (deps = {}) => deps.schoolLevelWriter === true && chatOnly(deps),
+  include: (deps = {}) => deps.schoolLevelWriter === true && chatOnly(deps) && wantsBoardWork(deps, "adminSetup"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: result.error === NOT_ADMIN ? "FORBIDDEN" : "INVALID_INPUT", summary: result.error };

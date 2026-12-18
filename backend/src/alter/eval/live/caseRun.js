@@ -18,6 +18,7 @@ export const costRowsOf = (done) =>
     in: Number(row?.in) || 0,
     out: Number(row?.out) || 0,
     cached: Number(row?.cached) || 0,
+    ...(Array.isArray(row?.names) ? { names: row.names.slice(0, 80).map((name) => String(name).slice(0, 60)) } : {}),
     ...(row?.chars ? { chars: { sys: Number(row.chars.sys) || 0, tools: Number(row.chars.tools) || 0, msgs: Number(row.chars.msgs) || 0 } } : {}),
   }));
 
@@ -30,6 +31,7 @@ export const turnRecord = (message, last) => {
     answer: String(done?.message ?? done?.text ?? ""),
     steps: last.steps || [],
     tools: last.tools || [],
+    ...(last.toolErrors?.length ? { toolErrors: last.toolErrors } : {}),
     confirmation: c
       ? { skill: c.skillId || c.skill, summary: c.summary, details: c.details, steps: c.steps }
       : undefined,

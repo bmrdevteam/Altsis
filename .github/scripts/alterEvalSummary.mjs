@@ -22,10 +22,14 @@ export const formatSummary = (run, { base = "" } = {}) => {
       lines.push(`| ${s.stage} | ${s.calls} | ${s.in} | ${s.cached} | ${s.out} | ${c ? `${c.sys}·${c.tools}·${c.msgs}` : "-"} |`);
     }
   }
+  const load = run.toolLoad || [];
+  if (load.length) {
+    lines.push("", "실렸지만 그 턴에 안 부른 도구 (모델 호출 기준, 많은 순):", "", load.map((t) => `\`${t.name}\` ${t.idle}/${t.loaded}(부른 턴 ${t.called})`).join(" · "));
+  }
   const failures = run.failures || [];
   if (failures.length) {
     lines.push("", `떨어진 문제 ${failures.length}개:`);
-    for (const f of failures.slice(0, 30)) lines.push(`- \`${f.id}\` (${f.alt} Alt) ${(f.reasons || []).join("; ")}`);
+    for (const f of failures.slice(0, 30)) lines.push(`- \`${f.id}\` (${f.alt} Alt) ${(f.reasons || []).join("; ")}${f.calls?.length ? ` · 부른 도구: ${f.calls.join(" → ")}` : ""}`);
     if (failures.length > 30) lines.push(`- …그 밖 ${failures.length - 30}개`);
   }
   lines.push("", `회차 id \`${run.id}\` · 답 원문은 시험 서버에서 로그인한 관리자만 봅니다${base ? ` (${base}/api/ai/alter/eval/runs/${run.id}?detail=1)` : ""}.`);
