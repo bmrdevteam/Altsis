@@ -407,7 +407,7 @@ export const myCoursesResult = (
     all.filter((c) => c?.teaches === false),
     userMessage
   );
-  if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤, 그대로 쓰세요): ${slots.join(" / ")}`);
+  if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤): ${slots.join(" / ").replace(/\.?$/, ".")} 이 교시 값을 그대로 쓰세요.`);
   const moves = blockMoveFacts(asked, all.filter((c) => c?.teaches !== false), dayEvents, weekDays);
   // 답장 초안이 받는 사람에게 "상대 선생님 일정도 확인해 보겠다"고 말했다(2026-12-12 8번). 그 선생님께 묻게 한다.
   if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")} 답장 초안에서는 이 칸이 되는지 받는 선생님께 직접 물으세요.`);

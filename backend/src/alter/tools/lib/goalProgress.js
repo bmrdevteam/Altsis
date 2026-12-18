@@ -64,8 +64,10 @@ export const goalProgressText = (goals = {}) => {
   const notes = [
     `이 계정(${roleName}) 목표 화면의 기록·보드 항목 ${count}개입니다. 목표 화면과 사이드바에 보이는 값과 같습니다.`,
     courseOn.length ? "수강 현황·개설 수업·담당 수업 항목(학점·평가 입력 등)은 목표 화면이 수업 목록에서 세므로 여기에 없습니다. 물으면 get_my_courses로 읽으세요." : "",
-    "사이드바에 어떤 항목을 띄울지는 사용자가 이 브라우저에서 고른 것이라 Alter가 볼 수 없습니다. 학교의 목표 표시 설정(manage_goal_display) 항목 수는 이 진행 값 수와 다르니 「목표 개수」로 섞어 답하지 마세요.",
   ].filter(Boolean);
+  // 답 쓰는 법은 Alter 채팅에게만 준다(answerGuide, MCP는 지운다).
+  const answerGuide =
+    "사이드바에 어떤 항목을 띄울지는 사용자가 이 브라우저에서 고른 것이라 Alter가 볼 수 없습니다. 학교의 목표 표시 설정(manage_goal_display) 항목 수는 이 진행 값 수와 다르니 「목표 개수」로 섞어 답하지 마세요.";
   const body = parts.length ? parts.join("\n") : "목표 화면에 보일 기록·보드 항목이 없습니다.";
-  return { summary: `[내 목표 진행]\n${body}\n${notes.join(" ")}`, count };
+  return { summary: `[내 목표 진행]\n${body}\n${notes.join(" ")}`, answerGuide, count };
 };
