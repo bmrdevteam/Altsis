@@ -2,6 +2,7 @@ import express from "express";
 const router = express.Router();
 import { isOwner, isOwAdmin, isOwAdManager } from "../middleware/auth.js";
 import * as academies from "../controllers/academies.js";
+import { updateLegacyDocumentViewer } from "../controllers/academyDocumentViewer.js";
 import { requireAcademyParamScope } from "../utils/academyScope.js";
 import * as users from "../controllers/users.js";
 import * as schools from "../controllers/schools.js";
@@ -31,6 +32,11 @@ router.put(
   "/:academyId/site-publish-enabled",
   isOwner,
   academies.updateSitePublishEnabled
+);
+router.put(
+  "/:academyId/legacy-document-viewer",
+  isOwner,
+  updateLegacyDocumentViewer
 );
 router.put(
   "/:academyId/email-notify",

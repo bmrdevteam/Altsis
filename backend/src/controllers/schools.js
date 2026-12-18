@@ -300,8 +300,8 @@ export const find = async (req, res) => {
             chatEnabled: (academy.chatEnabled ?? false) && plans.shift.enabled,
             boardEnabled: (academy.boardEnabled ?? true) && plans.shift.enabled,
             aiEnabled: (academy.aiEnabled ?? false) && plans.ctrl.enabled,
-            sitePublishEnabled:
-              (academy.sitePublishEnabled ?? false) && plans.shift.enabled,
+            sitePublishEnabled: (academy.sitePublishEnabled ?? false) && plans.shift.enabled,
+            legacyDocumentViewer: academy.legacyDocumentViewer === true,
             emailNotifyEnabled: academy.emailNotifyEnabled === true,
             alterSchedulesEnabled: academy.alterSchedulesEnabled === true,
             alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,
