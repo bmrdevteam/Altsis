@@ -73,7 +73,8 @@ const missingPart = (line, answer, only = null) => {
  * (#1460 재검증: 「이 수를 2026 2학기 교사 수로 쓰지 마세요.」가 사용자 답에 나옴).
  * 그래서 돌려보내기 전에 지시 문장은 빼고 사실 문장만 남긴다. 괄호 덧말은 문장 끝을 볼 때 무시한다.
  */
-const DIRECTIVE_ENDS = ["마세요", "하세요", "말고", "마십시오", "하십시오"];
+// 「…답하세요」「…따르세요」「…넣으세요」처럼 「세요」로 끝나면 모두 시키는 말이다(사실 문장은 「…입니다」).
+const DIRECTIVE_ENDS = ["세요", "말고", "십시오"];
 const sentenceEnd = (sentence) => sentence.replace(/[.!?。\s]+$/, "").replace(/\([^()]*\)$/, "").trim();
 export const isDirectiveSentence = (sentence) => {
   const end = sentenceEnd(String(sentence || ""));
