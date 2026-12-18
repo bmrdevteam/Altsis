@@ -205,8 +205,8 @@ export const allDetail = (doc) =>
     turns: (r.turns || []).map((t) => ({
       message: t.message,
       answer: cut(t.answer, 6000),
-      // 도구가 오류로 돌아오면 그 까닭 글까지(code·summary): 고치는 세션이 「INVALID_INPUT」만 보고는 원인을 모른다.
-      tools: (t.tools || []).map((x) => (x.code ? { name: x.name, code: x.code, summary: cut(x.summary, 400) } : x.name)),
+      // 도구가 오류로 돌아오면 그 까닭 글까지(code·summary, summary는 까닭 why가 있으면 그것): 고치는 세션이 「INVALID_INPUT」만 보고는 원인을 모른다.
+      tools: (t.tools || []).map((x) => (x.code ? { name: x.name, code: x.code, summary: cut(x.why || x.summary, 400) } : x.name)),
       ...(t.ask ? { ask: t.ask } : {}),
       ...(t.confirmation ? { card: { skill: t.confirmation.skill, summary: cut(t.confirmation.summary, 1500), details: t.confirmation.details, steps: t.confirmation.steps } } : {}),
       ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 4000) } } : {}),
