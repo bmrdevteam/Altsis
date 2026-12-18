@@ -6,7 +6,7 @@
 import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
-import { AltForm, AltFormDupCounter, AltSheet, AltSheetRow, Board, User, School } from "../models/index.js";
+import { AltForm, AltFormDupCounter, AltSheet, AltSheetRow, User, School } from "../models/index.js";
 import {
   getAltBoardRole,
   canRespondForm,
@@ -69,6 +69,7 @@ import {
   parseApprovalListQuery,
 } from "../utils/sheetApprovalList.js";
 import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
+import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } from "../utils/approvalListSearch.js";
 import { anyPendingApprovalCondition, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
 import { sheetRowFieldsProjection } from "../utils/sheetRowFields.js";
@@ -186,10 +187,8 @@ export const saveDraft = async (req, res) => {
       }
     }
 
-    const form = await AltForm(req.user.academyId).findById(req.body.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     // 서명·손그림·위치: 이 아카데미 양식 첨부·올바른 좌표만 받는다
     const specialAnswerError = sanitizeSpecialAnswers(
@@ -199,11 +198,6 @@ export const saveDraft = async (req, res) => {
     );
     if (specialAnswerError) {
       return res.status(400).send({ message: specialAnswerError });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
     }
 
     const schoolRole = await schoolRoleOf(
@@ -341,10 +335,8 @@ export const create = async (req, res) => {
       }
     }
 
-    const form = await AltForm(req.user.academyId).findById(req.body.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     // 서명·손그림·위치: 이 아카데미 양식 첨부·올바른 좌표만 받는다
     const specialAnswerError = sanitizeSpecialAnswers(
@@ -354,11 +346,6 @@ export const create = async (req, res) => {
     );
     if (specialAnswerError) {
       return res.status(400).send({ message: specialAnswerError });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
     }
     // 응답 권한 + 공개 기간 확인 (학교 역할 그룹 멤버십 반영)
     const schoolRole = await schoolRoleOf(
@@ -1118,15 +1105,9 @@ const resolveSheetRowListAccess = async (req) => {
     return { error: { status: 404, message: __NOT_FOUND("form") } };
   }
 
-  const form = await AltForm(req.user.academyId).findById(req.query.form).lean();
-  if (!form || !form.isActive) {
-    return { error: { status: 404, message: __NOT_FOUND("form") } };
-  }
-
-  const board = await Board(req.user.academyId).findById(form.board);
-  if (!board) {
-    return { error: { status: 404, message: __NOT_FOUND("board") } };
-  }
+  const loaded = await loadLiveFormBoard(req.user.academyId, req.query.form, { lean: true });
+  if (loaded.error) return { error: loaded.error };
+  const { form, board } = loaded;
 
   const schoolRole = await getUserRoleInSeason(
     req.user.academyId,
@@ -1288,7 +1269,7 @@ export const findMy = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
 
-    const board = await Board(req.user.academyId).findById(form.board);
+    const board = await findLiveBoard(req.user.academyId, form.board);
     const schoolRole = board
       ? await getUserRoleInSeason(
           req.user.academyId,
@@ -1345,7 +1326,7 @@ export const update = async (req, res) => {
       return res.status(400).send({ message: "저장본은 채점·승인할 수 없습니다." });
     }
 
-    const board = await Board(req.user.academyId).findById(row.board);
+    const board = await findLiveBoard(req.user.academyId, row.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -1574,15 +1555,8 @@ export const bulkApprove = async (req, res) => {
       return res.status(parsed.status).send({ message: parsed.message });
     }
 
-    const form = await AltForm(req.user.academyId).findById(parsed.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, parsed.form);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const schoolRole = await schoolRoleOf(
       req.user.academyId,
@@ -1696,7 +1670,7 @@ export const remove = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("row") });
     }
 
-    const board = await Board(req.user.academyId).findById(row.board);
+    const board = await findLiveBoard(req.user.academyId, row.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -1771,15 +1745,8 @@ export const createBulk = async (req, res) => {
       }
     }
 
-    const form = await AltForm(req.user.academyId).findById(req.body.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const schoolRole = await schoolRoleOf(
       req.user.academyId,
@@ -1824,15 +1791,8 @@ export const findSubmissionStatus = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("form") });
     }
 
-    const form = await AltForm(req.user.academyId).findById(req.query.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.query.form);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const schoolRole = await schoolRoleOf(
       req.user.academyId,
@@ -1888,15 +1848,8 @@ export const sendReminder = async (req, res) => {
       }
     }
 
-    const form = await AltForm(req.user.academyId).findById(req.body.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const schoolRole = await schoolRoleOf(
       req.user.academyId,
@@ -1981,15 +1934,8 @@ export const findAvailableOptions = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("field") });
     }
 
-    const form = await AltForm(req.user.academyId).findById(req.query.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.query.form);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const schoolRole = await schoolRoleOf(
       req.user.academyId,
@@ -2195,15 +2141,8 @@ export const importCsv = async (req, res) => {
       }
     }
 
-    const form = await AltForm(req.user.academyId).findById(req.body.form);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const schoolRole = await schoolRoleOf(
       req.user.academyId,
@@ -2260,7 +2199,7 @@ export const findPendingApprovals = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("board") });
     }
 
-    const board = await Board(req.user.academyId).findById(req.query.board);
+    const board = await findLiveBoard(req.user.academyId, req.query.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -2479,7 +2418,7 @@ export const findById = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("row") });
     }
 
-    const board = await Board(req.user.academyId).findById(row.board);
+    const board = await findLiveBoard(req.user.academyId, row.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -2580,7 +2519,7 @@ export const updateAssessment = async (req, res) => {
       return res.status(400).send({ message: "평가 모드가 아닌 양식입니다." });
     }
 
-    const board = await Board(req.user.academyId).findById(row.board);
+    const board = await findLiveBoard(req.user.academyId, row.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }

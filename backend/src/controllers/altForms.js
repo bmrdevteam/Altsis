@@ -5,13 +5,14 @@
  */
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
-import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, Board, CalendarEvent } from "../models/index.js";
+import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, CalendarEvent } from "../models/index.js";
 import { AltApp } from "../models/AltApp.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
 import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { syncFormCalendar } from "../services/altFormCalendar.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
+import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { isOnBoardActivityList } from "../services/boardActivityList.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
@@ -257,8 +258,8 @@ export const create = async (req, res) => {
       }
     }
 
-    const board = await Board(req.user.academyId).findById(req.body.board);
-    if (!board || !board.isActive) {
+    const board = await findLiveBoard(req.user.academyId, req.body.board);
+    if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
 
@@ -367,15 +368,8 @@ export const find = async (req, res) => {
   try {
     /* RAltForm */
     if (req.params._id) {
-      const form = await AltForm(req.user.academyId).findById(req.params._id);
-      if (!form || !form.isActive) {
-        return res.status(404).send({ message: __NOT_FOUND("form") });
-      }
-
-      const board = await Board(req.user.academyId).findById(form.board);
-      if (!board) {
-        return res.status(404).send({ message: __NOT_FOUND("board") });
-      }
+      const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
+      if (error) return res.status(error.status).send({ message: error.message });
 
       const schoolRole = await getUserRoleInSeason(
         req.user.academyId,
@@ -412,7 +406,7 @@ export const find = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("board") });
     }
 
-    const board = await Board(req.user.academyId).findById(req.query.board);
+    const board = await findLiveBoard(req.user.academyId, req.query.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -492,15 +486,8 @@ export const find = async (req, res) => {
  */
 export const update = async (req, res) => {
   try {
-    const form = await AltForm(req.user.academyId).findById(req.params._id);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     if (!canModifyForm(form, board, req.user)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -640,15 +627,8 @@ export const remove = async (req, res) => {
  */
 export const exportForm = async (req, res) => {
   try {
-    const form = await AltForm(req.user.academyId).findById(req.params._id);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
+    if (error) return res.status(error.status).send({ message: error.message });
     if (!canModifyForm(form, board, req.user)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
@@ -719,8 +699,8 @@ export const importForm = async (req, res) => {
       }
     }
 
-    const board = await Board(req.user.academyId).findById(req.body.board);
-    if (!board || !board.isActive) {
+    const board = await findLiveBoard(req.user.academyId, req.body.board);
+    if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
 
@@ -820,7 +800,7 @@ export const duplicate = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
 
-    const board = await Board(req.user.academyId).findById(original.board);
+    const board = await findLiveBoard(req.user.academyId, original.board);
     if (!board) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -867,15 +847,8 @@ export const duplicate = async (req, res) => {
  */
 export const markSheetOpened = async (req, res) => {
   try {
-    const form = await AltForm(req.user.academyId).findById(req.params._id);
-    if (!form || !form.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("form") });
-    }
-
-    const board = await Board(req.user.academyId).findById(form.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const schoolRole = await getUserRoleInSeason(
       req.user.academyId,
