@@ -1,2 +1,2 @@
-/alter-eval set=baseline effort=xhigh
-# luna 추론 강도 6단계 측정(사용자 「6단계 전부」, 학원 설정 luna, 오늘만 상한 1400 Alt): xhigh
+/alter-eval set=baseline effort=max
+# luna 추론 강도 6단계 측정(사용자 「6단계 전부」, 학원 설정 luna, 오늘만 상한 1400 Alt): max
