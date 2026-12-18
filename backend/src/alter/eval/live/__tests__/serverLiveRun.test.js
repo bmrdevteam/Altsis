@@ -1,4 +1,4 @@
-import { createLiveRuns, summaryView } from "../serverLiveRun.js";
+import { createLiveRuns, summaryView, whyTag } from "../serverLiveRun.js";
 
 describe("summaryView 문제별 비용", () => {
   it("모델 호출 수와 부른 도구 이름만 싣고 답 원문은 싣지 않는다", () => {
@@ -21,6 +21,21 @@ describe("summaryView 문제별 비용", () => {
     const view = summaryView(doc);
     expect(view.costs).toEqual([{ id: "a", alt: 2.5, pass: true, calls: 3, tools: ["get_my_courses", "find_settings:NOT_FOUND"] }]);
     expect(JSON.stringify(view)).not.toContain("답 원문");
+  });
+});
+
+describe("오류 도구의 까닭 표(#1927)", () => {
+  it("까닭 글은 싣지 않고 영문 인자 이름과 지문만 싣는다", () => {
+    const tag = whyTag("scope 값은 school, season 가운데 하나여야 합니다.");
+    expect(tag).toMatch(/^\(scope,school,season,#[0-9a-f]{6}\)$/);
+    expect(tag).not.toMatch(/[가-힣]/);
+    expect(whyTag("보드를 만든 뒤에 사람을 넣으세요.")).toMatch(/^\(#[0-9a-f]{6}\)$/);
+    expect(whyTag("")).toBe("");
+  });
+
+  it("떨어진 문제의 도구 차례에 까닭 표를 붙인다", () => {
+    const doc = { _id: "r3", set: "regress", status: "done", caseIds: ["b"], results: [{ id: "b", pass: false, alt: 1, tokens: 1, turns: [{ tools: [{ name: "manage_board", code: "INVALID_INPUT", summary: "쓸 수 없는 인자입니다: visibility." }] }] }] };
+    expect(summaryView(doc).failures[0].calls[0]).toMatch(/^manage_board:INVALID_INPUT\(visibility,#[0-9a-f]{6}\)$/);
   });
 });
 
