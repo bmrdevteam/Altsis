@@ -125,6 +125,62 @@ export const KNOWN_GAPS = [
     item: "ctmanager|구성원|교사||||",
     why: "바로 위 항목과 같은 차이의 화면 쪽.",
   },
+  // find_my_form: item은 「양식 이름|화면 상태→도구 상태」(filing.contract.test.js). 상태는 open, closed:까닭, none.
+  ...[
+    ["teacher", "otherTeacher"].map((persona) => ({
+      tool: "find_my_form",
+      persona,
+      side: "pair",
+      item: "독서 퀴즈 초안|closed:비공개 양식입니다.→none",
+      why: "일부러 둔 차이. 응답 저장 판정은 비공개 초안 양식을 까닭과 함께 막는다. 도구는 보드 할 일과 같은 로더(services/schoolTodos.js loadAccessibleAltBoardFormsContext, isDraft 제외)를 써서 아무도 낼 수 없는 초안을 아예 찾지 않는다.",
+    })),
+    ["teacher", "otherTeacher"].map((persona) => ({
+      tool: "find_my_form",
+      persona,
+      side: "pair",
+      item: "독서 웹앱|open→none",
+      why: "일부러 둔 차이. 내 양식 찾기는 신청서·기안처럼 내는 양식만 찾으므로 웹앱 활동(kind app)을 뺀다(tools/lib/filingForms.js loadFilingPairs). 응답 저장 API는 웹앱 활동에도 초안 저장을 받는다.",
+    })),
+    {
+      tool: "find_my_form",
+      persona: "teacher",
+      side: "pair",
+      item: "옆학교 설문|open→none",
+      why: "일부러 둔 범위. 도구는 지금 연 학교의 보드만 본다. 응답 저장 API는 양식 id로 받고 학교를 따지지 않아, 다른 학교 보드를 만든 김교사도 낼 수 있다.",
+    },
+    {
+      tool: "find_my_form",
+      persona: "teacher",
+      side: "pair",
+      item: "지운 보드 설문|open→none",
+      why: "버그 후보(화면 API 쪽). 응답 저장(controllers/altSheetRows.js saveDraft·create)은 양식의 isActive만 보고 보드의 isActive를 보지 않아, 지운 보드에 남은 양식에도 응답을 받는다. 도구와 보드 할 일은 지운 보드를 빼므로 화면 목록에는 나오지 않는다.",
+    },
+    {
+      tool: "find_my_form",
+      persona: "schoolManager",
+      side: "pair",
+      item: "1학기 회고|open→none",
+      why: "일부러 둔 범위. 도구와 보드 할 일은 학교 보드와 지금 학기 보드만 불러온다. 응답 저장 API는 지난 학기 보드를 만든 사람(학교 관리자)에게 그 보드 양식 응답을 받는다.",
+    },
+    [
+      "1학기 회고|open→none",
+      "독서 감상 설문|open→none",
+      "독서 웹앱|open→none",
+      "독서 퀴즈 초안|closed:비공개 양식입니다.→none",
+      "실험 보고서|open→none",
+      "연수 신청|open→none",
+      "옆학교 설문|open→none",
+      "조퇴 신청|closed:양식이 마감되었습니다.→none",
+      "지운 보드 설문|open→none",
+      "체험학습 신청|closed:양식이 아직 공개되지 않았습니다.→none",
+    ].map((item) => ({
+      tool: "find_my_form",
+      persona: "academyAdmin",
+      side: "pair",
+      item,
+      why: "일부러 둔 차이. 아카데미 관리자(auth admin)는 보드 역할 판정(services/boards.js resolveAltBoardRole)에서 어느 보드든 admin이라 응답 저장 API가 모든 양식을 받는다. 도구는 보드 할 일과 같게 실제 보드 멤버만 센다(isBoardMemberAsUser, 관리자 우회 없음). 멤버가 아닌 보드의 양식을 「내가 낼 양식」으로 내놓지 않는다.",
+    })),
+  ].flat(),
 ];
 
 /**

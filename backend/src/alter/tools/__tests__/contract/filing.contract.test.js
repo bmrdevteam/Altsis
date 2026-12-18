@@ -5,7 +5,7 @@
  *   아무것도 쓰지 않고 「낼 수 있음」을 안다. 판정에 막히면 403과 막은 까닭이 온다.
  * 상태는 세 가지다: 낼 수 있음(open), 보이지만 지금은 못 냄(closed:까닭), 내 양식이 아님(none).
  * 도구는 찾은 양식의 closed 까닭을, 화면은 403 까닭을 쓰고, 멤버가 아니거나 양식·보드가 없으면 none이다.
- * 지금 다른 곳은 knownGaps.js에 적힌 것만 허용한다.
+ * 지금 다른 곳은 knownGaps.js에 「이름|화면 상태→도구 상태」로 적힌 것만 허용한다.
  * 학교 자료 찾기(search_school_data)는 모델이 쓴 조회문을 돌리는 도구라 같은 입력에 같은 결과를 기대할 수 없어 여기서 다루지 않는다.
  */
 import mongoose from "mongoose";
@@ -40,9 +40,24 @@ const NOT_MEMBER = "이 양식의 멤버가 아닙니다.";
 let forms = {};
 
 const sorted = (values) => [...(values || [])].sort();
+/** knownGaps의 「이름|화면 상태→도구 상태」를 { 이름: [화면, 도구] }로. */
+const pairGaps = (person) =>
+  Object.fromEntries(
+    gapsFor("find_my_form", person, "pair").map((item) => {
+      const [title, states] = item.split("|");
+      return [title, states.split("→")];
+    })
+  );
+/** 기대값: 화면 상태에서, 적힌 차이와 화면 상태가 꼭 맞는 양식만 도구 상태로 바꾼다. */
 const expected = (screenKeys, person) => {
-  const onlyScreen = new Set(gapsFor("find_my_form", person, "screen"));
-  return sorted(new Set([...screenKeys.filter((key) => !onlyScreen.has(key)), ...gapsFor("find_my_form", person, "tool")]));
+  const pairs = pairGaps(person);
+  return sorted(
+    screenKeys.map((key) => {
+      const [title, state] = [key.slice(0, key.indexOf("|")), key.slice(key.indexOf("|") + 1)];
+      const pair = pairs[title];
+      return pair && pair[0] === state ? `${title}|${pair[1]}` : key;
+    })
+  );
 };
 
 const screenState = async (person, title) => {
@@ -109,10 +124,12 @@ describe("find_my_form ↔ 응답 저장 판정", () => {
 
   it("knownGaps에 적힌 차이는 아직 실제로 있다(고쳐졌으면 목록에서 지운다)", async () => {
     for (const gap of KNOWN_GAPS.filter((item) => item.tool === "find_my_form")) {
+      expect(gap.side).toBe("pair");
       const people = gap.persona === "*" ? PERSONAS : [gap.persona];
+      const [title, states] = gap.item.split("|");
       for (const person of people) {
-        const keys = gap.side === "screen" ? await keysFor(person, screenState) : await keysFor(person, toolState);
-        expect({ person, side: gap.side, has: keys.includes(gap.item) }).toEqual({ person, side: gap.side, has: true });
+        const actual = `${await screenState(person, title)}→${await toolState(person, title)}`;
+        expect({ person, title, states: actual }).toEqual({ person, title, states });
       }
     }
   });
