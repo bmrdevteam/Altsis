@@ -4,8 +4,8 @@ describe("다음 턴 기록에 넣는 초안 줄", () => {
   test("문서는 본문과 함께 카드 버튼을 적는다(PDF 질문에 문서를 다시 쓰지 않게)", () => {
     const line = draftBodyForHistory({ kind: "document", title: "공개수업 안내", content: "본문" });
     expect(line).toContain("[작성한 문서「공개수업 안내」. 사용자 화면의 카드에 있는 버튼: ");
-    expect(line).toContain("PDF 받기");
-    expect(line).toContain("마크다운 받기");
+    expect(line).toContain("PDF로 받기");
+    expect(line).toContain("마크다운으로 받기");
     expect(line.endsWith("\n본문")).toBe(true);
   });
 

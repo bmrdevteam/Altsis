@@ -1,7 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import ThinkingLine, { compactSteps } from "./ThinkingLine";
+import ThinkingLine, { compactSteps, storedThinking } from "./ThinkingLine";
 
 describe("ThinkingLine (사고 과정 한 줄)", () => {
+  it("저장된 생각 과정을 되살리고, 없거나 빈 값이면 undefined", () => {
+    expect(storedThinking(["설정 확인 중...", "설정 확인 중...", "명단: 3명"])).toEqual(["설정 확인 중...", "명단: 3명"]);
+    expect(storedThinking(undefined)).toBeUndefined();
+    expect(storedThinking([])).toBeUndefined();
+    expect(storedThinking(["", 3, null])).toBeUndefined();
+  });
+
   it("빈 단계와 연달아 같은 단계를 한 번으로 줄인다", () => {
     expect(compactSteps(["설정 확인 중...", "설정 확인 중...", "", "일정 조회 중…"])).toEqual([
       "설정 확인 중...",
