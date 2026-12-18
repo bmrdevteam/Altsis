@@ -10,6 +10,7 @@ import * as alterTask from "./alterTaskHandlers.js";
 import * as alterSchoolMemory from "./alterSchoolMemoryHandlers.js";
 import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
+import { exportAlterAnswer } from "./alterAnswerExportHandler.js";
 import * as alterTurn from "./alterTurnHandler.js";
 import { resumeTurn } from "./alterTurnResume.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
@@ -56,6 +57,8 @@ router.get("/skills", isLoggedIn, ai.listAiSkills);
 
 // Alter prep settings (school library / season fallback)
 router.get("/alter/skill-settings", isLoggedIn, alterChat.getAlterSkillSettings);
+// 답 내려받기(Word·엑셀). 화면의 답 글을 파일로 바꾸기만 한다.
+router.post("/alter/answer-export", isLoggedIn, exportAlterAnswer);
 router.get("/alter/eval/cases", isLoggedIn, listEvalCases);
 router.post("/alter/eval/score", isLoggedIn, scoreEvalRun);
 // 라우터 채점(#872): 학원 키로 서버 안에서 돌리고 숫자만 준다. 관리자만.
