@@ -1,4 +1,6 @@
 import { loadFilingSeed } from "../lib/filingSeed.js";
+import findMyForm from "../defs/findMyForm.tool.js";
+import { toRuntimeTool } from "../registry.js";
 
 // 화면 밖 신청서·기안 요청은 코드가 턴 앞에 낼 양식을 찾아 둔다(비용 줄이기 기준선 2026-12-18, filing-field-trip 8.97 Alt).
 const finder = (result) => {
@@ -7,7 +9,7 @@ const finder = (result) => {
     calls,
     tool: {
       name: "find_my_form",
-      handler: async (ctx, input) => {
+      execute: async (ctx, input) => {
         calls.push({ ctx, input });
         return result;
       },
@@ -63,4 +65,20 @@ describe("loadFilingSeed", () => {
     expect(seed.links).toEqual([]);
     expect(seed.note).toContain("맞는 양식이 없습니다");
   });
+});
+
+test("턴 도구 모양(registry 실행 도구)의 find_my_form으로 실제로 찾는다", async () => {
+  const board = { _id: "b1", name: "교무 결재", members: [], writers: [], creator: "u1" };
+  const deps = {
+    loadAccessibleAltBoardFormsContext: async () => ({
+      boards: [board],
+      forms: [{ _id: "f2", board: "b1", title: "교외 현장체험학습 신청서", kind: "form", fields: [] }],
+      schoolRole: "teacher",
+    }),
+  };
+  const ctx = { academyId: "a", school: { _id: "s" }, user: { _id: "u1", auth: "teacher" }, turnFacts: {}, pageContext: {} };
+  const seed = await loadFilingSeed({ ctx, message: "현장체험학습 신청서 좀 써 줘", tools: [toRuntimeTool(findMyForm, deps)] });
+  expect(seed.mustSay[0].value).toBe("「교외 현장체험학습 신청서」");
+  expect(seed.links[0].path).toBe("/boards/b1?form=f2&mode=respond#활동");
+  expect(ctx.turnFacts.formLookedUp).toBe(true);
 });
