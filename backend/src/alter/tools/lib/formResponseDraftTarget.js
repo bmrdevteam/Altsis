@@ -13,7 +13,7 @@
 
 import { carriedImagesApply } from "../../core/turnImages.js";
 import { filingFormsLine } from "./filingForms.js";
-import { filingMaterialGap } from "./filingAsk.js";
+import { FILING_NEEDS_MATERIAL, filingMaterialGap, filingNeedsJudge } from "./filingAsk.js";
 
 const hasFields = (page) => Array.isArray(page?.fields) && page.fields.length > 0;
 
@@ -55,6 +55,8 @@ export const resolveFormResponseDraftContext = ({ ctx = {}, request = "", hints 
     // 칸에 넣을 내용이 하나도 없으면 빈 초안을 만들지 않고 채울 칸을 묻는다(filingAsk.js, 2026-12-18 6.32 Alt 빈 기안).
     const gap = filingMaterialGap({ page: next, material: hints?.material, priorAnswer: ctx.priorAnswer });
     if (gap) return gap;
+    // 규칙이 바로 넘긴 턴(material 없음)인데 화면에 재료가 없으면 모델이 사용자 말을 보고 material로 다시 부르게 한다.
+    if (hints?.material === undefined && filingNeedsJudge({ page: next, priorAnswer: ctx.priorAnswer })) return { stop: FILING_NEEDS_MATERIAL };
     return next === page ? null : { ctx: { ...ctx, pageContext: next } };
   }
   if (page.pageType === "activity" && (page.formId || page.activityEditor)) return { stop: ACTIVITY_EDITOR_FILING };
