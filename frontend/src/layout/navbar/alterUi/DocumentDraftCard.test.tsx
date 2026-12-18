@@ -1,6 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import DocumentDraftCard from "./DocumentDraftCard";
 
+// 마크다운 묶음은 코드 편집기(ESM)까지 불러와 jest가 읽지 못한다. 다른 Alter 카드 시험과 같이 보기만 바꾼다.
+jest.mock("components/markdown", () => ({
+  MarkdownViewer: ({ content }: { content: string }) => <div data-testid="markdown">{content}</div>,
+  MarkdownWysiwygView: ({ content }: { content: string }) => <div data-testid="markdown">{content}</div>,
+  MarkdownEditor: () => null,
+  useEditorDraft: () => ({}),
+}));
+
 const GAME =
   "<!doctype html><html><body><h1>스네이크 게임</h1><button>새 게임</button><script>start()</script></body></html>";
 
