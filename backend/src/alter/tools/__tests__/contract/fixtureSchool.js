@@ -18,13 +18,13 @@ export const PAST_SEASON_ID = oid();
 
 const membership = (school, schoolAuth = "member") => ({ school: school._id, schoolId: school.schoolId, schoolName: school.schoolName, schoolAuth });
 
-/** 사람 다섯. 화면 라우트의 req.user와 도구 ctx.user에 같은 줄을 쓴다. */
+/** 사람 다섯. 화면 라우트의 req.user와 도구 ctx.user에 같은 줄을 쓴다. userId는 영문·숫자만(utils/validate.js), 학생은 계정 등급이 아니라 등록 역할(student)로 정한다. */
 export const PEOPLE = {
-  academyAdmin: { _id: oid(), userId: "ct-admin", userName: "관리자", auth: "admin", schools: [membership(SCHOOL)] },
-  schoolManager: { _id: oid(), userId: "ct-manager", userName: "학교관리", auth: "member", schools: [membership(SCHOOL, "manager")] },
-  teacher: { _id: oid(), userId: "ct-teacher", userName: "김교사", auth: "member", schools: [membership(SCHOOL)] },
-  otherTeacher: { _id: oid(), userId: "ct-other", userName: "이교사", auth: "member", schools: [membership(SCHOOL)] },
-  student: { _id: oid(), userId: "ct-student", userName: "박학생", auth: "student", schools: [membership(SCHOOL)] },
+  academyAdmin: { _id: oid(), userId: "ctadmin", userName: "관리자", auth: "admin", schools: [membership(SCHOOL)] },
+  schoolManager: { _id: oid(), userId: "ctmanager", userName: "학교관리", auth: "member", schools: [membership(SCHOOL, "manager")] },
+  teacher: { _id: oid(), userId: "ctteacher", userName: "김교사", auth: "member", schools: [membership(SCHOOL)] },
+  otherTeacher: { _id: oid(), userId: "ctother", userName: "이교사", auth: "member", schools: [membership(SCHOOL)] },
+  student: { _id: oid(), userId: "ctstudent", userName: "박학생", auth: "member", schools: [membership(SCHOOL)] },
 };
 
 const ROLE = { academyAdmin: "teacher", schoolManager: "teacher", teacher: "teacher", otherTeacher: "teacher", student: "student" };
