@@ -9,6 +9,7 @@ import { particle, quoteWith } from "../../core/particle.js";
 import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
 import { isPiiArchiveLabel } from "../../../services/alterSearchTables.js";
+import { ARCHIVE_MANAGER_LEVELS, ARCHIVE_STUDENT_LEVELS, ARCHIVE_TEACHER_LEVELS, archiveTeacherAccess } from "../../../utils/archiveAccessLevels.js";
 
 export const NAME_MAX = 40;
 export const OPTIONS_MAX = 30;
@@ -17,15 +18,21 @@ export const ACTIONS = ["list", "add_item", "rename_item", "set_access", "add_fi
 export const FIELD_TYPES = ["input", "input-number", "select", "file", "file-image"];
 /** 화면(EditItemPopup)이 데이터 형식마다 고를 수 있게 둔 칸 종류. */
 const TYPES_BY_DATA = { array: ["input", "select", "input-number"], object: ["input", "file", "file-image"] };
-export const TEACHER = ["undefined", "viewAndEditStudents", "viewAndEditMyStudents"];
-export const STUDENT = ["undefined", "view", "viewAndEdit"];
-export const MANAGER = ["undefined", "viewAndEdit"];
+export const TEACHER = ARCHIVE_TEACHER_LEVELS;
+export const STUDENT = ARCHIVE_STUDENT_LEVELS;
+export const MANAGER = ARCHIVE_MANAGER_LEVELS;
 
 export const NOT_MANAGER = "기록 양식은 이 학교의 학교 관리자만 고칠 수 있습니다(학교 상세 「기록」 탭과 같은 기준). 이 계정으로는 카드를 만들지 않았습니다.";
 const NO_SCHOOL = "지금 학교를 알 수 없어 카드를 만들지 않았습니다. 학교를 고른 뒤 다시 요청해 주세요.";
 export const PURGE_HINT = "그냥 지우기는 archive, 완전히·영구히 지우기만 purge(학생 기록까지 지움).";
 
-const TEACHER_TEXT = { undefined: "없음", viewAndEditStudents: "모든 학생 조회·수정", viewAndEditMyStudents: "담당 학생 조회·수정" };
+const TEACHER_TEXT = {
+  undefined: "없음",
+  viewAndEditStudents: "모든 학생 조회·수정",
+  viewAndEditMyStudents: "담당 학생 조회·수정",
+  viewStudents: "모든 학생 조회만",
+  viewMyStudents: "담당 학생 조회만",
+};
 const STUDENT_TEXT = { undefined: "없음", view: "자기 기록 조회", viewAndEdit: "자기 기록 조회·수정" };
 const MANAGER_TEXT = { undefined: "없음", viewAndEdit: "조회·수정" };
 const TYPE_TEXT = { input: "글", "input-number": "숫자", select: "선택", file: "파일", "file-image": "사진" };
@@ -289,8 +296,10 @@ export const plan = async (ctx, data) => {
       const records = await countRecords(ctx, schoolId, current.label);
       notes.push(`이 학교 학생에게 자기 기록으로 이 항목이 보이게 됩니다(지금 기록이 있는 학생 ${records}명).`);
     }
-    if (nextItem.authTeacher === "viewAndEditStudents" && current.authTeacher !== "viewAndEditStudents") {
-      notes.push("그 학기에 교사로 등록된 선생님 모두가 이 학교 학생 전부의 이 항목을 보고 고칠 수 있게 됩니다.");
+    const teacherNow = archiveTeacherAccess(current);
+    const teacherNext = archiveTeacherAccess(nextItem);
+    if (teacherNext.scope === "all" && (teacherNow.scope !== "all" || (teacherNext.canEdit && !teacherNow.canEdit))) {
+      notes.push(`그 학기에 교사로 등록된 선생님 모두가 이 학교 학생 전부의 이 항목을 ${teacherNext.canEdit ? "보고 고칠" : "볼"} 수 있게 됩니다.`);
     }
     const widened = notes.length || (current.authManager === "undefined" && nextItem.authManager !== "undefined");
     const pii = isPiiArchiveLabel(current.label) || current.fields.some((field) => isPiiArchiveLabel(field.label));

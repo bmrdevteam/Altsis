@@ -61,10 +61,16 @@ const calloutIconHtml = (type: CalloutType): string => {
  * `> [!TYPE]` 블록(한 줄 깨진 형태 포함) → HTML 콜아웃
  */
 export const preprocessCallouts = (md: string): string => {
-  let source = md.replace(
-    /(^|\n)&gt;(\s*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\])/gi,
-    "$1>$2"
-  );
+  let source = md
+    .replace(
+      /(^|\n)&gt;(\s*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\])/gi,
+      "$1>$2"
+    )
+    // 편집기가 대괄호를 이스케이프해 저장한 예전 글(> \[!NOTE\])도 콜아웃으로 읽는다.
+    .replace(
+      /(^|\n)(>\s*)\\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\\]/gi,
+      "$1$2[!$3]"
+    );
 
   const re =
     /(^|\n)(>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][^\n]*(?:\n>\s?[^\n]*)*)(?=\n|$)/gi;

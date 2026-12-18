@@ -33,6 +33,7 @@ import {
 } from "./alterSearchPeek.js";
 import { SEARCH_TABLE_ROW_CAP } from "./alterSearchSql.js";
 import { withAccountGrade } from "./alterSearchAccountGrade.js";
+import { archiveTeacherAccess, managerCanUseArchive, studentCanViewArchive } from "../utils/archiveAccessLevels.js";
 import {
   BOARDS_TABLE,
   CALENDAR_TABLE,
@@ -486,10 +487,12 @@ const loadEnrollmentEvaluations = async ({
 
 export const canReadArchiveItem = (item, user, registration, studentReg, school) => {
   if (!item) return false;
-  if (isStaff(user, school) && item.authManager === "viewAndEdit") return true;
+  if (isStaff(user, school) && managerCanUseArchive(item)) return true;
   if (registration?.role === "teacher") {
-    if (item.authTeacher === "viewAndEditStudents") return true;
-    if (item.authTeacher === "viewAndEditMyStudents") {
+    // 교사 권한은 「보기만」 값까지 범위로 본다(utils/archiveAccessLevels.js).
+    const scope = archiveTeacherAccess(item).scope;
+    if (scope === "all") return true;
+    if (scope === "mine") {
       // 화면(archives.findByRegistration)처럼 부담임만 있어도 허락한다.
       const me = idStr(user?._id);
       return Boolean(
@@ -499,10 +502,7 @@ export const canReadArchiveItem = (item, user, registration, studentReg, school)
       );
     }
   }
-  if (
-    registration?.role === "student" &&
-    (item.authStudent === "view" || item.authStudent === "viewAndEdit")
-  ) {
+  if (registration?.role === "student" && studentCanViewArchive(item)) {
     return idStr(studentReg?.user) === idStr(user._id);
   }
   return false;

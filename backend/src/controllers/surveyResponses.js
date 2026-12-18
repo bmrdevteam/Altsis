@@ -10,9 +10,15 @@ import {
   isBoardMember,
   getUserRoleInSeason,
 } from "../services/boards.js";
-import { signUrl, signUrlForView } from "../_s3/fileBucket.js";
+import { signUrl } from "../_s3/fileBucket.js";
 import { surveyMulter } from "../_s3/surveyMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
+import {
+  canSignSurveyFile,
+  canViewSurveyResults,
+  findSurveyInPost,
+  foreignAnswerFileKey,
+} from "../services/surveyFileAccess.js";
 import {
   FIELD_REQUIRED,
   PERMISSION_DENIED,
@@ -20,13 +26,6 @@ import {
   INVALID_FILE_TYPE,
   __NOT_FOUND,
 } from "../messages/index.js";
-
-/**
- * post.surveys 배열에서 특정 설문 찾기
- */
-function findSurveyInPost(post, surveyId) {
-  return post.surveys?.find((s) => s._id.toString() === surveyId.toString());
-}
 
 /**
  * @memberof APIs.SurveyResponseAPI
@@ -85,7 +84,7 @@ export const create = async (req, res) => {
     }
 
     // 답변 검증
-    const validationError = validateAnswers(survey.questions, req.body.answers);
+    const validationError = validateAnswers(survey.questions, req.body.answers, req.user.academyId);
     if (validationError) {
       return res.status(400).send({ message: validationError });
     }
@@ -173,7 +172,7 @@ export const findAll = async (req, res) => {
     }
 
     // 결과 조회 권한 확인
-    const canView = await canViewResults(req.user, post, survey);
+    const canView = await canViewSurveyResults(req.user, post, survey);
     if (!canView) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
@@ -239,7 +238,7 @@ export const stats = async (req, res) => {
     }
 
     // 결과 조회 권한 확인
-    const canView = await canViewResults(req.user, post, survey);
+    const canView = await canViewSurveyResults(req.user, post, survey);
     if (!canView) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
@@ -371,7 +370,7 @@ export const update = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("answers") });
     }
 
-    const validationError = validateAnswers(survey.questions, req.body.answers);
+    const validationError = validateAnswers(survey.questions, req.body.answers, req.user.academyId);
     if (validationError) {
       return res.status(400).send({ message: validationError });
     }
@@ -497,10 +496,9 @@ export const signFile = async (req, res) => {
       }
     }
 
-    // survey 경로인지 확인
-    const keys = req.query.key.split("/");
-    if (keys[1] !== "survey") {
-      return res.status(400).send({ message: "잘못된 파일 경로입니다." });
+    // 키만으로 발급하지 않는다: 그 파일을 담은 응답·질문을 볼 수 있는 사람에게만(services/surveyFileAccess.js)
+    if (!(await canSignSurveyFile(req.user, req.query.key))) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
     const { preSignedUrl, expiryDate } = signUrl(
@@ -523,9 +521,13 @@ export const signFile = async (req, res) => {
 /**
  * 답변 검증
  */
-function validateAnswers(questions, answers) {
+function validateAnswers(questions, answers, academyId) {
   if (!Array.isArray(answers)) {
     return "answers는 배열이어야 합니다.";
+  }
+  // 응답 파일은 이 아카데미 설문 경로에 올린 것만 받는다(다른 곳의 파일 키로 링크를 받지 못하게).
+  if (foreignAnswerFileKey(academyId, answers) !== null) {
+    return "잘못된 파일 경로입니다.";
   }
 
   for (const question of questions) {
@@ -553,34 +555,6 @@ function validateAnswers(questions, answers) {
   }
 
   return null;
-}
-
-/**
- * 결과 조회 권한 확인
- */
-async function canViewResults(user, post, survey) {
-  const isAuthor = post.author.equals(user._id);
-  const board = await Board(user.academyId)
-    .findById(post.board)
-    .select("school schoolId")
-    .lean();
-  const isManager = isSchoolManager(user, board?.school || board?.schoolId);
-
-  // 작성자/관리자는 항상 조회 가능
-  if (isAuthor || isManager) return true;
-
-  // afterResponse인 경우 응답한 사용자만 조회 가능
-  if (survey.settings.showResults === "afterResponse") {
-    const myResponse = await SurveyResponse(user.academyId).findOne({
-      post: post._id,
-      surveyId: survey._id,
-      respondent: user._id,
-    });
-    return !!myResponse;
-  }
-
-  // creator인 경우 작성자/관리자만 (위에서 이미 처리)
-  return false;
 }
 
 /**
