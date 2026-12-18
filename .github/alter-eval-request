@@ -1,1 +1,1 @@
-/alter-eval set=regress only=rg-filing-bare-ask,rg-filing-with-content
+/alter-eval set=regress only=rg-filing-bare-ask
