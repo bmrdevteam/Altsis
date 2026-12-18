@@ -14,6 +14,7 @@
 
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
+import { openaiResponsesGenerate, openaiResponsesWanted } from "./openaiResponses.js";
 
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
@@ -517,6 +518,12 @@ const openaiCompletionsHeaders = (apiKey) => ({
   Authorization: `Bearer ${apiKey}`,
 });
 
+const openaiPostJson = async (url, apiKey, body) => {
+  const response = await fetchWithTimeout(url, { method: "POST", headers: openaiCompletionsHeaders(apiKey), body: JSON.stringify(body) });
+  if (!response.ok) await throwHttpError(response, "openai");
+  return response.json();
+};
+
 const openaiPostCompletions = async (apiKey, body, timeoutMs) => {
   const send = async (payload) => {
     const response = await fetchWithTimeout(
@@ -548,30 +555,10 @@ const openaiPostCompletions = async (apiKey, body, timeoutMs) => {
   }
 };
 
-const openaiGenerate = async ({
-  apiKey,
-  model,
-  systemInstruction,
-  messages,
-  temperature,
-  maxTokens,
-  tools,
-  toolChoice,
-}) => {
-  const response = await openaiPostCompletions(
-    apiKey,
-    openaiBuildBody({
-      model,
-      systemInstruction,
-      messages,
-      temperature,
-      maxTokens,
-      tools,
-      toolChoice,
-    })
-  );
-
-  const data = await response.json();
+// 측정이 강도를 덮어쓴 도구 호출은 Responses API로(services/openaiResponses.js: Chat Completions는 도구+강도를 거부).
+const openaiGenerate = async (args) => {
+  if (openaiResponsesWanted(args.tools)) return openaiResponsesGenerate(args, openaiPostJson, openaiReasoningCompletionCap);
+  const data = await (await openaiPostCompletions(args.apiKey, openaiBuildBody(args))).json();
   const message = data.choices?.[0]?.message;
   return {
     text: openaiContentText(message?.content),
