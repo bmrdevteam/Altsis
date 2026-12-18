@@ -4,7 +4,7 @@
  * GITHUB_OUTPUT에 ok·set·only·failed_only를 쓴다.
  */
 import fs from "node:fs";
-import { DEFAULT_DAILY_CAP, SETS, countToday, kstDayStartIso, parseCommand } from "./alterEvalRequest.mjs";
+import { DEFAULT_DAILY_ALT, DEFAULT_DAILY_CAP, SETS, altFromLog, countToday, estimateAlt, kstDayStartIso, measureRan, parseCommand, spentToday } from "./alterEvalRequest.mjs";
 
 const REQUEST_FILE = ".github/alter-eval-request";
 
@@ -29,15 +29,35 @@ const main = async () => {
   }
 
   const cap = Number(env.DAILY_CAP) || DEFAULT_DAILY_CAP;
+  const budget = Number(env.DAILY_ALT) || DEFAULT_DAILY_ALT;
   const since = kstDayStartIso(Date.now());
-  const res = await fetch(
-    `${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}/actions/workflows/alter-eval.yml/runs?created=>=${since}&per_page=100`,
-    { headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" } }
-  );
+  const api = (path) => fetch(`${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}${path}`, { headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" } });
+  const res = await api(`/actions/workflows/alter-eval.yml/runs?created=>=${since}&per_page=100`);
   const runs = res.ok ? (await res.json()).workflow_runs || [] : [];
-  const today = countToday(runs, { since, currentId: Number(env.GITHUB_RUN_ID) });
+  // 끝난 실행은 측정 단계가 돌았는지 job으로 보고(상한에 걸린 실행은 세지 않음), 돌았으면 로그의 진행 줄로 쓴 Alt를 읽는다.
+  const ran = new Map();
+  const alt = new Map();
+  for (const run of runs.filter((r) => r.status === "completed" && r.created_at >= since).slice(0, 30)) {
+    const jobs = await api(`/actions/runs/${run.id}/jobs`);
+    const list = jobs.ok ? (await jobs.json()).jobs || [] : null;
+    ran.set(run.id, list ? measureRan(list) : true);
+    if (!list) continue;
+    if (!ran.get(run.id)) alt.set(run.id, 0);
+    else if (list[0]?.id) {
+      const log = await api(`/actions/jobs/${list[0].id}/logs`);
+      if (log.ok) alt.set(run.id, altFromLog(await log.text()));
+    }
+  }
+  const today = countToday(runs, { since, currentId: Number(env.GITHUB_RUN_ID), measured: (run) => ran.get(run.id) ?? true });
   if (today >= cap) {
-    console.log(`오늘 측정 상한(${cap}회)에 닿아 시작하지 않았어요.`);
+    console.log(`오늘 측정 회차 상한(${cap}회)에 닿아 시작하지 않았어요.`);
+    return out({ ok: false });
+  }
+  const spent = spentToday(runs, { since, currentId: Number(env.GITHUB_RUN_ID), altOf: (run) => alt.get(run.id) ?? null });
+  const need = estimateAlt(req);
+  console.log(`오늘 쓴 측정 비용 ${spent.toFixed(2)} Alt, 이번 어림 ${need} Alt, 하루 상한 ${budget} Alt`);
+  if (spent + need > budget) {
+    console.log("하루 측정 비용 상한을 넘게 돼 시작하지 않았어요. 고른 문제만(only=) 재면 덜 듭니다.");
     return out({ ok: false });
   }
   return out({ ok: true, set: req.set, only: req.only, failed_only: req.failedOnly });

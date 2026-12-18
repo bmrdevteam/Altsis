@@ -12,6 +12,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
 import { sendDirectText } from "../../../services/directMessages.js";
 import { defineTool } from "../defineTool.js";
+import { wantsBoardWork } from "../lib/boardWork.js";
 import { describeRecipient, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 import { readChatMessage } from "../lib/savedRead.js";
@@ -187,7 +188,7 @@ const sendDirectMessage = defineTool({
     deps.mode === "chat"
       ? "1:1 메시지를 보내 달라고 하면 Alter는 보낼 수 없다고 말하고 채팅에서 직접 보내라고 안내하세요. 리마인더·일정 같은 다른 도구로 대신하지 마세요. 학원 소유자가 AI 설정에서 켤 수 있습니다."
       : "",
-  include: (deps = {}) => deps.alterDmEnabled === true,
+  include: (deps = {}) => deps.alterDmEnabled === true && wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const names = splitRecipients(data.to);
     if (!names.length) return { error: "INVALID_INPUT", summary: "받는 사람이 필요합니다." };

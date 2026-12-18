@@ -6,9 +6,11 @@
  *  - 응답 파일: 응답한 본인, 또는 그 설문 결과를 볼 수 있는 사람(canViewSurveyResults)
  *  - 질문 첨부: 그 게시글을 볼 수 있는 보드 구성원
  */
-import { Board, Post, SurveyResponse } from "../models/index.js";
+import { Post, SurveyResponse } from "../models/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { canUserSeePost, getUserRoleInSeason, isBoardMember } from "./boards.js";
+import { findLiveBoard } from "./liveFormBoard.js";
+import { loadLivePostBoard } from "./livePostBoard.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -51,18 +53,18 @@ export const foreignAnswerFileKey = (academyId, answers) => {
   return null;
 };
 
-/** 설문이 달린 보드의 학교(관리자 판정용). */
-const boardOfPost = (user, post) =>
-  Board(user.academyId).findById(post.board).lean();
+/** 설문이 달린 보드. 지운 보드(isActive false)는 없는 보드와 같게 본다(livePostBoard). */
+const boardOfPost = (user, post) => findLiveBoard(user.academyId, post.board);
 
 /**
  * 설문 결과(응답 목록·통계·응답 파일)를 볼 수 있는지.
- * 작성자·학교 관리자는 항상, showResults가 afterResponse면 응답한 사람도 본다.
+ * 작성자·학교 관리자는 항상, showResults가 afterResponse면 응답한 사람도 본다. 지운 보드의 설문은 아무도 못 본다.
  */
 export const canViewSurveyResults = async (user, post, survey) => {
-  if (idText(post.author) === idText(user._id)) return true;
   const board = await boardOfPost(user, post);
-  if (isSchoolManager(user, board?.school || board?.schoolId)) return true;
+  if (!board) return false;
+  if (idText(post.author) === idText(user._id)) return true;
+  if (isSchoolManager(user, board.school || board.schoolId)) return true;
 
   if (survey?.settings?.showResults === "afterResponse") {
     const myResponse = await SurveyResponse(user.academyId).findOne({
@@ -86,8 +88,8 @@ const canSeeSurveyPost = async (user, post) => {
 /** 응답 파일: 응답한 본인이거나 그 설문 결과를 볼 수 있을 때. */
 const canSeeResponseFile = async (user, response) => {
   if (idText(response.respondent) === idText(user._id)) return true;
-  const post = await Post(user.academyId).findById(response.post).lean();
-  if (!post?.isActive) return false;
+  const { post, error } = await loadLivePostBoard(user.academyId, response.post, { lean: true });
+  if (error) return false;
   const survey = findSurveyInPost(post, response.surveyId);
   return Boolean(survey) && canViewSurveyResults(user, post, survey);
 };

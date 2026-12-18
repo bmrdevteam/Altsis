@@ -82,6 +82,34 @@ export const stageCost = (results) => {
     );
 };
 
+/**
+ * 도구 정의가 헛실린 정도: 모델 호출마다 실린 도구(turnCost names) 중 그 턴에 부르지 않은 것을 센다.
+ * 도구 정의가 호출 입력의 약 2/3이라(2026-12-18 측정), 어느 도구를 늘 싣고도 안 부르는지가 줄일 곳이다.
+ * 이름과 횟수만 낸다.
+ */
+export const toolLoad = (results, limit = 15) => {
+  const by = new Map();
+  for (const t of results.flatMap((r) => r.turns || [])) {
+    const called = new Set([...(t.tools || []).map((x) => x?.name), ...(t.toolErrors || [])]);
+    for (const name of called) if (name) (by.get(name) || by.set(name, { name, loaded: 0, idle: 0, called: 0 }).get(name)).called += 1;
+    for (const row of t.cost || []) {
+      for (const name of row.names || []) {
+        const one = by.get(name) || by.set(name, { name, loaded: 0, idle: 0, called: 0 }).get(name);
+        one.loaded += 1;
+        if (!called.has(name)) one.idle += 1;
+      }
+    }
+  }
+  return [...by.values()].filter((one) => one.loaded).sort((a, b) => b.idle - a.idle || a.name.localeCompare(b.name)).slice(0, limit);
+};
+
+/** 떨어진 문제가 부른 도구 차례: 이름과 오류 코드만(답·도구 결과 글은 넣지 않는다). */
+const toolTrail = (r) =>
+  (r.turns || [])
+    .flatMap((t) => [...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
+    .map((x) => cut(String(x), 60))
+    .slice(0, 20);
+
 /** 공개해도 되는 작은 요약: 숫자와 실패 문제 id·까닭만. 답 원문은 넣지 않는다. */
 export const summaryView = (doc, { stale = false } = {}) => {
   const results = doc.results || [];
@@ -101,12 +129,16 @@ export const summaryView = (doc, { stale = false } = {}) => {
     runAlt: altOf(tokens),
     cachedShare: tokens ? Math.round((cached / tokens) * 100) : 0,
     stages: stageCost(fresh),
+    toolLoad: toolLoad(fresh),
     models: [...new Set(fresh.flatMap((r) => (r.turns || []).map((t) => t.model)).filter(Boolean))],
     startedAt: doc.startedAt || null,
     finishedAt: doc.finishedAt || null,
     ...(doc.reusedFrom ? { reusedFrom: String(doc.reusedFrom) } : {}),
     ...(doc.error ? { error: doc.error } : {}),
-    failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)) })),
+    // 문제별 비용(숫자만, 공개 로그에 찍어도 됨): 고친 뒤 같은 문제끼리 견주려고(2026-12-18 비용 줄이기).
+    // 모델 호출 수와 부른 도구 이름(답 원문 없음)도 싣는다: 통과한 문제가 왜 비싼지(한 단계 더 돌았는지) 보려고.
+    costs: fresh.map((r) => ({ id: r.id, alt: r.alt, pass: Boolean(r.pass), calls: (r.turns || []).reduce((n, t) => n + (t.cost || []).length, 0), tools: toolTrail(r) })),
+    failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)), calls: toolTrail(r) })),
   };
 };
 

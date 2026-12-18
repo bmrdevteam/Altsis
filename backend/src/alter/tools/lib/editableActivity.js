@@ -9,12 +9,13 @@ import { pointedActivity } from "./activityTarget.js";
 import { groundedChoice } from "./targets.js";
 import { screenItems } from "../../core/screenContext.js";
 import { findEditableActivities } from "./settingsCatalog.js";
+import { countFormQuestions } from "../../../utils/formQuestions.js";
 
 export const findActivities = (ctx, target) => (ctx.deps?.findEditableActivities || findEditableActivities)(ctx, target);
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 
-const askedCount = (form) => (form?.fields || []).filter((field) => field?.type !== "content").length;
+const askedCount = countFormQuestions;
 
 /** 마지막 저장 시각을 서울 시각 「12월 12일 22:21」 꼴로. 없으면 "". */
 export const savedAt = (form) => {

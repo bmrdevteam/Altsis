@@ -144,8 +144,12 @@ export const ownRequest = (step, ctx) => {
   if (!quote) return false;
   // 대상 이름만 적은 단계는 할 일이 아니라 지금 카드의 대상이다(#1702: 글 삭제 카드 뒤 「[피클 시험] 42R 다단계 글」 단계가
   // 지운 글을 다시 찾다 실패했다). 사용자가 따옴표로 부른 이름이거나 카드 입력 값 그대로면 버린다.
+  // 다만 카드가 사용자가 부른 다른 이름을 다루고 있으면 이 이름은 카드 대상이 아니라 다음 일의 값이다: 「'준비' 일정 추가하고 제목을
+  // '리허설'로 바꿔 줘」의 이름 바꾸기 단계가 '리허설'만 적어 버려졌다(비용 줄이기 기준선 12-18 sc-event-then-rename, r12까지 통과).
   const named = quotedNames(ctx?.userMessage || "").map(squash);
-  if (named.includes(quote) || inputTexts(ctx?.writeTurn?.items || []).includes(quote)) return true;
+  const texts = inputTexts(ctx?.writeTurn?.items || []);
+  if (texts.includes(quote)) return true;
+  if (named.includes(quote) && !named.some((name) => name !== quote && texts.includes(name))) return true;
   const all = ctx?.writeTurn?.items || [];
   const items = all.filter((item) => item?.toolName === step.tool);
   // 저장 뒤 할 일(지우기·공개 …)이 든 줄은 따로 할 일이다. 다만 카드 자신이 그 일을 하면(지우기 카드에 「지워 줘」, 공개로 만드는
@@ -162,8 +166,8 @@ export const ownRequest = (step, ctx) => {
   if (verbs.length) return false;
   if (quote === said) return true;
   if (!items.length || !names.length) return false;
-  const texts = inputTexts(items);
-  return names.every((name) => texts.includes(name));
+  const own = inputTexts(items);
+  return names.every((name) => own.includes(name));
 };
 
 /**

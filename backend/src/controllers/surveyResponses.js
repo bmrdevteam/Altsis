@@ -4,7 +4,8 @@
  * @see TSurveyResponse in {@link Models.SurveyResponse}
  */
 import { logger } from "../log/logger.js";
-import { Board, Post, SurveyResponse } from "../models/index.js";
+import { SurveyResponse } from "../models/index.js";
+import { loadLivePostBoard } from "../services/livePostBoard.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
   isBoardMember,
@@ -41,10 +42,8 @@ export const create = async (req, res) => {
       }
     }
 
-    const post = await Post(req.user.academyId).findById(req.body.post);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
+    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.body.post);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const survey = findSurveyInPost(post, req.body.surveyId);
     if (!survey || !survey.questions.length) {
@@ -52,11 +51,6 @@ export const create = async (req, res) => {
     }
 
     // 보드 멤버 확인
-    const board = await Board(req.user.academyId).findById(post.board);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
-
     const role = await getUserRoleInSeason(
       req.user.academyId,
       board.schoolId,
@@ -127,6 +121,9 @@ export const findMy = async (req, res) => {
       }
     }
 
+    const { error } = await loadLivePostBoard(req.user.academyId, req.query.post, { lean: true });
+    if (error) return res.status(error.status).send({ message: error.message });
+
     const surveyResponse = await SurveyResponse(req.user.academyId).findOne({
       post: req.query.post,
       surveyId: req.query.surveyId,
@@ -161,10 +158,8 @@ export const findAll = async (req, res) => {
       }
     }
 
-    const post = await Post(req.user.academyId).findById(req.query.post);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
+    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.query.post);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const survey = findSurveyInPost(post, req.query.surveyId);
     if (!survey) {
@@ -189,14 +184,7 @@ export const findAll = async (req, res) => {
 
     // 익명 모드 시 응답자 정보 제거 (작성자/관리자 제외)
     const isAuthor = post.author.equals(req.user._id);
-    const board = await Board(req.user.academyId)
-      .findById(post.board)
-      .select("school schoolId")
-      .lean();
-    const isManager = isSchoolManager(
-      req.user,
-      board?.school || board?.schoolId
-    );
+    const isManager = isSchoolManager(req.user, board.school || board.schoolId);
     if (survey.settings.isAnonymous && !isAuthor && !isManager) {
       surveyResponses = surveyResponses.map((r) => ({
         ...r,
@@ -227,10 +215,8 @@ export const stats = async (req, res) => {
       }
     }
 
-    const post = await Post(req.user.academyId).findById(req.query.post);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
+    const { post, error } = await loadLivePostBoard(req.user.academyId, req.query.post);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const survey = findSurveyInPost(post, req.query.surveyId);
     if (!survey) {
@@ -343,10 +329,8 @@ export const update = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const post = await Post(req.user.academyId).findById(surveyResponse.post);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
+    const { post, error } = await loadLivePostBoard(req.user.academyId, surveyResponse.post);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const survey = findSurveyInPost(post, surveyResponse.surveyId);
     if (!survey) {
@@ -393,10 +377,8 @@ export const update = async (req, res) => {
  */
 export const exportSurvey = async (req, res) => {
   try {
-    const post = await Post(req.user.academyId).findById(req.params.postId);
-    if (!post || !post.isActive) {
-      return res.status(404).send({ message: __NOT_FOUND("post") });
-    }
+    const { post, error } = await loadLivePostBoard(req.user.academyId, req.params.postId);
+    if (error) return res.status(error.status).send({ message: error.message });
 
     const survey = findSurveyInPost(post, req.params.surveyId);
     if (!survey) {

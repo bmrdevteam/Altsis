@@ -12,6 +12,7 @@
 
 import { quoteWith } from "../../core/particle.js";
 import { findQuestion, TYPE_LABEL } from "./activityEdit.js";
+import { isFormQuestion } from "../../../utils/formQuestions.js";
 
 /** Alter가 대신 채워 낼 수 있는 칸. */
 const SIMPLE = new Set(["text", "textarea", "number", "date", "time", "select", "radio", "multiSelect", "checkbox"]);
@@ -27,7 +28,7 @@ const empty = (value) =>
 
 /** 응답하는 사람이 채우는 칸(안내 글 빼고). */
 export const respondentFields = (form) =>
-  (form?.fields || []).map(plain).filter((field) => field.permission === "respondent" && field.type !== "content");
+  (form?.fields || []).map(plain).filter((field) => field.permission === "respondent" && isFormQuestion(field));
 
 /**
  * Alter가 대신 낼 수 없는 까닭. 낼 수 있으면 "".

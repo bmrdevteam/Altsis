@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Svg from "assets/svg/Svg";
 import useCommandPaletteSearch, {
   clearRecentSearches,
@@ -116,7 +117,10 @@ const CommandPalette = ({ onClose }: Props) => {
   // Compute flat index offset for main results when recent is shown
   let flatIndex = 0;
 
-  return (
+  // 모바일에서 위 막대(navbar_container)는 sticky + z-index 1000이라 쌓임 맥락이 생긴다.
+  // 그 안에 그리면 어두운 배경이 사실상 1000층에 머물러, 그보다 위(2000)에 떠 있는
+  // 접힌 사이드바의 메뉴 버튼을 덮지 못한다. body에 바로 그려 화면 전체를 덮는다.
+  return createPortal(
     <div className={style.overlay} onClick={onClose}>
       <div className={style.palette} onClick={(e) => e.stopPropagation()}>
         {/* Search Input */}
@@ -243,7 +247,8 @@ const CommandPalette = ({ onClose }: Props) => {
           </span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

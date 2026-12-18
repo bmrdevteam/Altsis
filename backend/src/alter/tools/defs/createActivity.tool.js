@@ -23,6 +23,7 @@ import { findActivities } from "../lib/editableActivity.js";
 import { wordsAbout } from "../../core/quotedName.js";
 import { asksToPublishNew, draftInsteadNote, withFollowUp } from "../lib/publishAsk.js";
 import { madeByHome } from "../lib/resumeGuard.js";
+import { countFormQuestions } from "../../../utils/formQuestions.js";
 
 const input = z
   .object({
@@ -60,7 +61,7 @@ const sameTitleOnBoard = async (ctx, board, title) => {
 const boardName = (row) => `「${row.board?.name || row.board?.title || "보드"}」 보드`;
 
 export const sameTitleNote = (row) => {
-  const asked = (row.form?.fields || []).filter((field) => field?.type !== "content").length;
+  const asked = countFormQuestions(row.form);
   return `${boardName(row)}에 이름이 같은 활동 「${row.form.title}」(${row.state}, 문항 ${asked}개)이 이미 있어 새로 만들지 않았습니다. 그 활동에 칸·문항을 더하거나 바꾸려는 말이면 edit_activity(activity "${row.pick}")로 고치세요. 정말 하나 더 만들려는 말이면 다른 이름을 정해 다시 만드세요.`;
 };
 
@@ -160,7 +161,7 @@ const createActivity = defineTool({
       forbidden: "이 보드에 활동을 만들 권한이 없습니다. 보드 관리자나 작성자만 만들 수 있습니다.",
     });
     const formId = String(saved?.form?._id || "");
-    const asked = body.fields.filter((field) => field.type !== "content").length;
+    const asked = countFormQuestions(body.fields);
     return {
       summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}${quoteWith(body.title, "을/를")} ${data.publish ? `만들고 공개했습니다(문항 ${asked}개). 보드 구성원이 응답할 수 있습니다.` : `비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`}`,
       ...(formId ? { links: [{ kind: "page", title: `「${body.title.slice(0, 30)}」 열기`, path: editPath(boardId, formId) }] } : {}),

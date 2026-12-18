@@ -2,7 +2,8 @@
  * 양식 aiChat 항목 API
  */
 import { logger } from "../log/logger.js";
-import { AltForm, Board, School } from "../models/index.js";
+import { School } from "../models/index.js";
+import { loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { getUserRoleInSeason, isSeasonScopedBoard } from "../services/boards.js";
 import {
   assertFormAiChatUploadAllowed,
@@ -14,7 +15,7 @@ import {
   sendFormAiChatMessage,
 } from "../services/formAiChat.js";
 import { receiveAlterAttachment } from "../services/aiAlterPublic.js";
-import { FIELD_REQUIRED, __NOT_FOUND } from "../messages/index.js";
+import { FIELD_REQUIRED } from "../messages/index.js";
 
 const schoolRoleOf = (academyId, board, user) =>
   getUserRoleInSeason(
@@ -23,14 +24,6 @@ const schoolRoleOf = (academyId, board, user) =>
     user,
     isSeasonScopedBoard(board) ? board.season : null
   );
-
-const loadFormBoard = async (academyId, formId) => {
-  const form = await AltForm(academyId).findById(formId);
-  if (!form || !form.isActive) return { error: { status: 404, message: __NOT_FOUND("form") } };
-  const board = await Board(academyId).findById(form.board);
-  if (!board) return { error: { status: 404, message: __NOT_FOUND("board") } };
-  return { form, board };
-};
 
 const loadSchool = async (academyId, board) => {
   if (!board?.school) return null;
@@ -53,7 +46,7 @@ const sendServiceError = (res, err) => {
  */
 export const uploadAttachment = async (req, res) => {
   try {
-    const { form, board, error } = await loadFormBoard(
+    const { form, board, error } = await loadLiveFormBoard(
       req.user.academyId,
       req.params._id
     );
@@ -95,7 +88,7 @@ export const uploadAttachment = async (req, res) => {
  */
 export const sendMessage = async (req, res) => {
   try {
-    const { form, board, error } = await loadFormBoard(
+    const { form, board, error } = await loadLiveFormBoard(
       req.user.academyId,
       req.params._id
     );
@@ -162,7 +155,7 @@ export const sendMessage = async (req, res) => {
  */
 export const listSessions = async (req, res) => {
   try {
-    const { form, board, error } = await loadFormBoard(
+    const { form, board, error } = await loadLiveFormBoard(
       req.user.academyId,
       req.params._id
     );
@@ -191,7 +184,7 @@ export const listSessions = async (req, res) => {
  */
 export const listMessages = async (req, res) => {
   try {
-    const { form, board, error } = await loadFormBoard(
+    const { form, board, error } = await loadLiveFormBoard(
       req.user.academyId,
       req.params._id
     );
@@ -220,7 +213,7 @@ export const listMessages = async (req, res) => {
  */
 export const removeSession = async (req, res) => {
   try {
-    const { form, board, error } = await loadFormBoard(
+    const { form, board, error } = await loadLiveFormBoard(
       req.user.academyId,
       req.params._id
     );

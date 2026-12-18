@@ -6,7 +6,7 @@
  * 경로마다 따로 판정하면 새 경로가 판정을 빠뜨리기 쉬워서(응답 수·조합 조회가 그랬다) 한 곳에 모았다.
  */
 import mongoose from "mongoose";
-import { AltForm, Board } from "../models/index.js";
+import { loadLiveFormBoard } from "./liveFormBoard.js";
 import {
   canViewAllRows,
   getAltBoardRole,
@@ -33,11 +33,9 @@ export const resolveSheetRowListAccess = async (user, formId) => {
     return fail(404, __NOT_FOUND("form"));
   }
 
-  const form = await AltForm(user.academyId).findById(formId).lean();
-  if (!form || !form.isActive) return fail(404, __NOT_FOUND("form"));
-
-  const board = await Board(user.academyId).findById(form.board);
-  if (!board) return fail(404, __NOT_FOUND("board"));
+  const loaded = await loadLiveFormBoard(user.academyId, formId, { lean: true });
+  if (loaded.error) return loaded;
+  const { form, board } = loaded;
 
   const schoolRole = await getUserRoleInSeason(
     user.academyId,

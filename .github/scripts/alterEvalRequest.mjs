@@ -6,11 +6,17 @@
  *   /alter-eval only=a-1,b-2          고른 문제만
  *   /alter-eval failed                마지막 끝난 회차에서 떨어진 문제만(통과한 문제는 그 결과를 다시 씀)
  *
- * 하루 회차 수에 상한이 있다. 요청 글자는 값으로만 읽는다(정해진 낱말과 id 모양만 받는다).
+ * 하루 상한은 쓴 Alt로 센다(ALTER_EVAL_DAILY_ALT, 기본 600). 회차 수 상한(기본 12)은 되풀이만 막는다.
+ * 2026-12-18 사용자: 횟수로만 세면 떨어진 문제 몇 개만 다시 재는 회차도 전체 회차와 같이 상한을 먹었다.
+ * 요청 글자는 값으로만 읽는다(정해진 낱말과 id 모양만 받는다).
  */
 
 export const SETS = Object.freeze(["baseline", "newtools", "regress", "daybrief", "daybrief2", "haetsal"]);
-export const DEFAULT_DAILY_CAP = 6;
+export const DEFAULT_DAILY_CAP = 12;
+/** 예전 상한(전체 6회 ≈ 840 Alt)보다 낮게, 전체 기준선 넷쯤. */
+export const DEFAULT_DAILY_ALT = 600;
+/** 전체 기준선 한 회차(2026-12-18 61문제 137.74 Alt). 쓴 양을 모르는 회차는 이만큼으로 센다. */
+export const FULL_RUN_ALT = 140;
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,80}$/i;
 const KST_MS = 9 * 60 * 60 * 1000;
 
@@ -33,6 +39,33 @@ export const parseCommand = (body) => {
 /** 한국 시각 오늘 0시(ISO). */
 export const kstDayStartIso = (ms) => new Date(Math.floor((ms + KST_MS) / 86400000) * 86400000 - KST_MS).toISOString();
 
-/** 오늘 이미 돈 회차 수(건너뛴 실행과 지금 실행은 빼고). */
-export const countToday = (runs, { since, currentId }) =>
-  runs.filter((r) => r.id !== currentId && r.created_at >= since && r.conclusion !== "skipped" && r.conclusion !== "cancelled").length;
+/** 오늘 이미 돈 회차 수(건너뛴 실행과 지금 실행은 빼고). measured(run)가 false인 실행(상한·요청 오류로 측정 단계를 건너뜀)도 뺀다. */
+export const countToday = (runs, { since, currentId, measured = () => true }) =>
+  runs.filter((r) => r.id !== currentId && r.created_at >= since && r.conclusion !== "skipped" && r.conclusion !== "cancelled" && measured(r)).length;
+
+export const MEASURE_STEP = "측정";
+
+/**
+ * 실행의 job 목록(GET .../runs/:id/jobs의 jobs)에서 측정 단계가 실제로 돌았는지. 상한에 걸려 멈춘 실행도 job은 success로 끝나
+ * 상한을 먹었다(2026-12-18: 측정 4회·로그인 실패 2회·상한 거절 1회로 7). 측정 단계가 skipped면 세지 않는다.
+ * 아직 그 단계까지 가지 않은 실행(진행 중)과 job을 못 읽은 경우는 센다(상한이 느슨해지지 않게).
+ */
+export const measureRan = (jobs) => {
+  const step = (Array.isArray(jobs) ? jobs : []).flatMap((job) => job?.steps || []).find((one) => one?.name === MEASURE_STEP);
+  return !step || step.conclusion !== "skipped";
+};
+
+/** 측정 로그에서 이 회차가 쓴 Alt: 진행 줄 「n/m · 통과 k · X Alt」의 마지막 값. 그 줄이 없으면 모델까지 가지 않은 것(0). */
+export const altFromLog = (text) => {
+  const all = [...String(text || "").matchAll(/\d+\/\d+ · \S+ \d+ · ([\d.]+) Alt/g)];
+  return all.length ? Number(all[all.length - 1][1]) : 0;
+};
+
+/** 시작 전 어림: 고른 문제는 문제당 3 Alt, 떨어진 문제만이면 40, 묶음 전체는 전체 기준선만큼. */
+export const estimateAlt = (req = {}) => (req.only ? req.only.split(",").length * 3 : req.failedOnly ? 40 : FULL_RUN_ALT);
+
+/** 오늘 쓴 Alt. altOf(run)이 null이면(진행 중·로그 못 읽음) 전체 기준선만큼 센다(상한이 느슨해지지 않게). */
+export const spentToday = (runs, { since, currentId, altOf = () => null }) =>
+  runs
+    .filter((r) => r.id !== currentId && r.created_at >= since && r.conclusion !== "skipped" && r.conclusion !== "cancelled")
+    .reduce((sum, r) => sum + (altOf(r) ?? FULL_RUN_ALT), 0);

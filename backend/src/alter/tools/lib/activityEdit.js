@@ -9,6 +9,7 @@
 import { activityBody, QUESTION_TYPES, specIssue } from "./activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
+import { countFormQuestions, isFormQuestion } from "../../../utils/formQuestions.js";
 
 export const TYPE_LABEL = {
   text: "단답",
@@ -195,7 +196,7 @@ export const planActivityEdit = ({ form, edit }) => {
       next[slot] = picked[k];
     });
   }
-  if (!next.some((field) => field.type !== "content")) {
+  if (!next.some(isFormQuestion)) {
     return { ...result, error: "문항을 모두 지우면 활동이 비게 됩니다. 활동 자체를 지우는 일은 보드 화면에서 하세요." };
   }
   next.forEach((field, index) => {
@@ -232,7 +233,7 @@ export const activityEditSummary = ({ boardName, form, plan, lostAnswers = {} })
   if (plan.added.length) {
     parts.push(`문항 ${plan.added.length}개 더함(${plan.added.map((one) => `${one.number}번 「${short(one.label)}」`).join(", ")})`);
   }
-  const count = plan.fields ? plan.fields.filter((field) => field.type !== "content").length : 0;
+  const count = plan.fields ? countFormQuestions(plan.fields) : 0;
   const tail = [
     count ? `고친 뒤 문항 ${count}개입니다.` : "",
     form?.isDraft ? "" : "공개 중인 활동이라 저장하면 응답자에게 바로 보입니다.",

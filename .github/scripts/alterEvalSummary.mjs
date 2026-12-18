@@ -3,6 +3,7 @@
  * 숫자와 떨어진 문제 id·까닭만 쓴다(답 원문은 서버에만 있음, 공개 저장소라서).
  */
 const STATUS = { done: "끝남", running: "도는 중", failed: "실패", interrupted: "멈춤(서버 다시 뜸)" };
+const COSTLY_SHOWN = 8;
 
 export const formatSummary = (run, { base = "" } = {}) => {
   const lines = [
@@ -22,10 +23,24 @@ export const formatSummary = (run, { base = "" } = {}) => {
       lines.push(`| ${s.stage} | ${s.calls} | ${s.in} | ${s.cached} | ${s.out} | ${c ? `${c.sys}·${c.tools}·${c.msgs}` : "-"} |`);
     }
   }
+  const load = run.toolLoad || [];
+  if (load.length) {
+    lines.push("", "실렸지만 그 턴에 안 부른 도구 (모델 호출 기준, 많은 순):", "", load.map((t) => `\`${t.name}\` ${t.idle}/${t.loaded}(부른 턴 ${t.called})`).join(" · "));
+  }
+  const costs = run.costs || [];
+  if (costs.length) {
+    lines.push("", "문제별 비용 (이번에 돈 문제, Alt, ✗는 떨어짐):", "", costs.map((c) => `\`${c.id}\` ${c.alt}${c.pass ? "" : "✗"}`).join(" · "));
+    // 통과했는데 비싼 문제는 무엇을 더 돌았는지가 다음에 줄일 곳이다(떨어진 문제는 아래 목록에 도구가 있다).
+    const costly = costs.filter((c) => c.pass && c.tools).sort((a, b) => b.alt - a.alt).slice(0, COSTLY_SHOWN);
+    if (costly.length) {
+      lines.push("", `통과했지만 비싼 문제 ${costly.length}개 (모델 호출 수 · 부른 도구):`);
+      for (const c of costly) lines.push(`- \`${c.id}\` ${c.alt} Alt · 호출 ${c.calls ?? "-"}번${c.tools.length ? ` · ${c.tools.join(" → ")}` : " · 도구 없음"}`);
+    }
+  }
   const failures = run.failures || [];
   if (failures.length) {
     lines.push("", `떨어진 문제 ${failures.length}개:`);
-    for (const f of failures.slice(0, 30)) lines.push(`- \`${f.id}\` (${f.alt} Alt) ${(f.reasons || []).join("; ")}`);
+    for (const f of failures.slice(0, 30)) lines.push(`- \`${f.id}\` (${f.alt} Alt) ${(f.reasons || []).join("; ")}${f.calls?.length ? ` · 부른 도구: ${f.calls.join(" → ")}` : ""}`);
     if (failures.length > 30) lines.push(`- …그 밖 ${failures.length - 30}개`);
   }
   lines.push("", `회차 id \`${run.id}\` · 답 원문은 시험 서버에서 로그인한 관리자만 봅니다${base ? ` (${base}/api/ai/alter/eval/runs/${run.id}?detail=1)` : ""}.`);

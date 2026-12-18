@@ -1,6 +1,6 @@
 import { runEvalCase } from "../../src/alter/eval/live/caseRun.js";
 import { inProcessTurn } from "../../src/alter/eval/live/inProcessTurn.js";
-import { createLiveRuns, kstDayStart, parseOnly, stageCost, summaryView } from "../../src/alter/eval/live/serverLiveRun.js";
+import { createLiveRuns, kstDayStart, parseOnly, stageCost, summaryView, toolLoad } from "../../src/alter/eval/live/serverLiveRun.js";
 
 const CASES = [
   { id: "a", domain: "lookup", message: "첫 질문", expect: { includes: ["좋아요"] } },
@@ -34,7 +34,8 @@ const memoryStore = () => {
 const fakeTurn = (calls) => async ({ message, history }) => {
   calls.push({ message, history: history.length });
   const answer = message.includes("둘째") ? "모르겠어요" : "좋아요";
-  return { done: { message: answer, tokenUsage: { total: 14000 }, cost: [{ stage: "loop", in: 13900, out: 100, cached: 7000 }], model: "m" }, error: "" };
+  const tools = message.includes("둘째") ? [{ name: "read_x", summary: "모르겠어요", code: "NOT_FOUND" }, { name: "w", summary: "", code: "모르겠어요 글" }] : [];
+  return { done: { message: answer, tokenUsage: { total: 14000 }, cost: [{ stage: "loop", in: 13900, out: 100, cached: 7000 }], model: "m" }, error: "", tools, ...(tools.length ? { toolErrors: ["create_activity"] } : {}) };
 };
 
 describe("server-side Alter measurement runs", () => {
@@ -57,7 +58,8 @@ describe("server-side Alter measurement runs", () => {
     await finished;
     const status = await runs.status({ academyId: "x", id: view.id });
     expect(status).toMatchObject({ status: "done", total: 3, done: 3, passed: 2, runAlt: 5.6, cachedShare: 50 });
-    expect(status.failures).toEqual([{ id: "b", alt: 1.4, reasons: ["빠진 말: 좋아요"] }]);
+    // 떨어진 문제의 도구 차례는 이름과 코드만(글로 된 오류는 「오류」, 실행부터 막힌 것은 「막힘」).
+    expect(status.failures).toEqual([{ id: "b", alt: 1.4, reasons: ["빠진 말: 좋아요"], calls: ["read_x:NOT_FOUND", "w:오류", "create_activity:막힘"] }]);
     expect(JSON.stringify(status)).not.toContain("모르겠어요");
     const detail = await runs.status({ academyId: "x", id: view.id, detail: true });
     expect(detail.detail[0].turns[0].answer).toBe("모르겠어요");
@@ -130,6 +132,18 @@ describe("server-side Alter measurement runs", () => {
       { stage: "loop", calls: 2, in: 26000, out: 300, cached: 0, avgChars: { sys: 7000, tools: 12000, msgs: 3000 } },
       { stage: "loop·이어서", calls: 1, in: 14000, out: 300, cached: 12000, avgChars: { sys: 7000, tools: 12000, msgs: 5000 } },
       { stage: "review", calls: 1, in: 3000, out: 900, cached: 0 },
+    ]);
+  });
+
+  test("tool load counts each call's tools that the turn never called, most idle first", () => {
+    const results = [
+      { turns: [{ tools: [{ name: "get_my_day" }], cost: [{ stage: "loop", names: ["get_my_day", "manage_schedule", "remember"] }, { stage: "loop", names: ["get_my_day", "manage_schedule"] }] }] },
+      { turns: [{ tools: [], toolErrors: ["remember"], cost: [{ stage: "loop", names: ["get_my_day", "manage_schedule", "remember"] }, { stage: "review" }] }] },
+    ];
+    expect(toolLoad(results)).toEqual([
+      { name: "manage_schedule", loaded: 3, idle: 3, called: 0 },
+      { name: "get_my_day", loaded: 3, idle: 1, called: 1 },
+      { name: "remember", loaded: 2, idle: 1, called: 1 },
     ]);
   });
 

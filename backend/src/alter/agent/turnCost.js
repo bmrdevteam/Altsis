@@ -26,6 +26,8 @@ export const inputParts = (turn) =>
     ? { sys: lengthOf(turn.systemInstruction), tools: lengthOf(turn.tools), msgs: lengthOf(turn.messages) }
     : null;
 
+const namesOf = (turn) => (Array.isArray(turn?.tools) ? turn.tools.map((tool) => tool?.name).filter(Boolean) : []);
+
 /**
  * @param {{ active?: () => string }} stageTrace createStageTrace 결과(지금 도는 단계 이름)
  * @returns {{ add: (usage: object|null, turn?: object) => void, usage: () => object|null, reported: (nested: object|null) => object|null, rows: () => object[] }}
@@ -33,7 +35,7 @@ export const inputParts = (turn) =>
 export const createTurnCost = (stageTrace) => {
   let total = null;
   const rows = [];
-  // turn: 그 호출에 보낸 것({ systemInstruction, tools, messages }). 도구 수와 몫별 글자 수만 적는다.
+  // turn: 그 호출에 보낸 것({ systemInstruction, tools, messages }). 도구 수·이름과 몫별 글자 수만 적는다.
   const add = (raw, turn = null) => {
     total = addUsage(total, raw);
     const usage = asUsage(raw);
@@ -44,7 +46,9 @@ export const createTurnCost = (stageTrace) => {
       out: usage.candidatesTokens + usage.thoughtsTokens,
       // 입력 중 제공자 캐시에서 읽은 토큰. 같은 앞부분(지시·도구 정의)을 다시 보낼 때 실제 요금이 줄어든 몫이다.
       ...(usage.cachedTokens ? { cached: usage.cachedTokens } : {}),
+      // 실린 도구 이름: 측정 요약이 「실렸지만 그 턴에 안 부른 도구」를 세어 어느 정의가 헛실리는지 본다.
       ...(Array.isArray(turn?.tools) ? { tools: turn.tools.length } : {}),
+      ...(namesOf(turn).length ? { names: namesOf(turn) } : {}),
       ...(turn ? { chars: inputParts(turn) } : {}),
     });
   };
