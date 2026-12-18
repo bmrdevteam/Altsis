@@ -3,7 +3,7 @@ import ThinkingLine, { compactSteps, storedThinking } from "./ThinkingLine";
 
 describe("ThinkingLine (사고 과정 한 줄)", () => {
   it("저장된 생각 과정을 되살리고, 없거나 빈 값이면 undefined", () => {
-    expect(storedThinking(["설정 확인 중...", "설정 확인 중...", "명단: 3명"])).toEqual(["설정 확인 중...", "명단: 3명"]);
+    expect(storedThinking(["명단 찾는 중...", "명단 찾는 중...", "명단: 3명"])).toEqual(["명단 찾는 중...", "명단: 3명"]);
     expect(storedThinking(undefined)).toBeUndefined();
     expect(storedThinking([])).toBeUndefined();
     expect(storedThinking(["", 3, null])).toBeUndefined();
