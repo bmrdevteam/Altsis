@@ -16,7 +16,7 @@
  * 아카데미 경계(다른 아카데미는 소유자만)는 utils/academyScope.js가 먼저 본다.
  */
 
-import { findSchoolMembership, isSchoolManager } from "./schoolManager.js";
+import { findSchoolMembership, isSchoolManager, schoolLevelOf } from "./schoolManager.js";
 
 export const USER_VIEW = Object.freeze({ FULL: "full", DIRECTORY: "directory" });
 
@@ -83,19 +83,24 @@ const directoryRow = (viewer, user) => ({
  * @param {object} target User 문서(또는 lean 객체)
  * @param {"full"|"directory"|null} [level] 이미 정했으면 넘긴다
  */
-export const userForViewer = (viewer, target, level = userViewLevel(viewer, target)) => {
+export const userForViewer = (viewer, target, level = userViewLevel(viewer, target), { schoolRef } = {}) => {
   if (!level || !target) return null;
   const user = toPlain(target);
   if (level === USER_VIEW.FULL) {
     for (const key of NEVER_SENT) delete user[key];
+    // 학교 목록(sid)이면 그 학교에서의 등급을 붙인다. 계정 등급 auth만으로는 학교 관리자가 멤버로 보인다.
+    if (schoolRef != null && schoolRef !== "") user.schoolLevel = schoolLevelOf(user, schoolRef);
     return user;
   }
   return directoryRow(viewer, user);
 };
 
-/** 목록을 viewer 범위로: 볼 수 없는 사람은 빼고, 보이는 사람은 범위에 맞는 항목만. */
-export const usersForViewer = (viewer, targets = []) =>
-  targets.map((target) => userForViewer(viewer, target)).filter(Boolean);
+/**
+ * 목록을 viewer 범위로: 볼 수 없는 사람은 빼고, 보이는 사람은 범위에 맞는 항목만.
+ * @param {{ schoolRef?: unknown }} [options] 학교 목록이면 그 학교 — 전체 범위 줄에 schoolLevel을 붙인다
+ */
+export const usersForViewer = (viewer, targets = [], options = {}) =>
+  targets.map((target) => userForViewer(viewer, target, undefined, options)).filter(Boolean);
 
 /**
  * 사용자 목록을 어디서 찾을지. 아카데미 전체 목록은 소유자·아카데미 관리자만,

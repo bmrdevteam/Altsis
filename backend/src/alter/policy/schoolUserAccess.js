@@ -7,21 +7,14 @@
  * 다른 학교 소속은 아카데미 관리자 화면(관리자 › 사용자, isAdmin)에서만 보이므로 아카데미 관리자에게만 적는다.
  */
 
-import { isSchoolManager } from "../../utils/schoolManager.js";
+import { isSchoolManager, schoolLevelOf } from "../../utils/schoolManager.js";
 
 export const canReadSchoolUsers = (user, schoolId) => Boolean(user && schoolId) && isSchoolManager(user, schoolId);
 
 export const seesOtherSchools = (user) => String(user?.auth || "") === "admin";
 
-/**
- * 그 학교에서의 등급. 계정 등급(owner·admin)이 먼저고, 아니면 그 학교 소속 줄(schoolAuth)로 학교 관리자인지 본다.
- * @returns {"owner"|"admin"|"manager"|"member"}
- */
-export const schoolLevelOf = (user, schoolId) => {
-  const auth = String(user?.auth || "");
-  if (auth === "owner" || auth === "admin") return auth;
-  return isSchoolManager(user, schoolId) ? "manager" : "member";
-};
+/** 그 학교에서의 등급: 사용자 탭 등급 열과 같은 규칙(utils/schoolManager.js). */
+export { schoolLevelOf };
 
 /**
  * 학교 관리자 지정·해제(#1159 P0-3): 화면의 관리자 메뉴 「사용자」 학교 탭과 같은 기준이다.
