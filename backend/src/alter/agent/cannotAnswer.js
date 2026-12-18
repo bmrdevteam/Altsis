@@ -1,9 +1,13 @@
+import { makersLine, makersOf } from "../core/makers.js";
+
 /**
- * 에이전트 답이 "할 수 없다"는 말인가. 빠진 기능을 모으려고 본다(답을 바꾸지는 않는다).
+ * 「못 한다」는 답의 말. 답을 끝내기 전 되돌림(agent/cannotAnswer.js)과 측정 채점(eval/live)이 같은 말을 본다.
+ * 예전에는 세 곳에 같은 정규식을 따로 적어, 한쪽만 고치면 측정은 거절로 세는데 되돌림은 놓쳤다.
+ * 2026-12-19 테트리스 사례: 「테트리스 게임은 만들 수 없습니다」가 어느 쪽에도 걸리지 않았다(「할 수 없」만 봄).
  * 개인정보를 말하지 않겠다는 식의 보호 문장은 빼려고, 기능·대행을 못 한다는 표현만 본다.
  */
-const CANNOT_RE =
-  /(대신\s*할\s*수\s*없|할\s*수\s*없(어요|습니다|고|는\s*기능)|하실\s*수\s*없|지원(하|되)지\s*않|기능이\s*없|기능은\s*없|불가능합니다|못\s*해요|못\s*합니다|도와드릴\s*수\s*없)/;
+export const CANNOT_RE =
+  /(대신\s*할\s*수\s*없|할\s*수\s*없(어요|습니다|고|는\s*기능)|하실\s*수\s*없|(만들|드릴)\s*수\s*(없|는\s*없)|지원(하|되)지\s*않|기능이\s*없|기능은\s*없|불가능합니다|못\s*해요|못\s*합니다|(지원|기능|업무)\s*범위(를|에서)?\s*벗어)/;
 
 /**
  * 기능·방법·발송·설정을 "안내에서 확인되지 않았습니다 / 찾지 못했습니다"로 돌려 말한 답(#964 재검증).
@@ -72,12 +76,23 @@ export const unusedWriteTools = ({ text, called, byName, asksWrite }) => {
   if (!asksWrite || answerOutcome(text) !== "cannot") return [];
   const names = typeof byName?.names === "function" ? byName.names() : typeof byName?.keys === "function" ? [...byName.keys()] : [];
   const writes = names.filter((name) => byName.get(name)?.readOnly === false);
-  if (!writes.length || writes.some((name) => called?.has?.(name))) return [];
-  const listed = writes.slice(0, 8).join(", ");
-  return [
-    {
+  // 저장 없이 결과물을 바로 만드는 도구(정의의 makes 칸, core/makers.js)도 센다. 2026-12-19 테트리스: 문서 도구는 읽기 전용이라
+  // 이 되돌림이 보지 않았고, 「게임은 만들 수 없습니다」가 그대로 나갔다.
+  const makers = makersOf(names.filter((name) => byName.get(name)).map((name) => ({ ...byName.get(name), name })));
+  const usable = [...writes, ...makers.map((one) => one.name)];
+  if (!usable.length || usable.some((name) => called?.has?.(name))) return [];
+  const out = [];
+  if (makers.length) {
+    out.push({
+      tool: "실린 결과물 도구",
+      why: `답이 만들 수 없다고 끝나지만 이번 턴에 결과물을 바로 만드는 도구(${makersLine(makers)})를 부르지 않았습니다. 사용자가 만들어 달라는 것이 이 결과물이면 그 도구로 만들고, 아니면 그 까닭을 그대로 답하세요`,
+    });
+  }
+  if (writes.length) {
+    out.push({
       tool: "실린 쓰기 도구",
-      why: `답이 할 수 없다고 끝나지만 이번 턴에 쓸 수 있는 쓰기 도구(${listed})를 하나도 부르지 않았습니다. 사용자가 부탁한 일이 이 도구의 일이면 지금 화면이 아니어도 불러 확인 카드를 내세요(어디에 만들지 모르면 도구가 고르는 카드를 냅니다). 이 도구들의 일이 아니면 그 까닭과 할 수 있는 곳을 그대로 답하세요`,
-    },
-  ];
+      why: `답이 할 수 없다고 끝나지만 이번 턴에 쓸 수 있는 쓰기 도구(${writes.slice(0, 8).join(", ")})를 하나도 부르지 않았습니다. 사용자가 부탁한 일이 이 도구의 일이면 지금 화면이 아니어도 불러 확인 카드를 내세요(어디에 만들지 모르면 도구가 고르는 카드를 냅니다). 이 도구들의 일이 아니면 그 까닭과 할 수 있는 곳을 그대로 답하세요`,
+    });
+  }
+  return out;
 };
