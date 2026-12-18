@@ -108,7 +108,7 @@ export const filenameFromDisposition = (header: string | null) => {
   return header.match(/filename="([^"]+)"/i)?.[1] || "";
 };
 
-const saveBlob = (blob: Blob, filename: string) => {
+export const saveBlob = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -226,6 +226,21 @@ export const copyAnswer = async (
       /* 글만 넣어 본다 */
     }
   }
+  if (clipboard?.writeText) {
+    try {
+      await clipboard.writeText(text);
+      return true;
+    } catch {
+      /* 옛 방식 */
+    }
+  }
+  return legacyCopy(text);
+};
+
+/** 글(코드 등)만 그대로 클립보드에 넣는다. @returns 복사했으면 true */
+export const copyPlainText = async (text: string) => {
+  if (!text) return false;
+  const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
   if (clipboard?.writeText) {
     try {
       await clipboard.writeText(text);

@@ -8,6 +8,7 @@ import {
 } from "react";
 import Svg from "assets/svg/Svg";
 import { canAutoFocusInput } from "utils/touchInput";
+import { mergeComposeText, onComposeRequest } from "./composeRequest";
 import style from "./chatUi.module.scss";
 
 type Props = {
@@ -35,6 +36,8 @@ type Props = {
   refineDisabled?: boolean;
   refineActive?: boolean;
   refineTitle?: string;
+  /** 이 이름으로 온 「입력칸에 채워 줘」 부탁(requestCompose)을 받아 글을 채우고 커서를 끝에 둔다 */
+  composeChannel?: string;
 };
 
 const RefineSparkle = () => (
@@ -78,8 +81,11 @@ const ChatInputBar = ({
   refineDisabled,
   refineActive,
   refineTitle = "요청 다듬기",
+  composeChannel,
 }: Props) => {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const latest = useRef({ value, onChange });
+  latest.current = { value, onChange };
 
   // 비어 있으면 안내 글(placeholder)이 들어갈 높이로 잡는다. scrollHeight는 안내 글을 세지 않아,
   // 좁은 패널에서 안내 글 둘째 줄이 잘렸다. 패널 너비가 바뀌면 줄 수도 바뀌므로 너비도 지켜본다.
@@ -123,6 +129,22 @@ const ChatInputBar = ({
     el.setSelectionRange(pos, pos);
     adjustHeight();
   }, [focusNonce]);
+
+  useEffect(() => {
+    if (!composeChannel) return undefined;
+    return onComposeRequest(composeChannel, (text) => {
+      const next = mergeComposeText(latest.current.value, text);
+      latest.current.onChange(next);
+      // 값이 그려진 다음 틀에 커서를 끝으로 옮긴다.
+      window.requestAnimationFrame(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(next.length, next.length);
+        adjustHeight();
+      });
+    });
+  }, [composeChannel]);
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     onChange(e.target.value);
