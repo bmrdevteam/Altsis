@@ -16,16 +16,13 @@
 
 import { CHANGE_VERB_RE, requestPart } from "../../routing/rules/intent.js";
 
-// 학교 데이터를 만들거나 고치라는 말. 요약·정리·번역·작성만 시킨 말은 아니다(그 말은 글을 쓸 뿐 저장하지 않는다).
-const MAKE_OR_EDIT_RE = /(만들|고쳐|고치|바꿔|바꾸|추가|수정|생성)|\b(create|add|fix|edit|make)\b/i;
-
 /**
  * 사용자가 이번 요청에서 저장·보내기·만들기·고치기를 직접 말했는가. 따옴표·제목·본문 값(남의 글을 붙인 곳)은 뺀다.
  * 「이 글 요약해 줘」는 글을 쓰라는 말이지 학교 데이터를 바꾸라는 말이 아니다.
  */
 export const asksToAct = (text) => {
-  const request = requestPart(String(text || ""));
-  return CHANGE_VERB_RE.test(request) || MAKE_OR_EDIT_RE.test(request);
+  // 판정은 routing/rules/intent.js에 둔다. 요약·정리·번역만 시킨 말은 글을 쓸 뿐 저장하지 않으므로 넣지 않는다.
+  return CHANGE_VERB_RE.test(requestPart(String(text || "")));
 };
 
 /**
