@@ -17,7 +17,7 @@ import { isOnBoardActivityList } from "../services/boardActivityList.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
-import { getUserRoleInSeason, isSeasonScopedBoard } from "../services/boards.js";
+import { boardAccess } from "../services/boardAccess.js";
 import {
   submittedSheetRowFilter,
   splitSheetRows,
@@ -371,20 +371,15 @@ export const find = async (req, res) => {
       const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
       if (error) return res.status(error.status).send({ message: error.message });
 
-      const schoolRole = await getUserRoleInSeason(
-        req.user.academyId,
-        board.schoolId,
-        req.user,
-        isSeasonScopedBoard(board) ? board.season : null
-      );
-      const role = getAltBoardRole(board, req.user, schoolRole);
+      const viewer = await boardAccess(req.user.academyId, board, req.user);
+      const role = getAltBoardRole(board, req.user, viewer);
       if (form.isDraft) {
         const isCreator =
           form.creator && form.creator.equals(req.user._id);
         if (!isCreator) {
           return res.status(403).send({ message: PERMISSION_DENIED });
         }
-      } else if (!isFormMember(form, board, req.user, schoolRole)) {
+      } else if (!isFormMember(form, board, req.user, viewer)) {
         // 역할 없지만 승인자로 지정된 경우 접근 허용
         const accessOr = buildApprovalAccessOr(form, req.user.userId);
         if (accessOr.length === 0) {
@@ -411,13 +406,8 @@ export const find = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
 
-    const schoolRole = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user,
-      isSeasonScopedBoard(board) ? board.season : null
-    );
-    const role = getAltBoardRole(board, req.user, schoolRole);
+    const viewer = await boardAccess(req.user.academyId, board, req.user);
+    const role = getAltBoardRole(board, req.user, viewer);
 
     const forms = await AltForm(req.user.academyId)
       .find({
@@ -431,7 +421,7 @@ export const find = async (req, res) => {
       .sort({ createdAt: -1 });
 
     // 활동 탭 목록 규칙은 Alter 검색과 같은 한 곳(services/boardActivityList.js, #1701).
-    const visibleForms = forms.filter((form) => isOnBoardActivityList(form, board, req.user, schoolRole));
+    const visibleForms = forms.filter((form) => isOnBoardActivityList(form, board, req.user, viewer));
 
     if (!role && visibleForms.length === 0) {
       // 양식이 없으면 빈 배열 반환 (공지사항 등 alt-form이 없는 보드)
@@ -459,7 +449,7 @@ export const find = async (req, res) => {
     }
 
     const canSeeAnyCounts = visibleForms.some((form) =>
-      canViewAllRows(form, board, req.user, schoolRole)
+      canViewAllRows(form, board, req.user, viewer)
     );
     const enriched = await enrichFormsWithListMeta(
       req.user.academyId,
@@ -468,7 +458,7 @@ export const find = async (req, res) => {
       {
         includeResponseCount: canSeeAnyCounts,
         attachCountsIf: (form) =>
-          canViewAllRows(form, board, req.user, schoolRole),
+          canViewAllRows(form, board, req.user, viewer),
       }
     );
     return res.status(200).send({ forms: enriched });
@@ -850,13 +840,8 @@ export const markSheetOpened = async (req, res) => {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
     if (error) return res.status(error.status).send({ message: error.message });
 
-    const schoolRole = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user,
-      isSeasonScopedBoard(board) ? board.season : null
-    );
-    if (!canViewAllRows(form, board, req.user, schoolRole)) {
+    const viewer = await boardAccess(req.user.academyId, board, req.user);
+    if (!canViewAllRows(form, board, req.user, viewer)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 

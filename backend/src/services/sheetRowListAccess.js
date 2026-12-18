@@ -13,7 +13,7 @@ import {
   getFormViewerRole,
   isFormMember,
 } from "./altForms.js";
-import { getUserRoleInSeason, isSeasonScopedBoard } from "./boards.js";
+import { boardAccess } from "./boardAccess.js";
 import { buildApprovalAccessOr } from "../utils/approvalLine.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
 import { FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
@@ -37,16 +37,12 @@ export const resolveSheetRowListAccess = async (user, formId) => {
   if (loaded.error) return loaded;
   const { form, board } = loaded;
 
-  const schoolRole = await getUserRoleInSeason(
-    user.academyId,
-    board.schoolId,
-    user,
-    isSeasonScopedBoard(board) ? board.season : null
-  );
-  const role = getAltBoardRole(board, user, schoolRole);
-  const viewAll = canViewAllRows(form, board, user, schoolRole);
-  const member = isFormMember(form, board, user, schoolRole);
-  const viewerRole = getFormViewerRole(form, board, user, schoolRole) || "respondent";
+  // 학기 확인과 그 학기 역할을 보드 판정 하나로(services/boardAccess.js)
+  const viewer = await boardAccess(user.academyId, board, user);
+  const role = getAltBoardRole(board, user, viewer);
+  const viewAll = canViewAllRows(form, board, user, viewer);
+  const member = isFormMember(form, board, user, viewer);
+  const viewerRole = getFormViewerRole(form, board, user, viewer) || "respondent";
 
   // 승인 필드가 있는 경우, 승인자도 접근 허용
   const accessOr = buildApprovalAccessOr(form, user.userId);
