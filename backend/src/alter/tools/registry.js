@@ -4,7 +4,7 @@
 
 import { evaluateSkillAccess } from "../policy/skillGate.js";
 import { finalizeToolResult } from "./finalize.js";
-import { noteExternalRead } from "./lib/externalGuard.js";
+import { noteToolRead } from "./lib/externalGuard.js";
 import getMyTodos from "./defs/getMyTodos.tool.js";
 import getMyGoals from "./defs/getMyGoals.tool.js";
 import searchProductGuide from "./defs/searchProductGuide.tool.js";
@@ -207,8 +207,8 @@ export const runTool = async (tool, ctx, rawArgs) => {
   // 학생 정보(도구 정의의 studentData)를 읽은 턴은 표시해 둔다. 외부 도구가 이 턴에 학생 정보를 내보내지 않게 하고,
   // 예약 실행은 이 표시(runAlterAgent의 readStudentData)로 알림에 내용을 싣지 않는다.
   if (tool.studentData && ctx?.turnFacts && !result?.error) ctx.turnFacts.studentData = true;
-  // 학교 밖 글을 읽은 턴도 표시한다(외부 글만으로 쓰기 카드를 만들지 않게, #880).
-  noteExternalRead(tool, ctx, result);
+  // 남이 쓴 글(학교 밖 글 포함)을 읽은 턴도 표시한다(그 글만으로 쓰기 카드를 만들지 않게, #880, lib/externalGuard.js).
+  noteToolRead(tool, ctx, result);
   // 후보가 버튼보다 많다는 사실은 모델이 아니라 되묻기 카드가 쓴다(lib/candidates.js candidatePool).
   if (result && typeof result === "object" && "candidatePool" in result) {
     const { candidatePool, ...rest } = result;

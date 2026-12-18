@@ -14,18 +14,18 @@ import { loadMyAiUsageNote } from "../tools/lib/myAiUsage.js";
 import { loadOtherSchoolNote } from "../tools/lib/otherSchool.js";
 import { loadMoveBoards } from "../tools/lib/moveBoards.js";
 import { loadScreenNote } from "./screenPreread.js";
-import { loadToolPrereads } from "./toolPrereads.js";
+import { loadToolPrereadParts } from "./toolPrereads.js";
 
 const EMPTY_PROGRESS = { note: "", step: "", records: [] };
 
 /**
  * @returns {Promise<{ memory: string, schoolContext: boolean, dateEventsNote: string, sender: { note: string, step: string },
  *   progress: { note: string, step: string, records: unknown[] }, turnImages: unknown[], steps: string[],
- *   seed: { links: object[], facts: string[], note: string } | null, aiUsageNote: string, otherSchoolNote: string, moveBoardsNote: string, screenNote: string, toolNotes: string }>}
+ *   seed: { links: object[], facts: string[], note: string } | null, aiUsageNote: string, otherSchoolNote: string, moveBoardsNote: string, screenNote: string, toolNotes: string, toolData: string }>}
  */
 export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx = ctx }) => {
   const now = input.now instanceof Date ? input.now : new Date();
-  const [own, schoolNote, dateEventsNote, sender, progress, images, found, counts, aiUsageNote, otherSchoolNote, move, screenNote, toolNotes] = await Promise.all([
+  const [own, schoolNote, dateEventsNote, sender, progress, images, found, counts, aiUsageNote, otherSchoolNote, move, screenNote, toolParts] = await Promise.all([
     // 본인 기억. 호출자가 넘기면 그 값을 쓰고, 아니면 로그인 사용자의 기억을 읽는다.
     typeof input.memory === "string" ? input.memory : loadMemoryNote(ctx),
     // 학교 맥락(#878). 기억을 넘긴 호출자(평가·테스트)는 학교 맥락도 넘긴 값만 쓴다.
@@ -61,7 +61,7 @@ export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx 
     loadScreenNote({ ctx, message: input.message, tools }),
     // 실린 도구가 선언한 턴 앞 자료(agent/toolPrereads.js). 학생 턴에는 쓰기 도구가 없다.
     // toolCtx는 도구가 받는 문맥(turnFacts 포함): 미리 읽기가 그 턴에 쓸 갈래를 바로 열 수 있다(turnFacts.openWork).
-    student ? "" : loadToolPrereads({ ctx: toolCtx, message: input.message, tools }),
+    student ? { facts: "", data: "" } : loadToolPrereadParts({ ctx: toolCtx, message: input.message, tools }),
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));
@@ -72,5 +72,5 @@ export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx 
   const memory = counts ? memoryStoresNote({ own, school: schoolNote, ...counts }) : joinSchoolNote(own, schoolNote);
   // 미리 센 옮길 보드 수도 답이 지킬 사실이다(#1261 30라운드). 보드 주소 사실과 함께 seed.mustSay로 넘긴다(core/counts).
   const seed = move.mustSay?.length ? { links: [], note: "", ...(found || {}), mustSay: [...(found?.mustSay || []), ...move.mustSay] } : found || null;
-  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed, aiUsageNote, otherSchoolNote, moveBoardsNote: move.note, screenNote, toolNotes };
+  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed, aiUsageNote, otherSchoolNote, moveBoardsNote: move.note, screenNote, toolNotes: toolParts.facts, toolData: toolParts.data };
 };
