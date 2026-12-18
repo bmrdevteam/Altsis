@@ -1,5 +1,6 @@
 /**
- * 외부 AI 연결(MCP): 외부 AI 앱이 내 할 일·일정·수업 같은 Altsis 업무를 읽게 하는 개인 접근 토큰.
+ * 외부 AI 연결(MCP): 외부 AI 앱이 내 할 일·일정·수업 같은 Altsis 업무를 읽게 한다.
+ * 앱에서 Altsis 로그인으로 연결(OAuthAppsSection)하거나, 개인 접근 토큰을 만들어 넣는다.
  * 토큰 원문은 만들 때 한 번만 보여 준다. 학원 소유자가 켜야 쓸 수 있다.
  */
 import { useEffect, useState } from "react";
@@ -7,6 +8,7 @@ import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { TAlterAccessToken } from "types/alterAccessTokens";
+import OAuthAppsSection from "./OAuthAppsSection";
 import {
   claudeCodeCommand,
   mcpEndpoint,
@@ -184,8 +186,10 @@ const McpSettings = () => {
         </div>
       ) : null}
 
+      <OAuthAppsSection endpoint={endpoint} />
+
       <div className={style.routine_card}>
-        <div className={style.container_subtitle}>연결 정보</div>
+        <div className={style.container_subtitle}>토큰으로 연결</div>
         <p className={style.routine_help}>MCP 서버 주소 (Streamable HTTP)</p>
         <code className={style.mcp_code}>{endpoint}</code>
         <p className={style.routine_help}>

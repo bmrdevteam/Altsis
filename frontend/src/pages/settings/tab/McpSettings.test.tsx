@@ -29,6 +29,7 @@ const token = (id: string, name: string) => ({
   createdAt: new Date().toISOString(),
 });
 let tokens = [token("old", "예전 토큰")];
+let apps: Record<string, unknown>[] = [];
 
 const flush = async () => {
   await act(async () => {
@@ -64,12 +65,23 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(window, "confirm").mockReturnValue(true);
   tokens = [token("old", "예전 토큰")];
-  mockDb.R.mockImplementation(async () => ({
+  apps = [
+    {
+      _id: "g1",
+      name: "Claude",
+      host: "claude.ai",
+      season: "season1",
+      expiresAt: later,
+      active: true,
+    },
+  ];
+  mockDb.R.mockImplementation(async ({ location }: { location: string }) =>
+    location === "ai/alter/oauth-apps" ? { apps } : {
     tokens,
     mcpEnabled: true,
     tools: [],
     limits: { perUser: 5, name: 40, days: 90 },
-  }));
+  });
   mockDb.C.mockImplementation(async () => {
     const item = token("new", "MCP 연결");
     tokens = [item, ...tokens];
@@ -77,6 +89,10 @@ beforeEach(() => {
   });
   mockDb.D.mockImplementation(async ({ location }: { location: string }) => {
     const id = location.split("/").pop();
+    if (location.startsWith("ai/alter/oauth-apps/")) {
+      apps = apps.map((row) => (row._id === id ? { ...row, active: false, revokedAt: later } : row));
+      return { item: apps.find((row) => row._id === id) };
+    }
     tokens = tokens.map((row) =>
       row._id === id ? { ...row, active: false } : row,
     );
@@ -108,4 +124,16 @@ it("다른 토큰을 끌 때는 방금 만든 토큰 상자를 그대로 둔다"
   await click("토큰 만들기");
   await revoke("예전 토큰");
   expect(box()?.textContent).toContain("altsis_mcp_demo.secret");
+});
+
+it("앱에서 로그인으로 연결한 앱을 보여 주고 끊을 수 있다", async () => {
+  await mount();
+  const list = () => container.querySelector('[aria-label="연결된 AI 앱"]');
+  expect(list()?.textContent).toContain("Claude");
+  expect(list()?.textContent).toContain("claude.ai");
+  expect(list()?.textContent).toContain("연결됨");
+  await press((el) => el.getAttribute("aria-label") === "끊기: Claude");
+  expect(mockDb.D).toHaveBeenCalledWith({ location: "ai/alter/oauth-apps/g1" });
+  expect(list()?.textContent).toContain("끊음");
+  expect(container.textContent).toContain("연결을 끊었습니다.");
 });
