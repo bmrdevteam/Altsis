@@ -94,4 +94,27 @@ describe("Alter 웹 문서 카드(시안 F)", () => {
     render(<WebDocCard doc={{ ...doc, version: 2 }} />);
     expect(screen.getByText(/웹 문서 · 2판 · /)).toBeTruthy();
   });
+
+  describe("휴대폰 폭(시안 G2·G3)", () => {
+    const wide = window.innerWidth;
+    beforeEach(() => {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    });
+    afterEach(() => {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: wide });
+    });
+
+    it("대화에는 한 줄 카드만 두고, 실행하면 화면 전체에서 돈다", () => {
+      const { container } = render(<WebDocCard doc={{ ...doc, version: 2 }} />);
+      expect(screen.getByText(/웹 문서 · 2판 · HTML/)).toBeTruthy();
+      expect(screen.queryByText(/자동으로 실행하지 않아요/)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "실행" }));
+      expect(container.querySelector("iframe")).toBeNull();
+      const dialog = screen.getByRole("dialog", { name: "테트리스 웹 문서" });
+      expect(dialog.querySelector("iframe")?.getAttribute("sandbox")).toBe("allow-scripts");
+      fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.querySelector("iframe")).toBeNull();
+    });
+  });
 });

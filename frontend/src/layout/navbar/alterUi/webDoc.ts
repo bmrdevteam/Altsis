@@ -227,6 +227,24 @@ export const setWebDocDismissed = (id: string, dismissed: boolean) => {
   }
 };
 
+/** 카드 머리줄의 종류 글: 고친 판은 몇 판인지 붙인다. */
+export const webDocKindLabel = (doc: Pick<TWebDoc, "version">) => (doc.version ? `웹 문서 · ${doc.version}판` : "웹 문서");
+
+/**
+ * 휴대폰 폭(이보다 좁은 화면)에서는 대화 안에서 실행하지 않는다(시안 G2·G3).
+ * 2026-12-18 시험 서버: 답 말풍선 → 웹 문서 카드 → 실행 틀 → 앱 자신의 카드가 겹쳐 앱 폭이 260px 남짓으로 줄었다.
+ * 그래서 대화에는 한 줄 카드만 두고, 실행은 화면 전체에서 한다.
+ */
+export const COMPACT_MAX_VIEW = 768;
+
+export type TWebDocSpot = "side" | "inline" | "full";
+
+/** 어디서 실행할지 한 곳에서 정한다: PC 옆 칸 → 휴대폰은 화면 전체 → 그 밖은 카드 안. */
+export const runSpot = (viewWidth: number, side: TSidePlace | null): TWebDocSpot => {
+  if (side) return "side";
+  return viewWidth < COMPACT_MAX_VIEW ? "full" : "inline";
+};
+
 /** PC 옆 칸: 화면이 넓고 Alter 창 왼쪽에 이만큼 자리가 있을 때만 쓴다. 아니면 카드 안에서 돈다. */
 export const SIDE_MIN_VIEW = 1024;
 export const SIDE_MIN_WIDTH = 420;
