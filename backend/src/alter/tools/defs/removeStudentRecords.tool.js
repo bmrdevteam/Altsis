@@ -61,7 +61,7 @@ const problemLine = (problems) => (problems.length ? ` 지우지 못하는 것: 
 const controllers = async (ctx) => ctx.deps?.archiveControllers || (await import("../../../controllers/archives.js"));
 
 const removeStudentRecords = defineTool({
-  name: "remove_student_records",
+  name: "remove_student_records", mcp: "off",
   label: "학생 기록 지우기",
   activity: "학생 기록에서 지우는 중",
   description:

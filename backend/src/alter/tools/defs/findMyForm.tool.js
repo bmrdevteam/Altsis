@@ -19,7 +19,7 @@ import { recordFormElsewhere } from "../lib/recordFormFind.js";
 const idText = (value) => String(value?._id ?? value ?? "");
 
 export default defineTool({
-  name: "find_my_form",
+  name: "find_my_form", mcp: "read", studentData: false,
   label: "양식 찾기",
   description: "내가 낼 보드 양식(신청서·기안·결석계)이나 관리자가 저장한 양식을 찾아 그 화면 바로가기를 줍니다.",
   input: z.object({ query: z.string().min(1).max(120) }).strict(),
@@ -77,7 +77,7 @@ export default defineTool({
         // 맞지 않는 양식은 이름도 바로가기도 주지 않는다. 대신 다음 길 두 가지를 준다.
         return remember({
           summary:
-            "내가 낼 수 있는 양식 가운데 이 요청에 맞는 것이 없습니다. 다른 양식을 나열하지 말고, 학교 양식이 보드에 없다고 한 문장으로 말한 뒤 두 길을 제안하세요: 담당 선생님께 보드에 양식을 열어 달라고 하기, 또는 필요한 내용(날짜·장소·목적 등)을 받아 문서 초안(write_document)으로 쓰기.",
+            "내가 낼 수 있는 양식 가운데 이 요청에 맞는 것이 없습니다. 다른 양식을 나열하지 말고, 학교 양식이 보드에 없다고 한 문장으로 말한 뒤 두 길을 제안하세요: 담당 선생님께 보드에 양식을 열어 달라고 하기, 또는 필요한 내용(날짜·장소·목적 등)을 받아 문서 초안으로 쓰기. 문서 초안은 write_document로 씁니다.",
           display: "맞는 양식 없음",
           forms: [],
         });

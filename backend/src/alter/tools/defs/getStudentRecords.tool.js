@@ -32,7 +32,7 @@ export const ONE_STUDENT_ONLY =
   "학생 기록 내용은 학생 한 명씩만 봅니다. 볼 학생의 이름을 받아 student에 넣어 부르세요. 한 기록 항목에 학생별로 몇 건 있는지, 기록이 없는 학생이 누구인지는 student 「전체」와 item(항목 이름)으로 부르면 코드가 셉니다(학년·반은 grade·group, 기간은 period).";
 
 export default defineTool({
-  name: "get_student_records",
+  name: "get_student_records", mcp: "off", studentData: true,
   label: "학생 기록",
   description:
     "학생 한 명의 학교 기록 중 내가 볼 수 있는 항목(이번 학기 이 학교, 주소·연락처 제외). 전체: 학생별 수·없는 학생.",

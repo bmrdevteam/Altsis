@@ -53,7 +53,7 @@ const plan = async (ctx, data) => {
 const postsApi = async (ctx) => ctx.deps?.postControllers || (await import("../../../controllers/posts.js"));
 
 export default defineTool({
-  name: "manage_post",
+  name: "manage_post", mcp: "off",
   label: "보드 글 관리",
   activity: "보드 글 다루는 중",
   description: "볼 수 있는 보드 글 하나를 지우거나(delete), 보드 목록 맨 위에 고정·해제합니다(pin·unpin, 학교 관리자). 확인 카드를 누르면 실행됩니다.",

@@ -20,7 +20,7 @@ import { particle } from "../../core/particle.js";
 const stop = (summary, error = summary) => ({ summary, error });
 
 export default defineTool({
-  name: "call_external_tool",
+  name: "call_external_tool", mcp: "off", external: true,
   label: "외부 도구",
   description:
     "학원이 허용한 외부 MCP 서버의 도구를 부릅니다. server와 tool은 허용 목록에 있는 이름, arguments는 그 도구 인자의 JSON 문자열입니다.",
