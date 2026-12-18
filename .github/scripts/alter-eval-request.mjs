@@ -4,7 +4,7 @@
  * GITHUB_OUTPUT에 ok·set·only·failed_only를 쓴다.
  */
 import fs from "node:fs";
-import { DEFAULT_DAILY_CAP, SETS, countToday, kstDayStartIso, parseCommand } from "./alterEvalRequest.mjs";
+import { DEFAULT_DAILY_CAP, SETS, countToday, kstDayStartIso, measureRan, parseCommand } from "./alterEvalRequest.mjs";
 
 const REQUEST_FILE = ".github/alter-eval-request";
 
@@ -35,7 +35,15 @@ const main = async () => {
     { headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" } }
   );
   const runs = res.ok ? (await res.json()).workflow_runs || [] : [];
-  const today = countToday(runs, { since, currentId: Number(env.GITHUB_RUN_ID) });
+  // 끝난 실행은 측정 단계가 돌았는지 job으로 본다(상한에 걸린 실행은 세지 않음).
+  const ran = new Map();
+  for (const run of runs.filter((r) => r.status === "completed" && r.created_at >= since).slice(0, 30)) {
+    const jobs = await fetch(`${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}/actions/runs/${run.id}/jobs`, {
+      headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" },
+    });
+    ran.set(run.id, jobs.ok ? measureRan((await jobs.json()).jobs) : true);
+  }
+  const today = countToday(runs, { since, currentId: Number(env.GITHUB_RUN_ID), measured: (run) => ran.get(run.id) ?? true });
   if (today >= cap) {
     console.log(`오늘 측정 상한(${cap}회)에 닿아 시작하지 않았어요.`);
     return out({ ok: false });
