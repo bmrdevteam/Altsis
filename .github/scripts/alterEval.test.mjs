@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countToday, kstDayStartIso, parseCommand } from "./alterEvalRequest.mjs";
+import { countToday, kstDayStartIso, measureRan, parseCommand } from "./alterEvalRequest.mjs";
 import { formatSummary } from "./alterEvalSummary.mjs";
 
 test("request command: only known words and id-shaped values are taken", () => {
@@ -20,6 +20,10 @@ test("daily cap counts today's real runs only", () => {
     { id: 4, created_at: "2026-12-17T17:00:00Z", conclusion: null },
   ];
   assert.equal(countToday(runs, { since, currentId: 4 }), 1);
+  assert.equal(countToday(runs, { since, currentId: 4, measured: (r) => r.id !== 1 }), 0);
+  assert.equal(measureRan([{ steps: [{ name: "요청 읽기·하루 상한", conclusion: "success" }, { name: "측정", conclusion: "skipped" }] }]), false);
+  assert.equal(measureRan([{ steps: [{ name: "측정", conclusion: "failure" }] }]), true);
+  assert.equal(measureRan(null), true);
 });
 
 test("summary has numbers and failure reasons, never answers", () => {
