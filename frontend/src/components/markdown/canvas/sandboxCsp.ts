@@ -48,12 +48,14 @@ export const EMBED_DOC_CSP = [
 
 /** 문서 맨 앞(앞쪽 주석·doctype 바로 뒤)에 규칙을 끼운다. 첫 요소라 문서가 앞질러 풀 수 없고, 문서가 단 다른 규칙과 겹치면 둘 다 지켜진다. */
 const LEADING = /^(?:\s|<!--[\s\S]*?-->)*(?:<!doctype[^>]*>)?/i;
-export const withCsp = (html: string, csp: string) => {
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}">`;
+/** 문서 맨 앞(앞쪽 주석·doctype 바로 뒤)에 조각을 끼운다. 나중에 끼운 것이 더 앞에 온다. */
+export const atDocStart = (html: string, piece: string) => {
   const source = String(html || "");
   const lead = LEADING.exec(source)?.[0] || "";
-  return `${lead}${meta}${source.slice(lead.length)}`;
+  return `${lead}${piece}${source.slice(lead.length)}`;
 };
+export const withCsp = (html: string, csp: string) =>
+  atDocStart(html, `<meta http-equiv="Content-Security-Policy" content="${csp}">`);
 
 /** 사람이 글에 넣은 html-app·캔버스 문서. */
 export const lockEmbedDoc = (html: string) => withCsp(html, EMBED_DOC_CSP);
