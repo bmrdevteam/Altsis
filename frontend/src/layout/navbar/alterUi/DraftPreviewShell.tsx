@@ -1,14 +1,13 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { printArea } from "utils/printArea";
+import { copyAnswer } from "./answerExport";
+import DraftCardActionRow, { buildDraftMenu, DraftPrimaryButton } from "./DraftCardActionRow";
+import { DRAFT_CARD_LABEL, useDraftCardActions } from "./draftCardActions";
 import DraftResultCard from "./DraftResultCard";
-import {
-  DraftMetaVariant,
-  fullscreenToggleLabel,
-  searchPdfLabel,
-  sourceToggleLabel,
-} from "./draftUi";
+import { DraftMetaVariant, fullscreenToggleLabel, sourceToggleLabel } from "./draftUi";
 import style from "../Alter.module.scss";
+import dc from "./DraftCard.module.scss";
 
 export type DraftPreviewContext = {
   fullscreen: boolean;
@@ -19,7 +18,12 @@ type Props = {
   title: string;
   meta?: { label: string; variant?: DraftMetaVariant };
   summary?: ReactNode;
+  /** 초안 종류가 정한 넣기 단추. 대화가 카드에 주된 일을 내려 주면 그것이 대신한다. */
   actions?: ReactNode;
+  /** ⋯ 메뉴에 더할 받기 항목(표 CSV 등) */
+  menu?: Array<{ key: string; label: string; onSelect: () => void }>;
+  /** 넣기 전에 확인할 것(예: 비워 둔 칸) 한 줄 */
+  checkNote?: string;
   children: ReactNode | ((ctx: DraftPreviewContext) => ReactNode);
   source?: ReactNode;
   sourceOpenLabel?: string;
@@ -62,6 +66,16 @@ const downloadMarkdown = (filename: string, text: string) => {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
+/** 화면에 그리지 않은 본문(PDF용)에서 줄을 살려 글을 뽑는다. innerText는 숨긴 요소에서 줄을 잃는다. */
+const BLOCK_TAG = /^(P|DIV|H[1-6]|LI|TR|PRE|BLOCKQUOTE|UL|OL|TABLE|SECTION)$/;
+export const blockText = (node: Node): string => {
+  if (node.nodeType === 3) return node.textContent || "";
+  if (!(node instanceof HTMLElement) || node.getAttribute("aria-hidden") === "true") return "";
+  if (node.tagName === "BR") return "\n";
+  const inner = Array.from(node.childNodes).map(blockText).join(node.tagName === "TR" ? "\t" : "");
+  return BLOCK_TAG.test(node.tagName) ? `\n${inner}\n` : inner;
+};
+
 const FullscreenIcon = ({ expanded }: { expanded: boolean }) =>
   expanded ? (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -78,6 +92,8 @@ const DraftPreviewShell = ({
   meta,
   summary,
   actions,
+  menu,
+  checkNote,
   children,
   source,
   sourceOpenLabel,
@@ -92,7 +108,9 @@ const DraftPreviewShell = ({
 }: Props) => {
   const [fullscreen, setFullscreen] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
+  const [copied, setCopied] = useState("");
   const printRef = useRef<HTMLDivElement>(null);
+  const card = useDraftCardActions();
   const hasSource = source != null && source !== false;
 
   useEffect(() => {
@@ -114,12 +132,38 @@ const DraftPreviewShell = ({
     })();
   };
 
+  const handleCopy = () => {
+    void (async () => {
+      const root = printRef.current;
+      const text = download?.text || (root ? blockText(root).replace(/\n{3,}/g, "\n\n").trim() : "");
+      const ok = await copyAnswer(root, text, { rendered: false });
+      setCopied(ok ? "복사했어요" : "복사하지 못했어요");
+      window.setTimeout(() => setCopied(""), 2000);
+    })();
+  };
+
   const body =
     typeof children === "function"
       ? children({ fullscreen, sourceOpen })
       : children;
 
-  const card = (
+  // 주된 일은 하나: 대화가 내려 준 일(확인 카드의 넣기)이 있으면 그것, 없으면 초안 종류의 넣기 단추.
+  const primary = card.primary ? <DraftPrimaryButton primary={card.primary} /> : actions;
+  const menuItems = buildDraftMenu(
+    {
+      openFull: fullscreen ? undefined : () => setFullscreen(true),
+      copy: handleCopy,
+      pdf: showPrint ? handlePdf : undefined,
+      markdown: download?.text ? () => downloadMarkdown(download.filename, download.text) : undefined,
+      extra: menu,
+      source: hasSource && !sourceOpen ? () => { setSourceOpen(true); setFullscreen(true); } : undefined,
+    },
+    // 넣은 뒤에는 버릴 초안이 없다.
+    card.done ? { ...card, discard: undefined } : card
+  );
+  const copiedLine = copied ? <span className={style.fileCardMeta} role="status">{copied}</span> : null;
+
+  const fullCard = (
     <DraftResultCard
       wrapList={wrapList}
       title={title}
@@ -127,7 +171,6 @@ const DraftPreviewShell = ({
       summary={summary}
       actions={
         <>
-          {actions}
           {hasSource ? (
             <button
               type="button"
@@ -137,11 +180,6 @@ const DraftPreviewShell = ({
               {sourceOpen
                 ? sourceCloseLabel || sourceToggleLabel(true)
                 : sourceOpenLabel || sourceToggleLabel(false)}
-            </button>
-          ) : null}
-          {showPrint ? (
-            <button type="button" className={style.applyBtn} onClick={handlePdf}>
-              {searchPdfLabel()}
             </button>
           ) : null}
           <button
@@ -170,28 +208,76 @@ const DraftPreviewShell = ({
           {body}
         </div>
       </div>
+      {/* 길게 내려 읽어도 넣기·복사·PDF는 아래에 붙어 늘 보인다(시안 E2). */}
+      <DraftCardActionRow
+        sticky
+        title={title}
+        primary={card.done ? null : primary}
+        quick={
+          <>
+            <button type="button" className={dc.secondary} onClick={handleCopy}>{DRAFT_CARD_LABEL.copy}</button>
+            {showPrint ? <button type="button" className={dc.secondary} onClick={handlePdf}>PDF</button> : null}
+            {copiedLine}
+          </>
+        }
+        items={menuItems.filter((item) => item.key !== "copy" && item.key !== "pdf")}
+      />
     </DraftResultCard>
   );
 
-  // 대화 안에서는 파일 카드로 보인다(피클 방식): 위는 잘린 미리보기, 아래는 제목·종류·받기 버튼.
-  // 미리보기를 누르면 전체 화면으로 크게 본다.
-  const fileCard = (
+  // 대화 안에서는 파일 카드로 보인다(피클 방식): 위는 잘린 미리보기, 아래는 제목·한 줄 요약, 그 아래 [주된 일][⋯].
+  // 제목은 아래 한 번만 쓴다(미리보기 안에 또 쓰면 같은 제목이 두세 번 보였다). 미리보기를 누르면 전체 화면으로 본다.
+  const printSource = (
+    <div className={style.fileCardPrintSource} ref={printRef}>
+      <h2 className={style.searchPrintTitle}>{printTitle || title}</h2>
+      <div>{body}</div>
+    </div>
+  );
+  const badge = (
+    <span className={style.fileCardBadge} aria-hidden>
+      {kindLabel || guessKind(title)}
+    </span>
+  );
+  // 넣은 뒤에는 한 줄로 접는다: 제목 · 무엇을 넣었는지 · [되돌리기][⋯](시안 E3).
+  const fileCard = card.done ? (
+    <div className={style.fileCard}>
+      <div className={dc.doneRow}>
+        {badge}
+        <div className={dc.doneText}>
+          <div className={dc.doneTitle}>{title}</div>
+          <div className={dc.doneLine}>{card.done.text}</div>
+        </div>
+      </div>
+      <DraftCardActionRow
+        title={title}
+        quick={
+          <>
+            {card.done.onUndo ? (
+              <button type="button" className={dc.secondary} onClick={card.done.onUndo}>
+                {DRAFT_CARD_LABEL.undo}
+              </button>
+            ) : null}
+            {copiedLine}
+          </>
+        }
+        items={menuItems}
+      />
+      {printSource}
+    </div>
+  ) : (
     <div className={style.fileCard}>
       <button
         type="button"
         className={style.fileCardPreview}
         onClick={() => setFullscreen(true)}
-        aria-label={`${title} 크게 보기`}
+        aria-label={`${title} ${DRAFT_CARD_LABEL.full}`}
       >
         <div className={style.fileCardPreviewInner} aria-hidden>
-          <div className={style.searchPrintTitle}>{printTitle || title}</div>
           {body}
         </div>
       </button>
       <div className={style.fileCardFooter}>
-        <span className={style.fileCardBadge} aria-hidden>
-          {kindLabel || guessKind(title)}
-        </span>
+        {badge}
         <div className={style.fileCardText}>
           <div className={style.fileCardTitle}>{title}</div>
           {meta?.label || summary ? (
@@ -206,36 +292,15 @@ const DraftPreviewShell = ({
       {summary && typeof summary !== "string" ? (
         <div className={style.reviewComment}>{summary}</div>
       ) : null}
-      <div className={style.draftActions}>
-        {actions}
-        <button type="button" className={style.applyBtn} onClick={() => setFullscreen(true)}>
-          크게 보기
-        </button>
-        {showPrint ? (
-          <button type="button" className={style.applyBtn} onClick={handlePdf}>
-            {searchPdfLabel()}
-          </button>
-        ) : null}
-        {download?.text ? (
-          <button
-            type="button"
-            className={style.applyBtn}
-            onClick={() => downloadMarkdown(download.filename, download.text)}
-          >
-            마크다운 받기
-          </button>
-        ) : null}
-      </div>
+      {checkNote ? <p className={dc.checkNote}>{checkNote}</p> : null}
+      <DraftCardActionRow title={title} primary={primary} quick={copiedLine} items={menuItems} />
       {/* PDF는 화면에 보이지 않는 전체 본문으로 만든다(미리보기는 잘려 있다). */}
-      <div className={style.fileCardPrintSource} ref={printRef}>
-        <h2 className={style.searchPrintTitle}>{printTitle || title}</h2>
-        <div>{body}</div>
-      </div>
+      {printSource}
     </div>
   );
 
   if (!fullscreen) return wrapList ? <div className={style.reviewList}>{fileCard}</div> : fileCard;
-  if (typeof document === "undefined") return card;
+  if (typeof document === "undefined") return fullCard;
 
   return createPortal(
     <div className={style.searchFsRoot}>
@@ -251,7 +316,7 @@ const DraftPreviewShell = ({
         aria-modal="true"
         aria-label={fullscreenAriaLabel || `${title} 전체 화면`}
       >
-        {card}
+        {fullCard}
       </div>
     </div>,
     document.body

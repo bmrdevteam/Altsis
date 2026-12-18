@@ -101,25 +101,25 @@ describe("applyPolicyForDraft", () => {
 
 describe("applyLabelForDraft / isApplyDisabled", () => {
   test("once labels and disabled after apply", () => {
-    expect(applyLabelForDraft(syllabus, false)).toBe("계획서에 반영");
-    expect(applyLabelForDraft(evaluation, false)).toBe("미리보기에 반영");
-    expect(applyLabelForDraft(archive, true)).toBe("반영됨");
+    expect(applyLabelForDraft(syllabus, false)).toBe("계획서에 넣기");
+    expect(applyLabelForDraft(evaluation, false)).toBe("미리보기에 넣기");
+    expect(applyLabelForDraft(archive, true)).toBe("넣었어요");
     expect(isApplyDisabled(syllabus, true)).toBe(true);
     expect(isApplyDisabled(syllabus, false)).toBe(false);
   });
 
   test("reapply labels stay enabled", () => {
-    expect(applyLabelForDraft(document, false)).toBe("문서에 반영");
-    expect(applyLabelForDraft(formResponse, false)).toBe("응답에 반영");
-    expect(applyLabelForDraft(activity, false)).toBe("양식에 반영");
+    expect(applyLabelForDraft(document, false)).toBe("문서에 넣기");
+    expect(applyLabelForDraft(formResponse, false)).toBe("양식에 넣기");
+    expect(applyLabelForDraft(activity, false)).toBe("활동 양식에 넣기");
     expect(
       applyLabelForDraft(
         { kind: "form", title: "시간표", blocks: [] },
         false
       )
-    ).toBe("에디터에 반영");
-    expect(applyLabelForDraft(grade, false)).toBe("채점에 반영");
-    expect(applyLabelForDraft(document, true)).toBe("다시 반영");
+    ).toBe("에디터에 넣기");
+    expect(applyLabelForDraft(grade, false)).toBe("채점에 넣기");
+    expect(applyLabelForDraft(document, true)).toBe("다시 넣기");
     expect(isApplyDisabled(document, true)).toBe(false);
   });
 });

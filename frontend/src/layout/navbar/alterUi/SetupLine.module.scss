@@ -1,0 +1,56 @@
+// 사용자 메시지 바로 아래에 붙는 설정 한 줄(시안 E1). 누르면 자세한 설정이 펼쳐진다.
+.setupLine {
+  align-self: flex-end;
+  max-width: min(420px, 90%);
+  margin: -2px 4px 6px auto;
+  font-size: 12px;
+  color: var(--accent-3);
+  text-align: right;
+
+  summary {
+    list-style: none;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: " ▸";
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--alter-brand-2);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+
+  &[open] summary::after {
+    content: " ▾";
+  }
+}
+
+.options {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--background-color);
+  text-align: left;
+
+  dt {
+    color: var(--accent-3);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--text-color);
+  }
+}

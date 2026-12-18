@@ -96,6 +96,8 @@ const alterMessageSchema = mongoose.Schema(
     outcome: { type: mongoose.Schema.Types.Mixed, default: undefined },
     /** 제품 안내 답 아래 화면/가이드 바로가기 */
     links: { type: [alterGuideLinkSchema], default: [] },
+    /** 생각 과정: 답을 만드는 동안 보인 단계 줄(alter/core/thinkingSteps.js). 다시 열어도 "생각 과정 n단계"를 보인다. */
+    thinking: { type: [String], default: undefined },
     tokenUsage: tokenUsageSchema,
     /**
      * 설정 카드로 시작한 요청의 설정 요약 (user 메시지에만).
