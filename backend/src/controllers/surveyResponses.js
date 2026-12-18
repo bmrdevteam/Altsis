@@ -5,12 +5,8 @@
  */
 import { logger } from "../log/logger.js";
 import { SurveyResponse } from "../models/index.js";
-import { loadLivePostBoard } from "../services/livePostBoard.js";
+import { loadLivePostBoard, loadReadablePost } from "../services/livePostBoard.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
-import {
-  isBoardMember,
-  getUserRoleInSeason,
-} from "../services/boards.js";
 import { signUrl } from "../_s3/fileBucket.js";
 import { surveyMulter } from "../_s3/surveyMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
@@ -42,22 +38,13 @@ export const create = async (req, res) => {
       }
     }
 
-    const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.body.post);
+    // 설문은 그 글을 볼 수 있는 사람만 답한다(보드 접근 + 글 열람 권한).
+    const { post, error } = await loadReadablePost(req.user.academyId, req.body.post, req.user);
     if (error) return res.status(error.status).send({ message: error.message });
 
     const survey = findSurveyInPost(post, req.body.surveyId);
     if (!survey || !survey.questions.length) {
       return res.status(400).send({ message: "해당 설문을 찾을 수 없습니다." });
-    }
-
-    // 보드 멤버 확인
-    const role = await getUserRoleInSeason(
-      req.user.academyId,
-      board.schoolId,
-      req.user
-    );
-    if (!isBoardMember(board, req.user, role)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
     // 마감일 확인
