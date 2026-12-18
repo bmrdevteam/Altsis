@@ -56,3 +56,34 @@ const objectArguments = (schema) => {
   });
   return parts.length ? `{ ${parts.join(", ")} }` : "{}";
 };
+
+/**
+ * 모델에게 보내는 인자 모양(services/alterLiveTools.js). 인자 검사는 서버의 zod가 하고, 어기면
+ * lib/inputIssue.js가 한도를 말해 준다. 그래서 모델이 값을 고르는 데 쓰지 않는 검사용 제약은 뺀다:
+ * 닫힌 객체 표시, 최소 글자 수, 목록 개수, 긴 글 상한. 2026-12-18 측정에서 루프 호출 입력의 약 2/3가
+ * 도구 정의였고 그 가운데 이 제약이 14~18%였다. 짧은 글 상한(제목 80자 등)과 숫자 범위(요일 0~6)는 남긴다.
+ */
+const MODEL_DROP = new Set(["additionalProperties", "minLength", "minItems", "maxItems"]);
+const LONG_TEXT = 300;
+const modelViews = new WeakMap();
+
+const slim = (schema) => {
+  if (Array.isArray(schema)) return schema.map(slim);
+  if (!schema || typeof schema !== "object") return schema;
+  const out = {};
+  for (const [key, value] of Object.entries(schema)) {
+    if (MODEL_DROP.has(key)) continue;
+    if (key === "maxLength" && value > LONG_TEXT) continue;
+    out[key] = key === "properties" && value && typeof value === "object"
+      ? Object.fromEntries(Object.entries(value).map(([name, field]) => [name, slim(field)]))
+      : slim(value);
+  }
+  return out;
+};
+
+/** @param {object} parameters 도구의 JSON Schema(tool.parameters). 같은 객체는 한 번만 줄인다. */
+export const modelSchema = (parameters) => {
+  if (!parameters || typeof parameters !== "object") return parameters;
+  if (!modelViews.has(parameters)) modelViews.set(parameters, slim(parameters));
+  return modelViews.get(parameters);
+};
