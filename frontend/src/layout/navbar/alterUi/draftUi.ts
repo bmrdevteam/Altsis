@@ -111,19 +111,19 @@ export const applyLabelForDraft = (
   applied: boolean
 ): string => {
   const policy = applyPolicyForDraft(draft);
-  if (!policy) return "반영";
+  if (!policy) return "넣기";
   if (policy === "once") {
-    if (applied) return "반영됨";
-    if (isSyllabusDraft(draft)) return "계획서에 반영";
-    return "미리보기에 반영";
+    if (applied) return "넣었어요";
+    if (isSyllabusDraft(draft)) return "계획서에 넣기";
+    return "미리보기에 넣기";
   }
-  if (applied) return "다시 반영";
-  if (isDocumentDraft(draft)) return "문서에 반영";
-  if (isFormResponseDraft(draft)) return "응답에 반영";
-  if (isActivityDraft(draft)) return "양식에 반영";
-  if (isFormDraft(draft)) return "에디터에 반영";
-  if (isAssessmentGradeDraft(draft)) return "채점에 반영";
-  return "반영";
+  if (applied) return "다시 넣기";
+  if (isDocumentDraft(draft)) return "문서에 넣기";
+  if (isFormResponseDraft(draft)) return "양식에 넣기";
+  if (isActivityDraft(draft)) return "활동 양식에 넣기";
+  if (isFormDraft(draft)) return "에디터에 넣기";
+  if (isAssessmentGradeDraft(draft)) return "채점에 넣기";
+  return "넣기";
 };
 
 export const isApplyDisabled = (

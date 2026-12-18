@@ -142,41 +142,40 @@ describe("SkillSetupCard 스크롤", () => {
   });
 });
 
-describe("SkillSetupCard (읽기 전용)", () => {
+describe("SkillSetupCard (읽기 전용): 사용자 메시지 아래 한 줄", () => {
   const setup: TAlterSetup = {
-    skill: "evaluation-draft",
-    prepKind: "evaluation",
-    title: "평가 초안",
-    parts: ["항목 3", "학생 8"],
+    skill: "form-response-draft",
+    prepKind: "form-response",
+    title: "양식 응답 쓰기",
+    parts: ["다듬기", "필드 4"],
     options: [
-      { key: "targetFields", label: "작성 항목", value: "성취도, 총평" },
-      { key: "studentCount", label: "학생", value: "8" },
+      { key: "writeMode", label: "작성 방식", value: "다듬기" },
+      { key: "targetFieldCount", label: "필드", value: "4" },
     ],
     guidelineIds: [],
   };
+  const lineOf = (ui: ReactElement) => {
+    mount(ui);
+    return container.querySelector("[data-setup-line]") as HTMLElement;
+  };
 
-  it("버튼 없이 「이 설정으로 시작했어요」와 요약을 보여 준다", () => {
-    const card = mount(<SkillSetupCard readOnly setup={setup} />);
-    expect(card.dataset.status).toBe("done");
-    expect(card.getAttribute("role")).toBe("group");
-    expect(card.querySelector("button")).toBeNull();
-    expect(card.textContent).toContain("이 설정으로 시작했어요");
-    expect(card.textContent).toContain("학생 8");
+  it("버튼 없이 쉬운 말 한 줄로 보인다(필드·작성 방식 같은 안쪽 말 없이)", () => {
+    const el = lineOf(<SkillSetupCard readOnly setup={setup} />);
+    expect(el.querySelector("button")).toBeNull();
+    expect(el.querySelector("summary")?.textContent).toBe("양식 응답 쓰기 · 있는 내용 다듬기 · 4칸");
+    expect(el.textContent).not.toContain("필드");
   });
 
-  it("options가 있으면 「자세히」 목록이 있다", () => {
-    const card = mount(<SkillSetupCard readOnly setup={setup} />);
-    expect(card.querySelector("details summary")?.textContent).toBe("자세히");
-    const terms = Array.from(card.querySelectorAll("dt")).map(
-      (d) => d.textContent
-    );
-    expect(terms).toEqual(["작성 항목", "학생"]);
+  it("누르면 펼쳐질 자세한 설정도 쉬운 말이다", () => {
+    const el = lineOf(<SkillSetupCard readOnly setup={setup} />);
+    expect(el.tagName).toBe("DETAILS");
+    const terms = Array.from(el.querySelectorAll("dt")).map((d) => d.textContent);
+    expect(terms).toEqual(["쓰는 방식", "칸 수"]);
   });
 
-  it("options가 없으면 「자세히」도 없다", () => {
-    const card = mount(
-      <SkillSetupCard readOnly setup={{ ...setup, options: [] }} />
-    );
-    expect(card.querySelector("details")).toBeNull();
+  it("자세한 설정이 없으면 펼치기도 없다", () => {
+    const el = lineOf(<SkillSetupCard readOnly setup={{ ...setup, options: [] }} />);
+    expect(el.tagName).toBe("P");
+    expect(container.querySelector("details")).toBeNull();
   });
 });

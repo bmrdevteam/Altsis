@@ -1,9 +1,11 @@
-import { ReactNode, useCallback, useEffect, useId, useRef } from "react";
+import { Fragment, ReactNode, useCallback, useEffect, useId, useRef } from "react";
 import usePrefersReducedMotion from "hooks/usePrefersReducedMotion";
 import AlterCard from "./AlterCard";
 import type { TAlterSetup } from "./setupCard";
 import type { AlterStarState } from "./starState";
+import { plainSetupWord, setupLineText } from "./setupWords";
 import style from "../Alter.module.scss";
+import line from "./SetupLine.module.scss";
 
 type LiveProps = {
   readOnly?: false;
@@ -37,43 +39,35 @@ const SummaryChips = ({ parts }: { parts: string[] }) =>
     <div className={style.alterCardSummary}>
       {parts.map((part) => (
         <span key={part} className={style.prepSummaryChip}>
-          {part}
+          {plainSetupWord(part)}
         </span>
       ))}
     </div>
   ) : null;
 
-/** 대화에 남는 읽기 전용 요약: "이 설정으로 시작했어요" */
-const ReadOnlySetupCard = ({ setup, toneClassName }: ReadOnlyProps) => (
-  <AlterCard
-    tone="setup"
-    status="done"
-    title={setup.title || "설정"}
-    ariaLabel={`${setup.title || "설정"} 설정 기록`}
-    badge="시작함"
-    toneClassName={toneClassName}
-    summary={
-      <>
-        <p className={style.alterCardIntro}>이 설정으로 시작했어요.</p>
-        <SummaryChips parts={setup.parts || []} />
-      </>
-    }
-  >
-    {setup.options?.length ? (
-      <details className={style.alterCardDetails}>
-        <summary>자세히</summary>
-        <dl className={style.alterCardOptionList}>
-          {setup.options.map((o) => (
-            <div key={`${o.key}-${o.label}`} className={style.alterCardOption}>
-              <dt>{o.label}</dt>
-              <dd>{o.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-    ) : null}
-  </AlterCard>
-);
+/**
+ * 대화에 남는 설정 기록: 사용자 메시지 바로 아래 한 줄("양식 응답 쓰기 · 있는 내용 다듬기 · 4칸 ▸").
+ * 예전에는 메시지 위에 따로 떠 있는 카드라 무엇의 설정인지 잘 안 보였다(시안 E1). 누르면 자세한 설정이 펼쳐진다.
+ */
+const ReadOnlySetupCard = ({ setup }: ReadOnlyProps) => {
+  const text = setupLineText(setup.title || "설정", setup.parts || []);
+  if (!setup.options?.length) {
+    return <p className={line.setupLine} data-setup-line="">{text}</p>;
+  }
+  return (
+    <details className={line.setupLine} data-setup-line="">
+      <summary aria-label={`${text}, 이 설정으로 시작했어요. 자세히 보기`}>{text}</summary>
+      <dl className={line.options}>
+        {setup.options.map((o) => (
+          <Fragment key={`${o.key}-${o.label}`}>
+            <dt>{plainSetupWord(o.label)}</dt>
+            <dd>{plainSetupWord(o.value)}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </details>
+  );
+};
 
 /** 대화 맨 아래의 살아 있는 설정 카드: 요약 → 바꾸기/접기 → 시작 */
 const LiveSetupCard = ({

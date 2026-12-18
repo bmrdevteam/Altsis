@@ -1,4 +1,4 @@
-import { normalizeAskCard } from "../../src/services/alterConversations.js";
+import { normalizeAskCard } from "../../src/services/alterAskCard.js";
 
 describe("되묻기 카드 저장 모양", () => {
   test("질문과 선택지 두 개 이상이면 저장 모양으로 줄인다", () => {

@@ -282,7 +282,7 @@ export type TAlterPageContext = {
   getFormResponse?: () => TAlterFormResponseSnapshot;
   applyFormResponseDraft?: (
     draft: TAlterFormResponseDraft
-  ) => { applied: number; skipped: number };
+  ) => { applied: number; skipped: number; /** 넣기 전 값으로 되돌린다(저장 전) */ undo?: () => void };
   getActivity?: () => TAlterActivitySnapshot;
   applyActivityDraft?: (
     draft: TAlterActivityDraft
