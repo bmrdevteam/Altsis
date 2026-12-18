@@ -144,6 +144,27 @@ export const splitWebDocs = (markdown: string): TWebDocSegment[] => {
   return out;
 };
 
+/** 서버가 웹 문서로 정한 문서 초안의 종류(backend/src/alter/core/webPage.js WEB_DOC_TYPE). */
+export const WEB_DOC_TYPE = "web";
+
+/**
+ * 문서 초안이 웹 문서이면 카드에 쓸 문서를 만든다. 서버가 정한 docType "web"을 따르고, 그 전에 '일반 문서'로
+ * 만들어진 HTML 페이지(2026-12-18 스네이크 게임)나 본문 전체가 코드 블록 하나인 초안도 같은 카드로 보인다.
+ */
+export const webDocFromDraft = (draft: { title?: string; content?: string; docType?: string }): TWebDoc | null => {
+  const content = String(draft?.content || "").trim();
+  if (!content) return null;
+  const parts = splitWebDocs(content);
+  const doc =
+    parts.length === 1 && parts[0].type === "doc"
+      ? parts[0].doc
+      : draft.docType === WEB_DOC_TYPE || content.startsWith("<")
+        ? webDocFromFence("html", content)
+        : null;
+  if (!doc) return null;
+  return { ...doc, title: String(draft.title || "").trim() || doc.title };
+};
+
 export const hasWebDoc = (segments: TWebDocSegment[]) => segments.some((part) => part.type === "doc");
 
 export const canRunWebDoc = (doc: Pick<TWebDoc, "bytes" | "html">) => !!doc.html.trim() && doc.bytes <= WEB_DOC_MAX_BYTES;
