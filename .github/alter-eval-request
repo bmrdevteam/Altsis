@@ -1,1 +1,1 @@
-/alter-eval set=regress only=rg-filing-can-ask,rg-filing-with-content
+/alter-eval set=baseline only=lookup-school-week model=gpt-6-luna effort=low
