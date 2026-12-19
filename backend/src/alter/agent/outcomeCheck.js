@@ -8,7 +8,7 @@
 import { dropCardTags } from "./pendingCard.js";
 import { withLeftOut } from "./leftSteps.js";
 import { OUTCOME_FACT, turnOutcome } from "../core/turnOutcome.js";
-import { doneWriteClaims } from "../core/unbackedLookup.js";
+import { doneWriteClaims, unbackedCard } from "../core/unbackedLookup.js";
 
 /** 답이 상태와 어긋날 수 있는 상태. 읽기만 한 턴의 「했다」는 실행 고리의 unbackedWrite가 쓰기 도구를 부르게 한다. */
 const CHECKED = new Set(["pending", "unsaved", "asked"]);
@@ -16,7 +16,8 @@ const CHECKED = new Set(["pending", "unsaved", "asked"]);
  * 읽기만 한 턴인데 답이 여전히 이번 턴에 저장을 마쳤다고 말하는가. unbackedWrite 되돌림은 한 턴에 한 번이라,
  * 되돌린 뒤에도 모델이 같은 「바꿨습니다」를 쓰면 그대로 나갔다(#1767 49R). 그때만 검토 모델이 기록에 맞게 고친다.
  */
-const claimsUnbacked = (outcome, text) => outcome?.state === "read" && doneWriteClaims(text).length > 0;
+// 카드가 하나도 없는 턴에 「카드로 만들어 드렸습니다」도 같다: 실행 고리의 되돌림 뒤에도 남으면 그 문장만 고친다(2026-12-19 성경 읽기 앱).
+const claimsUnbacked = (outcome, text) => outcome?.state === "read" && (doneWriteClaims(text).length > 0 || unbackedCard({ text }).length > 0);
 const OK_WORDS = new Set(["OK", "ok", "Ok", "\"OK\"", "OK."]);
 
 const SYSTEM = [
@@ -24,7 +25,7 @@ const SYSTEM = [
   "서버 기록이 이번 턴에 실제로 일어난 일이다. 답이 이 기록과 다르게 말하는 문장이 있는지 본다:",
   "- 아직 저장·게시·변경·삭제·전송되지 않았는데 이미 한 것처럼 말함(예: 「올렸습니다」, 「바꿨어요」, 「등록되었습니다」)",
   "- 확인 카드가 떠 있는데, 카드를 눌러야 반영된다는 말 없이 「잡았습니다」, 「만들었습니다」처럼 끝난 일로만 말함(9회차: 「일정을 14시로 잡았습니다」)",
-  "- 누를 확인 카드가 없는데 카드를 누르라고 함",
+  "- 누를 확인 카드가 없는데 카드를 누르라고 함, 만든 카드가 없는데 카드로 만들었다거나 카드에서 확인하라고 함",
   "- 사용자가 카드를 이미 눌렀다고 말함",
   "어긋난 문장이 없으면 OK 두 글자만 쓴다.",
   "있으면 그 문장만 기록에 맞게 고친 답 전체를 쓴다(예: 「카드를 누르면 올라갑니다」, 「아직 저장하지 않았습니다」, 「…하는 확인 카드를 만들었습니다. 카드를 누르면 저장됩니다」). 나머지 문장·줄바꿈·목록·말투·언어는 한 글자도 바꾸지 않는다. 설명이나 머리말은 쓰지 않는다.",

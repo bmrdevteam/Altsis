@@ -454,8 +454,8 @@ export const runAgentLoop = async ({
     (Array.isArray(mustRead) ? mustRead : []).filter((need) => need?.tool && byName.has(need.tool) && !toolsCalled.has(need.tool));
   let pendingOffer = null;
   let offerBase = null;
-  const turnState = () => ({ draft, confirmation, pendingRedo, pendingOffer, called: toolsCalled, read: toolsRead, unread, byName, facts, userMessage });
-  let toolSteps = 0;
+  const turnState = () => ({ draft, confirmation, pendingRedo, pendingOffer, called: toolsCalled, read: toolsRead, unread, byName, facts, userMessage, finish: lastFinish });
+  let toolSteps = 0, lastFinish = ""; // lastFinish: 바로 앞 응답이 출력 한도에서 끊겼는가(끊긴 도구 호출은 사라짐, agent/finalChecks.js)
   let formatRetries = 0;
   let nestedUsage = null;
   // 도구가 확정한 사실(core/counts의 mustSay)을 모아 답과 대조한다(core/factLedger.js). 카드·초안·영어 턴은 안 본다.
@@ -719,7 +719,7 @@ export const runAgentLoop = async ({
         disabledHints,
         maxToolSteps: limit,
       });
-      return {
+      lastFinish = String(generated?.finish || ""); return {
         text: String(generated?.text || ""),
         toolCalls: normalizeCalls(generated?.toolCalls),
       };
