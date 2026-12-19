@@ -167,7 +167,9 @@ export const unbackedWrite = ({ text, called, byName, asksWrite = false }) => {
  * @returns {Array<{ tool: string, why: string }>}
  */
 const CARD = "카드";
-export const unbackedCard = ({ text, byName }) => {
+export const unbackedCard = ({ text, byName, called }) => {
+  // 쓰기·만들기 도구를 불렀으면 그 결과가 카드를 말한다(카드가 안 생긴 쓰기는 agent/outcomeCheck.js의 unsaved).
+  if ([...(called || [])].some((name) => byName?.get?.(name)?.readOnly !== true)) return [];
   const claims = String(text || "")
     .split(/(?<=[.!?。])\s+|\n+/)
     .map((one) => one.trim())
