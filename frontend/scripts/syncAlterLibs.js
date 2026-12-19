@@ -6,6 +6,7 @@
  * - 설치된 패키지에서 가져오는 파일(node_modules)은 여기서 복사한다. 그래서 판은 yarn.lock이 고정한다.
  * - 막힌 창은 바깥 글꼴을 못 부르므로(font-src data:), CSS가 부르는 woff2 글꼴은 data: 주소로 넣는다.
  *   woff·ttf 대체 글꼴은 뺀다(요즘 브라우저는 모두 woff2를 읽는다).
+ * - 배포된 목록(libs.json, from 빼고)을 함께 둔다. 배포 전에 열린 탭도 모르는 이름이 나오면 이 목록을 다시 읽는다(alterLibs.ts).
  * 패키지가 없으면(설치 전) 그 라이브러리만 건너뛰고 알린다. 화면은 못 불러온 라이브러리를 앱 안 오류로 알린다.
  */
 const fs = require("fs");
@@ -45,5 +46,10 @@ for (const [name, lib] of Object.entries(libs)) {
     copied += 1;
   }
 }
-console.log(`alter-lib: ${copied} files`);
+const catalog = Object.fromEntries(
+  Object.entries(libs).map(([name, lib]) => [name, { files: lib.files.map(({ path: filePath, kind }) => ({ path: filePath, kind })) }]),
+);
+fs.mkdirSync(outRoot, { recursive: true });
+fs.writeFileSync(path.join(outRoot, "libs.json"), `${JSON.stringify(catalog, null, 2)}\n`);
+console.log(`alter-lib: ${copied} files + libs.json`);
 if (missing.length) console.warn(`alter-lib: 패키지가 없어 건너뜀\n  ${missing.join("\n  ")}`);
