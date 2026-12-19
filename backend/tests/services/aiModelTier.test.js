@@ -1,24 +1,29 @@
 /**
- * 초안 스킬 모델 등급(#2179). 학원 설정은 그대로 두고 그 실행기 한 번의 모델 호출 칸만 바꾸는지 본다.
+ * 초안 스킬 모델 등급(#2179). 학원 모델이 기본이고, 그 모델보다 한 단계 위 모델로만 올린다.
+ * 공급자와 키는 학원 것 그대로, 학원 설정도 그대로다.
  */
 import fs from "node:fs";
 import path from "node:path";
-import { MODEL_TIERS, UPPER_MODEL, academyForTier, modelFault, upperTierOn, withModelTier } from "../../src/services/aiModelTier.js";
-import { withAiRunOverride } from "../../src/services/aiRunOverride.js";
+import { MODEL_TIERS, UPGRADES, academyForTier, modelFault, upgradeFor, upperTierOn, withModelTier } from "../../src/services/aiModelTier.js";
+import { providerOfModel, withAiRunOverride } from "../../src/services/aiRunOverride.js";
 import { DRAFT_MODEL_TIERS } from "../../src/services/aiDrafts/registry.js";
 
-const ACADEMY = { academyId: "alt", aiKeySource: "academy", aiProvider: "gemini", aiModel: "gemini-3.5-flash-lite", aiApiKey: "g-key" };
-const RAW = { academyId: "alt", aiProvider: "gemini", aiApiKey: "g-key" };
-const PLATFORM = { aiProvider: "openai", aiApiKey: "o-key" };
-const deps = (over = {}) => ({ env: { ALTER_UPPER_TIER: "on" }, findAcademy: async () => RAW, platform: async () => PLATFORM, ...over });
+const LUNA = { academyId: "bmr", aiKeySource: "academy", aiProvider: "openai", aiModel: "gpt-6-luna", aiApiKey: "o-key" };
+const TABLE = { openai: { "gpt-6-luna": "gpt-6-better" } };
+const ON = { env: { ALTER_UPPER_TIER: "on" }, table: TABLE };
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(process.cwd(), file), "utf8"));
 
 describe("초안 스킬 모델 등급", () => {
-  test("상위 모델은 관문 통과 목록에 있고 떨어진 목록에는 없다", () => {
-    const admitted = readJson("src/alter/eval/models/admittedModels.json").admitted.map((one) => one.model);
+  test("승급 표의 모델은 관문 통과 목록에 같은 공급자로 있고, 같은 공급자 안에서만 올린다", () => {
+    const admitted = readJson("src/alter/eval/models/admittedModels.json").admitted;
     const rejected = readJson("src/alter/eval/models/rejectedModels.json").rejected.map((one) => one.model);
-    expect(admitted).toContain(UPPER_MODEL);
-    expect(rejected).not.toContain(UPPER_MODEL);
+    for (const [provider, pairs] of Object.entries(UPGRADES)) {
+      for (const [from, to] of Object.entries(pairs)) {
+        expect(admitted.some((one) => one.model === to && one.provider === provider)).toBe(true);
+        expect(rejected).not.toContain(to);
+        expect(providerOfModel(to)).toBe(providerOfModel(from));
+      }
+    }
     expect(MODEL_TIERS).toEqual(["base", "upper"]);
     expect(DRAFT_MODEL_TIERS).toEqual(MODEL_TIERS);
   });
@@ -27,37 +32,41 @@ describe("초안 스킬 모델 등급", () => {
     expect(upperTierOn({})).toBe(false);
     expect(upperTierOn({ ALTER_UPPER_TIER: "on" })).toBe(true);
     expect(await withAiRunOverride({ tier: "upper" }, async () => upperTierOn({}))).toBe(true);
-    const off = await academyForTier("upper", ACADEMY, "alt", deps({ env: {} }));
-    expect(off).toEqual({ academy: ACADEMY, tier: "base" });
+    expect(academyForTier("upper", LUNA, { env: {}, table: TABLE })).toEqual({ academy: LUNA, tier: "base" });
   });
 
-  test("켜지면 상위 모델 키(소유자 기본 키)로 바꾸고 학원 객체는 건드리지 않는다", async () => {
-    const picked = await academyForTier("upper", ACADEMY, "alt", deps());
-    expect(picked.tier).toBe("upper");
-    expect(picked.academy).toMatchObject({ aiProvider: "openai", aiModel: UPPER_MODEL, aiApiKey: "o-key", aiKeySource: "platform" });
-    expect(ACADEMY.aiModel).toBe("gemini-3.5-flash-lite");
-    expect((await academyForTier("base", ACADEMY, "alt", deps())).tier).toBe("base");
+  test("켜지면 모델 이름만 승급 모델로 바꾸고 공급자·키·학원 객체는 그대로다", () => {
+    const picked = academyForTier("upper", LUNA, ON);
+    expect(picked).toMatchObject({ tier: "upper", from: "gpt-6-luna" });
+    expect(picked.academy).toEqual({ ...LUNA, aiModel: "gpt-6-better" });
+    expect(LUNA.aiModel).toBe("gpt-6-luna");
+    expect(academyForTier("base", LUNA, ON).tier).toBe("base");
   });
 
-  test("그 공급자 키가 없거나 측정이 모델을 정했으면 학원 모델 그대로", async () => {
-    const noKey = await academyForTier("upper", ACADEMY, "alt", deps({ platform: async () => ({ aiProvider: "gemini", aiApiKey: "x" }) }));
-    expect(noKey).toEqual({ academy: ACADEMY, tier: "base", reason: "NO_UPPER_KEY" });
-    const fixed = await withAiRunOverride({ model: "gemini-3.5-flash-lite", tier: "upper" }, () => academyForTier("upper", ACADEMY, "alt", deps()));
-    expect(fixed.reason).toBe("RUN_MODEL_FIXED");
+  test("승급 대상이 없는 학원 모델은 그대로(NO_UPGRADE)", () => {
+    const gemini = { ...LUNA, aiProvider: "gemini", aiModel: "gemini-3.5-flash-lite" };
+    expect(academyForTier("upper", gemini, ON)).toEqual({ academy: gemini, tier: "base", reason: "NO_UPGRADE" });
   });
 
-  test("상위 모델이 공급자 오류로 실패하면 학원 모델로 한 번 다시, 입력 오류는 그대로 던진다", async () => {
+  test("측정 회차 upper=로 후보를 잴 수 있고, 다른 공급자 모델은 받지 않는다", async () => {
+    const trial = await withAiRunOverride({ tier: "upper", upper: "gpt-6-candidate" }, async () => academyForTier("upper", LUNA, { table: {} }));
+    expect(trial.academy.aiModel).toBe("gpt-6-candidate");
+    const cross = await withAiRunOverride({ tier: "upper", upper: "claude-x" }, async () => upgradeFor("openai", "gpt-6-luna", {}));
+    expect(cross).toBe("");
+  });
+
+  test("승급 모델이 공급자 오류로 실패하면 학원 모델로 한 번 다시, 입력 오류는 그대로 던진다", async () => {
     const seen = [];
     const run = withModelTier("upper", async ({ academy }) => {
       seen.push(academy.aiModel);
-      if (academy.aiModel === UPPER_MODEL) throw Object.assign(new Error("openai API error (429)"), { status: 429, apiMessage: "rate" });
+      if (academy.aiModel === "gpt-6-better") throw Object.assign(new Error("openai API error (404)"), { status: 404, apiMessage: "model" });
       return { text: "초안" };
-    }, deps());
-    expect(await run({ academy: ACADEMY, academyId: "alt" })).toEqual({ text: "초안", modelTier: "base", modelTierReason: "UPPER_FAILED" });
-    expect(seen).toEqual([UPPER_MODEL, "gemini-3.5-flash-lite"]);
+    }, ON);
+    expect(await run({ academy: LUNA, academyId: "bmr" })).toEqual({ text: "초안", modelTier: "base", modelTierReason: "UPPER_FAILED" });
+    expect(seen).toEqual(["gpt-6-better", "gpt-6-luna"]);
 
-    const bad = withModelTier("upper", async () => { throw Object.assign(new Error("입력"), { status: 400, code: "INVALID_INPUT" }); }, deps());
-    await expect(bad({ academy: ACADEMY, academyId: "alt" })).rejects.toThrow("입력");
+    const bad = withModelTier("upper", async () => { throw Object.assign(new Error("입력"), { status: 400, code: "INVALID_INPUT" }); }, ON);
+    await expect(bad({ academy: LUNA, academyId: "bmr" })).rejects.toThrow("입력");
     expect(modelFault({ status: 400, code: "INVALID_INPUT" })).toBe(false);
     expect(modelFault({ status: 401, apiMessage: "" })).toBe(true);
   });

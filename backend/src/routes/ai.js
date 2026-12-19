@@ -20,7 +20,7 @@ import * as alterConnection from "./alterConnectionHandlers.js";
 import { mcpMethodNotAllowed, runMcp } from "./alterMcpHandler.js";
 import { listEvalCases, scoreEvalRun } from "./alterEvalCasesHandler.js";
 import { getRoutingRun, startRoutingRun } from "./alterEvalRoutingHandler.js";
-import { getEvalRun, listEvalRuns, startEvalRun } from "./alterEvalRunsHandler.js";
+import { getEvalRun, listEvalModels, listEvalRuns, startEvalRun } from "./alterEvalRunsHandler.js";
 
 //=================================
 //             AI / Alter
@@ -70,6 +70,7 @@ router.post("/alter/eval/score", isLoggedIn, scoreEvalRun);
 router.get("/alter/eval/routing", isLoggedIn, getRoutingRun);
 router.post("/alter/eval/routing", isLoggedIn, startRoutingRun);
 router.get("/alter/eval/runs", isLoggedIn, listEvalRuns);
+router.get("/alter/eval/models", isLoggedIn, listEvalModels);
 router.get("/alter/eval/runs/:id", isLoggedIn, getEvalRun);
 router.post("/alter/eval/runs", isLoggedIn, startEvalRun);
 
