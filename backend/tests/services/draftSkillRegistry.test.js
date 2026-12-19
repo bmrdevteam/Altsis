@@ -64,6 +64,16 @@ test("기존 초안 스킬 9개가 등록되어 있고, 문서 점검만 review�
   }
 });
 
+test("긴 초안(수업 계획·학습 자료·활동 문항)만 상위 모델로, 학생 정보를 읽는 스킬은 올리지 않는다(#2179)", () => {
+  const upper = listDraftSkillIds().filter((id) => getDraftSkill(id).modelTier === "upper").sort();
+  expect(upper).toEqual([SKILL_IDS.SYLLABUS_DRAFT, SKILL_IDS.DOCUMENT_DRAFT, SKILL_IDS.ACTIVITY_DRAFT].sort());
+  for (const id of listDraftSkillIds()) {
+    expect(getDraftSkill(id).studentData && getDraftSkill(id).modelTier === "upper").toBe(false);
+  }
+  expect(() => registerDraftSkill(EXAMPLE, { execute: () => {}, modelTier: "upper", studentData: true })).toThrow("학생 정보");
+  expect(() => registerDraftSkill(EXAMPLE, { execute: () => {}, modelTier: "max" })).toThrow("modelTier");
+});
+
 test("같은 id를 두 번 등록하거나 실행기가 없으면 막는다", () => {
   expect(() => registerDraftSkill(SKILL_IDS.FORM_DRAFT, { execute: () => {} })).toThrow("이미 등록");
   expect(() => registerDraftSkill(EXAMPLE, {})).toThrow("함수가 아닙니다");
