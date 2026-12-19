@@ -10,6 +10,23 @@ import { stageLabel, stageTimes } from "./docContracts.js";
 // 화면이 만드는 기록 줄 머리(frontend alterUi/draftHistory.ts). 웹 문서는 "[작성한 웹 문서「제목」 2판. …]".
 const MARK_RE = /\[작성한 (웹 )?문서「([^」\n]*)」([^\]\n]*)\]\n/;
 
+/**
+ * 모델이 기록 머리 줄을 흉내 내 쓴 것을 떼어 낸다. 2026-12-19 시험 서버: "성경읽기 체크표가 있어야해요"에
+ * 제목이 「[작성한 웹 문서「성경 읽기 앱 (웹 어플…」인 일반 문서가 생겼다. 앞 턴 기록에서 답 글 뒤에 머리 줄과
+ * HTML이 이어 붙어 있으니, 모델이 그 꼴을 그대로 제목·본문에 썼고, 본문이 "<"로 시작하지 않아 웹 페이지로
+ * 보이지 않았다. 머리 줄은 화면이 만든 기록 표시일 뿐이라 문서에 들어갈 일이 없다.
+ */
+export const unmarkDoc = ({ title = "", content = "" } = {}) => {
+  let name = String(title || "").trim();
+  // 제목이 머리 줄이면 「」 안의 이름만 쓴다.
+  if (name.startsWith("[")) {
+    const inner = name.match(/「([^」\n]+)」/);
+    if (inner) name = inner[1].trim();
+  }
+  const body = String(content || "").replace(new RegExp(MARK_RE.source, "g"), "").trim();
+  return { title: name, content: body };
+};
+
 /** 기록 줄에 문서 초안(일반·웹)이 들었는가. */
 export const hasDocMark = (text) => MARK_RE.test(String(text || ""));
 /** 기록 줄에 든 초안이 웹 문서인가(기록을 더 길게 넘길지 정할 때 쓴다). */
