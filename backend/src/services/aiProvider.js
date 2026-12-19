@@ -13,6 +13,7 @@
  */
 
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
+import { withAnthropicCache } from "./anthropicCache.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
 import { openaiResponsesGenerate, openaiResponsesWanted } from "./openaiResponses.js";
 
@@ -719,7 +720,8 @@ export const anthropicToolCallsFromContent = (content) =>
     }))
     .filter((call) => call.name);
 
-export const anthropicBuildBody = ({
+// 캐시 지정은 services/anthropicCache.js(지정이 없으면 Anthropic은 캐시를 읽지 않는다).
+const buildAnthropicBody = ({
   model,
   systemInstruction,
   messages,
@@ -740,6 +742,7 @@ export const anthropicBuildBody = ({
     : {}),
   messages: anthropicMergeMessages(messages),
 });
+export const anthropicBuildBody = (args) => withAnthropicCache(buildAnthropicBody(args));
 
 const anthropicGenerate = async ({
   apiKey,
@@ -756,17 +759,7 @@ const anthropicGenerate = async ({
     {
       method: "POST",
       headers: anthropicHeaders(apiKey),
-      body: JSON.stringify(
-        anthropicBuildBody({
-          model,
-          systemInstruction,
-          messages,
-          temperature,
-          maxTokens,
-          tools,
-          toolChoice,
-        })
-      ),
+      body: JSON.stringify(anthropicBuildBody({ model, systemInstruction, messages, temperature, maxTokens, tools, toolChoice })),
     }
   );
   if (!response.ok) await throwHttpError(response, "anthropic");
@@ -818,7 +811,7 @@ const anthropicGenerateStream = async (
       continue;
     }
     if (parsed.type === "message_start") {
-      inputTokens = parsed.message?.usage?.input_tokens || 0;
+      inputTokens = anthropicUsage(parsed.message?.usage)?.promptTokens || 0; // 캐시 읽기·쓰기 포함
     } else if (
       parsed.type === "content_block_delta" &&
       parsed.delta?.type === "text_delta"
