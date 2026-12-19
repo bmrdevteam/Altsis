@@ -75,6 +75,7 @@ import confirmCourse from "./defs/confirmCourse.tool.js";
 import createCourse from "./defs/createCourse.tool.js";
 import writePost from "./defs/writePost.tool.js";
 import readBoardPosts from "./defs/readBoardPosts.tool.js";
+import listMyBoards from "./defs/listMyBoards.tool.js";
 import commentPost from "./defs/commentPost.tool.js";
 import saveCourseEvaluations from "./defs/saveCourseEvaluations.tool.js";
 import saveStudentRecords from "./defs/saveStudentRecords.tool.js";
@@ -149,6 +150,7 @@ const TOOLS = [
   createCourse,
   writePost,
   readBoardPosts,
+  listMyBoards,
   commentPost,
   managePost,
   updateMyCalendarEvent,
@@ -231,7 +233,7 @@ export const RUNTIME_FIELDS = Object.freeze([
 export const SERVER_ONLY_FIELDS = Object.freeze([
   "input", "disabledHint", "include", "needsConfirm", "propose", "commit", "verify", "refresh", "handler", "preread",
   // MCP 내보내기와 학생 정보·화면·외부 글 표시(mcpExposure.js). 고리는 읽지 않고 레지스트리·MCP 서버가 본다.
-  "mcp", "studentData", "needsScreen", "external", "mcpRedact",
+  "mcp", "studentData", "needsScreen", "external", "mcpRedact", "mcpFixed", "mcpShares",
 ]);
 
 export const toRuntimeTool = (tool, deps) => ({
