@@ -87,6 +87,8 @@ const alterMessageSchema = mongoose.Schema(
     ask: { type: mongoose.Schema.Types.Mixed, default: null },
     /** AI 작업 요청(services/alterAiTask.js): { code, kind, title, text, files[{name,text,role}], revise?, answeredAt? } */
     aiTask: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    // 끝이 잘려 온 웹 문서 답(이어 받은 답을 붙일 앞부분). 크니 기록 목록에는 싣지 않는다(select: false).
+    aiTaskPartial: { type: mongoose.Schema.Types.Mixed, default: undefined, select: false },
     /** 고른 사용자 정의 스킬로 만든 답이면 실행 당시 스킬 id와 이름 */
     customSkill: {
       type: mongoose.Schema({ id: String, name: String }, { _id: false }),

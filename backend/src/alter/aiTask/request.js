@@ -70,6 +70,7 @@ export const taskTitle = (said, fallback = "") => {
 const DOC_SHAPE = (code) => [
   `- 답변 첫 줄에 ${answerMark(code)} 을 그대로 적어 주세요.`,
   "- 둘째 줄에 「# 문서 제목」을 적고, 그 아래에 본문을 마크다운으로 써 주세요(소제목 ##, 목록 -, 표 | 칸 |).",
+  "- 웹 문서(HTML)를 부탁받았거나 「지금 문서」가 HTML이면, <!doctype html>부터 </html>까지 온전한 HTML 하나를 ```html 블록으로 주세요(마크다운 제목 줄 없이).",
   "- 인사말이나 설명 없이 문서만 주세요.",
 ];
 
